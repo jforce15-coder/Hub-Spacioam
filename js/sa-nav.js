@@ -5621,7 +5621,13 @@
     var vj = viajePt(); if (vj) return vj;   // de viaje por la línea (rocaSiguiente): su lugar, al tamaño botón
     return stoneCasa(); }
   /* La casa de la roca en la pantalla de Alma: al centro (o donde la ponga la página con SANav.escena), a su tamaño. */
-  function stoneCasa() { var eo = AL.esc ? AL.escO : null, TI = RT.inicio; return { x: VW() * (eo && eo.x || ROCA.anclas.inicio[0]), y: VH() * (eo && eo.y || ROCA.anclas.inicio[1]), s: Math.min(VW() * TI.ancho, VH() * TI.alto, eo && eo.s || TI.max) }; }
+  /* El inicio acostado (Juan, 11-dic-2026: «la versión horizontal del teléfono debe ser una versión adaptada del iPad
+     horizontal… Alma más chica según la altura disponible, botones a un lado de Alma sin encimarse»): la página puede dar
+     la casa de Alma (SANav.casa(fn): fn(ROCA.tamanos.inicio) → { x, y, s } en px, o null para la de siempre). Solo sin un lugar pedido
+     (escena con x, y o s). Decisión 037 (docs/decisiones/037-giro-sin-cortes.md) */
+  var CASA = { fn: null };
+  function casaPagina() { if (!CASA.fn) return null; var c = null; try { c = CASA.fn(RT.inicio); } catch (e) { c = null; } return c && isFinite(c.x) && isFinite(c.y) && c.s > 0 ? { x: c.x, y: c.y, s: c.s } : null; }
+  function stoneCasa() { var eo = AL.esc ? AL.escO : null, TI = RT.inicio, cp = AL.esc && !eo ? casaPagina() : null; if (cp) return cp; return { x: VW() * (eo && eo.x || ROCA.anclas.inicio[0]), y: VH() * (eo && eo.y || ROCA.anclas.inicio[1]), s: Math.min(VW() * TI.ancho, VH() * TI.alto, eo && eo.s || TI.max) }; }
   /* El espacio fijo de los subtítulos (rocaSubZona): en la llamada con la roca grande al centro, la capa lleva la clase
      san-sub y sus medidas (--san-pie, --san-sub-alto); solo se escriben cuando cambian. Con la roca en una esquina, arriba
      chica (la tarjeta de la llamada) o en el chat, lo de debajo de la roca se acomoda como siempre. */
@@ -7970,6 +7976,7 @@
     /* Inicio de la app de Alma: la piedra grande al centro (quieta hasta tocarla) en vez del menú.
        Devuelve { x, y, s } de la piedra, para SANav.portal("in", { hacia }). */
     escena: function (o) { return escena(o); },
+    casa: function (fn) { CASA.fn = typeof fn === "function" ? fn : null; },   // la casa de Alma que da la página (el inicio acostado, Decisión 037)
     giro: function () { return ROCA.giro || null; },   // los números del Giro (ds/tokens/roca.json: el margen de inclinación)
     /* El Giro de la barra del inicio en casa (Decisión 034 (docs/decisiones/034-giro-del-menu.md)): la barra se guarda en su
        botón Tablero y es él quien viaja a su nueva esquina (la roca grande del inicio se queda en su lugar: por los bordes se

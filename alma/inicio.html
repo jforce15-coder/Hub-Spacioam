@@ -12,7 +12,7 @@
 <!-- Inicio de la app de Alma (iPhone y iPad): el atardecer muy difuminado de fondo y Alma grande al centro, igual que
      la voz de las web apps. Empieza quieta; al tocarla (o Chat) abre la conversación. Terminar la deja quieta otra vez.
      Sin sesión: la entrada de la app (Face ID, Google o correo), con Alma arriba. -->
-<script src="../js/alma-fondo.js?v=2026-12-12-atardecer-pintado"></script>
+<script src="../js/alma-fondo.js?v=2026-12-12-giro-sin-cortes"></script>
 <style>
   :root {
     color-scheme: light;
@@ -1500,6 +1500,9 @@
   html[data-tb="b"]:not(.tv-on):not(.tvb-on):not(.tbo-on) #sa-nav-root .san-ov-cap:empty { min-height: 0; }
   html[data-tb="b"]:not(.tv-on):not(.tvb-on):not(.tbo-on) #sa-nav-root .san-ov-ui { top: auto;
     bottom: max(calc(56% - min(33vw, 20vh, 135px) - 135px), calc(max(18px, env(safe-area-inset-bottom) + 8px) + 34px + 76px * var(--ini-k))); }
+  /* El inicio acostado del teléfono (Decisión 037 (docs/decisiones/037-giro-sin-cortes.md), iniJunto): lo de Alma («Toca a
+     Alma», Pregúntale, Iniciar llamada) va a un lado de Alma, a la altura de su centro, sin encimarse con ella ni con la barra */
+  html[data-ini-junto][data-tb="b"]:not(.tv-on):not(.tvb-on):not(.tbo-on) #sa-nav-root .san-ov-ui { top: var(--ini-ui-y); bottom: auto; left: var(--ini-ui-x); transform: none; width: var(--ini-ui-w); }
   html[data-tb="b"] #sa-nav-root .san-pendb[data-a="pend"] { display: none !important; }
   html[data-tb="b"] #sa-nav-root .san-pendb.san-notib { left: max(16px, env(safe-area-inset-left)); }
   /* ── El menú del inicio (Juan, 11-dic-2026, banco «Menú único y cielo por hora», T6 y T7 de specs/2026-12-11-menu-unico):
@@ -2022,15 +2025,15 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-session.js?v=2026-10-18a"></script>
 <script src="../js/alma-client.js?v=2026-12-08-reintento"></script>
 <script src="../js/alma-voz.js?v=2026-12-05-musica"></script>
-<script src="../ds/movimiento.js?v=2026-12-11-giro"></script>
+<script src="../ds/movimiento.js?v=2026-12-12-giro-sin-cortes"></script>
 <script src="../js/sa-copia.js?v=2026-12-07-pruebasrapidas"></script>
-<script src="../js/sa-nav.js?v=2026-12-12-menu-unico"></script>
+<script src="../js/sa-nav.js?v=2026-12-12-giro-sin-cortes"></script>
 <script src="../js/alma-fisica.js?v=2026-12-08-anillos-tocables"></script>
 <script src="../js/sa-prueba.js?v=2026-12-11-armazon-sensor"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-loops.js?v=2026-12-11-loops"></script>
 <script src="../js/alma-bento.js?v=2026-12-11-loops"></script>
-<script src="../js/alma-tablero.js?v=2026-12-12-menu-unico"></script>
+<script src="../js/alma-tablero.js?v=2026-12-12-giro-sin-cortes"></script>
 <script src="../js/alma-tudia.js?v=2026-12-07-centromando"></script>
 <script src="../js/alma-escritorio.js?v=2026-12-11-modo-teclado"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>
@@ -3512,6 +3515,7 @@ window.SAPulso = {
     var L = window.AlmaLugares ? AlmaLugares() : null; if (L) [b, k].forEach(function (e) { var x = L.p[e.id]; if (x) { e.style.left = x[0] + "px"; e.style.top = x[1] + "px"; } });
     calleLinea();
   }
+  window.AlmaConfUbicar = confUbicar;   // el inicio acostado (iniJuntoPon) los vuelve a ubicar cuando lo de Alma cambia de lugar
   window.AlmaConf = { evento: function (e) {
     if (!e) return; var b = $("b-conf"); CONF.activa = !!e.activa;
     try { if (window.AlmaPrueba) AlmaPrueba.conf(e); } catch (x) {}   // registro de pruebas (#764)
@@ -3542,6 +3546,7 @@ window.SAPulso = {
   function recOn() { return MUDO.on || (CONF.activa && !CONF.enLlamada) || (ESC.escuchando && ESC.quieto && !ESC.apagado); }
   function recPintar() { var b = $("b-conf"), on = recOn(); b.classList.toggle("rec", on); b.classList.toggle("rec-mudo", on && MUDO.on); b.setAttribute("aria-pressed", on ? "true" : "false"); }
   /* Silenciar: en espejo del botón de conferencia, a la izquierda de «Chat». Solo se ve si algo escucha (o está en mudo). */
+  window.AlmaMudoUbicar = function () { mudoUbicar(); };
   function mudoUbicar() {
     var b = $("b-mudo"), c = document.querySelector('.san-ob[data-a="chat"]'), r = AlmaCaja(c);
     var se = !(CONF.activa || ESC.escuchando || MUDO.on) || !r || !r.width || +getComputedStyle(c).opacity < .5 || AlmaApertura.escondido(c);
@@ -6043,7 +6048,10 @@ window.SAPulso = {
     /* el Buscador de la computadora (js/alma-escritorio.js, solo con ratón) va en esa fila: el Compañero y el Modo calle se
        quedan arriba y afuera, pero afuera del Buscador */
     var bu = AlmaCaja(q("#sa-nav-root .esc-busca")); if (bu && bu.width && bu.bottom > y0 - 56 && bu.top < y0 - 16) xc = Math.max(16, Math.min(xc, bu.left - 14 - 40));
-    p["comp-ind"] = [xc, y0 - 56]; p["b-calle"] = [W - xc - 40, y0 - 56];
+    /* el Modo calle en espejo del Compañero respecto del centro de la fila (cf): de pie es el centro de la pantalla; con el
+       inicio acostado del teléfono (Decisión 037) la fila va a un lado de Alma y el espejo de la pantalla caía encima de ella */
+    var cf = (rc.left + ri.right) / 2;
+    p["comp-ind"] = [xc, y0 - 56]; p["b-calle"] = [2 * cf - xc - 40, y0 - 56];
     p["b-conf"] = [Math.min(W - 56, ri.right + 30), y0];
     /* la Carpeta: en la fila de Ajustes, a su misma altura y en espejo (Juan, 6-dic-2026: «el botón de archivos está mal
        ubicado en la pantalla de inicio»). Con Pendientes abajo la campana se esconde (las notificaciones van dentro de
@@ -6060,6 +6068,56 @@ window.SAPulso = {
     return L;
   }
   window.AlmaLugares = lugares;   // también lo usa confUbicar (Conferencia y Modo calle)
+
+  /* ── El inicio acostado (Juan, 11-dic-2026, con capturas del iPhone acostado: Alma tapaba «Pregúntale a Alma» e «Iniciar
+     llamada» y los botones quedaban uno encima de otro. «La versión horizontal del teléfono debe ser una versión ADAPTADA del
+     iPad horizontal: … Alma más chica según la altura disponible, botones a un lado de Alma sin encimarse, nada tapado, áreas
+     seguras de la isla y del borde»). Lo que se aprende del iPad acostado: la barra arriba, el menú en columna a la
+     izquierda con el Centro de mando arriba, y Alma al centro del espacio libre con lo suyo cerca. Una sola cuenta para todos
+     los aparatos (Decisión 030): iniJunto(m) prueba las dos maneras en el espacio libre (a la derecha del menú, debajo de la
+     barra de arriba, dentro de las áreas seguras, que ya respetan la barra y el menú) y se queda con la que deja a Alma más
+     grande: «abajo» (la de siempre: Alma y debajo «Toca a Alma» y sus botones; el iPad y la computadora) o «junto» (Alma a la
+     izquierda y la fila a su derecha, con sus botones chicos; el teléfono acostado). Nunca por el ancho ni por el aparato:
+     por lo que cabe. Solo acostado (disposicion de js/alma-tablero.js, data-ini-lado). La roca la pone sa-nav (SANav.casa);
+     lo de Alma, html[data-ini-junto] con --ini-ui-x, --ini-ui-y y --ini-ui-w. Lo revisa .github/inicio-acostado.js.
+     Decisión 037 (docs/decisiones/037-giro-sin-cortes.md) ── */
+  var IJ = { G: 28, MEDIA: 171, ALTO: 124, M: 10, K_ROCA: .8, FILA: 58 };   // hueco Alma–fila · media fila con sus botones chicos · alto de lo de Alma · margen · cuánto del alto libre toma Alma · de lo de arriba de lo de Alma al centro de la fila
+  function iniJunto(m) {
+    var k = m.k > 0 ? m.k : 1, G = IJ.G * k, ME = IJ.MEDIA * k, UH = IJ.ALTO * k, M = IJ.M, aw = m.R - m.L, ah = m.B - m.T;
+    if (!(aw > 0) || !(ah > 0)) return null;
+    var sAbajo = Math.min(m.max, aw - 2 * M, ah - UH - G - 2 * M), sJunto = Math.min(m.max, (ah - 2 * M) * IJ.K_ROCA, aw - G - 2 * ME - 2 * M);
+    if (!(sJunto > sAbajo) || !(sJunto > 0)) return null;   // cabe como en el iPad: la de siempre
+    var x0 = m.L + (aw - (sJunto + G + 2 * ME)) / 2, y = m.T + ah / 2, fila = (m.fila > 0 ? m.fila : IJ.FILA) * k;
+    return { roca: { x: x0 + sJunto / 2, y: y, s: sJunto }, ui: { x: x0 + sJunto + G, y: y - fila, w: 2 * ME } };
+  }
+  window.AlmaIniJunto = iniJunto;   // .github/inicio-acostado.js la prueba sin navegador
+  var IJV = { k: "", r: null, max: 0, TI: null };
+  function iniJuntoMedir(TI) {
+    var h = document.documentElement, W = document.documentElement.clientWidth || innerWidth, H = (window.visualViewport && visualViewport.height) || innerHeight;
+    if (!h.hasAttribute("data-ini-lado") || h.getAttribute("data-tb") !== "b") return null;
+    var ar = AlmaCaja($("ini-arriba")), col = AlmaCaja($("tb-menu")), k = parseFloat(getComputedStyle(h).getPropertyValue("--ini-k")) || 1;
+    var ui = document.querySelector("#sa-nav-root .san-ov-ui"), bt = ui && ui.querySelector(".san-ov-btns"), ru = ui && ui.getBoundingClientRect(), rb = bt && bt.getBoundingClientRect();
+    return { W: W, H: H, k: k, max: TI.max, L: (col && col.width ? col.right : 16) + 8, T: ar && ar.height ? ar.bottom : 12, R: ar && ar.width ? ar.right : W - 16, B: col && col.height ? col.bottom : H - 12,
+      fila: ru && rb && rb.height ? (rb.top - ru.top + rb.height / 2) / k : 0 };
+  }
+  function iniJuntoPon(TI) {
+    if (TI) IJV.TI = TI; TI = IJV.TI; if (!TI) return null;   // el tamaño de Alma en el inicio (ROCA.tamanos.inicio): lo da sa-nav
+    var h = document.documentElement, W = innerWidth, H = innerHeight, clave = W + "x" + H + (h.hasAttribute("data-ini-lado") ? "l" : "") + h.getAttribute("data-tb");
+    if (clave === IJV.k) return IJV.r;
+    var m = iniJuntoMedir(TI), r = m ? iniJunto(m) : null; IJV.k = clave; IJV.r = r;
+    if (r) { h.setAttribute("data-ini-junto", ""); h.style.setProperty("--ini-ui-x", Math.round(r.ui.x) + "px"); h.style.setProperty("--ini-ui-y", Math.round(r.ui.y) + "px"); h.style.setProperty("--ini-ui-w", Math.round(r.ui.w) + "px"); }
+    else { h.removeAttribute("data-ini-junto"); ["--ini-ui-x", "--ini-ui-y", "--ini-ui-w"].forEach(function (v) { h.style.removeProperty(v); }); }
+    return r;
+  }
+  if (window.SANav && SANav.casa) SANav.casa(function (TI) { var r = iniJuntoPon(TI); return r && r.roca; });
+  /* sa-nav ya buscó la casa de Alma en su propio resize, quizá antes de saber si quedó acostado: si cambió y nadie la
+     lleva (el Giro la lleva con ini-girando), vuelve a su casa nueva */
+  addEventListener("resize", function () { var a = IJV.r; IJV.k = ""; var b = iniJuntoPon(), h = document.documentElement;
+    /* los botones chicos se ubicaron en su propio resize, antes de saber dónde va lo de Alma: otra vez, en este mismo cuadro */
+    [window.AlmaConfUbicar, window.AlmaMudoUbicar, window.AlmaColUbicar].forEach(function (f) { try { if (f) f(); } catch (e) {} });
+    if (JSON.stringify(a) !== JSON.stringify(b) && !h.classList.contains("ini-girando") && window.SANav && SANav.libre && SANav.libre() && !document.body.classList.contains("orbita-on") && !h.classList.contains("tbo-on")) SANav.escena(null); });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { IJV.k = ""; iniJuntoPon(); });
+  AlmaApertura.antes(function () { IJV.k = ""; iniJuntoPon(); });
   function colUbicar() {
     var chat = visible(document.querySelector('#sa-nav-root .san-ob[data-a="chat"]')), ini = visible(document.querySelector("#sa-nav-root .san-ob.start"));
     var bs = [$("comp-ind"), $("b-arch"), $("b-nav")], ve = !!(chat && ini), L = ve ? lugares() : null;

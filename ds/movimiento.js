@@ -153,6 +153,42 @@
           return { p: p, fin: fin };
         } };
     },
+    /* 7 · Motion Insignia en el Giro de los contenidos (Juan, 11-dic-2026, «Giro sin cortes»: «lo que se ve en pantalla se
+       quita y se corta… los contenidos se tienen que mover con físicas»; Decisión 037 (docs/decisiones/037-giro-sin-cortes.md)).
+       FLIP con el mismo resorte calmado del acordeón (SAMov.acordeon(1): llega, se pasa un poco y se asienta): cada bloque
+       sale de donde estaba de verdad en el vidrio y viaja a su lugar nuevo, uno tras otro (--acordeon-escalon) con algo de
+       azar, nunca todos a la vez. Nada desaparece ni aparece: solo translate, rotate y scale (las propiedades sueltas, que no
+       pisan el transform de la física ni de nadie), con Web Animations (corren solas, sin bucle propio).
+       foto(els) → [{ el, x, y, w, h }] (centro y tamaño de ahora) · flip(foto, { mapa(p) → { x, y } (dónde quedó su centro
+       viejo en la pantalla de ahora), gira (grados con que estaba girado), orden(a, b) }) → cuántos se mueven. Con «reducir
+       movimiento» no mueve nada (cada uno ya está en su lugar). */
+    foto: function (els) {
+      var out = []; (els || []).forEach(function (el) {
+        if (!el || !el.getBoundingClientRect) return; var r = el.getBoundingClientRect(); if (!r.width || !r.height) return;
+        out.push({ el: el, x: r.left + r.width / 2, y: r.top + r.height / 2, w: r.width, h: r.height });
+      });
+      return out;
+    },
+    flip: function (foto, opts) {
+      opts = opts || {}; if (!foto || !foto.length || quieto() || !d.body.animate) return 0;
+      foto.forEach(function (p) { if (p.el && p.el._saFlip) { try { p.el._saFlip.cancel(); } catch (e) {} p.el._saFlip = null; } });   // otro giro encima: se mide sin el viaje que iba
+      var A = w.SAMov.acordeon(1), D = Math.max(1, A.asienta), N = 24, esc = token("--acordeon-escalon", 32), gira = +opts.gira || 0, n = 0;
+      var L = foto.map(function (p) {
+        var r = p.el.isConnected ? p.el.getBoundingClientRect() : null; if (!r || !r.width || !r.height) return null;
+        var q = opts.mapa ? opts.mapa(p) : { x: p.x, y: p.y }, s = Math.sqrt((p.w * p.h) / (r.width * r.height));
+        return { p: p, dx: q.x - (r.left + r.width / 2), dy: q.y - (r.top + r.height / 2), s: Math.max(.6, Math.min(1.6, s || 1)) };
+      }).filter(function (x) { return x && (Math.abs(x.dx) > .5 || Math.abs(x.dy) > .5 || gira || Math.abs(x.s - 1) > .01); });
+      if (opts.orden) L.sort(function (a, b) { return opts.orden(a.p, b.p); });
+      L.forEach(function (x, k) {
+        var el = x.p.el, ks = [];
+        for (var i = 0; i <= N; i++) {
+          var u = i / N, v = 1 - A.en("despliega", u * D).p[0];   // lo que le falta (1 → 0, con el pase del resorte)
+          ks.push({ offset: u, translate: (x.dx * v).toFixed(2) + "px " + (x.dy * v).toFixed(2) + "px", rotate: (gira * v).toFixed(3) + "deg", scale: (1 + (x.s - 1) * v).toFixed(4) });
+        }
+        try { var a = el._saFlip = el.animate(ks, { duration: D, delay: Math.round(k * esc + Math.random() * esc * .5), fill: "backwards", easing: "linear" }); a.onfinish = a.oncancel = function () { if (el._saFlip === a) el._saFlip = null; }; n++; } catch (e) {}
+      });
+      return n;
+    },
     /* 3 · sale de donde tocaste: pone --origen en el panel según dónde está el botón que lo abrió */
     desde: function (panel, boton) {
       if (!panel || !boton) return; var a = boton.getBoundingClientRect(), b = panel.getBoundingClientRect();

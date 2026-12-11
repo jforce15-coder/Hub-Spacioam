@@ -124,13 +124,26 @@
     });
     var V = w.SAVidrio && w.SAVidrio.fase ? w.SAVidrio.fase(t) : null;
     actual = V ? V.fase : (P.atardecer ? "a" : "base");
+    puestos = P; cieloPon();
   }
+  /* El color del cielo que se ve (Giro sin cortes, Juan 11-dic-2026: «hay un gran flash»): el de la capa de arriba que más pesa (su parada del medio) o el del fondo base.
+     Es el fondo de la página detrás de las capas (lo que se ve si algo todavía no se pintó al girar: antes, el lila del fondo
+     base también de noche) y el de la app (SAGiro.cielo: la vista web y su cubierta). No decide la fase: la lee de los pesos.
+     Decisión 037 (docs/decisiones/037-giro-sin-cortes.md) */
+  var puestos = null, BASE_COLOR = "#B9ABAE";
+  function cielo() {
+    var P = puestos; if (!P) return BASE_COLOR;
+    for (var i = ORDEN.length - 1; i >= 0; i--) { var k = ORDEN[i]; if ((P[k] || 0) >= .5 && CIELO[k]) return CIELO[k].paradas[2]; }
+    return BASE_COLOR;
+  }
+  var cieloYa = "";
+  function cieloPon() { var c = cielo(); if (d.body && cieloYa !== c) { cieloYa = c; d.body.style.backgroundColor = c; } if (w.SAGiro && w.SAGiro.cielo) w.SAGiro.cielo(c); }
   function revisar() { var t = prueba == null ? null : prueba; poner(pesos(t), t); }
 
   function arrancar() { setTimeout(function () { revisar(); setInterval(revisar, 60000); }, ESPERA_MS); }
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", arrancar); else arrancar();
 
   /* probar(t): ver el fondo de la hora «t» (banco de prueba); probar(null) vuelve a la hora real. */
-  w.AlmaFondo = { momento: momento, puesta: puesta, amanecer: amanecer, base: RAIZ + BASE, actual: function () { return actual; }, lugar: lugar, pesos: pesos,
+  w.AlmaFondo = { cielo: cielo, momento: momento, puesta: puesta, amanecer: amanecer, base: RAIZ + BASE, actual: function () { return actual; }, lugar: lugar, pesos: pesos,
     probar: function (t) { prueba = t == null ? null : +t; revisar(); } };
 })(window, document);

@@ -9,6 +9,9 @@
    2. JS de alma/inicio.html y js/sa-nav.js: ninguna rama por ancho o alto de pantalla (matchMedia de ancho, comparar el
       ancho o el alto con un número, .ancho(), cabe()), salvo PERMITIDOS, cada uno con su motivo (no es el inicio).
    3. La barra: Tablero · franja de apps · Centro de mando, y ningún botón suelto que exista en un solo tamaño.
+      3b. El orden de la franja depende del papel del aparato (calle: el teléfono; casa: el iPad y la computadora; Juan,
+      11-dic-2026), nunca del ancho: ORDEN_FRANJA tiene las mismas apps que el HTML en los dos papeles (calle = el orden del
+      HTML; en casa, Traducción y Navegación al final) y papelAparato() sale del userAgent, los toques y el puntero.
    4. lugares() (dónde va cada botón chico): la misma cuenta en el teléfono, el iPad y la computadora; cada botón queda
       igual respecto de su ancla (Ajustes, «Pregúntale a Alma», «Iniciar llamada»). Sin rieles.
    node .github/una-disposicion.js [raíz]      node .github/una-disposicion.js --prueba   (los casos que debe atrapar) */
@@ -93,6 +96,36 @@ function revisarBarra(html) {
   return { ids, ok: ids.join(' · ') === 'tb-b-tablero · tb-apps · tb-b-pend' };
 }
 
+/* ── 3b · el orden de la franja por papel del aparato ── */
+function revisarFranja(html) {
+  const err = [];
+  const nav = (/<nav class="tb-barra"[\s\S]*?<\/nav>/.exec(html) || [''])[0];
+  const deHtml = [...nav.matchAll(/data-app="([a-z]+)"/g)].map((m) => m[1]);
+  const om = /var ORDEN_FRANJA = (\{[\s\S]*?\n  \});/.exec(html);
+  let O = null; try { O = om && vm.runInNewContext('(' + om[1] + ')'); } catch (e) {}
+  if (!O || !Array.isArray(O.calle) || !Array.isArray(O.casa)) err.push('falta ORDEN_FRANJA = { calle: [...], casa: [...] } en alma/inicio.html: el orden de la franja va en una sola lista por papel del aparato');
+  else {
+    const igual = (a, b) => a.length === b.length && [...a].sort().join() === [...b].sort().join();
+    if (O.calle.join() !== deHtml.join()) err.push('ORDEN_FRANJA.calle debe ser el orden del HTML de la franja (' + deHtml.join(', ') + '): el teléfono no cambia');
+    if (!igual(O.casa, deHtml)) err.push('ORDEN_FRANJA.casa debe tener las mismas apps que la franja (solo cambia el orden; nada se esconde)');
+    if (O.casa.slice(-2).join() !== 'alice,nav' || O.casa[0] !== 'musica') err.push('ORDEN_FRANJA.casa: Música primero; Traducción y Navegación al final (Juan, 11-dic-2026)');
+  }
+  const fm = /\n  function papelAparato\(n, mm\) \{[\s\S]*?\n  \}\n/.exec(html);
+  if (!fm) err.push('falta papelAparato(n, mm) en alma/inicio.html: el papel del aparato (calle o casa) sale del aparato, en una sola función');
+  else {
+    if (/innerWidth|innerHeight|clientWidth|screen\.|width|height/.test(fm[0])) err.push('papelAparato() no puede mirar el ancho ni el alto: el papel sale del aparato (userAgent, toques, puntero). ' + QUE_HACER);
+    const papel = (ua, t, fino) => { const cx = {}; vm.runInNewContext(fm[0] + '\nthis.r = papelAparato(' + JSON.stringify({ userAgent: ua, maxTouchPoints: t }) + ', function () { return { matches: ' + !!fino + ' }; });', cx); return cx.r; };
+    const casos = [['Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15', 5, false, 'casa', 'iPad'],
+      ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15', 5, false, 'casa', 'iPad (se presenta como Mac con pantalla táctil)'],
+      ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 Chrome/120', 0, true, 'casa', 'computadora Mac'],
+      ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) Chrome/120', 10, true, 'casa', 'computadora con pantalla táctil y ratón'],
+      ['Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) Mobile/15E148', 5, false, 'calle', 'iPhone'],
+      ['Mozilla/5.0 (Linux; Android 14; Pixel 8) Chrome/120 Mobile Safari/537.36', 5, false, 'calle', 'teléfono Android']];
+    casos.forEach(([ua, t, f, esp, n]) => { let r; try { r = papel(ua, t, f); } catch (e) { r = 'error: ' + e.message; } if (r !== esp) err.push('papelAparato(): ' + n + ' debe ser «' + esp + '» (salió «' + r + '»)'); });
+  }
+  return err;
+}
+
 /* ── 4 · lugares() en el teléfono y en pantalla grande ── */
 function lugaresEn(fn, W, H) {
   const rect = (left, top, w, h) => ({ left, top, width: w, height: h, right: left + w, bottom: top + h });
@@ -126,6 +159,10 @@ if (PRUEBA) {
   const viejo = 'function lugares() { var W = innerWidth, H = innerHeight, p = {}, L = { ancha: W >= 700 && H >= 500, p: p }; if (L.ancha) { ["b-arch","b-nav","comp-ind","b-mudo","b-conf","b-calle"].forEach(function (id, k) { p[id] = [38, 300 + k * 74]; }); return L; } ["b-arch","b-nav","comp-ind","b-mudo","b-conf","b-calle"].forEach(function (id) { p[id] = [16, 14]; }); return L; }';
   const t = lugaresEn(viejo, 390, 844), i = lugaresEn(viejo, 1180, 820);
   ok(JSON.stringify(t.rel) !== JSON.stringify(i.rel), 'prueba · unos rieles en el iPad (otra cuenta) se notan: los lugares no coinciden');
+  const franjaBien = '<nav class="tb-barra"><div class="tb-apps"><button data-app="alice"></button><button data-app="nav"></button><button data-app="musica"></button></div></nav><script>\n  function papelAparato(n, mm) {\n    var ua = n.userAgent, t = n.maxTouchPoints;\n    if (/iPad/.test(ua) || (/Macintosh/.test(ua) && t > 1)) return "casa";\n    if (/iPhone|Android.*Mobile/.test(ua)) return "calle";\n    return !t || mm("(pointer: fine)").matches ? "casa" : "calle";\n  }\n  var ORDEN_FRANJA = {\n    calle: ["alice", "nav", "musica"],\n    casa: ["musica", "alice", "nav"]\n  };\n</script>';
+  ok(!revisarFranja(franjaBien).length, 'prueba · 3b · la franja con su orden por papel del aparato pasa');
+  ok(revisarFranja(franjaBien.replace('if (/iPad/.test(ua) ||', 'if (innerWidth >= 700 ||')).some((e) => /ancho/.test(e)), 'prueba · 3b · decidir el papel por el ancho falla');
+  ok(revisarFranja(franjaBien.replace('casa: ["musica", "alice", "nav"]', 'casa: ["musica", "nav"]')).some((e) => /mismas apps/.test(e)), 'prueba · 3b · esconder una app en casa falla');
   if (fallo) process.exit(1); console.log('Todo bien.'); process.exit(0);
 }
 
@@ -138,6 +175,9 @@ const vivos = PERMITIDOS.filter((p) => !(p.archivo === 'js/sa-nav.js' ? NAV : IN
 ok(!vivos.length, '2 · cada permitido sigue en su archivo (si se fue, quítalo de PERMITIDOS)' + (vivos.length ? ': ' + vivos.map((p) => p.motivo.slice(0, 40)).join(' | ') : ''));
 const ba = revisarBarra(INI);
 ok(ba.ok, '3 · la barra: Tablero · franja de apps · Centro de mando, y ningún botón suelto de un solo tamaño (hoy: ' + ba.ids.join(' · ') + ')');
+const ef = revisarFranja(INI);
+ef.forEach((e) => console.log('::error::alma/inicio.html: ' + e));
+ok(!ef.length, '3b · el orden de la franja sale del papel del aparato (calle: el teléfono · casa: el iPad y la computadora), nunca del ancho; las mismas apps en los dos');
 ok(!/lado-riel|\briel-[id]\b|en-riel/.test(INI), '3 · sin rieles de vidrio en el inicio (la Carpeta, el Navegador y los botones de abajo van en su lugar del teléfono)');
 const fn = (INI.match(/\n  function lugares\(\) \{[\s\S]*?\n  \}\n/) || [''])[0];
 ok(!!fn, '4 · lugares() está en alma/inicio.html');

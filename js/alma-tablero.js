@@ -790,9 +790,14 @@
   }
 
   /* ── Abrir y cerrar ── */
-  function quieta() { var o = T.cfg.raiz ? null : ov(); return !o || (o.classList.contains("quieta") && !/(^|\s)(chat|pend|noti)(\s|$)/.test(o.className)); }
+  /* ¿El inicio está libre (Alma quieta en su reposo)? UNA sola verdad, la de js/sa-nav.js (SANav.libre), la misma que aparta
+     la barra del inicio (html.san-ocupada). Antes aquí se miraban otras clases que el CSS de la barra: con la llamada
+     minimizada la barra se veía y este botón se negaba en silencio (Juan, 11-dic-2026). No vuelvas a leer las clases de la roca. */
+  function quieta() { if (T.cfg.raiz) return true; return w.SANav && SANav.libre ? SANav.libre() : !d.documentElement.classList.contains("san-ocupada"); }
   function abrir() {
-    if (T.abierto || !quieta() || !raiz()) return;
+    if (T.abierto || !raiz()) return;
+    /* Un toque nunca muere en silencio: si Alma ya colgó, SANav.liberar la devuelve a su reposo y abre; si no, lo dice. */
+    if (!quieta()) { var bt = rect(boton()); if (!(w.SANav && SANav.liberar && SANav.liberar(bt ? [bt.x + bt.w / 2, bt.y] : null))) return; }
     T.abierto = true; T.cierra = false; modo();
     var html = d.documentElement;
     estilo(false); acomodo(T.aco); relojes(true); pintar(); ir("inicio", true);

@@ -22,6 +22,11 @@ apps, y la hora en dos renglones. Cada cambio en uno se olvidaba en el otro.
 - `lugares()` (`alma/inicio.html`) es una sola cuenta, sin rama de pantalla ancha. Los rieles de vidrio se retiraron.
 - La barra es la misma en todos los tamaños: Tablero · franja de apps · Centro de mando. Música va en la franja (el botón
   suelto del iPad se retiró).
+- Las posiciones son las mismas; el orden de la franja depende del papel del aparato (calle o casa), nunca del ancho
+  (Juan, 11-dic-2026: «El iPad es un aparato que se queda en casa»). Calle (el teléfono): Traducción y Navegación primero.
+  Casa (el iPad y la computadora): Música, Casa, Finanzas, Spacio, Familia, Libros, Enfoque, Ciudades, y al final
+  Traducción y Navegación. Una sola lista (`ORDEN_FRANJA`) y una sola función (`papelAparato`, del userAgent, los toques y
+  el puntero) en `alma/inicio.html`.
 - Lo que existe solo en la computadora con ratón (el Dock y el Buscador de `js/alma-escritorio.js`) y el Bento vivo de la
   llamada en pantalla ancha quedan mientras Juan decide; el Dock sube a la fila de arriba para no tapar la barra.
 
@@ -36,6 +41,7 @@ Con una sola, el error de cambiar solo una versión no se puede escribir, y lo q
 - El Tablero abierto (`js/alma-tablero.js`) sí tiene su menú a la izquierda en el iPad: eso es el Tablero, no el inicio.
 - Ajustes (`#panel`) puede poner la lista y la página lado a lado en pantalla ancha: no es el inicio.
 - Lo revisa `.github/una-disposicion.js` (en `estandares.yml`): la lista PERMITIDOS dice qué ramas por ancho quedan y por qué.
+- No ordenes la franja por ancho ni escondas una app en un papel: las mismas apps en calle y en casa (lo revisa el paso 3b).
 
 ## Dónde vive
 - `alma/inicio.html`

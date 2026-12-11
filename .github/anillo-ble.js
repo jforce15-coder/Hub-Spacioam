@@ -9,7 +9,8 @@
    5. El gancho en Código.js y la fila en Ajustes (alma/inicio.html), solo con una app que lo sabe abrir.
    6. Explorador del estabilizador (Juan, 11-dic-2026, su DJI Osmo Mobile 3; action estabilizadorBle): solo el
       administrador principal, se guarda aparte en ESTAB_BLE_<clave> sin tocar el del anillo, y el robot lo lee con
-      «anillo» (campo estabilizador). La fila de Ajustes, solo con una app que lo sabe abrir y con el principal.
+      «anillo» (campo estabilizador). La fila de Ajustes, solo con una app que lo sabe abrir y con el principal; desde el
+      11-dic-2026 en Wearables (no en Diagnóstico) y abre su detalle nativo (calibrar con la roca y el explorador en Avanzado).
    7. El registro del estabilizador, fase 1b: hasta ESTAB_BLE_MAX_ guardado en partes (ESTAB_BLEP_…), hex hasta 128 (la
       actitud entera) y cuántos repetidos quitó la app; el del anillo no cambia.
    node .github/anillo-ble.js [carpeta apps-script] */
@@ -136,8 +137,12 @@ const diag = n => ({
   ok(/case 'estabilizadorBle': return json_\(estabBleGuardar_\(ses, body\)\)/.test(cod), '6 · Código.js: action estabilizadorBle con la sesión');
   ok(/inicio: '[^']*\bestabilizadorBle\b/.test(cupo), '6 · estabilizadorBle cuenta en el canal «Modo inicio» del cupo');
   const ini = fs.readFileSync(path.join(RAIZ, 'alma', 'inicio.html'), 'utf8');
-  ok(/id="b-estab"[^>]*hidden/.test(ini) && /estabApp = !!e\.estabilizador; estabFila\(\)/.test(ini) && /function estabFila\(\) \{ \$\("b-estab"\)\.hidden = \$\("n-estab"\)\.hidden = !\(estabApp && esPrincipalYa\(\)\); \}/.test(ini), '6 · Ajustes: la fila sale solo con una app que lo sabe abrir y con el principal');
-  ok(/nativa\(\{ accion: "estabilizador" \}\)/.test(ini), '6 · la fila le pide a la app su pantalla');
+  ok(/id="b-estab"[^>]*hidden/.test(ini) && /estabApp = !!e\.estabilizador; estabWear = !!e\.estabWear; estabFila\(\)/.test(ini) && /\$\("b-estab"\)\.hidden = \$\("n-estab"\)\.hidden = \$\("g-estab"\)\.hidden = !\(estabApp && esPrincipalYa\(\) && !tarjeta\)/.test(ini), '6 · Ajustes: la fila sale solo con una app que lo sabe abrir y con el principal (y sin su tarjeta en Wearables)');
+  ok(/nativa\(estabWear \? \{ accion: "dispositivos", id: "estabilizador" \} : \{ accion: "estabilizador" \}\)/.test(ini), '6 · la fila abre su detalle en Wearables (una app de antes: el explorador)');
+  /* Juan, 11-dic-2026: «sacar el estabilizador del área de Diagnóstico y ponerlo en Wearables» */
+  const pagWear = (ini.match(/data-pag="wearables"[\s\S]*?<\/section>/) || [''])[0], pagDiag = (ini.match(/data-pag="diagnostico"[\s\S]*?<\/section>/) || [''])[0];
+  ok(/id="b-estab"/.test(pagWear) && !/b-estab|n-estab/.test(pagDiag), '6 · el estabilizador está en Wearables y ya no en Diagnóstico');
+  ok(/estabilizador: '<svg/.test(ini), '6 · su tarjeta de Wearables tiene su dibujo');
   ok(/\*\*Explorador del estabilizador\*\*/.test(fs.readFileSync(path.join(RAIZ, 'docs', 'GLOSARIO.md'), 'utf8')), '6 · «Explorador del estabilizador» está en el glosario');
 }
 

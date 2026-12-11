@@ -53,6 +53,20 @@ function vozProteccionMarca_(marca) {
    de la app y en conferencia), y «retry» ya solo se acepta en blocking, que frena cada respuesta. Queda guardada pero
    apagada; las reglas de privacidad del prompt siguen. Para volver a probarla: true y blocking con retry. */
 var VOZ_PROTECCION_ACTIVA_ = false;
+/* Protecciones de contenido y moderación de ElevenLabs (violencia, sexual, acoso, autolesión, groserías…): APAGADAS desde el
+   Hub (Juan, 11-dic-2026, #1564 y #826). Cortaban llamadas normales del dueño: 18-nov «Violence» y 11-dic «Harassment»
+   (0.895 > 0.8) cuando Alma solo decía «Hola, Juan. Todo bien por aquí». Son de todo el agente (no saben si habla un huésped
+   o el principal), así que no se pueden dejar solo para huéspedes. El Hub las apaga en cada sincronización y guarda su
+   umbral; si alguien las prende a mano en ElevenLabs, en menos de un día vuelven a quedar apagadas. Para volver a probarlas:
+   true (quedan como estén en ElevenLabs). Decisión 036 (docs/decisiones/036-protecciones-de-contenido-apagadas.md) */
+var VOZ_PROTECCION_CONTENIDO_ = false;
+var VOZ_PROTECCION_BLOQUES_ = ['content', 'moderation'];
+/* Las categorías prendidas hoy en contenido y moderación («content.violence», «moderation.harassment»). */
+function vozProteccionContenidoActivo_(g) {
+  g = g || {}; var l = [];
+  VOZ_PROTECCION_BLOQUES_.forEach(function (k) { var cfg = (g[k] || {}).config || {}; Object.keys(cfg).forEach(function (c) { if (cfg[c] && cfg[c].is_enabled) l.push(k + '.' + c); }); });
+  return l;
+}
 function vozProteccionConfig_(marca) {
   return {
     name: VOZ_PROTECCION_NOMBRE_, is_enabled: VOZ_PROTECCION_ACTIVA_, prompt: vozProteccionPrompt_(marca), model: 'gemini-3.1-flash-lite',
@@ -60,12 +74,15 @@ function vozProteccionConfig_(marca) {
     trigger_action: { type: 'end_call' }
   };
 }
-/* Lo que queda en ElevenLabs: la integrada apagada y la nuestra (por nombre) en la lista, sin tocar las demás
-   protecciones (contenido, moderación, enfoque) ni otras personalizadas. */
+/* Lo que queda en ElevenLabs: la integrada apagada, las de contenido y moderación apagadas (Decisión 036) y la nuestra (por nombre) en la lista, sin tocar el enfoque ni otras personalizadas. */
 function vozProteccionAplicar_(actual, cfg) {
   var g = JSON.parse(JSON.stringify(actual || {}));
   g.version = g.version || '1';
   g.prompt_injection = Object.assign({}, g.prompt_injection || {}, { is_enabled: false });
+  if (!VOZ_PROTECCION_CONTENIDO_) VOZ_PROTECCION_BLOQUES_.forEach(function (k) {
+    var cfg = (g[k] || {}).config; if (!cfg) return;
+    Object.keys(cfg).forEach(function (c) { if (cfg[c] && typeof cfg[c] === 'object') cfg[c].is_enabled = false; });
+  });
   g.custom = g.custom || {}; g.custom.config = g.custom.config || {};
   g.custom.config.configs = (g.custom.config.configs || []).filter(function (c) { return c && c.name !== cfg.name; }).concat([cfg]);
   return g;
@@ -74,6 +91,7 @@ function vozProteccionAplicar_(actual, cfg) {
 function vozProteccionAlDia_(actual, cfg) {
   var g = actual || {}, mia = (((g.custom || {}).config || {}).configs || []).filter(function (c) { return c && c.name === cfg.name; });
   if ((g.prompt_injection || {}).is_enabled !== false || mia.length !== 1) return false;
+  if (!VOZ_PROTECCION_CONTENIDO_ && vozProteccionContenidoActivo_(g).length) return false;
   var c = mia[0], ta = c.trigger_action || {};
   return c.is_enabled === cfg.is_enabled && c.prompt === cfg.prompt && c.model === cfg.model && c.execution_mode === cfg.execution_mode &&
     c.history_message_count === cfg.history_message_count && ta.type === cfg.trigger_action.type;
@@ -86,7 +104,7 @@ function vozProteccionSiCambio_(forzar) {
   var guardar = function (o) { o.t = new Date().toISOString(); p.setProperty('VOZ_PROTECCION', JSON.stringify(o)); return o; };
   if (!key || !agente) return { ok: false, error: 'faltan ELEVENLABS_KEY / ELEVENLABS_AGENT_ID' };
   var cfg = vozProteccionConfig_(vozMarcaPrincipal_());
-  var huella = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify(cfg) + VOZ_MARCA_NINGUNA_, Utilities.Charset.UTF_8));
+  var huella = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, JSON.stringify(cfg) + VOZ_MARCA_NINGUNA_ + (VOZ_PROTECCION_CONTENIDO_ ? '|contenido' : '|sin-contenido'), Utilities.Charset.UTF_8));
   var t = Number(p.getProperty('VOZ_PROTECCION_T') || 0);
   if (!forzar && huella === p.getProperty('VOZ_PROTECCION_HUELLA') && Date.now() - t < 24 * 3600000) return { ok: true, sin_cambios: true };
   var url = 'https://api.elevenlabs.io/v1/convai/agents/' + encodeURIComponent(agente), h = { 'xi-api-key': key };
@@ -100,13 +118,13 @@ function vozProteccionSiCambio_(forzar) {
     platform_settings: { guardrails: vozProteccionAplicar_(actual, cfg) },
     conversation_config: { agent: { dynamic_variables: { dynamic_variable_placeholders: Object.assign({}, ph, { marca_principal: VOZ_MARCA_NINGUNA_ }) } } } }) });
   if (r.getResponseCode() < 200 || r.getResponseCode() >= 300) return guardar({ ok: false, error: 'PATCH agente HTTP ' + r.getResponseCode(), detalle: r.getContentText().slice(0, 200) });
-  return listo({ ok: true, integrada: 'apagada', personalizada: cfg.name, accion: cfg.trigger_action.type });
+  return listo({ ok: true, integrada: 'apagada', personalizada: cfg.name, accion: cfg.trigger_action.type, contenido: VOZ_PROTECCION_CONTENIDO_ ? 'como esté' : 'apagado' });
 }
 /* Para vozEstado_ (diagnóstico): cómo está la protección en ElevenLabs, sin el código.
    18-nov-2026 (#826): «Violence» colgó una llamada de Juan mientras voz_estado decía integrada=false y la personalizada
    apagada. «integrada» era solo la de Prompt Injection: las de contenido (violencia, sexual, autolesión…), moderación y
-   enfoque no salían. Ahora salen todas, con su umbral y lo que hacen al activarse (end_call = cuelga). El Hub no las
-   prende ni las apaga (vozProteccionAplicar_ las deja como están): solo las muestra. */
+   enfoque no salían. Ahora salen todas, con su umbral y lo que hacen al activarse (end_call = cuelga). Desde el 11-dic-2026 el Hub
+   las apaga (Decisión 036); el resumen sigue mostrándolas por si alguien las prende a mano. */
 function vozProteccionResumen_(guardrails) {
   var g = guardrails || {};
   var categorias = function (bloque) {

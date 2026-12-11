@@ -4,7 +4,7 @@
    1. la marca: 16 caracteres al azar, guardada en las Propiedades del script, estable; solo el principal la recibe;
    2. la protección: integrada apagada, la personalizada cuelga (end_call; retry ya solo se acepta en blocking), en streaming, con la marca y la variable
       {{marca_principal}} en su texto, y un aviso de reintento sin {{trigger_reason}} ni el código;
-   3. la sincronización: un solo PATCH que deja las demás protecciones y placeholders como estaban, agrega «ninguna» como
+   3. la sincronización: un solo PATCH que apaga contenido y moderación (Decisión 036), deja el enfoque, las otras personalizadas y los placeholders como estaban, agrega «ninguna» como
       valor por defecto, no repite si nada cambió y no guarda la huella si ElevenLabs falla;
    4. la llamada: por teléfono (vozInicio_) y desde la app (vozWebInicio_) solo el principal lleva el código; el equipo,
       un huésped, un número desconocido y quien solo dice ser Juan llevan «ninguna»;
@@ -71,11 +71,13 @@ function caja(props, agente) {
   ok(!cfg.trigger_action.feedback && JSON.stringify(cfg.trigger_action).indexOf(m) < 0, 'al colgar no se dice ni el motivo ni el código');
   const g = c.ctx.vozProteccionAplicar_(ACTUAL(), cfg);
   ok(g.prompt_injection.is_enabled === false, 'la integrada «Prompt Injection» (cuelga) queda apagada');
-  ok(JSON.stringify(g.content) === JSON.stringify(ACTUAL().content) && JSON.stringify(g.moderation) === JSON.stringify(ACTUAL().moderation) && g.focus.is_enabled === true,
-    'contenido, moderación y enfoque quedan como estaban');
+  ok(g.content.config.sexual.is_enabled === false && g.content.config.sexual.threshold === 0.3 && g.content.trigger_action.type === 'end_call' && g.content.execution_mode === 'streaming', 'contenido: cada categoría apagada, con su umbral guardado (Decisión 036)');
+  ok(g.moderation.config.harassment.is_enabled === false && g.moderation.config.harassment.threshold === 0.8, 'moderación: «harassment» apagada (11-dic colgó a Juan en el saludo con 0.895 > 0.8)');
+  ok(g.focus.is_enabled === true, 'el enfoque queda como estaba');
   const otra = c.ctx.vozProteccionAplicar_(g, cfg).custom.config.configs;
   ok(otra.length === 2 && otra[0].name === 'Otra' && otra.filter(x => x.name === cfg.name).length === 1, 'la otra personalizada sigue y la nuestra no se duplica');
-  ok(c.ctx.vozProteccionAlDia_(g, cfg) && !c.ctx.vozProteccionAlDia_(ACTUAL(), cfg), 'sabe si ElevenLabs ya está como dice el código'); }
+  ok(c.ctx.vozProteccionAlDia_(g, cfg) && !c.ctx.vozProteccionAlDia_(ACTUAL(), cfg), 'sabe si ElevenLabs ya está como dice el código');
+  { const g2 = JSON.parse(JSON.stringify(g)); g2.moderation.config.harassment.is_enabled = true; ok(!c.ctx.vozProteccionAlDia_(g2, cfg), 'si contenido o moderación están prendidos, no está al día'); } }
 
 /* 3. La sincronización */
 { const props = {}, ag = { guardrails: ACTUAL(), ph: PH() }, c = caja(props, ag);
@@ -87,7 +89,7 @@ function caja(props, agente) {
   ok(Object.keys(b).sort().join() === 'conversation_config,platform_settings' && Object.keys(b.platform_settings).join() === 'guardrails', 'el PATCH solo toca las protecciones y las variables');
   ok(b.conversation_config.agent.dynamic_variables.dynamic_variable_placeholders.marca_principal === 'ninguna' && b.conversation_config.agent.dynamic_variables.dynamic_variable_placeholders.quien_llama === 'Número no identificado',
     'agrega «ninguna» como valor por defecto de {{marca_principal}} y deja {{quien_llama}}');
-  ok(b.platform_settings.guardrails.prompt_injection.is_enabled === false && b.platform_settings.guardrails.custom.config.configs.some(x => (x.trigger_action || {}).type === 'end_call' && x.prompt.indexOf(props.VOZ_MARCA_PRINCIPAL) >= 0),
+  ok(b.platform_settings.guardrails.prompt_injection.is_enabled === false && b.platform_settings.guardrails.custom.config.configs.some(x => (x.trigger_action || {}).type === 'end_call' && x.prompt.indexOf(props.VOZ_MARCA_PRINCIPAL) >= 0) && b.platform_settings.guardrails.content.config.sexual.is_enabled === false,
     'sube la integrada apagada y la personalizada con la marca de las Propiedades');
   const antes = c.llamadas.length; c.ctx.vozProteccionSiCambio_(false);
   ok(c.llamadas.length === antes, 'si nada cambió: no vuelve a llamar (huella)');
@@ -95,6 +97,8 @@ function caja(props, agente) {
   ok(c.llamadas.length === antes + 1 && c.llamadas[antes].metodo === 'get', 'una vez al día la lee y, si sigue igual, no la cambia');
   ag.guardrails.prompt_injection.is_enabled = true; c.ctx.vozProteccionSiCambio_(true);
   ok(c.llamadas.filter(l => l.metodo === 'patch').length === 2 && ag.guardrails.prompt_injection.is_enabled === false, 'si alguien la prendió a mano, la vuelve a dejar como dice el código');
+  ag.guardrails.moderation.config.harassment.is_enabled = true; props.VOZ_PROTECCION_T = String(Date.now() - 25 * 3600000); c.ctx.vozProteccionSiCambio_(false);
+  ok(c.llamadas.filter(l => l.metodo === 'patch').length === 3 && ag.guardrails.moderation.config.harassment.is_enabled === false, 'si alguien prende a mano la moderación, en la vuelta diaria la vuelve a apagar');
   ok(JSON.stringify(c.llamadas).indexOf(props.VOZ_MARCA_PRINCIPAL) >= 0 && String(props.VOZ_PROTECCION).indexOf(props.VOZ_MARCA_PRINCIPAL) < 0, 'el estado guardado (VOZ_PROTECCION) no lleva el código'); }
 { const props = { ELEVENLABS_KEY: 'k', ELEVENLABS_AGENT_ID: 'agente' }, ag = { guardrails: ACTUAL(), ph: PH(), patch: 422 }, c = caja(props, ag);
   const r = c.ctx.vozProteccionSiCambio_(false);
@@ -140,7 +144,9 @@ function caja(props, agente) {
   ok(r.contenido && r.contenido.activas.indexOf('violence (0.5)') >= 0 && r.contenido.accion === 'end_call', 'resumen: muestra la protección de contenido «violence» con su umbral y que cuelga');
   ok(r.cuelgan.indexOf('contenido: violence (0.5)') >= 0 && r.cuelgan.indexOf('moderación: harassment (0.8)') >= 0, 'resumen: «cuelgan» lista todo lo que puede colgar la llamada');
   ok(JSON.stringify(c.ctx.vozProteccionResumen_({}).cuelgan) === '[]', 'resumen: sin protecciones, nada cuelga');
-  ok(JSON.stringify(c.ctx.vozProteccionAplicar_(g, c.ctx.vozProteccionConfig_('x')).content) === JSON.stringify(g.content), 'el Hub no toca las protecciones de contenido al sincronizar'); }
+  { const ap = c.ctx.vozProteccionAplicar_(g, c.ctx.vozProteccionConfig_('x'));
+    ok(ap.content.config.violence.is_enabled === false && ap.content.config.violence.threshold === 0.5, 'al sincronizar, «violence» queda apagada con su umbral (#826)');
+    ok(JSON.stringify(c.ctx.vozProteccionResumen_(ap).cuelgan.filter(x => /^(contenido|moderación):/.test(x))) === '[]', 'después de sincronizar, nada de contenido ni moderación cuelga la llamada (#1564)'); } }
 
 /* 7. Guardia 18-nov: voz_conv marca la llamada donde el usuario habló y el agente nunca contestó (sin leer el texto). */
 { const vc = { String, Number, Object, Array, JSON, Math, RegExp, Date }; vm.createContext(vc);

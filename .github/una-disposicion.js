@@ -91,9 +91,11 @@ function revisarPagina(html, sanav, permitidos) {
 /* ── 3 · la barra ── */
 function revisarBarra(html) {
   const nav = (/<nav class="tb-barra"[\s\S]*?<\/nav>/.exec(html) || [''])[0].replace(/<svg[\s\S]*?<\/svg>/g, '');
+  const franja = (/<div class="tb-apps"[^>]*>([\s\S]*?)<\/div>/.exec(nav) || ['', ''])[1];
   const sinFranja = nav.replace(/<div class="tb-apps"[\s\S]*?<\/div>/, '<div class="tb-apps"></div>');
-  const ids = [...sinFranja.matchAll(/<(button|div)\b[^>]*?(?:id="([^"]+)"|class="(tb-apps)")/g)].map((x) => x[2] || x[3]);
-  return { ids, ok: ids.join(' · ') === 'tb-b-tablero · tb-apps · tb-b-pend' };
+  const ids = [...sinFranja.matchAll(/<(button|div)\b[^>]*?(?:class="(tb-apps)"|id="([^"]+)")/g)].map((x) => x[2] || x[3]);
+  /* el menú único (T6 de specs/2026-12-11-menu-unico): el Tablero es su primera opción; el Centro de mando va aparte */
+  return { ids, ok: ids.join(' · ') === 'tb-apps · tb-b-pend' && /^<button type="button" id="tb-b-tablero"/.test(franja) };
 }
 
 /* ── 3b · el orden de la franja por papel del aparato ── */
@@ -155,7 +157,9 @@ if (PRUEBA) {
   ok(e2.length === 1 && /rama por ancho/.test(e2[0]) && /PERMITIDOS/.test(e2[0]), 'prueba · una rama por ancho en el JS (W >= 700) falla');
   ok(!revisarPagina('<script>\n  function ajAncho() { return window.matchMedia && matchMedia("(min-width: 900px)").matches; }\n</script>', '', PERMITIDOS).length, 'prueba · lo permitido con su motivo (Ajustes) pasa');
   ok(revisarPagina('', '"@media (min-width:900px){.san-scope .san-ob{display:none}}",', PERMITIDOS).length === 1, 'prueba · js/sa-nav.js: esconder «Pregúntale a Alma» solo en pantalla ancha falla');
-  ok(!revisarBarra('<nav class="tb-barra"><button id="tb-b-tablero"></button><div class="tb-apps"><button data-app="x"></button></div><button id="tb-b-pend"></button><button id="tb-b-musica"></button></nav>').ok, 'prueba · un botón suelto de más en la barra falla');
+  ok(!revisarBarra('<nav class="tb-barra"><div class="tb-apps"><button type="button" id="tb-b-tablero"></button><button data-app="x"></button></div><button id="tb-b-pend"></button><button id="tb-b-musica"></button></nav>').ok, 'prueba · un botón suelto de más en la barra falla');
+  ok(revisarBarra('<nav class="tb-barra"><div class="tb-apps" id="tb-apps"><button type="button" id="tb-b-tablero"></button><button data-app="x"></button></div><button id="tb-b-pend"></button></nav>').ok, 'prueba · el menú (con el Tablero primero) y el Centro de mando aparte pasan');
+  ok(!revisarBarra('<nav class="tb-barra"><button type="button" id="tb-b-tablero"></button><div class="tb-apps"><button data-app="x"></button></div><button id="tb-b-pend"></button></nav>').ok, 'prueba · el Tablero suelto fuera del menú falla');
   const viejo = 'function lugares() { var W = innerWidth, H = innerHeight, p = {}, L = { ancha: W >= 700 && H >= 500, p: p }; if (L.ancha) { ["b-arch","b-nav","comp-ind","b-mudo","b-conf","b-calle"].forEach(function (id, k) { p[id] = [38, 300 + k * 74]; }); return L; } ["b-arch","b-nav","comp-ind","b-mudo","b-conf","b-calle"].forEach(function (id) { p[id] = [16, 14]; }); return L; }';
   const t = lugaresEn(viejo, 390, 844), i = lugaresEn(viejo, 1180, 820);
   ok(JSON.stringify(t.rel) !== JSON.stringify(i.rel), 'prueba · unos rieles en el iPad (otra cuenta) se notan: los lugares no coinciden');
@@ -174,7 +178,7 @@ ok(!errores.length, '1-2 · alma/inicio.html y js/sa-nav.js: ninguna regla ni ra
 const vivos = PERMITIDOS.filter((p) => !(p.archivo === 'js/sa-nav.js' ? NAV : INI).split('\n').some((l) => p.linea.test(l)));
 ok(!vivos.length, '2 · cada permitido sigue en su archivo (si se fue, quítalo de PERMITIDOS)' + (vivos.length ? ': ' + vivos.map((p) => p.motivo.slice(0, 40)).join(' | ') : ''));
 const ba = revisarBarra(INI);
-ok(ba.ok, '3 · la barra: Tablero · franja de apps · Centro de mando, y ningún botón suelto de un solo tamaño (hoy: ' + ba.ids.join(' · ') + ')');
+ok(ba.ok, '3 · la barra: el menú único (el Tablero primero y las apps) · el Centro de mando, y ningún botón suelto de un solo tamaño (hoy: ' + ba.ids.join(' · ') + ')');
 const ef = revisarFranja(INI);
 ef.forEach((e) => console.log('::error::alma/inicio.html: ' + e));
 ok(!ef.length, '3b · el orden de la franja sale del papel del aparato (calle: el teléfono · casa: el iPad y la computadora), nunca del ancho; las mismas apps en los dos');

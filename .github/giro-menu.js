@@ -11,10 +11,10 @@
    3b. La ida y la vuelta con el mismo movimiento (el modo vertical lleva la cuenta) y 5. el margen de inclinación (ROCA.giro.inclina).
    4. El menú se guarda y se despliega con SAMov.acordeon (ds/movimiento.js, Motion Insignia) y sus tokens; con «reducir
       movimiento» o con Alma ocupada no hay viaje.
-   6. La barra del inicio en casa (el iPad y la computadora; Juan, 11-dic-2026): plegada (el Tablero, dos apps enteras y media),
-      el Centro de mando fijo en el otro extremo, se abre al paso del dedo y se pliega sola a los 8 s (X_QUIETO_MS, una sola
-      constante) con el resorte del Giro; acostada, una columna a la izquierda; al girar, el mismo Giro (el mismo movimiento
-      que la roca, SANav.giroCamino) y el mismo margen de inclinación. El teléfono no cambia.
+   6. El menú del inicio (T6 y T7 de specs/2026-12-11-menu-unico, #1558): el menú único (SAMenu) en todos los aparatos; acostado,
+      una columna a la izquierda; el Centro de mando fijo en su esquina; al girar, el menú se guarda en Alma, ELLA viaja a su
+      lugar con un movimiento de la siesta (SANav.escena con giro: la vuelta con el de la ida) y lo vuelve a sacar; el mismo
+      margen de inclinación.
    node .github/giro-menu.js [raíz]      node .github/giro-menu.js --prueba   (los casos que debe atrapar) */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const PRUEBA = process.argv.includes('--prueba');
@@ -94,38 +94,25 @@ function revisarInclina(tab, roca) {
   if (!/ya = inclinaSuelta\(FU_TAB\)/.test(fn(tab, 'giro'))) err.push('giro() sigue desde donde la inclinación dejó el menú (ya = inclinaSuelta(FU_TAB)). ' + QUE);
   return err;
 }
-/* 6 · la barra del inicio en casa */
+/* 6 · el menú del inicio (T6 y T7 de specs/2026-12-11-menu-unico): el menú único en todos los aparatos; acostado, una columna
+   a la izquierda; el Centro de mando fijo; al girar, el menú se guarda en Alma, ELLA viaja (SANav.escena con giro) y lo saca */
 function cssRegla(t, sel) { const i = t.indexOf(sel + ' {'); if (i < 0) return ''; const j = t.indexOf('}', i); return t.slice(i + sel.length + 2, j); }
 function revisarCasa(tab, ini, nav) {
-  const err = [], pl = fn(tab, 'pliegue'), bv = fn(tab, 'biVidrio');
-  if (!pl) err.push('falta function pliegue(L, gap) en js/alma-tablero.js: lo que se ve con la barra plegada. ' + QUE);
-  else {
-    const cx = {}; vm.runInNewContext(pl + '\nthis.f = pliegue;', cx);
-    if (cx.f([100, 100, 100, 100, 100], 10) !== 270 || cx.f([90, 90], 8) !== 188) err.push('pliegue(): plegada se ven el Tablero, dos apps enteras y la mitad de la tercera (Juan: «Finanzas se asoma cortado a la mitad… Nada más»). ' + QUE);
-  }
-  if (!bv) err.push('falta function biVidrio(m, f, e) en js/alma-tablero.js: el largo del vidrio de la barra plegada. ' + QUE);
-  else {
-    const cx = {}; vm.runInNewContext(bv + '\nthis.f = biVidrio;', cx);
-    const m = { pad: 6, tab: 95, ng: 10, pend: 75, total: 1000 }, max = m.total - 2 * m.pad - m.tab - m.pend - 2 * m.ng;
-    if (!(cx.f(m, 270, 0) <= m.total - m.pend - m.ng) || Math.abs(cx.f(m, max, 1) - m.total) > .5) err.push('biVidrio(): plegada, el vidrio no llega al Centro de mando (queda fijo y solo en el otro extremo); abierta, llega justo hasta él. ' + QUE);
-  }
-  const ar = fn(tab, 'biArranca'), es = fn(tab, 'biEspera'), ir = fn(tab, 'biIr'), bg = fn(tab, 'biGiro'), lu = fn(tab, 'biLugar'), mu = fn(tab, 'biMueve');
-  if (!/getAttribute\("data-aparato"\) !== "casa"/.test(ar)) err.push('biArranca(): la barra plegada solo en el papel casa (data-aparato="casa": el iPad y la computadora); el teléfono no cambia. ' + QUE);
-  if (!/X_QUIETO_MS/.test(es) || /\b8000\b/.test(tab.replace('var X_QUIETO_MS = 8000;', ''))) err.push('biEspera(): se pliega sola a los X_QUIETO_MS (los 8 s de la X de Alma: una sola constante, sin otro 8000). ' + QUE);
-  if (!/SAMov\.acordeon\(/.test(ir) || !/RM \|\|/.test(ir)) err.push('biIr(): abrir y plegar con el resorte del Giro (SAMov.acordeon) y sin resorte con «reducir movimiento» (RM). ' + QUE);
-  if (!/biPinta\(\)/.test(mu) || /biIr\(/.test(mu)) err.push('biMueve(): mientras el dedo se mueve, la barra lo sigue (biPinta), sin saltar de golpe (sin biIr). ' + QUE);
-  if (!/disposicion\(m\.W, m\.H\)/.test(lu)) err.push('biLugar(): de pie o acostada lo dice disposicion(W, H), la misma función del Giro. ' + QUE);
-  if (!/SANav\.giroCamino\(\{ vuelta: !BI\.lado \}/.test(bg)) err.push('biGiro(): el mismo Giro: el Tablero viaja con un movimiento de la siesta del mismo sorteo que la roca (SANav.giroCamino({ vuelta: !BI.lado }, …)). ' + QUE);
+  const err = [];
+  const ar = fn(tab, 'biArranca'), bg = fn(tab, 'biGiro'), lu = fn(tab, 'biLugar'), fb = fn(tab, 'fotoBarra');
+  if (!/SAMenu\.crear\(fr, \{/.test(ar) || /data-aparato/.test(ar)) err.push('biArranca(): el menú del inicio es SAMenu (el menú único), el mismo en el teléfono, el iPad y la computadora (sin mirar el papel del aparato). ' + QUE);
+  if (/function (pliegue|biVidrio|biIr|biMueve|biEspera)\(/.test(tab)) err.push('js/alma-tablero.js: sin la barra plegada de antes (pliegue, biVidrio, biIr, biMueve, biEspera): el menú del inicio es SAMenu. ' + QUE);
+  if (!/disposicion\(m\.W, m\.H\)/.test(lu) || !/\.eje\(BI\.lado \? "y" : "x", BI\.lado\)/.test(lu)) err.push('biLugar(): de pie o acostado lo dice disposicion(W, H), la misma función del Giro; acostado el menú es una columna que crece hacia arriba (eje y, invertido). ' + QUE);
+  if (!/biAlma\(m\)/.test(fb) || /tb-b-pend/.test(fb)) err.push('fotoBarra(): el menú se guarda en Alma (su centro, biAlma) y el Centro de mando no entra (se queda en su esquina). ' + QUE);
+  if (!/SANav\.escena\(\{ giro: true, desde: /.test(bg) || !/espera: true/.test(bg) || !/llega: function/.test(bg) || !/vuelta: !BI\.lado/.test(bg) || !/res\.suelta\(\)/.test(bg))
+    err.push('biGiro(): es Alma la que viaja (SANav.escena({ giro: true, desde, espera: true, llega, vuelta: !BI.lado }): el movimiento de la siesta de la roca, la vuelta con el de la ida) y suelta() cuando el menú ya se guardó; nunca el botón Tablero. ' + QUE);
   if (!/RM \|\|/.test(bg) || !/SANav\.libre\(\)/.test(bg) || !/ya = inclinaSuelta\(FU_INI\)/.test(bg) || /requestAnimationFrame\(/.test(bg)) err.push('biGiro(): sin viaje con «reducir movimiento» o Alma ocupada; sigue desde la inclinación (ya = inclinaSuelta(FU_INI)); en el único bucle (tarea). ' + QUE);
-  if (!/biInclinable\(\) \? FU_INI/.test(fn(tab, 'inclinaOye'))) err.push('inclinaOye(): el mismo margen de inclinación también guarda la barra del inicio en casa (biInclinable() ? FU_INI). ' + QUE);
-  const gc = /\n    giroCamino: function \(o, A, B, R\) \{[\s\S]*?\n    \},\n/.exec(nav);
-  if (!gc || !/rocaGiroCamino\(GIRO\.antes, ST,/.test(gc[0]) || !/GIRO\.antes = cam/.test(gc[0]) || !/rocaSiestaCamino\(cam,/.test(gc[0])) err.push('js/sa-nav.js SANav.giroCamino(o, A, B, R): el mismo sorteo que la roca (rocaGiroCamino(GIRO.antes, ST, …), y lo guarda en GIRO.antes) y el mismo dibujo (rocaSiestaCamino). ' + QUE);
-  const vid = cssRegla(ini, 'html[data-tb="b"] .tb-barra.tb-plegable::before'), col = cssRegla(ini, 'html[data-ini-lado][data-tb="b"] .tb-barra.tb-plegable');
-  if (!/width: var\(--tb-vidrio, 100%\)/.test(vid) || !/var\(--vid-barra\)/.test(vid)) err.push('alma/inicio.html: el vidrio de la barra plegada es el de siempre (--vid-barra) en ::before, con su largo en --tb-vidrio. ' + QUE);
-  if (!/flex-direction: column-reverse/.test(col) || !/right: auto/.test(col)) err.push('alma/inicio.html: acostada (data-ini-lado) la barra es una columna a la izquierda que sube desde la esquina (column-reverse, right: auto): nunca una barra horizontal en el iPad acostado. ' + QUE);
-  const sueltas = (ini.match(/^\s*html\[data-ini-lado\][^{]*\{/gm) || []).filter((l) => !/\.tb-plegable/.test(l));
-  if (sueltas.length) err.push('alma/inicio.html: lo de acostada (data-ini-lado) va solo con la barra plegada de casa (.tb-plegable): ' + sueltas[0].trim() + ' ' + QUE);
-  if (!/html:is\(\.ini-girando, \.ini-inclina\) \.tb-barra \{ visibility: hidden; \}/.test(ini)) err.push('alma/inicio.html: mientras gira o se inclina, la barra de verdad no se ve (la dibuja el títere). ' + QUE);
+  if (!/biInclinable\(\) \? FU_INI/.test(fn(tab, 'inclinaOye'))) err.push('inclinaOye(): el mismo margen de inclinación también guarda el menú del inicio (biInclinable() ? FU_INI). ' + QUE);
+  const col = cssRegla(ini, 'html[data-ini-lado][data-tb="b"] .tb-barra');
+  if (!/flex-direction: column-reverse/.test(col) || !/right: auto/.test(col)) err.push('alma/inicio.html: acostado (data-ini-lado) el menú es una columna a la izquierda que sube desde la esquina (column-reverse, right: auto), con el Centro de mando arriba. ' + QUE);
+  const sueltas = (ini.match(/^\s*html\[data-ini-lado\][^{]*\{/gm) || []).filter((l) => !/\.tb-barra/.test(l));
+  if (sueltas.length) err.push('alma/inicio.html: lo de acostado (data-ini-lado) es solo del menú de abajo (.tb-barra): ' + sueltas[0].trim() + ' ' + QUE);
+  if (!/html:is\(\.ini-girando, \.ini-inclina\) \.tb-barra \.tb-apps \{ visibility: hidden; \}/.test(ini)) err.push('alma/inicio.html: mientras gira o se inclina, el menú de verdad no se ve (lo dibuja el títere) y el Centro de mando se queda. ' + QUE);
   return err;
 }
 /* 4 · el acordeón */
@@ -156,9 +143,9 @@ if (PRUEBA) {
   ok(revisarViaje('\n  function giro() {\n    x();\n  }\n', nav, roca).some((e) => /repitió/.test(e)), 'prueba · el mismo movimiento en cada ida falla');
   const nav2 = '\n  function rocaGiroCamino(antes, T, azar) { var L = ["volar", "girar"]; return L[Math.floor(azar() * 2)]; }\n';
   ok(revisarViaje('\n  function giro() {\n    x();\n  }\n', nav2, roca).some((e) => /no es un movimiento de la siesta/.test(e)), 'prueba · un movimiento que no es de la siesta falla');
-  const casaMal = '\n  function pliegue(L, gap) { var n = 0; for (var k = 0; k < L.length; k++) n += L[k] + (k ? gap : 0); return n; }\n  function biVidrio(m, f, e) { return m.total; }\n';
-  const ec = revisarCasa(casaMal, '', '');
-  ok(ec.some((e) => /mitad de la tercera/.test(e)) && ec.some((e) => /Centro de mando/.test(e)) && ec.some((e) => /nunca una barra horizontal/.test(e)), 'prueba · la barra de casa con todas las apps, el vidrio hasta el Centro de mando y sin columna acostada falla');
+  const viejo = '\n  function biGiro() {\n    yo.k = SANav.giroCamino({ vuelta: !BI.lado }, g0.c, f1.c, f1.s / 2);\n  }\n  function pliegue(L, gap) { return 0; }\n';
+  const ec = revisarCasa(viejo, '', '');
+  ok(ec.some((e) => /es Alma la que viaja/.test(e)) && ec.some((e) => /barra plegada de antes/.test(e)) && ec.some((e) => /columna a la izquierda/.test(e)), 'prueba · el botón Tablero que viaja, la barra plegada de antes y sin columna acostada fallan');
   if (fallo) process.exit(1); console.log('Todo bien.'); process.exit(0);
 }
 
@@ -173,7 +160,7 @@ ok(!e3.length, '3 · al girar, la roca se lleva el menú con un movimiento de la
 const e5 = revisarInclina(TAB, ROCA); e5.forEach((e) => console.log('::error::' + e));
 ok(!e5.length, '5 · el margen de inclinación: hasta ' + ((ROCA.giro.inclina || {}).desde_grados) + '° no pasa nada; de ahí a ' + ((ROCA.giro.inclina || {}).hasta_grados) + '° el menú se guarda al paso de la inclinación');
 const e6 = revisarCasa(TAB, leer('alma/inicio.html'), NAV); e6.forEach((e) => console.log('::error::' + e));
-ok(!e6.length, '6 · la barra del inicio en casa: plegada (el Tablero, dos apps y media), el Centro de mando fijo, se abre al paso del dedo y se pliega a los 8 s; acostada, una columna a la izquierda; al girar, el mismo Giro');
+ok(!e6.length, '6 · el menú del inicio: el menú único en todos los aparatos, acostado una columna a la izquierda, el Centro de mando fijo; al girar se guarda en Alma, ella viaja con un movimiento de la siesta y lo vuelve a sacar');
 const e4 = revisarAcordeon(MJS, TOK); e4.forEach((e) => console.log('::error::ds/movimiento.js: ' + e));
 ok(!e4.length, '4 · el menú se guarda y se despliega en acordeón (SAMov.acordeon, con sus tokens)');
 if (fallo) process.exit(1);

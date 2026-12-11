@@ -44,9 +44,9 @@ ok(!/function (piezasReposo|piezasTablero|movil|movilPintar|datosReposo)\b/.test
 ok(!/window\.AlmaTablero\s*=/.test(INI) && /if \(w\.AlmaTablero && w\.AlmaTablero\.oficial\) return;/.test(TAB), '1 · un solo AlmaTablero: el de js/alma-tablero.js (la página no arma otro)');
 
 /* 2 · el botón redondo */
-ok(/<nav class="tb-barra"[^>]*><button type="button" id="tb-b-tablero" data-fisica="bloque" data-material="solido"/.test(INI), '2 · el botón del Tablero va primero en la barra de abajo y es sólido');
-ok(/\.tb-barra #tb-b-tablero \{[^}]*width: calc\(76px \* var\(--ini-k\)\); height: calc\(76px \* var\(--ini-k\)\);[^}]*border-radius: 50%/.test(INI) && !/#tb-b-tablero \{[^}]*position: fixed/.test(INI),
-  '2 · redondo: 76 px abajo a la izquierda, en la barra, en todos los tamaños (en pantalla grande solo más grande, --ini-k)');
+ok(/<nav class="tb-barra"[^>]*><div class="tb-apps" id="tb-apps"[^>]*><button type="button" id="tb-b-tablero" data-fisica="bloque" data-material="solido"/.test(INI), '2 · el botón del Tablero va primero en el menú de abajo y es sólido');
+ok(/BI\.menu = SAMenu\.crear\(fr, \{/.test(TAB) && !/#tb-b-tablero \{[^}]*(position: fixed|width:)/.test(INI),
+  '2 · el Tablero es la primera opción del menú único del inicio (SAMenu), sin un tamaño propio ni suelto (T6 de specs/2026-12-11-menu-unico)');
 ok(/function boton\(\) \{ return d\.getElementById\("tb-b-tablero"\); \}/.test(TAB) && /toque\(boton\(\), abrir\)/.test(TAB) && /function toque\(b, fn\)[\s\S]{0,700}"pointerup"/.test(TAB),
   '2 · AlmaTablero abre con el botón al soltar el dedo (pointerup)');
 ok(/\.tbo-volver"\)\.addEventListener\("click", function \(\) \{ cerrar\(\); \}\)/.test(TAB) && /e\.key === "t" \|\| e\.key === "T"/.test(TAB) && /e\.key === "Escape" && T\.abierto\) cerrar\(\)/.test(TAB),
@@ -110,15 +110,14 @@ for (const k of ['a', 'b', 'c']) {
 {
   const nav = (/<nav class="tb-barra"[\s\S]*?<\/nav>/.exec(INI) || [''])[0];
   const iT = nav.indexOf('id="tb-b-tablero"'), iF = nav.indexOf('<div class="tb-apps"'), iP = nav.indexOf('id="tb-b-pend"');
-  ok(iT >= 0 && iF > iT && iP > iF, '2b · la barra: Tablero · franja de apps · Centro de mando, en ese orden');
+  ok(iF >= 0 && iT > iF && iP > iT && nav.lastIndexOf('</div>', iP) > iT, '2b · la barra: el menú (Tablero primero y luego las apps) · Centro de mando aparte, en ese orden');
   const apps = [...nav.matchAll(/data-app="([a-z]+)"/g)].map((m) => m[1]);
   ok(apps[0] === 'alice' && apps[1] === 'nav' && apps.includes('musica') && apps.includes('finanzas'),
     '2b · la franja empieza con Traducción (alice) y Navegación (nav) y trae Música y Finanzas al deslizar');
-  ok(/\.tb-apps \{ display: none; \}/.test(INI) && /\n  html\[data-tb="b"\] \.tb-apps \{[^}]*overflow-x: auto;[^}]*scroll-snap-type: x mandatory;/.test(INI)
-    && /\.tb-barra \.tb-apps button \{ flex: 0 0 min\(calc\(\(100% - 8px\) \/ 2\), calc\(150px \* var\(--ini-k\)\)\);/.test(INI),
-    '2b · la franja en todos los tamaños, con scroll de lado y 2 apps a la vista en el teléfono');
-  ok(/\.tb-barra #tb-b-pend \{ flex: none; width: calc\(60px \* var\(--ini-k\)\); height: calc\(60px \* var\(--ini-k\)\);/.test(INI) && /\.tb-barra #tb-b-tablero \{ flex: none; width: calc\(76px \* var\(--ini-k\)\); height: calc\(76px \* var\(--ini-k\)\);/.test(INI),
-    '2b · el Tablero (76 px) es más grande que el Centro de mando (60 px), con la misma escala en todos los tamaños');
+  ok(/\.tb-apps \{ display: none; \}/.test(INI) && /\n  html\[data-tb="b"\] \.tb-apps \{ display: block; \}/.test(INI) && !/\.tb-barra \.tb-apps button \{/.test(INI),
+    '2b · el menú en todos los tamaños; los botones los acomoda SAMenu (si no caben, el menú se desliza), sin reglas propias');
+  ok(/\.tb-barra #tb-b-pend \{ flex: none; width: calc\(52px \* var\(--ini-k\)\); height: calc\(52px \* var\(--ini-k\)\);/.test(INI),
+    '2b · el Centro de mando es un círculo de 52 px (× --ini-k) fijo en su esquina, fuera del menú');
   ok(/html\.tbo-on :is\([^)]*\.tb-apps[^)]*\) \{ visibility: hidden !important;/.test(INI), '2b · con el Tablero abierto la franja también se va');
   ok(/fr\.querySelectorAll\("button\[data-app\]"\)[\s\S]{0,200}toque\(b, /.test(INI), '2b · los botones de la franja abren con toque(): deslizar no abre nada');
 }
@@ -199,14 +198,9 @@ ok(/C\.sonando\.innerHTML[^\n]*falta\(/.test(TAB) && /C\.casa\.innerHTML[^\n]*fa
   '3 · lo que todavía no llega dice en una línea qué falta (nunca datos de ejemplo)');
 
 /* 8 · la barra del teléfono dice su nombre */
-ok(/class="tbo-gota"/.test(TAB) && /filter id="tbo-goo"/.test(TAB) && /"\.tbo-tel \.tbo-tira\{[^"]*scroll-snap-type:x mandatory/.test(TAB),
-  '8 · teléfono: la barra es un carrusel con lente (scroll-snap) y la Gota del Tablero con su filtro «goo»');
-ok(/function gotaPinta\(/.test(TAB) && /tarea\(gotaPinta\)/.test(TAB) && (TAB.match(/requestAnimationFrame\(/g) || []).length === 2,
-  '8 · la gota corre en el único bucle (tarea(gotaPinta); ningún requestAnimationFrame nuevo)');
-const reglasGota = (TAB.match(/"\.tbo(-tel \.tbo)?-gota[^"]*"/g) || []).join('');
-ok(reglasGota && !/backdrop-filter|will-change/.test(reglasGota), '8 · la gota sin backdrop-filter ni will-change (Liviano, Hub #1367)');
-ok(/"\.tbo-tira\{position:relative;display:flex;flex-direction:column;/.test(TAB) && /"\.tbo-gota\{display:none\}"/.test(TAB) && /"\.tbo-tel \.tbo-insignia\{display:none\}"/.test(TAB),
-  '8 · el iPad: la tira es la columna del menú (con la píldora del Motion Insignia, Decisión 029) y sin gota; en el teléfono, la gota y sin píldora');
+ok(/T\.menu = SAMenu\.crear\(\$\("\.tbo-tira"\)/.test(TAB) && !/class="tbo-gota"|filter id="tbo-goo"|function gotaPinta\(|tbo-insignia/.test(TAB),
+  '8 · el menú del Tablero es el menú único (SAMenu, el mismo del inicio y del Centro de mando): sin la Gota ni la píldora de antes');
+ok((TAB.match(/requestAnimationFrame\(/g) || []).length === 2, '8 · ningún requestAnimationFrame nuevo en el Tablero (el menú lleva su propio bucle en SAMenu)');
 ok(/function ir\(p, desdeBarra\)[\s\S]{0,900}aria-current/.test(TAB), '8 · ir() marca lo elegido con aria-current');
 
 /* 10 · el inicio libre: UNA sola verdad (Juan, 11-dic-2026: después de una llamada minimizada la barra se veía y tocar
@@ -300,11 +294,11 @@ if (!process.argv.includes('--navegador')) { console.log('(la parte con navegado
     const vis = Object.keys(ab.e.bloques).filter((k) => ab.e.bloques[k].visible);
     ok(vis.length >= 9, `${n} · los bloques del Inicio del tablero a la vista: ${vis.join(', ')}`);
     if (ab.tel) {
-      ok(ab.e.barra && ab.e.barra.palabra === 'Inicio', `${n} · 8 · la gota de la barra dice «${ab.e.barra && ab.e.barra.palabra}»`);
-      await page.evaluate(() => { document.querySelector('.tbo-tira').scrollLeft = 4 * 52; });
+      ok(ab.e.barra && ab.e.barra.palabra === 'Inicio', `${n} · 8 · la píldora del menú dice «${ab.e.barra && ab.e.barra.palabra}»`);
+      await page.evaluate(() => { document.querySelector('.tbo-tira [data-p="musica"]').click(); });
       await page.waitForTimeout(900);
-      const g = await page.evaluate(() => ({ b: AlmaTablero.estado().barra, p: AlmaTablero.estado().pantalla, o: +getComputedStyle(document.querySelector('.tbo-tira [data-p="inicio"]')).opacity }));
-      ok(g.b.lente === 'musica' && g.b.palabra === 'Música' && g.o < .2 && g.p === 'musica', `${n} · 8 · al deslizar, la gota dice «${g.b.palabra}», abre ${g.p} e «Inicio» se escondió (opacidad ${g.o})`);
+      const g = await page.evaluate(() => ({ b: AlmaTablero.estado().barra, p: AlmaTablero.estado().pantalla, o: +getComputedStyle(document.querySelector('.tbo-tira [data-p="inicio"] .sa-menu-nom')).opacity }));
+      ok(g.b.elegida === 'musica' && g.b.palabra === 'Música' && g.o < .2 && g.p === 'musica', `${n} · 8 · al tocar Música, la píldora dice «${g.b.palabra}», abre ${g.p} y el nombre de «Inicio» se fue (opacidad ${g.o})`);
     }
     await page.evaluate(() => document.querySelector('.tbo-volver').click());
     await page.waitForTimeout(250);

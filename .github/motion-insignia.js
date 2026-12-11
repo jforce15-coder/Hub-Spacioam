@@ -21,8 +21,10 @@ const rm = (MCSS.match(/@media \(prefers-reduced-motion: reduce\) \{[\s\S]*?\n\}
 ok(/\.sa-insignia-nom \{/.test(MCSS) && /\.sa-insignia-entra \{/.test(MCSS) && /\.sa-insignia-nom/.test(rm) && /\.sa-insignia-entra/.test(rm),
   '3 · ds/movimiento.css tiene .sa-insignia-nom y .sa-insignia-entra, y con «reducir movimiento» no se mueven');
 /* 4 · el Tablero lo usa */
-ok(/SAMov\.insignia\(/.test(TAB) && /SAMov\.pantalla\(/.test(TAB), '4 · js/alma-tablero.js usa SAMov.insignia y SAMov.pantalla (no un movimiento propio)');
-ok(/<span class="tbo-nom sa-insignia-nom">/.test(TAB), '4 · los botones del menú del Tablero llevan su nombre en .tbo-nom sa-insignia-nom');
+/* el menú del Tablero es el menú único (SAMenu de js/sa-nav.js, T6 de specs/2026-12-11-menu-unico): su píldora y su nombre
+   son de SAMenu (el mismo del inicio y del Centro de mando); las pantallas siguen entrando con SAMov.pantalla */
+ok(/SAMenu\.crear\(/.test(TAB) && /SAMov\.pantalla\(/.test(TAB) && !/SAMov\.insignia\(/.test(TAB), '4 · js/alma-tablero.js usa el menú único (SAMenu) y SAMov.pantalla (no un movimiento propio)');
+ok(/<span class="sa-menu-nom" aria-hidden="true">/.test(TAB), '4 · los botones del menú del Tablero llevan su nombre en .sa-menu-nom (el de SAMenu)');
 ok(!/\.tbo-pantalla\{[^}]*translateX/.test(TAB), '4 · .tbo-pantalla no trae translateX propio: la entrada la pone SAMov.pantalla');
 /* 4b · la pantalla que sale de un botón (Juan, 10-dic-2026, #1514): una sola pieza, SAMov.crece */
 const crece = (MJS.match(/\bcrece: function \(boton, capa, opts\) \{[\s\S]*?\n    \},/) || [''])[0];

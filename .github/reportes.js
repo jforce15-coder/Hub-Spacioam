@@ -99,7 +99,7 @@ ok(/T\('explicar_en_pagina', '[^']+', \{ tema: AG_S_, datos: AG_S_, reporte: AG_
 ok(/vozReporteGuardar_\(r\.id\)/.test(VH) && !/function vozReportePagina_[^]*?repEntregar_[^]*?\n\}/.test(VH.slice(VH.indexOf('function vozReportePagina_'), VH.indexOf('function vozReporteGuardar_'))),
   '7 · el reporte de la voz híbrida que deja Alma entra a Reportes (el robot de prueba no)');
 ok(/reportes: function \(\) \{ return call\('reportes', \{\}\); \}/.test(CLI) && /reporteRecurrente: function/.test(CLI), '7 · ALMA.reportes y ALMA.reporteRecurrente');
-ok(/\["reportes", "Reportes"\]/.test(NAV) && /if \(v\[0\] === "reportes" && !repHay\(\)\) return;/.test(NAV) && /if \(PV\.vista === "reportes"\) \{ pvReportes\(l\)/.test(NAV) &&
+ok(/\["reportes", "Reportes", /.test(NAV) && /reportes: repHay\(\)/.test(NAV) && /b\.hidden = k in hay && !hay\[k\]/.test(NAV) && /if \(PV\.vista === "reportes"\) \{ pvReportes\(l\)/.test(NAV) &&
   /tab === "reportes" && repHay\(\)/.test(NAV), '7 · la pestaña Reportes junto a Mapas, solo donde la página sabe abrirlos; SANav.pendientes("reportes") la abre');
 ok(/reportes: ALMA\.reportes && esPrincipalYa\(\) \?/.test(INI) && /location\.hash[\s\S]{0,200}#reportes/.test(INI.slice(INI.indexOf('#reportes (la fila'))) || /h === "#reportes"/.test(INI),
   '7 · inicio: cfg.reportes solo para el principal, e inicio.html#reportes abre la pestaña');

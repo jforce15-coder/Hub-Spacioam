@@ -137,7 +137,7 @@ if (!process.argv.includes('--navegador')) { console.log('(la parte con navegado
       const bs = [...document.querySelectorAll('#tb-hora [data-th]')].filter((b) => !b.hidden && b.getBoundingClientRect().width > 0).map((b) => { const r = b.getBoundingClientRect(); return { k: b.getAttribute('data-th'), cy: r.top + r.height / 2, w: r.width }; });
       const th = document.querySelector('#tb-hora .th'), r = th ? th.getBoundingClientRect() : null;
       const ar = document.getElementById('ini-arriba');
-      return { bs, w: r ? r.width : 0, top: r ? r.top : 0, fondo: ar ? getComputedStyle(ar).backgroundColor : '', forma: document.documentElement.getAttribute('data-arriba'), barra: (document.querySelector('.tb-barra') ? getComputedStyle(document.querySelector('.tb-barra')).backgroundColor : ''), op: getComputedStyle(document.getElementById('tb-hora')).opacity, estilo: document.documentElement.getAttribute('data-tbo-estilo') };
+      return { bs, w: r ? r.width : 0, top: r ? r.top : 0, fondo: ar ? getComputedStyle(ar).backgroundColor : '', forma: document.documentElement.getAttribute('data-arriba'), barra: (document.getElementById('tb-apps') ? getComputedStyle(document.getElementById('tb-apps')).backgroundColor : ''), op: getComputedStyle(document.getElementById('tb-hora')).opacity, estilo: document.documentElement.getAttribute('data-tbo-estilo') };
     });
     medidas[n] = m;
     /* el teléfono de pie: compacta (la hora y la fecha; tocarla la hace crecer); el iPad (papel casa) en una línea */

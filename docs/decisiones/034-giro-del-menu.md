@@ -1,6 +1,6 @@
 # 034 · El Giro: de pie la barra abajo, acostado la columna a la izquierda, y la roca se lleva el menú
 **Estado:** vigente
-**Fecha:** 11-dic-2026 · **Quién decidió:** Juan (eligió la A, «Acordeón», del banco «Giro: la roca se lleva el menú», y en
+**Fecha:** 11-dic-2026 (el menú del inicio con Alma: 12-dic-2026) · **Quién decidió:** Juan (eligió la A, «Acordeón», del banco «Giro: la roca se lleva el menú», y en
 su nota de voz: «excelente… me entendiste el concepto a la perfección. Ahora tenemos que darle el último toque de
 variabilidad… los movimientos que tenemos para el sleep mode del botón roca… aquí debería ser lo mismo… aleatoriamente, cada
 vez que se gire el teléfono o la pantalla de cualquier dispositivo, ya sea móvil o desktop»); cómo se cuida, Claude (técnica)
@@ -16,7 +16,7 @@ de los movimientos de la siesta.
 - **La forma sale de la orientación**, en una sola función: `disposicion(W, H)` en `js/alma-tablero.js` (más ancho que alto
   = «lado»: columna a la izquierda; si no, «abajo»). Vale igual en el teléfono, el iPad y la ventana de la computadora. El
   tamaño solo cambia la escala: en pantalla grande el menú es el del iPad (nombres, roca de 74); en el teléfono, íconos y
-  roca de 46. La Gota del Tablero (el carrusel con lente) va solo en la barra de abajo del teléfono (`carrusel()`).
+  roca de 46. El menú es el Menú único (`SAMenu`): de pie una fila, acostado una columna (Decisión 034 y T6 de `specs/2026-12-11-menu-unico`).
 - **El Giro**, con el Tablero abierto, en el mismo cuadro del cambio: 1) el menú se guarda en la roca, que queda donde
   estaba de verdad al girar el aparato (`fotoMenu`, `girarFoto`: la foto del menú de antes girada como giró el aparato; en la
   computadora, en proporción); 2) la roca viaja a su nueva esquina con un movimiento de la siesta (`SANav.escena` con `giro`:
@@ -37,25 +37,26 @@ de los movimientos de la siesta.
 - Mientras gira, el menú de verdad no se ve (`html.tbo-girando`) y lo dibuja un títere liviano (`.tbo-tt`: copias quietas de
   los botones y un solo vidrio) en el único bucle del Tablero (`tarea`). Lo de adentro aparece suave en su lugar nuevo.
 - Con «reducir movimiento» o con Alma ocupada (`SANav.libre`, la llamada) no hay viaje: el menú y la roca cambian de lugar.
-- **La barra del inicio en casa** (Juan, 11-dic-2026, sobre el inicio del iPad: «el botón Tablero en la esquina y a su
-  lado solo Música y Casa completos; Finanzas se asoma cortado a la mitad, como invitación a deslizar. Nada más. El Centro
-  de mando queda fijo en el otro extremo… al deslizar, la barra se va expandiendo poco a poco, siguiendo el dedo y no de
-  golpe… tras inactividad se vuelve a plegar»). Solo en el papel casa (el iPad y la computadora, `papelAparato` de
-  `alma/inicio.html`); el teléfono no cambia.
-  - Plegada en reposo: el Tablero en la esquina, dos apps enteras y la mitad de la tercera (`pliegue`); el Centro de mando
-    fijo en el otro extremo, fuera del vidrio (`biVidrio`). Deslizar sobre la franja (el dedo o la rueda) la abre al paso
-    del dedo hasta llegar al Centro de mando; al soltar, el resorte del Giro (`SAMov.acordeon`) la termina de abrir o la
-    vuelve a plegar. A los 8 s sin tocarla se pliega sola: `X_QUIETO_MS`, la misma constante de la X de Alma.
-  - De pie, la barra abajo (se abre hacia la derecha); acostado, una columna a la izquierda que sube desde la esquina de
-    abajo (el Tablero abajo, luego Música, Casa y media Finanzas; el Centro de mando fijo arriba), que se abre hacia arriba.
-    La forma la dice `disposicion(W, H)`, la misma función del Giro. En el iPad acostado nunca queda una barra horizontal.
-  - Al girar, el mismo Giro: la barra se guarda en su botón Tablero, que viaja por la orilla a su nueva esquina con un
-    movimiento de la siesta del mismo sorteo que la roca (`SANav.giroCamino`: `rocaGiroCamino` con la misma cuenta, la ida
-    y la vuelta con el mismo) y ahí se despliega; con el mismo margen de inclinación (el sensor se pide con el primer toque
-    en la barra). La roca grande del inicio no viaja por la orilla (se saldría de la pantalla): va a su lugar como siempre.
-  - El vidrio es el del Vidrio del momento (Decisión 033, tokens `--vid-*`), solo que en `::before` para plegarse con la
-    franja. Con «reducir movimiento»: abre y pliega sin resorte y gira sin viaje.
-  - La Decisión 030 sigue: una sola disposición para cada orientación y cada papel del aparato, sin ramas por ancho.
+- **El menú del inicio con Alma** (Juan, 11-dic-2026, banco «Menú único y cielo por hora», T6 y T7 de
+  `specs/2026-12-11-menu-unico`, arregla #1558: «la roca guarda el menú, se lo lleva a su nueva esquina con un movimiento de
+  la siesta y lo despliega. En el inicio la roca es Alma grande: el menú se guarda en ella, ella gira con el aparato y lo
+  vuelve a sacar. La vuelta repite el de la ida. El Centro de mando se queda en su esquina»). Reemplaza a la barra plegada de
+  casa (con su botón Tablero que viajaba por la orilla).
+  - El menú del inicio es el **Menú único** (`SAMenu`, `js/sa-nav.js`), el mismo del Tablero y de arriba del Centro de mando,
+    en el teléfono, el iPad y la computadora (Decisión 030): el Tablero primero y luego las apps. De pie, una fila abajo;
+    acostado, una columna a la izquierda que crece desde la esquina de abajo (`disposicion(W, H)`, `data-ini-lado`). El
+    Centro de mando va aparte, fijo en su esquina (de pie a la derecha; acostado arriba de la columna) y nunca viaja.
+  - Al girar (`biGiro`): 1) el menú se guarda en Alma (`fotoBarra`: el centro es Alma, `biAlma`; la foto de antes girada
+    como giró el aparato con `girarFoto`): cada botón vuela al centro de Alma, se achica y se apaga al entrar en ella, y el
+    vidrio se encoge hacia ella (`titereVidrio`); 2) **Alma** viaja desde donde quedó de verdad a su lugar nuevo con un
+    movimiento de la siesta (`SANav.escena({ giro: true, desde, espera: true, llega, vuelta: !BI.lado })`: el mismo
+    `piedraGiro` del Tablero; la vuelta a vertical repite el de la ida); espera ahí hasta que el menú se guardó
+    (`suelta()`); 3) al llegar (`llega`) lo vuelve a sacar de ella. Si el viaje se corta, a la cuarta parte más de
+    `tope_ms` el menú sale igual: nunca se queda guardado. Alma no cambia de tamaño mientras viaja: si su lugar nuevo es de
+    otro tamaño, lo toma al llegar, con su resorte.
+  - El margen de inclinación es el mismo (22° y 48°, `ROCA.giro.inclina`; el aparato gira cerca de los 60°): también guarda
+    el menú del inicio en Alma (`biInclinable() ? FU_INI`), ahora en todos los aparatos.
+  - Con «reducir movimiento», con Alma ocupada, el Tablero abierto o las esferas: cambia de lugar y listo.
 
 ## Por qué
 Juan lo eligió mirando el banco y pidió la variedad de la siesta. Con una sola función para la forma, el teléfono, el iPad y
@@ -63,16 +64,16 @@ la computadora no pueden quedar distintos; con los movimientos de la siesta (y n
 como ya se mueve cuando juega, y cada movimiento nuevo de la siesta entra solo.
 
 ## Lo que no se toca
-- No decidas la forma del menú por el aparato ni por el ancho (`cabe()`, un `userAgent`): solo `disposicion(W, H)`. La
-  barra plegada del inicio es del papel casa (`data-aparato`), nunca del ancho; lo de acostada (`data-ini-lado`) va solo con
-  ella (`.tb-plegable`).
-- La barra plegada no lleva otro número de 8 s ni otro resorte: `X_QUIETO_MS` y `SAMov.acordeon`.
+- No decidas la forma del menú por el aparato ni por el ancho (`cabe()`, un `userAgent`): solo `disposicion(W, H)`. Lo de
+  acostado en el inicio (`data-ini-lado`) es solo del menú de abajo (`.tb-barra`).
+- En el inicio el que viaja es Alma (`SANav.escena` con `giro`), nunca un botón del menú; el Centro de mando no se mueve.
+- El menú del inicio es `SAMenu` (el Menú único): no vuelvas a una barra propia ni a la barra plegada.
 - Los movimientos se nombran con los nombres neutros de la siesta (brincos, bordes, libre, piso, arco, pasitos, desgano), nunca con un personaje.
 - No escribas otro motor de viaje para el Giro: si quieres otro movimiento, agrégalo a la siesta (`ROCA.siesta.caminos` y
   `rocaSiestaCamino`) y el Giro lo usará.
 - No muevas el menú de verdad durante el Giro ni le pongas `requestAnimationFrame` propio: el títere y `tarea`.
 - La roca nunca cambia de tamaño mientras viaja (Una roca, un plano) y el viaje no lleva choques ni temas (`viajeLlego`).
-- Lo revisa `.github/giro-menu.js` (en `estandares.yml`).
+- Lo revisan `.github/giro-menu.js` y `.github/menu-unico.js` (en `estandares.yml`).
 
 ## Dónde vive
 - `js/alma-tablero.js`
@@ -80,3 +81,4 @@ como ya se mueve cuando juega, y cada movimiento nuevo de la siesta entra solo.
 - `js/sa-nav.js`
 - `ds/movimiento.js`
 - `.github/giro-menu.js`
+- `.github/menu-unico.js`

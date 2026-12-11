@@ -3535,6 +3535,7 @@
     var mcap = d.createElement("div"); mcap.className = "san-mcap"; mcap.setAttribute("aria-hidden", "true"); ov.appendChild(mcap); E.mcap = mcap;   // el karaoke con Alma minimizada (mcapPinta); en la capa de la llamada, que la escena del inicio no esconde
     E.ov = ov; E.pb = ov.querySelector('[data-a="pend"]'); E.stone = ov.querySelector(".san-rock"); E.ost = ov.querySelector(".san-ov-st"); E.cap = ov.querySelector(".san-ov-cap"); E.msgs = ov.querySelector(".san-msgs");
     try { new MutationObserver(mcapPinta).observe(E.cap, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["class"] }); } catch (x) {}
+    try { new MutationObserver(libreMarca).observe(ov, { attributes: true, attributeFilter: ["class"] }); } catch (x) {}   // el inicio libre: una sola verdad (libre)
     aX = S(0, true); aY = S(0, true); aS = S(0, true); aSq = S(0); aDX = S(0, true); aDY = S(0, true); aL = S(.06); aH = S(.5);
     ov.querySelector('[data-a="end"]').onclick = function () { almaEnd(false); };
     /* La burbuja se mueve con la respiración de Alma: el «click» del toque puede caer fuera de ella. Se abre al soltar. */
@@ -6733,9 +6734,13 @@
     AL.finT = Date.now();   // al colgar (ROCA.viajes.colgar): la roca no salta y un toque enseguida no abre nada
     V.dicho = false;   // «esto es urgente»: al colgar ya se atendió (vuelve el ritmo de siempre)
     if (AL.esc && E.ov) {
-      var se = AL.ses; AL.on = false; AL.ses = null; AL.sesTok = 0; AL.breath = 0; AL.cola = null; jReset();
+      var se = AL.ses, deMin = AL.min; AL.on = false; AL.min = false; AL.ses = null; AL.sesTok = 0; AL.breath = 0; AL.cola = null; jReset();
       if (se && !remote) { try { se.end(); } catch (x) {} }
-      if (AL.chat) almaChat(false); escQuieta(); viajeACasa(); return;   // la piedra se queda a la vista: vuelve a casa paso a paso
+      if (AL.chat) almaChat(false);
+      /* Colgó con Alma minimizada (en el botón): la roca deja el botón y vuelve a su reposo del inicio (quieta y libre). Antes
+         se quedaba escondida, el botón seguía «en llamada» y la .san-ov sin «on» (Juan, 11-dic-2026). */
+      if (deMin) { E.core.classList.remove("alma-live"); E.core.style.setProperty("--voice", "0"); mcapPinta(); escReposo(); return; }
+      escQuieta(); viajeACasa(); return;   // la piedra se queda a la vista: vuelve a casa paso a paso
     }
     var wasMin = AL.min, s = AL.ses; AL.on = false; AL.min = false; AL.ses = null; AL.sesTok = 0; AL.breath = 0; jReset(); viajeReset(); mcapPinta();
     if (s && !remote) { try { s.end(); } catch (x) {} }
@@ -6796,6 +6801,37 @@
     return { x: t.x, y: t.y, s: t.s / PB };   // dónde quedó la piedra (para que el portal de entrada termine justo ahí)
   }
   function escQuieta() { E.ov.classList.add("quieta"); status("Toca a Alma"); capQuitar(); E.cap.textContent = ""; aL.to(.2, .8, .9); aH.to(.5, .8, .9); }
+  /* El inicio libre: Alma quieta en su reposo, sin llamada (tampoco minimizada), chat, hoja ni arrastre. UNA sola verdad
+     (Juan, 11-dic-2026, en el iPad: «toca Tablero y no pasa nada» después de hablar con Alma): antes la barra del inicio
+     miraba unas clases (CSS) y el Tablero otras (quieta() en js/alma-tablero.js); con la llamada minimizada la .san-ov
+     quedaba sin «on» y sin «quieta»: la barra se veía y recibía el dedo, pero el Tablero se negaba en silencio. Ahora las
+     dos preguntan aquí: la barra y la franja se apartan con html.san-ocupada (libreMarca, la pone y la quita solo esta
+     función) y el Tablero pregunta SANav.libre() / SANav.liberar(). No agregues otra lista de clases en la página. */
+  function libre() {
+    if (!root || !E.ov) return true;
+    if (AL.on || AL.min || AL.chat || stoneDrag) return false;
+    if (/(^|\s)(chat|pend|noti|suelta|min|ending)(\s|$)/.test(E.ov.className)) return false;
+    return !AL.esc || (E.ov.classList.contains("on") && E.ov.classList.contains("quieta"));
+  }
+  /* Alma vuelve a su reposo del inicio desde donde esté (el botón de la llamada minimizada o la roca suelta): la piedra sale
+     de ese lugar (aX, aY, aS ya están ahí) y va a su lugar con el viaje de siempre (escena); queda quieta. */
+  function escReposo() {
+    if (!AL.escBtn && !E.ov.classList.contains("on")) { showStone(true); stoneRender(); hideCore(true); root.classList.add("san-escena"); E.ov.classList.add("on"); }
+    escena(AL.escO); escQuieta();
+  }
+  function libreMarca() { var o = !libre(), h = d.documentElement; if (h.classList.contains("san-ocupada") !== o) h.classList.toggle("san-ocupada", o); }
+  /* Un toque al Tablero nunca muere en silencio: si Alma ya colgó pero no volvió a su reposo, la devuelve (y queda libre);
+     si de verdad está ocupada, lo dice en una línea junto al dedo (p: [x, y]) y devuelve false. */
+  function liberar(p) {
+    if (libre()) return true;
+    var x = p && isFinite(p[0]) ? p[0] : VW() / 2, y = p && isFinite(p[1]) ? p[1] - 70 : VH() * .8;
+    var c = E.ov.className, por = AL.on || AL.min ? "Alma sigue en la llamada: cuélgala y abre el Tablero"
+      : AL.chat || /(^|\s)chat(\s|$)/.test(c) ? "Cierra el chat con Alma y abre el Tablero"
+      : /(^|\s)(pend|noti)(\s|$)/.test(c) ? "Cierra el Centro de mando y abre el Tablero"
+      : stoneDrag || /(^|\s)(min|ending)(\s|$)/.test(c) ? "Suelta a Alma y abre el Tablero" : "";
+    if (!por && AL.esc) { var vuelve = !!AL.escPos; escReposo(); if (vuelve) { try { cfg.alVolver && cfg.alVolver(); } catch (x) {} } libreMarca(); if (libre()) return true; }
+    phShow(por || "Alma se está acomodando: tócalo otra vez", x, y, 2600); libreMarca(); return false;
+  }
   function escActivar(chat) {
     if (AL.on || !almaOk()) return;
     if (!chat && almaInstruccion()) return;
@@ -7371,6 +7407,10 @@
     },
     /* Abre a Alma al centro desde la app (un botón de la pantalla), igual que deslizar el botón hacia el centro. */
     alma: function () { if (!root || root.hidden || !almaOk()) return false; if (AL.esc) { escActivar(false); return true; } almaOpen(); return true; },
+    /* El inicio libre (Alma quieta en su reposo): la misma verdad que aparta la barra del inicio (html.san-ocupada).
+       SANav.liberar([x, y]): true si está libre (o la devolvió a su reposo porque ya había colgado); si no, lo dice ahí. */
+    libre: function () { return libre(); },
+    liberar: function (p) { return liberar(p); },
     /* Inicio de la app de Alma: la piedra grande al centro (quieta hasta tocarla) en vez del menú.
        Devuelve { x, y, s } de la piedra, para SANav.portal("in", { hacia }). */
     escena: function (o) { return escena(o); },

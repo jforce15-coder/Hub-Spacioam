@@ -1470,15 +1470,18 @@
   .tb-barra .tb-n:empty { display: none; }
   /* La barra va encima de la capa de Alma (z-index 892 > 890 de .san-ov en js/sa-nav.js y 891 de los satélites): con
      z-index 30 quedaba debajo de su fondo y nadie la podía tocar (bots de prueba, Hub #1264). Solo se ve con Alma quieta
-     en el inicio; en la llamada, el chat, Pendientes, avisos o con la roca suelta se aparta para no tapar lo de Alma. */
+     en el inicio; en la llamada (también minimizada), el chat, Pendientes, avisos o con la roca suelta se aparta para no tapar
+     lo de Alma. Quién decide si el inicio está libre: UNA sola verdad, libre() de js/sa-nav.js, que pone html.san-ocupada; el
+     Tablero pregunta lo mismo (SANav.libre). Antes aquí se leían otras clases que en el Tablero: la barra se veía después de
+     una llamada minimizada y tocar Tablero no hacía nada (Juan, 11-dic-2026). No vuelvas a leer las clases de .san-ov aquí. */
   html[data-tb="b"] .tb-barra { z-index: 892; transition: opacity .3s ease; }
   /* Con la roca minimizada también se va (Juan, 4-dic-2026: «el botón del tablero y el botón de pendientes aparecen cuando
      Alma se minimiza… se deberían de ocultar»): con la tarjeta de la llamada (tv-on, la roca arriba), el tablero bento o Tu
      día (tvb-on, la roca en la esquina) o la roca de viaje fuera del centro (data-roca-lugar). Vuelve cuando la roca vuelve. */
-  html[data-tb="b"]:has(#sa-nav-root .san-ov:is(.on:not(.quieta), .chat, .pend, .noti, .suelta, .min, .ending)) .tb-barra,
+  html[data-tb="b"].san-ocupada .tb-barra,
   html[data-tb="b"]:is(.tv-on, .tvb-on, [data-roca-lugar]:not([data-roca-lugar="cc"])) .tb-barra,
   html[data-tb="b"]:has(body.orbita-on) .tb-barra, html[data-tb="b"]:has(body.entrando) .tb-barra { opacity: 0; }
-  html[data-tb="b"]:has(#sa-nav-root .san-ov:is(.on:not(.quieta), .chat, .pend, .noti, .suelta, .min, .ending)) .tb-barra button,
+  html[data-tb="b"].san-ocupada .tb-barra button,
   html[data-tb="b"]:is(.tv-on, .tvb-on, [data-roca-lugar]:not([data-roca-lugar="cc"])) .tb-barra button,
   html[data-tb="b"]:has(body.orbita-on) .tb-barra button, html[data-tb="b"]:has(body.entrando) .tb-barra button { pointer-events: none; }
   /* Con la roca en la esquina (tablero o Tu día), «Pregúntale a Alma» e «Iniciar llamada» bajan a la izquierda:
@@ -1521,7 +1524,7 @@
   .tb-barra .tb-apps button svg { width: calc(22px * var(--ini-k)); height: calc(22px * var(--ini-k)); }
   .tb-barra .tb-apps button:active { transform: scale(.95); }
   /* Cuando la barra se aparta (llamada, chat, roca suelta, esferas, entrando), la franja tampoco recibe el dedo */
-  html[data-tb="b"]:has(#sa-nav-root .san-ov:is(.on:not(.quieta), .chat, .pend, .noti, .suelta, .min, .ending)) .tb-apps,
+  html[data-tb="b"].san-ocupada .tb-apps,
   html[data-tb="b"]:is(.tv-on, .tvb-on, [data-roca-lugar]:not([data-roca-lugar="cc"])) .tb-apps,
   html[data-tb="b"]:has(body.orbita-on) .tb-apps, html[data-tb="b"]:has(body.entrando) .tb-apps { pointer-events: none; }
   /* La hora de Valencia arriba, en 12 horas (js/alma-tablero.js la escribe con SAHora): en el lugar del saludo, que va
@@ -1534,7 +1537,7 @@
   #tb-hora { font-size: calc(14px * var(--ini-k)); }
   #tb-hora b { font-size: calc(30px * var(--ini-k)); }
   .hola.on ~ #tb-hora, html:is(.tbo-on, .tv-on, .tvb-on, .bv-tema-on, [data-roca-lugar]:not([data-roca-lugar="cc"])) #tb-hora,
-  html:has(#sa-nav-root .san-ov:is(.on:not(.quieta), .chat, .pend, .noti, .suelta, .min, .ending)) #tb-hora,
+  html.san-ocupada #tb-hora,
   html:has(.gv.on) #tb-hora, body:is(.orbita-on, .entrando, .vv-arriba) #tb-hora { opacity: 0; transition-delay: 0s; }
   /* ── Con el Tablero abierto (html.tbo-on): lo del inicio se aparta; la roca sigue a la vista en su lugar del menú ── */
   html.tbo-on :is(.hola, .vj-vivo, .vj-salas, .aviso, .calle-linea) { opacity: 0 !important; pointer-events: none !important; }
@@ -1925,12 +1928,12 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-voz.js?v=2026-12-05-musica"></script>
 <script src="../ds/movimiento.js?v=2026-12-10-crece"></script>
 <script src="../js/sa-copia.js?v=2026-12-07-pruebasrapidas"></script>
-<script src="../js/sa-nav.js?v=2026-12-11-enlace-directo"></script>
+<script src="../js/sa-nav.js?v=2026-12-11-tablero-libre"></script>
 <script src="../js/alma-fisica.js?v=2026-12-08-anillos-tocables"></script>
 <script src="../js/sa-prueba.js?v=2026-12-10-armazon-otra"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-bento.js?v=2026-12-08-nube-o-gif"></script>
-<script src="../js/alma-tablero.js?v=2026-12-10-crece"></script>
+<script src="../js/alma-tablero.js?v=2026-12-11-tablero-libre"></script>
 <script src="../js/alma-tudia.js?v=2026-12-07-centromando"></script>
 <script src="../js/alma-escritorio.js?v=2026-12-11-una-disposicion"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>
@@ -6163,10 +6166,33 @@ window.SAPulso = {
   }
   toque($("tb-b-pend"), function () { if (window.SANav && SANav.pendientes) SANav.pendientes(); });
   /* La franja de apps (Juan, 10-dic-2026, Hub #1513): Tablero fijo a la izquierda, Centro de mando fijo a la derecha y en
-     medio las apps con scroll de lado; se ven primero Traducción y Navegación. Tocar (no deslizar: toque() ignora el swipe)
-     abre la app; las del Tablero lo abren directo en su pantalla. */
+     medio las apps con scroll de lado. Tocar (no deslizar: toque() ignora el swipe) abre la app; las del Tablero lo abren
+     directo en su pantalla. Qué se ve primero depende del papel del aparato (ORDEN_FRANJA). */
+  /* El papel del aparato (Juan, 11-dic-2026: «El iPad es un aparato que se queda en casa; ocasionalmente se lleva en el
+     camino»): «calle» (el teléfono, que va contigo) o «casa» (el iPad y la computadora). Sale del aparato, nunca del ancho
+     de la pantalla (Decisión 030 (docs/decisiones/030-una-sola-disposicion-inicio.md)): el iPad de ahora se presenta como
+     Mac con pantalla táctil; la computadora no tiene pantalla táctil o usa ratón; lo demás es teléfono. */
+  function papelAparato(n, mm) {
+    var ua = String((n && n.userAgent) || ""), toques = +(n && n.maxTouchPoints) || 0, raton = false;
+    if (/iPad/.test(ua) || (/Macintosh/.test(ua) && toques > 1)) return "casa";
+    if (/iPhone|iPod|Android.*Mobile|Mobile.*Android/.test(ua)) return "calle";
+    try { raton = !!(mm && mm("(pointer: fine)").matches); } catch (e) {}
+    return !toques || raton ? "casa" : "calle";
+  }
+  /* El orden de la franja según el papel del aparato (Juan, 11-dic-2026: en el iPad «No debería tener Navegación como
+     principal, sí como de las últimas opciones. Aquí es muy importante Música, hogar, finanzas, temas de negocio, correos»).
+     Las posiciones del inicio son las mismas en todos (Decisión 030); solo cambia el orden de las apps de la franja. «calle»
+     es el orden del HTML; en «casa» se queda todo, con Traducción y Navegación al final. Correos, cuando exista, entra en
+     «casa» después de Spacio. Lo revisa .github/una-disposicion.js. */
+  var ORDEN_FRANJA = {
+    calle: ["alice", "nav", "musica", "finanzas", "spacio", "casa", "familia", "libros", "enfoque", "ciudades"],
+    casa: ["musica", "casa", "finanzas", "spacio", "familia", "libros", "enfoque", "ciudades", "alice", "nav"]
+  };
   (function () {
     var fr = $("tb-apps"); if (!fr) return;
+    var papel = papelAparato(navigator, window.matchMedia && matchMedia.bind(window));
+    document.documentElement.setAttribute("data-aparato", papel);
+    ORDEN_FRANJA[papel].forEach(function (k) { var b = fr.querySelector('button[data-app="' + k + '"]'); if (b) fr.appendChild(b); });
     var NATIVA = !!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.alma);
     function tab(p) { if (!window.AlmaTablero) return; AlmaTablero.abrir(); if (AlmaTablero.abierto && AlmaTablero.abierto()) AlmaTablero.ir(p); }
     var HACE = {

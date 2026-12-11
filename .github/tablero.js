@@ -21,6 +21,12 @@
    teléfono la gota dice «Inicio»; al deslizar a la quinta opción dice «Música» y «Inicio» se escondió.
    9. El Tablero sale de su botón con el Motion Insignia (Juan, 10-dic-2026, #1514): a los 200 ms hay una .sa-crece a medio
    crecer, a los 900 ms ya se fue; al cerrar se encoge al botón y el botón vuelve. Con «reducir movimiento», sin gota.
+   10. El inicio libre (Juan, 11-dic-2026, en el iPad: después de hablar con Alma «toca Tablero y no pasa nada»): una
+   llamada (con una sesión de prueba), minimizarla con el anillo (deslizar arriba), y ahí la barra se aparta (no recibe el
+   dedo) y la tecla T no abre en silencio: lo dice; al colgar, la roca vuelve a su reposo, a la vista, la barra vuelve y
+   tocar el Tablero lo abre. También: con la roca sin su reposo y sin llamada, tocar el Tablero la devuelve y abre.
+   11. La franja por papel del aparato: el iPad (se presenta como Mac con pantalla táctil) pone Música primero y Navegación
+   al final; el teléfono, Traducción y Navegación primero (data-aparato casa o calle).
    node .github/tablero.js [--navegador] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const R = path.join(__dirname, '..');
@@ -174,6 +180,22 @@ ok(/"\.tbo-tira\{position:relative;display:flex;flex-direction:column;/.test(TAB
   '8 · el iPad: la tira es la columna del menú (con la píldora del Motion Insignia, Decisión 029) y sin gota; en el teléfono, la gota y sin píldora');
 ok(/function ir\(p, desdeBarra\)[\s\S]{0,900}aria-current/.test(TAB), '8 · ir() marca lo elegido con aria-current');
 
+/* 10 · el inicio libre: UNA sola verdad (Juan, 11-dic-2026: después de una llamada minimizada la barra se veía y tocar
+   Tablero no hacía nada; el CSS de la barra miraba unas clases y el Tablero otras) */
+{
+  const NAV = leer('js/sa-nav.js');
+  ok(/\n  function libre\(\) \{/.test(NAV) && /function libreMarca\(\) \{[^\n]*"san-ocupada"/.test(NAV) && /new MutationObserver\(libreMarca\)\.observe\(ov,/.test(NAV)
+    && /libre: function \(\) \{ return libre\(\); \}/.test(NAV) && /liberar: function \(p\) \{ return liberar\(p\); \}/.test(NAV),
+    '10 · js/sa-nav.js decide si el inicio está libre en una sola función (libre) y la marca en html.san-ocupada; SANav.libre() y SANav.liberar()');
+  const reglas = (INI.replace(/\/\*[\s\S]*?\*\//g, '').match(/[^{}]*\{[^{}]*\}/g) || []).filter((r) => /\.tb-barra|\.tb-apps|#tb-hora/.test(r.split('{')[0]));
+  const leeRoca = reglas.filter((r) => /\.san-ov(?![\w-])/.test(r.split('{')[0]));
+  ok(!leeRoca.length && /html\[data-tb="b"\]\.san-ocupada \.tb-barra,/.test(INI) && /html\[data-tb="b"\]\.san-ocupada \.tb-apps,/.test(INI),
+    '10 · la barra, la franja y la hora se apartan con html.san-ocupada, sin leer las clases de la roca (.san-ov)' + (leeRoca.length ? ': ' + leeRoca[0].trim().slice(0, 120) + ' — usa html.san-ocupada (libre() de js/sa-nav.js)' : ''));
+  const q = (/function quieta\(\) \{[^\n]*/.exec(TAB) || [''])[0];
+  ok(/SANav\.libre\(\)/.test(q) && !/contains\("quieta"\)|\(chat\|pend/.test(q) && /if \(!quieta\(\)\) \{[^\n]*SANav\.liberar\(/.test(TAB),
+    '10 · el Tablero pregunta SANav.libre() (no lee las clases de la roca) y, si no puede abrir, SANav.liberar() lo dice o devuelve a Alma a su reposo');
+}
+
 /* 9 · Música (#1499) en la barra del inicio (Hub #1513) */
 ok(/accion: "spotify"/.test(INI) && /AlmaTablero\.ir\("musica"\)/.test(INI) && /toggleAttribute\("data-spotify", !!e\.spotify\)/.test(INI) && /musica: musica,/.test(INI)
   && !/tb-b-musica/.test(INI) && /data-app="musica"/.test(INI),
@@ -195,11 +217,14 @@ if (!process.argv.includes('--navegador')) { console.log('(la parte con navegado
   const base = 'http://127.0.0.1:' + s.address().port + '/';
   const PERFIL = { email: 'bot@prueba.spacioam.com', nombre: 'Bot de Prueba', primer_nombre: 'Bot', apps: { hub: 'admin_principal', alma: 'admin_principal' }, rol: 'admin_principal' };
   const browser = await chromium.launch();
-  for (const vp of [{ width: 1024, height: 1366 }, { width: 390, height: 844 }, { width: 390, height: 844, rm: true }]) {
+  /* El iPad de la app se presenta como Mac con pantalla táctil (WKWebView); el teléfono, como iPhone */
+  const UA_IPAD = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15';
+  const UA_IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1';
+  for (const vp of [{ width: 1024, height: 1366, ipad: true }, { width: 390, height: 844 }, { width: 390, height: 844, rm: true }]) {
     const n = vp.width + ' × ' + vp.height + (vp.rm ? ' (reducir movimiento)' : '');
-    const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, reducedMotion: vp.rm ? 'reduce' : 'no-preference', deviceScaleFactor: 1, hasTouch: true, locale: 'es-GT', timezoneId: 'America/Guatemala', serviceWorkers: 'block' });
+    const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height }, reducedMotion: vp.rm ? 'reduce' : 'no-preference', deviceScaleFactor: 1, hasTouch: true, locale: 'es-GT', timezoneId: 'America/Guatemala', serviceWorkers: 'block', userAgent: vp.ipad ? UA_IPAD : UA_IPHONE });
     const ses = Buffer.from(JSON.stringify({ e: PERFIL.email, n: PERFIL.nombre, p: PERFIL, exp: Date.now() + 864e5 })).toString('base64url') + '.firma-de-prueba';
-    await ctx.addInitScript((x) => { try { localStorage.setItem('sa_auth', x); } catch (e) {} }, ses);
+    await ctx.addInitScript((x) => { try { localStorage.setItem('sa_auth', x); } catch (e) {} try { Object.defineProperty(Navigator.prototype, 'maxTouchPoints', { get: () => 5 }); } catch (e) {} }, ses);
     await ctx.route('**/*', (route) => {
       const q = route.request(), u = q.url(), m = q.method();
       if (/script\.google(usercontent)?\.com/.test(u)) {
@@ -262,6 +287,43 @@ if (!process.argv.includes('--navegador')) { console.log('(la parte con navegado
     const ce = await page.evaluate(() => ({ abierto: AlmaTablero.abierto(), on: document.documentElement.classList.contains('tbo-on') }));
     const r2 = await roca();
     ok(!ce.abierto && !ce.on && r2.es && r2.dentro && r2.d > 100, `${n} · «‹ Alma» lo cierra y la roca vuelve a su lugar con su tamaño (${Math.round(r2.d)} px)`);
+    /* 11 · la franja por papel del aparato */
+    if (!vp.rm) {
+      const fr = await page.evaluate(() => ({ papel: document.documentElement.getAttribute('data-aparato'), orden: [...document.querySelectorAll('#tb-apps button[data-app]')].map((b) => b.getAttribute('data-app')) }));
+      ok(vp.ipad ? fr.papel === 'casa' && fr.orden[0] === 'musica' && fr.orden.slice(-2).join() === 'alice,nav' : fr.papel === 'calle' && fr.orden.slice(0, 2).join() === 'alice,nav',
+        `${n} · 11 · la franja del ${vp.ipad ? 'iPad (casa): Música primero, Traducción y Navegación al final' : 'teléfono (calle): Traducción y Navegación primero'} (${fr.papel}: ${fr.orden.join(', ')})`);
+    }
+    /* 10 · el inicio libre: llamada → minimizar (anillo) → colgar → tocar el Tablero */
+    if (!vp.rm) {
+      await page.evaluate(() => SANav.update({ alma: { start: function (h) { window.__llamada = h; return Promise.resolve({ end() {}, chat() {}, mute() {}, sendText() {} }); } } }));
+      await page.evaluate(() => SANav.alma()); await page.waitForTimeout(1200);
+      const anillo = (y0, y1) => page.evaluate(([a, b]) => { const o = { bubbles: true, cancelable: true, pointerId: 77, pointerType: 'touch', width: 93, height: 93, clientX: 200, isPrimary: true };
+        dispatchEvent(new PointerEvent('pointerdown', Object.assign({ clientY: a }, o))); dispatchEvent(new PointerEvent('pointerup', Object.assign({ clientY: b }, o))); }, [y0, y1]);
+      await anillo(600, 440); await page.waitForTimeout(1500);   // deslizar arriba con el anillo: Alma se minimiza y sigue la llamada
+      const tb = await (await page.$('#tb-b-tablero')).boundingBox();
+      const enMin = await page.evaluate(([x, y]) => { const e = document.elementFromPoint(x, y), b = document.getElementById('tb-b-tablero');
+        return { libre: SANav.libre ? SANav.libre() : 'falta', toca: !!(e && b.contains(e)) && getComputedStyle(b).pointerEvents !== 'none', ov: document.querySelector('#sa-nav-root .san-ov').className }; }, [tb.x + tb.width / 2, tb.y + tb.height / 2]);
+      ok(!enMin.libre && !enMin.toca, `${n} · 10 · con la llamada minimizada el inicio no está libre y la barra se aparta: no recibe el dedo (${enMin.ov})`);
+      await page.keyboard.press('t'); await page.waitForTimeout(300);
+      const dice = await page.evaluate(() => { const p = document.querySelector('#sa-nav-root .san-ph'); return { abierto: AlmaTablero.abierto(), txt: p && p.classList.contains('on') ? p.textContent : '' }; });
+      ok(!dice.abierto && /llamada/.test(dice.txt), `${n} · 10 · la tecla T con la llamada minimizada no abre en silencio: «${dice.txt}»`);
+      await page.evaluate(() => window.__llamada.ended()); await page.waitForTimeout(5000);   // sale del botón y viaja a su lugar; después crece
+      const tras = await page.evaluate(() => ({ libre: SANav.libre ? SANav.libre() : 'falta', ocupada: document.documentElement.classList.contains('san-ocupada'), ov: document.querySelector('#sa-nav-root .san-ov').className }));
+      const r3 = await roca();
+      ok(tras.libre && !tras.ocupada && /\bon\b/.test(tras.ov) && /\bquieta\b/.test(tras.ov) && r3.es && r3.dentro && r3.d > 100,
+        `${n} · 10 · al colgar la llamada minimizada, Alma vuelve a su reposo en el inicio, a la vista (${Math.round(r3.d || 0)} px, ${tras.ov})`);
+      await page.touchscreen.tap(tb.x + tb.width / 2, tb.y + tb.height / 2); await page.waitForTimeout(1600);
+      ok(await page.evaluate(() => AlmaTablero.abierto()), `${n} · 10 · llamada → minimizar → colgar → tocar el Tablero: abre`);
+      await page.evaluate(() => AlmaTablero.cerrar()); await page.waitForTimeout(1600);
+      /* sin llamada, con la roca fuera de su reposo (la .san-ov sin «on» ni «quieta»): un toque la devuelve y abre */
+      await page.evaluate(() => { const o = document.querySelector('#sa-nav-root .san-ov'); o.classList.remove('quieta'); });
+      await page.waitForTimeout(100);
+      const raro = await page.evaluate(() => ({ libre: SANav.libre ? SANav.libre() : 'falta', ocupada: document.documentElement.classList.contains('san-ocupada') }));
+      ok(!raro.libre && raro.ocupada, `${n} · 10 · la barra y el Tablero dicen lo mismo (libre ${raro.libre}, html.san-ocupada ${raro.ocupada})`);
+      await page.evaluate(() => AlmaTablero.abrir()); await page.waitForTimeout(1600);
+      ok(await page.evaluate(() => AlmaTablero.abierto() && !!SANav.liberar), `${n} · 10 · sin llamada, abrir el Tablero devuelve a Alma a su reposo y abre (nunca se niega en silencio)`);
+      await page.evaluate(() => AlmaTablero.cerrar()); await page.waitForTimeout(1600);
+    }
     ok(!errores.length, `${n} · sin errores en la página` + (errores.length ? ': ' + errores[0] : ''));
     await ctx.close();
   }

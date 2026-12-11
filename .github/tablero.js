@@ -146,7 +146,11 @@ function cajaApi(o) {
   const ctx = { console: { log() {}, error() {} }, JSON, Math, String, Number, Object, isFinite,
     adminPorEmail_: (e) => ({ email: e }), esAdminOp_: (a) => !!(a && /admin/.test(a.email)), areasAdmin_: () => null,
     pcHuella_: (r) => 'h' + JSON.stringify(r).length, kpZonaJuan_: () => 'Europe/Madrid',
-    kpClima_: () => { if (o.falla) throw new Error('x'); return o.clima; } };
+    kpClima_: () => { if (o.falla) throw new Error('x'); return o.clima; },
+    llavesAdmin_: (ses) => (ses && /ppal/.test(ses.email) ? { principal: true } : null),
+    kmSpacio_: () => { if (o.fallaSp) throw new Error('x'); return o.spacio || { llegadas: null, salidas: null, limpiezas: null, filas: [] }; },
+    kmCasa_: () => o.casa || { lista: [], listo: false }, kmMusica_: () => o.musica || { conectado: false, error: true, motivo: 'sin_conectar', aviso: 'Conecta Spotify.' },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => (k === 'CASA_VIDA' && o.vida ? JSON.stringify(o.vida) : null) }) } };
   vm.createContext(ctx); vm.runInContext(API, ctx);
   return ctx;
 }
@@ -164,6 +168,27 @@ function cajaApi(o) {
   const sin = cajaApi({ falla: true }).tableroAlmaApi_({ email: 'admin@x' }, {}), err = cajaApi({ clima: { ciudad: 'Valencia', error: true } }).tableroAlmaApi_({ email: 'admin@x' }, {});
   ok(sin.ok && sin.clima === null && err.ok && err.clima === null, '7 · sin clima (falla o error de Open-Meteo): clima null, el resto sigue');
 }
+/* 10 · Hoy en Spacio, Casa y Sonando con datos de verdad (Juan, 11-dic-2026: «no sale información ni en casa ni en nada») */
+{
+  const datos = { clima: { ciudad: 'Valencia', temp: 15 },
+    spacio: { llegadas: 3, salidas: 2, limpiezas: 4, filas: [{ hora: '15:00', apto: 'Torre <b>', tipo: 'llegada', tecnico: '' }, { hora: '10:00', apto: 'B7', tipo: 'limpieza', tecnico: 'Ana' }, { hora: 'x', apto: 'C', tipo: 'otra' }] },
+    casa: { listo: true, lista: [{ etiqueta: 'Luz sala', sala: 'Sala', tipo: 'luz', on: true }, { etiqueta: 'Aire', sala: 'Cuarto', tipo: 'aire', on: false }, { etiqueta: 'Toda la casa', sala: 'Casa', tipo: 'musica', on: true }] },
+    musica: { conectado: true, hay: true, suena: true, titulo: 'Canción', artista: 'Alguien', donde: 'Sala', avance: 0.42, ultimo: '' },
+    vida: { t: 1, ok: false, error: 'La llave de la casa dejó de servir: vuelve a autorizar en Ajustes → Casa.' } };
+  const P = cajaApi(datos).tableroAlmaApi_({ email: 'ppal-admin@x' }, {}), A = cajaApi(datos).tableroAlmaApi_({ email: 'admin@x' }, {});
+  ok(P.spacio && P.spacio.llegadas === 3 && P.spacio.limpiezas === 4 && P.spacio.filas.length === 2 && !/[<>]/.test(P.spacio.filas[0].apto) && P.spacio.filas[1].tecnico === 'Ana',
+    '10 · Hoy en Spacio: los números de hoy y las filas limpias (sin marcas ni tipos raros) de kmSpacio_');
+  ok(P.casa && P.casa.total === 2 && P.casa.prendidos === 1 && P.casa.sabidos === 2 && P.casa.lista.every((x) => x.tipo !== 'musica') && /autorizar/.test(P.casa.aviso),
+    '10 · Casa: los aparatos con su estado recordado (sin la música) y qué hacer si la llave de la casa falló');
+  ok(P.musica && P.musica.suena === true && P.musica.titulo === 'Canción' && !('avance' in P.musica) && P.principal === true,
+    '10 · Sonando: lo que suena, sin el avance (cambia a cada segundo y movería la huella)');
+  ok(A.ok && A.principal === false && A.casa === null && A.musica === null && A.spacio && A.spacio.llegadas === 3,
+    '10 · Casa y Sonando solo para el administrador principal; Hoy en Spacio para todos los administradores');
+  const sp = cajaApi({ fallaSp: true }).tableroAlmaApi_({ email: 'ppal-admin@x' }, {});
+  ok(sp.ok && sp.spacio === null && sp.musica && sp.musica.error === true, '10 · una parte que falla vuelve null y las otras siguen (Spotify sin conectar dice qué falta)');
+}
+ok(/kmSpacio_\(\)/.test(API) && /kmCasa_\(/.test(API) && /kmMusica_\(\)/.test(API), '10 · usa kmSpacio_, kmCasa_ y kmMusica_ del Kindle (no copias)');
+ok(!/Pronto:/.test(TAB) && /hub\("musica_control"/.test(TAB) && /function pintarTablero\(/.test(TAB), '10 · ningún «Pronto:» en el Tablero; ⏮ ⏯ ⏭ usan musica_control');
 ok(/kpClima_\(kpZonaJuan_\(\)\)/.test(API) && !/api\.open-meteo\.com|uf_\(/.test(API), '7 · usa kpClima_ del Kindle (no la copia)');
 ok(/falta\("Sin clima por ahora\."\)/.test(TAB), '7 · sin clima, el bloque de Guatemala dice «Sin clima por ahora»');
 ok(/C\.sonando\.innerHTML[^\n]*falta\(/.test(TAB) && /C\.casa\.innerHTML[^\n]*falta\(/.test(TAB) && /C\.spacio\.innerHTML[^\n]*falta\(/.test(TAB),

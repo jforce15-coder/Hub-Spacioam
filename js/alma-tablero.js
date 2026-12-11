@@ -722,9 +722,16 @@
     } else if (id === "inicio" && T.abierto) entrar();
   }
   /* El efecto A del menú (Decisión 033): el icono elegido brinca y los bloques de la pantalla nueva suben uno tras otro */
-  function repite(el, cls, ms) { if (!el || RM) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(function () { el.classList.remove(cls); }, ms); }
-  function brinca(el) { repite(el, "tbo-brinca", 600); }
-  function sube(pant) { if (!pant) return; var ini = $(".tbo-ini"); if (ini) ini.classList.remove("tbo-entra"); repite(pant, "tbo-sube", 1400); }
+  /* La clase se quita cuando terminan de verdad sus animaciones (las del elemento y las de adentro), nunca con un reloj */
+  function repite(el, cls) {
+    if (!el || RM) return;
+    el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls);
+    var k = el.__tboRep = (el.__tboRep || 0) + 1;
+    var an = el.getAnimations ? el.getAnimations({ subtree: true }) : [];
+    Promise.all(an.map(function (a) { return a.finished.catch(function () {}); })).then(function () { if (el.__tboRep === k) el.classList.remove(cls); });
+  }
+  function brinca(el) { repite(el, "tbo-brinca"); }
+  function sube(pant) { if (!pant) return; var ini = $(".tbo-ini"); if (ini) ini.classList.remove("tbo-entra"); repite(pant, "tbo-sube"); }
   /* La entrada: los bloques caen en su lugar uno tras otro y los números cuentan */
   function entrar() {
     var ini = $(".tbo-ini"); if (RM) return;

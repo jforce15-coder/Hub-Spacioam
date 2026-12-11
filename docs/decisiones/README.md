@@ -74,3 +74,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 030 | [El inicio y su barra son una sola disposición en el teléfono, el iPad y la computadora](030-una-sola-disposicion-inicio.md) | vigente |
 | 031 | [Los detectores del anillo solo se ponen en el teléfono](031-anillo-solo-en-el-telefono.md) | vigente |
 | 032 | [La firma del anillo no toma un pulgar y su pausa tiene límite](032-firma-del-anillo-y-pausa-con-limite.md) | vigente |
+| 033 | [El menú lleva el Vidrio del momento, el mismo en el teléfono y en el iPad](033-vidrio-del-momento.md) | vigente |

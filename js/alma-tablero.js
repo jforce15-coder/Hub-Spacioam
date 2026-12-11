@@ -139,8 +139,11 @@
     res._alto = Math.max(col[0], col[1]) - GAP_T; return res;
   }
 
-  /* ── El estilo Automático: vidrio claro (B) de día, oscuro (A) de la puesta al amanecer en Valencia ── */
+  /* ── El estilo Automático: vidrio claro (B) de día, oscuro (A) de la puesta al amanecer en Valencia. Sale del Vidrio del
+     momento (SAVidrio.momento, js/sa-nav.js: una sola función decide día, noche o básico; Decisión 033): de noche, oscuro;
+     de día y en el básico (Kindle, ahorro de energía), claro. Sin js/sa-nav.js, la misma regla de la puesta. ── */
   function estiloAhora(ms) {
+    if (w.SAVidrio && SAVidrio.momento) return SAVidrio.momento(ms) === "noche" ? "a" : "b";
     var F = w.AlmaFondo; if (!F || !F.puesta || !F.amanecer) return "b";
     var f = new Date(ms), pu = +F.puesta(f), am = +F.amanecer(f);
     return ms < am || ms >= pu ? "a" : "b";
@@ -173,15 +176,19 @@
     ".tbo-velo{position:absolute;inset:0;background:var(--tbo-velo)}",
     ".tbo button{font-family:inherit;-webkit-tap-highlight-color:transparent}",
     /* el menú de la izquierda */
-    ".tbo-rail{position:absolute;left:calc(14px + env(safe-area-inset-left,0px));top:calc(14px + env(safe-area-inset-top,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:92px;box-sizing:border-box;border-radius:30px;background:var(--tbo-rail);backdrop-filter:blur(var(--tbo-blur)) saturate(1.8);-webkit-backdrop-filter:blur(var(--tbo-blur)) saturate(1.8);box-shadow:inset 0 1px 0 var(--tbo-rail-brillo),inset 0 0 0 .5px var(--tbo-borde),0 18px 40px -22px rgba(0,0,0,.4);display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:2px;transition:opacity .22s ease}",
-    ".tbo-rail button{flex:0 1 58px;min-height:40px;width:74px;border:0;border-radius:18px;background:transparent;color:var(--tbo-sub);letter-spacing:-.01em;display:grid;justify-items:center;align-content:center;gap:3px;padding:0;font:500 11px Montserrat,sans-serif;cursor:pointer;transition:background .3s,color .3s,transform .42s cubic-bezier(.3,1.3,.55,1)}",
+    /* El Vidrio del momento (Juan, 11-dic-2026; Decisión 033): el menú lleva el vidrio de html[data-vidrio] (js/sa-nav.js,
+       vidrioMomento: de día la Gota con brillo de vidrio, de noche el vidrio oscuro, en el Kindle o con ahorro el vidrio claro
+       simple), igual en el iPad y en el teléfono; nunca del ancho. Lo revisa .github/vidrio-momento.js.
+       Decisión 033 (docs/decisiones/033-vidrio-del-momento.md) */
+    ".tbo-rail{position:absolute;left:calc(14px + env(safe-area-inset-left,0px));top:calc(14px + env(safe-area-inset-top,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:92px;box-sizing:border-box;border-radius:30px;background:var(--vid-barra,var(--tbo-rail));backdrop-filter:var(--vid-filtro,blur(26px) saturate(1.8));-webkit-backdrop-filter:var(--vid-filtro,blur(26px) saturate(1.8));box-shadow:inset 0 0 0 1px var(--vid-luz,var(--tbo-borde)),var(--vid-sombra,0 18px 40px -22px rgba(0,0,0,.4));display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:2px;transition:opacity .22s ease,background .6s var(--vid-salida,ease),box-shadow .6s var(--vid-salida,ease)}",
+    ".tbo-rail button{flex:0 1 58px;min-height:40px;width:74px;border:0;border-radius:18px;background:transparent;color:var(--vid-ico,var(--tbo-sub));letter-spacing:-.01em;display:grid;justify-items:center;align-content:center;gap:3px;padding:0;font:500 11px Montserrat,sans-serif;cursor:pointer;transition:background .3s,color .3s,transform .42s cubic-bezier(.3,1.3,.55,1)}",
     ".tbo-rail button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}",
     ".tbo-rail button.tbo-on{color:var(--tbo-sel-tx);font-weight:600}.tbo-rail button.tbo-on svg{color:var(--tbo-sel-ico)}",
     /* Motion Insignia (Decisión 029): la píldora de la opción elegida es una sola y viaja como gota (SAMov.insignia) */
-    ".tbo-rail [data-p]{position:relative;z-index:1}.tbo-insignia{background:var(--tbo-sel);border-radius:18px;box-shadow:0 2px 10px -2px rgba(0,0,0,.18),inset 0 0 0 .5px rgba(0,0,0,.04)}",
+    ".tbo-rail [data-p]{position:relative;z-index:1}.tbo-insignia{background:var(--vid-pil,var(--tbo-sel));border-radius:18px;box-shadow:0 2px 10px -2px rgba(0,0,0,.18),inset 0 0 0 .5px rgba(0,0,0,.04)}",
     ".tbo:not(.tbo-tel) .tbo-rail .tbo-nom{display:block;max-width:none;opacity:1;transform:none;transition:none}",
     ".tbo-rail button:active{transform:scale(.9)}",
-    ".tbo-rail .tbo-volver{flex:none;height:46px;margin-bottom:8px;grid-auto-flow:column;gap:3px;font-weight:600;background:rgba(127,127,127,.18)}",
+    ".tbo-rail .tbo-volver{flex:none;height:46px;margin-bottom:8px;grid-auto-flow:column;gap:3px;font-weight:600;background:var(--vid-tono,rgba(127,127,127,.18))}",
     ".tbo-rail .tbo-volver svg{width:17px;height:17px}",
     ".tbo-hueco{flex:none;height:88px;width:100%;margin-top:auto}",
     ".tbo-tira{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;flex:1 1 auto;min-height:0;width:100%}",
@@ -206,6 +213,20 @@
     ".tbo-falta{margin-top:12px;font:500 14px/1.35 Montserrat,sans-serif;color:var(--tbo-sub)}",
     ".tbo-am{font-size:.72em;font-weight:inherit;letter-spacing:0;opacity:.8}b:has(>.tbo-am){white-space:nowrap}",
     ".tbo-entra .tbo-c{animation:tbo-cae .9s cubic-bezier(.2,.85,.25,1) both;animation-delay:calc(var(--i,0) * 75ms + 120ms)}",
+    /* El efecto A del menú (Juan, 11-dic-2026, banco «Efectos: menú y rueda»: A · Se desliza): al elegir una opción, la píldora
+       viaja como gota (SAMov.insignia; en el teléfono, la Gota), el icono elegido da un brinco corto y los bloques de la pantalla
+       nueva suben uno tras otro (40 ms + 45 ms cada uno). Solo transform y opacidad. Decisión 033 */
+    ".tbo-sube .tbo-c{animation:tbo-sube .5s cubic-bezier(.3,1.15,.5,1) both;animation-delay:calc(var(--i,0) * 45ms + 40ms)}",
+    "@keyframes tbo-sube{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}",
+    ".tbo-rail button.tbo-brinca svg,.tbo-gota-txt b.tbo-brinca svg{animation:tbo-brinca .5s cubic-bezier(.2,.9,.3,1) both}",
+    "@keyframes tbo-brinca{0%{transform:scale(.8)}35%{transform:scale(1.12)}60%{transform:scale(.96)}80%{transform:scale(1.02)}100%{transform:none}}",
+    /* La X de Alma (banco del vidrio, «Cuándo Alma muestra la X»: B · después de 8 s sin tocar nada): con el Tablero abierto y
+       quieto, la cara de la roca cambia sus ojos por una X; tocarla vuelve al inicio. Cualquier toque la quita. */
+    ".tbo-x{position:fixed;z-index:20;left:0;top:0;width:46px;height:46px;margin:0;padding:0;border:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#E9826A;-webkit-tap-highlight-color:transparent;" +
+      "background:var(--san-esfera,#EFECE8);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .42s cubic-bezier(.16,1,.3,1),visibility 0s linear .42s}",
+    ".tbo-x svg{width:44%;height:44%;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;transform:scale(.6) rotate(-20deg);transition:transform .42s cubic-bezier(.16,1,.3,1)}",
+    "html.tbo-on .tbo-x.tbo-on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .42s cubic-bezier(.16,1,.3,1),visibility 0s}html.tbo-on .tbo-x.tbo-on svg{transform:none}",
+    "@media (prefers-reduced-motion:reduce){.tbo-sube .tbo-c,.tbo-rail button.tbo-brinca svg,.tbo-gota-txt b.tbo-brinca svg{animation:none}.tbo-x,.tbo-x svg{transition:none}}",
     "@keyframes tbo-cae{0%{opacity:0;transform:translateY(-46px) scale(.97)}55%{opacity:1;transform:translateY(6px)}78%{transform:translateY(-2px)}100%{opacity:1;transform:none}}",
     /* el reloj de paletas */
     ".tbo-flip{display:flex;gap:10px;align-items:center}",
@@ -312,7 +333,7 @@
     ".tbo-otra{display:grid;place-content:center;text-align:center;min-height:260px;color:var(--tbo-sub)}.tbo-otra b{font:300 34px Valky,Georgia,serif;color:var(--tbo-tx);margin-bottom:6px}",
     /* ── El teléfono (Juan, 5-dic-2026: B): la barra abajo, donde llega el pulgar; la roca chica al principio, los iconos que
        se deslizan de lado y «‹ Alma» al final; los bloques en 2 columnas que se deslizan hacia abajo ── */
-    ".tbo-tel .tbo-rail{box-shadow:inset 0 1px 0 var(--tbo-rail-brillo),inset 0 0 0 .5px var(--tbo-borde),0 18px 40px -22px rgba(0,0,0,.4);left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:auto;height:64px;flex-direction:row;padding:0 8px;border-radius:32px;gap:6px}",
+    ".tbo-tel .tbo-rail{left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:auto;height:64px;flex-direction:row;padding:0 8px;border-radius:32px;gap:6px}",
     ".tbo-tel .tbo-tira{order:1;display:flex;flex-direction:row;flex:1 1 auto;min-width:0;width:auto;height:100%;align-items:center;gap:2px;padding:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x mandatory;position:relative;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent 100%)}",
     ".tbo-tel .tbo-tira::-webkit-scrollbar{display:none}",
     /* La Gota del Tablero (Juan, 10-dic-2026): lo que queda en la lente dice su nombre; la gota se estira, tiembla y se funde
@@ -693,12 +714,17 @@
     if (T.tel && !desdeBarra && T.abierto) $(".tbo-tira").scrollTo({ left: idxDe(p) * PASO, behavior: RM ? "auto" : "smooth" });
     $$(".tbo-pantalla").forEach(function (s) { s.classList.toggle("tbo-on", s.getAttribute("data-p") === id); });
     var nueva = $(".tbo-pantalla.tbo-on"), b = botonDe(p);
-    if (T.abierto && antes !== p) {
+    var cambio = T.abierto && antes !== p;
+    if (cambio) {
       if (w.SAMov && SAMov.pantalla) SAMov.pantalla(vieja !== nueva ? vieja : null, nueva, idxDe(p) < idxDe(antes) ? -1 : 1);
-      insignia(b);
-    }
-    if (id === "inicio" && T.abierto) entrar();
+      insignia(b); brinca(T.tel ? $(".tbo-gota-txt b") : b); sube(nueva);
+      if (id === "inicio") contar($(".tbo-ini"));
+    } else if (id === "inicio" && T.abierto) entrar();
   }
+  /* El efecto A del menú (Decisión 033): el icono elegido brinca y los bloques de la pantalla nueva suben uno tras otro */
+  function repite(el, cls, ms) { if (!el || RM) return; el.classList.remove(cls); void el.offsetWidth; el.classList.add(cls); setTimeout(function () { el.classList.remove(cls); }, ms); }
+  function brinca(el) { repite(el, "tbo-brinca", 600); }
+  function sube(pant) { if (!pant) return; var ini = $(".tbo-ini"); if (ini) ini.classList.remove("tbo-entra"); repite(pant, "tbo-sube", 1400); }
   /* La entrada: los bloques caen en su lugar uno tras otro y los números cuentan */
   function entrar() {
     var ini = $(".tbo-ini"); if (RM) return;
@@ -739,7 +765,7 @@
     var viejo = txt.querySelector("span:not(.tbo-sale)");
     if (viejo && an) { viejo.className = "tbo-sale"; setTimeout(function () { viejo.remove(); }, 240); } else if (viejo) viejo.remove();
     var ic = txt.querySelector("b"); if (!ic) { ic = d.createElement("b"); txt.insertBefore(ic, txt.firstChild); }
-    ic.innerHTML = svg(ICO[p]);
+    ic.innerHTML = svg(ICO[p]); if (an) brinca(ic);
     var sp = d.createElement("span"); sp.textContent = MENU[i][1]; if (an) sp.className = "tbo-entra"; txt.appendChild(sp);
     var w1 = b.ancho[p] || 50;
     if (an) { b.w0 = b.gw; b.w1 = w1; b.mW = muelle(260, 13); } else { b.gw = b.w1 = w1; b.mW = null; }
@@ -847,6 +873,30 @@
     if (w.SANav && SANav.escena && !d.body.classList.contains("orbita-on")) SANav.escena(null);
   }
 
+  /* ── La X de Alma (banco del vidrio, Juan 11-dic-2026: B · después de 8 s sin tocar nada; Decisión 033): con el Tablero
+     abierto y quieto, la cara de la roca muestra una X; tocarla vuelve al inicio. Cualquier toque, tecla o desliz la quita y
+     vuelve a contar. Va encima de la roca, en su lugar del menú (.tbo-hueco), a su tamaño. ── */
+  var X_QUIETO_MS = 8000;
+  function xEl() {
+    if (T.x) return T.x;
+    var b = d.createElement("button"); b.type = "button"; b.className = "tbo-x"; b.setAttribute("aria-label", "Volver al inicio");
+    b.innerHTML = svg('<path d="M6 6l12 12M18 6L6 18"/>');
+    b.addEventListener("click", function () { xQuita(); cerrar(); });
+    /* en la capa de la roca, junto al Tablero (encima de la roca): es parte de ella, así «la roca siempre visible»
+       (js/sa-nav.js, tapaCheck) no la toma por algo que la tapa */
+    ((T.el && T.el.parentNode) || d.body).appendChild(b); T.x = b; return b;
+  }
+  function xQuita() { clearTimeout(T.tx); if (T.x) T.x.classList.remove("tbo-on"); }
+  function xEspera() { xQuita(); if (T.abierto) T.tx = setTimeout(xMuestra, X_QUIETO_MS); }
+  function xMuestra() {
+    var o = ov(), h = T.el && rect($(".tbo-hueco"));
+    if (!T.abierto || T.morf || T.cfg.raiz || !h || (o && /(^|\s)(pend|noti)(\s|$)/.test(o.className))) return;
+    var s = T.tel ? 46 : 74, x = xEl();   // el tamaño de la roca en el menú (rocaAbajo)
+    x.style.width = x.style.height = s + "px"; x.style.left = (h.x + h.w / 2 - s / 2) + "px"; x.style.top = (h.y + h.h / 2 - s / 2) + "px";
+    x.classList.add("tbo-on");
+  }
+  function xToque(e) { if (!T.abierto || (T.x && e && e.target && T.x.contains(e.target))) return; xEspera(); }
+
   /* ── Abrir y cerrar ── */
   /* ¿El inicio está libre (Alma quieta en su reposo)? UNA sola verdad, la de js/sa-nav.js (SANav.libre), la misma que aparta
      la barra del inicio (html.san-ocupada). Antes aquí se miraban otras clases que el CSS de la barra: con la llamada
@@ -863,12 +913,12 @@
     colocar(); barraTel(); seleccion(); entrar(); relojes(false);
     if (d.fonts && d.fonts.ready) d.fonts.ready.then(function () { if (T.abierto) barraTel(); });
     morf(true);
-    rocaAbajo(); despierta(); traer();
+    rocaAbajo(); despierta(); traer(); xEspera();
   }
   /* cerrar(true): otra cosa ya se llevó la roca (las esferas): el Tablero se va sin moverla */
   function cerrar(sinRoca) {
     if (!T.abierto) return;
-    T.abierto = false; var html = d.documentElement;
+    T.abierto = false; xQuita(); var html = d.documentElement;
     html.classList.add("tbo-cierra");
     var fuera = function () { html.classList.remove("tbo-on", "tbo-cierra"); if (T.el) T.el.setAttribute("aria-hidden", "true"); };
     if (sinRoca === true) { if (T.morf) T.morf.fin(); fuera(); return; }
@@ -892,7 +942,7 @@
   w.addEventListener("resize", function () {
     clearTimeout(T.rs); T.rs = setTimeout(function () {
       if (!T.abierto) return;
-      modo(); colocar(); barraTel(); seleccion(); rocaAbajo();
+      modo(); colocar(); barraTel(); seleccion(); rocaAbajo(); xEspera();
     }, 160);
   });
   d.addEventListener("keydown", function (e) {
@@ -913,6 +963,8 @@
   }
   function arrancar() {
     toque(boton(), abrir); relojes(true); estilo(false); vigilar();
+    ["pointerdown", "keydown", "wheel", "scroll"].forEach(function (n) { d.addEventListener(n, xToque, { capture: true, passive: true }); });
+    d.addEventListener("sa-vidrio", function () { estilo(true); });   // el Vidrio del momento cambió (día, noche o básico)
     /* Un solo latido con el inicio de Alma (AlmaLatido, #aligerar-inicio): sin él, un setInterval de siempre. */
     var cada = w.AlmaLatido || function (f, ms) { return setInterval(f, ms); };
     cada(function () { relojes(false); }, 15000);

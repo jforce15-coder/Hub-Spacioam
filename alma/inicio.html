@@ -1928,7 +1928,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-voz.js?v=2026-12-05-musica"></script>
 <script src="../ds/movimiento.js?v=2026-12-10-crece"></script>
 <script src="../js/sa-copia.js?v=2026-12-07-pruebasrapidas"></script>
-<script src="../js/sa-nav.js?v=2026-12-11-anillo-telefono"></script>
+<script src="../js/sa-nav.js?v=2026-12-11-anillo-pulgar"></script>
 <script src="../js/alma-fisica.js?v=2026-12-08-anillos-tocables"></script>
 <script src="../js/sa-prueba.js?v=2026-12-10-armazon-otra"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
@@ -3261,7 +3261,9 @@ window.SAPulso = {
           level: function () { return VN.nivel; },
           sendText: function (t) { nativa({ accion: "voz", que: "texto", texto: t }); },
           chat: function (on) { nativa({ accion: "voz", que: "sinvoz", on: !!on }); if (!on) h.status("Te escucho"); },   // modo chat: la app sigue oyendo, Alma no suena (app nativa, sinvoz)
-          mute: function (on) { nativa({ accion: "voz", que: "mudo", on: !!on }); }
+          /* El motivo de la pausa (qué firma del anillo la puso) va al registro de la app (guardia #1550).
+             Decisión 032 (docs/decisiones/032-firma-del-anillo-y-pausa-con-limite.md) */
+          mute: function (on, motivo) { nativa({ accion: "voz", que: "mudo", on: !!on, motivo: String(motivo || "").slice(0, 60) }); }
         });
       }
     };

@@ -194,6 +194,12 @@ jobs:
           node .github/modo-aparato.js --prueba
           node .github/modo-aparato.js .
 
+      - name: "El anillo no se traga el toque de un pulgar y su pausa no queda pegada (Decisión 032)"
+        # 11-dic-2026 (#1550): en llamada, los toques de Juan en un prototipo se tomaban como del anillo y dejaban el micrófono en pausa.
+        run: |
+          node .github/anillo-toque.js --prueba
+          node .github/anillo-toque.js .
+
       - name: "Motion Insignia: menús, selección y pantallas con la pieza única (Decisión 029)"
         # 10-dic-2026: Juan nombró el Motion Insignia de Alma.
         run: node .github/motion-insignia.js

@@ -10,6 +10,8 @@
    6. Explorador del estabilizador (Juan, 11-dic-2026, su DJI Osmo Mobile 3; action estabilizadorBle): solo el
       administrador principal, se guarda aparte en ESTAB_BLE_<clave> sin tocar el del anillo, y el robot lo lee con
       «anillo» (campo estabilizador). La fila de Ajustes, solo con una app que lo sabe abrir y con el principal.
+   7. El registro del estabilizador, fase 1b: hasta ESTAB_BLE_MAX_ guardado en partes (ESTAB_BLEP_…), hex hasta 128 (la
+      actitud entera) y cuántos repetidos quitó la app; el del anillo no cambia.
    node .github/anillo-ble.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -24,7 +26,7 @@ function caja() {
   const props = {}, cache = {};
   const ctx = {
     console: { log() {}, error() {}, warn() {} }, JSON, Math, String, Number, Object, Array, RegExp, isNaN, isFinite, Date,
-    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); }, getProperties: () => Object.assign({}, props) }) },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: k => { delete props[k]; }, getProperties: () => Object.assign({}, props) }) },
     CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); } }) },
     vozWebAdmin_: s => (s && s.email === JUAN.email ? JUAN : s && s.email === ANA.email ? ANA : null),
     esAdminPrincipal_: a => !!a && !!a.principal,
@@ -137,6 +139,31 @@ const diag = n => ({
   ok(/id="b-estab"[^>]*hidden/.test(ini) && /estabApp = !!e\.estabilizador; estabFila\(\)/.test(ini) && /function estabFila\(\) \{ \$\("b-estab"\)\.hidden = \$\("n-estab"\)\.hidden = !\(estabApp && esPrincipalYa\(\)\); \}/.test(ini), '6 · Ajustes: la fila sale solo con una app que lo sabe abrir y con el principal');
   ok(/nativa\(\{ accion: "estabilizador" \}\)/.test(ini), '6 · la fila le pide a la app su pantalla');
   ok(/\*\*Explorador del estabilizador\*\*/.test(fs.readFileSync(path.join(RAIZ, 'docs', 'GLOSARIO.md'), 'utf8')), '6 · «Explorador del estabilizador» está en el glosario');
+}
+
+/* ── 7. El registro del estabilizador, fase 1b (Juan, 11-dic-2026: solo llegaron los últimos 69 paquetes) ── */
+{
+  const { ctx, props } = caja();
+  const actitud = '553a04700402a4d00004052ef90000b5ff82002e0000015ed403' + '00'.repeat(32) + '5d11';   // 58 bytes = 116 en hex
+  const grande = diag(1);
+  grande.dispositivo = { nombre: 'OM3-1A2B', fabricante: '', modelo: '', firmware: '', senal: 0, porHID: false };
+  grande.eventos = Array.from({ length: 180 }, (_, i) => ({ t: i * 0.5, s: 'FFF0', c: 'FFF4', hex: actitud }));
+  grande.marcas = [{ t: 41.4, gesto: 'M ×3' }];
+  grande.repetidos = 5321;
+  const r = ctx.estabBleGuardar_({ email: JUAN.email }, { diagnostico: grande });
+  const partes = Object.keys(props).filter(k => k.indexOf('ESTAB_BLEP_') === 0);
+  ok(r.ok && r.eventos === 180 && r.recortados === 0, '7 · hasta ~30 KB: los 180 paquetes caben (' + r.eventos + ')');
+  ok(partes.length >= 3 && partes.every(k => props[k].length <= ctx.BLE_PARTE_), '7 · se guarda en partes de una propiedad cada una (' + partes.length + ')');
+  const clave = Object.keys(props).find(k => k.indexOf('ESTAB_BLE_') === 0).slice(10);
+  const e = ctx.anilloLeer_(30).estabilizador[clave];
+  ok(e && e.eventos.length === 180 && e.eventos[0].hex === actitud && e.repetidos === 5321 && e.marcas[0].gesto === 'M ×3', '7 · el robot lo lee entero: la actitud con sus 116 de hex y cuántos repetidos');
+  ctx.estabBleGuardar_({ email: JUAN.email }, { diagnostico: Object.assign(diag(2), { dispositivo: grande.dispositivo }) });
+  const e2 = ctx.anilloLeer_(30).estabilizador[clave];
+  ok(e2 && e2.eventos.length === 2 && !Object.keys(props).some(k => k.indexOf('ESTAB_BLEP_') === 0), '7 · uno chico después: va entero y se borran las partes viejas');
+  const anillo = diag(3); anillo.eventos[0].hex = actitud;
+  ctx.anilloBleGuardar_({ email: JUAN.email }, { diagnostico: anillo });
+  const b = Object.values(ctx.anilloLeer_(30).ble)[0];
+  ok(b && b.eventos[0].hex.length === 64 && JSON.stringify(b).length <= ctx.ANILLO_BLE_MAX_, '7 · el del anillo sigue igual: hex hasta 64 y una sola propiedad');
 }
 
 process.exit(fallo);

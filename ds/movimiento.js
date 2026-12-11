@@ -134,7 +134,7 @@
       return { fin: fin };
     },
     /* 7 · Motion Insignia en acordeón (el Giro, Juan 11-dic-2026: «la roca guarda el menú, se lo lleva y lo despliega»;
-       Decisión 033 (docs/decisiones/033-giro-del-menu.md)): un menú se guarda en su botón uno tras otro, el más cercano
+       Decisión 034 (docs/decisiones/034-giro-del-menu.md)): un menú se guarda en su botón uno tras otro, el más cercano
        primero, y se despliega al revés, la punta primero, como cuando se jala. Cada uno con el resorte calmado (--resorte-d y
        --resorte-rebote: llega, se pasa un poco y se asienta), separados por --acordeon-escalon; del pase solo se ve
        --acordeon-pasa (lo demás se vuelve gelatina: el menú nunca se estira contra la orilla). Pura, sin tocar la página:

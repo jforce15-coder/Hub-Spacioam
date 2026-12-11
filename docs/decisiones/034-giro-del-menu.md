@@ -1,4 +1,4 @@
-# 033 · El Giro: de pie la barra abajo, acostado la columna a la izquierda, y la roca se lleva el menú
+# 034 · El Giro: de pie la barra abajo, acostado la columna a la izquierda, y la roca se lleva el menú
 **Estado:** vigente
 **Fecha:** 11-dic-2026 · **Quién decidió:** Juan (eligió la A, «Acordeón», del banco «Giro: la roca se lleva el menú», y en
 su nota de voz: «excelente… me entendiste el concepto a la perfección. Ahora tenemos que darle el último toque de

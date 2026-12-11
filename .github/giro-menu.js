@@ -1,6 +1,6 @@
 /* El Giro del menú (Juan, 11-dic-2026: «Horizontal: la barra pasa a ser una columna vertical a la izquierda… la roca guarda el
    menú, se lo lleva y lo redespliega» y, sobre la A, «los movimientos que tenemos para el sleep mode… aquí debería ser lo
-   mismo… aleatoriamente, cada vez que se gire»). Decisión 033 (docs/decisiones/033-giro-del-menu.md). Sin navegador, en segundos:
+   mismo… aleatoriamente, cada vez que se gire»). Decisión 034 (docs/decisiones/034-giro-del-menu.md). Sin navegador, en segundos:
    1. disposicion(W, H) de js/alma-tablero.js: de pie la barra abajo, acostado la columna a la izquierda, en el teléfono, el
       iPad y la computadora (una sola función, que no mira el aparato).
    2. El CSS: acostado, el menú es una columna a la izquierda (left, de arriba abajo, «‹ Alma» arriba y la roca abajo); de pie,
@@ -16,7 +16,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const PRUEBA = process.argv.includes('--prueba');
 const R = process.argv.slice(2).find((a) => !a.startsWith('--')) || path.join(__dirname, '..');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
-const QUE = 'Decisión 033 (docs/decisiones/033-giro-del-menu.md)';
+const QUE = 'Decisión 034 (docs/decisiones/034-giro-del-menu.md)';
 
 function fn(src, nombre) {   // la función entera: en una línea, o hasta su «}» con la sangría de la función
   const m = new RegExp('\\n  function ' + nombre + '\\([^)]*\\) \\{[^\\n]*\\}\\n').exec(src) || new RegExp('\\n  function ' + nombre + '\\([^)]*\\) \\{[^\\n]*\\n[\\s\\S]*?\\n  \\}\\n').exec(src); return m ? m[0] : ''; }

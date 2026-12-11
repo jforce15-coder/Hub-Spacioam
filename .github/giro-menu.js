@@ -8,6 +8,7 @@
    3. El viaje: el Tablero le pide a la roca el Giro (SANav.escena con giro) y js/sa-nav.js lo hace con un movimiento de la
       siesta: rocaGiroCamino elige entre ROCA.siesta.caminos, al azar y nunca el mismo dos veces seguidas, y lo dibuja
       rocaSiestaCamino (ningún motor nuevo). Los números van en ROCA.giro (ds/tokens/roca.json).
+   3b. La ida y la vuelta con el mismo movimiento (el modo vertical lleva la cuenta) y 5. el margen de inclinación (ROCA.giro.inclina).
    4. El menú se guarda y se despliega con SAMov.acordeon (ds/movimiento.js, Motion Insignia) y sus tokens; con «reducir
       movimiento» o con Alma ocupada no hay viaje.
    node .github/giro-menu.js [raíz]      node .github/giro-menu.js --prueba   (los casos que debe atrapar) */
@@ -18,7 +19,7 @@ let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { con
 const QUE = 'Decisión 033 (docs/decisiones/033-giro-del-menu.md)';
 
 function fn(src, nombre) {   // la función entera: en una línea, o hasta su «}» con la sangría de la función
-  const m = new RegExp('\\n  function ' + nombre + '\\([^)]*\\) \\{[^\\n]*\\}\\n').exec(src) || new RegExp('\\n  function ' + nombre + '\\([^)]*\\) \\{\\n[\\s\\S]*?\\n  \\}\\n').exec(src); return m ? m[0] : ''; }
+  const m = new RegExp('\\n  function ' + nombre + '\\([^)]*\\) \\{[^\\n]*\\}\\n').exec(src) || new RegExp('\\n  function ' + nombre + '\\([^)]*\\) \\{[^\\n]*\\n[\\s\\S]*?\\n  \\}\\n').exec(src); return m ? m[0] : ''; }
 function regla(tab, sel) { const m = new RegExp('"' + sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\{([^}]*)\\}').exec(tab); return m ? m[1] : ''; }
 
 /* 1 · la disposición */
@@ -43,7 +44,7 @@ function revisarCss(tab) {
     err.push('.tbo-tel.tbo-lado .tbo-tira: los íconos de abajo hacia arriba (column-reverse) y se deslizan de arriba abajo (overflow-y:auto). ' + QUE);
   if (!/top:auto/.test(telAbajo) || !/flex-direction:row/.test(telAbajo)) err.push('.tbo-tel .tbo-rail (teléfono de pie): la barra abajo, en fila. ' + QUE);
   if (!granAbajo || !/top:auto/.test(granAbajo) || !/flex-direction:row/.test(granAbajo)) err.push('.tbo.tbo-abajo:not(.tbo-tel) .tbo-rail (pantalla grande de pie): la barra abajo, en fila, como en el teléfono. ' + QUE);
-  if (!/"html\.tbo-girando \.tbo-rail\{visibility:hidden\}"/.test(tab)) err.push('mientras gira, el menú de verdad no se ve (html.tbo-girando .tbo-rail{visibility:hidden}): lo dibuja el títere. ' + QUE);
+  if (!/"html\.tbo-girando \.tbo-rail,html\.tbo-inclina \.tbo-rail\{visibility:hidden\}"/.test(tab)) err.push('mientras gira, el menú de verdad no se ve (html.tbo-girando .tbo-rail{visibility:hidden}): lo dibuja el títere. ' + QUE);
   return err;
 }
 /* 3 · el viaje con la siesta */
@@ -65,11 +66,28 @@ function revisarViaje(tab, nav, roca) {
   const cx = {}; vm.runInNewContext(f + '\nthis.f = rocaGiroCamino;', cx);
   const L = Object.keys((roca.siesta && roca.siesta.caminos) || {}), vistos = {}; let antes = null, repite = 0, fuera = 0, a = 12345;
   const azar = () => { a = (a * 1103515245 + 12345) % 2147483648; return a / 2147483648; };
-  for (let i = 0; i < 600; i++) { const c = cx.f(antes, roca.siesta, azar); if (c === antes) repite++; if (L.indexOf(c) < 0) fuera++; vistos[c] = 1; antes = c; }
+  let noVuelve = 0;   // la ida sortea uno distinto del anterior; la vuelta (a vertical) usa el de la ida
+  for (let i = 0; i < 600; i++) { const vuelta = i % 2 === 1, c = cx.f(antes, roca.siesta, azar, vuelta); if (!vuelta && c === antes) repite++; if (vuelta && c !== antes) noVuelve++; if (L.indexOf(c) < 0) fuera++; vistos[c] = 1; antes = c; }
+  if (noVuelve) err.push(`rocaGiroCamino: la vuelta a vertical no usó el movimiento de la ida ${noVuelve} veces (Juan: la ida y la vuelta con el mismo). ${QUE}`);
+  if (!/vuelta: !T\.lado/.test(g)) err.push('giro(): la vuelta a vertical se avisa a la roca (rocaAbajo({ …, vuelta: !T.lado })) para que use el movimiento de la ida. ' + QUE);
   if (L.length < 2) err.push('ROCA.siesta.caminos necesita al menos 2 movimientos para que el Giro varíe');
   if (fuera) err.push(`rocaGiroCamino eligió ${fuera} veces algo que no es un movimiento de la siesta (${L.join(', ')}). ${QUE}`);
-  if (repite) err.push(`rocaGiroCamino repitió el mismo movimiento dos veces seguidas ${repite} veces. ${QUE}`);
+  if (repite) err.push(`rocaGiroCamino repitió en una ida el movimiento del giro anterior ${repite} veces. ${QUE}`);
   if (Object.keys(vistos).length !== L.length) err.push(`rocaGiroCamino no usa todos los movimientos de la siesta (usó ${Object.keys(vistos).join(', ')}). ${QUE}`);
+  return err;
+}
+/* 5 · el margen de inclinación (Juan, 11-dic-2026: «un margen para inclinarlo sin que pase nada») */
+function revisarInclina(tab, roca) {
+  const err = [], K = roca.giro && roca.giro.inclina, f = fn(tab, 'inclinacion'), o = fn(tab, 'inclinaOye');
+  if (!K || !(K.desde_grados > 0) || !(K.hasta_grados > K.desde_grados) || !(K.hasta_grados <= 60) || !(K.sigue > 0)) err.push('ROCA.giro.inclina: desde_grados > 0, hasta_grados mayor y a lo más 60 (iOS gira cerca de ahí), sigue > 0. ' + QUE);
+  if (!f) return err.concat(['falta function inclinacion(x, y, acostada, plano) en js/alma-tablero.js. ' + QUE]);
+  const cx = {}; vm.runInNewContext(f + '\nthis.f = inclinacion;', cx);
+  const r = (x, y, a) => Math.round(cx.f(x, y, a, 4));
+  if (r(0, -9.8, false) !== 0 || r(9.8, 0, false) !== 90 || r(-6.93, -6.93, false) !== 45 || r(0, 9.8, true) !== 90 || r(-9.8, 0, true) !== 0 || r(.5, .5, false) !== 0)
+    err.push('inclinacion(): 0 derecho, 90 ya del otro lado, sin signo (iOS y Android), y acostado sobre la mesa no cuenta. ' + QUE);
+  if (!o || !/desde_grados/.test(o) || !/hasta_grados/.test(o) || !/GI\.corre/.test(o) || !/RM/.test(o) || !/SANav\.libre\(\)/.test(o)) err.push('inclinaOye(): el menú se guarda entre desde_grados y hasta_grados, nunca con «reducir movimiento», con Alma ocupada ni durante un Giro. ' + QUE);
+  if (!/requestPermission\(\)/.test(fn(tab, 'inclinaPide')) || !/inclinaPide\(\);/.test(fn(tab, 'abrir'))) err.push('el permiso del sensor (iOS) se pide con el toque que abre el Tablero (inclinaPide en abrir). ' + QUE);
+  if (!/ya = inclinaSuelta\(\)/.test(fn(tab, 'giro'))) err.push('giro() sigue desde donde la inclinación dejó el menú (ya = inclinaSuelta()). ' + QUE);
   return err;
 }
 /* 4 · el acordeón */
@@ -97,7 +115,7 @@ if (PRUEBA) {
   ok(revisarCss(cssMal).some((e) => /teléfono acostado/.test(e)), 'prueba · el teléfono acostado con la barra abajo falla');
   const nav = '\n  function rocaGiroCamino(antes, T, azar) { return "brincos"; }\n';
   const roca = { giro: { min_ms: 1, max_ms: 2 }, siesta: { caminos: { brincos: {}, bordes: {}, libre: {} } } };
-  ok(revisarViaje('\n  function giro() {\n    x();\n  }\n', nav, roca).some((e) => /dos veces seguidas/.test(e)), 'prueba · el mismo movimiento en cada giro falla');
+  ok(revisarViaje('\n  function giro() {\n    x();\n  }\n', nav, roca).some((e) => /repitió/.test(e)), 'prueba · el mismo movimiento en cada ida falla');
   const nav2 = '\n  function rocaGiroCamino(antes, T, azar) { var L = ["volar", "girar"]; return L[Math.floor(azar() * 2)]; }\n';
   ok(revisarViaje('\n  function giro() {\n    x();\n  }\n', nav2, roca).some((e) => /no es un movimiento de la siesta/.test(e)), 'prueba · un movimiento que no es de la siesta falla');
   if (fallo) process.exit(1); console.log('Todo bien.'); process.exit(0);
@@ -110,7 +128,9 @@ ok(!e1.length, '1 · disposicion(W, H): de pie la barra abajo, acostado la colum
 const e2 = revisarCss(TAB); e2.forEach((e) => console.log('::error::js/alma-tablero.js: ' + e));
 ok(!e2.length, '2 · acostado el menú es una columna a la izquierda con la roca abajo; de pie, la barra abajo con la roca a la izquierda');
 const e3 = revisarViaje(TAB, NAV, ROCA); e3.forEach((e) => console.log('::error::' + e));
-ok(!e3.length, '3 · al girar, la roca se lleva el menú con un movimiento de la siesta al azar (' + Object.keys(ROCA.siesta.caminos).join(', ') + '), nunca el mismo dos veces seguidas');
+ok(!e3.length, '3 · al girar, la roca se lleva el menú con un movimiento de la siesta al azar (' + Object.keys(ROCA.siesta.caminos).join(', ') + '): cada ida uno distinto del anterior y la vuelta a vertical con el de la ida');
+const e5 = revisarInclina(TAB, ROCA); e5.forEach((e) => console.log('::error::' + e));
+ok(!e5.length, '5 · el margen de inclinación: hasta ' + ((ROCA.giro.inclina || {}).desde_grados) + '° no pasa nada; de ahí a ' + ((ROCA.giro.inclina || {}).hasta_grados) + '° el menú se guarda al paso de la inclinación');
 const e4 = revisarAcordeon(MJS, TOK); e4.forEach((e) => console.log('::error::ds/movimiento.js: ' + e));
 ok(!e4.length, '4 · el menú se guarda y se despliega en acordeón (SAMov.acordeon, con sus tokens)');
 if (fallo) process.exit(1);

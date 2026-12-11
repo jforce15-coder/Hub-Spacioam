@@ -196,6 +196,12 @@ jobs:
           node .github/una-disposicion.js --prueba
           node .github/una-disposicion.js .
 
+      - name: "El Giro: de pie la barra abajo, acostado la columna a la izquierda; la roca se lleva el menú con un movimiento de la siesta (Decisión 034)"
+        # 11-dic-2026: Juan eligió la A (Acordeón) y pidió que el viaje sea, al azar, uno de los movimientos de la siesta.
+        run: |
+          node .github/giro-menu.js --prueba
+          node .github/giro-menu.js .
+
       - name: "Modo tableta o Modo escritorio por el teclado, nunca por el ancho; el anillo solo en el teléfono (Decisiones 030 y 031)"
         # 11-dic-2026: en el iPad de Juan los toques no funcionaban; el modo escritorio va solo con teclado conectado.
         run: |
@@ -207,6 +213,12 @@ jobs:
         run: |
           node .github/anillo-toque.js --prueba
           node .github/anillo-toque.js .
+
+      - name: "El Vidrio del momento: el menú del inicio y del Tablero (iPad y teléfono) con el vidrio de día, de noche o básico, nunca por el ancho (Decisión 033)"
+        # 11-dic-2026: Juan eligió C de día, B de noche y A en el Kindle o con ahorro, y no veía los cambios del menú en el iPad.
+        run: |
+          node .github/vidrio-momento.js --prueba
+          node .github/vidrio-momento.js .
 
       - name: "Motion Insignia: menús, selección y pantallas con la pieza única (Decisión 029)"
         # 10-dic-2026: Juan nombró el Motion Insignia de Alma.

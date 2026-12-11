@@ -39,7 +39,7 @@ ok(!/function pendListaEsferas\(/.test(NAV) && !/\bPEND_SEC\b/.test(NAV), '1 · 
 
 /* 2 · lo que Juan ve */
 ok(/\["decidir",\s*"Decidir"[\s\S]{0,40}\["probar",\s*"Probar"[\s\S]{0,40}\["leer",\s*"Leer"[\s\S]{0,40}\["curso",\s*"En curso"/.test(NAV), '2 · las cuentas: Decidir · Probar · Leer · En curso (PV_TIPOS)');
-ok(!!temas && /\["temas", "Temas"\], \["tareas", "Tareas"\]/.test(temas) && /data-pv", "cuentas"/.test(temas), '2 · arriba, Temas · Tareas y las cuentas que filtran');
+ok(!!temas && /\["temas", "Temas", '[^']*'\], \["tareas", "Tareas", /.test(NAV) && /pvMenu\(\)/.test(temas) && /data-pv", "cuentas"/.test(temas), '2 · arriba, el menú único (SAMenu, pvMenu: Temas · Tareas…) y las cuentas que filtran');
 const dec = fuente('pvDecidir');
 ok(!!dec, '2 · una sola pvDecidir (Decidir con contexto)');
 if (dec) {

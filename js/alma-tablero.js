@@ -9,10 +9,10 @@
    · Teléfono (lo demás; P3 = B, Juan 5-dic-2026): el mismo botón, redondo y abajo a la izquierda, crece hasta llenar la
      pantalla con el Motion Insignia (SAMov.crece) y el menú aparece dentro: una barra abajo, donde llega el pulgar: la roca chica (46 px) al principio, los iconos que se deslizan de lado y
      «‹ Alma» al final. Los mismos bloques, en el mismo orden, en 2 columnas que se deslizan hacia abajo.
-     La barra es un carrusel con lente (Juan, 10-dic-2026): lo que queda en el primer lugar es lo elegido y dice su nombre en
-     la Gota del Tablero; al deslizar aparecen los nombres y se esconden los que pasaron, con un movimiento de gelatina
-     (barraTel, gotaPinta). La Gota es el Motion Insignia de la barra; en el iPad la píldora
-     baja como gota (SAMov.insignia) y las pantallas entran con SAMov.pantalla (Decisión 029).
+     El menú es el Menú único (SAMenu de js/sa-nav.js; Juan, 11-dic-2026, T6 de specs/2026-12-11-menu-unico): el mismo del
+     inicio y del Centro de mando, la elegida con su nombre y las demás solo el icono, con un movimiento al azar en cada
+     cambio (también al deslizar el dedo); en el teléfono y en el iPad (antes, la Gota del Tablero en el teléfono y la píldora
+     de SAMov.insignia en el iPad). Las pantallas entran con SAMov.pantalla (Decisión 029).
    · La roca: SANav.escena la achica en su lugar y luego viaja (nunca cambia de tamaño al viajar); al cerrar vuelve al
      revés. Sigue siendo la roca: tocarla es hablar con Alma. «‹ Alma», la tecla T o Esc cierran. Pendientes y las hojas
      van encima del Tablero; la conversación y las esferas lo cierran.
@@ -185,7 +185,12 @@
     ".tbo-rail button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}",
     ".tbo-rail button.tbo-on{color:var(--tbo-sel-tx);font-weight:600}.tbo-rail button.tbo-on svg{color:var(--tbo-sel-ico)}",
     /* Motion Insignia (Decisión 029): la píldora de la opción elegida es una sola y viaja como gota (SAMov.insignia) */
-    ".tbo-rail [data-p]{position:relative;z-index:1}.tbo-insignia{background:var(--vid-pil,var(--tbo-sel));border-radius:18px;box-shadow:0 2px 10px -2px rgba(0,0,0,.18),inset 0 0 0 .5px rgba(0,0,0,.04)}",
+    /* El Menú único (SAMenu, js/sa-nav.js; T6 de specs/2026-12-11-menu-unico): la tira es el menú; él acomoda los botones y
+       mueve la píldora (nada de flex, imán ni máscara: solo si no cabe, se desliza con la orilla desvanecida) */
+    ".tbo .tbo-rail .tbo-tira.sa-menu{display:block;flex:0 1 auto;min-width:0;min-height:0;gap:0;padding:0;overflow:visible;scroll-snap-type:none;-webkit-mask-image:none;mask-image:none}",
+    ".tbo .tbo-rail .tbo-tira.sa-menu.sa-menu-larga[data-eje=x]{overflow-x:auto;overflow-y:hidden;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent 100%)}",
+    ".tbo .tbo-rail .tbo-tira.sa-menu.sa-menu-larga[data-eje=y]{overflow-y:auto;overflow-x:hidden;-webkit-mask-image:linear-gradient(0deg,#000 0,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(0deg,#000 0,#000 calc(100% - 24px),transparent 100%)}",
+    ".tbo .tbo-rail .tbo-tira.sa-menu>.sa-menu-op{animation:none;background:transparent;transition:color .3s ease;border-radius:22px}",
     ".tbo:not(.tbo-tel) .tbo-rail .tbo-nom{display:block;max-width:none;opacity:1;transform:none;transition:none}",
     ".tbo-rail button:active{transform:scale(.9)}",
     ".tbo-rail .tbo-volver{flex:none;height:46px;margin-bottom:8px;grid-auto-flow:column;gap:3px;font-weight:600;background:var(--vid-tono,rgba(127,127,127,.18))}",
@@ -218,7 +223,7 @@
        nueva suben uno tras otro (40 ms + 45 ms cada uno). Solo transform y opacidad. Decisión 033 */
     ".tbo-sube .tbo-c{animation:tbo-sube .5s cubic-bezier(.3,1.15,.5,1) both;animation-delay:calc(var(--i,0) * 45ms + 40ms)}",
     "@keyframes tbo-sube{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}",
-    ".tbo-rail button.tbo-brinca svg,.tbo-gota-txt b.tbo-brinca svg{animation:tbo-brinca .5s cubic-bezier(.2,.9,.3,1) both}",
+    ".tbo-rail button.tbo-brinca svg{animation:tbo-brinca .5s cubic-bezier(.2,.9,.3,1) both}",
     "@keyframes tbo-brinca{0%{transform:scale(.8)}35%{transform:scale(1.12)}60%{transform:scale(.96)}80%{transform:scale(1.02)}100%{transform:none}}",
     /* La X de Alma (banco del vidrio, «Cuándo Alma muestra la X»: B · después de 8 s sin tocar nada): con el Tablero abierto y
        quieto, la cara de la roca cambia sus ojos por una X; tocarla vuelve al inicio. Cualquier toque la quita. */
@@ -226,7 +231,7 @@
       "background:var(--san-esfera,#EFECE8);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .42s cubic-bezier(.16,1,.3,1),visibility 0s linear .42s}",
     ".tbo-x svg{width:44%;height:44%;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;transform:scale(.6) rotate(-20deg);transition:transform .42s cubic-bezier(.16,1,.3,1)}",
     "html.tbo-on .tbo-x.tbo-on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .42s cubic-bezier(.16,1,.3,1),visibility 0s}html.tbo-on .tbo-x.tbo-on svg{transform:none}",
-    "@media (prefers-reduced-motion:reduce){.tbo-sube .tbo-c,.tbo-rail button.tbo-brinca svg,.tbo-gota-txt b.tbo-brinca svg{animation:none}.tbo-x,.tbo-x svg{transition:none}}",
+    "@media (prefers-reduced-motion:reduce){.tbo-sube .tbo-c,.tbo-rail button.tbo-brinca svg{animation:none}.tbo-x,.tbo-x svg{transition:none}}",
     "@keyframes tbo-cae{0%{opacity:0;transform:translateY(-46px) scale(.97)}55%{opacity:1;transform:translateY(6px)}78%{transform:translateY(-2px)}100%{opacity:1;transform:none}}",
     /* el reloj de paletas */
     ".tbo-flip{display:flex;gap:10px;align-items:center}",
@@ -336,24 +341,7 @@
     ".tbo-tel .tbo-rail{left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:auto;height:64px;flex-direction:row;padding:0 8px;border-radius:32px;gap:6px}",
     ".tbo-tel .tbo-tira{order:1;display:flex;flex-direction:row;flex:1 1 auto;min-width:0;width:auto;height:100%;align-items:center;gap:2px;padding:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x mandatory;position:relative;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent 100%)}",
     ".tbo-tel .tbo-tira::-webkit-scrollbar{display:none}",
-    /* La Gota del Tablero (Juan, 10-dic-2026): lo que queda en la lente dice su nombre; la gota se estira, tiembla y se funde
-       con una gotita (filtro «goo» solo sobre la gota). Sin backdrop-filter ni will-change (Liviano, Hub #1367). */
-    ".tbo-tel .tbo-tira>button{transform-origin:0 50%;transition:background .3s,color .3s}",
-    /* el snap va en anclas fijas cada 52 px (los botones se corren con transform y Chrome los tomaría corridos) */
-    ".tbo-tira .tbo-ancla{display:none}.tbo-tel .tbo-tira .tbo-ancla{display:block;position:absolute;top:0;width:1px;height:1px;scroll-snap-align:start;scroll-snap-stop:normal;pointer-events:none}",
-    ".tbo-tel .tbo-tira button.tbo-on{background:transparent}",
-    ".tbo-tel .tbo-tira .tbo-cola{flex:none;width:1px;height:1px}",
-    ".tbo-gota{display:none}",
-    ".tbo-tel .tbo-gota{display:block;position:absolute;left:var(--gx,62px);top:50%;width:150px;height:44px;margin-top:-22px;pointer-events:none;z-index:2}",
-    ".tbo-gota-goo{position:absolute;inset:-12px -40px -12px -12px;filter:url(#tbo-goo)}",
-    ".tbo-gota-cuerpo{position:absolute;left:12px;top:12px;height:44px;width:var(--gw,50px);border-radius:22px;background:var(--tbo-sel);box-shadow:0 2px 10px -2px rgba(0,0,0,.18);transform-origin:0 50%}",
     ".tbo-gotita{position:absolute;top:34px;left:0;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--tbo-sel);opacity:0}",
-    ".tbo-gota-txt{position:absolute;left:0;top:0;height:44px;display:flex;align-items:center;gap:7px;padding:0 14px 0 13px;color:var(--tbo-sel-tx);font:600 14px Montserrat,sans-serif;white-space:nowrap}",
-    ".tbo-gota-txt b{display:flex}.tbo-gota-txt svg{color:var(--tbo-sel-ico);width:22px;height:22px;flex:none;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}",
-    ".tbo-gota-txt span{display:inline-block}",
-    ".tbo-gota-txt .tbo-sale{position:absolute;left:42px;opacity:0;transform:translateX(-10px);filter:blur(3px);transition:opacity .18s ease,transform .22s ease,filter .18s ease}",
-    ".tbo-gota-txt .tbo-entra{animation:tbo-nom .32s cubic-bezier(.2,.9,.3,1.2) both}@keyframes tbo-nom{from{opacity:0;transform:translateX(12px) scale(.9);filter:blur(3px)}to{opacity:1;transform:none;filter:none}}",
-    ".tbo-tel .tbo-insignia{display:none}",
     ".tbo-tel .tbo-rail button{flex:none;width:50px;height:48px;min-height:0;border-radius:16px;font-size:0;gap:0}.tbo-tel .tbo-rail button svg{width:23px;height:23px}",
     ".tbo-tel .tbo-rail .tbo-volver{order:2;width:50px;height:44px;margin:0;font-size:9px;grid-auto-flow:row;gap:1px}.tbo-tel .tbo-rail .tbo-volver svg{width:16px;height:16px}",
     ".tbo-tel .tbo-hueco{order:0;width:46px;height:46px;margin:0}",
@@ -364,7 +352,6 @@
        pantalla grande el menú es el del iPad (más grande y con nombres). ── */
     ".tbo-tel.tbo-lado .tbo-rail{left:calc(8px + env(safe-area-inset-left,0px));right:auto;top:calc(8px + env(safe-area-inset-top,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));width:64px;height:auto;flex-direction:column-reverse;padding:8px 0}",
     ".tbo-tel.tbo-lado .tbo-tira{flex-direction:column-reverse;width:100%;height:auto;min-height:0;overflow-x:hidden;overflow-y:auto;scroll-snap-type:none;-webkit-mask-image:linear-gradient(0deg,#000 0,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(0deg,#000 0,#000 calc(100% - 24px),transparent 100%)}",
-    ".tbo-tel.tbo-lado .tbo-tira .tbo-ancla,.tbo-tel.tbo-lado .tbo-tira .tbo-cola,.tbo-tel.tbo-lado .tbo-gota{display:none}",
     ".tbo-tel.tbo-lado .tbo-tira button.tbo-on{background:var(--tbo-sel);color:var(--tbo-sel-tx)}.tbo-tel.tbo-lado .tbo-tira button.tbo-on svg{color:var(--tbo-sel-ico)}",
     ".tbo-tel.tbo-lado .tbo-pantallas{left:calc(80px + env(safe-area-inset-left,0px));top:calc(12px + env(safe-area-inset-top,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px))}",
     ".tbo.tbo-abajo:not(.tbo-tel) .tbo-rail{top:auto;right:calc(14px + env(safe-area-inset-right,0px));width:auto;height:92px;flex-direction:row;padding:0 12px}",
@@ -377,7 +364,7 @@
     /* mientras gira: el menú de verdad no se ve (lo dibuja el títere, .tbo-tt) y lo de adentro aparece suave en su lugar nuevo */
     "html.tbo-girando .tbo-rail,html.tbo-inclina .tbo-rail{visibility:hidden}",
     "html.tbo-girando .tbo-pantallas{animation:tbo-gira-ve var(--d-med,360ms) ease both}@keyframes tbo-gira-ve{from{opacity:0}to{opacity:1}}",
-    ".tbo-rail.tbo-gira-fin :is(.tbo-gota,.tbo-insignia){animation:tbo-gira-ve var(--d-fast,180ms) ease both}",
+    ".tbo-rail.tbo-gira-fin .sa-menu-pil{animation:tbo-gira-ve var(--d-fast,180ms) ease both}",
     ".tbo-tt{position:absolute;inset:0;pointer-events:none;overflow:hidden}",
     ".tbo-tt-barra{position:absolute;left:0;top:0;transform-origin:0 50%;visibility:hidden}",
     ".tbo-tt-i{position:absolute;left:0;top:0;box-sizing:border-box;display:grid;justify-items:center;align-content:center;gap:3px;padding:0;letter-spacing:-.01em;white-space:nowrap;visibility:hidden}",
@@ -409,8 +396,7 @@
     var r = d.createElement("div"); r.className = "tbo"; r.setAttribute("role", "region"); r.setAttribute("aria-label", "Tablero");
     var rail = '<nav class="tbo-rail" aria-label="Menú del Tablero"><button type="button" class="tbo-volver" aria-label="Volver con Alma">' +
       svg('<path d="M15 5l-7 7 7 7"/>') + "Alma</button>" +
-      '<div class="tbo-tira"><i class="sa-pildora tbo-insignia" aria-hidden="true"></i>' + MENU.map(function (m, i) { return '<button type="button" data-p="' + m[0] + '" style="--i:' + i + '" aria-label="' + m[1] + '">' + svg(ICO[m[0]]) + '<span class="tbo-nom sa-insignia-nom">' + m[1] + "</span></button>"; }).join("") + MENU.map(function (m, i) { return '<i class="tbo-ancla" aria-hidden="true" style="left:' + i * 52 + 'px"></i>'; }).join("") + '<i class="tbo-cola" aria-hidden="true"></i></div>' +
-      '<div class="tbo-gota" aria-hidden="true"><div class="tbo-gota-goo"><i class="tbo-gota-cuerpo"></i><i class="tbo-gotita"></i></div><div class="tbo-gota-txt"></div></div>' +
+      '<div class="tbo-tira">' + MENU.map(function (m, i) { return '<button type="button" data-p="' + m[0] + '" data-k="' + m[0] + '" style="--i:' + i + '" aria-label="' + m[1] + '">' + svg(ICO[m[0]]) + '<span class="sa-menu-nom" aria-hidden="true">' + m[1] + "</span></button>"; }).join("") + "</div>" +
       '<i class="tbo-hueco" aria-hidden="true"></i></nav>';
     var blq = BLOQUES.map(function (k, i) { return '<div class="tbo-c tbo-' + k + (k === "valencia" ? " tbo-val" : k === "guate" ? " tbo-gua" : k === "imagen" ? " tbo-imagen" : k === "familia" ? " tbo-fam" : "") + '" data-k="' + k + '" style="--i:' + i + '"></div>'; }).join("");
     r.innerHTML = '<div class="tbo-velo"></div><div class="tbo-fondoDia"></div>' + rail +
@@ -425,8 +411,7 @@
           '<button type="button" data-aco="c"><b>C · Páginas</b><small>Página 1 la del Kindle, página 2 la de antes; se pasan de lado.</small></button>' +
           "</div></div></div></section>" +
         '<section class="tbo-pantalla" data-p="otra"><div class="tbo-pan"><div class="tbo-c tbo-otra"><b></b><span></span></div></div></section>' +
-      "</div>" +
-      '<svg width="0" height="0" style="position:absolute" aria-hidden="true"><filter id="tbo-goo"><feGaussianBlur in="SourceGraphic" stdDeviation="5" result="b"/><feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 18 -7" result="g"/><feComposite in="SourceGraphic" in2="g" operator="atop"/></filter></svg>';
+      "</div>";
     T.el = r;
     BLOQUES.forEach(function (k) { T.cards[k] = $('.tbo-c[data-k="' + k + '"]'); });
     /* Valencia y Guatemala: las paletas se arman una vez y solo giran */
@@ -438,21 +423,9 @@
     if (T.img) $(".tbo-fondoDia").style.backgroundImage = "url(" + T.img + ")";
     /* toques */
     $(".tbo-volver").addEventListener("click", function () { cerrar(); });
-    $$(".tbo-rail [data-p]").forEach(function (b) { b.addEventListener("click", function () {
-      var p = b.getAttribute("data-p");
-      /* teléfono: tocar un icono lo trae a la lente y lo abre en el momento */
-      if (carrusel()) { $(".tbo-tira").scrollTo({ left: idxDe(p) * PASO, behavior: RM ? "auto" : "smooth" }); ir(p, true); } else ir(p);
-    }); });
-    var tira = $(".tbo-tira");
-    tira.addEventListener("scroll", function () {
-      if (!carrusel()) return;
-      T.bt.ultScroll = performance.now();
-      if (!T.bt.corre) { T.bt.corre = true; T.bt.ultT = T.bt.ultScroll; tarea(gotaPinta); }
-      clearTimeout(T.bt.tAs); T.bt.tAs = setTimeout(asentar, 140);
-    }, { passive: true });
-    if ("onscrollend" in tira) tira.addEventListener("scrollend", function () { if (carrusel()) { clearTimeout(T.bt.tAs); asentar(); } });
-    /* si la barra todavía no tenía ancho al abrir (o gira el teléfono), se vuelve a medir cuando lo tiene */
-    if (w.ResizeObserver) new ResizeObserver(function () { if (carrusel() && T.abierto && !GI.corre && tira.clientWidth) barraTel(); }).observe(tira);
+    /* el Menú único (SAMenu): primero el menú (su píldora), después lo que abre cada opción */
+    if (w.SAMenu) T.menu = SAMenu.crear($(".tbo-tira"), { eje: "x", sel: 0, vidrio: false });
+    $$(".tbo-rail [data-p]").forEach(function (b) { b.addEventListener("click", function () { ir(b.getAttribute("data-p"), true); }); });
     $$(".tbo-aco button").forEach(function (b) { b.addEventListener("click", function () { acomodo(b.getAttribute("data-aco")); ir("inicio"); }); });
     $$(".tbo-puntos button").forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); pagina(+b.getAttribute("data-pg")); }); });
     var LLEVA = { valencia: "ciudades", guate: "ciudades", agenda: "enfoque", sonando: "musica", casa: "casa", spacio: "spacio", familia: "familia" };
@@ -546,14 +519,23 @@
     ar.removeAttribute("aria-hidden"); TH.el = ar;
     TH.digV = paletas(fl, thVisible);
     [].forEach.call(ar.querySelectorAll("[data-th]"), function (b) {
-      b.addEventListener("click", function (e) { e.stopPropagation(); var k = b.getAttribute("data-th"); thAbrir(TH.abierto === k ? "" : k); });
+      b.addEventListener("click", function (e) {
+        e.stopPropagation(); var k = b.getAttribute("data-th");
+        /* la barra de arriba compacta (el teléfono de pie, T8): el primer toque la hace crecer y muestra Guatemala y el clima */
+        if (thCompacta() && !thCrece() && (k === "valencia" || k === "fecha")) { thCrecer(true); return; }
+        thAbrir(TH.abierto === k ? "" : k);
+      });
     });
-    /* tocar fuera (o Esc) cierra el detalle */
-    d.addEventListener("pointerdown", function (e) { if (TH.abierto && !ar.contains(e.target)) thAbrir(""); }, true);
-    d.addEventListener("keydown", function (e) { if (TH.abierto && e.key === "Escape") thAbrir(""); });
+    /* tocar fuera (o Esc) cierra el detalle y vuelve a achicar la barra */
+    d.addEventListener("pointerdown", function (e) { if ((TH.abierto || thCrece()) && !ar.contains(e.target)) { thAbrir(""); thCrecer(false); } }, true);
+    d.addEventListener("keydown", function (e) { if ((TH.abierto || thCrece()) && e.key === "Escape") { thAbrir(""); thCrecer(false); } });
     thClima();
     return ar;
   }
+  /* La barra de arriba (alma/inicio.html, .ini-arriba): compacta o en una línea (html[data-arriba], de arribaForma) */
+  function thCompacta() { return d.documentElement.getAttribute("data-arriba") === "compacta"; }
+  function thCrece() { return d.documentElement.classList.contains("arriba-crece"); }
+  function thCrecer(si) { d.documentElement.classList.toggle("arriba-crece", !!si); var v = TH.el && TH.el.querySelector('[data-th="valencia"]'); if (v) v.setAttribute("aria-expanded", String(!!si || TH.abierto === "valencia")); }
   function thPintar(ahora, v, g, forzar) {
     var ar = thArmar(); if (!ar) return;
     var H = hora(), q = function (s) { return ar.querySelector(s); }, pon = function (el, t) { if (el && el.textContent !== t) el.textContent = t; };
@@ -567,7 +549,7 @@
     q('[data-th="fecha"]').setAttribute("aria-label", fecha(ZV) + ". Toca para ver el día");
     q('[data-th="guate"]').setAttribute("aria-label", "Hora de Guatemala: " + H.texto(ahora, ZG) + ". Toca para ver las horas del mundo");
     if (TH.abierto && TH.abierto !== "clima") thDetalle();
-    if (TH.abierto && d.documentElement.classList.contains("san-ocupada")) thAbrir("");
+    if ((TH.abierto || thCrece()) && d.documentElement.classList.contains("san-ocupada")) { thAbrir(""); thCrecer(false); }
     /* un temporizador hasta el próximo minuto (las paletas cambian a tiempo; el latido de 15 s queda de respaldo) */
     clearTimeout(TH.tMin); TH.tMin = setTimeout(function () { relojes(false); }, 60000 - (Date.now() % 60000) + 60);
   }
@@ -852,26 +834,22 @@
      La píldora y la entrada de pantalla salen de ds/movimiento.js (SAMov.insignia y SAMov.pantalla): aquí solo se dice a
      dónde van. ── */
   function botonDe(p) { return $('.tbo-tira [data-p="' + p + '"]'); }
-  function insignia(b, quieta) {
-    if (!b || T.tel || !w.SAMov || !SAMov.insignia) return;
-    SAMov.insignia($(".tbo-tira"), b, { eje: T.lado ? "y" : "x", quieto: quieta });
-  }
-  /* la píldora en su lugar sin animar (al abrir y al cambiar de tamaño) */
-  function seleccion() { if (T.el) insignia(botonDe(T.p), true); }
+  /* la elegida del menú en su lugar, sin animar (al abrir y al cambiar de tamaño o de forma) */
+  function seleccion() { if (T.el && T.menu) T.menu.elegir(idxDe(T.p || "inicio"), { animar: false }); }
   function ir(p, desdeBarra) {
     if (!T.el) return;
     var id = HECHAS[p] ? p : "otra", antes = T.p, vieja = $(".tbo-pantalla.tbo-on"); T.p = p;
     if (id === "otra") { var nm = MENU.filter(function (m) { return m[0] === p; })[0]; $(".tbo-otra b").textContent = nm ? nm[1] : p; $(".tbo-otra span").textContent = (FALTA_P[p] || "") + " Llega pronto al Tablero."; }
     T.el.setAttribute("data-pantalla", id);
     $$(".tbo-rail [data-p]").forEach(function (b) { var on = b.getAttribute("data-p") === p; b.classList.toggle("tbo-on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
-    /* teléfono: lo elegido queda siempre en la lente (también desde el API, las tarjetas y Ajustes) */
-    if (carrusel() && !desdeBarra && T.abierto) $(".tbo-tira").scrollTo({ left: idxDe(p) * PASO, behavior: RM ? "auto" : "smooth" });
+    /* el menú sigue a lo elegido también desde el API, las tarjetas y Ajustes (con su movimiento al azar si está abierto) */
+    if (T.menu && !desdeBarra) T.menu.elegir(idxDe(p), { animar: T.abierto });
     $$(".tbo-pantalla").forEach(function (s) { s.classList.toggle("tbo-on", s.getAttribute("data-p") === id); });
     var nueva = $(".tbo-pantalla.tbo-on"), b = botonDe(p);
     var cambio = T.abierto && antes !== p;
     if (cambio) {
       if (w.SAMov && SAMov.pantalla) SAMov.pantalla(vieja !== nueva ? vieja : null, nueva, idxDe(p) < idxDe(antes) ? -1 : 1);
-      insignia(b); brinca(T.tel ? $(".tbo-gota-txt b") : b); sube(nueva);
+      sube(nueva);
       if (id === "inicio") contar($(".tbo-ini"));
     } else if (id === "inicio" && T.abierto) entrar();
   }
@@ -884,7 +862,6 @@
     var an = el.getAnimations ? el.getAnimations({ subtree: true }) : [];
     Promise.all(an.map(function (a) { return a.finished.catch(function () {}); })).then(function () { if (el.__tboRep === k) el.classList.remove(cls); });
   }
-  function brinca(el) { repite(el, "tbo-brinca"); }
   function sube(pant) { if (!pant) return; var ini = $(".tbo-ini"); if (ini) ini.classList.remove("tbo-entra"); repite(pant, "tbo-sube"); }
   /* La entrada: los bloques caen en su lugar uno tras otro y los números cuentan */
   function entrar() {
@@ -905,103 +882,15 @@
     });
   }
 
-  /* ── La Gota del Tablero (teléfono; Juan, 10-dic-2026): la barra es un carrusel con lente. Lo que queda en el primer lugar,
-     junto a la roca, es lo elegido y dice su nombre dentro de la gota; soltar elige. La gota se estira con la velocidad del
-     dedo, tiembla como gelatina al llegar (muelle subamortiguado) y entre dos opciones suelta una gotita que se funde con
-     ella. Corre en el único bucle (tarea) y solo mientras algo se mueve. No usa el Ritmo de Alma: ese es de la roca. ── */
-  var PASO = 52;   // botón de 50 px + 2 de separación
-  T.bt = { f: 0, idx: -1, vel: 0, ultX: 0, ultT: 0, ultScroll: 0, gw: 50, w0: 50, w1: 50, mW: null, mS: null, sx: 1, sy: 1, s0x: 1, s0y: 1, corre: false, ancho: {}, tAs: 0 };
   function idxDe(p) { for (var i = 0; i < MENU.length; i++) if (MENU[i][0] === p) return i; return 0; }
-  function medir() {
-    var g = $(".tbo-gota"), tr = $(".tbo-tira"), m = d.createElement("div"), mx = 50;
-    m.className = "tbo-gota-txt"; m.style.visibility = "hidden"; g.appendChild(m);
-    MENU.forEach(function (it) { m.innerHTML = "<b>" + svg(ICO[it[0]]) + "</b><span>" + esc(it[1]) + "</span>"; T.bt.ancho[it[0]] = Math.max(50, Math.ceil(m.offsetWidth)); mx = Math.max(mx, T.bt.ancho[it[0]]); });
-    m.remove();
-    $(".tbo-cola").style.width = Math.max(1, tr.clientWidth - PASO) + "px";   // para que la última opción llegue a la lente
-    g.style.setProperty("--gx", tr.offsetLeft + "px");
-  }
-  function nombreGota(i, animar) {
-    var b = T.bt, p = MENU[i][0], txt = $(".tbo-gota-txt"), an = !!animar && !RM;
-    b.idx = i;
-    var viejo = txt.querySelector("span:not(.tbo-sale)");
-    if (viejo && an) { viejo.className = "tbo-sale"; setTimeout(function () { viejo.remove(); }, 240); } else if (viejo) viejo.remove();
-    var ic = txt.querySelector("b"); if (!ic) { ic = d.createElement("b"); txt.insertBefore(ic, txt.firstChild); }
-    ic.innerHTML = svg(ICO[p]); if (an) brinca(ic);
-    var sp = d.createElement("span"); sp.textContent = MENU[i][1]; if (an) sp.className = "tbo-entra"; txt.appendChild(sp);
-    var w1 = b.ancho[p] || 50;
-    if (an) { b.w0 = b.gw; b.w1 = w1; b.mW = muelle(260, 13); } else { b.gw = b.w1 = w1; b.mW = null; }
-  }
-  function pintarTira(f) {
-    var extra = T.bt.gw * T.bt.sx - 50;
-    $$(".tbo-tira>button").forEach(function (bt, j) {
-      var dj = j - f, o, tr;
-      if (dj < 0) { o = Math.max(0, 1 + dj * 1.6); tr = "scale(" + (1 + Math.max(-.35, dj * .35)).toFixed(3) + ")"; }   // ya pasó: se encoge y se va
-      else if (dj < 1) { o = dj; tr = "translateX(" + (extra * dj).toFixed(1) + "px)"; }   // entra a la lente: se apaga bajo la gota
-      else { o = 1; tr = "translateX(" + extra.toFixed(1) + "px)"; }   // los que vienen le dejan lugar al nombre
-      o = o.toFixed(3);
-      if (bt._o !== o) { bt._o = o; bt.style.opacity = o; }
-      if (bt._t !== tr) { bt._t = tr; bt.style.transform = tr; }
-    });
-  }
-  function pintaGota(f, mueve) {
-    var b = T.bt, cu = $(".tbo-gota-cuerpo"), gt = $(".tbo-gotita");
-    cu.style.setProperty("--gw", b.gw.toFixed(1) + "px");
-    cu.style.transform = b.sx === 1 && b.sy === 1 ? "" : "scale(" + b.sx.toFixed(3) + "," + b.sy.toFixed(3) + ")";
-    var fr = f - Math.floor(f);
-    if (!RM && mueve && fr > .12 && fr < .88) {
-      var s = Math.sin(Math.PI * fr), t = 6 + 12 * s;
-      gt.style.opacity = "1"; gt.style.width = gt.style.height = t.toFixed(1) + "px"; gt.style.marginTop = (-t / 2).toFixed(1) + "px";
-      gt.style.left = (12 + b.gw * b.sx - t / 2 + 6 * s).toFixed(1) + "px";   // un bulto en la orilla que el «goo» funde con la gota
-    } else gt.style.opacity = "0";
-  }
-  function gotaPinta(t) {
-    var b = T.bt;
-    if (!carrusel() || !T.el) { b.corre = false; return false; }
-    var tr = $(".tbo-tira"), x = tr.scrollLeft, f = x / PASO, dtv = t - b.ultT, dt = Math.min(1 / 30, Math.max(0, dtv) / 1000);
-    if (dtv > 0) b.vel = b.vel * .7 + ((x - b.ultX) / dtv) * .3;
-    b.ultX = x; b.ultT = t; b.f = f;
-    var i = Math.max(0, Math.min(MENU.length - 1, Math.round(f)));
-    if (i !== b.idx) nombreGota(i, true);
-    if (b.mW) { muellePaso(b.mW, dt); b.gw = mezcla(b.w0, b.w1, b.mW.p); if (b.mW.quieto) { b.gw = b.w1; b.mW = null; } }
-    var mueve = performance.now() - b.ultScroll < 90;
-    if (RM) { b.sx = b.sy = 1; b.mS = null; }
-    else if (mueve) { var av = Math.abs(b.vel); b.sx = 1 + Math.min(.22, av * .08); b.sy = 1 - Math.min(.14, av * .05); b.mS = null; }
-    else if (b.mS || b.sx !== 1 || b.sy !== 1) {
-      if (!b.mS) { b.mS = muelle(320, 11); b.s0x = b.sx; b.s0y = b.sy; }
-      muellePaso(b.mS, dt); b.sx = mezcla(b.s0x, 1, b.mS.p); b.sy = mezcla(b.s0y, 1, b.mS.p);
-      if (b.mS.quieto) { b.mS = null; b.sx = b.sy = 1; }
-    }
-    pintaGota(f, mueve); pintarTira(f);
-    var sigue = mueve || !!b.mW || !!b.mS;
-    if (!sigue) { b.vel = 0; b.corre = false; }
-    return sigue;
-  }
-  /* soltar: lo que quedó en la lente es lo elegido y abre su pantalla */
-  function asentar() {
-    if (!carrusel() || !T.abierto) return;
-    var i = Math.max(0, Math.min(MENU.length - 1, Math.round($(".tbo-tira").scrollLeft / PASO))), p = MENU[i][0];
-    if (p !== T.p) ir(p, true);
-    if (!GI.corre) GI.foto = fotoMenu();
-  }
-  /* al abrir o al cambiar de modo: la barra en su lugar, sin animación (iPad: los botones como siempre) */
+  /* al abrir o al cambiar de forma: el menú se mide y se acomoda (fila abajo, columna de lado; en el teléfono de lado crece
+     hacia arriba, desde la roca), sin animación */
   function barraTel() {
-    if (!T.el) return;
-    var b = T.bt;
-    if (!carrusel()) { $$(".tbo-tira>button").forEach(function (bt) { bt.style.opacity = bt.style.transform = ""; bt._o = bt._t = null; }); return; }
-    medir();
-    var tr = $(".tbo-tira"), i = idxDe(T.p || "inicio");
-    tr.scrollLeft = i * PASO; b.ultX = tr.scrollLeft; b.f = i; b.mW = b.mS = null; b.sx = b.sy = 1; b.vel = 0;
-    nombreGota(i, false); pintaGota(i, false); pintarTira(i);
+    if (!T.el || !T.menu) return;
+    T.menu.escala(T.tel ? 1 : 1.2).eje(T.lado ? "y" : "x", T.lado && T.tel);
   }
 
-  /* ── Los resortes (la Gota del Tablero los usa) ── */
-  function muelle(k, c) { return { p: 0, v: 0, k: k, c: c, quieto: false }; }
-  function muellePaso(m, dt) {
-    if (m.quieto) return true;
-    for (var i = 0; i < 4; i++) { var h = dt / 4, a = -m.k * (m.p - 1) - m.c * m.v; m.v += a * h; m.p += m.v * h; }
-    if (Math.abs(1 - m.p) < .0015 && Math.abs(m.v) < .012) { m.p = 1; m.v = 0; m.quieto = true; }
-    return m.quieto;
-  }
+
   function mezcla(a, b, t) { return a + (b - a) * t; }
   function rect(el) { var b = el && el.getBoundingClientRect(); return b && b.width ? { x: b.left, y: b.top, w: b.width, h: b.height } : null; }
   function boton() { return d.getElementById("tb-b-tablero"); }
@@ -1052,7 +941,6 @@
      · Con «reducir movimiento» o con Alma ocupada (SANav.libre) no hay viaje: el menú y la roca cambian de lugar y listo. ── */
   function disposicion(W, H) { return W > H ? "lado" : "abajo"; }
   function medidas() { return { W: d.documentElement.clientWidth || w.innerWidth, H: (w.visualViewport && w.visualViewport.height) || w.innerHeight }; }
-  function carrusel() { return T.tel && !T.lado; }   // la Gota del Tablero solo va en la barra de abajo del teléfono
   var GI = { foto: null, corre: null, camino: "" };
   function angulo() { if (typeof w.orientation === "number") return +w.orientation; var o = w.screen && w.screen.orientation; return o ? (o.angle === 270 ? -90 : +o.angle || 0) : 0; }
   /* una copia quieta de un botón con su aspecto de ahora (no depende de dónde esté): lo que el títere mueve */
@@ -1062,8 +950,10 @@
     st.width = r.w + "px"; st.height = r.h + "px"; st.color = cs.color; st.font = cs.font; st.background = x.fondo || cs.backgroundColor;
     if (!x.gota) { st.borderRadius = cs.borderRadius; st.gridAutoFlow = cs.gridAutoFlow; } if (x.sombra) st.boxShadow = x.sombra;
     var sv = el.querySelectorAll("svg"), cv = c.querySelectorAll("svg"), sp = el.querySelectorAll("span"), cp = c.querySelectorAll("span");
-    for (var i = 0; i < cv.length; i++) { var q = sv[i].getBoundingClientRect(); cv[i].style.width = q.width + "px"; cv[i].style.height = q.height + "px"; cv[i].style.color = getComputedStyle(sv[i]).color; }
-    for (var k = 0; k < cp.length; k++) { var qs = getComputedStyle(sp[k]); cp[k].className = ""; cp[k].style.display = qs.display; cp[k].style.fontSize = qs.fontSize; cp[k].style.opacity = qs.opacity; }
+    var op = el.classList.contains("sa-menu-op");   // un botón de SAMenu: el icono y el nombre van sueltos (sin sus lugares del menú)
+    if (op) { st.gridAutoFlow = x.fila ? "column" : "row"; st.gap = x.fila ? "7px" : "2px"; st.alignItems = "center"; st.justifyContent = "center"; }
+    for (var i = 0; i < cv.length; i++) { var q = sv[i].getBoundingClientRect(); if (op) cv[i].style.cssText = ""; cv[i].style.width = q.width + "px"; cv[i].style.height = q.height + "px"; cv[i].style.color = getComputedStyle(sv[i]).color; }
+    for (var k = 0; k < cp.length; k++) { var qs = getComputedStyle(sp[k]); if (op) cp[k].style.cssText = ""; cp[k].className = ""; cp[k].style.display = op && +qs.opacity < .05 ? "none" : qs.display; cp[k].style.fontSize = qs.fontSize; cp[k].style.opacity = qs.opacity; if (op) cp[k].style.whiteSpace = "nowrap"; }
     return c;
   }
   /* La foto del menú: dónde está la roca (c), hacia dónde crece (d) y su lado (n), el vidrio (de u0 a u1 a lo largo y de v0 a
@@ -1074,16 +964,15 @@
     var c = { x: hu.x + hu.w / 2, y: hu.y + hu.h / 2 }, dd = T.lado ? { x: 0, y: -1 } : { x: 1, y: 0 }, nn = { x: -dd.y, y: dd.x };
     var U = function (x, y) { return (x - c.x) * dd.x + (y - c.y) * dd.y; }, V = function (x, y) { return (x - c.x) * nn.x + (y - c.y) * nn.y; };
     var us = [U(rr.x, rr.y), U(rr.x + rr.w, rr.y + rr.h)], vs = [V(rr.x, rr.y), V(rr.x + rr.w, rr.y + rr.h)];
-    var cr = getComputedStyle(rail), ins = T.tel ? null : $(".tbo-insignia"), ci = ins && getComputedStyle(ins), it = [];
+    var cr = getComputedStyle(rail), ins = $(".tbo-tira .sa-menu-pil"), ci = ins && getComputedStyle(ins), it = [];
     var pon = function (el, r, x) { if (!el || !r) return; var px = r.x + r.w / 2, py = r.y + r.h / 2; it.push({ u: U(px, py), v: V(px, py), w: r.w, h: r.h, op: x && x.op != null ? x.op : 1, el: calco(el, r, x) }); };
     $$(".tbo-tira>button").forEach(function (b) {
       var r = rect(b), o = +getComputedStyle(b).opacity, px = r && r.x + r.w / 2, py = r && r.y + r.h / 2;
       if (!r || !(o > .05) || px < tr.x || px > tr.x + tr.w || py < tr.y || py > tr.y + tr.h) return;   // lo que la tira corta, no se ve
-      var on = !!ci && b.classList.contains("tbo-on");
+      var on = !!ci && b.getAttribute("aria-selected") === "true";
       pon(b, r, { op: o, fondo: on ? ci.backgroundColor : "", sombra: on ? ci.boxShadow : "" });
     });
     pon($(".tbo-volver"), rect($(".tbo-volver")));
-    if (carrusel()) { var gc = $(".tbo-gota-cuerpo"); pon($(".tbo-gota-txt"), rect(gc), { fondo: getComputedStyle(gc).backgroundColor, gota: true }); }
     it.sort(function (a, b) { return a.u - b.u; });
     return { W: m.W, H: m.H, ang: angulo(), c: c, d: dd, n: nn, u0: Math.min(us[0], us[1]), u1: Math.max(us[0], us[1]), v0: Math.min(vs[0], vs[1]), v1: Math.max(vs[0], vs[1]),
       s: T.tel ? 46 : 74, vidrio: { fondo: cr.backgroundColor, filtro: cr.backdropFilter || cr.webkitBackdropFilter || "", sombra: cr.boxShadow }, it: it };
@@ -1094,7 +983,7 @@
     var rv = function (p) { return dir > 0 ? { x: -p.y, y: p.x } : dir < 0 ? { x: p.y, y: -p.x } : { x: p.x, y: p.y }; };
     var q = rv({ x: f.c.x - f.W / 2, y: f.c.y - f.H / 2 }), c = dir ? { x: q.x + m.W / 2, y: q.y + m.H / 2 } : { x: f.c.x / f.W * m.W, y: f.c.y / f.H * m.H };
     var g = {}; for (var k in f) g[k] = f[k];
-    g.W = m.W; g.H = m.H; g.c = { x: Math.max(0, Math.min(m.W, c.x)), y: Math.max(0, Math.min(m.H, c.y)) }; g.d = rv(f.d); g.n = rv(f.n);
+    g.W = m.W; g.H = m.H; g.c = { x: Math.max(0, Math.min(m.W, c.x)), y: Math.max(0, Math.min(m.H, c.y)) }; g.d = rv(f.d); g.n = rv(f.n); if (f.bd) g.bd = rv(f.bd);
     return g;
   }
   function titere(f) {
@@ -1107,14 +996,16 @@
   /* El títere en un momento: modo «guarda» o «despliega», ms desde que empezó, la roca en roca { x, y } (de la página).
      El botón más lejano manda el largo del vidrio; recogido es del tamaño de la roca y no se ve. → { listo } */
   function titerePinta(P, modo, ms, roca) {
-    var f = P.f, st = P.ac.en(modo, ms), o = rect(P.el) || { x: 0, y: 0 }, lead = 0, rl = 0, nada = true;
+    var f = P.f, st = P.ac.en(modo, ms), o = rect(P.el) || { x: 0, y: 0 }, lead = 0, rl = 0, nada = true, mx = 0, r0 = f.R ? f.R * .25 : 18, rw = f.R ? f.R * .5 : 24;
     f.it.forEach(function (x, k) {
-      var p = st.p[k], r = Math.max(0, x.u) * p, q = cl1(p), sc = .55 + .45 * cl1(x.u > 0 ? r / x.u : 1), op = x.op * cl1((r - 18) / 24), e = x.el.style;
+      var p = st.p[k], r = Math.max(0, x.u) * p, q = cl1(p), sc = .55 + .45 * cl1(x.u > 0 ? r / x.u : 1), op = x.op * cl1(((f.bc ? Math.hypot(x.u, x.v) * q : r) - r0) / rw), e = x.el.style;
+      mx = Math.max(mx, q);
       if (x.u >= lead) { lead = x.u; rl = r; }
       if (op <= .01) { e.visibility = "hidden"; return; } nada = false;
       var px = roca.x + f.d.x * r + f.n.x * x.v * q - o.x, py = roca.y + f.d.y * r + f.n.y * x.v * q - o.y;
       e.visibility = "visible"; e.opacity = op < .999 ? op.toFixed(3) : ""; e.transform = "translate(" + (px - x.w / 2).toFixed(1) + "px," + (py - x.h / 2).toFixed(1) + "px)" + (sc < .999 ? " scale(" + sc.toFixed(3) + ")" : "");
     });
+    if (f.bc) return titereVidrio(P, roca, mx, o, modo, st, nada);
     var L = f.u1 - f.u0, G = f.v1 - f.v0, s = f.s, vis = s + (L - s) * cl1(lead ? rl / lead : 1), hh = s + (G - s) * cl1((vis - s) / 40), k2 = cl1((hh - s) / Math.max(1, G - s)), b = P.barra.style;
     var cerrada = vis <= s + 1.5;
     if (cerrada) b.visibility = "hidden";
@@ -1125,6 +1016,19 @@
     }
     if (f.ancla) titereAncla(P, roca);
     return { listo: modo === "guarda" ? nada && cerrada : st.fin >= P.ac.asienta };
+  }
+  /* el vidrio del menú del inicio en el títere: en su lugar (girado con la foto), se encoge hacia Alma y se apaga con el
+     botón que va más afuera (mx) */
+  function titereVidrio(P, roca, mx, o, modo, st, nada) {
+    var f = P.f, b = P.barra.style, k = mx * mx * (3 - 2 * mx), on = k > .02;
+    if (!on) b.visibility = "hidden";
+    else {
+      var g = .5 + .5 * k, cx = roca.x + (f.d.x * f.bc.u + f.n.x * f.bc.v) * g - o.x, cy = roca.y + (f.d.y * f.bc.u + f.n.y * f.bc.v) * g - o.y;
+      var lg = Math.max(f.bw, f.bh), gr = Math.min(f.bw, f.bh), sc = .35 + .65 * k;
+      b.visibility = "visible"; b.opacity = k.toFixed(3); b.width = lg.toFixed(1) + "px"; b.height = gr.toFixed(1) + "px"; b.borderRadius = (gr / 2).toFixed(1) + "px"; b.transformOrigin = "50% 50%";
+      b.transform = "translate(" + (cx - lg / 2).toFixed(1) + "px," + (cy - gr / 2).toFixed(1) + "px) rotate(" + Math.atan2(f.bd.y, f.bd.x).toFixed(4) + "rad) scale(" + sc.toFixed(3) + ")";
+    }
+    return { listo: modo === "guarda" ? nada && !on : st.fin >= P.ac.asienta };
   }
   /* el ancla del títere (el botón Tablero de la barra del inicio): donde se guarda el menú y lo que viaja con él */
   function titereAncla(P, p, sx, sy) {
@@ -1215,184 +1119,119 @@
     return ms;
   }
 
-  /* ── LA BARRA DEL INICIO EN CASA (Juan, 11-dic-2026, sobre el inicio del iPad: «el botón Tablero en la esquina y a su lado
-     solo Música y Casa completos; Finanzas se asoma cortado a la mitad, como invitación a deslizar. Nada más. El Centro de
-     mando queda fijo en el otro extremo… al deslizar, la barra se va expandiendo poco a poco, siguiendo el dedo y no de
-     golpe… tras inactividad se vuelve a plegar»; en horizontal, una columna a la izquierda que sube desde la esquina de
-     abajo). Decisión 034 (docs/decisiones/034-giro-del-menu.md). Solo en el papel casa (el iPad y la computadora,
-     papelAparato de alma/inicio.html); el teléfono no cambia.
-     · De pie o acostado: disposicion(W, H), la misma del Giro (data-ini-lado en <html>; el CSS vive en alma/inicio.html).
-     · Plegada: pliegue() (el Tablero, dos apps enteras y media); abierta, la franja llega hasta el Centro de mando, que
-       nunca se mueve (biVidrio). Entre las dos, BI.e (0 plegada … 1 abierta) sigue al dedo o a la rueda; al soltar, el
-       resorte del Giro (SAMov.acordeon) la lleva a abierta o a plegada; X_QUIETO_MS sin tocarla (los 8 s de la X de Alma),
-       se pliega sola. Con «reducir movimiento», sin resorte.
-     · Al girar el aparato, el Giro: la barra se guarda en su botón Tablero (el ancla), que viaja por la orilla a su nueva
-       esquina con un movimiento de la siesta al azar, con el mismo sorteo que la roca (SANav.giroCamino: nunca el mismo dos
-       idas seguidas; la vuelta a vertical repite el de la ida), y ahí se despliega; con el mismo margen de inclinación
-       (FU_INI). La roca grande del inicio se queda en su lugar (por los bordes se saldría de la pantalla). ── */
-  var BI = { nav: null, lado: false, e: 0, min: 0, max: 0, m: null, arr: null, va: null, tq: 0, rueda: 0, capa: null, sinClick: 0, gi: { foto: null, corre: null, camino: "" } };
-  /* los dos menús que giran: el del Tablero y la barra del inicio (su foto, su estado y las clases que esconden al de verdad) */
+  /* ── EL MENÚ DEL INICIO (Juan, 11-dic-2026, banco «Menú único y cielo por hora», T6 y T7 de specs/2026-12-11-menu-unico:
+     «la roca guarda el menú, se lo lleva a su nueva esquina con un movimiento de la siesta y lo despliega. En el inicio la roca
+     es Alma grande: el menú se guarda en ella, ella gira con el aparato y lo vuelve a sacar»). El mismo en el teléfono, el
+     iPad y la computadora (Decisión 030). Decisión 034 (docs/decisiones/034-giro-del-menu.md)
+     · El menú es SAMenu (js/sa-nav.js), el mismo del Tablero y del Centro de mando: el Tablero primero y luego las apps
+       (#tb-apps). De pie, una fila abajo; acostado (disposicion(W, H), la misma del Giro: data-ini-lado en <html>), una
+       columna a la izquierda que crece desde la esquina de abajo. El Centro de mando (#tb-b-pend) queda fijo en su esquina.
+     · Al girar el aparato, el Giro: 1) el menú se guarda en Alma, donde estaba de verdad (fotoBarra: la foto de antes,
+       girada como giró el aparato con girarFoto); 2) Alma viaja a su lugar nuevo con un movimiento de la siesta al azar
+       (SANav.escena con giro: rocaGiroCamino y rocaSiestaCamino de js/sa-nav.js; nunca el mismo dos idas seguidas y la
+       vuelta a vertical repite el de la ida); 3) ahí lo vuelve a sacar. El guardado y el despliegue son SAMov.acordeon
+       (ds/movimiento.js) en el títere (copias quietas de los botones y un solo vidrio), en el único bucle (tarea). El margen
+       de inclinación es el mismo del Tablero (FU_INI). Con «reducir movimiento», con Alma ocupada, el Tablero abierto o las
+       esferas: cambia de lugar y listo. ── */
+  var BI = { nav: null, menu: null, lado: false, capa: null, gi: { foto: null, corre: null, camino: "" } };
+  /* los dos menús que giran: el del Tablero y el del inicio (su foto, su estado y las clases que esconden al de verdad) */
   var FU_TAB = { gi: GI, foto: function () { return fotoMenu(); }, inclina: "tbo-inclina" };
   var FU_INI = { gi: BI.gi, foto: function () { return fotoBarra(); }, inclina: "ini-inclina" };
-  /* lo que se ve plegada: las dos primeras apps enteras y la mitad de la tercera (L: largo de cada app, gap entre ellas) */
-  function pliegue(L, gap) { var n = 0; for (var k = 0; k < Math.min(3, L.length); k++) n += (k === 2 ? L[k] / 2 : L[k]) + (k ? gap : 0); return n; }
-  /* el largo del vidrio con la franja de largo f: plegada llega hasta la franja; abierta (e = 1), hasta el Centro de mando */
-  function biVidrio(m, f, e) { return m.pad * 2 + m.tab + m.ng + f + Math.max(0, Math.min(1, e)) * (m.ng + m.pend); }
-  function biApps() { var fr = d.getElementById("tb-apps"); return fr ? [].filter.call(fr.children, function (b) { return !b.hidden && b.offsetWidth > 0; }) : []; }
-  function biLargo(el) { return !el ? 0 : BI.lado ? el.offsetHeight : el.offsetWidth; }
-  function biScroll(v) {
-    var fr = d.getElementById("tb-apps"); if (!fr) return 0;
-    if (v === undefined) return BI.lado ? -fr.scrollTop : fr.scrollLeft;   // acostada la franja crece hacia arriba (column-reverse)
-    if (BI.lado) fr.scrollTop = -v; else fr.scrollLeft = v; return v;
-  }
-  function biMedir() {
-    var nav = BI.nav, fr = d.getElementById("tb-apps"); if (!nav || !fr) return;
-    var cs = getComputedStyle(nav), cf = getComputedStyle(fr), ap = biApps().map(biLargo);
-    var m = { gap: parseFloat(BI.lado ? cf.rowGap : cf.columnGap) || 0, ng: parseFloat(BI.lado ? cs.rowGap : cs.columnGap) || 0, pad: parseFloat(BI.lado ? cs.paddingBottom : cs.paddingLeft) || 0,
-      tab: biLargo(d.getElementById("tb-b-tablero")), pend: biLargo(d.getElementById("tb-b-pend")), total: BI.lado ? nav.clientHeight : nav.clientWidth };
-    var orilla = (parseFloat(BI.lado ? cf.paddingBottom : cf.paddingLeft) || 0) * 2, mx = m.total - 2 * m.pad - m.tab - m.pend - 2 * m.ng;
-    BI.m = m; BI.min = Math.min(mx, pliegue(ap, m.gap) + orilla); BI.max = Math.max(BI.min, mx);
-  }
-  function biPinta() {
-    var nav = BI.nav, fr = d.getElementById("tb-apps"), m = BI.m; if (!nav || !fr || !m) return;
-    var f = BI.min + (BI.max - BI.min) * Math.max(-.15, Math.min(1, BI.e));   // el resorte se pasa un poco al plegarse; abierta, nunca más allá del Centro de mando
-    fr.style[BI.lado ? "height" : "width"] = f.toFixed(1) + "px"; fr.style[BI.lado ? "width" : "height"] = "";
-    nav.style.setProperty("--tb-vidrio", biVidrio(m, f, BI.e).toFixed(1) + "px");
-    var ab = BI.e >= .999; if (ab !== nav.classList.contains("tb-abierta")) nav.classList.toggle("tb-abierta", ab);
-  }
-  function biFoto() { if (BI.nav && !BI.gi.corre && !BI.va && BI.e <= .001) BI.gi.foto = fotoBarra(); }
-  /* sin viaje: la barra en su lugar de ahora, plegada */
+  function biEscala() { var k = parseFloat(getComputedStyle(d.documentElement).getPropertyValue("--ini-k")); return k > 0 ? k : 1; }
+  function biFoto() { if (BI.menu && !BI.gi.corre) BI.gi.foto = fotoBarra(); }
+  /* sin viaje: el menú en su lugar de ahora (fila de pie, columna acostado) */
   function biLugar() {
-    var m = medidas(), h = d.documentElement, fr = d.getElementById("tb-apps");
+    var m = medidas(), h = d.documentElement;
     BI.lado = disposicion(m.W, m.H) === "lado"; if (BI.lado) h.setAttribute("data-ini-lado", ""); else h.removeAttribute("data-ini-lado");
-    BI.va = null; BI.arr = null; BI.e = 0; if (fr) { fr.style.width = fr.style.height = ""; fr.scrollLeft = fr.scrollTop = 0; }
-    biMedir(); biPinta(); if (fr) fr.scrollLeft = fr.scrollTop = 0;   // de pie o acostada, empieza por su principio
+    if (BI.menu) BI.menu.escala(biEscala()).eje(BI.lado ? "y" : "x", BI.lado);
   }
-  /* el resorte del Giro hasta t (1 abierta, 0 plegada); al plegarse, la franja vuelve a su principio a la par */
-  function biIr(t) {
-    if (!BI.nav) return;
-    var e0 = BI.e, s0 = biScroll();
-    if (RM || !w.SAMov || !SAMov.acordeon) { BI.va = null; BI.e = t; if (!t) biScroll(0); biPinta(); if (!t) biFoto(); return; }
-    var ac = SAMov.acordeon(1), yo = BI.va = { t0: 0 };
-    tarea(function (now) {
-      if (BI.va !== yo) return false;
-      if (!yo.t0) yo.t0 = now;
-      var st = ac.en("despliega", now - yo.t0), p = st.p[0];
-      BI.e = e0 + (t - e0) * p; if (!t && s0) biScroll(s0 * Math.max(0, Math.min(1, 1 - p)));
-      biPinta();
-      if (st.fin < ac.asienta) return true;
-      BI.va = null; BI.e = t; biPinta(); if (!t) biFoto(); return false;
-    });
-  }
-  /* X_QUIETO_MS sin tocarla (los mismos 8 s de la X de Alma: una sola constante), se pliega sola */
-  function biEspera() {
-    clearTimeout(BI.tq);
-    BI.tq = setTimeout(function () { if (BI.arr || BI.gi.corre) return biEspera(); if (BI.e > .001 || Math.abs(biScroll()) > 1) biIr(0); }, X_QUIETO_MS);
-  }
-  /* deslizar: plegada, la franja crece al paso del dedo (lo que se movió, en px); ya abierta, lo que sobra desliza la franja */
-  function biDedo(e) { if (!BI.nav || BI.gi.corre) return; BI.va = null; BI.arr = { id: e.pointerId, x: e.clientX, y: e.clientY, e0: BI.e, lejos: 0 }; biEspera(); }
-  function biMueve(e) {
-    var a = BI.arr; if (!a || a.id !== e.pointerId || a.e0 >= .999) return;
-    var dl = Math.abs(BI.lado ? e.clientY - a.y : e.clientX - a.x), span = Math.max(1, BI.max - BI.min), px = dl + a.e0 * span; a.lejos = Math.max(a.lejos, dl);
-    BI.e = Math.min(1, px / span); if (px > span) biScroll(px - span);
-    biPinta(); biEspera();
-  }
-  function biSuelta(e) {
-    var a = BI.arr; if (!a || a.id !== e.pointerId) return; BI.arr = null; biEspera();
-    if (a.lejos > 10) BI.sinClick = Date.now() + 500;   // deslizar no es tocar: el click que el ratón manda después no abre la app
-    if (a.e0 < .999 && BI.e > 0) biIr(BI.e > .2 ? 1 : 0);
-  }
-  function biRueda(e) {
-    if (!BI.nav || BI.gi.corre) return;
-    var ax = Math.abs(e.deltaX) > Math.abs(e.deltaY), dl = BI.lado ? (ax ? e.deltaX : e.deltaY) : (ax ? e.deltaX : e.deltaY), fr = d.getElementById("tb-apps");
-    biEspera();
-    if (BI.e >= .999 && !BI.va) { if (!BI.lado && !ax && fr) { fr.scrollLeft += e.deltaY; e.preventDefault(); } return; }
-    e.preventDefault(); BI.va = null; BI.e = Math.min(1, BI.e + Math.abs(dl) / Math.max(1, BI.max - BI.min)); biPinta();
-    clearTimeout(BI.rueda); BI.rueda = setTimeout(function () { if (BI.e < .999 && !BI.arr) biIr(BI.e > .2 ? 1 : 0); }, 140);
-  }
-  /* ¿puede la inclinación guardar la barra? plegada, quieta y con Alma en su reposo */
+  /* ¿puede la inclinación guardar el menú? con Alma en su reposo */
   function biInclinable() {
-    return !!BI.nav && !T.abierto && !BI.arr && !BI.va && BI.e <= .001 && !d.body.classList.contains("orbita-on") && !!d.querySelector("#sa-nav-root .san-ov.on.quieta");
+    return !!BI.menu && !T.abierto && !d.body.classList.contains("orbita-on") && !!d.querySelector("#sa-nav-root .san-ov.on.quieta");
   }
   function biCapa() {
     if (BI.capa && BI.capa.parentNode) return BI.capa;
     var c = d.createElement("div"); c.className = "ini-tt"; c.setAttribute("aria-hidden", "true"); c.style.cssText = "position:fixed;inset:0;z-index:893;pointer-events:none";
     d.body.appendChild(c); return (BI.capa = c);
   }
-  /* La foto de la barra del inicio (como fotoMenu): el ancla es el botón Tablero (c), crece hacia la derecha de pie y hacia
-     arriba acostada; el vidrio es el de ::before (--tb-vidrio); los botones que se ven y el Centro de mando; y la roca (rc). */
+  /* Alma grande: su centro y su radio (SANav.siesta().roca); sin ella, el centro de la pantalla */
+  function biAlma(m) {
+    var r = null; try { r = w.SANav && SANav.siesta ? SANav.siesta().roca : null; } catch (e) {}
+    return r && isFinite(r.x) && isFinite(r.y) && r.r > 0 ? { x: r.x, y: r.y, r: r.r } : { x: m.W / 2, y: m.H / 2, r: Math.min(m.W, m.H) / 4 };
+  }
+  /* La foto del menú del inicio (como fotoMenu): el centro (c) es Alma; d apunta de Alma al menú (así cada botón queda
+     adelante, u > 0) y n es su lado; cada botón que se ve (con la píldora en el elegido) y el vidrio del menú (bc: su centro;
+     bw, bh y bd: su tamaño y su largo). El Centro de mando no entra: se queda en su esquina. */
   function fotoBarra() {
-    var nav = BI.nav, tab = d.getElementById("tb-b-tablero"), fr = d.getElementById("tb-apps"), rn = rect(nav), ht = rect(tab), rf = rect(fr), m = medidas();
-    if (!rn || !ht || !rf) return null;
-    var c = { x: ht.x + ht.w / 2, y: ht.y + ht.h / 2 }, dd = BI.lado ? { x: 0, y: -1 } : { x: 1, y: 0 }, nn = { x: -dd.y, y: dd.x };
+    var fr = BI.menu && BI.menu.el, rf = rect(fr), m = medidas(); if (!rf) return null;
+    var A = biAlma(m), c = { x: A.x, y: A.y }, mc = { x: rf.x + rf.w / 2, y: rf.y + rf.h / 2 }, L = Math.hypot(mc.x - c.x, mc.y - c.y) || 1;
+    var dd = { x: (mc.x - c.x) / L, y: (mc.y - c.y) / L }, nn = { x: -dd.y, y: dd.x };
     var U = function (x, y) { return (x - c.x) * dd.x + (y - c.y) * dd.y; }, V = function (x, y) { return (x - c.x) * nn.x + (y - c.y) * nn.y; };
-    var v = parseFloat(nav.style.getPropertyValue("--tb-vidrio")) || (BI.lado ? rn.h : rn.w), gr = BI.lado ? { x: rn.x, y: rn.y + rn.h - v, w: rn.w, h: v } : { x: rn.x, y: rn.y, w: v, h: rn.h };
-    var us = [U(gr.x, gr.y), U(gr.x + gr.w, gr.y + gr.h)], vs = [V(gr.x, gr.y), V(gr.x + gr.w, gr.y + gr.h)], it = [];
-    var pon = function (el, r) { if (!r) return; var px = r.x + r.w / 2, py = r.y + r.h / 2; it.push({ u: U(px, py), v: V(px, py), w: r.w, h: r.h, op: 1, el: calco(el, r) }); };
-    biApps().forEach(function (b) { var r = rect(b), px = r && r.x + r.w / 2, py = r && r.y + r.h / 2; if (r && px > rf.x && px < rf.x + rf.w - 1 && py > rf.y + 1 && py < rf.y + rf.h) pon(b, r); });   // lo que la franja corta, no
-    pon(d.getElementById("tb-b-pend"), rect(d.getElementById("tb-b-pend")));
+    var ins = fr.querySelector(".sa-menu-pil"), ci = ins && getComputedStyle(ins), cr = getComputedStyle(fr), it = [];
+    BI.menu.botones().forEach(function (b) {
+      var r = rect(b); if (!r || b.hidden) return; var px = r.x + r.w / 2, py = r.y + r.h / 2;
+      if (px < rf.x || px > rf.x + rf.w || py < rf.y || py > rf.y + rf.h) return;   // lo que el menú corta (si se desliza), no se ve
+      var on = !!ci && b.getAttribute("aria-selected") === "true";
+      it.push({ u: Math.max(1, U(px, py)), v: V(px, py), w: r.w, h: r.h, op: 1, el: calco(b, r, { fondo: on ? ci.backgroundColor : "", sombra: on ? ci.boxShadow : "", fila: !BI.lado }) });
+    });
     it.sort(function (a, b) { return a.u - b.u; });
-    var cv = getComputedStyle(nav, "::before");
-    return { W: m.W, H: m.H, ang: angulo(), c: c, d: dd, n: nn, u0: Math.min(us[0], us[1]), u1: Math.max(us[0], us[1]), v0: Math.min(vs[0], vs[1]), v1: Math.max(vs[0], vs[1]),
-      s: BI.lado ? ht.h : ht.w, vidrio: { fondo: cv.backgroundColor, filtro: cv.backdropFilter || cv.webkitBackdropFilter || "", sombra: cv.boxShadow }, it: it,
-      ancla: calco(tab, ht), capa: biCapa() };
+    var us = it.map(function (x) { return x.u; });
+    return { W: m.W, H: m.H, ang: angulo(), c: c, d: dd, n: nn, u0: Math.min.apply(null, us.concat([0])), u1: Math.max.apply(null, us.concat([0])), v0: 0, v1: 0, s: 2 * A.r, R: A.r,
+      bc: { u: U(mc.x, mc.y), v: V(mc.x, mc.y) }, bw: rf.w, bh: rf.h, bd: BI.lado ? { x: 0, y: 1 } : { x: 1, y: 0 },
+      vidrio: { fondo: cr.backgroundColor, filtro: cr.backdropFilter || cr.webkitBackdropFilter || "", sombra: cr.boxShadow }, it: it, capa: biCapa() };
   }
   function biGiroFin() {
     var yo = BI.gi.corre; if (!yo) return; BI.gi.corre = null;
     [yo.P, yo.P1].forEach(function (P) { if (P && P.el.parentNode) P.el.parentNode.removeChild(P.el); });
     d.documentElement.classList.remove("ini-girando");
   }
-  /* El Giro de la barra del inicio: 1) se guarda en su Tablero, donde estaba de verdad (la foto de antes, girada como giró
-     el aparato); 2) el Tablero viaja a su nueva esquina con un movimiento de la siesta al azar (SANav.giroCamino: el sorteo
-     de la roca, la ida y la vuelta con el mismo); 3) ahí se despliega. Con «reducir movimiento», con Alma ocupada, el
-     Tablero abierto o las esferas: cambia de lugar y listo. */
+  /* El Giro del inicio: 1) el menú se guarda en Alma (la foto de antes, girada como giró el aparato); 2) Alma viaja desde
+     donde quedó de verdad a su lugar con un movimiento de la siesta al azar (SANav.escena con giro; espera ahí mientras se
+     guarda: suelta()); 3) al llegar (llega) lo vuelve a sacar. Si el viaje se corta (alguien la tomó), a la cuarta parte
+     más de lo que puede tardar el menú se despliega igual: nunca se queda guardado. */
   function biGiro() {
     var gi = BI.gi, f0 = gi.corre ? null : gi.foto, m = medidas(), ya = inclinaSuelta(FU_INI);   // ya: lo que la inclinación ya guardó (ms)
     biGiroFin(); biLugar();
     var libreYa = !w.SANav || !SANav.libre || SANav.libre(), quietaYa = !!d.querySelector("#sa-nav-root .san-ov.on.quieta");
-    if (RM || !libreYa || !quietaYa || T.abierto || !f0 || d.body.classList.contains("orbita-on") || !w.SAMov || !SAMov.acordeon || !w.SANav || !SANav.giroCamino) { biFoto(); return; }   // sin viaje
+    if (RM || !libreYa || !quietaYa || T.abierto || !f0 || d.body.classList.contains("orbita-on") || !w.SAMov || !SAMov.acordeon || !w.SANav || !SANav.escena) { biFoto(); return; }   // sin viaje
     var a1 = angulo(), da = (((a1 - f0.ang) % 360) + 360) % 360, dir = da === 90 ? -1 : da === 270 ? 1 : 0;
-    var g0 = girarFoto(f0, dir, m), f1 = fotoBarra(); if (!f1 || !g0.it.length) { biFoto(); return; }
-    var P = titere(g0), yo = { P: P, P1: null, fase: "guarda", t0: performance.now() - ya, k: null };
+    var g0 = girarFoto(f0, dir, m); if (!g0.it.length) { biFoto(); return; }
+    var P = titere(g0), yo = { P: P, P1: null, fase: "guarda", t0: performance.now() - ya, llego: false, tope: 0, tInicio: 0 };
     gi.corre = yo; d.documentElement.classList.add("ini-girando");
     titerePinta(P, "guarda", ya, g0.c);   // en el mismo cuadro del giro: nada salta
     despierta();
-    yo.k = SANav.giroCamino({ vuelta: !BI.lado }, g0.c, f1.c, f1.s / 2);   // vuelta a vertical: el mismo movimiento de la ida
-    gi.camino = (yo.k && yo.k.camino) || "";
+    var res = SANav.escena({ giro: true, desde: { x: g0.c.x / m.W, y: g0.c.y / m.H }, espera: true, llega: function () { yo.llego = true; }, vuelta: !BI.lado }) || {};   // vuelta a vertical: el mismo movimiento de la ida
+    gi.camino = res.camino || "";
     tarea(function (now) {
       if (gi.corre !== yo) return false;
       var e = now - yo.t0;
       if (yo.fase === "guarda") {
         if (!titerePinta(P, "guarda", e, g0.c).listo) return true;
-        yo.fase = "viaje"; yo.t0 = now; return true;
+        yo.fase = "viaje"; yo.tInicio = now; yo.tope = (+res.tope_ms || 0) * 1.25; if (res.suelta) res.suelta(); return true;
       }
       if (yo.fase === "viaje") {
-        var u = yo.k && yo.k.ms > 0 ? Math.max(0, Math.min(1, e / yo.k.ms)) : 1, q = yo.k && u < 1 ? yo.k.f(u) : f1.c;
-        titereAncla(P, q, q.sx, q.sy); if (u < 1) return true;
+        if (!yo.llego && now - yo.tInicio <= yo.tope) return true;
         if (P.el.parentNode) P.el.parentNode.removeChild(P.el);
+        var f1 = fotoBarra(); if (!f1 || !f1.it.length) { biGiroFin(); biFoto(); return false; }
         yo.P1 = titere(f1); yo.fase = "despliega"; yo.t0 = now; titerePinta(yo.P1, "despliega", 0, f1.c); return true;
       }
-      if (titerePinta(yo.P1, "despliega", e, f1.c).listo) { biGiroFin(); biFoto(); return false; }
+      if (titerePinta(yo.P1, "despliega", e, yo.P1.f.c).listo) { biGiroFin(); biFoto(); return false; }
       return true;
     });
   }
   function biArranca() {
     var nav = d.getElementById("tb-menu"), fr = d.getElementById("tb-apps");
-    if (BI.nav || !nav || !fr || d.documentElement.getAttribute("data-aparato") !== "casa") return;   // el teléfono (calle) no cambia
-    hoja(); BI.nav = nav; nav.classList.add("tb-plegable");
-    fr.addEventListener("pointerdown", biDedo);
-    fr.addEventListener("click", function (e) { if (Date.now() < BI.sinClick) { e.stopPropagation(); e.preventDefault(); } }, true);
-    d.addEventListener("pointermove", biMueve, { passive: true });
-    d.addEventListener("pointerup", biSuelta); d.addEventListener("pointercancel", biSuelta);
-    nav.addEventListener("wheel", biRueda, { passive: false });
-    fr.addEventListener("scroll", function () { if (BI.e > .001) biEspera(); }, { passive: true });
-    nav.addEventListener("pointerup", function () { inclinaPide(); });   // iOS: el permiso del sensor, con el primer toque en la barra
-    if (w.MutationObserver) new MutationObserver(function () { if (!BI.gi.corre) { biMedir(); biPinta(); biFoto(); } }).observe(fr, { attributes: true, subtree: true, attributeFilter: ["hidden"] });
+    if (BI.nav || !nav || !fr || !w.SAMenu) return;
+    hoja(); BI.nav = nav;
+    BI.menu = SAMenu.crear(fr, { eje: "x", sel: 0, vidrio: true, escala: biEscala() });
+    nav.addEventListener("pointerup", function () { inclinaPide(); });   // iOS: el permiso del sensor, con el primer toque en el menú
+    if (w.MutationObserver) new MutationObserver(function () { if (!BI.gi.corre) { BI.menu.medir(); biFoto(); } }).observe(fr, { attributes: true, subtree: true, attributeFilter: ["hidden"] });
     biLugar(); biFoto();
-    if (d.fonts && d.fonts.ready) d.fonts.ready.then(function () { if (!BI.gi.corre) { biMedir(); biPinta(); biFoto(); } });
+    if (d.fonts && d.fonts.ready) d.fonts.ready.then(function () { if (!BI.gi.corre) { BI.menu.medir(); biFoto(); } });
   }
   function biEstado() {
-    return BI.nav ? { lado: BI.lado, e: Math.round(BI.e * 1000) / 1000, min: Math.round(BI.min), max: Math.round(BI.max), abierta: BI.e >= .999, girando: BI.gi.corre ? BI.gi.corre.fase : "", camino: BI.gi.camino || "" } : null;
+    return BI.menu ? { lado: BI.lado, menu: BI.menu.estado(), elegida: (BI.menu.sel() || { getAttribute: function () { return ""; } }).getAttribute("data-app") || (BI.menu.sel() && BI.menu.sel().id) || "",
+      girando: BI.gi.corre ? BI.gi.corre.fase : "", camino: BI.gi.camino || "" } : null;
   }
 
   /* ── La X de Alma (banco del vidrio, Juan 11-dic-2026: B · después de 8 s sin tocar nada; Decisión 033): con el Tablero
@@ -1467,10 +1306,10 @@
       .observe(d.body, { attributes: true, attributeFilter: ["class"] });
   }
   w.addEventListener("resize", function () {
-    if (BI.nav) { var mb = medidas(); if ((disposicion(mb.W, mb.H) === "lado") !== BI.lado) biGiro(); }   // la barra del inicio en casa: su Giro
+    if (BI.menu) { var mb = medidas(); if ((disposicion(mb.W, mb.H) === "lado") !== BI.lado) biGiro(); }   // el menú del inicio: su Giro
     if (T.abierto && T.el) { var m = medidas(); if (disposicion(m.W, m.H) !== (T.lado ? "lado" : "abajo")) giro(); }   // el Giro: en el mismo cuadro, sin esperar
     clearTimeout(T.rs); T.rs = setTimeout(function () {
-      if (BI.nav && !BI.gi.corre && !BI.va && !BI.arr) { biMedir(); biPinta(); biFoto(); }
+      if (BI.menu && !BI.gi.corre) { biLugar(); biFoto(); }
       if (!T.abierto) return;
       modo(); colocar(); barraTel(); seleccion(); xEspera();
       if (!GI.corre) { rocaAbajo(); GI.foto = fotoMenu(); }   // mientras gira, la roca y el menú son del Giro
@@ -1522,8 +1361,8 @@
     estado: function () {
       var b = {}; BLOQUES.forEach(function (k) { var el = T.cards[k]; if (!el) return; var r = el.getBoundingClientRect();
         b[k] = { x: r.left, y: r.top, w: r.width, h: r.height, tam: el.getAttribute("data-tam") || "", dentro: el.classList.contains("tbo-dentro"), visible: !!(r.width && getComputedStyle(el).visibility !== "hidden" && !el.classList.contains("tbo-sin")), texto: (el.textContent || "").replace(/\s+/g, " ").trim() }; });
-      var gt = T.el && $(".tbo-gota-txt span:not(.tbo-sale)");
-      return { barra: { lente: T.bt.idx >= 0 ? MENU[T.bt.idx][0] : "", palabra: gt ? gt.textContent : "", f: Math.round(T.bt.f * 100) / 100 },
+      var ms = T.menu ? T.menu.estado() : null, op = T.menu && T.menu.sel();
+      return { barra: { elegida: op ? op.getAttribute("data-p") : "", palabra: op ? (op.querySelector(".sa-menu-nom") || {}).textContent || "" : "", menu: ms },
         abierto: T.abierto, inicio: biEstado(), disposicion: T.lado ? "lado" : "abajo", girando: GI.corre ? GI.corre.fase : "", camino: GI.camino || "", acomodo: T.aco, pagina: T.pag, pantalla: T.p, estilo: d.documentElement.getAttribute("data-tbo-estilo") || "", clima: T.clima, bloques: b };
     }
   };

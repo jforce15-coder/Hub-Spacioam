@@ -502,7 +502,7 @@
     ".san-scope .san-pv-roca{flex:none;width:54px;height:54px}.san-scope .san-ov.pend .san-rock,.san-scope .san-ov.noti .san-rock{z-index:6}",
     ".san-scope .san-pv-hoja .san-hb{background:rgba(255,255,255,.72);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.5),0 12px 26px -14px rgba(40,30,25,.45)}",
     ".san-scope .san-pv-k{display:flex;align-items:center;gap:7px;min-width:0;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.san-scope .san-pv-k>i{flex:none;width:7px;height:7px;border-radius:50%;background:var(--c,#E9826A)}",
-    ".san-scope .san-pv-top{flex:none;display:flex;justify-content:flex-end}.san-scope .san-pv-seg{margin:0;background:rgba(255,255,255,.3);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)}.san-scope .san-pv-seg button{flex:none;min-height:40px;padding:0 18px;color:#fff;text-shadow:0 1px 6px rgba(40,30,25,.25)}.san-scope .san-pv-seg button.on{color:#3E3F3F;text-shadow:none}",
+    ".san-scope .san-pv-top{flex:none;display:flex;justify-content:center;padding:2px 0 6px}.san-scope .san-pv-menu{flex:none;--vid-pil:#FFFFFF;--vid-nom-on:#B3553E;--vid-ico-on:#E9826A;--vid-ico:rgba(46,42,85,.78)}.san-scope .san-pv-seg{margin:0;background:rgba(255,255,255,.3);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:inset 0 0 0 1px rgba(255,255,255,.45)}.san-scope .san-pv-seg button{flex:none;min-height:40px;padding:0 18px;color:#fff;text-shadow:0 1px 6px rgba(40,30,25,.25)}.san-scope .san-pv-seg button.on{color:#3E3F3F;text-shadow:none}",
     ".san-scope .san-pv-cn{flex:none;display:grid;gap:10px}.san-scope .san-pv-cn button{min-height:70px;border:0;padding:10px 12px;display:flex;flex-direction:column;justify-content:space-between;align-items:flex-start;gap:6px;text-align:left;cursor:pointer;transition:opacity .25s,transform .18s cubic-bezier(.22,.61,.36,1);font:inherit;color:#3E3F3F}.san-scope .san-pv-cn button:active{transform:scale(.97)}.san-scope .san-pv-cn button b{font:400 28px/1 Valky,'Cormorant Garamond',Georgia,serif;color:#3E3F3F}.san-scope .san-pv-cn button.off{opacity:.45}.san-scope .san-pv-cn button{padding:10px 10px}.san-scope .san-pv-cn .san-pv-k{letter-spacing:.05em;gap:5px;max-width:100%}@media (max-width:430px){.san-scope .san-pv-cn{gap:8px}.san-scope .san-pv-cn button{padding:10px 8px}.san-scope .san-pv-cn .san-pv-k{font-size:9px;letter-spacing:.02em;gap:4px}}",
     ".san-scope .san-pv-g{flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row dense;gap:10px}.san-scope .san-pv-g>[data-col='2']{grid-column:1 / -1}",
     /* Pruebas en dos clases: «Ya en la app» y «Prototipos», cada una con su título que cruza la cuadrícula */
@@ -4399,6 +4399,29 @@
     return pendFecha(ts) + (f.getFullYear() !== hoy.getFullYear() ? " " + f.getFullYear() : "");
   }
   function pvEl(tag, cls, txt) { var e = d.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; }
+  /* Las pestañas de arriba del Centro de mando son el Menú único (SAMenu, T6 de specs/2026-12-11-menu-unico; Juan,
+     11-dic-2026: «arriba en el Centro de mando, en lugar de sus pestañas»): un solo menú por página, que se arma una vez y se
+     vuelve a poner en cada pintada (así su movimiento sigue aunque la lista se pinte de nuevo). Pruebas, Mapas y Reportes
+     solo donde la página sabe abrirlos (el inicio). */
+  var PV_MENU = [["temas", "Temas", '<path d="M4 5.5h16v10H10l-5 4v-4H4z"/>'], ["tareas", "Tareas", '<path d="M10 6.5h10M10 12h10M10 17.5h10"/><path d="M3.8 6.5l1.2 1.2 2-2.2M3.8 12l1.2 1.2 2-2.2M3.8 17.5l1.2 1.2 2-2.2"/>'],
+    ["pruebas", "Pruebas", '<path d="M9 3h6M10 3v6l-5.2 9a2 2 0 0 0 1.8 3h10.8a2 2 0 0 0 1.8-3L14 9V3"/><path d="M7.5 15h9"/>'], ["mapas", "Mapas", '<path d="M9 4L3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/>'],
+    ["reportes", "Reportes", '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 16.5v-3M12 16.5v-6M15 16.5v-4"/>']];
+  function pvMenu() {
+    var hay = { pruebas: phHay(), mapas: mapHay(), reportes: repHay() };
+    if (!PV.menuEl) {
+      var sg = PV.menuEl = pvEl("div", "san-pv-menu"); sg.setAttribute("data-pv", "vista"); sg.setAttribute("aria-label", "Vistas del Centro de mando");
+      PV_MENU.forEach(function (v) { var b = pvEl("button"); b.type = "button"; b.setAttribute("data-vista", v[0]); b.setAttribute("data-k", v[0]); b.setAttribute("aria-label", v[1]); b.innerHTML = '<svg viewBox="0 0 24 24">' + v[2] + "</svg>" + v[1]; sg.appendChild(b); });
+      if (w.SAMenu) PV.menu = w.SAMenu.crear(sg, { eje: "x", vidrio: true, sel: 0 });   // primero el menú (su píldora), después lo que hace cada opción
+      [].forEach.call(sg.querySelectorAll("button"), function (b) {
+        var k = b.getAttribute("data-vista");
+        b.addEventListener("click", function () { if (PV.vista === k) return; PV.vista = k; PV.esfera = null; PV.entrar = true; if (k === "pruebas") prHistFresca(); else if (k === "mapas") mapFresca(); else if (k === "reportes") repFresca(); else { try { localStorage.setItem("sa_pv_vista", k); } catch (e) {} } pendLista(); });
+      });
+    }
+    var sig = "";
+    [].forEach.call(PV.menuEl.querySelectorAll("button"), function (b) { var k = b.getAttribute("data-vista"); b.hidden = k in hay && !hay[k]; sig += b.hidden ? "0" : "1"; if (!PV.menu) { b.className = PV.vista === k ? "on" : ""; b.setAttribute("aria-selected", String(PV.vista === k)); } });
+    PV.menuSig = sig;
+    return PV.menuEl;
+  }
   function pendTemas(l, D) {
     var un = notiUnida(), hay = { decidir: true, probar: !!(D.pruebas && cfg.pruebas), leer: un, curso: !!cfg.cola };
     if (un) notiMarcar();   // lo que ves aquí ya está visto (lo nuevo lleva su punto: AL.pvAntes, al abrir)
@@ -4408,17 +4431,9 @@
     if (PV.vista === "pruebas" && !phHay()) PV.vista = pvVistaGuardada();
     if (PV.vista === "mapas" && !mapHay()) PV.vista = pvVistaGuardada();
     if (PV.vista === "reportes" && !repHay()) PV.vista = pvVistaGuardada();
-    var top = pvEl("div", "san-pv-top"), sg = pvEl("div", "san-seg san-pv-seg"); sg.setAttribute("role", "tablist"); sg.setAttribute("data-pv", "vista");
-    [["temas", "Temas"], ["tareas", "Tareas"], ["pruebas", "Pruebas"], ["mapas", "Mapas"], ["reportes", "Reportes"]].forEach(function (v) {
-      if (v[0] === "pruebas" && !phHay()) return;   // la plataforma de pruebas, solo donde la página sabe abrirlas (el inicio)
-      if (v[0] === "mapas" && !mapHay()) return;    // los mapas, junto a Pruebas (Juan, 6-dic-2026), solo donde la página sabe abrirlos
-      if (v[0] === "reportes" && !repHay()) return;  // los reportes, junto a Mapas (Juan, 7-dic-2026), solo donde la página sabe abrirlos
-      var b = pvEl("button", PV.vista === v[0] ? "on" : "", v[1]); b.type = "button"; b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(PV.vista === v[0])); b.setAttribute("data-vista", v[0]);
-      b.onclick = function () { if (PV.vista === v[0]) return; PV.vista = v[0]; PV.esfera = null; PV.entrar = true; if (v[0] === "pruebas") prHistFresca(); else if (v[0] === "mapas") mapFresca(); else if (v[0] === "reportes") repFresca(); else { try { localStorage.setItem("sa_pv_vista", v[0]); } catch (e) {} } pendLista(); };
-      sg.appendChild(b);
-    });
-    sg.setAttribute("data-n", String(sg.children.length));
+    var top = pvEl("div", "san-pv-top"), sg = pvMenu();
     top.appendChild(sg); l.appendChild(top);
+    if (PV.menu) { if (PV.menuMed !== PV.menuSig) { PV.menu.medir(); PV.menuMed = PV.menuSig; } PV.menu.elegir(PV.vista, { animar: false }); }   // medir solo si cambió qué opciones hay (medir asienta: cortaría el movimiento)
     if (PV.vista === "pruebas") { pvPruebas(l); pvEntra(l); return; }
     if (PV.vista === "mapas") { pvMapas(l); pvEntra(l); return; }
     if (PV.vista === "reportes") { pvReportes(l); pvEntra(l); return; }
@@ -4446,6 +4461,7 @@
   function pvEntra(l) {
     if (!PV.entrar) return; PV.entrar = false; var i = 0;
     Array.prototype.forEach.call(l.children, function (x) {
+      if (x.classList.contains("san-pv-top")) return;   // el menú no entra otra vez: su píldora ya se está moviendo (SAMenu)
       var hijos = x.classList.contains("san-pv-g") ? x.children : [x];
       Array.prototype.forEach.call(hijos, function (y) { y.classList.add("san-pv-in"); y.style.setProperty("--i", Math.min(i++, 10)); });
     });
@@ -8397,4 +8413,280 @@
     if (pendiente) intentar();
   });
   w.SAVersion = { revisar: revisar, ocupado: ocupado, distinta: distinta };
+})(window, document);
+/* EL MENÚ ÚNICO (Juan, 11-dic-2026, banco «Menú único y cielo por hora», T6 de specs/2026-12-11-menu-unico: «Creo que
+   todavía no me has entendido el concepto del menú de navegación»). UNA sola pieza, SAMenu, para el menú de abajo del
+   inicio, el menú del Tablero y las pestañas de arriba del Centro de mando. Una píldora: la opción elegida lleva icono y
+   nombre; las demás, solo el icono. Al cambiar, la píldora viaja, crece y el nombre entra. Cada cambio sortea un
+   movimiento (Salta, Se rellena, Gelatina, Gota, Se desliza; nunca el mismo dos veces seguidas), también mientras el dedo
+   se desliza sobre el menú (al soltar se abre lo elegido). De pie es una fila; acostado o en la columna del Tablero, una
+   columna (eje «y»), y se ve igual. El vidrio es el de la fase (--vid-*, SAVidrio: Decisión 035).
+   Adopta los botones que ya existen (no los copia): conservan su id, sus datos y lo que hacen al tocarlos; SAMenu solo los
+   acomoda y mueve la píldora. Liviano: un solo bucle por menú, que se apaga quieto; si no caben, la fila se desliza (sin
+   elegir al deslizar). Con «reducir movimiento», todo en su lugar sin resortes.
+   SAMenu.crear(marco, { botones, eje: "x"|"y", invertido, escala, sel, vidrio, nv }) → { elegir(i|el, {animar, aviso}),
+   sel(), medir(), eje(e, invertido), escala(k), estado() }. Lo revisa .github/menu-unico.js. */
+(function (w, d) {
+  if (w.SAMenu) return;
+  var RM = !!(w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  /* Las medidas del banco (el teléfono; en pantalla grande, por la escala): ranura = el lugar de un icono solo; pil = el alto
+     de la píldora; pil_v = el largo de la elegida en la columna; grueso = el ancho del menú. */
+  var MED = { ranura: 40, ranura_min: 32, pil: 44, pil_v: 58, ico: 22, hueco: 2, pad: 7, letra: 13, letra_v: 9.5, ico_x: 12, letra_x: 7, fin_x: 15, grueso: 58 };
+  /* Los movimientos (los del banco; k: rigidez del resorte en 1/s², z: su amortiguación) */
+  var EF = {
+    salta: { nombre: "Salta", dur_ms: 380, alto: .34, aplasta: 2.2, k: 520, z: .3 },
+    rellena: { nombre: "Se rellena", vacia_ms: 240, nace: .3, k: 300, z: .8, llena: 9 },
+    gelatina: { nombre: "Gelatina", k: 230, z: .36, kw: 360, zw: .24, items_k: 300, items_z: .55, blando: .55 },
+    gota: { nombre: "Gota", k_punta: 640, z_punta: .85, k_cola: 110, z_cola: .92, adelgaza: .45 },
+    desliza: { nombre: "Se desliza", z: .86 }
+  };
+  var ETQ = { entra: 16, sale: 22, pop_k: 420, pop_z: .38 };   // el nombre: cómo aparece (1/s) y su brinquito
+  var DEDO_PX = 8;                                            // lo que se mueve el dedo antes de contar como deslizar
+  var RES = (function () { try { if (w.SAMov && w.SAMov.acordeon) { var a = w.SAMov.acordeon(1); if (a && a.OM) return { k: a.OM * a.OM, z: a.Z }; } } catch (e) {} return { k: 170, z: .8 }; })();   // el resorte calmado
+  var CSS = ".sa-menu{position:relative;display:block;box-sizing:border-box;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;scrollbar-width:none;overscroll-behavior:contain}" +
+    ".sa-menu::-webkit-scrollbar{display:none}.sa-menu[data-eje=x]{max-width:100%;overflow:visible}.sa-menu[data-eje=y]{max-height:100%;overflow:visible}" +
+    ".sa-menu.sa-menu-larga[data-eje=x]{overflow-x:auto;overflow-y:hidden;touch-action:pan-x}.sa-menu.sa-menu-larga[data-eje=y]{overflow-y:auto;overflow-x:hidden;touch-action:pan-y}" +
+    ".sa-menu.sa-menu-vidrio{border-radius:999px;background:var(--vid-barra);-webkit-backdrop-filter:var(--vid-filtro);backdrop-filter:var(--vid-filtro);box-shadow:inset 0 0 0 1px var(--vid-luz),var(--vid-sombra)}" +
+    ".sa-menu>.sa-menu-op{position:absolute;left:0;top:0;margin:0;padding:0;border:0;background:transparent;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--vid-ico,rgba(46,42,85,.78));cursor:pointer;overflow:hidden;z-index:1;transform-origin:50% 50%;flex:none;display:block;min-width:0;min-height:0;border-radius:22px;font-size:0;letter-spacing:-.01em;transition:color .3s ease}" +
+    ".sa-menu>.sa-menu-op[hidden]{display:none}.sa-menu>.sa-menu-op[aria-selected=true]{color:var(--vid-nom-on,#B3553E)}.sa-menu>.sa-menu-op[aria-selected=true] svg{color:var(--vid-ico-on,#E9826A)}" +
+    ".sa-menu>.sa-menu-op svg{position:absolute;left:0;top:0;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transform-origin:50% 50%}" +
+    ".sa-menu>.sa-menu-op .sa-menu-nom{position:absolute;left:0;top:0;display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;font-weight:600;line-height:1;pointer-events:none}" +
+    ".sa-menu>.sa-menu-op:focus-visible{outline:2px solid #E9826A;outline-offset:-2px}" +
+    ".sa-menu>.sa-menu-pil,.sa-menu>.sa-menu-fant{position:absolute;left:0;top:0;border-radius:999px;background:var(--vid-pil,#FFFFFF);box-shadow:0 2px 10px -2px rgba(0,0,0,.18),inset 0 0 0 .5px rgba(0,0,0,.04);pointer-events:none;z-index:0}" +
+    ".sa-menu>.sa-menu-fant{opacity:0}";
+  function hoja() { if (d.getElementById("sa-menu-css") || !d.head) return; var s = d.createElement("style"); s.id = "sa-menu-css"; s.textContent = CSS; d.head.appendChild(s); }
+  function cl(x, a, b) { if (a === undefined) { a = 0; b = 1; } return Math.max(a, Math.min(b, x)); }
+  function lerp(a, b, t) { return a + (b - a) * t; }
+  function sm(x) { x = cl(x); return x * x * (3 - 2 * x); }
+  function muelle(x, v, t, k, z, h) { var a = -k * (x - t) - 2 * z * Math.sqrt(k) * v; v += a * h; return [x + v * h, v]; }
+  var medidor = null;
+  function anchoTexto(t, px) { try { if (!medidor) medidor = d.createElement("canvas").getContext("2d"); medidor.font = "600 " + px + "px Montserrat, -apple-system, system-ui, sans-serif"; return Math.ceil(medidor.measureText(t).width); } catch (e) { return Math.ceil(String(t).length * px * .56); } }
+  var ULTIMO = null;   // el último movimiento sorteado (de todos los menús: nunca el mismo dos veces seguidas)
+  function sortear() { var L = Object.keys(EF).filter(function (k) { return k !== ULTIMO; }); var k = L[Math.floor(Math.random() * L.length)]; ULTIMO = k; return k; }
+  function nombreDe(b) { var s = b.querySelector(".sa-menu-nom"); return s ? s.textContent : (b.getAttribute("aria-label") || b.textContent || "").trim(); }
+  /* Un botón dentro del menú: el icono (su primer svg) y el nombre en .sa-menu-nom (si era texto suelto, se envuelve) */
+  function preparar(b) {
+    b.classList.add("sa-menu-op"); b.setAttribute("role", "tab");
+    if (!b.querySelector(".sa-menu-nom")) {
+      var t = "", quita = [];
+      [].forEach.call(b.childNodes, function (n) { if (n.nodeType === 3 && n.textContent.trim()) { t += n.textContent.trim(); quita.push(n); } else if (n.nodeType === 1 && n.tagName === "SPAN") { t += n.textContent.trim(); quita.push(n); } });
+      quita.forEach(function (n) { b.removeChild(n); });
+      var sp = d.createElement("span"); sp.className = "sa-menu-nom"; sp.textContent = t || (b.getAttribute("aria-label") || ""); sp.setAttribute("aria-hidden", "true");
+      var svg = b.querySelector("svg"); if (svg && svg.nextSibling) b.insertBefore(sp, svg.nextSibling); else b.appendChild(sp);
+    }
+    var sv = b.querySelector("svg"); if (sv) sv.setAttribute("aria-hidden", "true");
+  }
+
+  function crear(marco, o) {
+    o = o || {}; hoja();
+    var M = { marco: marco, eje: o.eje === "y" ? "y" : "x", inv: !!o.invertido, k: +o.escala || 1, bs: [], sel: 0, w: [], vw: [], lab: [], lsc: [], vlsc: [], raf: 0, tPrev: 0, quieto: true,
+      I: { a: 0, b: 0, va: 0, vb: 0, n: 0, sq: 0, vsq: 0, op: 1, ef: "desliza", t: 1, c0: 0, w0: 0, n0: 0, dir: 1, aterriza: true, fant: null }, dedo: null, largo: 0, g: null, alSoltar: o.alSoltar || null };
+    marco.classList.add("sa-menu"); if (o.vidrio) marco.classList.add("sa-menu-vidrio"); marco.setAttribute("role", "tablist"); marco.setAttribute("data-eje", M.eje);
+    var pil = d.createElement("i"), fant = d.createElement("i"); pil.className = "sa-menu-pil"; fant.className = "sa-menu-fant"; pil.setAttribute("aria-hidden", "true"); fant.setAttribute("aria-hidden", "true");
+    marco.insertBefore(fant, marco.firstChild); marco.insertBefore(pil, marco.firstChild);
+    M.bs = [].slice.call(o.botones || marco.querySelectorAll("button"));
+    M.bs.forEach(function (b, i) {
+      preparar(b); if (b.parentNode !== marco) marco.appendChild(b);
+      /* tocar (o el teclado): la píldora va a esa opción; lo que hace el botón lo hacen sus propios oyentes */
+      b.addEventListener("click", function () { elegir(i, { animar: true }); });
+    });
+    M.sel = Math.max(0, o.sel != null ? +o.sel : 0);
+    function vis() { var L = []; M.bs.forEach(function (b, i) { if (!b.hidden) L.push(i); }); return L; }
+    /* La geometría: el largo de cada opción (la elegida con su nombre) y la ranura de las demás */
+    function geo() {
+      var k = M.k, V = vis(), vert = M.eje === "y", g = { vert: vert, V: V, k: k };
+      g.ranura = MED.ranura * k; g.hueco = MED.hueco * k; g.pad = MED.pad * k; g.ico = MED.ico * k; g.cross = (vert ? MED.grueso - 10 : MED.pil) * k; g.grueso = MED.grueso * k;
+      g.pl = M.bs.map(function (b) { return vert ? MED.pil_v * k : (MED.ico_x + MED.ico + MED.letra_x + MED.fin_x) * k + anchoTexto(nombreDe(b), MED.letra * k); });
+      return g;
+    }
+    function objetivo(g, sel) {
+      var u = g.pad, st = [], wd = [];
+      M.bs.forEach(function (b, i) { var w0 = b.hidden ? 0 : i === sel ? g.pl[i] : g.ranura; st.push(u); wd.push(w0); if (!b.hidden) u += w0 + g.hueco; });
+      return { st: st, wd: wd, fin: u - g.hueco + g.pad };
+    }
+    /* ¿cabe? si no, el menú se desliza (y deslizar ya no elige) */
+    function medir() {
+      M.g = geo(); var T = objetivo(M.g, M.sel); M.largo = T.fin;
+      var vert = M.eje === "y";
+      marco.setAttribute("data-eje", M.eje);
+      marco.style[vert ? "height" : "width"] = T.fin.toFixed(1) + "px"; marco.style[vert ? "width" : "height"] = M.g.grueso.toFixed(1) + "px";
+      marco.style[vert ? "maxWidth" : "maxHeight"] = "";
+      var cabe = (vert ? marco.clientHeight : marco.clientWidth) >= T.fin - 1;
+      marco.classList.toggle("sa-menu-larga", !cabe);
+      asentar(); return M;
+    }
+    /* todo en su lugar, sin movimiento (al abrir, al cambiar de tamaño, con «reducir movimiento») */
+    function asentar() {
+      if (!M.g) M.g = geo();
+      var g = M.g, T = objetivo(g, M.sel), I = M.I;
+      M.w = T.wd.slice(); M.vw = T.wd.map(function () { return 0; });
+      M.lab = T.wd.map(function (x, i) { return i === M.sel ? 1 : 0; }); M.lsc = T.wd.map(function () { return 1; }); M.vlsc = T.wd.map(function () { return 0; });
+      I.a = T.st[M.sel]; I.b = T.st[M.sel] + T.wd[M.sel]; I.va = I.vb = 0; I.n = 0; I.sq = I.vsq = 0; I.op = 1; I.fant = null; I.t = 1; I.aterriza = true;
+      M.bs.forEach(function (b, i) { b.setAttribute("aria-selected", String(i === M.sel)); });
+      pintar(); verSel();
+    }
+    /* la elegida a la vista si el menú se desliza */
+    function verSel() {
+      if (!marco.classList.contains("sa-menu-larga") || !M.g) return;
+      var T = objetivo(M.g, M.sel), c = T.st[M.sel] + T.wd[M.sel] / 2, vert = M.eje === "y", L = vert ? marco.clientHeight : marco.clientWidth;
+      var pos = vert && M.inv ? M.largo - c : c, dest = cl(pos - L / 2, 0, Math.max(0, M.largo - L));
+      try { marco.scrollTo(vert ? { top: dest, behavior: RM ? "auto" : "smooth" } : { left: dest, behavior: RM ? "auto" : "smooth" }); } catch (e) { if (vert) marco.scrollTop = dest; else marco.scrollLeft = dest; }
+    }
+    /* Elegir: i (o el botón). o.animar: con el movimiento sorteado; sin él, en su lugar. Repetir la elegida: un brinquito. */
+    function elegir(i, op) {
+      op = op || {}; if (typeof i !== "number") i = M.bs.indexOf(i); if (i < 0 || i >= M.bs.length || M.bs[i].hidden) return;
+      if (!M.g) M.g = geo();
+      var I = M.I;
+      if (i === M.sel) { if (op.animar && !RM) { M.lsc[i] = .82; I.vsq = 1.4; despertar(); } return; }
+      var de = M.sel; M.sel = i;
+      M.bs.forEach(function (b, k) { b.setAttribute("aria-selected", String(k === i)); });
+      if (RM || !op.animar || !M.w.length) { asentar(); return; }
+      var g = M.g, T = objetivo(g, i), C = T.st[i] + T.wd[i] / 2, ef = sortear();
+      I.ef = ef; I.t = 0; I.c0 = (I.a + I.b) / 2; I.w0 = I.b - I.a; I.n0 = I.n; I.dir = C >= I.c0 ? 1 : -1; I.aterriza = false;
+      if (ef === "rellena") { I.fant = { a: I.a, b: I.b, t: 0, op: I.op }; I.a = C - g.cross * EF.rellena.nace / 2; I.b = C + g.cross * EF.rellena.nace / 2; I.va = I.vb = 0; I.op = 0; }
+      M.lab[i] = Math.min(M.lab[i], 0); M.ultimo = ef; M.de = de;
+      despertar(); verSel();
+    }
+    /* Un paso de los resortes (h en segundos): el de cada opción y el movimiento de la píldora (el del banco, tal cual) */
+    function paso(h) {
+      var g = M.g, sel = M.sel, T = objetivo(g, sel), I = M.I, ef = EF[I.ef] || {}, i, r, quieto = true, n = M.bs.length;
+      var gel = I.ef === "gelatina" && I.t < 1.2, kI = gel ? EF.gelatina.items_k : RES.k, zI = gel ? EF.gelatina.items_z : RES.z;
+      for (i = 0; i < n; i++) { r = muelle(M.w[i], M.vw[i], T.wd[i], kI, zI, h); M.w[i] = r[0]; M.vw[i] = r[1]; if (Math.abs(r[1]) > .5 || Math.abs(r[0] - T.wd[i]) > .3) quieto = false; }
+      var st = g.pad; for (i = 0; i < sel; i++) if (!M.bs[i].hidden) st += M.w[i] + g.hueco;
+      var A = st, B = st + M.w[sel], C = (A + B) / 2, W = B - A, ra, rb;
+      I.t += h;
+      if (I.ef === "salta" && !I.aterriza) {
+        var p = cl(I.t / (ef.dur_ms / 1000)), e = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2, mid = Math.sin(Math.PI * p);
+        var c = lerp(I.c0, C, e), ww = lerp(lerp(I.w0, W, e), g.cross, .6 * mid);
+        I.a = c - ww / 2; I.b = c + ww / 2; I.va = I.vb = 0; I.n = I.n0 * (1 - e) + ef.alto * g.cross * mid;
+        if (p >= 1) { I.aterriza = true; I.n = 0; I.vsq = ef.aplasta; M.lsc[sel] = .72; }
+        quieto = false;
+      } else if (I.ef === "gelatina") {
+        var c0 = (I.a + I.b) / 2, vc = (I.va + I.vb) / 2, w0 = I.b - I.a, vw = I.vb - I.va;
+        r = muelle(c0, vc, C, ef.k, ef.z, h); c0 = r[0]; vc = r[1];
+        var q = muelle(w0, vw, W, ef.kw, ef.zw, h); w0 = q[0]; vw = q[1];
+        I.a = c0 - w0 / 2; I.b = c0 + w0 / 2; I.va = vc - vw / 2; I.vb = vc + vw / 2;
+      } else if (I.ef === "gota") {
+        var lead = I.dir > 0 ? "b" : "a", trail = I.dir > 0 ? "a" : "b", tg = { a: A, b: B };
+        ra = muelle(I[lead], I["v" + lead], tg[lead], ef.k_punta, ef.z_punta, h); I[lead] = ra[0]; I["v" + lead] = ra[1];
+        rb = muelle(I[trail], I["v" + trail], tg[trail], ef.k_cola, ef.z_cola, h); I[trail] = rb[0]; I["v" + trail] = rb[1];
+        if (I.b < I.a + 2) { var m = (I.a + I.b) / 2; I.a = m - 1; I.b = m + 1; }
+      } else {
+        var kk = I.ef === "rellena" ? ef.k : RES.k, zz = I.ef === "rellena" ? ef.z : EF.desliza.z;
+        ra = muelle(I.a, I.va, A, kk, zz, h); I.a = ra[0]; I.va = ra[1];
+        rb = muelle(I.b, I.vb, B, kk, zz, h); I.b = rb[0]; I.vb = rb[1];
+      }
+      if (I.ef === "rellena") { I.op += (1 - I.op) * Math.min(1, h * ef.llena); if (I.op < .995) quieto = false; }
+      if (I.fant) { I.fant.t += h; if (I.fant.t >= EF.rellena.vacia_ms / 1000) I.fant = null; else quieto = false; }
+      if (I.aterriza !== false) { var sq = muelle(I.sq, I.vsq, 0, EF.salta.k, EF.salta.z, h); I.sq = sq[0]; I.vsq = sq[1]; }
+      if (Math.abs(I.a - A) > .3 || Math.abs(I.b - B) > .3 || Math.abs(I.va) > .5 || Math.abs(I.vb) > .5 || Math.abs(I.sq) > .002 || Math.abs(I.vsq) > .02) quieto = false;
+      if (!(I.ef === "salta" && !I.aterriza) && Math.abs(I.n) > .01) { I.n *= Math.max(0, 1 - h * 14); quieto = false; }
+      /* el nombre aparece cuando la píldora llega (en Salta, al caer; en Gota, cuando llega la punta; en Se rellena, al llenarse) */
+      for (i = 0; i < n; i++) {
+        var listo = i !== sel ? false : I.ef === "salta" ? I.aterriza : I.ef === "gota" ? Math.abs(I[I.dir > 0 ? "b" : "a"] - (I.dir > 0 ? B : A)) < 6 : I.ef === "rellena" ? I.op > .55 : true;
+        var tgt = listo ? 1 : 0, rate = tgt > M.lab[i] ? ETQ.entra : ETQ.sale;
+        M.lab[i] += (tgt - M.lab[i]) * Math.min(1, h * rate); if (Math.abs(tgt - M.lab[i]) > .004) quieto = false; else M.lab[i] = tgt;
+        var ls = muelle(M.lsc[i], M.vlsc[i], 1, ETQ.pop_k, ETQ.pop_z, h); M.lsc[i] = ls[0]; M.vlsc[i] = ls[1];
+        if (Math.abs(ls[0] - 1) > .002 || Math.abs(ls[1]) > .02) quieto = false;
+      }
+      M.quieto = quieto;
+    }
+    /* Pintar: u (a lo largo) → x o y; en la columna invertida (crece hacia arriba), u se cuenta desde abajo */
+    function caja(a, b, th, nOff) {
+      var g = M.g, L = Math.max(0, b - a), c = (a + b) / 2, cx, cy;
+      if (g.vert) { cy = M.inv ? M.largo - c : c; cx = g.grueso / 2 + (nOff || 0); return { x: cx - th / 2, y: cy - L / 2, w: th, h: L }; }
+      cx = c; cy = g.grueso / 2 - (nOff || 0); return { x: cx - L / 2, y: cy - th / 2, w: L, h: th };
+    }
+    function poner(el, r, extra) {
+      el.style.width = r.w.toFixed(2) + "px"; el.style.height = r.h.toFixed(2) + "px";
+      el.style.transform = "translate(" + r.x.toFixed(2) + "px," + r.y.toFixed(2) + "px)" + (extra || "");
+    }
+    function interior(b, i, kSel, lab, ls) {
+      var g = M.g, k = g.k, ic = g.ico, svg = b.querySelector("svg"), sp = b.querySelector(".sa-menu-nom"), len = M.w[i];
+      if (svg) { svg.style.width = svg.style.height = ic.toFixed(1) + "px"; }
+      if (g.vert) {
+        var ty = lerp((g.ranura - ic) / 2, 8 * k, kSel);
+        if (svg) svg.style.transform = "translate(" + ((g.cross - ic) / 2).toFixed(1) + "px," + ty.toFixed(1) + "px)";
+        if (sp) { sp.style.fontSize = (MED.letra_v * k).toFixed(2) + "px"; sp.style.width = g.cross.toFixed(1) + "px"; sp.style.textAlign = "center";
+          sp.style.transformOrigin = "50% 0"; sp.style.transform = "translate(0px," + (ty + ic + 4 * k).toFixed(1) + "px) scale(" + ls.toFixed(3) + ")"; }
+      } else {
+        var tx = lerp((g.ranura - ic) / 2, MED.ico_x * k, kSel);
+        if (svg) svg.style.transform = "translate(" + tx.toFixed(1) + "px," + ((g.cross - ic) / 2).toFixed(1) + "px)";
+        if (sp) { sp.style.fontSize = (MED.letra * k).toFixed(2) + "px"; sp.style.width = Math.max(0, len - tx - ic - MED.letra_x * k - 6 * k).toFixed(1) + "px"; sp.style.textAlign = "";
+          sp.style.transformOrigin = "0 50%"; sp.style.transform = "translate(" + (tx + ic + MED.letra_x * k).toFixed(1) + "px," + ((g.cross - MED.letra * k) / 2).toFixed(1) + "px) scale(" + ls.toFixed(3) + ")"; }
+      }
+      if (sp) sp.style.opacity = lab.toFixed(3);
+    }
+    function pintar() {
+      var g = M.g; if (!g) return;
+      var sel = M.sel, I = M.I, u = g.pad, i;
+      for (i = 0; i < M.bs.length; i++) {
+        var b = M.bs[i]; if (b.hidden) continue;
+        poner(b, caja(u, u + M.w[i], g.cross));
+        interior(b, i, cl((M.w[i] - g.ranura) / Math.max(1, g.pl[i] - g.ranura)), M.lab[i], M.lsc[i]);
+        u += M.w[i] + g.hueco;
+      }
+      var thin = 1, ancho = Math.max(1, I.b - I.a);
+      if (I.ef === "gota") thin = cl(Math.sqrt(Math.max(1, M.w[sel]) / ancho), 1 - EF.gota.adelgaza, 1);
+      if (I.ef === "gelatina") thin = cl(Math.pow(Math.max(1, M.w[sel]) / ancho, EF.gelatina.blando), .72, 1.22);
+      var L = (I.b - I.a) * (1 + I.sq * .12), th = g.cross * thin * (1 - I.sq * .1), cc = (I.a + I.b) / 2, pa = cc - L / 2, pb = cc + L / 2;
+      /* nunca se sale del menú: contra la orilla se aplasta (como la gelatina contra la pared) */
+      var lo = g.pad / 2, hi = M.largo - g.pad / 2, pa2 = Math.max(lo, pa), pb2 = Math.min(hi, pb);
+      if (pb2 - pa2 < L - .5) th *= 1 + .35 * (L - (pb2 - pa2)) / Math.max(1, L);
+      poner(pil, caja(pa2, Math.max(pa2 + 4, pb2), Math.min(th, g.grueso - 4), I.n)); pil.style.opacity = I.op < .999 ? I.op.toFixed(3) : "";
+      if (I.fant) {
+        var q = sm(I.fant.t / (EF.rellena.vacia_ms / 1000)), fc = (I.fant.a + I.fant.b) / 2, fw = (I.fant.b - I.fant.a) * (1 - q);
+        poner(fant, caja(fc - fw / 2, fc + fw / 2, g.cross * (1 - .5 * q))); fant.style.opacity = ((1 - q) * I.fant.op).toFixed(3);
+      } else fant.style.opacity = "0";
+    }
+    /* Un solo bucle por menú, solo mientras algo se mueve */
+    function despertar() { if (M.raf || RM) { if (RM) asentar(); return; } M.tPrev = 0; M.raf = requestAnimationFrame(tic); }
+    function tic(now) {
+      M.raf = 0; var h = M.tPrev ? Math.min(.05, (now - M.tPrev) / 1000) : 1 / 60; M.tPrev = now;
+      var sub = Math.max(1, Math.ceil(h / (1 / 120))); for (var s = 0; s < sub; s++) paso(h / sub);
+      pintar();
+      if (!M.quieto) M.raf = requestAnimationFrame(tic);
+    }
+    /* El dedo: deslizar sobre el menú (si cabe) mueve la píldora opción por opción; al soltar, se abre la última */
+    function debajo(e) {
+      var r = marco.getBoundingClientRect(), g = M.g; if (!g) return -1;
+      var u = g.vert ? (M.inv ? M.largo - (e.clientY - r.top + marco.scrollTop) : e.clientY - r.top + marco.scrollTop) : e.clientX - r.left + marco.scrollLeft;
+      var T = objetivo(g, M.sel), mejor = -1, dist = 1e9;
+      M.bs.forEach(function (b, i) { if (b.hidden) return; var c = T.st[i] + M.w[i] / 2, dd = Math.abs(u - c); if (dd < dist) { dist = dd; mejor = i; } });
+      return mejor;
+    }
+    marco.addEventListener("pointerdown", function (e) { if (e.button > 0) return; M.dedo = { id: e.pointerId, x: e.clientX, y: e.clientY, de: M.sel, lejos: false }; });
+    marco.addEventListener("pointermove", function (e) {
+      var D = M.dedo; if (!D || D.id !== e.pointerId) return;
+      if (!D.lejos && Math.hypot(e.clientX - D.x, e.clientY - D.y) > DEDO_PX) {
+        D.lejos = true; if (marco.classList.contains("sa-menu-larga")) { M.dedo = null; return; }   // si no cabe, deslizar es desplazar
+        try { marco.setPointerCapture(e.pointerId); } catch (x) {}
+      }
+      if (D.lejos) { var i = debajo(e); if (i >= 0 && i !== M.sel) elegir(i, { animar: true }); }
+    });
+    function suelta(e) {
+      var D = M.dedo; if (!D || D.id !== e.pointerId) return; M.dedo = null;
+      try { marco.releasePointerCapture(e.pointerId); } catch (x) {}
+      if (!D.lejos || e.type === "pointercancel" || M.sel === D.de) return;
+      /* deslizó y soltó en otra: se abre como si la hubiera tocado (sus propios oyentes) */
+      var b = M.bs[M.sel]; if (M.alSoltar) M.alSoltar(b, M.sel); else if (b) b.click();
+    }
+    marco.addEventListener("pointerup", suelta); marco.addEventListener("pointercancel", suelta);
+    if (w.ResizeObserver) new ResizeObserver(function () { if (marco.isConnected) { var c = (M.eje === "y" ? marco.clientHeight : marco.clientWidth) >= M.largo - 1; if (c === marco.classList.contains("sa-menu-larga")) marco.classList.toggle("sa-menu-larga", !c); } }).observe(marco);
+    if (d.fonts && d.fonts.ready) d.fonts.ready.then(function () { if (marco.isConnected) medir(); });
+    var api = {
+      el: marco,
+      elegir: function (i, op) { if (typeof i === "string") { for (var k = 0; k < M.bs.length; k++) if (M.bs[k].getAttribute("data-k") === i || M.bs[k].id === i) { i = k; break; } } elegir(i, op); return api; },
+      sel: function () { return M.bs[M.sel] || null; },
+      medir: function () { medir(); return api; },
+      eje: function (e, inv) { M.eje = e === "y" ? "y" : "x"; M.inv = !!inv; marco.style.width = marco.style.height = ""; medir(); return api; },
+      escala: function (k) { M.k = +k || 1; medir(); return api; },
+      botones: function () { return M.bs.slice(); },
+      estado: function () { return { sel: M.sel, eje: M.eje, inv: M.inv, ef: M.I.ef, quieto: M.quieto && !M.raf, larga: marco.classList.contains("sa-menu-larga"), largo: Math.round(M.largo) }; }
+    };
+    marco.__saMenu = api;
+    medir();
+    return api;
+  }
+  w.SAMenu = { crear: crear, EF: EF, MED: MED, nombres: function () { var o = {}; for (var k in EF) o[k] = EF[k].nombre; return o; } };
 })(window, document);

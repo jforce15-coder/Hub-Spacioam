@@ -137,7 +137,7 @@ if (fRev) {
   const rv = new Function(fRev + '; return revEs;')();
   ok(rv({ a: 5000 }, 'a', 0) && rv({ a: 5000 }, 'a', 5500) && !rv({ a: 5000 }, 'a', 9000) && !rv({}, 'a', 0), '5 · revEs: abierto = revisado; si cambió después, vuelve a ser nuevo');
 }
-ok(/\["temas", "Temas"\], \["tareas", "Tareas"\], \["pruebas", "Pruebas"\]/.test(NAV) && /if \(PV\.vista === "pruebas"\) \{ pvPruebas\(l\); pvEntra\(l\); return; \}/.test(NAV), '5 · Pendientes tiene la vista Pruebas (Temas · Tareas · Pruebas)');
+ok(/\["temas", "Temas", '[^']*'\], \["tareas", "Tareas", '[^']*'\],\s*\["pruebas", "Pruebas", /.test(NAV) && /if \(PV\.vista === "pruebas"\) \{ pvPruebas\(l\); pvEntra\(l\); return; \}/.test(NAV), '5 · Pendientes tiene la vista Pruebas (Temas · Tareas · Pruebas)');
 const fPv = fuente(NAV, 'pvPruebas');
 ok(!!fPv && /phOrdenar\(H\.lista, H\.tipos, H\.recientes\)/.test(fPv) && /"Recientes"/.test(fPv) && /createElement|pvEl\("details"/.test(fPv) && /if \(PV\.phAb\[g\.k\]\) dt\.open = true/.test(fPv) && /g\.clase === "proto"/.test(fPv) && /phValidar\(grid, H, O\.grupos\.filter\(function \(g\) \{ return g\.clase === "app"; \}\)/.test(fPv), '5 · pvPruebas: Recientes arriba y cada tipo de prototipo plegado (details); lo ya hecho va a phValidar');
 const fVal = fuente(NAV, 'phValidar');

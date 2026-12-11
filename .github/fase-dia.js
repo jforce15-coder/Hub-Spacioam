@@ -78,8 +78,9 @@ function revisarVidrio(nav, ini) {
   const err = [];
   for (const sel of [':root{--vid-barra:', ':root[data-vidrio=amanecer]{--vid-barra:', ':root[data-vidrio=atardecer]{--vid-barra:', ':root[data-vidrio=noche]{--vid-barra:', ':root[data-vidrio=basico]{--vid-barra:'])
     if (!nav.includes(sel)) err.push('js/sa-nav.js: faltan los tokens del vidrio «' + sel + '…» (un vidrio claro por fase). ' + QUE);
-  const th = regla(ini, '#tb-hora .th {'), barra = regla(ini, 'html[data-tb="b"] .tb-barra { display: flex;');
-  for (const [n, r] of [['la barra de arriba (#tb-hora .th)', th], ['la barra de abajo (.tb-barra)', barra]])
+  /* abajo, el menú único (SAMenu) pone el vidrio con .sa-menu-vidrio (js/sa-nav.js) */
+  const th = regla(ini, '.ini-arriba {'), barra = (regla(nav, '.sa-menu.sa-menu-vidrio{') || '').replace(/:/g, ': ');
+  for (const [n, r] of [['la barra de arriba (.ini-arriba)', th], ['el menú de abajo (SAMenu, .sa-menu-vidrio)', barra]])
     if (!/background: var\(--vid-barra\)/.test(r) || !/backdrop-filter: var\(--vid-filtro\)/.test(r)) err.push('alma/inicio.html: ' + n + ' lleva el vidrio de la fase (var(--vid-barra), var(--vid-filtro)): arriba y abajo, el mismo. ' + QUE);
   return err;
 }
@@ -99,7 +100,8 @@ if (PRUEBA) {
   ok(revisarFuncion(nav.replace('function faseDia(ms) {', 'function faseDia(ms) { if (w.innerWidth > 900) return { fase: "dia", de: "dia", a: "dia", k: 0 };')).some((e) => /ancho/.test(e)), 'prueba · decidir la fase por el ancho falla');
   ok(revisarFuncion(nav.replace('amanecer_min: 30', 'amanecer_min: 5')).some((e) => /amanecer/.test(e)), 'prueba · un amanecer de otra duración falla');
   ok(revisarLectores(fondo.replace(/SAVidrio\.fase\(/g, 'SAVidrio.otra('), nav).length > 0, 'prueba · el cielo que no sigue SAVidrio.fase falla');
-  ok(revisarVidrio(nav, ini.replace('background: var(--vid-barra); -webkit-backdrop-filter: var(--vid-filtro); backdrop-filter: var(--vid-filtro);\n    box-shadow: inset 0 0 0 1px var(--vid-luz), var(--vid-sombra); }', 'background: rgba(255,255,255,.5); }')).length > 0, 'prueba · la barra de arriba con otro vidrio falla');
+  ok(revisarVidrio(nav, ini.replace('pointer-events: none;\n    background: var(--vid-barra); -webkit-backdrop-filter: var(--vid-filtro);', 'pointer-events: none;\n    background: rgba(255,255,255,.5);')).length > 0, 'prueba · la barra de arriba con otro vidrio falla');
+  ok(revisarVidrio(nav.replace('.sa-menu.sa-menu-vidrio{border-radius:999px;background:var(--vid-barra)', '.sa-menu.sa-menu-vidrio{border-radius:999px;background:#fff'), ini).length > 0, 'prueba · el menú de abajo (SAMenu) con otro vidrio falla');
   ok(revisarAstro({ astro: { dia_desde: 420, dia_hasta: 1080, orbita: .2, sol: .04, luna: .07, sinodico_d: 29.53 } }, nav, ini).length > 0, 'prueba · un sol que empieza a otra hora falla');
   if (fallo) process.exit(1); console.log('Todo bien.'); process.exit(0);
 }

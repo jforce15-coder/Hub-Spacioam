@@ -6,6 +6,7 @@
    1. Una fila de botones: cuatro <button type="button"> (valencia · fecha · guate · clima) dentro de .th, que es flex sin
       saltar de renglón (flex-wrap: nowrap y white-space: nowrap). Cada botón abre su detalle (thAbrir) y thDetalle sabe
       pintar los cuatro; el detalle es otra píldora delgada de una fila (no llega a la roca).
+   4. La barra de arriba (T8 del Menú único): ver el paso 4 abajo.
    2. Día y noche sin depender del ancho: el vidrio es el de la barra de abajo (--vid-*, la fase del día: Decisión 035) y la
       letra, los tokens del Tablero (--tbo-*), que cambian con
       html[data-tbo-estilo] (estiloAhora: la hora, nunca el ancho); la tarjeta pone la hoja del Tablero antes de pintarse
@@ -34,16 +35,34 @@ const ks = [...SEC.matchAll(/<button type="button" class="th-p[^"]*" data-th="([
 ok(ks.join() === 'valencia,fecha,guate,clima' && /<div class="th" role="group"/.test(SEC), '1 · cuatro botones en la píldora .th: ' + ks.join(' · '));
 const th = regla('#tb-hora .th');
 ok(/display: flex;/.test(th) && /flex-wrap: nowrap;/.test(th) && /white-space: nowrap;/.test(th), '1 · .th es una sola fila (flex, nowrap)');
-ok(/querySelectorAll\("\[data-th\]"\)[\s\S]{0,200}addEventListener\("click"[\s\S]{0,160}thAbrir\(/.test(SEC), '1 · cada pieza es un botón que abre su detalle (thAbrir)');
+ok(/querySelectorAll\("\[data-th\]"\)[\s\S]{0,200}addEventListener\("click"[\s\S]{0,400}thAbrir\(/.test(SEC), '1 · cada pieza es un botón que abre su detalle (thAbrir)');
 ok(['valencia', 'guate', 'fecha', 'clima'].every((k) => new RegExp('k === "' + k + '"').test(SEC)), '1 · thDetalle pinta el detalle de las cuatro piezas');
 const det = regla('#tb-hora .th-det'), dl = regla('#tb-hora .th-dl');
 ok(/height: 50px;/.test(det) && /flex-wrap: nowrap;/.test(dl) && /overflow-x: auto;/.test(dl), '1 · el detalle es otra píldora delgada de una fila (50 px; si no cabe, se desliza de lado)');
-ok(/d\.addEventListener\("pointerdown"[^\n]*thAbrir\(""\)/.test(SEC) && /e\.key === "Escape"\) thAbrir\(""\)/.test(SEC), '1 · tocar fuera o Esc cierra el detalle');
+ok(/d\.addEventListener\("pointerdown"[^\n]*thAbrir\(""\); thCrecer\(false\)/.test(SEC) && /e\.key === "Escape"\) \{ thAbrir\(""\); thCrecer\(false\)/.test(SEC), '1 · tocar fuera o Esc cierra el detalle y achica la barra');
 
 /* 2 · día y noche, nunca el ancho */
 ok(/function thArmar\(\) \{[\s\S]{0,200}hoja\(\);/.test(SEC) && /:root\[data-tbo-estilo=a\]\{--tbo-tx:[^}]*--tbo-card:rgba\(30,27,27/.test(TAB),
   '2 · la tarjeta pone la hoja del Tablero (hoja()) y sus tokens --tbo-* cambian con html[data-tbo-estilo] (noche: vidrio oscuro)');
-ok(/background: var\(--vid-barra\)/.test(th) && /backdrop-filter: var\(--vid-filtro\)/.test(th) && /color: var\(--tbo-tx/.test(th), '2 · el vidrio de la tarjeta es el de la barra de abajo (--vid-barra, --vid-filtro: Decisión 035) y su letra la del Tablero (--tbo-tx)');
+/* 4 · la barra de arriba (T8 del Menú único, Juan 11-dic-2026): UNA barra de vidrio con los botones redondos dentro y la hora
+   al centro, sin vidrio propio en la tarjeta (vidrio solo en lo que se ve una vez); compacta o en una línea por el papel del
+   aparato y la orientación (arribaForma), nunca por el ancho; el saludo dura arribaSaludoMs() y se vuelve la hora. */
+const arr = regla('.ini-arriba');
+ok(/background: var\(--vid-barra\)/.test(arr) && /backdrop-filter: var\(--vid-filtro\)/.test(arr) && /var\(--vid-luz\), var\(--vid-sombra\)/.test(arr),
+  '2 · la barra de arriba (.ini-arriba) lleva el vidrio de la barra de abajo (--vid-barra, --vid-filtro, --vid-luz, --vid-sombra: Decisión 035)');
+ok(/background: none;/.test(th) && /backdrop-filter: none;/.test(th) && /color: var\(--tbo-tx/.test(th), '2 · la tarjeta va dentro de la barra sin vidrio propio (background: none) y su letra es la del Tablero (--tbo-tx)');
+ok(/<div class="ini-arriba" id="ini-arriba"[^>]*><\/div>\n<div class="hola" id="hola"[^>]*><\/div>\n<div id="tb-hora"/.test(INI), '4 · el vidrio de la barra va antes que el saludo, la hora y los botones (los botones quedan encima)');
+ok(/:is\(#b-arch, #b-nav, #b-ajustes\) \{ background: var\(--vid-tono\); -webkit-backdrop-filter: none; backdrop-filter: none;/.test(CSS), '4 · Archivos, Navegador y Ajustes van dentro del vidrio sin vidrio propio');
+const forma = (/\n  function arribaForma\(papel, W, H\) \{[^\n]*\}/.exec(INI) || [''])[0];
+let fo = null; try { fo = vm.runInNewContext(forma + '; arribaForma'); } catch (e) {}
+ok(!!fo && fo('calle', 390, 844) === 'compacta' && fo('calle', 844, 390) === 'linea' && fo('casa', 820, 1180) === 'linea' && fo('casa', 1180, 820) === 'linea' && !/userAgent|matchMedia|>=\s*\d/.test(forma),
+  '4 · arribaForma(papel, W, H): el teléfono de pie compacta; acostado o en casa (el iPad y la computadora), en una línea; nunca por el ancho');
+ok(/html\[data-arriba="compacta"\]:not\(\.arriba-crece\) #tb-hora :is\(\[data-th="guate"\], \[data-th="clima"\]/.test(CSS) && /function thCrecer\(si\)/.test(SEC),
+  '4 · compacta: la hora y la fecha; al tocar crece (thCrecer, html.arriba-crece) y muestra Guatemala y el clima');
+ok(/function arribaSaludoMs\(\) \{ return \d+; \}/.test(INI) && /holaT = setTimeout\(holaSale, arribaSaludoMs\(\)\)/.test(INI) && /\$\("hola"\)\.addEventListener\("click", holaSale\)/.test(INI),
+  '4 · el saludo dura arribaSaludoMs() (una función: se iza, conVoz la usa antes) y tocarlo lo salta');
+ok(/\.hola\.on ~ #tb-hora \.th \{ transform: scale\(/.test(CSS) && /prefers-reduced-motion: reduce\) \{ html \.hola, html \.hola\.sale, #tb-hora \.th, \.ini-arriba \{ transition: opacity/.test(CSS),
+  '4 · el saludo se vuelve la hora con el resorte; con «reducir movimiento», solo un fundido');
 const medias = [...CSS.matchAll(/@media([^{]*)\{((?:[^{}]*\{[^{}]*\})*[^{}]*)\}/g)].filter((m) => /(width|height)/.test(m[1]) && /#tb-hora/.test(m[2]));
 ok(!medias.length, '2 · ninguna regla de #tb-hora va dentro de un @media de ancho o alto' + (medias.length ? ': @media' + medias[0][1] : ''));
 ok(!/innerWidth|innerHeight|documentElement\.clientWidth|visualViewport|matchMedia|cabe\(\)|T\.tel\b/.test(SEC), '2 · el código de la tarjeta no mide la pantalla (ni innerWidth, el ancho de la página, visualViewport, matchMedia, cabe() ni T.tel)');
@@ -95,7 +114,8 @@ if (!process.argv.includes('--navegador')) { console.log('(la parte con navegado
   const browser = await chromium.launch(), medidas = {};
   for (const vp of [{ width: 390, height: 844 }, { width: 1024, height: 1366 }]) for (const [luz, t] of [['día', '2026-12-11T12:00:00+01:00'], ['noche', '2026-12-11T21:30:00+01:00']]) {
     const n = vp.width + ' × ' + vp.height + ', ' + luz;
-    const ctx = await browser.newContext({ viewport: vp, hasTouch: true, locale: 'es-GT', timezoneId: 'Europe/Madrid', serviceWorkers: 'block' });
+    const ipad = vp.width > 700, ua = ipad ? 'Mozilla/5.0 (iPad; CPU OS 17_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1' : undefined;   // el iPad: papel casa
+    const ctx = await browser.newContext({ viewport: vp, hasTouch: true, locale: 'es-GT', timezoneId: 'Europe/Madrid', serviceWorkers: 'block', userAgent: ua });
     const ses = Buffer.from(JSON.stringify({ e: PERFIL.email, n: PERFIL.nombre, p: PERFIL, exp: Date.parse(t) + 864e5 })).toString('base64url') + '.firma-de-prueba';
     await ctx.addInitScript((x) => { try { localStorage.setItem('sa_auth', x); } catch (e) {} }, ses);
     const CLIMA = { ciudad: 'Valencia', temp: 17, cielo: 'Despejado', icono: 'sol', dia: luz === 'día' ? 1 : 0, max: 19, min: 9, lluvia: 10, horas: [[15, 18], [18, 16], [21, 13]], amanece: 490, anochece: 1043 };
@@ -114,13 +134,22 @@ if (!process.argv.includes('--navegador')) { console.log('(la parte con navegado
     await p.clock.install({ time: new Date(t) });
     await p.goto(base + 'alma/inicio.html'); await p.clock.runFor(12000);
     const m = await p.evaluate(() => {
-      const bs = [...document.querySelectorAll('#tb-hora [data-th]')].filter((b) => !b.hidden).map((b) => { const r = b.getBoundingClientRect(); return { k: b.getAttribute('data-th'), cy: r.top + r.height / 2, w: r.width }; });
+      const bs = [...document.querySelectorAll('#tb-hora [data-th]')].filter((b) => !b.hidden && b.getBoundingClientRect().width > 0).map((b) => { const r = b.getBoundingClientRect(); return { k: b.getAttribute('data-th'), cy: r.top + r.height / 2, w: r.width }; });
       const th = document.querySelector('#tb-hora .th'), r = th ? th.getBoundingClientRect() : null;
-      return { bs, w: r ? r.width : 0, top: r ? r.top : 0, fondo: th ? getComputedStyle(th).backgroundColor : '', barra: (document.querySelector('.tb-barra') ? getComputedStyle(document.querySelector('.tb-barra')).backgroundColor : ''), op: getComputedStyle(document.getElementById('tb-hora')).opacity, estilo: document.documentElement.getAttribute('data-tbo-estilo') };
+      const ar = document.getElementById('ini-arriba');
+      return { bs, w: r ? r.width : 0, top: r ? r.top : 0, fondo: ar ? getComputedStyle(ar).backgroundColor : '', forma: document.documentElement.getAttribute('data-arriba'), barra: (document.getElementById('tb-apps') ? getComputedStyle(document.getElementById('tb-apps')).backgroundColor : ''), op: getComputedStyle(document.getElementById('tb-hora')).opacity, estilo: document.documentElement.getAttribute('data-tbo-estilo') };
     });
     medidas[n] = m;
-    const fila = m.bs.length === 4 && m.bs.every((b) => Math.abs(b.cy - m.bs[0].cy) < 1);
-    ok(fila && +m.op > .9, `${n} · la tarjeta a la vista con sus 4 botones en una fila (${m.bs.map((b) => b.k).join(' · ')})`);
+    /* el teléfono de pie: compacta (la hora y la fecha; tocarla la hace crecer); el iPad (papel casa) en una línea */
+    if (m.forma === 'compacta') {
+      ok(m.bs.length === 2 && Math.abs(m.bs[0].cy - m.bs[1].cy) < 1 && +m.op > .9, `${n} · compacta: la hora y la fecha en una fila (${m.bs.map((b) => b.k).join(' · ')})`);
+      await p.click('#tb-hora [data-th="valencia"]'); await p.clock.runFor(700); await p.waitForTimeout(700);
+      const cr = await p.evaluate(() => ({ crece: document.documentElement.classList.contains('arriba-crece'), ks: [...document.querySelectorAll('#tb-hora [data-th]')].filter((b) => !b.hidden && b.getBoundingClientRect().width > 0).map((b) => b.getAttribute('data-th')), alto: document.getElementById('ini-arriba').getBoundingClientRect().height }));
+      ok(cr.crece && cr.ks.length === 4 && cr.alto > 80, `${n} · tocar la hora hace crecer la barra (${Math.round(cr.alto)} px) y muestra Guatemala y el clima (${cr.ks.join(' · ')})`);
+    } else {
+      const fila = m.bs.length === 4 && m.bs.every((b) => Math.abs(b.cy - m.bs[0].cy) < 1);
+      ok(fila && +m.op > .9, `${n} · en una línea: la tarjeta con sus 4 botones en una fila (${m.bs.map((b) => b.k).join(' · ')})`);
+    }
     ok(m.estilo === (luz === 'día' ? 'b' : 'a'), `${n} · el estilo del momento: ${m.estilo}`);
     await p.click('#tb-hora [data-th="clima"]'); await p.clock.runFor(600);
     const ab = await p.evaluate(() => {
@@ -138,7 +167,7 @@ if (!process.argv.includes('--navegador')) { console.log('(la parte con navegado
     await ctx.close();
   }
   const t = medidas['390 × 844, día'], i = medidas['1024 × 1366, día'];
-  ok(t && i && Math.abs(i.w / t.w - 1.25) < .02, `la misma tarjeta en el iPad, solo 1,25 veces más grande (${Math.round(t.w)} → ${Math.round(i.w)} px)`);
+  ok(t && i && i.w > t.w * 1.25, `la tarjeta del iPad (en una línea) es la del teléfono más grande y con Guatemala y el clima (${Math.round(t.w)} → ${Math.round(i.w)} px)`);
   const luzDe = (c) => { const v = (c.match(/[\d.]+/g) || []).map(Number); return v.length >= 3 ? (v[0] + v[1] + v[2]) / 3 : 0; };
   /* Decisión 035: el vidrio es claro en todas las fases (lo oscuro de la noche es el cielo) y es el mismo arriba y abajo */
   const nn = medidas['390 × 844, noche'];

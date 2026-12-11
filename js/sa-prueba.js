@@ -1503,6 +1503,7 @@
           if (!r || !r.ok || !r.html) { msg.textContent = (r && r.error) || "No pude abrir la prueba visual."; return; }
           S.aparatoPag = aparatoDe(r.html); S.aparato = S.aparatoPag;
           f = d.createElement("iframe"); f.setAttribute("sandbox", "allow-scripts allow-forms"); f.setAttribute("title", r.nombre || "Prueba visual");
+          f.setAttribute("allow", "accelerometer *; gyroscope *");   // el sensor del aparato llega al banco (el nivelador del estabilizador, 11-dic-2026); la app ya da el permiso
           f.srcdoc = conAdaptador(r.html);   // el archivo tal cual, más su adaptador al armazón
           f.addEventListener("load", function () {   // el prototipo abre en la opción ya elegida (#1220)
             Object.keys((S.anot && S.anot.eleccion) || {}).forEach(function (g) { if (S.anot.eleccion[g].k !== OTRA) resp({ que: "elegir", grupo: g, opcion: S.anot.eleccion[g].k }); });   // tu versión no tiene botón en el banco

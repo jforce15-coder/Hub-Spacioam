@@ -1825,6 +1825,11 @@ window.AlmaLatido = (function () {
       <p class="nota-g" id="n-anillo">Dos toques en tu anillo encienden o apagan el modo conferencia, aunque el teléfono esté bloqueado; di «Alma» y te escucha. Si Alma está hablando, dos toques la pausan. El anillo va en modo Music.</p>
       <div class="fila boton" id="b-probar" role="button" tabindex="0">Probar ahora</div>
     </div>
+    <p class="tit-g" id="t-estab" data-auto>Estabilizador</p>
+    <div class="grupo" id="g-estab" hidden>
+      <div class="fila boton" id="b-estab" role="button" tabindex="0" hidden>Estabilizador DJI Osmo</div>
+      <p class="nota-g" id="n-estab" hidden>Calíbralo con la roca (el nivelador), enciende su servicio y, en Avanzado, el explorador técnico. Cierra antes la app Mimo.</p>
+    </div>
     </div>
   </section>
   <section class="aj-pag" data-pag="voz" aria-label="Voz y modos" hidden>
@@ -1984,8 +1989,6 @@ window.AlmaLatido = (function () {
     <div class="grupo" id="g-diag">
       <div class="fila boton" id="b-anillo-ble" role="button" tabindex="0" hidden>Diagnóstico del anillo (Bluetooth)</div>
       <p class="nota-g" id="n-anillo-ble" hidden>Mira qué manda tu anillo por Bluetooth cuando lo tocas y mándalo al Hub. No cambia cómo funciona hoy.</p>
-      <div class="fila boton" id="b-estab" role="button" tabindex="0" hidden>Explorador del estabilizador</div>
-      <p class="nota-g" id="n-estab" hidden>Prueba si Alma puede girar tu DJI Osmo Mobile 3 por Bluetooth (cierra antes la app Mimo) y manda lo que vio al Hub.</p>
       <p class="nota-g" id="d-anillo" hidden></p>
     </div>
     </div>
@@ -2016,7 +2019,7 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-copia.js?v=2026-12-07-pruebasrapidas"></script>
 <script src="../js/sa-nav.js?v=2026-12-11-buscador-cm"></script>
 <script src="../js/alma-fisica.js?v=2026-12-08-anillos-tocables"></script>
-<script src="../js/sa-prueba.js?v=2026-12-10-armazon-otra"></script>
+<script src="../js/sa-prueba.js?v=2026-12-11-armazon-sensor"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-loops.js?v=2026-12-11-loops"></script>
 <script src="../js/alma-bento.js?v=2026-12-11-loops"></script>
@@ -3149,7 +3152,8 @@ window.SAPulso = {
   var AJ_DIB = {
     anillo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="14" rx="7.5" ry="5.5"/><path d="M8.4 9.2 10 5h4l1.6 4.2"/></svg>',
     lentes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="6.5" cy="14" r="3.6"/><circle cx="17.5" cy="14" r="3.6"/><path d="M10.1 13.4c1.2-.8 2.6-.8 3.8 0M2.9 13 4.5 7.5M21.1 13l-1.6-5.5"/></svg>',
-    audio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3.5" y="14" width="4" height="6" rx="1.6"/><rect x="16.5" y="14" width="4" height="6" rx="1.6"/></svg>'
+    audio: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 15v-3a8 8 0 0 1 16 0v3"/><rect x="3.5" y="14" width="4" height="6" rx="1.6"/><rect x="16.5" y="14" width="4" height="6" rx="1.6"/></svg>',
+    estabilizador: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="5" rx="1.4"/><path d="M12 8v2.5h4.5V14"/><rect x="9.5" y="14" width="5" height="7.5" rx="2"/></svg>'
   };
   function ajWear(lista) {
     if (lista) AJ.wear = lista;
@@ -3420,7 +3424,7 @@ window.SAPulso = {
         $("t-alice").hidden = $("g-alice").hidden = !e.alice;   // solo una app que sabe abrir el Modo Alice (alma-app ModoAlice.swift, #988)
         $("g-tarjetas").hidden = !e.tarjetas;   // solo una app que sabe abrir Tarjetas de clubes (alma-app TarjetasClub.swift)   // solo una app que sabe abrir la pantalla Dispositivos (Dispositivos.swift)
         $("b-anillo-ble").hidden = $("n-anillo-ble").hidden = !e.diagBle;   // solo una app que sabe abrir el diagnóstico (DiagnosticoAnillo.swift)
-        estabApp = !!e.estabilizador; estabFila();   // Explorador del estabilizador (alma-app Estabilizador.swift): solo el principal
+        estabApp = !!e.estabilizador; estabWear = !!e.estabWear; estabFila();   // el estabilizador en Wearables (alma-app Wearables.swift): solo el principal
         $("b-probar").textContent = e.estado === "hablando" || e.estado === "conectando" ? "Pausar" : "Probar ahora";
         /* Diagnóstico: qué pasó la última vez (sirve para ver dónde se queda con el teléfono bloqueado) */
         var d = [];
@@ -3846,11 +3850,18 @@ window.SAPulso = {
   $("b-probar").onclick = function () { vozConfig(); nativa({ accion: "voz", que: "alternar" }); };
   /* Diagnóstico del anillo (Bluetooth), ticket #29 paso 1: la app abre su pantalla nativa; vozConfig deja lista la sesión para «Mandar al Hub». */
   $("b-anillo-ble").onclick = function () { vozConfig(); nativa({ accion: "anilloBle" }); };
-  /* Explorador del estabilizador (Juan, 11-dic-2026, su DJI Osmo Mobile 3): pantalla nativa; vozConfig deja lista la sesión para «Mandar al Hub». */
-  /* La fila sale con una app que lo sabe abrir (estado.estabilizador) y solo con el principal; se revisa al llegar cualquiera de los dos. */
-  var estabApp = false;
-  function estabFila() { $("b-estab").hidden = $("n-estab").hidden = !(estabApp && esPrincipalYa()); }
-  $("b-estab").onclick = function () { vozConfig(); nativa({ accion: "estabilizador" }); };
+  /* El estabilizador (Juan, 11-dic-2026, su DJI Osmo Mobile 3) vive en Wearables, no en Diagnóstico: «sacarlo de Diagnóstico y
+     ponerlo en Wearables». La fila sale con una app que lo sabe abrir (estado.estabilizador) y solo con el principal; se revisa
+     al llegar cualquiera de los dos. Una app que ya lo tiene en Wearables (estado.estabWear) abre su detalle (calibrar con la
+     roca, el servicio y el explorador como Avanzado); una de antes, el explorador. Con su tarjeta ya en Wearables, la fila
+     se esconde (la tarjeta abre lo mismo). vozConfig deja lista la sesión para «Mandar al Hub». */
+  var estabApp = false, estabWear = false;
+  function estabFila() {
+    var tarjeta = (AJ.wear || []).some(function (w) { return w && w.id === "estabilizador"; });
+    $("b-estab").hidden = $("n-estab").hidden = $("g-estab").hidden = !(estabApp && esPrincipalYa() && !tarjeta);
+    ajResumir();
+  }
+  $("b-estab").onclick = function () { vozConfig(); nativa(estabWear ? { accion: "dispositivos", id: "estabilizador" } : { accion: "estabilizador" }); };
   /* Dispositivos (Juan, 16-nov-2026): el anillo y los lentes, cada uno con su batería y sus ajustes; pantalla nativa. */
   $("b-dispositivos").onclick = function () { vozConfig(); nativa({ accion: "dispositivos" }); };
   /* Tarjetas de clubes (Juan, 17-nov-2026): se guardan y se muestran en la app (pantalla nativa); nada pasa por el Hub. */

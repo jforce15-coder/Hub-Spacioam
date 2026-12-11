@@ -18,9 +18,12 @@ Juan 4-dic-2026). Juan eligió en el banco cuatro fases con el sol real y que to
   AlmaFondo, la hora del aparato (sale 6:00, se pone 18:30). `?vidrio=<fase>` la fija para probar.
 - **El vidrio** (cambia la Decisión 033): `html[data-vidrio]` es la fase (amanecer · dia · atardecer · noche) o «basico».
   Siempre el vidrio líquido claro con el tinte de su fase; sobre lo claro (el día), más cuerpo, una orilla oscura finita y
-  más sombra para que resalte. La barra de arriba (la Tarjeta de la hora) y la de abajo llevan el mismo (`--vid-*`).
-- **El cielo del inicio** (`js/alma-fondo.js`): Día = el fondo base de siempre (`atardecer-difuso.jpg`); atardecer = las dos
-  fotos de Juan; amanecer y noche = su cielo pintado (`CIELO`). Al abrir, siempre el fondo base y a los 4 s el de la fase
+  más sombra para que resalte. La barra de arriba (`.ini-arriba`, con la Tarjeta de la hora sin vidrio propio al centro;
+  Menú único T8) y la de abajo llevan el mismo (`--vid-*`).
+- **El cielo del inicio** (`js/alma-fondo.js`): Día = el fondo base de siempre (`atardecer-difuso.jpg`); amanecer, atardecer
+  y noche = su cielo pintado (`CIELO`). El atardecer lleva las vetas de nubes del banco en un lienzo chico estirado
+  (borroso) y ya no las fotos (Juan, 11-dic-2026: «demasiado intensas y oscuras… abajo rosado-naranja, más arriba más
+  rosado, arriba azul intenso»). Al abrir, siempre el fondo base y a los 4 s el de la fase
   (el paquete de inicio sigue); después cada minuto la capa sigue su peso con un fundido de un minuto.
 - **El brillo de Alma** (cambia el paquete de inicio de sa-nav): el MISMO halo, teñido solo por `rocaHalo` con la fuente
   «fase» (la de más abajo; la expresión y el aviso quedan encima), con los 5 colores de `ROCA.halo.fases`. El Día no lo

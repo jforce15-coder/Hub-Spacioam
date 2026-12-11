@@ -12,7 +12,7 @@
 <!-- Inicio de la app de Alma (iPhone y iPad): el atardecer muy difuminado de fondo y Alma grande al centro, igual que
      la voz de las web apps. Empieza quieta; al tocarla (o Chat) abre la conversación. Terminar la deja quieta otra vez.
      Sin sesión: la entrada de la app (Face ID, Google o correo), con Alma arriba. -->
-<script src="../js/alma-fondo.js?v=2026-12-11-fase-dia"></script>
+<script src="../js/alma-fondo.js?v=2026-12-12-atardecer-pintado"></script>
 <style>
   :root {
     color-scheme: light;
@@ -1572,15 +1572,16 @@
      teléfono, el iPad y la computadora: solo la escala (--ini-k; Decisión 030). Se aparta, y no recibe el dedo, con Alma
      despierta (html.san-ocupada), la roca minimizada, las esferas, la ventana del GIF y con el Tablero abierto. Va encima de
      la capa de Alma (z-index 892, como la barra: con 30 quedaba debajo de su fondo). Lo revisa .github/tarjeta-hora.js. ── */
-  #tb-hora { position: fixed; left: 0; right: 0; top: max(64px, calc(env(safe-area-inset-top) + 34px)); z-index: 892; display: flex; justify-content: center; pointer-events: none;
-    font-family: Montserrat, system-ui, sans-serif; -webkit-font-smoothing: antialiased; transition: opacity .8s ease 1.9s, visibility 0s linear 1.9s; }   /* entra cuando el saludo ya se fue */
+  #tb-hora { position: fixed; left: var(--arr-izq); right: var(--arr-der); top: calc(var(--arr-centro) - 22px * var(--ini-k)); z-index: 892; display: flex; justify-content: center; pointer-events: none;
+    font-family: Montserrat, system-ui, sans-serif; -webkit-font-smoothing: antialiased; transition: opacity .35s ease .15s, visibility 0s linear .15s; }   /* entra cuando el saludo se va: es el mismo centro de la barra */
   #tb-hora .th-caja { position: relative; transform: scale(var(--ini-k)); transform-origin: 50% 0; }
-  #tb-hora .th { display: flex; flex-wrap: nowrap; align-items: center; gap: 2px; height: 54px; box-sizing: border-box; padding: 0 7px 0 4px; border-radius: 27px; white-space: nowrap; pointer-events: auto;
-    /* el mismo vidrio que la barra de abajo (Juan, 11-dic-2026: «la barra de arriba y el menú de abajo comparten exactamente el
-       mismo fondo y características por fase»): los tokens del Vidrio del momento; la letra, la del Tablero.
+  #tb-hora .th { display: flex; flex-wrap: nowrap; align-items: center; justify-content: center; gap: 2px; height: 44px; box-sizing: border-box; padding: 0 4px; border-radius: 22px; white-space: nowrap; pointer-events: auto;
+    /* sin vidrio propio: va dentro de la barra de arriba (.ini-arriba), que lleva el mismo vidrio que el menú de abajo (Juan,
+       11-dic-2026: «la barra de arriba y el menú de abajo comparten exactamente el mismo fondo y características por fase»);
+       la letra, la del Tablero. Al irse el saludo, la hora entra con el resorte (Juan: «se transforma en la hora»).
        Decisión 035 (docs/decisiones/035-fase-del-dia.md) */
-    color: var(--tbo-tx, #2F2E2E); background: var(--vid-barra); -webkit-backdrop-filter: var(--vid-filtro); backdrop-filter: var(--vid-filtro);
-    box-shadow: inset 0 0 0 1px var(--vid-luz), var(--vid-sombra); }
+    color: var(--tbo-tx, #2F2E2E); background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none;
+    transition: transform .75s cubic-bezier(.3,1.45,.5,1), opacity .35s ease; }
   #tb-hora .th-p { flex: none; display: flex; align-items: center; height: 44px; padding: 0 6px; margin: 0; border: 0; border-radius: 22px; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer;
     -webkit-tap-highlight-color: transparent; transition: background .2s ease; }
   #tb-hora .th-p:active, #tb-hora .th-p[aria-expanded="true"] { background: var(--tbo-linea, rgba(47,46,46,.12)); }
@@ -1623,6 +1624,41 @@
   #tb-hora .th-dcl svg { width: 26px; height: 26px; }
   #tb-hora .th-dcl b { font: 300 22px/1 Montserrat, system-ui, sans-serif; letter-spacing: -.02em; }
   @media (prefers-reduced-motion: reduce) { #tb-hora .th-p, #tb-hora .th-det { transition: none; } }
+  /* ── La barra de arriba (Juan, 11-dic-2026, banco «Menú único y cielo por hora», T8): UNA sola barra de vidrio arriba en el
+     inicio, con los botones redondos fijos dentro (Archivos con su globito a la izquierda; Navegador y Ajustes a la
+     derecha) y al centro la hora (#tb-hora, la Tarjeta de la hora sin vidrio propio). El vidrio es el del menú de abajo
+     (--vid-*, la fase del día: Decisión 035). La forma no sale del ancho (Decisión 030): html[data-arriba] = «compacta»
+     (el teléfono de pie: la hora y la fecha; al tocarla crece y muestra Guatemala y el clima) o «linea» (el papel casa o el
+     aparato acostado: todo en una línea), de arribaForma(). En pantalla grande solo la escala (--ini-k). Al abrir, el
+     centro dice «Hola, <nombre>» (#hola) arribaSaludoMs() y se vuelve la hora con el resorte; con «reducir movimiento»,
+     un fundido; tocar el saludo lo salta. Lo revisa .github/tarjeta-hora.js. ── */
+  :root { --arr-boton: calc(40px * var(--ini-k)); --arr-hueco: 6px; --arr-top: max(14px, calc(env(safe-area-inset-top) + 6px)); --arr-centro: calc(var(--arr-top) + var(--arr-boton) / 2);
+    --arr-alto: calc(52px * var(--ini-k)); --arr-alto-abierta: calc(104px * var(--ini-k));
+    --arr-izq: calc(max(16px, env(safe-area-inset-left)) + var(--arr-boton) + 8px); --arr-der: calc(max(16px, env(safe-area-inset-right)) + var(--arr-boton) + 8px); }
+  body:has(#b-nav:not([hidden])) { --arr-der: calc(max(16px, env(safe-area-inset-right)) + 2 * var(--arr-boton) + 22px); }
+  .ini-arriba { position: fixed; z-index: 891; left: calc(max(16px, env(safe-area-inset-left)) - var(--arr-hueco)); right: calc(max(16px, env(safe-area-inset-right)) - var(--arr-hueco));
+    top: max(4px, calc(var(--arr-centro) - var(--arr-alto) / 2)); height: var(--arr-alto); box-sizing: border-box; border-radius: calc(var(--arr-alto) / 2); pointer-events: none;
+    background: var(--vid-barra); -webkit-backdrop-filter: var(--vid-filtro); backdrop-filter: var(--vid-filtro); box-shadow: inset 0 0 0 1px var(--vid-luz), var(--vid-sombra);
+    opacity: 0; transition: opacity .8s ease, height .6s cubic-bezier(.3,1.3,.5,1), border-radius .6s cubic-bezier(.3,1.3,.5,1), background .6s var(--vid-salida), box-shadow .6s var(--vid-salida); }
+  body:has(#b-ajustes.on) .ini-arriba { opacity: 1; }
+  html.arriba-crece .ini-arriba { height: var(--arr-alto-abierta); border-radius: calc(var(--arr-alto) / 2); }
+  html.tbo-on .ini-arriba, html:is(.tv-on, .tvb-on) .ini-arriba, body:is(.entrando, .vv-arriba) .ini-arriba { opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s linear .3s; }
+  /* los botones redondos, dentro del vidrio: sin vidrio propio (vidrio solo en la barra), en el tono de la barra */
+  :is(#b-arch, #b-nav, #b-ajustes) { background: var(--vid-tono); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 1px var(--vid-luz); color: var(--vid-tx); width: var(--arr-boton); height: var(--arr-boton); }
+  :is(#b-arch, #b-nav, #b-ajustes) svg { width: calc(20px * var(--ini-k)); height: calc(20px * var(--ini-k)); }
+  /* compacta: la hora y la fecha; Guatemala y el clima, en un segundo renglón cuando crece */
+  html[data-arriba="compacta"] #tb-hora .th { flex-wrap: wrap; height: auto; min-height: 44px; row-gap: 8px; max-width: 216px; }
+  html[data-arriba="compacta"]:not(.arriba-crece) #tb-hora :is([data-th="guate"], [data-th="clima"], .th-raya) { display: none; }
+  html[data-arriba="compacta"] #tb-hora .th-raya:not(.th-rc) { display: none; }
+  html[data-arriba="compacta"].arriba-crece #tb-hora .th-raya:first-of-type { display: block; flex-basis: 100%; height: 0; width: 0; }   /* el salto de renglón */
+  /* el saludo, en el centro de la barra (el mismo lugar de la hora) */
+  html .hola { top: calc(var(--arr-centro) - 22px * var(--ini-k)); left: var(--arr-izq); right: var(--arr-der); height: calc(44px * var(--ini-k)); display: flex; align-items: center; justify-content: center;
+    z-index: 892; font: 400 calc(24px * var(--ini-k))/1 Valky, Georgia, serif; color: var(--vid-tx); text-shadow: none; white-space: nowrap; overflow: hidden;
+    transform: translateY(6px) scale(.94); transition: opacity .5s ease, transform .75s cubic-bezier(.3,1.45,.5,1); }
+  html .hola.on { pointer-events: auto; cursor: pointer; }
+  html .hola.sale { transform: translateY(-4px) scale(.82); transition: opacity .3s ease, transform .45s cubic-bezier(.4,0,.6,1); }
+  .hola.on ~ #tb-hora .th { transform: scale(.82); opacity: 0; }
+  @media (prefers-reduced-motion: reduce) { html .hola, html .hola.sale, #tb-hora .th, .ini-arriba { transition: opacity .3s ease; transform: none; } .hola.on ~ #tb-hora .th { transform: none; } }
   .hola.on ~ #tb-hora, html:is(.tbo-on, .tv-on, .tvb-on, .bv-tema-on, [data-roca-lugar]:not([data-roca-lugar="cc"])) #tb-hora,
   html.san-ocupada #tb-hora,
   html:has(.gv.on) #tb-hora, body:is(.orbita-on, .entrando, .vv-arriba) #tb-hora { opacity: 0; visibility: hidden; transition: opacity .8s ease, visibility 0s linear .8s; }
@@ -1683,6 +1719,7 @@ window.AlmaLatido = (function () {
   window.AlmaCaja = function (el) { return !el ? null : window.AlmaFisica && AlmaFisica.caja ? AlmaFisica.caja(el) : el.getBoundingClientRect(); };
 })();
 </script>
+<div class="ini-arriba" id="ini-arriba" aria-hidden="true"></div>
 <div class="hola" id="hola" aria-live="polite"></div>
 <div id="tb-hora" aria-hidden="true"></div>
 <button type="button" class="ajustes" id="b-ajustes" data-fisica="bloque" data-material="vidrio" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -2026,7 +2063,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-loops.js?v=2026-12-11-loops"></script>
 <script src="../js/alma-bento.js?v=2026-12-11-loops"></script>
-<script src="../js/alma-tablero.js?v=2026-12-11-barra-plegada-tarjeta"></script>
+<script src="../js/alma-tablero.js?v=2026-12-12-barra-arriba"></script>
 <script src="../js/alma-tudia.js?v=2026-12-07-centromando"></script>
 <script src="../js/alma-escritorio.js?v=2026-12-11-modo-teclado"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>
@@ -3082,13 +3119,25 @@ window.SAPulso = {
      aparece en su lugar con lo demás (La apertura). */
   document.body.classList.remove("llegando"); AlmaApertura.marca("nav");
 
-  /* El saludo se va solo (fade out suave) después de unos segundos sin tocar la pantalla; tocar lo deja un rato más. */
+  /* El saludo es el centro de la barra de arriba (Juan, 11-dic-2026, T8: «al abrir, el centro dice "Hola, <nombre>" y se
+     transforma en la hora»): dura ARRIBA_SALUDO_MS y se va; la hora (#tb-hora) entra en su lugar con el resorte (el CSS de
+     .ini-arriba). Tocar el saludo lo salta. Su duración es una función (se iza: conVoz la usa antes de llegar aquí). */
   var holaT = 0;
+  function arribaSaludoMs() { return 2500; }   // ARRIBA_SALUDO_MS: lo que dura «Hola, <nombre>» (el banco: saludo_ms)
+  function holaSale() { var h = $("hola"); clearTimeout(holaT); if (!h.classList.contains("on")) return; h.classList.add("sale"); h.classList.remove("on"); }
   function holaQuieto() {
     var h = $("hola"); if (!h.classList.contains("on")) return;
-    clearTimeout(holaT); holaT = setTimeout(function () { h.classList.add("sale"); h.classList.remove("on"); }, 6000);
+    clearTimeout(holaT); holaT = setTimeout(holaSale, arribaSaludoMs());
   }
-  document.addEventListener("pointerdown", holaQuieto, { passive: true });
+  $("hola").addEventListener("click", holaSale);
+  /* La forma de la barra de arriba: «linea» en el papel casa o con el aparato acostado; «compacta» el teléfono de pie.
+     Nunca del ancho (Decisión 030): el papel del aparato y la orientación, como disposicion(W, H) del Giro. */
+  function arribaForma(papel, W, H) { return papel === "casa" || W > H ? "linea" : "compacta"; }
+  function arribaPon() {
+    var f = arribaForma(document.documentElement.getAttribute("data-aparato") || "calle", innerWidth, innerHeight);
+    if (document.documentElement.getAttribute("data-arriba") !== f) { document.documentElement.setAttribute("data-arriba", f); document.documentElement.classList.remove("arriba-crece"); }
+  }
+  arribaPon(); addEventListener("resize", arribaPon); setTimeout(arribaPon, 0);
 
   /* ── Ajustes: datos de la cuenta, Face ID y cerrar sesión ── */
   var ROLES = { admin_principal: "Administrador principal", admin_secundario: "Administrador secundario", socio: "Socio", contador: "Contador", dueno: "Dueño",
@@ -6040,7 +6089,7 @@ window.SAPulso = {
     /* el Navegador: arriba, en la fila de la campana y Ajustes, a la izquierda de Ajustes (en espejo de la Carpeta). Quieto:
        no depende del tamaño de la roca (que respira y crece con la voz) ni del saludo, y queda lejos de las órbitas de los
        pedidos y de las esferas (Juan, 19-nov-2026: «está muy cerca de las órbitas… debería estar estático»). */
-    p["b-nav"] = [Math.round((hayAj ? ra.left : W - 56) - 14 - 40), Math.round(hayAj ? ra.top : ya)];
+    p["b-nav"] = [Math.round((hayAj ? ra.left - 8 - ra.width : W - 56 - 14 - 40)), Math.round(hayAj ? ra.top : ya)];   // dentro de la barra de arriba, a 8 de Ajustes (T8)
     return L;
   }
   window.AlmaLugares = lugares;   // también lo usa confUbicar (Conferencia y Modo calle)

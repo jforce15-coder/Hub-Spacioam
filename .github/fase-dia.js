@@ -78,8 +78,8 @@ function revisarVidrio(nav, ini) {
   const err = [];
   for (const sel of [':root{--vid-barra:', ':root[data-vidrio=amanecer]{--vid-barra:', ':root[data-vidrio=atardecer]{--vid-barra:', ':root[data-vidrio=noche]{--vid-barra:', ':root[data-vidrio=basico]{--vid-barra:'])
     if (!nav.includes(sel)) err.push('js/sa-nav.js: faltan los tokens del vidrio «' + sel + '…» (un vidrio claro por fase). ' + QUE);
-  const th = regla(ini, '#tb-hora .th {'), barra = regla(ini, 'html[data-tb="b"] .tb-barra { display: flex;');
-  for (const [n, r] of [['la barra de arriba (#tb-hora .th)', th], ['la barra de abajo (.tb-barra)', barra]])
+  const th = regla(ini, '.ini-arriba {'), barra = regla(ini, 'html[data-tb="b"] .tb-barra { display: flex;');
+  for (const [n, r] of [['la barra de arriba (.ini-arriba)', th], ['la barra de abajo (.tb-barra)', barra]])
     if (!/background: var\(--vid-barra\)/.test(r) || !/backdrop-filter: var\(--vid-filtro\)/.test(r)) err.push('alma/inicio.html: ' + n + ' lleva el vidrio de la fase (var(--vid-barra), var(--vid-filtro)): arriba y abajo, el mismo. ' + QUE);
   return err;
 }

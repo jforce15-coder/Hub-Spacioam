@@ -1907,6 +1907,8 @@ window.AlmaLatido = (function () {
     <div class="grupo" id="g-diag">
       <div class="fila boton" id="b-anillo-ble" role="button" tabindex="0" hidden>Diagnóstico del anillo (Bluetooth)</div>
       <p class="nota-g" id="n-anillo-ble" hidden>Mira qué manda tu anillo por Bluetooth cuando lo tocas y mándalo al Hub. No cambia cómo funciona hoy.</p>
+      <div class="fila boton" id="b-estab" role="button" tabindex="0" hidden>Explorador del estabilizador</div>
+      <p class="nota-g" id="n-estab" hidden>Prueba si Alma puede girar tu DJI Osmo Mobile 3 por Bluetooth (cierra antes la app Mimo) y manda lo que vio al Hub.</p>
       <p class="nota-g" id="d-anillo" hidden></p>
     </div>
     </div>
@@ -3171,6 +3173,7 @@ window.SAPulso = {
     $("p-tel-f").hidden = !p.tel; $("p-tel").textContent = p.tel;
     /* Health (anillo, ritmo cardíaco, pasos): solo el administrador principal. */
     $("p-health-f").hidden = !Object.keys(p.apps).some(function (k) { return p.apps[k] === "admin_principal"; });
+    estabFila();   // el perfil puede llegar después que el estado de la app
     /* Reportes (7-dic-2026): lleva a Centro de mando › Reportes (Gasto de Alma, Cupos, llamadas…); solo el principal, el Hub lo vuelve a comprobar. */
     $("p-reportes-f").hidden = $("p-health-f").hidden;
     $("p-aprendio-f").hidden = $("p-health-f").hidden;   // las recetas de Alma (alma/aprendio.html): solo el principal
@@ -3340,6 +3343,7 @@ window.SAPulso = {
         $("t-alice").hidden = $("g-alice").hidden = !e.alice;   // solo una app que sabe abrir el Modo Alice (alma-app ModoAlice.swift, #988)
         $("g-tarjetas").hidden = !e.tarjetas;   // solo una app que sabe abrir Tarjetas de clubes (alma-app TarjetasClub.swift)   // solo una app que sabe abrir la pantalla Dispositivos (Dispositivos.swift)
         $("b-anillo-ble").hidden = $("n-anillo-ble").hidden = !e.diagBle;   // solo una app que sabe abrir el diagnóstico (DiagnosticoAnillo.swift)
+        estabApp = !!e.estabilizador; estabFila();   // Explorador del estabilizador (alma-app Estabilizador.swift): solo el principal
         $("b-probar").textContent = e.estado === "hablando" || e.estado === "conectando" ? "Pausar" : "Probar ahora";
         /* Diagnóstico: qué pasó la última vez (sirve para ver dónde se queda con el teléfono bloqueado) */
         var d = [];
@@ -3765,6 +3769,11 @@ window.SAPulso = {
   $("b-probar").onclick = function () { vozConfig(); nativa({ accion: "voz", que: "alternar" }); };
   /* Diagnóstico del anillo (Bluetooth), ticket #29 paso 1: la app abre su pantalla nativa; vozConfig deja lista la sesión para «Mandar al Hub». */
   $("b-anillo-ble").onclick = function () { vozConfig(); nativa({ accion: "anilloBle" }); };
+  /* Explorador del estabilizador (Juan, 11-dic-2026, su DJI Osmo Mobile 3): pantalla nativa; vozConfig deja lista la sesión para «Mandar al Hub». */
+  /* La fila sale con una app que lo sabe abrir (estado.estabilizador) y solo con el principal; se revisa al llegar cualquiera de los dos. */
+  var estabApp = false;
+  function estabFila() { $("b-estab").hidden = $("n-estab").hidden = !(estabApp && esPrincipalYa()); }
+  $("b-estab").onclick = function () { vozConfig(); nativa({ accion: "estabilizador" }); };
   /* Dispositivos (Juan, 16-nov-2026): el anillo y los lentes, cada uno con su batería y sus ajustes; pantalla nativa. */
   $("b-dispositivos").onclick = function () { vozConfig(); nativa({ accion: "dispositivos" }); };
   /* Tarjetas de clubes (Juan, 17-nov-2026): se guardan y se muestran en la app (pantalla nativa); nada pasa por el Hub. */

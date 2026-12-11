@@ -19,7 +19,8 @@
         vez que toco una opción»). Salvo la roca de verdad (Juan, 7-dic-2026: «Alma está como estática en esta pantalla»): se
         ve en su hueco junto a Atrás (sin taparlo), encima, se mueve con lo que dice Alma, un toque llega a la prueba, se
         arrastra a otro lugar libre y, soltada sobre Atrás, no se queda ahí; al salir deja el hueco y vuelve a su lugar;
-     8. el tope de .github/prueba-liviana.js deja pasar una prueba liviana y atrapa una pesada (vidrio y una sombra gigante).
+     8. el tope de .github/prueba-liviana.js deja pasar una prueba liviana y atrapa una pesada (vidrio, una sombra gigante y
+        temporizadores y bucles que deja andando un botón del banco, 11-dic-2026).
    Necesita playwright (npm i playwright; npx playwright install chromium). La corren los bots al unir (bots-prueba.yml) y a
    mano: node .github/armazon-prueba-navegador.js */
 const fs = require('fs'), path = require('path'), os = require('os'), http = require('http');
@@ -336,8 +337,13 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
   /* La sombra que crece con la altura (el tablero, 5-dic-2026): al tocar B la tarjeta «cae» desde 900 px y su sombra mide miles */
   const SOMBRA = BANCO.replace('</style>', '.cae{width:160px;height:90px;border-radius:20px;background:rgba(255,255,255,.6);backdrop-filter:blur(8px)}</style>').replace('<div class="tel" id="tel"></div>', '<div class="tel" id="tel"><div class="cae" id="cae"></div></div>')
     .replace('</script></body>', "document.querySelectorAll('[data-f]').forEach(function(b){b.addEventListener('click',function(){var t0=performance.now();(function f(t){var a=Math.max(0,900*(1-(t-t0)/1500));var c=document.getElementById('cae');c.style.translate='0 '+(-a)+'px';c.style.boxShadow='0 '+(20+a*1.8)+'px '+(40+a*2.6)+'px -28px rgba(0,0,0,.6)';if(a>0)requestAnimationFrame(f)})(t0)})});</script></body>");
+  /* Lo pesado detrás de un botón del banco que NO es opción del guion (Juan, 11-dic-2026: «Tablero oficial: el teléfono
+     (menú)» pasaba y en el iPhone la app se apagaba): «Simular un toque» arranca temporizadores y bucles que nadie para.
+     Solo el recorrido de Juan (cada herramienta y cada botón) llega a él. */
+  const DEMOS = BANCO.replace('</script></body>', "document.getElementById('simular').addEventListener('click',function(){for(var i=0;i<5;i++){setInterval(function(){},200);(function f(){requestAnimationFrame(f)})()}});</script></body>");
   for (const [W, Hh] of [[390, 844], [820, 1180]]) {
-    const liv = await L.medir(b, BANCO, GUION, W, Hh), pes = await L.medir(b, PESADO, GUION, W, Hh), som = await L.medir(b, SOMBRA, GUION, W, Hh);
+    const liv = await L.medir(b, BANCO, GUION, W, Hh), pes = await L.medir(b, PESADO, GUION, W, Hh), som = await L.medir(b, SOMBRA, GUION, W, Hh), dem = await L.medir(b, DEMOS, GUION, W, Hh);
+    ok(!dem.pasa && dem.falla.some(x => /^temporizadores/.test(x)) && dem.falla.some(x => /^bucles/.test(x)), 'liviana ' + W + '×' + Hh + ' · 8 · lo que deja andando un botón del banco (no del guion) no pasa el tope (' + JSON.stringify(dem.max) + ' · ' + dem.toques + ' toques)');
     ok(!som.pasa && som.falla.some(x => /^capaMayor/.test(x)), 'liviana ' + W + '×' + Hh + ' · 8 · una sombra que crece con la altura en la caída no pasa el tope (' + JSON.stringify(som.max) + ')');
     ok(liv.pasa, 'liviana ' + W + '×' + Hh + ' · 8 · el banco inventado pasa el tope (' + JSON.stringify(liv.max) + (liv.falla.concat(liv.errores).join(' · ') ? ' · ' + liv.falla.concat(liv.errores).join(' · ') : '') + ')');
     ok(!pes.pasa && pes.falla.some(x => /^vidrio/.test(x)), 'liviana ' + W + '×' + Hh + ' · 8 · una prueba con 40 tarjetas de vidrio no pasa el tope (' + JSON.stringify(pes.max) + ')');

@@ -7695,6 +7695,141 @@
 })(window, document);
 })(window, document);
 
+/* El Vidrio del momento (Juan, 11-dic-2026, banco «Menú de navegación con vidrio líquido»: «una mezcla. B y C como el modo
+   de la noche y el modo del día. Y luego el A para menús de navegación en sistemas más básicos, como un Kindle, o cuando
+   estemos en modo ahorro de energía»). Una sola función decide el vidrio del menú, vidrioMomento(): «dia» (C · la Gota con
+   brillo de vidrio), «noche» (B · vidrio oscuro) o «basico» (A · vidrio claro simple: el Kindle o el ahorro de energía), y
+   lo pone en html[data-vidrio]. El CSS del inicio (.tb-barra) y del Tablero (.tbo-rail, el mismo en el teléfono y en el
+   iPad) cuelga de ahí con los tokens --vid-*; el estilo del Tablero (data-tbo-estilo) también sale de aquí. Nunca del ancho
+   de la pantalla (Decisión 030). Día y noche: la regla que ya usaba el Tablero (de la puesta al amanecer en Valencia,
+   js/alma-fondo.js); sin ella, de 19:00 a 6:00 en la hora del aparato. Ahorro: la batería en 20 % o menos sin cargar
+   (navigator.getBattery, donde exista) o html[data-ahorro="1"], que puede poner la app. ?vidrio=dia|noche|basico lo fija
+   para probarlo. Lo revisa .github/vidrio-momento.js. Decisión 033 (docs/decisiones/033-vidrio-del-momento.md) */
+(function (w, d) {
+  if (w.SAVidrio) return;
+  var h = d.documentElement, BAT = null, MODOS = /^(dia|noche|basico)$/;
+  /* los valores son los del prototipo elegido (bancos de prueba: vidrio.html), uno por momento */
+  var CSS = ":root{--vid-barra:rgba(236,231,225,.6);--vid-filtro:blur(18px) saturate(1.6);--vid-luz:rgba(255,255,255,.95);--vid-sombra:0 14px 34px -18px rgba(70,50,40,.42);" +
+    "--vid-tono:rgba(255,255,255,.62);--vid-pil:#FFFFFF;--vid-ico:rgba(62,63,63,.7);--vid-tx:#2E2D2C;--vid-ico-on:#E9826A;--vid-nom-on:#B3553E;--vid-accion:#E9826A;--vid-accion-ico:#FFFFFF;--vid-salida:cubic-bezier(.16,1,.3,1)}" +
+    ":root[data-vidrio=noche]{--vid-barra:rgba(22,20,19,.52);--vid-filtro:blur(22px) saturate(1.4);--vid-luz:rgba(255,255,255,.2);--vid-sombra:0 16px 34px -18px rgba(0,0,0,.7);" +
+    "--vid-tono:rgba(255,255,255,.07);--vid-pil:rgba(255,255,255,.16);--vid-ico:rgba(245,240,235,.7);--vid-tx:#F5F0EB;--vid-ico-on:#F2A089;--vid-nom-on:#F6B5A2}" +
+    ":root[data-vidrio=basico]{--vid-barra:rgba(255,255,255,.38);--vid-filtro:blur(22px) saturate(1.7);--vid-luz:rgba(255,255,255,.8);--vid-sombra:0 14px 32px -18px rgba(46,36,30,.42);" +
+    "--vid-tono:rgba(255,255,255,.34);--vid-pil:rgba(255,255,255,.9)}";
+  function fijo() { try { var m = /[?&]vidrio=([a-z]+)/.exec(w.location.search || ""); return m && MODOS.test(m[1]) ? m[1] : ""; } catch (e) { return ""; } }
+  function kindle() { return /Kindle|Silk\/|KFAPWI|KFTRWI|KFSUWI/.test((w.navigator && w.navigator.userAgent) || ""); }
+  function ahorro() { return h.getAttribute("data-ahorro") === "1" || !!(BAT && BAT.level <= .2 && !BAT.charging); }
+  function noche(ms) {
+    var F = w.AlmaFondo, f = new Date(ms);
+    if (F && F.puesta && F.amanecer) { var pu = +F.puesta(f), am = +F.amanecer(f); if (pu === pu && am === am) return ms < am || ms >= pu; }
+    var hr = f.getHours(); return hr >= 19 || hr < 6;
+  }
+  /* La única que decide: «dia», «noche» o «basico» (ms: otra hora, para las pruebas) */
+  function vidrioMomento(ms) {
+    var f = fijo(); if (f) return f;
+    if (kindle() || ahorro()) return "basico";
+    return noche(ms == null ? Date.now() : ms) ? "noche" : "dia";
+  }
+  function poner() {
+    var k = vidrioMomento();
+    if (h.getAttribute("data-vidrio") !== k) { h.setAttribute("data-vidrio", k); try { d.dispatchEvent(new CustomEvent("sa-vidrio", { detail: k })); } catch (e) {} }
+    return k;
+  }
+  if (!d.getElementById("sa-vidrio-css")) { var st = d.createElement("style"); st.id = "sa-vidrio-css"; st.textContent = CSS; (d.head || h).appendChild(st); }
+  poner();
+  try { if (w.navigator && w.navigator.getBattery) w.navigator.getBattery().then(function (b) { BAT = b; b.addEventListener("levelchange", poner); b.addEventListener("chargingchange", poner); poner(); }, function () {}); } catch (e) {}
+  if (w.MutationObserver) new MutationObserver(poner).observe(h, { attributes: true, attributeFilter: ["data-ahorro"] });
+  d.addEventListener("visibilitychange", function () { if (d.visibilityState === "visible") poner(); });
+  setTimeout(function () { poner(); setInterval(poner, 60000); }, 0);   // la hora cambia sola; AlmaFondo puede llegar después
+  w.SAVidrio = { momento: vidrioMomento, poner: poner };
+})(window, document);
+
+/* El encabezado píldora (Juan, 11-dic-2026, banco «Encabezado que se minimiza al escribir»: B · Píldora arriba, en todas
+   las pantallas). Al tocar un campo de texto, el encabezado de la página se esconde y deja arriba una píldora con su título;
+   tocarla, tocar fuera del campo o mandar lo devuelve. Uno para todas las páginas que cargan este archivo: el encabezado es
+   el que lleva data-sa-encabezado o, si no, el primer <header> que se ve arriba (fuera de diálogos y de la capa de Alma, que
+   tiene el suyo: el chat de la roca ya se encoge solo). Movimiento: el Motion Insignia (Decisión 029), solo alto, transform y
+   opacidad; reducir movimiento lo hace sin animar. Decisión 033 (docs/decisiones/033-vidrio-del-momento.md) */
+(function (w, d) {
+  if (w.SAEncabezado || !d.addEventListener) return;
+  var E = { cab: null, pil: null, t: 0, esp: 0 }, D = "var(--insignia-d,520ms) var(--insignia-curva,cubic-bezier(.34,1.36,.5,1))";
+  var CSS = ".sa-enc-pil{position:fixed;top:max(8px,calc(env(safe-area-inset-top,0px) + 4px));left:50%;z-index:870;height:38px;max-width:min(78vw,420px);box-sizing:border-box;display:flex;align-items:center;gap:8px;padding:0 12px 0 14px;" +
+    "border:1px solid #EEEAE6;border-radius:999px;background:#fff;color:#3E3F3F;box-shadow:0 8px 20px -10px rgba(60,45,35,.45);font:600 14px Montserrat,-apple-system,system-ui,sans-serif;white-space:nowrap;cursor:pointer;" +
+    "transform:translate(-50%,-14px) scale(.5);opacity:0;visibility:hidden;pointer-events:none;transition:transform " + D + ",opacity 180ms ease,visibility 0s linear var(--insignia-d,520ms);-webkit-tap-highlight-color:transparent}" +
+    ".sa-enc-pil span{overflow:hidden;text-overflow:ellipsis}.sa-enc-pil svg{flex:none;width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}" +
+    ".sa-enc-pil.on{transform:translate(-50%,0) scale(1);opacity:1;visibility:visible;pointer-events:auto;transition:transform " + D + " 60ms,opacity 180ms ease 60ms,visibility 0s}" +
+    ".sa-enc-fuera{height:0!important;min-height:0!important;padding-top:0!important;padding-bottom:0!important;margin-top:0!important;margin-bottom:0!important;border-top-width:0!important;border-bottom-width:0!important;opacity:0!important;overflow:hidden!important;pointer-events:none!important}" +
+    "@media (prefers-reduced-motion:reduce){.sa-enc-pil,.sa-enc-pil.on{transition:none}}";
+  function quieto() { try { return w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
+  function campo(el) {
+    if (!el || el.nodeType !== 1) return false;
+    if (el.isContentEditable) return true;
+    if (el.nodeName === "TEXTAREA") return !el.readOnly && !el.disabled;
+    if (el.nodeName !== "INPUT" || el.readOnly || el.disabled) return false;
+    return /^(text|search|email|url|tel|password|number)$/.test(String(el.type || "text").toLowerCase());
+  }
+  function fuera(el) { return !!(el.closest && el.closest("#sa-nav-root,.san-scope,[data-sa-sin-encabezado]")); }
+  /* el encabezado de la página para ese campo (null si no hay o si el campo está dentro de él) */
+  function encabezado(el) {
+    var c = d.querySelector("[data-sa-encabezado]");
+    if (!c) {
+      var caja = el.closest && el.closest("dialog,[role=dialog],[aria-modal=true]"), hs = (caja || d).querySelectorAll("header");
+      for (var i = 0; i < hs.length && !c; i++) {
+        var x = hs[i]; if (fuera(x) || (!caja && x.closest("dialog,[role=dialog],[aria-modal=true]"))) continue;
+        var r = x.getBoundingClientRect(); if (r.height < 24 || r.bottom <= 0 || r.top > 140) continue;
+        var cs = w.getComputedStyle(x); if (cs.visibility === "hidden" || cs.display === "none" || +cs.opacity === 0) continue;
+        c = x;
+      }
+    }
+    return c && !c.contains(el) ? c : null;
+  }
+  function titulo(c) {
+    var t = null; ["h1", "h2", "[class*=tit] b", "[class*=tit]", "b,strong"].some(function (q) { t = c.querySelector(q); return t && String(t.textContent || "").trim(); });
+    var s = String((t && t.textContent) || d.title || "").replace(/\s+/g, " ").trim();
+    return s.length > 42 ? s.slice(0, 41) + "…" : s;
+  }
+  function pildora() {
+    if (E.pil) return E.pil;
+    if (!d.getElementById("sa-enc-css")) { var st = d.createElement("style"); st.id = "sa-enc-css"; st.textContent = CSS; (d.head || d.documentElement).appendChild(st); }
+    var b = d.createElement("button"); b.type = "button"; b.className = "sa-enc-pil"; b.setAttribute("aria-label", "Mostrar el encabezado"); b.tabIndex = -1;
+    b.innerHTML = '<span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
+    b.addEventListener("pointerdown", function (e) { e.preventDefault(); });   // que el campo no pierda el foco antes del click
+    b.addEventListener("click", function () { mostrar(); var a = d.activeElement; if (campo(a) && a.blur) a.blur(); });
+    d.body.appendChild(b); E.pil = b; return b;
+  }
+  /* B · Píldora arriba: el encabezado se va (su alto a 0) y aparece la píldora con su título */
+  function esconder(c) {
+    if (E.cab === c) return;
+    if (E.cab) mostrar(true);
+    clearTimeout(E.t); E.cab = c;
+    var r = c.getBoundingClientRect(), mov = !quieto();
+    c.style.height = r.height + "px"; c.style.boxSizing = "border-box";
+    if (mov) { c.style.transition = "height " + D + ",padding " + D + ",margin " + D + ",opacity 200ms ease"; void c.offsetHeight; }
+    c.classList.add("sa-enc-fuera"); c.setAttribute("aria-hidden", "true");
+    var p = pildora(); p.firstChild.textContent = titulo(c); p.classList.add("on");
+  }
+  function mostrar(ya) {
+    var c = E.cab; if (!c) return; E.cab = null; clearTimeout(E.t);
+    if (E.pil) E.pil.classList.remove("on");
+    c.classList.remove("sa-enc-fuera"); c.removeAttribute("aria-hidden");
+    var limpia = function () { if (E.cab === c) return; c.style.height = c.style.transition = c.style.boxSizing = ""; };
+    if (ya || quieto()) limpia(); else E.t = setTimeout(limpia, 600);
+  }
+  d.addEventListener("focusin", function (e) {
+    var el = e.target; if (!campo(el) || fuera(el)) return;
+    clearTimeout(E.esp); var c = encabezado(el); if (c) esconder(c);
+  }, true);
+  /* tocar fuera o mandar (el campo pierde el foco): vuelve, salvo que el foco pase a otro campo */
+  d.addEventListener("focusout", function () {
+    clearTimeout(E.esp);
+    E.esp = setTimeout(function () { var a = d.activeElement; if (!(campo(a) && !fuera(a))) mostrar(); }, 140);
+  }, true);
+  /* mandar también lo devuelve (el campo puede seguir con el foco); al volver a escribir se esconde otra vez */
+  d.addEventListener("submit", function () { mostrar(); }, true);
+  d.addEventListener("keydown", function (e) { if (e.key === "Enter" && !e.shiftKey && e.target && e.target.nodeName === "INPUT" && campo(e.target)) setTimeout(mostrar, 0); }, true);
+  d.addEventListener("input", function (e) { var el = e.target; if (E.cab || !campo(el) || fuera(el)) return; var c = encabezado(el); if (c) esconder(c); }, true);
+  w.SAEncabezado = { esconder: function (el) { var c = el && el.nodeType === 1 ? (el.matches("header,[data-sa-encabezado]") ? el : encabezado(el)) : null; if (c) esconder(c); return !!c; }, mostrar: function () { mostrar(); }, abierto: function () { return !E.cab; } };
+})(window, document);
+
 /* ── Versión nueva sin cerrar la app (Juan, 4-dic-2026: «estoy viendo una versión anterior de Pendientes, notificaciones
    y pruebas») ── La app de Alma deja la página abierta por días: tirar hacia abajo solo refresca los datos y la página
    se recargaba solo si iOS la cerraba, así que Pendientes, los avisos y Pruebas seguían con el código del día en que se

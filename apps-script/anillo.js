@@ -107,10 +107,11 @@ function anilloBleTexto_(t, n) {
     .replace(/\+?\d[\d \-]{6,}\d/g, '(número)').replace(/\s+/g, ' ').trim().slice(0, n || 60);
 }
 function anilloBleUuid_(t) { return String(t == null ? '' : t).toUpperCase().replace(/[^0-9A-F-]/g, '').slice(0, 36); }
-function anilloBleHex_(t) { return String(t == null ? '' : t).toLowerCase().replace(/[^0-9a-f]/g, '').slice(0, 64); }
+function anilloBleHex_(t, n) { return String(t == null ? '' : t).toLowerCase().replace(/[^0-9a-f]/g, '').slice(0, n || 64); }
 function anilloBleNum_(t) { var n = Number(t); return isFinite(n) ? Math.round(n * 100) / 100 : 0; }
-/* Solo los campos conocidos del registro (DiagAnillo.registro en la app), cada uno limpio y con tope. */
-function anilloBleOrdenar_(d) {
+/* Solo los campos conocidos del registro (DiagAnillo.registro en la app), cada uno limpio y con tope. hexMax: 64 (el anillo)
+   o 128 (el estabilizador: su actitud mide 58 bytes). repetidos: los paquetes iguales que la app no mandó (Estab.Filtro). */
+function anilloBleOrdenar_(d, hexMax) {
   var dp = d.dispositivo || {}, vd = d.veredicto || {}, nombre = anilloBleTexto_(dp.nombre, 40);
   if (/\sdel?\s|['’]s\b/i.test(' ' + nombre + ' ')) nombre = '(nombre quitado)';
   var claves = ['solo_hid', 'propio', 'estandar', 'nada'];
@@ -128,39 +129,61 @@ function anilloBleOrdenar_(d) {
         }) };
     }),
     eventos: (Array.isArray(d.eventos) ? d.eventos : []).slice(-600).map(function (e) {
-      return { t: anilloBleNum_(e && e.t), s: anilloBleUuid_(e && e.s), c: anilloBleUuid_(e && e.c), hex: anilloBleHex_(e && e.hex) };
+      return { t: anilloBleNum_(e && e.t), s: anilloBleUuid_(e && e.s), c: anilloBleUuid_(e && e.c), hex: anilloBleHex_(e && e.hex, hexMax) };
     }),
     marcas: (Array.isArray(d.marcas) ? d.marcas : []).slice(-40).map(function (m) { return { t: anilloBleNum_(m && m.t), gesto: anilloBleTexto_(m && m.gesto, 20) }; }),
-    sin_datos: Math.max(0, Math.round(Number(d.sin_datos) || 0)), recortados: Math.max(0, Math.round(Number(d.recortados) || 0))
+    sin_datos: Math.max(0, Math.round(Number(d.sin_datos) || 0)), recortados: Math.max(0, Math.round(Number(d.recortados) || 0)),
+    repetidos: Math.max(0, Math.round(Number(d.repetidos) || 0))
   };
 }
 /* Que quepa: primero se van los datos más viejos (de a 10 %), luego los valores leídos, luego servicios. Las marcas y el
    veredicto se quedan. null si aun así no cabe. */
-function anilloBleRecortar_(r) {
+function anilloBleRecortar_(r, max) {
+  max = max || ANILLO_BLE_MAX_;
   var largo = function () { return JSON.stringify(r).length; };
-  while (largo() > ANILLO_BLE_MAX_ && r.eventos.length) { var n = Math.max(1, Math.floor(r.eventos.length / 10)); r.eventos = r.eventos.slice(n); r.recortados += n; }
-  if (largo() > ANILLO_BLE_MAX_) r.servicios.forEach(function (s) { s.car.forEach(function (c) { delete c.valor; }); });
-  while (largo() > ANILLO_BLE_MAX_ && r.servicios.length) r.servicios.pop();
-  return largo() > ANILLO_BLE_MAX_ ? null : r;
+  while (largo() > max && r.eventos.length) { var n = Math.max(1, Math.floor(r.eventos.length / 10)); r.eventos = r.eventos.slice(n); r.recortados += n; }
+  if (largo() > max) r.servicios.forEach(function (s) { s.car.forEach(function (c) { delete c.valor; }); });
+  while (largo() > max && r.servicios.length) r.servicios.pop();
+  return largo() > max ? null : r;
 }
 function anilloBleGuardar_(ses, body) { return bleDiagGuardar_(ses, body, 'ANILLO_BLE_', false); }
 /* Guarda un diagnóstico por Bluetooth (el del anillo o el del estabilizador: el mismo formato) bajo <prefijo><clave>.
    soloPrincipal: el Explorador del estabilizador es solo del administrador principal. */
-function bleDiagGuardar_(ses, body, prefijo, soloPrincipal) {
+function bleDiagGuardar_(ses, body, prefijo, soloPrincipal, tope) {
+  tope = tope || { hex: 64, max: ANILLO_BLE_MAX_ };
   var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'usuario' };
   if (soloPrincipal && !esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal.', codigo: 'no_principal' };
   var d = body && body.diagnostico; if (!d || typeof d !== 'object' || Array.isArray(d)) return { ok: false, error: 'vacio' };
   var c = CacheService.getScriptCache(), k = prefijo.toLowerCase() + Math.floor(Date.now() / 60000), n = Number(c.get(k) || 0);
   if (n > 10) return { ok: false, error: 'demasiados' };
   c.put(k, String(n + 1), 120);
-  var r = anilloBleRecortar_(anilloBleOrdenar_(d)); if (!r) return { ok: false, error: 'grande' };
-  PropertiesService.getScriptProperties().setProperty(prefijo + retClave_(adm).slice(8), JSON.stringify(r));
+  var r = anilloBleRecortar_(anilloBleOrdenar_(d, tope.hex), tope.max); if (!r) return { ok: false, error: 'grande' };
+  bleDiagEscribir_(prefijo, retClave_(adm).slice(8), JSON.stringify(r));
   return { ok: true, eventos: r.eventos.length, recortados: r.recortados };
+}
+/* Una propiedad aguanta ~9 KB: lo que no cabe va en partes de BLE_PARTE_ caracteres. <prefijo><clave> = {"partes":n} y cada
+   parte en <prefijo sin el _ final>P_<clave>_<i> (ESTAB_BLEP_…, que no empieza con ESTAB_BLE_ y no se confunde al leer).
+   Las partes que sobran del registro anterior se borran. */
+var BLE_PARTE_ = 8000;
+function bleDiagPartes_(prefijo) { return prefijo.replace(/_$/, '') + 'P_'; }
+function bleDiagEscribir_(prefijo, clave, txt) {
+  var P = PropertiesService.getScriptProperties(), pp = bleDiagPartes_(prefijo) + clave + '_', antes = 0;
+  try { antes = Number(JSON.parse(P.getProperty(prefijo + clave) || '{}').partes) || 0; } catch (e) {}
+  var n = txt.length <= BLE_PARTE_ ? 0 : Math.ceil(txt.length / BLE_PARTE_);
+  for (var i = 0; i < n; i++) P.setProperty(pp + i, txt.slice(i * BLE_PARTE_, (i + 1) * BLE_PARTE_));
+  P.setProperty(prefijo + clave, n ? JSON.stringify({ partes: n }) : txt);
+  for (var j = n; j < antes; j++) P.deleteProperty(pp + j);
 }
 function anilloBleLeer_(prefijo) {
   prefijo = prefijo || 'ANILLO_BLE_';
   var t = PropertiesService.getScriptProperties().getProperties(), r = {};
-  Object.keys(t).filter(function (k) { return k.indexOf(prefijo) === 0; }).forEach(function (k) { try { r[k.slice(prefijo.length)] = JSON.parse(t[k]); } catch (e) {} });
+  Object.keys(t).filter(function (k) { return k.indexOf(prefijo) === 0; }).forEach(function (k) {
+    try {
+      var v = JSON.parse(t[k]), clave = k.slice(prefijo.length), pp = bleDiagPartes_(prefijo) + clave + '_', txt = '';
+      if (v && typeof v.partes === 'number') { for (var i = 0; i < v.partes; i++) txt += t[pp + i] || ''; v = JSON.parse(txt); }
+      r[clave] = v;
+    } catch (e) {}
+  });
   return r;
 }
 
@@ -169,8 +192,12 @@ function anilloBleLeer_(prefijo) {
    Diagnóstico → «Explorador del estabilizador» (alma-app Estabilizador.swift; solo el administrador principal) se conecta al
    canal de DJI (FFF0: escucha FFF4, escribe FFF5), muestra lo que llega y manda los giros públicos de om-research. «Mandar
    al Hub» llega aquí (action estabilizadorBle, con la sesión) en el mismo formato que el del anillo y se guarda SOLO el
-   último por usuario en ESTAB_BLE_<clave>. El robot lo lee con «anillo» (campo estabilizador). */
-function estabBleGuardar_(ses, body) { return bleDiagGuardar_(ses, body, 'ESTAB_BLE_', true); }
+   último por usuario en ESTAB_BLE_<clave>. El robot lo lee con «anillo» (campo estabilizador).
+   Fase 1b (Juan, 11-dic-2026: en la primera prueba solo llegaron los últimos 69 paquetes y se perdieron los botones): la app
+   ya manda sin repetidos y con ±3 s alrededor de cada marca (EstabilizadorReglas.swift, Estab.registro); aquí cabe hasta
+   ESTAB_BLE_MAX_ (en partes) con el hex hasta 128 (la actitud entera). */
+var ESTAB_BLE_MAX_ = 30500;
+function estabBleGuardar_(ses, body) { return bleDiagGuardar_(ses, body, 'ESTAB_BLE_', true, { hex: 128, max: ESTAB_BLE_MAX_ }); }
 
 /* ── Lectura del anillo (Juan, 16-nov-2026, rebanada 2 del anillo) ──────────────────────────────────────────────────────
    La app de iPhone lee el anillo QRing por Bluetooth (AnilloAlma.swift: batería, pasos, ritmo, oxígeno, ajustes) y, como

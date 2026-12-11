@@ -133,6 +133,26 @@
       }
       return { fin: fin };
     },
+    /* 7 · Motion Insignia en acordeón (el Giro, Juan 11-dic-2026: «la roca guarda el menú, se lo lleva y lo despliega»;
+       Decisión 033 (docs/decisiones/033-giro-del-menu.md)): un menú se guarda en su botón uno tras otro, el más cercano
+       primero, y se despliega al revés, la punta primero, como cuando se jala. Cada uno con el resorte calmado (--resorte-d y
+       --resorte-rebote: llega, se pasa un poco y se asienta), separados por --acordeon-escalon; del pase solo se ve
+       --acordeon-pasa (lo demás se vuelve gelatina: el menú nunca se estira contra la orilla). Pura, sin tocar la página:
+       acordeon(n) → { en(modo "guarda" | "despliega", ms) → { p: [cuánto salió cada uno, 0…1, del más cercano al más
+       lejano], fin: ms desde que arrancó el último }, asienta: ms (desde ahí ya no se nota) }. Quien dibuja decide dónde va. */
+    acordeon: function (n) {
+      var D = token("--resorte-d", 420) / 1000, reb = token("--resorte-rebote", 1.04), esc = token("--acordeon-escalon", 32), pasa = token("--acordeon-pasa", .3);
+      var l = Math.log(Math.max(1.001, reb) - 1), Z = -l / Math.sqrt(Math.PI * Math.PI + l * l), OM = 4 / (Z * D), Q = Math.sqrt(1 - Z * Z), WD = OM * Q;
+      var S = function (t) { if (t <= 0) return 0; var e = Math.exp(-Z * OM * t); return 1 - e * (Math.cos(WD * t) + Z / Q * Math.sin(WD * t)); };
+      var blando = function (x) { return x <= 1 ? x : 1 + (x - 1) * pasa; };
+      n = Math.max(0, n | 0);
+      return { asienta: -Math.log(.002 * Q) / (Z * OM) * 1000, escalon: esc,
+        en: function (modo, ms) {
+          var gu = modo === "guarda", p = [], fin = Infinity;
+          for (var k = 0; k < n; k++) { var tk = ms - (gu ? k : n - 1 - k) * esc, P = blando(S(tk / 1000)); p.push(gu ? 1 - P : P); fin = Math.min(fin, tk); }
+          return { p: p, fin: fin };
+        } };
+    },
     /* 3 · sale de donde tocaste: pone --origen en el panel según dónde está el botón que lo abrió */
     desde: function (panel, boton) {
       if (!panel || !boton) return; var a = boton.getBoundingClientRect(), b = panel.getBoundingClientRect();

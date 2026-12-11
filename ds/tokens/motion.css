@@ -7,6 +7,8 @@
   --insignia-d:520ms; /* @kind other */ --insignia-pantalla-d:480ms; /* @kind other */
   --insignia-estira:.8; /* @kind other */ --insignia-rebote:1.06; /* @kind other */
   --insignia-curva:cubic-bezier(.34,1.36,.5,1); /* @kind other */
+  /* El Acordeón del Giro (Juan, 11-dic-2026; Decisión 033): el menú se guarda en la roca y se despliega uno tras otro (SAMov.acordeon) */
+  --resorte-rebote:1.04; /* @kind other */ --acordeon-escalon:32ms; /* @kind other */ --acordeon-pasa:.3; /* @kind other */
 }
 @keyframes sa-fade{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
 @keyframes sa-rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}

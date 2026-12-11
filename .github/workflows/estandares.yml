@@ -188,6 +188,12 @@ jobs:
           node .github/una-disposicion.js --prueba
           node .github/una-disposicion.js .
 
+      - name: "El Giro: de pie la barra abajo, acostado la columna a la izquierda; la roca se lleva el menú con un movimiento de la siesta (Decisión 033)"
+        # 11-dic-2026: Juan eligió la A (Acordeón) y pidió que el viaje sea, al azar, uno de los movimientos de la siesta.
+        run: |
+          node .github/giro-menu.js --prueba
+          node .github/giro-menu.js .
+
       - name: "Modo tableta o Modo escritorio por el teclado, nunca por el ancho; el anillo solo en el teléfono (Decisiones 030 y 031)"
         # 11-dic-2026: en el iPad de Juan los toques no funcionaban; el modo escritorio va solo con teclado conectado.
         run: |

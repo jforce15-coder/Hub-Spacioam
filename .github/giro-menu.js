@@ -1,0 +1,117 @@
+/* El Giro del menú (Juan, 11-dic-2026: «Horizontal: la barra pasa a ser una columna vertical a la izquierda… la roca guarda el
+   menú, se lo lleva y lo redespliega» y, sobre la A, «los movimientos que tenemos para el sleep mode… aquí debería ser lo
+   mismo… aleatoriamente, cada vez que se gire»). Decisión 033 (docs/decisiones/033-giro-del-menu.md). Sin navegador, en segundos:
+   1. disposicion(W, H) de js/alma-tablero.js: de pie la barra abajo, acostado la columna a la izquierda, en el teléfono, el
+      iPad y la computadora (una sola función, que no mira el aparato).
+   2. El CSS: acostado, el menú es una columna a la izquierda (left, de arriba abajo, «‹ Alma» arriba y la roca abajo); de pie,
+      una barra abajo (top:auto, en fila, la roca a la izquierda), también en pantalla grande.
+   3. El viaje: el Tablero le pide a la roca el Giro (SANav.escena con giro) y js/sa-nav.js lo hace con un movimiento de la
+      siesta: rocaGiroCamino elige entre ROCA.siesta.caminos, al azar y nunca el mismo dos veces seguidas, y lo dibuja
+      rocaSiestaCamino (ningún motor nuevo). Los números van en ROCA.giro (ds/tokens/roca.json).
+   4. El menú se guarda y se despliega con SAMov.acordeon (ds/movimiento.js, Motion Insignia) y sus tokens; con «reducir
+      movimiento» o con Alma ocupada no hay viaje.
+   node .github/giro-menu.js [raíz]      node .github/giro-menu.js --prueba   (los casos que debe atrapar) */
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const PRUEBA = process.argv.includes('--prueba');
+const R = process.argv.slice(2).find((a) => !a.startsWith('--')) || path.join(__dirname, '..');
+let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
+const QUE = 'Decisión 033 (docs/decisiones/033-giro-del-menu.md)';
+
+function fn(src, nombre) {   // la función entera: en una línea, o hasta su «}» con la sangría de la función
+  const m = new RegExp('\\n  function ' + nombre + '\\([^)]*\\) \\{[^\\n]*\\}\\n').exec(src) || new RegExp('\\n  function ' + nombre + '\\([^)]*\\) \\{\\n[\\s\\S]*?\\n  \\}\\n').exec(src); return m ? m[0] : ''; }
+function regla(tab, sel) { const m = new RegExp('"' + sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\{([^}]*)\\}').exec(tab); return m ? m[1] : ''; }
+
+/* 1 · la disposición */
+function revisarDisposicion(tab) {
+  const err = [], f = fn(tab, 'disposicion');
+  if (!f) return ['falta function disposicion(W, H) en js/alma-tablero.js: de pie o acostado lo decide una sola función. ' + QUE];
+  if (/userAgent|maxTouchPoints|navigator|cabe\(|\btel\b/.test(f)) return ['disposicion(W, H) no mira el aparato: de pie o acostado vale igual en el teléfono, el iPad y la computadora. ' + QUE];
+  const cx = {}; try { vm.runInNewContext(f + '\nthis.d = disposicion;', cx); } catch (e) { return ['disposicion() no corre: ' + e.message]; }
+  [[390, 844, 'abajo', 'teléfono de pie'], [844, 390, 'lado', 'teléfono acostado'], [1024, 1366, 'abajo', 'iPad de pie'], [1366, 1024, 'lado', 'iPad acostado'],
+    [820, 1180, 'abajo', 'iPad chico de pie'], [1440, 900, 'lado', 'computadora'], [700, 1000, 'abajo', 'ventana de pie']].forEach(([W, H, e, n]) => {
+    const r = cx.d(W, H); if (r !== e) err.push(`disposicion(${W}, ${H}) (${n}) debe ser «${e}» y dio «${r}»: acostado la columna a la izquierda, de pie la barra abajo. ${QUE}`);
+  });
+  return err;
+}
+/* 2 · el CSS de cada disposición */
+function revisarCss(tab) {
+  const err = [], base = regla(tab, '.tbo-rail'), telLado = regla(tab, '.tbo-tel.tbo-lado .tbo-rail'), granAbajo = regla(tab, '.tbo.tbo-abajo:not(.tbo-tel) .tbo-rail'), telAbajo = regla(tab, '.tbo-tel .tbo-rail');
+  if (!/(^|;)left:/.test(base) || !/flex-direction:column/.test(base) || /(^|;)right:/.test(base)) err.push('.tbo-rail (pantalla grande acostada): una columna a la izquierda (left y flex-direction:column, sin right). ' + QUE);
+  if (!telLado || !/(^|;)left:/.test(telLado) || !/right:auto/.test(telLado) || !/flex-direction:column-reverse/.test(telLado) || !/width:64px/.test(telLado))
+    err.push('.tbo-tel.tbo-lado .tbo-rail (teléfono acostado): una columna de 64 a la izquierda (left, right:auto, flex-direction:column-reverse: la roca abajo, «‹ Alma» arriba). ' + QUE);
+  if (!/flex-direction:column-reverse/.test(regla(tab, '.tbo-tel.tbo-lado .tbo-tira')) || !/overflow-y:auto/.test(regla(tab, '.tbo-tel.tbo-lado .tbo-tira')))
+    err.push('.tbo-tel.tbo-lado .tbo-tira: los íconos de abajo hacia arriba (column-reverse) y se deslizan de arriba abajo (overflow-y:auto). ' + QUE);
+  if (!/top:auto/.test(telAbajo) || !/flex-direction:row/.test(telAbajo)) err.push('.tbo-tel .tbo-rail (teléfono de pie): la barra abajo, en fila. ' + QUE);
+  if (!granAbajo || !/top:auto/.test(granAbajo) || !/flex-direction:row/.test(granAbajo)) err.push('.tbo.tbo-abajo:not(.tbo-tel) .tbo-rail (pantalla grande de pie): la barra abajo, en fila, como en el teléfono. ' + QUE);
+  if (!/"html\.tbo-girando \.tbo-rail\{visibility:hidden\}"/.test(tab)) err.push('mientras gira, el menú de verdad no se ve (html.tbo-girando .tbo-rail{visibility:hidden}): lo dibuja el títere. ' + QUE);
+  return err;
+}
+/* 3 · el viaje con la siesta */
+function revisarViaje(tab, nav, roca) {
+  const err = [], g = fn(tab, 'giro');
+  if (!g) return ['falta function giro() en js/alma-tablero.js. ' + QUE];
+  if (!/rocaAbajo\(\{ desde:/.test(g)) err.push('giro(): la roca viaja con rocaAbajo({ desde, espera, llega }) (SANav.escena con giro). ' + QUE);
+  if (!/giro: true/.test(fn(tab, 'rocaAbajo'))) err.push('rocaAbajo(giro) le pide a la roca el Giro (SANav.escena({ …, giro: true })). ' + QUE);
+  if (!/RM \|\|/.test(g) || !/SANav\.libre\(\)/.test(g)) err.push('giro(): con «reducir movimiento» (RM) o con Alma ocupada (SANav.libre) no hay viaje. ' + QUE);
+  if (!/SAMov\.acordeon\(/.test(tab)) err.push('el menú se guarda y se despliega con SAMov.acordeon (ds/movimiento.js), no con un movimiento propio. ' + QUE);
+  if (/requestAnimationFrame\(/.test(g) || /setInterval\(/.test(g)) err.push('giro() corre en el único bucle del Tablero (tarea), sin requestAnimationFrame ni setInterval propios. ' + QUE);
+  const pg = fn(nav, 'piedraGiro'), ga = fn(nav, 'giroArmar');
+  if (!pg || !/rocaGiroCamino\(GIRO\.antes, ST,/.test(pg)) err.push('js/sa-nav.js: piedraGiro elige el movimiento con rocaGiroCamino(GIRO.antes, ST, …) (ST = ROCA.siesta). ' + QUE);
+  if (!ga || !/rocaSiestaCamino\(gg\.cam,/.test(ga)) err.push('js/sa-nav.js: el viaje del Giro lo dibuja rocaSiestaCamino (el de la siesta), no un motor nuevo. ' + QUE);
+  if (!/ROCA\.giro/.test(ga) || !roca.giro || !(roca.giro.min_ms > 0) || !(roca.giro.max_ms >= roca.giro.min_ms)) err.push('los números del Giro van en ROCA.giro (min_ms, max_ms) de ds/tokens/roca.json. ' + QUE);
+  if (!/if \(og && !RM && !AL\.on && !stoneDrag && !dragging\) return piedraGiro\(og, tn\);/.test(nav)) err.push('js/sa-nav.js escena(): el Giro solo sin «reducir movimiento», llamada ni arrastre (if (og && !RM && !AL.on && !stoneDrag && !dragging) return piedraGiro(og, tn);). ' + QUE);
+  const f = fn(nav, 'rocaGiroCamino');
+  if (!f) { err.push('falta function rocaGiroCamino(antes, T, azar) en js/sa-nav.js. ' + QUE); return err; }
+  const cx = {}; vm.runInNewContext(f + '\nthis.f = rocaGiroCamino;', cx);
+  const L = Object.keys((roca.siesta && roca.siesta.caminos) || {}), vistos = {}; let antes = null, repite = 0, fuera = 0, a = 12345;
+  const azar = () => { a = (a * 1103515245 + 12345) % 2147483648; return a / 2147483648; };
+  for (let i = 0; i < 600; i++) { const c = cx.f(antes, roca.siesta, azar); if (c === antes) repite++; if (L.indexOf(c) < 0) fuera++; vistos[c] = 1; antes = c; }
+  if (L.length < 2) err.push('ROCA.siesta.caminos necesita al menos 2 movimientos para que el Giro varíe');
+  if (fuera) err.push(`rocaGiroCamino eligió ${fuera} veces algo que no es un movimiento de la siesta (${L.join(', ')}). ${QUE}`);
+  if (repite) err.push(`rocaGiroCamino repitió el mismo movimiento dos veces seguidas ${repite} veces. ${QUE}`);
+  if (Object.keys(vistos).length !== L.length) err.push(`rocaGiroCamino no usa todos los movimientos de la siesta (usó ${Object.keys(vistos).join(', ')}). ${QUE}`);
+  return err;
+}
+/* 4 · el acordeón */
+function revisarAcordeon(mjs, tok) {
+  const err = [], m = /\n    acordeon: function \(n\) \{[\s\S]*?\n    \},\n/.exec(mjs);
+  if (!m) return ['falta SAMov.acordeon(n) en ds/movimiento.js (el menú que se guarda en la roca y se despliega). ' + QUE];
+  ['--resorte-d', '--resorte-rebote', '--acordeon-escalon', '--acordeon-pasa'].forEach((t) => { if (m[0].indexOf('"' + t + '"') < 0) err.push('SAMov.acordeon lee ' + t + ' (token)'); });
+  ['--resorte-rebote', '--acordeon-escalon', '--acordeon-pasa'].forEach((t) => { if (!new RegExp(t + '\\s*:').test(tok)) err.push('ds/tokens/motion.css define ' + t); });
+  const cx = { w: {} }; vm.runInNewContext('var token = function (n, d) { return d; };\nthis.A = ({' + m[0].replace(/,\n$/, '\n') + '}).acordeon;', cx);
+  const A = cx.A(5), g0 = A.en('guarda', 0), d0 = A.en('despliega', 0), gF = A.en('guarda', A.asienta * 3), dF = A.en('despliega', A.asienta * 3), g1 = A.en('guarda', 80);
+  if (!(g0.p.every((p) => p === 1) && d0.p.every((p) => p === 0))) err.push('SAMov.acordeon: guardar empieza con todo afuera (1) y desplegar con todo adentro (0)');
+  if (!(gF.p.every((p) => Math.abs(p) < .01) && dF.p.every((p) => Math.abs(p - 1) < .01))) err.push('SAMov.acordeon: al final todo queda guardado (0) o desplegado (1)');
+  if (!(g1.p[0] < g1.p[4])) err.push('SAMov.acordeon: al guardar, el más cercano a la roca entra primero');
+  const d1 = A.en('despliega', 80); if (!(d1.p[4] > d1.p[0])) err.push('SAMov.acordeon: al desplegar, la punta sale primero (como cuando se jala)');
+  let mx = 0; for (let t = 0; t < A.asienta * 2; t += 8) mx = Math.max(mx, ...A.en('despliega', t).p); if (mx > 1.03) err.push('SAMov.acordeon: el pase del resorte se ve como mucho un 3 % (salió ' + Math.round((mx - 1) * 1000) / 10 + ' %)');
+  return err;
+}
+
+if (PRUEBA) {
+  const bien = '\n  function disposicion(W, H) { return W > H ? "lado" : "abajo"; }\n';
+  ok(!revisarDisposicion(bien).length, 'prueba · la disposición por alto contra ancho pasa');
+  ok(revisarDisposicion('\n  function disposicion(W, H) { return W >= 900 ? "lado" : "abajo"; }\n').length > 0, 'prueba · decidir por el ancho (el iPad de pie con la columna) falla');
+  ok(revisarDisposicion('\n  function disposicion(W, H) { return /iPhone/.test(navigator.userAgent) && W > H ? "lado" : "abajo"; }\n').some((e) => /no mira el aparato/.test(e)), 'prueba · solo en el teléfono falla');
+  const cssMal = '".tbo-rail{position:absolute;left:14px;flex-direction:column}","html.tbo-girando .tbo-rail{visibility:hidden}",".tbo-tel .tbo-rail{top:auto;flex-direction:row}",".tbo-tel.tbo-lado .tbo-rail{bottom:8px;height:64px;flex-direction:row}"';
+  ok(revisarCss(cssMal).some((e) => /teléfono acostado/.test(e)), 'prueba · el teléfono acostado con la barra abajo falla');
+  const nav = '\n  function rocaGiroCamino(antes, T, azar) { return "brincos"; }\n';
+  const roca = { giro: { min_ms: 1, max_ms: 2 }, siesta: { caminos: { brincos: {}, bordes: {}, libre: {} } } };
+  ok(revisarViaje('\n  function giro() {\n    x();\n  }\n', nav, roca).some((e) => /dos veces seguidas/.test(e)), 'prueba · el mismo movimiento en cada giro falla');
+  const nav2 = '\n  function rocaGiroCamino(antes, T, azar) { var L = ["volar", "girar"]; return L[Math.floor(azar() * 2)]; }\n';
+  ok(revisarViaje('\n  function giro() {\n    x();\n  }\n', nav2, roca).some((e) => /no es un movimiento de la siesta/.test(e)), 'prueba · un movimiento que no es de la siesta falla');
+  if (fallo) process.exit(1); console.log('Todo bien.'); process.exit(0);
+}
+
+const leer = (f) => fs.readFileSync(path.join(R, f), 'utf8');
+const TAB = leer('js/alma-tablero.js'), NAV = leer('js/sa-nav.js'), MJS = leer('ds/movimiento.js'), TOK = leer('ds/tokens/motion.css'), ROCA = JSON.parse(leer('ds/tokens/roca.json'));
+const e1 = revisarDisposicion(TAB); e1.forEach((e) => console.log('::error::js/alma-tablero.js: ' + e));
+ok(!e1.length, '1 · disposicion(W, H): de pie la barra abajo, acostado la columna a la izquierda (teléfono, iPad y computadora)');
+const e2 = revisarCss(TAB); e2.forEach((e) => console.log('::error::js/alma-tablero.js: ' + e));
+ok(!e2.length, '2 · acostado el menú es una columna a la izquierda con la roca abajo; de pie, la barra abajo con la roca a la izquierda');
+const e3 = revisarViaje(TAB, NAV, ROCA); e3.forEach((e) => console.log('::error::' + e));
+ok(!e3.length, '3 · al girar, la roca se lleva el menú con un movimiento de la siesta al azar (' + Object.keys(ROCA.siesta.caminos).join(', ') + '), nunca el mismo dos veces seguidas');
+const e4 = revisarAcordeon(MJS, TOK); e4.forEach((e) => console.log('::error::ds/movimiento.js: ' + e));
+ok(!e4.length, '4 · el menú se guarda y se despliega en acordeón (SAMov.acordeon, con sus tokens)');
+if (fallo) process.exit(1);
+console.log('Todo bien.');

@@ -3287,13 +3287,11 @@
        menú abierto ...... ↑↓ marcan una opción (dan la vuelta, no salen) · 2 toques: abre sus opciones o entra · 1 toque: cierra
        opciones abiertas . ↑↓ marcan (dan la vuelta) · 2 toques: abre la marcada · 1 toque: vuelve a la barra
        Alma minimizada ... deslizar ↑: al centro (luego ↑↓ la mueven) · 1 toque: al centro · 2 toques: termina
-       Alma al centro .... deslizar ↓: termina · deslizar ↑: se minimiza arriba · 1 toque: pausa el micrófono */
+       Alma al centro .... deslizar ↓: termina · deslizar ↑: se minimiza arriba · 1 toque: pausa el micrófono (como mucho 30 s) */
   var RING = { pt: null, prev: [], taps: 0, tT: null, on: false, aprender: false };
   function anilloCargar() { try { var v = JSON.parse(localStorage.getItem("sa_anillo") || "null"); if (v && v.fx >= 0 && v.fy >= 0) RING.pt = v; } catch (x) {} }
   function anilloPunto() { return RING.pt ? { x: RING.pt.fx * VW(), y: RING.pt.fy * VH() } : null; }
   function anilloEs(t) { var p = anilloPunto(); return !!p && Math.abs(t.clientX - p.x) <= 4 && Math.abs(t.clientY - p.y) <= 4; }
-  /* Al deslizar, el anillo empieza en la misma columna exacta pero puede caer unos píxeles más arriba o abajo. */
-  function anilloInicio(t) { var p = anilloPunto(); return !!p && Math.abs(t.clientX - p.x) <= 1.5 && Math.abs(t.clientY - p.y) <= 40; }
   /* Recorrido de las 8 posiciones con el anillo, como lo pensó Juan: «arriba» sube por los lados y en el borde de arriba
      va y viene entre el centro y la esquina izquierda; «abajo» baja por los lados y en el borde de abajo va y viene entre
      el centro y la esquina derecha. Ej.: esquina sup. derecha ↑ centro sup. ↑ esquina sup. izq.; ahí ↓ baja y ↑ vuelve
@@ -3360,6 +3358,13 @@
     if (st.S === 4) { setS(2); anilloFocoInicial(); return; }
     setS(1); anilloFoco(-1);
   }
+  /* La pausa del anillo nunca queda pegada (guardia #1550): dura como mucho RING_PAUSA_MS y se abre sola; el registro de la app
+     dice qué firma la puso. Decisión 032. */
+  function anilloPausa(on, motivo) {
+    clearTimeout(RING.pausaT); RING.pausaT = null;
+    AL.mudo = !!on; if (AL.ses && AL.ses.mute) { try { AL.ses.mute(AL.mudo, motivo ? "anillo: " + motivo : ""); } catch (x) {} }
+    if (AL.mudo) RING.pausaT = setTimeout(function () { RING.pausaT = null; if (AL.on && AL.mudo) { anilloPausa(false, "se abrió sola a los " + Math.round(RING_PAUSA_MS / 1000) + " s"); status("Te escucho otra vez"); } }, RING_PAUSA_MS);
+  }
   function anilloAccion(n) {
     activity();
     /* Menú abierto con el anillo: 2 toques abren (en la barra, las opciones de adentro; en un abanico, la opción marcada),
@@ -3367,8 +3372,8 @@
     if (!AL.on && !AL.min && st.S !== 1) { if (n >= 2) { if (st.S === 2) anilloSub(); else anilloMenuEntrar(); } else anilloMenuAtras(); return; }
     if (AL.on && !AL.chat) {
       if (n !== 1) return;
-      AL.mudo = !AL.mudo; if (AL.ses && AL.ses.mute) { try { AL.ses.mute(AL.mudo); } catch (x) {} }
-      status(AL.mudo ? "Micrófono en pausa · toca el anillo para seguir" : "Te escucho"); surge(); return;
+      anilloPausa(!AL.mudo, RING.firma || "");
+      status(AL.mudo ? "Micrófono en pausa · toca el anillo para seguir (se abre sola en " + Math.round(RING_PAUSA_MS / 1000) + " s)" : "Te escucho"); surge(); return;
     }
     if (AL.on && AL.chat) { if (n === 1) almaChat(false); return; }
     if (dock.on) { onDock(n); return; }   // encajado en el editor: los mismos 1 · 2 toques que con el dedo
@@ -3388,8 +3393,21 @@
   }
   /* Firma del anillo medida en el iPhone de Juan: su «dedo» es ancho (pointer width ~93 px, radio ~47; un dedo ~24 / 12).
      Un toque baja y sube en el mismo punto; al deslizar no hay arrastre: baja en un punto y SUBE ~140 px más arriba (↑) o
-     más abajo (↓). Se reconoce por eso (o por el punto aprendido, de respaldo) y nunca llega a la página. */
-  function anilloAncho(e) { return e.pointerType === "touch" && (e.width || 0) >= 60; }
+     más abajo (↓). Se reconoce por un ancho de 80 px o más (o por el punto aprendido, solo si el toque no trae ancho de
+     dedo) y nunca llega a la página. Al deslizar, el anillo empieza en la misma columna exacta pero puede caer unos
+     píxeles más arriba o abajo (±1.5 px en x, ±40 px en y). */
+  /* Umbral de la firma (Juan, 11-dic-2026, guardia #1550: un pulgar apoyado de lleno mide 60-70 px y se tomaba como anillo:
+     la página se tragaba el toque y la llamada quedaba en pausa). El anillo mide ~93 / 47.
+     Decisión 032 (docs/decisiones/032-firma-del-anillo-y-pausa-con-limite.md). Lo revisa .github/anillo-toque.js. */
+  var RING_ANCHO = 80, RING_RADIO = 40, RING_PAUSA_MS = 30000;
+  function anilloFirma(e, p) {
+    if (!e || e.pointerType !== "touch") return "";
+    var an = e.width || 0;
+    if (an >= RING_ANCHO) return "ancho " + Math.round(an) + " px";
+    if (an > 1) return "";   // trae ancho de dedo: es un dedo, aunque caiga en el punto aprendido
+    return p && Math.abs(e.clientX - p.x) <= 1.5 && Math.abs(e.clientY - p.y) <= 40 ? "punto aprendido" : "";
+  }
+  function anilloAncho(e) { return anilloFirma(e, null).indexOf("ancho") === 0; }
   /* El anillo solo vive en el teléfono (Juan, 11-dic-2026: «En el iPad las funciones touch no están funcionando»). Su firma
      (un dedo ancho, o tres toques en el mismo píxel) se midió en el iPhone; en el iPad el mismo dedo de Juan puede medir más
      (iOS da el radio del toque según la pantalla) y en el iPad con trackpad tres clics quietos caen en el mismo píxel: la
@@ -3402,7 +3420,8 @@
     var tapa = function (e) { e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation(); };
     w.addEventListener("pointerdown", function (e) {
       if (!root || RING.aprender) return;
-      if (anilloAncho(e) || (RING.pt && e.pointerType === "touch" && anilloInicio(e))) { tapa(e); RING.dentro = true; RING.y0 = e.clientY; RING.pid = e.pointerId; }
+      var firma = anilloFirma(e, anilloPunto());
+      if (firma) { tapa(e); RING.dentro = true; RING.y0 = e.clientY; RING.pid = e.pointerId; RING.firma = firma; }
     }, true);
     w.addEventListener("pointermove", function (e) { if (RING.dentro && e.pointerId === RING.pid) tapa(e); }, true);
     ["pointerup", "pointercancel"].forEach(function (ev) {
@@ -3419,7 +3438,7 @@
     ["touchstart", "touchmove", "touchend"].forEach(function (ev) {
       d.addEventListener(ev, function (e) {
         var t = (e.changedTouches || e.touches || [])[0];
-        if (RING.dentro || (t && (t.radiusX || 0) >= 30) || Date.now() < (RING.hasta || 0)) { tapa(e); return; }
+        if (RING.dentro || (t && (t.radiusX || 0) >= RING_RADIO) || Date.now() < (RING.hasta || 0)) { tapa(e); return; }
         if (ev === "touchstart" && root && e.touches.length === 1) anilloAprende(e.touches[0]);
       }, { capture: true, passive: false });
     });
@@ -6677,7 +6696,7 @@
     if (AL.on) return;
     if (almaInstruccion()) return;
     almaBuild(); var resume = AL.min; viajeReset();
-    AL.on = true; AL.min = false; AL.chat = false; AL.mudo = false; E.ov.classList.remove("chat"); setS(1); E.core.classList.remove("alma-live"); mcapPinta();
+    AL.on = true; AL.min = false; AL.chat = false; AL.mudo = false; clearTimeout(RING.pausaT); RING.pausaT = null; E.ov.classList.remove("chat"); setS(1); E.core.classList.remove("alma-live"); mcapPinta();
     pullClear(); E.body.style.scale = ""; pullS.x = pullS.t = 0;
     var r = E.face.getBoundingClientRect();
     aX.x = aX.t = r.left + r.width / 2; aY.x = aY.t = r.top + r.height / 2; aS.x = aS.t = r.width; aSq.x = aSq.t = 0; aDX.x = aDX.t = aDY.x = aDY.t = 0;
@@ -6738,6 +6757,7 @@
   /* Cuánto hace que colgó (ms; Infinity si no ha colgado): cuándo, no cuánto dura un movimiento (rocaColgarToque, rocaColgarViaja). */
   function colgarDesde() { return AL.finT ? Date.now() - AL.finT : Infinity; }
   function almaEnd(remote) {
+    clearTimeout(RING.pausaT); RING.pausaT = null;
     AL.finT = Date.now();   // al colgar (ROCA.viajes.colgar): la roca no salta y un toque enseguida no abre nada
     V.dicho = false;   // «esto es urgente»: al colgar ya se atendió (vuelve el ritmo de siempre)
     if (AL.esc && E.ov) {
@@ -6842,7 +6862,7 @@
   function escActivar(chat) {
     if (AL.on || !almaOk()) return;
     if (!chat && almaInstruccion()) return;
-    AL.on = true; AL.chat = false; AL.mudo = false; E.ov.classList.remove("quieta", "chat");
+    AL.on = true; AL.chat = false; AL.mudo = false; clearTimeout(RING.pausaT); RING.pausaT = null; E.ov.classList.remove("quieta", "chat");
     aSq.x = 1; aSq.to(0, .5, .55); aL.to(.5, .74, .32, 1.2); aH.to(.85, .74, .32, 1.4);
     if (navigator.vibrate) try { navigator.vibrate(8); } catch (x) {}
     capQuitar(); E.cap.textContent = ""; chatVaciar();

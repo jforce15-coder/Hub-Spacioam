@@ -8,5 +8,5 @@ Cada rebanada se prueba sola. El banco de prueba de todo: pv:1qXUQn-cpxEcFjqPYYw
 - [x] T5 · El astro alrededor de Alma: ROCA.astro y astroPon (H2).
 - [ ] T6 · El menú único: una sola pieza para la barra del inicio, el riel del Tablero y las pestañas del Centro de mando, con los movimientos al azar del banco (H4).
 - [ ] T7 · El Giro del inicio con Alma: el menú se guarda en Alma, ella lo lleva y lo despliega; arregla #1558 (H5).
-- [ ] T8 · La barra de arriba única con el saludo que se vuelve la hora (H6).
+- [x] T8 · La barra de arriba única con el saludo que se vuelve la hora (H6): .ini-arriba en alma/inicio.html (arribaForma, thCrecer, arribaSaludoMs); y la corrección del atardecer pintado (js/alma-fondo.js).
 - [ ] T9 · alma-app: el brillo por fase y el astro en RocaAlma.swift, si la app dibuja el inicio con la roca nativa.

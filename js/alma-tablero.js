@@ -546,14 +546,23 @@
     ar.removeAttribute("aria-hidden"); TH.el = ar;
     TH.digV = paletas(fl, thVisible);
     [].forEach.call(ar.querySelectorAll("[data-th]"), function (b) {
-      b.addEventListener("click", function (e) { e.stopPropagation(); var k = b.getAttribute("data-th"); thAbrir(TH.abierto === k ? "" : k); });
+      b.addEventListener("click", function (e) {
+        e.stopPropagation(); var k = b.getAttribute("data-th");
+        /* la barra de arriba compacta (el teléfono de pie, T8): el primer toque la hace crecer y muestra Guatemala y el clima */
+        if (thCompacta() && !thCrece() && (k === "valencia" || k === "fecha")) { thCrecer(true); return; }
+        thAbrir(TH.abierto === k ? "" : k);
+      });
     });
-    /* tocar fuera (o Esc) cierra el detalle */
-    d.addEventListener("pointerdown", function (e) { if (TH.abierto && !ar.contains(e.target)) thAbrir(""); }, true);
-    d.addEventListener("keydown", function (e) { if (TH.abierto && e.key === "Escape") thAbrir(""); });
+    /* tocar fuera (o Esc) cierra el detalle y vuelve a achicar la barra */
+    d.addEventListener("pointerdown", function (e) { if ((TH.abierto || thCrece()) && !ar.contains(e.target)) { thAbrir(""); thCrecer(false); } }, true);
+    d.addEventListener("keydown", function (e) { if ((TH.abierto || thCrece()) && e.key === "Escape") { thAbrir(""); thCrecer(false); } });
     thClima();
     return ar;
   }
+  /* La barra de arriba (alma/inicio.html, .ini-arriba): compacta o en una línea (html[data-arriba], de arribaForma) */
+  function thCompacta() { return d.documentElement.getAttribute("data-arriba") === "compacta"; }
+  function thCrece() { return d.documentElement.classList.contains("arriba-crece"); }
+  function thCrecer(si) { d.documentElement.classList.toggle("arriba-crece", !!si); var v = TH.el && TH.el.querySelector('[data-th="valencia"]'); if (v) v.setAttribute("aria-expanded", String(!!si || TH.abierto === "valencia")); }
   function thPintar(ahora, v, g, forzar) {
     var ar = thArmar(); if (!ar) return;
     var H = hora(), q = function (s) { return ar.querySelector(s); }, pon = function (el, t) { if (el && el.textContent !== t) el.textContent = t; };
@@ -567,7 +576,7 @@
     q('[data-th="fecha"]').setAttribute("aria-label", fecha(ZV) + ". Toca para ver el día");
     q('[data-th="guate"]').setAttribute("aria-label", "Hora de Guatemala: " + H.texto(ahora, ZG) + ". Toca para ver las horas del mundo");
     if (TH.abierto && TH.abierto !== "clima") thDetalle();
-    if (TH.abierto && d.documentElement.classList.contains("san-ocupada")) thAbrir("");
+    if ((TH.abierto || thCrece()) && d.documentElement.classList.contains("san-ocupada")) { thAbrir(""); thCrecer(false); }
     /* un temporizador hasta el próximo minuto (las paletas cambian a tiempo; el latido de 15 s queda de respaldo) */
     clearTimeout(TH.tMin); TH.tMin = setTimeout(function () { relojes(false); }, 60000 - (Date.now() % 60000) + 60);
   }

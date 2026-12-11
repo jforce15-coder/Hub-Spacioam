@@ -25,14 +25,19 @@ function tableroAlmaApi_(ses, body) {
 function tableroAlmaTxt_(x, n) { return String(x == null ? '' : x).replace(/[<>&"]/g, '').replace(/\s+/g, ' ').trim().slice(0, n || 40); }
 function tableroAlmaNum_(x) { return x !== null && x !== '' && x !== undefined && isFinite(x) ? Math.round(Number(x)) : null; }
 /* El clima limpio: ciudad, grados, cielo e icono (sol · solnube · nube · lluvia), si es de día, máxima, mínima y el
-   amanecer y el anochecer en minutos del día. null si no llegó. */
+   amanecer y el anochecer en minutos del día. Para el Pronóstico de la Tarjeta de la hora del inicio (Juan, 11-dic-2026:
+   «cuando se seleccione alguno, nos muestre información sobre el clima»), también la lluvia (probabilidad de hoy, 0 a 100)
+   y las próximas horas ([[hora 0–23, grados] × 3], cada 3 horas): solo números. null si no llegó. */
 function tableroAlmaClima_() {
   var c = null;
   try { c = kpClima_(kpZonaJuan_()); } catch (e) { console.error('tablero clima: ' + e); return null; }
   if (!c || c.error || !isFinite(c.temp)) return null;
   var num = tableroAlmaNum_, txt = tableroAlmaTxt_;
   return { ciudad: txt(c.ciudad), temp: num(c.temp), cielo: txt(c.cielo), icono: /^(sol|solnube|nube|lluvia)$/.test(c.icono) ? c.icono : 'nube',
-    dia: c.dia === 0 ? 0 : 1, max: num(c.max), min: num(c.min), amanece: num(c.amanece), anochece: num(c.anochece) };
+    dia: c.dia === 0 ? 0 : 1, max: num(c.max), min: num(c.min), amanece: num(c.amanece), anochece: num(c.anochece),
+    lluvia: num(c.lluvia) === null ? null : Math.max(0, Math.min(100, num(c.lluvia))),
+    horas: (Array.isArray(c.horas) ? c.horas : []).filter(function (x) { return Array.isArray(x) && num(x[0]) !== null && num(x[0]) >= 0 && num(x[0]) < 24 && num(x[1]) !== null; })
+      .slice(0, 3).map(function (x) { return [num(x[0]), num(x[1])]; }) };
 }
 /* Hoy en Spacio: { llegadas, salidas, limpiezas (números o null si esa parte no se pudo leer), filas: [{ hora «HH:MM»,
    apto, tipo llegada|salida|limpieza|mantenimiento, tecnico (nombre de pila) }] hasta 12 }. null si no se leyó nada. */

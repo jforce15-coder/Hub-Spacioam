@@ -182,6 +182,12 @@ jobs:
         # 5-dic-2026: Juan aprobó el iPad («Así está perfecto») y eligió B para el teléfono (docs/specs/tablero-oficial.md, T1 y T2).
         run: node .github/tablero.js
 
+      - name: "Una sola disposición del inicio: el inicio y la barra iguales en el teléfono, el iPad y la computadora (Decisión 030)"
+        # 11-dic-2026: Juan pidió que el iPad sea exactamente igual que el teléfono y que todo cambio del inicio o del menú valga para los dos.
+        run: |
+          node .github/una-disposicion.js --prueba
+          node .github/una-disposicion.js .
+
       - name: "Motion Insignia: menús, selección y pantallas con la pieza única (Decisión 029)"
         # 10-dic-2026: Juan nombró el Motion Insignia de Alma.
         run: node .github/motion-insignia.js

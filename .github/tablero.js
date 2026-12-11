@@ -3,8 +3,9 @@
    Sin navegador, con dobles (corre en cada PR):
    1. Un solo tablero: alma/inicio.html carga js/alma-tablero.js; ni #tb-asoma, ni html.tbm-on, ni AlmaBento.movil o
       mostrar; js/alma-bento.js ya no arma el reposo (nunca dos tableros vivos ni un interruptor entre el viejo y el nuevo).
-   2. El botón redondo del Tablero (#tb-b-tablero, sólido) va primero en la barra de abajo (teléfono) y a la izquierda a media
-      altura (iPad y computadora); AlmaTablero lo toma al soltar el dedo. «‹ Alma», la tecla T y Esc cierran.
+   2. El botón redondo del Tablero (#tb-b-tablero, sólido) va primero en la barra de abajo, en el teléfono, el iPad y la
+      computadora (una sola disposición del inicio, Juan 11-dic-2026; .github/una-disposicion.js); AlmaTablero lo toma al
+      soltar el dedo. «‹ Alma», la tecla T y Esc cierran.
    3. El acomodo: ACOMODOS a, b y c como datos, A de fábrica. Corrido con dobles: en el iPad (1024 × 1366 y 1366 × 1024)
       una rejilla de 6 columnas y en el teléfono (390 × 844) 2 columnas; ningún bloque encima de otro ni fuera del ancho.
    4. La roca: se achica en su lugar y luego viaja (SANav.escena con su tamaño ya chico: 74 px en el iPad, 46 en el
@@ -14,8 +15,7 @@
    7. T2 · el clima: kpClima_ (sin copiarla), solo números y textos limpios; sin clima, «Sin clima por ahora».
    8. La barra del teléfono dice su nombre (Juan, 10-dic-2026): carrusel con lente y la Gota del Tablero (filtro «goo» solo
       sobre la gota, sin backdrop-filter ni will-change), en el único bucle; el iPad igual; ir() marca aria-current.
-   9. Música (#1499): abre Spotify en la app o el Tablero en Música; en el teléfono va en la franja de apps (Hub #1513) y en
-      el iPad suelta, debajo del Centro de mando.
+   9. Música (#1499): abre Spotify en la app o el Tablero en Música; va en la franja de apps (Hub #1513), en todos los tamaños.
    Con navegador (node .github/tablero.js --navegador; necesita playwright): abre el inicio a 1024 × 1366 y a 390 × 844, sin
    bento del reposo; el botón redondo abre el Tablero, la roca queda a la vista y nada la tapa; «‹ Alma» lo cierra. En el
    teléfono la gota dice «Inicio»; al deslizar a la quinta opción dice «Música» y «Inicio» se escondió.
@@ -39,9 +39,8 @@ ok(!/window\.AlmaTablero\s*=/.test(INI) && /if \(w\.AlmaTablero && w\.AlmaTabler
 
 /* 2 · el botón redondo */
 ok(/<nav class="tb-barra"[^>]*><button type="button" id="tb-b-tablero" data-fisica="bloque" data-material="solido"/.test(INI), '2 · el botón del Tablero va primero en la barra de abajo y es sólido');
-ok(/\.tb-barra #tb-b-tablero \{[^}]*width: 76px; height: 76px;[^}]*border-radius: 50%/.test(INI) &&
-  /@media \(min-width: 900px\) and \(min-height: 600px\) \{\s*\.tb-barra #tb-b-tablero \{ position: fixed; left: calc\(34px[^}]*top: calc\(72% - 64px\); width: 128px; height: 128px;/.test(INI),
-  '2 · redondo: 76 px abajo a la izquierda en el teléfono; 128 px a la izquierda, a media altura, en el iPad y la computadora');
+ok(/\.tb-barra #tb-b-tablero \{[^}]*width: calc\(76px \* var\(--ini-k\)\); height: calc\(76px \* var\(--ini-k\)\);[^}]*border-radius: 50%/.test(INI) && !/#tb-b-tablero \{[^}]*position: fixed/.test(INI),
+  '2 · redondo: 76 px abajo a la izquierda, en la barra, en todos los tamaños (en pantalla grande solo más grande, --ini-k)');
 ok(/function boton\(\) \{ return d\.getElementById\("tb-b-tablero"\); \}/.test(TAB) && /toque\(boton\(\), abrir\)/.test(TAB) && /function toque\(b, fn\)[\s\S]{0,700}"pointerup"/.test(TAB),
   '2 · AlmaTablero abre con el botón al soltar el dedo (pointerup)');
 ok(/\.tbo-volver"\)\.addEventListener\("click", function \(\) \{ cerrar\(\); \}\)/.test(TAB) && /e\.key === "t" \|\| e\.key === "T"/.test(TAB) && /e\.key === "Escape" && T\.abierto\) cerrar\(\)/.test(TAB),
@@ -109,11 +108,11 @@ for (const k of ['a', 'b', 'c']) {
   const apps = [...nav.matchAll(/data-app="([a-z]+)"/g)].map((m) => m[1]);
   ok(apps[0] === 'alice' && apps[1] === 'nav' && apps.includes('musica') && apps.includes('finanzas'),
     '2b · la franja empieza con Traducción (alice) y Navegación (nav) y trae Música y Finanzas al deslizar');
-  ok(/\.tb-apps \{ display: none; \}/.test(INI) && /@media \(max-width: 899px\), \(max-height: 599px\) \{\s*html\[data-tb="b"\] \.tb-apps \{[^}]*overflow-x: auto;[^}]*scroll-snap-type: x mandatory;/.test(INI)
-    && /\.tb-barra \.tb-apps button \{ flex: 0 0 calc\(\(100% - 8px\) \/ 2\);/.test(INI),
-    '2b · la franja solo en el teléfono, con scroll de lado y 2 apps a la vista');
-  ok(/\.tb-barra #tb-b-pend \{ flex: none; width: 60px; height: 60px;/.test(INI) && /\.tb-barra #tb-b-tablero \{ flex: none; width: 76px; height: 76px;/.test(INI),
-    '2b · en el teléfono el Tablero (76 px) es más grande que el Centro de mando (60 px)');
+  ok(/\.tb-apps \{ display: none; \}/.test(INI) && /\n  html\[data-tb="b"\] \.tb-apps \{[^}]*overflow-x: auto;[^}]*scroll-snap-type: x mandatory;/.test(INI)
+    && /\.tb-barra \.tb-apps button \{ flex: 0 0 min\(calc\(\(100% - 8px\) \/ 2\), calc\(150px \* var\(--ini-k\)\)\);/.test(INI),
+    '2b · la franja en todos los tamaños, con scroll de lado y 2 apps a la vista en el teléfono');
+  ok(/\.tb-barra #tb-b-pend \{ flex: none; width: calc\(60px \* var\(--ini-k\)\); height: calc\(60px \* var\(--ini-k\)\);/.test(INI) && /\.tb-barra #tb-b-tablero \{ flex: none; width: calc\(76px \* var\(--ini-k\)\); height: calc\(76px \* var\(--ini-k\)\);/.test(INI),
+    '2b · el Tablero (76 px) es más grande que el Centro de mando (60 px), con la misma escala en todos los tamaños');
   ok(/html\.tbo-on :is\([^)]*\.tb-apps[^)]*\) \{ visibility: hidden !important;/.test(INI), '2b · con el Tablero abierto la franja también se va');
   ok(/fr\.querySelectorAll\("button\[data-app\]"\)[\s\S]{0,200}toque\(b, /.test(INI), '2b · los botones de la franja abren con toque(): deslizar no abre nada');
 }
@@ -123,7 +122,7 @@ ok(/SANav\.escena\(\{ x: \(h\.x \+ h\.w \/ 2\) \/ W, y: \(h\.y \+ h\.h \/ 2\) \/
   '4 · la roca va al hueco del menú con su tamaño chico (74 px iPad · 46 px teléfono); SANav.escena la achica en su lugar y nunca cambia de tamaño al viajar');
 ok(/var bg = r\.querySelector\("\.san-ov-bg"\); r\.insertBefore\(T\.el, bg \? bg\.nextSibling : r\.firstChild\)/.test(TAB) && !/\.tbo\{[^}]*z-index/.test(TAB),
   '4 · el Tablero va dentro de la capa de la roca, justo encima del fondo y debajo de la roca (sin z-index propio)');
-ok(/html\.tbo-on :is\(\.ajustes, \.lado-riel, \.tb-barra, \.tb-barra button[^)]*\) \{ visibility: hidden !important; pointer-events: none !important; \}/.test(INI),
+ok(/html\.tbo-on :is\(\.ajustes, \.tb-barra, \.tb-barra button[^)]*\) \{ visibility: hidden !important; pointer-events: none !important; \}/.test(INI),
   '4 · con el Tablero abierto la barra se va con visibility (con opacity seguía recibiendo toques encima de la roca)');
 
 /* 5 · 12 horas */
@@ -176,9 +175,9 @@ ok(/"\.tbo-tira\{position:relative;display:flex;flex-direction:column;/.test(TAB
 ok(/function ir\(p, desdeBarra\)[\s\S]{0,900}aria-current/.test(TAB), '8 · ir() marca lo elegido con aria-current');
 
 /* 9 · Música (#1499) en la barra del inicio (Hub #1513) */
-ok(/accion: "spotify"/.test(INI) && /AlmaTablero\.ir\("musica"\)/.test(INI) && /toggleAttribute\("data-spotify", !!e\.spotify\)/.test(INI) && /musica: musica,/.test(INI) && /toque\(\$\("tb-b-musica"\), musica\)/.test(INI)
-  && /\.tb-barra #tb-b-musica \{ display: none; \}/.test(INI) && /data-app="musica"/.test(INI),
-  '9 · Música abre Spotify en la app o el Tablero en Música: en el teléfono desde la franja de apps, en el iPad suelta debajo del Centro de mando');
+ok(/accion: "spotify"/.test(INI) && /AlmaTablero\.ir\("musica"\)/.test(INI) && /toggleAttribute\("data-spotify", !!e\.spotify\)/.test(INI) && /musica: musica,/.test(INI)
+  && !/tb-b-musica/.test(INI) && /data-app="musica"/.test(INI),
+  '9 · Música abre Spotify en la app o el Tablero en Música, desde la franja de apps en todos los tamaños (sin botón suelto en el iPad)');
 
 if (!process.argv.includes('--navegador')) { console.log('(la parte con navegador: node .github/tablero.js --navegador)'); process.exit(fallo); }
 
@@ -229,8 +228,7 @@ if (!process.argv.includes('--navegador')) { console.log('(la parte con navegado
     {
       const m = await page.evaluate(() => { const f = document.getElementById('tb-apps'), mu = document.getElementById('tb-b-musica');
         return { f: f ? Math.round(f.getBoundingClientRect().width) : 0, mu: mu ? mu.getClientRects().length : -1 }; });
-      if (vp.width < 900) ok(m.f > 100 && m.mu === 0, `${n} · 9 · la franja de apps se ve (${m.f} px) y Música va dentro de ella, no suelta`);
-      else ok(m.f === 0 && m.mu === 1, `${n} · 9 · sin franja; Música suelta debajo del Centro de mando`);
+      ok(m.f > 100 && m.mu === -1, `${n} · 9 · la franja de apps se ve (${m.f} px) y Música va dentro de ella, no suelta (una sola disposición)`);
     }
     await page.evaluate(() => { const b = document.getElementById('tb-b-tablero'); b.dispatchEvent(new MouseEvent('click', { bubbles: true })); });
     /* 9 · el Tablero sale del botón con el Motion Insignia (SAMov.crece, Juan 10-dic-2026, #1514): la gota está a medio crecer */

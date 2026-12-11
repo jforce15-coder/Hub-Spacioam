@@ -78,3 +78,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 034 | [El Giro: de pie la barra abajo, acostado la columna a la izquierda, y la roca se lleva el menú](034-giro-del-menu.md) | vigente |
 | 035 | [La fase del día: el cielo, el vidrio, el brillo de Alma y el astro salen de una sola función](035-fase-del-dia.md) | vigente |
 | 036 | [El Hub apaga las protecciones de contenido y moderación de ElevenLabs](036-protecciones-de-contenido-apagadas.md) | vigente |
+| 037 | [Giro sin cortes: iOS no anima el giro, la página lo hace con física; y el inicio acostado del teléfono](037-giro-sin-cortes.md) | vigente |

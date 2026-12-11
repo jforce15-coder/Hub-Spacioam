@@ -35,7 +35,7 @@ de los movimientos de la siesta.
   como cuando se jala. Es del sistema de diseño: `SAMov.acordeon(n)` en `ds/movimiento.js` (Motion Insignia), con el resorte
   calmado y los tokens `--resorte-rebote`, `--acordeon-escalon` y `--acordeon-pasa` de `ds/tokens/motion.css`.
 - Mientras gira, el menú de verdad no se ve (`html.tbo-girando`) y lo dibuja un títere liviano (`.tbo-tt`: copias quietas de
-  los botones y un solo vidrio) en el único bucle del Tablero (`tarea`). Lo de adentro aparece suave en su lugar nuevo.
+  los botones y un solo vidrio) en el único bucle del Tablero (`tarea`). Lo de adentro viaja a su lugar nuevo (Decisión 037).
 - Con «reducir movimiento» o con Alma ocupada (`SANav.libre`, la llamada) no hay viaje: el menú y la roca cambian de lugar.
 - **El menú del inicio con Alma** (Juan, 11-dic-2026, banco «Menú único y cielo por hora», T6 y T7 de
   `specs/2026-12-11-menu-unico`, arregla #1558: «la roca guarda el menú, se lo lleva a su nueva esquina con un movimiento de
@@ -74,6 +74,7 @@ como ya se mueve cuando juega, y cada movimiento nuevo de la siesta entra solo.
 - No muevas el menú de verdad durante el Giro ni le pongas `requestAnimationFrame` propio: el títere y `tarea`.
 - La roca nunca cambia de tamaño mientras viaja (Una roca, un plano) y el viaje no lleva choques ni temas (`viajeLlego`).
 - Lo revisan `.github/giro-menu.js` y `.github/menu-unico.js` (en `estandares.yml`).
+- En la app, iOS ya no anima el giro de estas páginas y lo de adentro ya no se funde: cada bloque viaja (Decisión 037 (docs/decisiones/037-giro-sin-cortes.md)).
 
 ## Dónde vive
 - `js/alma-tablero.js`

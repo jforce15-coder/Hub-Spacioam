@@ -59,7 +59,8 @@
      los números que cuentan) y se apaga solo. Cada tarea devuelve true mientras sigue. ── */
   var TAREAS = [], RAF = 0;
   function tarea(fn) { TAREAS.push(fn); if (!RAF) RAF = requestAnimationFrame(bucle); }
-  function bucle(t) { RAF = 0; TAREAS = TAREAS.filter(function (f) { try { return f(t) === true; } catch (e) { return false; } }); if (TAREAS.length) RAF = requestAnimationFrame(bucle); }
+  /* una tarea que pide otra mientras corre el bucle (el Giro que avisa «listo» a la app) no se pierde: entra al cuadro siguiente */
+  function bucle(t) { RAF = 0; var ya = TAREAS; TAREAS = []; var siguen = ya.filter(function (f) { try { return f(t) === true; } catch (e) { return false; } }); TAREAS = siguen.concat(TAREAS); if (TAREAS.length && !RAF) RAF = requestAnimationFrame(bucle); }
 
   /* ── El menú (el del Kindle) ── */
   var ICO = {
@@ -361,9 +362,10 @@
     ".tbo.tbo-abajo:not(.tbo-tel) .tbo-rail .tbo-volver{order:2;width:74px;height:46px;margin:0}",
     ".tbo.tbo-abajo:not(.tbo-tel) .tbo-pantallas{left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(120px + env(safe-area-inset-bottom,0px))}",
     ".tbo.tbo-abajo:not(.tbo-tel) .tbo-rail.tbo-llega button{animation-name:tbo-arr}",
-    /* mientras gira: el menú de verdad no se ve (lo dibuja el títere, .tbo-tt) y lo de adentro aparece suave en su lugar nuevo */
+    /* mientras gira: el menú de verdad no se ve (lo dibuja el títere, .tbo-tt) */
     "html.tbo-girando .tbo-rail,html.tbo-inclina .tbo-rail{visibility:hidden}",
-    "html.tbo-girando .tbo-pantallas{animation:tbo-gira-ve var(--d-med,360ms) ease both}@keyframes tbo-gira-ve{from{opacity:0}to{opacity:1}}",
+    /* lo de adentro ya no se funde al girar: cada bloque viaja a su lugar nuevo (SAMov.flip; Decisión 037) */
+    "@keyframes tbo-gira-ve{from{opacity:0}to{opacity:1}}",
     ".tbo-rail.tbo-gira-fin .sa-menu-pil{animation:tbo-gira-ve var(--d-fast,180ms) ease both}",
     ".tbo-tt{position:absolute;inset:0;pointer-events:none;overflow:hidden}",
     ".tbo-tt-barra{position:absolute;left:0;top:0;transform-origin:0 50%;visibility:hidden}",
@@ -1047,7 +1049,7 @@
     giroFin(); xQuita(); modo(); colocar(); barraTel(); seleccion();   // la X de Alma vuelve a contar después (xEspera)
     var libreYa = !w.SANav || !SANav.libre || SANav.libre();
     if (RM || !libreYa || !w.SAMov || !SAMov.acordeon || !w.SANav || !SANav.escena || T.cfg.roca) { rocaAbajo(); GI.foto = fotoMenu(); return; }   // sin viaje
-    var a1 = angulo(), da = f0 ? (((a1 - f0.ang) % 360) + 360) % 360 : 0, dir = da === 90 ? -1 : da === 270 ? 1 : 0;
+    var da = f0 ? vuelta(f0.ang) : 0, dir = dirDe(da);
     var g0 = f0 && girarFoto(f0, dir, m), P = g0 && g0.it.length ? titere(g0) : null, yo = { P: P, P1: null, fase: P ? "guarda" : "viaje", t0: performance.now() - ya, llego: false, tope: 0 };
     GI.corre = yo; d.documentElement.classList.add("tbo-girando");
     if (P) titerePinta(P, "guarda", ya, g0.c);   // en el mismo cuadro del giro: nada salta (sigue desde donde la inclinación lo dejó)
@@ -1097,7 +1099,7 @@
     if (IN.P && IN.fu !== fu) inclinaSuelta();
     var a = angulo(), th = inclinacion(g.x, g.y, a === 90 || a === -90, K.plano_ms2);
     IN.p = Math.max(0, Math.min(1, (th - K.desde_grados) / (K.hasta_grados - K.desde_grados)));
-    if (!IN.P && IN.p > 0) { var f = fu.foto(); if (!f || !f.it.length) return; fu.gi.foto = f; IN.P = titere(f); IN.fu = fu; d.documentElement.classList.add(fu.inclina); }
+    if (!IN.P && IN.p > 0) { var f = fu.foto(); if (!f || !f.it.length) return; fu.gi.foto = f; IN.P = titere(f); IN.fu = fu; d.documentElement.classList.add(fu.inclina); contenidosFoto(); }
     if (!IN.P) return;
     IN.obj = IN.p * inclinaLargo(IN.P);
     if (!IN.corre) { IN.corre = true; IN.t = 0; tarea(inclinaPaso); }
@@ -1118,6 +1120,59 @@
     IN.P = null; IN.fu = null; IN.ms = IN.obj = IN.p = 0; d.documentElement.classList.remove("tbo-inclina", "ini-inclina");
     return ms;
   }
+
+  /* ── EL GIRO SIN CORTES (Juan, 11-dic-2026, con un video del Tablero del teléfono: «hay un corte en la animación… lo que
+     se ve en pantalla se quita y se corta y hay un gran flash… tiene que fluir. La roca se tiene que mover, los contenidos se
+     tienen que mover con físicas»). Decisión 037 (docs/decisiones/037-giro-sin-cortes.md)
+     · En la app, iOS ya no anima el giro (giraba una foto de la pantalla con el fondo lila detrás y la página aparecía de
+       golpe): antes de cambiar, la app avisa a la página (SAGiro.app({ vuelta, W, H }): la foto de lo que se ve, y la vuelta
+       de verdad del aparato), tapa el cambio con una cubierta quieta y la quita cuando la página ya pintó su primer cuadro
+       (giroListo → { accion: "giro", que: "listo" }). En el navegador, igual pero sin cubierta.
+     · Los contenidos (los bloques del Tablero abierto; en el inicio, la barra de arriba, el Centro de mando y lo de Alma)
+       viajan a su lugar nuevo desde donde estaban de verdad en el vidrio (la misma cuenta de girarFoto), girando con el
+       aparato, con el resorte del acordeón (SAMov.flip, ds/movimiento.js), en el mismo cuadro del cambio (tarea, después de
+       que cada uno acomodó lo suyo): nada desaparece ni aparece de golpe. La roca y el menú siguen con el Giro de siempre.
+     · El cielo: la app pinta su fondo con el color del cielo de la fase (SAGiro.cielo, de AlmaFondo.cielo): nunca lila ni
+       blanco detrás de lo que todavía no se pintó. ── */
+  var GC = { foto: null, W: 0, H: 0, ang: 0, tab: false, app: null, espera: false, hasta: 0, tf: 0, cielo: "" };
+  function nativa(m) { try { w.webkit.messageHandlers.alma.postMessage(m); } catch (e) {} }
+  /* la vuelta del aparato desde la foto (0, 90, 180 o 270): la que dijo la app hace un momento; si no, la de la pantalla */
+  function vuelta(ang0) { if (GC.app && performance.now() - GC.app.t < 1500) return GC.app.vuelta; return (((angulo() - ang0) % 360) + 360) % 360; }
+  function dirDe(da) { return da === 90 ? -1 : da === 270 ? 1 : 0; }
+  function contenidos() {
+    if (T.abierto && T.el) return BLOQUES.map(function (k) { return T.cards[k]; }).filter(function (el) { return el && !/(^|\s)tbo-(sin|fuera|dentro)(\s|$)/.test(el.className); });
+    return ["ini-arriba", "tb-hora", "tb-b-pend", "b-ajustes", "b-conf", "b-mudo", "b-calle"].map(function (id) { return d.getElementById(id); })
+      .concat([d.querySelector("#sa-nav-root .san-ov-ui")]).filter(function (el) { return el && !el.hidden && getComputedStyle(el).visibility !== "hidden"; });
+  }
+  function contenidosFoto(ya) {
+    var now = performance.now(); if (!w.SAMov || !SAMov.foto) return;
+    if (!ya && now < GC.hasta) { clearTimeout(GC.tf); GC.tf = setTimeout(function () { contenidosFoto(); }, GC.hasta - now + 20); return; }   // mientras viajan, la foto espera
+    var m = medidas(); GC.foto = SAMov.foto(contenidos()); GC.W = m.W; GC.H = m.H; GC.ang = angulo(); GC.tab = T.abierto;
+  }
+  function contenidosGiro() {
+    var f = GC.foto, m = medidas(); GC.foto = null; if (!f || !f.length || RM || GC.tab !== T.abierto || !w.SAMov || !SAMov.flip) return;
+    var dir = dirDe(vuelta(GC.ang)), W0 = GC.W, H0 = GC.H, A = biAlma(m);
+    var mapa = function (p) {   // donde estaba su centro en el vidrio, en la pantalla de ahora (como girarFoto)
+      var x = p.x - W0 / 2, y = p.y - H0 / 2;
+      return dir > 0 ? { x: -y + m.W / 2, y: x + m.H / 2 } : dir < 0 ? { x: y + m.W / 2, y: -x + m.H / 2 } : { x: p.x / W0 * m.W, y: p.y / H0 * m.H };
+    };
+    var n = SAMov.flip(f, { mapa: mapa, gira: dir * 90, orden: function (a, b) { return Math.hypot(a.x - A.x, a.y - A.y) - Math.hypot(b.x - A.x, b.y - A.y); } });
+    if (n) { GC.hasta = performance.now() + (SAMov.acordeon(1).asienta || 0) + n * 48; contenidosFoto(); }
+  }
+  /* la página ya pintó su primer cuadro del giro: la app quita la cubierta (dos cuadros después, en el único bucle) */
+  function giroListo() { if (!GC.espera) return; GC.espera = false; clearTimeout(GC.tl); var k = 0; tarea(function () { if (++k < 2) return true; nativa({ accion: "giro", que: "listo" }); return false; }); }
+  w.SAGiro = {
+    /* la app, antes de que iOS cambie la pantalla: { vuelta: 90 | 270 | 0 | 180, W, H } */
+    app: function (o) {
+      o = o || {}; GC.app = { vuelta: ((+o.vuelta || 0) % 360 + 360) % 360, t: performance.now() }; GC.espera = true;
+      contenidosFoto(true); biFoto(); if (T.abierto && !GI.corre) GI.foto = fotoMenu();
+      clearTimeout(GC.tl); GC.tl = setTimeout(giroListo, 900);   // si el tamaño no llega a cambiar, la cubierta se va igual
+      return true;
+    },
+    /* el color del cielo de la fase (AlmaFondo.cielo): la app pinta con él su fondo y el de la vista web */
+    cielo: function (c) { if (!/^#[0-9A-Fa-f]{6}$/.test(c || "") || c === GC.cielo) return; GC.cielo = c; nativa({ accion: "giro", que: "cielo", color: c }); },
+    estado: function () { return { foto: GC.foto ? GC.foto.length : 0, espera: GC.espera, cielo: GC.cielo, vuelta: GC.app ? GC.app.vuelta : null }; }
+  };
 
   /* ── EL MENÚ DEL INICIO (Juan, 11-dic-2026, banco «Menú único y cielo por hora», T6 y T7 de specs/2026-12-11-menu-unico:
      «la roca guarda el menú, se lo lleva a su nueva esquina con un movimiento de la siesta y lo despliega. En el inicio la roca
@@ -1194,7 +1249,7 @@
     biGiroFin(); biLugar();
     var libreYa = !w.SANav || !SANav.libre || SANav.libre(), quietaYa = !!d.querySelector("#sa-nav-root .san-ov.on.quieta");
     if (RM || !libreYa || !quietaYa || T.abierto || !f0 || d.body.classList.contains("orbita-on") || !w.SAMov || !SAMov.acordeon || !w.SANav || !SANav.escena) { biFoto(); return; }   // sin viaje
-    var a1 = angulo(), da = (((a1 - f0.ang) % 360) + 360) % 360, dir = da === 90 ? -1 : da === 270 ? 1 : 0;
+    var da = vuelta(f0.ang), dir = dirDe(da);
     var g0 = girarFoto(f0, dir, m); if (!g0.it.length) { biFoto(); return; }
     var P = titere(g0), yo = { P: P, P1: null, fase: "guarda", t0: performance.now() - ya, llego: false, tope: 0, tInicio: 0 };
     gi.corre = yo; d.documentElement.classList.add("ini-girando");
@@ -1227,7 +1282,9 @@
     nav.addEventListener("pointerup", function () { inclinaPide(); });   // iOS: el permiso del sensor, con el primer toque en el menú
     if (w.MutationObserver) new MutationObserver(function () { if (!BI.gi.corre) { BI.menu.medir(); biFoto(); } }).observe(fr, { attributes: true, subtree: true, attributeFilter: ["hidden"] });
     biLugar(); biFoto();
-    if (d.fonts && d.fonts.ready) d.fonts.ready.then(function () { if (!BI.gi.corre) { BI.menu.medir(); biFoto(); } });
+    if (d.fonts && d.fonts.ready) d.fonts.ready.then(function () { if (!BI.gi.corre) { BI.menu.medir(); biFoto(); } contenidosFoto(); });
+    /* la app: esta página hace su propio Giro (Decisión 037); con el color del cielo de la fase */
+    nativa({ accion: "giro", que: "sabe", cielo: (w.AlmaFondo && AlmaFondo.cielo && AlmaFondo.cielo()) || "" });
   }
   function biEstado() {
     return BI.menu ? { lado: BI.lado, menu: BI.menu.estado(), elegida: (BI.menu.sel() || { getAttribute: function () { return ""; } }).getAttribute("data-app") || (BI.menu.sel() && BI.menu.sel().id) || "",
@@ -1276,6 +1333,7 @@
     if (d.fonts && d.fonts.ready) d.fonts.ready.then(function () { if (T.abierto && !GI.corre) { barraTel(); GI.foto = fotoMenu(); } });
     morf(true);
     rocaAbajo(); despierta(); traer(); xEspera(); inclinaPide();
+    setTimeout(function () { if (T.abierto) contenidosFoto(); }, 900);   // la foto de los bloques del Giro, ya en su lugar
   }
   /* cerrar(true): otra cosa ya se llevó la roca (las esferas): el Tablero se va sin moverla */
   function cerrar(sinRoca) {
@@ -1284,7 +1342,7 @@
     html.classList.add("tbo-cierra");
     var fuera = function () { html.classList.remove("tbo-on", "tbo-cierra"); if (T.el) T.el.setAttribute("aria-hidden", "true"); };
     if (sinRoca === true) { if (T.morf) T.morf.fin(); fuera(); return; }
-    rocaVuelve();
+    rocaVuelve(); setTimeout(function () { if (!T.abierto) contenidosFoto(); }, 900);   // la foto del inicio para el Giro (Decisión 037)
     /* la pantalla se encoge de vuelta al botón (SAMov.crece): mientras, los bloques se desvanecen; el botón vuelve al llegar */
     html.classList.add("tbo-morf");
     morf(false, fuera);
@@ -1306,10 +1364,15 @@
       .observe(d.body, { attributes: true, attributeFilter: ["class"] });
   }
   w.addEventListener("resize", function () {
+    var m0 = medidas(), gira = !!GC.foto && disposicion(m0.W, m0.H) !== disposicion(GC.W, GC.H);
+    /* los contenidos viajan en el mismo cuadro, después de que cada uno acomodó lo suyo (los resize de la página van después de
+       este y antes de los cuadros: tarea) y la app quita su cubierta cuando ya se pintó (Decisión 037) */
+    if (gira || GC.espera) tarea(function () { if (gira) contenidosGiro(); giroListo(); return false; });
     if (BI.menu) { var mb = medidas(); if ((disposicion(mb.W, mb.H) === "lado") !== BI.lado) biGiro(); }   // el menú del inicio: su Giro
     if (T.abierto && T.el) { var m = medidas(); if (disposicion(m.W, m.H) !== (T.lado ? "lado" : "abajo")) giro(); }   // el Giro: en el mismo cuadro, sin esperar
     clearTimeout(T.rs); T.rs = setTimeout(function () {
       if (BI.menu && !BI.gi.corre) { biLugar(); biFoto(); }
+      contenidosFoto();
       if (!T.abierto) return;
       modo(); colocar(); barraTel(); seleccion(); xEspera();
       if (!GI.corre) { rocaAbajo(); GI.foto = fotoMenu(); }   // mientras gira, la roca y el menú son del Giro

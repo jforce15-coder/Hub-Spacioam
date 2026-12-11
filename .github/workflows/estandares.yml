@@ -202,6 +202,12 @@ jobs:
           node .github/giro-menu.js --prueba
           node .github/giro-menu.js .
 
+      - name: "El inicio acostado del teléfono: Alma y sus botones sin taparse en 932x430 y 844x390, con las áreas seguras (Decisión 037)"
+        # 11-dic-2026: Juan, con capturas del iPhone acostado: «una versión ADAPTADA del iPad horizontal… botones a un lado de Alma sin encimarse».
+        run: |
+          node .github/inicio-acostado.js --prueba
+          node .github/inicio-acostado.js .
+
       - name: "El menú único: el inicio, el Tablero y el Centro de mando con el mismo menú (SAMenu), y en el inicio Alma se lleva el menú al girar"
         # 11-dic-2026, specs/2026-12-11-menu-unico T6 y T7: Juan, «todavía no me has entendido el concepto del menú de navegación».
         run: |

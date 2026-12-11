@@ -15,6 +15,7 @@
       una columna a la izquierda; el Centro de mando fijo en su esquina; al girar, el menú se guarda en Alma, ELLA viaja a su
       lugar con un movimiento de la siesta (SANav.escena con giro: la vuelta con el de la ida) y lo vuelve a sacar; el mismo
       margen de inclinación.
+   7. El Giro sin cortes (Decisión 037): la app avisa, cada bloque viaja desde donde estaba, «listo», el cielo de fondo.
    node .github/giro-menu.js [raíz]      node .github/giro-menu.js --prueba   (los casos que debe atrapar) */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const PRUEBA = process.argv.includes('--prueba');
@@ -115,6 +116,29 @@ function revisarCasa(tab, ini, nav) {
   if (!/html:is\(\.ini-girando, \.ini-inclina\) \.tb-barra \.tb-apps \{ visibility: hidden; \}/.test(ini)) err.push('alma/inicio.html: mientras gira o se inclina, el menú de verdad no se ve (lo dibuja el títere) y el Centro de mando se queda. ' + QUE);
   return err;
 }
+/* 7 · el Giro sin cortes (Juan, 11-dic-2026, video del Tablero del teléfono: «hay un corte… y hay un gran flash… tiene que
+   fluir»; Decisión 037 (docs/decisiones/037-giro-sin-cortes.md)): la app avisa (SAGiro.app) y la página, en el mismo cuadro,
+   mueve cada bloque desde donde estaba (SAMov.flip, el resorte del acordeón, solo translate/rotate/scale) y avisa «listo»;
+   nada se funde ni aparece de golpe; el fondo es el cielo de la fase (AlmaFondo.cielo → SAGiro.cielo). */
+const Q37 = 'Decisión 037 (docs/decisiones/037-giro-sin-cortes.md)';
+function revisarSinCortes(tab, mjs, fondo) {
+  const err = [];
+  if (!/w\.SAGiro = \{/.test(tab) || !/app: function \(o\)/.test(tab) || !/accion: "giro", que: "listo"/.test(tab) || !/accion: "giro", que: "sabe"/.test(tab))
+    err.push('js/alma-tablero.js: SAGiro.app (el aviso de la app antes de girar), «sabe» al arrancar y «listo» cuando ya pintó el primer cuadro (la app quita la cubierta). ' + Q37);
+  if (!/if \(gira \|\| GC\.espera\) tarea\(function \(\) \{ if \(gira\) contenidosGiro\(\); giroListo\(\); return false; \}\);/.test(tab))
+    err.push('js/alma-tablero.js: al girar, los contenidos viajan en el mismo cuadro (tarea con contenidosGiro y giroListo en el resize). ' + Q37);
+  if (!/SAMov\.flip\(f, \{ mapa: mapa, gira: dir \* 90/.test(fn(tab, 'contenidosGiro'))) err.push('contenidosGiro(): cada bloque sale de donde estaba en el vidrio y gira con el aparato (SAMov.flip con mapa y gira). ' + Q37);
+  if (/tbo-girando \.tbo-pantallas\{animation/.test(tab)) err.push('js/alma-tablero.js: lo de adentro no se funde al girar (html.tbo-girando .tbo-pantallas sin animación): viaja con SAMov.flip. ' + Q37);
+  const m = /\n    flip: function \(foto, opts\) \{[\s\S]*?\n    \},\n/.exec(mjs);
+  if (!m) err.push('falta SAMov.flip(foto, opts) en ds/movimiento.js. ' + Q37);
+  else {
+    if (!/SAMov\.acordeon\(1\)/.test(m[0])) err.push('SAMov.flip usa el resorte del acordeón (SAMov.acordeon(1)), no uno propio. ' + Q37);
+    if (/transform:|requestAnimationFrame/.test(m[0]) || !/translate:/.test(m[0]) || !/rotate:/.test(m[0])) err.push('SAMov.flip mueve solo translate, rotate y scale con Web Animations (sin pisar el transform ni bucle propio). ' + Q37);
+    if (!/quieto\(\)/.test(m[0])) err.push('SAMov.flip respeta «reducir movimiento». ' + Q37);
+  }
+  if (!/function cielo\(\)/.test(fondo) || !/d\.body\.style\.backgroundColor = c/.test(fondo) || !/SAGiro\.cielo\(c\)/.test(fondo)) err.push('js/alma-fondo.js: el fondo detrás de las capas y el de la app son el cielo de la fase (cielo → body y SAGiro.cielo): nunca el lila de noche. ' + Q37);
+  return err;
+}
 /* 4 · el acordeón */
 function revisarAcordeon(mjs, tok) {
   const err = [], m = /\n    acordeon: function \(n\) \{[\s\S]*?\n    \},\n/.exec(mjs);
@@ -132,6 +156,11 @@ function revisarAcordeon(mjs, tok) {
 }
 
 if (PRUEBA) {
+  const T7 = fs.readFileSync(path.join(R, 'js/alma-tablero.js'), 'utf8'), M7 = fs.readFileSync(path.join(R, 'ds/movimiento.js'), 'utf8'), F7 = fs.readFileSync(path.join(R, 'js/alma-fondo.js'), 'utf8');
+  ok(!revisarSinCortes(T7, M7, F7).length, 'prueba · 7 · el Giro sin cortes de ahora pasa');
+  ok(revisarSinCortes(T7 + '\n"html.tbo-girando .tbo-pantallas{animation:x 1s}"', M7, F7).some((e) => /no se funde/.test(e)), 'prueba · 7 · volver a fundir lo de adentro al girar falla');
+  ok(revisarSinCortes(T7, M7.replace('translate: (x.dx * v)', 'transform: (x.dx * v)'), F7).some((e) => /solo translate/.test(e)), 'prueba · 7 · un flip que pisa el transform falla');
+  ok(revisarSinCortes(T7, M7, F7.replace('d.body.style.backgroundColor = c', 'd.body.style.color = c')).some((e) => /cielo de la fase/.test(e)), 'prueba · 7 · el fondo lila de noche falla');
   const bien = '\n  function disposicion(W, H) { return W > H ? "lado" : "abajo"; }\n';
   ok(!revisarDisposicion(bien).length, 'prueba · la disposición por alto contra ancho pasa');
   ok(revisarDisposicion('\n  function disposicion(W, H) { return W >= 900 ? "lado" : "abajo"; }\n').length > 0, 'prueba · decidir por el ancho (el iPad de pie con la columna) falla');
@@ -161,6 +190,8 @@ const e5 = revisarInclina(TAB, ROCA); e5.forEach((e) => console.log('::error::' 
 ok(!e5.length, '5 · el margen de inclinación: hasta ' + ((ROCA.giro.inclina || {}).desde_grados) + '° no pasa nada; de ahí a ' + ((ROCA.giro.inclina || {}).hasta_grados) + '° el menú se guarda al paso de la inclinación');
 const e6 = revisarCasa(TAB, leer('alma/inicio.html'), NAV); e6.forEach((e) => console.log('::error::' + e));
 ok(!e6.length, '6 · el menú del inicio: el menú único en todos los aparatos, acostado una columna a la izquierda, el Centro de mando fijo; al girar se guarda en Alma, ella viaja con un movimiento de la siesta y lo vuelve a sacar');
+const e7 = revisarSinCortes(TAB, MJS, leer('js/alma-fondo.js')); e7.forEach((e) => console.log('::error::' + e));
+ok(!e7.length, '7 · el Giro sin cortes: la app avisa, cada bloque viaja desde donde estaba con el resorte, la página dice «listo» y el fondo es el cielo de la fase');
 const e4 = revisarAcordeon(MJS, TOK); e4.forEach((e) => console.log('::error::ds/movimiento.js: ' + e));
 ok(!e4.length, '4 · el menú se guarda y se despliega en acordeón (SAMov.acordeon, con sus tokens)');
 if (fallo) process.exit(1);

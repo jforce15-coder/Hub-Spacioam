@@ -28,6 +28,10 @@
    tocar el Tablero lo abre. También: con la roca sin su reposo y sin llamada, tocar el Tablero la devuelve y abre.
    11. La franja por papel del aparato: el iPad (se presenta como Mac con pantalla táctil) pone Música primero y Navegación
    al final; el teléfono, Traducción y Navegación primero (data-aparato casa o calle).
+   12. Lectura (Juan, 12-dic-2026: «sí» a su pantalla): la tabla del menú la abre como pantalla del Tablero (solo el
+   principal); la acción «tablero_lectura» sale de la Lectura del Kindle (lecturaDoc_ y lecturaVista_, nunca otra fuente),
+   corrida con dobles: el que no es principal no ve nada, sin edición dice vacía, la misma versión no viaja, solo fotos
+   https y «Leer completo» trae el texto limpio de esa pieza.
    node .github/tablero.js [--navegador] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const R = path.join(__dirname, '..');
@@ -225,6 +229,30 @@ ok(/function ir\(p, desdeBarra\)[\s\S]{0,900}aria-current/.test(TAB), '8 · ir()
   const apps = (/\n  var APPS = \{[\s\S]*?\n  \};/.exec(TAB) || [''])[0], ab = (/\n  function abrirApp\(k, desdeMenu\) \{[\s\S]*?\n  \}\n/.exec(TAB) || [''])[0];
   ok(/musica: \{ nombre: "Música", abre: \{ pantalla: "musica" \} \}/.test(apps) && !/spotify/i.test(ab) && /if \(x\.pantalla\) \{[^\n]*abrir\(\);[^\n]*ir\(x\.pantalla/.test(ab) && !/tb-b-musica/.test(INI),
     '9 · Música abre su pantalla completa del Tablero desde los dos menús (nunca la hoja de Spotify; sin botón suelto en el iPad)');
+}
+
+/* 12 · Lectura en el Tablero: la Lectura de la semana del Kindle */
+{
+  const apps = (/\n  var APPS = \{[\s\S]*?\n  \};/.exec(TAB) || [''])[0], api = (/\nfunction tableroAlmaLecturaApi_\(ses, body\) \{[\s\S]*?\n\}\n/.exec(API) || [''])[0];
+  ok(/lectura: \{ nombre: "Lectura", abre: \{ pantalla: "lectura" \}, solo: "principal" \}/.test(apps) && /var HECHAS = \{[^}]*lectura: 1/.test(TAB) && /data-p="lectura"/.test(TAB)
+    && /hub\("tablero_lectura"/.test(TAB) && /case 'tablero_lectura': return json_\(tableroAlmaLecturaApi_\(ses, body\)\);/.test(COD),
+    '12 · Lectura abre su pantalla del Tablero desde la tabla del menú (solo el principal) y pide «tablero_lectura»');
+  ok(/lecturaVista_\(lecturaDoc_\(\), LECTURA_PRINCIPAL_\)/.test(api) && !/UrlFetchApp|DriveApp|SpreadsheetApp/.test(api),
+    '12 · «tablero_lectura» lee la misma Lectura del Kindle (lecturaDoc_ y lecturaVista_), sin otra fuente');
+  const pieza = (foto, completo) => ({ titulo: 'Título', bajada: 'Bajada', resumen: 'Resumen', fuente: 'Fuente', fecha: 1, completo: completo, foto: foto, fw: foto ? 800 : 0, fh: foto ? 500 : 0 });
+  const doc = { version: '20261212060000', n: 12, temas: [{ nombre: 'Tema', piezas: [pieza('https://f.example/1.jpg', 900), pieza('http://f.example/2.jpg', 0)] }, { nombre: 'Vacío', piezas: [] }] };
+  const caja = (d) => { const X = cajaApi({}); Object.assign(X, { LECTURA_PRINCIPAL_: 'principal', lecturaDoc_: () => d, lecturaVista_: (x) => x, lecturaIndice_: () => [],
+    kmLecturaEdicion_: (x) => ({ n: x.n, rango: '6 – 12 dic', rangoLargo: '6 – 12 de diciembre', piezas: 2, temas: x.temas.map((t, i) => ({ nombre: t.nombre, piezas: t.piezas, i: i })) }),
+    kmLecturaPieza_: (q, i, j) => ({ t: i, p: j, titulo: q.titulo, completo: Number(q.completo) > 0, fw: q.fw, fh: q.fh }),
+    lecturaFotoOk_: (u) => /^https?:/.test(u || ''), lecturaTextoDe_: (x, t, p) => 'Texto <b>completo</b> ' + t + '.' + p, kmLecturaParrafos_: (t) => t.replace(/<[^>]*>/g, '') }); return X; };
+  const X = caja(doc), no = X.tableroAlmaLecturaApi_({ email: 'admin@x' }, {}), si = X.tableroAlmaLecturaApi_({ email: 'admin-ppal@x' }, {});
+  ok(no.ok && no.principal === false && !no.temas && X.tableroAlmaLecturaApi_({ email: 'otro@x' }, {}).ok === false, '12 · solo administradores, y la Lectura solo para el principal');
+  ok(si.ok && si.n === 12 && si.temas.length === 1 && si.temas[0].piezas.length === 2 && si.temas[0].piezas[0].foto === 'https://f.example/1.jpg' && !('foto' in si.temas[0].piezas[1]) && !('fw' in si.temas[0].piezas[0]),
+    '12 · la edición viaja con sus temas (sin los vacíos) y solo fotos https');
+  ok(X.tableroAlmaLecturaApi_({ email: 'admin-ppal@x' }, { v: si.version }).igual === true, '12 · con la misma versión no viaja nada');
+  const tx = X.tableroAlmaLecturaApi_({ email: 'admin-ppal@x' }, { v: si.version, t: 0, p: 0 }), sin = X.tableroAlmaLecturaApi_({ email: 'admin-ppal@x' }, { t: 0, p: 1 });
+  ok(tx.ok && tx.texto === 'Texto completo 0.0' && sin.ok && sin.texto === '' && X.tableroAlmaLecturaApi_({ email: 'admin-ppal@x' }, { t: 5, p: 0 }).ok === false, '12 · «Leer completo» trae el texto limpio de esa pieza (vacío si no se guardó; una pieza que no existe, no)');
+  ok(caja(null).tableroAlmaLecturaApi_({ email: 'admin-ppal@x' }, {}).vacia === true, '12 · sin Lectura guardada dice que está vacía');
 }
 
 if (!process.argv.includes('--navegador')) { console.log('(la parte con navegador: node .github/tablero.js --navegador)'); process.exit(fallo); }

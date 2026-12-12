@@ -95,7 +95,7 @@
   var APPS = {
     cocina: { nombre: "Cocina", abre: { pagina: "cocina.html" } },
     musica: { nombre: "Música", abre: { pantalla: "musica" } },
-    lectura: { nombre: "Lectura", falta: "La Lectura de la semana (hoy solo llega al Kindle)." },
+    lectura: { nombre: "Lectura", abre: { pantalla: "lectura" }, solo: "principal" },
     finanzas: { nombre: "Finanzas", abre: { hace: "finanzas" }, solo: "principal" },
     spacio: { nombre: "Spacio", abre: { pagina: "https://hub.spacioam.com/" } },
     libros: { nombre: "Libros", falta: "Tus libros, como en el Kindle." },
@@ -111,7 +111,7 @@
     calle: ["musica", "nav", "alice", "cocina", "finanzas", "spacio", "casa", "libros", "lectura", "familia", "enfoque", "ciudades"]
   };
   /* Las pantallas del Tablero que ya tienen contenido; las demás dicen qué falta (FALTA_P) y no salen en el menú */
-  var HECHAS = { inicio: 1, ajustes: 1, casa: 1, musica: 1 };
+  var HECHAS = { inicio: 1, ajustes: 1, casa: 1, musica: 1, lectura: 1 };
   var FALTA_P = {};
   /* El papel del aparato: el de alma/inicio.html (papelAparato, en html[data-aparato]); sin él, por el tamaño */
   function papel() { var p = d.documentElement.getAttribute("data-aparato"); return p === "casa" || p === "calle" ? p : cabe() ? "casa" : "calle"; }
@@ -496,10 +496,10 @@
        la portada grande, el título en Valky, los textos chicos en mayúsculas espaciadas y filetes finos. El fondo negro tapa
        todo el Tablero (no es una ventana encima) y el menú sigue a mano. ── */
     ".tbo-musFondo{position:absolute;inset:0;background:#0B0A09;overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .45s ease,visibility 0s linear .45s}",
-    ".tbo[data-pantalla=musica] .tbo-musFondo{opacity:1;visibility:visible;transition-delay:0s}",
+    ".tbo[data-pantalla=musica] .tbo-musFondo,.tbo[data-pantalla=lectura] .tbo-musFondo{opacity:1;visibility:visible;transition-delay:0s}",
     ".tbo-musFondo i{position:absolute;left:-6%;top:-14%;width:34vmax;height:34vmax;background:center/cover no-repeat;transform:scale(2.4);transform-origin:0 0;filter:blur(22px) saturate(1.3);opacity:0;transition:opacity 1.2s ease}",
     ".tbo-musFondo i.tbo-on{opacity:.26}.tbo-musFondo b{position:absolute;inset:0;background:radial-gradient(90% 70% at 18% 0,rgba(227,166,92,.16),transparent 60%),linear-gradient(180deg,rgba(11,10,9,.2),#0B0A09 72%)}",
-    ".tbo[data-pantalla=musica]{--tbo-tx:#F3EEE7;--tbo-sub:rgba(243,238,231,.6);--tbo-rail:rgba(24,21,19,.66);--tbo-borde:rgba(243,238,231,.1);--tbo-activo:rgba(243,238,231,.92);--tbo-activo-tx:#0B0A09}",
+    ".tbo[data-pantalla=musica],.tbo[data-pantalla=lectura]{--tbo-tx:#F3EEE7;--tbo-sub:rgba(243,238,231,.6);--tbo-rail:rgba(24,21,19,.66);--tbo-borde:rgba(243,238,231,.1);--tbo-activo:rgba(243,238,231,.92);--tbo-activo-tx:#0B0A09}",
     ".tbo-mus{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;color:#F3EEE7;container-type:inline-size;user-select:text;-webkit-user-select:text}.tbo-mus::-webkit-scrollbar{display:none}",
     ".tbo-mus-in{max-width:1180px;margin:0 auto;padding:6px 6px 48px;display:grid;gap:clamp(26px,4vw,46px)}",
     ".tbo-mus-cab{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;border-bottom:1px solid rgba(243,238,231,.18);padding-bottom:12px}",
@@ -532,6 +532,37 @@
     ".tbo-mus-ent em{margin-top:auto;padding-top:10px;font:700 10px Montserrat,sans-serif;font-style:normal;letter-spacing:.18em;text-transform:uppercase;color:#E9826A}",
     "@container (max-width:900px){.tbo-mus-ents{grid-template-columns:repeat(2,minmax(0,1fr))}.tbo-mus-ent{min-height:170px}}",
     "@container (max-width:620px){.tbo-mus-son{grid-template-columns:1fr;align-items:start}.tbo-mus-por{width:min(100%,340px)}.tbo-mus-tit{-webkit-line-clamp:4}.tbo-mus-ent{margin-right:14px;padding-right:6px;min-height:156px}.tbo-mus-ent small{font-size:12.5px}.tbo-mus-cab span{font-size:9.5px}}",
+    /* ── Lectura (Juan, 12-dic-2026: «sí» a su pantalla en el Tablero): la Lectura de la semana del Kindle, como revista, en el
+       mismo estilo de Música (oscura, editorial, a pantalla completa, Alma abajo a la izquierda): la pieza destacada grande,
+       luego cada tema con sus piezas; al tocar una, la pieza con «‹ Volver» y «Leer completo». Usa las piezas de Música
+       (.tbo-mus, .tbo-mus-in, .tbo-mus-cab, .tbo-mus-sec, .tbo-mus-k) y el fondo negro (.tbo-musFondo, sin la portada). ── */
+    ".tbo[data-pantalla=lectura] .tbo-musFondo i{opacity:0}",
+    ".tbo-lec-in{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}",
+    ".tbo-lec-des{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(22px,4cqi,56px);align-items:end;border:0;background:none;color:inherit;text-align:left;padding:0;cursor:pointer}",
+    ".tbo-lec-des.tbo-sin{grid-template-columns:1fr}",
+    ".tbo-lec-foto{position:relative;aspect-ratio:4/3;border-radius:4px;overflow:hidden;background:linear-gradient(150deg,#2B221B,#0B0A09);box-shadow:0 34px 70px -34px #000}",
+    ".tbo-lec-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.85) contrast(.95)}",
+    ".tbo-lec-des h2,.tbo-lec-art h2{margin:12px 0 12px;font:300 clamp(32px,5.2cqi,68px)/1.02 Valky,Georgia,serif;letter-spacing:-.018em;overflow-wrap:anywhere;text-wrap:balance}",
+    ".tbo-lec-baj{margin:0;font:italic 400 clamp(16px,2cqi,22px)/1.38 Valky,Georgia,serif;color:#D4CBC0;max-width:48ch}",
+    ".tbo-lec-mas{display:inline-block;margin-top:18px;font:700 10px Montserrat,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#E9826A}",
+    ".tbo-lec-tema{display:grid;gap:0;margin-top:-12px}",
+    ".tbo-lec-lista{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}",
+    ".tbo-lec-p{border:0;background:none;color:inherit;text-align:left;cursor:pointer;padding:20px 22px 22px 0;margin-right:22px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid rgba(243,238,231,.12);min-width:0;transition:transform .15s}",
+    ".tbo-lec-p:active,.tbo-lec-des:active{transform:scale(.985)}.tbo-lec-p:focus-visible,.tbo-lec-des:focus-visible,.tbo-lec-volver:focus-visible,.tbo-lec-leer:focus-visible{outline:2px solid #E9826A;outline-offset:4px}",
+    ".tbo-lec-p .tbo-lec-foto{aspect-ratio:16/10;box-shadow:none;margin-bottom:4px}",
+    ".tbo-lec-p b{font:300 clamp(21px,2.4cqi,27px)/1.12 Valky,Georgia,serif;letter-spacing:-.01em;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}",
+    ".tbo-lec-p small{font:500 13px/1.5 Montserrat,sans-serif;color:#A39C94;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}",
+    ".tbo-lec-de{font:600 10px/1.3 Montserrat,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#A39C94}",
+    ".tbo-lec-art{max-width:760px;width:100%;margin:0 auto;display:grid;gap:18px}",
+    ".tbo-lec-volver{justify-self:start;height:44px;border:0;border-radius:999px;padding:0 18px 0 14px;display:inline-flex;align-items:center;gap:6px;font:600 12px Montserrat,sans-serif;color:#F3EEE7;background:rgba(243,238,231,.08);box-shadow:inset 0 0 0 1px rgba(243,238,231,.22);cursor:pointer}",
+    ".tbo-lec-art .tbo-lec-foto{aspect-ratio:16/10}",
+    ".tbo-lec-txt{display:grid;gap:14px}.tbo-lec-txt p{margin:0;font:400 clamp(17px,1.9cqi,19px)/1.65 Georgia,serif;color:#E9E2D9}",
+    ".tbo-lec-txt p.tbo-lec-res{font-size:clamp(18px,2.1cqi,21px);color:#F3EEE7}",
+    ".tbo-lec-leer{justify-self:start;height:48px;border:0;border-radius:999px;padding:0 22px;font:700 10.5px Montserrat,sans-serif;letter-spacing:.18em;text-transform:uppercase;background:#F3EEE7;color:#0B0A09;cursor:pointer}",
+    ".tbo-lec-leer[disabled]{opacity:.55;cursor:default}",
+    ".tbo-lec-nota{margin:0;font:500 13px/1.55 Montserrat,sans-serif;color:#A39C94}",
+    "@container (max-width:900px){.tbo-lec-lista{grid-template-columns:repeat(2,minmax(0,1fr))}}",
+    "@container (max-width:620px){.tbo-lec-des{grid-template-columns:1fr;align-items:start}.tbo-lec-lista{grid-template-columns:1fr}.tbo-lec-p{margin-right:0;padding-right:0}}",
     "@media (prefers-reduced-motion:reduce){.tbo *,.tbo *::before,.tbo *::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}}"
   ].join("\n");
 
@@ -568,6 +599,7 @@
           '<div class="tbo-mus-sec">Hacer música</div><div class="tbo-mus-ents">' +
           MUS_ENT.map(function (x, i) { return '<button type="button" class="tbo-mus-ent" data-ent="' + x[0] + '"><i>0' + (i + 1) + '</i><b>' + x[1] + "</b><small>" + x[2] + "</small><em>" + x[3] + " ›</em></button>"; }).join("") +
           "</div></div></section>" +
+        '<section class="tbo-pantalla tbo-mus tbo-lec" data-p="lectura" aria-label="Lectura"><div class="tbo-mus-in tbo-lec-in" aria-live="polite"></div></section>' +
         '<section class="tbo-pantalla" data-p="otra"><div class="tbo-pan"><div class="tbo-c tbo-otra"><b></b><span></span></div></div></section>' +
       "</div>";
     T.el = r;
@@ -589,6 +621,7 @@
     $$(".tbo-aco button").forEach(function (b) { b.addEventListener("click", function () { acomodo(b.getAttribute("data-aco")); ir("inicio"); }); });
     $$(".tbo-puntos button").forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); pagina(+b.getAttribute("data-pg")); }); });
     $$(".tbo-mus-ent").forEach(function (b) { b.addEventListener("click", function () { musEntrar(b.getAttribute("data-ent")); }); });
+    $(".tbo-lec-in").addEventListener("click", lecToque);
     /* tocar un bloque abre su opción del menú, si sale en el menú (abrirApp); las que no tienen pantalla, nada */
     var LLEVA = { sonando: "musica", casa: "casa", spacio: "spacio" };
     BLOQUES.forEach(function (k) {
@@ -914,6 +947,75 @@
   /* La pantalla Música: la portada grande (o un disco si Spotify no la da), si suena y dónde, el título, el artista, ⏮ ⏯ ⏭ y
      lo último que sonó. Solo repinta si algo cambió (los botones no parpadean). */
   function musBoton(c, cls) { return '<button type="button" class="' + (cls || "") + '" data-control="' + c + '" aria-label="' + MUSICA_BOT[c][1] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + MUSICA_BOT[c][0] + "</svg></button>"; }
+  /* ── La pantalla Lectura: la Lectura de la semana del Kindle (acción «tablero_lectura», apps-script/tableroalma.js), nunca
+     otra fuente. T.lec: { v (la versión que ya está), d (la edición), t0 (cuándo se pidió), trae, msg, abierta: [tema, pieza]
+     o null, textos: { "t.p": texto completo } }. Se pide al entrar a Lectura y como mucho cada 10 min. ── */
+  function lecCargar() {
+    var L = T.lec = T.lec || { v: "", d: null, t0: 0, trae: false, msg: "", abierta: null, textos: {} };
+    if (L.trae || (L.t0 && Date.now() - L.t0 < 600000)) return;
+    L.trae = true;
+    hub("tablero_lectura", { v: L.v }).then(function (r) {
+      L.trae = false; L.t0 = Date.now();
+      if (!r || !r.ok) { L.msg = (r && r.error) || "La Lectura no contestó esta vez."; pintarLectura(); return; }
+      L.msg = "";
+      if (r.principal === false) { L.d = null; L.msg = "La Lectura de la semana es del administrador principal."; }
+      else if (r.vacia) { L.d = null; L.msg = "Todavía no hay Lectura de esta semana: se arma el sábado por la mañana."; }
+      else if (!r.igual) { if (L.v && L.v !== r.version) { L.abierta = null; L.textos = {}; } L.v = r.version; L.d = r; }
+      pintarLectura();
+    }, function () { L.trae = false; L.msg = "La Lectura no contestó esta vez."; pintarLectura(); });
+  }
+  function lecFecha(ts) { ts = Number(ts); return ts > 0 ? String(hora().fecha(ts, ZV, { day: "numeric", month: "short" }) || "").replace(".", "") : ""; }
+  function lecFoto(u, cls) { return /^https:\/\/[^\s"'<>]+$/.test(u || "") ? '<div class="tbo-lec-foto' + (cls || "") + '"><img src="' + esc(u) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></div>' : ""; }
+  function lecDe(q, tema) { return [tema, q.fuente, lecFecha(q.fecha)].filter(Boolean).map(esc).join(" · "); }
+  function pintarLectura() {
+    var el = T.el && $(".tbo-lec-in"); if (!el) return;
+    var L = T.lec || {}, d = L.d, html;
+    var cab = '<header class="tbo-mus-cab"><h1>Lectura</h1><span>' + (d ? "Edición " + esc(d.n) + " · " + esc(d.rango || "") : "La Lectura de la semana") + "</span></header>";
+    if (!d) html = cab + '<div><span class="tbo-mus-k">' + (L.msg ? "Lectura" : "Un momento") + '</span><p class="tbo-lec-nota" style="margin-top:12px">' + esc(L.msg || "Abriendo la Lectura de la semana…") + "</p></div>";
+    else if (L.abierta && d.temas[L.abierta[0]] && d.temas[L.abierta[0]].piezas[L.abierta[1]]) {
+      var tm = d.temas[L.abierta[0]], q = tm.piezas[L.abierta[1]], k = q.t + "." + q.p, tx = L.textos[k];
+      html = '<article class="tbo-lec-art"><button type="button" class="tbo-lec-volver" data-lec="volver"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Volver</button>' +
+        '<div><span class="tbo-lec-de">' + lecDe(q, tm.nombre) + "</span><h2>" + esc(q.titulo) + "</h2>" + (q.bajada ? '<p class="tbo-lec-baj">' + esc(q.bajada) + "</p>" : "") + "</div>" +
+        lecFoto(q.foto) +
+        '<div class="tbo-lec-txt">' + (q.resumen ? '<p class="tbo-lec-res">' + esc(q.resumen) + "</p>" : "") +
+        (typeof tx === "string" ? (tx ? tx.split("\n\n").map(function (x) { return "<p>" + esc(x) + "</p>"; }).join("") : '<p class="tbo-lec-nota">No pude traer el artículo completo.</p>') : "") + "</div>" +
+        (q.completo && typeof tx !== "string" ? '<button type="button" class="tbo-lec-leer" data-lec="leer"' + (L.leyendo ? " disabled" : "") + ">" + (L.leyendo ? "Abriendo…" : "Leer completo") + "</button>" : "") +
+        "</article>";
+    } else {
+      var des = null;
+      d.temas.forEach(function (t, i) { t.piezas.forEach(function (q, j) { if (!des && q.foto) des = [i, j]; }); });
+      if (!des) des = [0, 0];
+      var dt = d.temas[des[0]], dq = dt.piezas[des[1]], fd = lecFoto(dq.foto);
+      html = cab +
+        '<button type="button" class="tbo-lec-des' + (fd ? "" : " tbo-sin") + '" data-t="' + des[0] + '" data-pz="' + des[1] + '">' + fd +
+          '<div><span class="tbo-mus-k">' + esc(dt.nombre) + "</span><h2>" + esc(dq.titulo) + "</h2>" + (dq.bajada ? '<p class="tbo-lec-baj">' + esc(dq.bajada) + "</p>" : "") +
+          '<span class="tbo-lec-mas">Leer ›</span></div></button>' +
+        d.temas.map(function (t, i) {
+          return '<div class="tbo-mus-sec">' + esc(t.nombre) + '</div><div class="tbo-lec-tema"><div class="tbo-lec-lista">' + t.piezas.map(function (q, j) {
+            return '<button type="button" class="tbo-lec-p" data-t="' + i + '" data-pz="' + j + '">' + lecFoto(q.foto) + '<span class="tbo-lec-de">' + lecDe(q, "") + "</span><b>" + esc(q.titulo) + "</b>" + (q.bajada ? "<small>" + esc(q.bajada) + "</small>" : "") + "</button>";
+          }).join("") + "</div></div>";
+        }).join("");
+    }
+    if (el._h === html) return;
+    el._h = html; el.innerHTML = html;
+  }
+  function lecToque(e) {
+    var L = T.lec; if (!L || !L.d) return;
+    var b = e.target.closest("[data-pz],[data-lec]"); if (!b) return;
+    var pan = $(".tbo-lec");
+    if (b.getAttribute("data-lec") === "volver") { var y = L.y || 0; L.abierta = null; pintarLectura(); if (pan) pan.scrollTop = y; return; }
+    if (b.getAttribute("data-lec") === "leer") { lecTexto(); return; }
+    L.y = pan ? pan.scrollTop : 0; L.abierta = [+b.getAttribute("data-t"), +b.getAttribute("data-pz")]; pintarLectura(); if (pan) pan.scrollTop = 0;
+  }
+  /* «Leer completo»: el artículo entero de esa pieza, una vez (queda en T.lec.textos) */
+  function lecTexto() {
+    var L = T.lec, a = L && L.abierta, q = a && L.d && L.d.temas[a[0]] && L.d.temas[a[0]].piezas[a[1]];
+    if (!q || L.leyendo) return;
+    var k = q.t + "." + q.p; L.leyendo = true; pintarLectura();
+    hub("tablero_lectura", { v: L.v, t: q.t, p: q.p }).then(function (r) {
+      L.leyendo = false; L.textos[k] = r && r.ok && typeof r.texto === "string" ? r.texto : ""; pintarLectura();
+    }, function () { L.leyendo = false; L.textos[k] = ""; pintarLectura(); });
+  }
   function pintarMusica() {
     if (!T.el) return;
     var el = $(".tbo-mus-son"), fe = $(".tbo-mus-fecha"), tb = T.tb, m = tb.musica, html;
@@ -1082,6 +1184,7 @@
     if (id === "casa") casaCargar();
     T.el.setAttribute("data-pantalla", id);
     if (id === "musica") { pintarMusica(); traer(); }
+    if (id === "lectura") { pintarLectura(); lecCargar(); }
     $$(".tbo-rail [data-p]").forEach(function (b) { var on = b.getAttribute("data-p") === p; b.classList.toggle("tbo-on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     /* el menú sigue a lo elegido también desde el API, las tarjetas y Ajustes (con su movimiento al azar si está abierto) */
     if (T.menu && !desdeBarra) T.menu.elegir(idxDe(p), { animar: T.abierto });

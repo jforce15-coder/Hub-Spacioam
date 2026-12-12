@@ -7,9 +7,10 @@
       con el Kindle o el ahorro «basico».
    2. Los tokens --vid-* tienen sus tres momentos (:root, [data-vidrio=noche], [data-vidrio=basico]) y ninguna regla con
       data-vidrio vive dentro de un @media por tamaño.
-   3. El inicio (alma/inicio.html, .tb-barra) y el menú del Tablero (js/alma-tablero.js, .tbo-rail) usan el vidrio del
-      momento (var(--vid-barra) y var(--vid-filtro)); el teléfono (.tbo-tel .tbo-rail) no pisa el fondo, el filtro ni la
-      sombra del iPad: los dos llevan el mismo. El estilo del Tablero (estiloAhora) sale de SAVidrio.momento.
+   3. El inicio (alma/inicio.html, .tb-barra) y el menú del Tablero (js/alma-tablero.js, .tbo-tira) son la misma píldora de
+      SAMenu con vidrio: true (el vidrio del momento, .sa-menu-vidrio); el riel del Tablero (.tbo-rail, y .tbo-tel .tbo-rail)
+      solo acomoda la roca y el menú: no pinta fondo, filtro ni sombra (Decisión 047). El estilo del Tablero (estiloAhora)
+      sale de SAVidrio.momento.
    4. Nadie más decide día o noche del menú por su cuenta (otra lectura de AlmaFondo.puesta en el Tablero).
    node .github/vidrio-momento.js [raíz]      node .github/vidrio-momento.js --prueba   (los casos que debe atrapar) */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -83,10 +84,11 @@ function revisarUsos(ini, tab) {
      lo revisa .github/menu-unico.js); la barra solo lo acomoda y no pinta otro vidrio encima */
   const barra = regla(ini, 'html[data-tb="b"] .tb-barra { display: flex;');
   if (!/BI\.menu = SAMenu\.crear\(fr, \{[^}]*vidrio: true/.test(tab) || /background: (?!none)|backdrop-filter: var/.test(barra)) err.push('alma/inicio.html: el menú del inicio lleva el vidrio del momento con SAMenu (vidrio: true, en biArranca de js/alma-tablero.js); la barra (html[data-tb="b"] .tb-barra) no pinta otro. ' + QUE);
-  const rail = regla(tab, '".tbo-rail{');
-  if (!/var\(--vid-barra/.test(rail) || !/var\(--vid-filtro/.test(rail) || !/var\(--vid-sombra/.test(rail)) err.push('js/alma-tablero.js: el menú del Tablero (.tbo-rail, el del iPad) debe usar var(--vid-barra), var(--vid-filtro) y var(--vid-sombra). ' + QUE);
-  const tel = regla(tab, '".tbo-tel .tbo-rail{');
-  if (/(?:^|[{;])(?:background|backdrop-filter|-webkit-backdrop-filter|box-shadow)\s*:/.test(tel)) err.push('js/alma-tablero.js: .tbo-tel .tbo-rail no pisa el fondo, el filtro ni la sombra: el teléfono y el iPad llevan el mismo vidrio. ' + QUE);
+  /* el menú del Tablero es la misma píldora (SAMenu con vidrio: true en .tbo-tira, Decisión 047); el riel no pinta otro vidrio */
+  if (!/T\.menu = SAMenu\.crear\(\$\("\.tbo-tira"\), \{[^}]*vidrio: true/.test(tab)) err.push('js/alma-tablero.js: el menú del Tablero es SAMenu en .tbo-tira con vidrio: true (el mismo vidrio del momento que el inicio). ' + QUE);
+  ['".tbo-rail{', '".tbo-tel .tbo-rail{'].forEach(function (sel) {
+    if (/(?:^|[{;])(?:background|backdrop-filter|-webkit-backdrop-filter|box-shadow)\s*:(?!\s*none)/.test(regla(tab, sel))) err.push('js/alma-tablero.js: ' + sel.slice(1, -1) + ' no pinta fondo, filtro ni sombra: el vidrio es el de la píldora (SAMenu), igual en el teléfono y el iPad. ' + QUE);
+  });
   const est = (/function estiloAhora\([\s\S]*?\n  \}/.exec(tab) || [''])[0];
   if (!/SAVidrio\.momento\(/.test(est)) err.push('js/alma-tablero.js: estiloAhora() sale de SAVidrio.momento (una sola función decide día y noche). ' + QUE);
   const resto = tab.replace(est, '');
@@ -101,11 +103,12 @@ if (PRUEBA) {
   ok(revisarFuncion(nav.replace('if (kindle() || ahorro()) return "basico";', '')).some((e) => /Kindle/.test(e)), 'prueba · olvidar el Kindle o el ahorro falla');
   ok(revisarMedia('x', '"@media (min-width:900px){:root[data-vidrio=noche]{--vid-barra:#000}}"').length === 1, 'prueba · el vidrio dentro de un @media por ancho falla');
   ok(!revisarMedia('x', '"@media (prefers-reduced-motion:reduce){.tbo-x{transition:none}}"').length, 'prueba · un @media que no es de tamaño pasa');
-  const tabBien = '  BI.menu = SAMenu.crear(fr, { eje: "x", vidrio: true });\n".tbo-rail{background:var(--vid-barra,x);backdrop-filter:var(--vid-filtro,y);box-shadow:var(--vid-sombra,z)}",\n".tbo-tel .tbo-rail{left:8px}",\n  function estiloAhora(ms) {\n    if (w.SAVidrio && SAVidrio.momento) return SAVidrio.momento(ms) === "noche" ? "a" : "b";\n  }';
+  const tabBien = '  BI.menu = SAMenu.crear(fr, { eje: "x", vidrio: true });\n    T.menu = SAMenu.crear($(".tbo-tira"), { eje: "x", sel: 0, vidrio: true });\n".tbo-rail{position:absolute;left:14px}",\n".tbo-tel .tbo-rail{left:8px}",\n  function estiloAhora(ms) {\n    if (w.SAVidrio && SAVidrio.momento) return SAVidrio.momento(ms) === "noche" ? "a" : "b";\n  }';
   const iniBien = 'html[data-tb="b"] .tb-barra { display: flex; position: fixed; }';
   ok(!revisarUsos(iniBien, tabBien).length, 'prueba · el inicio y el Tablero con el vidrio del momento pasan');
   ok(revisarUsos(iniBien, tabBien.replace('left:8px', 'left:8px;background:rgba(0,0,0,.5)')).length === 1, 'prueba · el teléfono con otro fondo que el iPad falla');
-  ok(revisarUsos(iniBien, tabBien.replace('background:var(--vid-barra,x)', 'background:var(--tbo-rail)')).length === 1, 'prueba · el menú del iPad sin el vidrio del momento falla');
+  ok(revisarUsos(iniBien, tabBien.replace('left:14px', 'left:14px;background:var(--tbo-rail);border-radius:30px')).length === 1, 'prueba · el riel del iPad con un vidrio propio (el cuadrado redondeado) falla');
+  ok(revisarUsos(iniBien, tabBien.replace('sel: 0, vidrio: true', 'sel: 0, vidrio: false')).length === 1, 'prueba · el menú del Tablero sin el vidrio de la píldora falla');
   ok(revisarUsos(iniBien.replace('position: fixed;', 'position: fixed; background: rgba(255,255,255,.3);'), tabBien).length === 1, 'prueba · la barra del inicio con otro vidrio encima del menú falla');
   ok(revisarUsos(iniBien, tabBien.replace('vidrio: true', 'vidrio: false')).length === 1, 'prueba · el menú del inicio sin el vidrio del momento falla');
   if (fallo) process.exit(1); console.log('Todo bien.'); process.exit(0);

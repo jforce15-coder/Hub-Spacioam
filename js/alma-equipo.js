@@ -165,10 +165,12 @@
     if (L.length > 1) cab.appendChild(el("span", "eqp-pos", (S.i + 1) + " de " + L.length));
     var x = el("button", "eqp-x"); x.type = "button"; x.innerHTML = X; x.setAttribute("aria-label", "Cerrar tu equipo"); x.onclick = function () { cerrar(); };
     cab.appendChild(x); c.appendChild(cab);
-    if (e.hizo || e.trabaja) {
+    if (e.hizo || e.trabaja || e.vencieron) {
       var h = el("p", "eqp-hizo");
       if (e.hizo) { h.appendChild(el("b", "", "Hizo: ")); h.appendChild(d.createTextNode(e.hizo + (e.cuando ? " (" + e.cuando + ")" : ""))); }
       if (e.trabaja) { if (e.hizo) h.appendChild(d.createTextNode(" ")); h.appendChild(d.createTextNode(e.trabaja)); }
+      /* Lo que venció sin decidirse esta semana (pasó su fecha o 7 días; agVencer_, Juan 12-dic-2026) */
+      if (e.vencieron) { if (e.hizo || e.trabaja) h.appendChild(d.createTextNode(" ")); h.appendChild(el("b", "", "Vencieron: ")); h.appendChild(d.createTextNode(e.vencieron + " sin decidir esta semana.")); }
       c.appendChild(h);
     }
     var bts = el("div", "eqp-bts"), it = L[S.i];

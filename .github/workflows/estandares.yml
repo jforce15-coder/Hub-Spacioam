@@ -559,6 +559,10 @@ jobs:
         # 12-dic: 315 propuestas esperaban el sí de Juan desde el 30-oct; muchas ya habían vencido o se repetían.
         run: node .github/propuestas-robot.js apps-script
 
+      - name: Las propuestas de los agentes vencen solas (su fecha, su estadía o 7 días) y un agente no repite una pendiente (dobles)
+        # 12-dic: 315 esperaban el sí de Juan desde el 30-oct: limpiezas de días pasados y la misma propuesta cada día.
+        run: node .github/propuestas-vencen.js apps-script
+
       - name: Un mensaje del huésped es un caso y un aviso, aunque dos disparos lo procesen a la vez (dobles)
         # 3-nov: el caso de Alejandra (la biblia) llegó dos veces a Juan, con opciones A/B/C distintas: dos pasadas se cruzaron.
         run: node .github/decision-unica.js apps-script

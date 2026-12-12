@@ -11,6 +11,7 @@
    · musica (Sonando, solo el principal): lo que suena en Spotify (kmMusica_, 8 s en caché): título, artista, dónde, si
      suena y la portada (solo de i.scdn.co); si Spotify no está listo, qué falta (su aviso). La usan la
      tarjeta Sonando y la pantalla Música del Tablero. Los botones del Tablero usan la acción «musica_control».
+   La pantalla Lectura usa otra acción, «tablero_lectura» (más abajo): la Lectura de la semana del Kindle.
    Solo administradores (Control de usuarios). Con { v } (la huella que ya tiene el Tablero) y nada cambió, vuelve
    { ok, igual: true, v }, como «inicio» (pcHuella_, pendcache.js). Lo que cambia solo (el avance de la canción, hace
    cuántos minutos) no viaja, así la huella no cambia por nada. Una parte que falla vuelve null: las otras siguen. */
@@ -76,6 +77,43 @@ function tableroAlmaMusica_() {
     donde: tableroAlmaTxt_(m.donde, 30), ultimo: tableroAlmaTxt_(m.ultimo, 30),
     portada: /^https:\/\/i\.scdn\.co\/image\/[a-f0-9]{16,64}$/.test(String(m.portada || '')) ? String(m.portada) : '',
     recientes: (typeof kmMusicaRecientes_ === 'function' ? kmMusicaRecientes_() : []).slice(0, 4).map(function (x) { return { titulo: tableroAlmaTxt_(x && x.titulo, 60), artista: tableroAlmaTxt_(x && x.artista, 50) }; }).filter(function (x) { return x.titulo; }) };
+}
+
+/* ── La pantalla Lectura del Tablero (Juan, 12-dic-2026: «sí», hazle a Lectura su pantalla con la lectura de la semana) ──
+   La acción de sesión «tablero_lectura»: la MISMA Lectura de la semana que llega al Kindle (lecturaDoc_ de lectura.js, la
+   vista del principal con lecturaVista_ y kmLecturaEdicion_/kmLecturaPieza_ como la revista del Kindle), nunca otra fuente.
+   Solo el administrador principal (la Lectura es la suya). Va aparte de «tablero» porque pesa más y cambia una vez por
+   semana: el Tablero la pide al entrar a Lectura y la guarda por versión.
+   · { v } = la versión que ya tiene el Tablero: si es la misma, { ok, igual: true, version }.
+   · Sin { t, p }: { ok, version, n, rango, rangoLargo, piezas, temas: [{ nombre, piezas: [{ t, p, titulo, bajada, resumen,
+     fuente, fecha, completo, foto? }] }] }. La foto solo si es https y pasó lecturaFotoOk_ al armar.
+   · Con { t, p } (Leer completo): { ok, version, texto } con el artículo entero (kmLecturaParrafos_: sin direcciones ni
+     correos), '' si no se guardó. Sin Lectura guardada: { ok, vacia: true }. */
+function tableroAlmaLecturaApi_(ses, body) {
+  body = body || {};
+  var adm = ses && ses.email ? adminPorEmail_(ses.email) : null;
+  if (!ses || !(esAdminOp_(adm) || areasAdmin_(ses))) return { ok: false, error: 'El Tablero es solo de los administradores.' };
+  var ppal = false; try { ppal = !!llavesAdmin_(ses); } catch (e) {}
+  if (!ppal) return { ok: true, principal: false };
+  var d = null; try { d = lecturaVista_(lecturaDoc_(), LECTURA_PRINCIPAL_); } catch (e) { console.error('tablero lectura: ' + e); return { ok: false, error: 'No pude leer la Lectura de la semana.' }; }
+  if (!d || !Array.isArray(d.temas) || !d.temas.length || !/^\d{14}$/.test(String(d.version))) return { ok: true, principal: true, vacia: true };
+  var version = String(d.version);
+  if (body.t !== undefined && body.p !== undefined) {
+    var t = Math.floor(Number(body.t)), p = Math.floor(Number(body.p)), q = d.temas[t] && (d.temas[t].piezas || [])[p];
+    if (!q || t < 0 || p < 0) return { ok: false, error: 'Esa pieza no está en la Lectura de esta semana.' };
+    if (body.v && String(body.v) !== version) return { ok: false, cambio: true, error: 'La Lectura cambió: vuelve a abrirla.' };
+    var tx = ''; try { tx = Number(q.completo) > 0 ? kmLecturaParrafos_(lecturaTextoDe_(d, t, p)) : ''; } catch (e) { tx = ''; }
+    return { ok: true, version: version, texto: tx };
+  }
+  if (body.v && String(body.v) === version) return { ok: true, principal: true, igual: true, version: version };
+  var idx = []; try { idx = lecturaIndice_() || []; } catch (e) { idx = []; }
+  var ed = kmLecturaEdicion_(d, idx, 'es');
+  return { ok: true, principal: true, version: version, n: ed.n, rango: ed.rango, rangoLargo: tableroAlmaTxt_(ed.rangoLargo, 60), piezas: ed.piezas,
+    temas: ed.temas.map(function (tm) { return { nombre: tm.nombre, piezas: tm.piezas.map(function (q, j) {
+      var o = kmLecturaPieza_(q, tm.i, j, 'es'); delete o.fw; delete o.fh;
+      if (q.fw && q.fh && lecturaFotoOk_(q.foto) && /^https:\/\//i.test(String(q.foto))) o.foto = String(q.foto);
+      return o;
+    }) }; }).filter(function (tm) { return tm.piezas.length; }) };
 }
 
 /* La herramienta «suena» de Alma en el chat (agente.js): lo mismo que Sonando del Tablero (kmMusica_), dicho en

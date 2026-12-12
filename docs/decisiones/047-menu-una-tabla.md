@@ -24,8 +24,8 @@ Tablero que aparecía debajo (en el iPad, Casa abría Spacio y Música abría Li
   riel del Tablero solo acomoda la roca, el menú y «‹ Alma», sin vidrio ni forma propia.
 - **Pantalla completa**: Música, Casa y toda opción que es pantalla del Tablero abren el Tablero en esa pantalla, con Alma
   abajo a la izquierda. Nunca una hoja ni un pop-up. La hoja de Spotify de la app queda en Ajustes → Música.
-- **Sin pantallas vacías en el menú**: una opción sin «abre» (Lectura, Libros, Familia, Enfoque, Ciudades hoy) no sale hasta
-  tener su pantalla. Lo que es solo del principal (Finanzas, Casa) o solo de la app (Traducción, Navegación) sale
+- **Sin pantallas vacías en el menú**: una opción sin «abre» (Libros, Familia, Enfoque, Ciudades hoy; Lectura ya tiene su pantalla) no sale hasta
+  tener su pantalla. Lo que es solo del principal (Finanzas, Casa, Lectura) o solo de la app (Traducción, Navegación) sale
   solo ahí.
 - **El click fantasma no abre otra cosa**: después de abrir con el dedo (toque), el click que no es del mismo botón no llega
   a nadie (FANT, 700 ms).

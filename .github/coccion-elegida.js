@@ -8,7 +8,8 @@
       y la píldora de la hora lleva a cocina.html#coccion.
    3. Libro de la Cocina (pjmxktr4ze199): la portada de la Cocina, con la esquina que se dobla siempre, «Volver» y
       «Ver todas las recetas», el look «Documental sutil» y Todas las recetas con el momento del día y para cuántos.
-   4. Se llega: la Cocina está en la barra del inicio (data-app="cocina") y en el menú del Tablero.
+   4. Se llega: la Cocina está en la tabla del menú (APPS de js/alma-tablero.js, Decisión 047), de la que salen la barra del
+      inicio y el menú del Tablero, y abre su página (cocina.html).
    node .github/coccion-elegida.js [raíz] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const R = process.argv[2] && fs.existsSync(path.join(process.argv[2], 'js')) ? process.argv[2] : path.join(__dirname, '..');
@@ -59,6 +60,7 @@ ok(/R\(\)\.portada\(RE/.test(LB) && /foto_final/.test(LB) && !/R\(\)\.img\(|vid\
 
 /* 4 · se llega */
 const INI = leer('alma/inicio.html'), TB = leer('js/alma-tablero.js');
-ok(/data-app="cocina"/.test(INI) && /cocina: function \(\) \{ location\.href = "cocina\.html"; \}/.test(INI), '4 · la Cocina está en la barra del inicio');
-ok(/\["cocina", "Cocina"\]/.test(TB) && /if \(p === "cocina"\) \{ location\.href = "\/alma\/cocina\.html"/.test(TB), '4 · la Cocina está en el menú del Tablero');
+const apps = (/\n  var APPS = \{[\s\S]*?\n  \};/.exec(TB) || [''])[0], orden = (/\n  var ORDEN_MENU = \{[\s\S]*?\n  \};/.exec(TB) || [''])[0];
+ok(/cocina: \{ nombre: "Cocina", abre: \{ pagina: "cocina\.html" \}/.test(apps) && (orden.match(/"cocina"/g) || []).length === 2 && /menuBotones\(false\)/.test(TB) && /menuBotones\(true\)/.test(TB),
+  '4 · la Cocina está en la tabla del menú (la barra del inicio y el menú del Tablero, en casa y en el teléfono) y abre cocina.html');
 process.exit(fallo);

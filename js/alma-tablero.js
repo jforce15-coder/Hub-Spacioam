@@ -62,7 +62,7 @@
   /* una tarea que pide otra mientras corre el bucle (el Giro que avisa «listo» a la app) no se pierde: entra al cuadro siguiente */
   function bucle(t) { RAF = 0; var ya = TAREAS; TAREAS = []; var siguen = ya.filter(function (f) { try { return f(t) === true; } catch (e) { return false; } }); TAREAS = siguen.concat(TAREAS); if (TAREAS.length && !RAF) RAF = requestAnimationFrame(bucle); }
 
-  /* ── El menú (el del Kindle) ── */
+  /* ── Los iconos del menú (los del Kindle y los del inicio) ── */
   var ICO = {
     inicio: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
     libros: '<path d="M4 19V5M8 19V5M12 19V7M15 7l4 12"/>',
@@ -71,17 +71,100 @@
     musica: '<path d="M9 18V5l10-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="15" r="3"/>',
     cocina: '<path d="M4.5 10h15v5.5a4.5 4.5 0 0 1-4.5 4.5H9a4.5 4.5 0 0 1-4.5-4.5z"/><path d="M2.5 10h19M9.5 6.5c0-1.2.6-2.2 1.6-2.5M13.5 6.5c0-1.2.6-2.2 1.6-2.5"/>',
     lectura: '<path d="M3 6c3-1.5 6-1.5 9 0v13c-3-1.5-6-1.5-9 0zM21 6c-3-1.5-6-1.5-9 0v13c3-1.5 6-1.5 9 0z"/>',
+    finanzas: '<path d="M6 18.5v-4M12 18.5v-8M18 18.5V5.5"/>',
     familia: '<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3 2.2-5 5-5s5 2 5 5M14 20c0-2.4 1.4-4 3-4s3 1.6 3 4"/>',
     enfoque: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/>',
     ciudades: '<circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/><circle cx="12" cy="12" r="3.5"/>',
+    alice: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
+    nav: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/>',
     ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>'
   };
-  var MENU = [["inicio", "Inicio"], ["libros", "Libros"], ["spacio", "Spacio"], ["casa", "Casa"], ["cocina", "Cocina"], ["musica", "Música"], ["lectura", "Lectura"], ["familia", "Familia"], ["enfoque", "Enfoque"], ["ciudades", "Ciudades"], ["ajustes", "Ajustes"]];
-  var HECHAS = { inicio: 1, ajustes: 1, musica: 1 };
-  /* Lo que cada pantalla que todavía no llega va a tener (spec, sección 4) */
-  var FALTA_P = { libros: "Tus libros, como en el Kindle.", spacio: "Llegadas, salidas, limpiezas y el mes de Spacio.", casa: "Tus luces, aparatos y escenas.",
-    musica: "Lo que suena, dónde y lo que sigue.", lectura: "La Lectura de la semana.", familia: "Nuestro ritmo y el día de la familia.",
-    enfoque: "La Prioridad de hoy.", ciudades: "La hora, el clima, el amanecer y el anochecer de Valencia y Guatemala." };
+  /* ── EL MENÚ: UNA SOLA TABLA (Juan, 12-dic-2026: «Si estoy en el inicio y pongo Música me aparece un pop-up, nada que ver:
+     me debería aparecer toda la pantalla completa… Cuando pongo Casa… el menú ya no es tipo píldora, sino un cuadrado
+     redondeado, y cambió la posición de los íconos. Eso está mal. Y tenemos muchas pantallas vacías»).
+     Decisión 047 (docs/decisiones/047-menu-una-tabla.md)
+     De aquí salen los dos menús: el del inicio (#tb-apps, al lado del botón del Tablero) y el del Tablero (.tbo-tira). Los mismos botones, en el mismo orden, con la misma píldora (SAMenu con vidrio y la
+     escala del inicio): menuBotones() los arma para los dos y ninguna pantalla define el suyo. Lo revisa .github/menu-unico.js.
+     · APPS: el nombre y qué abre cada opción: { pantalla } del Tablero (pantalla completa, Alma abajo a la izquierda),
+       { pagina } (otra página del Hub) o { hace } (algo del inicio). Sin «abre» no sale en el menú: una pantalla vacía no va
+       en el menú hasta que tenga contenido (falta: lo que va a tener). solo: «principal» (el administrador principal) o
+       «app» (dentro de la app de Alma).
+     · ORDEN_MENU, por papel del aparato (html[data-aparato]: papelAparato() de alma/inicio.html, Decisión 030): «casa» (el
+       iPad y la computadora: Cocina, Música y Lectura; luego Finanzas y el negocio, Libros y lo demás) y «calle» (el
+       teléfono: Música y Navegación primero). El Tablero va siempre primero, fuera de la lista. ── */
+  var APPS = {
+    cocina: { nombre: "Cocina", abre: { pagina: "cocina.html" } },
+    musica: { nombre: "Música", abre: { pantalla: "musica" } },
+    lectura: { nombre: "Lectura", falta: "La Lectura de la semana (hoy solo llega al Kindle)." },
+    finanzas: { nombre: "Finanzas", abre: { hace: "finanzas" }, solo: "principal" },
+    spacio: { nombre: "Spacio", abre: { pagina: "https://hub.spacioam.com/" } },
+    libros: { nombre: "Libros", falta: "Tus libros, como en el Kindle." },
+    casa: { nombre: "Casa", abre: { pantalla: "casa" }, solo: "principal" },
+    familia: { nombre: "Familia", falta: "Nuestro ritmo y el día de la familia." },
+    enfoque: { nombre: "Enfoque", falta: "La Prioridad de hoy." },
+    ciudades: { nombre: "Ciudades", falta: "La hora, el clima, el amanecer y el anochecer de Valencia y Guatemala." },
+    alice: { nombre: "Traducción", abre: { hace: "alice" }, solo: "app" },
+    nav: { nombre: "Navegación", abre: { hace: "nav" }, solo: "app" }
+  };
+  var ORDEN_MENU = {
+    casa: ["cocina", "musica", "lectura", "finanzas", "spacio", "libros", "casa", "familia", "enfoque", "ciudades", "alice", "nav"],
+    calle: ["musica", "nav", "alice", "cocina", "finanzas", "spacio", "casa", "libros", "lectura", "familia", "enfoque", "ciudades"]
+  };
+  /* Las pantallas del Tablero que ya tienen contenido; las demás dicen qué falta (FALTA_P) y no salen en el menú */
+  var HECHAS = { inicio: 1, ajustes: 1, casa: 1, musica: 1 };
+  var FALTA_P = {};
+  /* El papel del aparato: el de alma/inicio.html (papelAparato, en html[data-aparato]); sin él, por el tamaño */
+  function papel() { var p = d.documentElement.getAttribute("data-aparato"); return p === "casa" || p === "calle" ? p : cabe() ? "casa" : "calle"; }
+  function enApp() { return !!(w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma); }
+  function esPrincipal() { try { return !!(w.AlmaAreas && AlmaAreas.puede()); } catch (e) { return false; } }
+  /* ¿Sale en el menú? Solo si abre algo de verdad y esta persona en este aparato puede abrirlo */
+  function sale(k) {
+    var a = APPS[k]; if (!a || !a.abre) return false;
+    return a.solo === "principal" ? esPrincipal() : a.solo === "app" ? enApp() : true;
+  }
+  function ordenMenu() { return (ORDEN_MENU[papel()] || ORDEN_MENU.casa).filter(function (k) { return APPS[k] && APPS[k].abre; }); }
+  /* Los botones del menú, los mismos para los dos menús: en el Tablero, primero el suyo (data-p="inicio", «Tablero»); en el
+     inicio ese lugar es el botón redondo del Tablero (#tb-b-tablero, que ya está en la página). Luego las apps en su orden. */
+  function menuBotones(enTablero) {
+    var L = (enTablero ? ["tablero"] : []).concat(ordenMenu());
+    return L.map(function (k, i) {
+      var b = d.createElement("button"), t = k === "tablero", nom = t ? "Tablero" : APPS[k].nombre;
+      b.type = "button"; b.setAttribute("data-app", k); b.setAttribute("aria-label", nom); b.style.setProperty("--i", i);
+      if (enTablero) { b.setAttribute("data-p", t ? "inicio" : k); b.setAttribute("data-k", t ? "inicio" : k); }
+      b.innerHTML = svg(ICO[t ? "inicio" : k]) + '<span class="sa-menu-nom" aria-hidden="true">' + esc(nom) + "</span>";
+      b.hidden = !t && !sale(k);
+      return b;
+    });
+  }
+  /* Quién sale (el principal se sabe después de entrar; la app, al cargar): los dos menús a la vez */
+  function menuVer() {
+    [d.getElementById("tb-apps"), T.el && $(".tbo-tira")].forEach(function (fr) {
+      if (!fr) return; var cambio = false;
+      [].forEach.call(fr.querySelectorAll("button[data-app]"), function (b) { var k = b.getAttribute("data-app"), h = k !== "tablero" && !sale(k); if (b.hidden !== h) { b.hidden = h; cambio = true; } });
+      if (cambio && fr.__saMenu) fr.__saMenu.medir();
+    });
+  }
+  /* Lo que hace cada opción del inicio que no es una pantalla del Tablero */
+  var HACE = {
+    finanzas: function () { if (w.AlmaAreas) AlmaAreas.abrir("finanzas"); },
+    /* Modo Alice (Juan, 12-dic-2026): con una app que sabe (aliceEnLinea), el inicio se transforma (js/alma-alice.js); si no,
+       la app abre su pantalla */
+    alice: function () { if (w.AlmaAlice && AlmaAlice.puede()) { AlmaAlice.abrir(); return; } nativa({ accion: "alice" }); },
+    nav: function () { if (w.AlmaNavegador) AlmaNavegador(); }
+  };
+  /* Abrir una opción del menú, desde cualquiera de los dos menús o desde un bloque del Tablero. Una pantalla del Tablero se
+     abre a pantalla completa con Alma abajo a la izquierda (abrir() y rocaAbajo); nunca una hoja ni un pop-up. desdeMenu: la
+     píldora ya se movió (SAMenu). */
+  function abrirApp(k, desdeMenu) {
+    if (k === "tablero") { if (!T.abierto) abrir(); else ir("inicio", !!desdeMenu); return true; }
+    if (!sale(k)) return false;
+    var x = APPS[k].abre;
+    if (x.pantalla) { var ya = T.abierto; if (!ya) abrir(); if (T.abierto) ir(x.pantalla, ya && !!desdeMenu); return true; }
+    if (x.pagina) { w.location.href = x.pagina; return true; }
+    if (T.abierto) cerrar();
+    if (HACE[x.hace]) HACE[x.hace]();
+    return true;
+  }
 
   /* ── Música (Juan, 12-dic-2026): Sonando de verdad y las cuatro entradas para hacer música. Lo que ya es página abre la
      página; lo que todavía es prueba abre su prueba directo (SANav.prueba, sin pantallas de por medio). ── */
@@ -193,22 +276,27 @@
        vidrioMomento: de día la Gota con brillo de vidrio, de noche el vidrio oscuro, en el Kindle o con ahorro el vidrio claro
        simple), igual en el iPad y en el teléfono; nunca del ancho. Lo revisa .github/vidrio-momento.js.
        Decisión 033 (docs/decisiones/033-vidrio-del-momento.md) */
-    ".tbo-rail{position:absolute;left:calc(14px + env(safe-area-inset-left,0px));top:calc(14px + env(safe-area-inset-top,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:92px;box-sizing:border-box;border-radius:30px;background:var(--vid-barra,var(--tbo-rail));backdrop-filter:var(--vid-filtro,blur(26px) saturate(1.8));-webkit-backdrop-filter:var(--vid-filtro,blur(26px) saturate(1.8));box-shadow:inset 0 0 0 1px var(--vid-luz,var(--tbo-borde)),var(--vid-sombra,0 18px 40px -22px rgba(0,0,0,.4));display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:2px;transition:opacity .22s ease,background .6s var(--vid-salida,ease),box-shadow .6s var(--vid-salida,ease)}",
-    ".tbo-rail button{flex:0 1 58px;min-height:40px;width:74px;border:0;border-radius:18px;background:transparent;color:var(--vid-ico,var(--tbo-sub));letter-spacing:-.01em;display:grid;justify-items:center;align-content:center;gap:3px;padding:0;font:500 11px Montserrat,sans-serif;cursor:pointer;transition:background .3s,color .3s,transform .42s cubic-bezier(.3,1.3,.55,1)}",
-    ".tbo-rail button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}",
-    ".tbo-rail button.tbo-on{color:var(--tbo-sel-tx);font-weight:600}.tbo-rail button.tbo-on svg{color:var(--tbo-sel-ico)}",
+    /* El menú del Tablero es la misma píldora del inicio (Decisión 047): el riel solo acomoda la roca (.tbo-hueco), el menú
+       (.tbo-tira, SAMenu con vidrio) y «‹ Alma»; no tiene vidrio ni forma propia (antes era un cuadrado redondeado) */
+    ".tbo-rail{position:absolute;left:calc(14px + env(safe-area-inset-left,0px));top:calc(14px + env(safe-area-inset-top,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:92px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;padding:0;gap:10px;pointer-events:none;transition:opacity .22s ease}",
+    ".tbo-rail>*{pointer-events:auto}",
+    /* «‹ Alma»: aparte del menú, con el mismo vidrio (como el Centro de mando en el inicio) */
+    ".tbo-rail .tbo-volver{flex:none;height:46px;width:auto;min-width:46px;box-sizing:border-box;border:0;border-radius:999px;padding:0 14px 0 10px;display:grid;grid-auto-flow:column;align-items:center;justify-content:center;gap:3px;color:var(--vid-ico,var(--tbo-sub));font:600 11px Montserrat,sans-serif;letter-spacing:-.01em;cursor:pointer;background:var(--vid-barra,var(--tbo-rail));backdrop-filter:var(--vid-filtro,blur(26px) saturate(1.8));-webkit-backdrop-filter:var(--vid-filtro,blur(26px) saturate(1.8));box-shadow:inset 0 0 0 1px var(--vid-luz,var(--tbo-borde)),var(--vid-sombra,0 18px 40px -22px rgba(0,0,0,.4));transition:transform .42s cubic-bezier(.3,1.3,.55,1),background .6s var(--vid-salida,ease)}",
+    ".tbo-rail .tbo-volver svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}",
     /* Motion Insignia (Decisión 029): la píldora de la opción elegida es una sola y viaja como gota (SAMov.insignia) */
     /* El Menú único (SAMenu, js/sa-nav.js; T6 de specs/2026-12-11-menu-unico): la tira es el menú; él acomoda los botones y
        mueve la píldora (nada de flex, imán ni máscara: solo si no cabe, se desliza con la orilla desvanecida) */
     ".tbo .tbo-rail .tbo-tira.sa-menu{display:block;flex:0 1 auto;min-width:0;min-height:0;gap:0;padding:0;overflow:visible;scroll-snap-type:none;-webkit-mask-image:none;mask-image:none}",
+    /* acostado, la columna queda pegada a la roca, abajo (como la del inicio, que crece desde la esquina de abajo) */
+    ".tbo.tbo-lado:not(.tbo-tel) .tbo-rail .tbo-tira.sa-menu{margin-top:auto}",
+    ".tbo .tbo-rail .tbo-tira.sa-menu>.sa-menu-op svg{color:inherit}.tbo .tbo-rail .tbo-tira.sa-menu>.sa-menu-op[aria-selected=true] svg{color:var(--vid-ico-on,var(--tbo-sel-ico))}",
     ".tbo .tbo-rail .tbo-tira.sa-menu.sa-menu-larga[data-eje=x]{overflow-x:auto;overflow-y:hidden;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent 100%)}",
     ".tbo .tbo-rail .tbo-tira.sa-menu.sa-menu-larga[data-eje=y]{overflow-y:auto;overflow-x:hidden;-webkit-mask-image:linear-gradient(0deg,#000 0,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(0deg,#000 0,#000 calc(100% - 24px),transparent 100%)}",
     ".tbo .tbo-rail .tbo-tira.sa-menu>.sa-menu-op{animation:none;background:transparent;transition:color .3s ease;border-radius:22px}",
     ".tbo:not(.tbo-tel) .tbo-rail .tbo-nom{display:block;max-width:none;opacity:1;transform:none;transition:none}",
-    ".tbo-rail button:active{transform:scale(.9)}",
-    ".tbo-rail .tbo-volver{flex:none;height:46px;margin-bottom:8px;grid-auto-flow:column;gap:3px;font-weight:600;background:var(--vid-tono,rgba(127,127,127,.18))}",
+    ".tbo-rail .tbo-volver:active{transform:scale(.9)}",
     ".tbo-rail .tbo-volver svg{width:17px;height:17px}",
-    ".tbo-hueco{flex:none;height:88px;width:100%;margin-top:auto}",
+    ".tbo-hueco{flex:none;height:88px;width:100%}",
     ".tbo-tira{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;flex:1 1 auto;min-height:0;width:100%}",
     "html.tbo-morf .tbo-rail{opacity:0;transition:none}",
     ".tbo-rail.tbo-llega button{animation:tbo-izq .5s cubic-bezier(.2,.85,.25,1) both;animation-delay:calc(var(--i,0) * 32ms)}",
@@ -349,29 +437,36 @@
     ".tbo-aco button b{font:600 16px Montserrat,sans-serif}.tbo-aco button small{font:500 12.5px/1.35 Montserrat,sans-serif;opacity:.75}",
     ".tbo-aco button[aria-pressed=true]{background:var(--tbo-activo);color:var(--tbo-activo-tx)}.tbo-aco button:active{transform:scale(.97)}",
     ".tbo-otra{display:grid;place-content:center;text-align:center;min-height:260px;color:var(--tbo-sub)}.tbo-otra b{font:300 34px Valky,Georgia,serif;color:var(--tbo-tx);margin-bottom:6px}",
+    /* Casa: los botones de Ajustes → Casa por sala, grandes para el dedo */
+    ".tbo-casaP{display:grid;align-content:start;gap:6px}.tbo-casaP h2{margin:6px 0 4px}.tbo-cAj{font:600 12px Montserrat,sans-serif;color:var(--tbo-sub);text-decoration:none;padding:6px 10px;border-radius:999px;background:rgba(127,127,127,.14)}",
+    ".tbo-cSalas{display:grid;gap:18px;margin-top:6px}.tbo-cSala h3{margin:0 0 10px;font:600 11.5px Montserrat,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--tbo-sub)}",
+    ".tbo-cBtns{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}",
+    ".tbo-cBtn{min-height:64px;border:0;border-radius:20px;padding:12px 16px;text-align:left;font:600 15px/1.25 Montserrat,sans-serif;color:var(--tbo-tx);background:rgba(127,127,127,.16);cursor:pointer;transition:transform .15s,background .3s,opacity .3s}",
+    ".tbo-cBtn:active{transform:scale(.97)}.tbo-cBtn.tbo-manda{opacity:.55}",
+    ".tbo-pantalla[data-p=casa] .tbo-pan{overflow-y:auto}",
+    ".tbo-cRes{min-height:20px;font:500 13.5px/1.4 Montserrat,sans-serif;color:var(--tbo-sub)}.tbo-cRes.tbo-mal{color:#B54D36}",
     /* ── El teléfono (Juan, 5-dic-2026: B): la barra abajo, donde llega el pulgar; la roca chica al principio, los iconos que
        se deslizan de lado y «‹ Alma» al final; los bloques en 2 columnas que se deslizan hacia abajo ── */
-    ".tbo-tel .tbo-rail{left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:auto;height:64px;flex-direction:row;padding:0 8px;border-radius:32px;gap:6px}",
+    /* de pie, el menú queda a la misma altura que el del inicio (bottom de .tb-barra en alma/inicio.html) */
+    ".tbo-tel .tbo-rail{left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));top:auto;bottom:max(18px,calc(env(safe-area-inset-bottom,0px) + 8px));width:auto;height:auto;flex-direction:row;padding:0;gap:8px}",
     ".tbo-tel .tbo-tira{order:1;display:flex;flex-direction:row;flex:1 1 auto;min-width:0;width:auto;height:100%;align-items:center;gap:2px;padding:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x mandatory;position:relative;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent 100%)}",
     ".tbo-tel .tbo-tira::-webkit-scrollbar{display:none}",
     ".tbo-gotita{position:absolute;top:34px;left:0;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--tbo-sel);opacity:0}",
-    ".tbo-tel .tbo-rail button{flex:none;width:50px;height:48px;min-height:0;border-radius:16px;font-size:0;gap:0}.tbo-tel .tbo-rail button svg{width:23px;height:23px}",
-    ".tbo-tel .tbo-rail .tbo-volver{order:2;width:50px;height:44px;margin:0;font-size:9px;grid-auto-flow:row;gap:1px}.tbo-tel .tbo-rail .tbo-volver svg{width:16px;height:16px}",
+    ".tbo-tel .tbo-rail .tbo-volver{order:2;width:50px;min-width:0;height:50px;padding:0;margin:0;font-size:9px;grid-auto-flow:row;gap:1px}.tbo-tel .tbo-rail .tbo-volver svg{width:16px;height:16px}",
     ".tbo-tel .tbo-hueco{order:0;width:46px;height:46px;margin:0}",
     ".tbo-tel .tbo-rail.tbo-llega button{animation-name:tbo-arr}@keyframes tbo-arr{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}",
     ".tbo-tel .tbo-pantallas{left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));bottom:calc(80px + env(safe-area-inset-bottom,0px))}",
     /* ── El Giro (Juan, 11-dic-2026; Decisión 034): de pie la barra abajo, acostado una columna a la izquierda con la roca abajo
        («‹ Alma» arriba). Lo decide disposicion() (alto contra ancho), igual en el teléfono, el iPad y la computadora; en
        pantalla grande el menú es el del iPad (más grande y con nombres). ── */
-    ".tbo-tel.tbo-lado .tbo-rail{left:calc(8px + env(safe-area-inset-left,0px));right:auto;top:calc(8px + env(safe-area-inset-top,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));width:64px;height:auto;flex-direction:column-reverse;padding:8px 0}",
+    ".tbo-tel.tbo-lado .tbo-rail{left:calc(8px + env(safe-area-inset-left,0px));right:auto;top:calc(8px + env(safe-area-inset-top,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));width:64px;height:auto;flex-direction:column-reverse;padding:0}",
+    ".tbo-tel.tbo-lado .tbo-rail .tbo-volver{margin-bottom:auto}",
     ".tbo-tel.tbo-lado .tbo-tira{flex-direction:column-reverse;width:100%;height:auto;min-height:0;overflow-x:hidden;overflow-y:auto;scroll-snap-type:none;-webkit-mask-image:linear-gradient(0deg,#000 0,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(0deg,#000 0,#000 calc(100% - 24px),transparent 100%)}",
-    ".tbo-tel.tbo-lado .tbo-tira button.tbo-on{background:var(--tbo-sel);color:var(--tbo-sel-tx)}.tbo-tel.tbo-lado .tbo-tira button.tbo-on svg{color:var(--tbo-sel-ico)}",
     ".tbo-tel.tbo-lado .tbo-pantallas{left:calc(80px + env(safe-area-inset-left,0px));top:calc(12px + env(safe-area-inset-top,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px))}",
-    ".tbo.tbo-abajo:not(.tbo-tel) .tbo-rail{top:auto;right:calc(14px + env(safe-area-inset-right,0px));width:auto;height:92px;flex-direction:row;padding:0 12px}",
-    ".tbo.tbo-abajo:not(.tbo-tel) .tbo-hueco{order:0;width:88px;height:100%;margin:0}",
+    ".tbo.tbo-abajo:not(.tbo-tel) .tbo-rail{top:auto;right:calc(14px + env(safe-area-inset-right,0px));bottom:max(18px,calc(env(safe-area-inset-bottom,0px) + 8px));width:auto;height:auto;flex-direction:row;padding:0}",
+    ".tbo.tbo-abajo:not(.tbo-tel) .tbo-hueco{order:0;width:74px;height:74px;margin:0}",
     ".tbo.tbo-abajo:not(.tbo-tel) .tbo-tira{order:1;flex-direction:row;width:auto;height:100%;min-width:0}",
-    ".tbo.tbo-abajo:not(.tbo-tel) .tbo-rail button{flex:0 1 74px;min-width:40px;height:64px}",
-    ".tbo.tbo-abajo:not(.tbo-tel) .tbo-rail .tbo-volver{order:2;width:74px;height:46px;margin:0}",
+    ".tbo.tbo-abajo:not(.tbo-tel) .tbo-rail .tbo-volver{order:2;height:52px;margin:0}",
     ".tbo.tbo-abajo:not(.tbo-tel) .tbo-pantallas{left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(120px + env(safe-area-inset-bottom,0px))}",
     ".tbo.tbo-abajo:not(.tbo-tel) .tbo-rail.tbo-llega button{animation-name:tbo-arr}",
     /* mientras gira: el menú de verdad no se ve (lo dibuja el títere, .tbo-tt) */
@@ -450,7 +545,7 @@
     var r = d.createElement("div"); r.className = "tbo"; r.setAttribute("role", "region"); r.setAttribute("aria-label", "Tablero");
     var rail = '<nav class="tbo-rail" aria-label="Menú del Tablero"><button type="button" class="tbo-volver" aria-label="Volver con Alma">' +
       svg('<path d="M15 5l-7 7 7 7"/>') + "Alma</button>" +
-      '<div class="tbo-tira">' + MENU.map(function (m, i) { return '<button type="button" data-p="' + m[0] + '" data-k="' + m[0] + '" style="--i:' + i + '" aria-label="' + m[1] + '">' + svg(ICO[m[0]]) + '<span class="sa-menu-nom" aria-hidden="true">' + m[1] + "</span></button>"; }).join("") + "</div>" +
+      '<div class="tbo-tira"></div>' +
       '<i class="tbo-hueco" aria-hidden="true"></i></nav>';
     var blq = BLOQUES.map(function (k, i) { return '<div class="tbo-c tbo-' + k + (k === "valencia" ? " tbo-val" : k === "guate" ? " tbo-gua" : k === "imagen" ? " tbo-imagen" : k === "familia" ? " tbo-fam" : "") + '" data-k="' + k + '" style="--i:' + i + '"></div>'; }).join("");
     r.innerHTML = '<div class="tbo-velo"></div><div class="tbo-fondoDia"></div><div class="tbo-musFondo" aria-hidden="true"><i></i><b></b></div>' + rail +
@@ -464,6 +559,9 @@
           '<button type="button" data-aco="b"><b>B · Dos pisos</b><small>Arriba los del Kindle, abajo los de antes; la Imagen del día de fondo.</small></button>' +
           '<button type="button" data-aco="c"><b>C · Páginas</b><small>Página 1 la del Kindle, página 2 la de antes; se pasan de lado.</small></button>' +
           "</div></div></div></section>" +
+        '<section class="tbo-pantalla" data-p="casa" aria-label="Casa"><div class="tbo-pan"><div class="tbo-c tbo-casaP">' +
+          '<div class="tbo-fila2"><span class="tbo-t">Casa</span><a class="tbo-cAj" href="casa.html">Ajustes de Casa</a></div><h2>Tu casa</h2>' +
+          '<div class="tbo-cSalas"></div><div class="tbo-cRes" role="status" aria-live="polite"></div></div></div></section>' +
         '<section class="tbo-pantalla tbo-mus" data-p="musica" aria-label="Música"><div class="tbo-mus-in">' +
           '<header class="tbo-mus-cab"><h1>Música</h1><span class="tbo-mus-fecha"></span></header>' +
           '<article class="tbo-mus-son" aria-live="polite"></article>' +
@@ -483,13 +581,16 @@
     if (T.img) $(".tbo-fondoDia").style.backgroundImage = "url(" + T.img + ")";
     /* toques */
     $(".tbo-volver").addEventListener("click", function () { cerrar(); });
-    /* el Menú único (SAMenu): primero el menú (su píldora), después lo que abre cada opción */
-    if (w.SAMenu) T.menu = SAMenu.crear($(".tbo-tira"), { eje: "x", sel: 0, vidrio: false });
-    $$(".tbo-rail [data-p]").forEach(function (b) { b.addEventListener("click", function () { ir(b.getAttribute("data-p"), true); }); });
+    /* el Menú único (SAMenu): los botones de la tabla del menú (menuBotones, los mismos del inicio y en el mismo orden), la
+       misma píldora de vidrio a la misma escala; primero el menú (su píldora), después lo que abre cada opción (abrirApp) */
+    menuBotones(true).forEach(function (b) { $(".tbo-tira").appendChild(b); });
+    if (w.SAMenu) T.menu = SAMenu.crear($(".tbo-tira"), { eje: "x", sel: 0, vidrio: true, escala: biEscala() });
+    $$(".tbo-tira [data-app]").forEach(function (b) { b.addEventListener("click", function () { abrirApp(b.getAttribute("data-app"), true); }); });
     $$(".tbo-aco button").forEach(function (b) { b.addEventListener("click", function () { acomodo(b.getAttribute("data-aco")); ir("inicio"); }); });
     $$(".tbo-puntos button").forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); pagina(+b.getAttribute("data-pg")); }); });
     $$(".tbo-mus-ent").forEach(function (b) { b.addEventListener("click", function () { musEntrar(b.getAttribute("data-ent")); }); });
-    var LLEVA = { valencia: "ciudades", guate: "ciudades", agenda: "enfoque", sonando: "musica", casa: "casa", spacio: "spacio", familia: "familia" };
+    /* tocar un bloque abre su opción del menú, si sale en el menú (abrirApp); las que no tienen pantalla, nada */
+    var LLEVA = { sonando: "musica", casa: "casa", spacio: "spacio" };
     BLOQUES.forEach(function (k) {
       T.cards[k].addEventListener("click", function (e) {
         if (e.target.closest("button") || T.deslizo) return;
@@ -498,7 +599,7 @@
         if (k === "necesita") return pendientes("");
         if (k === "avisos") return pendientes("noti");
         if (k === "areas") return T.cfg.abrir ? T.cfg.abrir("areas") : null;
-        if (LLEVA[k]) ir(LLEVA[k]);
+        if (LLEVA[k]) abrirApp(LLEVA[k]);
       });
     });
     /* C · Páginas: deslizar de lado pasa la página */
@@ -858,6 +959,41 @@
       clearTimeout(T.tMus); T.tMus = setTimeout(function () { T.climaT = 0; T.climaV = ""; traer(); }, 1200);
     }, function () {});
   }
+  /* ── Casa (Juan, 12-dic-2026: «Casa, para controlar la casa, que ahorita en el iPad no está funcionando»): la pantalla
+     completa del Tablero con los botones de Ajustes → Casa (apps-script/casa.js, «casaLista»), por sala. Tocar uno manda su
+     comando por el puente de la casa («casaComando»: el Hub vuelve a revisar que sea el administrador principal y saca la
+     frase de la hoja, nunca de aquí) y dice lo que contestó el Asistente. Configurar los botones sigue en alma/casa.html. ── */
+  function casaCargar() {
+    if (!T.el || T.casaPide) return;
+    var C = $(".tbo-cSalas"); if (!T.casa) C.innerHTML = falta("Trayendo los botones de Casa…");
+    T.casaPide = true;
+    Promise.resolve(hub("casaLista")).then(function (r) { T.casaPide = false; casaPintar(r); }, function () { T.casaPide = false; casaPintar(null); });
+  }
+  function casaPintar(r) {
+    var C = $(".tbo-cSalas"); if (!C) return;
+    if (!r || !r.ok) { if (!T.casa) C.innerHTML = falta((r && r.error) || "Casa no contestó esta vez. Vuelve a tocar Casa en un momento."); return; }
+    T.casa = r.comandos || [];
+    if (!T.casa.length) { C.innerHTML = falta("Todavía no hay botones. Agrégalos en Ajustes de Casa."); return; }
+    var salas = [], por = {};
+    T.casa.forEach(function (x) { var s = x.sala || "Casa"; if (!por[s]) { por[s] = []; salas.push(s); } por[s].push(x); });
+    C.innerHTML = (r.puente && r.puente.listo === false ? falta(r.puente.falta || "El puente de la casa todavía no está listo: revísalo en Ajustes de Casa.") : "") +
+      salas.map(function (s) {
+        return '<div class="tbo-cSala"><h3>' + esc(s) + '</h3><div class="tbo-cBtns">' + por[s].map(function (x) {
+          return '<button type="button" class="tbo-cBtn" data-id="' + esc(x.comando_id) + '">' + esc(x.etiqueta) + "</button>"; }).join("") + "</div></div>";
+      }).join("");
+    $$(".tbo-cBtn", C).forEach(function (b) { b.addEventListener("click", function () { casaMandar(b); }); });
+  }
+  function casaMandar(b) {
+    var res = $(".tbo-cRes"), id = b.getAttribute("data-id"); if (!id || b.disabled) return;
+    b.disabled = true; b.classList.add("tbo-manda"); res.className = "tbo-cRes"; res.textContent = "Mandando «" + b.textContent + "»…";
+    Promise.resolve(hub("casaComando", { comando_id: id })).then(function (r) {
+      b.disabled = false; b.classList.remove("tbo-manda");
+      if (!r || !r.ok) { res.textContent = (r && r.error) || "No se pudo. Intenta de nuevo."; res.className = "tbo-cRes tbo-mal"; return; }
+      res.textContent = (r.texto || "Listo.") + (r.respuesta ? " · «" + r.respuesta + "»" : "");
+      res.className = "tbo-cRes" + (r.resultado === "no_cumplido" ? " tbo-mal" : "");
+      T.climaT = 0; traer();   // el estado de Casa del Tablero, al día
+    }, function () { b.disabled = false; b.classList.remove("tbo-manda"); res.textContent = "No pude conectar con el Hub."; res.className = "tbo-cRes tbo-mal"; });
+  }
   function hub(action, body) {
     if (T.cfg.hub) return Promise.resolve(T.cfg.hub(action, body));
     var dst = w.ALMA && ALMA.destino ? ALMA.destino() : null, ses = w.SAAuth && SAAuth.session ? SAAuth.session() : null;
@@ -942,7 +1078,8 @@
     if (!T.el) return;
     if (p === "cocina") { location.href = "/alma/cocina.html"; return; }   // la Cocina es su página (el Libro de la Cocina), no una pantalla del Tablero
     var id = HECHAS[p] ? p : "otra", antes = T.p, vieja = $(".tbo-pantalla.tbo-on"); T.p = p;
-    if (id === "otra") { var nm = MENU.filter(function (m) { return m[0] === p; })[0]; $(".tbo-otra b").textContent = nm ? nm[1] : p; $(".tbo-otra span").textContent = (FALTA_P[p] || "") + " Llega pronto al Tablero."; }
+    if (id === "otra") { var nm = APPS[p]; $(".tbo-otra b").textContent = nm ? nm.nombre : p; $(".tbo-otra span").textContent = (FALTA_P[p] || (nm && nm.falta) || "") + " Llega pronto al Tablero."; }
+    if (id === "casa") casaCargar();
     T.el.setAttribute("data-pantalla", id);
     if (id === "musica") { pintarMusica(); traer(); }
     $$(".tbo-rail [data-p]").forEach(function (b) { var on = b.getAttribute("data-p") === p; b.classList.toggle("tbo-on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
@@ -986,12 +1123,14 @@
     });
   }
 
-  function idxDe(p) { for (var i = 0; i < MENU.length; i++) if (MENU[i][0] === p) return i; return 0; }
+  /* el lugar de la pantalla p en el menú del Tablero (Ajustes no está en el menú: queda elegido el Tablero) */
+  function idxDe(p) { var L = T.menu ? T.menu.botones() : []; for (var i = 0; i < L.length; i++) if (L[i].getAttribute("data-p") === p) return i; return 0; }
   /* al abrir o al cambiar de forma: el menú se mide y se acomoda (fila abajo, columna de lado; en el teléfono de lado crece
      hacia arriba, desde la roca), sin animación */
   function barraTel() {
     if (!T.el || !T.menu) return;
-    T.menu.escala(T.tel ? 1 : 1.2).eje(T.lado ? "y" : "x", T.lado && T.tel);
+    /* la misma escala que el menú del inicio (--ini-k) y, acostado, la columna crece desde abajo, como en el inicio */
+    T.menu.escala(biEscala()).eje(T.lado ? "y" : "x", T.lado);
   }
 
 
@@ -1064,7 +1203,8 @@
      v1 a lo ancho, desde la roca) y cada botón que se ve (u, v, su tamaño y su copia), del más cercano a la roca al más lejano. */
   function fotoMenu() {
     if (!T.el || !T.abierto) return null;
-    var rail = $(".tbo-rail"), hu = rect($(".tbo-hueco")), rr = rect(rail), tr = rect($(".tbo-tira")), m = medidas(); if (!hu || !rr || !tr) return null;
+    /* el vidrio es el del menú (.tbo-tira, la píldora de SAMenu): el riel ya no tiene vidrio propio (Decisión 047) */
+    var rail = $(".tbo-tira"), hu = rect($(".tbo-hueco")), rr = rect(rail), tr = rr, m = medidas(); if (!hu || !rr || !tr) return null;
     var c = { x: hu.x + hu.w / 2, y: hu.y + hu.h / 2 }, dd = T.lado ? { x: 0, y: -1 } : { x: 1, y: 0 }, nn = { x: -dd.y, y: dd.x };
     var U = function (x, y) { return (x - c.x) * dd.x + (y - c.y) * dd.y; }, V = function (x, y) { return (x - c.x) * nn.x + (y - c.y) * nn.y; };
     var us = [U(rr.x, rr.y), U(rr.x + rr.w, rr.y + rr.h)], vs = [V(rr.x, rr.y), V(rr.x + rr.w, rr.y + rr.h)];
@@ -1380,6 +1520,8 @@
     var nav = d.getElementById("tb-menu"), fr = d.getElementById("tb-apps");
     if (BI.nav || !nav || !fr || !w.SAMenu) return;
     hoja(); BI.nav = nav;
+    /* las apps del menú, de la tabla (menuBotones), después del botón del Tablero; tocar (no deslizar) abre cada una */
+    menuBotones(false).forEach(function (b) { fr.appendChild(b); toque(b, function () { abrirApp(b.getAttribute("data-app")); }); });
     BI.menu = SAMenu.crear(fr, { eje: "x", sel: 0, vidrio: true, escala: biEscala() });
     nav.addEventListener("pointerup", function () { inclinaPide(); });   // iOS: el permiso del sensor, con el primer toque en el menú
     if (w.MutationObserver) new MutationObserver(function () { if (!BI.gi.corre) { BI.menu.medir(); biFoto(); } }).observe(fr, { attributes: true, subtree: true, attributeFilter: ["hidden"] });
@@ -1429,7 +1571,7 @@
     T.abierto = true; T.cierra = false; modo();
     thAbrir("");   // el detalle de la Tarjeta de la hora se cierra (la tarjeta se aparta con el Tablero abierto)
     var html = d.documentElement;
-    estilo(false); acomodo(T.aco); relojes(true); pintar(); ir("inicio", true);
+    estilo(false); acomodo(T.aco); relojes(true); pintar(); menuVer(); ir("inicio", true);
     html.classList.add("tbo-morf", "tbo-on"); T.el.setAttribute("aria-hidden", "false");
     colocar(); barraTel(); seleccion(); entrar(); relojes(false); GI.foto = fotoMenu();
     if (d.fonts && d.fonts.ready) d.fonts.ready.then(function () { if (T.abierto && !GI.corre) { barraTel(); GI.foto = fotoMenu(); } });
@@ -1488,12 +1630,21 @@
     else if (e.key === "Escape" && T.abierto) cerrar();
   });
   /* Tocar el botón que flota: se abre al soltar el dedo (en el iPhone el click puede no llegar); el click queda para el teclado */
+  /* El click fantasma (Juan, 12-dic-2026: «Casa… en el iPad no está funcionando»): el toque abre al soltar el dedo y el
+     click que el sistema arma después cae en lo que apareció debajo (el menú del Tablero): Casa abría Spacio y Música abría
+     Libros. Después de abrir con un toque, el click que no es del mismo botón no llega a nadie (FANT). */
+  var FANT = { t: 0, el: null };
+  d.addEventListener("click", function (e) {
+    if (!FANT.el || Date.now() - FANT.t > 700) return;
+    var el = FANT.el; FANT.el = null; if (el.contains(e.target)) return;
+    e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+  }, true);
   function toque(b, fn) {
     if (!b || b._tbo) return; b._tbo = true;
     var p0 = null, ya = 0;
     b.addEventListener("pointerdown", function (e) { p0 = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
     b.addEventListener("pointercancel", function () { p0 = null; });
-    b.addEventListener("pointerup", function (e) { var p = p0; p0 = null; if (!p || p.id !== e.pointerId || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 14) return; ya = Date.now(); fn(); });
+    b.addEventListener("pointerup", function (e) { var p = p0; p0 = null; if (!p || p.id !== e.pointerId || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 14) return; ya = Date.now(); FANT.t = ya; FANT.el = b; fn(); });
     b.addEventListener("click", function () { if (Date.now() - ya > 700) fn(); });
   }
   function arrancar() {
@@ -1507,6 +1658,7 @@
     cada(function () { if (T.abierto) despierta(); }, 10000);   // con el Tablero abierto, Alma no se va de siesta
     cada(function () { if (T.abierto && T.p === "musica" && d.visibilityState === "visible") traer(); }, MUS_CADA);   // Música a la vista: lo que suena, al día
     setTimeout(traer, 2500);   // el clima de la Tarjeta de la hora, cuando el inicio ya abrió
+    setTimeout(menuVer, 1500); cada(menuVer, 30000);   // quién sale en el menú: el principal se sabe después de entrar
     /* De vuelta de Music Studio (alma/musica-estudio.html, «‹»): inicio.html#tablero-musica abre el Tablero en Música */
     var lu = w.location || {};
     if (lu.hash === "#tablero-musica") {

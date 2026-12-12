@@ -18,6 +18,12 @@
    palabras de Alma) y sus últimos 7; al tocarlo sube su ficha por el mismo documental (E.dpant 'chef'): historia, receta,
    crédito con el enlace a la fuente y el clip solo si está aceptado (si no, la foto o el color). «Cocinar esta» pide los
    demás clips (recetarioChefCocinar), solo entonces. Lo que llega del Hub se pinta siempre escapado (esc).
+   Juan, 12-dic-2026 (al probarlo en el iPhone): «En la vista vertical solo aparecen 2 historias, pero no aparecen con el
+   círculo de miniatura… La del chef de la semana siempre debería estar como la principal… en horizontal no se ve nada
+   bien». Por eso: cada círculo de B lleva su miniatura (foto, o un dibujo de su categoría, o el monograma del chef con su
+   color: nunca un disco liso) y su nombre corto; el Chef del día va primero y más grande, con el anillo coral, y guarda su
+   lugar mientras llega del Hub. En horizontal (A) el Chef del día es la portada a pantalla completa y abajo se desliza un
+   estante con la receta destacada y las nuevas; lo demás, bajando. Sin Chef del día, la portada es la receta destacada.
    Check: .github/recetario.js y .github/recetario-chef.js. */
 (function (w) {
   'use strict';
@@ -68,7 +74,7 @@
 
   var o = {}, raiz = null, bib = null, doc = null, toastEl = null;
   var E = { term: 56, cong: false, dpant: 'portada', paso: 1, abierto: false, favs: {}, chefDia: '' };
-  var CH = { hoy: null, ultimos: [] };   // el Chef del día (recetarioChef): hoy y hasta 7 días antes
+  var CH = { hoy: null, ultimos: [], cargando: false };   // el Chef del día (recetarioChef): hoy y hasta 7 días antes
   var J = { st: 'apagado', temp: 0, t0: 20, obj: 0, total: 0, rest: 0, iv: 0, sim: false, ignora: {} };
   var Jn = {};   // lo último que dijo el Joule real (AlmaJoule.evento)
   var vistaBib = '', mq = null, ioBib = null, quitarBib = [], quitarDoc = [], tt = 0;
@@ -110,19 +116,38 @@
     if (dia === ay.getFullYear() + '-' + dosD(ay.getMonth() + 1) + '-' + dosD(ay.getDate())) return 'ayer';
     return ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'][x.getDay()] + ' ' + x.getDate();
   }
+  /* «Massimo Bottura» → «Bottura» y «MB»; «Norma Listman y Saqib Keval» → «Listman y Keval» y «LK»; sin apodos «…». */
+  function chefPartes(n) { return String(n || '').replace(/«[^»]*»\s*/g, '').trim().split(/\s+y\s+/).map(function (p) { return p.trim().split(/\s+/); }); }
+  function chefCorto(n) { return chefPartes(n).map(function (w) { return w[w.length - 1]; }).join(' y '); }
+  function iniciales(n) {
+    var ps = chefPartes(n), w = ps[0] || [''];
+    return (ps.length > 1 ? ps.map(function (x) { return x[x.length - 1].charAt(0); }).join('') : w[0].charAt(0) + (w.length > 1 ? w[w.length - 1].charAt(0) : '')).toUpperCase().slice(0, 2);
+  }
+  /* El fondo del chef: su color y su monograma. Va siempre debajo del clip o de la foto: si tardan o fallan, se ve esto. */
+  function chefFondo(c) { return '<span class="cfondo" style="background:radial-gradient(120% 90% at 30% 20%,' + color(c) + ',#0B0A09 92%)"><b class="mono">' + esc(iniciales(c.chef)) + '</b></span>'; }
   function chefDe(dia) { var l = CH.hoy ? [CH.hoy].concat(CH.ultimos) : []; for (var i = 0; i < l.length; i++) if (l[i].dia === dia) return l[i]; return CH.hoy; }
   /* El clip si está aceptado (el Hub solo manda esos); si no, la foto; si no, el color del chef. */
   function chefMedia(c) {
     var u = /^https:\/\//.test(c.clip_url || '') ? c.clip_url : '', f = /^https:\/\//.test(c.foto_url || '') ? c.foto_url : '';
-    if (u) return '<video muted playsinline loop preload="metadata"' + (f ? ' poster="' + esc(f) + '"' : '') + ' data-src="' + esc(u) + '" data-clip="chef"></video>';
-    if (f) return '<img class="foto" alt="" src="' + esc(f) + '">';
-    return '<span class="cfondo" style="background:linear-gradient(160deg,' + color(c) + ',#0B0A09 85%)"></span>';
+    if (u) return chefFondo(c) + '<video class="sobre" muted playsinline loop preload="metadata"' + (f ? ' poster="' + esc(f) + '"' : '') + ' data-src="' + esc(u) + '" data-clip="chef"></video>';
+    if (f) return chefFondo(c) + '<img class="foto" alt="" src="' + esc(f) + '">';
+    return chefFondo(c);
   }
+  /* La tarjeta de un chef de los días anteriores: su foto o su monograma, el día arriba y el nombre abajo. */
+  function tarjChef(u) {
+    var f = /^https:\/\//.test(u.foto_url || '') ? u.foto_url : '';
+    return '<button type="button" class="tarj con tchef" data-acc="chef" data-v="' + esc(u.dia) + '" aria-label="' + esc(u.chef) + '">' + chefFondo(u) + (f ? '<img alt="" src="' + esc(f) + '">' : '') + '<em>' + diaCorto(u.dia) + '</em><span>' + esc(chefCorto(u.chef)) + '</span></button>';
+  }
+  /* La portada de A: el Chef del día a pantalla completa (su clip, su foto o su monograma), al frente. */
+  function portadaChef(c) {
+    return '<div class="hvid">' + chefMedia(c) + '</div><div class="hvelo"></div>' +
+      '<div class="txt"><span class="cap">Chef del día · ' + esc(c.ciudad) + '</span><h2>' + esc(c.chef) + '</h2><p class="rest">' + esc(c.restaurante) + '</p><p class="hist">' + esc(c.historia) + '</p>' +
+      '<div class="acc"><button type="button" class="btn" data-acc="chef" data-v="' + esc(c.dia) + '">Ver la receta</button><span class="de">de Chef’s Table, contado por Alma</span></div></div>';
+  }
+  /* Los chefs de los días anteriores, en su fila (más abajo en A). */
   function filaChef(fila) {
-    var c = CH.hoy; if (!c) return '';
-    var h = '<button type="button" class="chefA" data-acc="chef" data-v="' + esc(c.dia) + '"><span class="cm">' + chefMedia(c) + '</span><span class="ct"><span class="cap">' + esc(c.ciudad) + '</span><b>' + esc(c.chef) + '</b><small>' + esc(c.restaurante) + '</small><em>' + esc(c.historia) + '</em><span class="ver">Ver la receta ›</span></span></button>';
-    h += CH.ultimos.map(function (u) { return '<button type="button" class="tarj" data-acc="chef" data-v="' + esc(u.dia) + '" style="background:linear-gradient(160deg,' + color(u) + ',#141110)"><em>' + diaCorto(u.dia) + '</em><span>' + esc(u.chef) + '</span></button>'; }).join('');
-    return fila('Chef del día', 'de Chef’s Table, contado por Alma', h);
+    if (!CH.hoy || !CH.ultimos.length) return '';
+    return fila('Chef del día', 'los días anteriores', CH.ultimos.map(tarjChef).join(''));
   }
   function corazon(cls) { return '<button type="button" class="corazon ' + (cls || 'btn borde') + '" data-acc="fav" aria-pressed="' + esFav() + '" aria-label="Favorita">' + (esFav() ? '♥' : '♡') + '</button>'; }
 
@@ -183,24 +208,53 @@
   }
 
   /* ── A · biblioteca horizontal (como Netflix) ── */
+  /* La receta destacada como tarjeta ancha del estante (cuando la portada es del Chef del día). */
+  function tarjDestacada() {
+    return '<button type="button" class="tarj con ancha" data-acc="receta"><img alt="" src="' + img('p56') + '"><em>Destacada · ' + RECETA.cat + '</em>' +
+      '<span><b>' + RECETA.nombre + '</b><small><small data-t="hchip">' + horas() + ' h</small> · <small data-t="gchip">' + E.term + ' °C</small> · ' + N + ' pasos</small><i class="ir">▶ Cocinar</i></span></button>';
+  }
+  /* A: la portada llena la pantalla (el Chef del día, o la receta destacada si no hay chef) con el estante abajo, que se
+     desliza de lado; lo demás (los chefs anteriores, Tus favoritas, las categorías) sigue bajando. */
   function bibA() {
-    var h = '<div class="vA">' + arriba() + '<div class="hero"><div class="hvid">' + vid('termino_56') + '</div><div class="hvelo"></div>' +
+    var c = CH.hoy, h = '<div class="vA' + (J.st !== 'apagado' ? ' conj' : '') + '">' + arriba() + '<div class="desliza scroll"><section class="portada' + (c ? ' conchef' : '') + '">';
+    if (c) h += portadaChef(c);
+    else h += '<div class="hvid">' + vid('termino_56') + '</div><div class="hvelo"></div>' +
       '<div class="txt"><span class="cap">Destacada de la semana · ' + RECETA.cat + '</span><h2>' + RECETA.nombre + '</h2><p>' + RECETA.desc + '</p>' + chips() +
-      '<div class="acc"><button type="button" class="btn" data-acc="receta">▶ Cocinar</button>' + corazon() + '</div></div></div><div class="filas scroll">';
+      '<div class="acc"><button type="button" class="btn" data-acc="receta">▶ Cocinar</button>' + corazon() + '</div></div>';
+    h += '<div class="estante">' + fila('Nuevas esta semana', 'se renuevan cada lunes', (c ? tarjDestacada() : '') + NUEVAS.filter(function (x) { return !c || x[0] !== '*'; }).map(function (x) { return tarj(x[0], x[1]); }).join('')) + '</div></section>';
     h += filaChef(fila);
-    h += fila('Nuevas esta semana', 'se renuevan cada lunes', NUEVAS.map(function (x) { return tarj(x[0], x[1]); }).join(''));
     h += fila('Tus favoritas', 'se quedan para siempre', esFav() ? tarj('*') : '<div class="tvacia">Toca ♡ en una receta y se queda aquí.</div>');
-    CATS.forEach(function (c) { h += fila(c.n, '', c.r.map(function (n) { return tarj(n, c.col); }).join('')); });
+    CATS.forEach(function (k) { h += fila(k.n, '', k.r.map(function (n) { return tarj(n, k.col); }).join('')); });
     return h + '</div>' + jbar() + '</div>';
     function fila(t, s, cont) { return '<div class="grupo"><div class="fila-t"><b>' + t + '</b><small>' + s + '</small></div><div class="filaH">' + cont + '</div></div>'; }
   }
 
   /* ── B · biblioteca vertical (historias) ── */
+  /* Las miniaturas de las historias: una foto donde hay receta; si no, el dibujo de su categoría sobre su color. */
+  var DIBUJO = {
+    fav: '<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>',
+    carne: '<path d="M6 8.5C7.5 5.5 10.5 4 14 4.5c4 .6 6.5 3.6 6 7.2-.5 3.4-3.6 4.6-6 5.4-2.2.8-3 3-5.6 2.9C5.6 19.8 3.6 17 4 14c.3-2.2 1-3.5 2-5.5z"/><circle cx="14.2" cy="10.4" r="2.2"/>',
+    huevos: '<path d="M12 3.5c-3.6 0-6.5 5.6-6.5 9.6a6.5 6.5 0 0 0 13 0c0-4-2.9-9.6-6.5-9.6z"/><path d="M9.2 13.5a2.8 2.8 0 0 0 2.8 2.8" opacity=".7"/>',
+    pollo: '<path d="M15 3.5a5.5 5.5 0 0 0-5.3 7l-3.6 3.6a2.1 2.1 0 1 0-1.4 3.2 2.1 2.1 0 1 0 3.2-1.4l3.6-3.6A5.5 5.5 0 1 0 15 3.5z"/>',
+    pescado: '<path d="M6 12c2.6-3.6 5.8-5.5 9.2-5.5 2.6 0 4.6 1.9 5.8 5.5-1.2 3.6-3.2 5.5-5.8 5.5-3.4 0-6.6-1.9-9.2-5.5z"/><path d="M6 12 2.5 8.5v7z"/><circle cx="16.6" cy="11" r=".9"/>',
+    verduras: '<path d="M5 19C5 10.5 10.6 5.2 20 4.5 19.3 13.9 14 19 5 19z"/><path d="M5 19 14.5 9.5"/>',
+    postres: '<path d="M8.2 8.5h7.6l3.2 10H5z"/><path d="M8.2 8.5c1-2.4 6.6-2.4 7.6 0"/><path d="M12 6.2V4"/>'
+  };
+  var FOTO_CIRC = { nuevas: 'p56', hamb: 'f4', fav: 'psellar' };
+  function miniatura(k, col, hay) {
+    var f = FOTO_CIRC[k];
+    if (f && hay) return '<i><img alt="" src="' + img(f) + '"></i>';
+    return '<i style="background:radial-gradient(100% 100% at 30% 25%,' + col + ',#0B0A09 115%)"><svg viewBox="0 0 24 24" aria-hidden="true">' + (DIBUJO[k] || DIBUJO.carne) + '</svg></i>';
+  }
+  /* B: las historias. El Chef del día primero, más grande y con el anillo coral; mientras llega del Hub guarda su lugar. */
   function circulos() {
     var circ = [['Favoritas', '#6B2C2C', 'fav'], ['Nuevas', '#7E6024', 'nuevas']].concat(CATS.map(function (c) { return [c.n, c.col, c.k]; }));
-    var chef = CH.hoy ? '<button type="button" class="circ chef" data-acc="circ" data-v="chef"><i style="background:' + (/^https:\/\//.test(CH.hoy.foto_url || '') ? 'url(&quot;' + esc(CH.hoy.foto_url) + '&quot;) center/cover,' : '') + color(CH.hoy) + '"></i>Chef del día</button>' : '';
-    return '<div class="circulos"><div class="filaH">' + chef + circ.map(function (c, i) {
-      return '<button type="button" class="circ' + (i > 2 ? ' visto' : '') + '" data-acc="circ" data-v="' + c[2] + '"><i style="background:' + c[1] + '"></i>' + c[0] + '</button>';
+    var c = CH.hoy, chef = c ? '<button type="button" class="circ chef" data-acc="circ" data-v="chef" aria-label="Chef del día: ' + esc(c.chef) + '"><i>' + chefFondo(c) +
+      (/^https:\/\//.test(c.foto_url || '') ? '<img alt="" src="' + esc(c.foto_url) + '">' : '') + '</i><span class="nom">' + esc(chefCorto(c.chef)) + '<small>Chef del día</small></span></button>'
+      : CH.cargando ? '<button type="button" class="circ chef espera" data-acc="circ" data-v="chef"><i></i><span class="nom">Chef<small>Chef del día</small></span></button>' : '';
+    return '<div class="circulos"><div class="filaH">' + chef + circ.map(function (x) {
+      var hay = x[2] === 'hamb' || x[2] === 'nuevas' || (x[2] === 'fav' && esFav());
+      return '<button type="button" class="circ' + (hay ? '' : ' pronto') + '" data-acc="circ" data-v="' + x[2] + '">' + miniatura(x[2], x[1], hay) + '<span class="nom">' + x[0] + '</span></button>';
     }).join('') + '</div></div>';
   }
   function bibB() {
@@ -251,18 +305,17 @@
   }
   function chefCargar() {
     if (!o.hub) return;
-    o.hub('recetarioChef', { dia: hoyLocal() }).then(function (r) {
-      if (!r || !r.ok) return;
-      var habia = !!CH.hoy;
-      CH.hoy = r.hoy && r.hoy.dia ? r.hoy : null; CH.ultimos = Array.isArray(r.ultimos) ? r.ultimos : [];
+    CH.cargando = true;
+    var listo = function (r) {
+      CH.cargando = false;
+      var antes = CH.hoy ? CH.hoy.dia + CH.ultimos.length : '';
+      if (r && r.ok) { CH.hoy = r.hoy && r.hoy.dia ? r.hoy : null; CH.ultimos = Array.isArray(r.ultimos) ? r.ultimos : []; }
       if (E.abierto) { if (E.dpant === 'chef') pintarDoc(); return; }
-      /* Sin volver a pintar todo (el feed de B no salta): solo el renglón en A o los círculos en B. */
+      /* En B solo los círculos (el feed no salta); en A la portada cambia, solo si el chef cambió. */
       if (vistaBib === 'B') { var ci = bib.querySelector('.circulos'); if (ci) ci.outerHTML = circulos(); return; }
-      if (habia) return pintarBib();
-      var f = bib.querySelector('.filas'); if (!f || !CH.hoy) return;
-      f.insertAdjacentHTML('afterbegin', filaChef(function (t, s, cont) { return '<div class="grupo"><div class="fila-t"><b>' + t + '</b><small>' + s + '</small></div><div class="filaH">' + cont + '</div></div>'; }));
-      videos(f.firstElementChild).forEach(play);
-    }, function () {});
+      if ((CH.hoy ? CH.hoy.dia + CH.ultimos.length : '') !== antes) pintarBib();
+    };
+    o.hub('recetarioChef', { dia: hoyLocal() }).then(listo, function () { listo(null); });
   }
   function jbarDoc() { return J.st === 'apagado' ? '' : jbar(); }
   function cerrar() { return '<button type="button" class="atras" data-acc="cerrar" aria-label="Cerrar la receta">⌄</button>'; }
@@ -511,6 +564,7 @@
   }
   function circulo(k) {
     if (k === 'chef' && CH.hoy) { E.chefDia = CH.hoy.dia; abrirDoc('chef'); return; }
+    if (k === 'chef') { toast('El Chef del día llega en un momento.'); return; }
     var s = bib.querySelector('#rc-stack'), hay = k === 'hamb' || k === 'nuevas' || (k === 'fav' && esFav());
     if (hay && s) { try { s.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) { s.scrollTop = 0; } return; }
     toast(k === 'fav' ? 'Toca ♡ en una receta y se queda en Favoritas.' : 'Pronto: Alma está buscando recetas de esta categoría.');
@@ -549,6 +603,7 @@
       if (d.hidden) { videos(raiz).forEach(pause); return; }
       if (E.abierto) videos(doc).forEach(play); else videos(bib).forEach(function (v) { if (!v.dataset.io) play(v); });
     });
+    CH.cargando = !!o.hub;   // el círculo del Chef del día guarda su lugar desde el primer cuadro
     pintarBib();
     favCargar();
     chefCargar();
@@ -564,5 +619,5 @@
     if (si) { if (ioBib) { ioBib.disconnect(); ioBib = null; } videos(raiz).forEach(pause); return; }
     if (E.abierto) videos(doc).forEach(play); else pintarBib();
   }
-  w.Recetario = { montar: montar, joule: jouleEvento, ir: ir, orientar: orientar, quieto: quieto, estado: estadoPublico, aviso: toast, RECETA: RECETA, TERM: TERM, PASOS: PASOS, chef: function () { return CH; } };
+  w.Recetario = { montar: montar, joule: jouleEvento, ir: ir, orientar: orientar, quieto: quieto, estado: estadoPublico, aviso: toast, RECETA: RECETA, TERM: TERM, PASOS: PASOS, chef: function () { return CH; }, chefCorto: chefCorto, iniciales: iniciales };
 })(window);

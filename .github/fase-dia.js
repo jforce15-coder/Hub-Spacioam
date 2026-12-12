@@ -9,7 +9,7 @@
    3. El vidrio tiene sus cinco momentos (:root = día, amanecer, atardecer, noche, básico) y la barra de arriba del inicio
       (la Tarjeta de la hora) lleva el mismo vidrio que la barra de abajo (var(--vid-barra) y var(--vid-filtro)).
    4. El astro: tokens en ROCA.astro (reloj de 12 horas, sol de dia_desde a dia_hasta, luna con su fase), solo en el inicio
-      (cfg.astro) y fuera del cuerpo de Alma (orbita > 0).
+      (cfg.astro) y fuera del cuerpo de Alma (orbita > 0); la chispa del sol, casi un punto con un resplandor grande.
    node .github/fase-dia.js [raíz]      node .github/fase-dia.js --prueba   (los casos que debe atrapar) */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const PRUEBA = process.argv.includes('--prueba');
@@ -88,6 +88,7 @@ function revisarAstro(T, nav, ini) {
   const err = [], A = T.astro || {};
   if (!(A.dia_desde === 360 && A.dia_hasta === 1080)) err.push('ds/tokens/roca.json → astro: el sol de 6:00 (360) a 18:00 (1080) (Juan, 11-dic-2026). ' + QUE);
   if (!(A.orbita > 0 && A.sol > 0 && A.luna > 0 && A.sinodico_d > 29 && A.sinodico_d < 30)) err.push('ds/tokens/roca.json → astro: la órbita fuera de Alma (orbita > 0), sus tamaños y el mes de la luna. ' + QUE);
+  if (!(A.sol > 0 && A.sol <= .015 && A.sol_halo >= A.sol * 15 && A.sol_luz >= .8 && A.sol_luz <= 1)) err.push('ds/tokens/roca.json → astro: la chispa del sol es casi un punto (sol ≤ 0,015) y su resplandor es grande e intenso (sol_halo ≥ 15 × sol; sol_luz de 0,8 a 1) (Juan, 12-dic-2026: «la figura de adentro casi que solo un puntito… el halo… más grande o más intenso»). ' + QUE);
   if (!/function astroPon\(/.test(nav) || !/cfg && cfg\.astro/.test(nav)) err.push('js/sa-nav.js: el astro (astroPon) solo cuando la página lo pide (cfg.astro). ' + QUE);
   if (!/% 720\) \/ 720 \* 360/.test(nav)) err.push('js/sa-nav.js: el astro es un reloj de 12 horas (minutos % 720 → grados). ' + QUE);
   if (!/astro: true/.test(ini)) err.push('alma/inicio.html: el inicio pide el astro (SANav.mount con astro: true). ' + QUE);
@@ -102,6 +103,7 @@ if (PRUEBA) {
   ok(revisarLectores(fondo.replace(/SAVidrio\.fase\(/g, 'SAVidrio.otra('), nav).length > 0, 'prueba · el cielo que no sigue SAVidrio.fase falla');
   ok(revisarVidrio(nav, ini.replace('pointer-events: none;\n    background: var(--vid-barra); -webkit-backdrop-filter: var(--vid-filtro);', 'pointer-events: none;\n    background: rgba(255,255,255,.5);')).length > 0, 'prueba · la barra de arriba con otro vidrio falla');
   ok(revisarVidrio(nav.replace('.sa-menu.sa-menu-vidrio{border-radius:999px;background:var(--vid-barra)', '.sa-menu.sa-menu-vidrio{border-radius:999px;background:#fff'), ini).length > 0, 'prueba · el menú de abajo (SAMenu) con otro vidrio falla');
+  ok(revisarAstro({ astro: Object.assign({}, JSON.parse(fs.readFileSync(path.join(R, 'ds/tokens/roca.json'), 'utf8')).astro, { sol: .04 }) }, nav, ini).some((e) => /chispa/.test(e)), 'prueba · una chispa grande otra vez falla');
   ok(revisarAstro({ astro: { dia_desde: 420, dia_hasta: 1080, orbita: .2, sol: .04, luna: .07, sinodico_d: 29.53 } }, nav, ini).length > 0, 'prueba · un sol que empieza a otra hora falla');
   if (fallo) process.exit(1); console.log('Todo bien.'); process.exit(0);
 }

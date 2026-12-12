@@ -76,6 +76,10 @@ g = sb.rctChefGuardarRobot_({ dia: '2026-12-13', clip_estado: 'por_revisar', cli
 ok(g.ok && sb.rctChefLeer_('2026-12-13').historia.length > 60 && g.visible.clip_url === '', '2 · mandar solo el clip junta con lo guardado; por revisar no se muestra');
 g = sb.rctChefGuardarRobot_({ dia: '2026-12-13', clip_estado: 'aceptado', clip_url: 'https://cdn.ejemplo.com/a.mp4', revision: { estado: 'aceptado', marcas: marcasSi } });
 ok(g.ok && g.visible.clip_url === 'https://cdn.ejemplo.com/a.mp4', '2 · aceptado con la revisión completa y en sí: se muestra');
+g = sb.rctChefGuardarRobot_({ dia: '2026-12-13', foto_final: 'https://cdn.ejemplo.com/platillo.jpg' });
+ok(g.ok && g.visible.foto_final === 'https://cdn.ejemplo.com/platillo.jpg' && !('foto_url' in g.visible), '2 · foto_final (la del platillo terminado) se guarda y la app la recibe (Decisión 043)');
+g = sb.rctChefGuardarRobot_({ dia: '2026-12-13', foto_url: 'https://cdn.ejemplo.com/paso.jpg' });
+ok(!g.ok && /manda foto_final, la foto del platillo terminado/.test(g.error || ''), '2 · se niega: foto_url (dice que mande foto_final, la del platillo terminado)');
 ok(sb.rctChefGuardarRobot_(DIA('2026-12-13', { historia: 'x'.repeat(30) + ' <b>negrita</b> ' + 'y'.repeat(40) + '.' })).ok && !/</.test(sb.rctChefLeer_('2026-12-13').historia), '2 · las etiquetas HTML se quitan al guardar');
 for (let d = 17; d <= 30; d++) { const dia = '2026-12-' + d; sb.rctChefGuardarRobot_(DIA(dia, { chef: sb.rctChefSiguienteRobot_({ dia }).chef.nombre })); }
 const guardados = Object.keys(props).filter(k => k.indexOf('RECETARIO_CHEF:') === 0).sort();
@@ -109,24 +113,24 @@ ok(/\(c \? tarjDestacada\(\) : ''\)/.test(A) && /data-acc="receta"/.test(cuerpo(
 ok(/fila\('Chef del día'/.test(F) && /CH\.ultimos\.map\(tarjChef\)/.test(F) && /chefFondo\(u\)/.test(T), '4 · A: los chefs de los días anteriores en su fila, cada uno con su monograma o su foto');
 ok(B.indexOf('class="circ chef"') > -1 && /'<div class="circulos"><div class="filaH">' \+ chef \+/.test(B) && /chefFondo\(c\)/.test(B) && /esc\(chefCorto\(c\.chef\)\)/.test(B) && /if \(k === 'chef' && CH\.hoy\) \{ E\.chefDia = CH\.hoy\.dia; abrirDoc\('chef'\)/.test(JS), '4 · B: el círculo del Chef del día va primero, con su monograma (o foto) y su nombre corto, y abre su ficha');
 ok(/CH\.cargando \? '<button type="button" class="circ chef espera"/.test(B) && /CH\.cargando = !!o\.hub;\s*\/\/[^\n]*\n\s*pintarBib\(\);/.test(cuerpo(JS, 'montar')), '4 · B: mientras el Chef del día llega del Hub, su círculo guarda el primer lugar');
-ok(/miniatura\(x\[2\], x\[1\], hay\)/.test(B) && !/<i style="background:' \+ (c|x)\[1\] \+ '"><\/i>/.test(B) && /<svg/.test(MI) && /<img/.test(MI), '4 · B: cada historia lleva su miniatura (foto o dibujo de su categoría), nunca un disco liso');
-const DIB = (JS.match(/var DIBUJO = \{([\s\S]*?)\n  \};/) || [, ''])[1], FOTOC = (JS.match(/var FOTO_CIRC = \{([^}]*)\}/) || [, ''])[1];
+ok(/miniatura\(x\[2\], x\[1\], hay\)/.test(B) && !/<i style="background:' \+ (c|x)\[1\] \+ '"><\/i>/.test(B) && /<svg/.test(MI) && /portada\(RECETA\)/.test(MI), '4 · B: cada historia lleva su miniatura (la foto final o el dibujo de su categoría), nunca un disco liso');
+const DIB = (JS.match(/var DIBUJO = \{([\s\S]*?)\n  \};/) || [, ''])[1];
 const sinDibujo = ['fav', 'carne', 'huevos', 'pollo', 'pescado', 'verduras', 'postres'].filter(k => !new RegExp('\\b' + k + ": '").test(DIB));
-const sinFoto = (FOTOC.match(/'(\w+)'/g) || []).map(x => x.slice(1, -1)).filter(k => !fs.existsSync(path.join(RAIZ, 'assets', 'recetario', k + '.jpg')));
-ok(!sinDibujo.length && FOTOC && !sinFoto.length, '4 · B: cada categoría tiene su dibujo y cada foto de círculo existe' + (sinDibujo.length ? ' (sin dibujo: ' + sinDibujo.join(', ') + ')' : '') + (sinFoto.length ? ' (falta foto: ' + sinFoto.join(', ') + ')' : ''));
+ok(!sinDibujo.length, '4 · B: cada categoría tiene su dibujo (la foto de las que tienen receta es su foto final: .github/recetario.js, paso 6)' + (sinDibujo.length ? ' (sin dibujo: ' + sinDibujo.join(', ') + ')' : ''));
 ok(/E\.dpant === 'chef' \? docChef\(\)/.test(JS) && (JS.match(/doc\.innerHTML = \(/g) || []).length === 1, '4 · la ficha sube por el mismo documental (una sola función lo pinta)');
 ok(/esc\(c\.chef\)/.test(D) && /esc\(c\.restaurante\)/.test(D) && /esc\(c\.historia\)/.test(D) && /li\(ing\)/.test(D) && /li\(pas\)/.test(D) && /target="_blank" rel="noopener"/.test(D) && /Receta original/.test(D), '4 · la ficha: chef, restaurante, historia, ingredientes, pasos y el crédito con el enlace');
-ok(/<video class="sobre"/.test(M) && /class="foto"/.test(M) && /if \(u\) return chefFondo\(c\) \+/.test(M) && /if \(f\) return chefFondo\(c\) \+/.test(M) && /return chefFondo\(c\);/.test(M) && /class="cfondo"/.test(CF) && /esc\(iniciales\(c\.chef\)\)/.test(CF), '4 · el clip si existe; sin clip, la foto; siempre sobre el monograma con su color (si tardan o fallan, se ve eso)');
+ok(/<video class="sobre"/.test(M) && /class="foto"/.test(M) && /if \(u\) return chefFondo\(c\) \+/.test(M) && /if \(f\) return chefFondo\(c\) \+/.test(M) && /return chefFondo\(c\);/.test(M) && /class="cfondo"/.test(CF) && /esc\(iniciales\(c\.chef\)\)/.test(CF), '4 · la ficha: el clip si existe (con la foto final de portada); sin clip, la foto final; siempre sobre el monograma con su color');
+ok(/var f = chefFinal\(c\);\s*return f \? chefFondo\(c\) \+ '<img class="foto"[^;]*: chefMedia\(c\);/.test(cuerpo(JS, 'chefPortada')), '4 · A: la portada del Chef del día es su foto final cuando la tiene (Decisión 043); si no, el clip o el monograma');
 const W = { document: {} }; vm.createContext(W); W.window = W; vm.runInContext(JS, W);
 ok(['Massimo Bottura', 'Norma Listman y Saqib Keval', 'Duangporn «Bo» Songvisava'].map(n => W.Recetario.chefCorto(n) + '/' + W.Recetario.iniciales(n)).join() === 'Bottura/MB,Listman y Keval/LK,Songvisava/DS', '4 · el nombre corto y el monograma de cada chef (sin apodos; dos chefs con «y»)');
-const sinEsc = [F, D, B, M, P, T, CF].join('\n').match(/\+ (c|u|CH\.hoy)\.(chef|restaurante|ciudad|historia|dia|foto_url|clip_url)\b/g);
+const sinEsc = [F, D, B, M, P, T, CF, cuerpo(JS, 'chefPortada')].join('\n').match(/\+ (c|u|CH\.hoy)\.(chef|restaurante|ciudad|historia|dia|foto_final|clip_url)\b/g);
 ok(!sinEsc, '4 · todo lo que llega del Hub se pinta con esc()' + (sinEsc ? ' (sin escapar: ' + sinEsc.join(', ') + ')' : ''));
 ok(/o\.hub\('recetarioChefCocinar', \{ dia: c\.dia \}\)/.test(cuerpo(JS, 'chefCocinar')) && (JS.replace(/\/\*[\s\S]*?\*\//g, '').match(/recetarioChefCocinar/g) || []).length === 1 && /else if \(a === 'chefCocinar'\) chefCocinar\(v\)/.test(JS), '4 · los demás clips se piden SOLO al tocar «Cocinar esta»');
 ok(/o\.hub\('recetarioChef', \{ dia: hoyLocal\(\) \}\)/.test(cuerpo(JS, 'chefCargar')) && /chefCargar\(\);/.test(cuerpo(JS, 'montar')), '4 · al abrir Cocina pide el Chef del día de la fecha del aparato');
 ok(/if \(E\.dpant === 'chef' \|\|/.test(cuerpo(JS, 'gestos')), '4 · en la ficha deslizar de lado no salta a las escenas de la hamburguesa');
 ok(/\.rc \.cfondo \{/.test(PAG) && /\.rc \.circ\.chef i \{/.test(PAG) && /\.rc \.dchef \{/.test(PAG) && /\.rc\[data-vista="A"\] \.dchef/.test(PAG) && ['.rc .dchef {', '.rc .circ.chef i {', '.rc .vA .portada {'].every(x => PAG.indexOf(x) > -1 && PAG.indexOf(x) < PAG.indexOf('/* recetario:fin */')), '4 · los estilos del Chef del día, los círculos y la portada van dentro del bloque del Recetario (el banco los copia)');
 ok(/\.rc \.vA \.portada \{[^}]*height: 100%/.test(PAG) && /@media \(max-height: 520px\) \{[^@]*\.rc \.vA \.tarj \{/.test(PAG) && /\.rc \.vA \.txt \{[^}]*calc\(var\(--sl\) \+ 28px\)/.test(PAG), '4 · A en el teléfono acostado: la portada llena la pantalla, el texto respeta las zonas seguras y el estante cabe sin bajar');
-ok(/alma-recetario\.js\?v=2026-12-12-(historias|coccion|se-queda)/.test(PAG), '4 · Cocina pide la versión nueva del Recetario');
+ok(/alma-recetario\.js\?v=2026-12-12-(historias|coccion|se-queda|foto-final)/.test(PAG), '4 · Cocina pide la versión nueva del Recetario');
 
 /* 5 · Enrutadores, cupo y glosario */
 ok(/case 'recetarioChef': return json_\(recetarioChefApi_\(ses, body\)\)/.test(COD) && /case 'recetarioChefCocinar': return json_\(recetarioChefCocinarApi_\(ses, body\)\)/.test(COD), '5 · la app: recetarioChef y recetarioChefCocinar con la sesión');

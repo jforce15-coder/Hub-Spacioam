@@ -41,7 +41,7 @@ function vozManosHerramientas_() {
         enlaces: s('Con empezar: el pedazo de dirección que comparten las páginas a abrir (p. ej. «order-details»), como salió en el toque de Juan.'),
         tarjetas: s('Con empezar, EN VEZ de enlaces, si la lista no tiene enlaces y cada elemento es una «tarjeta» que se toca: el texto que deben traer (p. ej. «de nov») o «todas».'),
         tocar: s('Con empezar (opcional): el texto de lo que Juan tocó dentro de la página antes de leerla, p. ej. «Dirección de entrega»; varios, separados por coma.'),
-        datos: s('Con empezar (opcional): los datos que Juan señaló y el texto que los anuncia en la página, así: «fecha: Entregado el; monto: Total; dirección: Dirección de entrega».'),
+        datos: s('Con empezar (opcional): los datos que Juan señaló y el texto que los anuncia en la página, así: «fecha: Entregado el; monto: Total; dirección: Dirección de entrega; tienda: <el texto junto al nombre del local>». Para pedidos de PedidosYa pide siempre la tienda (Mi la escribe en el comentario del gasto).'),
         cuidados: s('Con empezar (opcional): lo que Juan dijo que hay que cuidar, en una frase; viaja con el resultado.'),
         nombre: s('Con empezar o guardar: cómo se llama la macro, p. ej. «Pedidos de PedidosYa»; con ese nombre queda guardada. Si es una ya guardada, basta el nombre. Con olvidar: cuál borrar.'),
         maximo: s('Con empezar (opcional): cuántas páginas como mucho (tope 150).') }, ['accion']),

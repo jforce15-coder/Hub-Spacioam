@@ -100,6 +100,8 @@ var RAPIDO_PASAR_ = { name: 'pasar_al_completo', description: 'Pasa este pedido 
    El cronómetro guarda tope_completo (ms) en voz_traza, siempre: sin plazo o en Modo calle dice por qué no aplicó.
    Guardia 22-nov-2026: la conferencia también tiene el tope (con 45 s Juan esperó en silencio hasta 44 s). */
 var VOZ_TRAS_RAPIDO_MS_ = 15000;
+/* ¿Turno de voz con plazo? (la secretaria de una llamada o el Modo calle). */
+function rapidoVozConPlazo_() { return typeof AGENTE_RAPIDO_ !== 'undefined' && !!AGENTE_RAPIDO_ && typeof AGENTE_PLAZO_ !== 'undefined' && !!AGENTE_PLAZO_; }
 function rapidoTopeCompleto_(ms) {
   if (typeof AGENTE_PLAZO_ === 'undefined' || !AGENTE_PLAZO_ || typeof VOZ_T0_ === 'undefined' || !VOZ_T0_) { if (ms) ms.tope_completo = 'sin plazo'; return; }
   if (typeof AGENTE_PLAZO_PRIMERA_ !== 'undefined' && AGENTE_PLAZO_PRIMERA_) { if (ms) ms.tope_completo = 'calle'; return; }   // el Modo calle tiene su plazo (calle.js)
@@ -142,6 +144,11 @@ function rapidoDecide_(texto, o) {
   var s = solicitudTipo_(texto), d = { tipo: s.tipo, modo: solicitudModo_(s.tipo), portero: s.por };
   if (s.conf != null) d.jev_conf = s.conf; if (s.ms != null) d.jev_ms = s.ms; if (s.error) d.jev_error = s.error;
   d.motivo = (s.por === 'jev' ? 'Jev: ' + s.tipo + ' ' + Math.round(s.conf * 100) + ' %' : 'reglas: ' + s.tipo) + (s.red ? ' (' + s.red + ')' : '');
+  /* Guardia #1594 (12-dic-2026): «¿cómo conecto el Joule?» (tipo informacion) fue al completo en una llamada: 20,9 s con
+     0 herramientas y plazo de 11,5 s; Juan habló antes y la secretaria quedó abandonada. En un turno de voz con plazo
+     (secretaria o Modo calle), una pregunta de información la contesta primero el modelo rápido; si no puede, pasa al
+     completo con su tope (rapidoTopeCompleto_) y lo que no quepa sigue en segundo plano. En el chat no cambia nada. */
+  if (d.modo === 'completo' && s.tipo === 'informacion' && rapidoVozConPlazo_()) { d.modo = 'busqueda'; d.motivo += ' · voz con plazo: información por la vía rápida'; }
   d.usar = d.modo !== 'completo';
   if (d.modo === 'busqueda' && t.length > VOZ_RAPIDO_MAX_LARGO_) { d.usar = false; d.motivo += ' · pedido largo'; }
   return d;

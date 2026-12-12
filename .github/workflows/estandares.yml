@@ -103,6 +103,10 @@ jobs:
         # 2-dic-2026: Juan veía sus mensajes dos veces (el eco de la llamada) y pidió horas tipo WhatsApp.
         run: node .github/chat-una-vez.js .
 
+      - name: Pregunta sugerida - sale de la misma respuesta, solo internos en el chat de texto y nunca con el Modo clásico de Juan (dobles)
+        # 12-dic-2026: Juan pidió la pregunta sugerida de la app de Claude en el chat con Alma, solo para usuarios internos.
+        run: node .github/pregunta-sugerida.js .
+
       - name: La roca y el toque - al abrir empieza con las opciones y ningún toque simple lleva al Hub
         # 26-nov-2026: Juan tocaba el centro seguido por error (en el estado 1 o el 2) y terminaba en el inicio del Hub.
         run: node .github/roca-toque.js .
@@ -178,9 +182,74 @@ jobs:
         # 19-nov-2026 (#810): Juan eligió la opción A con la roca del mismo tamaño y los subtítulos legibles; 7 GIFs por tema.
         run: node .github/bento-vivo.js
 
-      - name: El Tablero oficial (un solo tablero, el botón redondo que se vuelve el menú, 6 columnas en el iPad y 2 en el teléfono, la roca a la vista, 12 horas, la acción tablero y el clima) (dobles)
+      - name: Loops del tema en la ventana de arriba de la roca (A de día, C desde las 19:00 hasta las 6:00, sin salto, un solo bucle) (dobles)
+        # 11-dic-2026: Juan eligió A · Papel de día y C · Geometría de noche en el banco «Loops del tema»; los GIF quedan para la broma.
+        run: node .github/loops-tema.js .
+
+      - name: El Tablero oficial (un solo tablero, el botón redondo que se vuelve el menú, 6 columnas en el iPad y 2 en el teléfono, la roca a la vista, 12 horas, la acción tablero, el clima, la barra del teléfono que dice su nombre) (dobles)
         # 5-dic-2026: Juan aprobó el iPad («Así está perfecto») y eligió B para el teléfono (docs/specs/tablero-oficial.md, T1 y T2).
         run: node .github/tablero.js
+
+      - name: "La Tarjeta de la hora: una fila de botones que cambia de día a noche sin depender del ancho"
+        # 11-dic-2026: Juan eligió B «Una fila» (versión día de día y noche de noche; todo se puede tocar y abre su información).
+        run: node .github/tarjeta-hora.js
+
+      - name: "Una sola disposición del inicio: el inicio y la barra iguales en el teléfono, el iPad y la computadora (Decisión 030)"
+        # 11-dic-2026: Juan pidió que el iPad sea exactamente igual que el teléfono y que todo cambio del inicio o del menú valga para los dos.
+        run: |
+          node .github/una-disposicion.js --prueba
+          node .github/una-disposicion.js .
+
+      - name: "El Giro: de pie la barra abajo, acostado la columna a la izquierda; la roca se lleva el menú con un movimiento de la siesta (Decisión 034)"
+        # 11-dic-2026: Juan eligió la A (Acordeón) y pidió que el viaje sea, al azar, uno de los movimientos de la siesta.
+        run: |
+          node .github/giro-menu.js --prueba
+          node .github/giro-menu.js .
+
+      - name: "El inicio acostado del teléfono: Alma y sus botones sin taparse en 932x430 y 844x390, con las áreas seguras (Decisión 037)"
+        # 11-dic-2026: Juan, con capturas del iPhone acostado: «una versión ADAPTADA del iPad horizontal… botones a un lado de Alma sin encimarse».
+        run: |
+          node .github/inicio-acostado.js --prueba
+          node .github/inicio-acostado.js .
+
+      - name: "El menú único: el inicio, el Tablero y el Centro de mando con el mismo menú (SAMenu), y en el inicio Alma se lleva el menú al girar"
+        # 11-dic-2026, specs/2026-12-11-menu-unico T6 y T7: Juan, «todavía no me has entendido el concepto del menú de navegación».
+        run: |
+          node .github/menu-unico.js --prueba
+          node .github/menu-unico.js .
+
+      - name: "Modo tableta o Modo escritorio por el teclado, nunca por el ancho; el anillo solo en el teléfono (Decisiones 030 y 031)"
+        # 11-dic-2026: en el iPad de Juan los toques no funcionaban; el modo escritorio va solo con teclado conectado.
+        run: |
+          node .github/modo-aparato.js --prueba
+          node .github/modo-aparato.js .
+
+      - name: "El anillo no se traga el toque de un pulgar y su pausa no queda pegada (Decisión 032)"
+        # 11-dic-2026 (#1550): en llamada, los toques de Juan en un prototipo se tomaban como del anillo y dejaban el micrófono en pausa.
+        run: |
+          node .github/anillo-toque.js --prueba
+          node .github/anillo-toque.js .
+
+      - name: "El Vidrio del momento: el menú del inicio y del Tablero (iPad y teléfono) con el vidrio de día, de noche o básico, nunca por el ancho (Decisión 033)"
+        # 11-dic-2026: Juan eligió C de día, B de noche y A en el Kindle o con ahorro, y no veía los cambios del menú en el iPad.
+        run: |
+          node .github/vidrio-momento.js --prueba
+          node .github/vidrio-momento.js .
+
+      - name: "La fase del día: el cielo, el vidrio, el brillo de Alma y el astro salen de una sola función (Decisión 035)"
+        # 11-dic-2026: Juan pidió amanecer, día, atardecer y noche con el sol real, el vidrio claro por fase arriba y abajo
+        # y el astro que gira alrededor de Alma como un reloj.
+        run: |
+          node .github/fase-dia.js --prueba
+          node .github/fase-dia.js .
+
+      - name: "Motion Insignia: menús, selección y pantallas con la pieza única (Decisión 029)"
+        # 10-dic-2026: Juan nombró el Motion Insignia de Alma.
+        run: node .github/motion-insignia.js
+
+      - name: "Modo Alice en el inicio: la píldora se vuelve Alice (morph con SAMov.morph, halo azul marino de rocaHalo)"
+        # 12-dic-2026: Juan pidió que Traducción transforme el inicio en el Modo Alice (banco, opción A).
+        run: node .github/alice-inicio.js
 
       - name: Escritorio de Alma (Dock editable que se guarda, Buscador que manda la pregunta al chat, sin botón «Chat») y Chat con Alma estilo messenger (dobles)
         # 21-nov-2026: Juan eligió la opción A del escritorio estilo macOS y el chat con estructura de messenger y colores claros de Alma.
@@ -252,6 +321,9 @@ jobs:
 
       - name: Recorte del prompt de voz (21-nov-2026) · cada regla movida sigue viva en el código o en la ficha
         run: node .github/recorte-voz.js apps-script
+
+      - name: Aparatos de la app (Joule) en la voz y la secretaria
+        run: node .github/aparatos-alma.js apps-script
 
       - name: El prompt de cada canal llega en JSON válido y sin perder ninguna línea (voz, chat, WhatsApp, calle, redactor)
         # 12-nov: Juan decidió que Alma reciba su prompt en JSON por secciones, con el mismo contenido (#498 T2).
@@ -513,6 +585,9 @@ jobs:
       - name: Recibos de Alma, cada pedido con su nivel (1 sin IA, 2 rápido, 3 completo) sin frenar el turno (dobles)
         # 7-dic: Juan pidió lo de Chase AI: ver en qué nivel se contesta cada pedido; se anota en la caché y se vuelca cada minuto.
         run: node .github/recibos.js apps-script
+      - name: Ajustes de Chase AI · segunda mirada antes de que salga, consejero solo por escrito y una vez, catálogo de skills e índice de la memoria (dobles)
+        # 10-dic: Juan pidió aplicar el mapa «Una conversación con Alma» (Decisión 028).
+        run: node .github/chase-ajustes.js apps-script
       - name: Salas Priority Pass, filtro por terminal y caché de 30 días (dobles de la búsqueda y de la hoja)
         run: node .github/salas-pp.js apps-script
       - name: Responder en el hilo, reenvíos de Gmail, iPhone y Outlook, nada sale sin el sí, adjuntos y la búsqueda con y sin tildes (dobles)
@@ -722,6 +797,9 @@ jobs:
       - name: Página explicativa, solo administradores, token de una vez, vence a los 7 días, tope diario y HTML sin scripts de fuera (dobles)
         # 20-nov-2026: Juan pidió «Explícamelo en una página» (diagrama o calculadora por enlace), truco del mismo video.
         run: node .github/pagina-explicativa.js apps-script
+      - name: Buscador del Centro de mando - sin tildes ni mayúsculas, agrupado por tipo, tocar un resultado lo abre donde vive y sin llamadas nuevas al Hub (dobles)
+        # Juan, 11-dic-2026: «El centro de mando tiene que tener un buscador similar al buscador que existe en Files de iOS».
+        run: node .github/buscador-centro.js .
       - name: Centro de mando › Reportes - proyecto › tema, los de Ajustes adentro, para siempre, recurrentes que arma Alma y solo el principal (dobles)
         # Juan, 7-dic-2026: «una nueva pestaña que se llame reportes […] clasificados por proyecto y su tema».
         run: node .github/reportes.js .
@@ -766,6 +844,12 @@ jobs:
       - name: Banco de prueba, toda prueba se hace ahí mismo, la plantilla con conversaciones de ejemplo, el guion pide su banco y la prueba guiada lo pone arriba del paso (dobles)
         # 3-dic-2026 (#1213): las pruebas pedían salir de la pantalla (llamar, caminar, abrir otra página) y no se hacían.
         run: node .github/banco-prueba.js apps-script
+      - name: Mapas en estilo clay, una sola fuente (ds/tokens/mapa.json), la plantilla del banco con mapa, prueba_visual_subir se niega a otro estilo y las páginas con mapa usan --mapa-* (dobles)
+        # 12-dic-2026 (Decisión 042): Juan eligió el 7-dic la ciudad de un solo color, negro mate con brillo suave, y los bancos
+        # siguientes volvieron a un mapa plano beige.
+        run: |
+          node tools/mapa-generar.js --revisar
+          node .github/mapa-clay.js apps-script
       - name: Narrar con la voz que suena, la roca y el texto se encienden solo cuando el audio empieza, una sola pieza (SAPrueba.narrar) y una voz que tarda 800 ms (simulación)
         # 8-dic-2026 (Decisión 019): Juan, «el botón roca empieza a tener movimiento antes de que empiece a salir la voz […]
         # siempre tiene que estar sincronizado con la voz, no con la lectura del texto. Eso es una regla esencial».
@@ -794,6 +878,18 @@ jobs:
         # 5-dic-2026: «A veces el usuario no necesita una conversación, solo dar una instrucción… Alma ya no responde:
         # escucha, transcribe y ejecuta… Tiene que ser silencio. Pero el sonido del inicio de la llamada tiene que seguir».
         run: node .github/modo-instruccion.js apps-script
+      - name: Recetario de Alma, horizontal A, vertical B y el documental C al cocinar, las favoritas por persona y el mismo Joule (dobles)
+        # 12-dic-2026: «Quería el A en modo horizontal (iPad). En modo vertical quería el modo historias, B. Y el C lo
+        # utilizáramos cada vez que en el B se presione el botón Cocinar esta: que se abra hacia arriba con estilo documental».
+        run: node .github/recetario.js apps-script
+      - name: Chef del día, la rotación desde Massimo Bottura, el día privado en el Hub, el clip solo aceptado y los demás clips solo al tocar Cocinar esta (dobles)
+        # 12-dic-2026: «cada día una receta de un chef de Chef's Table con 2 o 3 líneas de historia y 1 clip principal a 720p;
+        # los demás clips solo al tocar Cocinar esta».
+        run: node .github/recetario-chef.js apps-script
+      - name: Armador de clips del Recetario, campos obligatorios, el resultado de la tabla de física, palabras prohibidas y la revisión de fotogramas (dobles)
+        # 12-dic-2026: en los borradores el cuchillo bajaba en una dirección y la carne se abría en otra, y la carne molida
+        # parecía bistec. Ningún clip se publica sin su prompt completo y sin pasar la revisión de fotogramas.
+        run: node .github/recetario-clip.js
       - name: Claudio local, sin ElevenLabs, con su mismo prompt, su ficha y sus herramientas, solo el principal y lo dicho limpio y corto (dobles)
         # 16-nov: Juan quiere que Claudio sea local para no gastar créditos de ElevenLabs en sesiones largas de trabajo (#629):
         # el dictado y la voz del iPhone en la app, y aquí el turno con el modelo rápido.
@@ -879,6 +975,9 @@ jobs:
       - name: La caída con peso - el sólido llega antes que el vidrio, no salen todos a la vez, cada apertura con su azar, dura 1,6 s como mucho y el vidrio entra a levitar sin salto
         # 4-dic: Juan vio todos los botones del inicio caer exactamente a la misma velocidad y al mismo tiempo.
         run: node .github/caida-con-peso.js .
+      - name: Alma empuja los menús - la barra de arriba y el menú de abajo son de líquido duro, se apartan sin encimarse y vuelven con un rebote amortiguado
+        # 12-dic: Juan vio a Alma pasar por encima o por detrás de los menús de navegación en la siesta (Decisión 040).
+        run: node .github/menus-blandos.js .
       - name: Bandeja A3, cada conversación con su esfera y su foto (o null), los colores exactos del inicio, lo personal pendiente arriba y los filtros (dobles)
         # 16-nov: Juan eligió el diseño A3 para la bandeja del Hub (#567 T1): círculos arriba con el aro partido (estado y esfera)
         # y la lista como WhatsApp con un fondo muy tenue del color exacto de su esfera.
@@ -904,6 +1003,14 @@ jobs:
         # 16-nov: el anillo llega como control de música y Spotify se lo quita; Juan aprobó leerlo directo por Bluetooth y antes
         # hay que saber qué manda (ticket #29, paso 1). La app manda el registro y Claude lo lee para mapear los toques.
         run: node .github/anillo-ble.js apps-script
+      - name: El Joule en el Hub, el registro privado para Claude y un Joule para dos aparatos con órdenes de lista cerrada que caducan (dobles)
+        # 12-dic-2026: Juan «el Joule acepta una sola conexión Bluetooth»; el dueño late, el otro manda órdenes; el registro
+        # del Joule llega a Claude sin copiar y pegar (robot joule_registro_ver).
+        run: node .github/joule.js apps-script
+      - name: Alma se queda en la Cocina, habla de lo que se ve, va al inicio si cambia de tema y vuelve donde quedó (dobles)
+        # 12-dic-2026: Juan «si el usuario le hace un cambio de tema, entonces te vas a la pantalla de inicio nuevamente. Y si
+        # vuelves a preguntar sobre la cocina… vuelve a la pantalla donde se quedó, que puede ser el temporizador».
+        run: node .github/cocina-alma.js apps-script
       - name: Música sin dispositivo activo, suena en el predeterminado o el teléfono, activa antes del play y reintenta, mensaje claro si no hay ninguno (dobles)
         # 17-nov-2026 (pedido pc1794924234976): «si no hay dispositivo activo de Spotify, reproducir en el actual o el predeterminado, sin error».
         run: node .github/musica-dispositivo.js apps-script
@@ -931,6 +1038,9 @@ jobs:
       - name: Alma no se queda callada (sin textos vacíos a la API, vuelta de cierre, buscar lo que dijo un huésped, quién limpió tras la salida) (dobles)
         # 8-dic: Juan preguntó qué huésped mandó su vuelo (24 consultas, 6 min y «Entendido.») y quién limpió tras una salida (sin respuesta en la llamada).
         run: node .github/alma-no-calla.js apps-script
+      - name: Una herramienta lenta no empieza sin tiempo y pasar a segundo plano no tarda (dobles)
+        # 10-dic: pedir_a_agente empezó con 3,3 s de plazo (se le calculaban 2,5 s), tardó 7,7 s y la secretaria contestó a los 18,9 s.
+        run: node .github/herr-tarda.js apps-script
       - name: Google no cargó el Hub, las páginas repiten una sola vez (dobles)
         # 8-dic: Google respondía «reading from storage · DEADLINE_EXCEEDED» en 1 de cada 6 pedidos y el pedido se perdía.
         run: node .github/google-no-cargo.js
@@ -975,6 +1085,9 @@ jobs:
       - name: Notas de voz, si un modelo de Gemini ya no existe prueba el siguiente y anota cada intento (dobles)
         # 26-nov: la nota de voz de un huésped salió «no se pudo transcribir»; el modelo estaba fijo en gemini-2.0-flash.
         run: node .github/stt-notas.js apps-script
+      - name: Notas de voz de Pruebas, siempre en español (Scribe con spa) por una sola función y sin cortar (dobles)
+        # 11-dic: tres notas de «Tu versión» quedaron sin texto y otra se cortó; Scribe adivinaba el idioma.
+        run: node .github/pruebas-transcripcion.js apps-script
       - name: Respaldo de notas de voz, si nada en vivo puede, la transcribe «Ver video» en GitHub y entra una sola vez (dobles)
         # 26-nov: sin llave de Gemini ni de OpenAI y ElevenLabs sin créditos, la nota de un huésped quedó «no se pudo transcribir».
         run: node .github/nota-respaldo.js apps-script
@@ -1012,6 +1125,12 @@ jobs:
       - name: Guardia de envíos, un mensaje a terceros sale solo con el sí de este turno o la orden de enviar; una pregunta nunca confirma (dobles)
         # 25-nov-2026: «¿Qué pasó con … pendiente de envío? Cuéntame…» mandó un borrador a una huésped sin el sí de Juan.
         run: node .github/envio-confirma.js apps-script
+      - name: Los 4 Fantásticos, el motor - bandera que vence sola, máximo 4, topes del Hub, foco, Modo descanso con su ahorro, Aprobar pago, Hora loca y apagar todo de golpe, sin lanzar nada (dobles)
+        # 12-dic-2026 (specs/2026-12-12-cuatro-fantasticos, T1; Decisiones 038 y 039): el equipo de 4 agentes que el principal enciende desde Alma.
+        run: node .github/cuatro.js apps-script
+      - name: Los 4 Fantásticos, los agentes - encargo en JSON, cada herramienta por cuatroPaso_, tope exacto antes de llamar, lo de afuera son datos, mensajes solo por la guardia con Hora loca, solo el principal (dobles)
+        # 12-dic-2026 (specs/2026-12-12-cuatro-fantasticos, T2 y T4; Juan eligió la A: los agentes corren dentro del Hub).
+        run: node .github/cuatro-lanzar.js apps-script
       - name: A un socio siempre se le contesta; lo que depende de Juan va a su tarjeta antes de salir y Alma vuelve con la respuesta (dobles)
         # 8-dic-2026 (Decisión 017): un socio pidió subir precios, Alma dijo «lo reviso con Juan» y Juan no se enteró.
         run: node .github/socios-respuesta.js apps-script

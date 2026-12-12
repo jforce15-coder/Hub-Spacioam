@@ -13,6 +13,8 @@
       (Juan, 19-nov-2026: «solo voz local»); con CLAUDIO_VOZ_LOCAL {"motor":"elevenlabs"} y CLAUDIO_VOZ_ELEVENLABS = 1,
       LA MISMA voz de Claudio en ElevenLabs (#636): su voz, el modelo y los ajustes de su agente, PCM 16 kHz, en el
       saludo y en cada turno; si ElevenLabs falla, sin audio (la app usa la voz del iPhone).
+   8. (#1543) cada turno deja su paso en voz_traza (h claudio_local) sin el texto de Juan ni el de Claudio, y el cierre
+      (vozLocal evento claudio_fin) deja h claudio_fin con sus segundos y turnos.
    node .github/claudio-local.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -162,6 +164,18 @@ ok(!t10.audio && !tts().length && R('claudioVozLocal_()').motor === 'iphone', '7
 mem.CLAUDIO_LOCAL_TTS_MODELO = 'inventado'; mem.CLAUDIO_VOZ_LOCAL = JSON.stringify({ motor: 'elevenlabs' });
 ok(R('claudioTts_()').model_id === 'eleven_flash_v2_5', '7 · un modelo que no existe vuelve al rápido');
 ok(/claudioTtsGuardar_\(tts\)/.test(leer('claudio.js')), '7 · el Hub guarda el modelo y los ajustes de la voz de su agente al revisarlo');
+
+/* 8. Rastro en voz_traza (#1543), sin textos */
+delete cache.voz_traza; resp = () => ({ codigo: 404, cuerpo: '' }); fila = [{ content: [{ type: 'text', text: 'El taller queda a dos cuadras del parque.' }] }];
+const t11 = turno({ conv_id: j7.conv_id, texto: '¿Dónde queda el taller de baterías?' });
+const vt = JSON.parse(cache.voz_traza || '[]'), e8 = vt[0] || {};
+ok(t11.ok && e8.h === 'claudio_local' && e8.ok === true && e8.d && e8.d.via === 'claudio' && typeof e8.d.ms_ia === 'number', '8 · cada turno de Claudio local deja su paso en voz_traza (h claudio_local, con sus tiempos)');
+ok(!/taller|baterías|cuadras|parque/.test(JSON.stringify(e8)), '8 · sin el texto de Juan ni el de Claudio');
+ctx.B_ = { evento: 'claudio_fin', seg: 99999, turnos: 7, motivo: 'colgó' };
+const f8 = R('vozLocalApi_(SES_, B_)'), e9 = JSON.parse(cache.voz_traza || '[]')[0] || {};
+ok(f8.ok === true && e9.h === 'claudio_fin' && e9.d.seg === 14400 && e9.d.turnos === 7, '8 · el cierre (claudio_fin) deja h claudio_fin con segundos acotados y turnos');
+ctx.B_ = { evento: 'claudio_fin', seg: 3 };
+ok(R('vozLocalApi_(null, B_)').ok === false, '8 · sin sesión, el cierre no se anota');
 
 if (!fallo) console.log('Todo bien: Claudio local habla con su mismo prompt y sus herramientas, con la voz del iPhone (y la de ElevenLabs si se enciende), sin el agente.');
 process.exit(fallo);

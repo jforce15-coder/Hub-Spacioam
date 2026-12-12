@@ -26,7 +26,7 @@ Juan, mirando la apertura, la roca y la llamada en el iPhone, el iPad y la compu
 
 ## Reglas
 - **Una roca, un plano.** Alma es un solo objeto en un solo plano: no cambia de tamaño al caminar y siempre se ve (`roca-siempre.js`).
-- **Un solo reloj.** Toda duración de Alma sale de `rocaRitmo` / `rocaMs` (token `ritmo` de `roca.json`): base 0,6 · importante 0,8 · urgente 1,0 · súper urgente 1,25 con Carril. Nada de milisegundos sueltos.
+- **Un solo reloj.** Toda duración de Alma sale de `rocaRitmo` / `rocaMs` (token `ritmo` de `roca.json`): base 0,6 · importante 0,8 · urgente 1,0 · súper urgente 1,25 con Carril. Nada de milisegundos sueltos. También lo que la roca suelta en la siesta (`AF.soltar` con `rocaMs`, `.github/ritmo-roca.js` 5).
 - **Un brillo y un halo.** `rocaBrillo` es el único brillo interno (blanco cálido); las expresiones lo tiñen, nunca agregan otro. `rocaHalo` es el único halo, también para los avisos.
 - **Cada cosa con su peso.** La caída usa CAE y MATERIAL: lo sólido cae pesado, el vidrio flota y levita; nunca todos al mismo tiempo, con algo de azar; lo que cae va detrás de la roca (`capaVuelo`).
 - **Quieta en su lugar** (Juan, 7-dic-2026): en el inicio, después de la apertura, la roca no flota ni se ladea: solo respira y parpadea; se mueve con la siesta, un toque en un espacio vacío o la conversación (Decisión 015, `.github/alma-tranquila.js` 7).

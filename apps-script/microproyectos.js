@@ -65,8 +65,9 @@ function microLeer_(id) { id = String(id || ''); if (!id) return null; return mi
 /* Una celda guarda 50 000 caracteres: el historial se corta por en medio (el pedido original siempre se queda). */
 function microAjustesJson_(aj) {
   aj = (aj || []).map(function (a) {
-    var o = { ts: Number(a.ts) || Date.now(), de: a.de === 'claude' || a.de === 'sesion' ? a.de : 'juan', texto: String(a.texto || '').slice(0, 1500) };   // sesion: una sesión de Claude Code (registro.js)
+    var o = { ts: Number(a.ts) || Date.now(), de: a.de === 'claude' || a.de === 'sesion' ? a.de : 'juan', texto: String(a.texto || '').slice(0, a.voz ? 10000 : 1500) };   // sesion: una sesión de Claude Code (registro.js); una nota de voz, entera (PRUEBA_VOZ_MAX_, pruebaguiada.js)
     if (a.tipo === 'nota' || a.tipo === 'eleccion') { o.tipo = a.tipo; if (a.grupo) o.grupo = String(a.grupo).slice(0, 30); if (a.opcion) o.opcion = String(a.opcion).slice(0, 12); if (a.voz) o.voz = true; if (a.donde) o.donde = String(a.donde).slice(0, 160);   // Pruebas v2 (#1220); donde: lo que veía (5-dic-2026)
+      if (a.version) o.version = String(a.version).slice(0, 10000);   // «Tu versión» (su texto o su nota de voz transcrita): sin esto se perdía al guardar y la elección quedaba sin texto
       if (a.cid) o.cid = String(a.cid).replace(/[^\w-]/g, '').slice(0, 40);   // el reintento del teléfono no la repite (pruebaNotaPorCid_, pruebaguiada.js)
       if (a.adjunto && a.adjunto.id) o.adjunto = { id: String(a.adjunto.id).slice(0, 80), nombre: String(a.adjunto.nombre || '').slice(0, 80), mime: String(a.adjunto.mime || '').slice(0, 60) }; }
     return o;

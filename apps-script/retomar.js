@@ -167,26 +167,40 @@ function vozTolerancia_() { var n = Number(PropertiesService.getScriptProperties
    el del usuario protege lo mismo sin esperar a los huéspedes. */
 function vozColaLock_() { try { var l = LockService.getUserLock(); if (l) return l; } catch (e) {} return LockService.getScriptLock(); }
 function vozSeguirGuardar_(o) {
+  var tg = Date.now(), det = {}, paso = function (k) { var a = Date.now(); det[k] = a - tg; tg = a; };   // cuánto tarda cada parte (parte 5, 10-dic-2026)
   /* El mismo pedido ya sigue por detrás (Juan lo repitió, 25-nov-2026): no se trabaja dos veces (segundoplano.js). */
   try { var ya = spEnCurso_({ email: o.email }).filter(function (x) { return spMismoPedido_(x.pedido || x.texto || '', o.pedido); })[0]; if (ya) return 'ya:' + ya.id; } catch (e) { console.error('vozSeguirGuardar_ repetido: ' + e); }
+  paso('ya');
   o.t_guardado = Date.now();   // cuánto tarda el disparador en empezarlo (la traza de spSalida_)
   try { o.orb = orbitaId_(); } catch (e) {}   // su anillo en el inicio (orbita.js): se anota cuando ya quedó en la cola
   /* Su tema (#583 T2.4): el del turno que se corta (si el turno abría uno, se crea ya). Al terminar se le suma lo que salió. */
   if (!o.tema) { try { o.tema = temaActualId_({ email: o.email }) || ''; } catch (e) { console.error('temaActualId_: ' + e); } }
+  paso('tema');
   var id = 'sg' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), s = JSON.stringify(o), c = CacheService.getScriptCache(), partes = {}, n = 0;
   for (var i = 0; i < s.length; i += 90000) partes[id + '_' + (n++)] = s.slice(i, i + 90000);
   partes[id] = String(n);
   c.putAll(partes, 21600);
+  paso('cache');
   var soltar = candadoTomar_(10000, { usuario: true, lanzar: true });
   try {
     var p = PropertiesService.getScriptProperties(), cola = []; try { cola = JSON.parse(p.getProperty('VOZ_SEGUIR') || '[]'); } catch (e) {}
     cola.push({ id: id, email: o.email, t: Date.now() }); p.setProperty('VOZ_SEGUIR', JSON.stringify(cola.slice(-10)));
   } finally { soltar(); }
+  paso('cola');
   try { orbitaEmpieza_(o.email, o.pedido, 'segundo_plano', '', o.orb, o.tema); } catch (e) { console.error('orbitaEmpieza_: ' + e); }
-  try {
-    ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'vozSeguirPronto'; }).forEach(function (t) { ScriptApp.deleteTrigger(t); });
-    ScriptApp.newTrigger('vozSeguirPronto').timeBased().after(5000).create();
-  } catch (e) { console.error('trigger vozSeguirPronto: ' + e); }
+  paso('orb');
+  /* Guardia 10-dic-2026 (parte 5): borrar y crear el disparador tardaba ~1-1,5 s dentro de la llamada; si ya hay uno
+     programado hace menos de 60 s (marca vsp_disp), ese mismo recoge este pedido de la cola (vozSeguirPronto saca hasta 4). */
+  if (c.get('vsp_disp')) det.disp_ya = 1;
+  else {
+    try {
+      ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'vozSeguirPronto'; }).forEach(function (t) { ScriptApp.deleteTrigger(t); });
+      ScriptApp.newTrigger('vozSeguirPronto').timeBased().after(5000).create();
+      c.put('vsp_disp', '1', 60);
+    } catch (e) { console.error('trigger vozSeguirPronto: ' + e); }
+  }
+  paso('disp');
+  if (typeof AG_MS_ !== 'undefined' && AG_MS_) AG_MS_.corte_det = det;
   return id;
 }
 function vozSeguirLeer_(id) {
@@ -199,6 +213,7 @@ function vozSeguirLeer_(id) {
 /* Pedidos que la llamada dejó a medias: se terminan aquí, uno por uno (nunca se repiten: se sacan antes de seguir). */
 function vozSeguirPronto() {
   cupoCanal_('Voz');
+  try { CacheService.getScriptCache().remove('vsp_disp'); } catch (e) {}   // ya corre: el próximo corte programa otro (parte 5)
   ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'vozSeguirPronto'; }).forEach(function (t) { ScriptApp.deleteTrigger(t); });
   var p = PropertiesService.getScriptProperties();
   for (var n = 0; n < 4; n++) {

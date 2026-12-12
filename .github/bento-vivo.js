@@ -6,8 +6,9 @@
       arriba de la roca. En reposo no hay bento: el Tablero oficial (js/alma-tablero.js) es el único tablero.
    3. GIFs del tema (apps-script/gif.js; Juan, 19-nov-2026: «GIFs de memes… no emojis»): al menos 9 temas con 7 cada uno;
       búsquedas de reacción o meme; nunca emojis (sin llave, el tema va vacío); con GIPHY, 7 distintos, todos rating g y
-      ninguno sticker, guardados en la propiedad (la segunda vez no se busca); el robot solo acepta URLs de GIPHY. La página
-      no tiene emojis: sin catálogo no hay GIF, y con catálogo rota sin repetir hasta agotar los 7.
+      ninguno sticker, guardados en la propiedad (la segunda vez no se busca); el robot solo acepta URLs de GIPHY. Desde el
+      11-dic-2026 la ventana de la página no usa ese catálogo: pinta el loop del tema (js/alma-loops.js; lo revisa
+      .github/loops-tema.js) y nunca emojis; los GIF quedan para la broma.
    5. La ventana del GIF: vidrio gris oscuro (sin verde), arriba de la roca en todas las pantallas; la broma la tapa.
    4. alma/inicio.html: con el bento vivo la roca no va a la esquina; los subtítulos llevan su fondo oscuro; el bento se
       esconde con las esferas, las hojas y el chat; la broma (alma-gif.js) tapa el GIF del tema.
@@ -34,7 +35,7 @@ function caja(W, H, o) {
   raiz.clientWidth = W;
   const document = { body, documentElement: raiz, createElement: nodo, createTextNode: (t) => ({ textContent: t }), querySelector: () => null, querySelectorAll: () => [] };
   const window = { innerWidth: W, innerHeight: H, matchMedia: () => ({ matches: false }), addEventListener() {}, getComputedStyle: () => ({ paddingTop: '0', paddingRight: '0', paddingBottom: '0', paddingLeft: '0' }),
-    SANav: { datos: () => o.datos || {} }, ALMA: null, SAAuth: null };
+    SANav: { datos: () => o.datos || {} }, ALMA: null, SAAuth: null, AlmaLoops: o.sinLoops ? null : { poner() {}, quitar() {}, nombre: (k) => k } };
   const ctx = { window, document, localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } }, getComputedStyle: window.getComputedStyle,
     requestAnimationFrame: (f) => f(), setTimeout: (f) => f(), clearTimeout() {}, setInterval() {}, Date: o.Date || Date, Math, JSON, String, Number, Object, Array, RegExp, fetch: () => Promise.reject(new Error('sin red')) };
   vm.createContext(ctx); vm.runInContext(BENTO, ctx);
@@ -147,19 +148,10 @@ function cajaGif(o) {
   ok(/v7\//.test(l[0]) && /v8\//.test(l[1]), '3 · primero los GIFs de cuentas verificadas (estudios y series oficiales)');
 }
 {
-  ok(caja(1366, 1024).B.siguienteGif('huesped') === null, '3 · sin catálogo la página no tiene GIF (y nunca un emoji)');
-  const cat = { reposo: { fuente: 'giphy', gifs: [1, 2, 3, 4, 5, 6, 7].map((i) => ({ url: 'https://media1.giphy.com/media/r' + i + '/giphy.gif' })) },
-    huesped: { fuente: 'giphy', gifs: [1, 2, 3, 4, 5, 6, 7].map((i) => ({ url: 'https://media2.giphy.com/media/h' + i + '/giphy.gif' })) }, cobro: { fuente: 'giphy', gifs: [] },
-    viejo: { fuente: 'emoji', gifs: [{ url: 'https://fonts.gstatic.com/s/e/notoemoji/latest/2615/512.webp' }] } };
-  const c = caja(1366, 1024, { store: { alma_bento_gifs_cine: JSON.stringify({ t: Date.now(), temas: cat }) } });
-  c.B.iniciar({});
-  ok(/\/r\d\//.test(c.B.siguienteGif('cobro').url), '3 · un tema sin GIFs usa los del reposo');
-  const ce = caja(1366, 1024, { store: { alma_bento_gifs_cine: JSON.stringify({ t: Date.now(), temas: { reposo: cat.viejo } }) } }); ce.B.iniciar({});
-  ok(ce.B.siguienteGif('reposo') === null, '3 · un catálogo viejo con emojis no se usa (se vuelve a pedir)');
-  const vistos = []; for (let i = 0; i < 7; i++) vistos.push(c.B.siguienteGif('huesped').url);
-  ok(new Set(vistos).size === 7, '3 · la página rota los 7 sin repetir hasta agotarlos');
-  const sig = c.B.siguienteGif('huesped').url;
-  ok(sig !== vistos[6], '3 · la vuelta nueva no empieza con el último que se vio');
+  ok(!/gifTemas|giphy|alma_bento_gifs|siguienteGif/i.test(BENTO) && /el\("canvas", "gv-loop"\)/.test(BENTO) && /L\.poner\(V\.lienzo, V\.tema\)/.test(BENTO),
+    '3 · la ventana ya no pide GIFs de película: pinta el loop del tema en su lienzo (js/alma-loops.js)');
+  ok(caja(1366, 1024, { sinLoops: true }).B.asomar() === false, '3 · sin los loops cargados la ventana no sale (y nunca un emoji)');
+  const c = caja(1366, 1024); c.B.iniciar({});
   const T = (t) => c.B.temaGif(t);
   ok(T({ tipo: 'reserva', titulo: 'Ana', cuadros: [] }) === 'huesped' && T({ tipo: 'socio' }) === 'socio' && T({ tipo: 'claudio' }) === 'claudio' &&
     T({ tipo: 'reserva', cuadros: [{ tipo: 'foco', problema: 'El agua caliente no funciona' }] }) === 'mantenimiento' && T({ tipo: 'consulta' }) === 'reserva_nueva' && T(null) === 'reposo',
@@ -204,8 +196,8 @@ ok(/background: rgba\((2\d|3\d), ?(2\d|3\d), ?(2\d|3\d), ?\.[3-6]\d?\)/.test(GV)
 ok(!/#CFE6DE|#F7EBC6/i.test(INICIO), '5 · sin el verde de antes');
 ok(/function lugar\(\)[\s\S]{0,480}rocaRect\(\)/.test(BENTO) && /abajo = rb\.top - /.test(BENTO) && /y: Math\.round\(abajo - h\)/.test(BENTO), '5 · la ventana va arriba de la roca, sin tocar su halo (la sigue al centro o a la esquina)');
 ok(/AlmaBento\.gifTema\(abierta \? t : null\)/.test(INICIO), '5 · en el teléfono la ventana sigue el tema de lo que se habla');
-ok(!/CADA = 8000/.test(BENTO) && /PAUSA_ANCHA = 120000, PAUSA_TEL = 360000/.test(BENTO) && /VISTA = 7000/.test(BENTO), '5 · ya no rota: asoma con un GIF unos segundos y descansa (2 min en pantalla ancha, 6 en el teléfono)');
-ok(/var p = \(ahora < V\.hasta && B\.gifs && !escucha\(\)\) \|\| broma \? lugar\(\) : null/.test(BENTO) && /classList\.remove\("on", "listo"\)/.test(BENTO), '5 · fuera de su momento la ventana se va (y el saludo vuelve)');
+ok(!/CADA = 8000/.test(BENTO) && /PAUSA_ANCHA = 120000, PAUSA_TEL = 360000/.test(BENTO) && /VISTA = 7000/.test(BENTO), '5 · ya no rota: asoma con el loop del tema unos segundos y descansa (2 min en pantalla ancha, 6 en el teléfono)');
+ok(/var p = \(ahora < V\.hasta && loops\(\) && !escucha\(\)\) \|\| broma \? lugar\(\) : null/.test(BENTO) && /classList\.remove\("on", "listo"\); raiz\.classList\.remove\("gv-sin-hola"\); loopPoner\(false\)/.test(BENTO), '5 · fuera de su momento la ventana se va (y el saludo vuelve) y su loop se para');
 ok(/G\.ult && Date\.now\(\) - G\.ult < pausa\(\)/.test(AGIF) && /PAUSA_ANCHA = 300000, PAUSA_TEL = 600000/.test(AGIF), '5 · la broma con GIF es ocasional: después de una, 5 min sin GIF (10 en el teléfono)');
 ok(/alma-bento\.js\?v=/.test(INICIO), '4 · alma/inicio.html carga js/alma-bento.js');
 

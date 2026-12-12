@@ -393,6 +393,12 @@ var ALMA_FUENTE_ = {
     ],
     "linea": "En la app: la tarjeta de club o el boleto que pide, en pantalla."
    },
+   "tema_cocina": {
+    "canales": [
+     "voz"
+    ],
+    "linea": "Cocina."
+   },
    "hablar_con_claudio": {
     "canales": [
      "voz"
@@ -403,7 +409,7 @@ var ALMA_FUENTE_ = {
     "canales": [
      "voz"
     ],
-    "linea": "Si la ficha lo permite: pásalo con Maricarmen aquí mismo; nunca WhatsApp."
+    "linea": "Solo si la ficha lo permite y Juan dice «Maricarmen»: llama la herramienta, sin anunciarla; nunca WhatsApp."
    },
    "leer_pagina": {
     "canales": [

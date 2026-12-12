@@ -79,4 +79,8 @@ ok(/cada una trae en su descripción/.test(sinFicha) && !/lookup_reservation: Va
 const defs = R('vozDefHerramientas_("BASE")'), sis = R('VOZ_SISTEMA_DESC_'), aj = R('VOZ_AJUSTES_AJENAS_');
 const sinDesc = Object.keys(A.lista).filter(n => { const d = (defs.find(x => x.name === n) || {}).description || sis[n] || (aj[n] || {}).description || ''; return d.length < 80; });
 ok(!sinDesc.length, 'C · cada herramienta de voz tiene su descripción completa en el código' + (sinDesc.length ? ' (faltan: ' + sinDesc.join(', ') + ')' : ''));
+/* ── Sin repetir en silencio (Juan, 10-dic-2026): la regla y 10 formas distintas de preguntar si sigue ahí ── */
+const pres = R('VOZ_PRESENCIA_');
+ok(/SIN REPETIR EN SILENCIO/.test(sinFicha) && pres.length >= 10 && new Set(pres).size === pres.length && pres.every(f => sinFicha.indexOf(f) >= 0),
+  'el prompt de voz pide no repetir en silencio y trae al menos 10 preguntas de presencia distintas (VOZ_PRESENCIA_)');
 process.exit(fallo);

@@ -124,8 +124,12 @@
     ".td-hoja .vis .tx{position:relative;z-index:4;padding:0 16px 14px}",
     ".td-hoja .vis small{display:block;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.2em;text-transform:uppercase}",
     ".td-hoja .vis b{display:block;margin-top:4px;font:400 27px/1.05 Valky,Georgia,serif;overflow-wrap:anywhere}",
-    ".td-mapa{position:relative;height:150px;border-radius:16px;overflow:hidden;margin-top:12px;background:linear-gradient(90deg,#EEF1F5,#F5F3F0)}",
-    ".td-mapa iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;z-index:1}",
+    /* El mapa de la hoja en estilo clay (Decisión 042 (docs/decisiones/042-mapas-estilo-clay.md)): solo de --mapa-*. */
+    /* MAPA: GENERADO por tools/mapa-generar.js desde ds/tokens/mapa.json; no lo edites a mano. */
+    ":root { --mapa-base: #2E2D2C; --mapa-fondo: #F2F1EF; --mapa-calle: #2C2B2A; --mapa-linea: #4F4F4E; --mapa-vidrio: #626365; --mapa-tu: #F8F6F3; --mapa-alma: #E07A5F; --mapa-ruta: #3D6FE0; --mapa-verde: #5CC28A; --mapa-ambar: #F2B84B; --mapa-rojo: #E3675B; --mapa-spec: 0.16; --mapa-rim: 0.12; --mapa-sombra: 0.42; --mapa-filtro-google: invert(0.86) hue-rotate(180deg) saturate(0.3); }",
+    /* fin MAPA */
+    ".td-mapa{position:relative;height:150px;border-radius:16px;overflow:hidden;margin-top:12px;background:var(--mapa-base)}",
+    ".td-mapa iframe{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none;z-index:1;filter:var(--mapa-filtro-google)}",
     ".td-mapa svg{position:absolute;inset:0;width:100%;height:100%}",
     ".td-kv{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}",
     ".td-kv div{background:#F5F3F0;border-radius:14px;padding:10px 12px;min-width:0}",
@@ -406,10 +410,11 @@
   function boceto(desde, hasta) {
     var NS = "http://www.w3.org/2000/svg", s = d.createElementNS(NS, "svg"), mk = function (t, a) { var x = d.createElementNS(NS, t); Object.keys(a).forEach(function (k) { x.setAttribute(k, a[k]); }); s.appendChild(x); return x; };
     s.setAttribute("viewBox", "0 0 330 150"); s.setAttribute("preserveAspectRatio", "none"); s.setAttribute("aria-hidden", "true");
-    mk("path", { d: "M30 112 C 90 60, 150 128, 210 70 S 290 46, 300 50", stroke: "#E9826A", "stroke-width": "3", fill: "none", "stroke-linecap": "round", "stroke-dasharray": "1 8" });
-    mk("circle", { cx: "30", cy: "112", r: "7", fill: "#3E3F3F" }); mk("circle", { cx: "300", cy: "50", r: "8", fill: "#E9826A" });
-    var t1 = mk("text", { x: "42", y: "136", "font-size": "11", "font-family": "Montserrat, system-ui, sans-serif", fill: "#6F6867" }); t1.textContent = desde || "Donde estés";
-    var t2 = mk("text", { x: "300", y: "30", "text-anchor": "end", "font-size": "11", "font-family": "Montserrat, system-ui, sans-serif", fill: "#6F6867" }); t2.textContent = hasta;
+    /* El boceto (mientras carga el mapa o sin red), en clay: tu ruta azul, tú en blanco, el destino con el coral de Alma. */
+    mk("path", { d: "M30 112 C 90 60, 150 128, 210 70 S 290 46, 300 50", style: "stroke:var(--mapa-ruta)", "stroke-width": "3", fill: "none", "stroke-linecap": "round", "stroke-dasharray": "1 8" });
+    mk("circle", { cx: "30", cy: "112", r: "7", style: "fill:var(--mapa-tu)" }); mk("circle", { cx: "300", cy: "50", r: "8", style: "fill:var(--mapa-alma)" });
+    var t1 = mk("text", { x: "42", y: "136", "font-size": "11", "font-family": "Montserrat, system-ui, sans-serif", style: "fill:var(--mapa-fondo)" }); t1.textContent = desde || "Donde estés";
+    var t2 = mk("text", { x: "300", y: "30", "text-anchor": "end", "font-size": "11", "font-family": "Montserrat, system-ui, sans-serif", style: "fill:var(--mapa-fondo)" }); t2.textContent = hasta;
     return s;
   }
   function cambiarModo(cuerpo, ev, r) {

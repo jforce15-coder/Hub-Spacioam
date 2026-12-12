@@ -1,0 +1,4 @@
+# Tareas: cocina-alma-se-queda
+- [x] T1 [H1 H2 H3 H4] Hub: dónde quedó la Cocina, la roca en la Cocina, el cambio de tema y la vuelta (js/alma-cocina.js, alma/cocina.html, js/alma-recetario.js, alma/inicio.html, apps-script/voz.js, playbooks/alma.json) · prueba: .github/cocina-alma.js · Cómo probarlo: 1. En la app abre Ajustes → Cocina, toca «Cocinar esta» y ve al paso 6. Debería verse «Espera». 2. Toca la roca una vez. Debería abrirse la llamada sin tapar la Cocina.
+- [x] T2 [H1 H2 H3] App (alma-app #302): el contexto de la página en la llamada, la pantalla de la llamada que se baja y tema_cocina hacia la página (Alma/CocinaReglas.swift, Puente.swift, VozNativa.swift, CoroTrabajoReglas.swift) · prueba: Pruebas/Cocina/main.swift y el paso «Probar Alma en la Cocina».
+- [ ] T3 Tras unir: voz_sync (la herramienta nueva llega al agente de ElevenLabs) y la prueba en la app con una llamada.

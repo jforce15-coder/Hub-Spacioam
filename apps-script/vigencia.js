@@ -274,7 +274,7 @@ function vigFiltrar_(fuente, lista, o) {
    su tarjeta de Pendientes ya se cerró, su tema por retomar ya no está o el caso del huésped ya se resolvió. */
 function vigAvisos_(lista, o) {
   if (!lista.length) return lista;
-  var pends = o.pends || [], rets = o.rets || [], decs = null, resueltos = vigResueltosLeer_(), ahora = Date.now();
+  var pends = o.pends || [], rets = o.rets || [], decs = null, resueltos = vigResueltosLeer_(), ahora = o.ahora || Date.now();   // o.ahora: para las pruebas (si no, el caso vence a los VIG_RESUELTO_DIAS_ días)
   return lista.filter(function (a) {
     if (!a) return false;
     if (resueltos.length && vigResueltoDe_(String(a.texto || '') + ' ' + String(a.titulo || '') + ' ' + [].concat(a.datos || []).join(' '), a.ts, ahora, resueltos, /^(segundo_plano|llamada|chat)$/.test(String(a.origen || '')) || !a.conv ? VIG_RESUELTO_GRACIA_MS_ : 0)) return false;   // Juan ya lo dio por resuelto (Decisión 026)

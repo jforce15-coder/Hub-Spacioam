@@ -23,10 +23,19 @@ GitHub sigue siendo la fuente; KV es lo que se sirve. Así el Hub no depende de 
   se sirven, como en GitHub Pages.
 - No cambiar `V` sin volver a subir todas las páginas con el prefijo nuevo.
 - No asumir que unir en GitHub ya publica las páginas: las sube «Publicar páginas»; si falla (sin la llave de Cloudflare
-  en el Hub), su corrida queda en rojo y hay que subirlas a mano.
+  en el Hub), su corrida queda en rojo.
+- No volver a subir «lo que cambió desde `event.before`» (11-dic-2026): así, cada corrida fallida (tiempo agotado, «0 de 3»)
+  dejaba sus archivos viejos para siempre (js/alma-voz.js del 5-dic y el Kindle en inglés del 9-dic). El Hub recuerda el
+  último commit publicado **entero** (`PUBLICAR_KV_SHA`) y sube desde ese; no lo anota si algo falló, nunca vuelve atrás
+  y no sube dos veces a la vez. El workflow reintenta una vez y manda en tandas lo que faltó
+  (`.github/publicar-paginas.py`), y cada día compara byte a byte lo servido con main y sube lo que difiera
+  (la comprobación; a mano: «Publicar páginas» con `comprobar`). Al comparar se quita el script que Cloudflare Web
+  Analytics mete en las páginas HTML.
+- KV tarda en mostrar lo subido: la API de Cloudflare puede seguir dando el valor anterior ~1–2 min después de un
+  «success», y el Worker guarda cada archivo hasta 5 min (`cacheTtl: 300`). Para verificar, espera ~7 min.
 - No pongas la llave de Cloudflare en GitHub ni la mandes al workflow: el Hub sube, el workflow solo avisa.
 
 ## Dónde vive
 - `infra/cloudflare/hub-spacioam-kv.js`
 - `apps-script/publicarkv.js`
-- `.github/workflows/publicar-paginas.yml`
+- `.github/workflows/publicar-paginas.yml` y `.github/publicar-paginas.py`

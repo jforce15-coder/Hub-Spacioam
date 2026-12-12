@@ -152,6 +152,7 @@ const firmaDe = (b) => crypto.createHmac('sha256', TOKEN_P).update(['v1', 'coman
     '3 · el Hub pasa la sesión verificada a cada acción de Casa');
   const pag = leer(path.join(RAIZ, 'alma', 'casa.html')), ini = leer(path.join(RAIZ, 'alma', 'inicio.html'));
   ok(/session: ses/.test(pag) && !/localStorage|sessionStorage/.test(pag) && ['casaLista', 'casaGuardar', 'casaComando', 'casaAutorizar', 'casaVida'].every(x => pag.indexOf('pedir("' + x + '"') >= 0), '3 · alma/casa.html pide todo con la sesión y no guarda nada en el teléfono');
+  ok(!/window\.open\(/.test(pag) && /x-safari-/.test(pag) && /id="c-ir"/.test(pag), '3b · Autorizar es un enlace que Juan toca (Safari en la app), nunca una ventana vacía que luego cambia de dirección (en la app dejaba la página en blanco)');
   ok(/pedir\("casaComando", \{ comando_id: f\.dataset\.id \}\)/.test(pag), '3 · «Probar» manda solo el comando_id (nunca la frase)');
   ok(/id="p-casa-f" hidden><a href="casa\.html"/.test(ini) && /\$\("p-casa-f"\)\.hidden = \$\("p-health-f"\)\.hidden/.test(ini), '3 · Ajustes → Casa, solo con el administrador principal'); }
 

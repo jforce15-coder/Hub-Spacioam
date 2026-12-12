@@ -12,7 +12,7 @@
         Si pide hacer algo (enviar, programar, cambiar…: rapidoPideHacer_), fotos, a Claudio o la Guía de camino, o si el
         modelo rápido no puede: { pasar: true, puente } sin guardar nada. La app dice el puente («Claro, ya lo hago.»)
         con su voz local mientras pide la acción calle de siempre (la secretaria completa, con su plazo de 15 s).
-     2. La app de Alma (alma-app VozFluidaReglas.swift): sin tecleo; si la respuesta tarda más de 1,5 s, una frase de espera (Decisión 027 (docs/decisiones/027-tecleo-solo-trabajando.md): el tecleo de la app solo suena cuando trabaja.)
+     2. La app de Alma (alma-app VozFluidaReglas.swift): sin tecleo; si la respuesta tarda más de 1,5 s, una frase de espera (Decisión 044 (docs/decisiones/044-tecleo-solo-trabajando.md): el tecleo de la app solo suena cuando trabaja.)
         corta con la misma voz local (variada, nunca la misma seguida); el fin del turno de Juan más rápido.
    El tiempo de cada tramo de cada turno queda en VOZ_LOCAL_TIEMPOS (vozlocal.js, evento «turno»; robot voz_local).
    Check con dobles: .github/voz-fluida.js. FLUIDA_ON = 0 en las Propiedades lo apaga (todo va a la acción calle).
@@ -425,12 +425,13 @@ function usoLuegoVolcar_() {
 
 /* Cuánto suele tardar una herramienta (ms): lo aprendido (agHerrAprender_, caché de 6 h), lo conocido (AG_HERR_TARDA_) o, si
    no se sabe, FLUIDA_HERR_NUEVA_MS_ (antes 800: guardia 25-nov-2026, una herramienta sin tiempo aprendido tardó 10,3 s y la
-   app esperó 19 s; con 3 s, una desconocida solo empieza si ella y otra vuelta del modelo caben en FLUIDA_MS_). */
+   app esperó 19 s; con 3 s, una desconocida solo empieza si ella y otra vuelta del modelo caben en FLUIDA_MS_).
+   Las de AG_HERR_TARDA_ nunca bajan de su tabla (parte 5, 10-dic-2026). */
 var FLUIDA_HERR_NUEVA_MS_ = 3000;
 function fluidaHerrMs_(nombre) {
   var n = 0; try { n = Number(CacheService.getScriptCache().get('herr_ms_' + nombre)) || 0; } catch (e) {}
-  if (!n && typeof AG_HERR_TARDA_ === 'object' && AG_HERR_TARDA_) n = Number(AG_HERR_TARDA_[nombre]) || 0;
-  return n;
+  var t = (typeof AG_HERR_TARDA_ === 'object' && AG_HERR_TARDA_ && Object.prototype.hasOwnProperty.call(AG_HERR_TARDA_, nombre)) ? Number(AG_HERR_TARDA_[nombre]) || 0 : 0;
+  return Math.max(n, t);
 }
 function fluidaHerrTarda_(nombre) { return fluidaHerrMs_(nombre) || FLUIDA_HERR_NUEVA_MS_; }
 

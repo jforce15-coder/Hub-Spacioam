@@ -45,7 +45,7 @@ ok(X.vigente_(el('Javier pregunta por una reunión', T0 - 3600000), { ahora: T0 
 ok(X.vigente_(el('Maribel escribió de nuevo: no funciona el agua caliente', T0 + 2 * 3600000), { ahora: T0 + 3 * 3600000 }).vigente, '3 · lo que Maribel escribe después sigue vigente');
 const av = [{ id: 'a1', ts: T0 + 10 * 60000, texto: 'En la llamada mencionaste a Maribel: ¿qué necesitas?', origen: 'segundo_plano' },
   { id: 'a2', ts: T0 + 10 * 60000, texto: 'Javier escribió de nuevo', origen: 'huesped', conv: 'x' }];
-const quedan = X.vigAvisos_(av, {}).map(a => a.id).join(',');
+const quedan = X.vigAvisos_(av, { ahora: T0 + 11 * 60000 }).map(a => a.id).join(',');
 ok(quedan === 'a2', '3 · el aviso de Maribel que salió de esa misma llamada no se dice; el de Javier sí (' + quedan + ')');
 ok(X.vigente_(el('Maribel pregunta por la factura', T0 - 3600000), { ahora: T0 + 4 * 86400000 }).vigente, '4 · pasados ' + X.VIG_RESUELTO_DIAS_ + ' días ya no cuenta');
 ok(X.vigente_(el('Maribel pregunta por la factura', T0 - 3600000), { ahora: T0 + 60000, reabierto: true }).vigente, '4 · lo que Juan reabre sigue vigente');

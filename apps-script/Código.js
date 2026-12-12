@@ -2489,7 +2489,8 @@ const FUNC_IA_ = { clasificar_: 'Clasificar mensajes', routerWA_: 'WhatsApp · d
   opProcesar_: 'Chat operativo', hubReviewHuesped_: 'Reviews · al huésped', hubGuestReview_: 'Reviews · al huésped', hubRespuestaReview_: 'Reviews · responder', hubApelacion_: 'Reviews · apelación', decisionGenerar_: 'Decisión del equipo · opciones',
   fuentesLeerTexto_: 'Respuesta con fuentes · lo escrito', fuentesVer_: 'Respuesta con fuentes · fotos',
   viajeExtraer_: 'Viajes · leer el itinerario', correoAdjuntoVer_: 'Correo · leer adjuntos', jvLectura_: 'Tablero · cómo va el huésped', vvResumir_: 'Ver video · resumen', lecturaResumir_: 'Lectura de la semana · resumen', lecturaSemanaModelo_: 'Lectura de la semana · Nuestra semana',
-  ecReescribir_: 'Escritura clara · reescribir', pagGenerar_: 'Página explicativa', ropAnalisis_: 'Reporte de la operación · análisis', vigSolClasificar_: 'Vigilante de solicitudes', momPreguntar_: 'Bandeja · momentos de la conversación', torPreguntar_: 'Temas · reclasificar de noche', kmtAsesorar_: 'Kindle · asesoría de Mi tablero' };
+  ecReescribir_: 'Escritura clara · reescribir', pagGenerar_: 'Página explicativa', ropAnalisis_: 'Reporte de la operación · análisis', vigSolClasificar_: 'Vigilante de solicitudes', momPreguntar_: 'Bandeja · momentos de la conversación', torPreguntar_: 'Temas · reclasificar de noche', kmtAsesorar_: 'Kindle · asesoría de Mi tablero',
+  segundaMirada_: 'Segunda mirada', consejeroPedir_: 'Consejero' };
 function funcionIA_() {
   const nombres = String(new Error().stack || '').split('\n').map(l => (l.match(/at ([\w$.]+) /) || [])[1]).filter(n => n && !/^(claude_|funcionIA_|registrarUso_|Error)$/.test(n));
   /* aprender es el disparador de cada hora y corre muchas tareas (memoria, rutina de la hora, agentes…): lo que no tiene
@@ -2502,6 +2503,7 @@ function funcionIA_() {
 function precioIA_(modelo) {
   const m = String(modelo || '').toLowerCase();
   try { const x = JSON.parse(PropertiesService.getScriptProperties().getProperty('IA_PRECIOS') || '{}'); const k = Object.keys(x).find(k => m.indexOf(k.toLowerCase()) >= 0); if (k) return x[k]; } catch (e) {}
+  if (/fable/.test(m)) return [15, 75];   // Consejero (consejero.js): estimado alto hasta que IA_PRECIOS diga el real
   if (/opus-4-[5-9]|opus-[5-9]/.test(m)) return [5, 25];
   if (/opus/.test(m)) return [15, 75];
   if (/sonnet-5/.test(m)) return [2, 10];   // Sonnet 5 y 5.5 (el Modo Creator, creator.js)
@@ -2530,6 +2532,7 @@ function registrarUso_(o) {
   const usd = o.usd != null && o.usd !== '' ? Number(o.usd) : costoIA_(o.modelo, u, o);
   const fila = [(o.t ? new Date(o.t) : new Date()).toISOString(), s_(o.app) || 'ALMA', s_(o.funcion).slice(0, 80) || 'Otro', s_(o.detalle || USO_DET_).slice(0, 120) + (o.fotos ? ' · ' + o.fotos + ' foto(s)' : ''), s_(o.ref || USO_REF_).slice(0, 80),
     s_(o.modelo), Number(u.input_tokens) || 0, Number(u.output_tokens) || 0, Number(u.cache_read_input_tokens) || 0, Number(u.cache_creation_input_tokens) || 0, Math.round(usd * 1e6) / 1e6, Number(o.ms) || '', o.ok === false ? 'no' : 'si'];
+  try { if (typeof reciboUso_ === 'function') reciboUso_(o.modelo, usd); } catch (e) {}   // el recibo del pedido suma cerebro y costo (recibos.js)
   if (typeof USO_LUEGO_ !== 'undefined' && USO_LUEGO_ && usoLuegoGuardar_(fila)) return;   // la voz rápida: se anota después (vozfluida.js)
   hojaCrear_('IA_USO', USO_CAB_).appendRow(fila);
 }
@@ -3800,6 +3803,7 @@ function hubApi_(body) {
       case 'plantillas': return json_(compPlantillas_(ses, body));                          // las plantillas personales del «+» (compositor.js)
       case 'mejorarCampo': return json_(mejorarCampo_(ses, body));                         // app de Alma: dos toques a Alma con un cuadro de texto activo (campo.js)
       case 'agentes': return json_(agAccion_(ses, body));                                    // equipo de agentes detrás de Alma (agentes.js · alma/agentes.html)
+      case 'cuatro': return json_(cuatroApi_(ses, body));                                    // Los 4 Fantásticos: la píldora, el panel, encender, una hora más, apagar y Hora loca; solo el principal (cuatro.js)
       case 'correos': return json_(correoApi_(ses, body));                                 // app de Alma: correos ordenados (correo.js · alma/correos.html)
       case 'cerebro': return json_(cerebroAccion_(ses, body));                              // cerebro de Alma: estado y búsqueda de prueba, solo el principal (cerebro.js)
       case 'inicio': return json_(inicioApi_(ses, body));                                 // el inicio del Hub y de la app de Alma en UNA llamada: pendientes + notificaciones + áreas, con caché y huella (inicio.js)
@@ -3813,6 +3817,10 @@ function hubApi_(body) {
       case 'buscarEscritorio': return json_(buscadorApi_(ses, body));                      // Buscador de Alma del escritorio: reservas, propiedades y contactos (buscador.js)
       case 'dockLeer': return json_(dockLeerApi_(ses));                                    // el Dock del escritorio de esta persona, igual en todas sus computadoras (dock.js)
       case 'dockGuardar': return json_(dockGuardarApi_(ses, body));                         // { lista } → guarda su Dock (solo cuando lo cambia)
+      case 'recetarioFavoritas': return json_(recetarioFavoritasApi_(ses));                 // Cocina → Recetario: las favoritas de esta persona (recetario.js · alma/cocina.html)
+      case 'recetarioFavorita': return json_(recetarioFavoritaApi_(ses, body));             // { id, on } → la guarda o la quita
+      case 'recetarioChef': return json_(recetarioChefApi_(ses, body));                      // { dia } → el Chef del día de hoy y los últimos 7 (recetariochef.js)
+      case 'recetarioChefCocinar': return json_(recetarioChefCocinarApi_(ses, body));        // { dia } → «Cocinar esta»: pide los demás clips de esa receta (solo el principal)
       case 'pedidosOrbita': return json_(orbitaApi_(ses));                                // app de Alma: lo que Alma sigue trabajando, para los anillos alrededor de la roca (orbita.js)
       case 'pedidoPensamientos': return json_(piensaApi_(ses, body));                  // app de Alma: Lo que pienso, la lista de procesos o un pedido con todo lo que se sabe (piensa.js; solo el principal)
       case 'archivosOrbita': return json_(archivosOrbitaApi_(ses, body));                  // app de Alma: Archivos en órbita y la Carpeta de archivos (archivosorbita.js)
@@ -3823,6 +3831,11 @@ function hubApi_(body) {
       case 'notifPrueba': return json_(notifPruebaApi_(ses));                              // «Probar con Siri» desde el Hub web: solo el principal; la app la arma con Siri (notifajustes.js)
       case 'vozAvisos': return json_(vozAvisos_(ses, body));                              // app de iPhone: avisos para decir al oído, con la voz de Alma (calle.js)
       case 'anilloBle': return json_(anilloBleGuardar_(ses, body));                       // app de iPhone: el Diagnóstico del anillo (Bluetooth) { diagnostico } (anillo.js)
+      case 'estabilizadorBle': return json_(estabBleGuardar_(ses, body));                 // app de iPhone: el Explorador del estabilizador (DJI Osmo Mobile 3) { diagnostico }; solo el principal (anillo.js)
+      case 'jouleRegistro': return json_(jouleRegistroGuardar_(ses, body));               // app de iPhone/iPad: el registro del Joule para Claude { registro }; solo el principal, hoja privada (joule.js)
+      case 'jouleLatido': return json_(jouleLatido_(ses, body));                          // un Joule, dos aparatos: el dueño late { id, aparato, estado, respuestas, soltar } → sus órdenes (joule.js)
+      case 'jouleEstado': return json_(jouleEstadoApi_(ses, body));                       // { id, orden? } → quién tiene el Joule, su estado y la respuesta de la orden (joule.js)
+      case 'jouleOrden': return json_(jouleOrdenApi_(ses, body));                         // { id, aparato, orden } → orden para el dueño (lista cerrada, límites, 30 s) (joule.js)
       case 'spotifyApp': return json_(spotifyAppApi_(ses));                                  // app de iPhone: el Client ID para Spotify en la app (no es secreto; musica.js)
       case 'musicaVuelve': return json_(musicaVuelveApi_(ses));                                // app de iPhone: Spotify se pausó por Alma y ya terminó: que siga (musica.js, #822)
       case 'musica_estado': return json_(musicaEstadoApi_(ses, body));                         // qué suena, dónde y las playlists de Spotify { fresco? }; solo el principal (kindlemusica.js)
@@ -4307,15 +4320,19 @@ function aplicarSinConfirmar_(ctx) {
 }
 /* ¿Están libres esas noches? El calendario de Hospitable manda; si no responde, la hoja Reservas (solo si muestra una
    reserva que las cruza). true libre · false ocupada · null sin dato. Caso N Américas 8F (21-nov-2026): una consulta
-   recibió «revisamos disponibilidad» con una reserva confirmada en el calendario. Se revisa ANTES de responder. */
-function calendarioLibre_(propId, ci, co) {
+   recibió «revisamos disponibilidad» con una reserva confirmada en el calendario. Se revisa ANTES de responder.
+   codigo: el de la solicitud que pregunta. Caso Likin HM2WJWF94H (11-dic-2026): una solicitud de reserva pendiente ya
+   aparta sus noches en el calendario (RESERVED con su propio código) y Alma le contestó «esas fechas ya están tomadas»;
+   el equipo, al leerlo, rechazaba la solicitud. Los días que ocupa la misma reserva no cuentan como ocupados. */
+function calendarioLibre_(propId, ci, co, codigo) {
   if (!propId) return null;
   const fin = new Date(co + 'T12:00:00'); fin.setDate(fin.getDate() - 1);
   const r = hosp_('get', '/properties/' + propId + '/calendar?start_date=' + ci + '&end_date=' + Utilities.formatDate(fin, CFG.TZ, 'yyyy-MM-dd'));
   if (r.code !== 200) return null;
   const d = (r.json && r.json.data) || {}, dias = d.days || (Array.isArray(d) ? d : []);
   if (!dias.length) return null;
-  return dias.every(x => { const st = x.status || {}; return st.available !== false && x.available !== false && !/book|reserv|block|unavail|occupied/i.test(String(st.reason || x.reason || '')); });
+  const propio = String(codigo || '').trim().toUpperCase();
+  return dias.every(x => { const st = x.status || {}; if (propio && String(x.reservation_code || '').trim().toUpperCase() === propio) return true; return st.available !== false && x.available !== false && !/book|reserv|block|unavail|occupied/i.test(String(st.reason || x.reason || '')); });
 }
 /* Reservas de la hoja que cruzan esas noches en la misma propiedad (sin canceladas, consultas ni solicitudes). */
 function reservasQueCruzan_(nombre, ci, co, codigo) {
@@ -4328,7 +4345,7 @@ function ocupacionFechas_(propId, nombre, ci, co, codigo) {
   const valido = /^\d{4}-\d{2}-\d{2}$/.test(ci || '') && /^\d{4}-\d{2}-\d{2}$/.test(co || '') && co > ci;
   if (!valido) return { libre: null, fuente: '', reservas: [] };
   let hoja = []; try { hoja = reservasQueCruzan_(nombre, ci, co, codigo); } catch (e) { console.error('reservasQueCruzan_: ' + e); }
-  const cal = calendarioLibre_(propId, ci, co);
+  const cal = calendarioLibre_(propId, ci, co, codigo);
   if (cal !== null) return { libre: cal, fuente: 'calendario', reservas: hoja };
   return hoja.length ? { libre: false, fuente: 'reservas', reservas: hoja } : { libre: null, fuente: '', reservas: [] };
 }
@@ -5241,32 +5258,39 @@ function sttGeminiModelos_(prop) {
   return l;
 }
 function transcribir_(blob) { return transcribirDiag_(blob).texto; }
-function transcribirDiag_(blob) {
+/* o (opcional): { idioma: 'es' } fuerza el español en las tres vías y empieza por ElevenLabs Scribe con language_code 'spa'
+   (el patrón de conferencia.js); { max } el largo del texto (3000 por omisión). Las notas de voz de Pruebas pasan solo por
+   pruebaTranscribir_ (pruebaguiada.js), que pide el español y no corta (lo revisa .github/pruebas-transcripcion.js). */
+function transcribirDiag_(blob, o) {
+  o = o || {};
+  var es = o.idioma === 'es', max = Math.max(500, Number(o.max) || 3000);
   var intentos = [], fin = function (t) {
     try { CacheService.getScriptCache().put('stt_ultimo', JSON.stringify({ ts: new Date().toISOString(), ok: !!t, intentos: intentos }), 21600); } catch (e) {}
     return { texto: t || '', intentos: intentos };
   };
   if (!blob) return fin('');
-  const p = PropertiesService.getScriptProperties(), gk = p.getProperty('GEMINI_KEY'), ok = p.getProperty('OPENAI_KEY');
+  const p = PropertiesService.getScriptProperties(), gk = p.getProperty('GEMINI_KEY'), ok = p.getProperty('OPENAI_KEY'), ek = p.getProperty('ELEVENLABS_KEY');
   const bytes = blob.getBytes(); if (bytes.length > 18 * 1024 * 1024) { intentos.push({ via: 'tamaño', error: 'más de 18 MB' }); return fin(''); }
-  if (!gk) intentos.push({ via: 'gemini', error: 'sin GEMINI_KEY' });
-  if (gk) {
+  var gemini = function () {
+    if (!gk) { intentos.push({ via: 'gemini', error: 'sin GEMINI_KEY' }); return ''; }
     const mime = String(blob.getContentType() || 'audio/ogg').split(';')[0], datos = Utilities.base64Encode(bytes);
     const modelos = sttGeminiModelos_(p.getProperty('GEMINI_MODELO'));
+    const pide = es ? 'Transcribe literalmente y completa esta nota de voz. Está en español: escríbela en español, de principio a fin, sin resumir ni cortar. Solo la transcripción, sin comentarios ni marcas de tiempo. Si no se entiende nada, responde exactamente: [inaudible]'
+      : 'Transcribe literalmente esta nota de voz, en el idioma en que se habla. Solo la transcripción, sin comentarios ni marcas de tiempo. Si no se entiende nada, responde exactamente: [inaudible]';
     for (var i = 0; i < modelos.length; i++) {
       const modelo = modelos[i];
       try {
         const r = uf_('https://generativelanguage.googleapis.com/v1beta/models/' + modelo + ':generateContent?key=' + gk, {
           method: 'post', contentType: 'application/json', muteHttpExceptions: true,
           payload: JSON.stringify({ contents: [{ parts: [
-            { text: 'Transcribe literalmente esta nota de voz, en el idioma en que se habla. Solo la transcripción, sin comentarios ni marcas de tiempo. Si no se entiende nada, responde exactamente: [inaudible]' },
+            { text: pide },
             { inline_data: { mime_type: mime, data: datos } }] }], generationConfig: { temperature: 0 } })
         });
         const cod = r.getResponseCode(), j = JSON.parse(r.getContentText() || '{}');
         try { const um = j.usageMetadata || {}; registrarUso_({ app: 'ALMA', funcion: 'Notas de voz · transcripción', modelo: modelo, usage: { input_tokens: um.promptTokenCount || 0, output_tokens: um.candidatesTokenCount || 0 }, ok: cod < 300, audio: true }); } catch (e) {}
         const t = (((j.candidates || [])[0] || {}).content || {}).parts;
         const txt = (t || []).map(function (x) { return x.text || ''; }).join(' ').trim();
-        if (txt && txt !== '[inaudible]') { intentos.push({ via: 'gemini', modelo: modelo, codigo: cod }); return fin(txt.slice(0, 3000)); }
+        if (txt && txt !== '[inaudible]') { intentos.push({ via: 'gemini', modelo: modelo, codigo: cod }); return txt; }
         const err = cod >= 300 ? String((j.error && j.error.message) || r.getContentText()).slice(0, 160) : (txt ? 'inaudible' : 'respuesta vacía');
         intentos.push({ via: 'gemini', modelo: modelo, codigo: cod, error: err });
         if (cod >= 300) console.error('Gemini ' + modelo + ' ' + cod + ' ' + err);
@@ -5274,32 +5298,41 @@ function transcribirDiag_(blob) {
         if (!(cod === 404 || (cod === 400 && /not found|not supported|unsupported|model/i.test(err)))) break;
       } catch (e) { intentos.push({ via: 'gemini', modelo: modelo, error: String(e).slice(0, 160) }); console.error('transcribir_ gemini: ' + e); break; }
     }
-  }
-  if (ok) {
+    return '';
+  };
+  var whisper = function () {
+    if (!ok) return '';
     try {
+      const pw = { model: 'whisper-1', file: blob.setName('nota.ogg') }; if (es) pw.language = 'es';
       const r = uf_('https://api.openai.com/v1/audio/transcriptions', { method: 'post', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + ok },
-        payload: { model: 'whisper-1', file: blob.setName('nota.ogg') } });
+        payload: pw });
       const j = JSON.parse(r.getContentText() || '{}');
       try { registrarUso_({ app: 'ALMA', funcion: 'Notas de voz · transcripción', modelo: 'whisper-1', usage: {}, minutos: Math.max(0.1, bytes.length / 2000 / 60), ok: !!j.text }); } catch (e) {}
-      if (j.text) { intentos.push({ via: 'whisper', codigo: r.getResponseCode() }); return fin(String(j.text).trim().slice(0, 3000)); }
+      if (j.text) { intentos.push({ via: 'whisper', codigo: r.getResponseCode() }); return String(j.text).trim(); }
       intentos.push({ via: 'whisper', codigo: r.getResponseCode(), error: String((j.error && j.error.message) || r.getContentText()).slice(0, 160) });
       console.error('Whisper ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 300));
     } catch (e) { intentos.push({ via: 'whisper', error: String(e).slice(0, 160) }); console.error('transcribir_ whisper: ' + e); }
-  }
-  /* ElevenLabs Speech to Text (Scribe): usa la misma ELEVENLABS_KEY del agente de voz (necesita el permiso «Speech to Text»). */
-  const ek = p.getProperty('ELEVENLABS_KEY');
-  if (ek) {
+    return '';
+  };
+  /* ElevenLabs Speech to Text (Scribe): usa la misma ELEVENLABS_KEY del agente de voz (necesita el permiso «Speech to Text»).
+     Con el español pedido, language_code 'spa' (como conferencia.js): sin él, Scribe adivina el idioma y a veces corta. */
+  var eleven = function () {
+    if (!ek) return '';
     try {
+      const pe = { model_id: 'scribe_v1', file: blob.setName('nota.ogg') }; if (es) pe.language_code = 'spa';
       const r = uf_('https://api.elevenlabs.io/v1/speech-to-text', { method: 'post', muteHttpExceptions: true, headers: { 'xi-api-key': ek },
-        payload: { model_id: 'scribe_v1', file: blob.setName('nota.ogg') } });
+        payload: pe });
       const j = JSON.parse(r.getContentText() || '{}');
       try { registrarUso_({ app: 'ALMA', funcion: 'Notas de voz · transcripción', modelo: 'elevenlabs-scribe', usage: {}, minutos: Math.max(0.1, bytes.length / 2000 / 60), ok: !!j.text }); } catch (e) {}
-      if (j.text) { intentos.push({ via: 'elevenlabs', codigo: r.getResponseCode() }); return fin(String(j.text).trim().slice(0, 3000)); }
+      if (j.text) { intentos.push({ via: 'elevenlabs', codigo: r.getResponseCode() }); return String(j.text).trim(); }
       intentos.push({ via: 'elevenlabs', codigo: r.getResponseCode(), error: r.getContentText().slice(0, 160) });
       console.error('ElevenLabs STT ' + r.getResponseCode() + ' ' + r.getContentText().slice(0, 300));
       try { CacheService.getScriptCache().put('stt_error', r.getResponseCode() + ' ' + r.getContentText().slice(0, 200), 21600); } catch (e) {}
     } catch (e) { intentos.push({ via: 'elevenlabs', error: String(e).slice(0, 160) }); console.error('transcribir_ elevenlabs: ' + e); }
-  }
+    return '';
+  };
+  var vias = es ? [eleven, gemini, whisper] : [gemini, whisper, eleven];
+  for (var v = 0; v < vias.length; v++) { var t = vias[v](); if (t) return fin(t.slice(0, max)); }
   return fin('');
 }
 /* Robot stt_probar: vuelve a transcribir las últimas notas de voz guardadas en la carpeta de WhatsApp (WA_CARPETA) y dice
@@ -6008,6 +6041,7 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
   if (turno.paraJuan) out.paraJuan = true;
   if (conversar) out.conversar = true;
   if (EQ_MOSTRAR_ && (canal === 'app' || canal === 'hub')) out.equipo = EQ_MOSTRAR_;   // la página abre las esferas del equipo (js/alma-equipo.js)
+  try { const sug = sugeridaDelTurno_(adm, canal, ag, turno); if (sug) out.sugerida = sug; } catch (e) { console.error('sugeridaDelTurno_: ' + e); }   // la Pregunta sugerida: solo internos, chat de texto (sugerida.js)
   return out;
 }
 /* WhatsApp del administrador: ALMA espera OP_AGRUPAR_SEG (20 s) de silencio y responde una sola vez a todo el bloque.
@@ -6228,6 +6262,7 @@ function dsBotApi_(body) {
       case 'recepcion_estado': return json_(recepcionEstado_());
       case 'recepcion_numero': return json_(recepcionNumeroCambiar_(body));   // WhatsApp nuevo de una recepción en Hola (recepcionnumero.js)
       case 'anillo': return json_(anilloLeer_(body.n));
+      case 'joule_registro_ver': return json_(jouleRegistroVer_(body));   // { ultimos: n } → los últimos registros del Joule que mandó la app (joule.js), privados
       case 'foto_estado': return json_(fotoEstado_());
       case 'foto_config': return json_(fotoConfig_(body));
       case 'foto_cambiar': try { return json_(fotoCambiar_(Number(body.foto) || 0)); } catch (e) { return json_({ ok: false, error: String(e) }); }
@@ -6275,6 +6310,7 @@ function dsBotApi_(body) {
       case 'voz_tarjetas': return json_(ttStats_());   // cuántos turnos tuvieron tarjeta y de qué tipo (tarjetaturno.js)
       case 'segundo_plano_traza': return json_(spRobotTraza_());   // las últimas salidas del segundo plano: pasos y tiempos, sin textos (segundoplano.js)
       case 'segundo_plano_prueba': return json_(spRobotPrueba_(body));   // la salida completa con un administrador de prueba: sin tarjeta, WhatsApp ni ElevenLabs (segundoplano.js)
+      case 'catalogo_skills': return json_(catalogoSkills_());   // catalogoskills.js (10-dic-2026)
       case 'voz_traza': return json_({ ok: true, traza: JSON.parse(CacheService.getScriptCache().get('voz_traza') || '[]'), sync: JSON.parse(PropertiesService.getScriptProperties().getProperty('VOZ_SYNC') || '{}') });
       case 'voz_sync': return json_({ voz: vozSyncPrompt_(true), herramientas: (function () { try { return vozHerramientasSiCambiaron_(); } catch (e) { return { ok: false, error: String(e) }; } })(), proteccion: vozProteccionSiCambio_(true), acceso: vozAccesoSiCambio_(true), familia: familiaSyncPrompt_(true), claudio: claudioSyncSiToca_(true) });
       case 'familia_sync': return json_(familiaSyncPrompt_(true));
@@ -6296,6 +6332,8 @@ function dsBotApi_(body) {
       case 'libro_importar': return json_(libroImportarMi_());   // del reporte del mes de Mi, sin duplicar (libro.js)
       case 'escritura_clara': return json_(escrituraClaraRobot_(body));   // la cuenta del día o la prueba de un texto, sin mandar nada (escrituraclara.js)
       case 'reporte_operacion': return json_(ropRobot_(body));   // Reporte de la operación ya: { dia } o { mes }; { ver } solo los números (reporteoperacion.js)
+      case 'recetario_chef_siguiente': return json_(rctChefSiguienteRobot_(body));   // la tarea diaria: qué chef toca y qué «Cocinar esta» faltan (recetariochef.js)
+      case 'recetario_chef_guardar': return json_(rctChefGuardarRobot_(body));       // { dia, chef, historia, receta, fuente, clip_url?, clip_estado, revision? } → el Chef del día, privado
       case 'reporte_guardar': return json_(reportesRobot_(body));   // una sesión de Claude deja un reporte armado en Centro de mando › Reportes; { lista } o { borrar } (reportes.js)
       case 'pagina_explicativa': return json_(pagRobot_(body));   // crear con datos de prueba, estado, HTML o borrar (paginaexplicativa.js)
       case 'gasto': return json_(gastoReporte_(body.mes, body.fresco || false));   // el reporte de gasto (gasto.js)
@@ -6326,6 +6364,7 @@ function dsBotApi_(body) {
       case 'contacto_reenviar': return json_(contactoReenviar_(String(body.tel || ''), String(body.nombre || ''), String(body.texto || ''), String(body.plantilla || 'contacto')));
       case 'wa_diag': return json_(waDiag_());
       case 'stt_estado': { let u = null; try { u = JSON.parse(CacheService.getScriptCache().get('stt_ultimo') || 'null'); } catch (e) {} const pp = PropertiesService.getScriptProperties(); return json_({ ok: true, ultimo: u, llaves: { gemini: !!pp.getProperty('GEMINI_KEY'), openai: !!pp.getProperty('OPENAI_KEY'), elevenlabs: !!pp.getProperty('ELEVENLABS_KEY') }, modelos: sttGeminiModelos_(pp.getProperty('GEMINI_MODELO')) }); }   // notas de voz: el último intento de transcribir (sin audio ni texto)
+      case 'prueba_nota_retranscribir': return json_(pruebaNotaRetranscribir_(body));   // { adjunto_id, proyecto_id } → vuelve a transcribir una nota de voz de Pruebas en español y la deja entera donde estaba (pruebaguiada.js)
       case 'notas_voz_diag': return json_(notasVozDiag_(body.n));   // notas de voz de las pruebas: rastro de cada intento y los últimos audios en Drive (pruebaguiada.js)
       case 'stt_probar': return json_(sttProbar_(body.n));   // vuelve a transcribir las últimas notas de voz de WhatsApp y dice qué vía falló (no envía nada)
       case 'stt_respaldo': case 'stt_respaldo_estado': return json_(nrRobot_(body));   // manda notas guardadas por el respaldo de GitHub y lee su texto, sin entrarlas a ninguna conversación (notarespaldo.js)
@@ -6338,6 +6377,8 @@ function dsBotApi_(body) {
       case 'recargas_listar': return json_(cajaNegraListar_(body));   // Caja negra: por qué se recargó o murió cada página { horas?, causa?, raras? } (cajanegra.js)
       case 'proyectos_listar': return json_(regListarRobot_(body));   // Registro de proyectos: los de Claudio de la app y los de las sesiones (registro.js)
       case 'proyecto_upsert': return json_(regUpsert_(body));
+      case 'cuatro_estado': case 'cuatro_seco': case 'cuatro_simulacro': return json_(cuatroRobot_(body));   // Los 4 Fantásticos en seco: leer, un paso del simulacro (CUATRO_SECO) o la historia completa en memoria; nada se lanza ni se gasta (cuatro.js)
+      case 'cuatro_prueba_real': return json_(cuatroPruebaReal_());   // Los 4 Fantásticos de verdad, chico y barato: solo búsqueda (el Buscador), tope propio de US$0,30, sin navegador ni mensajes; se mira con cuatro_estado (cuatrolanzar.js, T4)
       case 'macros_mejora': return json_(macrosMejoraRobot_(body));   // Mejora continua: las Macros guardadas con sus pasos, estado y última corrida { accion: lista }; la versión directa ahora { accion: analizar, id } (mejoramacros.js)
       case 'prueba_ver': return json_(pruebaVerRobot_(body));   // Pruebas guiadas: el registro de la prueba (pasos, respuestas y trazas de su ventana) { id?, proyecto?, n?, registro? } (pruebaguiada.js)
       case 'prueba_visual_subir': return json_(pvSubirRobot_(body));   // { nombre, html } → { id } para el campo «visual» de un paso del guion; con { muestra, mime, base64 }, la Muestra (foto o video) de una prueba ya en la app; queda privada en Drive (pruebavisual.js)

@@ -1,4 +1,4 @@
-# 027 · El tecleo de la voz local solo suena cuando trabaja
+# 044 · El tecleo de la voz local solo suena cuando trabaja
 **Estado:** vigente
 **Fecha:** 10-dic-2026 · **Quién decidió:** Juan («no hay ningún typing hasta que empiece a procesar o a trabajar», como
 ElevenLabs; pedido pc1796896320031); el diseño, Claude (técnica)

@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Banco de prueba con mapa</title>
+<!--
+  BANCO DE PRUEBA CON MAPA · plantilla (Decisión 042, docs/decisiones/042-mapas-estilo-clay.md). Todo mapa de navegación
+  del Hub y de sus bancos va en el ESTILO CLAY que Juan eligió el 7-dic-2026 con el video de referencia (ratificado el
+  12-dic-2026: «cada vez que me das pantallas de navegación están en un diseño que no va en línea con lo que habíamos
+  seleccionado»): la ciudad de un solo color, negro mate con un brillo suave, vista en 3D desde atrás de tu medio; tu medio
+  blanco con el coral de Alma, tu ruta azul y los semáforos de siempre. Nada de mapas planos beige ni de otro estilo.
+
+  Cómo usarla (sesión de Claude):
+   1. Copia este archivo a tu scratchpad. Es la escena; el resto (dock, conversaciones, «Qué es y cómo probar») sale de
+      docs/plantillas/banco-prueba.html, igual que siempre.
+   2. No toques el bloque MAPA de abajo: lo escribe tools/mapa-generar.js desde ds/tokens/mapa.json. Pinta la ciudad, la
+      calle, la ruta y tu medio SOLO con las variables de ese bloque (aquí, en WebGL, se leen con getComputedStyle:
+      mapaColores()).
+   3. Deja data-estilo-mapa="clay" en el contenedor. prueba_visual_subir se niega a guardar un banco que habla de un mapa,
+      una ruta, la navegación, una calle, un camino, un transporte o una guía si no trae el estilo clay con estos valores.
+   4. Mide con node .github/prueba-liviana.js <archivo.html> <guion.json> y súbelo con el robot:
+      {"action":"prueba_visual_subir","nombre":"…","html":"(todo el archivo)"} → { id }, que va en guion.banco.
+  Un solo bucle de animación (dibujar), que se apaga cuando la página no se ve. Datos de ejemplo, nada real.
+-->
+<style>
+/* MAPA: GENERADO por tools/mapa-generar.js desde ds/tokens/mapa.json; no lo edites a mano. */
+:root { --mapa-base: #2E2D2C; --mapa-fondo: #F2F1EF; --mapa-calle: #2C2B2A; --mapa-linea: #4F4F4E; --mapa-vidrio: #626365; --mapa-tu: #F8F6F3; --mapa-alma: #E07A5F; --mapa-ruta: #3D6FE0; --mapa-verde: #5CC28A; --mapa-ambar: #F2B84B; --mapa-rojo: #E3675B; --mapa-spec: 0.16; --mapa-rim: 0.12; --mapa-sombra: 0.42; --mapa-filtro-google: invert(0.86) hue-rotate(180deg) saturate(0.3); }
+/* fin MAPA */
+:root {
+  --bg: #FAF8F6; --fg: #2E2D2C; --muted: #77716C; --line: #E6E0D9; --panel: #FFFFFF; --suave: #F3EFEA;
+  --acento: #B3553E; --display: Valky, Georgia, "Times New Roman", serif; --body: Montserrat, -apple-system, system-ui, "Segoe UI", sans-serif;
+  color-scheme: light;
+}
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; background: var(--bg); color: var(--fg); }
+body { font: 14px/1.45 var(--body); -webkit-font-smoothing: antialiased; overflow: hidden; }
+main.banco { height: 100%; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); padding: 6px 12px 10px; }
+main.banco > * { min-width: 0; }
+.cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 2px 6px; }
+.cab h1 { margin: 0; font: 400 1.08rem/1.15 var(--display); text-wrap: balance; }
+button { font: inherit; color: inherit; cursor: pointer; }
+button:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+.chico { flex: none; border: 1px solid var(--line); background: var(--panel); border-radius: 999px; padding: 6px 11px; font-size: .72rem; font-weight: 600; color: var(--muted); white-space: nowrap; }
+
+.escena { min-height: 0; display: flex; flex-direction: column; padding: 2px 0 8px; }
+.lienzo { position: relative; flex: 1; min-height: 0; border-radius: 18px; overflow: hidden; background: var(--mapa-fondo); border: 1px solid var(--line); }
+.lienzo canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.pastilla { position: absolute; left: 10px; top: 10px; background: var(--panel); border-radius: 999px; padding: 5px 11px; font-size: .74rem; font-weight: 600; display: flex; gap: 6px; align-items: center; }
+.pastilla b { background: var(--mapa-base); color: var(--mapa-tu); border-radius: 6px; padding: 0 5px; font-size: .66rem; }
+.sinwebgl { position: absolute; inset: 0; display: none; place-items: center; text-align: center; padding: 20px; color: var(--muted); font-size: .85rem; }
+
+.dock { display: grid; gap: 6px; padding-top: 8px; border-top: 1px solid var(--line); }
+.tabs { display: flex; gap: 4px; }
+.tabs button { border: 0; background: none; padding: 4px 10px; min-height: 32px; border-radius: 999px; font-size: .68rem; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); }
+.tabs button[aria-selected="true"] { background: var(--suave); color: var(--fg); }
+.fila { display: none; flex-wrap: nowrap; gap: 6px; overflow-x: auto; padding: 2px 10px; margin: 0 -10px; scrollbar-width: none; -webkit-overflow-scrolling: touch; min-height: 46px; align-items: center; }
+.fila::-webkit-scrollbar { display: none; }
+.fila.on { display: flex; }
+.fila > * { flex: none; }
+.op { border: 1px solid var(--line); background: var(--panel); border-radius: 14px; padding: 7px 12px; font-size: .8rem; font-weight: 500; white-space: nowrap; min-height: 42px; text-align: left; }
+.op small { display: block; font-size: .64rem; color: var(--muted); }
+.op[aria-pressed="true"] { background: var(--fg); color: var(--bg); border-color: var(--fg); }
+.op[aria-pressed="true"] small { color: inherit; opacity: .7; }
+
+dialog#ayuda { max-width: min(560px, 92vw); max-height: 86%; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--fg); padding: 16px 18px; font-size: .86rem; }
+dialog#ayuda::backdrop { background: rgba(0, 0, 0, .4); }
+dialog#ayuda h2 { margin: 0 0 8px; font: 400 1.1rem var(--display); }
+dialog#ayuda p { margin: 0 0 8px; color: var(--muted); }
+@media (min-width: 900px) {
+  main.banco { grid-template-columns: minmax(0, 1fr) 380px; grid-template-rows: auto minmax(0, 1fr); column-gap: 24px; }
+  .cab { grid-column: 1 / -1; }
+  .dock { border-top: 0; border-left: 1px solid var(--line); padding: 0 0 0 20px; align-content: start; }
+  .fila, .fila.on { display: flex; flex-wrap: wrap; margin: 0; padding: 0; }
+  .tabs { display: none; }
+}
+</style>
+</head>
+<body>
+<main class="banco" data-una-pantalla data-estilo-mapa="clay">
+  <header class="cab">
+    <h1 id="titulo">Navegación en estilo clay</h1>
+    <button type="button" class="chico" id="ayuda-abrir">Qué es y cómo probar</button>
+  </header>
+
+  <section class="escena" id="escena" aria-label="Escena">
+    <div class="lienzo" id="lienzo">
+      <canvas id="calle" aria-label="La calle en 3D, vista desde atrás de tu carro"></canvas>
+      <div class="pastilla"><b>A</b>Avenida de ejemplo</div>
+      <div class="sinwebgl" id="sinwebgl">Este aparato no pudo dibujar la calle en 3D.</div>
+    </div>
+  </section>
+
+  <section class="dock" id="dock" aria-label="Opciones">
+    <div class="tabs" role="tablist" aria-label="Pestañas">
+      <button type="button" role="tab" aria-selected="true" aria-controls="opciones" data-tab="opciones">Opciones</button>
+    </div>
+    <div class="fila on" id="opciones" role="tabpanel" aria-label="Opciones">
+      <button type="button" class="op" data-mueve="si" aria-pressed="true">A · Avanza<small>tu carro va por la avenida</small></button>
+      <button type="button" class="op" data-mueve="no" aria-pressed="false">B · Quieto<small>en el semáforo</small></button>
+    </div>
+  </section>
+</main>
+
+<dialog id="ayuda">
+  <h2>Qué es y cómo probar</h2>
+  <p>La calle de la navegación, vista desde atrás de tu carro, en el estilo clay: todo de un mismo color, mate y con un brillo suave.</p>
+  <p>Tu carro es blanco con el coral de Alma y tu ruta, azul. Todo es de ejemplo.</p>
+  <button type="button" class="chico" id="ayuda-cerrar">Entendido</button>
+</dialog>
+
+<script>
+(function () {
+  'use strict';
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ── Los colores salen SOLO de las variables --mapa-* (bloque MAPA, ds/tokens/mapa.json) ── */
+  function tok(n) { return getComputedStyle(document.documentElement).getPropertyValue('--mapa-' + n).trim(); }
+  function hx(s) { var n = parseInt(String(s).replace('#', ''), 16) || 0; return [(n >> 16 & 255) / 255, (n >> 8 & 255) / 255, (n & 255) / 255]; }
+  function mapaColores() {
+    return { base: hx(tok('base')), fondo: hx(tok('fondo')), calle: hx(tok('calle')), linea: hx(tok('linea')), vidrio: hx(tok('vidrio')),
+      tu: hx(tok('tu')), alma: hx(tok('alma')), ruta: hx(tok('ruta')), verde: hx(tok('verde')), ambar: hx(tok('ambar')), rojo: hx(tok('rojo')),
+      spec: parseFloat(tok('spec')) || 0, rim: parseFloat(tok('rim')) || 0, sombra: parseFloat(tok('sombra')) || 0 };
+  }
+  var C = mapaColores();
+  var K = { ciudad: 0, calle: 1, linea: 2, tu: 3, vidrio: 4, alma: 5, verde: 6, ambar: 7, rojo: 8 };
+  var PAL = [C.base, C.calle, C.linea, C.tu, C.vidrio, C.alma, C.verde, C.ambar, C.rojo];
+
+  /* ── WebGL ── */
+  var cv = $('calle'), gl = null;
+  try { gl = cv.getContext('webgl', { antialias: true, alpha: false, powerPreference: 'low-power' }); } catch (e) {}
+  if (!gl || !gl.getExtension('OES_element_index_uint')) { $('sinwebgl').style.display = 'grid'; return; }
+  var VS = 'attribute vec3 p; attribute vec3 n; attribute vec3 c; uniform mat4 vp; uniform mat4 m; varying vec3 w; varying vec3 nn; varying vec3 col;' +
+    'void main(){ vec4 q = m * vec4(p,1.0); w = q.xyz; nn = mat3(m) * n; col = c; gl_Position = vp * q; }';
+  /* Clay: luz envolvente, oclusión al pie de las paredes, un especular corto y un borde suave; lo lejos se funde en el fondo. */
+  var FS = 'precision mediump float; varying vec3 w; varying vec3 nn; varying vec3 col;' +
+    'uniform vec3 cam; uniform vec3 luz; uniform vec3 fondo; uniform float spec; uniform float rim; uniform float lejos; uniform float cerca; uniform float brilla;' +
+    'void main(){ vec3 N = normalize(nn); vec3 V = normalize(cam - w); vec3 L = normalize(luz); if (dot(N, V) < 0.0) N = -N;' +
+    ' float dif = max((dot(N, L) + 0.45) / 1.45, 0.0); float cielo = mix(0.62, 1.0, N.y * 0.5 + 0.5);' +
+    ' float ao = mix(1.0, mix(0.66, 1.0, smoothstep(0.0, 3.2, w.y)), 1.0 - abs(N.y));' +
+    ' vec3 c = col * (0.5 * cielo + 0.62 * dif) * ao;' +
+    ' vec3 H = normalize(L + V); c += vec3(pow(max(dot(N, H), 0.0), 22.0) * spec + pow(1.0 - max(dot(N, V), 0.0), 3.0) * rim);' +
+    ' c = mix(c, col, brilla); float f = smoothstep(cerca, lejos, length(w - cam)); gl_FragColor = vec4(mix(c, fondo, f), 1.0); }';
+  var VS2 = 'attribute vec3 p; attribute vec2 u; uniform mat4 vp; uniform mat4 m; varying vec2 uv; varying vec3 w; void main(){ vec4 q = m * vec4(p,1.0); w = q.xyz; uv = u; gl_Position = vp * q; }';
+  var FS2 = 'precision mediump float; varying vec2 uv; varying vec3 w; uniform vec4 tinta; uniform float radial; uniform vec3 cam; uniform vec3 fondo; uniform float lejos; uniform float cerca;' +
+    'void main(){ float a = tinta.a; if (radial > 0.5) { float r = length(uv * 2.0 - 1.0); a *= pow(clamp(1.0 - r, 0.0, 1.0), 1.6); }' +
+    ' float f = smoothstep(cerca, lejos, length(w - cam)); gl_FragColor = vec4(mix(tinta.rgb, fondo, f), a * (1.0 - f)); }';
+  function prog(v, f) {
+    function sh(t, s) { var x = gl.createShader(t); gl.shaderSource(x, s); gl.compileShader(x); if (!gl.getShaderParameter(x, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(x)); return x; }
+    var p = gl.createProgram(); gl.attachShader(p, sh(gl.VERTEX_SHADER, v)); gl.attachShader(p, sh(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p);
+    var u = {}, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); for (var i = 0; i < n; i++) { var a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); }
+    var at = {}; ['p', 'n', 'c', 'u'].forEach(function (k) { var l = gl.getAttribLocation(p, k); if (l >= 0) at[k] = l; });
+    return { p: p, u: u, a: at };
+  }
+  var P1 = prog(VS, FS), P2 = prog(VS2, FS2);
+
+  /* ── Mallas: cajas redondeadas (clay); cada vértice lleva su tipo (K) y se pinta con la paleta ── */
+  function Malla() { this.p = []; this.n = []; this.c = []; this.i = []; }
+  Malla.prototype.caja = function (cx, cy, cz, sx, sy, sz, r, k, pasos) {
+    var h = [sx / 2, sy / 2, sz / 2]; r = Math.min(r, h[0], h[1], h[2]) * 0.999;
+    var T = pasos || [0, 0.35, 0.7, 1], col = PAL[k];
+    function topes(hh) { var s = []; T.forEach(function (t) { s.push(-hh + r * t); }); for (var j = T.length - 1; j >= 0; j--) s.push(hh - r * T[j]); return s.filter(function (v, i, a) { return i === 0 || Math.abs(v - a[i - 1]) > 1e-6; }); }
+    var S = [topes(h[0]), topes(h[1]), topes(h[2])], self = this;
+    [[0, 1, 2, 1], [0, 1, 2, -1], [1, 2, 0, 1], [1, 2, 0, -1], [2, 0, 1, 1], [2, 0, 1, -1]].forEach(function (cara) {
+      var ax = cara[2], a = cara[0], b = cara[1], sg = cara[3], o = self.p.length / 3, A = S[a], B = S[b];
+      for (var ia = 0; ia < A.length; ia++) for (var ib = 0; ib < B.length; ib++) {
+        var q = [0, 0, 0]; q[ax] = sg * h[ax]; q[a] = A[ia]; q[b] = B[ib];
+        var inn = [0, 0, 0], d = [0, 0, 0], L = 0;
+        for (var j = 0; j < 3; j++) { inn[j] = Math.max(-(h[j] - r), Math.min(h[j] - r, q[j])); d[j] = q[j] - inn[j]; L += d[j] * d[j]; }
+        L = Math.sqrt(L); var nv = [0, 0, 0];
+        if (L < 1e-6) nv[ax] = sg; else for (j = 0; j < 3; j++) nv[j] = d[j] / L;
+        self.p.push(cx + inn[0] + nv[0] * r, cy + inn[1] + nv[1] * r, cz + inn[2] + nv[2] * r); self.n.push(nv[0], nv[1], nv[2]); self.c.push(col[0], col[1], col[2]);
+      }
+      var nb = B.length, flip = (sg > 0) !== ((ax === 0 && a === 1) || (ax === 1 && a === 2) || (ax === 2 && a === 0));
+      for (ia = 0; ia < A.length - 1; ia++) for (ib = 0; ib < nb - 1; ib++) {
+        var v0 = o + ia * nb + ib, v1 = v0 + 1, v2 = v0 + nb, v3 = v2 + 1;
+        if (flip) self.i.push(v0, v1, v2, v1, v3, v2); else self.i.push(v0, v2, v1, v1, v2, v3);
+      }
+    });
+    return this;
+  };
+  Malla.prototype.plano = function (x0, x1, z0, z1, y, k) {
+    var o = this.p.length / 3, col = PAL[k];
+    this.p.push(x0, y, z0, x1, y, z0, x1, y, z1, x0, y, z1); this.n.push(0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0);
+    for (var j = 0; j < 4; j++) this.c.push(col[0], col[1], col[2]);
+    this.i.push(o, o + 2, o + 1, o, o + 3, o + 2); return this;
+  };
+  Malla.prototype.subir = function () {
+    var g = { n: this.i.length, pb: gl.createBuffer(), nb: gl.createBuffer(), cb: gl.createBuffer(), ib: gl.createBuffer() };
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.pb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.p), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.nb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.n), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.cb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(this.c), gl.STATIC_DRAW);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(this.i), gl.STATIC_DRAW);
+    this.p = this.n = this.c = this.i = null; return g;
+  };
+
+  /* ── La ciudad: una avenida recta (cuadras de 80 m, cruces de 14 m) que se repite cada 4 cuadras ── */
+  var CUADRA = 80, CRUCE = 14, PASO = CUADRA + CRUCE, PERIODO = PASO * 4, ADELANTE = 520, ATRAS = 60;
+  function azar(s) { return function () { s |= 0; s = s + 0x6D2B79F5 | 0; var t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  var ciudad = new Malla(), R = azar(7), cuadras = [];
+  for (var b = 0; b < 4; b++) {
+    var lados = [];
+    for (var lado = -1; lado <= 1; lado += 2) {
+      var z = 0, edif = [];
+      while (z < CUADRA - 6) { var largo = Math.min(CUADRA - z, 12 + R() * 22); edif.push({ z: z, l: largo, fondo: 12 + R() * 16, alto: 9 + Math.pow(R(), 1.6) * 52 }); z += largo; }
+      lados.push(edif);
+    }
+    cuadras.push(lados);
+  }
+  var copias = Math.ceil((ADELANTE + ATRAS) / PERIODO) + 1;
+  ciudad.plano(-400, 400, -copias * PERIODO - 200, ATRAS + 200, 0, K.ciudad);
+  for (var cp = -1; cp < copias; cp++) for (b = 0; b < 4; b++) {
+    var z1 = -(cp * PERIODO + b * PASO), z0 = z1 - CUADRA;
+    ciudad.plano(-7, 7, z0 - CRUCE, z1, 0.02, K.calle);
+    ciudad.plano(-120, 120, z0 - CRUCE, z0, 0.021, K.calle);
+    for (var q = z0 + 1.5; q < z1 - 1.5; q += 9) { ciudad.plano(-3.62, -3.38, q, q + 4.5, 0.04, K.linea); ciudad.plano(3.38, 3.62, q, q + 4.5, 0.04, K.linea); }
+    ciudad.plano(-0.3, -0.12, z0, z1, 0.04, K.linea); ciudad.plano(0.12, 0.3, z0, z1, 0.04, K.linea);
+    for (var c2 = -6; c2 <= 6; c2 += 1.2) ciudad.plano(c2 - 0.3, c2 + 0.3, z1 - 3.2, z1 - 0.4, 0.04, K.linea);
+    for (lado = -1; lado <= 1; lado += 2) {
+      ciudad.caja(lado * 10.5, 0.11, (z0 + z1) / 2, 7, 0.22, CUADRA, 0.12, K.ciudad, [0, 0.5, 1]);
+      cuadras[b][lado < 0 ? 0 : 1].forEach(function (e) { var w = e.fondo; ciudad.caja(lado * (14.5 + w / 2), e.alto / 2, z0 + e.z + e.l / 2, w, e.alto, e.l - 0.8, 0.45, K.ciudad, [0, 0.5, 1]); });
+      ciudad.caja(lado * 7.6, 1.7, z1 - 1.2, 0.16, 3.4, 0.16, 0.08, K.ciudad, [0, 1]);
+    }
+  }
+  var gCiudad = ciudad.subir();
+  var gCarro = new Malla().caja(0, 0.55, 0, 1.82, 0.72, 4.5, 0.26, K.ciudad).caja(0, 1.12, -0.25, 1.56, 0.5, 2.5, 0.22, K.ciudad).subir();
+  var gPersona = new Malla().caja(0, 0.86, 0, 0.44, 1.72, 0.44, 0.22, K.ciudad).subir();
+  var gTuyo = new Malla().caja(0, 0.56, 0, 1.84, 0.74, 4.5, 0.22, K.tu).caja(0, 1.15, -0.25, 1.56, 0.52, 2.5, 0.2, K.vidrio)
+    .caja(-0.62, 0.72, -2.27, 0.42, 0.1, 0.08, 0.03, K.alma, [0, 1]).caja(0.62, 0.72, -2.27, 0.42, 0.1, 0.08, 0.03, K.alma, [0, 1]).subir();
+  var gFoco = [K.verde, K.ambar, K.rojo].map(function (k) { return new Malla().caja(0, 0, 0, 0.44, 0.44, 0.44, 0.22, k, [0, 0.5, 1]).subir(); });
+  var gQuad = (function () { var b1 = gl.createBuffer(), b2 = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b1); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-0.5, 0, -0.5, 0.5, 0, -0.5, 0.5, 0, 0.5, -0.5, 0, -0.5, 0.5, 0, 0.5, -0.5, 0, 0.5]), gl.STATIC_DRAW); gl.bindBuffer(gl.ARRAY_BUFFER, b2); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([0, 0, 1, 0, 1, 1, 0, 0, 1, 1, 0, 1]), gl.STATIC_DRAW); return { pb: b1, ub: b2 }; })();
+
+  /* ── El tráfico (de ejemplo) ── */
+  var QUIETO = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var TU = { x: 1.75, v: 11, mueve: !QUIETO }, trafico = [], R2 = azar(21);
+  for (var t = 0; t < 20; t++) { var op = t % 2 === 1, x = op ? (R2() < 0.5 ? -1.75 : -5.25) : 5.25; trafico.push({ x: x, s: R2() * PERIODO, v: op ? -(9 + R2() * 4) : 8 + R2() * 6, op: op }); }
+  var gente = []; for (t = 0; t < 36; t++) gente.push({ x: (t % 2 ? -1 : 1) * (8.6 + R2() * 3.2), s: R2() * PERIODO, v: (R2() < 0.5 ? -1 : 1) * (1.1 + R2() * 0.5), f: R2() * 6 });
+
+  function persp(fov, asp, n, f) { var t = 1 / Math.tan(fov / 2), nf = 1 / (n - f); return [t / asp, 0, 0, 0, 0, t, 0, 0, 0, 0, (f + n) * nf, -1, 0, 0, 2 * f * n * nf, 0]; }
+  function mirar(e, c) {
+    var z = [e[0] - c[0], e[1] - c[1], e[2] - c[2]], l = Math.hypot(z[0], z[1], z[2]); z = z.map(function (v) { return v / l; });
+    var x = [z[2], 0, -z[0]]; l = Math.hypot(x[0], x[1], x[2]); x = x.map(function (v) { return v / l; });
+    var y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+    return [x[0], y[0], z[0], 0, x[1], y[1], z[1], 0, x[2], y[2], z[2], 0, -(x[0] * e[0] + x[1] * e[1] + x[2] * e[2]), -(y[0] * e[0] + y[1] * e[1] + y[2] * e[2]), -(z[0] * e[0] + z[1] * e[1] + z[2] * e[2]), 1];
+  }
+  function mul(a, b) { var o = new Array(16); for (var i = 0; i < 4; i++) for (var j = 0; j < 4; j++) { var s = 0; for (var k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; }
+  function mover(x, y, z, giro, sx, sz) { var c = Math.cos(giro || 0), s = Math.sin(giro || 0); sx = sx || 1; sz = sz || 1; return [c * sx, 0, -s * sx, 0, 0, 1, 0, 0, s * sz, 0, c * sz, 0, x, y, z, 1]; }
+  function envolver(z) { return ((z % PERIODO) + PERIODO) % PERIODO; }
+
+  /* ── El único bucle de animación ── */
+  var S0 = 0, antes = 0, vivo = true;
+  function usar(g, m) {
+    gl.uniformMatrix4fv(P1.u.m, false, m);
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.pb); gl.vertexAttribPointer(P1.a.p, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.nb); gl.vertexAttribPointer(P1.a.n, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, g.cb); gl.vertexAttribPointer(P1.a.c, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, g.ib); gl.drawElements(gl.TRIANGLES, g.n, gl.UNSIGNED_INT, 0);
+  }
+  function cuadro(m, rgba, radial) { gl.uniformMatrix4fv(P2.u.m, false, m); gl.uniform4fv(P2.u.tinta, rgba); gl.uniform1f(P2.u.radial, radial ? 1 : 0); gl.drawArrays(gl.TRIANGLES, 0, 6); }
+  function dibujar(ts) {
+    if (!vivo) return;
+    var dt = antes ? Math.min(0.05, (ts - antes) / 1000) : 1 / 60; antes = ts;
+    if (TU.mueve) S0 = (S0 + TU.v * dt) % PERIODO;
+    var r = Math.min(window.devicePixelRatio || 1, 2), W = Math.max(1, Math.round(cv.clientWidth * r)), H = Math.max(1, Math.round(cv.clientHeight * r));
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    gl.viewport(0, 0, W, H);
+    gl.clearColor(C.fondo[0], C.fondo[1], C.fondo[2], 1); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    var zTu = -S0, CAM = [TU.x, 15, zTu + 19.5];   // la cámara del carro en vertical: atrás 19,5 · alto 15 · mira 30 · 62°
+    var VP = mul(persp(62 * Math.PI / 180, W / H, 0.4, 900), mirar(CAM, [TU.x, 0, zTu - 30])), cerca = 70, lejos = 300;
+    gl.enable(gl.DEPTH_TEST); gl.disable(gl.BLEND); gl.useProgram(P1.p);
+    ['p', 'n', 'c'].forEach(function (k) { gl.enableVertexAttribArray(P1.a[k]); });
+    gl.uniformMatrix4fv(P1.u.vp, false, VP); gl.uniform3fv(P1.u.cam, CAM); gl.uniform3fv(P1.u.luz, [-0.45, 0.85, 0.35]); gl.uniform3fv(P1.u.fondo, C.fondo);
+    gl.uniform1f(P1.u.spec, C.spec); gl.uniform1f(P1.u.rim, C.rim); gl.uniform1f(P1.u.cerca, cerca); gl.uniform1f(P1.u.lejos, lejos); gl.uniform1f(P1.u.brilla, 0);
+    var base = Math.floor(S0 / PERIODO) * PERIODO, cosas = [];
+    usar(gCiudad, mover(0, 0, -base, 0));
+    trafico.forEach(function (c) {
+      c.s = (c.s + c.v * dt + PERIODO) % PERIODO;
+      var rel = envolver(c.s - S0 + ATRAS) - ATRAS; if (rel > ADELANTE) return;
+      usar(gCarro, mover(c.x, 0, zTu - rel, c.op ? Math.PI : 0)); cosas.push([c.x, zTu - rel, 5.6, 2.9]);
+    });
+    gente.forEach(function (g) {
+      g.s = (g.s + g.v * dt + PERIODO) % PERIODO;
+      var rel = envolver(g.s - S0 + ATRAS) - ATRAS; if (rel > ADELANTE) return;
+      usar(gPersona, mover(g.x, Math.abs(Math.sin((ts / 1000) * 5 + g.f)) * 0.05, zTu - rel, 0)); cosas.push([g.x, zTu - rel, 0.9, 0.9]);
+    });
+    usar(gTuyo, mover(TU.x, 0, zTu, 0));
+    gl.uniform1f(P1.u.brilla, 0.85);
+    var fase = Math.floor(ts / 4000) % 3;
+    for (var cp = 0; cp < 6; cp++) for (var b = 0; b < 4; b++) {
+      var z1 = -(base + cp * PERIODO + b * PASO); if (z1 > zTu + ATRAS || z1 < zTu - ADELANTE) continue;
+      usar(gFoco[(fase + b) % 3], mover(-7.6, 3.6, z1 - 1.2, 0)); usar(gFoco[(fase + b) % 3], mover(7.6, 3.6, z1 - 1.2, 0));
+    }
+    gl.useProgram(P2.p); gl.enable(gl.BLEND); gl.blendFunc(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(false);
+    ['p', 'n', 'c'].forEach(function (k) { gl.disableVertexAttribArray(P1.a[k]); });
+    gl.enableVertexAttribArray(P2.a.p); gl.enableVertexAttribArray(P2.a.u);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gQuad.pb); gl.vertexAttribPointer(P2.a.p, 3, gl.FLOAT, false, 0, 0);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gQuad.ub); gl.vertexAttribPointer(P2.a.u, 2, gl.FLOAT, false, 0, 0);
+    gl.uniformMatrix4fv(P2.u.vp, false, VP); gl.uniform3fv(P2.u.cam, CAM); gl.uniform3fv(P2.u.fondo, C.fondo); gl.uniform1f(P2.u.cerca, cerca); gl.uniform1f(P2.u.lejos, lejos);
+    var sombra = [0, 0, 0, C.sombra];
+    cosas.forEach(function (o) { cuadro(mover(o[0], 0.06, o[1], 0, o[3], o[2]), sombra, true); });
+    cuadro(mover(TU.x, 0.07, zTu - 112.5, 0, 3.0, 220), [C.ruta[0], C.ruta[1], C.ruta[2], 0.13], false);   // el velo de tu ruta
+    cuadro(mover(TU.x, 0.08, zTu - 112.5, 0, 0.55, 220), [C.ruta[0], C.ruta[1], C.ruta[2], 0.95], false);  // la línea de tu ruta
+    cuadro(mover(TU.x, 0.09, zTu, 0, 7.5, 9), [C.alma[0], C.alma[1], C.alma[2], 0.5 + 0.12 * Math.sin(ts / 600)], true);   // la luz de Alma
+    cuadro(mover(TU.x, 0.1, zTu, 0, 3.6, 6.2), [0, 0, 0, Math.min(1, C.sombra + 0.08)], true);                              // tu sombra
+    gl.depthMask(true); gl.disableVertexAttribArray(P2.a.p); gl.disableVertexAttribArray(P2.a.u);
+    requestAnimationFrame(dibujar);
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden && !vivo) { vivo = true; antes = 0; requestAnimationFrame(dibujar); } else if (document.hidden) vivo = false; });
+  requestAnimationFrame(dibujar);
+
+  /* ── El dock ── */
+  Array.prototype.forEach.call(document.querySelectorAll('[data-mueve]'), function (bt) {
+    bt.addEventListener('click', function () {
+      TU.mueve = bt.dataset.mueve === 'si' && !QUIETO;
+      Array.prototype.forEach.call(document.querySelectorAll('[data-mueve]'), function (x) { x.setAttribute('aria-pressed', String(x === bt)); });
+    });
+  });
+  var dlg = $('ayuda');
+  $('ayuda-abrir').addEventListener('click', function () { try { dlg.showModal(); } catch (e) { dlg.setAttribute('open', ''); } });
+  $('ayuda-cerrar').addEventListener('click', function () { try { dlg.close(); } catch (e) { dlg.removeAttribute('open'); } });
+})();
+</script>
+</body>
+</html>

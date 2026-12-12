@@ -103,6 +103,10 @@ jobs:
         # 2-dic-2026: Juan veía sus mensajes dos veces (el eco de la llamada) y pidió horas tipo WhatsApp.
         run: node .github/chat-una-vez.js .
 
+      - name: Pregunta sugerida - sale de la misma respuesta, solo internos en el chat de texto y nunca con el Modo clásico de Juan (dobles)
+        # 12-dic-2026: Juan pidió la pregunta sugerida de la app de Claude en el chat con Alma, solo para usuarios internos.
+        run: node .github/pregunta-sugerida.js .
+
       - name: La roca y el toque - al abrir empieza con las opciones y ningún toque simple lleva al Hub
         # 26-nov-2026: Juan tocaba el centro seguido por error (en el estado 1 o el 2) y terminaba en el inicio del Hub.
         run: node .github/roca-toque.js .

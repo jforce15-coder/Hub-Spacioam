@@ -1405,6 +1405,7 @@ function opAgente_(adm, texto, canal, fotos, previos) {
     try { turno += agPrep_('jornada', function () { return jornadaTurno_(adm, textoPedido, canal, previos); }, true) || ''; hoyTxt = jornadaHoy_(adm, hoyTxt); } catch (e) { console.error('jornadaTurno_: ' + e); }
     try { turno += listaRecTurno_(adm); } catch (e) { console.error('listaRecTurno_: ' + e); }
   }
+  if (typeof sugeridaRegla_ === 'function') { try { turno += sugeridaRegla_(adm, canal); } catch (e) { console.error('sugeridaRegla_: ' + e); } }   // la Pregunta sugerida, en la misma respuesta (sugerida.js): solo internos, en el chat de texto
   system += turno + '\n\nHOY: ' + hoyTxt + ').';
   /* Modo búsqueda (rapido.js, #498 T4; desde el 5-dic-2026 en todos los canales, según el tipo de solicitud de
      solicitudtipo.js): una búsqueda la contesta primero el modelo rápido con solo herramientas de leer; una compuesta la
@@ -1541,6 +1542,7 @@ function agRespuestaVacia_(ctx, texto) {
 function agCerrarTurno_(adm, final, ctx) {
   var tCierre = Date.now();   // en voz_traza: cuánto tarda el cierre (d.cierre), también tras el camino rápido
   /* La etiqueta [[esfera: … · …]] sale del texto antes de que nadie lo vea o lo oiga (chat.js). */
+  var sg = typeof sugeridaSacar_ === 'function' ? sugeridaSacar_(final) : { texto: final, sugerida: '' }; final = sg.texto;   // [[sugerida: …]] (sugerida.js): nunca se ve ni se oye como texto
   var mt = microSacarEtiqueta_(final), nv = claudeNivelSacarEtiqueta_(mt.texto), et = chatSacarEtiqueta_(nv.texto), tg = temaSacarEtiqueta_(et.texto); final = tg.texto;   // y [[tema: …]] (temas.js)   // [[micro: …]] (microproyectos.js), [[nivel: …]] (paraclaude.js) y [[esfera: …]]
   /* Con el plazo de la llamada ya vencido la tarjeta no se arma (vozcierre.js): la respuesta sale sin esperarla. */
   if (!(AGENTE_PLAZO_ && Date.now() > AGENTE_PLAZO_)) {   try { tvCandidataTema_(adm); } catch (e) { console.error('tvCandidataTema_: ' + e); } }   // en una llamada, el pedido de un socio sin otra tarjeta: su tablero (tarjeta.js)
@@ -1562,7 +1564,7 @@ function agCerrarTurno_(adm, final, ctx) {
     else pendEncolar_(adm, AGENTE_TEXTO_ || AGENTE_PEDIDO_, txtSp, AGENTE_CANAL_, { conf: AGENTE_CONF_ });   // a Pendientes (pendientes.js)
   } catch (e) { console.error('agCerrarTurno_ segundo plano: ' + e); }
   if (AG_MS_) AG_MS_.cierre = Date.now() - tCierre;
-  return { respuesta: respFinal, hechas: ctx.hechas, esfera: et.esfera, subcategoria: et.subcategoria, micro: mt.micro, nivel: nv.nivel, noPudo: ctx.noPudo || [], tema: tg.tag, destinos: ctx.destinos || [] };
+  return { respuesta: respFinal, hechas: ctx.hechas, esfera: et.esfera, subcategoria: et.subcategoria, micro: mt.micro, nivel: nv.nivel, noPudo: ctx.noPudo || [], tema: tg.tag, destinos: ctx.destinos || [], sugerida: sg.sugerida };
 }
 
 /* Foto liviana de Epi para el agente (Epi tarda 20-35 s en devolver su configuración completa de 1 MB).

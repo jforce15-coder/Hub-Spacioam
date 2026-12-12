@@ -28,6 +28,9 @@ que junta en UNA llamada lo que hoy solo ve el Kindle (clima, Hoy en Spacio, Cas
 El bento vivo del reposo y el Tablero del teléfono se borran en el mismo cambio que pone el Tablero (T1): nunca hay dos
 tableros vivos ni un interruptor entre ellos.
 
+**Motion Insignia (Juan, 10-dic-2026; Decisión 029):** la Gota del Tablero del teléfono es su primera forma; en el iPad la
+píldora baja como gota por el menú de la izquierda (`SAMov.insignia`) y en los dos la pantalla nueva entra de lado (`SAMov.pantalla`).
+
 ## 3. Árbol de decisiones
 
 ### Tinta (ya decidido)
@@ -48,6 +51,7 @@ tableros vivos ni un interruptor entre ellos.
 | Las horas | Toda hora que se ve va en **12 horas**. Los relojes de paletas: 4 cifras con cero adelante («05:30») y la palabra del momento (madrugada antes de las 6, mañana antes de las 12, tarde antes de las 19, noche). En texto: «5:30 p. m.». Una sola función para todas las pantallas: `SAHora` (`js/sa-hora.js`) | Juan, 5-dic-2026 |
 | La computadora | El mismo Tablero que el iPad, con las mismas opciones, en toda pantalla de 900 × 600 o más (la misma regla del iPad); la tecla T lo abre y lo cierra | Juan, 5-dic-2026 |
 | El teléfono (P3) | **B · la barra abajo**: el botón redondo se estira de lado y se vuelve una barra donde llega el pulgar; la roca chica se queda en la esquina y los iconos se deslizan de lado (prototipo `tablero-telefono-v1`). Va en el mismo PR que T1 y T2 (6-dic-2026): el teléfono deja el tablero de antes en ese mismo cambio | Juan, 5-dic-2026 |
+| La barra del teléfono | Carrusel con lente: lo que queda en el primer lugar dice su nombre en la **Gota del Tablero** (docs/GLOSARIO.md); al deslizar aparecen los nombres y se esconden los que pasaron, con movimiento de gelatina; soltar elige | Juan, 10-dic-2026 |
 
 ### Niebla (preguntas para Juan, una a la vez, la más urgente primero)
 1. ~~¿Cómo se acomoda el tablero?~~ **Decidida** (A ajustada, ver Tinta).
@@ -77,6 +81,7 @@ solo lo ve el Kindle o no existe, y lo trae el ticket indicado. Son **76 opcione
 | 2 | La hora de Valencia y la fecha arriba; se apartan mientras asoma el GIF | arriba al centro | arriba, en una línea | existe (en el aparato) | T1 |
 | 3 | Botón **Tablero** redondo y grande, a media altura, del lado donde se abre el menú | a la izquierda, en la zona del pulgar | redondo, abajo a la izquierda, en la zona del pulgar | — | T1 |
 | 4 | **Pendientes** a la derecha, con su número (suma lo que espera y los avisos nuevos) | a la derecha | en la barra de abajo, como hoy | existe (`inicio`: pend + noti) | T1 |
+| 4b | **Barra del inicio** (Hub #1513, Juan 10-dic-2026): en medio, la franja de apps con scroll de lado (Traducción y Navegación primero; luego Música, Finanzas y las demás) | no cambia | entre el Tablero y el Centro de mando (redondo, 60 px) | — | T1 |
 | 5 | Botones de los lados: Carpeta, Navegador y Compañero a la izquierda; Modo calle y Conferencia a la derecha, a la altura de la roca | en sus rieles de vidrio | en sus rieles, como hoy | existe (#788) | T1 |
 | 6 | Los botones del inicio tienen la física de los bloques: la roca los empuja y vuelven | sí | sí | existe (`js/alma-fisica.js`) | T1 |
 
@@ -529,3 +534,9 @@ Un solo proyecto: **pjmx8u88lr943** («Tablero oficial (iPad y teléfono)», Pro
 el Tablero oficial pjmx8u88lr943»: pjmx8vyl24527 (botón del Tablero), pjmx9irn7h182 (Tablero del teléfono), pjmx8vz2ax95
 (iPad dormidos), pjmx8vz81v722 (bloques que se empujan) y pjmx8unfpv655 (propiedades de los bloques; en pausa mientras otra
 sesión aligera su prueba, que T7 usa).
+
+10-dic-2026 · Barra del inicio (Juan, Hub #1513, completa el menú de tres opciones de #1499): en el teléfono el Tablero fijo a la izquierda, el Centro de mando fijo a la derecha y en medio la franja de apps (Música va ahí); en el iPad, Música suelta debajo del Centro de mando.
+
+**10-dic-2026 (#1514):** estilo Apple en los menús del Inicio y del Tablero (vidrio claro, la opción elegida en cápsula clara
+con el icono coral) y el Tablero sale de su botón con el Motion Insignia (`SAMov.crece`): la pantalla crece como gota desde el
+botón, el menú asienta con un rebote corto y al cerrar se encoge de vuelta al botón.

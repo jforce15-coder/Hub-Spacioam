@@ -137,7 +137,7 @@ if (fRev) {
   const rv = new Function(fRev + '; return revEs;')();
   ok(rv({ a: 5000 }, 'a', 0) && rv({ a: 5000 }, 'a', 5500) && !rv({ a: 5000 }, 'a', 9000) && !rv({}, 'a', 0), '5 · revEs: abierto = revisado; si cambió después, vuelve a ser nuevo');
 }
-ok(/\["temas", "Temas"\], \["tareas", "Tareas"\], \["pruebas", "Pruebas"\]/.test(NAV) && /if \(PV\.vista === "pruebas"\) \{ pvPruebas\(l\); pvEntra\(l\); return; \}/.test(NAV), '5 · Pendientes tiene la vista Pruebas (Temas · Tareas · Pruebas)');
+ok(/\["temas", "Temas", '[^']*'\], \["tareas", "Tareas", '[^']*'\],\s*\["pruebas", "Pruebas", /.test(NAV) && /if \(PV\.vista === "pruebas"\) \{ pvPruebas\(l\); pvEntra\(l\); return; \}/.test(NAV), '5 · Pendientes tiene la vista Pruebas (Temas · Tareas · Pruebas)');
 const fPv = fuente(NAV, 'pvPruebas');
 ok(!!fPv && /phOrdenar\(H\.lista, H\.tipos, H\.recientes\)/.test(fPv) && /"Recientes"/.test(fPv) && /createElement|pvEl\("details"/.test(fPv) && /if \(PV\.phAb\[g\.k\]\) dt\.open = true/.test(fPv) && /g\.clase === "proto"/.test(fPv) && /phValidar\(grid, H, O\.grupos\.filter\(function \(g\) \{ return g\.clase === "app"; \}\)/.test(fPv), '5 · pvPruebas: Recientes arriba y cada tipo de prototipo plegado (details); lo ya hecho va a phValidar');
 const fVal = fuente(NAV, 'phValidar');
@@ -148,7 +148,10 @@ ok(/revEs\(REV\.mapa, p\.id, p\.desde\) \? " rev" : " nuevo"/.test(NAV), '5 · l
 ok(/\.san-prh-f\.nuevo b\{font-weight:700;color:#3E3F3F\}/.test(NAV) && /\.san-prh-f b\{[^}]*font:500[^}]*color:#6F6867/.test(NAV) && /\.san-prh-f \.pt\{[^}]*background:#E9826A/.test(NAV), '5 · como Gmail: no revisado en ink y negrita con el punto peach; revisado en graphite');
 ok(/var PH_ICONO = \{\s*app: \{ c: "#2F6B47"[^\n]*\n\s*proto: \{ c: "#7E5FA6"/.test(NAV) && /b\.appendChild\(phIcono\(phClase\(/.test(NAV) && /insertBefore\(phIcono\("app"\)/.test(NAV) && !/conTipo/.test(NAV),
   '5b · la clase de cada prueba es un ícono con su color, sin nombre: verde con check (prueba de resultados) y morado con lápiz (prototipo)');
-ok(/prueba: function \(id\) \{[^}]*PV\.irA = String\(id\); pendDesdeBoton\("pruebas"\)/.test(NAV) && /\[\?&\]prueba=\(\[\^&#\]\+\)/.test(INI) && /SANav\.prueba\(decodeURIComponent\(prQ\[1\]\)\)/.test(INI), '5 · ?prueba=<id> en el inicio abre Pendientes › Pruebas con esa prueba (SANav.prueba)');
+/* Enlace directo (Juan, 11-dic-2026): ?prueba=<id> abre esa prueba sola, sin el Centro de mando ni la lista de Pruebas de por medio */
+const PRUEBA_FN = (NAV.match(/prueba: function \(id\) \{[\s\S]*?\n    \},/) || [''])[0];
+ok(/PV\.irA = String\(id\)/.test(PRUEBA_FN) && /phIrA\(\)|prHistCargar\(true\)/.test(PRUEBA_FN) && !/pendDesdeBoton/.test(PRUEBA_FN) && /\[\?&\]prueba=\(\[\^&#\]\+\)/.test(INI) && /SANav\.prueba\(decodeURIComponent\(prQ\[1\]\)\)/.test(INI),
+  '5 · ?prueba=<id> en el inicio abre esa prueba directo (SANav.prueba), sin abrir el Centro de mando ni la lista: nunca pendDesdeBoton ahí');
 ok(/historial: ALMA\.pruebasHistorial/.test(INI) && /SAPrueba\.ver\(p,/.test(INI) && /revisado: ALMA\.revisados/.test(INI), '5 · el inicio pasa el historial, ver sin probar y el revisado');
 ok(/ver: function \(p, api\) \{ return abrir\(p, api, true\); \}/.test(PRU) && /api\.detalle\(/.test(PRU), '5 · SAPrueba.ver abre sin empezar una prueba guiada');
 ok(/phPvRenovar_\(\)/.test(PVJ) && /enlace: 'https:\/\/hub\.spacioam\.com\/alma\/inicio\.html\?prueba=pv:'/.test(PVJ), '5 · lo que sube una sesión aparece solo (renueva la lista) y trae su enlace directo');

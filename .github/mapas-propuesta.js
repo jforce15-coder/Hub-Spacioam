@@ -5,12 +5,19 @@
    2. Se siembra una sola vez: si Juan la descarta, no vuelve; una propuesta NUEVA (otro id) sí.
    3. Si Juan ya tiene un borrador de ese mapa, no se pisa.
    4. Si mapas.json no se puede leer, nada se rompe (y se reintenta en 5 min, no en 1 h).
-   5. La propuesta publicada en alma/mapas.json es válida: id, base igual a la versión del mapa, ajustes y su mapa.
+   5. Si alma/mapas.json trae propuestas, cada una es válida: id, base igual a la versión del mapa, ajustes y su mapa.
+      Sin ninguna publicada (10-dic-2026: la de «alma-conversacion» ya se aplicó), 1-4 se prueban con una de prueba en memoria.
    node .github/mapas-propuesta.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 const JSONMAPAS = JSON.parse(fs.readFileSync(path.join(DIR, '..', 'alma', 'mapas.json'), 'utf8'));
+const PUBLICADAS = JSONMAPAS.mapas.filter(m => m.propuesta);
+if (!PUBLICADAS.length) {   // sin propuestas publicadas: una de prueba sobre el primer mapa, para que 1-4 prueben lo mismo
+  const m0 = JSONMAPAS.mapas[0];
+  m0.propuesta = { id: 'prueba-propuesta', titulo: 'Prueba', baseVersion: m0.version, cuando: '2026-12-10T12:00:00Z',
+    ajustes: [{ texto: 'un ajuste de prueba' }], mapa: { id: m0.id, nodos: m0.nodos, flechas: m0.flechas || [] } };
+}
 let archivos = {}, props = {}, cache = {}, ttl = {}, red = 200, cuerpo = JSON.stringify(JSONMAPAS), pedidos = 0;
 const archivo = (n) => ({ getName: () => n, isTrashed: () => !!archivos[n].basura, getBlob: () => ({ getDataAsString: () => archivos[n].txt }),
   setTrashed: (b) => { archivos[n].basura = b; }, setContent: (t) => { archivos[n] = { txt: t }; } });
@@ -27,8 +34,8 @@ vm.runInContext(fs.readFileSync(path.join(DIR, 'mapas.js'), 'utf8'), ctx);
 const conProp = JSONMAPAS.mapas.filter(m => m.propuesta), ID = conProp[0] && conProp[0].id;
 
 // 5 · lo publicado
-ok(conProp.length >= 1, '5 · alma/mapas.json trae al menos una propuesta (' + conProp.map(m => m.id).join(', ') + ')');
-conProp.forEach(m => {
+ok(conProp.length >= 1, '5 · hay una propuesta para probar (' + conProp.map(m => m.id).join(', ') + (PUBLICADAS.length ? '' : ', de prueba') + ')');
+PUBLICADAS.forEach(m => {
   const p = m.propuesta;
   ok(p.id && p.baseVersion === m.version && Array.isArray(p.ajustes) && p.ajustes.length && p.mapa && Array.isArray(p.mapa.nodos) && p.mapa.nodos.length,
     '5 · «' + m.id + '»: id, base = versión del mapa (' + m.version + '), ' + (p.ajustes || []).length + ' ajustes y su mapa con ' + ((p.mapa || {}).nodos || []).length + ' pasos');

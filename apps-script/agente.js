@@ -77,7 +77,7 @@ var REGLAS_FIJAS_SECRETARIA_ = '\n\nREGLAS FIJAS (código):' +
   '\n· CIERRE (solo con Juan): de vez en cuando —no siempre y nunca dos veces seguidas—, en vez de «¿algo más?», ofrece el pendiente más importante, uno solo y sin contar cuántos hay, si ya lo conoces (ENCARGOS PENDIENTES CONTIGO o lo que trajeron tus herramientas en esta conversación). No consultes herramientas solo para ofrecerlo ni lo inventes. Si dice «luego», no insistas.' +
   '\n· Ocupación, ingresos o depósito de un mes: usa reporte_mes y repite sus cifras. Nunca los calcules con reservas ni conviertas noches en porcentaje (26 noches no son 26 %).' +
   '\n· Limpiezas de mañana o después: no las cuentes antes de las 7 p. m. (Guatemala), aunque las veas.' +
-  '\n· Reviews, recordatorios y mensajes automáticos de UNA reserva: programados_reserva para verlos y cancelar_programados_reserva para quitarlos (filtro review: los de reseña). No digas que no puedes.';
+  '\n· Reviews, recordatorios y mensajes automáticos de UNA reserva: programados_reserva para verlos y cancelar_programados_reserva para quitarlos (filtro review). No digas que no puedes.';
 var SEMILLA_SECRETARIA_ = [
   'Hablas con un administrador de Spacio AM (alojamientos boutique de estancia corta en Ciudad de Guatemala; te dicen quién y su rol). Tu trabajo: resolver lo que pide usando tus herramientas, no solo responder.',
   '',
@@ -183,7 +183,7 @@ var AG_PISTAS_ = { kit: 'pedido de varios pasos' };
 function agHerrLista_(tools) {
   var nom = function (l) { return l.map(function (t) { return t.name && (t.name + (AG_PISTAS_[t.name] ? ' (' + AG_PISTAS_[t.name] + ')' : '')); }).filter(Boolean).join(', '); };
   if (!agTieneBuscaHerr_(tools)) return nom(tools);
-  return 'las cargadas y, a demanda (búscala con tool_search_tool_bm25 antes de decir que no puedes): ' + nom(tools.filter(function (t) { return t.defer_loading; }));
+  return 'cargadas y, a demanda (búscala con tool_search_tool_bm25 antes de decir que no puedes): ' + nom(tools.filter(function (t) { return t.defer_loading; }));
 }
 function agTieneBuscaHerr_(tools) { return (tools || []).some(function (t) { return t && t.type && /^tool_search_tool_/.test(t.type); }); }
 function agHerrCompletas_(tools) {
@@ -213,7 +213,7 @@ function agHerrDemanda_(tools, canal) {
 /* Herramientas solo de la app de Alma (música, casa): el Hub, WhatsApp y las web apps no las ven. */
 var AG_S_ = { type: 'string' }, AGENTE_APP_ = false, AG_SOLO_APP_ = ['musica'];
 /* Herramientas que solo sirven por escrito (chat y WhatsApp): la llamada y el Modo calle son voz y no las ven. */
-var AG_SOLO_ESCRITO_ = ['explicar_en_pagina', 'kit'];
+var AG_SOLO_ESCRITO_ = ['explicar_en_pagina', 'kit', 'consejo', 'indice'];   // consejero.js y memoriaindice.js (10-dic-2026): la voz no espera al consejero
 /* Si no es null, solo esas herramientas (p. ej. la familia de Juan: vozFamilia_ en voz.js). */
 var AGENTE_PERMITIDAS_ = null;
 /* Tolerancia de una llamada (retomar.js): hasta cuándo puede esperar la voz y qué pidió, por si sigue en segundo plano. */
@@ -393,6 +393,10 @@ function agHerramientas_() {
     /* Departamento de Navegación (navegacion.js): una tarea para el Safari de Juan; lo sensible lo confirma él en el iPad. */
     T('safari', 'Tarea para el Safari de Juan (Departamento de Navegación): buscar o leer en una web. Tarda; si sigue, mírala con ver. Solo Juan.',
       { accion: { type: 'string', enum: ['pedir', 'ver', 'lista', 'cancelar', 'estado'] }, tarea: s('Con las palabras de Juan. Sin sitio dicho = la página abierta; no inventes uno'), id: s('Vacío = la última') }),
+    /* Los 4 Fantásticos (cuatro.js y cuatrolanzar.js, T2 y T4): «pon a los 4 a …», «apaga a los 4», «¿cómo van los 4?».
+       Hora loca solo se apaga aquí: se enciende con su botón en la app (nada de lo que Alma lee la puede encender). */
+    T('los_4', 'Los 4 Fantásticos: pedir («pon a los 4 a…», los enciende), estado («¿cómo van?»), encender, una_hora_mas, apagar, apagar_hora_loca. Solo Juan.',
+      { accion: { type: 'string', enum: ['pedir', 'estado', 'encender', 'una_hora_mas', 'apagar', 'apagar_hora_loca'] }, objetivo: s('El pedido en una frase, con las palabras de Juan') }, ['accion']),
     /* Lectura de la semana (lectura.js, T6): la fuente se prueba antes de guardarla. */
     T('lectura_ajustar', 'Temas y fuentes de la Lectura (Kindle); tema «+a,-b» marca. Sin datos: lista. Solo Juan.', { tema: AG_S_, url: s('RSS/web'), nombre: AG_S_, quitar: { type: 'boolean' } }),   // Ronda 10: «+a,-b» marca o desmarca en Mis temas (sin subir el tope)
     /* El equipo de agentes detrás de Alma (agentes.js): ella le pide trabajo a cada uno y le pasa a Juan lo que proponen. */
@@ -436,6 +440,9 @@ function agHerramientas_() {
     T('cupo_google', 'Cupo de Google: nivel, % y qué lo gasta.', {}),
     T('modo_clasico', '«Activa/sal del modo clásico» (o «modo táctico», «modo militar»). Solo Juan.', { encender: { type: 'boolean' } }, ['encender']),   // clasico.js
     T('gasto_alma', 'Gasto de Alma del mes y en qué se va.', {}),
+    T('consejo', 'SOLO para lo difícil (pasos con riesgo, un dato que no cuadra, algo que falló 2 veces): el modelo más fuerte te da un plan; tú lo haces. Una vez por pedido.',
+      { problema: s('Qué lograr y por qué es difícil'), contexto: s('Lo que ya sabes y lo que falló') }, ['problema']),   // consejero.js
+    T('indice', 'Dónde vive cada recuerdo de Alma (chat, cerebro, recetas, temas, recibos…). Úsala para saber dónde buscar algo viejo.', {}),   // memoriaindice.js
     T('explicar_en_pagina', 'Página con diagrama o calculadora; da el enlace. Si es un reporte: reporte «Proyecto › Tema».', { tema: AG_S_, datos: AG_S_, reporte: AG_S_ }, ['tema']),   // paginaexplicativa.js · reportes.js
     T('kit', 'Receta con fases para un pedido de varios pasos (operación de propiedades, evaluar una idea), llevada en el registro de proyectos. lista para elegir; abrir; fase al terminar cada una; cerrar con su veredicto; falta si ningún kit cabe.',
       { accion: s('lista, abrir, ver, fase, cerrar o falta'), kit: AG_S_, nombre: s('El pedido en pocas palabras, sin datos personales'), esfera: AG_S_, id: AG_S_, nota: AG_S_,
@@ -1150,6 +1157,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       return rc.length ? { conversaciones: rc } : { error: 'No encontré una conversación reciente con ' + inp.persona + '.' };
     }
     case 'lectura_ajustar': { var rLe = lecturaHerramienta_(adm, inp); if (rLe.ok && (rLe.agregada || rLe.quitadas || rLe.tema || rLe.quitado || rLe.favoritos)) ctx.hechas.push({ tipo: 'lectura', resumen: 'Lectura de la semana · ' + (rLe.agregada || rLe.quitado || rLe.tema || (rLe.favoritos ? 'Mis temas: ' + rLe.favoritos.join(', ') : rLe.quitadas.join(', '))) }); return rLe; }   // lectura.js
+    case 'los_4': { var r4 = cuatroHerramienta_(adm, inp); if (r4.ok && r4.pedido) ctx.hechas.push({ tipo: 'cuatro', resumen: 'Los 4 Fantásticos · ' + String(inp.objetivo || '').slice(0, 80) }); return r4; }   // cuatrolanzar.js
     case 'safari': { var rNv = navdepHerramienta_(adm, inp); if (rNv.ok && rNv.tarea && String(inp.accion || 'pedir') === 'pedir') ctx.hechas.push({ tipo: 'navegacion', resumen: 'Navegación · ' + rNv.tarea.estado + ' · ' + rNv.tarea.tarea.slice(0, 80) }); return rNv; }   // navegacion.js
     case 'casa_comando': { var rCa = casaHerramienta_(adm, inp); if (rCa.ok && rCa.resultado) ctx.hechas.push({ tipo: 'casa', resumen: 'Casa · ' + rCa.etiqueta + ' · ' + rCa.texto }); return rCa; }   // casa.js
     case 'musica': { var mu = musica_(adm, inp); if (mu.ok && inp.accion === 'poner') ctx.hechas.push({ tipo: 'musica', resumen: 'Música · ' + (mu.sonando || '') + ' en ' + mu.en }); return mu; }
@@ -1229,6 +1237,8 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'registro_de_pruebas': return pruebasParaAlma_(adm, inp);   // pruebas.js
     case 'gasto_alma': return gastoParaAlma_(adm);   // gasto.js
     case 'kit': { var rKit = kitAlma_(adm, inp); if (rKit.ok && /^(abrir|cerrar)$/.test(String(inp.accion))) ctx.hechas.push({ tipo: 'kit', resumen: 'Kit ' + (rKit.kit || '') + ' · ' + String(inp.accion) + ' · ' + String(inp.nombre || rKit.veredicto || '').slice(0, 60) }); return rKit; }   // kitsalma.js
+    case 'consejo': return consejeroPedir_(adm, inp, ctx);   // consejero.js
+    case 'indice': return { ok: true, indice: memoriaIndiceTexto_() };   // memoriaindice.js
     case 'explicar_en_pagina': { var rPg = pagExplicar_(adm, inp, AGENTE_CANAL_); if (rPg.ok) ctx.hechas.push({ tipo: 'pagina', resumen: (rPg.reporte ? 'Reporte · ' : 'Página explicativa · ') + String(inp.tema || '').slice(0, 80) }); return rPg; }   // paginaexplicativa.js
     case 'libro': { var rLb = libroParaAlma_(adm, inp); if (rLb.ok && inp.accion === 'anotar') ctx.hechas.push({ tipo: 'libro', resumen: 'Libro · ' + rLb.anotado }); return rLb; }   // libro.js
     case 'pedidos_en_orbita': { var rOr = orbitaExplicar_(adm, inp.nombre); if (rOr && rOr.ok) tvCandidata_('datos', function () { return tdPedido_(rOr); }); return rOr; }   // orbita.js; cómo va, en pantalla (tablero.js)
@@ -1392,6 +1402,7 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   try { turno += agPrep_('tema_b', function () { return temaBloque_(adm, tsel); }, true) || ''; } catch (e) { console.error('temaBloque_: ' + e); }
   if (!AGENTE_PERMITIDAS_ && typeof amanoBloque_ === 'function') { try { turno += agPrep_('amano', function () { return amanoBloque_(adm, textoPedido); }, true) || ''; } catch (e) { console.error('amanoBloque_: ' + e); } }   // A la mano (amano.js): lo ya leído del tema que nombra   // temas vivos y el hilo del tema de este mensaje (temas.js)
   if (!AGENTE_PERMITIDAS_ && typeof lugaresBloque_ === 'function') { try { turno += agPrep_('lugares', function () { return lugaresBloque_(adm, textoPedido); }, true) || ''; } catch (e) { console.error('lugaresBloque_: ' + e); } }   // Lugares guardados (lugares.js): «al colegio de mis hijos» ya sabe a dónde; sin alias en el mensaje, nada
+  if (!AGENTE_PERMITIDAS_ && typeof aparatosBloque_ === 'function') { try { turno += aparatosBloque_(textoPedido); } catch (e) { console.error('aparatosBloque_: ' + e); } }   // Aparatos de la app (aparatos.js): el Joule y el anillo, si el pedido los nombra (guardia #1594)
   try { turno += agPrep_('micro', function () { return microBloque_(adm); }, true) || ''; } catch (e) {}
   if (!AGENTE_PERMITIDAS_ && typeof envioEsperaBloque_ === 'function') { try { turno += agPrep_('espera', function () { return envioEsperaBloque_(adm); }, true) || ''; } catch (e) { console.error('envioEsperaBloque_: ' + e); } }   // lo que todavía se puede deshacer (envioespera.js)
   /* Memoria fresca (memoriafresca.js): las últimas 5 llamadas del principal. En una llamada ya la tiene la voz (su ficha). */
@@ -1404,6 +1415,7 @@ function opAgente_(adm, texto, canal, fotos, previos) {
     try { turno += agPrep_('jornada', function () { return jornadaTurno_(adm, textoPedido, canal, previos); }, true) || ''; hoyTxt = jornadaHoy_(adm, hoyTxt); } catch (e) { console.error('jornadaTurno_: ' + e); }
     try { turno += listaRecTurno_(adm); } catch (e) { console.error('listaRecTurno_: ' + e); }
   }
+  if (typeof sugeridaRegla_ === 'function') { try { turno += sugeridaRegla_(adm, canal); } catch (e) { console.error('sugeridaRegla_: ' + e); } }   // la Pregunta sugerida, en la misma respuesta (sugerida.js): solo internos, en el chat de texto
   system += turno + '\n\nHOY: ' + hoyTxt + ').';
   /* Modo búsqueda (rapido.js, #498 T4; desde el 5-dic-2026 en todos los canales, según el tipo de solicitud de
      solicitudtipo.js): una búsqueda la contesta primero el modelo rápido con solo herramientas de leer; una compuesta la
@@ -1540,6 +1552,7 @@ function agRespuestaVacia_(ctx, texto) {
 function agCerrarTurno_(adm, final, ctx) {
   var tCierre = Date.now();   // en voz_traza: cuánto tarda el cierre (d.cierre), también tras el camino rápido
   /* La etiqueta [[esfera: … · …]] sale del texto antes de que nadie lo vea o lo oiga (chat.js). */
+  var sg = typeof sugeridaSacar_ === 'function' ? sugeridaSacar_(final) : { texto: final, sugerida: '' }; final = sg.texto;   // [[sugerida: …]] (sugerida.js): nunca se ve ni se oye como texto
   var mt = microSacarEtiqueta_(final), nv = claudeNivelSacarEtiqueta_(mt.texto), et = chatSacarEtiqueta_(nv.texto), tg = temaSacarEtiqueta_(et.texto); final = tg.texto;   // y [[tema: …]] (temas.js)   // [[micro: …]] (microproyectos.js), [[nivel: …]] (paraclaude.js) y [[esfera: …]]
   /* Con el plazo de la llamada ya vencido la tarjeta no se arma (vozcierre.js): la respuesta sale sin esperarla. */
   if (!(AGENTE_PLAZO_ && Date.now() > AGENTE_PLAZO_)) {   try { tvCandidataTema_(adm); } catch (e) { console.error('tvCandidataTema_: ' + e); } }   // en una llamada, el pedido de un socio sin otra tarjeta: su tablero (tarjeta.js)
@@ -1561,7 +1574,7 @@ function agCerrarTurno_(adm, final, ctx) {
     else pendEncolar_(adm, AGENTE_TEXTO_ || AGENTE_PEDIDO_, txtSp, AGENTE_CANAL_, { conf: AGENTE_CONF_ });   // a Pendientes (pendientes.js)
   } catch (e) { console.error('agCerrarTurno_ segundo plano: ' + e); }
   if (AG_MS_) AG_MS_.cierre = Date.now() - tCierre;
-  return { respuesta: respFinal, hechas: ctx.hechas, esfera: et.esfera, subcategoria: et.subcategoria, micro: mt.micro, nivel: nv.nivel, noPudo: ctx.noPudo || [], tema: tg.tag, destinos: ctx.destinos || [] };
+  return { respuesta: respFinal, hechas: ctx.hechas, esfera: et.esfera, subcategoria: et.subcategoria, micro: mt.micro, nivel: nv.nivel, noPudo: ctx.noPudo || [], tema: tg.tag, destinos: ctx.destinos || [], sugerida: sg.sugerida };
 }
 
 /* Foto liviana de Epi para el agente (Epi tarda 20-35 s en devolver su configuración completa de 1 MB).

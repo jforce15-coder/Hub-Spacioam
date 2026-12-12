@@ -45,6 +45,7 @@ var PRUEBA_PANTALLA_ = ['app', 'pagina', 'ipad'];   // pasos que piden mirar la 
 var PRUEBA_SALE_ = ['llamada', 'calle', 'otro'];     // pasos que piden salir de la pantalla: en una prueba nueva se simulan en el banco (#1213)
 var PRUEBA_BANCO_PLANTILLA_ = 'docs/plantillas/banco-prueba.html';
 var PRUEBA_RESP_TX_ = { funciono: 'funcionó', no: 'no', raro: 'algo raro' };
+var PRUEBA_OTRA_ = 'otra';                         // «Otra» de una pregunta: Tu versión (Juan, 10-dic-2026; OTRA en js/sa-prueba.js)
 var PRUEBA_ACTIVA_S_ = 6 * 3600;                     // una prueba en curso sigue «activa» (Modo calle, Modo inicio) hasta 6 h
 var PRUEBA_REGISTRO_MAX_ = 40000;                    // lo que cabe en la celda del registro (50 000 por celda)
 
@@ -96,6 +97,14 @@ function pruebaGuion_(g, op) {
   /* Pirámide, escalón 1 (Juan, 7-dic-2026: «me deja visualizar las opciones pero no veo ninguna opción para seleccionarla»):
      el botón Elegir sale solo de guion.opciones. Un banco que muestra A · B · C sin sus opciones en el guion no se guarda. */
   if (op.banco && banco && !ops.lista.length) { var abc = pruebaBancoLetras_(banco); if (abc.length >= 2) return { ok: false, error: 'El banco muestra opciones ' + abc.join(' · ') + ' pero el guion no trae guion.opciones: sin ellas Juan las ve y no las puede elegir. Agrega [{"grupo","titulo","opciones":[{"k":"A","t":"…"},…]}].' }; }
+  /* Escalón 1 (Juan, 10-dic-2026: «si escojo un diseño, debería mostrarse en el prototipo»): el armazón muestra la opción
+     tocando el botón del banco que empieza con su letra («B · Tinta», js/sa-prueba.js sincronizar). Sin ese botón, Juan
+     elige y el prototipo no cambia: no se guarda. */
+  if (op.banco && banco && ops.lista.length) {
+    var hay = pruebaBancoBotones_(banco), sinBoton = [];
+    if (hay) ops.lista.forEach(function (gr) { gr.opciones.forEach(function (x) { if (!hay[x.k]) sinBoton.push(x.k + ' (' + (gr.titulo || gr.grupo) + ')'); }); });
+    if (sinBoton.length) return { ok: false, error: 'Lo que Juan elige tiene que verse en el prototipo: el banco no tiene un botón para ' + sinBoton.join(', ') + '. Ponle a cada opción su botón en el banco con su letra al inicio («A · Papel», «B · Tinta»…) que cambie la escena: el armazón lo toca cuando Juan elige abajo.' };
+  }
   if (ops.lista.length) o.opciones = ops.lista;   // lo que Juan elige ahí mismo (A · B · C u otras), Pruebas v2 (#1220)
   var malo = regPersonal_(JSON.stringify(o)); if (malo) return { ok: false, error: 'Nada personal en el guion: trae ' + malo + '.' };
   return { ok: true, guion: o };
@@ -129,6 +138,14 @@ function pruebaBancoLetras_(banco) {
   var vistas = {}, re = /<button\b([^>]*)>\s*(?:<[^>]+>\s*)*([A-F])\s*[·.:)\u2013\u2014-]\s/g, m;
   while ((m = re.exec(r.html))) vistas[m[2]] = 1;
   return Object.keys(vistas).sort();
+}
+/* Las claves de los botones del banco que el armazón sabe tocar: los que empiezan con su letra o número y un separador
+   («B · Tinta», «2. Lista»), igual que letra() y sola() de js/sa-prueba.js, o los de una sola letra de la A a la F («C»). → { A: 1, B: 1, … }, o null si no se pudo leer */
+function pruebaBancoBotones_(banco) {
+  var r = null; try { r = pvLeer_(banco); } catch (e) {} var hay = {}; if (!r || !r.ok) return null;   // sin leerlo, no se juzga
+  var re = /<button\b[^>]*>\s*(?:<[^>]+>\s*)*(?:([A-Z0-9]{1,2})\s*[·.:)–—-]\s|([A-F])\s*<\/button>)/g, m;
+  while ((m = re.exec(r.html))) hay[m[1] || m[2]] = 1;
+  return hay;
 }
 /* «Prueba de Juan», «Llamada de prueba de Juan», «Pruébalo»…: lo que falta es SOLO probar (sin decidir, sin una llave,
    sin una fecha). proyecto_upsert se niega a guardarlo como «espera a Juan» o «listo» (pirámide, escalón 1). */
@@ -562,10 +579,45 @@ function pruebaAnotaciones_(m) {
     if (a.de !== 'juan') return;
     /* La misma nota de voz que llegó varias veces (antes de que el cid se guardara, 7-dic-2026) se muestra una vez */
     if (a.tipo === 'nota' && a.voz) { var tx = String(a.texto || '').trim(), k = a.cid ? 'c:' + a.cid : (tx && tx !== 'Nota de voz' ? 't:' + tx : ''); if (k && vistas[k]) return; if (k) vistas[k] = 1; }
-    if (a.tipo === 'eleccion' && a.grupo) { if (a.opcion) eleccion[a.grupo] = { k: a.opcion, ts: Number(a.ts) || 0 }; else delete eleccion[a.grupo]; }   // sin opción: la deshizo (5-dic-2026)
+    if (a.tipo === 'eleccion' && a.grupo) {
+      if (a.opcion === PRUEBA_OTRA_) eleccion[a.grupo] = { k: PRUEBA_OTRA_, texto: String(a.version || ''), adjunto: a.adjunto || null, ts: Number(a.ts) || 0 };   // Tu versión (10-dic-2026)
+      else if (a.opcion) eleccion[a.grupo] = { k: a.opcion, ts: Number(a.ts) || 0 }; else delete eleccion[a.grupo];   // sin opción: la deshizo (5-dic-2026)
+    }
     else if (a.tipo === 'nota') notas.push({ ts: Number(a.ts) || 0, texto: String(a.texto || ''), adjunto: a.adjunto || null, voz: !!a.voz });
   });
   return { notas: notas.slice(-20), eleccion: eleccion };
+}
+/* Los grupos de opciones de la prueba (los del guion nuevo de Claudio si lo hay) */
+function pruebaGrupos_(m) { var g = (m && m.guion) || {}, ng = m && m.prueba && m.prueba.nuevo_guion; return (ng && ng.opciones) || g.opciones || []; }
+/* ── QUE LE LLEGUE A LA SESIÓN (Juan, 10-dic-2026: mandó notas de voz en dos pruebas explicando una mezcla de opciones; la de
+   «Loops» llegó a las anotaciones del proyecto, pero nadie la leyó: una nota o una elección no avisaba a nadie). UNA función
+   para todos los caminos que dejan algo de Juan en la prueba de un proyecto (pruebaElegir_, pruebaNotaGuardar_ y, desde un
+   prototipo solo, pvAlProyecto_ en pruebahistorial.js): recibe el proyecto y el ajuste que se acaba de agregar y decide.
+   Avisa con una nota, con «Tu versión» o con una elección que deja elegidas TODAS las preguntas del guion (sin preguntas,
+   cualquier elección); «Deshacer» no avisa. Al avisar, el proyecto pasa a quien_espera «sesión» SIN cambiar su estado (la
+   prueba sigue en Pruebas) y que_falta dice lo que eligió o escribió, sin datos personales (regPersonal_, registro.js): la
+   sesión lo lee con proyectos_listar quien_espera=sesion. Solo los proyectos de una sesión (origen sesion_claude_code): los de
+   Claudio de la app sacan quién espera de su estado (regDerivar_). No guarda: quien llama hace microGuardar_. → true si avisó. */
+function pruebaParaSesion_(m, a) {
+  if (!m || !a || m.origen !== REG_ORIGEN_SESION_ || a.de !== 'juan') return false;
+  var corto = function (t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); if (regPersonal_(t)) return '(trae un dato personal: léelo en anotaciones)'; return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+  var grupos = pruebaGrupos_(m), el = pruebaAnotaciones_(m).eleccion, linea = '';
+  var cual = function (gr, e) {
+    if (e.k === PRUEBA_OTRA_) return 'su versión ' + (e.texto ? '«' + corto(e.texto, 160) + '»' : '(nota de voz)');
+    var op = ((gr && gr.opciones) || []).filter(function (o) { return o.k === e.k; })[0], t = op && op.t ? String(op.t) : '';
+    if (t.indexOf(e.k) === 0) t = t.slice(e.k.length).replace(/^\s*[·.:)–—-]\s*/, '');   // «A · Papel» o solo «Papel»
+    return e.k + (t ? ' · ' + corto(t, 50) : '');
+  };
+  if (a.tipo === 'nota') linea = 'Juan dejó ' + (a.voz ? 'una nota de voz' : 'una nota') + ' en la prueba: ' + (a.texto && a.texto !== 'Nota de voz' ? '«' + corto(a.texto, 220) + '»' : '(escúchala en anotaciones)');
+  else if (a.tipo === 'eleccion' && a.opcion === PRUEBA_OTRA_) {
+    var gO = grupos.filter(function (x) { return x.grupo === a.grupo; })[0];
+    linea = 'Juan eligió ' + cual(gO, { k: PRUEBA_OTRA_, texto: a.version }) + (gO && gO.titulo ? ' en «' + corto(gO.titulo, 60) + '»' : '');
+  } else if (a.tipo === 'eleccion' && a.opcion && grupos.every(function (x) { return el[x.grupo] && el[x.grupo].k; })) {
+    linea = 'Juan eligió todo en la prueba: ' + (grupos.length ? grupos.map(function (x) { return corto(x.titulo || x.grupo, 50) + ': ' + cual(x, el[x.grupo]); }).join('; ') : a.opcion);
+  }
+  if (!linea) return false;
+  m.quien_espera = 'sesión'; m.que_falta = (linea + '. Léelo y sigue.').slice(0, 300);
+  return true;
 }
 function pruebaProyecto_(id) {
   id = String(id || '').replace(/^pr:/, ''); if (!id) return null;
@@ -603,7 +655,9 @@ function pruebaNota_(adm, b) {
     return b.traza.etapa === 'rendida' ? pruebaNotaRendida_(adm, b) : { ok: true };
   }
   var r = null;
-  try { r = pruebaNotaGuardar_(adm, b); } catch (e) { r = { ok: false, error: String(e.message || e) }; }
+  /* Tu versión NARRADA (b.otra = el grupo): viaja por la misma cola sin pérdidas de las notas de voz (NV, js/sa-prueba.js),
+     con su cid y sus reintentos, y se guarda como la elección «otra» de esa pregunta (pruebaElegir_), no como nota. */
+  try { r = b.otra ? pruebaElegir_(adm, Object.assign({}, b, { grupo: String(b.otra), opcion: PRUEBA_OTRA_ })) : pruebaNotaGuardar_(adm, b); } catch (e) { r = { ok: false, error: String(e.message || e) }; }
   notaTraza_(Object.assign({ de: 'hub' }, notaTrazaBase_(b), { ok: !!(r && r.ok), error: r && !r.ok ? String(r.error || '').slice(0, 160) : '', repetida: !!(r && r.repetida), con_texto: !!(r && r.nota && r.nota.voz && r.nota.texto && r.nota.texto !== 'Nota de voz'), archivo: r && r.nota && r.nota.adjunto ? r.nota.adjunto.id : '' }));
   return r;
 }
@@ -631,28 +685,89 @@ function pruebaNotaRendida_(adm, b) {
   notaTraza_(Object.assign({ de: 'hub' }, notaTrazaBase_(b), { etapa: 'a_claudio', ok: !!(r && r.ok), error: r && !r.ok ? String(r.error || '').slice(0, 160) : '' }));
   return { ok: !!(r && r.ok), pedido: !!(r && r.ok), error: r && !r.ok ? String(r.error || '') : '' };
 }
+/* LA TRANSCRIPCIÓN DE LAS NOTAS DE VOZ DE PRUEBAS (Juan, 11-dic-2026: tres notas quedaron sin texto o cortadas porque el
+   idioma no se forzaba). La ÚNICA función que pasa a texto una nota de voz de Pruebas (una nota, «Tu versión» o el robot
+   prueba_nota_retranscribir): siempre en español (ElevenLabs Scribe con language_code 'spa', como conferencia.js; si falla,
+   las otras vías también en español) y sin cortar (hasta PRUEBA_VOZ_MAX_ letras, los 10 minutos que acepta una nota). Lo revisa
+   .github/pruebas-transcripcion.js: nadie en Pruebas llama a transcribir_ ni a transcribirDiag_ por su cuenta. */
+var PRUEBA_VOZ_MAX_ = 10000;
+function pruebaTranscribir_(blob) { return String(transcribirDiag_(blob, { idioma: 'es', max: PRUEBA_VOZ_MAX_ }).texto || '').trim(); }
+/* Robot prueba_nota_retranscribir { adjunto_id, proyecto_id } (solo con el token del robot): vuelve a pasar a texto, con
+   pruebaTranscribir_, una nota de voz que ya está guardada en la carpeta de Pruebas y deja el texto entero donde estaba esa
+   nota: «Tu versión» de la elección o la nota del proyecto con ese audio (si no está en ninguna, la anexa como nota de voz)
+   y, si está, la nota del banco de la prueba (notas_banco: el prototipo solo que usa, pruebahistorial.js). No le avisa a
+   nadie (pruebaParaSesion_ no corre): quien lo pide lee el texto en la respuesta. Nada sale de Drive ni del Hub. */
+function pruebaNotaRetranscribir_(b) {
+  b = b || {};
+  var aid = String(b.adjunto_id || '').replace(/[^\w-]/g, '').slice(0, 80), pid = String(b.proyecto_id || '').replace(/^pr:/, '').replace(/[^\w-]/g, '').slice(0, 40);
+  if (!aid || !pid) return { ok: false, error: 'Faltan adjunto_id y proyecto_id.' };
+  var f = null; try { f = DriveApp.getFileById(aid); } catch (e) { return { ok: false, error: 'No encuentro ese audio.' }; }
+  var car = pruebaCarpeta_().getId(), ps = f.getParents(), dentro = false; while (ps.hasNext()) if (ps.next().getId() === car) dentro = true;
+  if (!dentro) return { ok: false, error: 'Ese audio no es de la carpeta de Pruebas.' };
+  if (!/^audio\//.test(String(f.getMimeType() || '')) && !/^nota-de-voz-/.test(f.getName())) return { ok: false, error: 'Ese archivo no es una nota de voz.' };
+  var texto = pruebaTranscribir_(f.getBlob());
+  if (!texto) return { ok: false, error: 'No se pudo pasar a texto (mira el robot stt_estado).' };
+  var donde = [], m = null, soltar = null;
+  try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e), texto: texto }; }
+  try {
+    m = pruebaProyecto_(pid); if (!m) return { ok: false, error: 'Ya no encuentro esa prueba.', texto: texto };
+    m.ajustes = m.ajustes || [];
+    m.ajustes.forEach(function (a) {
+      if (!a || a.de !== 'juan' || !a.adjunto || a.adjunto.id !== aid) return;
+      if (a.tipo === 'eleccion' && a.opcion === PRUEBA_OTRA_) {
+        var gr = pruebaGrupos_(m).filter(function (x) { return x.grupo === a.grupo; })[0] || {};
+        a.version = texto; a.texto = 'Eligió su versión' + (gr.titulo ? ' en ' + gr.titulo : '') + ': «' + texto.slice(0, 400) + '»'; donde.push('eleccion:' + a.grupo);
+      } else { a.texto = texto; a.voz = true; donde.push('nota'); }
+    });
+    if (!donde.length) {
+      m.ajustes.push({ ts: Date.now(), de: 'juan', tipo: 'nota', texto: texto, voz: true, donde: 'nota de voz vuelta a transcribir', adjunto: { id: aid, nombre: f.getName(), mime: String(f.getMimeType() || 'audio/mp4') } });
+      donde.push('nota nueva');
+    }
+    microGuardar_(m);
+    /* notas_banco: la misma nota en el banco de la prueba (lo que pruebas_lista muestra), con el tope de su propiedad */
+    var g = phGuion_(m) || {}, banco = String(g.banco || '').replace(/[^\w-]/g, '');
+    if (banco) {
+      var l = pvNotasCrudas_(banco), cambio = false;
+      l.forEach(function (e) { if (e && e.adjunto && e.adjunto.id === aid) { if (e.tipo === 'eleccion') e.version = texto.slice(0, 600); else e.texto = texto.slice(0, 600); cambio = true; } });
+      if (cambio) {
+        var sj = JSON.stringify(l); while (sj.length > 8500 && l.length > 1) { l.shift(); sj = JSON.stringify(l); }
+        PropertiesService.getScriptProperties().setProperty(PV_NOTAS_ + banco, sj); donde.push('notas_banco');
+      }
+    }
+  } finally { if (soltar) soltar(); }
+  return { ok: true, proyecto_id: pid, adjunto_id: aid, largo: texto.length, donde: donde, texto: texto };
+}
+/* La foto o el audio de una nota o de «Tu versión»: primero a Drive (pruebaArchivo_) y, si se pide y no hay texto, después a
+   texto (si eso falla, queda el audio). Una sola regla para los dos caminos. → { adj, texto } | { error } */
+function pruebaAdjuntoTexto_(b, texto, pid) {
+  var adj = null;
+  if (b.foto || b.audio) {
+    var ar = b.foto ? pruebaArchivo_(b.foto, b.foto_mime || 'image/jpeg', pid) : pruebaArchivo_(b.audio, b.audio_mime, pid);
+    if (ar.error) return { error: ar.error }; adj = ar;
+  }
+  if (adj && /^audio/.test(adj.mime) && !texto && (b.transcribir === true || b.transcribir === 'true')) {   // el audio ya está en Drive: pasarlo a texto no lo arriesga
+    try { texto = pruebaTranscribir_(DriveApp.getFileById(adj.id).getBlob()); } catch (e) { texto = ''; }
+  }
+  return { adj: adj, texto: texto };
+}
+function pruebaTextoLimpio_(t) { return String(t || '').replace(/[\u0000-\u0008\u000B-\u001F]/g, '').trim().slice(0, 1500); }
 function pruebaNotaGuardar_(adm, b) {
-  var texto = String(b.texto || '').replace(/[\u0000-\u0008\u000B-\u001F]/g, '').trim().slice(0, 1500), adj = null;
+  var texto = pruebaTextoLimpio_(b.texto), adj = null;
   if (!texto && !b.foto && !b.audio) return { ok: false, error: 'Escribe algo, o manda una foto o una nota de voz.' };
   var pv = !b.proyecto_id && /^pv:/.test(String(b.prueba_id || '')) ? pvId_(String(b.prueba_id).slice(3)) : '';
   var donde = String(b.donde || '').replace(/[\u0000-\u001F]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 160);
   var cid = String(b.cid || '').replace(/[^\w-]/g, '').slice(0, 40);
   var ya = cid ? pruebaNotaPorCid_(b.proyecto_id, pv, cid) : null;
   if (ya) return { ok: true, repetida: true, nota: { ts: ya.ts, texto: ya.texto, adjunto: ya.adjunto || null, voz: !!ya.voz } };
-  if (b.foto || b.audio) {
-    var pid = String(b.proyecto_id || pv || '').replace(/[^\w-]/g, '').slice(0, 40), ar = b.foto ? pruebaArchivo_(b.foto, b.foto_mime || 'image/jpeg', pid) : pruebaArchivo_(b.audio, b.audio_mime, pid);
-    if (ar.error) return { ok: false, error: ar.error }; adj = ar;
-  }
-  if (b.audio && !texto && (b.transcribir === true || b.transcribir === 'true')) {   // el audio ya está en Drive: pasarlo a texto no lo arriesga
-    try { texto = String(transcribir_(DriveApp.getFileById(adj.id).getBlob()) || '').trim().slice(0, 1500); } catch (e) { texto = ''; }
-  }
+  var at = pruebaAdjuntoTexto_(b, texto, String(b.proyecto_id || pv || '').replace(/[^\w-]/g, '').slice(0, 40));
+  if (at.error) return { ok: false, error: at.error }; adj = at.adj; texto = at.texto;
   var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   try {
     var a = { ts: Date.now(), de: 'juan', tipo: 'nota', texto: texto || (adj ? (/^audio/.test(adj.mime) ? 'Nota de voz' : 'Foto') : '') };
     if (adj) a.adjunto = adj; if (b.voz || b.nota_voz) a.voz = true; if (donde) a.donde = donde; if (cid) a.cid = cid;
     if (pv) return pvNotaGuardar_(pv, a);
     var m = pruebaProyecto_(b.proyecto_id); if (!m) return { ok: false, error: 'Ya no encuentro esa prueba.' };
-    m.ajustes = m.ajustes || []; m.ajustes.push(a); microGuardar_(m);
+    m.ajustes = m.ajustes || []; m.ajustes.push(a); pruebaParaSesion_(m, a); microGuardar_(m);   // la nota le llega a la sesión
     return { ok: true, nota: { ts: a.ts, texto: a.texto, adjunto: adj, voz: !!a.voz }, anotaciones: pruebaAnotaciones_(m) };
   } finally { if (soltar) soltar(); }
 }
@@ -688,19 +803,32 @@ function notasVozDiag_(n) {
   return { ok: true, traza: traza.slice(-(Number(n) || 15)), archivos: archivos };
 }
 /* { proyecto_id, grupo, opcion } → se guarda, y la última elección de cada grupo es la que vale. opcion "" = «Deshacer»: la
-   pregunta vuelve a quedar sin elegir (Juan, 5-dic-2026: elegir es un botón aparte y se puede deshacer). */
+   pregunta vuelve a quedar sin elegir (Juan, 5-dic-2026: elegir es un botón aparte y se puede deshacer).
+   opcion «otra» = TU VERSIÓN (Juan, 10-dic-2026: «queda guardado en la prueba como que no se eligió ni A, ni B, ni C, sino
+   que se eligió una opción alternativa»): con texto (hasta 1500) y/o audio (las mismas reglas, Drive y transcripción que una
+   nota: pruebaAdjuntoTexto_), y su cid para que un reintento no la guarde dos veces. Llega por aquí (texto) o por pruebaNota_
+   (audio, por la cola sin pérdidas). pruebaParaSesion_ decide si le avisa a la sesión. */
 function pruebaElegir_(adm, b) {
   var pv = !b.proyecto_id && /^pv:/.test(String(b.prueba_id || '')) ? pvId_(String(b.prueba_id).slice(3)) : '';
-  if (pv) return pvElegir_(pv, b);   // un prototipo solo (pruebahistorial.js)
+  var k = String(b.opcion || ''), otra = k === PRUEBA_OTRA_, version = '', adj = null, cid = String(b.cid || '').replace(/[^\w-]/g, '').slice(0, 40);
+  if (otra) {
+    if (cid && pruebaNotaPorCid_(b.proyecto_id, pv, cid)) return { ok: true, repetida: true, anotaciones: pv ? { notas: pvNotas_(pv), eleccion: pvEleccion_(pv) } : pruebaAnotaciones_(pruebaProyecto_(b.proyecto_id)) };
+    version = pruebaTextoLimpio_(b.texto);
+    if (!version && !b.audio) return { ok: false, error: 'Escribe o narra tu versión.' };
+    var at = pruebaAdjuntoTexto_({ audio: b.audio, audio_mime: b.audio_mime, transcribir: b.transcribir }, version, String(b.proyecto_id || pv || '').replace(/[^\w-]/g, '').slice(0, 40));
+    if (at.error) return { ok: false, error: at.error }; adj = at.adj; version = at.texto;
+  }
+  if (pv) return pvElegir_(pv, otra ? { grupo: b.grupo, opcion: k, version: version, adjunto: adj, cid: cid } : b);   // un prototipo solo (pruebahistorial.js)
   var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   try {
     var m = pruebaProyecto_(b.proyecto_id); if (!m) return { ok: false, error: 'Ya no encuentro esa prueba.' };
-    var g = m.guion || {}, ng = m.prueba && m.prueba.nuevo_guion, grupos = (ng && ng.opciones) || g.opciones || [];
-    var gr = grupos.filter(function (x) { return x.grupo === String(b.grupo || ''); })[0]; if (!gr) return { ok: false, error: 'Esa prueba no tiene ese grupo de opciones.' };
-    var k = String(b.opcion || ''), op = k ? gr.opciones.filter(function (o) { return o.k === k; })[0] : null; if (k && !op) return { ok: false, error: 'Esa opción no existe.' };
-    var a = op ? { ts: Date.now(), de: 'juan', tipo: 'eleccion', grupo: gr.grupo, opcion: op.k, texto: 'Eligió ' + (gr.titulo ? gr.titulo + ': ' : '') + op.k + (op.t ? ' · ' + op.t : '') }
+    var gr = pruebaGrupos_(m).filter(function (x) { return x.grupo === String(b.grupo || ''); })[0]; if (!gr) return { ok: false, error: 'Esa prueba no tiene ese grupo de opciones.' };
+    var op = k && !otra ? gr.opciones.filter(function (o) { return o.k === k; })[0] : null; if (k && !otra && !op) return { ok: false, error: 'Esa opción no existe.' };
+    var a = otra ? { ts: Date.now(), de: 'juan', tipo: 'eleccion', grupo: gr.grupo, opcion: PRUEBA_OTRA_, version: version, texto: 'Eligió su versión' + (gr.titulo ? ' en ' + gr.titulo : '') + ': ' + (version ? '«' + version.slice(0, 400) + '»' : 'nota de voz sin texto') }
+      : op ? { ts: Date.now(), de: 'juan', tipo: 'eleccion', grupo: gr.grupo, opcion: op.k, texto: 'Eligió ' + (gr.titulo ? gr.titulo + ': ' : '') + op.k + (op.t ? ' · ' + op.t : '') }
       : { ts: Date.now(), de: 'juan', tipo: 'eleccion', grupo: gr.grupo, opcion: '', texto: 'Deshizo su elección' + (gr.titulo ? ' en ' + gr.titulo : '') + ': vuelve a estar sin elegir' };
-    m.ajustes = m.ajustes || []; m.ajustes.push(a); microGuardar_(m);
+    if (adj) { a.adjunto = adj; a.voz = true; } if (otra && cid) a.cid = cid;
+    m.ajustes = m.ajustes || []; m.ajustes.push(a); pruebaParaSesion_(m, a); microGuardar_(m);   // la elección le llega a la sesión
     return { ok: true, texto: a.texto, anotaciones: pruebaAnotaciones_(m) };
   } finally { if (soltar) soltar(); }
 }

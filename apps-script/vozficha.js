@@ -34,7 +34,7 @@ function vozFichaApp_(esJuan) {
   return ['\nEN LA APP DE ALMA:',
     esJuan ? '· MÚSICA: si pide música («pon…», «algo para…», «pausa la música», «súbele»), usa secretaria con su pedido tal cual, empezando por «Música:». Confirma en una frase corta.' : '',
     '· MOSTRAR EN EL CHAT: cuando la respuesta trae muchos datos (un itinerario, una lista, una tabla, muchos números o un texto largo), usa mostrar_en_chat sin anunciarlo, con un título corto y toda la información en markdown (listas, tablas, horas, fechas y montos exactos); solo si responde que se mostró, di «ya lo tienes en pantalla» y resume en UNA frase. Nunca prometas pantalla antes ni escribas tablas en lo que dices. Si la herramienta responde que no se pudo mostrar, dilo por voz en corto, solo lo más importante.',
-    VOZ_MANOS_REGLA_, VOZ_ATAJOS_REGLA_
+    VOZ_MANOS_REGLA_, VOZ_ATAJOS_REGLA_, aparatosFicha_()
   ].filter(Boolean).join('\n');
 }
 

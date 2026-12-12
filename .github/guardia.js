@@ -15,6 +15,8 @@
    9. (guardia 20-nov-2026) en una Guía de camino (guiar_camino) «Sigue guiándome», «dónde queda», «te aviso» no cuentan:
       la cumple la app; otro tema en la misma llamada sí se revisa;
    11. (29-nov) el «me encargo» repetido tras «Sí, porfa.» y turnos «...» queda respaldado por el primero; uno nuevo no;
+   14. (11-dic, #1543) «Te lo paso» con hablar_con_claudio o pasar_a_maricarmen que corrió sin error → respaldado (lo
+      cumple la app); con error o sin la herramienta, se sigue revisando;
    7. vozPostCall_ llama a la guardia con un administrador, y un pedido largo pasa completo por la caché (vozSecEncolar_ →
       vozSecProcesar_).
    node .github/guardia.js [carpeta apps-script] */
@@ -263,6 +265,20 @@ const LLAMADA = [
   ok(X.GUARDIA_ASIENTE_RE_.test('Está bien.') && X.GUARDIA_ASIENTE_RE_.test('Eh, sí') && !X.GUARDIA_ASIENTE_RE_.test('Está bien, y mándale el código a recepción.'), '13 · «Está bien.» y «Eh, sí» son asentir; con un pedido dentro, no');
   const t2 = t.slice(0, 3).concat([U(102, 'Y pídele a recepción las toallas del 1010.'), A(105, 'Me encargo.')]);
   ok(X.guardiaSinPedir_(t2) !== null, '13 · si después del resultado Juan pidió algo nuevo, se sigue revisando');
+}
+
+/* ── 14. (11-dic, #1543) Pasar con Claudio: Juan dijo «pregúntale a Claudio», la voz usó hablar_con_claudio (ok) y dijo
+   «Te lo paso». Antes, al colgar, llegaba «Pedido de una llamada que no había salido». g) el pase lo cumple la app. */
+{ const PASE = (err, herr) => ({ tool_calls: [{ request_id: 'p1', tool_name: herr || 'hablar_con_claudio', params_as_json: JSON.stringify({ motivo: 'ubicar el taller' }) }], tool_results: [{ request_id: 'p1', tool_name: herr || 'hablar_con_claudio', is_error: !!err, result_value: err ? 'error' : 'Tool called successfully' }] });
+  const ini = [A(0, '¡Hola Juan! ¿En qué te ayudo?'), U(4, 'Llévame al taller donde arreglan la batería del teléfono.'), A(9, '¿Cuál taller? No lo tengo guardado.'), U(14, 'Pregúntale a Claudio, él sabe dónde es.')];
+  const t = ini.concat([A(17, 'Te lo paso.', PASE(false))]);
+  const { X, cola, pend } = caja();
+  ok(X.guardiaSinPedir_(t) === null, '14 · hablar_con_claudio con resultado ok + «Te lo paso.» → respaldado (null)');
+  ok(X.guardiaAlColgar_(ADM, '50255550100', t, 'c14') === false && !cola.length && !pend.length, '14 · al colgar: ni pedido ni aviso «no había salido»');
+  ok(X.guardiaSinPedir_(ini.concat([A(17, 'Te paso con Claudio.'), A(17, '', PASE(false))])) === null, '14 · la herramienta en otro mensaje del mismo tramo también respalda');
+  ok(X.guardiaSinPedir_(ini.concat([A(17, 'Te paso con Claudio.', PASE(true))])) !== null, '14 · si el pase volvió con error, se sigue revisando');
+  ok(X.guardiaSinPedir_(ini.concat([A(17, 'Te paso con Claudio.')])) !== null, '14 · sin la herramienta, «Te paso con Claudio» se sigue revisando');
+  ok(X.guardiaSinPedir_(ini.concat([A(17, 'Te lo paso.', PASE(false, 'pasar_a_maricarmen'))])) === null, '14 · pasar_a_maricarmen ok también respalda');
 }
 
 if (fallo) { console.log('::error::La guardia del «me encargo» no pasa (apps-script/guardia.js)'); process.exit(1); }

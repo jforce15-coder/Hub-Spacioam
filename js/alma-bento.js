@@ -10,10 +10,10 @@
    · La ventana del GIF (Juan, 19-nov-2026: «GIFs de memes, de esos que son mini fragmentos de video, no emojis… un tono
      gris oscuro, translúcido, frosted, y SIEMPRE encima de la roca, tanto en el iPad como en el teléfono»): un vidrio gris
      oscuro arriba de la roca, en el teléfono, el iPad y la computadora (sigue a la roca: al centro o en la esquina del
-     tablero). Desde el 19-nov-2026 solo asoma de vez en cuando (ver «De vez en cuando», abajo), con un GIF de cine o series
-     del tema de lo que se habla: 7 por tema (catálogo del Hub,
-     acción gifTemas, apps-script/gif.js), pedido una vez y guardado 12 h; sin repetir hasta agotar los 7. Nunca un emoji:
-     sin catálogo todavía, la ventana no sale. La broma (mostrar_gif, js/alma-gif.js) la tapa unos segundos.
+     tablero). Desde el 19-nov-2026 solo asoma de vez en cuando (ver «De vez en cuando», abajo). Desde el 11-dic-2026 no
+     trae un GIF de película sino el LOOP DEL TEMA de lo que se habla, hecho en código (js/alma-loops.js; Juan: A · Papel
+     de día y C · Geometría desde las 19:00 hasta las 6:00). Nunca un emoji. La broma (mostrar_gif, js/alma-gif.js) es lo
+     único que sigue siendo GIF: tapa la ventana unos segundos y el loop se para debajo.
    · Sin otra llamada a la IA ni a Hospitable: el tema son los cuadros que ya manda la tarjeta de la llamada
      (apps-script/tarjeta.js).
    · En reposo (sin tema) no hay bento: el Tablero oficial (js/alma-tablero.js, docs/specs/tablero-oficial.md T1) es el
@@ -25,13 +25,11 @@
 (function (w, d) {
   "use strict";
   if (w.AlmaBento) return;
-  var B = { el: null, t: null, id: "", cfg: {}, gifs: null, gifsP: null, tema: "", ultimo: {}, pintado: "", timer: 0 };
+  var B = { el: null, t: null, id: "", cfg: {}, tema: "", ultimo: {}, pintado: "", timer: 0 };
   var QUIETO = false; try { QUIETO = w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) {}
   var NOMBRE = { reserva: "Huésped", conversacion: "Conversación", apartamento: "Apartamento", consulta: "Consulta", edificio: "Edificio", claudio: "Claudio",
     socio: "Socio", recepcion: "Recepción", proyecto: "Proyecto", datos: "Datos", limpieza: "Limpieza" };
   function el(tag, cls, txt) { var x = d.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; }
-  function guardar(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-  function leer(k) { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch (e) { return null; } }
 
   /* ── Dónde va todo: la roca (como la pone sa-nav: 50 % · 42 %, min(66 % del ancho, 40 % del alto, 270 px)), el hueco del
      centro y las regiones del bento. null si la pantalla no alcanza (el teléfono y las ventanas angostas). ── */
@@ -80,44 +78,11 @@
   }
   function ancho() { return !!geoNormal(); }
 
-  /* ── El GIF del tema ── */
-  function gifsCargar() {
-    if (B.gifs || B.gifsP) return;
-    /* lo guardado sirve 12 h, salvo que traiga emojis (el catálogo de antes): entonces se pide otra vez */
-    var c = leer("alma_bento_gifs_cine"); if (c && c.t && Date.now() - c.t < 12 * 3600e3 && c.temas && conGifs(c.temas)) { B.gifs = c.temas; return; }
-    var dst = w.ALMA && w.ALMA.destino ? w.ALMA.destino() : null, ses = w.SAAuth && w.SAAuth.session ? w.SAAuth.session() : null;
-    if (!dst || !dst.url || !ses) return;
-    B.gifsP = fetch(dst.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store",
-      body: JSON.stringify({ hub: 1, action: "gifTemas", token: dst.token, session: ses }) })
-      .then(function (r) { return r.json(); }).then(function (j) {
-        B.gifsP = null; if (!j || !j.ok || !j.temas) return;
-        B.gifs = j.temas; guardar("alma_bento_gifs_cine", { t: Date.now(), temas: j.temas }); ventana();
-      }, function () { B.gifsP = null; });
-  }
-  /* ¿El catálogo trae GIFs de verdad? (de GIPHY; nunca emojis) */
-  function gifsDe(c) { return (c && c.fuente === "giphy" && Array.isArray(c.gifs) ? c.gifs : []).filter(function (x) { return x && /^https:\/\/(media\d?|i)\.giphy\.com\//.test(String(x.url || "")); }); }
-  function conGifs(temas) { return Object.keys(temas || {}).some(function (k) { return gifsDe(temas[k]).length; }); }
-  function seguro_url(u) { return /^https:\/\/[^\s"'<>]+$/.test(String(u || "")) ? String(u) : ""; }
-  /* El siguiente GIF del tema: un mazo barajado por tema en el dispositivo; no se repite hasta agotar los 7. Un tema sin
-     GIFs usa los del reposo (o los de cualquier tema). null si todavía no hay catálogo: nunca un emoji. */
-  function gifDel(tema) {
-    var T = B.gifs || {}, lista = gifsDe(T[tema]);
-    if (!lista.length) { tema = "reposo"; lista = gifsDe(T.reposo); }
-    if (!lista.length) Object.keys(T).some(function (k) { lista = gifsDe(T[k]); tema = k; return lista.length; });
-    if (!lista.length) return null;
-    var firma = lista.map(function (x) { return x.url; }).join("|").length + ":" + lista.length;
-    var m = leer("alma_bento_mazo_" + tema) || {};
-    if (m.f !== firma || !Array.isArray(m.q) || !m.q.length) {
-      var q = lista.map(function (x, i) { return i; });
-      for (var i = q.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), x = q[i]; q[i] = q[j]; q[j] = x; }
-      if (q.length > 1 && q[0] === m.u) q.push(q.shift());   // el primero de la vuelta nueva no es el último de la anterior
-      m = { f: firma, q: q };
-    }
-    var k = m.q.shift(); m.u = k; guardar("alma_bento_mazo_" + tema, m);
-    var g = lista[k] || lista[0];
-    return { url: seguro_url(g.url), alt: g.alt || tema, fuente: "giphy", credito: "GIPHY" };
-  }
-  /* El tema del GIF según lo que se habla (sin IA: el tipo de la tarjeta y unas palabras de lo que ya trae). */
+  /* ── El loop del tema (Juan, 10-dic-2026: «A durante el día y a partir de las 7:00 p.m. … C, geometría»): la ventana ya
+     no pide GIFs de película al Hub; pinta el loop del tema hecho en código (js/alma-loops.js, AlmaLoops). Los GIF quedan
+     solo para la broma (js/alma-gif.js). ── */
+  function loops() { return w.AlmaLoops && w.AlmaLoops.poner ? w.AlmaLoops : null; }
+  /* El tema del loop según lo que se habla (sin IA: el tipo de la tarjeta y unas palabras de lo que ya trae). */
   function temaGif(t) {
     if (!t) return "reposo";
     var tipo = t.tipo || "", txt = "";
@@ -177,22 +142,22 @@
     return { img: img, info: info };
   }
 
-  /* ── La ventana del GIF: un vidrio gris oscuro arriba de la roca, en todas las pantallas. Sigue a la roca (al centro o en
+  /* ── La ventana del loop del tema (antes, del GIF): un vidrio gris oscuro arriba de la roca, en todas las pantallas. Sigue a la roca (al centro o en
      la esquina del tablero del teléfono) sin tapar su halo, el saludo, el tema del bento ni los botones de arriba. Si no
      cabe con el saludo, el saludo se va (la ventana toma su lugar); si ni así cabe (la roca arriba), no sale. ── */
   /* De vez en cuando (Juan, 19-nov-2026: «que haya momentos sin GIF, porque está distrayendo mucho… sobre todo en el
-     iPhone; debería aparecer ocasionalmente»): la ventana ya no se queda ni rota. Asoma con UN GIF unos segundos (VISTA)
+     iPhone; debería aparecer ocasionalmente»): la ventana ya no se queda ni rota. Asoma con el loop del tema unos segundos (VISTA)
      cuando cambia el tema de lo que se habla, si ya pasó la pausa (2 min en el iPad y la computadora, 6 en el teléfono),
      y en el reposo una vez cada dos pausas; después se va y el saludo vuelve. La broma (js/alma-gif.js) la abre para sí. */
-  var V = { el: null, tema: "reposo", url: "", pide: false, fallos: 0, hasta: 0, broma: 0, ult: 0, desde: Date.now() },
+  var V = { el: null, tema: "reposo", lienzo: null, hasta: 0, broma: 0, ult: 0, desde: Date.now() },
     VISTA = 7000, PAUSA_ANCHA = 120000, PAUSA_TEL = 360000;
   function telefono() { var W = d.documentElement.clientWidth || w.innerWidth, H = (w.visualViewport && w.visualViewport.height) || w.innerHeight; return !(W >= 700 && H >= 500); }
   /* Con información a la vista (el bento o el tablero con un tema), un poco más activo: asoma cada 45 s (ver «El ritmo») */
   var PAUSA_TEMA = 45000;
   function pausa() { return V.tema !== "reposo" ? PAUSA_TEMA : telefono() ? PAUSA_TEL : PAUSA_ANCHA; }
   function asomar() {
-    var ahora = Date.now(); if (!B.gifs || ahora - V.ult < pausa() || escucha()) return false;
-    V.ult = ahora; V.hasta = ahora + VISTA; ventana(true); return true;
+    var ahora = Date.now(); if (!loops() || ahora - V.ult < pausa() || escucha()) return false;
+    V.ult = ahora; V.hasta = ahora + VISTA; ventana(); return true;
   }
   function gifTema(t) { var n = t ? temaGif(t) : "reposo"; if (n === V.tema) return; V.tema = n; if (n !== "reposo") asomar(); }
   function rocaRect() {
@@ -239,41 +204,33 @@
     var wv = Math.min(wmax, Math.round(h * 1.5)), x = Math.max(16 + s.l, Math.min(W - 16 - s.r - wv, cx - wv / 2));
     return { x: Math.round(x), y: Math.round(abajo - h), w: wv, h: Math.round(h), sinHola: sinHola };
   }
-  function siguiente() {
-    if (!V.el || V.pide) return;
-    var g = gifDel(V.tema); if (!g || !g.url) return;
-    var imgs = V.el.querySelectorAll(".gv-marco > img"), act = V.el.querySelector(".gv-marco > img.on"), otra = act === imgs[0] ? imgs[1] : imgs[0];
-    var pre = new Image(); V.pide = true; pre.referrerPolicy = "no-referrer"; pre.decoding = "async";
-    pre.onload = function () {
-      V.pide = false; V.fallos = 0; V.url = g.url; otra.src = g.url; V.el.setAttribute("aria-label", "GIF: " + g.alt);
-      otra.classList.add("on"); if (act && act !== otra) act.classList.remove("on"); V.el.classList.add("listo");
-    };
-    pre.onerror = function () { V.pide = false; if (++V.fallos < 4) siguiente(); };
-    pre.src = g.url;
+  /* El loop del tema en el lienzo de la ventana: corre solo mientras la ventana se ve (con la broma encima, se para). */
+  function loopPoner(on) {
+    var L = loops(); if (!L || !V.lienzo) return;
+    if (on) { L.poner(V.lienzo, V.tema); V.el.setAttribute("aria-label", "Loop del tema: " + L.nombre(V.tema)); V.el.classList.add("listo"); }
+    else L.quitar(V.lienzo);
   }
   /* En el teléfono, con el tablero de la roca minimizada a la vista, el GIF es un cuadro más del bento (Juan, 4-dic-2026:
      «la tarjeta del GIF siempre ocupa 1 de las 2 columnas, nunca la fila completa»): va en su celda .tvb-gif. */
   function celdaGif() { return telefono() && !chatAbierto() ? d.querySelector("#sa-nav-root .san-ov .tvb.on .tvb-gif") : null; }
-  function ventana(nuevo) {
-    gifsCargar();
+  function ventana() {
     var r = capaRaiz(); if (!r) return;
     var celda = celdaGif();
     if (!V.el) {
-      V.el = el("div", "gv"); V.el.setAttribute("role", "img"); V.el.setAttribute("aria-label", "GIF");
-      var m = el("div", "gv-marco"); [0, 1].forEach(function () { var i = el("img"); i.alt = ""; i.decoding = "async"; i.referrerPolicy = "no-referrer"; m.appendChild(i); });
-      V.el.appendChild(m); V.el.appendChild(el("small", "gv-cred", "GIPHY"));
+      V.el = el("div", "gv"); V.el.setAttribute("role", "img"); V.el.setAttribute("aria-label", "Loop del tema");
+      var m = el("div", "gv-marco"); V.lienzo = el("canvas", "gv-loop"); m.appendChild(V.lienzo); V.el.appendChild(m);
     }
     var dentro = celda || r; if (V.el.parentNode !== dentro) dentro.appendChild(V.el);
     var ahora = Date.now(), broma = ahora < V.broma || !!V.el.querySelector(".gifb");
-    var p = (ahora < V.hasta && B.gifs && !escucha()) || broma ? lugar() : null, raiz = d.documentElement;
-    if (celda) p = (ahora < V.hasta && B.gifs && !escucha()) || broma ? { x: 0, y: 0, w: 0, h: 0, sinHola: false, celda: true } : null;
+    var p = (ahora < V.hasta && loops() && !escucha()) || broma ? lugar() : null, raiz = d.documentElement;
+    if (celda) p = (ahora < V.hasta && loops() && !escucha()) || broma ? { x: 0, y: 0, w: 0, h: 0, sinHola: false, celda: true } : null;
     [].forEach.call(d.querySelectorAll(".tvb-gif.on"), function (c) { if (c !== celda || !p) c.classList.remove("on"); });
-    if (!p) { V.el.classList.remove("on", "listo"); raiz.classList.remove("gv-sin-hola"); return; }
+    if (!p) { V.el.classList.remove("on", "listo"); raiz.classList.remove("gv-sin-hola"); loopPoner(false); return; }
     var st = V.el.style;
     if (p.celda) { st.left = st.top = "0px"; st.width = st.height = "100%"; celda.classList.add("on"); }
     else { st.left = p.x + "px"; st.top = p.y + "px"; st.width = p.w + "px"; st.height = p.h + "px"; }
     raiz.classList.toggle("gv-sin-hola", p.sinHola);
-    if (!V.url || nuevo) siguiente();
+    loopPoner(!V.el.querySelector(".gifb"));   // con la broma encima, el loop se para
     V.el.classList.add("on");
   }
   /* la roca se mueve (al centro, a la esquina, crece con la voz) y la página cambia: la ventana la sigue */
@@ -296,7 +253,7 @@
      · Alma escucha (2,5 s sin hablar, para que no parpadee entre frases): ningún GIF; si estaba asomando, se va.
      · Con un tema a la vista: asoma cada 45 s (más activo que el reposo), siempre que Alma no esté solo escuchando.
      · Llamada larga (más de 4 min) y Juan hablando 45 s seguidos: una broma corta («me estoy durmiendo», «viendo el
-       reloj») por js/alma-gif.js (GIPHY rating g), como mucho una cada 6 min.
+       reloj») por js/alma-gif.js (rating g), como mucho una cada 6 min.
      · La broma de Alma (mostrar_gif) siempre puede salir (gifCuadro la abre para sí). */
   var RT = { llamada: 0, habla: false, cambio: 0, broma: 0 }, CALMA = 2500, LARGA = 240000, ESCUCHA = 45000, BROMAS = 360000;
   var IDEAS = ["falling asleep", "checking watch", "bored waiting", "yawning"];
@@ -393,7 +350,6 @@
 
   function tema(t, r) {
     if (!t) return reposo();
-    gifsCargar();
     if (B.t && B.id === t.id && B.pintado === "t:" + t.id) return true;
     B.t = t; B.id = t.id || ""; B.render = r; B.eraTema = true; gifTema(t);
     return pintar(piezasTema(t, r), "t:" + B.id);
@@ -430,7 +386,7 @@
   w.addEventListener("orientationchange", reacomodar);
 
   w.AlmaBento = {
-    iniciar: function (o) { B.cfg = Object.assign(B.cfg, o || {}); chatEnvolver(); gifsCargar(); if (!B.t) reposo(); ventana(); },
+    iniciar: function (o) { B.cfg = Object.assign(B.cfg, o || {}); chatEnvolver(); if (!B.t) reposo(); ventana(); },
     ancho: ancho,
     geo: geo,
     tema: tema,
@@ -452,8 +408,7 @@
     },
     /* Para las pruebas y las capturas: dónde está la ventana (null si no sale) */
     ventana: function () { ventana(); var b = V.el && V.el.classList.contains("on") ? V.el.getBoundingClientRect() : null; return b ? { x: b.left, y: b.top, w: b.width, h: b.height } : null; },
-    /* Para las pruebas: el tema del GIF de una tarjeta */
-    temaGif: temaGif,
-    siguienteGif: gifDel
+    /* Para las pruebas: el tema del loop de una tarjeta */
+    temaGif: temaGif
   };
 })(window, document);

@@ -494,6 +494,33 @@
       else if (m.de === "yo") pt.yo(m.texto, tiempo(m), m);
       else pt.alma(limpio(m.ui && UI().leer(m.ui) ? UI().leer(m.ui).texto : m.texto), tiempo(m), m);
     };
+    /* La Pregunta sugerida (Juan, 12-dic-2026; apps-script/sugerida.js): UNA ficha debajo de la última respuesta de Alma,
+       a la derecha, con la pregunta que la respuesta trajo (r.sugerida; solo internos y en el chat de texto: lo decide el
+       Hub). Tocarla la manda como si la hubieras escrito (alElegir, o enviar). Se va cuando escribes, mandas otra cosa o
+       llega otro mensaje. Repintar (historial, filtro) la deja al final si sigues en «todas». */
+    var sug = { el: null, texto: "" };
+    var sugQuitar = function () { if (sug.el && sug.el.parentNode) sug.el.parentNode.removeChild(sug.el); sug.el = null; sug.texto = ""; };
+    var sugPintar = function () {
+      if (sug.el && sug.el.parentNode) sug.el.parentNode.removeChild(sug.el);
+      sug.el = null; if (!sug.texto || S.v !== S.todas) return;
+      var b = doc.createElement("button"); b.type = "button"; b.className = "sa-chat-sugerida";
+      b.textContent = sug.texto; b.setAttribute("aria-label", "Pregunta sugerida: " + sug.texto);
+      b.onclick = function () { var t = sug.texto; sugQuitar(); if (!t) return; if (o.alElegir) o.alElegir(t); else u.enviar(t); };
+      o.hilo.appendChild(b); sug.el = b;
+      /* En dos líneas, la ficha se ajusta a la línea más larga (sin el hueco a la derecha que deja el ancho máximo). */
+      try {
+        var rg = doc.createRange(); rg.selectNodeContents(b); var rs = rg.getClientRects(), w = 0;
+        for (var i = 0; i < rs.length; i++) w = Math.max(w, rs[i].width);
+        if (rs.length > 1 && w > 0) { var cs = getComputedStyle(b); b.style.width = Math.ceil(w + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) + 1) + "px"; }
+      } catch (x) {}
+      if (abajo) o.hilo.scrollTop = o.hilo.scrollHeight;
+    };
+    var sugPoner = function (t) { t = String(t || "").replace(/\s+/g, " ").trim(); sugQuitar(); if (!t || t.length > 80) return; sug.texto = t; sugPintar(); };
+    /* Escribir en el cuadro (cualquier campo de texto de la página) la quita: ya estás preguntando otra cosa. */
+    doc.addEventListener("input", function (e) {
+      var t = e.target; if (!sug.texto || !t || !/^(TEXTAREA|INPUT)$/.test(t.tagName || "")) return;
+      if (String(t.value || "").trim()) sugQuitar();
+    }, true);
     /* Repinta la vista (al cargar una página o al cambiar de filtro). quieto: deja a la vista lo que estabas leyendo. */
     var pintar = function (quieto) {
       var h0 = o.hilo.scrollHeight, t0 = o.hilo.scrollTop;
@@ -507,6 +534,7 @@
       v.msgs.forEach(pintaUno);
       Array.prototype.forEach.call(o.hilo.children, function (c) { c.classList.add("sa-chat-ya"); });   // repintar no anima de nuevo lo que ya estaba
       if (esperando) pt.pensando(true);
+      else sugPintar();   // la Pregunta sugerida sigue al final
       o.hilo.classList.toggle("sa-chat-hilo--historial", S.historial && S.todas.msgs.length > 0);
       pintando = false;
       fila();   // antes de bajar: la fila de esferas que aparece le quita alto al hilo
@@ -524,6 +552,7 @@
         return ya;
       }
       llave(m);
+      sugQuitar();   // llegó otro mensaje: la Pregunta sugerida ya no va
       S.todas.msgs.push(m);
       if (S.v !== S.todas && (siempre || esDe(m, S.v.esfera))) S.v.msgs.push(m);
       fila();
@@ -610,6 +639,7 @@
           var a = { de: "alma", texto: r.alma.texto, ts: r.alma.ts || Date.now(), id: r.alma.id, esfera: r.alma.esfera || "", subcategoria: r.alma.subcategoria || "", tema_nombre: r.alma.tema_nombre || "", acciones: r.alma.acciones || [], ui: r.alma.ui || null };
           if (S.conteo) { var z = esfera(a.esfera), k = z ? z.n : "Propósito"; S.conteo[k] = (Number(S.conteo[k]) || 0) + (m ? 2 : 1); }
           agregar(a, true); contar();
+          if (r.sugerida && !esperando && !r.seguira) sugPoner(r.sugerida);   // la Pregunta sugerida (solo internos: lo decide el Hub)
           if (r.seguira) vigilar();   // sigue en segundo plano: su respuesta se pinta aquí en cuanto esté
           return r;
         }, function () { fin(); pt.pensando(false); agregar({ de: "alma", texto: errorTexto(null), ts: Date.now(), local: true }, true); });
@@ -625,6 +655,8 @@
         agregar(m, true); if (de === "alma" && VIG_SIGUE_RE.test(texto)) vigilar();
       },
       vigilar: function () { vigilar(); },
+      /* La Pregunta sugerida a mano (pruebas, bancos): sugerida("¿…?") la pone; sugerida("") la quita. */
+      sugerida: function (t) { if (t) sugPoner(t); else sugQuitar(); },
       foto: function (du) { agregar({ de: "yo", foto: du, ts: Date.now(), local: true }, true, true); },
       nota: function (t) { return pt.nota(t); },
       pensando: function (on) { if (!on) esperando = 0; pt.pensando(on); },

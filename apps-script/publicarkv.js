@@ -16,49 +16,151 @@ var PUBLICAR_KV_TIPOS_ = { html: 'text/html; charset=utf-8', js: 'application/ja
   v: 'text/plain; charset=utf-8' /* app.build.v de Epi: la versión de su compilado */ };
 var PUBLICAR_KV_AASA_ = '.well-known/apple-app-site-association';
 
-/* ¿Este archivo del repo se sirve en hub.spacioam.com? (lo mismo que subía la sesión de Claude Code) */
+var PUBLICAR_KV_BUENO_ = 'PUBLICAR_KV_SHA';   // el último commit de main que quedó publicado ENTERO en KV
+var PUBLICAR_KV_PLAZO_MS_ = 240000;           // a los 4 min deja de pedir archivos (Apps Script corta a los 6): lo que falta vuelve en «faltan»
+var PUBLICAR_KV_SHA_RE_ = /^[0-9a-f]{40}$/;
+var PUBLICAR_KV_EN_CURSO_ = 'PUBLICAR_KV_EN_CURSO';   // en la caché mientras una subida corre
+
+/* ¿Este archivo del repo se sirve en hub.spacioam.com? (lo mismo que subía la sesión de Claude Code; los ocultos como
+   .clasp.json o .claude/ nunca se sirvieron, salvo el de Apple) */
 function publicarKvServido_(f) {
   f = String(f || '');
-  if (/^(\.github|apps-script|tools|kits|specs|docs|trabajos|playbooks)\//.test(f)) return false;
-  return f === PUBLICAR_KV_AASA_ || /\.(html|js|css|json|svg|png|jpg|webp|mp4|woff2?)$/.test(f);
+  if (f === PUBLICAR_KV_AASA_) return true;
+  if (/^(\.github|apps-script|tools|kits|specs|docs|trabajos|playbooks)\//.test(f) || /(^|\/)\./.test(f)) return false;
+  return /\.(html|js|css|json|svg|png|jpg|webp|mp4|woff2?)$/.test(f);
 }
 function publicarKvTipo_(f) { return f === PUBLICAR_KV_AASA_ ? 'application/json' : PUBLICAR_KV_TIPOS_[f.split('.').pop()]; }
 
-/* { publicar:'kv', llave, sha, antes? } → { ok, subidos, archivos, errores } */
+/* Publicar sin huecos (Juan, 11-dic-2026): hasta hoy el Hub subía solo lo que cambió entre `antes` (el commit anterior
+   del empuje) y `sha`. Si una corrida fallaba (tiempo agotado, «0 de 3»), la siguiente subía solo lo suyo y lo de la que
+   falló se quedaba viejo para siempre en hub.spacioam.com (js/alma-voz.js del 5-dic, el Kindle en inglés del 9-dic).
+   Ahora el Hub recuerda el último commit publicado ENTERO (PUBLICAR_KV_SHA) y sube lo que cambió desde ese, no desde
+   `antes`: una corrida fallida no anota nada y la siguiente se lleva lo suyo y lo que quedó pendiente. Un commit más
+   viejo que el ya publicado no sube nada (no vuelve atrás), y nunca corren dos subidas a la vez.
+   Cuerpos (todos con publicar:'kv' y la llave compartida):
+   · { sha, antes? }                 → sube lo que cambió desde el último publicado (o desde `antes` la primera vez);
+   · { sha, archivos:[…], marcar? }  → sube esos archivos tal como están en `sha` (el reintento en tandas y la
+                                        comprobación de .github/publicar-paginas.py); con marcar, si todo subió, anota `sha`;
+   · { sha, lista:1 }                → los archivos servidos en `sha` (para que la comprobación compare lo servido);
+   · { estado:1 }                    → { bueno }: el último publicado entero.
+   → { ok, subidos, archivos, errores, faltan, desde }. Decisión 006 (docs/decisiones/006-hub-desde-kv.md). */
 function publicarKv_(b) {
   b = b || {};
   var llave = paraAlmaAvisoLlave_(); if (!llave) return { ok: false, error: 'el Hub no tiene la llave compartida' };
   if (!paraAlmaLlaveIgual_(String(b.llave || ''), llave)) return { ok: false, error: 'llave incorrecta' };
+  var p = PropertiesService.getScriptProperties();
+  if (b.estado) return { ok: true, bueno: String(p.getProperty(PUBLICAR_KV_BUENO_) || '') };
   var sha = String(b.sha || ''), antes = String(b.antes || '');
-  if (!/^[0-9a-f]{40}$/.test(sha)) return { ok: false, error: 'sha' };
-  var tok = String(PropertiesService.getScriptProperties().getProperty('CLOUDFLARE_KV_TOKEN') || '').trim();
+  if (!PUBLICAR_KV_SHA_RE_.test(sha)) return { ok: false, error: 'sha' };
+  if (b.lista) {
+    var arbol = publicarKvArbol_(sha);
+    return arbol ? { ok: true, sha: sha, archivos: Object.keys(arbol).sort() } : { ok: false, error: 'GitHub no dio el árbol de ' + sha.slice(0, 7) };
+  }
+  var tok = String(p.getProperty('CLOUDFLARE_KV_TOKEN') || '').trim();
   if (!tok) return { ok: false, error: 'falta la llave de Cloudflare: ponla en Ajustes → Llaves (CLOUDFLARE_KV_TOKEN)' };
-  /* Lo que cambió en el empuje: del commit anterior al nuevo (varios commits juntos) o solo ese commit. */
-  var ruta = /^[0-9a-f]{40}$/.test(antes) && !/^0+$/.test(antes) ? '/compare/' + antes + '...' + sha : '/commits/' + sha;
-  var c = paraAlmaGh_('GET', '/repos/' + PARA_ALMA_REPO_ + ruta);
-  if (!c || c.code !== 200 || !c.json) return { ok: false, error: 'GitHub no dio el cambio (' + ((c && c.code) || 'sin respuesta') + ')' };
-  var archivos = (c.json.files || []).filter(function (f) { return f.status !== 'removed' && publicarKvServido_(f.filename) && f.sha; });
-  if (!archivos.length) return { ok: true, subidos: 0, archivos: [], errores: [] };
-  var r = publicarKvLote_(tok, PARA_ALMA_REPO_, PUBLICAR_KV_V_, archivos), errores = r.errores, subidos = r.subidos;
-  return { ok: !errores.length, subidos: subidos, archivos: archivos.map(function (f) { return f.filename; }), errores: errores };
+  /* Una subida a la vez (la que siguió corriendo después de que el workflow se cansó de esperar y el reintento). Una
+     marca en la caché y no el candado del script: ese lo usan los envíos y no puede quedar tomado 4 minutos. */
+  var cache = CacheService.getScriptCache();
+  if (cache.get(PUBLICAR_KV_EN_CURSO_)) return { ok: false, ocupado: true, error: 'otra publicación sigue en curso; reintenta en un minuto' };
+  cache.put(PUBLICAR_KV_EN_CURSO_, String(Date.now()), 400);   // vence sola pasado el máximo de Apps Script (6 min)
+  try {
+    return Array.isArray(b.archivos) ? publicarKvLista_(tok, sha, b.archivos, !!b.marcar) : publicarKvDesde_(tok, sha, antes);
+  } finally { try { cache.remove(PUBLICAR_KV_EN_CURSO_); } catch (e) {} }
+}
+
+/* Lo que cambió desde el último publicado entero (o desde `antes` si el Hub aún no anotó ninguno) hasta `sha`, y lo sube. */
+function publicarKvDesde_(tok, sha, antes) {
+  var bueno = String(PropertiesService.getScriptProperties().getProperty(PUBLICAR_KV_BUENO_) || '');
+  if (bueno === sha) return { ok: true, subidos: 0, archivos: [], errores: [], faltan: [], desde: bueno, nota: 'ya estaba publicado' };
+  var base = PUBLICAR_KV_SHA_RE_.test(bueno) ? bueno : PUBLICAR_KV_SHA_RE_.test(antes) && !/^0+$/.test(antes) ? antes : '';
+  var archivos = null;
+  if (base) {
+    var c = paraAlmaGh_('GET', '/repos/' + PARA_ALMA_REPO_ + '/compare/' + base + '...' + sha);
+    if (!c || c.code !== 200 || !c.json) return { ok: false, error: 'GitHub no dio el cambio (' + ((c && c.code) || 'sin respuesta') + ')', desde: base };
+    var st = String(c.json.status || '');
+    if (st === 'behind') return { ok: true, subidos: 0, archivos: [], errores: [], faltan: [], desde: base, nota: 'ya hay publicado un commit más nuevo' };
+    var fs = c.json.files || [];
+    if (st === 'identical') archivos = [];
+    else if (st === 'ahead' && fs.length < 300) archivos = fs.filter(function (f) { return f.status !== 'removed' && f.sha && publicarKvServido_(f.filename); });
+    else {   // más de 300 archivos (GitHub corta ahí) o una historia que se separó: árbol contra árbol
+      var a = publicarKvArbol_(base), n = publicarKvArbol_(sha);
+      if (!a || !n) return { ok: false, error: 'GitHub no dio los árboles para comparar', desde: base };
+      archivos = Object.keys(n).sort().filter(function (f) { return a[f] !== n[f]; }).map(function (f) { return { filename: f, sha: n[f] }; });
+    }
+  } else {
+    var u = paraAlmaGh_('GET', '/repos/' + PARA_ALMA_REPO_ + '/commits/' + sha);
+    if (!u || u.code !== 200 || !u.json) return { ok: false, error: 'GitHub no dio el cambio (' + ((u && u.code) || 'sin respuesta') + ')' };
+    archivos = (u.json.files || []).filter(function (f) { return f.status !== 'removed' && f.sha && publicarKvServido_(f.filename); });
+  }
+  var r = publicarKvSubir_(tok, sha, archivos);
+  r.desde = base;
+  if (r.ok) PropertiesService.getScriptProperties().setProperty(PUBLICAR_KV_BUENO_, sha);   // ya sabemos que sha no es más viejo
+  return r;
+}
+
+/* Sube los archivos nombrados tal como están en `sha` (los que no están en el árbol, o no se sirven, se ignoran). */
+function publicarKvLista_(tok, sha, nombres, marcar) {
+  var arbol = publicarKvArbol_(sha);
+  if (!arbol) return { ok: false, error: 'GitHub no dio el árbol de ' + sha.slice(0, 7) };
+  var vistos = {}, archivos = [], ignorados = [];
+  nombres.forEach(function (f) {
+    f = String(f || ''); if (vistos[f]) return; vistos[f] = 1;
+    if (arbol[f]) archivos.push({ filename: f, sha: arbol[f] }); else ignorados.push(f);
+  });
+  var r = publicarKvSubir_(tok, sha, archivos);
+  r.ignorados = ignorados;
+  if (r.ok && marcar) r.marcado = publicarKvMarcar_(sha);
+  return r;
+}
+
+function publicarKvSubir_(tok, sha, archivos) {
+  if (!archivos.length) return { ok: true, subidos: 0, archivos: [], errores: [], faltan: [] };
+  var r = publicarKvLote_(tok, PARA_ALMA_REPO_, PUBLICAR_KV_V_, archivos, PUBLICAR_KV_PLAZO_MS_);
+  return { ok: !r.errores.length && !r.faltan.length, subidos: r.subidos, archivos: archivos.map(function (f) { return f.filename; }), errores: r.errores, faltan: r.faltan };
+}
+
+/* Anota `sha` como el último publicado entero, salvo que el anotado ya sea más nuevo (nunca vuelve atrás). */
+function publicarKvMarcar_(sha) {
+  var p = PropertiesService.getScriptProperties(), bueno = String(p.getProperty(PUBLICAR_KV_BUENO_) || '');
+  if (bueno && bueno !== sha) {
+    var c = paraAlmaGh_('GET', '/repos/' + PARA_ALMA_REPO_ + '/compare/' + bueno + '...' + sha);
+    var perdido = c && c.code === 404;   // el anotado ya no existe en GitHub (historia reescrita): la comprobación lo reemplaza
+    if (!perdido && (!c || c.code !== 200 || !c.json || c.json.status === 'behind')) return false;
+  }
+  p.setProperty(PUBLICAR_KV_BUENO_, sha);
+  return true;
+}
+
+/* { ruta: blob } de los archivos servidos en `sha`, o null si GitHub no lo da entero. */
+function publicarKvArbol_(sha) {
+  var t = paraAlmaGh_('GET', '/repos/' + PARA_ALMA_REPO_ + '/git/trees/' + sha + '?recursive=1');
+  if (!t || t.code !== 200 || !t.json || !Array.isArray(t.json.tree) || t.json.truncated) return null;
+  var m = {};
+  t.json.tree.forEach(function (x) { if (x.type === 'blob' && x.sha && publicarKvServido_(x.path)) m[x.path] = x.sha; });
+  return m;
 }
 
 /* Sube a KV los archivos [{ filename, sha }] del repo («dueño/nombre») con el prefijo del Worker (h1 el Hub; hola1, epi1…
    las web apps). Cada archivo sale de GitHub como blob; van en lotes de ~20 MB. La única que sube a KV (publicarKv_ y
-   pubWebRevisar_). → { subidos, errores: [archivos que no subieron] } */
+   pubWebRevisar_). Con `plazo` (ms), pasado ese tiempo ya no pide más a GitHub: lo que quedó va en `faltan`.
+   → { subidos, errores: [archivos que no subieron], faltan: [los que no alcanzó a pedir] } */
 /* Una sola subida a KV para el Hub y para las web apps (publicarweb.js). Decisión 023 (docs/decisiones/023-web-apps-desde-kv.md). */
-function publicarKvLote_(tok, repo, prefijo, archivos) {
-  var lote = [], tam = 0, subidos = 0, errores = [];
+function publicarKvLote_(tok, repo, prefijo, archivos, plazo) {
+  var lote = [], tam = 0, subidos = 0, errores = [], faltan = [], t0 = Date.now();
   function enviar() {
     if (!lote.length) return;
-    var r = uf_('https://api.cloudflare.com/client/v4/accounts/' + PUBLICAR_KV_CUENTA_ + '/storage/kv/namespaces/' + PUBLICAR_KV_ESPACIO_ + '/bulk',
-      { method: 'put', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + tok }, payload: JSON.stringify(lote) });
-    var j = {}; try { j = JSON.parse(r.getContentText()); } catch (e) {}
-    if (r.getResponseCode() === 200 && j.success) subidos += lote.length;
-    else { console.error('publicarKvLote_: Cloudflare ' + r.getResponseCode()); lote.forEach(function (x) { errores.push(x.key.slice(prefijo.length + 2)); }); }
+    var r = null, j = {};
+    try {   // si UrlFetch se cae (cupo, red), esos archivos van a errores y no se anota el commit: se reintentan
+      r = uf_('https://api.cloudflare.com/client/v4/accounts/' + PUBLICAR_KV_CUENTA_ + '/storage/kv/namespaces/' + PUBLICAR_KV_ESPACIO_ + '/bulk',
+        { method: 'put', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + tok }, payload: JSON.stringify(lote) });
+      try { j = JSON.parse(r.getContentText()); } catch (e) {}
+    } catch (e) { console.error('publicarKvLote_: ' + e); r = null; }
+    if (r && r.getResponseCode() === 200 && j.success) subidos += lote.length;
+    else { console.error('publicarKvLote_: Cloudflare ' + (r ? r.getResponseCode() : 'sin respuesta')); lote.forEach(function (x) { errores.push(x.key.slice(prefijo.length + 2)); }); }
     lote = []; tam = 0;
   }
   archivos.forEach(function (f) {
+    if (plazo && Date.now() - t0 > plazo) { faltan.push(f.filename); return; }
     var bl = paraAlmaGh_('GET', '/repos/' + repo + '/git/blobs/' + f.sha);
     if (!bl || bl.code !== 200 || !bl.json || bl.json.encoding !== 'base64') { errores.push(f.filename); return; }
     var v = String(bl.json.content || '').replace(/\s/g, '');
@@ -67,5 +169,5 @@ function publicarKvLote_(tok, repo, prefijo, archivos) {
     tam += v.length;
   });
   enviar();
-  return { subidos: subidos, errores: errores };
+  return { subidos: subidos, errores: errores, faltan: faltan };
 }

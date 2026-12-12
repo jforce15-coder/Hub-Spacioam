@@ -2,7 +2,7 @@
  "mapas": [
   {
    "id": "alma-conversacion",
-   "version": "2026-12-06.1",
+   "version": "2026-12-10.1",
    "titulo": "Una conversación con Alma",
    "esfera": "Alma",
    "resumen": "Desde que la despiertas hasta que contesta y recuerda: qué la escucha, qué cerebro piensa, qué herramientas usa y qué se guarda. Es el mapa base para mejorar a Alma.",
@@ -100,10 +100,10 @@
      "id": "atajos",
      "carril": "pensar",
      "orden": 2,
-     "etiqueta": "Atajos sin IA",
+     "etiqueta": "Router de 3 niveles",
      "tipo": "decision",
-     "detalle": "Antes de gastar un modelo: Maricarmen, temas, recetas, respuestas instantáneas, música, A la mano.",
-     "donde": "voz.js:1060-1085, recetas.js, instantaneas.js"
+     "detalle": "Como el Jev de Chase AI, pero con lo nuestro: Nivel 1 sin IA (atajos y respuestas ya preparadas), Nivel 2 Haiku para preguntas rápidas, Nivel 3 Sonnet para trabajo. Cada pedido queda con su nivel anotado.",
+     "donde": "agente.js opAgente_, recibos.js, voz.js, recetas.js, instantaneas.js"
     },
     {
      "id": "haiku",
@@ -221,6 +221,69 @@
      "tipo": "dato",
      "detalle": "Cada llamada a Claude y los minutos de ElevenLabs.",
      "donde": "Hoja IA_USO; registrarUso_"
+    },
+    {
+     "id": "preparadas",
+     "carril": "pensar",
+     "orden": 1,
+     "etiqueta": "Respuestas ya preparadas",
+     "tipo": "memoria",
+     "detalle": "Lo que las automatizaciones dejan listo (brief de la mañana, ruta de hoy, salidas, pendientes) se guarda para que el Nivel 1 conteste al instante, sin generar nada al vuelo.",
+     "donde": "amano.js (paquetes), instantaneas.js + caminoc.js (calentar); el recibo dice paso a_la_mano o instantanea"
+    },
+    {
+     "id": "consejero",
+     "carril": "pensar",
+     "orden": 60,
+     "etiqueta": "Consejero Fable",
+     "tipo": "cerebro",
+     "detalle": "Para lo difícil: el modelo más fuerte no hace el trabajo, aconseja a Sonnet en el plan. Solo cuando el Nivel 3 lo pida.",
+     "donde": "consejero.js; herramienta consejo (agente.js), solo por escrito"
+    },
+    {
+     "id": "verificador",
+     "carril": "actuar",
+     "orden": 60,
+     "etiqueta": "Segunda mirada limpia",
+     "tipo": "cerebro",
+     "detalle": "Antes de algo que envía: otro Claude, sin la plática encima, revisa el mensaje contra lo que pediste, justo antes de salir. Ya existía para huéspedes; ahora también para lo que sale por tu orden. Los pagos ya esperan tu sí y unir cambios tiene su compuerta.",
+     "donde": "segundamirada.js; envioespera.js envioEsperaProcesar_ (lo que sale por orden de Juan); Código.js verificar_ (huéspedes)"
+    },
+    {
+     "id": "ticket",
+     "carril": "actuar",
+     "orden": 70,
+     "etiqueta": "Trabajo de fondo con ticket",
+     "tipo": "herramienta",
+     "detalle": "Cuando pasa de 15 s, Alma te da un «ticket» y te avisa al terminar (Órbita + push). Las skills largas corren en Claude Code sin pantalla.",
+     "donde": "segundoplano.js spTicket_ y spSalida_ (Órbita + tarjeta con push); retomar.js; Claude Code sin pantalla: claudiofondo.js"
+    },
+    {
+     "id": "catalogo",
+     "carril": "actuar",
+     "orden": 80,
+     "etiqueta": "Catálogo de skills",
+     "tipo": "dato",
+     "detalle": "Cada skill con su estado: a mano, probada 5 veces, automatizada, o manual a propósito si envía, gasta o publica. Los botones en el escritorio para el equipo siguen pendientes.",
+     "donde": "catalogoskills.js; robot catalogo_skills"
+    },
+    {
+     "id": "recibos",
+     "carril": "recordar",
+     "orden": 60,
+     "etiqueta": "Recibo de cada pedido",
+     "tipo": "dato",
+     "detalle": "Qué pediste, por qué puerta, qué nivel, qué cerebro, qué herramientas, cuánto costó y qué pasó. Cada pedido queda en ALMA_RECIBOS, también los atajos de la llamada.",
+     "donde": "recibos.js, hoja ALMA_RECIBOS (nivel, cerebro, usd)"
+    },
+    {
+     "id": "indice",
+     "carril": "recordar",
+     "orden": 70,
+     "etiqueta": "Índice de la memoria",
+     "tipo": "memoria",
+     "detalle": "Un mapa único de dónde vive cada recuerdo (hoy son 9 lugares: hojas, propiedades, BigQuery…), como el index.md de la bóveda de Chase.",
+     "donde": "memoriaindice.js; herramienta indice"
     }
    ],
    "flechas": [
@@ -379,587 +442,74 @@
      "a": "sonnet",
      "etiqueta": "busca recuerdos",
      "tipo": "flujo"
+    },
+    {
+     "de": "preparadas",
+     "a": "atajos",
+     "etiqueta": "Nivel 1, al instante",
+     "tipo": "flujo"
+    },
+    {
+     "de": "sonnet",
+     "a": "consejero",
+     "etiqueta": "si es difícil",
+     "tipo": "flujo"
+    },
+    {
+     "de": "consejero",
+     "a": "sonnet",
+     "etiqueta": "plan",
+     "tipo": "flujo"
+    },
+    {
+     "de": "confirmar",
+     "a": "verificador",
+     "etiqueta": "antes del sí",
+     "tipo": "flujo"
+    },
+    {
+     "de": "verificador",
+     "a": "sistemas",
+     "etiqueta": "si pasa",
+     "tipo": "flujo"
+    },
+    {
+     "de": "sonnet",
+     "a": "ticket",
+     "etiqueta": "si tarda",
+     "tipo": "flujo"
+    },
+    {
+     "de": "ticket",
+     "a": "roca",
+     "etiqueta": "te aviso",
+     "tipo": "fondo"
+    },
+    {
+     "de": "catalogo",
+     "a": "herramientas",
+     "etiqueta": "skills",
+     "tipo": "flujo"
+    },
+    {
+     "de": "escalera",
+     "a": "recibos",
+     "etiqueta": "cada pedido",
+     "tipo": "fondo"
+    },
+    {
+     "de": "indice",
+     "a": "cerebro-bq",
+     "etiqueta": "dónde buscar",
+     "tipo": "flujo"
+    },
+    {
+     "de": "catalogo",
+     "a": "preparadas",
+     "etiqueta": "las automatizadas dejan listo",
+     "tipo": "fondo"
     }
-   ],
-   "propuesta": {
-    "id": "chase-ai-2026-12-06",
-    "titulo": "Mejoras de Alma (lo que adaptamos de Chase AI)",
-    "baseVersion": "2026-12-06.1",
-    "cuando": "2026-12-06T16:10:00.000Z",
-    "ajustes": [
-     {
-      "texto": "Adaptar el router Jev de Chase AI: que «Atajos sin IA» sea un router de 3 niveles claro (1 sin IA, 2 Haiku, 3 Sonnet) y que cada pedido anote su nivel.",
-      "via": "claude",
-      "cuando": "2026-12-06T16:10:00.000Z",
-      "resumen": "Convertí los atajos en el router de 3 niveles."
-     },
-     {
-      "texto": "Lo que corre solo (brief, ruta, salidas) debe quedar guardado para contestar al instante, como su Nivel 1.",
-      "via": "claude",
-      "cuando": "2026-12-06T16:10:00.000Z",
-      "resumen": "Agregué «Respuestas ya preparadas» que alimenta el Nivel 1."
-     },
-     {
-      "texto": "Segunda mirada con contexto limpio antes de enviar, gastar o publicar.",
-      "via": "claude",
-      "cuando": "2026-12-06T16:10:00.000Z",
-      "resumen": "Agregué el verificador antes de tu sí."
-     },
-     {
-      "texto": "Trabajo largo con ticket: te aviso cuando termine, en lugar de dejarte esperando.",
-      "via": "claude",
-      "cuando": "2026-12-06T16:10:00.000Z",
-      "resumen": "Agregué «Trabajo de fondo con ticket»."
-     },
-     {
-      "texto": "Skill backbone: catálogo de skills con su estado y la regla de 2 veces / 5 veces / manual si envía, gasta o publica.",
-      "via": "claude",
-      "cuando": "2026-12-06T16:10:00.000Z",
-      "resumen": "Agregué el catálogo de skills."
-     },
-     {
-      "texto": "Un recibo por cada pedido y un índice único de la memoria, como la bóveda de Chase.",
-      "via": "claude",
-      "cuando": "2026-12-06T16:10:00.000Z",
-      "resumen": "Agregué recibos e índice de la memoria."
-     },
-     {
-      "texto": "Consejero Fable solo para lo difícil.",
-      "via": "claude",
-      "cuando": "2026-12-06T16:10:00.000Z",
-      "resumen": "Agregué el consejero para el Nivel 3."
-     }
-    ],
-    "mapa": {
-     "id": "alma-conversacion",
-     "titulo": "Una conversación con Alma",
-     "esfera": "Alma",
-     "resumen": "Desde que la despiertas hasta que contesta y recuerda: qué la escucha, qué cerebro piensa, qué herramientas usa y qué se guarda. Es el mapa base para mejorar a Alma.",
-     "carriles": [
-      {
-       "id": "entrar",
-       "nombre": "Despertar"
-      },
-      {
-       "id": "escuchar",
-       "nombre": "Escuchar"
-      },
-      {
-       "id": "pensar",
-       "nombre": "Pensar"
-      },
-      {
-       "id": "actuar",
-       "nombre": "Actuar"
-      },
-      {
-       "id": "hablar",
-       "nombre": "Hablar"
-      },
-      {
-       "id": "recordar",
-       "nombre": "Recordar"
-      }
-     ],
-     "nodos": [
-      {
-       "id": "puertas",
-       "carril": "entrar",
-       "orden": 1,
-       "etiqueta": "Roca, anillo o «Alma»",
-       "tipo": "entrada",
-       "detalle": "Deslizar el botón al centro, tres toques a la roca o al anillo, la palabra «Alma» en la app, una llamada o WhatsApp.",
-       "donde": "Hub js/alma-voz.js, js/sa-nav.js; app alma-app"
-      },
-      {
-       "id": "firma",
-       "carril": "entrar",
-       "orden": 2,
-       "etiqueta": "URL firmada",
-       "tipo": "herramienta",
-       "detalle": "El Hub entrega una URL firmada y la ficha mientras el dedo todavía arrastra, para que conecte rápido.",
-       "donde": "Hub voz.js vozWeb / vozFirma"
-      },
-      {
-       "id": "agente-el",
-       "carril": "escuchar",
-       "orden": 1,
-       "etiqueta": "Agente de ElevenLabs",
-       "tipo": "externo",
-       "detalle": "Hace la voz a texto, detecta cuándo terminaste de hablar (paciente) y deja interrumpir.",
-       "donde": "ElevenLabs Conversational AI; voz.js:735"
-      },
-      {
-       "id": "dictado",
-       "carril": "escuchar",
-       "orden": 2,
-       "etiqueta": "Dictado del iPhone",
-       "tipo": "entrada",
-       "detalle": "En voz local, el iPhone transcribe gratis; Duplex A corta en menos de 300 ms si la interrumpes.",
-       "donde": "alma-app; vozhibrida.js, vozfluida.js"
-      },
-      {
-       "id": "ficha",
-       "carril": "entrar",
-       "orden": 3,
-       "etiqueta": "Ficha de quien llama",
-       "tipo": "memoria",
-       "detalle": "Quién eres, reglas, A la mano, la plática de hoy, memoria fresca y permisos: entra como {{quien_llama}}.",
-       "donde": "voz.js vozWebInicio_ / vozInicio_"
-      },
-      {
-       "id": "prompt",
-       "carril": "entrar",
-       "orden": 4,
-       "etiqueta": "Prompt de Alma",
-       "tipo": "dato",
-       "detalle": "Se arma con el playbook de Alma, su persona y las mejoras aprobadas; se sube a ElevenLabs cada 30 min.",
-       "donde": "voz.js vozPromptCompleto_, playbooks/alma.json"
-      },
-      {
-       "id": "llm-voz",
-       "carril": "pensar",
-       "orden": 1,
-       "etiqueta": "gpt-4.1-mini (voz)",
-       "tipo": "cerebro",
-       "detalle": "El modelo del agente de voz: lleva la plática y casi todo lo manda a «secretaria».",
-       "donde": "docs/specs/modelo-de-alma.md"
-      },
-      {
-       "id": "atajos",
-       "carril": "pensar",
-       "orden": 2,
-       "etiqueta": "Router de 3 niveles",
-       "tipo": "decision",
-       "detalle": "Como el Jev de Chase AI, pero con lo nuestro: Nivel 1 sin IA (atajos y respuestas ya preparadas), Nivel 2 Haiku para preguntas rápidas, Nivel 3 Sonnet para trabajo. Cada pedido queda con su nivel anotado.",
-       "donde": "voz.js:1060-1085, recetas.js, instantaneas.js",
-       "propuesto": true
-      },
-      {
-       "id": "haiku",
-       "carril": "pensar",
-       "orden": 3,
-       "etiqueta": "Claude Haiku (rápido)",
-       "tipo": "cerebro",
-       "detalle": "Modo búsqueda: solo lee, contesta en segundos.",
-       "donde": "rapido.js:47"
-      },
-      {
-       "id": "sonnet",
-       "carril": "pensar",
-       "orden": 4,
-       "etiqueta": "Claude Sonnet (redactor)",
-       "tipo": "cerebro",
-       "detalle": "El ciclo con herramientas, hasta 8 vueltas, para lo que hay que hacer.",
-       "donde": "agente.js:1367, Código.js:77"
-      },
-      {
-       "id": "escalera",
-       "carril": "pensar",
-       "orden": 5,
-       "etiqueta": "Escalera de cerebros",
-       "tipo": "decision",
-       "detalle": "Anthropic directo, luego el mismo Claude en Vertex, luego cola con aviso honesto.",
-       "donde": "ia.js:143 iaMensajes_"
-      },
-      {
-       "id": "herramientas",
-       "carril": "actuar",
-       "orden": 1,
-       "etiqueta": "Herramientas del Hub",
-       "tipo": "herramienta",
-       "detalle": "Más de 60: Hospitable, Epi, Calendar, WhatsApp, correo, propiedades, Grow, música, casa.",
-       "donde": "agente.js:270-440"
-      },
-      {
-       "id": "confirmar",
-       "carril": "actuar",
-       "orden": 2,
-       "etiqueta": "Tu sí antes de enviar",
-       "tipo": "persona",
-       "detalle": "Lo que sale hacia otra persona espera tu confirmación (enviar_confirmado).",
-       "donde": "voz.js enviar_confirmado"
-      },
-      {
-       "id": "sistemas",
-       "carril": "actuar",
-       "orden": 3,
-       "etiqueta": "Hospitable, Epi, Google",
-       "tipo": "externo",
-       "detalle": "Donde de verdad pasan las cosas: reservas, rutas, agenda, mensajes.",
-       "donde": ""
-      },
-      {
-       "id": "espera",
-       "carril": "hablar",
-       "orden": 1,
-       "etiqueta": "Mientras piensa",
-       "tipo": "salida",
-       "detalle": "«Déjame revisar…», sonido de tecleo, música de espera a los 2.5 s; si pasa de 15 s sigue en segundo plano.",
-       "donde": "voz.js:563-589, alma-voz.js:121-150"
-      },
-      {
-       "id": "voz",
-       "carril": "hablar",
-       "orden": 2,
-       "etiqueta": "Voz de Alma",
-       "tipo": "salida",
-       "detalle": "ElevenLabs en llamada; flash v2.5 en modo calle; Kokoro en el iPhone si se acaba el crédito.",
-       "donde": "calle.js, vozlocal.js"
-      },
-      {
-       "id": "roca",
-       "carril": "hablar",
-       "orden": 3,
-       "etiqueta": "Roca: escucha, piensa, habla",
-       "tipo": "salida",
-       "detalle": "La roca cambia de estado y de halo según quién habla.",
-       "donde": "alma-voz.js:398"
-      },
-      {
-       "id": "chat",
-       "carril": "recordar",
-       "orden": 1,
-       "etiqueta": "Chat único por persona",
-       "tipo": "memoria",
-       "detalle": "Hub, app, WhatsApp y llamadas en una sola conversación; entran las últimas 6 h.",
-       "donde": "Hoja ALMA_OPERATIVO; Código.js opGuardar_"
-      },
-      {
-       "id": "fresca",
-       "carril": "recordar",
-       "orden": 2,
-       "etiqueta": "Memoria fresca",
-       "tipo": "memoria",
-       "detalle": "Las últimas 5 llamadas y personas verificadas, escrita al colgar.",
-       "donde": "voz.js vozPostCall_ → MF_<correo>"
-      },
-      {
-       "id": "cerebro-bq",
-       "carril": "recordar",
-       "orden": 3,
-       "etiqueta": "Cerebro de Alma",
-       "tipo": "memoria",
-       "detalle": "Búsqueda por significado en todo lo que sabe, sincronizado cada 15 min.",
-       "donde": "BigQuery alma_cerebro + Vertex embeddings; cerebro.js"
-      },
-      {
-       "id": "uso",
-       "carril": "recordar",
-       "orden": 4,
-       "etiqueta": "Consumo de IA",
-       "tipo": "dato",
-       "detalle": "Cada llamada a Claude y los minutos de ElevenLabs.",
-       "donde": "Hoja IA_USO; registrarUso_"
-      },
-      {
-       "id": "preparadas",
-       "carril": "pensar",
-       "orden": 1,
-       "etiqueta": "Respuestas ya preparadas",
-       "tipo": "memoria",
-       "detalle": "Lo que las automatizaciones dejan listo (brief de la mañana, ruta de hoy, salidas, pendientes) se guarda para que el Nivel 1 conteste al instante, sin generar nada al vuelo.",
-       "donde": "",
-       "propuesto": true
-      },
-      {
-       "id": "consejero",
-       "carril": "pensar",
-       "orden": 60,
-       "etiqueta": "Consejero Fable",
-       "tipo": "cerebro",
-       "detalle": "Para lo difícil: el modelo más fuerte no hace el trabajo, aconseja a Sonnet en el plan. Solo cuando el Nivel 3 lo pida.",
-       "donde": "",
-       "propuesto": true
-      },
-      {
-       "id": "verificador",
-       "carril": "actuar",
-       "orden": 60,
-       "etiqueta": "Segunda mirada limpia",
-       "tipo": "cerebro",
-       "detalle": "Antes de algo que envía, gasta o publica: otro Claude, sin la plática encima, revisa el resultado. Ya existe para huéspedes; se extiende a todo lo importante.",
-       "donde": "",
-       "propuesto": true
-      },
-      {
-       "id": "ticket",
-       "carril": "actuar",
-       "orden": 70,
-       "etiqueta": "Trabajo de fondo con ticket",
-       "tipo": "herramienta",
-       "detalle": "Cuando pasa de 15 s, Alma te da un «ticket» y te avisa al terminar (Órbita + push). Las skills largas corren en Claude Code sin pantalla.",
-       "donde": "",
-       "propuesto": true
-      },
-      {
-       "id": "catalogo",
-       "carril": "actuar",
-       "orden": 80,
-       "etiqueta": "Catálogo de skills",
-       "tipo": "dato",
-       "detalle": "Cada skill con su estado: a mano, probada 5 veces, automatizada, o manual a propósito si envía, gasta o publica. Botones en el escritorio para el equipo.",
-       "donde": "",
-       "propuesto": true
-      },
-      {
-       "id": "recibos",
-       "carril": "recordar",
-       "orden": 60,
-       "etiqueta": "Recibo de cada pedido",
-       "tipo": "dato",
-       "detalle": "Qué pediste, por qué puerta, qué nivel, qué cerebro, qué herramientas, cuánto costó y qué pasó. Hoy solo quedan las últimas 30 trazas.",
-       "donde": "",
-       "propuesto": true
-      },
-      {
-       "id": "indice",
-       "carril": "recordar",
-       "orden": 70,
-       "etiqueta": "Índice de la memoria",
-       "tipo": "memoria",
-       "detalle": "Un mapa único de dónde vive cada recuerdo (hoy son 9 lugares: hojas, propiedades, BigQuery…), como el index.md de la bóveda de Chase.",
-       "donde": "",
-       "propuesto": true
-      }
-     ],
-     "flechas": [
-      {
-       "de": "puertas",
-       "a": "firma",
-       "etiqueta": "pide conexión",
-       "tipo": "flujo"
-      },
-      {
-       "de": "firma",
-       "a": "agente-el",
-       "etiqueta": "abre websocket",
-       "tipo": "flujo"
-      },
-      {
-       "de": "puertas",
-       "a": "dictado",
-       "etiqueta": "en la app",
-       "tipo": "flujo"
-      },
-      {
-       "de": "agente-el",
-       "a": "llm-voz",
-       "etiqueta": "tu frase en texto",
-       "tipo": "flujo"
-      },
-      {
-       "de": "dictado",
-       "a": "atajos",
-       "etiqueta": "frase local",
-       "tipo": "flujo"
-      },
-      {
-       "de": "ficha",
-       "a": "llm-voz",
-       "etiqueta": "contexto",
-       "tipo": "flujo"
-      },
-      {
-       "de": "prompt",
-       "a": "llm-voz",
-       "etiqueta": "instrucciones",
-       "tipo": "fondo"
-      },
-      {
-       "de": "llm-voz",
-       "a": "atajos",
-       "etiqueta": "llama a secretaria",
-       "tipo": "flujo"
-      },
-      {
-       "de": "atajos",
-       "a": "haiku",
-       "etiqueta": "si es pregunta",
-       "tipo": "flujo"
-      },
-      {
-       "de": "atajos",
-       "a": "sonnet",
-       "etiqueta": "si hay que hacer",
-       "tipo": "flujo"
-      },
-      {
-       "de": "sonnet",
-       "a": "escalera",
-       "etiqueta": "cada llamada",
-       "tipo": "flujo"
-      },
-      {
-       "de": "haiku",
-       "a": "escalera",
-       "etiqueta": "cada llamada",
-       "tipo": "flujo"
-      },
-      {
-       "de": "sonnet",
-       "a": "herramientas",
-       "etiqueta": "usa",
-       "tipo": "flujo"
-      },
-      {
-       "de": "herramientas",
-       "a": "confirmar",
-       "etiqueta": "antes de enviar",
-       "tipo": "flujo"
-      },
-      {
-       "de": "herramientas",
-       "a": "sistemas",
-       "etiqueta": "lee y escribe",
-       "tipo": "flujo"
-      },
-      {
-       "de": "confirmar",
-       "a": "sistemas",
-       "etiqueta": "con tu sí",
-       "tipo": "flujo"
-      },
-      {
-       "de": "llm-voz",
-       "a": "espera",
-       "etiqueta": "si tarda",
-       "tipo": "flujo"
-      },
-      {
-       "de": "herramientas",
-       "a": "voz",
-       "etiqueta": "resultado",
-       "tipo": "flujo"
-      },
-      {
-       "de": "llm-voz",
-       "a": "voz",
-       "etiqueta": "respuesta",
-       "tipo": "flujo"
-      },
-      {
-       "de": "voz",
-       "a": "roca",
-       "etiqueta": "estado",
-       "tipo": "flujo"
-      },
-      {
-       "de": "voz",
-       "a": "chat",
-       "etiqueta": "guarda la plática",
-       "tipo": "fondo"
-      },
-      {
-       "de": "agente-el",
-       "a": "fresca",
-       "etiqueta": "al colgar",
-       "tipo": "fondo"
-      },
-      {
-       "de": "chat",
-       "a": "cerebro-bq",
-       "etiqueta": "cada 15 min",
-       "tipo": "fondo"
-      },
-      {
-       "de": "escalera",
-       "a": "uso",
-       "etiqueta": "registra",
-       "tipo": "fondo"
-      },
-      {
-       "de": "fresca",
-       "a": "ficha",
-       "etiqueta": "próxima llamada",
-       "tipo": "fondo"
-      },
-      {
-       "de": "cerebro-bq",
-       "a": "sonnet",
-       "etiqueta": "busca recuerdos",
-       "tipo": "flujo"
-      },
-      {
-       "de": "preparadas",
-       "a": "atajos",
-       "etiqueta": "Nivel 1, al instante",
-       "tipo": "flujo",
-       "propuesto": true
-      },
-      {
-       "de": "sonnet",
-       "a": "consejero",
-       "etiqueta": "si es difícil",
-       "tipo": "flujo",
-       "propuesto": true
-      },
-      {
-       "de": "consejero",
-       "a": "sonnet",
-       "etiqueta": "plan",
-       "tipo": "flujo",
-       "propuesto": true
-      },
-      {
-       "de": "confirmar",
-       "a": "verificador",
-       "etiqueta": "antes del sí",
-       "tipo": "flujo",
-       "propuesto": true
-      },
-      {
-       "de": "verificador",
-       "a": "sistemas",
-       "etiqueta": "si pasa",
-       "tipo": "flujo",
-       "propuesto": true
-      },
-      {
-       "de": "sonnet",
-       "a": "ticket",
-       "etiqueta": "si tarda",
-       "tipo": "flujo",
-       "propuesto": true
-      },
-      {
-       "de": "ticket",
-       "a": "roca",
-       "etiqueta": "te aviso",
-       "tipo": "fondo",
-       "propuesto": true
-      },
-      {
-       "de": "catalogo",
-       "a": "herramientas",
-       "etiqueta": "skills",
-       "tipo": "flujo",
-       "propuesto": true
-      },
-      {
-       "de": "escalera",
-       "a": "recibos",
-       "etiqueta": "cada pedido",
-       "tipo": "fondo",
-       "propuesto": true
-      },
-      {
-       "de": "indice",
-       "a": "cerebro-bq",
-       "etiqueta": "dónde buscar",
-       "tipo": "flujo",
-       "propuesto": true
-      },
-      {
-       "de": "catalogo",
-       "a": "preparadas",
-       "etiqueta": "las automatizadas dejan listo",
-       "tipo": "fondo",
-       "propuesto": true
-      }
-     ]
-    }
-   }
+   ]
   },
   {
    "id": "alma-huespedes",

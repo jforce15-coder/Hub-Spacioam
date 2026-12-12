@@ -133,6 +133,18 @@ async function revisar(page, tapados) {
       if (fr.bottom < H / 2) return c + scrollY > fr.bottom;                                // cabecera: subiendo sale de debajo
       return false;
     };
+    /* El rectángulo de e recortado por cada contenedor que no deja ver lo que se sale (overflow distinto de visible);
+       null si queda fuera del todo. */
+    const aLaVista = (e, r) => {
+      let v = { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
+      for (let x = e.parentElement; x && x !== document.body && x !== document.documentElement; x = x.parentElement) {
+        const s = getComputedStyle(x); if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+        const c = x.getBoundingClientRect();
+        v = { left: Math.max(v.left, c.left), right: Math.min(v.right, c.right), top: Math.max(v.top, c.top), bottom: Math.min(v.bottom, c.bottom) };
+        if (v.right - v.left < 1 || v.bottom - v.top < 1) return null;
+      }
+      return v;
+    };
     const nombre = (e) => (e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + (e.textContent ? ' «' + e.textContent.trim().replace(/\s+/g, ' ').slice(0, 30) + '»' : ''));
     if (document.documentElement.scrollWidth > W + 2)
       [...document.body.querySelectorAll('*')].filter((e) => visible(e) && e.getBoundingClientRect().right > W + 2 && getComputedStyle(e).position !== 'fixed').slice(0, 4).forEach((e) => out.desborde.push(nombre(e)));
@@ -141,7 +153,10 @@ async function revisar(page, tapados) {
       const r = e.getBoundingClientRect(); if (r.bottom < 0 || r.top > H || r.right < 0 || r.left > W) continue;
       const enTexto = e.tagName === 'A' && e.closest('p, li, small, span') && !e.closest('nav');
       if (!enTexto && (r.width < 30 || r.height < 30)) out.chicos.push(nombre(e) + ' ' + Math.round(r.width) + '×' + Math.round(r.height));
-      const x = Math.min(W - 1, Math.max(0, r.left + r.width / 2)), y = Math.min(H - 1, Math.max(0, r.top + r.height / 2)), t = document.elementFromPoint(x, y);
+      /* Solo cuenta la parte que se ve dentro de sus contenedores con scroll: un botón que queda fuera de una franja que se
+         desliza (las apps del inicio, #tb-apps) no está tapado, se ve al deslizar (Hub #1539). Si no se ve nada, no se mira. */
+      const v = aLaVista(e, r); if (!v) continue;
+      const x = Math.min(W - 1, Math.max(0, (v.left + v.right) / 2)), y = Math.min(H - 1, Math.max(0, (v.top + v.bottom) / 2)), t = document.elementFromPoint(x, y);
       if (tapados && t && t !== e && !e.contains(t) && !t.contains(e) && getComputedStyle(t).pointerEvents !== 'none' && !seDescubre(e, r, t)) out.tapados.push(nombre(e) + ' (lo tapa ' + nombre(t) + ')');
     }
     for (const i of document.images) if (i.complete && i.naturalWidth === 0 && visible(i) && i.src) out.imagenes.push(i.src);

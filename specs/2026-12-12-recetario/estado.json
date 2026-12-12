@@ -1,0 +1,18 @@
+{
+  "kit": "construir",
+  "nombre": "recetario",
+  "abierto": "2026-12-12",
+  "fase": "construir",
+  "hechas": {
+    "recibir": "2026-12-12",
+    "especificar": "2026-12-12",
+    "aclarar": "2026-12-12",
+    "planear": "2026-12-12",
+    "tareas": "2026-12-12"
+  },
+  "veredicto": null,
+  "prs": [
+    1583
+  ],
+  "registro": null
+}

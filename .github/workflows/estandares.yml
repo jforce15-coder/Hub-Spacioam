@@ -243,6 +243,10 @@ jobs:
         # 10-dic-2026: Juan nombró el Motion Insignia de Alma.
         run: node .github/motion-insignia.js
 
+      - name: "Modo Alice en el inicio: la píldora se vuelve Alice (morph con SAMov.morph, halo azul marino de rocaHalo)"
+        # 12-dic-2026: Juan pidió que Traducción transforme el inicio en el Modo Alice (banco, opción A).
+        run: node .github/alice-inicio.js
+
       - name: Escritorio de Alma (Dock editable que se guarda, Buscador que manda la pregunta al chat, sin botón «Chat») y Chat con Alma estilo messenger (dobles)
         # 21-nov-2026: Juan eligió la opción A del escritorio estilo macOS y el chat con estructura de messenger y colores claros de Alma.
         run: node .github/escritorio.js apps-script

@@ -189,6 +189,45 @@
       });
       return n;
     },
+    /* 7 · Motion Insignia entre formas: «la píldora se vuelve…» (Juan, 12-dic-2026: «que la pantalla de inicio se transforme
+       en modo Alice… como un morphism»; banco «Inicio se vuelve Modo Alice», A). Cada pieza es una gota (píldora o círculo:
+       border-radius 999px, así un círculo que se estira ya es píldora) que va de su caja de antes a la nueva con el mismo
+       resorte calmado del acordeón (llega, se pasa un poco y se asienta), una tras otra (--acordeon-escalon) con algo de azar
+       y su peso (lo pesado sale después); su color viaja con ella y lo de adentro se cambia a mitad: lo viejo se apaga en el
+       primer 40 % y lo nuevo se enciende en el último 40 %. Solo translate, el ancho y el alto de la gota, su color y opacity,
+       con Web Animations (corren solas, sin bucle propio). El final queda puesto: la animación solo dibuja el viaje.
+       piezas: [{ el (position:absolute; left:0; top:0), de: {x,y,w,h}, a: {x,y,w,h} (en la caja de su padre), deColor,
+       aColor, sale (lo de adentro que se apaga), entra (lo que se enciende), aparece (sin caja de antes: nace en su lugar),
+       se_va (se apaga pronto; «tarde»: viaja entera y se funde al llegar con lo que la espera), peso: "pesado" | "ligero" }] · opts: { lento (multiplica la duración: el ritmo de la
+       roca), quieto (ponerlas sin animar) } → Promise que se cumple cuando todas llegan. Con «reducir movimiento», sin animar. */
+    morph: function (piezas, opts) {
+      opts = opts || {}; piezas = (piezas || []).filter(function (p) { return p && p.el; });
+      var A = w.SAMov.acordeon(1), lento = Math.max(.25, +opts.lento || 1), D = Math.max(1, A.asienta) * lento, N = 24,
+        esc = Math.min(token("--acordeon-escalon", 32) * lento, D * .3 / Math.max(1, piezas.length - 1)), anims = [], sinMover = opts.quieto || quieto() || !d.body.animate;   // muchas piezas: el escalón se achica (nunca todas a la vez, nunca una cola larga)
+      var px = function (v) { return Math.max(0, v).toFixed(1) + "px"; };
+      var caja = function (el, c) { el.style.transform = tr(c.x, c.y); el.style.width = px(c.w); el.style.height = px(c.h); };
+      piezas.forEach(function (p, k) {
+        var el = p.el, de = p.de || p.a, a = p.a || p.de;
+        caja(el, a); if (p.aColor) el.style.backgroundColor = p.aColor;
+        if (p.sale) p.sale.style.opacity = 0; if (p.entra) p.entra.style.opacity = 1;
+        el.style.opacity = p.se_va ? 0 : 1;
+        if (sinMover) return;
+        var retraso = Math.round((k * esc + Math.random() * esc * .5) * (p.peso === "pesado" ? 1.6 : p.peso === "ligero" ? .7 : 1)), ks = [];
+        for (var i = 0; i <= N; i++) {
+          var u = i / N, v = A.en("despliega", u * D / lento).p[0], f = { offset: u };   // v: lo que ya avanzó (0 → 1, con el pase del resorte)
+          f.transform = tr(de.x + (a.x - de.x) * v, de.y + (a.y - de.y) * v);
+          f.width = px(de.w + (a.w - de.w) * v); f.height = px(de.h + (a.h - de.h) * v);
+          ks.push(f);
+        }
+        if (p.deColor && p.aColor) { ks[0].backgroundColor = p.deColor; ks[N].backgroundColor = p.aColor; }   // el color viaja parejo (sin el pase)
+        var t = { duration: D, delay: retraso, fill: "backwards", easing: "linear" }, ve = function (x) { try { anims.push(x); } catch (e) {} };
+        try { ve(el.animate(ks, t)); } catch (e) {}
+        if (p.aparece || p.se_va) try { ve(el.animate(p.aparece ? [{ opacity: 0 }, { opacity: 0, offset: .35 }, { opacity: 1 }] : p.se_va === "tarde" ? [{ opacity: 1 }, { opacity: 1, offset: .7 }, { opacity: 0 }] : [{ opacity: 1 }, { opacity: 0, offset: .45 }, { opacity: 0 }], t)); } catch (e) {}
+        if (p.sale) try { ve(p.sale.animate([{ opacity: 1 }, { opacity: 0, offset: .4 }, { opacity: 0 }], t)); } catch (e) {}
+        if (p.entra) try { ve(p.entra.animate([{ opacity: 0 }, { opacity: 0, offset: .6 }, { opacity: 1 }], t)); } catch (e) {}
+      });
+      return Promise.all(anims.map(function (x) { return x.finished ? x.finished.catch(function () {}) : null; }));
+    },
     /* 3 · sale de donde tocaste: pone --origen en el panel según dónde está el botón que lo abrió */
     desde: function (panel, boton) {
       if (!panel || !boton) return; var a = boton.getBoundingClientRect(), b = panel.getBoundingClientRect();

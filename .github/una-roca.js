@@ -234,8 +234,13 @@ if (mezcla) {
 /* 9 · Un solo halo (Juan, 4-dic-2026: «implementemos los de un solo halo para los avisos»; del brillo: «nunca van a ser
    adicionales: siempre el del botón roca, el oficial»). */
 const TH = (T.halo || {}).tine || {};
-ok(JSON.stringify(TH.orden) === '["fase","expresion","aviso"]' && TH.mas_max > 0 && TH.mas_max <= 1.2,
-  '9 · roca.json → halo.tine: las fuentes que tiñen el halo, en orden (la fase del día abajo, luego la expresión y el aviso encima) y lo más que le suben la luz (mas_max ≤ 1,2)');
+ok(JSON.stringify(TH.orden) === '["fase","modo","expresion","aviso"]' && TH.mas_max > 0 && TH.mas_max <= 1.2,
+  '9 · roca.json → halo.tine: las fuentes que tiñen el halo, en orden (la fase del día abajo, luego el modo de la pantalla, la expresión y el aviso encima) y lo más que le suben la luz (mas_max ≤ 1,2)');
+/* el halo de un modo (Juan, 12-dic-2026, Modo Alice en el inicio: «un color azul marino oscuro»): la fuente «modo» de rocaHalo
+   con los 5 colores de ROCA.halo.modos (y su versión de noche); nadie pinta otro halo para un modo */
+const HM = (T.halo || {}).modos || {}, hex5 = (l) => Array.isArray(l) && l.length === 5 && l.every((c) => /^#[0-9A-F]{6}$/i.test(c));
+ok(hex5(HM.alice) && hex5(HM.alice_noche) && /rocaHalo\(rocas\[i\], "modo", col, col \? Math\.max\(0, Math\.min\(1, \+k \|\| 0\)\) : 0, 0\)/.test(NAV) && /haloModo: function \(nombre, k\) \{ haloModo\(nombre, k\); \}/.test(NAV),
+  '9 · el halo de un modo (Modo Alice: azul marino) tiñe el halo oficial con rocaHalo (fuente «modo», ROCA.halo.modos.alice y alice_noche, 5 colores) por SANav.haloModo');
 /* la fase del día (Decisión 035): el brillo por fase es la fuente «fase» de rocaHalo, con los colores de ROCA.halo.fases */
 ok(/rocaHalo\(rocas\[i\], "fase", c && c\.colores, c \? c\.tine \* q : 0, 0\)/.test(NAV) && ['amanecer', 'atardecer', 'noche'].every((k) => ((T.halo || {}).fases || {})[k] && T.halo.fases[k].length === 5) && !((T.halo || {}).fases || {}).dia,
   '9 · el brillo por fase del día tiñe el halo oficial con rocaHalo (fuente «fase»): amanecer, atardecer y noche con sus 5 colores; el Día, el de siempre');

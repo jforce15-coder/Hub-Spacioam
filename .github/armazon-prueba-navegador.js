@@ -2,7 +2,8 @@
    «en todas las pruebas debemos usar este diseño», «seleccionar una opción necesita un botón adicional» y «un micrófono en
    todos lados»). Abre js/sa-prueba.js con datos inventados (un banco con su .cab y su .dock, una pantalla sola de Kindle, una
    prueba sin archivo y un prototipo sin proyecto) en 390 × 844 y 820 × 1180, y revisa:
-     1. el prototipo GRANDE: en el teléfono el marco mide al menos el 60 % del alto; en el iPad, la mitad del ancho o más;
+     1. el prototipo GRANDE: en el teléfono el marco mide al menos el 60 % del alto; en el iPad, la mitad del ancho o más
+        (una prueba sin archivo es «en la app», #1414: sin prototipo, con los pasos e «Ir a probarlo»);
      2. el banco entra al armazón sin redibujarse: su cabecera y su dock se esconden y sus pestañas salen en la tira;
      3. arriba ya NO hay micrófono en ninguna prueba (Juan, 10-dic-2026: «va a aparecer como una opción»); está en la barra
         píldora de «Anotar un ajuste» y una nota sin proyecto se guarda; al grabar (micrófono falso de Chromium) se ve que
@@ -228,9 +229,14 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
     ok(await p.evaluate(() => LOG.some(x => x[0] === 'elegir' && x[1].prueba_id === 'pv:abc' && x[1].grupo === 'prototipo' && x[1].opcion === 'C' && !x[1].proyecto_id)), nom + ' · 4 · prototipo solo: «Elegir C» se guarda con el id del prototipo');
     ok(await p.isVisible('.sap-elige.no'), nom + ' · 4 · prototipo solo: queda «Deshacer»');
     ok(!p.errs.length, nom + ' · 5 · sin errores (prototipo solo con A · B · C)'); await p.close();
+    /* Una prueba sin archivo ni pasos con visual se hace EN LA APP (diseño A de Juan, 7-dic-2026, #1414): no carga prototipo;
+       la pantalla explica los pasos con la roca viva arriba e «Ir a probarlo». Antes esperaba el teléfono de .sap-sola. */
     p = await abre('nada');
-    grande(await medir(p), 'sin archivo');
-    ok(await sinMicArriba(p) && await p.isVisible('.sap-sola'), nom + ' · 3 · sin archivo: el teléfono con la roca, sin micrófono arriba');
+    const ea = await p.evaluate(() => { const s = document.querySelector('.sap'), v = document.querySelector('.sap-appv'), h = document.querySelector('.sap-appv [data-sa-hueco]'), pie = document.querySelector('.sap-apie');
+      const rv = v && v.getBoundingClientRect(); return { app: !!(s && s.classList.contains('app')), ve: !!(rv && rv.width > 0 && rv.height > 0), roca: !!(h && h.getBoundingClientRect().width >= 100), ir: !!(pie && /Ir a probarlo/.test(pie.textContent)), esc: document.querySelector('.sap-esc') ? getComputedStyle(document.querySelector('.sap-esc')).display : 'none' }; });
+    ok(ea.app && ea.ve && ea.roca && ea.ir && ea.esc === 'none', nom + ' · 1 · sin archivo: la prueba es en la app, sin prototipo: los pasos, la roca arriba e «Ir a probarlo» (' + JSON.stringify(ea) + ')');
+    ok(await sinMicArriba(p), nom + ' · 3 · sin archivo: arriba no hay micrófono, solo «Más»');
+    ok(!p.errs.length, nom + ' · 5 · sin errores (prueba en la app)');
     await p.close();
     /* El micrófono grabando: el sonido de inicio, el cuadrado y el movimiento con la voz (micrófono falso de Chromium) */
     p = await abre('nada'); const sonidos = [];
@@ -299,7 +305,8 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
         const c = { x: r.left + r.width / 2, y: r.top + r.height / 2 }, e = document.elementFromPoint(c.x, c.y), ea = document.elementFromPoint(at.left + at.width / 2, at.top + at.height / 2), h = hu && hu.getBoundingClientRect();
         return { x: c.x, y: c.y, w: r.width, vis: getComputedStyle(st).visibility, arriba: !!(e && e.closest(s)), atras: !!(ea && ea.closest('.sap-atras')), lejos: h ? Math.hypot(h.left + h.width / 2 - c.x, h.top + h.height / 2 - c.y) : 1e9,
           tapaAtras: !(r.right <= at.left || r.left >= at.right || r.bottom <= at.top || r.top >= at.bottom), lugar: SANav.tapada().lugar }; }, ROCA);
-      let rc = await roca();
+      let rc = await roca();   // la roca llega a su hueco con su resorte: se le da hasta 2 s para asentarse (antes se medía en pleno viaje)
+      for (let i = 0; i < 20 && !(rc.lejos < 6 && rc.lugar === 'hueco'); i++) { await p.waitForTimeout(100); rc = await roca(); }
       ok(rc.vis === 'visible' && rc.arriba && rc.lejos < 6 && rc.lugar === 'hueco', nom + ' · 7 · la roca de verdad se ve en su hueco de la prueba, encima (' + JSON.stringify(rc) + ')');
       ok(rc.atras && !rc.tapaAtras, nom + ' · 7 · la roca no tapa Atrás ni le roba el toque (' + JSON.stringify(rc) + ')');
       const anchos = []; await p.evaluate(() => { window.__suena = 0; window.__habla = 0; const vf = SANav.vozFuera; SANav.vozFuera = function (v) { if (v > 0 && !window.__habla) window.__habla = performance.now(); return vf.apply(this, arguments); };
@@ -319,7 +326,11 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
       rc = await arrastra(30, 30);
       ok(!rc.tapaAtras && rc.atras, nom + ' · 7 · soltada sobre Atrás, la roca no se queda encima (' + JSON.stringify(rc) + ')');
       await p.click('.sap-atras'); await p.waitForTimeout(700);
-      const fuera = await p.evaluate(() => ({ clase: document.documentElement.classList.contains('sap-tapa'), sap: !!document.querySelector('.sap'), fisica: window.AlmaFisica ? window.AlmaFisica.estado().corre : null, roca: SANav.tapada(), hueco: document.getElementById('sa-nav-root').classList.contains('san-hueco') }));
+      const afuera = () => p.evaluate(() => ({ clase: document.documentElement.classList.contains('sap-tapa'), sap: !!document.querySelector('.sap'), fisica: window.AlmaFisica ? window.AlmaFisica.estado().corre : null, roca: SANav.tapada(), hueco: document.getElementById('sa-nav-root').classList.contains('san-hueco') }));
+      /* Al irse la hoja, la roca se queda encima un momento mientras se desvanece (TP_GRACIA de js/sa-nav.js) y luego viaja a su
+         lugar: se le dan hasta 3 s. A los 700 ms todavía está de paso (on, hoja), y eso no es una falla. */
+      let fuera = await afuera();
+      for (let i = 0; i < 23 && (fuera.roca.on || fuera.hueco || fuera.roca.lugar !== null); i++) { await p.waitForTimeout(100); fuera = await afuera(); }
       ok(!fuera.clase && !fuera.sap && fuera.fisica !== false, nom + ' · 7 · al salir de la prueba el inicio vuelve a verse y a moverse (' + JSON.stringify(fuera) + ')');
       ok(!fuera.roca.on && !fuera.hueco && fuera.roca.lugar === null, nom + ' · 7 · al salir, la roca deja el hueco y vuelve a su lugar (' + JSON.stringify(fuera) + ')');
       ok(!errs.length, nom + ' · 7 · sin errores (' + errs.slice(0, 2).join(' · ') + ')');

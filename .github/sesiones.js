@@ -100,6 +100,9 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   c.sesEntregar_(s2, 'ipad', t0 + 6); c.sesResultado_(s2, 'ipad', { id: e4.id, ok: false, necesita_permiso: true, que: 'Tocar «Eliminar»' }, t0 + 7);
   ok(!c.sesPedirPermiso_(s2, 'navegador', t0 + 8, { que: 'Pagar la reserva', anuncio: 'Hotel', nuevas: 1 }).ok, 'pedir_permiso nunca sirve para pagar');
   ok(c.sesPedirPermiso_(s2, 'navegador', t0 + 8, { que: 'Borrar las fotos viejas', anuncio: 'Apartamento {nombre}', borrar: 17, nuevas: 17 }).ok, 'pedir permiso con las nuevas ya subidas');
+  const pm = c.sesPedirPermiso_(s2, 'navegador', t0 + 8, { que: 'Borrar las fotos viejas con error', anuncio: 'Apartamento {nombre}', borrar: 3, nuevas: 1 });
+  ok(!pm.ok && /su nueva ya está publicada/.test(pm.error), 'reemplazo uno por uno: no se borran más viejas que nuevas ya publicadas');
+  ok(/misma posición y con el mismo pie de foto/.test(LANZAR), 'el Navegador reemplaza por escena, en la misma posición y con el mismo pie; las demás no se tocan');
   c.sesPermiso_(s2, 'navegador', t0 + 9, true);
   c.sesEncolar_(s2, t0 + 10, 'navegador', c.sesValidarPaso_('navegador', 'tocar', { numero: 9 }).paso);
   ok(s2.roles.navegador.paso.datos.confirmado === true, 'con el sí de Juan, el Hub pone confirmado en ese anuncio');
@@ -183,9 +186,45 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   ok(c.sesionesApi_({ email: 'otro@ejemplo.test' }, { op: 'latido', aparato: 'iphone' }).ok === false, 'solo el administrador principal usa las sesiones');
 }
 
+/* 7. El respaldo en Safari (R3, spec T8): solo sin app; cada pestaña con su rol; su llave propia */
+{
+  const c = caja(), LL = 'llave-de-prueba-larga-0123456789';
+  c._props.SESIONES_SAFARI_LLAVE = LL;
+  const saf = (rol, extra) => c.sesSafariApi_(Object.assign({ sesionesSafari: 1, llave: LL, rol, op: 'latido', seguro: true, version: 's1' }, extra || {}));
+  ok(c.sesSafariApi_({ sesionesSafari: 1, llave: 'otra-llave-cualquiera-000', rol: 'navegador', op: 'latido' }).ok === false, 'sin la llave de Sesiones en Safari no hace nada');
+  ok(saf('coordinador').ok === false && saf('navegador', { op: 'permiso', si: true }).ok === false, 'el Coordinador no tiene pestaña y el permiso para borrar no se da desde Safari');
+  ok(c.sesionesApi_(SES_OBJ, { op: 'latido', aparato: 'safari' }).ok === false, 'la app no se hace pasar por Safari');
+  const s0 = saf('navegador');
+  ok(s0.ok && s0.turno === 'safari' && s0.tuyo, 'sin ninguna app abierta, el turno es del Safari');
+  c.cuatroLanzarPedido_(PRINCIPAL, 'Subir las fotos de prueba', 'chat');
+  c.cuatroCon_(c.CUATRO_PROP_, (e, ahora) => c.cuatroAsignar_(e, ahora, 'navegador', 'Subir las fotos de prueba al anuncio'));
+  c.cuatroCon_(c.CUATRO_PROP_, (e, ahora) => c.cuatroAsignar_(e, ahora, 'buscador', 'Bajar las fotos de prueba'));
+  const P = { paso: 'Abrir la carpeta de las fotos de prueba', porque: 'Para bajar las fotos de prueba', progreso: 10, nota: 'Al volver bajo las fotos una por una' };
+  const rb = c.cuatroLUsar_(PRINCIPAL, 'buscador', 'pestana', Object.assign({ accion: 'abrir', url: 'https://drive.example.com/carpeta/1' }, P), 0, 0);
+  ok(rb.fin === true, 'con solo el Safari latiendo, la pestaña acepta el paso');
+  ok(saf('navegador').pasos.length === 0, 'la pestaña del Navegador no recibe el paso del Buscador');
+  const sb = saf('buscador');
+  ok(sb.pasos.length === 1 && sb.pasos[0].rol === 'buscador' && sb.pasos[0].accion === 'abrir', 'la pestaña del Buscador recibe solo su paso');
+  const rs = c.sesSafariApi_({ sesionesSafari: 1, llave: LL, rol: 'buscador', op: 'resultado', id: sb.pasos[0].id, ok: true, titulo: 'Fotos nuevas', url: 'https://drive.example.com/carpeta/1' });
+  ok(rs.ok && c.cuatroCon_(c.CUATRO_PROP_, () => ({})).estado.agentes.buscador.estado === 'trabajando', 'su resultado despierta al Buscador, igual que en la app');
+  const vs = c.sesionesApi_(SES_OBJ, { op: 'ver' }).vista;
+  ok(vs.safari === true && vs.agentes[1].safari === true && vs.agentes[1].ultimo && vs.agentes[1].ultimo.ok === true, 'la vista dice qué pestañas de Safari laten y el último resultado de cada uno');
+  // Llega la app: gana en el siguiente paso seguro
+  const la = c.sesionesApi_(SES_OBJ, { op: 'latido', aparato: 'iphone', seguro: true, version: '1' });
+  ok(la.turno === 'iphone' && la.tuyo, 'cuando la app late, el turno vuelve a la app (la app siempre gana)');
+  ok(saf('navegador').tuyo === false, 'y el Safari deja de recibir pasos');
+  // Una pestaña de Safari que no está al frente: su paso vence con el porqué
+  const c2 = caja(); c2._props.SESIONES_SAFARI_LLAVE = LL;
+  c2.sesSafariApi_({ sesionesSafari: 1, llave: LL, rol: 'buscador', op: 'latido', seguro: true });
+  const s2 = c2.sesLeer_(); c2.sesEncolar_(s2, 1000, 'navegador', { accion: 'leer', datos: {} }, 'ref-1');
+  const v2 = c2.sesVencidos_(s2, c2.sesLatidos_(), 1000 + 301000);
+  ok(v2.length === 1 && /al frente/.test(v2[0].error), 'en Safari, el paso de una pestaña que no está al frente vence con el porqué (iOS duerme las de atrás)');
+}
+
 /* 6. Estático */
 {
   const cod = leer('Código.js');
+  ok(/if \(body\.sesionesSafari && !body\.hub\) \{[^\n]*sesSafariApi_\(body\)/.test(cod), 'ruta de las pestañas de Safari (llave propia) en Código.js');
   ok(/case 'sesiones': return json_\(sesionesApi_\(ses, body\)\)/.test(cod) && /case 'sesiones_estado': case 'sesiones_probar': case 'sesiones_seco': return json_\(sesionesRobot_\(body\)\)/.test(cod), 'rutas: la acción de la app y las del robot en Código.js');
   const usar = LANZAR.slice(LANZAR.indexOf('function cuatroLUsar_'), LANZAR.indexOf('function cuatroLAccion_'));
   ok(usar.indexOf('cuatroPaso_(') >= 0 && usar.indexOf('cuatroPaso_(') < usar.indexOf('cuatroLAccion_('), 'cuatroPaso_ (bandera, topes y foco) corre antes de cada paso de la pestaña');

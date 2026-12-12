@@ -5,6 +5,6 @@
 - [x] R1 · T4 [H3 H6] Pantalla privada «Te toca a ti» con aviso y «Listo» (op listo).
 - [x] R1 · T7 [H8] Bandeja del aparato (descargar, bandeja, adjuntar) y pedir_permiso con el «Sí» de Juan.
 - [x] R2 · T5 [H4] La vista: iPad mosaico 2 × 2, iPhone tarjetas tipo selector de apps, historial de 5 por agente y su color (banco en Alma › Pruebas antes).
-- [ ] R3 · T8 [H9] El respaldo en Safari igual que la app: página «Los 4 en Safari» con la misma vista, aparato «safari» en el turno (solo si ninguna app late), una pestaña de Safari por agente con el userscript del Departamento de Navegación y los mismos pasos (bajar y adjuntar incluidos) · prueba: .github/sesiones.js (turno con safari) · Cómo probarlo: con la app cerrada, abre alma/los4.html en Safari y toca la tarjeta del Navegador; debería abrirse su pestaña y correr el paso de prueba de sesiones_probar.
+- [x] R3 · T8 [H9] El respaldo en Safari igual que la app: página «Los 4 en Safari» con la misma vista, aparato «safari» en el turno (solo si ninguna app late), una pestaña de Safari por agente con el userscript del Departamento de Navegación y los mismos pasos (bajar y adjuntar incluidos) · prueba: .github/sesiones.js (turno con safari) · Cómo probarlo: con la app cerrada, abre alma/los4.html en Safari y toca la tarjeta del Navegador; debería abrirse su pestaña y correr el paso de prueba de sesiones_probar.
 - [ ] T6 [H7] Lo del teléfono: web, API o Atajos (después).
 - [ ] Push «Abre Alma para que los 4 sigan» con la app cerrada en los dos aparatos (niebla 2; después).

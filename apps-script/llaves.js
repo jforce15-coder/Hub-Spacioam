@@ -18,6 +18,7 @@ var LLAVES_PERMITIDAS_ = [
   { nombre: 'CASA_PUENTE_TOKEN', para: 'Casa: la llave del puente de la casa (la misma que casa-puente-token en Secret Manager)' },   // #1132 (casa.js)
   { nombre: 'NAVEGACION_URL', para: 'Departamento de Navegación: la dirección de su app web (empieza con https://script.google.com/macros/s/ y termina en /exec)' },   // 7-dic-2026 (navegacion.js)
   { nombre: 'NAVEGACION_LLAVE', para: 'Departamento de Navegación: la clave «alma» de su centro (la muestra verClaves() en ese proyecto)' },   // 7-dic-2026 (navegacion.js)
+  { nombre: 'SESIONES_SAFARI_LLAVE', para: 'Los 4 en Safari: una llave larga que tú inventas (mínimo 16 letras); pégala también una vez en el userscript del Safari (pestaña «Los 4»)' },   // 12-dic-2026 (sesiones.js R3)
   { nombre: 'CLOUDFLARE_KV_TOKEN', para: 'Publicar páginas: un token de API de Cloudflare con permiso «Workers KV Storage: Edit»; con él, lo que se une en GitHub sale solo en hub.spacioam.com' },   // 6-dic-2026 (publicarkv.js)
   { nombre: 'KINDLE_EMAIL', para: 'Lectura de la semana por correo a Amazon (solo con LECTURA_CORREO = si; de fábrica no va): el correo de Send-to-Kindle de tu Kindle (termina en @kindle.com)' }   // T6 (lectura.js)
 ];

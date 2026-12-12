@@ -27,12 +27,21 @@
    confirmado lo pone el Hub, nunca el agente. Los pagos nunca: se detienen en «Aprobar pago».
    Seguridad (revisor-seguridad): solo el administrador principal (cuatroPrincipal_); ninguna cookie, contraseña, código
    ni tarjeta pasa por aquí; la bitácora guarda el sitio (no la dirección completa) y nunca texto de páginas ni lo escrito.
-   Check con dobles: .github/sesiones.js. */
+   Check con dobles: .github/sesiones.js.
+
+   El respaldo en Safari (R3, spec T8; Juan, 12-dic-2026: «el Safari es el respaldo y tiene que hacer exactamente lo mismo
+   que la app»). Con ninguna app latiendo, el turno pasa al aparato «safari»: cada pestaña de Safari que maneja el userscript
+   del Departamento de Navegación (repo navegador, modo «Los 4») late con SU rol y recibe solo los pasos de ese rol (la misma
+   lista cerrada). Habla con el Hub con la llave de «Sesiones en Safari» (Ajustes › Llaves, SESIONES_SAFARI_LLAVE), nunca con
+   la sesión de Juan. La vista para Safari es alma/los4.html (la misma de la app, con el estado en vez de la página en vivo:
+   la web no deja meter Airbnb ni Google en un iframe ni manejar otra página de otro sitio). Límite de iOS: Safari duerme las
+   pestañas de atrás; trabaja la pestaña del agente que está al frente y las otras esperan (la vista lo dice). */
 
 var SES_PROP_ = 'SESIONES_ESTADO', SES_HOJA_ = 'ALMA_SESIONES';
 var SES_CAB_ = ['ts', 'rol', 'aparato', 'tipo', 'paso', 'resultado'];
-var SES_APARATOS_ = ['ipad', 'iphone'];
-var SES_NOMBRE_AP_ = { ipad: 'iPad', iphone: 'iPhone' };
+var SES_APARATOS_ = ['ipad', 'iphone', 'safari'];
+var SES_NOMBRE_AP_ = { ipad: 'iPad', iphone: 'iPhone', safari: 'Safari' };
+var SES_SAFARI_PROP_ = 'SESIONES_SAFARI_LLAVE';   // la llave de las pestañas de Safari (Ajustes › Llaves; nunca en el repo)
 var SES_PASOS_ = ['abrir', 'leer', 'tocar', 'escribir', 'bajar', 'esperar', 'atras', 'enlaces', 'descargar', 'adjuntar', 'bandeja'];
 var SES_LEE_ = ['abrir', 'leer', 'bajar', 'esperar', 'atras', 'enlaces', 'bandeja'];   // lo que solo mira
 /* Quién tiene pestaña y qué puede hacer en ella. El Coordinador reparte (no navega); el Revisor solo mira. */
@@ -125,7 +134,9 @@ function sesOcupado_(s) { return SES_ROLES_.some(function (k) { var r = s.roles[
    s.turno y devuelve la fila de la bitácora si cambió. Juan, 12-dic-2026 (tinta): iPad conectado → iPad; si no, iPhone. */
 function sesTurno_(s, lat, ahora, activos) {
   var t = s.turno, ipad = sesLate_(lat, 'ipad', ahora), iphone = sesLate_(lat, 'iphone', ahora, SES_SUELTA_S_);
-  var quiere = ipad ? 'ipad' : iphone ? 'iphone' : '';
+  /* El Safari (R3) solo trabaja si ninguna app late: la app siempre gana. */
+  var safari = sesLate_(lat, 'safari', ahora, SES_SUELTA_S_);
+  var quiere = ipad ? 'ipad' : iphone ? 'iphone' : safari ? 'safari' : '';
   var cambiar = function (a, porque) {
     var de = t.aparato; t.aparato = a; t.desde = ahora; t.pendiente = ''; t.porque = porque;
     /* El paso entregado al que se fue vuelve a la cola: el otro sigue desde el último paso guardado. */
@@ -148,10 +159,11 @@ function sesTurno_(s, lat, ahora, activos) {
 
 /* Los pasos para este aparato (solo si tiene el turno): se marcan entregados. Lo entregado sin resultado en
    SES_ENTREGADO_S_ se vuelve a dar (la app pudo cerrarse a la mitad). */
-function sesEntregar_(s, ap, ahora) {
+function sesEntregar_(s, ap, ahora, roles) {
   if (s.turno.aparato !== ap) return [];
   var out = [];
   SES_ROLES_.forEach(function (k) {
+    if (roles && roles.indexOf(k) < 0) return;   // una pestaña de Safari recibe solo los pasos de su rol
     var p = s.roles[k].paso; if (!p) return;
     if (p.a === ap && ahora - Number(p.te || 0) < SES_ENTREGADO_S_ * 1000) return;
     p.a = ap; p.te = ahora;
@@ -163,10 +175,14 @@ function sesEntregar_(s, ap, ahora) {
    con el error (y usa el respaldo: el Safari del Departamento de Navegación o la búsqueda web). */
 function sesVencidos_(s, lat, ahora) {
   var nadie = !SES_APARATOS_.some(function (a) { return sesLate_(lat, a, ahora, SES_SUELTA_S_); }), out = [];
+  var enSafari = s.turno.aparato === 'safari', alFrente = sesSafariRoles_(lat, ahora);
   SES_ROLES_.forEach(function (k) {
     var p = s.roles[k].paso; if (!p) return;
-    if (nadie && ahora - Number(p.ts || 0) >= SES_SIN_APARATO_S_ * 1000) {
-      out.push({ rol: k, ref: p.ref, error: 'Ninguna app de Alma estuvo abierta en ' + Math.round(SES_SIN_APARATO_S_ / 60) + ' min: el paso no corrió. Usa el respaldo o duerme hasta que Juan abra la app.' });
+    /* En Safari, la pestaña de ese agente tiene que estar al frente (iOS duerme las de atrás). */
+    var sinPestana = enSafari && alFrente.indexOf(k) < 0;
+    if ((nadie || sinPestana) && ahora - Number(p.ts || 0) >= SES_SIN_APARATO_S_ * 1000) {
+      out.push({ rol: k, ref: p.ref, error: nadie ? 'Ninguna app de Alma ni pestaña de Safari estuvo abierta en ' + Math.round(SES_SIN_APARATO_S_ / 60) + ' min: el paso no corrió. Usa el respaldo o duerme hasta que Juan abra la app.'
+        : 'Tu pestaña de Safari no estuvo al frente en ' + Math.round(SES_SIN_APARATO_S_ / 60) + ' min (iOS duerme las de atrás): el paso no corrió. Entrega lo que tienes o duerme hasta que Juan la abra en Los 4 en Safari.' });
       s.roles[k].paso = null;
     }
   });
@@ -248,6 +264,9 @@ function sesPedirPermiso_(s, rol, ahora, p) {
   if (que.length < 5 || anuncio.length < 3) return { ok: false, error: 'Falta qué vas a hacer y en qué anuncio o página.' };
   if (/\b(pag|compr|cobr)/i.test(que)) return { ok: false, error: 'Un pago no es un permiso: llegue_al_pago (Aprobar pago).' };
   if (/borr|elimin|quit|delete|remove/i.test(que) && !(nuevas > 0)) return { ok: false, error: 'Antes de borrar, comprueba que las nuevas quedaron subidas (cuántas nuevas hay ya en el anuncio).' };
+  /* Reemplazo uno por uno (Juan, 12-dic-2026): cada vieja se borra solo cuando su corregida ya está publicada; nunca más
+     viejas que nuevas. */
+  if (/borr|elimin|quit|delete|remove/i.test(que) && borrar > nuevas) return { ok: false, error: 'Cada foto vieja se borra solo cuando su nueva ya está publicada: hay ' + nuevas + ' nuevas y quieres borrar ' + borrar + '. Sube y comprueba las que faltan, o borra solo las que ya tienen su nueva.' };
   var alcance = sesAlcance_(R.url); if (!alcance) return { ok: false, error: 'Tu pestaña no tiene una página abierta: abre el anuncio primero.' };
   R.pide = { que: que, anuncio: anuncio, borrar: borrar, nuevas: nuevas, alcance: alcance, ts: ahora };
   var aviso = que + ' en ' + anuncio + (borrar ? ': se borran ' + borrar : '') + (nuevas ? (borrar ? ' y ' : ': ') + 'ya quedaron ' + nuevas + ' nuevas' : '') + '. ¿Sigo?';
@@ -267,13 +286,15 @@ function sesPermiso_(s, rol, ahora, si) {
 function sesVista_(s, ce, lat, ahora) {
   var t = s.turno;
   var trabajando = t.aparato ? 'Trabajando en el ' + SES_NOMBRE_AP_[t.aparato] + (t.pendiente ? ' · pasando al ' + SES_NOMBRE_AP_[t.pendiente] + ' en el siguiente paso seguro' : '') : 'Ningún aparato con la app abierta';
+  var alFrente = sesSafariRoles_(lat, ahora);   // R3: las pestañas de Safari que laten (las de atrás duermen)
   var ag = SES_ROLES_.map(function (k) {
     var R = s.roles[k], a = ce && ce.agentes ? ce.agentes[k] || {} : {}, rr = typeof cuatroRol_ === 'function' ? cuatroRol_(k) || {} : {};
     return { rol: k, nombre: rr.nombre || k, color: rr.color || '', estado: a.estado || 'libre', progreso: Number(a.progreso) || 0, paso: a.paso || '', espera: a.espera ? a.espera.que : '',
       url: R.url, sitio: sesSitio_(R.url), titulo: R.titulo, aparato: R.aparato, hist: R.hist.slice().reverse(), pausa: R.pausa ? { motivo: R.pausa.motivo, sitio: R.pausa.sitio, aviso: SES_MOTIVOS_[R.pausa.motivo] + ' ' + (R.pausa.sitio || 'la página') } : null,
-      pide: R.pide ? { que: R.pide.que, anuncio: R.pide.anuncio, borrar: R.pide.borrar, nuevas: R.pide.nuevas } : null, corriendo: !!R.paso, pestana: (SES_ROL_PASOS_[k] || []).length > 0 };
+      pide: R.pide ? { que: R.pide.que, anuncio: R.pide.anuncio, borrar: R.pide.borrar, nuevas: R.pide.nuevas } : null, corriendo: !!R.paso, pestana: (SES_ROL_PASOS_[k] || []).length > 0,
+      ultimo: R.ultimo ? { paso: R.ultimo.paso, ok: R.ultimo.ok, ts: R.ultimo.ts } : null, safari: alFrente.indexOf(k) >= 0 };
   });
-  return { turno: t.aparato, pendiente: t.pendiente, trabajando: trabajando, ipad: sesLate_(lat, 'ipad', ahora), iphone: sesLate_(lat, 'iphone', ahora, SES_SUELTA_S_), agentes: ag };
+  return { turno: t.aparato, pendiente: t.pendiente, trabajando: trabajando, ipad: sesLate_(lat, 'ipad', ahora), iphone: sesLate_(lat, 'iphone', ahora, SES_SUELTA_S_), safari: sesLate_(lat, 'safari', ahora, SES_SUELTA_S_), agentes: ag };
 }
 
 /* ── Lo de afuera: propiedad, caché, hoja ── */
@@ -347,7 +368,7 @@ function sesHerramienta_(rol, inp) {
   var v = sesValidarPaso_(rol, inp.accion, inp); if (!v.ok) return v;
   var lat = sesLatidos_(), ahora = Date.now();
   if (!SES_APARATOS_.some(function (a) { return sesLate_(lat, a, ahora, SES_SUELTA_S_); }))
-    return { ok: false, sin_aparato: true, error: 'Ninguna app de Alma está abierta ahora (iPad ni iPhone): ' + (rol === 'navegador' ? 'usa safari (respaldo).' : rol === 'buscador' ? 'usa web_search.' : 'entrega lo que tienes.') };
+    return { ok: false, sin_aparato: true, error: 'Ninguna app de Alma ni pestaña de Safari está abierta ahora: ' + (rol === 'navegador' ? 'usa safari (respaldo).' : rol === 'buscador' ? 'usa web_search.' : 'entrega lo que tienes.') };
   var r = sesCon_(function (s, t) { var e = sesEncolar_(s, t, rol, v.paso); if (e.ok) sesHist_(s, rol, inp.paso || sesPasoCorto_(v.paso), t, 'pestana'); return e; });
   if (r.ok) sesBitacora_([sesFila_(r.ahora, rol, r.s.turno.aparato, 'paso', sesPasoCorto_(v.paso), 'en cola')]);
   return { ok: r.ok, id: r.id, error: r.error };
@@ -383,18 +404,63 @@ function sesionesApi_(ses, b) {
   b = b || {};
   var adm = typeof cuatroPrincipal_ === 'function' ? cuatroPrincipal_(ses) : null;
   if (!adm) return { ok: false, error: 'Las sesiones de los 4 son solo del administrador principal.' };
+  if (String(b.aparato || '') === 'safari') return { ok: false, error: 'El Safari habla con su llave (sesionesSafari).' };
+  return sesOp_(adm, b, '');
+}
+
+/* Las pestañas de Safari (R3): doPost { sesionesSafari: 1, llave, rol, op: latido | resultado | listo, … }. Sin la llave
+   de «Sesiones en Safari» (SESIONES_SAFARI_LLAVE) no hace nada; nunca la devuelve. Cada pestaña dice de qué rol es y solo
+   recibe los pasos de ese rol. El permiso para borrar no se da desde aquí: solo Juan, con su sesión (app o los4.html). */
+function sesSafariApi_(b) {
+  b = b || {};
+  var llave = ''; try { llave = String(PropertiesService.getScriptProperties().getProperty(SES_SAFARI_PROP_) || '').trim(); } catch (e) {}
+  if (llave.length < 16) return { ok: false, error: 'Falta la llave de Sesiones en Safari: guárdala en Ajustes › Llaves (' + SES_SAFARI_PROP_ + ').' };
+  if (!sesLlaveIgual_(String(b.llave || ''), llave)) return { ok: false, error: 'llave incorrecta' };
+  var rol = String(b.rol || '');
+  if (SES_ROLES_.indexOf(rol) < 0 || !(SES_ROL_PASOS_[rol] || []).length) return { ok: false, error: 'rol: buscador, navegador o revisor' };
+  var op = String(b.op || 'ver');
+  if (['latido', 'resultado', 'listo', 'ver'].indexOf(op) < 0) return { ok: false, error: 'op: latido, resultado, listo o ver' };
+  var adm = typeof agPrincipal_ === 'function' ? agPrincipal_() : null;
+  var c = {}; Object.keys(b).forEach(function (k) { if (k !== 'llave') c[k] = b[k]; });
+  c.aparato = 'safari';
+  return sesOp_(adm, c, rol);
+}
+/* Compara sin cortar en la primera letra distinta (no deja adivinar la llave por el tiempo). */
+function sesLlaveIgual_(a, b) {
+  a = String(a || ''); b = String(b || ''); var d = a.length ^ b.length;
+  for (var i = 0; i < Math.max(a.length, b.length); i++) d |= (a.charCodeAt(i % (a.length || 1)) || 0) ^ (b.charCodeAt(i % (b.length || 1)) || 0);
+  return d === 0 && a.length > 0;
+}
+/* El latido de una pestaña de Safari: un solo latido «safari» con la hora de cada rol (la caché, 120 s). */
+function sesLatidoSafari_(c, rol, ahora, b) {
+  var x = null; try { x = JSON.parse(c.get('ses_lat_safari') || 'null'); } catch (e) {}
+  x = x && typeof x === 'object' ? x : { roles: {} }; x.roles = x.roles || {};
+  x.roles[rol] = ahora; x.ts = ahora; x.v = sesCorta_(b.version, 20); x.seguro = b.seguro === true; x.bandeja = Math.max(0, Math.round(Number(b.bandeja) || 0));
+  return x;
+}
+/* Los roles de Safari con su pestaña al frente (latió hace poco): iOS duerme las pestañas de atrás. */
+function sesSafariRoles_(lat, ahora) {
+  var x = lat && lat.safari, out = [];
+  if (!x || !x.roles) return out;
+  Object.keys(x.roles).forEach(function (k) { if (ahora - Number(x.roles[k] || 0) < SES_SUELTA_S_ * 1000) out.push(k); });
+  return out;
+}
+
+/* Lo que hacen la app y las pestañas de Safari. adm: el principal (para los avisos); rolSafari: el rol de la pestaña de
+   Safari que llama ('' si es la app). */
+function sesOp_(adm, b, rolSafari) {
   var op = String(b.op || 'ver'), ap = SES_APARATOS_.indexOf(String(b.aparato || '')) >= 0 ? String(b.aparato) : '';
   var ce = sesCuatroEstado_(), activos = sesActivos_(ce), filas = [];
   if (op === 'latido') {
     if (!ap) return { ok: false, error: 'aparato: ipad o iphone' };
     var c = CacheService.getScriptCache(), ahora0 = Date.now();
-    try { c.put('ses_lat_' + ap, JSON.stringify({ ts: ahora0, v: sesCorta_(b.version, 20), seguro: b.seguro === true, bandeja: Math.max(0, Math.round(Number(b.bandeja) || 0)) }), 120); } catch (e) {}
-    var lat = sesLatidos_(), s0 = sesLeer_(), copia = JSON.parse(JSON.stringify(s0));
+    try { c.put('ses_lat_' + ap, JSON.stringify(rolSafari ? sesLatidoSafari_(c, rolSafari, ahora0, b) : { ts: ahora0, v: sesCorta_(b.version, 20), seguro: b.seguro === true, bandeja: Math.max(0, Math.round(Number(b.bandeja) || 0)) }), 120); } catch (e) {}
+    var lat = sesLatidos_(), s0 = sesLeer_(), copia = JSON.parse(JSON.stringify(s0)), solo = rolSafari ? [rolSafari] : null;
     /* Sin el candado si no hay nada que hacer (late cada pocos segundos): solo se toma si cambia el turno o hay pasos. */
-    var cambia = sesTurno_(copia, lat, ahora0, activos), hay = sesEntregar_(copia, ap, ahora0).length > 0;
+    var cambia = sesTurno_(copia, lat, ahora0, activos), hay = sesEntregar_(copia, ap, ahora0, solo).length > 0;
     var s = s0, pasos = [], cambio = null;
     if (cambia || hay || JSON.stringify(copia.turno) !== JSON.stringify(s0.turno)) {
-      var rr = sesCon_(function (x, t) { cambio = sesTurno_(x, lat, t, activos); pasos = sesEntregar_(x, ap, t); return {}; });
+      var rr = sesCon_(function (x, t) { cambio = sesTurno_(x, lat, t, activos); pasos = sesEntregar_(x, ap, t, solo); return {}; });
       s = rr.s;
       if (cambio) filas.push(sesFila_(rr.ahora, '', cambio.a, 'turno', (cambio.de ? SES_NOMBRE_AP_[cambio.de] : '—') + ' → ' + SES_NOMBRE_AP_[cambio.a], cambio.porque));
       pasos.forEach(function (p) { filas.push(sesFila_(rr.ahora, p.rol, ap, 'entregado', sesPasoCorto_(p), '')); });
@@ -413,8 +479,8 @@ function sesionesApi_(ses, b) {
     } else sesDespertar_('pagina', res.ref, res.dato);
     return { ok: true, privada: !!res.privada };
   }
-  if (op === 'listo' || op === 'permiso') {
-    var rol = SES_ROLES_.indexOf(String(b.rol || '')) >= 0 ? String(b.rol) : '';
+  if (op === 'listo' || (op === 'permiso' && !rolSafari)) {
+    var rol = rolSafari || (SES_ROLES_.indexOf(String(b.rol || '')) >= 0 ? String(b.rol) : '');
     if (!rol) return { ok: false, error: 'rol: ' + SES_ROLES_.join(', ') };
     var x2 = sesCon_(function (x, t) { return op === 'listo' ? sesListo_(x, rol, t) : sesPermiso_(x, rol, t, b.si === true); });
     if (!x2.ok) return { ok: false, error: x2.error };
@@ -423,6 +489,7 @@ function sesionesApi_(ses, b) {
     else sesDespertar_('aprobacion', 'permiso-' + rol, { permiso: x2.si, que: x2.pedido.que, nota: x2.si ? 'Juan dijo sí para este anuncio por ' + SES_PERMISO_MIN_ + ' min: vuelve a tocar (el Hub pone el permiso).' : 'Juan dijo que no: no lo hagas y entrega lo que tienes.' });
     return { ok: true, vista: sesVista_(x2.s, sesCuatroEstado_(), sesLatidos_(), Date.now()) };
   }
+  if (op === 'permiso') return { ok: false, error: 'El permiso lo da Juan con su sesión (la app o Los 4 en Safari).' };
   return { ok: true, vista: sesVista_(sesLeer_(), ce, sesLatidos_(), Date.now()) };
 }
 

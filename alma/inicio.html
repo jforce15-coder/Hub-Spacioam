@@ -4807,10 +4807,10 @@ window.SAPulso = {
   toque($("b-c4-hora"), function () { hacer({ una_hora_mas: 1 }, "Sumando una hora…"); });
   toque($("b-c4-apagar"), function () { hacer({ apagar: 1 }, "Apagando…"); });
   toque($("b-c4-guardar"), guardar);
-  /* Sus pestañas (sesiones.js): en Alma App, la pantalla nativa de las cuatro (iPad mosaico, iPhone tarjetas). */
+  /* Sus pestañas (sesiones.js): en Alma App, la pantalla nativa de las cuatro (iPad mosaico, iPhone tarjetas); en Safari, alma/los4.html. */
   toque($("b-c4-sesiones"), function () {
     if (window.webkit && webkit.messageHandlers && webkit.messageHandlers.alma) { try { webkit.messageHandlers.alma.postMessage({ accion: "sesiones" }); } catch (e) {} return; }
-    nota("Las pestañas de Los 4 viven en Alma App: ábrelas desde ahí.", false);
+    location.href = "los4.html";   // sin la app: el respaldo, Los 4 en Safari (R3)
   });
   toque($("b-c4-fabrica"), function () { C4.cambio = false; hacer({ guardar: { fabrica: true } }, "Volviendo a los de fábrica…"); });
   $("i-c4-loca").onchange = function () { hacer({ hora_loca: this.checked ? "encender" : "apagar" }, this.checked ? "Encendiendo Hora loca…" : "Apagando Hora loca…"); };

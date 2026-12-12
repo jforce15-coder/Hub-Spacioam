@@ -6453,6 +6453,8 @@ function dsBotApi_(body) {
       case 'memoria_ver': return json_(Object.assign({ ok: true }, memoriaVer_(String(body.propiedad || ''))));
       case 'direccion_revisar': return json_(direccionRevisar_());   // anuncios con el pin o la dirección mal, por edificio; solo lectura (direccion.js)
       case 'distancia': return json_(distanciaCalcular_(String(body.propiedad || ''), String(body.destino || '')));
+      case 'agentes_propuestas': return json_(agRobotPropuestas_(body));   // lo que espera el sí de Juan, con su herramienta y entrada, para revisar si sigue vigente; solo lectura (agentes.js)
+      case 'agentes_descartar': return json_(agRobotDescartar_(body));   // { ids, motivo } → «descartada»; nunca ejecuta la herramienta: aprobar es solo de Juan (agentes.js)
       case 'agente_prueba': { const adm = adminsOp_().find(x => x.principal) || adminsOp_()[0]; return json_(Object.assign({ ok: true, admin: adm && adm.nombre }, opAgente_(adm, String(body.texto || ''), 'hub', [], []), { error_api: CacheService.getScriptCache().get('ag_error') || '' })); }   // diagnóstico: no guarda en el chat
       default: return json_({ ok: false, error: 'accion' });
     }

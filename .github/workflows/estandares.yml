@@ -873,6 +873,14 @@ jobs:
         # 12-dic-2026: «Quería el A en modo horizontal (iPad). En modo vertical quería el modo historias, B. Y el C lo
         # utilizáramos cada vez que en el B se presione el botón Cocinar esta: que se abra hacia arriba con estilo documental».
         run: node .github/recetario.js apps-script
+      - name: Chef del día, la rotación desde Massimo Bottura, el día privado en el Hub, el clip solo aceptado y los demás clips solo al tocar Cocinar esta (dobles)
+        # 12-dic-2026: «cada día una receta de un chef de Chef's Table con 2 o 3 líneas de historia y 1 clip principal a 720p;
+        # los demás clips solo al tocar Cocinar esta».
+        run: node .github/recetario-chef.js apps-script
+      - name: Armador de clips del Recetario, campos obligatorios, el resultado de la tabla de física, palabras prohibidas y la revisión de fotogramas (dobles)
+        # 12-dic-2026: en los borradores el cuchillo bajaba en una dirección y la carne se abría en otra, y la carne molida
+        # parecía bistec. Ningún clip se publica sin su prompt completo y sin pasar la revisión de fotogramas.
+        run: node .github/recetario-clip.js
       - name: Claudio local, sin ElevenLabs, con su mismo prompt, su ficha y sus herramientas, solo el principal y lo dicho limpio y corto (dobles)
         # 16-nov: Juan quiere que Claudio sea local para no gastar créditos de ElevenLabs en sesiones largas de trabajo (#629):
         # el dictado y la voz del iPhone en la app, y aquí el turno con el modelo rápido.

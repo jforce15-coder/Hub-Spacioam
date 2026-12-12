@@ -1473,17 +1473,67 @@
          ve la app; le pide a esta pantalla que diga una frase con postMessage y esta la dice con la voz local (en la app, el
          puente; fuera, el navegador), con la voz que pida la línea (alma · claudio · maricarmen). Solo se aceptan mensajes de
          ESE iframe: con tipo «alma-voz» solo «hola», «decir» (hasta 400 letras), «callar» y «elegir» (una opción del guion, que
-         solo se MUESTRA); con tipo «alma-armazon», lo que manda su adaptador (pestañas, botones, acercamiento), que solo se
-         pinta como texto. → { quitar(), parar(), elegir(), armazon() } */
+         solo se MUESTRA) y «tono» (el oído del afinador, abajo); con tipo «alma-armazon», lo que manda su adaptador
+         (pestañas, botones, acercamiento), que solo se pinta como texto. → { quitar(), parar(), elegir(), armazon() } */
       function montarPagina(caja, id, espera) {
         var f = null, viva = true, msg = el("div", "msg", espera || "Abriendo la prueba visual…"); caja.appendChild(msg);
         var resp = function (o) { try { f.contentWindow.postMessage(Object.assign({ tipo: "alma-voz" }, o), "*"); } catch (e) {} };
+        /* El oído del afinador (Juan, 12-dic-2026: Música › Afinar «que funcione de verdad con el micrófono»): el banco va en
+           un iframe aislado y ahí el navegador no deja abrir el micrófono (SecurityError). Con { que: "tono", on: true } esta
+           pantalla abre el micrófono, calcula el tono por autocorrelación y le devuelve al banco SOLO dos números cada 60 ms,
+           { que: "tono", hz, rms } (la nota y qué tan fuerte suena): el audio nunca sale de aquí, no se graba ni va al Hub.
+           Se apaga con on: false, al cerrar la prueba, al esconder la app o a los 5 minutos (el banco lo vuelve a pedir).
+           Si el sonido sigue dormido (el iPhone pide un toque), sale el botón «Toca para escuchar el instrumento». */
+        var oido = null;
+        function tonoDe(b, sr) {
+          var n = b.length, r = 0, i, j; for (i = 0; i < n; i++) r += b[i] * b[i]; r = Math.sqrt(r / n);
+          if (r < 0.01) return { hz: 0, rms: r };
+          var tope = Math.min(n - 1, Math.round(sr / 50)), c = new Float32Array(tope + 1);
+          for (var l = 0; l <= tope; l++) { var s = 0; for (j = 0; j < n - l; j++) s += b[j] * b[j + l]; c[l] = s; }
+          var dd = 0; while (dd < tope && c[dd] > c[dd + 1]) dd++;
+          var mx = -1, t0 = -1; for (i = dd; i <= tope; i++) if (c[i] > mx) { mx = c[i]; t0 = i; }
+          if (t0 <= 0 || t0 >= tope || mx < c[0] * 0.3) return { hz: 0, rms: r };
+          var a = (c[t0 - 1] + c[t0 + 1] - 2 * c[t0]) / 2, bb = (c[t0 + 1] - c[t0 - 1]) / 2, t = a ? t0 - bb / (2 * a) : t0;
+          return { hz: sr / t, rms: r };
+        }
+        function oidoApagar() {
+          if (!oido) return; var o = oido; oido = null;
+          clearInterval(o.iv); d.removeEventListener("visibilitychange", o.vis); if (o.boton) o.boton.remove();
+          try { o.flujo.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} try { o.ctx.close(); } catch (e) {}
+        }
+        function oidoPrender() {
+          if (oido) { oido.hasta = Date.now() + 300000; return; }
+          var AC = w.AudioContext || w.webkitAudioContext;
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !AC) { resp({ que: "tono", error: "sin micrófono" }); return; }
+          oido = { pidiendo: true };
+          navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (flujo) {
+            if (!oido || !viva) { flujo.getTracks().forEach(function (t) { t.stop(); }); return; }
+            var ctx = new AC(), an = ctx.createAnalyser(); an.fftSize = 2048; ctx.createMediaStreamSource(flujo).connect(an);
+            var buf = new Float32Array(an.fftSize), o = oido; o.flujo = flujo; o.ctx = ctx; o.hasta = Date.now() + 300000;
+            var despertar = function () { try { ctx.resume(); } catch (e) {} if (o.boton) { o.boton.remove(); o.boton = null; } };
+            try { ctx.resume(); } catch (e) {}
+            o.vis = function () { if (d.hidden) { resp({ que: "tono", fin: true }); oidoApagar(); } };
+            d.addEventListener("visibilitychange", o.vis);
+            o.iv = setInterval(function () {
+              if (!viva || Date.now() > o.hasta) { resp({ que: "tono", fin: true }); oidoApagar(); return; }
+              if (ctx.state !== "running") {
+                if (!o.boton) { o.boton = el("button", "sap-oido", "Toca para escuchar el instrumento"); o.boton.type = "button"; o.boton.style.cssText = "position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 96px);transform:translateX(-50%);z-index:2147483000;border:0;border-radius:999px;padding:12px 18px;background:#F3EEE7;color:#0B0A09;font:600 14px/1 Montserrat,system-ui,sans-serif"; o.boton.onclick = despertar; caja.appendChild(o.boton); }
+                return;
+              }
+              if (an.getFloatTimeDomainData) an.getFloatTimeDomainData(buf);
+              else { var u = new Uint8Array(an.fftSize); an.getByteTimeDomainData(u); for (var k = 0; k < u.length; k++) buf[k] = (u[k] - 128) / 128; }
+              var t = tonoDe(buf, ctx.sampleRate);
+              resp({ que: "tono", hz: Math.round(t.hz * 10) / 10, rms: Math.round(t.rms * 1000) / 1000 });
+            }, 60);
+          }, function (e) { oido = null; resp({ que: "tono", error: (e && e.name) === "NotAllowedError" ? "permiso" : "sin micrófono" }); });
+        }
         function oir(ev) {
           if (!f || ev.source !== f.contentWindow) return;
           var m = ev.data; if (m && m.tipo === "alma-armazon") { delBanco(m); return; }
           if (!m || m.tipo !== "alma-voz") return;
           if (m.que === "hola") resp({ que: "hola", ok: true, voces: VOCES, empieza: true });
           else if (m.que === "callar") voz.callar();
+          else if (m.que === "tono") { if (m.on === false) oidoApagar(); else oidoPrender(); }
           else if (m.que === "elegir") {   // Juan tocó una opción DENTRO del banco: se muestra y queda lista para «Elegir» (#1220)
             var gr = (S.ops || []).filter(function (x) { return x.grupo === String(m.grupo || ""); })[0];
             if (gr && gr.opciones.some(function (o) { return o.k === String(m.opcion || ""); }) && !(S.anot.eleccion[gr.grupo] && S.anot.eleccion[gr.grupo].k)) {
@@ -1515,7 +1565,7 @@
           parar: function () { if (f) resp({ que: "parar" }); },   // la prueba sigue: la conversación de ejemplo que sonaba se para
           elegir: function (grupo, k) { if (f) resp({ que: "elegir", grupo: grupo, opcion: k }); },   // el prototipo muestra la opción
           armazon: function (o) { if (f) try { f.contentWindow.postMessage(Object.assign({ tipo: "alma-armazon" }, o), "*"); } catch (e) {} },
-          quitar: function () { viva = false; w.removeEventListener("message", oir); voz.callar(); if (f) f.remove(); f = null; }
+          quitar: function () { viva = false; oidoApagar(); w.removeEventListener("message", oir); voz.callar(); if (f) f.remove(); f = null; }
         };
       }
       function hablarSolo(t) { if (t) S.dicho = t; var mio = S.turno; narrar(t, { empieza: function () { if (mio === S.turno) root.classList.add("habla"); } }).then(function () { root.classList.remove("habla"); }); }

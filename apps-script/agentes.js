@@ -332,6 +332,49 @@ function agPropuestas_() {
   return agFilas_(hojaAgP_(), AGP_CAB_).filter(function (p) { return p.estado === 'pendiente'; })
     .map(function (p, i) { return { n: i + 1, id: p.id, agente: A[p.agente] || p.agente, titulo: p.titulo, porque: p.porque, creado: p.creado }; });
 }
+/* ── El robot de Claude revisa lo que espera el sí de Juan (Juan, 12-dic-2026: «tenemos 300 y pico de casos que se
+   quedaron frenados […] si hay casos que ya están descontinuados […] hay que dejarlos descartados») ──
+   agentes_propuestas { agente?, desde?, hasta?, estado? (pendiente), limite? } → la lista con su herramienta y su entrada,
+     para revisar si sigue vigente. Solo lectura.
+   agentes_descartar { ids: [...], motivo } → estado «descartada» con el motivo en resultado (decidio «claude»). Solo las
+     pendientes y solo las nombradas (nunca «todas»). NUNCA ejecuta la herramienta: aprobar manda mensajes a huéspedes o
+     al equipo, o cambia datos, y eso es solo de Juan (agDecidir_ con el administrador principal). El robot no tiene
+     ningún camino para aprobar (hay un check: .github/propuestas-robot.js). */
+function agRobotPropuestas_(b) {
+  b = b || {};
+  var est = String(b.estado || 'pendiente'), ag = agNorm_(b.agente || ''), desde = String(b.desde || ''), hasta = String(b.hasta || '');
+  var lim = Math.max(1, Math.min(1000, Number(b.limite) || 500));
+  var L = agFilas_(hojaAgP_(), AGP_CAB_).filter(function (p) {
+    if (est !== 'todas' && p.estado !== est) return false;
+    if (ag && agNorm_(p.agente) !== ag) return false;
+    if (desde && String(p.creado).slice(0, desde.length) < desde) return false;
+    if (hasta && String(p.creado).slice(0, hasta.length) > hasta) return false;
+    return true;
+  });
+  return { ok: true, total: L.length, propuestas: L.slice(0, lim).map(function (p) {
+    var inp = p.entrada; try { inp = JSON.parse(p.entrada || '{}'); } catch (e) {}
+    return { id: p.id, agente: p.agente, creado: p.creado, titulo: p.titulo, porque: p.porque, herramienta: p.herramienta, entrada: inp, estado: p.estado, resultado: p.resultado };
+  }) };
+}
+function agRobotDescartar_(b) {
+  b = b || {};
+  var ids = [].concat(b.ids || []).map(String).filter(String), motivo = String(b.motivo || '').replace(/\s+/g, ' ').trim().slice(0, 300);
+  if (!ids.length || ids.indexOf('todas') >= 0) return { ok: false, error: 'Falta ids: la lista exacta de propuestas a descartar (nunca «todas»).' };
+  if (!motivo) return { ok: false, error: 'Falta motivo: por qué se descarta (queda en resultado).' };
+  return conCandado_(function () {
+    var sh = hojaAgP_(), n = sh.getLastRow(); if (n < 2) return { ok: true, descartadas: 0, ids: [], no_estaban: ids };
+    var iId = AGP_CAB_.indexOf('id'), iEst = AGP_CAB_.indexOf('estado'), cols = AGP_CAB_.length - iEst;   // estado, resultado, decidio, decidido: las últimas columnas
+    var idv = sh.getRange(2, iId + 1, n - 1, 1).getValues(), v = sh.getRange(2, iEst + 1, n - 1, cols).getValues(), hechas = [], cuando = new Date().toISOString();
+    idv.forEach(function (f, i) {
+      var id = String(f[0]);
+      if (ids.indexOf(id) < 0 || String(v[i][0]) !== 'pendiente') return;
+      var r = v[i].slice(); r[0] = 'descartada'; r[AGP_CAB_.indexOf('resultado') - iEst] = motivo; r[AGP_CAB_.indexOf('decidio') - iEst] = 'claude'; r[AGP_CAB_.indexOf('decidido') - iEst] = cuando;
+      v[i] = r; hechas.push(id);
+    });
+    if (hechas.length) { sh.getRange(2, iEst + 1, n - 1, cols).setValues(v); try { eqRefrescarSuave_(); } catch (e) {} }
+    return { ok: true, descartadas: hechas.length, ids: hechas, no_estaban: ids.filter(function (x) { return hechas.indexOf(x) < 0; }) };
+  }, { espera: 20000, ocupado: { ok: false, error: 'Candado ocupado: reintenta en unos segundos.' } });
+}
 /* El playbook en el prompt: pasos en orden, reglas (las de Juan incluidas) y la prueba antes de entregar. */
 function agPlaybookTexto_(a) {
   /* el playbook del departamento (playbooks/<id>.md) manda; la hoja guarda lo que el dueño agrega y lo que ya aprobó */

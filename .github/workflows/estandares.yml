@@ -1097,6 +1097,9 @@ jobs:
       - name: Guardia de envíos, un mensaje a terceros sale solo con el sí de este turno o la orden de enviar; una pregunta nunca confirma (dobles)
         # 25-nov-2026: «¿Qué pasó con … pendiente de envío? Cuéntame…» mandó un borrador a una huésped sin el sí de Juan.
         run: node .github/envio-confirma.js apps-script
+      - name: Los 4 Fantásticos, el motor - bandera que vence sola, máximo 4, topes del Hub, foco, Modo descanso con su ahorro, Aprobar pago, Hora loca y apagar todo de golpe, sin lanzar nada (dobles)
+        # 12-dic-2026 (specs/2026-12-12-cuatro-fantasticos, T1; Decisiones 038 y 039): el equipo de 4 agentes que el principal enciende desde Alma.
+        run: node .github/cuatro.js apps-script
       - name: A un socio siempre se le contesta; lo que depende de Juan va a su tarjeta antes de salir y Alma vuelve con la respuesta (dobles)
         # 8-dic-2026 (Decisión 017): un socio pidió subir precios, Alma dijo «lo reviso con Juan» y Juan no se enteró.
         run: node .github/socios-respuesta.js apps-script

@@ -3803,6 +3803,7 @@ function hubApi_(body) {
       case 'plantillas': return json_(compPlantillas_(ses, body));                          // las plantillas personales del «+» (compositor.js)
       case 'mejorarCampo': return json_(mejorarCampo_(ses, body));                         // app de Alma: dos toques a Alma con un cuadro de texto activo (campo.js)
       case 'agentes': return json_(agAccion_(ses, body));                                    // equipo de agentes detrás de Alma (agentes.js · alma/agentes.html)
+      case 'cuatro': return json_(cuatroApi_(ses, body));                                    // Los 4 Fantásticos: la píldora, el panel, encender, una hora más, apagar y Hora loca; solo el principal (cuatro.js)
       case 'correos': return json_(correoApi_(ses, body));                                 // app de Alma: correos ordenados (correo.js · alma/correos.html)
       case 'cerebro': return json_(cerebroAccion_(ses, body));                              // cerebro de Alma: estado y búsqueda de prueba, solo el principal (cerebro.js)
       case 'inicio': return json_(inicioApi_(ses, body));                                 // el inicio del Hub y de la app de Alma en UNA llamada: pendientes + notificaciones + áreas, con caché y huella (inicio.js)
@@ -6367,6 +6368,7 @@ function dsBotApi_(body) {
       case 'recargas_listar': return json_(cajaNegraListar_(body));   // Caja negra: por qué se recargó o murió cada página { horas?, causa?, raras? } (cajanegra.js)
       case 'proyectos_listar': return json_(regListarRobot_(body));   // Registro de proyectos: los de Claudio de la app y los de las sesiones (registro.js)
       case 'proyecto_upsert': return json_(regUpsert_(body));
+      case 'cuatro_estado': case 'cuatro_seco': case 'cuatro_simulacro': return json_(cuatroRobot_(body));   // Los 4 Fantásticos en seco: leer, un paso del simulacro (CUATRO_SECO) o la historia completa en memoria; nada se lanza ni se gasta (cuatro.js)
       case 'macros_mejora': return json_(macrosMejoraRobot_(body));   // Mejora continua: las Macros guardadas con sus pasos, estado y última corrida { accion: lista }; la versión directa ahora { accion: analizar, id } (mejoramacros.js)
       case 'prueba_ver': return json_(pruebaVerRobot_(body));   // Pruebas guiadas: el registro de la prueba (pasos, respuestas y trazas de su ventana) { id?, proyecto?, n?, registro? } (pruebaguiada.js)
       case 'prueba_visual_subir': return json_(pvSubirRobot_(body));   // { nombre, html } → { id } para el campo «visual» de un paso del guion; con { muestra, mime, base64 }, la Muestra (foto o video) de una prueba ya en la app; queda privada en Drive (pruebavisual.js)

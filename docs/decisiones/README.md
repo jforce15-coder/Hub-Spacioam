@@ -79,3 +79,5 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 035 | [La fase del día: el cielo, el vidrio, el brillo de Alma y el astro salen de una sola función](035-fase-del-dia.md) | vigente |
 | 036 | [El Hub apaga las protecciones de contenido y moderación de ElevenLabs](036-protecciones-de-contenido-apagadas.md) | vigente |
 | 037 | [Giro sin cortes: iOS no anima el giro, la página lo hace con física; y el inicio acostado del teléfono](037-giro-sin-cortes.md) | vigente |
+| 038 | [Con Hora loca, Los 4 Fantásticos mandan mensajes sin el sí a cada texto, siempre por la guardia de envíos](038-hora-loca-los-cuatro.md) | vigente |
+| 039 | [Los 4 Fantásticos duermen con una nota en vez de esperar abiertos, y los topes los pone el Hub](039-modo-descanso-los-cuatro.md) | vigente |

@@ -33,8 +33,9 @@ const SOLO_MAPA = ARG.includes('--mapa');
 const MAPA = JSON.parse(fs.readFileSync(path.join(RAIZ, 'docs', 'mapa-funciones.json'), 'utf8')).funciones.filter((f) => f.bot && (!SOLO.length || SOLO.includes(f.bot.pagina)));
 const CDN_LOCAL = process.env.CDN_LOCAL || '';
 
-/* Las páginas: todas las .html del repositorio menos el sistema de diseño, herramientas y redirecciones. */
-const FUERA = /^(ds|tools|assets|login|correo-puente|pruebas|apps-script)\/|^(design-system|claude|diagnostico)\.html$|alma\/google\.html$/;
+/* Las páginas: todas las .html del repositorio menos el sistema de diseño, herramientas y redirecciones. docs/ queda fuera:
+   sus .html son plantillas para las sesiones de Claude (docs/plantillas), no pantallas, y no se publican (Hub #1604). */
+const FUERA = /^(ds|tools|assets|login|correo-puente|pruebas|apps-script|docs)\/|^(design-system|claude|diagnostico)\.html$|alma\/google\.html$/;
 function paginas() {
   if (SOLO.length) return SOLO;
   const out = [];

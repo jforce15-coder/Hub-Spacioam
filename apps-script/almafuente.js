@@ -393,6 +393,12 @@ var ALMA_FUENTE_ = {
     ],
     "linea": "En la app: la tarjeta de club o el boleto que pide, en pantalla."
    },
+   "tema_cocina": {
+    "canales": [
+     "voz"
+    ],
+    "linea": "Cocina."
+   },
    "hablar_con_claudio": {
     "canales": [
      "voz"

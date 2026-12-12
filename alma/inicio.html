@@ -1724,7 +1724,9 @@ window.AlmaLatido = (function () {
 <div class="pob" id="pob"></div><div class="pob-nube" id="pob-nube"></div>
 <div class="pob-voz" id="pob-voz" role="status" aria-live="polite"></div>
 <div class="aviso" id="aviso" aria-live="polite"><button type="button" class="av-pil" id="av-pil" aria-expanded="false"><span class="p"></span><span class="t"><small id="av-tag"></small><b id="av-tit"></b></span><span class="n" id="av-n"></span></button><div class="av-cu san-scope" id="av-cu"></div></div>
-<div class="areas" id="areas" role="dialog" aria-label="Tus áreas" aria-hidden="true">
+<!-- Tu vida a pantalla completa (Finanzas del menú la abre aquí): Alma se va abajo a la izquierda, como en toda pantalla del
+     menú (Juan, 12-dic-2026; data-sa-esquina, tapaLugar de js/sa-nav.js). Decisión 047 -->
+<div class="areas" id="areas" role="dialog" aria-label="Tus áreas" aria-hidden="true" data-sa-esquina="bl">
   <header>
     <button type="button" class="redondo" id="a-atras" aria-label="Volver" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="t"><b id="a-tit">Tu vida</b><small id="a-sub">Seis áreas</small></div>
@@ -1732,7 +1734,7 @@ window.AlmaLatido = (function () {
   </header>
   <div class="cuerpo" id="a-cuerpo"></div>
 </div>
-<nav class="tb-barra" id="tb-menu" aria-label="Lo de siempre"><div class="tb-apps" id="tb-apps" data-fisica="menu" aria-label="Menú"><button type="button" id="tb-b-tablero" data-fisica="bloque" data-material="solido" aria-label="Abrir el tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>Tablero</button><button type="button" data-app="alice" aria-label="Traducción" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>Traducción</button><button type="button" data-app="nav" aria-label="Navegación" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg>Navegación</button><button type="button" data-app="musica" aria-label="Música"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l10-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="15" r="3"/></svg>Música</button><button type="button" data-app="finanzas" aria-label="Finanzas" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18.5v-4M12 18.5v-8M18 18.5V5.5"/></svg>Finanzas</button><button type="button" data-app="spacio" aria-label="Spacio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="1.5"/><path d="M9.5 7h1M13.5 7h1M9.5 11h1M13.5 11h1M9.5 15h1M13.5 15h1"/></svg>Spacio</button><button type="button" data-app="casa" aria-label="Casa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg>Casa</button><button type="button" data-app="familia" aria-label="Familia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3 2.2-5 5-5s5 2 5 5M14 20c0-2.4 1.4-4 3-4s3 1.6 3 4"/></svg>Familia</button><button type="button" data-app="libros" aria-label="Libros"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M8 19V5M12 19V7M15 7l4 12"/></svg>Libros</button><button type="button" data-app="enfoque" aria-label="Enfoque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg>Enfoque</button><button type="button" data-app="ciudades" aria-label="Ciudades"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/><circle cx="12" cy="12" r="3.5"/></svg>Ciudades</button></div><button type="button" id="tb-b-pend" data-fisica="bloque" data-material="solido" aria-label="Centro de mando"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/></svg>Centro de mando<i class="tb-n" id="tb-n"></i></button></nav>
+<nav class="tb-barra" id="tb-menu" aria-label="Lo de siempre"><div class="tb-apps" id="tb-apps" data-fisica="menu" aria-label="Menú"><button type="button" id="tb-b-tablero" data-fisica="bloque" data-material="solido" aria-label="Abrir el tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>Tablero</button></div><button type="button" id="tb-b-pend" data-fisica="bloque" data-material="solido" aria-label="Centro de mando"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/></svg>Centro de mando<i class="tb-n" id="tb-n"></i></button></nav>
 <div class="velo" id="velo"></div>
 <div class="velo" id="vj-velo"></div>
 <div class="velo" id="cp-velo"></div>
@@ -1780,6 +1782,8 @@ window.AlmaLatido = (function () {
       <div class="fila aj-enlace" id="p-casa-f" hidden><a href="casa.html" id="p-casa"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.2 12 4.5l8 6.7"/><path d="M6.2 9.6V19.5h11.6V9.6"/><path d="M10.2 19.5v-5h3.6v5"/></svg></i><span class="et"><b>Casa</b><small>Luces, enchufes, la tele y el aire</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
       <!-- Cocina (Juan, 12-dic-2026): el sous vide Joule por Bluetooth (alma/cocina.html; alma-app Joule.swift); solo el principal -->
       <div class="fila aj-enlace" id="p-cocina-f" hidden><a href="cocina.html" id="p-cocina"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5h15v6a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3z"/><path d="M2.5 10.5h2M19.5 10.5h2"/><path d="M9 4.5v3M12 3.5v4M15 4.5v3"/></svg></i><span class="et"><b>Cocina</b><small>Recetario y tu Joule</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
+      <!-- El Tablero (Decisión 047): su Acomodo ya no va en su menú (el menú es el mismo del inicio, con los mismos iconos); se elige aquí -->
+      <div class="fila aj-enlace"><button type="button" class="aj-toque" id="b-tablero-aco"><i class="aj-ico arena" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></i><span class="et"><b>Tablero</b><small>Cómo se acomodan sus bloques</small></span><span class="aj-chev" aria-hidden="true"></span></button></div>
       <div class="fila aj-enlace" id="g-tarjetas" hidden><button type="button" class="aj-toque" id="b-tarjetas"><i class="aj-ico verde" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12.5" rx="2.6"/><path d="M3 10.5h18M7 15h4"/></svg></i><span class="et"><b>Tarjetas y boletos</b><small>Solo en este iPhone, para la caja</small></span><span class="aj-chev" aria-hidden="true"></span></button></div>
       </div>
       <p class="tit-g" data-auto>Alma</p>
@@ -2066,17 +2070,17 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-session.js?v=2026-10-18a"></script>
 <script src="../js/alma-client.js?v=2026-12-08-reintento"></script>
 <script src="../js/alma-voz.js?v=2026-12-05-musica"></script>
-<script src="../js/alma-cocina.js?v=2026-12-12-se-queda"></script>
+<script src="../js/alma-cocina.js?v=2026-12-12-libro"></script>
 <script src="../ds/movimiento.js?v=2026-12-12-alice"></script>
 <script src="../js/sa-copia.js?v=2026-12-07-pruebasrapidas"></script>
-<script src="../js/sa-nav.js?v=2026-12-12-coccion"></script>
+<script src="../js/sa-nav.js?v=2026-12-12-halo-tj"></script>
 <script src="../js/alma-fisica.js?v=2026-12-12-menus-blandos"></script>
 <script src="../js/alma-alice.js?v=2026-12-12-alice"></script>
 <script src="../js/sa-prueba.js?v=2026-12-12-armazon-tono"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-loops.js?v=2026-12-11-loops"></script>
 <script src="../js/alma-bento.js?v=2026-12-11-loops"></script>
-<script src="../js/alma-tablero.js?v=2026-12-12-musica"></script>
+<script src="../js/alma-tablero.js?v=2026-12-12-menu-una-tabla-cocina"></script>
 <script src="../js/alma-tudia.js?v=2026-12-12-mapaclay"></script>
 <script src="../js/alma-escritorio.js?v=2026-12-12-dock-bajo-barra"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>
@@ -3344,6 +3348,8 @@ window.SAPulso = {
   }
   function cerrarAjustes() { avisosReloj(false); $("velo").classList.remove("on"); $("panel").classList.remove("on"); $("panel").setAttribute("aria-hidden", "true"); }
   $("b-ajustes").onclick = abrirAjustes;
+  /* El Acomodo del Tablero (Decisión 047): Ajustes se cierra y el Tablero abre en su pantalla de Ajustes */
+  $("b-tablero-aco").onclick = function () { cerrarAjustes(); setTimeout(function () { if (!window.AlmaTablero) return; AlmaTablero.abrir(); if (AlmaTablero.abierto()) AlmaTablero.ir("ajustes"); }, 320); };
   /* Health es nativo en la app: se abre encima, sin cargar la página. Si la app es anterior y no contesta, va a la versión web. */
   window.AlmaHealth = { abierto: function () { window.__healthOk = true; cerrarAjustes(); } };
   $("a-health").onclick = function (e) {
@@ -3492,7 +3498,7 @@ window.SAPulso = {
         $("g-wear").hidden = !e.dispositivos; if (e.dispositivos) AlmaAjustes.wear(e.wearables || null);   // Wearables: una tarjeta por dispositivo (alma-app Wearables.swift)
         $("t-voces").hidden = $("g-voces").hidden = !e.vocesLocales;   // solo una app que sabe abrir Voces locales (alma-app VocesLocalesVista.swift)
         $("t-musica").hidden = $("g-musica").hidden = !e.spotify;   // solo una app que sabe abrir Spotify en la app (alma-app SpotifyVista.swift)
-        document.documentElement.toggleAttribute("data-spotify", !!e.spotify);   // la barra del inicio: Música abre Spotify en la app
+        document.documentElement.toggleAttribute("data-spotify", !!e.spotify);   // la app sabe abrir Spotify (Ajustes → Música); Música del menú abre siempre su pantalla completa del Tablero (Decisión 047)
         $("t-alice").hidden = $("g-alice").hidden = !e.alice;   // solo una app que sabe abrir el Modo Alice (alma-app ModoAlice.swift, #988)
         if (window.AlmaAlice) AlmaAlice.bandera(!!e.aliceEnLinea);   // la app sabe mostrarlo EN el inicio: Traducción lo transforma (js/alma-alice.js)
         $("g-tarjetas").hidden = !e.tarjetas;   // solo una app que sabe abrir Tarjetas de clubes (alma-app TarjetasClub.swift)   // solo una app que sabe abrir la pantalla Dispositivos (Dispositivos.swift)
@@ -6509,16 +6515,7 @@ window.SAPulso = {
   }
   /* Pendientes de la barra: por la puerta de sa-nav (SANav.pendientes). Antes hacía click() en la burbuja escondida de
      sa-nav, que solo abre al soltar el dedo: no pasaba nada. */
-  /* Música (#1499): Spotify en la app (alma-app SpotifyVista.swift) o, sin la app, el Tablero en Música. La usa la franja
-     de apps, la misma en el teléfono, el iPad y la computadora (Decisión 030 (docs/decisiones/030-una-sola-disposicion-inicio.md)). */
-  function musica() {
-    if (html.hasAttribute("data-spotify")) { try { webkit.messageHandlers.alma.postMessage({ accion: "spotify" }); } catch (e) {} return; }   // Spotify en la app (alma-app SpotifyVista.swift)
-    if (window.AlmaTablero) { AlmaTablero.abrir(); if (AlmaTablero.abierto()) AlmaTablero.ir("musica"); }   // sin la app: el Tablero en Música
-  }
   toque($("tb-b-pend"), function () { if (window.SANav && SANav.pendientes) SANav.pendientes(); });
-  /* La franja de apps (Juan, 10-dic-2026, Hub #1513): Tablero fijo a la izquierda, Centro de mando fijo a la derecha y en
-     medio las apps con scroll de lado. Tocar (no deslizar: toque() ignora el swipe) abre la app; las del Tablero lo abren
-     directo en su pantalla. Qué se ve primero depende del papel del aparato (ORDEN_FRANJA). */
   /* El papel del aparato (Juan, 11-dic-2026: «El iPad es un aparato que se queda en casa; ocasionalmente se lleva en el
      camino»): «calle» (el teléfono, que va contigo) o «casa» (el iPad y la computadora). Sale del aparato, nunca del ancho
      de la pantalla (Decisión 030 (docs/decisiones/030-una-sola-disposicion-inicio.md)): el iPad de ahora se presenta como
@@ -6530,38 +6527,10 @@ window.SAPulso = {
     try { raton = !!(mm && mm("(pointer: fine)").matches); } catch (e) {}
     return !toques || raton ? "casa" : "calle";
   }
-  /* El orden de la franja según el papel del aparato (Juan, 11-dic-2026: en el iPad «No debería tener Navegación como
-     principal, sí como de las últimas opciones. Aquí es muy importante Música, hogar, finanzas, temas de negocio, correos»).
-     Las posiciones del inicio son las mismas en todos (Decisión 030); solo cambia el orden de las apps de la franja. «calle»
-     es el orden del HTML; en «casa» se queda todo, con Traducción y Navegación al final. Correos, cuando exista, entra en
-     «casa» después de Spacio. Lo revisa .github/una-disposicion.js. */
-  var ORDEN_FRANJA = {
-    calle: ["alice", "nav", "musica", "finanzas", "spacio", "casa", "familia", "libros", "enfoque", "ciudades"],
-    casa: ["musica", "casa", "finanzas", "spacio", "familia", "libros", "enfoque", "ciudades", "alice", "nav"]
-  };
-  (function () {
-    var fr = $("tb-apps"); if (!fr) return;
-    var papel = papelAparato(navigator, window.matchMedia && matchMedia.bind(window));
-    document.documentElement.setAttribute("data-aparato", papel);
-    ORDEN_FRANJA[papel].forEach(function (k) { var b = fr.querySelector('button[data-app="' + k + '"]'); if (b) fr.appendChild(b); });   // el Tablero se queda primero
-    var NATIVA = !!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.alma);
-    function tab(p) { if (!window.AlmaTablero) return; AlmaTablero.abrir(); if (AlmaTablero.abierto && AlmaTablero.abierto()) AlmaTablero.ir(p); }
-    var HACE = {
-      /* Modo Alice (Juan, 12-dic-2026): con una app que sabe (aliceEnLinea), el inicio se transforma (js/alma-alice.js); si no,
-         la app abre su pantalla como antes */
-      alice: function () { if (window.AlmaAlice && AlmaAlice.puede()) { AlmaAlice.abrir(); return; } try { webkit.messageHandlers.alma.postMessage({ accion: "alice" }); } catch (e) {} },
-      nav: function () { if (window.AlmaNavegador) AlmaNavegador(); },
-      musica: musica,
-      finanzas: function () { if (window.AlmaAreas) AlmaAreas.abrir("finanzas"); }
-    };
-    Array.prototype.forEach.call(fr.querySelectorAll("button[data-app]"), function (b) {
-      var k = b.getAttribute("data-app");
-      if ((k === "alice" || k === "nav") && NATIVA) b.hidden = false;
-      toque(b, function () { (HACE[k] || function () { tab(k); })(); });
-    });
-    function principal() { var f = fr.querySelector('[data-app="finanzas"]'); if (f) f.hidden = !(window.AlmaAreas && AlmaAreas.puede()); }
-    principal(); setTimeout(principal, 1500); AlmaLatido(principal, 30000);
-  })();
+  /* Las apps del menú (Juan, 12-dic-2026): qué sale, en qué orden por papel del aparato y qué abre cada una viven en UNA sola
+     tabla, la del menú (APPS y ORDEN_MENU de js/alma-tablero.js), que arma el menú de aquí (#tb-apps) y el del Tablero con
+     los mismos botones. Aquí solo se dice el papel del aparato. Decisión 047 (docs/decisiones/047-menu-una-tabla.md) */
+  html.setAttribute("data-aparato", papelAparato(navigator, window.matchMedia && matchMedia.bind(window)));
   html.setAttribute("data-tb", "b");
   AlmaLatido(pintar, 30000); setTimeout(pintar, 1500);
   /* La entrada (el drop) ya no va sola a los 900 ms: la da La apertura cuando todo está listo (AlmaApertura). */

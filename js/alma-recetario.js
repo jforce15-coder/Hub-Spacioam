@@ -338,6 +338,7 @@
       CH.cargando = false;
       var antes = CH.hoy ? CH.hoy.dia + CH.ultimos.length : '';
       if (r && r.ok) { CH.hoy = r.hoy && r.hoy.dia ? r.hoy : null; CH.ultimos = Array.isArray(r.ultimos) ? r.ultimos : []; }
+      if (o.chef) o.chef(CH);   // el Libro de la Cocina pinta su portada con el Chef del día
       if (E.abierto) { if (E.dpant === 'chef') pintarDoc(); return; }
       /* En B solo los círculos (el feed no salta); en A la portada cambia, solo si el chef cambió. */
       if (vistaBib === 'B') { var ci = bib.querySelector('.circulos'); if (ci) ci.outerHTML = circulos(); return; }
@@ -385,6 +386,7 @@
     correrBib();
   }
   function correrBib() {
+    if (o.tapada && o.tapada()) return;   // el Libro de la Cocina la tapa (js/alma-cocina-libro.js): nada corre debajo
     videos(bib).forEach(function (v) { if (!v.dataset.io) play(v); });
     var vv = bib.querySelectorAll('video[data-io]');
     if (vv.length && 'IntersectionObserver' in w) {
@@ -613,7 +615,7 @@
   }
 
   /* montar(el, { img(k) → dirección de la foto, nativo, joule(m), hub(accion, extra) → Promise, ajustes(receta|null), volver(),
-     orient: 'auto' | 'A' | 'B', cambio(estado) }) */
+     orient: 'auto' | 'A' | 'B', cambio(estado), tapada() → true si otra vista tapa la biblioteca, chef(CH) al llegar el Chef del día }) */
   function montar(el, op) {
     o = op || {}; raiz = el;
     raiz.classList.add('rc');
@@ -631,7 +633,7 @@
     /* El video que no se ve no corre: si la página se esconde, todo en pausa. */
     d.addEventListener('visibilitychange', function () {
       if (d.hidden) { videos(raiz).forEach(pause); return; }
-      if (E.abierto) videos(doc).forEach(play); else videos(bib).forEach(function (v) { if (!v.dataset.io) play(v); });
+      if (E.abierto) videos(doc).forEach(play); else if (!(o.tapada && o.tapada())) videos(bib).forEach(function (v) { if (!v.dataset.io) play(v); });
     });
     CH.cargando = !!o.hub;   // el círculo del Chef del día guarda su lugar desde el primer cuadro
     pintarBib();
@@ -652,5 +654,5 @@
     if (si) { if (ioBib) { ioBib.disconnect(); ioBib = null; } videos(raiz).forEach(pause); return; }
     if (E.abierto) videos(doc).forEach(play); else pintarBib();
   }
-  w.Recetario = { montar: montar, joule: jouleEvento, ir: ir, orientar: orientar, quieto: quieto, estado: estadoPublico, aviso: toast, elegida: elegida, RECETA: RECETA, TERM: TERM, PASOS: PASOS, fotoFinal: fotoFinal, portada: portada, sinFotoFinal: sinFotoFinal, chef: function () { return CH; }, chefCorto: chefCorto, iniciales: iniciales };
+  w.Recetario = { montar: montar, joule: jouleEvento, ir: ir, orientar: orientar, quieto: quieto, estado: estadoPublico, aviso: toast, elegida: elegida, RECETA: RECETA, TERM: TERM, PASOS: PASOS, fotoFinal: fotoFinal, portada: portada, CATS: CATS, DIBUJO: DIBUJO, sinFotoFinal: sinFotoFinal, chef: function () { return CH; }, chefCorto: chefCorto, iniciales: iniciales };
 })(window);

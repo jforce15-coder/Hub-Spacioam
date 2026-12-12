@@ -7,13 +7,14 @@ const fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 const leer = (f) => { try { return fs.readFileSync(path.join(R, f), 'utf8'); } catch (e) { return ''; } };
-const AL = leer('js/alma-alice.js'), INI = leer('alma/inicio.html'), MJS = leer('ds/movimiento.js'), NAV = leer('js/sa-nav.js');
+const AL = leer('js/alma-alice.js'), INI = leer('alma/inicio.html'), MJS = leer('ds/movimiento.js'), NAV = leer('js/sa-nav.js'), TAB = leer('js/alma-tablero.js');
 const sinComentarios = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:"'])\/\/[^\n]*/g, '$1');
 const codigo = sinComentarios(AL);
 
 /* 1 · la página lo carga y Traducción lo usa solo con la bandera de la app (si no, la pantalla de la app, como antes) */
 ok(/<script src="\.\.\/js\/alma-alice\.js\?v=[^"]+"><\/script>/.test(INI), '1 · alma/inicio.html carga js/alma-alice.js');
-ok(/alice: function \(\) \{ if \(window\.AlmaAlice && AlmaAlice\.puede\(\)\) \{ AlmaAlice\.abrir\(\); return; \} try \{ webkit\.messageHandlers\.alma\.postMessage\(\{ accion: "alice" \}\); \} catch \(e\) \{\} \}/.test(INI),
+/* lo que hace Traducción vive en la tabla del menú (HACE de js/alma-tablero.js, Decisión 047): un solo lugar para los dos menús */
+ok(/alice: function \(\) \{ if \(w\.AlmaAlice && AlmaAlice\.puede\(\)\) \{ AlmaAlice\.abrir\(\); return; \} nativa\(\{ accion: "alice" \}\); \}/.test(TAB),
   '1 · Traducción transforma el inicio solo si AlmaAlice.puede() (la app mandó aliceEnLinea); si no, manda { accion: "alice" } como antes');
 ok(/AlmaAlice\.bandera\(!!e\.aliceEnLinea\)/.test(INI), '1 · el «estado» de la app pasa aliceEnLinea a AlmaAlice.bandera');
 

@@ -1,0 +1,3 @@
+# Verificación: menu-casa
+**Veredicto:** verificado
+**Cómo lo comprobé:** Playwright con el Hub de mentira a 390 × 844, 1024 × 1366 y 1366 × 1024, en navegador y con la app simulada: Música y Casa abren su pantalla completa desde los dos menús, la roca queda abajo a la izquierda (0,04–0,08; 0,94–0,96), la tira del Tablero es la misma píldora (radio 999 px) con el mismo orden y la misma altura que la del inicio, ningún mensaje spotify y sin errores en la página. node .github/revisar-local.js OK; node .github/tablero.js --navegador y node .github/menu-unico.js --navegador OK. Cada revisión nueva tiene su caso que falla sin el arreglo (--prueba).

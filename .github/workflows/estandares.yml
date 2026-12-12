@@ -1108,6 +1108,9 @@ jobs:
       - name: Los 4 Fantásticos, el motor - bandera que vence sola, máximo 4, topes del Hub, foco, Modo descanso con su ahorro, Aprobar pago, Hora loca y apagar todo de golpe, sin lanzar nada (dobles)
         # 12-dic-2026 (specs/2026-12-12-cuatro-fantasticos, T1; Decisiones 038 y 039): el equipo de 4 agentes que el principal enciende desde Alma.
         run: node .github/cuatro.js apps-script
+      - name: Los 4 Fantásticos, los agentes - encargo en JSON, cada herramienta por cuatroPaso_, tope exacto antes de llamar, lo de afuera son datos, mensajes solo por la guardia con Hora loca, solo el principal (dobles)
+        # 12-dic-2026 (specs/2026-12-12-cuatro-fantasticos, T2 y T4; Juan eligió la A: los agentes corren dentro del Hub).
+        run: node .github/cuatro-lanzar.js apps-script
       - name: A un socio siempre se le contesta; lo que depende de Juan va a su tarjeta antes de salir y Alma vuelve con la respuesta (dobles)
         # 8-dic-2026 (Decisión 017): un socio pidió subir precios, Alma dijo «lo reviso con Juan» y Juan no se enteró.
         run: node .github/socios-respuesta.js apps-script

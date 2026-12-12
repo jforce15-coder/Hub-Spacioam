@@ -6373,6 +6373,7 @@ function dsBotApi_(body) {
       case 'proyectos_listar': return json_(regListarRobot_(body));   // Registro de proyectos: los de Claudio de la app y los de las sesiones (registro.js)
       case 'proyecto_upsert': return json_(regUpsert_(body));
       case 'cuatro_estado': case 'cuatro_seco': case 'cuatro_simulacro': return json_(cuatroRobot_(body));   // Los 4 Fantásticos en seco: leer, un paso del simulacro (CUATRO_SECO) o la historia completa en memoria; nada se lanza ni se gasta (cuatro.js)
+      case 'cuatro_prueba_real': return json_(cuatroPruebaReal_());   // Los 4 Fantásticos de verdad, chico y barato: solo búsqueda (el Buscador), tope propio de US$0,30, sin navegador ni mensajes; se mira con cuatro_estado (cuatrolanzar.js, T4)
       case 'macros_mejora': return json_(macrosMejoraRobot_(body));   // Mejora continua: las Macros guardadas con sus pasos, estado y última corrida { accion: lista }; la versión directa ahora { accion: analizar, id } (mejoramacros.js)
       case 'prueba_ver': return json_(pruebaVerRobot_(body));   // Pruebas guiadas: el registro de la prueba (pasos, respuestas y trazas de su ventana) { id?, proyecto?, n?, registro? } (pruebaguiada.js)
       case 'prueba_visual_subir': return json_(pvSubirRobot_(body));   // { nombre, html } → { id } para el campo «visual» de un paso del guion; con { muestra, mime, base64 }, la Muestra (foto o video) de una prueba ya en la app; queda privada en Drive (pruebavisual.js)

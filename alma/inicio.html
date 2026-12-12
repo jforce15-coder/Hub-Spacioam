@@ -241,6 +241,7 @@
   .fila input.nuevo { flex: 1; min-width: 0; height: 40px; border: .5px solid rgba(62,63,63,.18); border-radius: 12px; padding: 0 12px;
     font: 400 16px system-ui, sans-serif; color: #3E3F3F; background: rgba(255,255,255,.9); box-sizing: border-box; }
   .fila input.nuevo:focus-visible, .fila .quitar:focus-visible, .fila .agregar:focus-visible { outline: 2px solid #E9826A; outline-offset: 2px; }
+  .fila input.nuevo.c4-num { flex: 0 0 96px; text-align: right; font-variant-numeric: tabular-nums; }   /* Ajustes › Los 4 Fantásticos (T2) */
   /* Llaves (apps-script/llaves.js): cada llave permitida con su estado, y abajo el campo para guardarla (solo el principal) */
   #l-llaves:not(:empty) + .fila { border-top: .5px solid rgba(62,63,63,.12); }
   #l-llaves .fila { flex-wrap: wrap; row-gap: 2px; }
@@ -1782,6 +1783,8 @@ window.AlmaLatido = (function () {
       <p class="tit-g" data-auto>Equipo</p>
       <div class="grupo aj-lista" data-auto>
       <div class="fila aj-enlace"><a href="agentes.html" id="p-agentes"><i class="aj-ico azul" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9.5" r="2.3"/><path d="M15.6 14.4A4.5 4.5 0 0 1 20.5 19"/></svg></i><span class="et"><b>Tu equipo de agentes</b><small>Quién hace qué</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
+      <!-- Los 4 Fantásticos (specs/2026-12-12-cuatro-fantasticos, T2): tiempo encendidos, los dos topes y el interruptor; solo el principal (el Hub lo vuelve a comprobar) -->
+      <button type="button" class="fila aj-ir" data-ir="cuatro" data-auto><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="7.5" r="2.6"/><circle cx="16.5" cy="7.5" r="2.6"/><circle cx="7.5" cy="16.5" r="2.6"/><circle cx="16.5" cy="16.5" r="2.6"/></svg></i><span class="et"><b>Los 4 Fantásticos</b><small id="aj-sub-cuatro">Tiempo, topes y el interruptor</small></span><span class="aj-chev" aria-hidden="true"></span></button>
       <!-- Reportes (Juan, 7-dic-2026): Gasto de Alma, Cupos y Calidad de las llamadas se mudaron a Centro de mando › Reportes (js/sa-nav.js, pvReportes; apps-script/reportes.js). Aquí queda solo la fila que lleva allá -->
       <div class="fila aj-enlace" id="p-reportes-f" hidden><a href="inicio.html#reportes" id="p-reportes"><i class="aj-ico verde" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 19v-7M10 19V5.5M14.5 19v-5M19 19V9"/></svg></i><span class="et"><b>Reportes</b><small>Ahora están en Centro de mando › Reportes</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
       <!-- Bandeja unificada (#888): una persona por fila con todas sus redes (WhatsApp, Airbnb, Booking, Instagram, Messenger, correo) -->
@@ -1975,6 +1978,31 @@ window.AlmaLatido = (function () {
       <div class="fila"><input type="text" class="nuevo" id="i-atajo" placeholder="Nombre exacto del atajo" aria-label="Nombre del atajo para agregar" autocomplete="off" enterkeyhint="done"><button type="button" class="agregar" id="b-atajo" disabled>Agregar</button></div>
       <div class="fila"><span class="et">Permitir todos</span><label class="interruptor"><input type="checkbox" id="i-atajos-todos" aria-label="Permitir todos los atajos"><span></span></label></div>
       <p class="nota-g">Alma corre por voz los atajos de tu app Atajos que pongas aquí («Alma, pon mi atajo de música»). Escribe el nombre tal como está en Atajos. Con «Permitir todos», Alma puede correr cualquiera.</p>
+    </div>
+    </div>
+  </section>
+  <section class="aj-pag" data-pag="cuatro" aria-label="Los 4 Fantásticos" hidden>
+    <header class="aj-barra"><button type="button" class="aj-atras" aria-label="Volver a Ajustes"><span aria-hidden="true"></span>Ajustes</button><b class="aj-tit-chico">Los 4 Fantásticos</b><button type="button" class="aj-listo">Listo</button></header>
+    <div class="aj-scroll">
+      <h3 class="aj-titulo">Los 4 Fantásticos</h3>
+      <p class="aj-bajada">Coordinador, Buscador, Navegador y Revisor: cuánto tiempo quedan encendidos y cuánto pueden gastar. Solo el administrador principal.</p>
+    <p class="tit-g" data-auto>Ahora</p>
+    <div class="grupo" id="g-c4-ahora" hidden>
+      <div class="fila"><span class="et">Estado</span><span class="va" id="c4-estado" aria-live="polite">—</span></div>
+      <div class="fila boton" id="b-c4-encender" role="button" tabindex="0">Encender a los 4</div>
+      <div class="fila boton" id="b-c4-hora" role="button" tabindex="0" hidden>Una hora más</div>
+      <div class="fila boton rojo" id="b-c4-apagar" role="button" tabindex="0" hidden>Apagar a los 4</div>
+      <div class="fila"><span class="et">Hora loca</span><label class="interruptor"><input type="checkbox" id="i-c4-loca" aria-label="Hora loca"><span></span></label></div>
+      <p class="nota-g" id="n-c4-loca">Con Hora loca, los mensajes que pediste salen sin tu sí a cada texto, siempre por la guardia de envíos y anotados en el informe. Dura el tiempo de abajo y se apaga sola.</p>
+    </div>
+    <p class="tit-g" data-auto>Tiempo y topes</p>
+    <div class="grupo" id="g-c4-topes" hidden>
+      <div class="fila"><span class="et n" id="et-c4-horas">Encendidos por (horas)</span><input type="number" class="nuevo c4-num" id="i-c4-horas" inputmode="decimal" min="0.25" max="12" step="0.25" aria-labelledby="et-c4-horas"></div>
+      <div class="fila"><span class="et n" id="et-c4-dia">Tope del día (US$)</span><input type="number" class="nuevo c4-num" id="i-c4-dia" inputmode="decimal" min="1" max="300" step="1" aria-labelledby="et-c4-dia"></div>
+      <div class="fila"><span class="et n" id="et-c4-tarea">Tope por pedido (US$)</span><input type="number" class="nuevo c4-num" id="i-c4-tarea" inputmode="decimal" min="0.25" max="30" step="0.25" aria-labelledby="et-c4-tarea"></div>
+      <div class="fila boton" id="b-c4-guardar" role="button" tabindex="0" aria-disabled="true">Guardar</div>
+      <div class="fila boton" id="b-c4-fabrica" role="button" tabindex="0">Volver a los de fábrica</div>
+      <p class="nota-g" id="n-c4">De fábrica: 1 h, 30 US$ al día y 3 US$ por pedido. El Hub revisa cada número antes de guardarlo.</p>
     </div>
     </div>
   </section>
@@ -2175,7 +2203,9 @@ window.SAPulso = {
       revisado: ALMA.revisados ? { cargar: function () { return ALMA.revisados(); }, marcar: function (ids) { return ALMA.revisadoMarcar(ids); } } : null,
       notificaciones: { cargar: function () { return conHuella("noti", ALMA.notificaciones); }, foto: fotoLeer("noti") },
       /* Pendientes v2 (Juan, 4-dic-2026): «En curso» son los pedidos en órbita; tocar uno pregunta por él, como el anillo */
-      cola: { lista: function () { return window.AlmaOrbita && AlmaOrbita.lista ? AlmaOrbita.lista() : []; }, abrir: function (id) { if (window.AlmaOrbita && AlmaOrbita.abrir) AlmaOrbita.abrir(id); } } });
+      /* Los 4 Fantásticos (T2): su fila va primero en «En curso» (solo el principal); tocarla abre Ajustes › Los 4 Fantásticos */
+      cola: { lista: function () { return window.AlmaOrbita && AlmaOrbita.lista ? (window.AlmaCuatro ? AlmaCuatro.enCurso() : []).concat(AlmaOrbita.lista()) : (window.AlmaCuatro ? AlmaCuatro.enCurso() : []); },
+        abrir: function (id) { if (id === "c4" && window.AlmaCuatro) { AlmaCuatro.abrir(); return; } if (window.AlmaOrbita && AlmaOrbita.abrir) AlmaOrbita.abrir(id); } } });
     /* El enlace directo a una prueba (Plataforma de pruebas, 4-dic-2026): hub.spacioam.com/alma/inicio.html?prueba=<id> abre
        Pendientes › Pruebas con esa prueba ya abierta. Una sola vez: el parámetro se quita de la dirección. */
     var prQ = /[?&]prueba=([^&#]+)/.exec(location.search);
@@ -4676,6 +4706,116 @@ window.SAPulso = {
 })();
 </script>
 <script>
+/* ── Los 4 Fantásticos (specs/2026-12-12-cuatro-fantasticos, T2; apps-script/cuatro.js) ──────────────────────────────
+   Ajustes › Los 4 Fantásticos: el interruptor (Encender a los 4 · Una hora más · Apagar a los 4 · Hora loca) y el tiempo y
+   los dos topes. Solo el administrador principal: aquí se esconde para los demás y el Hub lo vuelve a comprobar en cada
+   llamada (cuatroApi_), además de revisar cada número (cuatroAjustesValidar_). En el Centro de mando, «En curso» lleva
+   una fila «Los 4 Fantásticos» con su estado; tocarla abre esta página (la píldora llega con T3). */
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var C4 = { v: null, ruta: null, ocupado: false, cambio: false };
+  function ses() { try { return window.SAAuth && SAAuth.session ? SAAuth.session() : null; } catch (e) { return null; } }
+  function principal() {
+    try { var s = ses(); if (!s) return false; var c = s.slice(0, s.lastIndexOf(".")).replace(/-/g, "+").replace(/_/g, "/");
+      var j = JSON.parse(decodeURIComponent(escape(atob(c + "===".slice((c.length + 3) % 4))))) || {}, a = (j.p && j.p.apps) || j.apps || {};
+      return Object.keys(a).some(function (k) { return a[k] === "admin_principal"; });
+    } catch (e) { return false; }
+  }
+  function hub(extra) {
+    var d = window.ALMA && ALMA.destino ? ALMA.destino() : null;
+    if (!d || !d.url) return Promise.resolve({ ok: false, error: "no_url" });
+    return fetch(d.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store",
+      body: JSON.stringify(Object.assign({ hub: 1, action: "cuatro", token: d.token, session: ses() }, extra || {})) })
+      .then(function (r) { return r.json(); }).then(function (j) { if (window.SAAuth && SAAuth.checkResponse) SAAuth.checkResponse(j); return j; })
+      .catch(function () { return { ok: false, error: "red" }; });
+  }
+  function mostrar(on) { $("g-c4-ahora").hidden = !on; $("g-c4-topes").hidden = !on; }
+  function nota(t, error) { var n = $("n-c4"); n.textContent = t; n.classList.toggle("error", !!error); if (error && window.SAMov && SAMov.sacudir) SAMov.sacudir(n); }
+  function usd(n) { return (Number(n) || 0).toFixed(2) + " US$"; }
+  function estadoTexto(v) {
+    if (!v) return "—";
+    var t = v.encendido ? "Encendidos · " + v.vence_en_min + " min" : "Apagados";
+    var trab = v.cuenta ? v.cuenta.trabajando || 0 : 0;
+    if (v.encendido && trab) t += " · " + trab + " trabajando";
+    return t + " · hoy " + usd(v.gasto_dia_usd) + " de " + usd(v.tope_dia_usd);
+  }
+  function pintar(r) {
+    if (!r || !r.ok) return;
+    C4.v = r; if (r.ruta) C4.ruta = r.ruta;
+    $("c4-estado").textContent = estadoTexto(r);
+    $("b-c4-encender").hidden = !!r.encendido;
+    $("b-c4-hora").hidden = !r.encendido; $("b-c4-apagar").hidden = !r.encendido;
+    $("i-c4-loca").checked = !!(r.hora_loca && r.hora_loca.encendida);
+    $("n-c4-loca").textContent = r.hora_loca && r.hora_loca.encendida
+      ? "Hora loca encendida · se apaga sola en " + r.hora_loca.vence_en_min + " min. Cada mensaje pasa por la guardia de envíos y queda en el informe."
+      : "Con Hora loca, los mensajes que pediste salen sin tu sí a cada texto, siempre por la guardia de envíos y anotados en el informe. Dura el tiempo de abajo y se apaga sola.";
+    var sub = $("aj-sub-cuatro"); if (sub) sub.textContent = r.encendido ? "Encendidos · " + r.vence_en_min + " min" : "Apagados";
+    if (r.ajustes && !C4.cambio) {
+      var t = r.ajustes.topes || {};
+      $("i-c4-horas").value = t.horas; $("i-c4-dia").value = t.tope_dia_usd; $("i-c4-tarea").value = t.tope_tarea_usd;
+      var f = r.ajustes.fabrica || {};
+      $("n-c4").textContent = "De fábrica: " + f.horas + " h, " + f.tope_dia_usd + " US$ al día y " + f.tope_tarea_usd + " US$ por pedido. El Hub revisa cada número antes de guardarlo.";
+      $("n-c4").classList.remove("error");
+    }
+    botonGuardar();
+  }
+  function botonGuardar() { var b = $("b-c4-guardar"); b.setAttribute("aria-disabled", C4.cambio && !C4.ocupado ? "false" : "true"); b.style.opacity = C4.cambio && !C4.ocupado ? "" : ".45"; }
+  function cargar(conAjustes) {
+    if (!principal()) { mostrar(false); C4.v = null; return Promise.resolve(null); }
+    return hub(conAjustes ? { ajustes: 1 } : {}).then(function (r) {
+      if (r && r.ok) { mostrar(true); pintar(r); }
+      else if (r && r.error !== "red" && r.error !== "no_url") { mostrar(false); C4.v = null; }   // el Hub dice que no es el principal
+      return r;
+    });
+  }
+  function hacer(extra, espera) {
+    if (C4.ocupado || !principal()) return;
+    C4.ocupado = true; botonGuardar(); $("c4-estado").textContent = espera;
+    hub(Object.assign({ ajustes: 1 }, extra)).then(function (r) {
+      C4.ocupado = false;
+      if (r && r.ok) { if (extra.guardar) C4.cambio = false; pintar(r); if (r.hecho && r.hecho.que) nota(r.hecho.que, r.hecho.ok === false); }
+      else { nota(r && r.error === "red" ? "Sin conexión: no se hizo. Prueba otra vez." : (r && r.error) || "No se pudo.", true); if (C4.v) pintar(C4.v); }
+      botonGuardar();
+    });
+  }
+  function num(id) { var v = $(id).value; return v === "" ? null : Number(v); }
+  function guardar() {
+    if (!C4.cambio || C4.ocupado) return;
+    var g = { horas: num("i-c4-horas"), tope_dia_usd: num("i-c4-dia"), tope_tarea_usd: num("i-c4-tarea") };
+    Object.keys(g).forEach(function (k) { if (g[k] === null || !isFinite(g[k])) delete g[k]; });
+    hacer({ guardar: g }, "Guardando…");
+  }
+  function toque(el, fn) { el.onclick = fn; el.onkeydown = function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); fn(); } }; }
+  toque($("b-c4-encender"), function () { hacer({ encender: 1 }, "Encendiendo…"); });
+  toque($("b-c4-hora"), function () { hacer({ una_hora_mas: 1 }, "Sumando una hora…"); });
+  toque($("b-c4-apagar"), function () { hacer({ apagar: 1 }, "Apagando…"); });
+  toque($("b-c4-guardar"), guardar);
+  toque($("b-c4-fabrica"), function () { C4.cambio = false; hacer({ guardar: { fabrica: true } }, "Volviendo a los de fábrica…"); });
+  $("i-c4-loca").onchange = function () { hacer({ hora_loca: this.checked ? "encender" : "apagar" }, this.checked ? "Encendiendo Hora loca…" : "Apagando Hora loca…"); };
+  ["i-c4-horas", "i-c4-dia", "i-c4-tarea"].forEach(function (id) {
+    $(id).oninput = function () { C4.cambio = true; botonGuardar(); };
+    $(id).onkeydown = function (ev) { if (ev.key === "Enter") { ev.preventDefault(); guardar(); } };
+  });
+  $("b-ajustes").addEventListener("click", function () { cargar(true); });
+  window.AlmaCuatro = {
+    /* La fila de «En curso» del Centro de mando (sa-nav.js la pinta como cualquier pedido en curso). */
+    enCurso: function () {
+      if (!C4.v || !principal()) return [];
+      var v = C4.v, trab = v.cuenta ? v.cuenta.trabajando || 0 : 0;
+      var paso = v.encendido ? "Encendidos · " + v.vence_en_min + " min" + (trab ? " · " + trab + " trabajando" : "") : "Apagados · toca para encenderlos";
+      if (v.hora_loca && v.hora_loca.encendida) paso += " · Hora loca";
+      return [{ id: "c4", nombre: "Los 4 Fantásticos", paso: paso, desde: v.hasta ? v.hasta - 3600000 : 0, ruta: C4.ruta || { k: "alma", proyecto: "Alma App", subproyecto: "Los 4 Fantásticos" } }];
+    },
+    abrir: function () { $("b-ajustes").click(); setTimeout(function () { if (window.AlmaAjustes && AlmaAjustes.ir) AlmaAjustes.ir("cuatro"); }, 400); },
+    cargar: cargar
+  };
+  setTimeout(function () { if (ses()) cargar(false); }, 2500);
+  AlmaLatido(function () { if (ses() && principal()) cargar(false); }, 120000);   // el reloj único del inicio (no corre escondido)
+  document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && ses() && principal()) cargar(false); });
+})();
+</script>
+<script>
 /* ── Tarjeta de la llamada (#446 T2, apps-script/tarjeta.js) ───────────────────────────────────────────────────────────
    La app (VozNativa.swift) decide qué se ve y cuándo (una a la vez, nada con el teléfono bloqueado) y lo cuenta con
    AlmaVoz.evento({ tipo: "tarjeta", vista, tarjeta }); aquí solo se pinta en la llamada de la roca: la roca sube y se
@@ -6255,10 +6395,11 @@ window.SAPulso = {
   var h = location.hash;
   /* #reportes (la fila «Reportes» de Ajustes y el volver de Gasto de Alma): abre el Centro de mando en Reportes */
   if (h === "#reportes") { setTimeout(function () { if (window.SANav && SANav.pendientes) SANav.pendientes("reportes"); }, 1200); return; }
-  if (h !== "#ajustes" && h !== "#ajustes-llaves") return;
+  if (h !== "#ajustes" && h !== "#ajustes-llaves" && h !== "#ajustes-cuatro") return;
   setTimeout(function () {
     var b = document.getElementById("b-ajustes"); if (!b) return; b.click();
     /* Llaves vive en su página (Ajustes → Avanzado → Llaves, #744): se abre esa página; sin ella, se baja hasta su título */
+    if (h === "#ajustes-cuatro") setTimeout(function () { if (window.AlmaAjustes && AlmaAjustes.ir) AlmaAjustes.ir("cuatro"); }, 500);   // Los 4 Fantásticos (T2)
     if (h === "#ajustes-llaves") setTimeout(function () { if (window.AlmaAjustes && AlmaAjustes.ir) { AlmaAjustes.ir("llaves"); return; } var t = document.getElementById("t-llaves"); if (t && !t.hidden) t.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, 500);
   }, 1200);
 })();

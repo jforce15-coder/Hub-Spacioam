@@ -24,7 +24,8 @@ const fs = require('fs'), path = require('path');
 const EXCEPCIONES = {
   'alma/google.html': 'Puente de «Continuar con Google»: en el mismo instante manda a Google o de vuelta a la app (alma://), dentro de la hoja segura de Safari que abre la app; no se queda en pantalla ni hay sesión todavía.',
   'alma/kindle-bienvenida.html': 'Configuración en el celular de un Kindle de familia (#1170 T4): es para alguien que no es del equipo y Juan decidió que va sin menú del Hub ni entrar al Hub; el botón roca de sa-nav trae el menú (.github/kindle-pantalla.js, paso 13, lo prohíbe). Cómo queda la ley aquí lo decide Juan.',
-  'docs/plantillas/banco-prueba.html': 'Plantilla para las sesiones de Claude (la copian a su scratchpad); no es una pantalla de la app. La prueba guiada la muestra dentro de una página que ya tiene la roca.'
+  'docs/plantillas/banco-prueba.html': 'Plantilla para las sesiones de Claude (la copian a su scratchpad); no es una pantalla de la app. La prueba guiada la muestra dentro de una página que ya tiene la roca.',
+  'docs/plantillas/banco-mapa.html': 'Plantilla de la escena de un banco con mapa en estilo clay (Decisión 042), para las sesiones de Claude; no es una pantalla de la app. La prueba guiada la muestra dentro de una página que ya tiene la roca.'
 };
 /* Cargan sa-nav pero pintan la roca dentro de su contenido (SANav.roca), sin el botón: si el botón va además, se verían dos
    rocas a la vez (Una sola roca, #1067). Cómo queda la ley aquí lo decide Juan; mientras, quedan anotadas. */

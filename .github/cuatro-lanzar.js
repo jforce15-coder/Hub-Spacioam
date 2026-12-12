@@ -141,6 +141,26 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   ok(!c._props.CUATRO_TIC, 'el tic suelta su marca al terminar');
 }
 
+/* Decisión 049 (docs/decisiones/049-los-cuatro-pedido-directo.md)
+   ── 2b. Pedido directo de Juan (13-dic-2026): el cupo de Google en «fondo» (60 %) no los pausa; en crítico (85 %), sí.
+   Corre con las reglas de verdad de cupo.js (CUPO_PAUSAS_ y cupoPermite_), con el nivel de mentira. ── */
+{
+  const CUPO = leer('cupo.js');
+  const pausas = (CUPO.match(/var CUPO_PAUSAS_ = \{[^\n]*\};/) || [''])[0], nunca = (CUPO.match(/var CUPO_NUNCA_ = \[[^\n]*\];/) || [''])[0];
+  const permite = (CUPO.match(/function cupoPermite_\(que\) \{[\s\S]*?\n\}/) || [''])[0];
+  ok(!!pausas && !!permite && /pedido: \['critico', 'agotado'\]/.test(pausas), 'cupo.js tiene la clase «pedido»: solo se pausa en crítico y agotado');
+  ok(/!cupoPermite_\('pedido'\)/.test(SRC) && !/cupoPermite_\('fondo'\)/.test(SRC), 'el tic de Los 4 pregunta por «pedido» (pedido directo de Juan), nunca por «fondo»');
+  for (const [nivel, corre] of [['verde', true], ['fondo', true], ['critico', false], ['agotado', false]]) {
+    const c = caja();
+    vm.runInContext(nunca + '\n' + pausas + '\nvar cupoNivel_ = function () { return { nivel: ' + JSON.stringify(nivel) + ' }; };\n' + permite, c);
+    c.cuatroLanzarPedido_(PRINCIPAL, 'Buscar en la web abierta el horario del Museo Nacional de Arqueología, con su fuente', 'chat');
+    c._x.guion.push(() => ({ stop_reason: 'end_turn', content: [] }));
+    const r = c.cuatroTicCorrer_();
+    ok(corre ? r.motivo !== 'cupo' && c._x.llamadas.length > 0 : r.motivo === 'cupo' && c._x.llamadas.length === 0,
+      'cupo en ' + nivel + ': Los 4 ' + (corre ? 'trabajan' : 'se pausan') + ' (' + (r.motivo || 'corrió') + ')');
+  }
+}
+
 /* ── 3. El tope se cumple exacto ── */
 {
   const c = caja(), x = c._x;

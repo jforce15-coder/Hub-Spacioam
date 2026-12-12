@@ -78,7 +78,10 @@ var CUPO_NUNCA_ = ['login', 'sesion', 'huespedes', 'documentos', 'epi', 'limpiez
 /* Lo que sí se pausa y desde qué nivel. */
 /* La voz y el chat de Alma NO se pausan por cupo (Juan, 1-nov: en crítico la app dejaba de conectar las llamadas y no
    respondía al chat, mientras el teléfono sí). Lo de fondo se pausa desde el 60 % justamente para dejarle el cupo a Alma. */
-var CUPO_PAUSAS_ = { fondo: ['fondo', 'critico', 'agotado'] };
+/* «pedido»: lo que Juan pide directo y corre después en segundo plano (Los 4 Fantásticos: desde Ajustes, el chat o la voz).
+   No es fondo: se pausa solo en crítico (85 %), no en 60 % (Juan, 13-dic-2026: «Sí, que cuenten como pedido directo»;
+   su pedido del 12-dic se quedó parado con el cupo en 63 %). Decisión 049 (docs/decisiones/049-los-cuatro-pedido-directo.md) */
+var CUPO_PAUSAS_ = { fondo: ['fondo', 'critico', 'agotado'], pedido: ['critico', 'agotado'] };
 /* Acciones del Hub que son «Alma en el chat o en la voz»: en crítico devuelven un aviso amable (nunca error 'session'). */
 var CUPO_ACC_ALMA_ = ['opEnviar', 'uiAccion', 'almaFoto', 'almaArchivo', 'vozWeb', 'vozLocal', 'vozFirma', 'vozClaudio', 'vozClaudioPanel', 'claudioLocal', 'claudioEscribir'];
 var CUPO_PAUSA_ALMA_ = 'Alma está en pausa por cupo; vuelve en un rato.';
@@ -435,7 +438,8 @@ function cupoNivel_() {
   try { cupoAvisarSiToca_(o); } catch (e) { console.warn('cupoAvisarSiToca_: ' + e); }
   return o;
 }
-/* ¿Se puede gastar en esto ahora? Lo de CUPO_NUNCA_ siempre; «fondo» solo en verde; «alma» (voz y chat) salvo en crítico.
+/* ¿Se puede gastar en esto ahora? Lo de CUPO_NUNCA_ siempre; «fondo» solo en verde; «pedido» (lo que Juan pidió directo:
+   Los 4) salvo en crítico; «alma» (voz y chat) no tiene pausa (CUPO_PAUSAS_).
    Si algo falla al medir, deja pasar: un contador roto no debe apagar a Alma. */
 function cupoPermite_(que) {
   if (CUPO_NUNCA_.indexOf(que) >= 0) return true;

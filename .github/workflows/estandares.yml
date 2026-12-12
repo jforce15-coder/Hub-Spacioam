@@ -966,6 +966,9 @@ jobs:
       - name: La caída con peso - el sólido llega antes que el vidrio, no salen todos a la vez, cada apertura con su azar, dura 1,6 s como mucho y el vidrio entra a levitar sin salto
         # 4-dic: Juan vio todos los botones del inicio caer exactamente a la misma velocidad y al mismo tiempo.
         run: node .github/caida-con-peso.js .
+      - name: Alma empuja los menús - la barra de arriba y el menú de abajo son de líquido duro, se apartan sin encimarse y vuelven con un rebote amortiguado
+        # 12-dic: Juan vio a Alma pasar por encima o por detrás de los menús de navegación en la siesta (Decisión 040).
+        run: node .github/menus-blandos.js .
       - name: Bandeja A3, cada conversación con su esfera y su foto (o null), los colores exactos del inicio, lo personal pendiente arriba y los filtros (dobles)
         # 16-nov: Juan eligió el diseño A3 para la bandeja del Hub (#567 T1): círculos arriba con el aro partido (estado y esfera)
         # y la lista como WhatsApp con un fondo muy tenue del color exacto de su esfera.

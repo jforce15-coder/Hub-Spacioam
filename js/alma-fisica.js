@@ -14,6 +14,15 @@
      · reposo: sin toques por reposo_s, flotan un poco más y más despacio; un toque los despierta;
      · empujar: si la roca pasa cerca (o.obstaculo() → { x, y, r, fuera }), se apartan con un empujón suave y vuelven con
        resorte. Nunca uno encima de otro: si al apartarse dos se tocarían, se separan entre ellos.
+     · los menús (Juan, 12-dic-2026: «Alma siempre debe empujarlos… se ven rígidos pero son blandos, como un líquido duro»):
+       data-fisica="menu" es un cuerpo que no cae en la entrada, no levita, no se hunde al tocarlo (el menú tiene su propio
+       toque) y la roca nunca lo agarra; data-fisica-grupo="<nombre>" junta varios elementos en UN objeto (la barra de
+       arriba: su vidrio, la hora, el saludo y sus botones redondos). Cuando la roca de paseo pasa o sube, el menú (o el
+       grupo entero) se aparta de ella con el material líquido duro (MATERIAL.liquido): lo que haga falta para no tocarla,
+       medido con su rectángulo (no con un círculo: es largo), se aplasta un poco del lado del golpe, se ladea si lo
+       empuja de una punta y vuelve con un rebote amortiguado. Mientras está fuera de su lugar va debajo de la roca
+       (capaVuelo). Lo que está dentro de un menú (los botones del menú de abajo) viaja con él: no se aparta solo.
+       Decisión 040 (docs/decisiones/040-alma-empuja-los-menus.md)
    Usa las propiedades translate, rotate y scale (no transform): se suma a lo que ya mueve la página sin pisarlo.
    Con «reducir movimiento» no corre. AlmaFisica.iniciar({ selector, obstaculo, reposo_s, gravedad }) una vez;
    AlmaFisica.estado() → { cuerpos, empujados, reposo }. Lo que entra por el selector sin data-fisica (p. ej. los
@@ -87,7 +96,14 @@
     cierre: 240, golpe: 50, aplasta_k: 900, aplasta_c: 30, ancho: .55 };
   var MATERIAL = {
     solido: { masa: 3, arrastre: .0016, rebote: .15, rebote_max: 150, v_min: 230, posa: 0, aplasta: .00005, aplasta_max: .095, deriva: .25, vaiven: 0, vaiven_hz: 0, giro: 0, levita: 0 },
-    vidrio: { masa: 1, arrastre: .0036, rebote: .34, rebote_max: 250, v_min: 110, posa: 1, aplasta: .00008, aplasta_max: .06, deriva: 1, vaiven: 9, vaiven_hz: .9, giro: 5, levita: 1 }
+    vidrio: { masa: 1, arrastre: .0036, rebote: .34, rebote_max: 250, v_min: 110, posa: 1, aplasta: .00008, aplasta_max: .06, deriva: 1, vaiven: 9, vaiven_hz: .9, giro: 5, levita: 1 },
+    /* Los menús y la barra de arriba (data-fisica="menu" y data-fisica-grupo): el «líquido duro» (Juan, 12-dic-2026). No
+       caen ni levitan; solo se apartan de la roca. k y c: el resorte con que se apartan y vuelven (c / 2√k ≈ 0,6: un rebote
+       amortiguado); aire: los px que dejan entre ellos y la roca; tope_px: lo más que se apartan (en la pantalla de
+       referencia); aplasta: cuánto se aplastan del lado del golpe al apartarse su propio grueso (ancho: cuánto se
+       ensanchan por eso) con su resorte aplasta_k / aplasta_c (blando: tiembla un poco y se asienta); giro: los grados que
+       se ladean si la roca los empuja de una punta, con giro_k / giro_c. Decisión 040 */
+    liquido: { k: 170, c: 15, aire: 10, tope_px: 220, aplasta: .08, ancho: .5, aplasta_k: 240, aplasta_c: 9, giro: 3, giro_k: 160, giro_c: 9 }
   };
   var ORBITA = { reposo: 1.3, lento: .7, x: .75, T: 7, T_mas: 4 };
   /* Las otras aperturas (Juan, 7-dic-2026: «hoy tenemos la animación donde los botones caen, pero tenemos que tener 3 o 4
@@ -137,7 +153,7 @@
       globo: { dur_s: 1.9, baja_px: 44, hz: .95, amort: .42, bambolea_px: 5, bambolea_hz: .8, aplasta: .06 }
     }
   };
-  var F = { esc: 1, semilla: 0, plan: null, sel: "[data-fisica]", obst: null, reposo_s: 45, els: [], corre: false, amp: 1, lento: 1, reposo: false, quieto: false, ultimo: Date.now(), t0: 0, prev: 0, escaneo: 0, empujados: 0, bajas: [] };
+  var F = { esc: 1, semilla: 0, plan: null, sel: "[data-fisica]", obst: null, reposo_s: 45, els: [], corre: false, amp: 1, lento: 1, reposo: false, quieto: false, ultimo: Date.now(), t0: 0, prev: 0, escaneo: 0, empujados: 0, bajas: [], gr: {} };
   /* La velocidad del reloj de la roca (el Ritmo de Alma): la calcula SOLO rocaRitmo de js/sa-nav.js; aquí nunca se multiplica
      un tiempo por otra cosa. Sin sa-nav (o con reducir movimiento, que aquí no corre), 1. */
   function ritmo() { try { var r = w.SANav && w.SANav.rocaRitmo ? w.SANav.rocaRitmo() : null; return r && r.k > 0 ? +r.k : 1; } catch (e) { return 1; } }
@@ -307,6 +323,7 @@
   function conRoca(b, o) {
     if (!o || !o.fuera) return false;
     if (o.ignora && o.ignora.indexOf(b.el) >= 0) return true;
+    if (b.g) return b.g.toca;   // un menú: lo dice su rectángulo (apartar)
     var f = b.f; return Math.hypot(b.cx + f.px + (f.cx || 0) - o.x, b.cy + f.py + f.y - o.y) < o.r + b.r + 12;
   }
   /* Las capas de lo que vuela (o de lo que la roca de paseo tiene o toca) bajan a la capa de vuelo, debajo de la roca; las
@@ -373,10 +390,12 @@
     if (e.type === "pointerup" && RE.el.isConnected && Math.hypot(e.clientX - RE.x, e.clientY - RE.y) <= 14) { RE.clic = Date.now(); reenviarA(RE.el, "click", e); }   // un toque, no un arrastre
     else RE = null;
   }
+  var GN = 0;
   function fis(el) {
     if (!el._fi) {
       var a = el.getAttribute("data-fisica");
       el._fi = nuevo(a === "pieza" || a == null);
+      el._fi.menu = el._fi.visto = a === "menu"; /* un menú nunca entra cayendo */ el._fi.grupo = el.getAttribute("data-fisica-grupo") || (a === "menu" ? "menu" + (++GN) : "");   // un menú: su grupo (o él solo)
       tocable(el, el._fi);
     }
     return el._fi;
@@ -384,6 +403,7 @@
   function tocable(el, f) {
     var tm = null;
     el.addEventListener("pointerdown", function (e) {
+      if (f.menu) return;   // un menú tiene su propio toque (SAMenu): no se hunde ni levita
       if (f.d0 || f.espera > 0 || f.ent) { asentar(f); return; }   // cayendo en la entrada: un toque lo asienta ya
       if (!f.pieza && e._fiPieza) return;   // apretaste una pieza: se hunde ella, no todo el bloque
       if (f.pieza) e._fiPieza = true;
@@ -420,7 +440,7 @@
       else { var a = 420 * (obj - f.y) - 22 * f.v; f.v += a * h; f.y += f.v * h; }
       var as = 700 * (sObj - f.s) - 26 * f.vs; f.vs += as * h; f.s += f.vs * h;
       var aq = -CAE.aplasta_k * f.q - CAE.aplasta_c * f.vq; f.vq += aq * h; f.q += f.vq * h;   // el aplastón vuelve con resorte
-      var kk = f.ag ? 900 : 260, cc = f.ag ? 60 : 17;   // agarrado: lo sigue de cerca, sin rebote
+      var kk = f.ag ? 900 : f.ek || 260, cc = f.ag ? 60 : f.ec || 17;   // agarrado: lo sigue de cerca, sin rebote; un menú, con el resorte del líquido duro
       var ax = kk * (ox - f.px) - cc * f.vx, ay = kk * (oy - f.py) - cc * f.vy;   // el empujón: resorte con un rebote chico
       f.vx += ax * h; f.px += f.vx * h; f.vy += ay * h; f.py += f.vy * h;
     }
@@ -438,18 +458,69 @@
     if (f.ent.p.fin) { f.ent = null; f.rit = false; f.ey = 0; return null; }
     f.ey = f.ent.p.y; return f.ent.p;
   }
-  /* A dónde se apartan: lejos de la roca lo que haga falta para no tocarla (con aire), y entre ellos sin encimarse. */
-  function apartar(B, o) {
-    var i, j, q;
+  /* Los menús, el líquido duro (Decisión 040): cada grupo (data-fisica-grupo, o un data-fisica="menu" solo) es UN objeto
+     con el rectángulo de todos sus elementos en su lugar. Se aparta de la roca de paseo en su eje corto (la barra de arriba
+     y el menú de pie, arriba o abajo; la columna del menú acostado, de lado), hacia el lado de donde no viene la roca (el
+     mismo mientras la toca: nunca salta al otro lado), lo justo para no tocar el círculo de la roca (con aire). Al
+     apartarse, su aplastón y su ladeo siguen con su resorte (MATERIAL.liquido). → b.g en cada elemento del grupo. */
+  function menus(B, o, dt) {
+    var L = MATERIAL.liquido, G = {}, e = F.esc, P = null;
+    /* se adelanta a la roca lo que su resorte tarda en seguirla (c / k s): así llega a tiempo y no la deja encimarse */
+    if (o && o.fuera && F.ro && dt > 0) { var vx = (o.x - F.ro.x) / dt, vy = (o.y - F.ro.y) / dt; F.rv = F.rv ? { x: F.rv.x + (vx - F.rv.x) * .35, y: F.rv.y + (vy - F.rv.y) * .35 } : { x: vx, y: vy }; }
+    else if (!o || !o.fuera) F.rv = null;
+    F.ro = o && o.fuera ? { x: o.x, y: o.y } : null;
+    if (F.ro && F.rv) P = { x: o.x + F.rv.x * L.c / L.k, y: o.y + F.rv.y * L.c / L.k };
     B.forEach(function (b) {
-      var f = b.f; b.ox = f.fijo ? f.fijo.x : 0; b.oy = f.fijo ? f.fijo.y : 0; b.ag = !!f.ag;
+      var f = b.f; b.g = null;
+      if (f.dentro == null) { var pa = b.el.parentElement; f.dentro = !!(pa && pa.closest && pa.closest('[data-fisica="menu"]')); }   // viaja con su menú
+      if (!f.grupo || f.ag) return;   // agarrado por una escena: ya no es parte de su grupo
+      var g = G[f.grupo] || (G[f.grupo] = { l: 1e9, t: 1e9, r: -1e9, b: -1e9, bs: [] });
+      g.l = Math.min(g.l, b.cx - b.w / 2); g.r = Math.max(g.r, b.cx + b.w / 2); g.t = Math.min(g.t, b.cy - b.h / 2); g.b = Math.max(g.b, b.cy + b.h / 2); g.bs.push(b);
+    });
+    Object.keys(F.gr).forEach(function (k) { if (!G[k]) delete F.gr[k]; });
+    Object.keys(G).forEach(function (k) {
+      var g = G[k], s = F.gr[k] || (F.gr[k] = { q: 0, vq: 0, rot: 0, vrot: 0, sg: 0 }), W = g.r - g.l, H = g.b - g.t, y = W >= H;
+      var gx = (g.l + g.r) / 2, gy = (g.t + g.b) / 2, m = 0, u = 0;
+      if (o && o.fuera && W > 0 && H > 0) {
+        var rr = o.r + L.aire * e, a0 = y ? g.l : g.t, a1 = y ? g.r : g.b, n0 = y ? g.t : g.l, n1 = y ? g.b : g.r;
+        [o, P].forEach(function (p, i) {   // donde está la roca y donde va a estar: lo que pida más
+          if (!p) return;
+          var oc = y ? p.x : p.y, on = y ? p.y : p.x, hx = Math.max(0, a0 - oc, oc - a1); if (hx >= rr) return;
+          var c = Math.sqrt(rr * rr - hx * hx), sg = s.sg || ((y ? gy : gx) >= (y ? o.y : o.x) ? 1 : -1);
+          var mm = sg > 0 ? on + c - n0 : n1 - (on - c);   // lo justo para que su borde quede fuera del círculo de la roca
+          if (mm > m) { m = mm; s.sg = sg; if (!i) u = ((Math.max(a0, Math.min(a1, oc)) - (a0 + a1) / 2) / Math.max(1, (a1 - a0) / 2)); }
+        });
+        m = Math.min(m, L.tope_px * e);
+      }
+      if (!m && Math.abs(s.q) < .002 && Math.abs(s.rot) < .05) s.sg = 0;   // ya volvió: la próxima vez elige su lado otra vez
+      var sg2 = s.sg || 1, grueso = y ? H : W, k1 = Math.min(1, m / Math.max(1, grueso));
+      var qT = L.aplasta * k1, rT = (y ? 1 : -1) * L.giro * u * sg2 * k1;   // empujado de una punta: esa punta se va más (se ladea)
+      var n = Math.ceil(dt * 240), h = dt / n;
+      for (var i = 0; i < n; i++) {
+        s.vq += (L.aplasta_k * (qT - s.q) - L.aplasta_c * s.vq) * h; s.q += s.vq * h;
+        s.vrot += (L.giro_k * (rT - s.rot) - L.giro_c * s.vrot) * h; s.rot += s.vrot * h;
+      }
+      /* se aplasta contra su lado de afuera (el que no toca la roca) */
+      var A = y ? { x: gx, y: sg2 > 0 ? g.b : g.t } : { x: sg2 > 0 ? g.r : g.l, y: gy }, gg = { toca: m > 0, y: y, q: s.q, rot: s.rot, ax: A.x, ay: A.y };
+      g.bs.forEach(function (b) { b.g = gg; if (m) { if (y) b.oy += sg2 * m; else b.ox += sg2 * m; } });
+    });
+  }
+  /* A dónde se apartan: lejos de la roca lo que haga falta para no tocarla (con aire), y entre ellos sin encimarse. */
+  function apartar(B, o, dt) {
+    var i, j, q;
+    B.forEach(function (b) { var f = b.f; b.ox = f.fijo ? f.fijo.x : 0; b.oy = f.fijo ? f.fijo.y : 0; b.ag = !!f.ag; });
+    menus(B, o, dt);   // los menús, con su rectángulo
+    B.forEach(function (b) {
+      var f = b.f;
       if (f.ag) { b.ox = f.ag.x - b.cx; b.oy = f.ag.y - b.cy; return; }   // agarrado: va a donde lo llevan
+      if (b.g || f.dentro) return;   // un menú ya se apartó (menus); lo de adentro de un menú viaja con él
       if (!o || !o.fuera || (o.ignora && o.ignora.indexOf(b.el) >= 0)) return;   // lo que la escena tiene en la mano no huye de ella
       var dx = b.cx - o.x, dy = b.cy - o.y, dist = Math.hypot(dx, dy) || .01, rr = o.r + b.r + 10;
       if (dist < rr) { var m = Math.min(140, rr - dist); b.ox += dx / dist * m; b.oy += dy / dist * m; }
     });
     for (q = 0; q < 3; q++) for (i = 0; i < B.length; i++) for (j = i + 1; j < B.length; j++) {
       var a = B[i], b = B[j]; if (!a.ox && !a.oy && !b.ox && !b.oy) continue; if (a.ag && b.ag) continue;
+      if (a.g || b.g || a.f.dentro || b.f.dentro) continue;   // los menús se apartan como un solo objeto (menus)
       var d0 = Math.hypot(a.cx - b.cx, a.cy - b.cy), min = Math.min(a.r + b.r + 4, d0);   // si ya estaban más juntos, no se separan más de lo que estaban
       var ex = (a.cx + a.ox) - (b.cx + b.ox), ey = (a.cy + a.oy) - (b.cy + b.oy), dd = Math.hypot(ex, ey) || .01;
       if (dd < min) { var e = min - dd, ka = a.ag ? 0 : b.ag ? 1 : .5, kb = 1 - ka; a.ox += ex / dd * e * ka; a.oy += ey / dd * e * ka; b.ox -= ex / dd * e * kb; b.oy -= ey / dd * e * kb; }   // el agarrado no se mueve: los demás le abren paso
@@ -474,7 +545,7 @@
       if (!f.visto) { f.visto = true; if (F.entra && now - F.entra < CAE.tarde_ms && !f.caida) lanzar(f, planear([lugar(el)], { alto: w.innerHeight, ancho: w.innerWidth, estilo: F.estilo }).cuerpos[0]); }
       var r = el.getBoundingClientRect(), lx = f.px + (f.fx || 0) + (f.cx || 0), ly = f.py + f.y + (f.fy || 0) + (f.ey || 0);
       el._fiCasa = { x: r.left + r.width / 2 - lx, y: r.top + r.height / 2 - ly };
-      B.push({ el: el, f: f, cx: r.left + r.width / 2 - lx, cy: r.top + r.height / 2 - ly, r: Math.max(r.width, r.height) / 2 });
+      B.push({ el: el, f: f, cx: r.left + r.width / 2 - lx, cy: r.top + r.height / 2 - ly, r: Math.max(r.width, r.height) / 2, w: el.offsetWidth || r.width, h: el.offsetHeight || r.height });
     });
     B.forEach(function (b) {   // lo que va de viaje (llevar): el punto avanza con su curva y un arco
       var L = b.f.lleva; if (!L) return;
@@ -482,21 +553,29 @@
       b.f.ag = { x: L.x0 + (L.x1 - L.x0) * e, y: L.y0 + (L.y1 - L.y0) * e - L.arco * Math.sin(Math.PI * u) };
       if (u >= 1) { b.f.lleva = null; L.listo(); }
     });
-    apartar(B, o);
+    apartar(B, o, dt);
     var emp = 0;
     B.forEach(function (b) {
-      var f = b.f, M = material(b.el); paso(f, f.rit || f.espera > 0 ? dtR : dt, b.ox, b.oy, M, F.esc); if (Math.hypot(f.px, f.py) > 2) emp++;
+      var f = b.f, M = material(b.el), G = b.g; f.ek = G ? MATERIAL.liquido.k : 0; f.ec = G ? MATERIAL.liquido.c : 0; paso(f, f.rit || f.espera > 0 ? dtR : dt, b.ox, b.oy, M, F.esc); if (Math.hypot(f.px, f.py) > 2) emp++;
       /* la pose de una escena: giro y ancho extra; sin fija, el giro vuelve con resorte (un bamboleo) */
       f.et += dtR; if (!f.erFija && (f.er || f.erv)) { var ar = -170 * f.er - 11 * f.erv; f.erv += ar * dtR; f.er += f.erv * dtR; if (Math.abs(f.er) < .01 && Math.abs(f.erv) < .1) f.er = f.erv = 0; }
       var tj = f.etb ? f.etb * Math.sin(f.et * 2 * Math.PI * 13) : 0;
       /* levitar: la fase avanza sola (nunca t × ritmo: al cambiar el ritmo con el reposo o un toque, todos saltaban) */
-      var A = F.amp * M.levita * (f.pieza ? .55 : 1), th = f.fase = (f.fase + dt * 6.2832 / f.T * F.lento) % 6.2832;
+      var A = F.amp * M.levita * (f.pieza ? .55 : 1) * (f.menu ? 0 : 1), th = f.fase = (f.fase + dt * 6.2832 / f.T * F.lento) % 6.2832;
       f.fx = A * ORBITA.x * Math.cos(th); f.fy = A * (Math.sin(th) + .35 * Math.sin(1.9 * th + f.ph)) / 1.35;   // un óvalo chico, cada uno a su ritmo
       var rk = Math.min(1, 80 / Math.max(40, b.r * 2));   // lo ancho (una tarjeta) se ladea menos que un botón
       var en = entrando(f, dtR); if (en) { f.cx = en.x; f.cr = en.rot * rk; }   // las otras aperturas: su pose (entrada)
-      var rot = rk * (A * f.R * Math.sin(.77 * th + f.ph) + Math.max(-8, Math.min(8, f.vx * .02))) + f.cr + f.er + tj;   // al empujarlo se ladea un poco; al bajar planeando, el vaivén; la pose de la escena
+      var rot = rk * (A * f.R * Math.sin(.77 * th + f.ph) + (G ? 0 : Math.max(-8, Math.min(8, f.vx * .02)))) + f.cr + f.er + tj;   // al empujarlo se ladea un poco; al bajar planeando, el vaivén; la pose de la escena
       var q = Math.max(-M.aplasta_max, Math.min(M.aplasta_max, f.q)), sx = f.s * (1 + q * CAE.ancho) * f.esx * (en ? en.sx : 1), sy = f.s * (1 - q) * (en ? en.sy : 1);
-      var tx = (f.px + f.fx + f.cx + tj * .35).toFixed(2) + "px " + (f.y + f.py + f.fy + f.ey).toFixed(2) + "px|" + rot.toFixed(3) + "|" + sx.toFixed(4) + " " + sy.toFixed(4);
+      var mx = 0, my = 0;
+      if (G) {   // un menú: su aplastón y su ladeo, del grupo entero (alrededor de su lado de afuera), sin abrirse entre sus partes
+        var gq = Math.max(0, G.q), gsx = G.y ? 1 + gq * MATERIAL.liquido.ancho : 1 - gq, gsy = G.y ? 1 - gq : 1 + gq * MATERIAL.liquido.ancho, ga = G.rot * Math.PI / 180;
+        var vx0 = b.cx - G.ax, vy0 = b.cy - G.ay, sx0 = vx0 * gsx, sy0 = vy0 * gsy;
+        mx = sx0 * Math.cos(ga) - sy0 * Math.sin(ga) - vx0; my = sx0 * Math.sin(ga) + sy0 * Math.cos(ga) - vy0;
+        rot += G.rot; sx *= gsx; sy *= gsy;
+      }
+      var tx = (f.px + f.fx + f.cx + tj * .35) + mx, ty = (f.y + f.py + f.fy + f.ey) + my;
+      tx = tx.toFixed(2) + "px " + ty.toFixed(2) + "px|" + rot.toFixed(3) + "|" + sx.toFixed(4) + " " + sy.toFixed(4);
       var velo = f.espera > 0 || f.oculto; if (velo !== !!b.el._fiVelo) { b.el._fiVelo = velo; b.el.style.opacity = velo ? "0" : ""; }   // aún no cae: no se ve
       var op = !velo && en && en.o < .999 ? en.o.toFixed(3) : ""; if (op !== (b.el._fiOp || "")) { b.el._fiOp = op; if (!velo) b.el.style.opacity = op; }   // aparece (las otras aperturas)
       if (b.el._fiTxt !== tx) { b.el._fiTxt = tx; var p = tx.split("|"); b.el.style.translate = p[0]; b.el.style.rotate = p[1] + "deg"; b.el.style.scale = p[2]; }
@@ -520,7 +599,7 @@
        peso, y rebotan. op: { semilla, centro: { x, y } (de dónde sale el orden; sin él, el centro de la roca del inicio) }. */
     gravedad: function (op) {
       if (!F.corre) return false; op = op || {}; escanear(); F.entra = performance.now(); F.estilo = estiloDe(op.estilo) ? op.estilo : null;   // la apertura que toca (ENTRADA; sin estilo, la caída)
-      var menos = op.menos || [], V = F.els.filter(function (el) { return visible(el) && menos.indexOf(el) < 0; }), H = w.innerHeight, W = w.innerWidth;
+      var menos = op.menos || [], V = F.els.filter(function (el) { return visible(el) && menos.indexOf(el) < 0 && !fis(el).menu; }), H = w.innerHeight, W = w.innerWidth;
       F.plan = planear(V.map(lugar), { semilla: op.semilla, alto: H, ancho: W, centro: op.centro, estilo: F.estilo }); F.semilla = F.plan.semilla;
       V.forEach(function (el, i) { lanzar(fis(el), F.plan.cuerpos[i]); });
       menos.forEach(function (el) { if (!el) return; var f = fis(el); asentar(f); f.visto = true; f.oculto = true; });   // los de la escena: escondidos en su lugar hasta que la escena los saca
@@ -535,7 +614,7 @@
        vuelve a su lugar: la siesta de js/sa-nav.js). → { el, x, y, casa: { x, y } (su lugar, con su nueva casa si la
        tiene), lejos (px de su lugar), agarrado } o null; sin el, la lista de todos los cuerpos que ya se dibujaron. */
     donde: function (el) {
-      if (!el) return F.els.map(function (e) { return w.AlmaFisica.donde(e); }).filter(Boolean);
+      if (!el) return F.els.filter(function (e) { return !(e._fi && e._fi.menu); }).map(function (e) { return w.AlmaFisica.donde(e); }).filter(Boolean);
       var f = el._fi, c = el._fiCasa; if (!f || !c || !el._fiTxt) return null;
       var x = c.x + f.px + (f.fx || 0) + (f.cx || 0), y = c.y + f.py + f.y + (f.fy || 0) + (f.ey || 0), cx = c.x + (f.fijo ? f.fijo.x : 0), cy = c.y + (f.fijo ? f.fijo.y : 0);
       return { el: el, x: x, y: y, casa: { x: cx, y: cy }, lejos: Math.hypot(x - cx, y - cy), agarrado: !!f.ag };
@@ -546,6 +625,25 @@
       op = op || {}; var M = MATERIAL[mat] || MATERIAL.vidrio, e = escala(op.pantalla), f = nuevo(false), dt = 1 / (op.fps || 60), out = [];
       lanzar(f, { alto: +alto, espera: 0, deriva: +op.deriva || 0, fase: +op.fase || 0 });
       for (var t = dt; t <= (op.s || 3) + 1e-9; t += dt) { paso(f, dt, 0, 0, M, e); out.push({ t: t, x: f.cx, y: f.y, rot: f.cr, q: f.q, v: f.v, cae: f.caida }); }
+      return out;
+    },
+    /* Simula un menú (Decisión 040) con la misma cuenta (para la revisión): un rectángulo { l, t, r, b } en su lugar y el
+       camino de la roca, roca(t) → { x, y, r } (o null: no pasea), cuadro por cuadro a fps → [{ t, x, y, q, rot, hueco }]
+       (hueco: px entre el borde de la roca y el menú donde está; negativo = se enciman). */
+    simularMenu: function (rect, roca, op) {
+      op = op || {}; var dt = 1 / (op.fps || 60), f = nuevo(false), guarda = [F.gr, F.ro, F.rv, F.esc], out = [], L = MATERIAL.liquido;
+      F.gr = {}; F.ro = F.rv = null; F.esc = 1; f.menu = true; f.grupo = "prueba"; f.dentro = false;
+      var b = { el: null, f: f, cx: (rect.l + rect.r) / 2, cy: (rect.t + rect.b) / 2, w: rect.r - rect.l, h: rect.b - rect.t };
+      try {
+        for (var t = dt; t <= (op.s || 3) + 1e-9; t += dt) {
+          var o = roca(t); b.ox = b.oy = 0;
+          menus([b], o ? { x: o.x, y: o.y, r: o.r, fuera: true } : null, dt);
+          f.ek = L.k; f.ec = L.c; paso(f, dt, b.ox, b.oy, MATERIAL.vidrio, 1);
+          var hueco = null;
+          if (o) { var qx = Math.max(rect.l + f.px, Math.min(o.x, rect.r + f.px)), qy = Math.max(rect.t + f.py, Math.min(o.y, rect.b + f.py)); hueco = Math.hypot(o.x - qx, o.y - qy) - o.r; }
+          out.push({ t: t, x: f.px, y: f.py, q: b.g ? b.g.q : 0, rot: b.g ? b.g.rot : 0, hueco: hueco });
+        }
+      } finally { F.gr = guarda[0]; F.ro = guarda[1]; F.rv = guarda[2]; F.esc = guarda[3]; }
       return out;
     },
     caja: function (el) {
@@ -559,7 +657,7 @@
     levitar: function (el, ms) { if (!el || !F.corre) return; var f = fis(el); f.lev = true; setTimeout(function () { f.lev = false; f.caida = true; f.v = 0; }, ms || 1600); },
     cuerpos: function () {
       if (!F.corre) escanear();
-      return F.els.filter(visible).map(function (el) {
+      return F.els.filter(function (el) { return visible(el) && !fis(el).menu; }).map(function (el) {   // un menú nunca es algo que la roca agarre
         var f = fis(el), r = el.getBoundingClientRect();
         return { el: el, id: el.id || el.getAttribute("data-a") || el.getAttribute("data-fisica-id") || el.className.toString().split(" ")[0], rect: r,
           casa: el._fiCasa || { x: r.left + r.width / 2, y: r.top + r.height / 2 }, agarrado: !!f.ag };
@@ -596,7 +694,7 @@
     golpe: function (el, k) { if (!el || !F.corre) return false; var f = fis(el), M = material(el); f.vq += Math.min(M.aplasta_max, +k || 0) * CAE.golpe; return true; },
     sacudir: function (px) {
       if (!F.corre) return false; px = +px || 6;
-      F.els.filter(visible).forEach(function (el) { var f = fis(el); if (f.ag) return; f.y = Math.min(f.y, -px * (f.pieza ? .6 : 1)); f.v = 0; f.caida = true; });
+      F.els.filter(visible).forEach(function (el) { var f = fis(el); if (f.ag || f.menu) return; f.y = Math.min(f.y, -px * (f.pieza ? .6 : 1)); f.v = 0; f.caida = true; });
       return true;
     },
     soltar: function (el, op) {
@@ -616,7 +714,8 @@
       if (op.volver !== false) { f.lev = true; setTimeout(function () { f.lev = false; f.caida = true; f.v = 0; }, op.ms || 900); }   // vuelve levitando y al llegar cae
       return true;
     },
-    estado: function () { return { corre: F.corre, cuerpos: F.els.length, empujados: F.empujados, reposo: F.reposo, rm: RM, cae: CAE, material: MATERIAL, orbita: ORBITA, entrada: ENTRADA, estilo: F.estilo || "cae", semilla: F.semilla, plan: F.plan, bajas: F.bajas.length }; }
+    estado: function () { return { corre: F.corre, cuerpos: F.els.length, empujados: F.empujados, reposo: F.reposo, rm: RM, cae: CAE, material: MATERIAL, orbita: ORBITA, entrada: ENTRADA, estilo: F.estilo || "cae", semilla: F.semilla, plan: F.plan, bajas: F.bajas.length,
+      menus: Object.keys(F.gr).map(function (k) { var g = F.gr[k]; return { grupo: k, lado: g.sg, aplasta: +g.q.toFixed(4), giro: +g.rot.toFixed(3) }; }) }; }
   };
   /* Una pantalla viva a la vez (Juan, 5-dic-2026: «la prueba se cae cada vez que toco una opción»): con una prueba abierta
      encima (js/sa-prueba.js avisa «sa-tapa»), la física de lo que quedó debajo se detiene; al cerrarla sigue donde estaba. */

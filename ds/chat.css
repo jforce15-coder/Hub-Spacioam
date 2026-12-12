@@ -137,6 +137,18 @@
 .sa-chat-hilo > .sa-chat-ya{ animation:none; }
 @keyframes sa-chat-entra{ from{ opacity:0; transform:translateY(6px); } }
 @media (prefers-reduced-motion: reduce){ .sa-chat-hilo > .sa-chat-msg{ animation:none; } }
+
+/* ── Pregunta sugerida (Juan, 12-dic-2026; js/sa-chat.js, apps-script/sugerida.js): UNA ficha debajo de la última respuesta
+   de Alma, a la derecha, borde fino y fondo blanco, con la pregunta completa (hasta 2 líneas). Tocarla la manda como tuya.
+   Entra con 6 px y opacidad en 240 ms; movimiento reducido: aparece quieta. ── */
+.sa-chat-sugerida{ align-self:flex-end; flex:none; box-sizing:border-box; max-width:min(calc(100% - 20px),460px); min-height:44px; margin-top:-4px; padding:10px 15px; border:1px solid var(--chat-borde-cuadro); border-radius:22px; background:#FFFFFF; color:var(--chat-tinta);
+  font-family:var(--chat-sans); font-size:15px; font-weight:500; line-height:1.35; letter-spacing:-.003em; text-align:left; text-wrap:balance; overflow-wrap:anywhere; cursor:pointer; -webkit-tap-highlight-color:transparent;
+  animation:sa-sug-entra .24s cubic-bezier(.22,.61,.36,1) both; transition:background-color .18s cubic-bezier(.22,.61,.36,1), border-color .18s cubic-bezier(.22,.61,.36,1), transform .1s; }
+.sa-chat-sugerida:hover{ background:#FAFAFA; border-color:#CFCFCF; }
+.sa-chat-sugerida:active{ transform:scale(.97); background:#F3F3F3; }
+.sa-chat-sugerida:focus-visible{ outline:2px solid var(--chat-tinta); outline-offset:2px; }
+@keyframes sa-sug-entra{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:none; } }
+@media (prefers-reduced-motion: reduce){ .sa-chat-sugerida{ animation:none; transition:none; } .sa-chat-sugerida:active{ transform:none; } }
 /* La opción elegida, de tu lado: la misma fila de la tarjeta, sin tocar. */
 .sa-chat-tarjeta--elegida{ width:auto; max-width:min(286px,100%); margin-top:0; }
 .sa-chat-opcion--fija{ cursor:default; padding-right:20px; }

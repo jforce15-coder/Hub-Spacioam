@@ -227,6 +227,16 @@
       "revisiones": [".github/respuesta-fuentes.js", ".github/dato-con-fuente.js", ".github/ui-contrato.js"]
     },
     {
+      "id": "pregunta-sugerida",
+      "funcion": "Pregunta sugerida",
+      "app": "Alma",
+      "para_juan": "Debajo de cada respuesta de Alma en el chat me sale una ficha con una pregunta que me podría interesar hacerle después, sobre lo que estamos hablando; la toco y se la manda como si yo la hubiera escrito. Solo la vemos los usuarios internos y no sale con el Modo clásico.",
+      "como_verificar": ["Toca Chat y escribe «¿qué llegadas hay hoy?».", "Debajo de la respuesta, a la derecha, sale una ficha con una pregunta corta sobre eso.", "Tócala: se manda como tu mensaje y Alma la contesta.", "Empieza a escribir otra cosa: la ficha se va."],
+      "bot": null,
+      "sin_bot": "Necesita una sesión de un usuario interno y una respuesta real del modelo; el bot entra sin sesión. La lógica la cuida la revisión con dobles.",
+      "revisiones": [".github/pregunta-sugerida.js"]
+    },
+    {
       "id": "direccion-huesped",
       "funcion": "Dirección para el huésped",
       "app": "Hub",

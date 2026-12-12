@@ -74,7 +74,8 @@
   function horas() { return (E.term < 58 ? 2 : 1) + (E.cong ? 1 : 0); }
   function nota() { return (E.term < 58 ? 'Carne molida bajo 58 °C: mínimo 2 h por seguridad.' : 'Hasta 2,5 cm de grosor: 1 h basta.') + (E.cong ? ' Congelada: 1 h más.' : ''); }
   function fmt(min) { min = Math.max(0, Math.round(min)); var h = Math.floor(min / 60), m = min % 60; return (h ? h + ' h' : '') + (h && m ? ' ' : '') + (m || !h ? m + ' min' : ''); }
-  function aLas(min) { var x = new Date(Date.now() + min * 60000); return x.getHours() + ':' + ('0' + x.getMinutes()).slice(-2); }
+  /* «Lista a las 7:40 p. m.»: en 12 horas con SAHora (js/sa-hora.js, cargado en Cocina); sin él (el banco), el del navegador. */
+  function aLas(min) { var x = new Date(Date.now() + min * 60000); return w.SAHora ? w.SAHora.texto(x) : x.toLocaleTimeString('es', { hour: 'numeric', minute: '2-digit', hour12: true }); }
   function gr(t) { var m = Math.round(t * 2) / 2; return m % 1 ? Math.floor(m) + ',5' : String(m); }
   function agua(t) { return (Math.round(t * 10) / 10).toFixed(1).replace('.', ',').replace(',0', ''); }
   /* La temperatura a la que va el Joule: la suya mientras trabaja, si no la del término elegido. */

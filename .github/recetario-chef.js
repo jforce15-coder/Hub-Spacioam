@@ -126,7 +126,7 @@ ok(/o\.hub\('recetarioChef', \{ dia: hoyLocal\(\) \}\)/.test(cuerpo(JS, 'chefCar
 ok(/if \(E\.dpant === 'chef' \|\|/.test(cuerpo(JS, 'gestos')), '4 · en la ficha deslizar de lado no salta a las escenas de la hamburguesa');
 ok(/\.rc \.cfondo \{/.test(PAG) && /\.rc \.circ\.chef i \{/.test(PAG) && /\.rc \.dchef \{/.test(PAG) && /\.rc\[data-vista="A"\] \.dchef/.test(PAG) && ['.rc .dchef {', '.rc .circ.chef i {', '.rc .vA .portada {'].every(x => PAG.indexOf(x) > -1 && PAG.indexOf(x) < PAG.indexOf('/* recetario:fin */')), '4 · los estilos del Chef del día, los círculos y la portada van dentro del bloque del Recetario (el banco los copia)');
 ok(/\.rc \.vA \.portada \{[^}]*height: 100%/.test(PAG) && /@media \(max-height: 520px\) \{[^@]*\.rc \.vA \.tarj \{/.test(PAG) && /\.rc \.vA \.txt \{[^}]*calc\(var\(--sl\) \+ 28px\)/.test(PAG), '4 · A en el teléfono acostado: la portada llena la pantalla, el texto respeta las zonas seguras y el estante cabe sin bajar');
-ok(/alma-recetario\.js\?v=2026-12-12-historias/.test(PAG), '4 · Cocina pide la versión nueva del Recetario');
+ok(/alma-recetario\.js\?v=2026-12-12-(historias|coccion)/.test(PAG), '4 · Cocina pide la versión nueva del Recetario');
 
 /* 5 · Enrutadores, cupo y glosario */
 ok(/case 'recetarioChef': return json_\(recetarioChefApi_\(ses, body\)\)/.test(COD) && /case 'recetarioChefCocinar': return json_\(recetarioChefCocinarApi_\(ses, body\)\)/.test(COD), '5 · la app: recetarioChef y recetarioChefCocinar con la sesión');

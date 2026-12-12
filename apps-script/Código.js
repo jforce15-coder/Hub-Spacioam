@@ -3832,6 +3832,10 @@ function hubApi_(body) {
       case 'vozAvisos': return json_(vozAvisos_(ses, body));                              // app de iPhone: avisos para decir al oído, con la voz de Alma (calle.js)
       case 'anilloBle': return json_(anilloBleGuardar_(ses, body));                       // app de iPhone: el Diagnóstico del anillo (Bluetooth) { diagnostico } (anillo.js)
       case 'estabilizadorBle': return json_(estabBleGuardar_(ses, body));                 // app de iPhone: el Explorador del estabilizador (DJI Osmo Mobile 3) { diagnostico }; solo el principal (anillo.js)
+      case 'jouleRegistro': return json_(jouleRegistroGuardar_(ses, body));               // app de iPhone/iPad: el registro del Joule para Claude { registro }; solo el principal, hoja privada (joule.js)
+      case 'jouleLatido': return json_(jouleLatido_(ses, body));                          // un Joule, dos aparatos: el dueño late { id, aparato, estado, respuestas, soltar } → sus órdenes (joule.js)
+      case 'jouleEstado': return json_(jouleEstadoApi_(ses, body));                       // { id, orden? } → quién tiene el Joule, su estado y la respuesta de la orden (joule.js)
+      case 'jouleOrden': return json_(jouleOrdenApi_(ses, body));                         // { id, aparato, orden } → orden para el dueño (lista cerrada, límites, 30 s) (joule.js)
       case 'spotifyApp': return json_(spotifyAppApi_(ses));                                  // app de iPhone: el Client ID para Spotify en la app (no es secreto; musica.js)
       case 'musicaVuelve': return json_(musicaVuelveApi_(ses));                                // app de iPhone: Spotify se pausó por Alma y ya terminó: que siga (musica.js, #822)
       case 'musica_estado': return json_(musicaEstadoApi_(ses, body));                         // qué suena, dónde y las playlists de Spotify { fresco? }; solo el principal (kindlemusica.js)
@@ -6258,6 +6262,7 @@ function dsBotApi_(body) {
       case 'recepcion_estado': return json_(recepcionEstado_());
       case 'recepcion_numero': return json_(recepcionNumeroCambiar_(body));   // WhatsApp nuevo de una recepción en Hola (recepcionnumero.js)
       case 'anillo': return json_(anilloLeer_(body.n));
+      case 'joule_registro_ver': return json_(jouleRegistroVer_(body));   // { ultimos: n } → los últimos registros del Joule que mandó la app (joule.js), privados
       case 'foto_estado': return json_(fotoEstado_());
       case 'foto_config': return json_(fotoConfig_(body));
       case 'foto_cambiar': try { return json_(fotoCambiar_(Number(body.foto) || 0)); } catch (e) { return json_({ ok: false, error: String(e) }); }

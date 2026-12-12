@@ -58,11 +58,13 @@ repetidas de los PR de noviembre. ✅ = revisión automática · 🤖 = verifica
 | Lo que Alma escribe, claro: frases cortas, voz activa, sin palabras «Evitar» (ASD-STE100 al 80 %; 20-nov-2026) | ◇ ✅ sin tocar los prompts | `escrituraclara.js` (revisión en código al salir) + `.github/escritura-clara.js` |
 | Nada se le dice a Juan sin comprobar que sigue vigente (25-nov-2026) | ◇ ✅ | una sola función: `vigente_` y `vigFiltrar_` en cada camino (`apps-script/vigencia.js`) + `.github/vigencia.js` |
 | Un mensaje a un tercero sale solo con el sí de ese turno o la orden de enviar; una pregunta nunca confirma (25-nov-2026) | ◇ ✅ | una sola puerta: `envioFreno_` en `enviar_a_huesped`, `escribir_a_equipo`, `responder_correo`, `encargar_conversacion` y `enviar_correo`; en la llamada, `enviar_confirmado` y la secretaria juzgan lo que Juan dijo en la transcripción (`apps-script/envioconfirma.js`) + `.github/envio-confirma.js` |
+| A un socio siempre se le contesta; lo que depende de Juan va a su tarjeta antes de salir y Alma vuelve con la respuesta (8-dic-2026) | ◇ ✅ | una sola puerta: `socioConsultaJuan_` y `socioConsultaAsegurar_` en la cola, los encargos y la vuelta (`apps-script/socioresponde.js`, Decisión 017) + `.github/socios-respuesta.js` |
 | En la conversación (calle o conferencia), el estado de un envío sale de los hechos y no se manda a segundo plano; lo de segundo plano se ve en el chat (25-nov-2026) | ◇ ✅ | `vivoTurno_` / `vivoRapida_` antes del modelo (`apps-script/turnovivo.js`), `callePlazo_` y la vigía de `js/sa-chat.js` + `.github/turno-vivo.js` |
 | Alma manda a un tercero solo archivos del Chat con Alma (o de adjuntos), primero el borrador con archivo y pie, y fuera de las 24 h lo dice antes (26-nov-2026) | ◇ ✅ | una sola puerta: `adjAlmaLeer_` en `enviar_a_huesped` y `escribir_a_equipo` (`apps-script/adjuntos.js`) + `.github/alma-archivos.js` |
 | El razonamiento interno de Alma nunca le llega a un huésped (18-nov-2026) | ◇ ✅ | una sola puerta: `salidahuesped.js` en `hosp_`, `waResponder_`, `adjEnviarWa_` y `redesEnviar_` + `.github/salida-huesped.js` |
 | Un solo saludo: si sonó el Saludo grabado, la voz que entra (local, híbrida o ElevenLabs) no saluda otra vez (25-nov-2026) | ◇ ✅ | alma-app: toda voz local entra por `arrancarRespaldo` con `SaludosGrabadosReglas.fraseAlEntrar` + revisión en `testflight.yml` |
 | La voz local no actúa: sin «¡…!», «…» ni mayúsculas gritadas, y entrada suave (25-nov-2026) | ◇ ✅ | alma-app `VozNeuralReglas.sereno` y `fundido`, por donde pasa todo lo que dice la voz local + `Pruebas/VozNeural` |
+| Todo mapa de navegación (páginas del Hub y bancos de prueba) en el estilo clay: ciudad de un solo color, negro mate con brillo suave (Juan, 7-dic-2026; ratificado 12-dic-2026, Decisión 042) | ◇ ✅ | una sola fuente `ds/tokens/mapa.json` → `tools/mapa-generar.js` (variables `--mapa-*`); `prueba_visual_subir` se niega sin ellas (`pvMapaSinClay_`); regla `mapa-clay` en `correcciones.js`; `.github/mapa-clay.js` |
 | Lo que dice Alma (no anunciar, una confirmación, frase de espera, volumen parejo) | ✎ en el prompt · ver la propuesta de abajo | `playbooks/alma.json` |
 
 ## Copias viejas que se anotaron en vez de limpiarlas
@@ -81,6 +83,9 @@ números de ejemplo) salvo esto, que cambia cómo funciona algo y va en su propi
   en una llamada y todavía no llega al Hub) y en `js/sa-nav.js` (Pendientes de una app con la página vieja); en el Hub,
   `calleTieneOpciones_`/`calleEntrada_` de `calle.js` (respuestas sin superficie) y la copia de `voz-chico/hub_copia.js`.
   El Hub ya da superficie a todo mensaje del chat al leerlo (`uiConSuperficie_`); se borran cuando no quede quien las use.
+- **Mapas** (regla `mapa-clay`, 12-dic-2026): el inventario marca 3 líneas que no son mapas de navegación — el respaldo
+  sin vidrio de las tarjetas de `alma/inicio.html` (su selector nombra `.tvb-mapa` en un `:not`), el tamaño de la roca en
+  la página Mapas (`js/sa-nav.js`, `ROCA`) y el color de «Mapas» en el Centro de mando (`CMB_TIPOS`). Se quedan así.
 - **27 fechas con `toLocale…String` y opciones en `index.html`**. `fechaFmt` da el mismo texto con fecha y hora, pero
   `toLocaleString` sin horas en las opciones no: se cambian en un PR con capturas antes y después.
 
@@ -117,7 +122,7 @@ de 42 798 a 34 832 caracteres (−7 966; tope nuevo 36 600 en `.github/presupues
   cada herramienta). **A8** no se tocó (ElevenLabs).
 - **B** (−3 416, +255 de dos líneas que la compuerta pidió de vuelta): música, mostrar en el chat, manos y atajos solo en la
   ficha de la app; mejoras, derivar a Claudio y avísame cuando solo en la ficha de Juan, con su **formato para el modo
-  agente** (esfera y proyecto, una decisión a la vez). En el prompt quedan dos líneas cortas: sin la app no hay pantalla,
+  agente** (proyecto › subproyecto, nunca esfera; una decisión a la vez). En el prompt quedan dos líneas cortas: sin la app no hay pantalla,
   y las mejoras solo las pide Juan.
 - **C** (−1 822): de la lista de herramientas queda la cabecera y las tres de los administradores (secretaria, a_mano,
   enviar_confirmado): sin la de enviar_confirmado la compuerta salió peor (6 de 8 contra 4 de 4). Las demás ya traen su

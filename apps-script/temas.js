@@ -40,8 +40,9 @@
      movimiento en TEMA_VIVO_H_ deja de mostrarse y de contarse, pero sigue abierto: una cita o su nombre lo traen de vuelta.
    · Etiqueta: «📍 <tema corto>:» al inicio de cada WhatsApp de Alma al administrador que lleva tema, solo si tiene más de un
      tema vivo (temaEtiquetar_, desde waEnviar_). Nunca en la voz ni a huéspedes, socios o externos.
-   · Socios (#522 T3): el pedido de un socio que compromete fechas, costos o cambios es un tema con su apartamento; pasa por
-     Pendientes para la opinión de Juan; Alma contesta sola lo informativo y responde lo demás con el sí de Juan.
+   · Socios (#522 T3; Juan, 8-dic-2026): lo que un socio pide y depende de Juan (no está claro, Alma no lo sabe o necesita
+     autorización) es un tema con su apartamento y una tarjeta en el Centro de mando; Alma contesta sola lo informativo, le
+     dice al socio que lo consulta y vuelve con la respuesta de Juan (socioresponde.js).
    · Encargos, microproyectos y tarjetas de Pendientes guardan su tema_id; los abiertos antes de esto se ligan una vez
      (TEMAS_V1, temasMigrar_). */
 
@@ -592,13 +593,18 @@ function temaCerrarTurno_(adm, texto, resp, ag) {
   if (!t) return '';
   var propio = creado || (!!selId && t.id === selId);   // el tema que eligió el código (no el que Alma marcó con su etiqueta)
   sel.id = t.id; sel.nuevo = false;   // lo que el cierre del turno crea después (un pedido a Desarrollo) va a este mismo tema
-  if (t.estado !== 'abierto') { t.estado = 'abierto'; t.resultado = ''; t.cerrado = ''; }   // un mensaje nuevo en un tema cerrado lo reabre
+  /* Un mensaje nuevo en un tema cerrado lo reabre, salvo el tema de un socio que este mismo turno cerró al contestarle con la
+     respuesta de Juan (socioresponde.js). Decisión 017 (docs/decisiones/017-socios-siempre-respuesta.md). */
+  var socioListo = typeof socioCerradoEnTurno_ === 'function' && socioCerradoEnTurno_(t.id);
+  if (t.estado !== 'abierto' && !socioListo) { t.estado = 'abierto'; t.resultado = ''; t.cerrado = ''; }
   /* «Es un tema nuevo»: el pedido sale del tema donde había caído (su hilo y su espera), sin llevarse su apartamento. */
   if (sel.desde && sel.desde !== t.id) temaQuitarPedido_(sel.desde, sel.pedido);
   var excl = temaAptoCorregir_(t, sel, propio, texto);
   temaHiloSumar_(t, [{ d: 'yo', t: yoTexto }, { d: 'alma', t: resp }]);
   ((ag && ag.hechas) || []).forEach(function (h) { if (h && h.tel && !h.error) temaPersonaSumar_(t, h.nombre, h.tel); if (h && h.propiedad && !t.apartamento && temaApto_(h.propiedad) !== excl) t.apartamento = temaApto_(h.propiedad); });
-  t.ultimo_paso = String(resp || '').replace(/\s+/g, ' ').trim().slice(0, 200); t.espera = temaEspera_(resp); t.actualizado = Date.now();
+  /* «alma»: Juan ya respondió al socio y falta escribirle; un turno que no pregunta nada no borra esa deuda (socioresponde.js). */
+  var debeSocio = t.tipo === 'socio' && t.espera === 'alma' && t.estado === 'abierto';
+  t.ultimo_paso = String(resp || '').replace(/\s+/g, ' ').trim().slice(0, 200); t.espera = temaEspera_(resp) || (debeSocio ? 'alma' : ''); t.actualizado = Date.now();
   if (tag && tag.listo && (!tag.id || tag.id === t.id)) temaCerrar_(t, tag.listo); else temaGuardar_(t);
   try { CacheService.getScriptCache().put(temaSeguidoClave_(adm.email), JSON.stringify({ id: t.id, ts: Date.now() }), TEMA_SEGUIDO_S_); } catch (e) {}   // el archivo que llegue después va aquí (temaSeguido_)
   return t.id;
@@ -685,33 +691,12 @@ function temaMarcarWA_(filas, id) {
   return n;
 }
 
-/* ── Socios (#522 T3): el pedido de un socio que compromete fechas, costos o cambios ── */
-function temaSocioPedido_(ctx) {
-  var wa = String(ctx.resId || '').indexOf('wa:') === 0 ? String(ctx.resId).slice(3) : ''; if (!wa) return '';
-  var jefe = chatPrincipal_(); if (!jefe) return '';
-  var s = null; try { s = socioSeguro_(wa); } catch (e) {}
-  var apto = temaApto_((s && s.propiedad) || ''), nombre = String((s && s.nombre) || ctx.huesped || '').trim(), texto = String(ctx.texto || '').trim();
-  TEMA_MEMO_ = null;
-  var id = temaPorTel_(wa, jefe.email, { tipo: 'socio', vivos: true }), t = id ? temaLeer_(id) : null;
-  if (!t) t = temaCrear_(jefe, { tipo: 'socio', titulo: apto ? apto + ' · socio' : 'Pedido de socio', apartamento: apto, personas: [{ n: nombre, t: normTel_(wa) }], origen: 'socio', origen_id: normTel_(wa) });
-  temaHiloSumar_(t, [{ d: 'socio', t: texto }]);
-  t.ultimo_paso = 'El socio pidió: ' + texto.replace(/\s+/g, ' ').slice(0, 180); t.espera = 'juan'; t.actualizado = Date.now();
-  temaGuardar_(t);
-  try { temaMarcarWA_({ wa: wa }, t.id); } catch (e) { console.error('temaMarcarWA_: ' + e); }
-  var yaTarjeta = false; try { yaTarjeta = pendFilas_().some(function (x) { return String(x.tema_id) === t.id && String(x.estado) === 'abierto'; }); } catch (e) {}
-  if (!yaTarjeta) {
-    var de = apto ? 'el socio de ' + apto : 'un socio';
-    pendAvisar_(jefe, (nombre || 'Un socio') + (apto ? ' (socio de ' + apto + ')' : '') + ' pide:\n«' + texto.slice(0, 800) + '»\n\nDime qué opinas y se lo respondo.', { origen: 'socio', tema: t.id, push: true,
-      clasif: { tipo: 'atencion', area: 'proposito', proyecto: 'Socios', titulo: tituloCorto_('Pedido de ' + de, 100), resumen: texto.replace(/\s+/g, ' ').slice(0, 200),
-        aviso: (apto ? 'El socio de ' + apto : 'Un socio') + ' pide algo y necesito tu opinión antes de responderle.', importancia: 2, acciones: [] } });
-  }
-  return 'PEDIDO DEL SOCIO (tema ' + t.id + '): lo que pide compromete fechas, costos o cambios. No los confirmes ni prometas: dile que lo revisas con Juan y le respondes por aquí. Lo que sea solo información sí contéstalo.';
-}
+/* ── Socios (#522 T3): la pregunta a Juan de parte de un socio vive en socioresponde.js (socioConsultaJuan_, Decisión 017) ── */
 /* Juan responde una tarjeta que tiene tema: qué hacer con su respuesta (con un socio, escribirle y cerrar al resolverse). */
 function temaNotaTarjeta_(id) {
   var t = temaLeer_(id); if (!t || t.tipo !== 'socio') return '';
   var p = (t.personas || []).filter(function (x) { return x.t; })[0], a = temaApto_(t.apartamento);
-  return '\nEs el pedido de un socio (tema ' + t.id + (a ? ', socio de ' + a : '') + (p ? ', +' + p.t : '') + '). Con lo que dice Juan, respóndele al socio con escribir_a_equipo' +
+  return '\nEs el pedido de un socio (tema ' + t.id + (a ? ', socio de ' + a : '') + (p ? ', +' + p.t : '') + '). El socio espera: con lo que dice Juan, vuelve con el socio y respóndele con escribir_a_equipo' +
     (a ? ' (persona «socio de ' + a + '»' + (p ? ', numero +' + p.t : '') + ')' : '') + ' y, cuando quede resuelto, cierra con [[tema: ' + t.id + ' · listo: <resultado>]].';
 }
 /* Juan tocó «Ya está» en la tarjeta: cierra el tema que nació de ella (o el del socio), con ese resultado. */

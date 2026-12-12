@@ -12,7 +12,8 @@
 <!-- Registro de proyectos (Juan, 24-nov-2026: «Quiero un listado en conjunto de proyectos donde tanto tú como Claudio sepan
      dónde están los archivos y qué falta… no tengo visibilidad»). Una sola lista: lo de Claudio de la app y lo que anotan
      las sesiones de Claude Code (hoja ALMA_MICROPROYECTOS, apps-script/registro.js, acción «proyectosVer»). Arriba lo que
-     espera tu decisión; después por esfera → área → proyecto, con su estado, qué falta, quién espera y sus enlaces.
+     espera tu decisión; después por Proyecto › Subproyecto (Juan, 8-dic-2026: nunca por esfera; apps-script/proyectoruta.js),
+     con su estado, qué falta, quién espera y sus enlaces.
      Solo el administrador principal. Estilo claro, como el chat nuevo (ds/chat.css). -->
 <style>
   :root { color-scheme: light; --fondo: #FFFFFF; --alt: #F7F6F4; --tinta: #222222; --suave: #6F6867; --tenue: #8A8A8A; --linea: #EEEEEE;
@@ -74,6 +75,17 @@
   .enl a:hover { background: #ECEAE6; }
   .enl svg { width: 12px; height: 12px; }
 
+  /* Responder aquí mismo (Juan, 10-dic-2026: «esta pantalla no permite seleccionar ningún proyecto para aprobar o tomar
+     decisiones»): «Sí» de un toque o «Responder» con texto; usa pendienteResponder, el mismo de la tarjeta del Centro de mando. */
+  .resp { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .resp button { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid #DDDDDD; background: #fff; font: 600 13px Montserrat, sans-serif; cursor: pointer; transition: transform 140ms var(--ease), background-color .2s ease; }
+  .resp button:active { transform: scale(.96); }
+  .resp .si { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+  .resp button[disabled] { opacity: .5; cursor: default; }
+  .resp textarea { flex: 1 1 100%; min-height: 76px; padding: 10px 12px; border-radius: 14px; border: 1px solid #DDDDDD; font: 14px/1.45 Montserrat, sans-serif; color: var(--tinta); resize: vertical; }
+  .resp textarea:focus { outline: 2px solid var(--acento); outline-offset: 1px; }
+  .resp .ok-msg { flex: 1 1 100%; margin: 0; padding: 10px 12px; border-radius: 14px; background: var(--ok-f); color: var(--ok); font-size: 13px; }
+  .resp .mal-msg { flex: 1 1 100%; margin: 0; padding: 10px 12px; border-radius: 14px; background: var(--mal-f); color: var(--mal); font-size: 13px; }
   .espera .grupo { box-shadow: inset 0 0 0 1.5px rgba(230,106,14,.55), var(--sombra); }
   .vacio { margin: 40px 0; text-align: center; }
   .vacio h1 { margin: 0 0 6px; font: 400 30px/1.1 Valky, Georgia, serif; }
@@ -102,7 +114,7 @@
   var URL = "https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec";
   var $ = function (id) { return document.getElementById(id); };
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
-  var ESF_COLOR = { proposito: "#E9826A", relaciones: "#D98BA5", finanzas: "#8FB38C", health: "#7FA7C9", comunidad: "#C9A45C", espiritualidad: "#A08BC9" };
+  var TONO = { proposito: "#E9826A", relaciones: "#D98BA5", finanzas: "#8FB38C", health: "#7FA7C9", comunidad: "#C9A45C", espiritualidad: "#A08BC9" };
   var QUIEN = { Juan: "Juan", Claudio: "Claudio", "sesión": "la sesión", externo: "algo de fuera" };
   var ESTADO = { "espera a Juan": "Espera tu decisión", "en trabajo": "En trabajo", "espera a Claudio": "Espera a Claudio", "espera externa": "Espera", bloqueado: "Bloqueado", "en pausa": "En pausa", listo: "Listo", unido: "Unido", cerrado: "Cerrado" };
   var F = { todos: false, quien: "" };
@@ -126,7 +138,7 @@
     var f = el("article", "pj"); f.id = "p-" + p.id;
     var c = el("div", "pj-f"), n = el("div", "pj-n");
     n.appendChild(document.createTextNode(p.nombre));
-    if (conRuta) n.appendChild(el("span", "pj-r", p.esfera + " › " + p.area));
+    if (conRuta) n.appendChild(el("span", "pj-r", (p.ruta && p.ruta.texto) || p.area));
     c.appendChild(n);
     var pil = el("span", "pil", ESTADO[p.estado] || p.estado); pil.setAttribute("data-e", p.estado); c.appendChild(pil);
     f.appendChild(c);
@@ -140,7 +152,35 @@
       p.donde.forEach(function (d) { var a = el("a"); a.href = d.url; a.target = "_blank"; a.rel = "noopener"; a.innerHTML = IC_ENL; a.appendChild(document.createTextNode(d.t)); e.appendChild(a); });
       f.appendChild(e);
     }
+    if (puedeResponder(p)) f.appendChild(responder(p));
     return f;
+  }
+  /* Lo que espera a Juan se contesta aquí mismo: lo de una sesión (pj:) queda en su historial y pasa a la sesión; lo de
+     Claudio de la app (mp:) le llega a Claudio en su microproyecto (pendientes.js · pendResponder_). */
+  var FIN = { "por probar": 1, listo: 1, unido: 1, cerrado: 1 };
+  function puedeResponder(p) { return p.quien_espera === "Juan" && !FIN[p.estado]; }
+  function responder(p) {
+    var r = el("div", "resp"), id = (p.origen === "sesion_claude_code" ? "pj:" : "mp:") + p.id;
+    var si = el("button", "si", "Sí"), otra = el("button", "", "Responder"); si.type = otra.type = "button";
+    function enviar(texto, botones) {
+      botones.forEach(function (b) { b.disabled = true; });
+      pedir("pendienteResponder", { id: id, texto: texto, canal: "hub" }).then(function (j) {
+        r.textContent = "";
+        if (j && j.ok) { r.appendChild(el("p", "ok-msg", j.respuesta || "Listo, ya le llegó.")); setTimeout(cargar, 2500); }
+        else { r.appendChild(el("p", "mal-msg", (j && j.error) || "No se pudo enviar. Intenta de nuevo.")); r.appendChild(si); r.appendChild(otra); botones.forEach(function (b) { b.disabled = false; }); }
+      });
+    }
+    si.onclick = function () { enviar("Sí", [si, otra]); };
+    otra.onclick = function () {
+      r.textContent = "";
+      var t = el("textarea"); t.placeholder = "Escribe tu respuesta o tus cambios"; t.setAttribute("aria-label", "Tu respuesta");
+      var env = el("button", "si", "Enviar"), can = el("button", "", "Cancelar"); env.type = can.type = "button";
+      env.onclick = function () { var x = t.value.trim(); if (x) enviar(x, [env, can]); else t.focus(); };
+      can.onclick = function () { r.textContent = ""; r.appendChild(si); r.appendChild(otra); };
+      r.appendChild(t); r.appendChild(env); r.appendChild(can); t.focus();
+    };
+    r.appendChild(si); r.appendChild(otra);
+    return r;
   }
   function filtrar(l) { return F.quien ? l.filter(function (p) { return p.quien_espera === F.quien; }) : l; }
   function pintarFiltros() {
@@ -165,14 +205,14 @@
       var s = el("section", "espera"), h = el("h2"); h.appendChild(document.createTextNode("Esperan tu decisión")); h.appendChild(el("span", "n", String(espera.length))); s.appendChild(h);
       var gq = el("div", "grupo"); espera.forEach(function (p) { gq.appendChild(fila(p, true, ahora)); }); s.appendChild(gq); cu.appendChild(s);
     }
-    var hay = false, wrap = el("div", "esferas");
-    (j.esferas || []).forEach(function (e) {
-      var areas = (e.areas || []).map(function (a) { return { area: a.area, proyectos: filtrar(a.proyectos || []).filter(function (p) { return F.quien || !(p.quien_espera === "Juan" && p.estado !== "unido" && p.estado !== "cerrado"); }) }; }).filter(function (a) { return a.proyectos.length; });
-      if (!areas.length) return; hay = true;
-      var s = el("section"), h = el("h2"); h.style.setProperty("--esf", ESF_COLOR[e.k] || "#B9A493");
-      h.appendChild(el("span", "pt")); h.appendChild(document.createTextNode(e.esfera)); h.appendChild(el("span", "n", String(areas.reduce(function (n, a) { return n + a.proyectos.length; }, 0)))); s.appendChild(h);
-      areas.forEach(function (a) {
-        var h3 = el("h3"); h3.appendChild(document.createTextNode(a.area + " ")); h3.appendChild(el("small", "", "· " + a.proyectos.length)); s.appendChild(h3);
+    var hay = false, wrap = el("div", "proyectos");
+    (j.proyectos || []).forEach(function (g) {
+      var subs = (g.subs || []).map(function (a) { return { sub: a.subproyecto, proyectos: filtrar(a.proyectos || []).filter(function (p) { return F.quien || !(p.quien_espera === "Juan" && p.estado !== "unido" && p.estado !== "cerrado"); }) }; }).filter(function (a) { return a.proyectos.length; });
+      if (!subs.length) return; hay = true;
+      var s = el("section"), h = el("h2"); s.setAttribute("data-proyecto", g.k); h.style.setProperty("--esf", TONO[g.tono] || "#B9A493");
+      h.appendChild(el("span", "pt")); h.appendChild(document.createTextNode(g.proyecto)); h.appendChild(el("span", "n", String(subs.reduce(function (n, a) { return n + a.proyectos.length; }, 0)))); s.appendChild(h);
+      subs.forEach(function (a) {
+        var h3 = el("h3"); h3.appendChild(document.createTextNode(a.sub + " ")); h3.appendChild(el("small", "", "· " + a.proyectos.length)); s.appendChild(h3);
         var gr = el("div", "grupo"); a.proyectos.forEach(function (p) { gr.appendChild(fila(p, false, ahora)); }); s.appendChild(gr);
       });
       wrap.appendChild(s);
@@ -192,7 +232,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-07-reportes"></script>
+<script src="../js/sa-nav.js?v=2026-12-12-coccion"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

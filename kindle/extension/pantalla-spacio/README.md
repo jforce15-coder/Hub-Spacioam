@@ -30,11 +30,12 @@ apruebas desde el celular.
 Si el código vence (10 minutos), el Kindle pide otro solo. Si pasan 30 minutos sin aprobar, toca la pantalla del Kindle.
 Desde ahí el tablero se actualiza solo (paso 7 de abajo).
 
-## Un Kindle viejo: Paperwhite 1 con 5.6.1.1 (2-dic-2026)
-Con el jailbreak clásico de NiLuJe y el hotfix universal no hay KPM ni scriptlets (un `.sh` en documents no se ve como
+## Un Kindle viejo: Paperwhite 1 con 5.4.4 (2-dic-2026; 9-dic-2026: se libera desde el paquete)
+Con el jailbreak clásico de NiLuJe (para 5.0 a 5.4.4.2; el Kindle se queda en su sistema, sin hotfix) no hay KPM ni scriptlets (un `.sh` en documents no se ve como
 libro): se usa KUAL clásico (`KUAL-KDK-2.0.azw2`) y MRPI, y KOReader se copia como carpeta. Todo lo arma
 `node kindle/koreader/armar-paquete-kindle-viejo.js` (la carpeta «Tablero para Kindle viejo» y su .zip, con su
-LEEME-PRIMERO.txt): hotfix → «Run Hotfix» → copiar el resto con el iPad → **KUAL › Pantalla Spacio › Instalar el
+LEEME-PRIMERO.txt): modo avión → copiar `1-liberar/` (los 7 archivos del jailbreak) → «Actualizar tu Kindle» y
+«**** JAILBREAK ****» → copiar el resto con el iPad → **KUAL › Pantalla Spacio › Instalar el
 Tablero** (corre el mismo libro «Instalar el Tablero») → aprobar el código como «De familia». Los certificados raíz de
 ese firmware son viejos: el tablero usa el paquete de KOReader o `config/cacert.pem` (decisión 008).
 

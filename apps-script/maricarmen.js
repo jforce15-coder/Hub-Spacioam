@@ -101,12 +101,14 @@ function maricarmenSalida_(texto) {
    externas.» Antes solo entraba si la app reconocía la frase exacta («pásame con Maricarmen»); si Juan lo decía de otra
    forma, Alma (ElevenLabs) no sabía quién era y ofrecía escribirle o llamarla. Ahora Alma tiene la herramienta de CLIENTE
    pasar_a_maricarmen (como hablar_con_claudio: la atiende la app, sin URL ni llave) y la usa en cuanto Juan pide hablar,
-   comunicarse o «llamar» a Maricarmen. Solo el principal y solo en una app que sabe hacerlo (la pide con «maricarmen»). */
-var MARICARMEN_PERMISO_ = 'PUEDES PASARLO CON MARICARMEN: es tu alter ego de voz en esta misma llamada (no una persona ni un contacto). Si Juan pide hablar, comunicarse o llamar a Maricarmen, usa pasar_a_maricarmen: nunca le ofrezcas WhatsApp, una llamada aparte ni un mensaje.';
+   comunicarse o «llamar» a Maricarmen. Solo el principal y solo en una app que sabe hacerlo (la pide con «maricarmen»).
+   Guardia 11-dic-2026 (#1565): «X quiere hablar contigo» salió como «Te paso con Maricarmen, tu alter ego de voz», dicho en
+   voz y sin la herramienta. Ahora solo con su nombre dicho por Juan, y nunca anunciarla sin llamarla. */
+var MARICARMEN_PERMISO_ = 'PUEDES PASARLO CON MARICARMEN: Maricarmen es otra voz tuya en esta misma llamada (no una persona ni un contacto). Úsala SOLO si Juan dice el nombre «Maricarmen» (o «Mari Carmen») y pide hablar con ella: entonces llama pasar_a_maricarmen en ese mismo turno, sin anunciarlo. Si alguien quiere hablar contigo, o Juan quiere hablar con otra persona, NO es esto: sigue tú la conversación. Nunca digas «te paso con Maricarmen» sin llamar la herramienta; nunca le ofrezcas WhatsApp, una llamada aparte ni un mensaje.';
 function maricarmenPermiso_(adm) { try { return adm && esAdminPrincipal_(adm) ? MARICARMEN_PERMISO_ : ''; } catch (e) { return ''; } }
 function vozPasarAMaricarmen_() {
   return { type: 'client', name: 'pasar_a_maricarmen', expects_response: false, response_timeout_secs: 1,
-    description: 'Pasa a Juan con Maricarmen, tu alter ego de voz, dentro de esta misma llamada de la app (sin colgar). Úsala SOLO si la FICHA DE QUIEN LLAMA dice «PUEDES PASARLO CON MARICARMEN» y Juan pide hablar, comunicarse, pasar o llamar a Maricarmen (dicho como sea). Llámala en ese mismo turno, sin confirmar ni anunciar nada y sin decir nada después: la app cambia la voz al instante. Maricarmen no es una persona ni un contacto: nunca le ofrezcas WhatsApp, una llamada aparte ni un mensaje. Sin esa línea en la ficha, no la uses.',
+    description: 'Pasa a Juan con Maricarmen (otra voz tuya) dentro de esta misma llamada de la app, sin colgar. Úsala SOLO si la FICHA DE QUIEN LLAMA dice «PUEDES PASARLO CON MARICARMEN» y Juan dice el nombre «Maricarmen» (o «Mari Carmen») pidiendo hablar con ella o que lo pases. NO la uses si alguien quiere hablar contigo, si Juan quiere hablar con otra persona, ni con cualquier otro «hablar con»: ahí sigues tú. Llámala en ese mismo turno, sin confirmar ni anunciar nada y sin decir nada después: la app cambia la voz al instante. Nunca digas «te paso con Maricarmen» sin llamarla. Maricarmen no es una persona ni un contacto: nunca le ofrezcas WhatsApp, una llamada aparte ni un mensaje. Sin esa línea en la ficha, no la uses.',
     parameters: { type: 'object', required: [], properties: {} },
     pre_tool_speech: 'off', force_pre_tool_speech: false, disable_interruptions: false };
 }

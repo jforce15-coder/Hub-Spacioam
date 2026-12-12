@@ -158,8 +158,12 @@ function caja() {
   /* Cableado de enviar_confirmado (voz.js): mira el duplicado, juzga, y solo con el sí anota y encola. */
   const voz = leer('voz.js'), i0 = voz.indexOf('function vozEnviarConfirmado_('), f0 = voz.indexOf('\n}', i0), fn = voz.slice(i0, f0);
   const iDup = fn.indexOf('vozEnvioRepetido_(tel, envio, true)'), iJuez = fn.indexOf("envioLlamadaJuzgar_(b.conv_id, 'enviar_confirmado', pedido, true)"),
-    iFreno = fn.indexOf('if (!juez.ok) return vozEnvioSinSi_('), iAnota = fn.indexOf('vozEnvioRepetido_(tel, envio);'), iCola = fn.indexOf('vozSecEncolar_(');
+    iFreno = fn.indexOf('if (!juez.ok) { var sinSi = vozEnvioSinSi_('), iAnota = fn.indexOf('vozEnvioRepetido_(tel, envio);'), iCola = fn.indexOf('vozSecEncolar_(');
   ok(iDup > 0 && iDup < iJuez && iJuez < iFreno && iFreno < iAnota && iAnota < iCola, 'enviar_confirmado: duplicado (solo mirar) → juez → sin sí no encola → anota → encola');
+  /* 9-dic-2026 (#1140): el 504 no dejaba huella; la llegada se anota primero y el reintento del juez respeta el plazo. */
+  ok(fn.indexOf("vozTraza_('enviar_confirmado_llego'") > 0 && fn.indexOf("vozTraza_('enviar_confirmado_llego'") < fn.indexOf('var tel'), 'enviar_confirmado: lo primero es anotar que llegó (vozTraza_ enviar_confirmado_llego)');
+  { const ec = leer('envioconfirma.js'), ij = ec.indexOf('function envioLlamadaJuzgar_('), fj = ec.slice(ij, ec.indexOf('\n}', ij));
+    ok(/ENVIO_LLAMADA_PLAZO_REINTENTO_MS_/.test(fj), 'envioLlamadaJuzgar_: no reintenta pasado ENVIO_LLAMADA_PLAZO_REINTENTO_MS_ (la herramienta corta a los 20 s)'); }
   ok(/if \(soloMirar\) return null;/.test(voz), 'un envío frenado no queda anotado como enviado (el sí siguiente sí sale)');
   const sinSi = voz.slice(voz.indexOf('function vozEnvioSinSi_('), voz.indexOf('\n}', voz.indexOf('function vozEnvioSinSi_(')));
   ok(/ok: false/.test(sinSi) && /NO SE ENVIÓ: falta el sí de Juan/.test(sinSi) && /«¿Lo envío\?»/.test(sinSi) && /opGuardar_\(adm, 'alma', 'llamada', 'Borrador sin enviar/.test(sinSi), 'sin sí: «no se envió: falta el sí de Juan; pregúntale» y el borrador queda en su chat');
@@ -301,6 +305,21 @@ function caja() {
     ok(sale([A('¿Lo envío?'), U('Sí.'), H(P3), A('Lo estoy enviando. ¿Necesitas algo más?'), U(t)]), 'al colgar: «' + t + '» a «¿Necesitas algo más?» es cierre, no frena el envío'));
   ['De momento no lo mandes', 'Ahorita no, espera', 'Por ahora no, cámbiale el saludo'].forEach(t =>
     ok(!sale([A('¿Lo envío?'), U('Sí.'), H(P3), A('Lo estoy enviando. ¿Necesitas algo más?'), U(t)]), 'al colgar: «' + t + '» sí frena el envío'));
+  /* 9-dic-2026 18:29 UTC (#1140): «lo tienes que mandar tú, no yo» es la orden, no un freno. */
+  ['Lo de Rosa Prueba lo tienes que mandar tú, no yo.', 'Mándalo tú, yo no.', 'Envíaselo tú, no yo', 'No esperes, mándalo ya.', 'No te tardes.'].forEach(t =>
+    ok(sale([A('¿Lo envío?'), U('Sí.'), H(P3), A('Lo envío en cuanto colguemos.'), U(t)]), 'al colgar: «' + t + '» es la orden, no frena el envío'));
+  ['No.', 'No lo mandes.', 'Espera.', 'Cámbialo.', 'Yo no quiero que lo mandes tú.', 'No lo mandes tú, yo lo mando.', 'Mándalo tú, no yo. Bueno no, espera.', 'Tú no, yo lo mando.'].forEach(t =>
+    ok(!sale([A('¿Lo envío?'), U('Sí.'), H(P3), A('Lo envío en cuanto colguemos.'), U(t)]), 'al colgar: «' + t + '» sigue frenando'));
+  /* 9-dic-2026 22:44 UTC (#1507): Juan dictó dos mensajes seguidos; los «no» del texto del segundo frenaron el primero. */
+  const PD1 = 'A la huésped de 1104: tu pedido va en camino y llega en menos de una hora.', PD2 = 'A la huésped de 1104: la persona de limpieza no pudo volver a ponerlo porque no nos avisó a tiempo.';
+  const DICT = 'Eh, necesito que también le expliques que la chica de limpieza no pudo volver a ponerlo, no nos avisó a tiempo.';
+  const trD = [A('¿Lo envío?'), U('Sí.'), H(PD1), A('Lo envío en cuanto colguemos.'), U(DICT), A('¿Lo envío?'), H(PD2), A('Lo envío en cuanto colguemos.'), U('Totalmente.')];
+  ok(c.vozAlColgarDespues_(trD, PD1) === '' && c.vozAlColgarJuzgar_([{ conv: 'conv_a', pedido: PD1 }], trD)[0].juez.ok, 'al colgar (#1507): los «no» del dictado del segundo mensaje no frenan el primero');
+  ok(c.vozAlColgarDespues_(trD, PD2) === '', 'al colgar (#1507): el segundo tampoco se frena');
+  ok(c.vozAlColgarDespues_([A('¿Lo envío?'), U('Sí.'), H(PD1), U(DICT), A('¿Lo envío?'), U('Sí.'), H(PD2)], PD1) === '', 'al colgar (#1507): con un «sí» entre el dictado y la segunda herramienta, el primero sigue saliendo');
+  ['No.', 'No, mejor dile que llega mañana.', 'Eh, no, mejor no le mandes eso; dile que llega mañana.', 'Espera, cámbialo: dile que llega mañana.', 'En vez de eso dile que llega mañana.', 'Olvídalo, dile que llega mañana.', 'No lo mandes; dile que llega mañana.', 'Mándaselo a Pedro, no a Rosa.', 'Es para otra persona.'].forEach(t =>
+    ok(c.vozAlColgarDespues_([A('¿Lo envío?'), U('Sí.'), H(PD1), A('Lo envío en cuanto colguemos.'), U(t), H(PD2)], PD1) !== '', 'al colgar (#1507): «' + t + '» frena el primero aunque venga otro envío'));
+  ok(c.vozAlColgarDespues_([A('¿Lo envío?'), U('Sí.'), H(PD1), U('La chica no nos avisó a tiempo.')], PD1) !== '', 'al colgar (#1507): sin otro envío después, el «no» suelto sigue frenando');
   ok(!sale([A('¿Lo envío?'), U('Sí.'), H(P3), A('¿Se lo mando así?'), U('De momento no.')]), 'al colgar: «De momento no» a una pregunta del envío frena');
   ok(sale([U('Bueno, envíalo, envíalo, envíalo.'), H(P3), U('Gracias.')]), 'al colgar: «Bueno, envíalo…» confirma (5-dic 01:11)');
   const PB = 'A Baldone 304: Lamentamos los inconvenientes. Con gusto podemos enviar a alguien mañana.', PA = 'A A4 304: Lamentamos los inconvenientes. Con gusto podemos enviar a alguien mañana.';
@@ -317,7 +336,7 @@ function caja() {
   ok(/vozAlColgarQuitar_\(b\.conv_id, pedido\)/.test((/\nfunction vozEnviarConfirmado_\(b\) \{[\s\S]*?\n\}/.exec(voz) || [''])[0]), 'si sale en vivo, deja de esperar al colgar (no sale dos veces)');
   ok(!c.vozAlColgarJuzgar_([{ conv: 'conv_a', pedido: OTRO }], [A('¿Lo envío?'), U('Sí')])[0].juez.ok, 'al colgar: un «sí» suelto sin esa herramienta en la llamada no envía');
   const f = (/\nfunction vozEnviarConfirmado_\(b\) \{[\s\S]*?\n\}/.exec(voz) || [''])[0], pc = (/\nfunction vozPostCall_\(body\) \{[\s\S]*?\n\}/.exec(voz) || [''])[0];
-  ok(/if \(!juez\.ok && vozAlColgarEspera_\(juez\.por\) && \/\^conv_\/[\s\S]*vozAlColgarGuardar_\(b\.conv_id, tel, pedido, envio\)\)/.test(f) && f.indexOf('vozAlColgarGuardar_') < f.indexOf('vozEnvioSinSi_(adm, envio, juez)'), 'enviar_confirmado: sin el sí en la llamada, queda para al colgar');
+  ok(/if \(!juez\.ok && vozAlColgarEspera_\(juez\.por\) && \/\^conv_\/[\s\S]*vozAlColgarGuardar_\(b\.conv_id, tel, pedido, envio\)(?: && \(ms\.guardar = Date\.now\(\) - t0, true\))?\)/.test(f) && f.indexOf('vozAlColgarGuardar_') < f.indexOf('vozEnvioSinSi_(adm, envio, juez)'), 'enviar_confirmado: sin el sí en la llamada, queda para al colgar');
   ok(/vozMarcar_\(convEL\)[\s\S]{0,200}vozAlColgarDesdeApi_\(convEL\)/.test(pc) && !/vozAlColgarProcesar_\(convEL, d\.transcript/.test(pc), 'el fin de llamada procesa los envíos que esperaban, una sola vez, sin creerle a la transcripción del aviso');
   const pr = (/\nfunction vozAlColgarProcesar_\(conv, tr\) \{[\s\S]*?\n\}/.exec(leer('envioalcolgar.js')) || [''])[0];
   ok(/if \(!r\.juez\.ok\) \{ vozAlColgarAvisar_\(adm, envio, r\.juez, dijo, conv\); return; \}/.test(pr), 'al colgar: si queda borrador, a Juan le llega un aviso (5-dic: no se enteró)');
@@ -506,6 +525,7 @@ function caja() {
   /* La voz (enviar_confirmado): su orden ya es su sí; «Lo estoy enviando», nunca «enviado». */
   const voz = leer('voz.js'), d = (voz.match(/var VOZ_ENVIAR_DESC_ = '([^']*)'/) || [])[1] || '';
   ok(/su orden ya es su sí/.test(d) && /No le leas un borrador ni le preguntes «¿Lo envío\?»/.test(d) && /nunca «enviado»/.test(d), 'enviar_confirmado: la orden es el sí, sin borrador ni «¿Lo envío?», y nunca «enviado»');
+  ok(/espera su respuesta antes de llamarla/.test(d) && /UNA vez por mensaje/.test(d) && !/di solo «Lo estoy enviando» y «Sale en 2 minutos/.test(d), 'enviar_confirmado (#1507): si pregunta, espera; una vez por mensaje; «Sale en 2 minutos» solo si la respuesta lo dice');
   const ec = leer('envioconfirma.js'), ed = leer('enviodirecto.js'), gu = leer('guardia.js');
   ok(/envioJuzgar_\(t\.texto, pedido, t\.conversacion\)/.test(ec) && /envioJuzgar_\(t, '', envioConversacionTurno_\(t\)\)/.test(ec) && /envioJuzgar_\(t, '',/.test(ed), 'el freno, la llamada y el envío directo usan el mismo juez con la conversación (entregable.js)');
   ok(/if \(d\.fuente === 'modelo'\) return !!d\.ok;/.test(ed), 'envío directo: decide el modelo; las reglas solo si no contesta');

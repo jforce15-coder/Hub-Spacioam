@@ -331,9 +331,19 @@ function instResponder_(adm, texto, canal, o) {
   if (!t) return null;
   return { texto: t, acciones: ctx.hechas, tipo: r.tipo, esfera: 'Propósito', subcategoria: r.tipo === 'reserva' ? 'Huéspedes' : r.tipo === 'equipos' ? 'Equipo' : 'Operación' };
 }
-/* Para opAgente_: la misma salida que el bucle de la IA (respuesta, hechas, esfera…), o null. */
+/* Para opAgente_: la misma salida que el bucle de la IA (respuesta, hechas, esfera…), o null.
+   Es el camino C de las rutas reales (caminoc.js, Juan 8-dic-2026): instResponder_ es el script (reconoce con reglas fijas y
+   lee, sin IA) y su frase es la respuesta completa. Por escrito (Hub, app, WhatsApp, segundo plano) pasa por la llamada
+   corta final para que no salga seca; en la voz (llamada y calle) no: cada segundo cuenta y la frase se dice tal cual.
+   La lista (lista.js) y el código de una puerta no se calientan: la primera tiene su propio guion y el segundo es un dato solo.
+   Decisión 022 (docs/decisiones/022-camino-c.md). */
+var INST_CALENTAR_ = ['ruta', 'operacion', 'reserva', 'tareas', 'equipos'];
 function instAgente_(adm, texto, canal) {
-  var t0 = Date.now(), x = instResponder_(adm, texto, canal); if (!x) return null;
+  var t0 = Date.now();
+  var c = caminoC_({ id: 'instantanea', script: function () { return instResponder_(adm, texto, canal); }, completa: function (x) { return x; } }, texto,
+    { calentar: function (x) { return !instEsVoz_(canal) && INST_CALENTAR_.indexOf(x.tipo) >= 0; }, funcionCalentar: 'Camino C · calentar · instantánea' });
+  if (!c.ok) return null;
+  var x = c.salida;
   instUsada_(x.tipo);
   console.log('Respuesta instantánea (al instante) · ' + x.tipo + ' · ' + (canal || '') + ' · ' + (Date.now() - t0) + ' ms');   // sin el texto: puede llevar un código
   if (canal === 'segundo_plano') { try { pendEncolar_(adm, texto, x.texto, canal); } catch (e) {} }

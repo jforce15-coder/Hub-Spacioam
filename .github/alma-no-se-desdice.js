@@ -51,5 +51,14 @@ vm.runInContext([sacar(leer('sociosmi.js'), 'socioNorm_'), 'var ORBITA_SOBRA_ = 
 ok(c3.temaEsConsulta_('Cuéntame sobre las limpiezas de hoy') && c3.temaEsConsulta_('Dime cuántas llegadas hay'), '3 · «cuéntame…» y «dime…» son consultas');
 ok(!c3.temaEsConsulta_('Agenda la limpieza del 1103') && !c3.temaEsConsulta_('Escríbele a Flor'), '3 · un pedido con verbo no');
 
+/* 4 · una nota del sistema imitada por el modelo no sale en lo que Alma dice (7-dic-2026) */
+const c4 = {}; vm.createContext(c4); vm.runInContext(sacar(AGE, 'agSinNotaImitada_'), c4);
+ok(c4.agSinNotaImitada_('Lo dejo en cola de nuevo.\n\n[Hecho con herramienta en ese turno: Navegación · en cola · Abre Mis pedidos]') === 'Lo dejo en cola de nuevo.', '4 · la nota «Hecho con herramienta» imitada se quita');
+ok(c4.agSinNotaImitada_('No pude.\n[No se pudo en ese turno: Agendar (falta la fecha)]') === 'No pude.' && c4.agSinNotaImitada_('Va.\n[Hecho con herramienta en ese turno: cortada') === 'Va.', '4 · también la de «No se pudo» y una nota sin cerrar');
+ok(c4.agSinNotaImitada_('La clave es [1234] y ya quedó.') === 'La clave es [1234] y ya quedó.', '4 · otros corchetes no se tocan');
+ok(/respFinal = agSinNotaImitada_\(respFinal\)/.test(AGE), '4 · se aplica a la respuesta final');
+const NAV = leer('navegacion.js');
+ok(/NO prometas avisarle/.test(NAV) && /mírala con accion ver/.test(NAV), '4 · safari: Alma no promete avisar y mira la tarea cuando Juan vuelve a escribir');
+
 if (fallo) process.exit(1);
 console.log('OK: Alma no se desdice, «más grave» va a Claudio y en la voz no pregunta el tema');

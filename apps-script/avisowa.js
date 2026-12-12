@@ -30,7 +30,10 @@ function avisoWaRespaldo_() {
   try { rets = retLeer_(jefe); } catch (e) {}
   try { pends = pendFilas_(); } catch (e) {}
   /* Lo que ya salió como notificación push (pushapp.js) llegó al teléfono aunque la app dormía: no se repite por WhatsApp. */
-  var toca = viejos.filter(function (a) { return !a.push && !avisoEsDeUnir_(a) && (a.resultado || avisoNivel_(a, rets, pends) <= 2); });
+  /* Juan, 9-dic-2026 (Decisión 025): WhatsApp es solo conversación. Del respaldo solo sale lo que él pidió y terminó en segundo
+     plano (un resultado, un reporte); las preguntas, urgencias y avisos de nivel 1 y 2 se quedan en la app y en el Centro de mando.
+     Decisión 025 (docs/decisiones/025-whatsapp-solo-conversacion.md) */
+  var toca = viejos.filter(function (a) { return !a.push && !avisoEsDeUnir_(a) && !!a.resultado; });
   if (toca.length && typeof vigFiltrar_ === 'function') toca = vigFiltrar_('aviso', toca, { rets: rets, pends: pends });   // vigencia.js: lo ya resuelto no sale por WhatsApp
   /* Lo que no toca también se marca: así no se vuelve a calcular su nivel en cada pasada. */
   var ids = {}; viejos.forEach(function (a) { ids[String(a.id)] = true; });
@@ -45,7 +48,7 @@ function avisoWaRespaldo_() {
   if (!toca.length) return;
   var texto = avisoWaTexto_(toca); if (!texto) return;
   try {
-    var r = waEnviar_(num, texto);
+    var r = waEnviar_(num, texto, { conversa: true });   // lo que pidió; sin ventana de 24 h no sale (ni plantilla): queda en la app
     if (r && r.ok === false) console.error('avisoWaRespaldo_: ' + r.error);
   } catch (e) { console.error('avisoWaRespaldo_: ' + e); }
 }

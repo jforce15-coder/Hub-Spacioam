@@ -16,6 +16,8 @@
      · la transcripción se lee de ElevenLabs con la llave de la cuenta (nunca la del aviso recibido), de una conversación
        terminada y de nuestro agente; queda en espera solo si la conversación se pudo leer (no con un 404 ni sin llave);
      · si sale en vivo, se quita de la lista lo parecido de esa llamada (no sale dos veces).
+     · (9-dic, #1140) «mándalo tú, no yo» o «no esperes» no frenan: son la orden (vozAlColgarSinNoDeOrden_); «no», «no lo mandes»,
+       «espera», «cámbialo» siguen frenando.
    Check: .github/envio-confirma.js (sección 6). */
 var VOZ_ALCOLGAR_PROP_ = 'VOZ_ALCOLGAR', VOZ_ALCOLGAR_PARECIDO_ = 0.5, VOZ_ALCOLGAR_VENCE_MS_ = 3 * 3600000, VOZ_ALCOLGAR_REVISAR_MS_ = 8 * 60000;
 
@@ -39,7 +41,8 @@ function vozAlColgarLeer_() {
 /* envio: el texto que sale (el borrador guardado si la voz solo dijo «el borrador», vozPedidoBorrador_); pedido es lo que la
    voz pasó a la herramienta y con eso el juez la encuentra en la transcripción. */
 function vozAlColgarGuardar_(conv, tel, pedido, envio) {
-  var soltar = candadoTomar_(10000, { usuario: true }); if (!soltar) return false;
+  /* 4 s, no 10: la herramienta de voz corta a los 20 s (504, 9-dic-2026 #1140); sin candado sigue a vozEnvioSinSi_. */
+  var soltar = candadoTomar_(4000, { usuario: true }); if (!soltar) return false;
   try {
     var x = { conv: String(conv), tel: tel, pedido: String(pedido).slice(0, 3000), t: Date.now() };
     if (envio && envio !== pedido) x.envio = String(envio).slice(0, 3000);
@@ -62,12 +65,37 @@ function vozAlColgarSacar_(conv) {
   } finally { soltar(); }
 }
 var VOZ_ALCOLGAR_NO_RE_ = /(?:^|[^a-záéíóúñ])(?:no|nop|espera|esp[eé]rate|todav[ií]a no|a[uú]n no|mejor no|cancela(?:lo)?|c[aá]mbia(?:le|lo)?|corrige|corr[ií]gelo|qu[ií]tale|agr[eé]gale|equivocad[oa]|det[eé]nte|alto)(?![a-záéíóúñ])/i;
+/* #1507, 9-dic-2026: si después de ese pedido viene otro envío distinto, lo que Juan dijo en medio es casi siempre el dictado
+   del otro; ahí un «no» suelto del texto («no pudo», «no nos avisó») no frena el primero, solo las palabras claras sobre el
+   envío anterior o un «no» al empezar. */
+var VOZ_ALCOLGAR_FRENO_CLARO_RE_ = /(?:^|[^a-záéíóúñ])(?:espera|esp[eé]rate|todav[ií]a no|a[uú]n no|mejor no|ya no|cancela(?:lo)?|c[aá]mbia(?:le|lo)|corrige|corr[ií]gelo|qu[ií]tale|agr[eé]gale|equivocad[oa]|det[eé]nte|alto|olv[ií]dalo|en (?:vez|lugar) de|no (?:se )?(?:lo|la|los|las) (?:mandes|env[ií]es)|no le (?:mandes|env[ií]es)|para otr[oa]|otra persona)(?![a-záéíóúñ])/i;
+var VOZ_ALCOLGAR_NO_PARA_RE_ = /(?:^|[^a-záéíóúñ])no\s+(?:es\s+)?(?:para|a)\s/i;
+var VOZ_ALCOLGAR_NO_AL_INICIO_RE_ = /^[\s,.;:¡¿…-]*(?:(?:eh|este|mmm|ah|bueno|pues|oye)[\s,.;:…]+)*(?:no|nop)(?![a-záéíóúñ])/i;
+/* Pura: ¿ese turno de Juan frena el envío? Con otro envío distinto después (otroLuego), solo los frenos claros (#1507). */
+function vozAlColgarFrena_(t, otroLuego) {
+  var s = vozAlColgarSinNoDeOrden_(t);
+  return otroLuego ? (VOZ_ALCOLGAR_FRENO_CLARO_RE_.test(s) || VOZ_ALCOLGAR_NO_PARA_RE_.test(s) || VOZ_ALCOLGAR_NO_AL_INICIO_RE_.test(s)) : VOZ_ALCOLGAR_NO_RE_.test(s);
+}
+/* Juan, 9-dic-2026, #1140: «lo tienes que mandar tú, no yo» es la ORDEN de enviar, no un freno. */
+var VOZ_ALCOLGAR_ORDEN_RE_ = /(?:^|[^a-záéíóúñ])(?:m[aá]nd|env[ií]|escr[ií]b|resp[oó]nd|contest)[a-záéíóúñ]*/i;
+var VOZ_ALCOLGAR_TU_RE_ = /(?:^|[^a-záéíóúñ])t[uú](?![a-záéíóúñ])/i;
+var VOZ_ALCOLGAR_NO_YO_RE_ = /(?:^|[\s,])(?:no,?\s+yo|yo\s+no)(?=\s*(?:[,.;:!?…]|$))/gi;
+var VOZ_ALCOLGAR_NO_PRISA_RE_ = /(?:^|[^a-záéíóúñ])no\s+(?:esperes|te\s+(?:tardes|demores)|lo\s+dejes\s+(?:para\s+despu[eé]s|pendiente))(?![a-záéíóúñ])/gi;
+/* Pura: el texto de Juan sin los «no» que no frenan el envío: «no yo» / «yo no» al final de una frase que trae la orden de
+   enviar dicha a Alma (mandar/enviar/escribir/responder/contestar + «tú»), y «no esperes» / «no te tardes». */
+function vozAlColgarSinNoDeOrden_(t) {
+  return String(t || '').split(/(?<=[.;!?…])\s+/).map(function (f) {
+    if (VOZ_ALCOLGAR_ORDEN_RE_.test(f) && VOZ_ALCOLGAR_TU_RE_.test(f)) f = f.replace(VOZ_ALCOLGAR_NO_YO_RE_, ' ');
+    return f.replace(VOZ_ALCOLGAR_NO_PRISA_RE_, ' ');
+  }).join(' ');
+}
 /* Un «no» con una palabra de tiempo delante («Por hoy no.») a «¿Necesitas algo más?» también es cierre (Juan, 4-dic-2026,
    #979: 5-dic 01:03 UTC el envío quedó como borrador porque el cierre tenía que empezar con «no»). Antes puede ir
    «gracias», «bueno» u «ok». */
 var VOZ_ALCOLGAR_CIERRE_RE_ = /^(?:(?:(?:muchas )?gracias|bueno|pues|ok|okey|est[aá] bien|perfecto)[\s,.;:]+)?(?:(?:de momento|por (?:ahora|el momento|hoy|lo pronto|ahorita)|ahorita|ahora)[\s,]+no|no|nada|nop|eso es todo|es todo|eso ser[ií]a todo|ser[ií]a todo)(?![a-záéíóúñ])/i, VOZ_ALCOLGAR_DEL_ENVIO_RE_ = /mand|env[ií]|escrib|dile|dig|c[aá]mbi|corrig|cancel|equivoc|esper|qu[ií]t|agreg|agr[eé]g/i;
 /* Pura: ¿Juan dijo «no», «espera», «cámbialo»… DESPUÉS de esa herramienta (hasta el siguiente pedido de envío distinto)?
-   '' si no; si sí, por qué. Un «No, gracias» corto a «¿Necesitas algo más?» es cierre de la llamada, no un no al envío. */
+   '' si no; si sí, por qué. Un «No, gracias» corto a «¿Necesitas algo más?» es cierre de la llamada, no un no al envío.
+   Si después viene otro envío distinto, lo de en medio es su dictado: solo frenan las palabras claras (vozAlColgarFrena_, #1507). */
 function vozAlColgarDespues_(tr, pedido) {
   tr = tr || []; var pn = envioLlamadaNorm_(pedido), fin = -1;
   var esEnvio = function (m, mismo) {
@@ -77,6 +105,8 @@ function vozAlColgarDespues_(tr, pedido) {
   };
   for (var i = tr.length - 1; i >= 0 && fin < 0; i--) if (esEnvio(tr[i], true)) fin = i;
   if (fin < 0) return '';
+  var otroLuego = false;
+  for (var q = fin + 1; q < tr.length; q++) if (esEnvio(tr[q], false)) { otroLuego = true; break; }
   var ultAlma = '';
   for (var k = fin + 1; k < tr.length; k++) {
     var m = tr[k]; if (!m) continue;
@@ -86,7 +116,7 @@ function vozAlColgarDespues_(tr, pedido) {
     ENVIO_PREGUNTA_NEUTRA_RE_.lastIndex = 0;
     var cierre = ENVIO_PREGUNTA_NEUTRA_RE_.test(ultAlma) && t.split(/\s+/).length <= 6 && VOZ_ALCOLGAR_CIERRE_RE_.test(t) && !VOZ_ALCOLGAR_DEL_ENVIO_RE_.test(t);
     ENVIO_PREGUNTA_NEUTRA_RE_.lastIndex = 0;
-    if (!cierre && VOZ_ALCOLGAR_NO_RE_.test(t)) return 'después de pedirlo Juan dijo «' + t.slice(0, 60) + '»';
+    if (!cierre && vozAlColgarFrena_(t, otroLuego)) return 'después de pedirlo Juan dijo «' + t.slice(0, 60) + '»';
   }
   return '';
 }

@@ -180,12 +180,30 @@ const fila = (ms, de, canal, texto, usuario, id) => ({ ts: new Date(ms).toISOStr
   ok(c.X.jornadaUrgRefrescar_(c.X.CacheService.getScriptCache()) === 0 && lecturas === 3, '6 · sin que la voz la haya usado, la pasada no lee nada');
   const r0 = JSON.parse(c.cache[c.X.jornadaUrgClave_(JUAN) + '_r']); r0.t -= 40 * 60000; c.cache[c.X.jornadaUrgClave_(JUAN) + '_r'] = JSON.stringify(r0); delete c.cache[c.X.jornadaUrgClave_(JUAN)];
   vm.runInContext('JORNADA_RAPIDA_ = true', c.X);
-  ok(u() === 'nivel1' && lecturas === 4 && cupos === 3, '6 · una copia de más de 30 min ya no vale: se leen (y en voz el cupo no se calcula)');
+  ok(u() === '' && lecturas === 3 && cupos === 3 && c.X.JORNADA_SIN_COPIA_ && /\[/.test(c.cache.jor_urg_pide || ''), '6 · en voz, una copia de más de 30 min ya no vale: no se lee en vivo, sale vacía y pide renovarla (guardia 7-dic-2026, parte 2)');
   vm.runInContext('JORNADA_RAPIDA_ = false', c.X);
   const d = caja({ cupo: 'agotado' }); vm.runInContext('JORNADA_RAPIDA_ = true', d.X);
   ok(d.X.jornadaUrgencias_(JUAN).length === 0, '6 · en voz, sin el cupo en la caché, no se calcula ni enciende Urgencia');
   delete d.cache[d.X.jornadaUrgClave_(JUAN)]; delete d.cache[d.X.jornadaUrgClave_(JUAN) + '_r']; d.cache.cupo_nivel = JSON.stringify({ nivel: 'agotado' });
   ok(d.X.jornadaUrgencias_(JUAN).map(x => x.por).join() === 'sistema', '6 · en voz, el cupo agotado de la caché sí');
   ok(/jornadaUrgRefrescar_\(c\)/.test(leer('jornada.js')), '6 · la pasada de la bandeja también renueva la Urgencia');
+}
+/* 7 · La bandeja en voz nunca se lee en vivo; la pasada la renueva antes de que venza (guardia 7-dic-2026, parte 2) */
+{ const c = caja({ personas: [] }); let lecturas = 0; c.X.bandejaPersonas_ = () => { lecturas++; return { personas: [] }; };
+  vm.runInContext('JORNADA_RAPIDA_ = true; JORNADA_SIN_COPIA_ = false', c.X);
+  const b = c.X.jornadaBandeja_();
+  ok(lecturas === 0 && b.personas.length === 0 && c.cache.jor_bandeja_pide && c.X.JORNADA_SIN_COPIA_ && !c.cache.jor_bandeja, '7 · en voz sin copia: no lee la bandeja, sale vacía y la pide (i_j_sin)');
+  vm.runInContext('JORNADA_RAPIDA_ = false', c.X);
+  c.X.jornadaBandejaRefrescar_();
+  ok(lecturas === 1 && !c.cache.jor_bandeja_pide && c.cache.jor_bandeja_r, '7 · la pasada la lee con lo pedido');
+  delete c.cache.jor_bandeja; c.cache.vc_app_abierta = '1';
+  const viejaR = (min) => { const r = JSON.parse(c.cache.jor_bandeja_r); r.t = c.X._ahora - min * 60000; c.cache.jor_bandeja_r = JSON.stringify(r); };
+  viejaR(5); c.X.jornadaBandejaRefrescar_();
+  ok(lecturas === 1, '7 · con la app abierta y respaldo de 5 min, sin pide: no la lee');
+  viejaR(25); c.X.jornadaBandejaRefrescar_();
+  ok(lecturas === 2, '7 · con la app abierta y respaldo de 25 min: la renueva antes de que venza');
+  delete c.cache.jor_bandeja; delete c.cache.vc_app_abierta; viejaR(25); c.X.jornadaBandejaRefrescar_();
+  ok(lecturas === 2, '7 · con la app cerrada y sin pide: no la lee');
+  const jf = c.X.jornadaFicha_; ok(typeof jf === 'function' && /P\.j_sin = 1/.test(leer('jornada.js')), '7 · la ficha marca i_j_sin');
 }
 process.exit(fallo);

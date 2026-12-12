@@ -39,7 +39,7 @@ var GUARDIA_GENERICAS_ = ('alma claudio juan necesito quiero puedes podes favor 
   'muy bien vale okay oye mismo cual cuales quien');
 var GUARDIA_GEN_ = {}; GUARDIA_GENERICAS_.split(' ').forEach(function (w) { GUARDIA_GEN_[w] = 1; });
 /* Un turno de Juan que solo asiente no es «algo nuevo»: el compromiso sigue en su tramo. */
-var GUARDIA_ASIENTE_RE_ = /^(?:(?:ok|okay|va|sale|s[ií]|dale|listo|perfecto|gracias|muchas|bueno|claro|excelente|muy|bien|de|acuerdo|aj[aá]|mm+|eso|ya|genial|s[uú]per|alma|vale|exacto|correcto|aja|porfa|porfis|por|favor)[\s,.!¡¿?…]*)+$/i;
+var GUARDIA_ASIENTE_RE_ = /^(?:(?:ok|okay|va|sale|s[ií]|dale|listo|perfecto|gracias|muchas|bueno|claro|excelente|muy|bien|de|acuerdo|aj[aá]|mm+|eso|ya|genial|s[uú]per|alma|vale|exacto|correcto|aja|porfa|porfis|por|favor|est[aá]|eh|em)[\s,.!¡¿?…]*)+$/i;
 
 /* ═══ Guardia 20-nov-2026: la Guía de camino no es un compromiso sin pedir ═══════════════════════════════════════════════
    12:08 UTC: durante una Guía de camino (Juan: «Sigue guiándome», «¿dónde queda…?») la guardia avisó que Alma dijo que
@@ -55,6 +55,21 @@ function guardiaEsGuia_(m) {
   return ((m && m.tool_calls) || []).concat((m && m.tool_results) || []).some(function (c) { return c && String(c.tool_name || '') === GUARDIA_GUIA_HERR_; });
 }
 
+/* ═══ Guardia 11-dic-2026 (pc1796982485026, #1543): pasar con Claudio o Maricarmen no es un compromiso sin pedir ═══════
+   09:37 UTC: Juan pidió llegar a un taller y dijo «pregúntale a Claudio»; la voz usó hablar_con_claudio (volvió ok) y
+   dijo «Te lo paso». Al colgar llegó al chat «Pedido de una llamada que no había salido…» y Alma contestó algo confuso:
+   el pase lo hace la app (herramienta de cliente, claudio.js / maricarmen.js), no la secretaria. g) Si en el tramo del
+   compromiso corrió el pase y no volvió con error, queda respaldado. Ese mismo pase dicho SIN la herramienta sigue
+   revisándose igual (caso del 19-nov, parte 2 de este archivo). */
+var GUARDIA_PASE_HERR_ = { hablar_con_claudio: 1, pasar_a_maricarmen: 1 };   // las corre la app (claudio.js, maricarmen.js)
+function guardiaPaseOk_(m) {
+  if (!m) return false;
+  var es = function (x) { return x && GUARDIA_PASE_HERR_[String(x.tool_name || '')]; };
+  var r = (m.tool_results || []).some(function (x) { return es(x) && x.is_error !== true; });
+  var c = (m.tool_calls || []).some(es) && !(m.tool_results || []).some(function (x) { return es(x) && x.is_error === true; });
+  return r || c;
+}
+
 /* ═══ Guardia 29-nov-2026 (pc1795913257124): el «me encargo» repetido ═══════════════════════════════════════════════════
    29-nov 00:02 UTC: Juan pidió escribirle a dos personas de limpieza; la voz llamó a la secretaria (volvió ok) y dijo «Me
    encargo de enviarles el mensaje a ambas». Después Juan dijo «Sí, porfa.» y hubo turnos vacíos («...», ruido o silencio),
@@ -64,6 +79,29 @@ function guardiaEsGuia_(m) {
    2) el compromiso repetido tomaba como su pedido el «Sí, porfa.» y quedaba sin respaldo. Ahora c) un compromiso que repite
       el tema de uno anterior ya respaldado, sin que Juan haya dicho nada nuevo entre los dos (asentir, «porfa», no cuenta),
       también queda respaldado. El tema se compara sin las palabras del compromiso mismo («encargo», «cuento»…). */
+/* ═══ Guardia 9-dic-2026: lo ya pedido antes en la llamada, y lo que no es un pedido ══════════════════════════════════════
+   18:28 UTC: Juan pidió escribirle a Javier; la secretaria lo pidió (volvió ok). Después dijo «con lo de Maribel ya se
+   resolvió», «De momento, sería solo eso» y «Lo de Javier lo tienes que mandar tú, no yo»; la voz contestó «lo envío ahora
+   mismo… me encargo». Al colgar la guardia pidió las tres frases otra vez: a Javier le salió un segundo mensaje y a Juan le
+   llegaron avisos de Javier y de Maribel, ya resueltos. Ahora:
+   d) si lo que Juan dijo justo antes del compromiso nombra a alguien (palabra con mayúscula) que ya va en un pedido con
+      resultado ANTES en la llamada, y no trae más de 2 palabras de tema nuevas, el compromiso queda respaldado;
+   e) las frases que cierran o dan por resuelto («ya se resolvió», «sería solo eso», «eso es todo») no son un pedido: no
+      van en lo que se vuelve a pedir. Decisión 026 (docs/decisiones/026-resuelto-dicho-por-juan.md) */
+var GUARDIA_NO_PIDE_RE_ = /\bya\s+(?:se\s+)?(?:resolvi[oó]|solucion[oó]|arregl[oó]|qued[oó]|est[aá]\s+(?:resuelt|list|hech))|\bya\s+no\s+(?:hace\s+falta|aplica)|\b(?:ser[ií]a|es)\s+(?:solo|todo)\s+eso\b|\beso\s+(?:es|ser[ií]a)\s+todo\b|^\s*(?:de\s+momento|por\s+ahora)[\s,]*(?:nada|ser[ií]a|es)\b/i;
+function guardiaNoPide_(t) { return GUARDIA_NO_PIDE_RE_.test(String(t || '')); }
+/* d) Los nombres (con mayúscula, no al empezar) de una frase de Juan. */
+function guardiaNombres_(t) {
+  var ws = String(t || '').match(/[A-Za-zÁÉÍÓÚÑÜáéíóúñü]+/g) || [], out = [];
+  ws.forEach(function (w, i) { if (i > 0 && /^[A-ZÁÉÍÓÚÑ][a-záéíóúñü]{2,}$/.test(w) && !/^(Alma|Juan|Claudio)$/.test(w)) out.push(Object.keys(guardiaPalabras_(w))[0] || w.toLowerCase()); });
+  return out.filter(Boolean);
+}
+function guardiaYaPedido_(juanTxt, pedidos, antesDe) {
+  var ns = guardiaNombres_(juanTxt); if (!ns.length) return false;
+  var resto = Object.keys(guardiaPalabras_(juanTxt)).filter(function (w) { return ns.indexOf(w) < 0; });
+  if (resto.length > 2) return false;   // trae algo nuevo sobre esa persona: no es lo mismo
+  return pedidos.some(function (p) { if (p.i >= antesDe) return false; var a = guardiaPalabras_(p.args); return ns.every(function (n) { return a[n]; }); });
+}
 function guardiaEsJuan_(m) { return !!(m && m.role === 'user' && /[a-z0-9ñáéíóúü]/i.test(String(m.message || ''))); }
 var GUARDIA_DICHO_GEN_ = {}; ('encargo encargamos cuento cuenta cuanto aviso avise avisar mando envio paso busco preparo anoto ' +
   'guardo consigo escribo confirmo quede queda quedo tenga tenemos respondan responda contesten').split(' ').forEach(function (w) { GUARDIA_DICHO_GEN_[w] = 1; });
@@ -111,8 +149,8 @@ function guardiaMismoTema_(juan, args) {
 /* transcript de ElevenLabs: [{ role, message, time_in_call_secs, tool_calls, tool_results }]. Devuelve
    { dichos: [{ seg, dicho }], palabras: 'lo que dijo Juan sin respaldo, tal cual' } o null. */
 function guardiaSinPedir_(transcript) {
-  var tr = transcript || [], okEn = [], dichos = [], turnos = {};
-  tr.forEach(function (m, i) { okEn[i] = ((m && m.tool_results) || []).some(guardiaResultadoOk_); });
+  var tr = transcript || [], okEn = [], paseEn = [], dichos = [], turnos = {};
+  tr.forEach(function (m, i) { okEn[i] = ((m && m.tool_results) || []).some(guardiaResultadoOk_); paseEn[i] = guardiaPaseOk_(m); });
   var pedidos = guardiaPedidosOk_(tr), guia = -1;
   for (var gi = 0; gi < tr.length; gi++) if (guardiaEsGuia_(tr[gi])) { guia = gi; break; }   // desde aquí va una Guía de camino
   var esJuan = guardiaEsJuan_, respaldados = [];   // «...» (sin letras) no es un turno de Juan
@@ -126,9 +164,20 @@ function guardiaSinPedir_(transcript) {
     /* Su tramo: hasta que Juan diga algo nuevo (asentir no cuenta). */
     var fin = tr.length; for (var f = i + 1; f < tr.length; f++) if (esJuan(tr[f]) && !GUARDIA_ASIENTE_RE_.test(String(tr[f].message).trim())) { fin = f; break; }
     for (var j = usuario + 1; j < fin; j++) if (okEn[j]) return respalda();   // a) la secretaria volvió en su tramo
+    for (var q = usuario + 1; q < fin; q++) if (paseEn[q]) return respalda();   // g) pasó con Claudio/Maricarmen en su tramo: lo cumple la app
     if (guardiaRepite_(tr, i, respaldados)) return respalda();         // c) repite un compromiso ya respaldado
+    if (guardiaYaPedido_(tr[usuario].message, pedidos, usuario)) return respalda();   // d) ya se pidió antes en la llamada
     /* Los turnos de Juan que se prometieron: hacia atrás hasta lo que ya salió o hasta el compromiso anterior. */
-    var mios = []; for (var k = usuario; k >= 0; k--) { if (okEn[k] || (k < usuario && esDicho(tr[k]))) break; if (esJuan(tr[k])) mios.unshift(k); }
+    var mios = [], piden = 0, trasOk = false;
+    for (var k = usuario; k >= 0; k--) {
+      if (okEn[k]) { trasOk = true; break; }
+      if (k < usuario && esDicho(tr[k])) break;
+      if (esJuan(tr[k]) && !guardiaNoPide_(tr[k].message)) { mios.unshift(k); if (!GUARDIA_ASIENTE_RE_.test(String(tr[k].message).trim())) piden++; }   // e) cerrar o dar por resuelto no es pedir
+    }
+    /* Guardia 10-dic-2026 (conv de las 11:27 UTC): f) asentir no es un pedido: si después del último resultado de la
+       secretaria Juan solo asintió («Está bien.»), el compromiso queda respaldado. Sin un resultado antes, un «Ok» entre
+       dos compromisos sigue como hoy (caso 11). */
+    if (!mios.length || (trasOk && !piden)) return respalda();
     var juan = guardiaPalabras_(mios.map(function (x) { return tr[x].message; }).join(' '));
     if (pedidos.some(function (p) { return p.i > usuario && guardiaMismoTema_(juan, p.args); })) return respalda();   // b) lo pidió más tarde
     mios.forEach(function (x) { turnos[x] = 1; });

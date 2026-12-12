@@ -98,3 +98,17 @@ function rspRestaurar_(b) {
   p.setProperty(clave, props[clave]);
   return { ok: true, clave: clave, fecha: fecha, cambio: true, guardado_antes: nombre };
 }
+
+/* Robot propiedades_tamano { top? }: cuánto pesan las Propiedades del script (Google deja 500 KB en total). Solo nombres y
+   bytes (nombre + valor, en UTF-8), nunca un valor; las llaves cuentan en el total pero salen como «(llave)». Bajo pedido:
+   nunca en un camino de cada minuto (lee el almacén entero). */
+function rspTamanos_(b) {
+  var todas = PropertiesService.getScriptProperties().getProperties(), total = 0, lista = [];
+  Object.keys(todas).forEach(function (k) {
+    var n = Utilities.newBlob(k + String(todas[k])).getBytes().length;
+    total += n; lista.push({ nombre: rspEsSecreta_(k, todas[k]) ? '(llave)' : k, bytes: n });
+  });
+  lista.sort(function (x, y) { return y.bytes - x.bytes; });
+  var top = Math.max(1, Math.min(60, Number(b && b.top) || 25));
+  return { ok: true, propiedades: lista.length, total_kb: Math.round(total / 102.4) / 10, tope_kb: 500, mas_grandes: lista.slice(0, top) };
+}

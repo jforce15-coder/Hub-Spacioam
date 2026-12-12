@@ -12,7 +12,7 @@ function revisar(cuerpo) {
   const t = String(cuerpo || '').replace(/\r/g, '').replace(/<!--[\s\S]*?-->/g, '');
   const m = /^#{2,3}\s*C[oó]mo probarlo\s*$([\s\S]*?)(?=^#{1,3}\s|\s*$(?![\s\S]))/im.exec(t);
   const como = 'Escribe «## Cómo probarlo» con 2 a 6 pasos numerados, cada uno con lo que debería pasar. Ejemplo:\n' +
-    '1. En la app, abre Pendientes y toca la pestaña Pruebas. Debería verse la prueba agrupada por esfera.\n' +
+    '1. En la app, abre Pendientes y toca la pestaña Pruebas. Debería verse la prueba agrupada por proyecto.\n' +
     '2. Toca «Probar». Debería abrirse la prueba guiada y Alma leer el paso 1.\n' +
     'Si no hay nada que Juan pueda ver, escribe «Nada que probar: <por qué>».';
   if (!m) return { ok: false, error: 'El PR no tiene la sección «Cómo probarlo». ' + como };

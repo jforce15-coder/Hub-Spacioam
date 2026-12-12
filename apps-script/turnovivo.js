@@ -24,6 +24,8 @@
        pedido seguía con Claudio. Ahora «¿lo tienes listo?», «¿ya está?», «¿ya lo terminaste?» también son preguntas de
        estado, y si su tema es un pedido para Claudio (los microproyectos abiertos) se contesta con su estado real
        (vivoMicro_): «listo» o «quedó» solo si de verdad terminó (unido o cerrado).
+     · EL TEMA, NO UNA PALABRA (guardia 10-dic-2026, pc1796917646735): un pedido a Claudio se empata solo por
+       su tema (palabra entera, sin verbos comunes como «revisa»); antes «revísalo» empataba con «Revisión de Física».
    Check con dobles: .github/turno-vivo.js. */
 
 var VIVO_PREGUNTA_MIN_ = 15;   // el «sí» vale para el borrador si Alma lo preguntó en estos minutos
@@ -34,6 +36,11 @@ var VIVO_ALMA_PIDE_SI_RE_ = /lo env[ií]o|lo mando|se lo (?:mando|env[ií]o)|esp
 var VIVO_VACIAS_ = {}; ('alma que con del los las una uno para por pase paso como esta este eso esto cuentame cuenta estado quedo hizo hiciste ' +
   'escribiste mandaste enviaste respondiste mensaje mensajes huesped huespeda pendiente envio enviar salio salida pedido tema sobre ' +
   'tienes tiene listo lista listos listas habia pedi pediste encargue terminaste terminado acabaste claudio').split(' ').forEach(function (w) { VIVO_VACIAS_[w] = 1; });
+var VIVO_MICRO_GENERICAS_RE_ = /^(?:revis|arregl|cambi|mejor|correg|ajust|error|falla|fallo|problem|guardi|prueb|verific|chequ|pendient|asunto|cosas?$)/;
+/* Un pedido a Claudio se empata por su TEMA, nunca por un verbo común ni por las 4 primeras letras (guardia 10-dic-2026,
+   conv_4301m9g13s9veqda6m6bmwppnrkn: «¿qué pasó con la mala calificación…? revísalo» se contestó con el estado de
+   «Revisión de Física»). La palabra tiene que estar entera al inicio de una palabra del texto. */
+function vivoMicroCoincide_(w, texto) { return (' ' + vivoNorm_(texto) + ' ').indexOf(' ' + w) >= 0; }
 
 function vivoNorm_(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ\s]/g, ' ').replace(/\s+/g, ' ').trim(); }
 function vivoPalabras_(t) { return vivoNorm_(t).split(' ').filter(function (w) { return w.length >= 4 && !VIVO_VACIAS_[w]; }); }
@@ -105,11 +112,12 @@ function vivoEstado_(adm, texto, o) {
    El que más palabras comparte con la pregunta (el nombre pesa doble que el pedido original); con empate, el más reciente.
    «Listo» o «quedó» solo si terminó: unido (un cambio) o cerrado (una consulta o un reporte ya respondido). */
 function vivoMicro_(adm, pal) {
+  pal = (pal || []).filter(function (w) { return !VIVO_MICRO_GENERICAS_RE_.test(w); }); if (!pal.length) return null;
   var M = []; try { M = microAbiertos_(adm.email); } catch (e) { return null; }
   var mejor = null, pts = 0;
   (M || []).forEach(function (m) {
     var orig = ((m.ajustes || []).filter(function (a) { return a && a.de === 'juan'; })[0] || {}).texto || '';
-    var p = 0; pal.forEach(function (w) { if (vivoCoincide_([w], m.nombre || '')) p += 2; else if (orig && vivoCoincide_([w], orig)) p += 1; });
+    var p = 0; pal.forEach(function (w) { if (vivoMicroCoincide_(w, m.nombre || '')) p += 2; else if (orig && vivoMicroCoincide_(w, orig)) p += 1; });
     if (p > pts) { pts = p; mejor = m; }   // microAbiertos_ viene del más reciente al más viejo: el empate se queda con el reciente
   });
   if (!mejor || pts < 2) return null;

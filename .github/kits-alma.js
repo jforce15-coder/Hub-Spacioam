@@ -14,7 +14,7 @@ const ctx = { console, JSON, Object, Array, String, Number, Date, Math, RegExp,
   esAdminPrincipal_: a => !!(a && a.principal), Utilities: { formatDate: () => '2026-12-04' },
   PropertiesService: { getScriptProperties: () => ({ getProperty: () => '' }) }, UNIR_DUENO_: 'x' };
 vm.createContext(ctx);
-['kitsdatos.js', 'registro.js', 'kitsalma.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx, { filename: f }));
+['kitsdatos.js', 'proyectoruta.js', 'registro.js', 'kitsalma.js'].forEach(f => vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx, { filename: f }));
 const J = { principal: true }, kit = i => ctx.kitAlma_(J, i);
 
 const l = kit({ accion: 'lista' });

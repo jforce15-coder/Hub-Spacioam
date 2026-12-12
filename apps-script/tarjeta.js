@@ -581,7 +581,7 @@ function tvPendientes_(claves) {
   try {
     if (typeof hubPromesas_ === 'function') (hubPromesas_(false).promesas || []).forEach(function (x) {
       if (!claves[calpClave_(x.propiedad)] || !tvTxt_(x.que) || tvSecreto_('', x.que)) return;
-      out.push({ t: x.estado === 'vencida' ? 'Vencida' : 'Promesa', v: tvSinTel_(tvTxt_(x.que, 90)), d: [x.tipo_nombre || (typeof promTipoNombre_ === 'function' ? promTipoNombre_(x) : ''), vence(x.vence) ? 'vence ' + vence(x.vence) : ''].filter(Boolean).join(' · '), tono: x.estado === 'vencida' ? 'alerta' : 'aviso' });
+      out.push({ t: x.estado === 'vencida' ? 'Vencida' : 'Promesa', v: tvSinTel_(tvTxt_(x.que, 90)), d: [x.etiqueta || (typeof promEtiqueta_ === 'function' ? promEtiqueta_(x) : ''), vence(x.vence) ? 'vence ' + vence(x.vence) : ''].filter(Boolean).join(' · '), tono: x.estado === 'vencida' ? 'alerta' : 'aviso' });
     });
   } catch (e) { console.error('tvPendientes_ promesas: ' + e); }
   try {

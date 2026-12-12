@@ -15,6 +15,8 @@
    9. (guardia 20-nov-2026) en una Guía de camino (guiar_camino) «Sigue guiándome», «dónde queda», «te aviso» no cuentan:
       la cumple la app; otro tema en la misma llamada sí se revisa;
    11. (29-nov) el «me encargo» repetido tras «Sí, porfa.» y turnos «...» queda respaldado por el primero; uno nuevo no;
+   14. (11-dic, #1543) «Te lo paso» con hablar_con_claudio o pasar_a_maricarmen que corrió sin error → respaldado (lo
+      cumple la app); con error o sin la herramienta, se sigue revisando;
    7. vozPostCall_ llama a la guardia con un administrador, y un pedido largo pasa completo por la caché (vozSecEncolar_ →
       vozSecProcesar_).
    node .github/guardia.js [carpeta apps-script] */
@@ -227,6 +229,56 @@ const LLAMADA = [
   ok(X.guardiaSinPedir_(t3) !== null, '11 · si entre los dos Juan dijo algo nuevo, el repetido no queda respaldado por el anterior');
   const t4 = [U(3, 'Busca el anuncio de Apple.'), A(6, 'Me encargo de buscar el anuncio y te cuento en cuanto lo tenga.'), U(8, 'Ok.'), A(10, 'Me encargo de enviarles el mensaje a ambas y te cuento en cuanto lo tenga.')];
   ok((X.guardiaSinPedir_(t4) || { dichos: [] }).dichos.length === 2, '11 · dos compromisos sin respaldo de temas distintos (solo comparten «encargo», «cuento») siguen sin respaldo');
+}
+
+/* ── 12. (9-dic) Lo ya pedido antes en la llamada y lo que no es un pedido. Decisión 026 (docs/decisiones/026-resuelto-dicho-por-juan.md)
+   Juan pidió escribirle a Javier (la secretaria volvió ok); después «con lo de Maribel ya se resolvió», «De momento, sería solo
+   eso» y «Lo de Javier lo tienes que mandar tú, no yo»; la voz: «lo envío ahora mismo… me encargo». Antes se volvía a pedir
+   todo: segundo mensaje a Javier y avisos de Maribel. */
+{ const SECP = (args) => ({ tool_calls: [{ request_id: 'j1', tool_name: 'secretaria', params_as_json: JSON.stringify({ modo: 'segundo_plano', pedido: args }) }], tool_results: [{ request_id: 'j1', tool_name: 'secretaria', is_error: false, result_value: JSON.stringify({ ok: true, en_proceso: true }) }] });
+  const base = [U(7, 'Hay una solicitud de Javier que pregunta si puede hacer una reunión de cinco personas. Dile que el apartamento es para hospedaje y no para eventos.'),
+    A(68, 'Claro, le escribo a Javier con esa respuesta.'), U(86, 'Mándaselo de una vez.'),
+    A(96, '', SECP('Enviar de inmediato a Javier (Z2 - Prueba - 1010): El apartamento está diseñado para hospedaje y no para eventos.')),
+    A(110, 'Lo dejé en tu chat para que salga de inmediato. ¿Seguimos con lo de Maribel?')];
+  const t = base.concat([U(117, 'Este, con lo de Maribel ya se resolvió.'), A(126, 'Perfecto. ¿Algo más?'), U(131, 'De momento, sería solo eso.'),
+    A(133, '¿Ves lo de Javier o seguimos con lo de Maribel?'), U(138, 'Lo de Javier lo tienes que mandar tú, no yo.'),
+    A(141, 'Claro, lo envío ahora mismo. Ya quedó en segundo plano. Despreocúpate, me encargo.'), U(151, 'Gracias.')]);
+  const { X, cola, pend } = caja();
+  ok(X.guardiaSinPedir_(t) === null, '12 · «Lo de Javier lo tienes que mandar tú» con un pedido a Javier antes en la llamada → respaldado (null)');
+  ok(X.guardiaAlColgar_(ADM, '50255550100', t, 'c12') === false && !cola.length && !pend.length, '12 · al colgar: ni segundo mensaje a Javier ni avisos');
+  const t2 = base.concat([U(117, 'Este, con lo de Maribel ya se resolvió.'), U(131, 'De momento, sería solo eso.'),
+    U(138, 'Y a Javier mándale también la dirección del parqueo y el código del portón.'), A(141, 'Claro, me encargo.')]);
+  const g2 = X.guardiaSinPedir_(t2);
+  ok(g2 && /parqueo/.test(g2.palabras), '12 · algo NUEVO para la misma persona (más de 2 palabras de tema) sí se pide');
+  ok(g2 && !/Maribel|solo eso/.test(g2.palabras), '12 · «ya se resolvió» y «sería solo eso» no van en lo que se vuelve a pedir');
+  ok(X.guardiaNoPide_('con lo de Maribel ya se resolvió') && X.guardiaNoPide_('De momento, sería solo eso.') && !X.guardiaNoPide_('Mándale el código a Maribel'), '12 · qué frases cierran y cuáles piden');
+}
+
+/* ── 13. (10-dic) Guardia, conv de las 11:27 UTC: la secretaria contestó (s97), Juan solo dijo «Está bien.» y Alma dijo
+   «Me encargo… Listo, quedó pedido». Antes salía un rescate con «Está bien.» como si fuera el pedido. f) asentir no es pedir. */
+{ const SECP = (args) => ({ tool_calls: [{ request_id: 'n1', tool_name: 'secretaria', params_as_json: JSON.stringify({ modo: 'segundo_plano', pedido: args }) }], tool_results: [{ request_id: 'n1', tool_name: 'secretaria', is_error: false, result_value: JSON.stringify({ ok: true, en_proceso: true }) }] });
+  const t = [U(80, 'Revisa por qué se ve mal la pantalla de navegación'), A(90, '', SECP('Revisar la pantalla de navegación: se ve mal el diseño.')),
+    U(100, 'Está bien.'), A(105, 'Me encargo de que lo revise y te aviso. Listo, quedó pedido.')];
+  const { X, cola, pend } = caja();
+  ok(X.guardiaSinPedir_(t) === null, '13 · resultado de la secretaria + «Está bien.» + «me encargo» → respaldado (null)');
+  ok(X.guardiaAlColgar_(ADM, '50255550100', t, 'c13') === false && !cola.length && !pend.length, '13 · al colgar: ni rescate ni aviso');
+  ok(X.GUARDIA_ASIENTE_RE_.test('Está bien.') && X.GUARDIA_ASIENTE_RE_.test('Eh, sí') && !X.GUARDIA_ASIENTE_RE_.test('Está bien, y mándale el código a recepción.'), '13 · «Está bien.» y «Eh, sí» son asentir; con un pedido dentro, no');
+  const t2 = t.slice(0, 3).concat([U(102, 'Y pídele a recepción las toallas del 1010.'), A(105, 'Me encargo.')]);
+  ok(X.guardiaSinPedir_(t2) !== null, '13 · si después del resultado Juan pidió algo nuevo, se sigue revisando');
+}
+
+/* ── 14. (11-dic, #1543) Pasar con Claudio: Juan dijo «pregúntale a Claudio», la voz usó hablar_con_claudio (ok) y dijo
+   «Te lo paso». Antes, al colgar, llegaba «Pedido de una llamada que no había salido». g) el pase lo cumple la app. */
+{ const PASE = (err, herr) => ({ tool_calls: [{ request_id: 'p1', tool_name: herr || 'hablar_con_claudio', params_as_json: JSON.stringify({ motivo: 'ubicar el taller' }) }], tool_results: [{ request_id: 'p1', tool_name: herr || 'hablar_con_claudio', is_error: !!err, result_value: err ? 'error' : 'Tool called successfully' }] });
+  const ini = [A(0, '¡Hola Juan! ¿En qué te ayudo?'), U(4, 'Llévame al taller donde arreglan la batería del teléfono.'), A(9, '¿Cuál taller? No lo tengo guardado.'), U(14, 'Pregúntale a Claudio, él sabe dónde es.')];
+  const t = ini.concat([A(17, 'Te lo paso.', PASE(false))]);
+  const { X, cola, pend } = caja();
+  ok(X.guardiaSinPedir_(t) === null, '14 · hablar_con_claudio con resultado ok + «Te lo paso.» → respaldado (null)');
+  ok(X.guardiaAlColgar_(ADM, '50255550100', t, 'c14') === false && !cola.length && !pend.length, '14 · al colgar: ni pedido ni aviso «no había salido»');
+  ok(X.guardiaSinPedir_(ini.concat([A(17, 'Te paso con Claudio.'), A(17, '', PASE(false))])) === null, '14 · la herramienta en otro mensaje del mismo tramo también respalda');
+  ok(X.guardiaSinPedir_(ini.concat([A(17, 'Te paso con Claudio.', PASE(true))])) !== null, '14 · si el pase volvió con error, se sigue revisando');
+  ok(X.guardiaSinPedir_(ini.concat([A(17, 'Te paso con Claudio.')])) !== null, '14 · sin la herramienta, «Te paso con Claudio» se sigue revisando');
+  ok(X.guardiaSinPedir_(ini.concat([A(17, 'Te lo paso.', PASE(false, 'pasar_a_maricarmen'))])) === null, '14 · pasar_a_maricarmen ok también respalda');
 }
 
 if (fallo) { console.log('::error::La guardia del «me encargo» no pasa (apps-script/guardia.js)'); process.exit(1); }

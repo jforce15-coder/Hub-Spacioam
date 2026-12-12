@@ -65,8 +65,9 @@ function microLeer_(id) { id = String(id || ''); if (!id) return null; return mi
 /* Una celda guarda 50 000 caracteres: el historial se corta por en medio (el pedido original siempre se queda). */
 function microAjustesJson_(aj) {
   aj = (aj || []).map(function (a) {
-    var o = { ts: Number(a.ts) || Date.now(), de: a.de === 'claude' || a.de === 'sesion' ? a.de : 'juan', texto: String(a.texto || '').slice(0, 1500) };   // sesion: una sesión de Claude Code (registro.js)
+    var o = { ts: Number(a.ts) || Date.now(), de: a.de === 'claude' || a.de === 'sesion' ? a.de : 'juan', texto: String(a.texto || '').slice(0, a.voz ? 10000 : 1500) };   // sesion: una sesión de Claude Code (registro.js); una nota de voz, entera (PRUEBA_VOZ_MAX_, pruebaguiada.js)
     if (a.tipo === 'nota' || a.tipo === 'eleccion') { o.tipo = a.tipo; if (a.grupo) o.grupo = String(a.grupo).slice(0, 30); if (a.opcion) o.opcion = String(a.opcion).slice(0, 12); if (a.voz) o.voz = true; if (a.donde) o.donde = String(a.donde).slice(0, 160);   // Pruebas v2 (#1220); donde: lo que veía (5-dic-2026)
+      if (a.version) o.version = String(a.version).slice(0, 10000);   // «Tu versión» (su texto o su nota de voz transcrita): sin esto se perdía al guardar y la elección quedaba sin texto
       if (a.cid) o.cid = String(a.cid).replace(/[^\w-]/g, '').slice(0, 40);   // el reintento del teléfono no la repite (pruebaNotaPorCid_, pruebaguiada.js)
       if (a.adjunto && a.adjunto.id) o.adjunto = { id: String(a.adjunto.id).slice(0, 80), nombre: String(a.adjunto.nombre || '').slice(0, 80), mime: String(a.adjunto.mime || '').slice(0, 60) }; }
     return o;
@@ -272,7 +273,13 @@ function microRevisar_() {
 }
 /* Su PR se unió mientras Claudio preguntaba: queda unido sin otro aviso (Juan ya lo unió) y sin pregunta abierta. */
 function microFinPr_(m, info) { m.estado = MICRO_ESTADOS_.unido; m.unido = (info && info.unido) || new Date().toISOString(); m.opciones = []; m.ultima_pregunta = ''; microGuardar_(m); }
-function microCerrar_(id) { var m = microLeer_(id); if (!m) return { ok: false, error: 'no existe' }; m.estado = MICRO_ESTADOS_.cerrado; m.opciones = []; m.ultima_pregunta = ''; microGuardar_(m); return { ok: true }; }
+/* Cerrar a mano (Juan o una sesión): también su escalación, si la tiene (escalarDescartar_), para que no siga en la órbita. */
+function microCerrar_(id, motivo) {
+  var m = microLeer_(id); if (!m) return { ok: false, error: 'no existe' };
+  m.estado = MICRO_ESTADOS_.cerrado; m.opciones = []; m.ultima_pregunta = ''; microGuardar_(m);
+  try { escalarDescartar_(m.id, motivo || 'Microproyecto cerrado'); } catch (e) { console.error('microCerrar_ escalar: ' + e); }
+  return { ok: true };
+}
 
 /* Juan responde a lo que Claude preguntó (botón de opción o «Responder» en Pendientes, o la opción en su chat):
    es un ajuste del mismo microproyecto y sale directo a Claude con el historial (el toque ya es su «sí»). */

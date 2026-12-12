@@ -42,6 +42,17 @@ var LISTA_RIESGO_RX_ = /reembols|devoluci[oó]n|refund|cobr|pago|factur|dinero|d
 var LISTA_FINANZAS_RX_ = /factur|pago|cobr|reembols|dinero|banco|transferencia|impuesto|\bisr\b|\biva\b|n[oó]mina|presupuesto|gasto|ingreso|dep[oó]sito|liquidaci[oó]n|estado de cuenta/i;
 var LISTA_ADMIN_RX_ = /desarrollo|claude|claudio|proyecto|socio|contrato|documento|permiso|llave|cuenta de|usuario|plantilla|reporte|equipo de|cambio|unir|pr\b/i;
 var LISTA_POSPONER_H_ = 3;
+/* Juan, 8-dic-2026 («Sí»): un socio que espera la respuesta de Juan va arriba de La lista, por encima de las promesas
+   vencidas (ese día las primeras ~40 eran promesas vencidas y la tarjeta del socio quedaba enterrada). La marca es la
+   tarjeta abierta con origen «socio» (socioConsultaJuan_ o la vuelta de socioDeudasRevisar_, socioresponde.js), nunca el
+   texto: es nivel 1, no baja a nivel 2 con las horas y deja de serlo cuando Juan la contesta (la tarjeta se cierra).
+   Solo cambia el ORDEN: la voz la trata como antes (nivel 2 y su puntaje de nivel 2, listaVozDe_), así que no suma avisos
+   ni «esto es urgente», y la Urgencia de la jornada no la cuenta (CALLE_ORIGEN_URGENTE_ no cambia).
+   Decisión 017 (docs/decisiones/017-socios-siempre-respuesta.md). Check: .github/socios-respuesta.js. */
+var LISTA_SOCIO_ORIGEN_ = 'socio';
+function listaSocioEspera_(x) { return !!x && x.tipo === 'atencion' && String(x.origen || '') === LISTA_SOCIO_ORIGEN_; }
+/* Lo que cuenta para hablar (listaDecir_): el socio arriba se dice como antes, con nivel 2 y su puntaje de nivel 2. */
+function listaVozDe_(x) { return x && x.socio ? { P: Number(x.Pvoz) || 0, nivel: 2 } : { P: x ? x.P : 0, nivel: x ? x.nivel : 3 }; }
 
 /* ── El estado de cada administrador (pospuestos, pasados, dichos, vista, afinidad): una propiedad, ≤ 9 KB. ── */
 function listaClave_(adm) { return 'LISTA_' + (typeof jornadaClave_ === 'function' ? jornadaClave_(adm) : String(adm.email).replace(/\W/g, '').slice(0, 16)); }
@@ -88,7 +99,8 @@ function listaPuntaje_(it, ahora, afin) {
 function listaPorque_(it, ahora) {
   var p = it.partes || {}, r = [];
   if (it.vence) r.push(p.plazo >= 1 ? 'ya venció' : it.vence - ahora < 24 * 3600000 ? 'vence en ' + listaHoras_(it.vence - ahora) : '');
-  if (it.nivel === 1) r.push('es urgente (nivel 1)');
+  if (it.socio) r.push('un socio te está esperando');
+  else if (it.nivel === 1) r.push('es urgente (nivel 1)');
   if (it.riesgo) r.push('hay dinero o una reseña en juego');
   if (p.espera >= 0.25) r.push('espera hace ' + listaHoras_(ahora - it.espera));
   if (p.novedad >= 0.8) r.push('es nuevo');
@@ -102,38 +114,54 @@ function listaMs_(x) { if (typeof x === 'number') return x; var t = Date.parse(S
    tipo (para aprender), riesgo, esfera, proyecto, ret, tema, huesped, propiedad } ── */
 function listaFuentes_(adm, o) {
   o = o || {}; var out = [], ahora = Date.now(), ppal = esAdminPrincipal_(adm), email = String(adm.email).toLowerCase();
+  /* La ficha de la voz (o.hasta, guardia 7-dic-2026, pc1796658549005): cada fuente revisa el plazo antes de empezar y apunta
+     sus ms en o.pasos; con o.seco, vigFiltrar_ no cierra nada (sin escribir ni candado: eso lo hace la pasada de cada hora). */
+  var vence = function () { if (o.hasta && Date.now() > o.hasta) { o.cortada = true; return true; } return false; };
+  var paso = function (k, t) { if (o.pasos) o.pasos[k] = (o.pasos[k] || 0) + (Date.now() - t); };
+  var vo = function (x) { if (o.seco) { x = x || {}; x.seco = true; } return x; }, tf;
+  if (vence()) return out;
+  tf = Date.now();
   var urgOrig = typeof CALLE_ORIGEN_URGENTE_ !== 'undefined' ? CALLE_ORIGEN_URGENTE_ : ['rojo', 'escalado', 'promesa'];
   /* 1 · Tarjetas «Necesita tu sí» (las mismas de Pendientes). */
   var pends = []; try { pends = pendFilas_(); } catch (e) { console.error('lista pend: ' + e); }
   var suyas = pends.filter(function (x) { return String(x.email).toLowerCase() === email && x.tipo === 'atencion' && pendVivo_(x, ahora); });
-  if (typeof vigFiltrar_ === 'function') suyas = vigFiltrar_('pendiente', suyas);
+  if (typeof vigFiltrar_ === 'function') suyas = vigFiltrar_('pendiente', suyas, vo());
   var rets = {}, temas = {};
   suyas.forEach(function (x) {
     if (x.ret_id) rets[String(x.ret_id)] = 1; if (x.tema_id) temas[String(x.tema_id)] = 1;
-    var origen = String(x.origen || ''), conv = typeof vigConvDe_ === 'function' ? vigConvDe_(String(x.detalle || '') + ' ' + String(x.resumen || '')) : '';
-    out.push({ id: 'pd:' + x.id, fuente: 'pendiente', fid: String(x.id), titulo: String(x.titulo || x.resumen || '').slice(0, 120), detalle: String(x.resumen || '').slice(0, 300),
-      nivel: urgOrig.indexOf(origen) >= 0 ? 1 : Number(x.importancia) >= 3 ? 2 : 2, creado: x.ts, espera: x.ts, actividad: x.ts, tipo: 'pend:' + (origen || 'otro'),
+    var origen = String(x.origen || ''), conv = typeof vigConvDe_ === 'function' ? vigConvDe_(String(x.detalle || '') + ' ' + String(x.resumen || '')) : '', socio = listaSocioEspera_(x);
+    out.push({ id: 'pd:' + x.id, fuente: 'pendiente', fid: String(x.id), titulo: String(x.titulo || x.resumen || '').slice(0, 120), detalle: String(x.resumen || '').slice(0, 300), socio: socio,
+      nivel: socio || urgOrig.indexOf(origen) >= 0 ? 1 : 2, creado: x.ts, espera: x.ts, actividad: x.ts, tipo: 'pend:' + (origen || 'otro'),
       esfera: String(x.area || ''), proyecto: String(x.proyecto || ''), ret: String(x.ret_id || ''), tema: String(x.tema_id || ''), conv: conv });
   });
+  paso('r_pend', tf);
   /* 2 · Lo de Desarrollo que le pregunta algo (solo el principal; la caché de un minuto de Pendientes). */
+  if (vence()) return out;
+  tf = Date.now();
   if (ppal && o.ses !== false) {
     try { var rc = pcDesarrollo_(o.ses || { email: adm.email }, adm); (rc && rc.ok ? rc.lista : []).filter(function (p) { return pendDesarrolloSeccion_(p) === 'atencion'; }).forEach(function (p) {
       out.push({ id: 'dv:' + p.id, fuente: 'desarrollo', fid: String(p.id), titulo: String(p.titulo || '').slice(0, 120), detalle: String(p.pregunta || p.resumen || '').slice(0, 300), nivel: 2,
         creado: ahora - 3600000, actividad: ahora - 3600000, tipo: 'desarrollo', esfera: 'proposito', proyecto: 'Desarrollo' }); }); } catch (e) { console.error('lista desarrollo: ' + e); }
   }
+  paso('r_dev', tf);
   /* 3 · Temas por retomar sin tarjeta. */
+  if (vence()) return out;
+  tf = Date.now();
   try {
-    var rl = retLeer_(adm); if (typeof vigFiltrar_ === 'function') rl = vigFiltrar_('retomar', rl, { adm: adm });
+    var rl = retLeer_(adm); if (typeof vigFiltrar_ === 'function') rl = vigFiltrar_('retomar', rl, vo({ adm: adm }));
     rl.forEach(function (x) {
       if (rets[String(x.id)]) return;
       out.push({ id: 'rt:' + x.id, fuente: 'retomar', fid: String(x.id), titulo: (retTema_(x) || String(x.texto)).slice(0, 120), detalle: String(x.texto || '').slice(0, 300),
         nivel: Number(x.imp) >= 3 && ahora - x.ts < 24 * 3600000 ? 1 : Number(x.imp) <= 1 ? 3 : 2, creado: x.ts, actividad: x.ult || x.ts, tipo: 'retomar:' + (x.origen || 'otro'), esfera: 'proposito', ret: String(x.id) });
     });
   } catch (e) { console.error('lista retomar: ' + e); }
+  paso('r_ret', tf);
   /* 4 · Decisiones del equipo abiertas y promesas al huésped (lo operativo de todos los administradores). */
+  if (vence()) return out;
+  tf = Date.now();
   var porConv = {};
   try {
-    var dD = decFilas_(), decs = typeof vigFiltrar_ === 'function' ? vigFiltrar_('decision', dD.filas) : dD.filas;
+    var dD = decFilas_(), decs = typeof vigFiltrar_ === 'function' ? vigFiltrar_('decision', dD.filas, vo()) : dD.filas;
     decs.filter(function (f) { return f.estado === 'abierta'; }).forEach(function (f) {
       var c = {}; try { c = JSON.parse(f.contexto || '{}') || {}; } catch (e) {}
       var t = listaMs_(f.creado), urg = /rojo|escal|urgen|emergen/i.test(String(f.origen || '') + ' ' + String(f.motivo || ''));
@@ -144,17 +172,21 @@ function listaFuentes_(adm, o) {
       porConv[it.conv] = it; out.push(it);
     });
   } catch (e) { console.error('lista decisiones: ' + e); }
+  paso('r_dec', tf);
+  if (vence()) return out;
+  tf = Date.now();
   try {
-    var dP = promFilas_(), proms = typeof vigFiltrar_ === 'function' ? vigFiltrar_('promesa', dP.filas, { sh: dP.sh, filas: dP.filas }) : dP.filas;
+    var dP = promFilas_(), proms = typeof vigFiltrar_ === 'function' ? vigFiltrar_('promesa', dP.filas, vo({ sh: dP.sh, filas: dP.filas })) : dP.filas;
     proms.filter(function (f) { return promViva_(f) && !(typeof promEsInterna_ === 'function' && promEsInterna_(f)); }).forEach(function (f) {
       var t = listaMs_(f.creada), v = listaMs_(f.vence), venc = f.estado === 'vencida';
       var d = porConv[String(f.conv_id)];
-      if (d) { d.vence = Math.min(d.vence || Infinity, v || Infinity); if (d.vence === Infinity) d.vence = 0; if (venc && !d.callada) d.nivel = 1; d.detalle = (d.detalle + ' · Promesa (' + promTipoNombre_(f) + '): ' + String(f.que || '')).slice(0, 300); return; }   // la misma conversación: un solo elemento
-      out.push({ id: 'pr:' + f.id, fuente: 'promesa', fid: String(f.id), titulo: (venc ? 'Promesa vencida' : 'Promesa') + ' · ' + promTipoNombre_(f) + ': ' + String(f.que || '').slice(0, 100), detalle: String(f.texto || '').slice(0, 240),
+      if (d) { d.vence = Math.min(d.vence || Infinity, v || Infinity); if (d.vence === Infinity) d.vence = 0; if (venc && !d.callada) d.nivel = 1; d.detalle = (d.detalle + ' · Promesa (' + promEtiqueta_(f) + '): ' + String(f.que || '')).slice(0, 300); return; }   // la misma conversación: un solo elemento
+      out.push({ id: 'pr:' + f.id, fuente: 'promesa', fid: String(f.id), titulo: (venc ? 'Promesa vencida' : 'Promesa') + ' · ' + promEtiqueta_(f) + ': ' + String(f.que || '').slice(0, 100), detalle: String(f.texto || '').slice(0, 240),
         nivel: venc ? 1 : 2, vence: v, creado: t, espera: t, actividad: t, conv: String(f.conv_id || ''), url: decEnlace_(f.conv_id), tipo: 'promesa:' + (f.tipo || 'otro'),
         huesped: jornadaPilaL_(f.huesped), propiedad: String(f.propiedad || '').slice(0, 30) });
     });
   } catch (e) { console.error('lista promesas: ' + e); }
+  paso('r_prom', tf);
   out.forEach(function (it) { it.area = listaArea_(it); it.riesgo = LISTA_RIESGO_RX_.test(it.titulo + ' ' + it.detalle); });
   /* Permisos por rol: el principal ve todo; los demás, lo operativo y lo administrativo, sin lo personal ni Desarrollo. */
   /* Lo privado de una conversación (familia, esferas personales, marca del principal, correos) pasa por la puerta única (privado.js). */
@@ -167,20 +199,23 @@ function jornadaPilaL_(n) { return typeof jornadaPila_ === 'function' ? jornadaP
 function listaArmar_(adm, o) {
   o = o || {}; var ahora = Date.now(), e = listaEst_(adm);
   var its = listaFuentes_(adm, o), visibles = [], esperando = [];
+  if (o.cortada) return { ok: true, cortada: true, items: [], areas: [], total: 0 };   // la ficha de la voz no alcanzó (o.hasta)
   its.forEach(function (it) {
     var pos = e.pos[it.id];
     if (pos && pos.hasta > ahora && !(it.actividad > pos.desde)) { it.pospuesto = new Date(pos.hasta).toISOString(); if (!o.todos) return; }   // vuelve antes con actividad nueva
     var pas = e.pas[it.id]; if (pas) { it.esperando = pas.a; esperando.push(it); if (!o.todos) return; }
     var s = listaPuntaje_(it, ahora, e.afin[it.tipo]); it.P = s.P; it.partes = s.partes; it.af = s.af;
+    if (it.socio) it.Pvoz = listaPuntaje_(Object.assign({}, it, { nivel: 2 }), ahora, e.afin[it.tipo]).P;   // para la voz, como antes (listaVozDe_)
     it.porque = listaPorque_(it, ahora);
     visibles.push(it);
   });
-  visibles.sort(function (a, b) { return (b.P - a.P) || (a.nivel - b.nivel) || (LISTA_ORDEN_AREA_.indexOf(a.area) - LISTA_ORDEN_AREA_.indexOf(b.area)); });
+  visibles.sort(function (a, b) { return ((b.socio ? 1 : 0) - (a.socio ? 1 : 0)) || (b.P - a.P) || (a.nivel - b.nivel) || (LISTA_ORDEN_AREA_.indexOf(a.area) - LISTA_ORDEN_AREA_.indexOf(b.area)); });
   visibles = visibles.slice(0, LISTA_MAX_);
   var areas = LISTA_ORDEN_AREA_.map(function (k) { return { k: k, n: LISTA_AREA_NOMBRE_[k], total: visibles.filter(function (x) { return x.area === k; }).length }; });
   var cerr = (typeof vigCerradosLeer_ === 'function' ? vigCerradosLeer_() : []).filter(function (x) { return ahora - x.ts < 24 * 3600000; }).slice(-12).reverse()
     .map(function (x) { return { fuente: x.fuente, id: x.id, texto: String(x.texto || '').slice(0, 120), motivo: String(x.motivo || '').replace(/^Alma lo cerró:\s*/, ''), ts: x.ts }; });
-  var urg = []; try { urg = typeof jornadaUrgencias_ === 'function' ? jornadaUrgencias_(adm) : []; } catch (x) {}
+  /* Con plazo ya vencido no se lee la Urgencia: lee la bandeja y las tarjetas y se comía 4-7 s fuera del plazo (guardia 7-dic-2026, parte 2). */
+  var urg = []; if (!(o.hasta && Date.now() > o.hasta)) { try { urg = typeof jornadaUrgencias_ === 'function' ? jornadaUrgencias_(adm) : []; } catch (x) {} }
   return { ok: true, items: visibles.map(listaPublico_), areas: areas, total: visibles.length, esperando: esperando.map(listaPublico_).slice(0, 10),
     cerradas: cerr, urgencia: urg.length ? { texto: urg[0].texto, por: urg[0].por } : null, vista: e.vista || 'tablero', umbral: LISTA_UMBRAL_ };
 }
@@ -238,7 +273,8 @@ function listaVozResumen_(adm) {
 function listaPublico_(it) {
   return { id: it.id, fuente: it.fuente, titulo: it.titulo, detalle: String(it.detalle || '').replace(/\+?\d[\d\s().-]{7,}\d/g, '').slice(0, 240), area: it.area, nivel: it.nivel, P: it.P, porque: it.porque,
     partes: it.partes, af: it.af, vence: it.vence ? new Date(it.vence).toISOString() : '', creado: it.creado ? new Date(it.creado).toISOString() : '', url: it.url || '',
-    huesped: it.huesped || '', propiedad: it.propiedad || '', pospuesto: it.pospuesto || '', esperando: it.esperando || '', riesgo: !!it.riesgo, callada: !!it.callada };
+    huesped: it.huesped || '', propiedad: it.propiedad || '', pospuesto: it.pospuesto || '', esperando: it.esperando || '', riesgo: !!it.riesgo, callada: !!it.callada,
+    socio: !!it.socio, Pvoz: it.socio ? it.Pvoz : undefined };
 }
 
 /* ── Las 4 salidas. → { ok, … }. o: { hasta (posponer, ISO), a (pasar: a quién), motivo (descartar) } ── */
@@ -303,8 +339,8 @@ function listaDecir_(adm, o) {
     if (!(e.dicho[ku] > ahora - LISTA_URG_MIN_ * 60000)) cand = { id: ku, texto: urg.texto, nivel: 1, urgencia: true };
   }
   if (!cand && !urg) {
-    var top = (l.items || []).filter(function (x) { return !ya[x.id] && !ya[x.id.slice(3)] && !x.callada && x.P >= LISTA_UMBRAL_ && !(e.dicho[x.id] > ahora - LISTA_DICHO_H_ * 3600000) && (fase !== 'descanso' || x.nivel === 1); })[0];
-    if (top) cand = { id: top.id, texto: listaFrase_(top), nivel: top.nivel };
+    var top = (l.items || []).filter(function (x) { var v = listaVozDe_(x); return !ya[x.id] && !ya[x.id.slice(3)] && !x.callada && v.P >= LISTA_UMBRAL_ && !(e.dicho[x.id] > ahora - LISTA_DICHO_H_ * 3600000) && (fase !== 'descanso' || v.nivel === 1); })[0];
+    if (top) cand = { id: top.id, texto: listaFrase_(top), nivel: listaVozDe_(top).nivel };
   }
   if (!cand || (fase === 'descanso' && cand.nivel !== 1)) return null;
   e.dicho[cand.id] = ahora; listaEstGuardar_(adm, e);
@@ -324,8 +360,18 @@ function listaFrase_(x) {
   return (/^[A-ZÁÉÍÓÚÑ][a-záéíóúñü]/.test(resto) && !/^[A-ZÁÉÍÓÚÑ][a-záéíóúñü]+\s+[A-ZÁÉÍÓÚÑ(]/.test(resto) ? resto.charAt(0).toLowerCase() + resto.slice(1) : resto) + quien;
 }
 /* ── Para la ficha de la voz (retFicha_): lo más alto, sin abrir con ello. ── */
-function listaFicha_(adm) {
-  var l = null; try { l = listaRapida_(adm); } catch (e) { console.error('listaFicha_: ' + e); return null; }
+function listaFicha_(adm, o) {
+  var l = null;
+  try {
+    if (o && o.hasta) {   // la ficha de la voz (retFichaVoz_): la copia de la voz o armada con plazo y sin escribir
+      l = listaVozCache_(adm);
+      if (!l) {
+        l = listaArmar_(adm, { ses: false, seco: true, hasta: o.hasta, pasos: o.pasos || null });
+        if (l && l.cortada) return { cortada: true };
+        try { var t = JSON.stringify({ t: Date.now(), l: l }); if (t.length < 95000) { var c = CacheService.getScriptCache(); c.put('lista_c_' + listaClave_(adm), t, LISTA_CACHE_S_); c.put(listaVozClave_(adm), t, LISTA_VOZ_S_); } } catch (e) {}
+      }
+    } else l = listaRapida_(adm);
+  } catch (e) { console.error('listaFicha_: ' + e); return null; }
   if (!l || !l.items.length) return null;
   var porArea = l.areas.filter(function (a) { return a.total; }).map(function (a) { return a.total + ' ' + a.n.toLowerCase(); }).join(', ');
   var bloque = '\n\nLA LISTA DE ALMA (' + l.total + ': ' + porArea + '). NUNCA abras con un pendiente ni lo saques tú: al terminar, la app lo dice si toca. Si pregunta qué tiene pendiente, usa secretaria con «¿Qué tengo pendiente?» y sigue el recorrido (uno a la vez, con sus datos; hacer, posponer, pasar a alguien o descartar).\n' +
@@ -440,6 +486,6 @@ function listaRobot_(b) {
   b = b || {}; var adm = b.email ? adminPorEmail_(b.email) : chatPrincipal_(); if (!adm) return { ok: false, error: 'sin administrador' };
   var l = listaArmar_(adm, { todos: !!b.todos }), n = Math.max(1, Math.min(40, Number(b.n) || 12));
   return { ok: true, admin: String(adm.nombre || '').split(/\s+/)[0], total: l.total, areas: l.areas, urgencia: l.urgencia ? l.urgencia.por : '', cerradas_24h: l.cerradas.length, vista: l.vista,
-    decir: (function () { var e = listaEst_(adm), top = l.items.filter(function (x) { return x.P >= LISTA_UMBRAL_; })[0]; return top ? { id: top.id, P: top.P, dicho_hace_min: e.dicho[top.id] ? Math.round((Date.now() - e.dicho[top.id]) / 60000) : null } : null; })(),
-    items: l.items.slice(0, n).map(function (x) { return { id: x.id, fuente: x.fuente, area: x.area, nivel: x.nivel, P: x.P, partes: x.partes, af: x.af, porque: x.porque, titulo: b.textos ? x.titulo : String(x.titulo).slice(0, 40) }; }) };
+    decir: (function () { var e = listaEst_(adm), top = l.items.filter(function (x) { return listaVozDe_(x).P >= LISTA_UMBRAL_; })[0]; return top ? { id: top.id, P: top.P, dicho_hace_min: e.dicho[top.id] ? Math.round((Date.now() - e.dicho[top.id]) / 60000) : null } : null; })(),
+    items: l.items.slice(0, n).map(function (x) { return { id: x.id, fuente: x.fuente, area: x.area, nivel: x.nivel, socio: !!x.socio, P: x.P, partes: x.partes, af: x.af, porque: x.porque, titulo: b.textos ? x.titulo : String(x.titulo).slice(0, 40) }; }) };
 }

@@ -5,6 +5,7 @@
    Ahora la mide el Hub y Claudio la lee con el lector de su pedido (el mismo de la Biblioteca, solo lectura, 24 h):
      {mejora:1, action:'biblioteca', id, lector, medir:{canal:'App de Alma', desde:'2026-11-09', hasta:'2026-11-23',
       n:12, ids:[…], transcripcion:1}}
+   Para Claude (IA_USO): {…, uso:{funcion, desde, hasta, filas}} (ahorrouso.js).
    Devuelve, por llamada y en conjunto: duración, créditos y créditos por minuto, qué parte fue el LLM, tokens por turno
    (contexto repetido), turnos de relleno y skip_turn, silencios largos entre turnos y al final, tamaño de lo que
    responden las herramientas y cómo terminó. Solo GET a ElevenLabs: no cambia nada. Los números quedan en la sesión
@@ -26,16 +27,26 @@ function ahorroMedir_(m) {
       '&call_start_before_unix=' + Math.floor(hasta / 1000) + (cursor ? '&cursor=' + encodeURIComponent(cursor) : ''));
     lista = lista.concat(j.conversations || []); if (!j.has_more || !j.next_cursor) break; cursor = j.next_cursor;
   }
-  var delCanal = lista.filter(function (c) { return gastoElCanal_(c) === canal; });
+  /* La lista no sabe el modo: para «Web (Hub)» incluye conferencia y app. El canal real sale del detalle (x.modo). */
+  var delCanal = lista.filter(function (c) { return gastoElCanal_(c) === canal || (gastoElCanal_(c) === 'Web (Hub)'); });
   var seg = delCanal.reduce(function (s, c) { return s + (c.call_duration_secs || 0); }, 0);
   var out = { ok: true, canal: canal, desde: new Date(desde).toISOString(), hasta: new Date(hasta).toISOString(),
-    todas: { llamadas: lista.length }, canal_total: { llamadas: delCanal.length, minutos: Math.round(seg / 6) / 10,
+    todas: { llamadas: lista.length }, canal_segun_lista: { llamadas: delCanal.length, minutos: Math.round(seg / 6) / 10,
       seg_medio: delCanal.length ? Math.round(seg / delCanal.length) : 0, cortas_10s: delCanal.filter(function (c) { return (c.call_duration_secs || 0) < 10; }).length } };
   /* La muestra: las que pidió Claudio (ids, para comparar los mismos casos) o las más recientes con al menos 20 s. */
   var ids = Array.isArray(m.ids) ? m.ids.map(String) : [];
-  var elegidas = ids.length ? ids.slice(0, AHM_MAX_).map(function (id) { return { conversation_id: id }; })
-    : delCanal.filter(function (c) { return (c.call_duration_secs || 0) >= 20; }).sort(function (a, b) { return b.start_time_unix_secs - a.start_time_unix_secs; }).slice(0, Math.min(AHM_MAX_, Number(m.n) || 10));
-  out.muestra = elegidas.map(function (c) { try { return ahorroMedirUna_(c.conversation_id, H, !!m.transcripcion); } catch (e) { return { id: c.conversation_id, error: String(e).slice(0, 120) }; } });
+  var cand = ids.length ? ids.slice(0, AHM_MAX_).map(function (id) { return { conversation_id: id }; })
+    : delCanal.filter(function (c) { return (c.call_duration_secs || 0) >= 20; }).sort(function (a, b) { return b.start_time_unix_secs - a.start_time_unix_secs; });
+  var tope = Math.min(AHM_MAX_, Number(m.n) || 10), lee = function (c) { try { return ahorroMedirUna_(c.conversation_id, H, !!m.transcripcion); } catch (e) { return { id: c.conversation_id, error: String(e).slice(0, 120) }; } };
+  if (ids.length) out.muestra = cand.map(lee);   // los mismos casos de antes: sin filtrar
+  else {   // sin ids: se leen candidatas y se queda con las del modo real pedido (máximo 2 × AHM_MAX_ lecturas)
+    out.muestra = []; out.leidas = 0; out.descartadas_por_modo = {};
+    for (var k = 0; k < cand.length && out.muestra.length < tope && out.leidas < 2 * AHM_MAX_; k++) {
+      var x = lee(cand[k]); out.leidas++;
+      if (x.error || GASTO_EL_CANALES_[x.modo] === canal) out.muestra.push(x);
+      else out.descartadas_por_modo[x.modo] = (out.descartadas_por_modo[x.modo] || 0) + 1;
+    }
+  }
   out.resumen = ahorroMedirSuma_(out.muestra.filter(function (x) { return !x.error; }));
   return out;
 }

@@ -113,6 +113,8 @@ function extensionRevisar_() {
     if (u && u.created && Date.parse(u.created) > e.pedidoTs) { e.estado = 'enviado_por_equipo'; cambio = true; return; }
     var txt = extPedidoTexto_(e, true);
     extAdmins_().forEach(function (wa) { var w = waEnviar_(wa, txt); if (w && w.id) e.msgs.push(w.id); });
+    /* Al principal el WhatsApp no le lleva avisos (Decisión 025): el recordatorio también va a la app. */
+    try { pushA_(null, '🔑 Falta el código de la extensión · ' + e.propiedad, txt, '', { origen: 'huesped', conv: e.resId }); } catch (x) {}
     e.recordadoTs = ahora; cambio = true;
   });
   if (cambio) extGuardar_(estados);

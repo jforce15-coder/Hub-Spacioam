@@ -20,7 +20,7 @@ var VOZ_FICHA_ADMIN_ = '\nCON UN ADMINISTRADOR: NUNCA lookup_reservation NI hosp
 function vozEsAdminTel_(tel) { try { return !!(tel && adminPorTel_(tel)); } catch (e) { return false; } }
 
 /* ── B2: solo cuando llama Juan (el administrador principal), más el formato que él pidió para el modo agente. ── */
-var VOZ_FORMATO_JUAN_ = '\nFORMATO CON JUAN (cuando te pide cómo va algo, sus pendientes o un resumen de trabajo): organiza por esfera y proyecto; de cada uno, una frase: qué hiciste, cómo está y qué necesitas de él y por qué. Pide UNA decisión a la vez, la más urgente, con opciones cortas y la que recomiendas primero; lo demás queda para después.';
+var VOZ_FORMATO_JUAN_ = '\nFORMATO CON JUAN (cuando te pide cómo va algo, sus pendientes o un resumen de trabajo): organiza por proyecto › subproyecto (Alma App › Voz), nunca por esfera; de cada uno, una frase: qué hiciste, cómo está y qué necesitas de él y por qué. Pide UNA decisión a la vez, la más urgente, con opciones cortas y la que recomiendas primero; lo demás queda para después.';
 function vozFichaJuan_() {
   return ['\nSOLO CON JUAN:',
     '· MEJORAS DEL SISTEMA: si Juan pide cambiar cómo funciona algo (una regla, una función nueva, algo que falla, «dile a Claudio…»), nunca digas que no puedes: usa secretaria con «Mejora para Claude (sencillo): …» o «Mejora para Claude (complejo): …» y el pedido completo. Sencillo: una pregunta simple, leer datos, un cambio chico y claro; complejo: lógica, funciones nuevas, errores, varias partes; con duda, complejo. Al volver di solo lo que diga secretaria («Listo, quedó pedido.»). Un ajuste («agrégale…») va igual, con «Mejora para Claude: agrégale …»; «con Opus» o «súbelo»: «Mejora para Claude: súbelo». Un pedido para Claudio va solo, no junto con otros. Si quien lo pide no es Juan, dile que se lo pida a Juan.',
@@ -34,7 +34,7 @@ function vozFichaApp_(esJuan) {
   return ['\nEN LA APP DE ALMA:',
     esJuan ? '· MÚSICA: si pide música («pon…», «algo para…», «pausa la música», «súbele»), usa secretaria con su pedido tal cual, empezando por «Música:». Confirma en una frase corta.' : '',
     '· MOSTRAR EN EL CHAT: cuando la respuesta trae muchos datos (un itinerario, una lista, una tabla, muchos números o un texto largo), usa mostrar_en_chat sin anunciarlo, con un título corto y toda la información en markdown (listas, tablas, horas, fechas y montos exactos); solo si responde que se mostró, di «ya lo tienes en pantalla» y resume en UNA frase. Nunca prometas pantalla antes ni escribas tablas en lo que dices. Si la herramienta responde que no se pudo mostrar, dilo por voz en corto, solo lo más importante.',
-    VOZ_MANOS_REGLA_, VOZ_ATAJOS_REGLA_
+    VOZ_MANOS_REGLA_, VOZ_ATAJOS_REGLA_, aparatosFicha_()
   ].filter(Boolean).join('\n');
 }
 
@@ -71,9 +71,32 @@ function vozSecClave_(b) {
   if (!p || p.length < 30 || /^(si|no|ok|listo)\b/.test(p)) return '';
   return (conv || tel) ? 'vozsecped_' + Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, (conv || tel) + '|' + p, Utilities.Charset.UTF_8)).slice(0, 40) : '';
 }
+/* Guardia 7-dic-2026 (pc1796658549005): tres secretaria en segundo plano cortadas por ElevenLabs (abandoned) y Claudio
+   lanzado dos veces. El candado exacto (vozSecClave_) se ponía AL TERMINAR y solo con el mismo texto: ahora se pone al
+   empezar, y un encargo en segundo plano o para Claudio casi igual a uno de los últimos VOZ_SEC_RECIENTE_S_ de la misma
+   llamada (pedidoParecido_) no sale otra vez. */
+var VOZ_SEC_RECIENTE_S_ = 120;
+/* Sin «la app» ni «el hub»: una pregunta («¿qué dice la app?») repetida tiene que contestarse otra vez. */
+var VOZ_SEC_CLAUDIO_RX_ = /\b(?:claudio|claude|desarrollo)\b/i;
+function vozSecRecientes_(c, b) {
+  var quien = String(b.conv_id || '').trim() || normTel_(b.caller_id || b.system__caller_id || ''); if (!quien) return null;
+  var k = 'vozsecrec_' + quien, l = []; try { l = JSON.parse(c.get(k) || '[]') || []; } catch (e) { l = []; }
+  var ahora = Date.now(); l = l.filter(function (x) { return x && ahora - Number(x.t) < VOZ_SEC_RECIENTE_S_ * 1000; });
+  return { k: k, l: l };
+}
+function vozSecRecQuitar_(c, rec) { if (!rec) return; try { rec.l.pop(); c.put(rec.k, JSON.stringify(rec.l.slice(-5)), VOZ_SEC_RECIENTE_S_); } catch (e) {} }
 function vozSecretariaGuardada_(b) {
-  var c = CacheService.getScriptCache(), k = vozSecClave_(b || {});
+  b = b || {};
+  var c = CacheService.getScriptCache(), k = vozSecClave_(b);
   if (k && c.get(k)) return { ok: true, ya_pedido: true, decir: 'Ese pedido ya salió en esta llamada (un pedido va una sola vez): no lo repitas. Si pregunta en qué quedó, di que sigue en proceso y que le avisas.' };
+  var ped = String(b.pedido || ''), rec = (b.modo === 'segundo_plano' || VOZ_SEC_CLAUDIO_RX_.test(ped)) && ped.trim() ? vozSecRecientes_(c, b) : null;
+  if (rec) {
+    if (rec.l.some(function (x) { try { return pedidoParecido_(x.p, ped); } catch (e) { return false; } }))
+      return { ok: true, ya_pedido: true, decir: 'Ya quedó encargado hace un momento (llegó al Hub): no lo repitas. Di solo «Ya lo tengo» y sigue.' };
+    rec.l.push({ t: Date.now(), p: ped.slice(0, 1000) });
+    try { c.put(rec.k, JSON.stringify(rec.l.slice(-5)), VOZ_SEC_RECIENTE_S_); } catch (e) {}
+  }
+  if (k) c.put(k, '1', VOZ_SEC_REPETIDO_S_);   // en curso: una segunda que llega mientras esta trabaja no sale otra vez
   var r;
   try { r = vozSecretaria_(b); }
   catch (e) {
@@ -83,8 +106,11 @@ function vozSecretariaGuardada_(b) {
       try { vozSecEncolar_(tel, String(b.pedido), vozEsConferencia_(b.conv_id), false, envioPalabrasLlamada_(b.conv_id, String(b.pedido))); if (k) c.put(k, '1', VOZ_SEC_REPETIDO_S_);
         return { ok: true, en_proceso: true, decir: 'Falló a la primera; ya quedó en segundo plano (no lo reintentes en la llamada). Dile en una frase que lo trabajas por detrás y le avisas.' }; } catch (e2) { console.error('vozSecretaria_ segundo plano: ' + e2); }
     }
+    if (k) c.remove(k); vozSecRecQuitar_(c, rec);
     return { ok: false, error: 'interno', decir: 'No pude: mi sistema falló. NO se hizo: dilo así y no lo reintentes en la llamada.' };
   }
+  if (k && r && (r.ok === false || r.a_la_mano)) c.remove(k);   // no se hizo, o fue «a la mano»: se puede pedir otra vez
+  if (r && (r.ok === false || r.a_la_mano)) vozSecRecQuitar_(c, rec);
   if (r && r.ok === false) { if (!r.decir) r.decir = 'No pude: ' + String(r.error || 'mi sistema no lo confirmó') + ' NO se hizo: dilo así («no pude, mi sistema me respondió…») y nunca digas que quedó.'; }
   /* Lo «a la mano» (amano.js) no cierra el pedido: su regla le dice a la voz «si no responde lo que pidió, vuelve a llamar
      con el mismo pedido: esa vez lo busca completo». El candado lo frenaba con ya_pedido (29-nov 00:02, pc1795913257124). */

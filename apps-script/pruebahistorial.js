@@ -18,9 +18,13 @@
      después de revisarla (Claudio dejó un arreglo, volvió con otro guion) vuelve a verse nueva. */
 
 /* Dos clases (Juan, 7-dic-2026: «cosas ya implementadas que necesitamos probar como usuario, y prototipos que tenemos que
-   implementar. Son dos diferentes»): «Ya en la app» (clase app) arriba y los prototipos (clase proto) debajo. */
-var PH_TIPOS_ = [{ k: 'app', n: 'Ya en la app', clase: 'app' }, { k: 'elegir', n: 'Elegir diseño', clase: 'proto' }, { k: 'funciona', n: 'Probar que funciona', clase: 'proto' }, { k: 'ver', n: 'Ver en pantalla', clase: 'proto' }];
-var PH_RECIENTES_ = 5;                           // arriba, las 5 más recientes de cualquier tipo
+   implementar. Son dos diferentes»). Juan, 8-dic-2026: «lo que está ya en la plataforma y que solo tenemos que probarlo para
+   validar… que eso pase a segundo plano, tal vez minimizado… no quiero que esté como principal». Arriba los prototipos
+   (clase proto: Elegir diseño y Ver en pantalla); abajo, en un solo bloque plegado, lo que ya está hecho y solo se valida
+   (clase app: Ya en la app y Probar que funciona, que es una función ya unida con su banco). */
+var PH_TIPOS_ = [{ k: 'elegir', n: 'Elegir diseño', clase: 'proto' }, { k: 'ver', n: 'Ver en pantalla', clase: 'proto' }, { k: 'app', n: 'Ya en la app', clase: 'app' }, { k: 'funciona', n: 'Probar que funciona', clase: 'app' }];
+function phClaseDe_(tipo) { var t = PH_TIPOS_.filter(function (z) { return z.k === tipo; })[0]; return t ? t.clase : 'proto'; }
+var PH_RECIENTES_ = 5;                           // arriba, los 5 prototipos más recientes (lo ya hecho va abajo, plegado)
 var PH_PV_CLAVE_ = 'ph_pv_lista';                // la lista de la carpeta de pruebas visuales, guardada 6 h (prueba_visual_subir la renueva)
 var PH_PV_SEG_ = 21600;
 var PH_PV_MAX_ = 200;
@@ -46,11 +50,11 @@ function pruebaTipo_(g) {
 }
 /* El guion que vale ahora (el de volver a probar, si Claudio dejó uno). */
 function phGuion_(m) { var ng = m && m.prueba && m.prueba.nuevo_guion; return ng && ng.pasos ? Object.assign({}, m.guion || {}, ng) : (m && m.guion) || null; }
-/* Lo que eligió Juan, en corto: «Elegiste B» o «Elegiste B · Color: A». */
+/* Lo que eligió Juan, en corto: «Elegiste B», «Elegiste B · Color: A» o «Elegiste tu versión». */
 function phEleccion_(m, g) {
   var el = pruebaAnotaciones_(m).eleccion, ks = Object.keys(el); if (!ks.length) return '';
   var tit = {}; ((g && g.opciones) || []).forEach(function (x) { tit[x.grupo] = x.titulo; });
-  return 'Elegiste ' + ks.map(function (k) { return (ks.length > 1 && tit[k] ? tit[k] + ': ' : '') + el[k].k; }).join(' · ');
+  return 'Elegiste ' + ks.map(function (k) { return (ks.length > 1 && tit[k] ? tit[k] + ': ' : '') + (el[k].k === PRUEBA_OTRA_ ? 'tu versión' : el[k].k); }).join(' · ');
 }
 /* ¿El microproyecto es una prueba de este administrador? (la misma regla que pruebaTarjetas_) */
 function phDeJuan_(m, email) {
@@ -71,7 +75,7 @@ function phDeProyecto_(m, porId) {
   else if (m.prueba && m.prueba.estado === 'funciono') estado = 'probada';
   else if (m.origen !== REG_ORIGEN_SESION_ ? m.estado === MICRO_ESTADOS_.cerrado || m.estado === MICRO_ESTADOS_.unido : REG_FIN_.indexOf(regEstadoNorm_(m.estado)) >= 0) estado = 'cerrada';
   else estado = 'preparando';
-  var o = { id: 'pr:' + m.id, proyecto_id: m.id, titulo: m.nombre, tipo: pruebaTipo_(g), esfera: v.esfera, area: REG_ESFERA_K_[v.esfera] || 'proposito', proyecto: v.area,
+  var o = { id: 'pr:' + m.id, proyecto_id: m.id, titulo: m.nombre, tipo: pruebaTipo_(g), esfera: v.esfera, area: REG_ESFERA_K_[v.esfera] || 'proposito', proyecto: v.ruta.subproyecto, ruta: v.ruta,
     estado: estado, ts: Number(m.actualizado) || Number(m.creado) || 0, desde: phDesde_(m) };
   if (g && g.banco) o.banco = true;
   if (g && g.en_app) o.en_app = true;   // se prueba en la app misma (sin prototipo)
@@ -118,13 +122,13 @@ var PH_ARCHIVO_ = 'ph_archivadas', PH_ARCHIVO_MAX_ = 400;
 var PH_AUTO_DIAS_ = 7;   // Juan, 7-dic-2026: 7 días
 function phArchivadas_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(PH_ARCHIVO_) || '{}') || {}; } catch (e) { return {}; } }
 /* Puro (lo prueba .github/pruebas-archivo-muestra.js): '' si la prueba se ve; 'mano' si la archivaron (pruebas_archivar) y no
-   cambió después; 'auto' si es «Ya en la app», ya resuelta y pasaron los días. Sacada con volver (hora negativa): no se
+   cambió después; 'auto' si ya está hecha (clase app: Ya en la app o Probar que funciona), ya resuelta y pasaron los días. Sacada con volver (hora negativa): no se
    vuelve a archivar sola mientras no cambie. */
 function phArchivoDe_(x, arch, ahora) {
   var a = Number(arch && arch[x.id]) || 0;
   if (a > 0 && a >= x.ts) return 'mano';
   if (a < 0 && -a >= x.ts) return '';
-  return x.tipo === 'app' && x.resuelta && (ahora || Date.now()) - x.resuelta >= PH_AUTO_DIAS_ * 864e5 ? 'auto' : '';
+  return phClaseDe_(x.tipo) === 'app' && x.resuelta && (ahora || Date.now()) - x.resuelta >= PH_AUTO_DIAS_ * 864e5 ? 'auto' : '';
 }
 function pruebasArchivar_(ids, volver) {
   ids = (Array.isArray(ids) ? ids : [ids]).map(function (x) { return String(x || '').trim(); }).filter(function (x) { return /^(pr|pv):[\w-]{4,80}$/.test(x); });
@@ -149,7 +153,7 @@ function pruebaHistorial_(adm, conArchivo) {
   });
   phPvLista_().forEach(function (f) {
     if (usados[f.id]) return;   // ya es el banco de una prueba: se abre desde ella
-    lista.push({ id: 'pv:' + f.id, titulo: f.n, tipo: 'ver', esfera: 'Propósito', area: 'proposito', proyecto: 'Prototipos', estado: 'visual', ts: f.ts, banco: true, linea: PH_ESTADO_TX_.visual });
+    lista.push({ id: 'pv:' + f.id, titulo: f.n, tipo: 'ver', esfera: 'Propósito', area: 'proposito', proyecto: 'Prototipos', ruta: proyectoRuta_({ titulo: f.n, area: 'Alma App › Centro de mando' }), estado: 'visual', ts: f.ts, banco: true, linea: PH_ESTADO_TX_.visual });
   });
   var ahora = Date.now();
   lista.forEach(function (x) { var k = phArchivoDe_(x, arch, ahora); if (k) x.archivada = k; });
@@ -168,11 +172,14 @@ function pruebaHistorialGuardado_(adm) {
   if (c && k) { try { pcGuardar_(c, k, JSON.stringify({ t: t, lista: lista }), PH_CACHE_SEG_); } catch (e) { console.warn('pruebaHistorialGuardado_: ' + e); } }
   return lista;
 }
-/* Puro (lo prueba .github/pruebas-historial.js): de la lista ordenada, las n Recientes y las «primeros» más nuevas de cada
-   tipo entre las demás (lo que la pantalla muestra al abrir), y cuántas hay de cada tipo entre las demás (y cuántas nuevas). */
+/* Puro (lo prueba .github/pruebas-historial.js): de la lista ordenada, las n Recientes (solo prototipos) y las «primeros» más
+   nuevas de cada tipo entre las demás (lo que la pantalla muestra al abrir), y cuántas hay de cada tipo entre las demás (y
+   cuántas nuevas). */
 function phPrimeros_(lista, n, primeros) {
-  var rec = lista.slice(0, n), resto = lista.slice(rec.length), van = {}, cuantos = {}, out = rec.slice();
-  resto.forEach(function (x) {
+  var rec = lista.filter(function (x) { return phClaseDe_(x.tipo) === 'proto'; }).slice(0, n), enRec = {}, van = {}, cuantos = {}, out = rec.slice();
+  rec.forEach(function (x) { enRec[x.id] = 1; });
+  lista.forEach(function (x) {
+    if (enRec[x.id]) return;
     var q = cuantos[x.tipo] || (cuantos[x.tipo] = { n: 0, nuevas: 0 }); q.n++; if (!x.revisado) q.nuevas++;
     if ((van[x.tipo] = (van[x.tipo] || 0) + 1) <= primeros) out.push(x);
   });
@@ -180,7 +187,7 @@ function phPrimeros_(lista, n, primeros) {
 }
 /* La app: pruebasHistorial { primeros? } → { ok, tipos, recientes, lista, archivo, archivo_n, archivo_dias } con «revisado» en
    cada una; con primeros, solo lo de arriba (phPrimeros_), las primeras del Archivo y además { parcial, cuantos, total }.
-   El Archivo (las archivadas a mano y las «Ya en la app» resueltas hace PH_AUTO_DIAS_ días) va aparte, al final. */
+   El Archivo (las archivadas a mano y las ya hechas resueltas hace PH_AUTO_DIAS_ días) va aparte, al final. */
 function pruebaHistorialApi_(ses, b) {
   var adm = paraClaudePrincipalSes_(ses); if (!adm) return { ok: false, error: 'Solo el administrador principal.' };
   var todas = pruebaHistorialGuardado_(adm), rev = revisadoLeer_(adm);
@@ -197,7 +204,7 @@ function pruebaDetalle_(adm, b) {
   if (/^pv:/.test(id)) {
     var fid = pvId_(id.slice(3)); if (!fid) return { ok: false, error: 'Falta la prueba.' };
     var f = phPvLista_().filter(function (x) { return x.id === fid; })[0];
-    return { ok: true, prueba: { id: 'pv:' + fid, nombre: f ? f.n : 'Prototipo', tipo: 'ver', banco: fid, opciones: [], anotaciones: { notas: pvNotas_(fid), eleccion: {} }, pasos: [], estado: 'visual', linea: PH_ESTADO_TX_.visual } };
+    return { ok: true, prueba: { id: 'pv:' + fid, nombre: f ? f.n : 'Prototipo', tipo: 'ver', banco: fid, opciones: [], anotaciones: { notas: pvNotas_(fid), eleccion: pvEleccion_(fid) }, pasos: [], estado: 'visual', linea: PH_ESTADO_TX_.visual } };
   }
   var todas = microFilasTodas_(), porId = {}; todas.forEach(function (x) { porId[x.id] = x; });
   var m = porId[id.replace(/^pr:/, '')];
@@ -214,16 +221,58 @@ function pruebaDetalle_(adm, b) {
    al volver a abrirlo y en el robot pruebas_lista para la sesión de Claude. ── */
 var PV_NOTAS_ = 'pv_notas_', PV_NOTAS_MAX_ = 12;
 function pvNotasCrudas_(fid) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(PV_NOTAS_ + fid) || '[]') || []; } catch (e) { return []; } }
-function pvNotas_(fid) { return pvNotasCrudas_(fid).map(function (a) { return { ts: Number(a.ts) || 0, texto: String(a.texto || ''), adjunto: a.adjunto || null, voz: !!a.voz }; }); }
+function pvNotas_(fid) { return pvNotasCrudas_(fid).filter(function (a) { return a && a.tipo !== 'eleccion'; }).map(function (a) { return { ts: Number(a.ts) || 0, texto: String(a.texto || ''), adjunto: a.adjunto || null, voz: !!a.voz }; }); }
 function pvNotaGuardar_(fid, a) {
   var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   try {
-    var l = pvNotasCrudas_(fid); l.push({ ts: a.ts, texto: String(a.texto || '').slice(0, 600), adjunto: a.adjunto || null, voz: !!a.voz, donde: a.donde || '', cid: a.cid || undefined });   // cid: el reintento del teléfono no la repite (pruebaNotaPorCid_)
+    var l = pvNotasCrudas_(fid), e = { ts: a.ts, texto: String(a.texto || '').slice(0, 600), adjunto: a.adjunto || null, voz: !!a.voz, donde: a.donde || '', cid: a.cid || undefined };   // cid: el reintento del teléfono no la repite (pruebaNotaPorCid_)
+    if (a.tipo === 'eleccion') { e.tipo = 'eleccion'; e.grupo = a.grupo; e.opcion = a.opcion || ''; if (a.version) e.version = String(a.version).slice(0, 600); }   // Tu versión (pruebaElegir_)
+    l.push(e);
     l = l.slice(-PV_NOTAS_MAX_); var s = JSON.stringify(l);
     while (s.length > 8500 && l.length > 1) { l.shift(); s = JSON.stringify(l); }
     PropertiesService.getScriptProperties().setProperty(PV_NOTAS_ + fid, s);
-    return { ok: true, nota: { ts: a.ts, texto: a.texto, adjunto: a.adjunto || null, voz: !!a.voz }, anotaciones: { notas: pvNotas_(fid), eleccion: {} } };
+    pvAlProyecto_(fid, a);
+    return { ok: true, nota: { ts: a.ts, texto: a.texto, adjunto: a.adjunto || null, voz: !!a.voz }, anotaciones: { notas: pvNotas_(fid), eleccion: pvEleccion_(fid) } };
   } finally { if (soltar) soltar(); }
+}
+/* La elección de un prototipo solo: la última de cada grupo vale; opcion '' (Deshacer) la quita. */
+function pvEleccion_(fid) {
+  var e = {};
+  pvNotasCrudas_(fid).forEach(function (a) {
+    if (!a || a.tipo !== 'eleccion' || !a.grupo) return;
+    if (a.opcion === PRUEBA_OTRA_) e[a.grupo] = { k: PRUEBA_OTRA_, texto: String(a.version || ''), adjunto: a.adjunto || null };   // Tu versión
+    else if (a.opcion) e[a.grupo] = { k: String(a.opcion) }; else delete e[a.grupo];
+  });
+  return e;
+}
+/* Un prototipo solo también se elige (Juan, 9-dic-2026: «me aparecían las opciones A, B y C, pero no me dejaba seleccionar
+   ninguna»): el armazón arma la pregunta «¿Cuál te quedas?» (grupo «prototipo») con sus botones de una letra, y aquí se
+   guarda la letra A a F ('' = Deshacer) junto a sus notas. */
+function pvElegir_(fid, b) {
+  var g = String(b.grupo || ''), k = String(b.opcion || '');
+  if (g !== 'prototipo') return { ok: false, error: 'Ese prototipo no tiene ese grupo de opciones.' };
+  if (k && k !== PRUEBA_OTRA_ && !/^[A-F]$/.test(k)) return { ok: false, error: 'Esa opción no existe.' };
+  var a = { ts: Date.now(), tipo: 'eleccion', grupo: g, opcion: k, texto: k === PRUEBA_OTRA_ ? 'Eligió su versión en el prototipo: ' + (b.version ? '«' + String(b.version).slice(0, 400) + '»' : 'nota de voz sin texto')
+    : k ? 'Eligió ' + k + ' en el prototipo' : 'Deshizo su elección en el prototipo: vuelve a estar sin elegir' };
+  if (k === PRUEBA_OTRA_) { a.version = String(b.version || '').slice(0, 10000); if (b.adjunto) { a.adjunto = b.adjunto; a.voz = true; } if (b.cid) a.cid = b.cid; }   // Tu versión (pruebaElegir_ ya guardó el audio y lo pasó a texto)
+  var r = pvNotaGuardar_(fid, a);
+  return r && r.ok ? { ok: true, texto: a.texto, anotaciones: r.anotaciones } : r;
+}
+/* Lo que Juan dice o elige en un prototipo solo llega también a la prueba del registro que lo usa (su banco, el «visual» de
+   un paso o su enlace ?prueba=pv:<id> en «dónde»): la sesión que espera esa respuesta la ve ahí (Juan, 9-dic-2026: mandó
+   notas de voz con su elección y se quedaron solo en el archivo). Sin prueba que lo use, nada. */
+function pvAlProyecto_(fid, a) {
+  try {
+    var m = microFilasTodas_().filter(function (x) {
+      var g = phGuion_(x) || {};
+      return g.banco === fid || (g.pasos || []).some(function (p) { return p && p.visual === fid; }) || JSON.stringify(x.donde || '').indexOf('pv:' + fid) >= 0;
+    })[0];
+    if (!m) return;
+    var aj = { ts: a.ts || Date.now(), de: 'juan', tipo: a.tipo === 'eleccion' ? 'eleccion' : 'nota', texto: String(a.texto || '').slice(0, a.voz ? 10000 : 600) };   // una nota de voz llega entera al proyecto (PRUEBA_VOZ_MAX_)
+    if (a.tipo === 'eleccion') { aj.grupo = 'prototipo'; aj.opcion = a.opcion || ''; if (a.version) aj.version = String(a.version).slice(0, 10000); }
+    if (a.adjunto) aj.adjunto = a.adjunto; if (a.voz) aj.voz = true; if (a.donde) aj.donde = a.donde;
+    m.ajustes = m.ajustes || []; m.ajustes.push(aj); pruebaParaSesion_(m, aj); microGuardar_(m);   // y le llega a la sesión (pruebaguiada.js)
+  } catch (e) { console.error('pvAlProyecto_: ' + e); }
 }
 /* Robot: pruebas_lista → todas las pruebas de Alma › Pruebas (las del registro y los prototipos solos) con el archivo que
    muestran y las notas de los prototipos solos. Robot: prueba_visual_leer { id } → { html } (para revisar que cada una se
@@ -235,7 +284,7 @@ function pruebasListaRobot_() {
     var o = { id: x.id, nombre: x.nombre || x.titulo || '', tipo: x.tipo, estado: x.estado }, m = /^pr:/.test(x.id) ? porId[x.id.slice(3)] : null, g = m ? phGuion_(m) || {} : {};
     o.archivo = /^pv:/.test(x.id) ? x.id.slice(3) : g.banco || ((g.pasos || []).filter(function (p) { return p && p.visual; })[0] || {}).visual || '';
     o.opciones = (g.opciones || []).length;
-    if (/^pv:/.test(x.id)) o.notas = pvNotasCrudas_(x.id.slice(3));
+    if (/^pv:/.test(x.id)) { o.notas = pvNotasCrudas_(x.id.slice(3)); var ep = pvEleccion_(x.id.slice(3)); if (Object.keys(ep).length) o.eleccion = ep; }
     /* Una prueba con banco: lo que Juan dijo o escribió en ese banco abierto solo (el enlace pv:) también cuenta (Juan,
        7-dic-2026: «mandé varios audios con mi decisión, revísalo»: quedaron en las notas del archivo y aquí no salían). */
     else if (o.archivo) { var nb = pvNotasCrudas_(o.archivo); if (nb.length) o.notas_banco = nb; }

@@ -46,6 +46,19 @@ Ota.REQUERIDOS = {
     "extensions/pantalla-spacio/bin/tablero.sh",
 }
 
+-- El idioma del Kindle (tablero_idioma.lua) solo para lo que se ve dentro de KOReader. Este archivo también corre sin
+-- KOReader (el LuaJIT de tablero.sh y las pruebas): si tablero_idioma no está o falla, el español de siempre.
+local function idioma()
+    local ok, I = pcall(require, "tablero_idioma")
+    return { t = function(es, vars)
+        if ok and type(I) == "table" and I.t then
+            local bien, t = pcall(I.t, es, vars)
+            if bien and t then return t end
+        end
+        return (tostring(es):gsub("{(%w+)}", function(k) local v = vars and vars[k]; return v ~= nil and tostring(v) or nil end))
+    end }
+end
+
 -- ── Operaciones de 32 bits (LuaJIT trae «bit»; en Lua 5.1 sin «bit», a mano con tablas de bytes) ──
 
 local band, bxor, bnot, rshift, ror, suma, norm
@@ -646,7 +659,8 @@ function Ota.alIniciar()
     if ok and v then
         UIManager:scheduleIn(3, function()
             local InfoMessage = require("ui/widget/infomessage")
-            UIManager:show(InfoMessage:new{ text = "Tablero actualizado a la versión " .. v .. ".", timeout = 4 })
+            local Idioma = idioma()
+            UIManager:show(InfoMessage:new{ text = Idioma.t("Tablero actualizado a la versión {n}.", { n = v }), timeout = 4 })
         end)
     end
     Ota.vigilarReinicio(r, cargada)
@@ -677,10 +691,11 @@ function Ota.reiniciar(v)
     local UIManager = require("ui/uimanager")
     local InfoMessage = require("ui/widget/infomessage")
     local Device = require("device")
+    local Idioma = idioma()
     if not Device:canRestart() then
-        return UIManager:show(InfoMessage:new{ text = "Llegó la versión " .. v .. " del tablero: cierra KOReader y ábrelo otra vez.", timeout = 6 })
+        return UIManager:show(InfoMessage:new{ text = Idioma.t("Llegó la versión {n} del tablero: cierra KOReader y ábrelo otra vez.", { n = v }), timeout = 6 })
     end
-    UIManager:show(InfoMessage:new{ text = "Llegó la versión " .. v .. " del tablero. Reinicio KOReader…", timeout = 2 })
+    UIManager:show(InfoMessage:new{ text = Idioma.t("Llegó la versión {n} del tablero. Reinicio KOReader…", { n = v }), timeout = 2 })
     UIManager:scheduleIn(2, function() UIManager:restartKOReader() end)
 end
 
@@ -760,20 +775,21 @@ function Ota.buscar(r, callado)
     r = r or Ota.rutas()
     local UIManager = require("ui/uimanager")
     local InfoMessage = require("ui/widget/infomessage")
+    local Idioma = idioma()
     if buscando then
         if callado then return end
-        return UIManager:show(InfoMessage:new{ text = "Ya estoy buscando. Espera un momento.", timeout = 3 })
+        return UIManager:show(InfoMessage:new{ text = Idioma.t("Ya estoy buscando. Espera un momento."), timeout = 3 })
     end
     if not existe(r.ext .. "/bin/tablero.sh") then
         if callado then return end
-        return UIManager:show(InfoMessage:new{ text = "Falta la carpeta del tablero (extensions/pantalla-spacio): abre otra vez el libro «Instalar el Tablero». Sin ella no hay actualización automática.", timeout = 5 })
+        return UIManager:show(InfoMessage:new{ text = Idioma.t("Falta la carpeta del tablero (extensions/pantalla-spacio): abre otra vez el libro «Instalar el Tablero». Sin ella no hay actualización automática."), timeout = 5 })
     end
     buscando = true
     Ota.ultima_busqueda = os.time()
     os.remove(r.resultado)
     local aviso
     if not callado then
-        aviso = InfoMessage:new{ text = "Buscando actualización…" }
+        aviso = InfoMessage:new{ text = Idioma.t("Buscando actualización…") }
         UIManager:show(aviso)
     end
     local red = Ota.redKo()
@@ -796,10 +812,10 @@ function Ota.buscar(r, callado)
             end
             local igual = t:match("^igual (%d+)$")
             local texto
-            if igual then texto = "El tablero ya está al día (versión " .. Ota.versionInstalada(r) .. ")."
-            elseif t == "error sin wifi" then texto = "No se pudo actualizar: el Kindle no está conectado al wifi."
-            elseif t:match("^error ") then texto = "No se pudo actualizar: " .. t:sub(7) .. "."
-            else texto = "La búsqueda tardó demasiado. Prueba más tarde." end
+            if igual then texto = Idioma.t("El tablero ya está al día (versión {n}).", { n = Ota.versionInstalada(r) })
+            elseif t == "error sin wifi" then texto = Idioma.t("No se pudo actualizar: el Kindle no está conectado al wifi.")
+            elseif t:match("^error ") then texto = Idioma.t("No se pudo actualizar: {motivo}.", { motivo = t:sub(7) })   -- el motivo es de tablero.sh (técnico, en español)
+            else texto = Idioma.t("La búsqueda tardó demasiado. Prueba más tarde.") end
             UIManager:show(InfoMessage:new{ text = texto, timeout = 5 })
         end
         UIManager:scheduleIn(2, mirar)
@@ -809,7 +825,7 @@ end
 --- La opción del menú del complemento.
 function Ota.itemMenu()
     return {
-        text_func = function() return "Buscar actualización (versión " .. Ota.versionInstalada() .. ")" end,
+        text_func = function() local Idioma = idioma(); return Idioma.t("Buscar actualización (versión {n})", { n = Ota.versionInstalada() }) end,
         callback = function() Ota.buscar() end,
     }
 end

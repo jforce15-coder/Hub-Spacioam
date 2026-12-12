@@ -8,6 +8,8 @@
    5. recibosVolcar_ pasa los recibos a ALMA_RECIBOS en orden y una sola vez.
    6. Los enganches: opAgente_ empieza y cierra el recibo, anota el nivel antes del bucle; agPrepFin_ marca los atajos;
       procesarCola vuelca; el archivo guarda 60 días.
+   7. Cerebro y costo (Juan, 10-dic-2026): reciboUso_ suma el costo y el modelo; nivel 1 dice «sin IA»; el consejero se anota;
+      reciboRapido_ deja nivel 1 para los atajos de la llamada; registrarUso_ y voz.js lo llaman.
    node .github/recibos.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -71,4 +73,18 @@ const fin = AG.slice(AG.indexOf('function agPrepFin_('), AG.indexOf('function ag
 ok(/reciboAtajo_\(AG_PREP_ && AG_PREP_\.det, x\)/.test(fin) && fin.indexOf('reciboAtajo_') < fin.indexOf('AG_PREP_ = null'), '6 · agPrepFin_ marca el atajo antes de soltar la prep');
 ok(/recibosVolcar_\(\)/.test(COD), '6 · procesarCola vuelca los recibos');
 ok(/tab: 'ALMA_RECIBOS', dias: 60/.test(AR), '6 · el archivo guarda 60 días de recibos');
+// 7 · cerebro y costo
+r = ctx.reciboEmpezar_(JUAN, 'Mándale a Recepción que llega la limpieza', 'hub'); r.nivel = 3;
+ctx.reciboUso_('claude-sonnet-5-5', 0.002); ctx.reciboUso_('claude-haiku-5-5', 0.0005); r.consejero = 1; r.salida = { respuesta: 'Sale en 2 minutos.' }; ctx.reciboCerrar_(r, false);
+let c7 = recibos().find(x => /llega la limpieza/.test(x[5]));
+ok(c7 && c7.length === ctx.RECIBOS_CAB_.length && c7[11] === 'claude-sonnet-5-5 + claude-haiku-5-5 + consejero' && c7[12] === 0.0025, '7 · el recibo dice cerebro y costo («' + (c7 && c7[11]) + '», ' + (c7 && c7[12]) + ')');
+ctx.reciboUso_('claude-sonnet-5-5', 1); ok(ctx.RECIBO_ === null, '7 · sin recibo abierto, reciboUso_ no hace nada');
+ctx.reciboRapido_(JUAN, '¿Cómo va la limpieza de hoy?', 'llamada', 'a_la_mano', 'Van 3 de 5.');
+let c8 = recibos().find(x => /limpieza de hoy/.test(x[5]));
+ok(c8 && c8[3] === 1 && c8[4] === 'a_la_mano' && c8[11] === 'sin IA' && c8[12] === 0, '7 · reciboRapido_: nivel 1, «a_la_mano», sin IA');
+ok(ctx.RECIBOS_CAB_.slice(-2).join() === 'cerebro,usd', '7 · las columnas nuevas van al final');
+const VOZ = fs.readFileSync(path.join(DIR, 'voz.js'), 'utf8');
+ok(/reciboUso_\(o\.modelo, usd\)/.test(COD) && COD.indexOf('reciboUso_(o.modelo, usd)') < COD.indexOf("usoLuegoGuardar_(fila)) return;"), '7 · registrarUso_ suma al recibo antes de guardar el uso');
+ok(['musica', 'a_la_mano', 'estado_segundo_plano', 'estado_envio'].every(p => VOZ.indexOf("'llamada', '" + p + "'") > 0), '7 · los 4 atajos de la llamada dejan su recibo');
+
 process.exit(fallo);

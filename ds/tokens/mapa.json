@@ -1,0 +1,31 @@
+{
+  "_": "El estilo clay de los mapas de navegación (Juan, 7-dic-2026, con el video de referencia; ratificado 12-dic-2026; Decisión 042). Única fuente: tools/mapa-generar.js escribe de aquí ds/tokens/mapa.css (las variables --mapa-*), el bloque MAPA de docs/plantillas/banco-mapa.html, alma/inicio.html y js/alma-tudia.js, y apps-script/mapaclay.js (lo que revisa prueba_visual_subir). Nunca edites esos bloques a mano: cambia este archivo y corre node tools/mapa-generar.js.",
+  "ciudad": {
+    "_": "La ciudad de un solo color: suelo, banqueta, edificios, carros, personas y postes van en base. La calle es la base un poco más honda (hacia negro) y las líneas, la base hacia blanco. El fondo es el cielo y la niebla de lo lejos.",
+    "base": "#2E2D2C",
+    "fondo": "#F2F1EF",
+    "calle_hondo": 0.05,
+    "linea_claro": 0.16,
+    "vidrio_de": "#C3C6D0",
+    "vidrio_mezcla": 0.35
+  },
+  "tuyo": {
+    "_": "Tu medio (tu carro, tu punto o tu pedido) es blanco con el coral de Alma; tu ruta, azul. Los semáforos, como siempre.",
+    "tu": "#F8F6F3",
+    "alma": "#E07A5F",
+    "ruta": "#3D6FE0",
+    "verde": "#5CC28A",
+    "ambar": "#F2B84B",
+    "rojo": "#E3675B"
+  },
+  "brillo": {
+    "_": "Mate con un brillo suave (clay): especular y borde. La sombra de contacto debajo de cada cosa.",
+    "spec": 0.16,
+    "rim": 0.12,
+    "sombra": 0.42
+  },
+  "google": {
+    "_": "El mapa incrustado de Google (Juan, 20-nov-2026: los mapas son de Google) no se puede pintar por dentro: este filtro lo lleva a la ciudad oscura de un solo color (el suelo queda cerca de la base, las calles un poco más hondas, los textos claros, la ruta azul).",
+    "filtro": "invert(0.86) hue-rotate(180deg) saturate(0.3)"
+  }
+}

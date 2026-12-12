@@ -18,6 +18,7 @@ Lo marcado «-- PROBAR EN EL KINDLE» no se pudo confirmar leyendo el código de
 
 local Blitbuffer = require("ffi/blitbuffer")
 local Comun = require("tablero_comun")
+local Idioma = require("tablero_idioma")
 local Device = require("device")
 local Font = require("ui/font")
 local TextWidget = require("ui/widget/textwidget")
@@ -174,7 +175,7 @@ end
 --- El menú del wifi. alCambiar() corre al terminar (y otra vez cuando KOReader confirma la conexión).
 function Estado.menuWifi(alCambiar)
     local NM = red()
-    if not NM then return aviso("Este KOReader no deja manejar el wifi desde aquí: usa el menú de KOReader (Red).") end
+    if not NM then return aviso(Idioma.t("Este KOReader no deja manejar el wifi desde aquí: usa el menú de KOReader (Red).")) end
     local ButtonDialog = require("ui/widget/buttondialog")
     local e = Estado.leer()
     local listo = function() if alCambiar then alCambiar() end end
@@ -185,7 +186,7 @@ function Estado.menuWifi(alCambiar)
             -- En el siguiente instante: que el menú se cierre en pantalla antes de que KOReader busque redes.
             UIManager:nextTick(function()
                 local ok = pcall(f, NM, listo)
-                if not ok then aviso("No se pudo: prueba desde el menú de KOReader (Red → Wi-Fi).") end
+                if not ok then aviso(Idioma.t("No se pudo: prueba desde el menú de KOReader (Red → Wi-Fi).")) end
                 listo()
             end)
         end
@@ -196,18 +197,18 @@ function Estado.menuWifi(alCambiar)
     if e.conectado then
         local okr, nw = pcall(function() return NM:getCurrentNetwork() end)
         local nombre = okr and type(nw) == "table" and type(nw.ssid) == "string" and nw.ssid ~= "" and nw.ssid or nil
-        titulo = "Wifi: conectado" .. (nombre and (" a «" .. nombre .. "»") or "")
-        filas = { { { text = "Cambiar de red", callback = hacer(elegir) } }, { { text = "Apagar wifi", callback = hacer(Estado.apagar) } } }
+        titulo = nombre and Idioma.t("Wifi: conectado a «{red}»", { red = nombre }) or Idioma.t("Wifi: conectado")
+        filas = { { { text = Idioma.t("Cambiar de red"), callback = hacer(elegir) } }, { { text = Idioma.t("Apagar wifi"), callback = hacer(Estado.apagar) } } }
     elseif e.wifi then
-        titulo = "Wifi encendido, pero sin red"
-        filas = { { { text = "Conectar de nuevo", callback = hacer(encender) } }, { { text = "Elegir una red", callback = hacer(elegir) } },
-            { { text = "Apagar wifi", callback = hacer(Estado.apagar) } } }
+        titulo = Idioma.t("Wifi encendido, pero sin red")
+        filas = { { { text = Idioma.t("Conectar de nuevo"), callback = hacer(encender) } }, { { text = Idioma.t("Elegir una red"), callback = hacer(elegir) } },
+            { { text = Idioma.t("Apagar wifi"), callback = hacer(Estado.apagar) } } }
     else
-        titulo = "Wifi apagado"
-        filas = { { { text = "Encender wifi", callback = hacer(encender) } }, { { text = "Encender y elegir una red", callback = hacer(elegir) } } }
+        titulo = Idioma.t("Wifi apagado")
+        filas = { { { text = Idioma.t("Encender wifi"), callback = hacer(encender) } }, { { text = Idioma.t("Encender y elegir una red"), callback = hacer(elegir) } } }
     end
-    if e.bateria then titulo = titulo .. "\nBatería: " .. e.bateria .. " %" .. (e.enchufado and ", con el cargador" or "") end
-    filas[#filas + 1] = { { text = "Cerrar", callback = function() UIManager:close(dialogo) end } }
+    if e.bateria then titulo = titulo .. "\n" .. (e.enchufado and Idioma.t("Batería: {n} %, con el cargador", { n = e.bateria }) or Idioma.t("Batería: {n} %", { n = e.bateria })) end
+    filas[#filas + 1] = { { text = Idioma.t("Cerrar"), callback = function() UIManager:close(dialogo) end } }
     dialogo = ButtonDialog:new{ title = titulo, title_align = "center", buttons = filas }   -- PROBAR EN EL KINDLE: un KOReader viejo no muestra «title»
     UIManager:show(dialogo)
     return dialogo

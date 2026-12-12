@@ -56,7 +56,7 @@ function secretariaPromptArmar_(aud, canal) {
   return persona + SEMILLA_SECRETARIA_ + mej + REGLA_CODIGOS_SECRETARIA_ + REGLAS_FIJAS_SECRETARIA_;
 }
 var REGLAS_FIJAS_SECRETARIA_ = '\n\nREGLAS FIJAS (código):' +
-  '\n· Si un nombre de propiedad, huésped o persona no coincide exacto, ofrece las 1 a 3 opciones más parecidas que devuelvan tus herramientas en vez de preguntar en blanco. Si solo hay una coincidencia clara, úsala.' +
+  '\n· Si un nombre de propiedad, huésped o persona no coincide exacto, ofrece las 1 a 3 opciones más parecidas que devuelvan tus herramientas, sin preguntar en blanco. Si hay una sola clara, úsala.' +
   '\n· «Marcar como resuelta» = marcar_resuelta. No lo confundas con promesas abiertas.' +
   '\n· Para un mensaje inmediato a alguien del equipo o a un contacto de trabajo (recepción de un edificio, proveedor) usa escribir_a_equipo (acepta numero si no está en el equipo). programar_mensaje es solo para enviar más tarde.' +
   '\n· Para reunir información de alguien por WhatsApp usa escribir_a_equipo con al_responder; encargar_conversacion es solo cuando el administrador quiere que esa persona te LLAME.' +
@@ -133,7 +133,9 @@ function claudeMsgsCache_(messages) {
    opc (camino rápido, rapido.js): sinTemperatura (el modelo rápido da 400 con temperature), esfuerzo (output_config.effort)
    y funcion (cómo queda en IA_USO; si no, AG_USO_FUNCION_ o «Chat operativo»). Voz rápida (vozfluida.js): corte (dónde
    termina lo que va en la caché del system) y sinPensar (thinking disabled: el modelo rápido piensa solo, aun con esfuerzo
-   bajo, y en la voz eso eran de 0,5 a 3 s por turno; solo con esfuerzo low, medium o high). */
+   bajo, y en la voz eso eran de 0,5 a 3 s por turno; solo con esfuerzo low, medium o high). opc.detalle: cómo queda en la
+   columna detalle de IA_USO; si no viene (y no hay funcion ni USO_DET_), «canal <AGENTE_CANAL_>» para que el equipo de
+   ahorro separe el chat por canal (ahorrouso.js). */
 function claudeTools_(modelo, system, messages, tools, maxTokens, opc) {
   opc = opc || {};
   var t0 = Date.now();
@@ -142,11 +144,12 @@ function claudeTools_(modelo, system, messages, tools, maxTokens, opc) {
   if (opc.sinTemperatura) delete cuerpo.temperature;
   if (opc.esfuerzo) cuerpo.output_config = { effort: opc.esfuerzo };
   if (opc.sinPensar) cuerpo.thinking = { type: 'disabled' };
+  if (opc.sinHerramientas) cuerpo.tool_choice = { type: 'none' };   // la vuelta de cierre (opAgenteBucle_): contesta con lo que ya tiene
   var r = iaMensajes_(cuerpo);   // la escalera (ia.js): Claude directo y, si falla, el mismo Claude por Google Cloud
   var j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
   if (AG_MS_) { AG_MS_.ia += Date.now() - t0; AG_MS_.n++; }
   var tU = Date.now();
-  try { registrarUso_({ app: 'ALMA', funcion: opc.funcion || AG_USO_FUNCION_ || 'Chat operativo', modelo: modelo, usage: j.usage || {}, ms: Date.now() - t0, ok: r.getResponseCode() === 200, fotos: 0 }); } catch (e) {}
+  try { registrarUso_({ app: 'ALMA', funcion: opc.funcion || AG_USO_FUNCION_ || 'Chat operativo', detalle: opc.detalle || (opc.funcion || (typeof USO_DET_ !== 'undefined' && USO_DET_) ? '' : 'canal ' + ((typeof AGENTE_CANAL_ !== 'undefined' && AGENTE_CANAL_) || '?')), modelo: modelo, usage: j.usage || {}, ms: Date.now() - t0, ok: r.getResponseCode() === 200, fotos: 0 }); } catch (e) {}
   if (AG_MS_) AG_MS_.uso = (AG_MS_.uso || 0) + Date.now() - tU;   // lo que tarda anotar el uso en la hoja (voz rápida: ms.uso)
   if (r.getResponseCode() !== 200) {
     var err = r.getResponseCode() + ': ' + r.getContentText().slice(0, 400); console.error('claudeTools_ ' + err);
@@ -170,7 +173,7 @@ function claudeTools_(modelo, system, messages, tools, maxTokens, opc) {
    busca con el buscador de herramientas (BM25) solo cuando las necesita. Solo por escrito (chat, WhatsApp, segundo
    plano): la llamada y el Modo calle siguen igual por la latencia. IA_HERR_DEMANDA=0 en las Propiedades lo apaga; si la API
    lo rechaza, claudeTools_ sigue con la lista completa (ag_demanda_mal, 1 h); en Vertex, ia.js manda la lista completa. */
-var AG_NUCLEO_ = ['buscar_reservas', 'ver_conversacion', 'buscar_todo', 'buscar_contacto', 'enviar_a_huesped', 'escribir_a_equipo', 'mensaje_personal',
+var AG_NUCLEO_ = ['buscar_reservas', 'ver_conversacion', 'buscar_en_conversaciones', 'buscar_todo', 'buscar_contacto', 'enviar_a_huesped', 'escribir_a_equipo', 'mensaje_personal',
   'ver_agenda', 'crear_evento', 'ruta_del_dia', 'tareas_abiertas', 'codigo_acceso', 'programar_mensaje', 'leer_correo', 'guardar_nota', 'vigilar', 'envio_en_espera'];
 var AG_BUSCA_HERR_ = { type: 'tool_search_tool_bm25_20251119', name: 'tool_search_tool_bm25' };
 /* La línea TUS HERRAMIENTAS HOY: sin el buscador, todas por nombre (como antes); con él, las cargadas ya están en sus
@@ -180,7 +183,7 @@ var AG_PISTAS_ = { kit: 'pedido de varios pasos' };
 function agHerrLista_(tools) {
   var nom = function (l) { return l.map(function (t) { return t.name && (t.name + (AG_PISTAS_[t.name] ? ' (' + AG_PISTAS_[t.name] + ')' : '')); }).filter(Boolean).join(', '); };
   if (!agTieneBuscaHerr_(tools)) return nom(tools);
-  return 'las cargadas y, a demanda (búscala con tool_search_tool_bm25 antes de decir que no puedes): ' + nom(tools.filter(function (t) { return t.defer_loading; }));
+  return 'cargadas y, a demanda (búscala con tool_search_tool_bm25 antes de decir que no puedes): ' + nom(tools.filter(function (t) { return t.defer_loading; }));
 }
 function agTieneBuscaHerr_(tools) { return (tools || []).some(function (t) { return t && t.type && /^tool_search_tool_/.test(t.type); }); }
 function agHerrCompletas_(tools) {
@@ -210,7 +213,7 @@ function agHerrDemanda_(tools, canal) {
 /* Herramientas solo de la app de Alma (música, casa): el Hub, WhatsApp y las web apps no las ven. */
 var AG_S_ = { type: 'string' }, AGENTE_APP_ = false, AG_SOLO_APP_ = ['musica'];
 /* Herramientas que solo sirven por escrito (chat y WhatsApp): la llamada y el Modo calle son voz y no las ven. */
-var AG_SOLO_ESCRITO_ = ['explicar_en_pagina', 'kit'];
+var AG_SOLO_ESCRITO_ = ['explicar_en_pagina', 'kit', 'consejo', 'indice'];   // consejero.js y memoriaindice.js (10-dic-2026): la voz no espera al consejero
 /* Si no es null, solo esas herramientas (p. ej. la familia de Juan: vozFamilia_ en voz.js). */
 var AGENTE_PERMITIDAS_ = null;
 /* Tolerancia de una llamada (retomar.js): hasta cuándo puede esperar la voz y qué pidió, por si sigue en segundo plano. */
@@ -246,15 +249,19 @@ function agHiloError_(h) {
 /* Cuánto tarda una herramienta (guardia 21-nov-2026, Maricarmen parte 2): el plazo de la voz se miraba con 2,5 s de margen
    antes de cada herramienta, pero agendar_en_epi tarda ~9 s y buscar_reservas ~6 s: empezaban a tiempo y terminaban
    muy pasadas (la secretaria contestó en 26-51 s). Ahora una herramienta empieza solo si cabe lo que suele tardar:
-   lo medido en las últimas llamadas (promedio en caché, agHerrAprender_) o, sin medida, AG_HERR_TARDA_. */
-var AG_HERR_TARDA_ = { agendar_en_epi: 9500, buscar_reservas: 6000, buscar_contacto: 4500 }, AG_HERR_TARDA_MAX_ = 15000, AG_HERR_TARDA_MEMO_ = {};
+   lo medido en las últimas llamadas (promedio en caché, agHerrAprender_) o, sin medida, AG_HERR_TARDA_.
+   Guardia 10-dic-2026 (parte 5): pedir_a_agente (un agente con IA, 7,7 s y a veces 8-20 s) no estaba y se le calculaban
+   2,5 s: empezó con 3,3 s de plazo y la secretaria contestó a los 18,9 s. Y lo aprendido reemplazaba a la tabla: una
+   corrida rápida bajaba el piso. Ahora, para las de la tabla, vale el mayor de los dos. Check: .github/herr-tarda.js. */
+var AG_HERR_TARDA_ = { agendar_en_epi: 9500, buscar_reservas: 6000, buscar_contacto: 4500, pedir_a_agente: 8000 }, AG_HERR_TARDA_MAX_ = 15000, AG_HERR_TARDA_MEMO_ = {};
 function agHerrTarda_(nombre) {
   nombre = String(nombre || '');
   if (!(nombre in AG_HERR_TARDA_MEMO_)) {
     var n = 0; try { n = Number(CacheService.getScriptCache().get('herr_ms_' + nombre)) || 0; } catch (e) {}
     AG_HERR_TARDA_MEMO_[nombre] = n;
   }
-  return Math.min(AG_HERR_TARDA_MAX_, Math.max(AGENTE_MARGEN_HERR_, AG_HERR_TARDA_MEMO_[nombre] || AG_HERR_TARDA_[nombre] || 0));
+  var memo = AG_HERR_TARDA_MEMO_[nombre] || 0, tabla = Object.prototype.hasOwnProperty.call(AG_HERR_TARDA_, nombre) ? Number(AG_HERR_TARDA_[nombre]) || 0 : 0;
+  return Math.min(AG_HERR_TARDA_MAX_, Math.max(AGENTE_MARGEN_HERR_, tabla ? Math.max(memo, tabla) : memo));
 }
 function agHerrAprender_(nombre, ms) {
   nombre = String(nombre || ''); if (!nombre || !(ms >= 0)) return;
@@ -283,6 +290,8 @@ function agHerramientas_() {
     T('cancelar_programados_reserva', 'Cancela mensajes programados de una reserva en Hospitable: por filtro o por ids de programados_reserva. Hospitable no permite posponerlos: si piden «posponer», cancélalos y ofrece programar uno nuevo con la fecha que digan.',
       { codigo: s('Código de reserva o conv_id'), filtro: s('review, todos o una palabra del título'), ids: s('Ids separados por coma') }, ['codigo']),
     T('ver_conversacion', 'Últimos mensajes de una reserva (plataforma, WhatsApp y llamadas) y promesas abiertas. También la de WhatsApp de ALMA con cualquier número (socio, contacto, equipo), con código de país.', { codigo: s('Código de reserva, conv_id o número de WhatsApp') }, ['codigo']),
+    T('buscar_en_conversaciones', 'Lo que ESCRIBIERON los huéspedes (plataforma y WhatsApp), todas las conversaciones a la vez: «qué huésped mandó su vuelo». Antes de abrirlas una por una.',
+      { texto: s('Palabras del mensaje'), tema: { type: 'string', enum: ['vuelo'] }, desde: s('YYYY-MM-DD; vacío = hace 3 días'), hasta: s('YYYY-MM-DD') }),
     T('buscar_reuniones', 'Reuniones, llamadas y memos que Alma escuchó en modo conferencia (app del iPhone): resumen, acuerdos y lo que le tocó a Juan («¿qué quedamos con…?», «¿qué se dijo de…?»). Sin búsqueda, las últimas. Lo sin sentido queda unos días en Temporal (temporales=true); si sale en una búsqueda, se rescata.',
       { buscar: s('Palabras: persona, proyecto o tema. Vacío para las últimas'), temporales: { type: 'boolean', description: 'true para ver solo las que están en Temporal' } }, []),
     T('ver_vuelos', 'Vuelos del botón del avión (de su correo): vuelo, aerolínea, ruta, horas, puerta, asiento y apertura del check-in. «Mi vuelo» = mi_vuelo (el de ahora o el próximo, con puerta y embarque al día), en su hora local. Solo Juan.', {}, []),
@@ -378,6 +387,13 @@ function agHerramientas_() {
         tipo: { type: 'string', enum: ['cancion', 'artista', 'album', 'playlist', 'mood'] }, dispositivo: s('Dónde (como lo dijo: sala, cocina, cuarto, teléfono…). Vacío = donde ya suena'), nivel: { type: 'number', description: 'Volumen 0-100' } }, ['accion']),
     /* Casa (casa.js, #1132): solo un comando de la lista de Ajustes → Casa; lo que diga Juan nunca va al Asistente. */
     T('casa_comando', 'Prende o apaga algo de la casa (lista de Casa). Sin comando: la lista. Solo Juan.', { comando: s('Etiqueta y sala') }),
+    /* Departamento de Navegación (navegacion.js): una tarea para el Safari de Juan; lo sensible lo confirma él en el iPad. */
+    T('safari', 'Tarea para el Safari de Juan (Departamento de Navegación): buscar o leer en una web. Tarda; si sigue, mírala con ver. Solo Juan.',
+      { accion: { type: 'string', enum: ['pedir', 'ver', 'lista', 'cancelar', 'estado'] }, tarea: s('Con las palabras de Juan. Sin sitio dicho = la página abierta; no inventes uno'), id: s('Vacío = la última') }),
+    /* Los 4 Fantásticos (cuatro.js y cuatrolanzar.js, T2 y T4): «pon a los 4 a …», «apaga a los 4», «¿cómo van los 4?».
+       Hora loca solo se apaga aquí: se enciende con su botón en la app (nada de lo que Alma lee la puede encender). */
+    T('los_4', 'Los 4 Fantásticos: pedir («pon a los 4 a…», los enciende), estado («¿cómo van?»), encender, una_hora_mas, apagar, apagar_hora_loca. Solo Juan.',
+      { accion: { type: 'string', enum: ['pedir', 'estado', 'encender', 'una_hora_mas', 'apagar', 'apagar_hora_loca'] }, objetivo: s('El pedido en una frase, con las palabras de Juan') }, ['accion']),
     /* Lectura de la semana (lectura.js, T6): la fuente se prueba antes de guardarla. */
     T('lectura_ajustar', 'Temas y fuentes de la Lectura (Kindle); tema «+a,-b» marca. Sin datos: lista. Solo Juan.', { tema: AG_S_, url: s('RSS/web'), nombre: AG_S_, quitar: { type: 'boolean' } }),   // Ronda 10: «+a,-b» marca o desmarca en Mis temas (sin subir el tope)
     /* El equipo de agentes detrás de Alma (agentes.js): ella le pide trabajo a cada uno y le pasa a Juan lo que proponen. */
@@ -421,6 +437,9 @@ function agHerramientas_() {
     T('cupo_google', 'Cupo de Google: nivel, % y qué lo gasta.', {}),
     T('modo_clasico', '«Activa/sal del modo clásico» (o «modo táctico», «modo militar»). Solo Juan.', { encender: { type: 'boolean' } }, ['encender']),   // clasico.js
     T('gasto_alma', 'Gasto de Alma del mes y en qué se va.', {}),
+    T('consejo', 'SOLO para lo difícil (pasos con riesgo, un dato que no cuadra, algo que falló 2 veces): el modelo más fuerte te da un plan; tú lo haces. Una vez por pedido.',
+      { problema: s('Qué lograr y por qué es difícil'), contexto: s('Lo que ya sabes y lo que falló') }, ['problema']),   // consejero.js
+    T('indice', 'Dónde vive cada recuerdo de Alma (chat, cerebro, recetas, temas, recibos…). Úsala para saber dónde buscar algo viejo.', {}),   // memoriaindice.js
     T('explicar_en_pagina', 'Página con diagrama o calculadora; da el enlace. Si es un reporte: reporte «Proyecto › Tema».', { tema: AG_S_, datos: AG_S_, reporte: AG_S_ }, ['tema']),   // paginaexplicativa.js · reportes.js
     T('kit', 'Receta con fases para un pedido de varios pasos (operación de propiedades, evaluar una idea), llevada en el registro de proyectos. lista para elegir; abrir; fase al terminar cada una; cerrar con su veredicto; falta si ningún kit cabe.',
       { accion: s('lista, abrir, ver, fase, cerrar o falta'), kit: AG_S_, nombre: s('El pedido en pocas palabras, sin datos personales'), esfera: AG_S_, id: AG_S_, nota: AG_S_,
@@ -648,6 +667,26 @@ function rutaFechaOculta_(fd) {
     ? 'La programación de limpiezas de mañana se comparte desde las 7 p. m. (hora de Guatemala). Ahora te puedo dar la de hoy o la de días anteriores.'
     : 'La programación de limpiezas de un día se comparte desde las 7 p. m. del día anterior (hora de Guatemala). Ahora te puedo dar la de hoy o la de días anteriores.';
 }
+/* Quién limpió (o tiene programada) la limpieza del día de salida de cada reserva que ya salió o sale hoy, hasta
+   AG_LIMP_DIAS_ atrás (la copia de Epi trae 3 semanas): «limpieza_tras_salida». Solo lee la copia de Epi (epiSnap_) y solo
+   si alguna reserva la necesita. Check: .github/alma-no-calla.js. */
+var AG_LIMP_DIAS_ = 20;
+function agLimpiezaEnReservas_(reservas, hoy, ctx) {
+  var toca = (reservas || []).filter(function (x) { return x && x.salida && x.salida <= hoy && x.salida >= sumarDias_(hoy, -AG_LIMP_DIAS_) && x.estado !== 'cancelada'; });
+  if (!toca.length) return;
+  var cfg = ctx && ctx.cfg ? ctx.cfg() : null; if (!cfg || !Array.isArray(cfg.schedules)) return;
+  toca.forEach(function (x) { var l = agLimpiezaTrasSalida_(cfg, x.propiedad, x.salida); if (l) x.limpieza_tras_salida = l; });
+}
+function agLimpiezaTrasSalida_(cfg, propiedad, salida) {
+  var clave = unidadClave_(propiedad); if (!clave || clave === '|') return '';
+  var del = (cfg.schedules || []).filter(function (s) { return s && String(s.fecha || '').slice(0, 10) === salida && !/cancel/i.test(String(s.estado || '')) && unidadClave_(s.propiedad) === clave; });
+  if (!del.length) return 'sin limpieza programada en Epi el ' + salida + ' (míralo con ruta_del_dia: propiedad y fecha)';
+  var limp = del.filter(function (s) { return /limpi/i.test(String(s.tipo || '')); }); if (limp.length) del = limp;
+  return del.map(function (s) {
+    var v = (cfg.vendors || []).filter(function (y) { return (s.vendorEmail && String(y.email || '').toLowerCase() === String(s.vendorEmail).toLowerCase()) || (s.vendorId && String(y.id || '') === String(s.vendorId)); })[0];
+    return [salida, s.hora || '', s.tipo || 'Limpieza', v ? vendNombre_(v) : (s.vendorRaw || 'sin asignar')].filter(Boolean).join(' · ');
+  }).join(' | ') + ' (programación de Epi; el formulario de esa limpieza: ruta_del_dia con propiedad y fecha)';
+}
 function agRutaTrabajos_(cfg, fd, persona) {
   var oculta = rutaFechaOculta_(fd); if (oculta) return { error: oculta, oculta: true };
   var n = function (x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); };
@@ -697,6 +736,9 @@ function agEjecutar_(adm, nombre, inp, ctx) {
           coincidencia: parecido[cod] || 'exacta', huespedes: s_(r.guest_count), registro: (/complet/i.test(s_(r.status_form)) || fOk.indexOf(cod) >= 0) ? 'completo' : 'pendiente', conv_id: ib.conv_id || '' };
       }).sort(function (a, b) { return (a.estado === 'cancelada') - (b.estado === 'cancelada'); }); })(), total: hits.length,
         aviso_estado: 'El campo estado viene de Hospitable en vivo para los primeros resultados. Si dice cancelada, la reserva está CANCELADA: dilo así y no la trates como activa.' };
+      /* Quién limpió tras su salida (Juan, 8-dic-2026: «¿quién hizo la limpieza tras el checkout de …?» se quedó sin respuesta
+         en la llamada): la reserva ya lo trae, de la programación de Epi de ese día, sin otra herramienta. */
+      try { agLimpiezaEnReservas_(outR.reservas, hoy, ctx); } catch (e) { console.error('agLimpiezaEnReservas_: ' + e); }
       /* Lo que entendió de «<edificio> <unidad>» (unidad.js): una propiedad, o las opciones para UNA pregunta. */
       var unB = typeof unidadUltima_ === 'function' ? unidadUltima_(inp.texto) : null;
       if (unB && unB.propiedad) outR.unidad = { propiedad: unB.propiedad, por: unB.por, nota: 'Es ' + unB.propiedad + '. Usa la reserva en curso; si no hay, la próxima; si no, la última. No preguntes la propiedad.' };
@@ -748,8 +790,9 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       if (/^inq:/.test(rid)) tvCandidata_('consulta', function () { return tvConsulta_(hubInbox_().filter(function (x) { return x.conv_id === rid; })[0] || { conv_id: rid }, h.hilo); });
       else tvCandidata_('conversacion', function () { return tvConversacion_(rid, h.hilo, pr, hubInbox_()); });   // tarjeta de la llamada (tarjeta.js)
       return { conv_id: rid, entrega_ultimo_mensaje: entregaWa || undefined, mensajes: (h.hilo || []).slice(-15).map(function (m) { return (m.tipo === 'guest' ? 'HUÉSPED' : m.auto ? 'AUTOMÁTICO' : 'SPACIO AM') + (m.llamada ? ' (llamada)' : m.canal === 'whatsapp' ? ' (WhatsApp)' : '') + ' · ' + horaParaAlma_(m.created) + ': ' + String(m.texto || '').slice(0, 500) + ((m.fotos || []).length ? ' [imagen' + (m.fotos.length > 1 ? 'es: ' + m.fotos.length : '') + ' — usa ver_imagenes]' : ''); }),
-        promesas_abiertas: pr.map(function (p) { return (p.tipo_nombre || promTipoNombre_(p)) + ' · ' + p.que + ' (vence ' + p.vence + ')'; }) };
+        promesas_abiertas: pr.map(function (p) { return (p.etiqueta || promEtiqueta_(p)) + ' · ' + p.que + ' (vence ' + p.vence + ')'; }) };
     }
+    case 'buscar_en_conversaciones': return buscarEnConversaciones_(adm, inp);   // buscarconversaciones.js: lo que escribieron los huéspedes, todas a la vez
     case 'buscar_reuniones': return { ok: true, reuniones: confBuscar_(inp.buscar, 5, !!inp.temporales) };   // conferencia.js
     case 'ver_vuelos': { if (!esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal ve los vuelos.' }; return viajesParaAlma_(adm); }   // viajes.js
     case 'crear_evento': case 'ver_agenda': case 'mover_evento': case 'cancelar_evento': {   // calendario.js
@@ -817,8 +860,9 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       }
       /* «Sí» a un borrador de reserva (enviohuesped.js): sale a la reserva exacta del borrador, sin volver a buscar por
          nombre (7-nov: el «Si» de Juan para Oscar no encontró su reserva). El sí tiene que llegar en otro mensaje. */
-      var pendR = inp.confirmado === true && inp.borrador !== true ? reservaBorradorPendiente_(adm) : null, siArchR = false;
+      var pendR = inp.confirmado === true && inp.borrador !== true ? reservaBorradorPendiente_(adm) : null, siArchR = false, siBorR = false;
       if (pendR && reservaBorradorCoincide_(pendR, inp)) {
+        siBorR = true;   // este envío es el «sí» al borrador pendiente (#1140, abajo)
         if (pendR.turno && pendR.turno === turnoA) return { ok: true, falta_confirmar: true, borrador: { para: pendR.huesped, propiedad: pendR.propiedad, codigo: pendR.codigo, texto: pendR.texto, archivos: pendR.adjuntos ? adjAlmaNombres_(pendR.adjuntos) : undefined }, nota: 'Todavía NO salió: el sí tiene que llegar en un mensaje nuevo de Juan, después de ver este borrador.' };
         rid2 = pendR.conv_id; elegida = { codigo: pendR.codigo, huesped: pendR.huesped, propiedad: pendR.propiedad };
         /* Salen los archivos del borrador que Juan vio; si ahora vienen otros, es otro borrador (abajo). */
@@ -881,12 +925,15 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       /* Duplicado (#583 T4.3): misma reserva y mismo texto normalizado en 24 h, o ya en el hilo; solo con «otra vez». */
       var txtDup = inp.texto + (conArch ? ' [archivos ' + adjAlmaIds_(adjH.items).join(',') + ']' : '');   // otro archivo con el mismo pie no es un duplicado
       var cH = CacheService.getScriptCache(), kH = 'aghu_' + huespedEnvioClave_(rid2, txtDup), dupH = cH.get(kH) && !HUESPED_OTRA_VEZ_RE_.test(turnoA) ? { cuando: Number(cH.get(kH)) || Date.now(), donde: 'registro' } : conArch ? null : huespedYaEnviado_(rid2, inp.texto, turnoA);
-      if (dupH) { ctx.duplicado = true; if (pendR && pendR.conv_id === rid2) reservaBorradorBorrar_(adm); return { ok: false, duplicado: true, error: 'NO SE ENVIÓ de nuevo: ese mismo mensaje ya le salió a esta reserva' + (dupH.cuando ? ' (' + Utilities.formatDate(new Date(dupH.cuando), CFG.TZ, 'd MMM HH:mm') + ')' : '') + '. No lo repito: solo si Juan dice «otra vez» o «de nuevo».' }; }
+      /* Juan, 9-dic-2026 (#1140): el borrador de las 18:30 quedó esperando su «sí» y el mensaje ya había salido por otro lado a esa misma reserva: un «sí» después no lo manda otra vez (con «otra vez», sí). */
+      var ultRid = Number(cH.get('aghu_rid_' + rid2) || 0);
+      if (!dupH && siBorR && pendR && pendR.conv_id === rid2 && pendR.t && ultRid > pendR.t && !HUESPED_OTRA_VEZ_RE_.test(turnoA)) dupH = { cuando: ultRid, donde: 'después del borrador' };
+      if (dupH) { ctx.duplicado = true; if (pendR && pendR.conv_id === rid2) reservaBorradorBorrar_(adm); return { ok: false, duplicado: true, error: (dupH.donde === 'después del borrador' ? 'NO SE ENVIÓ: después de este borrador ya le salió otro mensaje a esta reserva' : 'NO SE ENVIÓ de nuevo: ese mismo mensaje ya le salió a esta reserva') + (dupH.cuando ? ' (' + Utilities.formatDate(new Date(dupH.cuando), CFG.TZ, 'd MMM HH:mm') + ')' : '') + '. No lo repito: solo si Juan dice «otra vez» o «de nuevo».' }; }
       var prepH = conArch ? adjAlmaPreparar_(adjH.items) : null;   // lo del chat con Alma, copiado con enlace a la carpeta de adjuntos
       var r2 = inp.canal === 'whatsapp' ? hubResponderWa_(rid2, inp.texto, quien, inp.numero || '', prepH && prepH.ids) : hubResponder_(rid2, inp.texto, quien, 'plataforma', prepH && prepH.ids);
       if (!r2.ok && prepH) adjAlmaDeshacer_(prepH);
-      if (r2.ok) { cH.put(kH, String(Date.now()), 21600); huespedEnviadoAnotar_(rid2, txtDup); if (pendR && pendR.conv_id === rid2) reservaBorradorBorrar_(adm); }
-      if (r2.en_espera) envioEsperaMeta_(r2.espera_id, { cache: [kH], dup_rid: rid2, dup_txt: txtDup });   // si se deshace, se olvida (envioespera.js)
+      if (r2.ok) { cH.put(kH, String(Date.now()), 21600); cH.put('aghu_rid_' + rid2, String(Date.now()), 21600); huespedEnviadoAnotar_(rid2, txtDup); if (pendR && pendR.conv_id === rid2) reservaBorradorBorrar_(adm); }
+      if (r2.en_espera) envioEsperaMeta_(r2.espera_id, { cache: [kH, 'aghu_rid_' + rid2], dup_rid: rid2, dup_txt: txtDup });   // si se deshace, se olvida (envioespera.js)
       ctx.hechas.push({ tipo: 'mensaje', canal: inp.canal === 'whatsapp' ? 'whatsapp' : 'plataforma', rol: 'huésped', huesped: elegida ? elegida.huesped : '', unidad: elegida ? elegida.propiedad : '', resumen: 'Mensaje al huésped (' + (inp.canal === 'whatsapp' ? 'WhatsApp' : 'plataforma') + ')' + (elegida ? ' · ' + elegida.huesped + ', ' + elegida.propiedad : '') + (conArch ? ' · 📄 ' + adjAlmaNombres_(adjH.items) : '') + ' · ' + String(inp.texto).slice(0, 80), error: r2.ok ? '' : r2.error });
       var aQuien = elegida ? { codigo: elegida.codigo, huesped: elegida.huesped, propiedad: elegida.propiedad } : undefined;
       /* El error real, para que Alma lo repita tal cual (7-nov: dijo «no tiene conversación activa» sin que nadie lo dijera). */
@@ -943,6 +990,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
         ctx.hechas.push({ tipo: 'mensaje', canal: 'whatsapp', rol: p.rol || '', tel: normTel_(p.tel), nombre: p.nombre, propiedad: inp.propiedad || p.propiedad || '', entrega: cf ? cf.entrega : '', resumen: 'WhatsApp a ' + p.nombre + ' · ' + (cf ? cf.entrega + ' · ' : '') + (itemsE ? '📄 ' + adjAlmaNombres_(itemsE.items) + ' · ' : '') + String(inp.texto || '').slice(0, 80), error: ok ? '' : ((cf && cf.error) || rw.error || 'no salió') });
         if (rw.ok) { try { contactoAsegurar_(p.tel); relevoAtender_(p.tel); } catch (e) {} }
         if (ok) { try { fichaTrasEscribir_(p.tel, inp.texto); } catch (e) { console.error('fichaTrasEscribir_: ' + e); } }   // a un socio: ¿retomó el detalle? (fichasocio.js)
+        if (ok) { try { socioRespuestaEntregada_(p.tel, inp.texto); } catch (e) { console.error('socioRespuestaEntregada_: ' + e); } }   // la vuelta al socio con la respuesta de Juan cierra su tema y su tarjeta (socioresponde.js)
         if (rw.ok) { try { contactoEncolar_(p.tel, 'Pedido de ' + ((adm && adm.nombre) || 'un administrador') + ' sobre ' + p.nombre + ': ' + String(inp.texto).slice(0, 600) + (inp.al_responder ? ' · Cuando responda: ' + String(inp.al_responder).slice(0, 400) : '')); } catch (e) {} }
         if (rw.ok && inp.al_responder) { encargoCrear_(adm, p.nombre, normTel_(p.tel), 'ESPERA SU RESPUESTA. Le escribiste: «' + String(inp.texto).slice(0, 600) + '». Cuando responda: ' + String(inp.al_responder)); ctx.hechas.push({ tipo: 'encargo', rol: p.rol || '', nombre: p.nombre, unidad: inp.propiedad || p.propiedad || '', resumen: 'Encargo · esperar respuesta de ' + p.nombre }); }
         if (!rw.ok) return { error: 'NO SE ENVIÓ a ' + p.nombre + ': ' + (rw.error || ''), destinatario: destinoDecir_(p) };
@@ -1032,7 +1080,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       if (sF && rF && !rF.error) tvCandidata_('socio', function () { return tvSocio_({ tel: sF.tel, nombre: sF.nombre, correo: sF.correo, props: [sF.propiedad] }, { principal: true, items: fueraF.items }); });
       return rF;
     }
-    case 'promesas_abiertas': { var lPr = hubPromesas_(false).promesas; tvCandidata_('datos', function () { return tdPromesas_(lPr); }); return { promesas: lPr.map(function (p) { return (p.estado === 'vencida' ? 'VENCIDA · ' : '') + 'Tipo: ' + (p.tipo_nombre || promTipoNombre_(p)) + ' · ' + (p.huesped || '') + (p.propiedad ? ' (' + p.propiedad + ')' : '') + ' · ' + p.que + ' · vence ' + p.vence; }) }; }
+    case 'promesas_abiertas': { var lPr = hubPromesas_(false).promesas; tvCandidata_('datos', function () { return tdPromesas_(lPr); }); return { promesas: lPr.map(function (p) { return (p.estado === 'vencida' ? 'VENCIDA · ' : '') + 'Tipo: ' + (p.etiqueta || promEtiqueta_(p)) + ' · ' + (p.huesped || '') + (p.propiedad ? ' (' + p.propiedad + ')' : '') + ' · ' + p.que + ' · vence ' + p.vence; }) }; }
     case 'grow_proyectos': {   // lo de Grow, con grow.spacioam.com (enlaces.js)
       var rGp = growApi_('resumen', { q: inp.buscar || '', etapa: inp.etapa || '' });
       try { tvGrowGuardar_(rGp); } catch (e) { console.error('tvGrowGuardar_: ' + e); }   // la etapa para el tablero del socio (tarjeta.js)
@@ -1105,6 +1153,8 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       return rc.length ? { conversaciones: rc } : { error: 'No encontré una conversación reciente con ' + inp.persona + '.' };
     }
     case 'lectura_ajustar': { var rLe = lecturaHerramienta_(adm, inp); if (rLe.ok && (rLe.agregada || rLe.quitadas || rLe.tema || rLe.quitado || rLe.favoritos)) ctx.hechas.push({ tipo: 'lectura', resumen: 'Lectura de la semana · ' + (rLe.agregada || rLe.quitado || rLe.tema || (rLe.favoritos ? 'Mis temas: ' + rLe.favoritos.join(', ') : rLe.quitadas.join(', '))) }); return rLe; }   // lectura.js
+    case 'los_4': { var r4 = cuatroHerramienta_(adm, inp); if (r4.ok && r4.pedido) ctx.hechas.push({ tipo: 'cuatro', resumen: 'Los 4 Fantásticos · ' + String(inp.objetivo || '').slice(0, 80) }); return r4; }   // cuatrolanzar.js
+    case 'safari': { var rNv = navdepHerramienta_(adm, inp); if (rNv.ok && rNv.tarea && String(inp.accion || 'pedir') === 'pedir') ctx.hechas.push({ tipo: 'navegacion', resumen: 'Navegación · ' + rNv.tarea.estado + ' · ' + rNv.tarea.tarea.slice(0, 80) }); return rNv; }   // navegacion.js
     case 'casa_comando': { var rCa = casaHerramienta_(adm, inp); if (rCa.ok && rCa.resultado) ctx.hechas.push({ tipo: 'casa', resumen: 'Casa · ' + rCa.etiqueta + ' · ' + rCa.texto }); return rCa; }   // casa.js
     case 'musica': { var mu = musica_(adm, inp); if (mu.ok && inp.accion === 'poner') ctx.hechas.push({ tipo: 'musica', resumen: 'Música · ' + (mu.sonando || '') + ' en ' + mu.en }); return mu; }
     case 'pedir_a_agente': { if (!esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal trabaja con los agentes.' }; var ag = agente_(inp.agente); if (!ag) return { ok: false, error: 'No tengo ese agente. Tengo: ' + agentes_().map(function (a) { return a.id; }).join(', ') }; var rAg = agenteCorrer_(ag, 'pedido', String(inp.pedido || ''));
@@ -1183,6 +1233,8 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'registro_de_pruebas': return pruebasParaAlma_(adm, inp);   // pruebas.js
     case 'gasto_alma': return gastoParaAlma_(adm);   // gasto.js
     case 'kit': { var rKit = kitAlma_(adm, inp); if (rKit.ok && /^(abrir|cerrar)$/.test(String(inp.accion))) ctx.hechas.push({ tipo: 'kit', resumen: 'Kit ' + (rKit.kit || '') + ' · ' + String(inp.accion) + ' · ' + String(inp.nombre || rKit.veredicto || '').slice(0, 60) }); return rKit; }   // kitsalma.js
+    case 'consejo': return consejeroPedir_(adm, inp, ctx);   // consejero.js
+    case 'indice': return { ok: true, indice: memoriaIndiceTexto_() };   // memoriaindice.js
     case 'explicar_en_pagina': { var rPg = pagExplicar_(adm, inp, AGENTE_CANAL_); if (rPg.ok) ctx.hechas.push({ tipo: 'pagina', resumen: (rPg.reporte ? 'Reporte · ' : 'Página explicativa · ') + String(inp.tema || '').slice(0, 80) }); return rPg; }   // paginaexplicativa.js
     case 'libro': { var rLb = libroParaAlma_(adm, inp); if (rLb.ok && inp.accion === 'anotar') ctx.hechas.push({ tipo: 'libro', resumen: 'Libro · ' + rLb.anotado }); return rLb; }   // libro.js
     case 'pedidos_en_orbita': { var rOr = orbitaExplicar_(adm, inp.nombre); if (rOr && rOr.ok) tvCandidata_('datos', function () { return tdPedido_(rOr); }); return rOr; }   // orbita.js; cómo va, en pantalla (tablero.js)
@@ -1271,6 +1323,12 @@ function agPrepFin_(x) {
    herramienta. Check: .github/alma-no-se-desdice.js. */
 var AG_HECHAS_ETIQUETA_ = '[Hecho con herramienta en ese turno: ';
 var AG_HECHAS_REGLA_ = '\n\nLO QUE YA HICISTE: en la conversación, tus respuestas pueden terminar con «' + AG_HECHAS_ETIQUETA_ + '…]» o «[No se pudo en ese turno: …]». Son acciones registradas por el sistema, no palabras tuyas: lo «hecho» SÍ quedó hecho. Nunca digas que no lo hiciste ni te retractes de eso; si te preguntan su estado o dudas, revísalo con una herramienta y di lo que devuelva. La regla de no decir «listo» sin herramienta es solo para lo de este turno. Un pedido que «quedó pedido» (para Claudio, al equipo, en segundo plano) está pedido, NO terminado: si te preguntan si ya está listo, no digas «quedó» ni «listo»; mira su estado con una herramienta.';
+/* Esas notas las pone el sistema en el historial; si el modelo las imita en su respuesta, parecen una acción que nunca
+   pasó (7-dic-2026: «[Hecho con herramienta en ese turno: Navegación · en cola…]» dos veces sin que saliera ninguna
+   tarea a Safari). Se quitan de lo que Alma dice. Check: .github/alma-no-se-desdice.js. */
+function agSinNotaImitada_(txt) {
+  return String(txt || '').replace(/\s*\[(?:Hecho con herramienta en ese turno|No se pudo en ese turno):[^\]]*(?:\]|$)/g, '').trim();
+}
 function agHechasHistorial_(acciones) {
   var l = (acciones || []).filter(function (a) { return a && (a.resumen || a.texto); }).slice(0, 6);
   if (!l.length) return '';
@@ -1340,6 +1398,7 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   try { turno += agPrep_('tema_b', function () { return temaBloque_(adm, tsel); }, true) || ''; } catch (e) { console.error('temaBloque_: ' + e); }
   if (!AGENTE_PERMITIDAS_ && typeof amanoBloque_ === 'function') { try { turno += agPrep_('amano', function () { return amanoBloque_(adm, textoPedido); }, true) || ''; } catch (e) { console.error('amanoBloque_: ' + e); } }   // A la mano (amano.js): lo ya leído del tema que nombra   // temas vivos y el hilo del tema de este mensaje (temas.js)
   if (!AGENTE_PERMITIDAS_ && typeof lugaresBloque_ === 'function') { try { turno += agPrep_('lugares', function () { return lugaresBloque_(adm, textoPedido); }, true) || ''; } catch (e) { console.error('lugaresBloque_: ' + e); } }   // Lugares guardados (lugares.js): «al colegio de mis hijos» ya sabe a dónde; sin alias en el mensaje, nada
+  if (!AGENTE_PERMITIDAS_ && typeof aparatosBloque_ === 'function') { try { turno += aparatosBloque_(textoPedido); } catch (e) { console.error('aparatosBloque_: ' + e); } }   // Aparatos de la app (aparatos.js): el Joule y el anillo, si el pedido los nombra (guardia #1594)
   try { turno += agPrep_('micro', function () { return microBloque_(adm); }, true) || ''; } catch (e) {}
   if (!AGENTE_PERMITIDAS_ && typeof envioEsperaBloque_ === 'function') { try { turno += agPrep_('espera', function () { return envioEsperaBloque_(adm); }, true) || ''; } catch (e) { console.error('envioEsperaBloque_: ' + e); } }   // lo que todavía se puede deshacer (envioespera.js)
   /* Memoria fresca (memoriafresca.js): las últimas 5 llamadas del principal. En una llamada ya la tiene la voz (su ficha). */
@@ -1352,6 +1411,7 @@ function opAgente_(adm, texto, canal, fotos, previos) {
     try { turno += agPrep_('jornada', function () { return jornadaTurno_(adm, textoPedido, canal, previos); }, true) || ''; hoyTxt = jornadaHoy_(adm, hoyTxt); } catch (e) { console.error('jornadaTurno_: ' + e); }
     try { turno += listaRecTurno_(adm); } catch (e) { console.error('listaRecTurno_: ' + e); }
   }
+  if (typeof sugeridaRegla_ === 'function') { try { turno += sugeridaRegla_(adm, canal); } catch (e) { console.error('sugeridaRegla_: ' + e); } }   // la Pregunta sugerida, en la misma respuesta (sugerida.js): solo internos, en el chat de texto
   system += turno + '\n\nHOY: ' + hoyTxt + ').';
   /* Modo búsqueda (rapido.js, #498 T4; desde el 5-dic-2026 en todos los canales, según el tipo de solicitud de
      solicitudtipo.js): una búsqueda la contesta primero el modelo rápido con solo herramientas de leer; una compuesta la
@@ -1450,6 +1510,7 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
       if (vencido(agHerrTarda_(u.name))) { var ch = cortar(resultados); if (ch) return ch; }   // lo que falta se ejecuta en segundo plano; cuenta lo que suele tardar (agHerrTarda_)
       if (typeof vrSuaveCorta_ === 'function' && vrSuaveCorta_(agHerrTarda_(u.name), u.name)) { var chs = cortar(resultados); if (chs) return chs; }   // el límite suave de la voz local (parte 4)
       if (typeof ORBITA_ACTUAL_ !== 'undefined' && ORBITA_ACTUAL_) { try { orbitaPaso_(u.name); } catch (e) {} }   // el paso del anillo en el inicio (orbita.js)
+      ctx.usoHerr = true;   // usó herramientas: si al final no hay texto, no fue un «ok» (agRespuestaVacia_)
       var res, th = Date.now(); try { res = agEjecutar_(adm, u.name, u.input, ctx); } catch (e) { console.error('agEjecutar_ ' + u.name + ': ' + (e.stack || e)); res = { error: String(e.message || e).slice(0, 200) }; }
       agMsHerr_(u.name, Date.now() - th, 'c'); if (typeof vrVueltaHerr_ === 'function') vrVueltaHerr_(u.name, Date.now() - th);
       if (res && /^Herramienta desconocida/.test(String(res.error || ''))) (ctx.noPudo = ctx.noPudo || []).push(u.name);   // no tiene cómo: se escala al cerrar (escalar.js)
@@ -1459,20 +1520,40 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
         resultados.push({ type: 'tool_result', tool_use_id: u.id, content: bl.concat([{ type: 'text', text: JSON.stringify(res).slice(0, u.name === 'grow_fotos_visita' ? 9000 : 4000) }]) });   // Grow manda una línea por apartamento (aptos)
         continue;
       }
-      resultados.push({ type: 'tool_result', tool_use_id: u.id, content: JSON.stringify(res).slice(0, u.name === 'leer_correo' ? 30000 : 12000), is_error: !!(res && res.error) });
+      resultados.push({ type: 'tool_result', tool_use_id: u.id, content: String(JSON.stringify(res === undefined ? { ok: true } : res)).slice(0, u.name === 'leer_correo' ? 30000 : 12000), is_error: !!(res && res.error) });
     }
     msgs.push({ role: 'user', content: resultados });
   }
+  /* Se acabaron las vueltas sin respuesta (Juan, 8-dic-2026: buscó el vuelo de un huésped en 24 consultas durante 6 min y
+     contestó «Entendido.»): una vuelta más SIN herramientas para que diga lo que encontró o que no lo encontró. Si ya no
+     cabe en el plazo de la llamada, sigue por detrás con la misma nota. Check: .github/alma-no-calla.js. */
+  if (vuelta >= 8 && !final) {
+    var ulC = msgs[msgs.length - 1];
+    if (ulC && ulC.role === 'user' && Array.isArray(ulC.content)) ulC.content.push({ type: 'text', text: AG_CIERRE_NOTA_ });
+    if (vencido(Math.max(AGENTE_MARGEN_VUELTA_, iaUltimaMs))) { var cc = cortar(); if (cc) return cc; }
+    var jC = claudeTools_(CFG.MODELO_REDACTOR, system, msgs, tools, 1200, { sinHerramientas: true });
+    if (jC) { msgs.push({ role: 'assistant', content: jC.content || [] }); final = (jC.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('').trim(); }
+  }
   return agCerrarTurno_(adm, final, ctx);
+}
+var AG_CIERRE_NOTA_ = '(Sistema: ya usaste todas las vueltas de herramientas de este turno. Responde AHORA, sin herramientas, con lo que encontraste. Si no lo encontraste, dilo claro en una frase, di qué revisaste y qué harías después. Nunca respondas vacío ni solo «Entendido».)';
+/* Sin texto final (Juan, 8-dic-2026): «Entendido.» solo cuando no se le pidió nada (un «ok»). Si usó herramientas o le
+   preguntaron algo y no hay respuesta, lo dice claro: nunca un «Entendido.» que suena a respuesta y no lo es. */
+var AG_SIN_RESPUESTA_ = 'No logré terminar de responderte esto: busqué, pero no llegué a una respuesta clara. ¿Lo sigo buscando por otro lado o me das un dato más (nombre, fecha o propiedad)?';
+function agRespuestaVacia_(ctx, texto) {
+  if (ctx && ctx.hechas && ctx.hechas.length) return 'Listo.';
+  return (ctx && ctx.usoHerr) || /[?¿]/.test(String(texto || '')) ? AG_SIN_RESPUESTA_ : 'Entendido.';
 }
 /* El cierre de un turno del agente (el bucle de siempre y el camino rápido, rapido.js): etiquetas fuera y el resultado. */
 function agCerrarTurno_(adm, final, ctx) {
   var tCierre = Date.now();   // en voz_traza: cuánto tarda el cierre (d.cierre), también tras el camino rápido
   /* La etiqueta [[esfera: … · …]] sale del texto antes de que nadie lo vea o lo oiga (chat.js). */
+  var sg = typeof sugeridaSacar_ === 'function' ? sugeridaSacar_(final) : { texto: final, sugerida: '' }; final = sg.texto;   // [[sugerida: …]] (sugerida.js): nunca se ve ni se oye como texto
   var mt = microSacarEtiqueta_(final), nv = claudeNivelSacarEtiqueta_(mt.texto), et = chatSacarEtiqueta_(nv.texto), tg = temaSacarEtiqueta_(et.texto); final = tg.texto;   // y [[tema: …]] (temas.js)   // [[micro: …]] (microproyectos.js), [[nivel: …]] (paraclaude.js) y [[esfera: …]]
   /* Con el plazo de la llamada ya vencido la tarjeta no se arma (vozcierre.js): la respuesta sale sin esperarla. */
   if (!(AGENTE_PLAZO_ && Date.now() > AGENTE_PLAZO_)) {   try { tvCandidataTema_(adm); } catch (e) { console.error('tvCandidataTema_: ' + e); } }   // en una llamada, el pedido de un socio sin otra tarjeta: su tablero (tarjeta.js)
-  var respFinal = final || (ctx.hechas.length ? 'Listo.' : 'Entendido.');
+  var respFinal = final || agRespuestaVacia_(ctx, AGENTE_TEXTO_);
+  try { respFinal = agSinNotaImitada_(respFinal) || agRespuestaVacia_(ctx, AGENTE_TEXTO_); } catch (e) { console.error('agSinNotaImitada_: ' + e); }
   try { respFinal = sinVoseo_(respFinal); } catch (e) { console.error('sinVoseo_: ' + e); }   // de tú, nunca voseo (sinvoseo.js; Juan, 3-dic-2026)
   try { respFinal = flPantalla_(adm, respFinal, ctx); } catch (e) { console.error('flPantalla_: ' + e); }   // fotos de un formulario de limpieza, en pantalla (formlimpieza.js)
   /* «Listo, le llegó» solo con un envío hecho en este turno (prometer.js, #583 T4): si no, «Todavía no salió: …». */
@@ -1489,7 +1570,7 @@ function agCerrarTurno_(adm, final, ctx) {
     else pendEncolar_(adm, AGENTE_TEXTO_ || AGENTE_PEDIDO_, txtSp, AGENTE_CANAL_, { conf: AGENTE_CONF_ });   // a Pendientes (pendientes.js)
   } catch (e) { console.error('agCerrarTurno_ segundo plano: ' + e); }
   if (AG_MS_) AG_MS_.cierre = Date.now() - tCierre;
-  return { respuesta: respFinal, hechas: ctx.hechas, esfera: et.esfera, subcategoria: et.subcategoria, micro: mt.micro, nivel: nv.nivel, noPudo: ctx.noPudo || [], tema: tg.tag, destinos: ctx.destinos || [] };
+  return { respuesta: respFinal, hechas: ctx.hechas, esfera: et.esfera, subcategoria: et.subcategoria, micro: mt.micro, nivel: nv.nivel, noPudo: ctx.noPudo || [], tema: tg.tag, destinos: ctx.destinos || [], sugerida: sg.sugerida };
 }
 
 /* Foto liviana de Epi para el agente (Epi tarda 20-35 s en devolver su configuración completa de 1 MB).
@@ -1610,7 +1691,7 @@ function encargoCerrarConLlamada_(tel, d, resumen) {
   var texto = 'Resumen de mi llamada con ' + e.persona + ':\n\n' + res;
   if (adm) { try { opGuardar_(adm, 'alma', 'llamada', texto, [{ tipo: 'encargo', resumen: 'Encargo cumplido · ' + e.persona }], { tema: e.tema }); } catch (x) {} }
   var dest = normTel_(e.solicitante_tel) || (adm && adm.tels[0]);
-  if (dest) { try { waEnviar_(dest, texto, { tema: e.tema }); } catch (x) { console.error('encargo aviso: ' + x); } }
+  if (dest) { try { waEnviar_(dest, texto, { tema: e.tema, conversa: true }); } catch (x) { console.error('encargo aviso: ' + x); } }
   if (!/(crea|crear|asign|reporte|tarea|program|agend)/i.test(e.objetivo)) encargoTemaCerrar_(e.tema, 'Llamada con ' + e.persona + ': ' + res.slice(0, 300));   // la llamada con la persona es su resultado (no una de Juan)
   /* Lo que el encargo dejaba para después de hablar (crear un reporte, una tarea, asignar a alguien) también se hace. */
   if (adm && adm.tels && adm.tels[0] && /(crea|crear|asign|reporte|tarea|program|agend)/i.test(e.objetivo)) { try { vozSecEncolar_(adm.tels[0], 'Terminé la llamada con ' + e.persona + '. Resumen:\n' + res + '\n\nAhora haz lo que falte del encargo (tareas, reportes, asignaciones). No vuelvas a contactar a ' + e.persona + '. Encargo: ' + e.objetivo); } catch (x) { console.error('encargo después: ' + x); } }
@@ -1649,6 +1730,9 @@ function encargoEntrante_(wa, nombre, texto, ts, media, msgId, e) {
   if (!out || (out.respuesta == null && !out.completo)) {
     var acuse = encargoRespuestaFalta_(texto, { para_admin: 'sí' }, quien, de);   // a la persona, al menos un «lo consulto y te confirmo»
     if (acuse) { var wA = waEnviar_(wa, acuse); if (wA && wA.ok) contactoRegistrar_(wa, quien, acuse); }
+    /* Un socio: «lo consulto» lleva su tarjeta con tema, para volver con la respuesta de Juan (socioresponde.js). */
+    var socioF = false; try { socioF = !!socioSeguro_(wa); } catch (x) {}
+    if (acuse && socioF) { try { if (socioConsultaJuan_(wa, { texto: texto, nombre: quien, detalle: 'Es la respuesta a tu encargo: ' + obj.slice(0, 300) + ' (no pude seguir la conversación sola).' })) return; } catch (x) { console.error('socioConsultaJuan_ (encargo): ' + x); } }
     avisar(quien + ' respondió a tu encargo:\n\n' + texto + '\n\n(No pude seguir la conversación sola; dime qué le contesto.)', 'Respuesta de ' + quien); return;
   }
   /* Escribió algo de verdad y el modelo no le contestó (el 4-nov un socio confirmó la hora y no recibió ni un gracias):
@@ -1656,6 +1740,11 @@ function encargoEntrante_(wa, nombre, texto, ts, media, msgId, e) {
   if (!String(out.respuesta || '').trim()) out.respuesta = encargoRespuestaFalta_(texto, out, quien, de);
   if (String(out.respuesta || '').trim()) { var w = waEnviar_(wa, String(out.respuesta).trim()); if (w && w.ok) contactoRegistrar_(wa, quien, String(out.respuesta).trim()); }
   /* Si con este mensaje el encargo ya terminó, la pregunta va dentro del resumen final: un solo WhatsApp, no dos. */
+  /* Un socio: su pregunta va por la misma puerta que la de su WhatsApp (tarjeta con su tema y la vuelta con la respuesta
+     de Juan). Decisión 017 (docs/decisiones/017-socios-siempre-respuesta.md). */
+  var esSocioE = false; try { esSocioE = !!socioSeguro_(wa); } catch (x) {}
+  var consultaSocio = function (preg) { try { return socioConsultaJuan_(wa, { texto: texto, pregunta: preg, nombre: quien, detalle: 'Es la respuesta a tu encargo: ' + obj.slice(0, 300) }); } catch (x) { console.error('socioConsultaJuan_ (encargo): ' + x); return ''; } };
+  if (String(out.para_admin || '').trim() && esSocioE && consultaSocio(String(out.para_admin).trim())) out.para_admin = '';
   if (String(out.para_admin || '').trim() && !out.completo) avisar(quien + ' pregunta algo que debes decidir tú:\n\n' + String(out.para_admin).trim() + '\n\n(Dime qué le respondo.)', 'Consulta de ' + quien);
   if (!out.completo) { if (dhTxt) { var dhSolo = dhTxt.trim(); dhTxt = ''; avisar(dhSolo, 'Datos anotados · ' + quien); } return; }
   var res = String(out.resumen || '').trim() || '(sin resumen)';

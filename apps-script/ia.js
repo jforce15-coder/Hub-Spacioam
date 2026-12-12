@@ -138,10 +138,51 @@ function iaVertex_(c, cuerpo, opc) {
   } catch (e) { if (iaErrorCupo_(e)) throw e; return { codigo: 0, texto: JSON.stringify({ error: { message: 'El respaldo de Google no respondió: ' + String(e).slice(0, 160) } }) }; }
 }
 
+/* ── Nunca un texto vacío a la API (Juan, 8-dic-2026, «Alma no me contestó») ──
+   Un bloque de texto vacío o de solo espacios en la conversación (una nota de voz sin transcripción, un mensaje solo con
+   foto, una respuesta vacía del modelo guardada en el historial) hacía que la API contestara «400 text content blocks must
+   be non-empty» y, como el bloque seguía ahí, fallaba también cada llamada siguiente. Todas las llamadas a Claude pasan por
+   iaMensajes_: aquí se quitan esos bloques una sola vez, para todos. Un mensaje que queda sin nada lleva «…»; el resultado
+   vacío de una herramienta, «(sin resultado)»; el turno final vacío del asistente (relleno) se quita. Check:
+   .github/alma-no-calla.js. */
+var IA_VACIO_ = '…', IA_SIN_RESULTADO_ = '(sin resultado)';
+function iaMsgsLimpios_(messages) {
+  if (!Array.isArray(messages)) return messages;
+  var vacio = function (t) { return !String(t == null ? '' : t).trim(); }, cambio = false;
+  /* → el mismo contenido si no tenía nada vacío; uno nuevo sin los textos vacíos; null si quedó vacío. */
+  var limpiar = function (c) {
+    if (typeof c === 'string') return vacio(c) ? null : c;
+    if (!Array.isArray(c)) return c;
+    var out = [], toco = false;
+    c.forEach(function (b) {
+      if (!b || typeof b !== 'object') { toco = true; return; }
+      if (b.type === 'text' && vacio(b.text)) { toco = true; return; }
+      if (b.type === 'tool_result' && b.content != null) {
+        var cr = limpiar(b.content);
+        if (cr !== b.content) { toco = true; out.push(Object.assign({}, b, { content: cr == null ? IA_SIN_RESULTADO_ : cr })); return; }
+      }
+      out.push(b);
+    });
+    return !toco ? c : out.length ? out : null;
+  };
+  var res = [];
+  messages.forEach(function (m, i) {
+    if (!m || m.content == null) { res.push(m); return; }
+    var c = limpiar(m.content);
+    if (c === m.content) { res.push(m); return; }
+    cambio = true;
+    if (c == null && m.role === 'assistant' && i === messages.length - 1) return;   // el relleno final vacío: fuera
+    res.push({ role: m.role, content: c == null ? IA_VACIO_ : c });
+  });
+  if (cambio) console.warn('iaMsgsLimpios_: quité textos vacíos de la conversación');
+  return cambio ? res : messages;
+}
+
 /* ── La escalera ── cuerpo: el de la API de Claude (con model). opc: { beta, canal }.
    Devuelve un objeto con getResponseCode/getContentText (como UrlFetchApp) y .peldano (1, 2 o 3 = ninguno contestó). */
 function iaMensajes_(cuerpo, opc) {
   opc = opc || {};
+  if (cuerpo && Array.isArray(cuerpo.messages)) { var mL = iaMsgsLimpios_(cuerpo.messages); if (mL !== cuerpo.messages) cuerpo = Object.assign({}, cuerpo, { messages: mL }); }   // nunca un texto vacío (iaMsgsLimpios_)
   var desvio = iaDesviado_(), r1 = null;
   if (!desvio) {
     r1 = iaDirecto_(cuerpo, opc);

@@ -104,7 +104,7 @@ const BORRADOR = 'Borrador listo para Persona (+34 600 000 000):\n\nHola, Person
   const eti = X.temaEtiquetar_('50255550000', 'Borrador listo', r.tema);
   ok(eti === '📍 Mensaje a Persona: Borrador listo', '1 · el 📍 sale del tema elegido: «' + eti + '»');
   ok(c.tema('tmi').ultimo_paso === 'Listo, quedó la limpieza del jueves.' && X.temaHilo_(c.tema('tmi')).length === 0, '1 · Ignacio 1105 no se toca');
-  ok(/waEnviar_\(adm\.wa \|\| adm\.tels\[0\], resp, \{ tema: turno\.clas\.tema \|\| '' \}\)/.test(COD) && /if \(tm\) clas\.tema = tm;/.test(leer('chat.js')),
+  ok(/waEnviar_\(adm\.wa \|\| adm\.tels\[0\], resp, \{ tema: turno\.clas\.tema \|\| '', conversa: true \}\)/.test(COD) && /if \(tm\) clas\.tema = tm;/.test(leer('chat.js')),
     '1 · el WhatsApp a Juan lleva el tema que cerró el turno (temaCerrarTurno_ → clas.tema → waEnviar_)');
 }
 { const c = armar();

@@ -11,6 +11,8 @@
                           y se las pasa por HTTPS. Nunca quedan en GitHub, en el chat ni en el registro.
    · accion «estado»      (llave) Qué proyectos hay, su URL, versión y lo último que pasó. Sin llaves.
    · accion «actualizar_mudador» (llave) Se sube su propio código nuevo (así Juan no lo vuelve a pegar).
+   · accion «guardar_robot» (llave) Guarda la dirección y la llave del robot del Hub (dsBot) para la tarjeta de versiones
+                          (mudVersionesAviso_). Nunca la devuelve ni la escribe en el registro.
    Nunca escribe una llave ni un valor de Propiedad en el registro, salvo la llave nueva en empezar() una sola vez. */
 
 var MUD_API_ = 'https://script.googleapis.com/v1';
@@ -20,6 +22,13 @@ var MUD_REGISTRO_MAX_ = 40;
 var MUD_AVISO_VERSIONES_ = 180;     // Google guarda hasta 200 versiones por proyecto; se avisa con 180 GUARDADAS (no el número de la última:
                                     // ese siempre sube aunque Juan borre las viejas; 3-dic-2026 el aviso decía «208 de 200» sin estar lleno)
 var MUD_PROYECTO_RE_ = /^[a-z][a-z0-9_-]{1,30}$/;
+/* La tarjeta del Centro de mando (Juan, 8-dic-2026: «Sí, el aviso»): el 7-dic el issue #1439 avisó 180 de 200 y nadie lo vio
+   (Juan no mira GitHub); el 8-dic el Hub llegó a 200 y la publicación se trabó. Ahora el aviso es UNA tarjeta para Juan en el
+   Centro de mando de la app (robot del Hub · proyecto_upsert, «espera a Juan»), que se cierra sola cuando ya hay lugar. */
+var MUD_TARJETA_NOMBRE_ = 'Borrar versiones viejas de Apps Script';
+var MUD_TARJETA_AREA_ = 'Spacio AM › Apps Script';
+var MUD_DEJAR_VERSIONES_ = 20;      // las que se dejan al borrar en bloque
+var MUD_ROBOT_RE_ = /^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]+\/exec$/;
 
 /* ── Lo que Juan corre ── */
 function empezar() {
@@ -60,6 +69,7 @@ function doPost(e) {
       if (p.accion === 'publicar') return mudSalida_(mudPublicar_(p));
       if (p.accion === 'estado') return mudSalida_(mudEstadoTodo_());
       if (p.accion === 'actualizar_mudador') return mudSalida_(mudActualizarse_(p));
+      if (p.accion === 'guardar_robot') return mudSalida_(mudGuardarRobot_(p));
       return mudSalida_({ ok: false, error: 'accion_desconocida' });
     } finally { lock.releaseLock(); }
   } catch (err) {
@@ -90,6 +100,8 @@ function mudPublicar_(p) {
 
   if (!creado && st.sha && st.sha === p.sha && st.deploymentId && (st.traido || !st.viejo) && !p.forzar) {
     mudRegistrar_('publicar', nombre, true, 'sin cambios ' + String(p.sha).slice(0, 7));
+    /* Si este proyecto tenía la tarjeta de versiones, se vuelve a contar: así se cierra sola cuando Juan ya borró. */
+    if (mudVersionesLeer_()[nombre]) mudVersionesAviso_(nombre, mudVersionesGuardadas_(st.scriptId), st.scriptId);
     return { ok: true, sin_cambios: true, url: st.url, version: st.version, traido: !!st.traido };
   }
 
@@ -103,7 +115,14 @@ function mudPublicar_(p) {
   }
   mudApi_('put', '/projects/' + st.scriptId + '/content', { files: subir });
   var desc = (String(p.sha || '').slice(0, 7) + ' ' + String(p.mensaje || 'Mudador')).slice(0, 90);
-  var ver = mudApi_('post', '/projects/' + st.scriptId + '/versions', { description: desc }).versionNumber;
+  var ver;
+  try { ver = mudApi_('post', '/projects/' + st.scriptId + '/versions', { description: desc }).versionNumber; }
+  catch (errVer) {
+    /* Lleno (200 de 200): Google no deja crear la versión. Se cuenta igual, para que la tarjeta llegue aunque no publique. */
+    var lleno = mudVersionesGuardadas_(st.scriptId), avLleno = mudVersionesAviso_(nombre, lleno, st.scriptId);
+    mudRegistrar_('publicar', nombre, false, mudTexto_(errVer));
+    return { ok: false, error: mudTexto_(errVer), guardadas: lleno, avisos: avLleno ? [avLleno] : [] };
+  }
   var cfg = { scriptId: st.scriptId, versionNumber: ver, manifestFileName: 'appsscript', description: desc };
   var dep;
   if (st.deploymentId) dep = mudApi_('put', '/projects/' + st.scriptId + '/deployments/' + st.deploymentId, { deploymentConfig: cfg });
@@ -114,8 +133,8 @@ function mudPublicar_(p) {
   st.sha = String(p.sha || '');
   st.publicado = new Date().toISOString();
   mudGuardarEstado_(nombre, st);
-  var avisos = [], guardadas = mudVersionesGuardadas_(st.scriptId);
-  if (guardadas >= MUD_AVISO_VERSIONES_) avisos.push(mudAvisoVersiones_(nombre, guardadas, st.scriptId));
+  var avisos = [], guardadas = mudVersionesGuardadas_(st.scriptId), avVer = mudVersionesAviso_(nombre, guardadas, st.scriptId);
+  if (avVer) avisos.push(avVer);
   if (!st.traido && st.viejo) avisos.push('Falta que Juan corra trasladoTraer en el proyecto nuevo (copia las Propiedades y da los permisos).');
   mudRegistrar_('publicar', nombre, true, (creado ? 'creado, ' : '') + 'versión ' + ver);
   return { ok: true, creado: creado, scriptId: st.scriptId, editar: 'https://script.google.com/d/' + st.scriptId + '/edit',
@@ -270,6 +289,73 @@ function mudAvisoVersiones_(nombre, guardadas, scriptId) {
   return 'Versiones: «' + nombre + '» tiene ' + guardadas + ' de 200 guardadas. Bórralas en el editor: Historial del proyecto → Eliminar en bloque (https://script.google.com/d/' + scriptId + '/edit).';
 }
 
+/* ── El aviso de versiones, en UN solo lugar (pirámide, escalón 1): lo llaman publicar (también cuando Google ya no deja
+   crear la versión), sin_cambios de un proyecto que tenía tarjeta y «estado». Como todo publica por aquí (el workflow
+   «Traslado» y las sesiones de Claude que llaman al Mudador directo), el aviso llega siempre. Devuelve el texto del aviso
+   para el workflow (o '' si hay lugar) y deja UNA tarjeta para Juan en el Centro de mando:
+     · MUD_VERSIONES guarda los proyectos con 180 o más guardadas ({ nombre: { g, id } }); -1 (no se pudo contar) no cambia nada;
+     · con alguno lleno, crea o actualiza la tarjeta «Borrar versiones viejas de Apps Script» (siempre la misma: por su id);
+     · cuando ya no queda ninguno, la cierra sola;
+     · solo llama al robot si la tarjeta cambió (MUD_TARJETA.firma); si el robot falla, lo reintenta la próxima vez.
+   Nunca frena una publicación. ── */
+function mudVersionesAviso_(nombre, guardadas, scriptId) {
+  if (guardadas < 0) return '';
+  var lista = mudVersionesLeer_(), lleno = guardadas >= MUD_AVISO_VERSIONES_;
+  if (lleno) lista[nombre] = { g: guardadas, id: scriptId }; else delete lista[nombre];
+  try { PropertiesService.getScriptProperties().setProperty('MUD_VERSIONES', JSON.stringify(lista)); } catch (e) {}
+  try { mudTarjetaVersiones_(lista); } catch (e) { mudRegistrar_('tarjeta_versiones', nombre, false, mudTexto_(e)); }
+  return lleno ? mudAvisoVersiones_(nombre, guardadas, scriptId) : '';
+}
+function mudVersionesLeer_() {
+  try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('MUD_VERSIONES') || '{}') || {}; } catch (e) { return {}; }
+}
+/* Lo que dice la tarjeta: qué proyecto, cuántas guardadas, el enlace directo al editor y los 3 pasos. */
+function mudTarjetaTexto_(lista) {
+  var nombres = Object.keys(lista).sort(), trabado = nombres.some(function (n) { return lista[n].g >= 200; });
+  var cuales = nombres.map(function (n) { return '«' + n + '» ' + lista[n].g + ' de 200'; }).join(', ');
+  var pasos = '1) Abre el editor (enlace). 2) Historial del proyecto (el reloj de la izquierda). 3) Eliminar versiones en bloque: deja las últimas ' + MUD_DEJAR_VERSIONES_ + '.';
+  return {
+    que_falta: ('Versiones de Apps Script: ' + cuales + (trabado ? ' (la publicación está trabada)' : '') + '. ' + pasos).slice(0, 300),
+    donde: nombres.map(function (n) { return 'https://script.google.com/d/' + lista[n].id + '/edit'; }),
+    nota: ('Google guarda hasta 200 versiones por proyecto y su API no deja borrarlas: se hace en el editor (1 minuto). ' + pasos +
+      ' Esta tarjeta la deja el Mudador al publicar y se cierra sola cuando hay lugar.').slice(0, 600)
+  };
+}
+function mudTarjetaVersiones_(lista) {
+  var sp = PropertiesService.getScriptProperties(), t = {};
+  try { t = JSON.parse(sp.getProperty('MUD_TARJETA') || '{}') || {}; } catch (e) {}
+  var hay = Object.keys(lista).length > 0;
+  if (!hay && !t.abierta) return;   // nada lleno y nada abierto: no hay que llamar a nadie
+  var tx = mudTarjetaTexto_(lista), firma = hay ? tx.que_falta : 'cerrada';
+  if (t.firma === firma) return;    // ya está así
+  var b = hay
+    ? { action: 'proyecto_upsert', nombre: MUD_TARJETA_NOMBRE_, area: MUD_TARJETA_AREA_, esfera: 'Propósito', estado: 'espera a Juan', quien_espera: 'Juan',
+        que_falta: tx.que_falta, donde: tx.donde, donde_reemplazar: true, nota: tx.nota }
+    : { action: 'proyecto_upsert', nombre: MUD_TARJETA_NOMBRE_, area: MUD_TARJETA_AREA_, estado: 'cerrado', quien_espera: '', que_falta: '',
+        nota: 'Ya hay lugar para versiones nuevas: la tarjeta se cerró sola.' };
+  if (t.id) b.id = t.id;
+  var r = mudRobot_(b);
+  if (!r || !r.ok) { mudRegistrar_('tarjeta_versiones', '', false, (r && r.error) || 'el robot no respondió'); return; }
+  sp.setProperty('MUD_TARJETA', JSON.stringify({ id: r.id || t.id || '', firma: firma, abierta: hay }));
+  mudRegistrar_('tarjeta_versiones', '', true, hay ? 'al día' : 'cerrada');
+}
+/* El robot del Hub (dsBot): POST text/plain, como el de las sesiones. Sin dirección o llave guardadas, no hace nada. */
+function mudRobot_(cuerpo) {
+  var c = {};
+  try { c = JSON.parse(PropertiesService.getScriptProperties().getProperty('MUD_ROBOT') || '{}') || {}; } catch (e) {}
+  if (!c.url || !c.token) return { ok: false, error: 'sin robot (accion guardar_robot)' };
+  var res = UrlFetchApp.fetch(c.url, { method: 'post', contentType: 'text/plain', muteHttpExceptions: true, followRedirects: true,
+    payload: JSON.stringify(Object.assign({ dsBot: 1, token: c.token }, cuerpo)) });
+  try { return JSON.parse(res.getContentText()); } catch (e) { return { ok: false, error: 'robot respondió ' + res.getResponseCode() + ' sin JSON' }; }
+}
+function mudGuardarRobot_(p) {
+  var url = String(p.url || ''), token = String(p.token || '');
+  if (!MUD_ROBOT_RE_.test(url) || token.length < 8) return { ok: false, error: 'url o token' };
+  PropertiesService.getScriptProperties().setProperty('MUD_ROBOT', JSON.stringify({ url: url, token: token }));
+  mudRegistrar_('guardar_robot', '', true, '');
+  return { ok: true };
+}
+
 /* ── Estado y registro (sin llaves: el hash de la de un solo uso nunca sale) ── */
 function mudEstado_(nombre) {
   var t = PropertiesService.getScriptProperties().getProperty('MUD_P_' + nombre);
@@ -284,6 +370,7 @@ function mudEstadoTodo_() {
     var s = JSON.parse(todo[k]);
     proyectos[k.slice(6)] = { scriptId: s.scriptId, url: s.url, version: s.version, sha: s.sha, publicado: s.publicado,
       traido: s.traido || false, esperando_traer: !!s.kHash, editar: 'https://script.google.com/d/' + s.scriptId + '/edit', guardadas: mudVersionesGuardadas_(s.scriptId) };
+    mudVersionesAviso_(k.slice(6), proyectos[k.slice(6)].guardadas, s.scriptId);   // «estado» también deja la tarjeta al día
   });
   var reg = [];
   try { reg = JSON.parse(todo.MUD_REGISTRO || '[]'); } catch (e) {}

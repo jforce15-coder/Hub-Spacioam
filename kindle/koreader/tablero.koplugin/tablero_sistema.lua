@@ -56,9 +56,10 @@ end
 function Sistema.udcConfigurado()
     local ok, lfs = pcall(require, "libs/libkoreader-lfs")
     if not ok or not lfs or lfs.attributes(Sistema.UDC, "mode") ~= "directory" then return false end
-    local okd, iter = pcall(lfs.dir, Sistema.UDC)
+    -- lfs.dir devuelve el iterador y la carpeta: el iterador sin la carpeta tumba KOReader (Juan, 9-dic-2026).
+    local okd, iter, carpeta = pcall(lfs.dir, Sistema.UDC)
     if not okd then return false end
-    for n in iter do
+    for n in iter, carpeta do
         if n ~= "." and n ~= ".." then
             local s = leer(Sistema.UDC .. "/" .. n .. "/state")
             if s and s:lower():match("^%s*configured") then return true end
@@ -118,7 +119,8 @@ function Sistema.revisarUsb(app)
     cerrando = true
     local UIManager = require("ui/uimanager")
     local InfoMessage = require("ui/widget/infomessage")
-    UIManager:show(InfoMessage:new{ text = "Conectaste la computadora: guardo lo que leías y cierro el tablero para que el Kindle abra su modo USB. Al desconectar el cable, el tablero vuelve solo.", timeout = Sistema.AVISO_SEG })
+    local Idioma = require("tablero_idioma")
+    UIManager:show(InfoMessage:new{ text = Idioma.t("Conectaste la computadora: guardo lo que leías y cierro el tablero para que el Kindle abra su modo USB. Al desconectar el cable, el tablero vuelve solo."), timeout = Sistema.AVISO_SEG })
     UIManager:scheduleIn(Sistema.AVISO_SEG, function() Sistema.irAlKindle(app, true) end)
     return true
 end

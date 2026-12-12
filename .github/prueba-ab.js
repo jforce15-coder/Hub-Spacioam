@@ -4,7 +4,11 @@
      descripciones hasta que lee una skill;
    · ningún camino puede mandar nada (A sin herramientas; B solo leer_skill y correr_script) y los casos no traen teléfonos ni correos;
    · el juez es ciego: no ve las palabras que delatan el camino y su nota vuelve al camino correcto aunque el orden se sortee;
-   · el tope: con el gasto cerca de PAB_TOPE_USD_ no corre otro par y se cierra con el comparativo; a las 72 h también.
+   · el tope: con el gasto cerca de PAB_TOPE_USD_ no corre otro par y se cierra con el comparativo; a las 72 h también;
+   · camino C, skill ejecutada (Juan, 8-dic-2026: «le quitamos el razonamiento para que solo sea ejecución»): el script corre
+     ANTES del modelo, a lo más 1 llamada y sin herramientas, el system es el SKILL.md fijo (sin nada del pedido) y lleva
+     cache_control (claudeSystem_ de agente.js); si el script ya da la respuesta, solo la llamada corta final que calienta su
+     texto (caminoc.js, la misma función de las rutas reales) y sin cambiar ningún dato.
    node .github/prueba-ab.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -27,6 +31,10 @@ const ctx = { console, JSON, Object, Array, String, Number, Date, RegExp, isNaN,
   cupoPermite_: () => true };
 vm.createContext(ctx);
 vm.runInContext(fs.readFileSync(path.join(DIR, 'pruebaab.js'), 'utf8'), ctx, { filename: 'pruebaab.js' });
+vm.runInContext(fs.readFileSync(path.join(DIR, 'vara.js'), 'utf8'), ctx, { filename: 'vara.js' });   // el veredicto lo da la vara (Decisión 020)
+vm.runInContext(fs.readFileSync(path.join(DIR, 'caminoc.js'), 'utf8'), ctx, { filename: 'caminoc.js' });   // el camino C de las rutas reales (Decisión 022)
+const CALENTAR = vm.runInContext('CAMINOC_CALENTAR_SYSTEM_', ctx), calienta = s => s === CALENTAR;
+const tibio = msgs => ({ usage: { input_tokens: 300, output_tokens: 60 }, content: [{ type: 'text', text: 'Mira: ' + JSON.parse(msgs[0].content).texto }] });
 const T = vm.runInContext('PAB_TAREAS_', ctx);
 
 /* 1 · Los scripts dan lo esperado. */
@@ -82,7 +90,7 @@ const crearHoja = ctx.hojaCrear_; ctx.hojaCrear_ = () => { throw new Error('Spre
 try { ctx.pabRobot_({ accion: 'correr' }); } catch (err) {}
 ctx.hojaCrear_ = crearHoja;
 ok(JSON.parse(props.PRUEBA_AB).pares === 2, 'si la hoja falla después de las llamadas, el gasto del par igual queda contado');
-ok(llamadas.every(l => /^Prueba A\/B · (agente|skill|juez)$/.test(l.opc.funcion)), 'cada llamada queda en el gasto como «Prueba A/B · …»');
+ok(llamadas.every(l => /^Prueba A\/B · (agente|skill|skill ejecutada|skill ejecutada · calentar|juez)$/.test(l.opc.funcion)), 'cada llamada queda en el gasto como «Prueba A/B · …»');
 azar = 0.7; filas.length = 1;
 ctx.pabRobot_({ accion: 'correr' });
 ok(hojas.PRUEBA_AB.filas[1][col('resultado')] === 'perdió' && hojas.PRUEBA_AB.filas[2][col('resultado')] === 'ganó', 'con el orden al revés (X = B), la nota también vuelve a su camino');
@@ -103,13 +111,88 @@ e = JSON.parse(props.PRUEBA_AB); e.fin = new Date(Date.now() - 1000).toISOString
 ctx.pruebaAbHora();
 ok(/72 h/.test(JSON.parse(props.PRUEBA_AB).motivo) && !disparadores.length, 'a las 72 h se cierra sola');
 
-/* 6 · El veredicto. */
-const base = { n: 10, errores_pct: 0, ms_mediana: 10000, costo_prom: 0.02, objetivo_prom: 0.9, juez_prom: 16 };
-const v = (a, b) => ctx.pabVeredicto_(Object.assign({}, base, a), Object.assign({}, base, b));
-ok(/^skill \(mejor/.test(v({}, { juez_prom: 17.5 })), 'veredicto: mejor calidad con skill');
+/* 6 · El veredicto: la vara con puntaje (Decisión 020). */
+const base = { n: 10, errores_pct: 0, ms_mediana: 10000, costo_prom: 0.02, objetivo_prom: 0.9, juez_prom: 16, corregir_pct: 10 };
+const v = (a, b, el) => ctx.pabVeredicto_(Object.assign({}, base, a), Object.assign({}, base, b), el);
+ok(/^skill \(mejor resultado/.test(v({}, { juez_prom: 17.5 })), 'veredicto: mejor resultado con skill');
 ok(/^agente \(mejor/.test(v({}, { objetivo_prom: 0.7 })), 'veredicto: mejor calidad con agente');
-ok(/^skill \(igual/.test(v({}, { costo_prom: 0.015 })), 'veredicto: calidad pareja, skill más barata');
-ok(/^agente \(igual/.test(v({}, { costo_prom: 0.03, ms_mediana: 15000 })), 'veredicto: calidad pareja, agente más barato y rápido');
+ok(/^skill \(resultado parejo/.test(v({}, { costo_prom: 0.012 })), 'veredicto: calidad pareja, skill más barata');
+ok(/^agente \(resultado parejo/.test(v({}, { costo_prom: 0.03, ms_mediana: 15000 })), 'veredicto: calidad pareja, agente más barato y rápido');
+/* resumir_dia con los promedios del comparativo de 112 corridas (el costo, relativo al del agente): muy parejas y la skill cuesta 2,6 veces → cerrada. */
+const RA = { n: 23, errores_pct: 4, ms_mediana: 3898, costo_prom: 1, objetivo_prom: 0.75, juez_prom: 18.2, corregir_pct: 17 };
+const RB = { n: 23, errores_pct: 0, ms_mediana: 5610, costo_prom: 2.608, objetivo_prom: 1, juez_prom: 18.7, corregir_pct: 13 };
+ok(/^cerrada: ¿A o B\? · 86 contra 90,7$/.test(ctx.pabVeredicto_(RA, RB)), 'veredicto: resumir_dia queda cerrada (86 contra 90,7) y se pregunta A o B');
+ok(/^skill \(elegida por Juan\)/.test(ctx.pabVeredicto_(RA, RB, 'B')) && /^agente \(elegido por Juan\)/.test(ctx.pabVeredicto_(RA, RB, 'A')), 'veredicto: con la respuesta del principal, manda su elección');
 ok(v({ n: 2 }, {}) === 'faltan datos', 'veredicto: con menos de 3 corridas, faltan datos');
+
+/* 7 · La hoja sin su fila de títulos (8-dic-2026: la creación se cortó y las 112 corridas quedaron sin títulos): el
+   comparativo igual las cuenta, leyéndolas con los nombres de PAB_CAB_. */
+const conTit = hojas.PRUEBA_AB.filas.slice(), datos = conTit.filter(f => /^par\d/.test(String(f[0])));
+ok(datos.length >= 2, 'hay corridas guardadas para probar la lectura');
+const nA = datos.filter(f => f[5] === 'A').length, nB = datos.filter(f => f[5] === 'B').length;
+let cmp = ctx.pabComparativo_(false);
+ok(cmp.total.A.n === nA && cmp.total.B.n === nB, 'con títulos, el comparativo cuenta todas las corridas');
+hojas.PRUEBA_AB.filas = datos.map(f => f.slice());
+cmp = ctx.pabComparativo_(false);
+ok(cmp.total.A.n === nA && cmp.total.B.n === nB, 'sin la fila de títulos, el comparativo igual cuenta todas las corridas');
+hojas.PRUEBA_AB.filas = conTit;
+
+/* 8 · Camino C · skill ejecutada. */
+const orden = [];
+T.forEach(t => {
+  const sc = t.script; t.script = x => { orden.push('script'); return sc(x); };
+  t.casos.forEach(c => {
+    orden.length = 0;
+    const antesC = llamadas.length;
+    const g = guion;
+    guion = (system, msgs) => { orden.push('modelo'); return calienta(system) ? tibio(msgs) : { usage: uso, content: [{ type: 'text', text: JSON.stringify({ idioma: 'es', borrador: 'x', temas_sin_dato: [] }) }] }; };
+    const r = ctx.pabCamino_('C', t, c), mias = llamadas.slice(antesC);
+    guion = g;
+    ok(mias.length <= 1 && r.turnos === mias.length, t.id + ' ' + c.id + ': C hace a lo más 1 llamada (' + mias.length + ')');
+    ok(orden[0] === 'script', t.id + ' ' + c.id + ': en C el script corre antes del modelo');
+    if (t.completa) {
+      ok(mias.length === 1 && calienta(mias[0].system) && mias[0].opc.funcion === 'Prueba A/B · skill ejecutada · calentar' && r.json && (!t.objetivo || t.objetivo(r.json, c.esperado) === 1),
+        t.id + ' ' + c.id + ': el script da la respuesta completa y solo la llamada corta final la calienta');
+      ok(r.calentado && /^Mira: /.test(r.json[t.campo]) && JSON.parse(mias[0].msgs[0].content).texto === t.completa(t.script(c.entrada), c.entrada)[t.campo],
+        t.id + ' ' + c.id + ': la llamada corta final recibe el texto de la plantilla (' + t.campo + ') y su versión cálida queda en la respuesta');
+      return;
+    }
+    mias.forEach(l => {
+      ok(!l.tools.length, t.id + ' ' + c.id + ': C no lleva herramientas (no hay nada que descubrir)');
+      ok(l.system === ctx.pabSkillMd_(t, true) && l.system.indexOf(JSON.stringify(c.entrada).slice(1, 40)) < 0, t.id + ' ' + c.id + ': el system de C es el SKILL.md fijo, sin nada del pedido');
+      ok(l.msgs.length === 1 && JSON.parse(l.msgs[0].content).resultado_script, t.id + ' ' + c.id + ': el resultado del script va en el mensaje');
+    });
+  });
+  t.script = sc;
+});
+/* El bloque fijo va con cache_control: se usa el claudeSystem_ real de agente.js. */
+const ag = fs.readFileSync(path.join(DIR, 'agente.js'), 'utf8'), iS = ag.indexOf('function claudeSystem_('), fS = ag.indexOf('\n}\n', iS);
+const cs = new vm.Script('var AG_CORTE_CACHE_ = "\\n\\n═══ ESTE TURNO ═══";' + ag.slice(iS, fS + 3) + ';claudeSystem_');
+const claudeSystem = cs.runInNewContext({});
+const bloques = claudeSystem(ctx.pabSkillMd_(T[4], true));
+ok(iS > 0 && bloques.length === 1 && bloques[0].cache_control && bloques[0].cache_control.type === 'ephemeral' && bloques[0].text === ctx.pabSkillMd_(T[4], true), 'el SKILL.md de C llega al modelo como un bloque con cache_control');
+ok(T.every(t => ctx.pabSkillMd_(t, true) === ctx.pabSkillMd_(t, true) && !/correr_script/.test(ctx.pabSkillMd_(t, true)) && t.reglas.every(r => ctx.pabSkillMd_(t, true).indexOf(r) >= 0)), 'el SKILL.md de C tiene las mismas reglas y no manda a correr el script');
+/* Una tanda A contra C: filas con camino C, la nota del juez vuelve a C, el gasto suma y respeta el tope. */
+hojas.PRUEBA_AB.filas = [hojas.PRUEBA_AB.filas[0]];
+guion = (system, msgs, tools) => {
+  if (calienta(system)) return tibio(msgs);
+  if (/Juez de calidad/.test(system)) return { usage: uso, content: [{ type: 'text', text: '{"X":{"correcto":5,"completo":5,"claro":5,"listo":5,"corregir":false},"Y":{"correcto":3,"completo":3,"claro":3,"listo":3,"corregir":true},"mejor":"Y","porque":"y"}' }] };
+  return { usage: uso, content: [{ type: 'text', text: '{"tipo":"busqueda","urgente":false,"razon":"x"}' }] };
+};
+azar = 0.3;   // X = A
+let gas0 = JSON.parse(props.PRUEBA_AB).gasto_usd;
+r = ctx.pabRobot_({ accion: 'tanda', tarea: 'clasificar_solicitud', caminos: ['A', 'C'], casos: 2 });
+const fz = hojas.PRUEBA_AB.filas.slice(1);
+ok(r.ok && r.pares.length === 2 && fz.length === 4 && fz.filter(f => f[col('camino')] === 'C').length === 2, 'tanda: deja filas del camino C');
+ok(fz.filter(f => f[col('camino')] === 'C').every(f => f[col('resultado')] === 'ganó' && f[col('juez_total')] === 12 && f[col('objetivo')] === 1 && f[col('turnos')] === 1),
+  'tanda: la nota del juez vuelve a C y C acierta con solo la llamada corta final');
+ok(r.pares.every(p => p.C && p.C.llamadas === 1 && p.C.calentado && p.C.por_turno.length === 1 && p.A.por_turno.length === 1), 'tanda: devuelve las llamadas y los tokens por llamada de cada camino');
+ok(JSON.parse(props.PRUEBA_AB).gasto_usd > gas0, 'tanda: su gasto suma al de la prueba');
+cmp = ctx.pabComparativo_(false);
+ok(cmp.total.C.n === 2 && cmp.por_tarea[0].C.n === 2, 'el comparativo cuenta el camino C aparte');
+e = JSON.parse(props.PRUEBA_AB); e.gasto_usd = vm.runInContext('PAB_TOPE_USD_', ctx); props.PRUEBA_AB = JSON.stringify(e);
+const antesT = llamadas.length; r = ctx.pabRobot_({ accion: 'tanda', tarea: 'borrador_respuesta', caminos: ['A', 'C'], casos: 3 });
+ok(r.tope && !r.pares.length && llamadas.length === antesT, 'tanda: en el tope no llama a nadie');
+ok(/^llegó|^tarea/.test(ctx.pabRobot_({ accion: 'tanda', tarea: 'no_existe' }).error), 'tanda: una tarea que no existe se rechaza');
 
 process.exit(fallo);

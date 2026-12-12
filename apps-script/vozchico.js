@@ -132,11 +132,24 @@ function vozChicoHuella_(paq) {
 function vozChicoEmpujar_(forzar) {
   if (!vozChicoListo_()) return { ok: false, error: 'sin enlazar' };
   var c = CacheService.getScriptCache(), paq = vozChicoPaquete_(), h = vozChicoHuella_(paq);
-  if (!forzar && h === c.get('vc_huella') && Date.now() - Number(c.get('vc_ult') || 0) < VOZ_CHICO_CADA_MIN_ * 60000) return { ok: true, sin_cambios: true };
+  if (!forzar && h === c.get('vc_huella') && Date.now() - Number(c.get('vc_ult') || 0) < VOZ_CHICO_CADA_MIN_ * 60000) return vozChicoTibio_(c);
   var t0 = Date.now(), r = vozChicoPost_({ chico: 'paquete', paquete: paq }), ms = Date.now() - t0;
   if (r.ok) { try { c.put('vc_huella', h, 21600); c.put('vc_ult', String(Date.now()), 21600); } catch (e) {} vozChicoCola_(r); }
   vozChicoAnotar_({ ok: !!r.ok, ms: ms, error: r.error || '', v: r.v || 0, cola: (r.cola || []).length });
   return { ok: !!r.ok, ms: ms, error: r.error, v: r.v, cola: (r.cola || []).length };
+}
+/* Sin cambios que mandar: con la app de Alma abierta (vc_app_abierta, la ficha de antemano en voz.js) un GET liviano cada
+   VOZ_CHICO_PING_MIN_ para que el chico no se enfríe. Guardia 7-dic-2026 (pc1796658549005): entre empujes (10 min) el chico
+   se enfriaba y el primer turno pasaba de 3 s («Hub chico: no contestó en 3 s; sigue el Hub»). */
+var VOZ_CHICO_PING_MIN_ = 4;
+function vozChicoTibio_(c) {
+  var out = { ok: true, sin_cambios: true };
+  if (!c.get('vc_app_abierta') || Date.now() - Number(c.get('vc_ping') || 0) <= VOZ_CHICO_PING_MIN_ * 60000) return out;
+  var t0 = Date.now();
+  try { uf_(vozChicoProp_('VOZ_CHICO_URL'), { method: 'get', muteHttpExceptions: true, followRedirects: true }, 'Voz'); } catch (e) {}
+  try { c.put('vc_ping', String(Date.now()), 600); } catch (e) {}
+  out.ping = Date.now() - t0;
+  return out;
 }
 function vozChicoPost_(cuerpo) {
   cuerpo.secreto = vozChicoProp_('VOZ_CHICO_SECRETO');

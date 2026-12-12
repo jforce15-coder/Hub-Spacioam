@@ -29,6 +29,7 @@ Lo marcado «-- PROBAR EN EL KINDLE» no se pudo confirmar leyendo el código de
 local Comun = require("tablero_comun")
 local Red = require("tablero_red")
 local Lectura = require("tablero_lectura")
+local Idioma = require("tablero_idioma")
 
 local Guardada = {}
 Guardada.MAPA_CADA = 3 * 3600        -- cada cuánto se pregunta el mapa (una edición nueva llega el sábado)
@@ -228,11 +229,11 @@ function Guardada.antes(p, como)
 end
 --- La línea de «sin internet» para un nav que no está guardado.
 function Guardada.textoSinRed(nav)
-    if tostring(nav or ""):match("^q") then return "Necesita internet: buscar en las ediciones se hace con wifi." end
-    if tostring(nav or ""):match("^mt") then return "Necesita internet: elegir Mis temas se hace con wifi." end
+    if tostring(nav or ""):match("^q") then return Idioma.t("Necesita internet: buscar en las ediciones se hace con wifi.") end
+    if tostring(nav or ""):match("^mt") then return Idioma.t("Necesita internet: elegir Mis temas se hace con wifi.") end
     local c = Guardada.canon(Guardada.mapa(), nav)
-    if c and c.completo and c.anterior then return "Necesita internet: el artículo completo de una edición anterior se lee con wifi." end
-    return "Necesita internet: esta página todavía no está guardada en el Kindle."
+    if c and c.completo and c.anterior then return Idioma.t("Necesita internet: el artículo completo de una edición anterior se lee con wifi.") end
+    return Idioma.t("Necesita internet: esta página todavía no está guardada en el Kindle.")
 end
 --- La página que se ve sigue siendo la Lectura de antes: el nav vuelve a ella (lo que no abrió no queda pedido).
 function Guardada.volver(p)
@@ -653,11 +654,11 @@ function Guardada.textoAviso(p)
             if not hay then return nil end
             g.listas[c.ed.v] = true
         end
-        return "Guardada (sin los textos completos)"
+        return Idioma.t("Guardada (sin los textos completos)")
     end
-    if g.hechas >= g.total then return "Guardada para leer sin internet" end
-    if g.pausa == "red" then return "Sin wifi: " .. g.hechas .. " de " .. g.total .. " guardadas" end
-    return "Bajando " .. g.hechas .. " de " .. g.total .. "…"
+    if g.hechas >= g.total then return Idioma.t("Guardada para leer sin internet") end
+    if g.pausa == "red" then return Idioma.t("Sin wifi: {n} de {total} guardadas", { n = g.hechas, total = g.total }) end
+    return Idioma.t("Bajando {n} de {total}…", { n = g.hechas, total = g.total })
 end
 --- Pinta el aviso en la zona «guardada» (lo llama Pantalla:paintTo).
 function Guardada.pintar(p, bb)
@@ -692,12 +693,12 @@ end
 function Guardada.tocar(p, z)
     p:pulsar(z)
     local g = Guardada.actual
-    if not g then return p:notar("Todavía no se guardó la Lectura: empieza sola cuando hay wifi.") end
-    local mb = Guardada.bytes and (" Ocupa " .. math.max(1, math.floor(Guardada.bytes / 1048576 + 0.5)) .. " MB.") or ""
+    if not g then return p:notar(Idioma.t("Todavía no se guardó la Lectura: empieza sola cuando hay wifi.")) end
+    local mb = Guardada.bytes and (" " .. Idioma.t("Ocupa {n} MB.", { n = math.max(1, math.floor(Guardada.bytes / 1048576 + 0.5)) })) or ""
     if g.hechas >= g.total then
-        return p:notar("Esta semana está guardada entera" .. (g.anteriores > 0 and (" y " .. g.anteriores .. " anteriores sin los textos completos.") or ".") .. mb, 6)
+        return p:notar((g.anteriores > 0 and Idioma.t("Esta semana está guardada entera y {n} anteriores sin los textos completos.", { n = g.anteriores }) or Idioma.t("Esta semana está guardada entera.")) .. mb, 6)
     end
-    p:notar("Guardadas " .. g.hechas .. " de " .. g.total .. " (páginas y fotos de esta semana). Sigue sola con wifi y para cuando tocas algo.", 6)
+    p:notar(Idioma.t("Guardadas {n} de {total} (páginas y fotos de esta semana). Sigue sola con wifi y para cuando tocas algo.", { n = g.hechas, total = g.total }), 6)
 end
 
 return Guardada

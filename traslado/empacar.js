@@ -2,8 +2,11 @@
    pone en el archivo de salida; nunca la imprime.
      node traslado/empacar.js publicar <proyecto> <carpeta con el código> <sha> <salida.json> [crear]
      node traslado/empacar.js mudador  <sha> <salida.json>          (el Mudador se sube a sí mismo: traslado/)
-     node traslado/empacar.js estado   <salida.json> */
+     node traslado/empacar.js estado   <salida.json>
+   Al publicar, el código va compactado (compactar.js: sin comentarios ni sangría, con los saltos de línea en su lugar).
+   Decisión 021 (docs/decisiones/021-codigo-compactado.md). */
 const fs = require('fs'), path = require('path');
+const { compactarArchivos } = require('./compactar.js');   // sin comentarios ni sangría: Google carga menos bytes en cada ejecución (8-dic-2026)
 
 function archivos(dir) {
   const out = [];
@@ -33,17 +36,19 @@ function armar(argv, env) {
     const [, proyecto, dir, sha, salida, crear] = argv;
     const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'proyectos.json'), 'utf8'))[proyecto];
     if (!cfg || proyecto.startsWith('_')) throw new Error('Proyecto desconocido: ' + proyecto);
-    return { salida, cuerpo: { llave, accion: 'publicar', proyecto, titulo: cfg.titulo, viejo: cfg.viejo, copiar: cfg.copiar,
-      excluir: cfg.excluir, al_traer: cfg.al_traer, sha, mensaje: env.MENSAJE || '', crear: crear === 'true', archivos: archivos(dir) } };
+    const c = compactarArchivos(archivos(dir));
+    return { salida, detalle: c.detalle, cuerpo: { llave, accion: 'publicar', proyecto, titulo: cfg.titulo, viejo: cfg.viejo, copiar: cfg.copiar,
+      excluir: cfg.excluir, al_traer: cfg.al_traer, sha, mensaje: env.MENSAJE || '', crear: crear === 'true', archivos: c.archivos } };
   }
   throw new Error('Acción desconocida: ' + accion);
 }
 
 if (require.main === module) {
   try {
-    const { salida, cuerpo } = armar(process.argv.slice(2), process.env);
+    const { salida, cuerpo, detalle } = armar(process.argv.slice(2), process.env);
     fs.writeFileSync(salida, JSON.stringify(cuerpo), { mode: 0o600 });
-    console.log('Pedido listo: ' + cuerpo.accion + (cuerpo.archivos ? ' · ' + cuerpo.archivos.length + ' archivos' : ''));
+    console.log('Pedido listo: ' + cuerpo.accion + (cuerpo.archivos ? ' · ' + cuerpo.archivos.length + ' archivos' : '') +
+      (detalle ? ' · ' + detalle.compactados + ' compactados' + (detalle.tal_cual.length ? ' · tal cual: ' + detalle.tal_cual.join(', ') : '') : ''));
   } catch (e) { console.log('::error::' + e.message); process.exit(1); }
 }
 module.exports = { armar, archivos };

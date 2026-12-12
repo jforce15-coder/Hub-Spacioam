@@ -37,7 +37,11 @@ var KR_ARCHIVO_POR_ = 3;   // ediciones por página del archivo (lecturaMapa_ cu
 /* Cuántas letras caben en un renglón de ese ancho con Lora de ese tamaño (con un texto típico en español). */
 function krLetras_(p, ancho, s) { var m = 'Una reseña dura duele, pero la respuesta no es para quien la escribió'; return ancho / (p.w(m, 'lora', s) / m.length); }
 function kmChevron_(p, cx, cy, r, c, sig) { var s = sig ? 1 : -1; p.linea(cx - s * r * 0.5, cy - r, cx + s * r * 0.5, cy, r * 0.42, c); p.linea(cx + s * r * 0.5, cy, cx - s * r * 0.5, cy + r, r * 0.42, c); }
-function kmLecturaFecha_(t, corta) { if (!t) return ''; var f = kpEn_(t, 'Europe/Madrid'); return f.dia + (corta ? ' ' + KP_MESES_[f.mes - 1].slice(0, 3) : ' de ' + KP_MESES_[f.mes - 1]); }
+function kmLecturaFecha_(t, corta, x) {   // x: el pincel (su idioma): «9 dic» / «9 de diciembre» o «Dec 9» / «December 9»
+  if (!t) return ''; var f = kpEn_(t, 'Europe/Madrid'), mes = kivMes_(x, f.mes);
+  if (kivEn_(x)) return (corta ? mes.slice(0, 3) : mes) + ' ' + f.dia;
+  return f.dia + (corta ? ' ' + mes.slice(0, 3) : ' de ' + mes);
+}
 
 /* ── Piezas ── */
 /* Las palabras de un texto (ya con las letras que la fuente tiene). */
@@ -122,11 +126,13 @@ function krCapitular_(p, palabras) {
   return p.w(c, 'serif', 94) + 10;
 }
 
+/* El pie de la foto: «Foto: la fuente» o «Imagen del video: la fuente» (en el idioma del pincel). */
+function krPieFoto_(p, q) { return q.video ? kiT_(p, 'Imagen del video: {f}', { f: q.fuente || kiT_(p, 'de la fuente') }) : kiT_(p, 'Foto: {f}', { f: q.fuente || kiT_(p, 'de la fuente') }); }
 /* Las páginas de un tema: cada pieza empieza en página nueva con su maqueta (A, B o sin foto) y lo que no cabe sigue.
    Cada página es { j (la pieza), dibujar(L) }. Primero se reparte todo (para saber cuántas son) y se dibuja solo una. */
 function krPaginas_(p, v) {
-  var t = v.tema, pags = [], kicker = (v.completo ? 'Texto completo · ' : '') + t.nombre + (v.pre ? ' · Nº ' + v.ed.n : '');
-  var vol = v.volver || ['Temas', v.pre || 'temas'];   // «‹ Temas» o, en el texto completo, «‹ Volver» al resumen
+  var t = v.tema, pags = [], kicker = (v.completo ? kiT_(p, 'Texto completo · ') : '') + t.nombre + (v.pre ? ' · ' + kiT_(p, 'Nº {n}', { n: v.ed.n }) : '');
+  var vol = v.volver || [kiT_(p, 'Temas'), v.pre || 'temas'];   // «‹ Temas» o, en el texto completo, «‹ Volver» al resumen
   var fotoDe = function (q) { return q.fw ? [v.ed.version, q.t, q.p] : null; };
   var arriba = function (L, x0, x1) { krVolver_(L, x0, vol[0], vol[1]); krEtiqueta_(L.p, x1, 45, kicker, 13, 34, 'rm', x1 - x0 - 200); L.p.caja(x0, 86, x1, 87.5, 0, 17); };
   /* Una columna de texto que sigue: renglones ya cortados, desde y. */
@@ -136,7 +142,7 @@ function krPaginas_(p, v) {
     while (resto.length) {
       var r = krFluir_(p, resto, 'lora', 20, function () { return W; }, max);
       if (!r.lineas.length) break;
-      (function (lineas) { pags.push({ j: q.p, dibujar: function (L) { arriba(L, KR_M0_, KR_M1_); L.p.t(X, 128, L.p.corta('Sigue · ' + q.titulo, 'lorai', 16, W), 'lorai', 16, 68, 'ls'); columna(L, lineas, X, y0, 'lora', 20, lh); } }); })(r.lineas);
+      (function (lineas) { pags.push({ j: q.p, dibujar: function (L) { arriba(L, KR_M0_, KR_M1_); L.p.t(X, 128, L.p.corta(kiT_(L.p, 'Sigue · {t}', { t: q.titulo }), 'lorai', 16, W), 'lorai', 16, 68, 'ls'); columna(L, lineas, X, y0, 'lora', 20, lh); } }); })(r.lineas);
       resto = r.resto;
     }
   };
@@ -145,7 +151,7 @@ function krPaginas_(p, v) {
     while (resto.length) {
       var c1 = krFluir_(p, resto, 'lora', s, ancho, max), c2 = krFluir_(p, c1.resto, 'lora', s, ancho, max);
       if (!c1.lineas.length) break;
-      (function (l1, l2) { pags.push({ j: q.p, dibujar: function (L) { arriba(L, KR_M0_, KR_M1_); L.p.t(KR_M0_, 128, L.p.corta('Sigue · ' + q.titulo, 'lorai', 16, 840), 'lorai', 16, 68, 'ls'); columna(L, l1, KR_M0_, y0, 'lora', s, lh); columna(L, l2, KR_M1_ - colW, y0, 'lora', s, lh); } }); })(c1.lineas, c2.lineas);
+      (function (l1, l2) { pags.push({ j: q.p, dibujar: function (L) { arriba(L, KR_M0_, KR_M1_); L.p.t(KR_M0_, 128, L.p.corta(kiT_(L.p, 'Sigue · {t}', { t: q.titulo }), 'lorai', 16, 840), 'lorai', 16, 68, 'ls'); columna(L, l1, KR_M0_, y0, 'lora', s, lh); columna(L, l2, KR_M1_ - colW, y0, 'lora', s, lh); } }); })(c1.lineas, c2.lineas);
       resto = c2.resto;
     }
   };
@@ -163,7 +169,7 @@ function krPaginas_(p, v) {
     return { resto: c2.resto, pag: { j: q.p, dibujar: function (L) {
       var P = L.p; arriba(L, KR_M0_, KR_M1_);
       krFoto_(L, fotoDe(q), KR_M0_, 102, KR_M1_, 102 + hF);
-      P.t(KR_M0_, 122 + hF, P.corta((q.video ? 'Imagen del video: ' : 'Foto: ') + (q.fuente || 'de la fuente'), 'lorai', 13, 840), 'lorai', 13, 68, 'ls');
+      P.t(KR_M0_, 122 + hF, P.corta(krPieFoto_(P, q), 'lorai', 13, 840), 'lorai', 13, 68, 'ls');
       columna(L, tit, KR_M0_, yT, 'serif', 38, 40);
       P.t(KR_M0_, yM, P.corta(meta, 'medio', 14, 840), 'medio', 14, 68, 'ls');
       columna(L, dek, KR_M0_, yD, 'lorai', 19, 26, 34);
@@ -174,7 +180,7 @@ function krPaginas_(p, v) {
   };
   var maquetaB = function (q, palabras, meta, c, ratio) {
     var hf = Math.max(380, Math.min(560, Math.round(380 / ratio))), XR = 556, WR = 420, cs = [20, 19, 19][c], cl = [29, 28, 27][c];
-    var pie = krLineas_(p, (q.video ? 'Imagen del video: ' : 'Foto: ') + (q.fuente || 'de la fuente'), 'lorai', 13, 380, 2);
+    var pie = krLineas_(p, krPieFoto_(p, q), 'lorai', 13, 380, 2);
     var titB = krLineas_(p, q.titulo, 'serif', 40, WR, 3), yTB = 160, yDB = yTB + (titB.length - 1) * 44 + 40;
     var dekB = q.bajada ? krLineas_(p, q.bajada, 'lorai', 20, WR, 3) : [], yR = (dekB.length ? yDB + (dekB.length - 1) * 28 : yTB + (titB.length - 1) * 44) + 24;
     var ybB = yR + 38, maxB = Math.max(1, Math.floor((620 - ybB) / cl) + 1), cB = krFluir_(p, palabras, 'lora', cs, function () { return WR; }, maxB);
@@ -188,7 +194,7 @@ function krPaginas_(p, v) {
       columna(L, dekB, XR, yDB, 'lorai', 20, 28, 34);
       P.caja(XR, yR, XR + 40, yR + 1.5, 0, 17);
       columna(L, cB.lineas, XR, ybB, 'lora', cs, cl);
-      P.t(XR, 650, P.corta([q.fuente, q.video ? 'Video en YouTube' : '', kmLecturaFecha_(q.fecha, true)].filter(Boolean).join(' · '), 'medio', 13, WR), 'medio', 13, 68, 'ls');
+      P.t(XR, 650, P.corta([q.fuente, q.video ? kiT_(P, 'Video en YouTube') : '', kmLecturaFecha_(q.fecha, true, P)].filter(Boolean).join(' · '), 'medio', 13, WR), 'medio', 13, 68, 'ls');
     } } };
   };
   var maquetaN = function (q, palabras, meta, c) {
@@ -205,15 +211,15 @@ function krPaginas_(p, v) {
     } } };
   };
   t.piezas.forEach(function (q) {
-    var palabras = !v.completo ? krPalabras_(q.resumen) : q.texto ? krTokens_(q.texto) : krPalabras_('No se pudo traer el texto completo de esta pieza. Con «‹ Volver» sigues en su resumen.');
-    var meta = [q.fuente, q.video ? 'Video en YouTube' : '', kmLecturaFecha_(q.fecha)].filter(Boolean).join(' · ');   // Ronda 10: un video (sin enlace)
+    var palabras = !v.completo ? krPalabras_(q.resumen) : q.texto ? krTokens_(q.texto) : krPalabras_(kiT_(p, 'No se pudo traer el texto completo de esta pieza. Con «‹ Volver» sigues en su resumen.'));
+    var meta = [q.fuente, q.video ? kiT_(p, 'Video en YouTube') : '', kmLecturaFecha_(q.fecha, false, p)].filter(Boolean).join(' · ');   // Ronda 10: un video (sin enlace)
     var ratio = q.fw && q.fh ? q.fw / q.fh : 0, maqueta = ratio >= 1.15 ? maquetaA : ratio > 0 ? maquetaB : maquetaN;   // A horizontal, B vertical o cuadrada, sin foto
     var m = maqueta(q, palabras, meta, 0, ratio);
     for (var c = 1; c <= 2 && m.resto.length && m.resto.length <= 30; c++) { var m2 = maqueta(q, palabras, meta, c, ratio); if (!m2.resto.length) { m = m2; break; } }
     pags.push(m.pag);
     seguir(q, m.resto);
   });
-  if (!pags.length) pags.push({ j: -1, dibujar: function (L) { arriba(L, KR_M0_, KR_M1_); L.p.t(260, 240, 'Esta semana no hubo nada nuevo en sus fuentes.', 'serif', 34, 68, 'ls'); } });
+  if (!pags.length) pags.push({ j: -1, dibujar: function (L) { arriba(L, KR_M0_, KR_M1_); L.p.t(260, 240, kiT_(L.p, 'Esta semana no hubo nada nuevo en sus fuentes.'), 'serif', 34, 68, 'ls'); } });
   return pags;
 }
 function kmLecturaTema_(L, v) {
@@ -222,7 +228,7 @@ function kmLecturaTema_(L, v) {
   pags[pag].dibujar(L);
   var z = v.pre + 't' + t.i + 'p', b = pags[pag].b, x0 = b ? 556 : KR_M0_, ult = pag >= n - 1;
   var sig = !ult ? z + (pag + 1) : t.siguiente >= 0 ? v.pre + 't' + t.siguiente : '';
-  krPie_(L, x0, KR_M1_, b ? (pag + 1) + ' de ' + n : (pag + 1) + ' / ' + n, pag > 0 ? z + (pag - 1) : '', sig, ult ? (t.siguiente >= 0 ? 'Siguiente tema' : 'Fin de la Lectura') : '', b);
+  krPie_(L, x0, KR_M1_, b ? kiT_(p, '{a} de {n}', { a: pag + 1, n: n }) : (pag + 1) + ' / ' + n, pag > 0 ? z + (pag - 1) : '', sig, ult ? (t.siguiente >= 0 ? kiT_(p, 'Siguiente tema') : kiT_(p, 'Fin de la Lectura')) : '', b);
   var q = t.piezas.filter(function (x) { return x.p === pags[pag].j; })[0];
   if (q) krLeerCompleto_(L, q, v.pre + 't' + t.i + 'k' + q.p + 'c0', b);
   return L;
@@ -230,38 +236,39 @@ function kmLecturaTema_(L, v) {
 /* «Leer completo ›» al pie (en B, bajo la foto), con su zona de 90 px o más; sin texto completo, una línea que lo dice. */
 function krLeerCompleto_(L, q, zona, b) {
   var p = L.p, x = b ? KR_M0_ : KR_M0_ + 120, y = b ? 718 : KR_PIE_;
-  if (!q.completo) { p.t(x, y, p.corta('Sin texto completo: queda el resumen', 'lorai', 15, 260), 'lorai', 15, 119, 'lm'); return; }
-  var w = p.w('Leer completo', 'semi', 18) + 18 * 0.75;
-  krEnlace_(p, x + w, y, 'Leer completo', 18, 17);
+  if (!q.completo) { p.t(x, y, p.corta(kiT_(p, 'Sin texto completo: queda el resumen'), 'lorai', 15, 260), 'lorai', 15, 119, 'lm'); return; }
+  var leer = kiT_(p, 'Leer completo'), w = p.w(leer, 'semi', 18) + 18 * 0.75;
+  krEnlace_(p, x + w, y, leer, 18, 17);
   p.caja(x, y + 14, x + w - 16, y + 15.5, 0, 119);
   p.zona(zona, x - 10, b ? 668 : 650, x + w + 24, KT_H_);
 }
 /* El texto completo de una pieza (nav t<n>k<m>c<p>): la misma maqueta que su página y, después, a 2 columnas. */
 function kmLecturaCompleto_(L, v) {
   var q = v.pieza, i = v.tema.i, vuelve = v.pre + 't' + i + 'k' + q.p;
-  var pags = krPaginas_(L.p, { tema: { nombre: v.tema.nombre, piezas: [q] }, ed: v.ed, pre: v.pre, completo: true, volver: ['Volver', vuelve] });
+  var pags = krPaginas_(L.p, { tema: { nombre: v.tema.nombre, piezas: [q] }, ed: v.ed, pre: v.pre, completo: true, volver: [kiT_(L.p, 'Volver'), vuelve] });
   var n = pags.length, pag = Math.min(Math.max(0, v.pagina || 0), n - 1), b = pags[pag].b, z = vuelve + 'c', ult = pag >= n - 1;
   pags[pag].dibujar(L);
-  krPie_(L, b ? 556 : KR_M0_, KR_M1_, b ? (pag + 1) + ' de ' + n : (pag + 1) + ' / ' + n, pag > 0 ? z + (pag - 1) : '', !ult ? z + (pag + 1) : '', ult ? 'Fin del artículo' : '', b);
+  krPie_(L, b ? 556 : KR_M0_, KR_M1_, b ? kiT_(L.p, '{a} de {n}', { a: pag + 1, n: n }) : (pag + 1) + ' / ' + n, pag > 0 ? z + (pag - 1) : '', !ult ? z + (pag + 1) : '', ult ? kiT_(L.p, 'Fin del artículo') : '', b);
   return L;
 }
 
 /* ── El índice (C) ── */
 function kmLecturaIndice_(L, v) {
   var p = L.p, ed = v.ed, M0 = 128, M1 = 984;
-  p.t(M0, 84, 'LECTURA', 'serif', 76, 17, 'ls');
-  p.t(M1, 38, 'Nº ' + ed.n + ' · ' + ed.piezas + (ed.piezas === 1 ? ' pieza' : ' piezas'), 'negra', 15, 17, 'rs');
+  var titulo = kiT_(p, 'LECTURA'), cuenta = kiT_(p, 'Nº {n}', { n: ed.n }) + ' · ' + (ed.piezas === 1 ? kiT_(p, '{n} pieza', { n: ed.piezas }) : kiT_(p, '{n} piezas', { n: ed.piezas }));
+  p.t(M0, 84, titulo, 'serif', 76, 17, 'ls');
+  p.t(M1, 38, cuenta, 'negra', 15, 17, 'rs');
   p.t(M1, 63, ed.rangoLargo, 'medio', 15, 51, 'rs');
-  var wl = krEnlace_(p, M1, 85, 'Abrir en KOReader', 15, 17);
+  var wl = krEnlace_(p, M1, 85, kiT_(p, 'Abrir en KOReader'), 15, 17);
   p.caja(M1 - wl, 94, M1 - 16, 95, 0, 119);
   p.zona('abrir', M1 - wl - 24, 14, KT_W_, 104);
   /* Ronda 10: «Mis temas ›», igual de chico, a su izquierda (su zona no toca la de «Abrir»). */
-  var xm = M1 - wl - 40, wm = krEnlace_(p, xm, 85, 'Mis temas', 15, 17);
+  var xm = M1 - wl - 40, wm = krEnlace_(p, xm, 85, kiT_(p, 'Mis temas'), 15, 17);
   p.caja(xm - wm, 94, xm - 16, 95, 0, 119);
   p.zona('mt', xm - wm - 20, 14, xm + 14, 104);
   /* Ronda 9 · Lectura sin internet: el hueco del aviso del Kindle («Guardada para leer sin internet» o «Bajando 34 de
      120…»), entre «LECTURA» y lo de la derecha; el Kindle lo escribe ahí (tablero_guardada.lua). */
-  var gx0 = M0 + p.w('LECTURA', 'serif', 76) + 28, gx1 = Math.min(xm - wm - 20, M1 - Math.max(p.w('Nº ' + ed.n + ' · ' + ed.piezas + ' piezas', 'negra', 15), p.w(ed.rangoLargo, 'medio', 15))) - 16;
+  var gx0 = M0 + p.w(titulo, 'serif', 76) + 28, gx1 = Math.min(xm - wm - 20, M1 - Math.max(p.w(kiT_(p, 'Nº {n}', { n: ed.n }) + ' · ' + kiT_(p, '{n} piezas', { n: ed.piezas }), 'negra', 15), p.w(ed.rangoLargo, 'medio', 15))) - 16;
   if (gx1 - gx0 >= 160) p.zona('guardada', gx0, 14, gx1, 104);
   p.caja(M0, 102, M1, 104, 0, 17); p.caja(M0, 107, M1, 108, 0, 17);
   /* La nota destacada (rota cada 3 h) */
@@ -275,41 +282,41 @@ function kmLecturaIndice_(L, v) {
     var bs = conFoto ? 19 : 21, bl = conFoto ? 26 : 30, yb = yt + (tit.length - 1) * tl + (conFoto ? 34 : 44);
     krLineas_(p, d.bajada || d.resumen, 'lora', bs, LW, conFoto ? Math.max(1, Math.min(3, Math.floor((596 - yb) / bl) + 1)) : 5).forEach(function (l, i) { p.t(M0, yb + i * bl, l, 'lora', bs, 34, 'ls'); });
     p.zona(v.pre + 't' + d.t + 'k' + d.p, M0 - 8, 116, M0 + LW + 12, 600);
-  } else p.t(M0, 200, 'Esta semana ninguna fuente trajo nada nuevo.', 'serif', 36, 68, 'ls');
+  } else p.t(M0, 200, kiT_(p, 'Esta semana ninguna fuente trajo nada nuevo.'), 'serif', 36, 68, 'ls');
   /* En este número */
   var RX = 700, y0 = 142, temas = v.temas, mas = temas.length > KR_INDICE_TEMAS_, muestra = Math.min(temas.length, KR_INDICE_TEMAS_);
-  krEtiqueta_(p, RX, 130, 'En este número', 12, 51, 'ls');
+  krEtiqueta_(p, RX, 130, kiT_(p, 'En este número'), 12, 51, 'ls');
   for (var i = 0; i < muestra; i++) {
     var t = temas[i], ya = y0 + i * 90, cy = ya + 45, vacio = !t.n, ls = krLineas_(p, t.nombre, 'semi', 19, M1 - RX - 50, 2), y1 = cy - (ls.length - 1) * 11 - 8;
     p.caja(RX, ya, M1, ya + 1, 0, 17);
     ls.forEach(function (l, k) { p.t(RX, y1 + k * 22, l, 'semi', 19, vacio ? 136 : 17, 'lm'); });
-    p.t(RX, y1 + (ls.length - 1) * 22 + 25, vacio ? 'nada nuevo esta semana' : t.n + (t.n === 1 ? ' pieza' : ' piezas'), 'medio', 14, vacio ? 136 : 68, 'lm');
+    p.t(RX, y1 + (ls.length - 1) * 22 + 25, vacio ? kiT_(p, 'nada nuevo esta semana') : t.n === 1 ? kiT_(p, '{n} pieza', { n: t.n }) : kiT_(p, '{n} piezas', { n: t.n }), 'medio', 14, vacio ? 136 : 68, 'lm');
     if (!vacio) { kmChevron_(p, M1 - 14, cy, 10, 17, true); p.zona(v.pre + 't' + i, RX - 12, ya, KT_W_, ya + 90); }
   }
   p.caja(RX, y0 + muestra * 90, M1, y0 + muestra * 90 + 1, 0, 17);
   /* Ediciones anteriores */
   p.caja(M0, 614, M1, 615, 0, 17);
-  krEtiqueta_(p, M0, 638, 'Ediciones anteriores', 12, 51, 'ls');
+  krEtiqueta_(p, M0, 638, kiT_(p, 'Ediciones anteriores'), 12, 51, 'ls');
   var items = (v.pre ? [{ volver: true }] : []).concat(v.anteriores || []);
-  if (!items.length) p.t(M0, 704, 'Cada sábado se guarda aquí una edición.', 'lorai', 18, 68, 'ls');
+  if (!items.length) p.t(M0, 704, kiT_(p, 'Cada sábado se guarda aquí una edición.'), 'lorai', 18, 68, 'ls');
   items.slice(0, mas ? 2 : 3).forEach(function (e, k) {
     var x = M0 + k * 214;
     if (e.volver) {
       kmChevron_(p, x + 10, 700, 11, 17, false);
-      p.t(x + 30, 692, 'Esta semana', 'lora', 21, 17, 'ls'); p.t(x + 30, 718, 'Nº ' + v.actual, 'medio', 13, 68, 'ls');
+      p.t(x + 30, 692, kiT_(p, 'Esta semana'), 'lora', 21, 17, 'ls'); p.t(x + 30, 718, kiT_(p, 'Nº {n}', { n: v.actual }), 'medio', 13, 68, 'ls');
       p.zona('temas', x - 8, 622, x + 206, KT_H_);
       return;
     }
     if (e.foto) krFoto_(L, e.foto, x, 656, x + 64, 740); else { p.caja(x, 656, x + 64, 740, 0, 230); p.t(x + 32, 698, String(e.n), 'serif', 30, 102, 'mm'); }
     p.t(x + 80, 690, p.corta(e.rango, 'lora', 21, 126), 'lora', 21, 17, 'ls');
-    p.t(x + 80, 716, 'Nº ' + e.n + ' · ' + e.piezas + ' piezas', 'medio', 13, 68, 'ls');
+    p.t(x + 80, 716, kiT_(p, 'Nº {n}', { n: e.n }) + ' · ' + kiT_(p, '{n} piezas', { n: e.piezas }), 'medio', 13, 68, 'ls');
     p.zona('e' + e.n, x - 8, 622, x + 206, KT_H_);
   });
   /* Juan (1-dic-2026): «N temas más» abajo, al lado de «Archivos» y separado (una raya entre los dos). */
-  var XS = 778, wt = krEnlace_(p, M1, 706, 'Archivos', 18, 17);
+  var XS = 778, wt = krEnlace_(p, M1, 706, kiT_(p, 'Archivos'), 18, 17);
   krLupa_(p, M1 - wt - 20, 706, 13, 17);
   if (mas) {
-    krEnlace_(p, XS - 24, 706, (temas.length - muestra) + ' temas más', 18, 17);
+    krEnlace_(p, XS - 24, 706, kiT_(p, '{n} temas más', { n: temas.length - muestra }), 18, 17);
     p.caja(XS, 660, XS + 1, 750, 0, 187);
     p.zona(v.pre + 'n', M0 + 2 * 214 - 6, 622, XS, KT_H_);
     p.zona('a0', XS + 1, 622, KT_W_, KT_H_);
@@ -321,16 +328,16 @@ function kmLecturaIndice_(L, v) {
 function kmLecturaTodos_(L, v) {
   var p = L.p, ed = v.ed, temas = v.temas || [], cols = temas.length > KR_INDICE_TEMAS_ ? 2 : 1, filas = Math.max(1, Math.ceil(temas.length / cols));
   var Y0 = 128, alto = Math.min(110, Math.floor((KT_H_ - 24 - Y0) / filas)), GAP = 40, cw = (KR_M1_ - KR_M0_ - (cols - 1) * GAP) / cols;
-  krVolver_(L, KR_M0_, v.pre ? 'Nº ' + ed.n : 'Índice', v.pre || 'temas');
-  p.t(KR_M1_, 56, 'Todos los temas', 'serif', 42, 17, 'rs');
-  p.t(KR_M1_, 88, 'Nº ' + ed.n + ' · ' + ed.rangoLargo, 'medio', 15, 51, 'rs');
+  krVolver_(L, KR_M0_, v.pre ? kiT_(p, 'Nº {n}', { n: ed.n }) : kiT_(p, 'Índice'), v.pre || 'temas');
+  p.t(KR_M1_, 56, kiT_(p, 'Todos los temas'), 'serif', 42, 17, 'rs');
+  p.t(KR_M1_, 88, kiT_(p, 'Nº {n}', { n: ed.n }) + ' · ' + ed.rangoLargo, 'medio', 15, 51, 'rs');
   p.caja(KR_M0_, 104, KR_M1_, 106, 0, 17);
   temas.forEach(function (t, i) {
     var c = Math.floor(i / filas), f = i % filas, x0 = KR_M0_ + c * (cw + GAP), x1 = x0 + cw, ya = Y0 + f * alto, cy = ya + alto / 2, vacio = !t.n;
     var ls = krLineas_(p, t.nombre, 'semi', 21, cw - 44, 2), y1 = cy - (ls.length - 1) * 12 - 10;
     if (f) p.caja(x0, ya, x1, ya + 1, 0, 187);
     ls.forEach(function (l, k) { p.t(x0, y1 + k * 24, l, 'semi', 21, vacio ? 136 : 17, 'lm'); });
-    p.t(x0, y1 + (ls.length - 1) * 24 + 27, vacio ? 'nada nuevo esta semana' : t.n + (t.n === 1 ? ' pieza' : ' piezas'), 'medio', 15, vacio ? 136 : 68, 'lm');
+    p.t(x0, y1 + (ls.length - 1) * 24 + 27, vacio ? kiT_(p, 'nada nuevo esta semana') : t.n === 1 ? kiT_(p, '{n} pieza', { n: t.n }) : kiT_(p, '{n} piezas', { n: t.n }), 'medio', 15, vacio ? 136 : 68, 'lm');
     if (!vacio) { kmChevron_(p, x1 - 14, cy, 10, 17, true); p.zona(v.pre + 't' + i, x0 - 12, ya, c < cols - 1 ? x1 + GAP / 2 : KT_W_, ya + Math.max(90, alto)); }
   });
   return L;
@@ -342,21 +349,21 @@ function krBuscador_(L, texto, y0, y1) {
   p.borde(KR_M0_, y0, KR_M1_, y1, 16, 2, 17);
   krLupa_(p, KR_M0_ + 38, (y0 + y1) / 2, 14, 17);
   if (texto) p.t(KR_M0_ + 66, (y0 + y1) / 2, p.corta(texto, 'semi', 21, 600), 'semi', 21, 17, 'lm');
-  else p.t(KR_M0_ + 66, (y0 + y1) / 2, 'Buscar una palabra en todas las ediciones…', 'medio', 20, 51, 'lm');
-  if (texto) p.t(KR_M1_ - 24, (y0 + y1) / 2, 'Cambiar', 'medio', 16, 68, 'rm');
+  else p.t(KR_M0_ + 66, (y0 + y1) / 2, kiT_(p, 'Buscar una palabra en todas las ediciones…'), 'medio', 20, 51, 'lm');
+  if (texto) p.t(KR_M1_ - 24, (y0 + y1) / 2, kiT_(p, 'Cambiar'), 'medio', 16, 68, 'rm');
   p.zona('buscar', KR_M0_ - 8, y0 - 4, KR_M1_ + 8, Math.max(y1 + 4, y0 + 92));
 }
 function kmLecturaArchivo_(L, v) {
   var p = L.p, eds = v.ediciones || [], POR = KR_ARCHIVO_POR_, n = Math.max(1, Math.ceil(eds.length / POR)), pag = Math.min(Math.max(0, v.pagina || 0), n - 1);
-  krVolver_(L, KR_M0_, 'Esta semana', 'temas');
-  p.t(KR_M1_, 62, 'Ediciones anteriores', 'serif', 42, 17, 'rs');
+  krVolver_(L, KR_M0_, kiT_(p, 'Esta semana'), 'temas');
+  p.t(KR_M1_, 62, kiT_(p, 'Ediciones anteriores'), 'serif', 42, 17, 'rs');
   krBuscador_(L, '', 96, 184);
-  if (!eds.length) p.t(KR_M0_, 280, 'Todavía no hay ediciones anteriores: cada sábado se guarda una.', 'lorai', 22, 68, 'ls');
+  if (!eds.length) p.t(KR_M0_, 280, kiT_(p, 'Todavía no hay ediciones anteriores: cada sábado se guarda una.'), 'lorai', 22, 68, 'ls');
   eds.slice(pag * POR, pag * POR + POR).forEach(function (e, k) {
     var y = 196 + k * 148;
-    if (e.foto) krFoto_(L, e.foto, KR_M0_, y + 10, KR_M0_ + 150, y + 136); else { p.caja(KR_M0_, y + 10, KR_M0_ + 150, y + 136, 0, 230); p.t(KR_M0_ + 75, y + 73, 'Nº ' + e.n, 'serif', 34, 102, 'mm'); }
+    if (e.foto) krFoto_(L, e.foto, KR_M0_, y + 10, KR_M0_ + 150, y + 136); else { p.caja(KR_M0_, y + 10, KR_M0_ + 150, y + 136, 0, 230); p.t(KR_M0_ + 75, y + 73, kiT_(p, 'Nº {n}', { n: e.n }), 'serif', 34, 102, 'mm'); }
     p.t(308, y + 40, p.corta(e.rango, 'lora', 25, 180), 'lora', 25, 17, 'ls');
-    p.t(308, y + 66, 'Nº ' + e.n + ' · ' + e.piezas + ' piezas', 'medio', 14, 68, 'ls');
+    p.t(308, y + 66, kiT_(p, 'Nº {n}', { n: e.n }) + ' · ' + kiT_(p, '{n} piezas', { n: e.piezas }), 'medio', 14, 68, 'ls');
     e.titulares.slice(0, 3).forEach(function (h, i) { p.t(500, y + 34 + i * 32, p.corta(h, 'lora', 18, 420), 'lora', 18, 17, 'ls'); });
     kmChevron_(p, KR_M1_ - 14, y + 72, 10, 17, true);
     p.caja(KR_M0_, y + 146, KR_M1_, y + 147, 0, 187);
@@ -367,16 +374,16 @@ function kmLecturaArchivo_(L, v) {
 }
 function kmLecturaBusqueda_(L, v) {
   var p = L.p, res = v.resultados || [], POR = 4, n = Math.max(1, Math.ceil(res.length / POR)), pag = Math.min(Math.max(0, v.pagina || 0), n - 1);
-  krVolver_(L, KR_M0_, 'Ediciones', 'a0');
-  p.t(KR_M1_, 62, 'Buscar', 'serif', 42, 17, 'rs');
+  krVolver_(L, KR_M0_, kiT_(p, 'Ediciones'), 'a0');
+  p.t(KR_M1_, 62, kiT_(p, 'Buscar'), 'serif', 42, 17, 'rs');
   krBuscador_(L, v.texto, 96, 184);
-  p.t(KR_M0_, 222, !v.total ? 'Nada con «' + v.texto + '» en ' + (v.ediciones === 1 ? 'la edición guardada' : 'las ' + v.ediciones + ' ediciones') + '.'
-    : v.total + (v.total === 1 ? ' pieza' : ' piezas') + ' con «' + v.texto + '»' + (v.total > res.length ? ' (las ' + res.length + ' más nuevas)' : ''), 'medio', 16, 68, 'ls');
-  if (!v.total) p.t(KR_M0_, 290, 'Prueba con otra palabra, más corta o sin tildes.', 'lorai', 21, 68, 'ls');
+  p.t(KR_M0_, 222, !v.total ? (v.ediciones === 1 ? kiT_(p, 'Nada con «{q}» en la edición guardada.', { q: v.texto }) : kiT_(p, 'Nada con «{q}» en las {n} ediciones.', { q: v.texto, n: v.ediciones }))
+    : (v.total === 1 ? kiT_(p, '{n} pieza con «{q}»', { n: v.total, q: v.texto }) : kiT_(p, '{n} piezas con «{q}»', { n: v.total, q: v.texto })) + (v.total > res.length ? kiT_(p, ' (las {n} más nuevas)', { n: res.length }) : ''), 'medio', 16, 68, 'ls');
+  if (!v.total) p.t(KR_M0_, 290, kiT_(p, 'Prueba con otra palabra, más corta o sin tildes.'), 'lorai', 21, 68, 'ls');
   res.slice(pag * POR, pag * POR + POR).forEach(function (r, k) {
     var y = 236 + k * 104, tl = krLineas_(p, r.titulo, 'lora', 21, 760, 2);
     tl.forEach(function (l, i) { p.t(KR_M0_, y + 34 + i * 27 - (tl.length - 1) * 8, l, 'lora', 21, 17, 'ls'); });
-    p.t(KR_M0_, y + 34 + (tl.length - 1) * 19 + 28, p.corta('Nº ' + r.n + ' · ' + r.rango + (r.tema ? ' · ' + r.tema : ''), 'medio', 14, 760), 'medio', 14, 68, 'ls');
+    p.t(KR_M0_, y + 34 + (tl.length - 1) * 19 + 28, p.corta(kiT_(p, 'Nº {n}', { n: r.n }) + ' · ' + r.rango + (r.tema ? ' · ' + r.tema : ''), 'medio', 14, 760), 'medio', 14, 68, 'ls');
     kmChevron_(p, KR_M1_ - 14, y + 50, 10, 17, true);
     p.caja(KR_M0_, y + 102, KR_M1_, y + 103, 0, 187);
     p.zona('e' + r.n + 't' + r.t + 'k' + r.p, KR_M0_ - 8, y + 2, KT_W_, y + 102);
@@ -390,10 +397,10 @@ function kmLecturaBusqueda_(L, v) {
 function krCuenta_(m) { var n = 0; while (m) { n += m & 1; m = Math.floor(m / 2); } return n; }
 function krMisTemas_(L, v) {
   var p = L.p, X0 = 128, X1 = 984, temas = (v.temas || []).slice(0, 20), n = temas.length, m = Number(v.mascara) || 0, cuenta = krCuenta_(m), max = Number(v.max) || 10;
-  krVolver_(L, X0, 'Lectura', 'temas');
-  p.t(X1, 62, 'Mis temas', 'serif', 42, 17, 'rs');
+  krVolver_(L, X0, kiT_(p, 'Lectura'), 'temas');
+  p.t(X1, 62, kiT_(p, 'Mis temas'), 'serif', 42, 17, 'rs');
   p.caja(X0, 86, X1, 87.5, 0, 17);
-  p.t(X0, 118, 'Toca los temas que quieres leer cada sábado. Puedes marcar hasta ' + max + '.', 'lorai', 17, 68, 'ls');
+  p.t(X0, 118, kiT_(p, 'Toca los temas que quieres leer cada sábado. Puedes marcar hasta {n}.', { n: max }), 'lorai', 17, 68, 'ls');
   /* Hasta 15: 3 columnas, el ✓ a la izquierda y el texto al lado. Más: 4 columnas más altas, el ✓ junto al nombre y la
      línea debajo a todo el ancho de la tarjeta (así nada queda cortado). */
   var cols = n > 15 ? 4 : 3, filas = Math.max(1, Math.ceil(n / cols)), gap = 12, y0 = 136, alto = Math.min(cols === 4 ? 128 : 112, Math.floor((640 - y0 + gap) / filas)), ancho = (X1 - X0 + gap) / cols;
@@ -422,27 +429,27 @@ function krMisTemas_(L, v) {
   /* Abajo: cuántos y «Listo» (apagado con ninguno o con más del máximo: cada tema es un resumen más del modelo). */
   p.caja(X0, 650, X1, 651, 0, 187);
   var vale = cuenta >= 1 && cuenta <= max;
-  if (cuenta > max) { p.t(X0, 692, 'Son ' + cuenta + ': el máximo es ' + max + ' por semana.', 'semi', 19, 17, 'ls'); p.t(X0, 720, 'Cada tema marcado es un resumen más del modelo cada sábado. Desmarca uno.', 'lorai', 15, 51, 'ls'); }
-  else if (!cuenta) { p.t(X0, 692, 'Marca al menos un tema.', 'semi', 19, 17, 'ls'); p.t(X0, 720, 'La Lectura del sábado se arma solo con los temas marcados.', 'lorai', 15, 51, 'ls'); }
-  else { p.t(X0, 692, cuenta + ' de ' + max + (cuenta === 1 ? ' marcado' : ' marcados'), 'negra', 19, 17, 'ls'); p.t(X0, 720, v.cambio ? 'Toca «Listo» para guardar: entran desde el próximo sábado.' : 'Estos entran en la Lectura de cada sábado.', 'lorai', 15, 68, 'ls'); }
-  if (vale) { p.caja(820, 672, X1, 732, 30, 17); p.t(902, 702, 'Listo', 'semi', 22, 255, 'mm'); p.zona(v.cambio ? 'mg' + m.toString(16) : 'temas', 796, 654, KT_W_, KT_H_); }
-  else { p.borde(820, 672, X1, 732, 30, 2, 187); p.t(902, 702, 'Listo', 'semi', 22, 153, 'mm'); }
+  if (cuenta > max) { p.t(X0, 692, kiT_(p, 'Son {n}: el máximo es {max} por semana.', { n: cuenta, max: max }), 'semi', 19, 17, 'ls'); p.t(X0, 720, kiT_(p, 'Cada tema marcado es un resumen más del modelo cada sábado. Desmarca uno.'), 'lorai', 15, 51, 'ls'); }
+  else if (!cuenta) { p.t(X0, 692, kiT_(p, 'Marca al menos un tema.'), 'semi', 19, 17, 'ls'); p.t(X0, 720, kiT_(p, 'La Lectura del sábado se arma solo con los temas marcados.'), 'lorai', 15, 51, 'ls'); }
+  else { p.t(X0, 692, cuenta === 1 ? kiT_(p, '{n} de {max} marcado', { n: cuenta, max: max }) : kiT_(p, '{n} de {max} marcados', { n: cuenta, max: max }), 'negra', 19, 17, 'ls'); p.t(X0, 720, v.cambio ? kiT_(p, 'Toca «Listo» para guardar: entran desde el próximo sábado.') : kiT_(p, 'Estos entran en la Lectura de cada sábado.'), 'lorai', 15, 68, 'ls'); }
+  if (vale) { p.caja(820, 672, X1, 732, 30, 17); p.t(902, 702, kiT_(p, 'Listo'), 'semi', 22, 255, 'mm'); p.zona(v.cambio ? 'mg' + m.toString(16) : 'temas', 796, 654, KT_W_, KT_H_); }
+  else { p.borde(820, 672, X1, 732, 30, 2, 187); p.t(902, 702, kiT_(p, 'Listo'), 'semi', 22, 153, 'mm'); }
   return L;
 }
 
 /* La pantalla Lectura (kmDibujar_ de kindlemenu.js la pide): índice, tema, archivo o búsqueda; sin Lectura, lo dice. */
 function kmLectura_dibujo_(w, h, d) {
-  var L = kmLienzo_(w, h, 'lectura', d.menu, 255), l = d.lectura || {}, v = l.ver;
+  var L = kmLienzo_(w, h, 'lectura', d.menu, 255, d.idioma), l = d.lectura || {}, v = l.ver;
   L.fotos = [];
   if (v && v.que === 'mistemas') { krMisTemas_(L, v); return L.lz; }   // Ronda 10: también sin Lectura guardada
   if (!l.doc || !v) {
     var p = L.p;
-    p.t(128, 84, 'LECTURA', 'serif', 76, 17, 'ls'); p.caja(128, 102, 984, 104, 0, 17); p.caja(128, 107, 984, 108, 0, 17);
-    var wm0 = krEnlace_(p, 984, 85, 'Mis temas', 15, 17); p.caja(984 - wm0, 94, 984 - 16, 95, 0, 119); p.zona('mt', 984 - wm0 - 24, 14, KT_W_, 104);
-    p.t(128, 200, 'Todavía no hay Lectura para leer aquí', 'serif', 44, 17, 'ls');
-    p.t(128, 250, l.elegir ? 'Elige tus temas en «Mis temas ›» o desde el celular (Ajustes).' : 'Llega sola cada sábado a las 7 de Valencia.', 'lora', 22, 51, 'ls');   // elegir: un Kindle de familia sin temas (#1170 T5)
-    if (l.ultima && l.ultima.estado === 'sin enviar') p.t(128, 290, 'La última semana ninguna fuente trajo nada nuevo.', 'lorai', 19, 68, 'ls');
-    if ((l.temas || []).length) { krEtiqueta_(p, 128, 360, 'Los temas', 12, 51, 'ls'); l.temas.slice(0, 8).forEach(function (t, i) { p.t(128 + (i % 2) * 420, 402 + Math.floor(i / 2) * 40, p.corta(t, 'semi', 19, 400), 'semi', 19, 68, 'ls'); }); }
+    p.t(128, 84, kiT_(p, 'LECTURA'), 'serif', 76, 17, 'ls'); p.caja(128, 102, 984, 104, 0, 17); p.caja(128, 107, 984, 108, 0, 17);
+    var wm0 = krEnlace_(p, 984, 85, kiT_(p, 'Mis temas'), 15, 17); p.caja(984 - wm0, 94, 984 - 16, 95, 0, 119); p.zona('mt', 984 - wm0 - 24, 14, KT_W_, 104);
+    p.t(128, 200, kiT_(p, 'Todavía no hay Lectura para leer aquí'), 'serif', 44, 17, 'ls');
+    p.t(128, 250, l.elegir ? kiT_(p, 'Elige tus temas en «Mis temas ›» o desde el celular (Ajustes).') : kiT_(p, 'Llega sola cada sábado a las 7 de Valencia.'), 'lora', 22, 51, 'ls');   // elegir: un Kindle de familia sin temas (#1170 T5)
+    if (l.ultima && l.ultima.estado === 'sin enviar') p.t(128, 290, kiT_(p, 'La última semana ninguna fuente trajo nada nuevo.'), 'lorai', 19, 68, 'ls');
+    if ((l.temas || []).length) { krEtiqueta_(p, 128, 360, kiT_(p, 'Los temas'), 12, 51, 'ls'); l.temas.slice(0, 8).forEach(function (t, i) { p.t(128 + (i % 2) * 420, 402 + Math.floor(i / 2) * 40, p.corta(t, 'semi', 19, 400), 'semi', 19, 68, 'ls'); }); }
     return L.lz;
   }
   if (v.que === 'tema') kmLecturaTema_(L, v);

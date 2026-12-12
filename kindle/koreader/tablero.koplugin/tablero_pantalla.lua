@@ -56,6 +56,7 @@ local TextWidget = require("ui/widget/textwidget")
 local UIManager = require("ui/uimanager")
 local Comun = require("tablero_comun")
 local Red = require("tablero_red")
+local Idioma = require("tablero_idioma")
 local Lectura = require("tablero_lectura")   -- Ronda 7: los temas de la Lectura y su EPUB
 local Estado = require("tablero_estado")     -- Ronda 8: batería y wifi en el Inicio
 local Guardada = require("tablero_guardada") -- Ronda 9: la Lectura sin internet (guardada en el Kindle)
@@ -242,7 +243,7 @@ function Pantalla:paintTo(bb, x, y)
     else
         if not self.aviso then
             self.aviso = TextBoxWidget:new{
-                text = (self.texto_aviso or "Bajando el tablero…") .. "\n\nMantén el dedo en la pantalla para ir a Libros o salir a KOReader.",
+                text = (self.texto_aviso or Idioma.t("Bajando el tablero…")) .. "\n\n" .. Idioma.t("Mantén el dedo en la pantalla para ir a Libros o salir a KOReader."),
                 face = Font:getFace("cfont", 20),
                 width = math.floor(self.dimen.w * 0.6),
                 alignment = "center",
@@ -288,7 +289,7 @@ function Pantalla:pintarCosa(bb)
     local x0, y0 = r.x + math.floor(24 * e), r.y + math.floor(26 * e)
     local w, h = r.w - math.floor(48 * e), math.floor(56 * e)
     bb:paintRect(x0, y0, w, h, Blitbuffer.COLOR_GRAY_2)
-    local et = TextWidget:new{ text = "Prioridad de hoy: ", face = Font:getFace("cfont", 14), fgcolor = Blitbuffer.COLOR_GRAY_D }
+    local et = TextWidget:new{ text = Idioma.t("Prioridad de hoy: "), face = Font:getFace("cfont", 14), fgcolor = Blitbuffer.COLOR_GRAY_D }
     local es = et:getSize()
     local tt = TextWidget:new{ text = texto .. " ›", face = Font:getFace("tfont", 14), fgcolor = Blitbuffer.COLOR_WHITE,
         max_width = math.max(40, w - es.w) }
@@ -435,7 +436,7 @@ function Pantalla:onShow()
     local PluginShare = require("pluginshare")
     if not PluginShare.tablero_pista then
         PluginShare.tablero_pista = true
-        self:notar("Mantén el dedo en la pantalla para ir a Libros o salir a KOReader.", 5)
+        self:notar(Idioma.t("Mantén el dedo en la pantalla para ir a Libros o salir a KOReader."), 5)
     end
 end
 
@@ -564,12 +565,12 @@ end
 
 --- La pantalla no llegó: si se ve otra (la de antes), el menú vuelve a ella y la nota dice por qué.
 function Pantalla:noAbrio(vista, meta)
-    local nombre = vista == "tablero" and "el tablero" or Comun.nombre(vista)
     local porque = meta and meta.error
     if not porque then
-        porque = tonumber(meta and meta.codigo) and "el Hub no respondió, prueba otra vez." or "no hay internet, prueba otra vez."
+        porque = tonumber(meta and meta.codigo) and Idioma.t("el Hub no respondió, prueba otra vez.") or Idioma.t("no hay internet, prueba otra vez.")
     end
-    local texto = "No se pudo abrir " .. nombre .. ": " .. porque
+    local texto = vista == "tablero" and Idioma.t("No se pudo abrir el tablero: {porque}", { porque = porque })
+        or Idioma.t("No se pudo abrir {nombre}: {porque}", { nombre = Comun.nombre(vista), porque = porque })
     if vista == "lectura" then   -- Ronda 9: sin internet lo dice en una línea y el nav vuelve a la página que se ve
         if not tonumber(meta and meta.codigo) then texto = Guardada.textoSinRed(self.lectura_nav) end
         Guardada.volver(self)
@@ -749,7 +750,7 @@ end
 --- marca al instante y abajo dice «Abriendo …».
 function Pantalla:irA(vista)
     if self.estado == "tablero" and vista == self.vista and self.mostrando == vista then
-        self:notar("Actualizando…", "cargando")
+        self:notar(Idioma.t("Actualizando…"), "cargando")
         return self:bajarVista()
     end
     local desde = self.mostrando or self.vista
@@ -760,10 +761,11 @@ function Pantalla:irA(vista)
         self:refrescar()
         local lfs = require("libs/libkoreader-lfs")
         local t = lfs.attributes(archivo(vista), "modification")
-        if not t or os.time() - t >= AL_DIA_SEG then self:notar("Actualizando…", "cargando") elseif self.nota then self:notar(nil) end
+        if not t or os.time() - t >= AL_DIA_SEG then self:notar(Idioma.t("Actualizando…"), "cargando") elseif self.nota then self:notar(nil) end
     else
         self:marcarMenu(desde, vista)
-        self:notar("Abriendo " .. (vista == "tablero" and "el tablero" or vista == "configurar" and "el código" or Comun.nombre(vista)) .. "…", "cargando")
+        self:notar(vista == "tablero" and Idioma.t("Abriendo el tablero…") or vista == "configurar" and Idioma.t("Abriendo el código…")
+            or Idioma.t("Abriendo {nombre}…", { nombre = Comun.nombre(vista) }), "cargando")
     end
     self:bajarVista()
 end
@@ -784,19 +786,19 @@ function Pantalla:tocarCasa(z)
     if c.nav then
         self:pulsar(z)
         self.casa_nav = z.id
-        self:notar(z.id == "vista" and "Cambiando la vista…" or "Abriendo…", "cargando")
+        self:notar(z.id == "vista" and Idioma.t("Cambiando la vista…") or Idioma.t("Abriendo…"), "cargando")
         return self:bajarVista()
     end
     if c.actualizar then
         self:pulsar(z)
         return self:revisarCasa(true)
     end
-    if self.red == "accion" then self:pulsar(z); return self:notar("Un momento: mando el botón anterior…") end
+    if self.red == "accion" then self:pulsar(z); return self:notar(Idioma.t("Un momento: mando el botón anterior…")) end
     self:pulsar(z, true)
     local firma = self.firmas[c.i + 1]
     if not self:boletoVale() then
         self.pendiente = { i = c.i, letra = c.letra, firma = firma }
-        self:notar("Actualizando Casa…", "cargando")
+        self:notar(Idioma.t("Actualizando Casa…"), "cargando")
         if self.red ~= "vista" then self:bajarVista() end
         return
     end
@@ -824,17 +826,17 @@ function Pantalla:revisarCasa(forzar)
             os.remove(destino)
             if not self.vivo then return end
             if forzar then
-                self:notar(r and tostring(r.texto or r.error or "Listo.") or (tonumber(meta and meta.codigo) and "No se pudo: el Hub no respondió, prueba otra vez." or "No se pudo: no hay internet, prueba otra vez."))
+                self:notar(r and tostring(r.texto or r.error or Idioma.t("Listo.")) or (tonumber(meta and meta.codigo) and Idioma.t("No se pudo: el Hub no respondió, prueba otra vez.") or Idioma.t("No se pudo: no hay internet, prueba otra vez.")))
             end
             if self.vista == "casa" and (forzar or (r and r.cambio == true)) then self:bajarVista() end
         end,
     })
-    if forzar then self:notar(lanzado and "Preguntándole a Google Home…" or "Un momento: mando el botón anterior…", lanzado and true or nil) end
+    if forzar then self:notar(lanzado and Idioma.t("Preguntándole a Google Home…") or Idioma.t("Un momento: mando el botón anterior…"), lanzado and true or nil) end
 end
 
 function Pantalla:tocarMusica(z)
     self:pulsar(z)
-    if self.red == "accion" then return self:notar("Un momento: mando el botón anterior…") end
+    if self.red == "accion" then return self:notar(Idioma.t("Un momento: mando el botón anterior…")) end
     self:accion({ accion = "musica", control = z.id })
 end
 
@@ -844,12 +846,12 @@ function Pantalla:seguirPendiente(igual)
     local p = self.pendiente
     self.pendiente = nil
     if not p or self.vista ~= "casa" then return end
-    if not self:boletoVale() then self:soltar(); return self:notar("No se pudo: Casa no respondió, prueba otra vez.") end
+    if not self:boletoVale() then self:soltar(); return self:notar(Idioma.t("No se pudo: Casa no respondió, prueba otra vez.")) end
     local i
     if p.firma and #self.firmas > 0 then
         for j, f in ipairs(self.firmas) do if f == p.firma then i = j - 1; break end end
     elseif igual then i = p.i end
-    if not i then self:soltar(); return self:notar("Casa cambió: aquí están los dispositivos nuevos.") end
+    if not i then self:soltar(); return self:notar(Idioma.t("Casa cambió: aquí están los dispositivos nuevos.")) end
     self:accion({ accion = "casa", z = "d" .. i .. p.letra, t = self.boleto }, { firma = p.firma, letra = p.letra, reintento = p.reintento })
 end
 
@@ -877,18 +879,18 @@ function Pantalla:accion(o, extra)
             if o.accion == "casa" then self:soltar() end
             if o.accion == "casa" and r then self:ponerBoleto(r.boleto) end
             if r and r.ok then
-                self:notar(tostring(r.texto or "Listo."))
+                self:notar(tostring(r.texto or Idioma.t("Listo.")))
             elseif r and r.refrescar == true and o.accion == "casa" and not extra.reintento and self.vista == "casa" then
                 -- El boleto venció o la lista cambió (no se mandó nada): Casa se baja otra vez y el toque se repite si el
                 -- botón sigue ahí. Sin culpar a nadie.
                 local zc = Comun.zonaCasa(o.z) or {}
                 self.pendiente = { i = zc.i, letra = zc.letra, firma = extra.firma, reintento = true }
-                self:notar("Actualizando Casa…", "cargando")
+                self:notar(Idioma.t("Actualizando Casa…"), "cargando")
                 return self:bajarVista()
             elseif r and r.error then
                 self:notar(tostring(r.error))
             else
-                self:notar(tonumber(meta and meta.codigo) and "No se pudo: el Hub no respondió, prueba otra vez." or "No se pudo: no hay internet, prueba otra vez.")
+                self:notar(tonumber(meta and meta.codigo) and Idioma.t("No se pudo: el Hub no respondió, prueba otra vez.") or Idioma.t("No se pudo: no hay internet, prueba otra vez."))
             end
             if self.vista ~= vista then return end
             if vista == "lectura" and o.accion == "lectura_temas" then
@@ -904,9 +906,9 @@ function Pantalla:accion(o, extra)
             end
         end,
     })
-    if not lanzado then if o.accion == "casa" then self:soltar() end; return self:notar("Un momento: mando el botón anterior…") end
+    if not lanzado then if o.accion == "casa" then self:soltar() end; return self:notar(Idioma.t("Un momento: mando el botón anterior…")) end
     if o.accion == "casa" then self:usarBoleto() end   -- el boleto vale una vez
-    self:notar(o.accion == "casa" and (Comun.CASA_DICE[extra.letra] or "Mandando…") or "Un momento…", true)
+    self:notar(o.accion == "casa" and (Comun.casaDice(extra.letra) or Idioma.t("Mandando…")) or Idioma.t("Un momento…"), true)
 end
 
 --- El punto tocado (pantalla) → píxeles de la imagen → la zona que manda el Hub (o la más cercana, hasta MARGEN).
@@ -928,12 +930,12 @@ function Pantalla:onMantener()
     local dialogo
     dialogo = ButtonDialog:new{
         buttons = {
-            { { text = "Libros", callback = function() UIManager:close(dialogo); self.app:abrirLibros() end } },
-            { { text = "Volver al tablero", callback = function() UIManager:close(dialogo); self:irA("tablero") end } },
-            { { text = "Actualizar", callback = function() UIManager:close(dialogo); self:notar("Actualizando…", "cargando"); self:bajarVista() end } },
-            { { text = "Ajustes", callback = function() UIManager:close(dialogo); self.app:abrirAjustes() end } },
-            { { text = "Salir a KOReader", callback = function() UIManager:close(dialogo); self.app:salir() end } },
-            { { text = "Seguir aquí", callback = function() UIManager:close(dialogo) end } },
+            { { text = Idioma.t("Libros"), callback = function() UIManager:close(dialogo); self.app:abrirLibros() end } },
+            { { text = Idioma.t("Volver al tablero"), callback = function() UIManager:close(dialogo); self:irA("tablero") end } },
+            { { text = Idioma.t("Actualizar"), callback = function() UIManager:close(dialogo); self:notar(Idioma.t("Actualizando…"), "cargando"); self:bajarVista() end } },
+            { { text = Idioma.t("Ajustes"), callback = function() UIManager:close(dialogo); self.app:abrirAjustes() end } },
+            { { text = Idioma.t("Salir a KOReader"), callback = function() UIManager:close(dialogo); self.app:salir() end } },
+            { { text = Idioma.t("Seguir aquí"), callback = function() UIManager:close(dialogo) end } },
         },
     }
     UIManager:show(dialogo)

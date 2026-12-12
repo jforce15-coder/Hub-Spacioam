@@ -24,8 +24,8 @@
         "cierre"
       ],
       "estado": "probado",
-      "usos": 2,
-      "abiertos": 1
+      "usos": 3,
+      "abiertos": 2
     },
     {
       "id": "construir",
@@ -56,8 +56,8 @@
         "cierre"
       ],
       "estado": "probado",
-      "usos": 3,
-      "abiertos": 2
+      "usos": 13,
+      "abiertos": 12
     },
     {
       "id": "evaluar-idea",

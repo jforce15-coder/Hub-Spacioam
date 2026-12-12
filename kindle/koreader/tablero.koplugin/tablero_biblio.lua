@@ -18,6 +18,7 @@ Tablero Spacio · la biblioteca y sus listas (Spacio AM, 29-nov-2026, Ronda 3, d
 --]]
 
 local Comun = require("tablero_comun")
+local Idioma = require("tablero_idioma")
 
 local Biblio = {}
 Biblio.MAX_PEDIDO = 400       -- libros por pedido al Hub (kindlelibros.js acepta 400)
@@ -108,7 +109,7 @@ function Biblio.limpiar(nombre, de_archivo)
     local n = tostring(nombre or ""):gsub("[%c]", " ")
     n = n:gsub("%s*([%(%[])([^%(%)%[%]]*)([%)%]])", function(_, dentro) if esBasura(dentro) then return " " end end)
     n = recortar(n)
-    if esHash(n:gsub("[%s_%-]", "")) then return "Sin título", "", n:gsub("[%s_%-]", ""):sub(1, 8):lower() end
+    if esHash(n:gsub("[%s_%-]", "")) then return Idioma.t("Sin título"), "", n:gsub("[%s_%-]", ""):sub(1, 8):lower() end
     if not de_archivo then return n, "", nil end
     local sin_espacios = not n:find(" ")
     n = recortar(n:gsub("_+", " "))
@@ -121,7 +122,7 @@ function Biblio.limpiar(nombre, de_archivo)
         a = ""
     end
     if sin_espacios then n = recortar(n:gsub("%-+", " ")) end
-    if n == "" then return "Sin título", a, nil end
+    if n == "" then return Idioma.t("Sin título"), a, nil end
     if not n:find("%u") then n = capital(n) end
     if a ~= "" and not a:find("%u") then a = a:gsub("(%S+)", capital) end
     return n, a, nil
@@ -203,10 +204,10 @@ end
 
 --- La etiqueta blanca de una portada: Terminado, Recién agregado o (en las filas que recomiendan) Por leer.
 function Biblio.etiqueta(x, por_leer, ahora)
-    if x.avance and x.avance >= Biblio.TERMINADO then return "Terminado" end
+    if x.avance and x.avance >= Biblio.TERMINADO then return Idioma.t("Terminado") end
     if x.avance then return nil end
-    if (x.mtime or 0) > (ahora or os.time()) - Biblio.DIAS_NUEVO * 86400 then return "Recién agregado" end
-    if por_leer then return "Por leer" end
+    if (x.mtime or 0) > (ahora or os.time()) - Biblio.DIAS_NUEVO * 86400 then return Idioma.t("Recién agregado") end
+    if por_leer then return Idioma.t("Por leer") end
     return nil
 end
 
@@ -505,7 +506,7 @@ function Biblio.coleccion(b)
     table.sort(nuevos, function(p, q) if (p.avance ~= nil) ~= (q.avance ~= nil) then return p.avance == nil end; return (p.mtime or 0) > (q.mtime or 0) end)
     local n, cuatro = #b.libros, {}
     for i = 1, math.min(4, #nuevos) do cuatro[i] = nuevos[i] end
-    return { titulo = "Tu biblioteca", descripcion = n == 1 and "1 libro en tu Kindle." or (n .. " libros en tu Kindle."), libros = cuatro }
+    return { titulo = Idioma.t("Tu biblioteca"), descripcion = n == 1 and Idioma.t("1 libro en tu Kindle.") or Idioma.t("{n} libros en tu Kindle.", { n = n }), libros = cuatro }
 end
 
 --- Las filas de C, en orden: { titulo, libros, tipo = "fila"|"top", por_leer, lista }.
@@ -522,20 +523,20 @@ function Biblio.filas(b)
         local x = b.por_ruta[r]
         if x and x.avance and x.avance > 0 and x.avance < Biblio.TERMINADO and #seguir < 12 then seguir[#seguir + 1] = x end
     end
-    fila("Seguir leyendo", seguir)
+    fila(Idioma.t("Seguir leyendo"), seguir)
     for _, f in ipairs(Biblio.estado().clasif.filas or {}) do fila(f.titulo, deIds(f.ids, b.por_id, 12), { por_leer = true }) end
     -- Recién agregados: lo que no se ha abierto, lo más nuevo primero.
     local nuevos = {}
     for _, x in ipairs(b.libros) do if not x.avance then nuevos[#nuevos + 1] = x end end
     table.sort(nuevos, function(p, q) return (p.mtime or 0) > (q.mtime or 0) end)
     for i = #nuevos, 13, -1 do nuevos[i] = nil end
-    fila("Recién agregados", nuevos, { sin_etiqueta = true })   -- aquí todos son nuevos: la etiqueta sobra
+    fila(Idioma.t("Recién agregados"), nuevos, { sin_etiqueta = true })   -- aquí todos son nuevos: la etiqueta sobra
     -- Lo más leído: lo que más avance tiene (con los terminados), con números grandes.
     local leidos = {}
     for _, x in ipairs(b.libros) do if x.avance and x.avance > 0 then leidos[#leidos + 1] = x end end
     table.sort(leidos, function(p, q) return p.avance > q.avance end)
     for i = #leidos, 5, -1 do leidos[i] = nil end
-    if #leidos >= 2 then fila("Lo más leído en tu biblioteca", leidos, { tipo = "top" }) end
+    if #leidos >= 2 then fila(Idioma.t("Lo más leído en tu biblioteca"), leidos, { tipo = "top" }) end
     -- Cada lista con libros.
     for _, l in ipairs(Biblio.listas()) do fila(l.nombre, deIds(l.libros, b.por_id, 12), { lista = l }) end
     return out

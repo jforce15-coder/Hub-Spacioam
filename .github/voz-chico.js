@@ -88,7 +88,7 @@ const alChico = (cuerpo) => { cajaChico.CHICO_PROPS_ = null; return JSON.parse(c
 
 /* ── El Hub (solo vozchico.js, con lo demás de mentira) ── */
 const ADMS = [{ email: 'juan@x.com', alternos: ['juan@otro.com'], nombre: 'Juan', principal: true, tels: ['502'] }, { email: 'ana@x.com', alternos: [], nombre: 'Ana', principal: false, tels: [] }];
-const hub = { props: propiedades({ ANTHROPIC_KEY: IA, LOGIN_SECRETO: LOGIN }), cache: cache(), usos: [], trazas: [], tokeninfo: null, historia: { 'juan@x.com': [] }, posts: 0 };
+const hub = { props: propiedades({ ANTHROPIC_KEY: IA, LOGIN_SECRETO: LOGIN }), cache: cache(), usos: [], trazas: [], tokeninfo: null, historia: { 'juan@x.com': [] }, posts: 0, gets: 0 };
 hub.ctx = vm.createContext({ console: { log: () => {}, error: () => {}, warn: () => {} }, Utilities, JSON, Date, Math, Object,
   PropertiesService: { getScriptProperties: () => hub.props.sp }, CacheService: { getScriptCache: () => hub.cache.c },
   Session: { getEffectiveUser: () => ({ getEmail: () => 'alma@spacioam.com' }) },
@@ -100,7 +100,7 @@ hub.ctx = vm.createContext({ console: { log: () => {}, error: () => {}, warn: ()
   registrarUso_: o => hub.usos.push(Object.assign({ luego: hub.ctx.USO_LUEGO_ }, o)), calleTraza_: (h, o, okk) => hub.trazas.push({ h, o, ok: okk }),
   uf_: (url, o) => {
     if (/oauth2\.googleapis\.com\/tokeninfo/.test(url)) return hub.tokeninfo ? resp(200, hub.tokeninfo) : resp(400, { error: 'invalid_token' });
-    if (url === URL_CHICO) { if (!o.method || o.method === 'get') return resp(200, JSON.parse(cajaChico.doGet().t)); hub.posts++; cajaChico.CHICO_PROPS_ = null; return resp(200, cajaChico.doPost({ postData: { contents: o.payload } }).t); }
+    if (url === URL_CHICO) { if (!o.method || o.method === 'get') { hub.gets++; return resp(200, JSON.parse(cajaChico.doGet().t)); } hub.posts++; cajaChico.CHICO_PROPS_ = null; return resp(200, cajaChico.doPost({ postData: { contents: o.payload } }).t); }
     throw new Error('red no esperada: ' + url);
   } });
 vm.runInContext(leer('apps-script/vozchico.js'), hub.ctx, { filename: 'vozchico' });
@@ -239,6 +239,16 @@ r = H.vozChicoTrasTurno_({ ok: true });
 ok(r.chico === URL_CHICO && hub.posts === 1, 'tras cada turno: la URL para la app y, si cambió la conversación, el paquete al chico');
 hub.posts = 0; hub.cache.c.remove('vc_t');
 ok(H.vozChicoSiToca_().sin_cambios && hub.posts === 0, 'lo mismo otra vez: no se empuja');
+/* Guardia 7-dic-2026 (pc1796658549005): con la app abierta, el chico se mantiene tibio con un GET cada 4 min. */
+hub.gets = 0; hub.cache.c.remove('vc_t'); hub.cache.c.remove('vc_ping');
+ok(!H.vozChicoSiToca_().ping && hub.gets === 0, 'sin la app abierta: ni empuje ni ping');
+hub.cache.c.put('vc_app_abierta', '1');
+for (let i = 0; i < 3; i++) { hub.cache.c.remove('vc_t'); H.vozChicoSiToca_(); }
+ok(hub.gets === 1 && hub.posts === 0, 'con la app abierta y sin cambios: un solo GET liviano en 4 min (sin empujar)');
+hub.cache.c.put('vc_ping', String(Date.now() - 5 * 60000)); hub.cache.c.remove('vc_t');
+ok(H.vozChicoSiToca_().ping >= 0 && hub.gets === 2, 'pasados 4 min, otro GET');
+hub.cache.c.remove('vc_app_abierta');
+ok(/CacheService\.getScriptCache\(\)\.put\('vc_app_abierta', '1', 600\)/.test(leer('apps-script/voz.js')), 'la ficha de antemano de la app marca que la app está abierta (10 min)');
 const viejo = JSON.parse(ch.cache.m.paq); viejo.t = Date.now() - 31 * 60000; ch.cache.m.paq = JSON.stringify(viejo);
 ok(rap('probando').por === 'paquete viejo', 'paquete de hace más de 30 min: al Hub');
 H.vozChicoEmpujar_(true);

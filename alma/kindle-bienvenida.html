@@ -16,7 +16,12 @@
      Mi tablero (#1170 T6, apps-script/kindlemitablero.js): la asesoría con Alma (una pregunta a la vez), la vista previa de
      los bloques, el correo para compartir la hoja y la carpeta de las notas, y el texto para su Claude con «Copiar» (su
      Claude crea una nota por dato en esa carpeta; el Hub la pasa a la hoja). El QR de Mi tablero vacío trae
-     #b=<boleto>&p=tablero y abre directo aquí. -->
+     #b=<boleto>&p=tablero y abre directo aquí.
+     En inglés (9-dic-2026, specs/2026-12-09-kindle-ingles T5): si el Kindle del boleto está en inglés (la API dice
+     kindle.idioma «en»), la página entera va en inglés: los textos fijos de abajo los cambia ponerIdioma (con el
+     diccionario EN de la página, por texto exacto) y lo que arma el script pasa por t(). Lo que manda el Hub (errores,
+     temas, Alma, el texto para su Claude) ya llega en inglés (kiT_, apps-script/kindleidioma_celular.js). Antes de saber
+     de qué Kindle es, el idioma del celular. Revisión: .github/kindle-celular-ingles.js. -->
 <style>
 :root{--papel:#f6f3ee;--tarjeta:#fffdf9;--tinta:#1d1b18;--suave:#6b655c;--linea:#e4ded4;--marca:#2f4a3a;--marca-suave:#e3ebe5;--aviso:#9a3b2e;--ok:#2f6b45;--sombra:0 1px 2px rgba(30,25,15,.06),0 8px 24px rgba(30,25,15,.06)}
 @media (prefers-color-scheme:dark){:root{--papel:#141311;--tarjeta:#1e1c19;--tinta:#f1ece4;--suave:#a39c90;--linea:#34302a;--marca:#9cc3a8;--marca-suave:#22302a;--aviso:#e08c7c;--ok:#8fcaa2;--sombra:none}}
@@ -228,7 +233,7 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
       <p>Falta que tu Claude sepa dónde anotar. Se hace una sola vez:</p>
       <p class="suave">Tu Claude no escribe en la hoja: por cada dato deja una nota corta en tu carpeta «Mi tablero · anotaciones» y yo la paso a tu hoja y a tu Kindle.</p>
       <ol class="lista-pasos">
-        <li><b>1</b><div><strong>Conecta Google Drive en tu Claude</strong><br><span class="suave">En la app de Claude o en claude.ai: Ajustes → Conectores → Google Drive → Conectar, con tu cuenta <span id="l-correo"></span>.</span></div></li>
+        <li><b>1</b><div><strong>Conecta Google Drive en tu Claude</strong><br><span class="suave">En la app de Claude o en claude.ai: Ajustes → Conectores → Google Drive → Conectar, con tu cuenta <span id="t-cuenta"></span>.</span></div></li>
         <li><b>2</b><div><strong>Pega este texto en tu Claude</strong><br><span class="suave">Ajustes → Perfil → «Preferencias personales», o en las instrucciones de un Proyecto.</span></div></li>
         <li><b>3</b><div><strong>Pruébalo</strong><br><span class="suave">Cuéntale a tu Claude algo de un bloque (por ejemplo, «hoy tomé 6 vasos de agua»). Él deja la nota y en unos 10 minutos aparece en tu Kindle.</span></div></li>
       </ol>
@@ -265,6 +270,174 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
   var sesion = '';
   try { sesion = sessionStorage.getItem('kb_sesion') || ''; } catch (e) {}
 
+  /* ── El idioma: el del Kindle (kindle.idioma de la API); antes de saberlo, el de esta pestaña o el del celular ── */
+  /* Español → inglés de la página: los textos fijos del HTML (por texto exacto) y lo que arma el script con t(). */
+  var EN = {
+    'Tu Kindle': 'Your Kindle',
+    'Abriendo…': 'Opening…',
+    'No se pudo abrir': 'It could not open',
+    'Escanea con la cámara el código que muestra tu Kindle.': 'Scan the code your Kindle shows with your camera.',
+    'En el Kindle: Ajustes → «Configurar desde el celular».': 'On the Kindle: Settings → «Set up from your phone».',
+    'Este código ya se usó.': 'This code was already used.',
+    'No hay conexión. Revisa el internet del celular y prueba otra vez.': 'No connection. Check the internet on your phone and try again.',
+    'Bienvenida': 'Welcome',
+    'Hola': 'Hi',
+    'Hola, {n}': 'Hi, {n}',
+    'Vamos a dejar tu Kindle a tu gusto. Son tres cosas y toma un par de minutos.': 'Let us set up your Kindle your way. It is three things and takes a couple of minutes.',
+    'Tu Lectura': 'Your Reading',
+    'Los temas y las fuentes que quieres leer cada semana.': 'The topics and sources you want to read every week.',
+    'Tus libros': 'Your books',
+    'Los subes desde el celular y llegan solos.': 'You upload them from your phone and they arrive on their own.',
+    'Mi tablero': 'My dashboard',
+    'Una pantalla con lo que a ti te importa.': 'A screen with what matters to you.',
+    'Paso 1 · Lectura': 'Step 1 · Reading',
+    '¿Qué te gusta leer?': 'What do you like to read?',
+    'Cada sábado llega a tu Kindle una revista con lo mejor de la semana de los temas que marques.': 'Every Saturday a magazine arrives on your Kindle with the best of the week on the topics you pick.',
+    'Te dejé marcados unos temas para empezar. Cámbialos cuando quieras.': 'I picked a few topics to start. Change them whenever you like.',
+    'Temas': 'Topics',
+    'Tus fuentes': 'Your sources',
+    '¿Un blog, una revista o un canal de YouTube que sigues? Pega su dirección y lo pruebo antes de guardarlo.': 'A blog, a magazine or a YouTube channel you follow? Paste its address and I will test it before saving it.',
+    'Dirección del sitio o de su RSS': 'Address of the site or its RSS',
+    'Nombre (si quieres)': 'Name (optional)',
+    'Por ejemplo: Mi blog favorito': 'For example: My favorite blog',
+    'Probar y agregar': 'Test and add',
+    'Marca los temas que te gustan (hasta {max}).': 'Pick the topics you like (up to {max}).',
+    'Son {n}: el máximo es {max}. Desmarca alguno.': 'That is {n}: the most is {max}. Unpick one.',
+    '{n} tema marcado de {max}.': '{n} topic picked out of {max}.',
+    '{n} temas marcados de {max}.': '{n} topics picked out of {max}.',
+    'Marca al menos un tema para tu Lectura.': 'Pick at least one topic for your Reading.',
+    'Quitar': 'Remove',
+    'Ya tienes {n} fuentes: quita una para agregar otra.': 'You have {n} sources: remove one to add another.',
+    'Quitando…': 'Removing…',
+    'Probando la fuente…': 'Testing the source…',
+    'No se pudo.': 'It did not work.',
+    'Listo: la quité.': 'Done: I removed it.',
+    'Esa fuente ya estaba.': 'That source was already there.',
+    'Listo: agregué «{f}» en «Mis fuentes».': 'Done: I added «{f}» to «My sources».',
+    'Listo: agregué «{f}».': 'Done: I added «{f}».',
+    'Pega la dirección del sitio o de su RSS.': 'Paste the address of the site or its RSS.',
+    'Paso 2 · Libros': 'Step 2 · Books',
+    'Abriendo tu carpeta…': 'Opening your folder…',
+    'Tus libros viven en una carpeta de Google Drive. Lo que subas ahí llega solo a tu Kindle.': 'Your books live in a Google Drive folder. Whatever you upload there arrives on your Kindle by itself.',
+    'Te la comparto con tu cuenta': 'I will share it with your account',
+    'Usar otro correo': 'Use another email',
+    'Tu correo de Google': 'Your Google email',
+    'El de tu cuenta de Gmail o de Google': 'The one of your Gmail or Google account',
+    'Crear mi carpeta': 'Create my folder',
+    'Armando tu carpeta…': 'Making your folder…',
+    'Abre tu carpeta': 'Open your folder',
+    '«Mis libros», en Google Drive, aquí en tu celular.': 'Your books folder, in Google Drive, here on your phone.',
+    'Sube tus libros': 'Upload your books',
+    'Toca + y elige el archivo: EPUB, PDF o MOBI, de hasta': 'Tap + and pick the file: EPUB, PDF or MOBI, up to',
+    'MB. Los que compras en Amazon no se pueden (vienen con candado).': 'MB. Books bought on Amazon will not work (they are locked).',
+    'Llegan solos a tu Kindle': 'They arrive on your Kindle by themselves',
+    'Con wifi, en unos minutos. Los ves en Libros.': 'With wifi, in a few minutes. You will see them in Library.',
+    'Abrir mi carpeta': 'Open my folder',
+    'En tu carpeta': 'In your folder',
+    'Todavía no hay libros. Sube el primero y toca «Ver otra vez».': 'No books yet. Upload the first one and tap «Check again».',
+    'Ver otra vez': 'Check again',
+    'Si borras un libro de tu carpeta, en tu Kindle se queda.': 'If you delete a book from your folder, it stays on your Kindle.',
+    'No pude abrir tu carpeta: prueba otra vez.': 'I could not open your folder: try again.',
+    'Mirando tu carpeta…': 'Checking your folder…',
+    'Escribe tu correo de Google completo.': 'Type your full Google email.',
+    'No se pudo: prueba otra vez.': 'It did not work: try again.',
+    'Paso 3 · Mi tablero': 'Step 3 · My dashboard',
+    'Una pantalla de tu Kindle hecha a tu medida: tus cosas, como tú las quieres ver.': 'A screen on your Kindle made just for you: your things, the way you want to see them.',
+    'Alma te hace unas preguntas sencillas, una a la vez, para saber qué te gustaría ver ahí. Después tu Claude lo mantiene al día.': 'Alma asks you a few simple questions, one at a time, to learn what you would like to see there. Then your Claude keeps it up to date.',
+    'Empezar la asesoría': 'Start with Alma',
+    'Tu asesoría': 'Your session with Alma',
+    'Así se vería en tu Kindle': 'This is how it would look on your Kindle',
+    'Así me gusta': 'I like it',
+    'Quiero cambiar algo': 'I want to change something',
+    'Escribe tu respuesta…': 'Type your answer…',
+    'Tu respuesta': 'Your answer',
+    'Enviar': 'Send',
+    'Propón mi tablero con lo que ya sabes': 'Propose my dashboard with what you know',
+    '¿Qué te gustaría cambiar?': 'What would you like to change?',
+    'Escribe tu respuesta.': 'Type your answer.',
+    'Alma está pensando…': 'Alma is thinking…',
+    'No pude abrir Mi tablero: prueba otra vez.': 'I could not open My dashboard: try again.',
+    'Número': 'Number',
+    'Progreso': 'Progress',
+    'Lista': 'List',
+    'Texto': 'Text',
+    'Racha': 'Streak',
+    'meta {m}': 'goal {m}',
+    'número': 'number',
+    'días seguidos': 'days in a row',
+    'lo último': 'the latest',
+    '¿A qué correo te la comparto?': 'Which email should I share it with?',
+    'Tu tablero vive en una hoja de cálculo de Google y tu Claude anota dejando notas en una carpeta de tu Drive. Te comparto las dos. Usa la misma cuenta de Google que vas a conectar en Claude.': 'Your dashboard lives in a Google spreadsheet, and your Claude logs by leaving notes in a folder in your Drive. I will share both with you. Use the same Google account you will connect in Claude.',
+    'Crear mi tablero': 'Create my dashboard',
+    'Armando tu hoja…': 'Making your sheet…',
+    'Volver a la asesoría': 'Back to Alma',
+    'Tu tablero está listo': 'Your dashboard is ready',
+    'Falta que tu Claude sepa dónde anotar. Se hace una sola vez:': 'Your Claude just needs to know where to log. You do this only once:',
+    'Tu Claude no escribe en la hoja: por cada dato deja una nota corta en tu carpeta «Mi tablero · anotaciones» y yo la paso a tu hoja y a tu Kindle.': 'Your Claude does not write in the sheet: for each piece of data it leaves a short note in your notes folder, and I move it to your sheet and your Kindle.',
+    'Conecta Google Drive en tu Claude': 'Connect Google Drive in your Claude',
+    'En la app de Claude o en claude.ai: Ajustes → Conectores → Google Drive → Conectar, con tu cuenta': 'In the Claude app or on claude.ai: Settings → Connectors → Google Drive → Connect, with your account',
+    'Pega este texto en tu Claude': 'Paste this text in your Claude',
+    'Ajustes → Perfil → «Preferencias personales», o en las instrucciones de un Proyecto.': 'Settings → Profile → «Personal preferences», or in the instructions of a Project.',
+    'Pruébalo': 'Try it',
+    'Cuéntale a tu Claude algo de un bloque (por ejemplo, «hoy tomé 6 vasos de agua»). Él deja la nota y en unos 10 minutos aparece en tu Kindle.': 'Tell your Claude something about a block (for example, «I drank 6 glasses of water today»). It leaves the note and in about 10 minutes it shows up on your Kindle.',
+    'Copiar': 'Copy',
+    'Copiado ✓': 'Copied ✓',
+    'Mantén el dedo sobre el texto para copiarlo': 'Hold your finger on the text to copy it',
+    'Abrir mi hoja': 'Open my sheet',
+    'Rehacer mi tablero con Alma': 'Redo my dashboard with Alma',
+    'Listo': 'Done',
+    '¡Tu Kindle está listo!': 'Your Kindle is ready!',
+    'Tu primera Lectura con estos temas llega el sábado.': 'Your first Reading with these topics arrives on Saturday.',
+    'Puedes volver cuando quieras: en el Kindle, Ajustes → «Configurar desde el celular».': 'You can come back anytime: on the Kindle, Settings → «Set up from your phone».',
+    'Ya puedes cerrar esta página': 'You can close this page now',
+    'Temas de tu Lectura': 'Topics in your Reading',
+    '1 libro': '1 book',
+    '{n} libros': '{n} books',
+    '{n} bloques': '{n} blocks',
+    'Cuando quieras': 'Whenever you like',
+    'Atrás': 'Back',
+    'Empezar': 'Start',
+    'Guardar y seguir': 'Save and continue',
+    'Siguiente': 'Next',
+    'Cerrar': 'Close',
+    'Guardando…': 'Saving…',
+    'No se pudo guardar: prueba otra vez.': 'It could not save: try again.'
+  };
+  var idioma = 'es', fijos = null;
+  /* El texto en el idioma de la página; {nombre} se cambia por v.nombre en los dos idiomas. */
+  function t(es, v) {
+    var s = idioma === 'en' && Object.prototype.hasOwnProperty.call(EN, es) ? EN[es] : es;
+    return v ? s.replace(/\{(\w+)\}/g, function (m, k) { return Object.prototype.hasOwnProperty.call(v, k) ? String(v[k]) : m; }) : s;
+  }
+  /* Pone la página en «es» o «en»: el lang del documento y los textos fijos (texto, placeholder, aria-label y título) que
+     están en EN tal cual (sin los espacios de los lados). Guarda el español de cada uno para poder volver. */
+  function ponerIdioma(i) {
+    i = i === 'en' ? 'en' : 'es';
+    if (fijos && i === idioma) return;
+    idioma = i;
+    document.documentElement.lang = i;
+    try { sessionStorage.setItem('kb_idioma', i); } catch (e) {}
+    if (!fijos) {
+      fijos = [{ es: document.title, poner: function (x) { document.title = x; } }];
+      var w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, null), nodo;
+      while ((nodo = w.nextNode())) {
+        if (!/\S/.test(nodo.nodeValue) || /^(SCRIPT|STYLE)$/.test(nodo.parentNode.nodeName)) continue;
+        (function (x) { fijos.push({ es: x.nodeValue, poner: function (v) { x.nodeValue = v; } }); })(nodo);
+      }
+      document.querySelectorAll('[placeholder],[aria-label]').forEach(function (el) {
+        ['placeholder', 'aria-label'].forEach(function (a) { if (el.hasAttribute(a)) fijos.push({ es: el.getAttribute(a), poner: function (v) { el.setAttribute(a, v); } }); });
+      });
+    }
+    fijos.forEach(function (f) {
+      var m = /^(\s*)([\s\S]*?)(\s*)$/.exec(f.es);
+      f.poner(m[1] + t(m[2]) + m[3]);
+    });
+  }
+  (function () {   // hasta que conteste el Hub: el de esta pestaña (si ya abrió) o el del celular
+    var i = ''; try { i = sessionStorage.getItem('kb_idioma') || ''; } catch (e) {}
+    ponerIdioma(i || (/^en\b/i.test(navigator.language || '') ? 'en' : 'es'));
+  })();
+
   /* El boleto va después de «#»: se lee y se borra de la dirección (no queda en el historial). */
   var m = /(?:^#|&)b=([a-f0-9]{24})(?:&|$)/.exec(location.hash || '');
   var boleto = m ? m[1] : '';
@@ -272,19 +445,21 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
   if (location.hash) { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
 
   function pedir(cuerpo) {
-    cuerpo.kindleBienvenida = 1;
+    cuerpo.kindleBienvenida = 1; cuerpo.idioma = idioma;
     if (cuerpo.accion !== 'abrir') cuerpo.sesion = sesion;
     return fetch(HUB, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(cuerpo), credentials: 'omit', referrerPolicy: 'no-referrer' })
       .then(function (r) { return r.json(); })
-      .catch(function () { return { ok: false, error: 'No hay conexión. Revisa el internet del celular y prueba otra vez.' }; });
+      .catch(function () { return { ok: false, error: t('No hay conexión. Revisa el internet del celular y prueba otra vez.') }; });
   }
   function error(texto) {
     $('cargando').hidden = true; $('puntos').hidden = true; $('abajo').hidden = true;
     document.querySelectorAll('.paso').forEach(function (s) { s.classList.remove('vivo'); });
-    $('error-texto').textContent = texto || 'Este código ya se usó.';
+    $('error-texto').textContent = texto || t('Este código ya se usó.');
     $('error').classList.add('vivo');
   }
   function recibir(r) {
+    var i = r && ((r.kindle && r.kindle.idioma) || r.idioma);
+    if (i) ponerIdioma(i);
     if (!r || !r.ok) {
       if (r && r.vencido) { try { sessionStorage.removeItem('kb_sesion'); } catch (e) {} }
       return r;
@@ -317,7 +492,7 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
   function pintarCuenta() {
     var n = estado.marcados.length, max = estado.datos.lectura.max, c = $('cuenta');
     c.className = 'cuenta' + (n > max ? ' mal' : '');
-    c.textContent = n === 0 ? 'Marca los temas que te gustan (hasta ' + max + ').' : n > max ? 'Son ' + n + ': el máximo es ' + max + '. Desmarca alguno.' : n + (n === 1 ? ' tema marcado' : ' temas marcados') + ' de ' + max + '.';
+    c.textContent = n === 0 ? t('Marca los temas que te gustan (hasta {max}).', { max: max }) : n > max ? t('Son {n}: el máximo es {max}. Desmarca alguno.', { n: n, max: max }) : n === 1 ? t('{n} tema marcado de {max}.', { n: n, max: max }) : t('{n} temas marcados de {max}.', { n: n, max: max });
   }
   function pintarFuentes() {
     var ul = $('fuentes'); ul.textContent = '';
@@ -325,13 +500,13 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
       var li = document.createElement('li'), d = document.createElement('div'), s = document.createElement('strong'), sm = document.createElement('small');
       s.textContent = f.nombre; sm.textContent = f.url.replace(/^https?:\/\/(www\.)?/, '');
       d.appendChild(s); d.appendChild(sm); li.appendChild(d);
-      var q = document.createElement('button'); q.type = 'button'; q.className = 'chico'; q.textContent = 'Quitar';
+      var q = document.createElement('button'); q.type = 'button'; q.className = 'chico'; q.textContent = t('Quitar');
       q.addEventListener('click', function () { cambiarFuente({ url: f.url, quitar: true }); });
       li.appendChild(q); ul.appendChild(li);
     });
     var lleno = estado.datos.lectura.fuentes.length >= estado.datos.lectura.max_fuentes;
     $('f-agregar').disabled = lleno;
-    if (lleno) nota('Ya tienes ' + estado.datos.lectura.max_fuentes + ' fuentes: quita una para agregar otra.', '');
+    if (lleno) nota(t('Ya tienes {n} fuentes: quita una para agregar otra.', { n: estado.datos.lectura.max_fuentes }), '');
   }
   function nota(t, c) { var n = $('f-nota'); n.textContent = t || ''; n.className = 'nota' + (c ? ' ' + c : ''); }
   /* Las fuentes nuevas entran marcadas en «Mis fuentes»: los marcados de la página siguen al Hub sin perder lo que se tocó. */
@@ -344,25 +519,25 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
   function cambiarFuente(cuerpo) {
     if (estado.ocupado) return;
     estado.ocupado = true; $('f-agregar').disabled = true;
-    nota(cuerpo.quitar ? 'Quitando…' : 'Probando la fuente…', '');
+    nota(cuerpo.quitar ? t('Quitando…') : t('Probando la fuente…'), '');
     cuerpo.accion = 'fuente';
     var viejos = estado.datos.lectura.temas.map(function (t) { return t.id; });
     pedir(cuerpo).then(function (r) {
       estado.ocupado = false; $('f-agregar').disabled = false;
       r = recibir(r);
-      if (!r.ok) { if (r.vencido) return error(r.error); return nota(r.error || 'No se pudo.', 'mal'); }
+      if (!r.ok) { if (r.vencido) return error(r.error); return nota(r.error || t('No se pudo.'), 'mal'); }
       tomarMarcados(viejos);
       estado.guardados = JSON.stringify(estado.datos.lectura.temas.filter(function (t) { return t.marcado; }).map(function (t) { return t.id; }).sort());
       pintarTemas(); pintarFuentes();
       var f = r.fuente || {};
-      if (f.quitada) nota('Listo: la quité.', 'bien');
-      else if (f.ya_estaba) nota('Esa fuente ya estaba.', 'bien');
-      else { nota('Listo: agregué «' + f.agregada + '»' + (f.marcado ? ' en «Mis fuentes».' : '.'), 'bien'); $('f-url').value = ''; $('f-nombre').value = ''; }
+      if (f.quitada) nota(t('Listo: la quité.'), 'bien');
+      else if (f.ya_estaba) nota(t('Esa fuente ya estaba.'), 'bien');
+      else { nota(f.marcado ? t('Listo: agregué «{f}» en «Mis fuentes».', { f: f.agregada }) : t('Listo: agregué «{f}».', { f: f.agregada }), 'bien'); $('f-url').value = ''; $('f-nombre').value = ''; }
     });
   }
   $('f-agregar').addEventListener('click', function () {
     var u = $('f-url').value.trim();
-    if (!u) { nota('Pega la dirección del sitio o de su RSS.', 'mal'); $('f-url').focus(); return; }
+    if (!u) { nota(t('Pega la dirección del sitio o de su RSS.'), 'mal'); $('f-url').focus(); return; }
     cambiarFuente({ url: u, nombre: $('f-nombre').value.trim() });
   });
   $('f-url').addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); $('f-agregar').click(); } });
@@ -370,7 +545,7 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
   /* ── Paso 3: Tus libros (la carpeta «Mis libros» de su Kindle en Google Drive) ── */
   var lib = { datos: null, ocupado: false, otro: false };
   function lNota(id, t, c) { var n = $(id); n.textContent = t || ''; n.className = 'nota' + (c ? ' ' + c : ''); }
-  function tamano(b) { b = Number(b) || 0; return b >= 1048576 ? (Math.round(b / 104857.6) / 10).toString().replace('.', ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
+  function tamano(b) { b = Number(b) || 0; return b >= 1048576 ? (Math.round(b / 104857.6) / 10).toString().replace('.', idioma === 'en' ? '.' : ',') + ' MB' : Math.max(1, Math.round(b / 1024)) + ' KB'; }
   function pintarLibros() {
     var l = lib.datos;
     $('l-cargando').hidden = true;
@@ -399,27 +574,27 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
     if (!lib.datos) $('l-cargando').hidden = false;
     pedir({ accion: 'libros' }).then(function (r) {
       lib.ocupado = false;
-      if (!r || !r.ok) { if (r && r.vencido) return error(r.error); $('l-cargando').hidden = true; return lNota('l-aviso', (r && r.error) || 'No pude abrir tu carpeta: prueba otra vez.', 'mal'); }
+      if (!r || !r.ok) { if (r && r.vencido) return error(r.error); $('l-cargando').hidden = true; return lNota('l-aviso', (r && r.error) || t('No pude abrir tu carpeta: prueba otra vez.'), 'mal'); }
       lib.datos = r.libros; pintarLibros();
     });
   }
   $('l-otro').addEventListener('click', function () { lib.otro = true; pintarLibros(); $('l-correo').focus(); });
-  $('l-actualizar').addEventListener('click', function () { lNota('l-aviso', 'Mirando tu carpeta…', ''); cargarLibros(); });
+  $('l-actualizar').addEventListener('click', function () { lNota('l-aviso', t('Mirando tu carpeta…'), ''); cargarLibros(); });
   $('l-crear-btn').addEventListener('click', function () {
     var usarConocido = !$('l-conocido').hidden, c = usarConocido ? '' : $('l-correo').value.trim();
-    if (!usarConocido && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c)) { lNota('l-nota', 'Escribe tu correo de Google completo.', 'mal'); return $('l-correo').focus(); }
+    if (!usarConocido && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c)) { lNota('l-nota', t('Escribe tu correo de Google completo.'), 'mal'); return $('l-correo').focus(); }
     if (lib.ocupado) return;
-    lib.ocupado = true; $('l-crear-btn').disabled = true; $('l-crear-btn').textContent = 'Armando tu carpeta…'; lNota('l-nota', '');
+    lib.ocupado = true; $('l-crear-btn').disabled = true; $('l-crear-btn').textContent = t('Armando tu carpeta…'); lNota('l-nota', '');
     pedir(c ? { accion: 'libros_crear', correo: c } : { accion: 'libros_crear' }).then(function (r) {
-      lib.ocupado = false; $('l-crear-btn').disabled = false; $('l-crear-btn').textContent = 'Crear mi carpeta';
-      if (!r || !r.ok) { if (r && r.vencido) return error(r.error); return lNota('l-nota', (r && r.error) || 'No se pudo: prueba otra vez.', 'mal'); }
+      lib.ocupado = false; $('l-crear-btn').disabled = false; $('l-crear-btn').textContent = t('Crear mi carpeta');
+      if (!r || !r.ok) { if (r && r.vencido) return error(r.error); return lNota('l-nota', (r && r.error) || t('No se pudo: prueba otra vez.'), 'mal'); }
       lib.datos = r.libros; lib.otro = false; pintarLibros(); window.scrollTo(0, 0);
     });
   });
 
   /* ── Paso 4: Mi tablero (la asesoría con Alma, la vista previa, el correo y el texto para su Claude) ── */
   var tab = { cargado: false, datos: null, ocupado: false, auto: false };
-  var TIPOS = { numero: 'Número', progreso: 'Progreso', lista: 'Lista', texto: 'Texto', racha: 'Racha' };
+  var TIPOS = { numero: 'Número', progreso: 'Progreso', lista: 'Lista', texto: 'Texto', racha: 'Racha' };   // con t() al pintar
   function vistaTablero(cual) { ['t-inicio', 't-chat', 't-correo', 't-listo'].forEach(function (id) { $(id).hidden = id !== cual; }); }
   function tNota(id, t, c) { var n = $(id); n.textContent = t || ''; n.className = 'nota' + (c ? ' ' + c : ''); }
   function recibirTablero(r) {
@@ -439,7 +614,7 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
     a.mensajes.forEach(function (m) { globo(m.quien === 'ella' ? 'ella' : 'alma', m.texto); });
     var suyos = a.mensajes.filter(function (m) { return m.quien === 'ella'; }).length;
     $('proponer').hidden = !!a.propuesta || suyos < 3;
-    $('msg').placeholder = a.propuesta ? '¿Qué te gustaría cambiar?' : 'Escribe tu respuesta…';
+    $('msg').placeholder = a.propuesta ? t('¿Qué te gustaría cambiar?') : t('Escribe tu respuesta…');
     pintarPropuesta(a.propuesta);
   }
   /* La vista previa: la misma rejilla del Kindle (2 columnas con 4 bloques; si no, hasta 3). */
@@ -451,10 +626,10 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
     k.style.gridTemplateColumns = 'repeat(' + cols + ',1fr)';
     k.style.gridTemplateRows = 'repeat(' + Math.ceil(n / cols) + ',1fr)';
     bl.forEach(function (b) {
-      var c = document.createElement('div'), t = document.createElement('strong'), s = document.createElement('small');
-      t.textContent = b.titulo;
-      s.textContent = b.tipo === 'progreso' ? 'meta ' + b.meta + (b.unidad ? ' ' + b.unidad : '') : b.tipo === 'numero' ? (b.unidad || 'número') : b.tipo === 'racha' ? 'días seguidos' : 'lo último';
-      c.appendChild(t); c.appendChild(s);
+      var c = document.createElement('div'), ti = document.createElement('strong'), s = document.createElement('small');
+      ti.textContent = b.titulo;
+      s.textContent = b.tipo === 'progreso' ? t('meta {m}', { m: b.meta }) + (b.unidad ? ' ' + b.unidad : '') : b.tipo === 'numero' ? (b.unidad || t('número')) : b.tipo === 'racha' ? t('días seguidos') : t('lo último');
+      c.appendChild(ti); c.appendChild(s);
       if (b.tipo === 'progreso') c.appendChild(document.createElement('i'));
       else if (b.tipo === 'racha') { var u = document.createElement('u'); for (var i = 0; i < 7; i++) u.appendChild(document.createElement('b')); c.appendChild(u); }
       else { var e = document.createElement('em'); e.textContent = '–'; c.appendChild(e); }
@@ -465,19 +640,19 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
   function listaBloques(ul, bl) {
     ul.textContent = '';
     bl.forEach(function (b) {
-      var li = document.createElement('li'), t = document.createElement('strong'), e = document.createElement('span'), s = document.createElement('span');
-      t.textContent = b.titulo; e.className = 'etiqueta'; e.textContent = TIPOS[b.tipo] || b.tipo; t.appendChild(e);
+      var li = document.createElement('li'), ti = document.createElement('strong'), e = document.createElement('span'), s = document.createElement('span');
+      ti.textContent = b.titulo; e.className = 'etiqueta'; e.textContent = TIPOS[b.tipo] ? t(TIPOS[b.tipo]) : b.tipo; ti.appendChild(e);
       s.textContent = b.como || '';
-      li.appendChild(t); if (b.como) li.appendChild(s); ul.appendChild(li);
+      li.appendChild(ti); if (b.como) li.appendChild(s); ul.appendChild(li);
     });
   }
   function pintarListo() {
-    var t = tab.datos.tablero;
-    $('prompt').textContent = t.prompt;
-    $('l-correo').textContent = t.correo || '';
-    $('abrir-hoja').href = t.hoja || '#';
-    listaBloques($('l-bloques'), t.bloques);
-    $('copiar').textContent = 'Copiar';
+    var tb = tab.datos.tablero;
+    $('prompt').textContent = tb.prompt;
+    $('t-cuenta').textContent = tb.correo || '';   // 9-dic-2026: tenía el id del correo de Tus libros (l-correo) y no se veía
+    $('abrir-hoja').href = tb.hoja || '#';
+    listaBloques($('l-bloques'), tb.bloques);
+    $('copiar').textContent = t('Copiar');
     vistaTablero('t-listo');
   }
   function mostrarTablero() {
@@ -491,19 +666,19 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
     if (tab.cargado) return mostrarTablero();
     vistaTablero('t-inicio');
     pedir({ accion: 'tablero' }).then(function (r) {
-      if (!r || !r.ok) { if (r && r.vencido) return error(r.error); return tNota('i-nota', (r && r.error) || 'No pude abrir Mi tablero: prueba otra vez.', 'mal'); }
+      if (!r || !r.ok) { if (r && r.vencido) return error(r.error); return tNota('i-nota', (r && r.error) || t('No pude abrir Mi tablero: prueba otra vez.'), 'mal'); }
       tab.cargado = true; recibirTablero(r); mostrarTablero();
     });
   }
   function conversar(cuerpo, pensando) {
     if (tab.ocupado) return;
     tab.ocupado = true; $('enviar').disabled = true; tNota('t-nota', '');
-    var p = pensando ? globo('alma', 'Alma está pensando…', 'pensando') : null;
+    var p = pensando ? globo('alma', t('Alma está pensando…'), 'pensando') : null;
     cuerpo.accion = 'asesoria';
     pedir(cuerpo).then(function (r) {
       tab.ocupado = false; $('enviar').disabled = false;
       if (p && p.parentNode) p.parentNode.removeChild(p);
-      if (!r || !r.ok) { if (r && r.vencido) return error(r.error); pintarChat(); return tNota('t-nota', (r && r.error) || 'No se pudo: prueba otra vez.', 'mal'); }
+      if (!r || !r.ok) { if (r && r.vencido) return error(r.error); pintarChat(); return tNota('t-nota', (r && r.error) || t('No se pudo: prueba otra vez.'), 'mal'); }
       recibirTablero(r); pintarChat(); vistaTablero('t-chat');
       if (r.nueva) $('propuesta').scrollIntoView({ behavior: 'smooth', block: 'start' });
       else { var ult = $('chat').lastChild; if (ult) ult.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
@@ -513,11 +688,11 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
   $('asesoria').addEventListener('click', empezarAsesoria);
   $('escribir').addEventListener('submit', function (e) {
     e.preventDefault();
-    var t = $('msg').value.trim();
-    if (!t) { tNota('t-nota', 'Escribe tu respuesta.', 'mal'); return $('msg').focus(); }
+    var m = $('msg').value.trim();
+    if (!m) { tNota('t-nota', t('Escribe tu respuesta.'), 'mal'); return $('msg').focus(); }
     if (tab.ocupado) return;
-    globo('ella', t); $('msg').value = '';
-    conversar({ mensaje: t }, true);
+    globo('ella', m); $('msg').value = '';
+    conversar({ mensaje: m }, true);
   });
   $('msg').addEventListener('keydown', function (e) { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('escribir').requestSubmit ? $('escribir').requestSubmit() : $('enviar').click(); } });
   $('proponer').addEventListener('click', function () { conversar({ proponer: true }, true); });
@@ -526,27 +701,27 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
   $('volver-chat').addEventListener('click', function () { vistaTablero('t-chat'); });
   $('crear').addEventListener('click', function () {
     var c = $('c-correo').value.trim();
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c)) { tNota('c-nota', 'Escribe tu correo de Google completo.', 'mal'); return $('c-correo').focus(); }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(c)) { tNota('c-nota', t('Escribe tu correo de Google completo.'), 'mal'); return $('c-correo').focus(); }
     if (tab.ocupado) return;
-    tab.ocupado = true; $('crear').disabled = true; $('crear').textContent = 'Armando tu hoja…'; tNota('c-nota', '');
+    tab.ocupado = true; $('crear').disabled = true; $('crear').textContent = t('Armando tu hoja…'); tNota('c-nota', '');
     pedir({ accion: 'tablero_crear', correo: c }).then(function (r) {
-      tab.ocupado = false; $('crear').disabled = false; $('crear').textContent = 'Crear mi tablero';
-      if (!r || !r.ok) { if (r && r.vencido) return error(r.error); return tNota('c-nota', (r && r.error) || 'No se pudo: prueba otra vez.', 'mal'); }
+      tab.ocupado = false; $('crear').disabled = false; $('crear').textContent = t('Crear mi tablero');
+      if (!r || !r.ok) { if (r && r.vencido) return error(r.error); return tNota('c-nota', (r && r.error) || t('No se pudo: prueba otra vez.'), 'mal'); }
       recibirTablero(r); pintarListo(); window.scrollTo(0, 0);
     });
   });
   $('copiar').addEventListener('click', function () {
-    var t = $('prompt').textContent, listo = function () { $('copiar').textContent = 'Copiado ✓'; };
+    var txt = $('prompt').textContent, listo = function () { $('copiar').textContent = t('Copiado ✓'); };
     var aMano = function () {
-      var a = document.createElement('textarea'); a.value = t; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0';
-      document.body.appendChild(a); a.select(); try { document.execCommand('copy'); listo(); } catch (e) { $('copiar').textContent = 'Mantén el dedo sobre el texto para copiarlo'; } document.body.removeChild(a);
+      var a = document.createElement('textarea'); a.value = txt; a.setAttribute('readonly', ''); a.style.position = 'fixed'; a.style.opacity = '0';
+      document.body.appendChild(a); a.select(); try { document.execCommand('copy'); listo(); } catch (e) { $('copiar').textContent = t('Mantén el dedo sobre el texto para copiarlo'); } document.body.removeChild(a);
     };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(listo, aMano); else aMano();
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(listo, aMano); else aMano();
   });
   $('rehacer').addEventListener('click', function () { vistaTablero('t-chat'); $('chat').textContent = ''; conversar({ reiniciar: true }, true); });
 
   /* ── Los pasos ── */
-  var TEXTOS = { 1: 'Empezar', 2: 'Guardar y seguir', 3: 'Siguiente', 4: 'Siguiente', 5: 'Cerrar' };
+  var TEXTOS = { 1: 'Empezar', 2: 'Guardar y seguir', 3: 'Siguiente', 4: 'Siguiente', 5: 'Cerrar' };   // con t() al ponerlos
   function ir(n) {
     estado.paso = n;
     document.querySelectorAll('.paso').forEach(function (s) { s.classList.remove('vivo'); });
@@ -555,7 +730,7 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
     document.querySelectorAll('#puntos i').forEach(function (i, k) { i.className = k < n ? 'ya' : ''; });
     $('abajo').hidden = false;
     $('atras').hidden = n === 1 || n === 5;
-    $('siguiente').textContent = TEXTOS[n];
+    $('siguiente').textContent = t(TEXTOS[n]);
     $('siguiente').disabled = false;
     if (n === 5) pintarResumen();
     if (n === 3) cargarLibros();
@@ -566,27 +741,27 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
     var l = estado.datos.lectura, r = $('resumen'); r.textContent = '';
     var fila = function (a, b) { var d = document.createElement('div'), s = document.createElement('span'), x = document.createElement('strong'); s.textContent = a; x.textContent = b; d.appendChild(s); d.appendChild(x); r.appendChild(d); };
     var n = l.temas.filter(function (t) { return t.marcado; }).length;
-    fila('Temas de tu Lectura', String(n));
-    fila('Tus fuentes', String(l.fuentes.length));
-    fila('Tus libros', lib.datos && lib.datos.estado === 'listo' ? (lib.datos.lista.length === 1 ? '1 libro' : lib.datos.lista.length + ' libros') : 'Cuando quieras');
-    var t = tab.datos && tab.datos.tablero;
-    fila('Mi tablero', t && t.estado === 'listo' ? t.bloques.length + ' bloques' : 'Cuando quieras');
+    fila(t('Temas de tu Lectura'), String(n));
+    fila(t('Tus fuentes'), String(l.fuentes.length));
+    fila(t('Tus libros'), lib.datos && lib.datos.estado === 'listo' ? (lib.datos.lista.length === 1 ? t('1 libro') : t('{n} libros', { n: lib.datos.lista.length })) : t('Cuando quieras'));
+    var tb = tab.datos && tab.datos.tablero;
+    fila(t('Mi tablero'), tb && tb.estado === 'listo' ? t('{n} bloques', { n: tb.bloques.length }) : t('Cuando quieras'));
   }
   $('atras').addEventListener('click', function () { if (estado.paso > 1) ir(estado.paso - 1); });
   $('siguiente').addEventListener('click', function () {
     var n = estado.paso;
-    if (n === 5) { $('paso-5').querySelector('h1').textContent = 'Ya puedes cerrar esta página'; $('abajo').hidden = true; return; }
+    if (n === 5) { $('paso-5').querySelector('h1').textContent = t('Ya puedes cerrar esta página'); $('abajo').hidden = true; return; }
     if (n !== 2) return ir(n + 1);
     var max = estado.datos.lectura.max;
-    if (!estado.marcados.length) { pintarCuenta(); $('cuenta').className = 'cuenta mal'; $('cuenta').textContent = 'Marca al menos un tema para tu Lectura.'; return; }
+    if (!estado.marcados.length) { pintarCuenta(); $('cuenta').className = 'cuenta mal'; $('cuenta').textContent = t('Marca al menos un tema para tu Lectura.'); return; }
     if (estado.marcados.length > max) return pintarCuenta();
     var ahora = JSON.stringify(estado.marcados.slice().sort());
     if (ahora === estado.guardados) return ir(3);
-    $('siguiente').disabled = true; $('siguiente').textContent = 'Guardando…';
+    $('siguiente').disabled = true; $('siguiente').textContent = t('Guardando…');
     pedir({ accion: 'temas', temas: estado.marcados }).then(function (r) {
       r = recibir(r);
-      $('siguiente').disabled = false; $('siguiente').textContent = TEXTOS[2];
-      if (!r.ok) { if (r.vencido) return error(r.error); $('cuenta').className = 'cuenta mal'; $('cuenta').textContent = r.error || 'No se pudo guardar: prueba otra vez.'; return; }
+      $('siguiente').disabled = false; $('siguiente').textContent = t(TEXTOS[2]);
+      if (!r.ok) { if (r.vencido) return error(r.error); $('cuenta').className = 'cuenta mal'; $('cuenta').textContent = r.error || t('No se pudo guardar: prueba otra vez.'); return; }
       estado.guardados = ahora;
       ir(3);
     });
@@ -599,7 +774,7 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
     $('cargando').hidden = true;
     estado.marcados = r.lectura.temas.filter(function (t) { return t.marcado; }).map(function (t) { return t.id; });
     estado.guardados = JSON.stringify(estado.marcados.slice().sort());
-    $('hola').textContent = r.kindle && r.kindle.nombre ? 'Hola, ' + r.kindle.nombre : 'Hola';
+    $('hola').textContent = r.kindle && r.kindle.nombre ? t('Hola, {n}', { n: r.kindle.nombre }) : t('Hola');
     $('de-fabrica').hidden = !r.lectura.de_fabrica;
     pintarTemas(); pintarFuentes();
     if (alTablero) { tab.auto = true; return ir(4); }
@@ -607,7 +782,7 @@ a.boton{text-align:center;text-decoration:none;margin-top:10px}
   }
   if (boleto) pedir({ accion: 'abrir', boleto: boleto }).then(empezar);
   else if (sesion) pedir({ accion: 'ver' }).then(empezar);
-  else error('Escanea con la cámara el código que muestra tu Kindle.');
+  else error(t('Escanea con la cámara el código que muestra tu Kindle.'));
 })();
 </script>
 </body>

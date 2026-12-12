@@ -139,6 +139,8 @@ jobs:
         # 3-dic-2026: Juan quiere que borrar versiones viejas sea rutina. Google no deja borrarlas por la API (solo el editor:
         # Historial del proyecto → Eliminar en bloque), así que el Mudador las cuenta en cada publicación y, con 180 o más
         # guardadas, aquí se abre UN issue asignado a Juan (si ya hay uno abierto, no se repite).
+        # 8-dic-2026: Juan no mira GitHub (el #1439 avisó 180 y nadie lo vio). El Mudador además deja UNA tarjeta para Juan en el
+        # Centro de mando (mudVersionesAviso_, robot del Hub), también cuando Google ya no deja crear la versión, y la cierra sola.
         if: always()
         env:
           GH_TOKEN: ${{ github.token }}
@@ -148,5 +150,5 @@ jobs:
           ABIERTO=$(gh api "repos/$GITHUB_REPOSITORY/issues?labels=apps-script-versiones&state=open" --jq 'length')
           if [ "$ABIERTO" != "0" ]; then echo "Ya hay un aviso abierto."; exit 0; fi
           gh api "repos/$GITHUB_REPOSITORY/labels" -f name=apps-script-versiones -f color=E9C27A -f description="Faltan lugares para versiones de Apps Script" >/dev/null 2>&1 || true
-          CUERPO="$(printf 'Google guarda hasta 200 versiones por proyecto y su API no deja borrarlas: se hace en el editor (1 minuto).\n\n%s\n\n1. Abre el enlace de cada proyecto.\n2. Historial del proyecto (el reloj de la izquierda).\n3. Eliminar en bloque: marca las viejas (las que no usa ninguna implementación) y borra.\n\nEste aviso lo abre solo el workflow «Traslado» al publicar; ciérralo cuando termines.' "$(sort -u "$F" | sed 's/^/- /')")"
+          CUERPO="$(printf 'Google guarda hasta 200 versiones por proyecto y su API no deja borrarlas: se hace en el editor (1 minuto).\n\n%s\n\n1. Abre el enlace de cada proyecto.\n2. Historial del proyecto (el reloj de la izquierda).\n3. Eliminar en bloque: marca las viejas (las que no usa ninguna implementación) y borra.\n\nEste aviso lo abre solo el workflow «Traslado» al publicar (también llega como tarjeta al Centro de mando de la app); ciérralo cuando termines.' "$(sort -u "$F" | sed 's/^/- /')")"
           gh api "repos/$GITHUB_REPOSITORY/issues" -f title="Borrar versiones viejas de Apps Script" -f body="$CUERPO" -f "labels[]=apps-script-versiones" -f "assignees[]=$GITHUB_REPOSITORY_OWNER" --jq '.html_url'

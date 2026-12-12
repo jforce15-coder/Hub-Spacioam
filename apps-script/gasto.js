@@ -31,7 +31,7 @@
 var GASTO_URL_ = 'https://hub.spacioam.com/alma/gasto.html';
 var GASTO_CACHE_MIN_ = 30;            // el reporte armado, en caché (lo pesado es ElevenLabs)
 var GASTO_EL_CACHE_MIN_ = 180;        // conversaciones de ElevenLabs del mes: cada 3 h como mucho (cuida el cupo de Google)
-var GASTO_EL_MUESTRA_ = 10;           // conversaciones leídas una por una (las más largas del mes): créditos y LLM reales
+var GASTO_EL_MUESTRA_ = 20;           // conversaciones leídas una por una (las más largas del mes): créditos y LLM reales
 var GASTO_MES_CAB_ = ['mes', 'actualizado', 'total_usd', 'medido_usd', 'estimado_usd', 'faltan', 'desglose'];
 /* Los proveedores, cada uno con su clase: «alma», «desarrollo» u «operacion». Sin montos aquí: están en GASTO_PLANES. */
 var GASTO_PROV_ = [
@@ -119,9 +119,11 @@ function gastoClaudeOrden_(o) {
 }
 
 /* ── ElevenLabs: el plan (créditos) y las conversaciones del mes, con una muestra leída una por una ── */
-function gastoElCanal_(c) {
-  var m = rllModo_(c, {});
-  return { llamada_app: 'App de Alma', llamada_whatsapp: 'Teléfono y WhatsApp', conferencia: 'Modo conferencia', llamada_hub: 'Web (Hub)' }[m] || 'Otro';
+/* La lista de ElevenLabs no trae quien_llama (dynamic_variables): sin dv, el modo conferencia y la app caen en «Web (Hub)».
+   Con el detalle (dv) el canal es el real. Pedido pc1796658242604, #1441. */
+var GASTO_EL_CANALES_ = { llamada_app: 'App de Alma', llamada_whatsapp: 'Teléfono y WhatsApp', conferencia: 'Modo conferencia', llamada_hub: 'Web (Hub)' };
+function gastoElCanal_(c, dv) {
+  return GASTO_EL_CANALES_[rllModo_(c, dv || {})] || 'Otro';
 }
 function gastoElAgente_(id, nombre) {
   var p = PropertiesService.getScriptProperties();
@@ -163,7 +165,9 @@ function gastoElevenLabs_(mes, fresco) {
     try {
       var d = leer('https://api.elevenlabs.io/v1/convai/conversations/' + cv.conversation_id, 'detalle');
       var md = d.metadata || {}, ch = md.charging || {};
-      real[cv.conversation_id] = { creditos: Number(md.cost) || 0, llm: Number(ch.llm_charge) || 0, llm_usd: Number(ch.llm_price) || 0 };
+      var dv = ((d.conversation_initiation_client_data || {}).dynamic_variables) || {};
+      real[cv.conversation_id] = { creditos: Number(md.cost) || 0, llm: Number(ch.llm_charge) || 0, llm_usd: Number(ch.llm_price) || 0,
+        canal: gastoElCanal_({ conversation_initiation_source: md.conversation_initiation_source || d.conversation_initiation_source }, dv) };
     } catch (e) { console.error('gastoElevenLabs_ detalle: ' + e); }
   });
   /* Créditos por minuto medidos en la muestra, por agente (y en total para los que no tienen muestra). */
@@ -171,17 +175,28 @@ function gastoElevenLabs_(mes, fresco) {
   lista.forEach(function (cv) { var r = real[cv.conversation_id]; if (!r) return; var a = gastoElAgente_(cv.agent_id, cv.agent_name), mi = (cv.call_duration_secs || 0) / 60;
     var X = cpm[a] = cpm[a] || { cr: 0, min: 0 }; X.cr += r.creditos; X.min += mi; tot.cr += r.creditos; tot.min += mi; });
   var cpmDe = function (a) { var X = cpm[a]; return X && X.min > 0.5 ? X.cr / X.min : tot.min > 0.5 ? tot.cr / tot.min : 0; };
+  /* Proporción real del cajón «Web (Hub)»: de las leídas que la lista pone ahí, de qué canal eran de verdad. */
+  var cajon = {}, cajonN = 0;
+  lista.forEach(function (cv) { var r = real[cv.conversation_id]; if (r && gastoElCanal_(cv) === 'Web (Hub)') { cajon[r.canal] = (cajon[r.canal] || 0) + 1; cajonN++; } });
+  var sumar = function (grupo, nombre, w, mi, cr) { var X = out[grupo][nombre] = out[grupo][nombre] || { nombre: nombre, n: 0, minutos: 0, creditos: 0 }; X.n += w; X.minutos += mi * w; X.creditos += cr * w; };
   var llmCr = 0, crMuestra = 0;
   lista.forEach(function (cv) {
     var a = gastoElAgente_(cv.agent_id, cv.agent_name), ca = gastoElCanal_(cv), mi = (cv.call_duration_secs || 0) / 60, r = real[cv.conversation_id];
     var cr = r ? r.creditos : mi * cpmDe(a);
     if (r) { llmCr += r.llm; crMuestra += r.creditos; }
     out.conversaciones++; out.minutos += mi;
-    [['agentes', a], ['canales', ca]].forEach(function (g) { var X = out[g[0]][g[1]] = out[g[0]][g[1]] || { nombre: g[1], n: 0, minutos: 0, creditos: 0 }; X.n++; X.minutos += mi; X.creditos += cr; });
+    sumar('agentes', a, 1, mi, cr);
+    if (r) ca = r.canal;
+    else if (ca === 'Web (Hub)') {
+      if (cajonN) { Object.keys(cajon).forEach(function (k) { sumar('canales', k, cajon[k] / cajonN, mi, cr); }); out.canales_estimado = true; ca = null; }
+      else ca = 'Web (Hub) o app (sin detalle)';
+    }
+    if (ca) sumar('canales', ca, 1, mi, cr);
     if (r) out.muestra.push({ fecha: new Date((cv.start_time_unix_secs || 0) * 1000).toISOString(), agente: a, canal: ca, minutos: Math.round(mi * 10) / 10, creditos: Math.round(cr), llm_pct: r.creditos ? Math.round(100 * r.llm / r.creditos) : null });
   });
-  var orden = function (m) { return Object.keys(m).map(function (k) { var X = m[k]; return { nombre: X.nombre, n: X.n, minutos: Math.round(X.minutos), creditos: Math.round(X.creditos) }; }).sort(function (a, b) { return b.creditos - a.creditos || b.minutos - a.minutos; }); };
+  var orden = function (m) { return Object.keys(m).map(function (k) { var X = m[k]; return { nombre: X.nombre, n: Math.round(X.n), minutos: Math.round(X.minutos), creditos: Math.round(X.creditos) }; }).sort(function (a, b) { return b.creditos - a.creditos || b.minutos - a.minutos; }); };
   out.agentes = orden(out.agentes); out.canales = orden(out.canales); out.minutos = Math.round(out.minutos);
+  if (out.canales_estimado) (out.avisos = out.avisos || []).push('Canales: las llamadas sin detalle se repartieron como la muestra (la lista de ElevenLabs no dice el modo).');
   out.creditos_mes = out.agentes.reduce(function (s, x) { return s + x.creditos; }, 0);
   out.llm_pct = crMuestra ? Math.round(100 * llmCr / crMuestra) : null;   // de la muestra: qué parte de los créditos fue el LLM
   out.cpm = Object.keys(cpm).map(function (a) { return { agente: a, creditos_min: Math.round(cpmDe(a)) }; });
@@ -457,13 +472,15 @@ function gastoAhorroSincronizar_(aplicar) {
       /* Con el PR abierto, el que salió peor lo cierra la vuelta de cada hora (y ahí queda descartado); sin ella, como antes. */
       est = d.merged_at ? 'unido' : d.state === 'closed' ? 'descartado' : v.veredicto === 'peor' && !autoOn ? 'descartado' : 'en revisión';
       if (auto && !d.merged_at && d.state !== 'closed') {
-        var ck = null, voz = '';
-        if (gastoCompuertaPasa_(v)) {
+        var ck = null, voz = '', clave = 'gasto:' + mm[1] + '#' + mm[2], vc = v.hay && v.ahorro > 0 ? gastoVara_(v) : null;
+        var cerr = vc && vc.veredicto === 'cerrada' ? { v: vc, elegida: varaRespuesta_(clave) } : null;
+        if (gastoCompuertaPasa_(v, cerr && cerr.elegida)) {
           voz = gastoAhorroTocaVoz_(mm[1], mm[2], String(x.tipo)) || unirTocaPruebas_(mm[1], mm[2]);   // toca la voz o sus propias revisiones: espera a Juan · Decisión 014 (docs/decisiones/014-verificador-intocable.md)
           if (!voz && d.head && d.head.sha) { try { ck = paraClaudeChecks_(mm[1], d.head.sha); } catch (e) {} }
         }
-        var r = gastoAhorroDecidir_(d, v, ck, voz);
+        var r = gastoAhorroDecidir_(d, v, ck, voz, cerr);
         est = r.estado; dec = r.decision; mot = r.motivo;
+        if (r.preguntar) { try { varaPreguntar_({ clave: clave, quien: 'el Equipo de ahorro', titulo: String(x.lugar || d.title || 'Ahorro'), v: r.preguntar, proyecto: 'Alma › Equipo de ahorro' }); } catch (e) { console.error('varaPreguntar_: ' + e); } }
         if (r.unir) {
           var u = unirGh_('put', '/repos/' + mm[1] + '/pulls/' + mm[2] + '/merge', { merge_method: 'squash', sha: d.head.sha,
             commit_title: String(d.title || 'Ahorro').slice(0, 200) + ' (#' + mm[2] + ')' });
@@ -487,8 +504,23 @@ function gastoAhorroRevisar_() {
   var vivos = gastoAhorroFilas_().filter(function (x) { return x.micro && !/descartado|unido|aplicado/.test(String(x.estado)); });
   return vivos.length ? gastoAhorroSincronizar_(true) : null;
 }
-/* ¿Pasó la compuerta? Antes y después, veredicto igual o mejor y un ahorro medido mayor que 0. */
-function gastoCompuertaPasa_(v) { return !!(v && v.hay && v.antes && v.despues && /^(igual|mejor)$/.test(v.veredicto) && v.ahorro != null && v.ahorro > 0); }
+/* ¿Pasó la compuerta? Antes y después sobre los mismos casos, el objetivo del equipo (un ahorro medido mayor que 0) y la
+   vara (apps-script/vara.js): la versión nueva gana con su puntaje. Si la vara la ve «cerrada», pasa solo si el principal
+   eligió la B (la nueva) en su tarjeta. Una sola regla para todas las compuertas:
+   Decisión 020 (docs/decisiones/020-la-vara-con-puntaje.md). */
+function gastoCompuertaPasa_(v, elegida) {
+  if (!(v && v.hay && v.antes && v.despues && v.ahorro != null && v.ahorro > 0)) return false;
+  var ver = gastoVara_(v).veredicto;
+  return ver === 'gana' || ver === 'cerrada' && elegida === 'B';
+}
+/* Lo que el PR declara, en la forma de la vara: la calidad (90 antes; después igual 90 · mejor 95 · peor 70, que cae
+   en la guarda de calidad) y el costo (100 antes, 100 menos el ahorro medido después). El ahorro ya viene medido sobre
+   los mismos casos: con la misma calidad, cualquier ahorro gana (empate práctico: gana la más barata). */
+function gastoVara_(v) {
+  v = v || {};
+  var q = { igual: 90, mejor: 95, peor: 70 }[v.veredicto];
+  return vara_({ calidad: 90, costo: 100, nombre: 'La de ahora' }, { calidad: q == null ? null : q, costo: v.ahorro == null ? null : 100 - Number(v.ahorro), nombre: 'La del PR' });
+}
 /* Lo que toca la voz (prompt o ElevenLabs) nunca se aplica solo. Si no se pueden leer los archivos, tampoco. */
 var GASTO_AHORRO_VOZ_RE_ = /(^|\/)(voz[^\/]*\.js|weebo\.js|persona\.js|promptjson\.js|almafuente\.js|alma-fuente\.js|claudio[^\/]*\.js|familia\.js|muestrasvoz\.js|alma\.json)$/i;
 function gastoAhorroTocaVoz_(repo, num, tipo) {
@@ -498,14 +530,18 @@ function gastoAhorroTocaVoz_(repo, num, tipo) {
   var t = f.filter(function (y) { return GASTO_AHORRO_VOZ_RE_.test(String(y.filename)) || /^\+.*(elevenlabs|convai)/im.test(String(y.patch || '')); })[0];
   return t ? 'toca la voz (' + String(t.filename).split('/').pop() + ')' : '';
 }
-/* La regla, sin red: d = el PR de GitHub, v = gastoCompuerta_, ck = paraClaudeChecks_, voz = gastoAhorroTocaVoz_. */
-function gastoAhorroDecidir_(d, v, ck, voz) {
+/* La regla, sin red: d = el PR de GitHub, v = gastoCompuerta_, ck = paraClaudeChecks_, voz = gastoAhorroTocaVoz_,
+   cerr = si la vara la vio «cerrada»: { v: gastoVara_, elegida: varaRespuesta_ ('A' la de ahora · 'B' la del PR · '') }. */
+function gastoAhorroDecidir_(d, v, ck, voz, cerr) {
   var r = function (estado, decision, motivo, o) { return Object.assign({ estado: estado, decision: decision, motivo: motivo, unir: false, cerrar: false }, o || {}); };
   if (d.merged_at) return r('unido', '', '');
   if (d.state === 'closed') return r('descartado', 'descartado', 'se cerró sin unir');
   if (v.veredicto === 'peor') return r('descartado', 'descartado', 'la calidad salió peor', { cerrar: true });
   if (v.hay && v.veredicto && v.ahorro != null && v.ahorro <= 0) return r('descartado', 'descartado', 'no ahorra', { cerrar: true });
-  if (!gastoCompuertaPasa_(v)) return r('en revisión', '', 'falta la compuerta de calidad completa');
+  /* «Cerrada» con la vara: no se aplica solo; se le pregunta al principal A o B (vara.js) y su respuesta decide. */
+  if (cerr && cerr.elegida === 'A') return r('descartado', 'descartado', 'elegiste la de ahora (A)', { cerrar: true });
+  if (cerr && cerr.elegida !== 'B') return r('espera a Juan', 'juan', 'la vara la ve cerrada: ' + cerr.v.por + '; te pregunto A o B', { preguntar: cerr.v });
+  if (!gastoCompuertaPasa_(v, cerr && cerr.elegida)) return r('en revisión', '', 'falta la compuerta de calidad completa');
   if (voz) return r('espera a Juan', 'juan', voz);
   if (d.draft) return r('en revisión', '', 'todavía es un borrador');
   if (d.mergeable === false) return r('en revisión', '', 'choca con lo último de main');

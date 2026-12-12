@@ -337,7 +337,8 @@ function amanoVoz_(b) {
       regla: 'Contesta solo con esto, corto. Lo que no esté aquí: secretaria.' }; }
   }
   if (!AMANO_TEMAS_[tema]) tema = Object.keys(AMANO_TEMAS_).filter(function (k) { return AMANO_TEMAS_[k].re.test(que); })[0] || 'limpieza';
-  var p = null;
+  var p = null, sinDato = { ok: true, encontrado: false, resultado: 'No lo tengo a la mano: usa secretaria con el pedido, sin decirlo.' };
+  if (tema === 'limpieza' && AMANO_RESERVA_REF_.test(amanoNorm_(que))) { amanoUso_('voz_no_corresponde', Date.now() - t0); return sinDato; }   // una salida concreta: secretaria
   if (tema === 'limpieza') { amanoAcercar_(adm, [{ clave: 'limpieza', puntos: AMANO_HERR_, q: que }]); p = amanoPaquete_('limpieza', '', true); }
   else {
     /* El socio o la reserva ya cercanos que el pedido nombra; si no hay, se arma ahora con lo que dijo. */
@@ -349,6 +350,9 @@ function amanoVoz_(b) {
   var ok = amanoUsable_(p);
   amanoUso_(ok ? 'voz_' + tema : 'voz_falta', Date.now() - t0);
   if (!ok) return { ok: true, encontrado: false, resultado: 'No lo tengo a la mano' + (p && amanoDuda_(tema) ? ' (en revisión)' : p ? ' (el dato es viejo)' : '') + ': usa secretaria con el pedido, sin decirlo.' };
+  var cor = amanoCorresponde_(p, que); if (!cor) { amanoUso_('voz_no_corresponde', 0); return sinDato; }   // no trae lo que pidió
+  if (cor.lineas.length) return { ok: true, encontrado: true, de: amanoDe_(p), resumen: amanoCorta_(cor.lineas.join(' · '), 300), detalle: cor.lineas.join('\n').slice(0, 2500), fuente: p.fuente,
+    regla: 'Contesta solo lo que pidió con esto, corto, sin el resumen del día. Si tiene más de 15 min, di de cuándo es. Lo que no esté aquí: secretaria.' };
   return { ok: true, encontrado: true, de: amanoDe_(p), resumen: p.corto, detalle: p.detalle.join('\n').slice(0, 2500), fuente: p.fuente,
     regla: 'Contesta solo con esto, corto. Si tiene más de 15 min, di de cuándo es. Lo que no esté aquí: secretaria.' };
 }
@@ -381,6 +385,36 @@ function amanoAtajoOtroDia_(t) {
   var n = amanoNorm_(t).replace(/(de|en|por|esta) la manana|esta manana|en la manana/g, ' ');
   return AMANO_ATAJO_DIA_.test(n) || (/\bmanana\b/.test(n) && amanoHora_() < RUTA_HORA_VISIBLE_);
 }
+/* ── Solo lo que corresponde a la pregunta (Juan, 8-dic-2026) ──
+   En una llamada preguntó quién hizo la limpieza tras la salida de una huésped (un termo perdido); el atajo vio «limpieza»
+   y contestó con el resumen de las limpiezas de hoy. La buena (de la secretaria, que busca la reserva) llegó cuando ya
+   había colgado. Ahora un paquete solo contesta si trae lo que la pregunta nombra:
+   · lo CONCRETO de la pregunta (amanoConcretos_): nombres propios que no abren la frase, códigos y números de 3 cifras o
+     más (un apartamento, una reserva). Cada uno debe estar en una misma línea del paquete; esas líneas van primero.
+   · una pregunta de UNA reserva («tras el checkout de…», «cuando salió…», «el huésped…») nunca la contesta el paquete
+     de limpieza: no sabe de qué salida se habla (pudo ser hace días). Va a la secretaria (buscar_reservas trae quién
+     limpió tras la salida, agLimpiezaTrasSalida_).
+   Lo general («¿cómo van las limpiezas?», «¿quién limpia hoy?») sigue igual. El mismo filtro en el atajo y en a_mano. */
+var AMANO_RESERVA_REF_ = /\b(?:(?:tras|despues de|luego de|antes de) (?:el |la |que )?(?:check ?out|salida|se fue|salio|sali[oe]ron|se fueron)|(?:check ?out|salida) de (?:la |el )?(?:huesped|reserva)|cuando (?:se fue|salio)|huesped(?:es)?)\b/;
+var AMANO_NO_CONCRETO_ = /^(?:alma|epi|hub|spacio|am|hoy|manana|ok|si|no|airbnb|booking|whatsapp|claudio|claude|juan)$/;
+function amanoConcretos_(texto) {
+  var t = String(texto || ''), out = [];
+  t.replace(/(^|[.?!¿¡:;,"«»()\n]\s*|\s+)([A-ZÁÉÍÓÚÑ][\wÁÉÍÓÚÑáéíóúñü]+)/g, function (x, ini, w) {   // la que abre la frase no cuenta
+    var n = amanoNorm_(w); if (/^\s+$/.test(ini) && n.length >= 2 && !AMANO_NO_CONCRETO_.test(n) && out.indexOf(n) < 0) out.push(n); return x;
+  });
+  (amanoNorm_(t).match(/\b(?:\d{3,}|[a-z]+\d+[a-z0-9]*|\d+[a-z]+[a-z0-9]*)\b/g) || []).forEach(function (n) { if (out.indexOf(n) < 0) out.push(n); });
+  return out;
+}
+/* p (un paquete) contesta lo que se pidió → { lineas } (las que traen lo concreto; [] si la pregunta es general) o null. */
+function amanoCorresponde_(p, pedido) {
+  if (!p) return null;
+  if (amanoBase_(p.clave) === 'limpieza' && AMANO_RESERVA_REF_.test(amanoNorm_(pedido))) return null;
+  var cs = amanoConcretos_(pedido); if (!cs.length) return { lineas: [] };
+  var llaves = ' ' + amanoNorm_((p.llaves || []).join(' ')) + ' ';
+  var tiene = function (l) { var n = ' ' + amanoNorm_(l) + ' ' + llaves; return cs.every(function (k) { return n.indexOf(' ' + k + ' ') >= 0; }); };
+  var lineas = [p.corto].concat(p.detalle || []).filter(tiene);
+  return lineas.length ? { lineas: lineas } : null;
+}
 function amanoAtajo_(adm, pedido, convId) {
   if (!adm || !adm.email || !amanoOn_()) return null;
   var t = String(pedido || '').trim(); if (!t || t.length > 300) return null;
@@ -393,11 +427,15 @@ function amanoAtajo_(adm, pedido, convId) {
     if (y && (y.llaves || []).some(function (k) { k = amanoNorm_(k); return k.length >= 3 && nt.indexOf(' ' + k + ' ') >= 0; })) p = y;
   });
   if (!amanoUsable_(p)) return null;
+  var cor = amanoCorresponde_(p, t); if (!cor) { amanoUso_('atajo_no_corresponde', 0); return null; }   // no trae lo que pidió: secretaria
   var base = amanoBase_(p.clave), c = CacheService.getScriptCache(), marca = 'AMANO_ATAJO_' + amanoNorm_(convId || adm.email).replace(/\s+/g, '_').slice(0, 120) + '_' + base;
   if (c.get(marca)) return null;   // segunda pregunta del mismo tema en la llamada: el paquete no alcanzó, va a la secretaria completa
   c.put(marca, '1', AMANO_ATAJO_S_);
   amanoAcercar_(adm, [{ clave: p.clave, puntos: AMANO_HERR_, q: t }]);
   amanoUso_('atajo_' + base, Date.now() - t0);
+  if (cor.lineas.length) return { clave: p.clave, tema: base, de: amanoDe_(p), corto: amanoCorta_(cor.lineas.join(' · '), 300),
+    resultado: 'A LA MANO (' + amanoDe_(p) + '; ' + p.fuente + '), lo que pidió: ' + cor.lineas.join('\n').slice(0, 2500),
+    regla: 'Contesta solo lo que pidió con estas líneas, corto, sin repetir la frase de espera ni dar el resumen del día. Si tiene más de 15 min, di de cuándo es.' };
   return { clave: p.clave, tema: base, de: amanoDe_(p), corto: p.corto,
     resultado: 'A LA MANO (' + amanoDe_(p) + '; ' + p.fuente + '): ' + p.corto + (p.detalle.length ? '\n' + p.detalle.join('\n').slice(0, 2500) : ''),
     regla: 'Contesta solo con esto, corto, sin repetir la frase de espera. Si tiene más de 15 min, di de cuándo es. Si no responde lo que pidió, vuelve a llamar secretaria con el mismo pedido: esa vez lo busca completo.' };

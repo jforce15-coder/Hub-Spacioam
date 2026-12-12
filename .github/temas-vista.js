@@ -18,7 +18,7 @@ let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { con
 const leer = (f) => fs.readFileSync(path.join(DIR, f), 'utf8');
 const CHAT = leer('chat.js'), TOR = leer('temasorden.js'), MOM = leer('momentos.js'), COD = leer('Código.js'), BAN = leer('bandejaunica.js');
 const caja = { console, JSON, Math, Date, String, Number, Object, Array, isNaN, USOM_ESFERAS_: ['Propósito', 'Relaciones', 'Finanzas', 'Health', 'Comunidad', 'Esencia'], tvConLinea_: (x) => x, CFG: { TZ: 'America/Guatemala' } };
-vm.createContext(caja); vm.runInContext(CHAT, caja); vm.runInContext(MOM, caja); vm.runInContext(TOR, caja);
+vm.createContext(caja); vm.runInContext(leer('proyectoruta.js'), caja); vm.runInContext(CHAT, caja); vm.runInContext(MOM, caja); vm.runInContext(TOR, caja);
 
 /* 1 · los temas del chat */
 const filas = [

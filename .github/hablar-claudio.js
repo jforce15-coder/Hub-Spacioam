@@ -132,7 +132,10 @@ const VOZ = R('CLAUDIO_VOZ_ID_');
   const PM = R('MARICARMEN_PERMISO_');
   ok(fm('juan@x', true).indexOf(PM) >= 0 && fm('ana@x', true).indexOf(PM) < 0 && fm('juan@x', false).indexOf(PM) < 0, 'Maricarmen: solo el principal y solo en una app que sabe pasarla (la pide con «maricarmen»)');
   const hm = R("vozDefHerramientas_('B')").filter(t => t.name === 'pasar_a_maricarmen')[0];
-  ok(hm && hm.type === 'client' && hm.pre_tool_speech === 'off' && hm.expects_response === false && hm.description.indexOf('PUEDES PASARLO CON MARICARMEN') >= 0 && /nunca le ofrezcas WhatsApp/.test(hm.description) && /nunca le ofrezcas WhatsApp/.test(PM), 'pasar_a_maricarmen: de la app, sin anunciar y sin ofrecer WhatsApp ni llamada aparte (Juan, 17-nov-2026)'); }
+  ok(hm && hm.type === 'client' && hm.pre_tool_speech === 'off' && hm.expects_response === false && hm.description.indexOf('PUEDES PASARLO CON MARICARMEN') >= 0 && /nunca le ofrezcas WhatsApp/.test(hm.description) && /nunca le ofrezcas WhatsApp/.test(PM), 'pasar_a_maricarmen: de la app, sin anunciar y sin ofrecer WhatsApp ni llamada aparte (Juan, 17-nov-2026)');
+  /* Guardia 11-dic-2026 (#1565): «quieren hablar contigo» no es Maricarmen, y nunca se anuncia sin llamarla. */
+  ok(hm && /SOLO si/.test(hm.description) && /Maricarmen/.test(hm.description) && /hablar contigo/.test(hm.description) && /otra persona/.test(hm.description) && /Nunca digas «te paso con Maricarmen» sin llamarla/.test(hm.description) && !/dicho como sea/.test(hm.description) && !/alter ego de voz/.test(hm.description), 'pasar_a_maricarmen: solo con su nombre; «quiere hablar contigo» u otra persona no es esto; nunca anunciarla sin llamarla (#1565)');
+  ok(/SOLO si Juan dice el nombre/.test(PM) && /quiere hablar contigo/.test(PM) && /Nunca digas «te paso con Maricarmen» sin llamar la herramienta/.test(PM) && !/alter ego de voz/.test(PM), 'el permiso de la ficha: solo con su nombre, y nunca «te paso con Maricarmen» sin la herramienta (#1565)'); }
 
 /* 4. Las herramientas de Claudio: solo el principal, por la firma de la conversación de Claudio */
 { mem = { ELEVENLABS_KEY: 'k', ELEVENLABS_AGENT_ID: 'agent_alma', CLAUDIO_AGENT_ID: 'agent_claudio' }; cache = {};
@@ -256,6 +259,10 @@ const VOZ = R('CLAUDIO_VOZ_ID_');
   const sm = R("claudioSaludo_('Juan', 'quiero hablar con Claudio sobre el botón de pagos', 0)");
   ok(/por lo del botón de pagos\. Cuéntame\.$/.test(sm), '8 · con motivo, lo nombra: «… por lo del botón de pagos. Cuéntame.» (' + sm + ')');
   ok(/Cuéntame\.$/.test(R("claudioSaludo_('Juan', 'ayúdame con algo raro que vi ayer en la app cuando abrí', 1)")), '8 · un motivo largo no se lee: «Cuéntame.»');
+  const dir = [0, 1, 2].map(i => R("claudioSaludo_('Juan', 'lo eligió en la rueda de la roca', " + i + ")"));
+  ok(dir.every(x => /^¡?Hola, Juan/.test(x) && !/Alma/.test(x)) && new Set(dir).size === 3, '8 · abierto directo desde la rueda de la roca: saluda sin decir que Alma lo llamó (Juan, 10-dic-2026)');
+  const fd = R("claudioFicha_")({ email: 'p@x', nombre: 'Juan', tels: ['+1'] }, 'Juan', 'lo eligió en la rueda de la roca');
+  ok(/Te abrió directo/.test(fd) && !/Alma te pasó la llamada/.test(fd) && !/LO QUE LE DIJO A ALMA/.test(fd), '8 · desde la rueda, la ficha no dice que Alma le pasó la llamada');
   const t = R('claudioPromptCompleto_()');
   ok(/terminaron lo de desarrollo o dice que eso era todo/.test(t) && /usa volver_con_alma, nunca end_call/.test(t), '8 · al terminar, Claudio vuelve con Alma (volver_con_alma), no cuelga');
   const pv = R("claudioDefHerramientas_('B')").filter(d => d.name === 'poner_voz')[0];

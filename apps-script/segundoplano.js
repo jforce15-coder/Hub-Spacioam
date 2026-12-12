@@ -41,6 +41,14 @@ function spSilencioS_() {
   return n >= 5 && n <= 300 ? n : SP_SILENCIO_S_;
 }
 
+/* Ticket (Juan, 10-dic-2026: «trabajo largo con ticket: te aviso cuando termine»). Un código corto para reconocer el
+   trabajo de fondo: sale en el chat al cortarse («… (ticket T-C123) …», voz.js) y en el título de la tarjeta del Centro de mando al
+   terminar («Ticket T-C123 listo · …»). En voz no se dice (spHablable_ no lo lleva). id: el de vozSeguirGuardar_ (retomar.js). */
+function spTicket_(id) {
+  var a = String(id || '').replace(/^ya:/, '').replace(/[^A-Za-z0-9]/g, '');
+  return a ? 'T-' + a.slice(-4).toUpperCase() : '';
+}
+
 /* ── La salida ──
    o: { pedido, r ({ respuesta, hechas, fallo, avisado }), conf, orbs, tema, tel, id, t_guardado, t_inicio, herramientas,
         prueba (sin tarjeta ni WhatsApp: el robot) } → la traza de esta salida. */
@@ -62,7 +70,7 @@ function spSalida_(adm, o) {
   }
   if (!o.prueba) { try { vozTrabajando_(adm, -1); } catch (e) {} }
   if (r.avisado) { paso('ya avisado (el envío no salió)'); return spTraza_(tr, t0); }   // vozEnvioFallo_ ya dejó su tarjeta
-  var a = spTarjeta_(adm, o.pedido, texto, { fallo: r.fallo || '', conf: !!o.conf, orbs: orbs, tema: o.tema || '', prueba: !!o.prueba, sin_si: o.sin_si || r.sin_si || '' });
+  var a = spTarjeta_(adm, o.pedido, texto, { fallo: r.fallo || '', conf: !!o.conf, orbs: orbs, tema: o.tema || '', prueba: !!o.prueba, sin_si: o.sin_si || r.sin_si || '', ticket: spTicket_(o.id) });
   if (o.sin_si || r.sin_si) tr.sin_si = 1;   // algo quedó como borrador: faltó su sí (envioconfirma.js)
   a.pasos.forEach(paso);
   tr.tipo = a.tipo; tr.aviso = a.aviso_id; tr.tarjeta = a.tarjeta_id; tr.hablable = a.hablable;
@@ -84,6 +92,7 @@ function spTarjeta_(adm, pedido, texto, o) {
   try { c = pendClasificar_(pedido, texto, o.fallo || ''); out.pasos.push('clasificado'); } catch (e) { out.pasos.push('clasificar falló'); console.error('spTarjeta_ clasificar: ' + e); }
   if (!c) c = { tipo: o.fallo ? 'atencion' : 'aviso', area: 'proposito', proyecto: '', titulo: tituloCorto_(pedido || texto, 70), resumen: spHablable_(texto).slice(0, 160), aviso: '', importancia: 2, acciones: [] };
   if (o.fallo) c.tipo = 'atencion';
+  if (o.ticket) c.titulo = 'Ticket ' + o.ticket + ' listo · ' + String(c.titulo || '');   // solo el título: el aviso hablable no lo lleva
   if (c.tipo === 'nada' || PEND_TIPOS_.indexOf(c.tipo) < 0) c.tipo = 'aviso';   // lo que pidió y terminó por detrás siempre deja su resultado
   c.aviso = spHablable_(c.aviso || '') || spHablable_(c.resumen || '') || spHablable_(vozAvisoCorto_(texto)) || 'Ya terminé lo que me pediste.';
   /* Sin su sí (envioconfirma.js): nada salió, quedó un borrador; la tarjeta pide su atención y el aviso le pregunta. */
@@ -177,6 +186,13 @@ function spMismoPedido_(a, b) {
   if (!na || !nb) return false;
   if (na === nb) return true;
   try { return vozEnvioParecido_(na, nb) >= 0.85; } catch (e) { return false; }
+}
+/* ¿El mismo encargo dicho otra vez? spMismoPedido_ o uno contiene al otro (normalizados, con al menos 30 letras). Lo usan la
+   secretaria (vozficha.js) y los encargos a Claudio (claudiofondo.js). Guardia 7-dic-2026 (pc1796658549005). */
+function pedidoParecido_(a, b) {
+  if (spMismoPedido_(a, b)) return true;
+  var na = calleNorm_(a), nb = calleNorm_(b), corto = na.length <= nb.length ? na : nb, largo = corto === na ? nb : na;
+  return corto.length >= 30 && largo.indexOf(corto) >= 0;
 }
 /* Lo que sigue en segundo plano para él (los anillos, orbita.js): de la voz, en curso y de los últimos 15 min. */
 function spEnCurso_(adm) {

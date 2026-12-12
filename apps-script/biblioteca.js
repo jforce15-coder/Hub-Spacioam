@@ -192,6 +192,13 @@ function bibliotecaClaude_(b) {
     cupoFuncion_('ahorroMedir_');
     return ahorroMedir_(b.medir);
   }
+  /* Lo mismo para Claude (ahorrouso.js): tokens de IA_USO, sin montos. Solo lectura, solo en un pedido del administrador principal. */
+  if (b.uso) {
+    var cQu = cab.indexOf('quien'), ppalU = adminsOp_().filter(function (a) { return a.principal; }).map(function (a) { return a.nombre; });
+    if (cQu < 0 || ppalU.indexOf(String(fila[cQu])) < 0) return { ok: false, error: 'Solo en un pedido del administrador principal.' };
+    cupoFuncion_('ahorroUso_');
+    return ahorroUso_(b.uso);
+  }
   /* Claudio lee datos para un reporte que pidió Juan (datosclaudio.js): solo lectura, solo en un pedido del administrador principal. */
   if (b.datos) {
     var cQd = cab.indexOf('quien'), ppalD = adminsOp_().filter(function (a) { return a.principal; }).map(function (a) { return a.nombre; });

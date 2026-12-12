@@ -34,11 +34,17 @@
    · Seguridad: todo sale del perfil de la llave o de la sesión de la página (kpfPerfil_(d).tablero): nadie elige de qué
      Kindle es el tablero. El correo se valida, se guarda en las propiedades del script y nunca se muestra completo (ni en
      la página ni en el Kindle). Tope de hojas nuevas por día (KMT_HOJAS_DIA_); rehacer el tablero usa la misma hoja.
+   · EN INGLÉS (9-dic-2026, specs/2026-12-09-kindle-ingles T5): si la llave de ese Kindle tiene idioma «en», la asesoría
+     (kmtPromptDe_: Alma pregunta y propone en inglés, títulos de bloque en inglés), sus saludos y avisos (kiT_), el texto
+     para su Claude (kmtPromptClaude_) y los nombres de la hoja y la carpeta nuevas van en inglés. Las pestañas «Datos» y
+     «Bloques» y las subcarpetas se llaman igual en los dos idiomas (el Hub las busca por ese nombre). Validar sigue igual
+     (acepta texto en inglés; los tipos también en inglés: number, progress, list, text, streak).
    UNA sola función da los datos de Mi tablero de un perfil: kmtDatos_(pf). Nombres con kmt. Check: .github/kindle-pantalla.js,
-   sección 14. */
+   sección 14, y .github/kindle-celular-ingles.js. */
 
 var KMT_TIPOS_ = ['numero', 'progreso', 'lista', 'texto', 'racha'];
 var KMT_TIPO_NOMBRE_ = { numero: 'número', progreso: 'progreso', lista: 'lista', texto: 'texto', racha: 'racha' };
+var KMT_TIPO_ALIAS_ = { number: 'numero', progress: 'progreso', list: 'lista', text: 'texto', streak: 'racha' };   // si el modelo los escribe en inglés
 var KMT_MIN_ = 3, KMT_MAX_ = 6, KMT_TITULO_MAX_ = 22, KMT_UNIDAD_MAX_ = 12, KMT_COMO_MAX_ = 90, KMT_MSG_MAX_ = 400;
 var KMT_TURNOS_ = 8, KMT_LLAMADAS_SES_ = 14, KMT_LLAMADAS_DIA_ = 150, KMT_HOJAS_DIA_ = 5, KMT_CREAR_SES_ = 4;
 var KMT_CACHE_S_ = 600, KMT_FILAS_ = 400, KMT_ID_RX_ = /^p[0-9a-z]{3,24}$/, KMT_DRIVE_RX_ = /^[A-Za-z0-9_-]{20,80}$/;
@@ -84,6 +90,7 @@ function kmtBloquesLimpios_(lista) {
   (Array.isArray(lista) ? lista : []).forEach(function (b) {
     if (!b || typeof b !== 'object' || out.length >= KMT_MAX_) return;
     var tipo = String(b.tipo || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
+    if (Object.prototype.hasOwnProperty.call(KMT_TIPO_ALIAS_, tipo)) tipo = KMT_TIPO_ALIAS_[tipo];
     if (KMT_TIPOS_.indexOf(tipo) < 0) return;
     var titulo = kmtTitulo_(b.titulo); if (titulo.length < 2) return;
     var clave = titulo.toLowerCase(); if (vistos[clave]) return; vistos[clave] = 1;
@@ -115,19 +122,20 @@ function kmtUrl_(id) { return id ? 'https://docs.google.com/spreadsheets/d/' + i
 
 /* La hoja (de la cuenta del Hub): la de siempre si existe; si no, una nueva. Escribe «Bloques» entera (protegida),
    deja «Datos» con su encabezado (sin tocar lo que ya anotó su Claude) y la comparte con edición a ese correo (y deja
-   de compartirla con el anterior, si cambió). → { ok, id, url, nueva } o { ok: false, error }. */
-function kmtHojaArmar_(hojaId, correo, correoViejo, bloques, nombre) {
-  var ss = null, nueva = false;
+   de compartirla con el anterior, si cambió). idioma: el del Kindle (el nombre de una hoja nueva y los encabezados; las
+   pestañas se llaman igual). → { ok, id, url, nueva } o { ok: false, error }. */
+function kmtHojaArmar_(hojaId, correo, correoViejo, bloques, nombre, idioma) {
+  var ss = null, nueva = false, i = kiIdioma_({ idioma: idioma });
   if (hojaId) { try { ss = SpreadsheetApp.openById(hojaId); } catch (e) { ss = null; } }
-  if (!ss) { ss = SpreadsheetApp.create('Mi tablero' + (nombre ? ' · ' + nombre : '')); nueva = true; }
+  if (!ss) { ss = SpreadsheetApp.create(kiT_(i, 'Mi tablero') + (nombre ? ' · ' + nombre : '')); nueva = true; }
   var datos = ss.getSheetByName(KMT_HOJA_DATOS_), blo = ss.getSheetByName(KMT_HOJA_BLOQUES_);
   if (!datos) { datos = nueva && ss.getSheets().length ? ss.getSheets()[0].setName(KMT_HOJA_DATOS_) : ss.insertSheet(KMT_HOJA_DATOS_); }
   if (!blo) blo = ss.insertSheet(KMT_HOJA_BLOQUES_);
-  if (datos.getLastRow() < 1) { datos.getRange(1, 1, 1, 4).setValues([['fecha', 'bloque', 'valor', 'nota']]); datos.setFrozenRows(1); }
-  var filas = [['id', 'título', 'tipo', 'unidad', 'meta', 'orden', 'cómo se mide']].concat(bloques.map(function (b) { return [b.id, b.titulo, b.tipo, b.unidad || '', b.meta == null ? '' : b.meta, b.orden, b.como || '']; }));
+  if (datos.getLastRow() < 1) { datos.getRange(1, 1, 1, 4).setValues([[kiT_(i, 'fecha'), kiT_(i, 'bloque'), kiT_(i, 'valor'), kiT_(i, 'nota')]]); datos.setFrozenRows(1); }
+  var filas = [['id', kiT_(i, 'título'), kiT_(i, 'tipo'), kiT_(i, 'unidad'), kiT_(i, 'meta'), kiT_(i, 'orden'), kiT_(i, 'cómo se mide')]].concat(bloques.map(function (b) { return [b.id, b.titulo, b.tipo, b.unidad || '', b.meta == null ? '' : b.meta, b.orden, b.como || '']; }));
   blo.clear(); blo.getRange(1, 1, filas.length, 7).setValues(filas); blo.setFrozenRows(1);
   try {   // «Bloques» solo la cambia el Hub (la cuenta dueña); lo que diga ahí igual no manda: manda lo guardado en el Hub
-    var pr = blo.protect().setDescription('Solo el Hub cambia los bloques de Mi tablero');
+    var pr = blo.protect().setDescription(kiT_(i, 'Solo el Hub cambia los bloques de Mi tablero'));
     pr.removeEditors(pr.getEditors()); if (pr.canDomainEdit()) pr.setDomainEdit(false);
   } catch (e) { console.error('kmtHojaArmar_ proteger: ' + e); }
   if (correo !== correoViejo) {
@@ -139,11 +147,12 @@ function kmtHojaArmar_(hojaId, correo, correoViejo, bloques, nombre) {
 /* La carpeta de las notas (de la cuenta del Hub): la de siempre si existe; si no, una nueva «Mi tablero · anotaciones»
    con «pasadas» y «revisar» adentro. Se comparte con edición a ese correo (su Claude crea las notas ahí) y deja de
    compartirse con el anterior, si cambió. ids = { carpeta, pasadas, revisar } guardados → { ok, carpeta, pasadas, revisar }
-   o { ok: false, error, carpeta… } (los ids, aunque no se haya podido compartir: la próxima vez se usa la misma). */
-function kmtCarpetaArmar_(ids, correo, correoViejo) {
+   o { ok: false, error, carpeta… } (los ids, aunque no se haya podido compartir: la próxima vez se usa la misma). Una
+   carpeta nueva se llama en el idioma del Kindle (idioma); las subcarpetas, igual en los dos. */
+function kmtCarpetaArmar_(ids, correo, correoViejo, idioma) {
   var f = null, nueva = false;
   if (ids.carpeta) { try { f = DriveApp.getFolderById(ids.carpeta); } catch (e) { f = null; } }
-  if (!f) { f = DriveApp.createFolder(KMT_CARPETA_); nueva = true; }
+  if (!f) { f = DriveApp.createFolder(kiT_(kiIdioma_({ idioma: idioma }), KMT_CARPETA_)); nueva = true; }
   var sub = function (id, nombre) { var s = null; if (!nueva && id) { try { s = DriveApp.getFolderById(id); } catch (e) { s = null; } } return s || f.createFolder(nombre); };
   var out = { ok: true, carpeta: f.getId(), pasadas: sub(ids.pasadas, KMT_PASADAS_).getId(), revisar: sub(ids.revisar, KMT_REVISAR_).getId() };
   if (nueva || correo !== correoViejo) {
@@ -265,30 +274,30 @@ function kmtDatos_(pf, ahora) {
 function kmtVista_(d, ahora) {
   var pf = kpfPerfil_(d), v = kmtDatos_(pf, ahora);
   if (v.estado !== 'vacio') return v;
-  if (!pf.puede('configurar')) { v.sin_qr = KB_SIN_KINDLE_; return v; }
-  var b = kbBoletoDe_(d); if (!b) { v.sin_qr = 'No pude armar el código: prueba otra vez en un momento.'; return v; }
+  if (!pf.puede('configurar')) { v.sin_qr = kiT_(pf, KB_SIN_KINDLE_); return v; }
+  var b = kbBoletoDe_(d); if (!b) { v.sin_qr = kiT_(pf, 'No pude armar el código: prueba otra vez en un momento.'); return v; }
   v.matriz = kqrMatriz_(KB_PAGINA_ + b + '&p=tablero');   // el mismo boleto de un solo uso (no vence) de la configuración
   return v;
 }
 
 /* ── 3. El dibujo en el Kindle (horizontal 1024 × 758 de diseño; de pie lo gira kpDibujar_) ── */
 function kmtDibujo_(w, h, d) {
-  var v = d.mi_tablero || { estado: 'error' }, L = kmLienzo_(w, h, 'spacio', d.menu, v.estado === 'vacio' ? 255 : null), p = L.p, X0 = L.X0, X1 = L.X1;
+  var v = d.mi_tablero || { estado: 'error' }, L = kmLienzo_(w, h, 'spacio', d.menu, v.estado === 'vacio' ? 255 : null, d.idioma), p = L.p, X0 = L.X0, X1 = L.X1;
   if (v.estado === 'vacio') return kmtDibujoVacio_(L, v);
   if (v.estado !== 'datos' && v.estado !== 'sin_datos') {
     p.caja(X0, 14, X1, KT_H_ - 14, 22, 255);
-    kmTitulo_(p, X0 + 40, 96, 'MI TABLERO');
-    p.t(X0 + 40, 190, KPF_MI_TABLERO_, 'serif', 50, 17, 'ls');
-    p.t(X0 + 40, 260, 'No pude armarlo ahora: prueba otra vez en un momento.', 'lora', 24, 51, 'ls');
+    kmTitulo_(p, X0 + 40, 96, kiT_(p, 'MI TABLERO'));
+    p.t(X0 + 40, 190, kiT_(p, KPF_MI_TABLERO_), 'serif', 50, 17, 'ls');
+    p.t(X0 + 40, 260, kiT_(p, 'No pude armarlo ahora: prueba otra vez en un momento.'), 'lora', 24, 51, 'ls');
     return L.lz;
   }
   /* Arriba: el nombre y cómo está; abajo, los bloques en 2 o 3 columnas. */
-  kmTitulo_(p, X0 + 8, 40, 'MI TABLERO');
-  var linea = v.estado === 'sin_datos' ? KMT_NO_ANOTO_ : v.aviso ? v.aviso : 'Lo último que anotó tu Claude';
+  kmTitulo_(p, X0 + 8, 40, kiT_(p, 'MI TABLERO'));
+  var linea = v.estado === 'sin_datos' ? kiT_(p, KMT_NO_ANOTO_) : v.aviso ? kiT_(p, v.aviso) : kiT_(p, 'Lo último que anotó tu Claude');
   p.t(X0 + 8, 76, p.corta(linea, 'negra', 24, 560), 'negra', 24, 17, 'ls');
-  var hora = v.leido ? kpHm_(kpEn_(v.leido, kmtZona_())) : '';
-  p.t(X1 - 8, 40, hora ? 'leído ' + hora : '', 'medio', 16, 102, 'rs');
-  p.t(X1 - 8, 76, 'se lee cada ' + Math.round(KMT_CACHE_S_ / 60) + ' minutos', 'medio', 16, 102, 'rs');
+  var hl = v.leido ? kpEn_(v.leido, kmtZona_()) : null, hora = hl ? kivHm_(p, hl.h, hl.m) : '';
+  p.t(X1 - 8, 40, hora ? kiT_(p, 'leído {h}', { h: hora }) : '', 'medio', 16, 102, 'rs');
+  p.t(X1 - 8, 76, kiT_(p, 'se lee cada {n} minutos', { n: Math.round(KMT_CACHE_S_ / 60) }), 'medio', 16, 102, 'rs');
   var n = v.bloques.length, cols = n === 4 ? 2 : Math.min(3, n), filas = Math.ceil(n / cols), g = 14, top = 96, bot = KT_H_ - 14;
   var cw = (X1 - X0 - g * (cols - 1)) / cols, ch = (bot - top - g * (filas - 1)) / filas;
   v.bloques.forEach(function (b, i) {
@@ -297,25 +306,33 @@ function kmtDibujo_(w, h, d) {
   });
   return L.lz;
 }
+/* «hoy», «ayer» o «2 dic» en el idioma del pincel (kmtCuando_ es el de siempre, en español): «today», «yesterday», «Dec 2». */
+function kmtCuandoVer_(p, dia, hoy) {
+  if (!kivEn_(p)) return kmtCuando_(dia, hoy);
+  if (!dia) return '';
+  if (dia === hoy) return kiT_(p, 'hoy');
+  if (dia === kmtDia_(hoy, -1)) return kiT_(p, 'ayer');
+  return kivMes_(p, Number(dia.slice(5, 7))).slice(0, 3) + ' ' + Number(dia.slice(8, 10));
+}
 /* Una tarjeta: el título, qué mide y su valor según el tipo; sin datos, una raya y «sin datos todavía». */
 function kmtTarjeta_(p, b, x0, y0, x1, y1, hoy) {
   var pad = 22, iw = x1 - x0 - 2 * pad, cy = (y0 + y1) / 2, pie = y1 - 24;
   p.caja(x0, y0, x1, y1, 22, 255);
   p.t(x0 + pad, y0 + 44, p.corta(b.titulo, 'negra', 24, iw), 'negra', 24, 17, 'ls');
-  var etq = b.tipo === 'progreso' ? 'meta ' + kmtMostrar_(b.meta) + (b.unidad ? ' ' + b.unidad : '') : b.tipo === 'racha' ? 'días seguidos' : 'lo último';
+  var etq = b.tipo === 'progreso' ? kiT_(p, 'meta {n}', { n: kmtMostrar_(b.meta) }) + (b.unidad ? ' ' + b.unidad : '') : b.tipo === 'racha' ? kiT_(p, 'días seguidos') : kiT_(p, 'lo último');
   p.t(x0 + pad, y0 + 72, p.corta(etq, 'semi', 16, iw), 'semi', 16, 119, 'ls');
   if (!b.hay) {
     p.t(x0 + pad, cy + 34, '–', 'negra', 72, 187, 'ls');
-    p.t(x0 + pad, pie, 'sin datos todavía', 'lorai', 18, 119, 'ls');
+    p.t(x0 + pad, pie, kiT_(p, 'sin datos todavía'), 'lorai', 18, 119, 'ls');
     return;
   }
-  var cuando = kmtCuando_(b.fecha, hoy);
+  var cuando = kmtCuandoVer_(p, b.fecha, hoy);
   if (b.tipo === 'numero' || b.tipo === 'progreso' || b.tipo === 'racha') {
     var num = kmtMostrar_(b.tipo === 'racha' ? b.dias : b.valor), alto = Math.min(96, Math.max(36, (y1 - y0) * 0.3));
     var tam = Math.min(alto, iw * 0.9 / Math.max(1, p.w(num, 'negra', 1)));
     var bx = x0 + pad, by = b.tipo === 'numero' ? cy + tam * 0.36 : cy + tam * 0.2;
     var anchoN = p.t(bx, by, num, 'negra', tam, 17, 'ls');
-    var detras = b.tipo === 'racha' ? (b.dias === 1 ? 'día' : 'días') : b.tipo === 'progreso' ? 'de ' + kmtMostrar_(b.meta) : (b.unidad || '');
+    var detras = b.tipo === 'racha' ? (b.dias === 1 ? kiT_(p, 'día') : kiT_(p, 'días')) : b.tipo === 'progreso' ? kiT_(p, 'de {n}', { n: kmtMostrar_(b.meta) }) : (b.unidad || '');
     if (detras && anchoN + 10 + p.w(detras, 'semi', 22) <= iw) p.t(bx + anchoN + 10, by, detras, 'semi', 22, 68, 'ls');
     if (b.tipo === 'progreso') {
       var ya = y1 - 74, ancho = x1 - pad - bx;
@@ -351,20 +368,20 @@ function kmtTarjeta_(p, b, x0, y0, x1, y1, hoy) {
 /* Vacío: qué hacer en 3 pasos a la izquierda y el QR grande de la asesoría a la derecha (como «configurar»). */
 function kmtDibujoVacio_(L, v) {
   var p = L.p, X = 150;
-  kmTitulo_(p, X, 96, 'MI TABLERO');
-  p.t(X, 176, 'Arma tu tablero', 'serif', 50, 17, 'ls');
-  p.t(X, 234, 'con Alma', 'serif', 50, 17, 'ls');
+  kmTitulo_(p, X, 96, kiT_(p, 'MI TABLERO'));
+  p.t(X, 176, kiT_(p, 'Arma tu tablero'), 'serif', 50, 17, 'ls');
+  p.t(X, 234, kiT_(p, 'con Alma'), 'serif', 50, 17, 'ls');
   p.caja(X, 268, X + 90, 271, 0, 187);
   if (!v.matriz) {
-    p.partir(v.sin_qr || 'Pídele al administrador principal que lo apruebe otra vez.', 'lora', 24, 760).slice(0, 4).forEach(function (l, i) { p.t(X, 330 + i * 36, l, 'lora', 24, 51, 'ls'); });
+    p.partir(v.sin_qr || kiT_(p, 'Pídele al administrador principal que lo apruebe otra vez.'), 'lora', 24, 760).slice(0, 4).forEach(function (l, i) { p.t(X, 330 + i * 36, l, 'lora', 24, 51, 'ls'); });
     return L.lz;
   }
-  [['1', 'Escanea este código con el celular.'], ['2', 'Cuéntale a Alma qué quieres ver.'], ['3', 'Pega en tu Claude lo que te da.']].forEach(function (s, i) {
+  [['1', kiT_(p, 'Escanea este código con el celular.')], ['2', kiT_(p, 'Cuéntale a Alma qué quieres ver.')], ['3', kiT_(p, 'Pega en tu Claude lo que te da.')]].forEach(function (s, i) {
     var y = 340 + i * 62;
     p.circ(X + 18, y - 8, 18, 17); p.t(X + 18, y - 8, s[0], 'negra', 18, 255, 'mm');
     p.t(X + 52, y, s[1], 'lora', 24, 17, 'ls');
   });
-  p.partir('Toma unos minutos. El código sirve una vez: usado, aquí aparece uno nuevo.', 'lorai', 18, 400).slice(0, 3)
+  p.partir(kiT_(p, 'Toma unos minutos. El código sirve una vez: usado, aquí aparece uno nuevo.'), 'lorai', 18, 400).slice(0, 3)
     .forEach(function (l, i) { p.t(X, 560 + i * 26, l, 'lorai', 18, 68, 'ls'); });
   kbQr_(L, v.matriz, 830, 372, 360);
   return L.lz;
@@ -403,6 +420,20 @@ var KMT_PROMPT_ = {
   ],
   formato_de_respuesta: 'Solo JSON, sin markdown: {"mensaje":"…","propuesta":null} o, al proponer, {"mensaje":"…","propuesta":{"bloques":[{"titulo":"…","tipo":"numero|progreso|lista|texto|racha","unidad":"…","meta":<número o null>,"como":"cómo se mide, en una frase corta"}]}}'
 };
+/* El prompt de la asesoría en el idioma del Kindle: en español, KMT_PROMPT_ tal cual; en inglés, el mismo (lenguaje interno)
+   con lo que cambia: Alma pregunta, propone y titula los bloques en inglés; las claves del JSON y los tipos no cambian. */
+var KMT_PROMPT_EN_ = {
+  'Español simple, frases cortas, de tú; nada de jerga ni de tecnología.': 'TODO en inglés simple (English), aunque ella escriba en otro idioma: el mensaje, los títulos, las unidades y «como». Frases cortas y cálidas; nada de jerga ni de tecnología.',
+  'Títulos de bloque de máximo 22 letras y claros (Vasos de agua, Libros del año).': 'Títulos de bloque en inglés, de máximo 22 letras y claros (Glasses of water, Books this year).'
+};
+function kmtPromptDe_(idioma) {
+  if (kiIdioma_({ idioma: idioma }) !== 'en') return KMT_PROMPT_;
+  var p = JSON.parse(JSON.stringify(KMT_PROMPT_));
+  p.contexto.idioma = 'Ella usa su Kindle en inglés: toda la conversación y la propuesta van en inglés.';
+  p.restricciones = p.restricciones.map(function (r) { return KMT_PROMPT_EN_[r] || r; });
+  p.formato_de_respuesta += ' Los textos en inglés; las claves del JSON y los valores de tipo (numero, progreso, lista, texto, racha), tal cual.';
+  return p;
+}
 var KMT_HOLA_ = '¡Hola{n}! Vamos a armar tu tablero: una pantalla de tu Kindle con lo que a ti te importa ver cada día. Para empezar, ¿qué te gustaría cuidar o ver avanzar esta temporada?';
 var KMT_PERDI_ = 'Perdón, me perdí un momento. ¿Me lo cuentas otra vez con otras palabras?';
 function kmtModelo_() {
@@ -422,7 +453,7 @@ function kmtRespuesta_(texto) {
 function kmtConvLeer_(h) { var o = null; try { o = JSON.parse(CacheService.getScriptCache().get('kmt_c_' + h) || 'null'); } catch (e) { o = null; } return o && Array.isArray(o.m) ? o : { m: [], p: null, n: 0, ll: 0, cr: 0 }; }
 function kmtConvGuardar_(h, o) { o.m = o.m.slice(-24); CacheService.getScriptCache().put('kmt_c_' + h, JSON.stringify(o), KB_SESION_S_); }
 /* Un pedido al modelo (con los topes de costo: por sesión y por día en todo el Hub) → { mensaje, propuesta } o null. */
-function kmtAsesorar_(conv, nombre, proponer) {
+function kmtAsesorar_(conv, nombre, proponer, idioma) {
   var c = CacheService.getScriptCache(), kd = 'kmt_dia_' + kmtHoy_(), nd = Number(c.get(kd) || 0);
   if (conv.ll >= KMT_LLAMADAS_SES_ || nd >= KMT_LLAMADAS_DIA_) return { tope: true };
   c.put(kd, String(nd + 1), 90000); conv.ll++;
@@ -430,7 +461,7 @@ function kmtAsesorar_(conv, nombre, proponer) {
     propuesta_actual: conv.p ? conv.p.map(function (b) { return { titulo: b.titulo, tipo: b.tipo, unidad: b.unidad, meta: b.meta, como: b.como }; }) : null,
     conversacion: conv.m.map(function (x) { return { quien: x[0], texto: x[1] }; }) });
   var out = '';
-  try { out = String(claude_(kmtModelo_(), 900, JSON.stringify(KMT_PROMPT_), user, null) || ''); } catch (e) { console.error('kmtAsesorar_: ' + e); out = ''; }
+  try { out = String(claude_(kmtModelo_(), 900, JSON.stringify(kmtPromptDe_(idioma)), user, null) || ''); } catch (e) { console.error('kmtAsesorar_: ' + e); out = ''; }
   return kmtRespuesta_(out);
 }
 /* Lo que la página ve de su tablero (sin leer la hoja): lo guardado, el prompt y la conversación de esta sesión. */
@@ -438,31 +469,32 @@ function kmtVer_(pf, h) {
   var pid = kmtPid_(pf); if (!pid) return { ok: false, error: 'Mi tablero es solo para un Kindle de familia.' };
   var cfg = kmtCfg_(pid), conv = kmtConvLeer_(h), listo = !!(cfg && cfg.hoja && cfg.carpeta && cfg.bloques.length);
   return { ok: true, tablero: { estado: listo ? 'listo' : 'vacio', bloques: listo ? kmtBloquesVista_(cfg.bloques) : [], hoja: listo ? kmtUrl_(cfg.hoja) : '', correo: listo ? kmtMascara_(cfg.correo) : '',
-    prompt: listo ? kmtPromptClaude_(cfg.bloques, kmtUrl_(cfg.hoja), cfg.carpeta) : '' },
-    asesoria: { mensajes: conv.m.map(function (x) { return { quien: x[0], texto: x[1] }; }), propuesta: conv.p ? kmtBloquesVista_(conv.p) : null, quedan: Math.max(0, KMT_TURNOS_ - conv.n), tipos: KMT_TIPO_NOMBRE_ } };
+    prompt: listo ? kmtPromptClaude_(cfg.bloques, kmtUrl_(cfg.hoja), cfg.carpeta, kiIdioma_(pf)) : '' },
+    asesoria: { mensajes: conv.m.map(function (x) { return { quien: x[0], texto: x[1] }; }), propuesta: conv.p ? kmtBloquesVista_(conv.p) : null, quedan: Math.max(0, KMT_TURNOS_ - conv.n), tipos: kmtTiposNombre_(pf) } };
 }
+function kmtTiposNombre_(pf) { var o = {}; KMT_TIPOS_.forEach(function (t) { o[t] = kiT_(pf, KMT_TIPO_NOMBRE_[t]); }); return o; }
 function kmtBloquesVista_(l) { return l.map(function (b) { return { id: b.id, titulo: b.titulo, tipo: b.tipo, unidad: b.unidad || '', meta: b.meta, como: b.como || '' }; }); }
 /* accion «asesoria» { mensaje | empezar | proponer | reiniciar } → { ok, alma, propuesta, quedan } (y la conversación). */
 function kmtAsesoria_(pf, h, b) {
   var pid = kmtPid_(pf); if (!pid) return { ok: false, error: 'Mi tablero es solo para un Kindle de familia.' };
-  var conv = kmtConvLeer_(h), nombre = pf.nombre || '';
+  var conv = kmtConvLeer_(h), nombre = pf.nombre || '', hola = kiT_(pf, KMT_HOLA_, { n: nombre ? ', ' + nombre : '' });
   if (b.reiniciar) conv = { m: [], p: null, n: 0, ll: conv.ll, cr: conv.cr };   // los topes de costo siguen contando
   if (b.empezar || b.reiniciar) {
-    if (!conv.m.length) { conv.m.push(['alma', KMT_HOLA_.replace('{n}', nombre ? ', ' + nombre : '')]); kmtConvGuardar_(h, conv); }
+    if (!conv.m.length) { conv.m.push(['alma', hola]); kmtConvGuardar_(h, conv); }
     return Object.assign({ ok: true }, kmtVer_(pf, h));
   }
   var msg = kmtLimpio_(b.mensaje, KMT_MSG_MAX_), proponer = !!b.proponer;
   if (!msg && !proponer) return { ok: false, error: 'Escribe tu respuesta.' };
   if (msg && conv.n >= KMT_TURNOS_ && !conv.p) return { ok: false, error: 'Ya sé bastante: toca «Propón mi tablero».', quedan: 0 };
-  if (!conv.m.length) conv.m.push(['alma', KMT_HOLA_.replace('{n}', nombre ? ', ' + nombre : '')]);
+  if (!conv.m.length) conv.m.push(['alma', hola]);
   if (msg) { conv.m.push(['ella', msg]); conv.n++; }
-  else conv.m.push(['ella', 'Propón mi tablero con lo que ya sabes.']);
-  var r = kmtAsesorar_(conv, nombre, proponer);
+  else conv.m.push(['ella', kiT_(pf, 'Propón mi tablero con lo que ya sabes.')]);
+  var r = kmtAsesorar_(conv, nombre, proponer, kiIdioma_(pf));
   if (r && r.tope) {
     conv.m.pop(); if (msg) conv.n--;
     return { ok: false, error: conv.p ? 'Llegamos al tope de esta asesoría: confirma la propuesta o vuelve a escanear el código más tarde.' : 'Llegamos al tope de esta asesoría por hoy. Vuelve a escanear el código más tarde.' };
   }
-  if (!r) { conv.m.push(['alma', KMT_PERDI_]); kmtConvGuardar_(h, conv); return Object.assign({ ok: true, alma: KMT_PERDI_ }, kmtVer_(pf, h)); }
+  if (!r) { var perdi = kiT_(pf, KMT_PERDI_); conv.m.push(['alma', perdi]); kmtConvGuardar_(h, conv); return Object.assign({ ok: true, alma: perdi }, kmtVer_(pf, h)); }
   conv.m.push(['alma', r.mensaje]);
   if (r.propuesta) conv.p = r.propuesta;
   kmtConvGuardar_(h, conv);
@@ -487,11 +519,11 @@ function kmtCrear_(pf, h, b) {
       P.setProperty('KINDLE_MI_TABLERO_HOJAS', JSON.stringify({ d: dia, n: n + 1 }));
     }
     var r = null;
-    try { r = kmtHojaArmar_(cfg.hoja, correo, cfg.correo, conv.p, pf.nombre || ''); } catch (e) { console.error('kmtCrear_: ' + e); r = { ok: false, error: 'Google no me dejó armar la hoja ahora. Prueba otra vez en un momento.' }; }
+    try { r = kmtHojaArmar_(cfg.hoja, correo, cfg.correo, conv.p, pf.nombre || '', kiIdioma_(pf)); } catch (e) { console.error('kmtCrear_: ' + e); r = { ok: false, error: 'Google no me dejó armar la hoja ahora. Prueba otra vez en un momento.' }; }
     if (r.id && !cfg.hoja) cfg.hoja = r.id;   // aunque no se haya podido compartir: la próxima vez se usa la misma hoja
     if (!r.ok) { if (cfg.hoja) guardar(cfg.correo, cfg.bloques); return { ok: false, error: r.error }; }
     var rc = null;
-    try { rc = kmtCarpetaArmar_(cfg, correo, cfg.correo); } catch (e) { console.error('kmtCrear_ carpeta: ' + e); rc = { ok: false, error: 'Google no me dejó armar tu carpeta ahora. Prueba otra vez en un momento.' }; }
+    try { rc = kmtCarpetaArmar_(cfg, correo, cfg.correo, kiIdioma_(pf)); } catch (e) { console.error('kmtCrear_ carpeta: ' + e); rc = { ok: false, error: 'Google no me dejó armar tu carpeta ahora. Prueba otra vez en un momento.' }; }
     if (rc.carpeta) { cfg.carpeta = rc.carpeta; cfg.pasadas = rc.pasadas; cfg.revisar = rc.revisar; }
     if (!rc.ok) { guardar(cfg.correo, cfg.bloques); return { ok: false, error: rc.error }; }   // la hoja ya quedó compartida: el próximo intento vuelve a compartir la carpeta
     cfg.hoja = r.id;
@@ -508,42 +540,43 @@ function kmtCrear_(pf, h, b) {
    Su Claude no puede editar la hoja (el conector de Google Drive solo crea archivos): por cada dato crea UNA nota de texto
    en SU carpeta (carpetaId), con el título y el contenido que el Hub sabe leer (kmtNotaValidar_). La hoja va solo para
    mirar lo anotado (por ejemplo, el total de un progreso). */
-function kmtPromptClaude_(bloques, url, carpetaId) {
+function kmtPromptClaude_(bloques, url, carpetaId, idioma) {
+  var i = kiIdioma_({ idioma: idioma });   // 9-dic-2026: en el idioma de su Kindle (en español, el texto de siempre)
   var valor = function (b) {
-    if (b.tipo === 'numero') return 'solo el número' + (b.unidad ? ' (en ' + b.unidad + ')' : '') + ' de ese día';
-    if (b.tipo === 'progreso') return 'el total hasta ahora, solo el número (si no lo sabes, mira el último valor de este bloque en la pestaña «Datos» de mi hoja y súmale lo nuevo)';
-    if (b.tipo === 'racha') return 'sí, el día que lo hice';
-    return 'una frase corta';
+    if (b.tipo === 'numero') return b.unidad ? kiT_(i, 'solo el número (en {u}) de ese día', { u: b.unidad }) : kiT_(i, 'solo el número de ese día');
+    if (b.tipo === 'progreso') return kiT_(i, 'el total hasta ahora, solo el número (si no lo sabes, mira el último valor de este bloque en la pestaña «Datos» de mi hoja y súmale lo nuevo)');
+    if (b.tipo === 'racha') return kiT_(i, 'sí, el día que lo hice');
+    return kiT_(i, 'una frase corta');
   };
   var tipo = function (b) {
-    if (b.tipo === 'progreso') return 'progreso hacia ' + kmtMostrar_(b.meta) + (b.unidad ? ' ' + b.unidad : '');
-    if (b.tipo === 'numero') return 'número' + (b.unidad ? ' (' + b.unidad + ')' : '');
-    return KMT_TIPO_NOMBRE_[b.tipo];
+    if (b.tipo === 'progreso') return b.unidad ? kiT_(i, 'progreso hacia {m} {u}', { m: kmtMostrar_(b.meta), u: b.unidad }) : kiT_(i, 'progreso hacia {m}', { m: kmtMostrar_(b.meta) });
+    if (b.tipo === 'numero') return b.unidad ? kiT_(i, 'número ({u})', { u: b.unidad }) : kiT_(i, 'número');
+    return kiT_(i, KMT_TIPO_NOMBRE_[b.tipo]);
   };
-  var b0 = bloques[0] || { id: 'bloque', titulo: 'Bloque', tipo: 'texto' }, ej = b0.tipo === 'numero' || b0.tipo === 'progreso' ? '6' : b0.tipo === 'racha' ? 'sí' : 'Un buen día';
-  return ['Instrucciones para «Mi tablero»',
+  var b0 = bloques[0] || { id: 'bloque', titulo: 'Bloque', tipo: 'texto' }, ej = b0.tipo === 'numero' || b0.tipo === 'progreso' ? '6' : b0.tipo === 'racha' ? kiT_(i, 'sí') : kiT_(i, 'Un buen día');
+  return [kiT_(i, 'Instrucciones para «Mi tablero»'),
     '',
-    'Mi Kindle muestra «Mi tablero» con lo que anoto en mis bloques (abajo). Tú me ayudas a anotar con tu conexión a Google Drive: por cada dato que te cuente, crea UNA nota nueva (un archivo de texto) en mi carpeta «' + KMT_CARPETA_ + '». En unos 10 minutos aparece en mi Kindle.',
+    kiT_(i, 'Mi Kindle muestra «Mi tablero» con lo que anoto en mis bloques (abajo). Tú me ayudas a anotar con tu conexión a Google Drive: por cada dato que te cuente, crea UNA nota nueva (un archivo de texto) en mi carpeta «{carpeta}». En unos 10 minutos aparece en mi Kindle.', { carpeta: KMT_CARPETA_ }),
     '',
-    'Cómo crear cada nota (con la herramienta de Google Drive que crea archivos):',
-    '- carpeta (parentId): ' + carpetaId,
-    '- título (title): AAAA-MM-DD · id-del-bloque, por ejemplo: 2026-12-02 · ' + b0.id,
-    '- contenido (textContent): valor | nota, por ejemplo: ' + ej + ' | después de cenar (la nota es opcional y muy corta; sin nota, solo el valor)',
-    '- tipo (contentMimeType): text/plain, con disableConversionToGoogleType: true',
+    kiT_(i, 'Cómo crear cada nota (con la herramienta de Google Drive que crea archivos):'),
+    kiT_(i, '- carpeta (parentId): {id}', { id: carpetaId }),
+    kiT_(i, '- título (title): AAAA-MM-DD · id-del-bloque, por ejemplo: 2026-12-02 · {id}', { id: b0.id }),
+    kiT_(i, '- contenido (textContent): valor | nota, por ejemplo: {ej} | después de cenar (la nota es opcional y muy corta; sin nota, solo el valor)', { ej: ej }),
+    kiT_(i, '- tipo (contentMimeType): text/plain, con disableConversionToGoogleType: true'),
     '',
-    'Mis bloques:'].concat(bloques.map(function (b) {
-    return '- [' + b.id + '] ' + b.titulo + ' · ' + tipo(b) + (b.como ? ': ' + b.como.replace(/[.]$/, '') : '') + '. Valor: ' + valor(b) + '.';
+    kiT_(i, 'Mis bloques:')].concat(bloques.map(function (b) {
+    return kiT_(i, '- [{id}] {titulo} · {tipo}{como}. Valor: {valor}.', { id: b.id, titulo: b.titulo, tipo: tipo(b), como: b.como ? ': ' + b.como.replace(/[.]$/, '') : '', valor: valor(b) });
   })).concat(['',
-    'Reglas:',
-    '- Una nota por dato. Solo creas notas nuevas: nunca borres, cambies ni muevas archivos de la carpeta.',
-    '- La fecha es el día del dato (si te digo «ayer», usa la fecha de ayer).',
-    '- Usa solo esos ids, escritos igual. Si algo no encaja en ningún bloque, no lo anotes.',
-    '- Si no sé bien el valor o el día, pregúntame antes de anotar.',
-    '- Después de anotar, dime en una línea qué anotaste (por ejemplo: «Anoté ' + ej + ' en ' + b0.titulo + ' para hoy»).',
-    '- No anotes nombres, teléfonos ni correos de otras personas.',
-    '- Si no puedes crear la nota, dime que conecte Google Drive en Ajustes → Conectores.',
+    kiT_(i, 'Reglas:'),
+    kiT_(i, '- Una nota por dato. Solo creas notas nuevas: nunca borres, cambies ni muevas archivos de la carpeta.'),
+    kiT_(i, '- La fecha es el día del dato (si te digo «ayer», usa la fecha de ayer).'),
+    kiT_(i, '- Usa solo esos ids, escritos igual. Si algo no encaja en ningún bloque, no lo anotes.'),
+    kiT_(i, '- Si no sé bien el valor o el día, pregúntame antes de anotar.'),
+    kiT_(i, '- Después de anotar, dime en una línea qué anotaste (por ejemplo: «Anoté {ej} en {titulo} para hoy»).', { ej: ej, titulo: b0.titulo }),
+    kiT_(i, '- No anotes nombres, teléfonos ni correos de otras personas.'),
+    kiT_(i, '- Si no puedes crear la nota, dime que conecte Google Drive en Ajustes → Conectores.'),
     '',
-    'Mi hoja, solo para mirar lo anotado (no la edites):',
+    kiT_(i, 'Mi hoja, solo para mirar lo anotado (no la edites):'),
     url]).join('\n');
 }
 

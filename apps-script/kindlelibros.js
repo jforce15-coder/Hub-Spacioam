@@ -31,6 +31,12 @@ var KL_PROMPT_ = {
   formato_de_respuesta: 'Solo JSON: {"listas":[{"nombre":"…","ids":["…"]}],"filas":[{"titulo":"…","ids":["…"]}],"coleccion":{"titulo":"…","descripcion":"…","ids":["…"]}}'
 };
 
+/* El mismo prompt para un Kindle en inglés: nombres de listas, filas y colección en inglés simple. */
+function klPromptEn_() {
+  var p = JSON.parse(JSON.stringify(KL_PROMPT_));
+  p.restricciones = p.restricciones.filter(function (r) { return !/^Todo en español/.test(r); }).concat(['Todo en inglés simple (los nombres de listas, filas, colección y descripción), sin emojis ni comillas.']);
+  return p;
+}
 function klModelo_() { return typeof lecturaModelo_ === 'function' ? lecturaModelo_() : creatorEscalonModelo_(0); }
 
 /* Un texto corto y limpio: sin saltos ni controles, sin enlaces ni correos, espacios simples. */
@@ -80,11 +86,12 @@ function klValidar_(j, libros) {
   return r;
 }
 
-/* op «libros» (la llave ya la revisó kpResponder_). forzar = «Reclasificar» en el Kindle. */
-function klClasificar_(texto, forzar) {
-  var libros = klEntrada_(texto);
-  if (!libros.length) return { ok: false, estado: 400, error: 'No llegó ningún libro (id, t, a).' };
-  var huella = klHuella_(libros), cache = CacheService.getScriptCache(), clave = 'kl_' + huella;
+/* op «libros» (la llave ya la revisó kpResponder_). forzar = «Reclasificar» en el Kindle. idioma: el de la llave (9-dic-2026,
+   kindleidioma.js): en «en» el modelo nombra las listas en inglés (su propia caché) y «Tu biblioteca» sale en inglés. */
+function klClasificar_(texto, forzar, idioma) {
+  var libros = klEntrada_(texto), en = idioma === 'en';
+  if (!libros.length) return { ok: false, estado: 400, error: kiT_(idioma || 'es', 'No llegó ningún libro (id, t, a).') };
+  var huella = klHuella_(libros), cache = CacheService.getScriptCache(), clave = 'kl_' + huella + (en ? '_en' : '');
   if (forzar) { if (cache.get('kl_forzado')) forzar = false; else cache.put('kl_forzado', '1', KL_FORZAR_S_); }
   if (!forzar) {
     var g = null; try { g = JSON.parse(cache.get(clave) || 'null'); } catch (e) { g = null; }
@@ -93,7 +100,7 @@ function klClasificar_(texto, forzar) {
   try { cupoFuncion_('klClasificar_'); } catch (e) {}
   var user = 'LIBROS (id · título · autor):\n' + libros.map(function (x) { return x.id + ' · ' + x.t + ' · ' + (x.a || '–'); }).join('\n');
   var out = '', j = null;
-  try { out = String(claude_(klModelo_(), 2500, JSON.stringify(KL_PROMPT_), user, null) || ''); } catch (e) { console.error('klClasificar_: ' + e); }
+  try { out = String(claude_(klModelo_(), 2500, JSON.stringify(en ? klPromptEn_() : KL_PROMPT_), user, null) || ''); } catch (e) { console.error('klClasificar_: ' + e); }
   try { var m = /\{[\s\S]*\}/.exec(out); j = m ? JSON.parse(m[0]) : null; } catch (e) { j = null; }
   var r = klValidar_(j, libros);
   if (r.listas.length || r.filas.length || r.coleccion) {
@@ -102,5 +109,6 @@ function klClasificar_(texto, forzar) {
     return { ok: true, huella: huella, ia: true, cache: false, listas: r.listas, filas: r.filas, coleccion: r.coleccion };
   }
   return { ok: true, huella: huella, ia: false, cache: false, listas: [], filas: [],
-    coleccion: { titulo: 'Tu biblioteca', descripcion: libros.length + (libros.length === 1 ? ' libro' : ' libros') + ' en tu Kindle.', ids: libros.slice(0, 4).map(function (x) { return x.id; }) } };
+    coleccion: { titulo: kiT_(idioma || 'es', 'Tu biblioteca'), descripcion: libros.length === 1 ? kiT_(idioma || 'es', '{n} libro en tu Kindle.', { n: 1 }) : kiT_(idioma || 'es', '{n} libros en tu Kindle.', { n: libros.length }),
+      ids: libros.slice(0, 4).map(function (x) { return x.id; }) } };
 }

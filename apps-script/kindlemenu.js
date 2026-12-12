@@ -13,9 +13,10 @@ var KM_VISTAS_ = ['spacio', 'casa', 'musica', 'lectura', 'familia', 'ciudades'];
 var KM_DIAS_ = ['domingo', 'lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado'];
 
 /* El lienzo de una pantalla: fondo, menú con «sel» marcado (menu = d.menu, el del perfil de la llave: kindleperfil.js) y la
-   lista de zonas táctiles de la pantalla. */
-function kmLienzo_(w, h, sel, menu, fondo) {
-  var lz = kpLienzo_(w, h, fondo == null ? 221 : fondo), p = ktPincel_(lz);
+   lista de zonas táctiles de la pantalla. idioma = d.idioma (el de la llave): el pincel lo lleva (kiT_(p, …)). */
+function kmLienzo_(w, h, sel, menu, fondo, idioma) {
+  var lz = kpLienzo_(w, h, fondo == null ? 221 : fondo); lz.idioma = idioma;
+  var p = ktPincel_(lz);
   p.caja(0, 0, KT_W_, KT_H_, 0, fondo == null ? 221 : fondo);
   ktMenu_(p, sel, menu);
   lz.zonas = [];
@@ -41,22 +42,22 @@ function kmContador_(p, x, y, n, etiqueta, claro) {
 
 /* ── Spacio: hoy en Guatemala (como el tablero de un aeropuerto) ── */
 function kmSpacio_dibujo_(w, h, d) {
-  var L = kmLienzo_(w, h, 'spacio', d.menu), p = L.p, X0 = L.X0, X1 = L.X1, s = d.spacio || {}, filas = (s.filas || []);
+  var L = kmLienzo_(w, h, 'spacio', d.menu, null, d.idioma), p = L.p, X0 = L.X0, X1 = L.X1, s = d.spacio || {}, filas = (s.filas || []);
   p.caja(X0, 14, X1, 214, 22, 34);
-  kmTitulo_(p, X0 + 24, 48, 'SPACIO AM · OPERACIÓN DE HOY', 221);
-  p.t(X1 - 160, 48, 'GUATEMALA · ' + kpMomento_(d.gc).toUpperCase(), 'semi', 15, 187, 'rs');
+  kmTitulo_(p, X0 + 24, 48, kiT_(p, 'SPACIO AM · OPERACIÓN DE HOY'), 221);
+  p.t(X1 - 160, 48, 'GUATEMALA · ' + kivMomento_(p, d.gc.h).toUpperCase(), 'semi', 15, 187, 'rs');
   ktReloj_(p, X1 - 150, 24, kpHhmm_(d.gc), 30, 40, 3, 8, [85, 68, 250, 17, 187]);
-  kmContador_(p, X0 + 40, 70, s.llegadas, 'LLEGADAS', true);
-  kmContador_(p, X0 + 330, 70, s.salidas, 'SALIDAS', true);
-  kmContador_(p, X0 + 620, 70, s.limpiezas, 'LIMPIEZAS', true);
+  kmContador_(p, X0 + 40, 70, s.llegadas, kiT_(p, 'LLEGADAS'), true);
+  kmContador_(p, X0 + 330, 70, s.salidas, kiT_(p, 'SALIDAS'), true);
+  kmContador_(p, X0 + 620, 70, s.limpiezas, kiT_(p, 'LIMPIEZAS'), true);
   p.caja(X0, 228, X1, KT_H_ - 14, 22, 255);
   var cx = [X0 + 24, X0 + 140, X0 + 380, X0 + 620];
-  ['HORA', 'APARTAMENTO', 'MOVIMIENTO', 'QUIÉN'].forEach(function (t, i) { kmTitulo_(p, cx[i], 262, t); });
+  [kiT_(p, 'HORA'), kiT_(p, 'APARTAMENTO'), kiT_(p, 'MOVIMIENTO'), kiT_(p, 'QUIÉN')].forEach(function (t, i) { kmTitulo_(p, cx[i], 262, t); });
   p.caja(X0 + 24, 274, X1 - 24, 275, 0, 221);
-  if (!filas.length) p.t(X0 + 24, 330, s.llegadas == null && s.limpiezas == null ? 'No pude leer Hola ni Epi en este momento.' : 'Hoy no hay movimientos.', 'semi', 24, 102, 'ls');
+  if (!filas.length) p.t(X0 + 24, 330, s.llegadas == null && s.limpiezas == null ? kiT_(p, 'No pude leer Hola ni Epi en este momento.') : kiT_(p, 'Hoy no hay movimientos.'), 'semi', 24, 102, 'ls');
   filas.slice(0, 8).forEach(function (f, i) {
-    var y = 312 + i * 52, chip = { llegada: 'LLEGADA', salida: 'SALIDA', limpieza: 'LIMPIEZA', mantenimiento: 'MANTENIMIENTO' }[f.tipo] || 'LIMPIEZA';
-    p.t(cx[0], y, kmHoraVer_(f.hora) || '—', 'negra', 18, 17, 'ls');
+    var y = 312 + i * 52, chip = { llegada: kiT_(p, 'LLEGADA'), salida: kiT_(p, 'SALIDA'), limpieza: kiT_(p, 'LIMPIEZA'), mantenimiento: kiT_(p, 'MANTENIMIENTO') }[f.tipo] || kiT_(p, 'LIMPIEZA');
+    p.t(cx[0], y, kivHoraTexto_(p, kmHoraVer_(f.hora)) || '—', 'negra', 18, 17, 'ls');
     p.t(cx[1], y, p.corta(f.apto || '—', 'negra', 24, 220), 'negra', 24, 17, 'ls');
     var cw = p.w(chip, 'semi', 15) + 28, oscuro = f.tipo === 'llegada', borde = f.tipo === 'salida';
     if (oscuro) p.caja(cx[2], y - 24, cx[2] + cw, y + 6, 15, 17);
@@ -66,8 +67,8 @@ function kmSpacio_dibujo_(w, h, d) {
     p.t(cx[3], y, f.tecnico || '—', 'medio', 21, 102, 'ls');
     if (i < Math.min(8, filas.length) - 1) p.caja(X0 + 24, y + 20, X1 - 24, y + 21, 0, 238);
   });
-  if (filas.length > 8) p.t(X1 - 24, KT_H_ - 30, 'y ' + (filas.length - 8) + ' más en la app de Alma', 'medio', 15, 153, 'rs');
-  p.t(X0 + 24, KT_H_ - 30, 'solo cantidades, apartamentos y el técnico (sin nombres de quien llega o sale)', 'medio', 14, 153, 'ls');
+  if (filas.length > 8) p.t(X1 - 24, KT_H_ - 30, kiT_(p, 'y {n} más en la app de Alma', { n: filas.length - 8 }), 'medio', 15, 153, 'rs');
+  p.t(X0 + 24, KT_H_ - 30, kiT_(p, 'solo cantidades, apartamentos y el técnico (sin nombres de quien llega o sale)'), 'medio', 14, 153, 'ls');
   return L.lz;
 }
 
@@ -128,24 +129,24 @@ function kmBotonMM_(p, x0, y0, x1, y1, mas, tono) {
   kmMasMenos_(p, (x0 + x1) / 2, (y0 + y1) / 2, Math.min(22, (y1 - y0) * 0.22), tinta, mas);
 }
 /* El valor de − y + («60 %», «22°», «40») y su nombre. */
-function kmCasaValor_(x) {
+function kmCasaValor_(x, p) {
   var def = { luz: 50, aire: 22, musica: 30 }[x.tipo], v = x.valor === null || x.valor === undefined ? null : x.valor;
   var t = v === null ? '–' : x.tipo === 'luz' ? v + ' %' : x.tipo === 'aire' ? v + '°' : String(v);
-  return { t: t, nombre: { luz: 'brillo', aire: 'temperatura', musica: 'volumen' }[x.tipo] || '', def: def };
+  return { t: t, nombre: { luz: kiT_(p, 'brillo'), aire: kiT_(p, 'temperatura'), musica: kiT_(p, 'volumen') }[x.tipo] || '', def: def };
 }
 /* Cómo está, en palabras («Prendida», «Apagado», «Prendiendo…», «No respondió», «Sin estado»). */
-function kmCasaEstado_(x) {
+function kmCasaEstado_(x, p) {
   var fem = x.tipo === 'luz' && /^(luz|luces|l[aá]mpara)/i.test(x.etiqueta);
-  if (x.pend) return KM_CASA_PEND_[x.pend] || 'Mandando…';
-  if (x.err) return 'No respondió';
-  if (x.on === null) return 'Sin estado';
-  return x.on ? (fem ? 'Prendida' : 'Prendido') : (fem ? 'Apagada' : 'Apagado');
+  if (x.pend) return KM_CASA_PEND_[x.pend] ? kiT_(p, KM_CASA_PEND_[x.pend]) : kiT_(p, 'Mandando…');
+  if (x.err) return kiT_(p, 'No respondió');
+  if (x.on === null) return kiT_(p, 'Sin estado');
+  return x.on ? (fem ? kiT_(p, 'Prendida') : kiT_(p, 'Prendido')) : (fem ? kiT_(p, 'Apagada') : kiT_(p, 'Apagado'));
 }
 /* La pestaña dice cuántos están prendidos («● 1 prendido», «apagado», «sin estado»). */
-function kmCasaPestanaEstado_(s) { return s.prendidos ? s.prendidos + ' prendido' + (s.prendidos > 1 ? 's' : '') : s.sabidos ? 'apagado' : 'sin estado'; }
+function kmCasaPestanaEstado_(s, p) { return s.prendidos ? (s.prendidos > 1 ? kiT_(p, '{n} prendidos', { n: s.prendidos }) : kiT_(p, '{n} prendido', { n: s.prendidos })) : s.sabidos ? kiT_(p, 'apagado') : kiT_(p, 'sin estado'); }
 /* La pastilla «? sin confirmar» (el estado lo recordamos, Google todavía no lo dijo). */
 function kmSinConfirmar_(p, xd, y, oscuro, chico) {
-  var s = chico ? 14 : 16, t = '? sin confirmar', w = p.w(t, 'semi', s) + 24, h = chico ? 28 : 32;
+  var s = chico ? 14 : 16, t = kiT_(p, '? sin confirmar'), w = p.w(t, 'semi', s) + 24, h = chico ? 28 : 32;
   p.caja(xd - w, y, xd, y + h, h / 2, oscuro ? 17 : 255); p.borde(xd - w, y, xd, y + h, h / 2, 2, oscuro ? 255 : 17);
   p.t(xd - w / 2, y + h / 2, t, 'semi', s, oscuro ? 255 : 17, 'mm');
 }
@@ -164,7 +165,7 @@ function kmCasaTarjetaFondo_(p, x0, y0, x1, y1, r, tono) {
 function kmCasaIcoDe_(x) { return x.pend ? 'reloj' : x.err ? 'alerta' : x.tipo === 'aire' ? 'aire' : x.tipo === 'luz' ? 'luz' : x.tipo === 'musica' ? 'musica' : 'enchufe'; }
 /* La fila de − valor + (zonas d<i>m y d<i>s). */
 function kmCasaMM_(p, x, x0, y0, x1, y1, tono, bw, sinNombre) {
-  var v = kmCasaValor_(x), cx = (x0 + x1) / 2, tinta = tono === 'oscuro' ? 255 : tono === 'gris' ? 68 : 17, gris = tono === 'oscuro' ? 187 : 102;
+  var v = kmCasaValor_(x, p), cx = (x0 + x1) / 2, tinta = tono === 'oscuro' ? 255 : tono === 'gris' ? 68 : 17, gris = tono === 'oscuro' ? 187 : 102;
   bw = bw || Math.min(120, (x1 - x0) * 0.32);
   kmBotonMM_(p, x0, y0, x0 + bw, y1, false, tono); kmBotonMM_(p, x1 - bw, y0, x1, y1, true, tono);
   var tam = Math.min(54, (y1 - y0) * 0.5, (x1 - x0 - 2 * bw) * 0.32);
@@ -176,7 +177,7 @@ function kmCasaMM_(p, x, x0, y0, x1, y1, tono, bw, sinNombre) {
 /* ── Colores de la luz (Ronda 7) ── */
 function kmCasaTieneColor_(x, paleta) { return x.controles.indexOf('c') >= 0 && (paleta || []).length > 0; }
 /* «Prendida · Rojo» (el color recordado). */
-function kmCasaColorTexto_(x, paleta) { var col = x.color !== null && x.color !== undefined ? (paleta || [])[x.color] : null; return col ? col.n : ''; }
+function kmCasaColorTexto_(x, paleta, p) { var col = x.color !== null && x.color !== undefined ? (paleta || [])[x.color] : null; return col ? kiT_(p, col.n) : ''; }
 function kmCasaCheck_(p, cx, cy, r, c) {
   p.linea(cx - r * 0.6, cy + r * 0.05, cx - r * 0.18, cy + r * 0.48, r * 0.26, c); p.linea(cx - r * 0.18, cy + r * 0.48, cx + r * 0.62, cy - r * 0.42, r * 0.26, c);
 }
@@ -188,8 +189,8 @@ function kmCasaMuestra_(p, x, k, col, x0, y0, x1, y1, oscuro) {
   p.caja(x0, y0, x1, y1, 16, 255); p.borde(x0, y0, x1, y1, 16, sel ? 6 : 2, sel ? 17 : 136);
   p.circ(cx, cy, r, col.g); p.aro(cx, cy, r, 2, 51);
   if (sel) kmCasaCheck_(p, cx, cy, r * 0.75, col.g > 140 ? 17 : 255);
-  var f = sel ? 'negra' : 'semi', tam = 15; while (tam > 11 && p.w(col.n, f, tam) > w - 10) tam--;
-  p.t(cx, y1 - 10, p.corta(col.n, f, tam, w - 8), f, tam, 17, 'ms');
+  var n = kiT_(p, col.n), f = sel ? 'negra' : 'semi', tam = 15; while (tam > 11 && p.w(n, f, tam) > w - 10) tam--;
+  p.t(cx, y1 - 10, p.corta(n, f, tam, w - 8), f, tam, 17, 'ms');
   p.zona('d' + x.i + 'c' + k, x0, y0, x1, y1);
 }
 /* Los 8 colores en «filas» filas (C: dos de 4; la luz en grande: una de 8). */
@@ -204,7 +205,7 @@ function kmCasaBotonColor_(p, x, paleta, x0, y0, x1, y1, apilado) {
   var r = apilado ? 14 : 11, ccx = apilado ? cx : x0 + 22, ccy = apilado ? cy - 12 : cy;
   if (col) p.circ(ccx, ccy, r, col.g);
   p.aro(ccx, ccy, r, 2, 17);
-  if (apilado) p.t(cx, y1 - 10, 'Color', 'negra', 16, 17, 'ms'); else p.t(x0 + 40, cy, 'Color', 'negra', 17, 17, 'lm');
+  if (apilado) p.t(cx, y1 - 10, kiT_(p, 'Color'), 'negra', 16, 17, 'ms'); else p.t(x0 + 40, cy, kiT_(p, 'Color'), 'negra', 17, 17, 'lm');
 }
 /* A y B con los colores abiertos: la luz en grande (prender y apagar arriba, los 8 colores en una fila, el brillo) y
    «Listo» (col<i> otra vez) para volver. */
@@ -213,11 +214,11 @@ function kmCasaPanelColor_(p, x, paleta, X0, X1, y0, y1) {
   kmCasaTarjetaFondo_(p, X0, y0, X1, y1, 26, tono);
   kmIcoCasaC_(p, kmCasaIcoDe_(x), X0 + 54, y0 + 58, 30, tinta, osc ? 17 : tono === 'gris' ? 187 : 255);
   p.t(X0 + 104, y0 + 60, p.corta(x.etiqueta, 'negra', 30, X1 - X0 - 330), 'negra', 30, tinta, 'ls');
-  var ct = kmCasaColorTexto_(x, paleta), est = kmCasaEstado_(x) + (ct && !x.pend ? ' · ' + ct : '') + (!x.pend && !x.err && x.on !== null && !x.conf ? ' · ? sin confirmar' : '');
+  var ct = kmCasaColorTexto_(x, paleta, p), est = kmCasaEstado_(x, p) + (ct && !x.pend ? ' · ' + ct : '') + (!x.pend && !x.err && x.on !== null && !x.conf ? ' · ' + kiT_(p, '? sin confirmar') : '');
   p.t(X0 + 104, y0 + 96, p.corta(est, 'semi', 21, X1 - X0 - 330), x.pend ? 'negra' : 'semi', 21, osc ? 187 : tono === 'gris' ? 17 : 102, 'ls');
   var lx0 = X1 - 196, lx1 = X1 - 20, ly0 = y0 + 18, ly1 = y0 + 108;
   p.caja(lx0, ly0, lx1, ly1, 20, 255); p.borde(lx0, ly0, lx1, ly1, 20, 3, 17);
-  kmCasaCheck_(p, lx0 + 42, (ly0 + ly1) / 2, 15, 17); p.t(lx0 + 66, (ly0 + ly1) / 2, 'Listo', 'negra', 24, 17, 'lm');
+  kmCasaCheck_(p, lx0 + 42, (ly0 + ly1) / 2, 15, 17); p.t(lx0 + 66, (ly0 + ly1) / 2, kiT_(p, 'Listo'), 'negra', 24, 17, 'lm');
   p.zona('col' + x.i, lx0 - 6, ly0 - 6, lx1 + 6, ly1 + 6);
   var tz = kmCasaZonaToggle_(x); if (tz) p.zona(tz, X0, y0, lx0 - 12, y0 + 118);
   var yc = y0 + 128, hc = Math.min(136, y1 - yc - (mm ? 120 : 16));
@@ -236,14 +237,14 @@ function kmCasaC_(p, l, X0, X1, y0, y1, paleta) {
     kmIcoCasaC_(p, kmCasaIcoDe_(x), x0 + 62, y0 + 64, 34, tinta, osc ? 17 : tono === 'gris' ? 187 : 255);
     if (!x.pend && !x.err && x.on !== null && !x.conf) kmSinConfirmar_(p, x1 - 20, y0 + 22, osc);
     p.t(x0 + 28, y0 + 150, p.corta(x.etiqueta, 'negra', 32, w - 56), 'negra', 32, tinta, 'ls');
-    var est = kmCasaEstado_(x);
+    var est = kmCasaEstado_(x, p);
     if (x.pend) { kmIcoCasaC_(p, 'reloj', x0 + 40, y0 + 186, 13, 17); p.t(x0 + 62, y0 + 196, est, 'negra', 26, 17, 'ls'); }
     else p.t(x0 + 28, y0 + 196, est, 'semi', 26, x.err ? 17 : gris, 'ls');
-    var nota = x.pend ? 'Mandé la orden; espero a que Google Home confirme (unos segundos).' : x.err ? 'Toca la tarjeta para intentar otra vez.'
-      : x.on ? 'Toca la tarjeta para apagar.' : 'Toca la tarjeta para prender.';
+    var nota = x.pend ? kiT_(p, 'Mandé la orden; espero a que Google Home confirme (unos segundos).') : x.err ? kiT_(p, 'Toca la tarjeta para intentar otra vez.')
+      : x.on ? kiT_(p, 'Toca la tarjeta para apagar.') : kiT_(p, 'Toca la tarjeta para prender.');
     p.partir(nota, 'medio', 18, w - 56).slice(0, 2).forEach(function (t, j) { p.t(x0 + 28, y0 + 232 + j * 24, t, 'medio', 18, osc ? 221 : tono === 'gris' ? 34 : 102, 'ls'); });
     if (mm) {
-      p.t(x0 + 28, ctl + 4, ktMay_(kmCasaValor_(x).nombre), 'semi', 18, osc ? 238 : 34, 'ls');
+      p.t(x0 + 28, ctl + 4, ktMay_(kmCasaValor_(x, p).nombre), 'semi', 18, osc ? 238 : 34, 'ls');
       kmCasaMM_(p, x, x0 + 24, ctl + 18, Math.min(x1 - 24, x0 + 24 + 400), y1 - 22, tono, 112, true);
     }
     var tz = kmCasaZonaToggle_(x); if (tz) p.zona(tz, x0, y0, x1, mm ? ctl - 22 : y1);
@@ -256,7 +257,7 @@ function kmCasaCColor_(p, x, paleta, x0, x1, y0, y1) {
   kmCasaTarjetaFondo_(p, x0, y0, x1, y1, 26, tono);
   kmIcoCasaC_(p, kmCasaIcoDe_(x), x0 + 50, y0 + 52, 28, tinta, osc ? 17 : tono === 'gris' ? 187 : 255);
   p.t(x0 + 96, y0 + 54, p.corta(x.etiqueta, 'negra', 28, w - 116), 'negra', 28, tinta, 'ls');
-  var ct = kmCasaColorTexto_(x, paleta), est = kmCasaEstado_(x) + (ct && !x.pend && !x.err ? ' · ' + ct : '') + (!x.pend && !x.err && x.on !== null && !x.conf ? ' · ? sin confirmar' : '');
+  var ct = kmCasaColorTexto_(x, paleta, p), est = kmCasaEstado_(x, p) + (ct && !x.pend && !x.err ? ' · ' + ct : '') + (!x.pend && !x.err && x.on !== null && !x.conf ? ' · ' + kiT_(p, '? sin confirmar') : '');
   p.t(x0 + 96, y0 + 90, p.corta(est, x.pend ? 'negra' : 'semi', 19, w - 116), x.pend ? 'negra' : 'semi', 19, x.err ? tinta : gris, 'ls');
   var yc = y1 - 16 - (2 * 92 + 8), ym = yc - 12 - 90;
   if (mm) kmCasaMM_(p, x, x0 + 20, ym, x1 - 20, ym + 90, tono, 112);
@@ -275,11 +276,11 @@ function kmCasaA_(p, l, X0, X1, y0, y1, paleta) {
     if (cc) { kmCasaBotonColor_(p, x, paleta, x1 - 112, yy + 10, x1 - 10, yy + 66); p.zona('col' + x.i, x1 - 120, yy, x1, yy + 92); }
     else if (dudo) kmSinConfirmar_(p, x1 - 14, yy + 16, osc, true);
     p.t(x0 + 22, yy + 94, p.corta(x.etiqueta, 'negra', 22, cw - 40), 'negra', 22, tinta, 'ls');
-    var ct = cc ? kmCasaColorTexto_(x, paleta) : '', est = kmCasaEstado_(x) + (ct && !x.pend && !x.err ? ' · ' + ct : '') + (cc && dudo ? ' · sin confirmar' : ''), fe = x.pend ? 'negra' : 'semi', te = 18;
+    var ct = cc ? kmCasaColorTexto_(x, paleta, p) : '', est = kmCasaEstado_(x, p) + (ct && !x.pend && !x.err ? ' · ' + ct : '') + (cc && dudo ? ' · ' + kiT_(p, 'sin confirmar') : ''), fe = x.pend ? 'negra' : 'semi', te = 18;
     while (te > 14 && p.w(est, fe, te) > cw - 40) te--;
     p.t(x0 + 22, yy + 120, p.corta(est, fe, te, cw - 40), fe, te, osc ? 187 : tono === 'gris' ? 17 : 102, 'ls');
     if (mm) kmCasaMM_(p, x, x0 + 12, yb - 78, x1 - 12, yb - 10, tono, 84);
-    else p.t(x0 + 22, yb - 22, x.on ? 'toca para apagar' : 'toca para prender', 'medio', 16, osc ? 187 : 102, 'ls');
+    else p.t(x0 + 22, yb - 22, x.on ? kiT_(p, 'toca para apagar') : kiT_(p, 'toca para prender'), 'medio', 16, osc ? 187 : 102, 'ls');
     var tz = kmCasaZonaToggle_(x); if (tz) p.zona(tz, x0, yy, x1, mm ? yb - 86 : yb);
   });
 }
@@ -297,16 +298,16 @@ function kmCasaB_(p, l, X0, X1, y0, y1, paleta) {
     var xt = X0 + 98, wt = (cc ? bx0 - 14 : mm ? X1 - 470 : X1 - 200) - xt, tam = 24;
     while (cc && tam > 19 && p.w(x.etiqueta, 'negra', tam) > wt) tam--;
     p.t(xt, cy - 6, p.corta(x.etiqueta, 'negra', tam, wt), 'negra', tam, 17, 'ls');
-    var ct = cc ? kmCasaColorTexto_(x, paleta) : '';
-    var est = kmCasaEstado_(x) + (x.valor !== null && !x.pend && x.on && mm && !cc ? ' · ' + kmCasaValor_(x).t : '') + (ct && !x.pend && !x.err ? ' · ' + ct : '') + (!x.pend && !x.err && x.on !== null && !x.conf ? ' · sin confirmar' : '');
+    var ct = cc ? kmCasaColorTexto_(x, paleta, p) : '';
+    var est = kmCasaEstado_(x, p) + (x.valor !== null && !x.pend && x.on && mm && !cc ? ' · ' + kmCasaValor_(x, p).t : '') + (ct && !x.pend && !x.err ? ' · ' + ct : '') + (!x.pend && !x.err && x.on !== null && !x.conf ? ' · ' + kiT_(p, 'sin confirmar') : '');
     var fe = x.pend || x.err ? 'negra' : 'medio', te = 17; while (cc && te > 14 && p.w(est, fe, te) > wt) te--;
     p.t(xt, cy + 24, p.corta(est, fe, te, wt), fe, te, x.pend || x.err ? 17 : 102, 'ls');
     if (mm) kmCasaMM_(p, x, X1 - 456, cy - 40, X1 - 176, cy + 40, 'claro', 84);
     /* El interruptor: negro con «sí» = prendido; blanco con «NO» = apagado; gris con el reloj = en camino. */
     var sx0 = X1 - 152, sx1 = X1 - 20, sy0 = cy - 32, sy1 = cy + 32;
     if (x.pend) { p.caja(sx0, sy0, sx1, sy1, 32, 187); p.borde(sx0, sy0, sx1, sy1, 32, 3, 85); p.circ((sx0 + sx1) / 2, cy, 26, 255); kmIcoCasaC_(p, 'reloj', (sx0 + sx1) / 2, cy, 14, 17); }
-    else if (x.on === true) { p.caja(sx0, sy0, sx1, sy1, 32, 17); p.circ(sx1 - 32, cy, 25, 255); p.t(sx0 + 28, cy, 'sí', 'negra', 20, 255, 'lm'); }
-    else { p.caja(sx0, sy0, sx1, sy1, 32, 255); p.borde(sx0, sy0, sx1, sy1, 32, 3, 17); p.circ(sx0 + 32, cy, 22, 17); p.t(sx1 - 22, cy, x.on === false ? 'NO' : '?', 'negra', 18, 17, 'rm'); }
+    else if (x.on === true) { p.caja(sx0, sy0, sx1, sy1, 32, 17); p.circ(sx1 - 32, cy, 25, 255); p.t(sx0 + 28, cy, kiT_(p, 'sí'), 'negra', 20, 255, 'lm'); }
+    else { p.caja(sx0, sy0, sx1, sy1, 32, 255); p.borde(sx0, sy0, sx1, sy1, 32, 3, 17); p.circ(sx0 + 32, cy, 22, 17); p.t(sx1 - 22, cy, x.on === false ? kiT_(p, 'NO') : '?', 'negra', 18, 17, 'rm'); }
     var tz = kmCasaZonaToggle_(x);
     if (tz) { p.zona(tz, sx0 - 10, yy + 4, X1, yy + rh - 4); p.zona(tz, X0, yy + 4, cc ? bx0 - 6 : mm ? X1 - 466 : sx0 - 12, yy + rh - 4); }
   });
@@ -317,7 +318,7 @@ function kmCasaMusica_(p, m, toda, X0, X1, y0, y1) {
   var cy = (y0 + y1) / 2, xd = X1 - 20;
   if (toda) {
     var tw = 150; p.borde(xd - tw, y0 + 14, xd, y1 - 14, 18, 3, 255);
-    kmIcoCasaC_(p, 'parar', xd - tw + 30, cy, 13, 255); p.t(xd - tw + 52, cy - 10, 'Parar', 'negra', 18, 255, 'lm'); p.t(xd - tw + 52, cy + 14, 'toda la casa', 'medio', 14, 221, 'lm');
+    kmIcoCasaC_(p, 'parar', xd - tw + 30, cy, 13, 255); p.t(xd - tw + 52, cy - 10, kiT_(p, 'Parar'), 'negra', 18, 255, 'lm'); p.t(xd - tw + 52, cy + 14, kiT_(p, 'toda la casa'), 'medio', 14, 221, 'lm');
     p.zona('d' + toda.i + 'x', xd - tw, y0 + 8, xd, y1 - 8);
     xd -= tw + 18;
   }
@@ -331,20 +332,20 @@ function kmCasaMusica_(p, m, toda, X0, X1, y0, y1) {
   }
   kmIcoCasaC_(p, 'musica', X0 + 42, cy, 22, 255, 34);
   var ancho = xd - (X0 + 80);
-  var est = !m ? 'Para la música en toda la casa' : m.pend ? KM_CASA_PEND_[m.pend] : m.err ? 'No respondió' : m.on === true ? 'Sonando' : m.on === false ? 'En pausa' : 'Sin estado';
+  var est = !m ? kiT_(p, 'Para la música en toda la casa') : m.pend ? kiT_(p, KM_CASA_PEND_[m.pend]) : m.err ? kiT_(p, 'No respondió') : m.on === true ? kiT_(p, 'Sonando') : m.on === false ? kiT_(p, 'En pausa') : kiT_(p, 'Sin estado');
   var dudo = m && !m.pend && !m.err && m.on !== null && !m.conf;
-  p.esp(X0 + 80, cy - (dudo ? 22 : 14), ('Música' + (m ? ' · ' + m.etiqueta : '')).toUpperCase(), 'semi', 13, 187, 2, 'ls');
+  p.esp(X0 + 80, cy - (dudo ? 22 : 14), (kiT_(p, 'Música') + (m ? ' · ' + m.etiqueta : '')).toUpperCase(), 'semi', 13, 187, 2, 'ls');
   p.t(X0 + 80, cy + (dudo ? 10 : 18), p.corta(est, 'negra', 24, ancho), 'negra', 24, 255, 'ls');
-  if (dudo) p.t(X0 + 80, cy + 34, '? sin confirmar', 'medio', 15, 187, 'ls');
+  if (dudo) p.t(X0 + 80, cy + 34, kiT_(p, '? sin confirmar'), 'medio', 15, 187, 'ls');
 }
 function kmCasa_dibujo_(w, h, d) {
-  var L = kmLienzo_(w, h, 'casa', d.menu), p = L.p, X0 = L.X0, X1 = L.X1, c = d.casa || { lista: [], salas: [] }, l = c.lista || [], salas = c.salas || [];
+  var L = kmLienzo_(w, h, 'casa', d.menu, null, d.idioma), p = L.p, X0 = L.X0, X1 = L.X1, c = d.casa || { lista: [], salas: [] }, l = c.lista || [], salas = c.salas || [];
   if (!l.length) {
-    kmTitulo_(p, X0 + 8, 46, 'CASA');
+    kmTitulo_(p, X0 + 8, 46, kiT_(p, 'CASA'));
     p.caja(X0, 70, X1, 330, 26, 255);
-    p.t((X0 + X1) / 2, 170, 'Todavía no hay dispositivos.', 'negra', 30, 17, 'mm');
-    p.t((X0 + X1) / 2, 220, 'Se arman solos con la lista de comandos de la app de Alma: Ajustes → Casa.', 'medio', 20, 102, 'mm');
-    if (!c.listo) p.t((X0 + X1) / 2, 260, 'El puente de la casa tampoco está listo todavía.', 'medio', 20, 102, 'mm');
+    p.t((X0 + X1) / 2, 170, kiT_(p, 'Todavía no hay dispositivos.'), 'negra', 30, 17, 'mm');
+    p.t((X0 + X1) / 2, 220, kiT_(p, 'Se arman solos con la lista de comandos de la app de Alma: Ajustes → Casa.'), 'medio', 20, 102, 'mm');
+    if (!c.listo) p.t((X0 + X1) / 2, 260, kiT_(p, 'El puente de la casa tampoco está listo todavía.'), 'medio', 20, 102, 'mm');
     return L.lz;
   }
   var vista = /^[abc]$/.test(c.vista) ? c.vista : 'c', ty0 = 12, ty1 = 106, bw = 96, g = 10;
@@ -354,9 +355,10 @@ function kmCasa_dibujo_(w, h, d) {
     var x0 = X0 + k * (tw + g), x1 = x0 + tw, cx = (x0 + x1) / 2, sel = k === c.sala, tinta = sel ? 255 : 17, gris = sel ? 221 : 85;
     if (sel) p.caja(x0, ty0, x1, ty1, 20, 17); else { p.caja(x0, ty0, x1, ty1, 20, 255); p.borde(x0, ty0, x1, ty1, 20, 3, 17); }
     kmIcoCasaC_(p, kmCasaIcono_(s.nombre), cx, ty0 + 25, 15, tinta, sel ? 17 : 255);
-    var tam = 19; while (tam > 14 && p.w(s.nombre, 'negra', tam) > tw - 14) tam--;
-    p.t(cx, ty0 + 62, p.corta(s.nombre, 'negra', tam, tw - 14), 'negra', tam, tinta, 'ms');
-    var et = kmCasaPestanaEstado_(s), ew = p.w(et, 'medio', 15) + (s.prendidos ? 16 : 0), ex = cx - ew / 2;
+    var nom = kiT_(p, s.nombre), tam = 19;   // «Casa» y «Música» (los cuartos de fábrica) en el idioma del Kindle; los demás, como se llaman
+    while (tam > 14 && p.w(nom, 'negra', tam) > tw - 14) tam--;
+    p.t(cx, ty0 + 62, p.corta(nom, 'negra', tam, tw - 14), 'negra', tam, tinta, 'ms');
+    var et = kmCasaPestanaEstado_(s, p), ew = p.w(et, 'medio', 15) + (s.prendidos ? 16 : 0), ex = cx - ew / 2;
     if (s.prendidos) p.circ(ex + 5, ty0 + 80, 5, tinta);
     p.t(ex + (s.prendidos ? 16 : 0), ty0 + 85, et, 'medio', 15, gris, 'ls');
     p.zona('p' + k, x0, ty0, x1, ty1);
@@ -365,12 +367,12 @@ function kmCasa_dibujo_(w, h, d) {
   var vx0 = xr, vx1 = xr + bw, ax0 = vx1 + g, ax1 = X1;
   p.caja(vx0, ty0, vx1, ty1, 20, 255); p.borde(vx0, ty0, vx1, ty1, 20, 3, 17);
   kmIcoCasaC_(p, 'vista_' + vista, (vx0 + vx1) / 2, ty0 + 32, 18, 17, 255);
-  p.t((vx0 + vx1) / 2, ty0 + 68, KM_CASA_NOMBRE_VISTA_[vista], 'negra', 15, 17, 'ms');
-  p.t((vx0 + vx1) / 2, ty0 + 86, 'cambiar', 'medio', 13, 102, 'ms');
+  p.t((vx0 + vx1) / 2, ty0 + 68, kiT_(p, KM_CASA_NOMBRE_VISTA_[vista]), 'negra', 15, 17, 'ms');
+  p.t((vx0 + vx1) / 2, ty0 + 86, kiT_(p, 'cambiar'), 'medio', 13, 102, 'ms');
   p.zona('vista', vx0, ty0, vx1, ty1);
   var sel = salas[c.sala] || salas[0], todos = l.filter(function (x) { return x.tipo !== 'musica' && sel && x.sala === sel.nombre; });
   var conf = todos.filter(function (x) { return x.conf && x.hace !== null; }).map(function (x) { return x.hace; });
-  var hace = !conf.length ? 'sin confirmar' : Math.max.apply(null, conf) < 1 ? 'ahora' : 'hace ' + Math.max.apply(null, conf) + ' min';
+  var hace = !conf.length ? kiT_(p, 'sin confirmar') : Math.max.apply(null, conf) < 1 ? kiT_(p, 'ahora') : kiT_(p, 'hace {n} min', { n: Math.max.apply(null, conf) });
   p.caja(ax0, ty0, ax1, ty1, 20, 255); p.borde(ax0, ty0, ax1, ty1, 20, 3, 17);
   kmIcoCasaC_(p, 'actualizar', (ax0 + ax1) / 2, ty0 + 34, 18, 17, 255);
   p.t((ax0 + ax1) / 2, ty0 + 76, hace, 'semi', 13, 17, 'ms');
@@ -385,7 +387,7 @@ function kmCasa_dibujo_(w, h, d) {
   /* A y B con los colores de una luz abiertos (col<i>): esa luz en grande, sin páginas. */
   var ab = vista !== 'c' && c.abierto >= 0 ? todos.filter(function (x) { return x.i === c.abierto && kmCasaTieneColor_(x, paleta); })[0] : null;
   if (ab) kmCasaPanelColor_(p, ab, paleta, X0, X1, cy0, cy1);
-  else if (!enPag.length) { p.caja(X0, cy0, X1, cy1, 26, 255); p.t((X0 + X1) / 2, (cy0 + cy1) / 2, 'Aquí no hay nada que prender.', 'semi', 24, 102, 'mm'); }
+  else if (!enPag.length) { p.caja(X0, cy0, X1, cy1, 26, 255); p.t((X0 + X1) / 2, (cy0 + cy1) / 2, kiT_(p, 'Aquí no hay nada que prender.'), 'semi', 24, 102, 'mm'); }
   else if (vista === 'a') kmCasaA_(p, enPag, X0, X1, cy0, cy1, paleta);
   else if (vista === 'b') kmCasaB_(p, enPag, X0, X1, cy0, cy1, paleta);
   else kmCasaC_(p, enPag, X0, X1, cy0, cy1, paleta);
@@ -399,10 +401,10 @@ function kmCasa_dibujo_(w, h, d) {
     if (pag < paginas - 1) p.zona('pgsig', b0, py0 - 10, X1, py1 + 6);
     px1 = a1 - 12;
   }
-  if (!c.listo) { var t0 = 'El puente de la casa no está listo: se termina en la app de Alma, Ajustes → Casa.'; p.caja(X0, py0 + 4, px1, py1 - 4, 16, 34); p.t(X0 + 18, pcy, p.corta(t0, 'semi', 17, px1 - X0 - 36), 'semi', 17, 255, 'lm'); }
-  else p.t(X0 + 6, pcy, p.corta(ab ? 'Toca un color para cambiarlo; «Listo» vuelve a ' + (vista === 'a' ? 'las tarjetas.' : 'la lista.')
-    : { a: 'Toca la tarjeta para prender o apagar; – y + cambian brillo o temperatura.', b: 'Toca el interruptor para prender o apagar; – y + cambian brillo o temperatura.',
-    c: 'Toca la tarjeta para prender o apagar; los botones de abajo cambian brillo o temperatura.' }[vista], 'medio', 17, px1 - X0 - 12), 'medio', 17, 51, 'lm');
+  if (!c.listo) { var t0 = kiT_(p, 'El puente de la casa no está listo: se termina en la app de Alma, Ajustes → Casa.'); p.caja(X0, py0 + 4, px1, py1 - 4, 16, 34); p.t(X0 + 18, pcy, p.corta(t0, 'semi', 17, px1 - X0 - 36), 'semi', 17, 255, 'lm'); }
+  else p.t(X0 + 6, pcy, p.corta(ab ? (vista === 'a' ? kiT_(p, 'Toca un color para cambiarlo; «Listo» vuelve a las tarjetas.') : kiT_(p, 'Toca un color para cambiarlo; «Listo» vuelve a la lista.'))
+    : { a: kiT_(p, 'Toca la tarjeta para prender o apagar; – y + cambian brillo o temperatura.'), b: kiT_(p, 'Toca el interruptor para prender o apagar; – y + cambian brillo o temperatura.'),
+    c: kiT_(p, 'Toca la tarjeta para prender o apagar; los botones de abajo cambian brillo o temperatura.') }[vista], 'medio', 17, px1 - X0 - 12), 'medio', 17, 51, 'lm');
   return L.lz;
 }
 function kmBotonPag_(p, x0, y0, x1, y1, sig, activo) {
@@ -413,17 +415,22 @@ function kmBotonPag_(p, x0, y0, x1, y1, sig, activo) {
 
 /* ── Música: lo que suena y ⏮ ⏯ ⏭ ── */
 function kmPlay_(p, cx, cy, r, c) { p.poli([cx - r * 0.4, cy - r * 0.6, cx - r * 0.4, cy + r * 0.6, cx + r * 0.6, cy], c); }
+/* El título de lo que falta en Música (la pantalla y el Inicio): «Spotify no está conectado», «Spotify pide Premium»… */
+function kmMusicaTitulo_(p, m) {
+  if (!m.conectado) return kiT_(p, 'Spotify no está conectado');
+  return { reconectar: kiT_(p, 'Spotify pide volver a conectar'), permiso: kiT_(p, 'Spotify no dejó entrar'), premium: kiT_(p, 'Spotify pide Premium'), cupo: kiT_(p, 'El Hub está en pausa') }[m.motivo] || kiT_(p, 'Spotify no respondió');
+}
 function kmMusica_dibujo_(w, h, d) {
-  var L = kmLienzo_(w, h, 'musica', d.menu), p = L.p, X0 = L.X0, X1 = L.X1, m = d.musica || {};
+  var L = kmLienzo_(w, h, 'musica', d.menu, null, d.idioma), p = L.p, X0 = L.X0, X1 = L.X1, m = d.musica || {};
   p.caja(X0, 14, X1, KT_H_ - 14, 26, 34);
-  kmTitulo_(p, X0 + 32, 56, m.suena ? 'SONANDO' : 'MÚSICA', 187);
+  kmTitulo_(p, X0 + 32, 56, m.suena ? kiT_(p, 'SONANDO') : kiT_(p, 'MÚSICA'), 187);
   if (m.donde) p.t(X1 - 32, 56, p.corta(m.donde, 'medio', 18, 360), 'medio', 18, 187, 'rs');
   if (!m.conectado || m.error) {
     /* Qué falta y dónde se arregla (kmMusica_: motivo y aviso), en vez de una pantalla que «no funciona». */
-    var tit = !m.conectado ? 'Spotify no está conectado' : { reconectar: 'Spotify pide volver a conectar', permiso: 'Spotify no dejó entrar', premium: 'Spotify pide Premium', cupo: 'El Hub está en pausa' }[m.motivo] || 'Spotify no respondió';
+    var tit = kmMusicaTitulo_(p, m);
     p.t(X0 + 32, 200, tit, 'negra', 40, 255, 'ls');
-    p.partir(m.aviso || 'Se conecta en hub.spacioam.com/alma/conexiones.html', 'medio', 24, X1 - X0 - 64).slice(0, 3).forEach(function (l, k) { p.t(X0 + 32, 256 + k * 36, l, 'medio', 24, 187, 'ls'); });
-    if (m.conectado) p.t(X0 + 32, KT_H_ - 50, 'Tocar Música en el menú lo vuelve a probar.', 'medio', 18, 153, 'ls');
+    p.partir(m.aviso ? kiT_(p, m.aviso) : kiT_(p, 'Se conecta en hub.spacioam.com/alma/conexiones.html'), 'medio', 24, X1 - X0 - 64).slice(0, 3).forEach(function (l, k) { p.t(X0 + 32, 256 + k * 36, l, 'medio', 24, 187, 'ls'); });
+    if (m.conectado) p.t(X0 + 32, KT_H_ - 50, kiT_(p, 'Tocar Música en el menú lo vuelve a probar.'), 'medio', 18, 153, 'ls');
     return L.lz;
   }
   var cs = 220, cy0 = 96;
@@ -434,10 +441,10 @@ function kmMusica_dibujo_(w, h, d) {
     p.partir(m.titulo, 'negra', 42, ancho).slice(0, 2).forEach(function (l, k) { p.t(tx, cy0 + 50 + k * 50, p.corta(l, 'negra', 42, ancho), 'negra', 42, 255, 'ls'); });
     p.t(tx, cy0 + 160, p.corta(m.artista || '–', 'medio', 26, ancho), 'medio', 26, 187, 'ls');
     if (m.avance != null) { p.caja(tx, cy0 + 196, X1 - 32, cy0 + 204, 4, 85); p.caja(tx, cy0 + 196, tx + Math.max(8, (X1 - 32 - tx) * m.avance), cy0 + 204, 4, 255); }
-    if (!m.suena) p.t(tx, cy0 + 236, 'En pausa', 'semi', 20, 187, 'ls');
+    if (!m.suena) p.t(tx, cy0 + 236, kiT_(p, 'En pausa'), 'semi', 20, 187, 'ls');
   } else {
-    p.t(tx, cy0 + 80, 'Nada sonando', 'negra', 44, 255, 'ls');
-    p.t(tx, cy0 + 126, m.ultimo ? 'Último dispositivo: ' + p.corta(m.ultimo, 'medio', 24, ancho - 220) : 'Toca el botón del centro para seguir donde sonó.', 'medio', 22, 187, 'ls');
+    p.t(tx, cy0 + 80, kiT_(p, 'Nada sonando'), 'negra', 44, 255, 'ls');
+    p.t(tx, cy0 + 126, m.ultimo ? kiT_(p, 'Último dispositivo: {d}', { d: p.corta(m.ultimo, 'medio', 24, ancho - 220) }) : kiT_(p, 'Toca el botón del centro para seguir donde sonó.'), 'medio', 22, 187, 'ls');
   }
   var by = 520, bcx = (X0 + X1) / 2, br = 70;
   [['anterior', -1], [m.suena ? 'pausa' : 'play', 0], ['siguiente', 1]].forEach(function (b) {
@@ -446,7 +453,7 @@ function kmMusica_dibujo_(w, h, d) {
     else { p.aro(cx, by, br, 5, 255); ktIco_(p, b[1] < 0 ? 'ant' : 'sig', cx, by, 28, 255, 34); }
     p.zona(b[0], cx - br - 10, by - br - 10, cx + br + 10, by + br + 10);
   });
-  p.t(bcx, KT_H_ - 50, 'Anterior · ' + (m.suena ? 'Pausa' : 'Seguir') + ' · Siguiente', 'medio', 18, 153, 'ms');
+  p.t(bcx, KT_H_ - 50, m.suena ? kiT_(p, 'Anterior · Pausa · Siguiente') : kiT_(p, 'Anterior · Seguir · Siguiente'), 'medio', 18, 153, 'ms');
   return L.lz;
 }
 
@@ -462,15 +469,15 @@ var KM_RITMO_AVISOS_ = {
   error: ['No pude leer «Nuestro ritmo» ahora.', 'Se vuelve a probar solo en unos minutos; tocar Familia en el menú lo prueba ya.']
 };
 function kmFamilia_dibujo_(w, h, d) {
-  var L = kmLienzo_(w, h, 'familia', d.menu), p = L.p, X0 = L.X0, X1 = L.X1, R = d.ritmo || {};
-  p.t(X0 + 8, 52, 'Nuestro ritmo', 'serif', 38, 17, 'ls');
-  p.t(X1 - 8, 52, ktMay_(KP_DIAS_[d.hoy.dow - 1]) + ' ' + d.hoy.dia, 'negra', 24, 17, 'rs');
+  var L = kmLienzo_(w, h, 'familia', d.menu, null, d.idioma), p = L.p, X0 = L.X0, X1 = L.X1, R = d.ritmo || {};
+  p.t(X0 + 8, 52, kiT_(p, 'Nuestro ritmo'), 'serif', 38, 17, 'ls');
+  p.t(X1 - 8, 52, ktMay_(kivDia_(p, d.hoy.dow)) + ' ' + d.hoy.dia, 'negra', 24, 17, 'rs');
   if (R.estado !== 'ok') {
     /* Qué falta y dónde se pone, según por qué no está (kpCalRitmoBuscar_). */
     var av = KM_RITMO_AVISOS_[R.estado] || KM_RITMO_AVISOS_.error;
     p.caja(X0, 80, X1, 360, 26, 255);
-    p.t(X0 + 32, 150, av[0], 'negra', 30, 17, 'ls');
-    p.partir(av[1], 'medio', 22, X1 - X0 - 64).slice(0, 4).forEach(function (l, k) { p.t(X0 + 32, 200 + k * 34, l, 'medio', 22, 102, 'ls'); });
+    p.t(X0 + 32, 150, kiT_(p, av[0]), 'negra', 30, 17, 'ls');
+    p.partir(kiT_(p, av[1]), 'medio', 22, X1 - X0 - 64).slice(0, 4).forEach(function (l, k) { p.t(X0 + 32, 200 + k * 34, l, 'medio', 22, 102, 'ls'); });
     return L.lz;
   }
   var hoy = (R.hoy || []).filter(function (x) { return !x.todo; }), ahora = hoy.filter(function (x) { return x.ahora; })[0];
@@ -478,26 +485,26 @@ function kmFamilia_dibujo_(w, h, d) {
   var mx = X0 + 560;
   p.caja(X0, 76, mx, 448, 30, 17);
   var pill = function (x, y, t, osc) { var tw = p.w(t, 'negra', 20) + 40; p.caja(x, y, x + tw, y + 40, 20, osc ? 17 : 255); p.t(x + tw / 2, y + 20, t, 'negra', 20, osc ? 255 : 17, 'mm'); };
-  pill(X0 + 30, 100, ahora ? 'AHORA' : 'SIGUE', false);
+  pill(X0 + 30, 100, ahora ? kiT_(p, 'AHORA') : kiT_(p, 'SIGUE'), false);
   var foco = ahora || luego;
   if (foco) {
     p.partir(foco.t, 'negra', 54, mx - X0 - 60).slice(0, 2).forEach(function (l, k) { p.t(X0 + 30, 220 + k * 62, l, 'negra', 54, 255, 'ls'); });
-    p.t(X0 + 30, 372, ahora ? (foco.fin ? 'hasta las ' + foco.fin : 'hasta la noche') : 'a las ' + foco.ini, 'semi', 26, 187, 'ls');
-    if (ahora && foco.t1) { var q = Math.round((foco.t1 - d.ahora) / 60000); if (q > 0 && q < 600) p.t(mx - 30, 420, 'quedan ' + (q >= 60 ? Math.floor(q / 60) + ' h ' + (q % 60) + ' min' : q + ' min'), 'semi', 22, 238, 'rs'); }
-  } else p.t(X0 + 30, 240, 'Nada más hoy.', 'negra', 54, 255, 'ls');
+    p.t(X0 + 30, 372, ahora ? (foco.fin ? kiT_(p, 'hasta las {h}', { h: kivHoraTexto_(p, foco.fin) }) : kiT_(p, 'hasta la noche')) : kiT_(p, 'a las {h}', { h: kivHoraTexto_(p, foco.ini) }), 'semi', 26, 187, 'ls');
+    if (ahora && foco.t1) { var q = Math.round((foco.t1 - d.ahora) / 60000); if (q > 0 && q < 600) p.t(mx - 30, 420, q >= 60 ? kiT_(p, 'quedan {h} h {m} min', { h: Math.floor(q / 60), m: q % 60 }) : kiT_(p, 'quedan {m} min', { m: q }), 'semi', 22, 238, 'rs'); }
+  } else p.t(X0 + 30, 240, kiT_(p, 'Nada más hoy.'), 'negra', 54, 255, 'ls');
   p.caja(mx + 16, 76, X1, 448, 30, 255); p.borde(mx + 16, 76, X1, 448, 30, 4, 17);
-  pill(mx + 44, 100, 'LUEGO', true);
+  pill(mx + 44, 100, kiT_(p, 'LUEGO'), true);
   var luego2 = ahora ? luego : hoy.filter(function (x) { return !x.paso && foco && x.t0 > foco.t0; })[0];
   if (luego2) {
     p.partir(luego2.t, 'negra', 36, X1 - mx - 70).slice(0, 3).forEach(function (l, k) { p.t(mx + 44, 200 + k * 44, l, 'negra', 36, 17, 'ls'); });
-    p.t(mx + 44, 400, 'a las ' + luego2.ini, 'semi', 24, 102, 'ls');
-  } else p.t(mx + 44, 220, 'A descansar.', 'negra', 36, 17, 'ls');
+    p.t(mx + 44, 400, kiT_(p, 'a las {h}', { h: kivHoraTexto_(p, luego2.ini) }), 'semi', 24, 102, 'ls');
+  } else p.t(mx + 44, 220, kiT_(p, 'A descansar.'), 'negra', 36, 17, 'ls');
   p.caja(X0, 464, X1, KT_H_ - 14, 26, 255);
-  kmTitulo_(p, X0 + 28, 500, 'EL RESTO DEL DÍA');
+  kmTitulo_(p, X0 + 28, 500, kiT_(p, 'EL RESTO DEL DÍA'));
   var resto = hoy.filter(function (x) { return !x.paso && x !== ahora && x !== luego2; }).slice(0, 4);
-  if (!resto.length) p.t(X0 + 28, 560, 'Nada más en el calendario.', 'medio', 22, 102, 'ls');
+  if (!resto.length) p.t(X0 + 28, 560, kiT_(p, 'Nada más en el calendario.'), 'medio', 22, 102, 'ls');
   resto.forEach(function (x, i) {
-    var y = 548 + i * 50; p.t(X0 + 28, y, x.ini, 'negra', 18, 17, 'ls'); p.t(X0 + 140, y, p.corta(x.t, 'semi', 24, X1 - X0 - 180), 'semi', 24, 17, 'ls');
+    var y = 548 + i * 50; p.t(X0 + 28, y, kivHoraTexto_(p, x.ini), 'negra', 18, 17, 'ls'); p.t(X0 + 140, y, p.corta(x.t, 'semi', 24, X1 - X0 - 180), 'semi', 24, 17, 'ls');
   });
   return L.lz;
 }
@@ -507,33 +514,33 @@ function kmCiudad_(p, x0, x1, nombre, f, clima, claro, tz, ahora) {
   var tinta = claro ? 17 : 250, gris = claro ? 102 : 170, fondo = claro ? 250 : 17;
   p.caja(x0, 14, x1, KT_H_ - 14, 26, fondo);
   p.esp(x0 + 28, 66, nombre.toUpperCase(), 'negra', 22, tinta, 5, 'ls');
-  p.t(x1 - 28, 66, KM_DIAS_[f.dow % 7] + ' ' + f.dia + ' · ' + kpMomento_(f), 'medio', 22, gris, 'rs');
+  p.t(x1 - 28, 66, kivDia_(p, f.dow) + ' ' + f.dia + ' · ' + kivMomento_(p, f.h), 'medio', 22, gris, 'rs');
   var hm = kpHhmm_(f), th = Math.min(170, (x1 - x0 - 56) / Math.max(1, p.w(hm, 'reloj', 1)));
   p.t((x0 + x1) / 2, 290, hm, 'reloj', th, tinta, 'ms');
   var c = clima || { error: true };
-  if (c.error || !isFinite(c.temp)) p.t(x0 + 28, 380, 'Sin clima por ahora', 'semi', 24, gris, 'ls');
+  if (c.error || !isFinite(c.temp)) p.t(x0 + 28, 380, kiT_(p, 'Sin clima por ahora'), 'semi', 24, gris, 'ls');
   else {
     ktIco_(p, c.icono === 'sol' && c.dia === 0 ? 'luna' : c.icono || 'nube', x0 + 70, 362, 38, tinta, fondo);
     p.t(x0 + 130, 382, c.temp + '°', 'negra', 50, tinta, 'ls');
-    p.t(x0 + 130, 414, p.corta(c.cielo || '', 'medio', 22, x1 - x0 - 160), 'medio', 22, gris, 'ls');
+    p.t(x0 + 130, 414, p.corta(kiT_(p, c.cielo || ''), 'medio', 22, x1 - x0 - 160), 'medio', 22, gris, 'ls');
   }
   /* La franja de 24 h: la luz del día en gris y la hora de ahora. */
   var bx0 = x0 + 28, bx1 = x1 - 28, by = 470, bh = 46, min = f.h * 60 + f.m;
-  kmTitulo_(p, bx0, by - 12, 'SU DÍA', gris);
+  kmTitulo_(p, bx0, by - 12, kiT_(p, 'SU DÍA'), gris);
   p.borde(bx0, by, bx1, by + bh, 12, 2, gris);
   if (isFinite(c.amanece) && isFinite(c.anochece) && c.anochece > c.amanece) p.caja(bx0 + 8 + (bx1 - bx0 - 16) * c.amanece / 1440, by + 8, bx0 + 8 + (bx1 - bx0 - 16) * c.anochece / 1440, by + bh - 8, 6, claro ? 187 : 85);
   var mx = bx0 + (bx1 - bx0) * min / 1440; p.caja(mx - 2, by - 6, mx + 2, by + bh + 6, 0, tinta);
-  [0, 6, 12, 18, 24].forEach(function (hh) { p.t(bx0 + (bx1 - bx0) * hh / 24, by + bh + 26, horaPantallaHm_(hh, 0).replace(':00', ''), 'medio', 13, gris, hh === 0 ? 'ls' : hh === 24 ? 'rs' : 'ms'); });
+  [0, 6, 12, 18, 24].forEach(function (hh) { p.t(bx0 + (bx1 - bx0) * hh / 24, by + bh + 26, kivHm_(p, hh, 0).replace(':00', ''), 'medio', 13, gris, hh === 0 ? 'ls' : hh === 24 ? 'rs' : 'ms'); });
   if (isFinite(c.amanece) && isFinite(c.anochece)) {
-    p.t(bx0, 610, 'amanece ' + kmHm_(c.amanece), 'negra', 18, tinta, 'ls');
-    p.t(bx1, 610, 'anochece ' + kmHm_(c.anochece), 'negra', 18, tinta, 'rs');
+    p.t(bx0, 610, kiT_(p, 'amanece {h}', { h: kivHoraTexto_(p, kmHm_(c.amanece)) }), 'negra', 18, tinta, 'ls');
+    p.t(bx1, 610, kiT_(p, 'anochece {h}', { h: kivHoraTexto_(p, kmHm_(c.anochece)) }), 'negra', 18, tinta, 'rs');
     var resta = c.anochece - min, falta = c.amanece - min;
-    var frase = resta > 0 && falta <= 0 ? 'Quedan ' + Math.floor(resta / 60) + ' h ' + (resta % 60) + ' min de luz' : falta > 0 ? 'Amanece en ' + Math.floor(falta / 60) + ' h ' + (falta % 60) + ' min' : 'Ya es de noche';
+    var frase = resta > 0 && falta <= 0 ? kiT_(p, 'Quedan {h} h {m} min de luz', { h: Math.floor(resta / 60), m: resta % 60 }) : falta > 0 ? kiT_(p, 'Amanece en {h} h {m} min', { h: Math.floor(falta / 60), m: falta % 60 }) : kiT_(p, 'Ya es de noche');
     p.t(bx0, 650, frase, 'medio', 21, gris, 'ls');
   }
 }
 function kmCiudades_dibujo_(w, h, d) {
-  var L = kmLienzo_(w, h, 'ciudades', d.menu), p = L.p, X0 = L.X0, X1 = L.X1, mid = (X0 + X1) / 2;
+  var L = kmLienzo_(w, h, 'ciudades', d.menu, null, d.idioma), p = L.p, X0 = L.X0, X1 = L.X1, mid = (X0 + X1) / 2;
   kmCiudad_(p, X0, mid - 6, 'Guatemala', d.gc, d.climaGC, true, KP_ZONAS_.gc, d.ahora);
   kmCiudad_(p, mid + 6, X1, 'Valencia', d.mad, d.climaMAD, false, KP_ZONAS_.mad, d.ahora);
   var dif = kpDifHoras_(d) + ' h', tw = p.w(dif, 'negra', 22) + 30;

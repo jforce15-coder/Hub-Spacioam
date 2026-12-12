@@ -2,6 +2,8 @@
    «Lo que yo te digo en esta sesión o lo que desarrollamos aquí no le llega a Claudio de la app de Alma. Y lo que trabaja
    Claudio en la app no lo ves tú aquí. Quiero un listado en conjunto de proyectos donde tanto tú como Claudio sepan dónde
    están los archivos y qué falta.»
+   Proyecto › Subproyecto (Juan, 8-dic-2026; Decisión 018, proyectoruta.js): cada proyecto se nombra y se agrupa por su
+   ruta («Alma App › Voz»), que vive en la columna area; la esfera queda solo para los archivos (no se muestra ni agrupa).
    UNA fuente: la hoja ALMA_MICROPROYECTOS (la de Claudio de la app), con columnas nuevas: esfera, area, origen, que_falta,
    quien_espera y donde (estado y actualizado ya estaban). Cada fila es un proyecto:
      · origen «app_claudio»: un microproyecto de Claudio de la app (microproyectos.js). Su estado de siempre (en trabajo ·
@@ -15,8 +17,9 @@
    lleva su guion y va en la pestaña Pruebas de Pendientes, sin sumar al número, al arco ni al globo. Un «probar» suelto
    como «espera a Juan» o «listo» no se puede guardar: proyecto_upsert se niega y dice que use «por probar» con su guion. Quién espera: Juan · Claudio · sesión · externo (o nadie).
    Quién lo lee y escribe:
-     · la sesión de Claude Code: robot proyectos_listar (filtros: abiertos, esfera, quien_espera, origen) y proyecto_upsert
-       (crea o actualiza por id o por nombre; nunca borra; cada cambio deja una línea en el historial);
+     · la sesión de Claude Code: robot proyectos_listar (filtros: abiertos, proyecto, quien_espera, origen; esfera sigue para
+       los archivos) y proyecto_upsert (crea o actualiza por id o por nombre; proyecto y subproyecto, o ruta «Alma App › Voz»;
+       la esfera es opcional; nunca borra; cada cambio deja una línea en el historial);
      · Claudio (voz, Claudio local y el Hilo de Claudio): claudio_estado devuelve «proyectos», los abiertos de los dos
        orígenes (sin texto nuevo en el prompt de voz: solo datos de una herramienta que ya tenía);
      · Juan: el Panel de Claudio (vista A, un cuadro con lo que espera su decisión), la página alma/proyectos.html (acción
@@ -123,7 +126,9 @@ function regVista_(m) {
   var enl = (app ? [m.issue, m.pr] : []).concat(regDonde_(m.donde).lista).filter(Boolean);
   enl = enl.filter(function (u, i) { return enl.indexOf(u) === i; });
   var h = (m.ajustes || []).slice(-1)[0];
+  var ruta = proyectoRuta_({ nombre: m.nombre, area: m.area, esfera: m.esfera, origen: m.origen || REG_ORIGEN_APP_ });   // la función única (proyectoruta.js)
   return { id: m.id, nombre: m.nombre, esfera: regEsfera_(m.esfera) || 'Propósito', area: String(m.area || '').trim() || (app ? 'Spacio AM › Desarrollo' : 'Sin área'),
+    ruta: ruta, proyecto: ruta.proyecto, subproyecto: ruta.subproyecto,
     origen: app ? REG_ORIGEN_APP_ : REG_ORIGEN_SESION_, estado: app ? d.estado : (regEstadoNorm_(m.estado) || 'en trabajo'),
     que_falta: app ? d.falta : String(m.que_falta || ''), quien_espera: app ? d.quien : (regQuien_(m.quien_espera) || ''),
     donde: enl.map(function (u) { return { url: u, t: regEnlaceTexto_(u) }; }), actualizado: Number(m.actualizado) || 0,
@@ -145,36 +150,37 @@ function regAbierto_(p) { return REG_FIN_.indexOf(p.estado) < 0; }
 /* Lo que espera el sí de Juan: una prueba («por probar») espera a Juan, pero no cuenta (pruebaguiada.js). */
 function regEsperaJuan_(p) { return regAbierto_(p) && p.quien_espera === 'Juan' && p.estado !== 'por probar'; }
 function regPorProbar_(p) { return regAbierto_(p) && p.estado === 'por probar'; }
-/* f: { abiertos (true por defecto), esfera, quien_espera, origen, email (lo de Claudio de la app, solo de esa persona) } */
+/* f: { abiertos (true por defecto), proyecto («Alma App», «alma» o «Alma App › Voz»), esfera (solo archivos), quien_espera,
+   origen, email (lo de Claudio de la app, solo de esa persona) } */
 function regLista_(f) {
   f = f || {};
   var abiertos = f.abiertos !== false && f.abiertos !== 'no' && f.abiertos !== 0, esf = regEsfera_(f.esfera), qui = f.quien_espera ? regQuien_(f.quien_espera) : null;
   var ori = /sesion|code/i.test(String(f.origen || '')) ? REG_ORIGEN_SESION_ : /app|claudio/i.test(String(f.origen || '')) ? REG_ORIGEN_APP_ : '';
-  var email = String(f.email || '').toLowerCase();
+  var email = String(f.email || '').toLowerCase(), fp = String(f.proyecto || '').split(PROYECTO_SEP_), fP = fp[0] ? proyectoDe_(fp[0]) : null, fS = proyectoNorm_(fp[1] || '');
   var l = microFilasTodas_().map(regVista_).filter(function (p) {
     if (email && p.origen === REG_ORIGEN_APP_ && p.quien.toLowerCase() !== email) return false;
     if (abiertos && !regAbierto_(p)) return false;
     if (esf && p.esfera !== esf) return false;
+    if (fp[0] && (!fP || p.ruta.k !== fP.k || (fS && proyectoNorm_(p.ruta.subproyecto) !== fS))) return false;
     if (f.quien_espera && qui !== null && p.quien_espera !== qui) return false;
     if (ori && p.origen !== ori) return false;
     return true;
   });
   return l.sort(function (a, b) { return (regEsperaJuan_(b) ? 1 : 0) - (regEsperaJuan_(a) ? 1 : 0) || b.actualizado - a.actualizado; });
 }
-/* Para la vista: «Esperan tu decisión» primero y luego esfera → área → proyecto. */
+/* Para la vista: «Esperan tu decisión» primero y luego Proyecto › Subproyecto (proyectoAgrupar_, la función única).
+   Nunca por esfera (Juan, 8-dic-2026). */
 function regAgrupar_(l) {
-  var esferas = REG_ESFERAS_.map(function (e) {
-    var de = l.filter(function (p) { return p.esfera === e; }); if (!de.length) return null;
-    var areas = []; de.forEach(function (p) { if (areas.indexOf(p.area) < 0) areas.push(p.area); });
-    areas.sort(function (a, b) { return a.localeCompare(b, 'es'); });
-    return { esfera: e, k: REG_ESFERA_K_[e], total: de.length, espera: de.filter(regEsperaJuan_).length,
-      areas: areas.map(function (a) { return { area: a, proyectos: de.filter(function (p) { return p.area === a; }) }; }) };
-  }).filter(Boolean);
-  return { espera: l.filter(regEsperaJuan_), esferas: esferas, total: l.length };
+  var proyectos = proyectoAgrupar_(l).map(function (g) {
+    var todos = []; g.subs.forEach(function (z) { todos = todos.concat(z.items); });
+    return { k: g.k, proyecto: g.proyecto, tono: g.tono, total: todos.length, espera: todos.filter(regEsperaJuan_).length,
+      subs: g.subs.map(function (z) { return { subproyecto: z.subproyecto, proyectos: z.items }; }) };
+  });
+  return { espera: l.filter(regEsperaJuan_), proyectos: proyectos, total: l.length };
 }
 /* Lo corto: para Claudio (claudio_estado) y el cuadro del Panel de Claudio. */
 function regCorto_(p) {
-  var o = { nombre: p.nombre, area: p.esfera + ' › ' + p.area, estado: p.estado, origen: p.origen === REG_ORIGEN_SESION_ ? 'sesión de Claude Code' : 'Claudio de la app' };
+  var o = { nombre: p.nombre, ruta: p.ruta.texto, estado: p.estado, origen: p.origen === REG_ORIGEN_SESION_ ? 'sesión de Claude Code' : 'Claudio de la app' };
   if (p.que_falta) o.que_falta = String(p.que_falta).slice(0, 160);
   if (p.quien_espera) o.quien_espera = p.quien_espera;
   return o;
@@ -193,11 +199,18 @@ function regBuscar_(todas, b) {
 }
 function regUpsert_(b) {
   b = b || {};
-  var campos = ['nombre', 'esfera', 'area', 'estado', 'que_falta', 'quien_espera', 'nota'], malo = '', guion = null;
+  var campos = ['nombre', 'esfera', 'area', 'proyecto', 'subproyecto', 'ruta', 'estado', 'que_falta', 'quien_espera', 'nota'], malo = '', guion = null;
   campos.concat(['donde']).forEach(function (k) { if (!malo && b[k] != null) { var r = regPersonal_(Array.isArray(b[k]) ? b[k].join(' ') : b[k]); if (r) malo = k + ' trae ' + r; } });
   if (malo) return { ok: false, error: 'Nada personal en el registro: ' + malo + '.' };
   if (!String(b.id || '').trim() && !String(b.nombre || '').trim()) return { ok: false, error: 'Falta id o nombre.' };
-  if (b.esfera != null && b.esfera !== '' && !regEsfera_(b.esfera)) return { ok: false, error: 'Esfera no válida: usa ' + REG_ESFERAS_.join(', ') + '.' };
+  if (b.esfera != null && b.esfera !== '' && !regEsfera_(b.esfera)) return { ok: false, error: 'Esfera no válida (es opcional, solo para archivos): usa ' + REG_ESFERAS_.join(', ') + '.' };
+  /* Proyecto › Subproyecto (Decisión 018): «proyecto» + «subproyecto», o «ruta»: «Alma App › Voz». El proyecto es uno del
+     catálogo (proyectoruta.js); el subproyecto puede ser nuevo. Queda escrito en la columna area. */
+  var rp = b.ruta ? String(b.ruta).split(PROYECTO_SEP_) : [b.proyecto, b.subproyecto], rutaB = '';
+  if (rp[0] != null && String(rp[0]).trim()) {
+    var RP = proyectoDe_(rp[0]); if (!RP) return { ok: false, error: 'Proyecto no válido: usa ' + PROYECTOS_.map(function (x) { return x.n; }).join(', ') + ' (y el subproyecto, p. ej. «Alma App › Voz»).' };
+    var rs = String(rp[1] || '').trim(), zs = proyectoSubDe_(RP, rs); rutaB = RP.n + ' › ' + (zs ? zs.n : rs ? rs.charAt(0).toUpperCase() + rs.slice(1, 50) : RP.defecto);
+  }
   if (b.estado != null && b.estado !== '' && !regEstadoNorm_(b.estado)) return { ok: false, error: 'Estado no válido: usa ' + REG_ESTADOS_.join(', ') + '.' };
   if (b.quien_espera != null && b.quien_espera !== '' && regQuien_(b.quien_espera) === null) return { ok: false, error: 'quien_espera no válido: usa ' + REG_QUIEN_.join(', ') + ' o vacío.' };
   if (b.guion != null && b.guion !== '') { var gv = pruebaGuion_(b.guion, { banco: true }); if (!gv.ok) return { ok: false, error: gv.error + ' Forma: {"banco":"id de prueba_visual_subir","pasos":[{"haces","deberia","donde":"app|pagina|ipad","senal","visual"?}],"necesita","minutos","build"}; una prueba ya en la app: {"en_app":true,"pasos":[…],"muestra"?:{"tipo":"foto|video","id"|"url"}}.' }; guion = gv.guion; }   // la prueba se hace ahí mismo, en su banco (pruebaguiada.js, #1213)
@@ -220,7 +233,8 @@ function regUpsert_(b) {
     var poner = function (k, v, etiqueta) { if (v == null) return; v = String(v).trim(); if (String(m[k] || '') === v) return; m[k] = v; cambios.push(etiqueta + ': ' + (v || '—')); };
     if (b.nombre != null && String(b.nombre).trim() && !app) poner('nombre', String(b.nombre).trim().slice(0, 80), 'nombre');
     if (b.esfera) poner('esfera', regEsfera_(b.esfera), 'esfera');
-    if (b.area != null) poner('area', String(b.area).replace(/\s*>\s*/g, ' › ').slice(0, 80), 'área');
+    if (rutaB) poner('area', rutaB, 'proyecto');
+    else if (b.area != null) poner('area', String(b.area).replace(/\s*>\s*/g, ' › ').slice(0, 80), 'área');
     var ignorado = [];
     if (!app) {
       var est = b.estado ? regEstadoNorm_(b.estado) : '';
@@ -268,10 +282,10 @@ function regUpsert_(b) {
     return out;
   } finally { try { if (soltar) soltar(); } catch (e) {} }
 }
-/* Robot dsBot · proyectos_listar { abiertos, esfera, quien_espera, origen, agrupar } */
+/* Robot dsBot · proyectos_listar { abiertos, proyecto, esfera (solo archivos), quien_espera, origen, agrupar } */
 function regListarRobot_(b) {
   b = b || {};
-  var l = regLista_({ abiertos: b.abiertos, esfera: b.esfera, quien_espera: b.quien_espera, origen: b.origen });
+  var l = regLista_({ abiertos: b.abiertos, proyecto: b.proyecto, esfera: b.esfera, quien_espera: b.quien_espera, origen: b.origen });
   var out = { ok: true, total: l.length, espera_juan: l.filter(regEsperaJuan_).length, proyectos: l.map(function (p) { var o = Object.assign({}, p); delete o.quien; o.actualizado = p.actualizado ? new Date(p.actualizado).toISOString() : ''; return o; }) };
   if (b.agrupar) out.grupos = regAgrupar_(out.proyectos);
   return out;
@@ -286,11 +300,11 @@ function regVerApi_(ses, b) {
   return Object.assign({ ok: true, ahora: Date.now() }, regAgrupar_(l));
 }
 
-/* ── Pendientes: una tarjeta por proyecto de una sesión que espera a Juan (pendientes.js · pendItems_) ── */
+/* ── Pendientes: una tarjeta por proyecto de una sesión que espera a Juan, en su Proyecto › Subproyecto (pendientes.js · pendItems_) ── */
 function regTarjetas_(adm) {
   return regLista_({ email: adm && adm.email, origen: REG_ORIGEN_SESION_ }).filter(regEsperaJuan_).map(function (p) {
     var acc = [{ texto: 'Ver proyecto', url: REG_PAGINA_ + '#' + encodeURIComponent(p.id) }].concat(p.donde.slice(0, 2).map(function (d) { return { texto: d.t, url: d.url }; }));
-    return { id: 'pj:' + p.id, fuente: 'proyecto', seccion: 'atencion', area: REG_ESFERA_K_[p.esfera] || 'proposito', proyecto: p.area, titulo: p.nombre,
+    return { id: 'pj:' + p.id, fuente: 'proyecto', seccion: 'atencion', area: REG_ESFERA_K_[p.esfera] || 'proposito', proyecto: p.ruta.subproyecto, ruta: p.ruta, titulo: p.nombre,
       resumen: p.que_falta || 'Espera tu decisión', etiqueta: p.estado, acciones: acc, ts: p.actualizado, importancia: 2, resolver: true, responder: true,
       detalle: p.ultimo && p.ultimo.texto ? 'Lo último de la sesión de Claude Code: ' + p.ultimo.texto : '' };
   });
@@ -341,7 +355,9 @@ function regMicroEstado_(b) {
     var m = microFilasTodas_().filter(function (x) { return x.id === id && x.origen !== REG_ORIGEN_SESION_; })[0];
     if (!m) return { ok: false, error: 'No existe ese microproyecto de Claudio de la app.' };
     var antes = regEstadoApp_(m).estado;
-    if (est === 'cerrado' && (m.estado === MICRO_ESTADOS_.cerrado || m.estado === MICRO_ESTADOS_.unido)) return { ok: true, id: m.id, sin_cambios: true, proyecto: regVista_(m) };
+    /* cerrarlo también cierra su escalación (escalarDescartar_), aunque el microproyecto ya estuviera cerrado */
+    var escN = 0; if (est === 'cerrado') { try { escN = escalarDescartar_(m.id, 'Cerrado por una sesión de Claude Code: ' + motivo); } catch (e) { console.error('regMicroEstado_ escalar: ' + e); } }
+    if (est === 'cerrado' && (m.estado === MICRO_ESTADOS_.cerrado || m.estado === MICRO_ESTADOS_.unido)) return { ok: true, id: m.id, sin_cambios: !escN, escalaciones: escN, proyecto: regVista_(m) };
     if (est === 'cerrado') { m.estado = MICRO_ESTADOS_.cerrado; m.opciones = []; m.ultima_pregunta = ''; }
     else { m.estado = MICRO_ESTADOS_.pregunta; m.ultima_pregunta = pregunta; m.opciones = opciones.slice(0, 5); }
     if (dn.lista.length) {

@@ -33,7 +33,7 @@ function caja(o) {
     AGENTE_CANAL_: o.canal === undefined ? 'llamada' : o.canal
   };
   vm.createContext(ctx);
-  ['calprops.js', 'episnap.js', 'tarjeta.js', 'promesas.js', 'tablero.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx));
+  ['proyectoruta.js', 'calprops.js', 'episnap.js', 'tarjeta.js', 'promesas.js', 'tablero.js'].forEach((f) => vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx));
   return { X: ctx, cache };
 }
 const tipos = (t) => (t.cuadros || []).map((c) => c.tipo);
@@ -84,11 +84,11 @@ const RUTA = { persona: 'todos', trabajos: [
   ok(!/55551234/.test(texto(t)), '2 · tareas: sin teléfonos');
 }
 { const t = X.tdPendientes_({ ok: true, atencion: [{ titulo: 'Unir el cambio', area: 'Propósito' }, { titulo: 'Decidir precio', area: 'Finanzas' }, { titulo: 'Otro', area: 'Propósito' }] });
-  ok(t && t.cuadros[0].v === '3' && tipos(t).join() === 'numero,barras,lista', '1 · pendientes: cuántos, por esfera y los primeros');
+  ok(t && t.cuadros[0].v === '3' && tipos(t).join() === 'numero,barras,lista', '1 · pendientes: cuántos, por proyecto (nunca por esfera) y los primeros');
 }
 { const t = X.tdPromesas_([{ huesped: 'Ana Gil', que: 'mandarle la factura', vence: 'hoy 18:00', estado: 'vencida' }, { huesped: 'Pedro', que: 'el wifi', vence: 'mañana' }]);
   ok(t && t.cuadros[1].v === '1' && t.cuadros[2].items[0].tono === 'alerta', '1 · promesas: las vencidas primero y en rojo');
-  ok(t && t.cuadros[2].items[0].t === 'Factura' && t.cuadros[2].items[1].t === 'WiFi' && t.cuadros[3].k === 'Por tipo' && t.cuadros[3].items.length === 2, '1 · promesas: cada una dice su tipo y hay un cuadro «Por tipo» (Juan, 2-dic-2026)');
+  ok(t && t.cuadros[2].items[0].t === 'Factura' && t.cuadros[2].items[1].t === 'Información · WiFi' && t.cuadros[3].k === 'Por clase' && t.cuadros[3].items.length === 2, '1 · promesas: cada una dice «Clase · tipo» y hay un cuadro «Por clase» (Juan, 2 y 9-dic-2026)');
 }
 { const t = X.tdCancelaciones_({ cancelaciones: [RES[2]] });
   ok(t && t.cuadros[0].v === '1', '1 · cancelaciones: cuántas y cuáles');

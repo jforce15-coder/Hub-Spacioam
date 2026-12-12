@@ -59,7 +59,11 @@
      y dejaba el hub sin actualizar hasta cerrarlo. */
   var LENTAS = { mapasImplementar: 1, inicio: 1, pruebaTerminar: 1, pruebaNota: 1, bandeja: 1, cola: 1, redactarHub: 1, ajustarBorrador: 1, apelacionReview: 1, respuestaReview: 1, reviewHuesped: 1, guestReview: 1, enviarReview: 1, publicarRespuesta: 1, proponerMejora: 1, responder: 1, hilo: 1, reservaInfo: 1, probarPush: 1, opEnviar: 1, uiAccion: 1, opHilo: 1, opLista: 1, almaFoto: 1, almaArchivo: 1, areas: 1, fotosContacto: 1, agentes: 1, dictar: 1, mejorarCampo: 1, adjunto: 1 };
   var SALEN = { responder: 1, responderWa: 1 };
-  function call(action, payload) {
+  /* Google a veces no logra leer el código del Hub y responde su página de error («reading from storage», DEADLINE_EXCEEDED)
+     sin correr nada (8-dic-2026: 1 de cada 6 pedidos). Como el pedido no llegó a correr, se repite una sola vez, también si
+     envía un mensaje. Cualquier otra falla no se repite: pudo haber corrido. */
+  var GOOGLE_NO_CARGO = /DEADLINE_EXCEEDED|error occurred while reading from storage/;
+  function call(action, payload, intento) {
     if (!CFG.url) return Promise.resolve({ ok: false, error: 'no_url' });
     var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     /* Rehacer un mapa entero (mapasAjustar) escribe todo el mapa de nuevo: puede pasar del minuto. Una nota de voz larga
@@ -71,10 +75,21 @@
     return fetch(CFG.url, {
       method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, cache: 'no-store', keepalive: seguir, signal: ctl ? ctl.signal : undefined,
       body: JSON.stringify(Object.assign({ hub: 1, action: action, token: CFG.token, session: global.SAAuth && SAAuth.session ? SAAuth.session() : null }, payload || {}))
-    }).then(function (r) { if (!r.ok) return { ok: false, error: 'HTTP ' + r.status }; return r.json().catch(function () { return { ok: false, error: 'respuesta inválida del Apps Script' }; }); })
-      .then(function (j) { clearTimeout(reloj); if (global.SAAuth && SAAuth.checkResponse) SAAuth.checkResponse(j); return j; })
+    }).then(function (r) {
+      return r.text().then(function (t) {
+        if (GOOGLE_NO_CARGO.test(t)) return { ok: false, error: 'google_no_cargo' };
+        if (!r.ok) return { ok: false, error: 'HTTP ' + r.status };
+        try { return JSON.parse(t); } catch (x) { return { ok: false, error: 'respuesta inválida del Apps Script' }; }
+      });
+    })
+      .then(function (j) {
+        clearTimeout(reloj);
+        if (j && j.error === 'google_no_cargo' && !intento) return new Promise(function (ok) { setTimeout(ok, 1500); }).then(function () { return call(action, payload, 1); });
+        if (global.SAAuth && SAAuth.checkResponse) SAAuth.checkResponse(j); return j;
+      })
       .catch(function (e) { clearTimeout(reloj); return { ok: false, error: e && e.name === 'AbortError' ? 'timeout' : 'red', detail: String(e) }; });
   }
+
   global.ALMA = {
     SHEET: CFG.sheetId,
     configure: function (url, token) { CFG.url = url; if (token) CFG.token = token; },

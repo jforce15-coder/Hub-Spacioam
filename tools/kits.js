@@ -35,7 +35,7 @@ function cargar(raiz) {
     } catch (e) { return { _dir: d, _error: 'kits/' + d + '/kit.json no es JSON: ' + e.message }; }
   });
   const trabajos = carpetas(ds).map(d => {
-    const f = path.join(ds, d, 'estado.json'), archivos = fs.readdirSync(path.join(ds, d));
+    const f = path.join(ds, d, 'estado.json'), archivos = fs.readdirSync(path.join(ds, d), { withFileTypes: true }).filter(x => x.isFile()).map(x => x.name);   // las carpetas (capturas/) no son archivos del trabajo
     if (!fs.existsSync(f)) return { _dir: d, _archivos: archivos, _error: 'specs/' + d + ' no tiene estado.json' };
     try { return Object.assign(leerJSON(f), { _dir: d, _archivos: archivos }); }
     catch (e) { return { _dir: d, _archivos: archivos, _error: 'specs/' + d + '/estado.json no es JSON: ' + e.message }; }

@@ -178,7 +178,7 @@ function agenteCorrer_(a, origen, pedido) {
   var ctx = { hechas: [], _cfg: null, cfg: function () { if (!this._cfg) this._cfg = epiSnap_(false); return this._cfg; } };
   var costo = 0, final = '', props = [], porque = '';
   for (var v = 0; v < 8; v++) {
-    var j = claudeTools_(CFG.MODELO_REDACTOR, system, msgs, tools, 1500);
+    var j = claudeTools_(CFG.MODELO_REDACTOR, system, msgs, tools, 1500, { detalle: 'agente ' + a.id });
     if (!j) { final = 'No pude terminar la revisión (sin respuesta del modelo).'; break; }
     try { costo += costoIA_(CFG.MODELO_REDACTOR, j.usage || {}); } catch (e) {}
     var bloques = j.content || []; msgs.push({ role: 'assistant', content: bloques });

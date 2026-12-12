@@ -57,3 +57,31 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 013 | [Lo que Alma envía por orden de Juan sale a los 2 minutos: la ventana para deshacer](013-ventana-para-deshacer.md) | vigente |
 | 014 | [Alma no une sola un cambio que debilita sus propias revisiones](014-verificador-intocable.md) | vigente |
 | 015 | [En su lugar del inicio Alma se queda quieta hasta la siesta o un toque en un espacio vacío](015-inicio-quieto.md) | vigente |
+| 016 | [Una sola vara decide qué versión gana: eficacia, luego calidad, luego eficiencia](016-la-vara.md) | reemplazada por 020 |
+| 017 | [A un socio siempre se le contesta; lo que depende de Juan va a su tarjeta y Alma vuelve con la respuesta](017-socios-siempre-respuesta.md) | vigente |
+| 018 | [Al trabajo se le nombra por Proyecto › Subproyecto; la esfera es solo para archivos](018-proyecto-subproyecto.md) | vigente |
+| 019 | [Cuando Alma o Claudio narran, la roca y el texto van con la voz que suena](019-narrar-con-la-voz.md) | vigente |
+| 020 | [La vara pone un puntaje de 0 a 100 con pesos; si queda muy cerrada y una cuesta mucho más, se pregunta A o B](020-la-vara-con-puntaje.md) | vigente |
+| 021 | [Lo que se sube a Apps Script va compactado (sin comentarios ni sangría) y el Hub tiene tope de tamaño](021-codigo-compactado.md) | vigente |
+| 022 | [El camino C (skill ejecutada) corre en una sola función, y su texto se calienta con una llamada corta que no toca los datos](022-camino-c.md) | vigente |
+| 023 | [Las web apps se sirven desde KV como el Hub, y el Hub las publica solo en cada unión](023-web-apps-desde-kv.md) | vigente |
+| 024 | [Después del checkout solo sigue la promesa de la factura](024-promesas-solo-factura-despues.md) | vigente |
+| 025 | [Con el administrador principal, WhatsApp es solo conversación](025-whatsapp-solo-conversacion.md) | vigente |
+| 026 | [Lo que Juan da por resuelto deja de avisarse, y la guardia no vuelve a pedir lo ya pedido](026-resuelto-dicho-por-juan.md) | vigente |
+| 027 | [Cuando la secretaria tarda, Alma no cuelga: lo trabaja por detrás y pregunta «¿algo más?»](027-no-colgar-cuando-tarda.md) | vigente |
+| 028 | [Segunda mirada limpia antes de que salga lo que Juan manda](028-segunda-mirada.md) | vigente |
+| 029 | [El Motion Insignia es el único movimiento de menús, selección y paso entre pantallas](029-motion-insignia.md) | vigente |
+| 030 | [El inicio y su barra son una sola disposición en el teléfono, el iPad y la computadora](030-una-sola-disposicion-inicio.md) | vigente |
+| 031 | [Los detectores del anillo solo se ponen en el teléfono](031-anillo-solo-en-el-telefono.md) | vigente |
+| 032 | [La firma del anillo no toma un pulgar y su pausa tiene límite](032-firma-del-anillo-y-pausa-con-limite.md) | vigente |
+| 033 | [El menú lleva el Vidrio del momento, el mismo en el teléfono y en el iPad](033-vidrio-del-momento.md) | vigente |
+| 034 | [El Giro: de pie la barra abajo, acostado la columna a la izquierda, y la roca se lleva el menú](034-giro-del-menu.md) | vigente |
+| 035 | [La fase del día: el cielo, el vidrio, el brillo de Alma y el astro salen de una sola función](035-fase-del-dia.md) | vigente |
+| 036 | [El Hub apaga las protecciones de contenido y moderación de ElevenLabs](036-protecciones-de-contenido-apagadas.md) | vigente |
+| 037 | [Giro sin cortes: iOS no anima el giro, la página lo hace con física; y el inicio acostado del teléfono](037-giro-sin-cortes.md) | vigente |
+| 038 | [Con Hora loca, Los 4 Fantásticos mandan mensajes sin el sí a cada texto, siempre por la guardia de envíos](038-hora-loca-los-cuatro.md) | vigente |
+| 039 | [Los 4 Fantásticos duermen con una nota en vez de esperar abiertos, y los topes los pone el Hub](039-modo-descanso-los-cuatro.md) | vigente |
+| 040 | [Alma empuja los menús: son de «líquido duro» y se apartan de ella como un solo objeto](040-alma-empuja-los-menus.md) | vigente |
+| 041 | [El anochecer: la segunda mitad del atardecer es una quinta fase con el cielo de la foto de Juan](041-anochecer.md) | vigente |
+| 042 | [Mapas de navegación en estilo clay negro, brillo suave](042-mapas-estilo-clay.md) | vigente |
+| 043 | [La portada de cada receta es la foto final: la del platillo terminado](043-portada-foto-final.md) | vigente |

@@ -158,14 +158,14 @@ function tdTareas_(tareas, hoy) {
     datos: [l.length + ' abiertas', venc + ' vencidas'], detalle: l.slice(0, 8).map(function (t) { return tdTxt_(t.texto, 70); }), resumen: 'las tareas abiertas' });
 }
 
-/* ── Lo que espera su sí en Pendientes (solo el principal): cuántos, por esfera y los primeros ── p: pendientesTodo_ */
+/* ── Lo que espera su sí en Pendientes (solo el principal): cuántos, por proyecto (nunca por esfera; proyectoruta.js) y los primeros ── p: pendientesTodo_ */
 function tdPendientes_(p) {
   if (!p || !p.ok) return null;
   var l = p.atencion || [], por = {};
-  l.forEach(function (x) { var a = String(x.area || 'Alma'); por[a] = (por[a] || 0) + 1; });
+  l.forEach(function (x) { var a = (x.ruta || proyectoRuta_(x)).proyecto; por[a] = (por[a] || 0) + 1; });
   var cuadros = [tdNumero_('n', 'Esperan tu sí', l.length, '', l.length ? 'aviso' : '', 1)];
-  cuadros.push(tdBarras_('por_esfera', 'Por esfera', Object.keys(por).map(function (a) { return { t: a, n: por[a] }; }), true, 3));
-  cuadros.push(tdLista_('lista', 'Lo primero', l.map(function (x) { return { t: '', v: tdTxt_(x.titulo || x.resumen, 70), d: tdTxt_(x.area, 20) }; }), '', 2));
+  cuadros.push(tdBarras_('por_proyecto', 'Por proyecto', Object.keys(por).map(function (a) { return { t: a, n: por[a] }; }), true, 3));
+  cuadros.push(tdLista_('lista', 'Lo primero', l.map(function (x) { return { t: '', v: tdTxt_(x.titulo || x.resumen, 70), d: tdTxt_((x.ruta || proyectoRuta_(x)).texto, 40) }; }), '', 2));
   return tdTablero_('pendientes', { titulo: l.length ? l.length + (l.length === 1 ? ' pendiente' : ' pendientes') : 'Nada esperando tu sí', etiqueta: 'Pendientes', cuadros: cuadros,
     datos: [l.length + ' esperan tu sí'], detalle: l.slice(0, 8).map(function (x) { return tdTxt_(x.titulo || x.resumen, 70); }), resumen: 'lo que espera tu sí en el Centro de mando' });
 }
@@ -174,16 +174,16 @@ function tdPendientes_(p) {
 function tdPromesas_(lista) {
   var l = (lista || []).filter(Boolean), venc = l.filter(function (p) { return p.estado === 'vencida'; }).length;
   var cuadros = [tdNumero_('n', 'Promesas abiertas', l.length, '', '', 1), tdNumero_('venc', 'Vencidas', venc, '', venc ? 'alerta' : '', 1)];
-  /* Por tipo (Juan, 2-dic-2026): cuántas de cada tipo y, en cada fila, su tipo primero. */
-  var nom = function (p) { return p.tipo_nombre || promTipoNombre_(p); }, porTipo = {};
-  l.forEach(function (p) { porTipo[nom(p)] = (porTipo[nom(p)] || 0) + 1; });
+  /* Por clase (Juan, 2 y 9-dic-2026): cuántas de cada clase (Factura, Estadía, Información, Dinero) y, en cada fila, «Clase · tipo». */
+  var nom = function (p) { return p.etiqueta || promEtiqueta_(p); }, clase = function (p) { return p.clase_nombre || promClaseNombre_(p); }, porTipo = {};
+  l.forEach(function (p) { porTipo[clase(p)] = (porTipo[clase(p)] || 0) + 1; });
   var tipos = Object.keys(porTipo).sort(function (a, b) { return porTipo[b] - porTipo[a]; });
   cuadros.push(tdLista_('lista', 'A quién', l.slice().sort(function (a, b) { return (b.estado === 'vencida') - (a.estado === 'vencida'); }).map(function (p) {
     return { t: nom(p), v: tdTxt_(p.huesped, 32) || 'Huésped', d: [tdTxt_(p.que, 70), p.vence ? 'vence ' + tdTxt_(p.vence, 16) : ''].filter(Boolean).join(' · '), tono: p.estado === 'vencida' ? 'alerta' : '', iniciales: tvIniciales_(p.huesped) };
   }), '', 2));
-  if (tipos.length) cuadros.push(tdLista_('tipos', 'Por tipo', tipos.map(function (k) { return { t: '', v: k, d: porTipo[k] + (porTipo[k] === 1 ? ' promesa' : ' promesas'), tono: '' }; }), '', 3));
+  if (tipos.length) cuadros.push(tdLista_('tipos', 'Por clase', tipos.map(function (k) { return { t: '', v: k, d: porTipo[k] + (porTipo[k] === 1 ? ' promesa' : ' promesas'), tono: '' }; }), '', 3));
   return tdTablero_('promesas', { titulo: l.length + (l.length === 1 ? ' promesa abierta' : ' promesas abiertas'), etiqueta: 'Promesas', cuadros: cuadros,
-    datos: [l.length + ' abiertas', venc + ' vencidas'].concat(tipos.map(function (k) { return porTipo[k] + ' de ' + k; })), resumen: 'las promesas abiertas a huéspedes, por tipo' });
+    datos: [l.length + ' abiertas', venc + ' vencidas'].concat(tipos.map(function (k) { return porTipo[k] + ' de ' + k; })), resumen: 'las promesas abiertas a huéspedes, por clase' });
 }
 
 /* ── Cancelaciones de un rango (agCancelaciones_) ── r: { cancelaciones: [{huesped, propiedad, entrada, salida, cancelada_el}] } */

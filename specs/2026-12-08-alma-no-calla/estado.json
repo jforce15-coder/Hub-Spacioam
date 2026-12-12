@@ -1,0 +1,13 @@
+{
+  "kit": "arreglar",
+  "nombre": "alma-no-calla",
+  "abierto": "2026-12-08",
+  "fase": "verificar",
+  "hechas": {
+    "recibir": "2026-12-08",
+    "causa": "2026-12-08",
+    "construir": "2026-12-08"
+  },
+  "veredicto": null,
+  "prs": []
+}

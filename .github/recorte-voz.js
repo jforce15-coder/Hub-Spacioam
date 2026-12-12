@@ -28,7 +28,7 @@ const fJuan = ficha({ caller_type: 'juan', caller_name: 'Juan' }, '50200000001')
 const fTec = ficha({ caller_type: 'equipo', caller_name: 'Pedro' }), fDesc = ficha({ caller_type: 'externo' });
 const fHues = ficha({ caller_type: 'externo', verified: true, code: 'X1', guest_name: 'A B', property: 'Z', check_in: '2026-11-26', check_out: '2026-11-29', today: '2026-11-21', stay: 'antes_del_checkin', momento: R('vozMomento_')('antes_del_checkin', '2026-11-26', '2026-11-29') });
 ok(/SOLO CON JUAN/.test(fJuan) && /MEJORAS DEL SISTEMA/.test(fJuan) && /AVÍSAME CUANDO/.test(fJuan) && /DERIVAR A CLAUDIO/.test(fJuan), 'B2 · la ficha de Juan trae mejoras, derivar a Claudio y avísame cuando');
-ok(/FORMATO CON JUAN/.test(fJuan) && /UNA decisión a la vez/.test(fJuan), 'formato de Juan · en su ficha (esfera y proyecto, una decisión a la vez)');
+ok(/FORMATO CON JUAN/.test(fJuan) && /UNA decisión a la vez/.test(fJuan) && /proyecto › subproyecto/.test(fJuan) && !/por esfera y/.test(fJuan), 'formato de Juan · en su ficha (proyecto › subproyecto, nunca esfera; una decisión a la vez)');
 ok(/NUNCA lookup_reservation NI hospitable_router/.test(fJuan) && /NUNCA lookup_reservation NI hospitable_router/.test(fAdm), 'A1 · la ficha de un administrador prohíbe lookup_reservation y hospitable_router');
 ok(!/SOLO CON JUAN/.test(fAdm) && !/FORMATO CON JUAN/.test(fAdm), 'B2 · otro administrador no recibe lo de Juan');
 ok(!/CON UN ADMINISTRADOR/.test(fTec), 'A1 · alguien del equipo que no es administrador no recibe la regla de administrador');
@@ -55,7 +55,7 @@ R("delete this.vozLookup_"); vm.runInContext(require('fs').readFileSync(path.joi
 ok(/NUNCA lookup_reservation/.test(R('vozLookup_')({ caller_id: '50200000001' }).NO_LA_VUELVAS_A_LLAMAR || ''), 'A1 · lookup_reservation con un administrador: «no la vuelvas a llamar»');
 
 /* ── A3, A4–A6, A5 · secretaria ── */
-const cache = {}; ctx.CacheService = { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = v; }, remove() {} }) };
+const cache = {}; ctx.CacheService = { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } }) };
 ctx.Utilities = Object.assign({}, ctx.Utilities, { computeDigest: (a, t) => Array.from(Buffer.from(String(t))), base64Encode: b => Buffer.from(b).toString('base64') });
 let llamadas = 0, encolado = 0; ctx.vozSecretaria_ = b => { llamadas++; if (b.pedido === 'falla') throw new Error('x'); return b.pedido === 'no' ? { ok: false, error: 'No encontré al huésped.' } : { ok: true, resultado: 'Listo.' }; };
 ctx.vozSecEncolar_ = () => { encolado++; return {}; }; ctx.vozEsConferencia_ = () => false;
@@ -79,4 +79,8 @@ ok(/cada una trae en su descripción/.test(sinFicha) && !/lookup_reservation: Va
 const defs = R('vozDefHerramientas_("BASE")'), sis = R('VOZ_SISTEMA_DESC_'), aj = R('VOZ_AJUSTES_AJENAS_');
 const sinDesc = Object.keys(A.lista).filter(n => { const d = (defs.find(x => x.name === n) || {}).description || sis[n] || (aj[n] || {}).description || ''; return d.length < 80; });
 ok(!sinDesc.length, 'C · cada herramienta de voz tiene su descripción completa en el código' + (sinDesc.length ? ' (faltan: ' + sinDesc.join(', ') + ')' : ''));
+/* ── Sin repetir en silencio (Juan, 10-dic-2026): la regla y 10 formas distintas de preguntar si sigue ahí ── */
+const pres = R('VOZ_PRESENCIA_');
+ok(/SIN REPETIR EN SILENCIO/.test(sinFicha) && pres.length >= 10 && new Set(pres).size === pres.length && pres.every(f => sinFicha.indexOf(f) >= 0),
+  'el prompt de voz pide no repetir en silencio y trae al menos 10 preguntas de presencia distintas (VOZ_PRESENCIA_)');
 process.exit(fallo);

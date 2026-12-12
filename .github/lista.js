@@ -90,7 +90,7 @@ const DATOS = () => ({
   ok(!ids.includes('rt:rt1') && ids.includes('rt:rt2'), '3 · un tema por retomar con su tarjeta (ret_id) sale una sola vez');
   ok(ids.includes('dc:d1') && !ids.includes('pr:pr1') && ids.includes('pr:pr2'), '3 · la decisión y la promesa de la misma conversación son un solo elemento');
   const d1 = l.items.filter(x => x.id === 'dc:d1')[0];
-  ok(d1 && d1.nivel === 1 && d1.vence && /Promesa \(Confirmación\): confirmar el parqueo/.test(d1.detalle), '3 · al juntarse lleva el plazo vencido, el nivel 1 y lo prometido');
+  ok(d1 && d1.nivel === 1 && d1.vence && /Promesa \(Información · Confirmación\): confirmar el parqueo/.test(d1.detalle), '3 · al juntarse lleva el plazo vencido, el nivel 1 y lo prometido');
   ok(ids.includes('dv:mp:1') && l.items.filter(x => x.id === 'pd:p2')[0].area === 'financiero' && l.items.filter(x => x.id === 'pd:p5')[0].area === 'administrativo', '3 · el principal ve Desarrollo, lo financiero y lo personal');
   ok(l.items.every((x, i, a) => !i || a[i - 1].P >= x.P), '3 · la lista va por puntaje');
   { const dv = DATOS(); dv.decs[0].creado = iso(AHORA - 30 * H); dv.proms = [];

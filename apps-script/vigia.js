@@ -78,6 +78,8 @@ function vigiaAvisar_(b) {
   try { ult = JSON.parse(p.getProperty('VIGIA_WA_ULTIMO') || '{}') || {}; } catch (e) {}
   if (ult[tipo] && Date.now() - Number(ult[tipo]) < VIGIA_WA_CADA_MIN_ * 60000) return { ok: true, ya: true, whatsapp: true };
   var r = {}; try { r = waEnviar_(num, vigiaTexto_(tipo, b)) || {}; } catch (e) { r = { ok: false, error: String(e) }; }
+  /* Al principal el WhatsApp no le lleva avisos (Decisión 025): el aviso del vigía va a la app. */
+  if (r.modo === 'app') { try { pushA_(jefe.email ? [jefe.email] : null, tipo === 'reloj' ? 'Alma · el reloj se detuvo' : 'Alma · volví a la normalidad', vigiaTexto_(tipo, b), '', { origen: 'vigia' }); } catch (e) {} }   // sin conv: la salud de Alma
   if (r.ok) { ult[tipo] = Date.now(); p.setProperty('VIGIA_WA_ULTIMO', JSON.stringify(ult)); }
   vigiaAnotar_(Object.assign(anota, { canal: 'whatsapp', ok: !!r.ok, modo: r.modo || '', nota: r.ok ? '' : String(r.error || '').slice(0, 120) }));
   return r.ok ? { ok: true, whatsapp: true, modo: r.modo || '' } : { ok: false, error: 'whatsapp', whatsapp: false };

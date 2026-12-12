@@ -22,6 +22,9 @@
   "use strict";
   var CLAVE = "sa_cocina_donde", VIGENCIA = 4 * 3600e3, HUB = "https://hub.spacioam.com/alma/", HERRAMIENTA = "tema_cocina";
   var PANT = { biblioteca: 1, portada: 1, chef: 1 };
+  /* Los lugares de la Cocina: el Libro (la portada de la Cocina, js/alma-cocina-libro.js), el Recetario (sus recetas),
+     Ajustes del Joule y la Pantalla de cocción (js/alma-coccion.js). */
+  var LUGARES = { libro: 1, recetario: 1, joule: 1, coccion: 1 };
   var V = { llamada: false, dicho: "", reloj: 0 };
 
   function puente() { try { return (w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma) || null; } catch (e) { return null; } }
@@ -32,10 +35,11 @@
   /* Solo los campos conocidos, cortos: lo que se guarda y lo que se le cuenta a Alma nunca lleva otra cosa. */
   function limpio(d) {
     if (!d || typeof d !== "object") return null;
-    var o = { pagina: d.pagina === "joule" ? "joule" : "recetario" };
+    var o = { pagina: LUGARES[d.pagina] ? d.pagina : "recetario" };
+    if (o.pagina === "libro") o.hoja = /^[a-z0-9-]{1,24}$/.test(String(d.hoja || "")) ? d.hoja : "portada";   // la hoja del Libro de la Cocina
     if (o.pagina === "recetario") { var n = Math.round(+d.pant); o.pant = PANT[d.pant] ? d.pant : n >= 1 && n <= 40 ? n : "biblioteca"; }
     if (typeof d.term === "number" && d.term >= 40 && d.term <= 99) o.term = d.term;
-    ["receta", "paso", "termino", "dia"].forEach(function (k) { if (d[k]) o[k] = corto(d[k], 80); });
+    ["receta", "paso", "termino", "dia", "titulo"].forEach(function (k) { if (d[k]) o[k] = corto(d[k], 80); });
     if (+d.de >= 1) o.de = Math.round(+d.de);
     return o;
   }
@@ -61,6 +65,8 @@
   /* La pantalla en palabras: «la receta «Hamburguesa sous vide», paso 6 de 8: «Espera»». */
   function lugar(o) {
     if (!o) return "la Cocina";
+    if (o.pagina === "libro") return o.hoja === "todas" ? "la Cocina, en Todas las recetas" : "el Libro de la Cocina" + (o.titulo ? ", en la página «" + o.titulo + "»" : "");
+    if (o.pagina === "coccion") return "la Pantalla de cocción del Joule";
     if (o.pagina === "joule") return "Ajustes del Joule" + (o.receta ? " (para «" + o.receta + "»)" : "");
     if (o.pant === "biblioteca") return "el Recetario, en la biblioteca de recetas";
     if (o.pant === "chef") return "el Recetario, en la ficha del Chef del día";

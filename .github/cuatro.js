@@ -12,6 +12,8 @@
    8. Hora loca: con ella, el mensaje va por la guardia de envíos y queda en el informe; sin ella, propuesta; vence sola.
    9. La píldora: estado, progreso, paso y color de cada uno; la app solo para el principal; el robot en seco.
    10. El motor no lanza nada: ni red ni IA en cuatro.js.
+   11. Ajustes (T2: rangos, tope por pedido ≤ del día, solo el principal) y lo que T4 le pide al motor: tope propio del
+       pedido, cuatroAlcanza_ antes de llamar, cuatroGastar_ y cuatroCerrarPedido_.
    node .github/cuatro.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -254,6 +256,44 @@ const top = c => c.cuatroTopesDe_(() => null);
   ok(/case 'cuatro_estado': case 'cuatro_seco': case 'cuatro_simulacro': return json_\(cuatroRobot_\(body\)\)/.test(cod), 'el robot tiene cuatro_estado, cuatro_seco y cuatro_simulacro');
   const glo = fs.readFileSync(path.join(DIR, '..', 'docs', 'GLOSARIO.md'), 'utf8');
   ok(/\*\*Los 4 Fantásticos\*\*/.test(glo) && /\*\*Modo descanso\*\*/.test(glo) && /\*\*Hora loca\*\*/.test(glo), 'el glosario tiene Los 4 Fantásticos, Modo descanso y Hora loca');
+}
+
+/* ── 11. Ajustes y lo que T4 le pide al motor (T2 y T4, 12-dic-2026) ── */
+{
+  const props = {};
+  const c = caja(props), F = c.CUATRO_FABRICA_;
+  const v = c.cuatroAjustesValidar_({ horas: '2,3', tope_dia_usd: '45.678', tope_tarea_usd: 4 }, F);
+  ok(v.ok && v.valores.horas === 2.25 && v.valores.tope_dia_usd === 45.68 && v.valores.tope_tarea_usd === 4, 'Ajustes: las horas van de a 15 min y los US$ con 2 decimales (coma o punto)');
+  ok(!c.cuatroAjustesValidar_({ tope_dia_usd: 301 }, F).ok && !c.cuatroAjustesValidar_({ tope_tarea_usd: 0.1 }, F).ok && !c.cuatroAjustesValidar_({ horas: 13 }, F).ok && !c.cuatroAjustesValidar_({ horas: 'mucho' }, F).ok, 'Ajustes: fuera de rango o sin número, el Hub no lo guarda');
+  ok(!c.cuatroAjustesValidar_({ tope_tarea_usd: 20 }, { tope_dia_usd: 10, tope_tarea_usd: 3, horas: 1 }).ok, 'Ajustes: el tope por pedido nunca pasa el del día');
+  ok(!c.cuatroAjustesValidar_({}, F).ok, 'Ajustes: sin nada, no guarda');
+  const g = c.cuatroAjustesGuardar_({ horas: 2, tope_dia_usd: 50, tope_tarea_usd: 5 });
+  ok(g.ok && props.CUATRO_HORAS === '2' && props.CUATRO_TOPE_DIA === '50' && props.CUATRO_TOPE_TAREA === '5', 'guardar escribe CUATRO_HORAS, CUATRO_TOPE_DIA y CUATRO_TOPE_TAREA');
+  const f = c.cuatroAjustesGuardar_({ fabrica: true });
+  ok(f.ok && props.CUATRO_HORAS == null && props.CUATRO_TOPE_DIA == null, '«Volver a los de fábrica» borra las tres propiedades');
+  ok(c.cuatroApi_({ email: 'otro@ejemplo.test' }, { guardar: { horas: 3 } }).ok === false && props.CUATRO_HORAS == null, 'Ajustes: otro administrador no guarda nada');
+  const a = c.cuatroApi_({ email: 'principal@ejemplo.test' }, { guardar: { tope_tarea_usd: 2.5 } });
+  ok(a.hecho.ok && a.ajustes.topes.tope_tarea_usd === 2.5 && a.ajustes.limites.horas[1] === 12, 'Ajustes: el principal guarda y la respuesta trae topes, de fábrica y límites');
+  ok(c.cuatroApi_({ email: 'principal@ejemplo.test' }, { guardar: { tope_tarea_usd: 99 } }).hecho.ok === false, 'Ajustes: un número fuera de rango vuelve con el error');
+  /* el tope propio de un pedido, cuatroAlcanza_, cuatroGastar_ y cuatroCerrarPedido_ */
+  const t = top(c), e = c.cuatroNuevo_(); c.cuatroEncender_(e, T0, t, 'P');
+  c.cuatroPedir_(e, T0, 'Buscar el horario del museo de arqueología', 'robot', { tope_usd: 0.3, roles: ['buscador', 'coordinador'], prueba: true });
+  const ped = e.pedidos[0];
+  ok(ped.tope === 0.3 && ped.prueba === 1 && ped.roles.join() === 'buscador' && c.cuatroTopeTarea_(ped, t) === 0.3, 'un pedido con tope propio (0,30), solo al Buscador y sin mensajes');
+  ok(!c.cuatroAsignar_(e, T0, 'navegador', 'Ver el horario del museo de arqueología en su página').ok, 'en ese pedido no se reparte al Navegador');
+  ok(c.cuatroAlcanza_(e, T0, t, 'coordinador', 0.29).ok && !c.cuatroAlcanza_(e, T0, t, 'coordinador', 0.31).ok, 'cuatroAlcanza_: cabe 0,29 y no cabe 0,31 en un tope de 0,30');
+  c.cuatroGastar_(e, 'coordinador', 0.2, 5000);
+  const al = c.cuatroAlcanza_(e, T0, t, 'coordinador', 0.11);
+  ok(!al.ok && al.tope === 'tarea' && ped.gasto === 0.2 && e.gasto_dia === 0.2, 'cuatroGastar_ suma al agente, al pedido y al día; lo que queda no alcanza → tope del pedido');
+  ok(c.cuatroAlcanza_(e, T0, t, 'buscador', 0).ok === false, 'cuatroAlcanza_: un agente que no trabaja no llama al modelo');
+  c.cuatroAsignar_(e, T0, 'buscador', 'Buscar el horario del museo de arqueología en la web');
+  const cp = c.cuatroCerrarPedido_(e, T0 + MIN, ped.id, 'tope', 'No alcanza el tope del pedido.');
+  ok(ped.estado === 'tope' && e.agentes.coordinador.estado === 'terminado' && e.agentes.buscador.estado === 'terminado' && cp.informes.length === 2, 'cuatroCerrarPedido_: cierra el pedido y cada agente en él entrega su informe');
+  const e2 = c.cuatroNuevo_(); c.cuatroEncender_(e2, T0, t, 'P'); c.cuatroPedir_(e2, T0, 'Buscar hoteles en Antigua para el sábado', 'x');
+  c.cuatroApagar_(e2, T0 + MIN, 'P', 'apagado');
+  c.cuatroGastar_(e2, 'coordinador', 0.05, 0);
+  ok(e2.gasto_dia === 0.05, 'cuatroGastar_ anota lo gastado aunque ya estén apagados (el modelo ya contestó)');
+  ok(c.cuatroGastar_(e2, 'coordinador', 999, 0) === c.CUATRO_PASO_USD_MAX_, 'cuatroGastar_ nunca anota más del máximo por paso');
 }
 
 if (fallo) { console.log('::error::Los 4 Fantásticos: algo del motor no cumple (apps-script/cuatro.js).'); process.exit(1); }

@@ -77,6 +77,28 @@ function cuatroTopesDe_(leer) {
   return t;
 }
 
+/* ── T2: Ajustes › Los 4 Fantásticos (solo el principal). Lo que llega de la pantalla o del chat se valida aquí, en el
+   servidor: un número dentro de su rango (CUATRO_LIMITES_: 1 a 300 US$ al día, 0,25 a 30 US$ por pedido, 0,25 a 12 h;
+   las horas en cuartos de hora) y el tope por pedido nunca mayor que el del día. Lo que no viene no cambia.
+   actuales: los topes de hoy (para comparar el del pedido con el del día). → { ok, valores } o { ok: false, error } ── */
+var CUATRO_AJ_NOMBRE_ = { tope_dia_usd: 'El tope del día', tope_tarea_usd: 'El tope por pedido', horas: 'El tiempo encendidos' };
+var CUATRO_AJ_UNIDAD_ = { tope_dia_usd: ' US$', tope_tarea_usd: ' US$', horas: ' h' };
+function cuatroAjustesValidar_(b, actuales) {
+  b = b || {}; actuales = actuales || CUATRO_FABRICA_;
+  var out = {}, err = [];
+  Object.keys(CUATRO_FABRICA_).forEach(function (k) {
+    if (b[k] == null || String(b[k]).trim() === '') return;
+    var v = Number(String(b[k]).replace(',', '.').trim()), lim = CUATRO_LIMITES_[k];
+    if (!isFinite(v) || v < lim[0] || v > lim[1]) { err.push(CUATRO_AJ_NOMBRE_[k] + ' va de ' + lim[0] + ' a ' + lim[1] + CUATRO_AJ_UNIDAD_[k]); return; }
+    out[k] = k === 'horas' ? Math.max(lim[0], Math.round(v * 4) / 4) : Math.round(v * 100) / 100;
+  });
+  if (err.length) return { ok: false, error: err.join('; ') + '.' };
+  if (!Object.keys(out).length) return { ok: false, error: 'No hay nada que guardar.' };
+  var dia = out.tope_dia_usd != null ? out.tope_dia_usd : actuales.tope_dia_usd, tarea = out.tope_tarea_usd != null ? out.tope_tarea_usd : actuales.tope_tarea_usd;
+  if (tarea > dia) return { ok: false, error: 'El tope por pedido (US$' + tarea + ') no puede ser mayor que el del día (US$' + dia + ').' };
+  return { ok: true, valores: out };
+}
+
 /* Datos de tarjeta, contraseñas, códigos y llaves: nunca pasan por un agente (los escribe Juan: «Te toca a ti»). */
 function cuatroSecreto_(t) {
   t = String(t || '');
@@ -193,12 +215,18 @@ function cuatroObjetivo_(t) {
   var s = cuatroSecreto_(t); if (s) return { ok: false, error: s };
   return { ok: true, texto: t };
 }
-/* Un pedido nuevo: lo toma el Coordinador (o espera en la cola si está ocupado). Solo con la bandera arriba. */
-function cuatroPedir_(e, ahora, objetivo, origen) {
+/* Un pedido nuevo: lo toma el Coordinador (o espera en la cola si está ocupado). Solo con la bandera arriba.
+   opc (T4): tope_usd (un tope propio, más bajo que el de la tarea: la prueba real del robot usa 0,30), roles (a quién
+   puede repartir el Coordinador; la prueba real, solo al Buscador) y prueba (sin mensajes). */
+function cuatroPedir_(e, ahora, objetivo, origen, opc) {
+  opc = opc || {};
   if (!cuatroEncendido_(e, ahora)) return { ok: false, error: 'Los 4 Fantásticos están apagados: enciéndelos primero.' };
   var o = cuatroObjetivo_(objetivo); if (!o.ok) return o;
   e.n = (Number(e.n) || 0) + 1;
   var p = { id: 'c4p' + ahora.toString(36) + '-' + e.n, objetivo: o.texto, creado: ahora, origen: cuatroCorta_(origen, 30), estado: 'en_curso', gasto: 0, ahorro: 0 };
+  if (Number(opc.tope_usd) > 0) p.tope = cuatroUsd_(Math.min(Number(opc.tope_usd), CUATRO_LIMITES_.tope_tarea_usd[1]));
+  if (Array.isArray(opc.roles)) p.roles = opc.roles.filter(function (r) { return r !== 'coordinador' && !!cuatroRol_(r); });
+  if (opc.prueba) p.prueba = 1;
   var r = cuatroEncargar_(e, ahora, { pedido: p.id, rol: 'coordinador', objetivo: o.texto, creado: ahora });
   if (!r.ok) return r;
   e.pedidos.push(p); if (e.pedidos.length > CUATRO_PEDIDOS_MAX_) e.pedidos = e.pedidos.slice(-CUATRO_PEDIDOS_MAX_);
@@ -209,6 +237,8 @@ function cuatroAsignar_(e, ahora, rol, objetivo) {
   var co = e.agentes.coordinador;
   if (co.estado !== 'trabajando') return { ok: false, error: 'Solo el Coordinador trabajando reparte el pedido.' };
   if (!cuatroRol_(rol) || rol === 'coordinador') return { ok: false, error: 'rol: buscador, navegador o revisor.' };
+  var pd = cuatroPedido_(e, co.pedido);
+  if (pd && pd.roles && pd.roles.indexOf(rol) < 0) return { ok: false, error: 'En este pedido solo se reparte a: ' + (pd.roles.join(', ') || 'nadie') + '.' };
   var o = cuatroObjetivo_(objetivo); if (!o.ok) return o;
   var f = cuatroFoco_([co.objetivo], o.texto, 'Parte del pedido: ' + o.texto);
   if (!f.ok) return { ok: false, error: f.motivo };
@@ -224,10 +254,10 @@ function cuatroPaso_(e, ahora, topes, rol, p) {
   var g = Math.min(Math.max(0, Number(p.gasto_usd) || 0), CUATRO_PASO_USD_MAX_), ped = cuatroPedido_(e, a.pedido);
   a.gasto = cuatroUsd_(a.gasto + g); e.gasto_dia = cuatroUsd_(e.gasto_dia + g); if (ped) ped.gasto = cuatroUsd_(ped.gasto + g);
   if (Number(p.contexto_tokens) > 0) a.contexto = Math.round(Number(p.contexto_tokens));
-  var gastoTarea = ped ? ped.gasto : a.gasto;
-  if (gastoTarea >= topes.tope_tarea_usd || e.gasto_dia >= topes.tope_dia_usd) {
+  var gastoTarea = ped ? ped.gasto : a.gasto, topeT = cuatroTopeTarea_(ped, topes);
+  if (gastoTarea >= topeT || e.gasto_dia >= topes.tope_dia_usd) {
     var porDia = e.gasto_dia >= topes.tope_dia_usd;
-    var t = cuatroTerminar_(e, ahora, rol, { tipo: 'tope', motivo: porDia ? 'Llegó al tope del día (US$' + topes.tope_dia_usd + ').' : 'Llegó al tope de la tarea (US$' + topes.tope_tarea_usd + ').', pendiente: a.nota || a.objetivo, forzar: true });
+    var t = cuatroTerminar_(e, ahora, rol, { tipo: 'tope', motivo: porDia ? 'Llegó al tope del día (US$' + topes.tope_dia_usd + ').' : 'Llegó al tope de la tarea (US$' + topeT + ').', pendiente: a.nota || a.objetivo, forzar: true });
     return { ok: false, seguir: false, tope: porDia ? 'dia' : 'tarea', motivo: t.informe.motivo, informes: [t.informe] };
   }
   var f = cuatroFoco_([a.objetivo, ped ? ped.objetivo : ''], p.paso, p.porque);
@@ -241,7 +271,45 @@ function cuatroPaso_(e, ahora, topes, rol, p) {
   }
   a.negados = 0; a.paso = cuatroCorta_(p.paso, CUATRO_PASO_MAX_); a.ultimo = ahora;
   a.progreso = Math.max(Number(a.progreso) || 0, Math.min(99, Math.max(0, Math.round(Number(p.progreso) || 0))));
-  return { ok: true, seguir: true, queda_tarea_usd: cuatroUsd_(topes.tope_tarea_usd - gastoTarea), queda_dia_usd: cuatroUsd_(topes.tope_dia_usd - e.gasto_dia) };
+  return { ok: true, seguir: true, queda_tarea_usd: cuatroUsd_(topeT - gastoTarea), queda_dia_usd: cuatroUsd_(topes.tope_dia_usd - e.gasto_dia) };
+}
+/* El tope de la tarea de un pedido: el de Ajustes o, si el pedido trae uno propio más bajo (la prueba real), ese. */
+function cuatroTopeTarea_(ped, topes) { return ped && Number(ped.tope) > 0 ? Math.min(Number(ped.tope), topes.tope_tarea_usd) : topes.tope_tarea_usd; }
+/* Lo gastado de verdad (T4: costoIA_ de cada llamada al modelo) se anota SIEMPRE, también si el agente ya no trabaja
+   (lo apagaron mientras el modelo contestaba): el tope del día y el del pedido cuentan cada centavo. */
+function cuatroGastar_(e, rol, usd, contexto) {
+  var a = e.agentes[rol]; if (!a) return 0;
+  var g = Math.min(Math.max(0, Number(usd) || 0), CUATRO_PASO_USD_MAX_), ped = cuatroPedido_(e, a.pedido);
+  a.gasto = cuatroUsd_(a.gasto + g); e.gasto_dia = cuatroUsd_(e.gasto_dia + g); if (ped) ped.gasto = cuatroUsd_(ped.gasto + g);
+  if (Number(contexto) > 0) a.contexto = Math.round(Number(contexto));
+  return g;
+}
+/* ¿Alcanza para la próxima llamada? estimado = lo más que puede costar (T4, cuatroLCostoMax_). Antes de llamar al modelo:
+   si lo gastado más lo estimado pasa el tope del pedido o el del día, no se llama (el tope se cumple exacto). */
+function cuatroAlcanza_(e, ahora, topes, rol, estimado) {
+  var a = e.agentes[rol]; if (!a || a.estado !== 'trabajando') return { ok: false, motivo: 'No está trabajando.' };
+  if (!cuatroEncendido_(e, ahora)) return { ok: false, motivo: 'Apagados: entrega lo que tienes.' };
+  var ped = cuatroPedido_(e, a.pedido), topeT = cuatroTopeTarea_(ped, topes), g = ped ? ped.gasto : a.gasto, est = Math.max(0, Number(estimado) || 0);
+  if (e.gasto_dia + est > topes.tope_dia_usd) return { ok: false, tope: 'dia', motivo: 'No alcanza el tope del día (US$' + topes.tope_dia_usd + ') para otro paso.' };
+  if (g + est > topeT) return { ok: false, tope: 'tarea', motivo: 'No alcanza el tope del pedido (US$' + topeT + ') para otro paso.' };
+  return { ok: true, queda_usd: cuatroUsd_(Math.min(topeT - g, topes.tope_dia_usd - e.gasto_dia)) };
+}
+/* Cerrar un pedido de golpe (T4: llegó al tope, el Coordinador se trabó o no cerró su turno): lo que esperaba en la cola
+   para ese pedido sale como informe, cada agente activo en él entrega lo suyo y el pedido queda con su estado. */
+function cuatroCerrarPedido_(e, ahora, pedidoId, tipo, motivo) {
+  var inf = [], ped = cuatroPedido_(e, pedidoId);
+  e.cola = e.cola.filter(function (c) {
+    if (c.pedido !== pedidoId) return true;
+    inf.push(cuatroInforme_(e, ahora, null, tipo, { pedido: c.pedido, rol: c.rol, objetivo: c.objetivo, hecho: 'No empezó: esperaba en la cola.', pendiente: c.objetivo, motivo: motivo }));
+    return false;
+  });
+  ['buscador', 'navegador', 'revisor', 'coordinador'].forEach(function (rol) {
+    var a = e.agentes[rol]; if (a.pedido !== pedidoId || !cuatroActivo_(a)) return;
+    var t = cuatroTerminar_(e, ahora, rol, { tipo: tipo, motivo: motivo, pendiente: a.nota || a.objetivo, forzar: true });
+    if (t.informe) inf.push(t.informe);
+  });
+  if (ped) ped.estado = tipo === 'terminado' ? 'hecho' : tipo;
+  return { ok: true, informes: inf };
 }
 
 /* Modo descanso: sin trabajo inmediato (esperando una página, una aprobación, un pago, a una persona u otro agente), el
@@ -373,6 +441,19 @@ function cuatroHoraLoca_(ahora) {
   if (!h || !(Number(h.hasta) > ahora)) { if (h) { try { p.deleteProperty(CUATRO_HORA_LOCA_PROP_); } catch (e2) {} } return { encendida: false, vence_en_min: 0 }; }
   return { encendida: true, hasta: Number(h.hasta), vence_en_min: Math.max(0, Math.ceil((Number(h.hasta) - ahora) / CUATRO_MIN_)) };
 }
+/* Guardar Ajustes › Los 4 Fantásticos (quien llama ya comprobó que es el principal). { fabrica: true } vuelve a los de
+   fábrica (borra las tres propiedades). */
+function cuatroAjustesGuardar_(b) {
+  var p = cuatroProps_();
+  if (b && b.fabrica === true) {
+    Object.keys(CUATRO_PROPS_).forEach(function (k) { p.deleteProperty(CUATRO_PROPS_[k]); });
+    return { ok: true, que: 'Volvieron los de fábrica: ' + CUATRO_FABRICA_.horas + ' h, US$' + CUATRO_FABRICA_.tope_dia_usd + ' al día y US$' + CUATRO_FABRICA_.tope_tarea_usd + ' por pedido.' };
+  }
+  var v = cuatroAjustesValidar_(b, cuatroTopes_()); if (!v.ok) return v;
+  Object.keys(v.valores).forEach(function (k) { p.setProperty(CUATRO_PROPS_[k], String(v.valores[k])); });
+  var t = cuatroTopes_();
+  return { ok: true, que: 'Guardado: ' + t.horas + ' h, US$' + t.tope_dia_usd + ' al día y US$' + t.tope_tarea_usd + ' por pedido.' };
+}
 /* Encender o apagar Hora loca (solo el principal, desde la app): dura el tiempo que él configuró (CUATRO_HORAS). */
 function cuatroHoraLocaPoner_(ahora, topes, encender, por) {
   var p = cuatroProps_();
@@ -431,14 +512,17 @@ function cuatroPrincipal_(ses) {
 }
 
 /* ── La app (acción «cuatro»): solo el administrador principal. {} → la píldora · { detalle } → el panel con los
-   informes · { encender } · { una_hora_mas } · { apagar } · { hora_loca: 'encender' | 'apagar' }. Los pedidos y los
-   agentes de verdad llegan con T4: hoy la app solo enciende, apaga y lee. ── */
+   informes · { encender } · { una_hora_mas } · { apagar } · { hora_loca: 'encender' | 'apagar' } · { ajustes } → además
+   los topes, los de fábrica y los límites (Ajustes › Los 4 Fantásticos, T2) · { guardar: { horas, tope_dia_usd,
+   tope_tarea_usd } | { fabrica: true } } (validado aquí). Los pedidos llegan por el chat (cuatrolanzar.js, T4). ── */
 function cuatroApi_(ses, b) {
   b = b || {};
   var adm = cuatroPrincipal_(ses);
   if (!adm) return { ok: false, error: 'Los 4 Fantásticos son solo del administrador principal.' };
   var por = adm.nombre || 'principal', r;
-  if (b.hora_loca === 'encender' || b.hora_loca === 'apagar') {
+  if (b.guardar && typeof b.guardar === 'object') {
+    r = cuatroAjustesGuardar_(b.guardar);
+  } else if (b.hora_loca === 'encender' || b.hora_loca === 'apagar') {
     var t0 = Date.now(); r = cuatroHoraLocaPoner_(t0, cuatroTopes_(), b.hora_loca === 'encender', por);
   } else if (b.encender || b.una_hora_mas || b.apagar) {
     r = cuatroCon_(CUATRO_PROP_, function (e, ahora, topes) {
@@ -446,12 +530,15 @@ function cuatroApi_(ses, b) {
       return b.una_hora_mas ? cuatroUnaHoraMas_(e, ahora, topes, por) : cuatroEncender_(e, ahora, topes, por);
     });
     if (r.cancelar && r.cancelar.length) cuatroCancelarAfuera_(adm, r.cancelar);
+    if (b.apagar && typeof cuatroTicProgramar_ === 'function') cuatroTicProgramar_(3000);   // T4: el tic saca la tarjeta con lo pendiente (cuatrolanzar.js)
   }
   var hecho = r ? { que: r.que || '', ok: r.ok !== false, error: r.error || '' } : null;
   var vista = cuatroCon_(CUATRO_PROP_, function () { return {}; });
   var ahora = vista.ahora, hl = cuatroHoraLoca_(ahora);
   var out = b.detalle ? cuatroPanel_(vista.estado, ahora, vista.topes, hl) : cuatroPildora_(vista.estado, ahora, vista.topes, hl);
   if (b.detalle) { try { out.informes = cuatroInformesLeer_(10); } catch (x) { out.informes = []; } }
+  if (b.ajustes || b.guardar) out.ajustes = { topes: cuatroTopes_(), fabrica: CUATRO_FABRICA_, limites: CUATRO_LIMITES_ };
+  try { if (typeof proyectoRuta_ === 'function') out.ruta = proyectoRuta_({ proyecto: 'Alma App', subproyecto: 'Los 4 Fantásticos' }); } catch (x2) {}   // «En curso» del Centro de mando
   if (hecho) out.hecho = hecho;
   return out;
 }
@@ -468,7 +555,8 @@ function cuatroRobot_(b) {
   if (b.action === 'cuatro_estado') {
     var real = cuatroCon_(CUATRO_PROP_, function () { return {}; }), hl = cuatroHoraLoca_(real.ahora);
     var sim = cuatroCon_(CUATRO_SECO_PROP_, function () { return {}; }, true);
-    return { ok: true, real: cuatroPanel_(real.estado, real.ahora, real.topes, hl), simulacro: cuatroPildora_(sim.estado, sim.ahora, sim.topes, { encendida: !!sim.estado.hora_loca }), topes: real.topes, fabrica: CUATRO_FABRICA_ };
+    var infs = []; try { infs = cuatroInformesLeer_(10); } catch (x) {}   // T4: lo que dejó la prueba real (y lo de antes)
+    return { ok: true, real: cuatroPanel_(real.estado, real.ahora, real.topes, hl), simulacro: cuatroPildora_(sim.estado, sim.ahora, sim.topes, { encendida: !!sim.estado.hora_loca }), topes: real.topes, fabrica: CUATRO_FABRICA_, informes: infs };
   }
   if (b.action === 'cuatro_simulacro') return cuatroSimulacro_(cuatroTopes_(), cuatroPrecio_);
   if (b.action !== 'cuatro_seco') return { ok: false, error: 'accion' };

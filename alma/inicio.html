@@ -2027,10 +2027,11 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-session.js?v=2026-10-18a"></script>
 <script src="../js/alma-client.js?v=2026-12-08-reintento"></script>
 <script src="../js/alma-voz.js?v=2026-12-05-musica"></script>
-<script src="../ds/movimiento.js?v=2026-12-12-giro-sin-cortes"></script>
+<script src="../ds/movimiento.js?v=2026-12-12-alice"></script>
 <script src="../js/sa-copia.js?v=2026-12-07-pruebasrapidas"></script>
-<script src="../js/sa-nav.js?v=2026-12-12-sugerida"></script>
+<script src="../js/sa-nav.js?v=2026-12-12-alice-sugerida"></script>
 <script src="../js/alma-fisica.js?v=2026-12-08-anillos-tocables"></script>
+<script src="../js/alma-alice.js?v=2026-12-12-alice"></script>
 <script src="../js/sa-prueba.js?v=2026-12-11-armazon-sensor"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-loops.js?v=2026-12-11-loops"></script>
@@ -3447,6 +3448,7 @@ window.SAPulso = {
         $("t-musica").hidden = $("g-musica").hidden = !e.spotify;   // solo una app que sabe abrir Spotify en la app (alma-app SpotifyVista.swift)
         document.documentElement.toggleAttribute("data-spotify", !!e.spotify);   // la barra del inicio: Música abre Spotify en la app
         $("t-alice").hidden = $("g-alice").hidden = !e.alice;   // solo una app que sabe abrir el Modo Alice (alma-app ModoAlice.swift, #988)
+        if (window.AlmaAlice) AlmaAlice.bandera(!!e.aliceEnLinea);   // la app sabe mostrarlo EN el inicio: Traducción lo transforma (js/alma-alice.js)
         $("g-tarjetas").hidden = !e.tarjetas;   // solo una app que sabe abrir Tarjetas de clubes (alma-app TarjetasClub.swift)   // solo una app que sabe abrir la pantalla Dispositivos (Dispositivos.swift)
         $("b-anillo-ble").hidden = $("n-anillo-ble").hidden = !e.diagBle;   // solo una app que sabe abrir el diagnóstico (DiagnosticoAnillo.swift)
         estabApp = !!e.estabilizador; estabWear = !!e.estabWear; estabFila();   // el estabilizador en Wearables (alma-app Wearables.swift): solo el principal
@@ -6383,7 +6385,9 @@ window.SAPulso = {
     var NATIVA = !!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.alma);
     function tab(p) { if (!window.AlmaTablero) return; AlmaTablero.abrir(); if (AlmaTablero.abierto && AlmaTablero.abierto()) AlmaTablero.ir(p); }
     var HACE = {
-      alice: function () { try { webkit.messageHandlers.alma.postMessage({ accion: "alice" }); } catch (e) {} },   // Modo Alice
+      /* Modo Alice (Juan, 12-dic-2026): con una app que sabe (aliceEnLinea), el inicio se transforma (js/alma-alice.js); si no,
+         la app abre su pantalla como antes */
+      alice: function () { if (window.AlmaAlice && AlmaAlice.puede()) { AlmaAlice.abrir(); return; } try { webkit.messageHandlers.alma.postMessage({ accion: "alice" }); } catch (e) {} },
       nav: function () { if (window.AlmaNavegador) AlmaNavegador(); },
       musica: musica,
       finanzas: function () { if (window.AlmaAreas) AlmaAreas.abrir("finanzas"); }

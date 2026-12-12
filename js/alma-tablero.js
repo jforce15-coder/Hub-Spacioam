@@ -111,8 +111,8 @@
     calle: ["musica", "nav", "alice", "cocina", "finanzas", "spacio", "casa", "libros", "lectura", "familia", "enfoque", "ciudades"]
   };
   /* Las pantallas del Tablero que ya tienen contenido; las demás dicen qué falta (FALTA_P) y no salen en el menú */
-  var HECHAS = { inicio: 1, ajustes: 1, casa: 1 };
-  var FALTA_P = { musica: "Lo que suena, dónde y lo que sigue." };
+  var HECHAS = { inicio: 1, ajustes: 1, casa: 1, musica: 1 };
+  var FALTA_P = {};
   /* El papel del aparato: el de alma/inicio.html (papelAparato, en html[data-aparato]); sin él, por el tamaño */
   function papel() { var p = d.documentElement.getAttribute("data-aparato"); return p === "casa" || p === "calle" ? p : cabe() ? "casa" : "calle"; }
   function enApp() { return !!(w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma); }
@@ -165,6 +165,17 @@
     if (HACE[x.hace]) HACE[x.hace]();
     return true;
   }
+
+  /* ── Música (Juan, 12-dic-2026): Sonando de verdad y las cuatro entradas para hacer música. Lo que ya es página abre la
+     página; lo que todavía es prueba abre su prueba directo (SANav.prueba, sin pantallas de por medio). ── */
+  var MUS_ENT = [["estudio", "Music Studio", "Crea con instrumentos, graba tus pistas y ábrelas en el estudio.", "Abrir"],
+    ["director", "Modo Director", "Tararea, se vuelve bucle y lo diriges con la voz.", "Probar"],
+    ["aprender", "Aprender", "Rutas cortas de guitarra, piano y ukelele, con la lección del día.", "Probar"],
+    ["afinar", "Afinar", "Afina la guitarra o el ukelele con el micrófono, o cualquier nota.", "Probar"]];
+  /* las pruebas de lo que todavía no es página: Modo Director (pjmxkqaf2q318) y Aprender · Afinar (pjmxkyvg0h531) */
+  var MUS_PRUEBA = { director: "pjmxkqaf2q318", aprender: "pjmxkyvg0h531", afinar: "pjmxkyvg0h531" };
+  var MUS_PORTADA = /^https:\/\/i\.scdn\.co\/image\/[a-f0-9]{16,64}$/;
+  function hubUrl(p) { return src ? src.replace(/js\/alma-tablero\.js.*$/, p) : "../" + p; }
 
   /* ── El acomodo (prototipo v9): cada grupo es una rejilla de 6 columnas; cada bloque mide [ancho, alto] en celdas (2 × 1 si
      no se dice otra cosa) y va en el primer lugar libre de arriba a la izquierda, nunca uno encima de otro.
@@ -481,6 +492,46 @@
     ".tbo-tel .tbo-gua.tbo-dentro>.tbo-t{grid-column:1}.tbo-tel .tbo-gua.tbo-dentro>.tbo-fila2{grid-column:1;margin-top:6px}",
     ".tbo-tel .tbo-gua.tbo-dentro>.tbo-climaL{grid-column:2;grid-row:1 / 3;justify-self:end;min-width:0}.tbo-tel .tbo-gua.tbo-dentro .tbo-clima{margin-top:0}.tbo-tel .tbo-gua.tbo-dentro .tbo-falta{margin-top:0;text-align:right}",
     ".tbo-tel .tbo-pan h2{font-size:28px}.tbo-tel .tbo-aco{grid-template-columns:1fr}.tbo-tel .tbo-pan{overflow-y:auto}",
+    /* ── Música (Juan, 12-dic-2026): a pantalla completa, oscura como la web app de Cocina (alma/cocina.html, .rc) y editorial:
+       la portada grande, el título en Valky, los textos chicos en mayúsculas espaciadas y filetes finos. El fondo negro tapa
+       todo el Tablero (no es una ventana encima) y el menú sigue a mano. ── */
+    ".tbo-musFondo{position:absolute;inset:0;background:#0B0A09;overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .45s ease,visibility 0s linear .45s}",
+    ".tbo[data-pantalla=musica] .tbo-musFondo{opacity:1;visibility:visible;transition-delay:0s}",
+    ".tbo-musFondo i{position:absolute;left:-6%;top:-14%;width:34vmax;height:34vmax;background:center/cover no-repeat;transform:scale(2.4);transform-origin:0 0;filter:blur(22px) saturate(1.3);opacity:0;transition:opacity 1.2s ease}",
+    ".tbo-musFondo i.tbo-on{opacity:.26}.tbo-musFondo b{position:absolute;inset:0;background:radial-gradient(90% 70% at 18% 0,rgba(227,166,92,.16),transparent 60%),linear-gradient(180deg,rgba(11,10,9,.2),#0B0A09 72%)}",
+    ".tbo[data-pantalla=musica]{--tbo-tx:#F3EEE7;--tbo-sub:rgba(243,238,231,.6);--tbo-rail:rgba(24,21,19,.66);--tbo-borde:rgba(243,238,231,.1);--tbo-activo:rgba(243,238,231,.92);--tbo-activo-tx:#0B0A09}",
+    ".tbo-mus{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;color:#F3EEE7;container-type:inline-size;user-select:text;-webkit-user-select:text}.tbo-mus::-webkit-scrollbar{display:none}",
+    ".tbo-mus-in{max-width:1180px;margin:0 auto;padding:6px 6px 48px;display:grid;gap:clamp(26px,4vw,46px)}",
+    ".tbo-mus-cab{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;border-bottom:1px solid rgba(243,238,231,.18);padding-bottom:12px}",
+    ".tbo-mus-cab h1{margin:0;font:300 clamp(46px,8cqi,104px)/.86 Valky,Georgia,serif;letter-spacing:-.025em}",
+    ".tbo-mus-k,.tbo-mus-cab span,.tbo-mus-sec{font:600 10.5px/1.3 Montserrat,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#A39C94}.tbo-mus-k{color:#E3A65C}",
+    ".tbo-mus-cab span{text-align:right;padding-bottom:6px}",
+    ".tbo-mus-son{display:grid;grid-template-columns:minmax(0,clamp(220px,36cqi,420px)) minmax(0,1fr);gap:clamp(22px,4cqi,56px);align-items:end}",
+    ".tbo-mus-por{position:relative;aspect-ratio:1;border-radius:4px;overflow:hidden;background:linear-gradient(150deg,#2B221B,#0B0A09);box-shadow:0 34px 70px -34px #000}",
+    ".tbo-mus-por img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}",
+    ".tbo-mus-por svg{position:absolute;inset:18%;width:64%;height:64%;fill:none;stroke:rgba(243,238,231,.28);stroke-width:.6}",
+    ".tbo-mus-tit{margin:14px 0 10px;font:300 clamp(36px,6.4cqi,82px)/1 Valky,Georgia,serif;letter-spacing:-.018em;overflow-wrap:anywhere;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}",
+    ".tbo-mus-art{margin:0;font:italic 400 clamp(17px,2.2cqi,24px)/1.3 Valky,Georgia,serif;color:#D4CBC0}",
+    ".tbo-mus-aviso{margin:0;max-width:52ch;font:500 14px/1.55 Montserrat,sans-serif;color:#A39C94}",
+    ".tbo-mus-ctl{display:flex;gap:14px;align-items:center;margin-top:26px}",
+    ".tbo-mus-ctl button{width:54px;height:54px;flex:none;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:rgba(243,238,231,.07);box-shadow:inset 0 0 0 1px rgba(243,238,231,.24);color:#F3EEE7;cursor:pointer;transition:transform .15s}",
+    ".tbo-mus-ctl button.tbo-mus-pp{width:74px;height:74px;background:#F3EEE7;color:#0B0A09;box-shadow:none}.tbo-mus-ctl button:active{transform:scale(.94)}",
+    ".tbo-mus-ctl svg{width:22px;height:22px;fill:currentColor;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tbo-mus-ctl .tbo-mus-pp svg{width:26px;height:26px}",
+    ".tbo-mus-msg{min-height:1.4em;margin-top:12px;font:500 12.5px Montserrat,sans-serif;color:#E9826A}",
+    ".tbo-mus-ult{margin-top:22px;border-top:1px solid rgba(243,238,231,.14);padding-top:12px}",
+    ".tbo-mus-ult ol{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.tbo-mus-ult li{display:flex;gap:10px;align-items:baseline;min-width:0;font:400 16px/1.3 Valky,Georgia,serif}",
+    ".tbo-mus-ult li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tbo-mus-ult li small{flex:none;font:500 11.5px Montserrat,sans-serif;color:#A39C94}",
+    ".tbo-mus-ult li i{flex:none;font:300 13px Valky,Georgia,serif;font-style:normal;color:#E3A65C}",
+    ".tbo-mus-sec{display:flex;align-items:center;gap:14px}.tbo-mus-sec::after{content:'';flex:1;height:1px;background:rgba(243,238,231,.18)}",
+    ".tbo-mus-ents{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:-12px}",
+    ".tbo-mus-ent{position:relative;min-height:200px;border:0;background:none;color:inherit;text-align:left;cursor:pointer;padding:20px 22px 22px 0;margin-right:22px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid rgba(243,238,231,.12);transition:transform .15s}",
+    ".tbo-mus-ent:active{transform:scale(.98)}.tbo-mus-ent:focus-visible{outline:2px solid #E9826A;outline-offset:4px}",
+    ".tbo-mus-ent i{font:300 15px Valky,Georgia,serif;font-style:normal;color:#E3A65C}",
+    ".tbo-mus-ent b{font:300 clamp(26px,3.2cqi,36px)/1.02 Valky,Georgia,serif;letter-spacing:-.01em}",
+    ".tbo-mus-ent small{font:500 13px/1.5 Montserrat,sans-serif;color:#A39C94;max-width:30ch}",
+    ".tbo-mus-ent em{margin-top:auto;padding-top:10px;font:700 10px Montserrat,sans-serif;font-style:normal;letter-spacing:.18em;text-transform:uppercase;color:#E9826A}",
+    "@container (max-width:900px){.tbo-mus-ents{grid-template-columns:repeat(2,minmax(0,1fr))}.tbo-mus-ent{min-height:170px}}",
+    "@container (max-width:620px){.tbo-mus-son{grid-template-columns:1fr;align-items:start}.tbo-mus-por{width:min(100%,340px)}.tbo-mus-tit{-webkit-line-clamp:4}.tbo-mus-ent{margin-right:14px;padding-right:6px;min-height:156px}.tbo-mus-ent small{font-size:12.5px}.tbo-mus-cab span{font-size:9.5px}}",
     "@media (prefers-reduced-motion:reduce){.tbo *,.tbo *::before,.tbo *::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}}"
   ].join("\n");
 
@@ -497,7 +548,7 @@
       '<div class="tbo-tira"></div>' +
       '<i class="tbo-hueco" aria-hidden="true"></i></nav>';
     var blq = BLOQUES.map(function (k, i) { return '<div class="tbo-c tbo-' + k + (k === "valencia" ? " tbo-val" : k === "guate" ? " tbo-gua" : k === "imagen" ? " tbo-imagen" : k === "familia" ? " tbo-fam" : "") + '" data-k="' + k + '" style="--i:' + i + '"></div>'; }).join("");
-    r.innerHTML = '<div class="tbo-velo"></div><div class="tbo-fondoDia"></div>' + rail +
+    r.innerHTML = '<div class="tbo-velo"></div><div class="tbo-fondoDia"></div><div class="tbo-musFondo" aria-hidden="true"><i></i><b></b></div>' + rail +
       '<div class="tbo-pantallas">' +
         '<section class="tbo-pantalla tbo-ini tbo-on" data-p="inicio" aria-label="Inicio"><div class="tbo-pista">' + blq +
           '<div class="tbo-pieDia" aria-hidden="true">Imagen del día · <b>Spacio AM</b></div><i class="tbo-relleno" aria-hidden="true"></i></div>' +
@@ -511,6 +562,12 @@
         '<section class="tbo-pantalla" data-p="casa" aria-label="Casa"><div class="tbo-pan"><div class="tbo-c tbo-casaP">' +
           '<div class="tbo-fila2"><span class="tbo-t">Casa</span><a class="tbo-cAj" href="casa.html">Ajustes de Casa</a></div><h2>Tu casa</h2>' +
           '<div class="tbo-cSalas"></div><div class="tbo-cRes" role="status" aria-live="polite"></div></div></div></section>' +
+        '<section class="tbo-pantalla tbo-mus" data-p="musica" aria-label="Música"><div class="tbo-mus-in">' +
+          '<header class="tbo-mus-cab"><h1>Música</h1><span class="tbo-mus-fecha"></span></header>' +
+          '<article class="tbo-mus-son" aria-live="polite"></article>' +
+          '<div class="tbo-mus-sec">Hacer música</div><div class="tbo-mus-ents">' +
+          MUS_ENT.map(function (x, i) { return '<button type="button" class="tbo-mus-ent" data-ent="' + x[0] + '"><i>0' + (i + 1) + '</i><b>' + x[1] + "</b><small>" + x[2] + "</small><em>" + x[3] + " ›</em></button>"; }).join("") +
+          "</div></div></section>" +
         '<section class="tbo-pantalla" data-p="otra"><div class="tbo-pan"><div class="tbo-c tbo-otra"><b></b><span></span></div></div></section>' +
       "</div>";
     T.el = r;
@@ -531,6 +588,7 @@
     $$(".tbo-tira [data-app]").forEach(function (b) { b.addEventListener("click", function () { abrirApp(b.getAttribute("data-app"), true); }); });
     $$(".tbo-aco button").forEach(function (b) { b.addEventListener("click", function () { acomodo(b.getAttribute("data-aco")); ir("inicio"); }); });
     $$(".tbo-puntos button").forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); pagina(+b.getAttribute("data-pg")); }); });
+    $$(".tbo-mus-ent").forEach(function (b) { b.addEventListener("click", function () { musEntrar(b.getAttribute("data-ent")); }); });
     /* tocar un bloque abre su opción del menú, si sale en el menú (abrirApp); las que no tienen pantalla, nada */
     var LLEVA = { sonando: "musica", casa: "casa", spacio: "spacio" };
     BLOQUES.forEach(function (k) {
@@ -851,14 +909,54 @@
       '<div class="tbo-nums">' + num(sp.llegadas, "llegan") + num(sp.salidas, "salen") + num(sp.limpiezas, "limpiezas") + "</div>" +
       (sig.length ? '<ul class="tbo-lv tbo-spl">' + sig.map(function (f) { return "<li><b>" + horaHtml(H.deTexto(f.hora)) + "</b><span>" + esc(TIPO[f.tipo] || "") + (f.apto ? " · " + esc(f.apto) : "") + (f.tecnico ? " · " + esc(f.tecnico) : "") + "</span></li>"; }).join("") + "</ul>"
         : (sp.filas || []).length ? '<div class="tbo-falta tbo-spf">Lo de hoy ya pasó.</div>' : ""));
+    pintarMusica();
+  }
+  /* La pantalla Música: la portada grande (o un disco si Spotify no la da), si suena y dónde, el título, el artista, ⏮ ⏯ ⏭ y
+     lo último que sonó. Solo repinta si algo cambió (los botones no parpadean). */
+  function musBoton(c, cls) { return '<button type="button" class="' + (cls || "") + '" data-control="' + c + '" aria-label="' + MUSICA_BOT[c][1] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + MUSICA_BOT[c][0] + "</svg></button>"; }
+  function pintarMusica() {
+    if (!T.el) return;
+    var el = $(".tbo-mus-son"), fe = $(".tbo-mus-fecha"), tb = T.tb, m = tb.musica, html;
+    if (fe) { var ft = fecha(ZV); if (fe.textContent !== ft) fe.textContent = ft; }
+    var disco = '<div class="tbo-mus-por"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19"/><circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="6"/><circle cx="20" cy="20" r="1.4"/></svg></div>';
+    var portada = function (u) { return MUS_PORTADA.test(u || "") ? '<div class="tbo-mus-por"><img src="' + esc(u) + '" alt="" decoding="async"></div>' : disco; };
+    var ctl = function (suena) { return '<div class="tbo-mus-ctl">' + musBoton("previous") + musBoton(suena ? "pause" : "play", "tbo-mus-pp") + musBoton("next") + '</div><div class="tbo-mus-msg" role="status"></div>'; };
+    var ult = function () {
+      var l = (m.recientes || []).filter(function (x) { return x && x.titulo && x.titulo !== m.titulo; }).slice(0, 3);
+      return l.length ? '<div class="tbo-mus-ult"><span class="tbo-mus-k" style="color:#A39C94">Lo último que sonó</span><ol>' + l.map(function (x, i) { return "<li><i>" + (i + 1) + "</i><span>" + esc(x.titulo) + "</span>" + (x.artista ? "<small>" + esc(x.artista) + "</small>" : "") + "</li>"; }).join("") + "</ol></div>" : "";
+    };
+    var txt = function (k, t, sub) { return disco + '<div><span class="tbo-mus-k">' + esc(k) + '</span><h2 class="tbo-mus-tit">' + esc(t) + '</h2><p class="tbo-mus-aviso">' + esc(sub) + "</p></div>"; };
+    if (!tb.llego) html = txt("Un momento", "Escuchando…", "Todavía no llega lo que suena.");
+    else if (!m) html = txt("Spotify", tb.principal ? "Sin respuesta" : "Solo el principal", tb.principal ? "Spotify no contestó esta vez. Vuelvo a preguntar en un momento." : "Lo que suena solo lo ve el administrador principal: la cuenta de Spotify es la suya.");
+    else if (m.error) html = txt("Spotify", "Spotify no está listo", m.aviso || "Spotify no está listo.");
+    else if (!m.hay) html = disco + '<div><span class="tbo-mus-k">Ahora</span><h2 class="tbo-mus-tit">Silencio</h2><p class="tbo-mus-art">Nada suena ahora' + (m.ultimo ? ". Lo último fue en " + esc(m.ultimo) : "") + ".</p>" + ctl(false) + ult() + "</div>";
+    else html = portada(m.portada) + '<div><span class="tbo-mus-k">' + (m.suena ? "Sonando" : "En pausa") + (m.donde ? " · en " + esc(m.donde) : "") + '</span><h2 class="tbo-mus-tit">' + esc(m.titulo || "Sin título") + '</h2><p class="tbo-mus-art">' + esc(m.artista || "") + "</p>" + ctl(m.suena) + ult() + "</div>";
+    musFondo(m && !m.error && m.hay ? m.portada : "");
+    if (!el || el._h === html) return;
+    el._h = html; el.innerHTML = html;
+    $$("[data-control]", el).forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); musica(b.getAttribute("data-control")); }); });
+  }
+  /* el fondo de Música: la portada muy difuminada detrás (una capa chica que se agranda: barata de pintar) */
+  function musFondo(u) {
+    var i = $(".tbo-musFondo i"); if (!i) return;
+    var ok = MUS_PORTADA.test(u || ""), v = ok ? 'url("' + u + '")' : "";
+    if (i._u !== v) { i._u = v; if (ok) i.style.backgroundImage = v; }
+    i.classList.toggle("tbo-on", ok);
+  }
+  /* Las entradas de «Hacer música»: Music Studio es página (alma/musica-estudio.html); lo demás, su prueba directa */
+  function musEntrar(k) {
+    if (k === "estudio") { location.href = hubUrl("alma/musica-estudio.html"); return; }
+    var id = MUS_PRUEBA[k]; if (!id) return;
+    var ok = false; try { ok = !!(w.SANav && SANav.prueba && SANav.prueba(id)); } catch (e) {}
+    if (!ok) location.href = hubUrl("alma/inicio.html?prueba=" + encodeURIComponent(id));
   }
   /* ⏮ ⏯ ⏭: actúa ahí mismo; ⏯ cambia al instante y lo de verdad llega con el Tablero de nuevo (un momento después) */
   function musica(control) {
     var m = T.tb.musica; if (!m || m.error) return;
     if (control === "play" || control === "pause") { m.suena = control === "play"; pintarTablero(); }
     Promise.resolve(hub("musica_control", { control: control })).then(function (r) {
-      if (r && r.ok === false && r.error) { var s = $(".tbo-son small", T.cards.sonando) || $(".tbo-falta", T.cards.sonando); if (s) s.textContent = r.error; }
-      clearTimeout(T.tMus); T.tMus = setTimeout(function () { T.climaT = 0; traer(); }, 1200);
+      if (r && r.ok === false && r.error) { var s = $(".tbo-son small", T.cards.sonando) || $(".tbo-falta", T.cards.sonando); if (s) s.textContent = r.error; var mm = $(".tbo-mus-msg"); if (mm) mm.textContent = r.error; }
+      clearTimeout(T.tMus); T.tMus = setTimeout(function () { T.climaT = 0; T.climaV = ""; traer(); }, 1200);
     }, function () {});
   }
   /* ── Casa (Juan, 12-dic-2026: «Casa, para controlar la casa, que ahorita en el iPad no está funcionando»): la pantalla
@@ -906,8 +1004,9 @@
   /* una sola llamada al abrir (y como mucho cada 10 min mientras está abierto); con la huella, si nada cambió, nada viaja.
      Con el Tablero cerrado, la Tarjeta de la hora del inicio también necesita el clima: una llamada al llegar y como mucho
      cada 30 min. Si el Hub contestó que no (no es administrador), no vuelve a preguntar hasta la próxima vuelta. */
+  var MUS_CADA = 20000;   // con Música a la vista, lo que suena se pregunta cada 20 s (la caché del Hub es de 8 s)
   function traer() {
-    if (T.trae || Date.now() - T.climaT < (T.abierto ? 600000 : 1800000)) return;
+    if (T.trae || Date.now() - T.climaT < (T.abierto ? (T.p === "musica" ? MUS_CADA : 600000) : 1800000)) return;
     T.trae = true;
     hub("tablero", { v: T.climaV }).then(function (r) {
       T.trae = false; if (r) T.climaT = Date.now(); if (!r || !r.ok) return;
@@ -981,6 +1080,7 @@
     if (id === "otra") { var nm = APPS[p]; $(".tbo-otra b").textContent = nm ? nm.nombre : p; $(".tbo-otra span").textContent = (FALTA_P[p] || (nm && nm.falta) || "") + " Llega pronto al Tablero."; }
     if (id === "casa") casaCargar();
     T.el.setAttribute("data-pantalla", id);
+    if (id === "musica") { pintarMusica(); traer(); }
     $$(".tbo-rail [data-p]").forEach(function (b) { var on = b.getAttribute("data-p") === p; b.classList.toggle("tbo-on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     /* el menú sigue a lo elegido también desde el API, las tarjetas y Ajustes (con su movimiento al azar si está abierto) */
     if (T.menu && !desdeBarra) T.menu.elegir(idxDe(p), { animar: T.abierto });
@@ -1555,8 +1655,16 @@
     cada(function () { relojes(false); }, 15000);
     cada(function () { estilo(true); if (T.abierto) despierta(); traer(); }, 60000);   // traer() se cuida solo: 10 min abierto, 30 cerrado
     cada(function () { if (T.abierto) despierta(); }, 10000);   // con el Tablero abierto, Alma no se va de siesta
+    cada(function () { if (T.abierto && T.p === "musica" && d.visibilityState === "visible") traer(); }, MUS_CADA);   // Música a la vista: lo que suena, al día
     setTimeout(traer, 2500);   // el clima de la Tarjeta de la hora, cuando el inicio ya abrió
     setTimeout(menuVer, 1500); cada(menuVer, 30000);   // quién sale en el menú: el principal se sabe después de entrar
+    /* De vuelta de Music Studio (alma/musica-estudio.html, «‹»): inicio.html#tablero-musica abre el Tablero en Música */
+    var lu = w.location || {};
+    if (lu.hash === "#tablero-musica") {
+      try { history.replaceState(null, "", lu.pathname + lu.search); } catch (e) {}
+      var veces = 0, va = function () { if (T.abierto) { ir("musica"); return; } if (++veces > 20) return; if (quieta()) { abrir(); setTimeout(function () { if (T.abierto) ir("musica"); else setTimeout(va, 400); }, 120); } else setTimeout(va, 400); };
+      setTimeout(va, 1200);
+    }
     d.addEventListener("visibilitychange", function () { if (d.visibilityState === "visible") { relojes(false); estilo(false); } });
   }
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", arrancar); else setTimeout(arrancar, 0);

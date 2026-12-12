@@ -14,8 +14,9 @@
      técnico solo con su nombre de pila. NUNCA el nombre del huésped (de kdlHola_ se toman solo «donde» y «hora»).
    · kmCasa_: los dispositivos de Casa con su estado (etiqueta y sala limpias, y su huella corta), sus pestañas y la vista
      elegida; sus id se quedan en el Hub (boleto de kindleacciones.js).
-   · kmMusica_: título, artista, dónde, avance (0 a 1) y si suena; si no suena, el último dispositivo; si Spotify no está
-     listo, qué falta (motivo y aviso).
+   · kmMusica_: título, artista, dónde, avance (0 a 1), si suena y la portada (solo de i.scdn.co); si no suena, el último
+     dispositivo; si Spotify no está listo, qué falta (motivo y aviso). También la usan el Tablero (tableroalma.js) y Alma
+     en el chat (la herramienta suena de agente.js).
    · kmLectura_ (Lectura de la semana): en lectura.js desde la Ronda 8 (Revista; la dibuja kindlerevista.js).
    · kpClima_ suma el amanecer y el anochecer (minutos del día, números) para Ciudades.
    kindlepantalla.js y kindletablero.js no leen nada (su check lo prohíbe); .github/kindle-pantalla.js revisa que esto
@@ -206,6 +207,7 @@ var KM_MUSICA_AVISOS_ = {
   caido: 'Spotify no contestó esta vez.',
   cupo: 'El Hub llegó a su tope de internet por ahora; Música vuelve sola en un rato.'
 };
+var KM_PORTADA_RE_ = /^https:\/\/i\.scdn\.co\/image\/[a-f0-9]{16,64}$/;   // la portada solo de Spotify (como MUSICA_PORTADA_RE_ de kindlemusica.js)
 function kmMusicaFalla_(motivo, conectado, ultimo) {
   var m = KM_MUSICA_AVISOS_[motivo] ? motivo : 'caido';
   return { conectado: !!conectado, error: true, motivo: m, aviso: KM_MUSICA_AVISOS_[m], ultimo: ultimo || '' };
@@ -219,10 +221,23 @@ function kmMusica_() {
     try { ult = kpLimpio_(PropertiesService.getScriptProperties().getProperty('SPOTIFY_ULTIMO_NOMBRE') || '', 30); } catch (e2) {}
     if (s.error) return kmMusicaFalla_(String(s.error), true, ult);
     var av = Number(s.avance);
+    if (s.hay && s.titulo) kmMusicaRecuerda_(kpLimpio_(s.titulo, 60), kpLimpio_(s.artista, 50));
     return { conectado: true, hay: !!s.hay, suena: !!s.suena, titulo: kpLimpio_(s.titulo, 60), artista: kpLimpio_(s.artista, 50), donde: kpLimpio_(s.dispositivo, 30),
-      avance: isFinite(av) && s.avance != null ? Math.max(0, Math.min(1, av)) : null, ultimo: ult };
+      avance: isFinite(av) && s.avance != null ? Math.max(0, Math.min(1, av)) : null, ultimo: ult,
+      portada: KM_PORTADA_RE_.test(String(s.portada || '')) ? String(s.portada) : '' };   // la de Spotify (i.scdn.co), para la pantalla Música del Tablero
   } catch (e) { console.error('kmMusica_: ' + e); return kmMusicaFalla_(/too many times|reserva|cupo/i.test(String(e)) ? 'cupo' : 'caido', true); }
 }
+/* Lo último que sonó (pantalla Música del Tablero): Spotify no lo da sin otro permiso (user-read-recently-played), así que
+   el Hub recuerda las últimas 4 canciones distintas que vio sonar, 6 h en la caché (solo título y artista, nunca ids). */
+function kmMusicaRecuerda_(titulo, artista) {
+  try {
+    var c = CacheService.getScriptCache(), l = JSON.parse(c.get('mus_recientes') || '[]');
+    if (l[0] && l[0].titulo === titulo && l[0].artista === artista) return;
+    l = [{ titulo: titulo, artista: artista }].concat(l.filter(function (x) { return x && !(x.titulo === titulo && x.artista === artista); })).slice(0, 4);
+    c.put('mus_recientes', JSON.stringify(l), 21600);
+  } catch (e) {}
+}
+function kmMusicaRecientes_() { try { var l = JSON.parse(CacheService.getScriptCache().get('mus_recientes') || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
 /* La Lectura de la semana (kmLectura_) vive en lectura.js desde la Ronda 8 (Revista). */
 
 /* ═══ Diagnóstico de una pantalla del menú (robot dsBot «kindle_vista_prueba», arreglos del Kindle, 29-nov) ═══

@@ -8,8 +8,9 @@
      próximas por hora (kmSpacio_, 10 min en caché): hora, apartamento, tipo y el nombre de pila del técnico. Nunca quién llega.
    · casa (solo el administrador principal): los dispositivos de Casa con el estado que recuerda el Hub (kmCasa_; no le
      pregunta a Google) y, si la última prueba de la llave de la casa falló, qué hacer (casaVida_, CASA_VIDA).
-   · musica (Sonando, solo el principal): lo que suena en Spotify (kmMusica_, 8 s en caché): título, artista, dónde y si
-     suena; si Spotify no está listo, qué falta (su aviso). Los botones del Tablero usan la acción «musica_control».
+   · musica (Sonando, solo el principal): lo que suena en Spotify (kmMusica_, 8 s en caché): título, artista, dónde, si
+     suena y la portada (solo de i.scdn.co); si Spotify no está listo, qué falta (su aviso). La usan la
+     tarjeta Sonando y la pantalla Música del Tablero. Los botones del Tablero usan la acción «musica_control».
    Solo administradores (Control de usuarios). Con { v } (la huella que ya tiene el Tablero) y nada cambió, vuelve
    { ok, igual: true, v }, como «inicio» (pcHuella_, pendcache.js). Lo que cambia solo (el avance de la canción, hace
    cuántos minutos) no viaja, así la huella no cambia por nada. Una parte que falla vuelve null: las otras siguen. */
@@ -63,7 +64,8 @@ function tableroAlmaCasa_() {
     sabidos: l.filter(function (x) { return x.on !== null; }).length, aviso: aviso,
     lista: l.slice(0, 8).map(function (x) { return { etiqueta: tableroAlmaTxt_(x.etiqueta, 30), sala: tableroAlmaTxt_(x.sala, 22), tipo: tableroAlmaTxt_(x.tipo, 10), on: x.on === true ? true : x.on === false ? false : null }; }) };
 }
-/* Sonando: { conectado, hay, suena, titulo, artista, donde, ultimo } o, si Spotify no está listo, { error: true, motivo,
+/* Sonando: { conectado, hay, suena, titulo, artista, donde, ultimo, portada, recientes: [{ titulo, artista }] (lo último que
+   sonó, kmMusicaRecuerda_) } o, si Spotify no está listo, { error: true, motivo,
    aviso }. Sin el avance (cambia a cada segundo). */
 function tableroAlmaMusica_() {
   var m = null;
@@ -71,5 +73,18 @@ function tableroAlmaMusica_() {
   if (!m) return null;
   if (m.error) return { error: true, conectado: !!m.conectado, motivo: tableroAlmaTxt_(m.motivo, 20), aviso: tableroAlmaTxt_(m.aviso, 200) };
   return { conectado: true, hay: !!m.hay, suena: !!m.suena, titulo: tableroAlmaTxt_(m.titulo, 60), artista: tableroAlmaTxt_(m.artista, 50),
-    donde: tableroAlmaTxt_(m.donde, 30), ultimo: tableroAlmaTxt_(m.ultimo, 30) };
+    donde: tableroAlmaTxt_(m.donde, 30), ultimo: tableroAlmaTxt_(m.ultimo, 30),
+    portada: /^https:\/\/i\.scdn\.co\/image\/[a-f0-9]{16,64}$/.test(String(m.portada || '')) ? String(m.portada) : '',
+    recientes: (typeof kmMusicaRecientes_ === 'function' ? kmMusicaRecientes_() : []).slice(0, 4).map(function (x) { return { titulo: tableroAlmaTxt_(x && x.titulo, 60), artista: tableroAlmaTxt_(x && x.artista, 50) }; }).filter(function (x) { return x.titulo; }) };
+}
+
+/* La herramienta «suena» de Alma en el chat (agente.js): lo mismo que Sonando del Tablero (kmMusica_), dicho en
+   palabras. Solo el administrador principal (la cuenta de Spotify es la suya). Solo lee: nunca toca Spotify. */
+function musicaSonandoHerr_(adm) {
+  if (!esAdminPrincipal_(adm)) return { error: 'La música está conectada a la cuenta de Spotify del administrador principal; solo él la ve.' };
+  var m = tableroAlmaMusica_();
+  if (!m) return { error: 'Spotify no contestó esta vez. Prueba en un momento.' };
+  if (m.error) return { conectado: !!m.conectado, error: m.aviso || 'Spotify no está listo.' };
+  if (!m.hay) return { sonando: 'Nada', ultimo_dispositivo: m.ultimo || '' };
+  return { sonando: m.titulo + (m.artista ? ' · ' + m.artista : ''), en_pausa: !m.suena, donde: m.donde || '' };
 }

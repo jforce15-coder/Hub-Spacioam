@@ -559,6 +559,10 @@ jobs:
         # 12-dic: 315 propuestas esperaban el sí de Juan desde el 30-oct; muchas ya habían vencido o se repetían.
         run: node .github/propuestas-robot.js apps-script
 
+      - name: Las propuestas de los agentes vencen solas (su fecha, su estadía o 7 días) y un agente no repite una pendiente (dobles)
+        # 12-dic: 315 esperaban el sí de Juan desde el 30-oct: limpiezas de días pasados y la misma propuesta cada día.
+        run: node .github/propuestas-vencen.js apps-script
+
       - name: Un mensaje del huésped es un caso y un aviso, aunque dos disparos lo procesen a la vez (dobles)
         # 3-nov: el caso de Alejandra (la biblia) llegó dos veces a Juan, con opciones A/B/C distintas: dos pasadas se cruzaron.
         run: node .github/decision-unica.js apps-script
@@ -577,6 +581,9 @@ jobs:
       - name: Dirección para el huésped, Alma la da de la ficha de Hola con Google Maps y Waze (dobles)
         # 27-nov: un huésped de Ignacio 1205 no encontraba el edificio y pidió la dirección; Alma mandó «puse al equipo al tanto».
         run: node .github/direccion-huesped.js apps-script
+      - name: Registro de llegada, Alma no confirma un registro que Hola no tiene (dobles)
+        # 11-dic: un huésped dijo «ya llené la form» (era el formulario viejo de Google) y Alma le confirmó; recepción no lo dejó pasar.
+        run: node .github/registro-dicho.js apps-script
       - name: Parqueo, Alma lee el número de espacio que Hola le muestra al huésped (dobles)
         # 7-dic: un huésped de Ignacio 1105 preguntó su número de parqueo; Alma dijo «no lo tengo» y Hola lo mostraba (parkNumber).
         run: node .github/parqueo-ficha.js apps-script
@@ -1141,6 +1148,9 @@ jobs:
       - name: Los 4 Fantásticos, los agentes - encargo en JSON, cada herramienta por cuatroPaso_, tope exacto antes de llamar, lo de afuera son datos, mensajes solo por la guardia con Hora loca, solo el principal (dobles)
         # 12-dic-2026 (specs/2026-12-12-cuatro-fantasticos, T2 y T4; Juan eligió la A: los agentes corren dentro del Hub).
         run: node .github/cuatro-lanzar.js apps-script
+      - name: Sesiones de los 4 - pasos de una lista cerrada (el Hub nunca manda código), turno iPad antes que iPhone solo en un paso seguro, nada de la página en la bitácora ni en una pantalla privada, borrar solo con el sí de Juan (dobles)
+        # 12-dic-2026 (specs/2026-12-12-sesiones-de-los-4; Juan: «adentro de Alma App tengamos las cuatro pestañas de navegación»).
+        run: node .github/sesiones.js apps-script
       - name: A un socio siempre se le contesta; lo que depende de Juan va a su tarjeta antes de salir y Alma vuelve con la respuesta (dobles)
         # 8-dic-2026 (Decisión 017): un socio pidió subir precios, Alma dijo «lo reviso con Juan» y Juan no se enteró.
         run: node .github/socios-respuesta.js apps-script

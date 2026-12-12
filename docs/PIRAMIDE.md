@@ -64,6 +64,7 @@ repetidas de los PR de noviembre. ✅ = revisión automática · 🤖 = verifica
 | El razonamiento interno de Alma nunca le llega a un huésped (18-nov-2026) | ◇ ✅ | una sola puerta: `salidahuesped.js` en `hosp_`, `waResponder_`, `adjEnviarWa_` y `redesEnviar_` + `.github/salida-huesped.js` |
 | Un solo saludo: si sonó el Saludo grabado, la voz que entra (local, híbrida o ElevenLabs) no saluda otra vez (25-nov-2026) | ◇ ✅ | alma-app: toda voz local entra por `arrancarRespaldo` con `SaludosGrabadosReglas.fraseAlEntrar` + revisión en `testflight.yml` |
 | La voz local no actúa: sin «¡…!», «…» ni mayúsculas gritadas, y entrada suave (25-nov-2026) | ◇ ✅ | alma-app `VozNeuralReglas.sereno` y `fundido`, por donde pasa todo lo que dice la voz local + `Pruebas/VozNeural` |
+| Todo mapa de navegación (páginas del Hub y bancos de prueba) en el estilo clay: ciudad de un solo color, negro mate con brillo suave (Juan, 7-dic-2026; ratificado 12-dic-2026, Decisión 042) | ◇ ✅ | una sola fuente `ds/tokens/mapa.json` → `tools/mapa-generar.js` (variables `--mapa-*`); `prueba_visual_subir` se niega sin ellas (`pvMapaSinClay_`); regla `mapa-clay` en `correcciones.js`; `.github/mapa-clay.js` |
 | Lo que dice Alma (no anunciar, una confirmación, frase de espera, volumen parejo) | ✎ en el prompt · ver la propuesta de abajo | `playbooks/alma.json` |
 
 ## Copias viejas que se anotaron en vez de limpiarlas
@@ -82,6 +83,9 @@ números de ejemplo) salvo esto, que cambia cómo funciona algo y va en su propi
   en una llamada y todavía no llega al Hub) y en `js/sa-nav.js` (Pendientes de una app con la página vieja); en el Hub,
   `calleTieneOpciones_`/`calleEntrada_` de `calle.js` (respuestas sin superficie) y la copia de `voz-chico/hub_copia.js`.
   El Hub ya da superficie a todo mensaje del chat al leerlo (`uiConSuperficie_`); se borran cuando no quede quien las use.
+- **Mapas** (regla `mapa-clay`, 12-dic-2026): el inventario marca 3 líneas que no son mapas de navegación — el respaldo
+  sin vidrio de las tarjetas de `alma/inicio.html` (su selector nombra `.tvb-mapa` en un `:not`), el tamaño de la roca en
+  la página Mapas (`js/sa-nav.js`, `ROCA`) y el color de «Mapas» en el Centro de mando (`CMB_TIPOS`). Se quedan así.
 - **27 fechas con `toLocale…String` y opciones en `index.html`**. `fechaFmt` da el mismo texto con fecha y hora, pero
   `toLocaleString` sin horas en las opciones no: se cambian en un PR con capturas antes y después.
 

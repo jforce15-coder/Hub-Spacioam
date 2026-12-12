@@ -127,7 +127,7 @@ const MI = [
   ok(c.ctx.libroParaAlma_(OTRO, { accion: 'anotar', costo: 10, concepto: 'x' }).ok === false && c.ctx.libroResumen_(OTRO, {}).ok === false && !c.hojas.ALMA_TRANSACCIONES, '5 · solo el administrador principal anota o ve el libro');
   ok(/T\('libro'/.test(AG) && /case 'libro': \{ var rLb = libroParaAlma_\(adm, inp\)/.test(AG), '5 · Alma tiene la herramienta libro (chat y WhatsApp)');
   ok(/case 'libro_resumen': return json_\(libroResumen_\(agPrincipal_\(\), body\)\)/.test(COD) && /case 'libro_importar': return json_\(libroImportarMi_\(\)\)/.test(COD), '5 · el robot: libro_resumen y libro_importar');
-  ok(/libroImportarSiToca_\(\)/.test(COD.slice(COD.indexOf('function aprender()'), COD.indexOf('function aprender()') + 4000)), '5 · aprender importa de Mi una vez al mes');
+  ok(/libroImportarSiToca_\(\)/.test(COD.slice(COD.indexOf('function aprender()'), COD.indexOf('function aprender()') + 4400)), '5 · aprender importa de Mi una vez al mes');
   ok(!/SpreadsheetApp\.openById/.test(LIBRO), '5 · el libro nunca abre Mi por su cuenta: usa rmesFilas_ (reportemes.js, con caché)');
 }
 process.exit(fallo);

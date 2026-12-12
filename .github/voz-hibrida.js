@@ -211,7 +211,7 @@ ok(/peores === 0 && caminoMal === 0 && sinJuez === 0/.test(herr) && /dividido/.t
 const cod = leer('Código.js'), cupo = leer('cupo.js');
 ok(/case 'vozHibrida': return json_\(vozHibridaApi_\(ses, body\)\)/.test(cod), '7 · la acción vozHibrida en el Hub (con sesión)');
 ok(['voz_creditos', 'voz_comparar', 'voz_reporte', 'voz_compuerta'].every(a => new RegExp("case '" + a + "'").test(cod)), '7 · los robots voz_creditos, voz_comparar, voz_reporte y voz_compuerta');
-ok(/function aprender\(\)[\s\S]{0,1500}vozCreditosSiToca_\(\)[\s\S]{0,400}cupoPermite_\('fondo'\)/.test(cod), '7 · el cierre diario corre cada hora en aprender, antes de la pausa del cupo');
+ok(/function aprender\(\)[\s\S]{0,1500}vozCreditosSiToca_\(\)[\s\S]{0,600}cupoPermite_\('fondo'\)/.test(cod), '7 · el cierre diario corre cada hora en aprender, antes de la pausa del cupo');
 ok(/calleRapida vozHibrida/.test(cupo), '7 · cuenta como voz en el cupo (no se pausa)');
 ok(/vozHibridaPoner_\(adm, out, t0\)/.test(leer('calle.js')) && /b\.voz_hibrida && !b\.especulativo/.test(leer('vozfluida.js')), '7 · la acción calle y la respuesta rápida ponen la voz de Alma');
 ok(/out\.voz_hibrida = vozHibridaFicha_/.test(leer('voz.js')), '7 · la ficha de la voz dice si va la híbrida');

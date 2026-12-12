@@ -124,30 +124,87 @@
   .rc-tt small { display: block; font: 600 .56rem var(--cue); letter-spacing: .18em; text-transform: uppercase; color: var(--gris); margin-top: 2px; }
   .rc-jl { flex: none; display: inline-flex !important; align-items: center; gap: 7px; height: 38px; padding: 0 13px !important; border-radius: 999px; background: #24201C !important; box-shadow: inset 0 0 0 1px rgba(227,166,92,.35); font-size: .72rem !important; font-weight: 600; max-width: 56vw; white-space: nowrap; overflow: hidden; }
   .rc-jl i { background: var(--gris); } .rc-jl.vivo i { background: var(--ambar); }
-  /* A · biblioteca horizontal (como Netflix) */
-  .rc .vA { position: absolute; inset: 0; display: flex; flex-direction: column; }
-  .rc .vA .hero { flex: none; position: relative; height: clamp(220px, 58%, 560px); }
-  .rc .vA .hvid { position: absolute; top: 0; right: 0; bottom: 0; width: 54%; }
-  .rc .vA .hvelo { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, var(--neg) 44%, rgba(11,10,9,.55) 60%, rgba(11,10,9,0) 82%), linear-gradient(0deg, var(--neg) 0, rgba(11,10,9,0) 26%); }
-  .rc .vA .txt { position: absolute; z-index: 2; left: calc(var(--sl) + 28px); bottom: 18px; width: min(44%, 540px); display: flex; flex-direction: column; gap: 8px; }
-  .rc .vA h2 { margin: 0; font: 400 clamp(1.6rem, 4.4vw, 3.1rem)/1 var(--dis); }
+  /* A · biblioteca horizontal (Juan, 12-dic-2026: «en horizontal no se ve nada bien»). La portada llena la pantalla de borde a
+     borde: el Chef del día (o la receta destacada) al frente, su clip a la derecha y, abajo, el estante que se desliza de lado.
+     Lo demás sigue bajando. El texto respeta las zonas seguras (--sl/--sr/--st/--sb); el video y el fondo llegan al borde. */
+  .rc .vA { position: absolute; inset: 0; }
+  .rc .vA .desliza { position: absolute; inset: 0; padding-bottom: calc(var(--sb) + 24px); }
+  .rc .vA.conj .desliza { padding-bottom: calc(var(--sb) + 84px); }
+  .rc .vA .portada { position: relative; height: 100%; min-height: 330px; display: flex; flex-direction: column; overflow: hidden; }
+  .rc .vA .hvid { position: absolute; top: 0; right: 0; bottom: 0; width: 60%; }
+  .rc .vA .hvelo { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, var(--neg) 38%, rgba(11,10,9,.6) 52%, rgba(11,10,9,0) 74%), linear-gradient(0deg, var(--neg) 0, rgba(11,10,9,.7) 30%, rgba(11,10,9,0) 52%); }
+  .rc .vA .txt { position: relative; z-index: 2; flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; gap: 8px; width: min(50%, 560px); padding: calc(var(--st) + 66px) 0 10px calc(var(--sl) + 28px); animation: rcAparece .4s cubic-bezier(.22,.61,.36,1) both; }
+  .rc .vA h2 { margin: 0; font: 400 clamp(1.9rem, 4.6vw, 3.4rem)/1 var(--dis); text-wrap: balance; }
+  .rc .vA .conchef h2 { font-style: italic; }
   .rc .vA .txt p { margin: 0; color: var(--gris); font-size: .9rem; }
-  .rc .vA .acc { display: flex; gap: 10px; margin-top: 6px; }
-  .rc .vA .filas { flex: 1; min-height: 0; padding: 8px 0 calc(var(--sb) + 80px); }
-  .rc .vA .grupo { margin-bottom: 16px; }
+  .rc .vA .txt .rest { font-size: .82rem; margin-top: -2px; }
+  .rc .vA .txt .hist { font: italic 400 .98rem/1.4 var(--dis); color: #DDD5CB; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; max-width: 46ch; }
+  .rc .vA .acc { display: flex; align-items: center; gap: 12px; margin-top: 6px; }
+  .rc .vA .acc .de { color: var(--gris); font-size: .68rem; }
+  .rc .vA .estante { position: relative; z-index: 2; flex: none; }
+  .rc .vA .estante .grupo { margin-bottom: 0; }
+  .rc .vA .grupo { margin-bottom: 18px; }
+  .rc .vA .portada + .grupo { margin-top: 18px; }
   .rc .vA .fila-t { display: flex; align-items: baseline; gap: 12px; padding: 0 calc(var(--sr) + 28px) 8px calc(var(--sl) + 28px); }
   .rc .vA .fila-t b { font: 400 1.12rem var(--dis); }
   .rc .vA .fila-t small { color: var(--gris); font-size: .68rem; }
-  .rc .vA .filaH { gap: 10px; padding: 0 calc(var(--sr) + 28px) 0 calc(var(--sl) + 28px); }
-  .rc .vA .tarj { width: 128px; height: 172px; }
-  @media (max-height: 520px) { .rc .vA .hero { height: 64%; } .rc .vA .txt p { display: none; } .rc .vA .tarj { width: 98px; height: 130px; } .rc .vA .txt { bottom: 10px; gap: 6px; } }
+  .rc .vA .filaH { gap: 10px; padding: 0 calc(var(--sr) + 28px) 0 calc(var(--sl) + 28px); scroll-padding-left: calc(var(--sl) + 28px); scroll-snap-type: x proximity; }
+  .rc .vA .tarj { width: 128px; height: 172px; scroll-snap-align: start; }
+  .rc .vA .tarj.ancha { width: 300px; }
+  .rc .tarj.ancha { flex-direction: column; align-items: stretch; padding: 10px 12px; }
+  .rc .tarj.ancha::after { background: linear-gradient(90deg, rgba(0,0,0,.78) 0, rgba(0,0,0,.35) 60%, transparent), linear-gradient(0deg, rgba(0,0,0,.5), transparent 50%); }
+  .rc .tarj.ancha span { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: flex-end; align-items: flex-start; gap: 3px; font: 600 .7rem var(--cue); color: #E8DFD4; }
+  .rc .tarj.ancha em { position: static; margin-bottom: auto; z-index: 1; }
+  .rc .tarj.ancha span b { font: 400 1.25rem/1.05 var(--dis); color: var(--tin); }
+  .rc .tarj.ancha span small { font-size: inherit; }
+  .rc .tarj.ancha .ir { align-self: flex-start; margin-top: 6px; padding: 6px 12px; border-radius: 999px; background: var(--tin); color: var(--neg); font: 700 .74rem var(--cue); font-style: normal; }
+  .rc .tarj.ancha em { color: var(--ambar); }
+  .rc .tarj.ancha span small small { font: inherit; }
+  .rc .tarj .cfondo { position: absolute; inset: 0; z-index: 0; padding-bottom: 30%; }
+  .rc .tarj.tchef .cfondo .mono { font-size: 2.6rem; }
+  .rc .vA .rc-top { padding-bottom: 16px; background: linear-gradient(180deg, rgba(11,10,9,.96) 70%, rgba(11,10,9,0)); }
+  /* El teléfono acostado (390 a 430 de alto): todo lo principal sin bajar. */
+  @media (max-height: 520px) {
+    .rc .vA .txt { gap: 5px; padding-top: calc(var(--st) + 52px); padding-bottom: 6px; width: min(52%, 520px); }
+    .rc .vA h2 { font-size: clamp(1.6rem, 4.2vw, 2.2rem); }
+    .rc .vA .txt p:not(.rest):not(.hist), .rc .vA .acc .de { display: none; }
+    .rc .vA .txt .hist { -webkit-line-clamp: 2; font-size: .86rem; }
+    .rc .vA .acc { margin-top: 3px; }
+    .rc .vA .btn { min-height: 40px; }
+    .rc .vA .fila-t { padding-bottom: 6px; }
+    .rc .vA .fila-t b { font-size: .98rem; }
+    .rc .vA .tarj { width: 100px; height: 126px; font-size: .78rem; }
+    .rc .vA .tarj.ancha { width: 220px; }
+    .rc .tarj.ancha span b { font-size: 1.05rem; }
+    .rc .tarj.ancha .ir { margin-top: 3px; padding: 4px 10px; }
+    .rc .vA .tarj.tchef .cfondo .mono { font-size: 1.9rem; }
+    .rc .vA .estante { padding-bottom: 0; }
+    .rc .vA .desliza { padding-bottom: calc(var(--sb) + 10px); }
+    /* el Joule va arriba al centro, en una píldora: abajo está el estante */
+    .rc .vA .jbar { top: calc(var(--st) + 10px); bottom: auto; left: 50%; right: auto; transform: translateX(-50%); min-height: 40px; max-width: 46%; white-space: nowrap; overflow: hidden; border-radius: 999px; }
+    .rc .vA.conj .desliza { padding-bottom: calc(var(--sb) + 10px); }
+    .rc .vA .rc-jl { max-width: 24vw; }
+  }
+  @media (max-height: 400px) { .rc .vA .txt .hist { display: none; } }
+  @keyframes rcAparece { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
   /* B · biblioteca vertical (historias) */
   .rc .vB { position: absolute; inset: 0; }
   .rc .vB .circulos { position: absolute; z-index: 5; left: 0; right: 0; top: calc(var(--st) + 58px); padding: 2px 0 12px; background: linear-gradient(180deg, rgba(11,10,9,.6), rgba(11,10,9,0)); }
-  .rc .vB .circulos .filaH { gap: 10px; }
-  .rc .vB .circ { flex: none; width: 58px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: .6rem; }
-  .rc .vB .circ i { width: 50px; height: 50px; border-radius: 50%; border: 2px solid var(--ambar); box-shadow: inset 0 0 0 2px var(--neg); }
-  .rc .vB .circ.visto i { border-color: rgba(243,238,231,.3); }
+  .rc .vB .circulos .filaH { gap: 12px; align-items: flex-start; padding-top: 6px; padding-bottom: 4px; }
+  /* Cada historia con su miniatura y su nombre corto (Juan, 12-dic-2026); el Chef del día primero, más grande, anillo coral. */
+  .rc .circ { flex: none; width: 72px; display: flex; flex-direction: column; align-items: center; gap: 5px; }
+  .rc .circ i { position: relative; display: grid; place-items: center; width: 60px; height: 60px; border-radius: 50%; overflow: hidden; color: #F6E7D3;
+    box-shadow: 0 0 0 2px var(--neg), 0 0 0 4px var(--ambar), 0 6px 16px -6px rgba(0,0,0,.8); margin-top: 4px; background: #1A1512; }
+  .rc .circ i img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 45%; }
+  .rc .circ i svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 1px 2px rgba(0,0,0,.5)); }
+  .rc .circ.pronto i { box-shadow: 0 0 0 2px var(--neg), 0 0 0 3.5px rgba(243,238,231,.4), 0 6px 16px -6px rgba(0,0,0,.8); }
+  .rc .circ .nom { max-width: 100%; font-size: .66rem; font-weight: 600; line-height: 1.2; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 4px rgba(0,0,0,.8); }
+  .rc .circ .nom small { display: block; font-size: .52rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--coral); }
+  .rc .circ.chef { width: 80px; }
+  .rc .circ.chef i { width: 74px; height: 74px; margin-top: 2px; box-shadow: 0 0 0 2.5px var(--neg), 0 0 0 5px var(--coral), 0 8px 20px -6px rgba(233,130,106,.55); }
+  .rc .circ.chef .cfondo .mono { font-size: 1.7rem; }
+  .rc .circ.espera i { background: linear-gradient(110deg, #1A1512 30%, #2A221C 50%, #1A1512 70%) 0 0 / 220% 100%; animation: rcEspera 1.4s linear infinite; }
+  @keyframes rcEspera { to { background-position: -220% 0; } }
   .rc .vB .stack { position: absolute; inset: 0; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; overscroll-behavior: contain; }
   .rc .vB .pg { position: relative; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; }
   .rc .vB .color { position: absolute; inset: 0; }
@@ -239,15 +296,11 @@
   .rc[data-vista="A"] .termino .term-ctl .btn { grid-column: 2; grid-row: 2; }
   .rc[data-vista="A"] .joule { padding-top: calc(var(--st) + 24px); }
   /* Chef del día (H7): el renglón en A, su círculo en B y su ficha, que sube por el documental */
-  .rc .chefA { flex: none; position: relative; display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 14px; width: min(560px, 76vw); height: 172px; border-radius: 12px; overflow: hidden; background: #171310 !important; text-align: left; }
-  .rc .chefA .cm { position: relative; overflow: hidden; }
-  .rc .chefA .ct { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 14px 16px 12px 0; }
-  .rc .chefA b { font: 400 1.2rem/1.1 var(--dis); }
-  .rc .chefA small { color: var(--gris); font-size: .72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .rc .chefA em { margin-top: 4px; font: italic 400 .84rem/1.35 var(--dis); color: #DDD5CB; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-  .rc .chefA .ver { margin-top: auto; color: var(--ambar); font-size: .72rem; font-weight: 700; }
-  .rc .cfondo { position: absolute; inset: 0; display: block; }
-  .rc .vB .circ.chef i { border-color: var(--coral); }
+  /* el fondo del chef: su color y su monograma, debajo del clip o de la foto (si tardan o fallan, se ve esto) */
+  .rc .cfondo { position: absolute; inset: 0; display: grid; place-items: center; overflow: hidden; }
+  .rc .cfondo .mono { font: italic 400 clamp(4rem, 16vmin, 9rem)/1 var(--dis); letter-spacing: -.02em; color: rgba(246,231,211,.86); text-shadow: 0 2px 18px rgba(0,0,0,.35); }
+  .rc video.sobre { background: transparent; }
+  .rc .tarj.tchef span, .rc .tarj.tchef em { z-index: 2; }
   .rc .dchef { position: absolute; inset: 0; }
   .rc .dchef .cmedia, .rc .dchef .cvelo { position: absolute; left: 0; right: 0; top: 0; height: 46%; }
   .rc .dchef .cvelo { pointer-events: none; background: linear-gradient(180deg, rgba(8,7,6,.55) 0, rgba(8,7,6,0) 28%, rgba(8,7,6,0) 58%, #080706 100%); }
@@ -264,7 +317,14 @@
   .rc[data-vista="A"] .dchef .cmedia, .rc[data-vista="A"] .dchef .cvelo { left: auto; width: 46%; height: 100%; }
   .rc[data-vista="A"] .dchef .cvelo { background: linear-gradient(90deg, #080706 0, rgba(8,7,6,.35) 22%, rgba(8,7,6,0) 48%); }
   .rc[data-vista="A"] .dchef .ctxt { top: 0; right: 46%; padding: calc(var(--st) + 64px) 36px calc(var(--sb) + 24px) calc(var(--sl) + 32px); }
-  @media (prefers-reduced-motion: reduce) { .rc-doc, .rc.doc-on .rc-doc, .rc .anillo .prog, .rc-toast, .rc .sw i, .rc .sw i::after { transition: none; } .rc .btn:active { transform: none; } }
+  /* la ficha del chef con el teléfono acostado: el nombre en una línea y «Cocinar esta» a la vista sin bajar */
+  @media (max-height: 520px) {
+    .rc[data-vista="A"] .dchef .ctxt { padding-top: calc(var(--st) + 58px); gap: 6px; }
+    .rc[data-vista="A"] .dchef h2 { font-size: clamp(1.7rem, 4.4vw, 2.3rem); }
+    .rc[data-vista="A"] .dchef .hist { flex: none; font-size: .88rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .rc[data-vista="A"] .dchef h3 { margin-top: 4px; font-size: 1.1rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { .rc-doc, .rc.doc-on .rc-doc, .rc .anillo .prog, .rc-toast, .rc .sw i, .rc .sw i::after { transition: none; } .rc .vA .txt, .rc .circ.espera i { animation: none; } .rc .btn:active { transform: none; } }
   /* recetario:fin */
 </style>
 </head>
@@ -327,7 +387,7 @@
     <p class="estado" id="k-reg-msg" role="status" aria-live="polite"></p>
   </div>
 </main>
-<script src="../js/alma-recetario.js?v=2026-12-12-chef"></script>
+<script src="../js/alma-recetario.js?v=2026-12-12-historias"></script>
 <script>
 /* El Recetario arriba; «Joule» abre Ajustes del Joule y su flecha vuelve. Las favoritas van al Hub con la sesión. */
 (function () {

@@ -809,6 +809,9 @@ jobs:
       - name: Reporte de la operación - un conteo por indicador, sin dato nunca es cero, la IA solo el análisis y sin números ajenos, el mes suma y compara, nadie recibe mensajes (dobles)
         # Juan, 7-dic-2026: «todos los días tengamos indicadores del día anterior […] y al final de mes […] cómo estuvo el mes».
         run: node .github/reporte-operacion.js .
+      - name: Reporte del día - planes prorrateados por día, sin monto nunca es cero, el plan de Claude solo prorrateado, llamadas del día, el mes suma y nadie recibe mensajes (dobles)
+        # Juan, 12-dic-2026: «quiero saber cuánto me está costando todo esto que estamos haciendo por día, y también por mes».
+        run: node .github/reporte-dia.js .
       - name: Tocar un anillo o su notificación manda su id, va a su tema con el estado ya cargado y una pregunta de estado no va a Claude (dobles)
         # 16-nov: el toque del anillo «Cupos Google» mandaba solo el texto y el tema se adivinaba; tres nombres para lo mismo (#583 T1).
         run: node .github/orbita-tema.js apps-script

@@ -1,0 +1,4 @@
+# Tareas: reporte-del-dia
+- [x] T1 [H1–H6] Datos: hoja GASTO_DIAS, funciones puras (prorrateo, gasto del día, llamadas, mes, histórico), fuentes, disparador de las 7 con relleno de 45 días, robot `reporte_dia`, Claudio por día (reportedia.js, Código.js, claudioapi.js, .github/reporte-dia.js) · prueba: `node .github/reporte-dia.js .` · Cómo probarlo: 1. Pide al robot `{"action":"reporte_dia"}`. Debería traer la fila de ayer con su total, el mes y 14 días. 2. Pide `{"action":"reporte_dia","dia":"<ayer>","ver":true}`. Debería dar el mismo total sin guardar nada.
+- [x] T2 [H7] Banco A · B · C con datos de ejemplo en Pruebas (fuera del repo) · prueba: `node .github/prueba-liviana.js` · Cómo probarlo: 1. Abre la prueba en Alma › Pruebas. Debería mostrar las tres versiones con el número del día en grande.
+- [ ] T3 [H7] La página elegida y su tarjeta cada mañana en Centro de mando › Reportes (reportedia.js, reportes.js) · espera la elección de Juan.

@@ -18,7 +18,8 @@
    · Qué hace Alma con cada tipo (solicitudModo_): búsqueda → modo búsqueda (el modelo rápido con solo herramientas de
      leer y esfuerzo bajo; contesta él una lectura simple o pasa lo leído al de siempre) · compuesta → fase 1 modo búsqueda
      (ubica reserva, persona, propiedad o fecha) y fase 2 el de siempre con lo leído (rapidoReusar_), que hace la acción con
-     sus confirmaciones y permisos de siempre · accion, informacion y charla → el de siempre, como hoy.
+     sus confirmaciones y permisos de siempre · accion, informacion y charla → el de siempre, como hoy (informacion en
+     un turno de voz con plazo: modo búsqueda, rapidoDecide_, guardia #1594).
    · Los tipos que faltan los descubre el Vigilante de solicitudes (vigilantesolicitudes.js).
    · Check: .github/solicitud-tipo.js (y .github/voz-rapido.js con dobles). */
 var SOLICITUD_TIPOS_ = ['busqueda', 'compuesta', 'accion', 'informacion', 'charla'];

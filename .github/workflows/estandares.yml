@@ -322,6 +322,9 @@ jobs:
       - name: Recorte del prompt de voz (21-nov-2026) · cada regla movida sigue viva en el código o en la ficha
         run: node .github/recorte-voz.js apps-script
 
+      - name: Aparatos de la app (Joule) en la voz y la secretaria
+        run: node .github/aparatos-alma.js apps-script
+
       - name: El prompt de cada canal llega en JSON válido y sin perder ninguna línea (voz, chat, WhatsApp, calle, redactor)
         # 12-nov: Juan decidió que Alma reciba su prompt en JSON por secciones, con el mismo contenido (#498 T2).
         run: node .github/prompts-json.js apps-script

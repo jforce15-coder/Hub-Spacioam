@@ -12,7 +12,7 @@
    · registroDichoAplica_(ctx, borrador): une las dos con el estado de Hola. Antes de frenar, vuelve a leer Hola sin la
      copia de 5 min (formsOk_): si el huésped acaba de enviarlo, ya aparece y Alma sigue como siempre.
    · registroDichoAlEquipo_(ctx, msgId): el caso queda AMARILLO y va al equipo como decisión (decisionCrear_, el mismo
-     canal de Pendientes y WhatsApp de turno). Ningún texto nuevo para el huésped: el equipo decide qué decirle.
+     canal del Centro de mando y del WhatsApp de turno). Ningún texto nuevo para el huésped: el equipo decide qué decirle.
    Decisión 045 (docs/decisiones/045-registro-dicho-no-se-confirma.md).
    Prueba: .github/registro-dicho.js. */
 

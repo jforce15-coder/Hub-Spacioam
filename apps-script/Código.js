@@ -3818,6 +3818,8 @@ function hubApi_(body) {
       case 'dockGuardar': return json_(dockGuardarApi_(ses, body));                         // { lista } → guarda su Dock (solo cuando lo cambia)
       case 'recetarioFavoritas': return json_(recetarioFavoritasApi_(ses));                 // Cocina → Recetario: las favoritas de esta persona (recetario.js · alma/cocina.html)
       case 'recetarioFavorita': return json_(recetarioFavoritaApi_(ses, body));             // { id, on } → la guarda o la quita
+      case 'recetarioChef': return json_(recetarioChefApi_(ses, body));                      // { dia } → el Chef del día de hoy y los últimos 7 (recetariochef.js)
+      case 'recetarioChefCocinar': return json_(recetarioChefCocinarApi_(ses, body));        // { dia } → «Cocinar esta»: pide los demás clips de esa receta (solo el principal)
       case 'pedidosOrbita': return json_(orbitaApi_(ses));                                // app de Alma: lo que Alma sigue trabajando, para los anillos alrededor de la roca (orbita.js)
       case 'pedidoPensamientos': return json_(piensaApi_(ses, body));                  // app de Alma: Lo que pienso, la lista de procesos o un pedido con todo lo que se sabe (piensa.js; solo el principal)
       case 'archivosOrbita': return json_(archivosOrbitaApi_(ses, body));                  // app de Alma: Archivos en órbita y la Carpeta de archivos (archivosorbita.js)
@@ -6324,6 +6326,8 @@ function dsBotApi_(body) {
       case 'libro_importar': return json_(libroImportarMi_());   // del reporte del mes de Mi, sin duplicar (libro.js)
       case 'escritura_clara': return json_(escrituraClaraRobot_(body));   // la cuenta del día o la prueba de un texto, sin mandar nada (escrituraclara.js)
       case 'reporte_operacion': return json_(ropRobot_(body));   // Reporte de la operación ya: { dia } o { mes }; { ver } solo los números (reporteoperacion.js)
+      case 'recetario_chef_siguiente': return json_(rctChefSiguienteRobot_(body));   // la tarea diaria: qué chef toca y qué «Cocinar esta» faltan (recetariochef.js)
+      case 'recetario_chef_guardar': return json_(rctChefGuardarRobot_(body));       // { dia, chef, historia, receta, fuente, clip_url?, clip_estado, revision? } → el Chef del día, privado
       case 'reporte_guardar': return json_(reportesRobot_(body));   // una sesión de Claude deja un reporte armado en Centro de mando › Reportes; { lista } o { borrar } (reportes.js)
       case 'pagina_explicativa': return json_(pagRobot_(body));   // crear con datos de prueba, estado, HTML o borrar (paginaexplicativa.js)
       case 'gasto': return json_(gastoReporte_(body.mes, body.fresco || false));   // el reporte de gasto (gasto.js)

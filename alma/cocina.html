@@ -9,7 +9,7 @@
 <title>Cocina · Alma</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
 <link rel="stylesheet" href="../ds/tokens/fonts.css">
-<!-- Cocina (Juan, 12-dic-2026): arriba el Recetario de Alma (js/alma-recetario.js: horizontal A, vertical B y el documental C al
+<!-- Cocina (Juan, 12-dic-2026): arriba el Recetario de Alma (js/alma-recetario.js: horizontal A, vertical B, el Chef del día y el documental C al
      cocinar; specs/2026-12-12-recetario) y, con el botón «Joule», Ajustes del Joule (lo de abajo; cocina.html#joule abre directo).
      Ajustes del Joule: el sous vide Joule original de ChefSteps (CS10001) por Bluetooth, sin la app ni la
      nube de Breville. Lo hace la app de Alma (alma-app Joule.swift y JouleReglas.swift, portado de joule-ble, Apache-2.0):
@@ -238,6 +238,32 @@
   .rc[data-vista="A"] .termino .term-ctl .tiempo { grid-column: 2; grid-row: 1; }
   .rc[data-vista="A"] .termino .term-ctl .btn { grid-column: 2; grid-row: 2; }
   .rc[data-vista="A"] .joule { padding-top: calc(var(--st) + 24px); }
+  /* Chef del día (H7): el renglón en A, su círculo en B y su ficha, que sube por el documental */
+  .rc .chefA { flex: none; position: relative; display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 14px; width: min(560px, 76vw); height: 172px; border-radius: 12px; overflow: hidden; background: #171310 !important; text-align: left; }
+  .rc .chefA .cm { position: relative; overflow: hidden; }
+  .rc .chefA .ct { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 14px 16px 12px 0; }
+  .rc .chefA b { font: 400 1.2rem/1.1 var(--dis); }
+  .rc .chefA small { color: var(--gris); font-size: .72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rc .chefA em { margin-top: 4px; font: italic 400 .84rem/1.35 var(--dis); color: #DDD5CB; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .rc .chefA .ver { margin-top: auto; color: var(--ambar); font-size: .72rem; font-weight: 700; }
+  .rc .cfondo { position: absolute; inset: 0; display: block; }
+  .rc .vB .circ.chef i { border-color: var(--coral); }
+  .rc .dchef { position: absolute; inset: 0; }
+  .rc .dchef .cmedia, .rc .dchef .cvelo { position: absolute; left: 0; right: 0; top: 0; height: 46%; }
+  .rc .dchef .cvelo { pointer-events: none; background: linear-gradient(180deg, rgba(8,7,6,.55) 0, rgba(8,7,6,0) 28%, rgba(8,7,6,0) 58%, #080706 100%); }
+  .rc .dchef .ctxt { position: absolute; left: 0; right: 0; top: 36%; bottom: 0; display: flex; flex-direction: column; gap: 8px; padding: 0 calc(var(--sr) + 20px) calc(var(--sb) + 24px) calc(var(--sl) + 20px); }
+  .rc .dchef h2 { margin: 0; font: italic 400 clamp(2.2rem, 9vw, 3.6rem)/.95 var(--dis); }
+  .rc .dchef .rest { margin: 0; color: var(--gris); font-size: .8rem; }
+  .rc .dchef .hist { margin: 0; font: italic 400 .98rem/1.4 var(--dis); color: #DDD5CB; }
+  .rc .dchef h3 { margin: 10px 0 0; font: 400 1.3rem/1.15 var(--dis); }
+  .rc .dchef .cbloque { display: flex; flex-direction: column; gap: 2px; margin-top: 8px; scroll-margin-top: 12px; }
+  .rc .dchef ul, .rc .dchef ol { margin: 4px 0 10px; padding-left: 20px; color: #CFC6BB; font-size: .88rem; line-height: 1.45; }
+  .rc .dchef li { margin: 3px 0; }
+  .rc .dchef .credito { margin: 4px 0 0; color: var(--gris); font-size: .72rem; }
+  .rc .dchef .credito a { color: var(--tin); }
+  .rc[data-vista="A"] .dchef .cmedia, .rc[data-vista="A"] .dchef .cvelo { left: auto; width: 46%; height: 100%; }
+  .rc[data-vista="A"] .dchef .cvelo { background: linear-gradient(90deg, #080706 0, rgba(8,7,6,.35) 22%, rgba(8,7,6,0) 48%); }
+  .rc[data-vista="A"] .dchef .ctxt { top: 0; right: 46%; padding: calc(var(--st) + 64px) 36px calc(var(--sb) + 24px) calc(var(--sl) + 32px); }
   @media (prefers-reduced-motion: reduce) { .rc-doc, .rc.doc-on .rc-doc, .rc .anillo .prog, .rc-toast, .rc .sw i, .rc .sw i::after { transition: none; } .rc .btn:active { transform: none; } }
   /* recetario:fin */
 </style>
@@ -301,7 +327,7 @@
     <p class="estado" id="k-reg-msg" role="status" aria-live="polite"></p>
   </div>
 </main>
-<script src="../js/alma-recetario.js?v=2026-12-12-recetario"></script>
+<script src="../js/alma-recetario.js?v=2026-12-12-chef"></script>
 <script>
 /* El Recetario arriba; «Joule» abre Ajustes del Joule y su flecha vuelve. Las favoritas van al Hub con la sesión. */
 (function () {

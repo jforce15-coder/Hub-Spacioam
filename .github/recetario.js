@@ -49,7 +49,7 @@ ok(/if \(a === 'receta'\) abrirDoc\(\)/.test(JS) && /Cocinar esta<\/button>/.tes
 ok(/\.rc-doc \{[^}]*transform: translateY\(100%\)/.test(PAG) && /\.rc\.doc-on \.rc-doc \{[^}]*transform: none/.test(PAG), '2 · el documental sube desde abajo');
 ok(/Capítulo · /.test(cuerpo(JS, 'docPortada')) && /class="mosaico"/.test(cuerpo(JS, 'docPaso')) && /on \? vid\(t\.clip\)/.test(cuerpo(JS, 'docPaso')) && /class="linea"/.test(cuerpo(JS, 'linea')), '2 · C: «Capítulo · …» sobre el video, el mosaico de 4 con solo el elegido corriendo y la línea de tiempo');
 ok((JS.match(/bib\.innerHTML =/g) || []).length === 1 && (JS.match(/doc\.innerHTML = \(/g) || []).length === 1, '2 · una sola función pinta la biblioteca y una el documental');
-ok(/class="circulos"/.test(cuerpo(JS, 'bibB')) && /id="rc-rueda"/.test(cuerpo(JS, 'bibB')) && /Nuevas esta semana/.test(cuerpo(JS, 'bibA')) && /Tus favoritas/.test(cuerpo(JS, 'bibA')), '2 · B con círculos y rueda del término; A con Nuevas esta semana y Tus favoritas');
+ok(/arriba\(\) \+ circulos\(\)/.test(cuerpo(JS, 'bibB')) && /class="circulos"/.test(cuerpo(JS, 'circulos')) && /id="rc-rueda"/.test(cuerpo(JS, 'bibB')) && /Nuevas esta semana/.test(cuerpo(JS, 'bibA')) && /Tus favoritas/.test(cuerpo(JS, 'bibA')), '2 · B con círculos y rueda del término; A con Nuevas esta semana y Tus favoritas');
 
 /* 3 · La receta */
 const w = { document: {} }; vm.createContext(w); w.window = w; vm.runInContext(JS, w);

@@ -69,13 +69,14 @@
     spacio: '<rect x="6" y="3" width="12" height="18" rx="1.5"/><path d="M9.5 7h1M13.5 7h1M9.5 11h1M13.5 11h1M9.5 15h1M13.5 15h1"/>',
     casa: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>',
     musica: '<path d="M9 18V5l10-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="15" r="3"/>',
+    cocina: '<path d="M4.5 10h15v5.5a4.5 4.5 0 0 1-4.5 4.5H9a4.5 4.5 0 0 1-4.5-4.5z"/><path d="M2.5 10h19M9.5 6.5c0-1.2.6-2.2 1.6-2.5M13.5 6.5c0-1.2.6-2.2 1.6-2.5"/>',
     lectura: '<path d="M3 6c3-1.5 6-1.5 9 0v13c-3-1.5-6-1.5-9 0zM21 6c-3-1.5-6-1.5-9 0v13c3-1.5 6-1.5 9 0z"/>',
     familia: '<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3 2.2-5 5-5s5 2 5 5M14 20c0-2.4 1.4-4 3-4s3 1.6 3 4"/>',
     enfoque: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/>',
     ciudades: '<circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/><circle cx="12" cy="12" r="3.5"/>',
     ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>'
   };
-  var MENU = [["inicio", "Inicio"], ["libros", "Libros"], ["spacio", "Spacio"], ["casa", "Casa"], ["musica", "Música"], ["lectura", "Lectura"], ["familia", "Familia"], ["enfoque", "Enfoque"], ["ciudades", "Ciudades"], ["ajustes", "Ajustes"]];
+  var MENU = [["inicio", "Inicio"], ["libros", "Libros"], ["spacio", "Spacio"], ["casa", "Casa"], ["cocina", "Cocina"], ["musica", "Música"], ["lectura", "Lectura"], ["familia", "Familia"], ["enfoque", "Enfoque"], ["ciudades", "Ciudades"], ["ajustes", "Ajustes"]];
   var HECHAS = { inicio: 1, ajustes: 1, musica: 1 };
   /* Lo que cada pantalla que todavía no llega va a tener (spec, sección 4) */
   var FALTA_P = { libros: "Tus libros, como en el Kindle.", spacio: "Llegadas, salidas, limpiezas y el mes de Spacio.", casa: "Tus luces, aparatos y escenas.",
@@ -939,6 +940,7 @@
   function seleccion() { if (T.el && T.menu) T.menu.elegir(idxDe(T.p || "inicio"), { animar: false }); }
   function ir(p, desdeBarra) {
     if (!T.el) return;
+    if (p === "cocina") { location.href = "/alma/cocina.html"; return; }   // la Cocina es su página (el Libro de la Cocina), no una pantalla del Tablero
     var id = HECHAS[p] ? p : "otra", antes = T.p, vieja = $(".tbo-pantalla.tbo-on"); T.p = p;
     if (id === "otra") { var nm = MENU.filter(function (m) { return m[0] === p; })[0]; $(".tbo-otra b").textContent = nm ? nm[1] : p; $(".tbo-otra span").textContent = (FALTA_P[p] || "") + " Llega pronto al Tablero."; }
     T.el.setAttribute("data-pantalla", id);

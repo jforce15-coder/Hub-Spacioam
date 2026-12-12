@@ -1028,6 +1028,9 @@ jobs:
         # 12-dic-2026: Juan «si el usuario le hace un cambio de tema, entonces te vas a la pantalla de inicio nuevamente. Y si
         # vuelves a preguntar sobre la cocina… vuelve a la pantalla donde se quedó, que puede ser el temporizador».
         run: node .github/cocina-alma.js apps-script
+      - name: Lo que Juan eligió para la Cocina sigue y se llega (Libro de la Cocina, halo temporizador C, Pantalla de cocción y Pan de oro)
+        # 12-dic-2026: Juan «no veo ningún lado en donde podamos acceder a lo que acabamos de desarrollar».
+        run: node .github/coccion-elegida.js
       - name: Música sin dispositivo activo, suena en el predeterminado o el teléfono, activa antes del play y reintenta, mensaje claro si no hay ninguno (dobles)
         # 17-nov-2026 (pedido pc1794924234976): «si no hay dispositivo activo de Spotify, reproducir en el actual o el predeterminado, sin error».
         run: node .github/musica-dispositivo.js apps-script

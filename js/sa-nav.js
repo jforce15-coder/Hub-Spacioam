@@ -8732,3 +8732,62 @@
   }
   w.SAMenu = { crear: crear, EF: EF, MED: MED, nombres: function () { var o = {}; for (var k in EF) o[k] = EF[k].nombre; return o; } };
 })(window, document);
+
+/* La cocción del Joule en la píldora de la hora (Juan, 12-dic-2026: «una vez iniciado, debería empezar un timer y volver a
+   la pantalla de inicio»). La app de Alma cuida la cocción aunque se cierre la página (alma-app CoccionJoule.swift) y avisa a
+   cualquier página con AlmaCoccion.evento(e) en cada cambio: calentando · agua_lista · cocinando (con fin y agua) ·
+   sin_senal · termino. Una sola función: guarda el estado en AlmaJoule.estado, lo cuenta con el evento «alma-coccion» (para
+   el halo y quien lo quiera) y pone en la Tarjeta de la hora (#tb-hora) «Cocinando: … · faltan …». Tocarla abre Ajustes del
+   Joule. Liviana: un temporizador de 30 s solo mientras hay cocción; fuera de la app no hace nada. */
+(function coccionJoule(w, d) {
+  "use strict";
+  var app = w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma;
+  if (!app) return;
+  var E = null, reloj = 0;
+  function tiempo(s) {
+    var m = Math.max(1, Math.ceil(s / 60)), h = Math.floor(m / 60), r = m % 60;
+    return h ? h + " h" + (r ? " " + r + " min" : "") : m + " min";
+  }
+  function linea(e) {
+    var ahora = Date.now() / 1000;
+    if (e.fase === "termino") return "¡Lista! Sácala del agua";
+    if (e.fase === "sin_senal") return "sin señal · reconectando";
+    if (e.fase === "agua_lista") return "agua lista · mete la comida";
+    if (e.fase === "cocinando" && typeof e.fin === "number") return "faltan " + tiempo(e.fin - ahora);
+    return "calentando" + (typeof e.agua === "number" ? " · " + Math.round(e.agua) + " °C" : "");
+  }
+  function pintar() {
+    var th = d.querySelector("#tb-hora .th"), p = th && th.querySelector(".th-cocina");
+    if (!E || !E.activa) { if (p) p.remove(); return; }
+    if (!th) return;
+    if (!d.getElementById("sa-coccion-css")) {
+      var st = d.createElement("style"); st.id = "sa-coccion-css";
+      st.textContent = "#tb-hora .th-cocina b{color:#B5624E}#tb-hora .th-cocina .th-s{max-width:120px;overflow:hidden;text-overflow:ellipsis}";
+      (d.head || d.documentElement).appendChild(st);
+    }
+    if (!p) {
+      p = d.createElement("button"); p.type = "button"; p.className = "th-p th-pila th-cocina";
+      p.appendChild(d.createElement("span")).className = "th-s"; p.appendChild(d.createElement("b"));
+      p.addEventListener("click", function (ev) { ev.stopPropagation(); location.href = "https://hub.spacioam.com/alma/cocina.html#joule"; });
+      th.appendChild(p);
+    }
+    var a = "Cocinando: " + (E.receta || "Joule"), b = linea(E);
+    p.firstChild.textContent = a; p.lastChild.textContent = b;
+    p.setAttribute("aria-label", a + ", " + b + ". Toca para ver el Joule");
+  }
+  function evento(e) {
+    if (!e || typeof e !== "object") return;
+    E = e;
+    var j = w.AlmaJoule || (w.AlmaJoule = { evento: function () {} });   // fuera de la cocina, los eventos del Joule caen aquí
+    j.estado = e;
+    try { w.dispatchEvent(new CustomEvent("alma-coccion", { detail: e })); } catch (x) {}
+    pintar();
+    if (e.activa && !reloj) reloj = setInterval(pintar, 30000);
+    else if (!e.activa && reloj) { clearInterval(reloj); reloj = 0; }
+  }
+  w.AlmaCoccion = { evento: evento, estado: function () { return E; } };
+  function pedir() { try { app.postMessage({ accion: "coccion", que: "estado" }); } catch (x) {} }
+  pedir();
+  d.addEventListener("visibilitychange", function () { if (d.visibilityState === "visible") pedir(); });
+  setTimeout(pintar, 1500);   // la Tarjeta de la hora puede armarse después
+})(window, document);

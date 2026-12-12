@@ -997,6 +997,10 @@ jobs:
         # 16-nov: el anillo llega como control de música y Spotify se lo quita; Juan aprobó leerlo directo por Bluetooth y antes
         # hay que saber qué manda (ticket #29, paso 1). La app manda el registro y Claude lo lee para mapear los toques.
         run: node .github/anillo-ble.js apps-script
+      - name: El Joule en el Hub, el registro privado para Claude y un Joule para dos aparatos con órdenes de lista cerrada que caducan (dobles)
+        # 12-dic-2026: Juan «el Joule acepta una sola conexión Bluetooth»; el dueño late, el otro manda órdenes; el registro
+        # del Joule llega a Claude sin copiar y pegar (robot joule_registro_ver).
+        run: node .github/joule.js apps-script
       - name: Música sin dispositivo activo, suena en el predeterminado o el teléfono, activa antes del play y reintenta, mensaje claro si no hay ninguno (dobles)
         # 17-nov-2026 (pedido pc1794924234976): «si no hay dispositivo activo de Spotify, reproducir en el actual o el predeterminado, sin error».
         run: node .github/musica-dispositivo.js apps-script

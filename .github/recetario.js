@@ -66,7 +66,7 @@ ok(/"\.\.\/assets\/recetario\/" \+ k \+ "\.jpg"/.test(PAG), '3 · Cocina pide la
 ok(!/chefsteps\.com|ChefSteps/i.test(JS.replace(/\/\*[\s\S]*?\*\//g, '')), '3 · nada de ChefSteps en lo que se ve (solo sus datos, con palabras de Alma)');
 
 /* 4 · El Joule */
-ok(/mandar\(\{ que: 'iniciar', temp_c: E\.term, minutos: horas\(\) \* 60 \}\)/.test(JS) && /mandar\(\{ que: 'comida' \}\)/.test(JS) && /mandar\(\{ que: 'parar' \}\)/.test(JS), '4 · iniciar con temp_c y minutos, comida y parar');
+ok(/mandar\(\{ que: 'iniciar', temp_c: E\.term, minutos: horas\(\) \* 60, receta: RECETA\.nombre \}\)/.test(JS) && /mandar\(\{ que: 'comida' \}\)/.test(JS) && /mandar\(\{ que: 'parar' \}\)/.test(JS), '4 · iniciar con temp_c, minutos y la receta (el encabezado de la cocción), comida y parar');
 ok(/m\.accion = "joule"; try \{ webkit\.messageHandlers\.alma\.postMessage\(m\); \}/.test(PAG) && /if \(window\.Recetario\) Recetario\.joule\(e\);/.test(cuerpo(PAG.replace(/evento: function \(/, 'function evento('), 'evento')), '4 · el mismo puente de Ajustes del Joule y AlmaJoule.evento le pasa cada evento al Recetario');
 ok(/esperando_comida: 'listo'/.test(JS) && /precalentando: 'calentando'/.test(JS) && /cocinando: 'cocinando'/.test(JS), '4 · los pasos del Joule (JouleReglas.swift) se leen como los del Recetario');
 ok(/Joule simulado/.test(cuerpo(JS, 'cocinar')) && /if \(o\.nativo\)/.test(cuerpo(JS, 'cocinar')) && /Primero conecta el Joule/.test(cuerpo(JS, 'cocinar')), '4 · sin la app se simula y lo dice; con la app y sin Joule conectado, manda a conectarlo');

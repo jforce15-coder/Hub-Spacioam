@@ -14,9 +14,16 @@
      Ajustes del Joule: el sous vide Joule original de ChefSteps (CS10001) por Bluetooth, sin la app ni la
      nube de Breville. Lo hace la app de Alma (alma-app Joule.swift y JouleReglas.swift, portado de joule-ble, Apache-2.0):
      esta página le pide por el puente webkit.messageHandlers.alma, accion "joule" (que: estado · emparejar · iniciar ·
-     temperatura · tiempo · comida · parar · olvidar · registro), y la app contesta AlmaJoule.evento(e) y AlmaJoule.registro(l).
-     Fuera de la app solo dice que el Joule se controla desde la app de Alma. No llama al Hub ni guarda nada. Mismos estilos
-     que Ajustes → Casa (alma/casa.html); el diseño grande viene después, con prototipos. -->
+     temperatura · tiempo · comida · parar · olvidar · soltar · mandarRegistro), y la app contesta AlmaJoule.evento(e).
+     La cocción en curso (Juan, 12-dic-2026): arriba dice qué estamos cocinando (la receta con su temperatura y tiempo, o
+     «Cocción libre»); tras Iniciar (o «Ya metí la comida») con éxito vuelve al inicio, donde la píldora de la hora sigue la
+     cocción (js/sa-nav.js, coccionJoule) y la app la cuida aunque se cierre la página, con su alarma (alma-app CoccionJoule.swift).
+     «Mandar el registro a Claude»: la app manda el registro del Joule al Hub con la sesión del administrador principal
+     (apps-script/joule.js, hoja privada); no lleva la llave ni el número de serie.
+     Un Joule, dos aparatos: el Joule acepta una sola conexión; si la tiene el otro aparato, aquí se ve su estado («Conectado
+     por el iPhone») y lo que se toca va como orden por el Hub. «Soltar el Joule» se lo deja al otro.
+     Fuera de la app solo dice que el Joule se controla desde la app de Alma. Mismos estilos que Ajustes → Casa
+     (alma/casa.html); el diseño grande viene después, con prototipos. -->
 <style>
   :root { color-scheme: light; --tinta: #3E3F3F; --suave: #8A8580; --tenue: #A39B93; --linea: rgba(62,63,63,.12); --crema: #FAF8F6; --papel: #fff;
     --durazno: #E9826A; --durazno-t: #B5624E; --arena: #F3EFEA; --rojo: #B54D36; --ease: cubic-bezier(.22,.61,.36,1); }
@@ -29,6 +36,11 @@
   .redondo { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 0; background: var(--papel); display: grid; place-items: center; color: var(--tinta); text-decoration: none; box-shadow: 0 10px 22px -12px rgba(70,50,40,.45); cursor: pointer; }
   .redondo svg { width: 20px; height: 20px; }
   .k-portada { margin: 34px 0 18px; }
+  .k-receta { margin: 18px 0 0; background: var(--papel); border-radius: 20px; padding: 14px 16px; box-shadow: 0 18px 40px -28px rgba(70,50,40,.4); display: grid; gap: 2px; }
+  .k-receta small { font: 600 10px Montserrat, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--durazno-t); }
+  .k-receta b { font: 400 22px/1.2 Valky, Georgia, serif; overflow-wrap: anywhere; }
+  .k-receta span { font: 500 12.5px/1.45 Montserrat, sans-serif; color: #5A5856; }
+  .k-receta button { justify-self: start; margin-top: 6px; min-height: 44px; padding: 0; border: 0; background: none; color: var(--durazno-t); font: 600 11.5px Montserrat, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
   .k-portada small { display: block; font: 600 10.5px Montserrat, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--durazno-t); }
   .k-portada h1 { margin: 10px 0 12px; font: 400 clamp(34px, 8.5vw, 52px)/1.04 Valky, Georgia, serif; letter-spacing: -.01em; text-wrap: balance; }
   .k-portada p { margin: 0; max-width: 58ch; font: 400 16px/1.6 Montserrat, sans-serif; color: #5A5856; }
@@ -335,6 +347,7 @@
     <button type="button" class="redondo" id="k-volver" aria-label="Volver al Recetario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="t">Cocina · El Joule</div>
   </div>
+  <div class="k-receta" id="k-receta" aria-live="polite"><small>Estamos cocinando</small><b id="k-rec-nombre">Cocción libre</b><span id="k-rec-detalle">Elige la temperatura y el tiempo abajo.</span><button type="button" id="k-rec-volver" hidden>Volver a la receta</button></div>
   <div class="k-portada">
     <small>Cocina</small>
     <h1>El Joule</h1>
@@ -349,6 +362,7 @@
     <div class="botones">
       <button type="button" class="fuerte" id="k-emparejar">Emparejar</button>
       <button type="button" id="k-olvidar" hidden>Olvidar este Joule</button>
+      <button type="button" id="k-soltar" hidden>Soltar el Joule</button>
     </div>
     <p class="estado" id="k-msg" role="status" aria-live="polite"></p>
 
@@ -382,12 +396,12 @@
       <button type="button" class="principal" id="k-iniciar">Iniciar</button>
     </div>
 
-    <div class="sec"><h2>Si algo falla</h2><p>Copia lo que entró y salió del Joule y pégaselo a Claudio. No lleva la llave ni el número de serie.</p></div>
-    <div class="botones"><button type="button" id="k-registro">Copiar el registro</button></div>
+    <div class="sec"><h2>Si algo falla</h2><p>Manda a Claude lo que entró y salió del Joule. Se manda solo si la conexión se corta con error. No lleva la llave ni el número de serie.</p></div>
+    <div class="botones"><button type="button" id="k-registro">Mandar el registro a Claude</button></div>
     <p class="estado" id="k-reg-msg" role="status" aria-live="polite"></p>
   </div>
 </main>
-<script src="../js/alma-recetario.js?v=2026-12-12-historias"></script>
+<script src="../js/alma-recetario.js?v=2026-12-12-coccion"></script>
 <script>
 /* El Recetario arriba; «Joule» abre Ajustes del Joule y su flecha vuelve. Las favoritas van al Hub con la sesión. */
 (function () {
@@ -402,7 +416,8 @@
       .then(function (r) { return r.json(); })
       .catch(function () { return { ok: false, error: "No pude conectar con el Hub. Revisa tu internet e intenta de nuevo." }; });
   }
-  function verJoule(si) {
+  function verJoule(si, receta) {
+    if (si && window.AjustesJoule) AjustesJoule.receta(receta || null);   // qué estamos cocinando, arriba
     jl.hidden = !si; rc.hidden = si;
     document.body.classList.toggle("rc-on", !si);
     if (tema) tema.setAttribute("content", si ? "#FAF8F6" : "#0B0A09");
@@ -414,10 +429,12 @@
     nativo: NATIVA,
     joule: function (m) { m.accion = "joule"; try { webkit.messageHandlers.alma.postMessage(m); } catch (e) {} },
     hub: hub,
-    ajustes: function () { verJoule(true); },
+    ajustes: function (receta) { verJoule(true, receta); },
     volver: function () { location.href = "inicio.html"; }
   });
   document.getElementById("k-volver").onclick = function () { verJoule(false); };
+  document.getElementById("k-rec-volver").onclick = function () { verJoule(false); };
+  window.KVerJoule = verJoule;
   verJoule(location.hash === "#joule");
 })();
 </script>
@@ -430,7 +447,7 @@
   $("k-todo").hidden = false;
 
   var MIN = 20, MAX = 99, PASO_T = 0.5, PASO_M = 15;
-  var temp = 56, minutos = 60, E = {}, contesto = false, tTemp = null, tTiempo = null;
+  var temp = 56, minutos = 60, E = {}, contesto = false, tTemp = null, tTiempo = null, receta = null, tReg = null, yendo = false;
   function joule(m) { m.accion = "joule"; try { webkit.messageHandlers.alma.postMessage(m); } catch (e) {} }
   function msg(id, t, cl) { var e = $(id); e.textContent = t || ""; e.className = "estado" + (cl ? " " + cl : ""); }
   function grados(t) { var m = Math.round(t * 2) / 2; return m % 1 ? Math.floor(m) + ",5" : String(m); }
@@ -447,17 +464,54 @@
     $("k-tmenos").disabled = corre || minutos <= 0; $("k-tmas").disabled = corre || minutos >= 72 * 60;
   }
 
+  /* Arriba, qué estamos cocinando: la cocción en curso que cuida la app (E.coccion) o la receta elegida en el Recetario
+     (nombre, temperatura y tiempo); sin ninguna, «Cocción libre». */
+  function pintarReceta() {
+    var c = E.coccion && E.coccion.activa ? E.coccion : null, nom, det;
+    if (c) {
+      nom = c.receta || "Cocción libre";
+      det = (typeof c.objetivo === "number" ? grados(c.objetivo) + " °C" : "") +
+        (c.fase === "termino" ? " · ¡Lista!" : c.restanteTexto ? " · faltan " + c.restanteTexto : c.fase === "agua_lista" ? " · agua lista: mete la comida" : c.minutos > 0 ? " · " + tiempoTxt(c.minutos) : "") +
+        (c.fase === "sin_senal" ? " · sin señal, reconectando" : "");
+    } else if (receta) { nom = receta.nombre; det = grados(temp) + " °C · " + tiempoTxt(minutos); }
+    else { nom = "Cocción libre"; det = "Elige la temperatura y el tiempo abajo."; }
+    $("k-receta").firstChild.textContent = c ? "Estamos cocinando" : "Para cocinar";
+    $("k-rec-nombre").textContent = nom;
+    $("k-rec-detalle").textContent = det;
+    $("k-rec-volver").hidden = !(receta || (c && c.receta));
+  }
+  window.AjustesJoule = {
+    receta: function (r) {
+      receta = r && typeof r.nombre === "string" && r.nombre ? { nombre: r.nombre.slice(0, 60), temp: Number(r.temp), minutos: Number(r.minutos) } : null;
+      if (receta && !E.activo) {
+        if (receta.temp >= MIN && receta.temp <= MAX) temp = Math.round(receta.temp * 2) / 2;
+        if (receta.minutos >= 0 && receta.minutos <= 72 * 60) minutos = Math.round(receta.minutos);
+      }
+      pintar();
+    }
+  };
+  window.addEventListener("alma-coccion", function (ev) { if (ev.detail) { E.coccion = ev.detail; pintarReceta(); } });
+
+  /* Tras Iniciar (o «Ya metí la comida») con éxito, al inicio: la píldora de la hora sigue la cocción. Una sola salida. */
+  function alInicio() {
+    if (yendo) return; yendo = true;
+    setTimeout(function () { location.href = "inicio.html"; }, 1200);
+  }
+
   function pintar() {
     var listo = !!E.listo, chip = $("k-chip");
     $("k-nombre").textContent = E.nombre || "Joule";
-    if (E.bluetooth === false) { chip.textContent = "Sin Bluetooth"; chip.className = "no"; $("k-detalle").textContent = E.permiso === false ? "Dale permiso de Bluetooth a Alma en Ajustes del iPhone." : "Prende el Bluetooth del iPhone."; }
+    if (E.remoto) { chip.textContent = "Por el " + (E.dueno || "otro"); chip.className = "si"; $("k-detalle").textContent = (E.duenoTexto || "Lo tiene el otro aparato") + ". Lo que toques aquí se lo mando."; }
+    else if (E.bluetooth === false) { chip.textContent = "Sin Bluetooth"; chip.className = "no"; $("k-detalle").textContent = E.permiso === false ? "Dale permiso de Bluetooth a Alma en Ajustes del iPhone." : "Prende el Bluetooth del iPhone."; }
     else if (listo) { chip.textContent = "Conectado"; chip.className = "si"; $("k-detalle").textContent = E.firmware ? "Firmware " + E.firmware : "Listo para cocinar."; }
     else if (E.conectado) { chip.textContent = "Conectando"; chip.className = ""; $("k-detalle").textContent = "Hablando con el Joule…"; }
     else if (E.buscando) { chip.textContent = "Buscando"; chip.className = ""; $("k-detalle").textContent = "Buscando tu Joule cerca…"; }
+    else if (E.solte) { chip.textContent = "Lo soltaste"; chip.className = "no"; $("k-detalle").textContent = "Ahora lo puede tomar el otro aparato. Toca «Conectar otra vez» para tomarlo aquí."; }
     else { chip.textContent = "Sin conectar"; chip.className = "no"; $("k-detalle").textContent = E.guardado ? "Se reconecta solo cuando esté enchufado y cerca." : "Toca «Emparejar» para conectarlo."; }
     $("k-emparejar").hidden = listo;
     $("k-emparejar").textContent = E.guardado ? "Conectar otra vez" : "Emparejar";
-    $("k-olvidar").hidden = !E.guardado;
+    $("k-olvidar").hidden = !E.guardado || !!E.remoto;
+    $("k-soltar").hidden = !(listo && !E.remoto);
     $("k-agua").textContent = typeof E.agua === "number" ? decimal(E.agua) + " °C" : "—";
     $("k-paso").textContent = listo ? (E.pasoTexto || "—") : "—";
     $("k-queda").textContent = listo && E.restanteTexto ? E.restanteTexto : (listo && E.activo && !E.temporizador && minutos > 0 ? tiempoTxt(minutos) + " al meter la comida" : "—");
@@ -467,6 +521,7 @@
     ini.classList.toggle("parar", !!E.activo);
     $("k-comida").hidden = !(listo && E.paso === "esperando_comida");
     pintarAjustes();
+    pintarReceta();
   }
 
   window.AlmaJoule = {
@@ -489,27 +544,17 @@
         case "emparejado": msg("k-msg", e.llave ? "Emparejado." : "Listo, no hizo falta llave.", "bien"); break;
         case "desconectado": E.listo = false; E.conectado = false; pintar(); msg("k-msg", "Se desconectó. El Joule sigue cocinando solo; se reconecta cuando esté cerca."); break;
         case "error": msg("k-msg", e.mensaje || "Algo falló. Intenta de nuevo.", "mal"); break;
-        case "orden": msg("k-msg", e.mensaje || "", e.ok ? "bien" : "mal"); break;
+        case "orden":
+          msg("k-msg", e.mensaje || "", e.ok ? "bien" : "mal");
+          // «delOtro»: este aparato cumplió una orden del otro; aquí nadie tocó nada, así que no se va.
+          if (e.ok && (e.que === "iniciar" || e.que === "comida") && !e.delOtro) alInicio();
+          break;
+        case "orden_enviada": msg("k-msg", e.mensaje || "Se lo mando al otro aparato…"); break;
+        case "registro_enviado": clearTimeout(tReg); msg("k-reg-msg", e.mensaje || (e.ok ? "Listo: Claude ya tiene el registro." : "No se pudo mandar."), e.ok ? "bien" : "mal"); break;
         case "sin_conexion": msg("k-msg", "El Joule no está conectado.", "mal"); break;
       }
-    },
-    registro: function (lista) {
-      if (!lista || !lista.length) { msg("k-reg-msg", "Todavía no hay nada en el registro."); return; }
-      var txt = lista.map(function (x) { return new Date((x.t || 0) * 1000).toISOString().slice(11, 19) + " " + x.que + " " + x.texto; }).join("\n");
-      copiar(txt, lista.length);
     }
   };
-
-  function copiar(txt, n) {
-    var hecho = function () { msg("k-reg-msg", "Listo: " + n + " líneas copiadas.", "bien"); };
-    var aMano = function () {
-      var t = document.createElement("textarea"); t.value = txt; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0";
-      document.body.appendChild(t); t.select();
-      try { document.execCommand("copy"); hecho(); } catch (e) { msg("k-reg-msg", "No se pudo copiar.", "mal"); }
-      t.remove();
-    };
-    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(hecho, aMano); else aMano();
-  }
 
   function ponerTemp(t) {
     temp = Math.min(MAX, Math.max(MIN, Math.round(t * 2) / 2)); pintarAjustes();
@@ -527,22 +572,31 @@
   $("k-tmas").onclick = function () { ponerTiempo(minutos + PASO_M); };
   $("k-emparejar").onclick = function () { msg("k-msg", "Buscando tu Joule…"); joule({ que: "emparejar" }); };
   $("k-olvidar").onclick = function () { if (confirm("¿Olvidar este Joule? Para usarlo otra vez tendrás que emparejarlo.")) joule({ que: "olvidar" }); };
+  $("k-soltar").onclick = function () { if (confirm("¿Soltar el Joule? Se desconecta de este aparato para que lo tome el otro. Sigue cocinando.")) { msg("k-msg", "Soltándolo…"); joule({ que: "soltar" }); } };
   $("k-iniciar").onclick = function () {
     if (E.activo) { if (confirm("¿Parar el Joule? Deja de calentar el agua.")) { msg("k-msg", "Parando…"); joule({ que: "parar" }); } return; }
     clearTimeout(tTemp); tTemp = null; clearTimeout(tTiempo); tTiempo = null;
     msg("k-msg", "Iniciando a " + grados(temp) + " °C…");
-    joule({ que: "iniciar", temp_c: temp, minutos: minutos });
+    var m = { que: "iniciar", temp_c: temp, minutos: minutos };
+    if (receta) m.receta = receta.nombre;
+    joule(m);
   };
   $("k-comida").onclick = function () { msg("k-msg", "Avisándole al Joule…"); joule({ que: "comida" }); };
-  $("k-registro").onclick = function () { msg("k-reg-msg", "Copiando…"); joule({ que: "registro" }); };
+  $("k-registro").onclick = function () {
+    msg("k-reg-msg", "Mandándoselo a Claude…");
+    joule({ que: "mandarRegistro" });
+    clearTimeout(tReg); tReg = setTimeout(function () { msg("k-reg-msg", "No contestó. Actualiza la app de Alma (TestFlight) para mandar el registro.", "mal"); }, 20000);
+  };
 
   pintar();
   joule({ que: "estado" });
+  // Con la página a la vista, el estado se refresca solo (el del otro aparato llega por el Hub).
+  setInterval(function () { if (!document.hidden && !$("joule").hidden) joule({ que: "estado" }); }, 15000);
   setTimeout(function () { if (!contesto) { $("k-chip").textContent = "Actualiza la app"; $("k-detalle").textContent = "Actualiza la app de Alma (TestFlight) para usar el Joule."; $("k-emparejar").disabled = true; } }, 1500);
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-12-anochecer"></script>
+<script src="../js/sa-nav.js?v=2026-12-12-coccion"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

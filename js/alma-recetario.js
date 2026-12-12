@@ -472,13 +472,15 @@
     else if (e.tipo === 'desconectado') { Jn.listo = false; refrescarJ(); toast('Se desconectó el Joule. Sigue cocinando solo; se reconecta cuando esté cerca.'); }
     else if (e.tipo === 'sin_conexion') toast('El Joule no está conectado.');
   }
+  /* La receta elegida, para el encabezado de Ajustes del Joule («qué estamos cocinando») y la cocción que cuida la app. */
+  function elegida() { return { nombre: RECETA.nombre, temp: E.term, minutos: horas() * 60 }; }
   function cocinar() {
     if (o.nativo) {
-      if (!Jn.listo) { toast('Primero conecta el Joule.'); if (o.ajustes) setTimeout(o.ajustes, 600); return; }
+      if (!Jn.listo) { toast('Primero conecta el Joule.'); if (o.ajustes) setTimeout(function () { o.ajustes(elegida()); }, 600); return; }
       J.sim = false; J.obj = E.term; J.t0 = Math.min(typeof Jn.agua === 'number' ? Jn.agua : 20, E.term - 1); J.temp = typeof Jn.agua === 'number' ? Jn.agua : J.t0;
       J.total = horas() * 60; J.rest = J.total;
       J.ignora = { apagado: Date.now() + 8000 };
-      mandar({ que: 'iniciar', temp_c: E.term, minutos: horas() * 60 });
+      mandar({ que: 'iniciar', temp_c: E.term, minutos: horas() * 60, receta: RECETA.nombre });
     } else {
       J.sim = true; J.obj = E.term; J.t0 = 38; J.temp = 38; J.total = horas() * 60; J.rest = J.total;
       toast('Joule simulado: en la app de Alma esto prende tu Joule.');
@@ -559,7 +561,7 @@
     else if (a === 'fav') favCambiar();
     else if (a === 'chef') { E.chefDia = v || (CH.hoy && CH.hoy.dia) || ''; abrirDoc('chef'); }
     else if (a === 'chefCocinar') chefCocinar(v);
-    else if (a === 'ajustes') { if (o.ajustes) o.ajustes(); }
+    else if (a === 'ajustes') { if (o.ajustes) o.ajustes(E.abierto ? elegida() : null); }
     else if (a === 'volver') { if (o.volver) o.volver(); }
   }
   function circulo(k) {
@@ -582,7 +584,7 @@
     }, { passive: true });
   }
 
-  /* montar(el, { img(k) → dirección de la foto, nativo, joule(m), hub(accion, extra) → Promise, ajustes(), volver(),
+  /* montar(el, { img(k) → dirección de la foto, nativo, joule(m), hub(accion, extra) → Promise, ajustes(receta|null), volver(),
      orient: 'auto' | 'A' | 'B', cambio(estado) }) */
   function montar(el, op) {
     o = op || {}; raiz = el;
@@ -619,5 +621,5 @@
     if (si) { if (ioBib) { ioBib.disconnect(); ioBib = null; } videos(raiz).forEach(pause); return; }
     if (E.abierto) videos(doc).forEach(play); else pintarBib();
   }
-  w.Recetario = { montar: montar, joule: jouleEvento, ir: ir, orientar: orientar, quieto: quieto, estado: estadoPublico, aviso: toast, RECETA: RECETA, TERM: TERM, PASOS: PASOS, chef: function () { return CH; }, chefCorto: chefCorto, iniciales: iniciales };
+  w.Recetario = { montar: montar, joule: jouleEvento, ir: ir, orientar: orientar, quieto: quieto, estado: estadoPublico, aviso: toast, elegida: elegida, RECETA: RECETA, TERM: TERM, PASOS: PASOS, chef: function () { return CH; }, chefCorto: chefCorto, iniciales: iniciales };
 })(window);

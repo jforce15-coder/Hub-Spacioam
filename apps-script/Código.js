@@ -6034,6 +6034,7 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
   if (turno.paraJuan) out.paraJuan = true;
   if (conversar) out.conversar = true;
   if (EQ_MOSTRAR_ && (canal === 'app' || canal === 'hub')) out.equipo = EQ_MOSTRAR_;   // la página abre las esferas del equipo (js/alma-equipo.js)
+  try { const sug = sugeridaDelTurno_(adm, canal, ag, turno); if (sug) out.sugerida = sug; } catch (e) { console.error('sugeridaDelTurno_: ' + e); }   // la Pregunta sugerida: solo internos, chat de texto (sugerida.js)
   return out;
 }
 /* WhatsApp del administrador: ALMA espera OP_AGRUPAR_SEG (20 s) de silencio y responde una sola vez a todo el bloque.

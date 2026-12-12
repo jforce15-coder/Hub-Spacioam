@@ -29,7 +29,8 @@ Juan 4-dic-2026). Juan eligió en el banco cuatro fases con el sol real y que to
   «fase» (la de más abajo; la expresión y el aviso quedan encima), con los 5 colores de `ROCA.halo.fases`. El Día no lo
   tiñe. Al abrir, el halo de siempre; a los 4 s pasa a su fase en 9 s.
 - **El astro** (`ROCA.astro`, `astroPon`): en el inicio (`cfg.astro`), alrededor de Alma, como la manecilla de un reloj de
-  12 horas (arriba son las 12): de 6:00 a 18:00 un solecito (una chispa); después, la luna con su fase real, su luz
+  12 horas (arriba son las 12): de 6:00 a 18:00 un solecito (una chispa casi punto con un resplandor dorado grande: Juan, 12-dic-2026, «la figura de adentro casi
+  que solo un puntito… el halo… más grande o más intenso»; `sol`, `sol_halo`, `sol_luz`); después, la luna con su fase real, su luz
   cenicienta y un halo suave. Va dentro de la roca grande (se mueve, crece y respira con ella) pero fuera de su cuerpo; se
   ve solo con Alma quieta en el inicio. Los grados se acumulan: nunca da la vuelta de golpe. La luna ya no va en el cielo.
 

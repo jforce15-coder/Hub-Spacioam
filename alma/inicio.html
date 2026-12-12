@@ -2059,6 +2059,7 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-session.js?v=2026-10-18a"></script>
 <script src="../js/alma-client.js?v=2026-12-08-reintento"></script>
 <script src="../js/alma-voz.js?v=2026-12-05-musica"></script>
+<script src="../js/alma-cocina.js?v=2026-12-12-se-queda"></script>
 <script src="../ds/movimiento.js?v=2026-12-12-alice"></script>
 <script src="../js/sa-copia.js?v=2026-12-07-pruebasrapidas"></script>
 <script src="../js/sa-nav.js?v=2026-12-12-coccion"></script>
@@ -3406,7 +3407,10 @@ window.SAPulso = {
           setTimeout(function () { h.ended(); AlmaCompanero.ya(); }, 1400);
           return Promise.resolve({ end: function () {}, level: function () { return 0; }, sendText: function () {}, chat: function () {}, mute: function () {} });
         }
-        if (!VN.activa) { vozConfig(); nativa({ accion: "voz", que: "hablar" }); }
+        /* Alma se queda en la Cocina (js/alma-cocina.js): si la Cocina quedó abierta hace poco o la cocción sigue, Alma lo
+           sabe al abrir la llamada y puede volver ahí si Juan pregunta por la cocina (herramienta tema_cocina). */
+        var cocina = ""; try { cocina = window.AlmaCocina ? AlmaCocina.inicio() : ""; } catch (x) {}
+        if (!VN.activa) { vozConfig(); nativa(cocina ? { accion: "voz", que: "hablar", contexto: cocina } : { accion: "voz", que: "hablar" }); }
         else h.status(VN.estado === "conectando" ? "Conectando…" : "Te escucho");
         return Promise.resolve({
           end: function (auto) { VN.h = null; if (VN.fin) { clearTimeout(VN.fin.t); VN.fin = null; } if (!auto) nativa({ accion: "voz", que: "colgar" }); },   // auto: la página se cerró sola, no cuelga la llamada que sigue en la app
@@ -3474,6 +3478,7 @@ window.SAPulso = {
       try { if (window.AlmaPersonalidad) AlmaPersonalidad.evento(e); } catch (x) {}   // medidores en vivo de la llamada (#410)
       try { if (window.AlmaTarjeta) AlmaTarjeta.evento(e); } catch (x) {}   // la tarjeta de la llamada (#446 T2)
       try { if (window.AlmaGif) AlmaGif.evento(e); } catch (x) {}   // el GIF de la broma: un cuadro del tablero o el chat (js/alma-gif.js)
+      try { if (window.AlmaCocina) AlmaCocina.evento(e); } catch (x) {}   // de vuelta a la cocina (tema_cocina): la Cocina donde quedó (js/alma-cocina.js)
       if (e.tipo === "estado") {
         $("g-anillo").hidden = false; $("i-anillo").checked = !!e.modoAnillo;
         $("b-dispositivos").hidden = !e.dispositivos;

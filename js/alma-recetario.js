@@ -401,7 +401,7 @@
     pintarBib();
     if (o.cambio) o.cambio(estadoPublico());
   }
-  function estadoPublico() { return { vista: vistaBib, abierto: E.abierto, pant: E.abierto ? (E.dpant === 'paso' ? E.paso : E.dpant) : 'biblioteca', term: E.term, joule: J.st, fav: esFav() }; }
+  function estadoPublico() { return { vista: vistaBib, abierto: E.abierto, pant: E.abierto ? (E.dpant === 'paso' ? E.paso : E.dpant) : 'biblioteca', term: E.term, joule: J.st, fav: esFav(), dia: E.abierto && E.dpant === 'chef' ? E.chefDia : '' }; }
 
   /* El término cambió: lo de alrededor se actualiza sin volver a pintar (en B el video sigue en su lugar). */
   function refrescarTerm() {
@@ -610,8 +610,11 @@
     favCargar();
     chefCargar();
   }
-  /* Para el banco de prueba y para Cocina: ir a una pantalla (ir('chef', dia) abre la ficha de ese día), forzar la vista, pausar todo. */
-  function ir(k, dia) {
+  /* Para el banco de prueba y para Cocina: ir a una pantalla (ir('chef', dia) abre la ficha de ese día), forzar la vista, pausar todo.
+     op.term: el término con que quedó (volver donde quedó la Cocina, js/alma-cocina.js); uno que no es de la receta no cambia nada. */
+  function ir(k, dia, op) {
+    /* la rueda del término ya pintada se suelta y se pinta otra vez con el nuevo (si no, su scroll lo devolvía al de antes) */
+    if (op && op.term !== E.term && TERM.some(function (x) { return x.c === op.term; })) { E.term = op.term; pintarBib(); }
     if (k === 'biblioteca') cerrarDoc(); else if (k === 'portada') abrirDoc();
     else if (k === 'chef') { var c = chefDe(dia); if (c) { E.chefDia = c.dia; abrirDoc('chef'); } }
     else abrirDoc(Number(k));

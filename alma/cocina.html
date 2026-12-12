@@ -23,7 +23,11 @@
      Un Joule, dos aparatos: el Joule acepta una sola conexión; si la tiene el otro aparato, aquí se ve su estado («Conectado
      por el iPhone») y lo que se toca va como orden por el Hub. «Soltar el Joule» se lo deja al otro.
      Fuera de la app solo dice que el Joule se controla desde la app de Alma. Mismos estilos que Ajustes → Casa
-     (alma/casa.html); el diseño grande viene después, con prototipos. -->
+     (alma/casa.html); el diseño grande viene después, con prototipos.
+     Alma se queda en la Cocina (Juan, 12-dic-2026; js/alma-cocina.js, specs/2026-12-12-cocina-alma-se-queda): en la app, un
+     toque a la roca abre a Alma aquí mismo, sobre lo que se ve o la cocción (dos toques: al inicio). Si Juan cambia de tema
+     la app se va al inicio; si vuelve a la cocina, regresa aquí con cocina.html#volver y restaurar() deja la pantalla donde
+     quedó (receta, escena, término o Ajustes del Joule). Solo usa la API pública del Recetario: sirve a cualquier diseño. -->
 <style>
   :root { color-scheme: light; --tinta: #3E3F3F; --suave: #8A8580; --tenue: #A39B93; --linea: rgba(62,63,63,.12); --crema: #FAF8F6; --papel: #fff;
     --durazno: #E9826A; --durazno-t: #B5624E; --arena: #F3EFEA; --rojo: #B54D36; --ease: cubic-bezier(.22,.61,.36,1); }
@@ -401,7 +405,8 @@
     <p class="estado" id="k-reg-msg" role="status" aria-live="polite"></p>
   </div>
 </main>
-<script src="../js/alma-recetario.js?v=2026-12-12-coccion"></script>
+<script src="../js/alma-recetario.js?v=2026-12-12-se-queda"></script>
+<script src="../js/alma-cocina.js?v=2026-12-12-se-queda"></script>
 <script>
 /* El Recetario arriba; «Joule» abre Ajustes del Joule y su flecha vuelve. Las favoritas van al Hub con la sesión. */
 (function () {
@@ -416,13 +421,37 @@
       .then(function (r) { return r.json(); })
       .catch(function () { return { ok: false, error: "No pude conectar con el Hub. Revisa tu internet e intenta de nuevo." }; });
   }
+  var recJoule = null;   // la receta con que se abrió Ajustes del Joule (para dónde quedó)
   function verJoule(si, receta) {
     if (si && window.AjustesJoule) AjustesJoule.receta(receta || null);   // qué estamos cocinando, arriba
+    if (si) recJoule = receta && receta.nombre ? receta.nombre : null;
     jl.hidden = !si; rc.hidden = si;
     document.body.classList.toggle("rc-on", !si);
     if (tema) tema.setAttribute("content", si ? "#FAF8F6" : "#0B0A09");
     Recetario.quieto(si);
     if (si) window.scrollTo(0, 0);
+    contar();
+  }
+  /* Dónde está la Cocina ahora, en palabras del Recetario (su API pública: estado, RECETA, PASOS, TERM). */
+  function dondeAhora() {
+    if (!jl.hidden) return { pagina: "joule", receta: recJoule };
+    var s = Recetario.estado(), P = Recetario.PASOS || [], n = typeof s.pant === "number" ? s.pant : 0;
+    var t = (Recetario.TERM || []).filter(function (x) { return x.c === s.term; })[0];
+    return { pagina: "recetario", pant: s.pant, term: s.term, dia: s.dia, receta: Recetario.RECETA && Recetario.RECETA.nombre,
+      paso: n && P[n] ? P[n].t : "", de: P.length - 1, termino: t ? t.n : "" };
+  }
+  function contar(ya) { if (window.AlmaCocina) AlmaCocina.contar(dondeAhora(), ya); }
+  /* Volver donde quedó (cocina.html#volver, lo abre AlmaCocina.tema): la única que restaura la pantalla. El Chef del día
+     llega del Hub un poco después: si su ficha todavía no está, se reintenta unas veces. */
+  function restaurar(o) {
+    if (!o) return;
+    if (o.pagina === "joule") { verJoule(true, o.receta ? Recetario.elegida() : null); return; }
+    verJoule(false);
+    var n = 0;
+    (function ve() {
+      Recetario.ir(String(o.pant), o.dia, { term: o.term });
+      if (o.pant === "chef" && Recetario.estado().pant !== "chef" && ++n < 6) setTimeout(ve, 800);
+    })();
   }
   Recetario.montar(rc, {
     img: function (k) { return "../assets/recetario/" + k + ".jpg"; },
@@ -430,12 +459,34 @@
     joule: function (m) { m.accion = "joule"; try { webkit.messageHandlers.alma.postMessage(m); } catch (e) {} },
     hub: hub,
     ajustes: function (receta) { verJoule(true, receta); },
-    volver: function () { location.href = "inicio.html"; }
+    volver: function () { location.href = "inicio.html"; },
+    cambio: function () { contar(); }   // cada pantalla nueva del Recetario: dónde quedó
   });
   document.getElementById("k-volver").onclick = function () { verJoule(false); };
   document.getElementById("k-rec-volver").onclick = function () { verJoule(false); };
   window.KVerJoule = verJoule;
-  verJoule(location.hash === "#joule");
+  var volviendo = location.hash === "#volver";
+  if (volviendo) {
+    try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+    var c = window.AlmaCoccion && AlmaCoccion.estado ? AlmaCoccion.estado() : null;
+    restaurar(window.AlmaCocina && AlmaCocina.donde(c));
+    if (!window.AlmaCocina || !AlmaCocina.donde(c)) verJoule(false);
+  } else verJoule(location.hash === "#joule");
+  if (volviendo) contar(true);   // la llamada sigue abierta: Alma sabe que volvió aquí y su pantalla se baja
+  window.addEventListener("alma-coccion", function () { contar(); });
+  /* La roca (app de Alma): un toque, Alma aquí sobre lo que se ve; dos o más, al inicio. Lo que cuenta la llamada
+     (AlmaVoz.evento): si sigue abierta, el cambio de tema y la voz de Alma mueve la roca. Fuera de la app, lo de antes. */
+  window.KToques = !!(window.AlmaCocina && window.webkit && webkit.messageHandlers && webkit.messageHandlers.alma) && function (n) {
+    if (n === 1 && AlmaCocina.hablar(dondeAhora())) return;
+    location.href = "inicio.html";
+  };
+  function vozEvento(e) {
+    if (!e || !window.AlmaCocina) return;
+    AlmaCocina.evento(e);
+    if (e.tipo === "nivel" && e.alma && window.AlmaVozFuera) AlmaVozFuera(e.v);
+    else if (e.tipo === "error" && e.mensaje) Recetario.aviso(e.mensaje);
+  }
+  window.AlmaVoz = { evento: vozEvento };
 })();
 </script>
 <script>
@@ -597,6 +648,6 @@
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
 <script src="../js/sa-nav.js?v=2026-12-12-coccion"></script>
-<script>SANav.pagina();</script>
+<script>SANav.pagina(window.KToques ? { alToques: window.KToques } : undefined);</script>
 </body>
 </html>

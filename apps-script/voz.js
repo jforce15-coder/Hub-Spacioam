@@ -599,7 +599,7 @@ function vozDefHerramientas_(base) {
        («¿algo más?») mientras el Hub lo manda por detrás. */
     if (t.name === 'enviar_confirmado') { t.tool_call_sound = null; t.tool_call_sound_behavior = 'auto'; t.execution_mode = 'async'; t.pre_tool_speech = 'off'; }
     return t;
-  }).concat([vozMostrarEnChat_(), vozNivelWeebo_(), vozMostrarGif_(), vozMostrarTarjetaClub_(), vozHablarConClaudio_(), vozPasarAMaricarmen_()], vozManosHerramientas_(), vozAnilloHerramientas_()).concat(vozGuiaHerramientas_());   // manos.js: Manos de Alma (navegador) y Atajos de iOS · claudio.js: pasar a Claudio · anillo.js: el anillo QRing · guia.js: la Guía de camino
+  }).concat([vozMostrarEnChat_(), vozNivelWeebo_(), vozMostrarGif_(), vozMostrarTarjetaClub_(), vozTemaCocina_(), vozHablarConClaudio_(), vozPasarAMaricarmen_()], vozManosHerramientas_(), vozAnilloHerramientas_()).concat(vozGuiaHerramientas_());   // manos.js: Manos de Alma (navegador) y Atajos de iOS · claudio.js: pasar a Claudio · anillo.js: el anillo QRing · guia.js: la Guía de camino
 }
 /* «Mostrar en el chat» (#381): herramienta de CLIENTE (la ejecuta la app, no el Hub; sin URL ni llave). Cuando la respuesta
    trae muchos datos, Alma la pone en pantalla: la app de iPhone abre el chat con ese contenido y la llamada sigue; al
@@ -646,6 +646,19 @@ function vozMostrarTarjetaClub_() {
     description: 'Pone en la pantalla del iPhone una tarjeta de club de compra o de cliente frecuente (supermercado, farmacia, tienda) o un boleto (avión, tren, concierto, evento) para enseñarlo en la caja, el aeropuerto o la entrada, cuando la persona lo pide («enséñame mi tarjeta de La Torre», «mi boleto de avión», «la entrada del concierto»). Solo si la FICHA DE QUIEN LLAMA dice «ESTÁS EN LA APP DE ALMA». Llámala sin anunciarla. Di en una frase solo lo que responda; nunca leas el número en voz alta. Si responde que hay varias o que no está, pregunta cuál o di cuáles tiene, en una frase.',
     parameters: { type: 'object', required: ['club'], properties: {
       club: { type: 'string', description: 'Lo que pidió, como lo dijo: el nombre del club o del boleto («La Torre», «Vuelo a Madrid»), o el tipo si no dijo nombre («boleto de avión», «concierto»); vacío si no dijo cuál.' } } },
+    pre_tool_speech: 'off', force_pre_tool_speech: false, disable_interruptions: false };
+}
+/* Alma se queda en la Cocina (Juan, 12-dic-2026; js/alma-cocina.js, specs/2026-12-12-cocina-alma-se-queda): herramienta de
+   CLIENTE con la que Alma dice, en silencio, si Juan sigue con la cocina o cambió de tema. Así el cambio de tema se detecta
+   en el mismo turno, sin otra llamada al modelo. La app (alma-app VozNativa.swift · CocinaReglas.swift) la pasa a la página
+   y la página decide: otro tema en la Cocina → el inicio; de vuelta a la cocina → la Cocina donde quedó. Las reglas de
+   cuándo llamarla llegan como contexto de la llamada (avisos «COCINA» y «COCINA EN PAUSA»), no en el prompt. No espera
+   respuesta: no hace hablar a Alma. */
+function vozTemaCocina_() {
+  return { type: 'client', name: 'tema_cocina', expects_response: false, response_timeout_secs: 1,
+    description: 'Solo en la app de Alma y solo si te llegó el aviso «COCINA» o «COCINA EN PAUSA». Dice si Juan habla de la cocina (la receta, el paso, el término, el Joule o lo que cocina): cocina=false cuando cambia a otro tema (la app se va al inicio); cocina=true cuando vuelve a la cocina (la app regresa a la pantalla donde quedó). Una vez por cambio, en silencio: no digas nada antes ni después, ni su nombre.',
+    parameters: { type: 'object', required: ['cocina'], properties: {
+      cocina: { type: 'boolean', description: 'true si habla de la cocina; false si cambió a otro tema.' } } },
     pre_tool_speech: 'off', force_pre_tool_speech: false, disable_interruptions: false };
 }
 /* Herramientas del agente que no define el Hub (las hizo otra persona en ElevenLabs, p. ej. hospitable_router en n8n):

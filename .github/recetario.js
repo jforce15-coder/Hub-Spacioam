@@ -9,7 +9,11 @@
         con foto, y cada foto existe en assets/recetario/; nada de ChefSteps en textos, fotos ni videos;
      4. EL JOULE: «Cocinar con el Joule» usa el mismo puente que Ajustes del Joule (accion "joule": iniciar con temp_c y
         minutos, comida, parar) y AlmaJoule.evento le pasa cada evento al Recetario; sin la app se simula y lo dice;
-     5. EL GLOSARIO tiene «Recetario» y «Término».
+     5. EL GLOSARIO tiene «Recetario», «Término» y «Foto final»;
+     6. LA PORTADA ES LA FOTO FINAL (Juan, 12-dic-2026; Decisión 043): la da solo fotoFinal() (la foto del último paso) y
+        toda portada (tarjeta, círculo, portada de A, historia de B, documental C) se pinta con portada(); ninguna pide
+        img(), vid(), un poster ni un mapa de fotos por su cuenta; sin foto final, el dibujo de su categoría (y se anota);
+        el Chef del día solo lee foto_final con chefFinal().
    node .github/recetario.js apps-script */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const RAIZ = path.join(__dirname, '..'), DIR = path.join(RAIZ, process.argv[2] || 'apps-script');
@@ -74,7 +78,34 @@ ok((JS.match(/setInterval\(/g) || []).length === 1 && /reloj\(false\)/.test(cuer
 ok(/verJoule\(location\.hash === "#joule"\)/.test(PAG) && /id="k-volver"/.test(PAG), '4 · «Joule» abre Ajustes del Joule (cocina.html#joule directo) y su flecha vuelve al Recetario');
 
 /* 5 · El glosario */
-ok(/^\| \*\*Recetario\*\* \|/m.test(GLO) && /^\| \*\*Término\*\* \|/m.test(GLO), '5 · el glosario tiene «Recetario» y «Término»');
+ok(/^\| \*\*Recetario\*\* \|/m.test(GLO) && /^\| \*\*Término\*\* \|/m.test(GLO) && /^\| \*\*Foto final\*\* \|/m.test(GLO), '5 · el glosario tiene «Recetario», «Término» y «Foto final»');
+
+/* 6 · La portada es la foto final (Juan, 12-dic-2026: «La foto de portada de cada receta tiene que ser la foto final: esa
+   última foto que muestra el producto o el platillo»). Decisión 043 (docs/decisiones/043-portada-foto-final.md). */
+const USA = 'píntala con portada(RECETA) (o portada(RECETA, \'foto\')): da la foto final, la del último paso (fotoFinal)';
+const sinCom = t => t.replace(/\/\*[\s\S]*?\*\//g, '');
+const ult = R.PASOS[R.PASOS.length - 1], posterDe = k => ((JS.match(new RegExp('\\b' + k + ": \\{[^}]*poster: '(\\w+)'")) || [])[1] || '');
+const esperada = ult.img || posterDe(ult.clip);
+ok(typeof R.fotoFinal === 'function' && R.fotoFinal(R.RECETA) === esperada && esperada && fs.existsSync(path.join(RAIZ, 'assets', 'recetario', esperada + '.jpg')), '6 · la foto final de «' + R.RECETA.nombre + '» es la del último paso («' + ult.t + '»: ' + esperada + '.jpg) y existe', 'fotoFinal(r) lee solo el último paso: su img o la portada (poster) de su clip');
+ok(R.RECETA.pasos === R.PASOS, '6 · la receta lleva sus pasos (RECETA.pasos): de ahí sale su foto final');
+ok(R.fotoFinal({ k: 'pollo', pasos: [{ img: 'f1' }, { img: 'f4' }, { t: 'Servir' }] }) === '' && /<svg/.test(R.portada({ k: 'pollo', pasos: [{ img: 'f4' }, { t: 'Servir' }] })) && !/<img/.test(R.portada({ k: 'pollo', pasos: [{ img: 'f4' }, { t: 'Servir' }] })), '6 · sin foto en el último paso, la portada es el dibujo de su categoría: nunca la foto de un paso a medias', 'no busques hacia atrás: agrégale a la receta su último paso con la foto del platillo');
+ok(R.fotoFinal({ pasos: [{ img: 'f1' }, { img: 'f4' }] }) === 'f4' && /src="[^"]*"/.test(R.portada({ pasos: [{ img: 'f1' }, { img: 'f4' }] })), '6 · con foto en el último paso, esa es la portada');
+const SFF = R.sinFotoFinal();
+ok(Array.isArray(SFF), '6 · recetas sin foto final (se ven con su dibujo): ' + (SFF.length ? SFF.join(', ') : 'ninguna'));
+const PORTADAS = ['tarj', 'tarjDestacada', 'miniatura', 'bibA', 'bibB', 'docPortada'];
+PORTADAS.forEach(f => {
+  const b = sinCom(cuerpo(JS, f));
+  const malo = b.match(/\bimg\(|\bvid\(|\bfoto\(|\bmedia\(|CLIPS\[|poster|<img|FOTO_CIRC|foto_url/);
+  ok(b && /portada\(RECETA[,)]/.test(b) && !malo, '6 · ' + f + '() pinta su portada con portada(RECETA)' + (malo ? ' (pide «' + malo[0] + '» por su cuenta)' : ''), USA);
+});
+const CI = sinCom(cuerpo(JS, 'circulos')), imgsCI = CI.split('<img').slice(1);
+ok(/miniatura\(/.test(CI) && !/\bimg\(|\bvid\(|CLIPS\[|poster|foto_url/.test(CI) && imgsCI.every(x => /^[^>]{0,40}chefFinal\(/.test(x)), '6 · los círculos: la receta por miniatura() → portada(); el chef, solo con chefFinal()', USA + '; el chef, chefFinal(c)');
+const PO = sinCom(cuerpo(JS, 'portada')), FF = sinCom(cuerpo(JS, 'fotoFinal'));
+ok(/var k = fotoFinal\(r\)/.test(PO) && (PO.match(/\bimg\(/g) || []).length === 1 && /l\[l\.length - 1\]/.test(FF) && !/for \(|while \(|\.filter\(|\.reverse\(/.test(FF), '6 · portada() solo usa fotoFinal(), y fotoFinal() mira solo el último paso (no busca hacia atrás)');
+const codigo = sinCom(JS);
+ok(!/FOTO_CIRC|foto_url/.test(codigo) && !/img\('(p5[268]|p60|f[1-4]|pbolsa|psellar)'\)/.test(codigo), '6 · ninguna foto de portada escrita a mano en la página (ni mapa de fotos por círculo, ni foto_url)', USA);
+const enFinal = (cuerpo(JS, 'chefFinal').match(/foto_final/g) || []).length;
+ok(enFinal > 0 && (codigo.match(/foto_final/g) || []).length === enFinal && /chefFinal\(c\)/.test(cuerpo(JS, 'chefPortada')) && /chefPortada\(c\)/.test(cuerpo(JS, 'portadaChef')) && /chefFinal\(u\)/.test(cuerpo(JS, 'tarjChef')), '6 · el Chef del día: solo chefFinal() lee foto_final, y su portada, su tarjeta y su círculo la usan', 'lee la foto del chef con chefFinal(c)');
 
 if (fallo) process.exit(1);
 console.log('Recetario OK');

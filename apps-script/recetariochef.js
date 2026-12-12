@@ -7,7 +7,7 @@
        { action: 'recetario_chef_siguiente', dia? }  → { ok, dia, chef: { orden, id, nombre, restaurante, ciudad }, ya_guardado,
                                                        guardado?, pedidos: [{ dia, chef }] }  (pedidos = «Cocinar esta» sin atender)
        { action: 'recetario_chef_guardar', dia, chef, restaurante?, ciudad?, historia, receta: { titulo?, ingredientes, pasos,
-         temp_c?, minutos? }, fuente: { nombre, url }, clip_url?, clip_estado, revision?, foto_url?, pedido_atendido?,
+         temp_c?, minutos? }, fuente: { nombre, url }, clip_url?, clip_estado, revision?, foto_final?, pedido_atendido?,
          fuera_de_turno? } → { ok, dia, chef_id }   (si el día ya existe, lo que mandas se junta con lo guardado)
      App (hubApi_, con la sesión):
        { action: 'recetarioChef', dia }         → { ok, hoy, ultimos: [hasta 7] }  (hoy = el de ese día o el último antes)
@@ -17,6 +17,9 @@
        fuera_de_turno: true (p. ej. si el restaurante cerró);
      · un clip solo se muestra «aceptado», y «aceptado» exige la revisión de fotogramas completa y toda en sí
        (revision = lo que devuelve veredicto() de tools/recetario-clip.js);
+     · la única foto es foto_final: la del platillo terminado, la última de la receta, que la app usa de portada
+       (Juan, 12-dic-2026; Decisión 043 (docs/decisiones/043-portada-foto-final.md)); foto_url ya no existe y se niega con el
+       porqué, para que nadie mande la foto de un paso a medias como portada;
      · nada de esto va al repo (público): cada día vive en la Propiedad del script RECETARIO_CHEF:<dia> (hasta 8 500
        letras) y se guardan solo los últimos 8 días.
    UNA función lee (rctChefLeer_) y UNA escribe (rctChefEscribir_). Revisión: .github/recetario-chef.js. */
@@ -136,7 +139,7 @@ function rctChefTurno_(dia) {
 function rctChefPublico_(o) {
   if (!o) return null;
   return { dia: o.dia, chef_id: o.chef_id, chef: o.chef, restaurante: o.restaurante, ciudad: o.ciudad, historia: o.historia, receta: o.receta,
-    fuente: o.fuente, clip_estado: o.clip_estado, clip_url: o.clip_estado === 'aceptado' ? o.clip_url : '', foto_url: o.foto_url || '', color: o.color, pedido_clips: !!o.pedido_clips };
+    fuente: o.fuente, clip_estado: o.clip_estado, clip_url: o.clip_estado === 'aceptado' ? o.clip_url : '', foto_final: o.foto_final || '', color: o.color, pedido_clips: !!o.pedido_clips };
 }
 
 /* ── Validar lo que manda la tarea diaria ── */
@@ -161,8 +164,9 @@ function rctChefRevisionOk_(r) {
   return '';
 }
 function rctChefLimpio_(b, ya) {
+  if (b.foto_url !== undefined) return { error: 'foto_url ya no existe: manda foto_final, la foto del platillo terminado (la última de la receta, la que va de portada). Nunca la de un paso a medias.' };
   var o = ya ? JSON.parse(JSON.stringify(ya)) : {}, k;
-  ['chef', 'restaurante', 'ciudad', 'historia', 'receta', 'fuente', 'clip_url', 'clip_estado', 'revision', 'foto_url'].forEach(function (c) { if (b[c] !== undefined) o[c] = b[c]; });
+  ['chef', 'restaurante', 'ciudad', 'historia', 'receta', 'fuente', 'clip_url', 'clip_estado', 'revision', 'foto_final'].forEach(function (c) { if (b[c] !== undefined) o[c] = b[c]; });
   var ch = rctChefDe_(o.chef_id && b.chef === undefined ? o.chef_id : o.chef);
   if (ch && ya && ch.id !== ya.chef_id) { if (b.restaurante === undefined) delete o.restaurante; if (b.ciudad === undefined) delete o.ciudad; }   // otro chef: sus datos, no los del anterior
   if (!ch) return { error: 'Ese chef no está en la rotación (docs/recetario-chefs.json): ' + rctChefTxt_(b.chef, 60) + '.' };
@@ -192,7 +196,7 @@ function rctChefLimpio_(b, ya) {
   else if (!o.clip_url) return { error: 'Con clip_estado «' + o.clip_estado + '» va clip_url (https).' };
   if (o.clip_estado === 'aceptado') { var mal = rctChefRevisionOk_(o.revision); if (mal) return { error: mal }; o.revision = { estado: 'aceptado', marcas: o.revision.marcas }; }
   else if (o.clip_estado === 'por_revisar') delete o.revision;
-  o.foto_url = rctChefUrl_(o.foto_url);
+  o.foto_final = rctChefUrl_(o.foto_final);
   o.color = RCT_CHEF_COLORES_[(ch.orden - 1) % RCT_CHEF_COLORES_.length];
   for (k in o) if (o[k] === undefined) delete o[k];
   return { o: o };

@@ -269,6 +269,23 @@
   .rc .nodo.on { color: var(--tin); }
   .rc .nodo.on i { background: var(--ambar); color: #24170A; box-shadow: none; }
   .rc .nodo.vid i { box-shadow: inset 0 0 0 1px var(--ambar); }
+  /* Juan, 12-dic-2026: «en el iPad es tan pequeño que apenas si se ve… y en el iPhone tampoco». La línea de escenas se lee
+     de un vistazo: nombres de 11 px como mínimo en el teléfono y escena y nombre grandes en el iPad. */
+  .rc .linea { padding-top: 10px; padding-bottom: 14px; }
+  .rc .linea::before { top: 25px; }
+  /* En el teléfono caben las 8 escenas sin deslizar: solo números, y el nombre de la escena en la que estás. */
+  .rc .linea .filaH { overflow: visible; }
+  .rc .nodo { flex: 1 1 0; min-width: 0; gap: 6px; font-size: 0; line-height: 1.2; white-space: nowrap; min-height: 56px; }
+  .rc .nodo i { width: 32px; height: 32px; font-size: .9rem; flex: none; }
+  .rc .nodo.on { font-size: .78rem; font-weight: 600; }
+  @media (min-width: 700px) {
+    .rc .linea { padding-top: 16px; padding-bottom: 22px; }
+    .rc .linea::before { top: 39px; left: 48px; right: 48px; height: 2px; }
+    .rc .linea .filaH { padding: 0 16px; gap: 4px; }
+    .rc .nodo { gap: 8px; font-size: .9rem; font-weight: 500; min-height: 76px; }
+    .rc .nodo.on { font-size: .95rem; }
+    .rc .nodo i { width: 46px; height: 46px; font-size: 1.2rem; }
+  }
   .rc .mosaico { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 3px; padding-top: calc(var(--st) + 4px); }
   .rc .tile { position: relative; overflow: hidden; text-align: left; }
   .rc .tile img, .rc .tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }

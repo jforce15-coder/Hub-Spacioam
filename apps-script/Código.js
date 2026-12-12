@@ -3535,6 +3535,7 @@ function aprender() {
   try { libroImportarSiToca_(); } catch (e) { console.error('libroImportarSiToca_: ' + e); }
   try { repRecurrentesSiToca_(); } catch (e) { console.error('repRecurrentesSiToca_: ' + e); }
   try { ropSiToca_(); } catch (e) { console.error('ropSiToca_: ' + e); }   // Reporte de la operación: a las 7 programa su armado aparte (reporteoperacion.js)   // reportes recurrentes: el que toca, a la cola de Alma (reportes.js)
+  try { rddSiToca_(); } catch (e) { console.error('rddSiToca_: ' + e); }   // Reporte del día (gasto + llamadas): a las 7 programa su armado aparte (reportedia.js)
   try { pagLimpiar_(); } catch (e) { console.error('pagLimpiar_: ' + e); }   // páginas explicativas: se borran a los 7 días (paginaexplicativa.js)   // Libro de transacciones: lo de Mi, una vez al mes desde el 11 (libro.js)
   try { rutinaHora_(); } catch (e) { console.error('rutinaHora_: ' + e); }   // pendientes y promesas sin humano: resolver sola al menos el 60 % (rutinahora.js, #545)
   try { momentosPasada_(); } catch (e) { console.error('momentosPasada_: ' + e); }   // momentos de la conversación: de 7 a 22, solo lo que cambió, con tope diario (momentos.js, #1102 T4)
@@ -6333,6 +6334,7 @@ function dsBotApi_(body) {
       case 'libro_importar': return json_(libroImportarMi_());   // del reporte del mes de Mi, sin duplicar (libro.js)
       case 'escritura_clara': return json_(escrituraClaraRobot_(body));   // la cuenta del día o la prueba de un texto, sin mandar nada (escrituraclara.js)
       case 'reporte_operacion': return json_(ropRobot_(body));   // Reporte de la operación ya: { dia } o { mes }; { ver } solo los números (reporteoperacion.js)
+      case 'reporte_dia': return json_(rddRobot_(body));   // Reporte del día: {} lo guardado (ayer, mes, 14 días); { dia, ver } sin guardar; { desde, hasta } lo vuelve a armar; { mes } (reportedia.js)
       case 'recetario_chef_siguiente': return json_(rctChefSiguienteRobot_(body));   // la tarea diaria: qué chef toca y qué «Cocinar esta» faltan (recetariochef.js)
       case 'recetario_chef_guardar': return json_(rctChefGuardarRobot_(body));       // { dia, chef, historia, receta, fuente, clip_url?, clip_estado, revision? } → el Chef del día, privado
       case 'reporte_guardar': return json_(reportesRobot_(body));   // una sesión de Claude deja un reporte armado en Centro de mando › Reportes; { lista } o { borrar } (reportes.js)

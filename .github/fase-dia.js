@@ -1,11 +1,11 @@
 /* LA FASE DEL DÍA (Juan, 11-dic-2026, banco «Menú único y cielo por hora»: amanecer, día, atardecer y noche con el sol real
    del lugar; el cielo, el vidrio, el brillo de Alma y el astro van con ella). Decisión 035 (docs/decisiones/035-fase-del-dia.md)
    Y el anochecer (Juan, 12-dic-2026, sus fotos del cielo a las 6 p.m.): la segunda mitad del atardecer es una quinta fase, de
-   la puesta a 30 min después. Decisión 041 (docs/decisiones/041-anochecer.md)
+   la puesta a 45 min después. Decisión 041 (docs/decisiones/041-anochecer.md)
    Sin navegador, en segundos:
    1. Una sola función decide la fase: faseDia() en js/sa-nav.js (SAVidrio.fase). Se prueba corriéndola con un sol de
       mentira: amanecer los primeros 30 min desde que sale el sol, día, atardecer de 20 min antes de la puesta hasta la
-      puesta, anochecer de la puesta a 30 min después, noche; en cada borde un paso de 12 min (k de 0 a 1); sin AlmaFondo,
+      puesta, anochecer de la puesta a 45 min después, noche; en cada borde un paso de 12 min (k de 0 a 1); sin AlmaFondo,
       la hora del aparato; nunca el ancho. ?vidrio= acepta las cinco fases (y «basico»).
    2. Nadie más la decide: js/alma-fondo.js (el cielo) y el brillo de Alma (haloFase) la leen de SAVidrio.fase; nadie más
       compara la hora con la puesta o el amanecer para elegir fase.
@@ -52,7 +52,8 @@ function revisarFuncion(nav) {
     [U(16, 20), true, 'atardecer', '10 min antes de la puesta, atardecer'],
     [U(16, 40), true, 'anochecer', '10 min después de la puesta, anochecer'],
     [U(16, 55), true, 'anochecer', '25 min después de la puesta, anochecer (la foto de Juan a las 6 p.m.)'],
-    [U(17, 10), true, 'noche', '40 min después de la puesta, noche'],
+    [U(17, 25), true, 'noche', '55 min después de la puesta, noche'],
+    [U(17, 5), true, 'anochecer', '35 min después de la puesta, anochecer (las 6 p.m. de lleno)'],
     [U(12, 0), false, 'dia', 'sin AlmaFondo, la hora del aparato (12:00 es día)'],
     [U(22, 0), false, 'noche', 'sin AlmaFondo, la hora del aparato (22:00 es noche)']
   ];
@@ -65,9 +66,9 @@ function revisarFuncion(nav) {
     if (!(m.de === 'dia' && m.a === 'atardecer' && Math.abs(m.k - .5) < .02)) err.push('faseDia(): en el borde del atardecer el paso va de día a atardecer, a la mitad (k ≈ 0,5); salió ' + JSON.stringify(m));
     if (!(c.k > 0 && c.k < .2)) err.push('faseDia(): 5 min antes del borde el paso apenas empieza (0 < k < 0,2); salió k = ' + c.k);
     if (!(l.de === l.a && l.k === 0)) err.push('faseDia(): lejos de los bordes no hay paso (de = a, k = 0)');
-    const p = correr(blq, U(16, 30), true), n = correr(blq, U(17, 0), true);   // la puesta (16:30) y el fin del anochecer (17:00)
+    const p = correr(blq, U(16, 30), true), n = correr(blq, U(17, 15), true);   // la puesta (16:30) y el fin del anochecer (17:15)
     if (!(p.de === 'atardecer' && p.a === 'anochecer' && Math.abs(p.k - .5) < .02)) err.push('faseDia(): en la puesta el paso va de atardecer a anochecer, a la mitad (k ≈ 0,5); salió ' + JSON.stringify(p));
-    if (!(n.de === 'anochecer' && n.a === 'noche' && Math.abs(n.k - .5) < .02)) err.push('faseDia(): 30 min después de la puesta el paso va de anochecer a noche, a la mitad (k ≈ 0,5); salió ' + JSON.stringify(n));
+    if (!(n.de === 'anochecer' && n.a === 'noche' && Math.abs(n.k - .5) < .02)) err.push('faseDia(): 45 min después de la puesta el paso va de anochecer a noche, a la mitad (k ≈ 0,5); salió ' + JSON.stringify(n));
   } catch (e) { err.push('faseDia(): ' + e.message); }
   return err;
 }
@@ -108,7 +109,7 @@ if (PRUEBA) {
   ok(!revisarFuncion(nav).length, 'prueba · la función de verdad pasa');
   ok(revisarFuncion(nav.replace('function faseDia(ms) {', 'function faseDia(ms) { if (w.innerWidth > 900) return { fase: "dia", de: "dia", a: "dia", k: 0 };')).some((e) => /ancho/.test(e)), 'prueba · decidir la fase por el ancho falla');
   ok(revisarFuncion(nav.replace('amanecer_min: 30', 'amanecer_min: 5')).some((e) => /amanecer/.test(e)), 'prueba · un amanecer de otra duración falla');
-  ok(revisarFuncion(nav.replace('anochecer_min: 30', 'anochecer_min: 10')).some((e) => /anochecer/.test(e)), 'prueba · un anochecer de otra duración falla');
+  ok(revisarFuncion(nav.replace('anochecer_min: 45', 'anochecer_min: 10')).some((e) => /anochecer/.test(e)), 'prueba · un anochecer de otra duración falla');
   ok(revisarFuncion(nav.replace('[pu, "atardecer", "anochecer"], ', '')).some((e) => /anochecer/.test(e)), 'prueba · volver a un atardecer de 50 min sin anochecer falla');
   ok(revisarFuncion(nav.replace('atardecer|anochecer|noche|basico)$/', 'atardecer|noche|basico)$/')).some((e) => /MODOS/.test(e)), 'prueba · ?vidrio=anochecer sin MODOS falla');
   ok(revisarVidrio(nav.replace(':root[data-vidrio=anochecer]{--vid-barra:', ':root[data-vidrio=otro]{--vid-barra:'), ini).length > 0, 'prueba · el anochecer sin su vidrio falla');

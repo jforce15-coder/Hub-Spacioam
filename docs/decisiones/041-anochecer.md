@@ -11,8 +11,8 @@ En Guatemala, en diciembre, las 6 p.m. caen unos 25 min después de la puesta: l
 
 ## Decisión
 - Amplía la Decisión 035 (que sigue vigente): **cinco fases**. Amanecer (30 min desde que sale el sol) · día · atardecer
-  (de 20 min antes de la puesta hasta la puesta) · **anochecer** (de la puesta a 30 min después) · noche. En cada borde, el
-  mismo paso de 12 min; en la puesta, del atardecer al anochecer; a los 30 min, del anochecer a la noche.
+  (de 20 min antes de la puesta hasta la puesta) · **anochecer** (de la puesta a 45 min después) · noche. En cada borde, el
+  mismo paso de 12 min; en la puesta, del atardecer al anochecer; a los 45 min, del anochecer a la noche.
 - Lo decide la misma `faseDia()` (`FASE.anochecer_min` en `js/sa-nav.js`); `?vidrio=anochecer` lo fija para probar.
 - **El cielo** (`CIELO.anochecer` en `js/alma-fondo.js`): liso, sin nubes ni luna (la luna la quitó la Decisión 035), con
   los colores de la foto muestreados de arriba abajo en la columna del centro: 0 % #5C6A87 · 15 % #6B7794 · 30 % #828BA8 ·

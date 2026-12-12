@@ -8243,7 +8243,7 @@
      anochecer_min después (Decisión 041); fundido_min: el paso de una fase a la otra (la mitad antes y la mitad después de
      cada borde). Sin el sol (una página sin AlmaFondo): sale a las sin_sol[0] y
      se pone a las sin_sol[1] en la hora del aparato (la noche, de 19:00 a 6:00, como antes). */
-  var FASE = { amanecer_min: 30, atardecer_antes: 20, anochecer_min: 30, fundido_min: 12, sin_sol: [6, 18.5] };
+  var FASE = { amanecer_min: 30, atardecer_antes: 20, anochecer_min: 45, fundido_min: 12, sin_sol: [6, 18.5] };
   /* los valores son los del prototipo elegido (bancos de prueba: vidrio.html), uno por momento */
   /* el día: el vidrio líquido claro sobre el fondo de siempre (el más claro): más cuerpo, una orilla oscura finita y más sombra
      para que resalte; el amanecer, el atardecer y el anochecer, el mismo vidrio con el tinte de su cielo (el del anochecer,

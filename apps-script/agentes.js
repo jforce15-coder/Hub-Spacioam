@@ -137,6 +137,7 @@ function agPrincipal_() { return adminsOp_().filter(function (a) { return a.prin
 /* solo: lista de ids para correr solo esos (con el cupo de Google en pausa corre solo Operaciones: rutas y limpiezas nunca se pausan, cupo.js). */
 function agentesLatido_(solo) {
   var ahora = ahora_(), h = Number(Utilities.formatDate(ahora, CFG.TZ, 'H')), dia = Number(Utilities.formatDate(ahora, CFG.TZ, 'u')), hoy = Utilities.formatDate(ahora, CFG.TZ, 'yyyy-MM-dd');
+  try { agVencer_({ ahora: ahora.getTime() }); } catch (e) { console.error('vencer propuestas: ' + e); }   // aunque los agentes estén en pausa: lo viejo no se junta
   if (PropertiesService.getScriptProperties().getProperty('AGENTES_ON') === '0') return;
   var corridos = 0;
   agentes_().forEach(function (a) {
@@ -177,6 +178,7 @@ function agenteCorrer_(a, origen, pedido) {
   var tarea = agGuardar_(hojaAgT_(), AGT_CAB_, { id: 'agt' + Date.now(), agente: a.id, creado: new Date().toISOString(), origen: origen, pedido: pedido || '', estado: 'en_curso' });
   var ctx = { hechas: [], _cfg: null, cfg: function () { if (!this._cfg) this._cfg = epiSnap_(false); return this._cfg; } };
   var costo = 0, final = '', props = [], porque = '';
+  var suyas = agFilas_(hojaAgP_(), AGP_CAB_).filter(function (p) { return p.agente === a.id && p.estado === 'pendiente'; });   // para no proponer algo igual (todas, no solo las últimas)
   for (var v = 0; v < 8; v++) {
     var j = claudeTools_(CFG.MODELO_REDACTOR, system, msgs, tools, 1500, { detalle: 'agente ' + a.id });
     if (!j) { final = 'No pude terminar la revisión (sin respuesta del modelo).'; break; }
@@ -190,7 +192,9 @@ function agenteCorrer_(a, origen, pedido) {
       var out;
       if (proponer.indexOf(u.name) >= 0) {
         var fuera = alc ? agOpFuera_(alc, u.name, u.input || {}) : '';
+        var igual = fuera ? null : agPropIgual_(u.name, u.input || {}, suyas.concat(props));
         if (fuera) out = { ok: false, error: fuera };
+        else if (igual) out = { ok: false, error: 'No propuesta: ya tienes una igual esperando a Juan («' + String(igual.titulo || '').slice(0, 120) + '»). No la repitas; si cambió algo, dilo en tu informe.' };
         else if (props.length >= 4) out = { ok: false, error: 'Ya tienes 4 propuestas en esta revisión.' };
         else {
           var p = agGuardar_(hojaAgP_(), AGP_CAB_, { id: 'agp' + Date.now() + props.length, tarea: tarea.id, agente: a.id, creado: new Date().toISOString(),
@@ -206,6 +210,8 @@ function agenteCorrer_(a, origen, pedido) {
     msgs.push({ role: 'user', content: res });
   }
   a.ultima = new Date().toISOString(); a.gasto_mes = Math.round((Number(a.gasto_mes || 0) + costo) * 10000) / 10000; agGuardar_(hojaAg_(), AG_CAB_, a);
+  var venc = agVencidasSemana_(a.id);
+  if (venc) final = String(final || '').trim() + '\n\nVencieron sin decidir esta semana: ' + venc + ' (pasó su fecha o ' + AGP_VENCE_DIAS_ + ' días).';
   tarea.estado = 'hecha'; tarea.informe = String(final || '').slice(0, 3000); tarea.propuestas = props.map(function (p) { return p.id; }).join(','); tarea.costo_usd = Math.round(costo * 10000) / 10000; tarea.terminado = new Date().toISOString();
   agGuardar_(hojaAgT_(), AGT_CAB_, tarea);
   /* Alma es la que habla: si hay algo que aprobar (o si Juan lo pidió), se lo cuenta en su conversación */
@@ -301,7 +307,7 @@ function agTitulo_(h, inp) {
 
 /* Lo que ya espera aprobación (para no proponerlo dos veces). */
 function agPendientesTexto_(id) {
-  var L = agFilas_(hojaAgP_(), AGP_CAB_).filter(function (p) { return p.agente === id && p.estado === 'pendiente'; }).slice(-8);
+  var L = agFilas_(hojaAgP_(), AGP_CAB_).filter(function (p) { return p.agente === id && p.estado === 'pendiente'; }).slice(-20);   // el código igual se niega a repetir (agPropIgual_)
   return L.length ? '\n\nYA PROPUSISTE Y ESPERA A JUAN (no lo repitas):\n' + L.map(function (p) { return '· ' + p.titulo; }).join('\n') : '';
 }
 
@@ -332,6 +338,99 @@ function agPropuestas_() {
   return agFilas_(hojaAgP_(), AGP_CAB_).filter(function (p) { return p.estado === 'pendiente'; })
     .map(function (p, i) { return { n: i + 1, id: p.id, agente: A[p.agente] || p.agente, titulo: p.titulo, porque: p.porque, creado: p.creado }; });
 }
+/* ── Las propuestas vencen solas (Juan, 12-dic-2026: 315 esperaban su sí desde el 30-oct; casi todas ya no tenían sentido) ──
+   · Con fecha (agendar en Epi, una visita de Grow, un mensaje programado con fecha): vence al pasar ese día. El «vence» de
+     una tarea no cuenta (casi siempre es «hoy» por defecto): la tarea sigue la regla de los 7 días.
+   · Sin fecha, de una reserva (un mensaje al huésped, marcar resuelta) cuya estadía ya terminó o se canceló: vence (solo la
+     caché de la reserva, vigResCache_; nunca va a internet).
+   · Las demás: a los AGP_VENCE_DIAS_ días sin decidirse. Lo que Claude revisó a mano el 12-dic y dejó vigente cuenta sus
+     7 días desde esa revisión (AGP_VENCE_DESDE_), para que Juan alcance a decidirlo.
+   Estado «vencida» con su motivo en resultado (decidio «alma»): nunca se ejecuta. Corre cada hora en el latido de los
+   agentes (aunque estén en pausa) y por el robot (agentes_vencer, { seco } para solo mirar). Se ve en el informe de cada
+   agente, en el estado de los equipos y en las esferas (cuántas vencieron esta semana). Check: .github/propuestas-vencen.js. */
+var AGP_VENCE_DIAS_ = 7;
+var AGP_VENCE_DESDE_ = '2026-12-12T22:30:00.000Z';   // el triaje de las 315 (Juan, 12-dic-2026): lo vigente cuenta desde aquí
+function agPropEntrada_(p) { var inp = {}; try { inp = typeof p.entrada === 'object' && p.entrada ? p.entrada : JSON.parse(p.entrada || '{}') || {}; } catch (e) {} return inp; }
+function agPropFecha_(h, inp) {
+  inp = inp || {};
+  var f = h === 'crear_tarea' ? '' : String(inp.fecha || '').slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(f) && h === 'programar_mensaje') { var m = String(inp.cuando || '').match(/\d{4}-\d{2}-\d{2}/); f = m ? m[0] : ''; }
+  return /^\d{4}-\d{2}-\d{2}$/.test(f) ? f : '';
+}
+function agVenceMotivo_(p, ahora) {
+  var inp = agPropEntrada_(p), hoy = Utilities.formatDate(new Date(ahora), CFG.TZ, 'yyyy-MM-dd'), f = agPropFecha_(p.herramienta, inp);
+  if (f) return f < hoy ? 'Venció: su fecha (' + f + ') pasó sin decidirse.' : '';
+  var cod = String(inp.codigo || inp.codigo_reserva || '');
+  if (cod && typeof vigResCache_ === 'function') {
+    var r = {}; try { r = vigResCache_(cod, ahora) || {}; } catch (e) {}
+    if (/cancel/i.test(r.status || '')) return 'Venció: la reserva se canceló.';
+    if (r.checkout && hoy > r.checkout) return 'Venció: la estadía terminó el ' + r.checkout + '.';
+  }
+  var t = Math.max(Date.parse(p.creado) || 0, Date.parse(AGP_VENCE_DESDE_));
+  return t && ahora - t > AGP_VENCE_DIAS_ * 86400000 ? 'Venció: pasaron ' + AGP_VENCE_DIAS_ + ' días sin decidirse.' : '';
+}
+function agVencer_(o) {
+  o = o || {};
+  var ahora = Number(o.ahora) || ahora_().getTime();
+  var hacer = function () {
+    var sh = hojaAgP_(), L = agFilas_(sh, AGP_CAB_), out = [];
+    L.forEach(function (p) { if (p.estado !== 'pendiente') return; var m = agVenceMotivo_(p, ahora); if (m) out.push({ p: p, m: m }); });
+    if (!o.seco && out.length) {
+      var iEst = AGP_CAB_.indexOf('estado'), cols = AGP_CAB_.length - iEst, n = sh.getLastRow();
+      var v = sh.getRange(2, iEst + 1, n - 1, cols).getValues(), cuando = new Date(ahora).toISOString();
+      out.forEach(function (x) {
+        var i = x.p.fila - 2; if (String(v[i][0]) !== 'pendiente') return;
+        var r = v[i].slice(); r[0] = 'vencida'; r[AGP_CAB_.indexOf('resultado') - iEst] = x.m; r[AGP_CAB_.indexOf('decidio') - iEst] = 'alma'; r[AGP_CAB_.indexOf('decidido') - iEst] = cuando; v[i] = r;
+      });
+      sh.getRange(2, iEst + 1, n - 1, cols).setValues(v);
+      try { eqRefrescarSuave_(); } catch (e) {}
+    }
+    var por = {}; out.forEach(function (x) { por[x.p.agente] = (por[x.p.agente] || 0) + 1; });
+    return { ok: true, seco: !!o.seco, vencidas: out.length, por_agente: por, ids: out.map(function (x) { return x.p.id; }) };
+  };
+  return conCandado_(hacer, { espera: 20000, ocupado: { ok: false, error: 'Candado ocupado: reintenta en unos segundos.' } });
+}
+/* Cuántas le vencieron a un agente (o a todos) en los últimos 7 días. */
+function agVencidasSemana_(id, P, ahora) {
+  ahora = ahora || ahora_().getTime();
+  return (P || agFilas_(hojaAgP_(), AGP_CAB_)).filter(function (p) {
+    return p.estado === 'vencida' && (!id || p.agente === id) && ahora - (Date.parse(p.decidido) || 0) < 7 * 86400000;
+  }).length;
+}
+/* ¿Ya hay una propuesta igual del mismo agente esperando (todas sus pendientes, no solo las últimas)? Misma herramienta y
+   mismo objetivo: reserva, persona, propiedad, tarea y la fecha de lo que se agenda (el «vence» de una tarea no cuenta:
+   cambia cada día). En un mensaje o una tarea, además: si los dos nombran reservas, que compartan una; si no, casi el
+   mismo texto (6 de cada 10 palabras). → la igual o null. */
+var AGP_UNA_POR_OBJETIVO_ = ['enviar_a_huesped', 'marcar_resuelta', 'cerrar_tarea', 'cancelar_programado', 'agendar_en_epi', 'cambiar_dato_propiedad', 'grow_mover_etapa', 'grow_agendar_visita'];
+function agPropObjetivo_(h, inp) {
+  var n = function (x) { return agNorm_(String(x || '')).replace(/[^a-z0-9]+/g, ' ').trim(); };
+  return [n(inp.codigo || inp.huesped), n(inp.persona || inp.numero || inp.quien), n(inp.propiedad), n(inp.id || inp.proyecto_id), h === 'programar_mensaje' ? '' : agPropFecha_(h, inp), n(inp.campo), n(inp.trabajo)].join('|');
+}
+function agPropPalabras_(t) {
+  var V = { para: 1, pero: 1, como: 1, este: 1, esta: 1, esto: 1, desde: 1, hasta: 1, sobre: 1, porque: 1, tiene: 1, hola: 1, gracias: 1, favor: 1, puedes: 1, pueden: 1, juan: 1 };
+  return agNorm_(String(t || '')).replace(/[^a-z0-9]+/g, ' ').split(' ').filter(function (w) { return w.length >= 4 && !V[w]; });
+}
+function agPropParecido_(a, b) {
+  var A = agPropPalabras_(a), B = agPropPalabras_(b); if (!A.length || !B.length) return !A.length && !B.length ? 1 : 0;
+  var SB = {}; B.forEach(function (w) { SB[w] = 1; }); var SA = {}, comun = 0;
+  A.forEach(function (w) { if (!SA[w]) { SA[w] = 1; if (SB[w]) comun++; } });
+  return comun / Math.min(Object.keys(SA).length, Object.keys(SB).length);
+}
+function agPropIgual_(h, inp, pendientes) {
+  inp = inp || {};
+  var obj = agPropObjetivo_(h, inp), txt = String(inp.texto || inp.mensaje || inp.dato || inp.valor || inp.comentario || inp.nota || '');
+  var cods = function (t) { return (String(t).match(/\b(HM[A-Z0-9]{8}|inq:[0-9a-f-]{8,})/gi) || []).map(function (c) { return c.toUpperCase(); }); }, mis = cods(txt);
+  return (pendientes || []).filter(function (p) {
+    if (p.herramienta !== h) return false;
+    var e = agPropEntrada_(p); if (agPropObjetivo_(h, e) !== obj) return false;
+    if (AGP_UNA_POR_OBJETIVO_.indexOf(h) >= 0 && obj.replace(/\|/g, '')) return true;
+    var t2 = String(e.texto || e.mensaje || e.dato || e.valor || e.comentario || e.nota || '');
+    var suyos = cods(t2);
+    if (mis.length && suyos.length) return suyos.some(function (c) { return mis.indexOf(c) >= 0; });   // nombran reservas: igual solo si comparten una
+    return agPropParecido_(txt, t2) >= 0.6;
+  })[0] || null;
+}
+
 /* ── El robot de Claude revisa lo que espera el sí de Juan (Juan, 12-dic-2026: «tenemos 300 y pico de casos que se
    quedaron frenados […] si hay casos que ya están descontinuados […] hay que dejarlos descartados») ──
    agentes_propuestas { agente?, desde?, hasta?, estado? (pendiente), limite? } → la lista con su herramienta y su entrada,
@@ -409,10 +508,10 @@ function agTablero_(ses) {
   var adm = ses && ses.email ? adminPorEmail_(ses.email) : null;
   if (adm && !adm.principal) { try { adm = vozWebAdmin_(ses) || adm; } catch (e) {} }
   if (!adm || !esAdminPrincipal_(adm)) return { ok: false, error: 'Por ahora el equipo de agentes es solo del administrador principal.' };
-  var T = agFilas_(hojaAgT_(), AGT_CAB_);
+  var T = agFilas_(hojaAgT_(), AGT_CAB_), PV = agFilas_(hojaAgP_(), AGP_CAB_);
   return { ok: true, alma: 'Alma · habla con todos', agentes: agentes_().map(function (a) {
     var ult = T.filter(function (t) { return t.agente === a.id; }).slice(-1)[0] || null;
-    return { id: a.id, tipo: a.tipo || '', app: a.app || '', pasos: a.pasos || '', reglas: a.reglas || '', listo: a.listo || '', caja: a.caja || '', nombre: a.nombre, rol: a.rol, mision: a.mision, horas: a.horas, dias: a.dias, estado: a.estado, presupuesto_usd: Number(a.presupuesto_usd || 0),
+    return { vencidas_semana: agVencidasSemana_(a.id, PV), id: a.id, tipo: a.tipo || '', app: a.app || '', pasos: a.pasos || '', reglas: a.reglas || '', listo: a.listo || '', caja: a.caja || '', nombre: a.nombre, rol: a.rol, mision: a.mision, horas: a.horas, dias: a.dias, estado: a.estado, presupuesto_usd: Number(a.presupuesto_usd || 0),
       gasto_mes: a.mes === Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM') ? Number(a.gasto_mes || 0) : 0, ultima: a.ultima, informe: ult ? ult.informe : '' };
   }), propuestas: agPropuestas_() };
 }

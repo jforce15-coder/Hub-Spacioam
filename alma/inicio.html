@@ -2001,6 +2001,8 @@ window.AlmaLatido = (function () {
       <div class="fila boton" id="b-c4-encender" role="button" tabindex="0">Encender a los 4</div>
       <div class="fila boton" id="b-c4-hora" role="button" tabindex="0" hidden>Una hora más</div>
       <div class="fila boton rojo" id="b-c4-apagar" role="button" tabindex="0" hidden>Apagar a los 4</div>
+      <!-- Sesiones de los 4 (specs/2026-12-12-sesiones-de-los-4): las cuatro pestañas de agente; en la app, su pantalla nativa (SesionesVista) -->
+      <div class="fila boton" id="b-c4-sesiones" role="button" tabindex="0">Ver sus pestañas</div>
       <div class="fila"><span class="et">Hora loca</span><label class="interruptor"><input type="checkbox" id="i-c4-loca" aria-label="Hora loca"><span></span></label></div>
       <p class="nota-g" id="n-c4-loca">Con Hora loca, los mensajes que pediste salen sin tu sí a cada texto, siempre por la guardia de envíos y anotados en el informe. Dura el tiempo de abajo y se apaga sola.</p>
     </div>
@@ -2078,7 +2080,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-tudia.js?v=2026-12-12-mapaclay"></script>
 <script src="../js/alma-escritorio.js?v=2026-12-12-dock-bajo-barra"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>
-<script src="../js/alma-equipo.js?v=2026-11-23-equipo"></script>
+<script src="../js/alma-equipo.js?v=2026-12-12-vencieron"></script>
 <script src="../js/sa-pregunta.js?v=2026-12-08-pregunta"></script>
 <script src="../js/alma-piensa.js?v=2026-12-08-piensa-v3-nube-v3-narrar-roca-libre"></script>
 <script>
@@ -4805,6 +4807,11 @@ window.SAPulso = {
   toque($("b-c4-hora"), function () { hacer({ una_hora_mas: 1 }, "Sumando una hora…"); });
   toque($("b-c4-apagar"), function () { hacer({ apagar: 1 }, "Apagando…"); });
   toque($("b-c4-guardar"), guardar);
+  /* Sus pestañas (sesiones.js): en Alma App, la pantalla nativa de las cuatro (iPad mosaico, iPhone tarjetas). */
+  toque($("b-c4-sesiones"), function () {
+    if (window.webkit && webkit.messageHandlers && webkit.messageHandlers.alma) { try { webkit.messageHandlers.alma.postMessage({ accion: "sesiones" }); } catch (e) {} return; }
+    nota("Las pestañas de Los 4 viven en Alma App: ábrelas desde ahí.", false);
+  });
   toque($("b-c4-fabrica"), function () { C4.cambio = false; hacer({ guardar: { fabrica: true } }, "Volviendo a los de fábrica…"); });
   $("i-c4-loca").onchange = function () { hacer({ hora_loca: this.checked ? "encender" : "apagar" }, this.checked ? "Encendiendo Hora loca…" : "Apagando Hora loca…"); };
   ["i-c4-horas", "i-c4-dia", "i-c4-tarea"].forEach(function (id) {

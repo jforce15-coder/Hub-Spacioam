@@ -329,8 +329,10 @@ function agHerramientas_() {
     T('ver_propiedad', 'Ficha de una propiedad tal como la usa ALMA (dirección, WiFi, parqueo, llegada…) con el nombre exacto de cada campo editable.', { propiedad: s('Nombre o parte del nombre') }, ['propiedad']),
     T('codigo_acceso', 'Códigos de acceso de una propiedad tal como los ve el equipo en Epi (permanente o de la quincena vigente, con su vigencia) y, si das el código de reserva, los códigos que ya se le enviaron a ese huésped. Úsala para cualquier pregunta de códigos.',
       { propiedad: s('Nombre o parte del nombre de la propiedad (ej. «Bonadiez 1001»; «Brunelo» devuelve todas las de Brunelo)'), fecha: s('YYYY-MM-DD; por defecto hoy'), codigo_reserva: s('Código de reserva para ver el código que ya se le envió al huésped') }),
-    T('cambiar_dato_propiedad', 'Corrige un dato de la ficha de una propiedad. Usa el nombre de campo exacto que devolvió ver_propiedad.',
-      { propiedad: s('Nombre exacto'), campo: s('Campo exacto (ej. address, wifiPass, std.es.parking)'), valor: s('Valor nuevo') }, ['propiedad', 'campo', 'valor']),
+    /* Amenidades del edificio (amenidades.js, Decisión 050): van por esta misma herramienta para no sumar otro nombre a la lista de cada turno. */
+    T('cambiar_dato_propiedad', 'Corrige un dato de la ficha de una propiedad. Usa el nombre de campo exacto que devolvió ver_propiedad. Para el estado de una amenidad del edificio (piscina, gimnasio, elevadores, churrasquera…) que cerró o reabrió: campo «amenidad:piscina», valor «cerrada» o «abierta», con desde, hasta y fuente.',
+      { propiedad: s('Nombre exacto'), campo: s('Campo exacto (ej. address, wifiPass, std.es.parking) o amenidad:<nombre>'), valor: s('Valor nuevo (amenidad: cerrada o abierta)'),
+        desde: s('Solo amenidad: YYYY-MM-DD; por defecto hoy'), hasta: s('Solo amenidad: YYYY-MM-DD; vacío = hasta nuevo aviso'), fuente: s('Solo amenidad: administracion, recepcion o equipo'), nota: s('Solo amenidad: el motivo') }, ['propiedad', 'campo', 'valor']),
     T('encargar_conversacion', 'Para que ALMA hable con alguien (del equipo u otra persona) y se presente, explique, pregunte o valide algo: le escribe por WhatsApp para que llame a la línea de ALMA; en la llamada cumple el objetivo y le manda el resumen al administrador por WhatsApp.',
       { persona: s(AG_DEST_.description + '; o su WhatsApp'), objetivo: s('Todo lo que hay que lograr en la conversación: qué explicar, qué preguntar, qué validar'), mensaje: s('WhatsApp inicial concreto: quién eres, de parte de quién, para qué y que llame a la línea de ALMA (+502 3128 0966)') }, ['persona', 'objetivo', 'mensaje']),
     T('cerrar_encargo', 'Marca como cumplido un encargo de ENCARGOS PENDIENTES CONTIGO y le avisa a quien lo pidió.', { id: s('id del encargo'), resultado: s('Qué se hizo, en una o dos frases') }, ['id', 'resultado']),
@@ -1049,10 +1051,17 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       var plano = {}; (function rec(o, pre) { Object.keys(o || {}).forEach(function (k) { var v = o[k], key = pre ? pre + '.' + k : k; if (v && typeof v === 'object' && !Array.isArray(v)) rec(v, key); else plano[key] = String(Array.isArray(v) ? JSON.stringify(v) : v).slice(0, 300); }); })(j, '');
       if (edifP) tvCandidata_('edificio', function () { return tvEdificio_(edifP); });
       else tvCandidata_('apartamento', function () { return tvApartamento_(hitP.property_name, j, plano); });   // tarjeta de la llamada (tarjeta.js)
+      var amP = ''; try { amP = amenBloque_(hitP.property_name); } catch (e) {}   // amenidades.js: lo que está cerrado en el edificio
+      if (amP) return { propiedad: hitP.property_name, campos: plano, amenidades: amP };
       return { propiedad: hitP.property_name, campos: plano };
     }
     case 'codigo_acceso': { var rC = codigosAcceso_(inp, ctx.cfg()); (rC.equipo || []).forEach(function (e) { ctx.hechas.push({ tipo: 'consulta', resumen: 'Código · ' + e.propiedad + ': ' + (e.codigo || 'sin código') + (e.tipo ? ' (' + e.tipo + ')' : '') }); }); return rC; }
     case 'cambiar_dato_propiedad': {
+      if (/^amenidad\b/i.test(String(inp.campo))) {   // amenidades.js: un periodo de cierre o reapertura del edificio
+        var rAm = amenPoner_({ propiedad: inp.propiedad, amenidad: String(inp.campo).replace(/^amenidad\s*[:.\-]?\s*/i, '') || inp.amenidad, estado: inp.valor, desde: inp.desde, hasta: inp.hasta, fuente: inp.fuente, nota: inp.nota, quien: String(adm && adm.nombre || '') });
+        ctx.hechas.push({ tipo: 'dato', resumen: 'Amenidad · ' + inp.propiedad + ' · ' + inp.campo + ' · ' + inp.valor, error: rAm.ok ? '' : rAm.error });
+        return rAm;
+      }
       if (/pass|code|codigo|pin|lock/i.test(String(inp.campo)) && !adm.principal) return { error: 'Solo el administrador principal puede cambiar claves y códigos.' };
       var rC = agSetCampo_(inp.propiedad, String(inp.campo), inp.valor, adm);
       ctx.hechas.push({ tipo: 'dato', resumen: 'Dato · ' + inp.propiedad + ' · ' + inp.campo, error: rC.ok ? '' : rC.error });

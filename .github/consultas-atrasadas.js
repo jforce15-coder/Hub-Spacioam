@@ -150,11 +150,12 @@ vm.createContext(rf); vm.runInContext(RF, rf);
 /* ── 4. Promesas con dueño ── */
 function promCaja(o) {
   const filas = [];
-  const hoja = { getLastRow: () => filas.length + 1, getLastColumn: () => 18, appendRow: r => { if (o.hojaRota) throw new Error('hoja'); filas.push(r); },
+  const hoja = { getLastRow: () => filas.length + 1, getLastColumn: () => 20, appendRow: r => { if (o.hojaRota) throw new Error('hoja'); filas.push(r); },
     getRange: (r, c, nr, nc) => ({ getValues: () => filas.slice(r - 2, r - 2 + nr).map(x => x.slice(c - 1, c - 1 + nc)), setValue: v => { filas[r - 2][c - 1] = v; }, setValues: vs => { vs[0].forEach((v, j) => { filas[r - 2][c - 1 + j] = v; }); } }) };
   const ctx = Object.assign(base(), {
-    CFG: { MODELO_CLASIFICADOR: 'x' }, LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock() {}, releaseLock() {} }) },
+    CFG: { MODELO_CLASIFICADOR: 'x' }, console: { log() {}, warn() {}, error: (...a) => process.env.DBG && process.stderr.write('ERR ' + a.join(' ') + '\n') }, LockService: { getScriptLock: () => ({ hasLock: () => false, waitLock() {}, releaseLock() {} }) },
     hojaCrear_: () => hoja, inboxUpsert_() {}, decisionCrear_: () => { o.decisiones = (o.decisiones || 0) + 1; },
+    chatPrincipal_: () => (o.sinDueno ? null : { nombre: 'Juan' }),   // el dueño de la promesa (Decisión 050): sin nadie, no hay promesa
     claude_: () => { if (o.modeloCaido) throw new Error('sin red'); return JSON.stringify(o.respuesta || { promesa: true, que: 'Confirmar el precio exacto con el equipo', canal: 'plataforma', horas: 2 }); }
   });
   vm.createContext(ctx); vm.runInContext(CANDADO_ + PROM, ctx);

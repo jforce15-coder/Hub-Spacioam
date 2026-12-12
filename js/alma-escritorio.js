@@ -147,13 +147,14 @@
     "body.san-hoja .esc-dock,body.orbita-on .esc-dock,body.entrando .esc-dock,html.tv-on .esc-dock,html.tvb-on .esc-dock{opacity:0;pointer-events:none;translate:-50% 30px}",
     ".esc-dock{transition:opacity .25s ease,translate .35s cubic-bezier(.22,.61,.36,1)}",
     /* Una sola disposición del inicio (Juan, 11-dic-2026; Decisión 030 (docs/decisiones/030-una-sola-disposicion-inicio.md)):
-       abajo va la barra del inicio, la misma que en el teléfono, también en la computadora. El Dock (solo en el Modo escritorio) sube a
-       la fila de arriba, al centro, entre la Carpeta y el Navegador, un poco más chico y sobre la hora, para no tapar ningún
-       botón ni empujar a Alma. Si se queda o se va, lo decide Juan. */
-    "html.esc-on[data-tb=b] .esc-dock{top:max(8px,env(safe-area-inset-top));bottom:auto;align-items:flex-start;padding:5px 8px}",
+       abajo va la barra del inicio, la misma que en el teléfono, también en la computadora. El Dock (solo en el Modo escritorio) va al
+       centro, justo debajo de la barra de arriba (no sobre la hora: la hora tiene botones desde el 11-dic, Hub #1586) y se aparta
+       mientras el detalle de la hora está abierto, para no tapar ningún botón ni empujar a Alma. Si se queda o se va, lo decide Juan. */
+    "html.esc-on[data-tb=b] .esc-dock{top:calc(var(--arr-top,14px) + var(--arr-alto,52px) + 8px);bottom:auto;align-items:flex-start;padding:5px 8px}",
+    "html.esc-on[data-tb=b]:has(#tb-hora .th-det.th-on) .esc-dock{opacity:0;pointer-events:none;translate:-50% -10px}",
     "html.esc-on[data-tb=b] .esc-it{width:calc(var(--s,52px) * .8);height:calc(var(--s,52px) * .8)}",
     "html.esc-on[data-tb=b] .esc-it .tip{bottom:auto;top:calc(100% + 12px)}",
-    "html.esc-on[data-tb=b] .esc-agregar-menu{bottom:auto;top:calc(max(8px,env(safe-area-inset-top)) + 64px)}",
+    "html.esc-on[data-tb=b] .esc-agregar-menu{bottom:auto;top:calc(var(--arr-top,14px) + var(--arr-alto,52px) + 72px)}",
     ".esc-it{position:relative;width:var(--s,52px);height:var(--s,52px);flex:none;display:grid;place-items:center;padding:0;border:0;background:transparent;cursor:pointer;transition:width .12s ease-out,height .12s ease-out;-webkit-tap-highlight-color:transparent}",
     ".esc-it .ico{width:100%;height:100%;border-radius:23%;display:grid;place-items:center;color:#fff;background:linear-gradient(180deg,color-mix(in srgb,var(--c,#8A8580) 76%,white) 0%,var(--c,#8A8580) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),inset 0 -1px 0 rgba(0,0,0,.08),0 4px 10px -4px rgba(40,25,25,.45)}",
     ".esc-it .ico svg{width:52%;height:52%}",

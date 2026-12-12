@@ -101,6 +101,7 @@ var CUATRO_L_PASOS_ = {
     'Entrega con entregar: lo que encontraste o bajaste, corto, con sus fuentes (enlaces) o los archivos de la bandeja.', 'Si no se puede, trabado con el motivo.'],
   navegador: ['Primero Hospitable directo (hospitable, solo lectura).', CUATRO_L_PESTANA_,
     'Solo si la pestaña dice que ninguna app de Alma está abierta: safari con la tarea y una nota (respaldo); duermes hasta que el Safari termine.',
+    'Para reemplazar fotos de un anuncio: solo las que el encargo nombra; empareja cada vieja con su corregida por la escena, sube la nueva en la misma posición y con el mismo pie de foto, comprueba con leer que quedó publicada y solo entonces pedir_permiso para borrar esa vieja. Las demás no se tocan. Si una vieja no aparece o dudas cuál es, no reemplaces nada de ese anuncio: entrega o trabado con lo que viste.',
     'Si llegas a un pago, llegue_al_pago (qué, sitio y monto) y duermes: Juan paga en su aparato.', 'Entrega con entregar.'],
   revisor: ['Revisa lo que entregaron contra el objetivo del pedido: ¿responde lo que se pidió?, ¿tiene fuentes?, ¿hay algo inventado?',
     'Si hace falta comprobarlo en la página (cuántas fotos quedaron, que no quede ninguna vieja), pestana solo para mirar: abrir, leer, bajar, enlaces.', 'Entrega con entregar tu veredicto corto: qué está bien y qué falta.']

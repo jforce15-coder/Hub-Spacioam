@@ -60,7 +60,8 @@ una carpeta de la app compartida por las 4 pestañas; el Hub solo ve la lista (n
 arma los archivos en la página (DataTransfer) sobre el campo de archivo, sin selector manual. Lo que borra, envía o confirma
 no se toca sin permiso: el agente pide `pedir_permiso` (qué anuncio, cuántas se borran, cuántas nuevas ya quedaron), Juan
 dice «Sí» en la app y el Hub pone el permiso solo para ese anuncio y por 30 min. Nunca se borra antes de comprobar que las
-nuevas quedaron subidas.
+nuevas quedaron subidas, ni más viejas que nuevas ya publicadas (reemplazo uno por uno: misma escena, misma posición, mismo pie
+de foto; las demás no se tocan).
 
 **«La del teléfono»:** por ahora, lo que se haría en una app del teléfono se hace por su versión web en una pestaña de agente,
 por una API oficial desde el Hub (por ejemplo igloohome) o por un atajo permitido de la app Atajos (`AtajosIOS.swift`).

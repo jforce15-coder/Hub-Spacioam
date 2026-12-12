@@ -577,6 +577,9 @@ jobs:
       - name: Dirección para el huésped, Alma la da de la ficha de Hola con Google Maps y Waze (dobles)
         # 27-nov: un huésped de Ignacio 1205 no encontraba el edificio y pidió la dirección; Alma mandó «puse al equipo al tanto».
         run: node .github/direccion-huesped.js apps-script
+      - name: Registro de llegada, Alma no confirma un registro que Hola no tiene (dobles)
+        # 11-dic: un huésped dijo «ya llené la form» (era el formulario viejo de Google) y Alma le confirmó; recepción no lo dejó pasar.
+        run: node .github/registro-dicho.js apps-script
       - name: Parqueo, Alma lee el número de espacio que Hola le muestra al huésped (dobles)
         # 7-dic: un huésped de Ignacio 1105 preguntó su número de parqueo; Alma dijo «no lo tengo» y Hola lo mostraba (parkNumber).
         run: node .github/parqueo-ficha.js apps-script

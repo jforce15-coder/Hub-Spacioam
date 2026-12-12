@@ -86,3 +86,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 042 | [Mapas de navegación en estilo clay negro, brillo suave](042-mapas-estilo-clay.md) | vigente |
 | 043 | [La portada de cada receta es la foto final: la del platillo terminado](043-portada-foto-final.md) | vigente |
 | 044 | [El tecleo de la voz local solo suena cuando trabaja](044-tecleo-solo-trabajando.md) | vigente |
+| 045 | [Si Hola no tiene el registro, Alma nunca le confirma al huésped que está listo](045-registro-dicho-no-se-confirma.md) | vigente |

@@ -335,6 +335,9 @@ const sinLlave = (c, r, ms) => { const todo = JSON.stringify([r, ms, c.usos, c.l
   const c = conJev(jev); const { ms } = c.turno('¿Quién llega hoy?');
   ok(c.jevs.length === 1 && c.de(RAPIDO).length === 0 && c.de(SONNET).length === 1 && ms.via === 'completo' && ms.portero === 'jev' && re.test(ms.motivo), '7 · Jev dice ' + caso + ': va al de siempre aunque las reglas digan leer (' + ms.motivo + ')');
 });
+/* Guardia #1594 (12-dic-2026): en un turno de voz con plazo, información la contesta primero el rápido (en el chat, igual que antes). */
+{ const c = conJev([{ choice: 'informacion', confianza: 0.9 }]); const { ms } = c.turno('¿Cómo se conecta el Joule?', { plazo: (c.X.Date || Date).now() + 11500 });
+  ok(c.de(RAPIDO).length === 1 && /vía rápida/.test(ms.motivo), '7 · Jev dice información en voz con plazo: contesta primero el rápido (' + ms.motivo + ')'); }
 { const c = conJev([{ choice: 'busqueda', confianza: 0.6 }]); const { ms } = c.turno('Hola, buenos días');
   ok(c.jevs.length === 1 && c.de(RAPIDO).length === 0 && ms.portero === 'reglas' && ms.tipo === 'charla' && /dudó/.test(ms.jev_error), '7 · Jev duda (60 %): deciden las reglas (' + ms.motivo + ')'); }
 { const c = conJev([{ choice: 'compuesta', confianza: 0.95 }], { rapido: [{ tools: [{ name: 'buscar_reservas' }] }, { tools: [{ name: 'pasar_al_completo' }] }] });

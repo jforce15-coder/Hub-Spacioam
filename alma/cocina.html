@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="es">
+<head>
+<script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
+<script src="../js/sa-hora.js?v=2026-12-05-12h"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAF8F6">
+<title>Cocina · Alma</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
+<link rel="stylesheet" href="../ds/tokens/fonts.css">
+<!-- Ajustes → Cocina (Juan, 12-dic-2026): el sous vide Joule original de ChefSteps (CS10001) por Bluetooth, sin la app ni la
+     nube de Breville. Lo hace la app de Alma (alma-app Joule.swift y JouleReglas.swift, portado de joule-ble, Apache-2.0):
+     esta página le pide por el puente webkit.messageHandlers.alma, accion "joule" (que: estado · emparejar · iniciar ·
+     temperatura · tiempo · comida · parar · olvidar · registro), y la app contesta AlmaJoule.evento(e) y AlmaJoule.registro(l).
+     Fuera de la app solo dice que el Joule se controla desde la app de Alma. No llama al Hub ni guarda nada. Mismos estilos
+     que Ajustes → Casa (alma/casa.html); el diseño grande viene después, con prototipos. -->
+<style>
+  :root { color-scheme: light; --tinta: #3E3F3F; --suave: #8A8580; --tenue: #A39B93; --linea: rgba(62,63,63,.12); --crema: #FAF8F6; --papel: #fff;
+    --durazno: #E9826A; --durazno-t: #B5624E; --arena: #F3EFEA; --rojo: #B54D36; --ease: cubic-bezier(.22,.61,.36,1); }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--crema); color: var(--tinta); font: 15px/1.55 Montserrat, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  main { max-width: 760px; margin: 0 auto; padding: max(22px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(140px, calc(env(safe-area-inset-bottom) + 120px)) max(16px, env(safe-area-inset-left)); }
+  [hidden] { display: none !important; }
+  .barra { display: flex; align-items: center; gap: 12px; }
+  .barra .t { flex: 1; font: 600 10px Montserrat, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--tenue); }
+  .redondo { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 0; background: var(--papel); display: grid; place-items: center; color: var(--tinta); text-decoration: none; box-shadow: 0 10px 22px -12px rgba(70,50,40,.45); cursor: pointer; }
+  .redondo svg { width: 20px; height: 20px; }
+  .portada { margin: 34px 0 18px; }
+  .portada small { display: block; font: 600 10.5px Montserrat, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--durazno-t); }
+  .portada h1 { margin: 10px 0 12px; font: 400 clamp(34px, 8.5vw, 52px)/1.04 Valky, Georgia, serif; letter-spacing: -.01em; text-wrap: balance; }
+  .portada p { margin: 0; max-width: 58ch; font: 400 16px/1.6 Montserrat, sans-serif; color: #5A5856; }
+  .sec { margin: 38px 0 14px; border-top: 1px solid var(--linea); padding-top: 18px; }
+  .sec h2 { margin: 0; font: 400 26px/1.1 Valky, Georgia, serif; }
+  .sec p { margin: 6px 0 0; font: 500 12.5px/1.5 Montserrat, sans-serif; color: var(--suave); }
+  .vacio { padding: 18px 16px; border-radius: 20px; background: rgba(255,255,255,.6); font: 500 13.5px/1.5 Montserrat, sans-serif; color: var(--suave); }
+  .linea { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; background: var(--papel); border-radius: 20px; padding: 14px 16px; box-shadow: 0 18px 40px -28px rgba(70,50,40,.4); }
+  .linea b { font: 600 14.5px/1.35 Montserrat, sans-serif; overflow-wrap: anywhere; }
+  .linea span { grid-column: 1; font: 500 12.5px/1.45 Montserrat, sans-serif; color: #5A5856; overflow-wrap: anywhere; }
+  .linea i { grid-column: 2; grid-row: 1 / span 2; font-style: normal; font: 600 9.5px Montserrat, sans-serif; letter-spacing: .12em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; background: var(--arena); color: var(--suave); }
+  .linea i.si { background: #E7F1EA; color: #3F6B4B; } .linea i.no { background: #FBEDE8; color: var(--durazno-t); }
+  .botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+  .botones button { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--arena); color: var(--tinta); font: 600 11.5px Montserrat, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+  .botones button.fuerte { background: var(--durazno); color: #fff; }
+  .botones button[disabled] { opacity: .55; cursor: default; }
+  .botones button:active { transform: scale(.96); }
+  .estado { margin: 10px 0 0; font: 500 13px/1.5 Montserrat, sans-serif; color: var(--suave); min-height: 1em; }
+  .estado.mal { color: var(--rojo); } .estado.bien { color: #4F7A5A; }
+  .forma { background: var(--papel); border-radius: 22px; padding: 16px; box-shadow: 0 18px 40px -28px rgba(70,50,40,.4); display: grid; gap: 14px; }
+  .ajuste { display: grid; grid-template-columns: 52px 1fr 52px; align-items: center; gap: 10px; }
+  .ajuste button { width: 52px; height: 52px; border-radius: 50%; border: 0; background: var(--arena); color: var(--tinta); font: 400 26px/1 Montserrat, sans-serif; cursor: pointer; }
+  .ajuste button:active { transform: scale(.94); }
+  .ajuste button[disabled] { opacity: .45; cursor: default; }
+  .valor { text-align: center; }
+  .valor b { display: block; font: 300 64px/1 Montserrat, sans-serif; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .valor b small { font: 500 18px Montserrat, sans-serif; letter-spacing: 0; color: var(--suave); margin-left: 4px; }
+  .valor b.chico { font-size: 40px; }
+  .valor span { display: block; margin-top: 6px; font: 600 10.5px Montserrat, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--tenue); }
+  .atajos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .atajos button { min-height: 58px; padding: 8px 12px; border-radius: 16px; border: 1px solid var(--linea); background: var(--crema); color: var(--tinta); text-align: left; cursor: pointer; display: grid; gap: 2px; }
+  .atajos button b { font: 600 15px/1.2 Montserrat, sans-serif; font-variant-numeric: tabular-nums; }
+  .atajos button small { font: 500 11.5px/1.3 Montserrat, sans-serif; color: var(--suave); }
+  .atajos button[aria-pressed="true"] { border-color: var(--durazno); background: #FFF8F5; }
+  .atajos button[aria-pressed="true"] b { color: var(--durazno-t); }
+  .et-forma { font: 600 10.5px Montserrat, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--tenue); }
+  .principal { min-height: 52px; width: 100%; border-radius: 999px; border: 0; background: var(--durazno); color: #fff; font: 600 12.5px Montserrat, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+  .principal.parar { background: var(--tinta); }
+  .principal[disabled] { opacity: .55; cursor: default; }
+  .principal:active { transform: scale(.98); }
+  .comida { min-height: 52px; width: 100%; border-radius: 999px; border: 1px solid var(--durazno); background: #FFF8F5; color: var(--durazno-t); font: 600 12.5px Montserrat, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
+  .vivo { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .dato { background: var(--papel); border-radius: 20px; padding: 14px; box-shadow: 0 18px 40px -28px rgba(70,50,40,.4); min-width: 0; }
+  .dato span { display: block; font: 600 10px Montserrat, sans-serif; letter-spacing: .12em; text-transform: uppercase; color: var(--tenue); }
+  .dato b { display: block; margin-top: 6px; font: 300 30px/1.05 Montserrat, sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .dato b.txt { font: 600 14.5px/1.3 Montserrat, sans-serif; letter-spacing: 0; }
+  @media (max-width: 420px) { .vivo { grid-template-columns: 1fr 1fr; } .vivo .dato:first-child { grid-column: 1 / -1; } }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--durazno); outline-offset: 2px; }
+  @media (prefers-reduced-motion: reduce) { button:active { transform: none !important; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="barra">
+    <a class="redondo" href="inicio.html" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <div class="t">Ajustes · Cocina</div>
+  </div>
+  <div class="portada">
+    <small>Ajustes</small>
+    <h1>Cocina</h1>
+    <p>Tu sous vide Joule, directo por Bluetooth desde la app de Alma. Sin la app ni la nube de Breville.</p>
+  </div>
+
+  <div class="vacio" id="k-fuera" hidden>El Joule solo se controla desde la app de Alma en tu iPhone o iPad. Abre la app → Ajustes → Cocina.</div>
+
+  <div id="k-todo" hidden>
+    <div class="sec"><h2>El Joule</h2><p>Enchúfalo con agua y déjalo cerca del teléfono. Se conecta solo la próxima vez.</p></div>
+    <div class="linea" id="k-conexion"><b id="k-nombre">Joule</b><i id="k-chip">Sin conectar</i><span id="k-detalle">Toca «Emparejar» para conectarlo.</span></div>
+    <div class="botones">
+      <button type="button" class="fuerte" id="k-emparejar">Emparejar</button>
+      <button type="button" id="k-olvidar" hidden>Olvidar este Joule</button>
+    </div>
+    <p class="estado" id="k-msg" role="status" aria-live="polite"></p>
+
+    <div class="sec"><h2>En vivo</h2><p>Lo que dice el Joule ahora.</p></div>
+    <div class="vivo">
+      <div class="dato"><span>Agua</span><b id="k-agua">—</b></div>
+      <div class="dato"><span>Paso</span><b class="txt" id="k-paso">—</b></div>
+      <div class="dato"><span>Queda</span><b class="txt" id="k-queda">—</b></div>
+    </div>
+
+    <div class="sec"><h2>Cocinar</h2><p>Elige el término, el tiempo y toca «Iniciar». El tiempo empieza a correr cuando metes la comida.</p></div>
+    <div class="forma">
+      <div class="ajuste">
+        <button type="button" id="k-menos" aria-label="Medio grado menos">−</button>
+        <div class="valor"><b id="k-temp">56<small>°C</small></b><span>Temperatura</span></div>
+        <button type="button" id="k-mas" aria-label="Medio grado más">+</button>
+      </div>
+      <div class="et-forma">Hamburguesa</div>
+      <div class="atajos" id="k-atajos">
+        <button type="button" data-t="52" aria-pressed="false"><b>52 °C</b><small>Muy jugosa</small></button>
+        <button type="button" data-t="56" aria-pressed="true"><b>56 °C</b><small>Rosada y jugosa · la favorita de ChefSteps</small></button>
+        <button type="button" data-t="58" aria-pressed="false"><b>58 °C</b><small>Término medio</small></button>
+        <button type="button" data-t="60" aria-pressed="false"><b>60 °C</b><small>Bien cocida, segura</small></button>
+      </div>
+      <div class="ajuste">
+        <button type="button" id="k-tmenos" aria-label="15 minutos menos">−</button>
+        <div class="valor"><b class="chico" id="k-tiempo">1 h</b><span>Tiempo</span></div>
+        <button type="button" id="k-tmas" aria-label="15 minutos más">+</button>
+      </div>
+      <button type="button" class="comida" id="k-comida" hidden>Ya metí la comida</button>
+      <button type="button" class="principal" id="k-iniciar">Iniciar</button>
+    </div>
+
+    <div class="sec"><h2>Si algo falla</h2><p>Copia lo que entró y salió del Joule y pégaselo a Claudio. No lleva la llave ni el número de serie.</p></div>
+    <div class="botones"><button type="button" id="k-registro">Copiar el registro</button></div>
+    <p class="estado" id="k-reg-msg" role="status" aria-live="polite"></p>
+  </div>
+</main>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var NATIVA = !!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.alma);
+  if (!NATIVA) { $("k-fuera").hidden = false; return; }
+  $("k-todo").hidden = false;
+
+  var MIN = 20, MAX = 99, PASO_T = 0.5, PASO_M = 15;
+  var temp = 56, minutos = 60, E = {}, contesto = false, tTemp = null, tTiempo = null;
+  function joule(m) { m.accion = "joule"; try { webkit.messageHandlers.alma.postMessage(m); } catch (e) {} }
+  function msg(id, t, cl) { var e = $(id); e.textContent = t || ""; e.className = "estado" + (cl ? " " + cl : ""); }
+  function grados(t) { var m = Math.round(t * 2) / 2; return m % 1 ? Math.floor(m) + ",5" : String(m); }
+  function decimal(t) { return (Math.round(t * 10) / 10).toFixed(1).replace(".", ","); }   // el agua, con su décima
+  function tiempoTxt(m) { if (m <= 0) return "Sin tiempo"; var h = Math.floor(m / 60), r = m % 60; return h ? h + " h" + (r ? " " + (r < 10 ? "0" : "") + r + " min" : "") : r + " min"; }
+
+  function pintarAjustes() {
+    $("k-temp").innerHTML = ""; $("k-temp").appendChild(document.createTextNode(grados(temp)));
+    var s = document.createElement("small"); s.textContent = "°C"; $("k-temp").appendChild(s);
+    $("k-menos").disabled = temp <= MIN; $("k-mas").disabled = temp >= MAX;
+    [].forEach.call($("k-atajos").children, function (b) { b.setAttribute("aria-pressed", String(Number(b.dataset.t) === temp)); });
+    $("k-tiempo").textContent = tiempoTxt(minutos);
+    var corre = !!E.temporizador;
+    $("k-tmenos").disabled = corre || minutos <= 0; $("k-tmas").disabled = corre || minutos >= 72 * 60;
+  }
+
+  function pintar() {
+    var listo = !!E.listo, chip = $("k-chip");
+    $("k-nombre").textContent = E.nombre || "Joule";
+    if (E.bluetooth === false) { chip.textContent = "Sin Bluetooth"; chip.className = "no"; $("k-detalle").textContent = E.permiso === false ? "Dale permiso de Bluetooth a Alma en Ajustes del iPhone." : "Prende el Bluetooth del iPhone."; }
+    else if (listo) { chip.textContent = "Conectado"; chip.className = "si"; $("k-detalle").textContent = E.firmware ? "Firmware " + E.firmware : "Listo para cocinar."; }
+    else if (E.conectado) { chip.textContent = "Conectando"; chip.className = ""; $("k-detalle").textContent = "Hablando con el Joule…"; }
+    else if (E.buscando) { chip.textContent = "Buscando"; chip.className = ""; $("k-detalle").textContent = "Buscando tu Joule cerca…"; }
+    else { chip.textContent = "Sin conectar"; chip.className = "no"; $("k-detalle").textContent = E.guardado ? "Se reconecta solo cuando esté enchufado y cerca." : "Toca «Emparejar» para conectarlo."; }
+    $("k-emparejar").hidden = listo;
+    $("k-emparejar").textContent = E.guardado ? "Conectar otra vez" : "Emparejar";
+    $("k-olvidar").hidden = !E.guardado;
+    $("k-agua").textContent = typeof E.agua === "number" ? decimal(E.agua) + " °C" : "—";
+    $("k-paso").textContent = listo ? (E.pasoTexto || "—") : "—";
+    $("k-queda").textContent = listo && E.restanteTexto ? E.restanteTexto : (listo && E.activo && !E.temporizador && minutos > 0 ? tiempoTxt(minutos) + " al meter la comida" : "—");
+    var ini = $("k-iniciar");
+    ini.disabled = !listo;
+    ini.textContent = E.activo ? "Parar" : "Iniciar";
+    ini.classList.toggle("parar", !!E.activo);
+    $("k-comida").hidden = !(listo && E.paso === "esperando_comida");
+    pintarAjustes();
+  }
+
+  window.AlmaJoule = {
+    evento: function (e) {
+      contesto = true; if (!e) return;
+      switch (e.tipo) {
+        case "estado": case "vivo":
+          E = e;
+          if (typeof e.objetivo === "number" && !tTemp) temp = e.objetivo;
+          if (typeof e.minutos === "number" && e.minutos > 0 && !tTiempo) minutos = e.minutos;
+          pintar(); break;
+        case "buscando": E.buscando = true; pintar(); msg("k-msg", "Buscando tu Joule…"); break;
+        case "encontrado": msg("k-msg", "Encontré «" + (e.nombre || "Joule") + "». Conectando…"); break;
+        case "busqueda_fin": E.buscando = false; pintar(); msg("k-msg", "No lo encontré. Revisa que esté enchufado, cerca y que ningún otro teléfono lo tenga conectado.", "mal"); break;
+        case "conectando": msg("k-msg", "Conectando…"); break;
+        case "conectado": E.conectado = true; pintar(); msg("k-msg", "Hablando con el Joule…"); break;
+        case "listo": msg("k-msg", "Conectado.", "bien"); break;
+        case "emparejando": msg("k-msg", "Si la luz del Joule parpadea, presiona su botón."); break;
+        case "emparejado": msg("k-msg", e.llave ? "Emparejado." : "Listo, no hizo falta llave.", "bien"); break;
+        case "desconectado": E.listo = false; E.conectado = false; pintar(); msg("k-msg", "Se desconectó. El Joule sigue cocinando solo; se reconecta cuando esté cerca."); break;
+        case "error": msg("k-msg", e.mensaje || "Algo falló. Intenta de nuevo.", "mal"); break;
+        case "orden": msg("k-msg", e.mensaje || "", e.ok ? "bien" : "mal"); break;
+        case "sin_conexion": msg("k-msg", "El Joule no está conectado.", "mal"); break;
+      }
+    },
+    registro: function (lista) {
+      if (!lista || !lista.length) { msg("k-reg-msg", "Todavía no hay nada en el registro."); return; }
+      var txt = lista.map(function (x) { return new Date((x.t || 0) * 1000).toISOString().slice(11, 19) + " " + x.que + " " + x.texto; }).join("\n");
+      copiar(txt, lista.length);
+    }
+  };
+
+  function copiar(txt, n) {
+    var hecho = function () { msg("k-reg-msg", "Listo: " + n + " líneas copiadas.", "bien"); };
+    var aMano = function () {
+      var t = document.createElement("textarea"); t.value = txt; t.setAttribute("readonly", ""); t.style.position = "fixed"; t.style.opacity = "0";
+      document.body.appendChild(t); t.select();
+      try { document.execCommand("copy"); hecho(); } catch (e) { msg("k-reg-msg", "No se pudo copiar.", "mal"); }
+      t.remove();
+    };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(hecho, aMano); else aMano();
+  }
+
+  function ponerTemp(t) {
+    temp = Math.min(MAX, Math.max(MIN, Math.round(t * 2) / 2)); pintarAjustes();
+    clearTimeout(tTemp); tTemp = setTimeout(function () { tTemp = null; joule({ que: "temperatura", temp_c: temp }); }, 700);
+  }
+  function ponerTiempo(m) {
+    minutos = Math.min(72 * 60, Math.max(0, m)); pintarAjustes();
+    clearTimeout(tTiempo); tTiempo = setTimeout(function () { tTiempo = null; joule({ que: "tiempo", minutos: minutos }); }, 700);
+  }
+
+  $("k-menos").onclick = function () { ponerTemp(temp - PASO_T); };
+  $("k-mas").onclick = function () { ponerTemp(temp + PASO_T); };
+  [].forEach.call($("k-atajos").children, function (b) { b.onclick = function () { ponerTemp(Number(b.dataset.t)); }; });
+  $("k-tmenos").onclick = function () { ponerTiempo(minutos - PASO_M); };
+  $("k-tmas").onclick = function () { ponerTiempo(minutos + PASO_M); };
+  $("k-emparejar").onclick = function () { msg("k-msg", "Buscando tu Joule…"); joule({ que: "emparejar" }); };
+  $("k-olvidar").onclick = function () { if (confirm("¿Olvidar este Joule? Para usarlo otra vez tendrás que emparejarlo.")) joule({ que: "olvidar" }); };
+  $("k-iniciar").onclick = function () {
+    if (E.activo) { if (confirm("¿Parar el Joule? Deja de calentar el agua.")) { msg("k-msg", "Parando…"); joule({ que: "parar" }); } return; }
+    clearTimeout(tTemp); tTemp = null; clearTimeout(tTiempo); tTiempo = null;
+    msg("k-msg", "Iniciando a " + grados(temp) + " °C…");
+    joule({ que: "iniciar", temp_c: temp, minutos: minutos });
+  };
+  $("k-comida").onclick = function () { msg("k-msg", "Avisándole al Joule…"); joule({ que: "comida" }); };
+  $("k-registro").onclick = function () { msg("k-reg-msg", "Copiando…"); joule({ que: "registro" }); };
+
+  pintar();
+  joule({ que: "estado" });
+  setTimeout(function () { if (!contesto) { $("k-chip").textContent = "Actualiza la app"; $("k-detalle").textContent = "Actualiza la app de Alma (TestFlight) para usar el Joule."; $("k-emparejar").disabled = true; } }, 1500);
+})();
+</script>
+<!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
+<script src="../js/sa-nav.js?v=2026-12-12-giro-sin-cortes"></script>
+<script>SANav.pagina();</script>
+</body>
+</html>

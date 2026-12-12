@@ -165,6 +165,7 @@ const REGLAS = [
     mira: (l, p, f) => {
       const c = comentario(l, f); const codigo = c ? l.replace(c, '') : l;
       if (/--mapa-[\w-]+\s*:/.test(codigo)) return MAPA_GENERADOS.indexOf(f) < 0;
+      if (f === 'js/sa-nav.js' && /^\s*var ROCA = \{/.test(codigo)) return false;   // el bloque que escribe tools/roca-generar.js (su «minimapa» es un tamaño de la roca, no un mapa)
       const resto = codigo.replace(/var\(\s*--mapa-[\w-]+\s*\)/g, '');   // lo que ya usa los tokens no cuenta
       if (!/mapa(?!s)/i.test(resto)) return false;                        // «Mapas» (los mapas de procesos) es otra cosa
       return COLOR_LITERAL.test(resto.replace(/rgba\(\s*(?:0\s*,\s*0\s*,\s*0|255\s*,\s*255\s*,\s*255)\s*,[^)]*\)/g, ''));   // sombra y brillo, sí

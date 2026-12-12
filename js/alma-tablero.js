@@ -65,11 +65,11 @@
   /* ── Los iconos del menú (los del Kindle y los del inicio) ── */
   var ICO = {
     inicio: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
-    cocina: '<path d="M4.5 10.5h15v6a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3z"/><path d="M2.5 10.5h2M19.5 10.5h2"/><path d="M9 4.5v3M12 3.5v4M15 4.5v3"/>',
     libros: '<path d="M4 19V5M8 19V5M12 19V7M15 7l4 12"/>',
     spacio: '<rect x="6" y="3" width="12" height="18" rx="1.5"/><path d="M9.5 7h1M13.5 7h1M9.5 11h1M13.5 11h1M9.5 15h1M13.5 15h1"/>',
     casa: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>',
     musica: '<path d="M9 18V5l10-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="15" r="3"/>',
+    cocina: '<path d="M4.5 10h15v5.5a4.5 4.5 0 0 1-4.5 4.5H9a4.5 4.5 0 0 1-4.5-4.5z"/><path d="M2.5 10h19M9.5 6.5c0-1.2.6-2.2 1.6-2.5M13.5 6.5c0-1.2.6-2.2 1.6-2.5"/>',
     lectura: '<path d="M3 6c3-1.5 6-1.5 9 0v13c-3-1.5-6-1.5-9 0zM21 6c-3-1.5-6-1.5-9 0v13c3-1.5 6-1.5 9 0z"/>',
     finanzas: '<path d="M6 18.5v-4M12 18.5v-8M18 18.5V5.5"/>',
     familia: '<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3 2.2-5 5-5s5 2 5 5M14 20c0-2.4 1.4-4 3-4s3 1.6 3 4"/>',
@@ -93,7 +93,7 @@
        iPad y la computadora: Cocina, Música y Lectura; luego Finanzas y el negocio, Libros y lo demás) y «calle» (el
        teléfono: Música y Navegación primero). El Tablero va siempre primero, fuera de la lista. ── */
   var APPS = {
-    cocina: { nombre: "Cocina", abre: { pagina: "cocina.html" }, solo: "principal" },
+    cocina: { nombre: "Cocina", abre: { pagina: "cocina.html" } },
     musica: { nombre: "Música", abre: { pantalla: "musica" } },
     lectura: { nombre: "Lectura", falta: "La Lectura de la semana (hoy solo llega al Kindle)." },
     finanzas: { nombre: "Finanzas", abre: { hace: "finanzas" }, solo: "principal" },
@@ -1076,6 +1076,7 @@
   function seleccion() { if (T.el && T.menu) T.menu.elegir(idxDe(T.p || "inicio"), { animar: false }); }
   function ir(p, desdeBarra) {
     if (!T.el) return;
+    if (p === "cocina") { location.href = "/alma/cocina.html"; return; }   // la Cocina es su página (el Libro de la Cocina), no una pantalla del Tablero
     var id = HECHAS[p] ? p : "otra", antes = T.p, vieja = $(".tbo-pantalla.tbo-on"); T.p = p;
     if (id === "otra") { var nm = APPS[p]; $(".tbo-otra b").textContent = nm ? nm.nombre : p; $(".tbo-otra span").textContent = (FALTA_P[p] || (nm && nm.falta) || "") + " Llega pronto al Tablero."; }
     if (id === "casa") casaCargar();

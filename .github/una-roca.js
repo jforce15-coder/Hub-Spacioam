@@ -234,8 +234,8 @@ if (mezcla) {
 /* 9 · Un solo halo (Juan, 4-dic-2026: «implementemos los de un solo halo para los avisos»; del brillo: «nunca van a ser
    adicionales: siempre el del botón roca, el oficial»). */
 const TH = (T.halo || {}).tine || {};
-ok(JSON.stringify(TH.orden) === '["fase","modo","expresion","aviso"]' && TH.mas_max > 0 && TH.mas_max <= 1.2,
-  '9 · roca.json → halo.tine: las fuentes que tiñen el halo, en orden (la fase del día abajo, luego el modo de la pantalla, la expresión y el aviso encima) y lo más que le suben la luz (mas_max ≤ 1,2)');
+ok(JSON.stringify(TH.orden) === '["fase","modo","temporizador","expresion","aviso"]' && TH.mas_max > 0 && TH.mas_max <= 1.2,
+  '9 · roca.json → halo.tine: las fuentes que tiñen el halo, en orden (la fase del día abajo, luego el modo de la pantalla, el temporizador del Joule, la expresión y el aviso encima) y lo más que le suben la luz (mas_max ≤ 1,2)');
 /* el halo de un modo (Juan, 12-dic-2026, Modo Alice en el inicio: «un color azul marino oscuro»): la fuente «modo» de rocaHalo
    con los 5 colores de ROCA.halo.modos (y su versión de noche); nadie pinta otro halo para un modo */
 const HM = (T.halo || {}).modos || {}, hex5 = (l) => Array.isArray(l) && l.length === 5 && l.every((c) => /^#[0-9A-F]{6}$/i.test(c));

@@ -3806,6 +3806,7 @@ function hubApi_(body) {
       case 'mejorarCampo': return json_(mejorarCampo_(ses, body));                         // app de Alma: dos toques a Alma con un cuadro de texto activo (campo.js)
       case 'agentes': return json_(agAccion_(ses, body));                                    // equipo de agentes detrás de Alma (agentes.js · alma/agentes.html)
       case 'cuatro': return json_(cuatroApi_(ses, body));                                    // Los 4 Fantásticos: la píldora, el panel, encender, una hora más, apagar y Hora loca; solo el principal (cuatro.js)
+      case 'sesiones': return json_(sesionesApi_(ses, body));                                // Sesiones de los 4: el latido de la app (turno iPad > iPhone y los pasos de cada pestaña de agente), el resultado, «Listo» y el sí de Juan; solo el principal (sesiones.js)
       case 'correos': return json_(correoApi_(ses, body));                                 // app de Alma: correos ordenados (correo.js · alma/correos.html)
       case 'cerebro': return json_(cerebroAccion_(ses, body));                              // cerebro de Alma: estado y búsqueda de prueba, solo el principal (cerebro.js)
       case 'inicio': return json_(inicioApi_(ses, body));                                 // el inicio del Hub y de la app de Alma en UNA llamada: pendientes + notificaciones + áreas, con caché y huella (inicio.js)
@@ -6381,6 +6382,7 @@ function dsBotApi_(body) {
       case 'proyectos_listar': return json_(regListarRobot_(body));   // Registro de proyectos: los de Claudio de la app y los de las sesiones (registro.js)
       case 'proyecto_upsert': return json_(regUpsert_(body));
       case 'cuatro_estado': case 'cuatro_seco': case 'cuatro_simulacro': return json_(cuatroRobot_(body));   // Los 4 Fantásticos en seco: leer, un paso del simulacro (CUATRO_SECO) o la historia completa en memoria; nada se lanza ni se gasta (cuatro.js)
+      case 'sesiones_estado': case 'sesiones_probar': case 'sesiones_seco': return json_(sesionesRobot_(body));   // Sesiones de los 4: el estado y la bitácora, un paso de verdad en la pestaña de un rol (sin agente) o la historia en memoria con dos aparatos de mentira (sesiones.js)
       case 'cuatro_prueba_real': return json_(cuatroPruebaReal_());   // Los 4 Fantásticos de verdad, chico y barato: solo búsqueda (el Buscador), tope propio de US$0,30, sin navegador ni mensajes; se mira con cuatro_estado (cuatrolanzar.js, T4)
       case 'macros_mejora': return json_(macrosMejoraRobot_(body));   // Mejora continua: las Macros guardadas con sus pasos, estado y última corrida { accion: lista }; la versión directa ahora { accion: analizar, id } (mejoramacros.js)
       case 'prueba_ver': return json_(pruebaVerRobot_(body));   // Pruebas guiadas: el registro de la prueba (pasos, respuestas y trazas de su ventana) { id?, proyecto?, n?, registro? } (pruebaguiada.js)

@@ -544,7 +544,12 @@ function cuatroApi_(ses, b) {
 }
 /* Al apagar, las tareas que esperaban en el Departamento de Navegación se cancelan (navegacion.js). */
 function cuatroCancelarAfuera_(adm, lista) {
-  lista.forEach(function (c) { try { if (typeof navdepHerramienta_ === 'function') navdepHerramienta_(adm, { accion: 'cancelar', id: c.ref }); } catch (e) {} });
+  lista.forEach(function (c) {
+    try {
+      if (/^ps/.test(String(c.ref)) && typeof sesCancelarRef_ === 'function') sesCancelarRef_(c.ref);   // un paso de la pestaña de agente (sesiones.js)
+      else if (typeof navdepHerramienta_ === 'function') navdepHerramienta_(adm, { accion: 'cancelar', id: c.ref });
+    } catch (e) {}
+  });
 }
 
 /* ── El robot, en seco: nada se lanza ni se gasta. cuatro_estado lee (el estado real y el del simulacro); cuatro_seco

@@ -213,7 +213,7 @@ function agHerrDemanda_(tools, canal) {
 /* Herramientas solo de la app de Alma (música, casa): el Hub, WhatsApp y las web apps no las ven. */
 var AG_S_ = { type: 'string' }, AGENTE_APP_ = false, AG_SOLO_APP_ = ['musica'];
 /* Herramientas que solo sirven por escrito (chat y WhatsApp): la llamada y el Modo calle son voz y no las ven. */
-var AG_SOLO_ESCRITO_ = ['explicar_en_pagina', 'kit', 'consejo', 'indice'];   // consejero.js y memoriaindice.js (10-dic-2026): la voz no espera al consejero
+var AG_SOLO_ESCRITO_ = ['explicar_en_pagina', 'kit', 'consejo', 'indice', 'suena'];   // consejero.js y memoriaindice.js (10-dic-2026): la voz no espera al consejero; suena (12-dic-2026): solo el chat, la voz no cambia
 /* Si no es null, solo esas herramientas (p. ej. la familia de Juan: vozFamilia_ en voz.js). */
 var AGENTE_PERMITIDAS_ = null;
 /* Tolerancia de una llamada (retomar.js): hasta cuándo puede esperar la voz y qué pidió, por si sigue en segundo plano. */
@@ -388,6 +388,10 @@ function agHerramientas_() {
     T('musica', 'Pone o controla música en el Spotify de Juan (solo el administrador principal): canción, artista, álbum o mood («algo tranquilo»), en el dispositivo que diga (la bocina de la sala, el teléfono…). También pausar, seguir, siguiente, anterior, volumen, qué suena y los dispositivos. Para un mood, tipo mood con una búsqueda corta («lofi focus»). Confirma en una frase qué puso y dónde.',
       { accion: { type: 'string', enum: ['poner', 'pausar', 'seguir', 'siguiente', 'anterior', 'volumen', 'que_suena', 'dispositivos'] }, consulta: s('Qué poner: canción y artista, artista, álbum o mood'),
         tipo: { type: 'string', enum: ['cancion', 'artista', 'album', 'playlist', 'mood'] }, dispositivo: s('Dónde (como lo dijo: sala, cocina, cuarto, teléfono…). Vacío = donde ya suena'), nivel: { type: 'number', description: 'Volumen 0-100' } }, ['accion']),
+    /* Lo que suena (Juan, 12-dic-2026: en el chat Alma decía «no tengo conexión con Spotify» con Spotify sonando): solo lee,
+       con la misma kmMusica_ del Tablero y del Kindle. Está también fuera de la app (el chat del Hub y de la app no son
+       AGENTE_APP_); la voz no la ve (AG_SOLO_ESCRITO_). Poner o controlar sigue siendo «musica» (solo en la app). */
+    T('suena', 'Qué suena ahora en el Spotify de Juan (solo lee): canción, artista, dónde y si está en pausa; si Spotify no está listo, qué falta. Úsala para «qué suena», «qué estoy oyendo». Nunca digas que no tienes Spotify sin usarla.', {}),
     /* Casa (casa.js, #1132): solo un comando de la lista de Ajustes → Casa; lo que diga Juan nunca va al Asistente. */
     T('casa_comando', 'Prende o apaga algo de la casa (lista de Casa). Sin comando: la lista. Solo Juan.', { comando: s('Etiqueta y sala') }),
     /* Departamento de Navegación (navegacion.js): una tarea para el Safari de Juan; lo sensible lo confirma él en el iPad. */
@@ -1160,6 +1164,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'los_4': { var r4 = cuatroHerramienta_(adm, inp); if (r4.ok && r4.pedido) ctx.hechas.push({ tipo: 'cuatro', resumen: 'Los 4 Fantásticos · ' + String(inp.objetivo || '').slice(0, 80) }); return r4; }   // cuatrolanzar.js
     case 'safari': { var rNv = navdepHerramienta_(adm, inp); if (rNv.ok && rNv.tarea && String(inp.accion || 'pedir') === 'pedir') ctx.hechas.push({ tipo: 'navegacion', resumen: 'Navegación · ' + rNv.tarea.estado + ' · ' + rNv.tarea.tarea.slice(0, 80) }); return rNv; }   // navegacion.js
     case 'casa_comando': { var rCa = casaHerramienta_(adm, inp); if (rCa.ok && rCa.resultado) ctx.hechas.push({ tipo: 'casa', resumen: 'Casa · ' + rCa.etiqueta + ' · ' + rCa.texto }); return rCa; }   // casa.js
+    case 'suena': return musicaSonandoHerr_(adm);   // kindlewidgets.js: kmMusica_
     case 'musica': { var mu = musica_(adm, inp); if (mu.ok && inp.accion === 'poner') ctx.hechas.push({ tipo: 'musica', resumen: 'Música · ' + (mu.sonando || '') + ' en ' + mu.en }); return mu; }
     case 'pedir_a_agente': { if (!esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal trabaja con los agentes.' }; var ag = agente_(inp.agente); if (!ag) return { ok: false, error: 'No tengo ese agente. Tengo: ' + agentes_().map(function (a) { return a.id; }).join(', ') }; var rAg = agenteCorrer_(ag, 'pedido', String(inp.pedido || ''));
       /* A Desarrollo (Claude): ya salió en este turno; el cierre no lo vuelve a pedir (chat.js) y Alma no lo promete. */

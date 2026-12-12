@@ -844,6 +844,12 @@ jobs:
       - name: Banco de prueba, toda prueba se hace ahí mismo, la plantilla con conversaciones de ejemplo, el guion pide su banco y la prueba guiada lo pone arriba del paso (dobles)
         # 3-dic-2026 (#1213): las pruebas pedían salir de la pantalla (llamar, caminar, abrir otra página) y no se hacían.
         run: node .github/banco-prueba.js apps-script
+      - name: Mapas en estilo clay, una sola fuente (ds/tokens/mapa.json), la plantilla del banco con mapa, prueba_visual_subir se niega a otro estilo y las páginas con mapa usan --mapa-* (dobles)
+        # 12-dic-2026 (Decisión 042): Juan eligió el 7-dic la ciudad de un solo color, negro mate con brillo suave, y los bancos
+        # siguientes volvieron a un mapa plano beige.
+        run: |
+          node tools/mapa-generar.js --revisar
+          node .github/mapa-clay.js apps-script
       - name: Narrar con la voz que suena, la roca y el texto se encienden solo cuando el audio empieza, una sola pieza (SAPrueba.narrar) y una voz que tarda 800 ms (simulación)
         # 8-dic-2026 (Decisión 019): Juan, «el botón roca empieza a tener movimiento antes de que empiece a salir la voz […]
         # siempre tiene que estar sincronizado con la voz, no con la lectura del texto. Eso es una regla esencial».

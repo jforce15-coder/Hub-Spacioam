@@ -14,6 +14,10 @@
      Sin sesión: la entrada de la app (Face ID, Google o correo), con Alma arriba. -->
 <script src="../js/alma-fondo.js?v=2026-12-12-anochecer"></script>
 <style>
+  /* Los colores del mapa de la tarjeta (estilo clay, Decisión 042 (docs/decisiones/042-mapas-estilo-clay.md)): solo de --mapa-*. */
+  /* MAPA: GENERADO por tools/mapa-generar.js desde ds/tokens/mapa.json; no lo edites a mano. */
+:root { --mapa-base: #2E2D2C; --mapa-fondo: #F2F1EF; --mapa-calle: #2C2B2A; --mapa-linea: #4F4F4E; --mapa-vidrio: #626365; --mapa-tu: #F8F6F3; --mapa-alma: #E07A5F; --mapa-ruta: #3D6FE0; --mapa-verde: #5CC28A; --mapa-ambar: #F2B84B; --mapa-rojo: #E3675B; --mapa-spec: 0.16; --mapa-rim: 0.12; --mapa-sombra: 0.42; --mapa-filtro-google: invert(0.86) hue-rotate(180deg) saturate(0.3); }
+/* fin MAPA */
   :root {
     color-scheme: light;
     /* el halo y el anillo de Alma (con los colores del fondo) salen de los tokens de la roca (ds/tokens/roca.json, sa-nav) */
@@ -1033,10 +1037,11 @@
   .tvb-msg .tvb-chip { align-self: flex-start; }
   .tvb-msg q { quotes: none; font-size: 13px; line-height: 1.45; }
   .tvb-ir { align-self: flex-end; margin-top: auto; font: 600 11px Montserrat, system-ui, sans-serif; color: #B54D36; }
-  .tvb-mapa { padding: 0; background: linear-gradient(90deg, transparent 47%, #fff 47%, #fff 53%, transparent 53%), linear-gradient(0deg, transparent 60%, #fff 60%, #fff 64%, transparent 64%),
-    linear-gradient(35deg, transparent 30%, #f1ece4 30%, #f1ece4 34%, transparent 34%), #e3e9dc; }
-  .tvb-mapa iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }   /* Google Maps (20-nov-2026) */
-  .tvb-pin { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -19px 0 0 -8px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #E9826A; box-shadow: 0 2px 6px rgba(0,0,0,.3); border: 2px solid #fff; }
+  /* El mapa en estilo clay (Juan, 7-dic-2026): la ciudad de un solo color, mate; sin red, las calles en la base honda. */
+  .tvb-mapa { padding: 0; background: linear-gradient(90deg, transparent 47%, var(--mapa-calle) 47%, var(--mapa-calle) 53%, transparent 53%), linear-gradient(0deg, transparent 60%, var(--mapa-calle) 60%, var(--mapa-calle) 64%, transparent 64%),
+    linear-gradient(35deg, transparent 30%, var(--mapa-linea) 30%, var(--mapa-linea) 34%, transparent 34%), var(--mapa-base); }
+  .tvb-mapa iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; filter: var(--mapa-filtro-google); }   /* Google Maps (20-nov-2026), llevado a clay */
+  .tvb-pin { position: absolute; left: 50%; top: 50%; width: 16px; height: 16px; margin: -19px 0 0 -8px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--mapa-alma); box-shadow: 0 2px 6px rgba(0,0,0,.3); border: 2px solid var(--mapa-tu); }
   .tvb-lugar { position: absolute; left: 8px; bottom: 8px; max-width: calc(100% - 16px); box-sizing: border-box; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,.92); font: 600 10px Montserrat, system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   /* #508 T2 · apartamento y edificio: chip «Libre hoy» en verde, la semana, las listas cortas, la galería y las fotos de huésped. */
   .tvb-chip[data-tono="libre"] { background: #E1EEE5; color: #2F5B43; }
@@ -2069,7 +2074,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-loops.js?v=2026-12-11-loops"></script>
 <script src="../js/alma-bento.js?v=2026-12-11-loops"></script>
 <script src="../js/alma-tablero.js?v=2026-12-12-giro-sin-cortes"></script>
-<script src="../js/alma-tudia.js?v=2026-12-07-centromando"></script>
+<script src="../js/alma-tudia.js?v=2026-12-12-mapaclay"></script>
 <script src="../js/alma-escritorio.js?v=2026-12-12-dock-bajo-barra"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>
 <script src="../js/alma-equipo.js?v=2026-11-23-equipo"></script>

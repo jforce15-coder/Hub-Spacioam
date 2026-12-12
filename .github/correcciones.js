@@ -59,6 +59,10 @@ const HORA_24 = [
 ];
 /* Un enlace a la raíz del Hub con una conversación armado a mano: "/?conv=", "../?conv=" o "https://…/?conv=" en una cadena. */
 const CONV_RAIZ = /["'`](?:https?:\/\/[^"'`\s]*)?(?:\.\.)?\/\?conv=/;
+/* Mapas en estilo clay (mapa-clay, Juan 7-dic-2026; Decisión 042): los colores de un mapa salen de var(--mapa-…); las
+   variables se declaran solo en los bloques que escribe tools/mapa-generar.js desde ds/tokens/mapa.json. */
+const MAPA_GENERADOS = ['ds/tokens/mapa.css', 'docs/plantillas/banco-mapa.html', 'alma/inicio.html', 'js/alma-tudia.js'];
+const COLOR_LITERAL = /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(|\b0x[0-9a-f]{6}\b|\b(?:beige|white|black|gray|grey|wheat|tan|linen)\b/i;
 const PANTALLA_HORA = (f) => (/^(js|alma|health|anillo|kindle)\/.+\.(js|jsx|html|lua)$|^[^/]+\.html$/.test(f) && !/vendor\//.test(f) && f !== 'js/sa-hora.js')
   || /^apps-script\/(kindle\w*|vidahoy|tudia)\.js$/.test(f);
 
@@ -155,7 +159,17 @@ const REGLAS = [
   { id: 'fecha-render', regla: 'En el render del Hub las fechas salen de this.fechaFmt, no de toLocale…String con opciones',
     aplica: (f) => f === 'index.html',
     mira: (l) => /\.toLocale(Date|Time)?String\(\s*["'][a-z]{2}-[A-Z]{2}["']\s*,\s*\{/.test(l),
-    mensaje: 'En index.html usa this.fechaFmt(idioma, opciones)(fecha) (o self.fechaFmt): reutiliza el formateador. Cada toLocaleDateString/TimeString con opciones arma uno nuevo y con 150 conversaciones el iPhone se traba segundos.' }
+    mensaje: 'En index.html usa this.fechaFmt(idioma, opciones)(fecha) (o self.fechaFmt): reutiliza el formateador. Cada toLocaleDateString/TimeString con opciones arma uno nuevo y con 150 conversaciones el iPhone se traba segundos.' },
+  { id: 'mapa-clay', regla: 'Todo mapa del Hub va en el estilo clay: sus colores salen solo de var(--mapa-…) (Juan, 7-dic-2026; Decisión 042)',
+    aplica: (f) => /^(alma\/.*\.html|js\/.*\.js|[^/]+\.html|docs\/plantillas\/.*\.html|ds\/.*\.css)$/.test(f) && !/vendor\//.test(f),
+    mira: (l, p, f) => {
+      const c = comentario(l, f); const codigo = c ? l.replace(c, '') : l;
+      if (/--mapa-[\w-]+\s*:/.test(codigo)) return MAPA_GENERADOS.indexOf(f) < 0;
+      const resto = codigo.replace(/var\(\s*--mapa-[\w-]+\s*\)/g, '');   // lo que ya usa los tokens no cuenta
+      if (!/mapa(?!s)/i.test(resto)) return false;                        // «Mapas» (los mapas de procesos) es otra cosa
+      return COLOR_LITERAL.test(resto.replace(/rgba\(\s*(?:0\s*,\s*0\s*,\s*0|255\s*,\s*255\s*,\s*255)\s*,[^)]*\)/g, ''));   // sombra y brillo, sí
+    },
+    mensaje: 'Un mapa no lleva colores escritos a mano: la ciudad, la calle, las líneas, tu ruta y tu medio van con var(--mapa-base), var(--mapa-calle), var(--mapa-linea), var(--mapa-ruta), var(--mapa-tu) y var(--mapa-alma); un mapa de Google incrustado, con filter: var(--mapa-filtro-google). Las variables vienen de ds/tokens/mapa.json: en una página nueva pega el bloque MAPA (marcas «MAPA: GENERADO» y «fin MAPA»), agrégala a BLOQUES en tools/mapa-generar.js y corre node tools/mapa-generar.js. Para un banco de prueba, parte de docs/plantillas/banco-mapa.html.' }
 ];
 
 /* ── Mensajes de commit ── */
@@ -310,6 +324,13 @@ function prueba() {
   ok(cae('personaje-de-cine', 'docs/specs/roca-lenguaje-corporal.md', '- **Grinch**: avanza de mala gana'), 'personaje · un personaje de temporada cae');
   ok(!cae('personaje-de-cine', 'docs/specs/roca-lenguaje-corporal.md', '- **Gruñón**: avanza de mala gana'), 'personaje · el invitado de temporada con nombre neutro pasa');
   ok(!cae('personaje-de-cine', 'apps-script/weebo.js', 'como Weebo en Flubber'), 'personaje · el prompt de Alma (apps-script) no se revisa');
+  ok(cae('mapa-clay', 'alma/nueva.html', '  .mi-mapa { background: #EFE8DF; }'), 'mapa-clay · un mapa beige escrito a mano cae');
+  ok(cae('mapa-clay', 'js/x.js', '    mk("rect", { id: "mapa", fill: "#F1EBE3" });'), 'mapa-clay · un color a mano en el SVG del mapa cae');
+  ok(cae('mapa-clay', 'alma/nueva.html', ':root { --mapa-base: #EFE8DF; }'), 'mapa-clay · declarar --mapa-* fuera de los bloques generados cae');
+  ok(!cae('mapa-clay', 'alma/inicio.html', ':root { --mapa-base: #2E2D2C; --mapa-fondo: #F2F1EF; }'), 'mapa-clay · el bloque MAPA generado pasa');
+  ok(!cae('mapa-clay', 'alma/nueva.html', '  .mi-mapa { background: var(--mapa-base); border-radius: 16px; }'), 'mapa-clay · con var(--mapa-…) pasa');
+  ok(!cae('mapa-clay', 'alma/nueva.html', '  .tarjeta { background: #fff; }'), 'mapa-clay · lo que no es un mapa no se revisa');
+  ok(!cae('mapa-clay', 'alma/inicio.html', '  .tvb-pin { background: var(--mapa-alma); box-shadow: 0 2px 6px rgba(0,0,0,.3); border: 2px solid var(--mapa-tu); }'), 'mapa-clay · la sombra (negro translúcido) junto a var(--mapa-…) pasa');
   const c1 = revisarCommit('Alma · algo con `voz.js`\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://x');
   ok(c1.malos.length === 1 && /graves/.test(c1.malos[0]), 'commit · backticks caen');
   const c2 = revisarCommit('Usa claude-sonnet-4-5 para leer\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://x');

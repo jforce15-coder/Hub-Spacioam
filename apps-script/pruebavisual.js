@@ -104,6 +104,12 @@ function pvSubirRobot_(b) {
      Va la roca oficial quieta, docs/plantillas/roca-quieta.svg (la genera tools/roca-generar.js desde roca.json), o la viva
      de sa-nav (san-st-body). */
   if (pvRocaInventada_(html)) return { ok: false, error: 'La roca de la prueba tiene que ser la real: pega tal cual docs/plantillas/roca-quieta.svg (o roca-quieta-grande.svg si la piedra mide 120 px o más) en lugar de tu dibujo, y dale al <svg data-roca-quieta> el tamaño de la piedra (el halo sale por fuera solo).' };
+  /* El mapa, en estilo clay (Juan, 7-dic-2026, con el video de referencia; 12-dic-2026: «cada vez que me das pantallas de
+     navegación están en un diseño que no va en línea con lo que habíamos seleccionado»): un banco que dibuja un mapa de
+     navegación lleva el estilo clay con los valores de ds/tokens/mapa.json, o no se guarda.
+     Decisión 042 (docs/decisiones/042-mapas-estilo-clay.md) */
+  var sinClay = pvMapaSinClay_(b.nombre, html);
+  if (sinClay) return { ok: false, error: sinClay };
   var destino = null, como = 'nueva';
   if (b.reemplaza) {
     destino = pvArchivo_(b.reemplaza);
@@ -137,6 +143,31 @@ function pvSubirRobot_(b) {
 function pvRocaInventada_(html) {
   if (/\sdata-roca-quieta\b|san-st-body/.test(html)) return false;
   return /<[a-z][^>]*\s(?:class=["'](?:[^"']*\s)?roca(?:\s[^"']*)?["']|id=["']roca["'])/i.test(html);
+}
+/* ¿Dibuja el banco un mapa de navegación sin el estilo clay? '' si está bien; si no, el error con qué hacer.
+   Habla de un mapa: el nombre o la página (sin sus comentarios <!-- -->, y sin «Modo calle» ni «Camino C», que son otras
+   cosas) nombra un mapa, una ruta, la navegación, una calle, un camino, Uber o una guía. Entonces tiene que traer
+   data-estilo-mapa="clay", usar var(--mapa-…) y declarar cada variable de MAPA_TOKENS_ (apps-script/mapaclay.js, generado
+   desde ds/tokens/mapa.json) con su valor exacto, ninguna con otro. Un banco que solo habla de eso sin dibujar un mapa lo
+   dice con data-sin-mapa en su contenedor. */
+var PV_MAPA_PALABRAS_ = /\b(mapas?|navegaci[oó]n|navegar|rutas?|calles?|caminos?|uber|gu[ií]a)\b/i;
+function pvMapaSinClay_(nombre, html) {
+  html = String(html || '');
+  if (/\sdata-sin-mapa\b/.test(html)) return '';
+  var texto = (String(nombre || '') + ' ' + html.replace(/<!--[\s\S]*?-->/g, ' ')).replace(/\bmodo calle\b|\bcamino c\b/gi, ' ');
+  if (!PV_MAPA_PALABRAS_.test(texto)) return '';
+  var falta = [];
+  if (!/\sdata-estilo-mapa=["']clay["']/.test(html)) falta.push('data-estilo-mapa="clay" en el contenedor');
+  if (!/var\(\s*--mapa-[a-z-]+/.test(html)) falta.push('pintar con var(--mapa-…)');
+  var norm = function (v) { return String(v).replace(/\s+/g, ' ').trim().toLowerCase(); }, malas = [];
+  Object.keys(MAPA_TOKENS_).forEach(function (k) {
+    var re = new RegExp(k.replace(/-/g, '\\-') + '\\s*:\\s*([^;}"\\n]+)', 'g'), m, hay = 0, otra = '';
+    while ((m = re.exec(html))) { hay++; if (norm(m[1]) !== norm(MAPA_TOKENS_[k])) otra = m[1].trim(); }
+    if (!hay) malas.push(k + ' (falta)'); else if (otra) malas.push(k + ': ' + otra + ' (va ' + MAPA_TOKENS_[k] + ')');
+  });
+  if (malas.length) falta.push('el bloque MAPA tal cual (' + malas.slice(0, 4).join(', ') + (malas.length > 4 ? '…' : '') + ')');
+  if (!falta.length) return '';
+  return 'Este banco dibuja un mapa de navegación y los mapas van en el estilo clay que eligió Juan (7-dic-2026, Decisión 042): la ciudad de un solo color, negro mate con un brillo suave, en 3D desde atrás; tu medio blanco con el coral de Alma y tu ruta azul. Le falta: ' + falta.join('; ') + '. Qué hacer: parte de docs/plantillas/banco-mapa.html (su escena ya es clay), deja su bloque MAPA sin tocar (lo escribe tools/mapa-generar.js desde ds/tokens/mapa.json) y pinta la ciudad, la calle, la ruta y tu medio solo con esas variables (en WebGL, léelas con getComputedStyle). Si tu banco no dibuja ningún mapa (solo habla de una calle, un camino o una guía), pon data-sin-mapa en su contenedor.';
 }
 /* La app: pruebaVisual { id } → { ok, html, nombre } (solo el principal; lo revisa pruebaApi_). Si el id es una Muestra
    (foto o video de la misma carpeta): { ok, nombre, muestra: { tipo, mime, datos (base64) } }. */

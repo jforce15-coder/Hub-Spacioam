@@ -865,6 +865,10 @@ jobs:
         # 5-dic-2026: «A veces el usuario no necesita una conversación, solo dar una instrucción… Alma ya no responde:
         # escucha, transcribe y ejecuta… Tiene que ser silencio. Pero el sonido del inicio de la llamada tiene que seguir».
         run: node .github/modo-instruccion.js apps-script
+      - name: Recetario de Alma, horizontal A, vertical B y el documental C al cocinar, las favoritas por persona y el mismo Joule (dobles)
+        # 12-dic-2026: «Quería el A en modo horizontal (iPad). En modo vertical quería el modo historias, B. Y el C lo
+        # utilizáramos cada vez que en el B se presione el botón Cocinar esta: que se abra hacia arriba con estilo documental».
+        run: node .github/recetario.js apps-script
       - name: Claudio local, sin ElevenLabs, con su mismo prompt, su ficha y sus herramientas, solo el principal y lo dicho limpio y corto (dobles)
         # 16-nov: Juan quiere que Claudio sea local para no gastar créditos de ElevenLabs en sesiones largas de trabajo (#629):
         # el dictado y la voz del iPhone en la app, y aquí el turno con el modelo rápido.

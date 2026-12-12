@@ -3816,6 +3816,8 @@ function hubApi_(body) {
       case 'buscarEscritorio': return json_(buscadorApi_(ses, body));                      // Buscador de Alma del escritorio: reservas, propiedades y contactos (buscador.js)
       case 'dockLeer': return json_(dockLeerApi_(ses));                                    // el Dock del escritorio de esta persona, igual en todas sus computadoras (dock.js)
       case 'dockGuardar': return json_(dockGuardarApi_(ses, body));                         // { lista } → guarda su Dock (solo cuando lo cambia)
+      case 'recetarioFavoritas': return json_(recetarioFavoritasApi_(ses));                 // Cocina → Recetario: las favoritas de esta persona (recetario.js · alma/cocina.html)
+      case 'recetarioFavorita': return json_(recetarioFavoritaApi_(ses, body));             // { id, on } → la guarda o la quita
       case 'pedidosOrbita': return json_(orbitaApi_(ses));                                // app de Alma: lo que Alma sigue trabajando, para los anillos alrededor de la roca (orbita.js)
       case 'pedidoPensamientos': return json_(piensaApi_(ses, body));                  // app de Alma: Lo que pienso, la lista de procesos o un pedido con todo lo que se sabe (piensa.js; solo el principal)
       case 'archivosOrbita': return json_(archivosOrbitaApi_(ses, body));                  // app de Alma: Archivos en órbita y la Carpeta de archivos (archivosorbita.js)

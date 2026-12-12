@@ -5,11 +5,13 @@
 <script src="../js/sa-hora.js?v=2026-12-05-12h"></script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#FAF8F6">
+<meta name="theme-color" content="#0B0A09">
 <title>Cocina · Alma</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
 <link rel="stylesheet" href="../ds/tokens/fonts.css">
-<!-- Ajustes → Cocina (Juan, 12-dic-2026): el sous vide Joule original de ChefSteps (CS10001) por Bluetooth, sin la app ni la
+<!-- Cocina (Juan, 12-dic-2026): arriba el Recetario de Alma (js/alma-recetario.js: horizontal A, vertical B y el documental C al
+     cocinar; specs/2026-12-12-recetario) y, con el botón «Joule», Ajustes del Joule (lo de abajo; cocina.html#joule abre directo).
+     Ajustes del Joule: el sous vide Joule original de ChefSteps (CS10001) por Bluetooth, sin la app ni la
      nube de Breville. Lo hace la app de Alma (alma-app Joule.swift y JouleReglas.swift, portado de joule-ble, Apache-2.0):
      esta página le pide por el puente webkit.messageHandlers.alma, accion "joule" (que: estado · emparejar · iniciar ·
      temperatura · tiempo · comida · parar · olvidar · registro), y la app contesta AlmaJoule.evento(e) y AlmaJoule.registro(l).
@@ -26,19 +28,19 @@
   .barra .t { flex: 1; font: 600 10px Montserrat, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--tenue); }
   .redondo { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 0; background: var(--papel); display: grid; place-items: center; color: var(--tinta); text-decoration: none; box-shadow: 0 10px 22px -12px rgba(70,50,40,.45); cursor: pointer; }
   .redondo svg { width: 20px; height: 20px; }
-  .portada { margin: 34px 0 18px; }
-  .portada small { display: block; font: 600 10.5px Montserrat, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--durazno-t); }
-  .portada h1 { margin: 10px 0 12px; font: 400 clamp(34px, 8.5vw, 52px)/1.04 Valky, Georgia, serif; letter-spacing: -.01em; text-wrap: balance; }
-  .portada p { margin: 0; max-width: 58ch; font: 400 16px/1.6 Montserrat, sans-serif; color: #5A5856; }
+  .k-portada { margin: 34px 0 18px; }
+  .k-portada small { display: block; font: 600 10.5px Montserrat, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--durazno-t); }
+  .k-portada h1 { margin: 10px 0 12px; font: 400 clamp(34px, 8.5vw, 52px)/1.04 Valky, Georgia, serif; letter-spacing: -.01em; text-wrap: balance; }
+  .k-portada p { margin: 0; max-width: 58ch; font: 400 16px/1.6 Montserrat, sans-serif; color: #5A5856; }
   .sec { margin: 38px 0 14px; border-top: 1px solid var(--linea); padding-top: 18px; }
   .sec h2 { margin: 0; font: 400 26px/1.1 Valky, Georgia, serif; }
   .sec p { margin: 6px 0 0; font: 500 12.5px/1.5 Montserrat, sans-serif; color: var(--suave); }
   .vacio { padding: 18px 16px; border-radius: 20px; background: rgba(255,255,255,.6); font: 500 13.5px/1.5 Montserrat, sans-serif; color: var(--suave); }
-  .linea { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; background: var(--papel); border-radius: 20px; padding: 14px 16px; box-shadow: 0 18px 40px -28px rgba(70,50,40,.4); }
-  .linea b { font: 600 14.5px/1.35 Montserrat, sans-serif; overflow-wrap: anywhere; }
-  .linea span { grid-column: 1; font: 500 12.5px/1.45 Montserrat, sans-serif; color: #5A5856; overflow-wrap: anywhere; }
-  .linea i { grid-column: 2; grid-row: 1 / span 2; font-style: normal; font: 600 9.5px Montserrat, sans-serif; letter-spacing: .12em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; background: var(--arena); color: var(--suave); }
-  .linea i.si { background: #E7F1EA; color: #3F6B4B; } .linea i.no { background: #FBEDE8; color: var(--durazno-t); }
+  .k-linea { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; background: var(--papel); border-radius: 20px; padding: 14px 16px; box-shadow: 0 18px 40px -28px rgba(70,50,40,.4); }
+  .k-linea b { font: 600 14.5px/1.35 Montserrat, sans-serif; overflow-wrap: anywhere; }
+  .k-linea span { grid-column: 1; font: 500 12.5px/1.45 Montserrat, sans-serif; color: #5A5856; overflow-wrap: anywhere; }
+  .k-linea i { grid-column: 2; grid-row: 1 / span 2; font-style: normal; font: 600 9.5px Montserrat, sans-serif; letter-spacing: .12em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; background: var(--arena); color: var(--suave); }
+  .k-linea i.si { background: #E7F1EA; color: #3F6B4B; } .k-linea i.no { background: #FBEDE8; color: var(--durazno-t); }
   .botones { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .botones button { min-height: 44px; padding: 0 18px; border-radius: 999px; border: 0; background: var(--arena); color: var(--tinta); font: 600 11.5px Montserrat, sans-serif; letter-spacing: .08em; text-transform: uppercase; cursor: pointer; }
   .botones button.fuerte { background: var(--durazno); color: #fff; }
@@ -76,25 +78,188 @@
   @media (max-width: 420px) { .vivo { grid-template-columns: 1fr 1fr; } .vivo .dato:first-child { grid-column: 1 / -1; } }
   button:focus-visible, a:focus-visible { outline: 2px solid var(--durazno); outline-offset: 2px; }
   @media (prefers-reduced-motion: reduce) { button:active { transform: none !important; } }
+  /* recetario:inicio — el Recetario (js/alma-recetario.js). Todo va dentro de .rc; el banco de prueba copia este bloque. */
+  body.rc-on { background: #0B0A09; overflow: hidden; }
+  .rc { --neg: #0B0A09; --tin: #F3EEE7; --gris: #A39C94; --ambar: #E3A65C; --coral: #E9826A;
+    --dis: Valky, "Iowan Old Style", Georgia, serif; --cue: Montserrat, -apple-system, system-ui, sans-serif;
+    --st: env(safe-area-inset-top, 0px); --sb: env(safe-area-inset-bottom, 0px); --sl: env(safe-area-inset-left, 0px); --sr: env(safe-area-inset-right, 0px);
+    position: fixed; inset: 0; overflow: hidden; background: var(--neg); color: var(--tin); font: 14px/1.4 var(--cue); isolation: isolate; -webkit-font-smoothing: antialiased; }
+  .rc button { border: 0; background: none; padding: 0; font: inherit; color: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  .rc button:focus-visible { outline: 2px solid var(--coral); outline-offset: 2px; }
+  .rc-bib, .rc-doc { position: absolute; inset: 0; overflow: hidden; }
+  .rc-doc { z-index: 20; background: #080706; transform: translateY(100%); visibility: hidden; transition: transform .52s cubic-bezier(.22,.61,.36,1), visibility 0s linear .52s; }
+  .rc.doc-on .rc-doc { transform: none; visibility: visible; transition: transform .52s cubic-bezier(.22,.61,.36,1), visibility 0s; }
+  .rc video, .rc img.foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; background: #15110E; }
+  .rc .cap { font-size: .64rem; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: var(--ambar); }
+  .rc .velo { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(11,10,9,.55) 0, rgba(11,10,9,0) 22%, rgba(11,10,9,0) 45%, rgba(11,10,9,.94) 100%); pointer-events: none; }
+  .rc .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 18px; border-radius: 999px; background: var(--tin); color: var(--neg); font-weight: 700; font-size: .88rem; }
+  .rc .btn.ambar { background: var(--ambar); color: #24170A; }
+  .rc .btn.borde { background: rgba(243,238,231,.08); color: var(--tin); box-shadow: inset 0 0 0 1px rgba(243,238,231,.3); min-width: 46px; font-size: 1.05rem; }
+  .rc .btn[disabled] { opacity: .6; cursor: default; }
+  .rc .btn.ancho { width: 100%; }
+  .rc .btn:active { transform: scale(.97); }
+  .rc .corazon[aria-pressed="true"] { color: var(--coral); }
+  .rc .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .rc .chip { padding: 4px 10px; border-radius: 999px; background: rgba(243,238,231,.12); font-size: .72rem; }
+  .rc .scroll { overflow-y: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; overscroll-behavior: contain; }
+  .rc .scroll::-webkit-scrollbar, .rc .filaH::-webkit-scrollbar, .rc .stack::-webkit-scrollbar, .rc .rueda::-webkit-scrollbar { display: none; }
+  .rc .filaH { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding: 0 16px; }
+  .rc .tarj { flex: none; position: relative; width: 104px; height: 140px; border-radius: 10px; overflow: hidden; display: flex; align-items: flex-end; padding: 9px; text-align: left; font: 400 .84rem/1.15 var(--dis); }
+  .rc .tarj img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .rc .tarj span { position: relative; z-index: 1; text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+  .rc .tarj em { position: absolute; z-index: 1; top: 8px; left: 8px; font: 700 .5rem var(--cue); letter-spacing: .12em; text-transform: uppercase; color: var(--gris); font-style: normal; }
+  .rc .tarj.con::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, transparent 45%, rgba(0,0,0,.75)); }
+  .rc .tvacia { flex: none; display: flex; align-items: center; height: 72px; padding: 0 16px; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(243,238,231,.16); color: var(--gris); font-size: .8rem; }
+  .rc-toast { position: absolute; z-index: 40; left: 50%; bottom: calc(var(--sb) + 88px); transform: translateX(-50%); width: max-content; max-width: 86%; padding: 9px 14px; border-radius: 14px; background: var(--tin); color: var(--neg); font-size: .78rem; font-weight: 600; text-align: center; opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s; pointer-events: none; }
+  .rc-toast.on { opacity: 1; visibility: visible; }
+  .rc .jbar { position: absolute; z-index: 6; left: calc(var(--sl) + 12px); right: calc(var(--sr) + 12px); bottom: calc(var(--sb) + 12px); display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 14px; border-radius: 16px; background: #24201C; box-shadow: inset 0 0 0 1px rgba(227,166,92,.35); font-size: .78rem; text-align: left; }
+  .rc .jbar i, .rc .jchip i, .rc-jl i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--ambar); }
+  .rc .jbar b { color: var(--ambar); }
+  .rc .jchip { position: absolute; z-index: 5; left: 50%; top: calc(var(--st) + 14px); transform: translateX(-50%); display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; background: #24201C; box-shadow: inset 0 0 0 1px rgba(227,166,92,.4); font-size: .7rem; font-weight: 600; white-space: nowrap; }
+  .rc .atras { position: absolute; z-index: 6; left: calc(var(--sl) + 12px); top: calc(var(--st) + 10px); width: 44px; height: 44px; border-radius: 50%; background: rgba(11,10,9,.62); display: grid; place-items: center; font-size: 24px; line-height: 1; }
+  /* arriba: volver · Cocina · el Joule */
+  .rc-top { position: absolute; z-index: 7; left: 0; right: 0; top: 0; display: flex; align-items: center; gap: 10px; padding: calc(var(--st) + 8px) calc(var(--sr) + 14px) 10px calc(var(--sl) + 14px); background: linear-gradient(180deg, rgba(11,10,9,.8), rgba(11,10,9,0)); }
+  .rc-r { flex: none; width: 40px; height: 40px; border-radius: 50%; background: rgba(11,10,9,.55) !important; font-size: 24px !important; line-height: 1; display: grid; place-items: center; }
+  .rc-tt { flex: 1; min-width: 0; font: 400 1.08rem/1.1 var(--dis); }
+  .rc-tt small { display: block; font: 600 .56rem var(--cue); letter-spacing: .18em; text-transform: uppercase; color: var(--gris); margin-top: 2px; }
+  .rc-jl { flex: none; display: inline-flex !important; align-items: center; gap: 7px; height: 38px; padding: 0 13px !important; border-radius: 999px; background: #24201C !important; box-shadow: inset 0 0 0 1px rgba(227,166,92,.35); font-size: .72rem !important; font-weight: 600; max-width: 56vw; white-space: nowrap; overflow: hidden; }
+  .rc-jl i { background: var(--gris); } .rc-jl.vivo i { background: var(--ambar); }
+  /* A · biblioteca horizontal (como Netflix) */
+  .rc .vA { position: absolute; inset: 0; display: flex; flex-direction: column; }
+  .rc .vA .hero { flex: none; position: relative; height: clamp(220px, 58%, 560px); }
+  .rc .vA .hvid { position: absolute; top: 0; right: 0; bottom: 0; width: 54%; }
+  .rc .vA .hvelo { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(90deg, var(--neg) 44%, rgba(11,10,9,.55) 60%, rgba(11,10,9,0) 82%), linear-gradient(0deg, var(--neg) 0, rgba(11,10,9,0) 26%); }
+  .rc .vA .txt { position: absolute; z-index: 2; left: calc(var(--sl) + 28px); bottom: 18px; width: min(44%, 540px); display: flex; flex-direction: column; gap: 8px; }
+  .rc .vA h2 { margin: 0; font: 400 clamp(1.6rem, 4.4vw, 3.1rem)/1 var(--dis); }
+  .rc .vA .txt p { margin: 0; color: var(--gris); font-size: .9rem; }
+  .rc .vA .acc { display: flex; gap: 10px; margin-top: 6px; }
+  .rc .vA .filas { flex: 1; min-height: 0; padding: 8px 0 calc(var(--sb) + 80px); }
+  .rc .vA .grupo { margin-bottom: 16px; }
+  .rc .vA .fila-t { display: flex; align-items: baseline; gap: 12px; padding: 0 calc(var(--sr) + 28px) 8px calc(var(--sl) + 28px); }
+  .rc .vA .fila-t b { font: 400 1.12rem var(--dis); }
+  .rc .vA .fila-t small { color: var(--gris); font-size: .68rem; }
+  .rc .vA .filaH { gap: 10px; padding: 0 calc(var(--sr) + 28px) 0 calc(var(--sl) + 28px); }
+  .rc .vA .tarj { width: 128px; height: 172px; }
+  @media (max-height: 520px) { .rc .vA .hero { height: 64%; } .rc .vA .txt p { display: none; } .rc .vA .tarj { width: 98px; height: 130px; } .rc .vA .txt { bottom: 10px; gap: 6px; } }
+  /* B · biblioteca vertical (historias) */
+  .rc .vB { position: absolute; inset: 0; }
+  .rc .vB .circulos { position: absolute; z-index: 5; left: 0; right: 0; top: calc(var(--st) + 58px); padding: 2px 0 12px; background: linear-gradient(180deg, rgba(11,10,9,.6), rgba(11,10,9,0)); }
+  .rc .vB .circulos .filaH { gap: 10px; }
+  .rc .vB .circ { flex: none; width: 58px; display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: .6rem; }
+  .rc .vB .circ i { width: 50px; height: 50px; border-radius: 50%; border: 2px solid var(--ambar); box-shadow: inset 0 0 0 2px var(--neg); }
+  .rc .vB .circ.visto i { border-color: rgba(243,238,231,.3); }
+  .rc .vB .stack { position: absolute; inset: 0; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; overscroll-behavior: contain; }
+  .rc .vB .pg { position: relative; height: 100%; scroll-snap-align: start; scroll-snap-stop: always; overflow: hidden; }
+  .rc .vB .color { position: absolute; inset: 0; }
+  .rc .vB .abajo { position: absolute; left: calc(var(--sl) + 16px); right: calc(var(--sr) + 16px); bottom: calc(var(--sb) + 16px); display: flex; flex-direction: column; gap: 8px; }
+  .rc .vB.conj .abajo { bottom: calc(var(--sb) + 70px); }
+  .rc .vB h2 { margin: 0; font: 400 2rem/1.02 var(--dis); }
+  .rc .vB .sube { font-size: .66rem; color: var(--gris); text-align: center; letter-spacing: .08em; }
+  .rc .vB .lado { position: absolute; z-index: 3; right: calc(var(--sr) + 12px); top: 40%; }
+  .rc .vB .lado .corazon { width: 48px; height: 48px; border-radius: 50%; background: rgba(11,10,9,.55); font-size: 22px; }
+  .rc .rueda-caja { position: relative; height: 132px; border-radius: 18px; background: rgba(11,10,9,.72); overflow: hidden; }
+  .rc .rueda-caja::before { content: ""; position: absolute; left: 8px; right: 8px; top: 44px; height: 44px; border-radius: 12px; background: rgba(243,238,231,.12); pointer-events: none; }
+  .rc .rueda { position: relative; height: 100%; overflow-y: auto; scroll-snap-type: y mandatory; scrollbar-width: none; padding: 44px 0; overscroll-behavior: contain; }
+  .rc .rueda button { display: flex; width: 100%; height: 44px; align-items: center; justify-content: center; gap: 10px; scroll-snap-align: center; color: var(--gris); font-size: .86rem; }
+  .rc .rueda button b { font: 400 1.25rem var(--dis); }
+  .rc .rueda button[aria-pressed="true"] { color: var(--tin); }
+  .rc .fav { color: var(--ambar); font-size: .62rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+  .rc .tiempo { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: .78rem; text-align: left; }
+  .rc .tiempo b { font: 400 1.12rem var(--dis); }
+  .rc .tiempo small { display: block; color: var(--gris); font-size: .68rem; line-height: 1.3; }
+  .rc .sw { flex: none; display: inline-flex; align-items: center; gap: 6px; color: var(--gris); font-size: .72rem; min-height: 40px; }
+  .rc .sw i { width: 30px; height: 18px; border-radius: 999px; background: rgba(243,238,231,.18); position: relative; transition: background .2s; }
+  .rc .sw i::after { content: ""; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: var(--tin); transition: transform .2s; }
+  .rc .sw[aria-pressed="true"] i { background: var(--ambar); }
+  .rc .sw[aria-pressed="true"] i::after { transform: translateX(12px); }
+  /* C · el documental */
+  .rc .dportada { position: absolute; inset: 0; }
+  .rc .dvid { position: absolute; inset: 0; }
+  .rc .dvelo { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(180deg, #080706 0, #080706 6%, rgba(8,7,6,0) 24%, rgba(8,7,6,0) 44%, rgba(8,7,6,.95) 86%, #080706 100%); }
+  .rc .dportada .txt { position: absolute; z-index: 3; left: calc(var(--sl) + 20px); right: calc(var(--sr) + 20px); bottom: calc(var(--sb) + 9%); display: flex; flex-direction: column; gap: 10px; }
+  .rc .dportada h2 { margin: 0; font: italic 400 clamp(2.6rem, 11vw, 4.6rem)/.95 var(--dis); }
+  .rc .dportada q { font: italic 400 1rem/1.35 var(--dis); color: #DDD5CB; }
+  .rc .fila-b { display: flex; gap: 8px; margin-top: 6px; }
+  .rc .fila-b .btn:first-child { flex: 1; }
+  .rc .escenaC { position: absolute; inset: 0; display: flex; flex-direction: column; padding-bottom: var(--sb); }
+  .rc .escenaC .media { flex: 1; min-height: 0; position: relative; overflow: hidden; }
+  .rc .escenaC:not(.joulev):not(.termino) .media::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 22%; background: linear-gradient(0deg, #080706, rgba(8,7,6,0)); pointer-events: none; }
+  .rc .escenaC .sub { flex: none; padding: 10px calc(var(--sr) + 20px) 4px calc(var(--sl) + 20px); text-align: center; }
+  .rc .escenaC .sub h3 { margin: 4px 0; font: italic 400 1.45rem/1.1 var(--dis); }
+  .rc .escenaC .sub p { margin: 0; color: #CFC6BB; font: italic 400 .95rem/1.4 var(--dis); }
+  .rc .escenaC .sub .mas { margin-top: 10px; }
+  .rc .escenaC .sub .fin { margin-top: 8px; color: var(--ambar); }
+  .rc .term-ctl { display: flex; flex-direction: column; gap: 8px; }
+  .rc .term-ctl q { font: italic 400 .95rem/1.3 var(--dis); color: #DDD5CB; }
+  .rc .linea { flex: none; position: relative; padding: 8px calc(var(--sr) + 6px) 12px calc(var(--sl) + 6px); }
+  .rc .linea::before { content: ""; position: absolute; left: 24px; right: 24px; top: 21px; height: 1px; background: rgba(243,238,231,.2); }
+  .rc .linea .filaH { position: relative; justify-content: space-between; gap: 2px; padding: 0 4px; }
+  .rc .nodo { flex: 1 0 38px; display: flex; flex-direction: column; align-items: center; gap: 3px; color: var(--gris); font-size: .56rem; min-height: 44px; }
+  .rc .nodo i { width: 26px; height: 26px; border-radius: 50%; background: #080706; box-shadow: inset 0 0 0 1px rgba(243,238,231,.3); display: grid; place-items: center; font: normal 400 .74rem var(--dis); color: var(--tin); }
+  .rc .nodo.ya i { background: rgba(243,238,231,.16); }
+  .rc .nodo.on { color: var(--tin); }
+  .rc .nodo.on i { background: var(--ambar); color: #24170A; box-shadow: none; }
+  .rc .nodo.vid i { box-shadow: inset 0 0 0 1px var(--ambar); }
+  .rc .mosaico { position: absolute; inset: 0; display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 3px; padding-top: calc(var(--st) + 4px); }
+  .rc .tile { position: relative; overflow: hidden; text-align: left; }
+  .rc .tile img, .rc .tile video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+  .rc .tile img { filter: saturate(.7) brightness(.6); }
+  .rc .tile .lbl { position: absolute; z-index: 2; left: 10px; bottom: 8px; font: 400 1.5rem/1 var(--dis); text-shadow: 0 1px 8px rgba(0,0,0,.7); }
+  .rc .tile .lbl small { display: block; font: 600 .56rem var(--cue); letter-spacing: .1em; text-transform: uppercase; color: #E8DFD4; margin-top: 3px; }
+  .rc .tile[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--ambar); }
+  .rc .tile[aria-pressed="true"] .lbl { color: var(--ambar); }
+  .rc .joule { display: flex; flex-direction: column; gap: 14px; justify-content: center; align-items: center; height: 100%; padding: calc(var(--st) + 60px) 22px 20px; text-align: center; }
+  .rc .joule p { margin: 0; color: var(--gris); font-size: .84rem; max-width: 36ch; }
+  .rc .joule h3 { margin: 0; font: italic 400 1.6rem/1.15 var(--dis); }
+  .rc .joule .detener { color: var(--gris); font-size: .76rem; text-decoration: underline; min-height: 40px; padding: 0 10px; }
+  .rc .anillo { position: relative; width: min(62vw, 34vh, 220px); aspect-ratio: 1; }
+  .rc .anillo svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+  .rc .anillo circle { fill: none; stroke-width: 6; }
+  .rc .anillo .fondo { stroke: rgba(243,238,231,.12); }
+  .rc .anillo .prog { stroke: var(--ambar); stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+  .rc .anillo .centro { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .rc .anillo .centro b { font: 400 2.4rem/1 var(--dis); }
+  .rc .anillo .centro small { color: var(--gris); font-size: .72rem; margin-top: 4px; }
+  /* C en horizontal: el video a un lado, el texto al otro (los clips son verticales) */
+  .rc[data-vista="A"] .dvid { left: auto; width: 52%; }
+  .rc[data-vista="A"] .dvelo { background: linear-gradient(90deg, #080706 44%, rgba(8,7,6,.5) 60%, rgba(8,7,6,0) 80%); }
+  .rc[data-vista="A"] .dportada .txt { right: auto; width: min(46%, 560px); left: calc(var(--sl) + 32px); bottom: calc(var(--sb) + 12%); }
+  .rc[data-vista="A"] .dportada h2 { font-size: clamp(2.4rem, 6vw, 4.6rem); }
+  .rc[data-vista="A"] .escenaC:not(.termino):not(.joulev) { display: grid; grid-template-columns: minmax(0, 44%) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; }
+  .rc[data-vista="A"] .escenaC:not(.termino):not(.joulev) .media { grid-row: 1 / span 2; }
+  .rc[data-vista="A"] .escenaC:not(.termino):not(.joulev) .media::after { display: none; }
+  .rc[data-vista="A"] .escenaC:not(.termino):not(.joulev) .sub { align-self: center; text-align: left; padding: 24px calc(var(--sr) + 40px) 24px 36px; max-width: 640px; }
+  .rc[data-vista="A"] .escenaC .sub h3 { font-size: clamp(1.5rem, 3.4vw, 2.6rem); }
+  .rc[data-vista="A"] .escenaC .sub p { font-size: 1.05rem; }
+  .rc[data-vista="A"] .mosaico { grid-template-columns: repeat(4, 1fr); grid-template-rows: 1fr; }
+  .rc[data-vista="A"] .termino .term-ctl { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 6px 22px; align-items: center; text-align: left; width: 100%; max-width: 980px; margin: 0 auto; }
+  .rc[data-vista="A"] .termino .term-ctl .cap { grid-column: 1; grid-row: 1; }
+  .rc[data-vista="A"] .termino .term-ctl q { grid-column: 1; grid-row: 2; }
+  .rc[data-vista="A"] .termino .term-ctl .tiempo { grid-column: 2; grid-row: 1; }
+  .rc[data-vista="A"] .termino .term-ctl .btn { grid-column: 2; grid-row: 2; }
+  .rc[data-vista="A"] .joule { padding-top: calc(var(--st) + 24px); }
+  @media (prefers-reduced-motion: reduce) { .rc-doc, .rc.doc-on .rc-doc, .rc .anillo .prog, .rc-toast, .rc .sw i, .rc .sw i::after { transition: none; } .rc .btn:active { transform: none; } }
+  /* recetario:fin */
 </style>
 </head>
-<body>
-<main>
+<body class="rc-on">
+<div id="recetario" aria-label="Recetario de Alma"></div>
+<main id="joule" hidden>
   <div class="barra">
-    <a class="redondo" href="inicio.html" aria-label="Volver"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></a>
-    <div class="t">Ajustes · Cocina</div>
+    <button type="button" class="redondo" id="k-volver" aria-label="Volver al Recetario"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></button>
+    <div class="t">Cocina · El Joule</div>
   </div>
-  <div class="portada">
-    <small>Ajustes</small>
-    <h1>Cocina</h1>
+  <div class="k-portada">
+    <small>Cocina</small>
+    <h1>El Joule</h1>
     <p>Tu sous vide Joule, directo por Bluetooth desde la app de Alma. Sin la app ni la nube de Breville.</p>
   </div>
 
-  <div class="vacio" id="k-fuera" hidden>El Joule solo se controla desde la app de Alma en tu iPhone o iPad. Abre la app → Ajustes → Cocina.</div>
+  <div class="vacio" id="k-fuera" hidden>El Joule solo se controla desde la app de Alma en tu iPhone o iPad. Abre la app → Ajustes → Cocina → Joule.</div>
 
   <div id="k-todo" hidden>
     <div class="sec"><h2>El Joule</h2><p>Enchúfalo con agua y déjalo cerca del teléfono. Se conecta solo la próxima vez.</p></div>
-    <div class="linea" id="k-conexion"><b id="k-nombre">Joule</b><i id="k-chip">Sin conectar</i><span id="k-detalle">Toca «Emparejar» para conectarlo.</span></div>
+    <div class="k-linea" id="k-conexion"><b id="k-nombre">Joule</b><i id="k-chip">Sin conectar</i><span id="k-detalle">Toca «Emparejar» para conectarlo.</span></div>
     <div class="botones">
       <button type="button" class="fuerte" id="k-emparejar">Emparejar</button>
       <button type="button" id="k-olvidar" hidden>Olvidar este Joule</button>
@@ -136,6 +301,40 @@
     <p class="estado" id="k-reg-msg" role="status" aria-live="polite"></p>
   </div>
 </main>
+<script src="../js/alma-recetario.js?v=2026-12-12-recetario"></script>
+<script>
+/* El Recetario arriba; «Joule» abre Ajustes del Joule y su flecha vuelve. Las favoritas van al Hub con la sesión. */
+(function () {
+  "use strict";
+  var URL = "https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec";
+  var NATIVA = !!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.alma);
+  var rc = document.getElementById("recetario"), jl = document.getElementById("joule"), tema = document.querySelector('meta[name="theme-color"]');
+  function hub(accion, extra) {
+    var ses = window.SASesion && SASesion.leer && SASesion.leer();
+    if (!ses) return Promise.resolve({ ok: false, sinSesion: true });   // sin usuario: las favoritas quedan en este aparato
+    return fetch(URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store", body: JSON.stringify(Object.assign({ hub: 1, action: accion, session: ses }, extra || {})) })
+      .then(function (r) { return r.json(); })
+      .catch(function () { return { ok: false, error: "No pude conectar con el Hub. Revisa tu internet e intenta de nuevo." }; });
+  }
+  function verJoule(si) {
+    jl.hidden = !si; rc.hidden = si;
+    document.body.classList.toggle("rc-on", !si);
+    if (tema) tema.setAttribute("content", si ? "#FAF8F6" : "#0B0A09");
+    Recetario.quieto(si);
+    if (si) window.scrollTo(0, 0);
+  }
+  Recetario.montar(rc, {
+    img: function (k) { return "../assets/recetario/" + k + ".jpg"; },
+    nativo: NATIVA,
+    joule: function (m) { m.accion = "joule"; try { webkit.messageHandlers.alma.postMessage(m); } catch (e) {} },
+    hub: hub,
+    ajustes: function () { verJoule(true); },
+    volver: function () { location.href = "inicio.html"; }
+  });
+  document.getElementById("k-volver").onclick = function () { verJoule(false); };
+  verJoule(location.hash === "#joule");
+})();
+</script>
 <script>
 (function () {
   "use strict";
@@ -187,6 +386,7 @@
   window.AlmaJoule = {
     evento: function (e) {
       contesto = true; if (!e) return;
+      if (window.Recetario) Recetario.joule(e);   // el Recetario sigue al mismo Joule
       switch (e.tipo) {
         case "estado": case "vivo":
           E = e;

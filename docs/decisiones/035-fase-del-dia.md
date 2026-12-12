@@ -13,6 +13,8 @@ Juan 4-dic-2026). Juan eligió en el banco cuatro fases con el sol real y que to
 ## Decisión
 - **Cuatro fases** (en tinta): amanecer = 30 min desde que sale el sol; día; atardecer = de 20 min antes de la puesta a 30
   min después; noche. En cada borde, un paso de 12 min (la mitad antes y la mitad después).
+  Desde el 12-dic-2026 son **cinco**: la segunda mitad del atardecer (de la puesta a 30 min después) es el **anochecer**,
+  con el cielo de la foto de Juan (Decisión 041, `041-anochecer.md`).
 - **Una sola función**: `faseDia()` en `js/sa-nav.js` (`SAVidrio.fase`), con la salida y la puesta del sol de
   `js/alma-fondo.js` (la fórmula de la NOAA) en el lugar de la zona del aparato (`LUGARES`; si no está, Valencia). Sin
   AlmaFondo, la hora del aparato (sale 6:00, se pone 18:30). `?vidrio=<fase>` la fija para probar.

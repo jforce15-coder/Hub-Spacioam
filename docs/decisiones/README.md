@@ -82,3 +82,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 038 | [Con Hora loca, Los 4 Fantásticos mandan mensajes sin el sí a cada texto, siempre por la guardia de envíos](038-hora-loca-los-cuatro.md) | vigente |
 | 039 | [Los 4 Fantásticos duermen con una nota en vez de esperar abiertos, y los topes los pone el Hub](039-modo-descanso-los-cuatro.md) | vigente |
 | 040 | [Alma empuja los menús: son de «líquido duro» y se apartan de ella como un solo objeto](040-alma-empuja-los-menus.md) | vigente |
+| 041 | [El anochecer: la segunda mitad del atardecer es una quinta fase con el cielo de la foto de Juan](041-anochecer.md) | vigente |

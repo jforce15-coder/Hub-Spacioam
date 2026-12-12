@@ -11,12 +11,15 @@
      Juan (una cada día).
    · El fondo por clima y por hora del día (registro pjmx7weiwh728, Juan elige A · B · C) entra aquí como otro momento.
    El cielo por fase (Juan, 11-dic-2026, banco «Menú único y cielo por hora»): el fondo sigue la fase del día de
-   SAVidrio.fase (js/sa-nav.js, la única que la decide). Día = el fondo base de siempre; amanecer, atardecer y noche = su
+   SAVidrio.fase (js/sa-nav.js, la única que la decide). Día = el fondo base de siempre; amanecer, atardecer, anochecer y noche = su
    cielo pintado (CIELO). El atardecer ya no es con las fotos (Juan, 11-dic-2026: «las fotos son demasiado intensas y
    oscuras… recrea un atardecer: abajo rosado-naranja, más arriba más rosado, arriba azul intenso», como el pintado del
    banco): su cielo lleva las nubes del banco (NUBES), pintadas en un lienzo chico que se estira (borroso a propósito). En cada borde, el fundido de la fase (FASE.fundido_min): cada minuto la capa
    sigue su peso con un fundido de un minuto, así el paso es continuo. El sol es el del lugar: la zona del aparato (LUGARES).
-   Decisión 035 (docs/decisiones/035-fase-del-dia.md) */
+   Decisión 035 (docs/decisiones/035-fase-del-dia.md)
+   El anochecer (Juan, 12-dic-2026, sus fotos del cielo a las 6 p.m., justo después de la puesta): una quinta fase con su cielo
+   liso, sin nubes ni luna: el degradado de la foto (azul pizarra arriba, lavanda, rosa muy pálido y crema en el horizonte),
+   con sus propias paradas (pct). Va sobre el atardecer y debajo de la noche. Decisión 041 (docs/decisiones/041-anochecer.md) */
 (function (w, d) {
   "use strict";
   /* El lugar del sol: la zona del aparato (la del administrador que lo usa); si no está aquí, Valencia (donde está Juan). */
@@ -24,10 +27,14 @@
   function lugar() { var z = ""; try { z = Intl.DateTimeFormat().resolvedOptions().timeZone || ""; } catch (e) {} return LUGARES[z] || LUGARES["Europe/Madrid"]; }
   var LAT = lugar()[0], LON = lugar()[1];
   /* El cielo pintado (los del banco, de arriba abajo: 5 paradas y el resplandor del horizonte). nubes: las vetas del banco
-     (color de las de arriba, de las de abajo y su fuerza); con nubes el cielo se pinta en un lienzo de 1/NITIDO del tamaño. */
+     (color de las de arriba, de las de abajo y su fuerza); con nubes el cielo se pinta en un lienzo de 1/NITIDO del tamaño.
+     pct: dónde va cada parada si no son las 5 de siempre (PCT). El anochecer: los colores de la foto de Juan, muestreados de
+     arriba abajo en la columna del centro (Decisión 041). */
   var CIELO = {
     amanecer: { paradas: ["#6F8ED6", "#9CABE2", "#C7B5DE", "#EEC2CB", "#F8D5C0"], brillo: "rgba(255,230,210,.55)" },
     atardecer: { paradas: ["#2C3D9E", "#5659B5", "#AE7EBD", "#EC9CB0", "#F8AD89"], brillo: "rgba(255,203,146,.55)", nubes: ["#EE9EC6", "#FFA487", .82] },
+    anochecer: { paradas: ["#5C6A87", "#6B7794", "#828BA8", "#9CA0BC", "#AEAEC4", "#C0BCCB", "#D0C8D0", "#DED2CF", "#D9CAB1", "#E9DFB8"],
+      pct: [0, 15, 30, 45, 55, 65, 72, 80, 90, 100], brillo: "rgba(240,228,190,.4)" },
     noche: { paradas: ["#0E1430", "#111834", "#151D3B", "#1E2744", "#2F3550"], brillo: "rgba(166,124,90,.26)" }
   };
   var PCT = [0, 30, 56, 80, 100];                   // dónde va cada parada (de arriba abajo)
@@ -39,7 +46,7 @@
     for (i = 0; i < 7; i++) out.push({ x: rnd(), y: .35 + rnd() * .5, len: .5 + rnd() * .4, gr: .12 + rnd() * .1, ang: -.2 - rnd() * .15, a: .22 + rnd() * .2 });
     return out;
   })();
-  var ORDEN = ["amanecer", "atardecer", "noche"];   // de abajo arriba: la de arriba se funde sobre la de abajo
+  var ORDEN = ["amanecer", "atardecer", "anochecer", "noche"];   // de abajo arriba: la de arriba se funde sobre la de abajo
   var PASO_MS = 60000;                              // cada minuto la capa sigue su peso, con un fundido de ese mismo minuto
   var MARGEN_MIN = 20;                    // minutos antes y después de la puesta (sin SAVidrio: el atardecer de antes)
   var ESPERA_MS = 4000, FUNDIDO_MS = 9000;
@@ -71,9 +78,9 @@
 
   var actual = "base", capas = {}, prueba = null, primera = true;
   function pintado(k) {
-    var C = CIELO[k], n = C.paradas.length - 1;
+    var C = CIELO[k], n = C.paradas.length - 1, Q = C.pct || PCT;
     return "radial-gradient(ellipse 90% 55% at 55% 104%," + C.brillo + ",rgba(0,0,0,0) 70%),linear-gradient(180deg," +
-      C.paradas.map(function (c, i) { return c + " " + (PCT[i] != null ? PCT[i] : Math.round(i / n * 100)) + "%"; }).join(",") + ")";
+      C.paradas.map(function (c, i) { return c + " " + (Q[i] != null ? Q[i] : Math.round(i / n * 100)) + "%"; }).join(",") + ")";
   }
   /* El cielo con nubes, como el banco: degradado, resplandor y vetas en un lienzo chico; se usa estirado (una imagen). */
   function hexRgb(h) { return [1, 3, 5].map(function (i) { return parseInt(h.slice(i, i + 2), 16); }); }
@@ -82,7 +89,7 @@
     var C = CIELO[k], W = Math.max(8, Math.round((w.innerWidth || 390) / NITIDO)), H = Math.max(8, Math.round((w.innerHeight || 844) / NITIDO)), cv;
     try { cv = d.createElement("canvas"); cv.width = W; cv.height = H; var x = cv.getContext("2d"); if (!x) return ""; } catch (e) { return ""; }
     var gr = x.createLinearGradient(0, 0, 0, H), mn = Math.min(W, H), nA = hexRgb(C.nubes[0]), nB = hexRgb(C.nubes[1]);
-    C.paradas.forEach(function (c, i) { gr.addColorStop(PCT[i] / 100, c); });
+    C.paradas.forEach(function (c, i) { gr.addColorStop((C.pct || PCT)[i] / 100, c); });
     x.fillStyle = gr; x.fillRect(0, 0, W, H);
     var gl = x.createRadialGradient(W * .55, H * 1.04, 0, W * .55, H * 1.04, Math.max(W, H) * .55);
     gl.addColorStop(0, C.brillo); gl.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = gl; x.fillRect(0, 0, W, H);
@@ -105,7 +112,7 @@
   }
   /* Los pesos de cada capa a la hora «t»: la fase (y, cerca de un borde, el paso de una a otra). Día = ninguna capa. */
   function pesos(t) {
-    var V = w.SAVidrio && w.SAVidrio.fase ? w.SAVidrio.fase(t) : null, P = { amanecer: 0, atardecer: 0, noche: 0 };
+    var V = w.SAVidrio && w.SAVidrio.fase ? w.SAVidrio.fase(t) : null, P = { amanecer: 0, atardecer: 0, anochecer: 0, noche: 0 };
     if (!V) { var m = momento(t); if (m.clave !== "base") P.atardecer = 1; return P; }
     if (V.de === V.a || !V.k) { if (V.fase in P) P[V.fase] = 1; return P; }
     var de = V.de, a = V.a, k = V.k;
@@ -133,7 +140,7 @@
   var puestos = null, BASE_COLOR = "#B9ABAE";
   function cielo() {
     var P = puestos; if (!P) return BASE_COLOR;
-    for (var i = ORDEN.length - 1; i >= 0; i--) { var k = ORDEN[i]; if ((P[k] || 0) >= .5 && CIELO[k]) return CIELO[k].paradas[2]; }
+    for (var i = ORDEN.length - 1; i >= 0; i--) { var k = ORDEN[i]; if ((P[k] || 0) >= .5 && CIELO[k]) return CIELO[k].paradas[Math.floor(CIELO[k].paradas.length / 2)]; }
     return BASE_COLOR;
   }
   var cieloYa = "";

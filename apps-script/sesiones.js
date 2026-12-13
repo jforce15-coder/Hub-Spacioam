@@ -675,6 +675,8 @@ function sesionesRobot_(b) {
     var tar = b.tarea == null ? null : sesTarea_(b.tarea); if (tar && !tar.ok) return tar;
     if (tar && tar.fin) { sesCon_(function (x) { x.cola = (x.cola || []).filter(function (q) { return q.id !== tar.id; }); return {}; }); return { ok: true, que: 'Tu tarea salió de la cola del carril.' }; }
     var rol = SES_ROLES_.indexOf(String(b.rol || '')) >= 0 ? String(b.rol) : 'navegador';
+    /* La sesión también pide permiso (pedir no es dar: el sí sigue siendo solo de Juan, en la app, op permiso). */
+    if (b.accion === 'pedir_permiso') { var pp = sesCon_(function (x, t) { return sesPedirPermiso_(x, rol, t, b); }); if (pp.ok) sesBitacora_([pp.fila]); return { ok: pp.ok, error: pp.error, que: pp.aviso }; }
     var v = sesValidarPaso_(rol, b.accion, b); if (!v.ok) return v;
     var fija = ['ipad', 'iphone'].indexOf(String(b.aparato || '')) >= 0 ? String(b.aparato) : '';
     var latP = sesLatidos_();

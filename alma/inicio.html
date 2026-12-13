@@ -5637,7 +5637,7 @@ window.SAPulso = {
       pinta(c.mensajes || []); d.appendChild(hl);
       if (c.conv && window.ALMA && ALMA.bandeja) ALMA.bandeja({ op: "hilo", convs: [c.conv] }).then(function (r) {
         if (!r || !r.ok || !Array.isArray(r.mensajes) || !r.mensajes.length || !hl.isConnected) return;
-        var hora = function (ts) { var x = new Date(ts); if (isNaN(x)) return ""; var mismo = x.toDateString() === new Date().toDateString(); return (mismo ? "hoy " : x.getDate() + "/" + (x.getMonth() + 1) + " ") + x.getHours() + ":" + String(x.getMinutes()).padStart(2, "0"); };
+        var hora = function (ts) { var x = new Date(ts); if (isNaN(x)) return ""; var mismo = x.toDateString() === new Date().toDateString(); return (mismo ? "hoy " : x.getDate() + "/" + (x.getMonth() + 1) + " ") + (window.SAHora ? SAHora.texto(x) : ""); };
         pinta(r.mensajes.filter(function (m) { return m && m.de !== "nota" && (m.texto || (m.fotos || []).length); }).slice(-40).map(function (m) { return { de: m.de === "ella" ? "huesped" : m.de === "auto" ? "auto" : "equipo", texto: String(m.texto || "").slice(0, 600) || "[foto]", hora: hora(m.ts) }; }));
       }).catch(function () {});
       return d;

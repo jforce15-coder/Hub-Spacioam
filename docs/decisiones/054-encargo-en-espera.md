@@ -32,3 +32,9 @@ cuanto esté» era falso.
 - `apps-script/vozficha.js` (ya_pedido marca y promete el aviso en la llamada)
 - `apps-script/segundoplano.js` (spSalida_: conf si la llamada lo espera)
 - `apps-script/agente.js` (AGENTE_CONV_ viaja con el pedido)
+
+## Ajuste 13-dic-2026 (ronda de las 21:45 UTC)
+Con el encargo en espera, la app ya no cuelga la llamada por tope ni por silencio (Modo calle, conferencia) hasta 5 min
+(`EncargoEsperaReglas.sostiene` en alma-app). Pasado eso vuelve la regla normal y el resultado llega como aviso.
+Motivo: dos llamadas del 13-dic se cerraron por tope de 2 a 4 min antes de que llegara el resultado.
+PR de la app: https://github.com/jforce15-coder/alma-app/pull/326

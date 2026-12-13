@@ -46,8 +46,10 @@ function anilloPasoLimpio_(t) {
    10 s) llenaban los 30 pasos y el cierre se borró con la llamada siguiente. Ahora (1) las «Voz enviada» normales (9 s o más
    de 10) no se guardan, solo las raras (el micrófono mandó poco), y (2) cada cierre de llamada (corte, socket caído, la app
    se cerró, llamada terminada…) se guarda aparte con los pasos que lo antecedieron, en ANILLO_CORTE_<clave>: los últimos
-   ANILLO_CORTES_MAX_ cierres, así la llamada siguiente no lo borra. El robot los lee con «anillo» (campo cortes). */
-var ANILLO_CORTES_MAX_ = 3, ANILLO_CORTE_PASOS_ = 14, ANILLO_CORTE_LARGO_ = 8500;
+   ANILLO_CORTES_MAX_ cierres, así la llamada siguiente no lo borra. El robot los lee con «anillo» (campo cortes). Guardia 13-dic-2026 (ronda 21:45 UTC): con 3 se borró el corte 1006 de
+   las 21:03 antes de leerlo; ahora 5 cierres con 9 pasos cada uno (caben en los 8 500 caracteres de la propiedad; si no
+   caben, el bucle de abajo quita los más viejos). */
+var ANILLO_CORTES_MAX_ = 5, ANILLO_CORTE_PASOS_ = 9, ANILLO_CORTE_LARGO_ = 8500;
 var ANILLO_CIERRE_RE_ = /socket ca[ií]do|cierre del socket|llamada terminada|la app se cerr[oó]|se cort[oó]|ios interrumpi[oó]|^(\d\d:\d\d:\d\d )?error:/i;
 function anilloVozNormal_(t) {
   var m = /^(\d\d:\d\d:\d\d )?Voz enviada: (\d+(?:[.,]\d+)?) s en 10 s$/.exec(t);

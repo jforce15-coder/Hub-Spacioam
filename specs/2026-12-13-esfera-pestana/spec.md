@@ -12,6 +12,9 @@ lado. Mientras el dedo sigue abajo, Alma escucha el encargo (la esfera late con 
 la esfera se vuelve una pestaña de agente con su nombre, Los 4 se encienden y trabajan en ese pedido. Solo buscan a Juan con
 el aviso «Te toca a ti» (entrar a una cuenta) o cuando hay que decidir; la decisión sale de la esfera (p. ej. 3 tiendas).
 Mantener quieto sigue abriendo la rueda de hoy.
+Tocar una esfera abre la **mesa de trabajo**: de 2 a 4 ventanas de navegador de Los 4 en mosaico (cada una con el color de
+su agente, su instrucción y su estado en la píldora, como «Navegador · conectado»), una ventana con el chat con Alma y el
+botón grande de grabar del Estudio, que manda notas de voz al chat. La esfera que sale de Alma es una de esas ventanas.
 
 ## Historias de usuario
 ### H1 · Nace la esfera (P1)
@@ -53,6 +56,16 @@ elijo ahí mismo.
 **Escenarios:** 1. **Dado** un resultado con 3 tiendas, **entonces** salen de la esfera (A abanico · B hoja · C tarjeta);
 **cuando** toco una, **entonces** queda elegida y Alma dice que sigue con esa; pagar vuelve a pedir el sí de Juan.
 
+### H6 · La mesa de trabajo (P1)
+Como administrador principal, veo a Los 4 trabajando en sus ventanas de navegador (Hospitable con mi sesión abierta, mi
+Airbnb, el encargo de la esfera) junto al chat con Alma, y le dejo notas de voz con el botón grande de grabar.
+**Por qué esta prioridad:** es cómo Juan quiere ver a Los 4 trabajar (captura del iPad, 13-dic-2026).
+**Prueba sola:** en el banco, tocar una esfera (o Momentos › Mesa de trabajo) y tocar el botón grande dos veces.
+**Escenarios:** 1. **Dado** dos encargos fijos y una esfera, **cuando** abro la mesa, **entonces** veo 3 ventanas, cada una
+con el color de su agente y su estado, y el chat. 2. **Dado** la mesa abierta, **cuando** grabo una nota de voz, **entonces**
+entra al chat como nota con su texto y Alma contesta a qué ventana se la pasó. 3. **Dado** una ventana que pide entrar a una
+cuenta, **entonces** se ve en azul con «te toca» y el formulario en su miniatura.
+
 ## Requisitos
 - **R-01**: El gesto vive solo en la piedra quieta del inicio, fuera de una llamada, y solo para el administrador principal
   (como cuatroHerramienta_).
@@ -64,6 +77,16 @@ elijo ahí mismo.
 - **R-04**: Al soltar con un encargo, el pedido entra por cuatroLanzarPedido_ (origen «esfera»), con el tope por pedido.
 - **R-05**: Los pedidos de entrar a una cuenta y de decidir usan el PiP «Te toca a ti» de la app (otra sesión); la decisión
   se abre desde la esfera.
+- **R-10**: El botón grande de grabar de la mesa es el MISMO pedal del Estudio, no una copia: al construir, el pedal
+  (marcado, CSS y estados) sale de alma/musica-estudio.html a una sola pieza compartida (p. ej. js/sa-pedal.js con su
+  prueba) que cargan el Estudio y la mesa, y un check impide volver a copiarlo. El banco, que no puede cargar nada de
+  fuera, lleva su CSS tal cual (fe75ed1) solo para mirarlo.
+- **R-11**: Las ventanas de la mesa son las pestañas de agente de la app (sesiones.js); cada una lleva el color de su
+  agente (js/alma-cuatro-colores.js), su instrucción y su estado; la sesión que se abrió en una (p. ej. Hospitable) se
+  queda trabajando ahí.
+- **R-12**: Las notas de voz del botón entran al chat con Alma como nota (audio + lo que entendió) y Alma decide a qué
+  ventana o agente le toca; mandar algo a terceros sigue pidiendo el sí de Juan.
+- **R-13**: Cómo se reparten las ventanas y dónde va el botón: [ACLARAR: banco A · B · C].
 - **R-06**: Cuántas esferas a la vez: [ACLARAR: aclaraciones.md, pregunta 1].
 - **R-07**: Soltar sin haber hablado: [ACLARAR: aclaraciones.md, pregunta 2].
 - **R-08**: Gasto por esfera: [ACLARAR: aclaraciones.md, pregunta 3].
@@ -72,6 +95,7 @@ elijo ahí mismo.
 ## Éxito medible
 - **E-01**: Juan hace un pedido a Los 4 desde el inicio en menos de 10 s, sin abrir el chat.
 - **E-02**: Ninguna rueda se abre por error al hacer el gesto, y ninguna esfera nace al dejar el dedo quieto.
+- **E-04**: Desde la mesa, Juan deja una nota de voz en un toque y ve a qué ventana fue.
 - **E-03**: Juan solo recibe avisos de entrar a una cuenta o de decidir mientras Los 4 trabajan.
 
 ## Supuestos

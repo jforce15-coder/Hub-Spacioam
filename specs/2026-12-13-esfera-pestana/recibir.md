@@ -6,6 +6,12 @@ ejemplo. Y entonces esa va a ser una de las pestañas. Y entonces cuando suelto 
 fantásticos. Y ya solo me dice a mí si necesita algo, por ejemplo, que yo haga login o algo, o que yo tome una decisión. Si
 el resultado de eso es de que yo tome la decisión de a cuál página o en cuál página comprar, entonces pues ahí debería de
 verse.» (Juan, 13-dic-2026, por la sesión de Claude Code)
+**Lo que agregó después (mismo día, con una captura del iPad: varias ventanas de Safari en mosaico, cada una con su píldora
+«Navegador · conectado», y al lado la ventana del chat):** «si abrimos un navegador, se debería abrir estas pantallas…
+decimos queremos aquí ver Hospitable, hacemos inicio de sesión y ya solo dejamos la instrucción… y se queda ahí trabajando.
+Luego aquí podríamos abrir otra ventana… quiero que veas tu Airbnb… Y una pestaña donde esté el chat con Alma. Y un botón
+grande como el que usamos para música, para grabar, con esa textura, para mandar notas de audio, y que eso fuera alimentando
+el chat con Alma.»
 **En una frase, con palabras del glosario:** desde el inicio, mantener la roca de Alma y deslizar a un lado hace nacer una
 esfera; mientras se sostiene, el administrador principal dice el encargo; al soltar, la esfera se vuelve una pestaña de
 agente y Los 4 Fantásticos trabajan en ese pedido; solo lo buscan para entrar a una cuenta o para decidir, y la decisión
@@ -30,5 +36,8 @@ lugar del inicio que diga «aquí va este encargo».
   abre la pestaña, botón «Listo, sigue»), que otra sesión está construyendo en alma-app ahora mismo.
 - Colores de Los 4: una sola fuente, js/alma-cuatro-colores.js (Decisión 053). Material de las esferas: var(--san-esfera)
   (ds/tokens/roca.json material.esfera); los personajes del Estudio (alma/musica-estudio.html) ya son esferas hijas.
-**Qué no se sabe todavía:** cómo nace la esfera, dónde vive mientras trabajan y cómo se ve la decisión (banco A · B · C);
+- El botón grande de grabar es el pedal del Estudio (alma/musica-estudio.html: .pedal, .pboton, su anillo y su cara de
+  textura oscura). Hoy vive solo dentro de esa página (CSS y marcado en línea), no en una pieza que otra pantalla pueda cargar.
+**Qué no se sabe todavía:** cómo nace la esfera, dónde vive mientras trabajan, cómo se ve la decisión y cómo se reparten las ventanas de la mesa
+de trabajo y dónde va el botón de grabar (banco A · B · C);
 cuántas esferas a la vez, qué pasa si se suelta sin hablar y cuánto puede gastar cada esfera (aclaraciones.md).

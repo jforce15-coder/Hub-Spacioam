@@ -17,6 +17,8 @@
    11. (29-nov) el «me encargo» repetido tras «Sí, porfa.» y turnos «...» queda respaldado por el primero; uno nuevo no;
    14. (11-dic, #1543) «Te lo paso» con hablar_con_claudio o pasar_a_maricarmen que corrió sin error → respaldado (lo
       cumple la app); con error o sin la herramienta, se sigue revisando;
+   15. (13-dic, #1543 parte 2) tras el resultado de la secretaria y «¿Necesitas algo más?», «No, solo eso.» + «me encargo»
+      → respaldado; con un pedido dentro, se sigue revisando;
    7. vozPostCall_ llama a la guardia con un administrador, y un pedido largo pasa completo por la caché (vozSecEncolar_ →
       vozSecProcesar_).
    node .github/guardia.js [carpeta apps-script] */
@@ -279,6 +281,20 @@ const LLAMADA = [
   ok(X.guardiaSinPedir_(ini.concat([A(17, 'Te paso con Claudio.', PASE(true))])) !== null, '14 · si el pase volvió con error, se sigue revisando');
   ok(X.guardiaSinPedir_(ini.concat([A(17, 'Te paso con Claudio.')])) !== null, '14 · sin la herramienta, «Te paso con Claudio» se sigue revisando');
   ok(X.guardiaSinPedir_(ini.concat([A(17, 'Te lo paso.', PASE(false, 'pasar_a_maricarmen'))])) === null, '14 · pasar_a_maricarmen ok también respalda');
+}
+
+/* ── 15. (13-dic, #1543 parte 2) La secretaria pidió escribirle a una huésped (ok), Alma preguntó «¿Necesitas algo más?»,
+   Juan dijo «No, solo eso.» y Alma cerró con «Me encargo de que le llegue el mensaje… Te aviso». Antes, al colgar, salía
+   «Pedido de una llamada que no había salido» con «No, solo eso.». e) cerrar no es pedir. */
+{ const SECP = (args) => ({ tool_calls: [{ request_id: 'h1', tool_name: 'secretaria', params_as_json: JSON.stringify({ modo: 'segundo_plano', pedido: args }) }], tool_results: [{ request_id: 'h1', tool_name: 'secretaria', is_error: false, result_value: JSON.stringify({ ok: true, en_proceso: true }) }] });
+  const ini = [A(0, '¡Hola Juan! ¿En qué te ayudo?'), U(5, 'Escríbele a la huésped del 1010 que el check-in es a las tres.'), A(12, 'Va, se lo pido.', SECP('Escribirle a la huésped del 1010: el check-in es a las tres.')), A(20, 'Listo, ya va el borrador. ¿Necesitas algo más?')];
+  const t = ini.concat([U(26, 'No, solo eso.'), A(30, 'Me encargo de que le llegue el mensaje. Te aviso.')]);
+  const { X, cola, pend } = caja();
+  ok(X.guardiaSinPedir_(t) === null, '15 · resultado de la secretaria + «No, solo eso.» + «me encargo» → respaldado (null)');
+  ok(X.guardiaAlColgar_(ADM, '50255550100', t, 'c15') === false && !cola.length && !pend.length, '15 · al colgar: ni segundo pedido ni aviso «no había salido»');
+  ok(['No, solo eso.', 'Solo eso, gracias.', 'No, gracias, sólo eso.', 'Nada más.', 'No, nada más, gracias!'].every(f => X.guardiaNoPide_(f)), '15 · «No, solo eso», «Nada más» y sus variantes con «gracias» no son pedido');
+  ok(!X.guardiaNoPide_('No, solo eso no: mándale también el código a recepción.') && !X.guardiaNoPide_('Nada más mándale el código a recepción.'), '15 · con un pedido dentro, sí cuenta');
+  ok(X.guardiaSinPedir_(ini.concat([U(26, 'No, solo eso. Y pídele a recepción las toallas del 1010.'), A(30, 'Me encargo.')])) !== null, '15 · si junto al cierre pidió algo nuevo, se sigue revisando');
 }
 
 if (fallo) { console.log('::error::La guardia del «me encargo» no pasa (apps-script/guardia.js)'); process.exit(1); }

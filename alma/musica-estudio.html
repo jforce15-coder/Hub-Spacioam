@@ -132,20 +132,45 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
 .vacia { color: var(--tenue); font-size: 11px; align-self: center; padding: 0 6px; white-space: nowrap; }
 .pjs { align-items: flex-end; }
 .pj { position: relative; flex: none; width: 76px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.pj .fig { width: 60px; height: 60px; display: grid; place-items: center; transition: transform .09s ease-out; }
-.pj .fig svg { width: 100%; height: 100%; }
-.pj.golpe .fig { transform: scale(1.08) translateY(-2px); transition: transform .03s; }
+.pj .fig { width: 60px; height: 60px; display: grid; place-items: center; }
 .pj.muda .fig { opacity: .35; filter: grayscale(1); }
 .pj.entra .fig { opacity: .5; }
 .pj .n { font-size: 10px; font-weight: 600; text-align: center; white-space: nowrap; }
 .pj .led { position: absolute; top: 2px; right: 8px; }
 .mas { flex: none; width: 60px; height: 60px; margin: 0 8px 16px; border-radius: 50%; border: 1px dashed var(--borde2); color: var(--gris); font-size: 26px; align-self: flex-end; }
-/* Personajes A fichas · B bloques · C siluetas: la misma figura, otra carcasa */
-.fig .casco { fill: #1F1E1C; stroke: var(--c); stroke-width: 2; }
-.fig .ojo { fill: var(--c); }
-.fig .boca { fill: none; stroke: var(--c); stroke-width: 2.4; stroke-linecap: round; }
-.fig .rejilla { stroke: #2E2C2A; stroke-width: 2; }
-.est:not([data-pers="B"]) .fig .solo-b, .est:not([data-pers="C"]) .fig .solo-c, .est[data-pers="B"] .fig .solo-a, .est[data-pers="C"] .fig .solo-a { display: none; }
+/* Personajes: esferas como Alma (Juan, 13-dic-2026). La esfera: el material de la piedra (var(--san-esfera), de sa-nav) con
+   el aro y el aura de su color; capas separadas para que nada choque: .baile (cómo baila a tiempo, según el ritmo), .cuerpo
+   (el pulso al sonar: el resorte del botón roca, --pj-alza / --pj-vuelta / --pj-curva salen de SANav.tokens()) y .ojos
+   (miran un poquito y parpadean, como Alma). */
+.bola-pj { position: relative; width: 100%; height: 100%; display: block; --amp: 1; }
+.bola-pj[data-genio="calma"] { --amp: .5; }
+.bola-pj[data-genio="viva"] { --amp: 1.4; }
+.bola-pj .aura { position: absolute; inset: -6%; border-radius: 50%; background: radial-gradient(circle at 50% 58%, var(--c) 0%, transparent 64%); opacity: .22; transition: opacity var(--pj-vuelta, .55s) ease-out; }
+.bola-pj .baile, .bola-pj .cuerpo { position: absolute; inset: 0; transform-origin: 50% 85%; }
+.bola-pj .baile { transition: transform .16s ease-out; }
+.bola-pj .cuerpo { transition: transform var(--pj-vuelta, .55s) var(--pj-curva, ease-out); }
+.bola-pj .mat { position: absolute; left: 12.5%; top: 18.75%; width: 75%; height: 75%; border-radius: 50%; background: var(--san-esfera, #EFECE8);
+  box-shadow: 0 0 0 1.5px var(--c), 0 6px 10px -5px rgba(0,0,0,.6), inset 0 -3px 6px rgba(110,90,80,.16), inset 0 2px 4px rgba(255,255,255,.8); }
+.bola-pj svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.bola-pj .ex { display: none; }
+.bola-pj .tr { fill: none; stroke: #4A403B; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+.bola-pj .rl { fill: #4A403B; }
+.bola-pj .ojos { transform: translate(calc(var(--mx, 0) * 1px), calc(var(--my, 0) * 1px)); transition: transform .4s cubic-bezier(.3,1.2,.5,1); }
+.bola-pj .oj { transform-origin: 32px 34px; transition: transform .085s ease-in-out; }
+.bola-pj.parpa .oj { transform: scaleY(.12); }
+.pj.golpe .cuerpo { transform: scale(var(--pj-alza, 1.07)); transition-duration: .04s; transition-timing-function: ease-out; }
+.pj.golpe .aura { opacity: .7; transition-duration: .04s; }
+.pj.golpe .chispa { fill: #FFF3C4; }
+/* La cara del ánimo del ritmo; el genio la matiza (calma no se ríe a carcajadas, viva no se duerme) */
+body:not([data-animo]) .ex-alegre, body[data-animo="alegre"] .ex-alegre, body[data-animo="guino"] .ex-guino, body[data-animo="cool"] .ex-cool,
+body[data-animo="asombro"] .ex-asombro, body[data-animo="risa"] .bola-pj:not([data-genio="calma"]) .ex-risa, body[data-animo="risa"] .bola-pj[data-genio="calma"] .ex-alegre,
+body[data-animo="sueno"] .bola-pj:not([data-genio="viva"]) .ex-sueno, body[data-animo="sueno"] .bola-pj[data-genio="viva"] .ex-guino { display: inline; }
+/* Cómo bailan a tiempo (body[data-baile], un cambio por tiempo en #pjs[data-paso]) */
+body[data-baile="salta"] #pjs[data-paso="1"] .pj:not(.muda) .baile { transform: translateY(calc(-3px * var(--amp))); }
+body[data-baile="mece"] #pjs[data-paso="0"] .pj:not(.muda) .baile { transform: rotate(calc(-5deg * var(--amp))); }
+body[data-baile="mece"] #pjs[data-paso="1"] .pj:not(.muda) .baile { transform: rotate(calc(5deg * var(--amp))); }
+body[data-baile="asiente"] #pjs[data-paso="1"] .pj:not(.muda) .baile { transform: translateY(calc(2px * var(--amp))) rotate(calc(-3deg * var(--amp))); }
+body[data-baile="late"] #pjs[data-paso="1"] .pj:not(.muda) .baile { transform: scale(calc(1 + .04 * var(--amp)), calc(1 - .04 * var(--amp))); }
 
 /* Alma */
 .alma { display: flex; flex-direction: column; gap: 7px; }
@@ -287,11 +312,11 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
 .est.hor.tel .pboton { width: 74px; height: 74px; }
 .est.hor.tel .pboton .cara big { font-size: 24px; }
 .est.hor.tel .atril { padding-left: 8px; }
-@media (prefers-reduced-motion: reduce) { .puaz.vibra { animation: none; } .pj .fig { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .puaz.vibra { animation: none; } .bola-pj .baile, .bola-pj .cuerpo, .bola-pj .ojos, .bola-pj .oj { transition: none; } body[data-baile] #pjs .pj .baile { transform: none !important; } }
 </style>
 </head>
 <body>
-<main class="est" id="est" data-pers="A" data-pedal="A">
+<main class="est" id="est" data-pedal="A">
   <header class="tapa">
     <a class="volver" id="volver" href="inicio.html#tablero-musica" aria-label="Volver a Música">‹</a>
     <span class="titulo">Estudio</span>
@@ -733,28 +758,53 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
   }
   function velDe(ch) { return ch === 'X' ? 1 : ch === 'x' ? .75 : ch === 'o' ? .38 : 0; }
 
-  /* ── Personajes: cada uno, una voz que se suma en bucle (diseño propio) ── */
+  /* ── Personajes: cada uno, una voz que se suma en bucle (diseño propio) ──
+     Juan, 13-dic-2026: «deberían ser esferas como Alma, cada uno con algún objeto o personalidad que lo caracterice; mover los
+     ojos un poquito como Alma; su personalidad depende del ritmo; cada vez que estén siendo usados deben hacer un pulse como
+     el botón roca de Alma». La esfera lleva el material de la piedra (var(--san-esfera), lo pone sa-nav) con el aro y el aura
+     de su color; encima, su objeto (obj) y su cara. Su ánimo sale del ritmo (ANIMO, por familia del estilo) y su genio lo
+     matiza: «calma» nunca se ríe a carcajadas, «viva» nunca se duerme. */
   var PJS = [
-    { id: 'tumba', n: 'Tumba', fam: 'Ritmo', c: '#F0A64A', ojos: 0, boca: 0 },
-    { id: 'grave', n: 'Grave', fam: 'Bajo', c: '#EE7B62', ojos: 1, boca: 1 },
-    { id: 'teclin', n: 'Teclín', fam: 'Acordes', c: '#7EC8E3', ojos: 2, boca: 2 },
-    { id: 'sacudo', n: 'Sacudo', fam: 'Percusión', c: '#E8C15A', ojos: 1, boca: 3 },
-    { id: 'chispa', n: 'Chispa', fam: 'Arpegio', c: '#B79CE8', ojos: 2, boca: 0 },
-    { id: 'nube', n: 'Nube', fam: 'Colchón', c: '#9FB8E8', ojos: 0, boca: 2 },
-    { id: 'coro', n: 'Coro de Alma', fam: 'Voz', c: '#F2B8A8', ojos: 0, boca: 4 },
-    { id: 'palmita', n: 'Palmita', fam: 'Palmas', c: '#F4E3B2', ojos: 1, boca: 0 },
-    { id: 'silbo', n: 'Silbo', fam: 'Melodía', c: '#7FD6A2', ojos: 2, boca: 4 },
-    { id: 'retumbo', n: 'Retumbo', fam: 'Sub', c: '#C46A4E', ojos: 1, boca: 1 }
+    { id: 'tumba', n: 'Tumba', fam: 'Ritmo', c: '#F0A64A', obj: 'baquetas', genio: '', que: 'Marca el paso. Firme y puntual: si él para, todos paran.' },
+    { id: 'grave', n: 'Grave', fam: 'Bajo', c: '#EE7B62', obj: 'audifonos', genio: 'calma', que: 'El tranquilo de los audífonos. Habla poco y grave, pero todos lo siguen.' },
+    { id: 'teclin', n: 'Teclín', fam: 'Acordes', c: '#7EC8E3', obj: 'lentes', genio: '', que: 'El estudioso de lentes redondos. Pone los acordes en orden.' },
+    { id: 'sacudo', n: 'Sacudo', fam: 'Percusión', c: '#E8C15A', obj: 'maraca', genio: 'viva', que: 'No se está quieto: siempre trae su maraca.' },
+    { id: 'chispa', n: 'Chispa', fam: 'Arpegio', c: '#B79CE8', obj: 'antena', genio: 'viva', que: 'Travieso y rápido; la estrella de su antena brilla con cada nota.' },
+    { id: 'nube', n: 'Nube', fam: 'Colchón', c: '#9FB8E8', obj: 'nubecita', genio: 'calma', que: 'Soñador. Flota con su nubecita y llena el fondo de aire.' },
+    { id: 'coro', n: 'Coro de Alma', fam: 'Voz', c: '#F2B8A8', obj: 'mono', genio: '', que: 'Canta dulce con su moño; es la voz que acompaña a Alma.' },
+    { id: 'palmita', n: 'Palmita', fam: 'Palmas', c: '#F4E3B2', obj: 'manos', genio: 'viva', que: 'Aplaude todo: sus manitas nunca se cansan.' },
+    { id: 'silbo', n: 'Silbo', fam: 'Melodía', c: '#7FD6A2', obj: 'pajarito', genio: '', que: 'Silba la melodía con un pajarito en la cabeza que le hace coro.' },
+    { id: 'retumbo', n: 'Retumbo', fam: 'Sub', c: '#C46A4E', obj: 'gafas', genio: 'calma', que: 'El grandote de gafas oscuras. Casi no se mueve, pero hace temblar el piso.' }
   ];
   var PJ = {}; PJS.forEach(function (p) { PJ[p.id] = p; });
+  /* El ánimo por familia del estilo: la cara (una expresión de Alma, ROCA.cara.expresiones, más «cool») y cómo baila a tiempo */
+  var ANIMO = { pop: ['alegre', 'salta'], funk: ['guino', 'asiente'], urb: ['cool', 'asiente'], jazz: ['sueno', 'mece'], lat: ['risa', 'salta'], car: ['cool', 'mece'], elec: ['asombro', 'late'], mundo: ['alegre', 'mece'] };
+  function animoDe(cat) { return ANIMO[cat] || ANIMO.pop; }
+  var OBJ = {
+    baquetas: '<g class="obj"><path d="M17 3 L35 17 M47 3 L29 17" stroke="#B98A5E" stroke-width="3" stroke-linecap="round"/><circle cx="17" cy="3" r="2.6" fill="#E7C9A2"/><circle cx="47" cy="3" r="2.6" fill="#E7C9A2"/></g>',
+    audifonos: '<g class="obj"><path d="M10 34 A22 22 0 0 1 54 34" fill="none" stroke="var(--c)" stroke-width="3.4" stroke-linecap="round"/><rect x="5" y="29" width="9" height="15" rx="4" fill="var(--c)"/><rect x="50" y="29" width="9" height="15" rx="4" fill="var(--c)"/></g>',
+    lentes: '<g class="obj" fill="none" stroke="#3B3431" stroke-width="1.7"><circle cx="25.5" cy="34" r="5.6"/><circle cx="38.5" cy="34" r="5.6"/><path d="M31 33.5 Q32 32.5 33 33.5"/></g>',
+    maraca: '<g class="obj"><path d="M49 31 L55 19" stroke="#8C6A48" stroke-width="2.6" stroke-linecap="round"/><ellipse cx="57" cy="13" rx="6" ry="7.5" fill="var(--c)" transform="rotate(25 57 13)"/><path d="M60 3 l3 -2 M64 9 l3 -1" stroke="var(--c)" stroke-width="1.6" stroke-linecap="round"/></g>',
+    antena: '<g class="obj"><path d="M32 12 Q30 8 33 4" fill="none" stroke="#6E6460" stroke-width="1.8" stroke-linecap="round"/><path class="chispa" d="M33 -3 l1.6 3.4 3.7 .5 -2.7 2.6 .7 3.7 -3.3 -1.8 -3.3 1.8 .7 -3.7 -2.7 -2.6 3.7 -.5z" fill="var(--c)"/></g>',
+    nubecita: '<g class="obj"><path d="M10 10 a5 5 0 0 1 9 -3 a6 6 0 0 1 11 2 a4.5 4.5 0 0 1 -1 9 h-18 a4 4 0 0 1 -1 -8z" fill="#FFFDFB" stroke="var(--c)" stroke-width="1.5"/></g>',
+    mono: '<g class="obj"><path d="M44 12 L36 7 L37 17 Z M44 12 L52 7 L51 17 Z" fill="var(--c)" stroke="#C98A7C" stroke-width=".8" stroke-linejoin="round"/><circle cx="44" cy="12" r="2.4" fill="#C98A7C"/></g>',
+    manos: '<g class="obj" fill="var(--c)" stroke="#C9B27E" stroke-width=".8"><circle cx="6" cy="42" r="4.6"/><circle cx="58" cy="42" r="4.6"/></g>',
+    pajarito: '<g class="obj"><path d="M28 12 q2 -7 9 -6 q4 1 4 5 l4 1 -4 1.5 q-1 3 -6 3 h-5 l-5 2 z" fill="var(--c)"/><circle cx="38" cy="9" r="1" fill="#2E2A27"/></g>',
+    gafas: '<g class="obj"><path d="M17 31 h12 q1.5 0 1.5 1.5 v2.5 q0 4 -5 4 h-3 q-5 0 -5 -5 z M47 31 h-12 q-1.5 0 -1.5 1.5 v2.5 q0 4 5 4 h3 q5 0 5 -5 z" fill="#2B2623"/><path d="M30.5 32.5 h3" stroke="#2B2623" stroke-width="1.6"/></g>'
+  };
+  /* Las caras (ojos y boca) de cada ánimo; el CSS muestra la del ánimo del ritmo (body[data-animo]) y el genio la matiza */
+  var CARAS = {
+    alegre: ['<path d="M23 35 Q26 31 29 35 M35 35 Q38 31 41 35" class="tr"/>', '<path d="M26 42 Q32 47 38 42" class="tr"/>'],
+    risa: ['<path d="M23 35 Q26 31 29 35 M35 35 Q38 31 41 35" class="tr"/>', '<path d="M25 41 H39 Q38 48 32 48 Q26 48 25 41 Z" class="rl"/>'],
+    guino: ['<circle cx="26" cy="34" r="2.6" class="rl"/><path d="M35 34.5 Q38 32 41 34.5" class="tr"/>', '<path d="M27 43 Q33 46 38 41" class="tr"/>'],
+    cool: ['<path d="M22.5 33 H29.5 M34.5 33 H41.5" class="tr"/><path d="M23.5 33.4 Q26 37.4 28.5 33.4 Z M35.5 33.4 Q38 37.4 40.5 33.4 Z" class="rl"/>', '<path d="M27 43.5 Q32 45.5 37.5 41.5" class="tr"/>'],
+    sueno: ['<path d="M23 34 Q26 36.5 29 34 M35 34 Q38 36.5 41 34" class="tr"/>', '<path d="M29 43 Q32 45 35 43" class="tr"/>'],
+    asombro: ['<circle cx="26" cy="33.5" r="3.4" class="rl"/><circle cx="38" cy="33.5" r="3.4" class="rl"/>', '<circle cx="32" cy="43.5" r="2.6" class="tr"/>']
+  };
   function figura(p) {
-    var ojos = [['<circle class="ojo" cx="23" cy="27" r="4"/><circle class="ojo" cx="41" cy="27" r="4"/>'], ['<rect class="ojo" x="18" y="25" width="10" height="4" rx="2"/><rect class="ojo" x="36" y="25" width="10" height="4" rx="2"/>'], ['<circle class="ojo" cx="24" cy="27" r="5.5"/><circle class="ojo" cx="40" cy="27" r="2.5"/>']][p.ojos];
-    var boca = ['<path class="boca" d="M24 40 Q32 46 40 40"/>', '<path class="boca" d="M23 42 H41"/>', '<circle class="boca" cx="32" cy="41" r="4"/>', '<path class="boca" d="M22 40 L27 44 L32 40 L37 44 L42 40"/>', '<ellipse class="boca" cx="32" cy="42" rx="6" ry="3.5"/>'][p.boca];
-    return '<svg viewBox="0 0 64 64" aria-hidden="true" style="--c:' + p.c + '">' +
-      '<circle class="casco solo-a" cx="32" cy="34" r="27"/><path class="casco solo-a" d="M24 9 L32 3 L40 9" stroke-linejoin="round"/>' +
-      '<rect class="casco solo-b" x="6" y="8" width="52" height="52" rx="9"/><path class="rejilla solo-b" d="M14 52 H50 M14 56 H50"/>' +
-      '<rect class="casco solo-c" x="14" y="4" width="36" height="58" rx="18"/><circle class="ojo solo-c" cx="32" cy="6" r="3"/>' +
-      ojos + boca + '</svg>';
+    var caras = Object.keys(CARAS).map(function (k) { return '<g class="ex ex-' + k + '"><g class="oj">' + CARAS[k][0] + '</g>' + CARAS[k][1] + '</g>'; }).join('');
+    return '<span class="bola-pj" data-genio="' + (p.genio || '') + '" style="--c:' + p.c + '"><span class="aura"></span><span class="baile"><span class="cuerpo"><span class="mat"></span>' +
+      '<svg viewBox="0 0 64 64" aria-hidden="true"><g class="ojos">' + caras + '</g>' + (OBJ[p.obj] || '') + '</svg></span></span></span>';
   }
   /* El acorde del compás (la progresión del estilo) */
   function acordeDe(barra) { var pr = est().prog; return pr[((barra % pr.length) + pr.length) % pr.length] || 0; }
@@ -933,6 +983,7 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
     /* metrónomo y cuenta regresiva */
     if ((T.metro || GRAB.estado === 'cuenta') && k % porTiempo === 0) clic(t, k === 0);
     if (k % Math.max(1, porTiempo / 2) === 0) cola(t, nada);   // el anillo del pedal avanza dos veces por tiempo
+    if (T.pjs.length && k % porTiempo === 0) { var nt = Math.round(k / porTiempo); cola(t, function () { pjsPaso(nt, k === 0); }); }   // bailan a tiempo; al empezar el compás miran
     if (GRAB.estado === 'cuenta') { var falta = Math.round(GRAB.desdeB - b1); if (falta > 0 && k % porTiempo === 0) cola(t, function () { if (GRAB.estado === 'cuenta') pintarPedal(falta); }); }
     if (GRAB.estado === 'cuenta' && b1 <= GRAB.desdeB + 1e-6 && GRAB.desdeB < b2 - 1e-6) cola(t, function () { if (GRAB.estado === 'cuenta') { GRAB.estado = 'grabando'; pintarPedal(); } });
     if (GRAB.estado === 'grabando' || GRAB.estado === 'cuenta') { if (b1 <= GRAB.hastaB && GRAB.hastaB < b2) cola(T.inicio + GRAB.hastaB * 60 / T.bpm, function () { if (GRAB.estado === 'grabando') cerrarGrabacion(); }); }
@@ -975,6 +1026,29 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
     if (document.hidden) return;
     if (E.inst === 'flt' && FL.mic) { leerSoplo(); BUCLE = requestAnimationFrame(cuadro); return; }
     if (VQ.length) { var ms = (VQ[0][0] - ahora) * 1000 - 6; if (ms < 20) BUCLE = requestAnimationFrame(cuadro); else DESP = setTimeout(visual, ms); }
+  }
+  /* Los personajes: bailan según el ritmo (body[data-baile]) cambiando #pjs[data-paso] una vez por tiempo, y al empezar el
+     compás alguno mira un poquito o parpadea (como Alma: ROCA.cara.mira, parpadeo_ms). Todo por la cola del dibujo: con la
+     página oculta no corre nada. */
+  function pjsPaso(n, compas) {
+    var f = $('pjs'); if (!f) return; f.setAttribute('data-paso', String(n % 2));
+    if (!compas) return;
+    var ahora = A.ctx ? A.ctx.currentTime : 0, pm = (TOK && TOK.parpadeo) || .17;
+    T.pjs.forEach(function (p) {
+      var b = p.el && p.el.querySelector('.bola-pj'); if (!b) return; var r = Math.random();
+      if (r < .35) { b.style.setProperty('--mx', String(Math.round(Math.random() * 4 - 2))); b.style.setProperty('--my', String(Math.round(Math.random() * 2 - 1))); }
+      else if (r > .86) { b.classList.add('parpa'); cola(ahora + pm, function () { b.classList.remove('parpa'); }); }
+    });
+  }
+  /* El ánimo del ritmo: la cara y el baile de todos (familia del estilo; ANIMO en el motor) */
+  function animoPjs() { var a = animoDe(est().cat); document.body.setAttribute('data-animo', a[0]); document.body.setAttribute('data-baile', a[1]); }
+  /* El pulso de un personaje al sonar es el del botón roca de Alma: sus números salen de SANav.tokens() (resortes.boton,
+     boton_s y alzar), no de aquí. sa-nav carga después de esta página, por eso se leen al primer uso. */
+  var TOK = null;
+  function pulsoRoca() {
+    if (TOK || !(window.SANav && SANav.tokens)) return; var R = SANav.tokens(), rs = R.resortes || {};
+    TOK = { parpadeo: (R.cara && R.cara.parpadeo_ms || 170) / 1000 };
+    if (rs.boton) est$.style.setProperty('--pj-curva', rs.boton); if (rs.boton_s) est$.style.setProperty('--pj-vuelta', rs.boton_s + 's'); if (rs.alzar) est$.style.setProperty('--pj-alza', String(rs.alzar));
   }
   function rebotar(p) { var el = p.el; if (!el) return; el.classList.add('golpe'); cola((A.ctx ? A.ctx.currentTime : 0) + .09, function () { el.classList.remove('golpe'); }); }
 
@@ -1084,7 +1158,7 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
   }
   function quitarPj(p) { if (p.estado === 'sale') return; p.estado = 'sale'; pintarPjs(); desvanecer(p.bus, 1.5, function () { T.pjs = T.pjs.filter(function (x) { return x !== p; }); pintarPjs(); guardar(); }); decir('<b>' + PJ[p.id].n + '</b> se va despacito.'); }
   function pintarPjs() {
-    var f = $('pjs'); f.innerHTML = '';
+    pulsoRoca(); var f = $('pjs'); f.innerHTML = '';
     T.pjs.forEach(function (p) {
       var d = PJ[p.id], b = document.createElement('button'); b.type = 'button'; b.className = 'pj' + (p.muda ? ' muda' : '') + (p.estado === 'entra' ? ' entra' : ''); b.style.opacity = p.estado === 'sale' ? '.3' : '';
       b.innerHTML = '<span class="fig">' + figura(d) + '</span><span class="n">' + d.n + '</span><span class="led' + (p.muda || p.estado !== 'activo' ? '' : ' on') + '" style="--c:' + d.c + '"></span>';
@@ -1454,6 +1528,7 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
   function cambiarEstiloYa(id, v, t, i) {
     var viejo = est(); if (T.corriendo && i != null) { T.b0 = beatDePaso(i); T.p0 = i; }
     T.estilo = id; if (v != null) T.variante = v; if (!T.pistas.length) { ponerBpm(ESTILO[id].bpm); cola(t || 0, pintarBpm); }
+    if (t) cola(t, animoPjs); else animoPjs();
   }
   function elegirEstilo(id, v, bpm) {
     audio(); var e = ESTILO[id]; if (!e) return;
@@ -1564,9 +1639,9 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
   /* Los buses se crean con el primer toque (el sonido despierta ahí) */
   var despierto = false;
   document.addEventListener('pointerdown', function primero() { if (despierto) return; if (!audio()) return; despierto = true; T.pjs.forEach(function (p) { if (!p.bus) p.bus = bus(p.muda ? 0 : 1, .12); }); T.pistas.forEach(function (p) { if (!p.bus) p.bus = bus(p.muda ? 0 : 1, .14); }); }, true);
-  pintarPjs(); pintarPistas(); requestAnimationFrame(pintarSup);
+  animoPjs(); pintarPjs(); pintarPistas(); requestAnimationFrame(pintarSup); addEventListener('load', function () { pulsoRoca(); });
   decir(T.pjs.length || T.pistas.length ? 'Tu sesión está como la dejaste. Toca ▶︎ para que suene.' : 'Toca <b>＋</b> para sumar un personaje, elige un ritmo, o graba algo con el pedal.');
-  window.Estudio = { T: T, E: E, GRAB: GRAB, pedal: pedal, comando: comando, meterPj: meterPj, quitarPj: quitarPj, pintarPjs: pintarPjs, salud: function () { return { notas: VIVOS.notas, nodos: VIVOS.nodos, lista: NOTAS.length, vivas: Object.keys(VIVAS).length, atrasos: T.atrasos, cola: VQ.length, reloj: !!RELOJ, bucle: !!BUCLE }; }, elegirEstilo: elegirEstilo, ponerInst: ponerInst, estado: function () { return { corriendo: T.corriendo, grab: GRAB.estado, pistas: T.pistas.length, pjs: T.pjs.length, bpm: T.bpm, estilo: T.estilo, ctx: A.ctx && A.ctx.state }; } };
+  window.Estudio = { T: T, E: E, A: A, PJ: PJ, ESTILO: ESTILO, figura: figura, GRAB: GRAB, pedal: pedal, comando: comando, meterPj: meterPj, quitarPj: quitarPj, pintarPjs: pintarPjs, salud: function () { return { notas: VIVOS.notas, nodos: VIVOS.nodos, lista: NOTAS.length, vivas: Object.keys(VIVAS).length, atrasos: T.atrasos, cola: VQ.length, reloj: !!RELOJ, bucle: !!BUCLE }; }, elegirEstilo: elegirEstilo, ponerInst: ponerInst, estado: function () { return { corriendo: T.corriendo, grab: GRAB.estado, pistas: T.pistas.length, pjs: T.pjs.length, bpm: T.bpm, estilo: T.estilo, ctx: A.ctx && A.ctx.state }; } };
 
 })();
 </script>

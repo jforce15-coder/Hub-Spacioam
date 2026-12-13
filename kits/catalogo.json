@@ -24,8 +24,8 @@
         "cierre"
       ],
       "estado": "probado",
-      "usos": 5,
-      "abiertos": 3
+      "usos": 6,
+      "abiertos": 4
     },
     {
       "id": "construir",

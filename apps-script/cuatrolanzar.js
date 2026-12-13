@@ -94,8 +94,9 @@ var CUATRO_L_PESTANA_ = 'pestana (tu pestaña de agente en la app de Alma, con t
   + 'Lo que bajas queda en la bandeja del aparato (nombre y tamaño); adjuntar lo sube a un campo de archivo. Si sale «Te toca a ti» (login, código, captcha), duermes hasta que Juan diga «Listo». '
   + 'Si un toque necesita permiso (borrar, enviar, confirmar), pedir_permiso con qué, en qué anuncio, cuántas se borran y cuántas nuevas ya quedaron: nunca borres antes de comprobar que las nuevas quedaron.';
 var CUATRO_L_PASOS_ = {
-  coordinador: ['Parte el pedido en encargos cortos, uno por rol que haga falta (repartir): buscador para la web abierta, navegador para Hospitable o una página que necesite el Safari, revisor para revisar al final.',
-    'Cuando repartiste, duerme con esperar_al_equipo y una nota corta de qué falta: despiertas cuando terminen.',
+  coordinador: ['Primero planear (un llamado, sin navegar): el camino más corto de la escalera (mira plan_sugerido), una frase para la píldora y las partes. Sin plan no se reparte.',
+    'Partes independientes, cada una entera en un aparato (lo bajado queda en la bandeja de ese aparato): un anuncio por parte, para que el iPad y el iPhone trabajen a la vez, y una del revisor para mirar la página pública mientras se sube. Que nadie quede sin parte si el pedido se puede partir.',
+    'Las partes se reparten solas. Duerme con esperar_al_equipo y una nota corta; para algo que faltó, repartir.',
     'Al despertar, junta lo que entregaron; si falta revisar, reparte al revisor y vuelve a esperar; si no, terminar con Qué hice y Qué necesito de Juan.'],
   buscador: ['Busca en la web abierta con web_search.', 'Si el encargo necesita una página (bajar archivos de una carpeta, leerla entera), usa tu pestaña: ' + CUATRO_L_PESTANA_,
     'Entrega con entregar: lo que encontraste o bajaste, corto, con sus fuentes (enlaces) o los archivos de la bandeja.', 'Si no se puede, trabado con el motivo.'],
@@ -131,9 +132,14 @@ function cuatroLEncargo_(rol, a, ped, o) {
   if (o.despertar) ctx.despertaste = { nota_de_descanso: o.despertar.nota || '', llego: o.despertar.llego ? { que: o.despertar.llego.que, dato: cuatroLDatos_(o.despertar.llego.dato) } : null };
   if ((rol === 'coordinador' || rol === 'revisor') && o.resultados && o.resultados.length)
     ctx.resultados_del_equipo = o.resultados.map(function (x) { return { rol: x.rol, encargo: x.objetivo, como: x.tipo, entrego: cuatroLDatos_(x.texto, CUATRO_L_RES_MAX_) }; });
-  if (rol === 'coordinador') { ctx.puedes_repartir_a = (ped && ped.roles) || ['buscador', 'navegador', 'revisor']; ctx.mensajes = o.mensajes || ''; }
+  if (rol === 'coordinador') {
+    ctx.puedes_repartir_a = (ped && ped.roles) || ['buscador', 'navegador', 'revisor']; ctx.mensajes = o.mensajes || '';
+    if (ped && ped.plan) ctx.plan = { texto: ped.plan.texto, partes: (ped.plan.partes || []).map(function (x) { return { rol: x.rol, encargo: x.objetivo, estado: x.estado, dueno: x.dueno || '', aparato: x.aparato || '' }; }) };
+    else if (typeof caminoPlan_ === 'function') ctx.plan_sugerido = caminoPlan_(ped ? ped.objetivo : a.objetivo);
+  }
+  if (a.como) ctx.ayudas_al = (cuatroRol_(a.como) || { nombre: a.como }).nombre + ': haces su parte con sus pasos, en tu pestaña.';
   if (o.contexto) ctx.contexto_de_juan = { de: 'Juan (el dueño), por una sesión de Claude con la llave del robot', como_usarlo: CUATRO_L_CTX_USO_, texto: o.contexto };
-  return { rol: r.nombre + ' de Los 4 Fantásticos de Spacio AM, detrás de Alma', tarea: a.objetivo, contexto: ctx, pasos: CUATRO_L_PASOS_[rol] || [], restricciones: CUATRO_L_REGLAS_,
+  return { rol: r.nombre + ' de Los 4 Fantásticos de Spacio AM, detrás de Alma', tarea: a.objetivo, contexto: ctx, pasos: CUATRO_L_PASOS_[a.como || rol] || [], restricciones: CUATRO_L_REGLAS_,
     formato_de_respuesta: 'Solo herramientas, una o dos por vuelta, cada una con paso, porque y progreso. Tu turno termina cuando entregas, duermes o te trabas.' };
 }
 /* Las herramientas de cada rol. base: agHerramientas_() (para nombrar los datos que pide cada lectura de Hospitable). */
@@ -158,7 +164,11 @@ function cuatroLHerramientas_(rol, ped, base) {
   var entregar = T('entregar', 'Terminas tu encargo y entregas lo que lograste.', { resultado: s('Lo que encontraste o hiciste, corto y concreto'), fuentes: { type: 'array', items: { type: 'string' }, description: 'Enlaces de donde salió' }, pendiente: s('Lo que no se pudo, si algo') }, ['resultado']);
   var trabado = T('trabado', 'No puedes seguir: lo dices y entregas lo que tengas.', { motivo: s('Por qué no se puede'), resultado: s('Lo que sí tienes') }, ['motivo']);
   if (rol === 'coordinador') {
-    var L = [T('repartir', 'Le das una parte del pedido a otro de los 4.', { rol: { type: 'string', enum: (ped && ped.roles) || ['buscador', 'navegador', 'revisor'] }, objetivo: s('El encargo en una frase, con lo que debe traer') }, ['rol', 'objetivo']),
+    var L = [T('planear', 'El plan, antes de repartir: el Hub lo revisa y reparte las partes solas.', {
+        texto: s('El plan en una frase (la píldora)'), camino: { type: 'string', enum: typeof CAMINOS_ === 'object' ? CAMINOS_ : ['navegador'] },
+        porque_no: s('Si no usas el camino de plan_sugerido: por qué no sirve'),
+        partes: { type: 'array', maxItems: 6, items: { type: 'object', properties: { rol: { type: 'string', enum: (ped && ped.roles) || ['buscador', 'navegador', 'revisor'] }, objetivo: s('Qué debe traer'), aparato: { type: 'string', enum: ['', 'ipad', 'iphone'] } }, required: ['rol', 'objetivo'] } } }, ['texto', 'camino', 'partes']),
+      T('repartir', 'Le das otra parte del pedido a otro de los 4 (solo con el plan puesto).', { rol: { type: 'string', enum: (ped && ped.roles) || ['buscador', 'navegador', 'revisor'] }, objetivo: s('El encargo en una frase, con lo que debe traer') }, ['rol', 'objetivo']),
       T('esperar_al_equipo', 'Duermes hasta que terminen los que repartiste (Modo descanso).', { nota: s('Nota corta: qué falta y qué harás al despertar') }, ['nota']),
       T('terminar', 'Cierras el pedido con el informe para Juan.', { hecho: s('Qué hice: lo que se logró, con datos y fuentes'), necesito: s('Qué necesito de Juan; vacío si nada'), pendiente: s('Lo que quedó sin hacer'),
         /* La esfera de encargo (esfera.js, Juan 13-dic-2026: «si el resultado es que yo tome la decisión […] ahí debería verse»): las opciones salen en su esfera del inicio. */
@@ -197,7 +207,7 @@ function cuatroLTarjeta_(ped, inf, nec, ahora) {
   if (Number(nec.propuestas) > 0) necesito = (necesito ? necesito + ' ' : '') + 'Y tu sí a ' + nec.propuestas + (nec.propuestas === 1 ? ' mensaje que quedó' : ' mensajes que quedaron') + ' como propuesta (Tu equipo de agentes).';
   var msjs = inf.filter(function (i) { return i.tipo === 'mensaje'; }).map(function (i) { return 'A ' + i.a + ': «' + cuatroCorta_(i.texto, 160) + '» (' + cuatroCorta_(i.porque, 100) + ')'; });
   var pie = 'Costo US$' + cuatroUsd_(ped.gasto) + ' · ' + minutos + ' min · ahorro US$' + cuatroUsd_(ped.ahorro);
-  var texto = ['Qué pasaba: pediste «' + ped.objetivo + '».', 'Qué hice: ' + hice, 'Qué necesito: ' + (necesito || 'Nada: quedó listo.')]
+  var texto = ['Qué pasaba: pediste «' + ped.objetivo + '».', 'Qué hice: ' + hice + (ped.plan && ped.plan.texto ? ' (Plan: ' + ped.plan.texto + '.)' : ''), 'Qué necesito: ' + (necesito || 'Nada: quedó listo.')]
     .concat(msjs.length ? ['Mensajes que salieron (Hora loca): ' + msjs.join(' · ')] : []).concat([pie]).join('\n');
   var atencion = !!necesito;
   return { texto: texto, clasif: { tipo: atencion ? 'atencion' : 'aviso', area: 'proposito', proyecto: 'Alma App › Los 4 Fantásticos', titulo: 'Los 4 · ' + cuatroCorta_(ped.objetivo, 60),
@@ -303,6 +313,7 @@ function cuatroTicCorrer_() {
   try {
     cuatroLPaginas_(adm);
     if (typeof sesVencer_ === 'function') { try { sesVencer_(cuatroCon_(CUATRO_PROP_, function () { return {}; }).estado); } catch (x) { console.error('sesVencer_: ' + x); } }   // pasos de pestaña que nadie va a correr
+    cuatroCon_(CUATRO_PROP_, function (e, ahora) { return { n: cuatroEncendido_(e, ahora) ? cuatroOcupar_(e, ahora) : 0 }; });   // nadie libre mientras haya partes sin dueño
     var cuenta = {};
     while (Date.now() - t0 < CUATRO_L_TIEMPO_MS_) {
       var v = cuatroCon_(CUATRO_PROP_, function () { return {}; }).estado;
@@ -335,14 +346,17 @@ function cuatroLLimpiar_(e) {
 /* El Navegador que duerme esperando el Safari: si la tarea terminó (o el Departamento no responde), despierta con lo que
    llegó (datos). Sin IA: solo task_get. */
 function cuatroLPaginas_(adm) {
-  var e = cuatroCon_(CUATRO_PROP_, function () { return {}; }).estado, a = e.agentes.navegador;
-  if (a.estado !== 'durmiendo' || !a.espera || a.espera.que !== 'pagina' || !a.espera.ref || /^ps/.test(a.espera.ref)) return;   // la pestaña de agente despierta sola (sesiones.js)
-  var v = null; try { v = navdepHerramienta_(adm, { accion: 'ver', id: a.espera.ref }); } catch (x) { v = { ok: false, error: String(x) }; }
-  if (v && v.ok && v.tarea && !v.tarea.terminada) return;   // sigue en marcha: a dormir otra vez
-  var dato = v && v.ok && v.tarea ? { estado: v.tarea.estado, resultado: cuatroCorta_(v.tarea.resultado, CUATRO_L_DATO_MAX_) } : { error: cuatroCorta_((v && v.error) || 'El Departamento de Navegación no contestó.', 200) };
-  var ref = a.espera.ref;
-  var r = cuatroCon_(CUATRO_PROP_, function (e2, ahora) { return cuatroDespertar_(e2, ahora, { que: 'pagina', ref: ref, dato: dato }, cuatroPrecio_); });
-  if (r.ok) { var t = cuatroLTrabajo_(); t.desp.navegador = { nota: r.encargo.nota, llego: r.encargo.llego }; cuatroLTrabajoGuardar_(t); }
+  var e = cuatroCon_(CUATRO_PROP_, function () { return {}; }).estado;
+  ['navegador', 'buscador'].forEach(function (rol) {   // el Buscador también, si ayuda con una parte del Navegador
+    var a = e.agentes[rol];
+    if (a.estado !== 'durmiendo' || !a.espera || a.espera.que !== 'pagina' || !a.espera.ref || /^ps/.test(a.espera.ref)) return;   // la pestaña de agente despierta sola (sesiones.js)
+    var v = null; try { v = navdepHerramienta_(adm, { accion: 'ver', id: a.espera.ref }); } catch (x) { v = { ok: false, error: String(x) }; }
+    if (v && v.ok && v.tarea && !v.tarea.terminada) return;   // sigue en marcha: a dormir otra vez
+    var dato = v && v.ok && v.tarea ? { estado: v.tarea.estado, resultado: cuatroCorta_(v.tarea.resultado, CUATRO_L_DATO_MAX_) } : { error: cuatroCorta_((v && v.error) || 'El Departamento de Navegación no contestó.', 200) };
+    var ref = a.espera.ref;
+    var r = cuatroCon_(CUATRO_PROP_, function (e2, ahora) { return cuatroDespertar_(e2, ahora, { que: 'pagina', ref: ref, dato: dato }, cuatroPrecio_); });
+    if (r.ok) { var t = cuatroLTrabajo_(); t.desp[r.rol] = { nota: r.encargo.nota, llego: r.encargo.llego }; cuatroLTrabajoGuardar_(t); }
+  });
 }
 
 /* ── Un turno de un agente ── */
@@ -358,12 +372,13 @@ function cuatroLTurno_(adm, rol) {
   var t = cuatroLTrabajo_(), desp = t.desp[rol] || null;
   if (desp) { delete t.desp[rol]; cuatroLTrabajoGuardar_(t); }
   var encargo = cuatroLEncargo_(rol, arr.a, arr.ped, { despertar: desp, resultados: arr.ped ? t.res[arr.ped.id] || [] : [], queda_usd: arr.queda, fecha: arr.fecha, mensajes: arr.mensajes, contexto: arr.ped ? cuatroLContexto_(arr.ped.id) : '' });
-  var base = []; if (rol === 'navegador') { try { base = agHerramientas_(); } catch (e) {} }
-  var tools = cuatroLHerramientas_(rol, arr.ped, base), system = cuatroLSistema_(rol), modelo = cuatroModelo_(rol);
+  var como = arr.a.como || rol;   // quien ayuda con la parte de otro rol usa las herramientas de ese rol (en su propia pestaña)
+  var base = []; if (como === 'navegador') { try { base = agHerramientas_(); } catch (e) {} }
+  var tools = cuatroLHerramientas_(como, arr.ped, base), system = cuatroLSistema_(rol), modelo = cuatroModelo_(rol);
   var msgs = [{ role: 'user', content: JSON.stringify(encargo) }];
   for (var v = 0; v < CUATRO_L_VUELTAS_; v++) {
     /* Antes de llamar: ¿alcanza lo que queda para lo más que puede costar esta llamada? Si no, el pedido se cierra. */
-    var est = cuatroLCostoMax_(precioIA_(modelo), JSON.stringify([system, msgs, tools]).length, CUATRO_L_TOKENS_, rol === 'buscador' ? CUATRO_L_BUSQUEDAS_ : 0);
+    var est = cuatroLCostoMax_(precioIA_(modelo), JSON.stringify([system, msgs, tools]).length, CUATRO_L_TOKENS_, como === 'buscador' ? CUATRO_L_BUSQUEDAS_ : 0);
     var pre = cuatroCon_(CUATRO_PROP_, function (e, ahora, topes) {
       var al = cuatroAlcanza_(e, ahora, topes, rol, est); if (al.ok || !al.tope) return al;
       var c = cuatroCerrarPedido_(e, ahora, e.agentes[rol].pedido, 'tope', al.motivo + ' Entregaron lo que tenían.'); c.ok = false; c.motivo = al.motivo; return c;
@@ -454,11 +469,23 @@ function cuatroLUsar_(adm, rol, nombre, inp, usd, ctxTok) {
 function cuatroLAccion_(e, ahora, rol, nombre, inp, pedidoId) {
   var ped = cuatroPedido_(e, pedidoId), t;
   if (rol === 'coordinador') {
+    if (nombre === 'planear') {
+      if (typeof caminoRevisar_ !== 'function') return { ok: false, seguir: true, error: 'La revisión del plan no está en este Hub.' };
+      var rv = caminoRevisar_(inp, ped, caminoPlan_(ped ? ped.objetivo : e.agentes.coordinador.objetivo));
+      if (!rv.ok) return { ok: false, seguir: true, error: rv.error };
+      t = cuatroPlanPoner_(e, ahora, pedidoId, rv.plan);
+      if (!t.ok) return { ok: false, seguir: true, error: t.error };
+      e.agentes.coordinador.paso = cuatroCorta_('Plan: ' + rv.plan.texto, CUATRO_PASO_MAX_);   // la píldora: «Plan: …»
+      return { r: { ok: true, que: 'Plan puesto: ' + t.partes + ' partes, ' + t.empezaron + ' ya trabajan. Duerme con esperar_al_equipo.', avisos: rv.avisos } };
+    }
+    /* Plan antes de ejecutar (Juan, 13-dic-2026): sin plan no se reparte. */
+    if (nombre === 'repartir' && !(ped && ped.plan)) return { ok: false, seguir: true, error: 'Primero el plan (planear): un solo llamado, sin navegar, con el camino más corto y las partes. Sin plan no se reparte.' };
     if (nombre === 'repartir') { t = cuatroAsignar_(e, ahora, String(inp.rol || ''), inp.objetivo); return t.ok ? { r: { ok: true, que: t.en_cola ? 'En la cola, posición ' + t.posicion + '.' : 'Repartido: ya trabaja.' } } : { ok: false, seguir: true, error: t.error }; }
     if (nombre === 'esperar_al_equipo') {
       var hay = ['buscador', 'navegador', 'revisor'].some(function (r) { var x = e.agentes[r]; return x.pedido === pedidoId && cuatroActivo_(x); }) || e.cola.some(function (c) { return c.pedido === pedidoId; });
       if (!hay) return { ok: false, seguir: true, error: 'Nadie trabaja en tu pedido: reparte o termina.' };
       t = cuatroEsperar_(e, ahora, 'coordinador', { que: 'agente', ref: pedidoId, nota: inp.nota });
+      if (t.ok && ped && ped.plan) e.agentes.coordinador.paso = cuatroCorta_('Plan: ' + ped.plan.texto, CUATRO_PASO_MAX_);   // mientras duerme, la píldora sigue diciendo el plan
       return t.ok ? { r: { ok: true, que: 'Duermes hasta que terminen.' }, fin: true } : { ok: false, seguir: true, error: t.error };
     }
     if (nombre === 'terminar') {
@@ -476,12 +503,13 @@ function cuatroLAccion_(e, ahora, rol, nombre, inp, pedidoId) {
       return { r: { ok: true }, afuera: { tipo: t.via, pedido: pedidoId, inf: t.informe || null } };   // el informe se escribe después de mandar (con lo que pasó)
     }
   } else {
+    var como = e.agentes[rol].como || rol, pt = cuatroPlanParte_(ped, e.agentes[rol].parte);
     if (nombre === 'pestana' || nombre === 'pedir_permiso') {
       if (typeof sesValidarPaso_ !== 'function') return { ok: false, seguir: true, error: 'Las pestañas de agente no están en este Hub.' };
       if (String(inp.nota || '').trim().length < 10) return { ok: false, seguir: true, error: 'Falta la nota de descanso: qué harás con el resultado.' };
       if (nombre === 'pestana') { var vp = sesValidarPaso_(rol, inp.accion, inp); if (!vp.ok) return { ok: false, seguir: true, error: vp.error }; }
       else if ((SES_ROL_PASOS_[rol] || []).indexOf('tocar') < 0) return { ok: false, seguir: true, error: 'Tu pestaña solo mira: no pides permisos.' };
-      return { r: { ok: true }, afuera: { tipo: nombre } };
+      return { r: { ok: true }, afuera: { tipo: nombre, parte: pt ? pt.id : '', aparato: pt ? pt.aparato : '' } };
     }
     if (nombre === 'entregar' || nombre === 'trabado') {
       var obj = e.agentes[rol].objetivo, tipo = nombre === 'trabado' ? 'trabado' : 'terminado', texto = String(inp.resultado || '').trim() + ((inp.fuentes || []).length ? ' · Fuentes: ' + [].concat(inp.fuentes).slice(0, 5).join(' ') : '');
@@ -490,16 +518,16 @@ function cuatroLAccion_(e, ahora, rol, nombre, inp, pedidoId) {
       cuatroLDespiertaCoord_(e, ahora, pedidoId);
       return { r: { ok: true, que: 'Entregado.' }, fin: true, informe: t.informe, afuera: { tipo: 'resultado', pedido: pedidoId, rol: rol, objetivo: obj, como: tipo, texto: texto || String(inp.motivo || '') } };
     }
-    if (rol === 'navegador' && nombre === 'hospitable') {
+    if (como === 'navegador' && nombre === 'hospitable') {
       if (CUATRO_L_HOSPITABLE_.indexOf(String(inp.herramienta || '')) < 0) return { ok: false, seguir: true, error: 'Solo lectura: ' + CUATRO_L_HOSPITABLE_.join(', ') + '.' };
       return { r: { ok: true }, afuera: { tipo: 'hospitable' } };
     }
-    if (rol === 'navegador' && nombre === 'safari') {
+    if (como === 'navegador' && nombre === 'safari') {
       var s = cuatroSecreto_(inp.tarea); if (s) return { ok: false, seguir: true, error: s };
       return { r: { ok: true }, afuera: { tipo: 'safari' } };
     }
-    if (rol === 'navegador' && nombre === 'llegue_al_pago') {
-      t = cuatroEsperar_(e, ahora, 'navegador', { que: 'pago', ref: 'pago-' + ahora.toString(36), nota: inp.nota, pago: { que: inp.que, sitio: inp.sitio, monto: inp.monto, moneda: inp.moneda } });
+    if (como === 'navegador' && nombre === 'llegue_al_pago') {
+      t = cuatroEsperar_(e, ahora, rol, { que: 'pago', ref: 'pago-' + ahora.toString(36), nota: inp.nota, pago: { que: inp.que, sitio: inp.sitio, monto: inp.monto, moneda: inp.moneda } });
       return t.ok ? { r: { ok: true, que: 'Te detienes en «Aprobar pago»: Juan paga en su aparato.' }, fin: true } : { ok: false, seguir: true, error: t.error };
     }
   }
@@ -526,9 +554,14 @@ function cuatroLAfuera_(adm, rol, af, inp) {
     return { r: { ok: true, datos: cuatroLDatos_(out, 3000) } };
   }
   if (af.tipo === 'pestana') {
-    var ps = sesHerramienta_(rol, inp);
+    var ps = sesHerramienta_(rol, inp, { parte: af.parte || '', aparato: af.aparato || '' });   // carriles: el paso va al aparato de su parte
     if (!ps.ok) return { r: { ok: false, sin_aparato: !!ps.sin_aparato, error: ps.error } };
-    var wp = cuatroCon_(CUATRO_PROP_, function (e, ahora) { return cuatroEsperar_(e, ahora, rol, { que: 'pagina', ref: ps.id, nota: inp.nota }); });
+    var wp = cuatroCon_(CUATRO_PROP_, function (e, ahora) {
+      var w = cuatroEsperar_(e, ahora, rol, { que: 'pagina', ref: ps.id, nota: inp.nota });
+      var pt = cuatroPlanParte_(cuatroPedido_(e, e.agentes[rol].pedido), e.agentes[rol].parte);
+      if (w.ok && pt && /^(ipad|iphone)$/.test(String(ps.ap || ''))) pt.aparato = ps.ap;   // la parte queda en su aparato (la página vive ahí)
+      return w;
+    });
     if (!wp.ok) { sesCancelarRef_(ps.id); return { r: { ok: false, error: wp.error } }; }
     return { r: { ok: true, que: 'Tu pestaña corre el paso: duermes hasta su resultado.' }, fin: true };
   }
@@ -545,7 +578,7 @@ function cuatroLAfuera_(adm, rol, af, inp) {
     if (!v || !v.ok || !v.tarea) return { r: { ok: false, error: (v && v.error) || 'El Departamento de Navegación no contestó.' } };
     if (v.tarea.terminada) return { r: { ok: true, estado: v.tarea.estado, datos: cuatroLDatos_(v.tarea.resultado) } };
     var id = v.tarea.id;
-    var w = cuatroCon_(CUATRO_PROP_, function (e, ahora) { return cuatroEsperar_(e, ahora, 'navegador', { que: 'pagina', ref: id, nota: inp.nota }); });
+    var w = cuatroCon_(CUATRO_PROP_, function (e, ahora) { return cuatroEsperar_(e, ahora, rol, { que: 'pagina', ref: id, nota: inp.nota }); });
     if (!w.ok) { try { navdepHerramienta_(adm, { accion: 'cancelar', id: id }); } catch (e) {} return { r: { ok: false, error: w.error } }; }
     return { r: { ok: true, que: 'El Safari trabaja: duermes hasta que termine.' }, fin: true };
   }

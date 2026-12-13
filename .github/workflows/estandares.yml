@@ -1188,9 +1188,13 @@ jobs:
       - name: Los 4 Fantásticos en la barra de arriba - encendidos reemplazan la hora y el día, apagados puntitos en siesta, brillo C con el arcoíris cuando trabajan los 4, cada uno con su movimiento, sin relojes propios (DOM de juguete)
         # 12-dic-2026 (specs/2026-12-12-cuatro-fantasticos, T3; banco pjmxkiic0g336): «la barra ya habíamos puesto que estuviera con colores y con glow, y no miro nada».
         run: node .github/cuatro-barra.js
-      - name: Sesiones de los 4 - pasos de una lista cerrada (el Hub nunca manda código), turno iPad antes que iPhone solo en un paso seguro, nada de la página en la bitácora ni en una pantalla privada, borrar solo con el sí de Juan (dobles)
+      - name: Sesiones de los 4 - pasos de una lista cerrada (el Hub nunca manda código), un carril por aparato (iPad y iPhone a la vez, una parte se queda en su aparato y vuelve a la cola si deja de latir), nada de la página en la bitácora ni en una pantalla privada, borrar solo con el sí de Juan, errores legibles (dobles)
         # 12-dic-2026 (specs/2026-12-12-sesiones-de-los-4; Juan: «adentro de Alma App tengamos las cuatro pestañas de navegación»).
+        # 13-dic-2026 (specs/2026-12-13-alma-orquestadora T2 y T5; Juan: «a todos a trabajar en lo mismo»).
         run: node .github/sesiones.js apps-script
+      - name: Plan antes de ejecutar - la escalera de caminos sugiere el más corto, la revisión devuelve un camino más lento sin porqué, nada secreto ni pagos, ninguna parte repetida, repartir se niega sin plan (sin red)
+        # 13-dic-2026 (specs/2026-12-13-alma-orquestadora T2; Juan: «alguien revise, planifique la mejor ruta y después ejecute»).
+        run: node .github/caminos.js apps-script
       - name: A un socio siempre se le contesta; lo que depende de Juan va a su tarjeta antes de salir y Alma vuelve con la respuesta (dobles)
         # 8-dic-2026 (Decisión 017): un socio pidió subir precios, Alma dijo «lo reviso con Juan» y Juan no se enteró.
         run: node .github/socios-respuesta.js apps-script

@@ -20,7 +20,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 const leer = f => fs.readFileSync(path.join(DIR, f), 'utf8');
-const MOTOR = leer('cuatro.js'), SRC = leer('cuatrolanzar.js');
+const MOTOR = leer('cuatro.js'), SRC = leer('cuatrolanzar.js'), CAMINOS = leer('caminos.js');
 const PRINCIPAL = { email: 'principal@ejemplo.test', nombre: 'Principal', principal: true }, OTRO = { email: 'otro@ejemplo.test', nombre: 'Otro', principal: false };
 const PRECIO = { 'modelo-mediano': [3, 15], 'modelo-chico': [1, 5] };
 
@@ -63,6 +63,7 @@ function caja(props) {
   vm.createContext(ctx);
   vm.runInContext(MOTOR, ctx, { filename: 'cuatro.js' });
   vm.runInContext(SRC, ctx, { filename: 'cuatrolanzar.js' });
+  vm.runInContext(CAMINOS, ctx, { filename: 'caminos.js' });
   ctx._x = x; ctx._props = props; ctx._hojas = hojas;
   return ctx;
 }
@@ -113,7 +114,7 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   ok(c.cuatroPruebaReal_().ok === false, 'con los 4 ocupados, otra prueba real no se lanza');
   x.guion.push(
     () => ({ stop_reason: 'tool_use', content: [
-      uso('repartir', { rol: 'buscador', objetivo: 'Buscar en la web ' + OBJ_MUSEO + ', con su fuente', paso: 'Repartir la búsqueda del horario del museo', porque: 'El horario y el precio del Museo Nacional salen de la web', progreso: 10 }, 'a1'),
+      uso('planear', { texto: 'Buscador con la búsqueda web, sin pestaña', camino: 'api', partes: [{ rol: 'buscador', objetivo: 'Buscar en la web ' + OBJ_MUSEO + ', con su fuente' }], paso: 'Planear la búsqueda del horario del museo', porque: 'El horario y el precio del Museo Nacional salen de la web', progreso: 10 }, 'a1'),
       uso('esperar_al_equipo', { nota: 'Espero al Buscador con el horario y el precio del museo; al volver cierro', paso: 'Esperar al Buscador del horario del museo', porque: 'El horario del museo lo trae el Buscador', progreso: 20 }, 'a2')] }),
     () => ({ stop_reason: 'tool_use', usage: { server_tool_use: { web_search_requests: 2 } }, content: [
       { type: 'server_tool_use', id: 's1', name: 'web_search', input: { query: 'horario museo' } },
@@ -310,7 +311,7 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   ok(pu.ok && pu.pedido === id && con._props['CUATRO_CTX_' + id] && JSON.parse(con._props.CUATRO_CTX).indexOf(id) >= 0 && !/datos_web/.test(con.cuatroLContexto_(id)), 'cuatro_contexto: se guarda en una propiedad del script (con índice) y sin etiquetas de datos');
   const guion = c => c._x.guion.push(
     () => ({ stop_reason: 'tool_use', content: [
-      uso('repartir', { rol: 'buscador', objetivo: 'Bajar la foto 03 del anuncio Demo 101 de la lista', paso: 'Repartir la bajada de la foto', porque: 'Las fotos de la lista del pedido', progreso: 10 }, 'k1'),
+      uso('planear', { texto: 'El Buscador baja la foto en su pestaña', camino: 'navegador', partes: [{ rol: 'buscador', objetivo: 'Bajar la foto 03 del anuncio Demo 101 de la lista' }], paso: 'Planear la bajada de la foto', porque: 'Las fotos de la lista del pedido', progreso: 10 }, 'k1'),
       uso('esperar_al_equipo', { nota: 'Espero la foto 03 de Demo 101', paso: 'Esperar las fotos del anuncio Demo 101', porque: 'Las fotos del anuncio las trae el Buscador', progreso: 20 }, 'k2')] }),
     () => ({ stop_reason: 'tool_use', content: [uso('entregar', { resultado: 'Foto 03 de Demo 101 lista en la bandeja', paso: 'Entregar la foto de la lista', porque: 'Es la foto del pedido', progreso: 100 }, 'k3')] }),
     () => ({ stop_reason: 'tool_use', content: [uso('terminar', { hecho: 'Foto 03 de Demo 101 lista', necesito: '', paso: 'Cerrar el pedido de fotos', porque: 'Entrega lo pedido', progreso: 100 }, 'k4')] }));

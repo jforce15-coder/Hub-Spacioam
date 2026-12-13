@@ -6,9 +6,9 @@
 | Orden de los caminos | tinta | lo que ya sabe o receta/hábito → API o conector → robot o Apps Script del Hub → Navegador → Juan | Pedido de Juan, 13-dic-2026 |
 | ¿Qué tan rápido navega? | tinta | rápido sin ráfagas; números en spec.md R-07 (150 a 600 ms entre acciones, máximo 2 por segundo por sitio, escribir por trozos) | Juan, 13-dic-2026 («no tan rápidas que activen alarmas»); números elegidos por Claude, se ajustan si un sitio pide verificación |
 | Contraseñas, códigos, tarjetas, pagos | tinta | Nunca los hace el Navegador ni el plan: «Te toca» | Reglas fijas del Navegador y de Los 4 |
-| ¿El plan se ejecuta solo o espera el sí de Juan? | **niebla** | Pregunta 1 | — |
+| ¿El plan se ejecuta solo o espera el sí de Juan? | tinta | A: lo ejecuta sola; el sí solo para pagar, enviar, borrar o reservar | Juan, 13-dic-2026 |
 | ¿Un camino que funcionó se guarda solo como receta o hábito? | **niebla** | Pregunta 2 | — |
-| ¿Cuántas tareas a la vez en paralelo? | **niebla** | Pregunta 3 | — |
+| ¿Cuántas tareas a la vez en paralelo? | tinta | Todos a la vez: el iPad, el iPhone y los 4 en el mismo pedido (una parte por aparato) | Juan, 13-dic-2026 («a todos a trabajar en lo mismo») |
 
 ## Preguntas para Juan (una a la vez, la más urgente primero)
 1. **Cuando Alma arma el plan, ¿lo ejecuta sola o espera tu «sí»?**

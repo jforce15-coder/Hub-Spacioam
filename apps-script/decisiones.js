@@ -57,7 +57,6 @@ function decOpciones_(f) { try { var o = JSON.parse(f.opciones || '[]'); return 
 function decCtx_(f) { try { return JSON.parse(f.contexto || '{}') || {}; } catch (e) { return {}; } }
 function decViva_(f) { return f.estado === 'abierta' || f.estado === 'elegida'; }
 function decEnlace_(resId) { return CFG.HUB_URL + '/?conv=' + encodeURIComponent(resId); }
-function decOpcionTxt_(f) { return f.opcion === 'otra' ? 'otra respuesta' : f.opcion && f.opcion !== '—' ? 'opción ' + f.opcion : ''; }
 /* «Resuelto por Ana · B»: lo que ven los demás cuando alguien ya decidió (P3 A, la misma línea en cada pantalla; ui.js). */
 function decResueltoTxt_(f) { return uiResueltoTxt_(f.quien, f.opcion); }
 /* La decisión como superficie «dec:<id>» (A2UI v1.0, ui.js): A, B y C más «Otra respuesta…», que abre su campo dentro de la

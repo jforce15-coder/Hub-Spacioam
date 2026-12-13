@@ -92,20 +92,3 @@ function recibosVolcar_() {
     return filas.length;
   } finally { c.remove('recq_volcando'); }
 }
-/* Resumen de los últimos días: cuántos pedidos por nivel y cuánto tardaron (mediana). Para Uso o para preguntarle a Alma. */
-function recibosResumen_(dias) {
-  dias = Math.max(1, Math.min(60, Number(dias) || 7));
-  var sh = ssAlma_().getSheetByName(RECIBOS_HOJA_); if (!sh || sh.getLastRow() < 2) return { ok: true, dias: dias, total: 0, niveles: {} };
-  var n = Math.min(sh.getLastRow() - 1, 5000), filas = sh.getRange(sh.getLastRow() - n + 1, 1, n, RECIBOS_CAB_.length).getValues();
-  var corte = Date.now() - dias * 86400000, por = {}, total = 0;
-  filas.forEach(function (f) {
-    if (new Date(f[0]).getTime() < corte) return;
-    var k = String(f[3] || '?'); (por[k] = por[k] || { n: 0, ms: [], pasos: {} }).n++; total++;
-    por[k].ms.push(Number(f[9]) || 0); por[k].pasos[f[4]] = (por[k].pasos[f[4]] || 0) + 1;
-  });
-  Object.keys(por).forEach(function (k) {
-    var ms = por[k].ms.sort(function (a, b) { return a - b; });
-    por[k] = { n: por[k].n, pct: Math.round(por[k].n * 100 / total), mediana_ms: ms[Math.floor(ms.length / 2)] || 0, pasos: por[k].pasos };
-  });
-  return { ok: true, dias: dias, total: total, niveles: por };
-}

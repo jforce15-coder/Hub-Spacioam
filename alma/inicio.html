@@ -1692,47 +1692,62 @@
   #tb-hora .th-dcl b { font: 300 22px/1 Montserrat, system-ui, sans-serif; letter-spacing: -.02em; }
   @media (prefers-reduced-motion: reduce) { #tb-hora .th-p, #tb-hora .th-det { transition: none; } }
   /* ── Los 4 Fantásticos en la barra de arriba (specs/2026-12-12-cuatro-fantasticos, T3; Juan eligió en el banco
-     pjmxkiic0g336, 12-dic-2026). Solo el administrador principal (el Hub responde la acción «cuatro» solo a él).
-     · Encendidos (html.c4-on): cuatro puntitos ordenados al centro (Coordinador naranja, Buscador verde, Navegador azul,
-       Revisor blanco: la chispa del sol de Alma, cada una con su color) reemplazan la hora y el día, que se van ultra
-       chiquitos a la esquina derecha («casi que ni se miren»). Cada uno es independiente: trabajando se mueve con su
-       carácter (naranja a pasitos de cinco en cinco, verde rueda y da saltitos, azul flota y pica girando, blanco en
-       péndulo: Juan eligió «B · Péndulo»), durmiendo queda tenue y respira, trabado intenta subir y resbala, terminado
-       queda quieto. Debajo, la rayita de su color es su progreso.
-     · El brillo (Juan eligió «C · Borde y halo»): el degradado que fluye por todo el borde de la barra y un halo suave
-       afuera, con los colores de los que trabajan; cuando los 4 trabajan, el arcoíris («cuando todos estén trabajando,
-       entonces se ponga el modo rainbow alrededor»). Nadie trabaja: sin brillo.
-     · Apagados (html.c4-duerme): la hora y el día se quedan como siempre y abajo, al centro de la barra, cuatro puntitos
-       muy chiquitos que respiran despacio, uno tras otro (modo siesta).
-     Todo es CSS (transform y opacity en el compositor, sin bucles propios); las duraciones pasan por el ritmo de Alma
-     (SANav.rocaMs → --c4-r). Con «reducir movimiento», quietos. Lo revisa .github/cuatro-barra.js. */
-  #tb-hora .c4 { position: absolute; left: 0; right: 0; top: 0; height: calc(44px * var(--ini-k)); display: none; align-items: center; justify-content: center; pointer-events: none; --c4-r: 1.6667; }
-  html:is(.c4-on, .c4-duerme) #tb-hora .c4 { display: flex; }
-  #tb-hora .c4-b { position: relative; display: flex; align-items: center; justify-content: center; gap: calc(20px * var(--ini-k)); height: 100%; padding: 0 calc(14px * var(--ini-k)); margin: 0; border: 0; border-radius: 22px;
+     pjmxkiic0g336, 12-dic-2026, y corrigió la disposición el 13-dic-2026 al ver la captura: «los puntitos del lado izquierdo de
+     la hora… cuando trabajan ocupan más espacio y empujan la hora y la fecha a la derecha, apiladas»). Solo el administrador
+     principal (el Hub responde la acción «cuatro» solo a él). Cuatro agentes, cuatro puntitos: Coordinador naranja, Buscador
+     verde, Navegador azul y Revisor blanco (la chispa del sol de Alma, cada una con su color).
+     · En espera (html.c4-puntos sin c4-trabaja: apagados, o encendidos sin nadie trabajando): cuatro destellos casi puntos
+       del LADO IZQUIERDO de la hora, que rebotan uno tras otro; la hora y la fecha no se mueven. Apagados, más tenues.
+     · Trabajando (html.c4-trabaja: alguien trabaja): los puntitos crecen a su chispa y ocupan más espacio; la hora y la fecha
+       se deslizan a la derecha y quedan apiladas (la hora arriba, la fecha abajo) junto al botón de Ajustes, que se lean.
+       Cada uno es independiente: trabajando se mueve con su carácter (naranja a pasitos, verde rueda y da saltitos, azul
+       flota y pica girando, blanco en péndulo: «B · Péndulo»), durmiendo queda tenue y respira, trabado intenta subir y
+       resbala, terminado queda quieto. Debajo, la rayita de su color es su progreso.
+     · Lo que se mueve entre los dos es una transición suave: los puntitos crecen y el texto se desliza (transform y width con
+       la misma curva); nada salta. Dónde queda cada cosa lo mide barraMedir (alma/inicio.html, T3) y lo pone en variables
+       (--c4-fin, --c4-pd, --c4-vx…): el CSS solo las usa.
+     · El brillo (Juan eligió «C · Borde y halo»): el degradado que fluye por todo el borde de la barra y un halo suave afuera,
+       con los colores de los que trabajan (uno, su color; tres, los tres); con los 4, el arcoíris que se mueve.
+     Todo es CSS (sin bucles propios); las duraciones pasan por el ritmo de Alma (SANav.rocaMs → --c4-r). Con «reducir
+     movimiento», quietos y sin deslizarse. Lo revisa .github/cuatro-barra.js. */
+  #tb-hora { --c4-curva: cubic-bezier(.22,1,.36,1); }
+  #tb-hora .c4 { position: absolute; left: 0; top: 0; height: calc(44px * var(--ini-k)); width: var(--c4-fin, 0px); padding-right: var(--c4-pd, 0px); box-sizing: border-box; display: none;
+    align-items: center; justify-content: flex-end; pointer-events: none; --c4-r: 1.6667; transition: width .8s var(--c4-curva), padding-right .8s var(--c4-curva), opacity .4s ease; }
+  html.c4-puntos #tb-hora .c4 { display: flex; }
+  #tb-hora .c4-b { position: relative; display: flex; align-items: center; height: 100%; padding: 0; margin: 0; border: 0; border-radius: 22px;
     background: transparent; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; pointer-events: auto; }
+  html.c4-duerme #tb-hora .c4-b { pointer-events: none; }
   #tb-hora .c4-b:focus-visible { outline: 2px solid #E9826A; outline-offset: 1px; }
-  #tb-hora .c4-u { position: relative; width: calc(14px * var(--ini-k)); height: calc(30px * var(--ini-k)); display: grid; place-items: center; }
-  #tb-hora .c4-m { position: absolute; left: 50%; top: 50%; width: calc(26px * var(--ini-k)); height: calc(26px * var(--ini-k)); margin: calc(-13px * var(--ini-k)) 0 0 calc(-13px * var(--ini-k)); transition: opacity .6s ease, transform .6s ease; }
+  #tb-hora .c4-u { position: relative; flex: none; width: 4px; height: calc(30px * var(--ini-k)); margin: 0 2.5px; display: grid; place-items: center; transition: width .8s var(--c4-curva), margin .8s var(--c4-curva); }
+  html.c4-trabaja #tb-hora .c4-u { width: calc(14px * var(--ini-k)); margin: 0 calc(10px * var(--ini-k)); }
+  /* en espera: el puntito que rebota (un destello casi punto) */
+  #tb-hora .c4-u::before { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: var(--c); box-shadow: 0 0 6px var(--c);
+    opacity: .9; transition: opacity .5s ease, transform .8s var(--c4-curva); animation: c4-rebota calc(1.5s * var(--c4-r)) infinite; }
+  html.c4-duerme #tb-hora .c4-u::before { opacity: .5; }
+  html.c4-trabaja #tb-hora .c4-u::before { opacity: 0; transform: scale(2.6); animation: none; }
+  #tb-hora .c4-u:nth-child(2)::before { animation-delay: calc(.16s * var(--c4-r)); } #tb-hora .c4-u:nth-child(3)::before { animation-delay: calc(.32s * var(--c4-r)); } #tb-hora .c4-u:nth-child(4)::before { animation-delay: calc(.48s * var(--c4-r)); }
+  @keyframes c4-rebota {   /* cae, se aplasta un poco en el piso y vuelve a subir; un rebote chico y espera */
+    0% { transform: translateY(0) scale(1.2, .8); animation-timing-function: cubic-bezier(.2,.7,.4,1); } 26% { transform: translateY(-5px) scale(.9, 1.12); animation-timing-function: cubic-bezier(.6,0,.8,.4); }
+    50% { transform: translateY(0) scale(1.22, .78); animation-timing-function: cubic-bezier(.2,.7,.4,1); } 60% { transform: translateY(-1.6px) scale(1); animation-timing-function: cubic-bezier(.6,0,.8,.4); }
+    70% { transform: translateY(0) scale(1.06, .94); } 78%, 100% { transform: translateY(0) scale(1); } }
+  /* trabajando: el puntito crece a su chispa */
+  #tb-hora .c4-m { position: absolute; left: 50%; top: 50%; width: calc(26px * var(--ini-k)); height: calc(26px * var(--ini-k)); margin: calc(-13px * var(--ini-k)) 0 0 calc(-13px * var(--ini-k));
+    opacity: 0; transform: scale(.15); transition: opacity .6s ease, transform .8s var(--c4-curva); }
   #tb-hora .c4-m svg { display: block; width: 100%; height: 100%; overflow: visible; }
-  #tb-hora .c4-pr { position: absolute; left: 50%; bottom: calc(1px * var(--ini-k)); width: calc(14px * var(--ini-k)); height: 1.6px; margin-left: calc(-7px * var(--ini-k)); border-radius: 1px; background: var(--tbo-linea, rgba(47,46,46,.14)); overflow: hidden; }
+  html.c4-trabaja #tb-hora .c4-m { opacity: .55; transform: scale(.72); }
+  html.c4-trabaja #tb-hora .c4-u[data-e="trabajando"] .c4-m, html.c4-trabaja #tb-hora .c4-u[data-e="trabado"] .c4-m { opacity: 1; transform: none; }
+  html.c4-trabaja #tb-hora .c4-u[data-e="durmiendo"] .c4-m { opacity: .5; transform: scale(.66); }
+  html.c4-trabaja #tb-hora .c4-u[data-e="terminado"] .c4-m { opacity: .9; transform: none; }
+  #tb-hora .c4-pr { position: absolute; left: 50%; bottom: calc(1px * var(--ini-k)); width: calc(14px * var(--ini-k)); height: 1.6px; margin-left: calc(-7px * var(--ini-k)); border-radius: 1px; background: var(--tbo-linea, rgba(47,46,46,.14)); overflow: hidden; opacity: 0; transition: opacity .5s ease; }
   #tb-hora .c4-pr i { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(var(--p, 0)); background: var(--c); opacity: .85; transition: transform .8s cubic-bezier(.3,1.2,.5,1); }
-  /* encendidos: la hora y el día, ultra chiquitos en la esquina derecha */
-  html.c4-on #tb-hora .th-caja { margin-left: auto; transform-origin: 100% 0; }
-  html.c4-on #tb-hora .th { transform: scale(.3); transform-origin: 100% 30%; opacity: .45; pointer-events: none; }
-  html.c4-on #tb-hora :is([data-th="guate"], [data-th="clima"], .th-raya, .th-cocina) { display: none; }
-  html.c4-on #tb-hora .th-det { display: none; }
-  /* cada estado (encendidos) */
-  #tb-hora .c4-u[data-e="libre"] .c4-m { opacity: .5; transform: scale(.7); }
-  #tb-hora .c4-u[data-e="durmiendo"] .c4-m { opacity: .34; transform: scale(.62); }
-  #tb-hora .c4-u[data-e="terminado"] .c4-m { opacity: .9; }
-  #tb-hora .c4-u:not([data-e="trabajando"]):not([data-e="durmiendo"]) .c4-pr { opacity: 0; }
-  #tb-hora .c4-u[data-e="trabajando"][data-r="coordinador"] .c4-a { animation: c4-pasitos calc(1.4s * var(--c4-r)) linear infinite; }
-  #tb-hora .c4-u[data-e="trabajando"][data-r="buscador"] .c4-a { animation: c4-carrito calc(2.6s * var(--c4-r)) ease-in-out infinite; }
-  #tb-hora .c4-u[data-e="trabajando"][data-r="navegador"] .c4-a { animation: c4-picada calc(1.9s * var(--c4-r)) ease-in-out infinite; }
-  #tb-hora .c4-u[data-e="trabajando"][data-r="revisor"] .c4-a { animation: c4-pendulo calc(1.92s * var(--c4-r)) linear infinite; }
-  #tb-hora .c4-u[data-e="durmiendo"] .c4-a, #tb-hora .c4-u[data-e="libre"] .c4-a { animation: c4-siesta calc(2.6s * var(--c4-r)) ease-in-out infinite; }
-  #tb-hora .c4-u[data-e="trabado"] .c4-a { animation: c4-trabado calc(1.5s * var(--c4-r)) ease-in-out infinite; }
-  #tb-hora .c4-a { display: block; width: 100%; height: 100%; will-change: transform; }
+  html.c4-trabaja #tb-hora .c4-u:is([data-e="trabajando"], [data-e="durmiendo"]) .c4-pr { opacity: 1; }
+  html.c4-trabaja #tb-hora .c4-u[data-e="trabajando"][data-r="coordinador"] .c4-a { animation: c4-pasitos calc(1.4s * var(--c4-r)) linear infinite; }
+  html.c4-trabaja #tb-hora .c4-u[data-e="trabajando"][data-r="buscador"] .c4-a { animation: c4-carrito calc(2.6s * var(--c4-r)) ease-in-out infinite; }
+  html.c4-trabaja #tb-hora .c4-u[data-e="trabajando"][data-r="navegador"] .c4-a { animation: c4-picada calc(1.9s * var(--c4-r)) ease-in-out infinite; }
+  html.c4-trabaja #tb-hora .c4-u[data-e="trabajando"][data-r="revisor"] .c4-a { animation: c4-pendulo calc(1.92s * var(--c4-r)) linear infinite; }
+  html.c4-trabaja #tb-hora .c4-u:is([data-e="durmiendo"], [data-e="libre"]) .c4-a { animation: c4-siesta calc(2.6s * var(--c4-r)) ease-in-out infinite; }
+  html.c4-trabaja #tb-hora .c4-u[data-e="trabado"] .c4-a { animation: c4-trabado calc(1.5s * var(--c4-r)) ease-in-out infinite; }
+  #tb-hora .c4-a { display: block; width: 100%; height: 100%; }
   #tb-hora .c4-u:nth-child(2) .c4-a { animation-delay: calc(-.7s * var(--c4-r)); } #tb-hora .c4-u:nth-child(3) .c4-a { animation-delay: calc(-1.3s * var(--c4-r)); } #tb-hora .c4-u:nth-child(4) .c4-a { animation-delay: calc(-.4s * var(--c4-r)); }
   @keyframes c4-pasitos {   /* naranja: cinco pasitos rápidos hacia adelante, una pausa y vuelve a su lugar */
     0% { transform: translate(-4px, 0); } 6% { transform: translate(-3.2px, -2px); } 12% { transform: translate(-2.4px, 0); } 18% { transform: translate(-1.6px, -2px); } 24% { transform: translate(-.8px, 0); }
@@ -1751,16 +1766,18 @@
   @keyframes c4-trabado {   /* quiere subir: tres pasitos, resbala a donde estaba y espera */
     0% { transform: translate(-2px, 0); } 10% { transform: translate(-1px, -1.8px); } 20% { transform: translate(0, 0); } 30% { transform: translate(1px, -1.8px); } 40% { transform: translate(2px, 0); } 50% { transform: translate(3px, -1.8px); }
     60% { transform: translate(4px, 0); } 70% { transform: translate(-2px, 0); } 100% { transform: translate(-2px, 0); } }
-  /* apagados: cuatro puntitos muy chiquitos abajo, al centro de la barra, que respiran uno tras otro (modo siesta) */
-  html.c4-duerme #tb-hora .c4 { top: calc(42px * var(--ini-k)); height: 3px; }
-  html.c4-duerme #tb-hora .c4-b { gap: calc(5px * var(--ini-k)); padding: 0; pointer-events: none; }
-  html.c4-duerme #tb-hora .c4-u { width: 3.5px; height: 3.5px; }
-  html.c4-duerme #tb-hora .c4-m, html.c4-duerme #tb-hora .c4-pr { display: none; }
-  html.c4-duerme #tb-hora .c4-u::before { content: ""; width: 3.5px; height: 3.5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 5px var(--c); opacity: .3; animation: c4-zz calc(3s * var(--c4-r)) ease-in-out infinite; }
-  html.c4-duerme #tb-hora .c4-u:nth-child(2)::before { animation-delay: calc(.38s * var(--c4-r)); } html.c4-duerme #tb-hora .c4-u:nth-child(3)::before { animation-delay: calc(.76s * var(--c4-r)); } html.c4-duerme #tb-hora .c4-u:nth-child(4)::before { animation-delay: calc(1.14s * var(--c4-r)); }
-  @keyframes c4-zz { 0%, 60%, 100% { opacity: .28; transform: translateY(0) scale(.85); } 30% { opacity: .85; transform: translateY(-.7px) scale(1); } }
-  html.c4-duerme.arriba-crece #tb-hora .c4, html.c4-duerme #tb-hora.th-abierta .c4 { opacity: 0; }
-  /* el brillo C (dentro del vidrio de la barra, .ini-arriba): el borde que fluye y el halo; --c4g es el degradado de los que trabajan */
+  /* trabajando: la hora y la fecha se deslizan a la derecha y se apilan (la hora arriba, la fecha abajo), junto a Ajustes.
+     Mientras la barra crece (el teléfono, al tocar la hora) o un detalle está abierto, vuelven a su lugar y los puntitos se van. */
+  #tb-hora [data-th="valencia"] { transform-origin: var(--c4-vo, 6px 0); transition: transform .8s var(--c4-curva), background .2s ease; }
+  #tb-hora .th-fe { display: block; transition: transform .8s var(--c4-curva); }
+  #tb-hora .th-dia { transition: opacity .4s ease; }
+  #tb-hora :is([data-th="guate"], [data-th="clima"], .th-raya) { transition: opacity .4s ease, visibility 0s linear 0s; }
+  html.c4-trabaja:not(.arriba-crece) #tb-hora:not(.th-abierta) [data-th="valencia"] { transform: translate(var(--c4-vx, 0px), var(--c4-vy, 0px)) scale(var(--c4-vs, 1)); }
+  html.c4-trabaja:not(.arriba-crece) #tb-hora:not(.th-abierta) .th-fe { transform: translate(var(--c4-fx, 0px), var(--c4-fy, 0px)); }
+  html.c4-trabaja:not(.arriba-crece) #tb-hora:not(.th-abierta) .th-dia { opacity: 0; }
+  html.c4-trabaja:not(.arriba-crece) #tb-hora:not(.th-abierta) :is([data-th="guate"], [data-th="clima"], .th-raya) { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .4s ease, visibility 0s linear .4s; }
+  html.arriba-crece #tb-hora .c4, #tb-hora.th-abierta .c4, .hola.on ~ #tb-hora .c4 { opacity: 0; }
+  /* el brillo de toda la barra */
   .ini-arriba .c4-brillo { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .9s ease; }
   html.c4-brilla .ini-arriba .c4-brillo { opacity: .95; }
   .c4-brillo .flu::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 300%; background: var(--c4g); animation: c4-vuelta calc(1.33s * var(--c4-r, 1.6667)) linear infinite; }
@@ -1774,7 +1791,8 @@
   .c4-brillo .c4-halo { position: absolute; inset: 0; border-radius: inherit; -webkit-filter: blur(6px); filter: blur(6px); }
   .c4-brillo .c4-anillo { position: absolute; inset: -3px; border-radius: inherit; overflow: hidden; opacity: .8; padding: 5px;
     -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
-  @media (prefers-reduced-motion: reduce) { #tb-hora .c4 *, #tb-hora .c4-u::before, .c4-brillo .flu::before { animation: none !important; } #tb-hora .c4-m { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { #tb-hora .c4 *, #tb-hora .c4-u::before, .c4-brillo .flu::before { animation: none !important; }
+    #tb-hora :is(.c4, .c4-u, .c4-m, [data-th="valencia"], .th-fe, .th-dia), #tb-hora .c4-u::before { transition: none !important; } }
   /* ── La barra de arriba (Juan, 11-dic-2026, banco «Menú único y cielo por hora», T8): UNA sola barra de vidrio arriba en el
      inicio, con los botones redondos fijos dentro (Archivos con su globito a la izquierda; Navegador y Ajustes a la
      derecha) y al centro la hora (#tb-hora, la Tarjeta de la hora sin vidrio propio). El vidrio es el del menú de abajo
@@ -2266,7 +2284,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-cocina.js?v=2026-12-12-libro"></script>
 <script src="../ds/movimiento.js?v=2026-12-12-alice"></script>
 <script src="../js/sa-copia.js?v=2026-12-07-pruebasrapidas"></script>
-<script src="../js/sa-nav.js?v=2026-12-13-temporizador"></script>
+<script src="../js/sa-nav.js?v=2026-12-13-vigia"></script>
 <script src="../js/alma-fisica.js?v=2026-12-12-menus-blandos"></script>
 <script src="../js/alma-alice.js?v=2026-12-12-alice"></script>
 <script src="../js/sa-microfono.js?v=2026-12-12-microfono"></script>
@@ -5245,11 +5263,14 @@ window.SAPulso = {
   $("b-ajustes").addEventListener("click", function () { cargar(true); });
 
   /* ── T3 · Los 4 en la barra de arriba (el CSS «Los 4 Fantásticos en la barra de arriba» dice cómo se ve; banco
-     pjmxkiic0g336, Juan 12-dic-2026: brillo C, cada uno independiente, arcoíris cuando trabajan los 4, blanco en péndulo).
+     pjmxkiic0g336, Juan 12-dic-2026: brillo C, cada uno independiente, arcoíris cuando trabajan los 4, blanco en péndulo;
+     13-dic-2026: los puntitos a la izquierda de la hora y, trabajando, la hora y la fecha apiladas a la derecha).
      Lo que se pinta sale del Hub (cuatroPildora_: encendido y, de cada uno, rol, estado y progreso); aquí solo se ponen
-     atributos y clases: html.c4-on (encendidos: los 4 al centro, la hora chiquita en la esquina), html.c4-duerme
-     (apagados: cuatro puntitos que respiran) y html.c4-brilla (alguien trabaja: el brillo del borde). Tocarlos encendidos
-     abre sus pestañas. Sin bucles: el movimiento es CSS y los datos llegan con cargar (cada 30 s encendidos). ── */
+     atributos, clases y medidas: html.c4-puntos (se ven los 4), html.c4-trabaja (alguien trabaja: los puntitos crecen y la
+     hora se apila a la derecha) y html.c4-brilla (el brillo del borde); html.c4-on y c4-duerme dicen si están encendidos.
+     barraMedir mide dónde quedan la hora y la fecha y lo pone en variables de #tb-hora (el CSS solo las usa).
+     Tocarlos encendidos abre sus pestañas. Sin bucles: el movimiento es CSS y los datos llegan con cargar (cada 30 s
+     encendidos); se vuelve a medir al cambiar el tamaño, la forma de la barra o las letras. ── */
   var ROLES = ["coordinador", "buscador", "navegador", "revisor"];
   /* [centro, luz, borde, punto] de cada uno y el arcoíris de los 4: una sola fuente, js/alma-cuatro-colores.js (la usa
      también el organigrama vivo de Tu equipo); aquí no se escriben colores */
@@ -5272,7 +5293,7 @@ window.SAPulso = {
     if (BAR.el && BAR.el.parentNode === th) return BAR.el;
     var c = document.createElement("div"); c.className = "c4";
     c.innerHTML = '<button type="button" class="c4-b">' + ROLES.map(function (r) {
-      return '<span class="c4-u" data-r="' + r + '" data-e="libre" style="--c:' + COL[r][3] + '"><span class="c4-m"><span class="c4-a">' + chispa(r) + '</span></span><span class="c4-pr"><i></i></span></span>';
+      return '<span class="c4-u" data-r="' + r + '" data-e="apagado" style="--c:' + COL[r][3] + '"><span class="c4-m"><span class="c4-a">' + chispa(r) + '</span></span><span class="c4-pr"><i></i></span></span>';
     }).join("") + "</button>";
     c.firstChild.addEventListener("click", function (ev) { ev.stopPropagation(); if (document.documentElement.classList.contains("c4-on")) abrirSesiones(); });
     th.appendChild(c); BAR.el = c; return c;
@@ -5291,9 +5312,33 @@ window.SAPulso = {
     var st = []; for (var i = 0; i <= 12; i++) st.push(q[i % 4] + " " + (i * 100 / 12).toFixed(2) + "%");
     return "linear-gradient(90deg, " + st.join(", ") + ")";
   }
+  /* Dónde quedan las cosas (en px de #tb-hora; la tarjeta va escalada por --ini-k desde su centro de arriba):
+     · en espera, los puntitos terminan justo antes de la hora (--c4-fin) y la hora no se mueve;
+     · trabajando, la hora (a VS de su tamaño) y la fecha van apiladas, alineadas a la derecha de #tb-hora (junto a Ajustes),
+       y los puntitos ocupan lo que queda a la izquierda, centrados (--c4-pd). Se mide con offsetLeft/offsetTop, que no
+       cambian con los transform: medir en medio de la transición da lo mismo. */
+  var VS = 0.74;
+  function barraMedir(trabaja) {
+    try {
+      var th = $("tb-hora"), caja = th && th.querySelector(".th-caja"), V = caja && caja.querySelector('[data-th="valencia"]'),
+        fl = V && V.querySelector(".tbo-flip"), fe = caja && caja.querySelector(".th-fe"), c = BAR.el;
+      if (!c || !fe || !fl || !caja.offsetWidth || !th.getBoundingClientRect) return false;
+      var rt = th.getBoundingClientRect(), rc = caja.getBoundingClientRect(), k = rc.width / caja.offsetWidth || 1, cl = rc.left - rt.left;
+      var ov = V.offsetLeft, cw = Math.max(0, V.offsetWidth - 12), ft = fl.offsetTop, fh = fl.offsetHeight, fw = fe.offsetWidth, fhh = fe.offsetHeight;
+      var R = (rt.width - 10 - cl) / k, alto = fh * VS + 1 + fhh, top0 = 22 - alto / 2, px = function (n) { return n.toFixed(1) + "px"; };
+      var pila = Math.min(R - cw * VS, R - fw), fin, pd = 0;
+      th.style.setProperty("--c4-vo", "6px " + px(ft - V.offsetTop));
+      th.style.setProperty("--c4-vx", px(R - cw * VS - (ov + 6))); th.style.setProperty("--c4-vy", px(top0 - ft)); th.style.setProperty("--c4-vs", String(VS));
+      th.style.setProperty("--c4-fx", px(R - fw - fe.offsetLeft)); th.style.setProperty("--c4-fy", px(top0 + fh * VS + 1 - fe.offsetTop));
+      if (trabaja) { fin = cl + k * pila - 8 * k; pd = Math.max(0, (fin - 136 * k) / 2); }   // 4 chispas: 14 px y 10 px de aire a cada lado
+      else fin = cl + k * (ov + 6) - 3;
+      th.style.setProperty("--c4-fin", px(Math.max(0, fin))); th.style.setProperty("--c4-pd", px(pd));
+      return true;
+    } catch (e) { return false; }
+  }
   function barraPintar(v) {
     var h = document.documentElement;
-    if (!v || !v.ok || !principal()) { h.classList.remove("c4-on", "c4-duerme", "c4-brilla"); return; }
+    if (!v || !v.ok || !principal()) { h.classList.remove("c4-puntos", "c4-on", "c4-duerme", "c4-brilla", "c4-trabaja"); return; }
     var c = barraArmar(), br = brilloArmar(); if (!c) return;
     var on = !!v.encendido, ag = v.agentes || [], k = ritmo().toFixed(3), trab = [], partes = [];
     c.style.setProperty("--c4-r", k); if (br) br.style.setProperty("--c4-r", k);
@@ -5302,18 +5347,27 @@ window.SAPulso = {
       var e = on ? (ESTADO[a.estado] ? a.estado : "libre") : "apagado";
       if (u.getAttribute("data-e") !== e) u.setAttribute("data-e", e);
       u.style.setProperty("--p", (Math.max(0, Math.min(100, Number(a.progreso) || 0)) / 100).toFixed(2));
-      if (a.estado === "trabajando") trab.push(a.rol);
+      if (on && a.estado === "trabajando") trab.push(a.rol);
       partes.push(NOMBRE[a.rol] + " " + (ESTADO[a.estado] || "libre") + (a.estado === "trabajando" || a.estado === "durmiendo" ? " (" + (Number(a.progreso) || 0) + " %)" : ""));
     });
-    h.classList.toggle("c4-on", on); h.classList.toggle("c4-duerme", !on); h.classList.toggle("c4-brilla", on && trab.length > 0);
-    if (br && trab.length) br.style.setProperty("--c4g", degradado(trab.length >= 4 ? ARCOIRIS : trab.map(function (r) { return COL[r][3]; })));
+    var trabaja = trab.length > 0;
+    barraMedir(trabaja);   // primero las medidas, luego las clases: la transición sale de donde está hacia donde va
+    h.classList.add("c4-puntos");
+    h.classList.toggle("c4-on", on); h.classList.toggle("c4-duerme", !on);
+    h.classList.toggle("c4-trabaja", trabaja); h.classList.toggle("c4-brilla", trabaja);
+    if (br && trabaja) br.style.setProperty("--c4g", degradado(trab.length >= 4 ? ARCOIRIS : trab.map(function (r) { return COL[r][3]; })));
     var b = c.firstChild;
     b.tabIndex = on ? 0 : -1;
     b.setAttribute("aria-label", on ? "Los 4 Fantásticos, encendidos " + v.vence_en_min + " min: " + partes.join(", ") + ". Toca para ver sus pestañas" : "Los 4 Fantásticos, apagados");
     b.setAttribute("aria-hidden", on ? "false" : "true");
   }
+  function barraOtraVez() { if (C4.v) barraPintar(C4.v); }
   /* la Tarjeta de la hora rearma #tb-hora una vez (alma-tablero.js, thArmar): al pasar, los 4 vuelven a su lugar */
-  try { new MutationObserver(function () { if (C4.v) barraPintar(C4.v); }).observe($("tb-hora"), { childList: true }); } catch (e) {}
+  try { new MutationObserver(barraOtraVez).observe($("tb-hora"), { childList: true }); } catch (e) {}
+  /* el tamaño, la forma de la barra (html[data-arriba]: compacta o en línea) y las letras cambian dónde queda la hora */
+  try { new MutationObserver(barraOtraVez).observe(document.documentElement, { attributes: true, attributeFilter: ["data-arriba"] }); } catch (e) {}
+  window.addEventListener("resize", barraOtraVez);
+  try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(barraOtraVez); } catch (e) {}
   window.AlmaCuatro = {
     /* La fila de «En curso» del Centro de mando (sa-nav.js la pinta como cualquier pedido en curso). */
     enCurso: function () {

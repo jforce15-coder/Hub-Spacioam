@@ -37,7 +37,7 @@ const SHOWS = { 'The Bear': /the bear/i, "Hell's Kitchen o Gordon Ramsay": /hell
   ok(Object.keys(SHOWS).every((k) => SHOWS[k].test(qs)), '1 · busca shows de cocina famosos: ' + Object.keys(SHOWS).join(', '));
   ok(['empezar', 'paso', 'temporizador', 'emplatar'].every((m) => (C.qs || []).some((x) => x[0] === m)) && (C.qs || []).every((x) => /^(empezar|paso|temporizador|emplatar)$/.test(x[0])), '1 · cada búsqueda es de uno de los 4 momentos y están los 4');
   ok(X.gifTemaN_('cocina') >= 7 && X.gifTemaN_('huesped') === 7, '1 · la cocina guarda 7 o más (' + X.gifTemaN_('cocina') + '); los demás temas, 7 como siempre');
-  ok(C.solo && C.solo.test('Fx Cooking GIF by The Bear') && !C.solo.test('Happy Series 2 GIF by VeeFriends') && C.no.test('Hot Dog Fight GIF by The Bear'), '1 · solo títulos que nombran un show, y nada de peleas');
+  ok(C.solo && C.solo.test('Fx Cooking GIF by The Bear') && !C.solo.test('Happy Series 2 GIF by VeeFriends') && !C.solo.test('Time Travel Animation GIF by Disney Pixar') && C.solo.test('Remy Ratatouille Cooking GIF by Disney Pixar') && C.no.test('Hot Dog Fight GIF by The Bear'), '1 · solo títulos que nombran un show (de Pixar solo Ratatouille), y nada de peleas');
   const sin = X.gifTemas_('cocina');
   ok(sin.ok && sin.temas.cocina.gifs.length === 0, '1 · sin llave de GIPHY, la cocina va vacía (nunca emojis)');
 }

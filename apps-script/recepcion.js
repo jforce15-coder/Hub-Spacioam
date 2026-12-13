@@ -17,29 +17,57 @@ var RECEP_FALTA_NUEVO_ = 'falta el WhatsApp nuevo de la recepción';
 function recepcionEncolar_(body) {
   var code = String(body.code || '').trim().toUpperCase().replace(/[^A-Z0-9-]/g, '');
   if (!code || code.length < 5) return { ok: false, error: 'codigo' };
-  var soltar = candadoTomar_(10000); if (!soltar) return { ok: false, error: 'ocupado' };
-  try {
-    var p = PropertiesService.getScriptProperties(), cola = [], hecho = {};
-    try { cola = JSON.parse(p.getProperty('RECEP_COLA') || '[]'); } catch (e) {}
-    try { hecho = JSON.parse(p.getProperty('RECEP_HECHO') || '{}'); } catch (e) {}
-    var force = !!body.force;
-    if (hecho[code] && (!force || Date.now() - hecho[code] < 10 * 60000)) return { ok: true, ya: true };
-    if (cola.some(function (x) { return x.code === code; })) return { ok: true, enCola: true };
-    cola.push({ code: code, force: force, ts: Date.now() });
-    p.setProperty('RECEP_COLA', JSON.stringify(cola.slice(-30)));
-    recepcionEstadoGuardar_(code, { e: 'cola' });
-  } finally { soltar(); }
+  var force = !!body.force;
+  /* 13-dic-2026: procesarCola tiene el candado toda su pasada (hasta 40 s) y aquí se esperaban 10 s: el Hub contestaba
+     «ocupado», Hola no reintenta y el registro nunca le llegaba a la recepción (2 a 4 por día desde el 4-dic; Brunelo
+     705 el 13-dic). Con el candado ocupado el aviso queda apartado en su propia llave (sin leer ni reescribir la cola,
+     no pisa a nadie) y la siguiente vuelta de procesarCola lo pasa a la cola con las mismas reglas. Nunca se pierde. */
+  var soltar = candadoTomar_(10000); if (!soltar) return recepcionApartar_(code, force);
+  try { return recepcionAlaCola_(PropertiesService.getScriptProperties(), code, force); } finally { soltar(); }
+}
+/* Con el candado tomado: lo pone en RECEP_COLA salvo que ya haya salido (o se reenvió hace menos de 10 min) o ya esté. */
+function recepcionAlaCola_(p, code, force) {
+  var cola = [], hecho = {};
+  try { cola = JSON.parse(p.getProperty('RECEP_COLA') || '[]'); } catch (e) {}
+  try { hecho = JSON.parse(p.getProperty('RECEP_HECHO') || '{}'); } catch (e) {}
+  if (hecho[code] && (!force || Date.now() - hecho[code] < 10 * 60000)) return { ok: true, ya: true };
+  if (cola.some(function (x) { return x.code === code; })) return { ok: true, enCola: true };
+  cola.push({ code: code, force: force, ts: Date.now() });
+  p.setProperty('RECEP_COLA', JSON.stringify(cola.slice(-30)));
+  recepcionEstadoGuardar_(code, { e: 'cola' });
   return { ok: true, enCola: true };
+}
+/* Sin candado: una llave por código (RECEP_APARTE_<código>) y después la marca RECEP_APARTE, en ese orden. */
+var RECEP_APARTE_ = 'RECEP_APARTE_';
+function recepcionApartar_(code, force) {
+  var p = PropertiesService.getScriptProperties();
+  /* La entrada no pide llave (Hola avisa así): tope de 30 apartados, como la cola, para que nadie llene las Propiedades. */
+  if (code.length > 24 || (p.getKeys() || []).filter(function (k) { return k.indexOf(RECEP_APARTE_) === 0; }).length >= 30) return { ok: false, error: 'ocupado' };
+  p.setProperty(RECEP_APARTE_ + code, JSON.stringify({ force: force, ts: Date.now() }));
+  p.setProperty('RECEP_APARTE', String(Date.now()));
+  recepcionEstadoGuardar_(code, { e: 'cola' });
+  return { ok: true, enCola: true, apartado: true };
+}
+/* Con el candado tomado: primero se borra la marca y después se leen las llaves; un aviso que llegue a medias deja la
+   marca puesta y entra en la vuelta siguiente. */
+function recepcionJuntarApartados_(p) {
+  p.deleteProperty('RECEP_APARTE');
+  (p.getKeys() || []).filter(function (k) { return k.indexOf(RECEP_APARTE_) === 0; }).forEach(function (k) {
+    var o = {}; try { o = JSON.parse(p.getProperty(k) || '{}'); } catch (e) {}
+    try { recepcionAlaCola_(p, k.slice(RECEP_APARTE_.length), !!o.force); } catch (e) { console.error('recepcionJuntarApartados_: ' + e); return; }
+    p.deleteProperty(k);
+  });
 }
 
 /* Se llama desde procesarCola (cada minuto). Hasta 3 registros por vuelta. */
 function recepcionProcesar_() {
-  var p = PropertiesService.getScriptProperties(), raw = p.getProperty('RECEP_COLA');
-  if (!raw || raw === '[]') return;
+  var p = PropertiesService.getScriptProperties(), raw = p.getProperty('RECEP_COLA'), aparte = p.getProperty('RECEP_APARTE');
+  if ((!raw || raw === '[]') && !aparte) return;
   var soltar = candadoTomar_(5000); if (!soltar) return;
   var lote = [];
   try {
-    var cola = []; try { cola = JSON.parse(raw); } catch (e) {}
+    if (aparte) recepcionJuntarApartados_(p);
+    var cola = []; try { cola = JSON.parse(p.getProperty('RECEP_COLA') || '[]'); } catch (e) {}
     lote = cola.slice(0, 3); p.setProperty('RECEP_COLA', JSON.stringify(cola.slice(3)));
   } finally { soltar(); }
   lote.forEach(function (x) {

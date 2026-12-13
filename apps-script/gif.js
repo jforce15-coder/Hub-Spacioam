@@ -199,14 +199,15 @@ var GIF_TEMAS_ = {
      famosos, por ejemplo The Bear»). Varias búsquedas (qs: [momento, búsqueda]) a la vez y de cada una el mejor por turno,
      así salen shows distintos: The Bear, Hell's Kitchen y Gordon Ramsay, MasterChef, Bake Off, Top Chef, Julia Child y
      Ratatouille. Cada GIF guarda su momento (m) para que la Cocina (js/alma-cocina-gif.js) elija el que toca. solo: el
-     título tiene que nombrar uno de esos shows (nada de GIF sueltos de la palabra); no: nada de peleas, llanto, enojo,
+     título tiene que nombrar uno de esos shows (nada de GIF sueltos de la palabra; de Pixar solo Ratatouille o Remy: al
+     llenarlo salió un corto de Pixar que no era de cocina, 13-dic-2026); no: nada de peleas, llanto, enojo,
      fuego ni «no» (la cocina es para disfrutar). Siempre rating g; si un show no trae nada apto, lo completan los otros. */
   cocina:        { q: 'the bear yes chef tv show', n: 14, pagina: 'cocina',   // de la Cocina, no de la ventana del inicio (sin loop)
     qs: [['empezar', 'the bear yes chef tv show'], ['empezar', 'the bear lets go tv show'], ['empezar', 'hells kitchen tv show'],
       ['paso', 'the bear carmy tv show'], ['paso', 'the bear richie tv show'], ['paso', 'julia child tv show'], ['paso', 'masterchef tv show'],
       ['temporizador', 'every second counts the bear tv show'], ['temporizador', 'masterchef times up tv show'], ['temporizador', 'gordon ramsay tv show'],
       ['emplatar', 'masterchef wow tv show'], ['emplatar', 'ratatouille eating movie'], ['emplatar', 'paul hollywood handshake bake off'], ['emplatar', 'top chef tv show']],
-    solo: /\b(the bear|hell'?s kitchen|gordon ramsay|masterchef|bake off|paul hollywood|top chef|chef'?s table|final table|julia child|ratatouille|remy|pixar)\b/i,
+    solo: /\b(the bear|hell'?s kitchen|gordon ramsay|masterchef|bake off|paul hollywood|top chef|chef'?s table|final table|julia child|ratatouille|remy)\b/i,
     no: /\b(fight\w*|worr\w*|cry\w*|crying|sad|angry|mad|health|lose your mind|fire|disappointed|its over|no way|no)\b/i }
 };
 /* Cuántos guarda un tema: 7 (GIF_POR_TEMA_) o más si su definición lo pide (n). */

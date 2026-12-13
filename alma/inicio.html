@@ -6705,7 +6705,7 @@ window.SAPulso = {
     } else if (P.n) P.n.classList.remove("on");
     if (modo !== "orbita") avionSuelta();
     /* la nube «Escucha lo que pienso» (js/alma-piensa.js): en su capa (#pob-nube, a la altura de las órbitas, sin física
-       que la baje), a la izquierda debajo de la Carpeta; solo con pedidos en curso (nubeEnCurso); ella se va si la roca sale
+       que la baje), pegada a la roca, arriba a la izquierda (la sigue; la Carpeta queda de respaldo); solo con pedidos en curso (nubeEnCurso); ella se va si la roca sale
        de su lugar (g.vis). Con el contador, el contador abre la lista. */
     var enCurso = nubeEnCurso(P.s), ol = orbitas(g).largo;
     nubecita(modo === "orbita" && enCurso ? { cx: g.cx, cy: g.cy, r: g.R, vis: g.vis, R: ol.ry, rx: ol.rx, W: g.W, H: g.H, capa: $("pob-nube"), carpeta: nubeCarpeta(), evitar: nubeEvitar } : null, enCurso);
@@ -6759,7 +6759,7 @@ window.SAPulso = {
   function nubeEnCurso(s) {
     return Object.keys(s).filter(function (k) { var x = s[k]; return x.estado === "en_curso" && !x.sale && !x.archivo; }).length;
   }
-  /* La caja del botón de la Carpeta (la nube va debajo); null si no está a la vista. */
+  /* La caja del botón de la Carpeta (respaldo de la nube si junto a la roca no cabe); null si no está a la vista. */
   function nubeCarpeta() {
     var b = $("b-arch"); if (!b || b.hidden || b.style.visibility === "hidden") return null;
     var r = b.getBoundingClientRect(); return r.width && r.height ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom, width: r.width, height: r.height } : null;

@@ -96,3 +96,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 053 | [El organigrama vivo de Tu equipo: la luz de Alma al centro, planetas que giran y destellos que titilan](053-organigrama-luz-de-alma.md) | vigente |
 | 054 | [El resultado de un encargo de la misma llamada se dice dentro de ella (encargo en espera)](054-encargo-en-espera.md) | vigente |
 | 055 | [La pantalla de la llamada, editorial: letra grande, burbujas, sin GIF grande y sugerencias](055-pantalla-editorial-llamada.md) | vigente |
+| 056 | [La nube «Escucha lo que pienso» pegada a Alma y de vidrio líquido](056-nube-pegada-a-alma-vidrio.md) | vigente |

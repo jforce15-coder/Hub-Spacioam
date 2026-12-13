@@ -5,7 +5,8 @@
    3. la llave viaja al centro pero nunca sale en la respuesta a Alma;
    4. pedir: queda en marcha (y avisa) o trae el resultado si termina a tiempo; una tarea vacía o enorme no sale;
    5. ver sin id mira la última; un id raro no se manda;
-   6. los errores del centro se dicen en simple.
+   6. los errores del centro se dicen en simple;
+   7. dos aparatos: cuenta el iPad o el iPhone conectado y la tarea va con ejecutor auto (el centro elige).
    node .github/navegacion-alma.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -34,9 +35,18 @@ let r = H(J, { accion: 'estado' });
 ok(r.ok && r.conectado && llamadas[0].b.action === 'status' && llamadas[0].b.key === props.NAVEGACION_LLAVE, 'estado: conectado, con la llave hacia el centro');
 ok(!JSON.stringify(r).includes(props.NAVEGACION_LLAVE), 'la llave no sale en la respuesta');
 
+resp = () => ({ ok: true, ejecutores: { ipad: { conectado: false }, iphone: { conectado: true, pagina: 'https://otro.example/' } } });
+r = H(J, { accion: 'estado' });
+ok(r.ok && r.conectado && r.aparato === 'iPhone' && r.pagina === 'https://otro.example/', 'estado: solo el iPhone conectado también cuenta (dice cuál)');
+resp = () => ({ ok: true, ejecutores: { ipad: { conectado: true, pagina: 'https://a.example/' }, iphone: { conectado: true, pagina: 'https://b.example/' } } });
+ok(H(J, { accion: 'estado' }).aparato === 'iPad', 'estado: con los dos, el iPad primero (como el centro)');
+resp = () => ({ ok: true, ejecutores: { ipad: { conectado: false }, iphone: { conectado: false } } });
+ok(H(J, { accion: 'estado' }).conectado === false, 'estado: ninguno conectado');
+
 resp = b => ({ ok: true, id: ID, estado: 'en_cola', aviso: 'x', task: { id: ID, estado: 'en_cola', tarea: b.tarea } });
 r = H(J, { tarea: 'Busca el horario de la tienda en sitio.example' });
 ok(r.ok && !r.tarea.terminada && r.aviso && /no la pidas otra vez/.test(r.que), 'pedir: queda en marcha y dice que no la pida otra vez');
+ok(llamadas[llamadas.length - 1].b.ejecutor === 'auto', 'pedir: la tarea va con ejecutor auto (al aparato conectado)');
 resp = () => ({ ok: true, id: ID, task: { id: ID, estado: 'hecha', resultado: 'Abre a las 9.' } });
 r = H(J, { accion: 'pedir', tarea: 'Busca el horario de la tienda' });
 ok(r.tarea.terminada && r.tarea.resultado === 'Abre a las 9.', 'pedir: si termina a tiempo, trae el resultado');

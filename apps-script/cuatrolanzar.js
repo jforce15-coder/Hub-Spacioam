@@ -12,7 +12,7 @@
        alcanza, por SU PESTAÑA DE AGENTE en la app de Alma (herramienta pestana, sesiones.js; specs/2026-12-12-sesiones-de-los-4):
        un paso a la vez y duerme con su nota (espera «pagina» con la ref del paso) hasta que la app devuelve el resultado.
        El Buscador también tiene la suya; el Revisor solo mira en la suya. El Departamento de Navegación (navegacion.js:
-       el Safari del iPad) queda de respaldo, cuando ninguna app de Alma está abierta.
+       el Safari del iPad o del iPhone, el que esté conectado) queda de respaldo, cuando ninguna app de Alma está abierta.
 
    Cómo corre (disparadores cortos, sin bucles largos):
      · Al llegar un pedido (chat de Alma: herramienta los_4; o la prueba real del robot), cuatroLanzarPedido_ lo deja en el
@@ -160,7 +160,10 @@ function cuatroLHerramientas_(rol, ped, base) {
   if (rol === 'coordinador') {
     var L = [T('repartir', 'Le das una parte del pedido a otro de los 4.', { rol: { type: 'string', enum: (ped && ped.roles) || ['buscador', 'navegador', 'revisor'] }, objetivo: s('El encargo en una frase, con lo que debe traer') }, ['rol', 'objetivo']),
       T('esperar_al_equipo', 'Duermes hasta que terminen los que repartiste (Modo descanso).', { nota: s('Nota corta: qué falta y qué harás al despertar') }, ['nota']),
-      T('terminar', 'Cierras el pedido con el informe para Juan.', { hecho: s('Qué hice: lo que se logró, con datos y fuentes'), necesito: s('Qué necesito de Juan; vacío si nada'), pendiente: s('Lo que quedó sin hacer') }, ['hecho'])];
+      T('terminar', 'Cierras el pedido con el informe para Juan.', { hecho: s('Qué hice: lo que se logró, con datos y fuentes'), necesito: s('Qué necesito de Juan; vacío si nada'), pendiente: s('Lo que quedó sin hacer'),
+        /* La esfera de encargo (esfera.js, Juan 13-dic-2026: «si el resultado es que yo tome la decisión […] ahí debería verse»): las opciones salen en su esfera del inicio. */
+        opciones: { type: 'array', maxItems: 4, description: 'Solo si Juan tiene que elegir (en cuál tienda comprar, cuál reservar): de 2 a 4 opciones; salen en su esfera del inicio. Nunca pagas ni reservas antes de que elija.',
+          items: { type: 'object', properties: { nombre: s('Nombre corto'), detalle: s('Dónde o qué tiene, en una línea'), precio: s('Precio o dato clave'), enlace: s('La página https') }, required: ['nombre'] } } }, ['hecho'])];
     if (!(ped && ped.prueba)) L.push(T('mensaje', 'Un mensaje a un huésped (por su código de reserva) o a alguien del equipo (por su nombre como lo conoce Alma). Nunca a un número nuevo.',
       { para: { type: 'string', enum: ['huesped', 'equipo'] }, a: s('Código de reserva o nombre'), texto: s('El texto exacto') }, ['para', 'a', 'texto']));
     return L;
@@ -171,7 +174,7 @@ function cuatroLHerramientas_(rol, ped, base) {
     var datos = CUATRO_L_HOSPITABLE_.map(function (n) { var t = (base || []).filter(function (x) { return x && x.name === n; })[0]; return n + (t && t.input_schema ? ' (' + Object.keys(t.input_schema.properties || {}).join(', ') + ')' : ''); }).join(' · ');
     return [T('hospitable', 'Lectura directa de Hospitable y de las fichas (solo leer): ' + datos + '.', { herramienta: { type: 'string', enum: CUATRO_L_HOSPITABLE_ }, entrada: { type: 'object', description: 'Los datos que pide esa lectura' } }, ['herramienta', 'entrada']),
     ].concat(pest, [
-      T('safari', 'Respaldo: una tarea para el Safari del iPad (Departamento de Navegación), solo si tu pestaña dice que ninguna app de Alma está abierta: duermes hasta que termine.', { tarea: s('Qué hacer en la página, con el sitio y lo que hay que traer'), nota: s('Nota de descanso: qué harás con el resultado') }, ['tarea', 'nota']),
+      T('safari', 'Respaldo: una tarea para el Safari de Juan, en el iPad o el iPhone (Departamento de Navegación), solo si tu pestaña dice que ninguna app de Alma está abierta: duermes hasta que termine.', { tarea: s('Qué hacer en la página, con el sitio y lo que hay que traer'), nota: s('Nota de descanso: qué harás con el resultado') }, ['tarea', 'nota']),
       T('llegue_al_pago', 'Llegaste a la página de pago: te detienes (Aprobar pago). Juan paga en su aparato.', { que: s('Qué se paga'), sitio: s('El sitio, ej. booking.com'), monto: { type: 'number' }, moneda: s('USD, GTQ, EUR…'), nota: s('Qué harás si Juan paga') }, ['que', 'sitio', 'monto', 'nota']),
       entregar, trabado]);
   }
@@ -189,6 +192,8 @@ function cuatroLTarjeta_(ped, inf, nec, ahora) {
   if (!necesito && ped.estado === 'tope') necesito = (motivo || 'Llegó a su tope de gasto.') + ' Si quieres que sigan, sube el tope en Ajustes › Los 4 Fantásticos o pídeselo otra vez.';
   if (!necesito && ped.estado === 'trabado') necesito = 'Se trabaron: ' + (motivo || 'no pudieron seguir') + '. Dime cómo seguir o pídelo de otra forma.';
   if (!necesito && ped.estado === 'apagado') necesito = 'Los apagaste; quedó pendiente: ' + cuatroCorta_(String(nec.pendiente || '').trim() || ped.objetivo, 200) + '.';
+  if (nec.opciones && nec.opciones.length) necesito = (necesito ? necesito + ' ' : '') + 'Elige una en su esfera del inicio: ' + nec.opciones.join(' · ') + '.';
+  if (ped.origen === 'esfera' && ped.estado === 'tope') necesito = 'Llegó a su tope (US$' + cuatroUsd_(ped.gasto) + '). ¿Sigo con otro tanto? Tócalo en su esfera del inicio.';
   if (Number(nec.propuestas) > 0) necesito = (necesito ? necesito + ' ' : '') + 'Y tu sí a ' + nec.propuestas + (nec.propuestas === 1 ? ' mensaje que quedó' : ' mensajes que quedaron') + ' como propuesta (Tu equipo de agentes).';
   var msjs = inf.filter(function (i) { return i.tipo === 'mensaje'; }).map(function (i) { return 'A ' + i.a + ': «' + cuatroCorta_(i.texto, 160) + '» (' + cuatroCorta_(i.porque, 100) + ')'; });
   var pie = 'Costo US$' + cuatroUsd_(ped.gasto) + ' · ' + minutos + ' min · ahorro US$' + cuatroUsd_(ped.ahorro);
@@ -459,7 +464,7 @@ function cuatroLAccion_(e, ahora, rol, nombre, inp, pedidoId) {
     if (nombre === 'terminar') {
       t = cuatroTerminar_(e, ahora, 'coordinador', { hecho: inp.hecho, pendiente: inp.pendiente, motivo: inp.necesito ? 'Necesito: ' + inp.necesito : '' });
       if (!t.ok) return { ok: false, seguir: true, error: t.error };
-      return { r: { ok: true, que: 'Pedido cerrado.' }, fin: true, informe: t.informe, afuera: { tipo: 'cierre', pedido: pedidoId, hecho: inp.hecho, necesito: inp.necesito, pendiente: inp.pendiente } };
+      return { r: { ok: true, que: 'Pedido cerrado.' }, fin: true, informe: t.informe, afuera: { tipo: 'cierre', pedido: pedidoId, hecho: inp.hecho, necesito: inp.necesito, pendiente: inp.pendiente, opciones: inp.opciones } };
     }
     if (nombre === 'mensaje') {
       if (!ped || ped.prueba) return { ok: false, seguir: true, error: 'Este pedido no manda mensajes.' };
@@ -505,8 +510,14 @@ function cuatroLAfuera_(adm, rol, af, inp) {
   if (af.tipo === 'resultado' || af.tipo === 'cierre') {
     var t = cuatroLTrabajo_();
     if (af.tipo === 'resultado') { (t.res[af.pedido] = t.res[af.pedido] || []).push({ rol: af.rol, objetivo: cuatroCorta_(af.objetivo, 200), tipo: af.como, texto: cuatroCorta_(af.texto, CUATRO_L_RES_MAX_) }); }
-    else { var n = t.nec[af.pedido] || {}; n.hecho = cuatroCorta_(af.hecho, 900); n.necesito = cuatroCorta_(af.necesito, 300); n.pendiente = cuatroCorta_(af.pendiente, 300); t.nec[af.pedido] = n; }
+    else {
+      var n = t.nec[af.pedido] || {}; n.hecho = cuatroCorta_(af.hecho, 900); n.necesito = cuatroCorta_(af.necesito, 300); n.pendiente = cuatroCorta_(af.pendiente, 300);
+      var ops = typeof esferaOpciones_ === 'function' ? esferaOpciones_(af.opciones) : [];
+      if (ops.length) n.opciones = ops.map(function (o) { return o.nombre; });
+      t.nec[af.pedido] = n;
+    }
     cuatroLTrabajoGuardar_(t);
+    if (af.tipo === 'cierre' && typeof esferaCierre_ === 'function') esferaCierre_(af.pedido, af);   // la esfera del inicio: lo que hizo y las opciones para decidir (esfera.js)
     return { r: { ok: true }, fin: true };
   }
   if (af.tipo === 'hospitable') {

@@ -660,14 +660,19 @@ function sesPruebaGuardar_(res, ap, b) {
     if (b.texto) d.texto = sesCorta_(b.texto, 9000);
     if (Array.isArray(b.elementos)) d.elementos = b.elementos.slice(0, 250).map(function (x) { return sesCorta_(x, 200); });
   }
-  try { CacheService.getScriptCache().put(SES_PRUEBA_CACHE_, JSON.stringify({ ref: res.ref, rol: res.rol, accion: res.accion, aparato: ap, ts: Date.now(), dato: d }), 900); } catch (e) {}
+  /* Una copia por ref además de la última: con varias pestañas trabajando a la vez (Juan, 13-dic-2026: «4 sesiones, cada
+     una con su tarea»), el resultado de una no pisa el de otra; quien mandó el paso lo pide con sesiones_estado + ref. */
+  var j = JSON.stringify({ ref: res.ref, rol: res.rol, accion: res.accion, aparato: ap, ts: Date.now(), dato: d });
+  try { var c = CacheService.getScriptCache(); c.put(SES_PRUEBA_CACHE_, j, 900); if (j.length < 95000) c.put(SES_PRUEBA_CACHE_ + ':' + res.ref, j, 900); } catch (e) {}
 }
 function sesionesRobot_(b) {
   b = b || {};
   if (b.action === 'sesiones_estado') {
     var s = sesLeer_(), filas = [];
     try { var sh = hojaCrear_(SES_HOJA_, SES_CAB_), u = sh.getLastRow(); if (u > 1) { var k = Math.min(15, u - 1); filas = sh.getRange(u - k + 1, 1, k, SES_CAB_.length).getValues().reverse(); } } catch (e) {}
-    var pr = null; try { pr = JSON.parse(CacheService.getScriptCache().get(SES_PRUEBA_CACHE_) || 'null'); } catch (e) {}
+    var pr = null, cref = b.ref ? SES_PRUEBA_CACHE_ + ':' + String(b.ref).slice(0, 120) : SES_PRUEBA_CACHE_;
+    try { pr = JSON.parse(CacheService.getScriptCache().get(cref) || 'null'); } catch (e) {}
+    if (b.ref && !pr) { try { var ul = JSON.parse(CacheService.getScriptCache().get(SES_PRUEBA_CACHE_) || 'null'); if (ul && ul.ref === b.ref) pr = ul; } catch (e) {} }
     return { ok: true, prueba: pr, cola: sesColaViva_(s, Date.now()).map(function (x) { return { id: x.id, que: x.que, espera_juan: sesColaJuan_(s, x) }; }), fijo: s.turno.fijo && Number(s.turno.fijo.hasta) > Date.now() ? s.turno.fijo.a : '', vista: sesVista_(s, sesCuatroEstado_(), sesLatidos_(), Date.now()), ultimos: SES_ROLES_.map(function (k) { return { rol: k, ultimo: s.roles[k].ultimo, corriendo: s.roles[k].pasos.length > 0, carril: s.roles[k].carril }; }), bitacora: filas };
   }
   if (b.action === 'sesiones_probar') {

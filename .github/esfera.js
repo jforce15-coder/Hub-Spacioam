@@ -123,6 +123,7 @@ const SES = { email: PRINCIPAL.email }, SES_OTRO = { email: OTRO.email };
   ok(/sa-esfera\.js\?v=/.test(ini) && /alDeslizar:/.test(ini), 'el inicio carga la pieza y le pasa el gesto');
   ok(/SAPedal\.montar/.test(pz) && !/class="pboton"/.test(pz), 'la mesa usa el botón único de grabar (SAPedal), no una copia');
   ok(/prefers-reduced-motion/.test(pz) && /SANav\.resortes/.test(pz), 'el movimiento sale de los resortes de la roca y respeta «reducir movimiento»');
+  ok(/function zonaDe\(a\)/.test(pz) && /apunta\(x\.zoom\.z, 100, rs\.levantar\)/.test(pz) && /apunta\(x\.zoom\.z, 0, rs\.soltar\)/.test(pz), 'zoom al área en la mesa: el navegador que necesita a Juan crece con «levantar» y vuelve con «soltar» (Juan, 13-dic-2026)');
 }
 
 if (fallo) { console.log('::error::La esfera de encargo no cumple: mira los ✗ de arriba.'); process.exit(1); }

@@ -5,3 +5,4 @@
 - Hub: apps-script/navegacion.js (iPad o iPhone, ejecutor auto), sesiones.js (frases y acceso), cuatro.js y cuatrolanzar.js (textos), .github/navegacion-alma.js, docs/GLOSARIO.md.
 **Datos:** ninguno nuevo; la caché del centro guarda cada pestaña (seen, página, qué hace, te_toca).
 **Riesgos:** falsos «te toca» en páginas normales (probado: un botón «Iniciar sesión» arriba no basta); el Code.gs nuevo lo publica Juan a mano (el userscript 0.4 funciona también con el centro viejo).
+**Zoom al área (historia 8):** alma-app EnfoqueReglas.swift (encuadre, zona, modo, fraseBoton y el JS: acercar/alejar con scale/translate, pedir), SesionAgente.swift (EnfoqueReglas.modo: preparar, verDeLejos en la tarjeta, soltar), Pruebas/Enfoque y testflight.yml; navegador: userscript 0.5.0 (armado; acción enfocar y nav_enfocar; nav_reemplazar con guardar para Hospitable gx); Hub js/sa-esfera.js (zoom en la mesa) y .github/esfera.js.

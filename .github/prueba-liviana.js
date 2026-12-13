@@ -1,7 +1,7 @@
 /* ¿La prueba es liviana? (Juan, 5-dic-2026: «la prueba del tablero hace crash, por eso no he podido decidir»). Un prototipo
    que pinta demasiado a la vez (decenas de tarjetas de vidrio con backdrop-filter, capas fijas con will-change, varios
    bucles de requestAnimationFrame) deja sin memoria al iPhone o al iPad: el sistema mata la página y la app se reabre.
-   Este revisor abre la prueba en la vista REAL de la app (alma/inicio.html?prueba=…, con el Hub simulado, nada sale a
+   Este revisor abre la prueba en la vista REAL de la app (alma/prueba.html?id=…, la página directa de la prueba, con el Hub simulado, nada sale a
    internet), en el teléfono y en el iPad, cambia cada opción del guion, recorre el prototipo como Juan (cada herramienta
    y cada botón, 11-dic-2026), pone pantalla completa y mide DENTRO del prototipo:
      · vidrio: elementos con backdrop-filter o filter: blur() que existen a la vez (aunque estén transparentes: su capa vive);
@@ -192,7 +192,7 @@ async function medir(browser, html, guion, W, H, ESC) {
     await quieta();
   };
   try {
-    await p.goto(base + 'alma/inicio.html?prueba=pr:p1', { waitUntil: 'load' });
+    await p.goto(base + 'alma/prueba.html?id=pr:p1', { waitUntil: 'load' });
     await p.waitForSelector('.sap .sap-esc iframe', { timeout: 25000 });
     await mirar(2500);
     for (const g of guion.opciones || []) {

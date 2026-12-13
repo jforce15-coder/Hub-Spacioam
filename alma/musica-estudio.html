@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
 <script src="../js/sa-hora.js?v=2026-12-05-12h"></script>
+<script src="../js/sa-microfono.js?v=2026-12-12-microfono"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0B0A09">
 <title>Music Studio · Alma</title>
@@ -846,7 +847,8 @@ dialog#ayuda { background: #15120F; color: var(--fg); border: 1px solid var(--li
       var md = navigator.mediaDevices; if (!md || !md.getUserMedia || !audio()) return no();
       var listo = false, to = setTimeout(function () { if (!listo) { listo = true; no(); } }, 7000);
       var opc = cable ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : { echoCancellation: true, noiseSuppression: true };
-      md.getUserMedia({ audio: opc }).then(function (s) {
+      /* por el micrófono único (js/sa-microfono.js): pone la sesión de audio en «play-and-record» mientras oye; con «playback» WebKit no deja abrirlo */
+      (window.SAMicrofono ? SAMicrofono.pedir({ audio: opc }) : md.getUserMedia({ audio: opc })).then(function (s) {
         if (listo) { s.getTracks().forEach(function (k) { k.stop(); }); return; }
         listo = true; clearTimeout(to);
         if (MIC.stream) MIC.stream.getTracks().forEach(function (k) { k.stop(); });

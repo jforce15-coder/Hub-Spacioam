@@ -1051,7 +1051,7 @@
     if (k === "estudio") { location.href = hubUrl("alma/musica-estudio.html"); return; }
     var id = MUS_PRUEBA[k]; if (!id) return;
     var ok = false; try { ok = !!(w.SANav && SANav.prueba && SANav.prueba(id)); } catch (e) {}
-    if (!ok) location.href = hubUrl("alma/inicio.html?prueba=" + encodeURIComponent(id));
+    if (!ok) location.href = hubUrl("alma/prueba.html?id=" + encodeURIComponent(id).replace(/%3A/gi, ":"));   // la prueba, directo (alma/prueba.html)
   }
   /* ⏮ ⏯ ⏭: actúa ahí mismo; ⏯ cambia al instante y lo de verdad llega con el Tablero de nuevo (un momento después) */
   function musica(control) {

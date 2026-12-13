@@ -136,7 +136,7 @@ function pvSubirRobot_(b) {
      sesión, y tiene su enlace directo para mandárselo a Juan. */
   try { if (b.nombre) f.setDescription(String(b.nombre).replace(/\s+/g, ' ').trim().slice(0, 90)); } catch (e) {}
   phPvRenovar_();
-  return { ok: true, id: f.getId(), nombre: nombre, actualizada: !!destino, como: como, enlace: 'https://hub.spacioam.com/alma/inicio.html?prueba=pv:' + f.getId(), uso: 'Antes de subirla mídela con node .github/prueba-liviana.js <archivo.html> <guion.json> (que no se caiga en el iPhone ni en el iPad). Pon este id en el guion como su banco de prueba: { "banco": "' + f.getId() + '", "pasos": [ { "haces": "…", "deberia": "…", "donde": "app" } ] } (o en el «visual» de un solo paso). Cuando lo cambies, súbelo con "reemplaza":"' + f.getId() + '": mismo enlace, sin versiones viejas.' };
+  return { ok: true, id: f.getId(), nombre: nombre, actualizada: !!destino, como: como, enlace: pruebaEnlace_('pv:' + f.getId()), uso: 'Antes de subirla mídela con node .github/prueba-liviana.js <archivo.html> <guion.json> (que no se caiga en el iPhone ni en el iPad). Pon este id en el guion como su banco de prueba: { "banco": "' + f.getId() + '", "pasos": [ { "haces": "…", "deberia": "…", "donde": "app" } ] } (o en el «visual» de un solo paso). Cuando lo cambies, súbelo con "reemplaza":"' + f.getId() + '": mismo enlace, sin versiones viejas.' };
 }
 
 /* ¿Dibuja el banco su propia roca? Un elemento con class o id «roca» sin la roca oficial (data-roca-quieta o san-st-body). */

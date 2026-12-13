@@ -3816,6 +3816,7 @@ function hubApi_(body) {
       case 'mejorarCampo': return json_(mejorarCampo_(ses, body));                         // app de Alma: dos toques a Alma con un cuadro de texto activo (campo.js)
       case 'agentes': return json_(agAccion_(ses, body));                                    // equipo de agentes detrás de Alma (agentes.js · alma/agentes.html)
       case 'cuatro': return json_(cuatroApi_(ses, body));                                    // Los 4 Fantásticos: la píldora, el panel, encender, una hora más, apagar y Hora loca; solo el principal (cuatro.js)
+      case 'esfera': return json_(esferaApi_(ses, body));                                    // La esfera de encargo del inicio: lanzar un pedido a Los 4, en qué va cada una, elegir, seguir y las notas de la mesa; solo el principal (esfera.js)
       case 'sesiones': return json_(sesionesApi_(ses, body));                                // Sesiones de los 4: el latido de la app (turno iPad > iPhone y los pasos de cada pestaña de agente), el resultado, «Listo» y el sí de Juan; solo el principal (sesiones.js)
       case 'correos': return json_(correoApi_(ses, body));                                 // app de Alma: correos ordenados (correo.js · alma/correos.html)
       case 'cerebro': return json_(cerebroAccion_(ses, body));                              // cerebro de Alma: estado y búsqueda de prueba, solo el principal (cerebro.js)
@@ -6400,6 +6401,7 @@ function dsBotApi_(body) {
       case 'recargas_listar': return json_(cajaNegraListar_(body));   // Caja negra: por qué se recargó o murió cada página { horas?, causa?, raras? } (cajanegra.js)
       case 'proyectos_listar': return json_(regListarRobot_(body));   // Registro de proyectos: los de Claudio de la app y los de las sesiones (registro.js)
       case 'proyecto_upsert': return json_(regUpsert_(body));
+      case 'esfera_estado': case 'esfera_seco': return json_(esferaRobot_(body));   // La esfera de encargo en seco: leer (lo real y el simulacro) o un paso del simulacro (ESFERA_SECO sobre CUATRO_SECO); nada se lanza ni se gasta (esfera.js)
       case 'cuatro_estado': case 'cuatro_seco': case 'cuatro_simulacro': return json_(cuatroRobot_(body));   // Los 4 Fantásticos en seco: leer, un paso del simulacro (CUATRO_SECO) o la historia completa en memoria; nada se lanza ni se gasta (cuatro.js)
       case 'sesiones_estado': case 'sesiones_probar': case 'sesiones_seco': return json_(sesionesRobot_(body));   // Sesiones de los 4: el estado y la bitácora, un paso de verdad en la pestaña de un rol (sin agente) o la historia en memoria con dos aparatos de mentira (sesiones.js)
       case 'cuatro_contexto': return json_(cuatroLContextoPoner_(body));   // Los 4 Fantásticos: contexto privado para un pedido en curso { pedido, texto } o { pedido, borrar: true }; se guarda en propiedades del script, nunca en el repo, y entra al encargo de todos sus agentes (cuatrolanzar.js)

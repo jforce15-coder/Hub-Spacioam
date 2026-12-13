@@ -17,8 +17,12 @@
    las pruebas, que se graban en el armazón, siempre funcionaron.
    API:
      SAMicrofono.pedir(restricciones) → Promise<MediaStream>; el error trae .razon: «permiso» · «sesion» · «sin».
-     SAMicrofono.oir({ lang, continuo, parciales, segundos, alEmpezar(), alOir(texto, final), alTerminar(error) }) → { parar() }
+     SAMicrofono.oir({ lang, continuo, parciales, segundos, alEmpezar(), alOir(texto, final), alTerminar(error) }) → { parar(), soltar() }
        (en la app, el reconocimiento del teléfono por el puente «prueba» de PruebaGuiada.swift; fuera, el del navegador).
+       parar() corta y olvida lo que faltaba; soltar() deja de oír pero entrega lo último que se dijo (alOir con final) antes
+       de alTerminar: es el dedo que se levanta en la esfera de encargo (js/sa-esfera.js; Juan, 13-dic-2026). En la app,
+       parciales pide a PruebaGuiada los pedazos mientras hablas ({ tipo: "oyendo" }) y soltar le dice que cierre ya
+       ({ que: "soltar" }); una app que todavía no lo sabe sigue hasta el silencio y lo entrega igual.
      SAMicrofono.tono(alTono(hz, rms), { dormido(despertar)? }) → { parar() }: la nota y qué tan fuerte suena (autocorrelación).
      SAMicrofono.servir(iframe, { dormido(despertar)? }) → { quitar() }: el puente de ESE iframe.
      SAMicrofono.dentro: la función que va dentro del banco (el armazón la inyecta, ver js/sa-prueba.js conAdaptador).
@@ -85,21 +89,29 @@
 
   /* ── Reconocer la voz: en la app, el del teléfono (una frase por vez; con continuo, una tras otra); fuera, el del navegador ── */
   var SR_NAV = w.SpeechRecognition || w.webkitSpeechRecognition || null;   // el del navegador, antes de que nadie lo cambie
-  var ESPERAS = {}, seq = 0;
+  var ESPERAS = {}, PARCIALES = {}, seq = 0;
   function app() { try { return !!(w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma); } catch (e) { return false; } }
   /* Lo que la app contesta llega a AlmaPruebaGuiada.evento (el mismo puente de la prueba guiada): lo nuestro, por su id. */
   function eventoApp() {
     var g = w.AlmaPruebaGuiada || (w.AlmaPruebaGuiada = { evento: function () {} });
     if (g._mic) return; var antes = g.evento;
     g.evento = function (e) {
-      if (e && e.tipo === "oido" && ESPERAS[e.id]) { var f = ESPERAS[e.id]; delete ESPERAS[e.id]; f(e); return; }
+      if (e && e.tipo === "oido" && ESPERAS[e.id]) { var f = ESPERAS[e.id]; delete ESPERAS[e.id]; delete PARCIALES[e.id]; f(e); return; }
+      if (e && e.tipo === "oyendo" && PARCIALES[e.id]) { PARCIALES[e.id](e.texto); return; }
       return antes && antes.apply(this, arguments);
     };
     g._mic = true;
   }
   function oir(o) {
     o = o || {};
-    var vivo = true, r = null, error = "", h = { parar: function () { if (!vivo) return; vivo = false; if (r) { try { r.stop(); } catch (e) {} } else terminar(""); } };
+    var vivo = true, r = null, error = "", soltado = false, idApp = "";
+    var h = { parar: function () { if (!vivo) return; vivo = false; if (r) { try { r.stop(); } catch (e) {} } else terminar(""); },
+      soltar: function () {
+        if (!vivo) return; vivo = false; soltado = true;
+        if (r) { try { r.stop(); } catch (e) {} return; }   // el navegador entrega lo último antes de onend
+        if (idApp && ESPERAS[idApp]) { try { w.webkit.messageHandlers.alma.postMessage({ accion: "prueba", que: "soltar", id: idApp }); } catch (e) {} return; }
+        terminar("");
+      } };
     var terminado = false;
     function terminar(err) { if (terminado) return; terminado = true; vivo = false; VIVAS = Math.max(0, VIVAS - 1); setTimeout(sesionSoltar, 0); if (o.alTerminar) { try { o.alTerminar(err || ""); } catch (e) {} } }
     function oye(t, fin) { t = String(t || "").trim().slice(0, 500); if (t && o.alOir) { try { o.alOir(t, !!fin); } catch (e) {} } }
@@ -108,13 +120,14 @@
       eventoApp();
       var una = function () {
         if (!vivo) { terminar(""); return; }
-        var id = "mic" + (++seq) + Date.now().toString(36);
+        var id = "mic" + (++seq) + Date.now().toString(36); idApp = id;
+        if (o.parciales) PARCIALES[id] = function (t) { if (vivo) oye(t, false); };
         ESPERAS[id] = function (e) {
           if (e && e.error) { terminar("not-allowed"); return; }
-          if (vivo) oye(e && e.texto, true);
+          if (vivo || soltado) oye(e && e.texto, true);
           if (vivo && o.continuo) setTimeout(una, 150); else terminar("");
         };
-        try { w.webkit.messageHandlers.alma.postMessage({ accion: "prueba", que: "escuchar", id: id, segundos: Math.max(3, Math.min(30, +o.segundos || 8)) }); } catch (e) { delete ESPERAS[id]; terminar("not-allowed"); return; }
+        try { w.webkit.messageHandlers.alma.postMessage({ accion: "prueba", que: "escuchar", id: id, segundos: Math.max(3, Math.min(30, +o.segundos || 8)), parciales: !!o.parciales }); } catch (e) { delete ESPERAS[id]; delete PARCIALES[id]; terminar("not-allowed"); return; }
         if (o.alEmpezar) { try { o.alEmpezar(); } catch (e) {} }
       };
       una();

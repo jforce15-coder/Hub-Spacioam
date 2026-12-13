@@ -3758,7 +3758,7 @@ function hubApi_(body) {
       case 'personalidad': return json_(personalidadApi_(ses));                             // Ajustes → Personalidad de Alma: adaptación y Modo Weebo, solo el principal (medidores.js)
       case 'personalidadFijar': return json_(personalidadFijarApi_(ses, body));             // { adapt_tope?, adapt_tope_huesped?, weebo_modo?, weebo_nivel? }
       case 'gif': return json_(gifApi_(ses, body.idea, body));                              // { idea, emocion?, saltados? } → el GIF de la broma o de la emoción (GIPHY rating g, nunca emoji) y la cuenta del día; solo el principal (gif.js · js/alma-gif.js)
-      case 'gifTemas': return json_(gifTemasApi_(ses));                                     // los GIFs de cada tema del Bento vivo (7 por tema, guardados; gif.js · js/alma-bento.js)
+      case 'gifTemas': return json_(gifTemasApi_(ses, body.tema));                          // los GIFs de cada tema (7 por tema, guardados; tema: el que va primero, p. ej. «cocina»; gif.js · js/alma-cocina-gif.js)
       case 'setControl': return json_(hubSetControl_(body.valores || {}));
       case 'tutoriales': return json_(hubTutoriales_());                                 // quién vio cada tutorial (tutoriales.js)
       case 'llaveClaude': return json_(paraClaudeLlave_(ses, body.llave, body.sencilla));

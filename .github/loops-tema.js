@@ -2,7 +2,8 @@
    7:00 p.m. debería usarse C, geometría»). Sin navegador:
    1. La hora: loopEstilo (js/alma-loops.js) es la ÚNICA que decide el estilo: A · Papel de las 6:00 a las 18:59 y
       C · Geometría desde las 19:00 hasta las 5:59 (hora del aparato). Nadie más lee la hora para elegirlo.
-   2. Un loop por cada tema del GIF (GIF_TEMAS_ en apps-script/gif.js) y para todo tema que da la tarjeta (temaGif).
+   2. Un loop por cada tema del GIF (GIF_TEMAS_ en apps-script/gif.js; salvo los de otra página, como la cocina) y para todo
+      tema que da la tarjeta (temaGif).
    3. Sin salto: en p = 1 cada tema dibuja lo mismo que en p = 0; la fase quieta (reducir movimiento) existe y está en 0…1.
    4. Liviano: un solo bucle de animación (requestAnimationFrame solo en arrancar y en el propio cuadro), sin setInterval;
       el papel pinta solo cuando cambia su cuadro (12 por segundo); el lienzo a lo más 2×; reducir movimiento = quieto.
@@ -35,7 +36,10 @@ ok(horas === 1 && /function estilo\(fecha\) \{ return loopEstilo\(\(fecha \|\| n
 ok((LOOPS.match(/function loopEstilo\(/g) || []).length === 1 && !/getHours|loopEstilo|"[AC]" *:/.test(BENTO), '1 · loopEstilo es la única que elige el estilo (la ventana no decide por su cuenta)');
 
 /* 2 · un loop por tema */
-const gifTemas = Object.keys(vm.runInNewContext(GIF.slice(GIF.indexOf('var GIF_TEMAS_ = '), GIF.indexOf('};', GIF.indexOf('var GIF_TEMAS_ = ')) + 2) + '; GIF_TEMAS_'));
+/* Un tema con su propia página (pagina: «cocina», el GIF de la cocina, js/alma-cocina-gif.js) no sale en la ventana del
+   inicio: no lleva loop. */
+const GIF_DEF = vm.runInNewContext(GIF.slice(GIF.indexOf('var GIF_TEMAS_ = '), GIF.indexOf('};', GIF.indexOf('var GIF_TEMAS_ = ')) + 2) + '; GIF_TEMAS_');
+const gifTemas = Object.keys(GIF_DEF).filter((k) => !GIF_DEF[k].pagina);
 if (L) {
   const t = L.temas(), faltan = gifTemas.filter((k) => t.indexOf(k) < 0);
   ok(gifTemas.length >= 12 && !faltan.length, '2 · cada tema del GIF tiene su loop (' + t.length + ')' + (faltan.length ? '; faltan ' + faltan.join(', ') : ''));

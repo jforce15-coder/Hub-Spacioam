@@ -2,12 +2,15 @@
   "kit": "arreglar",
   "nombre": "promesas-te-escribimos",
   "abierto": "2026-12-13",
-  "fase": "construir",
+  "fase": "verificar",
   "hechas": {
     "recibir": "2026-12-12",
-    "causa": "2026-12-12"
+    "causa": "2026-12-12",
+    "construir": "2026-12-13"
   },
   "veredicto": null,
-  "prs": [],
+  "prs": [
+    1625
+  ],
   "registro": "pjmxl1yg0o294"
 }

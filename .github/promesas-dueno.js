@@ -53,6 +53,7 @@ function caja(o) {
     deTurno_: () => (o.turno || []),
     chatPrincipal_: () => (o.sinJuan ? null : { nombre: 'Juan', principal: true }),
     leerControl_: () => (o.control || { toggle: 'ON', modo: 'AUTO' }),
+    almaIdentidad_: () => 'Soy Alma.',
     infoPropiedad_: () => 'FICHA: capacidad máxima 4 personas. Piscina en el nivel 3.',
     conocimiento_: () => o.kb || '', s_: x => String(x), estilo_: () => '',
     pendFilas_: () => pend.map((x, i) => Object.assign(x, { fila: i + 2 })),

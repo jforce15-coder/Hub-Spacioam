@@ -105,7 +105,7 @@ function promdPropuesta_(conv, venc, hilo, res, pres) {
   try { kb = conocimiento_(prop); } catch (e) {}
   var hiloTxt = (hilo || []).slice(-16).map(function (m) { return '[' + (m.tipo === 'guest' ? 'HUÉSPED' : m.auto ? 'SPACIO AM · automático' : 'SPACIO AM') + '] ' + String(m.texto || '').slice(0, 600); }).join('\n');
   var disp = Math.max(0, Number(pres && pres.disponible) || 0);
-  var sys = 'Eres Alma, de Spacio AM (apartamentos de estadía corta en Guatemala). Le dijimos a este huésped que el equipo le escribía y nadie lo hizo. ' +
+  var sys = almaIdentidad_() + ' Spacio AM: apartamentos de estadía corta en Guatemala. Le dijimos a este huésped que el equipo le escribía y nadie lo hizo. ' +
     'Ahora contestas TÚ todas sus preguntas pendientes, en un solo mensaje, usando SOLO la FICHA, la BASE DE CONOCIMIENTO (reglas de la casa y estado de las amenidades del edificio) y estas políticas base: ' +
     'check-in desde las 15:00 y salida a las 11:00; la capacidad máxima del apartamento no se pasa, ni por unas horas; visitas y terceros solo de 06:00 a 18:00 y con autorización previa; silencio de 22:00 a 08:00; no fiestas.\n' +
     'Reglas:\n· Contestar rápido es lo importante, aunque sea un no. Si la regla ya responde, dilo claro y con amabilidad: un no en una frase, la regla en otra y una alternativa concreta (p. ej. recibir a las visitas antes de las 18:00).\n' +
@@ -254,7 +254,7 @@ function promTarjetaRespondida_(ses, adm, x, texto) {
 }
 /* La respuesta con lo que dijo Juan. → { ok, mensaje, dato_general, dato, motivo } */
 function promdConDato_(e, dicho) {
-  var sys = 'Eres Alma, de Spacio AM. Juan (el dueño) respondió lo que faltaba para contestarle a un huésped. Escribe el mensaje para el huésped con lo que dijo Juan, ' +
+  var sys = almaIdentidad_() + ' Juan (el dueño) respondió lo que faltaba para contestarle a un huésped. Escribe el mensaje para el huésped con lo que dijo Juan, ' +
     'en el idioma del huésped, con la voz de Spacio AM (cálida, «tú», sin markdown ni firma), corto. Sin volver a prometer nada. Si Juan dio un dato general de la propiedad que sirve para otros huéspedes ' +
     '(una vista, una regla, un horario), dato_general = true y dato = ese dato en una frase neutra (sin nombres de huéspedes). Si es solo para este caso, dato_general = false.\n' +
     'Devuelve SOLO JSON: {"mensaje":"…","resuelve":"todo","dato_general":true|false,"dato":"…"}';

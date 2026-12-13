@@ -106,10 +106,6 @@ function huespedesReglas_(canal) {
     return '· ' + t;
   }).join('\n');
 }
-/* Compatibilidad: la personalidad para un canal ('texto' o 'voz'), hoy sale de la fuente única. */
-function almaPersona_(canal, o) {
-  return almaPrompt_(canal === 'voz' ? 'voz' : 'chat', (o && o.audiencia) || 'principal', o);
-}
 /* Lo del negocio: sus datos y el índice de playbooks (Alma abre el que toca con leer_playbook). */
 function negocioBloque_() {
   var md = playbookLeer_('negocio-' + almaNegocio_()); if (!md) return '';

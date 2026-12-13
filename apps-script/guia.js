@@ -14,7 +14,10 @@
    · Las reglas van en la descripción de la herramienta, no en el prompt (el presupuesto de la voz ya está lleno).
    · Guardia (#946, Juan 20-nov-2026): en «guíame a casa» Alma inventó giros y dijo «ya llegaste» sin confirmarlo, y
      contestaba los turnos «...» del ruido repitiendo preguntas. Ahora pregunta a la app (donde: true → próximo paso, cuánto
-     falta, llego), la app le pasa cada paso del GPS con la llamada abierta y «...» es skip_turn. */
+     falta, llego), la app le pasa cada paso del GPS con la llamada abierta y «...» es skip_turn.
+   · Guardia (#1667, 13-dic-2026): enlaces de Google Maps (se sigue la redirección y se sacan coordenadas o nombre), nombres
+     de sitios (geocodificador → Places → OpenStreetMap, cerca de Juan) y «lo que te mandé por chat» (el último enlace que
+     escribió Juan). */
 
 /* maps = el valor de Maps.DirectionFinder.Mode (en minúsculas: con 'WALKING' Apps Script responde «Argumento no válido: mode»). */
 var GUIA_MODOS_ = {
@@ -305,23 +308,147 @@ function guiaAnticipar_(pasos, modo) {
   return pasos;
 }
 
-/* El lugar, primero cerca de donde está Juan (unos 50 km), luego donde sea → { lat, lng, nombre } o null. */
-function guiaLugar_(destino, lat, lng) {
-  var d = 0.45, g = null;
+/* Guardia 13-dic-2026 (#1667): Juan mandó un enlace corto de Google Maps (maps.app.goo.gl) y dijo «Paseo Gulliver»; el
+   geocodificador no abre enlaces ni encuentra nombres de sitios. Ahora: enlace → se sigue la redirección y se sacan las
+   coordenadas o el nombre; nombre → geocodificador, luego Places (si hay GOOGLE_MAPS_KEY), luego OpenStreetMap, primero
+   cerca de Juan. Sin agregar «Guatemala» al texto (regla del 4-dic): el sesgo va por bounds, viewbox o locationBias. */
+var GUIA_ENLACE_RX_ = /https?:\/\/(?:maps\.app\.goo\.gl|goo\.gl\/maps|(?:www\.)?google\.[a-z.]+\/maps|maps\.google\.[a-z.]+|g\.co\/kgs)\S*/i;
+var GUIA_COORD_RX_ = /(-?\d{1,2}\.\d{3,})\s*,\s*(-?\d{1,3}\.\d{3,})/;
+
+/* Coordenadas «14.6, -90.5» sin más letras → { lat, lng } o null. */
+function guiaCoordTexto_(t) {
+  t = String(t || ''); var m = t.match(GUIA_COORD_RX_);
+  if (!m || /[a-záéíóúñ]/i.test(t.replace(m[0], ''))) return null;
+  return guiaPunto_(m[1], m[2]);
+}
+function guiaPunto_(a, b) {
+  var la = Number(a), ln = Number(b);
+  return isFinite(la) && isFinite(ln) && Math.abs(la) <= 90 && Math.abs(ln) <= 180 && (la || ln) ? { lat: la, lng: ln } : null;
+}
+
+/* Lo que dice una URL de Google Maps, sin red → { lat, lng [, nombre] } | { nombre [, cerca_lat, cerca_lng] } | null.
+   Orden: !3d!4d (el lugar marcado) → q/query/destination/daddr/ll → /place/ o el destino de /dir/ → @lat,lng. */
+function guiaDeUrl_(u) {
+  u = String(u || '');
+  var dec = function (s) { s = String(s).replace(/\+/g, ' '); try { return decodeURIComponent(s).trim(); } catch (e) { return s.trim(); } };
+  var lugar = u.match(/\/place\/([^\/@?#]+)/), m = u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/), c = m && guiaPunto_(m[1], m[2]);
+  if (c) { if (lugar) c.nombre = dec(lugar[1]); return c; }
+  var nombre = '';
+  ['q', 'query', 'destination', 'daddr', 'll'].some(function (k) {
+    var p = u.match(new RegExp('[?&]' + k + '=([^&#]+)')); if (!p) return false;
+    var v = dec(p[1]), n = v.match(/^\s*(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)\s*$/); c = n && guiaPunto_(n[1], n[2]); if (c) return true;
+    if (k !== 'll' && v) nombre = v;
+    return !!nombre;
+  });
+  if (c) return c;
+  if (!nombre) { m = lugar || u.match(/\/dir\/[^\/]*\/([^\/@?#]+)/); if (m) nombre = dec(m[1]); }
+  m = u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/); var at = m && guiaPunto_(m[1], m[2]);
+  if (nombre) { var o = { nombre: nombre }; if (at) { o.cerca_lat = at.lat; o.cerca_lng = at.lng; } return o; }
+  return at || null;
+}
+
+/* Abre el enlace (maps.app.goo.gl → google.com/maps/…): hasta 4 saltos sin seguir solo, leyendo Location. */
+function guiaAbrirEnlace_(url) {
+  var u = String(url || ''), d = guiaDeUrl_(u);
   try {
-    var r = Maps.newGeocoder().setLanguage('es').setBounds(lat - d, lng - d, lat + d, lng + d).geocode(destino);
-    g = r && r.status === 'OK' && r.results && r.results[0];
-    var cerca = g && g.geometry && Math.abs(g.geometry.location.lat - lat) < d && Math.abs(g.geometry.location.lng - lng) < d;
-    if (!cerca) { r = Maps.newGeocoder().setLanguage('es').geocode(destino); g = (r && r.status === 'OK' && r.results && r.results[0]) || g; }
-  } catch (e) { console.error('guiaLugar_: ' + e); }
-  if (!g || !g.geometry) return null;
-  return { lat: g.geometry.location.lat, lng: g.geometry.location.lng, nombre: String(g.formatted_address || destino).split(',').slice(0, 2).join(',') };
+    for (var i = 0; i < 4 && !(d && d.lat); i++) {
+      var r = uf_(u, { followRedirects: false, muteHttpExceptions: true, headers: { 'User-Agent': 'Mozilla/5.0' } }, 'Guía');
+      if (!/^30[12378]$/.test(r.getResponseCode())) break;
+      var h = (r.getAllHeaders ? r.getAllHeaders() : r.getHeaders()) || {}, loc = [].concat(h.Location || h.location || '')[0];
+      if (!loc) break;
+      u = loc.charAt(0) === '/' ? (u.match(/^https?:\/\/[^\/]+/) || [''])[0] + loc : String(loc);
+      d = guiaDeUrl_(u) || d;
+    }
+  } catch (e) { console.error('guiaAbrirEnlace_: ' + e); }
+  return d;
+}
+
+/* Places de Google (Text Search), solo si ya hay GOOGLE_MAPS_KEY. Si la API no está habilitada, null (cae a OpenStreetMap). */
+function guiaPlaces_(texto, lat, lng) {
+  try {
+    var key = PropertiesService.getScriptProperties().getProperty('GOOGLE_MAPS_KEY'); if (!key) return null;
+    var r = uf_('https://places.googleapis.com/v1/places:searchText', { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
+      headers: { 'X-Goog-Api-Key': key, 'X-Goog-FieldMask': 'places.displayName,places.formattedAddress,places.location' },
+      payload: JSON.stringify({ textQuery: texto, languageCode: 'es', maxResultCount: 1, locationBias: { circle: { center: { latitude: lat, longitude: lng }, radius: 50000 } } }) }, 'Guía');
+    if (r.getResponseCode() !== 200) { console.error('guiaPlaces_: ' + r.getResponseCode() + ' ' + String(r.getContentText()).slice(0, 200)); return null; }
+    var p = ((JSON.parse(r.getContentText() || '{}').places) || [])[0], loc = p && p.location;
+    if (!loc || typeof loc.latitude !== 'number') return null;
+    var n = (p.displayName && p.displayName.text) || texto, dir = String(p.formattedAddress || '').split(',')[0].trim();
+    if (dir && n.indexOf(dir) < 0) n += ', ' + dir;
+    return { lat: loc.latitude, lng: loc.longitude, nombre: n };
+  } catch (e) { console.error('guiaPlaces_: ' + e); return null; }
+}
+
+/* OpenStreetMap (Nominatim), una sola consulta cerca de Juan (como distOSM_, sin país ni espera). */
+function guiaOSM_(texto, lat, lng) {
+  try {
+    var d = 0.45, vb = (lng - d) + ',' + (lat + d) + ',' + (lng + d) + ',' + (lat - d);
+    var r = uf_('https://nominatim.openstreetmap.org/search?format=json&limit=1&email=hola@spacioam.com&accept-language=es&bounded=1&viewbox=' + vb + '&q=' + encodeURIComponent(texto), { muteHttpExceptions: true }, 'Guía');
+    var g = (JSON.parse(r.getContentText() || '[]') || [])[0];
+    var p = g && guiaPunto_(g.lat, g.lon); if (!p) return null;
+    p.nombre = String(g.display_name || texto).split(',').slice(0, 2).join(',');
+    return p;
+  } catch (e) { console.error('guiaOSM_: ' + e); return null; }
+}
+
+/* El lugar, primero cerca de donde está Juan (unos 50 km), luego donde sea → { lat, lng, nombre [, buscado] }, null o
+   { error: 'enlace' }. Orden (#1667): enlace de Google Maps → coordenadas → geocodificador cerca → Places → OpenStreetMap →
+   geocodificador donde sea. Se guarda 6 h en caché: al recalcular, la app vuelve a mandar el mismo destino. */
+function guiaLugar_(destino, lat, lng) {
+  destino = String(destino || '').trim();
+  var cache = null, ck = '';
+  try {
+    cache = CacheService.getScriptCache();
+    ck = 'guia_lugar_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, destino.toLowerCase() + '|' + lat.toFixed(2) + '|' + lng.toFixed(2))).slice(0, 22);
+    var v = cache.get(ck); if (v) return JSON.parse(v);
+  } catch (e) { cache = null; }
+  var guarda = function (o) { if (o && cache) { try { cache.put(ck, JSON.stringify(o), 21600); } catch (e) { /* sin caché */ } } return o || null; };
+  var t0 = Date.now(), buscado = destino, bl = lat, bg = lng, enlace = destino.match(GUIA_ENLACE_RX_), deEnlace = false;
+  if (enlace) {
+    var e = guiaAbrirEnlace_(enlace[0]);
+    if (!e) return { error: 'enlace' };
+    if (typeof e.lat === 'number') return guarda({ lat: e.lat, lng: e.lng, nombre: e.nombre || 'el lugar del enlace', buscado: e.nombre || 'el lugar del enlace' });
+    buscado = e.nombre; deEnlace = true;
+    if (typeof e.cerca_lat === 'number') { bl = e.cerca_lat; bg = e.cerca_lng; }
+  }
+  var cc = guiaCoordTexto_(buscado);
+  if (cc) { cc.nombre = 'el punto que mandaste'; return guarda(cc); }
+  var d = 0.45, cerca = function (p) { return p && Math.abs(p.lat - bl) < d && Math.abs(p.lng - bg) < d; };
+  var conBuscado = function (p) { if (p && deEnlace) p.buscado = buscado; return p; };
+  var geo = function (conBounds) {
+    try {
+      var gc = Maps.newGeocoder().setLanguage('es'); if (conBounds) gc.setBounds(bl - d, bg - d, bl + d, bg + d);
+      var r = gc.geocode(buscado), g = r && r.status === 'OK' && r.results && r.results[0];
+      return g && g.geometry ? { lat: g.geometry.location.lat, lng: g.geometry.location.lng, nombre: String(g.formatted_address || buscado).split(',').slice(0, 2).join(',') } : null;
+    } catch (err) { console.error('guiaLugar_: ' + err); return null; }
+  };
+  var a = geo(true); if (cerca(a)) return guarda(conBuscado(a));
+  var b = guiaPlaces_(buscado, bl, bg); if (cerca(b)) return guarda(conBuscado(b));
+  var c = Date.now() - t0 > 9000 ? null : guiaOSM_(buscado, bl, bg); if (cerca(c)) return guarda(conBuscado(c));
+  return guarda(conBuscado(geo(false) || a || b || c));
+}
+
+/* «La dirección que te mandé por chat» (#1667): el Hub busca lo último que Juan escribió con un enlace o coordenadas. */
+var GUIA_DEL_CHAT_RX_ = /(te (lo |la )?(mand|envi|pas|compart|escrib)[eéa]|por (el )?(chat|whats|whatsapp|mensaje)|(el|ese) (enlace|link)|la (ubicaci[oó]n|direcci[oó]n) que)/i;
+function guiaDelChat_(email) {
+  try {
+    if (typeof opFilas_ !== 'function') return '';
+    var filas = opFilas_(email, 60) || [], desde = Date.now() - 12 * 3600 * 1000;
+    for (var i = filas.length - 1; i >= 0; i--) {
+      var f = filas[i]; if (!f || f.de !== 'yo') continue;
+      var ts = new Date(f.ts).getTime(); if (isFinite(ts) && ts < desde) break;
+      var t = String(f.texto || ''), m = t.match(GUIA_ENLACE_RX_); if (m) return m[0];
+      var c = t.match(GUIA_COORD_RX_); if (c) return c[1] + ',' + c[2];
+    }
+  } catch (e) { console.error('guiaDelChat_: ' + e); }
+  return '';
 }
 
 /* La ruta → { ok, ... } o { ok: false, error }. */
 function guiaRuta_(destino, lat, lng, modo) {
   var lugar = guiaLugar_(destino, lat, lng);
-  if (!lugar) return { ok: false, error: 'No encontré «' + destino + '». Pídele a Juan el nombre completo o la dirección.' };
+  if (lugar && lugar.error === 'enlace') return { ok: false, error: 'No pude abrir el enlace de Google Maps. Pídele a Juan el nombre del lugar o la dirección (no le leas el enlace).' };
+  if (!lugar) return { ok: false, error: (GUIA_ENLACE_RX_.test(destino) ? 'No encontré el lugar del enlace' : 'No encontré «' + destino + '»') + '. Pídele a Juan el nombre completo o la dirección.' };
   var f = Maps.newDirectionFinder().setLanguage('es').setOrigin(lat, lng).setDestination(lugar.lat, lugar.lng).setMode(GUIA_MODOS_[modo].maps);
   if (modo === 'bus') f.setDepart(new Date());
   var r = f.getDirections(), ruta = r && r.status === 'OK' && r.routes && r.routes[0], leg = ruta && ruta.legs && ruta.legs[0];
@@ -336,7 +463,7 @@ function guiaRuta_(destino, lat, lng, modo) {
   return { ok: true, destino: lugar.nombre, modo: modo, modo_texto: GUIA_MODOS_[modo].texto,
     minutos: Math.max(1, Math.round(((leg.duration && leg.duration.value) || 0) / 60)), metros: (leg.distance && leg.distance.value) || 0,
     pasos: pasos, fin: { lat: leg.end_location.lat, lng: leg.end_location.lng }, linea: (ruta.overview_polyline && ruta.overview_polyline.points) || '',
-    referencias: refs, fuente: 'Google Maps' + (refs ? ' · puntos de referencia de OpenStreetMap' : '') };
+    referencias: refs, fuente: 'Google Maps' + (refs ? ' · puntos de referencia de OpenStreetMap' : ''), buscado: lugar.buscado || undefined };
 }
 
 /* guiaCamino { destino, modo?, lat, lng } → la ruta para la app, o { ok: true, necesita_modo: true } la primera vez.
@@ -347,13 +474,21 @@ function guiaCamino_(ses, b) {
   var destino = String(b.destino || '').trim().slice(0, 200), lat = Number(b.lat), lng = Number(b.lng);
   if (!destino) return { ok: false, error: 'Falta a dónde va.' };
   if (!isFinite(lat) || !isFinite(lng) || (!lat && !lng)) return { ok: false, error: 'Sin la ubicación del teléfono.' };
+  var delChat = false;   // #1667: «guíame a la dirección que te mandé por chat»
+  if (GUIA_DEL_CHAT_RX_.test(destino) && !GUIA_ENLACE_RX_.test(destino)) {
+    var del = guiaDelChat_(adm.email);
+    if (!del) return { ok: false, error: 'No encontré un enlace ni una dirección en lo último que Juan mandó por chat. Pídele el nombre del lugar.' };
+    destino = del; delChat = true;
+  }
   var dicho = guiaModo_(b.modo), modo = dicho, recordado = '';
   if (!modo) { var p = guiaPrefModo_(adm.email, destino); if (p) { modo = p.modo; recordado = p.por; } }
   if (!modo) return { ok: true, necesita_modo: true, opciones: ['caminando', 'carro', 'bici', 'bus'] };
   var out;
   try { out = guiaRuta_(destino, lat, lng, modo); } catch (e) { console.error('guiaCamino_: ' + (e.stack || e)); out = { ok: false, error: 'Google Maps falló: ' + String(e.message || e).slice(0, 120) }; }
-  if (dicho && out.ok) guiaPrefGuardar_(adm.email, destino, dicho);   // solo lo que Juan eligió, y solo si hubo ruta
+  /* Solo lo que Juan eligió, y solo si hubo ruta. Con un enlace o coordenadas se recuerda el nombre que salió, no la URL (#1667). */
+  if (dicho && out.ok) guiaPrefGuardar_(adm.email, (GUIA_ENLACE_RX_.test(destino) || guiaCoordTexto_(destino)) && out.destino ? out.destino : destino, dicho);
   if (recordado) out.recordado = recordado;
+  if (delChat && out.ok) { out.del_chat = true; if (!out.buscado) out.buscado = out.destino; }
   return out;
 }
 
@@ -408,12 +543,13 @@ function vozGuiaHerramientas_() {
       pre_tool_speech: 'off', force_pre_tool_speech: false,
       description: 'Guía de camino: Juan pide cómo llegar a un lugar («¿cómo llego a…?», «llévame a…»). La app calcula la ruta desde donde está el teléfono, abre el mapa y le dice cada paso al oído justo cuando llega a ese punto, aunque cuelgues o bloquee el teléfono. ' +
         'Llámala con destino y SIN modo si Juan no dijo cómo va: si responde necesita_modo, pregúntale en una frase «¿Vas caminando, en carro, en bici o en bus?» y vuelve a llamarla con su respuesta (se recuerda para la próxima). ' +
+        'Si responde error de no encontrar el lugar, pídele a Juan el nombre o la dirección y vuelve a llamarla; no lo mandes a la secretaria ni cuelgues sin guiarlo. ' +
         'Si responde recordado, dilo natural («Te llevo caminando, como la vez pasada») y ofrece cambiar solo si él lo pide. Con la ruta: di en UNA frase cuánto tarda y el primer paso (primer_paso); no leas los demás, la app los dice a tiempo, con puntos de referencia (tiendas, iglesias, monumentos) y cada cruce con anticipación (media cuadra caminando o en bici, una cuadra en carro). ' +
         'Mientras va la guía NO inventes giros ni digas «vas perfecto» o «ya llegaste» por tu cuenta: los pasos te llegan como PASO NUEVO DEL GPS y la llegada solo cuenta si el GPS la confirma (llego: true). «¿Voy bien?», «¿cuánto falta?», «¿ya llegué?» → llámala con donde: true y contesta solo con lo que responde. ' +
         'Un turno «...», ruido o silencio no es Juan hablando: skip_turn, sin repetir preguntas. ' +
         'detener: true termina la guía. Úsala SOLO si la FICHA DE QUIEN LLAMA dice «ESTÁS EN LA APP DE ALMA».',
       parameters: { type: 'object', required: [], properties: {
-        destino: s('A dónde va, con el nombre como lo dijo y la ciudad si ayuda (p. ej. «Parque Central, Antigua Guatemala»).'),
+        destino: s('A dónde va, con el nombre como lo dijo y la ciudad si ayuda (p. ej. «Parque Central, Antigua Guatemala»). Si Juan mandó un enlace de Google Maps o dice «la dirección / el enlace que te mandé por chat», pasa el enlace tal cual si lo ves; si no lo ves, pasa sus palabras («lo que te mandé por chat»): el Hub busca lo último que mandó.'),
         modo: { type: 'string', enum: ['caminando', 'carro', 'bici', 'bus'], description: 'Solo si Juan dijo cómo va (moto, Uber o taxi = carro).' },
         detener: { type: 'boolean', description: 'true para terminar la guía que va.' },
         donde: { type: 'boolean', description: 'true para saber en qué paso va Juan, cuánto falta y si ya llegó (no cambia la guía).' } } } }

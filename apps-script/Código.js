@@ -2123,42 +2123,6 @@ function hubPrompts_() {
   });
   return { ok: true, prompts: filas };
 }
-/* Una sola vez: respalda la pestaña y escribe la versión v2 de los prompts principales (ver LEEME). */
-function actualizarInstruccionesV2() {
-  const ss = ssAlma_(), sh = hoja_(CFG.TAB_INSTRUCCIONES);
-  sh.copyTo(ss).setName(CFG.TAB_INSTRUCCIONES + '_respaldo_' + Utilities.formatDate(new Date(), CFG.TZ, 'yyyyMMdd_HHmm'));
-  const resp = promptsRespaldo_();
-  ['REDACTOR', 'CLASIFICADOR', 'REGLAS_REDACTOR', 'REGLAS_CLASIFICADOR', 'ACCESO_FORM_ES', 'ACCESO_FORM_EN'].forEach(k => hubSetPrompt_(k, resp[k], 'v2: estructura por secciones, fuentes de datos, parqueo y códigos de acceso'));
-  PROMPTS_ = null; prompt_('REDACTOR');
-  console.log('Listo. Respaldo creado y v2 escrita. Revisa ALMA_INSTRUCCIONES.');
-}
-/* Revisión automática: escribe hallazgos en ALMA_INSTRUCCIONES_REVISION y en el registro. */
-function auditarInstrucciones() {
-  const resp = promptsRespaldo_(), filas = hubPrompts_().prompts || [], out = [], vistos = {};
-  const usadas = Object.keys(resp).concat(Object.keys(NOTAS_PROMPTS));
-  filas.forEach(r => {
-    const k = r.clave, t = r.prompt, mal = [];
-    if (vistos[k]) mal.push('clave duplicada: solo se usa la última fila'); vistos[k] = 1;
-    if (!t.trim() && k !== 'REGLAS_EXTRA') mal.push('vacío: se usa el respaldo del script');
-    if (usadas.indexOf(k) === -1) mal.push('clave que el script no usa');
-    if (/^(REDACTOR|CLASIFICADOR)$/.test(k) && /\bnoche\b|nocturn|no está en turno/i.test(t)) mal.push('dice que ALMA solo trabaja de noche; ahora atiende 24 h');
-    if (/\busted\b/i.test(t)) mal.push('usa "usted"; la marca habla de tú');
-    if (/^(CLASIFICADOR|VERIFICADOR|ROUTER|ENTRENADOR|EDITOR_PROMPTS)$/.test(k) && !/\{/.test(t)) mal.push('no describe el formato JSON de salida');
-    if (/^EMERGENCIA_/.test(k) && t.indexOf('{{CODIGO}}') === -1) mal.push('falta {{CODIGO}}');
-    if (/^ACCESO_FORM_/.test(k) && t.indexOf('{{CODIGO_RESERVA}}') === -1) mal.push('falta {{CODIGO_RESERVA}}');
-    if (/^(REDACTOR|REGLAS_REDACTOR)$/.test(k) && /Q\s?\d{2,}/.test(t)) mal.push('trae precios fijos; deben vivir en la ficha o en la base de conocimiento');
-    if (k === 'REDACTOR' && !/FUENTES|PropiedadesInfo|FICHA/i.test(t)) mal.push('no define la jerarquía de fuentes (ficha > hilo > conocimiento)');
-    if (k === 'REDACTOR' && !/CÓDIGOS YA ENVIADOS|edificio/i.test(t)) mal.push('no distingue código del apartamento vs. del edificio');
-    if (k === 'REDACTOR' && /Nunca códigos de cerradura/i.test(t)) mal.push('prohíbe repetir el código aunque ya se envió por el chat');
-    if (resp[k] && t.trim() && t.trim() !== String(resp[k]).trim()) mal.push('distinto a la versión del script (normal si lo editaste)');
-    out.push([k, r.grupo, mal.join(' · ') || 'ok']);
-  });
-  Object.keys(resp).forEach(k => { if (!vistos[k]) out.push([k, GRUPO_PROMPT_(k), 'falta en la hoja (se agrega sola en la próxima ejecución)']); });
-  const sh = hojaCrear_('ALMA_INSTRUCCIONES_REVISION', ['clave', 'grupo', 'hallazgos']);
-  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 3).clearContent();
-  if (out.length) sh.getRange(2, 1, out.length, 3).setValues(out);
-  out.forEach(r => console.log(r[0] + ': ' + r[2]));
-}
 
 /* Reglas de código: se añaden siempre, aunque el prompt de la hoja cambie. */
 const REGLAS_FIJAS_CLASIFICADOR = '\n\nREGLAS FIJAS (prevalecen sobre todo lo anterior):\n· ESCALAR A UNA PERSONA: agrega al JSON "escalar" (true/false) y, si es true, "motivo_escalar" con uno de: acceso, seguridad, emergencia_edificio, afuera_sin_entrar, pide_humano, urgente_sin_solucion. Escalar es raro y solo por urgencia operativa: true SOLO si (a) es urgente y ALMA no puede resolverlo, (b) el huésped no puede acceder a la propiedad, (c) hay un riesgo de seguridad, (d) hay una emergencia del edificio (sin electricidad, sin agua, riesgo de incendio, fuga grave), (e) el huésped está afuera y no puede entrar, o (f) pide hablar con una persona DESPUÉS de que ALMA ya intentó ayudar en el hilo. NUNCA escales por disponibilidad, cambios de reserva, información general, preguntas no urgentes ni nada que ALMA pueda resolver. Si escalar=true, el nivel es ROJO. En la duda, escalar=false.\n· IMÁGENES: puedes verlas. Si son documentos de identidad, pasaportes, comprobantes, capturas de pantalla o fotos enviadas sin pregunta y sin un problema visible, es SILENCIO: el equipo las recibe y no hace falta responder. Si muestran un problema (cerradura, panel, fuga, daño, algo roto), clasifica según ese problema.\n· Si CONTENCION_YA_ENVIADA=true y el huésped solo agrega fotos, detalles o insiste sobre lo mismo, es SILENCIO: el equipo ya está alertado. Solo vuelve a ROJO si aparece un riesgo nuevo y distinto.\n· Un saludo o acuse sin pregunta es SILENCIO.\n· ACCESO: agrega al JSON "acceso" con uno de tres valores. "apartamento" cuando el problema es la puerta del apartamento: el huésped dice cosas como "no puedo entrar", "no me sirve el código", "no me abre", "la cerradura no funciona", "el código no funciona". "edificio" cuando el problema es la portería o recepción: dice cosas como "no me dejan entrar", "no me permiten el ingreso", "mi reserva no está notificada", "el guardia no me deja pasar", "no aparezco en la lista", "recepción no tiene mi reserva". null en cualquier otro caso. Si hay duda entre los dos, elige "edificio": el código de emergencia solo sirve para la puerta del apartamento y darlo cuando el problema es la portería no resuelve nada.\n· Si FORM_STATUS=pendiente y el problema es "edificio", la causa más probable es que no se ha llenado el registro de llegada (con él avisamos al edificio): sigue siendo ROJO, pero indícalo en "razon".\n· SIN RESERVA CONFIRMADA (RESERVA_CONFIRMADA=false: consulta, solicitud o pendiente): no existe un problema de acceso. acceso=null, escalar=false y nunca ROJO por acceso; una "razon" sobre no poder entrar es inválida.\n· PREGUNTAS INFORMATIVAS (parqueo, amenidades, precio, políticas, ubicación, cómo llegar) son VERDE cuando la respuesta está en la ficha o el conocimiento; AMARILLO solo si de verdad falta el dato. Nunca las marques como acceso.\n· "razon" describe el tema real del último turno en pocas palabras (ej. "pregunta por parqueo"); nunca un tema que el huésped no mencionó.\n· FECHAS SOLICITADAS no disponibles: nunca SILENCIO. Es VERDE: ALMA informa con calidez y ofrece alternativas.\n· HITO de conversación resuelta: lo anterior al hito ya quedó atendido. No lo retomes ni lo uses para subir el nivel; un mensaje nuevo se clasifica solo por lo que dice.\n· SENSIBILIDAD DE ROJO (prevalece sobre tus criterios de ROJO): ROJO es SOLO para algo que pasa AHORA y necesita a una persona en minutos: el huésped no puede entrar o está afuera durante su estadía (hoy entre checkin y checkout); sin agua, luz o gas en el apartamento; fuga, inundación, humo o riesgo de incendio; seguridad o salud en riesgo. Todo lo demás es AMARILLO aunque el tono sea fuerte: quejas, amenaza de mala reseña, dinero, reembolsos, cobros, cancelaciones, compensaciones, ruido de vecinos, wifi, limpieza, faltantes, pedidos de hablar con una persona. Si el problema de acceso ya se resolvió en el hilo, o el huésped solo pregunta cómo entrará (aún no llega), no es ROJO. En la duda entre ROJO y AMARILLO, AMARILLO.';
@@ -6533,7 +6497,6 @@ function dsAplicada_(id, resultado) {
    Lectura: memoria de la ejecución → caché (6 h) → hoja → (respaldo) propiedad antigua, que se mueve a la hoja.
    Una vez: ejecuta migrarVinculos() desde el editor para mover y borrar las propiedades antiguas. */
 const VINC_TAB_ = 'ALMA_VINCULOS';
-const VINC_PREFIJOS_ = ['cinq_', 'inqcid_', 'cres_', 'inqres_', 'waactor_', 'waruta_', 'wacat_', 'rsnap_', 'inqrep3_', 'dano:'];
 const VINC_ = { mapa: null, filas: null, sh: null };
 
 function vincHoja_() { return VINC_.sh || (VINC_.sh = hojaCrear_(VINC_TAB_, ['clave', 'valor', 'actualizado'])); }
@@ -6573,30 +6536,6 @@ function vSet_(k, v) {
   try { CacheService.getScriptCache().put('v_' + k, v, 21600); } catch (e) {}
 }
 
-/* Ejecutar UNA vez desde el editor. Mueve las propiedades antiguas a ALMA_VINCULOS y las borra.
-   Se puede repetir sin riesgo: lo que ya está en la hoja no se duplica. */
-function migrarVinculos() {
-  const props = PropertiesService.getScriptProperties(), todas = props.getProperties();
-  const claves = Object.keys(todas).filter(k => VINC_PREFIJOS_.some(p => k.indexOf(p) === 0));
-  const soltar = candadoTomar_(30000, { lanzar: true });
-  let nuevas = 0;
-  try {
-    VINC_.mapa = null; vincCargar_();
-    const sh = vincHoja_(), filas = [];
-    claves.forEach(k => { if (!(k in VINC_.mapa)) { filas.push([k, String(todas[k]), new Date()]); VINC_.mapa[k] = String(todas[k]); } });
-    if (filas.length) sh.getRange(sh.getLastRow() + 1, 1, filas.length, 3).setValues(filas);
-    nuevas = filas.length;
-  } finally { soltar(); }
-  SpreadsheetApp.flush();
-  claves.forEach(k => { try { props.deleteProperty(k); } catch (e) {} });
-  const resto = Object.keys(props.getProperties()), quedan = resto.length;
-  console.log('Vínculos movidos a ' + VINC_TAB_ + ': ' + nuevas + ' nuevos de ' + claves.length + '. Propiedades del script que quedan: ' + quedan + '.');
-  /* Resumen de lo que queda (solo nombres, nunca valores): agrupa por prefijo para ver si algo más crece solo. */
-  const grupos = {};
-  resto.forEach(k => { const m = /^([a-zA-Z]+[_:])[^_:]{6,}/.exec(k), g = m ? m[1] + '…' : k; grupos[g] = (grupos[g] || 0) + 1; });
-  console.log('Quedan: ' + Object.keys(grupos).sort().map(g => grupos[g] > 1 ? g + ' ×' + grupos[g] : g).join(', '));
-  return { movidas: claves.length, nuevas: nuevas, quedan: quedan };
-}
 
 /* ═══════════════════════════════ 14. SESIÓN FIRMADA (fase 1b) ═══════════════════
    El login (Apps Script de «Control de usuarios») firma la sesión. Aquí se comprueba con su acción verify

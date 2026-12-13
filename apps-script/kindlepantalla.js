@@ -75,10 +75,9 @@ function kpEn_(t, tz) {
   return { anio: Number(s[0]), mes: Number(s[1]), dia: Number(s[2]), h: Number(s[3]), m: Number(s[4]), dow: Number(s[5]), off: off };
 }
 /* La hora que se ve, en 12 horas (horapantalla.js): kpHm_ «5:30 p. m.» para el texto; kpHhmm_ «05:30» para los relojes,
-   que llevan al lado su palabra del momento (kpMomento_). */
+   que llevan al lado su palabra del momento (horaMomento_). */
 function kpHm_(f) { return horaPantallaHm_(f.h, f.m); }
 function kpHhmm_(f) { return horaReloj_(f.h, f.m); }
-function kpMomento_(f) { return horaMomento_(f.h); }
 /* «actualizado» de la respuesta: un dato para el Worker (nombre del archivo y X-Actualizado), no se ve en la pantalla. */
 function kpHoraDato_(f) { return ('0' + f.h).slice(-2) + ':' + ('0' + f.m).slice(-2); }
 /* Un texto del calendario, limpio: sin etiquetas, correos, enlaces, montos, teléfonos ni números largos. */

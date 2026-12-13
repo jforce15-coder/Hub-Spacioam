@@ -482,7 +482,7 @@ jobs:
       - name: Plantilla para socios, con dobles de la API de Meta (crear, aprobada, pasada a Marketing)
         run: node .github/socio-plantilla.js apps-script
 
-      - name: La Guía de camino pregunta el medio, lo recuerda y arma los pasos (dobles de Google)
+      - name: La Guía de camino pregunta el medio, lo recuerda, arma los pasos y entiende enlaces de Google Maps, nombres de sitios y lo que Juan mandó por chat (dobles de Google)
         run: node .github/guia-camino.js apps-script
 
       - name: Navegador de Alma, modos guiado y control y pausa de privacidad (dobles de la app)

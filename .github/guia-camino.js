@@ -97,4 +97,51 @@ ok(ctx.guiaModoDicho_('Navega en bicicleta a la escuela de mis hijos') === 'bici
 ok(ctx.guiaModoDicho_('llévame a la tienda de bicis') === '' && ctx.guiaModoDicho_('cómo llego a Valencia') === '', 'sin medio dicho, nada (la tienda de bicis no cuenta)');
 ok(/travelmode=bicycling/.test(ctx.guiaComoLlegar_(null, { destino: 'Colegio', modo: ctx.guiaModoDicho_('en bici al colegio') }).google), 'en bici: el enlace sale con travelmode=bicycling');
 ok(/T\('calcular_distancia'[^\n]*modo: \{ type: 'string', enum: \['caminando', 'carro', 'bici', 'bus'\]/.test(herr) && /no agregues «Guatemala»/.test(herr) && /modo: inp\.modo \|\| guiaModoDicho_\(/.test(herr), 'calcular_distancia tiene modo, usa el dicho si el modelo no lo pasa y no agrega el país');
+/* Guardia #1667 (13-dic-2026): enlaces de Google Maps, nombres de sitios (Places, OpenStreetMap) y «lo que te mandé por chat». */
+{
+  ctx.CacheService = { getScriptCache: () => ({ get: () => null, put: () => {} }) };
+  let geocodificadas = 0, filas = [];
+  ctx.opFilas_ = () => filas;
+  const sinNada = ['Paseo Gulliver', 'Parque X Raro'];
+  ctx.Maps.newGeocoder = () => { const g = { setLanguage: () => g, setBounds: () => g, geocode: t => { geocodificadas++; return sinNada.includes(t) ? { status: 'ZERO_RESULTS', results: [] } :
+    { status: 'OK', results: [{ formatted_address: 'Parque Central, Antigua Guatemala, Guatemala', geometry: { location: { lat: 14.55, lng: -90.73 } } }] }; } }; return g; };
+  const resp = (code, cuerpo, hdr) => ({ getResponseCode: () => code, getContentText: () => cuerpo || '', getAllHeaders: () => hdr || {}, getHeaders: () => hdr || {} });
+  ctx.uf_ = (u) => {
+    if (u === 'https://maps.app.goo.gl/abc') return resp(302, '', { Location: 'https://www.google.com/maps/place/Paseo+Gulliver/@14.6100,-90.5200,17z/data=!3d14.6123!4d-90.5234' });
+    if (u === 'https://maps.app.goo.gl/solo-nombre') return resp(302, '', { Location: 'https://www.google.com/maps/place/Parque+Central,+Antigua/' });
+    if (/maps\.app\.goo\.gl\/roto/.test(u)) return resp(404);
+    if (/places\.googleapis\.com/.test(u)) return resp(200, JSON.stringify({ places: [{ displayName: { text: 'Paseo Gulliver' }, formattedAddress: 'Zona 16, Guatemala', location: { latitude: 14.611, longitude: -90.521 } }] }));
+    if (/nominatim/.test(u)) return resp(200, '[]');
+    return resp(200, '<html></html>');
+  };
+  props.GOOGLE_MAPS_KEY = 'x';
+  const u1 = ctx.guiaDeUrl_('https://www.google.com/maps/place/X/@1.5,2.5,17z/data=!3d14.6123!4d-90.5234');
+  ok(u1 && u1.lat === 14.6123 && u1.lng === -90.5234, 'el enlace: !3d!4d (el lugar marcado) gana sobre @');
+  const u2 = ctx.guiaDeUrl_('https://maps.google.com/?q=14.5,-90.7'), u3 = ctx.guiaDeUrl_('https://www.google.com/maps/search/?api=1&query=Parque+Central');
+  ok(u2 && u2.lat === 14.5 && u2.lng === -90.7 && u3 && u3.nombre === 'Parque Central' && u3.lat === undefined, '?q= con coordenadas da el punto y con texto da el nombre');
+  ok(ctx.guiaDeUrl_('https://www.google.com/maps/place/Paseo+Gulliver/').nombre === 'Paseo Gulliver', '/place/ da el nombre');
+  ok(ctx.guiaDeUrl_('https://www.google.com/maps/dir/Mi+casa/Oakland+Mall/@14.6,-90.5,15z').nombre === 'Oakland Mall', '/dir/…/Destino da el destino de la ruta');
+  geocodificadas = 0;
+  const l1 = ctx.guiaLugar_('https://maps.app.goo.gl/abc', 14.6, -90.5);
+  ok(l1 && l1.lat === 14.6123 && l1.lng === -90.5234 && geocodificadas === 0, 'el enlace corto se abre (redirección) y da las coordenadas sin geocodificar');
+  const l2 = ctx.guiaLugar_('https://maps.app.goo.gl/solo-nombre', 14.55, -90.73);
+  ok(l2 && l2.lat === 14.55 && l2.buscado === 'Parque Central, Antigua', 'un enlace con solo el nombre se busca por nombre');
+  const r3 = G({ destino: 'https://maps.app.goo.gl/roto', modo: 'bici' });
+  ok(r3.ok === false && /No pude abrir el enlace/.test(r3.error) && !/goo\.gl/.test(r3.error), 'un enlace que no abre: «No pude abrir el enlace», sin leer la URL');
+  const r4 = G({ destino: 'Paseo Gulliver', modo: 'bici' });
+  ok(r4.ok && ctx.guiaLugar_('Paseo Gulliver', 14.55, -90.73).lat === 14.611, 'un sitio que el geocodificador no encuentra sale por Places');
+  delete props.GOOGLE_MAPS_KEY;
+  const r5 = G({ destino: 'Parque X Raro', modo: 'bici' });
+  ok(r5.ok === false && /No encontré «Parque X Raro»/.test(r5.error), 'sin Places ni OpenStreetMap: «No encontré», para que Alma pida el nombre');
+  filas = [{ de: 'yo', ts: new Date().toISOString(), texto: 'mira https://maps.app.goo.gl/abc' }];
+  const r6 = G({ destino: 'guíame a la dirección que te mandé por chat', modo: 'bici' });
+  ok(r6.ok && r6.del_chat === true, '«la dirección que te mandé por chat» usa el último enlace que escribió Juan');
+  filas = [];
+  const r7 = G({ destino: 'guíame a la dirección que te mandé por chat', modo: 'bici' });
+  ok(r7.ok === false && /lo último que Juan mandó/.test(r7.error), 'sin enlace en el chat: lo dice, para que Alma pida el nombre');
+  const l8 = ctx.guiaLugar_('14.6123, -90.5234', 14.55, -90.73);
+  ok(l8 && l8.lat === 14.6123 && l8.lng === -90.5234, 'coordenadas como destino van directo');
+  const d1 = ctx.vozGuiaHerramientas_()[0];
+  ok(/te mandé por chat/.test(JSON.stringify(d1)) && /no lo mandes a la secretaria/.test(d1.description), 'guiar_camino: enlaces del chat y, si no encuentra, pedir el nombre sin colgar');
+}
 process.exit(fallo);

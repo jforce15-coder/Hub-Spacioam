@@ -92,8 +92,8 @@ function caja(opc) {
     }
   };
   vm.createContext(ctx);
-  vm.runInContext(CANDADO_ + [linea(/const INBOX_CAB_ = \[[^\]]*\];/), linea(/const HITOS_CAB_ = \[[^\]]*\];/), linea(/const fecha10_ = [^\n]*/)].join('\n'), ctx, { filename: 'Código.js (constantes)' });
-  vm.runInContext(['hosp_', 'preContexto_', 'convId_', 'recordarConv_', 'vincularReserva_', 'reservaDeConsulta_', 'canalPlat_', 'tsMs_', 'autoResuelve_', 'inboxUpsert_', 'inboxDesdeWebhook_', 'snapReserva_', 'reservaCambio_'].map(sacar).join('\n'), ctx, { filename: 'Código.js (extracto)' });
+  vm.runInContext(CANDADO_ + [linea(/const INBOX_CAB_ = \[[^\]]*\];/), linea(/const HITOS_CAB_ = \[[^\]]*\];/)].join('\n'), ctx, { filename: 'Código.js (constantes)' });
+  vm.runInContext(['hosp_', 'preContexto_', 'convId_', 'recordarConv_', 'vincularReserva_', 'reservaDeConsulta_', 'canalPlat_', 'tsMs_', 'autoResuelve_', 'inboxDia_', 'inboxUpsert_', 'inboxDesdeWebhook_', 'snapReserva_', 'reservaCambio_'].map(sacar).join('\n'), ctx, { filename: 'Código.js (extracto)' });
   vm.runInContext(leer('bandejareserva.js'), ctx, { filename: 'bandejareserva.js' });
   const inbox = hoja('ALMA_INBOX', ctx.INBOX_CAB_.slice(), (opc.inbox || []).map(CAB_FILA));
   const hitos = hoja('ALMA_HITOS', ctx.HITOS_CAB_.slice(), []);

@@ -176,6 +176,39 @@ function conVencida(o) {
   ok(!V(JSON.stringify(RESP('Te damos una cortesía de 20 US$ por la espera.', { cortesia_usd: 20 })), '', 10).ok, '4. una cortesía mayor al presupuesto no sale');
   ok(V(JSON.stringify(RESP('Te damos una cortesía de 10 US$ por la espera.', { cortesia_usd: 10 })), '', 10).ok, '4. dentro del presupuesto sí');
   ok(!V(JSON.stringify(RESP('We will get back to you soon with the details.')), '', 0).ok, '4. en inglés tampoco vuelve a prometer');
+  /* 13-dic-2026: reserva del 13 al 16; la conversación traía «del 12 al 15» y Alma lo repitió dos veces. */
+  const RES = { checkin: '2026-12-13', checkout: '2026-12-16' }, HILO = '[SPACIO AM] Tu reserva actual es del 12 al 15 de diciembre.';
+  const malo = V(JSON.stringify(RESP('Gracias por tu paciencia. Tu reserva actual es del 12 al 15 de diciembre y el check-in es desde las 15:00.')), HILO + ' 15:00', 0, RES);
+  ok(!malo.ok && malo.motivo === 'fechas que no son las de la reserva', '4. «del 12 al 15» con una reserva del 13 al 16 no sale (aunque esté en la conversación) · ' + malo.motivo);
+  ok(V(JSON.stringify(RESP('Gracias por tu paciencia. Tu reserva actual es del 13 al 16 de diciembre y el check-in es desde las 15:00.')), HILO + ' 15:00', 0, RES).ok, '4. «del 13 al 16» sí sale (los días de la reserva cuentan como fuente)');
+  ok(!V(JSON.stringify(RESP('Thanks for your patience! Your stay is from the 12th to the 15th.')), HILO, 0, RES).ok, '4. en inglés, un rango de la estadía equivocado tampoco sale');
+  ok(!V(JSON.stringify(RESP('Tu reserva es del 13 al 16 de enero, gracias por tu paciencia.')), HILO, 0, RES).ok, '4. el mes también cuenta («13 al 16 de enero» no es diciembre)');
+  ok(V(JSON.stringify(RESP('Gracias por tu paciencia. La piscina está cerrada del 10 al 20 de diciembre por mantenimiento.')), 'del 10 al 20', 0, RES).ok, '4. el cierre de una amenidad con otras fechas sí sale (no habla de la reserva)');
+  ok(V(JSON.stringify(RESP('Durante tu estadía, las visitas son de 06:00 a 18:00 con autorización previa.')), '06:00 18:00', 0, RES).ok, '4. un horario («de 06:00 a 18:00») no es un rango de fechas');
+  ok(V(JSON.stringify(RESP('Tu reserva actual es del 12 al 15 de diciembre, gracias.')), HILO, 0).ok, '4. sin las fechas de la reserva, los llamadores de antes siguen igual');
+  const pr = conVencida({ modelo: () => RESP('Gracias por tu paciencia. Tu reserva actual es del 12 al 15 de diciembre.') });
+  const prop = pr.ctx.promdPropuesta_('res-9', [{ que: 'x' }], [{ tipo: 'host', texto: 'Tu reserva actual es del 12 al 15 de diciembre.' }], RES, { disponible: 0 });
+  ok(!prop.ok && prop.motivo === 'fechas que no son las de la reserva' && /FECHAS DE LA RESERVA[^\n]*2026-12-13 → 2026-12-16/.test(pr.modelo[0].usr), '4. promdPropuesta_ pasa las fechas de la reserva al modelo y a la revisión');
+}
+/* ── 4b. Fechas de la bandeja en la zona de la hoja (Código.js · inboxDia_) ── */
+{
+  const COD = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8');
+  const m = /\nfunction inboxDia_\([^)]*\) \{[\s\S]*?\n\}/.exec(COD);
+  ok(!!m, '4b. inboxDia_ está en Código.js');
+  const k = caja({ reservas: { 'res-13': {} } });
+  vm.runInContext(m ? m[0] : '', k.ctx, { filename: 'Código.js (inboxDia_)' });
+  /* Sheets guarda «2026-12-13» como medianoche en la zona de la hoja (aquí Madrid, UTC+1 en diciembre). */
+  const OFF = { 'Europe/Madrid': 1, 'America/Guatemala': -6 };
+  k.ctx.Utilities = { formatDate: (d, tz, f) => new Date(d.getTime() + (OFF[tz] || 0) * H).toISOString().slice(0, f === 'yyyy-MM' ? 7 : 10) };
+  const CAB = ['conv_id', 'codigo', 'huesped', 'foto', 'propiedad', 'tipo', 'checkin', 'checkout'];
+  const medianocheMadrid = d => new Date(Date.parse(d + 'T00:00:00Z') - 1 * H);
+  const inbox = hoja(CAB); inbox.appendRow(['res-13', '', '', '', '', 'reserva', medianocheMadrid('2026-12-13'), medianocheMadrid('2026-12-16').toISOString()]);
+  k.ctx.INBOX_CAB_ = CAB;
+  k.ctx.ssAlma_ = () => ({ getSpreadsheetTimeZone: () => 'Europe/Madrid', getSheetByName: n => (n === 'ALMA_INBOX' ? inbox : null) });
+  k.ctx.PROM_INBOX_FECHAS_ = null;
+  const r = k.ctx.promReserva_('res-13', Date.parse('2026-12-13T18:00:00Z'));
+  ok(r.checkin === '2026-12-13' && r.checkout === '2026-12-16', '4b. una reserva del 13 al 16 guardada en una hoja de Madrid se lee 13 → 16 (antes salía 12 → 15) · ' + r.checkin + ' → ' + r.checkout);
+  ok(k.ctx.inboxDia_('2026-12-13') === '2026-12-13' && k.ctx.inboxDia_('') === '', '4b. el texto «2026-12-13» queda igual');
 }
 /* ── 5. Presupuesto ── */
 {

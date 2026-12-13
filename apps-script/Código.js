@@ -424,6 +424,21 @@ function inquiryDatos_(uuid) {
 /* ── Bandeja (ALMA_INBOX): una fila por conversación con su último mensaje — el espejo del inbox de Hospitable ── */
 const INBOX_CAB_ = ['conv_id', 'codigo', 'huesped', 'foto', 'propiedad', 'tipo', 'checkin', 'checkout', 'ultimo_texto', 'ultimo_de', 'ultimo_ts', 'ultimo_guest_ts', 'ultimo_host_ts', 'actualizado', 'canal', 'wa', 'ultimo_canal', 'revisado_ts', 'no_requiere', 'revision_razon', 'hosp_conv', 'ultimo_auto_ts', 'ultimo_auto_texto', 'promesa', 'promesa_vence', 'promesa_id', 'promesa_estado'];
 let INBOX_OK_ = false;
+/* Fecha de llegada o salida (checkin/checkout) de una celda de la bandeja → 'yyyy-MM-dd'. La ÚNICA forma de leerlas.
+   Sheets convierte el texto «2026-12-13» en una fecha a medianoche en la zona de LA HOJA, que no es la de CFG.TZ:
+   formatearla en hora de Guatemala, o pasarla por toISOString (UTC), la corría al día anterior. 13-dic-2026: una reserva
+   del 13 al 16 de diciembre recibió dos veces «tu reserva actual es del 12 al 15» en la respuesta a una promesa vencida
+   (promInboxFechas_). Un texto ISO en UTC («…T23:00:00.000Z») es una de esas fechas ya corrida por toISOString
+   (inboxUpsert_ la reescribía así): se lee también en la zona de la hoja. */
+function inboxDia_(v) {
+  var z = inboxDia_.zona;
+  if (!z) { try { z = inboxDia_.zona = ssAlma_().getSpreadsheetTimeZone(); } catch (e) { z = ''; } }
+  z = z || CFG.TZ;
+  if (v instanceof Date) return isNaN(v.getTime()) ? '' : Utilities.formatDate(v, z, 'yyyy-MM-dd');
+  var s = String(v == null ? '' : v).trim();
+  if (/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d+)?)?Z$/.test(s)) return Utilities.formatDate(new Date(s), z, 'yyyy-MM-dd');
+  return s.slice(0, 10);
+}
 function hojaInbox_() {
   const sh = hojaCrear_('ALMA_INBOX', INBOX_CAB_);
   if (!INBOX_OK_) { INBOX_OK_ = true; if (sh.getLastColumn() < INBOX_CAB_.length) sh.getRange(1, 1, 1, INBOX_CAB_.length).setValues([INBOX_CAB_]); }
@@ -509,7 +524,7 @@ function inboxUpsert_(convId, o) {
       cur[k] = o[k];
     });
     cur.conv_id = convId; cur.actualizado = new Date().toISOString();
-    const row = INBOX_CAB_.map(k => cur[k] instanceof Date ? cur[k].toISOString() : cur[k]);
+    const row = INBOX_CAB_.map(k => k === 'checkin' || k === 'checkout' ? inboxDia_(cur[k]) : cur[k] instanceof Date ? cur[k].toISOString() : cur[k]);   // las fechas, en su día (inboxDia_)
     if (fila) sh.getRange(fila, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
   } finally { soltar(); }
 }
@@ -795,7 +810,7 @@ function hubInboxLeer_() {
   let porTel = null;
   const fichaDe = wa => { if (!porTel) { porTel = {}; contactosTodos_().forEach(c => { const k = fin8_(c.tel); if (k && !porTel[k]) porTel[k] = c; }); } return porTel[fin8_(wa)] || null; };
   return sh.getRange(2, 1, sh.getLastRow() - 1, INBOX_CAB_.length).getValues()
-    .map(v => { const o = {}; INBOX_CAB_.forEach((k, i) => o[k] = v[i] instanceof Date ? v[i].toISOString() : String(v[i])); return o; })
+    .map(v => { const o = {}; INBOX_CAB_.forEach((k, i) => o[k] = k === 'checkin' || k === 'checkout' ? inboxDia_(v[i]) : v[i] instanceof Date ? v[i].toISOString() : String(v[i])); return o; })
     .filter(o => !(String(o.conv_id).indexOf('wa:') === 0 && admTel[fin8_(String(o.conv_id).slice(3))]))
     .sort((a, b) => actividadInbox_(b) - actividadInbox_(a)).slice(0, 250)
     .map(o => { if (String(o.conv_id).indexOf('wa:') !== 0) return o; let f = null; try { f = fichaDe(o.conv_id.slice(3)); } catch (e) {} if (f) { o.contacto_tipo = f.tipo; o.contacto_estado = f.estado; o.contacto_rol = f.rol; o.contacto_empresa = f.empresa; if (f.nombre) { if (o.huesped && o.huesped !== f.nombre) o.wa_nombre = o.huesped; o.huesped = f.nombre; } }   /* el nombre que le pusimos manda sobre el de su perfil de WhatsApp */ return o; });   // ficha del contacto (contactos.js)
@@ -4877,7 +4892,6 @@ function hubHilo_(resId) {
    queda como hito en ALMA_HITOS; el hub lo muestra dentro de la conversación con su hora. La aprobación de una
    solicitud de cambio se hace en Hospitable (la API pública no la expone). ── */
 const HITOS_CAB_ = ['fecha', 'conv_id', 'codigo', 'tipo', 'detalle', 'evento'];
-const fecha10_ = v => v instanceof Date ? Utilities.formatDate(v, CFG.TZ, 'yyyy-MM-dd') : String(v || '').slice(0, 10);
 const fechaCorta_ = iso => { const m = String(iso || '').match(/(\d{4})-(\d\d)-(\d\d)/); return m ? Number(m[3]) + ' ' + ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'][Number(m[2]) - 1] : '—'; };
 const estadoEs_ = x => ({ accepted: 'confirmada', cancelled: 'cancelada', canceled: 'cancelada', request: 'solicitud', pending: 'pendiente', not_accepted: 'no aceptada', declined: 'rechazada', expired: 'vencida', inquiry: 'consulta', checkpoint: 'en revisión' })[x] || x;
 function snapReserva_(d) {
@@ -4900,7 +4914,7 @@ function reservaCambio_(action, d) {
     const sh = ssAlma_().getSheetByName('ALMA_INBOX');
     if (sh && sh.getLastRow() >= 2) {
       const f = sh.getRange(2, 1, sh.getLastRow() - 1, 1).createTextFinder(id).matchEntireCell(true).findNext();
-      if (f) { const v = sh.getRange(f.getRow(), 1, 1, INBOX_CAB_.length).getValues()[0]; prev = { checkin: fecha10_(v[6]), checkout: fecha10_(v[7]), propiedad: s_(v[4]) }; }
+      if (f) { const v = sh.getRange(f.getRow(), 1, 1, INBOX_CAB_.length).getValues()[0]; prev = { checkin: inboxDia_(v[6]), checkout: inboxDia_(v[7]), propiedad: s_(v[4]) }; }
     }
   }
   CacheService.getScriptCache().remove('pre2_' + id);

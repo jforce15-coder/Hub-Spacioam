@@ -116,14 +116,15 @@ function promdPropuesta_(conv, venc, hilo, res, pres) {
       : '· No ofrezcas dinero, descuentos, reembolsos ni compensaciones.\n') +
     '· Voz de Spacio AM: cálida, humana, «tú», gratitud antes que disculpa («gracias por tu paciencia»), sin markdown ni firma, corto, en el idioma del huésped.\n' +
     'Devuelve SOLO JSON: {"mensaje":"…","resuelve":"todo|parte|nada","falta_dato":"pregunta para Juan o vacío","cortesia_usd":0,"cortesia_tipo":"descuento|reembolso_parcial|cortesia|","por_que":"una frase"}' + (typeof estilo_ === 'function' ? estilo_() : '');
-  var usr = 'HUÉSPED: ' + (f0.huesped || 'Huésped') + '\nPROPIEDAD: ' + (prop || '-') + '\nFECHAS: ' + (res && res.checkin || '?') + ' → ' + (res && res.checkout || '?') + (res && res.tipo === 'consulta' ? ' (consulta, todavía sin reserva)' : '') +
+  var usr = 'HUÉSPED: ' + (f0.huesped || 'Huésped') + '\nPROPIEDAD: ' + (prop || '-') + '\nFECHAS DE LA RESERVA (valen estas aunque la conversación diga otras): ' + (res && res.checkin || '?') + ' → ' + (res && res.checkout || '?') + (res && res.tipo === 'consulta' ? ' (consulta, todavía sin reserva)' : '') +
     '\nLO QUE LE PROMETIMOS: ' + venc.map(function (f) { return f.que; }).join(' · ') + '\n\nFICHA:\n' + String(ficha).slice(0, 4000) + '\n\nBASE DE CONOCIMIENTO:\n' + String(kb).slice(0, 5000) + '\n\nCONVERSACIÓN:\n' + hiloTxt;
   USO_REF_ = s_(conv);
   var raw = ''; try { raw = String(claude_(CFG.MODELO_REDACTOR, 900, sys, usr, 0.2) || ''); } catch (e) { return { ok: false, motivo: 'el modelo no respondió' }; }
-  return promdValidar_(raw, hiloTxt + '\n' + ficha + '\n' + kb, disp);
+  return promdValidar_(raw, hiloTxt + '\n' + ficha + '\n' + kb, disp, res);
 }
-/* Del texto del modelo a una respuesta segura. Separada para probarla sin Apps Script. */
-function promdValidar_(raw, base, disponible) {
+/* Del texto del modelo a una respuesta segura. Separada para probarla sin Apps Script. reserva (opcional): { checkin,
+   checkout } en 'yyyy-MM-dd'; con ella, sus días cuentan como fuente y un rango de fechas de la reserva distinto no sale. */
+function promdValidar_(raw, base, disponible, reserva) {
   var m = String(raw || '').match(/\{[\s\S]*\}/); if (!m) return { ok: false, motivo: 'sin JSON' };
   var j = null; try { j = JSON.parse(m[0]); } catch (e) { return { ok: false, motivo: 'JSON inválido' }; }
   var t = String(j.mensaje || '').trim(), falta = String(j.falta_dato || '').replace(/\s+/g, ' ').trim().slice(0, 200);
@@ -131,12 +132,40 @@ function promdValidar_(raw, base, disponible) {
   if (t.length < 15 || out.resuelve === 'nada') { out.motivo = 'no hay nada que contestar sin el equipo'; return out; }
   if (PROMD_REPROMETE_RX_.test(t)) { out.motivo = 'volvía a prometer'; return out; }
   /* Ningún número de dos cifras o más que no esté en la conversación, la ficha o la base (montos, horas, códigos); la cortesía aparte. */
+  var ci = /^\d{4}-\d{2}-\d{2}$/.test(String(reserva && reserva.checkin || '')) ? reserva.checkin : '', co = /^\d{4}-\d{2}-\d{2}$/.test(String(reserva && reserva.checkout || '')) ? reserva.checkout : '';
+  if (ci && co && promdFechasMal_(t, ci, co)) { out.motivo = 'fechas que no son las de la reserva'; return out; }
+  if (ci || co) base = String(base || '') + '\n' + [ci, co, ci.slice(8), co.slice(8), String(Number(ci.slice(8))), String(Number(co.slice(8)))].join(' ');
   var nums = t.match(/\d[\d.,:]*\d/g) || [];
   if (nums.some(function (n) { return String(base || '').indexOf(n) < 0 && !(cort && Number(n.replace(',', '.')) === cort); })) { out.motivo = 'traía un número que no está en las fuentes'; return out; }
   if (cort > Math.max(0, Number(disponible) || 0)) { out.motivo = 'ofrecía más dinero del presupuesto'; return out; }
   if (t.length > 900) { out.motivo = 'muy largo para el chat'; return out; }   // y la tarjeta guarda el texto entero (tope de 1500 del JSON)
   out.ok = true; out.mensaje = t;
   return out;
+}
+
+/* ¿El mensaje dice un rango de fechas de la reserva («tu reserva es del 12 al 15», «your stay from the 12th to the 15th»)
+   que no es el de checkin → checkout? 13-dic-2026: la conversación traía «del 12 al 15» (corrido un día por la zona de la
+   hoja, inboxDia_) y como el número estaba en la conversación, la revisión de números lo dejó salir dos veces. Solo mira
+   las frases que hablan de la reserva o la estadía: el cierre de una amenidad («cerrada del 10 al 20») no cuenta. */
+var PROMD_RESERVA_RX_ = /reserva|estad[ií]a|estancia|hospedaje|tus fechas|booking|reservation|\bstay|your dates/i;
+var PROMD_RANGO_RX_ = /(\d{1,2})(?:st|nd|rd|th)?(?:\s+(?:de |of )?([a-záéíóúñ]+))?(?:\s+(?:al|a|hasta el|y el|to the|to|until the|until|through the|through|and the)\s+|\s*[-–]\s*)(?:el\s+)?(\d{1,2})(?:st|nd|rd|th)?(?:\s+(?:de |of )?([a-záéíóúñ]+))?/gi;
+var PROMD_MESES_ = { ene: 1, jan: 1, feb: 2, mar: 3, abr: 4, apr: 4, may: 5, jun: 6, jul: 7, ago: 8, aug: 8, sep: 9, set: 9, oct: 10, nov: 11, dic: 12, dec: 12 };
+function promdFechasMal_(t, ci, co) {
+  var mes = function (w) { w = String(w || '').toLowerCase(); return w.length >= 3 ? PROMD_MESES_[w.slice(0, 3)] || 0 : 0; };
+  var d1 = Number(ci.slice(8)), m1 = Number(ci.slice(5, 7)), d2 = Number(co.slice(8)), m2 = Number(co.slice(5, 7));
+  return String(t || '').split(/[!?\n]+|\.\s+/).some(function (fr) {
+    if (!PROMD_RESERVA_RX_.test(fr)) return false;
+    var r, mal = false; PROMD_RANGO_RX_.lastIndex = 0;
+    while (!mal && (r = PROMD_RANGO_RX_.exec(fr))) {
+      var antes = fr.charAt(r.index - 1), despues = fr.charAt(r.index + r[0].length);
+      if (/[\d:.,]/.test(antes) || /^[\d:]/.test(despues) || /^[:.]\d/.test(fr.slice(r.index + r[0].length))) continue;   // horas (06:00 a 18:00), montos
+      var a = Number(r[1]), b = Number(r[3]), ma = mes(r[2]), mb = mes(r[4]);
+      if ((r[2] && !ma) || a < 1 || a > 31 || b < 1 || b > 31) continue;   // «4 personas a 6»: no es un rango de fechas
+      if (!ma && mb && a <= b) ma = mb;
+      mal = a !== d1 || b !== d2 || (ma && ma !== m1) || (mb && mb !== m2);
+    }
+    return mal;
+  });
 }
 
 /* La tarjeta para Juan: nivel 1, con lo que preguntó, lo que prometimos, su dueño y la respuesta para su sí. */

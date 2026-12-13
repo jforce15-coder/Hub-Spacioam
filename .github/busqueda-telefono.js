@@ -84,7 +84,7 @@ function caja(opc) {
     waReserva_: (wa) => (opc.reservas || {})[wa] || null
   };
   vm.createContext(ctx);
-  vm.runInContext([linea(/const INBOX_CAB_ = \[[^\]]*\];/), linea(/const WA_CAB_ = \[[^\]]*\];/), linea(/const fin8_ = [^\n]*/), sacar('normTel_'), sacar('inboxUpsert_')].join('\n'), ctx, { filename: 'Código.js (extractos)' });
+  vm.runInContext([linea(/const INBOX_CAB_ = \[[^\]]*\];/), linea(/const WA_CAB_ = \[[^\]]*\];/), linea(/const fin8_ = [^\n]*/), sacar('normTel_'), sacar('inboxDia_'), sacar('inboxUpsert_')].join('\n'), ctx, { filename: 'Código.js (extractos)' });
   const inbox = hoja(ctx.INBOX_CAB_.slice()), wa = hoja(ctx.WA_CAB_.slice());
   (opc.inbox || []).forEach((o) => inbox.rows.push(ctx.INBOX_CAB_.map((k) => (o[k] === undefined ? '' : o[k]))));
   Object.assign(ctx, { hojaInbox_: () => inbox, hojaWA_: () => wa });

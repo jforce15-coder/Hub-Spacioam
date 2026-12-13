@@ -22,6 +22,7 @@
    · (#508 T2) El apartamento también (tvCuadrosApartamento_), y el edificio completo cuando se habla de él (tvEdificio_):
      ver_propiedad con el nombre de un edificio («Brunelo») o con varias opciones del mismo edificio. Mismas fuentes: la
      hoja, la caché del calendario y del catálogo, la de Epi y la de Hola; nada de Hospitable ni IA nueva.
+   · (#1639) Mensajes del huésped: la conversación del de hoy (o el que sale, o el próximo), con scroll (tvMensajesHuesped_).
    · (#508 T3) POR ESTADO (Juan, 13-nov-2026): «el tablero se queda en pantalla hasta que se termine la llamada o se cambie
      a una nueva solicitud». La app nueva lo avisa al vincular (tablero: «estado» → voztvest_<conv_id>): el tablero no se
      va por tiempo, la próxima tarjeta de OTRA cosa lo reemplaza y se quita al colgar (la página espera ~3 s). Por eso,
@@ -401,6 +402,8 @@ function tvApartamento_(nombre, j, plano) {
     cabeza: p.corto || nombre,
     cuadros: tvCuadrosApartamento_(nombre, { foto: foto, fotos: fotos, est: est, semana: semana, hab: hab, parqueo: parqueo, porteria: porteria })
   };
+  var cc = (tApto.cuadros || []).filter(function (c) { return c.id === 'conversacion'; })[0];   // #1639: «Abrir conversación»
+  if (cc) tApto.conv = cc.abrir;
   return typeof jvApartamento_ === 'function' ? jvApartamento_(tApto, nombre, est) : tApto;   // snapshot (snapshot.js)
 }
 /* La foto del anuncio sale del catálogo de Hospitable que ya guardó el calendario de propiedades (sin llamarlo); si el
@@ -544,6 +547,28 @@ function tvQuien_(x) { return tvTxt_(x && x.huesped, 28) || (x && x.tipo === 'so
 /* Las claves con que otras hojas nombran al apartamento: «Z10 - Brunelo - 1203» y «Brunelo 1203». */
 function tvClavesProp_(nombre) { var o = {}, p = calpPartes_(nombre); o[calpClave_(nombre)] = 1; if (p.unidad) o[calpClave_(p.corto)] = 1; return o; }
 
+/* Mensajes del huésped (Juan, 12-dic-2026, #1639): «agregar en el Bento Grid un bloque con los mensajes del huésped donde se
+   pueda hacer scroll para ver la conversación». Sin llamar a Hospitable: lo guardado (hilo en caché hr_ de 6 h, o lo último
+   de la bandeja); la página pide el hilo completo a la Bandeja unificada al pintarlo. Sin conv_id en la bandeja, no hay cuadro.
+   Nunca códigos ni teléfonos (tvTapar_, tvSinTel_). */
+function tvMensajesHuesped_(e, inbox) {
+  if (!e) return null;
+  var cod = String(e.codigo || '').toUpperCase(), conv = String(e.conv || '');
+  var ib = (inbox || []).filter(function (y) { return (cod && String(y.codigo || '').toUpperCase() === cod) || (conv && String(y.conv_id) === conv); })[0];
+  if (!ib || !ib.conv_id) return null;
+  var id = String(ib.conv_id), hilo = [];
+  try { hilo = (typeof hiloCacheGet_ === 'function' ? hiloCacheGet_(id, false) : null) || []; } catch (x) { hilo = []; }
+  var primer = (tvTxt_(ib.huesped || e.huesped, 40).split(' ')[0]) || 'Huésped';
+  var msgs = hilo.filter(function (m) { return m && (tvTxt_(m.texto) || (m.fotos || []).length); }).slice(-12).map(function (m) {
+    var de = m.tipo === 'guest' ? 'huesped' : m.auto ? 'auto' : 'equipo';
+    return { de: de, texto: tvTapar_(tvSinTel_(tvTxt_(m.texto, 400))) || '[foto]', hora: tvHora_(m.created) };
+  });
+  if (!msgs.length && tvTxt_(ib.ultimo_texto)) msgs = [{ de: String(ib.ultimo_de) === 'guest' ? 'huesped' : 'equipo', texto: tvTapar_(tvSinTel_(tvTxt_(ib.ultimo_texto, 400))), hora: tvHora_(ib.ultimo_ts) }];
+  var pend = tvPorResponder_(ib, e.checkout, false);
+  return { id: 'conversacion', tipo: 'conversacion', tam: 'ancho', prioridad: 3, k: 'Mensajes de ' + primer, conv: id, abrir: cod || id,
+    chip: pend ? 'Por responder' : (msgs.length ? msgs[msgs.length - 1].hora : ''), tono: pend ? 'aviso' : 'info', quien: primer, mensajes: msgs };
+}
+
 function tvCuadrosApartamento_(nombre, o) {
   o = o || {};
   var p = calpPartes_(nombre), cl = tvClavesProp_(nombre), m = tvMovimientos_(cl, o.est), sem = o.semana || [], out = [];
@@ -560,6 +585,8 @@ function tvCuadrosApartamento_(nombre, o) {
     d: tvQuien_(m.proxima) + ' · ' + tvNoches_(m.proxima.checkin, m.proxima.checkout) + ' noches' });
   if (sale || dentro) out.push({ id: 'salida', tipo: 'dato', tam: 's', prioridad: 4, k: sale ? 'Sale hoy' : 'Sale', v: sale ? tvQuien_(sale) : tvCuando_(dentro.checkout), foto: sale ? fs : '', iniciales: sale ? tvIniciales_(sale.huesped) : '',
     d: sale ? (sale.tipo === 'solicitud' ? 'solicitud' : 'check-out hoy') : tvQuien_(dentro) });
+  var conv = tvMensajesHuesped_(dentro || sale || m.proxima, inbox);   // #1639
+  if (conv) out.push(conv);
   if (sem.length) {
     var oc = sem.filter(function (d) { return d.e === 'res'; }).length;
     out.push({ id: 'semana', tipo: 'semana', tam: 'ancho', prioridad: 5, k: 'Esta semana', d: oc ? oc + ' de 7 noches reservadas' : 'Libre toda la semana',

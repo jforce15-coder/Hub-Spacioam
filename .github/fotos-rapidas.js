@@ -216,7 +216,8 @@ function abrirHub(idb, o) {
   ok(h7b.red.length === 1 && /ocho\.jpg/.test(h7b.red[0]), 'precargarPersonas baja solo lo que falta en el teléfono');
   const h7c = abrirHub(idb7, { sesion: '' }); h7c.S.abrirSesion(); await calma(10);
   ok(!idb7.bases.sa_fotos, 'sin sesión, las caras guardadas se borran');
-  const conBandeja = PAGINAS.filter((p) => /\b(ALMA|A)\.bandeja\b/.test(p.s));
+  /* Leer un solo hilo ({ op: "hilo" }, los Mensajes del huésped del Tablero bento, #1639) no pinta caras: no cuenta. */
+  const conBandeja = PAGINAS.filter((p) => /\b(ALMA|A)\.bandeja\((?!\{ op: "hilo")/.test(p.s));
   ok(conBandeja.length >= 2 && ['alma/bandeja.html', 'alma/conversaciones.html'].every((f) => conBandeja.some((p) => p.f === f)), 'las páginas de Alma que leen la bandeja: ' + conBandeja.map((p) => p.f).join(', '));
   conBandeja.forEach((p) => {
     const falta = [];

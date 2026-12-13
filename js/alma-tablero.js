@@ -168,12 +168,13 @@
 
   /* ── Música (Juan, 12-dic-2026): Sonando de verdad y las cuatro entradas para hacer música. Lo que ya es página abre la
      página; lo que todavía es prueba abre su prueba directo (SANav.prueba, sin pantallas de por medio). ── */
-  var MUS_ENT = [["estudio", "Music Studio", "Crea con instrumentos, graba tus pistas y ábrelas en el estudio.", "Abrir"],
-    ["director", "Modo Director", "Tararea, se vuelve bucle y lo diriges con la voz.", "Probar"],
+  /* Modo Director se quitó (Juan, 12-dic-2026: «no lo entendió en lo absoluto… rehazlo o quítalo si sobra»): su idea vive
+     dentro del Estudio como los comandos de voz y «Alma sigue» (specs/2026-12-13-estudio-loops). */
+  var MUS_ENT = [["estudio", "Estudio", "Crea por capas: personajes, ritmos e instrumentos que se repiten en bucle.", "Abrir"],
     ["aprender", "Aprender", "Rutas cortas de guitarra, piano y ukelele, con la lección del día.", "Probar"],
     ["afinar", "Afinar", "Afina la guitarra o el ukelele con el micrófono, o cualquier nota.", "Probar"]];
-  /* las pruebas de lo que todavía no es página: Modo Director (pjmxkqaf2q318) y Aprender · Afinar (pjmxkyvg0h531) */
-  var MUS_PRUEBA = { director: "pjmxkqaf2q318", aprender: "pjmxkyvg0h531", afinar: "pjmxkyvg0h531" };
+  /* las pruebas de lo que todavía no es página: Aprender · Afinar (pjmxkyvg0h531) */
+  var MUS_PRUEBA = { aprender: "pjmxkyvg0h531", afinar: "pjmxkyvg0h531" };
   var MUS_PORTADA = /^https:\/\/i\.scdn\.co\/image\/[a-f0-9]{16,64}$/;
   function hubUrl(p) { return src ? src.replace(/js\/alma-tablero\.js.*$/, p) : "../" + p; }
 
@@ -524,14 +525,14 @@
     ".tbo-mus-ult li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tbo-mus-ult li small{flex:none;font:500 11.5px Montserrat,sans-serif;color:#A39C94}",
     ".tbo-mus-ult li i{flex:none;font:300 13px Valky,Georgia,serif;font-style:normal;color:#E3A65C}",
     ".tbo-mus-sec{display:flex;align-items:center;gap:14px}.tbo-mus-sec::after{content:'';flex:1;height:1px;background:rgba(243,238,231,.18)}",
-    ".tbo-mus-ents{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:-12px}",
+    ".tbo-mus-ents{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:-12px}",
     ".tbo-mus-ent{position:relative;min-height:200px;border:0;background:none;color:inherit;text-align:left;cursor:pointer;padding:20px 22px 22px 0;margin-right:22px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid rgba(243,238,231,.12);transition:transform .15s}",
     ".tbo-mus-ent:active{transform:scale(.98)}.tbo-mus-ent:focus-visible{outline:2px solid #E9826A;outline-offset:4px}",
     ".tbo-mus-ent i{font:300 15px Valky,Georgia,serif;font-style:normal;color:#E3A65C}",
     ".tbo-mus-ent b{font:300 clamp(26px,3.2cqi,36px)/1.02 Valky,Georgia,serif;letter-spacing:-.01em}",
     ".tbo-mus-ent small{font:500 13px/1.5 Montserrat,sans-serif;color:#A39C94;max-width:30ch}",
     ".tbo-mus-ent em{margin-top:auto;padding-top:10px;font:700 10px Montserrat,sans-serif;font-style:normal;letter-spacing:.18em;text-transform:uppercase;color:#E9826A}",
-    "@container (max-width:900px){.tbo-mus-ents{grid-template-columns:repeat(2,minmax(0,1fr))}.tbo-mus-ent{min-height:170px}}",
+    "@container (max-width:900px){.tbo-mus-ent{min-height:170px}}@container (max-width:620px){.tbo-mus-ents{grid-template-columns:minmax(0,1fr)}.tbo-mus-ent{min-height:120px}}",
     "@container (max-width:620px){.tbo-mus-son{grid-template-columns:1fr;align-items:start}.tbo-mus-por{width:min(100%,340px)}.tbo-mus-tit{-webkit-line-clamp:4}.tbo-mus-ent{margin-right:14px;padding-right:6px;min-height:156px}.tbo-mus-ent small{font-size:12.5px}.tbo-mus-cab span{font-size:9.5px}}",
     /* ── Lectura (Juan, 12-dic-2026: «sí» a su pantalla en el Tablero): la Lectura de la semana del Kindle, como revista, en el
        mismo estilo de Música (oscura, editorial, a pantalla completa, Alma abajo a la izquierda): la pieza destacada grande,
@@ -1046,7 +1047,7 @@
     if (i._u !== v) { i._u = v; if (ok) i.style.backgroundImage = v; }
     i.classList.toggle("tbo-on", ok);
   }
-  /* Las entradas de «Hacer música»: Music Studio es página (alma/musica-estudio.html); lo demás, su prueba directa */
+  /* Las entradas de «Hacer música»: el Estudio es página (alma/musica-estudio.html); lo demás, su prueba directa */
   function musEntrar(k) {
     if (k === "estudio") { location.href = hubUrl("alma/musica-estudio.html"); return; }
     var id = MUS_PRUEBA[k]; if (!id) return;
@@ -1763,7 +1764,7 @@
     cada(function () { if (T.abierto && T.p === "musica" && d.visibilityState === "visible") traer(); }, MUS_CADA);   // Música a la vista: lo que suena, al día
     setTimeout(traer, 2500);   // el clima de la Tarjeta de la hora, cuando el inicio ya abrió
     setTimeout(menuVer, 1500); cada(menuVer, 30000);   // quién sale en el menú: el principal se sabe después de entrar
-    /* De vuelta de Music Studio (alma/musica-estudio.html, «‹»): inicio.html#tablero-musica abre el Tablero en Música */
+    /* De vuelta del Estudio (alma/musica-estudio.html, «‹»): inicio.html#tablero-musica abre el Tablero en Música */
     var lu = w.location || {};
     if (lu.hash === "#tablero-musica") {
       try { history.replaceState(null, "", lu.pathname + lu.search); } catch (e) {}

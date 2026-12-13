@@ -25,6 +25,7 @@ function caminoNorm_(t) { return String(t || '').toLowerCase().normalize('NFD').
 /* El camino más corto que se ve en el pedido (reglas, sin IA ni red). → { camino, texto } */
 function caminoPlan_(objetivo) {
   var n = caminoNorm_(objetivo), C = function (c, t) { return { camino: c, texto: t }; };
+  if (/\b(bloque\w*|cierr\w*|cerrar)\b/.test(n) && /\b(calendario|fechas?|noches?|disponib\w*)\b/.test(n)) return C('api', 'Hospitable por API: el Navegador prepara el bloqueo (bloquear_calendario) y Juan lo aprueba con un sí');   // Decisión 057
   if (/\b(enlace|link|url)\b/.test(n) && /\b(public\w*|airbnb|booking|anuncio)\b/.test(n) && !/\bfoto/.test(n)) return C('api', 'Hospitable por API (ver_propiedad), sin abrir pestañas');
   if (/\b(hospitable|regla|reglas|mensajes? automaticos?|plantilla)\b/.test(n) && /\b(cambi|edit|reemplaz|corrig|actualiz|pon|quit)\w*/.test(n)) return C('receta', 'Receta del editor de Hospitable (reemplazar, tecla, esperar 4 s, salir)');
   if (/\bfoto/.test(n) && /\b(sub|reemplaz|cambi|corregid|pon)\w*/.test(n)) return C('navegador', 'Navegador en las pestañas de agente: un anuncio por aparato; el Revisor mira la página pública');

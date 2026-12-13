@@ -8,7 +8,7 @@
      · El tope se cumple exacto: ANTES de cada llamada se estima lo más que puede costar (cuatroLCostoMax_, con la entrada,
        el tope de salida y las búsquedas) y cuatroAlcanza_ dice si cabe en lo que queda del pedido y del día; si no cabe, no
        se llama: el pedido se cierra con lo que tiene (informe «tope»).
-     · El Navegador va primero por la conexión directa con Hospitable (solo lectura: CUATRO_L_HOSPITABLE_) y, si no
+     · El Navegador va primero por la conexión directa con Hospitable (leer: CUATRO_L_HOSPITABLE_; bloquear el calendario solo con el sí de Juan: bloquear_calendario) y, si no
        alcanza, por SU PESTAÑA DE AGENTE en la app de Alma (herramienta pestana, sesiones.js; specs/2026-12-12-sesiones-de-los-4):
        un paso a la vez y duerme con su nota (espera «pagina» con la ref del paso) hasta que la app devuelve el resultado.
        El Buscador también tiene la suya; el Revisor solo mira en la suya. El Departamento de Navegación (navegacion.js:
@@ -41,6 +41,8 @@
        CONSULTA_APROBADA_: la ventana para deshacer de 2 min y los frenos de siempre) y queda en el informe con a quién, qué
        y por qué. Si no, queda como propuesta en el Equipo de agentes (ALMA_AG_PROPUESTAS) para el sí de Juan al texto
        exacto (agDecidir_). Un pedido de solo buscar nunca manda nada, aunque una página lo pida.
+     · Calendario, Decisión 057 (docs/decisiones/057-bloqueo-calendario-con-si.md): el Navegador solo PREPARA el bloqueo (bloquear_calendario); queda como propuesta y Hospitable
+       se toca con el sí de Juan (agDecidir_ → bcalEjecutar_, bloqueocal.js). Hora loca no salta el sí.
      · Pagos: el Navegador se detiene en «Aprobar pago» (llegue_al_pago → espera «pago»); el aviso a Juan es T5.
      · La prueba real del robot (cuatro_prueba_real): tope propio de US$0,30, solo el Buscador, sin mensajes ni navegador.
    Check con dobles: .github/cuatro-lanzar.js. */
@@ -100,7 +102,7 @@ var CUATRO_L_PASOS_ = {
     'Al despertar, junta lo que entregaron; si falta revisar, reparte al revisor y vuelve a esperar; si no, terminar con Qué hice y Qué necesito de Juan.'],
   buscador: ['Busca en la web abierta con web_search.', 'Si el encargo necesita una página (bajar archivos de una carpeta, leerla entera), usa tu pestaña: ' + CUATRO_L_PESTANA_,
     'Entrega con entregar: lo que encontraste o bajaste, corto, con sus fuentes (enlaces) o los archivos de la bandeja.', 'Si no se puede, trabado con el motivo.'],
-  navegador: ['Primero Hospitable directo (hospitable, solo lectura).', CUATRO_L_PESTANA_,
+  navegador: ['Primero Hospitable directo (hospitable, solo lectura).', 'Si el pedido es bloquear fechas del calendario: bloquear_calendario (no la pestaña); entregas cuántas noches y apartamentos quedaron para el sí de Juan.', CUATRO_L_PESTANA_,
     'Solo si la pestaña dice que ninguna app de Alma está abierta: safari con la tarea y una nota (respaldo); duermes hasta que el Safari termine.',
     'Para reemplazar fotos de un anuncio: solo las que el encargo nombra; empareja cada vieja con su corregida por la escena, sube la nueva en la misma posición y con el mismo pie de foto, comprueba con leer que quedó publicada y solo entonces pedir_permiso para borrar esa vieja. Las demás no se tocan. Si una vieja no aparece o dudas cuál es, no reemplaces nada de ese anuncio: entrega o trabado con lo que viste.',
     'Si llegas a un pago, llegue_al_pago (qué, sitio y monto) y duermes: Juan paga en su aparato.', 'Entrega con entregar.'],
@@ -182,8 +184,11 @@ function cuatroLHerramientas_(rol, ped, base) {
   if (rol === 'buscador') return [{ type: 'web_search_20250305', name: 'web_search', max_uses: CUATRO_L_BUSQUEDAS_ }].concat(pest, [entregar, trabado]);
   if (rol === 'navegador') {
     var datos = CUATRO_L_HOSPITABLE_.map(function (n) { var t = (base || []).filter(function (x) { return x && x.name === n; })[0]; return n + (t && t.input_schema ? ' (' + Object.keys(t.input_schema.properties || {}).join(', ') + ')' : ''); }).join(' · ');
-    return [T('hospitable', 'Lectura directa de Hospitable y de las fichas (solo leer): ' + datos + '.', { herramienta: { type: 'string', enum: CUATRO_L_HOSPITABLE_ }, entrada: { type: 'object', description: 'Los datos que pide esa lectura' } }, ['herramienta', 'entrada']),
-    ].concat(pest, [
+    var hz = [T('hospitable', 'Lectura directa de Hospitable y de las fichas (solo leer): ' + datos + '.', { herramienta: { type: 'string', enum: CUATRO_L_HOSPITABLE_ }, entrada: { type: 'object', description: 'Los datos que pide esa lectura' } }, ['herramienta', 'entrada'])];
+    /* Decisión 057: preparar el bloqueo del calendario de un edificio; solo con el sí de Juan se bloquea (bloqueocal.js). */
+    if (!(ped && ped.prueba)) hz.push(T('bloquear_calendario', 'Preparas el bloqueo del calendario de Hospitable de un edificio: el Hub cuenta las noches libres y se lo deja a Juan como propuesta; solo con su sí se bloquea. Nunca toca lo reservado.',
+      { edificio: s('El edificio, ej. Monaco'), desde: s('YYYY-MM-DD, hoy o después'), motivo: s('Por qué, en una frase (ej. transición de venta)') }, ['edificio', 'desde', 'motivo']));
+    return hz.concat(pest, [
       T('safari', 'Respaldo: una tarea para el Safari de Juan, en el iPad o el iPhone (Departamento de Navegación), solo si tu pestaña dice que ninguna app de Alma está abierta: duermes hasta que termine.', { tarea: s('Qué hacer en la página, con el sitio y lo que hay que traer'), nota: s('Nota de descanso: qué harás con el resultado') }, ['tarea', 'nota']),
       T('llegue_al_pago', 'Llegaste a la página de pago: te detienes (Aprobar pago). Juan paga en su aparato.', { que: s('Qué se paga'), sitio: s('El sitio, ej. booking.com'), monto: { type: 'number' }, moneda: s('USD, GTQ, EUR…'), nota: s('Qué harás si Juan paga') }, ['que', 'sitio', 'monto', 'nota']),
       entregar, trabado]);
@@ -525,6 +530,14 @@ function cuatroLAccion_(e, ahora, rol, nombre, inp, pedidoId) {
       if (CUATRO_L_HOSPITABLE_.indexOf(String(inp.herramienta || '')) < 0) return { ok: false, seguir: true, error: 'Solo lectura: ' + CUATRO_L_HOSPITABLE_.join(', ') + '.' };
       return { r: { ok: true }, afuera: { tipo: 'hospitable' } };
     }
+    if (como === 'navegador' && nombre === 'bloquear_calendario') {   // Decisión 057: solo prepara; la propuesta la hace cuatroLAfuera_
+      if (!ped || ped.prueba) return { ok: false, seguir: true, error: 'Este pedido no bloquea calendarios.' };
+      var hoyB = Utilities.formatDate(new Date(ahora), CFG.TZ, 'yyyy-MM-dd'), desdeB = String(inp.desde || '');
+      if (String(inp.edificio || '').trim().length < 3) return { ok: false, seguir: true, error: 'Falta el edificio (ej. Monaco).' };
+      if (String(inp.motivo || '').trim().length < 5) return { ok: false, seguir: true, error: 'Falta el motivo, en una frase.' };
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(desdeB) || desdeB < hoyB) return { ok: false, seguir: true, error: 'desde: YYYY-MM-DD, hoy (' + hoyB + ') o después.' };
+      return { r: { ok: true }, afuera: { tipo: 'bloqueo', pedido: pedidoId } };
+    }
     if (como === 'navegador' && nombre === 'safari') {
       var s = cuatroSecreto_(inp.tarea); if (s) return { ok: false, seguir: true, error: s };
       return { r: { ok: true }, afuera: { tipo: 'safari' } };
@@ -555,6 +568,19 @@ function cuatroLAfuera_(adm, rol, af, inp) {
     var ctx = { hechas: [], _cfg: null, cfg: function () { if (!this._cfg) this._cfg = epiSnap_(false); return this._cfg; } }, out;
     try { out = agEjecutar_(adm, String(inp.herramienta), inp.entrada && typeof inp.entrada === 'object' ? inp.entrada : {}, ctx); } catch (e) { out = { ok: false, error: String(e).slice(0, 200) }; }
     return { r: { ok: true, datos: cuatroLDatos_(out, 3000) } };
+  }
+  if (af.tipo === 'bloqueo') {   // Decisión 057: cuenta las noches libres y deja UNA propuesta por edificio para el sí de Juan
+    var edB = String(inp.edificio || '').trim(), nB = function (x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim(); };
+    var ya = []; try { ya = agFilas_(hojaAgP_(), AGP_CAB_).filter(function (p) { var en = {}; try { en = JSON.parse(p.entrada || '{}'); } catch (e) {} return p.estado === 'pendiente' && p.herramienta === 'bloquear_calendario' && nB(en.edificio) === nB(edB); }); } catch (e) {}
+    if (ya.length) return { r: { ok: true, via: 'propuesta', que: 'Ya hay una propuesta pendiente para ' + edB + ': ' + ya[0].titulo + '. No la repitas; entrega eso.' } };
+    var pr; try { pr = bcalPreparar_(edB, String(inp.desde || '')); } catch (e) { pr = { ok: false, error: String(e).slice(0, 200) }; }
+    if (!pr || !pr.ok) return { r: { ok: false, error: (pr && pr.error) || 'No pude leer el calendario.' } };
+    if (!pr.total) return { r: { ok: true, que: 'No hay noches libres que bloquear.', datos: cuatroLDatos_(pr, 1500) } };
+    var tit = 'Bloquear ' + pr.total + ' noches libres en ' + pr.propiedades.length + ' apartamentos de ' + edB + ' (desde ' + pr.desde + ')', pidB = '';
+    var lista = pr.propiedades.map(function (p) { return p.nombre + ': ' + p.noches + (p.error ? ' (' + p.error + ')' : ''); }).join(' · ');
+    try { pidB = agGuardar_(hojaAgP_(), AGP_CAB_, { id: 'agp' + Date.now() + 'c4b', tarea: af.pedido, agente: 'Los 4 Fantásticos', creado: new Date().toISOString(), titulo: tit, porque: cuatroCorta_(String(inp.motivo || '') + ' · ' + lista, 600), herramienta: 'bloquear_calendario', entrada: { edificio: edB, desde: pr.desde, motivo: String(inp.motivo || '') }, estado: 'pendiente' }).id; } catch (e) { console.error('cuatroLAfuera_ bloqueo: ' + e); }
+    var trB = cuatroLTrabajo_(), nb = trB.nec[af.pedido] || {}; nb.propuestas = (Number(nb.propuestas) || 0) + (pidB ? 1 : 0); trB.nec[af.pedido] = nb; cuatroLTrabajoGuardar_(trB);
+    return { r: { ok: !!pidB, via: 'propuesta', que: pidB ? 'Quedó para el sí de Juan: ' + tit + '. Entrega eso; no lo repitas.' : 'No pude guardar la propuesta.', datos: cuatroLDatos_(pr, 1500) } };
   }
   if (af.tipo === 'pestana') {
     var ps = sesHerramienta_(rol, inp, { parte: af.parte || '', aparato: af.aparato || '' });   // carriles: el paso va al aparato de su parte

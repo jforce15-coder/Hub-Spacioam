@@ -726,6 +726,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
   if (typeof estadoFrenoEnvio_ === 'function') { var frenoE = estadoFrenoEnvio_(adm, nombre, inp, ctx); if (frenoE) return frenoE; }
   var hoy = Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM-dd'), n = function (x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); };
   switch (nombre) {
+    case 'bloquear_calendario': return bcalEjecutar_(adm, inp, ctx);   // solo por propuesta aprobada (Decisión 057, bloqueocal.js); no está en las herramientas de Alma
     case 'buscar_reservas': {
       if (AG_MS_) AG_MS_.br_n = (AG_MS_.br_n || 0) + 1;   // cuántas veces la pidió este turno (voz_traza br_n)
       var brRep = typeof vozBrRepetida_ === 'function' ? vozBrRepetida_(inp) : null; if (brRep) return brRep;   // en voz, la misma búsqueda del mismo turno: el resultado de hace un momento

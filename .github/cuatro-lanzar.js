@@ -326,6 +326,36 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   ok(/case 'cuatro_contexto': return json_\(cuatroLContextoPoner_\(body\)\);/.test(cod), 'el robot tiene cuatro_contexto (solo con su llave)');
 }
 
+/* ── 6b. Bloqueo de calendario (Decisión 057; pedido pc1797192138474): el Navegador solo PREPARA; nada se escribe sin el sí ── */
+{
+  const c = caja(), x = c._x, puts = [];
+  vm.runInContext(leer('calprops.js'), c, { filename: 'calprops.js' });
+  vm.runInContext(leer('bloqueocal.js'), c, { filename: 'bloqueocal.js' });
+  c.s_ = v => (v == null || typeof v === 'object') ? '' : String(v);
+  c.calpCatalogo_ = () => [{ id: 'p1', nombre: 'Z10 - Monaco - D4' }, { id: 'p2', nombre: 'Z10 - Brunelo - 1203' }];
+  c.hosp_ = (metodo, ruta) => { if (metodo !== 'get') { puts.push(ruta); return { code: 200, json: {} }; } const m = ruta.match(/start_date=([\d-]+)&end_date=([\d-]+)/), d = [];
+    for (let f = m[1]; f <= m[2]; f = new Date(Date.parse(f + 'T12:00:00Z') + 864e5).toISOString().slice(0, 10)) d.push({ date: f, status: { available: true } }); return { code: 200, json: { data: { days: d } } }; };
+  c.agFilas_ = () => x.propuestas.map(p => Object.assign({}, p, { entrada: JSON.stringify(p.entrada) }));
+  const OBJ = 'Bloquear el calendario de Mónaco por la transición de venta', HOY = new Date().toISOString().slice(0, 10);
+  c.cuatroLanzarPedido_(PRINCIPAL, OBJ, 'chat');
+  c.cuatroCon_(c.CUATRO_PROP_, (e, ahora) => c.cuatroAsignar_(e, ahora, 'navegador', OBJ));
+  const P = { paso: 'Preparar el bloqueo del calendario de Mónaco', porque: 'Bloquear el calendario de Mónaco por la venta', progreso: 30 };
+  ok(c.cuatroLHerramientas_('navegador', {}, []).some(h => h.name === 'bloquear_calendario') && !c.cuatroLHerramientas_('navegador', { prueba: 1 }, []).some(h => h.name === 'bloquear_calendario'), 'el Navegador tiene bloquear_calendario (no en la prueba real)');
+  ok(!c.cuatroLHerramientas_('buscador', null).some(h => h.name === 'bloquear_calendario') && !c.cuatroLHerramientas_('coordinador', null).some(h => h.name === 'bloquear_calendario'), 'el Buscador y el Coordinador no la tienen');
+  const v0 = c.cuatroLUsar_(PRINCIPAL, 'navegador', 'bloquear_calendario', Object.assign({ edificio: 'Mónaco', desde: '2020-01-01', motivo: 'Transición de venta' }, P), 0, 0);
+  ok(v0.r.ok === false && x.propuestas.length === 0, 'desde en el pasado se niega');
+  const b1 = c.cuatroLUsar_(PRINCIPAL, 'navegador', 'bloquear_calendario', Object.assign({ edificio: 'Mónaco', desde: HOY, motivo: 'Transición de venta' }, P), 0, 0);
+  const pr = x.propuestas[0] || {};
+  ok(b1.r.ok && b1.r.via === 'propuesta' && puts.length === 0 && x.propuestas.length === 1 && pr.herramienta === 'bloquear_calendario' && pr.estado === 'pendiente' && /Bloquear 730 noches libres en 1 apartamentos de Mónaco/.test(pr.titulo) && pr.entrada.edificio === 'Mónaco', 'el Navegador no hace ningún PUT: deja UNA propuesta bloquear_calendario con cuántas noches y apartamentos');
+  const b2 = c.cuatroLUsar_(PRINCIPAL, 'navegador', 'bloquear_calendario', Object.assign({ edificio: 'Monaco', desde: HOY, motivo: 'Transición de venta' }, P), 0, 0);
+  ok(b2.r.ok && x.propuestas.length === 1 && /Ya hay una propuesta pendiente/.test(b2.r.que) && puts.length === 0, 'una segunda igual (Monaco sin tilde) no crea otra');
+  const cp = caja();
+  cp.cuatroLanzarPedido_(PRINCIPAL, OBJ, 'chat');
+  cp.cuatroCon_(cp.CUATRO_PROP_, (e, ahora) => { e.pedidos[0].prueba = 1; return cp.cuatroAsignar_(e, ahora, 'navegador', OBJ); });
+  const bp = cp.cuatroLUsar_(PRINCIPAL, 'navegador', 'bloquear_calendario', Object.assign({ edificio: 'Mónaco', desde: HOY, motivo: 'Transición de venta' }, P), 0, 0);
+  ok(bp.r.ok === false && cp._x.propuestas.length === 0, 'un pedido de prueba no bloquea calendarios');
+}
+
 /* ── 8. Estático ── */
 {
   const codigo = SRC.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');

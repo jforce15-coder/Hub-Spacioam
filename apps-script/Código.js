@@ -6366,6 +6366,7 @@ function dsBotApi_(body) {
       case 'proyectos_listar': return json_(regListarRobot_(body));   // Registro de proyectos: los de Claudio de la app y los de las sesiones (registro.js)
       case 'proyecto_upsert': return json_(regUpsert_(body));
       case 'esfera_estado': case 'esfera_seco': return json_(esferaRobot_(body));   // La esfera de encargo en seco: leer (lo real y el simulacro) o un paso del simulacro (ESFERA_SECO sobre CUATRO_SECO); nada se lanza ni se gasta (esfera.js)
+      case 'calendario_bloqueo_seco': return json_(bcalPreparar_(String(body.edificio || ''), String(body.desde || '')));   // Bloqueo de calendario en seco: solo lee cuántas noches libres se bloquearían por apartamento (bloqueocal.js); desde vacío = hoy
       case 'cuatro_estado': case 'cuatro_seco': return json_(cuatroRobot_(body));   // Los 4 Fantásticos en seco: leer o un paso del simulacro (CUATRO_SECO); nada se lanza ni se gasta (cuatro.js)
       case 'sesiones_estado': case 'sesiones_probar': return json_(sesionesRobot_(body));   // Sesiones de los 4: el estado y la bitácora, o un paso de verdad en la pestaña de un rol (sin agente; con tarea, espera su lugar en la cola del carril) (sesiones.js)
       case 'cuatro_contexto': return json_(cuatroLContextoPoner_(body));   // Los 4 Fantásticos: contexto privado para un pedido en curso { pedido, texto } o { pedido, borrar: true }; se guarda en propiedades del script, nunca en el repo, y entra al encargo de todos sus agentes (cuatrolanzar.js)

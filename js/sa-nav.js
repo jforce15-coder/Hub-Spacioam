@@ -8573,7 +8573,7 @@
 /* ── Versión nueva sin cerrar la app (Juan, 4-dic-2026: «estoy viendo una versión anterior de Pendientes, notificaciones
    y pruebas») ── La app de Alma deja la página abierta por días: tirar hacia abajo solo refresca los datos y la página
    se recargaba solo si iOS la cerraba, así que Pendientes, los avisos y Pruebas seguían con el código del día en que se
-   abrió. Ahora, al volver a la página (60 s o más fuera, como mucho cada 10 min) y al tirar hacia abajo (sa-tirar.js),
+   abrió. Ahora, al volver a la página (20 s o más fuera, como mucho cada 3 min; vigía de 13-dic, abajo) y al tirar hacia abajo (sa-tirar.js),
    se pide la página al servidor y se compara con la cargada: los ?v= de sus scripts y el código que va dentro de la
    página (los <script> sin src). El tamaño no sirve: Cloudflare le agrega bytes a la página cargada y no a la pedida. Si cambió, se recarga, pero nunca en una llamada, con la voz, con un audio sonando o con algo escrito sin
    mandar: espera a que se desocupe. Si después de recargar sigue «distinta», no vuelve a intentar (nada de bucles).
@@ -8583,7 +8583,13 @@
    recarga si tocaste la pantalla hace menos de 20 s (estás usándola), el Hub solo se deja recargar en el bento
    (index.html · SAOcupada) y la página guarda en su dirección la conversación abierta, así la recarga vuelve a ella.
    Y para no gastar memoria al volver (el Hub pesa más de 1 MB): solo se arma el documento del servidor para comparar
-   cuando su huella cambió desde la última vez que se miró. */
+   cuando su huella cambió desde la última vez que se miró.
+   Vigía 13-dic-2026 (Juan: «estamos haciendo muchos cambios y ninguno lo veo aplicado»; Los 4 en la barra, #1620): la caja
+   negra mostró el inicio de su aparato cargado 2 min antes de que se publicara el cambio, y nada lo volvía a revisar: la
+   página se queda a la vista (el iPad en casa nunca se esconde), volver antes de 60 s no contaba y entre una revisión y
+   otra pasaban 10 min. Ahora: al volver tras 20 s fuera, al volver de la memoria del navegador (pageshow) y, a la vista,
+   cada 4 min (un solo temporizador que no corre escondido); como mucho una pregunta cada 3 min. La recarga sigue
+   esperando a que la página esté libre (lo de arriba). Lo revisa .github/version-nueva.js. */
 (function (w, d) {
   if (w.SAVersion || !w.fetch || !w.DOMParser || location.hostname !== "hub.spacioam.com") return;
   var CLAVE = "sa_version_recargada", fuera = 0, ultima = 0, mirando = null, pendiente = "", reloj = 0, igual = "", toque = 0;
@@ -8621,7 +8627,7 @@
   /* Pide la página al servidor; si es otra, recarga en cuanto se pueda. Devuelve una promesa con true si hay versión nueva. */
   function revisar(ya) {
     if (mirando) return mirando;
-    if (!ya && Date.now() - ultima < 600000) return Promise.resolve(false);
+    if (!ya && Date.now() - ultima < 180000) return Promise.resolve(false);   // como mucho cada 3 min
     ultima = Date.now();
     mirando = w.fetch(location.href.split("#")[0], { cache: "no-store", credentials: "same-origin" })
       .then(function (r) { return r.ok ? r.text() : ""; })
@@ -8634,11 +8640,17 @@
       }, function () { mirando = null; return false; });
     return mirando;
   }
+  /* a la vista, cada 4 min: un solo temporizador, que se vuelve a armar solo si la página se ve (escondida no corre) */
+  var vigia = 0;
+  function vigilar() { clearTimeout(vigia); vigia = setTimeout(function () { if (d.visibilityState === "visible") { revisar(); vigilar(); } }, 240000); }
   d.addEventListener("visibilitychange", function () {
-    if (d.visibilityState === "hidden") { fuera = Date.now(); return; }
-    if (fuera && Date.now() - fuera >= 60000) revisar();
+    if (d.visibilityState === "hidden") { fuera = Date.now(); clearTimeout(vigia); return; }
+    vigilar();
+    if (fuera && Date.now() - fuera >= 20000) revisar();
     if (pendiente) intentar();
   });
+  if (w.addEventListener) w.addEventListener("pageshow", function (e) { if (e && e.persisted) revisar(true); });   // volvió de la memoria del navegador (bfcache)
+  vigilar();
   w.SAVersion = { revisar: revisar, ocupado: ocupado, distinta: distinta };
 })(window, document);
 /* EL MENÚ ÚNICO (Juan, 11-dic-2026, banco «Menú único y cielo por hora», T6 de specs/2026-12-11-menu-unico: «Creo que

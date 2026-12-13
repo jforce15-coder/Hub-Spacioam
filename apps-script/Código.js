@@ -1788,7 +1788,8 @@ function conocimiento_(propiedad) {
     .filter(r => !/^parqueo/i.test(s_(r.tema).trim()))   // el parqueo ya viene resuelto en la ficha
     .filter(r => aplicaA_(r.aplica_a, propiedad))
     .map(r => '## ' + s_(r.tema).trim() + '\n' + s_(r.contenido).trim()).join('\n\n').slice(0, 8000)
-    + (function () { try { const m = memoriaTexto_(propiedad); return m ? '\n\n' + m : ''; } catch (e) { return ''; } })();
+    + (function () { try { const m = memoriaTexto_(propiedad); return m ? '\n\n' + m : ''; } catch (e) { return ''; } })()
+    + (function () { try { const a = typeof amenBloque_ === 'function' ? amenBloque_(propiedad) : ''; return a ? '\n\n' + a : ''; } catch (e) { return ''; } })();   // piscina cerrada, elevador en mantenimiento… (amenidades.js)
 }
 
 function buscarReserva_(codigo) {
@@ -6373,6 +6374,11 @@ function dsBotApi_(body) {
       case 'qa_retenidos': { const shL = hoja_(CFG.TAB_LOG), nL = shL.getLastRow(), cab = LOG_HEADERS; const iA = cab.indexOf('accion'), iN = cab.indexOf('nivel'), iF = cab.indexOf('fecha'), iP = cab.indexOf('propiedad'); return json_({ ok: true, filas: nL < 2 ? [] : shL.getRange(Math.max(2, nL - 400), 1, Math.min(401, nL - 1), cab.length).getValues().filter(v => /RETENIDO|QA/.test(String(v[iA]))).slice(-15).map(v => ({ fecha: v[iF], propiedad: v[iP], nivel: v[iN], accion: String(v[iA]).slice(0, 300) })) }); }   // diagnóstico del control de calidad (sin textos de huéspedes)
       case 'voz_unir_pruebas': return json_(vozUnirPruebas_());   // una vez: las llamadas de prueba sin número pasan a la conversación del admin principal
       case 'mejora_reemplazar': return json_(mejoraReemplazar_(String(body.buscar || ''), String(body.nuevo || '')));
+      case 'promesas_ver': return json_(promesasVer_(body));   // conteo de promesas por estado y tipo; con conv, sus filas (promesadueno.js)
+      case 'promesas_escalar': return json_(Object.assign({ ok: true }, promesasEscalar_({ forzar: true }) || {}));   // la pasada que sube las vencidas a Juan y gestiona (promesadueno.js)
+      case 'presupuesto_ver': return json_(presupuestoVer_());   // límites y usos del presupuesto de Alma (presupuestoalma.js)
+      case 'amenidades_ver': return json_(amenVer_(String(body.edificio || '')));   // cierres de amenidades de un edificio (amenidades.js)
+      case 'amenidad_poner': return json_(amenPoner_({ edificio: body.edificio, amenidad: body.amenidad, estado: body.estado, desde: body.desde, hasta: body.hasta, fuente: body.fuente, nota: body.nota, quien: 'robot' }));
       case 'promesas_limpiar': return json_(promesasLimpiar_({ simular: body.simular !== false, hasta: Date.now() + 240000 }));   // { simular: true|false } → cuántas promesas vivas por clase, antes y después, y por qué motivo se cierran (sin textos ni nombres; promesas.js)
       case 'early_estado': { const shE = hojaEarly_(), nE = shE.getLastRow(); return json_({ ok: true, filas: nE < 2 ? [] : shE.getRange(Math.max(2, nE - 14), 1, Math.min(15, nE - 1), EARLY_CAB_.length).getValues().map(v => ({ propiedad: v[5], checkin: v[6], estado: v[10], resultado: v[11] })) }); }
       case 'contacto_cancelar': return json_(contactoCancelar_(String(body.tel || '')));

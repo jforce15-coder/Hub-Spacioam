@@ -12,7 +12,7 @@
        alcanza, por SU PESTAÑA DE AGENTE en la app de Alma (herramienta pestana, sesiones.js; specs/2026-12-12-sesiones-de-los-4):
        un paso a la vez y duerme con su nota (espera «pagina» con la ref del paso) hasta que la app devuelve el resultado.
        El Buscador también tiene la suya; el Revisor solo mira en la suya. El Departamento de Navegación (navegacion.js:
-       el Safari del iPad) queda de respaldo, cuando ninguna app de Alma está abierta.
+       el Safari del iPad o del iPhone, el que esté conectado) queda de respaldo, cuando ninguna app de Alma está abierta.
 
    Cómo corre (disparadores cortos, sin bucles largos):
      · Al llegar un pedido (chat de Alma: herramienta los_4; o la prueba real del robot), cuatroLanzarPedido_ lo deja en el
@@ -174,7 +174,7 @@ function cuatroLHerramientas_(rol, ped, base) {
     var datos = CUATRO_L_HOSPITABLE_.map(function (n) { var t = (base || []).filter(function (x) { return x && x.name === n; })[0]; return n + (t && t.input_schema ? ' (' + Object.keys(t.input_schema.properties || {}).join(', ') + ')' : ''); }).join(' · ');
     return [T('hospitable', 'Lectura directa de Hospitable y de las fichas (solo leer): ' + datos + '.', { herramienta: { type: 'string', enum: CUATRO_L_HOSPITABLE_ }, entrada: { type: 'object', description: 'Los datos que pide esa lectura' } }, ['herramienta', 'entrada']),
     ].concat(pest, [
-      T('safari', 'Respaldo: una tarea para el Safari del iPad (Departamento de Navegación), solo si tu pestaña dice que ninguna app de Alma está abierta: duermes hasta que termine.', { tarea: s('Qué hacer en la página, con el sitio y lo que hay que traer'), nota: s('Nota de descanso: qué harás con el resultado') }, ['tarea', 'nota']),
+      T('safari', 'Respaldo: una tarea para el Safari de Juan, en el iPad o el iPhone (Departamento de Navegación), solo si tu pestaña dice que ninguna app de Alma está abierta: duermes hasta que termine.', { tarea: s('Qué hacer en la página, con el sitio y lo que hay que traer'), nota: s('Nota de descanso: qué harás con el resultado') }, ['tarea', 'nota']),
       T('llegue_al_pago', 'Llegaste a la página de pago: te detienes (Aprobar pago). Juan paga en su aparato.', { que: s('Qué se paga'), sitio: s('El sitio, ej. booking.com'), monto: { type: 'number' }, moneda: s('USD, GTQ, EUR…'), nota: s('Qué harás si Juan paga') }, ['que', 'sitio', 'monto', 'nota']),
       entregar, trabado]);
   }

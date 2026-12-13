@@ -52,7 +52,7 @@ var SES_CADA_ACTIVO_S_ = 3, SES_CADA_QUIETO_S_ = 20;
 /* «Te toca a ti» con el Navegador esperando el Safari (Juan, 13-dic-2026: se quedó dormido esperando el respaldo y Juan no
    sabía qué hacer): pasado este tiempo la app muestra el aviso con «Listo, sigue». */
 var SES_SAFARI_AVISO_MS_ = 90000;
-var SES_MOTIVOS_ = { clave: 'Inicia sesión en', codigo: 'Escribe el código de', tarjeta: 'Escribe la tarjeta en', captcha: 'Demuestra que eres humano en', pago: 'Aprobar pago en' };
+var SES_MOTIVOS_ = { clave: 'Inicia sesión en', codigo: 'Escribe el código de', tarjeta: 'Escribe la tarjeta en', captcha: 'Demuestra que eres humano en', pago: 'Aprueba el pago en', acceso: 'Da el permiso en' };   // las frases del modo enfoque (alma-app EnfoqueReglas)
 var SES_ROLES_ = ['coordinador', 'buscador', 'navegador', 'revisor'];
 
 /* ── Lo puro (lo prueba .github/sesiones.js sin red) ── */

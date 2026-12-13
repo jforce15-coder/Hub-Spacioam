@@ -1,0 +1,19 @@
+{
+  "kit": "construir",
+  "nombre": "navegador-enfoque",
+  "abierto": "2026-12-13",
+  "fase": "converger",
+  "hechas": {
+    "recibir": "2026-12-13",
+    "especificar": "2026-12-13",
+    "aclarar": "2026-12-13",
+    "planear": "2026-12-13",
+    "tareas": "2026-12-13",
+    "construir": "2026-12-13"
+  },
+  "veredicto": null,
+  "prs": [
+    "jforce15-coder/alma-app#312"
+  ],
+  "registro": "pjmxl8194r456"
+}

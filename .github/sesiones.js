@@ -32,7 +32,7 @@ function caja() {
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] == null ? null : props[k], setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: k => { delete props[k]; } }) },
     CacheService: { getScriptCache: () => ({ get: k => cache[k] == null ? null : cache[k], put: (k, v) => { cache[k] = String(v); } }) },
     conCandado_: fn => fn(),
-    hojaCrear_: (n, cab) => { const f = hojas[n] = hojas[n] || [cab]; return { getLastRow: () => f.length, getRange: (r, c, nr) => ({ setValues: v => { v.forEach((y, i) => { f[r - 1 + i] = y; }); }, getValues: () => f.slice(r - 1, r - 1 + nr) }) }; },
+    hojaCrear_: (n, cab) => { const f = hojas[n] = hojas[n] || [cab]; return { getLastRow: () => f.length, getLastColumn: () => f[0].length, getRange: (r, c, nr) => ({ setValue: v => { f[r - 1][c - 1] = v; }, setValues: v => { v.forEach((y, i) => { f[r - 1 + i] = y; }); }, getValues: () => f.slice(r - 1, r - 1 + nr) }) }; },
     adminPorEmail_: () => PRINCIPAL, esAdminPrincipal_: a => !!(a && a.principal), vozWebAdmin_: () => null, agPrincipal_: () => PRINCIPAL,
     ScriptApp: { getProjectTriggers: () => [], deleteTrigger: () => {}, newTrigger: fn => ({ timeBased: () => ({ after: ms => ({ create: () => { x.disparadores.push({ fn, ms }); } }) }) }) },
     claudeTools_: (m, sys, msgs, tools) => { x.llamadas.push({ tools: tools.map(t => t.name), encargo: JSON.parse(msgs[0].content) }); const p = x.guion.shift(); return p ? p() : null; },
@@ -516,6 +516,33 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   corre({ accion: 'abrir', url: 'https://www.example.com/hosting/listings/7654321/photos' });
   ok(!corre({ accion: 'tocar', numero: 5 }).datos.confirmado, 'y en otro anuncio no');
   c.Date = RealDate;
+}
+
+/* 14. Mejora de navegación (13-dic-2026): la bitácora trae el id del paso; un paso viejo (10 min sin entregar) no corre;
+   descargar no se re-entrega antes de su tope en la app; un error de solo espacios llega legible y sin motivo. */
+{
+  const c = caja(), t = 1797400000000, lat = { ipad: { ts: t + 601000, seguro: true } };
+  const paso = (acc, d) => c.sesValidarPaso_('navegador', acc, d || {}).paso;
+  let s = c.sesNuevo_();
+  const e1 = c.sesEncolar_(s, t, 'navegador', paso('leer'), null, 'ipad');
+  ok(e1.ok && /^ps/.test(e1.pid), 'sesEncolar_ devuelve el id interno del paso (pid) para la bitácora');
+  ok(c.sesEntregar_(s, 'ipad', t + 601000).length === 0, 'un paso sin entregar con más de 10 min no se entrega');
+  ok(!c.sesOcupado_(s, t + 601000) && c.sesOcupado_(s), 'un paso viejo no deja a la app latiendo rápido');
+  const v = c.sesVencidos_(s, lat, t + 601000);
+  ok(v.length === 1 && /10 min/.test(v[0].error) && v[0].id === e1.pid && !s.roles.navegador.pasos.length, 'sesVencidos_ saca el paso viejo con su error y su id');
+  s = c.sesNuevo_();
+  const e2 = c.sesEncolar_(s, t, 'navegador', paso('descargar', { url: 'https://www.example.com/a.pdf' }), null, 'ipad');
+  c.sesEntregar_(s, 'ipad', t + 1000);
+  ok(c.sesEntregar_(s, 'ipad', t + 101000).length === 0, 'descargar no se re-entrega a los 100 s (la app le da 190 s)');
+  const re = c.sesEntregar_(s, 'ipad', t + 231000);
+  ok(re.length === 1 && re[0].reentrega === true, 'a los 230 s sí se re-entrega, marcado como reentrega');
+  const r = c.sesResultado_(s, 'ipad', { id: e2.pid, ok: false, error: '   ' }, t + 232000);
+  ok(r.ok && r.dato.error && /no dijo por qué/.test(r.dato.error) && r.fila.resultado === 'error: sin motivo de la app', 'un error de solo espacios llega legible y la fila dice sin motivo');
+  ok(r.fila.id === e2.pid, 'la fila del resultado trae el id del paso');
+  s = c.sesNuevo_();
+  const e3 = c.sesEncolar_(s, t, 'navegador', paso('leer'), 'ref-x', 'ipad'), sac = [];
+  ok(c.sesCancelar_(s, 'ref-x', sac) && sac.length === 1 && sac[0].id === e3.pid && sac[0].paso === 'leer', 'sesCancelar_ junta lo que saca (para su fila «cancelado»)');
+  ok(c.SES_CAB_[c.SES_CAB_.length - 1] === 'id', 'la columna id va al final de la bitácora (las filas viejas siguen leyéndose)');
 }
 
 if (fallo) { console.log('Sesiones de los 4: hay que arreglar lo de arriba.'); process.exit(1); }

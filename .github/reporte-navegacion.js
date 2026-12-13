@@ -48,4 +48,15 @@ ok(ctx.rnvSubequipo_('mejora', 'Arma el reporte de ayer con lo que frenó a Los 
 ok(ctx.rnvSubequipo_('mejora', 'Hazme el reporte de las llamadas de la semana') === 'mejora_llamadas', '7 · el reporte de llamadas va a Mejora de llamadas');
 ok(ctx.rnvSubequipo_('mejora', 'Que gastemos menos en minutos de voz de las llamadas') === 'mejora', '7 · un pedido de ahorro se queda en mejora');
 ok(ctx.rnvSubequipo_('operaciones', 'navegación') === 'operaciones', '7 · otros agentes no cambian');
+/* 8 · Con el id del paso (13-dic-2026): un paso cancelado no corre la cola; la re-entrega y el resultado tarde se cuentan */
+const G = (ts, tipo, paso, resultado, id) => Object.assign(F(ts, 'navegador', 'iphone', tipo, paso, resultado), { id });
+m = ctx.rnvAnalizar_([
+  G(0, 'paso', 'abrir airbnb.com', 'en cola', 'a'), G(5, 'cancelado', 'abrir airbnb.com', 'al apagar o cancelar', 'a'),
+  G(10000, 'paso', 'abrir airbnb.com', 'en cola', 'b'), G(10003, 'entregado', 'abrir airbnb.com', '', 'b'), G(10095, 'reentregado', 'abrir airbnb.com', '', 'b'),
+  G(10100, 'resultado', 'abrir airbnb.com', 'ok', 'b'), G(10101, 'tarde', '', 'el paso ya no estaba', 'z')]);
+ok(!m.frenos.some(f => f.segundos >= 10000), '8 · el paso cancelado no deja un freno de horas');
+ok(m.reentregas === 1 && m.cancelados === 1 && m.tarde === 1, '8 · reentregas, cancelados y tarde se cuentan');
+ok(m.espera_entrega_s.mediana === 3 && m.pasos === 2 && m.resultados === 1, '8 · la espera se mide por id (3 s)');
+m = ctx.rnvAnalizar_([G(0, 'paso', 'tocar #4', 'en cola', 'c'), G(1, 'entregado', 'tocar #4', '', 'c'), G(3, 'resultado', 'tocar #4', 'error:', 'c')]);
+ok(m.sin_motivo === 1 && m.errores_top[0].que === 'tocar · sin motivo de la app', '8 · «error:» vacío cuenta como sin motivo');
 process.exit(fallo);

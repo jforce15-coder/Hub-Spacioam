@@ -12,6 +12,7 @@ Que Los 4 terminen sus tareas en las pestañas de la app (iPad, iPhone y Safari 
 - Permisos que se volvieron a pedir porque el sí venció (pide_otra_vez) y cuánto esperó la respuesta de Juan.
 - Reintentos: el mismo paso 3 veces seguidas.
 - Errores que más se repiten y en qué sitio.
+- Reentregas, cancelados y tarde: frenos que no eran de la página (desde el 13-dic la bitácora trae el id de cada paso).
 
 ## Pasos de cada ronda
 1. Lee la bitácora de ayer (hoja ALMA_SESIONES: solo sitio, paso y resultado corto) y la compara con el día anterior. Sin navegación, termina sin gastar ni avisar.

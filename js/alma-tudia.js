@@ -2,14 +2,14 @@
    En la llamada del teléfono, cuando Alma no habla de nada en concreto, el reposo (apps-script/tarjetaturno.js) trae el día
    armado en t.dia (apps-script/tudia.js) y aquí se pinta en el lugar del tablero bento:
      · A · la fecha, «Necesita tu sí», «Llegan» y «Salen» como píldoras (una sola vez), la línea del día con su riel de
-       horas, «Lo siguiente» en una tarjeta grande con su GIF de la emoción (o la foto, o un degradado limpio) y las otras dos
-       en renglones. Las píldoras, el riel y «Ver todo» crecen EN SU LUGAR al tocarlos y empujan lo de abajo.
+       horas, «Lo siguiente» en una tarjeta grande con la foto o el degradado limpio de su emoción (nunca un GIF grande,
+       Decisión 055) y las otras dos en renglones; arriba, las Sugerencias de Alma «¿Hablamos de…?». Las píldoras, el riel y «Ver todo» crecen EN SU LUGAR al tocarlos y empujan lo de abajo.
      · B · tocar un EVENTO abre su hoja desde abajo: la ruta en el mapa de Google, a qué hora salir, cuánto tarda, cómo vas,
        y «Cómo llegar», «Avísame 10 min antes» y «Abrir calendario». Sin lugar: «¿Te ayudo a llegar?» pregunta cómo vas y a
        dónde, y ofrece guardarlo para el evento que se repite (Lugares guardados, apps-script/lugares.js).
    El trayecto se calcula desde donde está el teléfono solo si ya dio permiso (o al tocar «Usar mi ubicación»).
    Nada se guarda en el teléfono: ni el día ni las direcciones (no pasa por la copia de la última vez). Todo texto entra con textContent.
-   API: AlmaTuDia.es(t) · AlmaTuDia.pintar(t, { hacer }) → el <section class="tvb td"> · AlmaTuDia.cerrar() */
+   API: AlmaTuDia.es(t) · AlmaTuDia.pintar(t, { hacer, sugerencias }) → el <section class="tvb td"> · AlmaTuDia.cerrar() */
 (function (w) {
   "use strict";
   var d = w.document;
@@ -24,7 +24,7 @@
     ".td>*{opacity:0;transform:translateY(12px);transition:opacity .32s ease,transform .5s var(--ease,cubic-bezier(.22,.61,.36,1));transition-delay:calc(var(--i,0)*45ms)}",
     ".tvb.on.td>*{opacity:1;transform:none}",
     ".td-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:0 4px;color:#fff;text-shadow:0 1px 8px rgba(40,30,25,.22)}",
-    ".td-h b{font:400 clamp(30px,9vw,36px)/1 Valky,'Cormorant Garamond',Georgia,serif;letter-spacing:-.01em}",
+    ".td-h b{font:400 clamp(34px,10vw,42px)/1 Valky,'Cormorant Garamond',Georgia,serif;letter-spacing:-.01em}",
     ".td-h span{font:500 11px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;opacity:.92;white-space:nowrap}",
     ".td-chips{display:flex;gap:8px;flex-wrap:wrap}",
     ".td-chip{display:inline-flex;align-items:center;gap:7px;min-height:44px;border:0;border-radius:999px;padding:6px 14px 6px 7px;background:rgba(255,255,255,.88);color:#3E3F3F;font:500 12.5px Montserrat,system-ui,sans-serif;box-shadow:0 12px 30px -18px rgba(40,30,25,.5);cursor:pointer;-webkit-tap-highlight-color:transparent}",
@@ -89,10 +89,10 @@
     ".td-row .t{flex:1;min-width:0}",
     ".td-row .t small{font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#6F6867}",
     ".td-row .t b{display:block;font:500 14.5px/1.25 Montserrat,system-ui,sans-serif;margin:3px 0 2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}",
-    ".td-row .t span{font:500 12px Montserrat,system-ui,sans-serif;color:#6F6867}",
+    ".td-row .t span{font:500 13.5px Montserrat,system-ui,sans-serif;color:#6F6867}",
     ".td-row .c{flex:none;align-self:flex-start;margin-top:6px;font:700 12px Montserrat,system-ui,sans-serif;font-variant-numeric:tabular-nums;color:#B54D36;background:#FDEFEB;padding:6px 10px;border-radius:999px;white-space:nowrap}",
-    ".td-libre{background:rgba(255,255,255,.88);border-radius:20px;padding:16px 18px;font:500 13px Montserrat,system-ui,sans-serif;color:#3E3F3F}",
-    ".td-libre b{display:block;font:400 24px/1.1 Valky,Georgia,serif;margin-bottom:4px}",
+    ".td-libre{background:rgba(255,255,255,.88);border-radius:20px;padding:16px 18px;font:500 15px Montserrat,system-ui,sans-serif;color:#3E3F3F}",
+    ".td-libre b{display:block;font:400 26px/1.1 Valky,Georgia,serif;margin-bottom:4px}",
     /* Bento real en el teléfono (Juan, 4-dic-2026): 2 columnas; lo siguiente (la tarjeta del GIF) y la celda del GIF de
        Alma (.tvb-gif, js/alma-bento.js) siempre en 1 columna, nunca la fila completa; los renglones, en la otra. */
     "@media (max-width:699px){",
@@ -102,7 +102,7 @@
     ".td>.td-big{min-height:236px}",
     ".td>.td-big .tx{padding:0 12px 58px 14px}",
     ".td>.td-big .cnt{top:auto;right:auto;left:12px;bottom:14px}",
-    ".td>.td-big .tx b{font-size:22px}",
+    ".td>.td-big .tx b{font-size:24px}",
     ".td>.tvb-gif{min-height:200px}",
     ".td>.td-row,.td>.td-luego{grid-column:span 1}",
     ".td>.td-row{position:relative;flex-direction:column;align-items:stretch;gap:8px;min-height:0}",
@@ -178,12 +178,13 @@
     if (m < 60) return "en " + m + " min";
     var h = Math.round(m / 60); return h < 24 ? "en " + h + " h" : "mañana";
   }
-  /* La imagen de un evento: la foto real, el GIF revisado de su emoción o el degradado limpio de su color. */
+  /* La imagen de un evento: la foto real o el degradado limpio de su emoción; nunca un GIF grande (Juan, 12-dic-2026;
+     Decisión 055 (docs/decisiones/055-pantalla-editorial-llamada.md)). */
   function visual(ev, cls, chip) {
     var v = el("div", "td-emo " + (cls || "")); v.setAttribute("data-emo", ev.emocion || "tranquilidad"); v.setAttribute("aria-hidden", "true");
-    var src = seguro(ev.foto) || seguro(ev.gif && ev.gif.url);
+    var src = seguro(ev.foto);
     if (src) { var i = el("img"); i.alt = ""; i.decoding = "async"; i.referrerPolicy = "strict-origin-when-cross-origin"; i.onerror = function () { if (i.parentNode) i.parentNode.removeChild(i); }; i.src = src; v.appendChild(i); if (ev.foto) v.classList.add("foto"); }
-    if (chip !== false && !ev.foto) v.appendChild(el("span", "td-gchip", (ev.gif ? "GIF · " : "") + (NOMBRE_EMO[ev.emocion] || "")));   // la foto real va sin etiqueta
+    if (chip !== false && !ev.foto) v.appendChild(el("span", "td-gchip", NOMBRE_EMO[ev.emocion] || ""));   // la foto real va sin etiqueta
     return v;
   }
   function linea(ev) {
@@ -279,6 +280,7 @@
     sec.setAttribute("role", "group"); sec.setAttribute("aria-label", "Tu día de un vistazo");
     var cab = el("header", "td-h"); cab.appendChild(el("b", "", dia.fecha || "Hoy"));
     cab.appendChild(el("span", "", dia.agenda ? (dia.cosas ? dia.cosas + (dia.cosas === 1 ? " cosa hoy" : " cosas hoy") : "día libre") : "Tu día")); pon(cab);
+    if (o.sugerencias) pon(o.sugerencias);   // las Sugerencias de Alma (Decisión 055): las pinta el inicio, aquí solo van arriba
     /* Necesita tu sí, Llegan y Salen: una sola vez, como píldoras que crecen en su lugar. */
     var chips = el("div", "td-chips"), paneles = [];
     if (dia.si) { var bs = chip("si", dia.si.n, dia.si.n === 1 ? "necesita tu sí" : "necesitan tu sí", "td-p-si"), ps = crece("td-p-si"); ps.firstChild.appendChild(listaSi(dia.si)); bs.onclick = function (e) { e.stopPropagation(); toque(); abrirEnSitio(sec, bs, ps); }; chips.appendChild(bs); paneles.push(ps); }

@@ -7,18 +7,24 @@
    aparece la nube; cuando no hay procesos activos, desaparece … no me gustan los bordes negros … tal vez estilo clay …
    o es la nube o es el GIF cuadrado que tenemos, no los dos al mismo tiempo … si Alma se mueve por alguna animación, la
    nube desaparece; cuando vuelve a estar en el centro, vuelve a aparecer con un fade suave.»
+   v4 (Juan, 12-dic-2026): «está demasiado lejos de Alma. Tiene que seguir a Alma y tiene que estar cerca … más
+   translúcido, con el estilo liquid glass que tenemos ahora para los botones de navegación»: pegada a la roca y de vidrio
+   líquido.
+   Decisión 056 (docs/decisiones/056-nube-pegada-a-alma-vidrio.md)
    Esta revisión, sin navegador y en segundos:
    1. js/alma-piensa.js pone la nube en g.capa (nunca en el body), su regla .ap-nubecita no lleva position:fixed ni z-index
       y al tocarla abre la lista.
    2. alma/inicio.html le da #pob-nube; #pob-nube está vacía en el HTML, la física (AlmaFisica.iniciar) no la nombra y su
       z-index queda encima de la escena de la roca (CAPA.base + 10 de js/sa-nav.js) y debajo de CAPA.tope.
    3. Los dibujos de adentro son propios (SVG en el archivo, nada de imágenes ni direcciones de fuera); con reducir
-      movimiento se apagan (solo el texto, quieta). Arcilla: sin borde oscuro, con sus filtros de luz y sombra.
-   4. nubeLugar, con dobles: en el iPhone y en el iPad va a la izquierda, debajo de la Carpeta (y de su riel), sin tapar
-      botones, la hora ni el saludo, sin tocar la roca ni cruzar la órbita, dentro de la pantalla; la cola va hacia la roca.
+      movimiento se apagan (solo el texto, quieta). Vidrio líquido: los tokens --vid-* (un solo backdrop-filter recortado con
+      nubeRecorte), sin borde oscuro (solo la orilla de luz --vid-luz), con su respaldo sin vidrio y con reducir transparencia.
+   4. nubeLugar, con dobles: en el iPhone y en el iPad va pegada a la roca (a 50 px o menos; en el iPhone, arriba de ella),
+      sin tapar botones, la hora ni el saludo, sin tocar la roca, dentro de la pantalla; si un lado está tapado, busca otro
+      cerca; la cola va hacia la roca.
    5. Solo con pedidos EN CURSO (nubeEnCurso de alma/inicio.html, con dobles): los terminados, los que se van y los archivos
       no cuentan; sin ninguno, la nube se va.
-   6. La roca de paseo (nubeRocaQuieta y nube() con una página de mentira y un reloj): con la siesta, una escena, un viaje o
+   6. La roca de paseo (y la roca que se corre poco: la nube la sigue el mismo trecho) (nubeRocaQuieta y nube() con una página de mentira y un reloj): con la siesta, una escena, un viaje o
       la roca lejos de su lugar, la nube se va al instante (.fuera); de vuelta, espera NUBE.calma_s y reaparece.
    7. O la nube o el GIF: la ventana del GIF (js/alma-bento.js, lugar()) no sale mientras AlmaPiensa.nubePresente(); una sola
       regla, sin otra bandera.
@@ -68,8 +74,11 @@ else {
   if (n < 5) mal('js/alma-piensa.js, DIBUJOS: Juan pidió varios dibujitos (mariposa, bombillo…); hay ' + n + '.');
 }
 const reglasNube = (piensa.match(/"\.ap-nubecita[^"]*"/g) || []).join('\n');
-if (/stroke:(?!none)/.test(reglasNube.replace(/\.ap-nubecita \.dib[^"]*|\.ap-nubecita \.(?:m-a|m-v|b-luz|e|c|a-v|g1|g2)[^"]*/g, ''))) mal('js/alma-piensa.js: la nube de arcilla no lleva borde (Juan, 8-dic-2026: «no me gustan los bordes negros»): stroke:none en .forma .cuerpo y .cola.');
-if (!/\.ap-nubecita \.forma \.cuerpo>\*,\.ap-nubecita \.forma \.cola>\*\{fill:url\(#ap-arcilla-g\);stroke:none\}/.test(piensa) || !/filtro\("ap-arcilla", \[/.test(piensa) || !/filter:url\(#ap-arcilla\)/.test(piensa)) mal('js/alma-piensa.js: la nube es de arcilla: relleno con su degradado (#ap-arcilla-g), sin borde y con el filtro de luz y sombra (#ap-arcilla).');
+if (/stroke:(?!none|var\(--vid-luz)/.test(reglasNube.replace(/\.ap-nubecita \.dib[^"]*|\.ap-nubecita \.(?:m-a|m-v|b-luz|e|c|a-v|g1|g2)[^"]*/g, ''))) mal('js/alma-piensa.js: la nube no lleva borde oscuro (Juan, 8-dic-2026: «no me gustan los bordes negros»): solo la orilla de luz del vidrio (stroke:var(--vid-luz…)).');
+if (!/"\.ap-nubecita \.vidrio\{[^"]*background:var\(--vid-barra[^"]*backdrop-filter:var\(--vid-filtro/.test(piensa)) mal('js/alma-piensa.js: la nube es de vidrio líquido, como los botones de navegación (Juan, 12-dic-2026): .ap-nubecita .vidrio con background:var(--vid-barra…) y backdrop-filter:var(--vid-filtro…).');
+if (!/@supports not \(\(backdrop-filter:blur\(1px\)\) or \(-webkit-backdrop-filter:blur\(1px\)\)\)\{\.ap-nubecita \.vidrio\{/.test(piensa)) mal('js/alma-piensa.js: sin backdrop-filter la nube lleva un fondo claro que se lea (@supports not (…){.ap-nubecita .vidrio{…}}).');
+if (!/@media \(prefers-reduced-transparency:reduce\)\{\.ap-nubecita \.vidrio\{/.test(piensa)) mal('js/alma-piensa.js: con reducir transparencia la nube es opaca (@media (prefers-reduced-transparency:reduce){.ap-nubecita .vidrio{…}}).');
+if (!/style\.clipPath = [^;]*nubeRecorte\(/.test(fn)) mal('js/alma-piensa.js, nube(): el vidrio se recorta con la forma de la nube y su cola (style.clipPath … nubeRecorte(…)).');
 if (!/\.ap-nubecita\.on\.fuera\{opacity:0;pointer-events:none;transition:opacity var\(--ap-n-sale/.test(piensa)) mal('js/alma-piensa.js: con la roca fuera de su lugar la nube se va rápido y no se toca (.ap-nubecita.on.fuera{opacity:0;pointer-events:none;transition:opacity var(--ap-n-sale…)}).');
 if (!/@media \(prefers-reduced-motion:reduce\)\{\.ap-nubecita \.dib\{display:none\}[^"]*\.ap-nubecita \.flota\{animation:none\}/.test(piensa)) mal('js/alma-piensa.js: con reducir movimiento la nube muestra solo el texto y no flota (.ap-nubecita .dib{display:none} … .ap-nubecita .flota{animation:none}).');
 
@@ -82,12 +91,8 @@ const AP = caja.window.AlmaPiensa;
 const W0 = 144, H0 = 76;
 const toca = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
 const tocaRoca = (c, g) => { const nx = Math.max(c.left, Math.min(g.cx, c.right)), ny = Math.max(c.top, Math.min(g.cy, c.bottom)); return Math.hypot(nx - g.cx, ny - g.cy) < g.r; };
-/* el cuerpo de la nube (su elipse, sin las puntas de la caja) ¿cruza la órbita lejana? */
-const cruzaOrbita = (c, g) => {
-  const ex = (c.right - c.left) / 2 - 6, ey = (c.bottom - c.top) / 2 - 6, mx = (c.left + c.right) / 2, my = (c.top + c.bottom) / 2;
-  for (let i = 0; i < 72; i++) { const a = i * Math.PI / 36, x = mx + ex * Math.cos(a), y = my + ey * Math.sin(a); if (((x - g.cx) / g.rx) ** 2 + ((y - g.cy) / g.R) ** 2 < 1) return true; }
-  return false;
-};
+/* qué tan lejos queda la nube de la roca: del punto más cercano de su caja al borde de la roca (Juan: «tiene que estar cerca») */
+const lejos = (c, g) => { const nx = Math.max(c.left, Math.min(g.cx, c.right)), ny = Math.max(c.top, Math.min(g.cy, c.bottom)); return Math.hypot(nx - g.cx, ny - g.cy) - g.r; };
 if (!AP || typeof AP.nubeLugar !== 'function') mal('js/alma-piensa.js: AlmaPiensa.nubeLugar no existe (la prueba lo necesita).');
 else {
   const hora = (W) => ({ left: W / 2 - 143, top: 64, right: W / 2 + 143, bottom: 95 });   // «3:45 p. m. Martes 8 de diciembre» (#tb-hora)
@@ -99,18 +104,18 @@ else {
     { nom: 'iPad 820 × 1180', g: { cx: 410, cy: 496, r: 133, R: 193, rx: 193, W: 820, H: 1180, carpeta: { left: 38, top: 497, right: 83, bottom: 541, width: 45, height: 44 } }, riel: true,
       ev: [hora(820), { left: 28, top: 487, right: 92, bottom: 551 }, { left: 38, top: 497, right: 83, bottom: 541 }, { left: 764, top: 14, right: 805, bottom: 54 }] },
     { nom: 'Sin Carpeta a la vista', g: { cx: 196, cy: 355, r: 127, R: 183, rx: 174, W: 390, H: 844, carpeta: null }, sinCarpeta: true,
-      ev: [hora(390), { left: 334, top: 14, right: 374, bottom: 54 }] }
+      ev: [hora(390), { left: 334, top: 14, right: 374, bottom: 54 }] },
+    { nom: 'Con la hora tapando arriba a la izquierda', g: { cx: 196, cy: 355, r: 127, R: 183, rx: 174, W: 390, H: 844, carpeta: { left: 16, top: 13, right: 56, bottom: 53, width: 40, height: 40 } }, otroLado: true,
+      ev: [{ left: 0, top: 60, right: 200, bottom: 230 }, { left: 16, top: 13, right: 56, bottom: 53 }, { left: 334, top: 14, right: 374, bottom: 54 }] }
   ];
   for (const c of casos) {
     const l = AP.nubeLugar(c.g, W0, H0, c.ev), k = l && l.caja, cp = c.g.carpeta;
     if (!k) { mal(c.nom + ': nubeLugar no devolvió su caja.'); continue; }
     if (k.left < 0 || k.top < 0 || k.right > c.g.W || k.bottom > c.g.H) mal(c.nom + ': la nube se sale de la pantalla ' + JSON.stringify(k) + '.');
-    if ((k.left + k.right) / 2 >= c.g.W / 2 || k.left > 40) mal(c.nom + ': la nube va al lado izquierdo, pegada al margen (Juan: «al lado izquierdo debajo de las carpetas») ' + JSON.stringify(k) + '.');
-    if (cp && (k.top < cp.bottom || Math.abs(k.left - cp.left) > 12)) mal(c.nom + ': la nube va justo debajo de la Carpeta ' + JSON.stringify(cp) + ' (caja ' + JSON.stringify(k) + ').');
-    if (cp && k.top - cp.bottom > (c.riel ? 30 : 60)) mal(c.nom + ': la nube quedó lejos de la Carpeta (' + (k.top - cp.bottom) + ' px).');
+    if (lejos(k, c.g) > 50) mal(c.nom + ': la nube quedó lejos de la roca (' + Math.round(lejos(k, c.g)) + ' px; Juan, 12-dic-2026: «tiene que estar cerca»; máximo 50) ' + JSON.stringify(k) + '.');
+    if (c.g.W < 600 && !c.otroLado && k.bottom > c.g.cy) mal(c.nom + ': en el iPhone la nube va arriba de la roca (arriba a la izquierda de su cabeza) ' + JSON.stringify(k) + '.');
     c.ev.forEach((e) => { if (toca(k, e)) mal(c.nom + ': la nube tapa un botón o un texto ' + JSON.stringify(e) + ' (caja ' + JSON.stringify(k) + ').'); });
     if (tocaRoca(k, c.g)) mal(c.nom + ': la nube toca la roca ' + JSON.stringify(k) + '.');
-    if (cruzaOrbita(k, c.g)) mal(c.nom + ': el cuerpo de la nube cruza la órbita lejana ' + JSON.stringify(k) + '.');
     const cola = l.cola || [];
     if (cola.length !== 3) { mal(c.nom + ': la cola son tres burbujitas.'); continue; }
     const d = (p) => Math.hypot(k.left + p[0] - c.g.cx, k.top + p[1] - c.g.cy);
@@ -118,6 +123,8 @@ else {
     if (!(d(cola[0]) > d(cola[1]) && d(cola[1]) > d(cola[2]))) mal(c.nom + ': la cola apunta hacia la roca (cada burbujita más cerca).');
     if (d(cola[2]) - cola[2][2] < c.g.r) mal(c.nom + ': la cola no se mete en la roca.');
   }
+  if (typeof AP.nubeRecorte !== 'function') mal('js/alma-piensa.js: falta AlmaPiensa.nubeRecorte (el recorte del vidrio).');
+  else { const rc = AP.nubeRecorte([[100, 60, 6], [108, 66, 4.4], [114, 70, 3]]); if (typeof rc !== 'string' || (rc.match(/Z/g) || []).length !== 4) mal('js/alma-piensa.js, nubeRecorte: la nube y sus tres burbujitas (4 subtrayectos cerrados con Z); dio ' + JSON.stringify(rc).slice(0, 80) + '.'); }
   ['nubeRitmo', 'nubeVer', 'nubeEstilo', 'nubeRocaQuieta', 'nubePresente'].forEach((k) => { if (typeof AP[k] !== 'function') mal('js/alma-piensa.js: falta AlmaPiensa.' + k + ' (la usan el banco de prueba, el inicio o esta revisión).'); });
 }
 
@@ -141,10 +148,10 @@ function pagina() {
   const html = { hasAttribute: (k) => k in attrs, getAttribute: (k) => (k in attrs ? attrs[k] : null), setAttribute: (k, v) => { attrs[k] = String(v); }, removeAttribute: (k) => { delete attrs[k]; } };
   const nodo = (tag) => {
     const cl = new Set(), at = {}, hijos = {};
-    const e = { tagName: String(tag).toUpperCase(), parentNode: null, style: { setProperty() {}, transform: '' }, offsetWidth: 144, textContent: '', id: '', type: '',
+    const e = { tagName: String(tag).toUpperCase(), parentNode: null, style: { setProperty() {}, transform: '', clipPath: '' }, offsetWidth: 144, textContent: '', id: '', type: '',
       classList: { add: (...a) => a.forEach((x) => cl.add(x)), remove: (...a) => a.forEach((x) => cl.delete(x)), contains: (x) => cl.has(x), toggle: (x, v) => { const on = v === undefined ? !cl.has(x) : !!v; if (on) cl.add(x); else cl.delete(x); return on; } },
       setAttribute: (k, v) => { at[k] = String(v); }, removeAttribute: (k) => { delete at[k]; }, getAttribute: (k) => (k in at ? at[k] : null),
-      querySelector: (q) => hijos[q] || (hijos[q] = nodo('circle')), appendChild: (h) => { h.parentNode = e; return h; } };
+      querySelector: (q) => hijos[q] || (hijos[q] = nodo('circle')), querySelectorAll: (q) => [e.querySelector(q)], appendChild: (h) => { h.parentNode = e; return h; } };
     Object.defineProperty(e, 'className', { set: (v) => { cl.clear(); String(v).split(/\s+/).filter(Boolean).forEach((x) => cl.add(x)); }, get: () => [...cl].join(' ') });
     Object.defineProperty(e, 'innerHTML', { set: () => {}, get: () => '' });
     return e;
@@ -182,7 +189,13 @@ if (PG && PG.AP && typeof PG.AP.nubeRocaQuieta === 'function') {
   else {
     const c = n.classList;
     if (!c.contains('on') || c.contains('fuera')) mal('nube(): con la roca en su lugar la nube se ve (on, sin fuera).');
-    if (!caja2 || caja2.left > 40) mal('nube(): devuelve su caja, a la izquierda: ' + JSON.stringify(caja2));
+    if (!caja2 || lejos(caja2, roca) > 50) mal('nube(): devuelve su caja, cerca de la roca (50 px o menos): ' + JSON.stringify(caja2));
+    else {
+      const c3 = A2.nube(Object.assign({}, roca, { cx: 206, vis: { x: 206, y: 355, d: 254 } }), 2);
+      if (!c3 || Math.abs(c3.left - caja2.left - 10) > .5 || Math.abs(c3.top - caja2.top) > .5) mal('nube(): la roca se corrió 10 px y la nube no la siguió el mismo trecho (Juan: «tiene que seguir a Alma»): ' + JSON.stringify(caja2) + ' → ' + JSON.stringify(c3));
+      if (!/^path\("M/.test(n.querySelector('.vidrio').style.clipPath)) mal('nube(): el vidrio no quedó recortado con la forma de la nube (style.clipPath = path(…)).');
+      A2.nube(en(casa), 2);
+    }
     if (!A2.nubePresente()) mal('nubePresente(): con la nube a la vista dice que sí (la ventana del GIF se aparta).');
     html.setAttribute('data-siesta', ''); paso(16); A2.nube(en({ x: 150, y: 300, d: 200 }), 2);
     if (!c.contains('fuera')) mal('nube(): la roca salió de su lugar (siesta) y la nube no se fue al instante (.fuera).');
@@ -207,4 +220,4 @@ if (/ap-nubecita/.test(bento)) mal('js/alma-bento.js: no mires la nube por su cl
 if (!/gifCabe: function \(\) \{ return !!\(capaRaiz\(\) && \(celdaGif\(\) \|\| lugar\(\)\)/.test(bento)) mal('js/alma-bento.js: gifCabe usa lugar() (así la broma también respeta a la nube); si cambió, actualiza esta revisión.');
 
 if (fallas.length) { fallas.forEach((f) => console.log('::error::' + f)); console.log('✗ La nube «Escucha lo que pienso»: ' + fallas.length + ' falla(s).'); process.exit(1); }
-console.log('✓ La nube «Escucha lo que pienso»: en su capa (se toca y abre la lista), de arcilla, a la izquierda debajo de la Carpeta sin tapar nada, solo con pedidos en curso, se va con la roca de paseo y vuelve, y o la nube o el GIF.');
+console.log('✓ La nube «Escucha lo que pienso»: en su capa (se toca y abre la lista), de vidrio líquido, pegada a la roca (la sigue) sin tapar nada, solo con pedidos en curso, se va con la roca de paseo y vuelve, y o la nube o el GIF.');

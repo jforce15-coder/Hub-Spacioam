@@ -2,7 +2,7 @@
    dobles: sin Google, Hospitable ni ElevenLabs.
    1. Cada turno de Alma tiene tarjeta: reserva (el nombre del huésped), apartamento («el 1104»), edificio («Brunelo»),
       el tema (dinero, agenda, pendientes, clima…) y, en charla sin dato, el reposo útil (o se queda lo que ya estaba).
-   2. Siempre 1 imagen (foto real, GIF del tema o el degradado de la marca) y ningún cuadro vacío.
+   2. Siempre 1 imagen (foto real o la portada de la marca; nunca un GIF grande) y ningún cuadro vacío.
    3. Nunca teléfonos, correos ni códigos de acceso en la tarjeta.
    4. Lo de la secretaria manda (25 s); lo mismo dos veces no se vuelve a armar; el panel de Claudio no se tapa.
    5. Solo un administrador, y en su llamada.
@@ -97,7 +97,7 @@ const limpio = (t) => { const s = JSON.stringify(t); return !/\b\d{4}[-\s]?\d{4}
   r = t2.X.vozTurnoApi_(J, { conv_id: 'conv-1', alma: 'Hola Juan, aquí estoy, dime qué necesitas.' });
   ok(r.tarjeta && r.tarjeta.clase === 'reposo' && r.por === 'reposo', '1 · charla sin dato y nada en pantalla: el reposo útil');
   const rep = r.tarjeta, ks = rep.cuadros.map((c) => c.id);
-  ok(imagen(rep) && ks.indexOf('agenda') >= 0 && ks.indexOf('si') >= 0 && ks.indexOf('hoy') >= 0, '1 · el reposo trae Tu agenda, Necesita tu sí, hoy en Spacio AM y el GIF');
+  ok(imagen(rep) && ks.indexOf('agenda') >= 0 && ks.indexOf('si') >= 0 && ks.indexOf('hoy') >= 0, '1 · el reposo trae Tu agenda, Necesita tu sí, hoy en Spacio AM y su imagen');
   ok(rep.cuadros.filter((c) => /necesita tu s/i.test(c.k || '')).length === 1, '1 · «Necesita tu sí» sale UNA sola vez en el reposo (Tu día, 27-nov-2026)');
   ok(rep.dia && rep.dia.ok && rep.dia.principal && rep.dia.si && rep.dia.si.n === 2 && rep.dia.hoy && rep.dia.hoy.llegan.length === 1, '1 · el reposo del principal trae el día armado (dia) para la pantalla de Tu día');
   ok(!/giphy/.test(rep.cuadros[0].fondo || ''), '2 · el reposo no cae al catálogo de temas: sin GIF revisado de la emoción, la foto o el degradado (nunca un GIF de temporada)');
@@ -105,7 +105,16 @@ const limpio = (t) => { const s = JSON.stringify(t); return !/\b\d{4}[-\s]?\d{4}
   const din = X.ttTarjetaTema_(t2.JUAN, X.TT_TEMAS_.filter((x) => x.k === 'dinero')[0], 'Van US$ 1,250 en gastos y 3 noches cobradas al 15 %.', '');
   const cif = din.cuadros.filter((c) => c.tipo === 'cifras')[0];
   ok(cif && cif.items.length >= 3 && cif.items.some((x) => /1,250/.test(x.v)), '1 · el tema dinero pone las cifras grandes que Alma dijo');
-  ok(din.cuadros[0].tipo === 'foto' && /giphy/.test(din.cuadros[0].fondo), '2 · el tema lleva su GIF del tema');
+  ok(din.cuadros[0].tipo === 'foto' && !/giphy/.test(din.cuadros[0].fondo || '') && din.cuadros[0].portada === 'Dinero', '2 · el tema lleva su portada, nunca un GIF grande (Decisión 055)');
+  const din2 = X.ttTarjetaTema_(t2.JUAN, X.TT_TEMAS_.filter((x) => x.k === 'dinero')[0], 'Van US$ 1,250 en gastos este mes. Faltan dos pagos por aprobar hoy.', '¿cuánto gastamos este mes?');
+  const bu = din2.cuadros.filter((c) => c.tipo === 'burbujas')[0];
+  ok(bu && bu.items.some((x) => x.de === 'yo') && bu.items.some((x) => x.de === 'alma'), '2 · la charla del tema va en burbujas: lo de Juan y lo de Alma (Decisión 055)');
+  ok(!din2.cuadros.some((c) => /^(Lo que te dije|Me pediste)$/.test(c.k || '')), '2 · ya no salen «Lo que te dije» ni «Me pediste» en lista');
+  const sg = rep.cuadros.filter((c) => c.tipo === 'sugerencias')[0];
+  ok(sg && sg.items.length >= 2 && sg.items.length <= 4 && sg.items.every((x) => x.t && x.decir), '1 · sin tema claro, el reposo trae de 2 a 4 Sugerencias de Alma, cada una con su frase');
+  ok(sg && sg.items[0].icono === 'si' && !/5555|@/.test(JSON.stringify(sg)), '3 · la primera es lo que espera tu sí, y ninguna lleva teléfonos ni correos');
+  const sgNada = X.ttSugerencias_(null);
+  ok(sgNada.items.length === 2 && sgNada.items[0].icono === 'claudio', '1 · sin datos del día, las sugerencias de relleno (Claudio y el clima)');
 }
 /* 2 · sin GIF en el catálogo: el degradado de la marca, nunca vacío */
 { const { X } = caja(); X.PropertiesService.getScriptProperties().setProperty('GIF_TEMAS', '{}');

@@ -8,10 +8,12 @@
    Ahora, por pirámide y en código (sin otra llamada a la IA, sin tocar el prompt):
      1. Habla de una reserva, un huésped, un apartamento o un edificio → su tablero bento (tarjeta.js, el de siempre).
      2. Otro tema (dinero, agenda, vuelos, clima, pendientes, limpieza, mantenimiento, un lugar) → la tarjeta del tema con
-        lo que Alma ya dijo (cifras grandes y una lista corta) y su GIF del tema; la agenda y los pendientes, con sus datos.
+        lo que Alma ya dijo (cifras grandes y la charla en burbujas) y su portada (el nombre del tema en grande sobre el
+        degradado; nunca un GIF grande: Juan, 12-dic-2026, Decisión 055 (docs/decisiones/055-pantalla-editorial-llamada.md));
+        la agenda y los pendientes, con sus datos.
      3. Charla sin dato → se queda lo que ya está en pantalla; si no hay nada, la tarjeta de reposo útil (Tu agenda,
-        Necesita tu sí) con el GIF del reposo.
-   Siempre al menos 1 imagen (la foto real, o el GIF del tema, o el degradado de la marca) y nunca un cuadro vacío; nunca
+        Necesita tu sí) con su portada y las sugerencias de temas que Alma le puede proponer.
+   Siempre al menos 1 imagen (la foto real o la portada de la marca) y nunca un cuadro vacío; nunca
    teléfonos, correos ni códigos (tdTxt_). Solo administradores (la sesión del Hub); nunca huéspedes ni WhatsApp.
    De dónde llega cada turno (lo que Alma acaba de decir y lo último de Juan):
      · la app nueva lo pide en cada respuesta de Alma (acción vozTurno), con ElevenLabs y con la voz local;
@@ -23,7 +25,7 @@
    Robot voz_tarjetas: cuántos turnos tuvieron tarjeta y de qué tipo (tt_stats, 6 h). Check: .github/tarjeta-turno.js. */
 
 var TT_SECRE_MS_ = 25000, TT_REPOSO_SEG_ = 180, TT_ULT_SEG_ = 900, TT_STATS_SEG_ = 21600, TT_MIN_PALABRAS_ = 3;
-/* Los temas, del más concreto al más general. gif: el tema del catálogo GIF_TEMAS (gif.js). */
+/* Los temas, del más concreto al más general. gif: el tema del catálogo GIF_TEMAS (gif.js); la tarjeta ya no lo usa (Decisión 055). */
 var TT_TEMAS_ = [
   { k: 'agenda', eti: 'Tu agenda', gif: 'reposo', re: /\b(agenda|calendario|reuni[oó]n|cita|evento|junta|llamada con)\b/i },
   { k: 'pendientes', eti: 'Pendientes', gif: 'datos', re: /\b(pendientes?|centro de (?:mando|control)|necesita tu s[ií]|por aprobar|tareas?|promesas?)\b/i },
@@ -100,17 +102,10 @@ function ttTema_(texto) {
   });
   return mejor;
 }
-/* Un GIF del catálogo para el tema (siempre el mismo para el mismo texto; varía de un turno a otro). '' si no hay. */
-function ttGif_(tema, semilla) {
-  var g = {}; try { g = gifTemasLeer_(); } catch (e) {}
-  var l = gifTemaLimpio_(g[tema]); if (!l.length) l = gifTemaLimpio_(g.datos).concat(gifTemaLimpio_(g.reposo));
-  if (!l.length) return null;
-  return l[parseInt(ttHash_(semilla), 36) % l.length];
-}
-/* La imagen del tablero: el GIF del tema o, sin GIF, el degradado de la marca (nunca un cuadro vacío). */
+/* La imagen del tablero: la portada (el nombre del tema en grande sobre el degradado de la marca). Nunca un GIF grande
+   (Juan, 12-dic-2026: «evitar GIFs grandes irrelevantes»). Decisión 055 (docs/decisiones/055-pantalla-editorial-llamada.md). */
 function ttImagen_(tema, semilla, chip) {
-  var g = ttGif_(tema, semilla);
-  return { id: 'imagen', tipo: 'foto', tam: 'alto', prioridad: 1, fondo: g ? g.url : '', alt: g ? (g.alt || '') : '', iniciales: 'AM', chip: chip || '', tono: 'info', gif: g ? 1 : 0 };
+  return { id: 'imagen', tipo: 'foto', tam: 'alto', prioridad: 1, fondo: '', alt: '', iniciales: 'AM', chip: '', portada: chip || '', tono: 'info', gif: 0 };
 }
 /* Las cifras que Alma dijo: dinero, horas, noches, personas, porcentajes. Máximo 4, sin códigos ni teléfonos. */
 function ttCifras_(texto) {
@@ -131,6 +126,29 @@ function ttRenglones_(texto) {
     .map(function (s) { return tdTxt_(s.replace(/^[-•\d.)\s]+/, ''), 90); })
     .filter(function (s) { return ttPalabras_(s) >= 3 && !/^(listo|vale|claro|perfecto|entendido|de acuerdo|dime|¿algo más|¿quieres|¿te|¿en qué)/i.test(s); })
     .slice(0, 4);
+}
+/* La charla en burbujas: lo último de Juan (a la derecha) y lo que dijo Alma (a la izquierda). Decisión 055. */
+function ttBurbujas_(alma, yo) {
+  var items = [], lo = tdTxt_(yo, 160);
+  if (lo && ttPalabras_(lo) >= 3) items.push({ de: 'yo', quien: 'Tú', texto: lo });
+  ttRenglones_(alma).slice(0, 3).forEach(function (r) { items.push({ de: 'alma', quien: 'Alma', texto: r }); });
+  return items.length ? { id: 'charla', tipo: 'burbujas', tam: 'ancho', prioridad: 2.5, k: 'La charla', items: items } : null;
+}
+/* Las Sugerencias de Alma (sin tema claro, en el reposo): hasta 4 tarjetas «¿Hablamos de…?» con datos que ya hay (sin IA).
+   Al tocar una, el inicio le dice «decir» a Alma en la llamada. Nunca nombres de huéspedes, teléfonos ni montos. Decisión 055. */
+function ttSugerencias_(d) {
+  var items = [], usados = {};
+  var mete = function (x) { if (items.length >= 4 || usados[x.icono]) return; usados[x.icono] = 1; items.push(x); };
+  if (d && d.si && d.si.n > 0) mete({ t: 'Lo que espera tu sí', d: d.si.n + (d.si.n === 1 ? ' cosa' : ' cosas'), decir: '¿Qué está esperando mi sí?', icono: 'si' });
+  var sig = d && d.proximas && d.proximas[0];
+  if (sig && sig.t) mete({ t: tdTxt_(sig.t, 40), d: sig.h || 'Lo siguiente', decir: 'Ayúdame a prepararme para ' + tdTxt_(sig.t, 60), icono: 'agenda' });
+  var ll = (d && d.hoy && d.hoy.llegan) || [], sa = (d && d.hoy && d.hoy.salen) || [];
+  if (ll.length) mete({ t: 'Las llegadas de hoy', d: ll.length + (ll.length === 1 ? ' llega' : ' llegan'), decir: 'Cuéntame de las llegadas de hoy', icono: 'llegan' });
+  if (sa.length) mete({ t: 'Las salidas de hoy', d: sa.length + (sa.length === 1 ? ' sale' : ' salen'), decir: '¿Cómo van las salidas de hoy?', icono: 'salen' });
+  [{ t: 'Cómo va Claudio', d: 'Tus pedidos', decir: '¿En qué está Claudio?', icono: 'claudio' },
+    { t: 'El clima de hoy', d: 'Valencia y Guatemala', decir: '¿Cómo está el clima hoy?', icono: 'clima' }]
+    .forEach(function (x) { if (items.length < 2) mete(x); });
+  return { id: 'sugerencias', tipo: 'sugerencias', tam: 'ancho', prioridad: 1.5, k: '¿Hablamos de…?', items: items };
 }
 /* La agenda (Calendario de Juan, vidahoy.js; solo el principal): lo que queda de hoy y lo de mañana. */
 function ttAgenda_(adm) {
@@ -168,9 +186,8 @@ function ttTarjetaTema_(adm, tema, alma, yo) {
   if (cif.length >= 2) cuadros.push({ id: 'cifras', tipo: 'cifras', tam: 'ancho', prioridad: 2, items: cif });
   else if (cif.length === 1) cuadros.push(tdNumero_('cifra', cif[0].k, cif[0].v, cif[0].d, '', 2));
   var ren = ttRenglones_(alma);
-  if (ren.length) cuadros.push(tdLista_('dijo', 'Lo que te dije', ren.map(function (r) { return { t: '', v: r, d: '' }; }), '', 3));
-  var lo = tvTxt_(yo, 120);
-  if (lo && ttPalabras_(lo) >= 3) cuadros.push({ id: 'pediste', tipo: 'texto', tam: 'm', prioridad: 4, k: 'Me pediste', texto: tdTxt_(lo, 120) });
+  var bu = ttBurbujas_(alma, yo);
+  if (bu) cuadros.push(bu);
   var t = tdTablero_('tema_' + tema.k, { titulo: titulo, etiqueta: tema.eti, cuadros: cuadros, sub: ren[0] || '', resumen: 'lo de ' + tema.eti.toLowerCase(),
     datos: cif.map(function (c) { return c.k + ': ' + c.v; }), detalle: ren });
   if (t) { t.clave = 'tema:' + tema.k + ':' + tdHash_({ c: cif, r: ren }); t.eti = 'Alma te muestra'; }
@@ -178,12 +195,10 @@ function ttTarjetaTema_(adm, tema, alma, yo) {
 }
 /* La tarjeta de reposo útil (charla sin dato y nada en pantalla): Tu día de un vistazo (tudia.js, Juan 27-nov-2026). Lleva
    el día armado en t.dia (lo pinta js/alma-tudia.js en el teléfono) y, para el iPad y la app de antes, los cuadros de
-   siempre: la imagen (la foto o el GIF de la emoción de lo siguiente; sin ellos, el degradado de la marca, nunca un GIF de
-   temporada ni del catálogo de temas), Tu agenda, Necesita tu sí UNA vez (tdTablero_ no deja repetir un título) y Hoy. */
+   siempre: la imagen (la foto de lo siguiente o su portada; nunca un GIF grande, Decisión 055), Tu agenda, Necesita tu sí UNA vez (tdTablero_ no deja repetir un título) y Hoy. */
 function ttImagenDia_(sig) {
   if (sig && sig.foto) return { id: 'imagen', tipo: 'foto', tam: 'alto', prioridad: 1, fondo: sig.foto, alt: sig.t || '', iniciales: 'AM', chip: sig.etiqueta || 'Lo siguiente', tono: 'info', gif: 0 };
-  var g = sig && sig.gif;
-  return { id: 'imagen', tipo: 'foto', tam: 'alto', prioridad: 1, fondo: g ? g.url : '', alt: g ? (g.alt || '') : '', iniciales: 'AM', chip: sig ? (sig.etiqueta || 'Lo siguiente') : 'Contigo', tono: 'info', gif: g ? 1 : 0, emocion: sig ? sig.emocion : 'tranquilidad' };
+  return { id: 'imagen', tipo: 'foto', tam: 'alto', prioridad: 1, fondo: '', alt: '', iniciales: 'AM', chip: '', portada: sig ? (sig.etiqueta || 'Lo siguiente') : 'Contigo', tono: 'info', gif: 0, emocion: sig ? sig.emocion : 'tranquilidad' };
 }
 function ttReposo_(adm) {
   var k = 'tt_reposo_' + vivoClave_(adm.email), t = ttJson_(k);
@@ -197,6 +212,7 @@ function ttReposo_(adm) {
   if (d && d.si) cuadros.push(tdNumero_('si', 'Necesita tu sí', d.si.n, d.si.n ? (d.si.items[0] || {}).t || 'en el Centro de mando' : 'todo al día', d.si.n ? 'aviso' : 'libre', 2));
   /* Hoy en Spacio AM (todos los administradores): llegadas y salidas de hoy, de la caché del calendario. */
   if (d && d.hoy) cuadros.push({ id: 'hoy', tipo: 'cifras', tam: 'ancho', prioridad: 4, items: [{ k: 'Llegan hoy', v: String(d.hoy.llegan.length), d: '' }, { k: 'Salen hoy', v: String(d.hoy.salen.length), d: '' }] });
+  cuadros.push(ttSugerencias_(d));   // siempre: sin tema claro, Alma le propone de qué hablar (Decisión 055)
   t = tdTablero_('reposo', { titulo: 'Aquí estoy', etiqueta: 'Contigo', cuadros: cuadros, resumen: 'tu día', sub: 'Tu día de un vistazo' });
   if (!t) return null;
   if (d && d.principal) t.dia = d;   // el teléfono pinta Tu día con esto (js/alma-tudia.js); el iPad sigue con los cuadros

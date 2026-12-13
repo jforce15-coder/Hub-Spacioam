@@ -340,7 +340,9 @@ function tvConversacion_(rid, hilo, promesas, inbox) {
       alt: fondo ? 'Foto de ' + (apto ? tvLugar_(ib.propiedad) : nombre || 'el huésped') : '', chip: pr.length ? 'Promesa abierta' : tvCanal_(ib.canal) || (tel ? 'WhatsApp' : ''), tono: pr.length ? 'aviso' : 'info' },
     rango ? { id: 'fechas', tipo: 'dato', tam: 's', prioridad: 2, k: 'Estadía', v: rango, d: tvNoches_(ib.checkin, ib.checkout) ? tvNoches_(ib.checkin, ib.checkout) + ' noches' : '' } : null,
     { id: 'mensajes', tipo: 'dato', tam: 's', prioridad: 3, k: 'Mensajes', v: String(nMsgs), d: msgs.length && msgs[msgs.length - 1].hora ? 'el último ' + msgs[msgs.length - 1].hora : '' },
-    ultG ? { id: 'ultimo', tipo: 'mensaje', tam: 'ancho', prioridad: 2, k: 'Lo último que dijo', chip: ultG.hora || primer || 'Huésped', tono: 'info', texto: '«' + tvTapar_(ultG.texto) + '»' } : null
+    ultG ? { id: 'ultimo', tipo: 'mensaje', tam: 'ancho', prioridad: 2, k: 'Lo último que dijo', chip: ultG.hora || primer || 'Huésped', tono: 'info', texto: '«' + tvTapar_(ultG.texto) + '»' } : null,
+    /* Los últimos mensajes en burbujas (Juan, 12-dic-2026). Decisión 055 (docs/decisiones/055-pantalla-editorial-llamada.md). */
+    msgs.length >= 2 ? { id: 'charla', tipo: 'burbujas', tam: 'ancho', prioridad: 2.2, k: 'La conversación', items: msgs.map(function (m) { return { de: m.de, quien: m.quien, texto: tvTapar_(m.texto), hora: m.hora || '' }; }) } : null
   ].filter(Boolean);
   return jvHuesped_(tConv, { conv: rid, codigo: cod, hilo: hilo, entrada: ib.checkin, pend: tvPorResponder_(ib, ib.checkout, false) });
 }

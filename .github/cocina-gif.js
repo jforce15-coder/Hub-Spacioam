@@ -78,14 +78,15 @@ function cajaPagina(o) {
   o = o || {};
   const store = {}, pintados = [];
   const el = (tag) => { const n = { tagName: tag, style: {}, children: [], classList: { add() {}, remove() {} }, setAttribute() {}, addEventListener() {}, appendChild(c) { this.children.push(c); c.parentNode = this; return c; }, removeChild() {} }; return n; };
+  const oyentes = {};
   const document = { visibilityState: 'visible', documentElement: { clientWidth: 390 }, head: el('head'), body: el('body'), createElement: (t) => { const e = el(t); if (t === 'img') Object.defineProperty(e, 'src', { set(v) { pintados.push(v); if (e.onload) e.onload(); } }); return e; },
     querySelector: () => null, querySelectorAll: () => [], getElementById: () => null };
-  const window = { document, innerWidth: 390, innerHeight: 844, localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
+  const window = { addEventListener: (k, f) => { oyentes[k] = f; }, document, innerWidth: 390, innerHeight: 844, localStorage: { getItem: (k) => (k in store ? store[k] : null), setItem: (k, v) => { store[k] = String(v); } },
     getComputedStyle: () => ({ paddingTop: '0', paddingRight: '0', paddingBottom: '0', paddingLeft: '0' }), Recetario: o.Recetario || null, AlmaCoccion: o.AlmaCoccion || null };
   let ahora = 1e12; const Reloj = class extends Date {}; Reloj.now = () => ahora;
   const ctx = { window, Date: Reloj, Math, JSON, String, Number, Object, Array, RegExp, Promise, requestAnimationFrame: (f) => f(), setTimeout: (f) => { f(); return 0; } };
   vm.createContext(ctx); vm.runInContext(CG, ctx);
-  return { C: window.CocinaGif, window, store, pintados, reloj: (s) => { ahora = 1e12 + s * 1000; } };
+  return { C: window.CocinaGif, window, store, pintados, oyentes, reloj: (s) => { ahora = 1e12 + s * 1000; } };
 }
 {
   const { C } = cajaPagina(), Rg = C.reglas, M = Rg.momento, N = 8;
@@ -97,6 +98,7 @@ function cajaPagina(o) {
   ok(M(s({ abierto: true, pant: 2 }), s({ abierto: true, pant: 3 })) === 'paso' && M(s({ abierto: true, pant: 3 }), s({ abierto: true, pant: 2 })) === null && M(s({ abierto: true, pant: 3 }), s({ abierto: true, pant: 3 })) === null, '3 · al terminar un paso (avanzar; volver atrás no)');
   ok(M(s({ coccion: true, fase: 'cocinando' }), s({ coccion: true, fase: 'termino', alarma: true })) === 'temporizador' && M(s({ abierto: true, pant: 6, joule: 'cocinando' }), s({ abierto: true, pant: 6, joule: 'terminado' })) === 'temporizador' &&
     M(s({ coccion: true, fase: 'termino', alarma: true }), s({ coccion: true, fase: 'termino', alarma: true })) === null, '3 · cuando suena el temporizador (una vez)');
+  ok(Rg.cocinando(s({ tempo: true })) && M(s({ tempo: true }), s({ tempo: true, tsuena: 't1' })) === 'temporizador', '3 · un temporizador de Alma contando en la Cocina también es cocinar, y cuando suena es su momento');
   ok(M(s({ abierto: true, pant: 7 }), s({ abierto: true, pant: N })) === 'emplatar', '3 · al emplatar (el último paso, «¡Buen provecho!»)');
   ok(Rg.PAUSA_COCINA >= 90000 && Rg.puede(0, 1e12) && !Rg.puede(1e12, 1e12 + 89000) && Rg.puede(1e12, 1e12 + 90000), '3 · nunca seguidos: 90 s mínimo entre GIFs (' + Rg.PAUSA_COCINA / 1000 + ' s)');
   /* nunca tapa: con lo que se ve en el teléfono y en el iPad */
@@ -119,15 +121,15 @@ function cajaPagina(o) {
   /* de punta a punta: el catálogo del Hub, el modo cocinando y la pausa */
   let est = { abierto: false, pant: 'biblioteca', joule: 'apagado' };
   const hubPedidos = [];
-  const cat = { ok: true, temas: { cocina: { gifs: [{ url: 'https://media.giphy.com/media/e1/giphy.gif', m: 'empezar', alt: 'Fx Cooking GIF by The Bear' }, { url: 'https://media.giphy.com/media/p1/giphy.gif', m: 'paso' }, { url: 'https://media.giphy.com/media/t1/giphy.gif', m: 'temporizador' }, { url: 'https://media.giphy.com/media/x1/giphy.gif', m: 'emplatar' }, { url: 'https://evil.example/z.gif', m: 'paso' }] } } };
+  const cat = { ok: true, temas: { cocina: { gifs: [{ url: 'https://media.giphy.com/media/e1/giphy.gif', m: 'empezar', alt: 'Fx Cooking GIF by The Bear' }, { url: 'https://media.giphy.com/media/p1/giphy.gif', m: 'paso' }, { url: 'https://media.giphy.com/media/t1/giphy.gif', m: 'temporizador' }, { url: 'https://media.giphy.com/media/t2/giphy.gif', m: 'temporizador' }, { url: 'https://media.giphy.com/media/x1/giphy.gif', m: 'emplatar' }, { url: 'https://evil.example/z.gif', m: 'paso' }] } } };
   const caja = cajaPagina({ Recetario: { estado: () => est, PASOS: new Array(9) } });
-  const { C, pintados, store, reloj } = caja;
+  const { C, pintados, store, reloj, oyentes } = caja;
   const espera = () => new Promise((ok) => setImmediate(ok));
   (async () => {
     C.mirar(); ok(pintados.length === 0, '3 · sin montar, no hace nada');
     C.montar({ hub: (a, b) => { hubPedidos.push([a, b]); return Promise.resolve(cat); } });
     await espera();
-    ok(hubPedidos.length === 1 && hubPedidos[0][0] === 'gifTemas' && hubPedidos[0][1].tema === 'cocina' && JSON.parse(store.sa_cocina_gifs).gifs.length === 4, '3 · pide el tema «cocina» al Hub una vez y lo guarda en el aparato (sin la URL que no es de GIPHY)');
+    ok(hubPedidos.length === 1 && hubPedidos[0][0] === 'gifTemas' && hubPedidos[0][1].tema === 'cocina' && JSON.parse(store.sa_cocina_gifs).gifs.length === 5, '3 · pide el tema «cocina» al Hub una vez y lo guarda en el aparato (sin la URL que no es de GIPHY)');
     reloj(0); C.mirar();                        // la primera vez solo mira
     est = { abierto: true, pant: 'portada' }; C.mirar(); await espera();
     ok(pintados.length === 0, '3 · en la portada de la receta todavía no se cocina: nada');
@@ -138,8 +140,13 @@ function cajaPagina(o) {
     reloj(95); est = { abierto: true, pant: 3 }; C.mirar(); await espera();
     ok(pintados.length === 2 && /p1/.test(pintados[1]), '3 · otro paso a los 95 s: el GIF del paso');
     reloj(200); est = { abierto: false, pant: 'biblioteca' }; C.mirar(); await espera();
+    oyentes['alma-temporizador']({ detail: { primero: { id: 't1', fin: 1e12 + 260 * 1000 } } }); await espera();
+    ok(pintados.length === 3, '3 · Juan pone un temporizador de Alma en la Cocina (evento «alma-temporizador»): empieza a cocinar, su GIF');
+    reloj(300); oyentes['alma-temporizador']({ detail: { primero: { id: 't1', fin: 1e12 + 260 * 1000 } } }); await espera();
+    ok(pintados.length === 4 && /\/t\d\//.test(pintados[3]) && pintados[3] !== pintados[2], '3 · y cuando suena: un GIF del temporizador (sin repetir el anterior)');
+    reloj(500); oyentes['alma-temporizador']({ detail: { primero: null } }); await espera();
     est = { abierto: false, pant: 'biblioteca' }; C.momento('temporizador'); await espera();
-    ok(pintados.length === 2, '3 · fuera del modo cocinando, ni el aviso de otro temporizador pone GIF');
+    ok(pintados.length === 4, '3 · fuera del modo cocinando, ni el aviso de otro temporizador pone GIF');
     process.exit(fallo);
   })().catch((e) => { ok(false, '3 · de punta a punta: ' + e.message); process.exit(1); });
 }

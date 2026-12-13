@@ -5,9 +5,10 @@
      stickers ni emojis, The Bear, Hell's Kitchen, MasterChef, Bake Off, Top Chef, Julia Child y Ratatouille, elegidos una
      vez y guardados. La página lo pide con la acción gifTemas { tema: "cocina" } y lo guarda 12 h en el aparato. Sin
      sesión de administrador, sin la llave de GIPHY o sin GIFs: no sale nada (nunca un emoji ni un cuadro vacío).
-   · Cuándo: SOLO mientras se cocina (cocinando: el documental de la receta abierto en un paso, o una cocción del Joule en
-     curso). Cuatro momentos (momento): al empezar a cocinar, al terminar un paso (avanzar al siguiente), cuando suena el
-     temporizador (la cocción termina con la alarma, o el Joule del Recetario dice «lista») y al emplatar (llegar al último
+   · Cuándo: SOLO mientras se cocina (cocinando: el documental de la receta abierto en un paso, una cocción del Joule en
+     curso o un temporizador de Alma contando aquí en la Cocina). Cuatro momentos (momento): al empezar a cocinar, al
+     terminar un paso (avanzar al siguiente), cuando suena el temporizador (la cocción termina con la alarma, el Joule del
+     Recetario dice «lista» o suena un temporizador de Alma) y al emplatar (llegar al último
      paso, «¡Buen provecho!»). Cada GIF guarda su momento (m) y se elige uno de ese momento sin repetir (elegir).
    · Cada cuánto: nunca seguidos. Después de un GIF, 90 s sin otro (PAUSA_COCINA); el que cae en la pausa no sale (no se
      guarda para después). La broma de siempre (js/alma-gif.js, 5 o 10 min) no cambia y no vive en la Cocina.
@@ -15,7 +16,8 @@
      (su texto y la línea de escenas), el temporizador (la espera del Joule, la Pantalla de cocción y el halo), el término,
      los ingredientes, la roca ni los botones: si no hay esquina libre, ese GIF no sale. Se va solo a los 6 s o al tocarlo.
    · Escucha, no manda: lee Recetario.estado() y AlmaCoccion.estado() cuando la Cocina cuenta un cambio (CocinaGif.mirar,
-     desde contar en alma/cocina.html). No toca el temporizador; otro temporizador puede avisar con CocinaGif.momento("temporizador").
+     desde contar en alma/cocina.html) y oye el evento «alma-temporizador» de los Temporizadores con Alma (js/sa-nav.js,
+     temporizadorAlma: { lista, primero }). No toca ningún temporizador.
    Las reglas son puras (cocinando, momento, puede, lugar, elegir): las prueba .github/cocina-gif.js. Glosario: «GIF de la cocina». */
 (function (w) {
   "use strict";
@@ -27,11 +29,11 @@
   var EVITAR_DOC = ".rc .escenaC .sub, .rc .linea, .rc .jchip, .rc .atras, .rc .escenaC.joulev .media, .rc .escenaC.termino .media, .rc .jbar, .ingredientes, [data-ingredientes]";
   var EVITAR_CC = ".cc-alma, .cc-txt, .cc-lista, .cc-ctl, .cc-fin";
   var EVITAR_SIEMPRE = "#sa-nav-root .san-btn, #sa-nav-root .san-rock, #sa-nav-root .san-ov-cap, #tb-hora";
-  var V = { o: null, a: undefined, activo: false, gifs: null, pidiendo: null, vistos: [], el: null };
+  var V = { o: null, a: undefined, activo: false, gifs: null, pidiendo: null, vistos: [], el: null, tempo: { cuenta: false, suena: "" } };
 
   /* ── Reglas puras ── */
-  function cocinando(s) { return !!s && ((s.abierto && typeof s.pant === "number" && s.pant >= 1) || !!s.coccion); }
-  function suena(s) { return !!s && ((s.fase === "termino" && !!s.alarma) || s.joule === "terminado"); }
+  function cocinando(s) { return !!s && ((s.abierto && typeof s.pant === "number" && s.pant >= 1) || !!s.coccion || !!s.tempo); }
+  function suena(s) { return !!s && ((s.fase === "termino" && !!s.alarma) || s.joule === "terminado" || !!s.tsuena); }
   function pasoDe(s) { return s && s.abierto && typeof s.pant === "number" ? s.pant : 0; }
   /* (antes, ahora) → "empezar" | "paso" | "temporizador" | "emplatar" | null. Fuera del modo cocinando, siempre null. */
   function momento(a, b) {
@@ -78,7 +80,13 @@
     try { s = R && R.estado ? R.estado() || {} : {}; } catch (e) {}
     try { c = w.AlmaCoccion && w.AlmaCoccion.estado ? w.AlmaCoccion.estado() : null; } catch (e) {}
     var on = !!(c && c.activa);
-    return { abierto: !!s.abierto, pant: s.pant, joule: s.joule || "", coccion: on, fase: on ? c.fase || "" : "", alarma: !!(on && c.alarma), N: R && R.PASOS ? R.PASOS.length - 1 : 0 };
+    return { abierto: !!s.abierto, pant: s.pant, joule: s.joule || "", coccion: on, fase: on ? c.fase || "" : "", alarma: !!(on && c.alarma),
+      tempo: V.tempo.cuenta, tsuena: V.tempo.suena, N: R && R.PASOS ? R.PASOS.length - 1 : 0 };
+  }
+  /* Los Temporizadores con Alma (js/sa-nav.js): el que manda ({ id, fin } en ms) cuenta o ya terminó y suena. */
+  function tempoEvento(det) {
+    var p = det && det.primero, n = Date.now();
+    V.tempo = { cuenta: !!(p && p.fin), suena: p && p.fin && p.fin <= n ? String(p.id || "x") : "" };
   }
   function catalogo() {
     if (V.gifs) return Promise.resolve(V.gifs);
@@ -170,6 +178,7 @@
     if (m) mostrar(m);
     return m;
   }
+  w.addEventListener("alma-temporizador", function (e) { tempoEvento(e && e.detail); mirar(); });
   function montar(o) {
     V.o = o || {};
     if (V.o.hub) setTimeout(function () { catalogo(); }, 2500);   // el catálogo se trae despacio, una vez cada 12 h

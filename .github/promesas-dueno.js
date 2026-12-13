@@ -191,6 +191,11 @@ function conVencida(o) {
   ok(p.ctx.presUsar_('res-2', 30, 'cortesia', 'x', { ahora: AHORA }).ok === true && !p.ctx.presUsar_('res-3', 5, 'cortesia', 'x', { ahora: AHORA }).ok, '5. tope del mes (50)');
   ok(p.ctx.presAnular_(u1.id, 'el mensaje no salió') && p.ctx.presDisponible_('res-3', AHORA).disponible === 20, '5. lo anulado no cuenta');
   ok(p.ctx.presDisponible_('res-3', AHORA + 31 * 24 * H).usado_mes === 0, '5. el mes nuevo empieza en 0');
+  const q = caja({ props: {} });
+  ok(q.ctx.presPoner_({ reserva: 30, mes: 150 }).ok && q.props.PRES_RESERVA_USD === '30' && q.props.PRES_MES_USD === '150' && q.ctx.presDisponible_('res-1', AHORA).disponible === 30,
+    '5. presupuesto_poner deja los límites de Juan (30 por reserva, 150 al mes)');
+  ok(!q.ctx.presPoner_({ reserva: 3000, mes: 150 }).ok && !q.ctx.presPoner_({ reserva: 30, mes: 5000 }).ok && !q.ctx.presPoner_({ reserva: 200, mes: 150 }).ok && !q.ctx.presPoner_({ reserva: -1, mes: 10 }).ok && !q.ctx.presPoner_({ reserva: 'x', mes: 10 }).ok && q.props.PRES_RESERVA_USD === '30',
+    '5. presupuesto_poner rechaza montos fuera de tope, negativos o una reserva mayor que el mes, y no toca lo que había');
 }
 /* ── 6. Amenidades ── */
 {

@@ -2284,6 +2284,7 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-gestos.js?v=2026-12-12-gestos"></script>
 <script src="../js/sa-pregunta.js?v=2026-12-08-pregunta"></script>
 <script src="../js/alma-piensa.js?v=2026-12-08-piensa-v3-nube-v3-narrar-roca-libre"></script>
+<script src="../js/alma-cuatro-colores.js?v=2026-12-12-una-fuente"></script>
 <script>
 /* UNA ROCA, UN PULSO: las esferas de las áreas y los anillos en órbita respiran en la misma fase que la roca. La roca usa
    el reloj de la página (sa-nav.js: J.p = t % PULSE, 3.6 s); sus animaciones de CSS (esf-quieta, esf-halo) arrancan en ese
@@ -5250,11 +5251,9 @@ window.SAPulso = {
      (apagados: cuatro puntitos que respiran) y html.c4-brilla (alguien trabaja: el brillo del borde). Tocarlos encendidos
      abre sus pestañas. Sin bucles: el movimiento es CSS y los datos llegan con cargar (cada 30 s encendidos). ── */
   var ROLES = ["coordinador", "buscador", "navegador", "revisor"];
-  var COL = {   /* [centro, luz, borde, punto]: los de la chispa del banco (naranja, verde, azul y blanco) */
-    coordinador: ["#FFC48A", "#FF9A4A", "#FF7A2E", "#FF8A3D"], buscador: ["#AEF2C8", "#4FD889", "#2FC26C", "#3DCB78"],
-    navegador: ["#B8D8FF", "#6AA8FF", "#3D7DFF", "#4C8DFF"], revisor: ["#FFFFFF", "#F6F8FF", "#E4EAFF", "#C9D2EA"]
-  };
-  var ARCOIRIS = ["#4C7DFF", "#9B6BFF", "#FF5C8A", "#FFB347"];   /* la referencia de la barra «pensando» (Colores 1 del banco) */
+  /* [centro, luz, borde, punto] de cada uno y el arcoíris de los 4: una sola fuente, js/alma-cuatro-colores.js (la usa
+     también el organigrama vivo de Tu equipo); aquí no se escriben colores */
+  var COL = window.AlmaCuatroColores.roles, ARCOIRIS = window.AlmaCuatroColores.arcoiris;
   var NOMBRE = { coordinador: "el Coordinador", buscador: "el Buscador", navegador: "el Navegador", revisor: "el Revisor" };
   var ESTADO = { libre: "libre", trabajando: "trabajando", durmiendo: "durmiendo", trabado: "trabado", terminado: "terminó" };
   var BAR = { el: null, br: null };

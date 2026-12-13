@@ -399,6 +399,15 @@
       "revisiones": [".github/equipos.js"]
     },
     {
+      "id": "organigrama-vivo",
+      "funcion": "Tu equipo: el organigrama vivo",
+      "app": "Alma",
+      "para_juan": "Veo a mi equipo como planetas con sus destellos: en qué trabaja cada uno, qué viaja y qué se atoró; acerco para entrar.",
+      "como_verificar": ["Ajustes → Tu equipo.", "Arriba, los planetas giran alrededor de la luz de Alma.", "Toca un planeta y tócalo otra vez: entras a lo de abajo.", "Toca la ruta de arriba para volver."],
+      "bot": { "pagina": "alma/agentes.html", "ancho": "telefono", "ver": ["#org-vivo"] },
+      "revisiones": [".github/organigrama.js"]
+    },
+    {
       "id": "health",
       "funcion": "Health",
       "app": "Alma",

@@ -106,6 +106,17 @@ var CUATRO_L_PASOS_ = {
   revisor: ['Revisa lo que entregaron contra el objetivo del pedido: ¿responde lo que se pidió?, ¿tiene fuentes?, ¿hay algo inventado?',
     'Si hace falta comprobarlo en la página (cuántas fotos quedaron, que no quede ninguna vieja), pestana solo para mirar: abrir, leer, bajar, enlaces.', 'Entrega con entregar tu veredicto corto: qué está bien y qué falta.']
 };
+/* Lo que Los 4 le sugieren a Juan cuando descansan (Tu equipo, el organigrama vivo; Juan, 12-dic-2026: «sugerencias reales
+   sacadas de lo que ya saben hacer»). Cada una sale de un paso de CUATRO_L_PASOS_: si un rol deja de saber hacerlo, se quita
+   de aquí también (lo revisa .github/organigrama.js). */
+var CUATRO_PISTAS_ = [
+  { rol: 'buscador', t: 'Busco 3 opciones en la web, con sus fuentes' },
+  { rol: 'buscador', t: 'Bajo los archivos de una carpeta por ti' },
+  { rol: 'navegador', t: 'Reviso un anuncio en Hospitable' },
+  { rol: 'navegador', t: 'Cambio las fotos de un anuncio' },
+  { rol: 'navegador', t: 'Llego hasta el pago y te espero' },
+  { rol: 'revisor', t: 'Reviso que lo entregado cumpla tu pedido' }
+];
 /* El sistema de cada rol: corto; lo demás va en el encargo. */
 function cuatroLSistema_(rol) {
   var r = cuatroRol_(rol) || { nombre: rol };

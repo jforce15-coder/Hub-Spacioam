@@ -88,11 +88,14 @@ function vozSecRecQuitar_(c, rec) { if (!rec) return; try { rec.l.pop(); c.put(r
 function vozSecretariaGuardada_(b) {
   b = b || {};
   var c = CacheService.getScriptCache(), k = vozSecClave_(b);
-  if (k && c.get(k)) return { ok: true, ya_pedido: true, decir: 'Ese pedido ya salió en esta llamada (un pedido va una sola vez): no lo repitas. Si pregunta en qué quedó, di que sigue en proceso y que le avisas.' };
+  /* Decisión 054 (docs/decisiones/054-encargo-en-espera.md): ya_pedido promete un aviso; ahora la llamada lo espera de verdad (seccortada.js). */
+  if (k && c.get(k)) { vozSigueMarcar_(b.conv_id, ''); return { ok: true, ya_pedido: true, decir: 'Ese pedido ya salió en esta llamada (un pedido va una sola vez): no lo repitas. Si pregunta en qué quedó, di que sigue en proceso y que se lo dices aquí en cuanto llegue. ' + VOZ_ESPERA_REGLA_ }; }
   var ped = String(b.pedido || ''), rec = (b.modo === 'segundo_plano' || VOZ_SEC_CLAUDIO_RX_.test(ped)) && ped.trim() ? vozSecRecientes_(c, b) : null;
   if (rec) {
-    if (rec.l.some(function (x) { try { return pedidoParecido_(x.p, ped); } catch (e) { return false; } }))
+    if (rec.l.some(function (x) { try { return pedidoParecido_(x.p, ped); } catch (e) { return false; } })) {
+      vozSigueMarcar_(b.conv_id, '');
       return { ok: true, ya_pedido: true, decir: 'Ya quedó encargado hace un momento (llegó al Hub): no lo repitas. Di solo «Ya lo tengo» y sigue.' };
+    }
     rec.l.push({ t: Date.now(), p: ped.slice(0, 1000) });
     try { c.put(rec.k, JSON.stringify(rec.l.slice(-5)), VOZ_SEC_RECIENTE_S_); } catch (e) {}
   }

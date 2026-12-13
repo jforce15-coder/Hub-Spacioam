@@ -888,6 +888,10 @@ jobs:
       - name: El micrófono es una sola pieza, la sesión de audio pasa a play-and-record mientras se oye y Música y los bancos oyen por el puente (dobles)
         # 12-dic-2026: Juan, «las pruebas dicen que no tienen acceso al micrófono, y Música tampoco» (js/sa-microfono.js).
         run: node .github/microfono-puente.js
+      - name: El Estudio no se traba ni gasta batería, cada sonido suelta sus nodos al terminar, un solo reloj y un solo bucle de dibujo, y se pausa al esconderse (Web Audio de mentira)
+        # 13-dic-2026: Juan, «después de cierto tiempo está gastando mucha batería, los instrumentos empiezan a trabar… si
+        # cambiamos de un ritmo a otro no hace el cambio» (alma/musica-estudio.html, nota()).
+        run: node .github/estudio-liviano.js
       - name: Notas de voz, el reintento es solo aunque no se abra la prueba, esperas 10 s 30 s 1 min 10 min y 5 min, y llega a Claudio (dobles)
         # 7-dic-2026: «Que el reintento sea automático y que se haga inclusive cuando la persona esté fuera de esa pantalla…
         # y automáticamente debe mandársele a Claudio para que Claudio lo resuelva».
@@ -1172,6 +1176,12 @@ jobs:
         # 12-dic-2026 (specs/2026-12-12-cuatro-fantasticos, T2 y T4; Juan eligió la A: los agentes corren dentro del Hub).
         # 13-dic-2026: cuatro_contexto, el contexto privado que una sesión de Claude deja a un pedido (la lista de fotos de un anuncio vivía solo en su nota).
         run: node .github/cuatro-lanzar.js apps-script
+      - name: La esfera de encargo - nace de Alma con un deslizar antes de la rueda, hasta 3 a la vez, cada una un pedido con el tope de hoy, pregunta antes de pasarlo, decide en la esfera y solo el principal (dobles)
+        # 13-dic-2026 (specs/2026-12-13-esfera-pestana; Juan eligió B · Imán, borde y mesa).
+        run: node .github/esfera.js
+      - name: El botón grande de grabar es una sola pieza (js/sa-pedal.js) - el Estudio y la mesa de trabajo lo montan, nadie lo copia
+        # 13-dic-2026 (specs/2026-12-13-esfera-pestana R-10).
+        run: node .github/pedal-unico.js
       - name: Los 4 Fantásticos en la barra de arriba - encendidos reemplazan la hora y el día, apagados puntitos en siesta, brillo C con el arcoíris cuando trabajan los 4, cada uno con su movimiento, sin relojes propios (DOM de juguete)
         # 12-dic-2026 (specs/2026-12-12-cuatro-fantasticos, T3; banco pjmxkiic0g336): «la barra ya habíamos puesto que estuviera con colores y con glow, y no miro nada».
         run: node .github/cuatro-barra.js

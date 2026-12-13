@@ -221,6 +221,26 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   ok(v2.length === 1 && /al frente/.test(v2[0].error), 'en Safari, el paso de una pestaña que no está al frente vence con el porqué (iOS duerme las de atrás)');
 }
 
+/* 8. «Listo, sigue» con el Navegador esperando el Safari (Juan, 13-dic-2026) */
+{
+  const c = caja(), canceladas = [];
+  c.navdepHerramienta_ = (adm, o) => { if (o.accion === 'cancelar') canceladas.push(o.id); return { ok: true }; };
+  c.cuatroLanzarPedido_(PRINCIPAL, 'Revisar las fotos del anuncio del apartamento de prueba', 'chat');
+  c.cuatroCon_(c.CUATRO_PROP_, (e, ahora) => c.cuatroAsignar_(e, ahora, 'navegador', 'Revisar las fotos del anuncio de prueba'));
+  const t0 = Date.now() - 5 * 60000;
+  c.cuatroCon_(c.CUATRO_PROP_, e => c.cuatroEsperar_(e, t0, 'navegador', { que: 'pagina', ref: 'T131226-021400-ab', nota: 'Pedí al Safari que abra el anuncio.' }));
+  const a = c.cuatroCon_(c.CUATRO_PROP_, () => ({})).estado.agentes.navegador;
+  ok(c.sesEsperaSafari_(a, Date.now(), c.SES_SAFARI_AVISO_MS_) && !c.sesEsperaSafari_(Object.assign({}, a, { espera: { que: 'pagina', ref: 'ps1', desde: t0 } }), Date.now(), 0), 'esperar al Safari (no a la pestaña de la app) se reconoce');
+  const v = c.sesionesApi_(SES_OBJ, { op: 'ver' });
+  ok(v.vista.agentes[2].espera_safari === true && v.vista.agentes[1].espera_safari === false, 'la vista avisa a la app que el Navegador espera el Safari (para «Te toca a ti»)');
+  const r = c.sesionesApi_(SES_OBJ, { op: 'listo', rol: 'navegador' });
+  const d = c.cuatroCon_(c.CUATRO_PROP_, () => ({})).estado.agentes.navegador;
+  ok(r.ok && r.despierto && canceladas[0] === 'T131226-021400-ab', '«Listo, sigue»: se cancela la tarea del Safari');
+  ok(d.estado === 'trabajando' && /pestaña de agente/.test(JSON.stringify(c.cuatroLTrabajo_().desp.navegador || {})), 'y el Navegador despierta para seguir desde su pestaña de la app');
+  const r2 = c.sesionesApi_(SES_OBJ, { op: 'listo', rol: 'navegador' });
+  ok(!r2.ok, 'sin espera ni pantalla privada, «Listo» no hace nada');
+}
+
 /* 6. Estático */
 {
   const cod = leer('Código.js');

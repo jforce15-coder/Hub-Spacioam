@@ -600,7 +600,8 @@ function cuatroLanzarPedido_(adm, objetivo, origen, opc) {
 }
 
 /* ── La herramienta de Alma en el chat (los_4): solo el principal. «pon a los 4 a …» (pedir), «apaga a los 4», «¿cómo van
-   los 4?» (estado), encender, una hora más, apagar Hora loca. Hora loca no se enciende desde aquí. ── */
+   los 4?» (estado), encender, una hora más, apagar Hora loca y «dile a los 4 que sigan» (listo: el «Listo, sigue» de la app).
+   Hora loca no se enciende desde aquí. ── */
 function cuatroHerramienta_(adm, inp) {
   if (!adm || !esAdminPrincipal_(adm)) return { ok: false, error: 'Los 4 Fantásticos son solo de Juan (el administrador principal).' };
   inp = inp || {};
@@ -619,7 +620,8 @@ function cuatroHerramienta_(adm, inp) {
     if (acc === 'apagar') { if (r.cancelar && r.cancelar.length) cuatroCancelarAfuera_(adm, r.cancelar); cuatroTicProgramar_(CUATRO_L_YA_MS_); }   // el tic saca la tarjeta con lo pendiente
     return { ok: r.ok !== false, que: r.que || '', estado: cuatroLEstadoTexto_() };
   }
-  if (acc !== 'estado') return { ok: false, error: 'accion: pedir, estado, encender, una_hora_mas, apagar o apagar_hora_loca.' };
+  if (acc === 'listo') return cuatroListoJuan_(adm);   // «Listo, sigue» por voz o chat (cuatrooido.js, #1660)
+  if (acc !== 'estado') return { ok: false, error: 'accion: pedir, estado, encender, una_hora_mas, apagar, apagar_hora_loca o listo.' };
   return { ok: true, estado: cuatroLEstadoTexto_() };
 }
 /* «¿Cómo van los 4?» en simple, para que Alma lo cuente. */

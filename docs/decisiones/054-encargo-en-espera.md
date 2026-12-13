@@ -23,6 +23,8 @@ cuanto esté» era falso.
 - Solo los **resultados** pasan por la excepción; los demás avisos siguen la regla del 25-nov (la app filtra).
 - No se tocan turn_timeout, end_call, el modelo ni la voz del agente: el silencio se maneja con la regla en la respuesta
   de la secretaria y con el filtro de la app.
+- 13-dic-2026 (#1660): con un encargo en espera, una frase corta y ambigua («estoy bien») no cuenta como despedida:
+  Alma pregunta «¿Cuelgo o esperas el resultado?». Es una regla de VOZ_ESPERA_REGLA_; la herramienta end_call no cambia.
 
 ## Dónde vive
 - `apps-script/seccortada.js` (vozSigueMarcar_, vozSigueApi_, rescate en cualquier llamada)

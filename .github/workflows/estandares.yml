@@ -1176,6 +1176,9 @@ jobs:
         # 12-dic-2026 (specs/2026-12-12-cuatro-fantasticos, T2 y T4; Juan eligió la A: los agentes corren dentro del Hub).
         # 13-dic-2026: cuatro_contexto, el contexto privado que una sesión de Claude deja a un pedido (la lista de fotos de un anuncio vivía solo en su nota).
         run: node .github/cuatro-lanzar.js apps-script
+      - name: Los 4 por voz - «los 40» es Los 4, «Listo, sigue» directo sin el bucle, la corrección que sobra no abre otro encargo y «estoy bien» no cuelga con un encargo en espera (dobles)
+        # 13-dic-2026 (guardia, #1660).
+        run: node .github/cuatro-oido.js apps-script
       - name: La esfera de encargo - nace de Alma con un deslizar antes de la rueda, hasta 3 a la vez, cada una un pedido con el tope de hoy, pregunta antes de pasarlo, decide en la esfera y solo el principal (dobles)
         # 13-dic-2026 (specs/2026-12-13-esfera-pestana; Juan eligió B · Imán, borde y mesa).
         run: node .github/esfera.js

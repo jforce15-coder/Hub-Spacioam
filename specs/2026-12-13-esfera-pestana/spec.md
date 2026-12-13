@@ -86,11 +86,11 @@ cuenta, **entonces** se ve en azul con «te toca» y el formulario en su miniatu
   queda trabajando ahí.
 - **R-12**: Las notas de voz del botón entran al chat con Alma como nota (audio + lo que entendió) y Alma decide a qué
   ventana o agente le toca; mandar algo a terceros sigue pidiendo el sí de Juan.
-- **R-13**: Cómo se reparten las ventanas y dónde va el botón: [ACLARAR: banco A · B · C].
-- **R-06**: Cuántas esferas a la vez: [ACLARAR: aclaraciones.md, pregunta 1].
-- **R-07**: Soltar sin haber hablado: [ACLARAR: aclaraciones.md, pregunta 2].
-- **R-08**: Gasto por esfera: [ACLARAR: aclaraciones.md, pregunta 3].
-- **R-09**: Cómo nace, dónde vive y cómo se ve la decisión: [ACLARAR: banco A · B · C].
+- **R-13**: La mesa (B): navegadores apilados a la izquierda, chat con Alma a la derecha y el botón grande de grabar abajo del chat (Juan, 13-dic-2026).
+- **R-06**: Hasta 3 esferas a la vez: la primera trabaja y las otras esperan en fila con su número; con 3, Alma dice que primero termina una (Juan, 13-dic-2026).
+- **R-07**: Soltar sin haber hablado: la esfera vuelve a Alma, no se lanza nada y no se gasta (Juan, 13-dic-2026).
+- **R-08**: Cada esfera es un pedido de Los 4 con el tope por pedido de hoy (US$3) y suma al tope del día (US$30); si el encargo va a pasar de US$3, Alma pregunta antes con «Te toca a ti» (Juan, 13-dic-2026).
+- **R-09**: B · Imán y borde: la esfera sigue al dedo, se estaciona en el borde de ese lado como pestaña y la decisión se abre como hoja desde ese borde (Juan, 13-dic-2026).
 
 ## Éxito medible
 - **E-01**: Juan hace un pedido a Los 4 desde el inicio en menos de 10 s, sin abrir el chat.

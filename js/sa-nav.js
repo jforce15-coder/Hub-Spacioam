@@ -7456,20 +7456,36 @@
     status("Conectando…"); almaSesion(); if (chat) almaChat(true);
   }
   /* piedra pesada: cede poco, se estira poco, rebote corto · mantener = minimizar · deslizar abajo = terminar */
-  var stoneDrag = false, sHist = [], sDown = null, sLp = null, sEnd = false, sMov = 0, sHueco = false;
+  var stoneDrag = false, sHist = [], sDown = null, sLp = null, sEnd = false, sMov = 0, sHueco = false, sEsf = null, sT0 = 0;
+  /* La esfera de encargo (Juan, 13-dic-2026: «si presionamos a alma y hacemos swipe hacia alguno de los lados, debería salir de
+     alma una nueva esfera»; specs/2026-12-13-esfera-pestana). En el inicio quieto, sin llamada ni chat: presionar a Alma y
+     deslizar enseguida a un lado (más de 18 px antes de LONG_MS y más de lado que de arriba abajo) le pasa el dedo a la
+     página: cfg.alDeslizar({ lado, x, y }) → { mover(x, y), soltar(cancelado) } o null si no lo toma (js/sa-esfera.js).
+     Quieto LONG_MS sigue siendo la rueda (Hub #1209 T6), deslizar hacia abajo sigue terminando y un toque es lo de siempre. */
+  function esferaGesto(dx, dy, e) {
+    if (typeof cfg.alDeslizar !== "function" || !AL.esc || AL.on || AL.min || AL.chat || TP.hueco || RD.on || RD.mover || stoneDrag || sEnd) return false;
+    if (performance.now() - sT0 >= LONG_MS) return false;
+    if (Math.hypot(dx, dy) <= 18 || Math.abs(dx) < Math.abs(dy) * 1.2) return false;
+    var h = null; try { h = cfg.alDeslizar({ lado: dx < 0 ? "izq" : "der", x: e.clientX, y: e.clientY }); } catch (x) { console.error(x); }
+    if (!h) return false;
+    clearTimeout(sLp); sEsf = h; aDX.to(0, .55, .6); aDY.to(0, .55, .6); E.ph.classList.remove("on");
+    return true;
+  }
   function bindStone() {
     var el = E.stone;
     el.addEventListener("pointerdown", function (e) {
       e.preventDefault(); if (RD.on) { ruedaCierra(); return; }   // con la rueda abierta, tocar la piedra la cierra
       try { el.setPointerCapture(e.pointerId); } catch (x) {}
-      sDown = [e.clientX, e.clientY, aX.x, aY.x]; sMov = 0; aSq.to(1, .22, 1); clearTimeout(sLp);
+      sDown = [e.clientX, e.clientY, aX.x, aY.x]; sMov = 0; sT0 = performance.now(); sEsf = null; aSq.to(1, .22, 1); clearTimeout(sLp);
       if (TP.hueco) sLp = setTimeout(huecoLevantar, LONG_MS);   // en el hueco de una hoja: mantener la levanta (sin la rueda del inicio)
       else if (RD.mover && escSuelta()) { ruedaMoverFin(); startStoneDrag(); }   // tras «Mover» en la rueda: arrastra ya
       else if (!AL.chat && (!AL.esc || escSuelta() || !AL.on)) sLp = setTimeout(piedraMantener, LONG_MS);   // quieta: la rueda (Hub #1209 T6); en la llamada: minimizar
     });
     el.addEventListener("pointermove", function (e) {
       if (!sDown) return; var dx = e.clientX - sDown[0], dy = e.clientY - sDown[1];
+      if (sEsf) { try { sEsf.mover(e.clientX, e.clientY); } catch (x) {} return; }   // la esfera de encargo sigue al dedo (la página)
       if (RD.on && RD.dedo) { ruedaMueve(e.clientX, e.clientY); return; }
+      if (!stoneDrag && esferaGesto(dx, dy, e)) return;
       if (!stoneDrag && TP.hueco && Math.hypot(dx, dy) > 10) huecoLevantar();   // en el hueco de una hoja: arrastrar la levanta ya
       if (stoneDrag) { aX.x = aX.t = sDown[2] + dx; aY.x = aY.t = sDown[3] + dy; aX.v = aY.v = 0; sHist.push({ x: aX.x, y: aY.x, t: performance.now() }); if (sHist.length > 8) sHist.shift(); if (!sHueco) markNear(aX.x, aY.x); kick(); return; }
       var dd = Math.hypot(dx, dy) || 1; if (dd > (AL.esc ? 18 : 10)) clearTimeout(sLp); sMov = Math.max(sMov, dd);   // escena: margen para el dedo; solo mantener la mueve
@@ -7479,6 +7495,7 @@
     });
     function up(e) {
       if (!sDown) return; sDown = null; clearTimeout(sLp);
+      if (sEsf) { var hEsf = sEsf; sEsf = null; aSq.to(0, .5, .55); try { hEsf.soltar(!!e && e.type === "pointercancel"); } catch (x) { console.error(x); } return; }
       if (stoneDrag) { endStoneDrag(); return; }
       aSq.to(0, .5, .55); aDX.to(0, .55, .6); aDY.to(0, .55, .6);
       if (RD.on && RD.dedo) { ruedaSuelta(!!e && e.type === "pointercancel"); return; }
@@ -8009,6 +8026,9 @@
        z-index: var(--sa-capa-tope) o menos); roca = la capa de la roca cuando algo la tapaba; vuelo = la capa de lo que cae
        o la roca lleva (js/alma-fisica.js), justo debajo de la escena de la roca. */
     capa: function () { return { tope: CAPA.tope, roca: CAPA.z + 3, vuelo: CAPA.base + 9 }; },
+    /* Los resortes de la roca (ds/tokens/roca.json › resortes: [respuesta s, amortiguación]): lo que nace de ella (la esfera de
+       encargo, js/sa-esfera.js) se mueve con estos mismos números, nunca con otros. */
+    resortes: function () { return JSON.parse(JSON.stringify(ROCA.resortes)); },
     /* Para las revisiones y los bots: si algo la tapa, si es una hoja (entonces se fue a una esquina) y cuál. */
     tapada: function () { var el = rocaEl(), r = el && el.getBoundingClientRect(); return { on: TP.on, hoja: TP.hoja, lugar: TP.a, encima: !!(root && root.classList.contains("san-encima")), roca: r && r.width ? { x: r.left + r.width / 2, y: r.top + r.height / 2, d: r.width, tam: el === E.stone ? aS.x : faceD() } : null }; },
     pagina: function (o) {

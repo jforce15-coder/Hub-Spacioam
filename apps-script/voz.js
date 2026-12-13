@@ -888,6 +888,8 @@ function vozInicio_(b) {
   } else if (tipo === 'familia') {
     ficha = 'Es ' + (r.caller_name || 'alguien de la familia') + ' (' + (r.caller_role || 'familia de Juan') + '). No es huésped. Trátala como indica QUIÉN LLAMA para caller_type = familia.' + VOZ_YA_IDENTIFICADO_;
     saludo = '¡Hola' + (r.caller_name ? ', ' + r.caller_name : '') + '! Soy Alma, la asistente de Juan. ¿En qué te ayudo?';
+    /* Su Estilo de habla (estilohabla.js; Juan, 13-dic-2026: a Christine, inglés kiwi): solo las palabras, la voz no cambia. */
+    try { var fEst = contactoFicha_(tel), bEst = estiloHablaBloque_(fEst); if (bEst) { ficha += ' ' + bEst; saludo = estiloHablaSaludo_(fEst) || saludo; } } catch (e) { console.error('estilo de habla: ' + e); }
   } else if (tipo === 'propietario') {
     ficha = 'Es un socio o propietario de Spacio AM. Trátalo como indica QUIÉN LLAMA para caller_type = propietario.' + VOZ_YA_IDENTIFICADO_;
     if (sigue('socio')) { try { var fsV = mide('socio', function () { return fichaVozBloque_(tel); }); if (fsV) ficha += ' ' + fsV; } catch (e) { console.error('fichaVozBloque_: ' + e); } }   // lo que contó y el detalle por retomar (#522)
@@ -1163,9 +1165,12 @@ function vozFamilia_(tel, q, b) {
   var jefe = adminsOp_().filter(function (a) { return a.principal; })[0];
   var pedido = String(b.pedido || '').trim();
   if (!jefe || !pedido) return { ok: false, error: 'NO SE HIZO NADA: falta el pedido.' };
+  var est = estiloHablaTel_(tel);   // su Estilo de habla (estilohabla.js)
   var wa = normTel_(tel), texto = 'PEDIDO DE ' + q.nombre + ' (' + q.rol + '), por llamada desde su WhatsApp ' + wa + '. No es Juan: es su familia y puede tener todo lo PERSONAL de Juan ' +
     '(viajes, vuelos, agenda, proyectos personales y lo que Juan pidió para ella), nunca nada de Spacio AM (huéspedes, reservas, dinero, equipo). Busca la información en la conversación con Juan y en sus proyectos personales. ' +
-    'Si pide que se lo mandes, mándaselo a su WhatsApp (' + wa + ') con mensaje_personal, como Alma, la asistente de Juan, en el idioma en que habla. Responde en una o dos frases para decírselo por voz.\n\n' + pedido;
+    'Si pide que se lo mandes, mándaselo a su WhatsApp (' + wa + ') con mensaje_personal, como Alma, la asistente de Juan, ' +
+    (est ? 'en su estilo de habla (' + est.nombre + ', con estilo = "' + est.id + '"). ' + est.regla : 'en el idioma en que habla.') +
+    ' Responde en una o dos frases para decírselo por voz' + (est ? ', en ' + est.nombre : '') + '.\n\n' + pedido;
   var previos = opFilas_(jefe.email, 30);
   var yoF = opGuardar_(jefe, 'yo', 'llamada', q.nombre + ' (por llamada): ' + pedido);
   AGENTE_PERMITIDAS_ = FAMILIA_HERR_;

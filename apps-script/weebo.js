@@ -55,7 +55,9 @@ function weeboBase_() {
 /* Acento según el nivel (Juan, 16-nov-2026, #571): en nivel 0 español neutro latinoamericano; conforme sube el Modo Weebo,
    más español de España, hasta el pleno en nivel 3. Va aparte de la fila WEEBO (que es editable) para que siempre llegue.
    SOLO con el administrador principal (Juan): la voz de marca prohíbe «vale» y modismos de España con huéspedes, y con el
-   equipo, socios y familia Alma habla en nombre de la empresa. Con todos ellos, siempre neutro (WEEBO_ACENTO_NEUTRO_). */
+   equipo, socios y familia Alma habla en nombre de la empresa. Con todos ellos, siempre neutro (WEEBO_ACENTO_NEUTRO_),
+   salvo la persona de la familia que tiene su Estilo de habla (Juan, 13-dic-2026: a Christine, inglés kiwi): el estilo
+   reemplaza al neutro (estilohabla.js). Decisión 052 (docs/decisiones/052-estilo-de-habla-familia.md). */
 var WEEBO_ACENTO_ = [
   'nivel 0 · español neutro latinoamericano, sin modismos.',
   'nivel 1 · casi neutro; como mucho un «vale» suelto.',
@@ -64,7 +66,9 @@ var WEEBO_ACENTO_ = [
 ];
 var WEEBO_ACENTO_SIEMPRE_ = 'Datos y mensajes por encargo, siempre neutros.';
 var WEEBO_ACENTO_NEUTRO_ = 'ACENTO: español neutro latinoamericano, sin «vale» ni modismos de España, en cualquier nivel.';
-function weeboAcento_(nivel, principal) {
+/* estilo: el de estiloHablaDe_ (estilohabla.js) para alguien de la familia; manda sobre el neutro y la escala de España. */
+function weeboAcento_(nivel, principal, estilo) {
+  if (estilo && estilo.regla) return 'ACENTO E IDIOMA: ' + estilo.nombre + '. ' + estilo.regla + ' ' + WEEBO_ACENTO_SIEMPRE_.replace('neutros', 'exactos');
   if (!principal) return WEEBO_ACENTO_NEUTRO_;
   var n = Math.max(0, Math.min(3, Math.round(Number(nivel) || 0)));
   return 'ACENTO: ' + WEEBO_ACENTO_[n] + ' ' + WEEBO_ACENTO_SIEMPRE_;
@@ -165,7 +169,7 @@ function weeboBloque_(o) {
     : m.contexto === 'socio' ? ' Con un socio hablas en nombre de la empresa: cercana y cálida desde el saludo; si su ficha trae algo suyo, ese es tu gancho para conectar.' : '';
   return '\n\n' + weeboBase_() + '\n\nESTA CONVERSACIÓN: ' + m.nombre + ' · confianza ' + m.confianza + '/100 · sensibilidad ' + m.sensibilidad +
     ' · NIVEL ' + m.nivel + (m.razones.length ? ' (' + m.razones.join(', ') + ')' : '') + '.' + extra + '\n' +
-    weeboAcento_(m.nivel, !!(o && o.principal) && o.contexto === 'admin') + (alter ? '\n\n' + MARICARMEN_BLOQUE_ : '') + (clasico ? '\n\n' + CLASICO_REGLA_ : '');
+    weeboAcento_(m.nivel, !!(o && o.principal) && o.contexto === 'admin', o && o.contexto === 'familia' ? o.estilo : null) + (alter ? '\n\n' + MARICARMEN_BLOQUE_ : '') + (clasico ? '\n\n' + CLASICO_REGLA_ : '');
 }
 
 /* GIF en pantalla (16-nov-2026, Juan: «cuando Alma bromee, su interfaz puede desplegar GIFs… la broma pasa y el GIF se
@@ -186,7 +190,19 @@ function weeboVozBloque_(familia) {
        '· «MODO WEEBO FIJO: nivel N» en la ficha: tu techo con Juan, no tu punto de partida.',
        '· En la app: si tu nivel cambia, llama a nivel_weebo en silencio; tu nivel nunca se dice.',
        WEEBO_GIF_];
-  if (familia) reglas.push(WEEBO_ACENTO_NEUTRO_);
+  if (familia) reglas.push(weeboAcentoFamilia_());
   else reglas.push('ACENTO: con el equipo, socios y huéspedes, siempre nivel 0. Solo con Juan (caller_type juan) sube con tu nivel:', WEEBO_ACENTO_.map(function (x) { return '· ' + x; }).join('\n'), WEEBO_ACENTO_SIEMPRE_);
   return weeboBase_() + '\n\n' + reglas.join('\n');
+}
+
+/* Acento del agente de la familia (The Gentle Stoic Parent): con Juan, neutro; con cada persona de la familia que tiene su
+   Estilo de habla, ese estilo (estiloHablaFamilia_, estilohabla.js). Decisión 052 (docs/decisiones/052-estilo-de-habla-familia.md). */
+function weeboAcentoFamilia_() {
+  var L = []; try { L = estiloHablaFamilia_(); } catch (e) {}
+  var lineas = ['ACENTO: con Juan, español neutro latinoamericano, sin «vale» ni modismos de España, en cualquier nivel.'];
+  if (L.length) {
+    lineas.push('ESTILO DE HABLA POR PERSONA (QUIÉN HABLA dice quién es; manda sobre el acento de arriba y sobre el idioma en que te hable):');
+    L.forEach(function (x) { lineas.push('· Con ' + x.nombre + ': ' + x.estilo.nombre + '. ' + x.estilo.regla + ' Si hablan los dos, a ' + x.nombre + ' le hablas así y a Juan en español.'); });
+  }
+  return lineas.join('\n');
 }

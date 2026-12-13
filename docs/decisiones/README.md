@@ -92,3 +92,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 049 | [Lo que Juan pide a Los 4 Fantásticos es pedido directo: el cupo de Google solo los pausa en crítico](049-los-cuatro-pedido-directo.md) | vigente |
 | 050 | [Toda promesa al huésped tiene dueño y plazo; si vence, sube a Juan y Alma la resuelve con las reglas](050-promesas-con-dueno.md) | vigente |
 | 051 | [Con la mano se navega por niveles: señalar, abrir la mano entra y cerrarla sube](051-gestos-niveles.md) | vigente |
+| 052 | [A Christine, Alma le habla en inglés de Nueva Zelanda bien kiwi (Estilo de habla de la familia)](052-estilo-de-habla-familia.md) | vigente |

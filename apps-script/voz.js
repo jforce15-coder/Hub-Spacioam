@@ -442,15 +442,6 @@ function vozQuienBloque_() {
     '· Si te pide un momento («dame un segundo», «déjame ver»), espera en silencio. Como mucho un recordatorio corto; nunca repitas la misma pregunta.'].join('\n');
 }
 
-function vozInternos_() {
-  var lista = String(PropertiesService.getScriptProperties().getProperty('VOZ_INTERNOS') || '').split(/[\s,;]+/).map(function (n) { return n.replace(/\D/g, ''); }).filter(Boolean);
-  if (!lista.length) return '';
-  return ['NÚMEROS INTERNOS (prioridad máxima, por encima de todo lo anterior)',
-    'Si {{system__caller_id}} es exactamente uno de estos números: ' + lista.join(', ') + ', no atiendes solicitudes.',
-    '· Si solo saluda, agradece o confirma algo, responde amable en una frase y no agregues nada.',
-    '· Para cualquier otra cosa di exactamente: "Hola. Este número es solo para compartir información de registros y no está autorizado para resolver solicitudes. Para soporte, por favor comunícate con el grupo de Spacio AM en WhatsApp. ¡Gracias!"',
-    'Si el número no está en la lista, ignora esta regla.'].join('\n');
-}
 
 /* Antes aquí entraba ENTERO el prompt del chat (vozEquipoBloque_): la personalidad por segunda vez, la copia vieja de la
    hoja SECRETARIA y herramientas que la voz no tiene. Ya no hace falta: con un administrador todo va por secretaria, que
@@ -1819,7 +1810,6 @@ function vozWebTokenTel_(tok) {
 }
 /* Por qué una firma sa_web no sirvió (solo para la traza «identidad»). */
 function vozWebTokenMotivo_(tok) { var p = String(tok || '').split('.'); if (p.length !== 3) return 'firma mal formada'; if (+p[1] < Date.now()) return 'firma vencida'; return vozWebFirma_(p[0] + '.' + p[1]) === p[2] ? '' : 'firma no cuadra'; }
-function vozWebTelDeConv_(conv) { return vozWebConvInfo_(conv).tel; }
 function vozWebConvInfo_(conv) {
   var p = PropertiesService.getScriptProperties(), key = p.getProperty('ELEVENLABS_KEY');
   if (!key) return { tel: '', otro: false, agente: '', motivo: 'sin llave' };

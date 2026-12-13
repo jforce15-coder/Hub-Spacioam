@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="../ds/tokens/fonts.css">
 <!-- Los 4 en Safari (specs/2026-12-12-sesiones-de-los-4, R3 · T8; Juan, 12-dic-2026: «Safari es el respaldo y debe hacer
      EXACTAMENTE lo mismo que la app»). La misma vista que la pantalla de la app (SesionesVista): el iPad en mosaico de 2 x 2,
-     el iPhone en tarjetas. Cada tarjeta: su color, su estado, el paso, el último resultado y sus últimas 5 acciones; en lugar
+     el iPhone en tarjetas. Cada tarjeta: su color, su estado, una fila «Ahora» y «Lo que hizo» (sus últimos 5 pasos con su hora, el más nuevo arriba); en lugar
      de la página en vivo, una miniatura (el sitio y su título). «Abrir su pestaña» abre o enfoca la pestaña de Safari de ese
      agente (el userscript del Departamento de Navegación la maneja con los mismos pasos que la app). «Te toca a ti» y el
      «Sí» para borrar se contestan aquí, con la sesión del principal (acción «sesiones», apps-script/sesiones.js).
@@ -64,8 +64,6 @@
   .mini div { min-width: 0; }
   .mini b { display: block; font: 600 13px/1.3 Montserrat, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mini span { display: block; font-size: 12px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .paso { margin: 10px 14px 0; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
-  .paso small { display: block; color: var(--tenue); font-size: 11.5px; }
 
   .aviso { margin: 10px 14px 0; padding: 10px 12px; border-radius: 14px; background: var(--acento-f); color: var(--acento-t); font-size: 13px; }
   .aviso b { display: block; font-weight: 600; }
@@ -75,10 +73,36 @@
   .bot .si { background: var(--tinta); border-color: var(--tinta); color: #fff; }
   .bot button[disabled] { opacity: .5; cursor: default; }
 
-  .hist { list-style: none; margin: 10px 14px 0; padding: 0; font-size: 12.5px; color: var(--suave); }
-  .hist li { display: flex; gap: 8px; padding: 5px 0; border-top: 1px solid var(--linea); }
+  /* La historia (Juan, 13-dic-2026): una sola fila Ahora y debajo «Lo que hizo», del más nuevo al más viejo, con la
+     hora de reloj y la marca «Último»; una línea de puntos los une. La misma de la app (SesionesVista.historia). */
+  .ahora { margin: 10px 14px 0; display: flex; align-items: center; gap: 9px; padding: 8px 12px; border-radius: 12px;
+    background: var(--alt); border: 1px solid var(--linea); font: 600 13.5px/1.35 Montserrat, sans-serif; color: var(--tinta); overflow-wrap: anywhere; }
+  .ahora .pa { position: relative; width: 16px; height: 16px; flex: none; display: grid; place-items: center; }
+  .ahora .pa::before { content: ""; width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; border: 1.2px solid var(--tenue); }
+  .ahora[data-t="trabaja"] { background: #fff; border-color: color-mix(in srgb, var(--col) 55%, #fff); }
+  .ahora[data-t="trabaja"] .pa::before { border: 0; background: var(--col); box-shadow: inset 0 0 0 .5px rgba(0,0,0,.25); }
+  .ahora[data-t="trabaja"] .pa::after { content: ""; position: absolute; inset: 1px; border-radius: 50%; background: var(--col); opacity: .35; animation: late 1.6s ease-out infinite; animation-delay: var(--fase, 0s); }
+  @keyframes late { from { transform: scale(.6); opacity: .9; } to { transform: scale(1.3); opacity: 0; } }
+  .ahora[data-t="permiso"], .ahora[data-t="toca"] { background: var(--acento-f); border: 1.5px solid var(--acento); color: var(--acento-t); }
+  .ahora[data-t="permiso"] .pa::before, .ahora[data-t="toca"] .pa::before { border: 0; width: 10px; height: 10px; background: var(--acento); }
+  .ahora[data-t="libre"] { font-weight: 400; color: var(--suave); }
+  .hist-t { margin: 10px 14px 2px; font: 600 11.5px Montserrat, sans-serif; color: var(--tenue); }
+  .hist { list-style: none; margin: 0 14px; padding: 0; font-size: 12.5px; color: var(--tenue); }
+  .hist li { position: relative; display: flex; align-items: center; gap: 6px; padding: 4px 0; }
+  .hist li time { flex: none; width: 74px; font-size: 11.5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .hist li i { position: relative; flex: none; width: 10px; align-self: stretch; }
+  .hist li i::before { content: ""; position: absolute; left: 4.5px; top: 0; bottom: 0; border-left: 1px dotted rgba(0,0,0,.32); }
+  .hist li:first-child i::before { top: 50%; }
+  .hist li:last-child i::before { bottom: 50%; }
+  .hist li:only-child i::before { display: none; }
+  .hist li i::after { content: ""; position: absolute; left: 2px; top: 50%; width: 6px; height: 6px; margin-top: -3px; border-radius: 50%; box-sizing: border-box; background: #fff; border: 1px solid rgba(0,0,0,.35); }
   .hist li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .hist li time { flex: none; color: var(--tenue); font-size: 11px; }
+  .hist li em { flex: none; font: 600 10.5px Montserrat, sans-serif; font-style: normal; padding: 1px 7px; border-radius: 999px; background: var(--gris-f); color: var(--tinta); }
+  .hist li.ult { color: var(--tinta); }
+  .hist li.ult time { font-weight: 600; }
+  .hist li.ult span { font-weight: 500; }
+  .hist li.ult i::after { background: var(--tinta); border-color: var(--tinta); }
+  .hist li.vacio { color: var(--tenue); }
   .ag-p { margin-top: auto; padding: 12px 14px 14px; }
   .abrir { width: 100%; min-height: 44px; border-radius: 14px; border: 0; background: var(--tinta); color: #fff; font: 600 13.5px Montserrat, sans-serif; cursor: pointer; transition: transform 140ms var(--ease); }
   .abrir:active { transform: scale(.98); }
@@ -91,7 +115,7 @@
   .puntos i { width: 6px; height: 6px; border-radius: 50%; background: #DDDDDD; }
   .puntos i.on { background: var(--tinta); }
   @media (max-width: 699px) { .puntos { display: flex; } }
-  @media (prefers-reduced-motion: reduce) { .redondo:active, .bot button:active, .abrir:active { transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .redondo:active, .bot button:active, .abrir:active { transform: none; } .ahora[data-t="trabaja"] .pa::after { animation: none; opacity: .5; transform: none; } }
 </style>
 </head>
 <body>
@@ -124,9 +148,27 @@
       .then(function (r) { return r.json(); })
       .catch(function () { return { ok: false, error: "No pude conectar con el Hub. Revisa tu internet e intenta de nuevo." }; });
   }
-  function hace(ts) {
-    if (!ts) return ""; var m = Math.round((Date.now() - ts) / 60000);
-    return m < 1 ? "ahora" : m < 60 ? m + " min" : Math.round(m / 60) + " h";
+  /* La historia de cada agente (Juan, 13-dic-2026: «debería estar en forma cronológica, debería verse muy claro cuál fue
+     la última… o si necesita alguna acción»). Las mismas reglas y palabras que la app (SesionesReglas.lineaDeTiempo y
+     SesionesReglas.ahora en alma-app): si cambias una, cambia la otra. Hora de reloj en 12 h del aparato (SAHora.texto). */
+  var HIST_MAX = 5;
+  function lineaDeTiempo(hist) {
+    var buenos = [];
+    (hist || []).forEach(function (x, i) {
+      var t = String((x && x.que) || "").trim(), ts = Number(x && x.ts) || 0;
+      if (t) buenos.push({ i: i, ts: ts > 0 ? ts : 0, que: t });
+    });
+    buenos.sort(function (a, b) { return a.ts !== b.ts ? b.ts - a.ts : a.i - b.i; });   // del más nuevo al más viejo
+    return buenos.slice(0, HIST_MAX).map(function (x, k) { return { ts: x.ts, hora: x.ts ? SAHora.texto(x.ts) : "", texto: x.que, esUltimo: k === 0 }; });
+  }
+  function sinPunto(t) { t = String(t == null ? "" : t).trim(); while (/\.$/.test(t)) t = t.slice(0, -1); return t; }
+  /* Una sola fila Ahora; lo que necesita a Juan va primero. → [tipo, texto] */
+  function ahoraDe(a, filas) {
+    if (a.pide) { var q = sinPunto(a.pide.que); return ["permiso", q ? "Necesita tu sí: " + q : "Necesita tu sí"]; }
+    if (a.pausa) { var t = sinPunto(a.pausa.aviso); return ["toca", t ? "Te toca a ti: " + t : "Te toca a ti"]; }
+    if (a.corriendo || a.estado === "trabajando") return ["trabaja", "Ahora: " + (sinPunto(a.paso) || "trabajando")];
+    var ult = Math.max(filas.length ? filas[0].ts : 0, (a.ultimo && Number(a.ultimo.ts)) || 0);
+    return ["libre", ult ? "Libre · último paso a las " + SAHora.texto(ult) : "Libre · todavía sin pasos"];
   }
   /* El estado que se ve, el mismo de la app (SesionesReglas.estado): Te toca a ti, ¿Borro?, trabajando, listo. */
   function estadoDe(a) {
@@ -164,11 +206,6 @@
     var m = el("div", "mini"); m.appendChild(el("i", null, (a.sitio || a.nombre || "?").charAt(0)));
     var md = el("div"); md.appendChild(el("b", null, a.sitio || (a.pestana ? "Todavía sin página" : "Reparte el trabajo"))); md.appendChild(el("span", null, a.titulo || " ")); m.appendChild(md); c.appendChild(m);
 
-    var ps = el("div", "paso");
-    ps.appendChild(document.createTextNode(a.paso || (a.estado === "durmiendo" ? "Esperando su pestaña" : "Sin paso ahora")));
-    if (a.ultimo) ps.appendChild(el("small", null, "Último: " + a.ultimo.paso + " · " + (a.ultimo.ok ? "salió bien" : "no salió") + " · " + hace(a.ultimo.ts)));
-    c.appendChild(ps);
-
     if (a.pausa) {
       var av = el("div", "aviso"); av.appendChild(el("b", null, "Te toca a ti")); av.appendChild(document.createTextNode(a.pausa.aviso + ". Hazlo en su pestaña y toca Listo."));
       var bt = el("div", "bot"), ab = el("button", null, "Abrir su pestaña"), li = el("button", "si", "Listo");
@@ -182,9 +219,25 @@
       bp.appendChild(si); bp.appendChild(no); ap.appendChild(bp); c.appendChild(ap);
     }
 
-    var h = el("ol", "hist"); h.setAttribute("aria-label", "Sus últimas 5 acciones");
-    (a.hist || []).slice(0, 5).forEach(function (x) { var li2 = el("li"); li2.appendChild(el("span", null, x.que)); li2.appendChild(el("time", null, hace(x.ts))); h.appendChild(li2); });
-    if (!h.children.length) { var v = el("li"); v.appendChild(el("span", null, "Todavía nada")); h.appendChild(v); }
+    /* La historia: arriba la fila Ahora (una sola) y debajo «Lo que hizo», del más nuevo al más viejo, con su hora. */
+    var filas = lineaDeTiempo(a.hist), ah = ahoraDe(a, filas), fa = el("div", "ahora");
+    fa.dataset.t = ah[0];
+    c.setAttribute("aria-label", a.nombre + ". " + ah[1]);   // lo que pasa ahora se lee primero, con el nombre
+    var pa = el("i", "pa"); pa.setAttribute("aria-hidden", "true");
+    /* La página se vuelve a pintar cada 3 s: el latido sigue su fase del reloj y no salta en cada repintada. */
+    if (ah[0] === "trabaja") pa.style.setProperty("--fase", "-" + (Date.now() % 1600) + "ms");
+    fa.appendChild(pa); fa.appendChild(el("span", null, ah[1])); c.appendChild(fa);
+    c.appendChild(el("div", "hist-t", "Lo que hizo"));
+    var h = el("ol", "hist"); h.setAttribute("aria-label", "Lo que hizo, del más nuevo al más viejo");
+    filas.forEach(function (f) {
+      var li2 = el("li", f.esUltimo ? "ult" : null), tm = el("time", null, f.hora), riel = el("i");
+      if (f.ts) tm.dateTime = new Date(f.ts).toISOString();
+      riel.setAttribute("aria-hidden", "true");
+      li2.appendChild(tm); li2.appendChild(riel);
+      if (f.esUltimo) li2.appendChild(el("em", null, "Último"));
+      li2.appendChild(el("span", null, f.texto)); h.appendChild(li2);
+    });
+    if (!filas.length) { var v = el("li", "vacio"); v.appendChild(el("span", null, "Todavía no hizo nada.")); h.appendChild(v); }
     c.appendChild(h);
 
     var pie = el("div", "ag-p");

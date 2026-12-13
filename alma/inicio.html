@@ -2079,6 +2079,12 @@ window.AlmaLatido = (function () {
       <div class="fila"><span class="et">Bajar la música cuando Alma hable</span><label class="interruptor"><input type="checkbox" id="i-conf-musica" aria-label="Bajar la música cuando Alma hable en el modo conferencia"><span></span></label></div>
       <p class="nota-g">Apagado, Alma habla encima de la música y su llamada la pausa. Encendido, la música baja mientras Alma habla y vuelve al terminar.</p>
     </div>
+    <p class="tit-g" id="t-gestos">Gestos con la mano</p>
+    <div class="grupo" id="g-gestos">
+      <div class="fila" id="f-gestos-pc"><span class="et">Controlar la pantalla con la mano</span><label class="interruptor"><input type="checkbox" id="i-gestos-pc" aria-label="Controlar la pantalla con la mano, con la cámara de esta computadora"><span></span></label></div>
+      <p class="nota-g" id="n-gestos-pc">Con la cámara de esta computadora y solo mientras ves Tu equipo: señala con el índice, abre la mano para entrar a lo que señalas y cierra el puño para subir un nivel. La cámara se usa aquí mismo: no se guarda ni se manda nada. Mientras está prendida ves «Cámara · gestos» arriba a la izquierda; tócalo para apagarla.</p>
+      <p class="nota-g" id="n-gestos-app" hidden>En el iPhone y el iPad, solo con el estabilizador conectado: Wearables › Estabilizador › Gestos con la mano. Con Tu equipo a la vista, señala con el índice, abre la mano para entrar y cierra el puño para subir.</p>
+    </div>
     <p class="tit-g" id="t-musica" hidden>Música</p>
     <div class="grupo" id="g-musica" hidden>
       <div class="fila boton" id="b-spotify" role="button" tabindex="0">Spotify en la app</div>
@@ -2272,7 +2278,10 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-tudia.js?v=2026-12-12-mapaclay"></script>
 <script src="../js/alma-escritorio.js?v=2026-12-12-dock-bajo-barra"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>
-<script src="../js/alma-equipo.js?v=2026-12-12-vencieron"></script>
+<script src="../js/alma-equipo.js?v=2026-12-12-gestos"></script>
+<script src="../js/sa-niveles.js?v=2026-12-12-gestos"></script>
+<script src="../js/sa-gestos-reglas.js?v=2026-12-12-gestos"></script>
+<script src="../js/sa-gestos.js?v=2026-12-12-gestos"></script>
 <script src="../js/sa-pregunta.js?v=2026-12-08-pregunta"></script>
 <script src="../js/alma-piensa.js?v=2026-12-08-piensa-v3-nube-v3-narrar-roca-libre"></script>
 <script>
@@ -4157,6 +4166,15 @@ window.SAPulso = {
   /* «Bajar la música cuando Alma hable»: encendido de fábrica en el Modo calle, apagado en conferencia (lo guarda la app). */
   $("i-calle-musica").onchange = function () { nativa({ accion: "calle", que: "musica", on: this.checked }); };
   $("i-conf-musica").onchange = function () { nativa({ accion: "conferencia", que: "musica", on: this.checked }); };
+  /* Gestos en la pantalla (js/sa-gestos.js): en la computadora, el interruptor (apagado de fábrica); en la app manda el estabilizador. */
+  (function () {
+    var G = window.SAGestos, i = $("i-gestos-pc"); if (!G || !i) return;
+    var app = G.enApp();
+    $("f-gestos-pc").hidden = $("n-gestos-pc").hidden = app; $("n-gestos-app").hidden = !app;
+    i.checked = G.ajuste();
+    i.onchange = function () { G.ponerAjuste(this.checked); };
+    window.addEventListener("sa-gestos", function (e) { i.checked = !!(e.detail && e.detail.ajuste); });
+  })();
   $("b-calle").onclick = function () {
     if (CALLE.largo) { CALLE.largo = false; return; }   // fue un toque largo: ya encendió o apagó el Modo calle
     vozConfig();

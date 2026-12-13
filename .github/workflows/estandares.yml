@@ -119,6 +119,9 @@ jobs:
         # 3-dic-2026 (Hub #1209 T2): Juan aprobó el prototipo con los 8 movimientos, el tema de la conversación y el choque con el borde.
         run: node .github/roca-estilos.js .
 
+      - name: Gestos en la pantalla - señalar con el índice, abrir la mano entra un nivel, el puño sube; la cámara nunca sale del aparato (Decisión 051)
+        # 12-dic-2026: Juan, «controlar la pantalla con la mano». Las reglas valen para la computadora y el iPhone en modo gimbal.
+        run: node .github/gestos-pantalla.js
       - name: Los gestos de la roca - se leen de lo que se dice sin retrasar la voz, empiezan y terminan en neutro y la reacción nunca tapa la roca ni sale con un GIF
         # 3-dic-2026 (Hub #1209 T3): Juan aprobó el prototipo con los gestos (saluda, escucha, piensa, pregunta, se alegra, seria, no pudo, listo) y la reacción aparte.
         run: node .github/roca-gestos.js .
@@ -625,7 +628,7 @@ jobs:
         # 6-nov: 95 de 147 promesas vencieron sin marca; el equipo contesta directo en Hospitable o WhatsApp y nada las cerraba.
         run: node .github/promesas-huesped.js apps-script
       - name: Promesas con dueño y plazo, la vencida sube a Juan con respuesta propuesta y Alma la gestiona con las reglas (dobles)
-        # 12-dic: Alma dijo «te escribimos» unas 8 veces a un huésped y nadie le escribió; una consulta esperó 20 h. Decisión 050.
+        # 12-dic: Alma dijo «te escribimos» unas 8 veces a un huésped y nadie le escribió; una consulta esperó 20 h. Decisión 051.
         run: node .github/promesas-dueno.js apps-script
       - name: Presupuesto de Grow por apartamento, importa sin duplicar y un PDF por llamada a WhatsApp y con su drive_id (dobles)
         # 6-nov: el equipamiento de MONACO para 6 apartamentos y los PDF para el correo a Casa Sol.

@@ -185,6 +185,10 @@ jobs:
         # 19-nov-2026 (#810): Juan eligió la opción A con la roca del mismo tamaño y los subtítulos legibles; 7 GIFs por tema.
         run: node .github/bento-vivo.js
 
+      - name: GIF de la cocina, shows de cocina famosos (The Bear y más) en GIPHY rating g, solo mientras se cocina, 4 momentos, 90 s entre GIFs y nunca encima del paso ni del temporizador (dobles)
+        # 12-dic-2026: Juan pidió GIF al cocinar con referencias a shows de cocina famosos, por ejemplo The Bear.
+        run: node .github/cocina-gif.js
+
       - name: Loops del tema en la ventana de arriba de la roca (A de día, C desde las 19:00 hasta las 6:00, sin salto, un solo bucle) (dobles)
         # 11-dic-2026: Juan eligió A · Papel de día y C · Geometría de noche en el banco «Loops del tema»; los GIF quedan para la broma.
         run: node .github/loops-tema.js .

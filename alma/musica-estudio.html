@@ -77,7 +77,7 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
 .fav-boton { width: 38px; height: 38px; border-radius: 50%; font-size: 18px; color: var(--ambar); background: var(--panel); border: 1px solid var(--borde); flex: none; }
 
 /* ── La mesa: pedal, pistas y personajes, Alma ── */
-.mesa { display: grid; grid-template-columns: 190px minmax(0, 1fr) 230px; gap: 10px; padding: 0 12px 8px; }
+.mesa { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 10px; padding: 0 12px 8px; }
 .caja { background: linear-gradient(180deg, #1B1B1A, #141413); border: 1px solid var(--borde); border-radius: 16px; box-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 6px 16px rgba(0,0,0,.4); padding: 10px; min-width: 0; }
 .consola { grid-column: 1 / -1; display: flex; align-items: center; gap: 12px; overflow-x: auto; scrollbar-width: none; padding: 2px 2px 4px; }
 .consola::-webkit-scrollbar { display: none; }
@@ -85,19 +85,26 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
 .grupo .etq { margin-right: 2px; }
 .sep { width: 1px; height: 26px; background: var(--borde2); flex: none; }
 
-/* Pedal (A redondo · B de pie · C carrete) */
-.pedal { display: flex; flex-direction: column; align-items: center; gap: 6px; }
-.pboton { position: relative; width: 132px; height: 132px; border-radius: 50%; touch-action: none; }
+/* Pedal (A redondo · B de pie · C carrete). Vive junto al instrumento, al alcance del pulgar (Juan, 13-dic-2026: «el botón
+   de grabar no debería estar tan arriba, debería estar más accesible cerca de los instrumentos»): de pie, abajo a la
+   derecha bajo el instrumento; acostado, en una columna a la derecha del instrumento con el botón abajo. */
+.pedal { display: flex; align-items: center; justify-content: flex-end; gap: 10px; min-width: 0; }
+.est.vert .pedal { flex-direction: row; padding: 0 2px; }
+.est.vert .pedal .pacc { margin-right: auto; }
+.est.vert .pedal .pestado { flex: 1; text-align: right; }
+.est.hor .pedal { grid-column: 2; grid-row: 1 / -1; flex-direction: column; justify-content: flex-end; }
+.est.hor .pedal .pacc { flex-direction: column; align-items: stretch; }
+.pboton { position: relative; width: 88px; height: 88px; flex: none; border-radius: 50%; touch-action: none; }
 .pboton svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .pboton .anillo { fill: none; stroke: #2A2826; stroke-width: 6; }
 .pboton .prog { fill: none; stroke: var(--verde); stroke-width: 6; stroke-linecap: round; transform: rotate(-90deg); transform-origin: 50% 50%; }
 .pboton .marca { stroke: #0E0E0D; stroke-width: 3; }
-.pboton .cara { position: absolute; inset: 14px; border-radius: 50%; display: grid; place-items: center; text-align: center;
+.pboton .cara { position: absolute; inset: 9px; border-radius: 50%; display: grid; place-items: center; text-align: center;
   background: radial-gradient(circle at 38% 30%, #3B3A37, #1C1B1A 60%, #0E0D0D); box-shadow: 0 6px 14px rgba(0,0,0,.8), 0 0 0 4px #0B0B0A, inset 0 1px 0 rgba(255,255,255,.08); }
 .pboton:active .cara { transform: scale(.97); }
-.pboton .cara b { font: 700 13px/1.05 var(--body); letter-spacing: .08em; }
-.pboton .cara big { font: 700 40px/1 var(--mono); color: var(--ambar); }
-.pboton .punto { width: 22px; height: 22px; border-radius: 50%; background: #3A1210; box-shadow: inset 0 1px 2px #000; margin: 0 auto 4px; }
+.pboton .cara b { font: 700 11px/1.05 var(--body); letter-spacing: .08em; }
+.pboton .cara big { font: 700 28px/1 var(--mono); color: var(--ambar); }
+.pboton .punto { width: 15px; height: 15px; border-radius: 50%; background: #3A1210; box-shadow: inset 0 1px 2px #000; margin: 0 auto 4px; }
 .pedal[data-estado="grabando"] .punto { background: var(--rojo); box-shadow: 0 0 14px var(--rojo); animation: latir .5s ease-in-out infinite alternate; }
 .pedal[data-estado="grabando"] .prog { stroke: var(--rojo); }
 .pedal[data-estado="cuenta"] .prog { stroke: var(--ambar); }
@@ -151,7 +158,8 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
 .dice b { color: var(--tinta); font-weight: 600; }
 
 /* ── El atril: el selector y el instrumento ── */
-.atril { display: grid; grid-template-rows: auto minmax(0, 1fr); padding: 0 12px 10px; gap: 8px; }
+.atril { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; padding: 0 12px 10px; gap: 8px; }
+.est.hor .atril { grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto minmax(0, 1fr); }
 .selector { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px; }
 .selector::-webkit-scrollbar { display: none; }
 .selector button { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 13px; border-radius: 999px; font-size: 12px; font-weight: 600; color: var(--gris); background: #121211; border: 1px solid var(--borde); }
@@ -254,12 +262,11 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
 /* ── Tamaños: teléfono de pie, teléfono acostado, iPad ── */
 .est.vert.tel .tapa { padding-right: 96px; gap: 6px; }
 .est.vert.tel .titulo { font-size: 18px; }
-.est.vert.tel .mesa { grid-template-columns: 112px minmax(0, 1fr); grid-template-rows: auto auto; gap: 8px; }
-.est.vert.tel .pedal { grid-row: 1 / span 2; }
-.est.vert.tel .pboton { width: 100px; height: 100px; }
-.est.vert.tel .pboton .cara big { font-size: 30px; }
-.est.vert.tel .centro { grid-column: 2; grid-row: 1 / span 2; }
-.est.vert.tel .alma { grid-column: 1 / -1; grid-row: 3; flex-direction: row; align-items: center; padding: 8px 10px; }
+.est.vert.tel .mesa { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; gap: 8px; }
+.est.vert.tel .pboton { width: 76px; height: 76px; }
+.est.vert.tel .pboton .cara big { font-size: 24px; }
+.est.vert.tel .centro { grid-column: 1; grid-row: 1; }
+.est.vert.tel .alma { grid-column: 1 / -1; grid-row: 2; flex-direction: row; align-items: center; padding: 8px 10px; }
 .est.vert.tel .alma .matriz { flex: 1; height: 34px; }
 .est.vert.tel .alma .dice { display: none; }
 .est.vert.tel .alma .fila-a { gap: 6px; }
@@ -268,7 +275,6 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
 .est.tab .alma .fila-a:first-child { padding-right: 92px; justify-content: flex-start; }
 .est.tab .alma .t { display: none; }
 .est.vert.tel .alma .t { display: none; }
-.est.vert.tel .caja.pedal { padding: 6px; }
 .est.vert.tel .pj { width: 62px; }
 .est.vert.tel .pj .fig { width: 48px; height: 48px; }
 .est.vert.tel .mas { width: 48px; height: 48px; }
@@ -278,8 +284,8 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
 .est.hor.tel .tapa { grid-column: 1 / -1; }
 .est.hor.tel .mesa { grid-template-columns: 1fr; grid-template-rows: auto; padding: 0 0 8px 10px; align-content: start; overflow-y: auto; }
 .est.hor.tel .centro, .est.hor.tel .alma .matriz, .est.hor.tel .alma .dice, .est.hor.tel .consola { display: none; }
-.est.hor.tel .pboton { width: 96px; height: 96px; }
-.est.hor.tel .pboton .cara big { font-size: 28px; }
+.est.hor.tel .pboton { width: 74px; height: 74px; }
+.est.hor.tel .pboton .cara big { font-size: 24px; }
 .est.hor.tel .atril { padding-left: 8px; }
 @media (prefers-reduced-motion: reduce) { .puaz.vibra { animation: none; } .pj .fig { transition: none; } }
 </style>
@@ -298,17 +304,6 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
   </header>
 
   <section class="mesa" id="mesa">
-    <div class="caja pedal" id="pedal" data-estado="vacio">
-      <button type="button" class="pboton" id="pboton" aria-label="Pedal: grabar una pista">
-        <svg viewBox="0 0 132 132" aria-hidden="true"><circle class="anillo" cx="66" cy="66" r="62"/><circle class="prog" id="prog" cx="66" cy="66" r="62" stroke-dasharray="0 999"/><g id="marcas"></g></svg>
-        <span class="cara"><div id="cara"><span class="punto"></span><b>Grabar</b></div></span>
-      </button>
-      <div class="pestado" id="pestado">Toca para grabar</div>
-      <div class="pacc">
-        <button type="button" class="tecla chica" id="transporte" aria-label="Parar o seguir">▶︎</button>
-        <button type="button" class="tecla chica" id="deshacer">Deshacer</button>
-      </div>
-    </div>
     <div class="caja centro">
       <div class="fila" id="pistas" aria-label="Pistas grabadas"></div>
       <div class="fila pjs" id="pjs" aria-label="Personajes"></div>
@@ -339,6 +334,17 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
   <section class="atril">
     <nav class="selector" id="selector" aria-label="Instrumentos"></nav>
     <div class="sup" id="sup"></div>
+    <div class="pedal" id="pedal" data-estado="vacio" aria-label="Grabar">
+      <div class="pacc">
+        <button type="button" class="tecla chica" id="transporte" aria-label="Parar o seguir">▶︎</button>
+        <button type="button" class="tecla chica" id="deshacer">Deshacer</button>
+      </div>
+      <div class="pestado" id="pestado">Toca para grabar</div>
+      <button type="button" class="pboton" id="pboton" aria-label="Pedal: grabar una pista">
+        <svg viewBox="0 0 132 132" aria-hidden="true"><circle class="anillo" cx="66" cy="66" r="62"/><circle class="prog" id="prog" cx="66" cy="66" r="62" stroke-dasharray="0 999"/><g id="marcas"></g></svg>
+        <span class="cara"><div id="cara"><span class="punto"></span><b>Grabar</b></div></span>
+      </button>
+    </div>
   </section>
 </main>
 <div class="bpm-grande" id="bpm-grande" aria-hidden="true"><span id="bpm-g">96</span><small>BPM</small></div>
@@ -346,6 +352,7 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
 <div class="aviso" id="aviso" role="status"></div>
 <script>
 (function () {
+/* @motor */
   'use strict';
   var $ = function (id) { return document.getElementById(id); };
   var NOM = ['Do', 'Do♯', 'Re', 'Mi♭', 'Mi', 'Fa', 'Fa♯', 'Sol', 'La♭', 'La', 'Si♭', 'Si'];
@@ -381,12 +388,42 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
     s(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); s(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, 44100, true); v.setUint32(28, 88200, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); s(36, 'data'); v.setUint32(40, n * 2, true);
     return URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
   }
+  var URL_MUDA = null;
   function audio() {
-    if (!A.ctx) { try { var AC = window.AudioContext || window.webkitAudioContext; if (AC) { try { A.ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { A.ctx = new AC(); } armar(); } } catch (e) { A.ctx = null; } }
-    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
-    if (A.ctx && A.ctx.state !== 'running') { try { A.ctx.resume(); } catch (e) {} }
-    if (A.ctx && !A.mudo) { try { A.mudo = new Audio(wavMudo()); A.mudo.loop = true; A.mudo.setAttribute('playsinline', ''); var p = A.mudo.play(); if (p && p.catch) p.catch(function () { A.mudo = null; }); } catch (e) { A.mudo = null; } }
+    if (!A.ctx) { try { var AC = window.AudioContext || window.webkitAudioContext; if (AC) { try { A.ctx = new AC({ latencyHint: 'interactive' }); } catch (e) { A.ctx = new AC(); } armar(); envolver(A.ctx); } } catch (e) { A.ctx = null; } }
+    try { if (navigator.audioSession && navigator.audioSession.type !== 'playback' && navigator.audioSession.type !== 'play-and-record') navigator.audioSession.type = 'playback'; } catch (e) {}
+    if (A.ctx && A.ctx.state !== 'running' && !document.hidden) { try { A.ctx.resume(); } catch (e) {} }
+    /* el <audio> mudo en bucle pone la página en modo reproducción: uno solo, creado una vez (antes se creaba uno nuevo, con su URL, en cada toque que fallaba) */
+    if (A.ctx && !document.hidden) { try { if (!A.mudo) { URL_MUDA = URL_MUDA || wavMudo(); A.mudo = new Audio(URL_MUDA); A.mudo.loop = true; A.mudo.setAttribute('playsinline', ''); } if (A.mudo.paused) { var p = A.mudo.play(); if (p && p.catch) p.catch(function () {}); } } catch (e) {} }
     return A.ctx;
+  }
+  /* ── Cada sonido es una NOTA: un grupo con todos los nodos que creó. Cuando terminan todas sus fuentes, el grupo se
+     desconecta entero. Sin esto cada golpe dejaba sus nodos conectados para siempre (12 000 en un minuto, medido): WebKit no
+     libera un nodo conectado, el hilo de audio se ahoga, gasta batería y todo se traba (Juan, 13-dic-2026). Ningún sonido
+     se crea fuera de nota(): lo revisa .github/estudio-liviano.js. ── */
+  var GRUPO = null, NOTAS = [], VIVOS = { notas: 0, nodos: 0 };
+  function envolver(c) {
+    ['createGain', 'createOscillator', 'createBiquadFilter', 'createBufferSource', 'createDelay', 'createWaveShaper', 'createStereoPanner', 'createConstantSource'].forEach(function (k) {
+      var f = c[k]; if (typeof f !== 'function') return;
+      c[k] = function () { var n = f.apply(c, arguments); if (GRUPO) GRUPO.push(n); return n; };
+    });
+  }
+  function nota(f, sostenida) {
+    if (!A.ctx) return null; if (GRUPO) return f();   // dentro de otra nota: es parte de ella
+    var g = []; GRUPO = g; var r;
+    try { r = f(); } finally { GRUPO = null; }
+    var fuentes = g.filter(function (n) { return typeof n.start === 'function'; }), quedan = fuentes.length;
+    var x = { g: g, t: A.ctx.currentTime, sost: !!sostenida, hecha: false };
+    x.soltar = function () { if (x.hecha) return; x.hecha = true; g.forEach(function (n) { try { n.disconnect(); } catch (e) {} }); VIVOS.notas--; VIVOS.nodos -= g.length; };
+    VIVOS.notas++; VIVOS.nodos += g.length; NOTAS.push(x);
+    if (!quedan) x.soltar(); else fuentes.forEach(function (s) { s.onended = function () { if (--quedan <= 0) x.soltar(); }; });
+    return r;
+  }
+  /* El barrido (lo llama el reloj): saca de la lista las notas ya sueltas y suelta a la fuerza una corta que pasó de 20 s */
+  function barrer() {
+    if (!A.ctx) return; var ahora = A.ctx.currentTime;
+    NOTAS = NOTAS.filter(function (x) { if (!x.hecha && !x.sost && ahora - x.t > 20) x.soltar(); return !x.hecha; });
+    Object.keys(VIVAS).forEach(function (k) { var h = VIVAS[k]; if (h && h.hasta && h.hasta < ahora) delete VIVAS[k]; });
   }
   function armar() {
     var c = A.ctx;
@@ -573,7 +610,8 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
   var KS_CACHE = {};
   function ksBuffer(m, P) {
     var k = m + ':' + P.ks.join(','); if (KS_CACHE[k]) return KS_CACHE[k];
-    var c = A.ctx, sr = c.sampleRate, n = Math.max(2, Math.round(sr / hz(m))), len = Math.round(sr * 2.6), b = c.createBuffer(1, len, sr), o = b.getChannelData(0), r = new Float32Array(n), i, br = P.ks[0], dec = P.ks[1];
+    var ks = Object.keys(KS_CACHE); if (ks.length >= 24) delete KS_CACHE[ks[0]];   // cada búfer pesa ~0,3 MB: máximo 24
+    var c = A.ctx, sr = c.sampleRate, n = Math.max(2, Math.round(sr / hz(m))), len = Math.round(sr * 1.8), b = c.createBuffer(1, len, sr), o = b.getChannelData(0), r = new Float32Array(n), i, br = P.ks[0], dec = P.ks[1];
     for (i = 0; i < n; i++) r[i] = Math.random() * 2 - 1;
     for (i = 1; i < n; i++) r[i] = r[i] * br + r[i - 1] * (1 - br);
     for (i = 0; i < len; i++) { var j = i % n, s = r[j]; o[i] = s * .5; r[j] = dec * .5 * (s + r[(j + 1) % n]); }
@@ -781,11 +819,11 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
     var x = e.d || {};
     if (e.k === 'on') {
       var h = null;
-      if (e.i === 'kal') kalimba(t, d, x.m, x.v);
-      else if (e.i === 'pad') sonarPad(t, d, x.b, x.n, x.v);
-      else if (e.i === 'pno') h = teclado(t, d, x.m, x.v, x.s);
-      else if (e.i === 'sin') h = sinte(t, d, x.f, x.g, x.br, x.o);
-      else if (e.i === 'flt') { h = flauta(t, d, x.m); h.soplo(t, x.a == null ? .8 : x.a); }
+      if (e.i === 'kal') nota(function () { kalimba(t, d, x.m, x.v); });
+      else if (e.i === 'pad') nota(function () { sonarPad(t, d, x.b, x.n, x.v); });
+      else if (e.i === 'pno') h = nota(function () { return teclado(t, d, x.m, x.v, x.s); }, true);
+      else if (e.i === 'sin') h = nota(function () { return sinte(t, d, x.f, x.g, x.br, x.o); }, true);
+      else if (e.i === 'flt') { h = nota(function () { return flauta(t, d, x.m); }, true); h.soplo(t, x.a == null ? .8 : x.a); }
       if (h && llave) VIVAS[llave] = h;
       return h;
     }
@@ -794,6 +832,8 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
     else if (e.k === 'off') { hv.stop(t); delete VIVAS[llave]; }
     return hv;
   }
+  /* Lo que toca un personaje en un paso, como una sola nota */
+  function golpes(p, paso, barra, t, d) { return nota(function () { return golpesPj(p, paso, barra, t, d); }); }
   /* Una melodía guardada se lleva a la tonalidad de ahora: el mismo grado de la escala, con su alteración */
   function transportar(m, de, a) {
     if (m == null) return m; var se = escala(de.menor), sa = escala(a.menor), rel = m - de.tonica, o = Math.floor(rel / 12), pcn = ((rel % 12) + 12) % 12, mejor = 0, dist = 99;
@@ -808,6 +848,7 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
     p.tonica = a.tonica; p.menor = a.menor;
   }
 
+/* @fin-motor */
 
   /* ── Estado de la pantalla y lo que se guarda en el aparato ── */
   var LLAVE = 'alma_estudio_v2';
@@ -841,22 +882,48 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
 
   /* ── El reloj: un solo temporizador programa lo que suena un poco antes (Web Audio lo toca a tiempo) ── */
   var RELOJ = 0;
+  /* UN solo reloj (RELOJ) y solo mientras suena; al esconder la página todo se pausa (reloj, dibujo y contexto de audio) y al
+     volver sigue donde iba (Juan, 13-dic-2026: «después de cierto tiempo gasta mucha batería… se traba»). */
+  var TICS = 0, DORMIR = 0; T.atrasos = 0; T.pausada = false; T.quieto = 0;
   function arrancar() {
     var c = audio(); if (!c) return false; if (T.corriendo) return true;
+    clearTimeout(DORMIR); DORMIR = 0;
     T.corriendo = true; T.sigPaso = 0; T.p0 = 0; T.b0 = 0; T.barra = -1; T.inicio = c.currentTime + .1;
     T.pjs.forEach(function (p) { if (p.estado === 'entra') p.estado = 'activo'; });
-    if (!RELOJ) RELOJ = setInterval(tic, 25);
-    pintarTransporte(); visual(); return true;
+    reloj(true); pintarTransporte(); visual(); return true;
   }
+  function reloj(si) { if (si && !RELOJ && !document.hidden) RELOJ = setInterval(tic, 25); else if (!si && RELOJ) { clearInterval(RELOJ); RELOJ = 0; } }
   function parar() {
-    T.corriendo = false; clearInterval(RELOJ); RELOJ = 0; T.alCompas = [];
+    T.corriendo = false; reloj(false); T.alCompas = [];
     var t = A.ctx ? A.ctx.currentTime : 0; Object.keys(VIVAS).forEach(function (k) { try { VIVAS[k].stop(t); } catch (e) {} delete VIVAS[k]; });
     if (GRAB.estado === 'cuenta') { GRAB.estado = 'vacio'; } else if (GRAB.estado === 'grabando') cerrarGrabacion();
     VQ.length = 0; pintarPedal(); pintarTransporte();
+    /* sin sonar 20 s: el contexto de audio y el <audio> mudo duermen (el próximo toque los despierta, audio()) */
+    clearTimeout(DORMIR); DORMIR = setTimeout(dormir, 20000);
   }
+  function dormir() { DORMIR = 0; if (T.corriendo || !A.ctx) return; barrer(); try { A.ctx.suspend(); } catch (e) {} try { if (A.mudo) A.mudo.pause(); } catch (e) {} }
   function tic() {
-    var c = A.ctx; if (!c || !T.corriendo) return; var hasta = c.currentTime + .12, vueltas = 0;
+    var c = A.ctx; if (!c || !T.corriendo || document.hidden) return;
+    if (c.state !== 'running') { if (++T.quieto === 1) { try { c.resume(); } catch (e) {} } if (T.quieto === 60) avisoSonido(); return; }
+    T.quieto = 0;
+    var ahora = c.currentTime, hasta = ahora + .12, vueltas = 0;
+    /* Si el reloj se atrasó (hilo ocupado, la app volvió de atrás), la música se corre en el tiempo en vez de tocar de golpe
+       todo lo atrasado (eso era el «se traba» y lo que se perdía, como el cambio de ritmo) */
+    var atraso = ahora + .02 - tPaso(T.sigPaso); if (atraso > 0) { T.inicio += atraso; T.atrasos++; }
     while (tPaso(T.sigPaso) < hasta && vueltas++ < 64) { programar(T.sigPaso, tPaso(T.sigPaso)); T.sigPaso++; }
+    if (++TICS % 80 === 0) barrer();   // cada ~2 s
+  }
+  function avisoSonido() { if (avisoSonido.ya) return; avisoSonido.ya = true; aviso('El sonido se pausó: toca la pantalla para seguir', 4000); setTimeout(function () { avisoSonido.ya = false; }, 5000); }
+  function pausar() {
+    if (T.pausada) return; T.pausada = true; reloj(false); soltarTodo();
+    if (BUCLE) { cancelAnimationFrame(BUCLE); BUCLE = 0; } clearTimeout(DESP); DESP = 0;
+    if (T.corriendo && A.ctx) { T.pausaBeat = beatDePaso(T.sigPaso); }
+    var t = A.ctx ? A.ctx.currentTime : 0; Object.keys(VIVAS).forEach(function (k) { try { VIVAS[k].stop(t); } catch (e) {} delete VIVAS[k]; });
+    try { if (A.ctx) A.ctx.suspend(); } catch (e) {} try { if (A.mudo) A.mudo.pause(); } catch (e) {}
+  }
+  function reanudar() {
+    if (!T.pausada) return; T.pausada = false; if (!A.ctx) return; audio();
+    if (T.corriendo) { reloj(true); visual(); }
   }
   function alCompas(f) { if (!T.corriendo) { arrancar(); } T.alCompas.push(f); }
   function programar(i, t) {
@@ -865,11 +932,12 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
     var b1 = beatDePaso(i), b2 = beatDePaso(i + 1), porTiempo = n / bpb();
     /* metrónomo y cuenta regresiva */
     if ((T.metro || GRAB.estado === 'cuenta') && k % porTiempo === 0) clic(t, k === 0);
+    if (k % Math.max(1, porTiempo / 2) === 0) cola(t, nada);   // el anillo del pedal avanza dos veces por tiempo
     if (GRAB.estado === 'cuenta') { var falta = Math.round(GRAB.desdeB - b1); if (falta > 0 && k % porTiempo === 0) cola(t, function () { if (GRAB.estado === 'cuenta') pintarPedal(falta); }); }
     if (GRAB.estado === 'cuenta' && b1 <= GRAB.desdeB + 1e-6 && GRAB.desdeB < b2 - 1e-6) cola(t, function () { if (GRAB.estado === 'cuenta') { GRAB.estado = 'grabando'; pintarPedal(); } });
     if (GRAB.estado === 'grabando' || GRAB.estado === 'cuenta') { if (b1 <= GRAB.hastaB && GRAB.hastaB < b2) cola(T.inicio + GRAB.hastaB * 60 / T.bpm, function () { if (GRAB.estado === 'grabando') cerrarGrabacion(); }); }
     /* personajes */
-    T.pjs.forEach(function (p) { if (p.estado !== 'activo' && p.estado !== 'sale') return; if (!p.bus) p.bus = bus(p.muda ? 0 : 1, .12); if (golpesPj(PJ[p.id], k, T.barra, t, p.bus) && !p.muda) cola(t, function () { rebotar(p); }); });
+    T.pjs.forEach(function (p) { if (p.estado !== 'activo' && p.estado !== 'sale') return; if (!p.bus) p.bus = bus(p.muda ? 0 : 1, .12); if (golpes(PJ[p.id], k, T.barra, t, p.bus) && !p.muda) cola(t, function () { rebotar(p); }); });
     /* pistas */
     T.pistas.forEach(function (p) {
       /* la pista que se está grabando ya suena en la vuelta siguiente aunque el cierre llegue un poco después (el reloj va adelantado) */
@@ -879,30 +947,36 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
       for (var c = Math.floor((b1 - a) / L); c <= Math.floor((b2 - a) / L); c++) p.ev.forEach(function (e) {
         if (e.b >= L || (cola2 && e.k === 'off')) return; var bb = a + c * L + e.b; if (bb < b1 || bb >= b2 || bb < a || (cola2 && bb < GRAB.hastaB)) return;
         var te = T.inicio + bb * 60 / T.bpm, llave = p.id + ':' + e.v + ':' + c, h = sonarEv(e, te, p.bus, llave), dur = e.dur || (cola2 ? 1 : 0);
-        if (e.k === 'on' && h && dur) { var fin = Math.min(dur, L - e.b); h.stop(te + fin * 60 / T.bpm); var ll = llave; setTimeout(function () { delete VIVAS[ll]; }, (te - A.ctx.currentTime + fin * 60 / T.bpm) * 1000 + 300); }
+        if (e.k === 'on' && h && dur) { var fin = Math.min(dur, L - e.b); h.stop(te + fin * 60 / T.bpm); h.hasta = te + fin * 60 / T.bpm + .3; }
       });
     });
     /* Alma sigue */
     if (FS.on && hayAlgo()) {
       if (k === 0 && T.barra % 2 === 0) { var fr = nuevaFrase(); cola(t, function () { pintarMatriz(fr); decir('<b>Alma sigue</b> · variación ' + FS.n + ' en ' + nombreTono() + ', ' + T.bpm + ' BPM'); }); }
       var pos = (T.barra % 2) * n + k, raiz = acordeDe(T.barra);
-      FS.frase.forEach(function (x) { if (x[0] === pos) { var g = x[1], m = grado(g, T.tonica + 12); if (k % porTiempo === 0) { var ct = tonosAcorde(raiz, T.tonica + 12, 3), mj = ct[0]; ct.forEach(function (c2) { if (Math.abs(c2 - m) < Math.abs(mj - m)) mj = c2; }); m = mj; } almaNota(t, busDe('alma', .9, .3), m, baseSeg() * 2, .8); var col = Math.floor(pos / (2 * n) * 16); cola(t, function () { latir(col); }); } });
+      FS.frase.forEach(function (x) { if (x[0] === pos) { var g = x[1], m = grado(g, T.tonica + 12); if (k % porTiempo === 0) { var ct = tonosAcorde(raiz, T.tonica + 12, 3), mj = ct[0]; ct.forEach(function (c2) { if (Math.abs(c2 - m) < Math.abs(mj - m)) mj = c2; }); m = mj; } var ba = busDe('alma', .9, .3); nota(function () { almaNota(t, ba, m, baseSeg() * 2, .8); }); var col = Math.floor(pos / (2 * n) * 16); cola(t, function () { latir(col); }); } });
     }
   }
   function hayAlgo() { return T.pjs.some(function (p) { return p.estado === 'activo' && !p.muda; }) || T.pistas.some(function (p) { return !p.muda && p.ev.length; }); }
-  function clic(t, fuerte) { var g = gan(A.mezcla), o = osc(t, 'square', fuerte ? 1760 : 1320, filtro(g, 'bandpass', fuerte ? 1760 : 1320, 4)); caida(g, t, fuerte ? .5 : .3, .04, .001); o.stop(t + .05); }
+  function nada() {}
+  function clic(t, fuerte) { nota(function () { clic1(t, fuerte); }); }
+  function clic1(t, fuerte) { var g = gan(A.mezcla), o = osc(t, 'square', fuerte ? 1760 : 1320, filtro(g, 'bandpass', fuerte ? 1760 : 1320, 4)); caida(g, t, fuerte ? .5 : .3, .04, .001); o.stop(t + .05); }
 
   /* Lo que se ve a tiempo: una cola ordenada por la hora del audio y un solo bucle de dibujo */
-  var VQ = [], BUCLE = 0;
+  /* Lo que se ve a tiempo: una cola ordenada por la hora del audio y UN solo bucle de dibujo, que corre solo cuando hay algo
+     que mostrar; entre una cosa y la siguiente duerme con un solo temporizador (antes pedía 60 cuadros por segundo sin parar) */
+  var VQ = [], BUCLE = 0, DESP = 0;
   function cola(t, f) { VQ.push([t, f]); visual(); }
-  function visual() { if (!BUCLE) BUCLE = requestAnimationFrame(cuadro); }
+  function visual() { if (BUCLE || document.hidden) return; clearTimeout(DESP); DESP = 0; BUCLE = requestAnimationFrame(cuadro); }
   function cuadro() {
     BUCLE = 0; var c = A.ctx, ahora = c ? c.currentTime : 0;
     if (VQ.length) { VQ.sort(function (a, b) { return a[0] - b[0]; }); while (VQ.length && VQ[0][0] <= ahora + .01) { var x = VQ.shift(); try { x[1](); } catch (e) {} } }
-    pintarAnillo(); if (E.inst === 'flt' && FL.mic) leerSoplo();
-    if (!document.hidden && (T.corriendo || VQ.length || (E.inst === 'flt' && FL.mic))) BUCLE = requestAnimationFrame(cuadro);
+    pintarAnillo();
+    if (document.hidden) return;
+    if (E.inst === 'flt' && FL.mic) { leerSoplo(); BUCLE = requestAnimationFrame(cuadro); return; }
+    if (VQ.length) { var ms = (VQ[0][0] - ahora) * 1000 - 6; if (ms < 20) BUCLE = requestAnimationFrame(cuadro); else DESP = setTimeout(visual, ms); }
   }
-  function rebotar(p) { if (!p.el) return; p.el.classList.add('golpe'); clearTimeout(p.tg); p.tg = setTimeout(function () { p.el.classList.remove('golpe'); }, 90); }
+  function rebotar(p) { var el = p.el; if (!el) return; el.classList.add('golpe'); cola((A.ctx ? A.ctx.currentTime : 0) + .09, function () { el.classList.remove('golpe'); }); }
 
   /* ── Tocar en vivo: suena ya y, si el pedal graba, queda en la pista alineada al loop ── */
   var VIVO = {}, VID = 0;
@@ -960,7 +1034,7 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
     else if (GRAB.estado === 'cuenta') p = 1 - Math.max(0, GRAB.desdeB - b) / bpb();
     else { var L = largoLoop(); p = ((b % L) + L) % L / L; }
     p = Math.max(0, Math.min(1, p)); $('prog').setAttribute('stroke-dasharray', (p * 389.6).toFixed(1) + ' 999');
-    if (est$.getAttribute('data-pedal') === 'C') est$.style.setProperty('--giro', (b * 90 % 360).toFixed(0) + 'deg');
+    if (est$.getAttribute('data-pedal') === 'C') { var ca = $('pboton').querySelector('.cara'); if (ca) ca.style.setProperty('--giro', (b * 90 % 360).toFixed(0) + 'deg'); }   // en la cara, no en la raíz (eso recalculaba toda la página)
   }
   function pintarTransporte() { var t = $('transporte'); t.textContent = T.corriendo ? '■' : '▶︎'; t.setAttribute('aria-label', T.corriendo ? 'Parar' : 'Seguir'); }
 
@@ -1046,7 +1120,7 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
 
   /* ── Tempo: más/menos y, presionado, arrastrar (arriba o derecha = más rápido); un clic por BPM y el número grande ── */
   function pintarBpm() { $('bpm').textContent = T.bpm; $('bpm-g').textContent = T.bpm; $('bpm-num').setAttribute('aria-valuenow', T.bpm); }
-  function cambiarBpm(b, conClic) { if (!ponerBpm(b)) return; pintarBpm(); if (conClic) { if (A.ctx) { var t = A.ctx.currentTime, g = gan(A.mezcla), o = osc(t, 'square', 2600, filtro(g, 'highpass', 2000)); caida(g, t, .15, .012, .0005); o.stop(t + .02); } try { if (navigator.vibrate) navigator.vibrate(4); } catch (e) {} } guardar(); }
+  function cambiarBpm(b, conClic) { if (!ponerBpm(b)) return; pintarBpm(); if (conClic) { if (A.ctx && A.ctx.state === 'running') nota(function () { var t = A.ctx.currentTime, g = gan(A.mezcla), o = osc(t, 'square', 2600, filtro(g, 'highpass', 2000)); caida(g, t, .15, .012, .0005); o.stop(t + .02); }); try { if (navigator.vibrate) navigator.vibrate(4); } catch (e) {} } guardar(); }
   (function () {
     var n = $('bpm-num'), x0 = 0, y0 = 0, b0 = 0, activo = false;
     n.addEventListener('pointerdown', function (ev) { audio(); activo = true; x0 = ev.clientX; y0 = ev.clientY; b0 = T.bpm; try { n.setPointerCapture(ev.pointerId); } catch (e) {} $('bpm-grande').classList.add('on'); ev.preventDefault(); });
@@ -1101,7 +1175,7 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
       var c = audio(); if (!c) return; var t = c.currentTime; b.classList.toggle('abajo', si);
       if (fx === 'filtro') { A.filtro.frequency.cancelScheduledValues(t); A.filtro.frequency.setTargetAtTime(si ? 450 : 20000, t, si ? .12 : .2); A.filtro.Q.setTargetAtTime(si ? 7 : .8, t, .1); }
       else if (fx === 'eco') A.ecoEnvio.gain.setTargetAtTime(si ? .6 : 0, t, .03);
-      else if (fx === 'corte') { if (si && !FX.corte) { var o = c.createOscillator(); o.type = 'square'; o.frequency.value = T.bpm / 60 * 4; var g = c.createGain(); g.gain.value = .5; o.connect(g); g.connect(A.corte.gain); A.corte.gain.value = .5; o.start(t); FX.corte = o; } else if (!si && FX.corte) { FX.corte.stop(t); FX.corte = null; A.corte.gain.setValueAtTime(1, t + .01); } }
+      else if (fx === 'corte') { if (si && !FX.corte) { var o = c.createOscillator(); o.type = 'square'; o.frequency.value = T.bpm / 60 * 4; var g = c.createGain(); g.gain.value = .5; o.connect(g); g.connect(A.corte.gain); A.corte.gain.value = .5; o.start(t); o._g = g; FX.corte = o; } else if (!si && FX.corte) { FX.corte.stop(t); var oc = FX.corte; oc.onended = function () { try { oc.disconnect(); if (oc._g) oc._g.disconnect(); } catch (e) {} }; FX.corte = null; A.corte.gain.setValueAtTime(1, t + .01); } }
     };
     b.addEventListener('pointerdown', function (ev) { on(true); try { b.setPointerCapture(ev.pointerId); } catch (e) {} });
     ['pointerup', 'pointercancel'].forEach(function (x) { b.addEventListener(x, function () { on(false); }); });
@@ -1134,7 +1208,7 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
     var cel = $('matriz').children, n = pc(); for (var i = 0; i < cel.length; i++) cel[i].className = '';
     (fr || []).forEach(function (x) { var col = Math.min(15, Math.floor(x[0] / (2 * n) * 16)), fila = 5 - (((x[1] % 6) + 6) % 6); cel[fila * 16 + col].className = 'on'; });
   }
-  function latir(col) { var cel = $('matriz').children; for (var f = 0; f < 6; f++) { var c = cel[f * 16 + col]; if (c && c.className === 'on') { c.style.opacity = '1'; c.style.transform = 'scale(1.25)'; (function (cc) { setTimeout(function () { cc.style.transform = ''; }, 110); })(c); } } }
+  function latir(col) { var cel = $('matriz').children; for (var f = 0; f < 6; f++) { var c = cel[f * 16 + col]; if (c && c.className === 'on') { c.style.opacity = '1'; c.style.transform = 'scale(1.25)'; (function (cc) { cola((A.ctx ? A.ctx.currentTime : 0) + .11, function () { cc.style.transform = ''; }); })(c); } } }
   function ponerSigue(si) {
     FS.on = si; $('sigue').setAttribute('aria-checked', String(si));
     if (si) { if (!hayAlgo()) { meterPj('tumba', true); } arrancar(); pintarMatriz(nuevaFrase()); decir('<b>Alma sigue</b>: toma el ritmo de lo que suena y lo lleva por otro lado, en ' + nombreTono() + '.'); }
@@ -1252,7 +1326,7 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
       return '<button type="button" class="tecla chica cerrar" data-h="no">Cerrar</button><h2>Sonidos</h2><p>48 sonidos en 8 familias, todos hechos aquí.</p><div class="pestanas">' + SON_CATS.map(function (x) { return '<button type="button" class="tecla chica" data-h="cat:' + x[0] + '" aria-pressed="' + (x[0] === c) + '">' + x[1] + '</button>'; }).join('') + '</div><div class="rejilla">' +
         SONIDOS.filter(function (s) { return s[2] === c; }).map(function (s) { return '<button type="button" class="item" data-h="son:' + s[0] + '"><span><b>' + s[1] + '</b><small>' + (s[0] === E.son.pno ? 'el de ahora' : 'tocar para elegir') + '</small></span></button>'; }).join('') + '</div>';
     };
-    hoja(pintar(cat), function f(k) { if (k.indexOf('cat:') === 0) { $('hoja-in').innerHTML = pintar(k.slice(4)); return; } if (k.indexOf('son:') === 0) { E.son.pno = k.slice(4); pintarSup(); guardar(); var c = audio(); if (c) teclado(c.currentTime, busDe('vivo', 1, .14), T.tonica, .7, E.son.pno).stop(c.currentTime + .6); } });
+    hoja(pintar(cat), function f(k) { if (k.indexOf('cat:') === 0) { $('hoja-in').innerHTML = pintar(k.slice(4)); return; } if (k.indexOf('son:') === 0) { E.son.pno = k.slice(4); pintarSup(); guardar(); var c = audio(); if (c) { var bv = busDe('vivo', 1, .14); nota(function () { teclado(c.currentTime, bv, T.tonica, .7, E.son.pno).stop(c.currentTime + .6); }); } } });
   }
 
   /* Sintetizador continuo: abajo grave y suave, arriba agudo y fuerte; a la derecha más brillante. Suena mientras el dedo se mueve. */
@@ -1435,7 +1509,7 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
     else if (/kalimba/.test(t)) ponerInst('kal'); else if (/piano|teclado/.test(t)) ponerInst('pno'); else if (/sinte/.test(t)) ponerInst('sin'); else if (/flauta/.test(t)) ponerInst('flt'); else if (/\bpads?\b|percusion/.test(t)) ponerInst('pad');
     else if (/otro ritmo/.test(t)) { var l = EST_DEF.map(function (e) { return e[0]; }), j = l.indexOf(T.estilo); elegirEstilo(l[(j + 1) % l.length], T.variante); }
     else if (/deshaz|deshacer|quita la ultima/.test(t)) deshacer();
-    else if ((m = /(pon|mete|agrega|suma)\w* (el |la |a |al )?(bajo|bateria|ritmo|acordes|palmas|coro|melodia|arpegio|nube|percusion|sub)/.exec(t))) meterPj({ bajo: 'grave', bateria: 'tumba', ritmo: 'tumba', acordes: 'teclin', palmas: 'palmita', coro: 'coro', melodia: 'silbo', arpegio: 'chispa', nube: 'nube', percusion: 'sacudo', sub: 'retumbo' }[m[3]]);
+    else if ((m = /(pon|mete|agrega|suma)\w* (el |la |los |las |a |al )?(bajo|bateria|ritmo|acordes|palmas|coro|melodia|arpegio|nube|percusion|sub)/.exec(t))) meterPj({ bajo: 'grave', bateria: 'tumba', ritmo: 'tumba', acordes: 'teclin', palmas: 'palmita', coro: 'coro', melodia: 'silbo', arpegio: 'chispa', nube: 'nube', percusion: 'sacudo', sub: 'retumbo' }[m[3]]);
     else if (/\b(toca|dale|play|empieza|sigue)\b/.test(t)) arrancar();
     else { var en = EST_DEF.filter(function (e) { return t.indexOf(sinAcentos(e[1])) >= 0; })[0]; if (en) elegirEstilo(en[0], T.variante); else hecho = false; }
     if (!hecho) decir('Te oí «' + texto + '», pero no sé hacer eso todavía. Prueba: graba, para, más rápido, otro instrumento, Alma sigue.');
@@ -1477,7 +1551,8 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
     est$.classList.toggle('tel', E.tel); est$.classList.toggle('tab', !E.tel); est$.classList.toggle('vert', E.vert); est$.classList.toggle('hor', !E.vert);
   }
   var rt = 0; addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { medir(); pintarSup(); }, 120); });
-  document.addEventListener('visibilitychange', function () { if (document.hidden) { soltarTodo(); if (VOZ.on) pararVoz(); } else visual(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { pausar(); if (VOZ.on) pararVoz(); } else reanudar(); });
+  addEventListener('pagehide', pausar);
   ['touchend', 'click', 'keydown'].forEach(function (x) { document.addEventListener(x, function () { audio(); }, true); });
   (function () { var v = $('volver'); v.addEventListener('click', function (ev) { try { var r = document.referrer ? new URL(document.referrer) : null; if (r && r.origin === location.origin && /\/alma\/inicio\.html$/.test(r.pathname) && history.length > 1) { ev.preventDefault(); history.back(); } } catch (e) {} }); })();
   cargar(); medir();
@@ -1491,7 +1566,7 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
   document.addEventListener('pointerdown', function primero() { if (despierto) return; if (!audio()) return; despierto = true; T.pjs.forEach(function (p) { if (!p.bus) p.bus = bus(p.muda ? 0 : 1, .12); }); T.pistas.forEach(function (p) { if (!p.bus) p.bus = bus(p.muda ? 0 : 1, .14); }); }, true);
   pintarPjs(); pintarPistas(); requestAnimationFrame(pintarSup);
   decir(T.pjs.length || T.pistas.length ? 'Tu sesión está como la dejaste. Toca ▶︎ para que suene.' : 'Toca <b>＋</b> para sumar un personaje, elige un ritmo, o graba algo con el pedal.');
-  window.Estudio = { T: T, E: E, GRAB: GRAB, pedal: pedal, comando: comando, meterPj: meterPj, pintarPjs: pintarPjs, elegirEstilo: elegirEstilo, ponerInst: ponerInst, estado: function () { return { corriendo: T.corriendo, grab: GRAB.estado, pistas: T.pistas.length, pjs: T.pjs.length, bpm: T.bpm, estilo: T.estilo, ctx: A.ctx && A.ctx.state }; } };
+  window.Estudio = { T: T, E: E, GRAB: GRAB, pedal: pedal, comando: comando, meterPj: meterPj, quitarPj: quitarPj, pintarPjs: pintarPjs, salud: function () { return { notas: VIVOS.notas, nodos: VIVOS.nodos, lista: NOTAS.length, vivas: Object.keys(VIVAS).length, atrasos: T.atrasos, cola: VQ.length, reloj: !!RELOJ, bucle: !!BUCLE }; }, elegirEstilo: elegirEstilo, ponerInst: ponerInst, estado: function () { return { corriendo: T.corriendo, grab: GRAB.estado, pistas: T.pistas.length, pjs: T.pjs.length, bpm: T.bpm, estilo: T.estilo, ctx: A.ctx && A.ctx.state }; } };
 
 })();
 </script>

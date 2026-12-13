@@ -440,8 +440,8 @@
       "funcion": "Ajustes y Llaves",
       "app": "Alma",
       "para_juan": "En Ajustes encuentro todo (cuenta, voz, avisos, llaves) y guardo una llave sin verla después.",
-      "como_verificar": ["En el inicio toca Ajustes.", "Están Cuenta, Voz, Avisos, Llaves y Diagnóstico.", "Guarda una llave: dice que quedó, sin mostrar el valor."],
-      "bot": { "pagina": "alma/inicio.html", "ancho": "telefono", "ver": ["#b-ajustes"], "tocar": "#b-ajustes", "luego": ["#panel", "#p-bandeja"] },
+      "como_verificar": ["En el inicio toca Ajustes: se abre en Dispositivos, con el menú de secciones (Dispositivos, Tú, Alma, Equipo, Sistema).", "En Tú está la Cuenta; en Alma, Voz y Avisos; en Sistema, Llaves y Diagnóstico.", "Guarda una llave: dice que quedó, sin mostrar el valor."],
+      "bot": { "pagina": "alma/inicio.html", "ancho": "telefono", "ver": ["#b-ajustes"], "tocar": "#b-ajustes", "luego": ["#panel", "#aj-menu"] },
       "revisiones": [".github/ajustes-pantalla.js", ".github/llaves.js"]
     },
     {

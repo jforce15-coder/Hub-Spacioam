@@ -309,6 +309,23 @@
           s.disabled = true; hub("sesiones", { op: "listo", rol: a.rol }).then(function (r) { if (r && r.ok && r.vista && S.mesa) { S.mesa.vista = r.vista; pintarVentanas(); } else s.disabled = false; });
         });
         v.appendChild(s);
+      } else if (a.pide) {
+        /* El sí de verdad (Juan, 13-dic-2026: su «sí» dibujado en el zoom no contaba): los mismos dos botones que Los 4
+           (alma/los4.html), con op permiso. El dibujo del zoom ya no lleva botón: el único botón es este. */
+        var bp = d.createElement("div"); bp.className = "esf-v-pide";
+        [["Sí, permitir", true], ["No", false]].forEach(function (o) {
+          var b = d.createElement("button"); b.type = "button"; b.textContent = o[0]; if (!o[1]) b.className = "no";
+          b.addEventListener("click", function () {
+            if (SIM) { msg("alma", "Simulacro: aquí le diría al " + (a.nombre || a.rol) + " que " + (o[1] ? "sí" : "no") + "."); return; }
+            var bs = bp.querySelectorAll("button"); for (var i = 0; i < bs.length; i++) bs[i].disabled = true;
+            hub("sesiones", { op: "permiso", rol: a.rol, si: o[1] }).then(function (r) {
+              if (r && r.ok && r.vista && S.mesa) { S.mesa.vista = r.vista; pintarVentanas(); }
+              else { for (var j = 0; j < bs.length; j++) bs[j].disabled = false; msg("alma", (r && r.error) || "No llegó tu respuesta. Tócalo otra vez."); }
+            });
+          });
+          bp.appendChild(b);
+        });
+        v.appendChild(bp);
       }
       c.appendChild(v);
     });
@@ -320,7 +337,7 @@
   /* qué área: la pantalla privada por su motivo (como EnfoqueReglas.zona), el permiso que pide (un botón con su sí), o la espera */
   function zonaDe(a) {
     if (a.pausa) { var m = a.pausa.motivo || ""; return { z: /^(clave|codigo|captcha)$/.test(m) ? "entrar" : /^(tarjeta|pago)$/.test(m) ? "pago" : m === "acceso" ? "permiso" : "boton", frase: a.pausa.aviso || "Te toca a ti en esta pantalla.", boton: "" }; }
-    if (a.pide) return { z: "boton", frase: "Pide tu sí: " + (a.pide.que || "un paso"), boton: a.pide.que || "Sí" };
+    if (a.pide) return { z: "boton", frase: "Pide tu sí: " + (a.pide.que || "un paso"), boton: "", real: true };
     if (a.espera === "pago") return { z: "pago", frase: "Aprueba el pago.", boton: "" };
     if (a.espera === "aprobacion") return { z: "permiso", frase: "Revisa el permiso.", boton: "" };
     if (a.espera === "persona") return { z: "boton", frase: "Te toca a ti en esta pantalla.", boton: "Listo" };
@@ -349,7 +366,7 @@
     if (zm.zona.z === "entrar") q.innerHTML = "<i></i><i></i><em>Entrar</em>";
     else if (zm.zona.z === "pago") q.innerHTML = '<i class="tj"></i><em>Pagar</em>';
     else if (zm.zona.z === "permiso") q.innerHTML = "<em class=\"no\">No</em><em>Permitir</em>";
-    else { q.innerHTML = "<em></em>"; q.querySelector("em").textContent = zm.zona.boton || "Sí"; }
+    else if (!zm.zona.real) { q.innerHTML = "<em></em>"; q.querySelector("em").textContent = zm.zona.boton || "Sí"; }   // con «real», el botón de verdad está abajo (esf-v-pide)
     var pag = v.querySelector(".esf-v-pag"); pag.insertBefore(zn, pag.firstChild);
     if (chica() && zm.z.t === 100 && !zm.mostrado) { zm.mostrado = true; try { v.scrollIntoView({ block: "nearest", inline: "center", behavior: RM ? "auto" : "smooth" }); } catch (e) {} }
   }
@@ -477,6 +494,10 @@
     ".esf-v[data-e=trabaja] .esf-v-pil i{animation:esf-late 1.2s ease-in-out infinite}",
     ".esf-v[data-e=toca]{border-color:var(--cuatro-azul);box-shadow:0 0 0 2px var(--cuatro-azul)}",
     ".esf-v[data-e=toca] .esf-v-pil{background:var(--cuatro-azul);color:#fff}",
+    ".esf-v-pide{position:absolute;left:8px;right:8px;bottom:6px;display:flex;gap:8px;justify-content:flex-start}",
+    ".esf-v-pide button{min-height:36px;border:0;border-radius:999px;padding:0 14px;background:var(--cuatro-azul);color:#fff;font:700 13px Montserrat,system-ui,sans-serif;cursor:pointer}",
+    ".esf-v-pide button.no{background:#F3F1EE;color:#57524D}",
+    ".esf-v-pide button:disabled{opacity:.55}",
     ".esf-v-sigue{position:absolute;left:8px;bottom:6px;min-height:32px;border:0;border-radius:999px;padding:0 12px;background:var(--cuatro-azul);color:#fff;font:700 12px Montserrat,system-ui,sans-serif;cursor:pointer}",
     ".esf-v.zoom .esf-v-pag{justify-content:center}",
     ".esf-v-zona{box-sizing:border-box;transform-origin:50% 40%;display:flex;flex-direction:column;align-items:center;gap:8px;margin:auto;max-width:340px;width:100%;padding:12px 14px;border-radius:14px;background:#fff;box-shadow:0 0 0 2px var(--cuatro-azul),0 0 0 600px rgba(46,45,44,.08);text-align:center}",

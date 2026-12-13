@@ -8551,8 +8551,10 @@
    Adopta los botones que ya existen (no los copia): conservan su id, sus datos y lo que hacen al tocarlos; SAMenu solo los
    acomoda y mueve la píldora. Liviano: un solo bucle por menú, que se apaga quieto; si no caben, la fila se desliza (sin
    elegir al deslizar). Con «reducir movimiento», todo en su lugar sin resortes.
-   SAMenu.crear(marco, { botones, eje: "x"|"y", invertido, escala, sel, vidrio, nv }) → { elegir(i|el, {animar, aviso}),
-   sel(), medir(), eje(e, invertido), escala(k), estado() }. Lo revisa .github/menu-unico.js. */
+   Estirada (Juan, 12-dic-2026, banco de Ajustes): en la columna, con estira: "der" (o "izq" si el menú va a la derecha), la
+   elegida no pone su nombre debajo del icono: el botón se estira hacia ese lado y muestra el nombre, como en la fila.
+   SAMenu.crear(marco, { botones, eje: "x"|"y", invertido, estira, escala, sel, vidrio, nv }) → { elegir(i|el, {animar, aviso}),
+   sel(), medir(), eje(e, invertido, estira), escala(k), estado() }. Lo revisa .github/menu-unico.js. */
 (function (w, d) {
   if (w.SAMenu) return;
   var RM = !!(w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -8606,7 +8608,7 @@
 
   function crear(marco, o) {
     o = o || {}; hoja();
-    var M = { marco: marco, eje: o.eje === "y" ? "y" : "x", inv: !!o.invertido, k: +o.escala || 1, bs: [], sel: 0, w: [], vw: [], lab: [], lsc: [], vlsc: [], raf: 0, tPrev: 0, quieto: true,
+    var M = { marco: marco, eje: o.eje === "y" ? "y" : "x", inv: !!o.invertido, est: o.estira === "izq" ? "izq" : o.estira ? "der" : "", k: +o.escala || 1, bs: [], sel: 0, w: [], vw: [], lab: [], lsc: [], vlsc: [], raf: 0, tPrev: 0, quieto: true,
       I: { a: 0, b: 0, va: 0, vb: 0, n: 0, sq: 0, vsq: 0, op: 1, ef: "desliza", t: 1, c0: 0, w0: 0, n0: 0, dir: 1, aterriza: true, fant: null }, dedo: null, largo: 0, g: null, alSoltar: o.alSoltar || null };
     marco.classList.add("sa-menu"); if (o.vidrio) marco.classList.add("sa-menu-vidrio"); marco.setAttribute("role", "tablist"); marco.setAttribute("data-eje", M.eje);
     var pil = d.createElement("i"), fant = d.createElement("i"); pil.className = "sa-menu-pil"; fant.className = "sa-menu-fant"; pil.setAttribute("aria-hidden", "true"); fant.setAttribute("aria-hidden", "true");
@@ -8621,9 +8623,10 @@
     function vis() { var L = []; M.bs.forEach(function (b, i) { if (!b.hidden) L.push(i); }); return L; }
     /* La geometría: el largo de cada opción (la elegida con su nombre) y la ranura de las demás */
     function geo() {
-      var k = M.k, V = vis(), vert = M.eje === "y", g = { vert: vert, V: V, k: k };
+      var k = M.k, V = vis(), vert = M.eje === "y", g = { vert: vert, V: V, k: k, est: vert ? M.est : "" };
       g.ranura = MED.ranura * k; g.hueco = MED.hueco * k; g.pad = MED.pad * k; g.ico = MED.ico * k; g.cross = (vert ? MED.grueso - 10 : MED.pil) * k; g.grueso = MED.grueso * k;
-      g.pl = M.bs.map(function (b) { return vert ? MED.pil_v * k : (MED.ico_x + MED.ico + MED.letra_x + MED.fin_x) * k + anchoTexto(nombreDe(b), MED.letra * k); });
+      g.ancho = M.bs.map(function (b) { return (MED.ico_x + MED.ico + MED.letra_x + MED.fin_x) * k + anchoTexto(nombreDe(b), MED.letra * k); });   // la elegida en la fila (o estirada)
+      g.pl = M.bs.map(function (b, i) { return vert ? (g.est ? MED.pil : MED.pil_v) * k : g.ancho[i]; });
       return g;
     }
     function objetivo(g, sel) {
@@ -8724,14 +8727,24 @@
       if (g.vert) { cy = M.inv ? M.largo - c : c; cx = g.grueso / 2 + (nOff || 0); return { x: cx - th / 2, y: cy - L / 2, w: th, h: L }; }
       cx = c; cy = g.grueso / 2 - (nOff || 0); return { x: cx - L / 2, y: cy - th / 2, w: L, h: th };
     }
+    /* Estirada: la caja de la columna crece de lado (hacia la derecha, o hacia la izquierda con "izq") hasta W */
+    function estirar(r, W) { W = Math.max(r.w, W); if (M.g.est === "izq") r.x += r.w - W; r.w = W; return r; }
+    function anchoEst(i, th) { var g = M.g; return (g.cross + (g.ancho[i] - g.cross) * cl(M.lab[i])) * (th ? th / g.cross : 1); }
     function poner(el, r, extra) {
       el.style.width = r.w.toFixed(2) + "px"; el.style.height = r.h.toFixed(2) + "px";
       el.style.transform = "translate(" + r.x.toFixed(2) + "px," + r.y.toFixed(2) + "px)" + (extra || "");
     }
-    function interior(b, i, kSel, lab, ls) {
+    function interior(b, i, kSel, lab, ls, W) {
       var g = M.g, k = g.k, ic = g.ico, svg = b.querySelector("svg"), sp = b.querySelector(".sa-menu-nom"), len = M.w[i];
       if (svg) { svg.style.width = svg.style.height = ic.toFixed(1) + "px"; }
-      if (g.vert) {
+      if (g.est) {
+        /* el icono se queda en su lugar; el nombre sale a su lado, hacia donde se estira el botón */
+        var izq = g.est === "izq", ix = (izq ? W - g.cross : 0) + (g.cross - ic) / 2, tw = Math.max(0, g.ancho[i] - (MED.ico_x + MED.ico + MED.letra_x + MED.fin_x) * k), iy = (len - ic) / 2;
+        if (svg) svg.style.transform = "translate(" + ix.toFixed(1) + "px," + iy.toFixed(1) + "px)";
+        if (sp) { sp.style.fontSize = (MED.letra * k).toFixed(2) + "px"; sp.style.width = (tw + 2).toFixed(1) + "px"; sp.style.textAlign = izq ? "right" : "";
+          sp.style.transformOrigin = izq ? "100% 50%" : "0 50%";
+          sp.style.transform = "translate(" + (izq ? ix - MED.letra_x * k - tw - 2 : ix + ic + MED.letra_x * k).toFixed(1) + "px," + ((len - MED.letra * k) / 2).toFixed(1) + "px) scale(" + ls.toFixed(3) + ")"; }
+      } else if (g.vert) {
         var ty = lerp((g.ranura - ic) / 2, 8 * k, kSel);
         if (svg) svg.style.transform = "translate(" + ((g.cross - ic) / 2).toFixed(1) + "px," + ty.toFixed(1) + "px)";
         if (sp) { sp.style.fontSize = (MED.letra_v * k).toFixed(2) + "px"; sp.style.width = g.cross.toFixed(1) + "px"; sp.style.textAlign = "center";
@@ -8749,8 +8762,9 @@
       var sel = M.sel, I = M.I, u = g.pad, i;
       for (i = 0; i < M.bs.length; i++) {
         var b = M.bs[i]; if (b.hidden) continue;
-        poner(b, caja(u, u + M.w[i], g.cross));
-        interior(b, i, cl((M.w[i] - g.ranura) / Math.max(1, g.pl[i] - g.ranura)), M.lab[i], M.lsc[i]);
+        var rb = caja(u, u + M.w[i], g.cross); if (g.est) estirar(rb, anchoEst(i));
+        poner(b, rb);
+        interior(b, i, cl((M.w[i] - g.ranura) / Math.max(1, g.pl[i] - g.ranura)), M.lab[i], M.lsc[i], rb.w);
         u += M.w[i] + g.hueco;
       }
       var thin = 1, ancho = Math.max(1, I.b - I.a);
@@ -8760,7 +8774,8 @@
       /* nunca se sale del menú: contra la orilla se aplasta (como la gelatina contra la pared) */
       var lo = g.pad / 2, hi = M.largo - g.pad / 2, pa2 = Math.max(lo, pa), pb2 = Math.min(hi, pb);
       if (pb2 - pa2 < L - .5) th *= 1 + .35 * (L - (pb2 - pa2)) / Math.max(1, L);
-      poner(pil, caja(pa2, Math.max(pa2 + 4, pb2), Math.min(th, g.grueso - 4), I.n)); pil.style.opacity = I.op < .999 ? I.op.toFixed(3) : "";
+      var rp = caja(pa2, Math.max(pa2 + 4, pb2), Math.min(th, g.grueso - 4), I.n); if (g.est) estirar(rp, anchoEst(sel, rp.w));
+      poner(pil, rp); pil.style.opacity = I.op < .999 ? I.op.toFixed(3) : "";
       if (I.fant) {
         var q = sm(I.fant.t / (EF.rellena.vacia_ms / 1000)), fc = (I.fant.a + I.fant.b) / 2, fw = (I.fant.b - I.fant.a) * (1 - q);
         poner(fant, caja(fc - fw / 2, fc + fw / 2, g.cross * (1 - .5 * q))); fant.style.opacity = ((1 - q) * I.fant.op).toFixed(3);
@@ -8806,10 +8821,10 @@
       elegir: function (i, op) { if (typeof i === "string") { for (var k = 0; k < M.bs.length; k++) if (M.bs[k].getAttribute("data-k") === i || M.bs[k].id === i) { i = k; break; } } elegir(i, op); return api; },
       sel: function () { return M.bs[M.sel] || null; },
       medir: function () { medir(); return api; },
-      eje: function (e, inv) { M.eje = e === "y" ? "y" : "x"; M.inv = !!inv; marco.style.width = marco.style.height = ""; medir(); return api; },
+      eje: function (e, inv, est) { M.eje = e === "y" ? "y" : "x"; M.inv = !!inv; if (est !== undefined) M.est = est === "izq" ? "izq" : est ? "der" : ""; marco.style.width = marco.style.height = ""; medir(); return api; },
       escala: function (k) { M.k = +k || 1; medir(); return api; },
       botones: function () { return M.bs.slice(); },
-      estado: function () { return { sel: M.sel, eje: M.eje, inv: M.inv, ef: M.I.ef, quieto: M.quieto && !M.raf, larga: marco.classList.contains("sa-menu-larga"), largo: Math.round(M.largo) }; }
+      estado: function () { return { sel: M.sel, eje: M.eje, inv: M.inv, estira: M.est, ef: M.I.ef, quieto: M.quieto && !M.raf, larga: marco.classList.contains("sa-menu-larga"), largo: Math.round(M.largo) }; }
     };
     marco.__saMenu = api;
     medir();

@@ -4,7 +4,9 @@
    2. La raíz y sus páginas: cada fila que abre una página tiene su página, y cada página su «‹ Ajustes».
    3. Pantalla completa (sin hoja flotando), iPad con la lista y la página lado a lado, claro y oscuro, reducir movimiento.
    4. Lo técnico va en Avanzado: Llaves y el Diagnóstico del anillo no están en las páginas de todos los días.
-   5. Wearables: se llama así en Ajustes y en la herramienta de la voz; nada visible dice «Dispositivos».
+   5. Wearables: se llama así en Ajustes (su fila y su página) y en la herramienta de la voz. «Dispositivos» solo es el grupo
+      de Ajustes que los junta con el Joule, la Casa y el Kindle (Juan, 12-dic-2026, banco de Ajustes): su botón del menú y
+      el título del grupo; ninguna otra cosa visible dice «Dispositivos».
    node .github/ajustes-pantalla.js [raíz] */
 const fs = require('fs'), path = require('path');
 const R = process.argv[2] || path.join(__dirname, '..');
@@ -49,8 +51,8 @@ ok(/id="p-reportes-f" hidden><a href="inicio\.html#reportes" id="p-reportes">/.t
   '4 · los reportes (Gasto de Alma, Cupos, llamadas) viven en Centro de mando › Reportes; en Equipo queda solo la fila que lleva allá (solo el principal; Juan, 7-dic-2026)');
 
 /* 5 · Wearables */
-const visible = P.replace(/<[^>]+>/g, ' ');
-ok(/data-ir="wearables"/.test(P) && /<b>Wearables<\/b>/.test(P) && !/Dispositivos/.test(visible), '5 · se llama «Wearables» en Ajustes (nada visible dice «Dispositivos»)');
+const visible = P.replace('<button type="button" data-k="disp">', '').replace(/<span>Dispositivos<\/span><\/button>/, '').replace('<h2 id="aj-h2">Dispositivos</h2>', '').replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ');
+ok(/data-ir="wearables"/.test(P) && /<b>Wearables<\/b>/.test(P) && /aria-label="Wearables"/.test(P) && !/Dispositivos/.test(visible), '5 · se llama «Wearables» en Ajustes; «Dispositivos» es solo el grupo (su botón del menú y su título)');
 ok(/AlmaAjustes\.wear\(e\.wearables \|\| null\)/.test(H) && /accion: "dispositivos", id:/.test(H), '5 · las tarjetas con la batería que manda la app y, al tocar una, su detalle nativo');
 const an = fs.readFileSync(path.join(R, 'apps-script', 'anillo.js'), 'utf8');
 ok(/pantalla Wearables/.test(an) && !/pantalla Dispositivos/.test(an), '5 · la voz (anillo_estado con mostrar) dice «Wearables»');

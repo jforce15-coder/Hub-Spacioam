@@ -1228,6 +1228,10 @@ jobs:
         # 17-nov-2026: Juan pidió tener listo el estado de Operaciones, Finanzas y Desarrollo para darlo sin demoras.
         run: node .github/equipos.js apps-script
 
+      - name: Organigrama vivo de Tu equipo, órbitas sin tocar, estados, Los 4 siempre y una sola fuente de sus colores (dobles)
+        # 12-dic-2026: Juan pidió los destellos alrededor de las esferas (nunca por enfrente) y el arcoíris de Los 4 de una sola fuente.
+        run: node .github/organigrama.js
+
       - name: A la mano, lo cercano preparado antes (limpieza del día), con su hora, sin inventar y solo para administradores (dobles)
         # 18-nov-2026: Juan pidió que Alma trabaje como un juego de mundo abierto y tenga a la mano lo que se acerca.
         run: node .github/a-la-mano.js apps-script

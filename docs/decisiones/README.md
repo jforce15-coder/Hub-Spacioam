@@ -93,3 +93,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 050 | [Toda promesa al huésped tiene dueño y plazo; si vence, sube a Juan y Alma la resuelve con las reglas](050-promesas-con-dueno.md) | vigente |
 | 051 | [Con la mano se navega por niveles: señalar, abrir la mano entra y cerrarla sube](051-gestos-niveles.md) | vigente |
 | 052 | [A Christine, Alma le habla en inglés de Nueva Zelanda bien kiwi (Estilo de habla de la familia)](052-estilo-de-habla-familia.md) | vigente |
+| 053 | [El organigrama vivo de Tu equipo: la luz de Alma al centro, planetas que giran y destellos que titilan](053-organigrama-luz-de-alma.md) | vigente |

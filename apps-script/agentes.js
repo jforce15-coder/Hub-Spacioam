@@ -508,8 +508,8 @@ function agTablero_(ses) {
   var adm = ses && ses.email ? adminPorEmail_(ses.email) : null;
   if (adm && !adm.principal) { try { adm = vozWebAdmin_(ses) || adm; } catch (e) {} }
   if (!adm || !esAdminPrincipal_(adm)) return { ok: false, error: 'Por ahora el equipo de agentes es solo del administrador principal.' };
-  var T = agFilas_(hojaAgT_(), AGT_CAB_), PV = agFilas_(hojaAgP_(), AGP_CAB_);
-  return { ok: true, alma: 'Alma · habla con todos', agentes: agentes_().map(function (a) {
+  var T = agFilas_(hojaAgT_(), AGT_CAB_), PV = agFilas_(hojaAgP_(), AGP_CAB_), A = agentes_();
+  return { ok: true, alma: 'Alma · habla con todos', sistema: orgSistemaSeguro_(T, PV, A), agentes: A.map(function (a) {
     var ult = T.filter(function (t) { return t.agente === a.id; }).slice(-1)[0] || null;
     return { vencidas_semana: agVencidasSemana_(a.id, PV), id: a.id, tipo: a.tipo || '', app: a.app || '', pasos: a.pasos || '', reglas: a.reglas || '', listo: a.listo || '', caja: a.caja || '', nombre: a.nombre, rol: a.rol, mision: a.mision, horas: a.horas, dias: a.dias, estado: a.estado, presupuesto_usd: Number(a.presupuesto_usd || 0),
       gasto_mes: a.mes === Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM') ? Number(a.gasto_mes || 0) : 0, ultima: a.ultima, informe: ult ? ult.informe : '' };

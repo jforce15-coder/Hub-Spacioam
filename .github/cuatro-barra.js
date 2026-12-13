@@ -17,7 +17,8 @@ const R = path.join(__dirname, '..');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 const INI = fs.readFileSync(path.join(R, 'alma/inicio.html'), 'utf8');
 
-/* el bloque de Los 4 (el script con window.AlmaCuatro) */
+/* el bloque de Los 4 (el script con window.AlmaCuatro); sus colores, de js/alma-cuatro-colores.js (una sola fuente) */
+ok(/<script src="\.\.\/js\/alma-cuatro-colores\.js\?v=[^"]+"><\/script>/.test(INI), '1 · el inicio carga los colores de Los 4 de su única fuente (js/alma-cuatro-colores.js)');
 const scripts = [...INI.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
 const C4 = scripts.find((s) => /window\.AlmaCuatro = \{/.test(s)) || '';
 ok(!!C4 && /function barraPintar\(v\)/.test(C4), '1 · el bloque de Los 4 tiene barraPintar (alma/inicio.html)');
@@ -67,6 +68,8 @@ try {
   /* lo que T3 usa del bloque: $, principal, abrirSesiones, C4 */
   const pre = 'var $ = function (id) { return document.getElementById(id); }; var C4 = { v: null };' +
     'function principal() { return true; } function abrirSesiones() {}\n';
+  /* los colores salen de su única fuente (js/alma-cuatro-colores.js), como en la página */
+  new Function('window', fs.readFileSync(path.join(R, 'js/alma-cuatro-colores.js'), 'utf8'))(Object.assign(w, { document: doc }));
   pintar = new Function('document', 'window', 'SANav', 'MutationObserver', pre + T3 + '\nreturn { barraPintar: barraPintar, degradado: degradado };')(doc, w, { rocaMs: (ms) => ms / 0.6 }, function () { return { observe() {} }; });
 } catch (e) { ok(false, '2 · el tramo T3 corre en un DOM de juguete: ' + e.message); }
 if (pintar) {

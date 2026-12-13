@@ -157,7 +157,9 @@ function vivoTelefonoApi_(ses, b) {
   if (String(b.dispositivo || '') !== 'iPhone') return { ok: true, telefono: false };   // solo el teléfono manda
   var c = CacheService.getScriptCache(), h = vivoClave_(adm.email);
   if (b.activo === false) c.remove('vivo_tel_' + h); else vivoTelPoner_(c, h, b.red);
-  return { ok: true, telefono: b.activo !== false };
+  /* Temporizadores (temporizador.js): la huella de la lista, para que la app la pida solo si cambió (un pedido por chat). */
+  var tempo = ''; try { tempo = tempoHuellaDe_(adm.email); } catch (e) {}
+  return { ok: true, telefono: b.activo !== false, tempo: tempo };
 }
 /* La huella de la red: 16 cifras hex o nada (lo demás no se guarda) */
 function vivoRed_(r) { r = String(r || '').toLowerCase(); return /^[0-9a-f]{16}$/.test(r) ? r : ''; }

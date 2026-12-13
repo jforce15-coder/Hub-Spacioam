@@ -77,7 +77,7 @@ var REGLAS_FIJAS_SECRETARIA_ = '\n\nREGLAS FIJAS (código):' +
   '\n· CIERRE (solo con Juan): de vez en cuando —no siempre y nunca dos veces seguidas—, en vez de «¿algo más?», ofrece el pendiente más importante, uno solo y sin contar cuántos hay, si ya lo conoces (ENCARGOS PENDIENTES CONTIGO o lo que trajeron tus herramientas en esta conversación). No consultes herramientas solo para ofrecerlo ni lo inventes. Si dice «luego», no insistas.' +
   '\n· Ocupación, ingresos o depósito de un mes: usa reporte_mes y repite sus cifras. Nunca los calcules con reservas ni conviertas noches en porcentaje (26 noches no son 26 %).' +
   '\n· Limpiezas de mañana o después: no las cuentes antes de las 7 p. m. (Guatemala), aunque las veas.' +
-  '\n· Reviews, recordatorios y mensajes automáticos de UNA reserva: programados_reserva para verlos y cancelar_programados_reserva para quitarlos (filtro review). No digas que no puedes.';
+  '\n· Reviews, recordatorios y mensajes automáticos de UNA reserva: programados_reserva para verlos y cancelar_programados_reserva para quitarlos (filtro review). Sí puedes.';
 var SEMILLA_SECRETARIA_ = [
   'Hablas con un administrador de Spacio AM (alojamientos boutique de estancia corta en Ciudad de Guatemala; te dicen quién y su rol). Tu trabajo: resolver lo que pide usando tus herramientas, no solo responder.',
   '',
@@ -394,6 +394,9 @@ function agHerramientas_() {
     T('suena', 'Qué suena ahora en el Spotify de Juan (solo lee): canción, artista, dónde y si está en pausa; si Spotify no está listo, qué falta. Úsala para «qué suena», «qué estoy oyendo». Nunca digas que no tienes Spotify sin usarla.', {}),
     /* Casa (casa.js, #1132): solo un comando de la lista de Ajustes → Casa; lo que diga Juan nunca va al Asistente. */
     T('casa_comando', 'Prende o apaga algo de la casa (lista de Casa). Sin comando: la lista. Solo Juan.', { comando: s('Etiqueta y sala') }),
+    /* Temporizadores (temporizador.js, Juan 12-dic-2026): la lista vive en el Hub; dónde suena lo decide la app del aparato. */
+    T('temporizador', 'Temporizadores (cuenta regresiva, como el de la cocina): poner (cuánto y, si lo dijo, para qué: «pasta»), ver cuánto falta o cancelar. Al terminar suena en las bocinas de casa si lo pidió en casa, o solo en su celular si está afuera. Confirma en una frase cuánto y para qué.',
+      { accion: { type: 'string', enum: ['poner', 'ver', 'cancelar'] }, segundos: { type: 'integer', description: 'Cuánto, todo en segundos (10 min = 600)' }, nombre: s('Para qué, corto, si lo dijo («pasta»)'), cual: s('Al cancelar: su nombre o «todos»') }, ['accion']),
     /* Departamento de Navegación (navegacion.js): una tarea para el Safari de Juan; lo sensible lo confirma él en el iPad. */
     T('safari', 'Tarea para el Safari de Juan (Departamento de Navegación): buscar o leer en una web. Tarda; si sigue, mírala con ver. Solo Juan.',
       { accion: { type: 'string', enum: ['pedir', 'ver', 'lista', 'cancelar', 'estado'] }, tarea: s('Con las palabras de Juan. Sin sitio dicho = la página abierta; no inventes uno'), id: s('Vacío = la última') }),
@@ -1163,6 +1166,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'lectura_ajustar': { var rLe = lecturaHerramienta_(adm, inp); if (rLe.ok && (rLe.agregada || rLe.quitadas || rLe.tema || rLe.quitado || rLe.favoritos)) ctx.hechas.push({ tipo: 'lectura', resumen: 'Lectura de la semana · ' + (rLe.agregada || rLe.quitado || rLe.tema || (rLe.favoritos ? 'Mis temas: ' + rLe.favoritos.join(', ') : rLe.quitadas.join(', '))) }); return rLe; }   // lectura.js
     case 'los_4': { var r4 = cuatroHerramienta_(adm, inp); if (r4.ok && r4.pedido) ctx.hechas.push({ tipo: 'cuatro', resumen: 'Los 4 Fantásticos · ' + String(inp.objetivo || '').slice(0, 80) }); return r4; }   // cuatrolanzar.js
     case 'safari': { var rNv = navdepHerramienta_(adm, inp); if (rNv.ok && rNv.tarea && String(inp.accion || 'pedir') === 'pedir') ctx.hechas.push({ tipo: 'navegacion', resumen: 'Navegación · ' + rNv.tarea.estado + ' · ' + rNv.tarea.tarea.slice(0, 80) }); return rNv; }   // navegacion.js
+    case 'temporizador': { var rTm = tempoHerramienta_(adm, inp); if (rTm.ok && (rTm.puesto || rTm.quitados)) ctx.hechas.push({ tipo: 'temporizador', resumen: rTm.puesto ? 'Temporizador · ' + rTm.puesto.de + (rTm.puesto.nombre ? ' · ' + rTm.puesto.nombre : '') : 'Temporizador quitado · ' + rTm.quitados.join(', ') }); return rTm; }   // temporizador.js
     case 'casa_comando': { var rCa = casaHerramienta_(adm, inp); if (rCa.ok && rCa.resultado) ctx.hechas.push({ tipo: 'casa', resumen: 'Casa · ' + rCa.etiqueta + ' · ' + rCa.texto }); return rCa; }   // casa.js
     case 'suena': return musicaSonandoHerr_(adm);   // kindlewidgets.js: kmMusica_
     case 'musica': { var mu = musica_(adm, inp); if (mu.ok && inp.accion === 'poner') ctx.hechas.push({ tipo: 'musica', resumen: 'Música · ' + (mu.sonando || '') + ' en ' + mu.en }); return mu; }

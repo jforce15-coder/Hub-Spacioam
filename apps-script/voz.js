@@ -599,7 +599,7 @@ function vozDefHerramientas_(base) {
        («¿algo más?») mientras el Hub lo manda por detrás. */
     if (t.name === 'enviar_confirmado') { t.tool_call_sound = null; t.tool_call_sound_behavior = 'auto'; t.execution_mode = 'async'; t.pre_tool_speech = 'off'; }
     return t;
-  }).concat([vozMostrarEnChat_(), vozNivelWeebo_(), vozMostrarGif_(), vozMostrarTarjetaClub_(), vozTemaCocina_(), vozHablarConClaudio_(), vozPasarAMaricarmen_()], vozManosHerramientas_(), vozAnilloHerramientas_()).concat(vozGuiaHerramientas_());   // manos.js: Manos de Alma (navegador) y Atajos de iOS · claudio.js: pasar a Claudio · anillo.js: el anillo QRing · guia.js: la Guía de camino
+  }).concat([vozMostrarEnChat_(), vozNivelWeebo_(), vozMostrarGif_(), vozMostrarTarjetaClub_(), vozTemaCocina_(), vozTemporizador_(), vozHablarConClaudio_(), vozPasarAMaricarmen_()], vozManosHerramientas_(), vozAnilloHerramientas_()).concat(vozGuiaHerramientas_());   // manos.js: Manos de Alma (navegador) y Atajos de iOS · claudio.js: pasar a Claudio · anillo.js: el anillo QRing · guia.js: la Guía de camino
 }
 /* «Mostrar en el chat» (#381): herramienta de CLIENTE (la ejecuta la app, no el Hub; sin URL ni llave). Cuando la respuesta
    trae muchos datos, Alma la pone en pantalla: la app de iPhone abre el chat con ese contenido y la llamada sigue; al
@@ -659,6 +659,20 @@ function vozTemaCocina_() {
     description: 'Solo en la app de Alma y solo si te llegó el aviso «COCINA» o «COCINA EN PAUSA». Dice si Juan habla de la cocina (la receta, el paso, el término, el Joule o lo que cocina): cocina=false cuando cambia a otro tema (la app se va al inicio); cocina=true cuando vuelve a la cocina (la app regresa a la pantalla donde quedó). Una vez por cambio, en silencio: no digas nada antes ni después, ni su nombre.',
     parameters: { type: 'object', required: ['cocina'], properties: {
       cocina: { type: 'boolean', description: 'true si habla de la cocina; false si cambió a otro tema.' } } },
+    pre_tool_speech: 'off', force_pre_tool_speech: false, disable_interruptions: false };
+}
+/* Temporizadores con Alma (Juan, 12-dic-2026; temporizador.js, specs/2026-12-12-temporizadores): herramienta de CLIENTE.
+   La atiende la app (alma-app VozNativa.swift → Temporizadores.swift), que sabe dónde estás: en casa (ve tus bocinas de
+   Google Home en el Wi-Fi) la bocina cuenta y suena; afuera, solo el celular. La lista queda en el Hub. En las web apps la
+   contesta js/alma-voz.js (AlmaTemporizador de js/sa-nav.js). Siempre contesta enseguida con la frase que se dice. */
+function vozTemporizador_() {
+  return { type: 'client', name: 'temporizador', expects_response: true, response_timeout_secs: 12,
+    description: 'Temporizadores (cuenta regresiva): poner uno («pon un temporizador de 10 minutos para la pasta»), ver cuánto falta o quitarlo. Úsala siempre para esto, nunca secretaria. Llámala sin anunciarla y di en una frase lo que responda.',
+    parameters: { type: 'object', required: ['accion'], properties: {
+      accion: { type: 'string', enum: ['poner', 'ver', 'cancelar'], description: 'poner, ver o cancelar.' },
+      segundos: { type: 'integer', description: 'Al poner: cuánto, todo en segundos (10 minutos = 600).' },
+      nombre: { type: 'string', description: 'Para qué, corto, si lo dijo («pasta»); vacío si no.' },
+      cual: { type: 'string', description: 'Al cancelar: su nombre o «todos»; vacío si hay uno solo.' } } },
     pre_tool_speech: 'off', force_pre_tool_speech: false, disable_interruptions: false };
 }
 /* Herramientas del agente que no define el Hub (las hizo otra persona en ElevenLabs, p. ej. hospitable_router en n8n):

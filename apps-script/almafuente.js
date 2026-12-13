@@ -399,6 +399,12 @@ var ALMA_FUENTE_ = {
     ],
     "linea": "Cocina."
    },
+   "temporizador": {
+    "canales": [
+     "voz"
+    ],
+    "linea": "Temporizadores."
+   },
    "hablar_con_claudio": {
     "canales": [
      "voz"

@@ -49,6 +49,9 @@ var SES_ROL_PASOS_ = { coordinador: [], buscador: SES_PASOS_, navegador: SES_PAS
 var SES_LATE_S_ = 15, SES_SUELTA_S_ = 20, SES_ENTREGADO_S_ = 90, SES_SIN_APARATO_S_ = 300, SES_PERMISO_MIN_ = 30;
 var SES_HIST_ = 5, SES_HIST_LARGO_ = 90, SES_TEXTO_MAX_ = 500, SES_URL_MAX_ = 2000, SES_ARCHIVOS_MAX_ = 20;
 var SES_CADA_ACTIVO_S_ = 3, SES_CADA_QUIETO_S_ = 20;
+/* «Te toca a ti» con el Navegador esperando el Safari (Juan, 13-dic-2026: se quedó dormido esperando el respaldo y Juan no
+   sabía qué hacer): pasado este tiempo la app muestra el aviso con «Listo, sigue». */
+var SES_SAFARI_AVISO_MS_ = 90000;
 var SES_MOTIVOS_ = { clave: 'Inicia sesión en', codigo: 'Escribe el código de', tarjeta: 'Escribe la tarjeta en', captcha: 'Demuestra que eres humano en', pago: 'Aprobar pago en' };
 var SES_ROLES_ = ['coordinador', 'buscador', 'navegador', 'revisor'];
 
@@ -249,6 +252,12 @@ function sesResultado_(s, ap, r, ahora) {
   return out;
 }
 
+/* ¿El agente duerme esperando una tarea del Safari (el respaldo, ref del Departamento de Navegación, nunca «ps…» de la
+   pestaña de la app) desde hace más de minimo ms? */
+function sesEsperaSafari_(a, ahora, minimo) {
+  return !!(a && a.estado === 'durmiendo' && a.espera && a.espera.que === 'pagina' && a.espera.ref && !/^ps/.test(String(a.espera.ref)) &&
+    ahora - Number(a.espera.desde || 0) >= (minimo || 0));
+}
 /* «Listo» de Juan en la pantalla privada. */
 function sesListo_(s, rol, ahora) {
   var R = s.roles[rol]; if (!R || !R.pausa) return { ok: false, error: 'Esa pestaña no estaba en una pantalla privada.' };
@@ -292,7 +301,8 @@ function sesVista_(s, ce, lat, ahora) {
     return { rol: k, nombre: rr.nombre || k, color: rr.color || '', estado: a.estado || 'libre', progreso: Number(a.progreso) || 0, paso: a.paso || '', espera: a.espera ? a.espera.que : '',
       url: R.url, sitio: sesSitio_(R.url), titulo: R.titulo, aparato: R.aparato, hist: R.hist.slice().reverse(), pausa: R.pausa ? { motivo: R.pausa.motivo, sitio: R.pausa.sitio, aviso: SES_MOTIVOS_[R.pausa.motivo] + ' ' + (R.pausa.sitio || 'la página') } : null,
       pide: R.pide ? { que: R.pide.que, anuncio: R.pide.anuncio, borrar: R.pide.borrar, nuevas: R.pide.nuevas } : null, corriendo: !!R.paso, pestana: (SES_ROL_PASOS_[k] || []).length > 0,
-      ultimo: R.ultimo ? { paso: R.ultimo.paso, ok: R.ultimo.ok, ts: R.ultimo.ts } : null, safari: alFrente.indexOf(k) >= 0 };
+      ultimo: R.ultimo ? { paso: R.ultimo.paso, ok: R.ultimo.ok, ts: R.ultimo.ts } : null, safari: alFrente.indexOf(k) >= 0,
+      espera_safari: sesEsperaSafari_(a, ahora, SES_SAFARI_AVISO_MS_) };
   });
   return { turno: t.aparato, pendiente: t.pendiente, trabajando: trabajando, ipad: sesLate_(lat, 'ipad', ahora), iphone: sesLate_(lat, 'iphone', ahora, SES_SUELTA_S_), safari: sesLate_(lat, 'safari', ahora, SES_SUELTA_S_), agentes: ag };
 }
@@ -482,6 +492,17 @@ function sesOp_(adm, b, rolSafari) {
   if (op === 'listo' || (op === 'permiso' && !rolSafari)) {
     var rol = rolSafari || (SES_ROLES_.indexOf(String(b.rol || '')) >= 0 ? String(b.rol) : '');
     if (!rol) return { ok: false, error: 'rol: ' + SES_ROLES_.join(', ') };
+    /* «Listo, sigue» con el agente esperando el Safari (sin pantalla privada en su pestaña): se cancela esa tarea del Safari
+       y el agente despierta para seguir desde su pestaña de la app (donde Juan ya pudo iniciar sesión). */
+    var aSaf = ce && ce.agentes ? ce.agentes[rol] : null;
+    if (op === 'listo' && !rolSafari && sesEsperaSafari_(aSaf, Date.now(), 0) && !(sesLeer_().roles[rol] || {}).pausa) {
+      var refSaf = String(aSaf.espera.ref);
+      try { navdepHerramienta_(adm, { accion: 'cancelar', id: refSaf }); } catch (e) { console.error('listo safari: ' + e); }
+      var xs = sesCon_(function (x, t) { sesHist_(x, rol, 'Juan dijo «Listo, sigue»: sigue en su pestaña de la app', t, 'listo'); return { ok: true, fila: sesFila_(t, rol, '', 'listo', 'safari', 'cancelado: sigue en la app') }; });
+      sesBitacora_([xs.fila]);
+      var ws = sesDespertar_('pagina', refSaf, { listo: true, safari_cancelado: true, nota: 'Juan tocó «Listo, sigue» en la app: la tarea del Safari quedó cancelada. Sigue desde tu pestaña de agente (herramienta pestana); si Juan inició sesión ahí, ya quedó guardada.' });
+      return { ok: true, despierto: !!(ws && ws.ok), vista: sesVista_(xs.s, sesCuatroEstado_(), sesLatidos_(), Date.now()) };
+    }
     var x2 = sesCon_(function (x, t) { return op === 'listo' ? sesListo_(x, rol, t) : sesPermiso_(x, rol, t, b.si === true); });
     if (!x2.ok) return { ok: false, error: x2.error };
     sesBitacora_([x2.fila]);

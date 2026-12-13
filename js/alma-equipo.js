@@ -124,6 +124,7 @@
     S.esf.forEach(function (b) { b.remove(); }); S.esf = [];
     equipos().forEach(function (e, i) {
       var b = el("button", "esf eq-" + e.k); b.type = "button";
+      b.setAttribute("data-nivel-id", "area:" + e.k);   // los gestos la pueden señalar y entrar (js/sa-niveles.js, nivel 0)
       var c = COLOR[e.k] || COLOR.mejora; b.style.setProperty("--c", c[0]); b.style.setProperty("--c2", c[1]);
       b.innerHTML = '<span class="resp"><span class="pres"><span class="halo"></span><span class="piedra"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICON[e.k] || ICON.mejora) + "</svg></span></span></span>";
       b.querySelector(".pres").appendChild(el("span", "cuenta"));
@@ -312,6 +313,8 @@
     iniciar: function (cfg) { S.cfg = cfg || {}; },
     abrir: abrir, cerrar: cerrar,
     abierta: function () { return S.abierta; },
+    /* Los datos de las esferas (los niveles de adentro los usan: js/sa-niveles.js) */
+    datos: function () { return S.datos; },
     /* La tarjeta de la llamada (tipo «datos», clase «equipo»): abre las esferas con el área de la que habla Alma al frente.
        Devuelve true si era suya (la página no pinta el tablero). */
     tarjeta: function (t) {

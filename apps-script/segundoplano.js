@@ -70,7 +70,11 @@ function spSalida_(adm, o) {
   }
   if (!o.prueba) { try { vozTrabajando_(adm, -1); } catch (e) {} }
   if (r.avisado) { paso('ya avisado (el envío no salió)'); return spTraza_(tr, t0); }   // vozEnvioFallo_ ya dejó su tarjeta
-  var a = spTarjeta_(adm, o.pedido, texto, { fallo: r.fallo || '', conf: !!o.conf, orbs: orbs, tema: o.tema || '', prueba: !!o.prueba, sin_si: o.sin_si || r.sin_si || '', ticket: spTicket_(o.id) });
+  /* Decisión 054 (docs/decisiones/054-encargo-en-espera.md): si la llamada de donde salió todavía lo espera, el resultado se dice dentro de ella
+     aunque no sea conferencia (la app lo deja pasar solo con encargo en espera; si ya colgó, queda la notificación). */
+  var enLlamada = false; try { enLlamada = !!(o.conv && CacheService.getScriptCache().get('vozsigue_' + o.conv)); if (o.conv) CacheService.getScriptCache().remove('vozsigue_' + o.conv); } catch (e) {}
+  if (enLlamada) paso('en la llamada');
+  var a = spTarjeta_(adm, o.pedido, texto, { fallo: r.fallo || '', conf: !!o.conf || enLlamada, orbs: orbs, tema: o.tema || '', prueba: !!o.prueba, sin_si: o.sin_si || r.sin_si || '', ticket: spTicket_(o.id) });
   if (o.sin_si || r.sin_si) tr.sin_si = 1;   // algo quedó como borrador: faltó su sí (envioconfirma.js)
   a.pasos.forEach(paso);
   tr.tipo = a.tipo; tr.aviso = a.aviso_id; tr.tarjeta = a.tarjeta_id; tr.hablable = a.hablable;

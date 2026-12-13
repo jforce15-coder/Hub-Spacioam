@@ -1,0 +1,32 @@
+# 054 · El resultado de un encargo de la misma llamada se dice dentro de ella
+**Estado:** vigente
+**Fecha:** 13-dic-2026 · **Quién decidió:** Claude (técnica), en un pedido de Juan (guardia, parte 6)
+
+## Contexto
+Guardia del 13-dic-2026 (llamada de las 22:27 UTC del 12-dic): la secretaria contestó «TARDA MÁS DE LO NORMAL», Juan dijo
+«me quedo esperando» y a cada silencio de ElevenLabs («...», cada 11 s) Alma dijo «Sigo en eso, ya casi tengo la respuesta
+completa». El resultado nunca entró a la llamada: en una llamada normal (no conferencia ni calle) la app no dice avisos, y el
+rescate de la secretaria cortada solo corría en conferencia. Juan esperó 150 s y colgó.
+
+## Decisión
+Mientras la llamada espera un encargo (**encargo en espera**: TARDA MÁS DE LO NORMAL, ya_pedido, estado de segundo plano o
+secretaria cortada), el Hub lo marca (`vozsigue_<conv>`, 15 min), Alma calla en los silencios y su resultado se dice dentro
+de la llamada aunque no sea conferencia. El resultado cortado por voz se rescata en cualquier llamada de un administrador
+desde la app.
+
+## Por qué
+La regla de Juan del 25-nov («avisos hablados solo en calle o conferencia») es para avisos nuevos que interrumpen. La
+respuesta que Juan está esperando en la misma llamada no interrumpe: es lo que pidió. Sin esto, prometer «te lo digo en
+cuanto esté» era falso.
+
+## Lo que no se toca
+- Solo los **resultados** pasan por la excepción; los demás avisos siguen la regla del 25-nov (la app filtra).
+- No se tocan turn_timeout, end_call, el modelo ni la voz del agente: el silencio se maneja con la regla en la respuesta
+  de la secretaria y con el filtro de la app.
+
+## Dónde vive
+- `apps-script/seccortada.js` (vozSigueMarcar_, vozSigueApi_, rescate en cualquier llamada)
+- `apps-script/voz.js` (VOZ_ESPERA_REGLA_ y la marca en vozSecretaria_)
+- `apps-script/vozficha.js` (ya_pedido marca y promete el aviso en la llamada)
+- `apps-script/segundoplano.js` (spSalida_: conf si la llamada lo espera)
+- `apps-script/agente.js` (AGENTE_CONV_ viaja con el pedido)

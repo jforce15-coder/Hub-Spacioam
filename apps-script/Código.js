@@ -3872,6 +3872,7 @@ function hubApi_(body) {
       case 'vozFirma': return json_(vozWebUrlApi_(ses));                                  // solo la URL firmada de la voz, pedida por adelantado (voz.js · vozacceso.js)
       case 'vozWebVincular': return json_(vozWebVincular_(ses, body.conv_id, body.app === 'alma', body));   // { conferencia, hz, pantalla }: plazo largo y frase de espera (voz.js)
       case 'vozSecCortada': return json_(vozSecCortadaApi_(ses, body));                  // app de iPhone: el ruido cortó a la secretaria en conferencia; su resultado va al oído (seccortada.js)
+      case 'vozSigue': return json_(vozSigueApi_(ses, body));   // app de iPhone: ¿la llamada espera un encargo por detrás? (seccortada.js, Decisión 054)
       case 'vozTurno': return json_(vozTurnoApi_(ses, body));                             // la tarjeta de cada turno { conv_id, alma, yo }: siempre algo en pantalla (tarjetaturno.js)
       case 'tuDia': return json_(tuDiaApi_(ses, body));                                   // Tu día de un vistazo { fresco? }: lo siguiente, el riel, Necesita tu sí, llegan y salen (tudia.js · js/alma-tudia.js)
       case 'tuDiaRuta': return json_(tuDiaRutaApi_(ses, body));                           // { id, lat?, lng?, modo?, destino? } → cómo llegar a ese evento y a qué hora salir, solo el principal (tudia.js)

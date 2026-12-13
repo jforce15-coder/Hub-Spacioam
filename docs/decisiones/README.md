@@ -94,3 +94,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 051 | [Con la mano se navega por niveles: señalar, abrir la mano entra y cerrarla sube](051-gestos-niveles.md) | vigente |
 | 052 | [A Christine, Alma le habla en inglés de Nueva Zelanda bien kiwi (Estilo de habla de la familia)](052-estilo-de-habla-familia.md) | vigente |
 | 053 | [El organigrama vivo de Tu equipo: la luz de Alma al centro, planetas que giran y destellos que titilan](053-organigrama-luz-de-alma.md) | vigente |
+| 054 | [El resultado de un encargo de la misma llamada se dice dentro de ella (encargo en espera)](054-encargo-en-espera.md) | vigente |

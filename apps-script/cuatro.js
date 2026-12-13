@@ -4,7 +4,8 @@
      · Coordinador (naranja, modelo mediano): recibe el pedido, lo parte y se lo da a los otros tres; junta los resultados.
      · Buscador (verde, modelo chico): web abierta, sin entrar a cuentas.
      · Navegador (azul, modelo chico): conexión directa con Hospitable si alcanza; si no, el Departamento de Navegación
-       (un solo Safari: navegacion.js lleva un ejecutor, el del iPad, y sus tareas esperan en fila).
+       (navegacion.js: el Safari del iPad o el del iPhone, el que esté conectado, el iPad primero; dentro del aparato,
+       una ventana libre; sus tareas esperan en fila).
      · Revisor (blanco, modelo chico): revisa lo hecho contra el pedido.
    Un encargo para un rol ocupado espera en la cola: nunca hay más de 4 trabajando, porque solo hay 4.
 

@@ -773,7 +773,8 @@
       }
       function fechaYa(ts) {
         var f = new Date(ts), M = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
-        return f.getDate() + " " + M[f.getMonth()] + ", " + f.getHours() + ":" + ("0" + f.getMinutes()).slice(-2);
+        var h = w.SAHora && w.SAHora.texto ? w.SAHora.texto(f) : "";   // «10:45 p. m.» (12 horas, js/sa-hora.js)
+        return f.getDate() + " " + M[f.getMonth()] + (h ? ", " + h : "");
       }
       /* ══ EL ARMAZÓN: el único dibujo de una prueba (arriba, título, escenario, tira y panel). Nada más dibuja una prueba. ══ */
       function armazon(titulo) {

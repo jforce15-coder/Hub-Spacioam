@@ -1165,8 +1165,9 @@ jobs:
       - name: Los 4 Fantásticos, el motor - bandera que vence sola, máximo 4, topes del Hub, foco, Modo descanso con su ahorro, Aprobar pago, Hora loca y apagar todo de golpe, sin lanzar nada (dobles)
         # 12-dic-2026 (specs/2026-12-12-cuatro-fantasticos, T1; Decisiones 038 y 039): el equipo de 4 agentes que el principal enciende desde Alma.
         run: node .github/cuatro.js apps-script
-      - name: Los 4 Fantásticos, los agentes - encargo en JSON, cada herramienta por cuatroPaso_, tope exacto antes de llamar, lo de afuera son datos, mensajes solo por la guardia con Hora loca, solo el principal (dobles)
+      - name: Los 4 Fantásticos, los agentes - encargo en JSON, cada herramienta por cuatroPaso_, tope exacto antes de llamar, lo de afuera son datos, mensajes solo por la guardia con Hora loca, solo el principal, el contexto de Juan llega al encargo (dobles)
         # 12-dic-2026 (specs/2026-12-12-cuatro-fantasticos, T2 y T4; Juan eligió la A: los agentes corren dentro del Hub).
+        # 13-dic-2026: cuatro_contexto, el contexto privado que una sesión de Claude deja a un pedido (la lista de fotos de un anuncio vivía solo en su nota).
         run: node .github/cuatro-lanzar.js apps-script
       - name: Los 4 Fantásticos en la barra de arriba - encendidos reemplazan la hora y el día, apagados puntitos en siesta, brillo C con el arcoíris cuando trabajan los 4, cada uno con su movimiento, sin relojes propios (DOM de juguete)
         # 12-dic-2026 (specs/2026-12-12-cuatro-fantasticos, T3; banco pjmxkiic0g336): «la barra ya habíamos puesto que estuviera con colores y con glow, y no miro nada».

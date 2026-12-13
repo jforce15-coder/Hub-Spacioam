@@ -329,6 +329,8 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   c.sesionesApi_(SES_OBJ, { op: 'resultado', aparato: 'iphone', id: l2.pasos[0].id, te_toca: { motivo: 'clave', sitio: 'www.example.com' }, texto: 'secreto', elementos: ['1 · campo · clave'] });
   const e2 = c.sesionesRobot_({ action: 'sesiones_estado' }).prueba;
   ok(e2.ref === p2.id && e2.dato.privada && !e2.dato.texto && !e2.dato.elementos, 'de una pantalla privada la prueba no guarda nada de la página');
+  const e3 = c.sesionesRobot_({ action: 'sesiones_estado', ref: p1.id }).prueba;
+  ok(e3 && e3.ref === p1.id && e3.dato.elementos.length === 120, 'con varias pestañas a la vez, cada una pide su resultado por ref y la otra no lo pisa');
   c.Date = RealDate;
 }
 

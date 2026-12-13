@@ -1152,6 +1152,9 @@ jobs:
       - name: Recepción con WhatsApp caído, un solo aviso que dice a quién y sin registros a un número que ya no existe (dobles)
         # 3-dic: una recepción cambió de WhatsApp y cada registro de ingreso le dio a Juan el mismo aviso genérico (código 131026).
         run: node .github/recepcion-caida.js apps-script
+      - name: Registro a recepción que nunca se pierde por el candado, con el candado ocupado queda apartado y sale en la vuelta siguiente una sola vez (dobles)
+        # 13-dic-2026: el Hub contestaba «ocupado» a Hola y el registro no le llegaba a la recepción (Brunelo 705).
+        run: node .github/recepcion-sin-perder.js apps-script
       - name: Pedidos a Claudio que no salieron se vuelven a mandar y sin cupo Alma dice la causa real (dobles)
         # 17-nov: se acabó el cupo de Google, dos pedidos de Juan quedaron sin mandar y Alma dijo «falta CLAUDE_RUTINA_TOKEN».
         run: node .github/pedidos-reintento.js apps-script

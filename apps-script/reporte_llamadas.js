@@ -258,6 +258,7 @@ function agMejoraLlamadasRonda_(a, adm, origen, pedido) {
 function reporteLlamadas_(ses, b) {
   var adm = paraClaudePrincipalSes_(ses); if (!adm) return { ok: false, error: 'Solo el administrador principal.' };
   b = b || {};
+  if (b.de === 'navegacion') return reporteNavegacion_(adm, b);   // Mejora de navegación (reporte_navegacion.js): la misma acción, su propia hoja
   var L = rllReportes_().sort(function (x, y) { return x.id < y.id ? 1 : -1; });
   if (b.decidir) {
     var r0 = L.filter(function (r) { return r.id === b.decidir.id; })[0]; if (!r0) return { ok: false, error: 'No encontré ese reporte.' };

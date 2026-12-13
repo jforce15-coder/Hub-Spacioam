@@ -27,6 +27,7 @@ var REP_FIJOS_ = [
   { id: 'gasto', titulo: 'Gasto de Alma', proyecto: 'Alma app', tema: 'Gasto', cada: 'al día; el del mes, el día 1', abrir: 'gasto.html', linea: 'Cuánto cuesta Alma al mes y en qué se va' },
   { id: 'cupos', titulo: 'Cupos de Google e IA', proyecto: 'Alma app', tema: 'Gasto', cada: 'al momento, por hora', abrir: 'uso.html', linea: 'Cuánto queda del cupo de hoy y qué lo gasta' },
   { id: 'llamadas', titulo: 'Calidad de las llamadas', proyecto: 'Alma app', tema: 'Voz', cada: 'cada lunes', abrir: 'reporte.html', linea: 'Cómo salieron las llamadas de la semana y qué mejorar' },
+  { id: 'navegacion', titulo: 'Navegación de Los 4', proyecto: 'Alma app', tema: 'Navegación', cada: 'cada día a las 8', abrir: 'reporte-navegacion.html', linea: 'Qué frenó a Los 4 ayer en sus pestañas y qué mejorar' },
   /* Reporte de la operación (Juan, 7-dic-2026; reporteoperacion.js): lo arma el Hub con código. hoja: sus entregas salen de su
      fila en ALMA_REPORTES_LISTA (mismo id); no sale hasta su primera entrega y no se vuelve recurrente (ya llega solo). */
   { id: 'operacion-dia', titulo: 'Operación de ayer', proyecto: 'Spacio AM', tema: 'Operación', cada: 'cada día a las 7', hoja: true, linea: 'Cancelaciones, huéspedes sin respuesta, promesas, entradas, limpieza, daños y consultas' },
@@ -97,7 +98,7 @@ function repDesdePagina_(adm, inp, pagId, origen) {
 
 /* Lo que ve la pestaña (pura sobre las filas): los de siempre, las semanas de llamadas y los de la hoja, con su clasificación,
    si son recurrentes, la última entrega y las de antes (la más nueva primero). */
-function repListaDe_(filas, semanas) {
+function repListaDe_(filas, semanas, dias) {
   var ts = function (x) { var n = Date.parse(x); return isNaN(n) ? 0 : n; };
   var deHoja = function (id) { return (filas || []).filter(function (r) { return r.id === id && r.estado !== 'borrado'; })[0]; };
   var L = REP_FIJOS_.map(function (f) {
@@ -107,6 +108,10 @@ function repListaDe_(filas, semanas) {
         .sort(function (a, b) { return String(b.periodo).localeCompare(String(a.periodo)) || b.ts - a.ts || b.i - a.i; })   // el día (o mes) más nuevo primero, aunque se haya vuelto a armar uno viejo
         .map(function (e) { return { ts: e.ts, abrir: e.abrir, nombre: e.nombre }; });
       o.fijo = false; o.abrir = o.entregas.length ? o.entregas[0].abrir : ''; o.ultima = o.entregas.length ? o.entregas[0].ts : 0;
+    }
+    if (f.id === 'navegacion') {   // sus días salen de ALMA_REPORTES_NAV (reporte_navegacion.js)
+      o.entregas = (dias || []).map(function (d) { return { ts: ts(d.creado), abrir: 'reporte-navegacion.html?id=' + encodeURIComponent(d.id), nombre: String(d.dia || '') }; }).sort(function (a, b) { return b.ts - a.ts; });
+      o.ultima = o.entregas.length ? o.entregas[0].ts : 0;
     }
     if (f.id === 'llamadas') {
       o.entregas = (semanas || []).map(function (s) { return { ts: ts(s.creado), abrir: 'reporte.html?id=' + encodeURIComponent(s.id), nombre: 'Semana del ' + String(s.semana || '') }; })
@@ -127,7 +132,8 @@ function repListaDe_(filas, semanas) {
 }
 function repLista_() {
   var sem = []; try { sem = typeof rllReportes_ === 'function' ? rllReportes_() : []; } catch (e) { console.error('reportes llamadas: ' + e); }
-  return repListaDe_(repFilas_(), sem);
+  var dias = []; try { dias = typeof rnvReportes_ === 'function' ? rnvReportes_() : []; } catch (e) { console.error('reportes navegación: ' + e); }
+  return repListaDe_(repFilas_(), sem, dias);
 }
 
 /* Hacerlo recurrente (o volverlo único con frecuencia ''): solo los de la hoja; los de siempre ya lo son. */

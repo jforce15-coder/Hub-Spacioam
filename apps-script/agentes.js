@@ -71,6 +71,9 @@ var AGENTES_SEMILLA_ = [
   /* Subequipo de mejora continua: las llamadas (reporte_llamadas.js). Cada lunes arma el reporte de la semana y propone mejoras. */
   { id: 'mejora_llamadas', nombre: 'Mejora de llamadas', rol: 'Subequipo de mejora continua: llamadas mejores y más eficientes', horas: '7', dias: '1', presupuesto_usd: 0, tipo: 'claude', herramientas: '',
     mision: 'Que las llamadas con Alma salgan bien y cuesten lo justo: menos silencios y relleno, menos cortes y respuestas negativas, respuestas más rápidas, sin ahorrar a costa de la conversación. Cada lunes, el reporte de la semana y sus propuestas.' },
+  /* Subequipo de mejora continua: la navegación de Los 4 (reporte_navegacion.js). Cada día lee la bitácora de ayer y propone lo que destraba. */
+  { id: 'mejora_navegacion', nombre: 'Mejora de navegación', rol: 'Subequipo de mejora continua: que Los 4 naveguen sin quedarse parados', horas: '8', dias: '1,2,3,4,5,6,7', presupuesto_usd: 0, tipo: 'claude', herramientas: '',
+    mision: 'Que Los 4 terminen sus tareas en las pestañas sin quedarse parados: menos pasos colgados, aparatos que dejan de latir, toques tapados, permisos repetidos y reintentos. Cada día, el reporte de ayer y sus propuestas.' },
   { id: 'dev_docs', nombre: 'Desarrollo · Docs', rol: 'Subdepartamento de Docs (contratos y DPI)', app: 'Docs', horas: '15', dias: '4', presupuesto_usd: 0, tipo: 'claude', herramientas: '', mision: 'Que cada contrato salga completo y correcto, y la lectura del DPI no falle.' },
   /* El departamento de Archivo (archivista.js): solo ordena. No propone nada afuera; su trabajo se ve en las áreas y cajones. */
   { id: 'archivo', nombre: 'Archivo', rol: 'Departamento de archivo y orden', horas: '6,21', dias: '1,2,3,4,5,6,7', presupuesto_usd: 0, tipo: 'archivo', herramientas: '',
@@ -153,7 +156,7 @@ function agentesLatido_(solo) {
 /* ── Una corrida: revisa, propone y deja su informe ── */
 function agenteCorrer_(a, origen, pedido) {
   var adm = agPrincipal_(); if (!adm) return { ok: false, error: 'sin administrador principal' };
-  if (a.tipo === 'claude') return a.id === 'mejora' ? agMejoraRonda_(a, adm, origen, pedido) : a.id === 'mejora_llamadas' ? agMejoraLlamadasRonda_(a, adm, origen, pedido) : agDesarrolloRonda_(a, adm, origen, pedido);   // mejora.js · reporte_llamadas.js
+  if (a.tipo === 'claude') return a.id === 'mejora' ? agMejoraRonda_(a, adm, origen, pedido) : a.id === 'mejora_llamadas' ? agMejoraLlamadasRonda_(a, adm, origen, pedido) : a.id === 'mejora_navegacion' ? agMejoraNavegacionRonda_(a, adm, origen, pedido) : agDesarrolloRonda_(a, adm, origen, pedido);   // mejora.js · reporte_llamadas.js · reporte_navegacion.js
   if (a.tipo === 'archivo') return archivoRonda_(a, adm, origen, pedido);
   var mes = Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM');
   if (a.mes !== mes) { a.mes = mes; a.gasto_mes = 0; }

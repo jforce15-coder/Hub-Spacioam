@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="es">
+<head>
+<script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
+<script src="../js/sa-hora.js?v=2026-12-05-12h"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAF8F6">
+<title>Reporte de navegación · Alma</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
+<link rel="stylesheet" href="../ds/tokens/fonts.css">
+<!-- El reporte diario del equipo «Mejora de navegación» (apps-script/reporte_navegacion.js, specs/2026-12-13-mejora-navegacion):
+     lo que frenó a Los 4 ayer contra el día anterior y lo que el equipo propone. Lo que cambia lo que ves espera tu sí aquí mismo. -->
+<style>
+  :root { color-scheme: light; --tinta: #3E3F3F; --suave: #8A8580; --tenue: #A39B93; --linea: rgba(62,63,63,.12); --crema: #FAF8F6; --papel: #fff;
+    --durazno: #E9826A; --durazno-t: #B5624E; --verde: #2F6B47; --rojo: #B54D36; --arena: #F3EFEA; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--crema); color: var(--tinta); font: 15px/1.55 Montserrat, system-ui, sans-serif; -webkit-tap-highlight-color: transparent; }
+  main { max-width: 760px; margin: 0 auto; padding: max(22px, env(safe-area-inset-top)) max(18px, env(safe-area-inset-right)) max(48px, env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); }
+  .barra { display: flex; align-items: center; gap: 12px; }
+  .barra .t { flex: 1; font: 600 10px Montserrat, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: var(--tenue); }
+  .redondo { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 0; background: var(--papel); display: grid; place-items: center; color: var(--tinta); text-decoration: none; box-shadow: 0 10px 22px -12px rgba(70,50,40,.45); }
+  .redondo svg { width: 20px; height: 20px; }
+  select { font: 500 13px Montserrat, sans-serif; color: var(--tinta); background: var(--papel); border: 1px solid var(--linea); border-radius: 999px; padding: 8px 12px; max-width: 52vw; }
+  .portada { margin: 34px 0 30px; }
+  .portada small { display: block; font: 600 10.5px Montserrat, sans-serif; letter-spacing: .18em; text-transform: uppercase; color: var(--durazno-t); }
+  .portada h1 { margin: 10px 0 14px; font: 400 clamp(38px, 9vw, 58px)/1.02 Valky, Georgia, serif; letter-spacing: -.01em; text-wrap: balance; }
+  .portada p { margin: 0; max-width: 58ch; font: 400 17px/1.6 Montserrat, sans-serif; color: #5A5856; }
+  .sec { margin: 44px 0 16px; display: flex; align-items: baseline; gap: 12px; border-top: 1px solid var(--linea); padding-top: 18px; }
+  .sec h2 { margin: 0; font: 400 28px/1.1 Valky, Georgia, serif; }
+  .sec span { margin-left: auto; font: 600 10px Montserrat, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--tenue); }
+  .nota { font: 500 12.5px/1.5 Montserrat, sans-serif; color: var(--suave); margin: 10px 0 0; }
+  .cifras { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 22px 18px; }
+  .cifra b { display: block; font: 300 40px/1 Montserrat, sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .cifra span { display: block; margin-top: 8px; font: 500 12.5px/1.35 Montserrat, sans-serif; color: var(--suave); }
+  .cifra i { display: inline-block; margin-top: 6px; font: 600 11px Montserrat, sans-serif; font-style: normal; font-variant-numeric: tabular-nums; padding: 3px 8px; border-radius: 999px; background: var(--arena); color: var(--suave); }
+  .cifra i.bien { background: #E6F2EA; color: var(--verde); } .cifra i.mal { background: #FBEAE6; color: var(--rojo); }
+  .modo { background: var(--papel); border-radius: 24px; padding: 18px 20px; box-shadow: 0 26px 56px -32px rgba(70,50,40,.34); display: grid; gap: 12px; }
+  .modos { display: grid; gap: 14px; }
+  .modo .cab { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+  .modo h3 { margin: 0; font: 400 22px/1.15 Valky, Georgia, serif; flex: 1; min-width: 0; }
+  .chip { font: 600 9.5px Montserrat, sans-serif; letter-spacing: .12em; text-transform: uppercase; padding: 5px 9px; border-radius: 999px; background: var(--arena); color: var(--suave); white-space: nowrap; }
+  .chip.bueno { background: #E6F2EA; color: var(--verde); } .chip.regular { background: #FBF3E2; color: #9A6B12; } .chip.malo { background: #FBEAE6; color: var(--rojo); }
+  .datos { display: flex; flex-wrap: wrap; gap: 4px 16px; font: 500 12.5px Montserrat, sans-serif; color: var(--suave); font-variant-numeric: tabular-nums; }
+  .datos b { color: var(--tinta); font-weight: 600; }
+  .barras { display: grid; gap: 7px; }
+  .bar { display: grid; grid-template-columns: 7.5rem 1fr 3.2rem; align-items: center; gap: 10px; font: 500 12px Montserrat, sans-serif; color: var(--suave); }
+  .bar .p { height: 8px; border-radius: 4px; background: var(--arena); overflow: hidden; } .bar .p i { display: block; height: 100%; border-radius: 4px; background: var(--durazno); }
+  .bar.relleno .p i { background: #C9A88A; } .bar.corte .p i { background: var(--rojo); }
+  .bar em { font-style: normal; text-align: right; color: var(--tinta); font-variant-numeric: tabular-nums; }
+  .niv { display: grid; gap: 12px; }
+  .niv .fila { display: grid; gap: 6px; }
+  .niv .fila b { font: 600 13px Montserrat, sans-serif; } .niv .fila small { font: 500 12px Montserrat, sans-serif; color: var(--suave); margin-left: 6px; }
+  .apil { display: flex; height: 26px; border-radius: 13px; overflow: hidden; background: var(--arena); }
+  .apil i { display: grid; place-items: center; font: 600 11px Montserrat, sans-serif; font-style: normal; color: #fff; min-width: 0; overflow: hidden; white-space: nowrap; }
+  .apil .n1 { background: #8FB38C; } .apil .n2 { background: #E3A47F; } .apil .n3 { background: var(--rojo); }
+  .ley { display: flex; flex-wrap: wrap; gap: 6px 16px; font: 500 12px Montserrat, sans-serif; color: var(--suave); }
+  .ley i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .props { display: grid; gap: 14px; }
+  .prop { background: var(--papel); border-radius: 24px; padding: 20px; box-shadow: 0 26px 56px -32px rgba(70,50,40,.34); display: grid; gap: 10px; }
+  .prop .num { font: 300 30px/1 Montserrat, sans-serif; color: var(--durazno); }
+  .prop h3 { margin: 0; font: 400 21px/1.2 Valky, Georgia, serif; }
+  .prop p { margin: 0; font: 500 13.5px/1.55 Montserrat, sans-serif; color: #5A5856; }
+  .prop .ef { font: 600 12px Montserrat, sans-serif; color: var(--durazno-t); }
+  .prop .bt { display: flex; gap: 8px; flex-wrap: wrap; }
+  .prop button { border: 0; cursor: pointer; padding: 11px 16px; border-radius: 999px; font: 600 11px Montserrat, sans-serif; letter-spacing: .1em; text-transform: uppercase; background: var(--tinta); color: var(--crema); }
+  .prop button.no { background: var(--arena); color: var(--tinta); }
+  .prop button:disabled { opacity: .5; }
+  .fines { display: grid; gap: 8px; }
+  .vacio { margin: 60px 0; text-align: center; font: 400 24px/1.3 Valky, Georgia, serif; color: var(--suave); }
+  .vacio p { font: 500 14px Montserrat, sans-serif; margin: 12px 0 0; }
+  .esq { display: grid; gap: 14px; margin-top: 34px; }
+  .esq i { display: block; height: 14px; border-radius: 8px; background: linear-gradient(90deg, #EFEBE6 0%, #F7F4F1 50%, #EFEBE6 100%); background-size: 200% 100%; animation: esq 1.6s ease-in-out infinite; }
+  .esq .e1 { width: 34%; height: 10px; } .esq .e2 { width: 78%; height: 46px; } .esq .e3 { width: 92%; } .esq .c { width: 60%; }
+  .esq .eg { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 150px), 1fr)); gap: 22px 18px; margin-top: 30px; } .esq .eg i { height: 58px; }
+  @keyframes esq { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
+  .armando { margin-top: 22px; display: grid; gap: 10px; text-align: left; max-width: 420px; margin-inline: auto; }
+  .armando .pb { height: 8px; border-radius: 4px; background: var(--arena); overflow: hidden; } .armando .pb i { display: block; height: 100%; width: 0; border-radius: 4px; background: var(--durazno); transition: width .9s var(--ease, cubic-bezier(.22,.61,.36,1)); }
+  .armando span { font: 500 13px Montserrat, sans-serif; color: var(--suave); }
+  @media (prefers-reduced-motion: reduce) { .esq i { animation: none; } }
+  .msg { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); transform: translateX(-50%); background: var(--tinta); color: var(--crema); padding: 10px 16px; border-radius: 999px;
+    font: 500 13px Montserrat, sans-serif; opacity: 0; transition: opacity .3s; pointer-events: none; max-width: calc(100% - 32px); }
+  .msg.on { opacity: 1; }
+  button:focus-visible, select:focus-visible, a:focus-visible { outline: 2px solid var(--durazno); outline-offset: 2px; }
+  @media (max-width: 420px) { .bar { grid-template-columns: 6rem 1fr 3rem; } .cifra b { font-size: 34px; } }
+</style>
+</head>
+<body>
+<main>
+  <div class="barra">
+    <a class="redondo" href="inicio.html#reportes" aria-label="Volver a Reportes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+    <div class="t">Mejora continua · Navegación</div>
+    <select id="semana" aria-label="Día" hidden></select>
+  </div>
+  <div id="cuerpo"><div class="esq" aria-label="Cargando el reporte"><i class="e1"></i><i class="e2"></i><i class="e3"></i><i class="e3 c"></i><div class="eg"><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>
+</main>
+<div class="msg" id="msg"></div>
+<script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
+<script src="../js/alma-client.js?v=2026-12-08-reintento"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  function aviso(t) { var m = $("msg"); m.textContent = t; m.classList.add("on"); clearTimeout(aviso.t); aviso.t = setTimeout(function () { m.classList.remove("on"); }, 2600); }
+  var es = new Intl.NumberFormat("es-ES"), R = null;
+  var AP = { ipad: "iPad", iphone: "iPhone", safari: "Safari", "": "—" };
+  function sec(t, extra) { var s = el("div", "sec"); s.appendChild(el("h2", "", t)); if (extra) s.appendChild(el("span", "", extra)); return s; }
+  function delta(v, p, menosEsMejor) {
+    var i = el("i"); if (p == null || v == null) { i.textContent = "sin día anterior"; return i; }
+    var d = Math.round(v - p); if (!d) { i.textContent = "igual que el día anterior"; return i; }
+    if (menosEsMejor != null) i.className = (menosEsMejor ? d < 0 : d > 0) ? "bien" : "mal";
+    i.textContent = (d > 0 ? "+" : "−") + es.format(Math.abs(d)) + " vs. día anterior"; return i;
+  }
+  function cifra(caja, valor, texto, d) { var c = el("div", "cifra"); c.appendChild(el("b", "", valor == null ? "—" : valor)); c.appendChild(el("span", "", texto)); if (d) c.appendChild(d); caja.appendChild(c); }
+  function seg(x) { return x == null ? "—" : es.format(x) + " s"; }
+  function pintar() {
+    var C = $("cuerpo"); C.innerHTML = "";
+    if (!R || !R.reporte) {
+      var v = el("div", "vacio", "Todavía no hay reportes."); v.appendChild(el("p", "", "El equipo de Mejora de navegación arma el de ayer cada mañana a las 8, solo si Los 4 navegaron."));
+      var b = el("button", "", "Armarlo ahora"); b.style.cssText = "margin-top:18px;border:0;cursor:pointer;padding:12px 18px;border-radius:999px;font:600 11px Montserrat,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:#3E3F3F;color:#FAF8F6";
+      b.onclick = function () { b.disabled = true; b.textContent = "Leyendo la bitácora de ayer…"; ALMA.agentes({ correr: "mejora_navegacion" }).then(function () { cargar(); }, function () { b.disabled = false; b.textContent = "Armarlo ahora"; aviso("No se pudo"); }); };
+      v.appendChild(b); C.appendChild(v); return;
+    }
+    var rep = R.reporte, D = rep.datos || {};
+    var po = el("div", "portada"); po.appendChild(el("small", "", "Reporte de navegación · día")); po.appendChild(el("h1", "", rep.dia || rep.id));
+    if (D.lectura) po.appendChild(el("p", "", D.lectura)); C.appendChild(po);
+    C.appendChild(sec("El día en cifras", "Los 4 en sus pestañas"));
+    var cf = el("div", "cifras");
+    cifra(cf, D.pct_ok == null ? null : es.format(D.pct_ok) + " %", "de los pasos salieron bien (" + es.format(D.resultados || 0) + " de " + es.format(D.pasos || 0) + " pasos)");
+    cifra(cf, es.format(D.lentos || 0), "pasos tardaron más de 1 min en volver");
+    cifra(cf, es.format((D.devueltas || 0) + (D.vencidos || 0)), "pasos se perdieron porque un aparato dejó de latir");
+    cifra(cf, es.format(D.tapado || 0), "toques que algo tapaba");
+    cifra(cf, es.format(D.reintentos || 0), "veces repitió el mismo paso 3 veces");
+    cifra(cf, es.format(D.pide_otra_vez || 0), "permisos que se volvieron a pedir porque el sí venció");
+    cifra(cf, seg((D.espera_resultado_s || {}).mediana), "tarda un paso en volver (la mitad); el 10 % más lento, " + seg((D.espera_resultado_s || {}).p90));
+    cifra(cf, seg((D.espera_juan_s || {}).mediana), "esperó tu respuesta (permiso o «Te toca»)");
+    C.appendChild(cf);
+    /* lo que frenó */
+    var F = D.frenos || [];
+    C.appendChild(sec("Lo que frenó", F.length ? F.length + " momentos" : "nada"));
+    var fl = el("div", "props");
+    if (!F.length) fl.appendChild(el("p", "nota", "Ningún paso tardó más de un minuto ni se perdió."));
+    F.forEach(function (f) { var c = el("div", "prop"); c.appendChild(el("h3", "", f.que + (f.segundos ? " · " + es.format(f.segundos) + " s" : "")));
+      c.appendChild(el("p", "", [f.rol, AP[f.aparato] || f.aparato, f.paso].filter(Boolean).join(" · "))); fl.appendChild(c); });
+    C.appendChild(fl);
+    var E = D.errores_top || [];
+    if (E.length) { C.appendChild(sec("Errores que más se repiten")); var ul = el("div", "props"); E.forEach(function (e) { var c = el("div", "prop"); c.appendChild(el("p", "", e.que + " · " + e.veces + (e.veces === 1 ? " vez" : " veces"))); ul.appendChild(c); }); C.appendChild(ul); }
+    /* propuestas */
+    var props = rep.propuestas || [], pend = props.filter(function (p) { return p.estado === "espera tu sí"; }).length;
+    var sp = sec("Lo que propone el equipo", pend ? pend + " esperan tu sí" : "decidido"); sp.id = "propuestas"; C.appendChild(sp);
+    var pc = el("div", "props");
+    if (!props.length) pc.appendChild(el("p", "nota", "Hoy el equipo no tiene propuestas."));
+    props.forEach(function (p) {
+      var c = el("div", "prop"), cab = el("div", "cab"); cab.style.cssText = "display:flex;align-items:center;gap:12px";
+      cab.appendChild(el("span", "num", String(p.n)));
+      cab.appendChild(el("span", "chip " + (p.tipo === "invisible" ? "bueno" : p.estado === "espera tu sí" ? "regular" : ""), p.tipo === "invisible" ? "Sin cambio para ti · " + p.estado : p.estado));
+      c.appendChild(cab); c.appendChild(el("h3", "", p.titulo)); c.appendChild(el("p", "", p.porque)); c.appendChild(el("div", "ef", "Efecto esperado: " + p.efecto));
+      if (p.estado === "espera tu sí") {
+        var bt = el("div", "bt"), si = el("button", "", "Sí, hazlo"), no = el("button", "no", "No");
+        var decidir = function (ok) { si.disabled = no.disabled = true; ALMA.reporteLlamadas({ de: "navegacion", id: rep.id, decidir: { id: rep.id, n: p.n, si: ok } }).then(function (r) {
+          if (!r || !r.ok) { si.disabled = no.disabled = false; aviso((r && r.error) || "No se pudo"); return; } aviso(ok ? "Listo: el cambio llega al Centro de mando" : "Descartada"); R = r; pintar(); }); };
+        si.onclick = function () { decidir(true); }; no.onclick = function () { decidir(false); };
+        bt.appendChild(si); bt.appendChild(no); c.appendChild(bt);
+      }
+      pc.appendChild(c);
+    });
+    C.appendChild(pc);
+    if (location.hash === "#propuestas") { var px = $("propuestas"); if (px) px.scrollIntoView(); }
+  }
+  function cargar(id) {
+    ALMA.reporteLlamadas(id ? { de: "navegacion", id: id } : { de: "navegacion" }).then(function (r) {
+      if (!r || !r.ok) { $("cuerpo").innerHTML = ""; $("cuerpo").appendChild(el("div", "vacio", (r && r.error) || "No pude cargar el reporte.")); return; }
+      R = r; var s = $("semana"); s.innerHTML = "";
+      (r.lista || []).forEach(function (x) { var o = el("option", "", x.dia); o.value = x.id; s.appendChild(o); });
+      s.hidden = (r.lista || []).length < 2; if (r.reporte) s.value = r.reporte.id;
+      pintar();
+    });
+  }
+  $("semana").onchange = function () { cargar(this.value); };
+  cargar(new URLSearchParams(location.search).get("id") || "");
+})();
+</script>
+<!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
+<script src="../js/sa-nav.js?v=2026-12-13-esfera"></script>
+<script>SANav.pagina();</script>
+</body>
+</html>

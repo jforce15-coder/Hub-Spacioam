@@ -493,5 +493,30 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   c.Date = RealDate;
 }
 
+/* 13. La sesión del robot pide permiso para borrar (13-dic-2026): pedir no es dar. Con sesiones_probar y accion
+   pedir_permiso queda la pregunta en la pestaña; sin el sí de Juan en la app el toque no lleva confirmado, y con su sí
+   lo lleva solo en ese anuncio. Las reglas de siempre siguen: nunca más viejas que nuevas, y un pago no es un permiso. */
+{
+  const c = caja(), RealDate = c.Date; let ahora = 1797300000000;
+  c.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [ahora])); } static now() { return ahora; } };
+  const lat = ap => c.sesionesApi_(SES_OBJ, { op: 'latido', aparato: ap, seguro: true, version: '1' });
+  const est = () => JSON.parse(c._props.SESIONES_ESTADO);
+  const robot = d => c.sesionesRobot_(Object.assign({ action: 'sesiones_probar', rol: 'navegador', aparato: 'ipad' }, d));
+  const corre = d => { ahora += 1000; const r = robot(d), l = lat('ipad'); const p = l.pasos[0]; c.sesionesApi_(SES_OBJ, { op: 'resultado', aparato: 'ipad', id: p.id, ok: true, titulo: 'Fotos', url: d.url || URLP }); return p; };
+  const URLP = 'https://www.example.com/hosting/listings/1234567/photos', pide = { accion: 'pedir_permiso', que: 'Borrar las fotos viejas', anuncio: 'Anuncio de prueba', borrar: 2, nuevas: 2 };
+  lat('ipad');
+  ok(!robot(pide).ok && !est().roles.navegador.pide, 'sin una página abierta, el robot no puede pedir permiso');
+  corre({ accion: 'abrir', url: URLP });
+  ok(!robot(Object.assign({}, pide, { borrar: 3 })).ok && !robot(Object.assign({}, pide, { que: 'Pagar la reserva' })).ok && !est().roles.navegador.pide, 'las reglas de siempre siguen: nunca más viejas que nuevas, y un pago no es un permiso');
+  const p1 = robot(pide);
+  ok(p1.ok && /se borran 2 y ya quedaron 2 nuevas\. ¿Sigo\?$/.test(p1.que) && est().roles.navegador.pide && !est().roles.navegador.permiso, 'el robot pide permiso y queda la pregunta para Juan; pedir no es dar');
+  ok(!corre({ accion: 'tocar', numero: 5 }).datos.confirmado, 'sin el sí de Juan, el toque no lleva confirmado');
+  c.sesionesApi_(SES_OBJ, { op: 'permiso', rol: 'navegador', si: true });
+  ok(corre({ accion: 'tocar', numero: 5 }).datos.confirmado === true, 'con el sí de Juan en la app, el toque en ese anuncio lleva confirmado');
+  corre({ accion: 'abrir', url: 'https://www.example.com/hosting/listings/7654321/photos' });
+  ok(!corre({ accion: 'tocar', numero: 5 }).datos.confirmado, 'y en otro anuncio no');
+  c.Date = RealDate;
+}
+
 if (fallo) { console.log('Sesiones de los 4: hay que arreglar lo de arriba.'); process.exit(1); }
 console.log('Sesiones de los 4: cumplen.');

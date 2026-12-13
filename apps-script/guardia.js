@@ -87,8 +87,10 @@ function guardiaPaseOk_(m) {
    d) si lo que Juan dijo justo antes del compromiso nombra a alguien (palabra con mayúscula) que ya va en un pedido con
       resultado ANTES en la llamada, y no trae más de 2 palabras de tema nuevas, el compromiso queda respaldado;
    e) las frases que cierran o dan por resuelto («ya se resolvió», «sería solo eso», «eso es todo») no son un pedido: no
-      van en lo que se vuelve a pedir. Decisión 026 (docs/decisiones/026-resuelto-dicho-por-juan.md) */
-var GUARDIA_NO_PIDE_RE_ = /\bya\s+(?:se\s+)?(?:resolvi[oó]|solucion[oó]|arregl[oó]|qued[oó]|est[aá]\s+(?:resuelt|list|hech))|\bya\s+no\s+(?:hace\s+falta|aplica)|\b(?:ser[ií]a|es)\s+(?:solo|todo)\s+eso\b|\beso\s+(?:es|ser[ií]a)\s+todo\b|^\s*(?:de\s+momento|por\s+ahora)[\s,]*(?:nada|ser[ií]a|es)\b/i;
+      van en lo que se vuelve a pedir.
+      13-dic (#1543 parte 2): la frase sola «No, solo eso.» / «Nada más, gracias» tras «¿Necesitas algo más?» también cierra.
+      Decisión 026 (docs/decisiones/026-resuelto-dicho-por-juan.md) */
+var GUARDIA_NO_PIDE_RE_ = /\bya\s+(?:se\s+)?(?:resolvi[oó]|solucion[oó]|arregl[oó]|qued[oó]|est[aá]\s+(?:resuelt|list|hech))|\bya\s+no\s+(?:hace\s+falta|aplica)|\b(?:ser[ií]a|es)\s+(?:solo|todo)\s+eso\b|\beso\s+(?:es|ser[ií]a)\s+todo\b|^\s*(?:de\s+momento|por\s+ahora)[\s,]*(?:nada|ser[ií]a|es)\b|^\s*(?:no[\s,.]+)?(?:gracias[\s,.]+)?(?:s[oó]lo\s+eso|nada\s+m[aá]s)[\s,.!]*(?:gracias)?[\s,.!]*$/i;
 function guardiaNoPide_(t) { return GUARDIA_NO_PIDE_RE_.test(String(t || '')); }
 /* d) Los nombres (con mayúscula, no al empezar) de una frase de Juan. */
 function guardiaNombres_(t) {

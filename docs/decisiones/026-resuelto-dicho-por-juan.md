@@ -19,7 +19,7 @@ frases: a Javier le salió un segundo mensaje y a Juan le llegaron avisos de Jav
   casos (Airbnb, Booking, WhatsApp…) no cuentan.
 - La guardia: d) si lo que Juan dijo justo antes del compromiso nombra a alguien que ya va en un pedido con resultado antes en
   la llamada, y no trae más de 2 palabras de tema nuevas, el compromiso está respaldado; e) cerrar o dar por resuelto («ya se
-  resolvió», «sería solo eso») no es un pedido y no se vuelve a pedir.
+  resolvió», «sería solo eso») no es un pedido y no se vuelve a pedir. 13-dic-2026 (#1543 parte 2): también la frase sola «No, solo eso.», «Nada más» o «Solo eso, gracias» (con o sin «no» y «gracias»), que es la respuesta a «¿Necesitas algo más?».
 
 ## Por qué
 Lo que Juan ya resolvió no puede volver como aviso: le quita confianza en Alma y llena la app. Cerrar con motivo (sin borrar)

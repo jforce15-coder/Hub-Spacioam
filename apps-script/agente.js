@@ -224,6 +224,9 @@ var AGENTE_TEXTO_ = '', AGENTE_CANAL_ = '';
 /* El pedido vino de una llamada del modo conferencia (vozSecretaria_): si sigue en segundo plano, viaja con él (cortar,
    pendEncolar_) y el resultado se le dice al oído como nivel 1 (pendientes.js). */
 var AGENTE_CONF_ = false;
+/* La llamada de donde salió el pedido (vozSecretaria_): si sigue en segundo plano viaja con él y, si esa llamada todavía
+   lo espera (vozsigue_, seccortada.js), el resultado se dice dentro de ella. Decisión 054 (encargo en espera). */
+var AGENTE_CONV_ = '';   // Decisión 054 (docs/decisiones/054-encargo-en-espera.md)
 /* Cronómetro de un turno de voz (#498 T1): vozSecretaria_ lo pone en { ia, n, herr, nh } y aquí se suman los ms de cada
    vuelta de Claude y de cada herramienta. Queda en la traza de la voz (robot voz_traza) para ver en qué se van los segundos. */
 var AG_MS_ = null;
@@ -1479,7 +1482,7 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
     if (AG_MS_) AG_MS_.corte = Date.now();   // Modo calle: cuánto tarda pasar a segundo plano (calleMs_, tras_corte)
     try {
       /* juan: sus palabras de este turno, para que lo que salga en segundo plano pase por el mismo juez (envioconfirma.js). */
-      var id = vozSeguirGuardar_({ email: adm.email, system: system, msgs: msgs, hechas: ctx.hechas, app: AGENTE_APP_, pedido: AGENTE_PEDIDO_, parcial: parcial || null, conf: !!AGENTE_CONF_, juan: typeof envioPalabrasTurno_ === 'function' ? envioPalabrasTurno_() : '' });
+      var id = vozSeguirGuardar_({ email: adm.email, system: system, msgs: msgs, hechas: ctx.hechas, app: AGENTE_APP_, pedido: AGENTE_PEDIDO_, parcial: parcial || null, conf: !!AGENTE_CONF_, conv: AGENTE_CONV_ || '', juan: typeof envioPalabrasTurno_ === 'function' ? envioPalabrasTurno_() : '' });
       return { respuesta: '', hechas: ctx.hechas, seguira: true, id: id };
     } catch (e) { console.error('vozSeguirGuardar_ (sigo en la llamada): ' + (e.stack || e)); AGENTE_PLAZO_ = 0; return null; }
   };

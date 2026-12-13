@@ -362,6 +362,11 @@ function vozTraza_(herr, b, out) {
    cuatro veces, una por cada silencio de 7 s, mientras la secretaria trabajaba. La app ya calla lo repetido tras un silencio
    (alma-app FiltroVoz); esto le pide a Alma que ni lo intente, y que varíe cómo pregunta si la persona sigue ahí.
    Una sola lista: la usa el SILENCIO LARGO y la revisa .github/recorte-voz.js. */
+/* Encargo en espera (guardia 13-dic-2026, parte 6, conv de 22:27 UTC): con un encargo por detrás, Alma contestó cuatro
+   silencios seguidos «Sigo en eso, ya casi tengo la respuesta completa», sin que nada lo respaldara. Mientras espera calla
+   en los silencios y el resultado se lo pasa la app en la misma llamada (seccortada.js, vozSigue).
+   Decisión 054 (docs/decisiones/054-encargo-en-espera.md): docs/decisiones/054-encargo-en-espera.md. */
+var VOZ_ESPERA_REGLA_ = 'MIENTRAS ESPERAS ESTE RESULTADO: a cada silencio («...») responde solo con skip_turn, sin hablar. Si Juan dice que espera («me quedo esperando», «me urge»), di UNA vez «Va; en cuanto llegue te lo digo aquí mismo» y luego skip_turn. Nunca digas «sigo en eso», «ya casi» ni «casi tengo la respuesta»: no sabes cuánto falta. El resultado te lo pasa la app en esta llamada. ';
 var VOZ_PRESENCIA_ = ['¿Me escuchas?', '¿Sigues ahí?', '¿Todo bien por ahí?', '¿Te perdí?', '¿Se cortó?', '¿Me oyes bien?',
   '¿Estás conmigo?', '¿Andas por ahí?', '¿Sigues por ahí?', '¿Hola, me oyes?'];
 var SEMILLA_VOZ_ = [
@@ -1120,7 +1125,8 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
     AGENTE_APP_ = false; VOZ_MS_.via = 'estado de segundo plano';
     try { opGuardar_(adm, 'yo', 'llamada', pedido); opGuardar_(adm, 'alma', 'llamada', spE.hablar); } catch (e) {}
     try { reciboRapido_(adm, pedido, 'llamada', 'estado_segundo_plano', spE.hablar); } catch (e) {}
-    return { ok: true, en_proceso: true, resultado: 'SIGUE EN SEGUNDO PLANO (no lo vuelvas a pedir): dile solo esto, en una frase natural: «' + spE.hablar + '»' };
+    vozSigueMarcar_(b.conv_id, '');   // Decisión 054 (docs/decisiones/054-encargo-en-espera.md): la app sabe que esta llamada espera un resultado
+    return { ok: true, en_proceso: true, resultado: 'SIGUE EN SEGUNDO PLANO (no lo vuelvas a pedir): dile solo esto, en una frase natural: «' + spE.hablar + '» ' + VOZ_ESPERA_REGLA_ };
   }
   /* «¿Se envió?», «¿le escribiste a …?»: lo contesta la función de verdad (envioverdad.js, Juan 5-dic-2026), no el modelo:
      el registro de envíos, la plataforma, el borrador que espera o lo que sigue en curso. Sin un hecho, sigue como siempre. */
@@ -1135,10 +1141,10 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
   var yoF = opGuardar_(adm, 'yo', 'llamada', pedido);
   var esApp = AGENTE_APP_; TV_CANDIDATA_ = null;   // tarjeta de la llamada (tarjeta.js): la deja agEjecutar_ en este turno
   /* Tolerancia (retomar.js): si tarda más de lo que la llamada puede esperar, sigue en segundo plano y la llamada cuelga. */
-  AGENTE_PLAZO_ = plazoFin; AGENTE_PEDIDO_ = pedido; AGENTE_CONF_ = conf;   // AGENTE_CONF_: si sigue en segundo plano, el resultado se dice al oído (pendientes.js)
+  AGENTE_PLAZO_ = plazoFin; AGENTE_PEDIDO_ = pedido; AGENTE_CONF_ = conf; AGENTE_CONV_ = String(b.conv_id || '');   // AGENTE_CONF_: si sigue en segundo plano, el resultado se dice al oído (pendientes.js)
   var r, tA = Date.now(); VOZ_MS_.antes = tA - t0; AG_MS_ = VOZ_MS_;
   AGENTE_RAPIDO_ = true;   // camino rápido (rapido.js, #498 T4): un pedido de leer lo contesta primero el modelo rápido
-  try { r = opAgente_(adm, pedido, 'llamada', [], previos); } finally { AGENTE_APP_ = false; AGENTE_PLAZO_ = 0; AGENTE_PEDIDO_ = ''; AGENTE_CONF_ = false; AGENTE_RAPIDO_ = false; AG_USO_FUNCION_ = ''; AG_MS_ = null; VOZ_MS_.agente = Date.now() - tA; }
+  try { r = opAgente_(adm, pedido, 'llamada', [], previos); } finally { AGENTE_APP_ = false; AGENTE_PLAZO_ = 0; AGENTE_PEDIDO_ = ''; AGENTE_CONF_ = false; AGENTE_CONV_ = ''; AGENTE_RAPIDO_ = false; AG_USO_FUNCION_ = ''; AG_MS_ = null; VOZ_MS_.agente = Date.now() - tA; }
   if (r.seguira) {
     var tSg = Date.now();   // pasar a segundo plano: cuánto tarda después del corte (guardia 10-dic-2026, parte 5)
     /* Ticket (Juan, 10-dic-2026, «trabajo largo con ticket»): solo en el chat y la tarjeta; en voz no se dicen códigos. */
@@ -1148,10 +1154,11 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
     VOZ_MS_.tras_corte = VOZ_MS_.corte ? Math.max(0, Date.now() - VOZ_MS_.corte) : 0; VOZ_MS_.sg_guardar = Date.now() - tSg;   // corte_det: retomar.js
     /* Guardia 10-dic-2026 (conv_5301m9g85pp1f26bmg0d402cn3s4 y conv_1101m9g1y7fyfq3sbnz1pf9j7x6f): colgó tras una sola pregunta
        mientras Juan empezaba a hablar. Ya no cuelga por tardar: pregunta «¿algo más?». Decisión 027 (docs/decisiones/027-no-colgar-cuando-tarda.md). */
-    return { ok: true, en_proceso: true, resultado: 'TARDA MÁS DE LO NORMAL: ya lo sigues trabajando en segundo plano (no lo vuelvas a pedir ni esperes su respuesta en esta llamada). ' +
-      'Si ya dijiste «listo» o «quedó», corrígelo primero: «Me adelanté: todavía lo estoy terminando». ' +
+    vozSigueMarcar_(b.conv_id, r.id);   // Decisión 054 (docs/decisiones/054-encargo-en-espera.md): el resultado entra a esta llamada (seccortada.js)
+    return { ok: true, en_proceso: true, resultado: 'TARDA MÁS DE LO NORMAL: ya lo sigues trabajando en segundo plano (no lo vuelvas a pedir). ' +
+      'Si ya dijiste «listo» o «quedó», corrígelo primero: «Me adelanté: todavía lo estoy terminando». ' + VOZ_ESPERA_REGLA_ +
       (conf ? 'Estás en modo conferencia: dile en una sola frase, natural, algo como «Me está tomando más; en cuanto lo tenga te lo digo aquí mismo» (la app se lo dirá en voz alta cuando esté). Si tu ficha dice CONVERSACIÓN CONTINUA, no cuelgues ni te despidas: sigue escuchando; si no lo dice, tampoco cuelgues por esto: pregunta «¿algo más?» y cuelga solo si Juan se despide.'
-        : 'Dile en una sola frase, natural, algo como «Esto me va a tomar un ratito; lo trabajo por detrás y te aviso en cuanto esté. ¿Algo más?». No te despidas ni cuelgues por esto: espera su respuesta y cuelga solo si se despide o dice que es todo (DESPEDIDA ÚNICA; con CONVERSACIÓN CONTINUA en tu ficha no: ahí sigue escuchando, sin despedirte ni colgar).') +
+        : 'Dile en una sola frase, natural, algo como «Esto me va a tomar un ratito; lo trabajo por detrás y, si sigues aquí, te lo digo en cuanto esté. ¿Algo más?». No te despidas ni cuelgues por esto: espera su respuesta y cuelga solo si se despide o dice que es todo (DESPEDIDA ÚNICA; con CONVERSACIÓN CONTINUA en tu ficha no: ahí sigue escuchando, sin despedirte ni colgar).') +
       (r.hechas.length ? ' Lo que ya quedó hecho: ' + r.hechas.map(function (h) { return h.resumen || h.tipo; }).join('; ') + '.' : '') };
   }
   /* El cierre (esfera, tarjeta, guardar): si ya no cabe en los 15 s, contesta ya y lo deja para después (vozcierre.js). */

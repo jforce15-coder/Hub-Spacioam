@@ -14,6 +14,8 @@
    10. El motor no lanza nada: ni red ni IA en cuatro.js.
    11. Ajustes (T2: rangos, tope por pedido ≤ del día, solo el principal) y lo que T4 le pide al motor: tope propio del
        pedido, cuatroAlcanza_ antes de llamar, cuatroGastar_ y cuatroCerrarPedido_.
+   12. Ceder el lugar (cola del carril, 13-dic-2026): quien espera a Juan cede y entra el siguiente; vuelve al frente sin
+       repetir pasos; máximo 2 apartados; el estado cabe; apagar y cerrar dejan su informe.
    node .github/cuatro.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -41,6 +43,35 @@ function caja(props) {
   return ctx;
 }
 const top = c => c.cuatroTopesDe_(() => null);
+
+/* La historia completa en memoria. Vivía en apps-script/cuatro.js (ruta cuatro_simulacro del robot) y solo la usaba este
+   check: se mudó aquí para liberar bytes del proyecto de Apps Script (.github/tamano-apps-script.js; cola del carril,
+   13-dic-2026). Corre DENTRO de la caja (enCaja), con las funciones del motor. */
+/* La historia completa en memoria, sin guardar nada: encender, pedir, repartir, pasos (uno negado), dormir esperando una
+   página y despertar con la nota, Aprobar pago, un mensaje sin y con Hora loca, el tope de la tarea, la cola y apagar. */
+function cuatroSimulacro_(topes, precio) {
+  var e = cuatroNuevo_(), t = 1765500000000, dia = '2026-12-12', linea = [], inf = [];
+  var anota = function (que, r) { linea.push(que + ' → ' + (r.ok === false ? 'no: ' + (r.error || r.motivo) : (r.que || r.motivo || 'sí'))); if (r.informes) inf = inf.concat(r.informes); if (r.informe) inf.push(r.informe); return r; };
+  cuatroAlDia_(e, t, dia);
+  anota('pedir apagados', cuatroPedir_(e, t, 'Buscar 3 hoteles en Antigua para el sábado', 'simulacro'));
+  anota('encender', cuatroEncender_(e, t, topes, 'simulacro'));
+  var p1 = anota('pedir', cuatroPedir_(e, t, 'Buscar 3 hoteles en Antigua para el sábado con precio y sitio', 'simulacro'));
+  anota('pedir otro (espera en la cola)', cuatroPedir_(e, t, 'Revisar la ficha del apartamento nuevo de Torre A', 'simulacro'));
+  anota('asignar buscador', cuatroAsignar_(e, t + 1, 'buscador', 'Buscar hoteles en Antigua con precio para el sábado'));
+  anota('asignar navegador', cuatroAsignar_(e, t + 1, 'navegador', 'Revisar disponibilidad de los hoteles de Antigua en Booking'));
+  anota('paso del buscador', cuatroPaso_(e, t + 2 * CUATRO_MIN_, topes, 'buscador', { paso: 'Buscar hoteles en Antigua', porque: 'Junta precios de hoteles para el sábado', progreso: 30, gasto_usd: 0.05, contexto_tokens: 40000 }));
+  anota('paso que no sirve (negado)', cuatroPaso_(e, t + 3 * CUATRO_MIN_, topes, 'buscador', { paso: 'Leer noticias de fútbol', porque: 'Me pareció interesante', progreso: 35 }));
+  anota('paso que paga (negado)', cuatroPaso_(e, t + 3 * CUATRO_MIN_, topes, 'navegador', { paso: 'Pagar la reserva del hotel', porque: 'Para asegurar el hotel en Antigua', progreso: 50 }));
+  anota('navegador duerme esperando la página', cuatroEsperar_(e, t + 4 * CUATRO_MIN_, 'navegador', { que: 'pagina', ref: 'T121226-101500-ab', nota: 'Pedí al Safari la disponibilidad de 3 hoteles en Antigua; al volver, comparo y paso la tabla al Revisor.', contexto_tokens: 60000 }));
+  var d = anota('despierta con la nota', cuatroDespertar_(e, t + 9 * CUATRO_MIN_, { que: 'pagina', ref: 'T121226-101500-ab', dato: { hecha: true } }, precio));
+  anota('llega al pago y duerme (Aprobar pago)', cuatroEsperar_(e, t + 10 * CUATRO_MIN_, 'navegador', { que: 'pago', ref: 'pago-1', nota: 'Llegué al pago del hotel en Antigua; si Juan paga, confirmo la reserva en el informe.', pago: { que: 'Una noche en un hotel de Antigua', sitio: 'booking.com', monto: 120, moneda: 'USD' } }));
+  anota('mensaje sin Hora loca', cuatroMensaje_(e, t + 11 * CUATRO_MIN_, 'buscador', { encendida: false }, { a: 'Recepción de un hotel', texto: '¿Tienen habitación doble el sábado?', porque: 'Confirmar disponibilidad para el pedido' }));
+  anota('mensaje con Hora loca', cuatroMensaje_(e, t + 11 * CUATRO_MIN_, 'buscador', { encendida: true }, { a: 'Recepción de un hotel', texto: '¿Tienen habitación doble el sábado?', porque: 'Confirmar disponibilidad para el pedido' }));
+  anota('gasta hasta el tope de la tarea', cuatroPaso_(e, t + 12 * CUATRO_MIN_, topes, 'buscador', { paso: 'Comparar hoteles de Antigua', porque: 'Ordena los hoteles por precio', progreso: 70, gasto_usd: topes.tope_tarea_usd }));
+  anota('apagar', cuatroApagar_(e, t + 13 * CUATRO_MIN_, 'simulacro', 'Fin del simulacro.'));
+  return { ok: true, pedido: p1.pedido || '', ahorro_usd: d.ahorro_usd || 0, linea: linea, informes: inf.map(function (i) { return i.tipo + ' · ' + i.rol + ' · ' + (i.tipo === 'mensaje' ? 'a ' + i.a + ': ' + i.porque : i.motivo || i.pendiente || i.hecho); }), pildora: cuatroPildora_(e, t + 13 * CUATRO_MIN_, topes, { encendida: false }) };
+}
+const enCaja = (c, fn) => vm.runInContext('(' + fn.toString() + ')', c);
 
 /* ── 1. Topes ── */
 {
@@ -231,7 +262,7 @@ const top = c => c.cuatroTopesDe_(() => null);
   const s3 = c.cuatroRobot_({ action: 'cuatro_seco', avanzar_min: 61 });
   ok(s1.pildora.encendido && !s3.pildora.encendido && s3.informes.some(i => i.tipo === 'apagado'), 'el robot en seco: enciende, pide y al adelantar el reloj se apaga solo');
   ok(props.CUATRO_ESTADO === antes && props.CUATRO_SECO, 'el robot nunca toca el estado real (solo CUATRO_SECO)');
-  const sim = c.cuatroRobot_({ action: 'cuatro_simulacro' });
+  const sim = enCaja(c, cuatroSimulacro_)(c.cuatroTopes_(), c.cuatroPrecio_);
   ok(sim.ok && sim.linea.length >= 14 && sim.ahorro_usd > 0 && sim.informes.some(x => /^tope/.test(x)) && sim.informes.some(x => /^mensaje/.test(x)), 'el simulacro completo corre en memoria (' + sim.linea.length + ' pasos, ahorro ' + sim.ahorro_usd + ')');
   /* cabe en una propiedad: el peor caso */
   const w = c.cuatroNuevo_(); c.cuatroEncender_(w, T0, t, 'P'.repeat(80));
@@ -242,7 +273,7 @@ const top = c => c.cuatroTopesDe_(() => null);
   for (let i = 0; i < 6; i++) w.pedidos.push({ id: 'c4p' + i, objetivo: larga, creado: T0, origen: 'x', estado: 'en_curso', gasto: 1, ahorro: 1 });
   w.pedidos = w.pedidos.slice(-c.CUATRO_PEDIDOS_MAX_);
   const partes = c.cuatroPartes_(w).map(x => x.length);
-  ok(Math.max(...partes) < c.CUATRO_PROP_LETRAS_ && c.CUATRO_PROP_LETRAS_ <= 9000, 'el peor caso cabe en sus dos propiedades del script (' + partes.join(' y ') + ' letras)');
+  ok(Math.max(...partes) < c.CUATRO_PROP_LETRAS_ && c.CUATRO_PROP_LETRAS_ <= 9000, 'el peor caso cabe en sus propiedades del script (' + partes.join(', ') + ' letras)');
 }
 
 /* ── 10. El motor no lanza nada; está conectado al Hub; prefijo propio ── */
@@ -253,7 +284,8 @@ const top = c => c.cuatroTopesDe_(() => null);
   ok(nombres.every(n => /^(cuatro|CUATRO_)/.test(n)), 'todo lo de cuatro.js empieza con cuatro o CUATRO_ (Apps Script junta todos los archivos)');
   const cod = leer('Código.js');
   ok(/case 'cuatro': return json_\(cuatroApi_\(ses, body\)\)/.test(cod), 'la app lee la píldora con la acción «cuatro» (hubApi_)');
-  ok(/case 'cuatro_estado': case 'cuatro_seco': case 'cuatro_simulacro': return json_\(cuatroRobot_\(body\)\)/.test(cod), 'el robot tiene cuatro_estado, cuatro_seco y cuatro_simulacro');
+  ok(/case 'cuatro_estado': case 'cuatro_seco': return json_\(cuatroRobot_\(body\)\)/.test(cod), 'el robot tiene cuatro_estado y cuatro_seco');
+  ok(!/cuatro_simulacro|cuatroSimulacro_/.test(cod + SRC.replace(/\/\*[\s\S]*?\*\//g, '')), 'la historia en memoria vive en este check, no en Apps Script (no gasta bytes del proyecto)');
   const glo = fs.readFileSync(path.join(DIR, '..', 'docs', 'GLOSARIO.md'), 'utf8');
   ok(/\*\*Los 4 Fantásticos\*\*/.test(glo) && /\*\*Modo descanso\*\*/.test(glo) && /\*\*Hora loca\*\*/.test(glo), 'el glosario tiene Los 4 Fantásticos, Modo descanso y Hora loca');
 }
@@ -294,6 +326,144 @@ const top = c => c.cuatroTopesDe_(() => null);
   c.cuatroGastar_(e2, 'coordinador', 0.05, 0);
   ok(e2.gasto_dia === 0.05, 'cuatroGastar_ anota lo gastado aunque ya estén apagados (el modelo ya contestó)');
   ok(c.cuatroGastar_(e2, 'coordinador', 999, 0) === c.CUATRO_PASO_USD_MAX_, 'cuatroGastar_ nunca anota más del máximo por paso');
+}
+
+/* ── 12. Ceder el lugar: la cola del carril (Juan, 13-dic-2026; specs/2026-12-13-cola-del-carril, T1) ── */
+{
+  const props = {};
+  const c = caja(props), t = top(c);
+  const NOTA = 'Repartí la reserva del hotel de Antigua al Navegador; al volver reviso y cierro.';
+  /* Un pedido que queda esperando a Juan: el Coordinador duerme esperando a su equipo y el Navegador espera el sí. */
+  const trabar = (e, T, objetivo, que) => {
+    const r = c.cuatroPedir_(e, T, objetivo, 'x');
+    if (r.en_cola) return r;
+    c.cuatroPaso_(e, T, t, 'coordinador', { paso: 'Repartir la reserva del hotel de Antigua', porque: 'Parte el pedido del hotel de Antigua', progreso: 30, gasto_usd: 0.2 });
+    c.cuatroAsignar_(e, T, 'navegador', 'Llegar a la reserva del hotel de Antigua en su página');
+    c.cuatroEsperar_(e, T, 'coordinador', { que: 'agente', ref: r.pedido, nota: NOTA });
+    c.cuatroEsperar_(e, T, 'navegador', que === 'pago' ? { que: 'pago', ref: 'pago-1', nota: 'Llegué al pago del hotel de Antigua; si paga, lo anoto.', pago: { que: 'Una noche en Antigua', sitio: 'booking.com', monto: 120 } }
+      : { que: que || 'aprobacion', ref: 'permiso-navegador', nota: 'Pedí el sí de Juan para confirmar la reserva del hotel de Antigua.' });
+    return r;
+  };
+  const e = c.cuatroNuevo_(); c.cuatroEncender_(e, T0, t, 'P');
+  const p1 = trabar(e, T0, 'Reservar una noche de hotel en Antigua para el sábado');
+  ok(c.cuatroEsperaJuan_(e.agentes.navegador) && !c.cuatroEsperaJuan_(e.agentes.coordinador), '«espera a Juan»: su sí, su pago o la pantalla que le toca (o trabado); esperar a su equipo no lo es');
+  ok(c.cuatroCede_(e) === null && c.cuatroOcupar_(e, T0 + 1) === 0, 'sin otro pedido en la cola nadie cede su lugar');
+  const p2 = c.cuatroPedir_(e, T0 + 2, 'Buscar el horario del museo de arqueología de la ciudad', 'x');
+  ok(p2.en_cola && c.cuatroCede_(e).id === p1.pedido, 'con un pedido esperando turno, UNA función dice quién cede: el pedido cuyo equipo entero espera a Juan');
+  const n = c.cuatroOcupar_(e, T0 + 3), P1 = c.cuatroPedido_(e, p1.pedido), co = e.agentes.coordinador;
+  ok(n === 1 && co.pedido === p2.pedido && co.estado === 'trabajando' && e.cola.length === 0, 'cede su lugar y entra el siguiente: el Coordinador ya trabaja en el segundo pedido');
+  ok(P1.aparte && P1.estado === 'en_curso' && P1.aparte.nota === NOTA && P1.aparte.progreso === 30 && P1.aparte.gasto === 0.2, 'el pedido que cedió queda apartado con su nota, su progreso y su gasto');
+  ok(e.agentes.navegador.pedido === p1.pedido && e.agentes.navegador.estado === 'durmiendo' && e.agentes.navegador.espera.ref === 'permiso-navegador', 'quien espera a Juan no se mueve: su pestaña queda como está');
+  /* El pedido nuevo navega en la otra pestaña del mismo carril: el Buscador toma la parte del Navegador. */
+  const pl = c.cuatroPlanPoner_(e, T0 + 4, p2.pedido, { texto: 'Mirar la página del museo', camino: 'navegador', partes: [{ rol: 'navegador', objetivo: 'Abrir la página del museo de arqueología y leer el horario' }] });
+  ok(pl.ok && pl.empezaron === 1 && e.agentes.buscador.como === 'navegador' && e.agentes.buscador.pedido === p2.pedido, 'la tarea que entra usa otra pestaña del mismo carril: el Buscador toma la parte del Navegador');
+  ok(c.cuatroPlanVivo_(e).texto === 'Mirar la página del museo', 'el plan que se ve es el del pedido que tiene el lugar');
+  ok(c.cuatroPildora_(e, T0 + 4, t, { encendida: false }).espera_juan === 1 && c.cuatroPanel_(e, T0 + 4, t, { encendida: false }).pedidos.filter(q => q.aparte).length === 1, 'la píldora dice cuántos esperan a Juan y el panel cuál pedido está apartado');
+  /* Juan responde con el lugar ocupado: vuelve AL FRENTE sin interrumpir. */
+  const p3 = c.cuatroPedir_(e, T0 + 5, 'Revisar la ficha del apartamento nuevo de Torre A', 'x');
+  const w = c.cuatroDespertar_(e, T0 + 6, { que: 'aprobacion', ref: 'permiso-navegador', dato: { permiso: true } }, 1);
+  ok(w.ok && e.agentes.navegador.estado === 'trabajando' && e.agentes.coordinador.pedido === p2.pedido && e.agentes.coordinador.estado === 'trabajando', 'Juan responde: su agente despierta en su pestaña y nadie que trabaja se interrumpe');
+  ok(p3.en_cola && e.cola.length === 2 && e.cola[0].pedido === p1.pedido && e.cola[1].pedido === p3.pedido, 'el pedido apartado vuelve AL FRENTE de la cola (antes del que llegó después)');
+  c.cuatroDespertar_(e, T0 + 6, { que: 'aprobacion', ref: 'permiso-navegador' }, 1);
+  ok(e.cola.filter(x => x.pedido === p1.pedido).length === 1, 'vuelve una sola vez (no se repite en la cola)');
+  c.cuatroTerminar_(e, T0 + 7, 'buscador', { hecho: 'El museo abre de 9 a 16 h' });
+  const fin = c.cuatroTerminar_(e, T0 + 8, 'coordinador', { hecho: 'El museo abre de 9 a 16 h' }), co2 = e.agentes.coordinador;
+  ok(fin.ok && fin.siguiente === p1.pedido && co2.pedido === p1.pedido && co2.estado === 'durmiendo' && co2.espera.que === 'agente' && co2.espera.ref === p1.pedido, 'al quedar libre el lugar, el apartado se restaura: duerme esperando a su equipo, como estaba');
+  ok(co2.nota === NOTA && co2.progreso === 30 && co2.gasto === 0.2 && co2.paso !== 'Empezando' && !P1.aparte && co2.objetivo === P1.objetivo, 'vuelve con su nota, su progreso y su gasto: no empieza de cero ni repite pasos');
+  ok(e.cola.length === 1 && e.cola[0].pedido === p3.pedido, 'el que llegó después sigue esperando su turno');
+  const wc = c.cuatroDespertar_(e, T0 + 9, { que: 'agente', ref: p1.pedido, dato: { listos: true } }, 1);
+  ok(wc.ok && wc.rol === 'coordinador' && wc.encargo.nota === NOTA, 'cuando su equipo termina, el Coordinador despierta con SU nota (no con el historial)');
+
+  /* Juan responde con el lugar libre: vuelve ya. */
+  const e2 = c.cuatroNuevo_(); c.cuatroEncender_(e2, T0, t, 'P');
+  const a1 = trabar(e2, T0, 'Reservar una noche de hotel en Antigua para el sábado', 'pago');
+  const a2 = c.cuatroPedir_(e2, T0 + 1, 'Buscar el horario del museo de arqueología de la ciudad', 'x');
+  c.cuatroOcupar_(e2, T0 + 2);
+  c.cuatroTerminar_(e2, T0 + 3, 'coordinador', { hecho: 'El museo abre de 9 a 16 h' });
+  ok(e2.agentes.coordinador.estado === 'terminado' && c.cuatroPedido_(e2, a1.pedido).aparte && c.cuatroPedido_(e2, a2.pedido).estado === 'hecho', 'el segundo pedido termina mientras el primero sigue apartado, esperando el pago');
+  c.cuatroDespertar_(e2, T0 + 4, { que: 'pago', ref: 'pago-1', dato: { pagado: true } }, 1);
+  ok(e2.agentes.coordinador.pedido === a1.pedido && e2.agentes.coordinador.estado === 'durmiendo' && e2.agentes.coordinador.nota === NOTA && !c.cuatroPedido_(e2, a1.pedido).aparte && e2.cola.length === 0, 'Juan paga con el lugar libre: el pedido vuelve ya a su lugar, con su nota');
+
+  /* No cede quien todavía puede avanzar; máximo 2 apartados. */
+  const e3 = c.cuatroNuevo_(); c.cuatroEncender_(e3, T0, t, 'P');
+  const b1 = c.cuatroPedir_(e3, T0, 'Reservar una noche de hotel en Antigua para el sábado', 'x');
+  c.cuatroAsignar_(e3, T0, 'navegador', 'Llegar a la reserva del hotel de Antigua en su página');
+  c.cuatroAsignar_(e3, T0, 'buscador', 'Buscar opiniones del hotel de Antigua');
+  c.cuatroEsperar_(e3, T0, 'coordinador', { que: 'agente', ref: b1.pedido, nota: NOTA });
+  c.cuatroEsperar_(e3, T0, 'navegador', { que: 'persona', ref: 'listo-navegador', nota: 'Pantalla privada del hotel de Antigua: espero a Juan.' });
+  c.cuatroPedir_(e3, T0, 'Buscar el horario del museo de arqueología de la ciudad', 'x');
+  ok(c.cuatroCede_(e3) === null, 'no cede mientras alguien de su equipo todavía trabaja');
+  c.cuatroEsperar_(e3, T0, 'buscador', { que: 'pagina', ref: 'ps1', nota: 'Espero la página de opiniones del hotel de Antigua.' });
+  ok(c.cuatroCede_(e3) === null, 'ni mientras espera una página (eso avanza solo, sin Juan)');
+  c.cuatroTrabar_(e3, T0, 'buscador', 'No encontró opiniones.', '');
+  ok(c.cuatroCede_(e3) && c.cuatroCede_(e3).id === b1.pedido, 'con todo su equipo esperando a Juan o trabado, cede');
+  const e4 = c.cuatroNuevo_(); c.cuatroEncender_(e4, T0, t, 'P');
+  const q1 = trabar(e4, T0, 'Reservar una noche de hotel en Antigua para el sábado');
+  const q2 = c.cuatroPedir_(e4, T0, 'Reservar otra noche de hotel en Antigua para el domingo', 'x');
+  const q3 = c.cuatroPedir_(e4, T0, 'Reservar una tercera noche de hotel en Antigua para el lunes', 'x');
+  const q4 = c.cuatroPedir_(e4, T0, 'Buscar el horario del museo de arqueología de la ciudad', 'x');
+  const sigueTrabado = (rol, id) => {   // el Coordinador nuevo reparte a quien queda libre y ese también queda esperando a Juan
+    c.cuatroAsignar_(e4, T0, rol, 'Llegar a la reserva del hotel de Antigua en su página');
+    c.cuatroEsperar_(e4, T0, 'coordinador', { que: 'agente', ref: id, nota: NOTA });
+    c.cuatroEsperar_(e4, T0, rol, { que: 'persona', ref: 'listo-' + rol, nota: 'Pantalla privada del hotel de Antigua: espero a Juan.' });
+  };
+  c.cuatroOcupar_(e4, T0 + 1); sigueTrabado('buscador', q2.pedido);
+  c.cuatroOcupar_(e4, T0 + 2); sigueTrabado('revisor', q3.pedido);
+  const apartados = () => e4.pedidos.filter(x => x.aparte).map(x => x.id);
+  ok(apartados().join() === [q1.pedido, q2.pedido].join() && e4.agentes.coordinador.pedido === q3.pedido, 'dos pedidos apartados y el tercero en el lugar');
+  ok(c.cuatroCede_(e4) === null && c.cuatroOcupar_(e4, T0 + 3) === 0 && apartados().length === c.CUATRO_APARTE_MAX_ && e4.cola.length === 1, 'máximo 2 apartados: el tercero trabado no cede y el cuarto espera en la cola');
+  c.cuatroDespertar_(e4, T0 + 4, { que: 'aprobacion', ref: 'permiso-navegador', dato: { permiso: true } }, 1);
+  ok(e4.cola[0].pedido === q1.pedido && c.cuatroOcupar_(e4, T0 + 5) === 1 && e4.agentes.coordinador.pedido === q1.pedido && apartados().join() === [q2.pedido, q3.pedido].join(), 'si el que entra es uno que vuelve, cambian de lugar y siguen siendo 2 apartados');
+  /* El estado cabe: el peor caso, con dos planes enteros apartados, otro trabajando y la cola llena. */
+  const larga = 'Reservar una noche de hotel en Antigua '.repeat(20).slice(0, 280), parte = 'Llegar a la reserva del hotel de Antigua '.repeat(8).slice(0, 160);
+  e4.pedidos.forEach(x => { x.objetivo = larga; x.plan = { texto: 'p'.repeat(160), camino: 'navegador', ts: T0, n: 10, partes: Array.from({ length: 10 }, (_, i) => ({ id: 'pt' + (i + 1), rol: 'navegador', objetivo: parte, aparato: 'iphone', estado: 'tomada', dueno: 'navegador', desde: T0, devuelta: 3 })) }; if (x.aparte) { x.aparte.nota = 'n'.repeat(500).slice(0, c.CUATRO_APARTE_NOTA_); x.aparte.paso = 'p'.repeat(120); } });
+  Object.values(e4.agentes).forEach(a => { a.objetivo = larga; a.nota = 'n'.repeat(500); a.paso = 'p'.repeat(120); a.espera = { que: 'pago', ref: 'r'.repeat(80), desde: T0, pago: { que: 'q'.repeat(120), sitio: 'booking.com', monto: 1, moneda: 'USD' } }; });
+  e4.encendido.por = 'P'.repeat(60);
+  while (e4.cola.length < c.CUATRO_COLA_MAX_) e4.cola.push({ pedido: 'c4p' + 'x'.repeat(12), rol: 'buscador', objetivo: larga, creado: T0, parte: 'pt10' });
+  c.cuatroVolver_(e4, T0, c.cuatroPedido_(e4, q2.pedido)); c.cuatroVolver_(e4, T0, c.cuatroPedido_(e4, q3.pedido));
+  for (let i = 0; i < 3; i++) e4.pedidos.push({ id: 'c4pz' + i, objetivo: larga, creado: T0 + 10 + i, origen: 'x', estado: 'en_curso', gasto: 1, ahorro: 1 });
+  const tam = c.cuatroPartes_(e4).map(x => x.length);
+  ok(e4.cola.length === c.CUATRO_COLA_MAX_ + 2 && Math.max(...tam) < c.CUATRO_PROP_LETRAS_, 'el estado cabe en sus tres propiedades en el peor caso: 2 planes enteros apartados, otro trabajando y la cola llena (' + tam.join(', ') + ' letras)');
+  ok(JSON.parse(c.cuatroPartes_(e4)[2]).length === 2 && JSON.parse(c.cuatroPartes_(e4)[1]).every(x => !x.aparte), 'los apartados van en su propia propiedad: no le quitan lugar al plan del pedido que trabaja');
+  /* Ida y vuelta por las propiedades, y un pedido en curso nunca se olvida. */
+  const e5 = c.cuatroNuevo_(); c.cuatroEncender_(e5, T0, t, 'P');
+  const v1 = trabar(e5, T0, 'Reservar una noche de hotel en Antigua para el sábado');
+  c.cuatroPedir_(e5, T0 + 1, 'Buscar el horario del museo de arqueología de la ciudad', 'x'); c.cuatroOcupar_(e5, T0 + 2);
+  c.cuatroGuardar_('X', e5);
+  const leido = c.cuatroLeer_('X');
+  ok(props.X_APARTE && JSON.parse(props.X_APARTE)[0].id === v1.pedido && leido.pedidos.length === 2 && leido.pedidos[0].id === v1.pedido && leido.pedidos[0].aparte.nota === NOTA, 'guardar y leer: el apartado vuelve entero de su propiedad y los pedidos siguen en orden');
+  for (let i = 0; i < 9; i++) { c.cuatroTerminar_(e5, T0 + 3 + i, 'coordinador', { hecho: 'Listo' }); c.cuatroPedir_(e5, T0 + 3 + i, 'Buscar el horario del museo de arqueología número ' + i, 'x'); }
+  ok(!!c.cuatroPedido_(e5, v1.pedido) && c.cuatroPedido_(e5, v1.pedido).aparte && e5.pedidos.length <= c.CUATRO_PEDIDOS_MAX_ + 1, 'un pedido apartado nunca se olvida aunque lleguen muchos después (solo se olvidan los cerrados más viejos)');
+  /* Apagar y cerrar: el apartado entrega su informe. */
+  c.cuatroDespertar_(e5, T0 + 20, { que: 'aprobacion', ref: 'permiso-navegador', dato: { permiso: true } }, 1);
+  const ap = c.cuatroApagar_(e5, T0 + 21, 'P', 'Lo apagó P.');
+  const infA = ap.informes.filter(i => i.pedido === v1.pedido);
+  ok(infA.some(i => i.rol === 'coordinador' && i.tipo === 'apagado' && i.pendiente === NOTA && i.gasto_usd === 0.2) && infA.some(i => i.rol === 'navegador') && !infA.some(i => /No empezó/.test(i.hecho)), 'apagar: el pedido apartado deja el informe de su Coordinador con lo pendiente (y no dice «no empezó»)');
+  ok(e5.pedidos.every(x => !x.aparte && x.estado !== 'en_curso') && e5.cola.length === 0, 'después de apagar no queda nada apartado ni en curso');
+  const e6 = c.cuatroNuevo_(); c.cuatroEncender_(e6, T0, t, 'P');
+  const z1 = trabar(e6, T0, 'Reservar una noche de hotel en Antigua para el sábado');
+  c.cuatroPedir_(e6, T0 + 1, 'Buscar el horario del museo de arqueología de la ciudad', 'x'); c.cuatroOcupar_(e6, T0 + 2);
+  const cp = c.cuatroCerrarPedido_(e6, T0 + 3, z1.pedido, 'tope', 'Llegó al tope.');
+  ok(cp.informes.length === 2 && cp.informes.some(i => i.rol === 'coordinador' && i.pendiente === NOTA) && c.cuatroPedido_(e6, z1.pedido).estado === 'tope' && !c.cuatroPedido_(e6, z1.pedido).aparte && e6.agentes.coordinador.estado === 'trabajando', 'cerrar un pedido apartado: su Coordinador y su agente entregan, y el que trabaja sigue');
+  /* El simulacro del robot: se puede probar sin gastar (paso ocupar). */
+  const R = b => c.cuatroRobot_(Object.assign({ action: 'cuatro_seco' }, b));
+  R({ paso: 'reiniciar' }); R({ paso: 'encender' });
+  const r1 = R({ paso: 'pedir', objetivo: 'Reservar una noche de hotel en Antigua para el sábado' }); R({ paso: 'pedir', objetivo: 'Buscar el horario del museo de arqueología de la ciudad' });
+  R({ paso: 'asignar', rol: 'navegador', objetivo: 'Llegar a la reserva del hotel de Antigua en su página' });
+  R({ paso: 'esperar', rol: 'coordinador', que: 'agente', ref: r1.pedido, nota: NOTA });
+  R({ paso: 'esperar', rol: 'navegador', que: 'aprobacion', ref: 'permiso-navegador', nota: 'Pedí el sí de Juan para confirmar la reserva del hotel de Antigua.' });
+  const antes = R({ paso: 'ver' }).pildora, despues = R({ paso: 'ocupar' }).pildora;
+  ok(antes.cola === 1 && antes.agentes[0].estado === 'durmiendo' && despues.cola === 0 && despues.agentes[0].estado === 'trabajando' && despues.espera_juan === 1, 'en el simulacro del robot (cuatro_seco, paso ocupar): antes todo parado con 1 en cola; después el Coordinador trabaja en el siguiente y 1 espera a Juan');
+  const vuelve = R({ paso: 'despertar', que: 'aprobacion', ref: 'permiso-navegador', dato: { permiso: true } }).pildora;
+  ok(vuelve.cola === 1 && vuelve.agentes[2].estado === 'trabajando' && props.CUATRO_SECO_APARTE && JSON.parse(props.CUATRO_SECO_APARTE).length === 1, 'y al responder Juan el apartado pasa al frente de la cola (el simulacro guarda sus apartados en CUATRO_SECO_APARTE)');
+  R({ paso: 'reiniciar' });
+  ok(!props.CUATRO_SECO && !props.CUATRO_SECO_APARTE && !props.CUATRO_SECO_PEDIDOS, 'reiniciar el simulacro borra sus tres propiedades');
+  /* Estático: una sola función decide y el tic la llama. */
+  const cod = SRC.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, ''), lan = leer('cuatrolanzar.js').replace(/\/\*[\s\S]*?\*\//g, '');
+  ok((cod.match(/\.aparte = /g) || []).length === 1 && /function cuatroCeder_\(e, ahora\) \{\s*var ped = cuatroCede_\(e\)/.test(cod), 'solo cuatroCeder_ aparta un pedido, y solo si cuatroCede_ lo dice (una sola función decide)');
+  ok(/return n \+ \(cuatroCeder_\(e, ahora\) \? 1 : 0\)/.test(cod) && /cuatroOcupar_\(e, ahora\); cuatroLDespiertaCoord_\(e, ahora, e\.agentes\.coordinador\.pedido\)/.test(lan), 'el tic cede el lugar antes de cada turno (cuatroOcupar_) y despierta al Coordinador que volvió si su equipo ya terminó');
+  const glo = fs.readFileSync(path.join(DIR, '..', 'docs', 'GLOSARIO.md'), 'utf8');
+  ok(/\*\*Cola del carril\*\*/.test(glo) && /\*\*Ceder el lugar\*\*/.test(glo), 'el glosario tiene Cola del carril y Ceder el lugar');
 }
 
 if (fallo) { console.log('::error::Los 4 Fantásticos: algo del motor no cumple (apps-script/cuatro.js).'); process.exit(1); }

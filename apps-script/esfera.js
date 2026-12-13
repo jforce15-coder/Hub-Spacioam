@@ -71,7 +71,7 @@ function esferaDe_(esf, e) {
   if (!p) return decideElegir ? { estado: 'decide', tipo: 'elegir', progreso: 100, gasto_usd: 0 } : { estado: 'lista', progreso: 100, gasto_usd: 0 };
   var g = Number(p.gasto) || 0;
   if (p.estado === 'en_curso') {
-    if ((e.cola || []).some(function (c) { return c.pedido === p.id && c.rol === 'coordinador'; })) return { estado: 'fila', progreso: 0, gasto_usd: g };
+    if (!p.aparte && (e.cola || []).some(function (c) { return c.pedido === p.id && c.rol === 'coordinador'; })) return { estado: 'fila', progreso: 0, gasto_usd: g };
     var toca = '', prog = 0;
     Object.keys(e.agentes || {}).forEach(function (k) {
       var a = e.agentes[k]; if (!a || a.pedido !== p.id) return;

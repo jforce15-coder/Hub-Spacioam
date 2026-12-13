@@ -70,7 +70,13 @@ const FICHA = {
       proyectos: i ? [] : [{ k: 'spacio', n: 'Spacio AM', d: 'Proyecto de prueba', apps: [{ n: 'Hub', d: 'Centro', url: 'https://hub.spacioam.com' }] }],
       conversaciones: [{ clave: 'alma:p' + i, titulo: 'Conversación de prueba con un título bastante largo para ver si se corta bien', fuente: 'Alma · Chat', texto: 'Texto de prueba', ts: AHORA, guardado: 'temporal', vence: AHORA }] })),
     cajones: ['ideas', 'interes', 'ocio'].map((k) => ({ k, n: k, d: 'Cajón de prueba', proyectos: [], conversaciones: [], total: 0 })) },
-  agentes: { ok: true, agentes: [{ id: 'operaciones', nombre: 'Operaciones', rol: 'Jefe de operaciones', mision: 'Prueba', horas: '7', dias: '1,2,3', estado: 'activo', presupuesto_usd: 10, gasto_mes: 1.5, ultima: AHORA, informe: 'Informe de prueba' }], propuestas: [] },
+  agentes: { ok: true, agentes: [{ id: 'operaciones', nombre: 'Operaciones', rol: 'Jefe de operaciones', mision: 'Prueba', horas: '7', dias: '1,2,3', estado: 'activo', presupuesto_usd: 10, gasto_mes: 1.5, ultima: AHORA, informe: 'Informe de prueba' }], propuestas: [],
+    /* El organigrama vivo (apps-script/organigrama.js, orgSistema_): el Hub siempre manda «sistema»; sin él la página esconde
+       #org-vivo y el mapa de funciones lo daba por roto (Hub #1653). */
+    sistema: { ts: Date.now(), hechas_hoy: 1,
+      nodos: [{ k: 'juan', n: 'Juan', tipo: 'persona', c: '#E8ECF9', padre: '', pr: 'Lo que pide Juan' }, { k: 'cuatro', n: 'Los 4', tipo: 'cuatro', c: '#9EABD9', ico: 'cuatro', padre: '', pr: 'Los 4 Fantásticos' },
+        { k: 'operaciones', n: 'Operaciones', tipo: 'area', c: '#BCC6E8', ico: 'vuelta', padre: '', pr: 'Equipo de agentes › Operaciones' }, { k: 'claudio', n: 'Claudio', tipo: 'claudio', c: '#FF9A3C', ico: 'codigo', padre: '', pr: 'Desarrollo (Claudio)' }],
+      tareas: [{ id: 't1', en: 'operaciones', e: 'curso', n: 'Tarea de prueba', pidio: 'su horario', porque: 'Prueba', destraba: '', viaje: '', desde: Date.now(), pr: '' }] } },
   correos: { ok: true, resumen: { responder: 1, autorizacion: 1, leer: 1, fyi: 1, seguimiento: 1 },
     hilos: [{ hilo: 'h1', cuenta: 'bot@prueba.spacioam.com', asunto: 'Reserva de diciembre', estado: 'borrador', borrador: 'Hola Ana, gracias por escribir.\n\nAlma\nSpacio AM', actualizado: AHORA },
       { hilo: 'h2', cuenta: 'bot@prueba.spacioam.com', asunto: 'Cotización de limpieza', estado: 'enviado', borrador: '', actualizado: AHORA, seguimiento: true }], cuentas: [{ cuenta: 'bot@prueba.spacioam.com', proyecto: 'Spacio AM', ultima: AHORA, entrega: {} }],
@@ -113,7 +119,7 @@ function servir() {
 
 /* ── Lo que se revisa en cada pantalla ── */
 async function revisar(page, tapados) {
-  return page.evaluate((tapados) => {
+  return page.evaluate(async (tapados) => {
     const W = innerWidth, H = innerHeight, out = { desborde: [], tapados: [], chicos: [], imagenes: [], cortados: [], vacia: false };
     /* visible de verdad: ni él ni ningún contenedor está oculto, transparente o marcado como escondido (paneles cerrados) */
     const visible = (e) => {
@@ -149,6 +155,7 @@ async function revisar(page, tapados) {
     const nombre = (e) => (e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + (e.textContent ? ' «' + e.textContent.trim().replace(/\s+/g, ' ').slice(0, 30) + '»' : ''));
     if (document.documentElement.scrollWidth > W + 2)
       [...document.body.querySelectorAll('*')].filter((e) => visible(e) && e.getBoundingClientRect().right > W + 2 && getComputedStyle(e).position !== 'fixed').slice(0, 4).forEach((e) => out.desborde.push(nombre(e)));
+    const quizas = [];
     for (const e of document.querySelectorAll('button, a[href], [role=button], input:not([type=hidden]), select, textarea')) {
       if (!visible(e)) continue;
       const r = e.getBoundingClientRect(); if (r.bottom < 0 || r.top > H || r.right < 0 || r.left > W) continue;
@@ -158,13 +165,17 @@ async function revisar(page, tapados) {
          desliza (las apps del inicio, #tb-apps) no está tapado, se ve al deslizar (Hub #1539). Si no se ve nada, no se mira. */
       const v = aLaVista(e, r); if (!v) continue;
       const x = Math.min(W - 1, Math.max(0, (v.left + v.right) / 2)), y = Math.min(H - 1, Math.max(0, (v.top + v.bottom) / 2)), t = document.elementFromPoint(x, y);
-      if (tapados && t && t !== e && !e.contains(t) && !t.contains(e) && getComputedStyle(t).pointerEvents !== 'none' && !seDescubre(e, r, t)) out.tapados.push(nombre(e) + ' (lo tapa ' + nombre(t) + ')');
+      if (tapados && t && t !== e && !e.contains(t) && !t.contains(e) && getComputedStyle(t).pointerEvents !== 'none' && !seDescubre(e, r, t)) quizas.push({ e, r, que: nombre(e) + ' (lo tapa ' + nombre(t) + ')' });
     }
     for (const i of document.images) if (i.complete && i.naturalWidth === 0 && visible(i) && i.src) out.imagenes.push(i.src);
     for (const e of document.querySelectorAll('button, h1, h2, h3, h4, .btn')) {
       if (!visible(e)) continue; const s = getComputedStyle(e);
       if (e.scrollWidth > e.clientWidth + 2 && s.overflow !== 'visible' && s.textOverflow !== 'ellipsis' && !s.webkitLineClamp) out.cortados.push(nombre(e));
     }
+    /* Lo que está en órbita (las lunas del organigrama vivo, js/alma-organigrama.js) pasa por detrás de su planeta a
+       propósito y sale en un momento: lo que se movió un tercio de segundo después no está tapado (Hub #1653). */
+    if (quizas.length) await new Promise((ok) => setTimeout(ok, 350));
+    for (const q of quizas) { const n = q.e.getBoundingClientRect(); if (Math.abs(n.left - q.r.left) < 1 && Math.abs(n.top - q.r.top) < 1) out.tapados.push(q.que); }
     out.vacia = !document.body || (document.body.innerText.trim().length < 2 && !document.querySelector('canvas, svg, img, video'));
     out.tapados = out.tapados.slice(0, 6); out.chicos = out.chicos.slice(0, 6); out.cortados = out.cortados.slice(0, 6);
     return out;

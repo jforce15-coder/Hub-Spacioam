@@ -29,7 +29,9 @@ function hojaPres_() {
 }
 function presFilas_() {
   var sh = hojaPres_(), n = sh.getLastRow(); if (n < 2) return { sh: sh, filas: [] };
-  return { sh: sh, filas: sh.getRange(2, 1, n - 1, PRES_CAB_.length).getValues().map(function (v, i) { var o = { fila: i + 2 }; PRES_CAB_.forEach(function (k, j) { o[k] = v[j] instanceof Date ? v[j].toISOString() : String(v[j] == null ? '' : v[j]); }); return o; }) };
+  /* 13-dic-2026: la hoja convierte el texto «2026-12» en una fecha; leído como «2026-12-01T06:00:00.000Z» no era igual a
+     presMes_() y el tope del mes nunca contaba (3 cortesías ofrecidas y «usado del mes: 0»). El mes sale siempre de ts. */
+  return { sh: sh, filas: sh.getRange(2, 1, n - 1, PRES_CAB_.length).getValues().map(function (v, i) { var o = { fila: i + 2 }; PRES_CAB_.forEach(function (k, j) { o[k] = v[j] instanceof Date ? v[j].toISOString() : String(v[j] == null ? '' : v[j]); }); var t = Date.parse(o.ts); if (!isNaN(t)) o.mes = presMes_(t); return o; }) };
 }
 function presMes_(ms) { return Utilities.formatDate(new Date(ms || Date.now()), CFG.TZ, 'yyyy-MM'); }
 /* → { limite_reserva, limite_mes, usado_reserva, usado_mes, disponible } (disponible = lo que queda en el menor de los dos). */

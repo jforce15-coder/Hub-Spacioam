@@ -43,4 +43,9 @@ ok(m.filas === 0 && m.pct_ok === null && m.frenos.length === 0, '5 · un día si
 
 /* 6 · Privacidad: lo que sale no trae textos de páginas (solo lo que la bitácora ya guarda) */
 ok(!/datos_web|texto/.test(Object.keys(ctx.rnvAnalizar_([F(0, 'navegador', 'ipad', 'paso', 'leer', 'en cola')])).join(',')), '6 · sin campos de texto de páginas');
+/* 7 · Un pedido va al subequipo que lo hace */
+ok(ctx.rnvSubequipo_('mejora', 'Arma el reporte de ayer con lo que frenó a Los 4 Fantásticos durante la navegación') === 'mejora_navegacion', '7 · un pedido de navegación va a Mejora de navegación');
+ok(ctx.rnvSubequipo_('mejora', 'Hazme el reporte de las llamadas de la semana') === 'mejora_llamadas', '7 · el reporte de llamadas va a Mejora de llamadas');
+ok(ctx.rnvSubequipo_('mejora', 'Que gastemos menos en minutos de voz de las llamadas') === 'mejora', '7 · un pedido de ahorro se queda en mejora');
+ok(ctx.rnvSubequipo_('operaciones', 'navegación') === 'operaciones', '7 · otros agentes no cambian');
 process.exit(fallo);

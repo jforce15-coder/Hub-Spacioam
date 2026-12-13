@@ -155,6 +155,7 @@ function agentesLatido_(solo) {
 
 /* ── Una corrida: revisa, propone y deja su informe ── */
 function agenteCorrer_(a, origen, pedido) {
+  var sub = pedido && typeof rnvSubequipo_ === 'function' ? rnvSubequipo_(a.id, pedido) : a.id; if (sub !== a.id) { var a2 = agente_(sub); if (a2) a = a2; }   // reporte_navegacion.js: el pedido va al subequipo que lo hace
   var adm = agPrincipal_(); if (!adm) return { ok: false, error: 'sin administrador principal' };
   if (a.tipo === 'claude') return a.id === 'mejora' ? agMejoraRonda_(a, adm, origen, pedido) : a.id === 'mejora_llamadas' ? agMejoraLlamadasRonda_(a, adm, origen, pedido) : a.id === 'mejora_navegacion' ? agMejoraNavegacionRonda_(a, adm, origen, pedido) : agDesarrolloRonda_(a, adm, origen, pedido);   // mejora.js · reporte_llamadas.js · reporte_navegacion.js
   if (a.tipo === 'archivo') return archivoRonda_(a, adm, origen, pedido);

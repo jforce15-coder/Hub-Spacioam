@@ -85,12 +85,20 @@ function rnvProponer_(m, previa) {
   } catch (e) { console.error('rnvProponer_: ' + e); return { lectura: '', propuestas: [] }; }
 }
 
+/* Subequipo según el pedido (Juan, 13-dic-2026, pedido pc1797183129804): Alma pidió «el reporte de ayer de lo que frenó a Los 4 al navegar» al agente «mejora» (ahorro) y salió una ronda de ahorro en vez del reporte. Un pedido al equipo de mejora que habla de navegación va a Mejora de navegación; uno que pide el reporte de las llamadas, a Mejora de llamadas. */
+function rnvSubequipo_(id, pedido) {
+  if (id !== 'mejora') return id;
+  var t = String(pedido || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (/navega|los 4\b|los cuatro|4 fantastic|cuatro fantastic|sesiones de los 4|pestanas/.test(t)) return 'mejora_navegacion';
+  if (/(reporte|informe|analisis).{0,40}llamadas|llamadas.{0,40}(reporte|informe|analisis)/.test(t)) return 'mejora_llamadas';
+  return id;
+}
 /* ── La ronda de cada día ── */
 function rnvGenerar_(adm, pedido) {
   var hoy = new Date(Utilities.formatDate(new Date(), CFG.TZ, "yyyy-MM-dd'T'00:00:00") + '-06:00'), desde = new Date(hoy.getTime() - 86400000);
   var id = 'rnv-' + Utilities.formatDate(desde, CFG.TZ, 'yyyy-MM-dd'), dia = Utilities.formatDate(desde, CFG.TZ, 'EEE d MMM yyyy');
   var m = rnvDatos_(desde.getTime(), hoy.getTime());
-  if (!m.filas && !pedido) return { ok: true, id: id, dia: dia, propuestas: 0, lectura: 'Ayer no hubo navegación.', vacio: true };
+  if (!m.filas && !pedido) return { ok: true, id: id, dia: dia, propuestas: 0, lectura: 'Ayer no hubo navegación.', vacio: true, enlace: RNV_URL_ };
   var L = rnvReportes_(), previa = L.filter(function (r) { return r.id < id; }).sort(function (a, b) { return a.id < b.id ? 1 : -1; })[0], datPrevia = null;
   try { datPrevia = previa ? JSON.parse(previa.datos) : null; } catch (e) {}
   var prop = rnvProponer_(m, datPrevia); m.lectura = prop.lectura;
@@ -108,14 +116,14 @@ function rnvGenerar_(adm, pedido) {
   var vis = prop.propuestas.length - inv.length, url = RNV_URL_ + '?id=' + encodeURIComponent(id);
   if (adm && vis) { try { pendCrear_(adm, { tipo: 'atencion', area: 'proposito', proyecto: 'Mejora de navegación', titulo: 'Navegación de ayer: ' + vis + (vis === 1 ? ' propuesta' : ' propuestas'), resumen: prop.lectura || 'Lo que frenó a Los 4 ayer y lo que propone el equipo.',
     acciones: [{ texto: 'Decidir', url: url + '#propuestas' }], importancia: 2 }, { origen: 'mejora_navegacion', push: false }); } catch (e) { console.error('rnv pendiente: ' + e); } }
-  return { ok: true, id: id, dia: dia, propuestas: prop.propuestas.length, lectura: prop.lectura };
+  return { ok: true, id: id, dia: dia, propuestas: prop.propuestas.length, lectura: prop.lectura, enlace: url };
 }
 function agMejoraNavegacionRonda_(a, adm, origen, pedido) {
   var r = rnvGenerar_(adm, pedido);
   a.ultima = new Date().toISOString(); agGuardar_(hojaAg_(), AG_CAB_, a);
   if (!r.vacio) agGuardar_(hojaAgT_(), AGT_CAB_, { id: 'agt' + Date.now(), agente: a.id, creado: a.ultima, origen: origen, pedido: pedido || '', estado: r.ok ? 'listo' : 'error',
     informe: 'Navegación · ' + r.dia + ': ' + (r.lectura || '') + ' (' + r.propuestas + ' propuestas)', costo_usd: 0, terminado: new Date().toISOString() });
-  return { ok: !!r.ok, agente: a.nombre, informe: r.lectura || '', propuestas: [], costo_usd: 0 };
+  return { ok: !!r.ok, agente: a.nombre, informe: (r.lectura || '') + (r.enlace ? ' Reporte: ' + r.enlace : ''), propuestas: [], costo_usd: 0, enlace: r.enlace || '' };
 }
 
 /* ── La página (alma/reporte-navegacion.html; acción reporteLlamadas con de: 'navegacion') ── */

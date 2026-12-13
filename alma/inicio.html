@@ -1127,6 +1127,14 @@
   .tvb-msg { cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
   .tvb-msg .tvb-chip { align-self: flex-start; }
   .tvb-msg q { quotes: none; font-size: 13px; line-height: 1.45; }
+  .tvb-conversacion { display: flex; flex-direction: column; gap: 6px; min-height: 0; cursor: default; }   /* Mensajes del huésped (#1639) */
+  .tvb-hilo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; display: flex; flex-direction: column; gap: 6px; padding: 2px 2px 4px; }
+  .tvb-bur { max-width: 82%; padding: 7px 10px; border-radius: 14px; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+  .tvb-bur small { display: block; margin-top: 2px; font-size: 10px; opacity: .6; }
+  .tvb-bur.ella { align-self: flex-start; background: #F4EFE8; border-bottom-left-radius: 4px; }
+  .tvb-bur.nos { align-self: flex-end; background: rgba(233,130,106,.16); border-bottom-right-radius: 4px; }
+  .tvb-bur.auto { align-self: flex-end; background: rgba(62,63,63,.06); opacity: .8; font-style: italic; }
+  .tvb-vacio { margin: auto; font-size: 12px; opacity: .6; }
   .tvb-ir { align-self: flex-end; margin-top: auto; font: 600 11px Montserrat, system-ui, sans-serif; color: #B54D36; }
   /* El mapa en estilo clay (Juan, 7-dic-2026): la ciudad de un solo color, mate; sin red, las calles en la base honda. */
   .tvb-mapa { padding: 0; background: linear-gradient(90deg, transparent 47%, var(--mapa-calle) 47%, var(--mapa-calle) 53%, transparent 53%), linear-gradient(0deg, transparent 60%, var(--mapa-calle) 60%, var(--mapa-calle) 64%, transparent 64%),
@@ -1174,7 +1182,7 @@
   .bv-c > .tvb-foto, .bv-c > .tvb-mapa, .bv-c > .tvb-galeria { padding: 0; }
   .bv .tvb-k { font-size: 10px; letter-spacing: .2em; }
   .bv .tvb-v { font-size: 30px; }
-  .bv .tvb-p, .bv .tvb-msg q, .bv .tvb-l li { font-size: 13.5px; }
+  .bv .tvb-p, .bv .tvb-msg q, .bv .tvb-l li, .bv .tvb-bur { font-size: 13.5px; }
   .bv .tvb-galeria { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; }
   .bv .tvb-galeria img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .bv .tvb-av { width: 64px; height: 64px; left: 18px; bottom: 18px; border-width: 3px; font-size: 20px; }
@@ -5496,7 +5504,7 @@ window.SAPulso = {
       if (c === foto || c.tam === "s") return;
       if (c.tam === "m") { medio.push(c); if (medio.length === 2) { filas.push({ celdas: medio, span: 3, alto: 2 }); medio = []; } return; }
       if (medio.length) { filas.push({ celdas: medio, span: 6, alto: medio[0].tipo === "mapa" ? 2 : 1 }); medio = []; }
-      filas.push({ celdas: [c], span: 6, alto: /^(semana|lista|barras|linea|termometro|animo|foco|cifras|resumen)$/.test(c.tipo) ? 1 : 2 });   // semana, lista, barras, línea y las piezas del snapshot: del alto de lo que traen
+      filas.push({ celdas: [c], span: 6, alto: c.tipo === "conversacion" ? 4 : /^(semana|lista|barras|linea|termometro|animo|foco|cifras|resumen)$/.test(c.tipo) ? 1 : 2 });   // semana, lista, barras, línea y las piezas del snapshot: del alto de lo que traen
     });
     if (medio.length) filas.push({ celdas: medio, span: 6, alto: medio[0].tipo === "mapa" ? 2 : 1 });   // un texto solo: del alto de lo que dice
     return filas;
@@ -5614,6 +5622,24 @@ window.SAPulso = {
     if (c.tipo === "cifras") {   // tres o cuatro números grandes
       d.style.setProperty("--c", Math.max(2, Math.min(4, (c.items || []).length)));
       (c.items || []).forEach(function (x, i) { var n = el("div", "tvb-cif"); n.style.setProperty("--j", i); n.appendChild(el("small", "tvb-k", x.k || "")); n.appendChild(el("b", "tvb-v" + (/^[\d−-]/.test(String(x.v)) ? "" : " txt"), String(x.v))); if (x.d) n.appendChild(el("small", "tvb-d", x.d)); d.appendChild(n); });
+      return d;
+    }
+    if (c.tipo === "conversacion") {   // Mensajes del huésped (#1639): la conversación con scroll propio, lo más nuevo abajo
+      var kc = el("div", "tvb-kf"); kc.appendChild(el("small", "tvb-k", c.k || "Mensajes")); if (c.chip) { var ccv = el("span", "tvb-chip", c.chip); ccv.setAttribute("data-tono", c.tono || "info"); kc.appendChild(ccv); } d.appendChild(kc);
+      var hl = el("div", "tvb-hilo"); hl.setAttribute("role", "log"); hl.setAttribute("aria-label", c.k || "Mensajes del huésped"); hl.tabIndex = 0;
+      var tapa = function (x) { x = String(x || ""); return /(c[oó]digo|clave|contrase|password|passcode|\bpin\b|wi-?fi|cerradura)/i.test(x) ? x.replace(/\d{3,}/g, "••••") : x; };
+      var pinta = function (l) {
+        hl.textContent = "";
+        if (!l.length) { hl.appendChild(el("p", "tvb-vacio", "Todavía no hay mensajes.")); return; }
+        l.forEach(function (m) { var b = el("div", "tvb-bur " + (m.de === "huesped" ? "ella" : m.de === "auto" ? "auto" : "nos")); b.appendChild(el("span", "", tapa(m.texto))); if (m.hora) b.appendChild(el("small", "", m.hora)); hl.appendChild(b); });
+        requestAnimationFrame(function () { hl.scrollTop = hl.scrollHeight; });
+      };
+      pinta(c.mensajes || []); d.appendChild(hl);
+      if (c.conv && window.ALMA && ALMA.bandeja) ALMA.bandeja({ op: "hilo", convs: [c.conv] }).then(function (r) {
+        if (!r || !r.ok || !Array.isArray(r.mensajes) || !r.mensajes.length || !hl.isConnected) return;
+        var hora = function (ts) { var x = new Date(ts); if (isNaN(x)) return ""; var mismo = x.toDateString() === new Date().toDateString(); return (mismo ? "hoy " : x.getDate() + "/" + (x.getMonth() + 1) + " ") + x.getHours() + ":" + String(x.getMinutes()).padStart(2, "0"); };
+        pinta(r.mensajes.filter(function (m) { return m && m.de !== "nota" && (m.texto || (m.fotos || []).length); }).slice(-40).map(function (m) { return { de: m.de === "ella" ? "huesped" : m.de === "auto" ? "auto" : "equipo", texto: String(m.texto || "").slice(0, 600) || "[foto]", hora: hora(m.ts) }; }));
+      }).catch(function () {});
       return d;
     }
     if (c.k) d.appendChild(el("small", "tvb-k", c.k));

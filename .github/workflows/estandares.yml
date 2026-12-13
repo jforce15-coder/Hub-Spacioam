@@ -875,6 +875,9 @@ jobs:
         # 4-dic-2026: Juan eligió la plataforma de prototipos A: todas sus pruebas en un solo lugar, las 5 más recientes arriba y
         # lo demás por tipo; lo que ya abrió baja de tono, como un correo leído.
         run: node .github/pruebas-historial.js apps-script
+      - name: El micrófono es una sola pieza, la sesión de audio pasa a play-and-record mientras se oye y Música y los bancos oyen por el puente (dobles)
+        # 12-dic-2026: Juan, «las pruebas dicen que no tienen acceso al micrófono, y Música tampoco» (js/sa-microfono.js).
+        run: node .github/microfono-puente.js
       - name: Notas de voz, el reintento es solo aunque no se abra la prueba, esperas 10 s 30 s 1 min 10 min y 5 min, y llega a Claudio (dobles)
         # 7-dic-2026: «Que el reintento sea automático y que se haga inclusive cuando la persona esté fuera de esa pantalla…
         # y automáticamente debe mandársele a Claudio para que Claudio lo resuelva».

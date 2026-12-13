@@ -61,7 +61,7 @@ let r2 = U({ nombre: 'Menú que se abre', esfera: 'Propósito', area: 'Spacio AM
 esperar(5);
 let r3 = U({ nombre: 'Prueba simulada del robot', esfera: 'Propósito', area: 'Spacio AM › Pruebas del robot', estado: 'por probar', guion: { banco: 'bancoRobot12345', pasos } });
 ok(r1.ok && r2.ok && r3.ok, '1 · tres pruebas «por probar» (una del robot)');
-ok(/^https:\/\/hub\.spacioam\.com\/alma\/inicio\.html\?prueba=pr:/.test(r1.enlace || ''), '5 · proyecto_upsert devuelve el enlace directo a la prueba');
+ok(/^https:\/\/hub\.spacioam\.com\/alma\/prueba\.html\?id=pr:/.test(r1.enlace || ''), '5 · proyecto_upsert devuelve el enlace directo a la prueba (alma/prueba.html, sin pasar por el inicio)');
 let H = HIST();
 ok(H.ok && H.lista.some(x => x.id === 'pr:' + r1.id) && H.lista.some(x => x.id === 'pr:' + r2.id), '1 · el historial trae las pruebas «por probar»');
 esperar(5);
@@ -154,7 +154,8 @@ ok(/PV\.irA = String\(id\)/.test(PRUEBA_FN) && /phIrA\(\)|prHistCargar\(true\)/.
   '5 · ?prueba=<id> en el inicio abre esa prueba directo (SANav.prueba), sin abrir el Centro de mando ni la lista: nunca pendDesdeBoton ahí');
 ok(/historial: ALMA\.pruebasHistorial/.test(INI) && /SAPrueba\.ver\(p,/.test(INI) && /revisado: ALMA\.revisados/.test(INI), '5 · el inicio pasa el historial, ver sin probar y el revisado');
 ok(/ver: function \(p, api\) \{ return abrir\(p, api, true\); \}/.test(PRU) && /api\.detalle\(/.test(PRU), '5 · SAPrueba.ver abre sin empezar una prueba guiada');
-ok(/phPvRenovar_\(\)/.test(PVJ) && /enlace: 'https:\/\/hub\.spacioam\.com\/alma\/inicio\.html\?prueba=pv:'/.test(PVJ), '5 · lo que sube una sesión aparece solo (renueva la lista) y trae su enlace directo');
+ok(/phPvRenovar_\(\)/.test(PVJ) && /enlace: pruebaEnlace_\('pv:' \+ f\.getId\(\)\)/.test(PVJ), '5 · lo que sube una sesión aparece solo (renueva la lista) y trae su enlace directo');
+ok(/location\.replace\("prueba\.html\?id=" \+ m\[1\]\)/.test(INI) && INI.indexOf('location.replace("prueba.html?id=') < INI.indexOf('<style'), '5 · el enlace viejo (inicio.html?prueba=<id>) va a alma/prueba.html antes de cargar el inicio');
 ['pruebasHistorial', 'pruebaDetalle', 'revisados', 'revisadoMarcar'].forEach(k => ok(new RegExp("case '" + k + "':").test(COD), '5 · la acción ' + k + ' existe en el Hub'));
 
 /* 6 · rápido: caché, primeros y copia */
@@ -228,6 +229,37 @@ ok(/phPvRenovar_\(\)/.test(PVJ) && /enlace: 'https:\/\/hub\.spacioam\.com\/alma\
   ctx.B_ = { prueba_id: 'pv:' + SUELTO, texto: 'me gusta la B para las opciones' }; R('pruebaNotaGuardar_(A_, B_)');
   const aj2 = R('microFilasTodas_().filter(function (m) { return m.id === ID_; })[0].ajustes');
   ok(aj2.some(x => x.de === 'juan' && x.tipo === 'nota' && /la B/.test(x.texto)), '7 · prototipo solo: una nota también llega a esa prueba del registro');
+}
+
+/* 8 · pruebas_para_juan (Juan, 12-dic-2026: «nunca mandarme una prueba que ya revisé»): los enlaces a Juan salen solo de aquí */
+{
+  const G = (b, extra) => Object.assign({ banco: b, pasos }, extra || {});
+  const P8 = (nombre, b, extra) => { esperar(5); return U(Object.assign({ nombre, esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar', guion: G(b) }, extra || {})); };
+  const pa = P8('Espera de verdad', 'bancoEspera1234'), pb = P8('Ya elegida', 'bancoElegida123', { guion: G('bancoElegida123', { opciones: [{ grupo: 'tono', titulo: 'Tono', opciones: ['A · Cálido', 'B · Frío'] }] }) });
+  const pc = P8('Con nota', 'bancoNota123456'), pd = P8('Ya abierta', 'bancoAbierta123'), pe = P8('Espera a la sesión', 'bancoSesion1234', { quien_espera: 'sesión' });
+  const pf = P8('Nota en su banco', 'bancoNotaB12345');
+  const aj = (id, a) => { ctx.ID_ = id; ctx.AJ_ = Object.assign({ ts: Date.now(), de: 'juan' }, a); R('var M_ = microFilasTodas_().filter(function (m) { return m.id === ID_; })[0]; M_.ajustes.push(AJ_); microGuardar_(M_);'); };
+  aj(pb.id, { tipo: 'eleccion', grupo: 'tono', opcion: 'B' });   // eligió sin que el proyecto pasara a la sesión
+  aj(pc.id, { tipo: 'nota', texto: 'falta el botón' });
+  mem.pv_notas_bancoNotaB12345 = JSON.stringify([{ ts: Date.now(), texto: 'me gusta la A' }]);
+  esperar(1100);
+  ctx.S_ = SES; ctx.B_ = { ids: ['pr:' + pd.id] }; R('revisadoApi_(S_, "marcar", B_)');
+  let PJ = R('pruebasParaJuan_()');
+  const ids = () => PJ.pruebas.map(x => x.id), mot = id => (PJ.quitadas.find(x => x.id === id) || {}).motivo || '';
+  ok(PJ.ok && ids().includes(pa.id), '8 · pruebas_para_juan trae la que de verdad espera a Juan');
+  ok(!ids().includes(pb.id) && mot(pb.id) === 'ya eligió', '8 · la que ya eligió no sale (quitada: «ya eligió»)');
+  ok(!ids().includes(pc.id) && mot(pc.id) === 'ya dejó una nota', '8 · la que ya tiene su nota no sale');
+  ok(!ids().includes(pf.id) && mot(pf.id) === 'ya dejó una nota en su banco', '8 · la que tiene una nota en su banco (abierto solo) no sale');
+  ok(!ids().includes(pd.id) && mot(pd.id) === 'ya la abrió', '8 · la que ya abrió (Revisado) no sale');
+  ok(!ids().includes(pe.id) && /espera a sesión/.test(mot(pe.id)), '8 · la que espera a la sesión no sale');
+  ok(!ids().includes(r3.id) && !ids().includes(r1.id) && !ids().includes(r2.id), '8 · ni las del robot, ni las probadas, ni las cerradas');
+  ok(PJ.pruebas.length && PJ.pruebas.every(x => x.enlace === 'https://hub.spacioam.com/alma/prueba.html?id=' + x.id && x.prueba === 'pr:' + x.id), '8 · cada una con su enlace directo listo (alma/prueba.html?id=<id>)');
+  esperar(1100);
+  U({ id: pb.id, guion: G('bancoElegida123', { pasos: pasos.concat([{ haces: 'Mira la versión 2', deberia: 'Debería verse la 2', donde: 'app' }]), opciones: [{ grupo: 'tono', titulo: 'Tono', opciones: ['A · Cálido', 'B · Frío'] }] }) });
+  PJ = R('pruebasParaJuan_()');
+  ok(ids().includes(pb.id), '8 · con un guion nuevo (otra versión), vuelve a esperar a Juan');
+  ok(/case 'pruebas_para_juan': return json_\(pruebasParaJuan_\(\)\)/.test(COD), '8 · la acción pruebas_para_juan existe en el robot');
+  ok(/pruebaEnlace_\('pr:' \+ m\.id\)/.test(fs.readFileSync(path.join(DIR, 'registro.js'), 'utf8')), '8 · proyecto_upsert arma su enlace con la misma función (pruebaEnlace_)');
 }
 
 if (fallo) { console.log('\nPlataforma de pruebas: algo de arriba falló. Arréglalo en apps-script/pruebahistorial.js, js/sa-nav.js (pvPruebas, revEs) o alma/inicio.html; una prueba terminada nunca se borra del historial.'); process.exit(1); }

@@ -3,6 +3,10 @@
 <head>
 <script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
 <script src="../js/sa-hora.js?v=2026-12-05-12h"></script>
+<script>/* La prueba, directo (Juan, 12-dic-2026: «sin pasar por el inicio»): el enlace viejo inicio.html?prueba=<id> va a su
+   página propia, alma/prueba.html?id=<id>, antes de cargar nada del inicio. Sin sesión se queda: el inicio pide entrar y
+   después la abre aquí (SANav.prueba, más abajo). */
+(function () { var m = /[?&]prueba=([^&#]+)/.exec(location.search), s = null; if (!m) return; try { s = window.SASesion && SASesion.leer && SASesion.leer(); } catch (e) {} if (s) location.replace("prueba.html?id=" + m[1]); })();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#B9ABAE">
@@ -2076,11 +2080,12 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-nav.js?v=2026-12-12-halo-tj"></script>
 <script src="../js/alma-fisica.js?v=2026-12-12-menus-blandos"></script>
 <script src="../js/alma-alice.js?v=2026-12-12-alice"></script>
-<script src="../js/sa-prueba.js?v=2026-12-12-armazon-tono"></script>
+<script src="../js/sa-microfono.js?v=2026-12-12-microfono"></script>
+<script src="../js/sa-prueba.js?v=2026-12-12-armazon-microfono"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-loops.js?v=2026-12-11-loops"></script>
 <script src="../js/alma-bento.js?v=2026-12-11-loops"></script>
-<script src="../js/alma-tablero.js?v=2026-12-12-lectura"></script>
+<script src="../js/alma-tablero.js?v=2026-12-12-prueba-directa"></script>
 <script src="../js/alma-tudia.js?v=2026-12-12-mapaclay"></script>
 <script src="../js/alma-escritorio.js?v=2026-12-12-dock-bajo-barra"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>

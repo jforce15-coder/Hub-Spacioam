@@ -294,6 +294,44 @@ function pruebasListaRobot_() {
 }
 function pvLeerRobot_(b) { return pvLeer_(b && b.id); }
 
+/* ── LAS PRUEBAS QUE DE VERDAD ESPERAN A JUAN (Juan, 12-dic-2026: «nunca mandarme una prueba que ya revisé»). Una sesión de
+   Claude le volvía a mandar el enlace de una prueba que Juan ya había contestado (eligió o dejó una nota: el proyecto pasa a
+   «sesión» con anotaciones.eleccion/notas). Primer escalón de la pirámide: los enlaces a Juan salen SOLO de aquí (CLAUDE.md
+   §7). Robot pruebas_para_juan → { pruebas: [{ id, prueba, nombre, ruta, tipo, desde, enlace }], quitadas: [{ id, nombre,
+   motivo }] }. Espera a Juan solo si: está «por probar», quien_espera es Juan, la prueba sigue «por probar» (no la probó ni
+   la está revisando Claudio), no está archivada, no eligió ni anotó nada (en la prueba o en su banco) desde su último guion
+   y no la abrió desde entonces (Revisado). ── */
+/* El único armado del enlace directo a una prueba (alma/prueba.html: abre la prueba sin pasar por el inicio). */
+function pruebaEnlace_(id) { return 'https://hub.spacioam.com/alma/prueba.html?id=' + encodeURIComponent(String(id || '')).replace(/%3A/gi, ':'); }   // pr:/pv: legibles (y «pv:<id>» en «dónde» sigue encontrando su prueba, pvAlProyecto_)
+/* Puro sobre sus entradas (lo prueba .github/pruebas-historial.js): '' si espera a Juan; si no, por qué no. */
+function pjMotivo_(m, v, e, rev, archivada, notasBanco) {
+  if (!v || v.estado !== 'por probar') return 'no está por probar (' + ((v && v.estado) || '?') + ')';
+  if (v.quien_espera !== 'Juan') return 'espera a ' + (v.quien_espera || 'nadie');
+  if (!e || e.k !== 'por probar') return 'la prueba está «' + ((e && PH_ESTADO_TX_[e.k]) || (e && e.k) || 'sin guion') + '»';
+  if (archivada) return 'archivada';
+  var desde = phDesde_(m), an = pruebaAnotaciones_(m), el = an.eleccion || {};
+  if (Object.keys(el).some(function (k) { return (Number(el[k].ts) || 0) >= desde; })) return 'ya eligió';
+  if ((an.notas || []).some(function (n) { return (Number(n.ts) || 0) >= desde; })) return 'ya dejó una nota';
+  if ((notasBanco || []).some(function (n) { return n && (Number(n.ts) || 0) >= desde; })) return 'ya dejó una nota en su banco';
+  if (rev && revisadoEs_(rev, 'pr:' + m.id, desde)) return 'ya la abrió';
+  return '';
+}
+function pruebasParaJuan_() {
+  var adm = agPrincipal_(); if (!adm || !adm.email) return { ok: false, error: 'sin administrador principal' };
+  var todas = microFilasTodas_(), porId = {}, email = String(adm.email).toLowerCase(), rev = revisadoLeer_(adm), arch = phArchivadas_(), ahora = Date.now(), pruebas = [], quitadas = [];
+  todas.forEach(function (m) { porId[m.id] = m; });
+  todas.forEach(function (m) {
+    if (!phDeJuan_(m, email)) return;
+    var v = regVista_(m); if (!regAbierto_(v) && !(m.prueba && m.prueba.estado)) return;
+    var g = phGuion_(m) || {}, x = phDeProyecto_(m, porId), e = pruebaEstadoDe_(m, porId);
+    var motivo = pjMotivo_(m, v, e, rev, !!phArchivoDe_(x, arch, ahora), g.banco ? pvNotasCrudas_(g.banco) : []);
+    if (motivo) { if (v.estado === 'por probar') quitadas.push({ id: m.id, nombre: m.nombre, motivo: motivo }); return; }
+    pruebas.push({ id: m.id, prueba: 'pr:' + m.id, nombre: m.nombre, ruta: v.ruta && v.ruta.texto || '', tipo: x.tipo, desde: x.desde ? new Date(x.desde).toISOString() : '', enlace: pruebaEnlace_(m.id) });
+  });
+  pruebas.sort(function (a, b) { return String(b.desde).localeCompare(String(a.desde)); });
+  return { ok: true, pruebas: pruebas, quitadas: quitadas, regla: 'Solo estos enlaces van a Juan. Una prueba que no está aquí ya la contestó, la abrió o no le toca a él.' };
+}
+
 /* ── Revisado (por administrador y por id) ── */
 var REV_HOJA_ = 'ALMA_REVISADO';
 var REV_CAB_ = ['email', 'ids', 'desde', 'actualizado'];

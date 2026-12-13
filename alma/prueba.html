@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="es">
+<head>
+<script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
+<script src="../js/sa-hora.js?v=2026-12-05-12h"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F2EF">
+<title>Prueba · Alma</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
+<link rel="stylesheet" href="../ds/tokens/fonts.css">
+<!-- LA PRUEBA, DIRECTO (Juan, 12-dic-2026: «cada enlace me tiene que llevar directo a la pantalla de prueba, sin pasar por el
+     inicio»). hub.spacioam.com/alma/prueba.html?id=<id> abre esa prueba a pantalla completa con el armazón de siempre
+     (js/sa-prueba.js: opciones, Comenta, voz local y la roca), sin cargar el inicio. id: <proyecto> · pr:<proyecto> ·
+     pv:<prueba visual>. Si está por probar, la prueba guiada; si no (ya probada, para elegir o solo para ver), para ver,
+     elegir y anotar. Al salir («Atrás») vuelve al inicio. Los enlaces viejos (alma/inicio.html?prueba=<id>) llegan aquí: el
+     inicio los manda con location.replace. El enlace que Claude le manda a Juan sale SOLO del robot pruebas_para_juan
+     (apps-script/pruebahistorial.js), que quita las que Juan ya contestó o revisó. En la app, /alma/* abre la app (enlace
+     universal) y la página se ve sin barra (PantallaPropiaReglas). -->
+<style>
+  :root { color-scheme: light; --fondo: #F4F2EF; --tinta: #23211F; --suave: #6F6867; --acento: #E9826A; }
+  html, body { margin: 0; height: 100%; background: var(--fondo); }
+  body { color: var(--tinta); font: 15px/1.5 Montserrat, -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; display: grid; place-items: center; padding: env(safe-area-inset-top, 0px) 16px env(safe-area-inset-bottom, 0px); box-sizing: border-box; }
+  .pp { max-width: 360px; text-align: center; }
+  .pp h1 { font: 400 1.35rem/1.2 Valky, Georgia, serif; margin: 0 0 8px; }
+  .pp p { margin: 0 0 18px; color: var(--suave); }
+  .pp a { display: inline-block; padding: 12px 20px; border-radius: 999px; background: #23211F; color: #F4F2EF; text-decoration: none; font-weight: 600; }
+  .pp a:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+</style>
+</head>
+<body>
+<main class="pp" id="pp" aria-live="polite">
+  <h1 id="pp-t">Abriendo la prueba…</h1>
+  <p id="pp-m"></p>
+  <a href="inicio.html" id="pp-ini">Volver al inicio</a>
+</main>
+<script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
+<script src="../js/alma-client.js?v=2026-12-08-reintento"></script>
+<script src="../js/sa-nav.js?v=2026-12-12-halo-tj"></script>
+<script src="../js/sa-microfono.js?v=2026-12-12-microfono"></script>
+<script src="../js/sa-prueba.js?v=2026-12-12-armazon-microfono"></script>
+<script>
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  function decir(t, m) { $("pp-t").textContent = t; $("pp-m").textContent = m || ""; }
+  /* El id: <proyecto>, pr:<proyecto> o pv:<prueba visual>; nada más (es lo que viaja al Hub). */
+  var q = /[?&]id=([^&#]+)/.exec(location.search), id = "";
+  try { id = q ? decodeURIComponent(q[1]).trim() : ""; } catch (e) { id = ""; }
+  if (!/^(pr:|pv:)?[\w-]{1,80}$/.test(id)) { decir("No encuentro esa prueba", "El enlace no trae una prueba. Ábrela desde Pruebas, en el Centro de mando."); return; }
+  var ses = null; try { ses = (window.SASesion && SASesion.leer && SASesion.leer()) || (window.SAAuth && SAAuth.session && SAAuth.session()); } catch (e) {}
+  if (!ses || !window.ALMA || !window.SAPrueba) {
+    /* Sin sesión: el inicio pide entrar y, ya dentro, abre esta misma prueba (su ?prueba= de siempre). */
+    decir("Entra a Alma primero", "Ya dentro, se abre esta prueba sola.");
+    $("pp-ini").textContent = "Entrar"; $("pp-ini").href = "inicio.html?prueba=" + encodeURIComponent(id);
+    return;
+  }
+  if (window.SANav && SANav.pagina) { try { SANav.pagina(); } catch (e) {} }   // la roca de siempre (la prueba la pone en su hueco)
+  var A = window.ALMA, pv = /^pv:/.test(id), pid = id.replace(/^pr:/, ""), pruebaId = pv ? id : "pr:" + pid;
+  function marcar() { try { if (A.revisadoMarcar) A.revisadoMarcar([pruebaId]); } catch (e) {} }
+  function alInicio() { location.replace("inicio.html"); }
+  var dictar = function (o) { return A.dictar ? A.dictar(o) : A.pendienteNota(o); };
+  var nota = A.pruebaNota ? function (b) { return A.pruebaNota(b); } : null, elegir = A.pruebaElegir ? function (b) { return A.pruebaElegir(b); } : null;
+  var visual = A.pruebaVisual ? function (x) { return A.pruebaVisual(x); } : null;
+  /* Las notas de voz que no habían llegado al Hub se mandan solas (js/sa-prueba.js, NV) */
+  if (SAPrueba.notas && nota) SAPrueba.notas({ nota: nota });
+  function ver(detalle) {
+    var primero = detalle;
+    return SAPrueba.ver({ id: pruebaId, titulo: (detalle && detalle.prueba && detalle.prueba.nombre) || "Prueba" }, {
+      detalle: function (x) { if (primero) { var r = primero; primero = null; return Promise.resolve(r); } return A.pruebaDetalle(x); },
+      visual: visual, nota: nota, elegir: elegir, dictar: dictar });
+  }
+  function probar(detalle) {
+    return SAPrueba.abrir({ id: pruebaId, proyecto_id: pid, titulo: (detalle.prueba && detalle.prueba.nombre) || "Prueba" }, {
+      empezar: function (x) { return A.pruebaEmpezar(x); }, paso: function (b) { return A.pruebaPaso(b); }, terminar: function (b) { return A.pruebaTerminar(b); },
+      visual: visual, nota: nota, elegir: elegir, dictar: dictar });
+  }
+  marcar();   // abrir = revisada (como un correo leído), igual que en Pruebas
+  Promise.resolve(pv ? null : A.pruebaDetalle(pruebaId)).then(function (r) {
+    if (!pv && !(r && r.ok && r.prueba)) { decir("No encuentro esa prueba", (r && r.error) || "Puede que ya la hayan cerrado. Mírala en Pruebas, en el Centro de mando."); return null; }
+    /* Por probar (o «Claudio la revisó»: probar otra vez): la prueba guiada. Lo demás: ver, elegir y anotar. */
+    return !pv && r.prueba.puede_probar && r.prueba.proyecto_id ? probar(r) : ver(r);
+  }, function () { decir("No pude abrir la prueba", "Revisa tu internet e intenta otra vez."); return null; }).then(function (cerro) {
+    if (cerro === null) return;
+    marcar(); alInicio();   // al salir, al inicio
+  });
+})();
+</script>
+</body>
+</html>

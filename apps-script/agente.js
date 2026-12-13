@@ -272,7 +272,8 @@ function agHerrAprender_(nombre, ms) {
 }
 /* Destinatario (#583 T5): una sola frase para persona y número en todas las herramientas que escriben a alguien. */
 var AG_DEST_ = { type: 'string', description: 'Nombre o rol («Recepción Ignacio», «socio de 633»): se resuelve solo, con su fuente' }, AG_NUM_ = { type: 'string', description: 'WhatsApp con código de país, si no lo tengo' },
-  AG_ADJ_ = { type: 'string', description: 'drive_id (chat o Drive), con comas' };   // adjuntos.js: primero el borrador
+  AG_ADJ_ = { type: 'string', description: 'drive_id (chat o Drive), con comas' },   // adjuntos.js: primero el borrador
+  AG_ESTILO_ = { type: 'string', description: 'Estilo de habla' };   // estilohabla.js: si falta, la herramienta dice cuál y cómo
 var CAL_ZONA_ = 'Vacío = hora de España. Otra zona: la hora tal cual la dijo (15:00 + Guatemala)', CAL_SI_ = { type: 'boolean', description: 'true solo después del sí de Juan' };
 function agHerramientas_() {
   var s = function (d) { return { type: 'string', description: d }; };
@@ -373,7 +374,7 @@ function agHerramientas_() {
     T('anillo', 'Lo último que la app de Alma leyó del anillo QRing de Juan (batería, pasos, ritmo, oxígeno) y de cuándo es. No es en vivo: di siempre la hora. Solo Juan.', {}),
     T('calcular_distancia', 'Minutos en carro y caminando (si son 15 o menos) de una propiedad a un lugar. Ruta de Juan: sin propiedad, mapas desde su ubicación actual (no preguntes desde dónde).', { propiedad: s('Nombre de la propiedad; vacío = donde está Juan'), destino: s('Lugar como lo dijo Juan; ciudad o país solo si él los dijo (puede estar de viaje: no agregues «Guatemala»)'), modo: { type: 'string', enum: ['caminando', 'carro', 'bici', 'bus'], description: 'Cómo va, si lo dijo en esta conversación (también en un mensaje anterior)' } }, ['destino']),
     T('mensaje_personal', 'Temas PERSONALES del administrador (no de Spacio AM): escribirle a alguien de su parte por WhatsApp como Alma, sin mencionar Spacio AM. Sin mensajes suyos en 24 h, primero le llega «Hola, soy Alma, la asistente de Juan. ¿Tienes un minuto?» y, al responder, este. Lo que conteste le llega al administrador.',
-      { persona: AG_DEST_, numero: AG_NUM_, texto: s('Mensaje completo, natural, en primera persona como su asistente (ej. «Juan me pidió avisarte que…»)'), objetivo: s('Qué reunir («su itinerario: fechas, vuelos, hospedaje»): ALMA conversa hasta tenerlo y le manda un resumen; sin objetivo, solo reenvía lo que conteste.'), proyecto: s('Proyecto personal («Boda Pamela»): un solo resumen. Si lo nombra, úsalo siempre.'), contexto_de: { type: 'array', items: { type: 'string' }, description: 'Solo si no hay proyecto: nombres de personas con las que ya hablaste del mismo tema' } }, ['texto']),
+      { persona: AG_DEST_, numero: AG_NUM_, texto: s('Mensaje completo, natural, en primera persona como su asistente (ej. «Juan me pidió avisarte que…»)'), objetivo: s('Qué reunir («su itinerario: fechas, vuelos, hospedaje»): ALMA conversa hasta tenerlo y le manda un resumen; sin objetivo, solo reenvía lo que conteste.'), proyecto: s('Proyecto personal («Boda Pamela»): un solo resumen. Si lo nombra, úsalo siempre.'), contexto_de: { type: 'array', items: { type: 'string' }, description: 'Solo si no hay proyecto: nombres de personas con las que ya hablaste del mismo tema' }, estilo: AG_ESTILO_ }, ['texto']),
     T('proyectos_personales', 'Lista los proyectos personales abiertos y quién participa en cada uno.', {}),
     T('ver_proyecto', 'Resumen consolidado de un proyecto personal (todo lo reunido con todas las personas, contradicciones y lo que falta).', { proyecto: s('Nombre del proyecto'), actualizar: { type: 'boolean', description: 'Rehacer el resumen con los últimos mensajes' } }, ['proyecto']),
     T('asignar_a_proyecto', 'Pasa una conversación personal ya iniciada (por nombre de la persona) a un proyecto, con todo lo que ya se habló.', { persona: s('Nombre'), proyecto: s('Proyecto'), objetivo: s('Qué se quiere lograr en el proyecto') }, ['persona', 'proyecto']),
@@ -382,7 +383,7 @@ function agHerramientas_() {
     T('programar_mensaje', 'Programa un WhatsApp para enviarse más tarde (al equipo, a un proveedor o un tema personal). Confirma siempre al administrador la fecha y hora con su zona.',
       { persona: AG_DEST_, numero: AG_NUM_, texto: s('Mensaje final, tal cual se enviará'),
         cuando: s('AAAA-MM-DD HH:MM'), zona: s('Zona: America/Guatemala (por defecto) o Europe/Madrid si habla de su hora en España'),
-        tipo: { type: 'string', enum: ['equipo', 'personal'], description: 'personal = de parte de Juan como su asistente, sin mencionar Spacio AM' } }, ['texto', 'cuando', 'tipo']),
+        tipo: { type: 'string', enum: ['equipo', 'personal'], description: 'personal = de parte de Juan como su asistente, sin mencionar Spacio AM' }, estilo: { type: 'string' } }, ['texto', 'cuando', 'tipo']),
     T('mensajes_programados', 'Lista los mensajes programados que aún no se envían.', {}),
     T('cancelar_programado', 'Cancela un mensaje programado.', { id: s('id del mensaje programado') }, ['id']),
     T('envio_en_espera', 'Lo que Juan mandó enviar espera 2 min (ventana para deshacer). deshacer: no sale y queda como borrador («no lo mandes», «espera», «cancela»); ya: sale ahora; ver: lo que espera.',
@@ -434,8 +435,9 @@ function agHerramientas_() {
       { buscar: s('Como en leer_correo'), texto: s('La respuesta completa, lista para salir'), adjuntos: s('Drive_id de PDF a adjuntar, con comas'), a_todos: { type: 'boolean', description: 'true solo si Juan pide copiar a todos' }, confirmado: CAL_SI_ }, ['buscar', 'texto']),
     T('enviar_correo', 'Manda un correo NUEVO a la dirección que Juan te diga (p. ej. «mándale los vuelos a hola@spacioam.com»). Solo cuando Juan lo pide. Escribe el correo completo y claro, con los datos tal cual (vuelos, horarios, enlaces).',
       { para: s('Correo de destino'), asunto: s('Asunto corto'), texto: s('Cuerpo del correo, completo') }, ['para', 'asunto', 'texto']),
-    T('guardar_familia', 'Guarda a alguien de la familia de Juan (su esposa, sus hijos, sus padres…) para que Alma lo reconozca cuando llama o escribe, lo trate por su nombre y le ayude con lo personal de Juan. Úsala cuando Juan diga quién es («Christine es mi esposa»). Si ya le escribiste antes, basta el nombre.',
-      { nombre: s('Nombre de la persona'), relacion: s('Qué es de Juan: «esposa de Juan», «mamá de Juan»…'), numero: s('WhatsApp con código de país (opcional si ya hay conversación)') }, ['nombre', 'relacion']),
+    T('guardar_familia', 'Guarda a alguien de la familia de Juan (su esposa, sus hijos, sus padres…) para que Alma lo reconozca cuando llama o escribe, lo trate por su nombre y le ayude con lo personal de Juan. Úsala cuando Juan diga quién es («Christine es mi esposa») o cómo hablarle. Si ya le escribiste antes, basta el nombre.',
+      { nombre: s('Nombre de la persona'), relacion: s('Qué es de Juan: «esposa de Juan», «mamá de Juan»…'), numero: s('WhatsApp con código de país (opcional si ya hay conversación)'),
+        estilo: s('Estilo de habla: kiwi (inglés de Nueva Zelanda marcado) o ninguno') }, ['nombre']),
     T('dar_acceso_mi_ayudante', 'Da al ayudante de un socio su propio usuario de Mi (su correo y su contraseña) que ve las propiedades del socio. Primero sin aplicar: dile a Juan qué haría y pregunta; con su sí, otra vez con aplicar = true. Solo Juan.',
       { socio: s('Correo del socio'), correo: s('Correo del ayudante'), nombre: s('Nombre del ayudante'), aplicar: { type: 'boolean', description: 'true solo después del sí de Juan' } }, ['socio', 'correo', 'nombre']),
     T('guardar_nota', 'Guarda algo para recordarlo en conversaciones futuras con este administrador.', { texto: s('Lo que hay que recordar') }, ['texto']),
@@ -1146,6 +1148,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       /* destino.js (#583 T3): fichas (familia, amigos), a quien le escribí en 30 días (también las personales) o el número. */
       var dM = destinoElegir_(inp, ctx, 'personal', { uno: true }); if (dM.error) return dM;
       var relP = { wa: dM.destinos[0].tel, nombre: dM.destinos[0].nombre }, numP = normTel_(relP.wa);
+      var estP = estiloHablaExigir_(numP, inp); if (estP) return estP;   // la familia con su Estilo de habla (estilohabla.js)
       var ctxP = inp.contexto_de && inp.contexto_de.length ? personalContextoDe_(inp.contexto_de) : '';
       var rp = personalEnviar_(adm, inp.persona || (relP && relP.nombre) || '', numP, String(inp.texto), inp.objetivo || '', ctxP, inp.proyecto || '');
       ctx.hechas.push({ tipo: 'mensaje', canal: 'whatsapp', rol: 'personal', nombre: inp.persona || relP.nombre || '', resumen: 'Personal · ' + (inp.persona || '+' + numP) + ' · ' + String(inp.texto).slice(0, 80), error: rp.ok ? '' : rp.error });
@@ -1155,6 +1158,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'programar_mensaje': {
       var dP = destinoElegir_(inp, ctx, '', { uno: true }); if (dP.error) return dP;   // destino.js (#583 T3): «al socio de Narama 633», con su fuente
       var pp = dP.destinos[0], telP = normTel_(pp.tel);
+      var estPg = estiloHablaExigir_(telP, inp); if (estPg) return estPg;   // la familia con su Estilo de habla (estilohabla.js)
       var bSP = socioSoloPrincipal_(adm, telP); if (bSP) return { error: bSP };
       var rpg = progCrear_(adm, { persona: inp.persona || (pp && pp.nombre) || '', tel: telP, texto: inp.texto, cuando: inp.cuando, zona: inp.zona, tipo: inp.tipo });
       if (rpg.ok) ctx.hechas.push({ tipo: 'programado', rol: pp.rol || '', nombre: rpg.para, unidad: pp.propiedad || '', cuando: rpg.cuando, resumen: 'Programado · ' + rpg.para + ' · ' + rpg.cuando, id: rpg.id });   // el id: la instrucción a Alma lo devuelve (paraalma.js)
@@ -1228,9 +1232,12 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       var nomF = String(inp.nombre || '').trim(), numF = normTel_(inp.numero || '') || familiaNumero_(nomF);
       if (!nomF) return { error: 'Falta el nombre.' };
       if (!numF) return { error: 'No encuentro el WhatsApp de ' + nomF + '. Pídele a Juan el número con código de país.' };
-      contactoGuardar_(numF, { nombre: nomF, tipo: 'familia', rol: inp.relacion || 'familia de Juan', origen: 'Juan' });
-      ctx.hechas.push({ tipo: 'familia', resumen: nomF + ' guardada como familia (' + (inp.relacion || '') + ')' });
-      return { ok: true, nombre: nomF, numero: numF, nota: 'Desde ahora Alma la reconoce cuando llama, la trata por su nombre y le ayuda con lo personal de Juan.' };
+      var estF = estiloHablaValido_(inp.estilo); if (estF === null) return { error: 'Ese estilo no existe. Hay: ' + Object.keys(ESTILOS_HABLA_).join(', ') + ' o ' + ESTILO_HABLA_NINGUNO_ + '.' };   // estilohabla.js
+      var prevF = contactoFicha_(numF), rolF = inp.relacion || (prevF && prevF.tipo === 'familia' && prevF.rol) || 'familia de Juan';
+      contactoGuardar_(numF, { nombre: nomF, tipo: 'familia', rol: rolF, origen: 'Juan', estilo: estF });
+      var esF = estiloHablaDe_({ tipo: 'familia', nombre: nomF, estilo: estF || (prevF && prevF.estilo) || '' });
+      ctx.hechas.push({ tipo: 'familia', resumen: nomF + ' guardada como familia (' + rolF + ')' + (esF ? ' · le hablo en ' + esF.nombre : '') });
+      return { ok: true, nombre: nomF, numero: numF, estilo: esF ? esF.nombre : 'como a todos', nota: 'Desde ahora Alma la reconoce cuando llama, la trata por su nombre y le ayuda con lo personal de Juan' + (esF ? '; le habla siempre en ' + esF.nombre + ' (WhatsApp, llamadas y la app de la familia).' : '.') };
     }
     case 'mejora_para_claude': {
       /* Se arma aquí y chatTurnoCerrar_ lo manda al cerrar el turno, sin preguntar (chat.js, claudeMandarYa_; Juan, 3-nov-2026). */

@@ -22,6 +22,7 @@ const b = ctx.caminoPlan_('Cambia en Hospitable el texto de la regla de bienveni
 ok(b.camino === 'receta' && /receta del editor.*esperar 4 s/i.test(b.texto), 'cambio en el editor de Hospitable → la receta del editor (reemplazar, tecla, esperar, salir)');
 const c = ctx.caminoPlan_('Sube las fotos corregidas de los anuncios de prueba 1111111 y 2222222');
 ok(c.camino === 'navegador' && /un anuncio por aparato; el Revisor/.test(c.texto), 'fotos de anuncios → Navegador, un anuncio por aparato, con el Revisor en la página pública');
+ok(ctx.caminoPlan_('Bloquear el calendario de Mónaco por la transición de venta').camino === 'api' && /bloquear_calendario/.test(ctx.caminoPlan_('Bloquea en Hospitable todas las fechas disponibles de Mónaco').texto), 'bloquear el calendario → Hospitable por API (el Navegador prepara y Juan aprueba), sin pestañas');
 ok(ctx.caminoPlan_('Busca 3 hoteles en Antigua con su precio').camino === 'api', 'una búsqueda en la web → la búsqueda web (sin pestaña)');
 
 /* 2. La revisión */

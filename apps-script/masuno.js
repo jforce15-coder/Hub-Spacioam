@@ -24,7 +24,6 @@ var SEGUIM_TPL_TEXTOS_ = {
 };
 var MASUNO_HORAS_ = 6;
 
-function masUno_(wa) { return /^1\d{10}$/.test(String(normTel_(wa) || '')); }
 
 /* ── Equipo (#1098, «Gabriel Meta bloqueado») ──
    A Gabriel (coordinador de operaciones, +502) le salían los avisos de operación con la de primer contacto: Meta la trata

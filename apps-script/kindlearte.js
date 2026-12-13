@@ -17,7 +17,6 @@
 
 var KA_MAX_ = 300, KA_POR_BUSQUEDA_ = 20, KA_TROZO_ = 45, KA_RENOVAR_DIAS_ = 30;
 var KA_PROP_ = 'KINDLE_ARTE_', KA_PROP_META_ = 'KINDLE_ARTE_META', KA_PROP_ROTA_ = 'KINDLE_ARTE_ROTA';
-var KA_API_ = 'https://api.artic.edu/api/v1/artworks/search';
 var KA_IIIF_ = 'https://www.artic.edu/iiif/2/';
 var KA_IMAGEN_RE_ = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 /* Los temas, mezclados: [búsqueda, cuántas como mucho]. */
@@ -30,11 +29,6 @@ var KA_BUSQUEDAS_ = [
   ['El Greco', 4], ['Francisco Goya', 8], ['J.M.W. Turner', 6], ['Winslow Homer', 8], ['Whistler', 8], ['John Singer Sargent', 6]
 ];
 
-/* La dirección de búsqueda de un tema (solo dominio público; los campos justos). */
-function kaUrlBusqueda_(q, n) {
-  return KA_API_ + '?q=' + encodeURIComponent(q) + '&query%5Bterm%5D%5Bis_public_domain%5D=true' +
-    '&fields=id,title,artist_title,date_display,image_id,is_public_domain&limit=' + Math.max(1, Math.min(100, n || KA_POR_BUSQUEDA_));
-}
 /* Las direcciones IIIF de una obra: girada 90° y en gris (y su respaldo en color). */
 /* 29-nov: el museo solo deja tamaños fijos (IIIF allowlist) y le niega la obra al Kindle. Las obras ya preparadas (giradas,
    16 grises con tramado, con su pie) viven en el Hub: KA_HUB_ + <image_id>.png, y su lista en KA_HUB_ + indice.json. */
@@ -46,13 +40,6 @@ function kaUrlImagen_(imageId) {
 function kaTexto_(t, n) {
   return String(t == null ? '' : t).replace(/<[^>]*>/g, ' ').replace(/[\u0000-\u001f\u2028\u2029]/g, ' ')
     .replace(/(?:https?:\/\/|www\.)\S+/gi, ' ').replace(/\S+@\S+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
-}
-/* Un resultado del museo → [image_id, título, artista, fecha], o null si no es de dominio público o no tiene imagen. */
-function kaObra_(x) {
-  if (!x || x.is_public_domain !== true || !KA_IMAGEN_RE_.test(String(x.image_id || ''))) return null;
-  var t = kaTexto_(x.title, 140).replace(/\s*\([^)]*\)\s*/g, ' ').replace(/,? from the series.*$/i, '').replace(/\s+/g, ' ').trim().slice(0, 90);
-  if (!t) return null;
-  return [String(x.image_id), t, kaTexto_(x.artist_title, 50), kaTexto_(x.date_display, 30)];
 }
 
 /* ── El catálogo ── */

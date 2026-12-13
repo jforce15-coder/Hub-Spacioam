@@ -195,19 +195,95 @@ function cuatroApagar_(e, ahora, por, motivo) {
   return { ok: true, informes: inf, cancelar: cancelar, que: 'Apagados. Lo pendiente quedó como informe.' };
 }
 
-function cuatroEmpezar_(e, ahora, c) {
-  var a = cuatroLibre_(c.rol);
+function cuatroEmpezar_(e, ahora, c, quien) {
+  quien = quien || c.rol;
+  var a = cuatroLibre_(quien);
   a.estado = 'trabajando'; a.pedido = c.pedido; a.objetivo = c.objetivo; a.paso = 'Empezando'; a.desde = ahora; a.ultimo = ahora;
-  e.agentes[c.rol] = a;
+  if (c.parte) a.parte = c.parte;
+  if (quien !== c.rol) a.como = c.rol;   // ayuda con la parte de otro rol (CUATRO_AYUDA_): sus pasos y herramientas son los de ese rol
+  e.agentes[quien] = a;
+  var pt = cuatroPlanParte_(cuatroPedido_(e, c.pedido), c.parte);
+  if (pt) { pt.estado = 'tomada'; pt.dueno = quien; pt.desde = ahora; }
   return a;
 }
-/* Un encargo para un rol: si está libre (o terminó), empieza; si no, a la cola (máximo 5). */
+/* Un encargo para un rol: si está libre (o terminó), empieza; si es una parte del plan y su rol está ocupado, la toma un rol
+   que puede ayudar y está libre; si no, a la cola (máximo 5). */
 function cuatroEncargar_(e, ahora, c) {
-  var a = e.agentes[c.rol];
-  if (!cuatroActivo_(a)) { cuatroEmpezar_(e, ahora, c); return { ok: true, empezo: true }; }
+  var quien = cuatroQuien_(e, c);
+  if (quien) { cuatroEmpezar_(e, ahora, c, quien); return { ok: true, empezo: true, quien: quien }; }
   if (e.cola.length >= CUATRO_COLA_MAX_) return { ok: false, error: 'La cola está llena (' + CUATRO_COLA_MAX_ + '): espera a que terminen.' };
   e.cola.push(c);
   return { ok: true, en_cola: true, posicion: e.cola.length };
+}
+/* ¿Quién toma este encargo ya? Su rol si está libre; si es una parte del plan, también un rol que puede ayudar
+   (CUATRO_AYUDA_) y que el pedido permite. '' = nadie (a la cola). */
+function cuatroQuien_(e, c) {
+  if (!cuatroActivo_(e.agentes[c.rol])) return c.rol;
+  if (!c.parte) return '';
+  var ped = cuatroPedido_(e, c.pedido);
+  return (CUATRO_AYUDA_[c.rol] || []).filter(function (r) { return !cuatroActivo_(e.agentes[r]) && !(ped && ped.roles && ped.roles.indexOf(r) < 0); })[0] || '';
+}
+
+/* ── Plan antes de ejecutar y partes del plan (Juan, 13-dic-2026: «debe haber un proceso donde alguien revise, planifique
+   la mejor ruta y después ejecute» y «a todos a trabajar en lo mismo»; specs/2026-12-13-alma-orquestadora, T2 y T5).
+   El Coordinador pone el plan con un solo llamado (planear, cuatrolanzar.js) después de que caminoRevisar_ (caminos.js)
+   lo revisa. Cada parte tiene dueño y estado (libre, tomada, hecha, trabada, cerrada): nada se hace dos veces. Un agente
+   libre toma la parte libre de su rol o la de un rol al que puede ayudar (el Buscador y el Navegador navegan los dos con su
+   pestaña). Si el aparato de una parte deja de latir, la parte vuelve a la cola (cuatroDevolver_, desde sesiones.js). ── */
+var CUATRO_PARTES_PLAN_MAX_ = 10, CUATRO_PARTE_OBJ_MAX_ = 160, CUATRO_PLAN_TEXTO_MAX_ = 160;
+var CUATRO_AYUDA_ = { navegador: ['buscador'], buscador: ['navegador'] };
+function cuatroPlanParte_(ped, id) {
+  var L = id && ped && ped.plan && ped.plan.partes || [];
+  for (var i = 0; i < L.length; i++) if (L[i].id === id) return L[i];
+  return null;
+}
+/* Poner el plan ya revisado (caminoRevisar_ lo limpió): crea las partes y las encarga. → { ok, partes, empezaron, en_cola } */
+function cuatroPlanPoner_(e, ahora, pedidoId, plan) {
+  var ped = cuatroPedido_(e, pedidoId); if (!ped) return { ok: false, error: 'Ese pedido no está.' };
+  if (ped.plan) return { ok: false, error: 'El pedido ya tiene plan: para algo más, repartir.' };
+  var partes = (plan && plan.partes || []).slice(0, CUATRO_PARTES_PLAN_MAX_);
+  if (!partes.length) return { ok: false, error: 'Un plan sin partes no reparte nada.' };
+  var libres = CUATRO_ROLES_.filter(function (r) { return r.rol !== 'coordinador' && !cuatroActivo_(e.agentes[r.rol]); }).length;
+  if (e.cola.length + Math.max(0, partes.length - libres) > CUATRO_COLA_MAX_) return { ok: false, error: 'No caben tantas partes en la cola: junta partes.' };
+  ped.plan = { texto: cuatroCorta_(plan.texto, CUATRO_PLAN_TEXTO_MAX_), camino: cuatroCorta_(plan.camino, 12), ts: ahora, n: 0, partes: [] };
+  var emp = 0, cola = 0;
+  partes.forEach(function (x) { var r = cuatroPlanEncargar_(e, ahora, ped, x.rol, x.objetivo, x.aparato); if (r.empezo) emp++; else if (r.en_cola) cola++; });
+  return { ok: true, partes: ped.plan.partes.length, empezaron: emp, en_cola: cola };
+}
+function cuatroPlanEncargar_(e, ahora, ped, rol, objetivo, aparato) {
+  if (ped.plan.partes.length >= CUATRO_PARTES_PLAN_MAX_) return { ok: false, error: 'El plan ya tiene ' + CUATRO_PARTES_PLAN_MAX_ + ' partes.' };
+  ped.plan.n = (Number(ped.plan.n) || 0) + 1;
+  var p = { id: 'pt' + ped.plan.n, rol: rol, objetivo: cuatroCorta_(objetivo, CUATRO_PARTE_OBJ_MAX_), aparato: /^(ipad|iphone)$/.test(String(aparato || '')) ? aparato : '', estado: 'libre', dueno: '', desde: 0, devuelta: 0 };
+  ped.plan.partes.push(p);
+  var r = cuatroEncargar_(e, ahora, { pedido: ped.id, rol: rol, objetivo: objetivo, creado: ahora, parte: p.id });
+  if (!r.ok) ped.plan.partes.pop();   // la cola llena: la parte no queda
+  return r;
+}
+/* Nadie libre mientras haya partes sin dueño: cada agente libre toma de la cola lo de su rol o la parte a la que ayuda. */
+function cuatroOcupar_(e, ahora) {
+  var n = 0;
+  CUATRO_ROLES_.forEach(function (r) {
+    if (r.rol === 'coordinador' || cuatroActivo_(e.agentes[r.rol])) return;
+    var c = cuatroDeLaCola_(e, r.rol); if (c) { cuatroEmpezar_(e, ahora, c, r.rol); n++; }
+  });
+  return n;
+}
+/* Lo siguiente de la cola para un rol: lo suyo primero; si no, una parte del plan a la que puede ayudar. */
+function cuatroDeLaCola_(e, rol) {
+  for (var i = 0; i < e.cola.length; i++) if (e.cola[i].rol === rol) return e.cola.splice(i, 1)[0];
+  for (var j = 0; j < e.cola.length; j++) {
+    var c = e.cola[j], ped = cuatroPedido_(e, c.pedido);
+    if (c.parte && (CUATRO_AYUDA_[c.rol] || []).indexOf(rol) >= 0 && !(ped && ped.roles && ped.roles.indexOf(rol) < 0)) return e.cola.splice(j, 1)[0];
+  }
+  return null;
+}
+/* El aparato de la parte dejó de latir (sesiones.js, sesVencidos_): el agente que dormía esperando ese paso entrega lo que
+   tenía y la parte vuelve a la cola (adelante); la toma quien esté libre, en un aparato que late. */
+function cuatroDevolver_(e, ahora, rol, ref, motivo) {
+  var a = e.agentes[rol];
+  if (!a || !a.parte || a.estado !== 'durmiendo' || !a.espera || a.espera.ref !== ref) return { ok: false };
+  var t = cuatroTerminar_(e, ahora, rol, { tipo: 'devuelta', motivo: motivo, pendiente: a.objetivo, forzar: true });
+  return { ok: !!t.ok, devuelta: true, informe: t.informe, siguiente: t.siguiente };
 }
 function cuatroObjetivo_(t) {
   t = String(t || '').replace(/\s+/g, ' ').trim();
@@ -243,6 +319,7 @@ function cuatroAsignar_(e, ahora, rol, objetivo) {
   var o = cuatroObjetivo_(objetivo); if (!o.ok) return o;
   var f = cuatroFoco_([co.objetivo], o.texto, 'Parte del pedido: ' + o.texto);
   if (!f.ok) return { ok: false, error: f.motivo };
+  if (pd && pd.plan) return cuatroPlanEncargar_(e, ahora, pd, rol, o.texto, '');   // con plan: otra parte del plan (dueño y estado)
   return cuatroEncargar_(e, ahora, { pedido: co.pedido, rol: rol, objetivo: o.texto, creado: ahora });
 }
 
@@ -377,11 +454,15 @@ function cuatroTerminar_(e, ahora, rol, t) {
   var pendiente = String(t.pendiente || '').trim();
   if (!pendiente && t.tipo !== 'tope') a.progreso = 100;
   var inf = cuatroInforme_(e, ahora, a, t.tipo || 'terminado', { hecho: t.hecho, pendiente: pendiente, motivo: t.motivo });
-  a.estado = 'terminado'; a.espera = null; a.paso = t.tipo === 'tope' ? 'Se detuvo en el tope' : 'Terminó';
+  a.estado = 'terminado'; a.espera = null; a.paso = t.tipo === 'tope' ? 'Se detuvo en el tope' : t.tipo === 'devuelta' ? 'Su aparato dejó de latir' : 'Terminó';
   if (rol === 'coordinador') { var ped = cuatroPedido_(e, a.pedido); if (ped && ped.estado === 'en_curso') ped.estado = t.tipo === 'tope' ? 'tope' : 'hecho'; }
-  var siguiente = null;
-  for (var i = 0; i < e.cola.length; i++) if (e.cola[i].rol === rol) { siguiente = e.cola.splice(i, 1)[0]; break; }
-  if (siguiente) cuatroEmpezar_(e, ahora, siguiente);
+  var pt = cuatroPlanParte_(cuatroPedido_(e, a.pedido), a.parte);
+  if (pt && t.tipo === 'devuelta') {
+    pt.estado = 'libre'; pt.dueno = ''; pt.aparato = ''; pt.devuelta = (Number(pt.devuelta) || 0) + 1;
+    e.cola.unshift({ pedido: a.pedido, rol: pt.rol, objetivo: a.objetivo, creado: ahora, parte: pt.id });
+  } else if (pt) pt.estado = !t.tipo || t.tipo === 'terminado' ? 'hecha' : t.tipo === 'trabado' ? 'trabada' : 'cerrada';
+  var siguiente = cuatroDeLaCola_(e, rol);
+  if (siguiente) cuatroEmpezar_(e, ahora, siguiente, rol);
   return { ok: true, informe: inf, siguiente: siguiente ? siguiente.pedido : '' };
 }
 /* Un mensaje a un huésped, al equipo o a un tercero. Con Hora loca: va por la guardia de envíos (envioconfirma.js y el
@@ -401,17 +482,24 @@ function cuatroMensaje_(e, ahora, rol, horaLoca, m) {
     informe: cuatroInforme_(e, ahora, a, 'mensaje', { a: para, texto: texto, porque: porque, hecho: '', pendiente: '' }) };
 }
 
+/* El plan del pedido en curso más nuevo (para la píldora, la vista de las 4 y el latido: «Plan: …»). */
+function cuatroPlanVivo_(e) {
+  for (var i = (e.pedidos || []).length - 1; i >= 0; i--) { var p = e.pedidos[i]; if (p.estado === 'en_curso' && p.plan) return p.plan; }
+  return null;
+}
 /* Lo que pinta la píldora: la bandera, Hora loca y, de cada uno, rol, color, estado, progreso y paso. */
 function cuatroPildora_(e, ahora, topes, horaLoca) {
   var on = cuatroEncendido_(e, ahora), cuenta = {};
   CUATRO_ESTADOS_.forEach(function (k) { cuenta[k] = 0; });
   var ag = CUATRO_ROLES_.map(function (r) {
     var a = e.agentes[r.rol]; cuenta[a.estado]++;
-    return { rol: r.rol, nombre: r.nombre, color: r.color, estado: a.estado, progreso: Number(a.progreso) || 0, paso: a.paso || '', espera: a.espera ? a.espera.que : '' };
+    return { rol: r.rol, nombre: r.nombre, color: r.color, estado: a.estado, progreso: Number(a.progreso) || 0, paso: a.paso || '', espera: a.espera ? a.espera.que : '', como: cuatroActivo_(a) && a.como ? a.como : '' };
   });
+  var pl = cuatroPlanVivo_(e), cuentaP = { libre: 0, tomada: 0, hecha: 0 };
+  if (pl) pl.partes.forEach(function (x) { if (cuentaP[x.estado] != null) cuentaP[x.estado]++; });
   return { ok: true, encendido: on, hasta: on ? e.encendido.hasta : 0, vence_en_min: on ? Math.max(0, Math.ceil((e.encendido.hasta - ahora) / CUATRO_MIN_)) : 0,
     hora_loca: { encendida: !!(horaLoca && horaLoca.encendida), vence_en_min: horaLoca && horaLoca.encendida ? horaLoca.vence_en_min : 0 },
-    agentes: ag, cuenta: cuenta, cola: e.cola.length, gasto_dia_usd: cuatroUsd_(e.gasto_dia), tope_dia_usd: topes.tope_dia_usd, tope_tarea_usd: topes.tope_tarea_usd, ahorro_dia_usd: cuatroUsd_(e.ahorro_dia) };
+    agentes: ag, cuenta: cuenta, cola: e.cola.length, plan: pl ? pl.texto : '', partes: pl ? cuentaP : null, gasto_dia_usd: cuatroUsd_(e.gasto_dia), tope_dia_usd: topes.tope_dia_usd, tope_tarea_usd: topes.tope_tarea_usd, ahorro_dia_usd: cuatroUsd_(e.ahorro_dia) };
 }
 /* El panel (al tocar la píldora): además, qué hace cada uno, qué espera (con el pago a aprobar), su gasto y su ahorro. */
 function cuatroPanel_(e, ahora, topes, horaLoca) {
@@ -466,7 +554,14 @@ function cuatroHoraLocaPoner_(ahora, topes, encender, por) {
    otra (<prop>_PEDIDOS). */
 function cuatroPartes_(e) {
   var base = {}; Object.keys(e).forEach(function (k) { if (k !== 'pedidos') base[k] = e[k]; });
-  return [JSON.stringify(base), JSON.stringify(e.pedidos || [])];
+  /* Un pedido cerrado guarda su plan sin las partes (solo cuántas): la propiedad de los pedidos cabe en 9 KB. */
+  var peds = (e.pedidos || []).map(function (p) {
+    if (p.estado === 'en_curso' || !p.plan || !p.plan.partes) return p;
+    var c = {}; Object.keys(p).forEach(function (k) { c[k] = p[k]; });
+    c.plan = { texto: p.plan.texto, camino: p.plan.camino, ts: p.plan.ts, hechas: p.plan.partes.filter(function (x) { return x.estado === 'hecha'; }).length, total: p.plan.partes.length };
+    return c;
+  });
+  return [JSON.stringify(base), JSON.stringify(peds)];
 }
 function cuatroLeer_(prop) {
   var p = cuatroProps_(), e = null, ped = [];

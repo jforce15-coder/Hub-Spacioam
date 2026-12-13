@@ -4,7 +4,7 @@
   C lote 5,6 s; B 50,7 s sin respuesta → 4,1 s) · Cómo probarlo: 1. Actualiza el userscript y conecta una pestaña. Debería
   decir «listo, esperando un encargo». 2. Toca un enlace con nav_pulsar. Debería contestar en segundos con la página nueva.
   3. Manda un nav_lote con plan. Debería mostrar «Plan: …» y contestar una sola vez con cada paso y su tiempo.
-- [ ] T2 [H1, H2] Plan antes de ejecutar en Los 4 (Hub: caminos.js con caminoPlan_ y caminoRevisar_; cuatrolanzar.js: repartir
+- [x] T2 [H1, H2] Plan antes de ejecutar en Los 4 (Hub: caminos.js con caminoPlan_ y caminoRevisar_; cuatrolanzar.js: repartir
   se niega sin plan; sesiones.js: el latido manda plan; tarjeta del pedido) · prueba: .github/caminos.js sin red con 3 pedidos
   de ejemplo (enlace público de Airbnb → Hospitable sin navegador; dato que ya viene en el pedido → sin buscar; cambio en el
   editor de Hospitable → receta del editor) · Cómo probarlo: 1. Pídele a Los 4 el enlace público de un anuncio. Debería
@@ -16,5 +16,9 @@
 - [ ] T4 [H4] Anotar camino y tiempo y aprender (Hub: hoja ALMA_CAMINOS, recetas.js) · prueba: el mismo pedido dos veces en la
   prueba sin red: la segunda elige el camino guardado · Cómo probarlo: 1. Haz el mismo pedido dos veces. Debería tardar menos
   la segunda y decir que usó el camino guardado.
-- [ ] T5 [H7] Paralelo según la pregunta 3 (Hub: cuatrolanzar.js; Navegador: un carril por ventana ya existe) · prueba: dos
-  búsquedas independientes en la prueba sin red · Cómo probarlo: 1. Pide dos cosas independientes. Debería trabajarlas a la vez.
+- [x] T5 [H7] Paralelo según la pregunta 3 (Juan: «a todos a trabajar en lo mismo»): carriles por aparato en sesiones.js
+  (iPad y iPhone a la vez), partes del plan con dueño y estado en cuatro.js, el Buscador ayuda con partes del Navegador, la
+  parte vuelve a la cola si su aparato deja de latir · prueba: .github/sesiones.js secciones 10 y 11 (reloj de mentira) y
+  .github/caminos.js · Cómo probarlo: 1. Con la app abierta en el iPad y el iPhone, pide a Los 4 subir fotos de dos anuncios.
+  Debería decir «Plan: …» y trabajar un anuncio en cada aparato a la vez. 2. Bloquea el iPhone. Debería pasar su anuncio al
+  iPad en menos de 3 minutos.

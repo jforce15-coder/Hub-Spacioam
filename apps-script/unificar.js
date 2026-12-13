@@ -34,10 +34,6 @@ function unifOriginal_(m) {
   var a = (m.ajustes || []).filter(function (x) { return x.de !== 'claude'; })[0];
   return String(a ? a.texto : m.nombre || '');
 }
-function unifEsReintento_(texto, m) {
-  var p = unifParecido_(texto, unifOriginal_(m));
-  return p.comunes >= UNIF_COMUNES_MIN_ && p.indice >= UNIF_PARECIDO_;
-}
 /* Los microproyectos de Juan a los que se puede sumar (abiertos y sin cerrar; un unido de menos de 7 días es su segunda parte). */
 function unifCandidatos_(adm) {
   return microAbiertos_(adm && adm.email).filter(function (m) { return m.estado !== MICRO_ESTADOS_.cerrado; });

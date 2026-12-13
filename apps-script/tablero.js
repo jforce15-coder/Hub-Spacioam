@@ -21,7 +21,6 @@
 var TD_LISTA_MAX_ = 6, TD_LINEA_MAX_ = 8, TD_BARRAS_MAX_ = 7;
 
 function tdTxt_(v, n) { return tvSinTel_(tvTapar_(tvTxt_(v, n))).replace(TV_CORREO_, '').trim(); }
-function tdN_(n) { n = Math.round(Number(n) || 0); return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 function tdHash_(o) { var s = JSON.stringify(o), h = 5381; for (var i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); }
 /* «y 3 más» como último renglón, como tvRecortar_. */
 function tdRecortar_(items, n) { return items.length <= n ? items : items.slice(0, n - 1).concat([{ t: '', v: 'y ' + (items.length - n + 1) + ' más', d: '' }]); }

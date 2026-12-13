@@ -191,6 +191,10 @@ function conVencida(o) {
   ok(p.ctx.presUsar_('res-2', 30, 'cortesia', 'x', { ahora: AHORA }).ok === true && !p.ctx.presUsar_('res-3', 5, 'cortesia', 'x', { ahora: AHORA }).ok, '5. tope del mes (50)');
   ok(p.ctx.presAnular_(u1.id, 'el mensaje no salió') && p.ctx.presDisponible_('res-3', AHORA).disponible === 20, '5. lo anulado no cuenta');
   ok(p.ctx.presDisponible_('res-3', AHORA + 31 * 24 * H).usado_mes === 0, '5. el mes nuevo empieza en 0');
+  const hm = caja({ props: { PRES_RESERVA_USD: '30', PRES_MES_USD: '150' } });
+  hm.ctx.presUsar_('res-7', 15, 'cortesia', 'x', { ahora: AHORA }); hm.ctx.presUsar_('res-8', 10, 'cortesia', 'x', { ahora: AHORA });
+  hm.hojas.ALMA_PRESUPUESTO.filas.slice(1).forEach(r => { r[2] = new Date(String(r[2]) + '-01T06:00:00Z'); });   // así lo guarda la hoja de verdad
+  ok(hm.ctx.presDisponible_('res-9', AHORA).usado_mes === 25 && hm.ctx.presupuestoVer_().usado_mes_usd === 25, '5. aunque la hoja convierta el mes en fecha, el tope del mes cuenta lo usado');
   const q = caja({ props: {} });
   ok(q.ctx.presPoner_({ reserva: 30, mes: 150 }).ok && q.props.PRES_RESERVA_USD === '30' && q.props.PRES_MES_USD === '150' && q.ctx.presDisponible_('res-1', AHORA).disponible === 30,
     '5. presupuesto_poner deja los límites de Juan (30 por reserva, 150 al mes)');

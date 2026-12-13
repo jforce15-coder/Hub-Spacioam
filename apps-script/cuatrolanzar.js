@@ -234,7 +234,9 @@ function cuatroTicCorrer_() {
   var t0 = Date.now();
   if (typeof trasladoApagado_ === 'function' && trasladoApagado_()) return { ok: false, motivo: 'traslado' };
   try { cupoCanal_('Mejoras y fondo'); cupoFuncion_('cuatro'); } catch (e) {}
-  if (typeof cupoPermite_ === 'function' && !cupoPermite_('fondo')) { cuatroTicProgramar_(CUATRO_L_PAUSA_MS_); return { ok: false, motivo: 'cupo' }; }
+  /* Lo que Juan pide a Los 4 es pedido directo suyo: solo se pausa con el cupo en crítico (85 %), no en 60 % como lo de fondo.
+     Decisión 049 (docs/decisiones/049-los-cuatro-pedido-directo.md) */
+  if (typeof cupoPermite_ === 'function' && !cupoPermite_('pedido')) { cuatroTicProgramar_(CUATRO_L_PAUSA_MS_); return { ok: false, motivo: 'cupo' }; }
   var adm = agPrincipal_(); if (!adm || !esAdminPrincipal_(adm)) return { ok: false, motivo: 'sin administrador principal' };
   if (!cuatroLTomar_(t0)) { cuatroTicProgramar_(CUATRO_L_SIGUE_MS_); return { ok: false, motivo: 'ya corre otro tic' }; }
   var turnos = [];

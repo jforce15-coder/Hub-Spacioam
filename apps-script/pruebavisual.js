@@ -94,7 +94,8 @@ function pvSubirRobot_(b) {
   if (!html.trim()) return { ok: false, error: 'Falta el html de la prueba visual.' };
   if (!/<(html|body|main|div|svg|canvas)\b/i.test(html)) return { ok: false, error: 'Eso no parece una página HTML.' };
   if (html.length > PV_MAX_) return { ok: false, error: 'La página pesa más de 1,5 MB: achica las imágenes.' };
-  if (claudioAccTieneLlave_(html)) return { ok: false, error: 'La página trae algo que parece una llave: quítalo.' };
+  /* Las fotos en base64 (el inicio real como imagen) no son llaves: se revisa el resto. */
+  if (claudioAccTieneLlave_(html.replace(/data:image\/(png|jpe?g|webp);base64,[A-Za-z0-9+\/=]+/g, ' '))) return { ok: false, error: 'La página trae algo que parece una llave: quítalo.' };
   /* Una sola pantalla (Juan, 3-dic-2026: «en el tiempo que me tardo en bajar la pantalla ya me perdí la mitad de la
      animación»): lo que se prueba y sus controles se ven a la vez en el teléfono, sin bajar. La página lo promete con
      data-una-pantalla en su contenedor y con la etiqueta viewport; si no, no se guarda. */

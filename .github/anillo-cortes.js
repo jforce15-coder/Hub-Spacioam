@@ -4,7 +4,7 @@
    1. Las «Voz enviada» normales (9 s o más de 10) no se guardan; las raras (el micrófono mandó poco) sí.
    2. Cada cierre (socket caído, la app se cerró, llamada terminada…) queda aparte con los pasos que lo antecedieron, y la
       llamada siguiente no lo borra. Los cierres seguidos de una misma llamada se juntan en uno.
-   3. Solo los últimos 3 cierres, por usuario, y la propiedad cabe (~9 KB). El robot los lee con «anillo» (campo cortes).
+   3. Solo los últimos 5 cierres (antes 3; guardia 13-dic-2026), por usuario, y la propiedad cabe (~9 KB). El robot los lee con «anillo» (campo cortes).
    node .github/anillo-cortes.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -51,15 +51,16 @@ ok(ctx.anilloLeer_(30).cortes && ctx.anilloLeer_(30).cortes[clave].length === 1,
 ctx.anilloPasosGuardar_(JUAN, ['11:02:00 La app se cerró a media llamada (iOS la terminó o falló), sin que tocaras Terminar · última señal: 10:59:50'], false);
 ok(cortes().length === 2 && /La app se cerró/.test(cortes()[1].cierre), 'la app cerrada a media llamada también es un cierre');
 
-// 3. Solo los últimos 3 y siempre caben
-for (let n = 0; n < 5; n++) {
+// 3. Solo los últimos 5 y siempre caben
+for (let n = 0; n < 7; n++) {
   const larga = []; for (let i = 0; i < 29; i++) larga.push('12:0' + n + ':' + String(i).padStart(2, '0') + ' ' + 'x'.repeat(150));
   larga.push('12:0' + n + ':59 Cierre del socket: 1006');
   ctx.anilloPasosGuardar_(JUAN, larga, false);
 }
-ok(cortes().length <= 3, 'como mucho los últimos 3 cierres');
+ok(cortes().length <= 5, 'como mucho los últimos 5 cierres');
+ok(cortes().length === 5, 'con pasos largos caben los 5 (guardia 13-dic-2026: con 3 se borró el corte de las 21:03): ' + cortes().length);
 ok(props['ANILLO_CORTE_' + clave].length <= 8500, 'la propiedad cabe (~9 KB): ' + props['ANILLO_CORTE_' + clave].length);
-ok(/12:04:59 Cierre del socket/.test(cortes()[cortes().length - 1].cierre), 'el más nuevo siempre se queda');
+ok(/12:06:59 Cierre del socket/.test(cortes()[cortes().length - 1].cierre), 'el más nuevo siempre se queda');
 ok(!ctx.anilloEsCierre_('Otra app tomó el audio: el anillo espera') && !ctx.anilloEsCierre_('Alma está hablando'), 'los pasos del anillo y los normales no son cierres');
 ok(ctx.anilloPasosGuardar_(null, ['x'], false) === 0, 'sin usuario no se guarda nada');
 

@@ -242,6 +242,9 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
 
 /* ── Tamaños: teléfono de pie, teléfono acostado, iPad ── */
 .est.vert.tel .tapa { padding-right: 96px; gap: 6px; }
+/* En el teléfono más angosto (iPhone SE, 320 px) la tapa no cabe antes de la roca y ★ Favoritos quedaba debajo de ella
+   (Hub #1653): sin la palabra «Estudio», como en el teléfono de lado. */
+@media (max-width: 360px) { .est.vert.tel .tapa .titulo { display: none; } }
 .est.vert.tel .titulo { font-size: 18px; }
 .est.vert.tel .mesa { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .est.vert.tel .pboton { width: 100px; height: 100px; }

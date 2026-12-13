@@ -77,7 +77,7 @@ var REGLAS_FIJAS_SECRETARIA_ = '\n\nREGLAS FIJAS (código):' +
   '\n· CIERRE (solo con Juan): de vez en cuando —no siempre y nunca dos veces seguidas—, en vez de «¿algo más?», ofrece el pendiente más importante, uno solo y sin contar cuántos hay, si ya lo conoces (ENCARGOS PENDIENTES CONTIGO o lo que trajeron tus herramientas en esta conversación). No consultes herramientas solo para ofrecerlo ni lo inventes. Si dice «luego», no insistas.' +
   '\n· Ocupación, ingresos o depósito de un mes: usa reporte_mes y repite sus cifras. Nunca los calcules con reservas ni conviertas noches en porcentaje (26 noches no son 26 %).' +
   '\n· Limpiezas de mañana o después: no las cuentes antes de las 7 p. m. (Guatemala), aunque las veas.' +
-  '\n· Reviews, recordatorios y mensajes automáticos de UNA reserva: programados_reserva para verlos y cancelar_programados_reserva para quitarlos (filtro review). No digas que no puedes.';
+  '\n· Reviews, recordatorios y mensajes automáticos de UNA reserva: programados_reserva para verlos y cancelar_programados_reserva para quitarlos (filtro review). Sí puedes.';
 var SEMILLA_SECRETARIA_ = [
   'Hablas con un administrador de Spacio AM (alojamientos boutique de estancia corta en Ciudad de Guatemala; te dicen quién y su rol). Tu trabajo: resolver lo que pide usando tus herramientas, no solo responder.',
   '',
@@ -329,8 +329,10 @@ function agHerramientas_() {
     T('ver_propiedad', 'Ficha de una propiedad tal como la usa ALMA (dirección, WiFi, parqueo, llegada…) con el nombre exacto de cada campo editable.', { propiedad: s('Nombre o parte del nombre') }, ['propiedad']),
     T('codigo_acceso', 'Códigos de acceso de una propiedad tal como los ve el equipo en Epi (permanente o de la quincena vigente, con su vigencia) y, si das el código de reserva, los códigos que ya se le enviaron a ese huésped. Úsala para cualquier pregunta de códigos.',
       { propiedad: s('Nombre o parte del nombre de la propiedad (ej. «Bonadiez 1001»; «Brunelo» devuelve todas las de Brunelo)'), fecha: s('YYYY-MM-DD; por defecto hoy'), codigo_reserva: s('Código de reserva para ver el código que ya se le envió al huésped') }),
-    T('cambiar_dato_propiedad', 'Corrige un dato de la ficha de una propiedad. Usa el nombre de campo exacto que devolvió ver_propiedad.',
-      { propiedad: s('Nombre exacto'), campo: s('Campo exacto (ej. address, wifiPass, std.es.parking)'), valor: s('Valor nuevo') }, ['propiedad', 'campo', 'valor']),
+    /* Amenidades del edificio (amenidades.js, Decisión 050): van por esta misma herramienta para no sumar otro nombre a la lista de cada turno. */
+    T('cambiar_dato_propiedad', 'Corrige un dato de la ficha de una propiedad. Usa el nombre de campo exacto que devolvió ver_propiedad. Para el estado de una amenidad del edificio (piscina, gimnasio, elevadores, churrasquera…) que cerró o reabrió: campo «amenidad:piscina», valor «cerrada» o «abierta», con desde, hasta y fuente.',
+      { propiedad: s('Nombre exacto'), campo: s('Campo exacto (ej. address, wifiPass, std.es.parking) o amenidad:<nombre>'), valor: s('Valor nuevo (amenidad: cerrada o abierta)'),
+        desde: s('Solo amenidad: YYYY-MM-DD; por defecto hoy'), hasta: s('Solo amenidad: YYYY-MM-DD; vacío = hasta nuevo aviso'), fuente: s('Solo amenidad: administracion, recepcion o equipo'), nota: s('Solo amenidad: el motivo') }, ['propiedad', 'campo', 'valor']),
     T('encargar_conversacion', 'Para que ALMA hable con alguien (del equipo u otra persona) y se presente, explique, pregunte o valide algo: le escribe por WhatsApp para que llame a la línea de ALMA; en la llamada cumple el objetivo y le manda el resumen al administrador por WhatsApp.',
       { persona: s(AG_DEST_.description + '; o su WhatsApp'), objetivo: s('Todo lo que hay que lograr en la conversación: qué explicar, qué preguntar, qué validar'), mensaje: s('WhatsApp inicial concreto: quién eres, de parte de quién, para qué y que llame a la línea de ALMA (+502 3128 0966)') }, ['persona', 'objetivo', 'mensaje']),
     T('cerrar_encargo', 'Marca como cumplido un encargo de ENCARGOS PENDIENTES CONTIGO y le avisa a quien lo pidió.', { id: s('id del encargo'), resultado: s('Qué se hizo, en una o dos frases') }, ['id', 'resultado']),
@@ -394,6 +396,9 @@ function agHerramientas_() {
     T('suena', 'Qué suena ahora en el Spotify de Juan (solo lee): canción, artista, dónde y si está en pausa; si Spotify no está listo, qué falta. Úsala para «qué suena», «qué estoy oyendo». Nunca digas que no tienes Spotify sin usarla.', {}),
     /* Casa (casa.js, #1132): solo un comando de la lista de Ajustes → Casa; lo que diga Juan nunca va al Asistente. */
     T('casa_comando', 'Prende o apaga algo de la casa (lista de Casa). Sin comando: la lista. Solo Juan.', { comando: s('Etiqueta y sala') }),
+    /* Temporizadores (temporizador.js, Juan 12-dic-2026): la lista vive en el Hub; dónde suena lo decide la app del aparato. */
+    T('temporizador', 'Temporizadores (cuenta regresiva, como el de la cocina): poner (cuánto y, si lo dijo, para qué: «pasta»), ver cuánto falta o cancelar. Al terminar suena en las bocinas de casa si lo pidió en casa, o solo en su celular si está afuera. Confirma en una frase cuánto y para qué.',
+      { accion: { type: 'string', enum: ['poner', 'ver', 'cancelar'] }, segundos: { type: 'integer', description: 'Cuánto, todo en segundos (10 min = 600)' }, nombre: s('Para qué, corto, si lo dijo («pasta»)'), cual: s('Al cancelar: su nombre o «todos»') }, ['accion']),
     /* Departamento de Navegación (navegacion.js): una tarea para el Safari de Juan; lo sensible lo confirma él en el iPad. */
     T('safari', 'Tarea para el Safari de Juan (Departamento de Navegación): buscar o leer en una web. Tarda; si sigue, mírala con ver. Solo Juan.',
       { accion: { type: 'string', enum: ['pedir', 'ver', 'lista', 'cancelar', 'estado'] }, tarea: s('Con las palabras de Juan. Sin sitio dicho = la página abierta; no inventes uno'), id: s('Vacío = la última') }),
@@ -1049,10 +1054,17 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       var plano = {}; (function rec(o, pre) { Object.keys(o || {}).forEach(function (k) { var v = o[k], key = pre ? pre + '.' + k : k; if (v && typeof v === 'object' && !Array.isArray(v)) rec(v, key); else plano[key] = String(Array.isArray(v) ? JSON.stringify(v) : v).slice(0, 300); }); })(j, '');
       if (edifP) tvCandidata_('edificio', function () { return tvEdificio_(edifP); });
       else tvCandidata_('apartamento', function () { return tvApartamento_(hitP.property_name, j, plano); });   // tarjeta de la llamada (tarjeta.js)
+      var amP = ''; try { amP = amenBloque_(hitP.property_name); } catch (e) {}   // amenidades.js: lo que está cerrado en el edificio
+      if (amP) return { propiedad: hitP.property_name, campos: plano, amenidades: amP };
       return { propiedad: hitP.property_name, campos: plano };
     }
     case 'codigo_acceso': { var rC = codigosAcceso_(inp, ctx.cfg()); (rC.equipo || []).forEach(function (e) { ctx.hechas.push({ tipo: 'consulta', resumen: 'Código · ' + e.propiedad + ': ' + (e.codigo || 'sin código') + (e.tipo ? ' (' + e.tipo + ')' : '') }); }); return rC; }
     case 'cambiar_dato_propiedad': {
+      if (/^amenidad\b/i.test(String(inp.campo))) {   // amenidades.js: un periodo de cierre o reapertura del edificio
+        var rAm = amenPoner_({ propiedad: inp.propiedad, amenidad: String(inp.campo).replace(/^amenidad\s*[:.\-]?\s*/i, '') || inp.amenidad, estado: inp.valor, desde: inp.desde, hasta: inp.hasta, fuente: inp.fuente, nota: inp.nota, quien: String(adm && adm.nombre || '') });
+        ctx.hechas.push({ tipo: 'dato', resumen: 'Amenidad · ' + inp.propiedad + ' · ' + inp.campo + ' · ' + inp.valor, error: rAm.ok ? '' : rAm.error });
+        return rAm;
+      }
       if (/pass|code|codigo|pin|lock/i.test(String(inp.campo)) && !adm.principal) return { error: 'Solo el administrador principal puede cambiar claves y códigos.' };
       var rC = agSetCampo_(inp.propiedad, String(inp.campo), inp.valor, adm);
       ctx.hechas.push({ tipo: 'dato', resumen: 'Dato · ' + inp.propiedad + ' · ' + inp.campo, error: rC.ok ? '' : rC.error });
@@ -1163,6 +1175,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'lectura_ajustar': { var rLe = lecturaHerramienta_(adm, inp); if (rLe.ok && (rLe.agregada || rLe.quitadas || rLe.tema || rLe.quitado || rLe.favoritos)) ctx.hechas.push({ tipo: 'lectura', resumen: 'Lectura de la semana · ' + (rLe.agregada || rLe.quitado || rLe.tema || (rLe.favoritos ? 'Mis temas: ' + rLe.favoritos.join(', ') : rLe.quitadas.join(', '))) }); return rLe; }   // lectura.js
     case 'los_4': { var r4 = cuatroHerramienta_(adm, inp); if (r4.ok && r4.pedido) ctx.hechas.push({ tipo: 'cuatro', resumen: 'Los 4 Fantásticos · ' + String(inp.objetivo || '').slice(0, 80) }); return r4; }   // cuatrolanzar.js
     case 'safari': { var rNv = navdepHerramienta_(adm, inp); if (rNv.ok && rNv.tarea && String(inp.accion || 'pedir') === 'pedir') ctx.hechas.push({ tipo: 'navegacion', resumen: 'Navegación · ' + rNv.tarea.estado + ' · ' + rNv.tarea.tarea.slice(0, 80) }); return rNv; }   // navegacion.js
+    case 'temporizador': { var rTm = tempoHerramienta_(adm, inp); if (rTm.ok && (rTm.puesto || rTm.quitados)) ctx.hechas.push({ tipo: 'temporizador', resumen: rTm.puesto ? 'Temporizador · ' + rTm.puesto.de + (rTm.puesto.nombre ? ' · ' + rTm.puesto.nombre : '') : 'Temporizador quitado · ' + rTm.quitados.join(', ') }); return rTm; }   // temporizador.js
     case 'casa_comando': { var rCa = casaHerramienta_(adm, inp); if (rCa.ok && rCa.resultado) ctx.hechas.push({ tipo: 'casa', resumen: 'Casa · ' + rCa.etiqueta + ' · ' + rCa.texto }); return rCa; }   // casa.js
     case 'suena': return musicaSonandoHerr_(adm);   // kindlewidgets.js: kmMusica_
     case 'musica': { var mu = musica_(adm, inp); if (mu.ok && inp.accion === 'poner') ctx.hechas.push({ tipo: 'musica', resumen: 'Música · ' + (mu.sonando || '') + ' en ' + mu.en }); return mu; }

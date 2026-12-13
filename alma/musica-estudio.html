@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
 <script src="../js/sa-hora.js?v=2026-12-05-12h"></script>
+<script src="../js/sa-microfono.js?v=2026-12-12-microfono"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E0E0D">
 <title>Estudio · Alma</title>
@@ -1302,10 +1303,11 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
     $('octava').onpointerup = $('octava').onpointercancel = function () { FL.octava = false; this.setAttribute('aria-pressed', 'false'); flautaSonar(); };
     $('fl-mic').onclick = function () { var b = this; if (FL.mic) { soltarMic(); b.setAttribute('aria-checked', 'false'); return; } abrirMic().then(function () { b.setAttribute('aria-checked', 'true'); visual(); }, function () { aviso('El micrófono no está disponible aquí: mantén «Soplar»'); }); };
   }
-  /* El micrófono para soplar: lo abre la página si puede (el permiso de la app lo arregla otro trabajo) y solo mide qué tan fuerte llega el aire */
+  /* El micrófono para soplar: por el micrófono único (js/sa-microfono.js, que pone la sesión de audio para oír); solo mide qué tan fuerte llega el aire */
   function abrirMic() {
-    var c = audio(); if (!c || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return Promise.reject();
-    return navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }).then(function (fl) { var an = c.createAnalyser(); an.fftSize = 512; var src = c.createMediaStreamSource(fl); src.connect(an); FL.mic = { fl: fl, an: an, src: src, buf: new Float32Array(512) }; });
+    var c = audio(), md = navigator.mediaDevices, opc = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+    if (!c || (!window.SAMicrofono && (!md || !md.getUserMedia))) return Promise.reject();
+    return (window.SAMicrofono ? SAMicrofono.pedir({ audio: opc }) : md.getUserMedia({ audio: opc })).then(function (fl) { var an = c.createAnalyser(); an.fftSize = 512; var src = c.createMediaStreamSource(fl); src.connect(an); FL.mic = { fl: fl, an: an, src: src, buf: new Float32Array(512) }; });
   }
   function soltarMic() { if (!FL.mic) return; try { FL.mic.fl.getTracks().forEach(function (t) { t.stop(); }); FL.mic.src.disconnect(); } catch (e) {} FL.mic = null; FL.soplo = 0; flautaSonar(); }
   function leerSoplo() {
@@ -1418,7 +1420,7 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
   $('fav-abrir').addEventListener('click', function () { abrirFavs(); });
 
   /* ── Voz: «graba», «para», «más rápido», «otro instrumento», «Alma sigue»… con el puente que ya exista ── */
-  var VOZ = { on: false, sr: null, nativo: null, seq: 0, esperas: {} };
+  var VOZ = { on: false, sr: null, h: null };
   function sinAcentos(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
   function comando(texto) {
     var t = sinAcentos(texto); if (!t) return; decir('Te oí: «' + texto + '»'); var hecho = true, m;
@@ -1438,21 +1440,22 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
     else { var en = EST_DEF.filter(function (e) { return t.indexOf(sinAcentos(e[1])) >= 0; })[0]; if (en) elegirEstilo(en[0], T.variante); else hecho = false; }
     if (!hecho) decir('Te oí «' + texto + '», pero no sé hacer eso todavía. Prueba: graba, para, más rápido, otro instrumento, Alma sigue.');
   }
-  function vozNativa() { try { return !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.alma); } catch (e) { return false; } }
-  function escucharNativo() {
-    if (!VOZ.on) return; var id = 'est' + (++VOZ.seq);
-    var previo = window.AlmaPruebaGuiada; window.AlmaPruebaGuiada = { evento: function (e) { if (e && e.id === id) { window.AlmaPruebaGuiada = previo; if (e.texto) comando(e.texto); setTimeout(escucharNativo, 200); } else if (previo && previo.evento) previo.evento(e); } };
-    try { window.webkit.messageHandlers.alma.postMessage({ accion: 'prueba', que: 'escuchar', id: id, segundos: 6 }); } catch (e) { pararVoz(); }
-    setTimeout(function () { if (window.AlmaPruebaGuiada && window.AlmaPruebaGuiada.evento && VOZ.on && VOZ.seq === +id.slice(3)) { window.AlmaPruebaGuiada = previo; escucharNativo(); } }, 12000);
-  }
+  /* La voz pasa por el micrófono único (js/sa-microfono.js: en la app, el reconocimiento del teléfono; fuera, el del navegador).
+     En el banco (sin esa pieza) se usa el reconocimiento que el armazón le da a la página. */
   function empezarVoz() {
-    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     VOZ.on = true; pintarVoz();
-    if (SR) { try { var r = new SR(); r.lang = 'es-MX'; r.continuous = true; r.interimResults = false; r.onresult = function (e) { var x = e.results[e.results.length - 1]; if (x && x[0]) comando(x[0].transcript); }; r.onerror = function (e) { if (e && /not-allowed|service-not-allowed/.test(e.error)) { pararVoz(); aviso('Sin permiso del micrófono para la voz'); } }; r.onend = function () { if (VOZ.on) setTimeout(function () { try { r.start(); } catch (e) {} }, 250); }; r.start(); VOZ.sr = r; decir('Te escucho: di <b>graba</b>, <b>para</b>, <b>más rápido</b>, <b>otro instrumento</b> o <b>Alma sigue</b>.'); return; } catch (e) {} }
-    if (vozNativa()) { decir('Te escucho por la app: di <b>graba</b>, <b>para</b>, <b>más rápido</b>…'); escucharNativo(); return; }
-    pararVoz(); aviso('Aquí todavía no puedo oír comandos (el micrófono de la app lo está arreglando otro trabajo)', 4000);
+    var listo = function () { decir('Te escucho: di <b>graba</b>, <b>para</b>, <b>más rápido</b>, <b>otro instrumento</b> o <b>Alma sigue</b>.'); };
+    if (window.SAMicrofono && SAMicrofono.oir) {
+      VOZ.h = SAMicrofono.oir({ lang: 'es-MX', continuo: true, segundos: 8, alEmpezar: listo,
+        alOir: function (t, fin) { if (fin && VOZ.on) comando(t); },
+        alTerminar: function (err) { var seguia = VOZ.on; VOZ.h = null; if (seguia) { pararVoz(); if (err) aviso(/not-allowed/.test(err) ? 'Sin permiso del micrófono para la voz' : 'La voz se detuvo; toca Voz otra vez', 3500); } } });
+      return;
+    }
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SR) { try { var r = new SR(); r.lang = 'es-MX'; r.continuous = true; r.interimResults = false; r.onresult = function (e) { var x = e.results[e.results.length - 1]; if (x && x[0]) comando(x[0].transcript); }; r.onerror = function (e) { if (e && /not-allowed|service-not-allowed/.test(e.error)) { pararVoz(); aviso('Sin permiso del micrófono para la voz'); } }; r.onend = function () { if (VOZ.on) setTimeout(function () { try { r.start(); } catch (e) {} }, 250); }; r.start(); VOZ.sr = r; listo(); return; } catch (e) {} }
+    pararVoz(); aviso('Aquí todavía no puedo oír comandos de voz', 3500);
   }
-  function pararVoz() { VOZ.on = false; if (VOZ.sr) { try { VOZ.sr.onend = null; VOZ.sr.stop(); } catch (e) {} VOZ.sr = null; } pintarVoz(); }
+  function pararVoz() { VOZ.on = false; if (VOZ.h) { var h = VOZ.h; VOZ.h = null; try { h.parar(); } catch (e) {} } if (VOZ.sr) { try { VOZ.sr.onend = null; VOZ.sr.stop(); } catch (e) {} VOZ.sr = null; } pintarVoz(); }
   function pintarVoz() { $('voz').setAttribute('aria-pressed', String(VOZ.on)); $('voz-led').classList.toggle('on', VOZ.on); }
   $('voz').addEventListener('click', function () { audio(); if (VOZ.on) pararVoz(); else empezarVoz(); });
 

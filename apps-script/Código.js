@@ -1788,7 +1788,8 @@ function conocimiento_(propiedad) {
     .filter(r => !/^parqueo/i.test(s_(r.tema).trim()))   // el parqueo ya viene resuelto en la ficha
     .filter(r => aplicaA_(r.aplica_a, propiedad))
     .map(r => '## ' + s_(r.tema).trim() + '\n' + s_(r.contenido).trim()).join('\n\n').slice(0, 8000)
-    + (function () { try { const m = memoriaTexto_(propiedad); return m ? '\n\n' + m : ''; } catch (e) { return ''; } })();
+    + (function () { try { const m = memoriaTexto_(propiedad); return m ? '\n\n' + m : ''; } catch (e) { return ''; } })()
+    + (function () { try { const a = typeof amenBloque_ === 'function' ? amenBloque_(propiedad) : ''; return a ? '\n\n' + a : ''; } catch (e) { return ''; } })();   // piscina cerrada, elevador en mantenimiento… (amenidades.js)
 }
 
 function buscarReserva_(codigo) {
@@ -3882,6 +3883,7 @@ function hubApi_(body) {
       case 'vivoPublicar': return json_(vivoPublicarApi_(ses, body));                     // modo compañero: el dispositivo de la llamada publica estado y subtítulos (vivo.js, #607)
       case 'vivoLeer': return json_(vivoLeerApi_(ses, body));                             // modo compañero: el otro dispositivo lee lo que pasa en la llamada (vivo.js)
       case 'vivoTelefono': return json_(vivoTelefonoApi_(ses, body));                     // una voz a la vez: el iPhone avisa que está activo (vivo.js)
+      case 'temporizador': return json_(tempoApi_(ses, body));                              // Temporizadores con Alma: ver · poner · cancelar (temporizador.js)
       case 'vivoColgar': return json_(vivoColgarApi_(ses, body));                         // modo compañero: «Terminar» en el compañero cuelga la llamada del otro dispositivo { conv } (vivo.js)
       case 'vozPantalla': return json_(vozPantallaApi_(ses, body));                       // app de iPhone: ¿Juan ve la pantalla? { conv_id, visible } (tarjeta.js)
       case 'setPrompt': return json_(hubSetPrompt_(body.clave, body.prompt, body.nota, body.meta));
@@ -6372,6 +6374,11 @@ function dsBotApi_(body) {
       case 'qa_retenidos': { const shL = hoja_(CFG.TAB_LOG), nL = shL.getLastRow(), cab = LOG_HEADERS; const iA = cab.indexOf('accion'), iN = cab.indexOf('nivel'), iF = cab.indexOf('fecha'), iP = cab.indexOf('propiedad'); return json_({ ok: true, filas: nL < 2 ? [] : shL.getRange(Math.max(2, nL - 400), 1, Math.min(401, nL - 1), cab.length).getValues().filter(v => /RETENIDO|QA/.test(String(v[iA]))).slice(-15).map(v => ({ fecha: v[iF], propiedad: v[iP], nivel: v[iN], accion: String(v[iA]).slice(0, 300) })) }); }   // diagnóstico del control de calidad (sin textos de huéspedes)
       case 'voz_unir_pruebas': return json_(vozUnirPruebas_());   // una vez: las llamadas de prueba sin número pasan a la conversación del admin principal
       case 'mejora_reemplazar': return json_(mejoraReemplazar_(String(body.buscar || ''), String(body.nuevo || '')));
+      case 'promesas_ver': return json_(promesasVer_(body));   // conteo de promesas por estado y tipo; con conv, sus filas (promesadueno.js)
+      case 'promesas_escalar': return json_(Object.assign({ ok: true }, promesasEscalar_({ forzar: true }) || {}));   // la pasada que sube las vencidas a Juan y gestiona (promesadueno.js)
+      case 'presupuesto_ver': return json_(presupuestoVer_());   // límites y usos del presupuesto de Alma (presupuestoalma.js)
+      case 'amenidades_ver': return json_(amenVer_(String(body.edificio || '')));   // cierres de amenidades de un edificio (amenidades.js)
+      case 'amenidad_poner': return json_(amenPoner_({ edificio: body.edificio, amenidad: body.amenidad, estado: body.estado, desde: body.desde, hasta: body.hasta, fuente: body.fuente, nota: body.nota, quien: 'robot' }));
       case 'promesas_limpiar': return json_(promesasLimpiar_({ simular: body.simular !== false, hasta: Date.now() + 240000 }));   // { simular: true|false } → cuántas promesas vivas por clase, antes y después, y por qué motivo se cierran (sin textos ni nombres; promesas.js)
       case 'early_estado': { const shE = hojaEarly_(), nE = shE.getLastRow(); return json_({ ok: true, filas: nE < 2 ? [] : shE.getRange(Math.max(2, nE - 14), 1, Math.min(15, nE - 1), EARLY_CAB_.length).getValues().map(v => ({ propiedad: v[5], checkin: v[6], estado: v[10], resultado: v[11] })) }); }
       case 'contacto_cancelar': return json_(contactoCancelar_(String(body.tel || '')));
@@ -6398,6 +6405,7 @@ function dsBotApi_(body) {
       case 'prueba_ver': return json_(pruebaVerRobot_(body));   // Pruebas guiadas: el registro de la prueba (pasos, respuestas y trazas de su ventana) { id?, proyecto?, n?, registro? } (pruebaguiada.js)
       case 'prueba_visual_subir': return json_(pvSubirRobot_(body));   // { nombre, html } → { id } para el campo «visual» de un paso del guion; con { muestra, mime, base64 }, la Muestra (foto o video) de una prueba ya en la app; queda privada en Drive (pruebavisual.js)
       case 'pruebas_archivar': return json_(pruebasArchivar_(body.ids, body.volver === true));   // limpieza: sale de Pruebas sin borrarse; vuelve sola si cambia (pruebahistorial.js)
+      case 'pruebas_para_juan': return json_(pruebasParaJuan_());   // SOLO de aquí salen los enlaces a Juan: las que de verdad lo esperan, con su enlace directo (alma/prueba.html); quita las que ya contestó o abrió (pruebahistorial.js)
       case 'pruebas_lista': return json_(pruebasListaRobot_());   // Alma › Pruebas: todas (registro y prototipos solos) con su archivo y las notas de los prototipos solos (pruebahistorial.js)
       case 'prueba_visual_leer': return json_(pvLeerRobot_(body));   // { id } → { html } de una prueba visual de la carpeta (para revisar que se ve en el armazón)
       case 'prueba_simular': return json_(pruebaSimularRobot_(body));   // una prueba guiada de punta a punta, sin mandar nada a Claudio (seco) y cerrada al final (pruebaguiada.js)

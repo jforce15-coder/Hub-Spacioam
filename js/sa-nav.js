@@ -6627,9 +6627,10 @@
   function rocaTjEstado(c, ahora) {
     var T = ROCA.halo.temporizador;
     if (!c || !c.activa) return { tipo: "", p: 0, s: 0, colores: null, clase: "", texto: "" };
-    var total = Math.max(60, (+c.minutos || 0) * 60), s = typeof c.fin === "number" ? Math.max(0, c.fin - ahora) : typeof c.restante === "number" ? Math.max(0, c.restante) : total;
+    /* total_s: un Temporizador con Alma (AlmaTemporizador, abajo) dice su largo exacto, también de menos de un minuto */
+    var total = +c.total_s > 0 ? +c.total_s : Math.max(60, (+c.minutos || 0) * 60), s = typeof c.fin === "number" ? Math.max(0, c.fin - ahora) : typeof c.restante === "number" ? Math.max(0, c.restante) : total;
     var f = c.fase;
-    if (f === "termino") return { tipo: "lleno", p: 1, s: 0, colores: T.fin, clase: c.alarma === false ? "" : "fin", texto: "¡lista!" };
+    if (f === "termino") return { tipo: "lleno", p: 1, s: 0, colores: T.fin, clase: c.alarma === false ? "" : "fin", texto: c.fin_texto || "¡lista!" };
     if (f === "calentando" || f === "agua_lista") {
       var ob = +c.objetivo || 0, ag = typeof c.agua === "number" ? c.agua : 20, p = f === "agua_lista" || !ob ? 1 : Math.max(0, Math.min(1, (ag - 20) / Math.max(1, ob - 20)));
       return { tipo: "marea", p: p, s: s, colores: T.agua.colores, clase: "", texto: f === "agua_lista" ? "agua lista" : Math.round(ag) + " °C" };
@@ -8470,6 +8471,105 @@
   w.SAEncabezado = { esconder: function (el) { var c = el && el.nodeType === 1 ? (el.matches("header,[data-sa-encabezado]") ? el : encabezado(el)) : null; if (c) esconder(c); return !!c; }, mostrar: function () { mostrar(); }, abierto: function () { return !E.cab; } };
 })(window, document);
 
+/* Los Temporizadores con Alma (Juan, 12-dic-2026: «Me gustaría poder pedirle temporizadores a Alma… si se lo pido en casa,
+   el temporizador debería sonar en las bocinas… cuando estoy afuera… solamente en el celular. Usemos el mismo estilo de
+   temporizador que estamos haciendo para cocina»; apps-script/temporizador.js, specs/2026-12-12-temporizadores).
+   La lista vive en el Hub; en la app la cuida Temporizadores.swift (la notificación, la bocina) y avisa a cualquier página
+   con AlmaTemporizador.evento({ lista, sonando }). Aquí, una sola cosa: el halo. Es el MISMO Halo temporizador de la Cocina
+   (SANav.rocaTemporizador, ninguna copia) con el que termina primero; si el Joule cocina, gana la cocción (coccionJoule).
+   Al terminar, el arco se cierra y late en coral con «¡listo!» mientras suena (40 s, lo que dura la alarma).
+   Fuera de la app (la computadora): la lista se pide al Hub al abrir, al volver a la página y cuando el chat pone o quita
+   uno (el evento «alma-temporizador-cambio» de js/sa-chat.js); al terminar, con la página a la vista, suena aquí.
+   La voz de las web apps lo pide con herramienta(p) (js/alma-voz.js). Liviana: un reloj de 1 s solo mientras cuenta y se ve.
+   #temporizador-demo en cualquier página: uno de 20 s para mirarlo, sin el Hub. */
+(function temporizadorAlma(w, d) {
+  "use strict";
+  var app = w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma;
+  var demo = /temporizador-demo/.test(String(w.location && w.location.hash || ""));
+  var SUENA_S = 40, ALARMA = "https://hub.spacioam.com/assets/alma/sonidos/temporizador-fin.mp3";
+  var L = [], sonando = {}, tic = 0, pedido = 0, sonados = {};
+  function ahora() { return Date.now(); }
+  function cuenta(t) { return { id: String(t.id || ""), nombre: String(t.nombre || ""), fin: +t.fin || 0, seg: +t.seg || 0, suena: String(t.suena || ""), dueno: String(t.dueno || "") }; }
+  /* El que manda en el halo: el primero que suena o, si ninguno, el que termina primero. */
+  function primero() {
+    var n = ahora(), vivos = L.filter(function (t) { return t.fin > n - SUENA_S * 1000; });
+    var s = vivos.filter(function (t) { return sonando[t.id] || (t.fin <= n && t.fin > n - SUENA_S * 1000); })[0];
+    return s || vivos.filter(function (t) { return t.fin > n; })[0] || null;
+  }
+  /* La «cocción» que entiende el halo (rocaTjEstado): cocinando con su fin y su largo exacto, o terminó y late. */
+  function halo() {
+    var t = primero(); if (!t) return null;
+    if (t.fin <= ahora()) return { activa: true, fase: "termino", alarma: true, fin_texto: "¡listo!" };
+    return { activa: true, fase: "cocinando", fin: t.fin / 1000, total_s: t.seg, minutos: t.seg / 60 };
+  }
+  function cocinando() { try { var c = w.AlmaCoccion && w.AlmaCoccion.estado(); return !!(c && c.activa); } catch (x) { return false; } }
+  function pintar() {
+    if (cocinando()) return;   // la cocción del Joule tiene el halo (coccionJoule)
+    try { if (w.SANav && w.SANav.rocaTemporizador) w.SANav.rocaTemporizador(null, halo()); } catch (x) {}
+    try { w.dispatchEvent(new CustomEvent("alma-temporizador", { detail: { lista: L.slice(), primero: primero() } })); } catch (x) {}
+    if (!app) sonarAqui();
+  }
+  /* Sin la app, con la página a la vista: la alarma suena aquí una vez por temporizador. */
+  function sonarAqui() {
+    var n = ahora();
+    L.forEach(function (t) {
+      if (t.fin > n || t.fin < n - 5000 || sonados[t.id] || d.visibilityState === "hidden") return;
+      sonados[t.id] = 1;
+      try { var a = new Audio(ALARMA); a.volume = 0.9; var p = a.play(); if (p && p.catch) p.catch(function () {}); } catch (x) {}
+    });
+  }
+  function seguir() {
+    var hay = !!primero() && d.visibilityState !== "hidden";
+    if (hay && !tic) tic = setInterval(function () { pintar(); if (!primero() || d.visibilityState === "hidden") { clearInterval(tic); tic = 0; pintar(); } }, 1000);
+    else if (!hay && tic) { clearInterval(tic); tic = 0; }
+  }
+  /* Lo que cuenta la app (Temporizadores.swift) o lo que contestó el Hub: la lista entera. */
+  function evento(e) {
+    if (!e || typeof e !== "object") return;
+    L = (Array.isArray(e.lista) ? e.lista : []).map(cuenta).filter(function (t) { return t.id && t.fin; }).sort(function (a, b) { return a.fin - b.fin; });
+    sonando = {}; (Array.isArray(e.sonando) ? e.sonando : []).forEach(function (id) { sonando[String(id)] = 1; });
+    pintar(); seguir();
+  }
+  /* El Hub con la sesión de la página (como el Modo instrucción de alma/inicio.html), sin tocar alma-client.js. */
+  function hub(extra) {
+    var dd = w.ALMA && w.ALMA.destino ? w.ALMA.destino() : null;
+    if (!dd || !dd.url || !w.fetch) return Promise.resolve({ ok: false, error: "no_url" });
+    var ses = null; try { ses = w.SAAuth && w.SAAuth.session ? w.SAAuth.session() : null; } catch (x) {}
+    return fetch(dd.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store",
+      body: JSON.stringify(Object.assign({ hub: 1, action: "temporizador", token: dd.token, session: ses }, extra || {})) })
+      .then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: "red" }; });
+  }
+  /* Pedir la lista otra vez: a la app (que además toma los que se pidieron por chat en esta página) o al Hub. */
+  function refrescar(reclamar) {
+    if (demo) return;
+    if (app) { try { app.postMessage({ accion: "temporizador", que: "sincronizar", reclamar: !!reclamar }); } catch (x) {} return; }
+    var yo = ++pedido;
+    hub({ accion: "ver" }).then(function (r) { if (yo === pedido && r && r.ok) evento({ lista: r.lista }); });
+  }
+  /* La voz de las web apps (js/alma-voz.js): pone, mira o quita en el Hub y contesta la frase que dice Alma. Aquí no hay
+     bocinas ni notificaciones: suena en esta página si sigue abierta (y en el iPhone, que lo toma en su próxima vuelta). */
+  function texto(s) { s = Math.max(0, Math.round(s)); if (s < 60) return s + " s"; var m = Math.ceil(s / 60), h = Math.floor(m / 60), r = m % 60; return h ? h + " h" + (r ? " " + r + " min" : "") : m + " min"; }
+  function herramienta(p) {
+    p = p || {};
+    var acc = String(p.accion || "ver");
+    return hub({ accion: acc === "poner" || acc === "cancelar" ? acc : "ver", segundos: +p.segundos || 0, nombre: p.nombre || "", cual: p.cual || "" }).then(function (r) {
+      if (!r || !r.ok) return "No pude " + (acc === "poner" ? "poner" : acc === "cancelar" ? "quitar" : "ver") + " el temporizador" + (r && r.error && r.error !== "red" && r.error !== "no_url" && r.error !== "session" ? ": " + r.error : " ahora") + ". Díselo en una frase.";
+      evento({ lista: r.lista });
+      var n = ahora();
+      if (acc === "poner" && r.t) return "Listo: temporizador de " + texto(r.t.seg) + (r.t.nombre ? " para " + r.t.nombre : "") + ". Desde aquí suena en esta página y en tu iPhone.";
+      if (acc === "cancelar") return r.quitados && r.quitados.length ? "Quitado: " + r.quitados.map(function (t) { return t.nombre || texto(t.seg); }).join(", ") + "." : "No encontré cuál quitar: pregúntale cuál.";
+      var v = (r.lista || []).filter(function (t) { return t.fin > n; });
+      return v.length ? v.map(function (t) { return (t.nombre || "Temporizador de " + texto(t.seg)) + ": faltan " + texto((t.fin - n) / 1000); }).join(". ") + "." : "No hay temporizadores corriendo.";
+    });
+  }
+  function parar() { if (app) { try { app.postMessage({ accion: "temporizador", que: "parar" }); } catch (x) {} } sonando = {}; pintar(); }
+  w.AlmaTemporizador = { evento: evento, halo: halo, lista: function () { return L.slice(); }, refrescar: refrescar, herramienta: herramienta, parar: parar, _primero: primero };
+  if (w.addEventListener) w.addEventListener("alma-temporizador-cambio", function () { refrescar(true); });
+  if (d.addEventListener) d.addEventListener("visibilitychange", function () { if (d.visibilityState === "visible") refrescar(false); seguir(); });
+  if (demo) setTimeout(function () { var n = ahora(); evento({ lista: [{ id: "demo", nombre: "Pasta", seg: 20, fin: n + 20000 }] }); }, 900);
+  else setTimeout(function () { refrescar(false); }, app ? 1200 : 2500);   // la roca y la sesión pueden armarse después
+})(window, document);
+
 /* ── Versión nueva sin cerrar la app (Juan, 4-dic-2026: «estoy viendo una versión anterior de Pendientes, notificaciones
    y pruebas») ── La app de Alma deja la página abierta por días: tirar hacia abajo solo refresca los datos y la página
    se recargaba solo si iOS la cerraba, así que Pendientes, los avisos y Pruebas seguían con el código del día en que se
@@ -8551,8 +8651,10 @@
    Adopta los botones que ya existen (no los copia): conservan su id, sus datos y lo que hacen al tocarlos; SAMenu solo los
    acomoda y mueve la píldora. Liviano: un solo bucle por menú, que se apaga quieto; si no caben, la fila se desliza (sin
    elegir al deslizar). Con «reducir movimiento», todo en su lugar sin resortes.
-   SAMenu.crear(marco, { botones, eje: "x"|"y", invertido, escala, sel, vidrio, nv }) → { elegir(i|el, {animar, aviso}),
-   sel(), medir(), eje(e, invertido), escala(k), estado() }. Lo revisa .github/menu-unico.js. */
+   Estirada (Juan, 12-dic-2026, banco de Ajustes): en la columna, con estira: "der" (o "izq" si el menú va a la derecha), la
+   elegida no pone su nombre debajo del icono: el botón se estira hacia ese lado y muestra el nombre, como en la fila.
+   SAMenu.crear(marco, { botones, eje: "x"|"y", invertido, estira, escala, sel, vidrio, nv }) → { elegir(i|el, {animar, aviso}),
+   sel(), medir(), eje(e, invertido, estira), escala(k), estado() }. Lo revisa .github/menu-unico.js. */
 (function (w, d) {
   if (w.SAMenu) return;
   var RM = !!(w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches);
@@ -8606,7 +8708,7 @@
 
   function crear(marco, o) {
     o = o || {}; hoja();
-    var M = { marco: marco, eje: o.eje === "y" ? "y" : "x", inv: !!o.invertido, k: +o.escala || 1, bs: [], sel: 0, w: [], vw: [], lab: [], lsc: [], vlsc: [], raf: 0, tPrev: 0, quieto: true,
+    var M = { marco: marco, eje: o.eje === "y" ? "y" : "x", inv: !!o.invertido, est: o.estira === "izq" ? "izq" : o.estira ? "der" : "", k: +o.escala || 1, bs: [], sel: 0, w: [], vw: [], lab: [], lsc: [], vlsc: [], raf: 0, tPrev: 0, quieto: true,
       I: { a: 0, b: 0, va: 0, vb: 0, n: 0, sq: 0, vsq: 0, op: 1, ef: "desliza", t: 1, c0: 0, w0: 0, n0: 0, dir: 1, aterriza: true, fant: null }, dedo: null, largo: 0, g: null, alSoltar: o.alSoltar || null };
     marco.classList.add("sa-menu"); if (o.vidrio) marco.classList.add("sa-menu-vidrio"); marco.setAttribute("role", "tablist"); marco.setAttribute("data-eje", M.eje);
     var pil = d.createElement("i"), fant = d.createElement("i"); pil.className = "sa-menu-pil"; fant.className = "sa-menu-fant"; pil.setAttribute("aria-hidden", "true"); fant.setAttribute("aria-hidden", "true");
@@ -8621,9 +8723,10 @@
     function vis() { var L = []; M.bs.forEach(function (b, i) { if (!b.hidden) L.push(i); }); return L; }
     /* La geometría: el largo de cada opción (la elegida con su nombre) y la ranura de las demás */
     function geo() {
-      var k = M.k, V = vis(), vert = M.eje === "y", g = { vert: vert, V: V, k: k };
+      var k = M.k, V = vis(), vert = M.eje === "y", g = { vert: vert, V: V, k: k, est: vert ? M.est : "" };
       g.ranura = MED.ranura * k; g.hueco = MED.hueco * k; g.pad = MED.pad * k; g.ico = MED.ico * k; g.cross = (vert ? MED.grueso - 10 : MED.pil) * k; g.grueso = MED.grueso * k;
-      g.pl = M.bs.map(function (b) { return vert ? MED.pil_v * k : (MED.ico_x + MED.ico + MED.letra_x + MED.fin_x) * k + anchoTexto(nombreDe(b), MED.letra * k); });
+      g.ancho = M.bs.map(function (b) { return (MED.ico_x + MED.ico + MED.letra_x + MED.fin_x) * k + anchoTexto(nombreDe(b), MED.letra * k); });   // la elegida en la fila (o estirada)
+      g.pl = M.bs.map(function (b, i) { return vert ? (g.est ? MED.pil : MED.pil_v) * k : g.ancho[i]; });
       return g;
     }
     function objetivo(g, sel) {
@@ -8724,14 +8827,24 @@
       if (g.vert) { cy = M.inv ? M.largo - c : c; cx = g.grueso / 2 + (nOff || 0); return { x: cx - th / 2, y: cy - L / 2, w: th, h: L }; }
       cx = c; cy = g.grueso / 2 - (nOff || 0); return { x: cx - L / 2, y: cy - th / 2, w: L, h: th };
     }
+    /* Estirada: la caja de la columna crece de lado (hacia la derecha, o hacia la izquierda con "izq") hasta W */
+    function estirar(r, W) { W = Math.max(r.w, W); if (M.g.est === "izq") r.x += r.w - W; r.w = W; return r; }
+    function anchoEst(i, th) { var g = M.g; return (g.cross + (g.ancho[i] - g.cross) * cl(M.lab[i])) * (th ? th / g.cross : 1); }
     function poner(el, r, extra) {
       el.style.width = r.w.toFixed(2) + "px"; el.style.height = r.h.toFixed(2) + "px";
       el.style.transform = "translate(" + r.x.toFixed(2) + "px," + r.y.toFixed(2) + "px)" + (extra || "");
     }
-    function interior(b, i, kSel, lab, ls) {
+    function interior(b, i, kSel, lab, ls, W) {
       var g = M.g, k = g.k, ic = g.ico, svg = b.querySelector("svg"), sp = b.querySelector(".sa-menu-nom"), len = M.w[i];
       if (svg) { svg.style.width = svg.style.height = ic.toFixed(1) + "px"; }
-      if (g.vert) {
+      if (g.est) {
+        /* el icono se queda en su lugar; el nombre sale a su lado, hacia donde se estira el botón */
+        var izq = g.est === "izq", ix = (izq ? W - g.cross : 0) + (g.cross - ic) / 2, tw = Math.max(0, g.ancho[i] - (MED.ico_x + MED.ico + MED.letra_x + MED.fin_x) * k), iy = (len - ic) / 2;
+        if (svg) svg.style.transform = "translate(" + ix.toFixed(1) + "px," + iy.toFixed(1) + "px)";
+        if (sp) { sp.style.fontSize = (MED.letra * k).toFixed(2) + "px"; sp.style.width = (tw + 2).toFixed(1) + "px"; sp.style.textAlign = izq ? "right" : "";
+          sp.style.transformOrigin = izq ? "100% 50%" : "0 50%";
+          sp.style.transform = "translate(" + (izq ? ix - MED.letra_x * k - tw - 2 : ix + ic + MED.letra_x * k).toFixed(1) + "px," + ((len - MED.letra * k) / 2).toFixed(1) + "px) scale(" + ls.toFixed(3) + ")"; }
+      } else if (g.vert) {
         var ty = lerp((g.ranura - ic) / 2, 8 * k, kSel);
         if (svg) svg.style.transform = "translate(" + ((g.cross - ic) / 2).toFixed(1) + "px," + ty.toFixed(1) + "px)";
         if (sp) { sp.style.fontSize = (MED.letra_v * k).toFixed(2) + "px"; sp.style.width = g.cross.toFixed(1) + "px"; sp.style.textAlign = "center";
@@ -8749,8 +8862,9 @@
       var sel = M.sel, I = M.I, u = g.pad, i;
       for (i = 0; i < M.bs.length; i++) {
         var b = M.bs[i]; if (b.hidden) continue;
-        poner(b, caja(u, u + M.w[i], g.cross));
-        interior(b, i, cl((M.w[i] - g.ranura) / Math.max(1, g.pl[i] - g.ranura)), M.lab[i], M.lsc[i]);
+        var rb = caja(u, u + M.w[i], g.cross); if (g.est) estirar(rb, anchoEst(i));
+        poner(b, rb);
+        interior(b, i, cl((M.w[i] - g.ranura) / Math.max(1, g.pl[i] - g.ranura)), M.lab[i], M.lsc[i], rb.w);
         u += M.w[i] + g.hueco;
       }
       var thin = 1, ancho = Math.max(1, I.b - I.a);
@@ -8760,7 +8874,8 @@
       /* nunca se sale del menú: contra la orilla se aplasta (como la gelatina contra la pared) */
       var lo = g.pad / 2, hi = M.largo - g.pad / 2, pa2 = Math.max(lo, pa), pb2 = Math.min(hi, pb);
       if (pb2 - pa2 < L - .5) th *= 1 + .35 * (L - (pb2 - pa2)) / Math.max(1, L);
-      poner(pil, caja(pa2, Math.max(pa2 + 4, pb2), Math.min(th, g.grueso - 4), I.n)); pil.style.opacity = I.op < .999 ? I.op.toFixed(3) : "";
+      var rp = caja(pa2, Math.max(pa2 + 4, pb2), Math.min(th, g.grueso - 4), I.n); if (g.est) estirar(rp, anchoEst(sel, rp.w));
+      poner(pil, rp); pil.style.opacity = I.op < .999 ? I.op.toFixed(3) : "";
       if (I.fant) {
         var q = sm(I.fant.t / (EF.rellena.vacia_ms / 1000)), fc = (I.fant.a + I.fant.b) / 2, fw = (I.fant.b - I.fant.a) * (1 - q);
         poner(fant, caja(fc - fw / 2, fc + fw / 2, g.cross * (1 - .5 * q))); fant.style.opacity = ((1 - q) * I.fant.op).toFixed(3);
@@ -8806,10 +8921,10 @@
       elegir: function (i, op) { if (typeof i === "string") { for (var k = 0; k < M.bs.length; k++) if (M.bs[k].getAttribute("data-k") === i || M.bs[k].id === i) { i = k; break; } } elegir(i, op); return api; },
       sel: function () { return M.bs[M.sel] || null; },
       medir: function () { medir(); return api; },
-      eje: function (e, inv) { M.eje = e === "y" ? "y" : "x"; M.inv = !!inv; marco.style.width = marco.style.height = ""; medir(); return api; },
+      eje: function (e, inv, est) { M.eje = e === "y" ? "y" : "x"; M.inv = !!inv; if (est !== undefined) M.est = est === "izq" ? "izq" : est ? "der" : ""; marco.style.width = marco.style.height = ""; medir(); return api; },
       escala: function (k) { M.k = +k || 1; medir(); return api; },
       botones: function () { return M.bs.slice(); },
-      estado: function () { return { sel: M.sel, eje: M.eje, inv: M.inv, ef: M.I.ef, quieto: M.quieto && !M.raf, larga: marco.classList.contains("sa-menu-larga"), largo: Math.round(M.largo) }; }
+      estado: function () { return { sel: M.sel, eje: M.eje, inv: M.inv, estira: M.est, ef: M.I.ef, quieto: M.quieto && !M.raf, larga: marco.classList.contains("sa-menu-larga"), largo: Math.round(M.largo) }; }
     };
     marco.__saMenu = api;
     medir();
@@ -8833,7 +8948,8 @@
   var demo = /coccion-demo/.test(String(w.location && w.location.hash || ""));
   if (!app && !demo) return;
   var E = null, reloj = 0, tic = 0;
-  function halo() { try { if (w.SANav && w.SANav.rocaTemporizador) w.SANav.rocaTemporizador(null, E); } catch (x) {} }
+  /* Sin cocción, el halo es de los Temporizadores con Alma (AlmaTemporizador, abajo): la cocción gana, nunca dos halos. */
+  function halo() { try { var c = E && E.activa ? E : (w.AlmaTemporizador && w.AlmaTemporizador.halo()) || E; if (w.SANav && w.SANav.rocaTemporizador) w.SANav.rocaTemporizador(null, c); } catch (x) {} }
   function contando() { return !!(E && E.activa && (E.fase === "cocinando" || E.fase === "sin_senal") && d.visibilityState !== "hidden"); }
   function tiempo(s) {
     var m = Math.max(1, Math.ceil(s / 60)), h = Math.floor(m / 60), r = m % 60;
@@ -8898,3 +9014,4 @@
   d.addEventListener("visibilitychange", function () { if (d.visibilityState === "visible") { pedir(); halo(); } seguir(); });
   setTimeout(function () { pintar(); halo(); }, 1500);   // la Tarjeta de la hora y la roca pueden armarse después
 })(window, document);
+

@@ -88,3 +88,6 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 044 | [El tecleo de la voz local solo suena cuando trabaja](044-tecleo-solo-trabajando.md) | vigente |
 | 045 | [Si Hola no tiene el registro, Alma nunca le confirma al huésped que está listo](045-registro-dicho-no-se-confirma.md) | vigente |
 | 047 | [El menú sale de una sola tabla: la misma píldora en el inicio y en el Tablero, y su orden por aparato](047-menu-una-tabla.md) | vigente |
+| 048 | [Alma es el primer ícono de todo menú de navegación](048-alma-primero-en-el-menu.md) | vigente |
+| 049 | [Lo que Juan pide a Los 4 Fantásticos es pedido directo: el cupo de Google solo los pausa en crítico](049-los-cuatro-pedido-directo.md) | vigente |
+| 050 | [Toda promesa al huésped tiene dueño y plazo; si vence, sube a Juan y Alma la resuelve con las reglas](050-promesas-con-dueno.md) | vigente |

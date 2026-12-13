@@ -400,7 +400,9 @@
         nivel_weebo: function (p) { try { if (w.SANav && w.SANav.rocaEnergia) w.SANav.rocaEnergia(p && p.nivel); } catch (e) {} },   // el medidor (#410) es de la app de iPhone; aquí solo la energía de la roca (Hub #1209); no espera respuesta
         mostrar_gif: function (p) { if (bvActivo()) { try { w.dispatchEvent(new CustomEvent("sa-voz-gif", { detail: { idea: p && p.idea } })); } catch (e) {} } },   // el GIF de la broma: en el Bento vivo de la computadora (js/alma-gif.js); en otra página, nada
         // las tarjetas de clubes viven solo en el iPhone (voz.js, vozMostrarTarjetaClub_): aquí no hay ninguna
-        mostrar_tarjeta_club: function () { return "Las tarjetas de clubes se guardan y se muestran solo en la app de Alma del iPhone: aquí no se pueden poner en pantalla. Díselo en una frase."; } };
+        mostrar_tarjeta_club: function () { return "Las tarjetas de clubes se guardan y se muestran solo en la app de Alma del iPhone: aquí no se pueden poner en pantalla. Díselo en una frase."; },
+        // Temporizadores con Alma (voz.js, vozTemporizador_): aquí los pone en el Hub AlmaTemporizador (js/sa-nav.js); la app los atiende sola
+        temporizador: function (p) { return w.AlmaTemporizador ? w.AlmaTemporizador.herramienta(p) : "Aquí no puedo poner temporizadores: pídemelo en la app de Alma. Díselo en una frase."; } };
       if (o.herramientas) for (var k in o.herramientas) ht[k] = o.herramientas[k];
       /* Hablar con Claudio: solo el proveedor del Hub (ALMA.vozClaudio) sabe abrirlo; las demás apps no lo ofrecen. */
       if (puedeClaudio()) {

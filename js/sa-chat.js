@@ -639,6 +639,8 @@
           var a = { de: "alma", texto: r.alma.texto, ts: r.alma.ts || Date.now(), id: r.alma.id, esfera: r.alma.esfera || "", subcategoria: r.alma.subcategoria || "", tema_nombre: r.alma.tema_nombre || "", acciones: r.alma.acciones || [], ui: r.alma.ui || null };
           if (S.conteo) { var z = esfera(a.esfera), k = z ? z.n : "Propósito"; S.conteo[k] = (Number(S.conteo[k]) || 0) + (m ? 2 : 1); }
           agregar(a, true); contar();
+          /* Temporizadores con Alma (js/sa-nav.js, AlmaTemporizador): si el chat puso o quitó uno, el halo y la app lo saben ya. */
+          if (a.acciones.some(function (x) { return x && x.tipo === "temporizador"; }) && raiz.dispatchEvent) { try { raiz.dispatchEvent(new CustomEvent("alma-temporizador-cambio")); } catch (x) {} }
           if (r.sugerida && !esperando && !r.seguira) sugPoner(r.sugerida);   // la Pregunta sugerida (solo internos: lo decide el Hub)
           if (r.seguira) vigilar();   // sigue en segundo plano: su respuesta se pinta aquí en cuanto esté
           return r;

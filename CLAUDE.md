@@ -49,6 +49,8 @@ Usa la plantilla: Resumen corto · **Evidencia antes y después** (capturas, sim
 Peligros al unir · Cómo probarlo (de 2 a 6 pasos numerados, cada uno con «Debería…»: es el guion de la **Prueba guiada**;
 hay un check). Lo que Juan tiene que probar se anota con `proyecto_upsert` en estado «por probar» con su `guion`, nunca como
 «espera a Juan» (el robot se niega). Los bots de prueba corren solos después de unir.
+**El enlace de una prueba para Juan sale solo de** `{"action":"pruebas_para_juan"}` (Juan, 12-dic-2026: nunca una que ya revisó); su forma es
+`https://hub.spacioam.com/alma/prueba.html?id=<id|pv:id>` (abre la prueba sola, sin el inicio).
 **Toda prueba se hace ahí mismo, en su banco de prueba** (#1213): parte de `docs/plantillas/banco-prueba.html` (escena arriba,
 opciones abajo; para la voz, de 3 a 4 conversaciones de ejemplo con Antes · Después), súbelo con el robot
 `{"action":"prueba_visual_subir","nombre":…,"html":…}` y pon el `id` en `guion.banco`. Antes de subirla, `node .github/prueba-liviana.js

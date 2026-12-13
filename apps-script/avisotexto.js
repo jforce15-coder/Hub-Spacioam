@@ -90,6 +90,10 @@ function avisoTexto_(tipo, d) {
     case 'promesa_vencida': out = { titulo: 'Promesa sin cumplir',
       texto: Number(d.n) > 1 ? 'Hay ' + d.n + ' cosas que le prometimos a huéspedes y nadie ha cumplido todavía.' : 'Le prometimos algo a un huésped y nadie lo ha cumplido todavía.',
       datos: [lin(Number(d.n) > 1 ? 'La más reciente' : 'Qué prometimos', d.que), Number(d.n) > 1 ? 'Promesas vencidas: ' + d.n : '', 'Qué falta: que el equipo lo cumpla'] }; break;
+    /* Una promesa con dueño que venció (promesadueno.js): una por conversación, con lo que preguntó y si hay respuesta lista. */
+    case 'promesa_sube': out = { titulo: 'Un huésped espera',
+      texto: 'Le dijimos a ' + avisoCorto_(d.huesped || 'un huésped', 22) + (d.propiedad ? ' de ' + avisoCorto_(d.propiedad, 24) : '') + ' que le escribíamos y nadie lo ha hecho.' + (d.propuesta ? ' Hay respuesta lista.' : ' Me falta un dato.'),
+      datos: [lin('Preguntó', d.pregunta), lin('Le prometimos', d.que), d.propuesta ? 'Qué falta: tu sí a la respuesta' : 'Qué falta: el dato que no tengo'] }; break;
     /* Vigilancias (vigilancias.js). */
     case 'vigilancia_paso': out = { titulo: 'Pasó lo que vigilaba',
       texto: 'Ya pasó lo que me pediste vigilar: ' + avisoCorto_(d.resumen, 70) + '.' + (d.avisar ? ' ' + avisoCorto_(d.avisar, 120) + (/[.!?]$/.test(avisoCorto_(d.avisar, 120)) ? '' : '.') : ''),

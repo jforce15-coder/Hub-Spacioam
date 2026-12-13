@@ -457,7 +457,8 @@
   #panel .aj-hoja.entra.izq { transform: translateX(-7%); }
   #panel .aj-hoja.sale { opacity: 0; pointer-events: none; }
   #panel .aj-hoja > img, #panel .aj-tapa > img, #panel .aj-tarj img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--x, 50%) var(--y, 50%); }
-  #panel .aj-hoja .velo, #panel .aj-tapa .velo { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(22,17,16,.3) 0, rgba(22,17,16,0) 20%, rgba(22,17,16,0) 36%, rgba(22,17,16,.5) 58%, rgba(22,17,16,.86) 100%); }
+  /* Su propia clase (aj-velo): con «velo» heredaba el opacity:0 del velo de las ventanas y la foto clara dejaba el texto sin leer (13-dic). */
+  #panel .aj-velo { position: absolute; pointer-events: none; inset: 0; background: linear-gradient(180deg, rgba(22,17,16,.3) 0, rgba(22,17,16,0) 20%, rgba(22,17,16,0) 36%, rgba(22,17,16,.5) 58%, rgba(22,17,16,.86) 100%); }
   #panel .aj-hoja .txt, #panel .aj-tapa .txt { position: absolute; left: 18px; right: 18px; bottom: 18px; text-align: left; text-shadow: 0 1px 14px rgba(22,17,16,.35); }
   #panel .aj-etiq { display: block; font: 600 10px Montserrat, system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #FFD3C5; }
   #panel .aj-hoja h3, #panel .aj-tapa h3 { margin: 7px 0 6px; font: 400 34px/1.02 Valky, Georgia, serif; letter-spacing: -.01em; color: #FFFDFB; }
@@ -3530,7 +3531,7 @@ window.SAPulso = {
     var D = AJN.disp, x = D.L[i], n = D.L.length; if (!x) return "";
     var pts = n > 1 ? '<div class="aj-puntos">' + D.L.map(function (y, j) { return '<button type="button" data-hoja="' + j + '" aria-label="' + ajEsc(y.n) + '"' + (j === i ? ' aria-current="true"' : "") + '><i></i></button>'; }).join("") + "</div>" : "";
     var bat = x.bat != null ? '<span class="aj-hbat' + (x.bat <= 20 ? " bajo" : "") + '" aria-label="Batería ' + x.bat + ' por ciento">' + ajAro(x.bat, 19) + "<b>" + x.bat + "<small>%</small></b></span>" : "";
-    return '<section class="aj-hoja" data-id="' + ajEsc(x.id) + '" aria-label="' + ajEsc(x.n) + '">' + ajFoto(x) + '<div class="velo"></div>' + pts + bat +
+    return '<section class="aj-hoja" data-id="' + ajEsc(x.id) + '" aria-label="' + ajEsc(x.n) + '">' + ajFoto(x) + '<div class="aj-velo"></div>' + pts + bat +
       '<div class="txt"><span class="aj-etiq">' + ajEsc(x.cat) + " · " + (i + 1) + " de " + n + "</span><h3>" + ajEsc(x.n) + '</h3><span class="est' + (x.con ? " con" : "") + '"><i></i>' + ajEsc(x.est) + "</span>" +
       (x.sub ? "<p>" + ajEsc(x.sub) + ".</p>" : "") + '<div class="aj-acc"><button type="button" class="uno" data-hacer="' + i + '">Configurar</button>' +
       (n > 1 ? '<button type="button" class="dos" data-todos="1">Ver todos</button>' : "") + "</div></div></section>";
@@ -3540,7 +3541,7 @@ window.SAPulso = {
     var D = AJN.disp, cats = [], por = {};
     D.L.forEach(function (x, j) { if (!por[x.cat]) { por[x.cat] = []; cats.push(x.cat); } por[x.cat].push(j); });
     var h = '<button type="button" class="aj-volver" data-uno="1"><span aria-hidden="true"></span>Uno por uno</button>' +
-      '<button type="button" class="aj-tapa" data-hoja="0">' + ajFoto(D.L[0]) + '<div class="velo"></div><div class="txt"><span class="aj-etiq">Dispositivos · ' + D.L.length + "</span><h3>Todo lo que tienes conectado</h3></div></button>";
+      '<button type="button" class="aj-tapa" data-hoja="0">' + ajFoto(D.L[0]) + '<div class="aj-velo"></div><div class="txt"><span class="aj-etiq">Dispositivos · ' + D.L.length + "</span><h3>Todo lo que tienes conectado</h3></div></button>";
     cats.forEach(function (c) {
       h += '<section class="aj-estante"><h4>' + ajEsc(c) + "<span>" + por[c].length + '</span></h4><div class="aj-fila-r">' + por[c].map(function (j) {
         var x = D.L[j];

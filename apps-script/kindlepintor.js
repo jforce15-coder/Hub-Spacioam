@@ -113,7 +113,7 @@ function kpRaya_(lz, xa, ya, xb, yb, g, color) {
 var kpGlifosMemo_ = {};
 /* «avance|M…L…Q…C…Z» → { a: avance, c: [[orden, números…], …] } (una vez por letra). */
 function kpGlifo_(fuente, ch) {
-  var f = KP_LETRAS_[fuente], k = fuente + '\u0000' + ch;
+  var f = kpLetras_()[fuente], k = fuente + '\u0000' + ch;
   if (kpGlifosMemo_[k]) return kpGlifosMemo_[k];
   var s = f.g[ch];
   if (s === undefined) s = f.g['?'] || f.g[' '];
@@ -133,7 +133,7 @@ function kpMedir_(texto, fuente, tam) {
 function kpTexto_(lz, x, y, texto, fuente, tam, color, ancla) {
   var t = String(texto == null ? '' : texto); if (!t) return 0;
   lz.textos.push(t);
-  var f = KP_LETRAS_[fuente], esc = tam / 1000, w = kpMedir_(t, fuente, tam);
+  var f = kpLetras_()[fuente], esc = tam / 1000, w = kpMedir_(t, fuente, tam);
   ancla = ancla || 'ls';
   var h = ancla.charAt(0), v = ancla.charAt(1);
   var cx = h === 'm' ? x - w / 2 : h === 'r' ? x - w : x;

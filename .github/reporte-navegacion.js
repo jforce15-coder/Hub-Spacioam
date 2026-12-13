@@ -1,0 +1,46 @@
+/* Mejora de navegación (apps-script/reporte_navegacion.js), con dobles: sin hojas, sin red, sin modelo.
+   rnvAnalizar_ lee la bitácora de Los 4 y dice qué frenó: pasos lentos en entregarse o en volver, el aparato que dejó de
+   latir, toques tapados, permisos que se piden otra vez y reintentos del mismo paso.
+   node .github/reporte-navegacion.js [carpeta apps-script] */
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
+let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
+const ctx = { console, JSON, Math, Object, Number, String, Array, Date, isNaN };
+vm.createContext(ctx); vm.runInContext(fs.readFileSync(path.join(DIR, 'reporte_navegacion.js'), 'utf8'), ctx);
+const s = n => n * 1000, F = (ts, rol, aparato, tipo, paso, resultado) => ({ ts: s(ts), rol, aparato, tipo, paso: paso || '', resultado: resultado || '' });
+
+/* 1 · Un paso normal y uno que tardó 100 s en volver */
+let m = ctx.rnvAnalizar_([
+  F(0, 'navegador', 'ipad', 'paso', 'abrir airbnb.com', 'en cola'), F(3, 'navegador', 'ipad', 'entregado', 'abrir airbnb.com'), F(8, 'navegador', 'ipad', 'resultado', 'abrir airbnb.com', 'ok · 40 elementos'),
+  F(10, 'navegador', 'ipad', 'paso', 'tocar #17', 'en cola'), F(12, 'navegador', 'ipad', 'entregado', 'tocar #17'), F(112, 'navegador', 'ipad', 'resultado', 'tocar #17', 'error: algo tapa el elemento')]);
+ok(m.pasos === 2 && m.resultados === 2 && m.ok === 1 && m.errores === 1 && m.pct_ok === 50, '1 · cuenta pasos, resultados y % bien');
+ok(m.tapado === 1 && m.lentos === 1, '1 · el toque tapado y el paso lento');
+ok(m.frenos[0].segundos === 100 && m.frenos[0].que === 'tardó en volver' && m.frenos[0].paso === 'tocar #17', '1 · el freno más largo primero, con su paso');
+ok(m.errores_por_sitio[0].que === 'airbnb.com', '1 · el error se cuenta en el sitio que estaba abierto');
+ok(m.espera_entrega_s.mediana === 3, '1 · la espera hasta que el aparato lo recoge');
+
+/* 2 · El aparato deja de latir: el paso se devuelve y su cola se limpia (no se empareja con lo que sigue) */
+m = ctx.rnvAnalizar_([
+  F(0, 'buscador', 'ipad', 'paso', 'leer', 'en cola'), F(2, 'buscador', 'ipad', 'entregado', 'leer'), F(95, 'buscador', 'ipad', 'devuelta', '', 'El iPad dejó de latir'),
+  F(100, 'buscador', 'ipad', 'paso', 'abrir airbnb.com', 'en cola'), F(101, 'buscador', 'ipad', 'entregado', 'abrir airbnb.com'), F(104, 'buscador', 'ipad', 'resultado', 'abrir airbnb.com', 'ok')]);
+ok(m.devueltas === 1 && m.lentos === 0, '2 · la devuelta se cuenta y el paso nuevo no hereda la espera del viejo');
+ok(m.frenos.some(f => f.que === 'el aparato dejó de latir' && f.aparato === 'ipad'), '2 · el freno dice qué aparato dejó de latir');
+
+/* 3 · Permiso: pide, sí a los 40 s, y más tarde vuelve a necesitarlo (venció a mitad) */
+m = ctx.rnvAnalizar_([
+  F(0, 'navegador', '', 'permiso', 'borrar 10 fotos', 'pide · airbnb.com'), F(40, 'navegador', '', 'permiso_si', 'borrar 10 fotos', 'airbnb.com'),
+  F(2000, 'navegador', 'ipad', 'paso', 'tocar #17 con permiso', 'en cola'), F(2001, 'navegador', 'ipad', 'entregado', 'tocar #17 con permiso'), F(2003, 'navegador', 'ipad', 'resultado', 'tocar #17 con permiso', 'necesita permiso')]);
+ok(m.permiso_pide === 1 && m.permiso_si === 1 && m.pide_otra_vez === 1, '3 · el permiso que se vuelve a necesitar después del sí');
+ok(m.espera_juan_s.mediana === 40, '3 · cuánto esperó la respuesta de Juan');
+
+/* 4 · El mismo paso 3 veces seguidas es un reintento */
+m = ctx.rnvAnalizar_([0, 1, 2].map(i => F(i * 10, 'navegador', 'ipad', 'paso', 'abrir airbnb.com', 'en cola')));
+ok(m.reintentos === 1, '4 · tres veces el mismo paso = 1 reintento');
+
+/* 5 · Sin bitácora: nada que medir, sin errores */
+m = ctx.rnvAnalizar_([]);
+ok(m.filas === 0 && m.pct_ok === null && m.frenos.length === 0, '5 · un día sin navegación');
+
+/* 6 · Privacidad: lo que sale no trae textos de páginas (solo lo que la bitácora ya guarda) */
+ok(!/datos_web|texto/.test(Object.keys(ctx.rnvAnalizar_([F(0, 'navegador', 'ipad', 'paso', 'leer', 'en cola')])).join(',')), '6 · sin campos de texto de páginas');
+process.exit(fallo);

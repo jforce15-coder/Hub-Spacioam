@@ -55,7 +55,7 @@ function ktPincel_(lz) {
 }
 /* Solo letras que la fuente tiene: los acentos que no están (à, ö, ç…) se quedan con su letra base; lo demás se va. */
 function ktLetras_(t, f) {
-  var g = (KP_LETRAS_[f] || {}).g || {}, s = String(t == null ? '' : t), out = '';
+  var g = (kpLetras_()[f] || {}).g || {}, s = String(t == null ? '' : t), out = '';
   for (var i = 0; i < s.length; i++) {
     var ch = s.charAt(i);
     if (g[ch] !== undefined) { out += ch; continue; }

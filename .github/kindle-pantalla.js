@@ -107,7 +107,9 @@ function caja(o) {
   const ctx = {
     console: { log() {}, error() {}, warn() {} }, JSON, Date: o.ahora ? class extends Date { constructor(...a) { if (a.length) super(...a); else super(o.ahora); } static now() { return o.ahora; } } : Date,
     Math, String, Number, Object, Array, RegExp, isFinite, parseInt, Boolean, Uint8Array, Int32Array, Float32Array, Infinity,
-    Utilities: { getUuid: () => crypto.randomUUID(), computeDigest: (alg, s) => sha(s), DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' }, formatDate },
+    Utilities: { getUuid: () => crypto.randomUUID(), computeDigest: (alg, s) => sha(s), DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' }, formatDate,
+      /* las letras van en gzip y base64 (kindleletras.js, 13-dic-2026): el doble abre el gzip de verdad con zlib */
+      base64Decode: b => Buffer.from(b, 'base64'), newBlob: b => ({ b }), ungzip: o => ({ getDataAsString: () => require('zlib').gunzipSync(o.b).toString('utf8') }) },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); } }) },
     CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { if (String(v).length > 100000) throw new Error('más de 100 KB en la caché'); cache[k] = String(v); }, putAll: o => { Object.keys(o).forEach(k => { if (String(o[k]).length > 100000) throw new Error('más de 100 KB'); cache[k] = String(o[k]); }); }, remove: k => { delete cache[k]; } }) },
     CalendarApp: { getCalendarById: id => (cal && (id === cal.getId() || id === 'ritmo-compartido') ? cal : id === 'juan@prueba.test' || id === 'trabajo@prueba.test' ? calendario('Europe/Madrid', '2026-11-28', [['09:00', '10:00', 'Llega huésped Ana Prueba · USD 350', '+502 5555 0123']], id) : null),

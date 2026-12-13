@@ -6376,7 +6376,8 @@ function dsBotApi_(body) {
       case 'mejora_reemplazar': return json_(mejoraReemplazar_(String(body.buscar || ''), String(body.nuevo || '')));
       case 'promesas_ver': return json_(promesasVer_(body));   // conteo de promesas por estado y tipo; con conv, sus filas (promesadueno.js)
       case 'promesas_escalar': return json_(Object.assign({ ok: true }, promesasEscalar_({ forzar: true }) || {}));   // la pasada que sube las vencidas a Juan y gestiona (promesadueno.js)
-      case 'presupuesto_ver': return json_(presupuestoVer_());   // límites y usos del presupuesto de Alma (presupuestoalma.js)
+      case 'presupuesto_ver': return json_(presupuestoVer_());
+      case 'presupuesto_poner': return json_(presPoner_(body));   // pone los dos límites del presupuesto de Alma, con tope (presupuestoalma.js)   // límites y usos del presupuesto de Alma (presupuestoalma.js)
       case 'amenidades_ver': return json_(amenVer_(String(body.edificio || '')));   // cierres de amenidades de un edificio (amenidades.js)
       case 'amenidad_poner': return json_(amenPoner_({ edificio: body.edificio, amenidad: body.amenidad, estado: body.estado, desde: body.desde, hasta: body.hasta, fuente: body.fuente, nota: body.nota, quien: 'robot' }));
       case 'promesas_limpiar': return json_(promesasLimpiar_({ simular: body.simular !== false, hasta: Date.now() + 240000 }));   // { simular: true|false } → cuántas promesas vivas por clase, antes y después, y por qué motivo se cierran (sin textos ni nombres; promesas.js)

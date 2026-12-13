@@ -9,6 +9,9 @@
    · Alma nunca mueve dinero: el uso queda «ofrecido» y el equipo lo aplica en la plataforma. Si el mensaje no sale, el uso
      se anula (presAnular_) y no cuenta.
    Robot: { action: 'presupuesto_ver' } → límites, usado del mes y los últimos usos (sin textos del huésped).
+   Robot: { action: 'presupuesto_poner', reserva, mes } → pone los dos límites (Juan, 13-dic-2026: «Sí, dale el presupuesto de 30 y
+     150»). Solo números de 0 a PRES_TOPE_ (por reserva) y PRES_TOPE_MES_ (por mes), y el de reserva nunca mayor que el del mes:
+     un dedo de más no le da a Alma 3000 US$.
    Prueba: .github/promesas-dueno.js. Decisión 050 (docs/decisiones/050-promesas-con-dueno.md) */
 
 var PRES_CAB_ = ['id', 'ts', 'mes', 'conv_id', 'propiedad', 'monto_usd', 'tipo', 'motivo', 'estado', 'quien'];
@@ -61,6 +64,18 @@ function presAnular_(id, motivo) {
   d.sh.getRange(f.fila, PRES_CAB_.indexOf('estado') + 1).setValue('anulado');
   d.sh.getRange(f.fila, PRES_CAB_.indexOf('motivo') + 1).setValue((f.motivo + ' · anulado: ' + String(motivo || '')).slice(0, 200));
   return true;
+}
+var PRES_TOPE_ = 200, PRES_TOPE_MES_ = 1000;
+function presPoner_(o) {
+  o = o || {};
+  var r = Number(o.reserva), m = Number(o.mes);
+  if (!isFinite(r) || !isFinite(m) || r < 0 || m < 0) return { ok: false, error: 'reserva y mes deben ser números de 0 en adelante' };
+  if (r > PRES_TOPE_ || m > PRES_TOPE_MES_) return { ok: false, error: 'tope: hasta ' + PRES_TOPE_ + ' US$ por reserva y ' + PRES_TOPE_MES_ + ' US$ al mes' };
+  if (r > m) return { ok: false, error: 'el límite por reserva no puede ser mayor que el del mes' };
+  r = Math.round(r * 100) / 100; m = Math.round(m * 100) / 100;
+  var P = PropertiesService.getScriptProperties();
+  P.setProperty('PRES_RESERVA_USD', String(r)); P.setProperty('PRES_MES_USD', String(m));
+  return { ok: true, limite_reserva_usd: r, limite_mes_usd: m };
 }
 function presupuestoVer_() {
   var d = presFilas_(), r = presDisponible_('', Date.now(), d.filas);

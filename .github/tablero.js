@@ -15,10 +15,11 @@
    7. T2 · el clima: kpClima_ (sin copiarla), solo números y textos limpios; sin clima, «Sin clima por ahora».
    8. La barra del teléfono dice su nombre (Juan, 10-dic-2026): carrusel con lente y la Gota del Tablero (filtro «goo» solo
       sobre la gota, sin backdrop-filter ni will-change), en el único bucle; el iPad igual; ir() marca aria-current.
-   9. Música (#1499): abre Spotify en la app o el Tablero en Música; va en la franja de apps (Hub #1513), en todos los tamaños.
+   9. Música (#1499; Juan, 12-dic-2026: «me aparece un pop-up… me debería aparecer toda la pantalla completa»): abre siempre
+      la pantalla Música del Tablero, a pantalla completa con Alma abajo a la izquierda; va en el menú (Decisión 047).
    Con navegador (node .github/tablero.js --navegador; necesita playwright): abre el inicio a 1024 × 1366 y a 390 × 844, sin
    bento del reposo; el botón redondo abre el Tablero, la roca queda a la vista y nada la tapa; «‹ Alma» lo cierra. En el
-   teléfono la gota dice «Inicio»; al deslizar a la quinta opción dice «Música» y «Inicio» se escondió.
+   teléfono la píldora dice «Tablero» (la primera opción, como en el inicio); al tocar Música dice «Música» y «Tablero» se escondió.
    9. El Tablero sale de su botón con el Motion Insignia (Juan, 10-dic-2026, #1514): a los 200 ms hay una .sa-crece a medio
    crecer, a los 900 ms ya se fue; al cerrar se encoge al botón y el botón vuelve. Con «reducir movimiento», sin gota.
    10. El inicio libre (Juan, 11-dic-2026, en el iPad: después de hablar con Alma «toca Tablero y no pasa nada»): una
@@ -27,6 +28,10 @@
    tocar el Tablero lo abre. También: con la roca sin su reposo y sin llamada, tocar el Tablero la devuelve y abre.
    11. La franja por papel del aparato: el iPad (se presenta como Mac con pantalla táctil) pone Música primero y Navegación
    al final; el teléfono, Traducción y Navegación primero (data-aparato casa o calle).
+   12. Lectura (Juan, 12-dic-2026: «sí» a su pantalla): la tabla del menú la abre como pantalla del Tablero (solo el
+   principal); la acción «tablero_lectura» sale de la Lectura del Kindle (lecturaDoc_ y lecturaVista_, nunca otra fuente),
+   corrida con dobles: el que no es principal no ve nada, sin edición dice vacía, la misma versión no viaja, solo fotos
+   https y «Leer completo» trae el texto limpio de esa pieza.
    node .github/tablero.js [--navegador] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const R = path.join(__dirname, '..');
@@ -105,21 +110,21 @@ for (const k of ['a', 'b', 'c']) {
   ok(a.valencia.tam === '4x1' && a.valencia.y === 0 && t.valencia.y === 0 && t.valencia.w === 374, '3 · A: Valencia arriba en 4 columnas (iPad) y en las 2 (teléfono), con Guatemala y el clima dentro');
 }
 
-/* 2b · la barra del inicio en el teléfono (Juan, 10-dic-2026; Hub #1513): Tablero fijo a la izquierda, en medio la franja
-   de apps con scroll de lado (2 a la vista: Traducción y Navegación primero) y el Centro de mando fijo a la derecha */
+/* 2b · la barra del inicio (Juan, 10-dic-2026; Hub #1513): Tablero fijo a la izquierda, en medio la franja de apps con
+   scroll de lado y el Centro de mando fijo a la derecha. Las apps y su orden salen de la tabla única (APPS y ORDEN_MENU de
+   js/alma-tablero.js, Decisión 047; el orden lo revisa .github/una-disposicion.js) */
 {
   const nav = (/<nav class="tb-barra"[\s\S]*?<\/nav>/.exec(INI) || [''])[0];
   const iT = nav.indexOf('id="tb-b-tablero"'), iF = nav.indexOf('<div class="tb-apps"'), iP = nav.indexOf('id="tb-b-pend"');
   ok(iF >= 0 && iT > iF && iP > iT && nav.lastIndexOf('</div>', iP) > iT, '2b · la barra: el menú (Tablero primero y luego las apps) · Centro de mando aparte, en ese orden');
-  const apps = [...nav.matchAll(/data-app="([a-z]+)"/g)].map((m) => m[1]);
-  ok(apps[0] === 'alice' && apps[1] === 'nav' && apps.includes('musica') && apps.includes('finanzas'),
-    '2b · la franja empieza con Traducción (alice) y Navegación (nav) y trae Música y Finanzas al deslizar');
+  ok(!/data-app="/.test(nav) && /menuBotones\(false\)\.forEach\(function \(b\) \{ fr\.appendChild\(b\);/.test(TAB),
+    '2b · la franja no trae botones escritos en el HTML: los arma menuBotones() desde la tabla única (los mismos que el menú del Tablero)');
   ok(/\.tb-apps \{ display: none; \}/.test(INI) && /\n  html\[data-tb="b"\] \.tb-apps \{ display: block; \}/.test(INI) && !/\.tb-barra \.tb-apps button \{/.test(INI),
     '2b · el menú en todos los tamaños; los botones los acomoda SAMenu (si no caben, el menú se desliza), sin reglas propias');
   ok(/\.tb-barra #tb-b-pend \{ flex: none; width: calc\(52px \* var\(--ini-k\)\); height: calc\(52px \* var\(--ini-k\)\);/.test(INI),
     '2b · el Centro de mando es un círculo de 52 px (× --ini-k) fijo en su esquina, fuera del menú');
   ok(/html\.tbo-on :is\([^)]*\.tb-apps[^)]*\) \{ visibility: hidden !important;/.test(INI), '2b · con el Tablero abierto la franja también se va');
-  ok(/fr\.querySelectorAll\("button\[data-app\]"\)[\s\S]{0,200}toque\(b, /.test(INI), '2b · los botones de la franja abren con toque(): deslizar no abre nada');
+  ok(/menuBotones\(false\)\.forEach\(function \(b\) \{ fr\.appendChild\(b\); toque\(b, /.test(TAB), '2b · los botones de la franja abren con toque(): deslizar no abre nada');
 }
 
 /* 4 · la roca */
@@ -220,9 +225,35 @@ ok(/function ir\(p, desdeBarra\)[\s\S]{0,900}aria-current/.test(TAB), '8 · ir()
 }
 
 /* 9 · Música (#1499) en la barra del inicio (Hub #1513) */
-ok(/accion: "spotify"/.test(INI) && /AlmaTablero\.ir\("musica"\)/.test(INI) && /toggleAttribute\("data-spotify", !!e\.spotify\)/.test(INI) && /musica: musica,/.test(INI)
-  && !/tb-b-musica/.test(INI) && /data-app="musica"/.test(INI),
-  '9 · Música abre Spotify en la app o el Tablero en Música, desde la franja de apps en todos los tamaños (sin botón suelto en el iPad)');
+{
+  const apps = (/\n  var APPS = \{[\s\S]*?\n  \};/.exec(TAB) || [''])[0], ab = (/\n  function abrirApp\(k, desdeMenu\) \{[\s\S]*?\n  \}\n/.exec(TAB) || [''])[0];
+  ok(/musica: \{ nombre: "Música", abre: \{ pantalla: "musica" \} \}/.test(apps) && !/spotify/i.test(ab) && /if \(x\.pantalla\) \{[^\n]*abrir\(\);[^\n]*ir\(x\.pantalla/.test(ab) && !/tb-b-musica/.test(INI),
+    '9 · Música abre su pantalla completa del Tablero desde los dos menús (nunca la hoja de Spotify; sin botón suelto en el iPad)');
+}
+
+/* 12 · Lectura en el Tablero: la Lectura de la semana del Kindle */
+{
+  const apps = (/\n  var APPS = \{[\s\S]*?\n  \};/.exec(TAB) || [''])[0], api = (/\nfunction tableroAlmaLecturaApi_\(ses, body\) \{[\s\S]*?\n\}\n/.exec(API) || [''])[0];
+  ok(/lectura: \{ nombre: "Lectura", abre: \{ pantalla: "lectura" \}, solo: "principal" \}/.test(apps) && /var HECHAS = \{[^}]*lectura: 1/.test(TAB) && /data-p="lectura"/.test(TAB)
+    && /hub\("tablero_lectura"/.test(TAB) && /case 'tablero_lectura': return json_\(tableroAlmaLecturaApi_\(ses, body\)\);/.test(COD),
+    '12 · Lectura abre su pantalla del Tablero desde la tabla del menú (solo el principal) y pide «tablero_lectura»');
+  ok(/lecturaVista_\(lecturaDoc_\(\), LECTURA_PRINCIPAL_\)/.test(api) && !/UrlFetchApp|DriveApp|SpreadsheetApp/.test(api),
+    '12 · «tablero_lectura» lee la misma Lectura del Kindle (lecturaDoc_ y lecturaVista_), sin otra fuente');
+  const pieza = (foto, completo) => ({ titulo: 'Título', bajada: 'Bajada', resumen: 'Resumen', fuente: 'Fuente', fecha: 1, completo: completo, foto: foto, fw: foto ? 800 : 0, fh: foto ? 500 : 0 });
+  const doc = { version: '20261212060000', n: 12, temas: [{ nombre: 'Tema', piezas: [pieza('https://f.example/1.jpg', 900), pieza('http://f.example/2.jpg', 0)] }, { nombre: 'Vacío', piezas: [] }] };
+  const caja = (d) => { const X = cajaApi({}); Object.assign(X, { LECTURA_PRINCIPAL_: 'principal', lecturaDoc_: () => d, lecturaVista_: (x) => x, lecturaIndice_: () => [],
+    kmLecturaEdicion_: (x) => ({ n: x.n, rango: '6 – 12 dic', rangoLargo: '6 – 12 de diciembre', piezas: 2, temas: x.temas.map((t, i) => ({ nombre: t.nombre, piezas: t.piezas, i: i })) }),
+    kmLecturaPieza_: (q, i, j) => ({ t: i, p: j, titulo: q.titulo, completo: Number(q.completo) > 0, fw: q.fw, fh: q.fh }),
+    lecturaFotoOk_: (u) => /^https?:/.test(u || ''), lecturaTextoDe_: (x, t, p) => 'Texto <b>completo</b> ' + t + '.' + p, kmLecturaParrafos_: (t) => t.replace(/<[^>]*>/g, '') }); return X; };
+  const X = caja(doc), no = X.tableroAlmaLecturaApi_({ email: 'admin@x' }, {}), si = X.tableroAlmaLecturaApi_({ email: 'admin-ppal@x' }, {});
+  ok(no.ok && no.principal === false && !no.temas && X.tableroAlmaLecturaApi_({ email: 'otro@x' }, {}).ok === false, '12 · solo administradores, y la Lectura solo para el principal');
+  ok(si.ok && si.n === 12 && si.temas.length === 1 && si.temas[0].piezas.length === 2 && si.temas[0].piezas[0].foto === 'https://f.example/1.jpg' && !('foto' in si.temas[0].piezas[1]) && !('fw' in si.temas[0].piezas[0]),
+    '12 · la edición viaja con sus temas (sin los vacíos) y solo fotos https');
+  ok(X.tableroAlmaLecturaApi_({ email: 'admin-ppal@x' }, { v: si.version }).igual === true, '12 · con la misma versión no viaja nada');
+  const tx = X.tableroAlmaLecturaApi_({ email: 'admin-ppal@x' }, { v: si.version, t: 0, p: 0 }), sin = X.tableroAlmaLecturaApi_({ email: 'admin-ppal@x' }, { t: 0, p: 1 });
+  ok(tx.ok && tx.texto === 'Texto completo 0.0' && sin.ok && sin.texto === '' && X.tableroAlmaLecturaApi_({ email: 'admin-ppal@x' }, { t: 5, p: 0 }).ok === false, '12 · «Leer completo» trae el texto limpio de esa pieza (vacío si no se guardó; una pieza que no existe, no)');
+  ok(caja(null).tableroAlmaLecturaApi_({ email: 'admin-ppal@x' }, {}).vacia === true, '12 · sin Lectura guardada dice que está vacía');
+}
 
 if (!process.argv.includes('--navegador')) { console.log('(la parte con navegador: node .github/tablero.js --navegador)'); process.exit(fallo); }
 
@@ -294,11 +325,11 @@ if (!process.argv.includes('--navegador')) { console.log('(la parte con navegado
     const vis = Object.keys(ab.e.bloques).filter((k) => ab.e.bloques[k].visible);
     ok(vis.length >= 9, `${n} · los bloques del Inicio del tablero a la vista: ${vis.join(', ')}`);
     if (ab.tel) {
-      ok(ab.e.barra && ab.e.barra.palabra === 'Inicio', `${n} · 8 · la píldora del menú dice «${ab.e.barra && ab.e.barra.palabra}»`);
+      ok(ab.e.barra && ab.e.barra.palabra === 'Tablero', `${n} · 8 · la píldora del menú dice «${ab.e.barra && ab.e.barra.palabra}»`);
       await page.evaluate(() => { document.querySelector('.tbo-tira [data-p="musica"]').click(); });
       await page.waitForTimeout(900);
       const g = await page.evaluate(() => ({ b: AlmaTablero.estado().barra, p: AlmaTablero.estado().pantalla, o: +getComputedStyle(document.querySelector('.tbo-tira [data-p="inicio"] .sa-menu-nom')).opacity }));
-      ok(g.b.elegida === 'musica' && g.b.palabra === 'Música' && g.o < .2 && g.p === 'musica', `${n} · 8 · al tocar Música, la píldora dice «${g.b.palabra}», abre ${g.p} y el nombre de «Inicio» se fue (opacidad ${g.o})`);
+      ok(g.b.elegida === 'musica' && g.b.palabra === 'Música' && g.o < .2 && g.p === 'musica', `${n} · 8 · al tocar Música, la píldora dice «${g.b.palabra}», abre ${g.p} y el nombre de «Tablero» se fue (opacidad ${g.o})`);
     }
     await page.evaluate(() => document.querySelector('.tbo-volver').click());
     await page.waitForTimeout(250);
@@ -313,8 +344,10 @@ if (!process.argv.includes('--navegador')) { console.log('(la parte con navegado
     /* 11 · la franja por papel del aparato */
     if (!vp.rm) {
       const fr = await page.evaluate(() => ({ papel: document.documentElement.getAttribute('data-aparato'), orden: [...document.querySelectorAll('#tb-apps button[data-app]')].map((b) => b.getAttribute('data-app')) }));
-      ok(vp.ipad ? fr.papel === 'casa' && fr.orden[0] === 'musica' && fr.orden.slice(-2).join() === 'alice,nav' : fr.papel === 'calle' && fr.orden.slice(0, 2).join() === 'alice,nav',
-        `${n} · 11 · la franja del ${vp.ipad ? 'iPad (casa): Música primero, Traducción y Navegación al final' : 'teléfono (calle): Traducción y Navegación primero'} (${fr.papel}: ${fr.orden.join(', ')})`);
+      const ord = vp.ipad ? ['cocina', 'musica', 'lectura', 'finanzas', 'spacio', 'libros', 'casa', 'familia', 'enfoque', 'ciudades', 'alice', 'nav'] : ['musica', 'nav', 'alice', 'cocina', 'finanzas', 'spacio', 'casa', 'libros', 'lectura', 'familia', 'enfoque', 'ciudades'];
+      const esp = ord.filter((k) => fr.orden.includes(k));
+      ok((vp.ipad ? fr.papel === 'casa' : fr.papel === 'calle') && fr.orden.includes('musica') && fr.orden.join() === esp.join(),
+        `${n} · 11 · el menú del ${vp.ipad ? 'iPad (casa): Cocina, Música, Lectura y lo demás' : 'teléfono (calle): Música y Navegación primero'} (${fr.papel}: ${fr.orden.join(', ')})`);
     }
     /* 10 · el inicio libre: llamada → minimizar (anillo) → colgar → tocar el Tablero */
     if (!vp.rm) {

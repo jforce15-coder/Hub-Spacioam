@@ -35,7 +35,7 @@ ok(contexto({ herr_ms_ver_nota: '4000' }).agHerrTarda_('ver_nota') === 4000, '1 
 const c2 = contexto({});
 let guardado = null, ejecutadas = [], ia = 0;
 Object.assign(c2, {
-  AGENTE_PLAZO_: Date.now() + 3300, AG_MS_: {}, AGENTE_APP_: true, AGENTE_PEDIDO_: 'por qué sigue el diseño anterior', AGENTE_CONF_: false,
+  AGENTE_PLAZO_: Date.now() + 3300, AG_MS_: {}, AGENTE_APP_: true, AGENTE_PEDIDO_: 'por qué sigue el diseño anterior', AGENTE_CONF_: false, AGENTE_CONV_: '',
   vozSeguirGuardar_: o => { guardado = o; return 'sgX'; },
   agEjecutar_: n => { ejecutadas.push(n); return { ok: true }; }, agMsHerr_: () => {}, claudeTools_: () => { ia++; return null; }
 });

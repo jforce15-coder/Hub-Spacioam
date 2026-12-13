@@ -62,25 +62,121 @@
   /* una tarea que pide otra mientras corre el bucle (el Giro que avisa «listo» a la app) no se pierde: entra al cuadro siguiente */
   function bucle(t) { RAF = 0; var ya = TAREAS; TAREAS = []; var siguen = ya.filter(function (f) { try { return f(t) === true; } catch (e) { return false; } }); TAREAS = siguen.concat(TAREAS); if (TAREAS.length && !RAF) RAF = requestAnimationFrame(bucle); }
 
-  /* ── El menú (el del Kindle) ── */
+  /* ── Los iconos del menú (los del Kindle y los del inicio) ── */
   var ICO = {
     inicio: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
     libros: '<path d="M4 19V5M8 19V5M12 19V7M15 7l4 12"/>',
     spacio: '<rect x="6" y="3" width="12" height="18" rx="1.5"/><path d="M9.5 7h1M13.5 7h1M9.5 11h1M13.5 11h1M9.5 15h1M13.5 15h1"/>',
     casa: '<path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/>',
     musica: '<path d="M9 18V5l10-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="15" r="3"/>',
+    cocina: '<path d="M4.5 10h15v5.5a4.5 4.5 0 0 1-4.5 4.5H9a4.5 4.5 0 0 1-4.5-4.5z"/><path d="M2.5 10h19M9.5 6.5c0-1.2.6-2.2 1.6-2.5M13.5 6.5c0-1.2.6-2.2 1.6-2.5"/>',
     lectura: '<path d="M3 6c3-1.5 6-1.5 9 0v13c-3-1.5-6-1.5-9 0zM21 6c-3-1.5-6-1.5-9 0v13c3-1.5 6-1.5 9 0z"/>',
+    finanzas: '<path d="M6 18.5v-4M12 18.5v-8M18 18.5V5.5"/>',
     familia: '<circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3 2.2-5 5-5s5 2 5 5M14 20c0-2.4 1.4-4 3-4s3 1.6 3 4"/>',
     enfoque: '<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/>',
     ciudades: '<circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/><circle cx="12" cy="12" r="3.5"/>',
+    alice: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
+    nav: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/>',
     ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>'
   };
-  var MENU = [["inicio", "Inicio"], ["libros", "Libros"], ["spacio", "Spacio"], ["casa", "Casa"], ["musica", "Música"], ["lectura", "Lectura"], ["familia", "Familia"], ["enfoque", "Enfoque"], ["ciudades", "Ciudades"], ["ajustes", "Ajustes"]];
-  var HECHAS = { inicio: 1, ajustes: 1 };
-  /* Lo que cada pantalla que todavía no llega va a tener (spec, sección 4) */
-  var FALTA_P = { libros: "Tus libros, como en el Kindle.", spacio: "Llegadas, salidas, limpiezas y el mes de Spacio.", casa: "Tus luces, aparatos y escenas.",
-    musica: "Lo que suena, dónde y lo que sigue.", lectura: "La Lectura de la semana.", familia: "Nuestro ritmo y el día de la familia.",
-    enfoque: "La Prioridad de hoy.", ciudades: "La hora, el clima, el amanecer y el anochecer de Valencia y Guatemala." };
+  /* ── EL MENÚ: UNA SOLA TABLA (Juan, 12-dic-2026: «Si estoy en el inicio y pongo Música me aparece un pop-up, nada que ver:
+     me debería aparecer toda la pantalla completa… Cuando pongo Casa… el menú ya no es tipo píldora, sino un cuadrado
+     redondeado, y cambió la posición de los íconos. Eso está mal. Y tenemos muchas pantallas vacías»).
+     Decisión 047 (docs/decisiones/047-menu-una-tabla.md)
+     De aquí salen los dos menús: el del inicio (#tb-apps, al lado del botón del Tablero) y el del Tablero (.tbo-tira). Los mismos botones, en el mismo orden, con la misma píldora (SAMenu con vidrio y la
+     escala del inicio): menuBotones() los arma para los dos y ninguna pantalla define el suyo. Lo revisa .github/menu-unico.js.
+     · APPS: el nombre y qué abre cada opción: { pantalla } del Tablero (pantalla completa, Alma abajo a la izquierda),
+       { pagina } (otra página del Hub) o { hace } (algo del inicio). Sin «abre» no sale en el menú: una pantalla vacía no va
+       en el menú hasta que tenga contenido (falta: lo que va a tener). solo: «principal» (el administrador principal) o
+       «app» (dentro de la app de Alma).
+     · ORDEN_MENU, por papel del aparato (html[data-aparato]: papelAparato() de alma/inicio.html, Decisión 030): «casa» (el
+       iPad y la computadora: Cocina, Música y Lectura; luego Finanzas y el negocio, Libros y lo demás) y «calle» (el
+       teléfono: Música y Navegación primero). El Tablero va siempre primero, fuera de la lista. ── */
+  var APPS = {
+    cocina: { nombre: "Cocina", abre: { pagina: "cocina.html" } },
+    musica: { nombre: "Música", abre: { pantalla: "musica" } },
+    lectura: { nombre: "Lectura", abre: { pantalla: "lectura" }, solo: "principal" },
+    finanzas: { nombre: "Finanzas", abre: { hace: "finanzas" }, solo: "principal" },
+    spacio: { nombre: "Spacio", abre: { pagina: "https://hub.spacioam.com/" } },
+    libros: { nombre: "Libros", falta: "Tus libros, como en el Kindle." },
+    casa: { nombre: "Casa", abre: { pantalla: "casa" }, solo: "principal" },
+    familia: { nombre: "Familia", falta: "Nuestro ritmo y el día de la familia." },
+    enfoque: { nombre: "Enfoque", falta: "La Prioridad de hoy." },
+    ciudades: { nombre: "Ciudades", falta: "La hora, el clima, el amanecer y el anochecer de Valencia y Guatemala." },
+    alice: { nombre: "Traducción", abre: { hace: "alice" }, solo: "app" },
+    nav: { nombre: "Navegación", abre: { hace: "nav" }, solo: "app" }
+  };
+  var ORDEN_MENU = {
+    casa: ["cocina", "musica", "lectura", "finanzas", "spacio", "libros", "casa", "familia", "enfoque", "ciudades", "alice", "nav"],
+    calle: ["musica", "nav", "alice", "cocina", "finanzas", "spacio", "casa", "libros", "lectura", "familia", "enfoque", "ciudades"]
+  };
+  /* Las pantallas del Tablero que ya tienen contenido; las demás dicen qué falta (FALTA_P) y no salen en el menú */
+  var HECHAS = { inicio: 1, ajustes: 1, casa: 1, musica: 1, lectura: 1 };
+  var FALTA_P = {};
+  /* El papel del aparato: el de alma/inicio.html (papelAparato, en html[data-aparato]); sin él, por el tamaño */
+  function papel() { var p = d.documentElement.getAttribute("data-aparato"); return p === "casa" || p === "calle" ? p : cabe() ? "casa" : "calle"; }
+  function enApp() { return !!(w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma); }
+  function esPrincipal() { try { return !!(w.AlmaAreas && AlmaAreas.puede()); } catch (e) { return false; } }
+  /* ¿Sale en el menú? Solo si abre algo de verdad y esta persona en este aparato puede abrirlo */
+  function sale(k) {
+    var a = APPS[k]; if (!a || !a.abre) return false;
+    return a.solo === "principal" ? esPrincipal() : a.solo === "app" ? enApp() : true;
+  }
+  function ordenMenu() { return (ORDEN_MENU[papel()] || ORDEN_MENU.casa).filter(function (k) { return APPS[k] && APPS[k].abre; }); }
+  /* Los botones del menú, los mismos para los dos menús: en el Tablero, primero el suyo (data-p="inicio", «Tablero»); en el
+     inicio ese lugar es el botón redondo del Tablero (#tb-b-tablero, que ya está en la página). Luego las apps en su orden. */
+  function menuBotones(enTablero) {
+    var L = (enTablero ? ["tablero"] : []).concat(ordenMenu());
+    return L.map(function (k, i) {
+      var b = d.createElement("button"), t = k === "tablero", nom = t ? "Tablero" : APPS[k].nombre;
+      b.type = "button"; b.setAttribute("data-app", k); b.setAttribute("aria-label", nom); b.style.setProperty("--i", i);
+      if (enTablero) { b.setAttribute("data-p", t ? "inicio" : k); b.setAttribute("data-k", t ? "inicio" : k); }
+      b.innerHTML = svg(ICO[t ? "inicio" : k]) + '<span class="sa-menu-nom" aria-hidden="true">' + esc(nom) + "</span>";
+      b.hidden = !t && !sale(k);
+      return b;
+    });
+  }
+  /* Quién sale (el principal se sabe después de entrar; la app, al cargar): los dos menús a la vez */
+  function menuVer() {
+    [d.getElementById("tb-apps"), T.el && $(".tbo-tira")].forEach(function (fr) {
+      if (!fr) return; var cambio = false;
+      [].forEach.call(fr.querySelectorAll("button[data-app]"), function (b) { var k = b.getAttribute("data-app"), h = k !== "tablero" && !sale(k); if (b.hidden !== h) { b.hidden = h; cambio = true; } });
+      if (cambio && fr.__saMenu) fr.__saMenu.medir();
+    });
+  }
+  /* Lo que hace cada opción del inicio que no es una pantalla del Tablero */
+  var HACE = {
+    finanzas: function () { if (w.AlmaAreas) AlmaAreas.abrir("finanzas"); },
+    /* Modo Alice (Juan, 12-dic-2026): con una app que sabe (aliceEnLinea), el inicio se transforma (js/alma-alice.js); si no,
+       la app abre su pantalla */
+    alice: function () { if (w.AlmaAlice && AlmaAlice.puede()) { AlmaAlice.abrir(); return; } nativa({ accion: "alice" }); },
+    nav: function () { if (w.AlmaNavegador) AlmaNavegador(); }
+  };
+  /* Abrir una opción del menú, desde cualquiera de los dos menús o desde un bloque del Tablero. Una pantalla del Tablero se
+     abre a pantalla completa con Alma abajo a la izquierda (abrir() y rocaAbajo); nunca una hoja ni un pop-up. desdeMenu: la
+     píldora ya se movió (SAMenu). */
+  function abrirApp(k, desdeMenu) {
+    if (k === "tablero") { if (!T.abierto) abrir(); else ir("inicio", !!desdeMenu); return true; }
+    if (!sale(k)) return false;
+    var x = APPS[k].abre;
+    if (x.pantalla) { var ya = T.abierto; if (!ya) abrir(); if (T.abierto) ir(x.pantalla, ya && !!desdeMenu); return true; }
+    if (x.pagina) { w.location.href = x.pagina; return true; }
+    if (T.abierto) cerrar();
+    if (HACE[x.hace]) HACE[x.hace]();
+    return true;
+  }
+
+  /* ── Música (Juan, 12-dic-2026): Sonando de verdad y las cuatro entradas para hacer música. Lo que ya es página abre la
+     página; lo que todavía es prueba abre su prueba directo (SANav.prueba, sin pantallas de por medio). ── */
+  /* Modo Director se quitó (Juan, 12-dic-2026: «no lo entendió en lo absoluto… rehazlo o quítalo si sobra»): su idea vive
+     dentro del Estudio como los comandos de voz y «Alma sigue» (specs/2026-12-13-estudio-loops). */
+  var MUS_ENT = [["estudio", "Estudio", "Crea por capas: personajes, ritmos e instrumentos que se repiten en bucle.", "Abrir"],
+    ["aprender", "Aprender", "Rutas cortas de guitarra, piano y ukelele, con la lección del día.", "Probar"],
+    ["afinar", "Afinar", "Afina la guitarra o el ukelele con el micrófono, o cualquier nota.", "Probar"]];
+  /* las pruebas de lo que todavía no es página: Aprender · Afinar (pjmxkyvg0h531) */
+  var MUS_PRUEBA = { aprender: "pjmxkyvg0h531", afinar: "pjmxkyvg0h531" };
+  var MUS_PORTADA = /^https:\/\/i\.scdn\.co\/image\/[a-f0-9]{16,64}$/;
+  function hubUrl(p) { return src ? src.replace(/js\/alma-tablero\.js.*$/, p) : "../" + p; }
 
   /* ── El acomodo (prototipo v9): cada grupo es una rejilla de 6 columnas; cada bloque mide [ancho, alto] en celdas (2 × 1 si
      no se dice otra cosa) y va en el primer lugar libre de arriba a la izquierda, nunca uno encima de otro.
@@ -181,22 +277,27 @@
        vidrioMomento: de día la Gota con brillo de vidrio, de noche el vidrio oscuro, en el Kindle o con ahorro el vidrio claro
        simple), igual en el iPad y en el teléfono; nunca del ancho. Lo revisa .github/vidrio-momento.js.
        Decisión 033 (docs/decisiones/033-vidrio-del-momento.md) */
-    ".tbo-rail{position:absolute;left:calc(14px + env(safe-area-inset-left,0px));top:calc(14px + env(safe-area-inset-top,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:92px;box-sizing:border-box;border-radius:30px;background:var(--vid-barra,var(--tbo-rail));backdrop-filter:var(--vid-filtro,blur(26px) saturate(1.8));-webkit-backdrop-filter:var(--vid-filtro,blur(26px) saturate(1.8));box-shadow:inset 0 0 0 1px var(--vid-luz,var(--tbo-borde)),var(--vid-sombra,0 18px 40px -22px rgba(0,0,0,.4));display:flex;flex-direction:column;align-items:center;padding:12px 0;gap:2px;transition:opacity .22s ease,background .6s var(--vid-salida,ease),box-shadow .6s var(--vid-salida,ease)}",
-    ".tbo-rail button{flex:0 1 58px;min-height:40px;width:74px;border:0;border-radius:18px;background:transparent;color:var(--vid-ico,var(--tbo-sub));letter-spacing:-.01em;display:grid;justify-items:center;align-content:center;gap:3px;padding:0;font:500 11px Montserrat,sans-serif;cursor:pointer;transition:background .3s,color .3s,transform .42s cubic-bezier(.3,1.3,.55,1)}",
-    ".tbo-rail button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}",
-    ".tbo-rail button.tbo-on{color:var(--tbo-sel-tx);font-weight:600}.tbo-rail button.tbo-on svg{color:var(--tbo-sel-ico)}",
+    /* El menú del Tablero es la misma píldora del inicio (Decisión 047): el riel solo acomoda la roca (.tbo-hueco), el menú
+       (.tbo-tira, SAMenu con vidrio) y «‹ Alma»; no tiene vidrio ni forma propia (antes era un cuadrado redondeado) */
+    ".tbo-rail{position:absolute;left:calc(14px + env(safe-area-inset-left,0px));top:calc(14px + env(safe-area-inset-top,0px));bottom:calc(14px + env(safe-area-inset-bottom,0px));width:92px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;padding:0;gap:10px;pointer-events:none;transition:opacity .22s ease}",
+    ".tbo-rail>*{pointer-events:auto}",
+    /* «‹ Alma»: aparte del menú, con el mismo vidrio (como el Centro de mando en el inicio) */
+    ".tbo-rail .tbo-volver{flex:none;height:46px;width:auto;min-width:46px;box-sizing:border-box;border:0;border-radius:999px;padding:0 14px 0 10px;display:grid;grid-auto-flow:column;align-items:center;justify-content:center;gap:3px;color:var(--vid-ico,var(--tbo-sub));font:600 11px Montserrat,sans-serif;letter-spacing:-.01em;cursor:pointer;background:var(--vid-barra,var(--tbo-rail));backdrop-filter:var(--vid-filtro,blur(26px) saturate(1.8));-webkit-backdrop-filter:var(--vid-filtro,blur(26px) saturate(1.8));box-shadow:inset 0 0 0 1px var(--vid-luz,var(--tbo-borde)),var(--vid-sombra,0 18px 40px -22px rgba(0,0,0,.4));transition:transform .42s cubic-bezier(.3,1.3,.55,1),background .6s var(--vid-salida,ease)}",
+    ".tbo-rail .tbo-volver svg{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}",
     /* Motion Insignia (Decisión 029): la píldora de la opción elegida es una sola y viaja como gota (SAMov.insignia) */
     /* El Menú único (SAMenu, js/sa-nav.js; T6 de specs/2026-12-11-menu-unico): la tira es el menú; él acomoda los botones y
        mueve la píldora (nada de flex, imán ni máscara: solo si no cabe, se desliza con la orilla desvanecida) */
     ".tbo .tbo-rail .tbo-tira.sa-menu{display:block;flex:0 1 auto;min-width:0;min-height:0;gap:0;padding:0;overflow:visible;scroll-snap-type:none;-webkit-mask-image:none;mask-image:none}",
+    /* acostado, la columna queda pegada a la roca, abajo (como la del inicio, que crece desde la esquina de abajo) */
+    ".tbo.tbo-lado:not(.tbo-tel) .tbo-rail .tbo-tira.sa-menu{margin-top:auto}",
+    ".tbo .tbo-rail .tbo-tira.sa-menu>.sa-menu-op svg{color:inherit}.tbo .tbo-rail .tbo-tira.sa-menu>.sa-menu-op[aria-selected=true] svg{color:var(--vid-ico-on,var(--tbo-sel-ico))}",
     ".tbo .tbo-rail .tbo-tira.sa-menu.sa-menu-larga[data-eje=x]{overflow-x:auto;overflow-y:hidden;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent 100%)}",
     ".tbo .tbo-rail .tbo-tira.sa-menu.sa-menu-larga[data-eje=y]{overflow-y:auto;overflow-x:hidden;-webkit-mask-image:linear-gradient(0deg,#000 0,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(0deg,#000 0,#000 calc(100% - 24px),transparent 100%)}",
     ".tbo .tbo-rail .tbo-tira.sa-menu>.sa-menu-op{animation:none;background:transparent;transition:color .3s ease;border-radius:22px}",
     ".tbo:not(.tbo-tel) .tbo-rail .tbo-nom{display:block;max-width:none;opacity:1;transform:none;transition:none}",
-    ".tbo-rail button:active{transform:scale(.9)}",
-    ".tbo-rail .tbo-volver{flex:none;height:46px;margin-bottom:8px;grid-auto-flow:column;gap:3px;font-weight:600;background:var(--vid-tono,rgba(127,127,127,.18))}",
+    ".tbo-rail .tbo-volver:active{transform:scale(.9)}",
     ".tbo-rail .tbo-volver svg{width:17px;height:17px}",
-    ".tbo-hueco{flex:none;height:88px;width:100%;margin-top:auto}",
+    ".tbo-hueco{flex:none;height:88px;width:100%}",
     ".tbo-tira{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;flex:1 1 auto;min-height:0;width:100%}",
     "html.tbo-morf .tbo-rail{opacity:0;transition:none}",
     ".tbo-rail.tbo-llega button{animation:tbo-izq .5s cubic-bezier(.2,.85,.25,1) both;animation-delay:calc(var(--i,0) * 32ms)}",
@@ -337,29 +438,37 @@
     ".tbo-aco button b{font:600 16px Montserrat,sans-serif}.tbo-aco button small{font:500 12.5px/1.35 Montserrat,sans-serif;opacity:.75}",
     ".tbo-aco button[aria-pressed=true]{background:var(--tbo-activo);color:var(--tbo-activo-tx)}.tbo-aco button:active{transform:scale(.97)}",
     ".tbo-otra{display:grid;place-content:center;text-align:center;min-height:260px;color:var(--tbo-sub)}.tbo-otra b{font:300 34px Valky,Georgia,serif;color:var(--tbo-tx);margin-bottom:6px}",
+    /* Casa: los botones de Ajustes → Casa por sala, grandes para el dedo */
+    ".tbo-casaP{display:grid;align-content:start;gap:6px}.tbo-casaP h2{margin:6px 0 4px}.tbo-cAj{font:600 12px Montserrat,sans-serif;color:var(--tbo-sub);text-decoration:none;padding:6px 10px;border-radius:999px;background:rgba(127,127,127,.14)}",
+    ".tbo-cSalas{display:grid;gap:18px;margin-top:6px}.tbo-cSala h3{margin:0 0 10px;font:600 11.5px Montserrat,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--tbo-sub)}",
+    ".tbo-cBtns{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}",
+    ".tbo-cBtn{min-height:64px;border:0;border-radius:20px;padding:12px 16px;text-align:left;font:600 15px/1.25 Montserrat,sans-serif;color:var(--tbo-tx);background:rgba(127,127,127,.16);cursor:pointer;transition:transform .15s,background .3s,opacity .3s}",
+    ".tbo-cBtn:active{transform:scale(.97)}.tbo-cBtn.tbo-manda{opacity:.55}",
+    ".tbo-pantalla[data-p=casa] .tbo-pan{overflow-y:auto}",
+    ".tbo-cRes{min-height:20px;font:500 13.5px/1.4 Montserrat,sans-serif;color:var(--tbo-sub)}.tbo-cRes.tbo-mal{color:#B54D36}",
     /* ── El teléfono (Juan, 5-dic-2026: B): la barra abajo, donde llega el pulgar; la roca chica al principio, los iconos que
        se deslizan de lado y «‹ Alma» al final; los bloques en 2 columnas que se deslizan hacia abajo ── */
-    ".tbo-tel .tbo-rail{left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0px));width:auto;height:64px;flex-direction:row;padding:0 8px;border-radius:32px;gap:6px}",
+    /* de pie, el menú queda a la misma altura que el del inicio (bottom de .tb-barra en alma/inicio.html) */
+    ".tbo-tel .tbo-rail{left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));top:auto;bottom:max(18px,calc(env(safe-area-inset-bottom,0px) + 8px));width:auto;height:auto;flex-direction:row;padding:0;gap:8px}",
     ".tbo-tel .tbo-tira{order:1;display:flex;flex-direction:row;flex:1 1 auto;min-width:0;width:auto;height:100%;align-items:center;gap:2px;padding:0;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;scroll-snap-type:x mandatory;position:relative;-webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 24px),transparent 100%)}",
     ".tbo-tel .tbo-tira::-webkit-scrollbar{display:none}",
     ".tbo-gotita{position:absolute;top:34px;left:0;width:12px;height:12px;margin-top:-6px;border-radius:50%;background:var(--tbo-sel);opacity:0}",
-    ".tbo-tel .tbo-rail button{flex:none;width:50px;height:48px;min-height:0;border-radius:16px;font-size:0;gap:0}.tbo-tel .tbo-rail button svg{width:23px;height:23px}",
-    ".tbo-tel .tbo-rail .tbo-volver{order:2;width:50px;height:44px;margin:0;font-size:9px;grid-auto-flow:row;gap:1px}.tbo-tel .tbo-rail .tbo-volver svg{width:16px;height:16px}",
+    ".tbo-tel .tbo-rail .tbo-volver{order:2;width:50px;min-width:0;height:50px;padding:0;margin:0;font-size:9px;grid-auto-flow:row;gap:1px}.tbo-tel .tbo-rail .tbo-volver svg{width:16px;height:16px}",
+    /* la roca va primera en el riel: Alma es el primer ícono de todo menú de navegación. Decisión 048 (docs/decisiones/048-alma-primero-en-el-menu.md) */
     ".tbo-tel .tbo-hueco{order:0;width:46px;height:46px;margin:0}",
     ".tbo-tel .tbo-rail.tbo-llega button{animation-name:tbo-arr}@keyframes tbo-arr{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}",
     ".tbo-tel .tbo-pantallas{left:calc(8px + env(safe-area-inset-left,0px));right:calc(8px + env(safe-area-inset-right,0px));top:calc(12px + env(safe-area-inset-top,0px));bottom:calc(80px + env(safe-area-inset-bottom,0px))}",
     /* ── El Giro (Juan, 11-dic-2026; Decisión 034): de pie la barra abajo, acostado una columna a la izquierda con la roca abajo
        («‹ Alma» arriba). Lo decide disposicion() (alto contra ancho), igual en el teléfono, el iPad y la computadora; en
        pantalla grande el menú es el del iPad (más grande y con nombres). ── */
-    ".tbo-tel.tbo-lado .tbo-rail{left:calc(8px + env(safe-area-inset-left,0px));right:auto;top:calc(8px + env(safe-area-inset-top,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));width:64px;height:auto;flex-direction:column-reverse;padding:8px 0}",
+    ".tbo-tel.tbo-lado .tbo-rail{left:calc(8px + env(safe-area-inset-left,0px));right:auto;top:calc(8px + env(safe-area-inset-top,0px));bottom:calc(8px + env(safe-area-inset-bottom,0px));width:64px;height:auto;flex-direction:column-reverse;padding:0}",
+    ".tbo-tel.tbo-lado .tbo-rail .tbo-volver{margin-bottom:auto}",
     ".tbo-tel.tbo-lado .tbo-tira{flex-direction:column-reverse;width:100%;height:auto;min-height:0;overflow-x:hidden;overflow-y:auto;scroll-snap-type:none;-webkit-mask-image:linear-gradient(0deg,#000 0,#000 calc(100% - 24px),transparent 100%);mask-image:linear-gradient(0deg,#000 0,#000 calc(100% - 24px),transparent 100%)}",
-    ".tbo-tel.tbo-lado .tbo-tira button.tbo-on{background:var(--tbo-sel);color:var(--tbo-sel-tx)}.tbo-tel.tbo-lado .tbo-tira button.tbo-on svg{color:var(--tbo-sel-ico)}",
     ".tbo-tel.tbo-lado .tbo-pantallas{left:calc(80px + env(safe-area-inset-left,0px));top:calc(12px + env(safe-area-inset-top,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px))}",
-    ".tbo.tbo-abajo:not(.tbo-tel) .tbo-rail{top:auto;right:calc(14px + env(safe-area-inset-right,0px));width:auto;height:92px;flex-direction:row;padding:0 12px}",
-    ".tbo.tbo-abajo:not(.tbo-tel) .tbo-hueco{order:0;width:88px;height:100%;margin:0}",
+    ".tbo.tbo-abajo:not(.tbo-tel) .tbo-rail{top:auto;right:calc(14px + env(safe-area-inset-right,0px));bottom:max(18px,calc(env(safe-area-inset-bottom,0px) + 8px));width:auto;height:auto;flex-direction:row;padding:0}",
+    ".tbo.tbo-abajo:not(.tbo-tel) .tbo-hueco{order:0;width:74px;height:74px;margin:0}",
     ".tbo.tbo-abajo:not(.tbo-tel) .tbo-tira{order:1;flex-direction:row;width:auto;height:100%;min-width:0}",
-    ".tbo.tbo-abajo:not(.tbo-tel) .tbo-rail button{flex:0 1 74px;min-width:40px;height:64px}",
-    ".tbo.tbo-abajo:not(.tbo-tel) .tbo-rail .tbo-volver{order:2;width:74px;height:46px;margin:0}",
+    ".tbo.tbo-abajo:not(.tbo-tel) .tbo-rail .tbo-volver{order:2;height:52px;margin:0}",
     ".tbo.tbo-abajo:not(.tbo-tel) .tbo-pantallas{left:calc(14px + env(safe-area-inset-left,0px));bottom:calc(120px + env(safe-area-inset-bottom,0px))}",
     ".tbo.tbo-abajo:not(.tbo-tel) .tbo-rail.tbo-llega button{animation-name:tbo-arr}",
     /* mientras gira: el menú de verdad no se ve (lo dibuja el títere, .tbo-tt) */
@@ -385,6 +494,77 @@
     ".tbo-tel .tbo-gua.tbo-dentro>.tbo-t{grid-column:1}.tbo-tel .tbo-gua.tbo-dentro>.tbo-fila2{grid-column:1;margin-top:6px}",
     ".tbo-tel .tbo-gua.tbo-dentro>.tbo-climaL{grid-column:2;grid-row:1 / 3;justify-self:end;min-width:0}.tbo-tel .tbo-gua.tbo-dentro .tbo-clima{margin-top:0}.tbo-tel .tbo-gua.tbo-dentro .tbo-falta{margin-top:0;text-align:right}",
     ".tbo-tel .tbo-pan h2{font-size:28px}.tbo-tel .tbo-aco{grid-template-columns:1fr}.tbo-tel .tbo-pan{overflow-y:auto}",
+    /* ── Música (Juan, 12-dic-2026): a pantalla completa, oscura como la web app de Cocina (alma/cocina.html, .rc) y editorial:
+       la portada grande, el título en Valky, los textos chicos en mayúsculas espaciadas y filetes finos. El fondo negro tapa
+       todo el Tablero (no es una ventana encima) y el menú sigue a mano. ── */
+    ".tbo-musFondo{position:absolute;inset:0;background:#0B0A09;overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .45s ease,visibility 0s linear .45s}",
+    ".tbo[data-pantalla=musica] .tbo-musFondo,.tbo[data-pantalla=lectura] .tbo-musFondo{opacity:1;visibility:visible;transition-delay:0s}",
+    ".tbo-musFondo i{position:absolute;left:-6%;top:-14%;width:34vmax;height:34vmax;background:center/cover no-repeat;transform:scale(2.4);transform-origin:0 0;filter:blur(22px) saturate(1.3);opacity:0;transition:opacity 1.2s ease}",
+    ".tbo-musFondo i.tbo-on{opacity:.26}.tbo-musFondo b{position:absolute;inset:0;background:radial-gradient(90% 70% at 18% 0,rgba(227,166,92,.16),transparent 60%),linear-gradient(180deg,rgba(11,10,9,.2),#0B0A09 72%)}",
+    ".tbo[data-pantalla=musica],.tbo[data-pantalla=lectura]{--tbo-tx:#F3EEE7;--tbo-sub:rgba(243,238,231,.6);--tbo-rail:rgba(24,21,19,.66);--tbo-borde:rgba(243,238,231,.1);--tbo-activo:rgba(243,238,231,.92);--tbo-activo-tx:#0B0A09}",
+    ".tbo-mus{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;color:#F3EEE7;container-type:inline-size;user-select:text;-webkit-user-select:text}.tbo-mus::-webkit-scrollbar{display:none}",
+    ".tbo-mus-in{max-width:1180px;margin:0 auto;padding:6px 6px 48px;display:grid;gap:clamp(26px,4vw,46px)}",
+    ".tbo-mus-cab{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;border-bottom:1px solid rgba(243,238,231,.18);padding-bottom:12px}",
+    ".tbo-mus-cab h1{margin:0;font:300 clamp(46px,8cqi,104px)/.86 Valky,Georgia,serif;letter-spacing:-.025em}",
+    ".tbo-mus-k,.tbo-mus-cab span,.tbo-mus-sec{font:600 10.5px/1.3 Montserrat,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#A39C94}.tbo-mus-k{color:#E3A65C}",
+    ".tbo-mus-cab span{text-align:right;padding-bottom:6px}",
+    ".tbo-mus-son{display:grid;grid-template-columns:minmax(0,clamp(220px,36cqi,420px)) minmax(0,1fr);gap:clamp(22px,4cqi,56px);align-items:end}",
+    ".tbo-mus-por{position:relative;aspect-ratio:1;border-radius:4px;overflow:hidden;background:linear-gradient(150deg,#2B221B,#0B0A09);box-shadow:0 34px 70px -34px #000}",
+    ".tbo-mus-por img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}",
+    ".tbo-mus-por svg{position:absolute;inset:18%;width:64%;height:64%;fill:none;stroke:rgba(243,238,231,.28);stroke-width:.6}",
+    ".tbo-mus-tit{margin:14px 0 10px;font:300 clamp(36px,6.4cqi,82px)/1 Valky,Georgia,serif;letter-spacing:-.018em;overflow-wrap:anywhere;text-wrap:balance;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}",
+    ".tbo-mus-art{margin:0;font:italic 400 clamp(17px,2.2cqi,24px)/1.3 Valky,Georgia,serif;color:#D4CBC0}",
+    ".tbo-mus-aviso{margin:0;max-width:52ch;font:500 14px/1.55 Montserrat,sans-serif;color:#A39C94}",
+    ".tbo-mus-ctl{display:flex;gap:14px;align-items:center;margin-top:26px}",
+    ".tbo-mus-ctl button{width:54px;height:54px;flex:none;border-radius:50%;border:0;padding:0;display:grid;place-items:center;background:rgba(243,238,231,.07);box-shadow:inset 0 0 0 1px rgba(243,238,231,.24);color:#F3EEE7;cursor:pointer;transition:transform .15s}",
+    ".tbo-mus-ctl button.tbo-mus-pp{width:74px;height:74px;background:#F3EEE7;color:#0B0A09;box-shadow:none}.tbo-mus-ctl button:active{transform:scale(.94)}",
+    ".tbo-mus-ctl svg{width:22px;height:22px;fill:currentColor;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}.tbo-mus-ctl .tbo-mus-pp svg{width:26px;height:26px}",
+    ".tbo-mus-msg{min-height:1.4em;margin-top:12px;font:500 12.5px Montserrat,sans-serif;color:#E9826A}",
+    ".tbo-mus-ult{margin-top:22px;border-top:1px solid rgba(243,238,231,.14);padding-top:12px}",
+    ".tbo-mus-ult ol{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:6px}.tbo-mus-ult li{display:flex;gap:10px;align-items:baseline;min-width:0;font:400 16px/1.3 Valky,Georgia,serif}",
+    ".tbo-mus-ult li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tbo-mus-ult li small{flex:none;font:500 11.5px Montserrat,sans-serif;color:#A39C94}",
+    ".tbo-mus-ult li i{flex:none;font:300 13px Valky,Georgia,serif;font-style:normal;color:#E3A65C}",
+    ".tbo-mus-sec{display:flex;align-items:center;gap:14px}.tbo-mus-sec::after{content:'';flex:1;height:1px;background:rgba(243,238,231,.18)}",
+    ".tbo-mus-ents{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:-12px}",
+    ".tbo-mus-ent{position:relative;min-height:200px;border:0;background:none;color:inherit;text-align:left;cursor:pointer;padding:20px 22px 22px 0;margin-right:22px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid rgba(243,238,231,.12);transition:transform .15s}",
+    ".tbo-mus-ent:active{transform:scale(.98)}.tbo-mus-ent:focus-visible{outline:2px solid #E9826A;outline-offset:4px}",
+    ".tbo-mus-ent i{font:300 15px Valky,Georgia,serif;font-style:normal;color:#E3A65C}",
+    ".tbo-mus-ent b{font:300 clamp(26px,3.2cqi,36px)/1.02 Valky,Georgia,serif;letter-spacing:-.01em}",
+    ".tbo-mus-ent small{font:500 13px/1.5 Montserrat,sans-serif;color:#A39C94;max-width:30ch}",
+    ".tbo-mus-ent em{margin-top:auto;padding-top:10px;font:700 10px Montserrat,sans-serif;font-style:normal;letter-spacing:.18em;text-transform:uppercase;color:#E9826A}",
+    "@container (max-width:900px){.tbo-mus-ent{min-height:170px}}@container (max-width:620px){.tbo-mus-ents{grid-template-columns:minmax(0,1fr)}.tbo-mus-ent{min-height:120px}}",
+    "@container (max-width:620px){.tbo-mus-son{grid-template-columns:1fr;align-items:start}.tbo-mus-por{width:min(100%,340px)}.tbo-mus-tit{-webkit-line-clamp:4}.tbo-mus-ent{margin-right:14px;padding-right:6px;min-height:156px}.tbo-mus-ent small{font-size:12.5px}.tbo-mus-cab span{font-size:9.5px}}",
+    /* ── Lectura (Juan, 12-dic-2026: «sí» a su pantalla en el Tablero): la Lectura de la semana del Kindle, como revista, en el
+       mismo estilo de Música (oscura, editorial, a pantalla completa, Alma abajo a la izquierda): la pieza destacada grande,
+       luego cada tema con sus piezas; al tocar una, la pieza con «‹ Volver» y «Leer completo». Usa las piezas de Música
+       (.tbo-mus, .tbo-mus-in, .tbo-mus-cab, .tbo-mus-sec, .tbo-mus-k) y el fondo negro (.tbo-musFondo, sin la portada). ── */
+    ".tbo[data-pantalla=lectura] .tbo-musFondo i{opacity:0}",
+    ".tbo-lec-in{padding-bottom:calc(120px + env(safe-area-inset-bottom,0px))}",
+    ".tbo-lec-des{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:clamp(22px,4cqi,56px);align-items:end;border:0;background:none;color:inherit;text-align:left;padding:0;cursor:pointer}",
+    ".tbo-lec-des.tbo-sin{grid-template-columns:1fr}",
+    ".tbo-lec-foto{position:relative;aspect-ratio:4/3;border-radius:4px;overflow:hidden;background:linear-gradient(150deg,#2B221B,#0B0A09);box-shadow:0 34px 70px -34px #000}",
+    ".tbo-lec-foto img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;filter:saturate(.85) contrast(.95)}",
+    ".tbo-lec-des h2,.tbo-lec-art h2{margin:12px 0 12px;font:300 clamp(32px,5.2cqi,68px)/1.02 Valky,Georgia,serif;letter-spacing:-.018em;overflow-wrap:anywhere;text-wrap:balance}",
+    ".tbo-lec-baj{margin:0;font:italic 400 clamp(16px,2cqi,22px)/1.38 Valky,Georgia,serif;color:#D4CBC0;max-width:48ch}",
+    ".tbo-lec-mas{display:inline-block;margin-top:18px;font:700 10px Montserrat,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#E9826A}",
+    ".tbo-lec-tema{display:grid;gap:0;margin-top:-12px}",
+    ".tbo-lec-lista{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}",
+    ".tbo-lec-p{border:0;background:none;color:inherit;text-align:left;cursor:pointer;padding:20px 22px 22px 0;margin-right:22px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid rgba(243,238,231,.12);min-width:0;transition:transform .15s}",
+    ".tbo-lec-p:active,.tbo-lec-des:active{transform:scale(.985)}.tbo-lec-p:focus-visible,.tbo-lec-des:focus-visible,.tbo-lec-volver:focus-visible,.tbo-lec-leer:focus-visible{outline:2px solid #E9826A;outline-offset:4px}",
+    ".tbo-lec-p .tbo-lec-foto{aspect-ratio:16/10;box-shadow:none;margin-bottom:4px}",
+    ".tbo-lec-p b{font:300 clamp(21px,2.4cqi,27px)/1.12 Valky,Georgia,serif;letter-spacing:-.01em;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}",
+    ".tbo-lec-p small{font:500 13px/1.5 Montserrat,sans-serif;color:#A39C94;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}",
+    ".tbo-lec-de{font:600 10px/1.3 Montserrat,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#A39C94}",
+    ".tbo-lec-art{max-width:760px;width:100%;margin:0 auto;display:grid;gap:18px}",
+    ".tbo-lec-volver{justify-self:start;height:44px;border:0;border-radius:999px;padding:0 18px 0 14px;display:inline-flex;align-items:center;gap:6px;font:600 12px Montserrat,sans-serif;color:#F3EEE7;background:rgba(243,238,231,.08);box-shadow:inset 0 0 0 1px rgba(243,238,231,.22);cursor:pointer}",
+    ".tbo-lec-art .tbo-lec-foto{aspect-ratio:16/10}",
+    ".tbo-lec-txt{display:grid;gap:14px}.tbo-lec-txt p{margin:0;font:400 clamp(17px,1.9cqi,19px)/1.65 Georgia,serif;color:#E9E2D9}",
+    ".tbo-lec-txt p.tbo-lec-res{font-size:clamp(18px,2.1cqi,21px);color:#F3EEE7}",
+    ".tbo-lec-leer{justify-self:start;height:48px;border:0;border-radius:999px;padding:0 22px;font:700 10.5px Montserrat,sans-serif;letter-spacing:.18em;text-transform:uppercase;background:#F3EEE7;color:#0B0A09;cursor:pointer}",
+    ".tbo-lec-leer[disabled]{opacity:.55;cursor:default}",
+    ".tbo-lec-nota{margin:0;font:500 13px/1.55 Montserrat,sans-serif;color:#A39C94}",
+    "@container (max-width:900px){.tbo-lec-lista{grid-template-columns:repeat(2,minmax(0,1fr))}}",
+    "@container (max-width:620px){.tbo-lec-des{grid-template-columns:1fr;align-items:start}.tbo-lec-lista{grid-template-columns:1fr}.tbo-lec-p{margin-right:0;padding-right:0}}",
     "@media (prefers-reduced-motion:reduce){.tbo *,.tbo *::before,.tbo *::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}}"
   ].join("\n");
 
@@ -398,10 +578,10 @@
     var r = d.createElement("div"); r.className = "tbo"; r.setAttribute("role", "region"); r.setAttribute("aria-label", "Tablero");
     var rail = '<nav class="tbo-rail" aria-label="Menú del Tablero"><button type="button" class="tbo-volver" aria-label="Volver con Alma">' +
       svg('<path d="M15 5l-7 7 7 7"/>') + "Alma</button>" +
-      '<div class="tbo-tira">' + MENU.map(function (m, i) { return '<button type="button" data-p="' + m[0] + '" data-k="' + m[0] + '" style="--i:' + i + '" aria-label="' + m[1] + '">' + svg(ICO[m[0]]) + '<span class="sa-menu-nom" aria-hidden="true">' + m[1] + "</span></button>"; }).join("") + "</div>" +
+      '<div class="tbo-tira"></div>' +
       '<i class="tbo-hueco" aria-hidden="true"></i></nav>';
     var blq = BLOQUES.map(function (k, i) { return '<div class="tbo-c tbo-' + k + (k === "valencia" ? " tbo-val" : k === "guate" ? " tbo-gua" : k === "imagen" ? " tbo-imagen" : k === "familia" ? " tbo-fam" : "") + '" data-k="' + k + '" style="--i:' + i + '"></div>'; }).join("");
-    r.innerHTML = '<div class="tbo-velo"></div><div class="tbo-fondoDia"></div>' + rail +
+    r.innerHTML = '<div class="tbo-velo"></div><div class="tbo-fondoDia"></div><div class="tbo-musFondo" aria-hidden="true"><i></i><b></b></div>' + rail +
       '<div class="tbo-pantallas">' +
         '<section class="tbo-pantalla tbo-ini tbo-on" data-p="inicio" aria-label="Inicio"><div class="tbo-pista">' + blq +
           '<div class="tbo-pieDia" aria-hidden="true">Imagen del día · <b>Spacio AM</b></div><i class="tbo-relleno" aria-hidden="true"></i></div>' +
@@ -412,6 +592,16 @@
           '<button type="button" data-aco="b"><b>B · Dos pisos</b><small>Arriba los del Kindle, abajo los de antes; la Imagen del día de fondo.</small></button>' +
           '<button type="button" data-aco="c"><b>C · Páginas</b><small>Página 1 la del Kindle, página 2 la de antes; se pasan de lado.</small></button>' +
           "</div></div></div></section>" +
+        '<section class="tbo-pantalla" data-p="casa" aria-label="Casa"><div class="tbo-pan"><div class="tbo-c tbo-casaP">' +
+          '<div class="tbo-fila2"><span class="tbo-t">Casa</span><a class="tbo-cAj" href="casa.html">Ajustes de Casa</a></div><h2>Tu casa</h2>' +
+          '<div class="tbo-cSalas"></div><div class="tbo-cRes" role="status" aria-live="polite"></div></div></div></section>' +
+        '<section class="tbo-pantalla tbo-mus" data-p="musica" aria-label="Música"><div class="tbo-mus-in">' +
+          '<header class="tbo-mus-cab"><h1>Música</h1><span class="tbo-mus-fecha"></span></header>' +
+          '<article class="tbo-mus-son" aria-live="polite"></article>' +
+          '<div class="tbo-mus-sec">Hacer música</div><div class="tbo-mus-ents">' +
+          MUS_ENT.map(function (x, i) { return '<button type="button" class="tbo-mus-ent" data-ent="' + x[0] + '"><i>0' + (i + 1) + '</i><b>' + x[1] + "</b><small>" + x[2] + "</small><em>" + x[3] + " ›</em></button>"; }).join("") +
+          "</div></div></section>" +
+        '<section class="tbo-pantalla tbo-mus tbo-lec" data-p="lectura" aria-label="Lectura"><div class="tbo-mus-in tbo-lec-in" aria-live="polite"></div></section>' +
         '<section class="tbo-pantalla" data-p="otra"><div class="tbo-pan"><div class="tbo-c tbo-otra"><b></b><span></span></div></div></section>' +
       "</div>";
     T.el = r;
@@ -425,12 +615,17 @@
     if (T.img) $(".tbo-fondoDia").style.backgroundImage = "url(" + T.img + ")";
     /* toques */
     $(".tbo-volver").addEventListener("click", function () { cerrar(); });
-    /* el Menú único (SAMenu): primero el menú (su píldora), después lo que abre cada opción */
-    if (w.SAMenu) T.menu = SAMenu.crear($(".tbo-tira"), { eje: "x", sel: 0, vidrio: false });
-    $$(".tbo-rail [data-p]").forEach(function (b) { b.addEventListener("click", function () { ir(b.getAttribute("data-p"), true); }); });
+    /* el Menú único (SAMenu): los botones de la tabla del menú (menuBotones, los mismos del inicio y en el mismo orden), la
+       misma píldora de vidrio a la misma escala; primero el menú (su píldora), después lo que abre cada opción (abrirApp) */
+    menuBotones(true).forEach(function (b) { $(".tbo-tira").appendChild(b); });
+    if (w.SAMenu) T.menu = SAMenu.crear($(".tbo-tira"), { eje: "x", sel: 0, vidrio: true, escala: biEscala() });
+    $$(".tbo-tira [data-app]").forEach(function (b) { b.addEventListener("click", function () { abrirApp(b.getAttribute("data-app"), true); }); });
     $$(".tbo-aco button").forEach(function (b) { b.addEventListener("click", function () { acomodo(b.getAttribute("data-aco")); ir("inicio"); }); });
     $$(".tbo-puntos button").forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); pagina(+b.getAttribute("data-pg")); }); });
-    var LLEVA = { valencia: "ciudades", guate: "ciudades", agenda: "enfoque", sonando: "musica", casa: "casa", spacio: "spacio", familia: "familia" };
+    $$(".tbo-mus-ent").forEach(function (b) { b.addEventListener("click", function () { musEntrar(b.getAttribute("data-ent")); }); });
+    $(".tbo-lec-in").addEventListener("click", lecToque);
+    /* tocar un bloque abre su opción del menú, si sale en el menú (abrirApp); las que no tienen pantalla, nada */
+    var LLEVA = { sonando: "musica", casa: "casa", spacio: "spacio" };
     BLOQUES.forEach(function (k) {
       T.cards[k].addEventListener("click", function (e) {
         if (e.target.closest("button") || T.deslizo) return;
@@ -439,7 +634,7 @@
         if (k === "necesita") return pendientes("");
         if (k === "avisos") return pendientes("noti");
         if (k === "areas") return T.cfg.abrir ? T.cfg.abrir("areas") : null;
-        if (LLEVA[k]) ir(LLEVA[k]);
+        if (LLEVA[k]) abrirApp(LLEVA[k]);
       });
     });
     /* C · Páginas: deslizar de lado pasa la página */
@@ -749,15 +944,159 @@
       '<div class="tbo-nums">' + num(sp.llegadas, "llegan") + num(sp.salidas, "salen") + num(sp.limpiezas, "limpiezas") + "</div>" +
       (sig.length ? '<ul class="tbo-lv tbo-spl">' + sig.map(function (f) { return "<li><b>" + horaHtml(H.deTexto(f.hora)) + "</b><span>" + esc(TIPO[f.tipo] || "") + (f.apto ? " · " + esc(f.apto) : "") + (f.tecnico ? " · " + esc(f.tecnico) : "") + "</span></li>"; }).join("") + "</ul>"
         : (sp.filas || []).length ? '<div class="tbo-falta tbo-spf">Lo de hoy ya pasó.</div>' : ""));
+    pintarMusica();
+  }
+  /* La pantalla Música: la portada grande (o un disco si Spotify no la da), si suena y dónde, el título, el artista, ⏮ ⏯ ⏭ y
+     lo último que sonó. Solo repinta si algo cambió (los botones no parpadean). */
+  function musBoton(c, cls) { return '<button type="button" class="' + (cls || "") + '" data-control="' + c + '" aria-label="' + MUSICA_BOT[c][1] + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + MUSICA_BOT[c][0] + "</svg></button>"; }
+  /* ── La pantalla Lectura: la Lectura de la semana del Kindle (acción «tablero_lectura», apps-script/tableroalma.js), nunca
+     otra fuente. T.lec: { v (la versión que ya está), d (la edición), t0 (cuándo se pidió), trae, msg, abierta: [tema, pieza]
+     o null, textos: { "t.p": texto completo } }. Se pide al entrar a Lectura y como mucho cada 10 min. ── */
+  function lecCargar() {
+    var L = T.lec = T.lec || { v: "", d: null, t0: 0, trae: false, msg: "", abierta: null, textos: {} };
+    if (L.trae || (L.t0 && Date.now() - L.t0 < 600000)) return;
+    L.trae = true;
+    hub("tablero_lectura", { v: L.v }).then(function (r) {
+      L.trae = false; L.t0 = Date.now();
+      if (!r || !r.ok) { L.msg = (r && r.error) || "La Lectura no contestó esta vez."; pintarLectura(); return; }
+      L.msg = "";
+      if (r.principal === false) { L.d = null; L.msg = "La Lectura de la semana es del administrador principal."; }
+      else if (r.vacia) { L.d = null; L.msg = "Todavía no hay Lectura de esta semana: se arma el sábado por la mañana."; }
+      else if (!r.igual) { if (L.v && L.v !== r.version) { L.abierta = null; L.textos = {}; } L.v = r.version; L.d = r; }
+      pintarLectura();
+    }, function () { L.trae = false; L.msg = "La Lectura no contestó esta vez."; pintarLectura(); });
+  }
+  function lecFecha(ts) { ts = Number(ts); return ts > 0 ? String(hora().fecha(ts, ZV, { day: "numeric", month: "short" }) || "").replace(".", "") : ""; }
+  function lecFoto(u, cls) { return /^https:\/\/[^\s"'<>]+$/.test(u || "") ? '<div class="tbo-lec-foto' + (cls || "") + '"><img src="' + esc(u) + '" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"></div>' : ""; }
+  function lecDe(q, tema) { return [tema, q.fuente, lecFecha(q.fecha)].filter(Boolean).map(esc).join(" · "); }
+  function pintarLectura() {
+    var el = T.el && $(".tbo-lec-in"); if (!el) return;
+    var L = T.lec || {}, d = L.d, html;
+    var cab = '<header class="tbo-mus-cab"><h1>Lectura</h1><span>' + (d ? "Edición " + esc(d.n) + " · " + esc(d.rango || "") : "La Lectura de la semana") + "</span></header>";
+    if (!d) html = cab + '<div><span class="tbo-mus-k">' + (L.msg ? "Lectura" : "Un momento") + '</span><p class="tbo-lec-nota" style="margin-top:12px">' + esc(L.msg || "Abriendo la Lectura de la semana…") + "</p></div>";
+    else if (L.abierta && d.temas[L.abierta[0]] && d.temas[L.abierta[0]].piezas[L.abierta[1]]) {
+      var tm = d.temas[L.abierta[0]], q = tm.piezas[L.abierta[1]], k = q.t + "." + q.p, tx = L.textos[k];
+      html = '<article class="tbo-lec-art"><button type="button" class="tbo-lec-volver" data-lec="volver"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Volver</button>' +
+        '<div><span class="tbo-lec-de">' + lecDe(q, tm.nombre) + "</span><h2>" + esc(q.titulo) + "</h2>" + (q.bajada ? '<p class="tbo-lec-baj">' + esc(q.bajada) + "</p>" : "") + "</div>" +
+        lecFoto(q.foto) +
+        '<div class="tbo-lec-txt">' + (q.resumen ? '<p class="tbo-lec-res">' + esc(q.resumen) + "</p>" : "") +
+        (typeof tx === "string" ? (tx ? tx.split("\n\n").map(function (x) { return "<p>" + esc(x) + "</p>"; }).join("") : '<p class="tbo-lec-nota">No pude traer el artículo completo.</p>') : "") + "</div>" +
+        (q.completo && typeof tx !== "string" ? '<button type="button" class="tbo-lec-leer" data-lec="leer"' + (L.leyendo ? " disabled" : "") + ">" + (L.leyendo ? "Abriendo…" : "Leer completo") + "</button>" : "") +
+        "</article>";
+    } else {
+      var des = null;
+      d.temas.forEach(function (t, i) { t.piezas.forEach(function (q, j) { if (!des && q.foto) des = [i, j]; }); });
+      if (!des) des = [0, 0];
+      var dt = d.temas[des[0]], dq = dt.piezas[des[1]], fd = lecFoto(dq.foto);
+      html = cab +
+        '<button type="button" class="tbo-lec-des' + (fd ? "" : " tbo-sin") + '" data-t="' + des[0] + '" data-pz="' + des[1] + '">' + fd +
+          '<div><span class="tbo-mus-k">' + esc(dt.nombre) + "</span><h2>" + esc(dq.titulo) + "</h2>" + (dq.bajada ? '<p class="tbo-lec-baj">' + esc(dq.bajada) + "</p>" : "") +
+          '<span class="tbo-lec-mas">Leer ›</span></div></button>' +
+        d.temas.map(function (t, i) {
+          return '<div class="tbo-mus-sec">' + esc(t.nombre) + '</div><div class="tbo-lec-tema"><div class="tbo-lec-lista">' + t.piezas.map(function (q, j) {
+            return '<button type="button" class="tbo-lec-p" data-t="' + i + '" data-pz="' + j + '">' + lecFoto(q.foto) + '<span class="tbo-lec-de">' + lecDe(q, "") + "</span><b>" + esc(q.titulo) + "</b>" + (q.bajada ? "<small>" + esc(q.bajada) + "</small>" : "") + "</button>";
+          }).join("") + "</div></div>";
+        }).join("");
+    }
+    if (el._h === html) return;
+    el._h = html; el.innerHTML = html;
+  }
+  function lecToque(e) {
+    var L = T.lec; if (!L || !L.d) return;
+    var b = e.target.closest("[data-pz],[data-lec]"); if (!b) return;
+    var pan = $(".tbo-lec");
+    if (b.getAttribute("data-lec") === "volver") { var y = L.y || 0; L.abierta = null; pintarLectura(); if (pan) pan.scrollTop = y; return; }
+    if (b.getAttribute("data-lec") === "leer") { lecTexto(); return; }
+    L.y = pan ? pan.scrollTop : 0; L.abierta = [+b.getAttribute("data-t"), +b.getAttribute("data-pz")]; pintarLectura(); if (pan) pan.scrollTop = 0;
+  }
+  /* «Leer completo»: el artículo entero de esa pieza, una vez (queda en T.lec.textos) */
+  function lecTexto() {
+    var L = T.lec, a = L && L.abierta, q = a && L.d && L.d.temas[a[0]] && L.d.temas[a[0]].piezas[a[1]];
+    if (!q || L.leyendo) return;
+    var k = q.t + "." + q.p; L.leyendo = true; pintarLectura();
+    hub("tablero_lectura", { v: L.v, t: q.t, p: q.p }).then(function (r) {
+      L.leyendo = false; L.textos[k] = r && r.ok && typeof r.texto === "string" ? r.texto : ""; pintarLectura();
+    }, function () { L.leyendo = false; L.textos[k] = ""; pintarLectura(); });
+  }
+  function pintarMusica() {
+    if (!T.el) return;
+    var el = $(".tbo-mus-son"), fe = $(".tbo-mus-fecha"), tb = T.tb, m = tb.musica, html;
+    if (fe) { var ft = fecha(ZV); if (fe.textContent !== ft) fe.textContent = ft; }
+    var disco = '<div class="tbo-mus-por"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19"/><circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="6"/><circle cx="20" cy="20" r="1.4"/></svg></div>';
+    var portada = function (u) { return MUS_PORTADA.test(u || "") ? '<div class="tbo-mus-por"><img src="' + esc(u) + '" alt="" decoding="async"></div>' : disco; };
+    var ctl = function (suena) { return '<div class="tbo-mus-ctl">' + musBoton("previous") + musBoton(suena ? "pause" : "play", "tbo-mus-pp") + musBoton("next") + '</div><div class="tbo-mus-msg" role="status"></div>'; };
+    var ult = function () {
+      var l = (m.recientes || []).filter(function (x) { return x && x.titulo && x.titulo !== m.titulo; }).slice(0, 3);
+      return l.length ? '<div class="tbo-mus-ult"><span class="tbo-mus-k" style="color:#A39C94">Lo último que sonó</span><ol>' + l.map(function (x, i) { return "<li><i>" + (i + 1) + "</i><span>" + esc(x.titulo) + "</span>" + (x.artista ? "<small>" + esc(x.artista) + "</small>" : "") + "</li>"; }).join("") + "</ol></div>" : "";
+    };
+    var txt = function (k, t, sub) { return disco + '<div><span class="tbo-mus-k">' + esc(k) + '</span><h2 class="tbo-mus-tit">' + esc(t) + '</h2><p class="tbo-mus-aviso">' + esc(sub) + "</p></div>"; };
+    if (!tb.llego) html = txt("Un momento", "Escuchando…", "Todavía no llega lo que suena.");
+    else if (!m) html = txt("Spotify", tb.principal ? "Sin respuesta" : "Solo el principal", tb.principal ? "Spotify no contestó esta vez. Vuelvo a preguntar en un momento." : "Lo que suena solo lo ve el administrador principal: la cuenta de Spotify es la suya.");
+    else if (m.error) html = txt("Spotify", "Spotify no está listo", m.aviso || "Spotify no está listo.");
+    else if (!m.hay) html = disco + '<div><span class="tbo-mus-k">Ahora</span><h2 class="tbo-mus-tit">Silencio</h2><p class="tbo-mus-art">Nada suena ahora' + (m.ultimo ? ". Lo último fue en " + esc(m.ultimo) : "") + ".</p>" + ctl(false) + ult() + "</div>";
+    else html = portada(m.portada) + '<div><span class="tbo-mus-k">' + (m.suena ? "Sonando" : "En pausa") + (m.donde ? " · en " + esc(m.donde) : "") + '</span><h2 class="tbo-mus-tit">' + esc(m.titulo || "Sin título") + '</h2><p class="tbo-mus-art">' + esc(m.artista || "") + "</p>" + ctl(m.suena) + ult() + "</div>";
+    musFondo(m && !m.error && m.hay ? m.portada : "");
+    if (!el || el._h === html) return;
+    el._h = html; el.innerHTML = html;
+    $$("[data-control]", el).forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); musica(b.getAttribute("data-control")); }); });
+  }
+  /* el fondo de Música: la portada muy difuminada detrás (una capa chica que se agranda: barata de pintar) */
+  function musFondo(u) {
+    var i = $(".tbo-musFondo i"); if (!i) return;
+    var ok = MUS_PORTADA.test(u || ""), v = ok ? 'url("' + u + '")' : "";
+    if (i._u !== v) { i._u = v; if (ok) i.style.backgroundImage = v; }
+    i.classList.toggle("tbo-on", ok);
+  }
+  /* Las entradas de «Hacer música»: el Estudio es página (alma/musica-estudio.html); lo demás, su prueba directa */
+  function musEntrar(k) {
+    if (k === "estudio") { location.href = hubUrl("alma/musica-estudio.html"); return; }
+    var id = MUS_PRUEBA[k]; if (!id) return;
+    var ok = false; try { ok = !!(w.SANav && SANav.prueba && SANav.prueba(id)); } catch (e) {}
+    if (!ok) location.href = hubUrl("alma/prueba.html?id=" + encodeURIComponent(id).replace(/%3A/gi, ":"));   // la prueba, directo (alma/prueba.html)
   }
   /* ⏮ ⏯ ⏭: actúa ahí mismo; ⏯ cambia al instante y lo de verdad llega con el Tablero de nuevo (un momento después) */
   function musica(control) {
     var m = T.tb.musica; if (!m || m.error) return;
     if (control === "play" || control === "pause") { m.suena = control === "play"; pintarTablero(); }
     Promise.resolve(hub("musica_control", { control: control })).then(function (r) {
-      if (r && r.ok === false && r.error) { var s = $(".tbo-son small", T.cards.sonando) || $(".tbo-falta", T.cards.sonando); if (s) s.textContent = r.error; }
-      clearTimeout(T.tMus); T.tMus = setTimeout(function () { T.climaT = 0; traer(); }, 1200);
+      if (r && r.ok === false && r.error) { var s = $(".tbo-son small", T.cards.sonando) || $(".tbo-falta", T.cards.sonando); if (s) s.textContent = r.error; var mm = $(".tbo-mus-msg"); if (mm) mm.textContent = r.error; }
+      clearTimeout(T.tMus); T.tMus = setTimeout(function () { T.climaT = 0; T.climaV = ""; traer(); }, 1200);
     }, function () {});
+  }
+  /* ── Casa (Juan, 12-dic-2026: «Casa, para controlar la casa, que ahorita en el iPad no está funcionando»): la pantalla
+     completa del Tablero con los botones de Ajustes → Casa (apps-script/casa.js, «casaLista»), por sala. Tocar uno manda su
+     comando por el puente de la casa («casaComando»: el Hub vuelve a revisar que sea el administrador principal y saca la
+     frase de la hoja, nunca de aquí) y dice lo que contestó el Asistente. Configurar los botones sigue en alma/casa.html. ── */
+  function casaCargar() {
+    if (!T.el || T.casaPide) return;
+    var C = $(".tbo-cSalas"); if (!T.casa) C.innerHTML = falta("Trayendo los botones de Casa…");
+    T.casaPide = true;
+    Promise.resolve(hub("casaLista")).then(function (r) { T.casaPide = false; casaPintar(r); }, function () { T.casaPide = false; casaPintar(null); });
+  }
+  function casaPintar(r) {
+    var C = $(".tbo-cSalas"); if (!C) return;
+    if (!r || !r.ok) { if (!T.casa) C.innerHTML = falta((r && r.error) || "Casa no contestó esta vez. Vuelve a tocar Casa en un momento."); return; }
+    T.casa = r.comandos || [];
+    if (!T.casa.length) { C.innerHTML = falta("Todavía no hay botones. Agrégalos en Ajustes de Casa."); return; }
+    var salas = [], por = {};
+    T.casa.forEach(function (x) { var s = x.sala || "Casa"; if (!por[s]) { por[s] = []; salas.push(s); } por[s].push(x); });
+    C.innerHTML = (r.puente && r.puente.listo === false ? falta(r.puente.falta || "El puente de la casa todavía no está listo: revísalo en Ajustes de Casa.") : "") +
+      salas.map(function (s) {
+        return '<div class="tbo-cSala"><h3>' + esc(s) + '</h3><div class="tbo-cBtns">' + por[s].map(function (x) {
+          return '<button type="button" class="tbo-cBtn" data-id="' + esc(x.comando_id) + '">' + esc(x.etiqueta) + "</button>"; }).join("") + "</div></div>";
+      }).join("");
+    $$(".tbo-cBtn", C).forEach(function (b) { b.addEventListener("click", function () { casaMandar(b); }); });
+  }
+  function casaMandar(b) {
+    var res = $(".tbo-cRes"), id = b.getAttribute("data-id"); if (!id || b.disabled) return;
+    b.disabled = true; b.classList.add("tbo-manda"); res.className = "tbo-cRes"; res.textContent = "Mandando «" + b.textContent + "»…";
+    Promise.resolve(hub("casaComando", { comando_id: id })).then(function (r) {
+      b.disabled = false; b.classList.remove("tbo-manda");
+      if (!r || !r.ok) { res.textContent = (r && r.error) || "No se pudo. Intenta de nuevo."; res.className = "tbo-cRes tbo-mal"; return; }
+      res.textContent = (r.texto || "Listo.") + (r.respuesta ? " · «" + r.respuesta + "»" : "");
+      res.className = "tbo-cRes" + (r.resultado === "no_cumplido" ? " tbo-mal" : "");
+      T.climaT = 0; traer();   // el estado de Casa del Tablero, al día
+    }, function () { b.disabled = false; b.classList.remove("tbo-manda"); res.textContent = "No pude conectar con el Hub."; res.className = "tbo-cRes tbo-mal"; });
   }
   function hub(action, body) {
     if (T.cfg.hub) return Promise.resolve(T.cfg.hub(action, body));
@@ -769,8 +1108,9 @@
   /* una sola llamada al abrir (y como mucho cada 10 min mientras está abierto); con la huella, si nada cambió, nada viaja.
      Con el Tablero cerrado, la Tarjeta de la hora del inicio también necesita el clima: una llamada al llegar y como mucho
      cada 30 min. Si el Hub contestó que no (no es administrador), no vuelve a preguntar hasta la próxima vuelta. */
+  var MUS_CADA = 20000;   // con Música a la vista, lo que suena se pregunta cada 20 s (la caché del Hub es de 8 s)
   function traer() {
-    if (T.trae || Date.now() - T.climaT < (T.abierto ? 600000 : 1800000)) return;
+    if (T.trae || Date.now() - T.climaT < (T.abierto ? (T.p === "musica" ? MUS_CADA : 600000) : 1800000)) return;
     T.trae = true;
     hub("tablero", { v: T.climaV }).then(function (r) {
       T.trae = false; if (r) T.climaT = Date.now(); if (!r || !r.ok) return;
@@ -840,9 +1180,13 @@
   function seleccion() { if (T.el && T.menu) T.menu.elegir(idxDe(T.p || "inicio"), { animar: false }); }
   function ir(p, desdeBarra) {
     if (!T.el) return;
+    if (p === "cocina") { location.href = "/alma/cocina.html"; return; }   // la Cocina es su página (el Libro de la Cocina), no una pantalla del Tablero
     var id = HECHAS[p] ? p : "otra", antes = T.p, vieja = $(".tbo-pantalla.tbo-on"); T.p = p;
-    if (id === "otra") { var nm = MENU.filter(function (m) { return m[0] === p; })[0]; $(".tbo-otra b").textContent = nm ? nm[1] : p; $(".tbo-otra span").textContent = (FALTA_P[p] || "") + " Llega pronto al Tablero."; }
+    if (id === "otra") { var nm = APPS[p]; $(".tbo-otra b").textContent = nm ? nm.nombre : p; $(".tbo-otra span").textContent = (FALTA_P[p] || (nm && nm.falta) || "") + " Llega pronto al Tablero."; }
+    if (id === "casa") casaCargar();
     T.el.setAttribute("data-pantalla", id);
+    if (id === "musica") { pintarMusica(); traer(); }
+    if (id === "lectura") { pintarLectura(); lecCargar(); }
     $$(".tbo-rail [data-p]").forEach(function (b) { var on = b.getAttribute("data-p") === p; b.classList.toggle("tbo-on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     /* el menú sigue a lo elegido también desde el API, las tarjetas y Ajustes (con su movimiento al azar si está abierto) */
     if (T.menu && !desdeBarra) T.menu.elegir(idxDe(p), { animar: T.abierto });
@@ -884,12 +1228,14 @@
     });
   }
 
-  function idxDe(p) { for (var i = 0; i < MENU.length; i++) if (MENU[i][0] === p) return i; return 0; }
+  /* el lugar de la pantalla p en el menú del Tablero (Ajustes no está en el menú: queda elegido el Tablero) */
+  function idxDe(p) { var L = T.menu ? T.menu.botones() : []; for (var i = 0; i < L.length; i++) if (L[i].getAttribute("data-p") === p) return i; return 0; }
   /* al abrir o al cambiar de forma: el menú se mide y se acomoda (fila abajo, columna de lado; en el teléfono de lado crece
      hacia arriba, desde la roca), sin animación */
   function barraTel() {
     if (!T.el || !T.menu) return;
-    T.menu.escala(T.tel ? 1 : 1.2).eje(T.lado ? "y" : "x", T.lado && T.tel);
+    /* la misma escala que el menú del inicio (--ini-k) y, acostado, la columna crece desde abajo, como en el inicio */
+    T.menu.escala(biEscala()).eje(T.lado ? "y" : "x", T.lado);
   }
 
 
@@ -962,7 +1308,8 @@
      v1 a lo ancho, desde la roca) y cada botón que se ve (u, v, su tamaño y su copia), del más cercano a la roca al más lejano. */
   function fotoMenu() {
     if (!T.el || !T.abierto) return null;
-    var rail = $(".tbo-rail"), hu = rect($(".tbo-hueco")), rr = rect(rail), tr = rect($(".tbo-tira")), m = medidas(); if (!hu || !rr || !tr) return null;
+    /* el vidrio es el del menú (.tbo-tira, la píldora de SAMenu): el riel ya no tiene vidrio propio (Decisión 047) */
+    var rail = $(".tbo-tira"), hu = rect($(".tbo-hueco")), rr = rect(rail), tr = rr, m = medidas(); if (!hu || !rr || !tr) return null;
     var c = { x: hu.x + hu.w / 2, y: hu.y + hu.h / 2 }, dd = T.lado ? { x: 0, y: -1 } : { x: 1, y: 0 }, nn = { x: -dd.y, y: dd.x };
     var U = function (x, y) { return (x - c.x) * dd.x + (y - c.y) * dd.y; }, V = function (x, y) { return (x - c.x) * nn.x + (y - c.y) * nn.y; };
     var us = [U(rr.x, rr.y), U(rr.x + rr.w, rr.y + rr.h)], vs = [V(rr.x, rr.y), V(rr.x + rr.w, rr.y + rr.h)];
@@ -1278,6 +1625,8 @@
     var nav = d.getElementById("tb-menu"), fr = d.getElementById("tb-apps");
     if (BI.nav || !nav || !fr || !w.SAMenu) return;
     hoja(); BI.nav = nav;
+    /* las apps del menú, de la tabla (menuBotones), después del botón del Tablero; tocar (no deslizar) abre cada una */
+    menuBotones(false).forEach(function (b) { fr.appendChild(b); toque(b, function () { abrirApp(b.getAttribute("data-app")); }); });
     BI.menu = SAMenu.crear(fr, { eje: "x", sel: 0, vidrio: true, escala: biEscala() });
     nav.addEventListener("pointerup", function () { inclinaPide(); });   // iOS: el permiso del sensor, con el primer toque en el menú
     if (w.MutationObserver) new MutationObserver(function () { if (!BI.gi.corre) { BI.menu.medir(); biFoto(); } }).observe(fr, { attributes: true, subtree: true, attributeFilter: ["hidden"] });
@@ -1327,7 +1676,7 @@
     T.abierto = true; T.cierra = false; modo();
     thAbrir("");   // el detalle de la Tarjeta de la hora se cierra (la tarjeta se aparta con el Tablero abierto)
     var html = d.documentElement;
-    estilo(false); acomodo(T.aco); relojes(true); pintar(); ir("inicio", true);
+    estilo(false); acomodo(T.aco); relojes(true); pintar(); menuVer(); ir("inicio", true);
     html.classList.add("tbo-morf", "tbo-on"); T.el.setAttribute("aria-hidden", "false");
     colocar(); barraTel(); seleccion(); entrar(); relojes(false); GI.foto = fotoMenu();
     if (d.fonts && d.fonts.ready) d.fonts.ready.then(function () { if (T.abierto && !GI.corre) { barraTel(); GI.foto = fotoMenu(); } });
@@ -1386,12 +1735,21 @@
     else if (e.key === "Escape" && T.abierto) cerrar();
   });
   /* Tocar el botón que flota: se abre al soltar el dedo (en el iPhone el click puede no llegar); el click queda para el teclado */
+  /* El click fantasma (Juan, 12-dic-2026: «Casa… en el iPad no está funcionando»): el toque abre al soltar el dedo y el
+     click que el sistema arma después cae en lo que apareció debajo (el menú del Tablero): Casa abría Spacio y Música abría
+     Libros. Después de abrir con un toque, el click que no es del mismo botón no llega a nadie (FANT). */
+  var FANT = { t: 0, el: null };
+  d.addEventListener("click", function (e) {
+    if (!FANT.el || Date.now() - FANT.t > 700) return;
+    var el = FANT.el; FANT.el = null; if (el.contains(e.target)) return;
+    e.preventDefault(); e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+  }, true);
   function toque(b, fn) {
     if (!b || b._tbo) return; b._tbo = true;
     var p0 = null, ya = 0;
     b.addEventListener("pointerdown", function (e) { p0 = { x: e.clientX, y: e.clientY, id: e.pointerId }; });
     b.addEventListener("pointercancel", function () { p0 = null; });
-    b.addEventListener("pointerup", function (e) { var p = p0; p0 = null; if (!p || p.id !== e.pointerId || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 14) return; ya = Date.now(); fn(); });
+    b.addEventListener("pointerup", function (e) { var p = p0; p0 = null; if (!p || p.id !== e.pointerId || Math.hypot(e.clientX - p.x, e.clientY - p.y) > 14) return; ya = Date.now(); FANT.t = ya; FANT.el = b; fn(); });
     b.addEventListener("click", function () { if (Date.now() - ya > 700) fn(); });
   }
   function arrancar() {
@@ -1403,7 +1761,16 @@
     cada(function () { relojes(false); }, 15000);
     cada(function () { estilo(true); if (T.abierto) despierta(); traer(); }, 60000);   // traer() se cuida solo: 10 min abierto, 30 cerrado
     cada(function () { if (T.abierto) despierta(); }, 10000);   // con el Tablero abierto, Alma no se va de siesta
+    cada(function () { if (T.abierto && T.p === "musica" && d.visibilityState === "visible") traer(); }, MUS_CADA);   // Música a la vista: lo que suena, al día
     setTimeout(traer, 2500);   // el clima de la Tarjeta de la hora, cuando el inicio ya abrió
+    setTimeout(menuVer, 1500); cada(menuVer, 30000);   // quién sale en el menú: el principal se sabe después de entrar
+    /* De vuelta del Estudio (alma/musica-estudio.html, «‹»): inicio.html#tablero-musica abre el Tablero en Música */
+    var lu = w.location || {};
+    if (lu.hash === "#tablero-musica") {
+      try { history.replaceState(null, "", lu.pathname + lu.search); } catch (e) {}
+      var veces = 0, va = function () { if (T.abierto) { ir("musica"); return; } if (++veces > 20) return; if (quieta()) { abrir(); setTimeout(function () { if (T.abierto) ir("musica"); else setTimeout(va, 400); }, 120); } else setTimeout(va, 400); };
+      setTimeout(va, 1200);
+    }
     d.addEventListener("visibilitychange", function () { if (d.visibilityState === "visible") { relojes(false); estilo(false); } });
   }
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", arrancar); else setTimeout(arrancar, 0);

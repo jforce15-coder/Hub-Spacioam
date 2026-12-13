@@ -27,7 +27,10 @@
      Alma se queda en la Cocina (Juan, 12-dic-2026; js/alma-cocina.js, specs/2026-12-12-cocina-alma-se-queda): en la app, un
      toque a la roca abre a Alma aquí mismo, sobre lo que se ve o la cocción (dos toques: al inicio). Si Juan cambia de tema
      la app se va al inicio; si vuelve a la cocina, regresa aquí con cocina.html#volver y restaurar() deja la pantalla donde
-     quedó (receta, escena, término o Ajustes del Joule). Solo usa la API pública del Recetario: sirve a cualquier diseño. -->
+     quedó (receta, escena, término o Ajustes del Joule). Solo usa la API pública del Recetario: sirve a cualquier diseño.
+     GIF de la cocina (Juan, 12-dic-2026; js/alma-cocina-gif.js): mientras se cocina, el cuadrito de GIF con escenas de shows
+     de cocina (The Bear, Hell's Kitchen, MasterChef, Bake Off…) al empezar, al terminar un paso, cuando suena el temporizador
+     y al emplatar; nunca seguidos (90 s) y nunca encima del paso, el temporizador ni los ingredientes. -->
 <style>
   :root { color-scheme: light; --tinta: #3E3F3F; --suave: #8A8580; --tenue: #A39B93; --linea: rgba(62,63,63,.12); --crema: #FAF8F6; --papel: #fff;
     --durazno: #E9826A; --durazno-t: #B5624E; --arena: #F3EFEA; --rojo: #B54D36; --ease: cubic-bezier(.22,.61,.36,1); }
@@ -359,6 +362,144 @@
   }
   @media (prefers-reduced-motion: reduce) { .rc-doc, .rc.doc-on .rc-doc, .rc .anillo .prog, .rc-toast, .rc .sw i, .rc .sw i::after { transition: none; } .rc .vA .txt, .rc .circ.espera i { animation: none; } .rc .btn:active { transform: none; } }
   /* recetario:fin */
+  /* libro:inicio — el Libro de la Cocina (js/alma-cocina-libro.js): dentro de .rc, encima de la biblioteca y debajo del
+     documental. Look «A · Documental sutil» (Juan, 12-dic-2026): la foto un poco más suave, grano y viñeta. */
+  .rc.lb-on .rc-bib { visibility: hidden; }
+  .lb { --lado: 24px; --pie: 72px; --alma: 104px; position: absolute; inset: 0; z-index: 10; background: var(--neg); }
+  .lb-cab { position: absolute; z-index: 6; left: 0; right: 0; top: 0; display: flex; align-items: center; justify-content: space-between; padding: calc(var(--st) + 12px) var(--lado) 0; pointer-events: none; }
+  .lb-cab > * { pointer-events: auto; }
+  .lb-marca { font: 400 1.05rem/1 var(--dis); letter-spacing: -.01em; text-shadow: 0 1px 8px rgba(0,0,0,.5); }
+  .lb-marca small { display: block; margin-top: 4px; font: 600 .56rem/1 var(--cue); letter-spacing: .18em; text-transform: uppercase; color: rgba(243,238,231,.7); }
+  .lb-joule { display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 14px; border-radius: 999px; background: rgba(20,17,14,.6); box-shadow: inset 0 0 0 1px rgba(243,238,231,.22); font-size: .8rem; font-weight: 600; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  .lb-joule i { width: 7px; height: 7px; border-radius: 50%; background: var(--gris); }
+  .lb-joule.on i { background: var(--coral); }
+  .lb-hojas { position: absolute; left: 0; right: 0; top: 0; bottom: calc(var(--pie) + var(--sb)); perspective: 2400px; overflow: hidden; touch-action: pan-y; }
+  .lb-hoja { position: absolute; inset: 0; overflow: hidden; background: var(--neg); transform-origin: 0 50%; backface-visibility: hidden; display: flex; align-items: flex-end; z-index: 1; isolation: isolate; }
+  .lb-foto, .lb-color { position: absolute; inset: 0; overflow: hidden; background: radial-gradient(110% 90% at 30% 20%, var(--c, #4A1F1A), #0B0A09 92%); }
+  .lb-foto img, .lb .lb-foto img.foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: contrast(.9) brightness(1.04) saturate(.8) sepia(.06); }
+  .lb-foto::before, .lb-foto::after { content: ""; position: absolute; inset: 0; pointer-events: none; }
+  .lb-foto::before { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1.6 -.3'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23g)'/%3E%3C/svg%3E"); background-size: 180px; mix-blend-mode: overlay; opacity: .32; z-index: 1; }
+  .lb-foto::after { background: radial-gradient(ellipse 75% 70% at 50% 48%, rgba(0,0,0,0) 55%, rgba(12,9,7,.5) 100%); opacity: .7; z-index: 1; }
+  .lb-espera { animation: lb-espera 1.6s ease-in-out infinite alternate; }
+  @keyframes lb-espera { from { opacity: .55; } to { opacity: 1; } }
+  .lb-velo { position: absolute; inset: 0; z-index: 2; pointer-events: none; background: linear-gradient(180deg, rgba(11,10,9,.5) 0, rgba(11,10,9,0) 20%, rgba(11,10,9,0) 38%, rgba(11,10,9,.9) 78%, rgba(11,10,9,.97) 100%); }
+  .lb-dib { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: radial-gradient(100% 100% at 30% 25%, var(--c), #0B0A09 115%); color: #F6E7D3; }
+  .lb-dib svg { width: 52%; height: 52%; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+  .lb-dib.grande { position: absolute; left: 50%; top: 34%; width: min(46vw, 260px); height: min(46vw, 260px); transform: translate(-50%, -50%); background: none; color: rgba(246,231,211,.5); }
+  .lb-txt { position: relative; z-index: 3; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; width: 100%; max-width: 640px; padding: 0 var(--lado) 56px; }
+  .lb-t1 { margin: 0; font: 300 clamp(2.6rem, 11vw, 4.6rem)/.92 var(--dis); letter-spacing: -.035em; text-wrap: balance; }
+  .lb-t2 { margin: 0; font: 300 clamp(2rem, 8.5vw, 3.4rem)/.95 var(--dis); letter-spacing: -.03em; text-wrap: balance; }
+  .lb-quien { display: flex; align-items: center; gap: 14px; }
+  .lb-retrato { flex: none; position: relative; display: grid; place-items: center; width: 64px; height: 64px; border-radius: 50%; overflow: hidden; background: radial-gradient(120% 90% at 30% 20%, var(--c), #0B0A09 92%); box-shadow: 0 0 0 1.5px rgba(243,238,231,.55); }
+  .lb-retrato.chico { width: 40px; height: 40px; }
+  .lb-retrato img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: contrast(.9) brightness(1.04) saturate(.8) sepia(.06); }
+  .lb-retrato b { font: 400 1.5rem/1 var(--dis); color: #F3EEE7; }
+  .lb-retrato.chico b { font-size: 1rem; }
+  .lb-rest { margin: -4px 0 0; color: rgba(243,238,231,.78); font-size: .9rem; }
+  .lb-dicho { margin: 0; max-width: 34em; font: italic 400 1.02rem/1.45 var(--dis); color: rgba(243,238,231,.88); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+  .lb-receta b { display: block; font: 400 1.3rem/1.1 var(--dis); }
+  .lb-receta small, .lb-firma small { display: block; margin-top: 3px; color: var(--gris); font-size: .78rem; }
+  .lb-firma { display: flex; align-items: center; gap: 10px; }
+  .lb-firma b { font-weight: 600; font-size: .9rem; }
+  .lb-lista { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px 14px; color: rgba(243,238,231,.75); font: 400 1rem/1.3 var(--dis); }
+  .lb-folio { position: absolute; z-index: 3; right: var(--lado); top: calc(var(--st) + 60px); font: 400 .8rem/1 var(--dis); color: rgba(243,238,231,.55); }
+  /* La esquina que invita a pasar la hoja: se dobla y se suelta todo el tiempo (Juan: «constante en cada esquina»). */
+  .lb-esquina { position: absolute; z-index: 4; right: 0; bottom: 0; display: flex; align-items: flex-end; gap: 10px; padding: 0 0 12px 24px; color: var(--tin); text-align: right; }
+  .lb-esquina span { margin-bottom: 4px; font-size: .68rem; color: rgba(243,238,231,.7); animation: lb-sigue 2.8s cubic-bezier(.45,0,.2,1) infinite; }
+  .lb-esquina span b { display: block; margin-top: 2px; font: 400 1.05rem/1.05 var(--dis); color: var(--tin); max-width: 11em; }
+  .lb-esquina i { position: relative; width: 54px; height: 54px; flex: none; }
+  .lb-esquina i::before { content: ""; position: absolute; right: 0; bottom: 0; width: 100%; height: 100%; background: #26201B; clip-path: polygon(100% 0, 0 100%, 100% 100%); transform-origin: 100% 100%; animation: lb-dobla 2.8s cubic-bezier(.45,0,.2,1) infinite; }
+  .lb-esquina i::after { content: ""; position: absolute; right: 0; bottom: 0; width: 100%; height: 100%; background: linear-gradient(135deg, #8F8475 0, #CFC5B7 28%, #EEE8DF 49%, rgba(238,232,223,0) 50%); clip-path: polygon(0 100%, 100% 0, 0 0); transform-origin: 100% 100%; animation: lb-dobla 2.8s cubic-bezier(.45,0,.2,1) infinite; filter: drop-shadow(-2px -2px 3px rgba(0,0,0,.35)); }
+  @keyframes lb-dobla { 0%, 18% { transform: scale(.42); } 48% { transform: scale(1); } 62% { transform: scale(.92); } 84%, 100% { transform: scale(.42); } }
+  @keyframes lb-sigue { 0%, 18% { transform: none; } 48% { transform: translateX(-6px); } 84%, 100% { transform: none; } }
+  .lb-pie { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; height: calc(var(--pie) + var(--sb)); padding: 0 var(--lado) var(--sb) var(--alma); display: flex; align-items: center; justify-content: flex-end; gap: 14px; background: var(--neg); box-shadow: 0 -1px 0 rgba(243,238,231,.08); }
+  .lb-volver { min-height: 44px; padding: 0 6px; font-size: .9rem; font-weight: 600; color: rgba(243,238,231,.82); }
+  .lb .lb-vertodas { min-height: 44px; }
+  .lb-todas { position: absolute; inset: 0; z-index: 8; background: #0E0C0B; transform: translateY(100%); visibility: hidden; transition: transform .5s cubic-bezier(.22,.61,.36,1), visibility 0s linear .5s; }
+  .lb.lb-todas-on .lb-todas { transform: none; visibility: visible; transition: transform .5s cubic-bezier(.22,.61,.36,1), visibility 0s; }
+  .lb-tscroll { position: absolute; inset: 0; padding: calc(var(--st) + 8px) 0 calc(var(--sb) + 96px); }
+  .lb-tcab { display: flex; align-items: center; gap: 10px; padding: 6px 16px 14px; }
+  .lb-tcab h2 { margin: 0; font: 300 1.9rem/1 var(--dis); letter-spacing: -.02em; }
+  .lb-atras { width: 44px; height: 44px; border-radius: 50%; font-size: 1.6rem !important; line-height: 1; background: rgba(243,238,231,.08) !important; }
+  .lb-destacado { position: relative; display: flex; align-items: flex-end; width: calc(100% - 32px); margin: 0 16px 22px; height: min(62vh, 520px); border-radius: 14px; overflow: hidden; text-align: left; }
+  .lb-destacado .lb-dtxt { position: relative; z-index: 3; display: flex; flex-direction: column; gap: 8px; padding: 18px; }
+  .lb-destacado .lb-quien > b { font: 300 2rem/1 var(--dis); letter-spacing: -.02em; }
+  .lb-destacado small { color: rgba(243,238,231,.8); font-size: .82rem; }
+  .lb-fila { margin: 0 0 22px; }
+  .lb-fila h3 { display: flex; align-items: baseline; gap: 10px; margin: 0 16px 10px; font: 400 1.25rem/1.1 var(--dis); }
+  .lb-fila h3 small { font: 600 .6rem/1 var(--cue); letter-spacing: .16em; text-transform: uppercase; color: var(--ambar); }
+  .lb-tipos button { flex: none; display: flex; flex-direction: column; align-items: center; gap: 7px; width: 74px; font-size: .74rem; }
+  .lb-tipos .lb-dib { width: 62px; height: 62px; }
+  .lb-tipos b { font-weight: 600; }
+  .lb-tarj { flex: none; width: 132px; text-align: left; }
+  .lb-tarj i { position: relative; display: grid; place-items: center; width: 100%; aspect-ratio: 3 / 4; border-radius: 8px; overflow: hidden; background: radial-gradient(100% 100% at 30% 25%, var(--c, #4A1F1A), #0B0A09 115%); }
+  .lb-tarj i img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: contrast(.9) brightness(1.04) saturate(.8) sepia(.06); }
+  .lb-tarj i .lb-dib { background: none; width: 60%; height: 60%; color: rgba(246,231,211,.55); }
+  .lb-tarj em { position: absolute; left: 8px; top: 8px; font: 600 .56rem/1 var(--cue); font-style: normal; letter-spacing: .16em; text-transform: uppercase; color: rgba(243,238,231,.7); }
+  .lb-tarj b { display: block; margin-top: 8px; font: 400 .98rem/1.1 var(--dis); }
+  .lb-tarj small { display: block; margin-top: 2px; color: var(--gris); font-size: .7rem; }
+  .rc.doc-on .lb-esquina span, .rc.doc-on .lb-esquina i::before, .rc.doc-on .lb-esquina i::after { animation-play-state: paused; }
+  @media (min-width: 700px) {
+    .lb { --lado: 48px; --pie: 80px; --alma: 128px; }
+    .lb-txt { padding-bottom: 72px; }
+    .lb-hoja.lb-portada .lb-txt, .lb-hoja.lb-chef .lb-txt { max-width: 720px; }
+    .lb-retrato { width: 84px; height: 84px; }
+    .lb-esquina i { width: 72px; height: 72px; }
+    .lb-tarj { width: 168px; }
+    .lb-destacado { height: min(56vh, 560px); }
+  }
+  @media (orientation: landscape) and (max-height: 520px) {
+    .lb { --pie: 60px; }
+    .lb-t1 { font-size: 2.4rem; } .lb-txt { padding-bottom: 20px; max-width: 58%; } .lb-dicho { -webkit-line-clamp: 2; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .lb-esquina span, .lb-esquina i::before, .lb-esquina i::after, .lb-espera { animation: none; }
+    .lb-esquina i::before, .lb-esquina i::after { transform: scale(.7); }
+    .lb-todas, .lb.lb-todas-on .lb-todas { transition: none; }
+  }
+  /* libro:fin */
+  /* coccion:inicio — la Pantalla de cocción y el Pan de oro (js/alma-coccion.js). La roca es la de sa-nav (SANav.roca):
+     aquí solo se pone en su lugar y se mueve con transform. */
+  .cc { --sb: env(safe-area-inset-bottom, 0px); --rd: 180px; position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; background: #070605; color: #F3EEE7; font: 14px/1.4 Montserrat, -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none; }
+  .cc[hidden] { display: none; }
+  .cc.cc-ipad { --rd: 230px; }
+  .cc-sb { position: absolute; height: var(--sb); width: 0; }
+  .cc-foto { position: absolute; inset: 0; overflow: hidden; }
+  .cc-foto img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .34; filter: contrast(.9) brightness(1.04) saturate(.8) sepia(.06); transform: scale(1.08); animation: cc-zoom 90s ease-in-out infinite alternate; transition: opacity 1.2s ease; }
+  @keyframes cc-zoom { from { transform: scale(1.08); } to { transform: scale(1.2); } }
+  .cc-velo { position: absolute; inset: 0; background: radial-gradient(ellipse 70% 60% at 50% 42%, rgba(7,6,5,.15), rgba(7,6,5,.85) 100%); transition: opacity 1.2s ease; }
+  .cc-calor { position: absolute; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(ellipse 80% 70% at 50% 42%, rgba(255,214,140,.5), rgba(233,130,106,.22) 45%, rgba(7,6,5,0) 80%); transition: opacity .9s ease; }
+  .cc-hojas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .cc-alma { position: absolute; left: 50%; top: 40%; width: var(--rd); height: var(--rd); margin: calc(var(--rd) / -2) 0 0 calc(var(--rd) / -2); transform-origin: 50% 50%; z-index: 2; }
+  .cc-salto { position: absolute; inset: 0; display: grid; place-items: center; transform-origin: 50% 100%; }
+  .cc .san-tj-min { display: none; }
+  .cc-txt { position: absolute; left: 0; right: 0; top: calc(40% + var(--rd) / 2 + 34px); display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; padding: 0 24px; transition: opacity .6s ease; }
+  .cc-t { font: 200 clamp(3.4rem, 17vw, 7.5rem)/1 Montserrat, -apple-system, system-ui, sans-serif; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+  .cc-s { font: 400 1.05rem/1.3 Valky, "Iowan Old Style", Georgia, serif; color: rgba(243,238,231,.82); }
+  .cc-aviso { min-height: 1.2em; font-size: .82rem; font-weight: 600; color: #C9C3BC; }
+  .cc-lista { position: absolute; left: 0; right: 0; top: calc(40% + var(--rd) / 2 + 40px); margin: 0; text-align: center; padding: 0 24px; font: 300 clamp(2rem, 8vw, 3.6rem)/1.05 Valky, "Iowan Old Style", Georgia, serif; letter-spacing: -.02em; opacity: 0; transform: translateY(10px); transition: opacity .8s ease, transform .8s ease, top 1s ease; }
+  .cc-ctl, .cc-fin { position: absolute; left: 0; right: 0; bottom: calc(var(--sb) + 28px); display: flex; justify-content: center; gap: 12px; opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s linear .3s; }
+  .cc button { border: 0; font: 600 .95rem/1 Montserrat, -apple-system, system-ui, sans-serif; cursor: pointer; -webkit-tap-highlight-color: transparent; min-height: 48px; padding: 0 24px; border-radius: 999px; background: rgba(243,238,231,.12); color: #F3EEE7; box-shadow: inset 0 0 0 1px rgba(243,238,231,.28); }
+  .cc button[data-cc="parar"], .cc .cc-alarma { background: #F3EEE7; color: #0B0A09; box-shadow: none; }
+  .cc.cc-ctl-on .cc-ctl { opacity: 1; visibility: visible; transition: opacity .3s ease, visibility 0s; }
+  .cc-alarma { display: none; }
+  .cc.cc-alarma-on .cc-alarma { display: inline-block; }
+  /* terminó: la luz cálida, la frase, luego el platillo en grande (moviéndose despacio) y Alma en su esquina */
+  .cc.cc-termino .cc-txt { opacity: 0; }
+  .cc.cc-termino .cc-ctl { opacity: 0; visibility: hidden; }
+  .cc.cc-termino .cc-lista { opacity: 1; transform: none; }
+  .cc.cc-celebra .cc-calor { opacity: 1; }
+  .cc.cc-platillo .cc-foto img { opacity: 1; animation: cc-platillo 7s ease-in-out infinite alternate; }
+  @keyframes cc-platillo { from { transform: scale(1.04) translate(0, 0); } to { transform: scale(1.17) translate(-2.4%, -1.2%); } }
+  .cc.cc-platillo .cc-velo { opacity: .35; }
+  .cc.cc-platillo .cc-lista { top: auto; bottom: calc(var(--sb) + 104px); text-shadow: 0 2px 18px rgba(0,0,0,.6); }
+  .cc.cc-platillo .cc-fin { opacity: 1; visibility: visible; transition: opacity .6s ease .4s, visibility 0s; }
+  .cc.cc-platillo .cc-fin { padding-left: 88px; }
+  @media (prefers-reduced-motion: reduce) {
+    .cc-foto img, .cc.cc-platillo .cc-foto img { animation: none; transform: scale(1.04); }
+    .cc-calor, .cc-lista, .cc-txt, .cc-foto img, .cc-velo { transition: none; }
+  }
+  /* coccion:fin */
 </style>
 </head>
 <body class="rc-on">
@@ -422,8 +563,11 @@
     <p class="estado" id="k-reg-msg" role="status" aria-live="polite"></p>
   </div>
 </main>
-<script src="../js/alma-recetario.js?v=2026-12-12-foto-final"></script>
-<script src="../js/alma-cocina.js?v=2026-12-12-se-queda"></script>
+<script src="../js/alma-recetario.js?v=2026-12-12-libro"></script>
+<script src="../js/alma-cocina.js?v=2026-12-12-libro"></script>
+<script src="../js/alma-cocina-libro.js?v=2026-12-12-libro"></script>
+<script src="../js/alma-coccion.js?v=2026-12-12-pan-de-oro"></script>
+<script src="../js/alma-cocina-gif.js?v=2026-12-13-shows"></script>
 <script>
 /* El Recetario arriba; «Joule» abre Ajustes del Joule y su flecha vuelve. Las favoritas van al Hub con la sesión. */
 (function () {
@@ -452,18 +596,26 @@
   /* Dónde está la Cocina ahora, en palabras del Recetario (su API pública: estado, RECETA, PASOS, TERM). */
   function dondeAhora() {
     if (!jl.hidden) return { pagina: "joule", receta: recJoule };
-    var s = Recetario.estado(), P = Recetario.PASOS || [], n = typeof s.pant === "number" ? s.pant : 0;
+    if (window.PantallaCoccion && PantallaCoccion.abierta()) return { pagina: "coccion" };
+    var s = Recetario.estado();
+    if (!s.abierto && window.CocinaLibro) { var l = CocinaLibro.estado(); return { pagina: "libro", hoja: l.hoja, titulo: l.titulo }; }
+    var P = Recetario.PASOS || [], n = typeof s.pant === "number" ? s.pant : 0;
     var t = (Recetario.TERM || []).filter(function (x) { return x.c === s.term; })[0];
     return { pagina: "recetario", pant: s.pant, term: s.term, dia: s.dia, receta: Recetario.RECETA && Recetario.RECETA.nombre,
       paso: n && P[n] ? P[n].t : "", de: P.length - 1, termino: t ? t.n : "" };
   }
-  function contar(ya) { if (window.AlmaCocina) AlmaCocina.contar(dondeAhora(), ya); }
+  /* contar: cada cambio de la Cocina. Lo guarda Alma (AlmaCocina) y lo mira el GIF de la cocina (js/alma-cocina-gif.js:
+     solo mientras se cocina, en sus 4 momentos y nunca seguidos). */
+  function contar(ya) { if (window.AlmaCocina) AlmaCocina.contar(dondeAhora(), ya); if (window.CocinaGif) CocinaGif.mirar(); }
+  window.CocinaCambio = function () { contar(); };   // el Libro y la Pantalla de cocción también cuentan dónde quedó
   /* Volver donde quedó (cocina.html#volver, lo abre AlmaCocina.tema): la única que restaura la pantalla. El Chef del día
      llega del Hub un poco después: si su ficha todavía no está, se reintenta unas veces. */
   function restaurar(o) {
     if (!o) return;
     if (o.pagina === "joule") { verJoule(true, o.receta ? Recetario.elegida() : null); return; }
     verJoule(false);
+    if (o.pagina === "coccion" && window.PantallaCoccion) { PantallaCoccion.abrir(); return; }
+    if (o.pagina === "libro" || o.pant === "biblioteca") { if (window.CocinaLibro) CocinaLibro.ir(o.hoja || "portada"); return; }
     var n = 0;
     (function ve() {
       Recetario.ir(String(o.pant), o.dia, { term: o.term });
@@ -477,7 +629,20 @@
     hub: hub,
     ajustes: function (receta) { verJoule(true, receta); },
     volver: function () { location.href = "inicio.html"; },
-    cambio: function () { contar(); }   // cada pantalla nueva del Recetario: dónde quedó
+    cambio: function () { contar(); },   // cada pantalla nueva del Recetario: dónde quedó
+    tapada: function () { return !!window.CocinaLibro; },   // el Libro de la Cocina va al frente: la biblioteca no corre debajo
+    chef: function () { if (window.CocinaLibro) CocinaLibro.chef(); }
+  });
+  if (window.CocinaGif) CocinaGif.montar({ hub: hub });   // el GIF de la cocina pide su catálogo con la misma sesión
+  /* El Libro de la Cocina (js/alma-cocina-libro.js): la portada de la Cocina; sus recetas abren el Recetario encima. */
+  if (window.CocinaLibro) CocinaLibro.montar(rc, {
+    volver: function () { location.href = "inicio.html"; },
+    joule: function () {
+      var e = window.AlmaCoccion && AlmaCoccion.estado ? AlmaCoccion.estado() : null;
+      if (e && e.activa && window.PantallaCoccion) PantallaCoccion.abrir(); else verJoule(true);
+    },
+    aviso: function (t) { Recetario.aviso(t); },
+    cambio: function () { contar(); }
   });
   document.getElementById("k-volver").onclick = function () { verJoule(false); };
   document.getElementById("k-rec-volver").onclick = function () { verJoule(false); };
@@ -664,7 +829,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-12-coccion"></script>
+<script src="../js/sa-nav.js?v=2026-12-13-esfera"></script>
 <script>SANav.pagina(window.KToques ? { alToques: window.KToques } : undefined);</script>
 </body>
 </html>

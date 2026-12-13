@@ -74,6 +74,8 @@ function eqAgente_(id, T, P, ahora, cupoPausa, epi) {
   if (ult && /no pude terminar|sin respuesta del modelo/i.test(String(ult.informe || ''))) o.problemas.push('Su última revisión no terminó (sin respuesta del modelo).');
   if (ult && ult.estado === 'en_curso' && ahora - new Date(ult.creado).getTime() > 30 * 60000) o.problemas.push('Una revisión quedó a medias desde ' + eqHace_(ult.creado, ahora) + '.');
   if (o.estado === 'activo' && o.ultima && ahora - new Date(o.ultima).getTime() > eqEsperaH_(a) * 3600000) o.problemas.push('No revisa desde ' + eqHace_(o.ultima, ahora) + ' (más de lo normal en su horario).');
+  var venc = P.filter(function (p) { return p.agente === id && p.estado === 'vencida' && ahora - (Date.parse(p.decidido) || 0) < 7 * 86400000; }).length;   // pasó su fecha o 7 días sin decidirse (agVencer_, agentes.js)
+  if (venc) o.problemas.push(venc + (venc === 1 ? ' propuesta venció' : ' propuestas vencieron') + ' sin decidir esta semana.');
   var errores = P.filter(function (p) { return p.agente === id && p.estado === 'error' && ahora - new Date(p.decidido || p.creado).getTime() < 7 * 86400000; });
   if (errores.length) o.problemas.push(errores.length + (errores.length === 1 ? ' propuesta aprobada no salió' : ' propuestas aprobadas no salieron') + ' esta semana: ' + errores.slice(-2).map(function (p) { return eqLinea_(p.titulo, 60); }).join(' · ') + '.');
   return o;
@@ -277,6 +279,7 @@ function eqEsferasDatos_() {
       if (eqAreaDe_(p.agente) !== x.k) return;
       o.items.push({ id: String(p.id), tipo: 'propuesta', n: i + 1, titulo: eqLinea_(p.titulo, 140), porque: eqLinea_(p.porque, 240) });
     });
+    o.vencieron = P.filter(function (p) { return p.estado === 'vencida' && eqAreaDe_(p.agente) === x.k && ahora - (Date.parse(p.decidido) || 0) < 7 * 86400000; }).length;   // se ve en la tarjeta del área
     if (x.dev) eqDesarrolloEsfera_(o, M, ahora);
     return o;
   });

@@ -40,12 +40,17 @@ function gifOficialPrimero_(l) {
   var of = function (g) { return g && g.user && g.user.is_verified ? 1 : 0; };
   return l.map(function (g, i) { return { g: g, i: i }; }).sort(function (a, b) { return of(b.g) - of(a.g) || a.i - b.i; }).map(function (x) { return x.g; });
 }
-function gifGiphyAptos_(key, q, limit) {
-  var r = uf_('https://api.giphy.com/v1/gifs/search?api_key=' + encodeURIComponent(key) + '&q=' + encodeURIComponent(q) +
-    '&limit=' + limit + '&rating=g&lang=en&bundle=messaging_non_clips', { muteHttpExceptions: true });
+/* La búsqueda de GIPHY: siempre el endpoint de GIFs (nunca stickers) y rating g. Una sola función arma la URL y una sola
+   lee la respuesta (gifGiphyAptos_ busca una vez; gifTemaVarias_ busca varias a la vez con ufAll_). */
+function gifGiphyUrl_(key, q, limit) {
+  return 'https://api.giphy.com/v1/gifs/search?api_key=' + encodeURIComponent(key) + '&q=' + encodeURIComponent(q) +
+    '&limit=' + limit + '&rating=g&lang=en&bundle=messaging_non_clips';
+}
+function gifGiphyLeer_(r) {
   if (r.getResponseCode() !== 200) { console.warn('gifGiphy_: HTTP ' + r.getResponseCode()); return null; }
   return gifOficialPrimero_(((JSON.parse(r.getContentText()) || {}).data || []).filter(gifApto_).filter(function (g) { return !gifTemporada_(String(g.title || '') + ' ' + String(g.slug || '').replace(/-/g, ' ')); }));
 }
+function gifGiphyAptos_(key, q, limit) { return gifGiphyLeer_(uf_(gifGiphyUrl_(key, q, limit), { muteHttpExceptions: true })); }
 /* Nunca de temporada (Juan, 27-nov-2026: en noviembre GIPHY devolvía escenas de Navidad y «Welcome Back» en el reposo).
    Un GIF cuyo título o nombre habla de una fiesta del año, de un cumpleaños o de «bienvenido» no sale nunca: ni al buscar
    (gifGiphyAptos_) ni al leer lo guardado (gifTemaLimpio_), así lo que ya estaba guardado deja de verse sin tocarlo. */
@@ -189,8 +194,25 @@ var GIF_TEMAS_ = {
   apartamento:   { q: 'home sweet home movie scene' },
   datos:         { q: 'thinking hard movie scene' },
   claudio:       { q: 'robot movie scene' },
-  reposo:        { q: 'relaxing movie scene' }
+  reposo:        { q: 'relaxing movie scene' },
+  /* GIF de la cocina (Juan, 12-dic-2026: «cuando se esté cocinando se deberían poner GIF… con referencias a shows de cocina
+     famosos, por ejemplo The Bear»). Varias búsquedas (qs: [momento, búsqueda]) a la vez y de cada una el mejor por turno,
+     así salen shows distintos: The Bear, Hell's Kitchen y Gordon Ramsay, MasterChef, Bake Off, Top Chef, Julia Child y
+     Ratatouille. Cada GIF guarda su momento (m) para que la Cocina (js/alma-cocina-gif.js) elija el que toca. solo: el
+     título tiene que nombrar uno de esos shows (nada de GIF sueltos de la palabra; de Pixar solo Ratatouille o Remy: al
+     llenarlo salió un corto de Pixar que no era de cocina, 13-dic-2026); no: nada de peleas, llanto, enojo,
+     fuego ni «no» (la cocina es para disfrutar). Siempre rating g; si un show no trae nada apto, lo completan los otros. */
+  cocina:        { q: 'the bear yes chef tv show', n: 14, pagina: 'cocina',   // de la Cocina, no de la ventana del inicio (sin loop)
+    qs: [['empezar', 'the bear yes chef tv show'], ['empezar', 'the bear lets go tv show'], ['empezar', 'hells kitchen tv show'],
+      ['paso', 'the bear carmy tv show'], ['paso', 'the bear richie tv show'], ['paso', 'julia child tv show'], ['paso', 'masterchef tv show'],
+      ['temporizador', 'every second counts the bear tv show'], ['temporizador', 'masterchef times up tv show'], ['temporizador', 'gordon ramsay tv show'],
+      ['emplatar', 'masterchef wow tv show'], ['emplatar', 'ratatouille eating movie'], ['emplatar', 'paul hollywood handshake bake off'], ['emplatar', 'top chef tv show']],
+    solo: /\b(the bear|hell'?s kitchen|gordon ramsay|masterchef|bake off|paul hollywood|top chef|chef'?s table|final table|julia child|ratatouille|remy)\b/i,
+    no: /\b(fight\w*|worr\w*|cry\w*|crying|sad|angry|mad|health|lose your mind|fire|disappointed|its over|no way|no)\b/i }
 };
+/* Cuántos guarda un tema: 7 (GIF_POR_TEMA_) o más si su definición lo pide (n). */
+function gifTemaN_(tema) { var d = GIF_TEMAS_[tema]; return d && d.n > GIF_POR_TEMA_ ? d.n : GIF_POR_TEMA_; }
+var GIF_MOMENTO_RX_ = /^[a-z_]{3,14}$/;
 function gifTemasLeer_() {
   try {
     var o = JSON.parse(PropertiesService.getScriptProperties().getProperty(GIF_TEMAS_PROP_) || '{}');
@@ -200,14 +222,15 @@ function gifTemasLeer_() {
 function gifTemasGuardar_(o) { o._estilo = GIF_TEMAS_ESTILO_; PropertiesService.getScriptProperties().setProperty(GIF_TEMAS_PROP_, JSON.stringify(o)); }
 /* Solo URLs de GIPHY (https): lo que llega a mano por el robot o la propiedad también pasa por aquí. */
 function gifTemaUrlOk_(u) { return /^https:\/\/(media\d?\.giphy\.com|i\.giphy\.com)\/[^\s"'<>]+$/.test(String(u || '')); }
-function gifTemaLimpio_(l) {
+function gifTemaLimpio_(l, n) {
   return (Array.isArray(l) ? l : []).map(function (x) { return typeof x === 'string' ? { url: x } : x; })
     .filter(function (x) { return x && gifTemaUrlOk_(x.url) && !gifTemporada_(x.alt); })
-    .map(function (x) { return { url: String(x.url), alt: String(x.alt || '').slice(0, 80) }; }).slice(0, GIF_POR_TEMA_);
+    .map(function (x) { var o = { url: String(x.url), alt: String(x.alt || '').slice(0, 80) }; if (GIF_MOMENTO_RX_.test(String(x.m || ''))) o.m = String(x.m); return o; }).slice(0, n || GIF_POR_TEMA_);
 }
 /* GIPHY: hasta 25 GIFs aptos y distintos (rating g, no stickers) para la búsqueda del tema (o la que se dé). */
 function gifTemaBuscar_(tema, q) {
   var key = PropertiesService.getScriptProperties().getProperty('GIPHY_KEY'), def = GIF_TEMAS_[tema]; if (!key || !def) return null;
+  if (!gifIdea_(q) && def.qs) return gifTemaVarias_(key, tema);
   q = gifIdea_(q) || def.q;
   var aptos = gifGiphyAptos_(key, q, 40); if (aptos === null) return null;
   var vistos = {};
@@ -216,19 +239,53 @@ function gifTemaBuscar_(tema, q) {
     vistos[g.id] = 1; return gifTemaUrlOk_(gifImagen_(g));
   }).slice(0, 25).map(function (g) { return { url: gifImagen_(g), alt: String(g.title || q).slice(0, 80) }; });
 }
-/* GIPHY una sola vez por tema: 7 distintos. null si no hay llave o no alcanzan. */
+/* Un tema con varias búsquedas (qs, hoy la cocina): todas a la vez (ufAll_), rating g, sin stickers, solo los que nombran
+   un show (solo) y nada de lo que no va (no). Por turnos: el mejor de cada búsqueda, después el segundo… hasta n distintos;
+   así cada show pone el suyo antes de que uno repita. Cada uno lleva el momento de su búsqueda (m). null si GIPHY falla. */
+function gifTemaVarias_(key, tema) {
+  var def = GIF_TEMAS_[tema], n = gifTemaN_(tema);
+  var rs = ufAll_(def.qs.map(function (x) { return { url: gifGiphyUrl_(key, x[1], 15), muteHttpExceptions: true }; }));
+  var listas = rs.map(function (r) { return gifGiphyLeer_(r); });
+  if (listas.every(function (l) { return l === null; })) return null;
+  listas = listas.map(function (l) {
+    return (l || []).filter(function (g) { var t = String(g.title || ''); return gifTemaUrlOk_(gifImagen_(g)) && (!def.solo || def.solo.test(t)) && !(def.no && def.no.test(t)); });
+  });
+  var out = [], vistos = {}, hubo = true;
+  while (out.length < n && hubo) {
+    hubo = false;
+    for (var i = 0; i < listas.length && out.length < n; i++) {
+      while (listas[i].length) {
+        var g = listas[i].shift(), u = gifImagen_(g);
+        if (vistos[g.id] || vistos[u]) continue;
+        vistos[g.id] = vistos[u] = 1; hubo = true;
+        out.push({ url: u, alt: String(g.title || def.qs[i][1]).slice(0, 80), m: def.qs[i][0] });
+        break;
+      }
+    }
+  }
+  return out;
+}
+/* GIPHY una sola vez por tema: 7 distintos (o los n del tema). null si no hay llave o no alcanzan. */
 function gifTemaGiphy_(tema, q) {
   var l = gifTemaBuscar_(tema, q);
-  return l && l.length >= GIF_POR_TEMA_ ? l.slice(0, GIF_POR_TEMA_) : null;
+  return l && l.length >= GIF_POR_TEMA_ ? l.slice(0, gifTemaN_(tema)) : null;
 }
-/* El catálogo completo. Rellena con GIPHY los temas que faltan (como mucho 4 por vez, para no tardar) y los guarda. */
-function gifTemas_() {
-  var guardado = gifTemasLeer_(), cambio = false, pedidos = 0, out = {};
-  Object.keys(GIF_TEMAS_).forEach(function (tema) {
-    var l = gifTemaLimpio_(guardado[tema]);
-    if (l.length < GIF_POR_TEMA_ && pedidos < 4) {
+/* El catálogo completo. Rellena con GIPHY los temas que faltan (como mucho 4 por vez, para no tardar) y los guarda.
+   primero (opcional): el tema que la página necesita ya (la Cocina pide «cocina») va antes que los demás.
+   Un tema que GIPHY no pudo llenar descansa 6 h (caché gif_tema_falla_<tema>): antes, los primeros temas sin GIFs se
+   reintentaban en cada pedido y gastaban los 4 turnos, y los de después (como la cocina) nunca llegaban a buscarse. */
+var GIF_TEMA_FALLA_S_ = 21600;
+function gifTemas_(primero) {
+  var guardado = gifTemasLeer_(), cambio = false, pedidos = 0, out = {}, cache = CacheService.getScriptCache();
+  var orden = Object.keys(GIF_TEMAS_);
+  if (primero && GIF_TEMAS_[primero]) orden = [primero].concat(orden.filter(function (t) { return t !== primero; }));
+  orden.forEach(function (tema) {
+    var n = gifTemaN_(tema), l = gifTemaLimpio_(guardado[tema], n), fk = 'gif_tema_falla_' + tema, fallo = null;
+    try { fallo = tema === primero ? null : cache.get(fk); } catch (e) {}
+    if (l.length < GIF_POR_TEMA_ && pedidos < 4 && !fallo) {
       pedidos++; var g = null; try { g = gifTemaGiphy_(tema); } catch (e) { console.warn('gifTemaGiphy_: ' + e); }
       if (g) { l = g; guardado[tema] = g; cambio = true; }
+      else { try { cache.put(fk, '1', GIF_TEMA_FALLA_S_); } catch (e) {} }
     }
     out[tema] = { fuente: 'giphy', credito: 'GIPHY', gifs: l };
   });
@@ -236,10 +293,10 @@ function gifTemas_() {
   var rev = Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, JSON.stringify(out), Utilities.Charset.UTF_8)).slice(0, 10);
   return { ok: true, por_tema: GIF_POR_TEMA_, rev: rev, temas: out };
 }
-/* gifTemas: la página del inicio (solo administradores) */
-function gifTemasApi_(ses) {
+/* gifTemas { tema? }: la página del inicio y la Cocina (tema «cocina», el que necesita primero); solo administradores */
+function gifTemasApi_(ses, tema) {
   if (!vozWebAdmin_(ses)) return { ok: false, error: 'session' };
-  return gifTemas_();
+  return gifTemas_(GIF_TEMAS_[String(tema || '')] ? String(tema) : '');
 }
 /* El cuadro quieto de un GIF de GIPHY (el mismo id, «200_s.gif»), en base64; '' si no se puede. */
 function gifCuadroQuieto_(u) {
@@ -247,21 +304,21 @@ function gifCuadroQuieto_(u) {
   if (!gifTemaUrlOk_(q)) return '';
   try { var r = uf_(q, { muteHttpExceptions: true }); return r.getResponseCode() === 200 ? Utilities.base64Encode(r.getBlob().getBytes()) : ''; } catch (e) { return ''; }
 }
-function gifConFotos_(l, fotos) { return !fotos ? l : (l || []).map(function (x) { return { url: x.url, alt: x.alt, foto: gifCuadroQuieto_(x.url) }; }); }
+function gifConFotos_(l, fotos) { return !fotos ? l : (l || []).map(function (x) { var o = { url: x.url, alt: x.alt, foto: gifCuadroQuieto_(x.url) }; if (x.m) o.m = x.m; return o; }); }
 /* Robot gif_temas: ver, poner a mano (urls), ver opciones (candidatos) o volver a elegir en GIPHY (rehacer) un tema. */
 function gifTemasRobot_(b) {
   b = b || {}; var tema = String(b.tema || ''), g = gifTemasLeer_();
   if (tema && !GIF_TEMAS_[tema]) return { ok: false, error: 'tema', temas: Object.keys(GIF_TEMAS_) };
   if (tema && b.candidatos) return { ok: true, tema: tema, q: gifIdea_(b.q) || GIF_TEMAS_[tema].q, candidatos: gifConFotos_(gifTemaBuscar_(tema, b.q) || [], b.fotos) };
   if (tema && Array.isArray(b.urls)) {
-    var l = gifTemaLimpio_(b.urls); if (l.length !== GIF_POR_TEMA_) return { ok: false, error: 'Hacen falta ' + GIF_POR_TEMA_ + ' URLs de GIPHY (https).' };
+    var l = gifTemaLimpio_(b.urls, gifTemaN_(tema)); if (l.length < GIF_POR_TEMA_) return { ok: false, error: 'Hacen falta ' + GIF_POR_TEMA_ + ' URLs de GIPHY (https).' };
     g[tema] = l; gifTemasGuardar_(g);
   } else if (tema && b.rehacer) {
     delete g[tema];
     var n = b.q ? gifTemaGiphy_(tema, b.q) : null; if (n) g[tema] = n;
     gifTemasGuardar_(g);
   }
-  var c = gifTemas_();
+  var c = gifTemas_(tema);
   return { ok: true, por_tema: c.por_tema, temas: Object.keys(c.temas).map(function (k) { return { tema: k, fuente: c.temas[k].fuente, n: c.temas[k].gifs.length }; }), detalle: tema ? { fuente: c.temas[tema].fuente, credito: c.temas[tema].credito, gifs: gifConFotos_(c.temas[tema].gifs, b.fotos) } : undefined };
 }
 

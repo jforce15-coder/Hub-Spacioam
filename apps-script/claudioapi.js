@@ -49,6 +49,17 @@ function claudioApiMes_() {
   return m;
 }
 function claudioApiMesGuardar_(m) { PropertiesService.getScriptProperties().setProperty(CLAUDIO_API_PROP_, JSON.stringify(m)); }
+/* Lo que costó cada día (Guatemala), para el Reporte del día: CLAUDIO_API_DIAS = { _desde, 'AAAA-MM-DD': usd }, 70 días.
+   _desde es el primer día contado entero (el siguiente al primer registro): antes de él, el reporte dice «sin dato». */
+function claudioApiDiaSumar_(usd) {
+  var P = PropertiesService.getScriptProperties(), o = {};
+  try { o = JSON.parse(P.getProperty('CLAUDIO_API_DIAS') || '{}') || {}; } catch (e) { o = {}; }
+  var hoy = Utilities.formatDate(new Date(), 'America/Guatemala', 'yyyy-MM-dd'), viejo = Utilities.formatDate(new Date(Date.now() - 70 * 864e5), 'America/Guatemala', 'yyyy-MM-dd');
+  if (!o._desde) o._desde = Utilities.formatDate(new Date(Date.now() + 864e5), 'America/Guatemala', 'yyyy-MM-dd');
+  o[hoy] = Math.round(((Number(o[hoy]) || 0) + (Number(usd) || 0)) * 10000) / 10000;
+  Object.keys(o).forEach(function (k) { if (k !== '_desde' && k < viejo) delete o[k]; });
+  P.setProperty('CLAUDIO_API_DIAS', JSON.stringify(o));
+}
 function claudioApiUsado_(m) {
   var r = 0; Object.keys(m.corriendo).forEach(function (k) { r += Number(m.corriendo[k]) || 0; });
   return Math.round((m.usd + r) * 100) / 100;
@@ -92,6 +103,7 @@ function claudioApiWorkflow_(b) {
     try {
       var m = claudioApiMes_(), usd = Math.max(0, Math.min(500, Number(b.usd) || 0));
       delete m.corriendo[id]; m.usd = Math.round((m.usd + usd) * 10000) / 10000; claudioApiMesGuardar_(m);
+      try { claudioApiDiaSumar_(usd); } catch (e) { console.error('claudioApiDiaSumar_: ' + e); }   // el Reporte del día lo cuenta por día (reportedia.js)
       return { ok: true, usado: claudioApiUsado_(m), tope: claudioApiTope_() };
     } finally { soltar(); }
   }

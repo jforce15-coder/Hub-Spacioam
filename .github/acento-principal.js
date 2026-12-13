@@ -3,7 +3,8 @@
    huéspedes, y con el equipo, socios y familia Alma habla en nombre de la empresa: con ellos, siempre neutro.
    1. Mensajes (weeboBloque_): el principal en su chat sube hasta España pleno; un administrador del equipo, aunque el
       Modo Weebo esté fijo en 3, y un huésped reciben solo la línea neutra.
-   2. Voz (weeboVozBloque_): el prompt de llamadas dice que solo con Juan (caller_type juan) sube; el de la familia, neutro.
+   2. Voz (weeboVozBloque_): el prompt de llamadas dice que solo con Juan (caller_type juan) sube; el de la familia, neutro con Juan
+      (quien tiene su Estilo de habla, el suyo: .github/estilo-habla.js).
    node .github/acento-principal.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');

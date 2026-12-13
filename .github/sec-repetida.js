@@ -22,7 +22,7 @@ function caja() {
     CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); }, remove: k => { delete cache[k]; } }) },
     Utilities: { DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' }, computeDigest: (a, v) => Array.from(crypto.createHash(a).update(String(v)).digest()),
       base64Encode: b => Buffer.from(b.map(x => x & 255)).toString('base64') },
-    normTel_: t => String(t || '').replace(/\D/g, ''), vozSecFinGuardar_() {}, adminPorTel_: () => null,
+    normTel_: t => String(t || '').replace(/\D/g, ''), vozSecFinGuardar_() {}, adminPorTel_: () => null, vozSigueMarcar_() {}, VOZ_ESPERA_REGLA_: '',
     vozSecretaria_: b => { log.sec.push(b.pedido); if (ctx.mientras) ctx.mientras(); return ctx.respuesta ? ctx.respuesta(b) : { ok: true, resultado: 'Listo.' }; } };
   vm.createContext(ctx);
   vm.runInContext(leer('vozficha.js'), ctx, { filename: 'vozficha.js' });

@@ -1,0 +1,267 @@
+/* Prueba de «toda promesa al huésped tiene dueño y plazo» (apps-script/promesas.js, promesadueno.js, presupuestoalma.js y
+   amenidades.js) con dobles: sin internet ni Google. Decisión 050.
+   Juan, 12-dic-2026: Alma le dijo a un huésped unas 8 veces «te escribimos» y nadie le escribió (reseña de 1 estrella); una
+   consulta esperó 20 h. La promesa se creaba, pero su plazo lo ponía el modelo, no tenía dueño y al vencer solo contaba en
+   un resumen cada 6 h. Revisa:
+   1. plazo de 30 min; 15 si llega hoy o es una consulta para mañana (lo pone el código, no el modelo);
+   2. sin dueño no hay promesa y la frase «te escribimos» no sale;
+   3. una promesa vencida sube a Juan UNA vez, como urgencia (origen «promesa»), con lo que preguntó y la respuesta propuesta;
+      las viejas sin dueño no suben;
+   4. la gestión de Alma: solo en AUTO, después del tiempo o si el huésped vuelve a escribir; nunca vuelve a prometer, ni
+      inventa números ni pasa el presupuesto;
+   5. presupuesto: en 0 no hay dinero; cada uso se anota, tiene tope y se anula si el mensaje no sale;
+   6. amenidades: el edificio de cada propiedad, cierres con reapertura, el bloque que lee Alma y el aviso antes de llegar;
+   7. la respuesta de Juan en la tarjeta: «Sí, mándalo» manda, «Yo le escribo» la deja con él, un dato va a la ficha.
+   node .github/promesas-dueno.js [carpeta apps-script] */
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
+let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
+
+function hoja(cab) {
+  const filas = [cab.slice()];
+  return {
+    filas,
+    getLastRow: () => filas.length, getLastColumn: () => Math.max.apply(null, filas.map(r => r.length)),
+    appendRow: r => { filas.push(r.slice()); },
+    getRange: (r, c, nr, nc) => ({
+      getValues: () => { const out = []; for (let i = 0; i < (nr || 1); i++) { const row = filas[r - 1 + i] || []; out.push(Array.from({ length: nc || 1 }, (_, j) => row[c - 1 + j] === undefined ? '' : row[c - 1 + j])); } return out; },
+      setValue: v => { filas[r - 1] = filas[r - 1] || []; filas[r - 1][c - 1] = v; },
+      setValues: vs => { vs.forEach((row, i) => row.forEach((v, j) => { filas[r - 1 + i] = filas[r - 1 + i] || []; filas[r - 1 + i][c - 1 + j] = v; })); }
+    })
+  };
+}
+const H = 3600000, M = 60000;
+const iso = ms => new Date(ms).toISOString();
+const diaGt = ms => new Date(ms - 6 * H).toISOString().slice(0, 10);
+const diaMas = (d, n) => new Date(Date.parse(d + 'T12:00:00Z') + n * 86400000).toISOString().slice(0, 10);
+
+function caja(o) {
+  o = o || {};
+  const props = Object.assign({}, o.props || {}), hojas = {}, pend = [], avisos = [], enviados = [], kb = [], modelo = [];
+  const ctx = {
+    console: { log() {}, warn() {}, error() {} }, JSON, Date, Math, String, Number, Object, Array, RegExp, isNaN, Utilities: undefined,
+    CFG: { TZ: 'America/Guatemala', MODELO_CLASIFICADOR: 'c', MODELO_REDACTOR: 'r' },
+    PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); } }) },
+    CacheService: { getScriptCache: () => ({ get: () => null, put() {} }) },
+    LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {}, tryLock: () => true }) },
+    hojaCrear_: (n, cab) => (hojas[n] = hojas[n] || hoja(cab)),
+    claude_: (m, n, sys, usr) => { modelo.push({ sys, usr }); const r = o.modelo ? o.modelo(sys, usr) : ''; if (r instanceof Error) throw r; return typeof r === 'string' ? r : JSON.stringify(r); },
+    inboxUpsert_() {}, decisionCrear_() {},
+    hiloConv_: id => ({ code: 200, hilo: (o.hilos || {})[id] || [] }),
+    preContexto_: id => (o.reservas || {})[id] || {},
+    ssAlma_: () => ({ getSheetByName: () => null }), INBOX_CAB_: [],
+    deTurno_: () => (o.turno || []),
+    chatPrincipal_: () => (o.sinJuan ? null : { nombre: 'Juan', principal: true }),
+    leerControl_: () => (o.control || { toggle: 'ON', modo: 'AUTO' }),
+    almaIdentidad_: () => 'Soy Alma.',
+    infoPropiedad_: () => 'FICHA: capacidad máxima 4 personas. Piscina en el nivel 3.',
+    conocimiento_: () => o.kb || '', s_: x => String(x), estilo_: () => '',
+    pendFilas_: () => pend.map((x, i) => Object.assign(x, { fila: i + 2 })),
+    pendCrear_: (adm, c, op) => { const x = Object.assign({ id: 'pd' + (pend.length + 1), estado: 'abierto', origen: op.origen, detalle: op.detalle }, c, { tarjeta: JSON.stringify(c.tarjeta) }); pend.push(x); return x; },
+    pendCerrarCon_: (x, est, mot) => { x.estado = est; x.motivo = mot; },
+    pendResolver_: (ses, id) => { const x = pend.find(p => p.id === id); if (x) x.estado = 'resuelto'; },
+    pendAvisar_: (adm, t, c) => avisos.push({ tipo: 'presupuesto', t }),
+    hojaPend_: () => ({ getRange: () => ({ setValue() {} }) }), PEND_CAB_: ['id', 'tarjeta', 'detalle'], pcSucio_() {},
+    decEnlace_: c => 'https://hub.example/c/' + c,
+    avisoPoner_: (adm, tipo, d, id, op) => avisos.push({ tipo, d, id, op }),
+    vozAvisoPoner_: (adm, t, x, op) => avisos.push({ tipo: 'voz', t, op }),
+    escalar_() {},
+    hubResponder_: (conv, texto, quien) => { if (o.envioFalla) return { ok: false, error: 'HTTP 500' }; enviados.push({ conv, texto, quien }); return { ok: true }; },
+    hubSetConocimiento_: (a, titulo, dato, prop) => { kb.push({ titulo, dato, prop }); return { ok: true }; }
+  };
+  vm.createContext(ctx); require('./privado-dobles')(ctx);
+  for (const f of ['candado.js', 'avisotexto.js', 'horaalma.js', 'promesas.js', 'promesadueno.js', 'presupuestoalma.js', 'amenidades.js'])
+    vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx, { filename: f });
+  /* Fechas en hora de Guatemala (UTC-6), sin Apps Script. */
+  ctx.Utilities = { formatDate: (d, tz, f) => { const g = new Date(d.getTime() - 6 * H).toISOString(); return f === 'HH:mm' ? g.slice(11, 16) : f === 'yyyy-MM' ? g.slice(0, 7) : g.slice(0, 10); } };
+  ctx.candadoTomar_ = () => () => {};
+  const prom = () => hojas.ALMA_PROMESAS || ctx.hojaProm_();
+  const fila = x => { const sh = prom(); sh.appendRow(ctx.PROM_CAB_.map(k => (x[k] === undefined ? '' : x[k]))); };
+  const filasProm = () => ctx.promFilas_().filas;
+  return { ctx, props, hojas, pend, avisos, enviados, kb, modelo, fila, filasProm };
+}
+const RESP = (m, x) => Object.assign({ mensaje: m, resuelve: 'todo', falta_dato: '', cortesia_usd: 0, cortesia_tipo: '', por_que: 'regla' }, x || {});
+
+/* ── 1. Plazo ── */
+{
+  const { ctx, props } = caja();
+  const ahora = Date.parse('2026-12-12T18:00:00Z'), hoy = diaGt(ahora);
+  ok(ctx.promPlazoMin_({ hoy, checkin: diaMas(hoy, 5) }, ahora) === 30, '1. plazo normal: 30 min');
+  ok(ctx.promPlazoMin_({ hoy, checkin: hoy }, ahora) === 15, '1. llega hoy: 15 min');
+  ok(ctx.promPlazoMin_({ hoy, checkin: diaMas(hoy, 1), tipo: 'consulta' }, ahora) === 15, '1. consulta para mañana: 15 min');
+  ok(ctx.promPlazoMin_({ hoy, checkin: diaMas(hoy, 1) }, ahora) === 30, '1. reserva que llega mañana: 30 min');
+  ok(ctx.promReservaRapida_('inq:abc', { checkin: diaMas(hoy, 1) }, ahora).tipo === 'consulta', '1. una conversación inq: es una consulta');
+  props.PROM_PLAZO_MIN = '45';
+  ok(ctx.promPlazoMin_({ hoy, checkin: diaMas(hoy, 5) }, ahora) === 45, '1. el plazo se cambia en Propiedades del script (PROM_PLAZO_MIN)');
+}
+/* ── 1 y 2. Registrar: dueño, plazo del código; sin dueño no hay promesa y la frase sale ── */
+{
+  const det = { promesa: true, que: 'Confirmar si se ve el paisaje desde el apartamento', canal: 'plataforma', horas: 24 };
+  const a = caja({ modelo: () => det, turno: [{ nombre: 'Ana' }] });
+  const t = 'Gracias por tu interés. Lo confirmo con el equipo y te escribimos por aquí.';
+  const r = a.ctx.promesaAsegurar_({ resId: 'inq:q-1', huesped: '{nombre}', propiedad: 'Z10 - Prueba - 101', checkin: diaGt(Date.now() + 24 * H) }, t);
+  const f = a.filasProm()[0];
+  ok(r.ok && r.texto === t && f && f.dueno === 'Ana', '2. la promesa queda con dueño (quien está de turno) y el texto sale igual');
+  const min = Math.round((Date.parse(f.vence) - Date.parse(f.creada)) / M);
+  ok(min === 15, '1. el plazo lo pone el código (consulta para mañana: 15 min), aunque el modelo dijera 24 h · ' + min);
+  const b = caja({ modelo: () => det });
+  ok(b.ctx.promesaAsegurar_({ resId: 'res-2', huesped: '{nombre}' }, t).ok && b.filasProm()[0].dueno === 'Juan', '2. sin nadie de turno, el dueño es Juan');
+  const c = caja({ modelo: () => det, sinJuan: true });
+  const rc = c.ctx.promesaAsegurar_({ resId: 'res-3', huesped: '{nombre}' }, t);
+  ok(!rc.ok && rc.quitada && !/te escribimos/i.test(rc.texto) && /Gracias por tu interés/.test(rc.texto) && !c.filasProm().length,
+    '2. sin dueño posible no hay promesa y «te escribimos» no sale (el resto sí)');
+}
+/* ── 3. Subir a Juan: una vez, urgencia, con lo que preguntó y la propuesta; las viejas sin dueño no suben ── */
+const AHORA = Date.now(), HOY = diaGt(AHORA);   // hoy de verdad: las amenidades anotan con la fecha del día
+function conVencida(o) {
+  o = o || {};
+  const k = caja(Object.assign({
+    reservas: { 'res-9': { checkin: HOY, checkout: diaMas(HOY, 2) } },
+    hilos: { 'res-9': [{ tipo: 'guest', texto: '¿Podemos ser 8 personas unas horas?', ts: iso(AHORA - 60 * M) }, { tipo: 'host', texto: 'Lo consulto con el equipo y te escribimos.', ts: iso(AHORA - 59 * M) }] },
+    modelo: () => RESP('Gracias por tu paciencia. La capacidad máxima es de 4 personas, también por unas horas; si quieres, recíbelos en el lobby.'),
+    kb: 'Reglas: capacidad máxima 4 personas.'
+  }, o));
+  k.fila({ id: 'p1', creada: iso(AHORA - 59 * M), conv_id: 'res-9', huesped: '{nombre}', propiedad: 'Z10 - Prueba - 101', canal: 'plataforma', que: 'Confirmar si pueden ser 8 personas',
+    vence: iso(AHORA - 29 * M), estado: 'abierta', tipo: 'informacion', dueno: 'Ana' });
+  k.fila({ id: 'p0', creada: iso(AHORA - 40 * 24 * H), conv_id: 'res-viejo', huesped: '{nombre}', propiedad: 'Z10 - Prueba - 102', canal: 'plataforma', que: 'Mandar la factura',
+    vence: iso(AHORA - 39 * 24 * H), estado: 'vencida', tipo: 'factura', dueno: '' });
+  return k;
+}
+{
+  const k = conVencida();
+  const r = k.ctx.promesasEscalar_({ ahora: AHORA, forzar: true });
+  const t = k.pend[0], tj = t && JSON.parse(t.tarjeta);
+  ok(r.subidas === 1 && k.pend.length === 1 && t.origen === 'promesa' && t.importancia === 1, '3. la promesa vencida sube a Juan como urgencia (origen «promesa», nivel 1)');
+  ok(/8 personas/.test(t.detalle) && /Dueño: Ana/.test(t.detalle) && /capacidad máxima es de 4/.test(t.detalle) && tj.opciones[0] === 'Sí, mándalo' && tj.envio.conv === 'res-9',
+    '3. la tarjeta trae lo que preguntó, lo que prometimos, su dueño y la respuesta para su sí');
+  ok(k.avisos.some(a => a.tipo === 'voz' && a.op.tipo === 'promesa_sube' && a.op.nivel === 1 && /nadie lo ha hecho/.test(a.t)), '3. y una notificación de nivel 1 («Un huésped espera»)');
+  ok(!k.pend.some(p => /102/.test(p.titulo)), '3. la vieja sin dueño no sube (sigue con su resumen de siempre)');
+  ok(!k.enviados.length, '3. al subir, Alma todavía no le escribe al huésped');
+  const r2 = k.ctx.promesasEscalar_({ ahora: AHORA + 2 * M, forzar: true });
+  ok(r2.subidas === 0 && k.pend.length === 1, '3. no se vuelve a subir en la pasada siguiente');
+  ok(k.ctx.promdYaSubida_('res-9'), '3. ya subió: Alma no repite «te escribimos» en esa conversación');
+  const sr = k.ctx.promesaAsegurar_({ resId: 'res-9' }, 'Claro, el check-in es a las 15:00. Lo consulto con el equipo y te escribimos.');
+  ok(sr.sin_repetir && !/te escribimos/.test(sr.texto) && /15:00/.test(sr.texto), '3. un mensaje nuevo sale sin volver a prometer');
+}
+/* ── 4. La gestión de Alma ── */
+{
+  const k = conVencida();
+  k.ctx.promesasEscalar_({ ahora: AHORA, forzar: true });
+  k.ctx.promesasEscalar_({ ahora: AHORA + 10 * M, forzar: true });
+  ok(!k.enviados.length, '4. antes de los 30 min y sin mensaje nuevo, Alma espera a Juan');
+  const r = k.ctx.promesasEscalar_({ ahora: AHORA + 31 * M, forzar: true });
+  ok(r.gestionadas === 1 && k.enviados.length === 1 && k.enviados[0].quien === 'Alma (gestión)' && /capacidad máxima/.test(k.enviados[0].texto), '4. pasados 30 min sin respuesta, Alma contesta sola con la regla');
+  ok(k.pend[0].estado === 'resuelto', '4. la tarjeta se cierra sola');
+  const f = k.filasProm().find(x => x.id === 'p1');
+  ok(f.estado === 'cumplida' && /Alma respondió/.test(f.motivo), '4. la promesa queda cumplida por Alma (con su motivo)');
+  k.ctx.promesasEscalar_({ ahora: AHORA + 70 * M, forzar: true });
+  ok(k.enviados.length === 1, '4. una sola vez');
+  const b = conVencida({ control: { toggle: 'ON', modo: 'BORRADOR' } });
+  b.ctx.promesasEscalar_({ ahora: AHORA, forzar: true }); b.ctx.promesasEscalar_({ ahora: AHORA + 31 * M, forzar: true });
+  ok(!b.enviados.length && b.pend[0].estado === 'abierto', '4. en BORRADOR Alma no manda: la tarjeta sigue para el sí de Juan');
+  const c = conVencida();
+  c.ctx.promesasEscalar_({ ahora: AHORA, forzar: true });
+  c.ctx.promActividad_ = () => ({ 'res-9': AHORA + 5 * M });
+  c.ctx.promesasEscalar_({ ahora: AHORA + 6 * M, forzar: true });
+  ok(c.enviados.length === 1, '4. si el huésped vuelve a escribir, Alma contesta sin esperar los 30 min');
+  const d = conVencida({ modelo: () => RESP('Gracias por tu paciencia. Lo confirmo con el equipo y te escribimos en cuanto sepamos.') });
+  d.ctx.promesasEscalar_({ ahora: AHORA, forzar: true }); d.ctx.promesasEscalar_({ ahora: AHORA + 31 * M, forzar: true });
+  ok(!d.enviados.length && JSON.parse(d.pend[0].tarjeta).opciones[0] === 'Yo le escribo', '4. una respuesta que vuelve a prometer no sale (ni se ofrece para el sí)');
+  const e = conVencida({ envioFalla: true });
+  e.ctx.promesasEscalar_({ ahora: AHORA, forzar: true }); e.ctx.promesasEscalar_({ ahora: AHORA + 31 * M, forzar: true });
+  ok(e.filasProm().find(x => x.id === 'p1').estado === 'vencida' && e.pend[0].estado === 'abierto', '4. si el mensaje no sale, la promesa y la tarjeta siguen');
+  const V = conVencida().ctx.promdValidar_;
+  ok(!V(JSON.stringify(RESP('El estacionamiento cuesta 25 dólares la noche.')), 'capacidad 4', 0).ok, '4. un número que no está en las fuentes no sale');
+  ok(V(JSON.stringify(RESP('La capacidad máxima es de 4 personas, gracias por entender.')), 'capacidad 4', 0).ok, '4. con los datos de la ficha sí sale');
+  ok(!V(JSON.stringify(RESP('Te damos una cortesía de 20 US$ por la espera.', { cortesia_usd: 20 })), '', 10).ok, '4. una cortesía mayor al presupuesto no sale');
+  ok(V(JSON.stringify(RESP('Te damos una cortesía de 10 US$ por la espera.', { cortesia_usd: 10 })), '', 10).ok, '4. dentro del presupuesto sí');
+  ok(!V(JSON.stringify(RESP('We will get back to you soon with the details.')), '', 0).ok, '4. en inglés tampoco vuelve a prometer');
+}
+/* ── 5. Presupuesto ── */
+{
+  const k = caja();
+  ok(k.ctx.presDisponible_('res-1', AHORA).disponible === 0, '5. sin monto de Juan, el presupuesto es 0');
+  ok(!k.ctx.presUsar_('res-1', 10, 'descuento', 'x', { ahora: AHORA }).ok, '5. en 0 no se puede usar');
+  const m = conVencida(); m.ctx.promdPropuesta_('res-9', [{ que: 'x' }], [], {}, { disponible: 0 });
+  ok(/No ofrezcas dinero/.test(m.modelo[0].sys), '5. con 0, al modelo se le dice que no ofrezca dinero');
+  const p = caja({ props: { PRES_RESERVA_USD: '30', PRES_MES_USD: '50' } });
+  const u1 = p.ctx.presUsar_('res-1', 20, 'descuento', 'la piscina estaba cerrada', { ahora: AHORA, propiedad: 'Z10 - Prueba - 101' });
+  ok(u1.ok && p.hojas.ALMA_PRESUPUESTO.filas.length === 2 && p.avisos.some(a => a.tipo === 'presupuesto'), '5. cada uso se anota y Juan recibe su aviso');
+  ok(!p.ctx.presUsar_('res-1', 15, 'descuento', 'x', { ahora: AHORA }).ok, '5. tope por reserva (30)');
+  ok(p.ctx.presUsar_('res-2', 30, 'cortesia', 'x', { ahora: AHORA }).ok === true && !p.ctx.presUsar_('res-3', 5, 'cortesia', 'x', { ahora: AHORA }).ok, '5. tope del mes (50)');
+  ok(p.ctx.presAnular_(u1.id, 'el mensaje no salió') && p.ctx.presDisponible_('res-3', AHORA).disponible === 20, '5. lo anulado no cuenta');
+  ok(p.ctx.presDisponible_('res-3', AHORA + 31 * 24 * H).usado_mes === 0, '5. el mes nuevo empieza en 0');
+  const q = caja({ props: {} });
+  ok(q.ctx.presPoner_({ reserva: 30, mes: 150 }).ok && q.props.PRES_RESERVA_USD === '30' && q.props.PRES_MES_USD === '150' && q.ctx.presDisponible_('res-1', AHORA).disponible === 30,
+    '5. presupuesto_poner deja los límites de Juan (30 por reserva, 150 al mes)');
+  ok(!q.ctx.presPoner_({ reserva: 3000, mes: 150 }).ok && !q.ctx.presPoner_({ reserva: 30, mes: 5000 }).ok && !q.ctx.presPoner_({ reserva: 200, mes: 150 }).ok && !q.ctx.presPoner_({ reserva: -1, mes: 10 }).ok && !q.ctx.presPoner_({ reserva: 'x', mes: 10 }).ok && q.props.PRES_RESERVA_USD === '30',
+    '5. presupuesto_poner rechaza montos fuera de tope, negativos o una reserva mayor que el mes, y no toca lo que había');
+}
+/* ── 6. Amenidades ── */
+{
+  const k = caja();
+  ok(k.ctx.amenEdificio_('Z10 - Brunelo - 705') === 'brunelo' && k.ctx.amenEdificio_('Brunelo') === 'brunelo', '6. el edificio de una propiedad');
+  const r = k.ctx.amenPoner_({ propiedad: 'Z10 - Prueba - 101', amenidad: 'Piscina', estado: 'cerrada', desde: diaMas(HOY, 1), hasta: diaMas(HOY, 4), fuente: 'aviso de la administración' });
+  ok(r.ok && r.fuente === 'aviso de la administración', '6. se anota un cierre con su fuente');
+  ok(!k.ctx.amenPoner_({ edificio: 'Prueba', amenidad: 'piscina', estado: 'rota' }).ok && !k.ctx.amenPoner_({ edificio: 'Prueba', amenidad: 'piscina', estado: 'cerrada', desde: '2026-12-10', hasta: '2026-12-01' }).ok, '6. estado y fechas se validan');
+  ok(k.ctx.amenCierres_('Z10 - Prueba - 205', diaMas(HOY, 2), diaMas(HOY, 3)).length === 1, '6. el cierre vale para todo el edificio y toca esas fechas');
+  ok(!k.ctx.amenCierres_('Z10 - Prueba - 205', diaMas(HOY, 6), diaMas(HOY, 8)).length && !k.ctx.amenCierres_('Z10 - Otro - 101', diaMas(HOY, 2)).length, '6. otras fechas u otro edificio, no');
+  const bl = k.ctx.amenBloque_('Z10 - Prueba - 101', HOY, diaMas(HOY, 14));
+  ok(/Estado de las amenidades/.test(bl) && /Piscina: CERRADA/.test(bl) && /administración/.test(bl), '6. Alma lo lee en su base de conocimiento antes de contestar');
+  k.ctx.amenPoner_({ edificio: 'Prueba', amenidad: 'piscina', estado: 'abierta', desde: diaMas(HOY, 3), fuente: 'recepcion' });
+  const c2 = k.ctx.amenCierres_('Prueba', HOY, diaMas(HOY, 10));
+  ok(c2.length === 1 && c2[0].hasta === diaMas(HOY, 2), '6. una reapertura anotada después acorta el cierre');
+  k.ctx.amenLlegadas_ = () => [{ conv: 'res-7', propiedad: 'Z10 - Prueba - 101', huesped: '{nombre}', checkin: diaMas(HOY, 1), checkout: diaMas(HOY, 3) }];
+  const a = k.ctx.amenAvisosLlegada_({ ahora: AHORA, forzar: true });
+  const t = k.pend[0], tj = t && JSON.parse(t.tarjeta);
+  ok(a.avisos === 1 && t.origen === 'amenidad' && /piscina del edificio va a estar cerrada/.test(tj.envio.propuesta) && !k.enviados.length, '6. quien llega en días de cierre: tarjeta con el texto para el sí de Juan (no se manda solo)');
+  k.ctx.amenAvisosLlegada_({ ahora: AHORA + H, forzar: true });
+  ok(k.pend.length === 1, '6. una sola vez por llegada y cierre');
+  const s = k.ctx.promTarjetaRespondida_({}, { nombre: 'Juan' }, t, 'Sí, mándalo');
+  ok(s.ok && k.enviados.length === 1 && k.enviados[0].conv === 'res-7' && /sí en el Centro de mando/.test(k.enviados[0].quien), '6. con su sí, sale el aviso');
+  const w = caja({ props: {} });
+  w.ctx.amenPoner_({ edificio: 'Prueba', amenidad: 'gimnasio', estado: 'cerrada', desde: diaMas(HOY, -8), fuente: 'equipo' });
+  w.ctx.amenLlegadas_ = () => [];
+  w.ctx.amenAvisosLlegada_({ ahora: AHORA, forzar: true });
+  const q = w.pend[0];
+  ok(q && /Sigue cerrada/.test(q.titulo), '6. un cierre sin fecha de fin que lleva una semana pregunta «¿sigue cerrada?»');
+  w.ctx.amenTarjetaRespondida_({}, { nombre: 'Juan' }, q, 'Ya abrió');
+  ok(!w.ctx.amenCierres_('Prueba', diaMas(HOY, 1), diaMas(HOY, 2)).length, '6. «Ya abrió» la deja abierta');
+}
+/* ── 7. La respuesta de Juan en la tarjeta ── */
+{
+  const k = conVencida();
+  k.ctx.promesasEscalar_({ ahora: AHORA, forzar: true });
+  const r = k.ctx.promTarjetaRespondida_({}, { nombre: 'Juan' }, k.pend[0], 'Sí, mándalo');
+  ok(r.ok && k.enviados.length === 1 && /capacidad máxima/.test(k.enviados[0].texto) && k.pend[0].estado === 'resuelto', '7. «Sí, mándalo» manda la respuesta propuesta y cierra la tarjeta');
+  const n = conVencida(); n.ctx.promesasEscalar_({ ahora: AHORA, forzar: true });
+  n.modelo.length = 0; n.ctx.promTarjetaRespondida_({}, { nombre: 'Juan' }, n.pend[0], 'No se puede, la regla es 4');
+  ok(!n.enviados.length && n.modelo.length === 1, '7. «No se puede, la regla es 4» no es el botón «no»: es lo que Juan quiere decirle');
+  const y = conVencida(); y.ctx.promesasEscalar_({ ahora: AHORA, forzar: true });
+  y.ctx.promTarjetaRespondida_({}, { nombre: 'Juan' }, y.pend[0], 'Yo le escribo');
+  y.ctx.promesasEscalar_({ ahora: AHORA + 31 * M, forzar: true });
+  ok(!y.enviados.length && y.pend[0].estado === 'resuelto', '7. «Yo le escribo»: queda con Juan y Alma no le escribe');
+  let paso = 0;
+  const dz = conVencida({ modelo: (sys) => (/LO QUE DIJO JUAN/.test(sys) || paso++ > 0
+    ? { mensaje: 'Gracias por esperar. Sí: desde el apartamento se ve el volcán de Agua por la ventana de la sala.', resuelve: 'todo', dato_general: true, dato: 'Desde el apartamento se ve el volcán de Agua por la ventana de la sala.' }
+    : RESP('Gracias por tu paciencia. Ese detalle de la vista no lo tengo confirmado.', { falta_dato: '¿Se ve el volcán desde el apartamento?' })) });
+  dz.ctx.promesasEscalar_({ ahora: AHORA, forzar: true });
+  ok(/Falta un dato: ¿Se ve el volcán/.test(dz.pend[0].detalle), '3. si falta un dato, la tarjeta lo pide en una línea');
+  const rd = dz.ctx.promTarjetaRespondida_({}, { nombre: 'Juan' }, dz.pend[0], 'Sí se ve el volcán de Agua desde la sala');
+  ok(rd.ok && dz.kb.length === 1 && dz.kb[0].prop === 'Z10 - Prueba - 101' && /volcán/.test(dz.kb[0].dato) && !dz.enviados.length, '7. el dato de Juan se guarda en la ficha de la propiedad y no se manda sin su sí');
+  ok(/volcán/.test(JSON.parse(dz.pend[0].tarjeta).envio.propuesta), '7. la tarjeta queda con la respuesta nueva para su sí');
+}
+/* ── El robot y las piezas en su lugar ── */
+{
+  const cod = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8'), pen = fs.readFileSync(path.join(DIR, 'pendientes.js'), 'utf8'), pr = fs.readFileSync(path.join(DIR, 'promesas.js'), 'utf8');
+  ok(['promesas_ver', 'promesas_escalar', 'presupuesto_ver', 'amenidades_ver', 'amenidad_poner'].every(a => cod.indexOf("'" + a + "'") >= 0), 'el robot tiene promesas_ver, promesas_escalar, presupuesto_ver, amenidades_ver y amenidad_poner');
+  ok(/amenBloque_\(/.test(cod), 'la base de conocimiento de cada propiedad trae el estado de las amenidades');
+  const ag = fs.readFileSync(path.join(DIR, 'agente.js'), 'utf8');
+  ok(/amenPoner_\(/.test(ag) && /amenBloque_\(/.test(ag), 'en el chat: cambiar_dato_propiedad con campo «amenidad:…» anota el cierre y ver_propiedad lo muestra');
+  ok(/promTarjetaRespondida_/.test(pen), 'la respuesta de Juan en la tarjeta llega a promTarjetaRespondida_');
+  ok(/promesasEscalar_\(\)/.test(pr), 'promesasRevisar_ corre la subida a Juan en cada pasada');
+  const k = conVencida(); const v = k.ctx.promesasVer_({ todas: true });
+  ok(v.ok && v.vencidas_sin_respuesta === 2 && v.vencidas.every(x => !('texto' in x)), 'promesas_ver cuenta las vencidas sin traer los textos del huésped');
+}
+if (fallo) { console.log('::error::promesas con dueño: hay fallas'); process.exit(1); }
+console.log('OK promesas con dueño');

@@ -4,7 +4,8 @@
      · Coordinador (naranja, modelo mediano): recibe el pedido, lo parte y se lo da a los otros tres; junta los resultados.
      · Buscador (verde, modelo chico): web abierta, sin entrar a cuentas.
      · Navegador (azul, modelo chico): conexión directa con Hospitable si alcanza; si no, el Departamento de Navegación
-       (un solo Safari: navegacion.js lleva un ejecutor, el del iPad, y sus tareas esperan en fila).
+       (navegacion.js: el Safari del iPad o el del iPhone, el que esté conectado, el iPad primero; dentro del aparato,
+       una ventana libre; sus tareas esperan en fila).
      · Revisor (blanco, modelo chico): revisa lo hecho contra el pedido.
    Un encargo para un rol ocupado espera en la cola: nunca hay más de 4 trabajando, porque solo hay 4.
 
@@ -544,7 +545,12 @@ function cuatroApi_(ses, b) {
 }
 /* Al apagar, las tareas que esperaban en el Departamento de Navegación se cancelan (navegacion.js). */
 function cuatroCancelarAfuera_(adm, lista) {
-  lista.forEach(function (c) { try { if (typeof navdepHerramienta_ === 'function') navdepHerramienta_(adm, { accion: 'cancelar', id: c.ref }); } catch (e) {} });
+  lista.forEach(function (c) {
+    try {
+      if (/^ps/.test(String(c.ref)) && typeof sesCancelarRef_ === 'function') sesCancelarRef_(c.ref);   // un paso de la pestaña de agente (sesiones.js)
+      else if (typeof navdepHerramienta_ === 'function') navdepHerramienta_(adm, { accion: 'cancelar', id: c.ref });
+    } catch (e) {}
+  });
 }
 
 /* ── El robot, en seco: nada se lanza ni se gasta. cuatro_estado lee (el estado real y el del simulacro); cuatro_seco

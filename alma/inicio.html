@@ -3,6 +3,10 @@
 <head>
 <script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
 <script src="../js/sa-hora.js?v=2026-12-05-12h"></script>
+<script>/* La prueba, directo (Juan, 12-dic-2026: «sin pasar por el inicio»): el enlace viejo inicio.html?prueba=<id> va a su
+   página propia, alma/prueba.html?id=<id>, antes de cargar nada del inicio. Sin sesión se queda: el inicio pide entrar y
+   después la abre aquí (SANav.prueba, más abajo). */
+(function () { var m = /[?&]prueba=([^&#]+)/.exec(location.search), s = null; if (!m) return; try { s = window.SASesion && SASesion.leer && SASesion.leer(); } catch (e) {} if (s) location.replace("prueba.html?id=" + m[1]); })();</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#B9ABAE">
@@ -392,11 +396,11 @@
   /* iPad y pantallas anchas: la lista a la izquierda y la página a la derecha */
   @media (min-width: 900px) {
     #panel { --aj-ancho: 620px; }
-    #panel .aj-raiz { right: auto; width: 380px; border-right: .5px solid var(--aj-linea); transform: none !important; }
+    #panel .aj-raiz { right: auto; width: 440px; border-right: .5px solid var(--aj-linea); transform: none !important; }
     #panel .aj-raiz::after { display: none; }
     #panel .aj-raiz .aj-scroll { padding-left: max(16px, env(safe-area-inset-left)); padding-right: 16px; }
     #panel .aj-raiz .aj-listo { visibility: hidden; }
-    #panel .aj-pag:not(.aj-raiz) { left: 380px; transform: none; opacity: 0; transition: opacity .2s ease; }
+    #panel .aj-pag:not(.aj-raiz) { left: 440px; transform: none; opacity: 0; transition: opacity .2s ease; }
     #panel .aj-pag:not(.aj-raiz).on { opacity: 1; }
     #panel .aj-pag:not(.aj-raiz) .aj-listo { visibility: visible; }
     #panel .aj-atras { visibility: hidden; }
@@ -409,7 +413,98 @@
     #panel.empuja .aj-raiz { transform: none; }
     #panel .aj-wt .aro .nivel, #panel .aj-banner { transition: none; }
   }
-  @media (prefers-reduced-transparency: reduce) { #panel .aj-pag.sc .aj-barra { background: var(--aj-fondo); -webkit-backdrop-filter: none; backdrop-filter: none; } }
+  /* ── Ajustes ordenados (Juan, 12-dic-2026, banco de Ajustes; specs/2026-12-12-ajustes-ordenados) ──
+     El menú: Alma primero (Decisión 048) y el Menú único con los cinco grupos; a la izquierda de fábrica (data-nav: izq · der ·
+     arr · aba). La raíz muestra solo el grupo elegido (data-ver). */
+  #panel .aj-nav { position: absolute; z-index: 3; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 5px 0 0; border-radius: 29px;
+    left: max(8px, env(safe-area-inset-left)); top: 50%; transform: translateY(-50%);
+    background: var(--aj-barra); -webkit-backdrop-filter: blur(24px) saturate(1.8); backdrop-filter: blur(24px) saturate(1.8);
+    box-shadow: 0 0 0 .5px var(--aj-linea), 0 10px 26px -16px rgba(40,30,32,.35); touch-action: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none;
+    transition: box-shadow .3s ease, scale .3s var(--aj-ease); }
+  #panel .aj-raiz[data-nav="der"] .aj-nav { left: auto; right: max(8px, env(safe-area-inset-right)); }
+  #panel .aj-raiz[data-nav="arr"] .aj-nav, #panel .aj-raiz[data-nav="aba"] .aj-nav { flex-direction: row; left: 50%; transform: translateX(-50%); padding: 0 0 0 5px; max-width: calc(100% - 24px); }
+  #panel .aj-raiz[data-nav="arr"] .aj-nav { top: calc(env(safe-area-inset-top) + 54px); }
+  /* abajo, a la izquierda: la roca que acompaña queda en la esquina derecha */
+  #panel .aj-raiz[data-nav="aba"] .aj-nav { top: auto; bottom: max(14px, env(safe-area-inset-bottom)); left: max(12px, env(safe-area-inset-left)); transform: none; max-width: calc(100% - 112px); }
+  #panel .aj-nav.alza { scale: 1.05; box-shadow: 0 0 0 .5px var(--aj-linea), 0 22px 40px -14px rgba(40,30,32,.45); }
+  #panel .aj-alma { flex: none; width: 48px; height: 48px; margin: 0; padding: 6px; border: 0; border-radius: 50%; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .2s ease; }
+  #panel .aj-alma svg { display: block; width: 100%; height: 100%; pointer-events: none; }
+  #panel .aj-alma:active { transform: scale(.9); }
+  /* Una sola Alma (Juan, 13-dic-2026: «Hay 2 almas en la pantalla»): el botón es el hueco (data-sa-hueco) donde se sienta la
+     roca viva de sa-nav, como en el Tablero (.tbo-hueco). Con ella ahí, la roca quieta de adentro no se dibuja; sin sa-nav sí. */
+  #panel .aj-alma.viva svg { visibility: hidden; }
+  #panel .aj-alma:focus-visible { outline: 2px solid #E9826A; outline-offset: -2px; }
+  #panel .aj-menu { --vid-pil: var(--aj-tarjeta); --vid-ico: var(--aj-suave); --vid-ico-on: #E9826A; --vid-nom-on: var(--aj-accion); flex: none; min-width: 0; }
+  #panel .aj-raiz[data-nav="arr"] .aj-menu, #panel .aj-raiz[data-nav="aba"] .aj-menu { flex: 0 1 auto; }
+  #panel .aj-raiz[data-nav="izq"] .aj-scroll { padding-left: calc(max(8px, env(safe-area-inset-left)) + 68px); }
+  #panel .aj-raiz[data-nav="der"] .aj-scroll { padding-right: calc(max(8px, env(safe-area-inset-right)) + 68px); }
+  #panel .aj-raiz[data-nav="arr"] .aj-scroll { padding-top: calc(env(safe-area-inset-top) + 116px); }
+  #panel .aj-raiz[data-nav="aba"] .aj-scroll { padding-bottom: calc(max(14px, env(safe-area-inset-bottom)) + 84px); }
+  #panel .aj-raiz[data-ver="disp"] [data-grupo]:not([data-grupo="disp"]), #panel .aj-raiz[data-ver="tu"] [data-grupo]:not([data-grupo="tu"]),
+  #panel .aj-raiz[data-ver="alma"] [data-grupo]:not([data-grupo="alma"]), #panel .aj-raiz[data-ver="equipo"] [data-grupo]:not([data-grupo="equipo"]),
+  #panel .aj-raiz[data-ver="sistema"] [data-grupo]:not([data-grupo="sistema"]), #panel .aj-raiz .tit-g[data-grupo] { display: none; }
+  /* Dispositivos: la batería de todos, la hoja documental que rota sola y «Ver todos» (portada y estantes) */
+  #panel .aj-disp { margin: 0 0 24px; }
+  #panel .aj-bats { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; margin: -4px 0 12px; padding: 2px 1px; }
+  #panel .aj-bats::-webkit-scrollbar { display: none; }
+  #panel .aj-bat { flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 5px 12px 5px 5px; border-radius: 999px; background: var(--aj-tarjeta); font-size: 12.5px; white-space: nowrap; }
+  #panel .aj-bat b { font-weight: 600; }
+  #panel .aj-bat > span { color: var(--aj-suave); font-variant-numeric: tabular-nums; }
+  #panel .aj-r { display: block; flex: none; transform: rotate(-90deg); }
+  #panel .aj-r .pista { stroke: var(--aj-toque); }
+  #panel .aj-r .nivel { stroke: #7FA88A; }
+  #panel .bajo .aj-r .nivel { stroke: #D9583A; }
+  #panel .aj-docu { position: relative; height: min(62vh, 560px); min-height: 400px; border-radius: 26px; overflow: hidden; background: #2F3030; color: #FFFDFB; isolation: isolate; touch-action: pan-y; }
+  #panel .aj-hoja { position: absolute; inset: 0; transition: opacity .6s ease, transform .6s var(--aj-ease); }
+  #panel .aj-hoja.entra { opacity: 0; transform: translateX(7%); }
+  #panel .aj-hoja.entra.izq { transform: translateX(-7%); }
+  #panel .aj-hoja.sale { opacity: 0; pointer-events: none; }
+  #panel .aj-hoja > img, #panel .aj-tapa > img, #panel .aj-tarj img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: var(--x, 50%) var(--y, 50%); }
+  /* Su propia clase (aj-velo): con «velo» heredaba el opacity:0 del velo de las ventanas y la foto clara dejaba el texto sin leer (13-dic). */
+  #panel .aj-velo { position: absolute; pointer-events: none; inset: 0; background: linear-gradient(180deg, rgba(22,17,16,.3) 0, rgba(22,17,16,0) 20%, rgba(22,17,16,0) 36%, rgba(22,17,16,.5) 58%, rgba(22,17,16,.86) 100%); }
+  #panel .aj-hoja .txt, #panel .aj-tapa .txt { position: absolute; left: 18px; right: 18px; bottom: 18px; text-align: left; text-shadow: 0 1px 14px rgba(22,17,16,.35); }
+  #panel .aj-etiq { display: block; font: 600 10px Montserrat, system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #FFD3C5; }
+  #panel .aj-hoja h3, #panel .aj-tapa h3 { margin: 7px 0 6px; font: 400 34px/1.02 Valky, Georgia, serif; letter-spacing: -.01em; color: #FFFDFB; }
+  #panel .aj-hoja .est { display: flex; align-items: center; gap: 7px; font-size: 13px; }
+  #panel .aj-hoja .est i { width: 7px; height: 7px; border-radius: 50%; background: #CFC7C1; flex: none; }
+  #panel .aj-hoja .est.con i { background: #A6DAB4; }
+  #panel .aj-hoja p { margin: 6px 0 14px; font-size: 13.5px; line-height: 1.4; color: rgba(255,253,251,.86); }
+  #panel .aj-acc { display: flex; gap: 8px; flex-wrap: wrap; }
+  #panel .aj-acc button { min-height: 44px; padding: 0 18px; border: 0; border-radius: 999px; font: 600 14px Montserrat, system-ui, sans-serif; cursor: pointer; }
+  #panel .aj-acc .uno { background: #FFFDFB; color: #2F3030; }
+  #panel .aj-acc .dos { background: rgba(255,253,251,.2); color: #FFFDFB; box-shadow: inset 0 0 0 1px rgba(255,253,251,.35); }
+  #panel .aj-acc button:active, #panel .aj-tarj:active, #panel .aj-tapa:active { transform: scale(.97); }
+  #panel .aj-acc button:focus-visible, #panel .aj-puntos button:focus-visible, #panel .aj-tarj:focus-visible, #panel .aj-tapa:focus-visible, #panel .aj-volver:focus-visible { outline: 2px solid #E9826A; outline-offset: 2px; }
+  #panel .aj-hbat { position: absolute; top: 12px; right: 12px; width: 50px; height: 50px; display: grid; place-items: center; border-radius: 50%; background: rgba(22,17,16,.32); }
+  #panel .aj-hbat .aj-r { position: absolute; inset: 3px; width: 44px; height: 44px; }
+  #panel .aj-hbat .aj-r .pista { stroke: rgba(255,253,251,.25); }
+  #panel .aj-hbat b { font: 600 13px Montserrat, system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+  #panel .aj-hbat small { font-size: 9px; }
+  #panel .aj-puntos { position: absolute; top: 8px; right: 68px; display: flex; z-index: 2; }
+  #panel .aj-hoja:not(:has(.aj-hbat)) .aj-puntos { right: 10px; }
+  #panel .aj-puntos button { width: 26px; height: 30px; padding: 0; border: 0; background: none; cursor: pointer; display: grid; place-items: center; }
+  #panel .aj-puntos i { position: relative; display: block; width: 18px; height: 3px; border-radius: 2px; background: rgba(255,253,251,.35); overflow: hidden; }
+  #panel .aj-puntos [aria-current] i { background: rgba(255,253,251,.55); }
+  #panel .aj-puntos [aria-current] i::after { content: ""; position: absolute; inset: 0; background: #FFFDFB; transform-origin: 0 50%; }
+  #panel .aj-docu.rota .aj-hoja:not(.sale) .aj-puntos [aria-current] i::after { transform: scaleX(0); animation: aj-llena 7s linear forwards; }
+  @keyframes aj-llena { to { transform: scaleX(1); } }
+  #panel .aj-docu.todos { height: auto; min-height: 0; border-radius: 0; overflow: visible; background: none; color: var(--aj-tinta); touch-action: auto; }
+  #panel .aj-volver { display: inline-flex; align-items: center; gap: 4px; min-height: 44px; margin: -6px 0 6px -6px; padding: 0 8px; border: 0; background: none; color: var(--aj-accion); font: 500 15px Montserrat, system-ui, sans-serif; cursor: pointer; border-radius: 12px; }
+  #panel .aj-volver span { width: 9px; height: 9px; border: solid currentColor; border-width: 0 0 2px 2px; transform: rotate(45deg); margin: 0 2px 0 4px; }
+  #panel .aj-tapa { position: relative; display: block; width: 100%; height: 300px; margin: 0 0 20px; padding: 0; border: 0; border-radius: 26px; overflow: hidden; background: #2F3030; color: #FFFDFB; cursor: pointer; font: inherit; }
+  #panel .aj-estante { margin: 0 0 18px; }
+  #panel .aj-estante h4 { display: flex; justify-content: space-between; margin: 0 4px 9px; font: 600 10px Montserrat, system-ui, sans-serif; letter-spacing: .16em; text-transform: uppercase; color: #B5624E; }
+  #panel .aj-estante h4 span { color: var(--aj-suave); letter-spacing: 0; }
+  #panel .aj-fila-r { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 1px; }
+  #panel .aj-fila-r::-webkit-scrollbar { display: none; }
+  #panel .aj-tarj { flex: none; width: 148px; padding: 0 0 11px; border: 0; border-radius: 18px; overflow: hidden; background: var(--aj-tarjeta); color: var(--aj-tinta); text-align: left; cursor: pointer; font: inherit; scroll-snap-align: start; }
+  #panel .aj-tarj .f { position: relative; display: block; height: 150px; margin-bottom: 9px; background: #2F3030; }
+  #panel .aj-tarj b { display: block; margin: 0 11px; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #panel .aj-tarj small { display: block; margin: 2px 11px 0; font-size: 12px; color: var(--aj-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #panel .aj-tarj .pb { position: absolute; top: 8px; right: 8px; padding: 3px 8px; border-radius: 999px; background: rgba(22,17,16,.45); color: #FFFDFB; font: 600 11px Montserrat, system-ui, sans-serif; }
+  @media (prefers-reduced-motion: reduce) { #panel .aj-hoja, #panel .aj-nav { transition: none; } }
+  @media (prefers-reduced-transparency: reduce) { #panel .aj-pag.sc .aj-barra { background: var(--aj-fondo); -webkit-backdrop-filter: none; backdrop-filter: none; }
+    #panel .aj-nav { background: var(--aj-tarjeta); -webkit-backdrop-filter: none; backdrop-filter: none; } }
 
   /* ── Áreas de vida: un toque a Alma la encoge y las 6 áreas llegan a su alrededor como esferas (solo el administrador principal) ── */
   /* z-index menor que el de la roca (--san-z 880 en js/sa-nav.js): las esferas salen y se esconden siempre DETRÁS del botón roca */
@@ -1600,6 +1695,108 @@
   #tb-hora .th-dcl svg { width: 26px; height: 26px; }
   #tb-hora .th-dcl b { font: 300 22px/1 Montserrat, system-ui, sans-serif; letter-spacing: -.02em; }
   @media (prefers-reduced-motion: reduce) { #tb-hora .th-p, #tb-hora .th-det { transition: none; } }
+  /* ── Los 4 Fantásticos en la barra de arriba (specs/2026-12-12-cuatro-fantasticos, T3; Juan eligió en el banco
+     pjmxkiic0g336, 12-dic-2026, y corrigió la disposición el 13-dic-2026 al ver la captura: «los puntitos del lado izquierdo de
+     la hora… cuando trabajan ocupan más espacio y empujan la hora y la fecha a la derecha, apiladas»). Solo el administrador
+     principal (el Hub responde la acción «cuatro» solo a él). Cuatro agentes, cuatro puntitos: Coordinador naranja, Buscador
+     verde, Navegador azul y Revisor blanco (la chispa del sol de Alma, cada una con su color).
+     · En espera (html.c4-puntos sin c4-trabaja: apagados, o encendidos sin nadie trabajando): cuatro destellos casi puntos
+       del LADO IZQUIERDO de la hora, que rebotan uno tras otro; la hora y la fecha no se mueven. Apagados, más tenues.
+     · Trabajando (html.c4-trabaja: alguien trabaja): los puntitos crecen a su chispa y ocupan más espacio; la hora y la fecha
+       se deslizan a la derecha y quedan apiladas (la hora arriba, la fecha abajo) junto al botón de Ajustes, que se lean.
+       Cada uno es independiente: trabajando se mueve con su carácter (naranja a pasitos, verde rueda y da saltitos, azul
+       flota y pica girando, blanco en péndulo: «B · Péndulo»), durmiendo queda tenue y respira, trabado intenta subir y
+       resbala, terminado queda quieto. Debajo, la rayita de su color es su progreso.
+     · Lo que se mueve entre los dos es una transición suave: los puntitos crecen y el texto se desliza (transform y width con
+       la misma curva); nada salta. Dónde queda cada cosa lo mide barraMedir (alma/inicio.html, T3) y lo pone en variables
+       (--c4-fin, --c4-pd, --c4-vx…): el CSS solo las usa.
+     · El brillo (Juan eligió «C · Borde y halo»): el degradado que fluye por todo el borde de la barra y un halo suave afuera,
+       con los colores de los que trabajan (uno, su color; tres, los tres); con los 4, el arcoíris que se mueve.
+     Todo es CSS (sin bucles propios); las duraciones pasan por el ritmo de Alma (SANav.rocaMs → --c4-r). Con «reducir
+     movimiento», quietos y sin deslizarse. Lo revisa .github/cuatro-barra.js. */
+  #tb-hora { --c4-curva: cubic-bezier(.22,1,.36,1); }
+  #tb-hora .c4 { position: absolute; left: 0; top: 0; height: calc(44px * var(--ini-k)); width: var(--c4-fin, 0px); padding-right: var(--c4-pd, 0px); box-sizing: border-box; display: none;
+    align-items: center; justify-content: flex-end; pointer-events: none; --c4-r: 1.6667; transition: width .8s var(--c4-curva), padding-right .8s var(--c4-curva), opacity .4s ease; }
+  html.c4-puntos #tb-hora .c4 { display: flex; }
+  #tb-hora .c4-b { position: relative; display: flex; align-items: center; height: 100%; padding: 0; margin: 0; border: 0; border-radius: 22px;
+    background: transparent; color: inherit; font: inherit; cursor: pointer; -webkit-tap-highlight-color: transparent; pointer-events: auto; }
+  html.c4-duerme #tb-hora .c4-b { pointer-events: none; }
+  #tb-hora .c4-b:focus-visible { outline: 2px solid #E9826A; outline-offset: 1px; }
+  #tb-hora .c4-u { position: relative; flex: none; width: 4px; height: calc(30px * var(--ini-k)); margin: 0 2.5px; display: grid; place-items: center; transition: width .8s var(--c4-curva), margin .8s var(--c4-curva); }
+  html.c4-trabaja #tb-hora .c4-u { width: calc(14px * var(--ini-k)); margin: 0 calc(10px * var(--ini-k)); }
+  /* en espera: el puntito que rebota (un destello casi punto) */
+  #tb-hora .c4-u::before { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: var(--c); box-shadow: 0 0 6px var(--c);
+    opacity: .9; transition: opacity .5s ease, transform .8s var(--c4-curva); animation: c4-rebota calc(1.5s * var(--c4-r)) infinite; }
+  html.c4-duerme #tb-hora .c4-u::before { opacity: .5; }
+  html.c4-trabaja #tb-hora .c4-u::before { opacity: 0; transform: scale(2.6); animation: none; }
+  #tb-hora .c4-u:nth-child(2)::before { animation-delay: calc(.16s * var(--c4-r)); } #tb-hora .c4-u:nth-child(3)::before { animation-delay: calc(.32s * var(--c4-r)); } #tb-hora .c4-u:nth-child(4)::before { animation-delay: calc(.48s * var(--c4-r)); }
+  @keyframes c4-rebota {   /* cae, se aplasta un poco en el piso y vuelve a subir; un rebote chico y espera */
+    0% { transform: translateY(0) scale(1.2, .8); animation-timing-function: cubic-bezier(.2,.7,.4,1); } 26% { transform: translateY(-5px) scale(.9, 1.12); animation-timing-function: cubic-bezier(.6,0,.8,.4); }
+    50% { transform: translateY(0) scale(1.22, .78); animation-timing-function: cubic-bezier(.2,.7,.4,1); } 60% { transform: translateY(-1.6px) scale(1); animation-timing-function: cubic-bezier(.6,0,.8,.4); }
+    70% { transform: translateY(0) scale(1.06, .94); } 78%, 100% { transform: translateY(0) scale(1); } }
+  /* trabajando: el puntito crece a su chispa */
+  #tb-hora .c4-m { position: absolute; left: 50%; top: 50%; width: calc(26px * var(--ini-k)); height: calc(26px * var(--ini-k)); margin: calc(-13px * var(--ini-k)) 0 0 calc(-13px * var(--ini-k));
+    opacity: 0; transform: scale(.15); transition: opacity .6s ease, transform .8s var(--c4-curva); }
+  #tb-hora .c4-m svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  html.c4-trabaja #tb-hora .c4-m { opacity: .55; transform: scale(.72); }
+  html.c4-trabaja #tb-hora .c4-u[data-e="trabajando"] .c4-m, html.c4-trabaja #tb-hora .c4-u[data-e="trabado"] .c4-m { opacity: 1; transform: none; }
+  html.c4-trabaja #tb-hora .c4-u[data-e="durmiendo"] .c4-m { opacity: .5; transform: scale(.66); }
+  html.c4-trabaja #tb-hora .c4-u[data-e="terminado"] .c4-m { opacity: .9; transform: none; }
+  #tb-hora .c4-pr { position: absolute; left: 50%; bottom: calc(1px * var(--ini-k)); width: calc(14px * var(--ini-k)); height: 1.6px; margin-left: calc(-7px * var(--ini-k)); border-radius: 1px; background: var(--tbo-linea, rgba(47,46,46,.14)); overflow: hidden; opacity: 0; transition: opacity .5s ease; }
+  #tb-hora .c4-pr i { display: block; height: 100%; width: 100%; transform-origin: 0 50%; transform: scaleX(var(--p, 0)); background: var(--c); opacity: .85; transition: transform .8s cubic-bezier(.3,1.2,.5,1); }
+  html.c4-trabaja #tb-hora .c4-u:is([data-e="trabajando"], [data-e="durmiendo"]) .c4-pr { opacity: 1; }
+  html.c4-trabaja #tb-hora .c4-u[data-e="trabajando"][data-r="coordinador"] .c4-a { animation: c4-pasitos calc(1.4s * var(--c4-r)) linear infinite; }
+  html.c4-trabaja #tb-hora .c4-u[data-e="trabajando"][data-r="buscador"] .c4-a { animation: c4-carrito calc(2.6s * var(--c4-r)) ease-in-out infinite; }
+  html.c4-trabaja #tb-hora .c4-u[data-e="trabajando"][data-r="navegador"] .c4-a { animation: c4-picada calc(1.9s * var(--c4-r)) ease-in-out infinite; }
+  html.c4-trabaja #tb-hora .c4-u[data-e="trabajando"][data-r="revisor"] .c4-a { animation: c4-pendulo calc(1.92s * var(--c4-r)) linear infinite; }
+  html.c4-trabaja #tb-hora .c4-u:is([data-e="durmiendo"], [data-e="libre"]) .c4-a { animation: c4-siesta calc(2.6s * var(--c4-r)) ease-in-out infinite; }
+  html.c4-trabaja #tb-hora .c4-u[data-e="trabado"] .c4-a { animation: c4-trabado calc(1.5s * var(--c4-r)) ease-in-out infinite; }
+  #tb-hora .c4-a { display: block; width: 100%; height: 100%; }
+  #tb-hora .c4-u:nth-child(2) .c4-a { animation-delay: calc(-.7s * var(--c4-r)); } #tb-hora .c4-u:nth-child(3) .c4-a { animation-delay: calc(-1.3s * var(--c4-r)); } #tb-hora .c4-u:nth-child(4) .c4-a { animation-delay: calc(-.4s * var(--c4-r)); }
+  @keyframes c4-pasitos {   /* naranja: cinco pasitos rápidos hacia adelante, una pausa y vuelve a su lugar */
+    0% { transform: translate(-4px, 0); } 6% { transform: translate(-3.2px, -2px); } 12% { transform: translate(-2.4px, 0); } 18% { transform: translate(-1.6px, -2px); } 24% { transform: translate(-.8px, 0); }
+    30% { transform: translate(0, -2px); } 36% { transform: translate(.8px, 0); } 42% { transform: translate(1.6px, -2px); } 48% { transform: translate(2.4px, 0); } 54% { transform: translate(3.4px, -2.8px); } 60% { transform: translate(4px, 0); }
+    80% { transform: translate(4px, 0); } 100% { transform: translate(-4px, 0); } }
+  @keyframes c4-carrito {   /* verde: rueda, se detiene, un saltito; rueda de vuelta y dos saltitos */
+    0% { transform: translate(-4px, 0); } 30% { transform: translate(4px, 0); } 38% { transform: translate(4px, -3px) scale(1.12); } 46% { transform: translate(4px, 0); }
+    76% { transform: translate(-4px, 0); } 82% { transform: translate(-4px, -2.4px) scale(1.08); } 88% { transform: translate(-4px, 0); } 94% { transform: translate(-4px, -2.4px) scale(1.08); } 100% { transform: translate(-4px, 0); } }
+  @keyframes c4-picada {   /* azul: flota y, de pronto, pica hacia adelante girando */
+    0% { transform: translate(-3px, 0) rotate(0); } 25% { transform: translate(-3px, -1.4px) rotate(0); } 50% { transform: translate(-3px, .6px) rotate(0); } 62% { transform: translate(-3px, -1px) rotate(0); }
+    74% { transform: translate(4px, -5px) rotate(300deg) scale(1.2); } 82% { transform: translate(4px, 0) rotate(360deg); } 100% { transform: translate(-3px, 0) rotate(360deg); } }
+  @keyframes c4-pendulo {   /* blanco: péndulo calmado (B · Péndulo) */
+    0% { transform: translate(0, 0); animation-timing-function: cubic-bezier(.33,0,.67,1); } 25% { transform: translate(5px, -1.8px); animation-timing-function: cubic-bezier(.33,0,.67,1); }
+    50% { transform: translate(0, 0); animation-timing-function: cubic-bezier(.33,0,.67,1); } 75% { transform: translate(-5px, -1.8px); animation-timing-function: cubic-bezier(.33,0,.67,1); } 100% { transform: translate(0, 0); } }
+  @keyframes c4-siesta { 0%, 100% { transform: translateY(0) scale(.92); } 50% { transform: translateY(-.8px) scale(1.06); } }   /* duerme: respira despacio */
+  @keyframes c4-trabado {   /* quiere subir: tres pasitos, resbala a donde estaba y espera */
+    0% { transform: translate(-2px, 0); } 10% { transform: translate(-1px, -1.8px); } 20% { transform: translate(0, 0); } 30% { transform: translate(1px, -1.8px); } 40% { transform: translate(2px, 0); } 50% { transform: translate(3px, -1.8px); }
+    60% { transform: translate(4px, 0); } 70% { transform: translate(-2px, 0); } 100% { transform: translate(-2px, 0); } }
+  /* trabajando: la hora y la fecha se deslizan a la derecha y se apilan (la hora arriba, la fecha abajo), junto a Ajustes.
+     Mientras la barra crece (el teléfono, al tocar la hora) o un detalle está abierto, vuelven a su lugar y los puntitos se van. */
+  #tb-hora [data-th="valencia"] { transform-origin: var(--c4-vo, 6px 0); transition: transform .8s var(--c4-curva), background .2s ease; }
+  #tb-hora .th-fe { display: block; transition: transform .8s var(--c4-curva); }
+  #tb-hora .th-dia { transition: opacity .4s ease; }
+  #tb-hora :is([data-th="guate"], [data-th="clima"], .th-raya) { transition: opacity .4s ease, visibility 0s linear 0s; }
+  html.c4-trabaja:not(.arriba-crece) #tb-hora:not(.th-abierta) [data-th="valencia"] { transform: translate(var(--c4-vx, 0px), var(--c4-vy, 0px)) scale(var(--c4-vs, 1)); }
+  html.c4-trabaja:not(.arriba-crece) #tb-hora:not(.th-abierta) .th-fe { transform: translate(var(--c4-fx, 0px), var(--c4-fy, 0px)); }
+  html.c4-trabaja:not(.arriba-crece) #tb-hora:not(.th-abierta) .th-dia { opacity: 0; }
+  html.c4-trabaja:not(.arriba-crece) #tb-hora:not(.th-abierta) :is([data-th="guate"], [data-th="clima"], .th-raya) { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .4s ease, visibility 0s linear .4s; }
+  html.arriba-crece #tb-hora .c4, #tb-hora.th-abierta .c4, .hola.on ~ #tb-hora .c4 { opacity: 0; }
+  /* el brillo de toda la barra */
+  .ini-arriba .c4-brillo { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .9s ease; }
+  html.c4-brilla .ini-arriba .c4-brillo { opacity: .95; }
+  .c4-brillo .flu::before { content: ""; position: absolute; top: 0; bottom: 0; left: 0; width: 300%; background: var(--c4g); animation: c4-vuelta calc(1.33s * var(--c4-r, 1.6667)) linear infinite; }
+  html:not(.c4-brilla) .c4-brillo .flu::before { animation: none; }
+  @keyframes c4-vuelta { from { transform: translateX(0); } to { transform: translateX(-33.3333%); } }
+  .c4-brillo .mitad { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; }
+  .c4-brillo .mitad.arr { top: 0; transform: scaleX(-1); } .c4-brillo .mitad.aba { bottom: 0; }   /* arriba hacia la derecha, abajo hacia la izquierda: da la vuelta en el sentido del reloj */
+  .c4-brillo .c4-arco { --b: 15px; position: absolute; inset: 0; border-radius: inherit; overflow: hidden;
+    -webkit-mask-image: linear-gradient(180deg, #000 0, #000 1.5px, rgba(0,0,0,.42) calc(var(--b) * .45), transparent var(--b), transparent calc(100% - var(--b)), rgba(0,0,0,.42) calc(100% - var(--b) * .45), #000 calc(100% - 1.5px), #000 100%), linear-gradient(90deg, #000 0, transparent calc(var(--b) * 2.2), transparent calc(100% - var(--b) * 2.2), #000 100%);
+    mask-image: linear-gradient(180deg, #000 0, #000 1.5px, rgba(0,0,0,.42) calc(var(--b) * .45), transparent var(--b), transparent calc(100% - var(--b)), rgba(0,0,0,.42) calc(100% - var(--b) * .45), #000 calc(100% - 1.5px), #000 100%), linear-gradient(90deg, #000 0, transparent calc(var(--b) * 2.2), transparent calc(100% - var(--b) * 2.2), #000 100%); }
+  .c4-brillo .c4-halo { position: absolute; inset: 0; border-radius: inherit; -webkit-filter: blur(6px); filter: blur(6px); }
+  .c4-brillo .c4-anillo { position: absolute; inset: -3px; border-radius: inherit; overflow: hidden; opacity: .8; padding: 5px;
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  @media (prefers-reduced-motion: reduce) { #tb-hora .c4 *, #tb-hora .c4-u::before, .c4-brillo .flu::before { animation: none !important; }
+    #tb-hora :is(.c4, .c4-u, .c4-m, [data-th="valencia"], .th-fe, .th-dia), #tb-hora .c4-u::before { transition: none !important; } }
   /* ── La barra de arriba (Juan, 11-dic-2026, banco «Menú único y cielo por hora», T8): UNA sola barra de vidrio arriba en el
      inicio, con los botones redondos fijos dentro (Archivos con su globito a la izquierda; Navegador y Ajustes a la
      derecha) y al centro la hora (#tb-hora, la Tarjeta de la hora sin vidrio propio). El vidrio es el del menú de abajo
@@ -1724,7 +1921,9 @@ window.AlmaLatido = (function () {
 <div class="pob" id="pob"></div><div class="pob-nube" id="pob-nube"></div>
 <div class="pob-voz" id="pob-voz" role="status" aria-live="polite"></div>
 <div class="aviso" id="aviso" aria-live="polite"><button type="button" class="av-pil" id="av-pil" aria-expanded="false"><span class="p"></span><span class="t"><small id="av-tag"></small><b id="av-tit"></b></span><span class="n" id="av-n"></span></button><div class="av-cu san-scope" id="av-cu"></div></div>
-<div class="areas" id="areas" role="dialog" aria-label="Tus áreas" aria-hidden="true">
+<!-- Tu vida a pantalla completa (Finanzas del menú la abre aquí): Alma se va abajo a la izquierda, como en toda pantalla del
+     menú (Juan, 12-dic-2026; data-sa-esquina, tapaLugar de js/sa-nav.js). Decisión 047 -->
+<div class="areas" id="areas" role="dialog" aria-label="Tus áreas" aria-hidden="true" data-sa-esquina="bl">
   <header>
     <button type="button" class="redondo" id="a-atras" aria-label="Volver" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button>
     <div class="t"><b id="a-tit">Tu vida</b><small id="a-sub">Seis áreas</small></div>
@@ -1732,7 +1931,7 @@ window.AlmaLatido = (function () {
   </header>
   <div class="cuerpo" id="a-cuerpo"></div>
 </div>
-<nav class="tb-barra" id="tb-menu" aria-label="Lo de siempre"><div class="tb-apps" id="tb-apps" data-fisica="menu" aria-label="Menú"><button type="button" id="tb-b-tablero" data-fisica="bloque" data-material="solido" aria-label="Abrir el tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>Tablero</button><button type="button" data-app="alice" aria-label="Traducción" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg>Traducción</button><button type="button" data-app="nav" aria-label="Navegación" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/></svg>Navegación</button><button type="button" data-app="musica" aria-label="Música"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l10-2v12"/><circle cx="6" cy="18" r="3"/><circle cx="16" cy="15" r="3"/></svg>Música</button><button type="button" data-app="finanzas" aria-label="Finanzas" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 18.5v-4M12 18.5v-8M18 18.5V5.5"/></svg>Finanzas</button><button type="button" data-app="spacio" aria-label="Spacio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="1.5"/><path d="M9.5 7h1M13.5 7h1M9.5 11h1M13.5 11h1M9.5 15h1M13.5 15h1"/></svg>Spacio</button><button type="button" data-app="casa" aria-label="Casa"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 11l8-7 8 7v9H4z"/><path d="M10 20v-5h4v5"/></svg>Casa</button><button type="button" data-app="familia" aria-label="Familia"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3 2.2-5 5-5s5 2 5 5M14 20c0-2.4 1.4-4 3-4s3 1.6 3 4"/></svg>Familia</button><button type="button" data-app="libros" aria-label="Libros"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19V5M8 19V5M12 19V7M15 7l4 12"/></svg>Libros</button><button type="button" data-app="enfoque" aria-label="Enfoque"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r=".8"/></svg>Enfoque</button><button type="button" data-app="ciudades" aria-label="Ciudades"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 4v16M4 12h16"/><circle cx="12" cy="12" r="3.5"/></svg>Ciudades</button></div><button type="button" id="tb-b-pend" data-fisica="bloque" data-material="solido" aria-label="Centro de mando"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/></svg>Centro de mando<i class="tb-n" id="tb-n"></i></button></nav>
+<nav class="tb-barra" id="tb-menu" aria-label="Lo de siempre"><div class="tb-apps" id="tb-apps" data-fisica="menu" aria-label="Menú"><button type="button" id="tb-b-tablero" data-fisica="bloque" data-material="solido" aria-label="Abrir el tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>Tablero</button></div><button type="button" id="tb-b-pend" data-fisica="bloque" data-material="solido" aria-label="Centro de mando"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/></svg>Centro de mando<i class="tb-n" id="tb-n"></i></button></nav>
 <div class="velo" id="velo"></div>
 <div class="velo" id="vj-velo"></div>
 <div class="velo" id="cp-velo"></div>
@@ -1768,29 +1967,43 @@ window.AlmaLatido = (function () {
 </div>
 <div class="panel viaje" id="vj-panel" role="dialog" aria-label="Tu viaje" aria-hidden="true"><div class="asa"></div><h2>Tu viaje</h2><div id="vj-cu"></div></div>
 <div class="panel aj" id="panel" role="dialog" aria-label="Ajustes" aria-hidden="true">
-  <section class="aj-pag aj-raiz on" data-pag="raiz" aria-label="Ajustes">
+  <section class="aj-pag aj-raiz on" data-pag="raiz" aria-label="Ajustes" data-ver="disp" data-nav="izq">
     <header class="aj-barra"><span class="aj-hueco"></span><b class="aj-tit-chico">Ajustes</b><button type="button" class="aj-listo" id="aj-cerrar">Listo</button></header>
+    <!-- El menú de Ajustes (Juan, 12-dic-2026, banco de Ajustes): Alma siempre es el primer ícono del menú de navegación, como en el
+         Tablero (Decisión 048 (docs/decisiones/048-alma-primero-en-el-menu.md); lo revisa .github/menu-unico.js paso 6); después el Menú único (SAMenu) con los cinco grupos. A la izquierda
+         de fábrica; la opción elegida se estira y dice su nombre. Se mueve arriba, abajo o al otro lado dejando el dedo y arrastrando. -->
+    <nav class="aj-nav" id="aj-nav" aria-label="Secciones de Ajustes"><button type="button" class="aj-alma" id="aj-alma" data-sa-hueco="encajada" aria-label="Volver con Alma"><svg data-roca-quieta xmlns="http://www.w3.org/2000/svg" viewBox="-50 -50 100 100" overflow="visible" style="overflow:visible" role="img" aria-label="Alma"><!-- GENERADO por tools/roca-generar.js desde ds/tokens/roca.json: la roca quieta de los bancos de prueba. Pégala tal cual; no la edites a mano. --><defs><clipPath id="rq-c"><circle r="50"/></clipPath><pattern id="rq-g" patternUnits="userSpaceOnUse" width="66.6667" height="66.6667"><image href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .38 0 0 0 0 .34 0 0 0 .07 0'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)'/%3E%3C/svg%3E" width="66.6667" height="66.6667"/></pattern><linearGradient id="rq-halo" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8FA5C8"/><stop offset="0.3" stop-color="#B8B6C8"/><stop offset="0.56" stop-color="#E9826A"/><stop offset="0.74" stop-color="#E3A47F"/><stop offset="1" stop-color="#A98C93"/></linearGradient><radialGradient id="rq-bm" cx=".5" cy=".5" r=".5"><stop offset="0.4557" stop-color="#fff" stop-opacity="0"/><stop offset="0.5393" stop-color="#fff" stop-opacity="0.9"/><stop offset="0.6856" stop-color="#fff" stop-opacity="0.55"/><stop offset="0.8428" stop-color="#fff" stop-opacity="0.2"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><radialGradient id="rq-am" cx=".5" cy=".5" r=".5"><stop offset="0.9044" stop-color="#fff" stop-opacity="0"/><stop offset="0.9141" stop-color="#fff"/><stop offset="0.9671" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><radialGradient id="rq-alab" cx="0.4" cy="0.34" r="0.892"><stop offset="0" stop-color="#F7F5F2"/><stop offset="0.42" stop-color="#EFECE8"/><stop offset="0.78" stop-color="#E3DFDA"/><stop offset="1" stop-color="#D3CEC8"/></radialGradient><radialGradient id="rq-borde" cx="0.36" cy="0.3" r="0.9485"><stop offset="0" stop-color="#fff" stop-opacity="0.28"/><stop offset="0.4" stop-color="#fff" stop-opacity="0"/><stop offset="0.46" stop-color="#000" stop-opacity="0"/><stop offset="0.74" stop-color="#000" stop-opacity="0.045"/><stop offset="1" stop-color="#000" stop-opacity="0.1"/></radialGradient><filter id="rq-s0" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="11.6"/></filter><filter id="rq-s1" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="3.7"/></filter><mask id="rq-mb" maskUnits="userSpaceOnUse" x="-101" y="-101" width="202" height="202"><circle r="100.5" fill="url(#rq-bm)"/></mask><mask id="rq-ma" maskUnits="userSpaceOnUse" x="-55" y="-55" width="110" height="110"><circle r="54.7" fill="url(#rq-am)"/></mask></defs><circle r="100.5" fill="url(#rq-halo)" mask="url(#rq-mb)" opacity="0.5"/><circle r="54.7" fill="url(#rq-halo)" mask="url(#rq-ma)"/><circle cy="15.8" r="40.5" fill="#463228" fill-opacity="0.45" filter="url(#rq-s0)"/><circle cy="4.2" r="46.8" fill="#463228" fill-opacity="0.18" filter="url(#rq-s1)"/><circle r="50" fill="url(#rq-alab)"/><circle r="50" fill="url(#rq-g)" opacity="0.9"/><image href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='150' height='150'%3E%3Cfilter id='m'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.018' numOctaves='3' seed='7'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 .22 -.07'/%3E%3C/filter%3E%3Crect width='150' height='150' filter='url(%23m)'/%3E%3C/svg%3E" x="-50" y="-50" width="100" height="100" preserveAspectRatio="none" clip-path="url(#rq-c)"/><circle r="50" fill="url(#rq-borde)"/><svg x="-50" y="-49.1" width="100" height="100" viewBox="-50 -50 100 100"><svg x="-50" y="-50" width="100" height="100" viewBox="-50 -50 100 100"><path d="M-21.5 -11L-13.5 -20L-5.5 -11M5.5 -11L13.5 -20L21.5 -11" fill="none" stroke="#fff" stroke-opacity="0.85" stroke-width="3.2" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="12"/></svg></svg><svg x="-50" y="-50.7" width="100" height="100" viewBox="-50 -50 100 100"><svg x="-50" y="-50" width="100" height="100" viewBox="-50 -50 100 100"><path d="M-21.5 -11L-13.5 -20L-5.5 -11M5.5 -11L13.5 -20L21.5 -11" fill="none" stroke="#50463C" stroke-opacity="0.3" stroke-width="3.2" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="12"/></svg></svg><svg x="-50" y="-50" width="100" height="100" viewBox="-50 -50 100 100"><svg x="-50" y="-50" width="100" height="100" viewBox="-50 -50 100 100"><path d="M-21.5 -11L-13.5 -20L-5.5 -11M5.5 -11L13.5 -20L21.5 -11" fill="none" stroke="#A79E95" stroke-width="3.2" stroke-linecap="butt" stroke-linejoin="miter" stroke-miterlimit="12"/></svg></svg></svg></button><div class="aj-menu" id="aj-menu"><button type="button" data-k="disp"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><ellipse cx="12" cy="14" rx="7.5" ry="5.5"/><path d="M8.4 9.2 10 5h4l1.6 4.2"/></svg><span>Dispositivos</span></button><button type="button" data-k="tu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6"/><path d="M5 19.5a7 7 0 0 1 14 0"/></svg><span>Tú</span></button><button type="button" data-k="alma"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 13.6 9l5.4 1.6-5.4 1.6L12 17.7l-1.6-5.5L5 10.6 10.4 9z"/></svg><span>Alma</span></button><button type="button" data-k="equipo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9.5" r="2.3"/><path d="M15.6 14.4A4.5 4.5 0 0 1 20.5 19"/></svg><span>Equipo</span></button><button type="button" data-k="sistema"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/></svg><span>Sistema</span></button></div></nav>
     <div class="aj-scroll">
-      <h2>Ajustes</h2>
-      <button type="button" class="grupo aj-perfil aj-ir" data-ir="cuenta"><span class="yo"><span class="av" id="p-av"></span><span class="aj-yo-t"><b id="p-nombre"></b><small id="p-correo"></small><small class="aj-rolito" id="aj-sub-cuenta">Cuenta, Face ID y sesión</small></span><span class="aj-chev" aria-hidden="true"></span></span></button>
-      <div class="grupo aj-lista" data-auto>
+      <h2 id="aj-h2">Dispositivos</h2>
+      <!-- Dispositivos (Juan, 12-dic-2026): arriba la batería de todos; luego una hoja documental que rota sola de uno a otro;
+           «Ver todos» los muestra en portada y estantes y al elegir uno vuelve a su hoja con su configuración (ajDisp) -->
+      <div class="aj-disp" id="aj-disp" data-grupo="disp" hidden><div class="aj-bats" id="aj-bats" role="list" aria-label="Batería de tus dispositivos"></div><div class="aj-docu" id="aj-docu" aria-live="off"></div></div>
+      <button type="button" class="grupo aj-perfil aj-ir" data-ir="cuenta" data-grupo="tu"><span class="yo"><span class="av" id="p-av"></span><span class="aj-yo-t"><b id="p-nombre"></b><small id="p-correo"></small><small class="aj-rolito" id="aj-sub-cuenta">Cuenta, Face ID y sesión</small></span><span class="aj-chev" aria-hidden="true"></span></span></button>
+      <div class="grupo aj-lista" data-auto data-grupo="disp">
       <button type="button" class="fila aj-ir" data-ir="wearables" data-auto><i class="aj-ico w" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="12" cy="14" rx="7" ry="5.2"/><path d="M8.6 9.4 10 5.5h4l1.4 3.9"/></svg></i><span class="et"><b>Wearables</b><small id="aj-sub-wearables">Tu anillo y tus lentes</small></span><span class="aj-chev" aria-hidden="true"></span></button>
-      <div class="fila aj-enlace" id="p-health-f" hidden><a href="../health/" id="a-health"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.5s-7-4.3-7-9.8A4 4 0 0 1 12 7a4 4 0 0 1 7 2.7c0 5.5-7 9.8-7 9.8z"/></svg></i><span class="et"><b>Health</b><small>Sueño, ritmo y pasos</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
       <!-- Casa (#1132): los comandos de Google Home por el puente de la casa (alma/casa.html); solo el principal -->
       <div class="fila aj-enlace" id="p-casa-f" hidden><a href="casa.html" id="p-casa"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 11.2 12 4.5l8 6.7"/><path d="M6.2 9.6V19.5h11.6V9.6"/><path d="M10.2 19.5v-5h3.6v5"/></svg></i><span class="et"><b>Casa</b><small>Luces, enchufes, la tele y el aire</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
       <!-- Cocina (Juan, 12-dic-2026): el sous vide Joule por Bluetooth (alma/cocina.html; alma-app Joule.swift); solo el principal -->
       <div class="fila aj-enlace" id="p-cocina-f" hidden><a href="cocina.html" id="p-cocina"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5h15v6a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3z"/><path d="M2.5 10.5h2M19.5 10.5h2"/><path d="M9 4.5v3M12 3.5v4M15 4.5v3"/></svg></i><span class="et"><b>Cocina</b><small>Recetario y tu Joule</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
+      </div>
+      <div class="grupo aj-lista" data-auto data-grupo="tu">
+      <div class="fila aj-enlace" id="p-health-f" hidden><a href="../health/" id="a-health"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.5s-7-4.3-7-9.8A4 4 0 0 1 12 7a4 4 0 0 1 7 2.7c0 5.5-7 9.8-7 9.8z"/></svg></i><span class="et"><b>Health</b><small>Sueño, ritmo y pasos</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
+      <!-- El Tablero (Decisión 047): su Acomodo ya no va en su menú (el menú es el mismo del inicio, con los mismos iconos); se elige aquí -->
+      <div class="fila aj-enlace"><button type="button" class="aj-toque" id="b-tablero-aco"><i class="aj-ico arena" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></i><span class="et"><b>Tablero</b><small>Cómo se acomodan sus bloques</small></span><span class="aj-chev" aria-hidden="true"></span></button></div>
       <div class="fila aj-enlace" id="g-tarjetas" hidden><button type="button" class="aj-toque" id="b-tarjetas"><i class="aj-ico verde" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12.5" rx="2.6"/><path d="M3 10.5h18M7 15h4"/></svg></i><span class="et"><b>Tarjetas y boletos</b><small>Solo en este iPhone, para la caja</small></span><span class="aj-chev" aria-hidden="true"></span></button></div>
       </div>
-      <p class="tit-g" data-auto>Alma</p>
-      <div class="grupo aj-lista" data-auto>
+      <!-- El lugar del menú de Ajustes: también con el dedo (ajNavLado); se guarda en este aparato -->
+      <div class="grupo" data-grupo="tu"><div class="fila"><span class="et n" id="et-aj-nav">Lugar del menú</span><span class="sel"><select id="s-aj-nav" aria-labelledby="et-aj-nav"><option value="izq">A la izquierda</option><option value="der">A la derecha</option><option value="arr">Arriba</option><option value="aba">Abajo</option></select></span></div>
+      <p class="nota-g">También lo mueves dejando el dedo quieto sobre el menú y arrastrándolo.</p></div>
+      <p class="tit-g" data-auto data-grupo="alma">Alma</p>
+      <div class="grupo aj-lista" data-auto data-grupo="alma">
       <button type="button" class="fila aj-ir" data-ir="voz" data-auto><i class="aj-ico lila" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5v3M8 7.5v9M12 4.5v15M16 8v8M20 10.5v3"/></svg></i><span class="et"><b>Voz y modos</b><small id="aj-sub-voz">Escucha, calle, conferencia y compañero</small></span><span class="aj-chev" aria-hidden="true"></span></button>
       <button type="button" class="fila aj-ir" data-ir="avisos" data-auto><i class="aj-ico rojo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 16v-4.8a5.5 5.5 0 0 1 11 0V16l1.6 2H4.9z"/><path d="M10 20.4a2.1 2.1 0 0 0 4 0"/></svg></i><span class="et"><b>Notificaciones</b><small id="aj-sub-avisos">Qué te dice al oído y qué suena</small></span><span class="aj-chev" aria-hidden="true"></span></button>
       <button type="button" class="fila aj-ir" data-ir="personalidad" data-auto><i class="aj-ico arena" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18.5 16.5l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z"/></svg></i><span class="et"><b>Personalidad</b><small id="aj-sub-personalidad">Adaptación y Modo Weebo</small></span><span class="aj-chev" aria-hidden="true"></span></button>
       <button type="button" class="fila aj-ir" data-ir="atajos" data-auto><i class="aj-ico azul" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 3 5.5 13.5h6l-1 7.5 8-10.5h-6z"/></svg></i><span class="et"><b>Atajos</b><small id="aj-sub-atajos">Los atajos que Alma puede correr</small></span><span class="aj-chev" aria-hidden="true"></span></button>
       </div>
-      <p class="tit-g" data-auto>Equipo</p>
-      <div class="grupo aj-lista" data-auto>
+      <p class="tit-g" data-auto data-grupo="equipo">Equipo</p>
+      <div class="grupo aj-lista" data-auto data-grupo="equipo">
       <div class="fila aj-enlace"><a href="agentes.html" id="p-agentes"><i class="aj-ico azul" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8.5" r="3"/><path d="M3.5 19a5.5 5.5 0 0 1 11 0"/><circle cx="17" cy="9.5" r="2.3"/><path d="M15.6 14.4A4.5 4.5 0 0 1 20.5 19"/></svg></i><span class="et"><b>Tu equipo de agentes</b><small>Quién hace qué</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
       <!-- Los 4 Fantásticos (specs/2026-12-12-cuatro-fantasticos, T2): tiempo encendidos, los dos topes y el interruptor; solo el principal (el Hub lo vuelve a comprobar) -->
       <button type="button" class="fila aj-ir" data-ir="cuatro" data-auto><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.5" cy="7.5" r="2.6"/><circle cx="16.5" cy="7.5" r="2.6"/><circle cx="7.5" cy="16.5" r="2.6"/><circle cx="16.5" cy="16.5" r="2.6"/></svg></i><span class="et"><b>Los 4 Fantásticos</b><small id="aj-sub-cuatro">Tiempo, topes y el interruptor</small></span><span class="aj-chev" aria-hidden="true"></span></button>
@@ -1805,8 +2018,8 @@ window.AlmaLatido = (function () {
       <div class="fila aj-enlace" id="p-biblioteca-f" hidden><a href="biblioteca.html" id="p-biblioteca"><i class="aj-ico malva" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4.5h3.5v15H5zM10.5 4.5H14v15h-3.5zM15.6 5.4l3.3-.9 2.6 14.5-3.3.9z"/></svg></i><span class="et"><b>Biblioteca de Claudio</b><small>Skills y documentos</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
       <div class="fila aj-enlace" id="p-estudio-f" hidden><a href="estudio.html" id="p-estudio"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg></i><span class="et"><b>Mini estudio</b><small>Grabar la voz oficial de Alma</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
       </div>
-      <p class="tit-g" data-auto>Avanzado</p>
-      <div class="grupo aj-lista" data-auto>
+      <p class="tit-g" data-auto data-grupo="sistema">Avanzado</p>
+      <div class="grupo aj-lista" data-auto data-grupo="sistema">
       <div class="fila aj-enlace"><a href="conexiones.html" id="p-conexiones"><i class="aj-ico gris" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.2 13.8a3.8 3.8 0 0 0 5.4 0l2.8-2.8a3.8 3.8 0 0 0-5.4-5.4l-.9.9"/><path d="M13.8 10.2a3.8 3.8 0 0 0-5.4 0L5.6 13a3.8 3.8 0 0 0 5.4 5.4l.9-.9"/></svg></i><span class="et"><b>Conexiones</b><small>Google, WhatsApp y más</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
       <!-- Kindle (#1128): aprobar el código del navegador del Kindle y revocar sus llaves (alma/kindle.html); solo el principal -->
       <div class="fila aj-enlace" id="p-kindle-f" hidden><a href="kindle.html" id="p-kindle"><i class="aj-ico gris" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5.5" y="3" width="13" height="18" rx="2"/><path d="M8.5 7h7M8.5 10h7M8.5 13h4"/></svg></i><span class="et"><b>Kindle</b><small>Tus pantallas en el navegador del Kindle</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
@@ -1814,7 +2027,7 @@ window.AlmaLatido = (function () {
       <button type="button" class="fila aj-ir" data-ir="diagnostico" data-auto><i class="aj-ico gris" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12.5h4l2.2-5.5 4.2 10.5 2.1-5h5.5"/></svg></i><span class="et"><b>Diagnóstico</b><small id="aj-sub-diagnostico">Para revisar si algo falla</small></span><span class="aj-chev" aria-hidden="true"></span></button>
       <div class="fila aj-enlace"><a href="https://hub.spacioam.com/" id="p-hub"><i class="aj-ico tinta" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.8" height="6.8" rx="1.6"/><rect x="13.2" y="4" width="6.8" height="6.8" rx="1.6"/><rect x="4" y="13.2" width="6.8" height="6.8" rx="1.6"/><rect x="13.2" y="13.2" width="6.8" height="6.8" rx="1.6"/></svg></i><span class="et"><b>Abrir el Hub</b><small>hub.spacioam.com</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
       </div>
-      <div class="grupo"><div class="fila boton rojo" id="b-salir" role="button" tabindex="0">Cerrar sesión</div></div>
+      <div class="grupo" data-grupo="tu"><div class="fila boton rojo" id="b-salir" role="button" tabindex="0">Cerrar sesión</div></div>
       <p class="nota-p" id="p-nota"></p>
     </div>
   </section>
@@ -1887,6 +2100,12 @@ window.AlmaLatido = (function () {
     <div class="grupo" id="g-conf-aj" hidden>
       <div class="fila"><span class="et">Bajar la música cuando Alma hable</span><label class="interruptor"><input type="checkbox" id="i-conf-musica" aria-label="Bajar la música cuando Alma hable en el modo conferencia"><span></span></label></div>
       <p class="nota-g">Apagado, Alma habla encima de la música y su llamada la pausa. Encendido, la música baja mientras Alma habla y vuelve al terminar.</p>
+    </div>
+    <p class="tit-g" id="t-gestos">Gestos con la mano</p>
+    <div class="grupo" id="g-gestos">
+      <div class="fila" id="f-gestos-pc"><span class="et">Controlar la pantalla con la mano</span><label class="interruptor"><input type="checkbox" id="i-gestos-pc" aria-label="Controlar la pantalla con la mano, con la cámara de esta computadora"><span></span></label></div>
+      <p class="nota-g" id="n-gestos-pc">Con la cámara de esta computadora y solo mientras ves Tu equipo: señala con el índice, abre la mano para entrar a lo que señalas y cierra el puño para subir un nivel. La cámara se usa aquí mismo: no se guarda ni se manda nada. Mientras está prendida ves «Cámara · gestos» arriba a la izquierda; tócalo para apagarla.</p>
+      <p class="nota-g" id="n-gestos-app" hidden>En el iPhone y el iPad, solo con el estabilizador conectado: Wearables › Estabilizador › Gestos con la mano. Con Tu equipo a la vista, señala con el índice, abre la mano para entrar y cierra el puño para subir.</p>
     </div>
     <p class="tit-g" id="t-musica" hidden>Música</p>
     <div class="grupo" id="g-musica" hidden>
@@ -2001,6 +2220,8 @@ window.AlmaLatido = (function () {
       <div class="fila boton" id="b-c4-encender" role="button" tabindex="0">Encender a los 4</div>
       <div class="fila boton" id="b-c4-hora" role="button" tabindex="0" hidden>Una hora más</div>
       <div class="fila boton rojo" id="b-c4-apagar" role="button" tabindex="0" hidden>Apagar a los 4</div>
+      <!-- Sesiones de los 4 (specs/2026-12-12-sesiones-de-los-4): las cuatro pestañas de agente; en la app, su pantalla nativa (SesionesVista) -->
+      <div class="fila boton" id="b-c4-sesiones" role="button" tabindex="0">Ver sus pestañas</div>
       <div class="fila"><span class="et">Hora loca</span><label class="interruptor"><input type="checkbox" id="i-c4-loca" aria-label="Hora loca"><span></span></label></div>
       <p class="nota-g" id="n-c4-loca">Con Hora loca, los mensajes que pediste salen sin tu sí a cada texto, siempre por la guardia de envíos y anotados en el informe. Dura el tiempo de abajo y se apaga sola.</p>
     </div>
@@ -2063,24 +2284,32 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/sa-session.js?v=2026-10-18a"></script>
 <script src="../js/alma-client.js?v=2026-12-08-reintento"></script>
-<script src="../js/alma-voz.js?v=2026-12-05-musica"></script>
-<script src="../js/alma-cocina.js?v=2026-12-12-se-queda"></script>
+<script src="../js/alma-voz.js?v=2026-12-13-temporizador"></script>
+<script src="../js/alma-cocina.js?v=2026-12-12-libro"></script>
 <script src="../ds/movimiento.js?v=2026-12-12-alice"></script>
 <script src="../js/sa-copia.js?v=2026-12-07-pruebasrapidas"></script>
-<script src="../js/sa-nav.js?v=2026-12-12-coccion"></script>
+<script src="../js/sa-nav.js?v=2026-12-13-esfera"></script>
 <script src="../js/alma-fisica.js?v=2026-12-12-menus-blandos"></script>
 <script src="../js/alma-alice.js?v=2026-12-12-alice"></script>
-<script src="../js/sa-prueba.js?v=2026-12-11-armazon-sensor"></script>
+<script src="../js/sa-microfono.js?v=2026-12-13-esfera"></script>
+<script src="../js/sa-prueba.js?v=2026-12-12-armazon-microfono"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-loops.js?v=2026-12-11-loops"></script>
 <script src="../js/alma-bento.js?v=2026-12-11-loops"></script>
-<script src="../js/alma-tablero.js?v=2026-12-12-giro-sin-cortes"></script>
+<script src="../js/alma-tablero.js?v=2026-12-13-estudio"></script>
 <script src="../js/alma-tudia.js?v=2026-12-12-mapaclay"></script>
 <script src="../js/alma-escritorio.js?v=2026-12-12-dock-bajo-barra"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>
-<script src="../js/alma-equipo.js?v=2026-11-23-equipo"></script>
+<script src="../js/alma-equipo.js?v=2026-12-12-gestos"></script>
+<script src="../js/sa-niveles.js?v=2026-12-12-gestos"></script>
+<script src="../js/sa-gestos-reglas.js?v=2026-12-12-gestos"></script>
+<script src="../js/sa-gestos.js?v=2026-12-12-gestos"></script>
 <script src="../js/sa-pregunta.js?v=2026-12-08-pregunta"></script>
 <script src="../js/alma-piensa.js?v=2026-12-08-piensa-v3-nube-v3-narrar-roca-libre"></script>
+<script src="../js/alma-cuatro-colores.js?v=2026-12-12-una-fuente"></script>
+<!-- La esfera de encargo y la mesa de trabajo (specs/2026-12-13-esfera-pestana): nace de Alma con el gesto de sa-nav (alDeslizar) -->
+<script src="../js/sa-pedal.js?v=2026-12-13-pedal-medio"></script>
+<script src="../js/sa-esfera.js?v=2026-12-13-esfera"></script>
 <script>
 /* UNA ROCA, UN PULSO: las esferas de las áreas y los anillos en órbita respiran en la misma fase que la roca. La roca usa
    el reloj de la página (sa-nav.js: J.p = t % PULSE, 3.6 s); sus animaciones de CSS (esf-quieta, esf-halo) arrancan en ese
@@ -3120,12 +3349,15 @@ window.SAPulso = {
     alTocar: function () { if (window.AlmaEquipo && AlmaEquipo.abierta()) { AlmaEquipo.cerrar(); return true; }   // tu equipo (#990): la roca lo cierra
       if (NV.pila.length) { nvAtras(); return true; }   // en un nivel (esfera o proyecto): la roca te regresa uno (#831)
       if (!OR.armada && !orbitaTemprano()) return false; if (OR.abierta) { abanicoCerrar(); return true; } orbita(true); return true; },
+    /* Presionar a Alma y deslizar a un lado (Juan, 13-dic-2026): nace una esfera de encargo que sigue al dedo (js/sa-esfera.js). */
+    alDeslizar: function (o) { return window.AlmaEsfera ? AlmaEsfera.nacer(o) : null; },
     alVolver: function () { nativa({ accion: "navegador", pos: "" }); },
     /* la barra de avisos sigue a Pendientes y Notificaciones; 2 toques con las esferas abiertas: Alma te cuenta tus avisos */
     alDatos: function () { AlmaApertura.marca("datos"); avisoArmar(); try { if (window.AlmaTablero) AlmaTablero.datos(); } catch (e) {}   // el Tablero: Necesita tu sí y Avisos
       if (NV.pila.length && !NV.esperas.length && !NV.sel) nvAplicar(); if (AR.abierta && AR.area && EO_C[AR.area] && !EO.sel && eoVista() === "orbitas" && eoFirma(AR.area) !== EO.firma) areasPintar(); },   /* las órbitas, solo si cambió lo que pide atención */ alDoble: function () { if (OR.abierta) modoAvisos(); } });
   /* Entrando: Alma más arriba y más chica, para dejar lugar a las formas de entrar. */
   SANav.escena(ent ? null : { y: .3, s: 190 });
+  if (window.AlmaEsfera) AlmaEsfera.montar();   // la esfera de encargo (js/sa-esfera.js): su capa, el estado y su latido
   if (ent) { var yo = sesion(), pp = yo.p || {}; conVoz(pp.primer_nombre || yo.n || pp.nombre); }
   else { mostrarEntrar(); AlmaApertura.marca("datos"); }   // sin sesión no hay datos que esperar
   /* Al cargar: sin el portal de la roca (se achicaba desde toda la pantalla y se encimaba con el fundido y el drop); la roca
@@ -3168,6 +3400,9 @@ window.SAPulso = {
      (≥ 900 px) la lista queda a la izquierda y la página a la derecha. Una fila de la raíz sale solo si su página tiene
      algo que mostrar; su subtítulo dice cómo está ahora (ajResumir). ── */
   var AJ = { pag: "raiz", wear: null, t: 0 };
+  /* Ajustes ordenados (Juan, 12-dic-2026, banco de Ajustes; specs/2026-12-12-ajustes-ordenados): el grupo a la vista (ver), el
+     lugar del menú (lado) y la hoja documental de Dispositivos (disp: la lista, la hoja, si muestra todos, si quedó fija). */
+  var AJN = { menu: null, ver: "disp", lado: "izq", auto: 0, disp: { L: [], i: 0, clave: "", todos: false, fijo: false, t: 0 } };
   function ajPag(n) { return document.querySelector('#panel .aj-pag[data-pag="' + n + '"]'); }
   function ajAncho() { return window.matchMedia && matchMedia("(min-width: 900px)").matches; }
   function ajQuieto() { return window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches; }
@@ -3193,7 +3428,7 @@ window.SAPulso = {
     void nueva.offsetWidth;   // que el navegador vea la página fuera antes de entrar
     nueva.classList.add("on"); $("panel").classList.add("empuja");
     requestAnimationFrame(function () { requestAnimationFrame(function () { nueva.classList.remove("sin"); }); });
-    AJ.pag = n; ajMarcar();
+    AJ.pag = n; ajMarcar(); if (!AJN.quedar) { if (ajGrupoDe(n) !== AJN.ver) AJN.auto = 0; ajMarcarGrupo(ajGrupoDe(n)); } ajRotar();
     if (!ancho && !sinAnim) { var a = nueva.querySelector(".aj-atras"); if (a) setTimeout(function () { try { a.focus({ preventScroll: true }); } catch (e) {} }, 60); }
   }
   function ajAtras() {
@@ -3201,14 +3436,165 @@ window.SAPulso = {
     var v = AJ.pag !== "raiz" ? ajPag(AJ.pag) : null;
     if (v) ajSalir(v);
     var fila = document.querySelector('#panel .aj-ir[data-ir="' + AJ.pag + '"]');
-    AJ.pag = "raiz"; $("panel").classList.remove("empuja"); ajMarcar();
+    AJ.pag = "raiz"; $("panel").classList.remove("empuja"); ajMarcar(); ajRotar();
     if (fila) setTimeout(function () { try { fila.focus({ preventScroll: true }); } catch (e) {} }, 60);
   }
-  /* En el iPad siempre hay una página a la derecha: la primera que tenga algo. */
+  /* En el iPad siempre hay una página a la derecha: la primera del grupo a la vista que tenga algo (si el grupo todavía no
+     tiene ninguna, Tu cuenta, sin cambiar de grupo; cuando llega la suya, se pone esa). */
   function ajPrimera() {
-    if (!ajAncho() || AJ.pag !== "raiz") return;
-    var b = [].filter.call(document.querySelectorAll("#panel .aj-raiz .aj-ir[data-ir]"), function (x) { return !x.hidden && x.getAttribute("data-ir") !== "cuenta"; })[0];
-    ajIr(b ? b.getAttribute("data-ir") : "cuenta", true);
+    if (!ajAncho()) return;
+    var n = ajPrimerFila();
+    if (AJ.pag === "raiz") { AJN.quedar = true; ajIr(n || "cuenta", true); AJN.quedar = false; }
+    else if (n && ajGrupoDe(AJ.pag) !== AJN.ver) ajIr(n, true);
+  }
+  /* ── El menú de Ajustes y sus grupos (Juan, 12-dic-2026): Alma primero (Decisión 048), después el Menú único (SAMenu) con
+     Dispositivos · Tú · Alma · Equipo · Sistema. Se empieza en Dispositivos (los wearables primero). Nada sale de Ajustes: solo
+     se ordena (lo que sale lo decide Juan). ── */
+  var AJ_GRUPOS = { disp: "Dispositivos", tu: "Tú", alma: "Alma", equipo: "Equipo", sistema: "Sistema" };
+  function ajGrupoDe(n) { var f = document.querySelector('#panel .aj-raiz .aj-ir[data-ir="' + n + '"]'), g = f && f.closest("[data-grupo]"); return g ? g.getAttribute("data-grupo") : ""; }
+  function ajGrupoVisible(g) {
+    return [].some.call(document.querySelectorAll('#panel .aj-raiz [data-grupo="' + g + '"]'), function (x) { return !x.hidden && !x.classList.contains("tit-g"); });
+  }
+  function ajPrimerFila() {
+    var b = [].filter.call(document.querySelectorAll("#panel .aj-raiz .aj-ir[data-ir]"), function (x) {
+      return !x.hidden && !(x.parentNode && x.parentNode.hidden) && ajGrupoDe(x.getAttribute("data-ir")) === AJN.ver;
+    })[0];
+    return b ? b.getAttribute("data-ir") : "";
+  }
+  /* el grupo a la vista, sin mover la página de la derecha (la usa ajIr cuando la app abre una página de otro grupo) */
+  function ajMarcarGrupo(g) {
+    if (!AJ_GRUPOS[g] || g === AJN.ver) return;
+    AJN.ver = g; var r = document.querySelector("#panel .aj-raiz"); if (r) r.setAttribute("data-ver", g);
+    ajTexto("aj-h2", AJ_GRUPOS[g]);
+    var s = AJN.menu && AJN.menu.sel(); if (AJN.menu && (!s || s.getAttribute("data-k") !== g)) AJN.menu.elegir(g, { animar: false });
+  }
+  function ajVerGrupo(g, animar) {
+    if (!AJ_GRUPOS[g]) g = "disp";
+    var s = AJN.menu && AJN.menu.sel(); if (AJN.menu && (!s || s.getAttribute("data-k") !== g)) AJN.menu.elegir(g, { animar: !!animar });
+    AJN.ver = ""; ajMarcarGrupo(g);
+    var sc = document.querySelector("#panel .aj-raiz .aj-scroll"); if (sc) sc.scrollTop = 0;
+    if (g === "disp") { AJN.disp.fijo = false; if (AJN.disp.todos) { AJN.disp.todos = false; ajDocuPintar(); } }
+    ajRotar();
+    if (ajAncho()) { var n = ajPrimerFila(); if (n) ajIr(n, true); }
+  }
+  /* Un grupo sin nada a la vista no sale en el menú; si se abrió sin wearables y llegan en los primeros 3 s, se va a Dispositivos */
+  function ajMenuGrupos() {
+    if (!AJN.menu) return;
+    var cambio = false;
+    AJN.menu.botones().forEach(function (b) { var v = ajGrupoVisible(b.getAttribute("data-k")); if (b.hidden === v) { b.hidden = !v; cambio = true; } });
+    if (cambio) AJN.menu.medir();
+    if (AJN.auto > Date.now() && AJN.ver !== "disp" && ajGrupoVisible("disp")) { AJN.auto = 0; ajVerGrupo("disp", true); }
+    else if (!ajGrupoVisible(AJN.ver)) ajVerGrupo(ajGrupoVisible("disp") ? "disp" : "tu", false);
+  }
+  /* El lugar del menú: izquierda (de fábrica), derecha, arriba o abajo; se guarda solo en este aparato */
+  function ajNavLado(v, guardar) {
+    if (!/^(izq|der|arr|aba)$/.test(v || "")) v = "izq";
+    AJN.lado = v; var r = document.querySelector("#panel .aj-raiz"); if (r) r.setAttribute("data-nav", v);
+    var s = $("s-aj-nav"); if (s && s.value !== v) s.value = v;
+    var col = v === "izq" || v === "der";
+    if (AJN.menu) AJN.menu.eje(col ? "y" : "x", false, col ? (v === "der" ? "izq" : "der") : "");
+    if (guardar) try { localStorage.setItem("aj-nav-lado", v); } catch (e) {}
+  }
+  function ajMenuArmar() {
+    if (AJN.menu || !window.SAMenu || !$("aj-menu")) return;
+    var col = AJN.lado === "izq" || AJN.lado === "der";
+    AJN.menu = SAMenu.crear($("aj-menu"), { eje: col ? "y" : "x", estira: col ? (AJN.lado === "der" ? "izq" : "der") : "", sel: 0 });
+    [].forEach.call($("aj-menu").querySelectorAll("button[data-k]"), function (b) {
+      b.addEventListener("click", function () { AJN.auto = 0; ajVerGrupo(b.getAttribute("data-k"), true); });
+    });
+  }
+  /* ── Dispositivos (Juan, 12-dic-2026): solo lo que de verdad hay. Los wearables (y el estabilizador) los manda la app; el Joule,
+     la Casa y el Kindle salen con sus filas (solo el principal). «Configurar» hace lo mismo que su fila o su tarjeta. ── */
+  var AJ_FOTO = { anillo: ["anillo", "92%", "60%"], lentes: ["lentes", "40%", "50%"], audio: ["audifonos", "62%", "50%"], audifonos: ["audifonos", "62%", "50%"],
+    reloj: ["reloj", "56%", "55%"], estabilizador: ["estabilizador", "52%", "45%"], joule: ["joule", "90%", "55%"], casa: ["lampara", "76%", "65%"], kindle: ["kindle", "72%", "60%"] };
+  var AJ_SUB = { anillo: "Dos toques y Alma te escucha", lentes: "Alma te habla al oído", audio: "Para la calle y las llamadas", estabilizador: "Calíbralo con la roca" };
+  var AJ_ROTA_MS = 7000;   // cada cuánto pasa sola a la siguiente hoja (la barrita de arriba lo va contando: aj-llena, 7 s)
+  function ajEsc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function ajDispLista() {
+    var L = [];
+    if (!$("g-wear").hidden) (AJ.wear && AJ.wear.length ? AJ.wear : [{ id: "anillo", tipo: "anillo", nombre: "Anillo" }, { id: "lentes", tipo: "lentes", nombre: "Lentes" }]).forEach(function (w) {
+      var id = String(w.id || "").replace(/[^\w-]/g, ""), t = String(w.tipo || id);
+      L.push({ id: id, f: AJ_FOTO[t] || AJ_FOTO[id] || null, cat: t === "estabilizador" ? "Para grabar" : "Wearables", n: w.nombre || "Wearable",
+        bat: typeof w.bateria === "number" ? Math.max(0, Math.min(100, Math.round(w.bateria))) : null, carga: !!w.cargando, con: !!w.conectado, pila: true,
+        est: w.estado || (w.conectado ? "Conectado" : "Sin conectar"), sub: AJ_SUB[t] || "", hacer: function () { vozConfig(); nativa({ accion: "dispositivos", id: id }); } });
+    });
+    if (!$("g-estab").hidden) L.push({ id: "estabilizador", f: AJ_FOTO.estabilizador, cat: "Para grabar", n: "Estabilizador", bat: null, pila: true, est: "DJI Osmo", sub: AJ_SUB.estabilizador, hacer: function () { $("b-estab").click(); } });
+    if (!$("p-cocina-f").hidden) L.push({ id: "joule", f: AJ_FOTO.joule, cat: "Cocina", n: "Joule", bat: null, est: "Por Bluetooth", sub: "Recetario y tu sous vide", hacer: function () { $("p-cocina").click(); } });
+    if (!$("p-casa-f").hidden) L.push({ id: "casa", f: AJ_FOTO.casa, cat: "Casa", n: "Casa", bat: null, est: "Google Home", sub: "Luces, enchufes, la tele y el aire", hacer: function () { $("p-casa").click(); } });
+    if (!$("p-kindle-f").hidden) L.push({ id: "kindle", f: AJ_FOTO.kindle, cat: "Pantallas", n: "Kindle", bat: null, est: "Navegador del Kindle", sub: "Tus pantallas en el navegador del Kindle", hacer: function () { $("p-kindle").click(); } });
+    return L;
+  }
+  function ajAro(b, r) {
+    var t = 2 * r + 6, C = 2 * Math.PI * r;
+    return '<svg class="aj-r" width="' + t + '" height="' + t + '" viewBox="0 0 ' + t + ' ' + t + '" aria-hidden="true"><circle class="pista" cx="' + (t / 2) + '" cy="' + (t / 2) + '" r="' + r + '" fill="none" stroke-width="3"/>' +
+      (b != null ? '<circle class="nivel" cx="' + (t / 2) + '" cy="' + (t / 2) + '" r="' + r + '" fill="none" stroke-width="3" stroke-linecap="round" stroke-dasharray="' + C.toFixed(1) + '" stroke-dashoffset="' + (C * (1 - b / 100)).toFixed(1) + '"/>' : "") + '</svg>';
+  }
+  function ajFoto(x) { return x.f ? '<img alt="" decoding="async" src="../assets/dispositivos/' + x.f[0] + '.jpg" style="--x:' + x.f[1] + ';--y:' + x.f[2] + '">' : ""; }
+  function ajHoja(i) {
+    var D = AJN.disp, x = D.L[i], n = D.L.length; if (!x) return "";
+    var pts = n > 1 ? '<div class="aj-puntos">' + D.L.map(function (y, j) { return '<button type="button" data-hoja="' + j + '" aria-label="' + ajEsc(y.n) + '"' + (j === i ? ' aria-current="true"' : "") + '><i></i></button>'; }).join("") + "</div>" : "";
+    var bat = x.bat != null ? '<span class="aj-hbat' + (x.bat <= 20 ? " bajo" : "") + '" aria-label="Batería ' + x.bat + ' por ciento">' + ajAro(x.bat, 19) + "<b>" + x.bat + "<small>%</small></b></span>" : "";
+    return '<section class="aj-hoja" data-id="' + ajEsc(x.id) + '" aria-label="' + ajEsc(x.n) + '">' + ajFoto(x) + '<div class="aj-velo"></div>' + pts + bat +
+      '<div class="txt"><span class="aj-etiq">' + ajEsc(x.cat) + " · " + (i + 1) + " de " + n + "</span><h3>" + ajEsc(x.n) + '</h3><span class="est' + (x.con ? " con" : "") + '"><i></i>' + ajEsc(x.est) + "</span>" +
+      (x.sub ? "<p>" + ajEsc(x.sub) + ".</p>" : "") + '<div class="aj-acc"><button type="button" class="uno" data-hacer="' + i + '">Configurar</button>' +
+      (n > 1 ? '<button type="button" class="dos" data-todos="1">Ver todos</button>' : "") + "</div></div></section>";
+  }
+  /* «Ver todos»: la portada y un estante por tipo; al elegir uno, vuelve a su hoja (y ya no rota) */
+  function ajEstantes() {
+    var D = AJN.disp, cats = [], por = {};
+    D.L.forEach(function (x, j) { if (!por[x.cat]) { por[x.cat] = []; cats.push(x.cat); } por[x.cat].push(j); });
+    var h = '<button type="button" class="aj-volver" data-uno="1"><span aria-hidden="true"></span>Uno por uno</button>' +
+      '<button type="button" class="aj-tapa" data-hoja="0">' + ajFoto(D.L[0]) + '<div class="aj-velo"></div><div class="txt"><span class="aj-etiq">Dispositivos · ' + D.L.length + "</span><h3>Todo lo que tienes conectado</h3></div></button>";
+    cats.forEach(function (c) {
+      h += '<section class="aj-estante"><h4>' + ajEsc(c) + "<span>" + por[c].length + '</span></h4><div class="aj-fila-r">' + por[c].map(function (j) {
+        var x = D.L[j];
+        return '<button type="button" class="aj-tarj" data-hoja="' + j + '"><span class="f">' + ajFoto(x) + (x.bat != null ? '<span class="pb">' + x.bat + " %</span>" : "") + "</span><b>" + ajEsc(x.n) + "</b><small>" + ajEsc(x.est) + "</small></button>";
+      }).join("") + "</div></section>";
+    });
+    return h;
+  }
+  function ajDocuPintar() {
+    var D = AJN.disp, d = $("aj-docu"); if (!d) return;
+    d.classList.toggle("todos", D.todos);
+    d.innerHTML = D.todos ? ajEstantes() : ajHoja(D.i);
+  }
+  /* la hoja nueva entra mientras la vieja se va (una hoja a la vez: nada de un rollo largo en el iPhone) */
+  function ajPasar(n, dir) {
+    var D = AJN.disp, d = $("aj-docu"), N = D.L.length; if (!d || !N || D.todos) return;
+    n = ((n % N) + N) % N; if (n === D.i && d.querySelector(".aj-hoja")) return;
+    var vieja = d.querySelector(".aj-hoja:not(.sale)"); D.i = n;
+    d.insertAdjacentHTML("beforeend", ajHoja(n)); var nueva = d.lastElementChild;
+    [].forEach.call(d.querySelectorAll(".aj-hoja.sale"), function (x) { x.remove(); });
+    if (!vieja || ajQuieto()) { if (vieja) vieja.remove(); return; }
+    nueva.classList.add("entra"); if (dir < 0) nueva.classList.add("izq"); void nueva.offsetWidth; nueva.classList.remove("entra", "izq");
+    vieja.classList.add("sale"); setTimeout(function () { if (vieja.parentNode) vieja.parentNode.removeChild(vieja); }, 650);
+  }
+  /* Rota sola solo si se ve: Ajustes abierto en Dispositivos, una hoja (no «Ver todos»), sin elegir una, con la página a la
+     vista y sin «reducir movimiento». Un solo temporizador. */
+  function ajRotar() {
+    var D = AJN.disp; clearTimeout(D.t); D.t = 0;
+    var d = $("aj-docu"), pn = $("panel");
+    var va = !!(d && pn && pn.classList.contains("on") && AJN.ver === "disp" && !D.todos && !D.fijo && D.L.length > 1 && !ajQuieto() &&
+      document.visibilityState !== "hidden" && (AJ.pag === "raiz" || ajAncho()));
+    if (d) d.classList.toggle("rota", va);
+    if (va) D.t = setTimeout(function () { D.t = 0; ajPasar(D.i + 1, 1); ajRotar(); }, AJ_ROTA_MS);
+  }
+  function ajDisp() {
+    var D = AJN.disp, caja = $("aj-disp"); if (!caja) return;
+    var L = ajDispLista(), clave = L.map(function (x) { return [x.id, x.bat, x.est, x.con, x.carga].join(":"); }).join("|");
+    if (clave === D.clave) return;
+    var antes = D.L[D.i] && D.L[D.i].id, ids = function (M) { return M.map(function (x) { return x.id; }).join(","); }, otros = ids(D.L) !== ids(L);
+    D.L = L; D.clave = clave; D.i = 0;
+    if (D.fijo || !otros) L.forEach(function (x, j) { if (x.id === antes) D.i = j; });   // llegan otros: se empieza por el primero (los wearables)
+    ajVer(caja, L.length > 0);
+    var pilas = L.filter(function (x) { return x.pila; });
+    $("aj-bats").innerHTML = pilas.map(function (x) {
+      return '<span class="aj-bat' + (x.bat != null && x.bat <= 20 ? " bajo" : "") + '" role="listitem" aria-label="' + ajEsc(x.n) + ", " + (x.bat != null ? x.bat + " por ciento" + (x.carga ? ", cargando" : "") : "batería no disponible") + '">' +
+        ajAro(x.bat, 9) + "<b>" + ajEsc(x.n) + "</b><span>" + (x.bat != null ? x.bat + " %" + (x.carga ? " ⚡︎" : "") : "—") + "</span></span>";
+    }).join("");
+    ajVer($("aj-bats"), pilas.length > 0);
+    if (L.length) ajDocuPintar(); else $("aj-docu").innerHTML = "";
+    ajRotar();
   }
   function ajTexto(id, t) { var e = $(id); if (e && t && e.textContent !== t) e.textContent = t; }
   function ajVer(e, v) { if (e && e.hidden !== !v) e.hidden = !v; }
@@ -3288,6 +3674,7 @@ window.SAPulso = {
     /* la vista previa de Notificaciones sigue a «En el teléfono» */
     var calla = /silencio/i.test(tel), vi = $("aj-vista");
     if (vi) { vi.classList.toggle("callada", calla); ajTexto("aj-vista-n", calla ? "Con «Silencio», el teléfono no suena" : tel ? "Así te llega con «" + tel + "»" : "Así te llega un aviso que pide algo de ti"); }
+    ajDisp(); ajMenuGrupos();
     if (ajAncho() && pn.classList.contains("on")) ajPrimera();
   }
   function ajPronto() { cancelAnimationFrame(AJ.t); AJ.t = requestAnimationFrame(ajResumir); }
@@ -3312,6 +3699,58 @@ window.SAPulso = {
       if (mq.addEventListener) mq.addEventListener("change", cambio); else if (mq.addListener) mq.addListener(cambio); }
   })();
   window.AlmaAjustes = { ir: function (n, sin) { ajIr(n, sin); }, atras: ajAtras, wear: ajWear };
+  /* El menú de Ajustes: Alma lleva de vuelta con Alma; dejar el dedo quieto sobre el menú y arrastrarlo lo cambia de lugar
+     (suelta cerca de una orilla: izquierda, derecha, arriba o abajo). La hoja documental: sus botones y deslizar de lado. */
+  (function () {
+    var nav = $("aj-nav"), sel = $("s-aj-nav"), docu = $("aj-docu");
+    try { var lado0 = localStorage.getItem("aj-nav-lado"); if (lado0) AJN.lado = lado0; } catch (e) {}
+    ajMenuArmar(); ajNavLado(AJN.lado);
+    $("aj-alma").addEventListener("click", function () { cerrarAjustes(); });
+    /* La roca viva en el hueco de #aj-alma: un toque a ella regresa con Alma (sa-nav manda «sa-roca» a la hoja que la tapa) */
+    $("panel").addEventListener("sa-roca", function (e) { if (e.detail && e.detail.que === "toque" && $("panel").classList.contains("on")) cerrarAjustes(); });
+    if (sel) sel.addEventListener("change", function () { ajNavLado(sel.value, true); });
+    var P = null, T = 0;
+    function orilla(x, y) { var d = { izq: x, der: innerWidth - x, arr: y, aba: innerHeight - y }; return Object.keys(d).reduce(function (a, b) { return d[b] < d[a] ? b : a; }); }
+    nav.addEventListener("pointerdown", function (e) {
+      if (e.button > 0) return; clearTimeout(T); P = { id: e.pointerId, x: e.clientX, y: e.clientY, mov: false };
+      T = setTimeout(function () { if (!P) return; P.mov = true; nav.classList.add("alza"); try { nav.setPointerCapture(P.id); } catch (x) {} try { if (navigator.vibrate) navigator.vibrate(8); } catch (x) {} }, 450);
+    }, true);
+    nav.addEventListener("pointermove", function (e) {
+      if (!P || P.id !== e.pointerId) return;
+      if (!P.mov) { if (Math.hypot(e.clientX - P.x, e.clientY - P.y) > 8) { clearTimeout(T); P = null; } return; }
+      e.stopPropagation(); e.preventDefault(); nav.style.translate = (e.clientX - P.x).toFixed(0) + "px " + (e.clientY - P.y).toFixed(0) + "px";
+    }, true);
+    function suelta(e) {
+      clearTimeout(T); if (!P || P.id !== e.pointerId) return;
+      var p = P; P = null; if (!p.mov) return;
+      e.stopPropagation(); nav.classList.remove("alza"); nav.style.translate = "";
+      try { nav.releasePointerCapture(p.id); } catch (x) {}
+      if (e.type === "pointerup") ajNavLado(orilla(e.clientX, e.clientY), true);
+      var tapa = function (ev) { ev.stopPropagation(); ev.preventDefault(); };   // el click que sigue al soltar no abre nada
+      nav.addEventListener("click", tapa, true); setTimeout(function () { nav.removeEventListener("click", tapa, true); }, 400);
+    }
+    nav.addEventListener("pointerup", suelta, true); nav.addEventListener("pointercancel", suelta, true);
+    nav.addEventListener("contextmenu", function (e) { e.preventDefault(); });
+    docu.addEventListener("click", function (e) {
+      var D = AJN.disp, b = e.target.closest && e.target.closest("button"); if (!b) return;
+      if (b.hasAttribute("data-hacer")) { var x = D.L[+b.getAttribute("data-hacer")]; D.fijo = true; ajRotar(); if (x) x.hacer(); return; }
+      if (b.hasAttribute("data-todos")) { D.todos = true; ajDocuPintar(); ajRotar(); return; }
+      if (b.hasAttribute("data-uno")) { D.todos = false; ajDocuPintar(); ajRotar(); return; }
+      if (b.hasAttribute("data-hoja")) {
+        var j = +b.getAttribute("data-hoja"); D.fijo = true;
+        if (D.todos) { D.todos = false; D.i = j; ajDocuPintar(); var sc = document.querySelector("#panel .aj-raiz .aj-scroll"); if (sc) sc.scrollTop = 0; }
+        else ajPasar(j, j > D.i ? 1 : -1);
+        ajRotar();
+      }
+    });
+    var X = null;
+    docu.addEventListener("pointerdown", function (e) { X = AJN.disp.todos ? null : { x: e.clientX, y: e.clientY }; });
+    docu.addEventListener("pointerup", function (e) {
+      if (!X) return; var dx = e.clientX - X.x, dy = e.clientY - X.y; X = null;
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.4) { AJN.disp.fijo = true; ajPasar(AJN.disp.i + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1); ajRotar(); }
+    });
+    document.addEventListener("visibilitychange", ajRotar);
+  })();
   function abrirAjustes() {
     var p = perfil();
     $("p-nombre").textContent = p.nombre || p.email; $("p-correo").textContent = p.email; $("p-rol").textContent = rolDe(p.apps);
@@ -3335,13 +3774,21 @@ window.SAPulso = {
     /* cada vez empieza en la raíz (en el iPad, con la primera página a la derecha) */
     if (AJ.pag !== "raiz") { var v = ajPag(AJ.pag); if (v) ajSalir(v, true); AJ.pag = "raiz"; $("panel").classList.remove("empuja"); ajMarcar(); }
     var r = document.querySelector("#panel .aj-raiz .aj-scroll"); if (r) r.scrollTop = 0;
+    ajMenuArmar(); AJN.auto = 0; AJN.disp.fijo = false; AJN.disp.todos = false;
     ajResumir();
+    ajVerGrupo(ajGrupoVisible("disp") ? "disp" : "tu", false);   // se empieza en Dispositivos (Juan, 12-dic-2026)
+    if (AJN.ver !== "disp") AJN.auto = Date.now() + 3000;   // la app manda los wearables un momento después
     $("velo").classList.add("on"); $("panel").classList.add("on"); $("panel").setAttribute("aria-hidden", "false");
-    ajPrimera();
+    ajPrimera(); ajRotar();
+    clearInterval(AJN.viva); ajAlmaViva(); AJN.viva = setInterval(ajAlmaViva, 400);
     setTimeout(function () { var c = $("aj-cerrar"); if (c && !ajAncho()) try { c.focus({ preventScroll: true }); } catch (e) {} }, 80);
   }
-  function cerrarAjustes() { avisosReloj(false); $("velo").classList.remove("on"); $("panel").classList.remove("on"); $("panel").setAttribute("aria-hidden", "true"); }
+  /* ¿La roca viva ya está en el hueco del menú? Entonces la copia quieta se esconde (una sola Alma en la pantalla). */
+  function ajAlmaViva() { var b = $("aj-alma"), t = null; try { t = window.SANav && SANav.tapada ? SANav.tapada() : null; } catch (e) {} if (b) b.classList.toggle("viva", !!(t && t.lugar === "hueco" && t.roca)); }
+  function cerrarAjustes() { clearInterval(AJN.viva); AJN.viva = 0; var ab = $("aj-alma"); if (ab) ab.classList.remove("viva"); avisosReloj(false); clearTimeout(AJN.disp.t); AJN.disp.t = 0; $("velo").classList.remove("on"); $("panel").classList.remove("on"); $("panel").setAttribute("aria-hidden", "true"); }
   $("b-ajustes").onclick = abrirAjustes;
+  /* El Acomodo del Tablero (Decisión 047): Ajustes se cierra y el Tablero abre en su pantalla de Ajustes */
+  $("b-tablero-aco").onclick = function () { cerrarAjustes(); setTimeout(function () { if (!window.AlmaTablero) return; AlmaTablero.abrir(); if (AlmaTablero.abierto()) AlmaTablero.ir("ajustes"); }, 320); };
   /* Health es nativo en la app: se abre encima, sin cargar la página. Si la app es anterior y no contesta, va a la versión web. */
   window.AlmaHealth = { abierto: function () { window.__healthOk = true; cerrarAjustes(); } };
   $("a-health").onclick = function (e) {
@@ -3355,6 +3802,7 @@ window.SAPulso = {
     var pn = $("panel"), y0 = null, x0 = null, pag = null;
     pn.addEventListener("touchstart", function (e) {
       var t = e.touches[0]; y0 = x0 = null; pag = null;
+      if (e.target.closest && e.target.closest(".aj-nav, .aj-docu")) return;   // el menú se arrastra y la hoja se desliza de lado
       if (AJ.pag === "raiz" || ajAncho()) { var s = document.querySelector("#panel .aj-raiz .aj-scroll"); if (AJ.pag === "raiz" && s && s.scrollTop <= 0) y0 = t.clientY; return; }
       if (t.clientX < 28) { x0 = t.clientX; pag = ajPag(AJ.pag); }
     }, { passive: true });
@@ -3490,7 +3938,7 @@ window.SAPulso = {
         $("g-wear").hidden = !e.dispositivos; if (e.dispositivos) AlmaAjustes.wear(e.wearables || null);   // Wearables: una tarjeta por dispositivo (alma-app Wearables.swift)
         $("t-voces").hidden = $("g-voces").hidden = !e.vocesLocales;   // solo una app que sabe abrir Voces locales (alma-app VocesLocalesVista.swift)
         $("t-musica").hidden = $("g-musica").hidden = !e.spotify;   // solo una app que sabe abrir Spotify en la app (alma-app SpotifyVista.swift)
-        document.documentElement.toggleAttribute("data-spotify", !!e.spotify);   // la barra del inicio: Música abre Spotify en la app
+        document.documentElement.toggleAttribute("data-spotify", !!e.spotify);   // la app sabe abrir Spotify (Ajustes → Música); Música del menú abre siempre su pantalla completa del Tablero (Decisión 047)
         $("t-alice").hidden = $("g-alice").hidden = !e.alice;   // solo una app que sabe abrir el Modo Alice (alma-app ModoAlice.swift, #988)
         if (window.AlmaAlice) AlmaAlice.bandera(!!e.aliceEnLinea);   // la app sabe mostrarlo EN el inicio: Traducción lo transforma (js/alma-alice.js)
         $("g-tarjetas").hidden = !e.tarjetas;   // solo una app que sabe abrir Tarjetas de clubes (alma-app TarjetasClub.swift)   // solo una app que sabe abrir la pantalla Dispositivos (Dispositivos.swift)
@@ -3752,6 +4200,15 @@ window.SAPulso = {
   /* «Bajar la música cuando Alma hable»: encendido de fábrica en el Modo calle, apagado en conferencia (lo guarda la app). */
   $("i-calle-musica").onchange = function () { nativa({ accion: "calle", que: "musica", on: this.checked }); };
   $("i-conf-musica").onchange = function () { nativa({ accion: "conferencia", que: "musica", on: this.checked }); };
+  /* Gestos en la pantalla (js/sa-gestos.js): en la computadora, el interruptor (apagado de fábrica); en la app manda el estabilizador. */
+  (function () {
+    var G = window.SAGestos, i = $("i-gestos-pc"); if (!G || !i) return;
+    var app = G.enApp();
+    $("f-gestos-pc").hidden = $("n-gestos-pc").hidden = app; $("n-gestos-app").hidden = !app;
+    i.checked = G.ajuste();
+    i.onchange = function () { G.ponerAjuste(this.checked); };
+    window.addEventListener("sa-gestos", function (e) { i.checked = !!(e.detail && e.detail.ajuste); });
+  })();
   $("b-calle").onclick = function () {
     if (CALLE.largo) { CALLE.largo = false; return; }   // fue un toque largo: ya encendió o apagó el Modo calle
     vozConfig();
@@ -4724,7 +5181,7 @@ window.SAPulso = {
    Ajustes › Los 4 Fantásticos: el interruptor (Encender a los 4 · Una hora más · Apagar a los 4 · Hora loca) y el tiempo y
    los dos topes. Solo el administrador principal: aquí se esconde para los demás y el Hub lo vuelve a comprobar en cada
    llamada (cuatroApi_), además de revisar cada número (cuatroAjustesValidar_). En el Centro de mando, «En curso» lleva
-   una fila «Los 4 Fantásticos» con su estado; tocarla abre esta página (la píldora llega con T3). */
+   una fila «Los 4 Fantásticos» con su estado; tocarla abre esta página. T3: los 4 en la barra de arriba (barraPintar). */
 (function () {
   "use strict";
   var $ = function (id) { return document.getElementById(id); };
@@ -4765,6 +5222,7 @@ window.SAPulso = {
       ? "Hora loca encendida · se apaga sola en " + r.hora_loca.vence_en_min + " min. Cada mensaje pasa por la guardia de envíos y queda en el informe."
       : "Con Hora loca, los mensajes que pediste salen sin tu sí a cada texto, siempre por la guardia de envíos y anotados en el informe. Dura el tiempo de abajo y se apaga sola.";
     var sub = $("aj-sub-cuatro"); if (sub) sub.textContent = r.encendido ? "Encendidos · " + r.vence_en_min + " min" : "Apagados";
+    barraPintar(r);
     if (r.ajustes && !C4.cambio) {
       var t = r.ajustes.topes || {};
       $("i-c4-horas").value = t.horas; $("i-c4-dia").value = t.tope_dia_usd; $("i-c4-tarea").value = t.tope_tarea_usd;
@@ -4776,10 +5234,10 @@ window.SAPulso = {
   }
   function botonGuardar() { var b = $("b-c4-guardar"); b.setAttribute("aria-disabled", C4.cambio && !C4.ocupado ? "false" : "true"); b.style.opacity = C4.cambio && !C4.ocupado ? "" : ".45"; }
   function cargar(conAjustes) {
-    if (!principal()) { mostrar(false); C4.v = null; return Promise.resolve(null); }
+    if (!principal()) { mostrar(false); C4.v = null; barraPintar(null); return Promise.resolve(null); }
     return hub(conAjustes ? { ajustes: 1 } : {}).then(function (r) {
       if (r && r.ok) { mostrar(true); pintar(r); }
-      else if (r && r.error !== "red" && r.error !== "no_url") { mostrar(false); C4.v = null; }   // el Hub dice que no es el principal
+      else if (r && r.error !== "red" && r.error !== "no_url") { mostrar(false); C4.v = null; barraPintar(null); }   // el Hub dice que no es el principal
       return r;
     });
   }
@@ -4805,6 +5263,12 @@ window.SAPulso = {
   toque($("b-c4-hora"), function () { hacer({ una_hora_mas: 1 }, "Sumando una hora…"); });
   toque($("b-c4-apagar"), function () { hacer({ apagar: 1 }, "Apagando…"); });
   toque($("b-c4-guardar"), guardar);
+  /* Sus pestañas (sesiones.js): en Alma App, la pantalla nativa de las cuatro (iPad mosaico, iPhone tarjetas); en Safari, alma/los4.html. */
+  function abrirSesiones() {
+    if (window.webkit && webkit.messageHandlers && webkit.messageHandlers.alma) { try { webkit.messageHandlers.alma.postMessage({ accion: "sesiones" }); } catch (e) {} return; }
+    location.href = "los4.html";   // sin la app: el respaldo, Los 4 en Safari (R3)
+  }
+  toque($("b-c4-sesiones"), abrirSesiones);
   toque($("b-c4-fabrica"), function () { C4.cambio = false; hacer({ guardar: { fabrica: true } }, "Volviendo a los de fábrica…"); });
   $("i-c4-loca").onchange = function () { hacer({ hora_loca: this.checked ? "encender" : "apagar" }, this.checked ? "Encendiendo Hora loca…" : "Apagando Hora loca…"); };
   ["i-c4-horas", "i-c4-dia", "i-c4-tarea"].forEach(function (id) {
@@ -4812,6 +5276,113 @@ window.SAPulso = {
     $(id).onkeydown = function (ev) { if (ev.key === "Enter") { ev.preventDefault(); guardar(); } };
   });
   $("b-ajustes").addEventListener("click", function () { cargar(true); });
+
+  /* ── T3 · Los 4 en la barra de arriba (el CSS «Los 4 Fantásticos en la barra de arriba» dice cómo se ve; banco
+     pjmxkiic0g336, Juan 12-dic-2026: brillo C, cada uno independiente, arcoíris cuando trabajan los 4, blanco en péndulo;
+     13-dic-2026: los puntitos a la izquierda de la hora y, trabajando, la hora y la fecha apiladas a la derecha).
+     Lo que se pinta sale del Hub (cuatroPildora_: encendido y, de cada uno, rol, estado y progreso); aquí solo se ponen
+     atributos, clases y medidas: html.c4-puntos (se ven los 4), html.c4-trabaja (alguien trabaja: los puntitos crecen y la
+     hora se apila a la derecha) y html.c4-brilla (el brillo del borde); html.c4-on y c4-duerme dicen si están encendidos.
+     barraMedir mide dónde quedan la hora y la fecha y lo pone en variables de #tb-hora (el CSS solo las usa).
+     Tocarlos encendidos abre sus pestañas. Sin bucles: el movimiento es CSS y los datos llegan con cargar (cada 30 s
+     encendidos); se vuelve a medir al cambiar el tamaño, la forma de la barra o las letras. ── */
+  var ROLES = ["coordinador", "buscador", "navegador", "revisor"];
+  /* [centro, luz, borde, punto] de cada uno y el arcoíris de los 4: una sola fuente, js/alma-cuatro-colores.js (la usa
+     también el organigrama vivo de Tu equipo); aquí no se escriben colores */
+  var COL = window.AlmaCuatroColores.roles, ARCOIRIS = window.AlmaCuatroColores.arcoiris;
+  var NOMBRE = { coordinador: "el Coordinador", buscador: "el Buscador", navegador: "el Navegador", revisor: "el Revisor" };
+  var ESTADO = { libre: "libre", trabajando: "trabajando", durmiendo: "durmiendo", trabado: "trabado", terminado: "terminó" };
+  var BAR = { el: null, br: null };
+  function ritmo() { try { var k = window.SANav && SANav.rocaMs ? SANav.rocaMs(1000) / 1000 : 0; return k > 0.2 && k < 6 ? k : 1 / 0.6; } catch (e) { return 1 / 0.6; } }   /* el ritmo de Alma (rocaRitmo, base 0,6) */
+  /* la chispa del sol de Alma (astroSvg): la estrella de 4 puntas casi punto, sobre el resplandor de su color */
+  function chispa(rol) {
+    var c = COL[rol], S = 4.4, pts = [], id = "c4g-" + rol;
+    for (var i = 0; i < 8; i++) { var an = i * Math.PI / 4, r = i % 2 ? 0.2 : 1; pts.push((r * Math.sin(an)).toFixed(3) + "," + (-r * Math.cos(an)).toFixed(3)); }
+    var luz = function (o, col, k) { return '<stop offset="' + o + '" stop-color="' + col + '" stop-opacity="' + (0.95 * k).toFixed(3) + '"/>'; };
+    return '<svg viewBox="' + (-S) + " " + (-S) + " " + 2 * S + " " + 2 * S + '" aria-hidden="true"><defs><radialGradient id="' + id + '">' + luz(0, c[0], 1) + luz(0.14, c[1], 0.92) + luz(0.34, c[1], 0.55) + luz(0.66, c[2], 0.18) + luz(1, c[2], 0) +
+      '</radialGradient></defs><circle r="' + S + '" fill="url(#' + id + ')"/>' + (rol === "revisor" ? '<circle r="1.25" fill="#2A2652" fill-opacity=".18"/>' : "") +
+      '<circle r=".62" fill="' + c[1] + '"/><polygon points="' + pts.join(" ") + '" fill="#FFFFFF"/></svg>';
+  }
+  function barraArmar() {
+    var th = $("tb-hora"); if (!th || !th.querySelector(".th-caja")) return null;   // la Tarjeta de la hora se arma después (alma-tablero.js): el observador vuelve
+    if (BAR.el && BAR.el.parentNode === th) return BAR.el;
+    var c = document.createElement("div"); c.className = "c4";
+    c.innerHTML = '<button type="button" class="c4-b">' + ROLES.map(function (r) {
+      return '<span class="c4-u" data-r="' + r + '" data-e="apagado" style="--c:' + COL[r][3] + '"><span class="c4-m"><span class="c4-a">' + chispa(r) + '</span></span><span class="c4-pr"><i></i></span></span>';
+    }).join("") + "</button>";
+    c.firstChild.addEventListener("click", function (ev) { ev.stopPropagation(); if (document.documentElement.classList.contains("c4-on")) abrirSesiones(); });
+    th.appendChild(c); BAR.el = c; return c;
+  }
+  function brilloArmar() {
+    var ar = $("ini-arriba"); if (!ar) return null;
+    if (BAR.br && BAR.br.parentNode === ar) return BAR.br;
+    var b = document.createElement("div"); b.className = "c4-brillo"; b.setAttribute("aria-hidden", "true");
+    var flu = '<div class="mitad arr flu"></div><div class="mitad aba flu"></div>';
+    b.innerHTML = '<div class="c4-halo"><div class="c4-anillo">' + flu + '</div></div><div class="c4-arco">' + flu + "</div>";
+    ar.appendChild(b); BAR.br = b; return b;
+  }
+  /* el degradado del borde: 4 colores que se repiten 3 veces y cierra con el primero (sin costura al deslizarse) */
+  function degradado(cols) {
+    var q = cols.length >= 4 ? cols.slice(0, 4) : cols.length === 3 ? [cols[0], cols[1], cols[2], cols[1]] : cols.length === 2 ? [cols[0], cols[1], cols[0], cols[1]] : [cols[0], "#FFF6EC", cols[0], "#FFF6EC"];
+    var st = []; for (var i = 0; i <= 12; i++) st.push(q[i % 4] + " " + (i * 100 / 12).toFixed(2) + "%");
+    return "linear-gradient(90deg, " + st.join(", ") + ")";
+  }
+  /* Dónde quedan las cosas (en px de #tb-hora; la tarjeta va escalada por --ini-k desde su centro de arriba):
+     · en espera, los puntitos terminan justo antes de la hora (--c4-fin) y la hora no se mueve;
+     · trabajando, la hora (a VS de su tamaño) y la fecha van apiladas, alineadas a la derecha de #tb-hora (junto a Ajustes),
+       y los puntitos ocupan lo que queda a la izquierda, centrados (--c4-pd). Se mide con offsetLeft/offsetTop, que no
+       cambian con los transform: medir en medio de la transición da lo mismo. */
+  var VS = 0.74;
+  function barraMedir(trabaja) {
+    try {
+      var th = $("tb-hora"), caja = th && th.querySelector(".th-caja"), V = caja && caja.querySelector('[data-th="valencia"]'),
+        fl = V && V.querySelector(".tbo-flip"), fe = caja && caja.querySelector(".th-fe"), c = BAR.el;
+      if (!c || !fe || !fl || !caja.offsetWidth || !th.getBoundingClientRect) return false;
+      var rt = th.getBoundingClientRect(), rc = caja.getBoundingClientRect(), k = rc.width / caja.offsetWidth || 1, cl = rc.left - rt.left;
+      var ov = V.offsetLeft, cw = Math.max(0, V.offsetWidth - 12), ft = fl.offsetTop, fh = fl.offsetHeight, fw = fe.offsetWidth, fhh = fe.offsetHeight;
+      var R = (rt.width - 10 - cl) / k, alto = fh * VS + 1 + fhh, top0 = 22 - alto / 2, px = function (n) { return n.toFixed(1) + "px"; };
+      var pila = Math.min(R - cw * VS, R - fw), fin, pd = 0;
+      th.style.setProperty("--c4-vo", "6px " + px(ft - V.offsetTop));
+      th.style.setProperty("--c4-vx", px(R - cw * VS - (ov + 6))); th.style.setProperty("--c4-vy", px(top0 - ft)); th.style.setProperty("--c4-vs", String(VS));
+      th.style.setProperty("--c4-fx", px(R - fw - fe.offsetLeft)); th.style.setProperty("--c4-fy", px(top0 + fh * VS + 1 - fe.offsetTop));
+      if (trabaja) { fin = cl + k * pila - 8 * k; pd = Math.max(0, (fin - 136 * k) / 2); }   // 4 chispas: 14 px y 10 px de aire a cada lado
+      else fin = cl + k * (ov + 6) - 3;
+      th.style.setProperty("--c4-fin", px(Math.max(0, fin))); th.style.setProperty("--c4-pd", px(pd));
+      return true;
+    } catch (e) { return false; }
+  }
+  function barraPintar(v) {
+    var h = document.documentElement;
+    if (!v || !v.ok || !principal()) { h.classList.remove("c4-puntos", "c4-on", "c4-duerme", "c4-brilla", "c4-trabaja"); return; }
+    var c = barraArmar(), br = brilloArmar(); if (!c) return;
+    var on = !!v.encendido, ag = v.agentes || [], k = ritmo().toFixed(3), trab = [], partes = [];
+    c.style.setProperty("--c4-r", k); if (br) br.style.setProperty("--c4-r", k);
+    ag.forEach(function (a) {
+      var u = c.querySelector('[data-r="' + a.rol + '"]'); if (!u) return;
+      var e = on ? (ESTADO[a.estado] ? a.estado : "libre") : "apagado";
+      if (u.getAttribute("data-e") !== e) u.setAttribute("data-e", e);
+      u.style.setProperty("--p", (Math.max(0, Math.min(100, Number(a.progreso) || 0)) / 100).toFixed(2));
+      if (on && a.estado === "trabajando") trab.push(a.rol);
+      partes.push(NOMBRE[a.rol] + " " + (ESTADO[a.estado] || "libre") + (a.estado === "trabajando" || a.estado === "durmiendo" ? " (" + (Number(a.progreso) || 0) + " %)" : ""));
+    });
+    var trabaja = trab.length > 0;
+    barraMedir(trabaja);   // primero las medidas, luego las clases: la transición sale de donde está hacia donde va
+    h.classList.add("c4-puntos");
+    h.classList.toggle("c4-on", on); h.classList.toggle("c4-duerme", !on);
+    h.classList.toggle("c4-trabaja", trabaja); h.classList.toggle("c4-brilla", trabaja);
+    if (br && trabaja) br.style.setProperty("--c4g", degradado(trab.length >= 4 ? ARCOIRIS : trab.map(function (r) { return COL[r][3]; })));
+    var b = c.firstChild;
+    b.tabIndex = on ? 0 : -1;
+    b.setAttribute("aria-label", on ? "Los 4 Fantásticos, encendidos " + v.vence_en_min + " min: " + partes.join(", ") + ". Toca para ver sus pestañas" : "Los 4 Fantásticos, apagados");
+    b.setAttribute("aria-hidden", on ? "false" : "true");
+  }
+  function barraOtraVez() { if (C4.v) barraPintar(C4.v); }
+  /* la Tarjeta de la hora rearma #tb-hora una vez (alma-tablero.js, thArmar): al pasar, los 4 vuelven a su lugar */
+  try { new MutationObserver(barraOtraVez).observe($("tb-hora"), { childList: true }); } catch (e) {}
+  /* el tamaño, la forma de la barra (html[data-arriba]: compacta o en línea) y las letras cambian dónde queda la hora */
+  try { new MutationObserver(barraOtraVez).observe(document.documentElement, { attributes: true, attributeFilter: ["data-arriba"] }); } catch (e) {}
+  window.addEventListener("resize", barraOtraVez);
+  try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(barraOtraVez); } catch (e) {}
   window.AlmaCuatro = {
     /* La fila de «En curso» del Centro de mando (sa-nav.js la pinta como cualquier pedido en curso). */
     enCurso: function () {
@@ -4822,10 +5393,12 @@ window.SAPulso = {
       return [{ id: "c4", nombre: "Los 4 Fantásticos", paso: paso, desde: v.hasta ? v.hasta - 3600000 : 0, ruta: C4.ruta || { k: "alma", proyecto: "Alma App", subproyecto: "Los 4 Fantásticos" } }];
     },
     abrir: function () { $("b-ajustes").click(); setTimeout(function () { if (window.AlmaAjustes && AlmaAjustes.ir) AlmaAjustes.ir("cuatro"); }, 400); },
-    cargar: cargar
+    cargar: cargar,
+    barra: barraPintar   /* para el banco y las pruebas: barraPintar({ ok, encendido, vence_en_min, agentes: [{ rol, estado, progreso }] }) */
   };
   setTimeout(function () { if (ses()) cargar(false); }, 2500);
   AlmaLatido(function () { if (ses() && principal()) cargar(false); }, 120000);   // el reloj único del inicio (no corre escondido)
+  AlmaLatido(function () { if (C4.v && C4.v.encendido && ses() && principal()) cargar(false); }, 30000);   // encendidos: la barra se pone al día cada 30 s
   document.addEventListener("visibilitychange", function () { if (document.visibilityState === "visible" && ses() && principal()) cargar(false); });
 })();
 </script>
@@ -6502,16 +7075,7 @@ window.SAPulso = {
   }
   /* Pendientes de la barra: por la puerta de sa-nav (SANav.pendientes). Antes hacía click() en la burbuja escondida de
      sa-nav, que solo abre al soltar el dedo: no pasaba nada. */
-  /* Música (#1499): Spotify en la app (alma-app SpotifyVista.swift) o, sin la app, el Tablero en Música. La usa la franja
-     de apps, la misma en el teléfono, el iPad y la computadora (Decisión 030 (docs/decisiones/030-una-sola-disposicion-inicio.md)). */
-  function musica() {
-    if (html.hasAttribute("data-spotify")) { try { webkit.messageHandlers.alma.postMessage({ accion: "spotify" }); } catch (e) {} return; }   // Spotify en la app (alma-app SpotifyVista.swift)
-    if (window.AlmaTablero) { AlmaTablero.abrir(); if (AlmaTablero.abierto()) AlmaTablero.ir("musica"); }   // sin la app: el Tablero en Música
-  }
   toque($("tb-b-pend"), function () { if (window.SANav && SANav.pendientes) SANav.pendientes(); });
-  /* La franja de apps (Juan, 10-dic-2026, Hub #1513): Tablero fijo a la izquierda, Centro de mando fijo a la derecha y en
-     medio las apps con scroll de lado. Tocar (no deslizar: toque() ignora el swipe) abre la app; las del Tablero lo abren
-     directo en su pantalla. Qué se ve primero depende del papel del aparato (ORDEN_FRANJA). */
   /* El papel del aparato (Juan, 11-dic-2026: «El iPad es un aparato que se queda en casa; ocasionalmente se lleva en el
      camino»): «calle» (el teléfono, que va contigo) o «casa» (el iPad y la computadora). Sale del aparato, nunca del ancho
      de la pantalla (Decisión 030 (docs/decisiones/030-una-sola-disposicion-inicio.md)): el iPad de ahora se presenta como
@@ -6523,38 +7087,10 @@ window.SAPulso = {
     try { raton = !!(mm && mm("(pointer: fine)").matches); } catch (e) {}
     return !toques || raton ? "casa" : "calle";
   }
-  /* El orden de la franja según el papel del aparato (Juan, 11-dic-2026: en el iPad «No debería tener Navegación como
-     principal, sí como de las últimas opciones. Aquí es muy importante Música, hogar, finanzas, temas de negocio, correos»).
-     Las posiciones del inicio son las mismas en todos (Decisión 030); solo cambia el orden de las apps de la franja. «calle»
-     es el orden del HTML; en «casa» se queda todo, con Traducción y Navegación al final. Correos, cuando exista, entra en
-     «casa» después de Spacio. Lo revisa .github/una-disposicion.js. */
-  var ORDEN_FRANJA = {
-    calle: ["alice", "nav", "musica", "finanzas", "spacio", "casa", "familia", "libros", "enfoque", "ciudades"],
-    casa: ["musica", "casa", "finanzas", "spacio", "familia", "libros", "enfoque", "ciudades", "alice", "nav"]
-  };
-  (function () {
-    var fr = $("tb-apps"); if (!fr) return;
-    var papel = papelAparato(navigator, window.matchMedia && matchMedia.bind(window));
-    document.documentElement.setAttribute("data-aparato", papel);
-    ORDEN_FRANJA[papel].forEach(function (k) { var b = fr.querySelector('button[data-app="' + k + '"]'); if (b) fr.appendChild(b); });   // el Tablero se queda primero
-    var NATIVA = !!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.alma);
-    function tab(p) { if (!window.AlmaTablero) return; AlmaTablero.abrir(); if (AlmaTablero.abierto && AlmaTablero.abierto()) AlmaTablero.ir(p); }
-    var HACE = {
-      /* Modo Alice (Juan, 12-dic-2026): con una app que sabe (aliceEnLinea), el inicio se transforma (js/alma-alice.js); si no,
-         la app abre su pantalla como antes */
-      alice: function () { if (window.AlmaAlice && AlmaAlice.puede()) { AlmaAlice.abrir(); return; } try { webkit.messageHandlers.alma.postMessage({ accion: "alice" }); } catch (e) {} },
-      nav: function () { if (window.AlmaNavegador) AlmaNavegador(); },
-      musica: musica,
-      finanzas: function () { if (window.AlmaAreas) AlmaAreas.abrir("finanzas"); }
-    };
-    Array.prototype.forEach.call(fr.querySelectorAll("button[data-app]"), function (b) {
-      var k = b.getAttribute("data-app");
-      if ((k === "alice" || k === "nav") && NATIVA) b.hidden = false;
-      toque(b, function () { (HACE[k] || function () { tab(k); })(); });
-    });
-    function principal() { var f = fr.querySelector('[data-app="finanzas"]'); if (f) f.hidden = !(window.AlmaAreas && AlmaAreas.puede()); }
-    principal(); setTimeout(principal, 1500); AlmaLatido(principal, 30000);
-  })();
+  /* Las apps del menú (Juan, 12-dic-2026): qué sale, en qué orden por papel del aparato y qué abre cada una viven en UNA sola
+     tabla, la del menú (APPS y ORDEN_MENU de js/alma-tablero.js), que arma el menú de aquí (#tb-apps) y el del Tablero con
+     los mismos botones. Aquí solo se dice el papel del aparato. Decisión 047 (docs/decisiones/047-menu-una-tabla.md) */
+  html.setAttribute("data-aparato", papelAparato(navigator, window.matchMedia && matchMedia.bind(window)));
   html.setAttribute("data-tb", "b");
   AlmaLatido(pintar, 30000); setTimeout(pintar, 1500);
   /* La entrada (el drop) ya no va sola a los 900 ms: la da La apertura cuando todo está listo (AlmaApertura). */

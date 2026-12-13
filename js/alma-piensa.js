@@ -227,7 +227,7 @@
     ".ap-nubecita.on.fuera{opacity:0;pointer-events:none;transition:opacity var(--ap-n-sale,.2s) ease,visibility 0s}",
     ".ap-nubecita.nueva{transition:opacity var(--ap-n-entra,.7s) ease,visibility 0s}.ap-nubecita:focus-visible{outline:none}.ap-nubecita:focus-visible .vidrio{outline:2px solid #E9826A;outline-offset:-38px;border-radius:78px}",
     /* Vidrio líquido (Juan, 12-dic-2026: «más translúcido … con el estilo liquid glass que tenemos ahora para los botones de
-       navegación»; Decisión 045): los mismos tokens --vid-* del Vidrio del momento (js/sa-nav.js, cambian con
+       navegación»; Decisión 056): los mismos tokens --vid-* del Vidrio del momento (js/sa-nav.js, cambian con
        html[data-vidrio] según la fase del día); un solo backdrop-filter, recortado con la forma de la nube y su cola (el
        clip-path se lo pone nube() con nubeRecorte). El .vidrio sobra NUBE.orilla_px por cada lado para que la cola quepa.
        La orilla de luz (--vid-luz) y la sombra blanda de afuera van en el dibujo (.forma). Dos estilos (data-estilo): vidrio
@@ -500,7 +500,7 @@
        y ahí también quedaría tapada. Lo que tapa a las órbitas (Ajustes, avisos, la pantalla de Lo que pienso) la tapa a
        ella también. Sin capa no se muestra. Lo revisa .github/nube-piensa.js.
      · Su lugar (nubeLugar; Juan, 12-dic-2026: «está demasiado lejos de Alma. Tiene que seguir a Alma y tiene que estar
-       cerca»; Decisión 045): pegada a la roca, arriba a la izquierda de su cabeza, como la nube de una tira cómica, a
+       cerca»; Decisión 056): pegada a la roca, arriba a la izquierda de su cabeza, como la nube de una tira cómica, a
        NUBE.sep_px del borde (ahí cabe la cola: tres burbujitas que se achican hacia la roca). Si ahí tapa un botón o un texto
        (el saludo, la hora, Ajustes), prueba los otros lados (NUBE.angulos); solo si ninguno sirve vuelve al lugar viejo,
        debajo de la Carpeta (g.carpeta). Ubicarla (y medir lo que no tapa) solo cuando cambia la pantalla, vuelve de fuera o
@@ -514,7 +514,7 @@
        (NUBE.entra_s). Los tiempos van con el reloj de la roca (÷ k de rocaRitmo): con la calma (k 0,6) entra en 0,7 s, se
        va en 0,8 s, con la roca fuera se va en 0,2 s y espera 0,5 s quieta antes de volver.
      · Vidrio líquido (Juan, 12-dic-2026: «un poco más translúcido … con el estilo liquid glass que tenemos ahora para los
-       botones de navegación»; Decisión 045): los tokens --vid-* del Vidrio del momento (js/sa-nav.js), un solo
+       botones de navegación»; Decisión 056): los tokens --vid-* del Vidrio del momento (js/sa-nav.js), un solo
        backdrop-filter recortado con la forma de la nube y su cola (nubeRecorte), la orilla de luz y una sombra blanda
        afuera. Sin borde oscuro (la arcilla del 8-dic se retiró). Estilos: vidrio (de fábrica) y claro.
      · Levita con el flote de la roca (nubeFlote: ROCA.viajes.energia, el mismo alto y la misma vuelta ÷ k de rocaRitmo,
@@ -577,13 +577,13 @@
   }
 
   /* Dónde va la nube (función pura; la prueba .github/nube-piensa.js la corre con dobles): pegada a la roca, arriba a la
-     izquierda (Juan, 12-dic-2026: «tiene que seguir a Alma y tiene que estar cerca»; Decisión 045). Prueba los ángulos de
+     izquierda (Juan, 12-dic-2026: «tiene que seguir a Alma y tiene que estar cerca»; Decisión 056). Prueba los ángulos de
      NUBE.angulos (grados; 0 = derecha, negativo = arriba), primero «pref» (el lado de antes, para no saltar): el centro de
      la nube a r + NUBE.sep_px + su radio en esa dirección, dentro de la pantalla. Sirve el primero que no toca la roca ni
      tapa nada de «evitar» (la hora, el saludo, los botones). Si ninguno sirve, el lugar viejo: debajo de la Carpeta
      (g.carpeta), bajando hasta quedar libre. La cola: tres burbujitas que salen del borde de la nube hacia la roca y se
      achican. Devuelve { x, y, cola, caja, ang }.
-     Decisión 045 (docs/decisiones/045-nube-pegada-a-alma-vidrio.md) */
+     Decisión 056 (docs/decisiones/056-nube-pegada-a-alma-vidrio.md) */
   function nubeLugar(g, wd, ht, evitar, pref) {
     var cx = +g.cx, cy = +g.cy, r = +g.r || 0, W = +g.W, H = +g.H, M = 12, SEP = 10, ev = evitar || [], c = g.carpeta;
     function choca(x0, y0) {

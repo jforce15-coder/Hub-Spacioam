@@ -10,7 +10,7 @@
    v4 (Juan, 12-dic-2026): «está demasiado lejos de Alma. Tiene que seguir a Alma y tiene que estar cerca … más
    translúcido, con el estilo liquid glass que tenemos ahora para los botones de navegación»: pegada a la roca y de vidrio
    líquido.
-   Decisión 045 (docs/decisiones/045-nube-pegada-a-alma-vidrio.md)
+   Decisión 056 (docs/decisiones/056-nube-pegada-a-alma-vidrio.md)
    Esta revisión, sin navegador y en segundos:
    1. js/alma-piensa.js pone la nube en g.capa (nunca en el body), su regla .ap-nubecita no lleva position:fixed ni z-index
       y al tocarla abre la lista.

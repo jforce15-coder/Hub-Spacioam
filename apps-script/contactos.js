@@ -8,15 +8,23 @@
    persona responde y cuando se cierra un encargo. Hoja ALMA_CONTACTOS. El Hub agrupa por tipo y muestra el estado;
    la secretaria la consulta con buscar_contacto, que trae también todo el historial con ese número. */
 
-var CONTACTOS_CAB_ = ['tel', 'nombre', 'tipo', 'rol', 'empresa', 'propiedades', 'estado', 'resumen', 'actualizado', 'origen'];
+/* estilo: el Estilo de habla de alguien de la familia («kiwi», «ninguno» o vacío; estilohabla.js, guardar_familia). */
+var CONTACTOS_CAB_ = ['tel', 'nombre', 'tipo', 'rol', 'empresa', 'propiedades', 'estado', 'resumen', 'actualizado', 'origen', 'estilo'];
 var CONTACTO_TIPOS_ = { proveedor: 'Proveedor', tecnico: 'Técnico', socio: 'Socio', potencial_socio: 'Potencial socio', recepcion: 'Recepción', equipo: 'Equipo', familia: 'Familia', otro: 'Contacto' };
 function hojaContactos_() { return hojaCrear_('ALMA_CONTACTOS', CONTACTOS_CAB_); }
 function contactosTodos_() {
   var c = CacheService.getScriptCache(), hit = c.get('contactos_v1'); if (hit) { try { return JSON.parse(hit); } catch (e) {} }
   var sh = hojaContactos_(), n = sh.getLastRow(); if (n < 2) return [];
-  var out = sh.getRange(2, 1, n - 1, CONTACTOS_CAB_.length).getValues().map(function (v, i) { var o = { fila: i + 2 }; CONTACTOS_CAB_.forEach(function (k, j) { o[k] = v[j] instanceof Date ? v[j].toISOString() : String(v[j]); }); return o; });
+  var nc = Math.min(CONTACTOS_CAB_.length, sh.getMaxColumns());   // una hoja de antes, recortada, puede no tener la columna «estilo»
+  var out = sh.getRange(2, 1, n - 1, nc).getValues().map(function (v, i) { var o = { fila: i + 2 }; CONTACTOS_CAB_.forEach(function (k, j) { o[k] = v[j] == null ? '' : v[j] instanceof Date ? v[j].toISOString() : String(v[j]); }); return o; });
   try { var t = JSON.stringify(out); if (t.length < 95000) c.put('contactos_v1', t, 300); } catch (e) {}
   return out;
+}
+/* La hoja de antes llegaba hasta «origen»: la columna «estilo» se agrega con su encabezado la primera vez que se guarda. */
+function contactosCabAsegurar_(sh) {
+  var n = CONTACTOS_CAB_.length;
+  if (sh.getMaxColumns() < n) sh.insertColumnsAfter(sh.getMaxColumns(), n - sh.getMaxColumns());
+  if (sh.getLastColumn() < n) sh.getRange(1, 1, 1, n).setValues([CONTACTOS_CAB_]);
 }
 function contactoFicha_(wa) { var k = fin8_(wa); return k ? contactosTodos_().filter(function (o) { return fin8_(o.tel) === k; })[0] || null : null; }
 function contactoGuardar_(wa, o) {
@@ -24,6 +32,7 @@ function contactoGuardar_(wa, o) {
   try {
     CacheService.getScriptCache().remove('contactos_v1');
     var sh = hojaContactos_(), prev = contactoFicha_(wa), cur = prev || {};
+    contactosCabAsegurar_(sh);
     var fila = CONTACTOS_CAB_.map(function (k) { return k === 'tel' ? normTel_(wa) : k === 'actualizado' ? new Date().toISOString() : (o[k] != null && String(o[k]).trim() !== '' ? String(o[k]).slice(0, k === 'resumen' ? 2500 : 200) : (cur[k] || '')); });
     if (prev) sh.getRange(prev.fila, 1, 1, CONTACTOS_CAB_.length).setValues([fila]); else sh.appendRow(fila);
     CacheService.getScriptCache().remove('contactos_v1');

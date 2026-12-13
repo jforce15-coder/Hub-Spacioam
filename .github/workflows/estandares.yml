@@ -119,6 +119,9 @@ jobs:
         # 3-dic-2026 (Hub #1209 T2): Juan aprobó el prototipo con los 8 movimientos, el tema de la conversación y el choque con el borde.
         run: node .github/roca-estilos.js .
 
+      - name: Gestos en la pantalla - señalar con el índice, abrir la mano entra un nivel, el puño sube; la cámara nunca sale del aparato (Decisión 051)
+        # 12-dic-2026: Juan, «controlar la pantalla con la mano». Las reglas valen para la computadora y el iPhone en modo gimbal.
+        run: node .github/gestos-pantalla.js
       - name: Los gestos de la roca - se leen de lo que se dice sin retrasar la voz, empiezan y terminan en neutro y la reacción nunca tapa la roca ni sale con un GIF
         # 3-dic-2026 (Hub #1209 T3): Juan aprobó el prototipo con los gestos (saluda, escucha, piensa, pregunta, se alegra, seria, no pudo, listo) y la reacción aparte.
         run: node .github/roca-gestos.js .
@@ -181,6 +184,10 @@ jobs:
       - name: Bento vivo del iPad y la computadora, la roca de siempre, subtítulos legibles y siempre 1 imagen y 1 GIF (dobles)
         # 19-nov-2026 (#810): Juan eligió la opción A con la roca del mismo tamaño y los subtítulos legibles; 7 GIFs por tema.
         run: node .github/bento-vivo.js
+
+      - name: GIF de la cocina, shows de cocina famosos (The Bear y más) en GIPHY rating g, solo mientras se cocina, 4 momentos, 90 s entre GIFs y nunca encima del paso ni del temporizador (dobles)
+        # 12-dic-2026: Juan pidió GIF al cocinar con referencias a shows de cocina famosos, por ejemplo The Bear.
+        run: node .github/cocina-gif.js
 
       - name: Loops del tema en la ventana de arriba de la roca (A de día, C desde las 19:00 hasta las 6:00, sin salto, un solo bucle) (dobles)
         # 11-dic-2026: Juan eligió A · Papel de día y C · Geometría de noche en el banco «Loops del tema»; los GIF quedan para la broma.
@@ -555,6 +562,14 @@ jobs:
         # 17-nov: Juan pidió descartar los mensajes a Gabriel por tareas ya hechas y no ver de día las limpiezas de mañana (#643, #644).
         run: node .github/operaciones-hoy.js apps-script
 
+      - name: El robot de Claude lista y descarta propuestas de los agentes con su motivo, nunca las ejecuta ni las aprueba (dobles)
+        # 12-dic: 315 propuestas esperaban el sí de Juan desde el 30-oct; muchas ya habían vencido o se repetían.
+        run: node .github/propuestas-robot.js apps-script
+
+      - name: Las propuestas de los agentes vencen solas (su fecha, su estadía o 7 días) y un agente no repite una pendiente (dobles)
+        # 12-dic: 315 esperaban el sí de Juan desde el 30-oct: limpiezas de días pasados y la misma propuesta cada día.
+        run: node .github/propuestas-vencen.js apps-script
+
       - name: Un mensaje del huésped es un caso y un aviso, aunque dos disparos lo procesen a la vez (dobles)
         # 3-nov: el caso de Alejandra (la biblia) llegó dos veces a Juan, con opciones A/B/C distintas: dos pasadas se cruzaron.
         run: node .github/decision-unica.js apps-script
@@ -573,6 +588,9 @@ jobs:
       - name: Dirección para el huésped, Alma la da de la ficha de Hola con Google Maps y Waze (dobles)
         # 27-nov: un huésped de Ignacio 1205 no encontraba el edificio y pidió la dirección; Alma mandó «puse al equipo al tanto».
         run: node .github/direccion-huesped.js apps-script
+      - name: Registro de llegada, Alma no confirma un registro que Hola no tiene (dobles)
+        # 11-dic: un huésped dijo «ya llené la form» (era el formulario viejo de Google) y Alma le confirmó; recepción no lo dejó pasar.
+        run: node .github/registro-dicho.js apps-script
       - name: Parqueo, Alma lee el número de espacio que Hola le muestra al huésped (dobles)
         # 7-dic: un huésped de Ignacio 1105 preguntó su número de parqueo; Alma dijo «no lo tengo» y Hola lo mostraba (parkNumber).
         run: node .github/parqueo-ficha.js apps-script
@@ -613,6 +631,9 @@ jobs:
       - name: Promesas al huésped, se cierran solas con evidencia o porque ya no aplican, y no se repiten (dobles)
         # 6-nov: 95 de 147 promesas vencieron sin marca; el equipo contesta directo en Hospitable o WhatsApp y nada las cerraba.
         run: node .github/promesas-huesped.js apps-script
+      - name: Promesas con dueño y plazo, la vencida sube a Juan con respuesta propuesta y Alma la gestiona con las reglas (dobles)
+        # 12-dic: Alma dijo «te escribimos» unas 8 veces a un huésped y nadie le escribió; una consulta esperó 20 h. Decisión 051.
+        run: node .github/promesas-dueno.js apps-script
       - name: Presupuesto de Grow por apartamento, importa sin duplicar y un PDF por llamada a WhatsApp y con su drive_id (dobles)
         # 6-nov: el equipamiento de MONACO para 6 apartamentos y los PDF para el correo a Casa Sol.
         run: node .github/grow-presupuesto.js apps-script
@@ -809,6 +830,9 @@ jobs:
       - name: Reporte de la operación - un conteo por indicador, sin dato nunca es cero, la IA solo el análisis y sin números ajenos, el mes suma y compara, nadie recibe mensajes (dobles)
         # Juan, 7-dic-2026: «todos los días tengamos indicadores del día anterior […] y al final de mes […] cómo estuvo el mes».
         run: node .github/reporte-operacion.js .
+      - name: Reporte del día - planes prorrateados por día, sin monto nunca es cero, el plan de Claude solo prorrateado, llamadas del día, el mes suma y nadie recibe mensajes (dobles)
+        # Juan, 12-dic-2026: «quiero saber cuánto me está costando todo esto que estamos haciendo por día, y también por mes».
+        run: node .github/reporte-dia.js .
       - name: Tocar un anillo o su notificación manda su id, va a su tema con el estado ya cargado y una pregunta de estado no va a Claude (dobles)
         # 16-nov: el toque del anillo «Cupos Google» mandaba solo el texto y el tema se adivinaba; tres nombres para lo mismo (#583 T1).
         run: node .github/orbita-tema.js apps-script
@@ -861,6 +885,13 @@ jobs:
         # 4-dic-2026: Juan eligió la plataforma de prototipos A: todas sus pruebas en un solo lugar, las 5 más recientes arriba y
         # lo demás por tipo; lo que ya abrió baja de tono, como un correo leído.
         run: node .github/pruebas-historial.js apps-script
+      - name: El micrófono es una sola pieza, la sesión de audio pasa a play-and-record mientras se oye y Música y los bancos oyen por el puente (dobles)
+        # 12-dic-2026: Juan, «las pruebas dicen que no tienen acceso al micrófono, y Música tampoco» (js/sa-microfono.js).
+        run: node .github/microfono-puente.js
+      - name: El Estudio no se traba ni gasta batería, cada sonido suelta sus nodos al terminar, un solo reloj y un solo bucle de dibujo, y se pausa al esconderse (Web Audio de mentira)
+        # 13-dic-2026: Juan, «después de cierto tiempo está gastando mucha batería, los instrumentos empiezan a trabar… si
+        # cambiamos de un ritmo a otro no hace el cambio» (alma/musica-estudio.html, nota()).
+        run: node .github/estudio-liviano.js
       - name: Notas de voz, el reintento es solo aunque no se abra la prueba, esperas 10 s 30 s 1 min 10 min y 5 min, y llega a Claudio (dobles)
         # 7-dic-2026: «Que el reintento sea automático y que se haga inclusive cuando la persona esté fuera de esa pantalla…
         # y automáticamente debe mandársele a Claudio para que Claudio lo resuelva».
@@ -1014,6 +1045,13 @@ jobs:
         # 12-dic-2026: Juan «si el usuario le hace un cambio de tema, entonces te vas a la pantalla de inicio nuevamente. Y si
         # vuelves a preguntar sobre la cocina… vuelve a la pantalla donde se quedó, que puede ser el temporizador».
         run: node .github/cocina-alma.js apps-script
+      - name: Lo que Juan eligió para la Cocina sigue y se llega (Libro de la Cocina, halo temporizador C, Pantalla de cocción y Pan de oro)
+        # 12-dic-2026: Juan «no veo ningún lado en donde podamos acceder a lo que acabamos de desarrollar».
+        run: node .github/coccion-elegida.js
+      - name: Temporizadores con Alma, por voz o chat, el halo de la Cocina y dónde suena (casa → bocinas, afuera → celular) (dobles)
+        # 12-dic-2026: Juan «si se lo pido en casa, el temporizador debería sonar en las bocinas. Y si se lo pido cuando estoy
+        # afuera, entonces el temporizador debería ser solamente en el celular. Usemos el mismo estilo… que… para cocina».
+        run: node .github/temporizador.js apps-script
       - name: Música sin dispositivo activo, suena en el predeterminado o el teléfono, activa antes del play y reintenta, mensaje claro si no hay ninguno (dobles)
         # 17-nov-2026 (pedido pc1794924234976): «si no hay dispositivo activo de Spotify, reproducir en el actual o el predeterminado, sin error».
         run: node .github/musica-dispositivo.js apps-script
@@ -1058,6 +1096,9 @@ jobs:
       - name: Acento de España solo con el administrador principal, neutro con equipo, socios, familia y huéspedes (dobles)
         # 16-nov: el acento sube con el Modo Weebo (#572), pero la voz de marca prohíbe «vale» y modismos de España con huéspedes.
         run: node .github/acento-principal.js apps-script
+      - name: Estilo de habla de la familia (Christine en inglés kiwi, nunca el neutro; los envíos por encargo en su estilo) (dobles)
+        # 13-dic-2026: Juan: «Alma a mi esposa Christine le tiene que hablar en inglés de Nueva Zelanda, con un acento kiwi muy marcado».
+        run: node .github/estilo-habla.js apps-script
       - name: Modo Weebo con tino (humor solo con gancho, nunca risa sola, el fijo es techo) y el GIF de la broma con rating g (dobles)
         # 16-nov: Juan: «se da una carcajada que no correspondía a nada»; en una llamada, 7 de 7 [laugh] sin chiste (tras «eh», «mmm», un corte).
         run: node .github/weebo-tino.js apps-script
@@ -1131,9 +1172,22 @@ jobs:
       - name: Los 4 Fantásticos, el motor - bandera que vence sola, máximo 4, topes del Hub, foco, Modo descanso con su ahorro, Aprobar pago, Hora loca y apagar todo de golpe, sin lanzar nada (dobles)
         # 12-dic-2026 (specs/2026-12-12-cuatro-fantasticos, T1; Decisiones 038 y 039): el equipo de 4 agentes que el principal enciende desde Alma.
         run: node .github/cuatro.js apps-script
-      - name: Los 4 Fantásticos, los agentes - encargo en JSON, cada herramienta por cuatroPaso_, tope exacto antes de llamar, lo de afuera son datos, mensajes solo por la guardia con Hora loca, solo el principal (dobles)
+      - name: Los 4 Fantásticos, los agentes - encargo en JSON, cada herramienta por cuatroPaso_, tope exacto antes de llamar, lo de afuera son datos, mensajes solo por la guardia con Hora loca, solo el principal, el contexto de Juan llega al encargo (dobles)
         # 12-dic-2026 (specs/2026-12-12-cuatro-fantasticos, T2 y T4; Juan eligió la A: los agentes corren dentro del Hub).
+        # 13-dic-2026: cuatro_contexto, el contexto privado que una sesión de Claude deja a un pedido (la lista de fotos de un anuncio vivía solo en su nota).
         run: node .github/cuatro-lanzar.js apps-script
+      - name: La esfera de encargo - nace de Alma con un deslizar antes de la rueda, hasta 3 a la vez, cada una un pedido con el tope de hoy, pregunta antes de pasarlo, decide en la esfera y solo el principal (dobles)
+        # 13-dic-2026 (specs/2026-12-13-esfera-pestana; Juan eligió B · Imán, borde y mesa).
+        run: node .github/esfera.js
+      - name: El botón grande de grabar es una sola pieza (js/sa-pedal.js) - el Estudio y la mesa de trabajo lo montan, nadie lo copia
+        # 13-dic-2026 (specs/2026-12-13-esfera-pestana R-10).
+        run: node .github/pedal-unico.js
+      - name: Los 4 Fantásticos en la barra de arriba - encendidos reemplazan la hora y el día, apagados puntitos en siesta, brillo C con el arcoíris cuando trabajan los 4, cada uno con su movimiento, sin relojes propios (DOM de juguete)
+        # 12-dic-2026 (specs/2026-12-12-cuatro-fantasticos, T3; banco pjmxkiic0g336): «la barra ya habíamos puesto que estuviera con colores y con glow, y no miro nada».
+        run: node .github/cuatro-barra.js
+      - name: Sesiones de los 4 - pasos de una lista cerrada (el Hub nunca manda código), turno iPad antes que iPhone solo en un paso seguro, nada de la página en la bitácora ni en una pantalla privada, borrar solo con el sí de Juan (dobles)
+        # 12-dic-2026 (specs/2026-12-12-sesiones-de-los-4; Juan: «adentro de Alma App tengamos las cuatro pestañas de navegación»).
+        run: node .github/sesiones.js apps-script
       - name: A un socio siempre se le contesta; lo que depende de Juan va a su tarjeta antes de salir y Alma vuelve con la respuesta (dobles)
         # 8-dic-2026 (Decisión 017): un socio pidió subir precios, Alma dijo «lo reviso con Juan» y Juan no se enteró.
         run: node .github/socios-respuesta.js apps-script
@@ -1183,6 +1237,10 @@ jobs:
       - name: Estado de los equipos precargado, al instante sin IA, con tareas, limitaciones y problemas, solo el principal (dobles)
         # 17-nov-2026: Juan pidió tener listo el estado de Operaciones, Finanzas y Desarrollo para darlo sin demoras.
         run: node .github/equipos.js apps-script
+
+      - name: Organigrama vivo de Tu equipo, órbitas sin tocar, estados, Los 4 siempre y una sola fuente de sus colores (dobles)
+        # 12-dic-2026: Juan pidió los destellos alrededor de las esferas (nunca por enfrente) y el arcoíris de Los 4 de una sola fuente.
+        run: node .github/organigrama.js
 
       - name: A la mano, lo cercano preparado antes (limpieza del día), con su hora, sin inventar y solo para administradores (dobles)
         # 18-nov-2026: Juan pidió que Alma trabaje como un juego de mundo abierto y tenga a la mano lo que se acerca.

@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="es">
+<head>
+<script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
+<script src="../js/sa-hora.js?v=2026-12-05-12h"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>Los 4 en Safari · Alma</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
+<link rel="stylesheet" href="../ds/tokens/fonts.css">
+<!-- Los 4 en Safari (specs/2026-12-12-sesiones-de-los-4, R3 · T8; Juan, 12-dic-2026: «Safari es el respaldo y debe hacer
+     EXACTAMENTE lo mismo que la app»). La misma vista que la pantalla de la app (SesionesVista): el iPad en mosaico de 2 x 2,
+     el iPhone en tarjetas. Cada tarjeta: su color, su estado, el paso, el último resultado y sus últimas 5 acciones; en lugar
+     de la página en vivo, una miniatura (el sitio y su título). «Abrir su pestaña» abre o enfoca la pestaña de Safari de ese
+     agente (el userscript del Departamento de Navegación la maneja con los mismos pasos que la app). «Te toca a ti» y el
+     «Sí» para borrar se contestan aquí, con la sesión del principal (acción «sesiones», apps-script/sesiones.js).
+     Nada de la página de los agentes pasa por aquí: solo el sitio, el título y lo que hicieron. -->
+<style>
+  :root { color-scheme: light; --fondo: #FFFFFF; --alt: #F7F6F4; --tinta: #222222; --suave: #6F6867; --tenue: #8A8A8A; --linea: #EEEEEE;
+    --acento: #E66A0E; --acento-t: #9A4A0B; --acento-f: #FFF4EA; --ok: #3D6B52; --ok-f: #E8F2ED; --info: #3B6691; --info-f: #E8EDF3;
+    --mal: #B03A2E; --mal-f: #F7E7E4; --gris-f: #F1EFEC;
+    --sombra: 0 2px 6px rgba(0,0,0,.04), 0 10px 32px rgba(0,0,0,.08); --ease: cubic-bezier(.23,1,.32,1); --ancho: 1040px; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--fondo); }
+  body { color: var(--tinta); font: 15px/1.5 Montserrat, "Helvetica Neue", Arial, sans-serif; -webkit-tap-highlight-color: transparent; }
+  [hidden] { display: none !important; }
+  button { font: inherit; color: inherit; }
+  :focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+
+  .cab { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.94); -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%);
+    border-bottom: 1px solid var(--linea); padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); }
+  .cab-in { max-width: var(--ancho); margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+  .redondo { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 0; background: var(--alt); display: grid; place-items: center; color: var(--tinta); text-decoration: none; cursor: pointer; transition: transform 140ms var(--ease); }
+  .redondo:active { transform: scale(.94); }
+  .redondo svg { width: 20px; height: 20px; }
+  .tit { flex: 1; min-width: 0; }
+  .tit b { display: block; font: 600 17px/1.2 Montserrat, sans-serif; }
+  .tit small { display: block; margin-top: 2px; font-size: 12px; color: var(--tenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  main { max-width: var(--ancho); margin: 0 auto; padding: 14px max(16px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+
+  /* El mosaico (iPad y pantallas anchas) y las tarjetas que se deslizan (iPhone), como la app. */
+  .los4 { display: grid; gap: 14px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  @media (max-width: 699px) {
+    .los4 { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: 12px; margin: 0 -16px; padding: 4px 16px 10px; scrollbar-width: none; }
+    .los4::-webkit-scrollbar { display: none; }
+    .ag { flex: 0 0 86%; scroll-snap-align: center; }
+  }
+  .ag { border-radius: 20px; background: #fff; box-shadow: var(--sombra); overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
+  .ag-c { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--linea); }
+  .pt { width: 12px; height: 12px; border-radius: 50%; flex: none; background: var(--col); box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); }
+  .ag-n { flex: 1; min-width: 0; }
+  .ag-n b { display: block; font: 600 14.5px/1.25 Montserrat, sans-serif; }
+  .ag-n small { display: block; font-size: 11.5px; color: var(--tenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .pil { flex: none; font: 600 10.5px Montserrat, sans-serif; padding: 4px 10px; border-radius: 999px; background: var(--gris-f); color: var(--suave); white-space: nowrap; }
+  .pil[data-e="trabajando"] { background: var(--info-f); color: var(--info); }
+  .pil[data-e="toca"], .pil[data-e="permiso"] { background: var(--acento-f); color: var(--acento-t); }
+  .pil[data-e="listo"] { background: var(--ok-f); color: var(--ok); }
+
+  /* La miniatura: el sitio y su título (la página en vivo solo está en su pestaña). */
+  .mini { margin: 12px 14px 0; border-radius: 14px; background: var(--alt); border: 1px solid var(--linea); padding: 12px; display: flex; gap: 10px; align-items: center; min-height: 64px; }
+  .mini i { width: 38px; height: 38px; flex: none; border-radius: 10px; display: grid; place-items: center; font: 600 16px Montserrat, sans-serif; font-style: normal; color: #fff; background: var(--col); text-transform: uppercase; }
+  .ag[data-rol="revisor"] .mini i { color: var(--tinta); }
+  .mini div { min-width: 0; }
+  .mini b { display: block; font: 600 13px/1.3 Montserrat, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mini span { display: block; font-size: 12px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .paso { margin: 10px 14px 0; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+  .paso small { display: block; color: var(--tenue); font-size: 11.5px; }
+
+  .aviso { margin: 10px 14px 0; padding: 10px 12px; border-radius: 14px; background: var(--acento-f); color: var(--acento-t); font-size: 13px; }
+  .aviso b { display: block; font-weight: 600; }
+  .bot { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+  .bot button { min-height: 40px; padding: 0 16px; border-radius: 999px; border: 1px solid #DDDDDD; background: #fff; font: 600 13px Montserrat, sans-serif; cursor: pointer; transition: transform 140ms var(--ease); }
+  .bot button:active { transform: scale(.96); }
+  .bot .si { background: var(--tinta); border-color: var(--tinta); color: #fff; }
+  .bot button[disabled] { opacity: .5; cursor: default; }
+
+  .hist { list-style: none; margin: 10px 14px 0; padding: 0; font-size: 12.5px; color: var(--suave); }
+  .hist li { display: flex; gap: 8px; padding: 5px 0; border-top: 1px solid var(--linea); }
+  .hist li span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hist li time { flex: none; color: var(--tenue); font-size: 11px; }
+  .ag-p { margin-top: auto; padding: 12px 14px 14px; }
+  .abrir { width: 100%; min-height: 44px; border-radius: 14px; border: 0; background: var(--tinta); color: #fff; font: 600 13.5px Montserrat, sans-serif; cursor: pointer; transition: transform 140ms var(--ease); }
+  .abrir:active { transform: scale(.98); }
+  .abrir.al-frente { background: var(--ok-f); color: var(--ok); }
+  .sin { font-size: 12px; color: var(--tenue); text-align: center; }
+
+  .nota { margin: 0 0 14px; padding: 12px 14px; border-radius: 14px; background: var(--alt); font-size: 13px; color: var(--suave); }
+  .nota.mal { background: var(--mal-f); color: var(--mal); }
+  .puntos { display: none; justify-content: center; gap: 6px; margin-top: 4px; }
+  .puntos i { width: 6px; height: 6px; border-radius: 50%; background: #DDDDDD; }
+  .puntos i.on { background: var(--tinta); }
+  @media (max-width: 699px) { .puntos { display: flex; } }
+  @media (prefers-reduced-motion: reduce) { .redondo:active, .bot button:active, .abrir:active { transform: none; } }
+</style>
+</head>
+<body>
+<header class="cab"><div class="cab-in">
+  <a class="redondo" href="inicio.html" aria-label="Volver al inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <div class="tit"><b>Los 4 en Safari</b><small id="sub">Las pestañas de los agentes cuando la app no está abierta</small></div>
+  <button type="button" class="redondo" id="b-recargar" aria-label="Actualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 4v5h-5"/></svg></button>
+</div></header>
+<main id="main" aria-busy="true">
+  <p class="nota" id="nota">Solo la pestaña que tienes al frente trabaja: Safari duerme las de atrás. Si la app de Alma está abierta, trabaja la app.</p>
+  <div class="los4" id="los4"></div>
+  <div class="puntos" id="puntos" aria-hidden="true"></div>
+</main>
+<script>
+(function () {
+  "use strict";
+  var URL = "https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec";
+  var $ = function (id) { return document.getElementById(id); };
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  /* Los colores de Los 4 (cuatro.js): Coordinador naranja, Buscador verde, Navegador azul, Revisor blanco. */
+  var COLOR = { naranja: "#E66A0E", verde: "#3D8B5A", azul: "#3B6691", blanco: "#F4F3F1" };
+  var ESTADO = { trabajando: "Trabajando", durmiendo: "Esperando", libre: "Libre", listo: "Listo", pausado: "En pausa" };
+  var VISTA = null, ENVIANDO = false, RELOJ = 0;
+
+  function pedir(extra) {
+    if (window.ALMA_LOS4) return Promise.resolve(window.ALMA_LOS4(extra || {}));   // para probar la página con datos de ejemplo
+    var ses = window.SASesion && SASesion.leer && SASesion.leer();
+    if (!ses) return Promise.resolve({ ok: false, error: "Entra primero al Hub con tu usuario y vuelve a abrir esta página." });
+    return fetch(URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store", body: JSON.stringify(Object.assign({ hub: 1, action: "sesiones", session: ses }, extra || {})) })
+      .then(function (r) { return r.json(); })
+      .catch(function () { return { ok: false, error: "No pude conectar con el Hub. Revisa tu internet e intenta de nuevo." }; });
+  }
+  function hace(ts) {
+    if (!ts) return ""; var m = Math.round((Date.now() - ts) / 60000);
+    return m < 1 ? "ahora" : m < 60 ? m + " min" : Math.round(m / 60) + " h";
+  }
+  /* El estado que se ve, el mismo de la app (SesionesReglas.estado): Te toca a ti, ¿Borro?, trabajando, listo. */
+  function estadoDe(a) {
+    if (a.pausa) return ["toca", "Te toca a ti"];
+    if (a.pide) return ["permiso", "Pide permiso"];
+    if (a.corriendo || a.estado === "trabajando") return ["trabajando", "Trabajando"];
+    return [a.estado === "listo" ? "listo" : "libre", ESTADO[a.estado] || "Libre"];
+  }
+  /* La pestaña de Safari de cada agente: su nombre de ventana fijo (la vuelve a enfocar) y la marca que lee el userscript. */
+  function abrirPestana(a) {
+    var dest = a.url && /^https:\/\//.test(a.url) ? a.url : "https://www.google.com/";
+    var marca = "alma-los4=" + a.rol;
+    var u = dest.split("#")[0] + "#" + marca;
+    var w = null; try { w = window.open(u, "alma-los4-" + a.rol); } catch (e) {}
+    if (w) { try { w.focus(); } catch (e) {} }
+    else location.href = u;
+  }
+  function responder(extra, boton) {
+    if (ENVIANDO) return; ENVIANDO = true; if (boton) boton.disabled = true;
+    pedir(extra).then(function (r) {
+      ENVIANDO = false;
+      if (!r || !r.ok) { mostrarNota((r && r.error) || "No se pudo.", true); if (boton) boton.disabled = false; return; }
+      if (r.vista) { VISTA = r.vista; pintar(); }
+    });
+  }
+  function mostrarNota(t, mal) { var n = $("nota"); n.textContent = t; n.className = "nota" + (mal ? " mal" : ""); }
+
+  function tarjeta(a) {
+    var e = estadoDe(a), col = COLOR[a.color] || "#B9A493";
+    var c = el("article", "ag"); c.dataset.rol = a.rol; c.style.setProperty("--col", col);
+    var cab = el("div", "ag-c"); cab.appendChild(el("i", "pt"));
+    var n = el("div", "ag-n"); n.appendChild(el("b", null, a.nombre)); n.appendChild(el("small", null, a.safari ? "Su pestaña de Safari está al frente" : a.aparato ? "En el " + (a.aparato === "ipad" ? "iPad" : a.aparato === "iphone" ? "iPhone" : "Safari") : a.pestana ? "Sin pestaña abierta" : "Coordina, no navega"));
+    cab.appendChild(n); var p = el("span", "pil", e[1]); p.dataset.e = e[0]; cab.appendChild(p); c.appendChild(cab);
+
+    var m = el("div", "mini"); m.appendChild(el("i", null, (a.sitio || a.nombre || "?").charAt(0)));
+    var md = el("div"); md.appendChild(el("b", null, a.sitio || (a.pestana ? "Todavía sin página" : "Reparte el trabajo"))); md.appendChild(el("span", null, a.titulo || " ")); m.appendChild(md); c.appendChild(m);
+
+    var ps = el("div", "paso");
+    ps.appendChild(document.createTextNode(a.paso || (a.estado === "durmiendo" ? "Esperando su pestaña" : "Sin paso ahora")));
+    if (a.ultimo) ps.appendChild(el("small", null, "Último: " + a.ultimo.paso + " · " + (a.ultimo.ok ? "salió bien" : "no salió") + " · " + hace(a.ultimo.ts)));
+    c.appendChild(ps);
+
+    if (a.pausa) {
+      var av = el("div", "aviso"); av.appendChild(el("b", null, "Te toca a ti")); av.appendChild(document.createTextNode(a.pausa.aviso + ". Hazlo en su pestaña y toca Listo."));
+      var bt = el("div", "bot"), ab = el("button", null, "Abrir su pestaña"), li = el("button", "si", "Listo");
+      ab.type = li.type = "button"; ab.onclick = function () { abrirPestana(a); }; li.onclick = function () { responder({ op: "listo", rol: a.rol }, li); };
+      bt.appendChild(ab); bt.appendChild(li); av.appendChild(bt); c.appendChild(av);
+    } else if (a.pide) {
+      var ap = el("div", "aviso"); ap.appendChild(el("b", null, "¿Borro las fotos viejas?"));
+      ap.appendChild(document.createTextNode((a.pide.anuncio || "Este anuncio") + ": borraría " + (a.pide.borrar || 0) + "; ya quedaron " + (a.pide.nuevas || 0) + " nuevas."));
+      var bp = el("div", "bot"), si = el("button", "si", "Sí, bórralas"), no = el("button", null, "No");
+      si.type = no.type = "button"; si.onclick = function () { responder({ op: "permiso", rol: a.rol, si: true }, si); }; no.onclick = function () { responder({ op: "permiso", rol: a.rol, si: false }, no); };
+      bp.appendChild(si); bp.appendChild(no); ap.appendChild(bp); c.appendChild(ap);
+    }
+
+    var h = el("ol", "hist"); h.setAttribute("aria-label", "Sus últimas 5 acciones");
+    (a.hist || []).slice(0, 5).forEach(function (x) { var li2 = el("li"); li2.appendChild(el("span", null, x.que)); li2.appendChild(el("time", null, hace(x.ts))); h.appendChild(li2); });
+    if (!h.children.length) { var v = el("li"); v.appendChild(el("span", null, "Todavía nada")); h.appendChild(v); }
+    c.appendChild(h);
+
+    var pie = el("div", "ag-p");
+    if (a.pestana) { var b = el("button", "abrir" + (a.safari ? " al-frente" : ""), a.safari ? "Ir a su pestaña" : "Abrir su pestaña"); b.type = "button"; b.onclick = function () { abrirPestana(a); }; pie.appendChild(b); }
+    else pie.appendChild(el("p", "sin", "El Coordinador no tiene pestaña: reparte el trabajo."));
+    c.appendChild(pie);
+    return c;
+  }
+  function pintar() {
+    var v = VISTA; if (!v) return;
+    $("sub").textContent = v.turno && v.turno !== "safari" ? v.trabajando + " (la app manda)" : v.safari ? "Trabajando en Safari" : "Abre la pestaña de un agente para que trabaje";
+    var cont = $("los4"), x = cont.scrollLeft; cont.textContent = "";
+    (v.agentes || []).forEach(function (a) { cont.appendChild(tarjeta(a)); });
+    cont.scrollLeft = x;
+    var pts = $("puntos"); pts.textContent = ""; (v.agentes || []).forEach(function () { pts.appendChild(el("i")); }); marcarPunto();
+    $("main").setAttribute("aria-busy", "false");
+  }
+  function marcarPunto() {
+    var cont = $("los4"), pts = $("puntos").children; if (!pts.length) return;
+    var i = Math.round(cont.scrollLeft / Math.max(1, cont.scrollWidth / pts.length));
+    for (var k = 0; k < pts.length; k++) pts[k].className = k === i ? "on" : "";
+  }
+  $("los4").addEventListener("scroll", marcarPunto, { passive: true });
+
+  /* Un solo reloj: pide la vista cada 3 s con la página a la vista; se calla escondida. */
+  function cargar() {
+    clearTimeout(RELOJ);
+    pedir({ op: "ver" }).then(function (r) {
+      if (!r || !r.ok) mostrarNota((r && r.error) || "No se pudo leer a Los 4.", true);
+      else { VISTA = r.vista; pintar(); }
+      if (!document.hidden) RELOJ = setTimeout(cargar, 3000);
+    });
+  }
+  $("b-recargar").onclick = cargar;
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) cargar(); else clearTimeout(RELOJ); });
+  cargar();
+})();
+</script>
+<!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
+<script src="../js/sa-nav.js?v=2026-12-13-esfera"></script>
+<script>SANav.pagina();</script>
+</body>
+</html>

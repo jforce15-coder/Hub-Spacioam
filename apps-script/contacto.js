@@ -366,6 +366,8 @@ function personalEntrante_(wa, nombre, texto, ts, media, msgId, rel) {
     'No inventes datos ni tomes decisiones por ' + de + ': si preguntan algo que no sabes o que debe decidir ' + de + ', di que se lo consultas y márcalo en para_juan. ' +
     'Cuando tengas todo lo que pide el objetivo (o la persona no puede/no quiere dar más), agradece, despídete en una línea y marca completo. ' +
     'Responde SOLO JSON: {"respuesta":"mensaje para ' + quien + ' (vacío si no hace falta responder)","para_juan":"pregunta o dato urgente para ' + de + ' (vacío si nada)","completo":true|false,"resumen":"si completo: resumen ordenado para ' + de + ' con todo lo reunido (fechas, horas, números, detalles), en viñetas «· »; si hay CONTEXTO de otras personas, intégralo y señala diferencias o datos que se contradicen"}';
+  var estB = ''; try { estB = estiloHablaBloque_(contactoFicha_(wa)); } catch (e) {}   // la familia con su Estilo de habla (estilohabla.js)
+  if (estB) sys += '\n\n' + estB + ' Así escribes «respuesta»; «para_juan» y «resumen» siguen en español para ' + de + '.';
   var usr = 'OBJETIVO DEL ENCARGO: ' + rel.objetivo + (r2.proy ? '\n\n' + proyContexto_(r2.proy, wa) + '\n(Usa el contexto del proyecto para no repetir lo que ya se sabe, completar lo que falta y contrastar.)' : r2.ctx ? '\n\nCONTEXTO (lo que ya se habló con otras personas sobre este tema; úsalo para no volver a preguntar lo que ya se sabe, para contrastar y para completar):\n' + r2.ctx : '') + '\n\nCONVERSACIÓN HASTA AHORA:\n' + hist;
   var out = {};
   try { var raw = String(claude_(CFG.MODELO_REDACTOR, 900, sys, usr, 0.4) || ''); out = JSON.parse(raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1)); } catch (e) { out = {}; }

@@ -45,6 +45,8 @@ const CASOS = [
   ['huesped_espera', { propiedad: 'Ignacio 904', escalado: false }, ['Ignacio 904', 'en rojo']],
   ['promesa_vencida', { n: 1, que: 'mandarle las toallas extra' }, ['toallas']],
   ['promesa_vencida', { n: 3, que: 'confirmar la factura' }, ['3', 'factura']],
+  ['promesa_sube', { huesped: '{nombre}', propiedad: 'Z10 - Prueba - 101', pregunta: '¿Puedo usar la piscina?', que: 'confirmar la piscina', propuesta: true }, ['{nombre}', 'nadie lo ha hecho', 'piscina', 'tu sí']],
+  ['promesa_sube', { huesped: '{nombre}', pregunta: '¿Hay cuna?', que: 'confirmar la cuna', propuesta: false }, ['nadie lo ha hecho', 'cuna', 'dato']],
   ['vigilancia_paso', { resumen: 'el precio del vuelo a Madrid', avisar: 'Ya puedes comprarlo', detalle: 'Bajó a 640 USD (antes 720 USD).' }, ['vuelo a Madrid', 'comprarlo', '640']],
   ['vigilancia_error', { resumen: 'la página de la embajada', error: 'la página respondió 503' }, ['embajada', '503']],
   ['vigilancia_vencio', { resumen: 'la página de la embajada' }, ['embajada', 'no cambió']],

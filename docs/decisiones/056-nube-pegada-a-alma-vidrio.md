@@ -1,4 +1,4 @@
-# 045 · La nube «Escucha lo que pienso» va pegada a Alma y es de vidrio líquido
+# 056 · La nube «Escucha lo que pienso» va pegada a Alma y es de vidrio líquido
 **Estado:** vigente
 **Fecha:** 12-dic-2026 · **Quién decidió:** Juan (pedido pc1797112243571, #1606); el diseño, Claude (técnica)
 

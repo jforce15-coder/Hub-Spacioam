@@ -301,6 +301,12 @@ function pendResponder_(ses, b) {
     /* Una pregunta de la vara («cerrada»: ¿A o B?): la respuesta vuelve a quien preguntó, sin un turno de Alma (vara.js).
        Decisión 020 (docs/decisiones/020-la-vara-con-puntaje.md) */
     if (x.origen === 'vara') return varaRespondida_(ses, x, texto, b.accion);
+    /* Una promesa vencida o el aviso de una amenidad cerrada: «Sí, mándalo» manda el texto; otra cosa es el dato que faltaba
+       (promesadueno.js, amenidades.js). Decisión 050 (docs/decisiones/050-promesas-con-dueno.md) */
+    if ((x.origen === 'promesa' || x.origen === 'amenidad') && typeof promTarjetaRespondida_ === 'function') {
+      var rPm = (typeof amenTarjetaRespondida_ === 'function' ? amenTarjetaRespondida_(ses, adm, x, texto) : null) || promTarjetaRespondida_(ses, adm, x, texto);
+      if (rPm) return rPm;
+    }
     /* Un borrador para Claude sin enviar (chat.js): «Mándalo», «Agregar algo» o «No lo envíes» desde la tarjeta. */
     if (x.origen === 'claude_borrador') {
       var rb = chatBorradorTurno_(adm, null, texto, canal, { desdeTarjeta: true });

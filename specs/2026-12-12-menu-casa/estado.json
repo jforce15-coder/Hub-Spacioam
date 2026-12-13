@@ -1,0 +1,15 @@
+{
+  "kit": "arreglar",
+  "nombre": "menu-casa",
+  "abierto": "2026-12-12",
+  "fase": "cierre",
+  "hechas": {
+    "recibir": "2026-12-12",
+    "causa": "2026-12-12",
+    "construir": "2026-12-12",
+    "verificar": "2026-12-12"
+  },
+  "veredicto": "verificado",
+  "prs": [],
+  "registro": null
+}

@@ -1,7 +1,9 @@
 /* Versión nueva sin cerrar la app (js/sa-nav.js · SAVersion, 4-dic-2026): Juan veía una versión vieja de Pendientes, los
    avisos y Pruebas porque la app deja la página abierta días. Con dobles del navegador: al volver a la página recarga si el
    servidor tiene otra (otro ?v= u otro código dentro de la página; el tamaño no cuenta: Cloudflare le suma bytes), nunca en una llamada, con la voz, con audio o con un borrador; sin
-   bucles; y tirar hacia abajo (sa-tirar.js) también lo revisa.   node .github/version-nueva.js */
+   bucles; y tirar hacia abajo (sa-tirar.js) también lo revisa. Vigía 13-dic-2026 (Juan: «ninguno lo veo aplicado»): al volver
+   tras 20 s, al volver de la memoria del navegador (pageshow) y, a la vista, cada 4 min; como mucho cada 3 min.
+   node .github/version-nueva.js */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const NAV = fs.readFileSync(path.join(__dirname, '..', 'js', 'sa-nav.js'), 'utf8');
 const i0 = NAV.indexOf('/* ── Versión nueva sin cerrar la app'); if (i0 < 0) { console.log('::error::falta SAVersion en js/sa-nav.js'); process.exit(1); }
@@ -27,10 +29,11 @@ function caja(o) {
   const win = {
     fetch: () => { st.pedidos++; return Promise.resolve({ ok: true, text: () => Promise.resolve(o.servidor || PAG('a')) }); },
     DOMParser: function () { this.parseFromString = t => { st.armados = (st.armados || 0) + 1; return docDe(t); }; }, sessionStorage: { getItem: k => st.ses[k] || null, setItem: (k, v) => { st.ses[k] = v; } }, SAOcupada: null, AlmaVozAqui: null,
-    SARecarga: { recargar: () => { st.recargas++; } }   // la única recarga (js/sa-sesion.js)
+    SARecarga: { recargar: () => { st.recargas++; } },   // la única recarga (js/sa-sesion.js)
+    addEventListener: (k, f) => { st.oyentes['w:' + k] = f; }
   };
   const ctx = { window: win, document: doc, location: { hostname: o.host || 'hub.spacioam.com', href: 'https://hub.spacioam.com/alma/inicio.html#x', reload: () => { st.recargas++; } },
-    Date: { now: () => st.ahora }, setTimeout: (f, ms) => { st.timers.push(f); return st.timers.length; }, clearTimeout: () => {}, sessionStorage: win.sessionStorage,
+    Date: { now: () => st.ahora }, setTimeout: (f, ms) => { st.timers.push(f); st.esperas = (st.esperas || []).concat(ms); return st.timers.length; }, clearTimeout: () => {}, sessionStorage: win.sessionStorage,
     TextEncoder, Promise, String, Array, console };
   vm.createContext(ctx); vm.runInContext(CODIGO, ctx);
   const volver = async (seg) => { doc.visibilityState = 'hidden'; st.oyentes.visibilitychange(); st.ahora += seg * 1000; doc.visibilityState = 'visible'; st.oyentes.visibilitychange(); await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r)); };
@@ -41,9 +44,11 @@ function caja(o) {
   let c = caja();
   await c.volver(120);
   ok(c.st.pedidos === 1 && c.st.recargas === 0, 'la misma versión: pregunta al servidor y no recarga (lo que agregó Cloudflare no cuenta)');
-  c = caja({ servidor: PAG('b') }); await c.volver(30);
-  ok(c.st.pedidos === 0, 'menos de 60 s fuera: ni pregunta');
-  await c.volver(90);
+  c = caja({ servidor: PAG('b') }); await c.volver(10);
+  ok(c.st.pedidos === 0, 'menos de 20 s fuera: ni pregunta');
+  c = caja({ servidor: PAG('b') }); await c.volver(25);
+  ok(c.st.recargas === 1, 'volver tras 25 s ya pregunta (antes hacían falta 60 s: el cambio publicado no llegaba)');
+  c = caja({ servidor: PAG('b') }); await c.volver(90);
   ok(c.st.recargas === 1, 'otra ?v= en el servidor: al volver a la página, recarga');
   c = caja({ servidor: PAG('a', 'pintarPendientes(); pintarPruebas()') }); await c.volver(90);
   ok(c.st.recargas === 1, 'mismo ?v= pero otro código dentro de la página: también recarga');
@@ -69,7 +74,19 @@ function caja(o) {
   const c2 = caja({ servidor: PAG('b') }); Object.assign(c2.st.ses, ses); await c2.volver(90);
   ok(c.st.recargas === 1 && c2.st.recargas === 0, 'si tras recargar sigue «distinta», no recarga otra vez (sin bucles)');
   c = caja(); await c.volver(90); await c.volver(90);
-  ok(c.st.pedidos === 1, 'pregunta como mucho cada 10 min al volver');
+  ok(c.st.pedidos === 1, 'pregunta como mucho cada 3 min al volver');
+  c = caja(); await c.volver(90); c.st.ahora += 200000; await c.volver(30);
+  ok(c.st.pedidos === 2, 'pasados 3 min, al volver pregunta otra vez');
+
+  /* Vigía (13-dic-2026): la página a la vista (el iPad en casa) también se entera, sin esconderse nunca */
+  c = caja({ servidor: PAG('b') });
+  ok((c.st.esperas || []).indexOf(240000) >= 0, 'a la vista arma un solo vigía de 4 min al cargar');
+  c.st.ahora += 250000; c.correrTimers(); await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r));
+  ok(c.st.pedidos === 1 && c.st.recargas === 1, 'el vigía pregunta sin que la página se esconda y recarga si hay versión nueva');
+  c = caja({ servidor: PAG('b') }); c.doc.visibilityState = 'hidden'; c.st.ahora += 250000; c.correrTimers(); await new Promise(r => setImmediate(r));
+  ok(c.st.pedidos === 0, 'escondida, el vigía no pregunta (ni se vuelve a armar)');
+  c = caja({ servidor: PAG('b') }); c.st.oyentes['w:pageshow']({ persisted: true }); await new Promise(r => setImmediate(r)); await new Promise(r => setImmediate(r));
+  ok(c.st.recargas === 1, 'al volver de la memoria del navegador (pageshow), pregunta y recarga');
   c = caja({ servidor: PAG('b') }); await c.win.SAVersion.revisar(true); await c.win.SAVersion.revisar(true);
   ok(c.st.recargas >= 1 && c.st.pedidos === 2, 'al tirar hacia abajo pregunta siempre');
 

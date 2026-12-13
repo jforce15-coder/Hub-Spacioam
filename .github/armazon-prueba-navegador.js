@@ -14,7 +14,7 @@
      5. pantalla completa cubre la pantalla y «Listo» vuelve; sin errores de consola;
      6. una pregunta del guion y la pestaña del banco que la muestra son UNA herramienta: tocar B la muestra en el prototipo;
         ninguna píldora ni herramienta queda cortada (envuelven);
-     7. en la vista REAL de la app (alma/inicio.html?prueba=…, con el Hub simulado) el prototipo mide lo mismo (Juan, 5-dic-2026:
+     7. en la vista REAL de la app (alma/prueba.html?id=…, la página directa de la prueba, con el Hub simulado) el prototipo mide lo mismo (Juan, 5-dic-2026:
         «no puedo tomar decisiones, a penas se mira la pantalla del mockup»); y una sola pantalla viva: con la prueba abierta lo
         de debajo (el inicio y Pendientes) no se pinta y su física se detiene; al salir vuelve (Juan, 5-dic-2026: «se cae cada
         vez que toco una opción»). Salvo la roca de verdad (Juan, 7-dic-2026: «Alma está como estática en esta pantalla»): se
@@ -256,7 +256,7 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
     ok(!p.errs.length, nom + ' · 5 · sin errores al grabar (' + p.errs.slice(0, 2).join(' · ') + ')');
     await p.close();
   }
-  /* 7 · La vista REAL de la app: alma/inicio.html?prueba=pr:p1 servida de este repo, con el Hub simulado (nada sale a internet) */
+  /* 7 · La vista REAL de la app: alma/prueba.html?id=pr:p1 (el enlace directo) servida de este repo, con el Hub simulado (nada sale a internet) */
   const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.otf': 'font/otf', '.woff2': 'font/woff2' };
   const srv = http.createServer((q, r) => { let f = path.join(RAIZ, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(RAIZ) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'Content-Type': TIPOS[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r); });
   await new Promise(l => srv.listen(0, '127.0.0.1', l)); const base = 'http://127.0.0.1:' + srv.address().port + '/';
@@ -283,7 +283,7 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
       return u.startsWith(base) ? route.continue() : route.abort();
     });
     const p = await ctx.newPage(); const errs = []; p.on('pageerror', e => { if (!/serviceWorker/.test(e.message)) errs.push(e.message); });
-    await p.goto(base + 'alma/inicio.html?prueba=pr:p1', { waitUntil: 'load' });
+    await p.goto(base + 'alma/prueba.html?id=pr:p1', { waitUntil: 'load' });
     let abrio = true; try { await p.waitForSelector('.sap .sap-esc iframe', { timeout: 25000 }); } catch (e) { abrio = false; }
     ok(abrio, nom + ' · 7 · el enlace de la prueba la abre en la app');
     if (abrio) {

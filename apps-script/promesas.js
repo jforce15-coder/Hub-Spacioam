@@ -15,7 +15,7 @@
    Por qué (Juan, 6-nov-2026: «se acumulan sin sentido»): del 26-oct al 4-nov, 95 de 147 vencieron sin marca porque el
    equipo contesta directo en Hospitable o WhatsApp y nada las cerraba.
    Hooks: log_ (texto), vozPostCall_ (llamadas), hubResponder_ / hubResponderWa_ (cumplir), procesarCola (repaso). */
-var PROM_CAB_ = ['id', 'creada', 'conv_id', 'huesped', 'propiedad', 'canal', 'que', 'vence', 'estado', 'origen', 'texto', 'avisos', 'cerrada_por', 'cerrada_ts', 'tipo', 'motivo', 'evidencia', 'revisada'];
+var PROM_CAB_ = ['id', 'creada', 'conv_id', 'huesped', 'propiedad', 'canal', 'que', 'vence', 'estado', 'origen', 'texto', 'avisos', 'cerrada_por', 'cerrada_ts', 'tipo', 'motivo', 'evidencia', 'revisada', 'dueno', 'escalada'];   // dueno y escalada: promesadueno.js (12-dic-2026)
 var PROM_RX_ = /(te (escrib|contact|llam|confirm|avis|envi|mand|respond|comparto|paso)|le (escrib|contact|llam|confirm|avis)|(el|nuestro|alguien del) equipo (te|le|lo|se|va)|lo (confirmo|reviso|consulto|verifico|reviso) con|lo (dejo|dejamos) anotado|te (lo )?(hago|haremos|hacemos) saber|te (escribimos|enviamos|confirmamos|avisamos|llamamos)|por (whatsapp|aquí mismo|este (chat|medio))[^.]{0,40}(te|le) |we('ll| will) (get back|contact|send|write|confirm|let you know)|someone (will|from our team)|our team will)/i;
 var PROM_NO_APLICA_ = 'ya no aplica';
 var PROM_REPASO_MIN_ = 30;   // cada conversación con promesas vivas se vuelve a mirar a lo mucho cada 30 min
@@ -137,8 +137,8 @@ function promCerrar_(sh, f, estado, motivo, evidencia, quien) {
   f.estado = estado; f.tipo = f.tipo || promTipo_(f.que); f.motivo = String(motivo || '').slice(0, 200); f.evidencia = String(evidencia || '').slice(0, 300); f.revisada = ts;
   if (cierra) { f.cerrada_por = String(quien || 'Alma (repaso)').slice(0, 80); f.cerrada_ts = ts; }
   sh.getRange(f.fila, PROM_CAB_.indexOf('estado') + 1).setValue(estado);
-  var i0 = PROM_CAB_.indexOf('cerrada_por');
-  sh.getRange(f.fila, i0 + 1, 1, PROM_CAB_.length - i0).setValues([[f.cerrada_por || '', f.cerrada_ts || '', f.tipo, f.motivo, f.evidencia, f.revisada]]);
+  var i0 = PROM_CAB_.indexOf('cerrada_por'), filaV = [f.cerrada_por || '', f.cerrada_ts || '', f.tipo, f.motivo, f.evidencia, f.revisada];
+  sh.getRange(f.fila, i0 + 1, 1, filaV.length).setValues([filaV]);   // de cerrada_por a revisada (dueno y escalada van aparte)
 }
 /* La bandeja (ALMA_INBOX) muestra la última promesa viva de la conversación o, si no queda ninguna, cómo cerró. */
 function promInboxSync_(convId, filas) {
@@ -181,25 +181,64 @@ function promRepetidaDe_(convId, tipo, que, filas, antesDe) {
   })[0] || null;
 }
 
+/* ═══ Dueño y plazo de cada promesa (Juan, 12-dic-2026; Decisión 050 (docs/decisiones/050-promesas-con-dueno.md)) ═══════════════════════════════════════════════════
+   Los pone el código, nunca el modelo: «en unos minutos» o «mañana» no cambian a quién le toca ni cuándo. Sin dueño no hay
+   promesa, y sin promesa la frase no sale (promesaAsegurar_). Lo que pasa cuando vence: promesadueno.js. */
+var PROMD_PLAZO_MIN_ = 30;           // minutos para cumplir una promesa (PROM_PLAZO_MIN en Propiedades del script)
+var PROMD_PLAZO_URGENTE_MIN_ = 15;   // si el huésped llega hoy o es una consulta para hoy o mañana (PROM_PLAZO_URGENTE_MIN)
+function promdNum_(k, def) { var x = null; try { x = PropertiesService.getScriptProperties().getProperty(k); } catch (e) {} var v = Number(x); return x === null || x === '' || isNaN(v) || v < 0 ? def : v; }
+function promdDia_(ms) { try { return Utilities.formatDate(new Date(ms), CFG.TZ || 'America/Guatemala', 'yyyy-MM-dd'); } catch (e) { return new Date(ms - 6 * 3600000).toISOString().slice(0, 10); } }   // Guatemala: UTC-6
+function promdDiaMas_(dia, n) { var t = Date.parse(String(dia) + 'T12:00:00Z'); return isNaN(t) ? '' : new Date(t + n * 86400000).toISOString().slice(0, 10); }
+/* ── 1. Dueño y plazo ── */
+/* La reserva sin ir a internet: lo que trae el contexto del mensaje o, si no, la bandeja. → { hoy, checkin, checkout, tipo } */
+function promReservaRapida_(convId, c, ahora) {
+  c = c || {}; convId = String(convId || '');
+  var ci = String(c.checkin || '').slice(0, 10), co = String(c.checkout || '').slice(0, 10), tipo = /^inq:/.test(convId) || c.consulta ? 'consulta' : '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(ci)) { ci = ''; try { var b = promInboxFechas_()[convId]; if (b) { ci = b.checkin || ''; co = co || b.checkout || ''; tipo = tipo || b.tipo || ''; } } catch (e) {} }
+  return { hoy: promdDia_(ahora || Date.now()), checkin: ci, checkout: co, tipo: tipo };
+}
+/* Minutos para cumplirla. Lo pone el código, nunca el modelo: «en unos minutos» o «mañana» no cambian a quién le toca. */
+function promPlazoMin_(res, ahora) {
+  res = res || {}; var hoy = res.hoy || promdDia_(ahora || Date.now());
+  var urg = promdNum_('PROM_PLAZO_URGENTE_MIN', PROMD_PLAZO_URGENTE_MIN_), normal = promdNum_('PROM_PLAZO_MIN', PROMD_PLAZO_MIN_);
+  if (res.checkin && res.checkin === hoy) return urg;                                                         // llega hoy
+  if (res.tipo === 'consulta' && res.checkin && res.checkin <= promdDiaMas_(hoy, 1)) return urg;               // consulta para hoy o mañana: una venta
+  return normal;
+}
+/* Quién responde por ella: quien está de turno (y puede ver esa conversación) o, si no hay nadie, el administrador
+   principal. '' si no hay a nadie: entonces no hay promesa. */
+function promDueno_(convId) {
+  try {
+    var t = (deTurno_() || []).filter(function (p) { return p && p.nombre && (typeof privadoPuedeVer_ !== 'function' || privadoPuedeVer_(p, convId)); })[0];
+    if (t) return String(t.nombre).trim().slice(0, 60);
+  } catch (e) { console.error('promDueno_ turno: ' + e); }
+  try { var j = chatPrincipal_(); if (j) return String(j.nombre || j.email || 'Juan').trim().slice(0, 60); } catch (e) {}
+  return '';
+}
 /* Registra la promesa (una por conversación y tema), la marca en el inbox y abre la decisión del equipo. */
 function promesaRegistrar_(c, texto, origen, pYa) {
   c = c || {}; var convId = String(c.resId || c.conv_id || ''); if (!convId || /^op:/.test(convId)) return null;
   if (promEsInterna_({ conv_id: convId, huesped: c.huesped, propiedad: c.propiedad })) return null;
   var p = pYa || promesaDetectar_(texto, c.texto || c.pregunta || ''); if (!p) return null;
+  /* Dueño y plazo los pone el código, no el modelo (promesadueno.js, Decisión 050): sin dueño no hay promesa y la frase no sale. */
+  var ahora = Date.now(), dueno = promDueno_(convId), plazoMin = promPlazoMin_(promReservaRapida_(convId, c, ahora), ahora);
+  if (!dueno) { console.error('promesaRegistrar_: sin dueño posible · ' + convId); return null; }
   var soltar = candadoTomar_(10000) || function () {};   // dentro de la cola el candado ya es de esta ejecución: no se toma ni se suelta aquí (candado.js)
   try {
-    var d = promFilas_(), ahora = Date.now(), tipo = promTipo_(p.que);
+    var d = promFilas_(), tipo = promTipo_(p.que);
     /* Ya hay una abierta en esta conversación de hace menos de 30 min: esa es la del equipo (cuenta una vez). */
     var reciente = d.filas.filter(function (f) { return f.conv_id === convId && f.estado === 'abierta' && ahora - promTs_(f.creada) < 30 * 60000; })[0];
     if (reciente) return { id: reciente.id, que: reciente.que, vence: reciente.vence, repetida: true };
     var ya = promRepetidaDe_(convId, tipo, p.que, d.filas, 0);
     if (ya) return { id: ya.id, que: ya.que, vence: ya.vence, repetida: true };
-    var vence = new Date(ahora + p.horas * 3600000).toISOString(), id = 'pr' + ahora + Math.floor(Math.random() * 1000);
-    d.sh.appendRow([id, new Date(ahora).toISOString(), convId, c.huesped || '', c.propiedad || '', p.canal, p.que, vence, 'abierta', origen || 'texto', String(texto).slice(0, 1500), 1, '', '', tipo, '', '', '']);
+    var vence = new Date(ahora + plazoMin * 60000).toISOString(), id = 'pr' + ahora + Math.floor(Math.random() * 1000);
+    var nueva = { id: id, creada: new Date(ahora).toISOString(), conv_id: convId, huesped: c.huesped || '', propiedad: c.propiedad || '', canal: p.canal, que: p.que, vence: vence,
+      estado: 'abierta', origen: origen || 'texto', texto: String(texto).slice(0, 1500), avisos: 1, tipo: tipo, dueno: dueno };
+    d.sh.appendRow(PROM_CAB_.map(function (k) { return nueva[k] === undefined ? '' : nueva[k]; }));
     try { inboxUpsert_(convId, { promesa: p.que, promesa_vence: vence, promesa_id: id, promesa_estado: 'abierta' }); } catch (e) {}
     try { decisionCrear_(Object.assign({}, c, { resId: convId }), 'promesa', p.que); } catch (e) { console.error('decisionCrear_ promesa: ' + e); }   // opciones A/B/C para el equipo (decisiones.js)
-    /* Sin aviso al crearla: el seguimiento queda en el Hub y, si vence, entra en el resumen periódico (promesasRevisar_). */
-    return { id: id, que: p.que, vence: vence };
+    /* Sin aviso al crearla: si vence sin respuesta, sube sola a Juan como urgencia con una respuesta propuesta (promesadueno.js). */
+    return { id: id, que: p.que, vence: vence, dueno: dueno };
   } finally { soltar(); }
 }
 
@@ -223,6 +262,12 @@ function promesaAsegurar_(c, texto) {
   if (!PROM_RX_.test(texto)) return { texto: texto, ok: true };
   var convId = String(c.resId || c.conv_id || '');
   if (convId && promEsInterna_({ conv_id: convId, huesped: c.huesped, propiedad: c.propiedad })) return { texto: texto, ok: true };
+  /* Ya subió a Juan una promesa de esta conversación y Alma va a tomar la gestión: no repite «te escribimos» (promesadueno.js).
+     Si sin esas frases no queda un mensaje, sale como estaba (mejor eso que el silencio) y la gestión contesta en minutos. */
+  if (convId && typeof promdYaSubida_ === 'function' && promdYaSubida_(convId)) {
+    var sinRep = promesaQuitar_(texto);
+    if (sinRep.replace(/\s+/g, ' ').trim().length >= 20) return { texto: sinRep, ok: true, sin_repetir: true };
+  }
   var det = promesaDetectarDetalle_(texto, c.texto || c.pregunta || '');
   if (det.no) return { texto: texto, ok: true };   // el modelo vio que no promete nada
   var p = det.p || { que: promFrase_(texto) || 'responderle lo que quedó pendiente', canal: 'plataforma', horas: 2 };
@@ -394,7 +439,7 @@ function promesasRepasar_(o) {
       if (!hilo && r.estado === 'vencida' && !res.checkout) r = null;   // sin hilo ni fechas no se decide que falló: se reintenta
       if (!r) return;
       if (r.estado !== f.estado || r.motivo !== f.motivo) promCerrar_(d.sh, f, r.estado, r.motivo, r.evidencia || '');
-      else { f.revisada = new Date().toISOString(); d.sh.getRange(f.fila, PROM_CAB_.length).setValue(f.revisada); }
+      else { f.revisada = new Date().toISOString(); d.sh.getRange(f.fila, PROM_CAB_.indexOf('revisada') + 1).setValue(f.revisada); }
       cuenta[r.estado] = (cuenta[r.estado] || 0) + 1;
     });
     promInboxSync_(c, d.filas);
@@ -406,6 +451,10 @@ function promesasRepasar_(o) {
    7:00 a 21:00 en Guatemala, UN resumen con las vencidas de verdad (ya repasadas). Nada de un aviso por promesa.
    La primera vez limpia el historial acumulado en tandas (PROM_LIMPIEZA_V1), sin esperar a nadie. */
 function promesasRevisar_() {
+  /* Lo nuevo (promesadueno.js): cada promesa con dueño que venció sube a Juan como urgencia, y si nadie responde Alma resuelve
+     con las reglas de la casa. Va antes de la espera de 10 min del repaso: un plazo de 15 min no puede esperar 10 más. */
+  if (typeof promesasEscalar_ === 'function') { try { promesasEscalar_(); } catch (e) { console.error('promesasEscalar_: ' + e); } }
+  if (typeof amenAvisosLlegada_ === 'function') { try { amenAvisosLlegada_(); } catch (e) { console.error('amenAvisosLlegada_: ' + e); } }   // una vez al día (amenidades.js)
   var c = CacheService.getScriptCache(); if (c.get('prom_rev')) return; c.put('prom_rev', '1', 600);
   var P = PropertiesService.getScriptProperties(), ahora = Date.now();
   /* Leer los hilos va a Hospitable: con el cupo de Google en pausa de fondo (cupo.js) se espera a la siguiente pasada. */
@@ -423,7 +472,7 @@ function promesasRevisar_() {
   var cada = Math.max(1, Number(P.getProperty('PROM_AVISO_HORAS') || 6)), ult = Number(P.getProperty('PROM_ULT_AVISO') || 0);
   var h = +Utilities.formatDate(new Date(ahora), CFG.TZ, 'H');   // la misma hora que «ahora» (la prueba fija el reloj; de noche fallaba)
   if (h < 7 || h >= 21 || ahora - ult < cada * 3600000) return;
-  var dV = promFilas_(), venc = (typeof vigFiltrar_ === 'function' ? vigFiltrar_('promesa', dV.filas, { sh: dV.sh, filas: dV.filas }) : dV.filas).filter(function (f) { return f.estado === 'vencida' && f.revisada; });   // vigencia.js
+  var dV = promFilas_(), venc = (typeof vigFiltrar_ === 'function' ? vigFiltrar_('promesa', dV.filas, { sh: dV.sh, filas: dV.filas }) : dV.filas).filter(function (f) { return f.estado === 'vencida' && f.revisada && !f.dueno; });   // vigencia.js · las que tienen dueño ya subieron una por una (promesadueno.js)
   if (!venc.length) return;
   P.setProperty('PROM_ULT_AVISO', String(ahora));
   var vencEq = venc.filter(function (f) { return !privadoEs_(f.conv_id); });   // lo privado no va en el resumen al equipo (privado.js); al principal le llega su aviso

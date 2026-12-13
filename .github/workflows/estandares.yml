@@ -1154,6 +1154,9 @@ jobs:
       - name: Los 4 Fantásticos, los agentes - encargo en JSON, cada herramienta por cuatroPaso_, tope exacto antes de llamar, lo de afuera son datos, mensajes solo por la guardia con Hora loca, solo el principal (dobles)
         # 12-dic-2026 (specs/2026-12-12-cuatro-fantasticos, T2 y T4; Juan eligió la A: los agentes corren dentro del Hub).
         run: node .github/cuatro-lanzar.js apps-script
+      - name: Los 4 Fantásticos en la barra de arriba - encendidos reemplazan la hora y el día, apagados puntitos en siesta, brillo C con el arcoíris cuando trabajan los 4, cada uno con su movimiento, sin relojes propios (DOM de juguete)
+        # 12-dic-2026 (specs/2026-12-12-cuatro-fantasticos, T3; banco pjmxkiic0g336): «la barra ya habíamos puesto que estuviera con colores y con glow, y no miro nada».
+        run: node .github/cuatro-barra.js
       - name: Sesiones de los 4 - pasos de una lista cerrada (el Hub nunca manda código), turno iPad antes que iPhone solo en un paso seguro, nada de la página en la bitácora ni en una pantalla privada, borrar solo con el sí de Juan (dobles)
         # 12-dic-2026 (specs/2026-12-12-sesiones-de-los-4; Juan: «adentro de Alma App tengamos las cuatro pestañas de navegación»).
         run: node .github/sesiones.js apps-script

@@ -131,7 +131,7 @@ function amenLlegadas_(desde, hasta) {
   var out = [];
   try {
     var sh = ssAlma_().getSheetByName('ALMA_INBOX'); if (!sh || sh.getLastRow() < 2) return out;
-    var i = function (k) { return INBOX_CAB_.indexOf(k); }, dia = function (x) { return x instanceof Date ? Utilities.formatDate(x, CFG.TZ, 'yyyy-MM-dd') : String(x || '').slice(0, 10); };
+    var i = function (k) { return INBOX_CAB_.indexOf(k); }, dia = inboxDia_;   // en la zona de la hoja (Código.js · inboxDia_)
     sh.getRange(2, 1, sh.getLastRow() - 1, INBOX_CAB_.length).getValues().forEach(function (v) {
       var conv = String(v[0] || ''), ci = dia(v[i('checkin')]);
       if (!conv || /^(wa|op|inq|mail|llamada|ig|fb):/.test(conv) || /consulta|inquiry/i.test(String(v[i('tipo')])) || !/^\d{4}-\d{2}-\d{2}$/.test(ci) || ci < desde || ci > hasta) return;

@@ -56,6 +56,7 @@ function caja(o) {
   vm.runInContext(CANDADO_ + fs.readFileSync(path.join(DIR, 'avisotexto.js'), 'utf8'), ctx);   // las notificaciones humanas (#509)
   vm.runInContext(fs.readFileSync(path.join(DIR, 'horaalma.js'), 'utf8'), ctx);   // la hora con su zona para el modelo
   vm.runInContext(fs.readFileSync(path.join(DIR, 'promesas.js'), 'utf8'), ctx);
+  vm.runInContext(/\nfunction inboxDia_\([^)]*\) \{[\s\S]*?\n\}/.exec(fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8'))[0], ctx);   // las fechas de la bandeja, en la zona de la hoja
   return { ctx, inbox, avisos, props, hoja: () => sh };
 }
 /* Una promesa guardada (como las que ya hay en la hoja). */

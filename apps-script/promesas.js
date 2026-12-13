@@ -375,7 +375,7 @@ function promReserva_(convId, ahora) {
 var PROM_INBOX_FECHAS_ = null;
 function promInboxFechas_() {
   if (PROM_INBOX_FECHAS_) return PROM_INBOX_FECHAS_;
-  var out = {}, dia = function (x) { return x instanceof Date ? Utilities.formatDate(x, CFG.TZ, 'yyyy-MM-dd') : String(x || '').slice(0, 10); };
+  var out = {}, dia = inboxDia_;   // en la zona de la hoja: con CFG.TZ salían un día antes (Código.js · inboxDia_)
   try {
     var sh = ssAlma_().getSheetByName('ALMA_INBOX');
     if (sh && sh.getLastRow() >= 2) {

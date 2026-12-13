@@ -168,7 +168,9 @@
     if (a.pausa) { var t = sinPunto(a.pausa.aviso); return ["toca", t ? "Te toca a ti: " + t : "Te toca a ti"]; }
     if (a.corriendo || a.estado === "trabajando") return ["trabaja", "Ahora: " + (sinPunto(a.paso) || "trabajando")];
     var ult = Math.max(filas.length ? filas[0].ts : 0, (a.ultimo && Number(a.ultimo.ts)) || 0);
-    return ["libre", ult ? "Libre · último paso a las " + SAHora.texto(ult) : "Libre · todavía sin pasos"];
+    /* Un paso hace menos de 3 min: sigue trabajando paso a paso (Juan, 13-dic-2026: «¿qué espera de mí el navegador?»). */
+    if (ult && Date.now() - ult >= 0 && Date.now() - ult < 180000) return ["trabaja", "Trabajando paso a paso · no necesita nada de ti · último paso a las " + SAHora.texto(ult)];
+    return ["libre", ult ? "Libre · no necesita nada de ti · último paso a las " + SAHora.texto(ult) : "Libre · todavía sin pasos"];
   }
   /* El estado que se ve, el mismo de la app (SesionesReglas.estado): Te toca a ti, ¿Borro?, trabajando, listo. */
   function estadoDe(a) {

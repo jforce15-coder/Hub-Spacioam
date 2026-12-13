@@ -121,6 +121,7 @@ function cuatroLEncargo_(rol, a, ped, o) {
   if ((rol === 'coordinador' || rol === 'revisor') && o.resultados && o.resultados.length)
     ctx.resultados_del_equipo = o.resultados.map(function (x) { return { rol: x.rol, encargo: x.objetivo, como: x.tipo, entrego: cuatroLDatos_(x.texto, CUATRO_L_RES_MAX_) }; });
   if (rol === 'coordinador') { ctx.puedes_repartir_a = (ped && ped.roles) || ['buscador', 'navegador', 'revisor']; ctx.mensajes = o.mensajes || ''; }
+  if (o.contexto) ctx.contexto_de_juan = { de: 'Juan (el dueño), por una sesión de Claude con la llave del robot', como_usarlo: CUATRO_L_CTX_USO_, texto: o.contexto };
   return { rol: r.nombre + ' de Los 4 Fantásticos de Spacio AM, detrás de Alma', tarea: a.objetivo, contexto: ctx, pasos: CUATRO_L_PASOS_[rol] || [], restricciones: CUATRO_L_REGLAS_,
     formato_de_respuesta: 'Solo herramientas, una o dos por vuelta, cada una con paso, porque y progreso. Tu turno termina cuando entregas, duermes o te trabas.' };
 }
@@ -206,6 +207,49 @@ function cuatroLTrabajoGuardar_(t) {
   cuatroProps_().setProperty(CUATRO_L_PROP_, j);
 }
 
+/* ── El contexto privado de un pedido (13-dic-2026): lo que una sesión de Claude le da a Los 4 con la llave del robot
+   (cuatro_contexto { pedido, texto }), p. ej. la lista de fotos que solo vive en una nota privada de la sesión. Se guarda
+   en una propiedad del script (CUATRO_CTX_<pedido>; el índice en CUATRO_CTX), NUNCA en el repo, que es público. Entra al
+   encargo de todos los agentes de ese pedido como contexto_de_juan: no va entre <datos_web> porque no lo escribió un
+   tercero (llega del dueño con la llave), pero las restricciones del encargo siguen mandando y pasa por cuatroSecreto_
+   (sin contraseñas, códigos ni tarjetas). Al cerrarse el pedido se borra (cuatroLLimpiar_). Check: .github/cuatro-lanzar.js. ── */
+var CUATRO_L_CTX_PROP_ = 'CUATRO_CTX', CUATRO_L_CTX_MIN_ = 20, CUATRO_L_CTX_MAX_ = 6000, CUATRO_L_CTX_BYTES_ = 8500;
+var CUATRO_L_CTX_USO_ = 'Información de confianza que Juan dejó para este pedido: úsala antes de buscar afuera (no la busques en la web). Tus restricciones siguen mandando.';
+function cuatroLContextoIndice_() { var L = []; try { L = JSON.parse(cuatroProps_().getProperty(CUATRO_L_CTX_PROP_) || '[]'); } catch (e) {} return Array.isArray(L) ? L : []; }
+function cuatroLContexto_(pedidoId) {
+  if (!pedidoId) return '';
+  var v = null; try { v = JSON.parse(cuatroProps_().getProperty(CUATRO_L_CTX_PROP_ + '_' + pedidoId) || 'null'); } catch (e) {}
+  return v && typeof v.texto === 'string' ? v.texto : '';
+}
+/* El robot: { pedido, texto } lo guarda (reemplaza el anterior); { pedido, borrar: true } lo quita. Solo un pedido en curso
+   (también el que espera en la cola). */
+function cuatroLContextoPoner_(b) {
+  b = b || {};
+  var id = String(b.pedido || '').trim();
+  if (!id) return { ok: false, error: 'Falta pedido: el id del pedido (cuatro_estado › pedidos).' };
+  var v = cuatroCon_(CUATRO_PROP_, function (e) { var p = cuatroPedido_(e, id); return { ok: true, p: p ? { estado: p.estado, objetivo: p.objetivo } : null }; });
+  if (!v.p) return { ok: false, error: 'No hay un pedido ' + id + ' (mira cuatro_estado › pedidos).' };
+  var p = cuatroProps_(), clave = CUATRO_L_CTX_PROP_ + '_' + id, L = cuatroLContextoIndice_();
+  if (b.borrar === true) {
+    p.deleteProperty(clave); p.setProperty(CUATRO_L_CTX_PROP_, JSON.stringify(L.filter(function (x) { return x !== id; })));
+    return { ok: true, pedido: id, que: 'Quité el contexto del pedido.' };
+  }
+  if (v.p.estado !== 'en_curso') return { ok: false, error: 'El pedido ya se cerró (' + v.p.estado + '): el contexto solo sirve a un pedido en curso.' };
+  var t = String(b.texto == null ? '' : b.texto).replace(/<\s*\/?\s*datos_web\s*>/gi, ' ').replace(/\r/g, '').replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
+  if (t.length < CUATRO_L_CTX_MIN_) return { ok: false, error: 'Falta texto: el contexto para el pedido (mínimo ' + CUATRO_L_CTX_MIN_ + ' letras).' };
+  if (t.length > CUATRO_L_CTX_MAX_ || encodeURIComponent(t).replace(/%[0-9A-F]{2}/gi, 'x').length > CUATRO_L_CTX_BYTES_) return { ok: false, error: 'El contexto es muy largo (máximo ' + CUATRO_L_CTX_MAX_ + ' letras): resúmelo.' };
+  var s = cuatroSecreto_(t); if (s) return { ok: false, error: s };
+  p.setProperty(clave, JSON.stringify({ texto: t, ts: Date.now() }));
+  if (L.indexOf(id) < 0) { L.push(id); p.setProperty(CUATRO_L_CTX_PROP_, JSON.stringify(L.slice(-20))); }
+  return { ok: true, pedido: id, letras: t.length, que: 'Listo: los agentes de este pedido lo leen en su próximo turno (contexto_de_juan).' };
+}
+/* Al cerrarse un pedido, su contexto se borra. vivos: { id: 1 } de los pedidos en curso. */
+function cuatroLContextoLimpiar_(vivos) {
+  var L = cuatroLContextoIndice_(); if (!L.length) return;
+  var p = cuatroProps_(), quedan = L.filter(function (id) { if (vivos[id]) return true; try { p.deleteProperty(CUATRO_L_CTX_PROP_ + '_' + id); } catch (e) {} return false; });
+  if (quedan.length !== L.length) p.setProperty(CUATRO_L_CTX_PROP_, JSON.stringify(quedan));
+}
+
 /* ── El disparador: uno solo, de un solo uso ── */
 function cuatroTicProgramar_(ms) {
   try {
@@ -270,6 +314,7 @@ function cuatroLLimpiar_(e) {
   ['res', 'nec'].forEach(function (k) { Object.keys(t[k]).forEach(function (id) { if (!vivos[id]) delete t[k][id]; }); });
   Object.keys(t.desp).forEach(function (r) { if (!e.agentes[r] || e.agentes[r].estado !== 'trabajando') delete t.desp[r]; });
   cuatroLTrabajoGuardar_(t);
+  cuatroLContextoLimpiar_(vivos);
 }
 /* El Navegador que duerme esperando el Safari: si la tarea terminó (o el Departamento no responde), despierta con lo que
    llegó (datos). Sin IA: solo task_get. */
@@ -296,7 +341,7 @@ function cuatroLTurno_(adm, rol) {
   if (!arr.ok) return { que: 'no trabajaba' };
   var t = cuatroLTrabajo_(), desp = t.desp[rol] || null;
   if (desp) { delete t.desp[rol]; cuatroLTrabajoGuardar_(t); }
-  var encargo = cuatroLEncargo_(rol, arr.a, arr.ped, { despertar: desp, resultados: arr.ped ? t.res[arr.ped.id] || [] : [], queda_usd: arr.queda, fecha: arr.fecha, mensajes: arr.mensajes });
+  var encargo = cuatroLEncargo_(rol, arr.a, arr.ped, { despertar: desp, resultados: arr.ped ? t.res[arr.ped.id] || [] : [], queda_usd: arr.queda, fecha: arr.fecha, mensajes: arr.mensajes, contexto: arr.ped ? cuatroLContexto_(arr.ped.id) : '' });
   var base = []; if (rol === 'navegador') { try { base = agHerramientas_(); } catch (e) {} }
   var tools = cuatroLHerramientas_(rol, arr.ped, base), system = cuatroLSistema_(rol), modelo = cuatroModelo_(rol);
   var msgs = [{ role: 'user', content: JSON.stringify(encargo) }];

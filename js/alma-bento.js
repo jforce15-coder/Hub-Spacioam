@@ -111,7 +111,8 @@
   }
 
   /* ── Las piezas de un tema (los cuadros de la tarjeta) ── */
-  var PESO = { mensaje: 4, lista: 4, foco: 4, linea: 4, animo: 3, termometro: 3, mapa: 3, galeria: 3, barras: 3, semana: 2, cifras: 2, resumen: 2, dato: 2, numero: 2 };
+  /* burbujas y sugerencias: la charla y las Sugerencias de Alma, piezas grandes. Decisión 055 (docs/decisiones/055-pantalla-editorial-llamada.md). */
+  var PESO = { mensaje: 4, lista: 4, foco: 4, linea: 4, animo: 3, termometro: 3, mapa: 3, galeria: 3, barras: 3, semana: 2, cifras: 2, resumen: 2, dato: 2, numero: 2, burbujas: 4, sugerencias: 4 };
   function piezasTema(t, r) {
     var cs = (t.cuadros || []).filter(function (c) { return c && c.tipo; }).slice().sort(function (a, b) { return (a.prioridad || 9) - (b.prioridad || 9); });
     var foto = cs.filter(function (c) { return c.tipo === "foto" && (c.fondo || c.avatar || c.iniciales); })[0], gal = cs.filter(function (c) { return c.tipo === "galeria" && (c.fotos || []).length; })[0];

@@ -1093,10 +1093,10 @@
   #sa-nav-root .san-ov.ending .tvb { opacity: .25; }
   .tvb.sale { opacity: 0; pointer-events: none; }
   .tvb-cab { padding: 0 4px 14px; color: #fff; text-shadow: 0 1px 8px rgba(40,30,25,.22); }
-  .tvb-eti { display: block; font: 600 10px Montserrat, system-ui, sans-serif; letter-spacing: .26em; text-transform: uppercase; }
+  .tvb-eti { display: block; font: 600 11px Montserrat, system-ui, sans-serif; letter-spacing: .26em; text-transform: uppercase; }
   .tvb-eti i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #E9826A; margin-right: 7px; vertical-align: 1px; }
-  .tvb-tit { display: block; margin-top: 10px; font: 400 clamp(25px, 7.4vw, 30px)/1.05 Valky, "Cormorant Garamond", Georgia, serif; overflow-wrap: anywhere; }
-  .tvb-sub { display: block; margin-top: 4px; font-size: 13px; opacity: .92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tvb-tit { display: block; margin-top: 10px; font: 400 clamp(32px, 9.4vw, 40px)/1.02 Valky, "Cormorant Garamond", Georgia, serif; overflow-wrap: anywhere; }
+  .tvb-sub { display: block; margin-top: 4px; font-size: 15px; opacity: .92; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tvb-g { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: minmax(var(--r), auto); gap: var(--g); }
   /* Bento real en el teléfono: 2 columnas; la celda del GIF (.tvb-gif) siempre en 1 columna y 2 filas, y solo mientras se ve */
   .tvb-gif { display: none; position: relative; min-width: 0; grid-column: span 1; grid-row: span 2; }
@@ -1106,16 +1106,16 @@
     .tvb-g.dos > [data-col="2"] { grid-column: 1 / -1 !important; }
     .tvb-gif.on { display: block; }
   }
-  .tvb-t { position: relative; min-width: 0; overflow: hidden; box-sizing: border-box; padding: 10px 12px; border-radius: 20px; background: rgba(255,255,255,.94);
+  .tvb-t { position: relative; min-width: 0; overflow: hidden; box-sizing: border-box; padding: 12px 14px; border-radius: 22px; background: rgba(255,255,255,.94);
     box-shadow: 0 18px 40px -26px rgba(40,30,25,.5); }
   .tvb-hero { display: grid; gap: var(--g); min-width: 0; }
   .tvb-pila { display: flex; flex-direction: column; gap: var(--g); min-width: 0; }
   .tvb-pila > .tvb-t { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: center; padding: 8px 12px; }
   .tvb-pila.tres .tvb-d { display: none; }   /* tres datos apilados: sin la línea chica, para que quepan junto a la foto */
-  .tvb-k { display: block; font-size: 9.5px; letter-spacing: .14em; text-transform: uppercase; color: #6F6867; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tvb-v { display: block; margin-top: 3px; font: 400 clamp(19px, 5.6vw, 23px)/1.05 Valky, "Cormorant Garamond", Georgia, serif; color: #3E3F3F; overflow-wrap: anywhere; }
-  .tvb-d { display: block; margin-top: 3px; font-size: 11px; color: #6F6867; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tvb-p { margin: 4px 0 0; font-size: 12.5px; line-height: 1.45; }
+  .tvb-k { display: block; font-size: 10.5px; letter-spacing: .14em; text-transform: uppercase; color: #6F6867; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tvb-v { display: block; margin-top: 3px; font: 400 clamp(24px, 7vw, 30px)/1.05 Valky, "Cormorant Garamond", Georgia, serif; color: #3E3F3F; overflow-wrap: anywhere; }
+  .tvb-d { display: block; margin-top: 3px; font-size: 12.5px; color: #6F6867; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .tvb-p { margin: 4px 0 0; font-size: 16px; line-height: 1.45; }
   .tvb-chip { display: inline-block; font: 600 10px Montserrat, system-ui, sans-serif; padding: 4px 9px; border-radius: 999px; background: #F5E6BF; color: #6F5210; white-space: nowrap; }
   .tvb-chip[data-tono="info"] { background: rgba(232,237,243,.96); color: #3B6691; }
   .tvb-chip[data-tono="alerta"] { background: #F2DAD5; color: #9E3326; }
@@ -1130,7 +1130,36 @@
   .tvb-av img { width: 100%; height: 100%; object-fit: cover; }
   .tvb-msg { cursor: pointer; display: flex; flex-direction: column; gap: 6px; }
   .tvb-msg .tvb-chip { align-self: flex-start; }
-  .tvb-msg q { quotes: none; font-size: 13px; line-height: 1.45; }
+  .tvb-msg q { quotes: none; font-size: 16px; line-height: 1.45; }
+  /* Pantalla editorial (Juan, 12-dic-2026; Decisión 055): la portada en vez de un GIF grande, la charla en burbujas y las
+     Sugerencias de Alma cuando no hay tema claro. Sin backdrop-filter nuevo (Liviano, Hub #1367). */
+  .tvb-portada { position: absolute; left: 16px; right: 16px; bottom: 16px; font: 400 clamp(30px, 9vw, 44px)/1 Valky, "Cormorant Garamond", Georgia, serif; color: #fff; letter-spacing: -.01em; text-shadow: 0 2px 16px rgba(110,70,55,.35); overflow-wrap: anywhere; }
+  .tvb-t.tvb-burbujas { display: flex; flex-direction: column; gap: 8px; background: transparent; box-shadow: none; padding: 2px 0; overflow: visible; }
+  .tvb-burbujas > .tvb-k { color: #fff; text-shadow: 0 1px 8px rgba(40,30,25,.3); margin: 0 4px 2px; }
+  .tvb-bu { max-width: 86%; box-sizing: border-box; padding: 10px 14px; border-radius: 22px; font: 500 16px/1.4 Montserrat, system-ui, sans-serif; box-shadow: 0 14px 30px -22px rgba(40,30,25,.55); overflow-wrap: anywhere; }
+  .tvb-bu small { display: block; font: 600 10px Montserrat, system-ui, sans-serif; letter-spacing: .12em; text-transform: uppercase; opacity: .7; margin-bottom: 3px; }
+  .tvb-bu.de-yo, .tvb-bu.de-equipo, .tvb-bu.de-auto { align-self: flex-end; background: #E9826A; color: #fff; border-bottom-right-radius: 8px; }
+  .tvb-bu.de-alma, .tvb-bu.de-huesped { align-self: flex-start; background: rgba(255,255,255,.96); color: #3E3F3F; border-bottom-left-radius: 8px; }
+  .tvb-bu.de-alma { font: 400 20px/1.3 Valky, "Cormorant Garamond", Georgia, serif; }
+  .tvb-t.tvb-sugerencias { background: transparent; box-shadow: none; padding: 0; overflow: visible; }
+  .tvb-sugerencias > .tvb-k { color: #fff; text-shadow: 0 1px 8px rgba(40,30,25,.3); margin: 0 4px 8px; font-size: 11px; }
+  .tvb-sg { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .tvb-sg button { appearance: none; -webkit-appearance: none; border: 0; text-align: left; min-height: 96px; padding: 14px; border-radius: 22px; background: rgba(255,255,255,.94); color: #3E3F3F; box-shadow: 0 18px 40px -26px rgba(40,30,25,.5); cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; -webkit-tap-highlight-color: transparent; transition: transform .2s cubic-bezier(.22,.61,.36,1); }
+  .tvb-sg button:active { transform: scale(.97); }
+  .tvb-sg button:focus-visible { outline: 2px solid #E9826A; outline-offset: 2px; }
+  .tvb-sg b { font: 400 21px/1.1 Valky, "Cormorant Garamond", Georgia, serif; }
+  .tvb-sg small { font: 500 12px Montserrat, system-ui, sans-serif; color: #6F6867; }
+  .tvb-sg i { width: 28px; height: 28px; border-radius: 50%; background: #FDEFEB; color: #B54D36; display: grid; place-items: center; font: 600 13px Montserrat, system-ui, sans-serif; font-style: normal; }
+  .tvb-sg button[aria-pressed="true"] { box-shadow: 0 0 0 3px rgba(233,130,106,.6); }
+  @media (prefers-reduced-motion: reduce) { .tvb-sg button { transition: none; } }
+  .tvb-conversacion { display: flex; flex-direction: column; gap: 6px; min-height: 0; cursor: default; }   /* Mensajes del huésped (#1639) */
+  .tvb-hilo { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; touch-action: pan-y; display: flex; flex-direction: column; gap: 6px; padding: 2px 2px 4px; }
+  .tvb-bur { max-width: 82%; padding: 7px 10px; border-radius: 14px; font-size: 13px; line-height: 1.4; overflow-wrap: anywhere; }
+  .tvb-bur small { display: block; margin-top: 2px; font-size: 10px; opacity: .6; }
+  .tvb-bur.ella { align-self: flex-start; background: #F4EFE8; border-bottom-left-radius: 4px; }
+  .tvb-bur.nos { align-self: flex-end; background: rgba(233,130,106,.16); border-bottom-right-radius: 4px; }
+  .tvb-bur.auto { align-self: flex-end; background: rgba(62,63,63,.06); opacity: .8; font-style: italic; }
+  .tvb-vacio { margin: auto; font-size: 12px; opacity: .6; }
   .tvb-ir { align-self: flex-end; margin-top: auto; font: 600 11px Montserrat, system-ui, sans-serif; color: #B54D36; }
   /* El mapa en estilo clay (Juan, 7-dic-2026): la ciudad de un solo color, mate; sin red, las calles en la base honda. */
   .tvb-mapa { padding: 0; background: linear-gradient(90deg, transparent 47%, var(--mapa-calle) 47%, var(--mapa-calle) 53%, transparent 53%), linear-gradient(0deg, transparent 60%, var(--mapa-calle) 60%, var(--mapa-calle) 64%, transparent 64%),
@@ -1145,14 +1174,14 @@
   .tvb-semana .tv-dias { margin-top: 7px; }
   .tvb-semana .tv-dia { font-size: 11.5px; padding: 5px 0 6px; }
   .tvb-l { list-style: none; margin: 7px 0 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
-  .tvb-l li { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 12.5px; line-height: 1.3; }
+  .tvb-l li { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; line-height: 1.3; }
   .tvb-l li > b { flex: none; font: 600 9.5px Montserrat, system-ui, sans-serif; padding: 3px 8px; border-radius: 999px; background: #ECEAE7; color: #3E3F3F; }
   .tvb-l li[data-tono="info"] > b { background: rgba(232,237,243,.96); color: #3B6691; }
   .tvb-l li[data-tono="aviso"] > b { background: #F5E6BF; color: #6F5210; }
   .tvb-l li[data-tono="alerta"] > b { background: #F2DAD5; color: #9E3326; }
   .tvb-l li > .tvb-tx { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tvb-l li > small { flex: none; font-size: 10.5px; color: #6F6867; white-space: nowrap; }
-  .tvb-l li.mas { color: #6F6867; font-size: 11.5px; }
+  .tvb-l li > small { flex: none; font-size: 12px; color: #6F6867; white-space: nowrap; }
+  .tvb-l li.mas { color: #6F6867; font-size: 13px; }
   .tvb-cara { flex: none; width: 24px; height: 24px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: linear-gradient(135deg, #C9B8A8, #8F7F74);
     color: #fff; font: 600 9px Montserrat, system-ui, sans-serif; }
   .tvb-cara img { width: 100%; height: 100%; object-fit: cover; }
@@ -1176,9 +1205,10 @@
   .bv-capa.sale .bv-c { opacity: 0; filter: none; transition: opacity .25s ease; }
   .bv-c > .tvb-t, .bv-c > section { flex: 1; min-height: 0; border-radius: 22px; padding: 16px 18px; background: rgba(255,253,251,.94); box-shadow: 0 22px 46px -30px rgba(40,30,25,.55); overflow: hidden; }
   .bv-c > .tvb-foto, .bv-c > .tvb-mapa, .bv-c > .tvb-galeria { padding: 0; }
-  .bv .tvb-k { font-size: 10px; letter-spacing: .2em; }
-  .bv .tvb-v { font-size: 30px; }
-  .bv .tvb-p, .bv .tvb-msg q, .bv .tvb-l li { font-size: 13.5px; }
+  .bv .tvb-k { font-size: 11px; letter-spacing: .2em; }
+  .bv .tvb-v { font-size: 38px; }
+  .bv .tvb-p, .bv .tvb-msg q, .bv .tvb-l li, .bv .tvb-bur { font-size: 17px; }
+  .bv .tvb-bu { font-size: 17px; } .bv .tvb-bu.de-alma { font-size: 22px; } .bv .tvb-sg b { font-size: 23px; }
   .bv .tvb-galeria { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; }
   .bv .tvb-galeria img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .bv .tvb-av { width: 64px; height: 64px; left: 18px; bottom: 18px; border-width: 3px; font-size: 20px; }
@@ -2295,9 +2325,9 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-prueba.js?v=2026-12-12-armazon-microfono"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-loops.js?v=2026-12-11-loops"></script>
-<script src="../js/alma-bento.js?v=2026-12-11-loops"></script>
+<script src="../js/alma-bento.js?v=2026-12-13-editorial"></script>
 <script src="../js/alma-tablero.js?v=2026-12-13-estudio"></script>
-<script src="../js/alma-tudia.js?v=2026-12-12-mapaclay"></script>
+<script src="../js/alma-tudia.js?v=2026-12-13-editorial"></script>
 <script src="../js/alma-escritorio.js?v=2026-12-12-dock-bajo-barra"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>
 <script src="../js/alma-equipo.js?v=2026-12-12-gestos"></script>
@@ -3844,6 +3874,8 @@ window.SAPulso = {
     if (VZ.ses && VZ.ses.sendText) { try { VZ.ses.sendText(t); return true; } catch (e) {} }
     return false;
   }
+  /* Las Sugerencias de Alma del reposo dicen su frase en la llamada abierta (Juan, 12-dic-2026; Decisión 055). */
+  window.addEventListener("sa-alma-decir", function (e) { var t = e && e.detail && e.detail.texto; if (t) vozTexto(String(t).slice(0, 200)); });
   function vozNativa() {
     var web = window.SAAlmaVoz;
     return {
@@ -5435,6 +5467,8 @@ window.SAPulso = {
     if (TV.local) { if (h === "abrir") { TV.vista = "abierta"; pintar(); } else if (h === "plegar") { TV.vista = "pestana"; pintar(); } return; }
     nativa({ accion: "voz", que: "tarjeta", hacer: h });
   }
+  /* Una Sugerencia de Alma tocada: su frase va a la llamada abierta (la de la app o la de la página), como si Juan la dijera. */
+  function decirAAlma(texto) { try { window.dispatchEvent(new CustomEvent("sa-alma-decir", { detail: { texto: texto } })); } catch (e) {} }
   function ui() { return document.querySelector("#sa-nav-root .san-ov-ui") || document.querySelector(".san-ov-ui"); }
 
   function pintarCard(t, detalle) {
@@ -5511,7 +5545,7 @@ window.SAPulso = {
       if (c === foto || c.tam === "s") return;
       if (c.tam === "m") { medio.push(c); if (medio.length === 2) { filas.push({ celdas: medio, span: 3, alto: 2 }); medio = []; } return; }
       if (medio.length) { filas.push({ celdas: medio, span: 6, alto: medio[0].tipo === "mapa" ? 2 : 1 }); medio = []; }
-      filas.push({ celdas: [c], span: 6, alto: /^(semana|lista|barras|linea|termometro|animo|foco|cifras|resumen)$/.test(c.tipo) ? 1 : 2 });   // semana, lista, barras, línea y las piezas del snapshot: del alto de lo que traen
+      filas.push({ celdas: [c], span: 6, alto: c.tipo === "conversacion" ? 4 : /^(semana|lista|barras|linea|termometro|animo|foco|cifras|resumen|burbujas|sugerencias)$/.test(c.tipo) ? 1 : 2 });   // semana, lista, barras, línea y las piezas del snapshot: del alto de lo que traen
     });
     if (medio.length) filas.push({ celdas: medio, span: 6, alto: medio[0].tipo === "mapa" ? 2 : 1 });   // un texto solo: del alto de lo que dice
     return filas;
@@ -5523,7 +5557,7 @@ window.SAPulso = {
     var cara = function (src, ini, alt) { var a = el("span", "tvb-cara"), u = seguro(src); if (u) a.appendChild(img(u, alt || "", function () { a.textContent = ini || ""; })); else a.textContent = ini || ""; a.setAttribute("aria-hidden", "true"); return a; };
     if (c.tipo === "foto") {
       var ini = function () {
-        if (!d.querySelector(".tvb-av,.tvb-ini")) d.appendChild(el("span", "tvb-ini", c.iniciales || ""));
+        if (!c.portada && !d.querySelector(".tvb-av,.tvb-ini")) d.appendChild(el("span", "tvb-ini", c.iniciales || ""));   // con portada, el nombre en grande (Decisión 055)
         if (/^(proposito|finanzas)$/.test(c.esfera || "")) d.setAttribute("data-esfera", c.esfera);   // socio sin foto: el color de su esfera (#508 Fase 2)
       };
       var fondo = seguro(c.fondo);
@@ -5536,6 +5570,7 @@ window.SAPulso = {
         d.appendChild(av);
       }
       if (!fondo) ini();
+      if (c.portada) d.appendChild(el("b", "tvb-portada", c.portada));
       if (c.chip) { var ch = el("span", "tvb-chip", c.chip); ch.setAttribute("data-tono", c.tono || "info"); d.appendChild(ch); }
       return d;
     }
@@ -5558,6 +5593,35 @@ window.SAPulso = {
       (c.fotos || []).map(seguro).filter(Boolean).slice(0, 3).forEach(function (u) { d.appendChild(img(u, "", function () { if (!d.querySelector("img") && d.parentNode) d.parentNode.removeChild(d); })); });
       d.setAttribute("role", "img"); d.setAttribute("aria-label", c.alt || "Fotos");
       return d;
+    }
+    /* La charla en burbujas y las Sugerencias de Alma (Juan, 12-dic-2026). Decisión 055 (docs/decisiones/055-pantalla-editorial-llamada.md). */
+    if (c.tipo === "burbujas") {
+      if (c.k) d.appendChild(el("small", "tvb-k", c.k));
+      (c.items || []).forEach(function (x) {
+        if (!x || !x.texto) return;
+        var bu = el("div", "tvb-bu de-" + (/^(yo|alma|huesped|equipo|auto)$/.test(x.de) ? x.de : "alma"));
+        if (x.quien) bu.appendChild(el("small", "", x.quien + (x.hora ? " · " + x.hora : "")));
+        bu.appendChild(document.createTextNode(x.texto)); d.appendChild(bu);
+      });
+      return d;
+    }
+    if (c.tipo === "sugerencias") {
+      if (c.k) d.appendChild(el("small", "tvb-k", c.k));
+      var sg = el("div", "tvb-sg"), IC_SG = { si: "✓", agenda: "◷", llegan: "↘", salen: "↗", claudio: "C", clima: "☀" };
+      (c.items || []).slice(0, 4).forEach(function (x) {
+        if (!x || !x.t || !x.decir) return;
+        var bt = el("button"); bt.type = "button";
+        var ic = el("i", "", IC_SG[x.icono] || "•"); ic.setAttribute("aria-hidden", "true"); bt.appendChild(ic);
+        bt.appendChild(el("b", "", x.t)); if (x.d) bt.appendChild(el("small", "", x.d));
+        bt.setAttribute("aria-label", "Hablar de " + x.t);
+        bt.onclick = function (e) {
+          e.stopPropagation(); if (sg.getAttribute("data-va")) return;
+          sg.setAttribute("data-va", "1"); bt.setAttribute("aria-pressed", "true"); decirAAlma(x.decir);
+          setTimeout(function () { sg.removeAttribute("data-va"); }, 4000);
+        };
+        sg.appendChild(bt);
+      });
+      d.appendChild(sg); return d;
     }
     if (c.tipo === "semana") {
       var kf = el("div", "tvb-kf"); kf.appendChild(el("small", "tvb-k", c.k || "Esta semana")); if (c.d) kf.appendChild(el("small", "tvb-d", c.d)); d.appendChild(kf);
@@ -5631,6 +5695,24 @@ window.SAPulso = {
       (c.items || []).forEach(function (x, i) { var n = el("div", "tvb-cif"); n.style.setProperty("--j", i); n.appendChild(el("small", "tvb-k", x.k || "")); n.appendChild(el("b", "tvb-v" + (/^[\d−-]/.test(String(x.v)) ? "" : " txt"), String(x.v))); if (x.d) n.appendChild(el("small", "tvb-d", x.d)); d.appendChild(n); });
       return d;
     }
+    if (c.tipo === "conversacion") {   // Mensajes del huésped (#1639): la conversación con scroll propio, lo más nuevo abajo
+      var kc = el("div", "tvb-kf"); kc.appendChild(el("small", "tvb-k", c.k || "Mensajes")); if (c.chip) { var ccv = el("span", "tvb-chip", c.chip); ccv.setAttribute("data-tono", c.tono || "info"); kc.appendChild(ccv); } d.appendChild(kc);
+      var hl = el("div", "tvb-hilo"); hl.setAttribute("role", "log"); hl.setAttribute("aria-label", c.k || "Mensajes del huésped"); hl.tabIndex = 0;
+      var tapa = function (x) { x = String(x || ""); return /(c[oó]digo|clave|contrase|password|passcode|\bpin\b|wi-?fi|cerradura)/i.test(x) ? x.replace(/\d{3,}/g, "••••") : x; };
+      var pinta = function (l) {
+        hl.textContent = "";
+        if (!l.length) { hl.appendChild(el("p", "tvb-vacio", "Todavía no hay mensajes.")); return; }
+        l.forEach(function (m) { var b = el("div", "tvb-bur " + (m.de === "huesped" ? "ella" : m.de === "auto" ? "auto" : "nos")); b.appendChild(el("span", "", tapa(m.texto))); if (m.hora) b.appendChild(el("small", "", m.hora)); hl.appendChild(b); });
+        requestAnimationFrame(function () { hl.scrollTop = hl.scrollHeight; });
+      };
+      pinta(c.mensajes || []); d.appendChild(hl);
+      if (c.conv && window.ALMA && ALMA.bandeja) ALMA.bandeja({ op: "hilo", convs: [c.conv] }).then(function (r) {
+        if (!r || !r.ok || !Array.isArray(r.mensajes) || !r.mensajes.length || !hl.isConnected) return;
+        var hora = function (ts) { var x = new Date(ts); if (isNaN(x)) return ""; var mismo = x.toDateString() === new Date().toDateString(); return (mismo ? "hoy " : x.getDate() + "/" + (x.getMonth() + 1) + " ") + (window.SAHora ? SAHora.texto(x) : ""); };
+        pinta(r.mensajes.filter(function (m) { return m && m.de !== "nota" && (m.texto || (m.fotos || []).length); }).slice(-40).map(function (m) { return { de: m.de === "ella" ? "huesped" : m.de === "auto" ? "auto" : "equipo", texto: String(m.texto || "").slice(0, 600) || "[foto]", hora: hora(m.ts) }; }));
+      }).catch(function () {});
+      return d;
+    }
     if (c.k) d.appendChild(el("small", "tvb-k", c.k));
     if (c.tipo === "numero") {   // #607: un número grande
       d.appendChild(el("b", "tvb-v", c.v || "–")); if (c.d) d.appendChild(el("small", "tvb-d", c.d)); if (c.tono) d.setAttribute("data-tono", c.tono);
@@ -5658,7 +5740,10 @@ window.SAPulso = {
   function pintarBento(t, sinAcciones) {
     /* El reposo con el día armado (Tu día de un vistazo, js/alma-tudia.js; Juan 27-nov-2026, «A y B evento»): la línea del día
        en lugar de los cuadros. El iPad (Bento vivo) y el compañero siguen con los cuadros de siempre. */
-    if (!sinAcciones && window.AlmaTuDia && AlmaTuDia.es(t)) return AlmaTuDia.pintar(t, { hacer: hacer });
+    if (!sinAcciones && window.AlmaTuDia && AlmaTuDia.es(t)) {
+      var sgc = (t.cuadros || []).filter(function (c) { return c && c.tipo === "sugerencias"; })[0];
+      return AlmaTuDia.pintar(t, { hacer: hacer, sugerencias: sgc ? cuadro(sgc, t) : null });
+    }
     var b = el("section", "tvb"); b.setAttribute("role", "group"); b.setAttribute("aria-label", (t.eti || "Alma encontró") + ": " + (t.cabeza || t.titulo || ""));
     var cab = el("header", "tvb-cab"), eti = el("span", "tvb-eti"); eti.appendChild(el("i")); eti.appendChild(document.createTextNode(t.eti || "Alma encontró")); cab.appendChild(eti);
     cab.appendChild(el("b", "tvb-tit", t.cabeza || t.titulo || "")); if (t.sub) cab.appendChild(el("small", "tvb-sub", t.sub));

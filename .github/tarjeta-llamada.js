@@ -14,6 +14,8 @@
       quién está, próxima llegada y salida con sus fotos, semana, galería, pendientes, mapa, recepción y ficha); sin foto ni
       coordenadas; el edificio («Brunelo» o varias opciones del mismo edificio): foto, apartamentos, llegadas y salidas de hoy
       y mapa; nunca códigos, claves, wifi ni teléfonos; la app vieja sigue con sus campos y pinta la foto del edificio.
+      Mensajes del huésped (#1639): con conv_id en la bandeja, el cuadro ancho de 4 filas con el hilo guardado (o lo último
+      de la bandeja), sin códigos; sin conv_id, no sale.
   10. Por estado, conferencia y fotos (#508 T3): con la app nueva (tablero «estado») el tablero no se va por tiempo, se
       reemplaza con otra cosa, vuelve a algo ya visto y lo mismo que ya está no se rearma; al terminar la llamada espera
       ~3 s y se va (la página, con un DOM de mentira); en conferencia sale solo con la pantalla encendida; la galería y la
@@ -310,6 +312,20 @@ const INBOX = [{ conv_id: 'r-1', codigo: 'HM4K2Q9XAB', huesped: 'Mariana López'
   ok(forma(acomodar(s.cuadros)) === 'hero[foto:1fr:2|] / semana:6x1 / ficha:6x1', '9 · apartamento con poco: la foto a lo ancho: ' + forma(acomodar(s.cuadros)));
   ok(forma(acomodar(e.cuadros)) === 'hero[foto:1fr 1fr:3|apartamentos+llegadas+salidas] / hoy:6x1 / mapa:3x2+recepcion:3x2 / resumen:6x1', '9 · edificio: ' + forma(acomodar(e.cuadros)));
   ok(/c\.tipo === "semana"/.test(html) && /c\.tipo === "lista"/.test(html) && /c\.tipo === "galeria"/.test(html), '9 · la app pinta semana, lista y galería');
+  /* Mensajes del huésped (#1639): con conv_id en la bandeja, la conversación del de hoy (sin códigos), ancha y de 4 filas */
+  const INB2 = INB.map((x) => x.codigo === 'HMPRUEBA01' ? Object.assign({}, x, { conv_id: 'res-ana', huesped: 'Ana Prueba', ultimo_texto: '¿A qué hora puedo llegar?', ultimo_de: 'guest', ultimo_ts: HOY + 'T15:00:00Z' }) : x);
+  const llena2 = (hilo) => { const c = caja({ inbox: INB2, promesas: PROM }); Object.assign(c.cache, { ['calp_base_' + HOY]: JSON.stringify({ estadias: EST }), calp_catalogo: JSON.stringify(CAT), episnap: JSON.stringify(SNAP), recep_nums: JSON.stringify(RECEP) });
+    c.X.hiloCacheGet_ = (id) => hilo && id === 'res-ana' ? [{ tipo: 'host', texto: 'Hola Ana, bienvenida', created: HOY + 'T14:00:00Z' }, { tipo: 'guest', texto: 'Gracias. ¿El código de la puerta es 4821?', created: HOY + 'T15:00:00Z' }] : null; return c; };
+  const a2 = llena2(true).X.tvApartamento_(AP, J, PLANO), cv = de(a2, 'conversacion');
+  ok(ids(a2) === 'foto,hoy,llegada,salida,conversacion,semana,galeria,pendientes,mapa,recepcion,ficha', '9 · mensajes del huésped: el cuadro va después de la salida: ' + ids(a2));
+  ok(cv && cv.mensajes.length === 2 && cv.k === 'Mensajes de Ana' && cv.chip === 'Por responder' && cv.conv === 'res-ana' && a2.conv === 'HMPRUEBA01' && cv.tam === 'ancho',
+    '9 · mensajes del huésped: el hilo guardado, «Mensajes de Ana», «Por responder» y «Abrir conversación»');
+  ok(!/4821/.test(JSON.stringify(cv)), '9 · mensajes del huésped: nunca el código de la puerta');
+  const a3 = llena2(false).X.tvApartamento_(AP, J, PLANO);
+  ok(de(a3, 'conversacion').mensajes.length === 1 && de(a3, 'conversacion').mensajes[0].de === 'huesped', '9 · mensajes del huésped sin hilo guardado: solo lo último de la bandeja');
+  ok(!de(a, 'conversacion') && a.conv === '', '9 · sin conv_id en la bandeja: sin cuadro de mensajes');
+  ok(forma(acomodar(a2.cuadros)).indexOf('conversacion:6x4') >= 0, '9 · mensajes del huésped: a lo ancho y de 4 filas: ' + forma(acomodar(a2.cuadros)));
+  ok(/c\.tipo === "conversacion"/.test(html) && /ALMA\.bandeja\(\{ op: "hilo"/.test(html) && /\.tvb-hilo \{[^}]*overflow-y: auto/.test(html), '9 · la app pinta los mensajes del huésped con scroll y pide el hilo completo');
   ok(/\(t\.tipo === "apartamento" \|\| t\.tipo === "edificio"\) && t\.foto/.test(html), '9 · la tarjeta de siempre pinta la foto del edificio como la del apartamento');
 }
 

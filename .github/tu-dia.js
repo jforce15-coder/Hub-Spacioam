@@ -144,7 +144,7 @@ const J = { email: 'juan@prueba.test' }, A = { email: 'ana@prueba.test' };
   const d2 = X2.tuDia_(JUAN);
   ok(d2.proximas[0].emocion === 'ternura' && d2.proximas[0].gif && /t1/.test(d2.proximas[0].gif.url), '3 · lo siguiente (el colegio) trae su GIF de ternura revisado, nunca el de Navidad');
   ok(d2.proximas[1].gif === null && d2.proximas[1].foto === '', '3 · sin GIF de su emoción, la pantalla pinta el degradado limpio');
-  ok(X2.ttReposo_(JUAN).cuadros[0].fondo === d2.proximas[0].gif.url, '3 · la imagen del reposo es la de lo siguiente');
+  ok(X2.ttReposo_(JUAN).cuadros[0].fondo === '' && !X2.ttReposo_(JUAN).cuadros[0].gif, '3 · la imagen del reposo nunca es un GIF grande: la portada (Decisión 055)');
 }
 /* 4 · Lugares guardados */
 { const { X, JUAN, ANA, hojas } = caja();

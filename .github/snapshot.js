@@ -123,6 +123,7 @@ const PROM = [{ conv_id: 'r-snap', codigo: 'HMSNAP0001', propiedad: 'Z10 - Brune
   const t = X.tvConversacion_('r-snap', HILO, PROM, INB);
   ok(t.cuadros && ['foto', 'fechas', 'mensajes', 'ultimo', 'experiencia', 'animo'].every((k) => ids(t).includes(k)) && t.cabeza === 'Conversación con Lucía Prado', '4 · la conversación es tablero: ' + ids(t).join(','));
   ok(de(t, 'mensajes').v === '5' && /sigue sin funcionar/.test(de(t, 'ultimo').texto) && t.mensajes.length === 3, '4 · cuántos mensajes y lo último que dijo; la app de antes sigue con los mensajes');
+  ok(de(t, 'charla') && de(t, 'charla').tipo === 'burbujas' && de(t, 'charla').items.length === 3 && de(t, 'charla').items.some((x) => x.de === 'huesped'), '4 · los últimos mensajes van en burbujas (Decisión 055)');
 }
 /* 5 · apartamento y edificio */
 const RES2 = { code: 'HMSNAP0002', guest_first_name: 'Tomás', guest_last_name: 'Ríos', property_name: 'Z10 - Brunelo - 1102', checkin_date: '2026-11-16', checkout_date: '2026-11-18', status: 'accepted' };

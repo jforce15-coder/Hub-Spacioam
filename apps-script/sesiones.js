@@ -63,6 +63,9 @@ var SES_TOLERA_ = 2.5, SES_CALIENTE_S_ = 120, SES_FIJO_MIN_ = 10, SES_PRUEBA_CAC
 var SES_SAFARI_AVISO_MS_ = 90000;
 var SES_MOTIVOS_ = { clave: 'Inicia sesión en', codigo: 'Escribe el código de', tarjeta: 'Escribe la tarjeta en', captcha: 'Demuestra que eres humano en', pago: 'Aprueba el pago en', acceso: 'Da el permiso en' };   // las frases del modo enfoque (alma-app EnfoqueReglas)
 var SES_ROLES_ = ['coordinador', 'buscador', 'navegador', 'revisor'];
+/* La cola del carril para las sesiones de Claude Code (sesiones_probar con tarea): cuántas tareas caben y cuánto se
+   guarda el lugar de una tarea que no pide paso. */
+var SES_COLA_MAX_ = 5, SES_COLA_SUELTA_S_ = 120;
 
 /* ── Lo puro (lo prueba .github/sesiones.js sin red) ── */
 
@@ -345,11 +348,62 @@ function sesPermiso_(s, rol, ahora, si) {
   return { ok: true, si: !!si, pedido: pd, fila: sesFila_(ahora, rol, '', si ? 'permiso_si' : 'permiso_no', sesCorta_(pd.que, 60), pd.alcance) };
 }
 
+/* ── LA COLA DEL CARRIL PARA LAS SESIONES DE CLAUDE CODE (Juan, 13-dic-2026: «luego entra la cola de otros agentes que
+   están esperando para usar el navegador»; specs/2026-12-13-cola-del-carril, T3).
+   Antes: sesiones_probar mandaba un paso suelto y borraba el paso que hubiera en esa pestaña: dos sesiones se pisaban.
+   Ahora una sesión que manda su tarea ({ id, que }) espera su lugar en s.cola (máximo SES_COLA_MAX_). UNA sola función
+   (sesColaPedir_) decide quién tiene el lugar: la primera tarea que no espera a Juan. Solo ella corre pasos; las demás
+   reciben «En cola, posición n» y su paso no se guarda. Cede el lugar quien:
+     · espera a Juan: la pestaña de su último paso está en una pantalla privada («Te toca a ti») o pidió permiso. Esa
+       pestaña no se toca (sesEncolar_ ya se niega); la tarea que sigue usa la pestaña de otro rol en el mismo carril;
+     · lleva SES_COLA_SUELTA_S_ sin pedir paso (sale de la cola; si vuelve, entra al final);
+     · avisa que terminó (tarea.fin).
+   Cuando Juan responde («Listo» o su sí), la tarea que cedió vuelve AL FRENTE. En el estado solo van el id, la frase
+   corta de la tarea, el rol y el aparato: nunca texto de páginas. Una llamada SIN tarea sigue igual que antes (un paso
+   suelto), para no romper a quien ya la usa. ── */
+function sesTarea_(t) {
+  t = t && typeof t === 'object' ? t : { id: t };
+  var id = String(t.id || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 16), que = sesCorta_(t.que || id, 60);
+  if (id.length < 2) return { ok: false, error: 'tarea: { id (de 2 a 16 letras o números), que (una frase corta) }.' };
+  var sec = typeof cuatroSecreto_ === 'function' ? cuatroSecreto_(que) : ''; if (sec) return { ok: false, error: sec };
+  return { ok: true, id: id, que: que, fin: t.fin === true };
+}
+/* ¿La pestaña del último paso de esta tarea espera a Juan? (pantalla privada en su aparato o permiso pedido) */
+function sesColaJuan_(s, x) { var R = s.roles[x.rol]; return !!(R && (R.pide || (R.pausa && (!R.pausa.ap || !x.ap || R.pausa.ap === x.ap)))); }
+/* Las tareas vivas: las que esperan a Juan y las que pidieron paso hace menos de SES_COLA_SUELTA_S_. */
+function sesColaViva_(s, ahora) { return (s.cola || []).filter(function (x) { return x.esp || sesColaJuan_(s, x) || ahora - x.u < SES_COLA_SUELTA_S_ * 1000; }); }
+/* Pedir el lugar. → { ok, yo } si lo tiene; si no, { ok: false, en_cola, posicion, error } o { ok: false, espera_juan, error }. */
+function sesColaPedir_(s, ahora, tarea) {
+  var L = sesColaViva_(s, ahora), yo = L.filter(function (x) { return x.id === tarea.id; })[0], frente = [];
+  if (!yo) {
+    if (L.length >= SES_COLA_MAX_) return { ok: false, error: 'La cola del carril está llena (' + SES_COLA_MAX_ + ' tareas): espera a que una termine.' };
+    L.push(yo = { id: tarea.id, que: tarea.que, rol: '', ap: '', u: ahora, esp: 0 });
+  }
+  yo.u = ahora; yo.que = tarea.que;
+  L = L.filter(function (x) {
+    var juan = sesColaJuan_(s, x), vuelve = !!x.esp && !juan;
+    x.esp = juan ? 1 : 0;
+    if (vuelve) { x.u = ahora; frente.push(x); }   // Juan respondió: vuelve al frente y su lugar se guarda otra vez
+    return !vuelve;
+  });
+  s.cola = L = frente.concat(L);
+  var libres = L.filter(function (x) { return !x.esp; }), pos = libres.indexOf(yo) + 1;
+  if (yo.esp) return { ok: false, espera_juan: true, error: 'Tu tarea espera a Juan en la pestaña del ' + yo.rol + ': vuelve al frente cuando él responda.' };
+  if (pos > 1) return { ok: false, en_cola: true, posicion: pos, error: 'En cola, posición ' + pos + ': trabaja «' + libres[0].que + '». Vuelve a pedir tu paso (tu lugar se guarda ' + SES_COLA_SUELTA_S_ + ' s).' };
+  return { ok: true, yo: yo };
+}
+
 /* Lo que pinta la vista de las 4 (iPad mosaico 2 × 2; iPhone tarjetas). ce: el estado de Los 4 (cuatro.js). */
 function sesVista_(s, ce, lat, ahora) {
   var vivos = sesVivos_(lat, ahora), safari = sesLate_(lat, 'safari', ahora, SES_SUELTA_S_);
   var trabajando = vivos.length === 2 ? 'Trabajando en el iPad y el iPhone a la vez' : vivos.length ? 'Trabajando en el ' + SES_NOMBRE_AP_[vivos[0]] : safari ? 'Trabajando en Safari (respaldo)' : 'Ningún aparato con la app abierta';
   var alFrente = sesSafariRoles_(lat, ahora);   // R3: las pestañas de Safari que laten (las de atrás duermen)
+  /* La cola del carril, dicha con texto en lo que la app ya pinta (cómo se ve la cola es pregunta para Juan, T4):
+     cuántas tareas esperan turno (encargos de Los 4 y tareas de sesiones) y cuántas esperan a Juan. */
+  var viva = sesColaViva_(s, ahora), vJuan = viva.filter(function (x) { return sesColaJuan_(s, x); }).length;
+  var nJuan = vJuan + (ce && ce.agentes && typeof cuatroEsperaJuan_ === 'function' ? SES_ROLES_.filter(function (k) { return cuatroEsperaJuan_(ce.agentes[k] || {}); }).length : 0);
+  var nCola = (ce && ce.cola ? ce.cola.length : 0) + Math.max(0, viva.length - vJuan - 1);
+  var pend = [nCola ? nCola + ' en cola' : '', nJuan ? nJuan + (nJuan === 1 ? ' te espera' : ' te esperan') : ''].filter(Boolean).join(' · ');
   var ag = SES_ROLES_.map(function (k) {
     var R = s.roles[k], a = ce && ce.agentes ? ce.agentes[k] || {} : {}, rr = typeof cuatroRol_ === 'function' ? cuatroRol_(k) || {} : {};
     return { rol: k, nombre: rr.nombre || k, color: rr.color || '', estado: a.estado || 'libre', progreso: Number(a.progreso) || 0, paso: a.paso || '', espera: a.espera ? a.espera.que : '',
@@ -358,7 +412,7 @@ function sesVista_(s, ce, lat, ahora) {
       ultimo: R.ultimo ? { paso: R.ultimo.paso, ok: R.ultimo.ok, ts: R.ultimo.ts } : null, safari: alFrente.indexOf(k) >= 0,
       espera_safari: sesEsperaSafari_(a, ahora, SES_SAFARI_AVISO_MS_) };
   });
-  return { turno: vivos[0] || (safari ? 'safari' : ''), carriles: vivos, pendiente: '', trabajando: trabajando, plan: sesPlan_(ce), ipad: sesLate_(lat, 'ipad', ahora), iphone: sesLate_(lat, 'iphone', ahora, SES_SUELTA_S_), safari: sesLate_(lat, 'safari', ahora, SES_SUELTA_S_), agentes: ag };
+  return { turno: vivos[0] || (safari ? 'safari' : ''), carriles: vivos, pendiente: pend, en_cola: nCola, espera_juan: nJuan, trabajando: trabajando + (pend ? ' · ' + pend : ''), plan: sesPlan_(ce), ipad: sesLate_(lat, 'ipad', ahora), iphone: sesLate_(lat, 'iphone', ahora, SES_SUELTA_S_), safari: sesLate_(lat, 'safari', ahora, SES_SUELTA_S_), agentes: ag };
 }
 
 /* El plan del pedido en curso (cuatro.js): sale en la vista, en el latido y en la píldora del Safari («Plan: …»). */
@@ -566,6 +620,7 @@ function sesOp_(adm, b, rolSafari) {
     if (res.privada) {
       sesDormirEn_(res.ref, 'persona', 'listo-' + res.rol);
       sesAvisar_(adm, res.rol, res.privada.aviso, res.privada.aviso);
+      if (activos && typeof cuatroTicProgramar_ === 'function') cuatroTicProgramar_(CUATRO_L_YA_MS_);   // ceder el lugar ya (cuatroCeder_), sin esperar al tic de 2 min
     } else sesDespertar_('pagina', res.ref, res.dato);
     return { ok: true, privada: !!res.privada };
   }
@@ -594,8 +649,9 @@ function sesOp_(adm, b, rolSafari) {
   return { ok: true, vista: sesVista_(sesLeer_(), ce, sesLatidos_(), Date.now()) };
 }
 
-/* ── El robot: sesiones_estado (lo real y la bitácora), sesiones_probar (un paso de verdad en la pestaña de un rol, sin
-   agente: la prueba de T1) y sesiones_seco (la historia completa en memoria con dos aparatos de mentira). ── */
+/* ── El robot: sesiones_estado (lo real y la bitácora) y sesiones_probar (un paso de verdad en la pestaña de un rol, sin
+   agente: la prueba de T1). La historia completa en memoria con dos aparatos de mentira (antes sesiones_seco) vive en su
+   check, .github/sesiones.js. ── */
 /* Lo que vio un paso de prueba del robot: 15 min en la caché (nunca en la hoja ni en el estado) para que quien lo mandó lo
    lea con sesiones_estado. De una pantalla privada («Te toca a ti») no se guarda nada de la página. */
 function sesPruebaGuardar_(res, ap, b) {
@@ -612,68 +668,36 @@ function sesionesRobot_(b) {
     var s = sesLeer_(), filas = [];
     try { var sh = hojaCrear_(SES_HOJA_, SES_CAB_), u = sh.getLastRow(); if (u > 1) { var k = Math.min(15, u - 1); filas = sh.getRange(u - k + 1, 1, k, SES_CAB_.length).getValues().reverse(); } } catch (e) {}
     var pr = null; try { pr = JSON.parse(CacheService.getScriptCache().get(SES_PRUEBA_CACHE_) || 'null'); } catch (e) {}
-    return { ok: true, prueba: pr, fijo: s.turno.fijo && Number(s.turno.fijo.hasta) > Date.now() ? s.turno.fijo.a : '', vista: sesVista_(s, sesCuatroEstado_(), sesLatidos_(), Date.now()), ultimos: SES_ROLES_.map(function (k) { return { rol: k, ultimo: s.roles[k].ultimo, corriendo: s.roles[k].pasos.length > 0, carril: s.roles[k].carril }; }), bitacora: filas };
+    return { ok: true, prueba: pr, cola: sesColaViva_(s, Date.now()).map(function (x) { return { id: x.id, que: x.que, espera_juan: sesColaJuan_(s, x) }; }), fijo: s.turno.fijo && Number(s.turno.fijo.hasta) > Date.now() ? s.turno.fijo.a : '', vista: sesVista_(s, sesCuatroEstado_(), sesLatidos_(), Date.now()), ultimos: SES_ROLES_.map(function (k) { return { rol: k, ultimo: s.roles[k].ultimo, corriendo: s.roles[k].pasos.length > 0, carril: s.roles[k].carril }; }), bitacora: filas };
   }
   if (b.action === 'sesiones_probar') {
+    /* Con tarea, la sesión espera su lugar en la cola del carril (sesColaPedir_); sin tarea, igual que antes. */
+    var tar = b.tarea == null ? null : sesTarea_(b.tarea); if (tar && !tar.ok) return tar;
+    if (tar && tar.fin) { sesCon_(function (x) { x.cola = (x.cola || []).filter(function (q) { return q.id !== tar.id; }); return {}; }); return { ok: true, que: 'Tu tarea salió de la cola del carril.' }; }
     var rol = SES_ROLES_.indexOf(String(b.rol || '')) >= 0 ? String(b.rol) : 'navegador';
     var v = sesValidarPaso_(rol, b.accion, b); if (!v.ok) return v;
     var fija = ['ipad', 'iphone'].indexOf(String(b.aparato || '')) >= 0 ? String(b.aparato) : '';
     var latP = sesLatidos_();
     var r = sesCon_(function (x, t) {
+      var q = tar ? sesColaPedir_(x, t, tar) : null; if (q && !q.ok) return q;   // en cola o esperando a Juan: no corre ni cambia nada
       if (fija) x.turno.fijo = { a: fija, hasta: t + SES_FIJO_MIN_ * 60000 }; else if (b.suelta === true) delete x.turno.fijo;
       var ap = fija || sesCarril_(x, latP, t, rol, {}, []) || x.roles[rol].carril || 'ipad';
-      x.roles[rol].pasos = x.roles[rol].pasos.filter(function (p) { return p.ap !== ap && p.ap; });
-      return sesEncolar_(x, t, rol, v.paso, 'prueba-' + t.toString(36), ap);
+      if (!q) {
+        x.roles[rol].pasos = x.roles[rol].pasos.filter(function (p) { return p.ap !== ap && p.ap; });
+        return sesEncolar_(x, t, rol, v.paso, 'prueba-' + t.toString(36), ap);
+      }
+      /* Con el lugar: su paso reemplaza solo a un paso de prueba suyo o viejo de esa pestaña; nunca al de un agente de
+         Los 4 ni al que otra tarea acaba de mandar (ahí sesEncolar_ dice que espere su resultado). */
+      var mio = 'prueba-' + tar.id + '-';
+      x.roles[rol].pasos = x.roles[rol].pasos.filter(function (p) { return (p.ap !== ap && p.ap) || !/^prueba-/.test(p.ref) || (p.ref.indexOf(mio) !== 0 && t - p.ts < SES_COLA_SUELTA_S_ * 1000); });
+      var en = sesEncolar_(x, t, rol, v.paso, mio + t.toString(36), ap);
+      if (en.ok) { q.yo.rol = rol; q.yo.ap = ap; }
+      return en;
     });
     if (r.ok) sesBitacora_([sesFila_(r.ahora, rol, r.ap, 'paso', sesPasoCorto_(v.paso), 'prueba del robot')]);
-    return { ok: r.ok, id: r.id, error: r.error, que: 'En cola para la pestaña del ' + rol + '. Con la app abierta, pide sesiones_estado en unos segundos: «ultimos» dice si corrió.' };
+    var out = { ok: r.ok, id: r.id, error: r.error, que: 'En cola para la pestaña del ' + rol + '. Con la app abierta, pide sesiones_estado en unos segundos: «ultimos» dice si corrió.' };
+    if (tar) { out.posicion = r.ok ? 1 : r.posicion || 0; out.en_cola = !!r.en_cola; out.espera_juan = !!r.espera_juan; if (!r.ok) out.que = r.error; }   // con el lugar (posicion 1), el mismo texto de siempre
+    return out;
   }
-  if (b.action === 'sesiones_seco') return sesSimulacro_();
   return { ok: false, error: 'accion' };
-}
-/* La historia en memoria (sin guardar nada), con carriles: solo el iPhone → el paso va al iPhone; llega el iPad → el
-   Buscador trabaja en el iPad mientras el Navegador sigue en el iPhone (los dos a la vez, sin chocar); un javascript: se
-   niega; el Revisor no toca; un borrado sin permiso se detiene y con el sí de Juan lleva confirmado; una pantalla privada
-   detiene solo su carril; el iPhone deja de latir → su paso sale con la parte devuelta; nadie con la app abierta 5 min →
-   el paso vence. */
-function sesSimulacro_() {
-  var s = sesNuevo_(), t = 1765500000000, linea = [], lat = {}, N = SES_NOMBRE_AP_;
-  var ok = function (que, r) { linea.push(que + ' → ' + (r && r.ok === false ? 'no: ' + r.error : r && r.que ? r.que : 'sí')); return r; };
-  var late = function (ap, ts, seguro) { lat[ap] = { ts: ts, seguro: seguro !== false }; };
-  var paso = function (rol, accion, d) { return sesValidarPaso_(rol, accion, d || {}).paso; };
-  var enc = function (rol, ts, p, parte, ap) { var e = sesEncolar_(s, ts, rol, p, null, ap || sesCarril_(s, lat, ts, rol, { parte: parte }, ['navegador', 'buscador'])); s.roles[rol].parte = parte; return e; };
-  var U1 = 'https://www.example.com/anuncio/1234567/fotos';
-  late('iphone', t); sesTurno_(s, lat, t);
-  ok('abrir javascript:', sesValidarPaso_('navegador', 'abrir', { url: 'javascript:alert(1)' }));
-  ok('el Revisor quiere tocar', sesValidarPaso_('revisor', 'tocar', { numero: 3 }));
-  var e1 = enc('navegador', t, paso('navegador', 'abrir', { url: U1 }), 'pt1'), p1 = sesEntregar_(s, 'iphone', t + 1000);
-  ok('solo el iPhone abierto', { que: 'el Navegador corre en el ' + N[e1.ap] + ' (' + p1.length + ' paso: ' + (p1[0] || {}).accion + ')' });
-  late('ipad', t + 2000); late('iphone', t + 2000, false);
-  var c2 = sesTurno_(s, lat, t + 2000), e2 = enc('buscador', t + 2000, paso('buscador', 'abrir', { url: 'https://www.example.com/anuncio/7654321/fotos' }), 'pt2');
-  var pi = sesEntregar_(s, 'ipad', t + 2500), pf = sesEntregar_(s, 'iphone', t + 2500);
-  ok('llega el iPad', { que: c2.porque + ' el Buscador va al ' + N[e2.ap] + ' (' + pi.length + ' paso) y el iPhone no repite nada (' + pf.length + ')' });
-  sesResultado_(s, 'iphone', { id: e1.id, ok: true, titulo: 'Fotos del anuncio', url: U1 }, t + 3000);
-  var e3 = enc('navegador', t + 5000, paso('navegador', 'tocar', { numero: 7 }), 'pt1');
-  ok('la misma parte sigue en su aparato', { que: 'el Navegador sigue en el ' + N[e3.ap] });
-  sesEntregar_(s, 'iphone', t + 5000);
-  var r3 = sesResultado_(s, 'iphone', { id: e3.id, ok: false, necesita_permiso: true, que: 'Tocar «Eliminar foto»' }, t + 6000);
-  ok('tocar «Eliminar foto» sin permiso', { que: r3.dato.necesita_permiso ? 'se detuvo: necesita permiso' : 'tocó' });
-  var pide = { que: 'Borrar las fotos viejas', anuncio: 'Apartamento de prueba', borrar: 17, nuevas: 0 };
-  ok('pedir permiso sin nuevas', sesPedirPermiso_(s, 'navegador', t + 7000, pide));
-  pide.nuevas = 17; ok('pedir permiso con 17 nuevas', sesPedirPermiso_(s, 'navegador', t + 7000, pide));
-  sesPermiso_(s, 'navegador', t + 8000, true);
-  var e4 = enc('navegador', t + 9000, paso('navegador', 'tocar', { numero: 7 }), 'pt1', 'iphone');
-  ok('con el sí de Juan, el Hub pone confirmado', { que: s.roles.navegador.pasos[0].datos.confirmado ? 'confirmado' : 'sin confirmado' });
-  sesEntregar_(s, 'iphone', t + 9000);
-  sesResultado_(s, 'iphone', { id: e4.id, te_toca: { motivo: 'codigo', sitio: 'www.example.com' } }, t + 10000);
-  var pb = sesEntregar_(s, 'ipad', t + 10000 + SES_ENTREGADO_S_ * 1000), pz = s.roles.navegador.pausa || {};
-  ok('pantalla privada en el iPhone', { que: 'Pausa: ' + pz.motivo + ' en el ' + N[pz.ap] + '; el iPad sigue con el Buscador (' + pb.length + ' paso)' });
-  sesListo_(s, 'navegador', t + 12000);
-  var e5 = enc('navegador', t + 13000, paso('navegador', 'leer'), 'pt1', 'iphone'), t6 = t + 14000 + SES_DEVUELVE_S_ * 1000;
-  sesEntregar_(s, 'iphone', t + 13000); late('ipad', t6);
-  var venc = sesVencidos_(s, lat, t6);
-  ok('el iPhone deja de latir', { que: venc.filter(function (x) { return x.devuelta; }).length + ' paso devuelto (' + ((venc[0] || {}).ref === e5.id ? 'el del Navegador' : '?') + '): su parte vuelve a la cola' });
-  delete lat.ipad;
-  ok('nadie con la app abierta 5 min', { que: sesVencidos_(s, lat, t6 + SES_SIN_APARATO_S_ * 1000).length + ' paso vencido; el agente despierta con el error' });
-  return { ok: true, linea: linea, vista: sesVista_(s, null, lat, t6), entregados: pi.length };
 }

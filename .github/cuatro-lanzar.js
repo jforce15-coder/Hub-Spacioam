@@ -350,5 +350,60 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   ok(/if \(!principal\(\)\) \{ mostrar\(false\)/.test(ini.slice(ini.indexOf('Los 4 Fantásticos (specs/2026-12-12-cuatro-fantasticos, T2; apps-script/cuatro.js)'))), 'la página de Ajustes se esconde si no es el principal');
 }
 
+/* ── 9. Ceder el lugar, de punta a punta con el tic (Juan, 13-dic-2026: «Cuando haya una tarea que se quede trabada […]
+   deben haber […] otros agentes que tengan otras tareas en cola»; specs/2026-12-13-cola-del-carril, T1) ── */
+{
+  const c = caja(), x = c._x;
+  const HOTEL = 'Reservar una noche de hotel en Antigua para el sábado, hasta la página de cobro';
+  const r1 = c.cuatroLanzarPedido_(PRINCIPAL, HOTEL, 'chat'), r2 = c.cuatroLanzarPedido_(PRINCIPAL, 'Buscar en la web abierta ' + OBJ_MUSEO + ', con su fuente', 'chat');
+  ok(r1.ok && r2.ok && r2.en_cola && r2.posicion === 1, 'Juan deja dos pedidos: el segundo espera su turno en la cola');
+  const NOTA1 = 'Repartí la reserva del hotel de Antigua al Navegador; al volver reviso el cobro y cierro';
+  x.guion.push(
+    () => ({ stop_reason: 'tool_use', content: [
+      uso('planear', { texto: 'El Navegador llega al cobro del hotel', camino: 'navegador', porque_no: 'La reserva se hace en la página del hotel: la búsqueda web no llega al cobro', partes: [{ rol: 'navegador', objetivo: 'Llegar a la página de cobro de una noche de hotel en Antigua para el sábado' }], paso: 'Planear la reserva del hotel de Antigua', porque: 'La reserva del hotel de Antigua se hace en su página', progreso: 10 }, 'a1'),
+      uso('esperar_al_equipo', { nota: NOTA1, paso: 'Esperar al Navegador de la reserva del hotel de Antigua', porque: 'La reserva del hotel de Antigua la lleva el Navegador', progreso: 20 }, 'a2')] }),
+    () => ({ stop_reason: 'tool_use', content: [
+      uso('llegue_al_pago', { que: 'Una noche de hotel en Antigua', sitio: 'booking.com', monto: 120, moneda: 'USD', nota: 'Llegué al cobro del hotel de Antigua; si Juan aprueba, anoto la reserva', paso: 'Llegar al cobro de la noche de hotel en Antigua', porque: 'La reserva del hotel de Antigua queda lista para que Juan la apruebe', progreso: 80 }, 'b1')] }),
+    () => ({ stop_reason: 'tool_use', content: [
+      uso('planear', { texto: 'Buscador con la búsqueda web, sin pestaña', camino: 'api', partes: [{ rol: 'buscador', objetivo: 'Buscar en la web ' + OBJ_MUSEO + ', con su fuente' }], paso: 'Planear la búsqueda del horario del museo', porque: 'El horario y el precio del Museo Nacional salen de la web', progreso: 10 }, 'c1'),
+      uso('esperar_al_equipo', { nota: 'Espero al Buscador con el horario y el precio del museo; al volver cierro', paso: 'Esperar al Buscador del horario del museo', porque: 'El horario del museo lo trae el Buscador', progreso: 20 }, 'c2')] }),
+    () => ({ stop_reason: 'tool_use', content: [
+      uso('entregar', { resultado: 'Martes a domingo de 9 a 16 h; entrada Q60 (ejemplo).', fuentes: ['https://ejemplo.test/museo'], paso: 'Entregar el horario y el precio del museo', porque: 'Es el horario y el precio de entrada del Museo Nacional que pide el pedido', progreso: 100 }, 'd1')] }),
+    () => ({ stop_reason: 'tool_use', content: [
+      uso('terminar', { hecho: 'Horario del museo: martes a domingo de 9 a 16 h; entrada Q60.', necesito: '', paso: 'Cerrar el pedido con el horario del museo', porque: 'Entrega el horario y el precio del Museo Nacional', progreso: 100 }, 'e1')] })
+  );
+  const tic1 = c.cuatroTicCorrer_();
+  let e = estado(c), P1 = e.pedidos.filter(p => p.id === r1.pedido)[0], P2 = e.pedidos.filter(p => p.id === r2.pedido)[0];
+  ok(x.llamadas.slice(0, 4).map(l => l.rol).join() === 'coordinador,navegador,coordinador,buscador', 'un tic: el primer pedido llega al cobro y espera a Juan; el Coordinador toma el segundo y el Buscador lo trabaja (nadie se queda parado)');
+  ok(P1.aparte && P1.estado === 'en_curso' && e.agentes.navegador.estado === 'durmiendo' && e.agentes.navegador.espera.que === 'pago' && e.agentes.navegador.pedido === r1.pedido, 'el primer pedido cedió su lugar; su Navegador sigue en su página de cobro, sin tocarse');
+  ok(x.llamadas[2].encargo.tarea.indexOf('Buscar en la web abierta') === 0 && !x.llamadas[2].encargo.contexto.despertaste, 'el Coordinador arranca el segundo pedido con su propio encargo');
+  if (P2.estado !== 'hecho') c.cuatroTicCorrer_();   // un rol da hasta 2 turnos por tic: el cierre puede caer en el siguiente
+  e = estado(c); P1 = e.pedidos.filter(p => p.id === r1.pedido)[0]; P2 = e.pedidos.filter(p => p.id === r2.pedido)[0];
+  ok(P2.estado === 'hecho' && P1.estado === 'en_curso' && !!P1.aparte && x.tarjetas.length === 1 && /museo/i.test(x.tarjetas[0].o.detalle), 'el segundo pedido termina y saca su tarjeta mientras el primero sigue esperando a Juan');
+  /* Juan aprueba el pago: el Navegador despierta y el pedido vuelve a su lugar (libre), con su nota. */
+  const refPago = e.agentes.navegador.espera.ref;
+  const w = c.cuatroCon_(c.CUATRO_PROP_, (e2, ahora) => c.cuatroDespertar_(e2, ahora, { que: 'pago', ref: refPago, dato: { pagado: true } }, c.cuatroPrecio_));
+  const t = c.cuatroLTrabajo_(); t.desp[w.rol] = { nota: w.encargo.nota, llego: w.encargo.llego }; c.cuatroLTrabajoGuardar_(t);
+  e = estado(c);
+  ok(w.ok && e.agentes.coordinador.pedido === r1.pedido && e.agentes.coordinador.estado === 'durmiendo' && !e.pedidos.filter(p => p.id === r1.pedido)[0].aparte, 'Juan responde: el pedido apartado vuelve a su lugar, dormido esperando a su equipo como estaba');
+  const antes = x.llamadas.length;
+  x.guion.push(
+    () => ({ stop_reason: 'tool_use', content: [
+      uso('entregar', { resultado: 'Reserva del hotel de Antigua pagada por Juan; quedó confirmada.', paso: 'Entregar la reserva del hotel de Antigua', porque: 'Es la noche de hotel en Antigua que pide el pedido', progreso: 100 }, 'f1')] }),
+    () => ({ stop_reason: 'tool_use', content: [
+      uso('terminar', { hecho: 'Reserva del hotel de Antigua confirmada para el sábado.', necesito: '', paso: 'Cerrar el pedido de la reserva del hotel de Antigua', porque: 'Entrega la reserva del hotel de Antigua', progreso: 100 }, 'g1')] })
+  );
+  c.cuatroTicCorrer_();
+  const L = x.llamadas.slice(antes);
+  ok(L.map(l => l.rol).join() === 'navegador,coordinador', 'después: el Navegador entrega y el Coordinador del pedido que volvió cierra');
+  ok(L[1].encargo.contexto.despertaste && L[1].encargo.contexto.despertaste.nota_de_descanso === NOTA1 && L[1].encargo.contexto.plan && L[1].encargo.contexto.plan.partes[0].estado === 'hecha', 'el Coordinador despierta con SU nota y con el plan ya hecho: no repite pasos (no vuelve a planear)');
+  e = estado(c);
+  ok(e.pedidos.filter(p => p.id === r1.pedido)[0].estado === 'hecho' && x.tarjetas.length === 2 && e.cola.length === 0, 'el primer pedido también termina, con su tarjeta');
+  const c3 = caja();
+  c3.cuatroLanzarPedido_(PRINCIPAL, HOTEL, 'chat');
+  c3.cuatroCon_(c3.CUATRO_PROP_, (e3, ahora) => { c3.cuatroAsignar_(e3, ahora, 'navegador', 'Llegar a la página de cobro de una noche de hotel en Antigua'); return c3.cuatroEsperar_(e3, ahora, 'navegador', { que: 'persona', ref: 'listo-navegador', nota: 'Pantalla privada del hotel de Antigua: espero a Juan.' }); });
+  ok(/1 espera tu respuesta/.test(c3.cuatroLEstadoTexto_()), '«¿cómo van los 4?» dice cuántos esperan la respuesta de Juan');
+}
+
 if (fallo) { console.log('::error::Los 4 Fantásticos: algo de los agentes no cumple (apps-script/cuatrolanzar.js).'); process.exit(1); }
 console.log('Los 4 Fantásticos: los agentes cumplen.');

@@ -313,10 +313,13 @@ function cuatroTicCorrer_() {
   try {
     cuatroLPaginas_(adm);
     if (typeof sesVencer_ === 'function') { try { sesVencer_(cuatroCon_(CUATRO_PROP_, function () { return {}; }).estado); } catch (x) { console.error('sesVencer_: ' + x); } }   // pasos de pestaña que nadie va a correr
-    cuatroCon_(CUATRO_PROP_, function (e, ahora) { return { n: cuatroEncendido_(e, ahora) ? cuatroOcupar_(e, ahora) : 0 }; });   // nadie libre mientras haya partes sin dueño
     var cuenta = {};
     while (Date.now() - t0 < CUATRO_L_TIEMPO_MS_) {
-      var v = cuatroCon_(CUATRO_PROP_, function () { return {}; }).estado;
+      /* Antes de cada turno: nadie libre mientras haya partes sin dueño; quien espera a Juan cede su lugar al pedido que
+         sigue (cuatroOcupar_ → cuatroCeder_, cuatro.js); y el Coordinador que duerme esperando a un equipo que ya terminó
+         (un pedido que volvió de estar apartado) despierta con su nota. */
+      var v = cuatroCon_(CUATRO_PROP_, function (e, ahora) { if (cuatroEncendido_(e, ahora)) { cuatroOcupar_(e, ahora); cuatroLDespiertaCoord_(e, ahora, e.agentes.coordinador.pedido); } return {}; }).estado;
+      cuatroLGuardarDespertar_();
       var rol = CUATRO_ROLES_.map(function (r) { return r.rol; }).filter(function (k) { return v.agentes[k].estado === 'trabajando' && (cuenta[k] || 0) < CUATRO_L_TURNOS_ROL_; })[0];
       if (!rol) break;
       cuenta[rol] = (cuenta[rol] || 0) + 1;
@@ -665,6 +668,7 @@ function cuatroLEstadoTexto_() {
   if (p.hora_loca.encendida) partes.push('Hora loca encendida (' + p.hora_loca.vence_en_min + ' min)');
   p.agentes.forEach(function (a) { partes.push(a.nombre + ': ' + nom[a.estado] + (a.estado === 'trabajando' || a.estado === 'durmiendo' ? ' (' + a.progreso + ' %' + (a.paso ? ', ' + a.paso : '') + ')' : '')); });
   if (p.cola) partes.push(p.cola + ' en la cola');
+  if (p.espera_juan) partes.push(p.espera_juan + (p.espera_juan === 1 ? ' espera' : ' esperan') + ' tu respuesta');
   partes.push('Hoy US$' + p.gasto_dia_usd + ' de US$' + p.tope_dia_usd + ', ahorro US$' + p.ahorro_dia_usd);
   return partes.join(' · ');
 }

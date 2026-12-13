@@ -39,6 +39,9 @@ ok(!R('pvSubirRobot_')({ html: '<main data-una-pantalla><div>x</div></main>' }).
 ok(/una sola pantalla/.test(R('pvSubirRobot_')({ html: '<main><div>x</div></main>' }).error), 'y el error dice qué hacer');
 const llaveFalsa = 'sk-ant-' + 'api03-' + 'Q'.repeat(40);
 ok(!R('pvSubirRobot_')({ html: '<meta name="viewport" content="x"><div data-una-pantalla>' + llaveFalsa + '</div>' }).ok, 'una página con algo que parece una llave no se guarda');
+const foto = 'data:image/jpeg;base64,' + '/9j/4AAQSkZJRgABAQ' + 'A1b2C3d4E5f6G7h8'.repeat(8) + '==';
+ok(!/llave/.test(String(R('pvSubirRobot_')({ html: '<meta name="viewport" content="x"><div data-una-pantalla><img src="' + foto + '"></div>' }).error || '')), 'una foto en base64 (el inicio real como imagen) no se toma por llave');
+ok(!R('pvSubirRobot_')({ html: '<meta name="viewport" content="x"><div data-una-pantalla><img src="' + foto + '">' + llaveFalsa + '</div>' }).ok, 'con una foto al lado, la llave de verdad igual se ve');
 /* La roca de verdad (Juan, 10-dic-2026: «estamos usando un Alma negro completamente fuera de lo que nosotros tenemos») */
 r = R('pvSubirRobot_')({ nombre: 'Roca inventada', html: '<meta name="viewport" content="x"><main data-una-pantalla><div class="roca grande"></div></main>' });
 ok(!r.ok && /roca-quieta\.svg/.test(r.error), 'un banco con una roca dibujada a mano no se guarda y el error dice cuál pegar');

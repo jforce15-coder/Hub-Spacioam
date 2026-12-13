@@ -241,6 +241,36 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   ok(!r2.ok, 'sin espera ni pantalla privada, «Listo» no hace nada');
 }
 
+/* 9. Sin saltos ni esperas (Juan, 13-dic-2026): dos aparatos quietos no se quitan el turno; el ritmo sigue rápido tras un
+      paso; la prueba del robot fija el aparato y lee lo que vio la pestaña */
+{
+  const c = caja(), RealDate = c.Date; let ahora = 1797000000000;
+  c.Date = class extends RealDate { constructor(...a) { super(...(a.length ? a : [ahora])); } static now() { return ahora; } };
+  const lat = ap => c.sesionesApi_(SES_OBJ, { op: 'latido', aparato: ap, seguro: true, version: '1' });
+  const l0 = lat('ipad'); lat('iphone');
+  ok(l0.cada === 20 && l0.turno === 'ipad', 'quietos laten cada 20 s y el turno es del iPad');
+  let saltos = 0;
+  for (let i = 0; i < 12; i++) { ahora += 21000; const a = lat('iphone'); ahora += 1000; const b = lat('ipad'); if (a.turno !== 'ipad' || b.turno !== 'ipad') saltos++; }
+  ok(saltos === 0 && !bitacora(c).some(f => f[3] === 'turno' && /dejó de latir/.test(f[5])), 'dos aparatos quietos (latido cada 21 a 22 s) no se quitan el turno');
+  ahora += 60000; ok(lat('iphone').turno === 'iphone', 'el iPad sin latir más de 2,5 veces su ritmo: sigue el iPhone');
+  lat('ipad');
+  const p1 = c.sesionesRobot_({ action: 'sesiones_probar', rol: 'navegador', accion: 'abrir', url: 'https://www.example.com/hosting/listings/1234567/photos', aparato: 'iphone' });
+  ok(p1.ok && lat('ipad').pasos.length === 0, 'la prueba fijada en el iPhone no se entrega al iPad');
+  const li = lat('iphone');
+  ok(li.turno === 'iphone' && li.pasos.length === 1 && li.cada === 3, 'el iPhone fijado toma el turno, recibe el paso y late rápido');
+  c.sesionesApi_(SES_OBJ, { op: 'resultado', aparato: 'iphone', id: li.pasos[0].id, ok: true, titulo: 'Fotos', url: 'https://www.example.com/hosting/listings/1234567/photos', texto: 'x'.repeat(5000), elementos: Array.from({ length: 120 }, (_, i) => (i + 1) + ' · botón · Foto ' + (i + 1)) });
+  const e1 = c.sesionesRobot_({ action: 'sesiones_estado' });
+  ok(e1.prueba && e1.prueba.ref === p1.id && e1.prueba.aparato === 'iphone' && e1.prueba.dato.elementos.length === 120 && e1.prueba.dato.texto.length === 5000 && e1.fijo === 'iphone', 'sesiones_estado trae lo que vio el paso de prueba (más largo que lo que recibe un agente)');
+  ok(!JSON.stringify(c._props).includes('Foto 100') && !bitacora(c).some(f => /Foto 1\b/.test(f.join(' '))), 'lo que vio la prueba no va al estado ni a la bitácora');
+  ahora += 30000; ok(lat('iphone').cada === 3, 'el ritmo sigue rápido después del último paso');
+  ahora += 121000; ok(lat('iphone').cada === 20, 'y vuelve a 20 s a los dos minutos sin pasos');
+  const p2 = c.sesionesRobot_({ action: 'sesiones_probar', rol: 'navegador', accion: 'leer', aparato: 'iphone' }), l2 = lat('iphone');
+  c.sesionesApi_(SES_OBJ, { op: 'resultado', aparato: 'iphone', id: l2.pasos[0].id, te_toca: { motivo: 'clave', sitio: 'www.example.com' }, texto: 'secreto', elementos: ['1 · campo · clave'] });
+  const e2 = c.sesionesRobot_({ action: 'sesiones_estado' }).prueba;
+  ok(e2.ref === p2.id && e2.dato.privada && !e2.dato.texto && !e2.dato.elementos, 'de una pantalla privada la prueba no guarda nada de la página');
+  c.Date = RealDate;
+}
+
 /* 6. Estático */
 {
   const cod = leer('Código.js');

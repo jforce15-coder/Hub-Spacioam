@@ -49,6 +49,11 @@ var SES_ROL_PASOS_ = { coordinador: [], buscador: SES_PASOS_, navegador: SES_PAS
 var SES_LATE_S_ = 15, SES_SUELTA_S_ = 20, SES_ENTREGADO_S_ = 90, SES_SIN_APARATO_S_ = 300, SES_PERMISO_MIN_ = 30;
 var SES_HIST_ = 5, SES_HIST_LARGO_ = 90, SES_TEXTO_MAX_ = 500, SES_URL_MAX_ = 2000, SES_ARCHIVOS_MAX_ = 20;
 var SES_CADA_ACTIVO_S_ = 3, SES_CADA_QUIETO_S_ = 20;
+/* Navegación sin saltos ni esperas (Juan, 13-dic-2026: «nos estamos demorando mucho en navegación»). Con la app abierta en
+   el iPad y el iPhone y nada en marcha, cada uno latía cada 20 s y se daba por muerto a los 15 o 20 s: el turno saltaba de
+   uno a otro sin parar y cada paso esperaba hasta 20 s. Ahora un aparato vive SES_TOLERA_ veces su propio ritmo (el que el
+   Hub le dio en su último latido) y el ritmo sigue rápido SES_CALIENTE_S_ después del último paso. */
+var SES_TOLERA_ = 2.5, SES_CALIENTE_S_ = 120, SES_FIJO_MIN_ = 10, SES_PRUEBA_CACHE_ = 'ses_prueba';
 /* «Te toca a ti» con el Navegador esperando el Safari (Juan, 13-dic-2026: se quedó dormido esperando el respaldo y Juan no
    sabía qué hacer): pasado este tiempo la app muestra el aviso con «Listo, sigue». */
 var SES_SAFARI_AVISO_MS_ = 90000;
@@ -119,7 +124,7 @@ function sesEncolar_(s, ahora, rol, paso, ref) {
   s.n = (Number(s.n) || 0) + 1;
   var id = 'ps' + ahora.toString(36) + '-' + s.n, datos = JSON.parse(JSON.stringify(paso.datos || {}));
   if (paso.accion === 'tocar' && r.permiso && Number(r.permiso.hasta) > ahora && r.permiso.alcance && r.permiso.alcance === sesAlcance_(r.url)) datos.confirmado = true;
-  r.paso = { id: id, ref: ref || id, accion: paso.accion, datos: datos, ts: ahora, a: '', te: 0 };
+  r.paso = { id: id, ref: ref || id, accion: paso.accion, datos: datos, ts: ahora, a: '', te: 0 }; s.ult = ahora;
   return { ok: true, id: r.paso.ref };
 }
 function sesCancelar_(s, ref) {
@@ -129,7 +134,9 @@ function sesCancelar_(s, ref) {
 }
 
 /* ¿Quién late? lat = { ipad: { ts, seguro, bandeja }, iphone: … } (la caché del script). */
-function sesLate_(lat, ap, ahora, s) { var x = lat && lat[ap]; return !!(x && ahora - Number(x.ts || 0) < (s || SES_LATE_S_) * 1000); }
+function sesLate_(lat, ap, ahora, s) { var x = lat && lat[ap]; return !!(x && ahora - Number(x.ts || 0) < Math.max(s || SES_LATE_S_, (Number(x.cada) || 0) * SES_TOLERA_) * 1000); }
+/* Cada cuánto late la app: rápido con algo en marcha o recién hecho (el siguiente paso suele venir enseguida). */
+function sesCada_(s, activos, ahora) { return activos || sesOcupado_(s) || ahora - Number(s.ult || 0) < SES_CALIENTE_S_ * 1000 ? SES_CADA_ACTIVO_S_ : SES_CADA_QUIETO_S_; }
 /* ¿Algo de Los 4 en marcha en este turno? (un paso en la cola o una pantalla privada) */
 function sesOcupado_(s) { return SES_ROLES_.some(function (k) { var r = s.roles[k]; return !!(r.paso || r.pausa); }); }
 
@@ -139,7 +146,10 @@ function sesTurno_(s, lat, ahora, activos) {
   var t = s.turno, ipad = sesLate_(lat, 'ipad', ahora), iphone = sesLate_(lat, 'iphone', ahora, SES_SUELTA_S_);
   /* El Safari (R3) solo trabaja si ninguna app late: la app siempre gana. */
   var safari = sesLate_(lat, 'safari', ahora, SES_SUELTA_S_);
-  var quiere = ipad ? 'ipad' : iphone ? 'iphone' : safari ? 'safari' : '';
+  /* Una prueba del robot puede fijar el aparato unos minutos (sesiones_probar con aparato): cada aparato tiene su propia
+     pestaña y su propio login, y un «tocar» pensado para una página no debe caer en la del otro. */
+  var fijo = t.fijo && Number(t.fijo.hasta) > ahora && sesLate_(lat, t.fijo.a, ahora, SES_SUELTA_S_) ? t.fijo.a : '';
+  var quiere = fijo || (ipad ? 'ipad' : iphone ? 'iphone' : safari ? 'safari' : '');
   var cambiar = function (a, porque) {
     var de = t.aparato; t.aparato = a; t.desde = ahora; t.pendiente = ''; t.porque = porque;
     /* El paso entregado al que se fue vuelve a la cola: el otro sigue desde el último paso guardado. */
@@ -155,7 +165,7 @@ function sesTurno_(s, lat, ahora, activos) {
   var enCurso = SES_ROLES_.some(function (k) { var p = s.roles[k].paso; return !!(p && p.a); });
   var privada = SES_ROLES_.some(function (k) { return !!s.roles[k].pausa; });
   var bandeja = activos && Number(x.bandeja) > 0;
-  if (x.seguro === true && !enCurso && !privada && !bandeja) return cambiar(quiere, 'Llegó el ' + SES_NOMBRE_AP_[quiere] + ': pasa en un paso seguro.');
+  if (x.seguro === true && !enCurso && !privada && !bandeja) return cambiar(quiere, (fijo ? 'El robot fijó el ' : 'Llegó el ') + SES_NOMBRE_AP_[quiere] + ': pasa en un paso seguro.');
   t.pendiente = quiere;
   return null;
 }
@@ -216,7 +226,7 @@ function sesResultado_(s, ap, r, ahora) {
   if (!rol) return { ok: false, error: 'Ese paso ya no está (se canceló o venció).' };
   var R = s.roles[rol], p = R.paso;
   if (p.a !== ap) return { ok: false, error: 'Ese paso es de otro aparato.' };
-  R.paso = null; R.aparato = ap;
+  R.paso = null; R.aparato = ap; s.ult = ahora;
   var pasoC = sesPasoCorto_(p), out = { ok: true, rol: rol, ref: p.ref, accion: p.accion };
   if (r.te_toca && typeof r.te_toca === 'object') {
     var motivo = SES_MOTIVOS_[r.te_toca.motivo] ? r.te_toca.motivo : 'clave', sitio = sesSitio_('https://' + String(r.te_toca.sitio || '').replace(/^https?:\/\//, '')) || sesSitio_(R.url);
@@ -463,9 +473,9 @@ function sesOp_(adm, b, rolSafari) {
   var ce = sesCuatroEstado_(), activos = sesActivos_(ce), filas = [];
   if (op === 'latido') {
     if (!ap) return { ok: false, error: 'aparato: ipad o iphone' };
-    var c = CacheService.getScriptCache(), ahora0 = Date.now();
-    try { c.put('ses_lat_' + ap, JSON.stringify(rolSafari ? sesLatidoSafari_(c, rolSafari, ahora0, b) : { ts: ahora0, v: sesCorta_(b.version, 20), seguro: b.seguro === true, bandeja: Math.max(0, Math.round(Number(b.bandeja) || 0)) }), 120); } catch (e) {}
-    var lat = sesLatidos_(), s0 = sesLeer_(), copia = JSON.parse(JSON.stringify(s0)), solo = rolSafari ? [rolSafari] : null;
+    var c = CacheService.getScriptCache(), ahora0 = Date.now(), s0 = sesLeer_();
+    try { c.put('ses_lat_' + ap, JSON.stringify(rolSafari ? sesLatidoSafari_(c, rolSafari, ahora0, b) : { ts: ahora0, v: sesCorta_(b.version, 20), seguro: b.seguro === true, bandeja: Math.max(0, Math.round(Number(b.bandeja) || 0)), cada: sesCada_(s0, activos, ahora0) }), 120); } catch (e) {}
+    var lat = sesLatidos_(), copia = JSON.parse(JSON.stringify(s0)), solo = rolSafari ? [rolSafari] : null;
     /* Sin el candado si no hay nada que hacer (late cada pocos segundos): solo se toma si cambia el turno o hay pasos. */
     var cambia = sesTurno_(copia, lat, ahora0, activos), hay = sesEntregar_(copia, ap, ahora0, solo).length > 0;
     var s = s0, pasos = [], cambio = null;
@@ -476,13 +486,14 @@ function sesOp_(adm, b, rolSafari) {
       pasos.forEach(function (p) { filas.push(sesFila_(rr.ahora, p.rol, ap, 'entregado', sesPasoCorto_(p), '')); });
     }
     sesBitacora_(filas);
-    return { ok: true, turno: s.turno.aparato, tuyo: s.turno.aparato === ap, pendiente: s.turno.pendiente, pasos: pasos, cada: activos || sesOcupado_(s) ? SES_CADA_ACTIVO_S_ : SES_CADA_QUIETO_S_, activos: activos, vista: sesVista_(s, ce, lat, Date.now()) };
+    return { ok: true, turno: s.turno.aparato, tuyo: s.turno.aparato === ap, pendiente: s.turno.pendiente, pasos: pasos, cada: sesCada_(s, activos, Date.now()), activos: activos, vista: sesVista_(s, ce, lat, Date.now()) };
   }
   if (op === 'resultado') {
     if (!ap) return { ok: false, error: 'aparato: ipad o iphone' };
     var res = sesCon_(function (x, t) { return sesResultado_(x, ap, b, t); });
     if (!res.ok) return { ok: false, error: res.error };
     sesBitacora_([res.fila]);
+    if (/^prueba-/.test(res.ref || '')) sesPruebaGuardar_(res, ap, b);
     if (res.privada) {
       sesDormirEn_(res.ref, 'persona', 'listo-' + res.rol);
       sesAvisar_(adm, res.rol, res.privada.aviso, res.privada.aviso);
@@ -516,17 +527,32 @@ function sesOp_(adm, b, rolSafari) {
 
 /* ── El robot: sesiones_estado (lo real y la bitácora), sesiones_probar (un paso de verdad en la pestaña de un rol, sin
    agente: la prueba de T1) y sesiones_seco (la historia completa en memoria con dos aparatos de mentira). ── */
+/* Lo que vio un paso de prueba del robot: 15 min en la caché (nunca en la hoja ni en el estado) para que quien lo mandó lo
+   lea con sesiones_estado. De una pantalla privada («Te toca a ti») no se guarda nada de la página. */
+function sesPruebaGuardar_(res, ap, b) {
+  var d = res.privada ? { privada: res.privada } : JSON.parse(JSON.stringify(res.dato || {}));
+  if (!res.privada) {
+    if (b.texto) d.texto = sesCorta_(b.texto, 9000);
+    if (Array.isArray(b.elementos)) d.elementos = b.elementos.slice(0, 250).map(function (x) { return sesCorta_(x, 200); });
+  }
+  try { CacheService.getScriptCache().put(SES_PRUEBA_CACHE_, JSON.stringify({ ref: res.ref, rol: res.rol, accion: res.accion, aparato: ap, ts: Date.now(), dato: d }), 900); } catch (e) {}
+}
 function sesionesRobot_(b) {
   b = b || {};
   if (b.action === 'sesiones_estado') {
     var s = sesLeer_(), filas = [];
     try { var sh = hojaCrear_(SES_HOJA_, SES_CAB_), u = sh.getLastRow(); if (u > 1) { var k = Math.min(15, u - 1); filas = sh.getRange(u - k + 1, 1, k, SES_CAB_.length).getValues().reverse(); } } catch (e) {}
-    return { ok: true, vista: sesVista_(s, sesCuatroEstado_(), sesLatidos_(), Date.now()), ultimos: SES_ROLES_.map(function (k) { return { rol: k, ultimo: s.roles[k].ultimo, corriendo: !!s.roles[k].paso }; }), bitacora: filas };
+    var pr = null; try { pr = JSON.parse(CacheService.getScriptCache().get(SES_PRUEBA_CACHE_) || 'null'); } catch (e) {}
+    return { ok: true, prueba: pr, fijo: s.turno.fijo && Number(s.turno.fijo.hasta) > Date.now() ? s.turno.fijo.a : '', vista: sesVista_(s, sesCuatroEstado_(), sesLatidos_(), Date.now()), ultimos: SES_ROLES_.map(function (k) { return { rol: k, ultimo: s.roles[k].ultimo, corriendo: !!s.roles[k].paso }; }), bitacora: filas };
   }
   if (b.action === 'sesiones_probar') {
     var rol = SES_ROLES_.indexOf(String(b.rol || '')) >= 0 ? String(b.rol) : 'navegador';
     var v = sesValidarPaso_(rol, b.accion, b); if (!v.ok) return v;
-    var r = sesCon_(function (x, t) { if (x.roles[rol].paso) x.roles[rol].paso = null; return sesEncolar_(x, t, rol, v.paso, 'prueba-' + t.toString(36)); });
+    var fija = ['ipad', 'iphone'].indexOf(String(b.aparato || '')) >= 0 ? String(b.aparato) : '';
+    var r = sesCon_(function (x, t) {
+      if (fija) x.turno.fijo = { a: fija, hasta: t + SES_FIJO_MIN_ * 60000 }; else if (b.suelta === true) delete x.turno.fijo;
+      if (x.roles[rol].paso) x.roles[rol].paso = null; return sesEncolar_(x, t, rol, v.paso, 'prueba-' + t.toString(36));
+    });
     if (r.ok) sesBitacora_([sesFila_(r.ahora, rol, r.s.turno.aparato, 'paso', sesPasoCorto_(v.paso), 'prueba del robot')]);
     return { ok: r.ok, id: r.id, error: r.error, que: 'En cola para la pestaña del ' + rol + '. Con la app abierta, pide sesiones_estado en unos segundos: «ultimos» dice si corrió.' };
   }

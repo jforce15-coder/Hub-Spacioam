@@ -10,6 +10,10 @@
    Tocar una esfera que trabaja abre la mesa: los navegadores de Los 4 apilados a la izquierda, el chat con Alma a la derecha y
    el botón grande de grabar (js/sa-pedal.js, la misma pieza del Estudio, R-10) debajo del chat: la nota de voz va al agente
    que trabaja en eso (op nota) o, si nadie trabaja, al chat con Alma.
+   Zoom al área (Juan, 13-dic-2026: «hacemos zoom en eso, y luego de eso tenemos que hacer zoom out»): en la mesa, el
+   navegador que necesita a Juan (una pantalla privada, el pago, un permiso o un botón que pide su sí) crece y adentro se
+   agranda su área (entrar · pago · permiso · botón, las mismas palabras que EnfoqueReglas.zona de alma-app); los demás
+   siguen como están. Al terminar Juan, vuelve a su tamaño. Solo uno a la vez: el primero que lo necesita.
    Movimiento: los resortes de la roca (SANav.resortes, ds/tokens/roca.json: seguir, levantar, pegarse, soltar) en UN bucle de
    requestAnimationFrame que se apaga solo al quedarse quieto; con «reducir movimiento», todo va directo a su lugar.
    Lo que oye pasa por SAMicrofono.oir (js/sa-microfono.js) y lo que dice Alma por SAPrueba.narrar (js/sa-prueba.js): no hay
@@ -83,9 +87,10 @@
       pintarPos(b);
       if (b.fuera && Math.abs(b.s.x) < 0.04) quitarB(b);
     });
-    S.capa.classList.toggle("vuela", S.B.some(function (b) { return b.fase !== "pegada"; }));
+    var zm = S.mesa && S.mesa.zoom; if (zm) { if (paso(zm.z, dt)) mueve = true; pintarZoom(); }
+    if (S.capa) S.capa.classList.toggle("vuela", S.B.some(function (b) { return b.fase !== "pegada"; }));
     S.raf = mueve ? requestAnimationFrame(cuadro) : 0;
-    if (!mueve) S.B.filter(function (b) { return b.fuera; }).forEach(quitarB);
+    if (!mueve) { S.B.filter(function (b) { return b.fuera; }).forEach(quitarB); if (zm && zm.z.t === 0) quitarZoom(); }
   }
   function pintarPos(b) { b.el.style.transform = "translate3d(" + b.x.x.toFixed(1) + "px," + b.y.x.toFixed(1) + "px,0) scale(" + Math.max(0, b.s.x).toFixed(3) + ")"; }
 
@@ -285,14 +290,17 @@
     var x = S.mesa; if (!x) return; var c = x.el.querySelector(".esf-m-vs"), ag = ((x.vista && x.vista.agentes) || []).filter(function (a) { return a.estado && a.estado !== "libre" || a.url; });
     c.textContent = "";
     if (!ag.length) { var p = d.createElement("p"); p.className = "esf-m-nada"; p.textContent = "Los 4 descansan. Cuando trabajen, aquí ves sus navegadores."; c.appendChild(p); return; }
+    var foco = null;   // el primero que necesita a Juan: ese hace zoom
+    ag.forEach(function (a) { if (!foco && zonaDe(a)) foco = a; });
+    apuntarZoom(foco);
     ag.forEach(function (a) {
       var toca = /^(persona|pago|aprobacion)$/.test(a.espera || "") || !!a.pausa, col = w.AlmaCuatroColores ? w.AlmaCuatroColores.punto(a.color || a.rol) : "";
-      var v = d.createElement("div"); v.className = "esf-v"; v.setAttribute("data-e", toca ? "toca" : a.estado === "trabajando" ? "trabaja" : "quieto"); if (col) v.style.setProperty("--c", col);
+      var v = d.createElement("div"); v.className = "esf-v"; v.setAttribute("data-rol", a.rol || ""); v.setAttribute("data-e", toca || a.pide ? "toca" : a.estado === "trabajando" ? "trabaja" : "quieto"); if (col) v.style.setProperty("--c", col);
       v.innerHTML = '<div class="esf-v-bar"><i></i><span class="esf-v-url"></span></div><button type="button" class="esf-v-pag"><b></b><span></span></button><span class="esf-v-pil"><i></i><span></span></span>';
       v.querySelector(".esf-v-url").textContent = a.sitio || a.url || "Navegador";
       v.querySelector(".esf-v-pag b").textContent = a.titulo || a.nombre || "";
       v.querySelector(".esf-v-pag span").textContent = toca ? (a.pausa && a.pausa.aviso) || "Te toca a ti en esta pantalla." : a.paso || "";
-      v.querySelector(".esf-v-pil span").textContent = (a.nombre || a.rol) + " · " + (toca ? "te toca" : a.estado === "trabajando" ? "trabajando" : a.estado || "");
+      v.querySelector(".esf-v-pil span").textContent = (a.nombre || a.rol) + " · " + (toca || a.pide ? "te toca" : a.estado === "trabajando" ? "trabajando" : a.estado || "");
       v.querySelector(".esf-v-pag").addEventListener("click", verNavegador);
       if (toca) {
         var s = d.createElement("button"); s.type = "button"; s.className = "esf-v-sigue"; s.textContent = "Listo, sigue";
@@ -304,6 +312,61 @@
       }
       c.appendChild(v);
     });
+    ponerZona(); pintarZoom();
+  }
+
+  /* ── El zoom de la mesa: el área de la acción en el navegador que necesita a Juan ── */
+  var ZONA_TXT = { entrar: "El formulario de entrar", pago: "La parte del pago", permiso: "El permiso", boton: "El botón" };
+  /* qué área: la pantalla privada por su motivo (como EnfoqueReglas.zona), el permiso que pide (un botón con su sí), o la espera */
+  function zonaDe(a) {
+    if (a.pausa) { var m = a.pausa.motivo || ""; return { z: /^(clave|codigo|captcha)$/.test(m) ? "entrar" : /^(tarjeta|pago)$/.test(m) ? "pago" : m === "acceso" ? "permiso" : "boton", frase: a.pausa.aviso || "Te toca a ti en esta pantalla.", boton: "" }; }
+    if (a.pide) return { z: "boton", frase: "Pide tu sí: " + (a.pide.que || "un paso"), boton: a.pide.que || "Sí" };
+    if (a.espera === "pago") return { z: "pago", frase: "Aprueba el pago.", boton: "" };
+    if (a.espera === "aprobacion") return { z: "permiso", frase: "Revisa el permiso.", boton: "" };
+    if (a.espera === "persona") return { z: "boton", frase: "Te toca a ti en esta pantalla.", boton: "Listo" };
+    return null;
+  }
+  /* el resorte va a 100 (zoom) con «levantar» o a 0 (de vuelta) con «soltar»; otro navegador: el viejo vuelve y entra el nuevo */
+  function apuntarZoom(a) {
+    var x = S.mesa, rs = resortes(), zo = a ? zonaDe(a) : null;
+    if (!x) return;
+    if (zo && x.zoom && x.zoom.rol !== a.rol) { x.zoom = null; }
+    if (zo) {
+      if (!x.zoom) x.zoom = { rol: a.rol, z: resorte(0), zona: zo };
+      x.zoom.zona = zo; apunta(x.zoom.z, 100, rs.levantar);
+    } else if (x.zoom) apunta(x.zoom.z, 0, rs.soltar);
+    anda();
+  }
+  function ponerZona() {
+    var x = S.mesa, zm = x && x.zoom; if (!zm) return;
+    var v = x.el.querySelector('.esf-v[data-rol="' + zm.rol + '"]'); if (!v) return;
+    v.classList.add("zoom");
+    var zn = d.createElement("div"); zn.className = "esf-v-zona"; zn.setAttribute("data-z", zm.zona.z); zn.setAttribute("aria-live", "polite");
+    zn.innerHTML = '<small></small><b></b><span class="esq" aria-hidden="true"></span>';
+    zn.querySelector("small").textContent = ZONA_TXT[zm.zona.z] || "";
+    zn.querySelector("b").textContent = zm.zona.frase;
+    var q = zn.querySelector(".esq");
+    if (zm.zona.z === "entrar") q.innerHTML = "<i></i><i></i><em>Entrar</em>";
+    else if (zm.zona.z === "pago") q.innerHTML = '<i class="tj"></i><em>Pagar</em>';
+    else if (zm.zona.z === "permiso") q.innerHTML = "<em class=\"no\">No</em><em>Permitir</em>";
+    else { q.innerHTML = "<em></em>"; q.querySelector("em").textContent = zm.zona.boton || "Sí"; }
+    var pag = v.querySelector(".esf-v-pag"); pag.insertBefore(zn, pag.firstChild);
+    if (chica() && zm.z.t === 100 && !zm.mostrado) { zm.mostrado = true; try { v.scrollIntoView({ block: "nearest", inline: "center", behavior: RM ? "auto" : "smooth" }); } catch (e) {} }
+  }
+  function chica() { try { return w.matchMedia("(max-width:640px)").matches; } catch (e) { return false; } }
+  function pintarZoom() {
+    var x = S.mesa, zm = x && x.zoom; if (!zm) return;
+    var v = x.el.querySelector('.esf-v[data-rol="' + zm.rol + '"]'); if (!v) return;
+    var k = Math.max(0, zm.z.x / 100);   // 0: como los demás · 1: zoom (con su pequeño rebote)
+    if (chica()) v.style.flexBasis = (82 + 12 * Math.min(1, k)).toFixed(1) + "%"; else v.style.flexGrow = (1 + 2.2 * k).toFixed(3);
+    var zn = v.querySelector(".esf-v-zona");
+    if (zn) { zn.style.transform = "scale(" + (0.55 + 0.45 * k).toFixed(3) + ")"; zn.style.opacity = Math.min(1, k * 1.5).toFixed(2); }
+  }
+  function quitarZoom() {
+    var x = S.mesa, zm = x && x.zoom; if (!zm) return; x.zoom = null;
+    var v = x.el.querySelector('.esf-v[data-rol="' + zm.rol + '"]'); if (!v) return;
+    v.classList.remove("zoom"); v.style.flexGrow = ""; v.style.flexBasis = "";
+    var zn = v.querySelector(".esf-v-zona"); if (zn) zn.parentNode.removeChild(zn);
   }
   /* el navegador en vivo: en la app, la pantalla de sesiones (Puente.swift); en Safari, Los 4 */
   function verNavegador() {
@@ -415,6 +478,16 @@
     ".esf-v[data-e=toca]{border-color:var(--cuatro-azul);box-shadow:0 0 0 2px var(--cuatro-azul)}",
     ".esf-v[data-e=toca] .esf-v-pil{background:var(--cuatro-azul);color:#fff}",
     ".esf-v-sigue{position:absolute;left:8px;bottom:6px;min-height:32px;border:0;border-radius:999px;padding:0 12px;background:var(--cuatro-azul);color:#fff;font:700 12px Montserrat,system-ui,sans-serif;cursor:pointer}",
+    ".esf-v.zoom .esf-v-pag{justify-content:center}",
+    ".esf-v-zona{box-sizing:border-box;transform-origin:50% 40%;display:flex;flex-direction:column;align-items:center;gap:8px;margin:auto;max-width:340px;width:100%;padding:12px 14px;border-radius:14px;background:#fff;box-shadow:0 0 0 2px var(--cuatro-azul),0 0 0 600px rgba(46,45,44,.08);text-align:center}",
+    ".esf-v-zona small{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#B3553E}",
+    ".esf-v-zona b{font-size:16px;line-height:1.25;color:#2E2D2C}",
+    ".esf-v-zona .esq{display:flex;flex-direction:column;gap:6px;width:100%;max-width:240px}",
+    ".esf-v-zona .esq i{display:block;height:24px;border-radius:7px;border:1.5px solid #CFC8C0;background:#FBFAF8}",
+    ".esf-v-zona .esq i.tj{height:46px;background:linear-gradient(135deg,#F3EFEA,#E6E0D9)}",
+    ".esf-v-zona .esq em{font-style:normal;font-weight:700;font-size:13px;padding:8px 12px;border-radius:9px;background:var(--cuatro-azul);color:#fff}",
+    ".esf-v-zona[data-z=permiso] .esq{flex-direction:row;justify-content:flex-end}",
+    ".esf-v-zona .esq em.no{background:#F3F1EE;color:#57524D}",
     ".esf-m-der{min-height:0;display:flex;flex-direction:column;gap:8px}",
     ".esf-m-chat{flex:1;min-height:0;border-radius:14px;background:#FFFDFB;border:1px solid #E6E0D9;display:flex;flex-direction:column;overflow:hidden}",
     ".esf-m-chat>b{flex:none;font:400 15px/1 Valky,Georgia,serif;padding:9px 10px 7px;border-bottom:1px solid #E6E0D9}",
@@ -442,5 +515,7 @@
 
   w.AlmaEsfera = { montar: montar, nacer: nacer, cargar: cargar, abrirMesa: abrirMesa, simulacro: SIM,
     /* para el banco y las pruebas: pintar una lista como la que da el Hub, sin pedirla */
-    pintar: function (L) { recibir(L); } };
+    pintar: function (L) { recibir(L); },
+    /* para el banco y las pruebas: pintar la mesa con una vista como la de sesiones (op ver), sin pedirla */
+    pintarMesa: function (vista) { if (S.mesa) { S.mesa.vista = vista; pintarVentanas(); } } };
 })(window, document);

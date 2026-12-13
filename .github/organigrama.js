@@ -117,11 +117,12 @@ Object.keys(MAPAS).forEach(k => ok(ids.has(MAPAS[k]), '4 · «' + (k || 'Tu equi
 ok(ids.has(todo), '4 · sin su mapa, enlaza «' + todo + '» (existe)');
 
 /* 5 · la página y una sola fuente del arcoíris */
-const pag = leer('alma/agentes.html');
-const tag = f => pag.indexOf('<script src="../js/' + f + '?v=');
+const pag = leer('alma/agentes.html'), tag = f => pag.indexOf('<script src="../js/' + f + '?v=');
 ok(/id="org-vivo"/.test(pag) && tag('alma-cuatro-colores.js') > 0 && tag('alma-cuatro-colores.js') < tag('alma-organigrama.js'), '5 · alma/agentes.html tiene #org-vivo y carga los colores de Los 4 antes del organigrama');
 ok(/AlmaOrganigrama\.datos\(r\.sistema, r\.agentes\)/.test(pag), '5 · la página le pasa los agentes (los niveles «El equipo» y «Cómo trabaja»)');
 ok(!/class="piedra"/.test(pag), '5 · sin piedras propias (Una sola roca)');
+ok(/SANiveles\.registrar\(ADAPTADOR\)/.test(leer('js/alma-organigrama.js')) && /data-nivel-id/.test(leer('js/alma-organigrama.js')) && tag('sa-niveles.js') > 0 && tag('sa-niveles.js') < tag('alma-organigrama.js') && tag('sa-gestos.js') > 0,
+  '5 · los gestos de la mano (Decisión 051) manejan el organigrama: carga SANiveles y sa-gestos, se registra y cada planeta lleva data-nivel-id');
 const wc = { document: { documentElement: { style: { setProperty() {} } } } };
 vm.runInNewContext(leer('js/alma-cuatro-colores.js'), { window: wc, Object, String });
 const CC = wc.AlmaCuatroColores || { roles: {}, arcoiris: [] };

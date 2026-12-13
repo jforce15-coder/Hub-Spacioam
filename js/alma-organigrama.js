@@ -25,7 +25,9 @@
      AlmaOrganigrama.acercar(f)    zoom continuo (f > 1 acerca); pasado el umbral entra o sale
      AlmaOrganigrama.nivelActual   { nivel, id, vista, ruta: [{ id, vista, n }] }
      AlmaOrganigrama.planetas()    [{ id, n, x, y, r }] en coordenadas de la pantalla
-     evento «alma-organigrama-nivel» en window (detail = nivelActual) cada vez que cambia el nivel. */
+     evento «alma-organigrama-nivel» en window (detail = nivelActual) cada vez que cambia el nivel.
+   Y se registra en SANiveles (js/sa-niveles.js, Decisión 051), el contrato de los gestos de la mano (js/sa-gestos.js): con
+   el organigrama a la vista, señalar, abrir la mano y cerrarla manejan estos niveles (cada planeta lleva data-nivel-id). */
 (function (w) {
   'use strict';
   var d = w.document;
@@ -100,7 +102,7 @@
     E.pista = el('div', 'ov-pista', lz); E.pista.setAttribute('aria-live', 'polite');
     E.ficha = el('div', 'ov-ficha', cont); E.ficha.setAttribute('aria-live', 'polite');
     E.ficha.innerHTML = '<small>Tu equipo</small><p>Cargando…</p>';
-    gestos(lz);
+    gestos(lz); registrarNiveles();
     var tR = 0; w.addEventListener('resize', function () { clearTimeout(tR); tR = setTimeout(pintarNivel, 140); });
     d.addEventListener('visibilitychange', function () { if (d.hidden) parar(); else arrancar(); });
   }
@@ -155,6 +157,7 @@
     pintarNivel(); cuentas(); rutaPintar();
     if (E.vista === 'sistema') { if (E.foco) fichaP('centro', true); else fichaResumen(); }
     try { var det = nivelActual(); w.dispatchEvent(new CustomEvent('alma-organigrama-nivel', { detail: det })); E.el.dispatchEvent(new CustomEvent('alma-organigrama-nivel', { detail: det })); } catch (e) {}
+    try { if (w.SANiveles) w.dispatchEvent(new CustomEvent('sa-niveles', { detail: ADAPTADOR.nivelActual() })); } catch (e2) {}
     return true;
   }
   function entrar(id) {
@@ -193,6 +196,27 @@
     if (E.zoom <= 0.8) { zoomSuelta(); salir(); return; }
     E.tZoom = setTimeout(zoomSuelta, 600);   // da tiempo a la siguiente muesca de la rueda (cada una suma)
   }
+  /* El adaptador de SANiveles (js/sa-niveles.js): los gestos de la mano usan estos niveles mientras el organigrama se ve.
+     zoom(valor) es continuo, de -1 (la mano se cierra) a 1 (se abre); 0 vuelve. Entrar y salir los decide el gesto. */
+  var NIVEL_SA = { sistema: 'adentro', equipo: 'organigrama', procesos: 'procesos', mapa: 'mapa' };
+  var ADAPTADOR = {
+    activa: function () { var r = E.el && !d.hidden && E.el.getBoundingClientRect(); return !!(r && r.width && r.bottom > 0 && r.top < (w.innerHeight || 0)); },
+    nivelActual: function () {
+      var n = nivelActual(), sa = !E.foco && E.vista === 'sistema' ? 'equipo' : NIVEL_SA[E.vista];
+      return { nivel: sa, profundidad: n.nivel, migas: n.ruta.map(function (x) { return x.n; }), id: E.foco || null };
+    },
+    entrar: function (id) { return entrar(id || undefined); },
+    salir: function () { return salir(); },
+    apuntar: function (id) { apuntar(id || null); },
+    zoom: function (valor) {
+      var v = Math.max(-1, Math.min(1, +valor || 0));
+      if (!v || RM || E.vista !== 'sistema') { zoomSuelta(); return; }
+      var o = E.apuntado && PL[E.apuntado] ? PL[E.apuntado] : PL.centro || { x: E.W / 2, y: E.H / 2 };
+      E.capa.style.transition = 'transform .08s linear'; E.capa.style.transformOrigin = o.x.toFixed(0) + 'px ' + o.y.toFixed(0) + 'px';
+      E.capa.style.transform = 'scale(' + (v > 0 ? 1 + 0.45 * v : 1 + 0.25 * v).toFixed(3) + ')';
+    }
+  };
+  function registrarNiveles() { try { if (w.SANiveles && w.SANiveles.registrar) w.SANiveles.registrar(ADAPTADOR); } catch (e) {} }
   function zoomSuelta() { E.zoom = 1; E.capa.style.transition = 'transform .35s cubic-bezier(.2,.8,.2,1)'; E.capa.style.transform = ''; }
 
   /* El dedo y el mouse: tocar señala (y tocar otra vez entra); arrastrar gira; pellizco o rueda acercan. */
@@ -268,7 +292,7 @@
   }
   function planeta(k, centro, i, n) {
     var nd = E.N[k], q = centro ? E.C : lugar(k, i, n), c = col(nd.c);
-    var g = el('button', 'ov-pl' + (centro ? ' centro' : '') + (nd.pausado ? ' pausado' : ''), E.capa); g.type = 'button';
+    var g = el('button', 'ov-pl' + (centro ? ' centro' : '') + (nd.pausado ? ' pausado' : ''), E.capa); g.type = 'button'; g.setAttribute('data-nivel-id', k);   // lo que la mano puede señalar (SANiveles.objetivoEn)
     g.style.setProperty('--c', c);
     g.setAttribute('aria-label', nd.n + (centro ? ' (toca para ver más)' : ' (toca para señalarlo; otra vez, para entrar)'));
     var halo = el('span', 'ov-halo' + (nd.k === 'cuatro' ? ' cuatro' : ''), E.capa); halo.style.setProperty('--c', c);
@@ -317,8 +341,8 @@
       h = tit + (P.length ? '<ol class="ov-lista pasos">' + P.slice(0, 7).map(function (x) { return '<li><span>' + esc(x) + '</span></li>'; }).join('') + '</ol>' : '<p>Todavía no tiene sus pasos escritos (el playbook de su agente).</p>');
     } else {
       var id = MAPAS[top] || MAPAS[k] || '';
-      h = tit + (id ? '<p>Su mapa de procesos ya existe en Mapas: cada paso, a dónde va la información y qué hace con ella.</p><a class="ov-mapa" id="org-mapa" href="mapas.html#mapa-' + esc(id) + '">Abrir el mapa</a>'
-        : '<p>Este nivel aún no tiene su mapa de procesos. Mientras tanto, «El mapa de todo» muestra cómo se conecta con lo demás.</p><a class="ov-mapa" id="org-mapa" href="mapas.html#mapa-' + MAPA_TODO + '">Abrir «El mapa de todo»</a>');
+      h = tit + (id ? '<p>Su mapa de procesos ya existe en Mapas: cada paso, a dónde va la información y qué hace con ella.</p><a class="ov-abrir" id="org-mapa" href="mapas.html#mapa-' + esc(id) + '">Abrir el mapa</a>'
+        : '<p>Este nivel aún no tiene su mapa de procesos. Mientras tanto, «El mapa de todo» muestra cómo se conecta con lo demás.</p><a class="ov-abrir" id="org-mapa" href="mapas.html#mapa-' + MAPA_TODO + '">Abrir «El mapa de todo»</a>');
     }
     E.vistaEl.innerHTML = h + '<p class="ov-pie">' + (E.vista === 'mapa' ? 'Es el nivel más hondo.' : 'Acerca otra vez para ver más.') + ' Aleja para subir.</p>';
     E.vistaEl.classList.remove('entra'); void E.vistaEl.offsetWidth; E.vistaEl.classList.add('entra');

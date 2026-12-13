@@ -26,7 +26,8 @@ con zoom por niveles («el zoom contrario sube un nivel; siempre se ve dónde es
   mapa de alma/mapas.html; sin el suyo, «El mapa de todo» y se dice). La ruta de arriba dice dónde estás; Alma se ve al
   centro o, más adentro, en la esquina.
 - **API para los gestos** en window.AlmaOrganigrama: apuntar, entrar, salir, girar, acercar, nivelActual, planetas y el
-  evento «alma-organigrama-nivel». El dedo y el mouse usan la misma API.
+  evento «alma-organigrama-nivel». El dedo y el mouse usan la misma API. Además se registra como adaptador de SANiveles
+  (js/sa-niveles.js, Decisión 051): con el organigrama a la vista, la mano (js/sa-gestos.js) señala, entra y sube aquí.
 
 ## Por qué
 Una sola roca evita que cada página dibuje la suya y se vuelvan a desviar los estilos. Una sola fuente de colores evita que la
@@ -36,7 +37,7 @@ barra de Los 4 y el organigrama terminen con arcoíris distintos (alma/los4.html
 - No pongas una piedra ni SANav.roca al centro del organigrama: va la luz de Alma.
 - No hagas que un destello pase por enfrente de su planeta (cambia lunaGeo/lunaPos solo con el check en verde).
 - No escribas los colores de Los 4 fuera de js/alma-cuatro-colores.js: usa window.AlmaCuatroColores o var(--cuatro-…).
-- No quites el evento «alma-organigrama-nivel» ni cambies los nombres de la API: los usa el seguimiento del índice.
+- No quites el evento «alma-organigrama-nivel», el registro en SANiveles ni los data-nivel-id: los usan los gestos de la mano.
 
 ## Dónde vive
 - `js/alma-organigrama.js`

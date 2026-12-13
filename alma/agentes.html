@@ -84,7 +84,7 @@
   .ov-lista.pasos { counter-reset: paso; }
   .ov-lista.pasos li { counter-increment: paso; display: flex; gap: 10px; align-items: baseline; }
   .ov-lista.pasos li::before { content: counter(paso); font: 400 16px/1 Valky, Georgia, serif; color: #F2B08F; }
-  .ov-mapa { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: #FFFDFB; color: #3E3F3F; text-decoration: none; font: 600 13px Montserrat, sans-serif; }
+  .ov-abrir { display: inline-flex; align-items: center; min-height: 44px; padding: 0 18px; border-radius: 999px; background: #FFFDFB; color: #3E3F3F; text-decoration: none; font: 600 13px Montserrat, sans-serif; }
   .ov-pie { margin-top: 12px !important; font-size: 11px !important; color: rgba(232,236,249,.55) !important; }
   /* Alma siempre se ve: más adentro, su luz va en la esquina (tócala para volver a Tu equipo) */
   .ov-mini { position: absolute; right: 6px; bottom: 6px; width: 52px; height: 52px; padding: 0; border: 0; background: none; z-index: 8; cursor: pointer; }
@@ -159,8 +159,12 @@
 <div class="msg" id="msg"></div>
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/alma-client.js?v=2026-12-08-reintento"></script>
+<!-- Los gestos de la mano (Decisión 051): SANiveles es el contrato; el organigrama se registra ahí al montarse. -->
+<script src="../js/sa-niveles.js?v=2026-12-12-gestos"></script>
+<script src="../js/sa-gestos-reglas.js?v=2026-12-12-gestos"></script>
+<script src="../js/sa-gestos.js?v=2026-12-12-gestos"></script>
 <script src="../js/alma-cuatro-colores.js?v=2026-12-12-una-fuente"></script>
-<script src="../js/alma-organigrama.js?v=2026-12-12-niveles"></script>
+<script src="../js/alma-organigrama.js?v=2026-12-12-niveles-mano"></script>
 <script>
 (function () {
   "use strict";

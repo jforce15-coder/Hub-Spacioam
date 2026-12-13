@@ -4,8 +4,10 @@
    el Estudio y la mesa de trabajo de Los 4 (js/sa-esfera.js); nadie más copia su marcado ni su CSS (lo revisa
    .github/pedal-unico.js).
    API:
-     SAPedal.montar(contenedor, { prefijo }) → { el, boton, cara, estado, prog, marcas }: pone dentro de contenedor el estado
-       escrito y el botón (después de lo que ya tenga) y le da la clase .pedal. Los ids son <prefijo>pestado, <prefijo>pboton,
+     SAPedal.montar(contenedor, { prefijo, tam }) → { el, boton, cara, estado, prog, marcas }: pone dentro de contenedor el estado
+       escrito y el botón (después de lo que ya tenga) y le da la clase .pedal. tam: "grande" es el pedal del Estudio como lo
+       quiere Juan (el de #1631: 132 px, cara con borde de 14, letra de 13 y número de 40; Juan, 13-dic-2026: «estaba muy
+       bien la versión anterior»); sin tam, el de 88 px de la mesa de trabajo. Va en :where() para que las formas B y C (data-pedal) le ganen, como en #1631; la página solo cambia el ancho y el alto. Los ids son <prefijo>pestado, <prefijo>pboton,
        <prefijo>prog, <prefijo>marcas y <prefijo>cara (sin prefijo, los del Estudio: su código los busca por id).
      SAPedal.pintar(p, { estado, cara, texto, progreso, etiqueta }): estado vacio · cuenta · grabando · tocando (el CSS de
        cada uno); cara: el HTML de adentro (punto + palabra, o el número de la cuenta); progreso 0..1 en el anillo.
@@ -37,12 +39,17 @@
     "[data-pedal=B] .pboton .cara{inset:16px 22px 50px;border-radius:50%}",
     "[data-pedal=C] .pboton .cara{background:repeating-conic-gradient(from var(--giro,0deg),#2B2A27 0 20deg,#151514 20deg 60deg)}",
     "[data-pedal=C] .pboton .cara>div{background:#0E0E0D;border-radius:50%;width:64%;height:64%;display:grid;place-items:center;box-shadow:0 0 0 3px #232220}",
+    ":where(.pedal[data-tam=grande]) .pboton{width:132px;height:132px}",
+    ":where(.pedal[data-tam=grande]) .pboton .cara{inset:14px}",
+    ":where(.pedal[data-tam=grande]) .pboton .cara b{font-size:13px}",
+    ":where(.pedal[data-tam=grande]) .pboton .cara big{font-size:40px}",
+    ":where(.pedal[data-tam=grande]) .pboton .punto{width:22px;height:22px}",
     "@media (prefers-reduced-motion: reduce){.pedal[data-estado=grabando] .punto{animation:none}}"
   ].join("\n");
   function estilo() { if (d.getElementById("sa-pedal-css")) return; var s = d.createElement("style"); s.id = "sa-pedal-css"; s.textContent = CSS; (d.head || d.documentElement).insertBefore(s, (d.head || d.documentElement).firstChild); }
   function montar(c, o) {
     o = o || {}; var px = o.prefijo || ""; estilo();
-    c.classList.add("pedal"); if (!c.hasAttribute("data-estado")) c.setAttribute("data-estado", "vacio");
+    c.classList.add("pedal"); if (o.tam) c.setAttribute("data-tam", o.tam); if (!c.hasAttribute("data-estado")) c.setAttribute("data-estado", "vacio");
     var es = d.createElement("div"); es.className = "pestado"; es.id = px + "pestado"; es.textContent = "Toca para grabar";
     var b = d.createElement("button"); b.type = "button"; b.className = "pboton"; b.id = px + "pboton"; b.setAttribute("aria-label", o.etiqueta || "Grabar");
     b.innerHTML = '<svg viewBox="0 0 132 132" aria-hidden="true"><circle class="anillo" cx="66" cy="66" r="62"/><circle class="prog" id="' + px + 'prog" cx="66" cy="66" r="62" stroke-dasharray="0 999"/><g id="' + px + 'marcas"></g></svg>' +

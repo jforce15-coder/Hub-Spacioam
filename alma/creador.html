@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="es">
+<head>
+<script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
+<script src="../js/sa-hora.js?v=2026-12-05-12h"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="theme-color" content="#121211">
+<title>Modo creador · Alma</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
+<link rel="stylesheet" href="../ds/tokens/fonts.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Montserrat:wght@400;500;600;700&display=swap">
+<!-- Modo creador de la Cámara · paso 0 «Escena» (Juan, 14-dic-2026; registro pjmxnc57n8715). Se abre desde la Cámara
+     (Foto · Video · Moments · Creador). Primero «Tu material»: videos y fotos propios (del carrete o, si se abrió desde un
+     rollo, sus tomas: la app los pasa con CreadorMaterialApp). De cada video salen aquí cuadros clave chicos con su segundo;
+     el video completo nunca sale del teléfono. Después Juan describe la escena (voz o texto) y aparece el storyboard en un
+     Tablero de corcho, estilo story sketch de los 80 y 90 (banco pv:1tyf8eylzk7w9BuPuRE5MsCDWhcVZNJWZ, opción A): paneles
+     con NUESTRO material («TU VIDEO · 0:12–0:18», con el cuadro real) y paneles a lápiz que quedan por generar. Un personaje
+     descrito tiene su Hoja (giro, expresiones, atuendos; se gira arrastrando); un cambio por voz se aplica a la hoja y el
+     storyboard se redibuja primero. La escena dura como máximo 2:00, en tomas de 3 a 8 s. Los pasos 1 a 5 dicen «pronto».
+     Una sola pieza dibuja: js/creador-lapiz.js (aquí no se escriben trazos). Hub: apps-script/creador.js. Solo el principal. -->
+<style>
+  :root { color-scheme: dark;
+    --negro: #121211; --cuerpo: #2E2D2C; --boton: #3A3937; --papel: #F3E7D0; --ambar: #F0A64A; --tinta: #EDE8E1;
+    --gris: #A39E96; --grafito: #34302C; --azul: #7FA2DE; --corcho: #6b4a30;
+    --display: "Cormorant Garamond", Cormorant, Garamond, Georgia, serif;
+    --body: Montserrat, -apple-system, system-ui, "Segoe UI", sans-serif;
+    --mano: "Bradley Hand", Noteworthy, "Marker Felt", "Segoe Print", Georgia, serif;
+    --ease: cubic-bezier(.23,1,.32,1); }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; margin: 0; background: var(--negro); color: var(--tinta); }
+  body { font: 14px/1.4 var(--body); -webkit-font-smoothing: antialiased; overflow: hidden; height: 100dvh; -webkit-tap-highlight-color: transparent; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  button:focus-visible, input:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
+  .app { height: 100dvh; max-width: 1180px; margin: 0 auto; display: flex; flex-direction: column; padding: env(safe-area-inset-top) 0 env(safe-area-inset-bottom); }
+
+  /* arriba: el modo y los pasos */
+  .modos { flex: none; display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 8px 14px 6px 88px; }   /* a la izquierda va la roca (doble toque: atrás) */
+  .modo { flex: none; font: 600 .7rem var(--body); letter-spacing: .14em; color: #6f6a63; white-space: nowrap; }
+  @media (max-width: 560px) { .modo:not(.on) { display: none; } }
+  .en-app .modos { padding-right: 70px; }   /* arriba a la derecha va la X de la app */
+  .modo.on { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 999px; background: var(--ambar); color: #1a1310; }
+  .esp { flex: 1; }
+  .chico { flex: none; border: 1px solid #3f3d3a; background: var(--cuerpo); border-radius: 999px; padding: 6px 11px; font-size: .72rem; font-weight: 600; color: var(--gris); white-space: nowrap; }
+  .pasos { flex: none; display: flex; gap: 6px; overflow-x: auto; padding: 2px 14px 8px 88px; scrollbar-width: none; }
+  .pasos::-webkit-scrollbar { display: none; }
+  .paso { flex: none; display: inline-flex; align-items: center; gap: 6px; border: 1px solid #3a3937; background: var(--cuerpo); color: #bdb6ac; border-radius: 999px; padding: 4px 10px 4px 4px; font-size: .72rem; font-weight: 600; white-space: nowrap; }
+  .paso i { font-style: normal; width: 18px; height: 18px; border-radius: 50%; background: var(--boton); display: inline-grid; place-items: center; font-size: .6rem; color: var(--tinta); }
+  .paso small { font-weight: 500; color: #7d776f; }
+  .paso[aria-pressed="true"] { background: var(--tinta); color: var(--negro); border-color: var(--tinta); }
+  .paso[aria-pressed="true"] i { background: var(--ambar); color: #1a1310; }
+
+  /* el centro: Tu material o el Tablero de corcho */
+  .centro { flex: 1; min-height: 0; position: relative; margin: 0 10px; border-radius: 16px; overflow: hidden; background: #1b1a19; }
+  .corcho { position: absolute; inset: 0; overflow-y: auto; padding: 14px 12px 18px; -webkit-overflow-scrolling: touch;
+    background: radial-gradient(circle at 20% 30%, rgba(0,0,0,.18) 0 1px, transparent 1.6px) 0 0/7px 7px, radial-gradient(circle at 70% 60%, rgba(255,220,170,.08) 0 1px, transparent 1.8px) 0 0/9px 9px, var(--corcho); }
+  .rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 16px 12px; align-items: start; }
+  .tj { position: relative; transform: rotate(var(--r, 0deg)); filter: drop-shadow(0 6px 6px rgba(0,0,0,.45)); border: 0; padding: 0; background: none; text-align: left; transition: transform .25s var(--ease); }
+  .tj svg { display: block; width: 100%; height: auto; }
+  .tj[aria-pressed="true"] { transform: rotate(0deg) scale(1.02); }
+  .tj[aria-pressed="true"]::after { content: ""; position: absolute; inset: -4px; border: 2px solid var(--ambar); border-radius: 4px; pointer-events: none; }
+  .tj.dibuja { animation: dibuja .55s var(--ease) both; }
+  @keyframes dibuja { from { opacity: 0; transform: rotate(var(--r, 0deg)) translateY(8px) scale(.97); } }
+  .tj.dibuja svg [class] { animation: trazo .9s ease-out both; }
+  @keyframes trazo { from { opacity: 0; } }
+  .vacio { display: grid; place-items: center; align-content: center; gap: 8px; min-height: 100%; padding: 22px; text-align: center; color: var(--papel); }
+  .vacio h2 { margin: 0; font: 600 1.6rem/1.1 var(--display); }
+  .vacio p { margin: 0; max-width: 30ch; color: #d9cbb2; font: 600 .95rem/1.3 var(--mano); }
+
+  /* Tu material */
+  .material { position: absolute; inset: 0; overflow-y: auto; padding: 16px 14px; background: var(--cuerpo); }
+  .material h2 { margin: 0 0 2px; font: 600 1.55rem/1.1 var(--display); }
+  .material p.sub { margin: 0 0 12px; color: var(--gris); font-size: .8rem; }
+  .mats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+  .mat { position: relative; border-radius: 10px; overflow: hidden; background: #1b1a19; border: 1px solid #3a3937; }
+  .mat .tira { display: flex; height: 64px; }
+  .mat .tira img { flex: 1; min-width: 0; height: 100%; object-fit: cover; }
+  .mat b { display: block; padding: 6px 8px 0; font-size: .76rem; }
+  .mat span { display: block; padding: 0 8px 7px; font-size: .68rem; color: var(--gris); }
+  .mat .x { position: absolute; top: 4px; right: 4px; width: 24px; height: 24px; border: 0; border-radius: 50%; background: rgba(0,0,0,.55); color: #fff; font-size: .8rem; }
+  .agregar { display: grid; place-items: center; align-content: center; gap: 2px; min-height: 112px; border-radius: 10px; border: 1.5px dashed rgba(243,231,208,.5); color: var(--papel); font-weight: 600; font-size: .8rem; text-align: center; padding: 10px; }
+  .agregar input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+  .agregar em { font-style: normal; font-weight: 500; color: var(--gris); font-size: .7rem; }
+  .seguir { margin-top: 14px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .grande { border: 0; border-radius: 999px; padding: 11px 18px; font-weight: 700; background: var(--ambar); color: #1a1310; }
+  .grande.sec { background: transparent; border: 1px solid #5a5650; color: var(--tinta); font-weight: 600; }
+
+  /* la Hoja de personaje (lámina encima del corcho) */
+  .lamina { position: absolute; inset: 8px; z-index: 3; display: flex; flex-direction: column; padding: 10px 8px 8px; border-radius: 3px; color: var(--grafito); background: var(--papel); box-shadow: 0 14px 30px -12px rgba(0,0,0,.85); animation: entra .35s var(--ease); }
+  .lamina[hidden] { display: none; }
+  @keyframes entra { from { opacity: 0; transform: translateY(14px) scale(.98); } }
+  .lamina .barra { flex: none; display: flex; gap: 6px; align-items: center; padding: 0 4px 6px; }
+  .lamina .pj { border: 1px solid rgba(52,48,44,.25); background: transparent; border-radius: 999px; padding: 4px 10px; font: 600 .78rem var(--mano); color: var(--grafito); }
+  .lamina .pj[aria-pressed="true"] { background: var(--grafito); color: var(--papel); }
+  .lamina .cerrar { margin-left: auto; width: 30px; height: 30px; border: 0; border-radius: 50%; background: rgba(52,48,44,.1); color: var(--grafito); font-size: 1rem; }
+  .lamina .lienzo { flex: 1; min-height: 0; display: grid; place-items: center; touch-action: none; -webkit-user-select: none; user-select: none; cursor: grab; }
+  .lamina .lienzo svg { width: 100%; height: 100%; max-height: 100%; }
+  .lamina .pista { flex: none; margin: 4px 0 0; text-align: center; font: 600 .74rem var(--mano); color: #6b645b; }
+
+  /* abajo: el contador, lo que se oye y los botones */
+  .abajo { flex: none; padding: 8px 12px 10px; display: flex; flex-direction: column; gap: 8px; }
+  .cuenta { display: flex; align-items: center; gap: 10px; }
+  .barraT { flex: 1; height: 18px; display: flex; gap: 1px; padding: 2px; border-radius: 4px; background: #262523; overflow: hidden; }
+  .barraT i { display: grid; place-items: center; min-width: 0; height: 100%; border-radius: 2px; background: var(--papel); color: var(--grafito); font: 700 .58rem/1 var(--body); font-style: normal; overflow: hidden; }
+  .barraT i.propio { background: var(--ambar); color: #1a1310; }
+  .barraT i.gen { background: repeating-linear-gradient(135deg, var(--papel) 0 4px, #d8ccb6 4px 6px); }
+  .barraT i.foco { outline: 2px solid #fff; outline-offset: -2px; }
+  .tiempo { flex: none; text-align: right; line-height: 1.05; }
+  .tiempo b { font: 700 1.1rem var(--body); }
+  .tiempo b.lleno { color: var(--ambar); }
+  .tiempo span { font-size: .8rem; color: var(--gris); }
+  .tiempo small { display: block; font-size: .64rem; color: #7d776f; }
+  .oido { min-height: 0; font: 500 1.02rem/1.22 var(--display); color: var(--tinta); }
+  .oido:empty { display: none; }
+  .oido .etiq { display: block; font: 600 .56rem var(--body); letter-spacing: .14em; text-transform: uppercase; color: var(--ambar); }
+  .botones { display: flex; gap: 8px; align-items: center; }
+  .describir { flex: none; display: inline-flex; align-items: center; gap: 7px; border: 0; border-radius: 999px; padding: 11px 16px; background: var(--ambar); color: #1a1310; font-weight: 700; }
+  .describir[aria-pressed="true"] { background: #fff; animation: late 1.2s ease-in-out infinite; }
+  @keyframes late { 50% { box-shadow: 0 0 0 6px rgba(240,166,74,.3); } }
+  .describir svg.ic { width: 17px; height: 17px; }
+  .texto { flex: 1; min-width: 0; display: flex; }
+  .texto input { flex: 1; min-width: 0; border: 0; border-radius: 999px; padding: 11px 14px; background: var(--boton); color: var(--tinta); font: 500 .9rem var(--body); }
+  .texto input::placeholder { color: #8f8981; }
+  .personaje { flex: none; border: 1px solid #5a5650; background: transparent; border-radius: 999px; padding: 10px 13px; font-weight: 600; font-size: .82rem; }
+  .aviso { position: absolute; left: 50%; bottom: 12px; z-index: 5; transform: translateX(-50%); max-width: 92%; padding: 8px 14px; border-radius: 12px; background: rgba(18,18,17,.92); border: 1px solid #3a3937; color: var(--tinta); font-size: .8rem; text-align: center; }
+  .aviso[hidden] { display: none; }
+  .aviso.mal { border-color: #b5432f; }
+  .ocupado { position: absolute; inset: 0; z-index: 4; display: grid; place-items: center; align-content: center; gap: 8px; background: rgba(18,18,17,.55); color: var(--papel); font: 600 1rem var(--mano); text-align: center; padding: 20px; }
+  .ocupado[hidden] { display: none; }
+  .lapizA { width: 46px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--ambar) 0 78%, var(--papel) 78% 92%, var(--grafito) 92%); animation: escribe 1s ease-in-out infinite alternate; }
+  @keyframes escribe { from { transform: translateX(-16px) rotate(-8deg); } to { transform: translateX(16px) rotate(8deg); } }
+  @media (min-width: 900px) { .rejilla { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 22px 18px; } .lamina { inset: 16px 18%; } }
+  @media (prefers-reduced-motion: reduce) { .tj.dibuja, .tj.dibuja svg [class], .lamina, .lapizA, .describir[aria-pressed="true"] { animation: none; } }
+</style>
+</head>
+<body>
+<div class="app" data-una-pantalla>
+  <div class="modos">
+    <span class="modo">FOTO</span><span class="modo">VIDEO</span><span class="modo">MOMENTS</span>
+    <span class="modo on">✎ CREADOR</span>
+    <span class="esp"></span>
+    <button class="chico" id="b-material" type="button">Tu material · <span id="n-mat">0</span></button>
+  </div>
+  <div class="pasos" id="pasos" role="group" aria-label="Pasos del Modo creador">
+    <button class="paso" type="button" aria-pressed="true" data-paso="0"><i>0</i>Escena</button>
+    <button class="paso" type="button" aria-pressed="false" data-paso="1"><i>1</i>Tomas <small>pronto</small></button>
+    <button class="paso" type="button" aria-pressed="false" data-paso="2"><i>2</i>Animación gris <small>pronto</small></button>
+    <button class="paso" type="button" aria-pressed="false" data-paso="3"><i>3</i>Referencias <small>pronto</small></button>
+    <button class="paso" type="button" aria-pressed="false" data-paso="4"><i>4</i>Indicación <small>pronto</small></button>
+    <button class="paso" type="button" aria-pressed="false" data-paso="5"><i>5</i>Video <small>pronto</small></button>
+  </div>
+
+  <div class="centro" id="centro">
+    <div class="corcho" id="corcho">
+      <div class="vacio" id="vacio"><h2>Describe la escena</h2><p>Di o escribe qué pasa: quién, dónde y qué hace. Yo la dibujo en tarjetas.</p></div>
+      <div class="rejilla" id="rejilla"></div>
+    </div>
+    <section class="material" id="material" aria-label="Tu material">
+      <h2>Tu material</h2>
+      <p class="sub">Videos y fotos tuyos para la escena. Solo salen del teléfono unos cuadros chicos para que Claude los vea; el video se queda aquí.</p>
+      <div class="mats" id="mats">
+        <label class="agregar" id="agregar">+ Agregar videos o fotos<em>del carrete del teléfono</em><input id="archivos" type="file" accept="video/*,image/*" multiple></label>
+      </div>
+      <div class="seguir"><button class="grande" id="b-seguir" type="button">Seguir: describe la escena</button></div>
+    </section>
+    <div class="lamina" id="lamina" hidden role="dialog" aria-label="Hoja de personaje">
+      <div class="barra" id="pjs"></div>
+      <div class="lienzo" id="lienzo"></div>
+      <p class="pista">Arrastra la figura para girarla · di «me parece bien, pero con lentes de aviador»</p>
+    </div>
+    <div class="ocupado" id="ocupado" hidden><div class="lapizA"></div><span id="ocupado-t">Dibujando…</span></div>
+    <div class="aviso" id="aviso" hidden></div>
+  </div>
+
+  <div class="abajo">
+    <div class="cuenta">
+      <div class="barraT" id="barraT" aria-hidden="true"></div>
+      <div class="tiempo"><b id="t-total">0:00</b> <span>/ 2:00</span><small id="t-queda">tomas de 3 a 8 s</small></div>
+    </div>
+    <div class="oido" id="oido"></div>
+    <div class="botones">
+      <button class="describir" id="b-describir" type="button" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"/></svg>Describir</button>
+      <form class="texto" id="f-texto"><input id="i-texto" type="text" enterkeyhint="send" autocomplete="off" placeholder="Escribe aquí…" aria-label="Describe la escena o un personaje"></form>
+      <button class="personaje" id="b-personaje" type="button">Personaje</button>
+    </div>
+  </div>
+</div>
+
+<script src="../js/sa-microfono.js?v=2026-12-13-esfera"></script>
+<script src="../js/creador-lapiz.js?v=2026-12-14"></script>
+<script>
+(function () {
+  "use strict";
+  var URL_HUB = "https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec";
+  var L = window.CreadorLapiz;
+  var EN_APP = /[?&]app=1\b/.test(location.search);
+  var QUIETO = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  var LADO = 384, CALIDAD = 0.6, MAX_CUADROS = 6, MAX_MAT = 8;
+  var S = { escena: { id: "", titulo: "", seq: 1, personajes: [], material: [], paneles: [] }, cuadros: {}, foco: 0, ocupado: false, oyendo: null, pj: "", giro: 0.7, desdeApp: false };
+  function $(id) { return document.getElementById(id); }
+  function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
+  document.documentElement.classList.toggle("en-app", EN_APP);   // en la app la cierra su X; fuera, la roca (doble toque: atrás)
+
+  function pedir(accion, extra) {
+    if (window.ALMA_CREADOR) return Promise.resolve(window.ALMA_CREADOR(accion, extra || {}));   // para probar la página con datos de ejemplo
+    var ses = window.SASesion && SASesion.leer && SASesion.leer();
+    if (!ses) return Promise.resolve({ ok: false, error: "Entra primero al Hub con tu usuario y vuelve a abrir esta página." });
+    return fetch(URL_HUB, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store", body: JSON.stringify(Object.assign({ hub: 1, action: accion, session: ses }, extra || {})) })
+      .then(function (r) { return r.json(); })
+      .catch(function () { return { ok: false, error: "No pude conectar con el Hub. Revisa tu internet." }; });
+  }
+  var tAviso = 0;
+  function aviso(t, mal, ms) { var a = $("aviso"); clearTimeout(tAviso); a.textContent = t || ""; a.className = "aviso" + (mal ? " mal" : ""); a.hidden = !t; if (t) tAviso = setTimeout(function () { a.hidden = true; }, ms || 4200); }
+  function ocupado(t) { S.ocupado = !!t; $("ocupado").hidden = !t; $("ocupado-t").textContent = t || ""; }
+
+  /* ── Los pasos: solo el 0 hace algo por ahora ── */
+  $("pasos").addEventListener("click", function (ev) {
+    var b = ev.target.closest(".paso"); if (!b) return;
+    if (b.dataset.paso !== "0") aviso("«" + b.textContent.replace(/pronto/, "").replace(/^\d/, "").trim() + "» llega pronto. Por ahora: la escena.");
+  });
+
+  /* ═════════ Tu material: cuadros clave con su segundo (el video se queda en el teléfono) ═════════ */
+  /* Los segundos de los cuadros: uno cada ~4 s, de 1 a 6, al centro de cada tramo (igual que CreadorCamaraReglas en la app). */
+  function segundosClave(dur) {
+    dur = Math.max(0, Number(dur) || 0); if (!dur) return [0];
+    var n = Math.min(MAX_CUADROS, Math.max(1, Math.ceil(dur / 4))), r = [];
+    for (var i = 0; i < n; i++) r.push(Math.round((i + 0.5) * dur / n * 10) / 10);
+    return r;
+  }
+  function aJpeg(fuente, w, h) {
+    var k = LADO / Math.max(w, h, 1), c = document.createElement("canvas");
+    c.width = Math.max(1, Math.round(w * Math.min(1, k))); c.height = Math.max(1, Math.round(h * Math.min(1, k)));
+    c.getContext("2d").drawImage(fuente, 0, 0, c.width, c.height);
+    return c.toDataURL("image/jpeg", CALIDAD);
+  }
+  function cuadrosDeVideo(archivo) {
+    return new Promise(function (ok, mal) {
+      var v = document.createElement("video"), u = URL.createObjectURL(archivo), out = [], segs = [], i = 0;
+      v.muted = true; v.playsInline = true; v.preload = "auto"; v.setAttribute("playsinline", ""); v.src = u;
+      var fin = function (e) { URL.revokeObjectURL(u); v.removeAttribute("src"); try { v.load(); } catch (x) {} if (e) mal(e); else ok({ dur: Math.round(v.duration * 10) / 10 || 0, fotos: out }); };
+      var sig = function () { if (i >= segs.length) return fin(); v.currentTime = Math.min(segs[i], Math.max(0, v.duration - 0.05)); };
+      v.addEventListener("loadedmetadata", function () { segs = segundosClave(v.duration); sig(); });
+      v.addEventListener("seeked", function () { try { out.push({ s: segs[i], b64: aJpeg(v, v.videoWidth, v.videoHeight) }); } catch (e) {} i++; sig(); });
+      v.addEventListener("error", function () { fin(new Error("video")); });
+      setTimeout(function () { if (i < segs.length || !segs.length) fin(out.length ? null : new Error("tiempo")); }, 25000);
+    });
+  }
+  function cuadroDeFoto(archivo) {
+    return new Promise(function (ok, mal) {
+      var im = new Image(), u = URL.createObjectURL(archivo);
+      im.onload = function () { try { ok({ dur: 0, fotos: [{ s: 0, b64: aJpeg(im, im.naturalWidth, im.naturalHeight) }] }); } catch (e) { mal(e); } URL.revokeObjectURL(u); };
+      im.onerror = function () { URL.revokeObjectURL(u); mal(new Error("foto")); };
+      im.src = u;
+    });
+  }
+  function nuevoIdMat() { var n = 1, ids = S.escena.material.map(function (m) { return m.id; }); while (ids.indexOf("M" + n) >= 0) n++; return "M" + n; }
+  /* Un material entra a la escena: sus cuadros quedan en memoria para dibujar (y viajan al Hub la primera vez). */
+  function agregarMaterial(m) {
+    if (S.escena.material.length >= MAX_MAT) { aviso("Hasta " + MAX_MAT + " videos o fotos por escena."); return; }
+    var id = nuevoIdMat(), fotos = (m.fotos || []).filter(function (c) { return /^data:image\/jpeg;base64,/.test(c.b64 || ""); }).slice(0, MAX_CUADROS);
+    var item = { id: id, tipo: m.tipo === "foto" ? "foto" : "video", nombre: String(m.nombre || "").slice(0, 60), dur: Number(m.dur) || 0, fotos: fotos.map(function (c, i) { var k = "l" + id + "-" + i; S.cuadros[k] = c.b64; return { s: Number(c.s) || 0, k: k }; }) };
+    S.escena.material.push(item); pintarMaterial();
+  }
+  $("archivos").addEventListener("change", function () {
+    var lista = Array.prototype.slice.call(this.files || []); this.value = "";
+    if (!lista.length) return;
+    ocupado("Sacando cuadros de tu material…");
+    var cadena = Promise.resolve();
+    lista.forEach(function (a) {
+      cadena = cadena.then(function () {
+        var foto = /^image\//.test(a.type);
+        return (foto ? cuadroDeFoto(a) : cuadrosDeVideo(a)).then(function (r) {
+          agregarMaterial({ tipo: foto ? "foto" : "video", nombre: String(a.name || "").replace(/\.[a-z0-9]+$/i, ""), dur: r.dur, fotos: r.fotos });
+        }).catch(function () { aviso("No pude leer «" + a.name + "». Prueba con otro.", true); });
+      });
+    });
+    cadena.then(function () { ocupado(""); });
+  });
+  /* La app (Cámara › Creador desde un rollo) pasa las tomas del rollo ya hechas cuadros: [{ tipo, nombre, dur, fotos:[{ s, b64 }] }]. */
+  window.CreadorMaterialApp = function (lista) {
+    try { if (typeof lista === "string") lista = JSON.parse(lista); } catch (e) { lista = []; }
+    if (!Array.isArray(lista) || !lista.length) return false;
+    if (!S.desdeApp) { S.desdeApp = true; S.escena = { id: "", titulo: "", seq: 1, personajes: [], material: [], paneles: [] }; }
+    lista.slice(0, MAX_MAT).forEach(agregarMaterial);
+    verMaterial(true); pintarTablero([]);
+    return true;
+  };
+  function fotoDe(c) { return c ? (S.cuadros[c.k] || S.cuadros[c.id] || "") : ""; }
+  function pintarMaterial() {
+    var box = $("mats"), ag = $("agregar");
+    Array.prototype.slice.call(box.querySelectorAll(".mat")).forEach(function (x) { x.remove(); });
+    S.escena.material.forEach(function (m) {
+      var d = el("div", "mat"), tira = el("div", "tira");
+      m.fotos.slice(0, 4).forEach(function (c) { var im = el("img"); im.alt = ""; im.src = fotoDe(c); tira.appendChild(im); });
+      d.appendChild(tira); d.appendChild(el("b", "", m.id + " · " + (m.nombre || (m.tipo === "foto" ? "foto" : "video"))));
+      d.appendChild(el("span", "", m.tipo === "foto" ? "foto" : "video · " + L.mmss(m.dur) + " · " + m.fotos.length + " cuadros"));
+      var x = el("button", "x", "×"); x.type = "button"; x.setAttribute("aria-label", "Quitar " + m.id);
+      x.onclick = function () { S.escena.material = S.escena.material.filter(function (y) { return y !== m; }); pintarMaterial(); };
+      d.appendChild(x); box.insertBefore(d, ag);
+    });
+    $("n-mat").textContent = S.escena.material.length;
+  }
+  function verMaterial(si) { $("material").hidden = !si; }
+  $("b-material").onclick = function () { verMaterial($("material").hidden); };
+  $("b-seguir").onclick = function () { verMaterial(false); $("i-texto").focus(); };
+
+  /* ═════════ El Tablero de corcho ═════════ */
+  function inicios(paneles) { var t = 0; return paneles.map(function (p) { var a = t; t += Number(p.seg) || 0; return a; }); }
+  function fotoPanel(p) {
+    if (!p.fuente || p.fuente.tipo !== "propio") return "";
+    var m = S.escena.material.filter(function (x) { return x.id === p.fuente.material; })[0]; if (!m || !m.fotos.length) return "";
+    var d = Number(p.fuente.desde) || 0, mejor = m.fotos[0];
+    m.fotos.forEach(function (c) { if (Math.abs(c.s - d - 1) < Math.abs(mejor.s - d - 1)) mejor = c; });
+    return fotoDe(mejor);
+  }
+  function giroDe(n) { var r = Math.sin(n * 12.9898) * 43758.5453; return ((r - Math.floor(r)) * 3 - 1.5).toFixed(2); }
+  /* Redibuja el tablero; los paneles en «nuevos» entran dibujándose (uno tras otro). */
+  function pintarTablero(nuevos) {
+    var e = S.escena, rj = $("rejilla"), ini = inicios(e.paneles);
+    $("vacio").hidden = !!e.paneles.length;
+    var viejas = {}; Array.prototype.forEach.call(rj.children, function (c) { viejas[c.dataset.n] = c; });
+    rj.textContent = "";
+    e.paneles.forEach(function (p, i) {
+      var b = (nuevos.indexOf(p.n) < 0 && viejas[p.n] && viejas[p.n].dataset.v === firma(p, ini[i])) ? viejas[p.n] : null;
+      if (!b) {
+        b = el("button", "tj"); b.type = "button"; b.dataset.n = p.n; b.dataset.v = firma(p, ini[i]);
+        b.style.setProperty("--r", giroDe(p.n) + "deg");
+        b.innerHTML = L.tarjeta(p, e, { seq: e.seq, inicio: ini[i], foto: fotoPanel(p) });   // el SVG lo escribe solo el lápiz (con todo el texto escapado)
+        b.setAttribute("aria-label", "Panel " + p.n + ": " + (p.nota || ""));
+        if (nuevos.indexOf(p.n) >= 0 && !QUIETO) { b.classList.add("dibuja"); b.style.animationDelay = (nuevos.indexOf(p.n) * 0.14) + "s"; }
+      }
+      b.setAttribute("aria-pressed", S.foco === p.n ? "true" : "false");
+      rj.appendChild(b);
+    });
+    pintarCuenta();
+  }
+  function firma(p, ini) { return JSON.stringify(p).length + ":" + ini + ":" + (p.fuente && p.fuente.tipo); }
+  $("rejilla").addEventListener("click", function (ev) {
+    var b = ev.target.closest(".tj"); if (!b) return;
+    var n = Number(b.dataset.n); S.foco = S.foco === n ? 0 : n;
+    Array.prototype.forEach.call($("rejilla").children, function (c) { c.setAttribute("aria-pressed", Number(c.dataset.n) === S.foco ? "true" : "false"); });
+    pintarCuenta();
+    if (S.foco) aviso("Panel " + n + ": di «este…» y lo cambio.", false, 2600);
+  });
+  function pintarCuenta() {
+    var ps = S.escena.paneles, total = 0, bar = $("barraT"); bar.textContent = "";
+    ps.forEach(function (p) {
+      total += Number(p.seg) || 0;
+      var i = el("i", (p.fuente && p.fuente.tipo === "propio" ? "propio" : p.fuente && p.fuente.tipo === "por_generar" ? "gen" : "") + (S.foco === p.n ? " foco" : ""), String(p.n));
+      i.style.flex = (Number(p.seg) || 1) + " 0 0"; i.title = "Panel " + p.n + " · " + p.seg + " s"; bar.appendChild(i);
+    });
+    var resto = Math.max(0, L.TOPE_S - total); if (resto > 0) { var v = el("span"); v.style.flex = resto + " 0 0"; bar.appendChild(v); }
+    $("t-total").textContent = L.mmss(total); $("t-total").className = total >= L.TOPE_S ? "lleno" : "";
+    var propios = ps.filter(function (p) { return p.fuente && p.fuente.tipo === "propio"; }).length;
+    $("t-queda").textContent = ps.length ? (resto ? "quedan " + L.mmss(resto) : "llegó a 2:00") + " · " + ps.length + " tomas" + (propios ? " · " + propios + " tuyas" : "") : "tomas de 3 a 8 s";
+  }
+
+  /* ═════════ La Hoja de personaje (se gira arrastrando) ═════════ */
+  function pjActual() { var l = S.escena.personajes; return l.filter(function (p) { return p.id === S.pj; })[0] || l[0] || null; }
+  function pintarHoja() {
+    var pj = pjActual(), box = $("pjs"); if (!pj) return;
+    S.pj = pj.id; box.textContent = "";
+    S.escena.personajes.forEach(function (p) { var b = el("button", "pj", p.nombre || p.id); b.type = "button"; b.setAttribute("aria-pressed", p.id === S.pj ? "true" : "false"); b.onclick = function () { S.pj = p.id; pintarHoja(); }; box.appendChild(b); });
+    var x = el("button", "cerrar", "×"); x.type = "button"; x.setAttribute("aria-label", "Cerrar la hoja"); x.onclick = function () { $("lamina").hidden = true; }; box.appendChild(x);
+    $("lienzo").innerHTML = L.hoja(pj, { seq: S.escena.seq });
+    girar(S.giro);
+  }
+  function girar(T) {
+    var pj = pjActual(), g = $("lienzo").querySelector('[data-k="grande"]'); if (!pj || !g) return;
+    S.giro = T; g.innerHTML = L.giroGrande(pj, T);
+  }
+  (function () {
+    var x0 = null, T0 = 0, lz = $("lienzo"), pend = 0;
+    lz.addEventListener("pointerdown", function (e) { x0 = e.clientX; T0 = S.giro; try { lz.setPointerCapture(e.pointerId); } catch (er) {} });
+    lz.addEventListener("pointermove", function (e) {
+      if (x0 == null) return; var T = T0 + (e.clientX - x0) / 70;
+      if (!pend) pend = requestAnimationFrame(function () { pend = 0; girar(T); });
+    });
+    var suelta = function () { x0 = null; };
+    lz.addEventListener("pointerup", suelta); lz.addEventListener("pointercancel", suelta);
+  })();
+  $("b-personaje").onclick = function () {
+    if (!S.escena.personajes.length) { aviso("Describe primero a alguien, p. ej. «papá: bigote ancho, chumpa café»."); return; }
+    $("lamina").hidden = false; verMaterial(false); pintarHoja();
+  };
+
+  /* ═════════ Describir: palabras → Claude → paneles (o solo lo que cambia) ═════════ */
+  function escenaParaHub() {
+    var e = S.escena;
+    return { id: e.id, titulo: e.titulo, seq: e.seq, personajes: e.personajes, paneles: e.paneles,
+      material: e.material.map(function (m) { return { id: m.id, tipo: m.tipo, nombre: m.nombre, dur: m.dur, fotos: m.fotos.map(function (c) { return { s: c.s, id: c.id || "" }; }) }; }) };
+  }
+  function materialParaHub() {
+    return S.escena.material.map(function (m) { return { id: m.id, tipo: m.tipo, nombre: m.nombre, dur: m.dur, fotos: m.fotos.map(function (c) { return c.id ? { s: c.s, id: c.id } : { s: c.s, b64: fotoDe(c) }; }) }; });
+  }
+  /* El Hub devuelve el material con los ids del Drive: se anotan para no volver a subir los cuadros. */
+  function anotarIds(mat) {
+    (mat || []).forEach(function (m) {
+      var mio = S.escena.material.filter(function (x) { return x.id === m.id; })[0]; if (!mio) return;
+      (m.fotos || []).forEach(function (c) { var f = mio.fotos.filter(function (y) { return Math.abs(y.s - c.s) < 0.05; })[0]; if (f && c.id && !f.id) { f.id = c.id; S.cuadros[c.id] = fotoDe(f); } });
+    });
+  }
+  function probar(base, salida, nueva) {
+    var e = nueva ? { id: base.id, titulo: salida.titulo || "Escena", seq: base.seq || 1, personajes: salida.personajes || [], material: base.material, paneles: salida.paneles || [] } : null;
+    if (nueva) return { escena: e, paneles: null, personajes: (salida.personajes || []).map(function (p) { return String(p.id || "").toLowerCase(); }) };
+    return L.aplicarCambios(base, salida);
+  }
+  function describir(texto) {
+    texto = String(texto || "").trim(); if (!texto || S.ocupado) return;
+    $("oido").innerHTML = ""; var et = el("span", "etiq", "Dijiste"); $("oido").appendChild(et); $("oido").appendChild(document.createTextNode("«" + texto + "»"));
+    verMaterial(false);
+    var nueva = !S.escena.paneles.length;
+    ocupado(nueva ? "Dibujando el storyboard…" : "Cambiando…");
+    var extra = { id: S.escena.id, texto: texto, escena: escenaParaHub(), material: materialParaHub(), foco: S.foco || 0 };
+    pedir("creadorDescribir", extra).then(function (r) {
+      if (!r || !r.ok) throw new Error((r && r.error) || "No salió.");
+      S.escena.id = r.id || S.escena.id; anotarIds(r.material);
+      var res = probar(S.escena, r.salida, r.nueva !== false && nueva), v = L.validarEscena(res.escena);
+      if (v.ok) return { r: r, res: res };
+      /* Una vuelta de corrección: Claude recibe qué falló y qué usar en su lugar. */
+      return pedir("creadorDescribir", Object.assign({}, extra, { id: S.escena.id, material: materialParaHub(), corregir: v.errores })).then(function (r2) {
+        if (!r2 || !r2.ok) throw new Error((r2 && r2.error) || "No salió.");
+        var res2 = probar(S.escena, r2.salida, r2.nueva !== false && nueva);
+        return { r: r2, res: res2, avisos: L.validarEscena(res2.escena).errores.length ? ["Algunas cosas no se pudieron dibujar tal cual; las dejé lo más parecido."] : [] };
+      });
+    }).then(function (x) {
+      var e = L.normalizar(x.res.escena); e.id = S.escena.id; e.material = S.escena.material;
+      var t = L.tope(e.paneles); e.paneles = t.paneles;
+      var cambiados = x.res.paneles ? x.res.paneles : e.paneles.map(function (p) { return p.n; });
+      S.escena = e;
+      if (S.foco > e.paneles.length) S.foco = 0;
+      /* Primero el storyboard; la hoja después (Juan, 14-dic-2026). */
+      $("lamina").hidden = true; ocupado("");
+      pintarTablero(cambiados);
+      var tocados = x.res.personajes || [];
+      if (tocados.length && !nueva) setTimeout(function () { S.pj = tocados[0]; $("lamina").hidden = false; pintarHoja(); }, QUIETO ? 0 : 450 + cambiados.length * 140);
+      var av = (x.avisos || []).concat(t.avisos), resumen = x.r.salida && x.r.salida.resumen;
+      aviso([resumen].concat(av).filter(Boolean).join(" "), !!av.length, 6000);
+      guardar();
+    }).catch(function (err) { ocupado(""); aviso(String((err && err.message) || err), true, 6000); });
+  }
+  function guardar() { pedir("creadorGuardar", { escena: escenaParaHub() }).then(function (r) { if (r && !r.ok && r.error) aviso(r.error, true); }); }
+  $("f-texto").addEventListener("submit", function (ev) { ev.preventDefault(); var i = $("i-texto"), t = i.value; i.value = ""; i.blur(); describir(t); });
+
+  /* El micrófono único (js/sa-microfono.js): en la app, el reconocimiento del teléfono; fuera, el del navegador. */
+  $("b-describir").onclick = function () {
+    var b = this;
+    if (S.oyendo) { S.oyendo.soltar(); return; }
+    if (!window.SAMicrofono || !SAMicrofono.oir) { aviso("Aquí no hay micrófono: escríbelo.", true); $("i-texto").focus(); return; }
+    var ultimo = "";
+    b.setAttribute("aria-pressed", "true");
+    S.oyendo = SAMicrofono.oir({ lang: "es-MX", continuo: false, parciales: true, segundos: 20,
+      alEmpezar: function () { $("oido").innerHTML = ""; $("oido").appendChild(el("span", "etiq", "Te escucho")); },
+      alOir: function (t, fin) { ultimo = t; $("oido").innerHTML = ""; $("oido").appendChild(el("span", "etiq", fin ? "Dijiste" : "Te escucho")); $("oido").appendChild(document.createTextNode(t)); if (fin) { S.oyendo = null; b.setAttribute("aria-pressed", "false"); describir(t); } },
+      alTerminar: function (err) { var seguia = S.oyendo; S.oyendo = null; b.setAttribute("aria-pressed", "false"); if (err && seguia) aviso(/not-allowed|permiso/.test(err) ? "Sin permiso del micrófono: escríbelo." : "No te oí bien; toca Describir otra vez.", true); } });
+  };
+
+  /* ═════════ Al abrir: la última escena (o empezar por Tu material) ═════════ */
+  pintarMaterial(); pintarTablero([]);
+  pedir("creador", {}).then(function (r) {
+    if (S.desdeApp || !r || !r.ok || !r.ultima || /[?&]nueva=1\b/.test(location.search)) return null;
+    return pedir("creador", { id: r.ultima });
+  }).then(function (r) {
+    if (S.desdeApp) return;
+    if (!r || !r.ok || !r.escena) { verMaterial(true); return; }
+    Object.keys(r.cuadros || {}).forEach(function (k) { S.cuadros[k] = "data:image/jpeg;base64," + r.cuadros[k]; });
+    var e = L.normalizar(r.escena); e.id = r.escena.id;
+    e.material = (r.escena.material || []).map(function (m) { return { id: m.id, tipo: m.tipo, nombre: m.nombre, dur: m.dur, fotos: (m.fotos || []).map(function (c) { return { s: c.s, id: c.id }; }) }; });
+    e.paneles = L.tope(e.paneles).paneles; S.escena = e;
+    verMaterial(false); pintarMaterial(); pintarTablero([]);
+  });
+})();
+</script>
+<script src="../js/sa-nav.js?v=2026-12-13-esfera"></script>
+<script>SANav.pagina({ posFija: "tl", libre: false });</script>
+</body>
+</html>

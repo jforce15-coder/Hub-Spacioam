@@ -3765,6 +3765,9 @@ function hubApi_(body) {
       case 'pendientesClaude': { const admPC = paraClaudePrincipalSes_(ses); return json_(admPC ? pcDesarrollo_(ses, admPC) : { ok: false, error: 'Solo el administrador principal.' }); }   // app de Alma: botón «Pendientes» (lo de Desarrollo, compartido: pendcache.js)
       case 'pendienteHecho': return json_(paraClaudeHecho_(ses, body.id));
       case 'conferencia': return json_(conferencia_(ses, body));
+      case 'creador': return json_(creadorApi_(ses, body));                                   // Modo creador de la Cámara (alma/creador.html): escenas guardadas; solo el principal (creador.js)
+      case 'creadorDescribir': return json_(creadorDescribirApi_(ses, body));               // { id?, texto, escena?, material?, foco?, corregir? } → paneles de Claude (o solo lo que cambia)
+      case 'creadorGuardar': return json_(creadorGuardarApi_(ses, body));                   // { escena } → Drive privado de alma@
       case 'estudio': return json_(estudioEstadoApi_(ses));                                 // Mini estudio (alma/estudio.html): lo guardado por sesión para retomar; solo el principal y sus invitados (estudio.js)
       case 'estudioSubir': return json_(estudioSubirApi_(ses, body));                       // { sesion, toma, intento, n, total, bytes, data, meta } → un trozo del WAV al Drive privado de alma@
       case 'estudioInvitar': return json_(estudioInvitarApi_(ses, body));                   // { email, quitar? } → quién más puede grabar; solo el principal
@@ -6287,6 +6290,7 @@ function dsBotApi_(body) {
       case 'respaldo_restaurar': return json_(rspRestaurar_(body));   // { fecha, clave } → UNA propiedad como estaba ese día; nunca una llave (respaldo.js)
       case 'propiedades_tamano': return json_(rspTamanos_(body));   // cuánto pesan las Propiedades: total y las más grandes, solo nombres y bytes, nunca un valor (respaldo.js)
       case 'ia_escalera_estado': return json_(iaEscaleraEstado_());   // Escalera de la IA: qué peldaño contesta hoy, desvío, cola (ia.js)
+      case 'creador_probar': return json_(creadorProbarRobot_(body));   // { texto, escena?, material? } una llamada real para medir tokens (creador.js)
       case 'ia_escalera_probar': return json_(iaEscaleraProbar_(body));   // { modelo? } prueba el respaldo de Google de verdad (ia.js)
       case 'kindle_versiones': return json_(kpVersionesRobot_(body));   // Kindle: { version? } → la versión del tablero de cada Kindle vivo (nombre, versión, cuándo se vio) y si todos están al día (kindlepantalla.js)
       case 'kindle_vista_prueba': return json_(kpVistaPrueba_(body.vista));   // Kindle: dibuja una pantalla del menú con los datos de verdad y dice si falla y qué falta, sin la imagen (kindlewidgets.js)

@@ -81,3 +81,18 @@ function growPresupuestoPdf_(adm, inp, ctx) {
   if (todos.length > 1 || inp.hoja) res.para_correo = 'Para mandarlos en un correo: responder_correo con adjuntos = los drive_id.';
   return res;
 }
+
+/* ═══ GROW · CUENTAS DE DEPÓSITO (herramienta grow_cuentas) ═══
+   Pedido de Juan (14-dic-2026, onboarding del socio de Amalfi): las cuentas de Spacio AM donde el propietario deposita
+   viven en la hoja 41_CUENTAS de Grow (nunca en el repo, que es público) y salen en su portal y en el PDF del presupuesto.
+   Sin guardar: la lista. Con guardar: esas quedan como las únicas activas (op cuentas de Grow). Solo el principal. */
+function growCuentas_(adm, inp, ctx) {
+  if (!esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal ve o cambia las cuentas de depósito.' };
+  inp = inp || {};
+  var guardar = Array.isArray(inp.guardar) && inp.guardar.length ? inp.guardar : null;
+  var r = growApi_('cuentas', guardar ? { guardar: guardar, por: (adm && adm.nombre) || '' } : {});
+  if (!r || !r.ok) return r || { ok: false, error: 'Grow no respondió.' };
+  if (guardar && ctx && ctx.hechas) ctx.hechas.push({ tipo: 'grow', resumen: 'Grow · cuentas de depósito actualizadas (' + (r.cuentas || []).length + ')' });
+  if (!(r.cuentas || []).length) r.nota = 'No hay cuentas cargadas: el portal y el PDF dicen «pide los datos a hola@spacioam.com». Pídele a Juan que te las dicte.';
+  return r;
+}

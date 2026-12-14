@@ -11,3 +11,10 @@ Desarrollo coordina y hace la retro. Cuando Juan corrige cómo trabaja uno, Alma
 **Physics and Motion** (`physics-motion.md`) no es una app: es la jefa de todo lo que se mueve en Alma, en el Hub y en
 la app. Los subdepartamentos de cada app le pasan lo que se mueve; en una sesión de Claude, su agente es
 `.claude/agents/physics-motion.md`.
+
+**Los equipos del movimiento** (Juan, 14-dic-2026) son subequipos de mejora continua, como Mejora de llamadas y Mejora de
+navegación, cada uno dueño de una parte de lo que se mueve alrededor de Alma: `equipo-isla.md` (la isla de arriba),
+`equipo-menu-arriba.md` (la barra de arriba y las pestañas del Centro de mando), `equipo-los-4.md` (Los 4 Fantásticos a la
+vista) y `equipo-barra-abajo.md` (la barra de abajo). Usan las piezas de Physics and Motion, se mueven en sintonía con Alma
+y en cada ronda buscan un efecto nuevo. Su agente de sesión está en `.claude/agents/equipo-*.md`; en el Hub nacen en pausa
+hasta que Juan encienda su revisión semanal.

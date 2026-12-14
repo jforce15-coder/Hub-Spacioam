@@ -74,6 +74,19 @@ var AGENTES_SEMILLA_ = [
   /* Subequipo de mejora continua: la navegación de Los 4 (reporte_navegacion.js). Cada día lee la bitácora de ayer y propone lo que destraba. */
   { id: 'mejora_navegacion', nombre: 'Mejora de navegación', rol: 'Subequipo de mejora continua: que Los 4 naveguen sin quedarse parados', horas: '8', dias: '1,2,3,4,5,6,7', presupuesto_usd: 0, tipo: 'claude', herramientas: '',
     mision: 'Que Los 4 terminen sus tareas en las pestañas sin quedarse parados: menos pasos colgados, aparatos que dejan de latir, toques tapados, permisos repetidos y reintentos. Cada día, el reporte de ayer y sus propuestas.' },
+  /* Equipos de mejora continua del movimiento (Juan, 14-dic-2026): la isla, el menú de arriba, Los 4 y la barra de abajo,
+     cada uno con su playbook (playbooks/equipo-*.md) y su agente de sesión (.claude/agents/equipo-*.md). Usan las piezas de
+     Physics and Motion y se mueven en sintonía con Alma (el invitado del mes). Nacen en pausa: su revisión semanal abre una
+     sesión de Claude y gasta, así que se encienden solo con el sí de Juan (agentes.html o pedir «enciende al Equipo Isla»).
+     Un pedido directo de Juan (pedir_a_agente) sí corre aunque estén en pausa. */
+  { id: 'equipo_isla', nombre: 'Equipo Isla', rol: 'Subequipo de mejora continua: la experiencia de la isla de arriba', app: 'Equipo Isla', horas: '12', dias: '1', presupuesto_usd: 0, tipo: 'claude', herramientas: '', estado: 'pausado',
+    mision: 'Que la isla de Alma se sienta viva y clara, en sintonía con el movimiento de Alma: cómo se mueve y crece, cómo se adapta a Mapas y a Música, cómo orienta, sugiere y pregunta, cómo se anima con Los 4 y cómo llegan los avisos y pedidos. Cada ronda, al menos un efecto nuevo.' },
+  { id: 'equipo_menu_arriba', nombre: 'Equipo Menú de arriba', rol: 'Subequipo de mejora continua: el menú de navegación de arriba', app: 'Equipo Menú de arriba', horas: '12', dias: '2', presupuesto_usd: 0, tipo: 'claude', herramientas: '', estado: 'pausado',
+    mision: 'Que la barra de arriba del inicio (el saludo, la Tarjeta de la hora, Archivos, Navegador y Ajustes) y las pestañas de arriba del Centro de mando se sientan vivas y claras, en sintonía con el movimiento de Alma. Cada ronda, al menos un efecto nuevo.' },
+  { id: 'equipo_los4', nombre: 'Equipo Los 4', rol: 'Subequipo de mejora continua: Los 4 Fantásticos y su comportamiento a la vista', app: 'Equipo Los 4', horas: '12', dias: '4', presupuesto_usd: 0, tipo: 'claude', herramientas: '', estado: 'pausado',
+    mision: 'Que Los 4 se sientan un equipo vivo y entendible: su movimiento, sus estados, su brillo, cómo avisan, cómo piden «Te toca a ti» y cómo entregan, en sintonía con el movimiento de Alma. Lo que gasta o pide permiso solo se propone. Cada ronda, al menos un gesto nuevo.' },
+  { id: 'equipo_barra_abajo', nombre: 'Equipo Barra de abajo', rol: 'Subequipo de mejora continua: la barra de navegación de abajo', app: 'Equipo Barra de abajo', horas: '12', dias: '5', presupuesto_usd: 0, tipo: 'claude', herramientas: '', estado: 'pausado',
+    mision: 'Que la barra de abajo (el Menú único, su píldora y sus movimientos, la Tabla del menú, el Centro de mando y el Giro) se sienta viva, rápida y clara, en sintonía con el movimiento de Alma. Cada ronda, al menos un efecto nuevo.' },
   { id: 'dev_docs', nombre: 'Desarrollo · Docs', rol: 'Subdepartamento de Docs (contratos y DPI)', app: 'Docs', horas: '15', dias: '4', presupuesto_usd: 0, tipo: 'claude', herramientas: '', mision: 'Que cada contrato salga completo y correcto, y la lectura del DPI no falle.' },
   /* El departamento de Archivo (archivista.js): solo ordena. No propone nada afuera; su trabajo se ve en las áreas y cajones. */
   { id: 'archivo', nombre: 'Archivo', rol: 'Departamento de archivo y orden', horas: '6,21', dias: '1,2,3,4,5,6,7', presupuesto_usd: 0, tipo: 'archivo', herramientas: '',
@@ -540,7 +553,11 @@ var AG_DEV_OBJETIVOS_ = [
   { app: 'Grow', que: 'grow.spacioam.com (repo Grow-spacioam): proyectos, etapas y visitas' },
   { app: 'Mi', que: 'mi.spacioam.com (repo mi-spacioam): facturas, conta y reportes' },
   { app: 'Docs', que: 'docs.spacioam.com (repo Docs-spacioam): contratos y lectura de DPI' },
-  { app: 'Physics and Motion', que: 'todo lo que se mueve en Alma: js/alma-fisica.js, el movimiento de la roca en js/sa-nav.js, ds/tokens/roca.json y, en alma-app, RocaAlma.swift' }
+  { app: 'Physics and Motion', que: 'todo lo que se mueve en Alma: js/alma-fisica.js, el movimiento de la roca en js/sa-nav.js, ds/tokens/roca.json y, en alma-app, RocaAlma.swift' },
+  { app: 'Equipo Isla', que: 'la isla de Alma: js/alma-isla.js y js/alma-isla-reglas.js (Decisión 058) y, en alma-app, FranjaReglas.swift; con las piezas de Physics and Motion' },
+  { app: 'Equipo Menú de arriba', que: 'la barra de arriba del inicio (alma/inicio.html .ini-arriba, la Tarjeta de la hora en js/alma-tablero.js) y las pestañas de arriba del Centro de mando; con las piezas de Physics and Motion' },
+  { app: 'Equipo Los 4', que: 'Los 4 en la barra (alma/inicio.html, window.AlmaCuatro y las animaciones c4-*), js/alma-cuatro-colores.js, js/sa-esfera.js y, en alma-app, TeTocaReglas.swift; con las piezas de Physics and Motion' },
+  { app: 'Equipo Barra de abajo', que: 'la barra de abajo: SAMenu en js/sa-nav.js, la Barra del inicio (alma/inicio.html .tb-barra) y la Tabla del menú en js/alma-tablero.js (Decisión 047); con las piezas de Physics and Motion' }
 ];
 function agDesarrolloRetro_(a, adm, origen) {
   var que = [
@@ -564,7 +581,8 @@ function agDesarrolloRetro_(a, adm, origen) {
 /* Una ronda de Desarrollo. Cada subdepartamento revisa SU app con SU playbook (playbooks/<app>.md + las reglas que Juan
    agregó en la hoja); el jefe de Desarrollo, en su horario, hace la retro cada dos semanas, y por pedido de Juan hace lo
    que él diga. */
-var AG_DEV_PLAYBOOK_ = { 'Hub': 'hub', 'API': 'api', 'Alma app': 'app-alma', 'Hola': 'hola', 'Epi': 'epi', 'Grow': 'grow', 'Mi': 'mi', 'Docs': 'docs', 'Physics and Motion': 'physics-motion' };
+var AG_DEV_PLAYBOOK_ = { 'Hub': 'hub', 'API': 'api', 'Alma app': 'app-alma', 'Hola': 'hola', 'Epi': 'epi', 'Grow': 'grow', 'Mi': 'mi', 'Docs': 'docs', 'Physics and Motion': 'physics-motion',
+  'Equipo Isla': 'equipo-isla', 'Equipo Menú de arriba': 'equipo-menu-arriba', 'Equipo Los 4': 'equipo-los-4', 'Equipo Barra de abajo': 'equipo-barra-abajo' };
 function agDesarrolloRonda_(a, adm, origen, pedido) {
   var p = PropertiesService.getScriptProperties();
   if (!a.app && !pedido) {   // el jefe: retro una semana sí y otra no

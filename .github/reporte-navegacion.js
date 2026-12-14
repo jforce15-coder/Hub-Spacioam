@@ -48,6 +48,11 @@ ok(ctx.rnvSubequipo_('mejora', 'Arma el reporte de ayer con lo que frenó a Los 
 ok(ctx.rnvSubequipo_('mejora', 'Hazme el reporte de las llamadas de la semana') === 'mejora_llamadas', '7 · el reporte de llamadas va a Mejora de llamadas');
 ok(ctx.rnvSubequipo_('mejora', 'Que gastemos menos en minutos de voz de las llamadas') === 'mejora', '7 · un pedido de ahorro se queda en mejora');
 ok(ctx.rnvSubequipo_('operaciones', 'navegación') === 'operaciones', '7 · otros agentes no cambian');
+ok(ctx.rnvSubequipo_('mejora', 'Revisa cómo crece la isla con los avisos') === 'equipo_isla', '7 · un pedido de la isla va al Equipo Isla');
+ok(ctx.rnvSubequipo_('mejora', 'Mejora las animaciones de la barra de abajo') === 'equipo_barra_abajo', '7 · la barra de abajo va a su equipo');
+ok(ctx.rnvSubequipo_('mejora', 'Que el menú de arriba tenga un efecto nuevo') === 'equipo_menu_arriba', '7 · el menú de arriba va a su equipo');
+ok(ctx.rnvSubequipo_('mejora', 'Dales más personalidad a los movimientos de Los 4') === 'equipo_los4', '7 · el comportamiento de Los 4 va al Equipo Los 4');
+ok(ctx.rnvSubequipo_('mejora', 'Mira por qué Los 4 se trabaron navegando ayer') === 'mejora_navegacion', '7 · navegar sigue en Mejora de navegación');
 /* 8 · Con el id del paso (13-dic-2026): un paso cancelado no corre la cola; la re-entrega y el resultado tarde se cuentan */
 const G = (ts, tipo, paso, resultado, id) => Object.assign(F(ts, 'navegador', 'iphone', tipo, paso, resultado), { id });
 m = ctx.rnvAnalizar_([

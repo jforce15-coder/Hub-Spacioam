@@ -6,6 +6,7 @@
 <script src="../js/sa-hora.js?v=2026-12-05-12h"></script>
 <script src="../js/sa-microfono.js?v=2026-12-13-esfera"></script>
 <script src="../js/sa-pedal.js?v=2026-12-13-pedal-medio"></script>
+<script src="../js/estudio-escucha.js?v=2026-12-14-escuchar"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E0E0D">
 <title>Estudio · Alma</title>
@@ -26,6 +27,10 @@
     cantar con palabras pediría un servicio de pago: no se conecta sin el sí de Juan.
   · Voz: «graba», «para», «más rápido», «otro instrumento», «Alma sigue»… con el puente que ya exista (no se toca su plomería).
   · Tempo: más/menos y, si se deja presionado el número y se arrastra, sube o baja seguido (arriba o derecha = más rápido).
+  · Escuchar (Juan, 14-dic-2026): un toque abre el micrófono y oye la música de alrededor hasta 15 s (otro toque corta, con un
+    mínimo de 6 s); se ve que oye (luz roja, anillo y cuenta atrás) y al terminar dice en una línea lo que encontró
+    («Reggae · Do mayor · 76 BPM») y deja tonalidad, tempo y ritmo así, con ↶ para volver a lo de antes. Todo se analiza
+    aquí (js/estudio-escucha.js); el audio no se guarda ni sale del aparato. Con poca confianza: «Parece …», y solo tono y tempo.
   Sonido: todo es Web Audio sintetizado aquí; se despierta con el primer toque y suena aunque el iPhone esté en silencio.
 -->
 <style>
@@ -100,6 +105,18 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
 .est.hor.tel .pedal .pboton { order: 1; } .est.hor.tel .pedal .pestado { order: 2; text-align: center; } .est.hor.tel .pedal .pacc { order: 3; }
 /* El botón y su estado (anillo, cara con textura, punto, formas B y C) son UNA pieza: js/sa-pedal.js (SAPedal.montar). Aquí solo dónde va. */
 .pacc { display: flex; gap: 6px; }
+
+/* Escuchar: la oreja es un anillo que se llena mientras oye (hasta 15 s), con su luz roja que late */
+.escuchar { padding-left: 8px; min-width: 104px; justify-content: flex-start; font-variant-numeric: tabular-nums; }
+.g-escuchar [hidden] { display: none; }
+.escuchar .oreja { width: 18px; height: 18px; flex: none; }
+.escuchar .oreja circle { fill: none; stroke-width: 2.2; }
+.escuchar .oreja .fondo { stroke: rgba(255, 255, 255, .12); }
+.escuchar .oreja .avance { stroke: var(--rojo); stroke-linecap: round; stroke-dasharray: 50.3; stroke-dashoffset: calc(50.3 * (1 - var(--avance, 0))); transform: rotate(-90deg); transform-origin: 50% 50%; transition: stroke-dashoffset .1s linear; }
+.escuchar .oreja .punto { fill: var(--gris); stroke: none; }
+.escuchar.vivo { color: var(--tinta); box-shadow: 0 1px 0 rgba(255,255,255,.08) inset, 0 2px 0 #000, 0 0 0 1px rgba(255, 77, 61, .5), 0 0 14px rgba(255, 77, 61, .28); }
+.escuchar.vivo .oreja .punto { fill: var(--rojo); animation: latido 1s ease-in-out infinite; }
+@keyframes latido { 50% { opacity: .3; } }
 
 /* Pistas y personajes */
 .centro { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
@@ -268,12 +285,15 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
 .est.hor.tel { grid-template-columns: 150px minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
 .est.hor.tel .tapa { grid-column: 1 / -1; }
 .est.hor.tel .mesa { grid-template-columns: 1fr; grid-template-rows: auto; padding: 0 0 8px 10px; align-content: start; overflow-y: auto; }
-.est.hor.tel .centro, .est.hor.tel .alma .matriz, .est.hor.tel .alma .dice, .est.hor.tel .consola { display: none; }
+.est.hor.tel .centro, .est.hor.tel .alma .matriz, .est.hor.tel .alma .dice { display: none; }
+/* con el teléfono acostado la consola no cabe: de ella queda solo Escuchar, debajo de Alma */
+.est.hor.tel .consola > :not(.g-escuchar) { display: none; }
+.est.hor.tel .consola { padding: 0; }
 .est.hor.tel .pedal { order: -1; }
 .est.hor.tel .pboton { width: 96px; height: 96px; }
 .est.hor.tel .pboton .cara big { font-size: 28px; }
 .est.hor.tel .atril { padding-left: 8px; }
-@media (prefers-reduced-motion: reduce) { .puaz.vibra { animation: none; } .pj .fig { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .puaz.vibra { animation: none; } .pj .fig { transition: none; } .escuchar.vivo .oreja .punto { animation: none; } }
 </style>
 </head>
 <body>
@@ -301,6 +321,8 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
       <div class="dice" id="dice">Toca <b>＋</b> para sumar un personaje, o graba algo con el pedal.</div>
     </div>
     <div class="consola" id="consola">
+      <div class="grupo g-escuchar"><button type="button" class="tecla chica escuchar" id="escuchar" aria-pressed="false" aria-label="Escuchar la música de alrededor y poner tono, tempo y ritmo"><svg class="oreja" viewBox="0 0 20 20" aria-hidden="true"><circle class="fondo" cx="10" cy="10" r="8"/><circle class="avance" cx="10" cy="10" r="8"/><circle class="punto" cx="10" cy="10" r="3"/></svg><span id="escuchar-t">Escuchar</span></button><button type="button" class="tecla chica" id="escuchar-deshacer" hidden aria-label="Deshacer: volver al tono, tempo y ritmo de antes de escuchar">↶</button></div>
+      <span class="sep"></span>
       <div class="grupo"><span class="etq">Tono</span><div class="perilla" id="tono" role="slider" aria-label="Tonalidad" tabindex="0"><i></i></div><span class="lcd" id="tono-lcd">Do mayor</span></div>
       <div class="grupo"><span class="etq">Modo</span><button type="button" class="interruptor" id="modo" role="switch" aria-checked="false" aria-label="Menor"></button></div>
       <span class="sep"></span>
@@ -1135,6 +1157,88 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
   perilla($('vol'), function () { return VOLV * 10; }, function (v, tap) { if (tap) return; VOLV = Math.max(0, Math.min(1, v / 10)); if (A.vol) A.vol.gain.setTargetAtTime(VOLV, A.ctx.currentTime, .03); $('vol').querySelector('i').style.transform = 'rotate(' + (VOLV * 270 - 135) + 'deg)'; });
   $('vol').querySelector('i').style.transform = 'rotate(' + (VOLV * 270 - 135) + 'deg)';
 
+  /* ── Escuchar (Juan, 14-dic-2026): oye la música de alrededor (de 6 a 15 s) y deja tonalidad, tempo y ritmo así para
+     tocar encima. El micrófono es el mismo camino que la flauta (SAMicrofono.pedir); el análisis, js/estudio-escucha.js,
+     aquí mismo: cada pedazo se vuelve unos pocos números y se olvida (el audio no se guarda ni sale del aparato). Mientras
+     oye, lo que suena aquí se calla (para no oírse a sí mismo) y al terminar el micrófono se apaga entero. ── */
+  var ESC = { on: false, corta: false, fl: null, src: null, proc: null, z: null, oy: null, tope: 0, antes: null };
+  var EE = window.EstudioEscucha, ESTILOS_ESC = EE ? EE.estilosDe(EST_DEF) : [];
+  function pintarEscuchar(seg) {
+    var b = $('escuchar'), on = ESC.on, max = EE ? EE.MAX_SEG : 15, falta = Math.max(0, Math.ceil(max - (seg || 0)));
+    b.setAttribute('aria-pressed', String(on)); b.classList.toggle('vivo', on);
+    b.style.setProperty('--avance', on ? Math.min(1, (seg || 0) / max).toFixed(3) : '0');
+    $('escuchar-t').textContent = on ? (ESC.corta ? 'Un momento…' : falta + ' s') : 'Escuchar';
+    $('escuchar-deshacer').hidden = !ESC.antes || on;
+    if (on) aviso(ESC.corta ? 'Escuchando un poco más para entenderla…' : 'Escuchando · ' + falta + ' s · toca Escuchar para terminar', 20000);
+  }
+  function escucharAbrir() {
+    if (!EE) { aviso('Aquí no puedo escuchar'); return; }
+    if (GRAB.estado !== 'vacio') { aviso('Termina la grabación antes de escuchar'); return; }
+    var c = audio(), md = navigator.mediaDevices, opc = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+    if (!c || (!window.SAMicrofono && (!md || !md.getUserMedia))) { aviso('El micrófono no está disponible aquí'); return; }
+    ESC.on = true; ESC.corta = false; pintarEscuchar(0);
+    (window.SAMicrofono ? SAMicrofono.pedir({ audio: opc }) : md.getUserMedia({ audio: opc })).then(function (fl) {
+      if (!ESC.on) { fl.getTracks().forEach(function (t) { t.stop(); }); return; }
+      ESC.fl = fl; ESC.oy = EE.nuevo(c.sampleRate);
+      ESC.src = c.createMediaStreamSource(fl); ESC.proc = c.createScriptProcessor(4096, 1, 1); ESC.z = c.createGain(); ESC.z.gain.value = 0;
+      ESC.src.connect(ESC.proc); ESC.proc.connect(ESC.z); ESC.z.connect(c.destination);
+      ESC.proc.onaudioprocess = function (e) {
+        if (!ESC.on || !ESC.oy) return;
+        ESC.oy.empujar(e.inputBuffer.getChannelData(0));
+        var s = ESC.oy.segundos(); pintarEscuchar(s);
+        if (s >= EE.MAX_SEG || (ESC.corta && s >= EE.MIN_SEG)) escucharTerminar();
+      };
+      if (A.vol) A.vol.gain.setTargetAtTime(0, c.currentTime, .05);   // que no se oiga a sí mismo
+      ESC.tope = setTimeout(escucharTerminar, (EE.MAX_SEG + 6) * 1000);   // por si el audio se pausa: no queda abierto
+    }, function (e) { escucharSoltar(); ESC.on = false; pintarEscuchar(); aviso(e && e.razon === 'permiso' ? 'Sin permiso del micrófono: actívalo para escuchar' : 'El micrófono no está disponible aquí', 3500); });
+  }
+  /* Apaga el micrófono entero (cada pista), suelta los nodos y devuelve el volumen */
+  function escucharSoltar() {
+    clearTimeout(ESC.tope); ESC.tope = 0;
+    if (ESC.proc) ESC.proc.onaudioprocess = null;
+    if (ESC.fl) { try { ESC.fl.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {} }
+    [ESC.src, ESC.proc, ESC.z].forEach(function (n) { if (n) { try { n.disconnect(); } catch (e) {} } });
+    ESC.fl = ESC.src = ESC.proc = ESC.z = null;
+    if (A.vol && A.ctx) A.vol.gain.setTargetAtTime(VOLV, A.ctx.currentTime, .08);
+  }
+  function escucharCancelar() { if (!ESC.on) return; escucharSoltar(); ESC.on = false; ESC.oy = null; pintarEscuchar(); aviso('Dejé de escuchar'); }
+  function escucharTerminar() {
+    if (!ESC.on) return;
+    var oy = ESC.oy; escucharSoltar(); ESC.on = false; ESC.oy = null;
+    var r = oy ? oy.resultado(ESTILOS_ESC) : null;
+    pintarEscuchar();
+    if (!r || r.silencio || !r.bpm) { aviso('No oí música: acércate a donde suena y prueba otra vez', 3500); return; }
+    aplicarEscucha(r);
+  }
+  /* El ritmo escuchado entra como cualquier ritmo: a tiempo en el siguiente compás si ya suena (sin sumar personajes) */
+  function estiloYTempo(id, v, bpm) {
+    if (id && ESTILO[id] && id !== T.estilo) {
+      E.cat = ESTILO[id].cat;
+      if (T.corriendo) alCompas(function (t, i) { cambiarEstiloYa(id, v, t, i); ponerBpm(bpm); cola(t, pintarBpm); });
+      else cambiarEstiloYa(id, v);
+    }
+    cambiarBpm(bpm); if (E.inst === 'rit') pintarSup();
+  }
+  function aplicarEscucha(r) {
+    ESC.antes = { tonica: T.tonica, menor: T.menor, estilo: T.estilo, variante: T.variante, bpm: T.bpm, cat: E.cat };
+    var conEstilo = r.estilo && r.confianza === 'alta', l = EE.linea(r);
+    if (r.tono) ponerTono(60 + r.tonica, r.menor);
+    estiloYTempo(conEstilo ? r.estilo : null, null, r.bpm);
+    pintarEscuchar(); guardar();
+    aviso(l + '  ·  ↶ Deshacer', 9000, escucharDeshacer);
+    decir('Escuché <b>' + l + '</b>. ' + (conEstilo ? '' : 'No estoy segura del ritmo: lo dejé como estaba. ') + 'Toca encima de lo que suena.');
+  }
+  function escucharDeshacer() {
+    var a = ESC.antes; if (!a) return; ESC.antes = null;
+    ponerTono(a.tonica, a.menor); estiloYTempo(a.estilo, a.variante, a.bpm); E.cat = a.cat;
+    pintarEscuchar(); guardar(); aviso('Volví a ' + nombreTono() + ' · ' + ESTILO[a.estilo].t + ' · ' + a.bpm + ' BPM');
+  }
+  $('escuchar').addEventListener('click', function () {
+    if (!ESC.on) { escucharAbrir(); return; }
+    if (ESC.oy && ESC.oy.segundos() >= EE.MIN_SEG) escucharTerminar(); else { ESC.corta = true; pintarEscuchar(ESC.oy ? ESC.oy.segundos() : 0); }
+  });
+  $('escuchar-deshacer').addEventListener('click', escucharDeshacer);
+
   /* ── Consola: largo del loop, metrónomo, escenas, efectos, exportar ── */
   function pintarCompases() { $('compases').innerHTML = [1, 2, 4, 8].map(function (n) { return '<button type="button" class="tecla chica" data-c="' + n + '" aria-pressed="' + (T.compases === n) + '">' + n + '</button>'; }).join(' '); pintarMarcas(); }
   $('compases').addEventListener('click', function (ev) { var b = ev.target.closest('[data-c]'); if (!b) return; T.compases = +b.dataset.c; pintarCompases(); pintarPedal(); aviso('Loop de ' + T.compases + (T.compases > 1 ? ' compases' : ' compás')); guardar(); });
@@ -1524,6 +1628,7 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
       '<p><b>Ritmos:</b> 40 estilos en 8 familias, cada uno en Básico, Variación y Suave (120). <b>Pads:</b> 4 bancos de 12; mantén un pad para guardarlo.</p>' +
       '<p><b>Sinte:</b> abajo grave y suave, arriba agudo y fuerte; a la derecha más brillante. Suena mientras mueves el dedo. <b>Flauta:</b> tapa los agujeros de arriba hacia abajo y sopla (al micrófono o con «Soplar»).</p>' +
       '<p><b>Alma:</b> «sigue» toma tu ritmo y lo lleva por otro lado; «Sugiere» pone lo que falta; «Canta» suma su coro. <b>Voz:</b> di graba, para, más rápido, más lento, otro instrumento, otro ritmo, Alma sigue, Alma para.</p>' +
+      '<p><b>Escuchar:</b> pon la música cerca y tócalo: oye hasta 15 s (tócalo otra vez para terminar antes) y deja el tono, el tempo y el ritmo como lo que suena, para que toques encima. ↶ vuelve a lo de antes. Nada se graba ni sale del teléfono.</p>' +
       '<p><b>Tempo:</b> más y menos, o deja presionado el número y arrastra (arriba o a la derecha, más rápido). <b>Escenas:</b> toca un número vacío para guardar lo que suena; tocarlo después lo trae en el siguiente compás. <b>Efectos:</b> mantén Filtro, Eco o Corte.</p>');
   });
 
@@ -1534,7 +1639,7 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
     est$.classList.toggle('tel', E.tel); est$.classList.toggle('tab', !E.tel); est$.classList.toggle('vert', E.vert); est$.classList.toggle('hor', !E.vert);
   }
   var rt = 0; addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { medir(); pintarSup(); }, 120); });
-  document.addEventListener('visibilitychange', function () { if (document.hidden) { pausar(); if (VOZ.on) pararVoz(); } else reanudar(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { pausar(); if (VOZ.on) pararVoz(); escucharCancelar(); } else reanudar(); });
   addEventListener('pagehide', pausar);
   ['touchend', 'click', 'keydown'].forEach(function (x) { document.addEventListener(x, function () { audio(); }, true); });
   (function () { var v = $('volver'); v.addEventListener('click', function (ev) { try { var r = document.referrer ? new URL(document.referrer) : null; if (r && r.origin === location.origin && /\/alma\/inicio\.html$/.test(r.pathname) && history.length > 1) { ev.preventDefault(); history.back(); } } catch (e) {} }); })();
@@ -1549,7 +1654,7 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
   document.addEventListener('pointerdown', function primero() { if (despierto) return; if (!audio()) return; despierto = true; T.pjs.forEach(function (p) { if (!p.bus) p.bus = bus(p.muda ? 0 : 1, .12); }); T.pistas.forEach(function (p) { if (!p.bus) p.bus = bus(p.muda ? 0 : 1, .14); }); }, true);
   pintarPjs(); pintarPistas(); requestAnimationFrame(pintarSup);
   decir(T.pjs.length || T.pistas.length ? 'Tu sesión está como la dejaste. Toca ▶︎ para que suene.' : 'Toca <b>＋</b> para sumar un personaje, elige un ritmo, o graba algo con el pedal.');
-  window.Estudio = { T: T, E: E, GRAB: GRAB, pedal: pedal, comando: comando, meterPj: meterPj, quitarPj: quitarPj, pintarPjs: pintarPjs, salud: function () { return { notas: VIVOS.notas, nodos: VIVOS.nodos, lista: NOTAS.length, vivas: Object.keys(VIVAS).length, atrasos: T.atrasos, cola: VQ.length, reloj: !!RELOJ, bucle: !!BUCLE }; }, elegirEstilo: elegirEstilo, ponerInst: ponerInst, estado: function () { return { corriendo: T.corriendo, grab: GRAB.estado, pistas: T.pistas.length, pjs: T.pjs.length, bpm: T.bpm, estilo: T.estilo, ctx: A.ctx && A.ctx.state }; } };
+  window.Estudio = { T: T, E: E, GRAB: GRAB, pedal: pedal, comando: comando, meterPj: meterPj, quitarPj: quitarPj, pintarPjs: pintarPjs, salud: function () { return { notas: VIVOS.notas, nodos: VIVOS.nodos, lista: NOTAS.length, vivas: Object.keys(VIVAS).length, atrasos: T.atrasos, cola: VQ.length, reloj: !!RELOJ, bucle: !!BUCLE }; }, elegirEstilo: elegirEstilo, ponerInst: ponerInst, escuchar: function () { return { on: ESC.on, antes: ESC.antes }; }, aplicarEscucha: aplicarEscucha, estado: function () { return { corriendo: T.corriendo, grab: GRAB.estado, pistas: T.pistas.length, pjs: T.pjs.length, bpm: T.bpm, estilo: T.estilo, ctx: A.ctx && A.ctx.state }; } };
 
 })();
 </script>

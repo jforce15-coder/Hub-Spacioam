@@ -77,6 +77,8 @@
   }
   marcar();   // abrir = revisada (como un correo leído), igual que en Pruebas
   Promise.resolve(pv ? null : A.pruebaDetalle(pruebaId)).then(function (r) {
+    /* Un proyecto sin prueba (p. ej. una decisión que espera a Juan): directo a él en el Centro de mando (pruebaDetalle_, sin_guion) */
+    if (!pv && r && r.sin_guion && r.proyecto_id) { location.replace("proyectos.html#" + encodeURIComponent(r.proyecto_id)); return null; }
     if (!pv && !(r && r.ok && r.prueba)) { decir("No encuentro esa prueba", (r && r.error) || "Puede que ya la hayan cerrado. Mírala en Pruebas, en el Centro de mando."); return null; }
     /* Por probar (o «Claudio la revisó»: probar otra vez): la prueba guiada. Lo demás: ver, elegir y anotar. */
     return !pv && r.prueba.puede_probar && r.prueba.proyecto_id ? probar(r) : ver(r);

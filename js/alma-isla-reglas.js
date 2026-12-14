@@ -1,0 +1,121 @@
+/* ── La isla de Alma: las reglas (specs/2026-12-14-los-4-en-la-isla; Juan eligió «B · Isla anfitriona» el 14-dic-2026 en el
+   banco pv:1krdDL5LjVvKLqcO7xYyNLGqbqMgpN-hS). Lógica pura, sin DOM: la usan js/alma-isla.js (la pinta) y la prueba
+   .github/isla-reglas.js (node). Decisión 058 (docs/decisiones/058-los-4-en-la-isla.md).
+
+   Juan, al elegir: «me gustaría que las notificaciones fueran lo más pequeño posible, o sea, que no fueran tan altas y que
+   solo aparecieran notificaciones altas cuando mostremos alguna imagen en la notificación o algún archivo».
+   Por eso el alto de un aviso sale de UNA sola función, forma(): una línea del alto mínimo de la isla (en el iPhone, la
+   isla crece hacia los lados; en el iPad, cabe en la franja de la barra de estado) y SOLO si el aviso trae una imagen o un
+   archivo válidos (adjuntoDe) crece hacia abajo para mostrar la miniatura o la ficha. La página nunca pone el alto por su
+   cuenta: lo copia de forma() (lo revisa .github/isla-reglas.js).
+
+   Dónde vive (aparato()): con la página debajo de la barra de estado (la app de Alma pone el inicio a pantalla completa).
+   · iPhone con isla (zona segura de arriba de 51 a 70 pt, vertical): la isla de verdad mide 126 × 37,33 pt; empieza 11 pt
+     abajo (14 pt en los Pro de zona 62). Una app no puede dibujar ENCIMA de la isla (iOS la pinta negra sobre todo), solo
+     formas negras pegadas a ella: por eso el texto del aviso va a los dos lados de la isla, nunca en medio.
+   · iPad (sin isla; barra de estado de 18 a 32 pt y pantalla ancha): una isla negra propia de Alma al centro de la franja.
+   · Cualquier otro caso (Safari, la computadora, un iPhone con muesca o acostado): null; los 4 siguen en la barra de la app. */
+(function (raiz) {
+  "use strict";
+  var R = {};
+  R.ISLA = { w: 126, h: 37.33 };            // la isla del iPhone (14 Pro a 16 Pro Max), en pt
+  R.MARGEN = 8;                             // aire a cada orilla de la pantalla cuando la isla crece
+  R.AIRE = 14;                              // aire del texto a la orilla de la forma
+  R.PEGADO = 8;                             // del texto a la isla de verdad (no se dibuja encima de ella)
+  R.ALTO_ADJUNTO = { iphone: 54, ipad: 46 };// lo ÚNICO que hace un aviso más alto: la fila de la imagen o del archivo
+  R.IPAD = { base: 64, izq: 210, der: 100, max: 460, min: 150 };   // la isla propia del iPad: sin aviso, 64 pt; la franja libre
+  R.JUAN = ["aprobacion", "pago", "persona"];   // lo que espera a Juan (apps-script/cuatro.js, CUATRO_JUAN_)
+  R.ROLES = ["coordinador", "buscador", "navegador", "revisor"];
+  var PIDE = { aprobacion: "espera tu sí", pago: "aprobar pago", persona: "te toca a ti" };
+  var PRIORIDAD = { pide: 3, termino: 2, trabado: 2, paso: 1 };
+
+  function num(x) { x = Number(x); return isFinite(x) ? x : 0; }
+  function texto(x) { return Math.ceil(num(x)) + 1; }   // lo medido, redondeado hacia arriba (un pelo menos y sale «…»)
+
+  /* Dónde vive la isla en este aparato: null, o { tipo, ancho, arriba, isla: { x, y, w, h } } (en px de la página). */
+  R.aparato = function (o) {
+    o = o || {};
+    var w = num(o.ancho), h = num(o.alto), a = num(o.arriba);
+    if (w > 0 && w < 500 && h > w && a >= 51 && a <= 70) {
+      return { tipo: "iphone", ancho: w, arriba: a, isla: { x: (w - R.ISLA.w) / 2, y: a >= 62 ? 14 : 11, w: R.ISLA.w, h: R.ISLA.h } };
+    }
+    if (w >= 600 && a >= 18 && a <= 32) {
+      var ih = Math.min(18, a - 6);
+      return { tipo: "ipad", ancho: w, arriba: a, isla: { x: w / 2 - R.IPAD.base / 2, y: (a - ih) / 2, w: R.IPAD.base, h: ih } };
+    }
+    return null;
+  };
+
+  /* Una imagen o un archivo que el aviso puede mostrar; cualquier otra cosa no cuenta (y no hace alto el aviso). */
+  R.adjuntoDe = function (x) {
+    if (!x || typeof x !== "object") return null;
+    var nombre = String(x.nombre || "").replace(/\s+/g, " ").trim().slice(0, 80), url = String(x.url || "").trim();
+    if (x.tipo === "imagen" && /^(https:\/\/|data:image\/(png|jpe?g|webp|gif);base64,)/i.test(url)) return { tipo: "imagen", url: url, nombre: nombre };
+    if (x.tipo === "archivo" && nombre) return { tipo: "archivo", nombre: nombre, peso: String(x.peso || "").slice(0, 20), url: /^https:\/\//i.test(url) ? url : "" };
+    return null;
+  };
+
+  /* LA regla del alto (y del ancho): la forma negra de la isla para un aviso (o sin aviso: null).
+     medida = lo que mide el texto en la página: iPhone { izq, der } (cada lado de la isla); iPad { linea }.
+     Devuelve { x, y, w, h, r, adjunto } en px. Una línea = el alto mínimo; alto SOLO con imagen o archivo. */
+  R.forma = function (aviso, ap, medida) {
+    if (!ap) return null;
+    var I = ap.isla, m = medida || {}, adj = aviso ? R.adjuntoDe(aviso.adjunto) : null, w, h, x;
+    if (ap.tipo === "iphone") {
+      if (!aviso) return { x: I.x, y: I.y, w: I.w, h: I.h, r: I.h / 2, adjunto: null };
+      var tope = (ap.ancho - 2 * R.MARGEN - I.w) / 2;                       // lo que cabe a cada lado de la isla
+      var lado = Math.min(tope, Math.max(texto(m.izq), texto(m.der), adj ? 120 : 0) + R.PEGADO + R.AIRE);
+      w = I.w + 2 * Math.max(0, lado); x = (ap.ancho - w) / 2;
+      h = I.h + (adj ? R.ALTO_ADJUNTO.iphone : 0);
+      return { x: x, y: I.y, w: w, h: h, r: adj ? 26 : I.h / 2, adjunto: adj };
+    }
+    var maxW = Math.max(R.IPAD.min, Math.min(R.IPAD.max, 2 * (ap.ancho / 2 - R.IPAD.izq) - 10));
+    w = !aviso ? I.w : Math.max(R.IPAD.min, Math.min(maxW, texto(m.linea) + 2 * R.AIRE, adj ? maxW : Infinity));
+    if (adj) w = Math.max(w, Math.min(maxW, 300));
+    h = I.h + (adj ? R.ALTO_ADJUNTO.ipad : 0);
+    return { x: ap.ancho / 2 - w / 2, y: I.y, w: w, h: h, r: adj ? 14 : I.h / 2, adjunto: adj };
+  };
+
+  /* Dónde se sientan los 4 (el centro de cada chispa): iPhone, en la oreja (entre la hora de iOS y la isla); iPad, dos a
+     cada lado de su isla. Dentro de la isla (apagados o durante un aviso): su centro. */
+  R.asientos = function (ap) {
+    if (!ap) return null;
+    var I = ap.isla, cy = I.y + I.h / 2, out = {};
+    R.ROLES.forEach(function (r, i) {
+      if (ap.tipo === "iphone") out[r] = { x: I.x - 39.5 + i * 10.5, y: cy };
+      else { var lado = i < 2 ? -1 : 1, j = i < 2 ? 1 - i : i - 2; out[r] = { x: ap.ancho / 2 + lado * (I.w / 2 + 15 + 19 * j), y: cy }; }
+    });
+    out.centro = { x: I.x + I.w / 2, y: cy };
+    return out;
+  };
+
+  function pideDe(a) { return !!a && (a.estado === "durmiendo" || a.estado === "trabado") && R.JUAN.indexOf(a.espera) >= 0; }
+  R.pide = pideDe;
+
+  /* Los avisos nuevos entre dos lecturas del Hub (la píldora de apps-script/cuatro.js: encendido y, de cada uno, rol,
+     estado, progreso, paso y espera; adjunto si un día lo trae). Sin la lectura anterior (recién abierto) solo sale lo que
+     espera a Juan. Ordenados: lo que espera a Juan primero. */
+  R.avisosDe = function (antes, ahora) {
+    if (!ahora || !ahora.ok || !ahora.encendido) return [];
+    var prev = {};
+    ((antes && antes.ok && antes.encendido && antes.agentes) || []).forEach(function (a) { prev[a.rol] = a; });
+    var out = [];
+    (ahora.agentes || []).forEach(function (a) {
+      if (R.ROLES.indexOf(a.rol) < 0) return;
+      var p = prev[a.rol] || null, tipo = "", etiqueta = "";
+      if (pideDe(a)) { if (!(p && pideDe(p) && p.espera === a.espera)) { tipo = "pide"; etiqueta = PIDE[a.espera]; } }
+      else if (!p) return;
+      else if (a.estado === "terminado" && p.estado !== "terminado") { tipo = "termino"; etiqueta = "terminó"; }
+      else if (a.estado === "trabado" && p.estado !== "trabado") { tipo = "trabado"; etiqueta = "se trabó"; }
+      else if (a.estado === "trabajando" && a.paso && a.paso !== p.paso) { tipo = "paso"; etiqueta = ""; }
+      if (!tipo) return;
+      out.push({ id: a.rol + ":" + tipo + ":" + (a.espera || "") + ":" + String(a.paso || "").slice(0, 40), rol: a.rol, tipo: tipo, etiqueta: etiqueta,
+        espera: tipo === "pide" ? a.espera : "", texto: String(a.paso || "").replace(/\s+/g, " ").trim().slice(0, 140), fijo: tipo === "pide",
+        adjunto: R.adjuntoDe(a.adjunto) });
+    });
+    return out.sort(function (x, y) { return PRIORIDAD[y.tipo] - PRIORIDAD[x.tipo]; });
+  };
+
+  if (typeof module !== "undefined" && module.exports) module.exports = R;
+  else raiz.AlmaIslaReglas = R;
+})(typeof window !== "undefined" ? window : this);

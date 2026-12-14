@@ -169,8 +169,8 @@
   /* ── Música (Juan, 12-dic-2026): Sonando de verdad y las cuatro entradas para hacer música. Lo que ya es página abre la
      página; lo que todavía es prueba abre su prueba directo (SANav.prueba, sin pantallas de por medio). ── */
   /* Modo Director se quitó (Juan, 12-dic-2026: «no lo entendió en lo absoluto… rehazlo o quítalo si sobra»): su idea vive
-     dentro del Estudio como los comandos de voz y «Alma sigue» (specs/2026-12-13-estudio-loops). */
-  var MUS_ENT = [["estudio", "Estudio", "Crea por capas: personajes, ritmos e instrumentos que se repiten en bucle.", "Abrir"],
+     dentro de Jam Studio como los comandos de voz y «Alma sigue» (specs/2026-12-13-estudio-loops). */
+  var MUS_ENT = [["estudio", "Jam Studio", "Crea por capas: personajes, ritmos e instrumentos que se repiten en bucle.", "Abrir"],
     ["aprender", "Aprender", "Rutas cortas de guitarra, piano y ukelele, con la lección del día.", "Probar"],
     ["afinar", "Afinar", "Afina la guitarra o el ukelele con el micrófono, o cualquier nota.", "Probar"]];
   /* las pruebas de lo que todavía no es página: Aprender · Afinar (pjmxkyvg0h531) */
@@ -1047,7 +1047,7 @@
     if (i._u !== v) { i._u = v; if (ok) i.style.backgroundImage = v; }
     i.classList.toggle("tbo-on", ok);
   }
-  /* Las entradas de «Hacer música»: el Estudio es página (alma/musica-estudio.html); lo demás, su prueba directa */
+  /* Las entradas de «Hacer música»: Jam Studio es página (alma/musica-estudio.html); lo demás, su prueba directa */
   function musEntrar(k) {
     if (k === "estudio") { location.href = hubUrl("alma/musica-estudio.html"); return; }
     var id = MUS_PRUEBA[k]; if (!id) return;
@@ -1764,7 +1764,7 @@
     cada(function () { if (T.abierto && T.p === "musica" && d.visibilityState === "visible") traer(); }, MUS_CADA);   // Música a la vista: lo que suena, al día
     setTimeout(traer, 2500);   // el clima de la Tarjeta de la hora, cuando el inicio ya abrió
     setTimeout(menuVer, 1500); cada(menuVer, 30000);   // quién sale en el menú: el principal se sabe después de entrar
-    /* De vuelta del Estudio (alma/musica-estudio.html, «‹»): inicio.html#tablero-musica abre el Tablero en Música */
+    /* De vuelta de Jam Studio (alma/musica-estudio.html, «‹»): inicio.html#tablero-musica abre el Tablero en Música */
     var lu = w.location || {};
     if (lu.hash === "#tablero-musica") {
       try { history.replaceState(null, "", lu.pathname + lu.search); } catch (e) {}

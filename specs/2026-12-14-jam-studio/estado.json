@@ -1,0 +1,15 @@
+{
+  "kit": "evaluar-idea",
+  "nombre": "jam-studio",
+  "abierto": "2026-12-14",
+  "fase": "decidir",
+  "hechas": {
+    "recibir": "2026-12-14",
+    "investigar": "2026-12-14",
+    "definir": "2026-12-14",
+    "dar-forma": "2026-12-14"
+  },
+  "veredicto": "falta aclarar",
+  "prs": [],
+  "registro": null
+}

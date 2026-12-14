@@ -9,11 +9,13 @@
 <script src="../js/estudio-escucha.js?v=2026-12-14-escuchar"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E0E0D">
-<title>Estudio · Alma</title>
+<title>Jam Studio · Alma</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
 <link rel="stylesheet" href="../ds/tokens/fonts.css">
 <!--
-  ESTUDIO DE MÚSICA DE ALMA (Juan, 12-dic-2026; specs/2026-12-13-estudio-loops). Lo que es tinta:
+  JAM STUDIO, LA SECCIÓN DE MÚSICA DE ALMA (Juan, 12-dic-2026; specs/2026-12-13-estudio-loops). Se llama Jam Studio desde el
+  14-dic-2026 (Juan: «La sección de música se va a llamar Jam Studio»; specs/2026-12-14-jam-studio); el archivo conserva su
+  nombre para no romper enlaces. Lo que es tinta:
   · Concepto: música por capas que se repiten. Personajes (cada uno, una voz, un ritmo o un patrón que se suma en bucle),
     instrumentos de verdad (kalimba, piano, sintetizador, flauta), pads circulares con ícono y glow, y un banco de ritmos por
     categorías (40 estilos × 3 variantes, todo generado aquí, sin costo). Diseño propio: ningún nombre, forma ni color de
@@ -260,9 +262,11 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
 /* ── Tamaños: teléfono de pie, teléfono acostado, iPad ── */
 .est.vert.tel .tapa { padding-right: 96px; gap: 6px; }
 /* En el teléfono más angosto (iPhone SE, 320 px) la tapa no cabe antes de la roca y ★ Favoritos quedaba debajo de ella
-   (Hub #1653): sin la palabra «Estudio», como en el teléfono de lado. */
+   (Hub #1653): sin el nombre «Jam Studio», como en el teléfono de lado. */
 @media (max-width: 360px) { .est.vert.tel .tapa .titulo { display: none; } }
-.est.vert.tel .titulo { font-size: 18px; }
+.est.vert.tel .titulo { font-size: 17px; line-height: .95; }
+/* «Jam Studio» en dos renglones en el teléfono de pie: ocupa menos ancho que el «Estudio» de antes y deja su lugar a Alma */
+.est.vert.tel .titulo .t2 { display: block; }
 .est.vert.tel .mesa { grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .est.vert.tel .pboton { width: 100px; height: 100px; }
 .est.vert.tel .pboton .cara big { font-size: 30px; }
@@ -300,7 +304,7 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
 <main class="est" id="est" data-pers="A" data-pedal="A">
   <header class="tapa">
     <a class="volver" id="volver" href="inicio.html#tablero-musica" aria-label="Volver a Música">‹</a>
-    <span class="titulo">Estudio</span>
+    <span class="titulo">Jam <span class="t2">Studio</span></span>
     <div class="tempo" role="group" aria-label="Tempo">
       <button type="button" class="tecla" id="bpm-menos" aria-label="Más lento">−</button>
       <div class="num" id="bpm-num" role="slider" aria-label="Tempo: deja presionado y arrastra" aria-valuemin="50" aria-valuemax="200" aria-valuenow="96" tabindex="0"><b id="bpm">96</b><small>BPM</small></div>

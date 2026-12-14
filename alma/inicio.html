@@ -2021,6 +2021,8 @@ window.AlmaLatido = (function () {
       <!-- El Tablero (Decisión 047): su Acomodo ya no va en su menú (el menú es el mismo del inicio, con los mismos iconos); se elige aquí -->
       <div class="fila aj-enlace"><button type="button" class="aj-toque" id="b-tablero-aco"><i class="aj-ico arena" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></i><span class="et"><b>Tablero</b><small>Cómo se acomodan sus bloques</small></span><span class="aj-chev" aria-hidden="true"></span></button></div>
       <div class="fila aj-enlace" id="g-tarjetas" hidden><button type="button" class="aj-toque" id="b-tarjetas"><i class="aj-ico verde" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12.5" rx="2.6"/><path d="M3 10.5h18M7 15h4"/></svg></i><span class="et"><b>Tarjetas y boletos</b><small>Solo en este iPhone, para la caja</small></span><span class="aj-chev" aria-hidden="true"></span></button></div>
+      <!-- Ordenar el teléfono (Juan, 14-dic-2026): fotos y archivos por tipo y año; pantalla nativa, nada pasa por el Hub (alma-app OrdenarVista.swift) -->
+      <div class="fila aj-enlace" id="g-ordenar" hidden><button type="button" class="aj-toque" id="b-ordenar"><i class="aj-ico arena" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h8M8 16h5"/></svg></i><span class="et"><b>Ordenar el teléfono</b><small>Fotos y archivos, solo en este iPhone</small></span><span class="aj-chev" aria-hidden="true"></span></button></div>
       </div>
       <!-- El lugar del menú de Ajustes: también con el dedo (ajNavLado); se guarda en este aparato -->
       <div class="grupo" data-grupo="tu"><div class="fila"><span class="et n" id="et-aj-nav">Lugar del menú</span><span class="sel"><select id="s-aj-nav" aria-labelledby="et-aj-nav"><option value="izq">A la izquierda</option><option value="der">A la derecha</option><option value="arr">Arriba</option><option value="aba">Abajo</option></select></span></div>
@@ -3975,6 +3977,7 @@ window.SAPulso = {
         document.documentElement.toggleAttribute("data-spotify", !!e.spotify);   // la app sabe abrir Spotify (Ajustes → Música); Música del menú abre siempre su pantalla completa del Tablero (Decisión 047)
         $("t-alice").hidden = $("g-alice").hidden = !e.alice;   // solo una app que sabe abrir el Modo Alice (alma-app ModoAlice.swift, #988)
         if (window.AlmaAlice) AlmaAlice.bandera(!!e.aliceEnLinea);   // la app sabe mostrarlo EN el inicio: Traducción lo transforma (js/alma-alice.js)
+        $("g-ordenar").hidden = !e.ordenar;   // solo una app que sabe abrir Ordenar el teléfono (alma-app OrdenarVista.swift)
         $("g-tarjetas").hidden = !e.tarjetas;   // solo una app que sabe abrir Tarjetas de clubes (alma-app TarjetasClub.swift)   // solo una app que sabe abrir la pantalla Dispositivos (Dispositivos.swift)
         $("b-anillo-ble").hidden = $("n-anillo-ble").hidden = !e.diagBle;   // solo una app que sabe abrir el diagnóstico (DiagnosticoAnillo.swift)
         estabApp = !!e.estabilizador; estabWear = !!e.estabWear; estabFila();   // el estabilizador en Wearables (alma-app Wearables.swift): solo el principal
@@ -4430,6 +4433,8 @@ window.SAPulso = {
   $("b-dispositivos").onclick = function () { vozConfig(); nativa({ accion: "dispositivos" }); };
   /* Tarjetas de clubes (Juan, 17-nov-2026): se guardan y se muestran en la app (pantalla nativa); nada pasa por el Hub. */
   $("b-tarjetas").onclick = function () { nativa({ accion: "tarjetas" }); };
+  /* Ordenar el teléfono (Juan, 14-dic-2026): fotos y archivos en la app (pantalla nativa); nada pasa por el Hub. */
+  $("b-ordenar").onclick = function () { nativa({ accion: "ordenar" }); };
   $("b-voces").onclick = function () { nativa({ accion: "vocesLocales" }); };
   $("b-spotify").onclick = function () { nativa({ accion: "spotify" }); };   // Spotify en la app (SpotifyAlma.swift)
   $("b-spotify").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nativa({ accion: "spotify" }); } };

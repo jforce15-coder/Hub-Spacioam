@@ -624,6 +624,44 @@
       palabra: String(p.palabra || '').slice(0, 16)
     };
   }
+  /* Lo que Claude manda casi bien se arregla antes de validar (primera prueba real, 14-dic-2026): «encuadre general» o
+     «plano medio» → general / medio; una bici con personaje es esa persona en bici; un perro no es personaje. */
+  function casi(v, lista) {
+    if (v == null || v === '' || lista.indexOf(v) >= 0) return v;
+    var t = String(v).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim().replace(/[\s-]+/g, '_');
+    if (lista.indexOf(t) >= 0) return t;
+    if (t === 'b_roll' && lista.indexOf('b-roll') >= 0) return 'b-roll';
+    for (var i = 0; i < lista.length; i++) if (t.slice(-lista[i].length - 1) === '_' + lista[i]) return lista[i];
+    return v;
+  }
+  function reparar(e) {
+    e = JSON.parse(JSON.stringify(e || {}));
+    var K = ESQUEMA;
+    (e.personajes || []).forEach(function (p) {
+      if (!p) return;
+      ['edad', 'complexion', 'pelo'].forEach(function (k) { p[k] = casi(p[k], K[k]); });
+      if (Array.isArray(p.accesorios)) p.accesorios = p.accesorios.map(function (a) { return casi(a, K.accesorio); });
+      if (Array.isArray(p.atuendos)) p.atuendos = p.atuendos.map(function (a) { return casi(a, K.atuendo); });
+    });
+    var perros = (e.personajes || []).filter(function (p) { return p && /^(perro|perra|gato|dog)/i.test(String(p.id || '') + ' ' + String(p.nombre || '')); }).map(function (p) { return String(p.id || '').toLowerCase(); });
+    e.personajes = (e.personajes || []).filter(function (p) { return p && perros.indexOf(String(p.id || '').toLowerCase()) < 0; });
+    (e.paneles || []).forEach(function (p) {
+      if (!p) return;
+      p.encuadre = casi(p.encuadre, K.encuadre);
+      if (p.camara) { p.camara.mov = casi(p.camara.mov, K.mov); p.camara.dir = casi(p.camara.dir, K.dir); p.camara.altura = casi(p.camara.altura, K.altura); }
+      if (p.fondo) { p.fondo.lugar = casi(p.fondo.lugar, K.lugar); p.fondo.luz = casi(p.fondo.luz, K.luz); (p.fondo.cosas || []).forEach(function (c) { if (c) c.tipo = casi(c.tipo, K.cosa); }); }
+      if (p.fuente) { p.fuente.tipo = casi(p.fuente.tipo, K.fuente); p.fuente.clase = casi(p.fuente.clase, K.clase); }
+      (p.figuras || []).forEach(function (g) {
+        if (!g) return;
+        g.tipo = casi(g.tipo, K.figura);
+        if (g.tipo === 'bici' && g.personaje) { g.tipo = 'persona'; g.en = 'bici'; }
+        if (g.tipo === 'persona' && g.pose === 'ciclista') g.en = 'bici';
+        if (g.tipo === 'perro' || perros.indexOf(String(g.personaje || '').toLowerCase()) >= 0) { g.tipo = 'perro'; g.personaje = ''; }
+        g.pose = casi(g.pose, g.tipo === 'perro' ? K.perro : K.pose); g.giro = casi(g.giro, K.giro); g.mira = casi(g.mira, K.mira); g.expresion = casi(g.expresion, K.expresion);
+      });
+    });
+    return e;
+  }
   function normalizar(e) {
     e = e || {};
     return {
@@ -743,13 +781,15 @@
     fondo(h, p.fondo, hz, cerca, vx);
     var capas = out(h, 1), fig = '';
     // la escala del mundo según el encuadre (el más alto de las personas manda)
-    var EN = ENCUADRE[p.encuadre], esc;
+    var hayPersona = p.figuras.some(function (g) { return g.tipo === 'persona'; });
+    var EN = cerca && !hayPersona ? { alto: p.encuadre === 'medio' ? 120 : 170 } : ENCUADRE[p.encuadre], esc;   // sin personas, el encuadre cercano se acerca a lo que hay
     var altos = p.figuras.filter(function (g) { return g.tipo === 'persona'; }).map(function (g) { var pj = personajeDe(e, g.personaje) || generico(g); return medidas(pj).alto * 21 * 0.96 * g.tam; });
     var ref = Math.max(REF * 0.6, altos.length ? Math.max.apply(null, altos) : REF);
     var Mx = p.figuras.filter(function (g) { return g.tipo === 'persona'; }).map(function (g) { return medidas(personajeDe(e, g.personaje) || generico(g)); }).sort(function (a, b) { return b.alto - a.alto; })[0] || medidas(generico({}));
     var visible = p.encuadre === 'medio' ? 25 + Mx.torso * 1.1 : p.encuadre === 'primer_plano' ? 42 : 24;
     if (EN.alto) esc = EN.alto / ref; else esc = 82 / visible;
-    var Hfig = Mx.pierna + Mx.torso + 27;
+    var sentados = hayPersona && p.figuras.every(function (g) { return g.tipo !== 'persona' || ['sentado', 'agachado'].indexOf(g.pose) >= 0; });
+    var Hfig = Mx.pierna * (sentados ? 0.45 : 1) + Mx.torso + 27;
     var suelo = EN.alto ? Math.min(88, hz + (90 - hz) * (p.encuadre === 'general' ? 0.5 : 0.82)) : 6 + Hfig * esc;
     // de atrás para adelante: las de y menor primero
     var orden = p.figuras.map(function (g, i) { return { g: g, i: i }; }).sort(function (a, b) { return (a.g.y == null ? 1 : a.g.y) - (b.g.y == null ? 1 : b.g.y); });
@@ -891,7 +931,7 @@
     return s + '</svg>';
   }
 
-  var API = { panel: panel, tarjeta: tarjeta, hoja: hoja, giroGrande: giroGrande, validarEscena: validarEscena, validarPanel: validarPanel, validarPersonaje: validarPersonaje,
+  var API = { panel: panel, tarjeta: tarjeta, hoja: hoja, giroGrande: giroGrande, validarEscena: validarEscena, reparar: reparar, validarPanel: validarPanel, validarPersonaje: validarPersonaje,
     tope: tope, aplicarCambios: aplicarCambios, normalizar: normalizar, normPanel: normPanel, normPersonaje: normPersonaje, mmss: mmss, fotoOk: fotoOk,
     ESQUEMA: ESQUEMA, TOPE_S: TOPE_S, TOMA_MIN: TOMA_MIN, TOMA_MAX: TOMA_MAX, version: '2026-12-14' };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else raiz.CreadorLapiz = API;

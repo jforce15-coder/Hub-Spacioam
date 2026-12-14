@@ -343,6 +343,8 @@
   #panel .aj-lista .et { flex: 1; min-width: 0; }
   #panel .aj-lista .et b { display: block; font-weight: 500; font-size: 15.5px; }
   #panel .aj-lista .et small { display: block; margin-top: 1px; font-size: 12.5px; color: var(--aj-suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #panel .aj-lista .aj-act .et small { white-space: normal; }   /* el aviso de las Actividades en vivo se lee entero */
+  #panel .aj-lista .aj-act .aj-toque:active { background: none; }
   #panel .aj-chev { flex: none; width: 8px; height: 8px; margin-right: 4px; border: solid var(--aj-suave); border-width: 1.8px 1.8px 0 0; transform: rotate(45deg); opacity: .6; }
   #panel .aj-ico { flex: none; width: 32px; height: 32px; border-radius: 9px; display: grid; place-items: center; color: #fff; background: var(--c, #8A8580);
     box-shadow: inset 0 0 0 .5px rgba(255,255,255,.18), inset 0 1px 0 rgba(255,255,255,.22); }
@@ -2025,6 +2027,9 @@ window.AlmaLatido = (function () {
       <div class="fila aj-enlace" id="g-ordenar" hidden><button type="button" class="aj-toque" id="b-ordenar"><i class="aj-ico arena" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h8M8 16h5"/></svg></i><span class="et"><b>Ordenar el teléfono</b><small>Fotos y archivos, solo en este iPhone</small></span><span class="aj-chev" aria-hidden="true"></span></button></div>
       <!-- Cámara y Moments (Juan, 14-dic-2026: no la encontraba dentro de Alma): la Cámara de la app a pantalla completa (alma-app CamaraVista.swift); también en el menú -->
       <div class="fila aj-enlace" id="g-camara" hidden><button type="button" class="aj-toque" id="b-camara"><i class="aj-ico arena" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5a2 2 0 0 1 2-2h2.2l1.6-2.5h6.4l1.6 2.5H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.6"/></svg></i><span class="et"><b>Cámara y Moments</b><small>Fotos, videos y Moments en cámara lenta</small></span><span class="aj-chev" aria-hidden="true"></span></button></div>
+      <!-- Actividades en vivo (Juan, 14-dic-2026; alma-app IslaActividades.swift): solo sale si la app dice que están apagadas en
+           Ajustes del iPhone; el texto es el aviso de la app, con cómo encenderlas (js/alma-actividad.js) -->
+      <div class="fila aj-enlace aj-act" id="g-actividades" hidden role="status"><span class="aj-toque"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6.5" y="2.5" width="11" height="19" rx="3"/><rect x="9.5" y="5" width="5" height="1.8" rx=".9"/><path d="M4 9.5v5M20 9.5v5"/></svg></i><span class="et"><b>Actividades en vivo apagadas</b><small id="t-actividades"></small></span></span></div>
       </div>
       <!-- El lugar del menú de Ajustes: también con el dedo (ajNavLado); se guarda en este aparato -->
       <div class="grupo" data-grupo="tu"><div class="fila"><span class="et n" id="et-aj-nav">Lugar del menú</span><span class="sel"><select id="s-aj-nav" aria-labelledby="et-aj-nav"><option value="izq">A la izquierda</option><option value="der">A la derecha</option><option value="arr">Arriba</option><option value="aba">Abajo</option></select></span></div>
@@ -2330,7 +2335,8 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-loops.js?v=2026-12-11-loops"></script>
 <script src="../js/alma-bento.js?v=2026-12-13-editorial"></script>
-<script src="../js/alma-tablero.js?v=2026-12-14-musica-holo"></script>
+<script src="../js/alma-actividad.js?v=2026-12-14-actividades"></script>
+<script src="../js/alma-tablero.js?v=2026-12-14-actividades"></script>
 <script src="../js/alma-tudia.js?v=2026-12-13-editorial"></script>
 <script src="../js/alma-escritorio.js?v=2026-12-12-dock-bajo-barra"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>
@@ -4444,6 +4450,13 @@ window.SAPulso = {
   $("b-spotify").onclick = function () { nativa({ accion: "spotify" }); };   // Spotify en la app (SpotifyAlma.swift)
   $("b-spotify").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nativa({ accion: "spotify" }); } };
   $("b-alice").onclick = function () { nativa({ accion: "alice" }); };   // Modo Alice (traducción en vivo, ModoAlice.swift)
+  /* Actividades en vivo (js/alma-actividad.js): apagadas en Ajustes del iPhone → la fila de Tú con el aviso de la app y cómo
+     encenderlas; encendidas, o una app que no las tiene, la fila no sale */
+  if (window.AlmaActividad) AlmaActividad.alCambiar(function (e) {
+    var apagadas = e.habilitadas === false;
+    $("g-actividades").hidden = !apagadas;
+    if (apagadas) $("t-actividades").textContent = e.aviso || "Sin ellas, la isla no muestra a Alma con la app cerrada. Enciéndelas en Ajustes del iPhone › Alma › Actividades en vivo.";
+  });
   $("b-alice").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nativa({ accion: "alice" }); } };
   $("b-voces").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nativa({ accion: "vocesLocales" }); } };
   if (NATIVA && hay()) { vozConfig(); nativa({ accion: "voz", que: "estado" }); }

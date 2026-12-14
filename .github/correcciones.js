@@ -191,7 +191,11 @@ const REGLAS = [
   { id: 'movimiento-equipos', regla: 'Toda animación nueva de la isla pasa por las piezas únicas de Physics and Motion: el reloj de Alma, sin milisegundos sueltos ni bucles propios (Juan, 14-dic-2026)',
     aplica: (f) => MOV_EQUIPOS.indexOf(f) >= 0,
     mira: (l, p, f) => { const c = comentario(l, f); return movSuelto(c ? l.replace(c, '') : l); },
-    mensaje: 'Los tiempos de la isla salen del reloj de Alma: una espera es despues(fn, ms(300)) (ms() pasa por SANav.rocaMs); una transición CSS usa var(--i4-t) o calc(1.2s * var(--c4-r)); un efecto de carácter reutiliza las animaciones c4-* o se lo pides a Physics and Motion (playbooks/physics-motion.md: rocaRitmo, CAE/MATERIAL, rocaBrillo, rocaHalo). Nada de requestAnimationFrame propio ni element.animate con duración fija. Así la isla y los menús se mueven en sintonía con el movimiento de Alma y con el invitado del mes.' }
+    mensaje: 'Los tiempos de la isla salen del reloj de Alma: una espera es despues(fn, ms(300)) (ms() pasa por SANav.rocaMs); una transición CSS usa var(--i4-t) o calc(1.2s * var(--c4-r)); un efecto de carácter reutiliza las animaciones c4-* o se lo pides a Physics and Motion (playbooks/physics-motion.md: rocaRitmo, CAE/MATERIAL, rocaBrillo, rocaHalo). Nada de requestAnimationFrame propio ni element.animate con duración fija. Así la isla y los menús se mueven en sintonía con el movimiento de Alma y con el invitado del mes.' },
+  { id: 'actividad-una-entrada', regla: 'Las Actividades en vivo (la isla con la app cerrada) se piden solo por AlmaActividad (js/alma-actividad.js): nunca una sugerencia ni un anuncio (Juan, 14-dic-2026; Apple, App Review 4.5.3)',
+    aplica: (f) => /^(js|alma|health|anillo)\/.+\.(js|html)$|^[^/]+\.html$/.test(f) && f !== 'js/alma-actividad.js' && !/vendor\//.test(f),
+    mira: (l, p, f) => { const c = comentario(l, f); return /\baccion\s*:\s*["']actividad["']/.test(c ? l.replace(c, '') : l); },
+    mensaje: 'No le mandes a la app { accion: "actividad" } a mano: usa AlmaActividad.poner(tipo, datos), AlmaActividad.quitar(tipo) o AlmaActividad.estado() (js/alma-actividad.js, carga su <script> en la página). Ahí están los únicos tipos que una página puede poner (musica, jam, moment, limpieza), la ruta del toque (/alma/…) y que lo mismo no se repita antes de 4 s. Una sugerencia («¿Pongo música?») nunca es Actividad en vivo: va como aviso dentro de la app.' }
 ];
 
 /* ── Mensajes de commit ── */
@@ -358,6 +362,10 @@ function prueba() {
   ok(cae('movimiento-equipos', 'js/alma-isla.js', '  el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400 });'), 'movimiento · element.animate con duración fija cae');
   ok(cae('movimiento-equipos', 'js/alma-isla.js', '  var raf = requestAnimationFrame(latir);'), 'movimiento · un bucle propio en la isla cae');
   ok(!cae('movimiento-equipos', 'js/alma-isla.js', '      if (!a.fijo && !S.abierta) despues(function () { recoger(a); }, ms(3200));'), 'movimiento · despues con ms() pasa');
+  ok(cae('actividad-una-entrada', 'alma/musica-estudio.html', "  nativa({ accion: 'actividad', que: 'poner', tipo: 'jam' });"), 'actividad · mandar la Actividad a mano desde una página cae');
+  ok(cae('actividad-una-entrada', 'js/alma-tablero.js', '    webkit.messageHandlers.alma.postMessage({ accion: "actividad", que: "quitar", tipo: "musica" });'), 'actividad · postMessage directo con accion actividad cae');
+  ok(!cae('actividad-una-entrada', 'js/alma-actividad.js', '    var o = datos || {}, m = { accion: "actividad", que: "poner", tipo: tipo };'), 'actividad · js/alma-actividad.js (la única entrada) pasa');
+  ok(!cae('actividad-una-entrada', 'alma/musica-estudio.html', "    AA.poner('jam', { linea: '● En vivo', pagina: '/alma/musica-estudio.html' });"), 'actividad · AlmaActividad.poner pasa');
   ok(!cae('movimiento-equipos', 'js/alma-isla.js', '    "  transition: transform calc(var(--i4-t) * 1.2) var(--i4-sale), opacity calc(var(--i4-t) * .8) ease; }",'), 'movimiento · var(--i4-t) pasa');
   ok(!cae('movimiento-equipos', 'js/alma-isla.js', '    ".a { animation-name: c4-carrito; animation-duration: calc(2.6s * var(--c4-r, 1.6667)); }",'), 'movimiento · calc con var(--c4-r) pasa');
   ok(!cae('movimiento-equipos', 'js/alma-isla.js', '    "@media (prefers-reduced-motion: reduce) { .isla4 .i4-f { transition: none !important; } }",'), 'movimiento · reducir movimiento pasa');

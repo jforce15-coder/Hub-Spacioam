@@ -85,6 +85,7 @@
   .resp textarea { flex: 1 1 100%; min-height: 76px; padding: 10px 12px; border-radius: 14px; border: 1px solid #DDDDDD; font: 14px/1.45 Montserrat, sans-serif; color: var(--tinta); resize: vertical; }
   .resp textarea:focus { outline: 2px solid var(--acento); outline-offset: 1px; }
   .resp .ok-msg { flex: 1 1 100%; margin: 0; padding: 10px 12px; border-radius: 14px; background: var(--ok-f); color: var(--ok); font-size: 13px; }
+  .resp .preg { flex: 1 1 100%; margin: 0 0 6px; font: 600 13px Montserrat, sans-serif; }
   .resp .mal-msg { flex: 1 1 100%; margin: 0; padding: 10px 12px; border-radius: 14px; background: var(--mal-f); color: var(--mal); font-size: 13px; }
   .espera .grupo { box-shadow: inset 0 0 0 1.5px rgba(230,106,14,.55), var(--sombra); }
   .vacio { margin: 40px 0; text-align: center; }
@@ -161,25 +162,32 @@
   function puedeResponder(p) { return p.quien_espera === "Juan" && !FIN[p.estado]; }
   function responder(p) {
     var r = el("div", "resp"), id = (p.origen === "sesion_claude_code" ? "pj:" : "mp:") + p.id;
-    var si = el("button", "si", "Sí"), otra = el("button", "", "Responder"); si.type = otra.type = "button";
-    function enviar(texto, botones) {
-      botones.forEach(function (b) { b.disabled = true; });
+    var ops = (p.opciones || []).length >= 2 ? p.opciones : null;   // una pregunta con opciones se contesta con sus opciones, no con un «Sí» suelto (#1576)
+    var botones = [];
+    function pintarBotones() {
+      r.textContent = ""; botones = [];
+      if (ops && p.pregunta) r.appendChild(el("p", "preg", p.pregunta));
+      (ops || ["Sí"]).forEach(function (t, i) {
+        var b = el("button", i === 0 ? "si" : "", t); b.type = "button"; b.onclick = function () { enviar(t); }; botones.push(b); r.appendChild(b);
+      });
+      var otra = el("button", "", "Responder"); otra.type = "button"; otra.onclick = escribir; botones.push(otra); r.appendChild(otra);
+    }
+    function enviar(texto, propios) {
+      var bs = propios || botones; bs.forEach(function (b) { b.disabled = true; });
       pedir("pendienteResponder", { id: id, texto: texto, canal: "hub" }).then(function (j) {
-        r.textContent = "";
-        if (j && j.ok) { r.appendChild(el("p", "ok-msg", j.respuesta || "Listo, ya le llegó.")); setTimeout(cargar, 2500); }
-        else { r.appendChild(el("p", "mal-msg", (j && j.error) || "No se pudo enviar. Intenta de nuevo.")); r.appendChild(si); r.appendChild(otra); botones.forEach(function (b) { b.disabled = false; }); }
+        if (j && j.ok) { r.textContent = ""; r.appendChild(el("p", "ok-msg", j.respuesta || "Listo, ya le llegó.")); setTimeout(cargar, 2500); }
+        else { pintarBotones(); r.insertBefore(el("p", "mal-msg", (j && j.error) || "No se pudo enviar. Intenta de nuevo."), r.firstChild); }
       });
     }
-    si.onclick = function () { enviar("Sí", [si, otra]); };
-    otra.onclick = function () {
+    function escribir() {
       r.textContent = "";
       var t = el("textarea"); t.placeholder = "Escribe tu respuesta o tus cambios"; t.setAttribute("aria-label", "Tu respuesta");
       var env = el("button", "si", "Enviar"), can = el("button", "", "Cancelar"); env.type = can.type = "button";
       env.onclick = function () { var x = t.value.trim(); if (x) enviar(x, [env, can]); else t.focus(); };
-      can.onclick = function () { r.textContent = ""; r.appendChild(si); r.appendChild(otra); };
+      can.onclick = pintarBotones;
       r.appendChild(t); r.appendChild(env); r.appendChild(can); t.focus();
-    };
-    r.appendChild(si); r.appendChild(otra);
+    }
+    pintarBotones();
     return r;
   }
   function filtrar(l) { return F.quien ? l.filter(function (p) { return p.quien_espera === F.quien; }) : l; }

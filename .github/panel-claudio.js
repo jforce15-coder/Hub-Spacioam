@@ -113,7 +113,7 @@ const base = () => {
   const q = API({ email: 'juan@x' }, 'conv_x').panel.trabajos[0].pregunta;
   ok(q && q.id === 'mp:mpB' && q.opciones.length === 2, 'la pregunta trae el id del microproyecto («mp:…») y sus opciones');
   const pend = leer('pendientes.js');
-  ok(/if \(\/\^mp:\/\.test\(id\)\) return microResponder_\(adm, id\.slice\(3\), texto\)/.test(pend), 'pendienteResponder con «mp:…» responde a ese microproyecto (microResponder_)');
+  ok(/if \(\/\^mp:\/\.test\(id\)\) \{[\s\S]*return microResponder_\(adm, id\.slice\(3\), texto\)/.test(pend), 'pendienteResponder con «mp:…» responde a ese microproyecto (microResponder_)');
   const html = fs.readFileSync(path.join(DIR, '..', 'alma', 'inicio.html'), 'utf8');
   const mod = (html.match(/\/\* ── Panel de Claudio \(#550[^\n]*── Mientras[\s\S]*?\/\* ── fin del Panel de Claudio ── \*\//) || [''])[0];
   ok(mod.length > 1500, 'el panel vive en alma/inicio.html');

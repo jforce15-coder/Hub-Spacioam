@@ -133,6 +133,8 @@ function regVista_(m) {
     que_falta: app ? d.falta : String(m.que_falta || ''), quien_espera: app ? d.quien : (regQuien_(m.quien_espera) || ''),
     donde: enl.map(function (u) { return { url: u, t: regEnlaceTexto_(u) }; }), actualizado: Number(m.actualizado) || 0,
     ultimo: h ? { de: h.de, texto: String(h.texto || '').slice(0, 300), ts: Number(h.ts) || 0 } : null, quien: String(m.quien || ''),
+    pregunta: (app && m.estado === MICRO_ESTADOS_.pregunta ? String(m.ultima_pregunta || '').slice(0, 240) : ''),   // la pregunta y sus opciones: el Registro las pinta como botones (#1576)
+    opciones: (app && m.estado === MICRO_ESTADOS_.pregunta ? (m.opciones || []).slice(0, 5) : []),
     guion: m.guion || null, prueba: m.prueba ? { estado: m.prueba.estado || '', id: m.prueba.id || '', ts: Number(m.prueba.ts) || 0 } : null,
     anotaciones: pruebaAnotaciones_(m), kit: m.kit ? { id: m.kit.id, fase: m.kit.fase, veredicto: m.kit.veredicto || '' } : null };   // lo que Juan anotó o eligió en la prueba (pruebaguiada.js, #1220)
 }

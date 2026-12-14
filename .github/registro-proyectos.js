@@ -15,6 +15,7 @@
    9. el Panel de Claudio (A) trae el cuadro y la página existe;
   10. micro_estado: una sesión deja un microproyecto de Claudio de la app cerrado (con motivo) o esperando a Juan
       (pregunta con opciones que salen como botones en Pendientes); nunca borra y deja historial.
+  una pregunta con opciones no se contesta con un «Sí» suelto: el Registro pinta las opciones y pendResponder_ se niega (14-dic-2026).
    node .github/registro-proyectos.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -187,6 +188,12 @@ me = ME({ id: 'mpatascado2', estado: 'pregunta', motivo: 'El diagnóstico ya se 
 ok(me.ok && me.proyecto.estado === 'espera a Juan' && me.proyecto.quien_espera === 'Juan' && /protección/.test(me.proyecto.que_falta), '10. pregunta: queda esperando a Juan con la pregunta como «qué falta»');
 const tjMe = R("microTarjetas_({ email: 'juan@x', principal: true })").filter(t => t.micro === 'mpatascado2')[0];
 ok(tjMe && tjMe.estado === 'pregunta' && tjMe.tarjeta && tjMe.tarjeta.opciones.length === 2 && tjMe.responder, '10. en Pendientes sale su tarjeta con las opciones como botones');
+const vistaMe = R("regVista_(microLeer_('mpatascado2'))");
+ok(vistaMe.opciones.length === 2 && /protección/.test(vistaMe.pregunta), '10. el Registro trae la pregunta y sus opciones');
+const resSi = R("pendResponder_({ email: 'juan@x' }, { id: 'mp:mpatascado2', texto: 'Sí' })");
+ok(resSi && resSi.ok === false && /opciones/.test(resSi.error || ''), '10. un «Sí» suelto a una pregunta con opciones se niega');
+ok(R("microSiSueltoConOpciones_(microLeer_('mpatascado2'), 'Bajar su sensibilidad')") === false, '10. la opción exacta no la frena el guardia');
+ok(/p\.opciones/.test(leer('alma/proyectos.html')), '10. la página pinta las opciones');
 ok(/case 'micro_estado'/.test(cod), '10. micro_estado está conectado al robot');
 ok(/micro_estado/.test(leer('docs/GLOSARIO.md')), '10. micro_estado está en el glosario');
 

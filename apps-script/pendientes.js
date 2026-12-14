@@ -292,7 +292,11 @@ function pendResponder_(ses, b) {
   var notaUi = uiNotaPendiente_(b.accion, id);
   /* La tarjeta de un microproyecto (#374): una opción o «Responder» a lo que Claude preguntó es un ajuste del mismo
      microproyecto y le llega a Claude con el historial (microproyectos.js). */
-  if (/^mp:/.test(id)) return microResponder_(adm, id.slice(3), texto);
+  if (/^mp:/.test(id)) {
+    var mSuelto = microLeer_(id.slice(3));
+    if (microSiSueltoConOpciones_(mSuelto, texto)) return { ok: false, error: 'Claudio te preguntó con opciones: toca una (' + mSuelto.opciones.slice(0, 5).join(' · ') + ') o escribe tu respuesta.' };
+    return microResponder_(adm, id.slice(3), texto);
+  }
   if (/^pj:/.test(id)) return regResponder_(adm, id.slice(3), texto);   // un proyecto de una sesión de Claude Code (registro.js)
   var x = pendFilas_().filter(function (r) { return String(r.id) === id; })[0];
   /* El canal del chat: «app» por defecto; el Hub manda «hub» y el modo calle (calle.js, respuesta hablada a una notificación) «calle». */

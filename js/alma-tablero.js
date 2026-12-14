@@ -985,6 +985,17 @@
       (sig.length ? '<ul class="tbo-lv tbo-spl">' + sig.map(function (f) { return "<li><b>" + horaHtml(H.deTexto(f.hora)) + "</b><span>" + esc(TIPO[f.tipo] || "") + (f.apto ? " · " + esc(f.apto) : "") + (f.tecnico ? " · " + esc(f.tecnico) : "") + "</span></li>"; }).join("") + "</ul>"
         : (sp.filas || []).length ? '<div class="tbo-falta tbo-spf">Lo de hoy ya pasó.</div>' : ""));
     pintarMusica();
+    musIsla();
+  }
+  /* La música en la isla con la app cerrada (Actividades en vivo, js/alma-actividad.js): lo que Alma pone a sonar en otro
+     aparato (el Kindle, la compu, un parlante) sale en la isla con el disco y el ecualizador; al pararse, se quita. Si suena
+     en este iPhone o iPad, iOS ya muestra el control de Spotify en la isla y no se duplica (ActividadReglas.musicaPropia). */
+  function musIsla() {
+    var AA = w.AlmaActividad, m = T.tb.musica;
+    if (!AA || !T.tb.llego || !m || m.error) return;   // sin saber qué suena (todavía no llega, Spotify no contestó), la isla queda como está
+    var suena = !!(m.hay && m.suena), aqui = /\b(iphone|ipad)\b/i.test(m.donde || "");
+    if (!suena || aqui) { AA.quitar("musica"); return; }
+    AA.poner("musica", { titulo: "Música", linea: [m.titulo || "Sonando con Alma", m.artista].filter(Boolean).join(" · "), fuente: "alma", nivel: 1, pagina: "/alma/inicio.html?tablero=musica" });
   }
   /* La pantalla Música: la portada grande (o un disco si Spotify no la da), si suena y dónde, el título, el artista, ⏮ ⏯ ⏭ y
      lo último que sonó. Solo repinta si algo cambió (los botones no parpadean). */
@@ -1220,7 +1231,7 @@
     hub("tablero", { v: T.climaV }).then(function (r) {
       T.trae = false; if (r) T.climaT = Date.now(); if (!r || !r.ok) return;
       var antes = T.tb.llego; T.tb.llego = true;
-      if (r.igual) { if (!antes) pintarTablero(); return; }
+      if (r.igual) { if (!antes) pintarTablero(); else musIsla(); return; }   // lo mismo: la isla solo mueve su ecualizador
       T.climaV = r.v || ""; T.clima = r.clima || null; pintarClima(); thClima(); contar(T.cards.guate);
       T.tb.musica = r.musica || null; T.tb.casa = r.casa || null; T.tb.spacio = r.spacio || null; T.tb.principal = !!r.principal;
       var sp0 = T.tb.sp0, sp1 = JSON.stringify(T.tb.spacio && [T.tb.spacio.llegadas, T.tb.spacio.salidas, T.tb.spacio.limpiezas]); T.tb.sp0 = sp1;
@@ -1871,8 +1882,10 @@
     setTimeout(menuVer, 1500); cada(menuVer, 30000);   // quién sale en el menú: el principal se sabe después de entrar
     /* De vuelta de Jam Studio (alma/musica-estudio.html, «‹»): inicio.html#tablero-musica abre el Tablero en Música */
     var lu = w.location || {};
-    if (lu.hash === "#tablero-musica") {
-      try { history.replaceState(null, "", lu.pathname + lu.search); } catch (e) {}
+    /* …y el toque en la isla sobre la música (Actividades en vivo) llega con ?tablero=musica: lo mismo */
+    var qMus = /([?&])tablero=musica(&|$)/;
+    if (lu.hash === "#tablero-musica" || qMus.test(lu.search || "")) {
+      try { history.replaceState(null, "", lu.pathname + (lu.search || "").replace(qMus, function (x, a, b) { return b ? a : ""; })); } catch (e) {}
       var veces = 0, va = function () { if (T.abierto) { ir("musica"); return; } if (++veces > 20) return; if (quieta()) { abrir(); setTimeout(function () { if (T.abierto) ir("musica"); else setTimeout(va, 400); }, 120); } else setTimeout(va, 400); };
       setTimeout(va, 1200);
     }

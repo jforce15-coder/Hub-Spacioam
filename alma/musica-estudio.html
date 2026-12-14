@@ -7,6 +7,7 @@
 <script src="../js/sa-microfono.js?v=2026-12-13-esfera"></script>
 <script src="../js/sa-pedal.js?v=2026-12-13-pedal-medio"></script>
 <script src="../js/estudio-escucha.js?v=2026-12-14-escuchar"></script>
+<script src="../js/alma-actividad.js?v=2026-12-14-actividades"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E0E0D">
 <title>Jam Studio · Alma</title>
@@ -899,14 +900,14 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
     clearTimeout(DORMIR); DORMIR = 0;
     T.corriendo = true; T.sigPaso = 0; T.p0 = 0; T.b0 = 0; T.barra = -1; T.inicio = c.currentTime + .1;
     T.pjs.forEach(function (p) { if (p.estado === 'entra') p.estado = 'activo'; });
-    reloj(true); pintarTransporte(); visual(); return true;
+    reloj(true); pintarTransporte(); visual(); islaJam(); return true;
   }
   function reloj(si) { if (si && !RELOJ && !document.hidden) RELOJ = setInterval(tic, 25); else if (!si && RELOJ) { clearInterval(RELOJ); RELOJ = 0; } }
   function parar() {
     T.corriendo = false; reloj(false); T.alCompas = [];
     var t = A.ctx ? A.ctx.currentTime : 0; Object.keys(VIVAS).forEach(function (k) { try { VIVAS[k].stop(t); } catch (e) {} delete VIVAS[k]; });
     if (GRAB.estado === 'cuenta') { GRAB.estado = 'vacio'; } else if (GRAB.estado === 'grabando') cerrarGrabacion();
-    VQ.length = 0; pintarPedal(); pintarTransporte();
+    VQ.length = 0; pintarPedal(); pintarTransporte(); islaJam();
     /* sin sonar 20 s: el contexto de audio y el <audio> mudo duermen (el próximo toque los despierta, audio()) */
     clearTimeout(DORMIR); DORMIR = setTimeout(dormir, 20000);
   }
@@ -1032,6 +1033,18 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
     else if (est2 === 'tocando') { cara.innerHTML = '<span class="punto"></span><b>Grabar<br>otra</b>'; txt.textContent = T.pistas.length + (T.pistas.length > 1 ? ' pistas en el loop' : ' pista en el loop'); }
     else { cara.innerHTML = '<span class="punto"></span><b>Grabar</b>'; txt.textContent = 'Toca para grabar'; }
     $('pboton').setAttribute('aria-label', est2 === 'grabando' ? 'Terminar la grabación' : est2 === 'cuenta' ? 'Cancelar' : 'Grabar una pista');
+    islaJam();
+  }
+  /* ── Jam Studio en la isla con la app cerrada (Actividades en vivo, js/alma-actividad.js; alma-app IslaActividades.swift):
+     con el loop sonando, «● En vivo» con su reloj desde que empezó y cuántas pistas; grabando, «● Grabando una pista». Con
+     la app al fondo el loop se pausa (pausar) y la isla lo dice; al parar o al salir de Jam Studio, se quita. ── */
+  function islaJam(pausa) {
+    var AA = window.AlmaActividad; if (!AA) return;
+    if (!T.corriendo) { T.jamDesde = 0; AA.quitar('jam'); return; }
+    if (!T.jamDesde) T.jamDesde = Date.now();
+    var n = T.pistas.filter(function (p) { return !p.sale && !p.grabando; }).length;
+    AA.poner('jam', { linea: pausa ? 'En pausa' : GRAB.estado === 'grabando' ? '● Grabando una pista' : '● En vivo' + (n ? ' · ' + n + (n === 1 ? ' pista' : ' pistas') : ''),
+      desde: T.jamDesde, nivel: pausa ? 0 : Math.min(1, .4 + n * .15), pagina: '/alma/musica-estudio.html' });
   }
   function pintarMarcas() {
     var g = $('marcas'), n = T.compases, h = ''; if (n > 1) for (var i = 0; i < n; i++) { var a = (i / n) * Math.PI * 2 - Math.PI / 2; h += '<line class="marca" x1="' + (66 + 56 * Math.cos(a)).toFixed(1) + '" y1="' + (66 + 56 * Math.sin(a)).toFixed(1) + '" x2="' + (66 + 69 * Math.cos(a)).toFixed(1) + '" y2="' + (66 + 69 * Math.sin(a)).toFixed(1) + '"/>'; }
@@ -1643,8 +1656,8 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
     est$.classList.toggle('tel', E.tel); est$.classList.toggle('tab', !E.tel); est$.classList.toggle('vert', E.vert); est$.classList.toggle('hor', !E.vert);
   }
   var rt = 0; addEventListener('resize', function () { clearTimeout(rt); rt = setTimeout(function () { medir(); pintarSup(); }, 120); });
-  document.addEventListener('visibilitychange', function () { if (document.hidden) { pausar(); if (VOZ.on) pararVoz(); escucharCancelar(); } else reanudar(); });
-  addEventListener('pagehide', pausar);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { pausar(); if (VOZ.on) pararVoz(); escucharCancelar(); islaJam(true); } else { reanudar(); islaJam(); } });
+  addEventListener('pagehide', function () { pausar(); if (window.AlmaActividad) AlmaActividad.quitar('jam'); });
   ['touchend', 'click', 'keydown'].forEach(function (x) { document.addEventListener(x, function () { audio(); }, true); });
   (function () { var v = $('volver'); v.addEventListener('click', function (ev) { try { var r = document.referrer ? new URL(document.referrer) : null; if (r && r.origin === location.origin && /\/alma\/inicio\.html$/.test(r.pathname) && history.length > 1) { ev.preventDefault(); history.back(); } } catch (e) {} }); })();
   cargar(); medir();

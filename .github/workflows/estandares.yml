@@ -1292,6 +1292,9 @@ jobs:
         # noticia?» lanzó otro trabajo igual. Regla de Juan: el aviso hablado solo en Modo calle o conferencia, tras 30 s de silencio.
         run: node .github/segundo-plano-salida.js apps-script
 
+      - name: Lo que sigue por detrás usa las herramientas del turno (la caché de la llamada sirve)
+        run: node .github/segundo-plano-cache.js apps-script
+
       - name: Modo creador, una sola pieza dibuja el storyboard (mismo JSON mismo SVG, lápiz azul, grises y papel), lo malo de Claude se rechaza diciendo qué usar, tope 2:00, tarjeta mixta TU VIDEO o POR GENERAR, cambios por voz primero el storyboard
         # 14-dic-2026 (registro pjmxnc57n8715): Juan quiere describir la escena y ver el storyboard como los story sketch de los 80 y 90.
         run: node .github/creador-lapiz.js

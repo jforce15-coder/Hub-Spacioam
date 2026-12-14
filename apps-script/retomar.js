@@ -211,6 +211,21 @@ function vozSeguirLeer_(id) {
   try { return JSON.parse(s); } catch (e) { return null; }
 }
 /* Pedidos que la llamada dejó a medias: se terminan aquí, uno por uno (nunca se repiten: se sacan antes de seguir). */
+/* Ahorro · Chat operativo (pedido pc1797266492505, #1701): lo que sigue por detrás usa EXACTAMENTE las herramientas del
+   turno que se cortó (o.herr, en su orden y con las de a demanda). La caché de Claude va herramientas → system → mensajes:
+   con otra lista el prefijo que la llamada dejó en la caché segundos antes no servía y se reescribía entero (29 000 a
+   37 000 tokens por pedido, el 47 % del gasto del chat en una semana). El system ya decía esas mismas herramientas
+   («TUS HERRAMIENTAS HOY»). Un pedido guardado antes de este cambio, o si falta alguna herramienta, sigue como antes. */
+function vozSeguirHerr_(o) {
+  var todas = agHerramientas_(), antes = todas.filter(function (t) { return AGENTE_APP_ || AG_SOLO_APP_.indexOf(t.name) < 0; });
+  var nombres = o && Array.isArray(o.herr) ? o.herr : [];
+  if (!nombres.length) return antes;
+  var por = {}; todas.forEach(function (t) { if (t && t.name) por[t.name] = t; });
+  var busca = AG_BUSCA_HERR_.name, demanda = nombres.indexOf(busca) >= 0;
+  var out = nombres.map(function (n) { return n === busca ? AG_BUSCA_HERR_ : por[n]; }).filter(Boolean);
+  if (out.length !== nombres.length) return antes;
+  return !demanda ? out : out.map(function (t) { return t.name && !t.type && AG_NUCLEO_.indexOf(t.name) < 0 ? Object.assign({}, t, { defer_loading: true }) : t; });
+}
 function vozSeguirPronto() {
   cupoCanal_('Voz');
   try { CacheService.getScriptCache().remove('vsp_disp'); } catch (e) {}   // ya corre: el próximo corte programa otro (parte 5)
@@ -238,7 +253,7 @@ function vozSeguirPronto() {
     envioFondoPoner_([o.juan !== undefined ? o.juan : o.app ? String(o.pedido || '') : '']);
     try {
       AGENTE_APP_ = !!o.app;
-      var tools = agHerramientas_().filter(function (t) { return AGENTE_APP_ || AG_SOLO_APP_.indexOf(t.name) < 0; });
+      var tools = vozSeguirHerr_(o);   // las mismas del turno cortado: la caché de la llamada sirve (ahorro, #1701)
       var n0 = (o.msgs || []).length;
       r = opAgenteBucle_(adm, o.system + vozSeguirCanal_(), o.msgs, tools, { hechas: o.hechas || [], parcial: o.parcial || null, _cfg: null, cfg: function () { if (!this._cfg) this._cfg = epiSnap_(false); return this._cfg; } }, 0, true);
       AGENTE_APP_ = false;

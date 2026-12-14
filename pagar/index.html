@@ -1,0 +1,610 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<meta name="robots" content="noindex">
+<title>Pagar a Spacio AM</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
+<link rel="stylesheet" href="../ds/tokens/fonts.css">
+<!-- Pagar a Spacio AM (Juan, 14-dic-2026): la página pública donde un socio paga. Elige Transferencia (las cuentas de
+     depósito de Grow, hoja 41_CUENTAS: nunca en el repo) o Tarjeta (Stripe Checkout que crea el Hub con su llave; sin llave,
+     solo transferencia). Enlace de pago: ?c=<concepto>&m=<monto>&d=<GTQ|USD>&f=<firma> (el Hub lo firma: no se puede
+     cambiar); sin m, quien paga escribe el monto. Al volver de Stripe: ?pagado=<sesión> y el Hub confirma con Stripe.
+     Sin sesión ni menú del Hub (la abre gente de afuera). Todo lo de servidor: apps-script/pagar.js.
+     Viva (Juan, 14-dic-2026: «que tuviera animaciones, que estuviera vivo… cada cuenta como botón… se manda a los 4
+     fantásticos en la barra del Island»): cada cuenta es un botón que se hunde y vuelve con resorte y copia el número; una
+     pastilla vuela a la isla de arriba y Los 4 la reciben. La isla es la versión liviana de la de la app (sin sesión): su
+     tamaño sale de AlmaIslaReglas.forma (Decisión 058) y Los 4 son las chispas de AlmaCuatroColores. Solo transform y
+     opacity, sin bucles de JavaScript (CSS y Web Animations); con «reducir movimiento», todo se ve sin recorrido. -->
+<style>
+:root {
+  --fondo: #FFFFFF; --tinta: #3E3F3F; --suave: #8F8683; --tenue: #B9B2AE; --linea: rgba(62,63,63,.14); --hueco: #F6F4F2; --ok: #2E7A4D; --mal: #B3553E;
+  --serif: "Valky", "Cormorant Garamond", Georgia, serif; --sans: "Montserrat", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --ritmo: 1.6667;   /* el ritmo de Alma (rocaRitmo, base 0,6), el mismo de la isla de la app sin SANav */
+  --cu: cubic-bezier(.34,1.22,.5,1); --sale: cubic-bezier(.22,1,.36,1);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--fondo); color: var(--tinta); font-family: var(--sans); -webkit-font-smoothing: antialiased; }
+body { min-height: 100dvh; overflow-x: hidden; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+[hidden] { display: none !important; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ── La entrada escalonada (cada parte con su --i: 75 ms entre una y otra, sube 20 px) ── */
+.entra { animation: entra calc(.42s * var(--ritmo)) var(--sale) both; animation-delay: calc(var(--i, 0) * 75ms); }
+@keyframes entra { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: none; } }
+
+main { width: 100%; max-width: 1040px; margin: 0 auto; padding: calc(env(safe-area-inset-top, 0px) + 74px) 16px calc(env(safe-area-inset-bottom, 0px) + 28px); }
+.hoja { display: grid; grid-template-columns: 1fr; gap: 22px; }
+
+/* La marca, como la tarjeta de Juan: monograma, línea vertical, título serif */
+.marca { display: flex; align-items: center; gap: 16px; }
+.mono { width: 64px; flex: none; }
+.mono svg { display: block; width: 100%; height: auto; }
+.raya { width: 1.5px; align-self: stretch; min-height: 64px; background: var(--tinta); transform-origin: 50% 0; }
+.tit h1 { font-family: var(--serif); font-weight: 400; font-size: 34px; line-height: 1.02; letter-spacing: .005em; margin: 0; }
+.tit p { margin: 6px 0 0; font-weight: 600; font-size: 15px; color: var(--suave); }
+
+.et { margin: 0 0 6px; font-size: 11.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: var(--suave); }
+.cobro { border-top: 1px solid var(--linea); padding-top: 18px; }
+.concepto { font-family: var(--serif); font-size: 24px; line-height: 1.2; margin: 0 0 16px; overflow-wrap: anywhere; }
+.monto { font-family: var(--serif); font-size: 46px; line-height: 1; margin: 0; font-variant-numeric: lining-nums tabular-nums; }
+.monto .mon { font-size: .55em; color: var(--suave); margin-right: 4px; vertical-align: .32em; }
+
+/* El monto que escribe quien paga */
+.campo { display: flex; align-items: stretch; gap: 10px; }
+.campo input, .texto { width: 100%; min-width: 0; padding: 14px 16px; border-radius: 16px; border: 1px solid var(--linea); background: var(--hueco); font-size: 22px; font-family: var(--serif); outline: none; transition: border-color .2s ease; }
+.texto { font-family: var(--sans); font-size: 16px; }
+.campo input:focus, .texto:focus { border-color: var(--tinta); }
+.ayuda { margin: 8px 2px 0; font-size: 13px; color: var(--suave); min-height: 18px; }
+.ayuda.mal { color: var(--mal); }
+.tiembla { animation: tiembla .42s ease both; }
+@keyframes tiembla { 20% { transform: translateX(-6px); } 40% { transform: translateX(5px); } 60% { transform: translateX(-3px); } 80% { transform: translateX(2px); } }
+
+/* Segmentos con pulgar que se desliza (moneda y método) */
+.seg { position: relative; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; border-radius: 999px; background: var(--hueco); border: 1px solid var(--linea); flex: none; }
+.seg button { position: relative; z-index: 1; border: 0; background: none; padding: 10px 16px; border-radius: 999px; font-weight: 600; font-size: 15px; color: var(--suave); transition: color .25s ease; white-space: nowrap; }
+.seg button[aria-pressed="true"] { color: #fff; }
+.seg .pulgar { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 4px; border-radius: 999px; background: var(--tinta); transition: transform calc(.34s * var(--ritmo)) var(--cu); }
+.metodos { width: 100%; }
+.metodos button { padding: 13px 10px; font-size: 16px; }
+
+/* Cada cuenta es un botón grande */
+.cuentas { display: grid; gap: 12px; }
+.cuenta { position: relative; display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 12px; width: 100%; text-align: left; padding: 18px 18px 16px; border-radius: 22px; border: 1px solid var(--linea); background: #fff;
+  box-shadow: 0 1px 0 rgba(62,63,63,.04), 0 14px 30px -22px rgba(62,63,63,.45); touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.cuenta .tipo { font-size: 13px; font-weight: 600; color: var(--suave); }
+.cuenta .banco { grid-column: 1; font-family: var(--serif); font-size: 21px; line-height: 1.1; }
+.cuenta .num { grid-column: 1; font-size: 22px; font-weight: 500; letter-spacing: .03em; font-variant-numeric: tabular-nums; margin-top: 4px; }
+.cuenta .nom { grid-column: 1; font-size: 12.5px; color: var(--suave); }
+.cuenta .ico { grid-column: 2; grid-row: 1 / span 4; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--hueco); position: relative; }
+.cuenta .ico svg { width: 20px; height: 20px; transition: opacity .2s ease, transform calc(.3s * var(--ritmo)) var(--cu); }
+.cuenta .ico .si { position: absolute; opacity: 0; transform: scale(.4); color: var(--ok); }
+.cuenta .listo { position: absolute; right: 14px; top: -11px; padding: 4px 10px; border-radius: 999px; background: var(--tinta); color: #fff; font-size: 12px; font-weight: 600;
+  opacity: 0; transform: translateY(6px) scale(.85); transition: opacity .2s ease, transform calc(.34s * var(--ritmo)) var(--cu); pointer-events: none; }
+.cuenta.copiada .listo { opacity: 1; transform: none; }
+.cuenta.copiada .ico .co { opacity: 0; transform: scale(.4); }
+.cuenta.copiada .ico .si { opacity: 1; transform: none; }
+.cuenta:focus-visible, .boton:focus-visible, .seg button:focus-visible { outline: 2px solid var(--tinta); outline-offset: 3px; }
+
+/* Botones */
+.boton { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 56px; padding: 14px 22px; border-radius: 999px; border: 0; background: var(--tinta); color: #fff; font-weight: 600; font-size: 16.5px; touch-action: manipulation; position: relative; }
+.boton.claro { background: #fff; color: var(--tinta); border: 1px solid var(--tinta); }
+.boton[disabled] { opacity: .55; }
+.boton .giro { width: 18px; height: 18px; border-radius: 50%; border: 2px solid currentColor; border-right-color: transparent; animation: gira .8s linear infinite; }
+@keyframes gira { to { transform: rotate(360deg); } }
+
+.bloque { border-top: 1px solid var(--linea); padding-top: 18px; display: grid; gap: 12px; }
+.bloque h2 { font-family: var(--serif); font-weight: 400; font-size: 24px; margin: 0; }
+.bloque p { margin: 0; color: var(--suave); line-height: 1.45; font-size: 14.5px; }
+.archivo { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-radius: 14px; background: var(--hueco); font-size: 14px; }
+.archivo b { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nota { font-size: 13px !important; color: var(--suave); }
+.panel { display: grid; gap: 18px; }
+
+/* Éxito (pago con tarjeta o comprobante) */
+.hecho { text-align: center; padding: 18px 0 6px; display: grid; justify-items: center; gap: 10px; }
+.hecho .sello { width: 86px; height: 86px; border-radius: 50%; background: var(--tinta); color: #fff; display: grid; place-items: center; }
+.hecho .sello svg { width: 40px; height: 40px; }
+.hecho h2 { font-family: var(--serif); font-weight: 400; font-size: 34px; margin: 6px 0 0; }
+.hecho p { margin: 0; color: var(--suave); }
+.hecho .monto { font-size: 40px; }
+.aviso { border: 1px solid var(--linea); border-radius: 18px; padding: 18px; background: var(--hueco); line-height: 1.45; }
+
+footer { text-align: center; margin-top: 34px; font-family: var(--serif); font-size: 17px; color: var(--suave); letter-spacing: .02em; }
+footer a { color: inherit; text-decoration: none; }
+
+/* Esqueleto mientras llega el cobro */
+.cargando .hueso { background: var(--hueco); border-radius: 12px; height: 18px; animation: hueso 1.3s ease-in-out infinite; }
+@keyframes hueso { 50% { opacity: .45; } }
+
+/* ── La isla liviana (Los 4 reciben lo que copias) ── el tamaño sale de AlmaIslaReglas.forma; aquí solo se mueve ── */
+.isla { position: fixed; left: 50%; top: 0; width: 0; height: 0; z-index: 50; pointer-events: none; font-family: -apple-system, "SF Pro Text", system-ui, "Helvetica Neue", Arial, sans-serif; }
+.isla .p { position: absolute; left: 0; top: 0; background: #000; transition: transform calc(.45s * var(--ritmo)) var(--cu); will-change: transform; }
+.isla .cap { border-radius: 50%; }
+.isla .mid { transform-origin: 50% 50%; }
+.isla .tx { position: absolute; top: 0; display: flex; align-items: center; white-space: nowrap; color: #fff; font-weight: 600; font-size: 12px; line-height: 1; opacity: 0; transition: opacity .18s ease; }
+.isla .tx span { overflow: hidden; text-overflow: ellipsis; }
+.isla .tx.izq { justify-content: flex-end; } .isla .tx.der { justify-content: flex-start; }
+.isla .tx.der span { font-weight: 500; color: rgba(255,255,255,.82); }
+.isla.lleno .tx { opacity: 1; transition: opacity .28s ease calc(.2s * var(--ritmo)); }
+.isla .cuatro { position: absolute; left: 0; top: 0; }
+.isla .u { position: absolute; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; }
+.isla .u .a { display: block; width: 100%; height: 100%; animation: siesta calc(2.6s * var(--ritmo)) ease-in-out infinite; animation-delay: calc(var(--k) * -.6s); }
+.isla .u svg { display: block; width: 100%; height: 100%; overflow: visible; opacity: .6; transform: scale(.78); transition: opacity .3s ease, transform .3s ease; }
+.isla.lleno .u svg { opacity: 1; transform: scale(1.05); }
+@keyframes siesta { 0%, 100% { transform: translateY(0) scale(.92); } 50% { transform: translateY(-.8px) scale(1.06); } }   /* c4-siesta: duermen respirando */
+.isla .golpe { position: absolute; left: 0; top: 0; }
+
+/* La pastilla que vuela del botón a la isla */
+.vuela { position: fixed; left: 0; top: 0; z-index: 60; padding: 8px 14px; border-radius: 999px; background: var(--tinta); color: #fff; font-size: 13.5px; font-weight: 600; white-space: nowrap; pointer-events: none;
+  box-shadow: 0 10px 22px -10px rgba(0,0,0,.5); font-variant-numeric: tabular-nums; }
+
+@media (min-width: 900px) {
+  main { padding-top: 96px; }
+  .hoja { grid-template-columns: 300px 1fr; gap: 26px 64px; align-items: start; }
+  .marca { grid-row: 1 / span 6; position: sticky; top: 96px; flex-direction: column; align-items: flex-start; gap: 26px; }
+  .mono { width: 150px; }
+  .raya { display: none; }
+  .tit { border-left: 1.5px solid var(--tinta); padding-left: 22px; }
+  .tit h1 { font-size: 46px; }
+  .col { grid-column: 2; }
+  .cuentas { grid-template-columns: 1fr 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .entra, .tiembla, .isla .u .a, .cargando .hueso { animation: none !important; }
+  .isla .p, .isla .tx, .seg .pulgar, .cuenta .listo, .cuenta .ico svg { transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="isla" id="isla" aria-hidden="true">
+  <div class="p cap" id="iL"></div><div class="p mid" id="iM"></div><div class="p cap" id="iR"></div>
+  <div class="tx izq" id="iIzq"><span></span></div><div class="tx der" id="iDer"><span></span></div>
+  <div class="cuatro" id="i4"></div>
+</div>
+<div class="sr" aria-live="polite" id="vivo"></div>
+<div id="sat" aria-hidden="true" style="position:fixed;left:0;top:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none"></div>
+
+<main>
+  <div class="hoja">
+    <header class="marca entra" style="--i:0">
+      <div class="mono" aria-hidden="true">
+        <svg viewBox="0 0 120 150" fill="none">
+          <path d="M60 2 C61.4 12 63.5 14.6 74 16 C63.5 17.4 61.4 20 60 30 C58.6 20 56.5 17.4 46 16 C56.5 14.6 58.6 12 60 2 Z" fill="#3E3F3F"/>
+          <path d="M14 146 V58 C30 50 44 44 60 48 C80 52 90 64 106 60 V146 Z" stroke="#3E3F3F" stroke-width="3" stroke-linejoin="round"/>
+          <text x="60" y="128" text-anchor="middle" font-family="Valky, 'Cormorant Garamond', Georgia, serif" font-weight="600" font-size="92" fill="#3E3F3F">S</text>
+        </svg>
+      </div>
+      <div class="raya" aria-hidden="true"></div>
+      <div class="tit"><h1>Pagar a<br>Spacio AM</h1><p>Spacio AM S.A.</p></div>
+    </header>
+
+    <div class="col" id="cargando" aria-busy="true">
+      <div class="cobro cargando" style="display:grid;gap:12px"><div class="hueso" style="width:40%"></div><div class="hueso" style="width:70%;height:26px"></div><div class="hueso" style="width:50%;height:42px"></div></div>
+    </div>
+
+    <section class="col aviso entra" id="error" hidden style="--i:1"></section>
+
+    <section class="col cobro entra" id="cobro" hidden style="--i:1">
+      <p class="et">Concepto</p>
+      <p class="concepto" id="concepto"></p>
+      <div id="conceptoLibre" hidden>
+        <input class="texto" id="conceptoIn" maxlength="120" placeholder="¿Qué estás pagando? (opcional)" autocomplete="off">
+        <div style="height:16px"></div>
+      </div>
+      <div id="montoFijo" hidden>
+        <p class="et">Monto</p>
+        <p class="monto"><span class="mon" id="montoMon">Q</span><span id="montoTx"></span></p>
+      </div>
+      <div id="montoAbierto" hidden>
+        <p class="et"><label for="montoIn">Monto</label></p>
+        <div class="campo" id="campoMonto">
+          <div class="seg" id="segMon" role="group" aria-label="Moneda"><button type="button" data-v="GTQ" aria-pressed="true">Q</button><button type="button" data-v="USD" aria-pressed="false">US$</button><span class="pulgar"></span></div>
+          <input id="montoIn" inputmode="decimal" autocomplete="off" placeholder="0.00" aria-describedby="montoAyuda">
+        </div>
+        <p class="ayuda" id="montoAyuda"></p>
+      </div>
+    </section>
+
+    <div class="col entra" id="metodosCaja" hidden style="--i:2">
+      <div class="seg metodos" id="segMet" role="group" aria-label="Cómo pagar"><button type="button" data-v="transferencia" aria-pressed="true">Transferencia</button><button type="button" data-v="tarjeta" aria-pressed="false">Tarjeta</button><span class="pulgar"></span></div>
+    </div>
+
+    <section class="col panel" id="pTrans" hidden>
+      <div class="entra" style="--i:3"><p class="et" id="soloTrans">Transferencia bancaria</p><p class="nota" style="margin:0">Toca una cuenta para copiar su número.</p></div>
+      <div class="cuentas" id="cuentas"></div>
+      <div class="bloque entra" id="comp" style="--i:6">
+        <h2>¿Ya transferiste?</h2>
+        <p>Sube la foto o el PDF del comprobante y te confirmamos.</p>
+        <input class="texto" id="quien" maxlength="80" placeholder="Tu nombre (opcional)" autocomplete="name">
+        <div class="archivo" id="archivoNom" hidden><span aria-hidden="true">📎</span><b></b></div>
+        <button type="button" class="boton" id="btnComp"><span>Subir comprobante</span></button>
+        <input type="file" id="archivo" accept="image/*,application/pdf" hidden>
+        <p class="ayuda" id="compAyuda"></p>
+      </div>
+    </section>
+
+    <section class="col panel" id="pTarj" hidden>
+      <div class="bloque entra" style="--i:3">
+        <h2>Pago con tarjeta</h2>
+        <p>Pagas en la página segura de Stripe y al terminar vuelves aquí.</p>
+        <button type="button" class="boton" id="btnTarj"><span id="btnTarjTx">Pagar con tarjeta</span></button>
+        <p class="ayuda" id="tarjAyuda"></p>
+        <p class="nota">Spacio AM no ve ni guarda los datos de tu tarjeta.</p>
+      </div>
+    </section>
+
+    <section class="col hecho" id="hecho" hidden>
+      <div class="sello entra" style="--i:0" id="sello"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.2 4.2L19 7"/></svg></div>
+      <h2 class="entra" style="--i:1" id="hechoTit">Pago recibido</h2>
+      <p class="monto entra" style="--i:2" id="hechoMonto"></p>
+      <p class="entra" style="--i:3" id="hechoTx"></p>
+    </section>
+
+    <footer class="col entra" style="--i:7"><a href="https://www.spacioam.com" rel="noopener">www.spacioam.com</a></footer>
+  </div>
+</main>
+
+<script src="../js/alma-cuatro-colores.js?v=2026-12-14-chispa"></script>
+<script src="../js/alma-isla-reglas.js?v=2026-12-14-entrada"></script>
+<script>
+(function () {
+  "use strict";
+  var HUB = "https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec";
+  var RM = !!(window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  var RITMO = 1 / 0.6;   // rocaRitmo de base (0,6): la isla de la app usa lo mismo cuando no hay SANav
+  /* El resorte del «líquido duro» (MATERIAL.liquido de js/alma-fisica.js, Decisión 040): k 170, c 15, masa 1 */
+  var RESORTE = { k: 170, c: 15 };
+  var REG = window.AlmaIslaReglas, COL = window.AlmaCuatroColores;
+  var $ = function (id) { return document.getElementById(id); };
+  var Q = new URLSearchParams(location.search);
+  var P = { c: Q.get("c") || "", m: Q.get("m") || "", d: Q.get("d") || "", f: Q.get("f") || "" };
+  var D = null, metodo = "transferencia", moneda = "GTQ";
+
+  function hub(accion, cuerpo) {
+    return fetch(HUB, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store",
+      body: JSON.stringify(Object.assign({ pagar: 1, accion: accion }, cuerpo || {})) })
+      .then(function (r) { return r.json(); })
+      .catch(function () { return { ok: false, error: "No hay conexión. Revisa tu internet e intenta de nuevo." }; });
+  }
+  function bonito(n, mon) {
+    var t = Number(n || 0).toFixed(2).split(".");
+    return (mon === "USD" ? "US$ " : "Q ") + t[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "." + t[1];
+  }
+  function decir(t) { var v = $("vivo"); v.textContent = ""; setTimeout(function () { v.textContent = t; }, 30); }
+
+  /* ── El resorte: los cuadros de un resorte amortiguado (solo transform) ── */
+  function resorte(desde, hasta) {
+    var x = desde - hasta, v = 0, dt = 1 / 120, n = 0, vals = [];
+    while (n < 240) { vals.push(hasta + x); var a = -RESORTE.k * x - RESORTE.c * v; v += a * dt; x += v * dt; n++; if (Math.abs(x) < 0.0004 && Math.abs(v) < 0.004) break; }
+    vals.push(hasta);
+    return { vals: vals, ms: vals.length * dt * 1000 };
+  }
+  function animar(el, cuadros, op) {
+    if (RM || !el.animate) return { finished: Promise.resolve() };
+    try { return el.animate(cuadros, op); } catch (e) { return { finished: Promise.resolve() }; }
+  }
+  /* Apretar: se hunde a .96; soltar: vuelve con el resorte */
+  function apretable(el) {
+    var baja = null;
+    el.addEventListener("pointerdown", function () { if (RM || !el.animate) return; if (baja) baja.cancel(); baja = el.animate([{ transform: "scale(1)" }, { transform: "scale(.96)" }], { duration: 110, easing: "cubic-bezier(.3,0,.5,1)", fill: "forwards" }); });
+    var suelta = function () {
+      if (!baja) return; var b = baja; baja = null;
+      var r = resorte(0.96, 1);
+      var a = animar(el, r.vals.filter(function (_, i) { return i % 3 === 0; }).concat([1]).map(function (s) { return { transform: "scale(" + s.toFixed(4) + ")" }; }), { duration: r.ms * RITMO * 0.7 });
+      b.cancel(); return a;
+    };
+    el.addEventListener("pointerup", suelta); el.addEventListener("pointercancel", suelta); el.addEventListener("pointerleave", suelta);
+  }
+
+  /* ── La isla liviana ──
+     El tamaño, siempre de AlmaIslaReglas.forma: una isla «iphone» virtual arriba al centro, del ancho justo de Los 4 (sin
+     cámara: Los 4 se sientan en medio) y del alto de la isla de verdad; el aviso crece hacia los lados con una sola línea
+     (lo de la izquierda y lo de la derecha). Se dibuja con tres piezas que solo se trasladan o se estiran (transform). */
+  var I = { ap: null, w0: 56, base: 400, t: null, lleno: false, u: {} };
+  function islaAp() {
+    var ancho = document.documentElement.clientWidth || innerWidth;
+    var top = 12 + ($("sat") ? $("sat").offsetHeight : 0);   // debajo de la barra de estado si la página va a pantalla completa
+    return { tipo: "iphone", ancho: ancho, arriba: 0, isla: { x: (ancho - I.w0) / 2, y: top, w: I.w0, h: REG.ISLA.h } };
+  }
+  function islaArmar() {
+    I.ap = islaAp();
+    var c = $("i4"), cy = I.ap.isla.y + I.ap.isla.h / 2;
+    if (!c.children.length) {
+      REG.ROLES.forEach(function (r, k) {
+        var u = document.createElement("span"); u.className = "u"; u.style.setProperty("--k", k);
+        u.innerHTML = '<span class="a">' + COL.chispa(r, "pg-") + "</span>"; c.appendChild(u); I.u[r] = u;
+      });
+    }
+    REG.ROLES.forEach(function (r, k) { I.u[r].style.left = (-15.75 + k * 10.5) + "px"; I.u[r].style.top = cy + "px"; });
+    islaPintar(null, true);
+  }
+  function islaPintar(aviso, sinTransicion) {
+    var ap = I.ap, izq = $("iIzq"), der = $("iDer");
+    if (aviso) { izq.firstChild.textContent = aviso.izq; der.firstChild.textContent = aviso.der; izq.style.width = der.style.width = "auto"; }
+    var medida = aviso ? { izq: izq.firstChild.getBoundingClientRect().width, der: der.firstChild.getBoundingClientRect().width } : null;
+    var f = REG.forma(aviso ? { quien: aviso.izq, texto: aviso.der } : null, ap, medida);
+    var h = f.h, w = f.w, x0 = -w / 2;   // en px desde el centro de la página
+    var partes = [$("iL"), $("iM"), $("iR")];
+    if (sinTransicion) partes.forEach(function (p) { p.style.transition = "none"; });
+    $("iL").style.width = $("iL").style.height = $("iR").style.width = $("iR").style.height = h + "px";
+    $("iM").style.width = I.base + "px"; $("iM").style.height = h + "px";
+    $("iL").style.transform = "translate(" + x0 + "px," + f.y + "px)";
+    $("iR").style.transform = "translate(" + (x0 + w - h) + "px," + f.y + "px)";
+    $("iM").style.transform = "translate(" + (x0 + h / 2 - I.base / 2 + (w - h) / 2) + "px," + f.y + "px) scaleX(" + Math.max(0.0001, (w - h) / I.base).toFixed(4) + ")";
+    /* el texto: a cada lado de donde se sientan Los 4 (la isla virtual), como en la app */
+    var lado = (w - ap.isla.w) / 2, ancho = Math.max(0, lado - REG.PEGADO - REG.AIRE);
+    izq.style.cssText = "left:" + (-ap.isla.w / 2 - REG.PEGADO - ancho) + "px;top:" + f.y + "px;height:" + h + "px;width:" + ancho + "px";
+    der.style.cssText = "left:" + (ap.isla.w / 2 + REG.PEGADO) + "px;top:" + f.y + "px;height:" + h + "px;width:" + ancho + "px";
+    if (sinTransicion) { void $("iL").offsetWidth; partes.forEach(function (p) { p.style.transition = ""; }); }
+  }
+  /* Los 4 reaccionan, cada uno con su carácter (los de la barra, más cortos): el naranja da pasitos, el verde salta, el
+     azul pica girando y el blanco se mece. celebra: más alto y dos veces. */
+  var CARACTER = {
+    coordinador: function (k) { return [{ transform: "translate(0,0)" }, { transform: "translate(-2px," + (-4 * k) + "px)" }, { transform: "translate(1px,0)" }, { transform: "translate(3px," + (-5 * k) + "px) scale(1.2)" }, { transform: "translate(0,0)" }]; },
+    buscador: function (k) { return [{ transform: "translate(0,0)" }, { transform: "translate(0," + (-7 * k) + "px) scale(1.3)" }, { transform: "translate(0,0) scale(.9,1.1)" }, { transform: "translate(0," + (-3 * k) + "px) scale(1.1)" }, { transform: "translate(0,0)" }]; },
+    navegador: function (k) { return [{ transform: "translate(0,0) rotate(0)" }, { transform: "translate(0," + (-2 * k) + "px) rotate(0)" }, { transform: "translate(2px," + (-6 * k) + "px) rotate(300deg) scale(1.25)" }, { transform: "translate(0,0) rotate(360deg)" }]; },
+    revisor: function (k) { return [{ transform: "translate(0,0)" }, { transform: "translate(3px," + (-2 * k) + "px)" }, { transform: "translate(0,0)" }, { transform: "translate(-3px," + (-2 * k) + "px)" }, { transform: "translate(0,0)" }]; }
+  };
+  function cuatroReaccionan(celebra) {
+    REG.ROLES.forEach(function (r, i) {
+      var k = celebra ? 1.6 : 1, a = I.u[r];
+      var op = { duration: (celebra ? 720 : 520) * RITMO * 0.6, delay: i * 60, easing: "cubic-bezier(.3,.7,.4,1)", iterations: celebra ? 2 : 1 };
+      animar(a, CARACTER[r](k), op);
+    });
+  }
+  function islaBulto() {
+    var r = resorte(1.06, 1), c = $("isla");
+    animar(c, [{ transform: "scale(1)" }].concat(r.vals.filter(function (_, i) { return i % 3 === 0; }).map(function (s) { return { transform: "scale(" + s.toFixed(4) + ")" }; })).concat([{ transform: "scale(1)" }]),
+      { duration: r.ms * RITMO * 0.8, easing: "linear" });
+  }
+  /* El aviso: crece, Los 4 reaccionan, se queda un rato y vuelve a su tamaño */
+  function islaAvisar(izq, der, celebra) {
+    if (!I.ap) return;
+    clearTimeout(I.t);
+    var c = $("isla"); c.classList.remove("lleno");
+    islaPintar({ izq: izq, der: der });
+    c.classList.add("lleno"); islaBulto(); cuatroReaccionan(celebra);
+    I.t = setTimeout(function () { c.classList.remove("lleno"); setTimeout(function () { islaPintar(null); }, 160); }, (celebra ? 4200 : 2600));
+  }
+
+  /* La pastilla con el dato sale del botón y vuela a la isla; al llegar, la isla avisa */
+  function volar(desde, texto) {
+    var p = document.createElement("div"); p.className = "vuela"; p.textContent = texto; document.body.appendChild(p);
+    var b = desde.getBoundingClientRect(), pw = p.offsetWidth, ph = p.offsetHeight;
+    var x0 = b.left + b.width / 2 - pw / 2, y0 = b.top + b.height / 2 - ph / 2;
+    var cx = (document.documentElement.clientWidth || innerWidth) / 2, cy = I.ap.isla.y + I.ap.isla.h / 2;
+    var x1 = cx - pw / 2, y1 = cy - ph / 2, xm = x0 + (x1 - x0) * 0.45, ym = Math.min(y0, y1) + (y0 - y1) * 0.18 - 40;
+    if (RM || !p.animate) { p.remove(); return Promise.resolve(); }
+    var a = p.animate([
+      { transform: "translate(" + x0 + "px," + y0 + "px) scale(.6)", opacity: 0 },
+      { transform: "translate(" + x0 + "px," + (y0 - 18) + "px) scale(1.05)", opacity: 1, offset: 0.16 },
+      { transform: "translate(" + xm + "px," + ym + "px) scale(.85)", opacity: 1, offset: 0.58 },
+      { transform: "translate(" + x1 + "px," + y1 + "px) scale(.2)", opacity: 0 }
+    ], { duration: 820 * RITMO * 0.6 * 1.2, easing: "cubic-bezier(.45,.05,.35,1)", fill: "forwards" });
+    return a.finished.then(function () { p.remove(); }, function () { p.remove(); });
+  }
+
+  /* ── Copiar ── */
+  function copiar(t) {
+    if (navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(t).then(function () { return true; }, function () { return copiarViejo(t); });
+    return Promise.resolve(copiarViejo(t));
+  }
+  function copiarViejo(t) {
+    var a = document.createElement("textarea"); a.value = t; a.setAttribute("readonly", ""); a.style.cssText = "position:fixed;opacity:0;top:0;left:0";
+    document.body.appendChild(a); a.select(); var ok = false; try { ok = document.execCommand("copy"); } catch (e) {} a.remove(); return ok;
+  }
+  function esDolar(c) { return /\$|d[oó]lar|usd/i.test((c.tipo || "") + " " + (c.banco || "")); }
+
+  function pintarCuentas(l) {
+    var caja = $("cuentas"); caja.textContent = "";
+    if (!l.length) {
+      var v = document.createElement("div"); v.className = "aviso entra"; v.style.setProperty("--i", 4);
+      v.textContent = "Pide los datos de depósito a hola@spacioam.com."; caja.appendChild(v); return;
+    }
+    l.forEach(function (c, i) {
+      var usd = esDolar(c), b = document.createElement("button");
+      b.type = "button"; b.className = "cuenta entra"; b.style.setProperty("--i", 4 + i);
+      b.setAttribute("aria-label", "Copiar el número de la cuenta en " + (usd ? "dólares" : "quetzales") + ", " + c.banco);
+      var linea = function (cls, t) { var s = document.createElement("span"); s.className = cls; s.textContent = t; b.appendChild(s); return s; };
+      linea("tipo", (usd ? "US$ · " : "Q · ") + (c.tipo || (usd ? "Dólares" : "Quetzales")));
+      linea("banco", c.banco);
+      linea("num", c.numero);
+      linea("nom", "A nombre de " + (c.nombre || "Spacio AM S.A."));
+      var ico = document.createElement("span"); ico.className = "ico"; ico.setAttribute("aria-hidden", "true");
+      ico.innerHTML = '<svg class="co" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></svg>' +
+        '<svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.2 4.2L19 7"/></svg>';
+      b.appendChild(ico);
+      var listo = document.createElement("span"); listo.className = "listo"; listo.textContent = "Copiado"; b.appendChild(listo);
+      apretable(b);
+      var t = null;
+      b.addEventListener("click", function () {
+        var num = String(c.numero).replace(/[^\d]/g, "") || c.numero;
+        copiar(num).then(function () {
+          b.classList.add("copiada"); clearTimeout(t); t = setTimeout(function () { b.classList.remove("copiada"); }, 2400);
+          var moneda = usd ? "dólares" : "quetzales";
+          decir("Copiaste la cuenta en " + moneda + ".");
+          volar(b.querySelector(".num"), (usd ? "US$ " : "Q ") + c.numero).then(function () { islaAvisar("Copiaste la cuenta", "en " + moneda); });
+        });
+      });
+      caja.appendChild(b);
+    });
+  }
+
+  /* ── Segmentos con pulgar ── */
+  function segmento(el, valor, cambia) {
+    var bs = [].slice.call(el.querySelectorAll("button")), pul = el.querySelector(".pulgar");
+    function poner(v, sinAnim) {
+      var i = 0; bs.forEach(function (b, k) { var si = b.getAttribute("data-v") === v; b.setAttribute("aria-pressed", si ? "true" : "false"); if (si) i = k; });
+      var w = bs[i].offsetWidth; pul.style.width = w + "px";
+      if (sinAnim) pul.style.transition = "none";
+      pul.style.transform = "translateX(" + bs[i].offsetLeft + "px) translateX(-4px)";
+      if (sinAnim) { void pul.offsetWidth; pul.style.transition = ""; }
+    }
+    bs.forEach(function (b) { apretable(b); b.addEventListener("click", function () { var v = b.getAttribute("data-v"); poner(v); cambia(v); }); });
+    poner(valor, true);
+    addEventListener("resize", function () { poner(el.querySelector('[aria-pressed="true"]').getAttribute("data-v"), true); });
+    return poner;
+  }
+
+  /* ── El monto de un enlace abierto ── */
+  function lim() { return (D && D.limites && D.limites[moneda]) || { min: 0, max: 0 }; }
+  function ayudaMonto(mal) {
+    var a = $("montoAyuda"), l = lim();
+    a.classList.toggle("mal", !!mal);
+    a.textContent = mal || ("Mínimo " + bonito(l.min, moneda).replace(/\.00$/, "") + " · máximo " + bonito(l.max, moneda).replace(/\.00$/, ""));
+  }
+  function montoValido() {
+    if (D.fijo) return { ok: true };
+    var t = $("montoIn").value.replace(/[,\s]/g, ""), n = Number(t), l = lim();
+    if (!/^\d{1,7}(\.\d{1,2})?$/.test(t)) return { ok: false, error: "Escribe el monto con números (por ejemplo 1500)." };
+    if (n < l.min) return { ok: false, error: "El monto mínimo es " + bonito(l.min, moneda) + "." };
+    if (n > l.max) return { ok: false, error: "El monto máximo es " + bonito(l.max, moneda) + ". Para más, pide a Spacio AM un enlace con el monto." };
+    return { ok: true, monto: t };
+  }
+  function pedidoBase() {
+    var b = { c: P.c, m: P.m, d: P.d, f: P.f };
+    if (!D.fijo) { b.monto = $("montoIn").value.replace(/[,\s]/g, ""); b.moneda = moneda; if (!D.firmado) b.concepto = $("conceptoIn").value; }
+    return b;
+  }
+  function exigeMonto() {
+    var v = montoValido();
+    if (v.ok) return true;
+    ayudaMonto(v.error); var c = $("campoMonto"); c.classList.remove("tiembla"); void c.offsetWidth; if (!RM) c.classList.add("tiembla");
+    $("montoIn").focus(); decir(v.error); return false;
+  }
+  function textoMonto() { if (D.fijo) return bonito(D.monto, D.moneda); var v = montoValido(); return v.ok ? bonito(v.monto, moneda) : ""; }
+  function pintarBtnTarj() { var t = textoMonto(); $("btnTarjTx").textContent = t ? "Pagar " + t + " con tarjeta" : "Pagar con tarjeta"; }
+
+  /* ── Mostrar un panel con su entrada escalonada ── */
+  function mostrar(el, si) {
+    if (!si) { el.hidden = true; return; }
+    el.hidden = false;
+    [].slice.call(el.querySelectorAll(".entra")).concat(el.classList.contains("entra") ? [el] : []).forEach(function (x) { x.style.animation = "none"; void x.offsetWidth; x.style.animation = ""; });
+  }
+  function ponerMetodo(v) {
+    metodo = v; mostrar($("pTrans"), v === "transferencia"); mostrar($("pTarj"), v === "tarjeta"); pintarBtnTarj();
+  }
+
+  /* ── Pantallas ── */
+  function error(t) { $("cargando").hidden = true; var e = $("error"); e.textContent = t; mostrar(e, true); }
+  function exito(titulo, monto, texto, izq, der) {
+    ["cobro", "metodosCaja", "pTrans", "pTarj", "error", "cargando"].forEach(function (id) { $(id).hidden = true; });
+    $("hechoTit").textContent = titulo; $("hechoMonto").textContent = monto; $("hechoTx").textContent = texto;
+    mostrar($("hecho"), true);
+    var s = $("sello");
+    setTimeout(function () {
+      var r = resorte(0.4, 1);
+      animar(s, r.vals.filter(function (_, i) { return i % 3 === 0; }).map(function (x) { return { transform: "scale(" + x.toFixed(4) + ")" }; }).concat([{ transform: "scale(1)" }]), { duration: r.ms * RITMO * 0.8 });
+      islaAvisar(izq, der, true);
+    }, 160);
+    decir(titulo + ". " + monto + ". " + texto);
+    scrollTo({ top: 0, behavior: RM ? "auto" : "smooth" });
+  }
+
+  function pintar(d) {
+    D = d; $("cargando").hidden = true;
+    $("concepto").textContent = d.concepto;
+    $("conceptoLibre").hidden = !!d.firmado;
+    $("concepto").hidden = !d.firmado;
+    if (!d.firmado) $("concepto").textContent = "";
+    if (!d.firmado && P.c) $("conceptoIn").value = P.c.slice(0, 120);
+    moneda = d.moneda || "GTQ";
+    if (d.fijo) {
+      $("montoFijo").hidden = false; $("montoAbierto").hidden = true;
+      $("montoMon").textContent = d.moneda === "USD" ? "US$" : "Q"; $("montoTx").textContent = bonito(d.monto, d.moneda).replace(/^(US\$|Q) /, "");
+    }
+    mostrar($("cobro"), true);
+    if (!d.fijo) {
+      $("montoFijo").hidden = true; $("montoAbierto").hidden = false;
+      if (d.moneda_fija) $("segMon").hidden = true;
+      else segmento($("segMon"), moneda, function (v) { moneda = v; ayudaMonto(); pintarBtnTarj(); });
+      ayudaMonto();
+      $("montoIn").addEventListener("input", function () { ayudaMonto(); pintarBtnTarj(); });
+    }
+    if (d.tarjeta) { mostrar($("metodosCaja"), true); segmento($("segMet"), "transferencia", ponerMetodo); $("soloTrans").textContent = "Transferencia bancaria"; }
+    else $("soloTrans").textContent = "Por ahora, solo transferencia";
+    pintarCuentas(d.cuentas || []);
+    ponerMetodo("transferencia");
+  }
+
+  /* ── Tarjeta ── */
+  apretable($("btnTarj"));
+  $("btnTarj").addEventListener("click", function () {
+    if (!exigeMonto()) return;
+    var b = $("btnTarj"); b.disabled = true; $("btnTarjTx").textContent = "Abriendo el pago seguro…";
+    var g = document.createElement("span"); g.className = "giro"; b.insertBefore(g, b.firstChild);
+    islaAvisar("Abriendo", "pago seguro");
+    hub("tarjeta", pedidoBase()).then(function (r) {
+      if (r && r.ok && /^https:\/\/checkout\.stripe\.com\//.test(r.url || "")) { location.href = r.url; return; }
+      g.remove(); b.disabled = false; pintarBtnTarj();
+      var a = $("tarjAyuda"); a.classList.add("mal"); a.textContent = (r && r.error) || "No pude abrir el pago con tarjeta."; decir(a.textContent);
+    });
+  });
+
+  /* ── Comprobante ── */
+  apretable($("btnComp"));
+  $("btnComp").addEventListener("click", function () { if (!exigeMonto()) return; $("archivo").click(); });
+  function leer(f) {
+    return new Promise(function (ok, mal) { var r = new FileReader(); r.onload = function () { ok(String(r.result).split(",")[1] || ""); }; r.onerror = mal; r.readAsDataURL(f); });
+  }
+  function achicar(f) {   // fotos grandes: a JPEG de 2000 px (las cámaras sacan 8-12 MB)
+    return new Promise(function (ok) {
+      var img = new Image(), u = URL.createObjectURL(f);
+      img.onload = function () {
+        var k = Math.min(1, 2000 / Math.max(img.width, img.height)), c = document.createElement("canvas");
+        c.width = Math.round(img.width * k); c.height = Math.round(img.height * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+        URL.revokeObjectURL(u); c.toBlob(function (b) { ok(b || f); }, "image/jpeg", 0.85);
+      };
+      img.onerror = function () { URL.revokeObjectURL(u); ok(f); };
+      img.src = u;
+    });
+  }
+  $("archivo").addEventListener("change", function () {
+    var f = this.files && this.files[0]; this.value = "";
+    if (!f) return;
+    var a = $("compAyuda"), btn = $("btnComp"), nom = $("archivoNom");
+    nom.querySelector("b").textContent = f.name; mostrar(nom, true); nom.classList.add("entra");
+    a.classList.remove("mal"); a.textContent = "";
+    var prep = /^image\//.test(f.type) && f.size > 2500000 ? achicar(f) : Promise.resolve(f);
+    btn.disabled = true; btn.querySelector("span").textContent = "Subiendo…";
+    prep.then(function (g) {
+      if (g.size > 6 * 1024 * 1024) throw new Error("El archivo es muy grande (máximo 6 MB).");
+      var tipo = g.type || f.type || (/\.pdf$/i.test(f.name) ? "application/pdf" : "image/jpeg");
+      return leer(g).then(function (b64) {
+        return hub("comprobante", Object.assign(pedidoBase(), { quien: $("quien").value, archivo: { nombre: f.name.slice(0, 80), tipo: tipo, b64: b64 } }));
+      });
+    }).then(function (r) {
+      if (r && r.ok) { exito("Comprobante recibido", textoMonto(), "Gracias. Revisamos el depósito y te confirmamos.", "Comprobante", "recibido"); return; }
+      throw new Error((r && r.error) || "No pude subir el comprobante.");
+    }).catch(function (e) {
+      btn.disabled = false; btn.querySelector("span").textContent = "Subir comprobante";
+      a.classList.add("mal"); a.textContent = String(e && e.message || e); decir(a.textContent);
+    });
+  });
+
+  /* ── Arranque ── */
+  if (!REG || !COL) return error("No pude cargar la página. Recarga.");
+  islaArmar();
+  addEventListener("resize", function () { islaArmar(); });
+  var pagado = Q.get("pagado");
+  if (pagado) {
+    hub("confirmar", { sesion: pagado }).then(function (r) {
+      if (!r || !r.ok) return error((r && r.error) || "No pude confirmar el pago todavía. Recarga en un momento.");
+      if (!r.pagado) return error("Stripe todavía no confirma este pago. Si ya pagaste, recarga en un momento.");
+      exito("Pago recibido", bonito(r.monto, r.moneda), r.concepto + ". Gracias por tu pago.", "Pago recibido", bonito(r.monto, r.moneda));
+    });
+    return;
+  }
+  hub("datos", { c: P.c, m: P.m, d: P.d, f: P.f }).then(function (r) {
+    if (!r || !r.ok) return error((r && r.error) || "No pude abrir el pago. Recarga en un momento.");
+    pintar(r);
+  });
+})();
+</script>
+</body>
+</html>

@@ -326,6 +326,10 @@ jobs:
       - name: Presupuesto de los prompts, medido sobre el texto armado de cada canal
         run: node .github/presupuesto-prompts.js apps-script
 
+      - name: Pagar a Spacio AM - el enlace firmado no se puede cambiar, Stripe solo con llave y cada pago se anota una vez
+        # 14-dic-2026: Juan pidió pagar con transferencia o tarjeta (Stripe) y enlaces con el monto para socios (apps-script/pagar.js).
+        run: node .github/pagar.js apps-script
+
       - name: Recorte del prompt de voz (21-nov-2026) · cada regla movida sigue viva en el código o en la ficha
         run: node .github/recorte-voz.js apps-script
 

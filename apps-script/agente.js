@@ -368,6 +368,8 @@ function agHerramientas_() {
         consolidado: { type: 'boolean', description: 'Uno más con todos' }, whatsapp: { type: 'boolean', description: 'False para no mandarlo a su WhatsApp' } }, ['proyecto_id']),
     T('grow_cuentas', 'Grow: lee o guarda las cuentas de Spacio AM donde depositan los propietarios (portal y PDF del presupuesto). Con guardar, esas quedan como las únicas. Solo Juan; solo lo que él dicta, nunca inventes números.',
       { guardar: { type: 'array', description: 'Lista completa', items: { type: 'object', properties: { banco: s('Banco'), tipo: s('Monetaria (Q)…'), numero: s('Número, tal cual'), nombre: s('A nombre de') }, required: ['banco', 'numero', 'nombre'] } } }, []),
+    T('pago_enlace', 'Enlace de pago de Spacio AM (transferencia o tarjeta). Con monto queda fijo y firmado; sin monto lo escribe quien paga. Solo Juan.',
+      { concepto: s('Qué se paga'), monto: { type: 'number', description: 'Opcional' }, moneda: { type: 'string', enum: ['GTQ', 'USD'] } }, ['concepto']),
     T('actualizar_dato', 'Dato de hecho, sin pedir permiso: apto, edificio o zona de un proyecto de Grow; nombre, teléfono o correo de su dueño; nombre, rol, empresa o apartamentos de un contacto. Devuelve aviso: díselo a Juan tal cual.',
       { donde: { type: 'string', enum: ['grow_proyecto', 'grow_dueno', 'contacto'] }, id: s('p… o D… de grow_proyectos, o número del contacto'), campo: { type: 'string', enum: ['apto', 'edificio', 'zona', 'nombre', 'telefono', 'email', 'rol', 'empresa', 'propiedades'] }, valor: s('Valor'), fuente: s('«lo dijo Inés»') }, ['donde', 'id', 'campo', 'valor', 'fuente']),
     T('memoria_propiedad', 'Lo que ALMA aprendió del equipo sobre una propiedad o su edificio (elevadores, tarjetas, accesos, dónde se pierden los huéspedes). Cada dato trae su id.', { propiedad: s('Nombre o parte del nombre de la propiedad') }, ['propiedad']),
@@ -1133,6 +1135,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       return acortarEnObjeto_(rFv, nombre, 'grow');   // las fotos (_imgs) no se tocan; los enlaces, con grow.spacioam.com
     }
     case 'grow_cuentas': return growCuentas_(adm, inp, ctx);   // growpresupuesto.js: cuentas de depósito (hoja 41_CUENTAS de Grow)
+    case 'pago_enlace': if (!esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal crea enlaces de pago.' }; return pagoEnlaceCrear_(inp);   // pagar.js: Pagar a Spacio AM
     case 'grow_presupuesto_pdf': return growPresupuestoPdf_(adm, inp, ctx);   // growpresupuesto.js: también uno por apartamento y la plantilla de una hoja
     case 'actualizar_dato': { var rDh = datoHechoAnotar_(adm, inp); if (rDh.ok && rDh.aviso) ctx.hechas.push({ tipo: 'dato', resumen: rDh.aviso }); return rDh; }   // datoshecho.js
     case 'memoria_propiedad': case 'recordar_en_propiedad': {

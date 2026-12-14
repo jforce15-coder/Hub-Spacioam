@@ -1,0 +1,353 @@
+From 3b2ccb86bdb36ae9d69090f28da816d608bcfd28 Mon Sep 17 00:00:00 2001
+From: "Claudio (Alma)" <claudio@users.noreply.github.com>
+Date: Mon, 14 Dec 2026 21:34:22 +0000
+Subject: [PATCH] =?UTF-8?q?Cuentas=20reales=20para=20dep=C3=B3sito=20en=20?=
+ =?UTF-8?q?el=20portal=20y=20el=20presupuesto=20de=20Grow?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+- Hoja 41_CUENTAS: las cuentas de Spacio AM donde deposita el propietario (nunca en el repo).
+- El portal y el PDF del navegador ya no muestran las cuentas de ejemplo en una cuenta real; sin filas, «Pide los datos de depósito a hola@spacioam.com».
+- Los propietarios leen las cuentas activas (regla todos en alcance.js); no las pueden escribir.
+- Secretaria: op cuentas (leer y guardar) para Alma; el PDF del presupuesto trae «Datos para depositar».
+- Al guardar el correo de un dueño con op dato, se le abre el portal.
+- datos.js: números de ejemplo marcados como ejemplo.
+
+Co-Authored-By: Claude <noreply@anthropic.com>
+---
+ api-map.js                                    |  4 ++
+ "apps-script/C\303\263digo.js"                |  5 +-
+ apps-script/alcance.js                        |  3 +
+ apps-script/secretaria.js                     | 65 +++++++++++++++++--
+ .../0e8de4fd-7024-4a1d-b4bb-b4dd67ff1c3a.js   |  4 ++
+ .../78980c17-9daa-487c-b4bc-611d66df2eb9.js   |  6 +-
+ assets/app/plantilla.html                     | 17 +++--
+ datos.js                                      |  6 +-
+ index.html                                    | 10 +--
+ 9 files changed, 100 insertions(+), 20 deletions(-)
+
+diff --git a/api-map.js b/api-map.js
+index d5ea988..b8cb7a8 100644
+--- a/api-map.js
++++ b/api-map.js
+@@ -103,6 +103,10 @@
+       return { id: d.dueno_id, nombre: d.nombre, email: d.email, telefono: d.telefono, nit: d.nit,
+         props: out.proyectos.filter(function (p) { return p.duenoId === d.dueno_id; }).map(function (p) { return p.id; }) };
+     });
++    // Cuentas de Spacio AM para depositar (41_CUENTAS). Sin filas, lista vacía: nunca las de ejemplo.
++    out.cuentas = (db["41_CUENTAS"] || []).filter(function (c) { return String(c.activa) !== "false" && c.activa !== false; })
++      .sort(function (a, b) { return (num(a.orden) || 0) - (num(b.orden) || 0); })
++      .map(function (c) { return { banco: c.banco || "", tipo: c.tipo || "", numero: String(c.numero || ""), nombre: c.nombre || "" }; });
+     // Equipo real (17_USUARIOS). Sin esto la app usaba los nombres de ejemplo.
+     var PALETA = ["#3B6691", "#3d6b52", "#8a4b8f", "#9a5020", "#6F6867", "#B54D36"];
+     out.equipo = (db["17_USUARIOS"] || []).map(function (u, i) {
+diff --git "a/apps-script/C\303\263digo.js" "b/apps-script/C\303\263digo.js"
+index d8c7c5c..2756cb3 100644
+--- "a/apps-script/C\303\263digo.js"
++++ "b/apps-script/C\303\263digo.js"
+@@ -69,7 +69,10 @@ var SCHEMA = {
+      lleva el prefijo "~" para que rowToObj_ no intente parsearlo. */
+   "31_ESTADO_PROYECTO": ["proyecto_id","version","actualizado","actualizado_por","json_1","json_2","json_3","json_4","json_5","json_6","json_7","json_8"],
+   /* Enlaces cortos (grow.spacioam.com/k7q2m → enlace largo). Ver enlaces.js. No va en getAll. */
+-  "40_ENLACES": ["codigo","url","app","creado","por","clics","ultimo"]
++  "40_ENLACES": ["codigo","url","app","creado","por","clics","ultimo"],
++  /* Cuentas de Spacio AM para que el propietario deposite. Las llena el administrador (o Alma con grow_cuentas).
++     Nunca van en el repo. Ver secCuentas_ en secretaria.js. */
++  "41_CUENTAS": ["cuenta_id","banco","tipo","numero","nombre","activa","orden"]
+ };
+ var ESTADO_SHEET = "31_ESTADO_PROYECTO", ESTADO_CHUNK = 45000, ESTADO_CHUNKS = 8;
+ 
+diff --git a/apps-script/alcance.js b/apps-script/alcance.js
+index 9919463..1976e22 100644
+--- a/apps-script/alcance.js
++++ b/apps-script/alcance.js
+@@ -52,6 +52,8 @@ var ALC_REGLAS_ = {
+   '23_RECEPCIONES': 'proyecto', '24_CORREOS': 'proyecto', '26_UNIDADES': 'proyecto', '27_FASES': 'proyecto',
+   '28_PRESUPUESTOS_FASE': 'proyecto', '29_VISITA_UNIDAD': 'proyecto', '30_FOTOS': 'proyecto', '31_ESTADO_PROYECTO': 'proyecto',
+   '02_DUENOS': ['dueno_id', null],
++  /* Las cuentas de Spacio AM para depositar: las ve todo propietario (no son datos de otro dueño); solo las activas. */
++  '41_CUENTAS': 'todos',
+   '09_PRESUPUESTO_ITEMS': ['presupuesto_id', '08_PRESUPUESTOS', 'presupuesto_id'],
+   '10_FACTURAS': ['factura_id', '11_FACTURA_ASIGNACIONES', 'factura_id'],
+   '14_FIRMAS': ['contrato_id', '13_CONTRATOS', 'contrato_id'],
+@@ -66,6 +68,7 @@ function alcFilas_(alc, nombre, filas, leer) {
+   if (alc.rol !== 'dueno') return [];
+   var regla = ALC_REGLAS_[nombre];
+   if (!regla) return [];
++  if (regla === 'todos') return (filas || []).filter(function (f) { return String(f.activa) !== 'false' && f.activa !== false; });
+   if (regla === 'proyecto') return (filas || []).filter(function (f) { return alcEsSuyo_(alc, f.proyecto_id); });
+   if (regla[1] === null) return (filas || []).filter(function (f) { return alc.duenoIds.indexOf(String(f[regla[0]])) >= 0; });
+   var ok = {};
+diff --git a/apps-script/secretaria.js b/apps-script/secretaria.js
+index 661e735..f3a788e 100644
+--- a/apps-script/secretaria.js
++++ b/apps-script/secretaria.js
+@@ -2,7 +2,7 @@
+    Puerta de servidor a servidor para que la secretaria operativa del Hub consulte y mueva proyectos de Grow
+    sin abrir la app. Escribe en las hojas Y en el estado compartido (31_ESTADO_PROYECTO), porque en la app el
+    JSON del proyecto manda sobre la fila de 01_PROYECTOS: si solo se tocara la hoja, el cambio no se vería.
+-   Body: { action:'__secretaria', token, op, ... }   op = resumen | equipo | crear | etapa | visita | dato | fotos | presupuesto_pdf | presupuesto_importar | acortar
++   Body: { action:'__secretaria', token, op, ... }   op = resumen | equipo | crear | etapa | visita | dato | cuentas | fotos | presupuesto_pdf | presupuesto_importar | acortar
+    El token es propio de esta puerta (solo su huella vive aquí; el Hub guarda el texto en GROW_TOKEN). */
+ var SEC_HASH_ = '57dc1bec6bf523ae0c0039302d883f8a1efefda52eb90d1da8a733d92e99a56e';
+ var SEC_ETAPAS_ = ["desconocido", "reunion", "archivos", "visita", "decision", "anteproyecto", "presupuesto", "contrato", "ejecucion", "fotos", "lanzamiento", "revision", "descartado"];
+@@ -22,6 +22,7 @@ function secretariaApi_(body) {
+         : op === 'etapa' ? secEtapa_(body)
+         : op === 'visita' ? secVisita_(body)
+         : op === 'dato' ? secDato_(body)
++        : op === 'cuentas' ? secCuentas_(body)
+         : op === 'fotos' ? secFotos_(body)
+         : op === 'presupuesto_pdf' ? secPresupuestoPdf_(body)
+         : op === 'presupuesto_importar' ? secPresupuestoImportar_(body)
+@@ -190,12 +191,57 @@ function secDato_(b) {
+   if (igual(antesD, valor) || (b.solo_si_vacio && antesD)) return { ok: true, sin_cambio: true, registro: String(dn.nombre || did), id: did, proyecto: nombreP, campo: campo, antes: antesD, ahora: antesD || valor };
+   var d2 = {}; d2[col[0]] = valor;
+   apiUpdate('02_DUENOS', did, d2);
++  /* Correo nuevo del dueño: se le abre el portal (como al crearlo). */
++  var acceso = null;
++  if (campo === 'email') { try { var rl = loginAltaDueno_(valor, dn.nombre, {}); acceso = !!(rl && rl.ok); } catch (eL) { acceso = false; } }
+   var est = secEstados_();   // solo los proyectos de este dueño: tocar los demás les subiría la versión sin cambio
+   Object.keys(est).filter(function (pid) { return est[pid].json && String(est[pid].json.duenoId || '') === String(did); }).forEach(function (pid) {
+     secTocarEstado_(pid, function (j) { j[col[1]] = valor; return j; }, por);
+   });
+   cacheDrop_();
+-  return { ok: true, registro: String(dn.nombre || did), id: did, proyecto: nombreP, campo: campo, antes: antesD, ahora: valor };
++  var rD = { ok: true, registro: String(dn.nombre || did), id: did, proyecto: nombreP, campo: campo, antes: antesD, ahora: valor };
++  if (acceso !== null) { rD.acceso = acceso; rD.portal = 'https://grow.spacioam.com'; }
++  return rD;
++}
++
++/* ═══ CUENTAS DE DEPÓSITO (hoja 41_CUENTAS) ═══
++   Las cuentas de Spacio AM donde el propietario deposita: salen en su portal y en el PDF del presupuesto.
++   Sin guardar: la lista. Con guardar = [{banco,tipo,numero,nombre}]: esas quedan activas (en ese orden) y las demás
++   se apagan (activa=false; no se borran). Nunca van en el repo: solo en la hoja. */
++function secCuentasHoja_() {
++  var ss = ss_(), sh = ss.getSheetByName('41_CUENTAS');
++  if (!sh) { sh = ss.insertSheet('41_CUENTAS'); sh.getRange(1, 1, 1, SCHEMA['41_CUENTAS'].length).setValues([SCHEMA['41_CUENTAS']]).setFontWeight('bold'); sh.setFrozenRows(1); }
++  sh.getRange('D:D').setNumberFormat('@');   // el número queda como texto (sin perder ceros ni guiones)
++  return sh;
++}
++function secCuentasActivas_() {
++  if (!ss_().getSheetByName('41_CUENTAS')) return [];
++  return readAll_('41_CUENTAS').filter(function (c) { return String(c.activa) !== 'false' && c.activa !== false; })
++    .sort(function (a, c) { return (Number(a.orden) || 0) - (Number(c.orden) || 0); });
++}
++function secCuentas_(b) {
++  secCuentasHoja_();
++  if (Array.isArray(b.guardar)) {
++    var nuevas = b.guardar.map(function (c, i) {
++      c = c || {};
++      var o = { banco: String(c.banco || '').trim().slice(0, 60), tipo: String(c.tipo || '').trim().slice(0, 60), numero: String(c.numero || '').trim().slice(0, 40), nombre: String(c.nombre || '').trim().slice(0, 80) };
++      if (!o.banco || !o.numero || !o.nombre) throw new Error('Cuenta ' + (i + 1) + ': faltan banco, número o a nombre de quién.');
++      if (String(o.numero).replace(/\D/g, '').length < 6) throw new Error('Cuenta ' + (i + 1) + ': el número debe tener al menos 6 dígitos.');
++      return o;
++    });
++    if (!nuevas.length) throw new Error('Manda al menos una cuenta.');
++    var todas = readAll_('41_CUENTAS'), clave = function (c) { return secNorm_(c.banco) + '|' + String(c.numero).replace(/\D/g, ''); }, usadas = {};
++    nuevas.forEach(function (c, i) {
++      var ya = todas.filter(function (x) { return clave(x) === clave(c) && !usadas[x.cuenta_id]; })[0];
++      var fila = { banco: c.banco, tipo: c.tipo, numero: c.numero, nombre: c.nombre, activa: true, orden: i + 1 };
++      if (ya) { usadas[ya.cuenta_id] = 1; apiUpdate('41_CUENTAS', ya.cuenta_id, fila); }
++      else { fila.cuenta_id = 'CU' + Date.now() + i; usadas[fila.cuenta_id] = 1; apiCreate('41_CUENTAS', fila); }
++    });
++    todas.forEach(function (x) { if (!usadas[x.cuenta_id] && String(x.activa) !== 'false' && x.activa !== false) apiUpdate('41_CUENTAS', x.cuenta_id, { activa: false }); });
++    cacheDrop_();
++    console.log('41_CUENTAS: ' + nuevas.length + ' activas · ALMA · ' + String(b.por || ''));
++  }
++  return { ok: true, cuentas: secCuentasActivas_().map(function (c) { return { cuenta_id: c.cuenta_id, banco: c.banco, tipo: c.tipo, numero: String(c.numero), nombre: c.nombre, activa: true }; }) };
+ }
+ 
+ /* Solo las columnas que existen en la hoja (03_EMBUDO_EVENTOS cambia de forma entre versiones). */
+@@ -310,7 +356,7 @@ function secFotos_(b) {
+ /* ═══ PRESUPUESTO EN PDF (Alma lo manda desde la conversación) ═══
+    El mismo documento que la app imprime (Presupuesto · Spacio AM: ítems por categoría, resumen y total), con las
+    mismas cuentas: mobiliario, fee, diseño de interiores y fotos pro. Sin las fotos del anteproyecto (en la app aún son
+-   de muestra) ni las cuentas bancarias (los números de datos.js son de ejemplo): pide el depósito por hola@spacioam.com.
++   de muestra). Los datos para depositar salen de la hoja 41_CUENTAS; sin cuentas, pide el depósito por hola@spacioam.com.
+    Se guarda en «Propiedades/<edificio>/<apto>/03 Presupuesto» con enlace de solo lectura (como las fotos) y vuelve en
+    base64 para que el Hub lo mande por WhatsApp.
+    Un proyecto lleva varios presupuestos (`presupuestos`, la lista de la pestaña Presupuesto; `presupuesto` es el activo):
+@@ -357,6 +403,17 @@ function secPresCabeza_(p, eyebrow, sub, hoy) {
+     '<b style="color:' + SEC_TINTA_ + ';font-size:10.5px">' + e(sub) + '</b><br>' +
+     (p.dueno && p.dueno !== 'Propietario' ? e(p.dueno) + '<br>' : '') + e(hoy) + '</td></tr></table>';
+ }
++/* Bloque «Datos para depositar» del PDF con las cuentas de 41_CUENTAS; sin cuentas, el texto de antes. */
++function secPresDeposito_(p) {
++  var e = secEsc_, cs = [];
++  try { cs = secCuentasActivas_(); } catch (x) {}
++  if (!cs.length) return '<p style="margin:0">Para los datos de depósito escribe a hola@spacioam.com indicando «' + e(p.nombre) + '».</p>';
++  return '<div style="' + SEC_EB_ + 'margin:10px 0 6px">Datos para depositar</div>' +
++    '<table style="width:100%;border-collapse:collapse;font-size:9.5px;color:' + SEC_TINTA_ + '">' +
++    cs.map(function (c) { return '<tr><td style="padding:3px 0;border-bottom:1px solid #E5E1DB"><b>' + e(c.banco) + (c.tipo ? ' · ' + e(c.tipo) : '') + '</b></td>' +
++      '<td style="padding:3px 0;border-bottom:1px solid #E5E1DB;text-align:right">No. ' + e(c.numero) + ' · ' + e(c.nombre) + '</td></tr>'; }).join('') +
++    '</table><p style="margin:6px 0 0">Al depositar, sube tu comprobante en tu portal (grow.spacioam.com) o envíalo a hola@spacioam.com indicando «' + e(p.nombre) + '».</p>';
++}
+ function secPresPie_(p, estado, resumen, total, hoy) {
+   var e = secEsc_;
+   return '<table style="width:100%;border-collapse:collapse;margin-top:8px;page-break-inside:avoid"><tr>' +
+@@ -365,7 +422,7 @@ function secPresPie_(p, estado, resumen, total, hoy) {
+     '<p style="margin:0 0 6px">El mobiliario se compra con el depósito del propietario; cada factura queda registrada en tu portal.</p>' +
+     /* «Borrador» es un estado interno: el PDF va al propietario y no lo muestra (6-nov, Juan). */
+     (estado && estado !== 'Borrador' ? '<p style="margin:0 0 6px">Estado: ' + e(estado) + '.</p>' : '') +
+-    '<p style="margin:0">Para los datos de depósito escribe a hola@spacioam.com indicando «' + e(p.nombre) + '».</p></td>' +
++    secPresDeposito_(p) + '</td>' +
+     '<td style="width:44%;vertical-align:top;background:' + SEC_TINTA_ + ';color:#FFFFFF;padding:16px 18px"><div style="' + SEC_EB_ + 'color:#D8D4CE;margin-bottom:8px">Resumen</div>' +
+     '<table style="width:100%;border-collapse:collapse;color:#FFFFFF">' +
+     resumen.map(function (r) { return '<tr><td style="font-size:10.5px;padding:3px 0">' + e(r.k) + '</td><td style="font-size:10.5px;padding:3px 0;text-align:right">' + secQ_(r.v) + '</td></tr>'; }).join('') +
+diff --git a/assets/app/0e8de4fd-7024-4a1d-b4bb-b4dd67ff1c3a.js b/assets/app/0e8de4fd-7024-4a1d-b4bb-b4dd67ff1c3a.js
+index 0e706fc..62424e7 100644
+--- a/assets/app/0e8de4fd-7024-4a1d-b4bb-b4dd67ff1c3a.js
++++ b/assets/app/0e8de4fd-7024-4a1d-b4bb-b4dd67ff1c3a.js
+@@ -103,6 +103,10 @@
+       return { id: d.dueno_id, nombre: d.nombre, email: d.email, telefono: d.telefono, nit: d.nit,
+         props: out.proyectos.filter(function (p) { return p.duenoId === d.dueno_id; }).map(function (p) { return p.id; }) };
+     });
++    // Cuentas de Spacio AM para depositar (41_CUENTAS). Sin filas, lista vacía: nunca las de ejemplo.
++    out.cuentas = (db["41_CUENTAS"] || []).filter(function (c) { return String(c.activa) !== "false" && c.activa !== false; })
++      .sort(function (a, b) { return (num(a.orden) || 0) - (num(b.orden) || 0); })
++      .map(function (c) { return { banco: c.banco || "", tipo: c.tipo || "", numero: String(c.numero || ""), nombre: c.nombre || "" }; });
+     // Equipo real (17_USUARIOS). Sin esto la app usaba los nombres de ejemplo.
+     var PALETA = ["#3B6691", "#3d6b52", "#8a4b8f", "#9a5020", "#6F6867", "#B54D36"];
+     out.equipo = (db["17_USUARIOS"] || []).map(function (u, i) {
+diff --git a/assets/app/78980c17-9daa-487c-b4bc-611d66df2eb9.js b/assets/app/78980c17-9daa-487c-b4bc-611d66df2eb9.js
+index 25f9173..d0f6e51 100644
+--- a/assets/app/78980c17-9daa-487c-b4bc-611d66df2eb9.js
++++ b/assets/app/78980c17-9daa-487c-b4bc-611d66df2eb9.js
+@@ -354,10 +354,10 @@ export const PROYECTOS = [
+   }
+ ];
+ 
+-// Datos bancarios reales (contenido del link bit.ly/Spacioam-cuentasgt)
++// Cuentas DE EJEMPLO (solo perfil de demostración). Las reales viven en la hoja 41_CUENTAS de Grow.
+ export const CUENTAS = [
+-  { banco: "Banco Industrial", tipo: "Monetaria (Q)", numero: "123-456789-0", nombre: "Spacio AM, S.A." },
+-  { banco: "BAC", tipo: "Ahorro (Q)", numero: "987654321", nombre: "Spacio AM, S.A." }
++  { banco: "Banco Industrial", tipo: "Monetaria (Q)", numero: "0000-EJEMPLO-1", nombre: "Spacio AM, S.A." },
++  { banco: "BAC", tipo: "Ahorro (Q)", numero: "0000-EJEMPLO-2", nombre: "Spacio AM, S.A." }
+ ];
+ 
+ // Contactos de primera llamada (previos al proceso). Los llena el administrador.
+diff --git a/assets/app/plantilla.html b/assets/app/plantilla.html
+index 8c9393c..6a36159 100644
+--- a/assets/app/plantilla.html
++++ b/assets/app/plantilla.html
+@@ -6243,6 +6243,9 @@ body.grow-sanav [data-screen-label="Administrador"]{padding-bottom:calc(112px +
+                       <sc-for list="{{ cuentas }}" as="cu" hint-placeholder-count="2">
+                         <div style="font-size:11px;color:var(--fg);background:var(--bg-alt);border-radius:8px;padding:8px 12px;line-height:1.5">{{ cu.banco }} · {{ cu.tipo }}<br>No. {{ cu.numero }} · {{ cu.nombre }}</div>
+                       </sc-for>
++                      <sc-if value="{{ sinCuentas }}" hint-placeholder-val="{{ false }}">
++                        <span style="font-size:11px;color:var(--fg-muted)">Pide los datos de depósito a hola@spacioam.com</span>
++                      </sc-if>
+                     </sc-if>
+                   </div>
+                   </sc-if>
+@@ -7287,6 +7290,9 @@ body.grow-sanav [data-screen-label="Administrador"]{padding-bottom:calc(112px +
+                     <sc-for list="{{ cuentas }}" as="cu" hint-placeholder-count="2">
+                       <div style="font-size:11px;color:var(--fg);background:var(--bg-alt);border-radius:8px;padding:8px 12px;line-height:1.5">{{ cu.banco }} · {{ cu.tipo }}<br>No. {{ cu.numero }} · {{ cu.nombre }}</div>
+                     </sc-for>
++                    <sc-if value="{{ sinCuentas }}" hint-placeholder-val="{{ false }}">
++                      <span style="font-size:11px;color:var(--fg-muted)">Pide los datos de depósito a hola@spacioam.com</span>
++                    </sc-if>
+                     <sc-for list="{{ dProy.depositos }}" as="dp" hint-placeholder-count="0">
+                       <div style="display:flex;align-items:center;gap:8px;font-size:12px;color:var(--color-success)">
+                         <x-import component-from-global-scope="SpacioAMDesignSystem_2c08fe.Icon" name="check" size="{{ 14 }}" color="var(--color-success)" hint-size="14px,14px"></x-import>
+@@ -7478,7 +7484,7 @@ class Component extends DCLogic {
+           // Cuenta real: manda el sheet y solo el sheet. Si la hoja no tiene proyectos,
+           // el panel arranca vacío y el primer paso es crear el proyecto.
+           this.setState({
+-            db: { ...db, DUENOS: (h.duenos && h.duenos.length) ? h.duenos : [], EQUIPO: (h.equipo && h.equipo.length) ? h.equipo : [] },
++            db: { ...db, DUENOS: (h.duenos && h.duenos.length) ? h.duenos : [], EQUIPO: (h.equipo && h.equipo.length) ? h.equipo : [], CUENTAS: h.cuentas || [] },
+             proyectos: h.proyectos || [],
+             contactos: h.contactos || [],
+             recepciones: h.recepciones || [],
+@@ -7812,7 +7818,8 @@ class Component extends DCLogic {
+       apiEstado: "ok",
+       db: st.db ? { ...st.db,
+         DUENOS: (h && h.duenos && h.duenos.length) ? h.duenos : [],
+-        EQUIPO: this.__equipoAuth || ((h && h.equipo && h.equipo.length) ? h.equipo : [])
++        EQUIPO: this.__equipoAuth || ((h && h.equipo && h.equipo.length) ? h.equipo : []),
++        CUENTAS: (h && h.cuentas) || []
+       } : st.db,
+       proyectos: this.aplicarEstados((h && h.proyectos) || [], all && all["31_ESTADO_PROYECTO"]),
+       contactos: (h && h.contactos) || [],
+@@ -7884,7 +7891,8 @@ class Component extends DCLogic {
+         apiEstado: "ok",
+         db: st.db ? { ...st.db,
+           DUENOS: (h && h.duenos && h.duenos.length) ? h.duenos : [],
+-          EQUIPO: (h && h.equipo && h.equipo.length) ? h.equipo : []
++          EQUIPO: (h && h.equipo && h.equipo.length) ? h.equipo : [],
++          CUENTAS: (h && h.cuentas) || []
+         } : st.db,
+         proyectos: (h && h.proyectos) || [],
+         contactos: (h && h.contactos) || [],
+@@ -12488,7 +12496,8 @@ class Component extends DCLogic {
+       if (w) { w.document.write(html); w.document.close(); setTimeout(() => { try { w.focus(); w.print(); } catch (e) {} }, 700); this.setState({ modal: null }); this.avisar("Documento de presupuesto generado."); }
+       else this.avisar("Permite las ventanas emergentes para generar el documento.");
+     };
+-    vals.cuentas = db ? db.CUENTAS : [];
++    vals.cuentas = (db && db.CUENTAS) || [];
++    vals.sinCuentas = !vals.cuentas.length;
+     vals.enviarPresupuesto = () => {
+       if (pSel) { this.upProy(pSel.id, pp => { pp.presupuesto.estado = "enviado"; return pp; }); if (pSel.etapa === "anteproyecto") this.setEtapa(pSel.id, "presupuesto", "attention"); }
+       this.avisar("Presupuesto enviado al propietario para revisión.");
+diff --git a/datos.js b/datos.js
+index 25f9173..d0f6e51 100644
+--- a/datos.js
++++ b/datos.js
+@@ -354,10 +354,10 @@ export const PROYECTOS = [
+   }
+ ];
+ 
+-// Datos bancarios reales (contenido del link bit.ly/Spacioam-cuentasgt)
++// Cuentas DE EJEMPLO (solo perfil de demostración). Las reales viven en la hoja 41_CUENTAS de Grow.
+ export const CUENTAS = [
+-  { banco: "Banco Industrial", tipo: "Monetaria (Q)", numero: "123-456789-0", nombre: "Spacio AM, S.A." },
+-  { banco: "BAC", tipo: "Ahorro (Q)", numero: "987654321", nombre: "Spacio AM, S.A." }
++  { banco: "Banco Industrial", tipo: "Monetaria (Q)", numero: "0000-EJEMPLO-1", nombre: "Spacio AM, S.A." },
++  { banco: "BAC", tipo: "Ahorro (Q)", numero: "0000-EJEMPLO-2", nombre: "Spacio AM, S.A." }
+ ];
+ 
+ // Contactos de primera llamada (previos al proceso). Los llena el administrador.
+diff --git a/index.html b/index.html
+index 632b503..bc97b4d 100644
+--- a/index.html
++++ b/index.html
+@@ -6,10 +6,10 @@
+   <title>Bundled Page</title>
+   <link rel="stylesheet" href="https://hub.spacioam.com/ds/esqueleto.css">
+   <!-- aligerar:precarga -->
+-  <link rel="preload" as="fetch" crossorigin="anonymous" href="assets/app/plantilla.html?v=56f223a88f">
++  <link rel="preload" as="fetch" crossorigin="anonymous" href="assets/app/plantilla.html?v=04fc44dad6">
+   <link rel="preload" as="script" href="assets/app/8457a575-be79-45d4-bf0a-ba05b9b965d8.js?v=8fe7df7440">
+   <link rel="preload" as="script" href="assets/app/50dca1e6-e511-4604-861f-e89a66a46175.js?v=ae9b693a3f">
+-  <link rel="preload" as="script" href="assets/app/0e8de4fd-7024-4a1d-b4bb-b4dd67ff1c3a.js?v=81e9465d72">
++  <link rel="preload" as="script" href="assets/app/0e8de4fd-7024-4a1d-b4bb-b4dd67ff1c3a.js?v=b4403e0dd4">
+   <link rel="preload" as="script" href="assets/app/f40f97b2-a3ca-4974-b95b-c77984fb2f21.js?v=701a9b374e">
+   <link rel="preload" as="script" href="assets/app/4890f191-8176-433d-a029-4017a3f9c0f2.js?v=c4059473eb">
+   <link rel="preload" as="script" href="assets/app/a529a54b-40e5-4bcb-a4cc-d9925ac3fc04.js?v=6dbdca6bd9">
+@@ -425,9 +425,9 @@ document.addEventListener('DOMContentLoaded', async function() {
+ "8215de8b-60de-42bd-9223-24a2bb5e9d3b":{"mime":"image/jpeg","src":"assets/app/8215de8b-60de-42bd-9223-24a2bb5e9d3b.jpeg?v=44aaa01db6"},
+ "5fcf9929-e306-40c7-8d66-3e3fd92b5bee":{"mime":"image/png","src":"assets/app/5fcf9929-e306-40c7-8d66-3e3fd92b5bee.png?v=f0d5f93634"},
+ "8457a575-be79-45d4-bf0a-ba05b9b965d8":{"mime":"text/javascript","src":"assets/app/8457a575-be79-45d4-bf0a-ba05b9b965d8.js?v=8fe7df7440"},
+-"78980c17-9daa-487c-b4bc-611d66df2eb9":{"mime":"application/javascript","src":"assets/app/78980c17-9daa-487c-b4bc-611d66df2eb9.js?v=9e31bfb378"},
++"78980c17-9daa-487c-b4bc-611d66df2eb9":{"mime":"application/javascript","src":"assets/app/78980c17-9daa-487c-b4bc-611d66df2eb9.js?v=556521985f"},
+ "f53ec587-2907-43ec-8f13-2f13b79950e6":{"mime":"application/javascript","src":"assets/app/f53ec587-2907-43ec-8f13-2f13b79950e6.js?v=7ba74766ef"},
+-"0e8de4fd-7024-4a1d-b4bb-b4dd67ff1c3a":{"mime":"application/javascript","src":"assets/app/0e8de4fd-7024-4a1d-b4bb-b4dd67ff1c3a.js?v=81e9465d72"},
++"0e8de4fd-7024-4a1d-b4bb-b4dd67ff1c3a":{"mime":"application/javascript","src":"assets/app/0e8de4fd-7024-4a1d-b4bb-b4dd67ff1c3a.js?v=b4403e0dd4"},
+ "50dca1e6-e511-4604-861f-e89a66a46175":{"mime":"application/javascript","src":"assets/app/50dca1e6-e511-4604-861f-e89a66a46175.js?v=ae9b693a3f"},
+ "f40f97b2-a3ca-4974-b95b-c77984fb2f21":{"mime":"application/javascript","src":"assets/app/f40f97b2-a3ca-4974-b95b-c77984fb2f21.js?v=701a9b374e"},
+ "a529a54b-40e5-4bcb-a4cc-d9925ac3fc04":{"mime":"application/javascript","src":"assets/app/a529a54b-40e5-4bcb-a4cc-d9925ac3fc04.js?v=6dbdca6bd9"},
+@@ -480,7 +480,7 @@ document.addEventListener('DOMContentLoaded', async function() {
+   </script>
+ 
+   <script type="__bundler/template_src">
+-"assets/app/plantilla.html?v=56f223a88f"
++"assets/app/plantilla.html?v=04fc44dad6"
+   </script>
+ </body>
+ </html>
+\ No newline at end of file
+-- 
+2.56.1
+

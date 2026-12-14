@@ -31,7 +31,7 @@ const SONNET = 'claude-sonnet-4-6', RAPIDO = 'claude-haiku-5-5';
 /* Las que escriben o mandan algo: ninguna puede estar en el camino rápido. */
 const ESCRIBEN = ['cancelar_programados_reserva', 'crear_evento', 'mover_evento', 'cancelar_evento', 'preparar_uber', 'marcar_resuelta', 'enviar_a_huesped',
   'escribir_a_equipo', 'crear_tarea', 'cerrar_tarea', 'agendar_en_epi', 'cambiar_dato_propiedad', 'encargar_conversacion', 'cerrar_encargo', 'grow_crear_proyecto',
-  'grow_mover_etapa', 'grow_agendar_visita', 'grow_presupuesto_pdf', 'actualizar_dato', 'recordar_en_propiedad', 'olvidar_memoria', 'mensaje_personal',
+  'grow_mover_etapa', 'grow_agendar_visita', 'grow_presupuesto_pdf', 'grow_cuentas', 'actualizar_dato', 'recordar_en_propiedad', 'olvidar_memoria', 'mensaje_personal',
   'asignar_a_proyecto', 'cerrar_proyecto', 'programar_mensaje', 'cancelar_programado', 'musica', 'pedir_a_agente', 'enviar_archivo', 'unir_cambio',
   'ajustar_playbook', 'decidir_propuestas', 'responder_correo', 'enviar_correo', 'guardar_familia', 'dar_acceso_mi_ayudante', 'guardar_nota', 'vigilar',
   'dejar_de_vigilar', 'avisar_aterrizaje', 'buscar_reuniones', 'buscar_contacto', 'ver_proyecto'];

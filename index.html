@@ -262,6 +262,8 @@
      centrado en él (ESTANDARES: los botones miden al menos 44 px). Los % de top/bottom son de su alto y los de left/right de su ancho. */
   .sa-toque, .alma-volver, .alma-mas, .alma-mbar [role="tab"], .alma-tg-desk [role="tab"]{ position:relative; }
   .sa-toque::after, .alma-volver::after, .alma-mas::after, .alma-mbar [role="tab"]::after, .alma-tg-desk [role="tab"]::after{ content:""; position:absolute; top:min(0px, calc(50% - 22px)); bottom:min(0px, calc(50% - 22px)); left:min(0px, calc(50% - 22px)); right:min(0px, calc(50% - 22px)); }
+  /* «Cargar más» siempre por encima de la roca (ronda del Hub, 14-dic-2026): la roca abajo al centro empieza a ~97 px del borde; el botón deja 96 px más el aire de .alma-wrap. */
+  .alma-mas{ margin-bottom:96px !important; }
   /* iPhone SE (375 px): «Requiere atención», su número y la flecha caben sin «…» (ronda del Hub, 30-nov-2026). */
   @media (max-width:389px){ .alma-mbar [role="tab"]{ gap:3px !important; padding:0 2px !important; letter-spacing:0 !important; } }
   .alma-scroll, [data-alma-chat], [data-alma-scroll] { scrollbar-width:thin; scrollbar-color:rgba(62,63,63,.18) transparent; }
@@ -1814,7 +1816,7 @@
     </div>
         <div class="alma-qm" style="display:flex; align-items:center; gap:8px; margin-left:auto; flex-shrink:0">
         <sc-if value="{{ accHay }}" hint-placeholder-val="{{ false }}">
-        <button class="alma-acc-cab" onClick="{{ accToggle }}" aria-label="Te toca a ti · {{ accN }} acciones pendientes" title="Acciones pendientes"><span aria-hidden="true" style="width:6px; height:6px; border-radius:50%; background:#E9826A; flex-shrink:0"></span><span class="bj-toca-txt">Te toca a ti</span><b>{{ accN }}</b></button>
+        <button class="alma-acc-cab" onClick="{{ accToggle }}" aria-label="{{ accAria }}" title="Acciones pendientes"><span aria-hidden="true" style="width:6px; height:6px; border-radius:50%; background:#E9826A; flex-shrink:0"></span><span class="bj-toca-txt">Te toca a ti</span><b>{{ accN }}</b></button>
         </sc-if>
         <a class="bj-unif" href="alma/bandeja.html" title="Todas las redes, una persona por fila">Bandeja unificada</a>
         <div class="alma-q" data-on="{{ convQOn }}">
@@ -1824,7 +1826,7 @@
             <sc-if value="{{ convHayBusca }}" hint-placeholder-val="{{ false }}"><button onClick="{{ limpiarConvBusca }}" aria-label="Limpiar búsqueda" style="flex-shrink:0; width:28px; height:28px; border:none; border-radius:50%; background:#F5F3F0; cursor:pointer; display:grid; place-items:center; padding:0; margin-right:8px"><x-import component-from-global-scope="SpacioAMDesignSystem_2c08fe.Icon" name="x" size="14" color="#6F6867" hint-size="14px,14px"></x-import></button></sc-if>
           </label>
         </div>
-        <button class="alma-mej" onClick="{{ mejToggleAbierto }}" aria-label="Mejoras · {{ autoPendientes }} pendientes" title="Mejoras" style="position:relative; width:48px; height:48px; flex-shrink:0; display:grid; place-items:center; padding:0; border-radius:50%; border:1px solid #D8D4CE; background:#FFFFFF; cursor:pointer; color:#3E3F3F; box-shadow:0 1px 2px rgba(62,63,63,.04); transition:border-color .18s cubic-bezier(.22,.61,.36,1), box-shadow .18s cubic-bezier(.22,.61,.36,1), transform .1s; -webkit-tap-highlight-color:transparent" style-hover="border-color:#3E3F3F; box-shadow:0 4px 16px rgba(62,63,63,.05)" style-active="transform:scale(.96)">
+        <button class="alma-mej" onClick="{{ mejToggleAbierto }}" aria-label="{{ mejAria }}" title="Mejoras" style="position:relative; width:48px; height:48px; flex-shrink:0; display:grid; place-items:center; padding:0; border-radius:50%; border:1px solid #D8D4CE; background:#FFFFFF; cursor:pointer; color:#3E3F3F; box-shadow:0 1px 2px rgba(62,63,63,.04); transition:border-color .18s cubic-bezier(.22,.61,.36,1), box-shadow .18s cubic-bezier(.22,.61,.36,1), transform .1s; -webkit-tap-highlight-color:transparent" style-hover="border-color:#3E3F3F; box-shadow:0 4px 16px rgba(62,63,63,.05)" style-active="transform:scale(.96)">
           <x-import component-from-global-scope="SpacioAMDesignSystem_2c08fe.Sparkle" size="18" hint-size="18px,18px"></x-import>
           <sc-if value="{{ autoHayPendientes }}" hint-placeholder-val="{{ false }}"><span aria-hidden="true" style="position:absolute; top:-7px; right:-7px; min-width:22px; height:22px; padding:0 6px; box-sizing:border-box; border-radius:999px; background:#3E3F3F; color:#FAFAFA; font-size:11px; font-weight:600; letter-spacing:.01em; display:grid; place-items:center; font-variant-numeric:tabular-nums; line-height:1; box-shadow:0 0 0 2px #FAFAFA; pointer-events:none">{{ autoPendientes }}</span></sc-if>
         </button>
@@ -9645,7 +9647,7 @@ class Component extends DCLogic {
           autoEditCancelar: function () { self.setState({ autoEditK: null }); }
         };
       })(),
-      autoItems: autoItems, autoVacio: !!st.alma && !autoItems.length, autoPendientes: String(autoItems.length),
+      autoItems: autoItems, autoVacio: !!st.alma && !autoItems.length, autoPendientes: String(autoItems.length), mejAria: "Mejoras · " + autoItems.length + (autoItems.length === 1 ? " pendiente" : " pendientes"),
       autoHayPendientes: autoItems.length > 0, autoPillBd: autoItems.length ? "#E9826A" : "#D8D4CE", autoPillFg: autoItems.length ? "#B54D36" : "#938B8A", autoPillBg: autoItems.length ? "rgba(233,130,106,.12)" : "transparent",
       escLista: escBase.map(function (p, i) {
         var act = !/^(false|no|0)$/i.test(p.activo), ds = diasDe(p), conf = st.escConfirm === i, cruza = hm(p.hasta) != null && hm(p.desde) != null && hm(p.hasta) < hm(p.desde);
@@ -9840,7 +9842,7 @@ class Component extends DCLogic {
       convEsPrimera: convIdx <= 0, convEsUltima: convIdx >= grupos.length - 1, convOpAnt: convIdx <= 0 ? ".35" : "1", convOpSig: convIdx >= convItems.length - 1 ? ".35" : "1",
       convAnterior: function () { self.convIr(-1, grupos.length); }, convSiguiente: function () { self.convIr(1, grupos.length); },
 
-      accHay: ((st.accSrv || {}).lista || []).length > 0, accN: ((st.accSrv || {}).lista || []).length, accAbierto: !!st.accAbierto && ((st.accSrv || {}).lista || []).length > 0,
+      accHay: ((st.accSrv || {}).lista || []).length > 0, accN: ((st.accSrv || {}).lista || []).length, accAria: (function (n) { return "Te toca a ti · " + n + (n === 1 ? " acción pendiente" : " acciones pendientes"); })(((st.accSrv || {}).lista || []).length), accAbierto: !!st.accAbierto && ((st.accSrv || {}).lista || []).length > 0,
       accToggle: function () { var ab = !st.accAbierto, l = (st.accSrv || {}).lista || []; self.setState({ accAbierto: ab, accExp: ab && l.length === 1 ? l[0].id : null }); if (ab) self.accionesCargar(); },   /* una sola: ya abierta, con sus botones */
       accLista: ((st.accSrv || {}).lista || []).map(function (a) { var ab = st.accExp === a.id; return { titulo: a.titulo, instruccion: a.instruccion || "Sin instrucciones.", enlace: a.enlace, hayEnlace: !!a.enlace, abierta: ab, flecha: ab ? "▲" : "▼", alternar: function () { self.setState({ accExp: ab ? null : a.id }); }, hecha: function (e) { if (window.SAMov) SAMov.pop(e && e.currentTarget); self.quitarFila(e, function (fin) { self.accionHecha(a.id, fin); }, 8); } }; }),
       mejAbierto: st.mejAbierto, mejToggleAbierto: function () { var ab = !st.mejAbierto; self.setState({ mejAbierto: ab, ctrlAbierto: false, mejConf: null }); if (ab) self.mejHistCargar(); },

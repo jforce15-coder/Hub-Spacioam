@@ -4470,7 +4470,8 @@ window.SAPulso = {
   function mostrarEntrar() {
     document.body.classList.add("entrando");
     setTimeout(function () { $("entrar").classList.remove("fuera"); }, 700);
-    if (NATIVA) nativa({ accion: "estado" });
+    /* entrar: true = la pantalla de entrar: con la Llave del anillo (app, LlaveAnillo.swift) y el anillo cerca, entra sola una vez por apertura */
+    if (NATIVA) nativa({ accion: "estado", entrar: true });
   }
   /* Respuestas de la app: si hay Face ID guardado, el resultado de Google y la llave que soltó Face ID. */
   window.AlmaLogin = {

@@ -89,6 +89,33 @@
     return out;
   };
 
+  /* LA ENTRADA DE LA ISLA (Juan, 14-dic-2026: el mismo espacio será el del modo En vivo del Estudio de música y el de los
+     avisos en general; Los 4 son el primer usuario, no el único). Cualquier parte de la app le manda un aviso con
+     AlmaIsla.avisar(aviso) o deja un estado fijo con AlmaIsla.estado(aviso); avisoDe lo deja en su forma única:
+       { id, quien, texto, etiqueta, color, icono, adjunto, botones, fijo, tarjeta }
+     · quien, texto y etiqueta: UNA línea (los saltos se juntan y se cortan a su tope): la regla del alto no cambia.
+     · color: «#rgb» o «#rrggbb» (el punto y la etiqueta); icono: «punto» (de fábrica) o «vivo» (un punto que late).
+     · adjunto: imagen o archivo (adjuntoDe): lo único que hace alto el aviso.
+     · botones: hasta 2, { texto, valor, principal } («Aceptar» / «No»); van en la tarjeta que baja al tocar.
+     · fijo: se queda hasta que se contesta o se quita (AlmaIsla.quitar(id)); sin fijo se recoge solo.
+     · tarjeta: { titulo, texto } lo que dice la tarjeta al tocar (si no, quien y texto).
+     Devuelve null si no trae ni quien ni texto. */
+  R.MAX = { quien: 24, texto: 90, etiqueta: 22, boton: 18, tarjeta: 240 };
+  function linea(x, n) { return String(x == null ? "" : x).replace(/\s+/g, " ").trim().slice(0, n); }
+  R.avisoDe = function (x) {
+    if (!x || typeof x !== "object") return null;
+    var quien = linea(x.quien, R.MAX.quien), texto = linea(x.texto, R.MAX.texto);
+    if (!quien && !texto) return null;
+    var color = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(x.color || "")) ? String(x.color) : "";
+    var botones = (Array.isArray(x.botones) ? x.botones : []).map(function (b) {
+      b = b || {}; var t = linea(b.texto, R.MAX.boton);
+      return t ? { texto: t, valor: linea(b.valor == null ? t : b.valor, 40), principal: !!b.principal } : null;
+    }).filter(Boolean).slice(0, 2);
+    var tj = x.tarjeta && typeof x.tarjeta === "object" ? { titulo: linea(x.tarjeta.titulo, R.MAX.texto), texto: linea(x.tarjeta.texto, R.MAX.tarjeta) } : null;
+    return { id: linea(x.id, 60), quien: quien, texto: texto, etiqueta: linea(x.etiqueta, R.MAX.etiqueta), color: color,
+      icono: x.icono === "vivo" ? "vivo" : "punto", adjunto: R.adjuntoDe(x.adjunto), botones: botones, fijo: !!x.fijo, tarjeta: tj };
+  };
+
   function pideDe(a) { return !!a && (a.estado === "durmiendo" || a.estado === "trabado") && R.JUAN.indexOf(a.espera) >= 0; }
   R.pide = pideDe;
 

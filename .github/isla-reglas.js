@@ -13,6 +13,10 @@
    4. Los avisos (avisosDe): lo que espera a Juan sale aunque la página recién abra y no se repite; terminó, se trabó y un
       paso nuevo salen solo al cambiar; apagados, nada.
    5. El inicio carga las reglas antes que la isla y barraPintar le pasa la píldora a AlmaIsla.pintar.
+   6. La entrada de todos (Juan, 14-dic-2026: la isla será también la del En vivo del Estudio de música y la de los avisos
+      en general): AlmaIslaReglas.avisoDe deja cualquier aviso en una línea (sin saltos, con tope), con hasta 2 botones,
+      un color seguro y el adjunto válido; la misma regla del alto vale para él (botones, fijo o estado no lo hacen alto);
+      js/alma-isla.js expone avisar, estado y quitar, y la respuesta va a responder(valor) y al evento «alma-isla-respuesta».
    Uso: node .github/isla-reglas.js */
 const fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..');
@@ -94,6 +98,23 @@ const iReg = INI.indexOf('<script src="../js/alma-isla-reglas.js?v='), iIsla = I
 ok(iCol > 0 && iReg > iCol && iIsla > iReg, '5 · el inicio carga los colores, las reglas y después la isla');
 ok(/AlmaIsla\.pintar\(v, \{ chispa: chispa, sesiones: abrirSesiones, cargar: cargar \}\)/.test(INI) && /AlmaIsla\.pintar\(null\)/.test(INI), '5 · barraPintar le pasa la píldora (y null sin el principal) a AlmaIsla.pintar');
 ok(/if \(enIsla\) h\.classList\.remove\("c4-puntos", "c4-trabaja"\)/.test(INI), '5 · con la isla, la barra de la app deja de pintar los puntitos (los 4 viven arriba)');
+
+/* 6 · la entrada de todos */
+const vivo = REG.avisoDe({ quien: 'En\nvivo', texto: '3 escuchan\n\ny algo más', color: 'red;background:url(x)', icono: 'vivo', botones: [{ texto: 'Aceptar', valor: 'si', principal: true }, { texto: 'No' }, { texto: 'Otro' }], adjunto: { tipo: 'imagen', url: 'javascript:alert(1)' } });
+ok(vivo && vivo.quien === 'En vivo' && vivo.texto === '3 escuchan y algo más' && !/\n/.test(JSON.stringify(vivo)), '6 · avisoDe: quien y texto en UNA línea (los saltos se juntan)');
+ok(vivo.botones.length === 2 && vivo.botones[0].valor === 'si' && vivo.botones[0].principal && vivo.botones[1].valor === 'No', '6 · avisoDe: hasta 2 botones, con su valor (o su texto) y cuál es el principal');
+ok(vivo.color === '' && REG.avisoDe({ texto: 'x', color: '#FF453A' }).color === '#FF453A' && vivo.adjunto === null && vivo.icono === 'vivo', '6 · avisoDe: solo colores #rgb o #rrggbb y adjuntos válidos');
+ok(REG.avisoDe({}) === null && REG.avisoDe({ quien: '  ', texto: '\n' }) === null && REG.avisoDe('hola') === null, '6 · avisoDe: sin quien ni texto, nada');
+ok(REG.avisoDe({ texto: 'y'.repeat(500) }).texto.length === REG.MAX.texto, '6 · avisoDe: el texto se corta a su tope');
+let altosOtro = 0;
+[tel, pro, padV, padH].forEach((ap) => [{}, { fijo: true }, { botones: [{ texto: 'Aceptar' }, { texto: 'No' }] }, { tarjeta: { titulo: 't', texto: 'z'.repeat(400) } }, { icono: 'vivo', color: '#f00' }].forEach((o) => {
+  const a = REG.avisoDe(Object.assign({ quien: 'Recepción', texto: 'quiere unirse · Piano '.repeat(9) }, o));
+  if (REG.forma(a, ap, { izq: 999, der: 999, linea: 999 }).h !== ap.isla.h) altosOtro++;
+}));
+const conImg = REG.avisoDe({ quien: 'Estudio', texto: 'portada', adjunto: IMG });
+ok(altosOtro === 0 && REG.forma(conImg, tel, medidas[0]).h === tel.isla.h + REG.ALTO_ADJUNTO.iphone, '6 · la misma regla del alto para todos: botones, fijo, estado o tarjeta larga no lo hacen alto (' + altosOtro + '); con imagen, sí');
+ok(/avisar: function \(x\)/.test(ISLA) && /estado: function \(x\)/.test(ISLA) && /quitar: quitar/.test(ISLA) && /var a = REG\.avisoDe\(x\)/.test(ISLA), '6 · js/alma-isla.js expone AlmaIsla.avisar, estado y quitar, y todo aviso de fuera pasa por REG.avisoDe');
+ok(/"alma-isla-respuesta"/.test(ISLA) && /a\.responder\(b\.valor\)/.test(ISLA), '6 · la respuesta de un botón va a responder(valor) y al evento «alma-isla-respuesta»');
 
 if (fallo) process.exit(1);
 console.log('Los 4 en la isla: todo bien');

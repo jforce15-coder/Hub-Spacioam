@@ -463,6 +463,10 @@ jobs:
         # 7-dic-2026 (#1440): el equipo de ahorro de Claude no podía leer IA_USO desde la nube para medir la línea base.
         run: node .github/ahorro-uso.js apps-script
 
+      - name: Ahorro · el redactor de huéspedes lee la base general de la caché (dobles)
+        # 14-dic-2026 (#1702): la base de conocimiento general se pagaba completa en cada respuesta, sin caché.
+        run: node .github/ahorro-redactor.js apps-script
+
       - name: Reporte de llamadas mide el silencio real, los cortes reabiertos y la espera por herramienta; WhatsApp del administrador sin el retraso del disparador (dobles)
         # 7-dic-2026 (#1428): el reporte contaba la Música de espera como silencio y el disparador .after() sumaba hasta 1 min.
         run: node .github/reporte-llamadas.js apps-script

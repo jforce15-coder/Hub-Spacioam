@@ -111,6 +111,11 @@ const det2 = R('pruebaDetalle_(A_, B_)');
 ok(det2.ok && det2.prueba.banco === SUELTO && !det2.prueba.proyecto_id, '4 · un prototipo suelto se abre con su página (sin elegir ni anotar: no tiene proyecto)');
 ctx.B_ = { id: 'pr:' + r3.id };
 ok(!R('pruebaDetalle_(A_, B_)').ok, '4 · una prueba que no es de Juan no se abre');
+const rD = U({ nombre: 'Decisión que espera', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'espera a Juan', espera: '¿Color A o B?' });
+ctx.B_ = { id: rD.id };
+const detD = R('pruebaDetalle_(A_, B_)');
+ok(rD.ok && !detD.ok && detD.sin_guion === true && detD.proyecto_id === rD.id, '4 · un proyecto sin guion (una decisión) no es «Ya no encuentro esa prueba»: el Hub dice sin_guion y su id');
+ok(/r\.sin_guion[\s\S]{0,120}location\.replace\("proyectos\.html#" \+ encodeURIComponent\(r\.proyecto_id\)\)/.test(fs.readFileSync(path.join(RAIZ, 'alma/prueba.html'), 'utf8')), '4 · alma/prueba.html lleva un proyecto sin guion directo al Centro de mando (proyectos.html#<id>)');
 
 /* 5 · la pantalla */
 const NAV = fs.readFileSync(path.join(RAIZ, 'js/sa-nav.js'), 'utf8'), INI = fs.readFileSync(path.join(RAIZ, 'alma/inicio.html'), 'utf8');

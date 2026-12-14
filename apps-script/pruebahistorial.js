@@ -59,7 +59,11 @@ function phEleccion_(m, g) {
 /* ¿El microproyecto es una prueba de este administrador? (la misma regla que pruebaTarjetas_) */
 function phDeJuan_(m, email) {
   if (!m || !m.guion || !(m.guion.pasos || []).length) return false;
-  if (PH_ROBOT_.test(String(m.area || ''))) return false;
+  return phLoVe_(m, email);
+}
+/* ¿Este administrador ve el proyecto? (la regla de phDeJuan_ sin pedir guion: también un proyecto «espera a Juan») */
+function phLoVe_(m, email) {
+  if (!m || PH_ROBOT_.test(String(m.area || ''))) return false;
   return !(m.origen !== REG_ORIGEN_SESION_ && email && String(m.quien).toLowerCase() !== email);
 }
 /* Una fila del historial a partir de un proyecto con guion. */
@@ -208,7 +212,11 @@ function pruebaDetalle_(adm, b) {
   }
   var todas = microFilasTodas_(), porId = {}; todas.forEach(function (x) { porId[x.id] = x; });
   var m = porId[id.replace(/^pr:/, '')];
-  if (!m || !phDeJuan_(m, String(adm.email || '').toLowerCase())) return { ok: false, error: 'Ya no encuentro esa prueba.' };
+  var em = String(adm.email || '').toLowerCase();
+  /* Un proyecto sin guion (una decisión que espera a Juan) no es una prueba: su enlace ?prueba=<id> lleva al proyecto en el
+     Centro de mando (alma/proyectos.html#<id>), nunca a «Ya no encuentro esa prueba». */
+  if (m && !phDeJuan_(m, em) && phLoVe_(m, em)) return { ok: false, sin_guion: true, proyecto_id: m.id, error: 'Ese proyecto no tiene prueba: está en el Centro de mando.' };
+  if (!m || !phDeJuan_(m, em)) return { ok: false, error: 'Ya no encuentro esa prueba.' };
   var g = phGuion_(m) || {}, h = phDeProyecto_(m, porId);
   return { ok: true, prueba: { id: h.id, proyecto_id: m.id, nombre: m.nombre, tipo: h.tipo, estado: h.estado, linea: h.linea, banco: g.banco || '', en_app: !!g.en_app, opciones: g.opciones || [],
     muestra: g.muestra || null,   // la Muestra (foto o video) arriba de los pasos; sin ella, nada

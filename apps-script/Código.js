@@ -130,6 +130,7 @@ function doPost(e) {
     if (body.salud) return json_(saludAlma_());   // vigía (sin llave: solo dice si ALMA está viva)
     if (body.action === 'paraAlmaAviso' && !body.hub) { cupoCanal_('Chat de Alma'); cupoFuncion_('paraAlmaAviso_'); return json_(paraAlmaAviso_(body)); }   // GitHub avisa de un issue «para-alma» (llave propia, paraalma.js, #526 T5)
     if (body.publicarAviso && !body.hub) { cupoCanal_('Otros'); cupoFuncion_('pubSoloAviso_'); return json_(pubSoloAviso_()); }   // unir = publicar: el «Publicar Apps Script» de una app avisa que cambió main (sin llave: solo hace mirar GitHub, publicarsolo.js)
+    if (body.pagar && !body.hub) { cupoCanal_('Otros'); cupoFuncion_('pagarApi_'); return json_(pagarApi_(body)); }   // Pagar a Spacio AM: la página pública hub.spacioam.com/pagar/ (sin llave ni sesión; pagar.js)
     if (body.action === 'enlace' && !body.hub) { cupoCanal_('Otros'); return json_(enlacePublico_(body.codigo)); }   // enlace corto (pública: solo devuelve el enlace largo; la usa 404.html, enlaces.js)
     if (body.usoIA) return ok_(usoExterno_(body));                // consumo de IA que reportan EPI, Hola y las demás apps
     if (body.gspPase) return json_(familiaPase_(body));          // The Gentle Stoic Parent: usuario unificado → firma del Hub (familia.js)
@@ -6260,6 +6261,7 @@ function dsBotApi_(body) {
       case 'recepcion_estado': return json_(recepcionEstado_());
       case 'recepcion_numero': return json_(recepcionNumeroCambiar_(body));   // WhatsApp nuevo de una recepción en Hola (recepcionnumero.js)
       case 'anillo': return json_(anilloLeer_(body.n));
+      case 'pago_enlace': return json_(pagoEnlaceCrear_({ concepto: body.concepto, monto: body.monto, moneda: body.moneda }));   // Enlace de pago de Pagar a Spacio AM (pagar.js)
       case 'joule_registro_ver': return json_(jouleRegistroVer_(body));   // { ultimos: n } → los últimos registros del Joule que mandó la app (joule.js), privados
       case 'foto_estado': return json_(fotoEstado_());
       case 'foto_config': return json_(fotoConfig_(body));

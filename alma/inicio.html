@@ -2346,7 +2346,7 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-gestos.js?v=2026-12-12-gestos"></script>
 <script src="../js/sa-pregunta.js?v=2026-12-08-pregunta"></script>
 <script src="../js/alma-piensa.js?v=2026-12-08-piensa-v3-nube-v3-narrar-roca-libre"></script>
-<script src="../js/alma-cuatro-colores.js?v=2026-12-12-una-fuente"></script>
+<script src="../js/alma-cuatro-colores.js?v=2026-12-14-chispa"></script>
 <script src="../js/alma-isla-reglas.js?v=2026-12-14-entrada"></script>
 <script src="../js/alma-isla.js?v=2026-12-14-entrada"></script>
 <!-- La esfera de encargo y la mesa de trabajo (specs/2026-12-13-esfera-pestana): nace de Alma con el gesto de sa-nav (alDeslizar) -->
@@ -5353,14 +5353,7 @@ window.SAPulso = {
   var BAR = { el: null, br: null };
   function ritmo() { try { var k = window.SANav && SANav.rocaMs ? SANav.rocaMs(1000) / 1000 : 0; return k > 0.2 && k < 6 ? k : 1 / 0.6; } catch (e) { return 1 / 0.6; } }   /* el ritmo de Alma (rocaRitmo, base 0,6) */
   /* la chispa del sol de Alma (astroSvg): la estrella de 4 puntas casi punto, sobre el resplandor de su color */
-  function chispa(rol) {
-    var c = COL[rol], S = 4.4, pts = [], id = "c4g-" + rol;
-    for (var i = 0; i < 8; i++) { var an = i * Math.PI / 4, r = i % 2 ? 0.2 : 1; pts.push((r * Math.sin(an)).toFixed(3) + "," + (-r * Math.cos(an)).toFixed(3)); }
-    var luz = function (o, col, k) { return '<stop offset="' + o + '" stop-color="' + col + '" stop-opacity="' + (0.95 * k).toFixed(3) + '"/>'; };
-    return '<svg viewBox="' + (-S) + " " + (-S) + " " + 2 * S + " " + 2 * S + '" aria-hidden="true"><defs><radialGradient id="' + id + '">' + luz(0, c[0], 1) + luz(0.14, c[1], 0.92) + luz(0.34, c[1], 0.55) + luz(0.66, c[2], 0.18) + luz(1, c[2], 0) +
-      '</radialGradient></defs><circle r="' + S + '" fill="url(#' + id + ')"/>' + (rol === "revisor" ? '<circle r="1.25" fill="#2A2652" fill-opacity=".18"/>' : "") +
-      '<circle r=".62" fill="' + c[1] + '"/><polygon points="' + pts.join(" ") + '" fill="#FFFFFF"/></svg>';
-  }
+  function chispa(rol) { return window.AlmaCuatroColores.chispa(rol, "c4g-"); }   /* una sola fuente: js/alma-cuatro-colores.js */
   function barraArmar() {
     var th = $("tb-hora"); if (!th || !th.querySelector(".th-caja")) return null;   // la Tarjeta de la hora se arma después (alma-tablero.js): el observador vuelve
     if (BAR.el && BAR.el.parentNode === th) return BAR.el;

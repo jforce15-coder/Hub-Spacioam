@@ -22,6 +22,7 @@ const fs = require('fs'), path = require('path');
 
 /* Las únicas pantallas sin la roca de sa-nav, con su razón. Agregar una aquí es una decisión de Juan. */
 const EXCEPCIONES = {
+  'pagar/index.html': 'Pagar a Spacio AM (14-dic-2026): la abren socios y clientes sin sesión con un Enlace de pago; sin menú del Hub ni roca, para que nadie de fuera entre al Hub. Los 4 están en su isla liviana (AlmaIslaReglas.forma).',
   'sala/index.html': 'Sala de Alma (videollamada, 14-dic-2026): la abren invitados externos sin sesión con un enlace; sin menú del Hub ni roca, para que nadie de fuera entre al Hub. Alma está en el panel «Alma toma notas» del anfitrión.',
   'alma/google.html': 'Puente de «Continuar con Google»: en el mismo instante manda a Google o de vuelta a la app (alma://), dentro de la hoja segura de Safari que abre la app; no se queda en pantalla ni hay sesión todavía.',
   'alma/kindle-bienvenida.html': 'Configuración en el celular de un Kindle de familia (#1170 T4): es para alguien que no es del equipo y Juan decidió que va sin menú del Hub ni entrar al Hub; el botón roca de sa-nav trae el menú (.github/kindle-pantalla.js, paso 13, lo prohíbe). Cómo queda la ley aquí lo decide Juan.',

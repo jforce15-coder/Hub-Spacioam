@@ -19,7 +19,19 @@
     roles: ROLES, arcoiris: ARCOIRIS,
     /* el color de punto de un rol o de su color («naranja», «cuatro-naranja», «coordinador») */
     punto: function (x) { x = String(x || '').replace(/^cuatro-/, ''); var r = ROLES[x] || ROLES[COLOR[x]]; return r ? r[3] : ''; },
-    aro: function () { return 'conic-gradient(from 0deg, ' + ARCOIRIS.concat(ARCOIRIS[0]).join(', ') + ')'; }
+    aro: function () { return 'conic-gradient(from 0deg, ' + ARCOIRIS.concat(ARCOIRIS[0]).join(', ') + ')'; },
+    /* El dibujo de cada uno: la chispa del sol de Alma (astroSvg), la estrella de 4 puntas casi punto sobre el resplandor de
+       su color. Una sola fuente (14-dic-2026): la barra de arriba del inicio (y por ella la isla, js/alma-isla.js) y la isla
+       liviana de Pagar a Spacio AM (pagar/index.html). id: el prefijo del degradado («c4g-» en la barra). */
+    chispa: function (rol, id) {
+      var c = ROLES[rol] || ROLES.coordinador, S = 4.4, pts = [];
+      id = String(id || 'c4g-') + rol;
+      for (var i = 0; i < 8; i++) { var an = i * Math.PI / 4, r = i % 2 ? 0.2 : 1; pts.push((r * Math.sin(an)).toFixed(3) + ',' + (-r * Math.cos(an)).toFixed(3)); }
+      var luz = function (o, col, k) { return '<stop offset="' + o + '" stop-color="' + col + '" stop-opacity="' + (0.95 * k).toFixed(3) + '"/>'; };
+      return '<svg viewBox="' + (-S) + ' ' + (-S) + ' ' + 2 * S + ' ' + 2 * S + '" aria-hidden="true"><defs><radialGradient id="' + id + '">' + luz(0, c[0], 1) + luz(0.14, c[1], 0.92) + luz(0.34, c[1], 0.55) + luz(0.66, c[2], 0.18) + luz(1, c[2], 0) +
+        '</radialGradient></defs><circle r="' + S + '" fill="url(#' + id + ')"/>' + (rol === 'revisor' ? '<circle r="1.25" fill="#2A2652" fill-opacity=".18"/>' : '') +
+        '<circle r=".62" fill="' + c[1] + '"/><polygon points="' + pts.join(' ') + '" fill="#FFFFFF"/></svg>';
+    }
   };
   try {
     var s = w.document.documentElement.style;

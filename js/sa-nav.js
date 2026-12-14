@@ -309,6 +309,8 @@
     /* La llamada sobre el atardecer de la app de Alma (LlamadaVista.swift), no sobre una sombra gris: la página se ve apenas detrás. */
     ".san-scope .san-ov-bg{position:absolute;inset:0;opacity:0;transition:opacity .7s cubic-bezier(.45,0,.55,1);background:linear-gradient(180deg,rgba(92,107,135,.95) 0%,rgba(158,145,158,.94) 32%,rgba(242,179,148,.94) 62%,rgba(250,166,128,.95) 100%)}",
     ".san-scope .san-ov.on .san-ov-bg{opacity:1}.san-scope .san-ov.min .san-ov-bg{opacity:.22}",
+    /* Alma vive en la isla de la app (Decisión 059, SANav.enIsla): el botón roca no se ve ni recibe el dedo */
+    "#sa-nav-root.san-isla-app .san-core{visibility:hidden!important;pointer-events:none!important}",
     /* escena (inicio de la app de Alma): solo la piedra con sus botones sobre el fondo de la página */
     ".san-scope.san-escena>:not(.san-ov):not(.san-ph):not(.san-rueda):not(.san-velo){display:none!important}",   // la rueda (T6) también se ve sobre la piedra del inicio
     /* el velo de la escena (la sombra suave alrededor de la piedra) va afuera de la escena, en su propia capa (CAPA.base + 8):
@@ -3275,6 +3277,7 @@
     });
   }
   function onResize() { if (!root) return; medir(); if (RD.on && RD.tam !== VW() + "x" + VH()) ruedaCierra();   // la rueda: solo si cambió el tamaño de verdad (girar), no por las medidas de rutina
+    if (AL.min) islaAlma();   // girar el aparato puede traer o quitar la isla (Decisión 059 (docs/decisiones/059-alma-vive-en-la-isla.md))
     if (TP.pt && TP.a && TP.hueco) { var qh = TP.a === "hueco" ? huecoPt(TP.hueco, TP.el) : anchorPt(TP.a, true); TP.pt = { x: qh.x, y: qh.y, s: TP.pt.s }; }   // en el hueco de una hoja: su lugar, medido otra vez, al mismo tamaño
     else if (TP.pt && TP.a) { var qa = anchorPt(TP.a, true); TP.pt = { x: qa.x, y: qa.y, s: RT.boton * K() }; }   // con una hoja encima: su esquina, medida otra vez
     if (AL.vis && (AL.on || AL.esc) && !stoneDrag && TP.pt) piedraDosTiempos(stoneTarget());   // en dos tiempos, sin cortar el que ya va
@@ -5643,7 +5646,7 @@
   }
   function faceD() { return RT.boton * zoom.x; }
   /* Dónde se pinta la piedra: su resorte, encajado en el área segura (rocaEncaje); con el dedo encima, donde está el dedo. */
-  function stonePt() { return stoneDrag ? { x: aX.x, y: aY.x } : rocaEncaje(aX.x, aY.x + V.flote, Math.max(0, aS.x) / 2, areaSegura()); }   // V.flote: flota en la conversación
+  function stonePt() { return stoneDrag || AL.aIsla ? { x: aX.x, y: aY.x } : rocaEncaje(aX.x, aY.x + V.flote, Math.max(0, aS.x) / 2, areaSegura()); }   // V.flote: flota en la conversación; AL.aIsla: va o sale de su lugar en la isla (Decisión 059), arriba del área segura
   function stoneRender() {
     caraPinta(); subLugar();   // la cara de la roca (ROCA.cara): las letras del logo y el saludo
     var dx = aDX.x, dy = aDY.x, dd = Math.hypot(dx, dy), ang = Math.atan2(dy, dx), st2 = Math.min(.05, dd / 1100);
@@ -7234,7 +7237,9 @@
   function mcapLugar() {
     var m = E.mcap; if (!m) return;
     /* Donde está el botón: su lugar de las 8 (anchorPt) y su tamaño (ROCA.tamanos.boton), aunque la página lo esconda. */
-    var c = anchorPt(st.anchor, true), r = RT.boton * K() / 2, H = VH(), h = m.offsetHeight || 60, arriba = c.y > H / 2;
+    var c = anchorPt(st.anchor, true), r = RT.boton * K() / 2, H = VH(), h = m.offsetHeight || 60, il = AL.enIsla ? islaLugar() : null;
+    if (il) { c = { x: il.x, y: il.y }; r = il.d / 2 + 6; }   // Alma en la isla (Decisión 059): la nota va debajo de la isla, sin agrandarla
+    var arriba = c.y > H / 2;
     var y = arriba ? c.y - r - MCAP_HUECO - h : c.y + r + MCAP_HUECO;
     m.style.top = Math.round(clamp(y, 16, Math.max(16, H - 16 - h))) + "px";
   }
@@ -7277,16 +7282,19 @@
   function almaOpen() {
     if (AL.on) return;
     if (almaInstruccion()) return;
-    almaBuild(); var resume = AL.min; viajeReset();
+    almaBuild(); var resume = AL.min, deIsla = AL.enIsla ? islaLugar() : null; viajeReset();
     AL.on = true; AL.min = false; AL.chat = false; AL.mudo = false; clearTimeout(RING.pausaT); RING.pausaT = null; E.ov.classList.remove("chat"); setS(1); E.core.classList.remove("alma-live"); mcapPinta();
     pullClear(); E.body.style.scale = ""; pullS.x = pullS.t = 0;
     var r = E.face.getBoundingClientRect();
+    if (deIsla) r = { left: deIsla.x - deIsla.d / 2, top: deIsla.y - deIsla.d / 2, width: deIsla.d, height: deIsla.d };   // Decisión 059: sale de su lugar en la isla
+    AL.aIsla = !!deIsla; islaAlma();
     aX.x = aX.t = r.left + r.width / 2; aY.x = aY.t = r.top + r.height / 2; aS.x = aS.t = r.width; aSq.x = aSq.t = 0; aDX.x = aDX.t = aDY.x = aDY.t = 0;
     /* el mismo objeto: el botón se oculta en el mismo cuadro en que la piedra toma su lugar */
     aL.x = aL.t = litFace(); aH.x = aH.t = 1; showStone(true); stoneRender(); hideCore(true);
     E.ov.classList.add("on"); var t = stoneTarget();
     aX.to(t.x, RS.abrir[0], RS.abrir[1]); aY.to(t.y, RS.abrir[0], RS.abrir[1]); aS.to(t.s, RS.abrir[0], RS.abrir[2]);
     aL.to(.5, .74, .32, 1.2); aH.to(.85, .74, .32, 1.4);
+    if (deIsla) alReposo([aX, aY, aS], function () { AL.aIsla = false; });   // ya en el área segura: vuelve el encaje de siempre
     E.scrim.style.opacity = "0"; clearTimeout(idleT);
     if (resume) { status("Te escucho"); return; }
     status("Conectando…"); capQuitar(); E.cap.textContent = ""; chatVaciar();
@@ -7332,7 +7340,7 @@
     AL.min = true; AL.on = false; AL.chat = false; capQuitar(); E.cap.textContent = ""; chatVaciar();
     E.core.classList.add("alma-live"); almaLoopOn(); surge();
     if (navigator.vibrate) try { navigator.vibrate([6, 30, 6]); } catch (x) {}
-    phMini("Conectando con Alma…");
+    phMini("Conectando con Alma…"); islaAlma();   // con isla, Alma minimizada vive en ella (Decisión 059)
     dockTipPos();   // el hint «Mejorar» se esconde en cuanto empieza la llamada
     almaSesion();
   }
@@ -7342,8 +7350,10 @@
     clearTimeout(RING.pausaT); RING.pausaT = null;
     AL.finT = Date.now();   // al colgar (ROCA.viajes.colgar): la roca no salta y un toque enseguida no abre nada
     V.dicho = false;   // «esto es urgente»: al colgar ya se atendió (vuelve el ritmo de siempre)
+    var deIsla = AL.enIsla && AL.min ? islaLugar() : null;   // colgó con Alma en la isla (Decisión 059): la roca sale de ahí
+    if (deIsla) { aX.x = aX.t = deIsla.x; aY.x = aY.t = deIsla.y; aS.x = aS.t = deIsla.d; AL.aIsla = true; alReposo([aX, aY, aS], function () { AL.aIsla = false; }, 2500); }
     if (AL.esc && E.ov) {
-      var se = AL.ses, deMin = AL.min; AL.on = false; AL.min = false; AL.ses = null; AL.sesTok = 0; AL.breath = 0; AL.cola = null; jReset();
+      var se = AL.ses, deMin = AL.min; AL.on = false; AL.min = false; AL.ses = null; AL.sesTok = 0; AL.breath = 0; AL.cola = null; jReset(); islaAlma();
       if (se && !remote) { try { se.end(); } catch (x) {} }
       if (AL.chat) almaChat(false);
       /* Colgó con Alma minimizada (en el botón): la roca deja el botón y vuelve a su reposo del inicio (quieta y libre). Antes
@@ -7351,7 +7361,7 @@
       if (deMin) { E.core.classList.remove("alma-live"); E.core.style.setProperty("--voice", "0"); mcapPinta(); escReposo(); return; }
       escQuieta(); viajeACasa(); return;   // la piedra se queda a la vista: vuelve a casa paso a paso
     }
-    var wasMin = AL.min, s = AL.ses; AL.on = false; AL.min = false; AL.ses = null; AL.sesTok = 0; AL.breath = 0; jReset(); viajeReset(); mcapPinta();
+    var wasMin = AL.min, s = AL.ses; AL.on = false; AL.min = false; AL.ses = null; AL.sesTok = 0; AL.breath = 0; jReset(); viajeReset(); islaAlma();
     if (s && !remote) { try { s.end(); } catch (x) {} }
     E.core.classList.remove("alma-live"); E.core.style.setProperty("--voice", "0"); suelta(E.body);
     if (!E.ov) return;
@@ -7590,16 +7600,44 @@
     }
     if (a !== st.anchor) moveTo(a, 0, 0, false, true);
   }
+  /* ── Alma vive en la isla (Decisión 059, docs/decisiones/059-alma-vive-en-la-isla.md; Juan, 14-dic-2026: «cuando Alma
+     está minimizada, que solo está escuchando, Alma debería vivir en el Island… del mismo tamaño que el island, pequeñita») ──
+     Con la isla de js/alma-isla.js activa (la app en el iPhone con isla o en el iPad, en el inicio), la llamada minimizada no
+     va al botón: la roca viaja a su lugar en la isla (AlmaIsla.lugarAlma; AL.aIsla la deja pasar arriba del área segura) y se
+     queda ahí escuchando: AlmaIsla.estado con alma «escucha» (la roca chiquita y un pulso leve). Una sola roca: el botón no se
+     ve y la que viajó se esconde cuando la de la isla ya se ve (alma-isla-lleno). Tocar la isla la trae de vuelta grande
+     (almaOpen sale de la isla). Sin isla (Safari, la computadora, el aparato acostado), el botón de siempre. Con «reducir
+     movimiento», sin viaje. El karaoke (la nota) va debajo de la isla y no la agranda (mcapLugar). */
+  /* Decisión 059 (docs/decisiones/059-alma-vive-en-la-isla.md) */
+  function islaLugar() { try { return w.AlmaIsla && AlmaIsla.lugarAlma ? AlmaIsla.lugarAlma("escucha") : null; } catch (x) { return null; } }
+  function islaAlma() {
+    if (!root || !E.face) return;
+    var I = w.AlmaIsla, en = !!(AL.min && !AL.on && !AL.chat && islaLugar());
+    if (en && !AL.enIsla) {
+      AL.enIsla = true; hideCore(true);
+      try { I.estado({ id: "alma", alma: "escucha", quien: "Alma", texto: "Te escucho", tocar: function () { if (AL.min && !AL.on) almaOpen(); } }); } catch (x) {}
+    } else if (!en && AL.enIsla) {
+      AL.enIsla = false; try { I.quitar("alma"); } catch (x) {}
+      if (!AL.on) { hideCore(false); if (AL.min) { AL.aIsla = false; showStone(false); } }   // colgó, o se fue la isla (giró el aparato): el botón de siempre
+    }
+    mcapPinta();
+  }
+  if (w.addEventListener) w.addEventListener("alma-isla-lleno", function (e) { if (AL.enIsla && AL.min && !AL.on && e && e.detail && e.detail.id === "alma") showStone(false); });
   /* Alma (piedra al centro) se minimiza a una de las 8 posiciones y sigue la llamada en el botón. */
   function minimizarEn(an, vx, vy, ayuda) {
     viajeReset(); st.anchor = an; setCk("sa_nav_pos", an);
     if (dock.on || dock.el) { dock.out = true; setDocked(false); }
     var p = anchorPt(an, true); px.x = px.t = p.x; py.x = py.t = p.y; zoom.x = zoom.t = K(); arms = armsFor(an); placeScrim(); kick();
-    aX.to(p.x, RS.soltar[0], RS.soltar[1], vx); aY.to(p.y, RS.soltar[0], RS.soltar[1], vy); aS.to(RT.boton * K(), RS.soltar[0], RS.soltar[1]); aL.to(.28, .55, .8); aH.to(1, .55, .45);
+    /* Con isla (Decisión 059): Alma no va al botón, viaja a su lugar en la isla y ahí se queda escuchando (islaAlma). */
+    var il = islaLugar(); AL.aIsla = !!il; if (il) p = { x: il.x, y: il.y };
+    aX.to(p.x, RS.soltar[0], RS.soltar[1], vx); aY.to(p.y, RS.soltar[0], RS.soltar[1], vy); aS.to(il ? il.d : RT.boton * K(), RS.soltar[0], RS.soltar[1]); aL.to(.28, .55, .8); aH.to(1, .55, .45);
+    if (il && RM) { aX.x = aX.t = il.x; aY.x = aY.t = il.y; aS.x = aS.t = il.d; }   // reducir movimiento: sin viaje
     E.ov.classList.remove("on", "chat", "min"); AL.on = false; AL.min = true; AL.chat = false; E.scrim.style.opacity = ""; mcapPinta();
     if (AL.ses && AL.ses.chat) { try { AL.ses.chat(false); } catch (x) {} }
     alReposo([aX, aY, aS], function () {
-      if (!AL.min) return; hideCore(false); showStone(false); E.core.classList.add("alma-live"); almaLoopOn();
+      if (!AL.min) return;
+      if (AL.aIsla) { islaAlma(); if (AL.enIsla) { E.core.classList.add("alma-live"); almaLoopOn(); return; } AL.aIsla = false; }
+      hideCore(false); showStone(false); E.core.classList.add("alma-live"); almaLoopOn();
       if (ayuda) { var v = inward(st.anchor); phShow("Hacia el centro: Alma · hacia el borde: terminar", px.t + v[0] * 92, py.t + v[1] * 92, 3400); }
     });
   }
@@ -8026,6 +8064,11 @@
        z-index: var(--sa-capa-tope) o menos); roca = la capa de la roca cuando algo la tapaba; vuelo = la capa de lo que cae
        o la roca lleva (js/alma-fisica.js), justo debajo de la escena de la roca. */
     capa: function () { return { tope: CAPA.tope, roca: CAPA.z + 3, vuelo: CAPA.base + 9 }; },
+    /* Alma vive en la isla de la app (Decisión 059): en alma-app, fuera del inicio (páginas del Hub en el navegador de la app:
+       lectura, el Tablero, cualquiera), Alma vive en la isla nativa (Alma/AlmaEnIslaReglas.swift) y el botón roca de la
+       página no se ve: una sola roca. SANav.enIsla(true) lo esconde, false lo devuelve. Una llamada que se abre aquí se ve
+       como siempre (la piedra de la llamada no es el botón). */
+    enIsla: function (on) { if (!root) return false; root.classList.toggle("san-isla-app", !!on); return true; },
     /* Los resortes de la roca (ds/tokens/roca.json › resortes: [respuesta s, amortiguación]): lo que nace de ella (la esfera de
        encargo, js/sa-esfera.js) se mueve con estos mismos números, nunca con otros. */
     resortes: function () { return JSON.parse(JSON.stringify(ROCA.resortes)); },

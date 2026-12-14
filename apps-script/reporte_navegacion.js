@@ -110,6 +110,12 @@ function rnvProponer_(m, previa) {
 function rnvSubequipo_(id, pedido) {
   if (id !== 'mejora') return id;
   var t = String(pedido || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  /* Los equipos del movimiento (Juan, 14-dic-2026; playbooks/equipo-*.md): un pedido de mejora sobre la isla, el menú de
+     arriba, la barra de abajo o cómo se ven y se mueven Los 4 va a su equipo; lo de navegar sigue en Mejora de navegación. */
+  if (/\bisla\b/.test(t)) return 'equipo_isla';
+  if (/menu de arriba|barra de arriba|tarjeta de la hora/.test(t)) return 'equipo_menu_arriba';
+  if (/barra de abajo|menu de abajo|barra del inicio|barra de navegacion/.test(t)) return 'equipo_barra_abajo';
+  if (!/navega/.test(t) && /(los 4\b|los cuatro|4 fantastic|cuatro fantastic)/.test(t) && /movimiento|animacion|se mueven|comportamiento|personalidad|brillo|gesto/.test(t)) return 'equipo_los4';
   if (/navega|los 4\b|los cuatro|4 fantastic|cuatro fantastic|sesiones de los 4|pestanas/.test(t)) return 'mejora_navegacion';
   if (/(reporte|informe|analisis).{0,40}llamadas|llamadas.{0,40}(reporte|informe|analisis)/.test(t)) return 'mejora_llamadas';
   return id;

@@ -64,6 +64,22 @@ const CONV_RAIZ = /["'`](?:https?:\/\/[^"'`\s]*)?(?:\.\.)?\/\?conv=/;
    variables se declaran solo en los bloques que escribe tools/mapa-generar.js desde ds/tokens/mapa.json. */
 const MAPA_GENERADOS = ['ds/tokens/mapa.css', 'docs/plantillas/banco-mapa.html', 'alma/inicio.html', 'js/alma-tudia.js'];
 const COLOR_LITERAL = /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(|\b0x[0-9a-f]{6}\b|\b(?:beige|white|black|gray|grey|wheat|tan|linen)\b/i;
+/* Movimiento de los equipos de mejora continua (Juan, 14-dic-2026: «todas las animaciones de la isla y los menús en sintonía
+   con el movimiento de Alma»): en los archivos de la isla, toda espera y toda transición pasa por el reloj de Alma
+   (ms() → SANav.rocaMs, var(--i4-t), calc(… * var(--c4-r))); nada de milisegundos sueltos ni bucles propios. La lista
+   crece cuando un equipo (playbooks/equipo-*.md) adopta un archivo que nadie más está cambiando. */
+const MOV_EQUIPOS = ['js/alma-isla.js', 'js/alma-isla-reglas.js'];
+function movSuelto(codigo) {
+  if (/prefers-reduced-motion|!important/.test(codigo)) return false;   // «reducir movimiento» apaga, no anima
+  if (/\b(?:setTimeout|setInterval|despues)\s*\(/.test(codigo) && /(?:\}|\(\s*[\w.]+)\s*,\s*\d{2,}(?:\.\d+)?\s*\)/.test(codigo)) return true;
+  if (/\.animate\s*\(/.test(codigo) && /\bduration\s*:\s*\d/.test(codigo)) return true;
+  if (/\brequestAnimationFrame\s*\(/.test(codigo)) return true;
+  if (/\b(?:transition|animation)(?:-duration|-delay)?\s*:/.test(codigo)) {
+    const sinReloj = codigo.replace(/calc\([^;"]*?var\(--[\w-]+[^;"]*?\)\s*\)/g, '');
+    return /(?:^|[\s:,(])(?:\d*\.\d*[1-9]\d*|[1-9]\d*(?:\.\d+)?)m?s\b/.test(sinReloj);
+  }
+  return false;
+}
 const PANTALLA_HORA = (f) => (/^(js|alma|health|anillo|kindle)\/.+\.(js|jsx|html|lua)$|^[^/]+\.html$/.test(f) && !/vendor\//.test(f) && f !== 'js/sa-hora.js')
   || /^apps-script\/(kindle\w*|vidahoy|tudia)\.js$/.test(f);
 
@@ -171,7 +187,11 @@ const REGLAS = [
       if (!/mapa(?!s)/i.test(resto)) return false;                        // «Mapas» (los mapas de procesos) es otra cosa
       return COLOR_LITERAL.test(resto.replace(/rgba\(\s*(?:0\s*,\s*0\s*,\s*0|255\s*,\s*255\s*,\s*255)\s*,[^)]*\)/g, ''));   // sombra y brillo, sí
     },
-    mensaje: 'Un mapa no lleva colores escritos a mano: la ciudad, la calle, las líneas, tu ruta y tu medio van con var(--mapa-base), var(--mapa-calle), var(--mapa-linea), var(--mapa-ruta), var(--mapa-tu) y var(--mapa-alma); un mapa de Google incrustado, con filter: var(--mapa-filtro-google). Las variables vienen de ds/tokens/mapa.json: en una página nueva pega el bloque MAPA (marcas «MAPA: GENERADO» y «fin MAPA»), agrégala a BLOQUES en tools/mapa-generar.js y corre node tools/mapa-generar.js. Para un banco de prueba, parte de docs/plantillas/banco-mapa.html.' }
+    mensaje: 'Un mapa no lleva colores escritos a mano: la ciudad, la calle, las líneas, tu ruta y tu medio van con var(--mapa-base), var(--mapa-calle), var(--mapa-linea), var(--mapa-ruta), var(--mapa-tu) y var(--mapa-alma); un mapa de Google incrustado, con filter: var(--mapa-filtro-google). Las variables vienen de ds/tokens/mapa.json: en una página nueva pega el bloque MAPA (marcas «MAPA: GENERADO» y «fin MAPA»), agrégala a BLOQUES en tools/mapa-generar.js y corre node tools/mapa-generar.js. Para un banco de prueba, parte de docs/plantillas/banco-mapa.html.' },
+  { id: 'movimiento-equipos', regla: 'Toda animación nueva de la isla pasa por las piezas únicas de Physics and Motion: el reloj de Alma, sin milisegundos sueltos ni bucles propios (Juan, 14-dic-2026)',
+    aplica: (f) => MOV_EQUIPOS.indexOf(f) >= 0,
+    mira: (l, p, f) => { const c = comentario(l, f); return movSuelto(c ? l.replace(c, '') : l); },
+    mensaje: 'Los tiempos de la isla salen del reloj de Alma: una espera es despues(fn, ms(300)) (ms() pasa por SANav.rocaMs); una transición CSS usa var(--i4-t) o calc(1.2s * var(--c4-r)); un efecto de carácter reutiliza las animaciones c4-* o se lo pides a Physics and Motion (playbooks/physics-motion.md: rocaRitmo, CAE/MATERIAL, rocaBrillo, rocaHalo). Nada de requestAnimationFrame propio ni element.animate con duración fija. Así la isla y los menús se mueven en sintonía con el movimiento de Alma y con el invitado del mes.' }
 ];
 
 /* ── Mensajes de commit ── */
@@ -333,6 +353,16 @@ function prueba() {
   ok(!cae('mapa-clay', 'alma/nueva.html', '  .mi-mapa { background: var(--mapa-base); border-radius: 16px; }'), 'mapa-clay · con var(--mapa-…) pasa');
   ok(!cae('mapa-clay', 'alma/nueva.html', '  .tarjeta { background: #fff; }'), 'mapa-clay · lo que no es un mapa no se revisa');
   ok(!cae('mapa-clay', 'alma/inicio.html', '  .tvb-pin { background: var(--mapa-alma); box-shadow: 0 2px 6px rgba(0,0,0,.3); border: 2px solid var(--mapa-tu); }'), 'mapa-clay · la sombra (negro translúcido) junto a var(--mapa-…) pasa');
+  ok(cae('movimiento-equipos', 'js/alma-isla.js', '      despues(function () { recoger(a); }, 3200);'), 'movimiento · una espera en milisegundos sueltos en la isla cae');
+  ok(cae('movimiento-equipos', 'js/alma-isla.js', '    ".isla4 .i4-nuevo { transition: transform .35s ease; }",'), 'movimiento · una transición CSS con segundos sueltos cae');
+  ok(cae('movimiento-equipos', 'js/alma-isla.js', '  el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400 });'), 'movimiento · element.animate con duración fija cae');
+  ok(cae('movimiento-equipos', 'js/alma-isla.js', '  var raf = requestAnimationFrame(latir);'), 'movimiento · un bucle propio en la isla cae');
+  ok(!cae('movimiento-equipos', 'js/alma-isla.js', '      if (!a.fijo && !S.abierta) despues(function () { recoger(a); }, ms(3200));'), 'movimiento · despues con ms() pasa');
+  ok(!cae('movimiento-equipos', 'js/alma-isla.js', '    "  transition: transform calc(var(--i4-t) * 1.2) var(--i4-sale), opacity calc(var(--i4-t) * .8) ease; }",'), 'movimiento · var(--i4-t) pasa');
+  ok(!cae('movimiento-equipos', 'js/alma-isla.js', '    ".a { animation-name: c4-carrito; animation-duration: calc(2.6s * var(--c4-r, 1.6667)); }",'), 'movimiento · calc con var(--c4-r) pasa');
+  ok(!cae('movimiento-equipos', 'js/alma-isla.js', '    "@media (prefers-reduced-motion: reduce) { .isla4 .i4-f { transition: none !important; } }",'), 'movimiento · reducir movimiento pasa');
+  ok(!cae('movimiento-equipos', 'js/alma-isla.js', '  despues(siguiente, 0);   // en el siguiente turno'), 'movimiento · una espera de 0 pasa');
+  ok(!cae('movimiento-equipos', 'js/alma-tablero.js', '    setTimeout(traer, 2500);'), 'movimiento · fuera de los archivos del equipo no se revisa');
   const c1 = revisarCommit('Alma · algo con `voz.js`\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://x');
   ok(c1.malos.length === 1 && /graves/.test(c1.malos[0]), 'commit · backticks caen');
   const c2 = revisarCommit('Usa claude-sonnet-4-5 para leer\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://x');

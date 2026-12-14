@@ -245,7 +245,7 @@ var EQS_ = [
   { k: 'crecimiento', n: 'Crecimiento', ids: ['crecimiento'], re: 'crecimiento|anuncios' },
   { k: 'marketing', n: 'Marketing', ids: ['marketing'], re: 'marketing|mercadeo|marca' },
   { k: 'mantenimiento', n: 'Mantenimiento', ids: ['mantenimiento'], re: 'mantenimiento' },
-  { k: 'mejora', n: 'Mejora', ids: ['mejora', 'mejora_llamadas', 'mejora_navegacion', 'archivo'], re: 'mejora(?: continua)?|ahorro|archivo' },
+  { k: 'mejora', n: 'Mejora', ids: ['mejora', 'mejora_llamadas', 'mejora_navegacion', 'equipo_isla', 'equipo_menu_arriba', 'equipo_los4', 'equipo_barra_abajo', 'archivo'], re: 'mejora(?: continua)?|ahorro|archivo' },
   { k: 'desarrollo', n: 'Desarrollo', quien: 'Claudio', ids: ['desarrollo'], dev: true, re: 'desarrollo|claudio|dev|programacion' }
 ];
 var EQ_MOSTRAR_ = null;   // este turno habló del equipo: { foco } (la respuesta del chat lo lleva a la página)

@@ -1206,6 +1206,9 @@ jobs:
       - name: Los 4 Fantásticos en la barra de arriba - encendidos reemplazan la hora y el día, apagados puntitos en siesta, brillo C con el arcoíris cuando trabajan los 4, cada uno con su movimiento, sin relojes propios (DOM de juguete)
         # 12-dic-2026 (specs/2026-12-12-cuatro-fantasticos, T3; banco pjmxkiic0g336): «la barra ya habíamos puesto que estuviera con colores y con glow, y no miro nada».
         run: node .github/cuatro-barra.js
+      - name: Los 4 en la isla - en el iPhone con isla y en el iPad viven arriba; un aviso es una sola línea del alto mínimo de la isla y solo crece hacia abajo con una imagen o un archivo (una sola función, AlmaIslaReglas.forma)
+        # 14-dic-2026 (specs/2026-12-14-los-4-en-la-isla; Juan eligió B · Isla anfitriona): «que solo aparecieran notificaciones altas cuando mostremos alguna imagen… o algún archivo».
+        run: node .github/isla-reglas.js
       - name: Sesiones de los 4 - pasos de una lista cerrada (el Hub nunca manda código), un carril por aparato (iPad y iPhone a la vez, una parte se queda en su aparato y vuelve a la cola si deja de latir), nada de la página en la bitácora ni en una pantalla privada, borrar solo con el sí de Juan, errores legibles (dobles)
         # 12-dic-2026 (specs/2026-12-12-sesiones-de-los-4; Juan: «adentro de Alma App tengamos las cuatro pestañas de navegación»).
         # 13-dic-2026 (specs/2026-12-13-alma-orquestadora T2 y T5; Juan: «a todos a trabajar en lo mismo»).

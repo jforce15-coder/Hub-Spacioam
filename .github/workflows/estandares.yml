@@ -900,6 +900,10 @@ jobs:
         # 13-dic-2026: Juan, «después de cierto tiempo está gastando mucha batería, los instrumentos empiezan a trabar… si
         # cambiamos de un ritmo a otro no hace el cambio» (alma/musica-estudio.html, nota()).
         run: node .github/estudio-liviano.js
+      - name: Escuchar del Estudio reconoce tonalidad, tempo y estilo en el aparato (Do mayor y La menor, clic a 76 y 120, reggae, blues y los 40 ritmos) y suelta el micrófono (señales sintéticas)
+        # 14-dic-2026: Juan, «un botón para escuchar… identificar, digamos, es reggae o es blues, está en do mayor… y poner
+        # los settings de nuestro dispositivo con esos settings» (js/estudio-escucha.js, alma/musica-estudio.html).
+        run: node .github/estudio-escucha.js
       - name: Notas de voz, el reintento es solo aunque no se abra la prueba, esperas 10 s 30 s 1 min 10 min y 5 min, y llega a Claudio (dobles)
         # 7-dic-2026: «Que el reintento sea automático y que se haga inclusive cuando la persona esté fuera de esa pantalla…
         # y automáticamente debe mandársele a Claudio para que Claudio lo resuelva».

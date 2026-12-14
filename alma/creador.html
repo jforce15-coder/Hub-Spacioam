@@ -188,7 +188,7 @@
 </div>
 
 <script src="../js/sa-microfono.js?v=2026-12-13-esfera"></script>
-<script src="../js/creador-lapiz.js?v=2026-12-14"></script>
+<script src="../js/creador-lapiz.js?v=2026-12-14-reparar"></script>
 <script>
 (function () {
   "use strict";
@@ -402,6 +402,7 @@
     });
   }
   function probar(base, salida, nueva) {
+    salida = Object.assign({}, salida, L.reparar({ personajes: salida.personajes || [], paneles: salida.paneles || [] }));   // lo casi bien de Claude se arregla antes de validar
     var e = nueva ? { id: base.id, titulo: salida.titulo || "Escena", seq: base.seq || 1, personajes: salida.personajes || [], material: base.material, paneles: salida.paneles || [] } : null;
     if (nueva) return { escena: e, paneles: null, personajes: (salida.personajes || []).map(function (p) { return String(p.id || "").toLowerCase(); }) };
     return L.aplicarCambios(base, salida);

@@ -58,6 +58,15 @@ ok(/una toma dura de 3 a 8 s/.test(L.validarEscena({ paneles: [{ seg: 20, nota: 
 ok(/usa el id de un material/.test(L.validarEscena({ paneles: [{ seg: 5, nota: 'x', fuente: { tipo: 'propio', material: 'M9' } }] }).errores.join(' ')), 'Un tramo propio sin material válido se rechaza diciendo qué usar');
 ok(/falta «nota»/.test(L.validarEscena({ paneles: [{ seg: 5 }] }).errores.join(' ')) && !L.validarEscena(null).ok, 'Sin nota o sin escena se rechaza');
 
+const rep = L.reparar({ personajes: [{ id: 'papa', edad: 'adulto' }, { id: 'perro', nombre: 'Perro', edad: 'adulto' }], paneles: [{ seg: 5, nota: 'x', encuadre: 'encuadre general', camara: { mov: 'Zoom in' },
+  figuras: [{ tipo: 'bici', personaje: 'papa', pose: 'ciclista' }, { tipo: 'perro', personaje: 'perro', pose: 'corre' }], fuente: { tipo: 'por generar', clase: 'B-roll' } }] });
+ok(L.validarEscena(rep).ok && rep.paneles[0].encuadre === 'general' && rep.paneles[0].camara.mov === 'zoom_in' && rep.paneles[0].figuras[0].tipo === 'persona' && rep.paneles[0].figuras[0].en === 'bici' &&
+  rep.paneles[0].figuras[1].personaje === '' && rep.personajes.length === 1 && rep.paneles[0].fuente.tipo === 'por_generar' && rep.paneles[0].fuente.clase === 'b-roll',
+  'Lo casi bien de Claude se arregla antes de validar: «encuadre general», una bici con personaje (persona en bici) y un perro como personaje');
+ok(/L\.reparar\(/.test(fs.readFileSync(path.join(RAIZ, 'alma/creador.html'), 'utf8')), 'La página arregla lo casi bien (L.reparar) antes de validar');
+const soloPerro = L.panel(L.normPanel({ seg: 4, nota: 'x', encuadre: 'medio', figuras: [{ tipo: 'perro', pose: 'corre', x: 0.5 }] }, 0), e);
+ok(soloPerro !== L.panel(L.normPanel({ seg: 4, nota: 'x', encuadre: 'medio', figuras: [] }, 0), e), 'Un encuadre cercano sin personas se acerca al perro (no lo deja fuera del cuadro)');
+
 // 4) Tope de 2:00
 const muchos = []; for (let i = 0; i < 20; i++) muchos.push(L.normPanel({ seg: 8, nota: 'x' }, i));
 const tp1 = L.tope(muchos);

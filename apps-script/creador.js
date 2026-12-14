@@ -60,9 +60,11 @@ function creadorPrompt_() {
     ],
     restricciones: [
       'Solo JSON, sin texto alrededor.',
-      'Solo valores de las listas; si algo no existe en las listas, elige lo más parecido y dilo en la nota.',
+      'Solo valores de las listas, escritos tal cual (encuadre «general», no «encuadre general»); si algo no existe, elige lo más parecido sin decirlo.',
+      'Alguien en bici: figura tipo persona con en:"bici" y pose ciclista (tipo bici es una bici sola, sin nadie).',
+      'Los animales van como figuras (tipo perro), nunca en personajes.',
       'Nada de personajes, logos ni arte de estudios reales: solo el estilo de story sketch, con contenido original.',
-      'nota en español, corta (máximo 12 palabras), como la escribe el dibujante al pie del panel.',
+      'nota en español, corta (máximo 12 palabras): lo que pasa, como la escribe el dibujante al pie del panel; nunca detalles técnicos del dibujo.',
       'Los nombres y lo que se ve en Tu material son privados: úsalos solo para decidir los paneles.'
     ],
     formato_de_respuesta: 'JSON: { titulo (solo en escena nueva), personajes:[…], paneles:[…], quitar:[n…], resumen (una frase para Juan, en español simple) }'

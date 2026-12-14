@@ -2,15 +2,21 @@
   "kit": "construir",
   "nombre": "modo-creador-escena",
   "abierto": "2026-12-14",
-  "fase": "construir",
+  "fase": "cierre",
   "hechas": {
     "recibir": "2026-12-14",
     "especificar": "2026-12-14",
     "aclarar": "2026-12-14",
     "planear": "2026-12-14",
-    "tareas": "2026-12-14"
+    "tareas": "2026-12-14",
+    "construir": "2026-12-14",
+    "converger": "2026-12-14",
+    "cierre": "2026-12-14"
   },
-  "veredicto": null,
-  "prs": [],
+  "veredicto": "unido",
+  "prs": [
+    "Hub-Spacioam#1694",
+    "alma-app#328"
+  ],
   "registro": "pjmxnc57n8715"
 }

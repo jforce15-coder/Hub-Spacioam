@@ -36,7 +36,8 @@ const GLOSARIO_EVITAR = ['popup', 'sidebar', 'screensaver', 'salvapantallas', 'f
   'glassmorphism', 'spinner', 'inbox', 'staff', 'auto-merge', 'mergear', 'staging', 'sandbox', 'to-do', 'webhook', 'polling',
   'crash log', 'throttling', 'deep link', 'Alma offline', 'Claudio offline', 'voz offline', 'TTS local', 'Alma 2', 'burbuja',
   'modo debug', 'pull-to-refresh', 'scroll infinito', 'inbox unificado', 'check azul', 'URL corta', 'guardrail', 'gadgets',
-  'modo sleep', 'botones rápidos', 'caja de chat', 'drill-down', 'huddle', 'companion'];
+  'modo sleep', 'botones rápidos', 'caja de chat', 'drill-down', 'huddle', 'companion',
+  'Estudio de música', 'Music Studio'];   // Jam Studio (Juan, 14-dic-2026)
 /* Personajes y películas (Juan, 3-dic-2026: «no quisiera meterme en problemas» con los derechos de autor): los movimientos
    y textos de la roca usan nombres neutros; la inspiración vive solo en la cartera privada. «Weebo» queda fuera mientras
    Juan decide el nombre visible del Modo Weebo (es la palabra de weebo.js y de nivel_weebo). */

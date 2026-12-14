@@ -12,7 +12,7 @@
      pestañas / Cerrar», o «Sí, bórralas / No» cuando espera tu sí). En la app, la franja nativa de arriba deja pasar los
      toques cortos a la página (alma-app, FranjaReglas.gesto).
    · La isla es UNA sola pieza con una entrada para todos (Juan, 14-dic-2026: el mismo espacio será el del modo En vivo
-     del Estudio de música y el de los avisos en general). Los 4 son el primer usuario, no el único:
+     de Jam Studio y el de los avisos en general). Los 4 son el primer usuario, no el único:
        AlmaIsla.avisar({ id, quien, texto, etiqueta, color, icono, adjunto, botones, fijo, tarjeta, responder })  → id o false
        AlmaIsla.estado({ … })   el estado fijo que se queda mientras dure («● En vivo · 3 escuchan»); null lo quita
        AlmaIsla.quitar(id)      quita un aviso o el estado

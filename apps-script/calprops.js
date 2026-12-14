@@ -170,7 +170,9 @@ function calpApi_(ses) {
 /* 'calendarioVisto': abriste una propiedad en el calendario → sube en tus Recientes. */
 function calpVisto_(ses, propiedad, por) {
   var n = s_(propiedad).trim(); if (!n) return { ok: false, error: 'propiedad' };
-  hojaCrear_('ALMA_CAL_RECIENTES', CALP_CAB_).appendRow([new Date().toISOString(), ses && ses.email ? String(ses.email) : 'equipo', celdaTexto_(n.slice(0, 120)), s_(por || 'visto').slice(0, 20)]);
+  var shR = hojaCrear_('ALMA_CAL_RECIENTES', CALP_CAB_);
+  shR.appendRow([new Date().toISOString(), ses && ses.email ? String(ses.email) : 'equipo', celdaTexto_(n.slice(0, 120)), s_(por || 'visto').slice(0, 20)]);
+  if (shR.getLastRow() > 2500) shR.deleteRows(2, 500);   // calpRecientes_ lee las últimas 1500: lo viejo sobra
   return { ok: true };
 }
 /* 'calendarioProp': el calendario de Hospitable de UNA propiedad (la que abriste), para ver bloqueos y estadía mínima.

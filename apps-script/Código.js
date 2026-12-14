@@ -3969,12 +3969,15 @@ function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).se
    ALMA_LOG de cada cambio para saber quién apagó o cambió qué y cuándo. */
 function hubSetControl_(valores) {
   repararControl_();
+  /* Con candado: leer-buscar-escribir sin él duplicaba la clave si dos cambios llegaban juntos. */
+  const cambios = [];
+  const soltar = candadoTomar_(10000); if (!soltar) return { ok: false, error: 'ocupado: intenta de nuevo' };
+  try {
   const sh = hoja_(CFG.TAB_CONTROL);
   const filas = sh.getRange(1, 1, sh.getLastRow(), 2).getValues();
   const claves = filas.map(r => String(r[0]).trim().toUpperCase());
   const permitidas = ['TOGGLE', 'MODO', 'HORARIO', 'SOLO_RESERVA', 'AUTOMEJORA'].concat(NUM_KEYS);
   const LISTA = { TOGGLE: ['ON', 'OFF'], MODO: ['SOMBRA', 'BORRADOR', 'AUTO'], HORARIO: ['ON', 'OFF'], AUTOMEJORA: ['ON', 'OFF'] };
-  const cambios = [];
   Object.keys(valores).forEach(k => {
     const K = k.toUpperCase();
     if (permitidas.indexOf(K) === -1) return;
@@ -3988,6 +3991,7 @@ function hubSetControl_(valores) {
     cambios.push(K + ': ' + (antes || '—') + ' → ' + v);
   });
   CTRL_NUM_ = null;
+  } finally { soltar(); }
   if (cambios.length) {
     try {
       hoja_(CFG.TAB_LOG).appendRow([Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd HH:mm:ss'), '', '', 'CONTROL', 'Cambio desde el hub', '', '', '', '', 'control: ' + cambios.join(' · ')]);
@@ -4008,16 +4012,20 @@ function hubSetPrompt_(clave, prompt, nota, meta) {
     return { ok: false, error: 'El prompt ' + clave + ' perdería más de la mitad de su texto (' + antes.length + ' → ' + String(prompt).trim().length + ' caracteres). No lo guardé: revisa que el cambio venga sobre el prompt completo.' };
   }
   if (meta && Array.isArray(meta.cambios) && meta.cambios.length) regMejora_({ por: meta.por, origen: meta.origen || 'hub', tipo: 'prompt', clave: clave, resumen: nota, cambios: meta.cambios, pedido: meta.pedido });
-  const sh = hoja_(CFG.TAB_INSTRUCCIONES);
-  const claves = sh.getRange(1, 1, sh.getLastRow(), 1).getValues().map(r => String(r[0]).trim().toUpperCase());
-  const i = claves.indexOf(clave);
-  const sello = Utilities.formatDate(new Date(), CFG.TZ, 'dd MMM yyyy HH:mm') + ' · ' + String(nota || 'mejora desde el hub');
-  if (i === -1) { sh.appendRow([clave, prompt, sello]); return { ok: true }; }
-  const notasPrev = String(sh.getRange(i + 1, 3).getValue() || '');
-  sh.getRange(i + 1, 2).setValue(prompt);
-  sh.getRange(i + 1, 3).setValue((notasPrev ? notasPrev + '\n' : '') + sello);
-  PROMPTS_ = null;
-  return { ok: true };
+  /* Con candado: dos llamadas a la vez (setPrompt, auto mejora, editar/borrar mejora) duplicaban la clave o pisaban las notas. */
+  const soltar = candadoTomar_(10000); if (!soltar) return { ok: false, error: 'ocupado: intenta de nuevo' };
+  try {
+    const sh = hoja_(CFG.TAB_INSTRUCCIONES);
+    const claves = sh.getRange(1, 1, sh.getLastRow(), 1).getValues().map(r => String(r[0]).trim().toUpperCase());
+    const i = claves.indexOf(clave);
+    const sello = Utilities.formatDate(new Date(), CFG.TZ, 'dd MMM yyyy HH:mm') + ' · ' + String(nota || 'mejora desde el hub');
+    if (i === -1) { sh.appendRow([clave, prompt, sello]); PROMPTS_ = null; return { ok: true }; }
+    const notasPrev = String(sh.getRange(i + 1, 3).getValue() || '');
+    sh.getRange(i + 1, 2).setValue(prompt);
+    sh.getRange(i + 1, 3).setValue((notasPrev ? notasPrev + '\n' : '') + sello);
+    PROMPTS_ = null;
+    return { ok: true };
+  } finally { soltar(); }
 }
 
 /* ── HISTORIAL DE MEJORAS (ALMA_MEJORAS) ──

@@ -1,0 +1,102 @@
+/* Modo creador · paso 0 «Escena» (Juan, 14-dic-2026; registro pjmxnc57n8715).
+   Una sola pieza dibuja el storyboard: js/creador-lapiz.js (JSON de paneles → SVG). Esta revisión, sin red:
+   - el mismo JSON da el mismo SVG (semilla fija), con el lápiz azul de construcción, los tres grises, el papel crema y su grano;
+   - lo que Claude manda mal se rechaza con un mensaje que dice qué hacer en su lugar;
+   - el tope de 2:00 (tomas de 3 a 8 s; lo propio cuenta lo que dura) recorta o avisa, nunca pasa de 2:00;
+   - la tarjeta mixta: TU VIDEO · 0:04–0:09 con el cuadro real, o POR GENERAR · B-ROLL a lápiz; solo cuadros seguros;
+   - un cambio por voz redibuja primero los paneles y lo que usa al personaje que cambió;
+   - nadie más dibuja: ni la página ni el Apps Script escriben trazos; las listas del prompt son las del lápiz;
+   - la llamada a Claude va por la escalera (iaMensajes_), con el prompt en JSON y solo para el principal; nada en el repo.
+   Uso: node .github/creador-lapiz.js */
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const RAIZ = path.join(__dirname, '..');
+let fallas = 0;
+const ok = (c, m) => { if (c) console.log('✓ ' + m); else { fallas++; console.log('::error::✗ ' + m); } };
+
+const L = require(path.join(RAIZ, 'js/creador-lapiz.js'));
+const escena = {
+  titulo: 'Prueba', seq: 3,
+  personajes: [{ id: 'papa', nombre: 'Papá', edad: 'adulto', pelo: 'corto', bigote: true, atuendos: ['diario', 'ciclista'], atuendo: 'diario', notas: ['bigote ancho'] },
+    { id: 'nina', nombre: 'Niña', edad: 'nino', pelo: 'chongos', atuendos: ['vestido'], atuendo: 'vestido' }],
+  material: [{ id: 'M1', tipo: 'video', nombre: 'bici', dur: 24 }],
+  paneles: [
+    { seg: 6, encuadre: 'general', camara: { mov: 'grua', dir: 'abajo' }, fondo: { lugar: 'calle', luz: 'dia', cosas: [{ tipo: 'volcan', x: 0.7 }] }, figuras: [], nota: 'Amanece.', fuente: { tipo: 'por_generar', clase: 'b-roll' } },
+    { seg: 5, encuadre: 'conjunto', camara: { mov: 'paneo', dir: 'der' }, fondo: { lugar: 'fachadas' }, figuras: [{ tipo: 'persona', personaje: 'papa', x: 0.5, en: 'bici' }], nota: 'Entra papá en bici.', fuente: { tipo: 'propio', material: 'M1', desde: 4, hasta: 9 } },
+    { seg: 4, encuadre: 'primer_plano', camara: { mov: 'zoom_in' }, fondo: { lugar: 'fachadas' }, figuras: [{ tipo: 'persona', personaje: 'nina', x: 0.5, giro: 'frente', expresion: 'sonrie', pose: 'saluda' }], nota: 'Ríe.', fuente: { tipo: 'por_generar', clase: 'toma' } }
+  ]
+};
+
+// 1) Mismo JSON → mismo SVG, y es story sketch (azul, grises, papel, grano)
+const v = L.validarEscena(escena);
+ok(v.ok && !v.errores.length, 'La escena de ejemplo es válida (' + v.errores.join(' | ') + ')');
+const e = L.normalizar(escena);
+const t1 = L.tarjeta(e.paneles[0], e, { seq: 3, inicio: 0 }), t1b = L.tarjeta(e.paneles[0], e, { seq: 3, inicio: 0 });
+ok(t1 === t1b && L.panel(e.paneles[2], e) === L.panel(e.paneles[2], e) && L.hoja(e.personajes[0]) === L.hoja(e.personajes[0]), 'El mismo JSON da el mismo SVG (tarjeta, panel y hoja)');
+const p3 = L.tarjeta(e.paneles[2], e, { seq: 3, inicio: 11 });
+ok(/#7FA2DE/i.test(p3), 'El dibujo lleva el lápiz azul de construcción (#7FA2DE)');
+ok(/#A99F90/i.test(t1) && /#7E766B/i.test(t1 + p3) && /#3C3834/i.test(t1 + p3), 'El dibujo lleva los tres grises de marcador');
+ok(/class="papel"/.test(t1) && /#F3E7D0/i.test(t1) && /<pattern id="g/.test(t1), 'La tarjeta es de papel crema con grano');
+ok(/SEQ 03 · 01/.test(t1) && /0:00–0:06/.test(t1), 'La tarjeta lleva «SEQ 03 · 01» y su tiempo');
+ok(/#B5432F/i.test(t1), 'Las flechas y palabras de cámara van en rojo');
+const h = L.hoja(e.personajes[0], { giro: 'perfil' });
+ok(/GIRO/.test(h) && /EXPRESIONES/.test(h) && /ATUENDOS/.test(h) && /data-k="grande"/.test(h), 'La Hoja de personaje trae giro, expresiones, atuendos y la figura grande que gira');
+
+// 2) Tarjeta mixta y cuadros seguros
+const foto = 'data:image/jpeg;base64,' + Buffer.alloc(30, 7).toString('base64');
+const tp = L.tarjeta(e.paneles[1], e, { seq: 3, inicio: 6, foto });
+ok(/TU VIDEO · 0:04–0:09/.test(tp) && /<image href="data:image\/jpeg;base64,/.test(tp), 'Un panel propio muestra el cuadro real con «TU VIDEO · 0:04–0:09»');
+ok(/POR GENERAR · B-ROLL/.test(t1) && /POR GENERAR/.test(p3), 'Un panel por generar queda a lápiz con «POR GENERAR · B-ROLL»');
+const malo = L.tarjeta(e.paneles[1], e, { seq: 3, foto: 'javascript:alert(1)' });
+ok(!/javascript:/.test(malo) && !L.fotoOk('javascript:x') && !L.fotoOk('data:text/html;base64,AA') && L.fotoOk(foto), 'Solo entran cuadros seguros (data:image, blob: o https:)');
+ok(!/<script/i.test(L.tarjeta(L.normPanel({ nota: '<script>x</script>' }, 0), e, {})), 'El texto de Claude se escapa: nunca un <script> en el SVG');
+
+// 3) Lo malo de Claude se rechaza diciendo qué hacer
+const r1 = L.validarEscena({ paneles: [{ encuadre: 'plano_americano', seg: 5, nota: 'x', figuras: [{ tipo: 'dragon', pose: 'vuela', personaje: 'tio' }] }] });
+const msj = r1.errores.join(' | ');
+ok(!r1.ok && /usa uno de: general, conjunto/.test(msj) && /usa uno de: persona, perro/.test(msj) && /agrégalo a «personajes»/.test(msj), 'Un valor fuera de la lista se rechaza con «usa uno de: …»');
+ok(/una toma dura de 3 a 8 s/.test(L.validarEscena({ paneles: [{ seg: 20, nota: 'x' }] }).errores.join(' ')), 'Una toma de 20 s se rechaza: de 3 a 8 s');
+ok(/usa el id de un material/.test(L.validarEscena({ paneles: [{ seg: 5, nota: 'x', fuente: { tipo: 'propio', material: 'M9' } }] }).errores.join(' ')), 'Un tramo propio sin material válido se rechaza diciendo qué usar');
+ok(/falta «nota»/.test(L.validarEscena({ paneles: [{ seg: 5 }] }).errores.join(' ')) && !L.validarEscena(null).ok, 'Sin nota o sin escena se rechaza');
+
+// 4) Tope de 2:00
+const muchos = []; for (let i = 0; i < 20; i++) muchos.push(L.normPanel({ seg: 8, nota: 'x' }, i));
+const tp1 = L.tope(muchos);
+ok(tp1.total <= 120 && tp1.total === 120 && tp1.paneles.length === 15 && tp1.avisos.length >= 1, 'Nunca pasa de 2:00: lo que no cabe se quita y avisa');
+const tp2 = L.tope([L.normPanel({ seg: 2, nota: 'x' }, 0), L.normPanel({ seg: 30, nota: 'x' }, 1), L.normPanel({ nota: 'x', fuente: { tipo: 'propio', material: 'M1', desde: 0, hasta: 12 } }, 2)]);
+ok(tp2.paneles[0].seg === 3 && tp2.paneles[1].seg === 8 && tp2.paneles[2].seg === 8 && tp2.paneles[2].fuente.hasta === 8, 'Tomas de 3 a 8 s; un tramo propio cuenta lo que dura (y se corta a 8 s con aviso)');
+const casi = []; for (let i = 0; i < 14; i++) casi.push(L.normPanel({ seg: 8, nota: 'x' }, i)); casi.push(L.normPanel({ seg: 8, nota: 'x' }, 14)); casi.push(L.normPanel({ seg: 8, nota: 'x' }, 15));
+ok(L.tope(casi).total === 120, 'El contador llega justo a 2:00');
+ok(L.TOPE_S === 120 && L.TOMA_MIN === 3 && L.TOMA_MAX === 8 && L.mmss(42) === '0:42' && L.mmss(120) === '2:00', 'Tope 2:00, tomas de 3 a 8 s, y el contador en m:ss');
+
+// 5) Cambios por voz: primero el storyboard
+const cb = L.aplicarCambios(e, { personajes: [{ id: 'papa', accesorios: ['lentes_aviador'] }] });
+ok(cb.paneles.join(',') === '2' && cb.personajes.join(',') === 'papa' && cb.escena.personajes[0].accesorios.indexOf('lentes_aviador') >= 0, '«Con lentes de aviador» cambia la hoja y redibuja los paneles donde sale');
+ok(/lt|#1d1b19|lente/i.test(L.panel(cb.escena.paneles[1], cb.escena)) && L.panel(cb.escena.paneles[1], cb.escena) !== L.panel(e.paneles[1], e), 'El panel con el personaje cambiado se dibuja distinto');
+const cb2 = L.aplicarCambios(e, { paneles: [Object.assign({}, escena.paneles[2], { n: 3, fuente: { tipo: 'propio', material: 'M1', desde: 10, hasta: 14 } })], quitar: [1] });
+ok(cb2.escena.paneles.length === 2 && cb2.escena.paneles[1].fuente.tipo === 'propio' && cb2.paneles[0] === 2, '«Este hazlo con mi video» cambia el tipo del panel; quitar renumera');
+
+// 6) Nadie más dibuja, las listas son las mismas, la llamada a Claude va por la escalera
+const pag = fs.readFileSync(path.join(RAIZ, 'alma/creador.html'), 'utf8');
+const gas = fs.readFileSync(path.join(RAIZ, 'apps-script/creador.js'), 'utf8');
+ok(!/<path\b|<ellipse\b|<polyline\b/.test(pag.replace(/<svg class="ic"[\s\S]*?<\/svg>/g, '')) && !/<svg|<path/.test(gas), 'Solo js/creador-lapiz.js dibuja: ni la página ni el Apps Script escriben trazos');
+ok(/js\/creador-lapiz\.js/.test(pag) && /var L = window\.CreadorLapiz;/.test(pag) && ['tarjeta', 'hoja', 'giroGrande', 'aplicarCambios', 'tope', 'validarEscena'].every(f => pag.includes('L.' + f + '(')), 'La página dibuja con CreadorLapiz (tarjeta, hoja, aplicarCambios y tope)');
+ok(/js\/sa-microfono\.js/.test(pag) && /SAMicrofono\.oir/.test(pag), 'El micrófono de Describir va por SAMicrofono');
+ok(/data-una-pantalla/.test(pag) || /name="viewport"/.test(pag), 'La página tiene su etiqueta viewport');
+ok(/pronto/.test(pag) && /Tomas/.test(pag) && /Animación gris/.test(pag) && /Referencias/.test(pag) && /Indicación/.test(pag) && /Video/.test(pag), 'Los pasos 1 a 5 se ven como «pronto»');
+ok(/CreadorMaterialApp/.test(pag) && /type="file"/.test(pag) && /accept="video\/\*,image\/\*"/.test(pag), 'Tu material: del carrete (input de archivo) y del rollo de la app (CreadorMaterialApp)');
+ok(!/higgsfield|gemini|openai|replicate|stability/i.test(pag + gas), 'Sin servicios de imágenes ni de video de pago en este paso');
+const ctx = { PropertiesService: { getScriptProperties: () => ({ getProperty: () => null }) } };
+vm.createContext(ctx); vm.runInContext(gas, ctx);
+const LS = vm.runInContext('CREADOR_LISTAS_', ctx);
+ok(JSON.stringify(LS) === JSON.stringify(L.ESQUEMA), 'Las listas del prompt (CREADOR_LISTAS_) son las del lápiz (ESQUEMA)');
+const pr = vm.runInContext('creadorPrompt_()', ctx);
+ok(['rol', 'tarea', 'contexto', 'pasos', 'restricciones', 'formato_de_respuesta'].every(k => pr[k]) && /exagerad/.test(JSON.stringify(pr)) && /línea de acción/.test(JSON.stringify(pr)) && /80 y 90/.test(JSON.stringify(pr)),
+  'El prompt va en JSON (rol, tarea, contexto, pasos, restricciones, formato_de_respuesta) y pide poses exageradas, línea de acción y encuadres de los 80 y 90');
+ok(/iaMensajes_\(/.test(gas) && !/api\.anthropic\.com|ANTHROPIC_KEY/.test(gas) && /registrarUso_\(\{ app: 'ALMA', funcion: 'Modo creador'/.test(gas), 'Claude se llama por la escalera (iaMensajes_), sin llaves, y el costo queda en IA_USO como «Modo creador»');
+ok((gas.match(/creadorQuien_\(ses\)/g) || []).length >= 4 && /paraClaudePrincipalSes_/.test(gas), 'Solo el administrador principal usa el Modo creador');
+ok(!/setSharing|ANYONE/.test(gas), 'Las escenas y los cuadros quedan privados en el Drive (nunca con enlace)');
+const cod = fs.readFileSync(path.join(RAIZ, 'apps-script/Código.js'), 'utf8');
+ok(['creador', 'creadorDescribir', 'creadorGuardar', 'creador_probar'].every(a => cod.includes("case '" + a + "'")), 'El Hub conoce las acciones del Modo creador');
+
+if (fallas) { console.log('::error::Modo creador: ' + fallas + ' revisión(es) fallaron. El dibujo vive solo en js/creador-lapiz.js; las listas de apps-script/creador.js deben ser las de su ESQUEMA.'); process.exit(1); }
+console.log('Modo creador: todo bien.');

@@ -26,6 +26,8 @@
        «Escuchar») y se reparten por el canal de datos. Con sesión del Hub, «Alma, …» le pregunta (opEnviar) y al terminar
        la reunión va al Centro de mando (acción «conferencia», apps-script/conferencia.js).
      · Estética del Jam Studio (alma/musica-estudio.html): negro mate, teclas, LEDs, LCD ámbar, Valky.
+     · Grabar (Juan, 14-dic-2026: «la reunión tiene que quedar grabada»): el escenario graba con MediaRecorder un lienzo con
+       la misma escena y la mezcla de audio de todos; todos ven «Grabando». Se guarda en el aparato con las notas en texto.
      ?ps=host:puerto usa otro PeerServer (para probar). Solo se guarda en este navegador el nombre y si eres el anfitrión. -->
 <style>
 :root {
@@ -174,6 +176,13 @@ input { font: inherit; }
 #qr { display: inline-block; padding: 10px; background: var(--tinta); border-radius: 12px; margin-top: 10px; }
 #qr:empty { display: none; }
 #qr img, #qr canvas { display: block; }
+/* Grabando: lo ven todos (el escenario lo avisa por el canal de datos) */
+#grabando { display: inline-flex; align-items: center; gap: 6px; color: #fff; background: #8E2C25; font: 700 10px/1 var(--body); letter-spacing: .16em; padding: 5px 8px; border-radius: 6px; box-shadow: 0 0 12px rgba(255,77,61,.45); }
+#grabando .led { --c: #fff; }
+#btnGrabar[aria-pressed="true"] { color: #fff; background: linear-gradient(180deg, #C8463C, #8E2C25); }
+#btnGrabar .punto { width: 12px; height: 12px; border-radius: 50%; background: var(--rojo); box-shadow: 0 0 6px var(--rojo); flex: none; }
+#btnGrabar[aria-pressed="true"] .punto { background: #fff; border-radius: 2px; }
+#grabLista .tecla { flex: 1; }
 
 /* ── Teléfono acostado: la presentación ocupa la pantalla y los círculos van en las esquinas ── */
 @media (orientation: landscape) and (max-height: 520px) {
@@ -232,7 +241,7 @@ input { font: inherit; }
     <div id="pantalla"><img id="diapo" class="oculto" alt="Diapositiva"></div>
     <iframe id="canva" class="oculto" title="Presentación de Canva" allow="fullscreen" allowfullscreen></iframe>
     <div id="sinSenal"><div><b>Sin presentación</b>El escenario puede cargar un PDF o imágenes.</div></div>
-    <div class="marcador"><span class="led on late" style="--c: var(--rojo)"></span><span class="etq">En vivo</span><span class="lcd der oculto" id="numero">1 / 1</span></div>
+    <div class="marcador"><span class="led on late" style="--c: var(--rojo)"></span><span class="etq">En vivo</span><span id="grabando" class="oculto"><span class="led on late"></span>Grabando</span><span class="lcd der oculto" id="numero">1 / 1</span></div>
     <span class="lcd oculto" id="aviso"></span>
     <button class="zona oculto" id="zonaAtras" aria-label="Diapositiva anterior"></button>
     <button class="zona oculto" id="zonaAdelante" aria-label="Diapositiva siguiente"></button>
@@ -242,6 +251,7 @@ input { font: inherit; }
   <nav id="consola">
     <button class="tecla" id="btnMic" aria-pressed="false" aria-label="Micrófono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Mic</span></button>
     <button class="tecla" id="btnCam" aria-pressed="false" aria-label="Cámara"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg><span>Cám</span></button>
+    <button class="tecla oculto" id="btnGrabar" aria-pressed="false" aria-label="Grabar"><span class="punto"></span><span>Grabar</span></button>
     <button class="tecla oculto" id="btnPres" aria-label="Presentación"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>Presentación</span></button>
     <button class="tecla roja" id="btnSalir" aria-label="Salir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 14c4-4 12-4 16 0l-2 3-3-1v-3c-2-.6-4-.6-6 0v3l-3 1z"/></svg><span>Salir</span></button>
   </nav>
@@ -287,6 +297,12 @@ input { font: inherit; }
     <div class="fila"><button class="tecla" id="btnCtlCopiar">Copiar enlace de control</button><button class="tecla" id="btnQr">Mostrar QR</button></div>
     <div id="qr"></div>
   </div>
+</div></div>
+<div class="hoja" id="hojaGrab" aria-hidden="true"><div class="dentro">
+  <button class="tecla cerrar" data-cierra>Cerrar</button>
+  <h2>Grabación lista</h2>
+  <p id="grabInfo">Se guarda en este aparato, con las notas de Alma en texto al lado.</p>
+  <div class="fila" id="grabLista"><button class="tecla ambar" id="btnGuardarVideo">Guardar grabación</button><button class="tecla" id="btnGuardarNotas">Guardar notas</button></div>
 </div></div>
 <input type="file" id="archivo" accept="application/pdf,image/*" multiple class="oculto">
 <div id="audios" hidden></div>
@@ -450,6 +466,7 @@ input { font: inherit; }
     if (delAnf && m.t === 'notas') { (m.lista || []).forEach(pintarNota); return; }
     if (delAnf && m.t === 'alma') { almaVivo(!!m.on, m.txt); return; }
     if (delAnf && m.t === 'habla') { ponerHabla(m.id); return; }
+    if (delAnf && m.t === 'grabando') { $('grabando').classList.toggle('oculto', !m.on); return; }
     if (delAnf && m.t === 'diapo') { actual = Math.max(0, Number(m.n) || 0); pintar(); return; }
     if (delAnf && m.t === 'canva') { canvaUrl = canvaValida(m.url || ''); pintar(); return; }
     if ((delAnf || deCtl) && m.t === 'deck') { recibirDeck(m, id); return; }
@@ -469,6 +486,7 @@ input { font: inherit; }
         conn.send({ t: 'alma', on: almaOn, txt: almaTxt });
         if (canvaUrl) conn.send({ t: 'canva', url: canvaUrl });
         if (habla) conn.send({ t: 'habla', id: habla });
+        if (grabador) conn.send({ t: 'grabando', on: true });
         if (deck) mandarDeck(conn, deck);
         contar();
       }
@@ -487,6 +505,7 @@ input { font: inherit; }
         if (a.srcObject !== s) { a.srcObject = s; var p = a.play(); if (p && p.catch) p.catch(function () {}); }
       }
       medir(id, s);
+      mezclar(id, s);
       if (id === idAnf) pintarMirilla();
       if (habla === id) ponerHabla(id);
       contar();
@@ -661,9 +680,9 @@ input { font: inherit; }
 
   /* ── Hojas ── */
   function abrir(id) { $(id).classList.add('on'); $(id).setAttribute('aria-hidden', 'false'); }
-  function cerrarHojas() { ['hojaNotas', 'hojaPres'].forEach(function (h) { $(h).classList.remove('on'); $(h).setAttribute('aria-hidden', 'true'); }); }
+  function cerrarHojas() { ['hojaNotas', 'hojaPres', 'hojaGrab'].forEach(function (h) { $(h).classList.remove('on'); $(h).setAttribute('aria-hidden', 'true'); }); }
   document.querySelectorAll('[data-cierra]').forEach(function (b) { b.addEventListener('click', cerrarHojas); });
-  ['hojaNotas', 'hojaPres'].forEach(function (h) { $(h).addEventListener('click', function (e) { if (e.target === this) cerrarHojas(); }); });
+  ['hojaNotas', 'hojaPres', 'hojaGrab'].forEach(function (h) { $(h).addEventListener('click', function (e) { if (e.target === this) cerrarHojas(); }); });
   $('tira').addEventListener('click', function (e) { if (e.target.closest('#btnEscuchar')) return; abrir('hojaNotas'); });
   $('btnPres').addEventListener('click', function () { abrir('hojaPres'); });
   function compartirEnlace(url, b, txt) {
@@ -685,6 +704,7 @@ input { font: inherit; }
     $('entrada').classList.add('oculto'); $('tira').classList.remove('oculto');
     if (rol === 'control') { $('control').classList.remove('oculto'); } else { $('sala').classList.remove('oculto'); }
     $('btnPres').classList.toggle('oculto', !soyAnfitrion);
+    $('btnGrabar').classList.toggle('oculto', !soyAnfitrion || !window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream);
     if (rol === 'control') document.title = 'Control · Sala de Alma';
   }
   $('btnEntrar').addEventListener('click', function () {
@@ -860,10 +880,117 @@ input { font: inherit; }
     else almaVivo(false, '');
     if (!sesion()) $('almaEstado').textContent = 'Sin sesión del Hub: las notas se quedan en este aparato.';
   }
+
+  /* ── Grabar (solo el escenario): un lienzo compone la misma escena que ven todos (diapositiva, mirilla, quien habla y
+     la franja de notas) y una mezcla de Web Audio junta el micrófono de aquí con el de cada invitado. MediaRecorder:
+     MP4 en Safari de iOS, WebM en los demás (según isTypeSupported). Al parar se guarda en este aparato (descarga o
+     Compartir de iOS) junto con las notas de Alma en texto. ── */
+  var grabador = null, grabTrozos = [], grabLienzo = null, grabMezcla = null, grabFuentes = {}, grabT = 0, grabDesde = 0, grabArchivos = null;
+  function grabTipo() {
+    var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    var mp4 = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4'], webm = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+    var l = ios ? mp4.concat(webm) : webm.concat(mp4);
+    for (var i = 0; i < l.length; i++) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(l[i])) return l[i];
+    return '';
+  }
+  function mezclar(id, s) {
+    if (!grabMezcla || grabFuentes[id] || !s || !s.getAudioTracks().length) return;
+    try { grabFuentes[id] = audioCtx.createMediaStreamSource(s); grabFuentes[id].connect(grabMezcla); } catch (e) {}
+  }
+  function circuloEn(c, v, x, y, d, anillo, espejo, nombre) {
+    c.save(); c.beginPath(); c.arc(x, y, d / 2 + 5, 0, Math.PI * 2); c.fillStyle = anillo; c.fill();
+    c.beginPath(); c.arc(x, y, d / 2 + 2, 0, Math.PI * 2); c.fillStyle = '#0B0B0A'; c.fill();
+    c.beginPath(); c.arc(x, y, d / 2, 0, Math.PI * 2); c.clip(); c.fillStyle = '#000'; c.fillRect(x - d / 2, y - d / 2, d, d);
+    if (v && v.videoWidth) {
+      var k = Math.max(d / v.videoWidth, d / v.videoHeight), w = v.videoWidth * k, h = v.videoHeight * k;
+      if (espejo) { c.translate(x, 0); c.scale(-1, 1); c.translate(-x, 0); }
+      c.drawImage(v, x - w / 2, y - h / 2, w, h);
+    }
+    c.restore();
+    if (nombre) { c.font = '600 16px ui-monospace, Menlo, monospace'; var tw = c.measureText(nombre).width; c.fillStyle = '#0A0907'; c.fillRect(x - tw / 2 - 7, y + d / 2 - 4, tw + 14, 24); c.fillStyle = '#F0A64A'; c.textAlign = 'center'; c.fillText(nombre, x, y + d / 2 + 13); c.textAlign = 'left'; }
+  }
+  function dibujarEscena() {
+    var c = grabLienzo.getContext('2d'), W = grabLienzo.width, H = grabLienzo.height;
+    c.fillStyle = '#0E0E0D'; c.fillRect(0, 0, W, H);
+    var arriba = 74, img = $('diapo');
+    if (!canvaUrl && deck && deck.pags[actual] && img.complete && img.naturalWidth) {
+      var k = Math.min((W - 40) / img.naturalWidth, (H - arriba - 20) / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
+      c.drawImage(img, (W - w) / 2, arriba + (H - arriba - 10 - h) / 2, w, h);
+    } else if (canvaUrl) {
+      c.fillStyle = '#5C5955'; c.font = '28px Georgia, serif'; c.textAlign = 'center'; c.fillText('Presentación en Canva', W / 2, H / 2); c.textAlign = 'left';
+    }
+    var sola = !(deck && deck.total) && !canvaUrl, vm = $('vMirilla');
+    if (sola && vm.videoWidth) {   // sin presentación, la cámara del escenario llena la escena (como en pantalla)
+      var k2 = Math.max(W / vm.videoWidth, (H - arriba) / vm.videoHeight);
+      c.save(); c.beginPath(); c.rect(0, arriba, W, H - arriba); c.clip(); c.translate(W, 0); c.scale(-1, 1);
+      c.drawImage(vm, (W - vm.videoWidth * k2) / 2, arriba + (H - arriba - vm.videoHeight * k2) / 2, vm.videoWidth * k2, vm.videoHeight * k2); c.restore();
+    } else circuloEn(c, vm, W - 120, H - 120, 180, 'rgba(240,166,74,.8)', true, $('nMirilla').textContent);
+    if (!$('voz').classList.contains('fuera')) circuloEn(c, $('vVoz'), 120, H - 120, 180, 'rgba(183,156,232,.85)', $('voz').classList.contains('yo'), $('nVoz').textContent);
+    // la franja de Alma
+    c.fillStyle = '#1A1A19'; c.fillRect(0, 0, W, arriba - 10);
+    c.fillStyle = almaOn ? '#FF4D3D' : '#2A2826'; c.beginPath(); c.arc(26, 24, 6, 0, Math.PI * 2); c.fill();
+    c.fillStyle = '#EDE8E1'; c.font = '22px Georgia, serif'; c.fillText($('almaTitulo').textContent, 42, 31);
+    c.fillStyle = '#8E8983'; c.font = '16px -apple-system, system-ui, sans-serif';
+    var u = $('ultima').textContent; if (u.length > 120) u = u.slice(0, 117) + '…'; c.fillText(u, 42, 54);
+    var seg = Math.floor((Date.now() - grabDesde) / 1000), tt = 'GRABANDO ' + ('0' + Math.floor(seg / 60)).slice(-2) + ':' + ('0' + seg % 60).slice(-2);
+    c.font = '700 15px ui-monospace, Menlo, monospace'; var tw = c.measureText(tt).width;
+    c.fillStyle = '#8E2C25'; c.fillRect(W - tw - 36, 18, tw + 24, 28); c.fillStyle = '#fff'; c.fillText(tt, W - tw - 24, 37);
+    if (deck && deck.total && !canvaUrl) { c.fillStyle = '#F0A64A'; c.fillText((actual + 1) + ' / ' + deck.total, W - tw - 110, 37); }
+  }
+  function grabar() {
+    if (grabador) { try { grabador.stop(); } catch (e) {} return; }
+    var tipo = grabTipo();
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.resume) audioCtx.resume();
+      grabLienzo = document.createElement('canvas'); grabLienzo.width = 1280; grabLienzo.height = 720;
+      grabDesde = Date.now(); dibujarEscena();
+      grabMezcla = audioCtx.createMediaStreamDestination(); grabFuentes = {};
+      mezclar('yo', local); Object.keys(flujos).forEach(function (id) { mezclar(id, flujos[id]); });
+      var flujo = grabLienzo.captureStream(30);
+      grabMezcla.stream.getAudioTracks().forEach(function (t) { flujo.addTrack(t); });
+      grabador = new MediaRecorder(flujo, tipo ? { mimeType: tipo, videoBitsPerSecond: 2500000 } : undefined);
+    } catch (e) { grabador = null; aviso('Este navegador no puede grabar la sala.', 4000); return; }
+    grabTrozos = [];
+    grabador.ondataavailable = function (e) { if (e.data && e.data.size) grabTrozos.push(e.data); };
+    grabador.onstop = function () {
+      clearInterval(grabT);
+      var t = (grabador.mimeType || tipo || 'video/webm').split(';')[0], ext = /mp4/.test(t) ? '.mp4' : '.webm';
+      var seg = Math.round((Date.now() - grabDesde) / 1000), base = 'sala-de-alma-' + new Date(grabDesde).toISOString().slice(0, 16).replace(/[:T]/g, '-');
+      Object.keys(grabFuentes).forEach(function (id) { try { grabFuentes[id].disconnect(); } catch (e) {} });
+      grabador = null; grabMezcla = null; grabFuentes = {};
+      grabArchivos = { video: new Blob(grabTrozos, { type: t }), nombre: base + ext, notas: base + '-notas.txt', seg: seg };
+      grabTrozos = [];
+      $('btnGrabar').setAttribute('aria-pressed', 'false'); $('btnGrabar').querySelector('span:last-child').textContent = 'Grabar';
+      $('grabando').classList.add('oculto'); enviar({ t: 'grabando', on: false });
+      $('grabInfo').textContent = 'Duró ' + Math.floor(seg / 60) + ' min ' + (seg % 60) + ' s (' + (grabArchivos.video.size / 1048576).toFixed(1) + ' MB). Se guarda en este aparato, con las notas de Alma en texto al lado.';
+      abrir('hojaGrab');
+    };
+    grabador.start(1000);
+    grabT = setInterval(dibujarEscena, 1000 / 30);
+    $('btnGrabar').setAttribute('aria-pressed', 'true'); $('btnGrabar').querySelector('span:last-child').textContent = 'Parar';
+    $('grabando').classList.remove('oculto'); enviar({ t: 'grabando', on: true });
+  }
+  function guardarArchivo(blob, nombre) {
+    var f = null; try { f = new File([blob], nombre, { type: blob.type }); } catch (e) {}
+    if (f && navigator.canShare && navigator.share && /iPhone|iPad|iPod/.test(navigator.userAgent) && navigator.canShare({ files: [f] })) {
+      navigator.share({ files: [f], title: 'Sala de Alma' }).catch(function () {}); return;
+    }
+    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+  }
+  $('btnGrabar').addEventListener('click', grabar);
+  $('btnGuardarVideo').addEventListener('click', function () { if (grabArchivos) guardarArchivo(grabArchivos.video, grabArchivos.nombre); });
+  $('btnGuardarNotas').addEventListener('click', function () {
+    if (!grabArchivos) return;
+    guardarArchivo(new Blob(['Sala de Alma · notas de la reunión\n\n' + (transcripcion() || '(sin notas)') + '\n'], { type: 'text/plain;charset=utf-8' }), grabArchivos.notas);
+  });
+
   window.SalaDeAlma = {
     estado: function () { return { id: peer && peer.id, rol: rol || (soyAnfitrion ? 'escenario' : 'invitado'), anfitrion: soyAnfitrion, canales: Object.keys(canales), flujos: Object.keys(flujos), diapo: actual, total: deck ? deck.total : 0, listas: contarListas(), habla: habla, notas: notas.length, canva: canvaUrl }; },
     nota: nota,
-    simularVoz: function (id, ms) { forzado[id] = Date.now() + (ms || 1500); }   // para probar sin micrófono de verdad
+    simularVoz: function (id, ms) { forzado[id] = Date.now() + (ms || 1500); },   // para probar sin micrófono de verdad
+    grabacion: function () { return grabador ? { grabando: true, tipo: grabador.mimeType } : grabArchivos ? { grabando: false, bytes: grabArchivos.video.size, seg: grabArchivos.seg, tipo: grabArchivos.video.type } : null; }
   };
 })();
 </script>

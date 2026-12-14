@@ -2023,6 +2023,8 @@ window.AlmaLatido = (function () {
       <div class="fila aj-enlace" id="g-tarjetas" hidden><button type="button" class="aj-toque" id="b-tarjetas"><i class="aj-ico verde" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="12.5" rx="2.6"/><path d="M3 10.5h18M7 15h4"/></svg></i><span class="et"><b>Tarjetas y boletos</b><small>Solo en este iPhone, para la caja</small></span><span class="aj-chev" aria-hidden="true"></span></button></div>
       <!-- Ordenar el teléfono (Juan, 14-dic-2026): fotos y archivos por tipo y año; pantalla nativa, nada pasa por el Hub (alma-app OrdenarVista.swift) -->
       <div class="fila aj-enlace" id="g-ordenar" hidden><button type="button" class="aj-toque" id="b-ordenar"><i class="aj-ico arena" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h8M8 16h5"/></svg></i><span class="et"><b>Ordenar el teléfono</b><small>Fotos y archivos, solo en este iPhone</small></span><span class="aj-chev" aria-hidden="true"></span></button></div>
+      <!-- Cámara y Moments (Juan, 14-dic-2026: no la encontraba dentro de Alma): la Cámara de la app a pantalla completa (alma-app CamaraVista.swift); también en el menú -->
+      <div class="fila aj-enlace" id="g-camara" hidden><button type="button" class="aj-toque" id="b-camara"><i class="aj-ico arena" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8.5a2 2 0 0 1 2-2h2.2l1.6-2.5h6.4l1.6 2.5H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.6"/></svg></i><span class="et"><b>Cámara y Moments</b><small>Fotos, videos y Moments en cámara lenta</small></span><span class="aj-chev" aria-hidden="true"></span></button></div>
       </div>
       <!-- El lugar del menú de Ajustes: también con el dedo (ajNavLado); se guarda en este aparato -->
       <div class="grupo" data-grupo="tu"><div class="fila"><span class="et n" id="et-aj-nav">Lugar del menú</span><span class="sel"><select id="s-aj-nav" aria-labelledby="et-aj-nav"><option value="izq">A la izquierda</option><option value="der">A la derecha</option><option value="arr">Arriba</option><option value="aba">Abajo</option></select></span></div>
@@ -2328,7 +2330,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-loops.js?v=2026-12-11-loops"></script>
 <script src="../js/alma-bento.js?v=2026-12-13-editorial"></script>
-<script src="../js/alma-tablero.js?v=2026-12-13-estudio"></script>
+<script src="../js/alma-tablero.js?v=2026-12-14-camara"></script>
 <script src="../js/alma-tudia.js?v=2026-12-13-editorial"></script>
 <script src="../js/alma-escritorio.js?v=2026-12-12-dock-bajo-barra"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>
@@ -3978,6 +3980,8 @@ window.SAPulso = {
         $("t-alice").hidden = $("g-alice").hidden = !e.alice;   // solo una app que sabe abrir el Modo Alice (alma-app ModoAlice.swift, #988)
         if (window.AlmaAlice) AlmaAlice.bandera(!!e.aliceEnLinea);   // la app sabe mostrarlo EN el inicio: Traducción lo transforma (js/alma-alice.js)
         $("g-ordenar").hidden = !e.ordenar;   // solo una app que sabe abrir Ordenar el teléfono (alma-app OrdenarVista.swift)
+        $("g-camara").hidden = !e.camara;   // solo una app que sabe abrir la Cámara (alma-app CamaraVista.swift)
+        if (document.documentElement.hasAttribute("data-camara") !== !!e.camara) { document.documentElement.toggleAttribute("data-camara", !!e.camara); if (window.AlmaTablero && AlmaTablero.menuVer) AlmaTablero.menuVer(); }   // Cámara en el menú (js/alma-tablero.js, solo «camara»)
         $("g-tarjetas").hidden = !e.tarjetas;   // solo una app que sabe abrir Tarjetas de clubes (alma-app TarjetasClub.swift)   // solo una app que sabe abrir la pantalla Dispositivos (Dispositivos.swift)
         $("b-anillo-ble").hidden = $("n-anillo-ble").hidden = !e.diagBle;   // solo una app que sabe abrir el diagnóstico (DiagnosticoAnillo.swift)
         estabApp = !!e.estabilizador; estabWear = !!e.estabWear; estabFila();   // el estabilizador en Wearables (alma-app Wearables.swift): solo el principal
@@ -4435,6 +4439,7 @@ window.SAPulso = {
   $("b-tarjetas").onclick = function () { nativa({ accion: "tarjetas" }); };
   /* Ordenar el teléfono (Juan, 14-dic-2026): fotos y archivos en la app (pantalla nativa); nada pasa por el Hub. */
   $("b-ordenar").onclick = function () { nativa({ accion: "ordenar" }); };
+  $("b-camara").onclick = function () { nativa({ accion: "camara" }); };
   $("b-voces").onclick = function () { nativa({ accion: "vocesLocales" }); };
   $("b-spotify").onclick = function () { nativa({ accion: "spotify" }); };   // Spotify en la app (SpotifyAlma.swift)
   $("b-spotify").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nativa({ accion: "spotify" }); } };

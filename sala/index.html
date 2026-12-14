@@ -1,0 +1,466 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FAF8F6">
+<title>Sala de Alma</title>
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
+<link rel="stylesheet" href="../ds/tokens/fonts.css">
+<!-- Sala de Alma v1 (14-dic-2026): videollamada propia en el navegador, como Google Meet. Video P2P en malla (hasta 4)
+     con PeerJS y su servidor público (sin cuentas ni costo). El invitado entra sin sesión con el enlace ?s=<id>; solo el
+     anfitrión (con su sesión del Hub) tiene a Alma: transcribe, toma notas, responde lo que empieza con «Alma» (opEnviar)
+     y al terminar manda la transcripción como reunión (acción «conferencia», apps-script/conferencia.js).
+     ?ps=host:puerto usa otro PeerServer (para probar). Los enlaces de la Mesa viven solo en este navegador (localStorage). -->
+<style>
+:root { --fondo: #FAF8F6; --tinta: #2E2D2C; --suave: #6F6B66; --linea: rgba(46,45,44,.12); --tarjeta: #FFFFFF; --acento: #2E2D2C; --rojo: #C8463C; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--tinta); font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; }
+body { display: flex; flex-direction: column; height: 100dvh; overflow: hidden; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.oculto { display: none !important; }
+/* Entrada */
+#entrada { flex: 1; display: flex; align-items: center; justify-content: center; padding: 24px 16px; }
+.caja { width: 100%; max-width: 420px; text-align: center; }
+.caja h1 { font-size: 30px; font-weight: 600; letter-spacing: -.02em; margin: 14px 0 6px; }
+.caja p { color: var(--suave); margin: 0 0 22px; line-height: 1.45; }
+.caja input { width: 100%; padding: 14px 16px; border-radius: 14px; border: 1px solid var(--linea); background: var(--tarjeta); font: inherit; font-size: 16px; margin-bottom: 12px; }
+.boton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 14px 22px; border-radius: 999px; border: 0; background: var(--acento); color: #fff; font-weight: 600; font-size: 16px; width: 100%; }
+.boton.claro { background: var(--tarjeta); color: var(--tinta); border: 1px solid var(--linea); }
+/* Sala */
+#sala { flex: 1; display: flex; min-height: 0; }
+#centro { flex: 1; display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+#barraSup { display: flex; align-items: center; gap: 8px; padding: max(10px, env(safe-area-inset-top)) 16px 8px; }
+#barraSup .nombre { font-weight: 600; flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.chip { padding: 8px 12px; border-radius: 999px; border: 1px solid var(--linea); background: var(--tarjeta); font-size: 14px; white-space: nowrap; }
+#estado { color: var(--suave); font-size: 13px; padding: 0 16px 6px; min-height: 18px; }
+#escenario { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 0 16px; min-height: 0; }
+#grande { flex: 1; min-height: 0; position: relative; }
+#tira { display: flex; gap: 8px; height: 96px; flex: none; overflow-x: auto; }
+#tira:empty { display: none; }
+.cuadro { position: relative; background: #1d1c1b; border-radius: 18px; overflow: hidden; transition: box-shadow .4s ease; }
+#grande .cuadro { position: absolute; inset: 0; }
+#tira .cuadro { width: 128px; flex: none; height: 100%; }
+.cuadro video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cuadro.pantalla video, #grande .cuadro.pantalla video { object-fit: contain; }
+.cuadro.yo video { transform: scaleX(-1); }
+.cuadro.yo.pantalla video { transform: none; }
+.cuadro .rotulo { position: absolute; left: 10px; bottom: 8px; color: #fff; font-size: 13px; background: rgba(0,0,0,.45); padding: 3px 9px; border-radius: 999px; }
+.cuadro.habla { box-shadow: 0 0 0 3px #8FB996; }
+#grande .cuadro { animation: entra .45s ease; }
+@keyframes entra { from { opacity: .4; } to { opacity: 1; } }
+#controles { display: flex; justify-content: center; gap: 10px; padding: 12px 16px max(14px, env(safe-area-inset-bottom)); flex-wrap: wrap; }
+.ctl { width: 52px; height: 52px; border-radius: 50%; border: 1px solid var(--linea); background: var(--tarjeta); display: inline-flex; align-items: center; justify-content: center; }
+.ctl svg { width: 22px; height: 22px; }
+.ctl.apagado { background: var(--tinta); color: #fff; }
+.ctl.salir { background: var(--rojo); color: #fff; border: 0; width: 64px; border-radius: 26px; }
+/* Panel lateral: notas y mesa */
+#panel { width: 340px; flex: none; border-left: 1px solid var(--linea); background: var(--tarjeta); display: flex; flex-direction: column; min-height: 0; }
+#panel header { display: flex; align-items: center; gap: 8px; padding: 16px; border-bottom: 1px solid var(--linea); }
+#panel header b { flex: 1; }
+.pestana { border: 0; background: none; padding: 6px 10px; border-radius: 999px; color: var(--suave); }
+.pestana.activa { background: var(--fondo); color: var(--tinta); font-weight: 600; }
+#notas, #mesa { flex: 1; overflow-y: auto; padding: 12px 16px; font-size: 14px; line-height: 1.45; }
+.nota { margin: 0 0 10px; }
+.nota .hora { color: var(--suave); font-size: 12px; margin-right: 6px; }
+.nota.alma { background: var(--fondo); border-radius: 12px; padding: 8px 10px; }
+.nota.pregunta { font-weight: 600; }
+#interino { color: var(--suave); font-style: italic; }
+#almaInfo { padding: 10px 16px; border-top: 1px solid var(--linea); font-size: 13px; color: var(--suave); display: flex; gap: 8px; align-items: center; }
+#almaInfo button { margin-left: auto; }
+.fila { display: flex; gap: 8px; margin-bottom: 10px; align-items: center; }
+.fila input { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--linea); font: inherit; font-size: 15px; }
+.enlace { border: 1px solid var(--linea); border-radius: 12px; padding: 8px 10px; margin-bottom: 8px; display: flex; gap: 8px; align-items: center; }
+.enlace span { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mini { padding: 6px 10px; border-radius: 999px; border: 1px solid var(--linea); background: var(--tarjeta); font-size: 13px; }
+.mini.fuerte { background: var(--tinta); color: #fff; border: 0; }
+@media (max-width: 899px) {
+  #panel { position: fixed; left: 0; right: 0; bottom: 0; width: auto; height: 62dvh; border-left: 0; border-top: 1px solid var(--linea); border-radius: 20px 20px 0 0; box-shadow: 0 -10px 30px rgba(0,0,0,.12); z-index: 5; }
+  #panel.cerrado { display: none; }
+  #tira { height: 84px; }
+  #tira .cuadro { width: 104px; }
+  .ctl { width: 48px; height: 48px; }
+}
+@media (min-width: 900px) { #panel.cerrado { display: flex; } #btnNotas { display: none; } }
+</style>
+</head>
+<body>
+<section id="entrada">
+  <div class="caja">
+    <h1>Sala de Alma</h1>
+    <p id="entradaTexto">Una videollamada propia. Crea la sala y comparte el enlace.</p>
+    <input id="tuNombre" placeholder="Tu nombre" autocomplete="name" maxlength="40">
+    <button class="boton" id="btnEntrar">Crear sala</button>
+    <p id="entradaError" style="color:var(--rojo);margin-top:14px"></p>
+  </div>
+</section>
+
+<section id="sala" class="oculto">
+  <div id="centro">
+    <div id="barraSup">
+      <span class="nombre">Sala de Alma</span>
+      <button class="chip" id="btnCopiar">Copiar enlace</button>
+      <button class="chip" id="btnNotas">Notas</button>
+    </div>
+    <div id="estado"></div>
+    <div id="escenario"><div id="grande"></div><div id="tira"></div></div>
+    <div id="controles">
+      <button class="ctl" id="btnMic" title="Micrófono" aria-label="Micrófono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+      <button class="ctl" id="btnCam" title="Cámara" aria-label="Cámara"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg></button>
+      <button class="ctl" id="btnPantalla" title="Compartir pantalla" aria-label="Compartir pantalla"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4M12 13V7M9 10l3-3 3 3"/></svg></button>
+      <button class="ctl salir" id="btnSalir" title="Salir" aria-label="Salir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 14c4-4 12-4 16 0l-2 3-3-1v-3c-2-.6-4-.6-6 0v3l-3 1z"/></svg></button>
+    </div>
+  </div>
+  <aside id="panel" class="cerrado">
+    <header>
+      <b>Alma toma notas</b>
+      <button class="pestana activa" id="tabNotas">Notas</button>
+      <button class="pestana oculto" id="tabMesa">Mesa</button>
+    </header>
+    <div id="notas"><p id="sinNotas" style="color:var(--suave)">Aquí aparecen las notas de Alma. Di «Alma, …» para preguntarle algo.</p><p id="interino"></p></div>
+    <div id="mesa" class="oculto">
+      <p style="color:var(--suave);margin-top:0">Pega los enlaces que vas a presentar. Se guardan solo en este navegador.</p>
+      <div class="fila"><input id="mesaUrl" placeholder="https://…" inputmode="url"><button class="mini fuerte" id="mesaAgregar">Agregar</button></div>
+      <div id="mesaLista"></div>
+    </div>
+    <div id="almaInfo" class="oculto"><span id="almaEstado">Alma escucha</span><button class="mini" id="btnAlma">Pausar</button><button class="mini fuerte" id="btnTerminar">Terminar</button></div>
+  </aside>
+</section>
+
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+(function () {
+  'use strict';
+  var HUB = 'https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec';
+  var HUB_TOKEN = 'SpacioAM2026!';   // la llave pública del cliente web (la misma de js/alma-client.js); lo que vale es la sesión
+  var MAX = 4;                        // personas en la malla
+  var q = new URLSearchParams(location.search);
+  var sala = (q.get('s') || '').replace(/[^\w-]/g, '').slice(0, 40);
+  var $ = function (id) { return document.getElementById(id); };
+  function guardado(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  function sesion() {
+    try { var m = document.cookie.match(/(?:^|;\s*)sa_auth=([^;]*)/); if (m && m[1]) return decodeURIComponent(m[1]); } catch (e) {}
+    return guardado('sa_auth') || null;
+  }
+  function aleatorio(n) { var a = new Uint8Array(n), s = ''; crypto.getRandomValues(a); for (var i = 0; i < n; i++) s += 'abcdefghijkmnpqrstuvwxyz23456789'[a[i] % 32]; return s; }
+  function hora() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function estado(t) { $('estado').textContent = t || ''; }
+
+  var opciones = { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }, debug: 1 };
+  var ps = q.get('ps');
+  if (ps) { var hp = ps.split(':'); opciones.host = hp[0]; opciones.port = Number(hp[1] || 9000); opciones.path = '/'; opciones.secure = location.protocol === 'https:' && hp[0] !== 'localhost' && hp[0] !== '127.0.0.1'; }
+
+  var soyAnfitrion = !sala || guardado('sala-anf-' + sala) === '1';
+  if (sala) {
+    $('btnEntrar').textContent = 'Entrar';
+    $('entradaTexto').textContent = soyAnfitrion ? 'Tu sala te espera.' : 'Te invitaron a una videollamada.';
+  }
+  $('tuNombre').value = guardado('sala-nombre') || '';
+
+  var peer, local, camara, pantallaPista = null, nombre = '', idAnf = '';
+  var llamadas = {}, canales = {}, nombres = {}, cuadros = {}, niveles = {};
+  var notas = [], fijo = null, presenta = null, grandeId = null;
+  var audioCtx = null;
+
+  /* ── Cuadros de video ── */
+  function cuadro(id, stream, etiqueta, esYo) {
+    var c = cuadros[id];
+    if (!c) {
+      c = document.createElement('div'); c.className = 'cuadro' + (esYo ? ' yo' : '');
+      var v = document.createElement('video'); v.autoplay = true; v.playsInline = true; v.setAttribute('playsinline', ''); if (esYo) v.muted = true;
+      var r = document.createElement('span'); r.className = 'rotulo';
+      c.appendChild(v); c.appendChild(r); c.dataset.id = id;
+      c.addEventListener('click', function () { fijo = fijo === id ? null : id; acomodar(); });
+      cuadros[id] = c; $('tira').appendChild(c);
+    }
+    var vid = c.querySelector('video');
+    if (stream && vid.srcObject !== stream) { vid.srcObject = stream; var p = vid.play(); if (p && p.catch) p.catch(function () {}); medir(id, stream); }
+    c.querySelector('.rotulo').textContent = etiqueta || nombres[id] || 'Invitado';
+    acomodar();
+    return c;
+  }
+  function quitar(id) {
+    if (cuadros[id]) { cuadros[id].remove(); delete cuadros[id]; }
+    delete niveles[id]; delete llamadas[id]; delete canales[id];
+    if (presenta === id) presenta = null; if (fijo === id) fijo = null; if (grandeId === id) grandeId = null;
+    acomodar(); contar();
+  }
+  function acomodar() {
+    var ids = Object.keys(cuadros); if (!ids.length) return;
+    if (grandeId === 'yo' && ids.length > 1) grandeId = null;   // en tu pantalla, grande va otro (salvo que tú presentes o te fijes)
+    var quiere = (presenta && cuadros[presenta] && presenta) || (fijo && cuadros[fijo] && fijo) || (grandeId && cuadros[grandeId] && grandeId);
+    if (!quiere) quiere = ids.filter(function (x) { return x !== 'yo'; })[0] || 'yo';
+    grandeId = quiere;
+    ids.forEach(function (id) {
+      var c = cuadros[id], dest = id === quiere ? $('grande') : $('tira');
+      if (c.parentNode !== dest) { dest.appendChild(c); var v = c.querySelector('video'); if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } }
+    });
+  }
+  function contar() {
+    var n = Object.keys(cuadros).length;
+    estado(n <= 1 ? (soyAnfitrion ? 'Esperando invitados. Copia el enlace y compártelo.' : 'Conectando…') : n + ' en la sala');
+  }
+
+  /* ── Quién habla: nivel de audio de cada cuadro; el que habla ~1,2 s pasa a grande ── */
+  function medir(id, stream) {
+    try {
+      if (!audioCtx || !stream.getAudioTracks().length) return;
+      var src = audioCtx.createMediaStreamSource(stream), an = audioCtx.createAnalyser(); an.fftSize = 512; src.connect(an);
+      niveles[id] = { an: an, buf: new Uint8Array(an.fftSize), v: 0 };
+    } catch (e) {}
+  }
+  var lider = null, liderDesde = 0;
+  setInterval(function () {
+    var mejor = null, max = 0.02, t = Date.now();
+    Object.keys(niveles).forEach(function (id) {
+      var n = niveles[id]; n.an.getByteTimeDomainData(n.buf);
+      var s = 0; for (var i = 0; i < n.buf.length; i++) { var x = (n.buf[i] - 128) / 128; s += x * x; }
+      n.v = n.v * 0.6 + Math.sqrt(s / n.buf.length) * 0.4;
+      if (cuadros[id]) cuadros[id].classList.toggle('habla', n.v > 0.03);
+      if (id === 'yo' && Object.keys(cuadros).length > 1) return;   // en tu pantalla, grande va el otro
+      if (n.v > max) { max = n.v; mejor = id; }
+    });
+    if (mejor !== lider) { lider = mejor; liderDesde = t; }
+    if (lider && lider !== grandeId && t - liderDesde >= 1200 && !presenta && !fijo) { grandeId = lider; acomodar(); }
+  }, 150);
+
+  /* ── Mensajes entre todos (canal de datos) ── */
+  function enviar(m, a) { Object.keys(canales).forEach(function (id) { if (a && id !== a) return; try { if (canales[id].open) canales[id].send(m); } catch (e) {} }); }
+  function alRecibir(id, m) {
+    if (!m || typeof m !== 'object') return;
+    if (m.t === 'hola') { nombres[id] = String(m.nombre || 'Invitado').slice(0, 40); if (cuadros[id]) cuadros[id].querySelector('.rotulo').textContent = nombres[id]; }
+    if (m.t === 'lista') (m.ids || []).forEach(function (o) { if (o !== peer.id && !llamadas[o]) unir(o); });
+    if (m.t === 'nota') pintarNota(m.n);
+    if (m.t === 'notas') (m.lista || []).forEach(pintarNota);
+    if (m.t === 'pantalla') { presenta = m.on ? id : (presenta === id ? null : presenta); if (cuadros[id]) cuadros[id].classList.toggle('pantalla', !!m.on); acomodar(); }
+  }
+  function canal(conn) {
+    var id = conn.peer;
+    conn.on('open', function () {
+      canales[id] = conn;
+      conn.send({ t: 'hola', nombre: nombre });
+      if (presenta === 'yo') conn.send({ t: 'pantalla', on: true });
+      if (soyAnfitrion) {
+        var otros = Object.keys(canales).filter(function (x) { return x !== id; });
+        conn.send({ t: 'lista', ids: otros });
+        if (notas.length) conn.send({ t: 'notas', lista: notas.slice(-60) });
+      }
+    });
+    conn.on('data', function (m) { alRecibir(id, m); });
+    conn.on('close', function () { quitar(id); if (id === idAnf && !soyAnfitrion) estado('El anfitrión salió de la sala.'); });
+  }
+  function llamada(call) {
+    var id = call.peer; llamadas[id] = call;
+    call.on('stream', function (s) { cuadro(id, s); contar(); });
+    call.on('close', function () { quitar(id); });
+    call.on('error', function () { quitar(id); });
+  }
+  function unir(id) {
+    if (Object.keys(llamadas).length >= MAX - 1) return;
+    llamada(peer.call(id, local, { metadata: { nombre: nombre } }));
+    canal(peer.connect(id, { reliable: true, metadata: { nombre: nombre } }));
+  }
+
+  /* ── Entrar ── */
+  $('btnEntrar').addEventListener('click', function () {
+    nombre = ($('tuNombre').value || '').trim().slice(0, 40) || (soyAnfitrion ? 'Anfitrión' : 'Invitado'); guardado('sala-nombre', nombre);
+    $('btnEntrar').disabled = true; $('entradaError').textContent = '';
+    try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {}
+    navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: 'user' } })
+      .catch(function () { return navigator.mediaDevices.getUserMedia({ audio: true, video: false }); })
+      .then(function (s) {
+        local = s; camara = s.getVideoTracks()[0] || null;
+        if (!sala) { sala = aleatorio(20); guardado('sala-anf-' + sala, '1'); history.replaceState(null, '', location.pathname + '?s=' + sala + (ps ? '&ps=' + encodeURIComponent(ps) : '')); }
+        idAnf = sala + '-host';
+        $('entrada').classList.add('oculto'); $('sala').classList.remove('oculto');
+        cuadro('yo', local, nombre + ' (tú)', true);
+        conectar(soyAnfitrion ? idAnf : sala + '-' + aleatorio(8));
+      })
+      .catch(function (e) { $('btnEntrar').disabled = false; $('entradaError').textContent = 'No pude usar la cámara ni el micrófono. Revisa los permisos del navegador.'; });
+  });
+
+  function conectar(miId) {
+    estado('Conectando…');
+    peer = new Peer(miId, opciones);
+    peer.on('open', function () {
+      contar();
+      if (soyAnfitrion) { prepararAnfitrion(); } else { buscarAnfitrion(); }
+    });
+    peer.on('call', function (call) { if (Object.keys(llamadas).length >= MAX - 1) { call.close(); return; } call.answer(local); llamada(call); });
+    peer.on('connection', function (conn) { canal(conn); });
+    peer.on('disconnected', function () { try { peer.reconnect(); } catch (e) {} });
+    peer.on('error', function (e) {
+      if (e.type === 'unavailable-id' && soyAnfitrion) { soyAnfitrion = false; peer.destroy(); conectar(sala + '-' + aleatorio(8)); return; }   // ya hay un anfitrión (otro aparato tuyo): entras como otra cámara
+      if (e.type === 'peer-unavailable' && !soyAnfitrion && !canales[idAnf]) { estado('Esperando a que el anfitrión abra la sala…'); setTimeout(buscarAnfitrion, 3000); return; }
+      if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error') estado('Sin conexión con el servidor de la sala. Reintentando…');
+    });
+  }
+  function buscarAnfitrion() { if (!canales[idAnf] && peer && !peer.destroyed) { delete llamadas[idAnf]; unir(idAnf); } }
+
+  /* ── Controles ── */
+  $('btnMic').addEventListener('click', function () { var a = local.getAudioTracks()[0]; if (!a) return; a.enabled = !a.enabled; this.classList.toggle('apagado', !a.enabled); });
+  $('btnCam').addEventListener('click', function () { if (!camara) return; camara.enabled = !camara.enabled; this.classList.toggle('apagado', !camara.enabled); });
+  $('btnCopiar').addEventListener('click', function () {
+    var url = location.origin + location.pathname + '?s=' + sala + (ps ? '&ps=' + encodeURIComponent(ps) : ''), b = this;
+    var listo = function () { b.textContent = 'Copiado'; setTimeout(function () { b.textContent = 'Copiar enlace'; }, 1800); };
+    if (navigator.share && /iPhone|iPad|Android/.test(navigator.userAgent)) { navigator.share({ title: 'Sala de Alma', url: url }).catch(function () {}); return; }
+    if (navigator.clipboard) navigator.clipboard.writeText(url).then(listo, function () { prompt('Copia el enlace', url); }); else prompt('Copia el enlace', url);
+  });
+  $('btnNotas').addEventListener('click', function () { $('panel').classList.toggle('cerrado'); });
+  $('btnSalir').addEventListener('click', function () {
+    if (soyAnfitrion && notas.length && !terminado && confirm('¿Terminar y guardar las notas de Alma?')) terminar();
+    try { peer.destroy(); } catch (e) {} if (local) local.getTracks().forEach(function (t) { t.stop(); });
+    location.href = location.pathname + (soyAnfitrion ? '' : '?s=' + sala + (ps ? '&ps=' + encodeURIComponent(ps) : ''));
+  });
+
+  /* Compartir pantalla: la pista de video de cada llamada se cambia por la de la pantalla; todos la ven grande */
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getDisplayMedia) $('btnPantalla').classList.add('oculto');
+  function cambiarVideo(pista) {
+    Object.keys(llamadas).forEach(function (id) {
+      var pc = llamadas[id].peerConnection; if (!pc) return;
+      pc.getSenders().forEach(function (s) { if (s.track && s.track.kind === 'video') s.replaceTrack(pista); });
+    });
+  }
+  function compartir() {
+    if (pantallaPista) { pararPantalla(); return; }
+    navigator.mediaDevices.getDisplayMedia({ video: true, audio: false }).then(function (s) {
+      pantallaPista = s.getVideoTracks()[0];
+      pantallaPista.addEventListener('ended', pararPantalla);
+      cambiarVideo(pantallaPista);
+      cuadros.yo.querySelector('video').srcObject = s; cuadros.yo.classList.add('pantalla');
+      presenta = 'yo'; acomodar(); enviar({ t: 'pantalla', on: true });
+      $('btnPantalla').classList.add('apagado');
+    }).catch(function () {});
+  }
+  function pararPantalla() {
+    if (!pantallaPista) return; pantallaPista.stop(); pantallaPista = null;
+    if (camara) cambiarVideo(camara);
+    cuadros.yo.querySelector('video').srcObject = local; cuadros.yo.classList.remove('pantalla');
+    presenta = null; acomodar(); enviar({ t: 'pantalla', on: false });
+    $('btnPantalla').classList.remove('apagado');
+  }
+  $('btnPantalla').addEventListener('click', compartir);
+
+  /* ── Mesa de presentación (solo anfitrión) ── */
+  function mesa() { try { return JSON.parse(guardado('sala-mesa') || '[]'); } catch (e) { return []; } }
+  function pintarMesa() {
+    var l = mesa(), box = $('mesaLista'); box.innerHTML = '';
+    if (!l.length) { box.innerHTML = '<p style="color:var(--suave)">Todavía no hay enlaces.</p>'; return; }
+    l.forEach(function (u, i) {
+      var d = document.createElement('div'); d.className = 'enlace';
+      var s = document.createElement('span'); s.textContent = u.replace(/^https?:\/\//, ''); s.title = u;
+      var p = document.createElement('button'); p.className = 'mini fuerte'; p.textContent = 'Presentar';
+      p.onclick = function () { window.open(u, '_blank'); if (!pantallaPista) compartir(); };
+      var x = document.createElement('button'); x.className = 'mini'; x.textContent = 'Quitar';
+      x.onclick = function () { var m = mesa(); m.splice(i, 1); guardado('sala-mesa', JSON.stringify(m)); pintarMesa(); };
+      d.appendChild(s); d.appendChild(p); d.appendChild(x); box.appendChild(d);
+    });
+  }
+  $('mesaAgregar').addEventListener('click', function () {
+    var u = ($('mesaUrl').value || '').trim(); if (!u) return; if (!/^https?:\/\//.test(u)) u = 'https://' + u;
+    var m = mesa(); m.push(u); guardado('sala-mesa', JSON.stringify(m)); $('mesaUrl').value = ''; pintarMesa();
+  });
+  function pestana(cual) {
+    $('tabNotas').classList.toggle('activa', cual === 'notas'); $('tabMesa').classList.toggle('activa', cual === 'mesa');
+    $('notas').classList.toggle('oculto', cual !== 'notas'); $('mesa').classList.toggle('oculto', cual !== 'mesa');
+  }
+  $('tabNotas').addEventListener('click', function () { pestana('notas'); });
+  $('tabMesa').addEventListener('click', function () { pestana('mesa'); });
+
+  /* ── Alma presente (solo en el navegador del anfitrión) ── */
+  function pintarNota(n) {
+    if (!n || !n.texto) return;
+    if (!notas.some(function (x) { return x.k === n.k; })) notas.push(n);
+    if ($('sinNotas')) $('sinNotas').remove();
+    var p = document.createElement('p'); p.className = 'nota' + (n.tipo ? ' ' + n.tipo : '');
+    var h = document.createElement('span'); h.className = 'hora'; h.textContent = n.hora || '';
+    p.appendChild(h); p.appendChild(document.createTextNode((n.tipo === 'alma' ? 'Alma: ' : '') + n.texto));
+    $('notas').insertBefore(p, $('interino'));
+    $('notas').scrollTop = $('notas').scrollHeight;
+  }
+  function nota(texto, tipo) { var n = { k: Date.now() + '-' + Math.random().toString(36).slice(2, 6), hora: hora(), texto: texto, tipo: tipo || '' }; pintarNota(n); enviar({ t: 'nota', n: n }); }
+
+  function hub(action, cuerpo) {
+    var s = sesion(); if (!s) return Promise.resolve({ ok: false, error: 'sin_sesion' });
+    return fetch(HUB, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, cache: 'no-store',
+      body: JSON.stringify(Object.assign({ hub: 1, action: action, token: HUB_TOKEN, session: s }, cuerpo)) })
+      .then(function (r) { return r.json(); }).catch(function (e) { return { ok: false, error: 'red' }; });
+  }
+  function textoDe(r) {
+    var a = r && (r.alma != null ? r.alma : r.respuesta);
+    if (!a) return '';
+    if (typeof a === 'string') return a;
+    return String(a.texto || a.text || a.mensaje || '');
+  }
+  var rec = null, escuchando = false, hablando = false, terminado = false;
+  function decir(t) {
+    if (!window.speechSynthesis || !t) return;
+    var u = new SpeechSynthesisUtterance(t.slice(0, 600)); u.lang = 'es-ES'; hablando = true;
+    u.onend = u.onerror = function () { hablando = false; };
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }
+  function preguntar(pregunta) {
+    nota('«Alma, ' + pregunta + '»', 'pregunta');
+    if (!sesion()) { nota('Pendiente para Alma (no hay sesión del Hub en este navegador).', 'alma'); return; }
+    $('almaEstado').textContent = 'Alma piensa…';
+    hub('opEnviar', { texto: pregunta, canal: 'hub' }).then(function (r) {
+      $('almaEstado').textContent = escuchando ? 'Alma escucha' : 'Alma en pausa';
+      var t = textoDe(r);
+      if (!r || !r.ok || !t) { nota('No pude preguntarle a Alma ahora; queda anotado como pendiente.', 'alma'); return; }
+      nota(t, 'alma'); decir(t);
+    });
+  }
+  function alOir(final) {
+    var m = final.match(/^\s*alma[\s,.:;]+(.{3,})$/i);
+    if (m) preguntar(m[1].trim()); else nota(final);
+  }
+  function escuchar(on) {
+    var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) { $('almaEstado').textContent = 'Este navegador no deja que Alma escuche (usa Chrome o Safari).'; $('btnAlma').classList.add('oculto'); return; }
+    escuchando = on; $('btnAlma').textContent = on ? 'Pausar' : 'Escuchar'; $('almaEstado').textContent = on ? 'Alma escucha' : 'Alma en pausa';
+    if (!on) { if (rec) try { rec.stop(); } catch (e) {} return; }
+    if (!rec) {
+      rec = new SR(); rec.lang = 'es-ES'; rec.continuous = true; rec.interimResults = true;
+      rec.onresult = function (ev) {
+        var interino = '';
+        for (var i = ev.resultIndex; i < ev.results.length; i++) {
+          var t = ev.results[i][0].transcript;
+          if (ev.results[i].isFinal) { if (!hablando && t.trim()) alOir(t.trim()); } else interino += t;
+        }
+        $('interino').textContent = interino;
+      };
+      rec.onerror = function (e) { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { escuchando = false; $('almaEstado').textContent = 'Alma no tiene permiso para escuchar.'; $('btnAlma').textContent = 'Escuchar'; } };
+      rec.onend = function () { if (escuchando) setTimeout(function () { try { rec.start(); } catch (e) {} }, 300); };
+    }
+    try { rec.start(); } catch (e) {}
+  }
+  $('btnAlma').addEventListener('click', function () { escuchar(!escuchando); });
+
+  function transcripcion() { return notas.map(function (n) { return '[' + n.hora + '] ' + (n.tipo === 'alma' ? 'Alma: ' : '') + n.texto; }).join('\n'); }
+  function descargar(txt) {
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' }));
+    a.download = 'sala-de-alma-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.txt'; document.body.appendChild(a); a.click(); a.remove();
+  }
+  function terminar() {
+    terminado = true; escuchar(false);
+    var txt = transcripcion(); if (!txt) { nota('No hay notas que guardar.', 'alma'); return; }
+    descargar(txt);   // la copia queda siempre en este aparato
+    if (!sesion()) { nota('Notas descargadas en este aparato (sin sesión del Hub no se mandan a Alma).', 'alma'); return; }
+    $('almaEstado').textContent = 'Mandando las notas a Alma…';
+    hub('conferencia', { id: 'sala-' + sala.slice(0, 20) + '-' + Date.now().toString(36), texto: 'Reunión en la Sala de Alma.\n' + txt, que: 'fin', inicio: new Date().toISOString() }).then(function (r) {
+      $('almaEstado').textContent = r && r.ok ? 'Alma guardó la reunión en Centro de mando.' : 'No pude mandar las notas; quedaron descargadas.';
+    });
+  }
+  $('btnTerminar').addEventListener('click', function () { if (!terminado) terminar(); });
+
+  function prepararAnfitrion() {
+    $('tabMesa').classList.remove('oculto'); $('almaInfo').classList.remove('oculto'); pintarMesa();
+    if (!/iPhone|iPad/.test(navigator.userAgent)) escuchar(true);   // en iPhone/iPad se activa con «Escuchar» (Safari comparte el micrófono a su modo)
+    else { $('btnAlma').textContent = 'Escuchar'; $('almaEstado').textContent = 'Alma en pausa'; }
+    if (!sesion()) $('almaEstado').textContent += ' · sin sesión del Hub';
+  }
+  window.SalaDeAlma = { estado: function () { return { id: peer && peer.id, anfitrion: soyAnfitrion, cuadros: Object.keys(cuadros), grande: grandeId, canales: Object.keys(canales) }; }, nota: nota };
+})();
+</script>
+</body>
+</html>

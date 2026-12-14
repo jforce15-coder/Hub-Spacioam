@@ -341,6 +341,7 @@ const HUESPEDES = ['Mariana', 'Quetzal', 'Rodrigo', 'Tzunun', 'Ximena', 'Batz', 
     /* La lista blanca: clave (tal como se escribe en el código) → [cuántos lugares la escriben, motivo]. «deuda» = guarda
        texto que puede traer a un huésped; ya va por correo, vence y se borra al salir, pero le falta su lista cerrada. */
     const BLANCA = {
+      'sala/index.html': { 'k': [1, 'preferencia y propio: el nombre que escribiste, si eres el anfitrión de esa sala y los enlaces de la Mesa de presentación (nunca datos de huéspedes)'] },
       'alma/creator.html': { '"creator_ver"': [1, 'preferencia: qué versión mira'] },
       'alma/estudio.html': { '"estudio"': [1, 'propio: la cola de grabaciones del Estudio (la voz de quien graba) hasta que el Drive la confirma'], '"estudio." + k': [1, 'preferencia: avance del Estudio (micrófono, sala, tema, línea)'] },
       'alma/inicio.html': { '"alma_esfera_vista"': [1, 'preferencia: vista de las áreas'], '"aj-nav-lado"': [1, 'preferencia: dónde va el menú de Ajustes (izquierda, derecha, arriba o abajo)'], '"pob_vistos"': [1, 'ids de los checks ya mostrados (20 min)'], 'CLAVE': [1, 'preferencia: Modo compañero encendido'], 'CLAVE_SON': [1, 'preferencia: sonido del Modo compañero'] },

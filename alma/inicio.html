@@ -118,6 +118,38 @@
   .arch-fila .usar:active { transform: scale(.96); }
   .arch-fila .quita { width: 44px; height: 44px; margin-right: -10px; border: 0; background: none; color: #8A8580; display: grid; place-items: center; cursor: pointer; border-radius: 50%; }
   .arch-vacio { padding: 18px 16px; font-size: 13.5px; line-height: 1.45; color: #8A8580; text-align: center; }
+  /* Ordenar todo (Juan eligió B el 14-dic-2026, banco «Carpeta de archivos › Ordenar»): una tarjeta con Fotos · Archivos ·
+     Correos, su ritmo y un botón; abajo En órbita como siempre. La hoja Ritmo reemplaza lo de la Carpeta mientras está abierta. */
+  .ord-tarj { background: #fff; border-radius: 22px; padding: 15px 15px 14px; margin-bottom: 14px; }
+  .ord-tarj h3 { margin: 0; font: 400 22px/1.1 Valky, Georgia, serif; color: #2E2D2C; }
+  .ord-ritmo { display: flex; align-items: center; gap: 6px; margin: 5px 0 10px; padding: 0; min-height: 30px; border: 0; background: none; font: 500 13px Montserrat, system-ui, sans-serif; color: #3F68C9; cursor: pointer; text-align: left; }
+  .ord-ritmo svg { width: 15px; height: 15px; flex: none; }
+  .ord-f { display: flex; align-items: center; gap: 11px; padding: 9px 0; border-top: .5px solid rgba(62,63,63,.12); }
+  .ord-f .ic { width: 32px; height: 32px; flex: none; border-radius: 9px; display: grid; place-items: center; background: rgba(233,130,106,.12); color: #C9654E; }
+  .ord-f .ic.az { background: rgba(63,104,201,.1); color: #3F68C9; } .ord-f .ic.mo { background: rgba(124,92,186,.12); color: #7C5CBA; }
+  .ord-f .ic svg { width: 17px; height: 17px; }
+  .ord-f .et { flex: 1; min-width: 0; } .ord-f .et b { display: block; font-weight: 600; font-size: 15px; }
+  .ord-f .et small { display: block; color: #8A8580; font-size: 12.5px; margin-top: 1px; line-height: 1.35; }
+  .ord-ok { width: 44px; height: 44px; margin-right: -11px; flex: none; border: 0; background: none; display: grid; place-items: center; cursor: pointer; padding: 0; }
+  .ord-ok i { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: #2E2D2C; color: #fff; }
+  .ord-ok[aria-checked="false"] i { background: none; box-shadow: inset 0 0 0 1.5px #CFC8C1; color: transparent; }
+  .ord-ok svg { width: 13px; height: 13px; }
+  .ord-link { display: inline-block; margin-top: 3px; padding: 4px 0; border: 0; background: none; font: 600 12px Montserrat, system-ui, sans-serif; color: #3F68C9; cursor: pointer; }
+  .ord-chip { display: inline-flex; align-items: center; gap: 5px; margin-top: 6px; padding: 5px 9px; border-radius: 99px; background: rgba(124,92,186,.12); color: #7C5CBA; font: 600 11.5px/1.2 Montserrat, system-ui, sans-serif; }
+  .ord-chip::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; opacity: .7; }
+  .ord-cta { display: block; width: 100%; min-height: 50px; margin-top: 10px; border: 0; border-radius: 99px; background: #2E2D2C; color: #fff; font: 600 16px Montserrat, system-ui, sans-serif; cursor: pointer; }
+  .ord-cta.sec { background: rgba(62,63,63,.08); color: #2E2D2C; }
+  .ord-cta[disabled] { opacity: .5; cursor: default; }
+  .ord-etq { margin: 0 6px 7px; font: 600 11px Montserrat, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: #8A8580; }
+  #arch-panel.ritmo-on > :not(.asa):not(#ord-pag) { display: none !important; }
+  #ord [hidden], #ord-pag [hidden] { display: none !important; }   /* hidden gana a display:flex/grid/block */
+  .ord-vuelve { min-height: 44px; padding: 0 4px; border: 0; background: none; font: 600 14px Montserrat, system-ui, sans-serif; color: #3F68C9; cursor: pointer; }
+  .ord-seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 12px; }
+  .ord-seg button { min-height: 50px; border: 0; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1px #ECE6DF; font: 600 14px Montserrat, system-ui, sans-serif; color: #3E3F3F; cursor: pointer; }
+  .ord-seg button[aria-checked="true"] { background: #2E2D2C; color: #fff; box-shadow: none; }
+  .ord-expl .fila { align-items: flex-start; font-size: 13.5px; line-height: 1.4; }
+  .ord-expl .fila .ic { width: 30px; height: 30px; flex: none; border-radius: 9px; display: grid; place-items: center; background: rgba(63,104,201,.1); color: #3F68C9; }
+  .ord-expl .fila .ic svg { width: 16px; height: 16px; }
   /* El indicador del Modo compañero (Juan, 5-dic-2026: ya no es un botón): durazno, como el modo conferencia, y no se toca.
      Su nombre («Compañero · misma red» o «· manual») se ve al aparecer y se desvanece (lo dice igual el lector de pantalla). */
   .ajustes.comp-ind { background: rgba(233,130,106,.42); box-shadow: inset 0 0 0 1px rgba(255,255,255,.55); cursor: default; }
@@ -1969,6 +2001,29 @@ window.AlmaLatido = (function () {
 <div class="velo" id="cp-velo"></div>
 <div class="velo" id="arch-velo"></div>
 <div class="panel arch" id="arch-panel" role="dialog" aria-label="Carpeta de archivos" aria-hidden="true"><div class="asa"></div><h2>Archivos</h2>
+  <!-- Ordenar todo (Juan eligió B el 14-dic-2026; banco «Carpeta de archivos › Ordenar»): Fotos · Archivos · Correos, en ese
+       orden, con lo nuevo de cada una, su ritmo y un botón que abre el mismo Ordenar el teléfono de la app (OrdenarVista). -->
+  <div id="ord" hidden>
+    <p class="cp-guia">Lo que guardas en el teléfono, Alma lo ordena y te lo encuentra cuando le preguntas.</p>
+    <div class="ord-tarj">
+      <h3>Ordenar todo</h3>
+      <button type="button" class="ord-ritmo" id="ord-ritmo" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg><span id="ord-ritmo-t"></span><span aria-hidden="true">›</span></button>
+      <div class="ord-f" id="ord-fotos"><i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m20.5 16-5-5-8 8"/></svg></i><span class="et"><b>1 · Fotos</b><small></small></span><button type="button" class="ord-ok" role="checkbox" aria-checked="true" aria-label="Incluir Fotos" data-k="fotos" hidden><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i></button></div>
+      <div class="ord-f" id="ord-archivos"><i class="ic az" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M8.5 13h7M8.5 16.5h5"/></svg></i><span class="et"><b>2 · Archivos</b><small></small><button type="button" class="ord-link" id="ord-carpeta" hidden>Cambiar carpeta</button></span><button type="button" class="ord-ok" role="checkbox" aria-checked="true" aria-label="Incluir Archivos" data-k="archivos" hidden><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg></i></button></div>
+      <div class="ord-f" id="ord-correos" hidden><i class="ic mo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></svg></i><span class="et"><b>3 · Correos</b><small></small><span class="ord-chip">Ordenar en Gmail · espera tu sí</span></span></div>
+      <button type="button" class="ord-cta" id="ord-ya" hidden>Ordenar ahora</button>
+      <button type="button" class="ord-cta sec" id="ord-revisar" hidden></button>
+    </div>
+    <div class="ord-etq">En órbita</div>
+  </div>
+  <div id="ord-pag" hidden>
+    <button type="button" class="ord-vuelve" id="ord-vuelve">‹ Archivos</button>
+    <h2>Ritmo</h2>
+    <p class="cp-guia">Cada cuánto ordena Alma lo nuevo del teléfono.</p>
+    <div class="ord-seg" id="ord-seg" role="radiogroup" aria-label="Ritmo"></div>
+    <div class="grupo ord-expl" id="ord-expl"></div>
+    <p class="cp-guia" id="ord-prox"></p>
+  </div>
   <p class="cp-guia">Lo que le pasaste a Alma. Orbita su roca durante 5 conversaciones con ella y después queda aquí.</p>
   <div class="grupo" id="arch-orb" hidden></div>
   <div class="grupo" id="arch-lista"></div>
@@ -3986,6 +4041,7 @@ window.SAPulso = {
         $("t-alice").hidden = $("g-alice").hidden = !e.alice;   // solo una app que sabe abrir el Modo Alice (alma-app ModoAlice.swift, #988)
         if (window.AlmaAlice) AlmaAlice.bandera(!!e.aliceEnLinea);   // la app sabe mostrarlo EN el inicio: Traducción lo transforma (js/alma-alice.js)
         $("g-ordenar").hidden = !e.ordenar;   // solo una app que sabe abrir Ordenar el teléfono (alma-app OrdenarVista.swift)
+        document.documentElement.toggleAttribute("data-ordenar-carpeta", !!e.ordenarCarpeta);   // la app pinta Ordenar todo en la Carpeta de archivos (alma-app OrdenarRitmo.swift); una vieja abriría Ordenar con cualquier pedido
         $("g-camara").hidden = !e.camara;   // solo una app que sabe abrir la Cámara (alma-app CamaraVista.swift)
         if (document.documentElement.hasAttribute("data-camara") !== !!e.camara) { document.documentElement.toggleAttribute("data-camara", !!e.camara); if (window.AlmaTablero && AlmaTablero.menuVer) AlmaTablero.menuVer(); }   // Cámara en el menú (js/alma-tablero.js, solo «camara»)
         $("g-tarjetas").hidden = !e.tarjetas;   // solo una app que sabe abrir Tarjetas de clubes (alma-app TarjetasClub.swift)   // solo una app que sabe abrir la pantalla Dispositivos (Dispositivos.swift)
@@ -7052,7 +7108,7 @@ window.SAPulso = {
   }
   function abrir(on) {
     $("arch-velo").classList.toggle("on", on); $("arch-panel").classList.toggle("on", on); $("arch-panel").setAttribute("aria-hidden", on ? "false" : "true");
-    if (on) { pintar(); $("arch-panel").scrollTop = 0; pedir(); }
+    if (on) { pintar(); $("arch-panel").scrollTop = 0; pedir(); ordAbrir(); } else clearTimeout(ORD.t);
   }
   /* «Usar»: vuelve a la órbita (de cero) y queda cargado en el chat, listo para tu mensaje. */
   function usar(x) {
@@ -7063,6 +7119,86 @@ window.SAPulso = {
   }
   $("b-arch").onclick = function () { abrir(true); };
   $("arch-cerrar").onclick = $("arch-velo").onclick = function () { abrir(false); };
+
+  /* ── Ordenar todo (Juan eligió B el 14-dic-2026; banco «Carpeta de archivos › Ordenar»; alma-app CarpetaReglas.swift y
+     OrdenarRitmo.swift) ── Arriba de En órbita, una tarjeta con Fotos · Archivos · Correos, en ese orden, cada una con lo
+     nuevo, su ritmo y «Ordenar ahora», que abre el MISMO Ordenar el teléfono de la app (aquí no hay otro motor). La app manda
+     solo números y textos armados en el iPhone (AlmaOrdenar.evento); de los correos, solo el conteo del triage
+     (correotriage.js, solo lee: ordenarlos en Gmail espera el sí de Juan). Sin la app (el navegador o una app sin
+     «ordenarCarpeta»), Fotos y Archivos dicen «En la app del iPhone» y no hay botón; Correos (solo el principal) y En órbita sí. */
+  var ORD = { e: null, correos: null, t: 0 };
+  function ordApp() { return NATIVA && document.documentElement.hasAttribute("data-ordenar-carpeta"); }
+  function ordPide(m) { nativa(Object.assign({ accion: "ordenar" }, m)); }
+  function ordPedir() {
+    clearTimeout(ORD.t); if (!ordApp() || !$("arch-panel").classList.contains("on")) return;
+    ordPide({ que: "estado" }); ORD.t = setTimeout(ordPedir, 8000);   // mientras está abierta: lo que ordenó la app se ve al volver
+  }
+  function ordAbrir() {
+    $("arch-panel").classList.remove("ritmo-on"); $("ord-pag").hidden = true;
+    ordPintar(); ordPedir();
+    hub({ que: "correos" }).then(function (r) { if (!r || !r.ok) return; ORD.correos = r.correos || null; if (!A.prueba) aplicar(r); ordPintar(); });
+  }
+  window.AlmaOrdenar = { evento: function (e) { if (e && e.tipo === "estado") { ORD.e = e; ordPintar(); } } };
+  function ordIncluye(k) { var x = ORD.e && ORD.e[k]; return !!x && x.incluir !== false; }
+  function ordFila(id, texto, incluir) {
+    var r = $(id), ok = r.querySelector(".ord-ok"); r.querySelector("small").textContent = texto;
+    ok.hidden = incluir === null; if (incluir !== null) ok.setAttribute("aria-checked", incluir ? "true" : "false");
+  }
+  function ordPintar() {
+    var app = ordApp(), e = app ? ORD.e : null, c = ORD.correos, f = e && e.fotos, a = e && e.archivos;
+    $("ord").hidden = !(app || c); if ($("ord").hidden) return;
+    var fuera = "En la app del iPhone";
+    ordFila("ord-fotos", app ? (f ? f.texto : "Mirando…") : fuera, f ? ordIncluye("fotos") : null);
+    ordFila("ord-archivos", app ? (a ? a.texto : "Mirando…") : fuera, a ? ordIncluye("archivos") : null);
+    $("ord-carpeta").hidden = !a; $("ord-carpeta").textContent = a && a.carpeta ? "Cambiar carpeta" : "Elegir carpeta";
+    $("ord-correos").hidden = !c;
+    if (c) $("ord-correos").querySelector("small").textContent = c.apagado ? "El resumen de correos está apagado" :
+      (c.hoy === 1 ? "1 clasificado hoy" : (c.hoy || 0) + " clasificados hoy") + ", con su resumen" + (c.responder ? " · " + c.responder + " por responder" : "");
+    $("ord-ritmo").hidden = !e; if (e) $("ord-ritmo-t").textContent = e.ritmoTexto || "";
+    var ya = $("ord-ya"); ya.hidden = !app;
+    ya.disabled = !e || !!e.trabajando || !(ordIncluye("fotos") || ordIncluye("archivos"));
+    ya.textContent = e && e.trabajando ? "Ordenando…" : "Ordenar ahora";
+    var rv = $("ord-revisar"); rv.hidden = !(e && e.revisar > 0); if (e) rv.textContent = "Revisar lo que sobra · " + e.revisar;
+    if (!$("ord-pag").hidden) ordRitmo();
+  }
+  Array.prototype.forEach.call(document.querySelectorAll("#ord .ord-ok"), function (b) {
+    b.onclick = function () {
+      var x = ORD.e && ORD.e[b.getAttribute("data-k")]; if (!x) return;
+      x.incluir = !(x.incluir !== false); ordPintar();
+      ordPide({ que: "fuentes", fotos: ordIncluye("fotos"), archivos: ordIncluye("archivos") });   // también lo usa el orden de noche
+    };
+  });
+  $("ord-ya").onclick = function () { if (ORD.e) ordPide({ que: "todo", fotos: ordIncluye("fotos"), archivos: ordIncluye("archivos") }); };
+  $("ord-carpeta").onclick = function () { ordPide({ que: "carpeta" }); };
+  $("ord-revisar").onclick = function () { ordPide({ que: "revisar" }); };
+  /* La hoja Ritmo: Cada 2 días · Cada 3 días · Cada semana · Solo avísame. De noche, cargando, ordena sola y nunca borra;
+     si iOS no le dio tiempo, el aviso de las 9:00 (con «Solo avísame», solo el aviso). */
+  var ORD_I = { luna: '<path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/>', campana: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+    caja: '<path d="M3.5 7.5h17v3h-17z"/><path d="M5 10.5v8a1.5 1.5 0 0 0 1.5 1.5h11a1.5 1.5 0 0 0 1.5-1.5v-8"/><path d="M10 14h4"/>' };
+  function ordRitmo() {
+    var e = ORD.e; if (!e) return;
+    var s = $("ord-seg"), x = $("ord-expl"), nombre = "";
+    s.innerHTML = ""; x.innerHTML = "";
+    (e.ritmos || []).forEach(function (r) {
+      var b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "radio"); b.textContent = r.t;
+      b.setAttribute("aria-checked", r.k === e.ritmo ? "true" : "false"); if (r.k === e.ritmo) nombre = r.t;
+      b.onclick = function () { e.ritmo = r.k; ordRitmo(); ordPide({ que: "ritmo", ritmo: r.k }); };
+      s.appendChild(b);
+    });
+    var l = e.ritmo === "avisa" ? [["campana", "Alma no ordena sola. Cada 3 días, a las 9:00, te avisa y tú tocas Ordenar."]]
+      : [["luna", nombre + ", de noche y con el iPhone cargando, Alma ordena sola en álbumes y carpetas. Nunca borra."],
+         ["campana", "iOS decide cuándo la deja trabajar. Si no le dio tiempo, a las 9:00 te avisa con Ordenar · Mañana."]];
+    l.push(["caja", "Lo que sobra (capturas viejas, repetidas, ráfagas) va a Para revisar. Solo se borra con tu sí y el de iOS."]);
+    l.forEach(function (p) {
+      var f = document.createElement("div"); f.className = "fila";
+      f.innerHTML = '<i class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + ORD_I[p[0]] + '</svg></i><span class="et"></span>';
+      f.querySelector(".et").textContent = p[1]; x.appendChild(f);
+    });
+    $("ord-prox").textContent = e.proximo || "";
+  }
+  function ordPag(on) { $("arch-panel").classList.toggle("ritmo-on", on); $("ord-pag").hidden = !on; if (on) ordRitmo(); $("arch-panel").scrollTop = 0; }
+  $("ord-ritmo").onclick = function () { ordPag(true); };
+  $("ord-vuelve").onclick = function () { ordPag(false); };
 
   /* ── Soltar un archivo en el inicio ── */
   var sobre = 0;
@@ -7081,6 +7217,8 @@ window.SAPulso = {
     recibir: function (o) { return recibir(o); },
     /* Para las capturas y las pruebas: una lista de mentira (y deja de preguntarle al Hub). */
     probar: function (r) { A.prueba = true; clearTimeout(A.t); aplicar(Object.assign({ ok: true }, r)); },
+    /* Para las capturas: los correos de mentira de Ordenar todo (lo de la app llega por AlmaOrdenar.evento). */
+    probarCorreos: function (c) { ORD.correos = c || null; ordPintar(); },
     estado: function () { return { orbita: A.orbita.map(function (x) { return x.id; }), carpeta: A.carpeta.map(function (x) { return x.id; }) }; },
     pedir: pedir
   };

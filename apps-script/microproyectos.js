@@ -281,6 +281,14 @@ function microCerrar_(id, motivo) {
   return { ok: true };
 }
 
+/* Un «Sí» o «No» suelto a una pregunta con opciones no dice cuál eligió (#1576: llegó dos veces como «Sí»): se niega. */
+function microSiSueltoConOpciones_(m, texto) {
+  var ops = (m && m.estado === MICRO_ESTADOS_.pregunta && m.opciones) || [];
+  if (ops.length < 2) return false;
+  var t = chatNorm_(texto).replace(/[^a-z0-9 ]/g, '').trim();
+  if (!/^(si|no|ok|dale|va)$/.test(t)) return false;
+  return !ops.some(function (o) { return chatNorm_(o) === chatNorm_(texto); });
+}
 /* Juan responde a lo que Claude preguntó (botón de opción o «Responder» en Pendientes, o la opción en su chat):
    es un ajuste del mismo microproyecto y sale directo a Claude con el historial (el toque ya es su «sí»). */
 function microResponder_(adm, id, texto, o) {

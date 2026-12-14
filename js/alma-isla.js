@@ -11,6 +11,16 @@
    · Tocar el aviso baja una tarjeta debajo de la barra de la app: lo que hace, el avance de los 4 y sus botones («Ver sus
      pestañas / Cerrar», o «Sí, bórralas / No» cuando espera tu sí). En la app, la franja nativa de arriba deja pasar los
      toques cortos a la página (alma-app, FranjaReglas.gesto).
+   · La isla es UNA sola pieza con una entrada para todos (Juan, 14-dic-2026: el mismo espacio será el del modo En vivo
+     del Estudio de música y el de los avisos en general). Los 4 son el primer usuario, no el único:
+       AlmaIsla.avisar({ id, quien, texto, etiqueta, color, icono, adjunto, botones, fijo, tarjeta, responder })  → id o false
+       AlmaIsla.estado({ … })   el estado fijo que se queda mientras dure («● En vivo · 3 escuchan»); null lo quita
+       AlmaIsla.quitar(id)      quita un aviso o el estado
+     La forma de cada aviso la deja AlmaIslaReglas.avisoDe (una línea; alto solo con imagen o archivo). Los botones
+     («Aceptar» / «No») van en la tarjeta que baja al tocar; la respuesta llega a responder(valor) (si devuelve una
+     promesa con { ok: false, error }, la tarjeta lo dice) y al evento «alma-isla-respuesta» { id, valor } de window. Los
+     avisos de los demás pasan por encima del estado y el estado vuelve al terminar. Sin isla (Safari, la computadora)
+     avisar devuelve false: quien llama usa su propio aviso.
    Lo pinta alma/inicio.html desde barraPintar (Los 4 en la barra): AlmaIsla.pintar(píldora, herramientas) dice si la isla
    está activa; si lo está, la barra de la app deja de pintar los puntitos. El movimiento es CSS (transiciones y las mismas
    animaciones de carácter de la barra: c4-pasitos, c4-carrito, c4-picada, c4-pendulo, c4-siesta); los tiempos pasan por el
@@ -21,7 +31,7 @@
   if (!REG || w.AlmaIsla) return;
   var ROLES = REG.ROLES, NOMBRE = { coordinador: "Coordinador", buscador: "Buscador", navegador: "Navegador", revisor: "Revisor" };
   var ESTADO = { libre: "libre", trabajando: "trabajando", durmiendo: "durmiendo", trabado: "trabado", terminado: "terminó", apagado: "apagado" };
-  var S = { ap: null, clave: "", el: null, v: null, h: {}, cola: [], actual: null, abierta: null, ultimoPaso: 0, t: [], hora: true, respondido: {} };
+  var S = { ap: null, clave: "", el: null, v: null, h: {}, cola: [], actual: null, abierta: null, abiertaAviso: null, estado: null, ultimoPaso: 0, t: [], hora: true, respondido: {}, n: 0 };
 
   function ms(x) { try { var k = w.SANav && SANav.rocaMs ? SANav.rocaMs(1000) / 1000 : 0; return x * (k > 0.2 && k < 6 ? k : 1 / 0.6); } catch (e) { return x / 0.6; } }
   function despues(f, t) { var id = setTimeout(f, t); S.t.push(id); return id; }
@@ -35,6 +45,12 @@
   function chispa(r) { try { return S.h.chispa ? S.h.chispa(r).replace(/c4g-/g, "i4g" + (++nCh) + "-") : ""; } catch (e) { return ""; } }
   function agente(r) { var ag = (S.v && S.v.agentes) || []; for (var i = 0; i < ag.length; i++) if (ag[i].rol === r) return ag[i]; return { rol: r, estado: "libre", progreso: 0, paso: "" }; }
   function on() { return !!(S.v && S.v.ok && S.v.encendido); }
+  function hayAlgo() { return !!(S.v || S.actual || S.cola.length || S.estado); }
+  /* el ícono de un aviso: la chispa de su agente (Los 4) o el punto de su color (los demás; «vivo» late) */
+  function icono(a) {
+    if (a.de === "cuatro") return '<span class="ch">' + chispa(a.rol) + "</span>";
+    return '<span class="pt' + (a.icono === "vivo" ? " vivo" : "") + '"' + (a.color ? ' style="--c:' + a.color + '"' : "") + "></span>";
+  }
 
   /* ── El estilo (una sola vez) ── */
   var CSS = [
@@ -59,6 +75,9 @@
     ".isla4 .i4-de > span, .isla4 .i4-ln > span.tx { overflow: hidden; text-overflow: ellipsis; }",
     ".isla4 b { font-weight: 700; } .isla4 em { font-style: normal; font-weight: 600; } .isla4 .tx { font-weight: 500; opacity: .8; }",
     ".isla4 .pide em { color: #FF9B80; } .isla4 .ok em { color: #6FE3A0; } .isla4 .mal em { color: #FFC56B; }",
+    ".isla4 .pt { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c, #E9826A); box-shadow: 0 0 6px var(--c, #E9826A); }",
+    ".isla4 .pt.vivo { animation: i4-late calc(1.2s * var(--c4-r, 1.6667)) ease-in-out infinite; } @keyframes i4-late { 50% { opacity: .35; } }",
+    ".isla4 .otro em { color: var(--c, #FF9B80); } .isla4 .i4-tar .t1 em.otro { color: var(--c, #B3553E); }",
     ".isla4 .ch { flex: none; width: 13px; height: 13px; position: relative; } .isla4 .ch svg { position: absolute; inset: -2px; width: 17px; height: 17px; overflow: visible; }",
     /* la fila de la imagen o del archivo (solo entonces la isla es alta) */
     ".isla4 .i4-adj { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: 9px; font: 500 12px/1.2 var(--i4-sis); color: rgba(255,255,255,.86); }",
@@ -105,7 +124,7 @@
     ".isla4 .i4-tar .nota { margin: 8px 0 0; font: 500 12px/1.3 var(--i4-sis); color: #B3553E; }",
     "@media (prefers-color-scheme: dark) { .isla4 .i4-tar { background: rgba(32,30,29,.97); color: #F3EEE9; } .isla4 .i4-tar p { color: #DDD6D0; } .isla4 .i4-tar .bts button { background: #3A3735; color: #F3EEE9; }",
     "  .isla4 .i4-tar .ficha { background: #2C2927; color: #F3EEE9; } .isla4 .i4-tar .prog4 i { background: rgba(255,255,255,.14); } }",
-    "@media (prefers-reduced-motion: reduce) { .isla4 .i4-f, .isla4 .i4-u, .isla4 .i4-tar, .isla4 .i4-ln, .isla4 .i4-adj { transition: none !important; } .isla4 .i4-a, .isla4 .aro { animation: none !important; } }"
+    "@media (prefers-reduced-motion: reduce) { .isla4 .i4-f, .isla4 .i4-u, .isla4 .i4-tar, .isla4 .i4-ln, .isla4 .i4-adj { transition: none !important; } .isla4 .i4-a, .isla4 .aro, .isla4 .pt.vivo { animation: none !important; } }"
   ].join("\n");
 
   function armar() {
@@ -178,11 +197,12 @@
     if (S.hora === visible) return;
     S.hora = visible; nativa({ accion: "isla", hora: visible });
   }
-  function claseDe(a) { return a.tipo === "pide" ? "pide" : a.tipo === "termino" ? "ok" : a.tipo === "trabado" ? "mal" : ""; }
+  function claseDe(a) { if (a.de !== "cuatro") return "otro"; return a.tipo === "pide" ? "pide" : a.tipo === "termino" ? "ok" : a.tipo === "trabado" ? "mal" : ""; }
   function llenarLinea(a) {
-    var ln = $q(".i4-ln"), ap = S.ap, I = ap.isla, nom = '<span class="ch">' + chispa(a.rol) + "</span><b>" + esc(NOMBRE[a.rol]) + "</b>";
+    var ln = $q(".i4-ln"), ap = S.ap, I = ap.isla, nom = icono(a) + (a.quien ? "<b>" + esc(a.quien) + "</b>" : "");
     var der = a.etiqueta ? "<em>" + esc(a.etiqueta) + "</em>" : '<span class="tx">' + esc(a.texto) + "</span>";
     ln.className = "i4-ln " + claseDe(a);
+    if (a.color) ln.style.setProperty("--c", a.color); else ln.style.removeProperty("--c");
     if (ap.tipo === "iphone") {
       ln.innerHTML = '<span class="i4-iz">' + nom + '</span><span class="i4-de"><span>' + der + "</span></span>";
       var iz = ln.querySelector(".i4-iz"), de = ln.querySelector(".i4-de");
@@ -210,13 +230,13 @@
     adj.innerHTML = !x ? "" : x.tipo === "imagen" ? '<img alt="" src="' + esc(x.url) + '"><span>' + esc(x.nombre || "Imagen") + "</span>"
       : '<i class="fi">' + esc((x.nombre.split(".").pop() || "").slice(0, 4).toUpperCase()) + "</i><span>" + esc(x.nombre) + (x.peso ? "<small>" + esc(x.peso) + "</small>" : "") + "</span>";
     var f = $q(".i4-f");
-    f.tabIndex = 0; f.setAttribute("aria-label", NOMBRE[a.rol] + (a.etiqueta ? " " + a.etiqueta : "") + (a.texto ? ": " + a.texto : "") + ". Toca para abrirlo");
+    f.tabIndex = 0; f.setAttribute("aria-label", (a.quien || "Alma") + (a.etiqueta ? " " + a.etiqueta : "") + (a.texto ? ": " + a.texto : "") + ". Toca para abrirlo");
     var vivo = $q(".i4-vivo"); if (vivo) vivo.textContent = f.getAttribute("aria-label");
     return fo;
   }
   function mostrar(a) {
     S.actual = a; var e = S.el;
-    $all(".i4-u").forEach(function (u) { u.toggleAttribute("data-pide", u.getAttribute("data-r") === a.rol && a.tipo === "pide"); });
+    $all(".i4-u").forEach(function (u) { u.toggleAttribute("data-pide", a.de === "cuatro" && u.getAttribute("data-r") === a.rol && a.tipo === "pide"); });
     sentar(true, true);                                   // los 4 entran a la isla
     despues(function () {
       if (S.actual !== a || !S.ap) return;
@@ -227,7 +247,7 @@
       if (!a.fijo && !S.abierta) despues(function () { recoger(a); }, ms(3200));
     }, ms(260));
   }
-  function recoger(a) {
+  function recoger(a, pronto) {
     if (a && S.actual !== a) return;
     var e = S.el; if (!e) return;
     e.classList.remove("lleno");
@@ -235,13 +255,13 @@
       S.actual = null; S.medida = null;
       e.classList.remove("avisa");
       ponerForma(REG.forma(null, S.ap));
-      var f = $q(".i4-f"); f.tabIndex = S.ap && S.ap.tipo === "ipad" ? 0 : -1; f.setAttribute("aria-label", "Los 4 Fantásticos");
-      despues(function () { hora(true); sentar(false, true); despues(siguiente, ms(1200)); }, ms(450));
+      var f = $q(".i4-f"); f.tabIndex = S.ap && S.ap.tipo === "ipad" ? 0 : -1; f.setAttribute("aria-label", S.v ? "Los 4 Fantásticos" : "Avisos de Alma");
+      despues(function () { hora(true); sentar(false, true); if (!hayAlgo()) e.hidden = true; despues(siguiente, ms(pronto ? 120 : 1200)); }, ms(450));
     }, ms(160));
   }
   function siguiente() {
     if (S.actual || S.abierta || !S.ap) return;
-    var a = S.cola.shift(); if (a) mostrar(a);
+    var a = S.cola.shift() || S.estado; if (a) { S.el.hidden = false; mostrar(a); }
   }
   function encolar(lista) {
     lista.forEach(function (a) {
@@ -253,14 +273,17 @@
       if (S.cola.some(function (x) { return x.id === a.id; }) || (S.actual && S.actual.id === a.id)) return;
       S.cola.push(a);
     });
-    S.cola.sort(function (x, y) { return (y.tipo === "pide") - (x.tipo === "pide"); });
+    S.cola.sort(function (x, y) { return (y.tipo === "pide" || y.fijo) - (x.tipo === "pide" || x.fijo); });
     if (S.cola.length > 4) S.cola.length = 4;
+    /* el estado fijo («En vivo») deja pasar a los avisos y vuelve cuando terminan */
+    if (S.cola.length && S.actual && S.actual === S.estado && !S.abierta) { recoger(S.actual, true); return; }
     siguiente();
   }
 
   /* ── La tarjeta (al tocar el aviso) ── */
   function tocar() {
     if (S.abierta) { cerrarTarjeta(); return; }
+    if (S.actual && S.actual.de !== "cuatro") { abrirOtra(S.actual); return; }
     var r = S.actual ? S.actual.rol : null;
     if (!r && on()) {   // sin aviso (iPad): el que más importa ahora
       var ag = (S.v.agentes || []).filter(function (x) { return x.estado !== "libre"; });
@@ -279,19 +302,12 @@
     var pide = REG.pide(a) && a.espera === "aprobacion";
     var html = '<div class="t1"><span class="ch">' + chispa(r) + "</span>" + esc(NOMBRE[r]) + ' <em class="' + et.c + '">' + esc(et.t) + "</em>" + (a.progreso ? "<small>" + Math.round(a.progreso) + " %</small>" : "") + "</div>" +
       '<p class="i4-que">' + esc(a.paso || (aviso && aviso.texto) || (pide ? "Necesita tu sí para seguir." : "Sin paso por ahora.")) + "</p>";
-    if (x && x.tipo === "imagen") html += '<img class="img" alt="' + esc(x.nombre || "Imagen del aviso") + '" src="' + esc(x.url) + '">';
-    else if (x) html += (x.url ? '<a class="ficha" target="_blank" rel="noopener" href="' + esc(x.url) + '">' : '<div class="ficha">') + '<i class="fi">' + esc((x.nombre.split(".").pop() || "").slice(0, 4).toUpperCase()) + "</i><span>" + esc(x.nombre) + (x.peso ? "<small>" + esc(x.peso) + "</small>" : "") + "</span>" + (x.url ? "</a>" : "</div>");
+    html += htmlAdjunto(x);
     html += '<div class="prog4">' + ROLES.map(function (q) { return '<i style="--c:' + col(q) + ";--p:" + (Math.max(0, Math.min(100, Number(agente(q).progreso) || 0)) / 100).toFixed(2) + '"><b></b></i>'; }).join("") + "</div>";
     html += pide ? '<div class="bts"><button type="button" class="si" data-b="si">Sí, bórralas</button><button type="button" data-b="no">No</button></div>'
       : '<div class="bts"><button type="button" data-b="ver">Ver sus pestañas</button><button type="button" data-b="cerrar">Cerrar</button></div>';
     t.innerHTML = html; t.className = "i4-tar" + (pide ? " pide" : "");
-    /* debajo de la barra de la app; el pico apunta a la isla */
-    var ap = S.ap, cx = ap.isla.x + ap.isla.w / 2, cw = Math.min(340, ap.ancho - 24), bar = d.getElementById("ini-arriba"), top = ap.arriba + 60;
-    try { var rb = bar.getBoundingClientRect(); if (rb.height > 0) top = rb.bottom + 12; } catch (e) {}
-    var left = Math.max(12, Math.min(cx - cw / 2, ap.ancho - cw - 12));
-    t.style.width = cw + "px"; t.style.left = left + "px"; t.style.top = top + "px"; t.style.setProperty("--pico", Math.max(18, Math.min(cw - 18, cx - left)) + "px");
-    t.setAttribute("aria-label", NOMBRE[r] + " " + et.t);
-    S.el.classList.add("abierta"); void t.offsetWidth; t.classList.add("ve");
+    ponerTarjeta(t, NOMBRE[r] + " " + et.t);
     if (pide) {
       /* la pregunta exacta (qué anuncio, cuántas se borran) vive en las sesiones: la misma que Los 4 y la esfera */
       hub("sesiones", {}).then(function (j) {
@@ -302,9 +318,34 @@
       });
     }
   }
+  /* la tarjeta de un aviso de cualquier otra parte de la app: quien, lo que dice, su imagen o archivo y sus botones */
+  function htmlAdjunto(x) {
+    if (!x) return "";
+    if (x.tipo === "imagen") return '<img class="img" alt="' + esc(x.nombre || "Imagen del aviso") + '" src="' + esc(x.url) + '">';
+    return (x.url ? '<a class="ficha" target="_blank" rel="noopener" href="' + esc(x.url) + '">' : '<div class="ficha">') + '<i class="fi">' + esc((x.nombre.split(".").pop() || "").slice(0, 4).toUpperCase()) + "</i><span>" + esc(x.nombre) + (x.peso ? "<small>" + esc(x.peso) + "</small>" : "") + "</span>" + (x.url ? "</a>" : "</div>");
+  }
+  function abrirOtra(a) {
+    var t = $q(".i4-tar"), tj = a.tarjeta || {};
+    S.abierta = "aviso:" + a.id; S.abiertaAviso = a; limpiarT();
+    var html = '<div class="t1"' + (a.color ? ' style="--c:' + a.color + '"' : "") + ">" + icono(a) + esc(tj.titulo || a.quien) + (a.etiqueta ? ' <em class="otro">' + esc(a.etiqueta) + "</em>" : "") + "</div>" +
+      '<p class="i4-que">' + esc(tj.texto || a.texto) + "</p>" + htmlAdjunto(a.adjunto);
+    var bs = a.botones && a.botones.length ? a.botones : [{ texto: "Cerrar", valor: "", principal: false, cerrar: true }];
+    html += '<div class="bts">' + bs.map(function (b, i) { return '<button type="button"' + (b.principal ? ' class="si"' : "") + ' data-b="' + (b.cerrar ? "cerrar" : "r" + i) + '">' + esc(b.texto) + "</button>"; }).join("") + "</div>";
+    t.innerHTML = html; t.className = "i4-tar";
+    ponerTarjeta(t, (a.quien || "Alma") + (a.etiqueta ? " " + a.etiqueta : ""));
+  }
+  function ponerTarjeta(t, etiqueta) {
+    /* debajo de la barra de la app; el pico apunta a la isla */
+    var ap = S.ap, cx = ap.isla.x + ap.isla.w / 2, cw = Math.min(340, ap.ancho - 24), bar = d.getElementById("ini-arriba"), top = ap.arriba + 60;
+    try { var rb = bar.getBoundingClientRect(); if (rb.height > 0) top = rb.bottom + 12; } catch (e) {}
+    var left = Math.max(12, Math.min(cx - cw / 2, ap.ancho - cw - 12));
+    t.style.width = cw + "px"; t.style.left = left + "px"; t.style.top = top + "px"; t.style.setProperty("--pico", Math.max(18, Math.min(cw - 18, cx - left)) + "px");
+    t.setAttribute("aria-label", etiqueta);
+    S.el.classList.add("abierta"); void t.offsetWidth; t.classList.add("ve");
+  }
   function cerrarTarjeta(sinSeguir) {
     var t = $q(".i4-tar"); if (!S.abierta) return;
-    S.abierta = null; if (t) t.classList.remove("ve"); if (S.el) S.el.classList.remove("abierta");
+    S.abierta = null; S.abiertaAviso = null; if (t) t.classList.remove("ve"); if (S.el) S.el.classList.remove("abierta");
     if (sinSeguir) return;
     if (S.actual && !S.actual.fijo) recoger(S.actual); else despues(siguiente, ms(600));
   }
@@ -313,6 +354,7 @@
     var q = b.getAttribute("data-b"), r = S.abierta;
     if (q === "cerrar") return cerrarTarjeta();
     if (q === "ver") { cerrarTarjeta(); try { if (S.h.sesiones) S.h.sesiones(); } catch (e) {} return; }
+    if (/^r\d$/.test(q) && S.abiertaAviso) return responder(S.abiertaAviso, S.abiertaAviso.botones[Number(q.slice(1))]);
     if (q === "si" || q === "no") {
       var bs = $all(".i4-tar button"); bs.forEach(function (x) { x.disabled = true; });
       hub("sesiones", { op: "permiso", rol: r, si: q === "si" }).then(function (j) {
@@ -327,6 +369,37 @@
         }
       });
     }
+  }
+  /* la respuesta de un botón («Aceptar» / «No»): a quien mandó el aviso (responder) y al evento de window */
+  function responder(a, b) {
+    if (!b) return;
+    var bs = $all(".i4-tar button"); bs.forEach(function (x) { x.disabled = true; });
+    try { w.dispatchEvent(new CustomEvent("alma-isla-respuesta", { detail: { id: a.id, valor: b.valor } })); } catch (e) {}
+    var r; try { r = a.responder ? a.responder(b.valor) : true; } catch (e) { r = { ok: false, error: "No pude mandar tu respuesta." }; }
+    Promise.resolve(r).then(function (j) {
+      if (j === false || (j && j.ok === false)) {
+        bs.forEach(function (x) { x.disabled = false; });
+        var t = $q(".i4-tar"), n = t.querySelector(".nota") || t.appendChild(d.createElement("p")); n.className = "nota"; n.textContent = (j && j.error) || "No llegó tu respuesta. Tócalo otra vez.";
+        return;
+      }
+      if (a === S.estado) { cerrarTarjeta(); return; }   // el estado sigue hasta que quien lo puso lo quite
+      a.fijo = false; cerrarTarjeta();
+    });
+  }
+  /* la entrada de todos: el aviso en su forma única (REG.avisoDe) y su respuesta */
+  function deOtro(x) {
+    var a = REG.avisoDe(x); if (!a) return null;
+    a.id = a.id || "a" + (++S.n) + "-" + Date.now(); a.de = "otro"; a.tipo = "otro";
+    a.responder = typeof x.responder === "function" ? x.responder : null;
+    return a;
+  }
+  function quitar(id) {
+    id = String(id || ""); if (!id) return false;
+    S.cola = S.cola.filter(function (x) { return x.id !== id; });
+    var era = S.estado && S.estado.id === id; if (era) S.estado = null;
+    var a = S.actual && S.actual.id === id ? S.actual : null;
+    if (a) { a.fijo = false; if (S.abiertaAviso === a) cerrarTarjeta(true); recoger(a); }
+    return !!(era || a);
   }
   function hub(accion, extra) {
     var dd = w.ALMA && w.ALMA.destino ? w.ALMA.destino() : null, ses = null;
@@ -344,7 +417,13 @@
     var ap = aparato();
     if (!ap) { if (S.el) { S.el.hidden = true; } hora(true); S.v = v && v.ok ? v : null; return false; }
     armar();
-    if (!v || !v.ok) { S.v = null; S.cola = []; limpiarT(); S.actual = null; cerrarTarjeta(true); S.el.hidden = true; hora(true); return true; }
+    if (!v || !v.ok) {
+      /* sin Los 4: se van sus avisos; los de los demás (y el estado) siguen */
+      S.v = null; S.cola = S.cola.filter(function (x) { return x.de !== "cuatro"; });
+      if (S.actual && S.actual.de === "cuatro") { limpiarT(); S.actual = null; cerrarTarjeta(true); S.el.classList.remove("avisa", "lleno"); ponerForma(REG.forma(null, ap)); hora(true); despues(siguiente, ms(300)); }
+      sentar(false, false); if (!hayAlgo()) { S.el.hidden = true; hora(true); }
+      return true;
+    }
     var antes = S.v; S.v = v;
     S.el.hidden = false; S.el.setAttribute("data-ap", ap.tipo);
     S.el.style.setProperty("--i4-t", (ms(450) / 1000).toFixed(3) + "s");
@@ -358,10 +437,10 @@
     });
     Object.keys(S.respondido).forEach(function (r) { if (!REG.pide(agente(r))) delete S.respondido[r]; });
     /* lo que esperaba a Juan y ya no espera: la isla se recoge sola */
-    if (S.actual && S.actual.fijo && !REG.pide(agente(S.actual.rol))) { S.actual.fijo = false; if (!S.abierta) recoger(S.actual); }
-    if (!on()) { S.cola = []; if (S.actual && !S.abierta) recoger(S.actual); }
+    if (S.actual && S.actual.de === "cuatro" && S.actual.fijo && !REG.pide(agente(S.actual.rol))) { S.actual.fijo = false; if (!S.abierta) recoger(S.actual); }
+    if (!on()) { S.cola = S.cola.filter(function (x) { return x.de !== "cuatro"; }); if (S.actual && S.actual.de === "cuatro" && !S.abierta) recoger(S.actual); }
     if (!S.actual) { ponerForma(REG.forma(null, ap)); sentar(false, !antes); var f = $q(".i4-f"); f.tabIndex = ap.tipo === "ipad" ? 0 : -1; f.setAttribute("aria-label", "Los 4 Fantásticos"); }
-    encolar(REG.avisosDe(antes, v));
+    encolar(REG.avisosDe(antes, v).map(function (a) { a.de = "cuatro"; a.quien = NOMBRE[a.rol]; return a; }));
     return true;
   }
 
@@ -369,8 +448,28 @@
     /* ¿Vive la isla en este aparato? (iPhone con isla o iPad, con la página debajo de la barra de estado) */
     activa: function () { return !!aparato(); },
     pintar: pintar,
-    /* para el banco y las pruebas: AlmaIsla.avisar({ rol, tipo, etiqueta, texto, adjunto: { tipo: "imagen"|"archivo", url, nombre, peso } }) */
-    avisar: function (a) { if (!aparato() || !a || !a.rol) return false; armar(); encolar([{ id: "x" + Date.now(), rol: a.rol, tipo: a.tipo || "termino", etiqueta: a.etiqueta == null ? "" : a.etiqueta, texto: a.texto || "", fijo: !!a.fijo, adjunto: REG.adjuntoDe(a.adjunto) }]); return true; },
+    /* LA ENTRADA de cualquier parte de la app (arriba, en la cabecera, cómo se usa). Con «rol» de uno de Los 4, el aviso
+       es de ellos (lo usan el banco y las pruebas). Devuelve el id del aviso, o false si en este aparato no hay isla. */
+    avisar: function (x) {
+      if (!x || !aparato()) return false; armar();
+      var a = ROLES.indexOf(x.rol) >= 0 ? { id: "x" + (++S.n) + "-" + Date.now(), de: "cuatro", rol: x.rol, quien: NOMBRE[x.rol], tipo: x.tipo || "termino", etiqueta: x.etiqueta == null ? "" : String(x.etiqueta), texto: String(x.texto || ""), fijo: !!x.fijo, adjunto: REG.adjuntoDe(x.adjunto) } : deOtro(x);
+      if (!a) return false;
+      if (S.cola.some(function (y) { return y.id === a.id; }) || (S.actual && S.actual.id === a.id)) return a.id;
+      S.el.hidden = false; S.el.setAttribute("data-ap", S.ap.tipo); encolar([a]); return a.id;
+    },
+    /* el estado fijo que se queda mientras dure («● En vivo · 3 escuchan»); el mismo id lo cambia en su lugar; null lo quita */
+    estado: function (x) {
+      if (x == null) return S.estado ? quitar(S.estado.id) : false;
+      if (!aparato()) return false; armar();
+      var a = deOtro(Object.assign({}, x, { fijo: true })); if (!a) return false;
+      var antes = S.estado; S.estado = a; S.el.hidden = false; S.el.setAttribute("data-ap", S.ap.tipo);
+      if (antes && S.actual === antes) {
+        if (antes.id === a.id) { S.actual = a; if (S.abiertaAviso === antes) S.abiertaAviso = a; ponerForma(llenarLinea(a)); }
+        else recoger(antes);
+      } else siguiente();
+      return a.id;
+    },
+    quitar: quitar,
     tocar: function () { tocar(); }
   };
 })(window, document);

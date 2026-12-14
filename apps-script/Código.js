@@ -1560,6 +1560,7 @@ function contextoWA_(convId, hilo, modo) {
   const ultGuest = hilo.filter(m => m.tipo === 'guest').pop();
   const idioma = idiomaDe_(ultGuest && ultGuest.texto) || 'es';
   const hoy = Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM-dd');
+  const kp0 = conocimientoPartes_('*');   // ahorro #1702: la base general va a la caché del redactor
   return {
     resId: convId, codigo: '', estado: 'sin reserva · contacto por WhatsApp · ' + waCatDe_(convId) + ' (ALMA sí responde: clasifica por el contenido)', modo: modo, sinReserva: true,
     actor: vGet_('waactor_' + fin8_(String(convId).slice(3))) || 'externo',
@@ -1569,7 +1570,7 @@ function contextoWA_(convId, hilo, modo) {
     propiedad: 'Sin reserva', apartamento: '', checkin: '', checkout: '', hoy: hoy,
     horaLocal: Utilities.formatDate(ahora_(), CFG.TZ, 'HH:mm'),
     momento: 'sin reserva: persona que escribe por WhatsApp (posible huésped futuro, proveedor u otro)',
-    disponibilidad: null, conocimiento: conocimiento_('*'), reservaConfirmada: false, formStatus: 'pendiente',
+    disponibilidad: null, conocimiento: kp0.texto, kbGeneral: kp0.general, reservaConfirmada: false, formStatus: 'pendiente',
     texto: turno.map(m => m.texto).join('\n'), fotos: [].concat.apply([], turno.map(m => m.fotos || [])),
     equipoActivo: equipoActivo_(hilo, ''), contencionReciente: false,
     ultimosNuestros: hilo.filter(m => m.tipo !== 'guest').slice(-3).map(m => m.texto),
@@ -1608,6 +1609,7 @@ function contextoHosp_(resId, hilo, modo) {
   const checkout = s_(res.check_out || res.departure_date || res.checkout || res.end_date || (res.dates && res.dates.check_out)).slice(0, 10) || fecha_(fila.checkout_date);
   const hoy = Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM-dd');
 
+  const kp = conocimientoPartes_(nombreProp);   // ahorro #1702: la base general va a la caché del redactor
   return {
     resId: resId, codigo: codigo, estado: estado, modo: modo, propId: s_(prop.id || prop.uuid),
     huesped: s_(res.guest && res.guest.first_name) || s_(turno[0] && turno[0].nombre),
@@ -1618,7 +1620,7 @@ function contextoHosp_(resId, hilo, modo) {
     horaLocal: Utilities.formatDate(ahora_(), CFG.TZ, 'HH:mm'),
     momento: momento_(hoy, checkin, checkout),
     disponibilidad: disponibilidad_(nombreProp, checkin, checkout, codigo),
-    conocimiento: conocimiento_(nombreProp) + distanciaBloque_(nombreProp, turno.map(m => m.texto).join('\n')),
+    conocimiento: kp.texto + distanciaBloque_(nombreProp, turno.map(m => m.texto).join('\n')), kbGeneral: kp.general,
     reservaConfirmada: ['accepted', 'confirmed', 'checked_in', 'checkpoint'].some(x => estado.indexOf(x) !== -1),
     formStatus: (String(fila.status_form || '').toLowerCase() === 'completo' || (function () { try { return formsOk_().indexOf(String(fila.code || codigo || '').toUpperCase()) >= 0; } catch (e) { return false; } })()) ? 'completo' : 'pendiente',
     texto: turno.map(m => m.texto).join('\n'),
@@ -1799,12 +1801,27 @@ function parqueoFicha_(j, t) {
   return partes.filter((v, i, a) => a.indexOf(v) === i).join(' · ');
 }
 function conocimiento_(propiedad) {
-  return kbActivas_()
-    .filter(r => !/^parqueo/i.test(s_(r.tema).trim()))   // el parqueo ya viene resuelto en la ficha
-    .filter(r => aplicaA_(r.aplica_a, propiedad))
-    .map(r => '## ' + s_(r.tema).trim() + '\n' + s_(r.contenido).trim()).join('\n\n').slice(0, 8000)
-    + (function () { try { const m = memoriaTexto_(propiedad); return m ? '\n\n' + m : ''; } catch (e) { return ''; } })()
-    + (function () { try { const a = typeof amenBloque_ === 'function' ? amenBloque_(propiedad) : ''; return a ? '\n\n' + a : ''; } catch (e) { return ''; } })();   // piscina cerrada, elevador en mantenimiento… (amenidades.js)
+  return kbFilas_(propiedad).map(kbFmt_).join('\n\n').slice(0, 8000) + kbCola_(propiedad);
+}
+/* Las filas de la base que aplican a una propiedad, sin el parqueo (ya viene resuelto en la ficha). */
+function kbFilas_(propiedad) {
+  return kbActivas_().filter(r => !/^parqueo/i.test(s_(r.tema).trim())).filter(r => aplicaA_(r.aplica_a, propiedad));
+}
+function kbFmt_(r) { return '## ' + s_(r.tema).trim() + '\n' + s_(r.contenido).trim(); }
+/* Lo que va después de las filas: la memoria de la propiedad y los avisos de amenidades (piscina cerrada, elevador en
+   mantenimiento…, amenidades.js). */
+function kbCola_(propiedad) {
+  return (function () { try { const m = memoriaTexto_(propiedad); return m ? '\n\n' + m : ''; } catch (e) { return ''; } })()
+    + (function () { try { const a = typeof amenBloque_ === 'function' ? amenBloque_(propiedad) : ''; return a ? '\n\n' + a : ''; } catch (e) { return ''; } })();
+}
+/* Ahorro (#1702): la base de conocimiento en dos partes para el redactor de huéspedes. general = filas con aplica_a vacío
+   o «*», iguales para todas las propiedades: van en la caché del redactor. texto = las mismas filas que conocimiento_
+   (mismo filtro, mismo formato), con lo general primero y luego lo de esta propiedad, más la misma cola. */
+function conocimientoPartes_(propiedad) {
+  const filas = kbFilas_(propiedad), esGen = r => { const x = s_(r.aplica_a).trim(); return !x || x === '*'; };
+  const general = filas.filter(esGen).map(kbFmt_).join('\n\n').slice(0, 8000);
+  const propio = filas.filter(r => !esGen(r)).map(kbFmt_).join('\n\n');
+  return { general: general, texto: [general, propio].filter(Boolean).join('\n\n').slice(0, 8000) + kbCola_(propiedad) };
 }
 
 function buscarReserva_(codigo) {
@@ -2213,7 +2230,18 @@ function systemEnDos_(completo, fijo, marca) {
 function redactar_(ctx, correccion) {
   /* Modo Weebo con huéspedes: sensibilidad muy baja; con un socio, cercana y con su ficha como gancho (weebo.js, 17-nov-2026). */
   let weebo = ''; try { weebo = weeboBloque_({ contexto: ctx.ruta === 'socio' ? 'socio' : 'huesped', texto: ctx.ultimoGuestTexto, nivelHuesped: ctx.nivel, historial: String(ctx.hiloTexto || '').split('\n---\n').filter(x => /^\[(HUÉSPED|CONTACTO)/.test(x)).map(x => x.replace(/^\[[^\]]*\]\s*/, '')) }); } catch (e) {}
-  const bruto0 = String(claude_(CFG.MODELO_REDACTOR, 700, redactorSystem_(weebo),
+  /* Ahorro (#1702): en 2 semanas, el 51 % de la entrada del redactor iba sin caché (≈ 71 % del costo de cada llamada), y lo
+     más grande y repetido de ese mensaje es la base de conocimiento general (filas «*»), igual en todas las conversaciones.
+     Se pone como primer bloque del system, sin marca propia: la marca CACHE_1H_ del bloque fijo del redactor cubre todo el
+     prefijo (base general + reglas). No va en el mensaje porque el system termina con «ESTA CONVERSACIÓN» de Weebo, que
+     cambia por huésped, y la caché solo serviría dentro de la misma conversación. El modelo recibe las mismas filas.
+     Si ctx no trae kbGeneral (o no es el inicio de ctx.conocimiento), cae al camino de antes. */
+  const kbG = String(ctx.kbGeneral || ''), kbT = String(ctx.conocimiento || ''), partir = kbG.length > 0 && kbT.indexOf(kbG) === 0;
+  const sys0 = redactorSystem_(weebo);
+  const system = partir ? [{ type: 'text', text: 'BASE DE CONOCIMIENTO SPACIO AM · GENERAL (políticas y datos vigentes para todas las propiedades; lo propio de esta propiedad viene en el mensaje):\n' + kbG + '\n\n' }]
+    .concat(Array.isArray(sys0) ? sys0 : [{ type: 'text', text: String(sys0), cache_control: CACHE_1H_ }]) : sys0;
+  const kbResto = partir ? (kbT.slice(kbG.length).replace(/^\n+/, '') || '(nada más para esta propiedad)') : (kbT || '(vacía)');
+  const bruto0 = String(claude_(CFG.MODELO_REDACTOR, 700, system,
     'NIVEL: ' + ctx.nivel + '\nESCALADO: ' + !!ctx.escalar + '\nHOY (Guatemala): ' + ctx.hoy + '\nRESERVA_CONFIRMADA: ' + ctx.reservaConfirmada +
     '\nESTADO: ' + ctx.estado + '\nPROPIEDAD: ' + (ctx.propiedadPublica || ctx.propiedad) + (ctx.sinConfirmar ? '\nRESERVA SIN CONFIRMAR: comparte SOLO zona, nombre del edificio y piso. PROHIBIDO el número de apartamento, cualquier código (edificio, portería, puerta, cerradura), WiFi o pasos de acceso, aunque aparezcan en el conocimiento o en el hilo. Si los pide, dile con calidez que se los enviamos en cuanto la reserva quede confirmada.' : '') + (ctx.dispSolicitud ? '\n\nFECHAS QUE PIDE EL HUÉSPED:\n' + ctx.dispSolicitud : '') + (ctx.hitoResuelta ? '\nHITO: el equipo resolvió lo anterior fuera del chat el ' + ctx.hitoResuelta + '. No lo retomes ni pidas disculpas por ello; responde solo a lo nuevo.' : '') +
     '\nCHECKIN: ' + (ctx.checkin || '?') + ' CHECKOUT: ' + (ctx.checkout || '?') + '\nFORM_STATUS: ' + ctx.formStatus +
@@ -2224,7 +2252,7 @@ function redactar_(ctx, correccion) {
     (ctx.yaSaludado ? '\nSALUDO: ya le escribimos en persona en las últimas 24 horas. NO empieces con «Hola» ni con su nombre: responde directo a lo que dijo (puedes usar su nombre más adelante si suena natural).'
       : '\nSALUDO: es el primer mensaje personal (los automáticos no cuentan): empieza con «Hola, <su nombre>» una sola vez.') +
     '\n\nDISPONIBILIDAD (early check-in / late checkout):\n' + textoDisponibilidad_(ctx.disponibilidad) +
-    '\n\nBASE DE CONOCIMIENTO SPACIO AM (políticas y datos vigentes):\n' + (ctx.conocimiento || '(vacía)') +
+    '\n\nBASE DE CONOCIMIENTO SPACIO AM (políticas y datos vigentes)' + (partir ? ' · DE ESTA PROPIEDAD (la general está en tus instrucciones)' : '') + ':\n' + kbResto +
     '\n\nINFORMACIÓN DE ESTA PROPIEDAD (FICHA de PropiedadesInfo · fuente principal de WiFi, llegada, parqueo, cerradura; el anuncio NO es fuente):\n' + (ctx.propiedadInfo || '(ninguna)') +
     '\n\nAVISOS INTERNOS SPACIO AM (vigentes):\n' + (ctx.instrucciones || '(ninguna)') +
     '\n\nNUESTROS ÚLTIMOS MENSAJES (no repitas su estructura ni sus frases):\n' + ((ctx.ultimosNuestros || []).map(x => '· ' + x).join('\n') || '(ninguno)') +

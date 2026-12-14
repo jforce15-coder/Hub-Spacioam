@@ -211,6 +211,22 @@ const correos = () => [
   ok(rd.cuentas.length === 2 && rd.cuentas[0].alias_de_alma === true && rd.cuentas[1].alias_de_alma === false && typeof rd.cuentas[0].para_30d === 'number', 'el robot correo_diag dice si cada dirección es alias de alma@ y cuánto le llega');
   ok(rd.bandeja_7d && typeof rd.bandeja_7d.de_otros === 'number' && rd.bandeja_7d.de_juan >= 1 && !/Urgente|Socio/.test(JSON.stringify(rd)), 'correo_diag cuenta la bandeja de 7 días (de Juan, nuestros, de otros) sin asuntos ni nombres');
 }
+/* 7. La fila Correos de la Carpeta de archivos (Ordenar todo, Juan 14-dic-2026): solo números, sin Gmail ni IA */
+{
+  const c7 = caja();
+  const sh = c7.ctx.hojaCtri_(), cab = c7.ctx.CTRI_CAB_, hoy = new Date().toISOString(), ayer = new Date(Date.now() - 2 * 86400000).toISOString();
+  const fila = o => cab.map(k => o[k] != null ? o[k] : '');
+  sh.appendRow(fila({ id: 'a', asunto: 'Secreto uno', accion: 'responder', visto: hoy }));
+  sh.appendRow(fila({ id: 'b', asunto: 'Secreto dos', accion: 'leer', visto: hoy }));
+  sh.appendRow(fila({ id: 'c', asunto: 'Secreto tres', accion: 'responder', visto: ayer }));
+  const antes = c7.ctx._busquedas.length, n0 = c7.claudes.length, r7 = c7.ctx.ctriConteo_();
+  ok(r7.ok && r7.hoy === 2 && r7.responder === 1, 'ctriConteo_ cuenta lo clasificado hoy y lo que pide respuesta');
+  ok(!/Secreto/.test(JSON.stringify(r7)) && c7.ctx._busquedas.length === antes && c7.claudes.length === n0 && !ESCRITURAS.length, 'ctriConteo_ da solo números: sin asuntos, sin buscar en Gmail, sin IA y sin escribir');
+  const c8 = caja({ props: { CORREO_TRIAGE_ON: '0' } });
+  ok(c8.ctx.ctriConteo_().apagado === true, 'con el triage apagado, la fila lo dice');
+  const ao = leer('archivosorbita.js');
+  ok(/que === 'correos'/.test(ao) && /archOrbCorreosPrincipal_\(\)\.indexOf/.test(ao) && /ctriConteo_\(\)/.test(ao), 'archivosOrbita { que: "correos" } da el conteo solo al principal');
+}
 /* Conexiones */
 {
   const ag = leer('agente.js'), co = leer('Código.js'), glos = fs.readFileSync(path.join(RAIZ, 'docs', 'GLOSARIO.md'), 'utf8');

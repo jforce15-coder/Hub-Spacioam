@@ -339,6 +339,22 @@ function ctriProgramado_() {
   return { ok: true, tarjetas: r.en_cola.length + (r.decision ? 1 : 0) };
 }
 
+/* ── La fila Correos de la Carpeta de archivos (Ordenar todo, B; Juan, 14-dic-2026): solo números de la hoja del triage,
+   sin Gmail ni IA. Alma solo lee; ordenar dentro de Gmail (etiquetas, archivar) espera el sí de Juan (regla del 5-dic-2026).
+   «Clasificados hoy» = lo que Alma clasificó hoy (columna visto) en la zona de Juan; «por responder» = de esos, los que
+   piden respuesta. Lo pide alma/inicio.html por archivosOrbita { que: "correos" }, solo para el principal. */
+function ctriConteo_() {
+  if (!ctriOn_()) return { ok: true, apagado: true };
+  var zona = CFG.TZ; try { var adm = agPrincipal_(); if (adm) zona = jornadaZona_(adm); } catch (e) {}
+  var dia = function (t) { var d = new Date(t); return isNaN(d.getTime()) ? '' : Utilities.formatDate(d, zona, 'yyyy-MM-dd'); };
+  var hoy = dia(new Date()), n = 0, responder = 0;
+  agFilas_(hojaCtri_(), CTRI_CAB_).forEach(function (f) {
+    if (dia(f.visto || f.fecha) !== hoy) return;
+    n++; if (f.accion === 'responder') responder++;
+  });
+  return { ok: true, hoy: n, responder: responder };
+}
+
 /* ── Robot: correo_cuentas (nombrar las cuentas), correo_diag (qué llega hoy a alma@) y correo_triage (solo números) ──
    Las direcciones llegan en el pedido y quedan en la propiedad del script, nunca en el repo. */
 function ctriRobot_(accion, b) {

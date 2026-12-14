@@ -24,6 +24,17 @@
   R.PEGADO = 8;                             // del texto a la isla de verdad (no se dibuja encima de ella)
   R.ALTO_ADJUNTO = { iphone: 54, ipad: 46 };// lo ÚNICO que hace un aviso más alto: la fila de la imagen o del archivo
   R.IPAD = { base: 64, izq: 210, der: 100, max: 460, min: 150 };   // la isla propia del iPad: sin aviso, 64 pt; la franja libre
+  /* Alma en la isla (Decisión 059, docs/decisiones/059-alma-vive-en-la-isla.md; Juan, 14-dic-2026: «cuando Alma está
+     minimizada, que solo está escuchando, Alma debería vivir en el Island… cuando estamos revisando páginas web… tal vez un
+     Island más grande… el island no crece tanto»). Tres tamaños, todos de una línea (el alto de la isla), sin números sueltos:
+     · escucha: la roca chiquita junto a la isla de la cámara (iPhone) o dentro de la isla propia (iPad), con un pulso leve;
+       del tamaño de la isla. Lo de la nota no la agranda (va debajo, como el karaoke).
+     · acompaña: crece poco hacia los lados con la roca y una línea («Leyendo contigo», el título de la página, la nota).
+     · aviso: el de siempre (forma con un aviso sin «alma»), igual que antes.
+     En alma-app la misma regla vive en Alma/AlmaEnIslaReglas.swift (los mismos números).
+     Decisión 059 (docs/decisiones/059-alma-vive-en-la-isla.md) */
+  R.TAMANOS = ["escucha", "acompana", "aviso"];
+  R.ALMA = { roca: { iphone: 24, ipad: 14 }, aire: 8, pulso: 7, lado: { escucha: 40, acompana: 108 }, ipad: { acompana: 240 } };
   R.JUAN = ["aprobacion", "pago", "persona"];   // lo que espera a Juan (apps-script/cuatro.js, CUATRO_JUAN_)
   R.ROLES = ["coordinador", "buscador", "navegador", "revisor"];
   var PIDE = { aprobacion: "espera tu sí", pago: "aprobar pago", persona: "te toca a ti" };
@@ -60,7 +71,8 @@
      Devuelve { x, y, w, h, r, adjunto } en px. Una línea = el alto mínimo; alto SOLO con imagen o archivo. */
   R.forma = function (aviso, ap, medida) {
     if (!ap) return null;
-    var I = ap.isla, m = medida || {}, adj = aviso ? R.adjuntoDe(aviso.adjunto) : null, w, h, x;
+    var I = ap.isla, m = medida || {}, alma = aviso ? R.tamanoDe(aviso) : "", adj = aviso && !alma ? R.adjuntoDe(aviso.adjunto) : null, w, h, x;
+    if (alma === "escucha" || alma === "acompana") return formaAlma(alma, ap, m);
     if (ap.tipo === "iphone") {
       if (!aviso) return { x: I.x, y: I.y, w: I.w, h: I.h, r: I.h / 2, adjunto: null };
       var tope = (ap.ancho - 2 * R.MARGEN - I.w) / 2;                       // lo que cabe a cada lado de la isla
@@ -75,6 +87,35 @@
     h = I.h + (adj ? R.ALTO_ADJUNTO.ipad : 0);
     return { x: ap.ancho / 2 - w / 2, y: I.y, w: w, h: h, r: adj ? 14 : I.h / 2, adjunto: adj };
   };
+
+  /* El tamaño de Alma en la isla de un aviso: «escucha», «acompana» o "" (un aviso de los de siempre). */
+  R.tamanoDe = function (a) { var t = a && String(a.alma || "").replace("acompaña", "acompana"); return t === "escucha" || t === "acompana" ? t : ""; };
+  /* La forma de Alma en la isla: siempre de una línea (I.h); escucha, del tamaño de la isla; acompaña, un poco más ancha. */
+  function formaAlma(t, ap, m) {
+    var I = ap.isla, A = R.ALMA, w, lado;
+    if (ap.tipo === "iphone") {
+      var tope = (ap.ancho - 2 * R.MARGEN - I.w) / 2;
+      lado = t === "escucha" ? A.lado.escucha : Math.max(A.lado.escucha, Math.min(A.lado.acompana, texto(m.der) + R.PEGADO + A.aire));
+      lado = Math.min(tope, lado); w = I.w + 2 * lado;
+      return { x: (ap.ancho - w) / 2, y: I.y, w: w, h: I.h, r: I.h / 2, adjunto: null, alma: t };
+    }
+    var maxW = Math.max(R.IPAD.min, Math.min(R.IPAD.max, 2 * (ap.ancho / 2 - R.IPAD.izq) - 10));
+    var base = A.aire + A.roca.ipad + 6 + A.pulso + A.aire;
+    w = t === "escucha" ? Math.max(I.w, base) : Math.max(I.w, Math.min(maxW, A.ipad.acompana, A.aire + A.roca.ipad + 6 + texto(m.linea) + A.aire));
+    return { x: ap.ancho / 2 - w / 2, y: I.y, w: w, h: I.h, r: I.h / 2, adjunto: null, alma: t };
+  }
+  /* Dónde va la roca dentro de la forma de Alma (centro y diámetro, en px de la página): en el iPhone, a la izquierda de la
+     isla de la cámara (nunca encima de ella); en el iPad, a la izquierda de su isla propia. La usa la página para pintarla y
+     sa-nav para que la roca viaje justo ahí al minimizarse. */
+  R.rocaEn = function (fo, ap) {
+    if (!fo || !ap) return null;
+    var I = ap.isla, d = R.ALMA.roca[ap.tipo];
+    var cx = ap.tipo === "iphone" ? I.x - R.PEGADO - d / 2 : fo.x + R.ALMA.aire + d / 2;
+    return { x: cx, y: I.y + I.h / 2, d: d };
+  };
+  /* ¿La hora de iOS se esconde con este aviso? En el iPhone sí, salvo con Alma escuchando: es del tamaño de la isla y no
+     llega a la hora (nunca en el iPad: ahí la isla cabe en la franja). */
+  R.escondeHora = function (a, ap) { return !!ap && ap.tipo === "iphone" && R.tamanoDe(a) !== "escucha"; };
 
   /* Dónde se sientan los 4 (el centro de cada chispa): iPhone, en la oreja (entre la hora de iOS y la isla); iPad, dos a
      cada lado de su isla. Dentro de la isla (apagados o durante un aviso): su centro. */
@@ -99,13 +140,14 @@
      · botones: hasta 2, { texto, valor, principal } («Aceptar» / «No»); van en la tarjeta que baja al tocar.
      · fijo: se queda hasta que se contesta o se quita (AlmaIsla.quitar(id)); sin fijo se recoge solo.
      · tarjeta: { titulo, texto } lo que dice la tarjeta al tocar (si no, quien y texto).
-     Devuelve null si no trae ni quien ni texto. */
+     · alma: «escucha» o «acompana» (Decisión 059): es Alma misma en la isla, con su roca; nunca alto (sin adjunto).
+     Devuelve null si no trae ni quien ni texto (ni alma). */
   R.MAX = { quien: 24, texto: 90, etiqueta: 22, boton: 18, tarjeta: 240 };
   function linea(x, n) { return String(x == null ? "" : x).replace(/\s+/g, " ").trim().slice(0, n); }
   R.avisoDe = function (x) {
     if (!x || typeof x !== "object") return null;
-    var quien = linea(x.quien, R.MAX.quien), texto = linea(x.texto, R.MAX.texto);
-    if (!quien && !texto) return null;
+    var quien = linea(x.quien, R.MAX.quien), texto = linea(x.texto, R.MAX.texto), alma = R.tamanoDe(x);
+    if (!quien && !texto && !alma) return null;
     var color = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(x.color || "")) ? String(x.color) : "";
     var botones = (Array.isArray(x.botones) ? x.botones : []).map(function (b) {
       b = b || {}; var t = linea(b.texto, R.MAX.boton);
@@ -113,7 +155,7 @@
     }).filter(Boolean).slice(0, 2);
     var tj = x.tarjeta && typeof x.tarjeta === "object" ? { titulo: linea(x.tarjeta.titulo, R.MAX.texto), texto: linea(x.tarjeta.texto, R.MAX.tarjeta) } : null;
     return { id: linea(x.id, 60), quien: quien, texto: texto, etiqueta: linea(x.etiqueta, R.MAX.etiqueta), color: color,
-      icono: x.icono === "vivo" ? "vivo" : "punto", adjunto: R.adjuntoDe(x.adjunto), botones: botones, fijo: !!x.fijo, tarjeta: tj };
+      icono: x.icono === "vivo" ? "vivo" : "punto", adjunto: alma ? null : R.adjuntoDe(x.adjunto), botones: botones, fijo: !!x.fijo, tarjeta: tj, alma: alma };
   };
 
   function pideDe(a) { return !!a && (a.estado === "durmiendo" || a.estado === "trabado") && R.JUAN.indexOf(a.espera) >= 0; }

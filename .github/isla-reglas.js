@@ -17,6 +17,11 @@
       en general): AlmaIslaReglas.avisoDe deja cualquier aviso en una línea (sin saltos, con tope), con hasta 2 botones,
       un color seguro y el adjunto válido; la misma regla del alto vale para él (botones, fijo o estado no lo hacen alto);
       js/alma-isla.js expone avisar, estado y quitar, y la respuesta va a responder(valor) y al evento «alma-isla-respuesta».
+   7. Alma vive en la isla (Decisión 059, docs/decisiones/059-alma-vive-en-la-isla.md; Juan, 14-dic-2026): tres tamaños
+      (escucha, acompaña, aviso), los tres de UNA línea; escucha es del tamaño de la isla (la roca a su lado y un pulso),
+      acompaña crece poco hacia los lados, nunca alto (ni con un adjunto); la roca va junto a la isla de la cámara, nunca
+      encima; con Alma escuchando no se esconde la hora; sa-nav la manda a la isla al minimizarse y la saca al tocarla; la
+      app (Alma/AlmaEnIslaReglas.swift) usa los mismos números. Decisión 059 (docs/decisiones/059-alma-vive-en-la-isla.md)
    Uso: node .github/isla-reglas.js */
 const fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..');
@@ -71,10 +76,10 @@ ok(REG.adjuntoDe({ tipo: 'imagen', url: 'data:image/png;base64,AAAA' }) && !REG.
 /* 3 · la página no pone altos por su cuenta */
 const ISLA = fs.readFileSync(path.join(R, 'js/alma-isla.js'), 'utf8');
 const asign = [...ISLA.matchAll(/\.style\.height = ([^;]+);/g)].map((m) => m[1]);
-ok(asign.length > 0 && asign.every((x) => /\bfo\.h\b|\bI\.h\b/.test(x)), '3 · js/alma-isla.js: cada alto que pone sale de forma() (fo.h) o del alto de la isla (I.h): ' + asign.join(' · '));
+ok(asign.length > 0 && asign.every((x) => /\bfo\.h\b|\bI\.h\b|\brc\.d\b/.test(x)), '3 · js/alma-isla.js: cada alto que pone sale de forma() (fo.h), del alto de la isla (I.h) o del diámetro de la roca de Alma (rocaEn, rc.d): ' + asign.join(' · '));
 ok(!/\.i4-f \{[^}]*\bheight:/.test(ISLA) && !/\.i4-f[^{]*\{[^}]*min-height/.test(ISLA), '3 · el CSS no le da alto a la forma (.i4-f): lo pone forma()');
 ok([...ISLA.matchAll(/(?<!function )ponerForma\(([^;]+)\);/g)].every((m) => /^(REG\.forma\(|llenarLinea\()/.test(m[1])), '3 · ponerForma solo recibe lo que devuelve REG.forma');
-ok(/hora\(false\)/.test(ISLA) && /accion: "isla", hora: visible/.test(ISLA) && /S\.ap\.tipo === "iphone"\) hora\(false\)/.test(ISLA), '3 · en el iPhone la app esconde la hora de iOS mientras la isla crece (Puente «isla»), nunca en el iPad');
+ok(/hora\(false\)/.test(ISLA) && /accion: "isla", hora: visible/.test(ISLA) && /REG\.escondeHora\(a, S\.ap\)\) hora\(false\)/.test(ISLA), '3 · en el iPhone la app esconde la hora de iOS mientras la isla crece (Puente «isla»), nunca en el iPad');
 ok(/SANav\.rocaMs/.test(ISLA) && /prefers-reduced-motion: reduce/.test(ISLA), '3 · los tiempos pasan por el ritmo de Alma y con «reducir movimiento» no hay transiciones');
 ok(!/requestAnimationFrame|setInterval/.test(ISLA), '3 · sin bucles propios: el movimiento es CSS');
 
@@ -116,5 +121,41 @@ ok(altosOtro === 0 && REG.forma(conImg, tel, medidas[0]).h === tel.isla.h + REG.
 ok(/avisar: function \(x\)/.test(ISLA) && /estado: function \(x\)/.test(ISLA) && /quitar: quitar/.test(ISLA) && /var a = REG\.avisoDe\(x\)/.test(ISLA), '6 · js/alma-isla.js expone AlmaIsla.avisar, estado y quitar, y todo aviso de fuera pasa por REG.avisoDe');
 ok(/"alma-isla-respuesta"/.test(ISLA) && /a\.responder\(b\.valor\)/.test(ISLA), '6 · la respuesta de un botón va a responder(valor) y al evento «alma-isla-respuesta»');
 
+/* 7 · Alma vive en la isla (Decisión 059) */
+const ALMA = (t, o) => REG.avisoDe(Object.assign({ id: 'alma', alma: t, quien: 'Alma', texto: 'Leyendo contigo' }, o || {}));
+ok(REG.TAMANOS.join() === 'escucha,acompana,aviso' && REG.tamanoDe({ alma: 'acompaña' }) === 'acompana' && REG.tamanoDe({ alma: 'gigante' }) === '', '7 · tres tamaños con nombre: escucha, acompaña y aviso (nada más)');
+ok(REG.avisoDe({ alma: 'escucha' }) && REG.avisoDe({ alma: 'escucha' }).alma === 'escucha', '7 · Alma escuchando no necesita texto');
+const textos = [{ der: 0, linea: 0 }, { der: 60, linea: 60 }, { der: 5000, linea: 5000 }, {}];
+let altosAlma = 0, fueraAlma = 0;
+[tel, pro, padV, padH, pad20].forEach((ap) => ['escucha', 'acompana'].forEach((t) => textos.forEach((m) => [null, IMG, ARCH].forEach((adj) => {
+  const f = REG.forma(ALMA(t, { adjunto: adj, texto: 'y'.repeat(300) }), ap, m);
+  if (f.h !== ap.isla.h || f.y !== ap.isla.y || f.adjunto) altosAlma++;
+  if (ap.tipo === 'iphone' ? (f.x < REG.MARGEN - 0.01 || f.x + f.w > ap.ancho - REG.MARGEN + 0.01) : (f.x < REG.IPAD.izq - 0.01 || f.x + f.w > ap.ancho - REG.IPAD.der + 0.01)) fueraAlma++;
+}))));
+ok(altosAlma === 0, '7 · Alma en la isla es SIEMPRE de una línea, del alto de la isla: ni texto largo ni una imagen la hacen alta (' + altosAlma + ')');
+ok(fueraAlma === 0, '7 · nunca se sale de la pantalla (iPhone) ni de la franja libre (iPad: ni la hora ni la batería) (' + fueraAlma + ')');
+[tel, pro].forEach((ap) => {
+  const e = REG.forma(ALMA('escucha'), ap, { der: 500 }), a0 = REG.forma(ALMA('acompana'), ap, { der: 0 }), a1 = REG.forma(ALMA('acompana'), ap, { der: 84 }), a2 = REG.forma(ALMA('acompana'), ap, { der: 900 });
+  ok(e.w === ap.isla.w + 2 * REG.ALMA.lado.escucha && e.w <= ap.isla.w + 2 * 44 && Math.abs(e.x + e.w / 2 - ap.ancho / 2) < 0.01, '7 · iPhone: escucha es pequeñita, del tamaño de la isla más la roca (' + e.w + ' de ancho), centrada, por largo que sea el texto');
+  ok(a0.w === e.w && a1.w > e.w && a2.w === ap.isla.w + 2 * REG.ALMA.lado.acompana && a2.w <= ap.ancho - 2 * REG.MARGEN, '7 · iPhone: acompaña crece poco hacia los lados (hasta ' + a2.w + '), nunca más que su tope');
+  const rc = REG.rocaEn(e, ap);
+  ok(rc.d === REG.ALMA.roca.iphone && rc.x + rc.d / 2 <= ap.isla.x - REG.PEGADO + 0.01 && rc.x - rc.d / 2 >= e.x && Math.abs(rc.y - (ap.isla.y + ap.isla.h / 2)) < 0.01, '7 · iPhone: la roca va a la izquierda de la isla de la cámara, dentro de la forma, nunca encima de la cámara');
+  ok(!REG.escondeHora(ALMA('escucha'), ap) && REG.escondeHora(ALMA('acompana'), ap) && REG.escondeHora(REG.avisoDe({ quien: 'x', texto: 'y' }), ap), '7 · iPhone: con Alma escuchando la hora de iOS se queda; acompañando o con un aviso, se esconde');
+});
+[padV, padH].forEach((ap) => {
+  const e = REG.forma(ALMA('escucha'), ap, {}), a2 = REG.forma(ALMA('acompana'), ap, { linea: 900 }), rc = REG.rocaEn(e, ap);
+  ok(e.w === ap.isla.w && a2.w > e.w && a2.w <= REG.ALMA.ipad.acompana, '7 · iPad: escucha es la isla misma (' + e.w + '); acompaña crece poco (hasta ' + a2.w + ')');
+  ok(rc.d === REG.ALMA.roca.ipad && rc.d <= ap.isla.h && rc.x - rc.d / 2 >= e.x && !REG.escondeHora(ALMA('acompana'), ap), '7 · iPad: la roca cabe dentro de su isla y la hora nunca se esconde');
+});
+ok(/function llenarAlma\(a\)/.test(ISLA) && /REG\.rocaEn\(fo, ap\)/.test(ISLA) && /SANav\.roca\(ro\.firstChild/.test(ISLA) && /typeof S\.actual\.tocar === "function"/.test(ISLA) && /lugarAlma: function/.test(ISLA), '7 · js/alma-isla.js pinta a Alma con su forma, pone su roca donde dice rocaEn (la de SANav.roca: una sola roca) y tocarla llama a tocar()');
+const NAV = fs.readFileSync(path.join(R, 'js/sa-nav.js'), 'utf8');
+ok(/function islaAlma\(\)/.test(NAV) && /alma: "escucha"/.test(NAV) && /var il = islaLugar\(\); AL\.aIsla = !!il;/.test(NAV) && /deIsla = AL\.enIsla \? islaLugar\(\) : null/.test(NAV) && /stoneDrag \|\| AL\.aIsla \?/.test(NAV), '7 · sa-nav: minimizada viaja a la isla y se queda escuchando; tocarla la saca de ahí (almaOpen); al viajar no la encaja el área segura');
+ok(/if \(il && RM\)/.test(NAV) && /"alma-isla-lleno"/.test(NAV) && /enIsla: function \(on\)/.test(NAV), '7 · sa-nav: con «reducir movimiento» sin viaje; la roca que viajó se esconde cuando la de la isla ya se ve; SANav.enIsla para la isla de la app');
+const SW = path.join(R, '..', 'alma-app', 'Alma', 'AlmaEnIslaReglas.swift');
+if (fs.existsSync(SW)) {
+  const sw = fs.readFileSync(SW, 'utf8');
+  ok(/escucha: CGFloat = 40/.test(sw) && /acompana: CGFloat = 108/.test(sw) && /ipadAcompana: CGFloat = 240/.test(sw), '7 · alma-app usa los mismos tamaños (AlmaEnIslaReglas.swift)');
+}
+
 if (fallo) process.exit(1);
-console.log('Los 4 en la isla: todo bien');
+console.log('La isla (Los 4 y Alma): todo bien');

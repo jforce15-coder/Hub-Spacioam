@@ -98,3 +98,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 055 | [La pantalla de la llamada, editorial: letra grande, burbujas, sin GIF grande y sugerencias](055-pantalla-editorial-llamada.md) | vigente |
 | 056 | [La nube «Escucha lo que pienso» pegada a Alma y de vidrio líquido](056-nube-pegada-a-alma-vidrio.md) | vigente |
 | 057 | [Los 4 preparan el bloqueo del calendario y se ejecuta con un sí de Juan](057-bloqueo-calendario-con-si.md) | vigente |
+| 058 | [Los 4 viven en la isla de arriba y sus avisos son de una sola línea (altos solo con imagen o archivo)](058-los-4-en-la-isla.md) | vigente |

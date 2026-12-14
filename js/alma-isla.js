@@ -1,0 +1,376 @@
+/* ── La isla de Alma: Los 4 en la isla (specs/2026-12-14-los-4-en-la-isla; Juan eligió «B · Isla anfitriona» el 14-dic-2026,
+   banco pv:1krdDL5LjVvKLqcO7xYyNLGqbqMgpN-hS). Decisión 058 (docs/decisiones/058-los-4-en-la-isla.md).
+   · iPhone con isla: los 4 (las chispas de su color) salen de la isla de verdad y se sientan en la oreja, entre la hora de
+     iOS y la isla. Con un aviso entran a la isla y la isla crece HACIA LOS LADOS con una sola línea (el nombre a la
+     izquierda de la isla, lo que pasa a la derecha); la app esconde la hora de iOS mientras tanto ({ accion: "isla" }).
+   · iPad (no tiene isla): al centro de la franja de la barra de estado, una isla negra propia de Alma; los 4 a sus lados
+     (apagados, quietos y tenues adentro). Con un aviso entran y la isla crece hacia los lados, sin salirse de la franja.
+   · Solo con una imagen o un archivo el aviso crece hacia abajo (Juan, 14-dic-2026: «lo más pequeño posible… altas solo
+     cuando mostremos alguna imagen… o algún archivo»). El alto y el ancho salen SIEMPRE de AlmaIslaReglas.forma
+     (js/alma-isla-reglas.js): aquí no se escribe ningún alto (lo revisa .github/isla-reglas.js).
+   · Tocar el aviso baja una tarjeta debajo de la barra de la app: lo que hace, el avance de los 4 y sus botones («Ver sus
+     pestañas / Cerrar», o «Sí, bórralas / No» cuando espera tu sí). En la app, la franja nativa de arriba deja pasar los
+     toques cortos a la página (alma-app, FranjaReglas.gesto).
+   Lo pinta alma/inicio.html desde barraPintar (Los 4 en la barra): AlmaIsla.pintar(píldora, herramientas) dice si la isla
+   está activa; si lo está, la barra de la app deja de pintar los puntitos. El movimiento es CSS (transiciones y las mismas
+   animaciones de carácter de la barra: c4-pasitos, c4-carrito, c4-picada, c4-pendulo, c4-siesta); los tiempos pasan por el
+   ritmo de Alma (SANav.rocaMs). Con «reducir movimiento», sin transiciones. */
+(function (w, d) {
+  "use strict";
+  var REG = w.AlmaIslaReglas;
+  if (!REG || w.AlmaIsla) return;
+  var ROLES = REG.ROLES, NOMBRE = { coordinador: "Coordinador", buscador: "Buscador", navegador: "Navegador", revisor: "Revisor" };
+  var ESTADO = { libre: "libre", trabajando: "trabajando", durmiendo: "durmiendo", trabado: "trabado", terminado: "terminó", apagado: "apagado" };
+  var S = { ap: null, clave: "", el: null, v: null, h: {}, cola: [], actual: null, abierta: null, ultimoPaso: 0, t: [], hora: true, respondido: {} };
+
+  function ms(x) { try { var k = w.SANav && SANav.rocaMs ? SANav.rocaMs(1000) / 1000 : 0; return x * (k > 0.2 && k < 6 ? k : 1 / 0.6); } catch (e) { return x / 0.6; } }
+  function despues(f, t) { var id = setTimeout(f, t); S.t.push(id); return id; }
+  function limpiarT() { S.t.forEach(clearTimeout); S.t = []; }
+  function esc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function nativa(m) { try { if (w.webkit && webkit.messageHandlers && webkit.messageHandlers.alma) webkit.messageHandlers.alma.postMessage(m); } catch (e) {} }
+  function col(r) { try { return w.AlmaCuatroColores.roles[r][3]; } catch (e) { return "#E9826A"; } }
+  /* la chispa del sol de Alma, la misma de la barra (barraPintar la presta); su degradado con id propio: el de la barra
+     puede quedar dentro de un display: none y entonces no se pintaría aquí */
+  var nCh = 0;
+  function chispa(r) { try { return S.h.chispa ? S.h.chispa(r).replace(/c4g-/g, "i4g" + (++nCh) + "-") : ""; } catch (e) { return ""; } }
+  function agente(r) { var ag = (S.v && S.v.agentes) || []; for (var i = 0; i < ag.length; i++) if (ag[i].rol === r) return ag[i]; return { rol: r, estado: "libre", progreso: 0, paso: "" }; }
+  function on() { return !!(S.v && S.v.ok && S.v.encendido); }
+
+  /* ── El estilo (una sola vez) ── */
+  var CSS = [
+    ".isla4-sonda { position: fixed; left: 0; top: 0; width: 0; height: env(safe-area-inset-top, 0px); visibility: hidden; pointer-events: none; }",
+    ".isla4 { --i4-sis: -apple-system, \"SF Pro Text\", system-ui, \"Helvetica Neue\", Arial, sans-serif; --i4-t: .45s; --i4-cu: cubic-bezier(.34,1.22,.5,1); --i4-sale: cubic-bezier(.22,1,.36,1); position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 895; font-family: -apple-system, \"SF Pro Text\", system-ui, \"Helvetica Neue\", Arial, sans-serif; }",
+    ".isla4[hidden] { display: none; }",
+    /* con un aviso o la tarjeta abierta, encima de los botones de arriba (un aviso alto, con imagen, pasa por encima de la
+       barra unos segundos); los 4 debajo de la forma: al entrar a la isla se esconden en lo negro */
+    ".isla4.avisa, .isla4.abierta { z-index: 2147482600; }",
+    ".isla4 .i4-u { z-index: 1; } .isla4 .i4-f { z-index: 2; } .isla4 .i4-tar { z-index: 3; }",
+    /* la forma negra: se mueve con left/top/width/height (todo sale de forma()) */
+    ".isla4 .i4-f { position: fixed; background: #000; color: #fff; overflow: hidden; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent;",
+    "  transition: left var(--i4-t) var(--i4-cu), top var(--i4-t) var(--i4-cu), width var(--i4-t) var(--i4-cu), height var(--i4-t) var(--i4-cu), border-radius var(--i4-t) var(--i4-cu), opacity .2s ease; }",
+    ".isla4[data-ap=\"iphone\"] .i4-f { opacity: 0; pointer-events: none; }",
+    ".isla4[data-ap=\"iphone\"].avisa .i4-f { opacity: 1; pointer-events: auto; }",
+    ".isla4 .i4-f:focus-visible { outline: 2px solid #E9826A; outline-offset: 2px; }",
+    ".isla4 .i4-ln, .isla4 .i4-adj { opacity: 0; transition: opacity .18s ease; }",
+    ".isla4.lleno .i4-ln, .isla4.lleno .i4-adj { opacity: 1; transition: opacity .28s ease calc(var(--i4-t) * .45); }",
+    ".isla4 .i4-ln { position: absolute; left: 0; top: 0; display: flex; align-items: center; white-space: nowrap; font: 600 12px/1 var(--i4-sis); }",
+    ".isla4 .i4-iz, .isla4 .i4-de { position: absolute; top: 0; display: flex; align-items: center; gap: 5px; overflow: hidden; white-space: nowrap; }",
+    ".isla4 .i4-iz { justify-content: flex-end; } .isla4 .i4-de { justify-content: flex-start; }",
+    ".isla4 .i4-de > span, .isla4 .i4-ln > span.tx { overflow: hidden; text-overflow: ellipsis; }",
+    ".isla4 b { font-weight: 700; } .isla4 em { font-style: normal; font-weight: 600; } .isla4 .tx { font-weight: 500; opacity: .8; }",
+    ".isla4 .pide em { color: #FF9B80; } .isla4 .ok em { color: #6FE3A0; } .isla4 .mal em { color: #FFC56B; }",
+    ".isla4 .ch { flex: none; width: 13px; height: 13px; position: relative; } .isla4 .ch svg { position: absolute; inset: -2px; width: 17px; height: 17px; overflow: visible; }",
+    /* la fila de la imagen o del archivo (solo entonces la isla es alta) */
+    ".isla4 .i4-adj { position: absolute; left: 0; right: 0; display: flex; align-items: center; justify-content: center; gap: 9px; font: 500 12px/1.2 var(--i4-sis); color: rgba(255,255,255,.86); }",
+    ".isla4 .i4-adj img { width: 40px; height: 40px; border-radius: 9px; object-fit: cover; flex: none; background: #222; }",
+    ".isla4 .i4-adj .fi { width: 30px; height: 38px; border-radius: 6px; flex: none; background: #2C2C2E; display: grid; place-items: center; font: 700 8px var(--i4-sis); letter-spacing: .04em; color: #FFB59F; }",
+    ".isla4 .i4-adj span { max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .isla4 .i4-adj small { display: block; opacity: .6; font-size: 10.5px; }",
+    /* iPad: los 4 tenues adentro de su isla (apagados) */
+    ".isla4 .i4-mini { position: absolute; left: 50%; top: 50%; display: flex; gap: 3px; transform: translate(-50%, -50%); transition: opacity .25s ease; }",
+    ".isla4 .i4-mini i { width: 4.5px; height: 4.5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 4px var(--c); opacity: .45; }",
+    ".isla4:not(.llena) .i4-mini, .isla4.avisa .i4-mini { opacity: 0; }",
+    /* los 4: cada chispa con su carácter (las animaciones de la barra, a la mitad: la oreja es chiquita) */
+    ".isla4 .i4-u { position: fixed; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; pointer-events: none;",
+    "  transition: transform calc(var(--i4-t) * 1.2) var(--i4-sale), opacity calc(var(--i4-t) * .8) ease; }",
+    ".isla4 .i4-u.dentro { opacity: 0; }",
+    ".isla4 .i4-k { position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; transform: scale(.5); }",
+    ".isla4 .i4-a { display: block; width: 100%; height: 100%; } .isla4 .i4-a svg { display: block; width: 100%; height: 100%; overflow: visible; transition: opacity .5s ease, transform .5s ease; }",
+    ".isla4 .i4-u[data-e=\"apagado\"] svg { opacity: .35; transform: scale(.55); }",
+    ".isla4 .i4-u[data-e=\"durmiendo\"] svg, .isla4 .i4-u[data-e=\"libre\"] svg { opacity: .55; transform: scale(.75); }",
+    ".isla4 .i4-u[data-e=\"trabajando\"] .i4-a { animation: c4-pasitos calc(1.4s * var(--c4-r, 1.6667)) linear infinite; }",
+    ".isla4 .i4-u[data-e=\"trabajando\"][data-r=\"buscador\"] .i4-a { animation-name: c4-carrito; animation-duration: calc(2.6s * var(--c4-r, 1.6667)); animation-timing-function: ease-in-out; }",
+    ".isla4 .i4-u[data-e=\"trabajando\"][data-r=\"navegador\"] .i4-a { animation-name: c4-picada; animation-duration: calc(1.9s * var(--c4-r, 1.6667)); animation-timing-function: ease-in-out; }",
+    ".isla4 .i4-u[data-e=\"trabajando\"][data-r=\"revisor\"] .i4-a { animation-name: c4-pendulo; animation-duration: calc(1.92s * var(--c4-r, 1.6667)); }",
+    ".isla4 .i4-u:is([data-e=\"durmiendo\"], [data-e=\"libre\"]) .i4-a { animation: c4-siesta calc(2.6s * var(--c4-r, 1.6667)) ease-in-out infinite; }",
+    ".isla4 .i4-u .aro { position: absolute; inset: -2px; border-radius: 50%; border: 1.4px solid #E9826A; opacity: 0; }",
+    ".isla4 .i4-u[data-pide] .aro { animation: i4-aro calc(1.4s * var(--c4-r, 1.6667)) ease-out infinite; }",
+    "@keyframes i4-aro { 0% { transform: scale(.7); opacity: .95; } 100% { transform: scale(1.45); opacity: 0; } }",
+    /* la tarjeta que baja al tocar el aviso */
+    ".isla4 .i4-tar { position: fixed; width: 320px; box-sizing: border-box; border-radius: 20px; padding: 12px 14px; background: rgba(252,250,248,.97); color: #1D1C1C;",
+    "  box-shadow: 0 22px 36px -20px rgba(30,25,40,.6), 0 0 0 .5px rgba(30,25,40,.08); opacity: 0; transform: translateY(-16px) scale(.94); transform-origin: var(--pico, 50%) 0; pointer-events: none;",
+    "  transition: transform calc(var(--i4-t) * 1.1) cubic-bezier(.34,1.3,.5,1), opacity calc(var(--i4-t) * .45) ease; }",
+    ".isla4 .i4-tar.ve { opacity: 1; transform: none; pointer-events: auto; }",
+    ".isla4 .i4-tar::before { content: \"\"; position: absolute; top: -5px; left: var(--pico, 50%); width: 12px; height: 12px; margin-left: -6px; border-radius: 2px; background: var(--i4-sis); transform: rotate(45deg); }",
+    ".isla4 .i4-tar .t1 { display: flex; align-items: center; gap: 8px; font: 700 13.5px var(--i4-sis); } .isla4 .i4-tar .t1 em { color: #6E6A86; } .isla4 .i4-tar .t1 small { margin-left: auto; font: 500 11.5px var(--i4-sis); color: #8A847F; }",
+    ".isla4 .i4-tar .pide .t1 em, .isla4 .i4-tar .t1 em.pide { color: #C0482C; } .isla4 .i4-tar .t1 em.ok { color: #2E7A4D; }",
+    ".isla4 .i4-tar .ch { width: 15px; height: 15px; } .isla4 .i4-tar .ch svg { inset: -3px; width: 21px; height: 21px; }",
+    ".isla4 .i4-tar p { margin: 6px 0 0; font: 500 14px/1.3 var(--i4-sis); color: #3E3A38; } .isla4 .i4-tar p small { display: block; margin-top: 3px; font-size: 12.5px; color: #77716C; }",
+    ".isla4 .i4-tar .img { display: block; width: 100%; max-height: 150px; object-fit: cover; border-radius: 12px; margin-top: 9px; background: #EEE; }",
+    ".isla4 .i4-tar .ficha { display: flex; align-items: center; gap: 9px; margin-top: 9px; padding: 8px 10px; border-radius: 12px; background: #F1EDE8; font: 600 12.5px var(--i4-sis); color: #2E2D2C; text-decoration: none; }",
+    ".isla4 .i4-tar .ficha small { display: block; font-weight: 500; color: #8A847F; } .isla4 .i4-tar .ficha .fi { width: 26px; height: 32px; border-radius: 5px; background: #fff; display: grid; place-items: center; font: 700 7.5px var(--i4-sis); color: #B3553E; box-shadow: 0 0 0 .5px rgba(0,0,0,.12); }",
+    ".isla4 .i4-tar .prog4 { display: flex; gap: 4px; margin-top: 10px; } .isla4 .i4-tar .prog4 i { flex: 1; height: 3.5px; border-radius: 2px; background: rgba(47,46,46,.12); overflow: hidden; }",
+    ".isla4 .i4-tar .prog4 i b { display: block; height: 100%; background: var(--c); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); }",
+    ".isla4 .i4-tar .bts { display: flex; gap: 8px; margin-top: 11px; } .isla4 .i4-tar .bts button { flex: 1; min-height: 40px; border: 0; border-radius: 20px; background: #EFEBE6; color: #1D1C1C; font: 700 13.5px var(--i4-sis); cursor: pointer; }",
+    ".isla4 .i4-tar .bts button.si { background: #E9826A; color: #1B0F0B; } .isla4 .i4-tar .bts button:disabled { opacity: .5; }",
+    ".isla4 .i4-tar .nota { margin: 8px 0 0; font: 500 12px/1.3 var(--i4-sis); color: #B3553E; }",
+    "@media (prefers-color-scheme: dark) { .isla4 .i4-tar { background: rgba(32,30,29,.97); color: #F3EEE9; } .isla4 .i4-tar p { color: #DDD6D0; } .isla4 .i4-tar .bts button { background: #3A3735; color: #F3EEE9; }",
+    "  .isla4 .i4-tar .ficha { background: #2C2927; color: #F3EEE9; } .isla4 .i4-tar .prog4 i { background: rgba(255,255,255,.14); } }",
+    "@media (prefers-reduced-motion: reduce) { .isla4 .i4-f, .isla4 .i4-u, .isla4 .i4-tar, .isla4 .i4-ln, .isla4 .i4-adj { transition: none !important; } .isla4 .i4-a, .isla4 .aro { animation: none !important; } }"
+  ].join("\n");
+
+  function armar() {
+    if (S.el) return S.el;
+    var st = d.createElement("style"); st.id = "isla4-css"; st.textContent = CSS; d.head.appendChild(st);
+    var e = d.createElement("div"); e.className = "isla4"; e.hidden = true;
+    e.innerHTML = '<div class="i4-f" role="button" tabindex="-1"><div class="i4-ln"></div><div class="i4-adj"></div><div class="i4-mini"></div></div>' +
+      ROLES.map(function (r) { return '<div class="i4-u dentro" data-r="' + r + '" data-e="apagado" style="--c:' + col(r) + '"><div class="i4-k"><span class="i4-a">' + chispa(r) + '</span><span class="aro"></span></div></div>'; }).join("") +
+      '<div class="i4-tar" role="dialog" aria-modal="false"></div><div class="i4-vivo" aria-live="polite" style="position:fixed;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>';
+    e.querySelector(".i4-mini").innerHTML = ROLES.map(function (r) { return '<i style="--c:' + col(r) + '"></i>'; }).join("");
+    d.body.appendChild(e); S.el = e;
+    var f = e.querySelector(".i4-f");
+    f.addEventListener("click", function (ev) { ev.stopPropagation(); tocar(); });
+    f.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); tocar(); } });
+    e.querySelector(".i4-tar").addEventListener("click", function (ev) { ev.stopPropagation(); boton(ev.target.closest ? ev.target.closest("[data-b]") : null); });
+    d.addEventListener("click", function (ev) { if (S.abierta && !e.querySelector(".i4-tar").contains(ev.target) && !f.contains(ev.target)) cerrarTarjeta(); }, true);
+    w.addEventListener("pagehide", function () { hora(true); });
+    return e;
+  }
+  function $q(s) { return S.el ? S.el.querySelector(s) : null; }
+  function $all(s) { return S.el ? Array.prototype.slice.call(S.el.querySelectorAll(s)) : []; }
+
+  /* ── Dónde vive (se mide cada vez: girar el aparato la cambia) ── */
+  var sonda = null;
+  function medirAparato() {
+    try {
+      if (!sonda) { sonda = d.createElement("div"); sonda.className = "isla4-sonda"; d.body.appendChild(sonda); armar(); }
+      var a = sonda.getBoundingClientRect().height;
+      return REG.aparato({ ancho: w.innerWidth, alto: w.innerHeight, arriba: a });
+    } catch (e) { return null; }
+  }
+  function aparato() {
+    var ap = medirAparato(), clave = ap ? ap.tipo + ap.ancho + "x" + ap.arriba : "";
+    if (clave !== S.clave) { S.clave = clave; S.ap = ap; if (S.el) colocar(true); }
+    return S.ap;
+  }
+
+  /* ── La forma: todo sale de REG.forma ── */
+  function ponerForma(fo) {
+    var f = $q(".i4-f"); if (!f || !fo) return;
+    f.style.left = fo.x.toFixed(1) + "px"; f.style.top = fo.y.toFixed(1) + "px";
+    f.style.width = fo.w.toFixed(1) + "px"; f.style.height = fo.h.toFixed(1) + "px"; f.style.borderRadius = fo.r.toFixed(1) + "px";
+  }
+  /* los 4 en su asiento o adentro de la isla */
+  function sentar(adentro, escalonado) {
+    var A = REG.asientos(S.ap); if (!A) return;
+    var ap = S.ap, apagados = !on();
+    ROLES.forEach(function (r, i) {
+      var u = $q('.i4-u[data-r="' + r + '"]'); if (!u) return;
+      var dentro = adentro || apagados || (ap.tipo === "iphone" && agente(r).estado === "apagado");
+      var p = dentro ? A.centro : A[r];
+      u.style.transitionDelay = escalonado ? (i * ms(90)).toFixed(0) + "ms" : "0ms";
+      u.style.transform = "translate(" + p.x.toFixed(1) + "px," + p.y.toFixed(1) + "px) scale(" + (dentro ? 0.3 : 1) + ")";
+      u.classList.toggle("dentro", dentro);
+    });
+  }
+  function colocar(sinTransicion) {
+    var e = S.el; if (!e) return;
+    if (!S.ap) { e.hidden = true; hora(true); return; }
+    e.hidden = false; e.setAttribute("data-ap", S.ap.tipo);
+    e.style.setProperty("--i4-t", (ms(450) / 1000).toFixed(3) + "s");
+    if (sinTransicion) { e.classList.remove("avisa", "lleno"); S.actual = null; limpiarT(); cerrarTarjeta(true); }
+    ponerForma(REG.forma(S.actual, S.ap, S.actual ? S.medida : null));
+    sentar(!!S.actual, false);
+  }
+
+  /* ── Los avisos ── */
+  function hora(visible) {
+    /* solo el iPhone: la hora de iOS se esconde mientras la isla crece sobre ella (la app, Puente «isla») */
+    if (S.hora === visible) return;
+    S.hora = visible; nativa({ accion: "isla", hora: visible });
+  }
+  function claseDe(a) { return a.tipo === "pide" ? "pide" : a.tipo === "termino" ? "ok" : a.tipo === "trabado" ? "mal" : ""; }
+  function llenarLinea(a) {
+    var ln = $q(".i4-ln"), ap = S.ap, I = ap.isla, nom = '<span class="ch">' + chispa(a.rol) + "</span><b>" + esc(NOMBRE[a.rol]) + "</b>";
+    var der = a.etiqueta ? "<em>" + esc(a.etiqueta) + "</em>" : '<span class="tx">' + esc(a.texto) + "</span>";
+    ln.className = "i4-ln " + claseDe(a);
+    if (ap.tipo === "iphone") {
+      ln.innerHTML = '<span class="i4-iz">' + nom + '</span><span class="i4-de"><span>' + der + "</span></span>";
+      var iz = ln.querySelector(".i4-iz"), de = ln.querySelector(".i4-de");
+      iz.style.width = de.style.width = "max-content";   // medir sin tope
+      S.medida = { izq: iz.getBoundingClientRect().width, der: de.getBoundingClientRect().width };
+    } else {
+      ln.innerHTML = nom + (a.etiqueta ? "<em>" + esc(a.etiqueta) + "</em>" : "") + (a.texto ? '<span class="tx">· ' + esc(a.texto) + "</span>" : "");
+      ln.style.gap = "5px"; ln.style.width = "max-content";   // medir sin tope
+      S.medida = { linea: ln.getBoundingClientRect().width };
+    }
+    var fo = REG.forma(a, ap, S.medida);
+    /* el texto, dentro de la forma: en el iPhone a los dos lados de la isla de verdad (nunca encima de ella) */
+    if (ap.tipo === "iphone") {
+      var ix = I.x - fo.x, lado = Math.max(0, ix - REG.PEGADO - REG.AIRE);
+      var iz2 = ln.querySelector(".i4-iz"), de2 = ln.querySelector(".i4-de");
+      iz2.style.left = REG.AIRE + "px"; iz2.style.width = lado + "px"; iz2.style.height = I.h + "px";
+      de2.style.left = (ix + I.w + REG.PEGADO) + "px"; de2.style.width = lado + "px"; de2.style.height = I.h + "px";
+      ln.style.width = fo.w + "px"; ln.style.height = I.h + "px";
+    } else {
+      ln.style.left = REG.AIRE + "px"; ln.style.width = (fo.w - 2 * REG.AIRE) + "px"; ln.style.height = I.h + "px"; ln.style.justifyContent = "center";
+      var tx = ln.querySelector(".tx"); if (tx) { tx.style.minWidth = "0"; }
+    }
+    var adj = $q(".i4-adj"), x = fo.adjunto;
+    adj.style.top = I.h + "px"; adj.style.height = (fo.h - I.h) + "px";
+    adj.innerHTML = !x ? "" : x.tipo === "imagen" ? '<img alt="" src="' + esc(x.url) + '"><span>' + esc(x.nombre || "Imagen") + "</span>"
+      : '<i class="fi">' + esc((x.nombre.split(".").pop() || "").slice(0, 4).toUpperCase()) + "</i><span>" + esc(x.nombre) + (x.peso ? "<small>" + esc(x.peso) + "</small>" : "") + "</span>";
+    var f = $q(".i4-f");
+    f.tabIndex = 0; f.setAttribute("aria-label", NOMBRE[a.rol] + (a.etiqueta ? " " + a.etiqueta : "") + (a.texto ? ": " + a.texto : "") + ". Toca para abrirlo");
+    var vivo = $q(".i4-vivo"); if (vivo) vivo.textContent = f.getAttribute("aria-label");
+    return fo;
+  }
+  function mostrar(a) {
+    S.actual = a; var e = S.el;
+    $all(".i4-u").forEach(function (u) { u.toggleAttribute("data-pide", u.getAttribute("data-r") === a.rol && a.tipo === "pide"); });
+    sentar(true, true);                                   // los 4 entran a la isla
+    despues(function () {
+      if (S.actual !== a || !S.ap) return;
+      if (S.ap.tipo === "iphone") hora(false);
+      e.classList.add("avisa");
+      ponerForma(llenarLinea(a));                         // la isla crece (forma)
+      e.classList.add("lleno");
+      if (!a.fijo && !S.abierta) despues(function () { recoger(a); }, ms(3200));
+    }, ms(260));
+  }
+  function recoger(a) {
+    if (a && S.actual !== a) return;
+    var e = S.el; if (!e) return;
+    e.classList.remove("lleno");
+    despues(function () {
+      S.actual = null; S.medida = null;
+      e.classList.remove("avisa");
+      ponerForma(REG.forma(null, S.ap));
+      var f = $q(".i4-f"); f.tabIndex = S.ap && S.ap.tipo === "ipad" ? 0 : -1; f.setAttribute("aria-label", "Los 4 Fantásticos");
+      despues(function () { hora(true); sentar(false, true); despues(siguiente, ms(1200)); }, ms(450));
+    }, ms(160));
+  }
+  function siguiente() {
+    if (S.actual || S.abierta || !S.ap) return;
+    var a = S.cola.shift(); if (a) mostrar(a);
+  }
+  function encolar(lista) {
+    lista.forEach(function (a) {
+      if (S.respondido[a.rol] && a.tipo === "pide") return;
+      if (a.tipo === "paso") {
+        if (S.actual || S.cola.length || Date.now() - S.ultimoPaso < ms(20000)) return;
+        S.ultimoPaso = Date.now();
+      }
+      if (S.cola.some(function (x) { return x.id === a.id; }) || (S.actual && S.actual.id === a.id)) return;
+      S.cola.push(a);
+    });
+    S.cola.sort(function (x, y) { return (y.tipo === "pide") - (x.tipo === "pide"); });
+    if (S.cola.length > 4) S.cola.length = 4;
+    siguiente();
+  }
+
+  /* ── La tarjeta (al tocar el aviso) ── */
+  function tocar() {
+    if (S.abierta) { cerrarTarjeta(); return; }
+    var r = S.actual ? S.actual.rol : null;
+    if (!r && on()) {   // sin aviso (iPad): el que más importa ahora
+      var ag = (S.v.agentes || []).filter(function (x) { return x.estado !== "libre"; });
+      ag.sort(function (x, y) { return (REG.pide(y) - REG.pide(x)) || ((y.estado === "trabajando") - (x.estado === "trabajando")) || (y.progreso - x.progreso); });
+      r = ag[0] ? ag[0].rol : null;
+    }
+    if (r) abrirTarjeta(r, S.actual);
+  }
+  function etiquetaDe(a) {
+    if (REG.pide(a)) return { t: { aprobacion: "espera tu sí", pago: "aprobar pago", persona: "te toca a ti" }[a.espera], c: "pide" };
+    return { t: ESTADO[a.estado] || a.estado, c: a.estado === "terminado" ? "ok" : "" };
+  }
+  function abrirTarjeta(r, aviso) {
+    var t = $q(".i4-tar"), a = agente(r), et = etiquetaDe(a), x = aviso && aviso.rol === r ? aviso.adjunto : REG.adjuntoDe(a.adjunto);
+    S.abierta = r; limpiarT();
+    var pide = REG.pide(a) && a.espera === "aprobacion";
+    var html = '<div class="t1"><span class="ch">' + chispa(r) + "</span>" + esc(NOMBRE[r]) + ' <em class="' + et.c + '">' + esc(et.t) + "</em>" + (a.progreso ? "<small>" + Math.round(a.progreso) + " %</small>" : "") + "</div>" +
+      '<p class="i4-que">' + esc(a.paso || (aviso && aviso.texto) || (pide ? "Necesita tu sí para seguir." : "Sin paso por ahora.")) + "</p>";
+    if (x && x.tipo === "imagen") html += '<img class="img" alt="' + esc(x.nombre || "Imagen del aviso") + '" src="' + esc(x.url) + '">';
+    else if (x) html += (x.url ? '<a class="ficha" target="_blank" rel="noopener" href="' + esc(x.url) + '">' : '<div class="ficha">') + '<i class="fi">' + esc((x.nombre.split(".").pop() || "").slice(0, 4).toUpperCase()) + "</i><span>" + esc(x.nombre) + (x.peso ? "<small>" + esc(x.peso) + "</small>" : "") + "</span>" + (x.url ? "</a>" : "</div>");
+    html += '<div class="prog4">' + ROLES.map(function (q) { return '<i style="--c:' + col(q) + ";--p:" + (Math.max(0, Math.min(100, Number(agente(q).progreso) || 0)) / 100).toFixed(2) + '"><b></b></i>'; }).join("") + "</div>";
+    html += pide ? '<div class="bts"><button type="button" class="si" data-b="si">Sí, bórralas</button><button type="button" data-b="no">No</button></div>'
+      : '<div class="bts"><button type="button" data-b="ver">Ver sus pestañas</button><button type="button" data-b="cerrar">Cerrar</button></div>';
+    t.innerHTML = html; t.className = "i4-tar" + (pide ? " pide" : "");
+    /* debajo de la barra de la app; el pico apunta a la isla */
+    var ap = S.ap, cx = ap.isla.x + ap.isla.w / 2, cw = Math.min(340, ap.ancho - 24), bar = d.getElementById("ini-arriba"), top = ap.arriba + 60;
+    try { var rb = bar.getBoundingClientRect(); if (rb.height > 0) top = rb.bottom + 12; } catch (e) {}
+    var left = Math.max(12, Math.min(cx - cw / 2, ap.ancho - cw - 12));
+    t.style.width = cw + "px"; t.style.left = left + "px"; t.style.top = top + "px"; t.style.setProperty("--pico", Math.max(18, Math.min(cw - 18, cx - left)) + "px");
+    t.setAttribute("aria-label", NOMBRE[r] + " " + et.t);
+    S.el.classList.add("abierta"); void t.offsetWidth; t.classList.add("ve");
+    if (pide) {
+      /* la pregunta exacta (qué anuncio, cuántas se borran) vive en las sesiones: la misma que Los 4 y la esfera */
+      hub("sesiones", {}).then(function (j) {
+        var v = j && j.vista, ag = v && v.agentes ? v.agentes.filter(function (q) { return q.rol === r; })[0] : null, p = ag && ag.pide;
+        if (S.abierta !== r || !p) return;
+        var q = t.querySelector(".i4-que");
+        if (q) q.innerHTML = "¿Borro las fotos viejas?<small>" + esc((p.anuncio || "Este anuncio") + ": borraría " + (p.borrar || 0) + "; ya quedaron " + (p.nuevas || 0) + " nuevas.") + "</small>";
+      });
+    }
+  }
+  function cerrarTarjeta(sinSeguir) {
+    var t = $q(".i4-tar"); if (!S.abierta) return;
+    S.abierta = null; if (t) t.classList.remove("ve"); if (S.el) S.el.classList.remove("abierta");
+    if (sinSeguir) return;
+    if (S.actual && !S.actual.fijo) recoger(S.actual); else despues(siguiente, ms(600));
+  }
+  function boton(b) {
+    if (!b) return;
+    var q = b.getAttribute("data-b"), r = S.abierta;
+    if (q === "cerrar") return cerrarTarjeta();
+    if (q === "ver") { cerrarTarjeta(); try { if (S.h.sesiones) S.h.sesiones(); } catch (e) {} return; }
+    if (q === "si" || q === "no") {
+      var bs = $all(".i4-tar button"); bs.forEach(function (x) { x.disabled = true; });
+      hub("sesiones", { op: "permiso", rol: r, si: q === "si" }).then(function (j) {
+        if (j && j.ok) {
+          S.respondido[r] = true;
+          if (S.actual && S.actual.rol === r) S.actual.fijo = false;
+          cerrarTarjeta();
+          try { if (S.h.cargar) S.h.cargar(false); } catch (e) {}
+        } else {
+          bs.forEach(function (x) { x.disabled = false; });
+          var t = $q(".i4-tar"), n = t.querySelector(".nota") || t.appendChild(d.createElement("p")); n.className = "nota"; n.textContent = (j && j.error) || "No llegó tu respuesta. Tócalo otra vez.";
+        }
+      });
+    }
+  }
+  function hub(accion, extra) {
+    var dd = w.ALMA && w.ALMA.destino ? w.ALMA.destino() : null, ses = null;
+    try { ses = w.SAAuth && SAAuth.session ? SAAuth.session() : null; } catch (e) {}
+    if (!dd || !dd.url) return Promise.resolve({ ok: false, error: "Sin conexión con el Hub." });
+    return fetch(dd.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store",
+      body: JSON.stringify(Object.assign({ hub: 1, action: accion, token: dd.token, session: ses }, extra || {})) })
+      .then(function (r) { return r.json(); }).then(function (j) { if (w.SAAuth && SAAuth.checkResponse) SAAuth.checkResponse(j); return j || {}; })
+      .catch(function () { return { ok: false, error: "No pude hablar con el Hub. Revisa la conexión." }; });
+  }
+
+  /* ── Lo que usa el inicio ── */
+  function pintar(v, herramientas) {
+    if (herramientas) S.h = herramientas;
+    var ap = aparato();
+    if (!ap) { if (S.el) { S.el.hidden = true; } hora(true); S.v = v && v.ok ? v : null; return false; }
+    armar();
+    if (!v || !v.ok) { S.v = null; S.cola = []; limpiarT(); S.actual = null; cerrarTarjeta(true); S.el.hidden = true; hora(true); return true; }
+    var antes = S.v; S.v = v;
+    S.el.hidden = false; S.el.setAttribute("data-ap", ap.tipo);
+    S.el.style.setProperty("--i4-t", (ms(450) / 1000).toFixed(3) + "s");
+    S.el.style.setProperty("--c4-r", (ms(1000) / 1000).toFixed(3));
+    S.el.classList.toggle("llena", !on());
+    ROLES.forEach(function (r) {
+      var a = agente(r), u = $q('.i4-u[data-r="' + r + '"]'); if (!u) return;
+      var e = on() ? (ESTADO[a.estado] ? a.estado : "libre") : "apagado";
+      if (u.getAttribute("data-e") !== e) u.setAttribute("data-e", e);
+      if (!u.querySelector("svg")) u.querySelector(".i4-a").innerHTML = chispa(r);
+    });
+    Object.keys(S.respondido).forEach(function (r) { if (!REG.pide(agente(r))) delete S.respondido[r]; });
+    /* lo que esperaba a Juan y ya no espera: la isla se recoge sola */
+    if (S.actual && S.actual.fijo && !REG.pide(agente(S.actual.rol))) { S.actual.fijo = false; if (!S.abierta) recoger(S.actual); }
+    if (!on()) { S.cola = []; if (S.actual && !S.abierta) recoger(S.actual); }
+    if (!S.actual) { ponerForma(REG.forma(null, ap)); sentar(false, !antes); var f = $q(".i4-f"); f.tabIndex = ap.tipo === "ipad" ? 0 : -1; f.setAttribute("aria-label", "Los 4 Fantásticos"); }
+    encolar(REG.avisosDe(antes, v));
+    return true;
+  }
+
+  w.AlmaIsla = {
+    /* ¿Vive la isla en este aparato? (iPhone con isla o iPad, con la página debajo de la barra de estado) */
+    activa: function () { return !!aparato(); },
+    pintar: pintar,
+    /* para el banco y las pruebas: AlmaIsla.avisar({ rol, tipo, etiqueta, texto, adjunto: { tipo: "imagen"|"archivo", url, nombre, peso } }) */
+    avisar: function (a) { if (!aparato() || !a || !a.rol) return false; armar(); encolar([{ id: "x" + Date.now(), rol: a.rol, tipo: a.tipo || "termino", etiqueta: a.etiqueta == null ? "" : a.etiqueta, texto: a.texto || "", fijo: !!a.fijo, adjunto: REG.adjuntoDe(a.adjunto) }]); return true; },
+    tocar: function () { tocar(); }
+  };
+})(window, document);

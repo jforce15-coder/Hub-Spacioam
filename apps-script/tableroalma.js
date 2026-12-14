@@ -66,8 +66,9 @@ function tableroAlmaCasa_() {
     lista: l.slice(0, 8).map(function (x) { return { etiqueta: tableroAlmaTxt_(x.etiqueta, 30), sala: tableroAlmaTxt_(x.sala, 22), tipo: tableroAlmaTxt_(x.tipo, 10), on: x.on === true ? true : x.on === false ? false : null }; }) };
 }
 /* Sonando: { conectado, hay, suena, titulo, artista, donde, ultimo, portada, recientes: [{ titulo, artista }] (lo último que
-   sonó, kmMusicaRecuerda_) } o, si Spotify no está listo, { error: true, motivo,
-   aviso }. Sin el avance (cambia a cada segundo). */
+   sonó, kmMusicaRecuerda_), sugeridas: [{ titulo, artista }] (la lista cerrada MUSICA_SUGERIDAS_ de kindlemusica.js: la
+   pantalla Música muestra una cuando nada suena y «Ponerla» manda solo su número) } o, si Spotify no está listo,
+   { error: true, motivo, aviso }. Sin el avance (cambia a cada segundo). */
 function tableroAlmaMusica_() {
   var m = null;
   try { m = kmMusica_(); } catch (e) { console.error('tablero musica: ' + e); return null; }
@@ -76,7 +77,8 @@ function tableroAlmaMusica_() {
   return { conectado: true, hay: !!m.hay, suena: !!m.suena, titulo: tableroAlmaTxt_(m.titulo, 60), artista: tableroAlmaTxt_(m.artista, 50),
     donde: tableroAlmaTxt_(m.donde, 30), ultimo: tableroAlmaTxt_(m.ultimo, 30),
     portada: /^https:\/\/i\.scdn\.co\/image\/[a-f0-9]{16,64}$/.test(String(m.portada || '')) ? String(m.portada) : '',
-    recientes: (typeof kmMusicaRecientes_ === 'function' ? kmMusicaRecientes_() : []).slice(0, 4).map(function (x) { return { titulo: tableroAlmaTxt_(x && x.titulo, 60), artista: tableroAlmaTxt_(x && x.artista, 50) }; }).filter(function (x) { return x.titulo; }) };
+    recientes: (typeof kmMusicaRecientes_ === 'function' ? kmMusicaRecientes_() : []).slice(0, 4).map(function (x) { return { titulo: tableroAlmaTxt_(x && x.titulo, 60), artista: tableroAlmaTxt_(x && x.artista, 50) }; }).filter(function (x) { return x.titulo; }),
+    sugeridas: (typeof MUSICA_SUGERIDAS_ !== 'undefined' ? MUSICA_SUGERIDAS_ : []).map(function (x) { return { titulo: tableroAlmaTxt_(x.titulo, 60), artista: tableroAlmaTxt_(x.artista, 50) }; }) };
 }
 
 /* ── La pantalla Lectura del Tablero (Juan, 12-dic-2026: «sí», hazle a Lectura su pantalla con la lectura de la semana) ──

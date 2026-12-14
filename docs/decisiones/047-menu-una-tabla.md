@@ -30,6 +30,10 @@ Tablero que aparecía debajo (en el iPad, Casa abría Spacio y Música abría Li
 - **El click fantasma no abre otra cosa**: después de abrir con el dedo (toque), el click que no es del mismo botón no llega
   a nadie (FANT, 700 ms).
 
+- **Nota (14-dic-2026) · la Cámara junto a Música**: Juan, 14-dic-2026: «La Cámara debería estar en el menú de navegación
+  a la par de Música». La Cámara (solo en una app que sabe abrirla) va justo después de Música en los dos órdenes: «casa»
+  Cocina, Música, Cámara, Lectura…; «calle» Música, Cámara, Navegación, Traducción… Lo revisa .github/una-disposicion.js (3b).
+
 ## Por qué
 Con dos listas, cada cambio dejaba una distinta (otro orden, otra forma). Con una tabla, los dos menús no pueden diferir.
 

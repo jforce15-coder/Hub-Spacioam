@@ -113,8 +113,13 @@ function revisarFranja(html, tab) {
   else {
     const todas = Object.keys(A).sort().join();
     if ([...O.casa].sort().join() !== todas || [...O.calle].sort().join() !== todas) err.push('ORDEN_MENU.casa y ORDEN_MENU.calle tienen las mismas apps que APPS, cada una una vez (solo cambia el orden; lo que no sale se decide en APPS, igual en los dos)');
-    if (O.casa.slice(0, 3).join() !== 'cocina,musica,lectura') err.push('ORDEN_MENU.casa: Cocina, Música y Lectura primero (Juan, 12-dic-2026)');
-    if (O.calle.slice(0, 2).join() !== 'musica,nav') err.push('ORDEN_MENU.calle: Música y Navegación primero (Juan, 12-dic-2026)');
+    /* Juan, 12-dic-2026: casa Cocina, Música y Lectura primero; calle Música y Navegación primero. Regla nueva (Juan,
+       14-dic-2026: «La Cámara debería estar en el menú de navegación a la par de Música»): la Cámara, si está en la tabla,
+       va justo después de Música en los dos. */
+    const sinCam = (l) => l.filter((k) => k !== 'camara'), conCam = 'camara' in A;
+    if (sinCam(O.casa).slice(0, 3).join() !== 'cocina,musica,lectura') err.push('ORDEN_MENU.casa: Cocina, Música y Lectura primero (Juan, 12-dic-2026)');
+    if (sinCam(O.calle).slice(0, 2).join() !== 'musica,nav') err.push('ORDEN_MENU.calle: Música y Navegación primero (Juan, 12-dic-2026)');
+    if (conCam && (O.casa[O.casa.indexOf('musica') + 1] !== 'camara' || O.calle[O.calle.indexOf('musica') + 1] !== 'camara')) err.push('ORDEN_MENU: la Cámara va justo después de Música, en casa y en calle (Juan, 14-dic-2026: «a la par de Música»)');
   }
   const fm = /\n  function papelAparato\(n, mm\) \{[\s\S]*?\n  \}\n/.exec(html);
   if (!fm) err.push('falta papelAparato(n, mm) en alma/inicio.html: el papel del aparato (calle o casa) sale del aparato, en una sola función');
@@ -174,6 +179,10 @@ if (PRUEBA) {
   ok(revisarFranja(franjaBien, tabBien.replace('calle: ["musica", "nav", "cocina", "lectura"]', 'calle: ["musica", "nav", "cocina"]')).some((e) => /mismas apps/.test(e)), 'prueba · 3b · esconder una app solo en el teléfono falla');
   ok(revisarFranja(franjaBien.replace('</button></div>', '</button><button data-app="musica"></button></div>'), tabBien).some((e) => /tabla única/.test(e)), 'prueba · 3b · un botón de app escrito en el HTML (otra lista) falla');
   ok(revisarFranja(franjaBien, tabBien.replace('casa: ["cocina", "musica"', 'casa: ["musica", "cocina"')).some((e) => /Cocina, Música y Lectura/.test(e)), 'prueba · 3b · otro orden en casa falla');
+  const tabCam = '\n  var APPS = {\n    cocina: {}, musica: {}, camara: {}, lectura: {}, nav: {}\n  };\n  var ORDEN_MENU = {\n    casa: ["cocina", "musica", "camara", "lectura", "nav"],\n    calle: ["musica", "camara", "nav", "cocina", "lectura"]\n  };\n';
+  ok(!revisarFranja(franjaBien, tabCam).length, 'prueba · 3b · la Cámara justo después de Música (casa y calle) pasa');
+  ok(revisarFranja(franjaBien, tabCam.replace('calle: ["musica", "camara", "nav"', 'calle: ["musica", "nav", "camara"')).some((e) => /Cámara va justo después de Música/.test(e)), 'prueba · 3b · la Cámara lejos de Música en el teléfono falla');
+  ok(revisarFranja(franjaBien, tabCam.replace('casa: ["cocina", "musica", "camara", "lectura"', 'casa: ["cocina", "musica", "lectura", "camara"')).some((e) => /Cámara va justo después de Música/.test(e)), 'prueba · 3b · la Cámara lejos de Música en el iPad falla');
   if (fallo) process.exit(1); console.log('Todo bien.'); process.exit(0);
 }
 

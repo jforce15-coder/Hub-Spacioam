@@ -92,7 +92,10 @@
        «app» (dentro de la app de Alma) o «camara» (dentro de una app que avisa camara en su estado: html[data-camara]).
      · ORDEN_MENU, por papel del aparato (html[data-aparato]: papelAparato() de alma/inicio.html, Decisión 030): «casa» (el
        iPad y la computadora: Cocina, Música y Lectura; luego Finanzas y el negocio, Libros y lo demás) y «calle» (el
-       teléfono: Música y Navegación primero). El Tablero va siempre primero, fuera de la lista. ── */
+       teléfono: Música y Navegación primero). El Tablero va siempre primero, fuera de la lista.
+     · Regla nueva (Juan, 14-dic-2026: «La Cámara debería estar en el menú de navegación a la par de Música»): la Cámara va
+       justo después de Música en los dos: casa Cocina · Música · Cámara · Lectura…; calle Música · Cámara · Navegación…
+       (donde la app no sabe abrirla, no sale y Música queda junto a lo que sigue). ── */
   var APPS = {
     cocina: { nombre: "Cocina", abre: { pagina: "cocina.html" } },
     musica: { nombre: "Música", abre: { pantalla: "musica" } },
@@ -111,8 +114,8 @@
     camara: { nombre: "Cámara", abre: { hace: "camara" }, solo: "camara" }
   };
   var ORDEN_MENU = {
-    casa: ["cocina", "musica", "lectura", "camara", "finanzas", "spacio", "libros", "casa", "familia", "enfoque", "ciudades", "alice", "nav"],
-    calle: ["musica", "nav", "camara", "alice", "cocina", "finanzas", "spacio", "casa", "libros", "lectura", "familia", "enfoque", "ciudades"]
+    casa: ["cocina", "musica", "camara", "lectura", "finanzas", "spacio", "libros", "casa", "familia", "enfoque", "ciudades", "alice", "nav"],
+    calle: ["musica", "camara", "nav", "alice", "cocina", "finanzas", "spacio", "casa", "libros", "lectura", "familia", "enfoque", "ciudades"]
   };
   /* Las pantallas del Tablero que ya tienen contenido; las demás dicen qué falta (FALTA_P) y no salen en el menú */
   var HECHAS = { inicio: 1, ajustes: 1, casa: 1, musica: 1, lectura: 1 };
@@ -175,9 +178,12 @@
      página; lo que todavía es prueba abre su prueba directo (SANav.prueba, sin pantallas de por medio). ── */
   /* Modo Director se quitó (Juan, 12-dic-2026: «no lo entendió en lo absoluto… rehazlo o quítalo si sobra»): su idea vive
      dentro de Jam Studio como los comandos de voz y «Alma sigue» (specs/2026-12-13-estudio-loops). */
-  var MUS_ENT = [["estudio", "Jam Studio", "Crea por capas: personajes, ritmos e instrumentos que se repiten en bucle.", "Abrir"],
-    ["aprender", "Aprender", "Rutas cortas de guitarra, piano y ukelele, con la lección del día.", "Probar"],
-    ["afinar", "Afinar", "Afina la guitarra o el ukelele con el micrófono, o cualquier nota.", "Probar"]];
+  /* El orden de lectura (Juan, 14-dic-2026: «abajo 3 bloques: Aprender, Afinar y Jam Studio. Jam Studio debería estar
+     highlighted, llamar la atención y hacer una invitación»): Aprender · Afinar · Jam Studio, y Jam Studio es la tarjeta de
+     lámina holográfica (musJam, más abajo) con su invitación y «Entrar». */
+  var MUS_ENT = [["aprender", "Aprender", "Rutas cortas de guitarra, piano y ukelele, con la lección del día.", "Probar"],
+    ["afinar", "Afinar", "Afina la guitarra o el ukelele con el micrófono, o cualquier nota.", "Probar"],
+    ["estudio", "Jam Studio", "Crea por capas: personajes, ritmos e instrumentos que se repiten en bucle.", "Entrar", "Toca con otros en vivo."]];
   /* las pruebas de lo que todavía no es página: Aprender · Afinar (pjmxkyvg0h531) */
   var MUS_PRUEBA = { aprender: "pjmxkyvg0h531", afinar: "pjmxkyvg0h531" };
   var MUS_PORTADA = /^https:\/\/i\.scdn\.co\/image\/[a-f0-9]{16,64}$/;
@@ -530,14 +536,42 @@
     ".tbo-mus-ult li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tbo-mus-ult li small{flex:none;font:500 11.5px Montserrat,sans-serif;color:#A39C94}",
     ".tbo-mus-ult li i{flex:none;font:300 13px Valky,Georgia,serif;font-style:normal;color:#E3A65C}",
     ".tbo-mus-sec{display:flex;align-items:center;gap:14px}.tbo-mus-sec::after{content:'';flex:1;height:1px;background:rgba(243,238,231,.18)}",
-    ".tbo-mus-ents{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-top:-12px}",
+    ".tbo-mus-ents{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.9fr);align-items:stretch;margin-top:-12px}",
     ".tbo-mus-ent{position:relative;min-height:200px;border:0;background:none;color:inherit;text-align:left;cursor:pointer;padding:20px 22px 22px 0;margin-right:22px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid rgba(243,238,231,.12);transition:transform .15s}",
     ".tbo-mus-ent:active{transform:scale(.98)}.tbo-mus-ent:focus-visible{outline:2px solid #E9826A;outline-offset:4px}",
     ".tbo-mus-ent i{font:300 15px Valky,Georgia,serif;font-style:normal;color:#E3A65C}",
     ".tbo-mus-ent b{font:300 clamp(26px,3.2cqi,36px)/1.02 Valky,Georgia,serif;letter-spacing:-.01em}",
     ".tbo-mus-ent small{font:500 13px/1.5 Montserrat,sans-serif;color:#A39C94;max-width:30ch}",
     ".tbo-mus-ent em{margin-top:auto;padding-top:10px;font:700 10px Montserrat,sans-serif;font-style:normal;letter-spacing:.18em;text-transform:uppercase;color:#E9826A}",
-    "@container (max-width:900px){.tbo-mus-ent{min-height:170px}}@container (max-width:620px){.tbo-mus-ents{grid-template-columns:minmax(0,1fr)}.tbo-mus-ent{min-height:120px}}",
+    /* Aprender · Afinar · Jam Studio: en la computadora una fila con Jam Studio más ancho; en el iPad y el teléfono Aprender
+       y Afinar lado a lado y Jam Studio a todo el ancho debajo (el mismo orden de lectura) */
+    "@container (max-width:900px){.tbo-mus-ents{grid-template-columns:repeat(2,minmax(0,1fr))}.tbo-mus-ent{min-height:170px}}",
+    "@container (max-width:620px){.tbo-mus-ent{min-height:120px}}",
+    /* ── Jam Studio, la tarjeta holográfica (Juan, 14-dic-2026: «con los efectos holográficos que le aplicamos al Island Bar.
+       Muy llamativo; tiene que verse diferente»): el efecto C · Tarjeta holo del banco de la isla. La lámina: rayos arcoíris
+       (repeating-conic-gradient) con su centro y su ángulo en la inclinación (--hx, --hy, de -1 a 1, los pone holoPaso), un
+       brillo de cromo que la cruza y puntitos de grabado; el velo oscuro deja leer; el aro es un hilo de cromo arcoíris.
+       Sin backdrop-filter: solo fondos y un transform. ── */
+    ".tbo-jam{--hx:.35;--hy:-.2;--sx:calc(50% + var(--hx) * 42%);--sy:calc(38% + var(--hy) * 30%);--ang:calc(210deg + var(--hx) * 120deg + var(--hy) * 40deg);position:relative;isolation:isolate;overflow:hidden;min-height:clamp(250px,30cqi,340px);margin:12px 0 0;padding:clamp(22px,3cqi,34px);border:0;border-radius:26px;background:#121213;color:#F5F2EE;text-align:left;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-end;box-shadow:0 46px 90px -44px rgba(182,162,255,.55),0 30px 60px -36px rgba(255,154,213,.45);transform:perspective(1100px) rotateY(calc(var(--hx) * 4deg)) rotateX(calc(var(--hy) * -3deg));-webkit-tap-highlight-color:transparent}",
+    ".tbo-jam:active{transform:perspective(1100px) rotateY(calc(var(--hx) * 4deg)) rotateX(calc(var(--hy) * -3deg)) scale(.985)}.tbo-jam:focus-visible{outline:2px solid #8fe3ff;outline-offset:4px}",
+    ".tbo-jam>span{position:absolute;inset:0;border-radius:inherit;pointer-events:none}",
+    ".tbo-jam-lam{z-index:-2;background:linear-gradient(115deg,transparent calc(var(--sx) - 22%),rgba(255,255,255,.6) var(--sx),transparent calc(var(--sx) + 22%)),repeating-radial-gradient(circle at var(--sx) var(--sy),rgba(255,255,255,.18) 0 1px,transparent 1px 7px),repeating-conic-gradient(from var(--ang) at var(--sx) var(--sy),#ff9ad5 0deg,#ffe27a 5deg,#a6ffb8 10deg,#8fe3ff 15deg,#b6a2ff 20deg,#ff9ad5 25deg),#c9ccd3}",
+    ".tbo-jam-velo{z-index:-1;background:linear-gradient(90deg,rgba(8,8,10,.94) 0%,rgba(8,8,10,.86) 34%,rgba(8,8,10,.34) 62%,rgba(8,8,10,.04) 86%)}",
+    ".tbo-jam-aro{padding:1.6px;background:conic-gradient(from calc(var(--hx) * 150deg + 30deg),#d9dde3,#ff9ad5 40deg,#ffe27a 75deg,#fff 95deg,#a6ffb8 120deg,#8fe3ff 170deg,#c7ccd4 200deg,#b6a2ff 250deg,#fff 280deg,#ff9ad5 320deg,#d9dde3);-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0)}",
+    ".tbo-jam-chip{display:inline-flex;align-items:center;gap:7px;align-self:flex-start;padding:5px 11px;border-radius:999px;background:rgba(0,0,0,.55);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16);font:700 10px Montserrat,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#fff}",
+    ".tbo-jam-chip i{width:7px;height:7px;border-radius:50%;background:#FF6B5E;box-shadow:0 0 8px #FF6B5E}",
+    ".tbo-jam b{margin-top:16px;font:300 clamp(44px,6.4cqi,78px)/.92 Valky,Georgia,serif;letter-spacing:-.025em;background:linear-gradient(100deg,#fff 0%,#fff 38%,#ffe27a 52%,#8fe3ff 66%,#ff9ad5 80%,#fff 96%);background-size:220% 100%;background-position:calc(50% - var(--hx) * 50%) 0;-webkit-background-clip:text;background-clip:text;color:transparent}",
+    ".tbo-jam-inv{margin-top:10px;font:italic 400 clamp(19px,2.3cqi,26px)/1.25 Valky,Georgia,serif;color:#F5F2EE}",
+    ".tbo-jam small{margin-top:6px;max-width:36ch;font:500 13px/1.5 Montserrat,sans-serif;color:rgba(245,242,238,.72)}",
+    ".tbo-jam em{align-self:flex-start;margin-top:18px;padding:12px 22px;border-radius:999px;background:#F5F2EE;color:#0B0A09;font:700 11px Montserrat,sans-serif;font-style:normal;letter-spacing:.16em;text-transform:uppercase;box-shadow:0 10px 26px -10px rgba(143,227,255,.7)}",
+    "@container (max-width:900px){.tbo-jam{grid-column:1 / -1;margin-top:22px;min-height:250px}}",
+    "@container (max-width:620px){.tbo-jam{min-height:300px;padding:22px}.tbo-jam-velo{background:linear-gradient(180deg,rgba(8,8,10,.06) 0%,rgba(8,8,10,.5) 34%,rgba(8,8,10,.88) 62%,rgba(8,8,10,.95) 100%)}.tbo-jam small{font-size:12.5px}}",
+    /* en la computadora (Juan: «sobre todo en desktop») todo cabe en una pantalla: la portada un poco más chica */
+    "@container (min-width:901px){.tbo-mus-son{grid-template-columns:minmax(0,clamp(220px,26cqi,320px)) minmax(0,1fr)}.tbo-jam{min-height:clamp(250px,24cqi,300px);margin-top:0;padding:28px 30px}.tbo-jam b{margin-top:12px;font-size:clamp(44px,5.4cqi,68px)}.tbo-jam em{margin-top:14px}}",
+    /* «Sugerida» (nada suena): la portada es de colores cálidos con el disco, y «Ponerla» la pone en Spotify */
+    ".tbo-mus-sugP{background:radial-gradient(circle at 70% 30%,#F0A445,transparent 45%),radial-gradient(circle at 25% 80%,#3E4A66,transparent 55%),linear-gradient(135deg,#B3553E,#2A1B2E)}.tbo-mus-sugP svg{stroke:rgba(243,238,231,.55)}",
+    ".tbo-mus-ctl .tbo-mus-poner,.tbo-mus-ctl .tbo-mus-otra{width:auto;height:54px;padding:0 24px;border-radius:999px;gap:10px;display:inline-flex;font:700 11px Montserrat,sans-serif;letter-spacing:.16em;text-transform:uppercase}",
+    ".tbo-mus-ctl .tbo-mus-poner{background:#F3EEE7;color:#0B0A09;box-shadow:none}.tbo-mus-ctl .tbo-mus-poner svg{width:16px;height:16px}.tbo-mus-ctl button[disabled]{opacity:.55;cursor:default}",
     "@container (max-width:620px){.tbo-mus-son{grid-template-columns:1fr;align-items:start}.tbo-mus-por{width:min(100%,340px)}.tbo-mus-tit{-webkit-line-clamp:4}.tbo-mus-ent{margin-right:14px;padding-right:6px;min-height:156px}.tbo-mus-ent small{font-size:12.5px}.tbo-mus-cab span{font-size:9.5px}}",
     /* ── Lectura (Juan, 12-dic-2026: «sí» a su pantalla en el Tablero): la Lectura de la semana del Kindle, como revista, en el
        mismo estilo de Música (oscura, editorial, a pantalla completa, Alma abajo a la izquierda): la pieza destacada grande,
@@ -604,7 +638,7 @@
           '<header class="tbo-mus-cab"><h1>Música</h1><span class="tbo-mus-fecha"></span></header>' +
           '<article class="tbo-mus-son" aria-live="polite"></article>' +
           '<div class="tbo-mus-sec">Hacer música</div><div class="tbo-mus-ents">' +
-          MUS_ENT.map(function (x, i) { return '<button type="button" class="tbo-mus-ent" data-ent="' + x[0] + '"><i>0' + (i + 1) + '</i><b>' + x[1] + "</b><small>" + x[2] + "</small><em>" + x[3] + " ›</em></button>"; }).join("") +
+          MUS_ENT.map(function (x, i) { return x[0] === "estudio" ? musJam(x) : '<button type="button" class="tbo-mus-ent" data-ent="' + x[0] + '"><i>0' + (i + 1) + '</i><b>' + x[1] + "</b><small>" + x[2] + "</small><em>" + x[3] + " ›</em></button>"; }).join("") +
           "</div></div></section>" +
         '<section class="tbo-pantalla tbo-mus tbo-lec" data-p="lectura" aria-label="Lectura"><div class="tbo-mus-in tbo-lec-in" aria-live="polite"></div></section>' +
         '<section class="tbo-pantalla" data-p="otra"><div class="tbo-pan"><div class="tbo-c tbo-otra"><b></b><span></span></div></div></section>' +
@@ -627,7 +661,8 @@
     $$(".tbo-tira [data-app]").forEach(function (b) { b.addEventListener("click", function () { abrirApp(b.getAttribute("data-app"), true); }); });
     $$(".tbo-aco button").forEach(function (b) { b.addEventListener("click", function () { acomodo(b.getAttribute("data-aco")); ir("inicio"); }); });
     $$(".tbo-puntos button").forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); pagina(+b.getAttribute("data-pg")); }); });
-    $$(".tbo-mus-ent").forEach(function (b) { b.addEventListener("click", function () { musEntrar(b.getAttribute("data-ent")); }); });
+    $$(".tbo-mus-ent,.tbo-jam").forEach(function (b) { b.addEventListener("click", function () { musEntrar(b.getAttribute("data-ent")); }); });
+    holoArma();
     $(".tbo-lec-in").addEventListener("click", lecToque);
     /* tocar un bloque abre su opción del menú, si sale en el menú (abrirApp); las que no tienen pantalla, nada */
     var LLEVA = { sonando: "musica", casa: "casa", spacio: "spacio" };
@@ -1025,6 +1060,7 @@
   }
   function pintarMusica() {
     if (!T.el) return;
+    holoVa();   // la lámina de Jam Studio, si Música está a la vista (no hace nada si ya corre)
     var el = $(".tbo-mus-son"), fe = $(".tbo-mus-fecha"), tb = T.tb, m = tb.musica, html;
     if (fe) { var ft = fecha(ZV); if (fe.textContent !== ft) fe.textContent = ft; }
     var disco = '<div class="tbo-mus-por"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19"/><circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="6"/><circle cx="20" cy="20" r="1.4"/></svg></div>';
@@ -1038,12 +1074,36 @@
     if (!tb.llego) html = txt("Un momento", "Escuchando…", "Todavía no llega lo que suena.");
     else if (!m) html = txt("Spotify", tb.principal ? "Sin respuesta" : "Solo el principal", tb.principal ? "Spotify no contestó esta vez. Vuelvo a preguntar en un momento." : "Lo que suena solo lo ve el administrador principal: la cuenta de Spotify es la suya.");
     else if (m.error) html = txt("Spotify", "Spotify no está listo", m.aviso || "Spotify no está listo.");
+    else if (!m.hay && (m.sugeridas || []).length) html = musSugerida(m, ult());
     else if (!m.hay) html = disco + '<div><span class="tbo-mus-k">Ahora</span><h2 class="tbo-mus-tit">Silencio</h2><p class="tbo-mus-art">Nada suena ahora' + (m.ultimo ? ". Lo último fue en " + esc(m.ultimo) : "") + ".</p>" + ctl(false) + ult() + "</div>";
-    else html = portada(m.portada) + '<div><span class="tbo-mus-k">' + (m.suena ? "Sonando" : "En pausa") + (m.donde ? " · en " + esc(m.donde) : "") + '</span><h2 class="tbo-mus-tit">' + esc(m.titulo || "Sin título") + '</h2><p class="tbo-mus-art">' + esc(m.artista || "") + "</p>" + ctl(m.suena) + ult() + "</div>";
+    else html = portada(m.portada) + '<div><span class="tbo-mus-k">' + (m.suena ? "Sonando ahora" : "En pausa") + (m.donde ? " · en " + esc(m.donde) : "") + '</span><h2 class="tbo-mus-tit">' + esc(m.titulo || "Sin título") + '</h2><p class="tbo-mus-art">' + esc(m.artista || "") + "</p>" + ctl(m.suena) + ult() + "</div>";
     musFondo(m && !m.error && m.hay ? m.portada : "");
     if (!el || el._h === html) return;
     el._h = html; el.innerHTML = html;
     $$("[data-control]", el).forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); musica(b.getAttribute("data-control")); }); });
+    $$("[data-sug]", el).forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); musPoner(b); }); });
+    $$("[data-otra]", el).forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); T.musSug = (+b.getAttribute("data-otra") || 0) + 1; pintarMusica(); }); });
+  }
+  /* «Sugerida» (Juan, 14-dic-2026: «debería verse la música que está sonando o música sugerida»): cuando nada suena, una de
+     la lista cerrada del Hub (MUSICA_SUGERIDAS_, kindlemusica.js: funk, soul y jazz instrumental al estilo de James Brown,
+     como guía Alma), una distinta cada día; «Otra» pasa a la siguiente y «Ponerla» la pone (musica_control «sugerida», solo
+     su número) */
+  function musSugerida(m, ult) {
+    var L = m.sugeridas, n = L.length, i = (((T.musSug == null ? Math.floor(Date.now() / 864e5) : T.musSug) % n) + n) % n, x = L[i];
+    return '<div class="tbo-mus-por tbo-mus-sugP"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19"/><circle cx="20" cy="20" r="13"/><circle cx="20" cy="20" r="6"/><circle cx="20" cy="20" r="1.4"/></svg></div>' +
+      '<div><span class="tbo-mus-k">Sugerida · funk, soul y jazz instrumental</span><h2 class="tbo-mus-tit">' + esc(x.titulo) + '</h2><p class="tbo-mus-art">' + esc(x.artista) + "</p>" +
+      '<p class="tbo-mus-aviso" style="margin-top:12px">Nada suena ahora' + (m.ultimo ? " (lo último fue en " + esc(m.ultimo) + ")" : "") + ". Para seguir con ritmo, al estilo de James Brown.</p>" +
+      '<div class="tbo-mus-ctl"><button type="button" class="tbo-mus-poner" data-sug="' + i + '"><svg viewBox="0 0 24 24" aria-hidden="true">' + MUSICA_BOT.play[0] + "</svg>Ponerla</button>" +
+      '<button type="button" class="tbo-mus-otra" data-otra="' + i + '">Otra</button></div><div class="tbo-mus-msg" role="status"></div>' + ult + "</div>";
+  }
+  function musPoner(b) {
+    var mm = $(".tbo-mus-msg"); b.disabled = true; if (mm) { mm.style.color = "#A39C94"; mm.textContent = "Poniéndola en Spotify…"; }
+    Promise.resolve(hub("musica_control", { control: "sugerida", sugerida: +b.getAttribute("data-sug") })).then(function (r) {
+      b.disabled = false;
+      if (!r || r.ok === false) { if (mm) { mm.style.color = ""; mm.textContent = (r && r.error) || "Spotify no contestó esta vez."; } return; }
+      if (mm) mm.textContent = r.hecho || "Sonando la sugerida.";
+      clearTimeout(T.tMus); T.tMus = setTimeout(function () { T.climaT = 0; T.climaV = ""; traer(); }, 1200);
+    }, function () { b.disabled = false; if (mm) { mm.style.color = ""; mm.textContent = "Spotify no contestó esta vez."; } });
   }
   /* el fondo de Música: la portada muy difuminada detrás (una capa chica que se agranda: barata de pintar) */
   function musFondo(u) {
@@ -1058,6 +1118,46 @@
     var id = MUS_PRUEBA[k]; if (!id) return;
     var ok = false; try { ok = !!(w.SANav && SANav.prueba && SANav.prueba(id)); } catch (e) {}
     if (!ok) location.href = hubUrl("alma/prueba.html?id=" + encodeURIComponent(id).replace(/%3A/gi, ":"));   // la prueba, directo (alma/prueba.html)
+  }
+  /* ── Jam Studio, la tarjeta holográfica (Juan, 14-dic-2026: «Jam Studio debería estar highlighted, llamar la atención y
+     hacer una invitación con los efectos holográficos que le aplicamos al Island Bar. Muy llamativo; tiene que verse
+     diferente»). El efecto C · Tarjeta holo del banco de la isla: la lámina (rayos arcoíris, brillo de cromo, aro) sigue la
+     inclinación: el sensor del aparato (devicemotion, con el permiso que el Tablero ya pidió al abrir), el dedo o el mouse;
+     sin nada de eso, se balancea sola. Corre en el único bucle del Tablero (tarea) y solo con Música abierta, la tarjeta a
+     la vista (IntersectionObserver) y la página visible; con «reducir movimiento», la lámina queda quieta. ── */
+  function musJam(x) {
+    return '<button type="button" class="tbo-jam" data-ent="' + x[0] + '" aria-label="' + x[1] + ": " + x[4] + " " + x[3] + '">' +
+      '<span class="tbo-jam-lam" aria-hidden="true"></span><span class="tbo-jam-velo" aria-hidden="true"></span><span class="tbo-jam-aro" aria-hidden="true"></span>' +
+      '<i class="tbo-jam-chip"><i></i>En vivo</i><b>' + x[1] + '</b><i class="tbo-jam-inv">' + x[4] + "</i><small>" + x[2] + "</small><em>" + x[3] + " ›</em></button>";
+  }
+  var HO = { el: null, tx: .35, ty: -.2, dedo: null, sen: null, tSen: 0, base: null, vis: false, corre: false, t0: 0 };
+  function holoArma() {
+    var el = HO.el = $(".tbo-jam"), pan = $(".tbo-mus"); if (!el || RM) return;
+    if (w.IntersectionObserver) new IntersectionObserver(function (es) { HO.vis = es[es.length - 1].isIntersecting; holoVa(); }).observe(el);
+    else HO.vis = true;
+    var cl = function (v) { return Math.max(-1, Math.min(1, v)); };
+    var sigue = function (e) { var r = el.getBoundingClientRect(); if (!r.width) return; HO.dedo = [cl((e.clientX - r.left) / r.width * 2 - 1), cl((e.clientY - r.top) / r.height * 2 - 1)]; holoVa(); };
+    /* el mouse en toda la pantalla Música (en la computadora la lámina responde desde lejos); el dedo sobre la tarjeta */
+    pan.addEventListener("pointermove", function (e) { if (e.pointerType === "mouse" || e.target.closest(".tbo-jam")) sigue(e); }, { passive: true });
+    el.addEventListener("pointerdown", sigue, { passive: true });
+    ["pointerleave", "pointercancel"].forEach(function (n) { pan.addEventListener(n, function () { HO.dedo = null; }, { passive: true }); });
+    el.addEventListener("pointerup", function (e) { if (e.pointerType !== "mouse") HO.dedo = null; }, { passive: true });
+    w.addEventListener("devicemotion", function (e) {
+      var g = e && e.accelerationIncludingGravity; if (!g || g.x == null || !T.abierto || T.p !== "musica") return;
+      if (!HO.base) HO.base = [g.x, g.y];
+      HO.base[0] += (g.x - HO.base[0]) * .01; HO.base[1] += (g.y - HO.base[1]) * .01;   // el «derecho» se acomoda despacio a cómo lo sostiene
+      HO.sen = [cl((g.x - HO.base[0]) / 3), cl((g.y - HO.base[1]) / 3)]; HO.tSen = w.performance ? performance.now() : Date.now(); holoVa();
+    }, { passive: true });
+    d.addEventListener("visibilitychange", holoVa);
+  }
+  function holoVa() { if (!RM && HO.el && !HO.corre && HO.vis && T.abierto && T.p === "musica" && !d.hidden) { HO.corre = true; HO.t0 = 0; tarea(holoPaso); } }
+  function holoPaso(now) {
+    if (!HO.el || !HO.vis || !T.abierto || T.p !== "musica" || d.hidden) { HO.corre = false; return false; }
+    var dt = HO.t0 ? Math.min(.05, (now - HO.t0) / 1000) : 0, t = now / 1000, g; HO.t0 = now;
+    if (HO.dedo) g = HO.dedo; else if (HO.sen && now - HO.tSen < 1500) g = HO.sen; else g = [Math.sin(t * .7) * .8, Math.sin(t * .43 + 1) * .55];
+    var k = Math.min(1, dt * 5); HO.tx += (g[0] - HO.tx) * k; HO.ty += (g[1] - HO.ty) * k;
+    HO.el.style.setProperty("--hx", HO.tx.toFixed(3)); HO.el.style.setProperty("--hy", HO.ty.toFixed(3));
+    return true;
   }
   /* ⏮ ⏯ ⏭: actúa ahí mismo; ⏯ cambia al instante y lo de verdad llega con el Tablero de nuevo (un momento después) */
   function musica(control) {
@@ -1190,7 +1290,7 @@
     if (id === "otra") { var nm = APPS[p]; $(".tbo-otra b").textContent = nm ? nm.nombre : p; $(".tbo-otra span").textContent = (FALTA_P[p] || (nm && nm.falta) || "") + " Llega pronto al Tablero."; }
     if (id === "casa") casaCargar();
     T.el.setAttribute("data-pantalla", id);
-    if (id === "musica") { pintarMusica(); traer(); }
+    if (id === "musica") { pintarMusica(); traer(); holoVa(); }
     if (id === "lectura") { pintarLectura(); lecCargar(); }
     $$(".tbo-rail [data-p]").forEach(function (b) { var on = b.getAttribute("data-p") === p; b.classList.toggle("tbo-on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
     /* el menú sigue a lo elegido también desde el API, las tarjetas y Ajustes (con su movimiento al azar si está abierto) */

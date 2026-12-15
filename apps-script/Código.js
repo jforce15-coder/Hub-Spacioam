@@ -194,7 +194,7 @@ function doPost(e) {
     const datos0 = Object.assign({}, pre, fotos.length ? { fotos: fotos } : {});
     const sh = hoja_(CFG.TAB_COLA);
     sh.appendRow([new Date().toISOString(), msgId, convId, s_(d.conversation_id),
-      s_(d.sender && d.sender.first_name) || s_(pre.huesped), texto.slice(0, 2000), 'pendiente', 0, '', '',
+      celdaTexto_(s_(d.sender && d.sender.first_name) || s_(pre.huesped)), celdaTexto_(texto.slice(0, 2000)), 'pendiente', 0, '', '',
       Object.keys(datos0).length ? JSON.stringify(datos0) : '']);
 
     props.setProperty('ALMA_ACTIVO', '1');
@@ -5196,7 +5196,7 @@ function waEntrante_(m, nombre, o) {
     tipo: res ? (pre.tipo || 'reserva') : cat, checkin: pre.checkin, checkout: pre.checkout, canal: pre.canal || 'whatsapp', wa: wa, ultimo_canal: 'whatsapp',
     ultimo_texto: (m.type === 'audio' ? texto : texto.replace(/\[envió una foto[^\]]*\]/, '[foto]')).slice(0, 300), ultimo_de: 'guest', ultimo_ts: ts, ultimo_guest_ts: ts });
   pushNuevo_(convId, pre.huesped || nombre || '+' + wa, pre.propiedad || 'WhatsApp', (m.type === 'audio' ? 'Nota de voz: ' : '') + texto.replace(/\[envió una foto[^\]]*\]/, 'Envió una foto'));
-  hoja_(CFG.TAB_COLA).appendRow([new Date().toISOString(), s_(m.id), convId, '', pre.huesped || nombre, texto.slice(0, 2000), 'pendiente', 0, '', '',
+  hoja_(CFG.TAB_COLA).appendRow([new Date().toISOString(), s_(m.id), convId, '', celdaTexto_(pre.huesped || nombre), celdaTexto_(texto.slice(0, 2000)), 'pendiente', 0, '', '',
     JSON.stringify(Object.assign({}, pre, { canal: 'whatsapp', wa: wa, categoria: cat, actor: actor }, media.filter(u => /thumbnail/.test(u)).length ? { fotos: media.filter(u => /thumbnail/.test(u)) } : {}))]);
   const props = PropertiesService.getScriptProperties();
   props.setProperty('ALMA_ACTIVO', '1'); props.setProperty('ULTIMO_POST', String(Date.now()));

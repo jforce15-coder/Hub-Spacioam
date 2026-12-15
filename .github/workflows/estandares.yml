@@ -1306,3 +1306,22 @@ jobs:
       - name: Un solo contrato para las respuestas (A2UI v1.0) - lector, catálogo, acciones, formularios, WhatsApp y voz
         # 27-nov-2026 (#1113): las opciones vivían en cinco formatos y la respuesta volvía como texto que había que adivinar.
         run: node .github/ui-contrato.js apps-script
+
+  contraste:
+    # 15-dic-2026: en la Prueba guiada el título y las líneas en blanco sobre gris claro casi no se leían y en Los 4 había
+    # avisos negros con texto negro. Mide el contraste contra los píxeles de verdad (WCAG) y los títulos de píldora.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Contraste y jerarquía en un navegador, ningún texto se pierde en su fondo y los títulos caben en su píldora (390 y 1024, claro y oscuro)
+        # Solo en GitHub: abre un navegador (más de 3 s); en local se corre a mano con node .github/contraste.js.
+        run: |
+          if [ -z "$GITHUB_ACTIONS" ]; then echo "Contraste: solo en GitHub (a mano: node .github/contraste.js)"; exit 0; fi
+          (cd pruebas && npm install --no-audit --no-fund && npx playwright install --with-deps chromium)
+          node .github/contraste.js

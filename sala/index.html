@@ -7,36 +7,40 @@
 <title>Sala de Alma</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
 <link rel="stylesheet" href="../ds/tokens/fonts.css">
-<!-- Sala de Alma v2 (14-dic-2026). Videollamada propia en el navegador (PeerJS y su servidor público, malla de hasta 4 con
-     cámara, STUN de Google; sin cuentas ni costo). Lo que es tinta (Juan, 14-dic-2026):
-     · Todos VEN la presentación sin compartir pantalla (en iPhone y iPad Safari no hay getDisplayMedia): la presentación no
-       viaja como video. Quien la carga (PDF de Canva › Compartir › Descargar › PDF, o imágenes) la pasa a imágenes con pdf.js
-       y el escenario la manda por el canal de datos, en trozos, a cada uno (también a quien entra tarde). La diapositiva
-       actual va sincronizada ({t:'diapo', n}). Respaldo: un enlace de Canva (…/view?embed) en un iframe para todos; en ese
-       modo cada quien pasa sus diapositivas.
-     · El iPhone es el ESCENARIO (crea la sala: cámara, micrófono y la escena completa). El iPad es solo guía: ?rol=control no
-       abre micrófono, cámara ni sonido; ve la diapositiva actual y la siguiente, Anterior / Siguiente y las miniaturas, y
-       manda los cambios a todos. Los invitados entran con el enlace normal ?s=<id>.
-     · La misma escena en cada pantalla: la presentación grande arriba, la cámara del escenario como mirilla circular en una
-       esquina y, cuando otra persona habla (nivel de audio con umbral y ~400 ms de retención, medido en el escenario y
-       repartido a todos con {t:'habla'}), su video entra como un segundo círculo y sale al callar. Resorte con solo
-       transform y opacity; prefers-reduced-motion lo quita.
-     · Arriba, una franja fija para TODOS: «Alma está tomando notas» con dos carretes de cinta que giran y la última nota; se
-       toca para ver todas. Las notas las toma el reconocimiento de voz del escenario (en el iPhone, con un toque en
-       «Escuchar») y se reparten por el canal de datos. Con sesión del Hub, «Alma, …» le pregunta (opEnviar) y al terminar
-       la reunión va al Centro de mando (acción «conferencia», apps-script/conferencia.js).
-     · Estética del Jam Studio (alma/musica-estudio.html): negro mate, teclas, LEDs, LCD ámbar, Valky.
-     · Grabar (Juan, 14-dic-2026: «la reunión tiene que quedar grabada»): el escenario graba con MediaRecorder un lienzo con
-       la misma escena y la mezcla de audio de todos; todos ven «Grabando». Se guarda en el aparato con las notas en texto.
-     ?ps=host:puerto usa otro PeerServer (para probar). Solo se guarda en este navegador el nombre y si eres el anfitrión. -->
+<!-- Sala de Alma v3 (15-dic-2026). Videollamada propia en el navegador (PeerJS y su servidor público, malla de hasta 4 con
+     cámara, STUN de Google; sin cuentas ni costo). Decisión 060 (docs/decisiones/060-sala-enlace-reunion-isla.md).
+     Lo de la v2 (Juan, 14-dic-2026) sigue: todos VEN la presentación (imágenes por el canal de datos, nunca compartir
+     pantalla: iPhone y iPad no tienen getDisplayMedia); el iPhone es el ESCENARIO; el iPad entra como control (?rol=control,
+     sin cámara ni micrófono); Grabar compone la misma escena en un lienzo. Lo nuevo (Juan, 15-dic-2026, tras su primera
+     reunión real):
+     · Enlace de sala, como Meet: ?s=abc-defg-hij, el mismo siempre. Nadie depende del id del anfitrión: cada aparato tiene su
+       id estable en la sala (sa3-<sala>-<aparato>) y un FARO (sa3-<sala>-f0…f3) reparte quién está. Si el faro 0 queda en
+       manos de una sesión fantasma, se usa el siguiente; un faro de arriba que encuentra uno de abajo vivo le pasa su lista
+       y se retira. Cada par se vuelve a conectar solo con espera creciente; arriba sale «Reconectando…» mientras tanto.
+     · Cámaras que no desaparecen: cada persona tiene SU círculo y su <video> fijo (nunca se cambia el flujo de un video a
+       otro); la mirilla del escenario siempre a la vista; el que habla crece. Un video pausado por iOS se vuelve a poner; la
+       cámara que iOS para (segundo plano, el dictado de Alma) se vuelve a pedir y se cambia en cada llamada (replaceTrack);
+       un video congelado se vuelve a pedir solo.
+     · «Personas · N»: quién está (nombre, rol, micrófono, cámara, señal) y quién todavía no entra.
+     · Alma vive en la isla (Decisión 059 y 060): la de la app si la página vive ahí (AlmaIsla.estado); si no, una isla
+       virtual arriba al centro con la forma de AlmaIslaReglas.forma. Chica escuchando, un poco más ancha con la última nota.
+     · Cada persona con su color y su halo, que late con el pulso de la roca y se mueve con su voz (SANav.gelatina, la misma
+       de la roca; tokens de roca.json por SANav.tokens; el reloj por SANav.rocaRitmo); entra y sale con la física de la roca
+       (AlmaFisica.simular). Un solo bucle de requestAnimationFrame; el audio se analiza a ~30 Hz.
+     · La reunión queda guardada en el Hub (acciones reunionAbrir, reunionGuardar y reunionGrabar, apps-script/reunion.js)
+       cuando el escenario tiene sesión: notas, diapositivas, quién estuvo y la grabación por partes en el Drive privado de
+       alma@. Sin sesión, todo funciona y queda en el aparato. Sin TURN propio: dos redes muy cerradas pueden no verse.
+     ?ps=host:puerto usa otro PeerServer (para probar). En el aparato solo se guardan el nombre, el id del aparato, el color
+     de cada sala, si eres el escenario y las notas pendientes de mandar. -->
 <style>
 :root {
   --negro: #0E0E0D; --panel: #1A1A19; --hundido: #0A0907; --borde: rgba(255, 255, 255, .07); --borde2: rgba(255, 255, 255, .13);
   --tinta: #EDE8E1; --gris: #8E8983; --tenue: #5C5955;
   --ambar: #F0A64A; --verde: #7FD6A2; --lila: #B79CE8; --rojo: #FF4D3D;
+  --oye: #E9826A;   /* el punto de «te escucho», el mismo de la isla de la app (i4-oye) */
   --display: Valky, Georgia, "Times New Roman", serif; --body: Montserrat, -apple-system, system-ui, "Segoe UI", sans-serif;
-  --mono: "SF Mono", ui-monospace, Menlo, monospace;
-  --resorte: cubic-bezier(.34, 1.56, .64, 1);
+  --mono: "SF Mono", ui-monospace, Menlo, monospace; --sis: -apple-system, "SF Pro Text", system-ui, "Helvetica Neue", Arial, sans-serif;
+  --resorte: cubic-bezier(.3, 1.25, .55, 1); --resorte-s: .9s;   /* los de la roca (roca.json › resortes.boton), al llegar SANav.tokens */
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -67,21 +71,21 @@ input { font: inherit; }
 .campo { width: 100%; padding: 13px 14px; border-radius: 10px; border: 1px solid #000; background: var(--hundido); color: var(--tinta); font-size: 16px; box-shadow: inset 0 1px 3px #000; }
 .campo::placeholder { color: var(--tenue); }
 
-/* ── Franja de Alma (arriba, para todos) ── */
-#tira { flex: none; display: flex; align-items: center; gap: 10px; margin: 8px 10px 6px; padding: 8px 10px; min-height: 54px; cursor: pointer; }
-.carretes { display: flex; gap: 3px; flex: none; padding: 4px 6px; border-radius: 8px; background: var(--hundido); box-shadow: inset 0 1px 3px #000; }
-.carrete { width: 22px; height: 22px; }
-.carrete circle, .carrete path { fill: none; stroke: var(--gris); stroke-width: 1.6; }
-.carrete .eje { fill: var(--gris); stroke: none; }
-#tira.vivo .carrete { animation: gira 2.4s linear infinite; }
-#tira.vivo .carrete circle, #tira.vivo .carrete path { stroke: var(--ambar); }
-#tira.vivo .carrete .eje { fill: var(--ambar); }
-@keyframes gira { to { transform: rotate(360deg); } }
-.tira-txt { flex: 1; min-width: 0; }
-.tira-txt b { display: flex; align-items: center; gap: 6px; font: 400 15px/1.1 var(--display); }
-#ultima { display: block; color: var(--gris); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 3px; }
-#btnEscuchar { min-height: 40px; padding: 0 16px; font-size: 12px; }
-#cuentaNotas { flex: none; }
+/* ── La isla de Alma (Decisión 060): su forma sale de AlmaIslaReglas.forma; aquí solo se pinta ── */
+.isla { position: fixed; z-index: 30; background: #000; color: #fff; overflow: hidden; cursor: pointer; font-family: var(--sis); box-shadow: 0 0 0 .5px rgba(255,255,255,.08), 0 6px 18px rgba(0,0,0,.45);
+  transition: left calc(.45s * var(--ritmo, 1.6667)) var(--resorte), width calc(.45s * var(--ritmo, 1.6667)) var(--resorte), opacity .3s ease; }
+.isla .i-roca { position: absolute; top: 0; left: 0; pointer-events: none; }
+.isla .i-roca .rq { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.isla .i-roca .bola { position: absolute; inset: 0; border-radius: 50%; background: #E3DFDA; }   /* solo mientras llega SANav.roca (la roca de verdad) */
+.isla .i-oye { position: absolute; width: 7px; height: 7px; border-radius: 50%; background: #3A3735; transition: background .3s ease, opacity .3s ease; }
+.isla.vivo .i-oye { background: var(--oye); box-shadow: 0 0 6px var(--oye); animation: latido calc(1.4s * var(--ritmo, 1.6667)) ease-in-out infinite; }
+.isla .i-tx { position: absolute; top: 0; display: flex; align-items: center; gap: 5px; white-space: nowrap; overflow: hidden; font: 600 11.5px/1 var(--sis); opacity: 0; transition: opacity .2s ease; }
+.isla .i-tx b { font-weight: 700; flex: none; } .isla .i-tx span { overflow: hidden; text-overflow: ellipsis; opacity: .86; }
+.isla.lleno .i-tx { opacity: 1; transition: opacity .28s ease calc(.2s * var(--ritmo, 1.6667)); }
+.isla.lleno .i-oye { opacity: 0; }
+#red { position: fixed; z-index: 31; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px; background: rgba(20,20,19,.92);
+  border: 1px solid var(--borde2); font: 600 11px var(--sis); color: var(--tinta); box-shadow: 0 6px 16px rgba(0,0,0,.5); }
+#red .led { --c: var(--ambar); }
 
 /* ── Entrada ── */
 #entrada { flex: 1; display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
@@ -90,12 +94,13 @@ input { font: inherit; }
 .entrada p { color: var(--gris); margin: 0; line-height: 1.45; font-size: 14px; }
 .entrada .tecla { min-height: 54px; font-size: 12px; width: 100%; }
 .entrada .err { color: var(--rojo); min-height: 18px; }
+#codigoSala { align-self: flex-start; font-size: 14px; }
 
 /* ── Escenario (iPhone e invitados): la escena ── */
-#sala { flex: 1; display: flex; flex-direction: column; min-height: 0; }
+#sala { flex: 1; display: flex; flex-direction: column; min-height: 0; padding-top: 52px; }
 #escena { position: relative; flex: 1; min-height: 0; margin: 0 10px; border-radius: 18px; overflow: hidden;
   background: linear-gradient(180deg, #121211, #0C0C0B); border: 1px solid var(--borde); box-shadow: inset 0 1px 0 rgba(255,255,255,.03); }
-#pantalla { position: absolute; left: 0; right: 0; top: 0; bottom: var(--abajo, 0px); display: flex; align-items: flex-start; justify-content: center; padding: 34px 8px 8px; }
+#pantalla { position: absolute; left: 0; right: 0; top: 0; bottom: calc(var(--d) + 30px); display: flex; align-items: center; justify-content: center; padding: 34px 8px 8px; }
 #diapo { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; box-shadow: 0 10px 30px rgba(0,0,0,.6), 0 0 0 1px rgba(255,255,255,.05); background: #000; }
 #canva { position: absolute; inset: 34px 8px 8px; width: calc(100% - 16px); height: calc(100% - 42px); border: 0; border-radius: 8px; background: #000; }
 #sinSenal { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; color: var(--tenue); padding: 20px; }
@@ -103,32 +108,52 @@ input { font: inherit; }
 .marcador { position: absolute; top: 8px; left: 10px; right: 10px; display: flex; align-items: center; gap: 8px; z-index: 3; pointer-events: none; }
 .marcador .lcd { font-size: 11px; }
 .marcador .der { margin-left: auto; }
-#aviso { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); z-index: 4; max-width: 90%; text-align: center; }
-/* Los círculos: mirilla (la cámara del escenario) y voz (quien habla). Solo transform y opacity se animan. */
-.circulo { position: absolute; z-index: 5; width: var(--d); height: var(--d); bottom: 12px; border-radius: 50%;
-  transition: transform .55s var(--resorte), opacity .3s ease; will-change: transform; }
-.circulo .ojo { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background: #000;
-  box-shadow: 0 0 0 3px #0B0B0A, 0 0 0 5px var(--anillo), 0 8px 22px rgba(0,0,0,.7); }
-.circulo video { width: 100%; height: 100%; object-fit: cover; display: block; }
-.circulo .lcd { position: absolute; left: 50%; bottom: -8px; transform: translateX(-50%); font-size: 10px; max-width: 120%; overflow: hidden; text-overflow: ellipsis; }
-#mirilla { right: 12px; --anillo: rgba(240,166,74,.7); }
-#mirilla.yo video { transform: scaleX(-1); }
-#voz { left: 12px; --anillo: rgba(183,156,232,.8); transform-origin: 30% 70%; }
-#voz.fuera { transform: scale(.2) translateY(40px); opacity: 0; pointer-events: none; }
-#voz.yo video { transform: scaleX(-1); }
-#escena { --d: min(34vw, 140px); }
-/* Sin presentación: la cámara del escenario ocupa la pantalla (no hay nada más que ver) */
-#escena.sola #mirilla { --d: auto; inset: 10px; width: auto; height: auto; border-radius: 14px; }
-#escena.sola #mirilla .ojo { border-radius: 14px; }
+#aviso { position: absolute; left: 50%; top: 40px; transform: translateX(-50%); z-index: 4; max-width: 90%; text-align: center; white-space: normal; line-height: 1.3; }
+
+/* Las personas: cada una en SU círculo, con su color (--c) y su halo. La mirilla es el escenario (siempre a la vista);
+   los demás van en la tira de abajo; el que habla crece. Solo transform, opacity y filter se animan. */
+#escena { --d: min(26vw, 104px); --dp: min(16.5vw, 66px); }
+.persona { position: absolute; z-index: 5; width: var(--dp); height: var(--dp); transform-origin: 50% 100%;
+  transition: transform var(--resorte-s) var(--resorte); will-change: transform; }
+.persona.mirilla { width: var(--d); height: var(--d); right: 12px; bottom: 14px; }
+#gente { position: absolute; z-index: 5; left: 14px; bottom: 14px; display: flex; align-items: flex-end; gap: calc(var(--dp) * .3); pointer-events: none; }   /* el que habla crece 1,3: que no tape al de al lado */
+#gente .persona { position: relative; }
+.persona.habla { transform: scale(1.22); }
+.persona.mirilla.habla { transform: scale(1.1); }
+.persona .entra { position: absolute; inset: 0; }
+.persona .halo { position: absolute; inset: -32%; border-radius: 50%; pointer-events: none; opacity: .4; will-change: transform, opacity;
+  background: radial-gradient(closest-side, var(--c) 46%, var(--cm) 66%, var(--c0) 100%); }
+.persona .halo.calido { background: radial-gradient(closest-side, rgba(255,186,120,.9) 46%, rgba(255,150,90,.35) 66%, rgba(255,150,90,0) 100%); opacity: 0; }
+.persona .cuerpo { position: absolute; inset: 0; will-change: transform; }
+.persona .ojo { position: absolute; inset: 0; border-radius: 50%; overflow: hidden; background: #000;
+  box-shadow: 0 0 0 2.5px #0B0B0A, 0 0 0 4.5px var(--c), 0 8px 22px rgba(0,0,0,.7); }
+.persona video { width: 100%; height: 100%; object-fit: cover; display: block; }
+.persona.yo video { transform: scaleX(-1); }
+.persona .inicial { position: absolute; inset: 0; display: grid; place-items: center; font: 400 calc(var(--dp) * .42)/1 var(--display); color: var(--c); background: radial-gradient(circle at 50% 40%, #222120, #0B0B0A); }
+.persona.mirilla .inicial { font-size: calc(var(--d) * .42); }
+.persona.convideo .inicial { display: none; }
+.persona .nombre { position: absolute; left: 50%; bottom: -9px; transform: translateX(-50%); font-size: 10px; max-width: 130%; overflow: hidden; text-overflow: ellipsis; color: var(--c); padding: 4px 6px; }
+.persona .mudo { position: absolute; right: -2px; top: -2px; width: 20px; height: 20px; border-radius: 50%; background: #1A1A19; border: 1px solid #000; display: none; place-items: center; color: var(--rojo); }
+.persona .mudo svg { width: 12px; height: 12px; }
+.persona.sinmic .mudo { display: grid; }
+.persona.esperando .ojo { opacity: .55; }
+/* Sin presentación: la cámara del escenario ocupa la escena (no hay nada más que ver) */
+#escena.sola .persona.mirilla { inset: 10px; width: auto; height: auto; transform: none; }
+#escena.sola .persona.mirilla .ojo { border-radius: 14px; }
+#escena.sola .persona.mirilla .halo { inset: 0; border-radius: 14px; background: none; box-shadow: inset 0 0 0 2px var(--c), inset 0 0 40px var(--cm); }
+#escena.sola .persona.mirilla .halo.calido { box-shadow: inset 0 0 46px rgba(255,170,100,.5); }
+#escena.sola .persona.mirilla .nombre { bottom: 8px; }
 #escena.sola #sinSenal { display: none; }
 .zona { position: absolute; top: 0; bottom: 0; width: 30%; z-index: 2; }
 #zonaAtras { left: 0; } #zonaAdelante { right: 0; }
-#consola { flex: none; display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 10px 10px; }
+#consola { flex: none; display: flex; align-items: center; justify-content: center; gap: 7px; padding: 10px 10px 10px; }
 #consola .tecla { padding: 0 12px; }
-@media (max-width: 440px) { #consola .tecla:not(#btnPres) span { display: none; } #consola .tecla { padding: 0 14px; } }
+#btnPersonas .lcd { font-size: 11px; padding: 3px 5px; }
+@media (max-width: 440px) { #consola .tecla .tx { display: none; } #consola .tecla { padding: 0 11px; } }
+@media (max-width: 370px) { #consola { gap: 5px; } #consola .tecla { padding: 0 9px; } }
 
 /* ── Control (iPad): solo guía ── */
-#control { flex: 1; min-height: 0; display: grid; gap: 10px; padding: 0 10px 10px; grid-template-columns: minmax(0, 1fr) minmax(0, .55fr); grid-template-rows: minmax(0, 1fr) auto; }
+#control { flex: 1; min-height: 0; display: grid; gap: 10px; padding: 52px 10px 10px; grid-template-columns: minmax(0, 1fr) minmax(0, .55fr); grid-template-rows: minmax(0, 1fr) auto; }
 .monitor { position: relative; border-radius: 16px; background: var(--hundido); box-shadow: inset 0 1px 4px #000, 0 0 0 1px var(--borde); display: grid; place-items: center; overflow: hidden; min-height: 0; }
 .monitor img { max-width: calc(100% - 16px); max-height: calc(100% - 44px); object-fit: contain; border-radius: 6px; margin-top: 26px; }
 .monitor .marcador { pointer-events: none; }
@@ -155,7 +180,7 @@ input { font: inherit; }
   #miniaturas { grid-row: 3; }
 }
 
-/* ── Hojas (notas y presentación) ── */
+/* ── Hojas (notas, personas, presentación, grabación) ── */
 .hoja { position: fixed; inset: 0; z-index: 40; display: flex; align-items: flex-end; justify-content: center; background: rgba(0,0,0,.55); visibility: hidden; opacity: 0; transition: opacity .2s, visibility 0s linear .2s; }
 .hoja.on { visibility: visible; opacity: 1; transition: opacity .2s; }
 .hoja .dentro { width: min(640px, 100%); max-height: 84%; overflow-y: auto; background: #161615; border: 1px solid var(--borde2); border-radius: 20px 20px 0 0; padding: 16px 16px calc(16px + env(safe-area-inset-bottom));
@@ -170,59 +195,68 @@ input { font: inherit; }
 #listaNotas { font-size: 14px; line-height: 1.45; }
 .nota { margin: 0 0 10px; }
 .nota .hora { color: var(--ambar); font: 600 11px var(--mono); margin-right: 6px; }
+.nota .quien { font-weight: 700; margin-right: 4px; }
 .nota.alma { background: #1F1E1C; border-radius: 10px; padding: 8px 10px; }
 .nota.pregunta { font-weight: 600; }
 #interino { color: var(--gris); font-style: italic; }
 #qr { display: inline-block; padding: 10px; background: var(--tinta); border-radius: 12px; margin-top: 10px; }
 #qr:empty { display: none; }
 #qr img, #qr canvas { display: block; }
+.gente { list-style: none; margin: 6px 0 0; padding: 0; }
+.gente li { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-bottom: 1px solid var(--borde); }
+.gente .punto { width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); flex: none; }
+.gente .quien { flex: 1; min-width: 0; }
+.gente .quien b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gente .quien small { color: var(--gris); font-size: 11.5px; }
+.gente .est { display: flex; gap: 6px; align-items: center; flex: none; }
+.gente .est svg { width: 16px; height: 16px; }
+.gente .est .no { color: var(--rojo); } .gente .est .si { color: var(--tinta); opacity: .8; }
+.gente .senal { font: 600 10px var(--mono); padding: 3px 5px; border-radius: 4px; background: var(--hundido); color: var(--verde); }
+.gente .senal.debil { color: var(--ambar); } .gente .senal.no { color: var(--tenue); }
+.gente.fuera li { opacity: .62; }
+#genteVacia { color: var(--tenue); }
 /* Grabando: lo ven todos (el escenario lo avisa por el canal de datos) */
 #grabando { display: inline-flex; align-items: center; gap: 6px; color: #fff; background: #8E2C25; font: 700 10px/1 var(--body); letter-spacing: .16em; padding: 5px 8px; border-radius: 6px; box-shadow: 0 0 12px rgba(255,77,61,.45); }
 #grabando .led { --c: #fff; }
 #btnGrabar[aria-pressed="true"] { color: #fff; background: linear-gradient(180deg, #C8463C, #8E2C25); }
 #btnGrabar .punto { width: 12px; height: 12px; border-radius: 50%; background: var(--rojo); box-shadow: 0 0 6px var(--rojo); flex: none; }
 #btnGrabar[aria-pressed="true"] .punto { background: #fff; border-radius: 2px; }
+#btnAlma .led { --c: var(--oye); }
 #grabLista .tecla { flex: 1; }
 
 /* ── Teléfono acostado: la presentación ocupa la pantalla y los círculos van en las esquinas ── */
 @media (orientation: landscape) and (max-height: 520px) {
-  #tira { position: absolute; z-index: 20; top: calc(env(safe-area-inset-top) + 6px); left: 50%; transform: translateX(-50%); width: min(560px, 70%); margin: 0; min-height: 44px; padding: 5px 8px; background: rgba(20,20,19,.88); }
-  #sala { position: absolute; inset: 0; }
-  #escena { margin: 0; border-radius: 0; border: 0; --d: min(22vh, 96px); }
-  #pantalla { padding: 6px 60px; align-items: center; }
-  #canva { inset: 6px 60px; width: calc(100% - 120px); height: calc(100% - 12px); }
+  #sala { position: absolute; inset: 0; padding-top: 0; }
+  #escena { margin: 0; border-radius: 0; border: 0; --d: min(24vh, 96px); --dp: min(17vh, 60px); }
+  #pantalla { padding: 46px 60px 6px; align-items: center; bottom: 0; }
+  #canva { inset: 46px 60px 6px; width: calc(100% - 120px); height: calc(100% - 52px); }
   .marcador { top: auto; bottom: 10px; left: 50%; right: auto; transform: translateX(-50%); }
   #consola { position: absolute; z-index: 20; right: 8px; top: 50%; transform: translateY(-50%); flex-direction: column; padding: 6px; border-radius: 14px; background: rgba(20,20,19,.85); }
-  #consola .tecla span { display: none; }
+  #consola .tecla .tx { display: none; }
   #consola .tecla { min-height: 40px; padding: 0 10px; }
-  #mirilla { right: 70px; }
+  .persona.mirilla { right: 70px; }
   #control { grid-template-rows: minmax(0, 1fr) auto; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .circulo, .hoja .dentro { transition: opacity .2s ease; }
-  #voz.fuera { transform: none; }
-  #tira.vivo .carrete, .led.late { animation: none; }
+  .persona, .hoja .dentro, .isla { transition: opacity .2s ease; }
+  .persona.habla, .persona.mirilla.habla { transform: none; }
+  .isla.vivo .i-oye, .led.late { animation: none; }
 }
 </style>
 </head>
 <body>
-<div id="tira" class="caja oculto" role="button" tabindex="0" aria-label="Ver todas las notas de Alma">
-  <div class="carretes" aria-hidden="true">
-    <svg class="carrete" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3.2"/><path d="M12 2v6.8M3.3 17l5.9-3.4M20.7 17l-5.9-3.4"/><circle class="eje" cx="12" cy="12" r="1.3"/></svg>
-    <svg class="carrete" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="3.2"/><path d="M12 2v6.8M3.3 17l5.9-3.4M20.7 17l-5.9-3.4"/><circle class="eje" cx="12" cy="12" r="1.3"/></svg>
-  </div>
-  <div class="tira-txt">
-    <b><span class="led" id="ledAlma" style="--c: var(--rojo)"></span><span id="almaTitulo">Alma está por tomar notas</span></b>
-    <span id="ultima">Aquí aparece la última nota de la reunión.</span>
-  </div>
-  <button class="tecla ambar oculto" id="btnEscuchar">Escuchar</button>
-  <span class="lcd" id="cuentaNotas">0</span>
+<div id="isla" class="isla oculto" role="button" tabindex="0" aria-label="Notas de Alma">
+  <span class="i-roca" aria-hidden="true"><span class="rq"><span class="bola"></span></span></span>
+  <span class="i-oye" aria-hidden="true"></span>
+  <span class="i-tx"><b id="islaQuien"></b><span id="islaTexto"></span></span>
 </div>
+<div id="red" class="oculto" role="status" aria-live="polite"><span class="led on late"></span><span id="redTxt">Reconectando…</span></div>
 
 <section id="entrada">
   <div class="entrada caja">
     <span class="etq">Spacio AM · Alma</span>
     <h1>Sala de Alma</h1>
+    <span class="lcd oculto" id="codigoSala"></span>
     <p id="entradaTexto">El iPhone es el escenario: crea la sala ahí. El iPad la guía. Los invitados entran con el enlace.</p>
     <input class="campo" id="tuNombre" placeholder="Tu nombre" autocomplete="name" maxlength="40">
     <button class="tecla ambar" id="btnEntrar">Crear sala (este es el escenario)</button>
@@ -245,15 +279,16 @@ input { font: inherit; }
     <span class="lcd oculto" id="aviso"></span>
     <button class="zona oculto" id="zonaAtras" aria-label="Diapositiva anterior"></button>
     <button class="zona oculto" id="zonaAdelante" aria-label="Diapositiva siguiente"></button>
-    <div class="circulo" id="mirilla"><div class="ojo"><video id="vMirilla" autoplay playsinline muted></video></div><span class="lcd" id="nMirilla">Escenario</span></div>
-    <div class="circulo fuera" id="voz"><div class="ojo"><video id="vVoz" autoplay playsinline muted></video></div><span class="lcd" id="nVoz"></span></div>
+    <div id="gente"></div>
   </div>
   <nav id="consola">
-    <button class="tecla" id="btnMic" aria-pressed="false" aria-label="Micrófono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Mic</span></button>
-    <button class="tecla" id="btnCam" aria-pressed="false" aria-label="Cámara"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg><span>Cám</span></button>
-    <button class="tecla oculto" id="btnGrabar" aria-pressed="false" aria-label="Grabar"><span class="punto"></span><span>Grabar</span></button>
-    <button class="tecla oculto" id="btnPres" aria-label="Presentación"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span>Presentación</span></button>
-    <button class="tecla roja" id="btnSalir" aria-label="Salir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 14c4-4 12-4 16 0l-2 3-3-1v-3c-2-.6-4-.6-6 0v3l-3 1z"/></svg><span>Salir</span></button>
+    <button class="tecla" id="btnMic" aria-pressed="false" aria-label="Micrófono"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span class="tx">Mic</span></button>
+    <button class="tecla" id="btnCam" aria-pressed="false" aria-label="Cámara"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg><span class="tx">Cám</span></button>
+    <button class="tecla oculto" id="btnAlma" aria-pressed="false" aria-label="Alma toma notas"><span class="led" id="ledAlma"></span><span class="tx">Alma</span></button>
+    <button class="tecla oculto" id="btnGrabar" aria-pressed="false" aria-label="Grabar"><span class="punto"></span><span class="tx">Grabar</span></button>
+    <button class="tecla" id="btnPersonas" aria-label="Personas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8.5" r="3.4"/><path d="M2.8 19.5c1-3.2 3.4-4.8 6.2-4.8s5.2 1.6 6.2 4.8"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 6.1M17.6 14.9c1.8.6 3.1 2.1 3.6 4.6"/></svg><span class="lcd" id="cuentaGente">1</span></button>
+    <button class="tecla oculto" id="btnPres" aria-label="Presentación"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span class="tx">Presentación</span></button>
+    <button class="tecla roja" id="btnSalir" aria-label="Salir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 14c4-4 12-4 16 0l-2 3-3-1v-3c-2-.6-4-.6-6 0v3l-3 1z"/></svg><span class="tx">Salir</span></button>
   </nav>
 </section>
 
@@ -266,7 +301,7 @@ input { font: inherit; }
       <button class="tecla" id="cAtras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Anterior</button>
       <button class="tecla ambar" id="cAdelante">Siguiente<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
-    <div class="cargar"><button class="tecla" id="cCargar">Cargar PDF o imágenes</button><button class="tecla" id="cCanva">Canva</button></div>
+    <div class="cargar"><button class="tecla" id="cCargar">Cargar PDF o imágenes</button><button class="tecla" id="cCanva">Canva</button><button class="tecla" id="cPersonas">Personas · <span id="cCuenta">0</span></button></div>
   </div>
   <div id="miniaturas"></div>
 </section>
@@ -276,7 +311,16 @@ input { font: inherit; }
   <h2>Notas de Alma</h2>
   <p id="notasInfo">Alma escucha desde el escenario y anota lo que se dice. Di «Alma, …» para preguntarle algo.</p>
   <div id="listaNotas"><p id="interino"></p></div>
-  <div class="fila oculto" id="notasAnf"><button class="tecla" id="btnAlma">Pausar</button><button class="tecla ambar" id="btnTerminar">Terminar y guardar</button><span id="almaEstado" style="color:var(--gris)"></span></div>
+  <div class="fila oculto" id="notasAnf"><button class="tecla" id="btnAlmaHoja">Escuchar</button><button class="tecla ambar" id="btnTerminar">Terminar y guardar</button><span id="almaEstado" style="color:var(--gris)"></span></div>
+</div></div>
+
+<div class="hoja" id="hojaGente" aria-hidden="true"><div class="dentro">
+  <button class="tecla cerrar" data-cierra>Cerrar</button>
+  <h2 id="genteTitulo">Personas</h2>
+  <p>Sala <b id="genteSala"></b> · el mismo enlace sirve para volver a entrar.</p>
+  <ul class="gente" id="listaGente"></ul>
+  <div class="seccion"><span class="etq">Todavía no entran o salieron</span><ul class="gente fuera" id="listaFuera"></ul><p id="genteVacia">Nadie más tiene el enlace abierto.</p></div>
+  <div class="fila" style="margin-top:12px"><button class="tecla ambar" id="btnInvitar2">Compartir enlace</button></div>
 </div></div>
 
 <div class="hoja" id="hojaPres" aria-hidden="true"><div class="dentro">
@@ -289,7 +333,7 @@ input { font: inherit; }
     <div class="fila"><input class="campo" id="canvaUrl" placeholder="https://www.canva.com/design/…/view" inputmode="url" autocomplete="off"><button class="tecla" id="btnCanva">Usar Canva</button></div>
   </div>
   <div class="seccion">
-    <p>Invitados: comparte este enlace.</p>
+    <p>Invitados: comparte este enlace. Es el mismo siempre: si alguien se sale, vuelve a entrar con él.</p>
     <div class="fila"><button class="tecla ambar" id="btnInvitar">Compartir enlace</button></div>
   </div>
   <div class="seccion">
@@ -307,6 +351,7 @@ input { font: inherit; }
 <input type="file" id="archivo" accept="application/pdf,image/*" multiple class="oculto">
 <div id="audios" hidden></div>
 
+<script src="../js/alma-isla-reglas.js?v=2026-12-15-sala"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 (function () {
@@ -315,48 +360,101 @@ input { font: inherit; }
   var HUB_TOKEN = 'SpacioAM2026!';   // la llave pública del cliente web (la misma de js/alma-client.js); lo que vale es la sesión
   var PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
   var QRJS = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
+  /* Las piezas únicas de la roca (se cargan al entrar; la Sala no monta el menú ni el botón roca: Decisión 060) */
+  var PIEZAS = ['../js/sa-nav.js?v=2026-12-14-isla-alma', '../js/alma-fisica.js?v=2026-12-12-menus-blandos', '../js/alma-isla.js?v=2026-12-14-alma-entrada'];
   var MAX = 4;                        // personas con cámara en la malla (el control no cuenta)
   var TROZO = 48000;                  // caracteres por trozo de imagen en el canal de datos
-  var UMBRAL = 0.035, RETENCION = 400, MINIMO = 900;   // quién habla: nivel, cuánto sigue tras callar, cuánto se queda al menos
+  var UMBRAL = 0.018, RETENCION = 450, MINIMO = 900;   // quién habla: nivel (rms), cuánto sigue tras callar, cuánto se queda al menos
+  var PREFIJO = 'sa3', FAROS = 4;     // ids de PeerJS: sa3-<sala>-<aparato> (cada persona) y sa3-<sala>-f<k> (el faro)
+  var LOTE_MS = 20000;                // cada cuánto se mandan al Hub las notas y diapositivas
+  var SUBIDA = 2 * 1024 * 1024;       // bytes por trozo de la grabación (múltiplo de 256 KiB, lo que pide Drive)
+  var SEGMENTO_MS = 10 * 60 * 1000;   // la grabación se corta en partes de 10 min: cada una queda entera en Drive aunque se caiga la página
+  /* Un color por persona, fijo y legible sobre la presentación; se asigna por orden de entrada y no cambia en la sala */
+  var COLORES = ['#F0A64A', '#B79CE8', '#7FD6A2', '#FF7F6B', '#6FC3F2', '#F28DC4', '#CFE36B', '#E9C891'];
+  var REG = window.AlmaIslaReglas;
+  var RM = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
   var q = new URLSearchParams(location.search);
-  var sala = (q.get('s') || '').replace(/[^\w-]/g, '').slice(0, 40);
+  var sala = (q.get('s') || '').toLowerCase().replace(/[^a-z0-9-]/g, '').replace(/^-+|-+$/g, '').slice(0, 40);
   var rol = q.get('rol') === 'control' ? 'control' : '';
   var $ = function (id) { return document.getElementById(id); };
-  function guardado(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  function guardado(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) { return null; } }
+  function leerJSON(k) { try { return JSON.parse(guardado(k) || 'null'); } catch (e) { return null; } }
+  function guardarJSON(k, o) { guardado(k, JSON.stringify(o)); }
   function sesion() {
     try { var m = document.cookie.match(/(?:^|;\s*)sa_auth=([^;]*)/); if (m && m[1]) return decodeURIComponent(m[1]); } catch (e) {}
     return guardado('sa_auth') || null;
   }
-  function aleatorio(n) { var a = new Uint8Array(n), s = ''; crypto.getRandomValues(a); for (var i = 0; i < n; i++) s += 'abcdefghijkmnpqrstuvwxyz23456789'[a[i] % 32]; return s; }
-  function hora() { var d = new Date(); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  function aleatorio(n, letras) { var a = new Uint8Array(n), s = '', L = letras || 'abcdefghijkmnpqrstuvwxyz23456789'; crypto.getRandomValues(a); for (var i = 0; i < n; i++) s += L[a[i] % L.length]; return s; }
+  /* El código de la sala, legible y estable, como Meet: abc-defg-hij */
+  function codigoNuevo() { var L = 'abcdefghijkmnopqrstuvwxyz'; return aleatorio(3, L) + '-' + aleatorio(4, L) + '-' + aleatorio(3, L); }
+  function hora12(d) { d = d || new Date(); var h = d.getHours(), m = ('0' + d.getMinutes()).slice(-2); return ((h % 12) || 12) + ':' + m + (h < 12 ? ' a. m.' : ' p. m.'); }
   function espera(ms) { return new Promise(function (r) { setTimeout(r, ms); }); }
   function cargarScript(src) { return new Promise(function (ok, mal) { var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = mal; document.head.appendChild(s); }); }
+  function rgba(hex, a) { var n = parseInt(hex.slice(1), 16); return 'rgba(' + (n >> 16 & 255) + ',' + (n >> 8 & 255) + ',' + (n & 255) + ',' + a + ')'; }
+  function limitar(x, a, b) { return Math.max(a, Math.min(b, x)); }
   var avisoT = 0;
   function aviso(t, ms) { var a = $('aviso'); a.textContent = t; a.classList.toggle('oculto', !t); clearTimeout(avisoT); if (t && ms) avisoT = setTimeout(function () { a.classList.add('oculto'); }, ms); }
 
-  var opciones = { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }, debug: 1 };
+  var opciones = { config: { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] }, debug: 0 };   // los «no está» del faro son normales: sin ruido en la consola
   var ps = q.get('ps');
   if (ps) { var hp = ps.split(':'); opciones.host = hp[0]; opciones.port = Number(hp[1] || 9000); opciones.path = '/'; opciones.secure = location.protocol === 'https:' && hp[0] !== 'localhost' && hp[0] !== '127.0.0.1'; }
   function enlace(extra) { return location.origin + location.pathname + '?s=' + sala + (ps ? '&ps=' + encodeURIComponent(ps) : '') + (extra || ''); }
 
+  /* ── Quién soy en esta sala: el aparato (estable), mi color y mi primera entrada; el escenario es quien la creó ── */
+  var dev = guardado('sala-dev');
+  if (!dev || !/^[a-z0-9]{8}$/.test(dev)) { dev = aleatorio(8); guardado('sala-dev', dev); }
+  var mi = { dev: dev, id: '', nombre: '', rol: 'invitado', fase: 'fuera', mic: true, cam: true, color: null, desde: 0, act: 0 };
+  function miSala() {
+    var g = leerJSON('sala-yo-' + sala) || {};
+    mi.desde = Number(g.desde) || Date.now(); mi.color = g.color != null ? Number(g.color) : null;
+    guardarJSON('sala-yo-' + sala, { desde: mi.desde, color: mi.color });
+    mi.rol = rol === 'control' ? 'control' : guardado('sala-anf-' + sala) === '1' ? 'escenario' : 'invitado';
+  }
+  if (sala) miSala();
   var soyAnfitrion = !sala || guardado('sala-anf-' + sala) === '1';
   if (rol === 'control') soyAnfitrion = false;
 
   /* ── Pantalla de inicio: tres caminos claros ── */
+  if (sala) { $('codigoSala').textContent = 'Sala ' + sala; $('codigoSala').classList.remove('oculto'); }
   if (sala && rol === 'control') {
     $('btnEntrar').classList.add('oculto'); $('tuNombre').classList.add('oculto'); $('paraInvitados').classList.add('oculto');
     $('entradaTexto').textContent = 'Este aparato será el control: ve las diapositivas y las pasa para todos. No usa cámara, micrófono ni sonido.';
   } else if (sala) {
     $('btnEntrar').textContent = soyAnfitrion ? 'Volver a mi sala (escenario)' : 'Entrar';
-    $('entradaTexto').textContent = soyAnfitrion ? 'Tu sala te espera.' : 'Te invitaron a la Sala de Alma.';
+    $('entradaTexto').textContent = soyAnfitrion ? 'Tu sala te espera. El mismo enlace sirve siempre.' : 'Te invitaron a la Sala de Alma. Escribe tu nombre para que te vean.';
     $('paraInvitados').textContent = 'Si este es el iPad que guía la presentación, toca «Unirme como control».';
   }
   $('tuNombre').value = guardado('sala-nombre') || '';
 
-  var peer, local, camara, nombre = '', idAnf = '';
-  var llamadas = {}, canales = {}, nombres = {}, roles = {}, flujos = {}, niveles = {};
+  /* ── El estado de la sala ── */
+  var gente = {}, enLinea = {}, lazos = {}, vis = {};
   var notas = [], deck = null, actual = 0, canvaUrl = '', habla = null, almaOn = false, almaTxt = '';
-  var audioCtx = null;
+  var local = null, audioCtx = null, enSala = false, saliendo = false;
+  var T = null;   // los tokens de la roca (SANav.tokens o ds/tokens/roca.json)
+
+  function personaDe(x) {
+    if (!x || typeof x !== 'object') return null;
+    var d = String(x.dev || '').replace(/[^a-z0-9]/g, '').slice(0, 12); if (!d) return null;
+    return { dev: d, id: String(x.id || '').slice(0, 90), nombre: String(x.nombre || 'Invitado').replace(/\s+/g, ' ').trim().slice(0, 40) || 'Invitado',
+      rol: ['escenario', 'control', 'invitado'].indexOf(x.rol) >= 0 ? x.rol : 'invitado', fase: ['entrada', 'sala', 'fuera'].indexOf(x.fase) >= 0 ? x.fase : 'entrada',
+      mic: x.mic !== false, cam: x.cam !== false, color: x.color == null || !isFinite(Number(x.color)) ? null : Math.max(0, Math.min(63, Number(x.color) | 0)),
+      desde: Number(x.desde) || 0, act: Number(x.act) || 0 };
+  }
+  function miPublica() { return { dev: mi.dev, id: mi.id, nombre: mi.nombre, rol: mi.rol, fase: mi.fase, mic: mi.mic, cam: mi.cam, color: mi.color, desde: mi.desde, act: mi.act }; }
+  function colorDe(d) { var p = d === dev ? mi : gente[d]; if (p && p.rol === 'control') return '#8E8983'; var c = p && p.color != null ? p.color : 0; return COLORES[c % COLORES.length]; }
+  function nombreDe(d) { if (d === dev) return mi.nombre || 'Tú'; var p = gente[d]; return p ? p.nombre : 'Invitado'; }
+  /* El escenario: la persona con rol escenario (si hubiera dos, la que entró primero) */
+  function escenarioDev() {
+    var mejor = null;
+    Object.keys(gente).concat([dev]).forEach(function (d) {
+      var p = d === dev ? mi : gente[d];
+      if (!p || p.rol !== 'escenario' || p.fase !== 'sala') return;
+      if (d !== dev && !(lazos[d] && lazos[d].conn) && enLinea[d] === false) return;
+      if (!mejor || p.desde < mejor.desde || (p.desde === mejor.desde && d < mejor.dev)) mejor = p;
+    });
+    return mejor ? mejor.dev : null;
+  }
+  function soyEscenario() { return mi.rol === 'escenario' && escenarioDev() === dev; }
 
   /* ── La escena ── */
   function pintar() {
@@ -372,7 +470,7 @@ input { font: inherit; }
     $('sinSenal').classList.toggle('oculto', !!(img || canvaUrl));
     if (hay && !img && !canvaUrl) $('sinSenal').firstChild.innerHTML = '<b>Llegando la presentación…</b>' + contarListas() + ' de ' + deck.total;
     else $('sinSenal').firstChild.innerHTML = '<b>Sin presentación</b>' + (rol === 'control' ? '' : 'El escenario puede cargar un PDF o imágenes.');
-    var navegable = soyAnfitrion && hay && !canvaUrl;
+    var navegable = soyEscenario() && hay && !canvaUrl;
     $('zonaAtras').classList.toggle('oculto', !navegable); $('zonaAdelante').classList.toggle('oculto', !navegable);
     if (rol === 'control') pintarControl();
   }
@@ -403,136 +501,369 @@ input { font: inherit; }
     var cur = box.children[actual]; if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: 'nearest', inline: 'center', behavior: 'smooth' });
   }
 
-  /* Mirilla: la cámara del escenario. Voz: quien habla (lo decide el escenario y lo reparte a todos) */
-  function ponerVideo(v, s) { if (v.srcObject !== s) { v.srcObject = s || null; if (s) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } } }
-  function pintarMirilla() {
-    if (rol === 'control') { $('mirilla').classList.add('oculto'); return; }
-    var s = soyAnfitrion ? local : flujos[idAnf];
-    ponerVideo($('vMirilla'), s || null);
-    $('mirilla').classList.toggle('yo', soyAnfitrion);
-    $('nMirilla').textContent = soyAnfitrion ? (nombre || 'Tú') : (nombres[idAnf] || 'Escenario');
+  /* ════════════════ LA RED: faro, censo y lazos (Decisión 060) ════════════════
+     · Cada aparato tiene su id estable (idPersonal). Si el servidor dice que está tomado (la sesión de antes no se ha
+       cerrado), espera y reintenta; si sigue tomado, usa el mismo con -2, -3…
+     · El faro (idFaro 0…3) es quien reparte el censo: quién está, su rol, su color y si está en la entrada o en la sala.
+       Para encontrarlo: me conecto al faro 0; si nadie lo tiene, lo tomo yo; si alguien lo tiene pero no contesta (una
+       sesión fantasma), paso al 1. Un faro que no es el 0 busca cada tanto uno de abajo vivo: le pasa su censo y se retira.
+     · Lazos: entre cada par de personas en la sala, un canal de datos y la llamada (si los dos tienen cámara). Los abre el
+       de id menor; el otro espera. Se cae → se vuelve a abrir solo con espera creciente (1, 2, 4… hasta 20 s). */
+  var yoPeer = null, miN = 0, faroPeer = null, faroK = -1, faroConn = null, faroConns = {}, censoF = {}, esperas = {};
+  var servidorIntentos = 0, servidorT = 0, faroT = 0, sondeoT = 0, sinFaroDesde = 0;
+  function idPersonal(n) { return PREFIJO + '-' + sala + '-' + dev + (n ? '-' + n : ''); }
+  function idFaro(k) { return PREFIJO + '-' + sala + '-f' + k; }
+  function esperaCreciente(n) { return Math.min(20000, 1000 * Math.pow(2, Math.min(n, 5))) + Math.random() * 400; }
+
+  function arrancarRed() { if (!yoPeer && !saliendo) crearYo(0); }
+  function crearYo(intento) {
+    if (saliendo) return;
+    var p = new Peer(idPersonal(miN), opciones); yoPeer = p;
+    p.on('open', function (id) {
+      if (p !== yoPeer) return;
+      mi.id = id; servidorIntentos = 0; anunciar(); marcarRed();
+      if (!faroConn && !faroPeer) buscarFaro(0);
+      revisarLazos();
+    });
+    p.on('connection', entranteDatos);
+    p.on('call', entranteLlamada);
+    p.on('disconnected', function () { if (p !== yoPeer || p.destroyed || saliendo) return; marcarRed(); volverAlServidor(function () { if (p === yoPeer && !p.destroyed && p.disconnected) { try { p.reconnect(); } catch (e) { recrearYo(); } } }); });
+    p.on('close', function () { if (p === yoPeer && !saliendo) { yoPeer = null; marcarRed(); volverAlServidor(function () { crearYo(0); }); } });
+    p.on('error', function (e) {
+      if (p !== yoPeer) return;
+      var t = e && e.type;
+      if (t === 'unavailable-id') {   // la sesión de antes sigue en el servidor: espera y reintenta; si no, otro id del mismo aparato
+        p.destroy(); yoPeer = null;
+        if (intento < 2) setTimeout(function () { crearYo(intento + 1); }, 1500); else { miN++; crearYo(0); }
+        return;
+      }
+      if (t === 'peer-unavailable') { var m = String(e.message || '').match(/peer\s+(\S+)\s*$/i), pid = m && m[1]; if (pid && esperas[pid]) { var f = esperas[pid]; delete esperas[pid]; f(); } return; }
+      if (t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed' || t === 'disconnected') { marcarRed(); volverAlServidor(function () { if (p === yoPeer && (p.destroyed || p.disconnected)) recrearYo(); }); }
+    });
   }
-  function ponerHabla(id) {
-    habla = id || null;
-    var c = $('voz');
-    if (!habla || rol === 'control') { c.classList.add('fuera'); return; }
-    var yo = peer && habla === peer.id, s = yo ? local : flujos[habla];
-    if (!s) { c.classList.add('fuera'); return; }
-    ponerVideo($('vVoz'), s);
-    c.classList.toggle('yo', !!yo);
-    $('nVoz').textContent = yo ? 'Tú' : (nombres[habla] || 'Invitado');
-    c.classList.remove('fuera');
+  function recrearYo() { try { if (yoPeer) yoPeer.destroy(); } catch (e) {} yoPeer = null; crearYo(0); }
+  function volverAlServidor(f) { clearTimeout(servidorT); servidorT = setTimeout(f, esperaCreciente(servidorIntentos++)); }
+
+  /* El faro */
+  function buscarFaro(k) {
+    clearTimeout(faroT);
+    if (!yoPeer || yoPeer.disconnected || !mi.id || faroPeer || saliendo || (faroConn && faroConn.open)) return;
+    if (k >= FAROS) { marcarRed(); faroT = setTimeout(function () { buscarFaro(0); }, 5000); return; }
+    var id = idFaro(k), hecho = false, c = yoPeer.connect(id, { reliable: true, metadata: { tipo: 'faro', dev: dev } });
+    var fin = function (que) { if (hecho) return false; hecho = true; clearTimeout(t); delete esperas[id]; if (que !== 'ok') { try { c.close(); } catch (x) {} } return true; };
+    var t = setTimeout(function () { if (fin('lento')) buscarFaro(k + 1); }, 8000);   // tomado y nadie contesta: un fantasma; el siguiente
+    esperas[id] = function () { if (fin('nadie')) serFaro(k); };
+    c.on('open', function () { if (fin('ok')) usarFaro(c, k); });
+    c.on('error', function () { if (fin('mal')) faroT = setTimeout(function () { buscarFaro(k); }, 1500); });
+  }
+  function usarFaro(c, k) {
+    faroConn = c; faroK = k; sinFaroDesde = 0; vigilarConn(c);
+    c.send({ t: 'yo', p: miPublica() });
+    c.on('data', function (m) {
+      c._vivo = Date.now();
+      if (!m || typeof m !== 'object') return;
+      if (m.t === 'ping') { try { c.send({ t: 'pong', ts: m.ts }); } catch (e) {} return; }
+      if (m.t === 'censo') { aplicarCenso(m.gente, true); return; }
+      if (m.t === 'muda') { var j = Number(m.k) || 0; faroConn = null; try { c.close(); } catch (e) {} setTimeout(function () { buscarFaro(j); }, 200); }
+    });
+    c.on('close', function () { if (faroConn !== c) return; faroConn = null; sinFaroDesde = Date.now(); marcarRed(); faroT = setTimeout(function () { buscarFaro(0); }, 300 + Math.random() * 900); });
+    marcarRed();
+  }
+  function serFaro(k) {
+    var f = new Peer(idFaro(k), opciones), listo = false;
+    f.on('open', function () {
+      listo = true; faroPeer = f; faroK = k; faroConns = {}; censoF = {}; sinFaroDesde = 0;
+      Object.keys(gente).forEach(function (d) { var p = personaDe(gente[d]); if (p) { p.en = false; censoF[d] = p; } });
+      var yo = miPublica(); yo.en = true; censoF[dev] = yo; asignarColor(yo); publicarCenso(); marcarRed();
+      clearInterval(sondeoT); if (k > 0) sondeoT = setInterval(function () { sondearAbajo(); }, 15000);
+    });
+    f.on('connection', faroEntrante);
+    f.on('disconnected', function () { if (faroPeer === f && !f.destroyed && !saliendo) setTimeout(function () { try { if (f.disconnected) f.reconnect(); } catch (e) {} }, 1500); });
+    f.on('error', function (e) {
+      if (!listo && e && e.type === 'unavailable-id') { f.destroy(); faroT = setTimeout(function () { buscarFaro(k); }, 300 + Math.random() * 500); return; }   // otro lo tomó: me uno a él
+      if (listo && e && (e.type === 'network' || e.type === 'server-error')) { /* sus miembros siguen por sus canales; el servidor vuelve solo */ }
+    });
+  }
+  /* El color: el que ya tenía se respeta; si dos quieren el mismo, se lo queda el que entró primero a la sala (desde) y
+     el otro toma el primero libre. Los que salieron siguen guardando el suyo: al volver, lo recuperan. */
+  function asignarColor(p) {
+    if (p.rol === 'control') { p.color = null; return; }   // el control no tiene círculo: no gasta un color
+    var otro = null, usados = {};
+    Object.keys(censoF).forEach(function (d) { var x = censoF[d]; if (d === p.dev || x.color == null || x.rol === 'control') return; usados[x.color] = 1; if (x.color === p.color) otro = x; });
+    var libre = function () { var c = 0; while (usados[c]) c++; return c; };
+    if (p.color == null) { p.color = libre(); return; }
+    if (!otro) return;
+    if (otro.desde < p.desde || (otro.desde === p.desde && otro.dev < p.dev)) p.color = libre();
+    else { usados[p.color] = 1; var c = 0; while (usados[c]) c++; otro.color = c; }
+  }
+  function faroEntrante(conn) {
+    var d = String((conn.metadata && conn.metadata.dev) || '').replace(/[^a-z0-9]/g, '').slice(0, 12), tipo = conn.metadata && conn.metadata.tipo;
+    conn.on('open', function () {
+      vigilarConn(conn);
+      if (tipo === 'sondeo') { try { conn.send({ t: 'censo', gente: valoresCenso() }); } catch (e) {} }
+    });
+    conn.on('data', function (m) {
+      conn._vivo = Date.now();
+      if (!m || typeof m !== 'object') return;
+      if (m.t === 'ping') { try { conn.send({ t: 'pong', ts: m.ts }); } catch (e) {} return; }
+      if (m.t === 'censo' && tipo === 'sondeo') { (m.gente || []).forEach(function (x) { var p = personaDe(x); if (p && !censoF[p.dev]) { p.en = false; censoF[p.dev] = p; } }); publicarCenso(); return; }
+      if (m.t === 'yo') {
+        var p = personaDe(m.p); if (!p || (d && p.dev !== d)) return;
+        var viejo = faroConns[p.dev]; if (viejo && viejo !== conn) { try { viejo.close(); } catch (e) {} }
+        faroConns[p.dev] = conn; conn._dev = p.dev;
+        var antes = censoF[p.dev]; if (antes && antes.color != null) p.color = antes.color;   // el faro manda: el de su lista
+        p.en = true; censoF[p.dev] = p; asignarColor(p); publicarCenso();
+      }
+    });
+    conn.on('close', function () { var x = conn._dev; if (x && faroConns[x] === conn) { delete faroConns[x]; if (censoF[x]) { censoF[x].en = false; censoF[x].fase = censoF[x].fase === 'sala' ? 'fuera' : censoF[x].fase; } publicarCenso(); } });
+  }
+  function valoresCenso() { return Object.keys(censoF).map(function (d) { return censoF[d]; }); }
+  function publicarCenso() {
+    if (!faroPeer) return;
+    var yo = miPublica(); yo.en = true; yo.color = censoF[dev] ? censoF[dev].color : yo.color; censoF[dev] = yo; asignarColor(yo);
+    var lista = valoresCenso();
+    Object.keys(faroConns).forEach(function (d) { var c = faroConns[d]; try { if (c.open) c.send({ t: 'censo', gente: lista, k: faroK }); } catch (e) {} });
+    aplicarCenso(lista, true);
+  }
+  /* Un faro que no es el 0 busca uno de abajo vivo: le pasa su censo, avisa a los suyos y se retira */
+  function sondearAbajo() {
+    if (!faroPeer || faroK <= 0 || !yoPeer || !mi.id) return;
+    (function probar(j) {
+      if (j >= faroK || !faroPeer) return;
+      var id = idFaro(j), hecho = false, c = yoPeer.connect(id, { reliable: true, metadata: { tipo: 'sondeo', dev: dev } });
+      var fin = function () { if (hecho) return false; hecho = true; clearTimeout(t); delete esperas[id]; return true; };
+      var t = setTimeout(function () { if (fin()) { try { c.close(); } catch (e) {} probar(j + 1); } }, 6000);
+      esperas[id] = function () { if (fin()) probar(j + 1); };
+      c.on('open', function () {
+        if (!fin()) return;
+        try { c.send({ t: 'censo', gente: valoresCenso() }); } catch (e) {}
+        setTimeout(function () {
+          Object.keys(faroConns).forEach(function (d) { try { faroConns[d].send({ t: 'muda', k: j }); } catch (e) {} });
+          var f = faroPeer; faroPeer = null; faroK = -1; faroConns = {}; clearInterval(sondeoT);
+          try { f.destroy(); } catch (e) {} try { c.close(); } catch (e) {}
+          setTimeout(function () { buscarFaro(j); }, 300);
+        }, 700);
+      });
+    })(0);
   }
 
-  /* ── Quién habla: solo el escenario mide (oye a todos) y reparte {t:'habla'} ── */
-  function medir(id, stream) {
-    try {
-      if (!soyAnfitrion || !audioCtx || !stream.getAudioTracks().length) return;
-      var src = audioCtx.createMediaStreamSource(stream), an = audioCtx.createAnalyser(); an.fftSize = 512; src.connect(an);
-      niveles[id] = { an: an, buf: new Uint8Array(an.fftSize), v: 0, ultima: 0 };
-    } catch (e) {}
-  }
-  var forzado = {}, hablaDesde = 0;
-  setInterval(function () {
-    if (!soyAnfitrion || !peer) return;
-    var t = Date.now(), mejor = null, max = UMBRAL;
-    Object.keys(niveles).forEach(function (id) {
-      var n = niveles[id]; n.an.getByteTimeDomainData(n.buf);
-      var s = 0; for (var i = 0; i < n.buf.length; i++) { var x = (n.buf[i] - 128) / 128; s += x * x; }
-      n.v = n.v * 0.5 + Math.sqrt(s / n.buf.length) * 0.5;
-      var v = forzado[id] > t ? 1 : n.v;
-      if (v > UMBRAL) n.ultima = t;
-      if (v > max) { max = v; mejor = id; }
+  /* El censo: quién está. Del faro manda el color y si está en línea; los demás datos de cada uno, el más nuevo */
+  var antesEnSala = {};
+  function aplicarCenso(lista, delFaro) {
+    (Array.isArray(lista) ? lista : []).forEach(function (x) {
+      var p = personaDe(x); if (!p || p.dev === dev) { if (p && delFaro && p.color != null && p.color !== mi.color) { mi.color = p.color; guardarJSON('sala-yo-' + sala, { desde: mi.desde, color: mi.color }); pintarGente(); } return; }
+      var g = gente[p.dev];
+      if (!g || p.act >= g.act) { if (g && !delFaro && g.color != null) p.color = g.color; gente[p.dev] = p; }
+      else if (delFaro && p.color != null) g.color = p.color;
+      if (delFaro) { enLinea[p.dev] = !!x.en; if (!x.en && gente[p.dev].fase === 'sala' && !(lazos[p.dev] && lazos[p.dev].conn)) gente[p.dev].fase = 'fuera'; }
     });
-    var sigue = habla && niveles[habla] && (t - niveles[habla].ultima < RETENCION || t - hablaDesde < MINIMO);
-    var nuevo = sigue ? habla : mejor;
-    if (nuevo !== habla) { hablaDesde = t; ponerHabla(nuevo); enviar({ t: 'habla', id: nuevo }); }
-  }, 100);
+    entradasYSalidas();
+    revisarLazos(); pintarGente(); pintarPersonas(); pintar();
+  }
+  /* Para la reunión guardada: quién entra y quién sale (lo anota el escenario) */
+  function entradasYSalidas() {
+    Object.keys(gente).forEach(function (d) {
+      var p = gente[d], en = p.fase === 'sala' && p.rol !== 'control' && (enLinea[d] !== false || (lazos[d] && lazos[d].conn));
+      if (en && !antesEnSala[d]) { antesEnSala[d] = true; if (soyEscenario()) reuEvento({ tipo: 'entra', quien: p.nombre, color: colorDe(d) }); }
+      else if (!en && antesEnSala[d]) { antesEnSala[d] = false; if (soyEscenario()) reuEvento({ tipo: 'sale', quien: p.nombre, color: colorDe(d) }); }
+    });
+  }
+  /* Lo que cambia de mí (fase, micrófono, cámara, nombre) va al faro y a cada lazo */
+  function anunciar() {
+    mi.act = Date.now();
+    if (faroConn && faroConn.open) { try { faroConn.send({ t: 'yo', p: miPublica() }); } catch (e) {} }
+    if (faroPeer) publicarCenso();
+    enviar({ t: 'yo', p: miPublica() });
+    pintarPersonas();
+  }
+
+  /* Los lazos (persona a persona) */
+  function iniciador(L) { return !!mi.id && !!L.id && mi.id < L.id; }
+  function conMedios(p) { return mi.rol !== 'control' && p && p.rol !== 'control' && !!local; }
+  function revisarLazos() {
+    if (mi.fase !== 'sala' || !yoPeer || !mi.id) return;
+    Object.keys(gente).forEach(function (d) {
+      if (d === dev) return;
+      var p = gente[d], L = lazos[d];
+      var quiere = p.fase === 'sala' && !!p.id && enLinea[d] !== false;
+      if (!quiere) return;
+      if (L && L.id && L.id !== p.id) { cerrarLazo(L, true); L = null; }   // volvió con otro id: el lazo de antes ya no sirve
+      if (rol !== 'control' && p.rol !== 'control' && contarMedios() >= MAX - 1 && !(L && L.conn)) return;
+      if ((!L || (!L.conn && !L.pendiente && !L.reintento)) && mi.id < p.id) abrirLazo(p);
+    });
+  }
+  function contarMedios() { var n = 0; Object.keys(lazos).forEach(function (d) { var p = gente[d]; if (lazos[d].conn && p && p.rol !== 'control') n++; }); return n; }
+  function lazoDe(d, id) { var L = lazos[d] || (lazos[d] = { dev: d, id: id, intentos: 0, conn: null, call: null, flujo: null, pendiente: false, reintento: 0, vivo: 0, rtt: 0, calidad: '', caido: 0, repedido: 0 }); if (id) L.id = id; return L; }
+  function abrirLazo(p) {
+    if (!yoPeer || yoPeer.disconnected) return;
+    var L = lazoDe(p.dev, p.id); L.pendiente = true;
+    var c = yoPeer.connect(p.id, { reliable: true, metadata: { tipo: 'lazo', dev: dev } });
+    var t = setTimeout(function () { if (L.pendiente && L.conn !== c) { L.pendiente = false; try { c.close(); } catch (e) {} reintentar(L); } }, 12000);
+    esperas[p.id] = function () { clearTimeout(t); L.pendiente = false; reintentar(L); };
+    prepararConn(L, c, function () { clearTimeout(t); delete esperas[p.id]; });
+  }
+  function entranteDatos(conn) {
+    var md = conn.metadata || {}, d = String(md.dev || '').replace(/[^a-z0-9]/g, '').slice(0, 12);
+    if (md.tipo !== 'lazo' || !d || d === dev) { try { conn.close(); } catch (e) {} return; }
+    var L = lazoDe(d, conn.peer);
+    prepararConn(L, conn);
+  }
+  function prepararConn(L, c, alAbrir) {
+    c.on('open', function () {
+      if (alAbrir) alAbrir();
+      if (L.conn && L.conn !== c) { var viejo = L.conn; L.conn = null; try { viejo.close(); } catch (e) {} }   // el nuevo reemplaza al de antes (recargó)
+      L.conn = c; L.id = c.peer; L.pendiente = false; L.intentos = 0; L.vivo = Date.now(); L.caido = 0; clearTimeout(L.reintento); L.reintento = 0;
+      vigilarConn(c);
+      try { c.send({ t: 'hola', p: miPublica() }); c.send({ t: 'censo', gente: Object.keys(gente).map(function (k) { return gente[k]; }).concat([miPublica()]) }); } catch (e) {}
+      if (soyEscenario()) mandarEstado(c);
+      var p = gente[L.dev];
+      if (iniciador(L) && conMedios(p) && !L.call) llamar(L);
+      pintarGente(); pintarPersonas(); marcarRed();
+    });
+    c.on('data', function (m) { c._vivo = L.vivo = Date.now(); recibir(L, c, m); });
+    c.on('close', function () { if (L.conn !== c) return; L.conn = null; lazoCaido(L); });
+    c.on('error', function () {});
+  }
+  function lazoCaido(L) {
+    L.caido = Date.now();
+    if (L.call) { var call = L.call; L.call = null; try { call.close(); } catch (e) {} }
+    L.flujo = null; quitarAudio(L.dev);
+    pintarGente(); pintarPersonas(); marcarRed();
+    setTimeout(pintarGente, 10500);   // su círculo espera 10 s por si vuelve antes de irse
+    if (iniciador(L)) reintentar(L);
+  }
+  function reintentar(L) {
+    clearTimeout(L.reintento);
+    L.reintento = setTimeout(function () {
+      L.reintento = 0;
+      var p = gente[L.dev];
+      if (!saliendo && p && p.fase === 'sala' && enLinea[L.dev] !== false && !L.conn && !L.pendiente && iniciador(L)) abrirLazo(p);
+    }, esperaCreciente(L.intentos++));
+  }
+  function cerrarLazo(L, olvidar) {
+    clearTimeout(L.reintento); L.reintento = 0;
+    var c = L.conn, call = L.call; L.conn = null; L.call = null; L.flujo = null;
+    try { if (c) c.close(); } catch (e) {} try { if (call) call.close(); } catch (e) {}
+    quitarAudio(L.dev);
+    if (olvidar) delete lazos[L.dev];
+  }
+  /* La llamada (la abre el de id menor; el otro contesta con su cámara) */
+  function llamar(L) {
+    if (!yoPeer || !local || !L.id) return;
+    if (L.call) { var v = L.call; L.call = null; try { v.close(); } catch (e) {} }
+    prepararLlamada(L, yoPeer.call(L.id, local, { metadata: { dev: dev } }));
+  }
+  function entranteLlamada(call) {
+    var d = String((call.metadata && call.metadata.dev) || '').replace(/[^a-z0-9]/g, '').slice(0, 12);
+    if (rol === 'control' || !local || !d) { try { call.close(); } catch (e) {} return; }
+    var L = lazoDe(d, call.peer);
+    if (L.call && L.call !== call) { var v = L.call; L.call = null; try { v.close(); } catch (e) {} }
+    call.answer(local);
+    prepararLlamada(L, call);
+  }
+  function prepararLlamada(L, call) {
+    L.call = call;
+    call.on('stream', function (s) { if (L.call !== call) return; L.flujo = s; ponerAudio(L.dev, s); pintarGente(); });
+    call.on('close', function () {
+      if (L.call !== call) return;
+      L.call = null; L.flujo = null; quitarAudio(L.dev); pintarGente();
+      if (L.conn && L.conn.open) { if (iniciador(L)) setTimeout(function () { if (!L.call && L.conn && L.conn.open) llamar(L); }, esperaCreciente(Math.min(L.intentos++, 3))); else pedirOtraVez(L); }
+    });
+    call.on('error', function () {});
+    /* el hielo: si falla, la llamada se cierra y se vuelve a pedir; si se queda «desconectada» más de 6 s, igual */
+    var vigilar = function () {
+      var pc = call.peerConnection; if (!pc) return setTimeout(vigilar, 500);
+      var malDesde = 0;
+      pc.addEventListener('iceconnectionstatechange', function () {
+        var s = pc.iceConnectionState;
+        if (s === 'failed') { try { call.close(); } catch (e) {} }
+        else if (s === 'disconnected') { malDesde = Date.now(); setTimeout(function () { if (malDesde && pc.iceConnectionState === 'disconnected' && L.call === call) { try { call.close(); } catch (e) {} } }, 6000); }
+        else malDesde = 0;
+      });
+    };
+    vigilar();
+  }
+  function pedirOtraVez(L) {
+    if (Date.now() - L.repedido < 8000) return; L.repedido = Date.now();
+    if (iniciador(L)) llamar(L); else { try { if (L.conn && L.conn.open) L.conn.send({ t: 'repide' }); } catch (e) {} }
+  }
+  /* Cada canal late: si no se oye nada en 15 s, se da por caído (y se vuelve a abrir) */
+  function vigilarConn(c) { c._vivo = Date.now(); }
+  setInterval(function () {
+    var ahora = Date.now();
+    var todos = Object.keys(lazos).map(function (d) { return lazos[d].conn; }).concat([faroConn]).concat(Object.keys(faroConns).map(function (d) { return faroConns[d]; }));
+    todos.forEach(function (c) {
+      if (!c || !c.open) return;
+      if (ahora - (c._vivo || ahora) > 15000) { try { c.close(); } catch (e) {} return; }
+      try { c.send({ t: 'ping', ts: ahora }); } catch (e) {}
+    });
+    marcarRed();
+  }, 4000);
+
+  /* «Reconectando…»: sin servidor, sin faro o con alguien de la sala sin lazo por más de 4 s */
+  var redDesde = 0;
+  function marcarRed() {
+    if (!enSala && rol !== 'control') { $('red').classList.add('oculto'); return; }
+    var ahora = Date.now(), mal = '';
+    if (!yoPeer || yoPeer.disconnected || !mi.id) mal = 'Reconectando con la sala…';
+    else if (!faroPeer && !(faroConn && faroConn.open) && sinFaroDesde && ahora - sinFaroDesde > 6000) mal = 'Reconectando…';
+    else if (mi.fase === 'sala') Object.keys(gente).forEach(function (d) {
+      var p = gente[d], L = lazos[d];
+      if (p.fase === 'sala' && enLinea[d] !== false && p.id && !(L && L.conn) && (!L || !L.caido || ahora - L.caido > 4000) && (L && L.caido)) mal = 'Reconectando con ' + p.nombre + '…';
+    });
+    if (mal && !redDesde) redDesde = ahora;
+    if (!mal) redDesde = 0;
+    var ver = !!mal && ahora - redDesde >= 1200;
+    $('red').classList.toggle('oculto', !ver); if (ver) $('redTxt').textContent = mal;
+    if (rol === 'control') $('cEstado').textContent = mal ? 'Reconectando…' : (lazos[escenarioDev()] && lazos[escenarioDev()].conn ? 'Conectado' : 'Esperando el escenario…');
+  }
 
   /* ── Mensajes (canal de datos) ── */
   function enviar(m, solo, menos) {
-    Object.keys(canales).forEach(function (id) {
-      if ((solo && id !== solo) || (menos && id === menos)) return;
-      try { if (canales[id].open) canales[id].send(m); } catch (e) {}
+    Object.keys(lazos).forEach(function (d) {
+      if ((solo && d !== solo) || (menos && d === menos)) return;
+      var c = lazos[d].conn; try { if (c && c.open) c.send(m); } catch (e) {}
     });
   }
   function esImagen(d) { return typeof d === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(d); }
-  function alRecibir(id, m) {
+  function recibir(L, c, m) {
     if (!m || typeof m !== 'object') return;
-    var delAnf = id === idAnf, deCtl = soyAnfitrion && roles[id] === 'control';
-    if (m.t === 'hola') { nombres[id] = String(m.nombre || 'Invitado').slice(0, 40); if (id === idAnf) pintarMirilla(); if (habla === id) ponerHabla(id); return; }
-    if (delAnf && m.t === 'lista') { if (rol !== 'control') (m.ids || []).forEach(function (o) { if (o !== peer.id && !llamadas[o]) unir(o); }); return; }
-    if (delAnf && m.t === 'nota') { pintarNota(m.n); return; }
-    if (delAnf && m.t === 'notas') { (m.lista || []).forEach(pintarNota); return; }
-    if (delAnf && m.t === 'alma') { almaVivo(!!m.on, m.txt); return; }
-    if (delAnf && m.t === 'habla') { ponerHabla(m.id); return; }
-    if (delAnf && m.t === 'grabando') { $('grabando').classList.toggle('oculto', !m.on); return; }
-    if (delAnf && m.t === 'diapo') { actual = Math.max(0, Number(m.n) || 0); pintar(); return; }
-    if (delAnf && m.t === 'canva') { canvaUrl = canvaValida(m.url || ''); pintar(); return; }
-    if ((delAnf || deCtl) && m.t === 'deck') { recibirDeck(m, id); return; }
-    if ((delAnf || deCtl) && m.t === 'trozo') { recibirTrozo(m, id); return; }
-    if (deCtl && m.t === 'ir') { irA(Number(m.n) || 0); return; }
+    var d = L.dev, esc = escenarioDev(), delEsc = d === esc, yoEsc = soyEscenario(), p = gente[d] || {};
+    var deCtl = yoEsc && p.rol === 'control', subeDeck = yoEsc && deck && deck.subio === d;
+    switch (m.t) {
+      case 'ping': try { c.send({ t: 'pong', ts: m.ts }); } catch (e) {} return;
+      case 'pong': L.rtt = Date.now() - Number(m.ts || 0); return;
+      case 'hola': case 'yo': {
+        var x = personaDe(m.p); if (!x || x.dev !== d) return;
+        var g = gente[d]; if (g && g.color != null) x.color = g.color;
+        if (!g || x.act >= g.act) gente[d] = x;
+        entradasYSalidas(); revisarLazos(); pintarGente(); pintarPersonas(); pintar(); return;
+      }
+      case 'censo': aplicarCenso(m.gente, false); return;
+      case 'repide': if (iniciador(L)) llamar(L); return;
+      case 'estado': if (!yoEsc && delEsc && !m.deck && deck && contarListas() === deck.total) { mandarDeck(c, deck); try { c.send({ t: 'ir', n: actual }); } catch (e) {} } return;   // el escenario volvió sin la presentación: se la devuelvo
+    }
+    if (delEsc && m.t === 'nota') { pintarNota(m.n); return; }
+    if (delEsc && m.t === 'notas') { (m.lista || []).forEach(pintarNota); return; }
+    if (delEsc && m.t === 'alma') { almaVivo(!!m.on, m.txt); return; }
+    if (delEsc && m.t === 'grabando') { $('grabando').classList.toggle('oculto', !m.on); return; }
+    if (delEsc && m.t === 'diapo') { actual = Math.max(0, Number(m.n) || 0); pintar(); return; }
+    if (delEsc && m.t === 'canva') { canvaUrl = canvaValida(m.url || ''); pintar(); return; }
+    if ((delEsc || deCtl || (yoEsc && !deck)) && m.t === 'deck') { recibirDeck(m, d); return; }
+    if ((delEsc || deCtl || subeDeck) && m.t === 'trozo') { recibirTrozo(m, d); return; }
+    if ((deCtl || subeDeck) && m.t === 'ir') { irA(Number(m.n) || 0); return; }
     if (deCtl && m.t === 'canva') { usarCanva(m.url || ''); return; }
   }
-  function canal(conn) {
-    var id = conn.peer;
-    conn.on('open', function () {
-      canales[id] = conn; roles[id] = (conn.metadata && conn.metadata.rol) || roles[id] || '';
-      conn.send({ t: 'hola', nombre: nombre, rol: rol });
-      if (soyAnfitrion) {
-        var otros = Object.keys(canales).filter(function (x) { return x !== id && roles[x] !== 'control'; });
-        if (roles[id] !== 'control') conn.send({ t: 'lista', ids: otros });
-        if (notas.length) conn.send({ t: 'notas', lista: notas.slice(-80) });
-        conn.send({ t: 'alma', on: almaOn, txt: almaTxt });
-        if (canvaUrl) conn.send({ t: 'canva', url: canvaUrl });
-        if (habla) conn.send({ t: 'habla', id: habla });
-        if (grabador) conn.send({ t: 'grabando', on: true });
-        if (deck) mandarDeck(conn, deck);
-        contar();
-      }
-      if (rol === 'control' && id === idAnf) { $('cEstado').textContent = 'Conectado'; }
-    });
-    conn.on('data', function (m) { alRecibir(id, m); });
-    conn.on('close', function () { quitar(id); });
-  }
-  function llamada(call) {
-    var id = call.peer; llamadas[id] = call;
-    call.on('stream', function (s) {
-      flujos[id] = s;
-      if (rol !== 'control') {   // el sonido de cada uno va en su propio <audio>; los videos van mudos en los círculos
-        var a = document.getElementById('a-' + id);
-        if (!a) { a = document.createElement('audio'); a.id = 'a-' + id; a.autoplay = true; a.setAttribute('playsinline', ''); $('audios').appendChild(a); }
-        if (a.srcObject !== s) { a.srcObject = s; var p = a.play(); if (p && p.catch) p.catch(function () {}); }
-      }
-      medir(id, s);
-      mezclar(id, s);
-      if (id === idAnf) pintarMirilla();
-      if (habla === id) ponerHabla(id);
-      contar();
-    });
-    call.on('close', function () { quitar(id); });
-    call.on('error', function () { quitar(id); });
-  }
-  function quitar(id) {
-    var a = document.getElementById('a-' + id); if (a) a.remove();
-    delete niveles[id]; delete llamadas[id]; delete canales[id]; delete flujos[id];
-    if (habla === id) { ponerHabla(null); if (soyAnfitrion) enviar({ t: 'habla', id: null }); }
-    if (id === idAnf && !soyAnfitrion) {
-      pintarMirilla();
-      if (rol === 'control') $('cEstado').textContent = 'El escenario salió'; else aviso('El escenario salió de la sala.');
-    }
-    contar();
-  }
-  function unir(id) {
-    if (Object.keys(llamadas).length >= MAX - 1) return;
-    llamada(peer.call(id, local, { metadata: { nombre: nombre } }));
-    canal(peer.connect(id, { reliable: true, metadata: { nombre: nombre, rol: rol } }));
-  }
-  function contar() {
-    if (rol === 'control' || !peer) return;
-    var n = Object.keys(llamadas).length;
-    if (soyAnfitrion) aviso(n ? '' : 'Esperando invitados · comparte el enlace desde Presentación');
-    else aviso(canales[idAnf] ? '' : 'Conectando con el escenario…');
+  /* Lo que el escenario le manda a quien entra (o vuelve) */
+  function mandarEstado(c) {
+    try {
+      c.send({ t: 'estado', deck: deck ? deck.id : '' });
+      if (notas.length) c.send({ t: 'notas', lista: notas.slice(-80) });
+      c.send({ t: 'alma', on: almaOn, txt: almaTxt });
+      if (canvaUrl) c.send({ t: 'canva', url: canvaUrl });
+      if (grabador) c.send({ t: 'grabando', on: true });
+      if (deck) mandarDeck(c, deck);
+    } catch (e) {}
   }
 
   /* ── La presentación viaja como imágenes, en trozos ── */
@@ -540,7 +871,7 @@ input { font: inherit; }
   function mandarDeck(conn, d) {
     if (!conn || !d) return;
     conn.send({ t: 'deck', id: d.id, total: d.total });
-    if (soyAnfitrion) conn.send({ t: 'diapo', n: actual });
+    if (soyEscenario()) conn.send({ t: 'diapo', n: actual });
     var orden = [], i; for (i = 0; i < d.total; i++) orden.push(i);
     orden.sort(function (a, b) { return Math.abs(a - actual) - Math.abs(b - actual); });   // la actual y sus vecinas primero
     (async function () {
@@ -559,19 +890,19 @@ input { font: inherit; }
   }
   function recibirDeck(m, desde) {
     var total = Math.min(300, Math.max(0, Number(m.total) || 0));
-    if (!total) { deck = null; pintar(); if (soyAnfitrion) enviar(m, null, desde); return; }
+    if (!total) { deck = null; pintar(); if (soyEscenario()) enviar(m, null, desde); return; }
     if (deck && deck.id === m.id) return;
-    deck = { id: String(m.id).slice(0, 20), total: total, pags: new Array(total), partes: {} };
+    deck = { id: String(m.id).slice(0, 20), total: total, pags: new Array(total), partes: {}, subio: desde };
     canvaUrl = '';
     if (actual >= total) actual = 0;
-    if (soyAnfitrion) { enviar({ t: 'deck', id: deck.id, total: total }, null, desde); enviar({ t: 'canva', url: '' }, null, desde); }
+    if (soyEscenario()) { enviar({ t: 'deck', id: deck.id, total: total }, null, desde); enviar({ t: 'canva', url: '' }, null, desde); reuEvento({ tipo: 'diapo', n: actual + 1, total: total }); }
     pintar();
   }
   function recibirTrozo(m, desde) {
     if (!deck || m.id !== deck.id) return;
     var n = Number(m.n), de = Number(m.de), p = Number(m.p);
     if (!(n >= 0 && n < deck.total) || !(de > 0 && de < 400) || !(p >= 0 && p < de) || typeof m.d !== 'string') return;
-    if (soyAnfitrion) enviar(m, null, desde);   // el escenario reparte lo que sube el control
+    if (soyEscenario()) enviar(m, null, desde);   // el escenario reparte lo que sube el control
     var b = deck.partes[n] || (deck.partes[n] = { de: de, l: 0, t: [] });
     if (b.t[p] === undefined) { b.t[p] = m.d; b.l++; }
     if (b.l === b.de) { var img = b.t.join(''); delete deck.partes[n]; if (esImagen(img)) { deck.pags[n] = img; pintarSiToca(n); } }
@@ -582,25 +913,24 @@ input { font: inherit; }
   function irA(n) {
     if (!deck || !deck.total) return;
     n = Math.max(0, Math.min(deck.total - 1, n));
-    actual = n; pintar();
-    if (soyAnfitrion) enviar({ t: 'diapo', n: n });
+    var cambia = n !== actual; actual = n; pintar();
+    if (soyEscenario()) { enviar({ t: 'diapo', n: n }); if (cambia) reuEvento({ tipo: 'diapo', n: n + 1, total: deck.total }); }
   }
   function pedirIr(n) {
     if (!deck || !deck.total) return;
     n = Math.max(0, Math.min(deck.total - 1, n));
-    actual = n; pintar();
-    if (soyAnfitrion) irA(n); else enviar({ t: 'ir', n: n }, idAnf);
+    if (soyEscenario()) { irA(n); return; }
+    actual = n; pintar(); enviar({ t: 'ir', n: n }, escenarioDev());
   }
 
   /* Cargar: PDF (pdf.js de cdnjs, se baja solo al usarlo) o imágenes → JPEG de hasta 1600 px */
   function aJpeg(canvas) { return canvas.toDataURL('image/jpeg', 0.82); }
   function escalar(w, h) { var k = Math.min(1, 1600 / Math.max(w, h)); return { w: Math.round(w * k), h: Math.round(h * k) }; }
-  function progreso(t) { $('progreso').textContent = t || ''; if (rol === 'control') $('cEstado').textContent = t || (canales[idAnf] ? 'Conectado' : 'Conectando…'); }
+  function progreso(t) { $('progreso').textContent = t || ''; if (rol === 'control' && t) $('cEstado').textContent = t; }
   async function cargarArchivos(files) {
     files = Array.prototype.slice.call(files || []);
     if (!files.length) return;
     try {
-      var paginas = [];
       if (files.length === 1 && /pdf$/i.test(files[0].type || files[0].name)) {
         progreso('Abriendo PDF…');
         if (!window.pdfjsLib) await cargarScript(PDFJS + 'pdf.min.js');
@@ -616,7 +946,6 @@ input { font: inherit; }
           if (i === 1) { adoptar(d); }
           else pintarSiToca(i - 1);
         }
-        paginas = null;
         terminarCarga(d);
         return;
       }
@@ -638,8 +967,8 @@ input { font: inherit; }
     if (deck !== d) return;
     progreso(d.total + (d.total === 1 ? ' diapositiva' : ' diapositivas') + ' · lista');
     pintar();
-    if (soyAnfitrion) { enviar({ t: 'canva', url: '' }); Object.keys(canales).forEach(function (id) { mandarDeck(canales[id], d); }); }
-    else if (canales[idAnf]) { mandarDeck(canales[idAnf], d); enviar({ t: 'ir', n: 0 }, idAnf); }
+    if (soyEscenario()) { enviar({ t: 'canva', url: '' }); Object.keys(lazos).forEach(function (k) { if (lazos[k].conn) mandarDeck(lazos[k].conn, d); }); reuEvento({ tipo: 'diapo', n: 1, total: d.total }); }
+    else { var L = lazos[escenarioDev()]; if (L && L.conn) { mandarDeck(L.conn, d); enviar({ t: 'ir', n: 0 }, L.dev); } }
     setTimeout(function () { progreso(''); }, 4000);
   }
   function canvaValida(u) {
@@ -649,7 +978,7 @@ input { font: inherit; }
   function usarCanva(u) {
     var v = canvaValida(u);
     if (u && !v) { progreso('Ese no es un enlace de Canva'); return false; }
-    if (!soyAnfitrion) { enviar({ t: 'canva', url: v }, idAnf); return true; }
+    if (!soyEscenario()) { enviar({ t: 'canva', url: v }, escenarioDev()); return true; }
     canvaUrl = v; pintar(); enviar({ t: 'canva', url: v });
     return true;
   }
@@ -665,7 +994,7 @@ input { font: inherit; }
   $('cAdelante').addEventListener('click', function () { pedirIr(actual + 1); });
   document.addEventListener('keydown', function (e) {
     if (/INPUT|TEXTAREA/.test((e.target && e.target.tagName) || '')) return;
-    if (!(soyAnfitrion || rol === 'control')) return;
+    if (!(soyEscenario() || rol === 'control')) return;
     if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); pedirIr(actual + 1); }
     if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); pedirIr(actual - 1); }
   });
@@ -673,24 +1002,386 @@ input { font: inherit; }
     var x0 = null;
     $('escena').addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
     $('escena').addEventListener('touchend', function (e) {
-      if (x0 === null || !soyAnfitrion || canvaUrl) return; var dx = e.changedTouches[0].clientX - x0; x0 = null;
+      if (x0 === null || !soyEscenario() || canvaUrl) return; var dx = e.changedTouches[0].clientX - x0; x0 = null;
       if (Math.abs(dx) > 50) irA(actual + (dx < 0 ? 1 : -1));
     }, { passive: true });
   })();
 
+  /* ════════════════ LAS PERSONAS EN PANTALLA ════════════════
+     Un círculo por persona, con su <video> fijo (nunca se le cambia el flujo a otro video). El escenario va en la mirilla
+     (abajo a la derecha, o la escena entera sin presentación); los demás en la tira de abajo, yo incluido. */
+  var SVG_MUDO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M9 9v2a3 3 0 0 0 5.1 2.1M15 9.3V6a3 3 0 0 0-5.7-1.3M5 11a7 7 0 0 0 11.6 5.3M19 11a7 7 0 0 1-.6 2.8M12 18v3M3 3l18 18"/></svg>';
+  function ponerVideo(v, s) {
+    if (v.srcObject !== s) { v.srcObject = s || null; v._t = 0; v._q = 0; }
+    if (s && v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+  }
+  function flujoDe(d) { return d === dev ? local : lazos[d] && lazos[d].flujo; }
+  function visibles() {
+    if (rol === 'control') return [];
+    var ahora = Date.now(), out = [];
+    Object.keys(gente).concat([dev]).forEach(function (d) {
+      if (out.indexOf(d) >= 0) return;
+      var p = d === dev ? mi : gente[d];
+      if (!p || p.rol === 'control' || (d !== dev && p.fase !== 'sala' && !(lazos[d] && lazos[d].conn))) return;
+      if (d === dev) { if (mi.fase === 'sala') out.push(d); return; }
+      var L = lazos[d];
+      if (L && (L.conn || L.flujo || (L.caido && ahora - L.caido < 10000))) out.push(d);
+    });
+    return out;
+  }
+  function pintarGente() {
+    if (!enSala) return;
+    var lista = visibles(), esc = escenarioDev();
+    Object.keys(vis).forEach(function (d) { if (lista.indexOf(d) < 0 && !vis[d].sale) salirPersona(vis[d]); });
+    var orden = lista.filter(function (d) { return d !== esc; }).sort(function (a, b) { var pa = a === dev ? mi : gente[a], pb = b === dev ? mi : gente[b]; return ((pa.color || 0) - (pb.color || 0)) || (pa.desde - pb.desde); });
+    lista.forEach(function (d) {
+      var V = vis[d];
+      if (V && V.sale) { V.sale = false; if (V.anim) try { V.anim.cancel(); } catch (e) {} }
+      if (!V) V = crearPersona(d);
+      var mira = d === esc;
+      if (V.mira !== mira) { V.mira = mira; V.el.classList.toggle('mirilla', mira); (mira ? $('escena') : $('gente')).appendChild(V.el); }
+      var p = d === dev ? mi : gente[d], c = colorDe(d);
+      if (V.color !== c) { V.color = c; V.el.style.setProperty('--c', c); V.el.style.setProperty('--cm', rgba(c, 0.38)); V.el.style.setProperty('--c0', rgba(c, 0)); }
+      var nom = d === dev ? (mi.nombre || 'Tú') + ' · tú' : p.nombre;
+      if (V.nom.textContent !== nom) { V.nom.textContent = nom; V.ini.textContent = (p.nombre || '?').trim().charAt(0).toUpperCase(); }
+      V.el.classList.toggle('yo', d === dev);
+      V.el.classList.toggle('sinmic', p.mic === false);
+      var s = flujoDe(d); ponerVideo(V.video, s || null);
+      V.el.classList.toggle('convideo', !!s && p.cam !== false);
+      V.el.classList.toggle('esperando', d !== dev && !(lazos[d] && lazos[d].conn));
+      if (s && V.fuente !== s) conectarAnalisis(V, s);
+      V.el.setAttribute('aria-label', nom + (p.mic === false ? ', micrófono apagado' : ''));
+    });
+    orden.forEach(function (d) { $('gente').appendChild(vis[d].el); });
+    if (esc && vis[esc] && !vis[esc].sale) $('escena').appendChild(vis[esc].el);
+    if (soyEscenario()) aviso(lista.length > 1 ? '' : 'Esperando invitados · comparte el enlace desde Presentación');
+    else if (!esc) aviso('El escenario todavía no entra. Ya estás en la sala: cuando entre, lo verás aquí.');
+    else aviso('');
+  }
+  function enCuenta(d) { var p = gente[d], L = lazos[d]; return p && p.fase === 'sala' && ((L && L.conn) || enLinea[d] === true); }
+  function crearPersona(d) {
+    var el = document.createElement('div'); el.className = 'persona'; el.setAttribute('role', 'img');
+    el.innerHTML = '<div class="entra"><div class="halo"></div><div class="halo calido"></div><div class="cuerpo"><div class="ojo"><video autoplay playsinline muted></video><span class="inicial"></span></div></div><span class="lcd nombre"></span><span class="mudo">' + SVG_MUDO + '</span></div>';
+    var V = { dev: d, el: el, entra: el.firstChild, halo: el.querySelector('.halo'), calido: el.querySelector('.calido'), cuerpo: el.querySelector('.cuerpo'), video: el.querySelector('video'), ini: el.querySelector('.inicial'), nom: el.querySelector('.nombre'),
+      mira: null, color: '', fuente: null, an: null, gel: null, sale: false, anim: null, a: nuevoAudio(), fase: Math.random(), w: {} };
+    V.video.muted = true; V.video.setAttribute('playsinline', ''); V.video.setAttribute('muted', '');
+    vis[d] = V; $('gente').appendChild(el);
+    entrarPersona(V);
+    return V;
+  }
+
+  /* ── El sonido de cada uno va en su propio <audio>; los videos van mudos en los círculos ── */
+  function ponerAudio(d, s) {
+    if (rol === 'control') return;
+    var a = document.getElementById('a-' + d);
+    if (!a) { a = document.createElement('audio'); a.id = 'a-' + d; a.autoplay = true; a.setAttribute('playsinline', ''); $('audios').appendChild(a); }
+    if (a.srcObject !== s) { a.srcObject = s; }
+    var p = a.play(); if (p && p.catch) p.catch(function () {});
+    mezclar(d, s);
+  }
+  function quitarAudio(d) { var a = document.getElementById('a-' + d); if (a) a.remove(); }
+  function destrabarSonido() {   // iOS: un toque cualquiera vuelve a darle play a lo que se quedó en pausa
+    if (audioCtx && audioCtx.state === 'suspended' && audioCtx.resume) audioCtx.resume();
+    Array.prototype.forEach.call(document.querySelectorAll('#audios audio'), function (a) { if (a.paused) { var p = a.play(); if (p && p.catch) p.catch(function () {}); } });
+    Object.keys(vis).forEach(function (d) { var v = vis[d].video; if (v.srcObject && v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); } });
+  }
+  document.addEventListener('touchend', destrabarSonido, { passive: true });
+  document.addEventListener('click', destrabarSonido);
+
+  /* ── La cámara y el micrófono de aquí: si iOS los para (segundo plano, el dictado), se vuelven a pedir ── */
+  var recuperando = {};
+  function vigilarLocal() {
+    if (!local) return;
+    local.getTracks().forEach(function (t) {
+      if (t._vigilado) return; t._vigilado = true;
+      t.addEventListener('ended', function () { if (!saliendo) recuperarMedio(t.kind); });
+      t.addEventListener('mute', function () { setTimeout(function () { if (t.muted && t.readyState === 'live' && !saliendo) recuperarMedio(t.kind); }, 2500); });
+    });
+  }
+  function recuperarMedio(tipo) {
+    if (recuperando[tipo] && Date.now() - recuperando[tipo] < 5000) return;
+    recuperando[tipo] = Date.now();
+    var pide = tipo === 'video' ? { video: { width: { ideal: 960 }, height: { ideal: 960 }, facingMode: 'user' } } : { audio: { echoCancellation: true, noiseSuppression: true } };
+    navigator.mediaDevices.getUserMedia(pide).then(function (s) {
+      var nt = s.getTracks()[0]; if (!nt || !local) return;
+      var viejo = tipo === 'video' ? local.getVideoTracks()[0] : local.getAudioTracks()[0];
+      if (viejo) { nt.enabled = viejo.enabled; local.removeTrack(viejo); try { viejo.stop(); } catch (e) {} }
+      else nt.enabled = tipo === 'video' ? mi.cam : mi.mic;
+      local.addTrack(nt); vigilarLocal();
+      Object.keys(lazos).forEach(function (d) {
+        var call = lazos[d].call, pc = call && call.peerConnection; if (!pc) return;
+        var snd = pc.getSenders().filter(function (x) { return x.track ? x.track.kind === tipo : false; })[0] || pc.getSenders().filter(function (x) { return !x.track; })[0];
+        if (snd && snd.replaceTrack) snd.replaceTrack(nt).catch(function () { pedirOtraVez(lazos[d]); }); else pedirOtraVez(lazos[d]);
+      });
+      if (vis[dev]) { vis[dev].video.srcObject = null; ponerVideo(vis[dev].video, local); if (tipo === 'audio') conectarAnalisis(vis[dev], local, true); }
+      if (tipo === 'audio' && grabMezcla) { try { if (grabFuentes.yo) grabFuentes.yo.disconnect(); } catch (e) {} delete grabFuentes.yo; mezclar('yo', local); }
+    }).catch(function () {});
+  }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState !== 'visible') return;
+    if (local) local.getTracks().forEach(function (t) { if (t.readyState === 'ended') recuperarMedio(t.kind); });
+    destrabarSonido(); arrancarBucle();
+    if (yoPeer && yoPeer.disconnected && !yoPeer.destroyed) { try { yoPeer.reconnect(); } catch (e) {} }
+  });
+  /* Cada 2 s: un video en pausa vuelve a correr; uno congelado (no avanza 6 s con su cámara prendida) se vuelve a pedir */
+  setInterval(function () {
+    if (!enSala) return;
+    var ahora = Date.now();
+    Object.keys(vis).forEach(function (d) {
+      var V = vis[d], v = V.video, s = v.srcObject; if (!s) return;
+      if (v.paused) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+      var vt = s.getVideoTracks()[0], per = d === dev ? mi : gente[d];
+      if (!vt || vt.muted || vt.readyState !== 'live' || !per || per.cam === false || document.hidden) { v._q = 0; return; }
+      if (v.currentTime !== v._t) { v._t = v.currentTime; v._q = 0; return; }
+      v._q = v._q || ahora;
+      if (ahora - v._q > 6000) { v._q = ahora; if (d === dev) recuperarMedio('video'); else if (lazos[d]) pedirOtraVez(lazos[d]); }
+    });
+  }, 2000);
+
+  /* ════════════════ VOZ → MOVIMIENTO (el halo de cada persona) ════════════════
+     Un AnalyserNode por flujo (se crea una vez, nunca por cuadro). A ~30 Hz: la envolvente (nivel suavizado) mueve el
+     brillo y el tamaño del halo con la gelatina de la roca (SANav.gelatina) y su pulso (roca.json › pulso); los picos por
+     segundo (ritmo de sílabas) agitan un poco el círculo; el tono (autocorrelación) y la variación de nivel dan el ánimo:
+     calmado = halo suave y lento; entusiasmado = más vivo y cálido; una pregunta (el tono sube al final) = un leve ladeo. */
+  var forzado = {};   // para probar sin micrófono de verdad
+  function nuevoAudio() { return { nivel: 0, env: 0, lento: 0, var: 0, picos: [], sube: false, ultPico: 0, ritmo: 0, rapidez: 0, f0: 0, base: 0, semis: 0, hist: [], voz0: 0, animo: 0, lad: 0, ladV: 0, impulso: 0, tick: 0 }; }
+  function conectarAnalisis(V, s, otraVez) {
+    V.fuente = s;
+    if (!audioCtx || !s || !s.getAudioTracks().length) return;
+    try {
+      if (V.src) { try { V.src.disconnect(); } catch (e) {} }
+      var src = audioCtx.createMediaStreamSource(s), an = audioCtx.createAnalyser(); an.fftSize = 1024; an.smoothingTimeConstant = 0; src.connect(an);
+      V.src = src; V.an = an; V.buf = new Float32Array(an.fftSize); V.bb = an.getFloatTimeDomainData ? null : new Uint8Array(an.fftSize);
+      if (!V.gel && window.SANav && SANav.gelatina) V.gel = SANav.gelatina();
+    } catch (e) { V.an = null; }
+  }
+  function tono(buf, sr) {
+    /* el tono por autocorrelación, con la mitad de las muestras (sobra para la voz: 80 a 450 Hz) */
+    var n = buf.length >> 1, mejor = 0, lag = 0, minL = Math.floor(sr / 2 / 450), maxL = Math.floor(sr / 2 / 80);
+    for (var L = minL; L <= maxL && L < n; L++) {
+      var s = 0; for (var i = 0; i + L < n; i++) s += buf[i * 2] * buf[(i + L) * 2];
+      if (s > mejor) { mejor = s; lag = L; }
+    }
+    return lag ? sr / 2 / lag : 0;
+  }
+  function analizar(V, t) {
+    var a = V.a, rms = 0;
+    if (V.an) {
+      if (V.bb) { V.an.getByteTimeDomainData(V.bb); for (var i = 0; i < V.bb.length; i++) V.buf[i] = (V.bb[i] - 128) / 128; } else V.an.getFloatTimeDomainData(V.buf);
+      var s = 0; for (var j = 0; j < V.buf.length; j++) s += V.buf[j] * V.buf[j]; rms = Math.sqrt(s / V.buf.length);
+    }
+    if (forzado[V.dev] && forzado[V.dev].hasta > Date.now()) rms = Math.max(rms, forzado[V.dev].f(t));
+    var per = V.dev === dev ? mi : gente[V.dev]; if (per && per.mic === false) rms = 0;
+    a.nivel = rms * 6 / 2.6;   // en las unidades de la llamada (VozNativa: rms × 6 / 2,6), las que pide SANav.gelatina
+    var prev = a.env;
+    a.env += (rms - a.env) * (rms > a.env ? 0.55 : 0.18);
+    a.lento += (rms - a.lento) * 0.03;
+    a.var += (Math.abs(rms - a.lento) - a.var) * 0.05;
+    /* sílabas: cada pico de la envolvente por encima del umbral cuenta (mínimo 110 ms entre picos) */
+    if (a.env < prev && a.sube && prev > Math.max(UMBRAL, a.lento * 1.15) && t - a.ultPico > 110) { a.picos.push(t); a.ultPico = t; }
+    a.sube = a.env > prev;
+    while (a.picos.length && t - a.picos[0] > 2000) a.picos.shift();
+    a.ritmo += (a.picos.length / 2 - a.ritmo) * 0.12;
+    a.rapidez = limitar((a.ritmo - 2) / 4.5, 0, 1);
+    /* el tono (15 veces por segundo y solo con voz) y su subida al final: una pregunta */
+    var hablaAhora = rms > UMBRAL;
+    if (hablaAhora && V.an && (a.tick++ & 1)) {
+      var f0 = tono(V.buf, audioCtx.sampleRate);
+      if (f0 > 80 && f0 < 450) {
+        a.f0 = a.f0 ? a.f0 + (f0 - a.f0) * 0.35 : f0;
+        a.base = a.base ? a.base + (a.f0 - a.base) * 0.01 : a.f0;
+        a.semis = 12 * Math.log(a.f0 / a.base) / Math.LN2;
+        a.hist.push({ t: t, s: a.semis }); while (a.hist.length > 16) a.hist.shift();
+      }
+    }
+    if (hablaAhora) { if (!a.voz0) a.voz0 = t; }
+    else if (a.voz0) {
+      if (t - a.voz0 > 400 && a.hist.length > 4) {
+        var fin = a.hist.filter(function (h) { return t - h.t < 700; });
+        if (fin.length > 3 && fin[fin.length - 1].s - fin[0].s > 2) a.impulso = 1;   // subió más de 2 semitonos al final: duda o pregunta
+      }
+      a.voz0 = 0; a.hist = [];
+    }
+    /* el ánimo, despacio: energía, variación y tono alto juntos = entusiasmo; poco de todo = calma */
+    var energia = limitar((a.lento - 0.015) / 0.12, 0, 1), vario = limitar(a.var / 0.05, 0, 1), alto = limitar(a.semis / 4, 0, 1);
+    var meta = limitar(0.3 * energia + 0.4 * vario + 0.15 * alto + 0.35 * a.rapidez, 0, 1);
+    a.animo += (meta - a.animo) * 0.025;
+  }
+  function elegirHabla(t) {
+    var ahora = Date.now(), mejor = null, max = UMBRAL;
+    Object.keys(vis).forEach(function (d) {
+      var a = vis[d].a, v = a.env;
+      if (v > UMBRAL) a.ultima = ahora;
+      if (v > max) { max = v; mejor = d; }
+    });
+    var sigue = habla && vis[habla] && (ahora - (vis[habla].a.ultima || 0) < RETENCION || ahora - hablaDesde < MINIMO);
+    var nuevo = sigue ? habla : mejor;
+    if (nuevo !== habla) {
+      hablaDesde = ahora; habla = nuevo;
+      Object.keys(vis).forEach(function (d) { vis[d].el.classList.toggle('habla', d === habla); });
+    }
+  }
+  var hablaDesde = 0;
+
+  /* El reloj de la roca y sus números */
+  function ritmoK() { try { var r = window.SANav && SANav.rocaRitmo ? SANav.rocaRitmo() : null; if (r && r.k > 0) return r.k; } catch (e) {} return T && T.ritmo ? T.ritmo.base : 0.6; }
+  function ponerTokens(t) {
+    if (!t || T) return; T = t;
+    var R = document.documentElement.style, k = ritmoK();
+    if (T.resortes && T.resortes.boton) { R.setProperty('--resorte', T.resortes.boton); R.setProperty('--resorte-s', (T.resortes.boton_s / k).toFixed(3) + 's'); }
+    R.setProperty('--ritmo', (1 / k).toFixed(4));
+  }
+  function gelPaso(V, t) {
+    var a = V.a;
+    if (V.gel) return V.gel.paso(t, a.nivel);
+    var e = limitar(a.env * 6, 0, 1);   // sin sa-nav (sin red): solo crece un poco con la voz, sin gelatina
+    return RM ? { sx: 1, sy: 1, voz: e } : { sx: 1 + e * 0.1, sy: 1 + e * 0.1, voz: e };
+  }
+  function moverPersona(V, t, dt) {
+    if (V.sale && !V.anim) return;
+    var a = V.a, g = gelPaso(V, t), voz = limitar(g.voz || 0, 0, 1);
+    var P = T && T.pulso ? T.pulso : { ciclo_s: 3.6 }, H = T && T.halo ? T.halo.opacidad : { respira: [0.64, 1.36] }, GV = T && T.gelatina ? T.gelatina.halo_voz : 2.2;
+    /* el pulso de la roca: (1 − cos)/2 en su ciclo, con su reloj; el entusiasmo lo apura un poco */
+    var ciclo = P.ciclo_s * 1000 / ritmoK() * (1 - 0.35 * a.animo);
+    V.fase = (V.fase + dt / ciclo) % 1;
+    var p = (1 - Math.cos(2 * Math.PI * V.fase)) / 2, resp = H.respira[0] + (H.respira[1] - H.respira[0]) * p;
+    var w = V.w, mira = V.mira && $('escena').classList.contains('sola');
+    if (RM) {   // «reducir movimiento»: el color fijo y un pulso mínimo, sin tamaño ni giros
+      var o = (0.42 + 0.06 * p).toFixed(2); if (w.o !== o) { V.halo.style.opacity = o; w.o = o; }
+      return;
+    }
+    var luz = limitar((0.26 + 0.14 * a.animo) * resp + voz * GV * 0.32, 0, 1).toFixed(3);
+    var esc = (1 + 0.045 * p + voz * 0.26 + a.animo * 0.04).toFixed(3);
+    var calor = limitar(a.animo * (0.2 + voz) * 0.6, 0, 0.45).toFixed(3);   // cálido, nunca caricatura
+    if (w.o !== luz) { V.halo.style.opacity = luz; w.o = luz; }
+    if (w.s !== esc && !mira) { V.halo.style.transform = 'scale(' + esc + ')'; V.calido.style.transform = 'scale(' + esc + ')'; w.s = esc; }
+    if (w.c !== calor) { V.calido.style.opacity = calor; w.c = calor; }
+    if ((V.ftick = (V.ftick || 0) + 1) % 4 === 0) { var f = 'saturate(' + (1 + 0.5 * a.animo).toFixed(2) + ') brightness(' + (1 + 0.18 * voz).toFixed(2) + ')'; if (w.f !== f) { V.halo.style.filter = f; w.f = f; } }
+    if (mira) { if (w.b) { V.cuerpo.style.transform = ''; w.b = ''; } return; }
+    /* el cuerpo: la gelatina; hablar rápido lo agita un poco más (respira con el ritmo de las sílabas); la pregunta lo ladea */
+    var agita = 1 + 0.7 * a.rapidez, sx = 1 + (g.sx - 1) * agita, sy = 1 + (g.sy - 1) * agita;
+    var resp2 = a.rapidez * voz * 0.018 * Math.sin(t / 1000 * 2 * Math.PI * Math.max(1, a.ritmo));
+    if (a.impulso) { a.ladV += a.impulso * 34; a.impulso = 0; }
+    var Rs = T && T.resortes && T.resortes.soltar ? T.resortes.soltar : [0.55, 0.8], wn = 2 * Math.PI / Rs[0];
+    var h = Math.min(0.05, dt / 1000); a.ladV += (-wn * wn * a.lad - 2 * Rs[1] * wn * a.ladV) * h; a.lad += a.ladV * h;
+    var b = 'translateY(' + (-Math.max(0, a.lad) * 0.7).toFixed(2) + 'px) rotate(' + (a.lad * 0.9).toFixed(2) + 'deg) scale(' + (sx + resp2).toFixed(4) + ',' + (sy + resp2).toFixed(4) + ')';
+    if (w.b !== b) { V.cuerpo.style.transform = b; w.b = b; }
+  }
+
+  /* Entrar y salir con la física de la roca: entra cayendo con su peso (vidrio) y rebota una vez; sale encogiéndose y
+     cayendo (sólido). Los cuadros salen de AlmaFisica.simular; su tiempo, del reloj de la roca. Igual para todos. */
+  function cuadrosCaida(mat, alto, sale) {
+    if (!window.AlmaFisica || !AlmaFisica.simular) return null;
+    var fr = AlmaFisica.simular(mat, alto, { fps: 60, s: 1.4, pantalla: innerHeight }), out = [], ult = 0;
+    for (var i = 0; i < fr.length; i++) {
+      var f = fr[i]; if (sale && !f.cae) break;
+      out.push(f); if (Math.abs(f.y) > 0.05 || Math.abs(f.q || 0) > 0.001) ult = out.length;
+    }
+    return out.slice(0, Math.max(2, ult + 1));
+  }
+  function entrarPersona(V) {
+    if (!V.entra.animate) return;
+    if (RM) { V.anim = V.entra.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260 }); return; }
+    var fr = cuadrosCaida('vidrio', 56, false), k = ritmoK(), kf, dur;
+    if (fr) {
+      kf = fr.filter(function (_, i) { return i % 2 === 0 || i === fr.length - 1; }).map(function (f) { var q = f.q || 0; return { transform: 'translateY(' + f.y.toFixed(1) + 'px) scale(' + (1 + q * 0.55).toFixed(3) + ',' + (1 - q).toFixed(3) + ')', opacity: Math.min(1, 0.25 + f.t * 6) }; });
+      dur = fr[fr.length - 1].t * 1000 / k;
+    } else { kf = [{ transform: 'translateY(-40px) scale(.8)', opacity: 0 }, { transform: 'none', opacity: 1 }]; dur = 450 / k; }
+    V.anim = V.entra.animate(kf, { duration: dur, easing: 'linear' });
+    V.anim.onfinish = function () { V.anim = null; };
+  }
+  function salirPersona(V) {
+    V.sale = true; V.el.classList.remove('habla');
+    var fin = function () { if (!V.sale) return; try { V.src && V.src.disconnect(); } catch (e) {} V.video.srcObject = null; V.el.remove(); delete vis[V.dev]; if (habla === V.dev) habla = null; };
+    if (!V.entra.animate || RM) { fin(); return; }
+    var fr = cuadrosCaida('solido', 70, true), k = ritmoK(), kf, dur;
+    if (fr && fr.length > 2) {
+      var n = fr.length - 1;
+      kf = fr.map(function (f, i) { var e = i / n; return { transform: 'translateY(' + (70 + f.y).toFixed(1) + 'px) scale(' + (1 - 0.55 * e).toFixed(3) + ')', opacity: (1 - e).toFixed(3) }; });
+      dur = fr[n].t * 1000 / k;
+    } else { kf = [{ transform: 'none', opacity: 1 }, { transform: 'translateY(60px) scale(.4)', opacity: 0 }]; dur = 400 / k; }
+    V.anim = V.entra.animate(kf, { duration: dur, easing: 'linear', fill: 'forwards' });
+    V.anim.onfinish = fin;
+  }
+
+  /* UN solo bucle de requestAnimationFrame: el audio a ~30 Hz, los halos y la grabación */
+  var raf = 0, tPrev = 0, tAudio = 0, tGrab = 0, fps = { n: 0, t0: 0, ultimo: 0, min: 999 };
+  function arrancarBucle() { if (!raf && enSala && !document.hidden) raf = requestAnimationFrame(cuadro); }
+  function cuadro(t) {
+    raf = 0; if (!enSala || document.hidden) return;
+    raf = requestAnimationFrame(cuadro);
+    var t0 = performance.now();
+    var dt = tPrev ? Math.min(100, t - tPrev) : 16; tPrev = t;
+    fps.n++; if (!fps.t0) fps.t0 = t; if (t - fps.t0 >= 1000) { fps.ultimo = fps.n * 1000 / (t - fps.t0); if (fps.ultimo < fps.min && t > 4000) fps.min = fps.ultimo; fps.n = 0; fps.t0 = t; }
+    if (t - tAudio >= 33) { tAudio = t; Object.keys(vis).forEach(function (d) { analizar(vis[d], t); }); elegirHabla(t); }
+    Object.keys(vis).forEach(function (d) { moverPersona(vis[d], t, dt); });
+    if (grabador && t - tGrab >= 33) { tGrab = t; dibujarEscena(); }
+    var c = performance.now() - t0; fps.costo = fps.costo ? fps.costo * 0.95 + c * 0.05 : c; if (c > (fps.pico || 0) && t > 4000) fps.pico = c;
+  }
+
+  /* ════════════════ LA ISLA DE ALMA (Decisión 059 y 060) ════════════════
+     En la app con isla (AlmaIsla.activa): Alma vive en la isla de la app (AlmaIsla.estado con alma). Si no (Safari,
+     el iPad, la computadora): la isla virtual, arriba al centro, con la forma de AlmaIslaReglas.forma (REG.virtual).
+     Escucha (chica) mientras toma notas; con una nota nueva, acompaña unos segundos (un poco más ancha) y vuelve. */
+  var ISL = { modo: 'escucha', quien: '', color: '', texto: '', t: 0, roca: false, app: false };
+  function islaMs(ms) { try { if (window.SANav && SANav.rocaMs) return SANav.rocaMs(ms); } catch (e) {} return ms / ritmoK(); }
+  function islaNota(n) {
+    ISL.quien = n.tipo === 'alma' ? 'Alma' : (n.quien || ''); ISL.color = n.tipo === 'alma' ? '#E9826A' : (n.color || ''); ISL.texto = String(n.texto || '');
+    ISL.modo = 'acompana'; clearTimeout(ISL.t); ISL.t = setTimeout(function () { ISL.modo = 'escucha'; islaPintar(); }, islaMs(4200));
+    islaPintar();
+  }
+  function islaPintar() {
+    var e = $('isla');
+    if (!enSala && rol !== 'control') { e.classList.add('oculto'); return; }
+    var app = !!(window.AlmaIsla && AlmaIsla.activa && AlmaIsla.activa());
+    if (app) {
+      e.classList.add('oculto'); ISL.app = true;
+      try { AlmaIsla.estado({ id: 'sala-alma', alma: ISL.modo, quien: 'Alma', texto: ISL.modo === 'acompana' ? (ISL.quien ? ISL.quien + ': ' : '') + ISL.texto : (almaOn ? 'Tomando notas' : 'Alma en pausa'), tocar: function () { abrir('hojaNotas'); } }); } catch (x) {}
+      return;
+    }
+    if (ISL.app) { try { AlmaIsla.quitar('sala-alma'); } catch (x) {} ISL.app = false; }
+    var sonda = document.body, arriba = parseFloat(getComputedStyle(sonda).paddingTop) || 0;
+    var ap = REG && REG.virtual({ ancho: document.documentElement.clientWidth || innerWidth, arriba: arriba }); if (!ap) return;
+    e.classList.remove('oculto'); e.classList.toggle('vivo', almaOn);
+    var lleno = ISL.modo === 'acompana';
+    $('islaQuien').textContent = lleno && ISL.quien ? ISL.quien : ''; $('islaQuien').style.color = ISL.color || '';
+    $('islaTexto').textContent = lleno ? ISL.texto : '';
+    var tx = e.querySelector('.i-tx'); tx.style.width = 'max-content';
+    var medida = { linea: lleno ? tx.getBoundingClientRect().width : 0 };
+    var fo = REG.forma({ alma: ISL.modo }, ap, medida), rc = REG.rocaEn(fo, ap), A = REG.ALMA;
+    e.style.left = fo.x.toFixed(1) + 'px'; e.style.top = fo.y.toFixed(1) + 'px'; e.style.width = fo.w.toFixed(1) + 'px'; e.style.height = fo.h.toFixed(1) + 'px'; e.style.borderRadius = fo.r.toFixed(1) + 'px';
+    var ro = e.querySelector('.i-roca'), rq = ro.firstChild;
+    ro.style.left = (rc.x - fo.x - rc.d / 2).toFixed(1) + 'px'; ro.style.top = (rc.y - fo.y - rc.d / 2).toFixed(1) + 'px'; ro.style.width = ro.style.height = rc.d + 'px';
+    if (!ISL.roca && window.SANav && SANav.roca) { try { rq.innerHTML = ''; SANav.roca(rq, { d: A.roca.iphone }); ISL.roca = true; } catch (x) {} }
+    rq.style.width = rq.style.height = (ISL.roca ? A.roca.iphone : rc.d) + 'px';
+    rq.style.transform = ISL.roca ? 'scale(' + (rc.d / A.roca.iphone).toFixed(4) + ')' : '';
+    var izq = rc.x - fo.x + rc.d / 2 + 6;
+    tx.style.left = izq.toFixed(1) + 'px'; tx.style.height = fo.h + 'px'; tx.style.width = Math.max(0, fo.w - izq - A.aire).toFixed(1) + 'px';
+    var oye = e.querySelector('.i-oye'); oye.style.left = (fo.w - A.aire - A.pulso).toFixed(1) + 'px'; oye.style.top = ((fo.h - A.pulso) / 2).toFixed(1) + 'px';
+    e.classList.toggle('lleno', lleno);
+    e.setAttribute('aria-label', lleno ? 'Última nota de Alma: ' + (ISL.quien ? ISL.quien + ', ' : '') + ISL.texto + '. Toca para ver todas' : (almaOn ? 'Alma está tomando notas' : 'Alma en pausa') + '. Toca para ver las notas');
+    $('red').style.top = (fo.y + fo.h + 8).toFixed(1) + 'px';
+  }
+  $('isla').addEventListener('click', function () { abrir('hojaNotas'); });
+  $('isla').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir('hojaNotas'); } });
+  window.addEventListener('resize', function () { islaPintar(); });
+
   /* ── Hojas ── */
-  function abrir(id) { $(id).classList.add('on'); $(id).setAttribute('aria-hidden', 'false'); }
-  function cerrarHojas() { ['hojaNotas', 'hojaPres', 'hojaGrab'].forEach(function (h) { $(h).classList.remove('on'); $(h).setAttribute('aria-hidden', 'true'); }); }
+  var HOJAS = ['hojaNotas', 'hojaPres', 'hojaGrab', 'hojaGente'];
+  function abrir(id) { $(id).classList.add('on'); $(id).setAttribute('aria-hidden', 'false'); if (id === 'hojaGente') { pintarPersonas(); medirSenal(); } }
+  function cerrarHojas() { HOJAS.forEach(function (h) { $(h).classList.remove('on'); $(h).setAttribute('aria-hidden', 'true'); }); }
   document.querySelectorAll('[data-cierra]').forEach(function (b) { b.addEventListener('click', cerrarHojas); });
-  ['hojaNotas', 'hojaPres', 'hojaGrab'].forEach(function (h) { $(h).addEventListener('click', function (e) { if (e.target === this) cerrarHojas(); }); });
-  $('tira').addEventListener('click', function (e) { if (e.target.closest('#btnEscuchar')) return; abrir('hojaNotas'); });
+  HOJAS.forEach(function (h) { $(h).addEventListener('click', function (e) { if (e.target === this) cerrarHojas(); }); });
   $('btnPres').addEventListener('click', function () { abrir('hojaPres'); });
+  $('btnPersonas').addEventListener('click', function () { abrir('hojaGente'); });
+  $('cPersonas').addEventListener('click', function () { abrir('hojaGente'); });
   function compartirEnlace(url, b, txt) {
     var listo = function () { b.textContent = 'Copiado'; setTimeout(function () { b.textContent = txt; }, 1800); };
     if (navigator.share && /iPhone|iPad|Android/.test(navigator.userAgent)) { navigator.share({ title: 'Sala de Alma', url: url }).catch(function () {}); return; }
     if (navigator.clipboard) navigator.clipboard.writeText(url).then(listo, function () { prompt('Copia el enlace', url); }); else prompt('Copia el enlace', url);
   }
   $('btnInvitar').addEventListener('click', function () { compartirEnlace(enlace(), this, 'Compartir enlace'); });
+  $('btnInvitar2').addEventListener('click', function () { compartirEnlace(enlace(), this, 'Compartir enlace'); });
   $('btnCtlCopiar').addEventListener('click', function () { compartirEnlace(enlace('&rol=control'), this, 'Copiar enlace de control'); });
   $('btnQr').addEventListener('click', function () {
     var box = $('qr'); if (box.children.length) { box.innerHTML = ''; return; }
@@ -699,108 +1390,179 @@ input { font: inherit; }
     }).catch(function () { box.textContent = 'No pude dibujar el QR; usa «Copiar enlace de control».'; });
   });
 
+  /* ── «Personas · N»: quién está y quién todavía no entra ── */
+  var SVG = {
+    mic: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+    cam: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="6" width="13" height="12" rx="2"/><path d="M16 10l5-3v10l-5-3z"/></svg>'
+  };
+  var ROL = { escenario: 'Escenario', control: 'Control (iPad)', invitado: 'Invitado' };
+  function esc(t) { return String(t == null ? '' : t).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); }
+  function filaPersona(d, p, dentro) {
+    var c = colorDe(d), L = lazos[d], senal = d === dev ? '' : !dentro ? '' : !(L && L.conn) ? '<span class="senal no">sin señal</span>' : L.calidad === 'debil' ? '<span class="senal debil">débil</span>' : '<span class="senal">buena</span>';
+    var med = p.rol === 'control' ? '' : '<span class="' + (p.mic === false ? 'no' : 'si') + '" title="Micrófono ' + (p.mic === false ? 'apagado' : 'encendido') + '" aria-label="Micrófono ' + (p.mic === false ? 'apagado' : 'encendido') + '">' + (p.mic === false ? SVG_MUDO : SVG.mic) + '</span>' +
+      '<span class="' + (p.cam === false ? 'no' : 'si') + '" title="Cámara ' + (p.cam === false ? 'apagada' : 'encendida') + '" aria-label="Cámara ' + (p.cam === false ? 'apagada' : 'encendida') + '">' + SVG.cam + '</span>';
+    var sub = dentro ? ROL[p.rol] : p.fase === 'entrada' ? 'Tiene el enlace abierto, todavía no entra' : 'Salió de la sala';
+    return '<li style="--c:' + c + '"><span class="punto"></span><span class="quien"><b>' + esc(p.nombre) + (d === dev ? ' · tú' : '') + '</b><small>' + esc(sub) + '</small></span><span class="est">' + (dentro ? med : '') + senal + '</span></li>';
+  }
+  function pintarPersonas() {
+    if (!$('listaGente')) return;
+    var dentro = [], fuera = [];
+    if (mi.fase === 'sala') dentro.push([dev, mi]);
+    Object.keys(gente).forEach(function (d) {
+      var p = gente[d];
+      if (p.fase === 'sala' && enCuenta(d)) dentro.push([d, p]);
+      else if (p.fase === 'entrada' && enLinea[d] !== false) fuera.push([d, p]);
+      else if (p.fase === 'fuera' || (p.fase === 'sala' && !enCuenta(d))) fuera.push([d, Object.assign({}, p, { fase: 'fuera' })]);
+    });
+    var orden = function (a, b) { var ca = a[1].rol === 'control' ? 99 : a[1].color || 0, cb = b[1].rol === 'control' ? 99 : b[1].color || 0; return (ca - cb) || (a[1].desde - b[1].desde); };
+    dentro.sort(orden); fuera.sort(orden);
+    $('listaGente').innerHTML = dentro.map(function (x) { return filaPersona(x[0], x[1], true); }).join('');
+    $('listaFuera').innerHTML = fuera.map(function (x) { return filaPersona(x[0], x[1], false); }).join('');
+    $('genteVacia').classList.toggle('oculto', fuera.length > 0);
+    $('genteTitulo').textContent = 'Personas · ' + dentro.length; $('genteSala').textContent = sala;
+    $('cuentaGente').textContent = dentro.length; $('cCuenta').textContent = dentro.length;
+  }
+  /* La señal de cada lazo: ida y vuelta y paquetes perdidos de la llamada (o el ping del canal si no hay llamada) */
+  function medirSenal() {
+    Object.keys(lazos).forEach(function (d) {
+      var L = lazos[d], pc = L.call && L.call.peerConnection;
+      if (!L.conn) { L.calidad = ''; return; }
+      if (!pc || !pc.getStats) { L.calidad = L.rtt > 600 ? 'debil' : 'buena'; return; }
+      pc.getStats().then(function (r) {
+        var rtt = 0, perd = 0, rec = 0;
+        r.forEach(function (s) {
+          if (s.type === 'candidate-pair' && s.state === 'succeeded' && s.currentRoundTripTime) rtt = Math.max(rtt, s.currentRoundTripTime);
+          if (s.type === 'inbound-rtp') { perd += s.packetsLost || 0; rec += s.packetsReceived || 0; }
+        });
+        var dp = perd - (L.perd || 0), dr = rec - (L.rec || 0); L.perd = perd; L.rec = rec;
+        var perdida = dr + dp > 0 ? dp / (dr + dp) : 0;
+        L.calidad = rtt > 0.35 || perdida > 0.04 || pc.iceConnectionState === 'disconnected' ? 'debil' : 'buena';
+        if ($('hojaGente').classList.contains('on')) pintarPersonas();
+      }).catch(function () {});
+    });
+  }
+  setInterval(function () { if (enSala || rol === 'control') medirSenal(); }, 3000);
+
   /* ── Entrar ── */
   function mostrarSala() {
-    $('entrada').classList.add('oculto'); $('tira').classList.remove('oculto');
-    if (rol === 'control') { $('control').classList.remove('oculto'); } else { $('sala').classList.remove('oculto'); }
-    $('btnPres').classList.toggle('oculto', !soyAnfitrion);
-    $('btnGrabar').classList.toggle('oculto', !soyAnfitrion || !window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream);
-    if (rol === 'control') document.title = 'Control · Sala de Alma';
+    $('entrada').classList.add('oculto');
+    if (rol === 'control') { $('control').classList.remove('oculto'); document.title = 'Control · Sala de Alma'; } else { $('sala').classList.remove('oculto'); }
+    var esEsc = mi.rol === 'escenario';
+    $('btnPres').classList.toggle('oculto', !esEsc);
+    $('btnAlma').classList.toggle('oculto', !esEsc || !hayReconocimiento());
+    $('btnGrabar').classList.toggle('oculto', !esEsc || !window.MediaRecorder || !HTMLCanvasElement.prototype.captureStream);
+    enSala = rol !== 'control';
+    cargarPiezas();
+    islaPintar(); marcarRed(); arrancarBucle();
   }
-  $('btnEntrar').addEventListener('click', function () {
-    nombre = ($('tuNombre').value || '').trim().slice(0, 40) || (soyAnfitrion ? 'Escenario' : 'Invitado'); guardado('sala-nombre', nombre);
+  /* Las piezas de la roca (sa-nav sin montar, la física y la isla de la app): después de entrar, sin frenar la entrada */
+  var piezasPedidas = false;
+  function cargarPiezas() {
+    if (piezasPedidas) return; piezasPedidas = true;
+    var tok = function () {
+      if (window.SANav && SANav.tokens) { try { ponerTokens(SANav.tokens()); } catch (e) {} }
+      if (!T) fetch('../ds/tokens/roca.json', { cache: 'force-cache' }).then(function (r) { return r.json(); }).then(ponerTokens).catch(function () {});
+      Object.keys(vis).forEach(function (d) { var V = vis[d]; if (!V.gel && window.SANav && SANav.gelatina) V.gel = SANav.gelatina(); });
+      ISL.roca = false; islaPintar();
+    };
+    PIEZAS.reduce(function (p, src) { return p.then(function () { return cargarScript(src).catch(function () {}); }); }, Promise.resolve()).then(tok, tok);
+  }
+  function entrarConMedios() {
+    var n = ($('tuNombre').value || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+    if (!n && sala && !soyAnfitrion) { $('entradaError').textContent = 'Escribe tu nombre para que los demás sepan quién eres.'; $('tuNombre').focus(); return; }
+    mi.nombre = n || 'Escenario'; guardado('sala-nombre', mi.nombre);
     $('btnEntrar').disabled = true; $('entradaError').textContent = '';
     try { audioCtx = new (window.AudioContext || window.webkitAudioContext)(); if (audioCtx.resume) audioCtx.resume(); } catch (e) {}
     navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true }, video: { width: { ideal: 960 }, height: { ideal: 960 }, facingMode: 'user' } })
       .catch(function () { return navigator.mediaDevices.getUserMedia({ audio: true, video: false }); })
       .then(function (s) {
-        local = s; camara = s.getVideoTracks()[0] || null;
-        if (!sala) { sala = aleatorio(20); guardado('sala-anf-' + sala, '1'); history.replaceState(null, '', enlace().replace(location.origin, '')); }
-        idAnf = sala + '-host';
-        mostrarSala(); pintarMirilla(); pintar();
-        conectar(soyAnfitrion ? idAnf : sala + '-' + aleatorio(8));
+        local = s; mi.cam = !!s.getVideoTracks().length; vigilarLocal();
+        if (!sala) {
+          sala = codigoNuevo(); guardado('sala-anf-' + sala, '1'); miSala();
+          history.replaceState(null, '', enlace().replace(location.origin, ''));
+        }
+        if (soyAnfitrion) mi.rol = 'escenario';
+        mi.fase = 'sala'; notasCargar(); reuCargar();
+        mostrarSala(); pintar();
+        if (yoPeer) { anunciar(); revisarLazos(); } else arrancarRed();
+        if (mi.rol === 'escenario') prepararAnfitrion();
+        pintarGente();
       })
       .catch(function () { $('btnEntrar').disabled = false; $('entradaError').textContent = 'No pude usar la cámara ni el micrófono. Revisa los permisos del navegador.'; });
-  });
+  }
+  $('btnEntrar').addEventListener('click', entrarConMedios);
   function entrarControl() {
-    rol = 'control'; soyAnfitrion = false; nombre = 'Control';
-    idAnf = sala + '-host';
+    rol = 'control'; soyAnfitrion = false; miSala(); mi.nombre = 'Control'; mi.rol = 'control'; mi.fase = 'sala'; mi.mic = mi.cam = false;
     if (!/rol=control/.test(location.search)) history.replaceState(null, '', enlace('&rol=control').replace(location.origin, ''));
     mostrarSala(); pintar();
-    conectar(sala + '-c' + aleatorio(8));
+    if (yoPeer) { anunciar(); revisarLazos(); } else arrancarRed();
   }
   $('btnControl').addEventListener('click', function () {
     if (sala) { entrarControl(); return; }
     $('pegarCaja').classList.toggle('oculto'); $('pegarEnlace').focus();
   });
   $('btnPegar').addEventListener('click', function () {
-    var v = ($('pegarEnlace').value || '').trim(), m = v.match(/[?&]s=([\w-]{6,40})/) || v.match(/^([\w-]{6,40})$/);
+    var v = ($('pegarEnlace').value || '').trim(), m = v.match(/[?&]s=([a-z0-9-]{6,40})/i) || v.match(/^([a-z0-9-]{6,40})$/i);
     if (!m) { $('entradaError').textContent = 'Pega el enlace completo de la sala.'; return; }
-    sala = m[1]; entrarControl();
+    sala = m[1].toLowerCase(); entrarControl();
   });
-
-  function conectar(miId) {
-    if (rol === 'control') $('cEstado').textContent = 'Conectando…'; else aviso('Conectando…');
-    peer = new Peer(miId, opciones);
-    peer.on('open', function () {
-      contar();
-      if (soyAnfitrion) prepararAnfitrion(); else buscarAnfitrion();
-    });
-    peer.on('call', function (call) {
-      if (rol === 'control' || Object.keys(llamadas).length >= MAX - 1) { call.close(); return; }
-      call.answer(local); llamada(call);
-    });
-    peer.on('connection', function (conn) { if (rol === 'control') { conn.close(); return; } canal(conn); });
-    peer.on('disconnected', function () { try { peer.reconnect(); } catch (e) {} });
-    peer.on('error', function (e) {
-      if (e.type === 'unavailable-id' && soyAnfitrion) { soyAnfitrion = false; $('btnPres').classList.add('oculto'); peer.destroy(); pintarMirilla(); conectar(sala + '-' + aleatorio(8)); return; }   // ya hay un escenario (otro aparato tuyo): entras como invitado
-      if (e.type === 'peer-unavailable' && !soyAnfitrion && !canales[idAnf]) {
-        if (rol === 'control') $('cEstado').textContent = 'Esperando el escenario…'; else aviso('Esperando a que el escenario abra la sala…');
-        setTimeout(buscarAnfitrion, 3000); return;
-      }
-      if (e.type === 'network' || e.type === 'server-error' || e.type === 'socket-error') aviso('Sin conexión con el servidor de la sala. Reintentando…');
-    });
-  }
-  function buscarAnfitrion() {
-    if (canales[idAnf] || !peer || peer.destroyed) return;
-    if (rol === 'control') { canal(peer.connect(idAnf, { reliable: true, metadata: { nombre: 'Control', rol: 'control' } })); return; }
-    delete llamadas[idAnf]; unir(idAnf);
-  }
+  /* Con el enlace abierto y el nombre ya guardado, la persona aparece como «en la entrada» para los que están adentro */
+  if (sala && rol !== 'control' && guardado('sala-nombre')) { mi.nombre = guardado('sala-nombre'); mi.fase = 'entrada'; arrancarRed(); }
 
   /* ── Controles ── */
-  $('btnMic').addEventListener('click', function () { var a = local && local.getAudioTracks()[0]; if (!a) return; a.enabled = !a.enabled; this.setAttribute('aria-pressed', String(!a.enabled)); this.querySelector('span').textContent = a.enabled ? 'Mic' : 'Mudo'; });
-  $('btnCam').addEventListener('click', function () { if (!camara) return; camara.enabled = !camara.enabled; this.setAttribute('aria-pressed', String(!camara.enabled)); });
+  $('btnMic').addEventListener('click', function () { var a = local && local.getAudioTracks()[0]; if (!a) return; a.enabled = !a.enabled; mi.mic = a.enabled; this.setAttribute('aria-pressed', String(!a.enabled)); this.querySelector('.tx').textContent = a.enabled ? 'Mic' : 'Mudo'; anunciar(); pintarGente(); });
+  $('btnCam').addEventListener('click', function () { var v = local && local.getVideoTracks()[0]; if (!v) return; v.enabled = !v.enabled; mi.cam = v.enabled; this.setAttribute('aria-pressed', String(!v.enabled)); anunciar(); pintarGente(); });
+  function salir() {
+    saliendo = true; mi.fase = 'fuera';
+    try { if (faroConn && faroConn.open) faroConn.send({ t: 'yo', p: miPublica() }); } catch (e) {}
+    try { enviar({ t: 'yo', p: miPublica() }); } catch (e) {}
+    try { if (faroPeer) faroPeer.destroy(); } catch (e) {} try { if (yoPeer) yoPeer.destroy(); } catch (e) {}
+    if (local) local.getTracks().forEach(function (t) { t.stop(); });
+  }
   $('btnSalir').addEventListener('click', function () {
-    if (soyAnfitrion && notas.length && !terminado && confirm('¿Terminar y guardar las notas de Alma?')) terminar();
-    try { peer.destroy(); } catch (e) {} if (local) local.getTracks().forEach(function (t) { t.stop(); });
-    location.href = location.pathname + (soyAnfitrion ? '' : '?s=' + sala + (ps ? '&ps=' + encodeURIComponent(ps) : ''));
+    if (soyEscenario() && notas.length && !terminado && confirm('¿Terminar la reunión y guardar las notas de Alma?')) terminar();
+    var ir = function () { salir(); location.href = location.pathname + '?s=' + sala + (ps ? '&ps=' + encodeURIComponent(ps) : '') + (rol === 'control' ? '&rol=control' : ''); };
+    if (Reu.listo && Reu.cola.length) reuEnviar(terminado).then(ir, ir); else ir();
+  });
+  window.addEventListener('pagehide', function () {
+    if (Reu.listo && Reu.cola.length) reuEnviar(false, true);
+    try { if (faroPeer) faroPeer.destroy(); } catch (e) {} try { if (yoPeer) yoPeer.destroy(); } catch (e) {}   // suelta los ids ya: al volver, el mismo
   });
 
-  /* ── Alma toma notas (en el navegador del escenario; las ve todo el mundo arriba) ── */
+  /* ── Alma toma notas (en el navegador del escenario; las ven todos en la isla) ── */
   function almaVivo(on, txt) {
     almaOn = on; almaTxt = txt || '';
-    $('tira').classList.toggle('vivo', on); $('ledAlma').classList.toggle('on', on); $('ledAlma').classList.toggle('late', on);
-    $('almaTitulo').textContent = almaTxt || (on ? 'Alma está tomando notas' : (notas.length ? 'Alma en pausa' : 'Alma está por tomar notas'));
-    $('btnEscuchar').classList.toggle('oculto', !soyAnfitrion || on || terminado || !hayReconocimiento());
-    if (soyAnfitrion) { enviar({ t: 'alma', on: on, txt: almaTxt }); $('btnAlma').textContent = on ? 'Pausar' : 'Escuchar'; }
+    $('ledAlma').classList.toggle('on', on); $('ledAlma').classList.toggle('late', on);
+    $('btnAlma').setAttribute('aria-pressed', String(on));
+    $('btnAlmaHoja').textContent = on ? 'Pausar' : 'Escuchar';
+    if (soyEscenario()) enviar({ t: 'alma', on: on, txt: almaTxt });
+    islaPintar();
   }
+  function notasCargar() { if (mi.rol !== 'escenario' || notas.length) return; (leerJSON('sala-notas-' + sala) || []).forEach(pintarNota); }
   function pintarNota(n) {
     if (!n || !n.texto || notas.some(function (x) { return x.k === n.k; })) return;
+    n = { k: String(n.k).slice(0, 40), ts: String(n.ts || ''), hora: String(n.hora || '').slice(0, 12), texto: String(n.texto).slice(0, 2000), tipo: ['alma', 'pregunta', ''].indexOf(n.tipo) >= 0 ? n.tipo : '', quien: String(n.quien || '').slice(0, 40), color: /^#[0-9a-f]{6}$/i.test(n.color || '') ? n.color : '' };
     notas.push(n);
     var p = document.createElement('p'); p.className = 'nota' + (n.tipo ? ' ' + n.tipo : '');
     var h = document.createElement('span'); h.className = 'hora'; h.textContent = n.hora || '';
-    p.appendChild(h); p.appendChild(document.createTextNode((n.tipo === 'alma' ? 'Alma: ' : '') + String(n.texto).slice(0, 2000)));
+    p.appendChild(h);
+    var quien = n.tipo === 'alma' ? 'Alma' : n.quien;
+    if (quien) { var b = document.createElement('span'); b.className = 'quien'; b.textContent = quien + (n.tipo === 'alma' ? ':' : ' dijo:'); if (n.color && n.tipo !== 'alma') b.style.color = n.color; p.appendChild(b); }
+    p.appendChild(document.createTextNode(n.texto));
     $('listaNotas').insertBefore(p, $('interino'));
-    $('ultima').textContent = (n.tipo === 'alma' ? 'Alma: ' : '') + n.texto;
-    $('cuentaNotas').textContent = notas.length;
     var d = $('hojaNotas').querySelector('.dentro'); d.scrollTop = d.scrollHeight;
-    if (!almaOn && !almaTxt) $('almaTitulo').textContent = 'Alma en pausa';
+    islaNota(n);
   }
-  function nota(texto, tipo) { var n = { k: Date.now() + '-' + Math.random().toString(36).slice(2, 6), hora: hora(), texto: texto, tipo: tipo || '' }; pintarNota(n); if (soyAnfitrion) enviar({ t: 'nota', n: n }); }
+  function nota(texto, tipo) {
+    var q0 = !tipo && habla ? habla : null;
+    var n = { k: Date.now().toString(36) + '-' + aleatorio(4), ts: new Date().toISOString(), hora: hora12(), texto: texto, tipo: tipo || '', quien: q0 ? nombreDe(q0) : '', color: q0 ? colorDe(q0) : '' };
+    pintarNota(n);
+    if (soyEscenario()) { enviar({ t: 'nota', n: n }); guardarJSON('sala-notas-' + sala, notas.slice(-400)); reuEvento({ tipo: n.tipo || 'nota', k: n.k, ts: n.ts, quien: n.tipo === 'alma' ? 'Alma' : n.quien, color: n.color, texto: n.texto }); }
+  }
 
-  function hub(action, cuerpo) {
-    var s = sesion(); if (!s) return Promise.resolve({ ok: false, error: 'sin_sesion' });
-    return fetch(HUB, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, cache: 'no-store',
+  function hub(action, cuerpo, keep) {
+    var s = sesion(); if (!s && !(cuerpo && cuerpo.llave)) return Promise.resolve({ ok: false, error: 'sin_sesion' });
+    return fetch(HUB, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, cache: 'no-store', keepalive: !!keep,
       body: JSON.stringify(Object.assign({ hub: 1, action: action, token: HUB_TOKEN, session: s }, cuerpo)) })
       .then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: 'red' }; });
   }
@@ -810,7 +1572,7 @@ input { font: inherit; }
     if (typeof a === 'string') return a;
     return String(a.texto || a.text || a.mensaje || '');
   }
-  var rec = null, escuchando = false, hablando = false, terminado = false;
+  var rec = null, escuchando = false, hablando = false, terminado = false, recReinicio = 0;
   function hayReconocimiento() { return !!(window.SpeechRecognition || window.webkitSpeechRecognition); }
   function decir(t) {
     if (!window.speechSynthesis || !t) return;
@@ -835,12 +1597,12 @@ input { font: inherit; }
   }
   function escuchar(on) {
     var SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { $('almaEstado').textContent = 'Este navegador no deja que Alma escuche (usa Safari o Chrome).'; $('btnAlma').classList.add('oculto'); almaVivo(false, 'Alma no puede escuchar en este navegador'); return; }
+    if (!SR) { $('almaEstado').textContent = 'Este navegador no deja que Alma escuche (usa Safari o Chrome).'; $('btnAlmaHoja').classList.add('oculto'); almaVivo(false, 'Alma no puede escuchar en este navegador'); return; }
     escuchando = on;
     if (!on) { if (rec) try { rec.stop(); } catch (e) {} almaVivo(false, ''); return; }
     if (!rec) {
       rec = new SR(); rec.lang = 'es-ES'; rec.continuous = true; rec.interimResults = true;
-      rec.onstart = function () { almaVivo(true, ''); };
+      rec.onstart = function () { recReinicio = 0; almaVivo(true, ''); };
       rec.onresult = function (ev) {
         var interino = '';
         for (var i = ev.resultIndex; i < ev.results.length; i++) {
@@ -850,14 +1612,16 @@ input { font: inherit; }
         $('interino').textContent = interino;
       };
       rec.onerror = function (e) { if (e.error === 'not-allowed' || e.error === 'service-not-allowed') { escuchando = false; almaVivo(false, 'Alma no tiene permiso para escuchar'); } };
-      rec.onend = function () { if (escuchando) setTimeout(function () { try { rec.start(); } catch (e) {} }, 300); else almaVivo(false, ''); };
+      /* Al terminar, vuelve a escuchar con espera creciente: en iOS cada reinicio del dictado mueve el audio y puede parar la
+         cámara un momento; menos reinicios = menos cortes (y si la para, vigilarLocal la vuelve a pedir) */
+      rec.onend = function () { if (escuchando) setTimeout(function () { try { rec.start(); } catch (e) {} }, Math.min(4000, 300 * Math.pow(2, recReinicio++))); else almaVivo(false, ''); };
     }
     try { rec.start(); } catch (e) {}
   }
+  $('btnAlmaHoja').addEventListener('click', function () { escuchar(!escuchando); });
   $('btnAlma').addEventListener('click', function () { escuchar(!escuchando); });
-  $('btnEscuchar').addEventListener('click', function (e) { e.stopPropagation(); escuchar(true); });
 
-  function transcripcion() { return notas.map(function (n) { return '[' + n.hora + '] ' + (n.tipo === 'alma' ? 'Alma: ' : '') + n.texto; }).join('\n'); }
+  function transcripcion() { return notas.map(function (n) { return '[' + n.hora + '] ' + (n.tipo === 'alma' ? 'Alma: ' : n.quien ? n.quien + ': ' : '') + n.texto; }).join('\n'); }
   function descargar(txt) {
     var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([txt], { type: 'text/plain;charset=utf-8' }));
     a.download = 'sala-de-alma-' + new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.txt'; document.body.appendChild(a); a.click(); a.remove();
@@ -866,9 +1630,10 @@ input { font: inherit; }
     terminado = true; escuchar(false);
     var txt = transcripcion(); if (!txt) { nota('No hay notas que guardar.', 'alma'); return; }
     descargar(txt);   // la copia queda siempre en este aparato
+    if (Reu.listo) reuEnviar(true);
     if (!sesion()) { nota('Notas descargadas en este aparato (sin sesión del Hub no se mandan a Alma).', 'alma'); return; }
     $('almaEstado').textContent = 'Mandando las notas a Alma…';
-    hub('conferencia', { id: 'sala-' + sala.slice(0, 20) + '-' + Date.now().toString(36), texto: 'Reunión en la Sala de Alma.\n' + txt, que: 'fin', inicio: new Date().toISOString() }).then(function (r) {
+    hub('conferencia', { id: (Reu.id || ('sala-' + sala.replace(/-/g, '').slice(0, 20) + '-' + Date.now().toString(36))).slice(0, 40), texto: 'Reunión en la Sala de Alma.\n' + txt, que: 'fin', inicio: new Date().toISOString() }).then(function (r) {
       $('almaEstado').textContent = r && r.ok ? 'Alma guardó la reunión en Centro de mando.' : 'No pude mandar las notas; quedaron descargadas.';
     });
   }
@@ -876,16 +1641,67 @@ input { font: inherit; }
 
   function prepararAnfitrion() {
     $('notasAnf').classList.remove('oculto');
-    if (!/iPhone|iPad/.test(navigator.userAgent)) escuchar(true);   // en iPhone/iPad empieza con «Escuchar» (Safari pide un toque)
+    if (!/iPhone|iPad/.test(navigator.userAgent) && hayReconocimiento()) escuchar(true);   // en iPhone/iPad empieza con «Alma» (Safari pide un toque)
     else almaVivo(false, '');
-    if (!sesion()) $('almaEstado').textContent = 'Sin sesión del Hub: las notas se quedan en este aparato.';
+    $('almaEstado').textContent = sesion() ? 'La reunión se guarda en el Hub mientras dura.' : 'Sin sesión del Hub: las notas y la grabación se quedan en este aparato.';
+    reuAbrir();
   }
 
-  /* ── Grabar (solo el escenario): un lienzo compone la misma escena que ven todos (diapositiva, mirilla, quien habla y
-     la franja de notas) y una mezcla de Web Audio junta el micrófono de aquí con el de cada invitado. MediaRecorder:
-     MP4 en Safari de iOS, WebM en los demás (según isTypeSupported). Al parar se guarda en este aparato (descarga o
-     Compartir de iOS) junto con las notas de Alma en texto. ── */
-  var grabador = null, grabTrozos = [], grabLienzo = null, grabMezcla = null, grabFuentes = {}, grabT = 0, grabDesde = 0, grabArchivos = null;
+  /* ════════════════ LA REUNIÓN GUARDADA EN EL HUB (apps-script/reunion.js) ════════════════
+     Solo el escenario con sesión: reunionAbrir le da un id y una llave de la reunión (solo sirve para esa reunión; queda en
+     este aparato para volver a ella si recarga). Las notas, las diapositivas y quién entra o sale van a una cola (también
+     guardada aquí) que se manda cada ~20 s; si falla, se reintenta con espera creciente. La grabación sube por trozos. */
+  var Reu = { id: '', llave: '', listo: false, cola: [], t: 0, espera: LOTE_MS, enviando: false, nombres: '' };
+  function reuCargar() {
+    var r = leerJSON('sala-reu-' + sala); if (r && r.id) { Reu.id = String(r.id); Reu.llave = String(r.llave || ''); }
+    Reu.cola = (leerJSON('sala-cola-' + sala) || []).slice(-600);
+  }
+  function reuAbrir() {
+    if (mi.rol !== 'escenario' || !sesion() || Reu.listo) return;
+    hub('reunionAbrir', { sala: sala, id: Reu.id, llave: Reu.llave }).then(function (r) {
+      if (r && r.ok && r.id) {
+        Reu.id = r.id; if (r.llave) Reu.llave = r.llave; Reu.listo = true; Reu.espera = LOTE_MS;
+        guardarJSON('sala-reu-' + sala, { id: Reu.id, llave: Reu.llave });
+        $('almaEstado').textContent = 'La reunión se guarda en el Hub mientras dura.';
+        reuProgramar(1500); subirPaso();
+      } else { Reu.espera = Math.min(160000, Reu.espera * 2); clearTimeout(Reu.t); Reu.t = setTimeout(reuAbrir, Reu.espera); }
+    });
+  }
+  function reuEvento(e) {
+    if (mi.rol !== 'escenario') return;
+    e.k = e.k || Date.now().toString(36) + '-' + aleatorio(5); e.ts = e.ts || new Date().toISOString();
+    Reu.cola.push(e); if (Reu.cola.length > 600) Reu.cola.splice(0, Reu.cola.length - 600);
+    guardarJSON('sala-cola-' + sala, Reu.cola);
+  }
+  function nombresSala() {
+    var l = []; if (mi.rol !== 'control' && mi.fase === 'sala') l.push(mi.nombre);
+    Object.keys(gente).forEach(function (d) { var p = gente[d]; if (p.rol !== 'control' && antesEnSala[d] !== undefined && l.indexOf(p.nombre) < 0) l.push(p.nombre); });
+    return l;
+  }
+  function reuProgramar(ms) { clearTimeout(Reu.t); Reu.t = setTimeout(function () { reuEnviar(false); }, ms); }
+  function reuEnviar(fin, keep) {
+    if (!Reu.listo) return Promise.resolve(false);
+    var nombres = nombresSala(), clave = nombres.join('|') + '|' + grabEstado().estado;
+    if (Reu.enviando || (!Reu.cola.length && clave === Reu.nombres && !fin)) { reuProgramar(Reu.espera); return Promise.resolve(false); }
+    var lote = Reu.cola.slice(0, 150); Reu.enviando = true;
+    return hub('reunionGuardar', { id: Reu.id, llave: Reu.llave, eventos: lote, participantes: nombres, grabacion: grabEstado(), fin: !!fin && lote.length === Reu.cola.length }, keep).then(function (r) {
+      Reu.enviando = false;
+      if (r && r.ok) {
+        var ks = {}; lote.forEach(function (e) { ks[e.k] = 1; });
+        Reu.cola = Reu.cola.filter(function (e) { return !ks[e.k]; }); guardarJSON('sala-cola-' + sala, Reu.cola);
+        Reu.nombres = clave; Reu.espera = LOTE_MS; Reu.enviados = (Reu.enviados || 0) + lote.length;
+        reuProgramar(Reu.cola.length ? 800 : LOTE_MS); return true;
+      }
+      Reu.espera = Math.min(160000, Reu.espera * 2); reuProgramar(Reu.espera); return false;
+    });
+  }
+
+  /* ── Grabar (solo el escenario): un lienzo compone la misma escena que ven todos (diapositiva, las personas con su halo y
+     su color, la isla de Alma) y una mezcla de Web Audio junta el micrófono de aquí con el de cada invitado. MediaRecorder:
+     MP4 en Safari de iOS, WebM en los demás. Se corta en partes de 10 min (cada parte, un archivo entero). Con la reunión
+     abierta en el Hub, cada parte sube por trozos de 2 MiB al Drive privado de alma@ mientras se graba; siempre queda
+     además la copia en este aparato. ── */
+  var grabador = null, grabLienzo = null, grabMezcla = null, grabFuentes = {}, grabDesde = 0, grabArchivos = null, grabFlujo = null, grabTipoMime = '', grabSegT = 0, partes = [], parteActual = null, grabParando = false;
   function grabTipo() {
     var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     var mp4 = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4'], webm = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
@@ -897,100 +1713,167 @@ input { font: inherit; }
     if (!grabMezcla || grabFuentes[id] || !s || !s.getAudioTracks().length) return;
     try { grabFuentes[id] = audioCtx.createMediaStreamSource(s); grabFuentes[id].connect(grabMezcla); } catch (e) {}
   }
-  function circuloEn(c, v, x, y, d, anillo, espejo, nombre) {
-    c.save(); c.beginPath(); c.arc(x, y, d / 2 + 5, 0, Math.PI * 2); c.fillStyle = anillo; c.fill();
-    c.beginPath(); c.arc(x, y, d / 2 + 2, 0, Math.PI * 2); c.fillStyle = '#0B0B0A'; c.fill();
-    c.beginPath(); c.arc(x, y, d / 2, 0, Math.PI * 2); c.clip(); c.fillStyle = '#000'; c.fillRect(x - d / 2, y - d / 2, d, d);
-    if (v && v.videoWidth) {
+  function grabEstado() {
+    if (mi.rol !== 'escenario') return { estado: '' };
+    var subidas = partes.filter(function (p) { return p.listo; }).length, bytes = partes.reduce(function (a, p) { return a + p.bytes; }, 0);
+    var estado = grabador ? 'grabando' : !partes.length ? '' : !Reu.listo ? 'en el aparato' : subidas === partes.length ? 'subida' : 'subiendo';
+    return { estado: estado, partes: partes.length, subidas: subidas, bytes: bytes };
+  }
+  /* Una persona en el lienzo: su halo (su color, con la luz y el tamaño de ahora), su anillo y su video */
+  function personaEn(c, V, x, y, d, espejo) {
+    var luz = Number(V.w.o || 0.4), es = Number(V.w.s || 1), r = d / 2, col = V.color || '#F0A64A';
+    if (!$('escena').classList.contains('sola') || !V.mira) {
+      var R = r * 1.64 * es, g = c.createRadialGradient(x, y, r * 0.6, x, y, R);
+      g.addColorStop(0, rgba(col, 0.85 * luz)); g.addColorStop(0.55, rgba(col, 0.32 * luz)); g.addColorStop(1, rgba(col, 0));
+      c.fillStyle = g; c.beginPath(); c.arc(x, y, R, 0, Math.PI * 2); c.fill();
+    }
+    c.save(); c.beginPath(); c.arc(x, y, r + 4.5, 0, Math.PI * 2); c.fillStyle = col; c.fill();
+    c.beginPath(); c.arc(x, y, r + 2, 0, Math.PI * 2); c.fillStyle = '#0B0B0A'; c.fill();
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.clip(); c.fillStyle = '#0B0B0A'; c.fillRect(x - r, y - r, d, d);
+    var v = V.video;
+    if (v && v.videoWidth && V.el.classList.contains('convideo')) {
       var k = Math.max(d / v.videoWidth, d / v.videoHeight), w = v.videoWidth * k, h = v.videoHeight * k;
       if (espejo) { c.translate(x, 0); c.scale(-1, 1); c.translate(-x, 0); }
       c.drawImage(v, x - w / 2, y - h / 2, w, h);
-    }
+    } else { c.fillStyle = col; c.font = Math.round(d * 0.42) + 'px Georgia, serif'; c.textAlign = 'center'; c.fillText(V.ini.textContent, x, y + d * 0.15); c.textAlign = 'left'; }
     c.restore();
-    if (nombre) { c.font = '600 16px ui-monospace, Menlo, monospace'; var tw = c.measureText(nombre).width; c.fillStyle = '#0A0907'; c.fillRect(x - tw / 2 - 7, y + d / 2 - 4, tw + 14, 24); c.fillStyle = '#F0A64A'; c.textAlign = 'center'; c.fillText(nombre, x, y + d / 2 + 13); c.textAlign = 'left'; }
+    var nombre = V.nom.textContent;
+    if (nombre) { c.font = '600 15px ui-monospace, Menlo, monospace'; var tw = c.measureText(nombre).width; c.fillStyle = '#0A0907'; c.fillRect(x - tw / 2 - 7, y + r - 2, tw + 14, 22); c.fillStyle = col; c.textAlign = 'center'; c.fillText(nombre, x, y + r + 14); c.textAlign = 'left'; }
   }
   function dibujarEscena() {
     var c = grabLienzo.getContext('2d'), W = grabLienzo.width, H = grabLienzo.height;
     c.fillStyle = '#0E0E0D'; c.fillRect(0, 0, W, H);
-    var arriba = 74, img = $('diapo');
+    var arriba = 64, img = $('diapo'), sola = !(deck && deck.total) && !canvaUrl;
     if (!canvaUrl && deck && deck.pags[actual] && img.complete && img.naturalWidth) {
       var k = Math.min((W - 40) / img.naturalWidth, (H - arriba - 20) / img.naturalHeight), w = img.naturalWidth * k, h = img.naturalHeight * k;
       c.drawImage(img, (W - w) / 2, arriba + (H - arriba - 10 - h) / 2, w, h);
     } else if (canvaUrl) {
       c.fillStyle = '#5C5955'; c.font = '28px Georgia, serif'; c.textAlign = 'center'; c.fillText('Presentación en Canva', W / 2, H / 2); c.textAlign = 'left';
     }
-    var sola = !(deck && deck.total) && !canvaUrl, vm = $('vMirilla');
-    if (sola && vm.videoWidth) {   // sin presentación, la cámara del escenario llena la escena (como en pantalla)
-      var k2 = Math.max(W / vm.videoWidth, (H - arriba) / vm.videoHeight);
-      c.save(); c.beginPath(); c.rect(0, arriba, W, H - arriba); c.clip(); c.translate(W, 0); c.scale(-1, 1);
+    var esc = escenarioDev(), M = esc && vis[esc];
+    if (sola && M && M.video.videoWidth) {   // sin presentación, la cámara del escenario llena la escena (como en pantalla)
+      var vm = M.video, k2 = Math.max(W / vm.videoWidth, (H - arriba) / vm.videoHeight);
+      c.save(); c.beginPath(); c.rect(0, arriba, W, H - arriba); c.clip(); if (esc === dev) { c.translate(W, 0); c.scale(-1, 1); }
       c.drawImage(vm, (W - vm.videoWidth * k2) / 2, arriba + (H - arriba - vm.videoHeight * k2) / 2, vm.videoWidth * k2, vm.videoHeight * k2); c.restore();
-    } else circuloEn(c, vm, W - 120, H - 120, 180, 'rgba(240,166,74,.8)', true, $('nMirilla').textContent);
-    if (!$('voz').classList.contains('fuera')) circuloEn(c, $('vVoz'), 120, H - 120, 180, 'rgba(183,156,232,.85)', $('voz').classList.contains('yo'), $('nVoz').textContent);
-    // la franja de Alma
-    c.fillStyle = '#1A1A19'; c.fillRect(0, 0, W, arriba - 10);
-    c.fillStyle = almaOn ? '#FF4D3D' : '#2A2826'; c.beginPath(); c.arc(26, 24, 6, 0, Math.PI * 2); c.fill();
-    c.fillStyle = '#EDE8E1'; c.font = '22px Georgia, serif'; c.fillText($('almaTitulo').textContent, 42, 31);
-    c.fillStyle = '#8E8983'; c.font = '16px -apple-system, system-ui, sans-serif';
-    var u = $('ultima').textContent; if (u.length > 120) u = u.slice(0, 117) + '…'; c.fillText(u, 42, 54);
+      c.strokeStyle = rgba(M.color || '#F0A64A', 0.5 + 0.5 * Number(M.w.o || 0.4)); c.lineWidth = 4; c.strokeRect(2, arriba + 2, W - 4, H - arriba - 4);
+    } else if (M) personaEn(c, M, W - 130, H - 130, M.el.classList.contains('habla') ? 196 : 180, esc === dev);
+    var x = 90;
+    Object.keys(vis).forEach(function (d) {
+      if (d === esc || vis[d].sale) return; var V = vis[d], dd = V.el.classList.contains('habla') ? 132 : 104;
+      personaEn(c, V, x + dd / 2 - 52, H - 40 - dd / 2, dd, d === dev); x += dd + 34;
+    });
+    /* la isla de Alma, arriba al centro (como en pantalla) */
+    var lleno = ISL.modo === 'acompana', txt = lleno ? ((ISL.quien ? ISL.quien + ': ' : '') + ISL.texto) : '';
+    c.font = '600 17px -apple-system, system-ui, sans-serif'; if (txt.length > 70) txt = txt.slice(0, 67) + '…';
+    var iw = lleno ? Math.min(W - 80, c.measureText(txt).width + 88) : 150, ix = (W - iw) / 2, iy = 12, ih = 40;
+    c.fillStyle = '#000'; c.beginPath(); if (c.roundRect) c.roundRect(ix, iy, iw, ih, ih / 2); else c.rect(ix, iy, iw, ih); c.fill();
+    c.fillStyle = '#E3DFDA'; c.beginPath(); c.arc(ix + 26, iy + ih / 2, 12, 0, Math.PI * 2); c.fill();
+    if (lleno) { c.fillStyle = '#fff'; c.fillText(txt, ix + 48, iy + 26); }
+    else { c.fillStyle = almaOn ? '#E9826A' : '#3A3735'; c.beginPath(); c.arc(ix + iw - 22, iy + ih / 2, 5, 0, Math.PI * 2); c.fill(); }
     var seg = Math.floor((Date.now() - grabDesde) / 1000), tt = 'GRABANDO ' + ('0' + Math.floor(seg / 60)).slice(-2) + ':' + ('0' + seg % 60).slice(-2);
     c.font = '700 15px ui-monospace, Menlo, monospace'; var tw = c.measureText(tt).width;
     c.fillStyle = '#8E2C25'; c.fillRect(W - tw - 36, 18, tw + 24, 28); c.fillStyle = '#fff'; c.fillText(tt, W - tw - 24, 37);
-    if (deck && deck.total && !canvaUrl) { c.fillStyle = '#F0A64A'; c.fillText((actual + 1) + ' / ' + deck.total, W - tw - 110, 37); }
+    if (deck && deck.total && !canvaUrl) { c.fillStyle = '#F0A64A'; c.fillText((actual + 1) + ' / ' + deck.total, 24, 37); }
+  }
+  function nuevaParte() {
+    var tipo = grabTipoMime;
+    var r = new MediaRecorder(grabFlujo, tipo ? { mimeType: tipo, videoBitsPerSecond: 2500000 } : undefined);
+    var parte = { n: partes.length, trozos: [], bytes: 0, desde: 0, cerrado: false, listo: false, url: '', tipo: (r.mimeType || tipo || 'video/webm').split(';')[0], rec: r };
+    partes.push(parte); parteActual = parte;
+    r.ondataavailable = function (e) { if (e.data && e.data.size) { parte.trozos.push(e.data); parte.bytes += e.data.size; subirPaso(); } };
+    r.onstop = function () {
+      parte.cerrado = true; parte.rec = null; subirPaso();
+      if (grabParando) terminarGrabacion(); else if (grabador) { grabador = nuevaParte(); }
+    };
+    r.start(1000);
+    clearTimeout(grabSegT); grabSegT = setTimeout(function () { if (grabador === r && !grabParando) try { r.stop(); } catch (e) {} }, SEGMENTO_MS);
+    return r;
   }
   function grabar() {
-    if (grabador) { try { grabador.stop(); } catch (e) {} return; }
-    var tipo = grabTipo();
+    if (grabador) { grabParando = true; clearTimeout(grabSegT); try { grabador.stop(); } catch (e) {} return; }
+    grabTipoMime = grabTipo(); grabParando = false; partes = [];
     try {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.resume) audioCtx.resume();
       grabLienzo = document.createElement('canvas'); grabLienzo.width = 1280; grabLienzo.height = 720;
       grabDesde = Date.now(); dibujarEscena();
       grabMezcla = audioCtx.createMediaStreamDestination(); grabFuentes = {};
-      mezclar('yo', local); Object.keys(flujos).forEach(function (id) { mezclar(id, flujos[id]); });
-      var flujo = grabLienzo.captureStream(30);
-      grabMezcla.stream.getAudioTracks().forEach(function (t) { flujo.addTrack(t); });
-      grabador = new MediaRecorder(flujo, tipo ? { mimeType: tipo, videoBitsPerSecond: 2500000 } : undefined);
+      mezclar('yo', local); Object.keys(lazos).forEach(function (d) { if (lazos[d].flujo) mezclar(d, lazos[d].flujo); });
+      grabFlujo = grabLienzo.captureStream(30);
+      grabMezcla.stream.getAudioTracks().forEach(function (t) { grabFlujo.addTrack(t); });
+      grabador = nuevaParte();
     } catch (e) { grabador = null; aviso('Este navegador no puede grabar la sala.', 4000); return; }
-    grabTrozos = [];
-    grabador.ondataavailable = function (e) { if (e.data && e.data.size) grabTrozos.push(e.data); };
-    grabador.onstop = function () {
-      clearInterval(grabT);
-      var t = (grabador.mimeType || tipo || 'video/webm').split(';')[0], ext = /mp4/.test(t) ? '.mp4' : '.webm';
-      var seg = Math.round((Date.now() - grabDesde) / 1000), base = 'sala-de-alma-' + new Date(grabDesde).toISOString().slice(0, 16).replace(/[:T]/g, '-');
-      Object.keys(grabFuentes).forEach(function (id) { try { grabFuentes[id].disconnect(); } catch (e) {} });
-      grabador = null; grabMezcla = null; grabFuentes = {};
-      grabArchivos = { video: new Blob(grabTrozos, { type: t }), nombre: base + ext, notas: base + '-notas.txt', seg: seg };
-      grabTrozos = [];
-      $('btnGrabar').setAttribute('aria-pressed', 'false'); $('btnGrabar').querySelector('span:last-child').textContent = 'Grabar';
-      $('grabando').classList.add('oculto'); enviar({ t: 'grabando', on: false });
-      $('grabInfo').textContent = 'Duró ' + Math.floor(seg / 60) + ' min ' + (seg % 60) + ' s (' + (grabArchivos.video.size / 1048576).toFixed(1) + ' MB). Se guarda en este aparato, con las notas de Alma en texto al lado.';
-      abrir('hojaGrab');
-    };
-    grabador.start(1000);
-    grabT = setInterval(dibujarEscena, 1000 / 30);
-    $('btnGrabar').setAttribute('aria-pressed', 'true'); $('btnGrabar').querySelector('span:last-child').textContent = 'Parar';
+    $('btnGrabar').setAttribute('aria-pressed', 'true'); $('btnGrabar').querySelector('.tx').textContent = 'Parar';
     $('grabando').classList.remove('oculto'); enviar({ t: 'grabando', on: true });
+    reuEvento({ tipo: 'grabacion', texto: 'empieza' });
   }
-  function guardarArchivo(blob, nombre) {
-    var f = null; try { f = new File([blob], nombre, { type: blob.type }); } catch (e) {}
-    if (f && navigator.canShare && navigator.share && /iPhone|iPad|iPod/.test(navigator.userAgent) && navigator.canShare({ files: [f] })) {
-      navigator.share({ files: [f], title: 'Sala de Alma' }).catch(function () {}); return;
+  function terminarGrabacion() {
+    var seg = Math.round((Date.now() - grabDesde) / 1000), base = 'sala-de-alma-' + new Date(grabDesde).toISOString().slice(0, 16).replace(/[:T]/g, '-');
+    Object.keys(grabFuentes).forEach(function (id) { try { grabFuentes[id].disconnect(); } catch (e) {} });
+    grabador = null; grabMezcla = null; grabFuentes = {}; grabParando = false;
+    var ext = /mp4/.test(partes[0] ? partes[0].tipo : '') ? '.mp4' : '.webm';
+    grabArchivos = { videos: partes.map(function (p, i) { return { blob: new Blob(p.trozos, { type: p.tipo }), nombre: base + (partes.length > 1 ? '-parte-' + (i + 1) : '') + ext }; }), notas: base + '-notas.txt', seg: seg };
+    $('btnGrabar').setAttribute('aria-pressed', 'false'); $('btnGrabar').querySelector('.tx').textContent = 'Grabar';
+    $('grabando').classList.add('oculto'); enviar({ t: 'grabando', on: false });
+    var mb = grabArchivos.videos.reduce(function (a, v) { return a + v.blob.size; }, 0) / 1048576;
+    $('grabInfo').textContent = 'Duró ' + Math.floor(seg / 60) + ' min ' + (seg % 60) + ' s (' + mb.toFixed(1) + ' MB' + (partes.length > 1 ? ', ' + partes.length + ' partes' : '') + '). ' +
+      (Reu.listo ? 'Se está subiendo al Drive privado de Alma; también puedes guardarla aquí.' : 'Se guarda en este aparato, con las notas de Alma en texto al lado.');
+    reuEvento({ tipo: 'grabacion', texto: 'termina', n: Math.round(seg) });
+    abrir('hojaGrab'); reuProgramar(1000);
+  }
+  /* La subida: la parte más vieja sin terminar de subir, de a 2 MiB (la última, lo que quede) */
+  var subiendo = false, subidaEspera = 2000;
+  function blobBase64(b) { return new Promise(function (ok, mal) { var r = new FileReader(); r.onload = function () { ok(String(r.result).replace(/^data:[^,]*,/, '')); }; r.onerror = mal; r.readAsDataURL(b); }); }
+  function subirPaso() {
+    if (subiendo || !Reu.listo) return;
+    partes.forEach(function (x) { if (x.cerrado && !x.bytes) x.listo = true; });   // una parte vacía no se sube
+    var p = partes.filter(function (x) { return !x.listo; })[0]; if (!p) return;
+    var pend = p.bytes - p.desde; if (!(pend >= SUBIDA || (p.cerrado && pend > 0))) return;
+    var len = Math.min(SUBIDA, pend), fin = p.cerrado && p.desde + len === p.bytes;
+    subiendo = true;
+    blobBase64(new Blob(p.trozos).slice(p.desde, p.desde + len)).then(function (data) {
+      return hub('reunionGrabar', { id: Reu.id, llave: Reu.llave, parte: p.n, desde: p.desde, total: fin ? p.bytes : 0, fin: fin, mime: p.tipo, data: data });
+    }).then(function (r) {
+      subiendo = false;
+      if (r && r.ok) { p.desde += len; subidaEspera = 2000; if (r.listo) { p.listo = true; p.url = String(r.url || ''); reuProgramar(500); if ($('hojaGrab').classList.contains('on') && partes.every(function (x) { return x.listo; })) $('grabInfo').textContent = 'Guardada en el Drive privado de Alma (' + partes.length + (partes.length === 1 ? ' parte' : ' partes') + '). También puedes guardarla aquí.'; } setTimeout(subirPaso, 50); return; }
+      if (r && r.recibido != null && isFinite(Number(r.recibido))) { p.desde = Math.max(0, Math.min(p.bytes, Number(r.recibido))); setTimeout(subirPaso, 200); return; }
+      if (r && r.reiniciar) { p.desde = 0; setTimeout(subirPaso, 500); return; }
+      subidaEspera = Math.min(60000, subidaEspera * 2); setTimeout(subirPaso, subidaEspera);
+    }, function () { subiendo = false; subidaEspera = Math.min(60000, subidaEspera * 2); setTimeout(subirPaso, subidaEspera); });
+  }
+  function guardarArchivos(lista) {
+    var fs = []; try { fs = lista.map(function (x) { return new File([x.blob], x.nombre, { type: x.blob.type }); }); } catch (e) { fs = []; }
+    if (fs.length && navigator.canShare && navigator.share && /iPhone|iPad|iPod/.test(navigator.userAgent) && navigator.canShare({ files: fs })) {
+      navigator.share({ files: fs, title: 'Sala de Alma' }).catch(function () {}); return;
     }
-    var a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nombre; document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+    lista.forEach(function (x) {
+      var a = document.createElement('a'); a.href = URL.createObjectURL(x.blob); a.download = x.nombre; document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 60000);
+    });
   }
   $('btnGrabar').addEventListener('click', grabar);
-  $('btnGuardarVideo').addEventListener('click', function () { if (grabArchivos) guardarArchivo(grabArchivos.video, grabArchivos.nombre); });
+  $('btnGuardarVideo').addEventListener('click', function () { if (grabArchivos) guardarArchivos(grabArchivos.videos); });
   $('btnGuardarNotas').addEventListener('click', function () {
     if (!grabArchivos) return;
-    guardarArchivo(new Blob(['Sala de Alma · notas de la reunión\n\n' + (transcripcion() || '(sin notas)') + '\n'], { type: 'text/plain;charset=utf-8' }), grabArchivos.notas);
+    guardarArchivos([{ blob: new Blob(['Sala de Alma · notas de la reunión\n\n' + (transcripcion() || '(sin notas)') + '\n'], { type: 'text/plain;charset=utf-8' }), nombre: grabArchivos.notas }]);
   });
 
+  /* Para probar (Playwright y los bots): el estado, notas y voz simulada */
   window.SalaDeAlma = {
-    estado: function () { return { id: peer && peer.id, rol: rol || (soyAnfitrion ? 'escenario' : 'invitado'), anfitrion: soyAnfitrion, canales: Object.keys(canales), flujos: Object.keys(flujos), diapo: actual, total: deck ? deck.total : 0, listas: contarListas(), habla: habla, notas: notas.length, canva: canvaUrl }; },
+    estado: function () {
+      return { sala: sala, dev: dev, id: mi.id, rol: mi.rol, escenario: escenarioDev(), faro: faroPeer ? 'yo:' + faroK : faroConn && faroConn.open ? 'f' + faroK : '', fase: mi.fase, color: mi.color,
+        lazos: Object.keys(lazos).filter(function (d) { return lazos[d].conn; }), flujos: Object.keys(lazos).filter(function (d) { return lazos[d].flujo; }),
+        gente: Object.keys(gente).map(function (d) { var p = gente[d]; return { dev: d, nombre: p.nombre, rol: p.rol, fase: p.fase, color: p.color, en: enLinea[d] }; }),
+        visibles: Object.keys(vis).filter(function (d) { return !vis[d].sale; }), diapo: actual, total: deck ? deck.total : 0, listas: contarListas(), habla: habla, notas: notas.length, canva: canvaUrl,
+        reunion: { id: Reu.id, listo: Reu.listo, cola: Reu.cola.length, enviados: Reu.enviados || 0 }, red: !$('red').classList.contains('oculto') ? $('redTxt').textContent : '' };
+    },
+    videos: function () { return Object.keys(vis).map(function (d) { var v = vis[d].video; return { dev: d, w: v.videoWidth, t: v.currentTime, paused: v.paused, mira: vis[d].mira }; }); },
     nota: nota,
-    simularVoz: function (id, ms) { forzado[id] = Date.now() + (ms || 1500); },   // para probar sin micrófono de verdad
-    grabacion: function () { return grabador ? { grabando: true, tipo: grabador.mimeType } : grabArchivos ? { grabando: false, bytes: grabArchivos.video.size, seg: grabArchivos.seg, tipo: grabArchivos.video.type } : null; }
+    simularVoz: function (d, ms, f) { forzado[d === 'yo' ? dev : d] = { hasta: Date.now() + (ms || 1500), f: typeof f === 'function' ? f : function () { return 0.08; } }; },
+    halos: function () { return Object.keys(vis).map(function (d) { var V = vis[d]; return { dev: d, color: V.color, luz: Number(V.w.o || 0), escala: Number(V.w.s || 1), calor: Number(V.w.c || 0), cuerpo: V.w.b || '', animo: +V.a.animo.toFixed(3), ritmo: +V.a.ritmo.toFixed(2), habla: d === habla }; }); },
+    fps: function () { return { ahora: +fps.ultimo.toFixed(1), min: fps.min === 999 ? 0 : +fps.min.toFixed(1), ms_por_cuadro: +(fps.costo || 0).toFixed(2), ms_pico: +(fps.pico || 0).toFixed(2) }; },
+    grabacion: function () { return grabador ? { grabando: true, tipo: grabTipoMime, partes: partes.length } : grabArchivos ? { grabando: false, bytes: grabArchivos.videos.reduce(function (a, v) { return a + v.blob.size; }, 0), seg: grabArchivos.seg, partes: partes.map(function (p) { return { bytes: p.bytes, subido: p.desde, listo: p.listo, url: p.url }; }) } : null; },
+    isla: function () { var e = $('isla'); return { modo: ISL.modo, app: ISL.app, visible: !e.classList.contains('oculto'), w: e.offsetWidth, h: e.offsetHeight, x: e.offsetLeft, y: e.offsetTop }; }
   };
 })();
 </script>

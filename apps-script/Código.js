@@ -3766,6 +3766,11 @@ function hubApi_(body) {
       case 'pendientesClaude': { const admPC = paraClaudePrincipalSes_(ses); return json_(admPC ? pcDesarrollo_(ses, admPC) : { ok: false, error: 'Solo el administrador principal.' }); }   // app de Alma: botón «Pendientes» (lo de Desarrollo, compartido: pendcache.js)
       case 'pendienteHecho': return json_(paraClaudeHecho_(ses, body.id));
       case 'conferencia': return json_(conferencia_(ses, body));
+      /* La reunión de la Sala de Alma: solo el escenario del principal la abre; lo demás va con la llave de esa reunión.
+         Decisión 060 (docs/decisiones/060-sala-enlace-reunion-isla.md) */
+      case 'reunionAbrir': return json_(reunionAbrirApi_(ses, body));                     // Sala de Alma: { sala, id? } → { id, llave } de la reunión; solo el principal con sesión (reunion.js · sala/index.html)
+      case 'reunionGuardar': return json_(reunionGuardarApi_(ses, body));                 // { id, llave, eventos, participantes, grabacion, fin } → notas, diapositivas y quién estuvo, en lotes
+      case 'reunionGrabar': return json_(reunionGrabarApi_(ses, body));                   // { id, llave, parte, desde, total, fin, mime, data } → la grabación por trozos al Drive privado
       case 'creador': return json_(creadorApi_(ses, body));                                   // Modo creador de la Cámara (alma/creador.html): escenas guardadas; solo el principal (creador.js)
       case 'creadorDescribir': return json_(creadorDescribirApi_(ses, body));               // { id?, texto, escena?, material?, foco?, corregir? } → paneles de Claude (o solo lo que cambia)
       case 'creadorGuardar': return json_(creadorGuardarApi_(ses, body));                   // { escena } → Drive privado de alma@
@@ -6408,6 +6413,7 @@ function dsBotApi_(body) {
       case 'claudio_api': return json_(claudioApiEstado_());
       case 'claudio_modo': return json_(claudioModoFijar_(body.modo));   // { modo: claude_code|hibrido|tokens|fabrica } (claudioapi.js)   // Claudio por API: lo usado del mes y el tope (claudioapi.js)
       case 'ver_video': case 'ver_video_estado': case 'ver_videos': case 'carpeta_nuevo': case 'drive_archivo': return json_(vvRobot_(body));   // Ver video (vervideo.js)
+      case 'reunion_lista': case 'reunion_ver': return json_(reunionRobot_(body));   // Sala de Alma: { dias?, limite? } o { id } → reuniones con notas, personas, diapositivas y enlace de la grabación (reunion.js)
       case 'creator_leer': case 'creator_prueba': case 'creator_abrir': case 'creator_deshacer': return json_(creatorRobot_(body));   // Modo Creator (creator.js)
       case 'para_alma_estado': return json_(paraAlmaDiag_());   // instrucciones «para-alma»: estado del aviso y código de GitHub, sin textos (paraalma.js)
       case 'para_claude_marcar': return json_(paraClaudeMarcar_(body.id, body.estado, body.nota));

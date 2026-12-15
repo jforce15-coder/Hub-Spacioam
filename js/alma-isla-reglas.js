@@ -56,6 +56,20 @@
     }
     return null;
   };
+  /* La isla de una página sin isla de verdad (Decisión 060, docs/decisiones/060-sala-enlace-reunion-isla.md; Juan,
+     15-dic-2026, de la Sala de Alma: «Alma no aparecía en el Island Bar… dijimos que iba en el Island Bar hasta arriba;
+     también debería aparecer así en el iPad»). En Safari (iPhone o iPad) la isla de la cámara queda fuera de la página:
+     la página pinta su propia isla negra arriba al centro, debajo de la barra de estado (arriba = la zona segura que sí le
+     toca), con el alto de la isla de verdad en el teléfono y el de la isla del iPad en pantallas anchas. No tiene cámara en
+     medio: la roca va a la izquierda y la línea a su derecha (forma con alma); sin alma, un aviso es la forma de siempre.
+     Decisión 060 (docs/decisiones/060-sala-enlace-reunion-isla.md) */
+  R.VIRTUAL = { y: 6, iphone: { w: R.ISLA.w, h: R.ISLA.h }, ipad: { w: 64, h: 26 } };
+  R.virtual = function (o) {
+    o = o || {};
+    var w = num(o.ancho), a = Math.max(0, num(o.arriba)); if (!(w > 0)) return null;
+    var tipo = w >= 600 ? "ipad" : "iphone", V = R.VIRTUAL[tipo];
+    return { tipo: tipo, virtual: true, ancho: w, arriba: a, isla: { x: (w - V.w) / 2, y: a + R.VIRTUAL.y, w: V.w, h: V.h } };
+  };
 
   /* Una imagen o un archivo que el aviso puede mostrar; cualquier otra cosa no cuenta (y no hace alto el aviso). */
   R.adjuntoDe = function (x) {
@@ -93,6 +107,13 @@
   /* La forma de Alma en la isla: siempre de una línea (I.h); escucha, del tamaño de la isla; acompaña, un poco más ancha. */
   function formaAlma(t, ap, m) {
     var I = ap.isla, A = R.ALMA, w, lado;
+    if (ap.virtual) {
+      /* sin cámara en medio: la roca a la izquierda y lo de Alma a su derecha; escucha, del tamaño de la isla; acompaña,
+         crece poco (iPhone: lo que crecería la isla de verdad; iPad: lo mismo que su isla propia) */
+      var d = A.roca[ap.tipo], dentro = A.aire + d + 6, tope = ap.tipo === "iphone" ? Math.min(ap.ancho - 2 * R.MARGEN, I.w + 2 * A.lado.acompana) : Math.min(ap.ancho - 2 * R.MARGEN, A.ipad.acompana);
+      w = t === "escucha" ? Math.max(I.w, dentro + A.pulso + A.aire) : Math.max(I.w, Math.min(tope, dentro + texto(m.linea) + A.aire));
+      return { x: (ap.ancho - w) / 2, y: I.y, w: w, h: I.h, r: I.h / 2, adjunto: null, alma: t };
+    }
     if (ap.tipo === "iphone") {
       var tope = (ap.ancho - 2 * R.MARGEN - I.w) / 2;
       lado = t === "escucha" ? A.lado.escucha : Math.max(A.lado.escucha, Math.min(A.lado.acompana, texto(m.der) + R.PEGADO + A.aire));
@@ -110,12 +131,12 @@
   R.rocaEn = function (fo, ap) {
     if (!fo || !ap) return null;
     var I = ap.isla, d = R.ALMA.roca[ap.tipo];
-    var cx = ap.tipo === "iphone" ? I.x - R.PEGADO - d / 2 : fo.x + R.ALMA.aire + d / 2;
+    var cx = ap.tipo === "iphone" && !ap.virtual ? I.x - R.PEGADO - d / 2 : fo.x + R.ALMA.aire + d / 2;
     return { x: cx, y: I.y + I.h / 2, d: d };
   };
   /* ¿La hora de iOS se esconde con este aviso? En el iPhone sí, salvo con Alma escuchando: es del tamaño de la isla y no
      llega a la hora (nunca en el iPad: ahí la isla cabe en la franja). */
-  R.escondeHora = function (a, ap) { return !!ap && ap.tipo === "iphone" && R.tamanoDe(a) !== "escucha"; };
+  R.escondeHora = function (a, ap) { return !!ap && !ap.virtual && ap.tipo === "iphone" && R.tamanoDe(a) !== "escucha"; };
 
   /* Dónde se sientan los 4 (el centro de cada chispa): iPhone, en la oreja (entre la hora de iOS y la isla); iPad, dos a
      cada lado de su isla. Dentro de la isla (apagados o durante un aviso): su centro. */

@@ -64,4 +64,7 @@ ok(m.reentregas === 1 && m.cancelados === 1 && m.tarde === 1, '8 · reentregas, 
 ok(m.espera_entrega_s.mediana === 3 && m.pasos === 2 && m.resultados === 1, '8 · la espera se mide por id (3 s)');
 m = ctx.rnvAnalizar_([G(0, 'paso', 'tocar #4', 'en cola', 'c'), G(1, 'entregado', 'tocar #4', '', 'c'), G(3, 'resultado', 'tocar #4', 'error:', 'c')]);
 ok(m.sin_motivo === 1 && m.errores_top[0].que === 'tocar · sin motivo de la app', '8 · «error:» vacío cuenta como sin motivo');
+/* 9 · Reencolado (15-dic-2026): el tiempo con el aparato dormido no es un freno; la entrega se cuenta desde el reencolo */
+m = ctx.rnvAnalizar_([G(0, 'paso', 'leer', 'en cola', 'd'), G(378, 'reencolado', 'leer', 'iPhone volvió a latir', 'd'), G(378, 'entregado', 'leer', '', 'd'), G(386, 'resultado', 'leer', 'ok', 'd')]);
+ok(m.reencolados === 1 && !m.frenos.some(f => f.que === 'tardó en entregarse') && m.espera_entrega_s.p90 === 0, '9 · el reencolado no deja freno de entrega');
 process.exit(fallo);

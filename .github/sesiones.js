@@ -547,5 +547,41 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   ok(c.SES_CAB_[c.SES_CAB_.length - 1] === 'id', 'la columna id va al final de la bitácora (las filas viejas siguen leyéndose)');
 }
 
+/* 15. Reencolo (Mejora de navegación, 15-dic-2026): inactivo a los 45 s; un «abrir» sin recoger pasa al otro aparato a los
+   120 s con el mismo id (no corre dos veces); lo demás sigue con la devuelta; la app al fondo devuelve no_disponible sin
+   error; el paso que vuelve a su aparato dormido sale con reencolado. */
+{
+  const c = caja(), t = 1797500000000;
+  const paso = (acc, d) => c.sesValidarPaso_('navegador', acc, d || {}).paso;
+  ok(c.sesVivos_({ ipad: { ts: t, cada: 20 } }, t + 44000).length === 1 && c.sesVivos_({ ipad: { ts: t, cada: 20 } }, t + 46000).length === 0, 'un aparato sin latir 45 s queda inactivo aunque su ritmo dijera 50 s');
+  let s = c.sesNuevo_();
+  const e1 = c.sesEncolar_(s, t, 'navegador', paso('abrir', { url: 'https://www.example.com/x' }), 'r1', 'iphone');
+  const lat = { ipad: { ts: t + 121000, cada: 3 }, iphone: { ts: t - 5000, cada: 20 } };
+  ok(c.sesReencolar_(s, lat, t + 100000).length === 0 && c.sesVencidos_(s, lat, t + 100000).length === 0, 'a los 100 s el «abrir» espera los 30 s de gracia (ni se mueve ni se devuelve)');
+  const m = c.sesReencolar_(s, lat, t + 121000);
+  const p1 = s.roles.navegador.pasos[0];
+  ok(m.length === 1 && m[0].id === e1.pid && p1.ap === 'ipad' && p1.id === e1.pid && s.roles.navegador.carril === 'ipad' && s.roles.navegador.pasos.length === 1, 'a los 120 s el «abrir» pasa al iPad: el mismo paso y el mismo id, sin copia');
+  ok(c.sesFilasReencolo_(t, m)[0].tipo === 'reencolado', 'el reencolo deja su fila «reencolado»');
+  ok(c.sesEntregar_(s, 'iphone', t + 122000).length === 0 && c.sesEntregar_(s, 'ipad', t + 122000).length === 1, 'el iPhone ya no lo recibe; el iPad sí');
+  ok(!c.sesResultado_(s, 'iphone', { id: e1.pid, ok: true }, t + 123000).ok, 'un resultado del iPhone para ese paso se rechaza (no corre dos veces)');
+  s = c.sesNuevo_();
+  c.sesEncolar_(s, t, 'navegador', paso('tocar', { numero: 3 }), 'r2', 'iphone');
+  ok(c.sesReencolar_(s, lat, t + 121000).length === 0, 'un «tocar» no se mueve (depende de la página de esa pestaña)');
+  const dv = c.sesVencidos_(s, lat, t + 121000);
+  ok(dv.length === 1 && dv[0].devuelta, 'el «tocar» sigue con la devuelta de siempre');
+  s = c.sesNuevo_();
+  const e3 = c.sesEncolar_(s, t, 'navegador', paso('abrir', { url: 'https://www.airbnb.com/x' }), 'r3', 'iphone');
+  c.sesEntregar_(s, 'iphone', t + 1000);
+  const nd = c.sesResultado_(s, 'iphone', { id: e3.pid, ok: false, no_disponible: true }, t + 2000, ['ipad', 'iphone']);
+  ok(nd.ok && nd.no_disponible && nd.fila.tipo === 'reencolado' && !nd.dato && s.roles.navegador.pasos[0].ap === 'ipad' && !s.roles.navegador.pasos[0].a, 'no_disponible: sin error ni agente despierto, y el «abrir» pasa al iPad');
+  s = c.sesNuevo_();
+  const e4 = c.sesEncolar_(s, t, 'navegador', paso('leer'), 'r4', 'iphone');
+  c.sesEntregar_(s, 'iphone', t + 1000);
+  const nd2 = c.sesResultado_(s, 'iphone', { id: e4.pid, ok: false, no_disponible: true }, t + 2000, ['ipad', 'iphone']);
+  ok(nd2.ok && s.roles.navegador.pasos[0].ap === 'iphone' && c.sesEntregar_(s, 'iphone', t + 10000).length === 0, 'un «leer» se queda en su aparato y no se vuelve a dar enseguida');
+  const vuelta = c.sesEntregar_(s, 'iphone', t + 95000, null, true);
+  ok(vuelta.length === 1 && vuelta[0].reencolado === true && vuelta[0].id === e4.pid, 'al volver a latir después de 90 s, sale con reencolado');
+}
+
 if (fallo) { console.log('Sesiones de los 4: hay que arreglar lo de arriba.'); process.exit(1); }
 console.log('Sesiones de los 4: cumplen.');

@@ -68,7 +68,7 @@ let r = U({ nombre: 'Modo Alice', esfera: 'Propósito', area: 'Spacio AM › Alm
 ok(!r.ok && /por probar/.test(r.error) && /guion/.test(r.error), '1 · un «probar» suelto como «listo» se niega y dice que use «por probar» con su guion');
 r = U({ nombre: 'Modo Alice', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'espera a Juan', que_falta: 'Llamada de prueba de Juan' });
 ok(!r.ok && /por probar/.test(r.error), '1 · y como «espera a Juan» también');
-r = U({ nombre: 'Llave de Meta', estado: 'espera a Juan', que_falta: 'Decidir si se prueba con la llave nueva o la vieja' });
+r = U({ nombre: 'Llave de Meta', estado: 'espera a Juan', que_falta: 'Decidir si se prueba con la llave nueva o la vieja', pregunta: '¿Probamos con la llave nueva o con la vieja?', opciones: ['Con la nueva', 'Con la vieja'] });
 ok(r.ok, '1 · lo que pide decidir (aunque diga «prueba») sí queda como «espera a Juan»');
 r = U({ nombre: 'Modo Alice', esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar' });
 ok(!r.ok && /guion/.test(r.error), '1 · «por probar» sin guion se niega');

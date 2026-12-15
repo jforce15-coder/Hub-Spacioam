@@ -259,7 +259,8 @@ const filasL = H.rows.length, ens = LIM({});
 const idsArch = ens.lista.archivables.map(x => x.id);
 ok(ens.ok && ens.ensayo && ens.archivables >= 2 && idsArch.indexOf('pjlistohecho') >= 0 && idsArch.indexOf('pjlistoprueba') < 0 && idsArch.indexOf('pjsinpregunta') < 0 && ens.sin_pregunta === 1 && tip('pjlistohecho') === 'hecho' && L({ abiertos: false }).proyectos.filter(p => p.id === 'pjlistohecho')[0].estado === 'listo',
   '11. limpieza: el ensayo solo cuenta (lo listo que no espera a nadie); lo que espera prueba o pregunta no entra');
-const hecha = LIM({ ensayo: false, motivo: 'estaba listo y no esperaba a nadie' });
+ok(LIM({ ensayo: false }).ok === false, '11. sin ensayo y sin ids no archiva nada (cada uno se revisa en el ensayo)');
+const hecha = LIM({ ensayo: false, motivo: 'estaba listo y no esperaba a nadie', ids: idsArch.concat(['pjsinpregunta']) });
 const arch = L({ abiertos: false }).proyectos.filter(p => p.id === 'pjlistohecho')[0];
 ok(hecha.archivados === ens.archivables && arch.estado === 'archivado' && /Archivado en la limpieza/.test(arch.ultimo.texto) && H.rows.length === filasL && tip('pjsinpregunta') === 'informativo' && tip('pjlistoprueba') === 'probar',
   '11. sin ensayo archiva solo lo terminado, con su motivo en el historial y sin borrar filas; lo demás se queda');

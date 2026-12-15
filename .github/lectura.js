@@ -789,10 +789,12 @@ const esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&
     { number: 250, title: 'App: la roca respira más lento', html_url: 'https://github.com/dueno/alma-app/pull/250', repository_url: 'https://api.github.com/repos/dueno/alma-app', pull_request: { merged_at: H(50) }, body: 'La roca de inicio respira más despacio.' },
     { number: 1200, title: 'Cambio de hace nueve días', html_url: 'https://github.com/dueno/Hub-Spacioam/pull/1200', repository_url: 'https://api.github.com/repos/dueno/Hub-Spacioam', pull_request: { merged_at: H(9 * 24) }, body: 'Viejo.' }];
   const REG = [
-    { id: 'pj1', nombre: 'Lectura: Nuestra semana', estado: 'por probar', quien_espera: 'Juan', que_falta: 'Probarlo (3 pasos)', actualizado: AHORA - 864e5 },
-    { id: 'pj2', nombre: 'Color del halo', estado: 'espera a Juan', quien_espera: 'Juan', que_falta: 'Elegir A o B', actualizado: AHORA - 20 * 864e5 },
-    { id: 'pj3', nombre: 'Algo viejo', estado: 'unido', quien_espera: '', que_falta: '', actualizado: AHORA - 30 * 864e5 }];
-  const DOBLES = { unirGh_: (m, ruta) => { pedGh.push(ruta); return { codigo: 200, j: { total_count: ITEMS.length, items: ITEMS } }; }, regLista_: () => REG.slice() };
+    { id: 'pj1', nombre: 'Lectura: Nuestra semana', estado: 'por probar', quien_espera: 'Juan', que_falta: 'Probarlo (3 pasos)', actualizado: AHORA - 864e5, tipo: 'probar' },
+    { id: 'pj2', nombre: 'Color del halo', estado: 'espera a Juan', quien_espera: 'Juan', que_falta: 'Elegir A o B', actualizado: AHORA - 20 * 864e5, tipo: 'decidir' },
+    { id: 'pj3', nombre: 'Algo viejo', estado: 'unido', quien_espera: '', que_falta: '', actualizado: AHORA - 30 * 864e5, tipo: 'hecho' }];
+  const DOBLES = { unirGh_: (m, ruta) => { pedGh.push(ruta); return { codigo: 200, j: { total_count: ITEMS.length, items: ITEMS } }; }, regLista_: () => REG.slice(),
+    /* las reglas del registro (registro.js · regTipo_; las prueba .github/registro-proyectos.js): aquí solo leen el tipo que trae cada fila */
+    regAbierto_: p => ['unido', 'cerrado', 'archivado'].indexOf(p.estado) < 0, regEsperaJuan_: p => ['decidir', 'revisar', 'desbloquear'].indexOf(p.tipo) >= 0, regPorProbar_: p => p.tipo === 'probar' };
   const DIEZ = ['renta', 'ia', 'crianza', 'finanzas', 'noticias', 'politica', 'trading', 'psicologia', 'fe', 'anthropic'];
   const IA = u => /^SEMANA:/.test(u) ? JSON.stringify({ analisis: { hicimos: 'Arreglamos el correo [1] y la roca [2]; mira el #999 en https://inventado.test/x. También [77].', cambio: 'La roca respira más lento [2].', pendiente: 'Probar la Lectura [4].', decisiones: 'Elegir el color del halo [3].' },
     piezas: [{ n: 2, titulo: 'Título inventado', enlace: 'https://inventado.test', bajada: 'La roca va más calmada [2]', resumen: 'Ahora respira más despacio.' }, { n: 99, bajada: 'x', resumen: 'x' }, { n: 2, bajada: 'repetida', resumen: 'x' }, { n: 3, bajada: 'Te espera una elección', resumen: 'Elige el color del halo.' }] })

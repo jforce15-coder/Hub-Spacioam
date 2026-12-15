@@ -297,7 +297,7 @@ function pendResponder_(ses, b) {
     if (microSiSueltoConOpciones_(mSuelto, texto)) return { ok: false, error: 'Claudio te preguntó con opciones: toca una (' + mSuelto.opciones.slice(0, 5).join(' · ') + ') o escribe tu respuesta.' };
     return microResponder_(adm, id.slice(3), texto);
   }
-  if (/^pj:/.test(id)) return regResponder_(adm, id.slice(3), texto);   // un proyecto de una sesión de Claude Code (registro.js)
+  if (/^pj:/.test(id)) return regResponder_(adm, id.slice(3), texto, b);   // un proyecto de una sesión de Claude Code (registro.js)
   var x = pendFilas_().filter(function (r) { return String(r.id) === id; })[0];
   /* El canal del chat: «app» por defecto; el Hub manda «hub» y el modo calle (calle.js, respuesta hablada a una notificación) «calle». */
   var canal = { hub: 'hub', calle: 'calle' }[String(b.canal || '')] || 'app';

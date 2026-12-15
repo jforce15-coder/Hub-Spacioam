@@ -157,5 +157,22 @@ if (fs.existsSync(SW)) {
   ok(/escucha: CGFloat = 40/.test(sw) && /acompana: CGFloat = 108/.test(sw) && /ipadAcompana: CGFloat = 240/.test(sw), '7 · alma-app usa los mismos tamaños (AlmaEnIslaReglas.swift)');
 }
 
+/* 8 · La isla de una página sin isla de verdad (Decisión 060, docs/decisiones/060-sala-enlace-reunion-isla.md; Juan,
+   15-dic-2026: «dijimos que iba en el Island Bar hasta arriba; también debería aparecer así en el iPad»): la Sala de Alma
+   en Safari pinta su isla arriba al centro con forma(); una línea, chica escuchando y un poco más ancha con la nota.
+   Decisión 060 (docs/decisiones/060-sala-enlace-reunion-isla.md) */
+const vTel = REG.virtual({ ancho: 390, arriba: 0 }), vPad = REG.virtual({ ancho: 820, arriba: 24 });
+ok(vTel && vTel.virtual && vTel.tipo === 'iphone' && vTel.isla.h === REG.ISLA.h && vTel.isla.y === REG.VIRTUAL.y && vPad && vPad.tipo === 'ipad' && vPad.isla.y === 24 + REG.VIRTUAL.y, '8 · isla virtual: iPhone con el alto de la isla de verdad, iPad con la suya, debajo de la barra de estado');
+ok(REG.virtual({ ancho: 0 }) === null, '8 · sin ancho, sin isla virtual');
+[vTel, vPad].forEach((ap) => {
+  const n = ap.tipo === 'iphone' ? 'iPhone' : 'iPad';
+  const e = REG.forma(ALMA('escucha'), ap, { linea: 900 }), a0 = REG.forma(ALMA('acompana'), ap, { linea: 10 }), a2 = REG.forma(ALMA('acompana'), ap, { linea: 5000 }), rc = REG.rocaEn(a2, ap);
+  ok([e, a0, a2].every((f) => f.h === ap.isla.h && f.y === ap.isla.y && Math.abs(f.x + f.w / 2 - ap.ancho / 2) < 0.01), '8 · ' + n + ' virtual: siempre una línea, arriba al centro');
+  ok(e.w === ap.isla.w && a2.w > e.w && a2.w <= ap.ancho - 2 * REG.MARGEN && a2.w <= (ap.tipo === 'iphone' ? ap.isla.w + 2 * REG.ALMA.lado.acompana : REG.ALMA.ipad.acompana), '8 · ' + n + ' virtual: escucha del tamaño de la isla (' + e.w + '); con la nota crece poco (hasta ' + a2.w.toFixed(0) + ')');
+  ok(rc.x - rc.d / 2 >= a2.x && rc.x + rc.d / 2 <= a2.x + a2.w && rc.d <= ap.isla.h && !REG.escondeHora(ALMA('acompana'), ap), '8 · ' + n + ' virtual: la roca va adentro, a la izquierda; la hora no se esconde');
+});
+const SALA = fs.readFileSync(path.join(R, 'sala/index.html'), 'utf8');
+ok(/REG\.virtual\(/.test(SALA) && /REG\.forma\(/.test(SALA) && /REG\.rocaEn\(/.test(SALA) && /AlmaIsla\.estado\(/.test(SALA) && !/id="tira"/.test(SALA), '8 · la Sala de Alma usa la isla (la de la app si vive ahí; si no, la virtual con forma) y ya no la franja de arriba');
+
 if (fallo) process.exit(1);
 console.log('La isla (Los 4 y Alma): todo bien');

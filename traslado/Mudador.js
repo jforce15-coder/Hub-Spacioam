@@ -314,7 +314,11 @@ function mudTarjetaTexto_(lista) {
   var nombres = Object.keys(lista).sort(), trabado = nombres.some(function (n) { return lista[n].g >= 200; });
   var cuales = nombres.map(function (n) { return '«' + n + '» ' + lista[n].g + ' de 200'; }).join(', ');
   var pasos = '1) Abre el editor (enlace). 2) Historial del proyecto (el reloj de la izquierda). 3) Eliminar versiones en bloque: deja las últimas ' + MUD_DEJAR_VERSIONES_ + '.';
+  var primero = nombres[0] ? 'https://script.google.com/d/' + lista[nombres[0]].id + '/edit' : '';
   return {
+    /* Tarjeta inteligente «desbloquear» (registro.js, 15-dic-2026): sus pasos, dónde se hacen y qué pasa si no; sin un «Sí» suelto. */
+    pasos: ['Abre el editor de Apps Script' + (nombres.length > 1 ? ' (uno por proyecto, en «dónde»)' : ''), 'Toca Historial del proyecto (el reloj de la izquierda)', 'Eliminar versiones en bloque: deja las últimas ' + MUD_DEJAR_VERSIONES_],
+    url: primero, si_no: trabado ? 'La publicación del Hub sigue trabada' : 'Al llegar a 200 la publicación del Hub se traba',
     que_falta: ('Versiones de Apps Script: ' + cuales + (trabado ? ' (la publicación está trabada)' : '') + '. ' + pasos).slice(0, 300),
     donde: nombres.map(function (n) { return 'https://script.google.com/d/' + lista[n].id + '/edit'; }),
     nota: ('Google guarda hasta 200 versiones por proyecto y su API no deja borrarlas: se hace en el editor (1 minuto). ' + pasos +
@@ -329,8 +333,8 @@ function mudTarjetaVersiones_(lista) {
   var tx = mudTarjetaTexto_(lista), firma = hay ? tx.que_falta : 'cerrada';
   if (t.firma === firma) return;    // ya está así
   var b = hay
-    ? { action: 'proyecto_upsert', nombre: MUD_TARJETA_NOMBRE_, area: MUD_TARJETA_AREA_, esfera: 'Propósito', estado: 'espera a Juan', quien_espera: 'Juan',
-        que_falta: tx.que_falta, donde: tx.donde, donde_reemplazar: true, nota: tx.nota }
+    ? { action: 'proyecto_upsert', nombre: MUD_TARJETA_NOMBRE_, area: MUD_TARJETA_AREA_, esfera: 'Propósito', estado: 'bloqueado', quien_espera: 'Juan',
+        que_falta: tx.que_falta, pasos: tx.pasos, url: tx.url, si_no: tx.si_no, donde: tx.donde, donde_reemplazar: true, nota: tx.nota }
     : { action: 'proyecto_upsert', nombre: MUD_TARJETA_NOMBRE_, area: MUD_TARJETA_AREA_, estado: 'cerrado', quien_espera: '', que_falta: '',
         nota: 'Ya hay lugar para versiones nuevas: la tarjeta se cerró sola.' };
   if (t.id) b.id = t.id;

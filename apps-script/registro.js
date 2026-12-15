@@ -25,13 +25,29 @@
      · Juan: el Panel de Claudio (vista A, un cuadro con lo que espera su decisión), la página alma/proyectos.html (acción
        proyectosVer, solo el administrador principal) y Pendientes: una tarjeta por proyecto de una sesión que lo espera
        a él (los de Claudio de la app ya tienen su tarjeta de microproyecto).
-   Nada personal: el robot rechaza correos, teléfonos, códigos de reserva y llaves en cualquier campo. */
+   Nada personal: el robot rechaza correos, teléfonos, códigos de reserva y llaves en cualquier campo.
+   Tarjetas inteligentes (Juan, 15-dic-2026: «un sí no responde a la pregunta, no es inteligente… tienen que haber datos,
+   estadísticas, filtros, quitar los que ya se hicieron»). Cada proyecto tiene su TIPO (regTipo_) y sus botones salen de él:
+     · decidir: una o varias preguntas, cada una con sus opciones (la recomendada marcada) → un botón por opción;
+     · probar: su guion de Prueba guiada → «Probar ahora» y «Ya lo probé»;
+     · desbloquear: los pasos que Juan tiene que hacer → «Ver los pasos» y «Ya lo hice»;
+     · revisar: un borrador o enlace que Juan aprueba → «Abrir» y «Aprobado» · «Necesita cambios»;
+     · informativo: espera a Juan sin pregunta clara (filas viejas): no cuenta como decisión ni lleva «Sí»;
+     · en marcha (lo lleva otro) y hecho (listo, unido, cerrado o archivado): fuera de lo que espera a Juan.
+   Pirámide, escalón 1: proyecto_upsert se niega a dejar algo «espera a Juan» sin pregunta y opciones, pasos o qué revisar
+   (columna accion, regAccion_), y «listo» nunca espera a Juan. Lo terminado se archiva con su motivo (estado «archivado»,
+   proyectos_limpiar: primero un ensayo que cuenta; nunca borra). */
 
 var REG_ORIGEN_APP_ = 'app_claudio', REG_ORIGEN_SESION_ = 'sesion_claude_code';
 var REG_ESFERAS_ = ['Propósito', 'Relaciones', 'Finanzas', 'Health', 'Comunidad', 'Esencia'];
 var REG_ESFERA_K_ = { 'Propósito': 'proposito', Relaciones: 'relaciones', Finanzas: 'finanzas', Health: 'health', Comunidad: 'comunidad', Esencia: 'espiritualidad' };
-var REG_ESTADOS_ = ['en trabajo', 'espera a Juan', 'por probar', 'espera a Claudio', 'espera externa', 'bloqueado', 'en pausa', 'listo', 'unido', 'cerrado'];
-var REG_FIN_ = ['unido', 'cerrado'];
+var REG_ESTADOS_ = ['en trabajo', 'espera a Juan', 'por probar', 'espera a Claudio', 'espera externa', 'bloqueado', 'en pausa', 'listo', 'unido', 'cerrado', 'archivado'];
+var REG_FIN_ = ['unido', 'cerrado', 'archivado'];
+/* Los tipos de tarjeta (regTipo_): los tres primeros son lo que espera a Juan; probar va en su propia cuenta. */
+var REG_TIPOS_ = ['decidir', 'revisar', 'desbloquear', 'probar', 'informativo', 'en marcha', 'hecho'];
+var REG_TIPOS_JUAN_ = ['decidir', 'revisar', 'desbloquear'];
+var REG_VENCE_DIAS_ = 14;   // sin movimiento en 14 días y sin pregunta: se propone archivar (nunca solo)
+var REG_SI_SUELTO_ = /^(si|no|ok|okay|dale|va|listo|claro|perfecto|de acuerdo)$/;
 var REG_QUIEN_ = ['Juan', 'Claudio', 'sesión', 'externo'];
 var REG_PAGINA_ = 'https://hub.spacioam.com/alma/proyectos.html';
 var REG_DONDE_MAX_ = 12;
@@ -48,7 +64,7 @@ function regEstadoNorm_(x) {
   var n = regNorm_(x).replace(/^esperando/, 'espera'); if (!n) return '';
   var alias = { 'trabajo': 'en trabajo', 'en curso': 'en trabajo', 'espera juan': 'espera a Juan', 'espera claudio': 'espera a Claudio', 'espera': 'espera externa',
     'espera a externo': 'espera externa', 'pausa': 'en pausa', 'pausado': 'en pausa', 'hecho': 'listo', 'cerrada': 'cerrado',
-    'probar': 'por probar', 'prueba': 'por probar', 'para probar': 'por probar' };
+    'probar': 'por probar', 'prueba': 'por probar', 'para probar': 'por probar', 'archivar': 'archivado', 'archivada': 'archivado' };
   if (alias[n]) return alias[n];
   return REG_ESTADOS_.filter(function (e) { return regNorm_(e) === n; })[0] || '';
 }
@@ -127,7 +143,11 @@ function regVista_(m) {
   enl = enl.filter(function (u, i) { return enl.indexOf(u) === i; });
   var h = (m.ajustes || []).slice(-1)[0];
   var ruta = proyectoRuta_({ nombre: m.nombre, area: m.area, esfera: m.esfera, origen: m.origen || REG_ORIGEN_APP_ });   // la función única (proyectoruta.js)
-  return { id: m.id, nombre: m.nombre, esfera: regEsfera_(m.esfera) || 'Propósito', area: String(m.area || '').trim() || (app ? 'Spacio AM › Desarrollo' : 'Sin área'),
+  /* Lo de Claudio de la app: su pregunta (con o sin opciones) es «decidir»; «Claudio no pudo…», «desbloquear». */
+  var acc = app ? null : (m.accion || null);
+  if (app && d.estado === 'bloqueado') acc = { preguntas: [], pasos: [d.falta], url: '', revisar: '', pasa: 'Claudio no pudo seguir', si_no: 'Claudio sigue parado' };
+  else if (app && m.estado === MICRO_ESTADOS_.pregunta) acc = { preguntas: [{ k: 'q1', p: String(m.ultima_pregunta || 'Claudio te pregunta algo').slice(0, 300), o: (m.opciones || []).slice(0, 5), r: 0 }], pasos: [], url: '', revisar: '', pasa: '', si_no: 'Claudio no sigue hasta que contestes' };
+  var vista = { id: m.id, nombre: m.nombre, esfera: regEsfera_(m.esfera) || 'Propósito', area: String(m.area || '').trim() || (app ? 'Spacio AM › Desarrollo' : 'Sin área'),
     ruta: ruta, proyecto: ruta.proyecto, subproyecto: ruta.subproyecto,
     origen: app ? REG_ORIGEN_APP_ : REG_ORIGEN_SESION_, estado: app ? d.estado : (regEstadoNorm_(m.estado) || 'en trabajo'),
     que_falta: app ? d.falta : String(m.que_falta || ''), quien_espera: app ? d.quien : (regQuien_(m.quien_espera) || ''),
@@ -136,7 +156,10 @@ function regVista_(m) {
     pregunta: (app && m.estado === MICRO_ESTADOS_.pregunta ? String(m.ultima_pregunta || '').slice(0, 240) : ''),   // la pregunta y sus opciones: el Registro las pinta como botones (#1576)
     opciones: (app && m.estado === MICRO_ESTADOS_.pregunta ? (m.opciones || []).slice(0, 5) : []),
     guion: m.guion || null, prueba: m.prueba ? { estado: m.prueba.estado || '', id: m.prueba.id || '', ts: Number(m.prueba.ts) || 0 } : null,
-    anotaciones: pruebaAnotaciones_(m), kit: m.kit ? { id: m.kit.id, fase: m.kit.fase, veredicto: m.kit.veredicto || '' } : null };   // lo que Juan anotó o eligió en la prueba (pruebaguiada.js, #1220)
+    anotaciones: pruebaAnotaciones_(m), kit: m.kit ? { id: m.kit.id, fase: m.kit.fase, veredicto: m.kit.veredicto || '' } : null,   // lo que Juan anotó o eligió en la prueba (pruebaguiada.js, #1220)
+    accion: acc };
+  vista.tipo = regTipo_(vista);
+  return vista;
 }
 /* El campo «kit» de una fila, limpio: ids en minúsculas con guiones, fechas o «saltada», sin texto libre. */
 function regKit_(k) {
@@ -148,16 +171,79 @@ function regKit_(k) {
   if (/^(alma|sesion)$/.test(String(k.por || ''))) o.por = k.por;
   return o;
 }
+/* ── Tarjetas inteligentes: lo que se le pide a Juan (columna accion) ──
+   Entra por proyecto_upsert: «pregunta» + «opciones» (2 a 5) + «recomendada» (número desde 0 o el texto; por defecto la
+   primera), o «preguntas»: [{pregunta, opciones, recomendada}] (hasta 5, cada una con su botón); «pasos» (1 a 8, lo que
+   Juan hace; «url» donde se hace); «revisar» (el https del borrador o enlace que aprueba); y su contexto en una línea:
+   «que_pasa» (la situación) y «si_no» (qué pasa si no decide). Un tipo por tarjeta. Devuelve { ok, accion } o { ok:false,
+   error }; { ok:true, nada:true } si el pedido no trae nada de esto. */
+function regTxt_(t, n) { return String(t == null ? '' : t).replace(/\s+/g, ' ').trim().slice(0, n); }
+function regAccion_(b, antes) {
+  b = b || {};
+  var hay = ['pregunta', 'preguntas', 'opciones', 'pasos', 'revisar', 'que_pasa', 'si_no', 'url'].some(function (k) { return b[k] != null && b[k] !== ''; });
+  if (!hay) return { ok: true, nada: true };
+  var a = { preguntas: [], pasos: [], url: '', revisar: '', pasa: '', si_no: '' };
+  if (antes) Object.keys(a).forEach(function (k) { if (antes[k] != null) a[k] = antes[k]; });
+  var lista = Array.isArray(b.preguntas) ? b.preguntas : b.pregunta != null && b.pregunta !== '' ? [{ pregunta: b.pregunta, opciones: b.opciones, recomendada: b.recomendada }] : null;
+  if (!lista && b.opciones != null) return { ok: false, error: 'Las opciones van con su «pregunta».' };
+  if (lista) {
+    if (!lista.length || lista.length > 5) return { ok: false, error: 'De 1 a 5 preguntas por tarjeta (si son más, son otro proyecto).' };
+    var qs = [];
+    for (var i = 0; i < lista.length; i++) {
+      var q = lista[i] || {}, pt = regTxt_(q.pregunta, 300), ops = (Array.isArray(q.opciones) ? q.opciones : []).map(function (o) { return regTxt_(o, 80); }).filter(Boolean);
+      if (pt.length < 6) return { ok: false, error: 'Cada pregunta lleva su texto («¿Borro las fotos viejas de este apartamento?»).' };
+      if (ops.length < 2 || ops.length > 5) return { ok: false, error: 'La pregunta «' + pt.slice(0, 60) + '» lleva de 2 a 5 opciones, cada una con su texto (nunca un «Sí» suelto).' };
+      var r = q.recomendada, ri = 0;
+      if (typeof r === 'number' || /^\d+$/.test(String(r == null ? '' : r))) ri = Number(r);
+      else if (r != null && r !== '') ri = ops.map(regNorm_).indexOf(regNorm_(r));
+      if (ri < 0 || ri >= ops.length) return { ok: false, error: 'La recomendada de «' + pt.slice(0, 60) + '» no es una de sus opciones.' };
+      qs.push({ k: 'q' + (i + 1), p: pt, o: ops, r: ri });
+    }
+    a.preguntas = qs; a.pasos = []; a.revisar = '';
+  }
+  if (b.pasos != null && b.pasos !== '') {
+    var ps = (Array.isArray(b.pasos) ? b.pasos : String(b.pasos).split(/\n+/)).map(function (x) { return regTxt_(x, 200); }).filter(Boolean);
+    if (!ps.length || ps.length > 8) return { ok: false, error: 'Los pasos para desbloquear van de 1 a 8, cada uno lo que Juan hace («Abre Ajustes › Llaves y pega la llave de…»).' };
+    if (lista) return { ok: false, error: 'Una tarjeta, un tipo: preguntas o pasos, no los dos (sepáralos en dos proyectos).' };
+    a.pasos = ps; a.preguntas = []; a.revisar = '';
+  }
+  if (b.revisar != null && b.revisar !== '') {
+    var rv = regDondeUno_(b.revisar); if (!/^https:/.test(rv)) return { ok: false, error: '«revisar» es el enlace https de lo que Juan aprueba (el borrador, el PR o la página).' };
+    if (lista || (b.pasos != null && b.pasos !== '')) return { ok: false, error: 'Una tarjeta, un tipo: revisar va solo.' };
+    a.revisar = rv; a.preguntas = []; a.pasos = [];
+  }
+  if (b.url != null && b.url !== '') { var u = regDondeUno_(b.url); if (!/^https:/.test(u)) return { ok: false, error: '«url» es el enlace https donde se hacen los pasos.' }; a.url = u; }
+  if (b.que_pasa != null) a.pasa = regTxt_(b.que_pasa, 200);
+  if (b.si_no != null) a.si_no = regTxt_(b.si_no, 200);
+  return { ok: true, accion: a };
+}
+function regAccionPide_(a) { return !!(a && ((a.preguntas || []).length || (a.pasos || []).length || a.revisar)); }
+function regPruebaPendiente_(p) { return !!(p.guion && (p.guion.pasos || []).length && (!p.prueba || !p.prueba.estado || p.prueba.estado === 'a medias')); }
+/* El tipo de la tarjeta (una sola función: la página, Pendientes, el robot y las cuentas la usan). */
+function regTipo_(p) {
+  if (REG_FIN_.indexOf(p.estado) >= 0) return 'hecho';
+  if (p.quien_espera !== 'Juan') return p.estado === 'listo' ? 'hecho' : 'en marcha';
+  if (p.estado === 'por probar') return 'probar';
+  var a = p.accion || {};
+  if ((a.preguntas || []).length) return 'decidir';
+  if ((a.pasos || []).length) return 'desbloquear';
+  if (a.revisar) return 'revisar';
+  if (regPruebaPendiente_(p)) return 'probar';   // un «listo» viejo que solo espera su prueba
+  return 'informativo';
+}
 function regAbierto_(p) { return REG_FIN_.indexOf(p.estado) < 0; }
-/* Lo que espera el sí de Juan: una prueba («por probar») espera a Juan, pero no cuenta (pruebaguiada.js). */
-function regEsperaJuan_(p) { return regAbierto_(p) && p.quien_espera === 'Juan' && p.estado !== 'por probar'; }
-function regPorProbar_(p) { return regAbierto_(p) && p.estado === 'por probar'; }
+/* Lo que espera a Juan: decidir, revisar o desbloquear. Una prueba va aparte (pruebaguiada.js); lo que no trae pregunta
+   clara (informativo) y lo hecho no cuentan. */
+function regEsperaJuan_(p) { return REG_TIPOS_JUAN_.indexOf(p.tipo || regTipo_(p)) >= 0; }
+function regPorProbar_(p) { return (p.tipo || regTipo_(p)) === 'probar'; }
 /* f: { abiertos (true por defecto), proyecto («Alma App», «alma» o «Alma App › Voz»), esfera (solo archivos), quien_espera,
-   origen, email (lo de Claudio de la app, solo de esa persona) } */
+   origen, tipo (decidir, revisar, desbloquear, probar, informativo, en marcha, hecho; «juan» = los tres primeros),
+   email (lo de Claudio de la app, solo de esa persona) } */
 function regLista_(f) {
   f = f || {};
   var abiertos = f.abiertos !== false && f.abiertos !== 'no' && f.abiertos !== 0, esf = regEsfera_(f.esfera), qui = f.quien_espera ? regQuien_(f.quien_espera) : null;
   var ori = /sesion|code/i.test(String(f.origen || '')) ? REG_ORIGEN_SESION_ : /app|claudio/i.test(String(f.origen || '')) ? REG_ORIGEN_APP_ : '';
+  var tipo = regNorm_(f.tipo).replace('en_marcha', 'en marcha');
   var email = String(f.email || '').toLowerCase(), fp = String(f.proyecto || '').split(PROYECTO_SEP_), fP = fp[0] ? proyectoDe_(fp[0]) : null, fS = proyectoNorm_(fp[1] || '');
   var l = microFilasTodas_().map(regVista_).filter(function (p) {
     if (email && p.origen === REG_ORIGEN_APP_ && p.quien.toLowerCase() !== email) return false;
@@ -166,6 +252,7 @@ function regLista_(f) {
     if (fp[0] && (!fP || p.ruta.k !== fP.k || (fS && proyectoNorm_(p.ruta.subproyecto) !== fS))) return false;
     if (f.quien_espera && qui !== null && p.quien_espera !== qui) return false;
     if (ori && p.origen !== ori) return false;
+    if (tipo && (tipo === 'juan' ? REG_TIPOS_JUAN_.indexOf(p.tipo) < 0 : p.tipo !== tipo)) return false;
     return true;
   });
   return l.sort(function (a, b) { return (regEsperaJuan_(b) ? 1 : 0) - (regEsperaJuan_(a) ? 1 : 0) || b.actualizado - a.actualizado; });
@@ -179,6 +266,29 @@ function regAgrupar_(l) {
       subs: g.subs.map(function (z) { return { subproyecto: z.subproyecto, proyectos: z.items }; }) };
   });
   return { espera: l.filter(regEsperaJuan_), proyectos: proyectos, total: l.length };
+}
+/* Los datos de arriba de la pantalla (sobre TODO el registro, también lo cerrado): cuántos de cada tipo, cuántos se
+   cerraron esta semana, el más viejo que espera a Juan y cuántos llevan 14 días quietos. */
+function regDias_(p, ahora) { return p.actualizado ? Math.max(0, Math.floor(((ahora || Date.now()) - p.actualizado) / 864e5)) : 0; }
+function regCuentas_(l, ahora) {
+  ahora = ahora || Date.now();
+  var c = { decidir: 0, revisar: 0, desbloquear: 0, probar: 0, informativo: 0, en_marcha: 0, hecho: 0, cerrados_semana: 0, quietos: 0, te_esperan: 0, mas_viejo: null };
+  l.forEach(function (p) {
+    var t = p.tipo || regTipo_(p); c[t.replace(' ', '_')]++;
+    if (t === 'hecho' && p.actualizado && ahora - p.actualizado < 7 * 864e5) c.cerrados_semana++;
+    if (t !== 'hecho' && t !== 'probar' && regDias_(p, ahora) >= REG_VENCE_DIAS_ && !regAccionPide_(p.accion)) c.quietos++;
+    if (REG_TIPOS_JUAN_.indexOf(t) >= 0) { c.te_esperan++; if (!c.mas_viejo || p.actualizado < c.mas_viejo.ts) c.mas_viejo = { id: p.id, nombre: p.nombre, tipo: t, dias: regDias_(p, ahora), ts: p.actualizado }; }
+  });
+  return c;
+}
+/* Una tarjeta para la pantalla: lo justo, con su tipo, su contexto en una línea y lo que se contesta. */
+function regTarjetaVista_(p, ahora) {
+  var a = p.accion || {}, o = { id: p.id, rid: (p.origen === REG_ORIGEN_SESION_ ? 'pj:' : 'mp:') + p.id, nombre: p.nombre, ruta: p.ruta, tipo: p.tipo, estado: p.estado,
+    quien_espera: p.quien_espera, origen: p.origen, actualizado: p.actualizado, dias: regDias_(p, ahora), que_falta: p.que_falta, donde: p.donde,
+    pasa: a.pasa || '', si_no: a.si_no || '', preguntas: a.preguntas || [], pasos: a.pasos || [], url: a.url || '', revisar: a.revisar || '' };
+  if (p.tipo === 'probar') { o.prueba_url = 'https://hub.spacioam.com/alma/inicio.html?prueba=pr:' + encodeURIComponent(p.id); o.prueba_pasos = ((p.guion && p.guion.pasos) || []).length; o.prueba_estado = (p.prueba && p.prueba.estado) || ''; }
+  if (p.ultimo && p.ultimo.texto) o.ultimo = { de: p.ultimo.de, texto: p.ultimo.texto.slice(0, 200), ts: p.ultimo.ts };
+  return o;
 }
 /* Lo corto: para Claudio (claudio_estado) y el cuadro del Panel de Claudio. */
 function regCorto_(p) {
@@ -201,7 +311,8 @@ function regBuscar_(todas, b) {
 }
 function regUpsert_(b) {
   b = b || {};
-  var campos = ['nombre', 'esfera', 'area', 'proyecto', 'subproyecto', 'ruta', 'estado', 'que_falta', 'quien_espera', 'nota'], malo = '', guion = null;
+  var campos = ['nombre', 'esfera', 'area', 'proyecto', 'subproyecto', 'ruta', 'estado', 'que_falta', 'quien_espera', 'nota', 'pregunta', 'opciones', 'pasos', 'que_pasa', 'si_no'], malo = '', guion = null;
+  if (Array.isArray(b.preguntas)) b.preguntas.forEach(function (q) { if (!malo && q) { var rq = regPersonal_([q.pregunta].concat(q.opciones || []).join(' ')); if (rq) malo = 'preguntas trae ' + rq; } });
   campos.concat(['donde']).forEach(function (k) { if (!malo && b[k] != null) { var r = regPersonal_(Array.isArray(b[k]) ? b[k].join(' ') : b[k]); if (r) malo = k + ' trae ' + r; } });
   if (malo) return { ok: false, error: 'Nada personal en el registro: ' + malo + '.' };
   if (!String(b.id || '').trim() && !String(b.nombre || '').trim()) return { ok: false, error: 'Falta id o nombre.' };
@@ -218,6 +329,7 @@ function regUpsert_(b) {
   if (b.guion != null && b.guion !== '') { var gv = pruebaGuion_(b.guion, { banco: true }); if (!gv.ok) return { ok: false, error: gv.error + ' Forma: {"banco":"id de prueba_visual_subir","pasos":[{"haces","deberia","donde":"app|pagina|ipad","senal","visual"?}],"necesita","minutos","build"}; una prueba ya en la app: {"en_app":true,"pasos":[…],"muestra"?:{"tipo":"foto|video","id"|"url"}}.' }; guion = gv.guion; }   // la prueba se hace ahí mismo, en su banco (pruebaguiada.js, #1213)
   /* Pirámide, escalón 1 (#1063): lo que solo espera una prueba no se guarda como «espera a Juan» ni «listo». */
   var estB = b.estado ? regEstadoNorm_(b.estado) : '';
+  if (estB === 'archivado' && !String(b.nota || '').trim()) return { ok: false, error: 'Archivar lleva su motivo en «nota» («Terminado: ya está unido y probado»). Nada se borra.' };
   if ((estB === 'espera a Juan' || estB === 'listo') && pruebaSoloProbar_(b.que_falta)) return { ok: false, error: 'Lo que falta es solo probar: usa estado «por probar» con su guion (2 a 6 pasos: haces, deberia, donde, senal; necesita, minutos y build). Así sale en la pestaña Pruebas y no suma a los pendientes de Juan.' };
   /* Pirámide, escalón 1: una prueba con su banco solo sale en Pruebas si está «por probar». Guardada como «espera a Juan»
      (p. ej. porque además hay que elegir A · B · C) no aparece en Pruebas y Juan no la encuentra (3-dic-2026). */
@@ -258,8 +370,19 @@ function regUpsert_(b) {
       var qe = b.quien_espera != null ? regQuien_(b.quien_espera) : undefined;
       if (qe === undefined && nuevo) qe = { 'por probar': 'Juan', 'espera a Juan': 'Juan', 'espera a Claudio': 'Claudio', 'en trabajo': 'sesión', 'espera externa': 'externo' }[est || 'en trabajo'] || '';
       if (qe !== undefined) poner('quien_espera', qe || '', 'espera');
+      if (est === 'archivado' && b.quien_espera == null) poner('quien_espera', '', 'espera');
+      /* La tarjeta inteligente: pregunta con opciones, pasos o qué revisar (regAccion_). */
+      var ac = regAccion_(b, m.accion);
+      if (!ac.ok) return { ok: false, error: ac.error };
+      if (!ac.nada && JSON.stringify(ac.accion) !== JSON.stringify(m.accion || null)) { m.accion = ac.accion; cambios.push('tarjeta: ' + (ac.accion.preguntas.length ? ac.accion.preguntas.length + (ac.accion.preguntas.length === 1 ? ' pregunta' : ' preguntas') : ac.accion.pasos.length ? ac.accion.pasos.length + ' pasos' : ac.accion.revisar ? 'revisar' : 'contexto')); }
+      /* Pirámide, escalón 1 (15-dic-2026): nada espera a Juan sin una pregunta clara, y lo listo no espera a nadie. */
+      var toca = nuevo || !ac.nada || ['estado', 'quien_espera', 'que_falta'].some(function (k) { return b[k] != null; });
+      var estN = regEstadoNorm_(m.estado), qN = regQuien_(m.quien_espera) || '';
+      if (toca && estN === 'listo' && qN === 'Juan') return { ok: false, error: '«Listo» es terminado: no espera a Juan. Si falta que lo pruebe, estado «por probar» con su guion; si falta que decida, «espera a Juan» con pregunta y opciones; si falta que haga algo, «bloqueado» con sus pasos.' };
+      if (toca && qN === 'Juan' && estN !== 'por probar' && REG_FIN_.indexOf(estN) < 0 && !regAccionPide_(m.accion)) return { ok: false, error: 'Para que espere a Juan, dile qué contestar: «pregunta» con 2 a 5 «opciones» (y «recomendada»), o «preguntas»: [{pregunta, opciones, recomendada}] si son varias; «pasos» si tiene que hacer algo (con «url»); o «revisar» con el enlace de lo que aprueba. Y su contexto: «que_pasa» y «si_no» (qué pasa si no decide). Un «Sí» suelto no responde nada.' };
+      if (qN !== 'Juan' && regAccionPide_(m.accion)) { m.accion = null; cambios.push('tarjeta: —'); }   // ya no espera a Juan: sus botones se van
     } else {
-      ['estado', 'que_falta', 'quien_espera'].forEach(function (k) { if (b[k] != null) ignorado.push(k); });   // lo lleva su microproyecto
+      ['estado', 'que_falta', 'quien_espera', 'pregunta', 'preguntas', 'pasos', 'revisar'].forEach(function (k) { if (b[k] != null) ignorado.push(k); });   // lo lleva su microproyecto
       if (guion) { m.guion = guion; m.prueba = null; cambios.push('guion: ' + guion.pasos.length + ' pasos'); }   // su prueba al unirse (pruebaguiada.js)
     }
     if (dn) {
@@ -287,8 +410,8 @@ function regUpsert_(b) {
 /* Robot dsBot · proyectos_listar { abiertos, proyecto, esfera (solo archivos), quien_espera, origen, agrupar } */
 function regListarRobot_(b) {
   b = b || {};
-  var l = regLista_({ abiertos: b.abiertos, proyecto: b.proyecto, esfera: b.esfera, quien_espera: b.quien_espera, origen: b.origen });
-  var out = { ok: true, total: l.length, espera_juan: l.filter(regEsperaJuan_).length, proyectos: l.map(function (p) { var o = Object.assign({}, p); delete o.quien; o.actualizado = p.actualizado ? new Date(p.actualizado).toISOString() : ''; return o; }) };
+  var l = regLista_({ abiertos: b.abiertos, proyecto: b.proyecto, esfera: b.esfera, quien_espera: b.quien_espera, origen: b.origen, tipo: b.tipo });
+  var out = { ok: true, total: l.length, espera_juan: l.filter(regEsperaJuan_).length, cuentas: regCuentas_(l), proyectos: l.map(function (p) { var o = Object.assign({}, p); delete o.quien; o.actualizado = p.actualizado ? new Date(p.actualizado).toISOString() : ''; return o; }) };
   if (b.agrupar) out.grupos = regAgrupar_(out.proyectos);
   return out;
 }
@@ -298,38 +421,106 @@ function regVerApi_(ses, b) {
   if (!ses) return { ok: false, error: VOZ_SIN_SESION_ };
   var adm = vozWebAdmin_(ses);
   if (!adm || !esAdminPrincipal_(adm)) return { ok: false, error: 'El registro de proyectos es solo para el administrador principal.' };
-  var l = regLista_({ email: adm.email, abiertos: !(b && b.todos) }).map(function (p) { var o = Object.assign({}, p); delete o.quien; return o; });
-  return Object.assign({ ok: true, ahora: Date.now() }, regAgrupar_(l));
+  var ahora = Date.now(), todas = regLista_({ email: adm.email, abiertos: false });
+  /* Lo hecho sale de la lista (Juan, 15-dic-2026: «quitar los que ya se hicieron»): solo con «Con lo hecho» (todos). */
+  var l = todas.filter(function (p) { return (b && b.todos) || p.tipo !== 'hecho'; }).map(function (p) { return regTarjetaVista_(p, ahora); });
+  /* Proyecto › Subproyecto en el orden del catálogo (proyectoAgrupar_): solo los ids, las tarjetas van una vez. */
+  var grupos = regAgrupar_(l).proyectos.map(function (g) { return { k: g.k, proyecto: g.proyecto, tono: g.tono, total: g.total, espera: g.espera, subs: g.subs.map(function (z) { return { subproyecto: z.subproyecto, ids: z.proyectos.map(function (p) { return p.id; }) }; }) }; });
+  return { ok: true, ahora: ahora, total: l.length, cuentas: regCuentas_(todas, ahora), tarjetas: l, proyectos: grupos };
 }
 
-/* ── Pendientes: una tarjeta por proyecto de una sesión que espera a Juan, en su Proyecto › Subproyecto (pendientes.js · pendItems_) ── */
+/* ── Pendientes: una tarjeta por lo que una sesión le pide a Juan, en su Proyecto › Subproyecto (pendientes.js · pendItems_) ──
+   Sus botones salen de su tipo (Juan, 15-dic-2026: «un sí no responde a la pregunta»): decidir → una tarjeta por pregunta
+   con un botón por opción (id pj:<id>~<q>) y la recomendada como propuesta; desbloquear → sus pasos y «Ya lo hice»;
+   revisar → «Abrir» y «Aprobado» · «Necesita cambios». Nunca un «Sí» suelto: sin opciones no hay responder. */
 function regTarjetas_(adm) {
-  return regLista_({ email: adm && adm.email, origen: REG_ORIGEN_SESION_ }).filter(regEsperaJuan_).map(function (p) {
-    var acc = [{ texto: 'Ver proyecto', url: REG_PAGINA_ + '#' + encodeURIComponent(p.id) }].concat(p.donde.slice(0, 2).map(function (d) { return { texto: d.t, url: d.url }; }));
-    return { id: 'pj:' + p.id, fuente: 'proyecto', seccion: 'atencion', area: REG_ESFERA_K_[p.esfera] || 'proposito', proyecto: p.ruta.subproyecto, ruta: p.ruta, titulo: p.nombre,
-      resumen: p.que_falta || 'Espera tu decisión', etiqueta: p.estado, acciones: acc, ts: p.actualizado, importancia: 2, resolver: true, responder: true,
+  var out = [];
+  regLista_({ email: adm && adm.email, origen: REG_ORIGEN_SESION_ }).filter(regEsperaJuan_).forEach(function (p) {
+    var a = p.accion || {}, ver = { texto: 'Ver proyecto', url: REG_PAGINA_ + '#' + encodeURIComponent(p.id) };
+    var base = { fuente: 'proyecto', seccion: 'atencion', area: REG_ESFERA_K_[p.esfera] || 'proposito', proyecto: p.ruta.subproyecto, ruta: p.ruta, ts: p.actualizado, importancia: 2,
+      etiqueta: { decidir: 'Decidir', desbloquear: 'Desbloquear', revisar: 'Revisar' }[p.tipo], tipo_tarjeta: p.tipo,
       detalle: p.ultimo && p.ultimo.texto ? 'Lo último de la sesión de Claude Code: ' + p.ultimo.texto : '' };
+    if (p.tipo === 'decidir') {
+      var varias = a.preguntas.length > 1;
+      a.preguntas.forEach(function (q) {
+        out.push(Object.assign({}, base, { id: 'pj:' + p.id + (varias ? '~' + q.k : ''), titulo: varias ? q.p : p.nombre, resumen: varias ? p.nombre : q.p,
+          tarjeta: { tipo: 'pregunta', esfera: 'Propósito', subcategoria: p.ruta.subproyecto, opciones: q.o }, responder: true, resolver: false,
+          contexto: { pasaba: a.pasa || '', necesito: q.p, propone: 'Te recomiendo: ' + q.o[q.r || 0], no: a.si_no || '' }, acciones: [ver] }));
+      });
+      return;
+    }
+    if (p.tipo === 'desbloquear') {
+      out.push(Object.assign({}, base, { id: 'pj:' + p.id, titulo: p.nombre, resumen: p.que_falta || 'Hay algo que solo tú puedes hacer', pasos: a.pasos, responder: false, resolver: true, resolver_texto: 'Ya lo hice',
+        contexto: { pasaba: a.pasa || '', necesito: p.que_falta || 'Que hagas estos pasos', no: a.si_no || '' }, acciones: (a.url ? [{ texto: 'Ir a hacerlo', url: a.url }] : []).concat([ver]) }));
+      return;
+    }
+    out.push(Object.assign({}, base, { id: 'pj:' + p.id, titulo: p.nombre, resumen: p.que_falta || 'Revísalo y dime si sale así', responder: true, resolver: false,
+      tarjeta: { tipo: 'pregunta', esfera: 'Propósito', subcategoria: p.ruta.subproyecto, opciones: ['Aprobado, sale así', 'Necesita cambios'] },
+      contexto: { pasaba: a.pasa || '', necesito: 'Que lo revises y lo apruebes', propone: 'Ábrelo antes de contestar', no: a.si_no || '' }, acciones: [{ texto: 'Abrir para revisar', url: a.revisar }, ver] }));
   });
+  return out;
 }
-/* «Responder» en la tarjeta: queda en el historial y el proyecto pasa a la sesión (la siguiente lo lee con proyectos_listar). */
-function regResponder_(adm, id, texto) {
-  var m = microFilasTodas_().filter(function (x) { return x.id === id && x.origen === REG_ORIGEN_SESION_; })[0];
+/* «pj:<id>» o «pj:<id>~q2» (una de varias preguntas). */
+function regIdParte_(id) { var m = /^([^~]+)(?:~(q\d+))?$/.exec(String(id || '')); return m ? { id: m[1], q: m[2] || '' } : { id: String(id || ''), q: '' }; }
+/* Responder en la tarjeta: queda en el historial. Una pregunta de varias se va sola y la tarjeta sigue con las demás; con
+   todas contestadas (o una respuesta libre), el proyecto pasa a la sesión (la siguiente lo lee con proyectos_listar).
+   A una pregunta con opciones no se le contesta con un «Sí» suelto (como microSiSueltoConOpciones_). */
+function regResponder_(adm, id, texto, b) {
+  var ip = regIdParte_(id), qk = ip.q || String((b && b.pregunta) || '');
+  var m = microFilasTodas_().filter(function (x) { return x.id === ip.id && x.origen === REG_ORIGEN_SESION_; })[0];
   if (!m) return { ok: false, error: 'Ya no encuentro ese proyecto.' };
   texto = String(texto || '').trim().slice(0, 1500); if (!texto) return { ok: false, error: 'faltan datos' };
-  m.ajustes = (m.ajustes || []).concat([{ ts: Date.now(), de: 'juan', texto: texto }]);
-  m.estado = 'en trabajo'; m.quien_espera = 'sesión'; m.que_falta = 'Leer la respuesta de Juan y seguir';
+  var a = m.accion || {}, qs = a.preguntas || [], q = qk ? qs.filter(function (x) { return x.k === qk; })[0] : qs.length === 1 ? qs[0] : null;
+  if (q && REG_SI_SUELTO_.test(regNorm_(texto).replace(/[^a-z0-9 ]/g, '').trim()) && !q.o.some(function (o) { return regNorm_(o) === regNorm_(texto); }))
+    return { ok: false, error: 'Te pregunté con opciones: toca una (' + q.o.join(' · ') + ') o escribe tu respuesta.' };
+  m.ajustes = (m.ajustes || []).concat([{ ts: Date.now(), de: 'juan', texto: q ? 'A «' + q.p + '»: ' + texto : texto }]);
+  var quedan = q ? qs.filter(function (x) { return x.k !== q.k; }) : [];
+  if (q && quedan.length) { m.accion = Object.assign({}, a, { preguntas: quedan }); microGuardar_(m); return { ok: true, a: 'proyecto', quedan: quedan.length, respuesta: 'Anotado. Quedan ' + quedan.length + (quedan.length === 1 ? ' pregunta' : ' preguntas') + ' de «' + m.nombre + '».' }; }
+  m.estado = 'en trabajo'; m.quien_espera = 'sesión'; m.que_falta = 'Leer la respuesta de Juan y seguir'; m.accion = null;
   microGuardar_(m);
   return { ok: true, a: 'proyecto', respuesta: 'Listo, quedó en «' + m.nombre + '». La próxima sesión de Claude Code lo lee.' };
 }
-/* «Ya está»: Juan hizo su parte; la sesión lo confirma y lo cierra. */
+/* «Ya lo hice» (desbloquear), «Ya lo probé» (probar) o «Ya está»: Juan hizo su parte; la sesión lo confirma y lo cierra. */
 function regResolver_(adm, id) {
-  var m = microFilasTodas_().filter(function (x) { return x.id === id && x.origen === REG_ORIGEN_SESION_; })[0];
+  var m = microFilasTodas_().filter(function (x) { return x.id === regIdParte_(id).id && x.origen === REG_ORIGEN_SESION_; })[0];
   if (!m) return { ok: false, error: 'no existe' };
-  m.ajustes = (m.ajustes || []).concat([{ ts: Date.now(), de: 'juan', texto: 'Ya está.' }]);
-  m.quien_espera = 'sesión'; m.que_falta = 'Juan dijo «Ya está»: confirmar y cerrar';
-  if (regEstadoNorm_(m.estado) === 'espera a Juan') m.estado = 'en trabajo';
+  var t = regVista_(m).tipo, dijo = t === 'desbloquear' ? 'Ya lo hice.' : t === 'probar' ? 'Ya lo probé.' : 'Ya está.';
+  m.ajustes = (m.ajustes || []).concat([{ ts: Date.now(), de: 'juan', texto: dijo }]);
+  m.quien_espera = 'sesión'; m.que_falta = 'Juan dijo «' + dijo.replace(/\.$/, '') + '»: confirmar y cerrar'; m.accion = null;
+  if (regEstadoNorm_(m.estado) === 'espera a Juan' || regEstadoNorm_(m.estado) === 'bloqueado') m.estado = 'en trabajo';
   microGuardar_(m);
-  return { ok: true };
+  return { ok: true, dijo: dijo };
+}
+
+/* ── Limpieza (robot dsBot · proyectos_limpiar { ensayo: true por defecto, dias: 14 }) ──
+   Juan, 15-dic-2026: «quitar los que ya se hicieron». Primero un ensayo que solo cuenta. Sin ensayo, archiva SOLO lo
+   claramente terminado: de una sesión, «listo» y que no espera a Juan (tipo hecho); queda «archivado» con su motivo en el
+   historial y nada se borra. Lo quieto (sin movimiento en 14 días y sin pregunta) y lo que espera a Juan sin pregunta
+   clara (informativo) solo se proponen: los decide Juan. */
+function regLimpiar_(b) {
+  b = b || {};
+  var ensayo = b.ensayo !== false, dias = Math.max(3, Number(b.dias) || REG_VENCE_DIAS_), ahora = Date.now();
+  var corto = function (p) { return { id: p.id, nombre: p.nombre, estado: p.estado, quien_espera: p.quien_espera, dias: regDias_(p, ahora), que_falta: String(p.que_falta || '').slice(0, 120) }; };
+  var l = regLista_({ abiertos: true });
+  var terminados = l.filter(function (p) { return p.origen === REG_ORIGEN_SESION_ && p.estado === 'listo' && p.tipo === 'hecho'; });
+  var quietos = l.filter(function (p) { return p.tipo !== 'hecho' && p.tipo !== 'probar' && regDias_(p, ahora) >= dias && !regAccionPide_(p.accion); });
+  var sinPregunta = l.filter(function (p) { return p.tipo === 'informativo'; });
+  var out = { ok: true, ensayo: ensayo, archivables: terminados.length, quietos: quietos.length, sin_pregunta: sinPregunta.length,
+    lista: { archivables: terminados.map(corto), quietos: quietos.map(corto), sin_pregunta: sinPregunta.map(corto) } };
+  if (ensayo || !terminados.length) return out;
+  var soltar = null; try { soltar = candadoTomar_(20000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
+  try {
+    MICRO_LEIDAS_ = null;
+    var ids = terminados.map(function (p) { return p.id; }), hechos = 0, motivo = String(b.motivo || '').replace(/\s+/g, ' ').trim().slice(0, 200) || 'estaba «listo» y no esperaba a nadie';
+    microFilasTodas_().forEach(function (m) {
+      if (ids.indexOf(m.id) < 0 || m.origen !== REG_ORIGEN_SESION_ || regEstadoNorm_(m.estado) !== 'listo') return;
+      m.estado = 'archivado'; m.quien_espera = ''; m.accion = null;
+      m.ajustes = (m.ajustes || []).concat([{ ts: Date.now(), de: 'sesion', texto: 'Archivado en la limpieza del registro: ' + motivo + '. Nada se borró.' }]);
+      microGuardar_(m); hechos++;
+    });
+    out.archivados = hechos;
+    return out;
+  } finally { try { if (soltar) soltar(); } catch (e) {} }
 }
 
 /* ── Revisar lo de Claudio de la app (robot dsBot · micro_estado; Juan, 24-nov-2026: «Registro A») ──

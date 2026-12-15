@@ -71,6 +71,42 @@
     return { tipo: tipo, virtual: true, ancho: w, arriba: a, isla: { x: (w - V.w) / 2, y: a + R.VIRTUAL.y, w: V.w, h: V.h } };
   };
 
+  /* Nunca dos islas (Decisión 061, docs/decisiones/061-nunca-dos-islas.md; Juan, 15-dic-2026: en el iPhone la isla virtual
+     de la Sala quedaba justo debajo de la Dynamic Island y se veían dos islas: «no se ve bien»). Dónde va la isla de una
+     página que no es la de la app:
+     · «virtual»: iPad y computadora (no hay isla de verdad), arriba al centro, como en la Decisión 060.
+     · «sobre-la-real»: iPhone con Dynamic Island, vertical y con la página debajo de la barra de estado (abierta desde inicio,
+       standalone, o en la app de Alma): la forma negra va EXACTAMENTE encima de la isla de verdad (aparato()) y solo crece
+       hacia los lados cuando Alma tiene algo que decir: se ve una sola isla que crece.
+     · «fila-superior»: iPhone en una pestaña del navegador (Safari, Chrome, Firefox, Edge: todos WebKit; la página empieza
+       debajo de la barra del navegador), con muesca, sin isla o acostado: no hay píldora; la nota va en la fila de arriba de
+       la página.
+     Decisión 061 (docs/decisiones/061-nunca-dos-islas.md) */
+  R.PANTALLAS_CON_ISLA = [[393, 852], [402, 874], [420, 912], [430, 932], [440, 956]];   // en pt, de pie (14 Pro a 17 Pro Max y Air)
+  R.tieneIslaReal = function (o) {
+    o = o || {};
+    var a = Math.min(num(o.ancho), num(o.alto)), b = Math.max(num(o.ancho), num(o.alto));
+    return R.PANTALLAS_CON_ISLA.some(function (p) { return p[0] === a && p[1] === b; });
+  };
+  R.DONDE = ["sobre-la-real", "fila-superior", "virtual"];
+  /* La forma sobre la isla de verdad: escuchando, la isla misma (no se ve nada más). Con algo que decir crece solo hacia
+     los lados: con la hora de iOS arriba (desde inicio no se puede esconder, como sí hace la app con escondeHora) crece la
+     roca a la izquierda (lo de «escucha» de la 059) y el punto de «te escucho» a la derecha, sin llegar a la hora ni a la
+     señal y la batería, y la nota va en la fila de arriba de la página; sin la hora (la pantalla Sala de la app la esconde)
+     crece con la nota adentro, como la isla de la app. */
+  R.sobreLaReal = function (modo, ap, medida, conHora) {
+    if (!ap || ap.virtual || ap.tipo !== "iphone") return null;
+    if (R.tamanoDe({ alma: modo }) !== "acompana") return R.forma(null, ap);
+    if (!conHora) return R.forma({ alma: "acompana" }, ap, medida);
+    var I = ap.isla, A = R.ALMA, izq = A.lado.escucha, der = A.aire + A.pulso + A.aire;
+    return { x: I.x - izq, y: I.y, w: I.w + izq + der, h: I.h, r: I.h / 2, adjunto: null, alma: "escucha" };
+  };
+  R.dondeVaLaIsla = function (o) {
+    o = o || {};
+    if (!o.esIphone) return "virtual";
+    return o.standalone && o.tieneIsla && !o.acostado ? "sobre-la-real" : "fila-superior";
+  };
+
   /* Una imagen o un archivo que el aviso puede mostrar; cualquier otra cosa no cuenta (y no hace alto el aviso). */
   R.adjuntoDe = function (x) {
     if (!x || typeof x !== "object") return null;

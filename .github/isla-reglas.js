@@ -174,5 +174,36 @@ ok(REG.virtual({ ancho: 0 }) === null, '8 · sin ancho, sin isla virtual');
 const SALA = fs.readFileSync(path.join(R, 'sala/index.html'), 'utf8');
 ok(/REG\.virtual\(/.test(SALA) && /REG\.forma\(/.test(SALA) && /REG\.rocaEn\(/.test(SALA) && /AlmaIsla\.estado\(/.test(SALA) && !/id="tira"/.test(SALA), '8 · la Sala de Alma usa la isla (la de la app si vive ahí; si no, la virtual con forma) y ya no la franja de arriba');
 
+/* 9 · Nunca dos islas (Decisión 061, docs/decisiones/061-nunca-dos-islas.md; Juan, 15-dic-2026: en el iPhone la isla
+   virtual de la Sala quedaba justo debajo de la Dynamic Island, «no se ve bien»): en el iPhone en el navegador no hay
+   píldora (la nota va en la fila de «En vivo»); desde inicio con isla, la forma va encima de la de verdad y solo crece con
+   una nota; iPad y computadora, la virtual. Y la Sala se ve completa: metas de inicio, manifiesto sin start_url, primer
+   toque y botón donde se puede, aviso en el iPhone.
+   Decisión 061 (docs/decisiones/061-nunca-dos-islas.md) */
+const D = (o) => REG.dondeVaLaIsla(o);
+ok(D({ esIphone: true, standalone: false, tieneIsla: true }) === 'fila-superior' && D({ esIphone: true, standalone: false, tieneIsla: false }) === 'fila-superior', '9 · iPhone en una pestaña del navegador (con o sin isla): fila superior, sin píldora');
+ok(D({ esIphone: true, standalone: true, tieneIsla: true }) === 'sobre-la-real' && D({ esIphone: true, standalone: true, tieneIsla: true, acostado: true }) === 'fila-superior', '9 · iPhone con isla desde inicio: sobre la de verdad; acostado, fila superior');
+ok(D({ esIphone: true, standalone: true, tieneIsla: false }) === 'fila-superior', '9 · iPhone con muesca o sin isla desde inicio: fila superior');
+ok(D({ esIphone: false, standalone: false }) === 'virtual' && D({ esIphone: false, standalone: true, tieneIsla: true }) === 'virtual' && D() === 'virtual', '9 · iPad y computadora: la virtual, como siempre');
+ok([[393, 852], [852, 393], [430, 932], [402, 874], [440, 956]].every((p) => REG.tieneIslaReal({ ancho: p[0], alto: p[1] })) && ![[390, 844], [375, 812], [414, 896], [375, 667], [1024, 1366], [0, 0]].some((p) => REG.tieneIslaReal({ ancho: p[0], alto: p[1] })), '9 · tieneIslaReal: las pantallas con Dynamic Island sí (de pie o acostadas); las de muesca, botón de inicio, iPad, no');
+const real = REG.aparato({ ancho: 393, alto: 852, arriba: 59 }), quieta = REG.forma(null, real), crece = REG.forma({ alma: 'acompana' }, real, { der: 300 });
+ok(quieta.x === real.isla.x && quieta.y === 11 && quieta.w === 126 && quieta.h === REG.ISLA.h, '9 · sobre la real, escuchando: la forma ES la isla de verdad (x ' + quieta.x + ', y 11, 126 × ' + REG.ISLA.h + ')');
+ok(crece.h === real.isla.h && crece.y === real.isla.y && crece.w > quieta.w && Math.abs(crece.x + crece.w / 2 - (real.isla.x + real.isla.w / 2)) < 0.01, '9 · sobre la real, con una nota: crece solo hacia los lados, centrada en la de verdad');
+const conHora = REG.sobreLaReal('acompana', real, { der: 300 }, true), sinHora = REG.sobreLaReal('acompana', real, { der: 300 }, false), oye = REG.sobreLaReal('escucha', real, { der: 300 }, true);
+ok(oye.w === real.isla.w && oye.x === real.isla.x, '9 · sobreLaReal escuchando: la isla misma, con o sin hora');
+ok(conHora.x === real.isla.x - REG.ALMA.lado.escucha && conHora.x >= 90 && conHora.x + conHora.w <= 288 && conHora.h === real.isla.h && conHora.y === real.isla.y, '9 · sobreLaReal desde inicio (la hora de iOS arriba): crece la roca a la izquierda y el punto a la derecha (de ' + conHora.x + ' a ' + (conHora.x + conHora.w) + '), sin llegar a la hora (≈ 85) ni a la señal (≈ 288); la nota va en la fila');
+const rcH = REG.rocaEn(conHora, real);
+ok(rcH.x - rcH.d / 2 >= conHora.x && rcH.x + rcH.d / 2 <= real.isla.x, '9 · sobreLaReal desde inicio: la roca cabe a la izquierda de la isla, nunca encima de la cámara');
+ok(sinHora.w > conHora.w && sinHora.h === real.isla.h && REG.sobreLaReal('acompana', REG.virtual({ ancho: 393 }), {}, false) === null, '9 · sobreLaReal en la app (sin hora): crece con la nota adentro (' + sinHora.w + '); nunca con una isla virtual');
+const S9 = SALA;
+ok(/REG\.dondeVaLaIsla\(/.test(S9) && /REG\.tieneIslaReal\(/.test(S9) && /REG\.sobreLaReal\(ISL\.modo, ap/.test(S9) && /donde === 'sobre-la-real'[^\n]*REG\.aparato\(/.test(S9) && /donde === 'fila-superior' \|\| !ap\) \{ e\.classList\.add\('oculto'\)/.test(S9), '9 · la Sala decide con dondeVaLaIsla: sobre la real usa aparato(); en la fila superior esconde la píldora');
+ok(/id="notaFila"/.test(S9) && /function filaNota\(\)/.test(S9) && /messageHandlers\.alma && window\.AlmaIsla/.test(S9), '9 · la nota de la fila de «En vivo» existe, y la isla de la app solo con su puente (messageHandlers.alma)');
+ok(/name="apple-mobile-web-app-capable" content="yes"/.test(S9) && /name="apple-mobile-web-app-status-bar-style" content="black-translucent"/.test(S9) && /rel="manifest" href="manifest\.json"/.test(S9), '9 · metas de inicio (standalone, barra black-translucent) y el manifiesto de la Sala');
+const MAN = JSON.parse(fs.readFileSync(path.join(R, 'sala/manifest.json'), 'utf8'));
+ok(MAN.display === 'standalone' && !('start_url' in MAN) && !('scope' in MAN) && !('id' in MAN), '9 · sala/manifest.json: standalone y sin start_url (desde inicio guarda la dirección con su ?s=)');
+ok(/requestFullscreen\(\{ navigationUI: 'hide' \}\)/.test(S9) && /webkitRequestFullscreen/.test(S9) && /closest\('input, textarea, select, \[contenteditable\]'\)/.test(S9) && /saliendo = true; mi\.fase = 'fuera'; pantallaCompleta\(false\)/.test(S9), '9 · pantalla completa al primer toque (no en un campo de texto), con webkit, y se sale al salir de la llamada');
+ok(/if \(!IPHONE \|\| independiente\(\) \|\| FS\.puede\(\) \|\| !sala\) return;/.test(S9) && /'sala-completa-' \+ sala/.test(S9), '9 · el aviso «Agregar a inicio» solo en el iPhone en el navegador, una vez por enlace');
+ok(!/function enlace\([^)]*\) \{[^\n]*yo=escenario/.test(S9) && /q\.get\('yo'\) === 'escenario' && independiente\(\)/.test(S9), '9 · yo=escenario nunca va en el enlace que se comparte y solo se cree desde inicio');
+
 if (fallo) process.exit(1);
 console.log('La isla (Los 4 y Alma): todo bien');

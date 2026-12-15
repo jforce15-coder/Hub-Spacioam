@@ -180,7 +180,7 @@ const avisoFuera = (page) => page.evaluate(() => {
 
   /* Las hojas del inicio: se abren como las abre una persona (o, si su botón no está a la vista, con su clase) */
   const hojas = [
-    { n: 'Ajustes', abre: async () => { await page.locator('#b-ajustes').click({ timeout: 3000, force: true }); }   /* force: el botón levita (nunca está «quieto» para Playwright) */, cierra: async () => { await page.keyboard.press('Escape'); await page.evaluate(() => { const v = document.getElementById('velo'); if (v) v.click(); }); } },
+    { n: 'Ajustes', hueco: '#aj-alma', abre: async () => { await page.locator('#b-ajustes').click({ timeout: 3000, force: true }); }   /* force: el botón levita (nunca está «quieto» para Playwright) */, cierra: async () => { await page.keyboard.press('Escape'); await page.evaluate(() => { const v = document.getElementById('velo'); if (v) v.click(); }); } },
     { n: 'Pendientes', abre: async () => { await page.evaluate(() => window.SANav.pendientes && window.SANav.pendientes()); }, cierra: async () => { await page.evaluate(() => { const x = document.querySelector('#sa-nav-root .san-pend-x'); if (x) x.click(); }); } },
     { n: 'Tablero', abre: async () => { await page.evaluate(() => window.AlmaTablero && AlmaTablero.abrir()); await page.waitForTimeout(1500); }, cierra: async () => { await page.evaluate(() => { const x = document.querySelector('.tbo-volver'); if (x) x.click(); }); await page.waitForTimeout(1500); } },
     { n: 'Hoja de pantalla completa (prueba)', abre: () => ponerHoja(page), cierra: () => quitarHoja(page) }
@@ -190,7 +190,13 @@ const avisoFuera = (page) => page.evaluate(() => {
     const L = await viaje(page, 2400);
     a = await arriba(page);
     ok(a.es, 'inicio · ' + h.n + ' abierta: lo de arriba en el centro de la roca es la roca (arriba: ' + a.top + ')');
-    if (a.t.hoja) ok(esquina(a), 'inicio · ' + h.n + ': la roca se fue a una esquina (' + Math.round(a.t.roca.x) + ', ' + Math.round(a.t.roca.y) + ')');
+    /* Una hoja con hueco (Ajustes: #aj-alma, data-sa-hueco): la roca viva se sienta en él y la quieta de adentro no se dibuja.
+       Una sola Alma (Juan, 15-dic-2026: «Debería estar solo la del menú»): antes el velo la mandaba a una esquina. */
+    if (h.hueco) {
+      const hu = await page.evaluate((sel) => { const b = document.querySelector(sel), r = b && b.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height / 2, viva: b.classList.contains('viva') } : null; }, h.hueco);
+      const en = hu && a.t.roca && a.t.lugar === 'hueco' && Math.hypot(a.t.roca.x - hu.x, a.t.roca.y - hu.y) < 6;
+      ok(en && hu.viva, 'inicio · ' + h.n + ': una sola Alma, la roca viva en su hueco del menú (' + h.hueco + ') y sin la copia quieta' + (en && hu.viva ? '' : ' (' + JSON.stringify({ lugar: a.t.lugar, roca: a.t.roca, hueco: hu }) + ')'));
+    } else if (a.t.hoja) ok(esquina(a), 'inicio · ' + h.n + ': la roca se fue a una esquina (' + Math.round(a.t.roca.x) + ', ' + Math.round(a.t.roca.y) + ')');
     const mal = sinCrecerAndando(L);
     ok(!mal, 'inicio · ' + h.n + ': la roca no cambia de tamaño mientras se mueve' + (mal ? ' (cuadro ' + mal.i + ': ' + Math.round(mal.de.d) + ' → ' + Math.round(mal.a.d) + ' px)' : ''));
     await foto(page, '2-inicio-' + h.n.split(' ')[0].toLowerCase());

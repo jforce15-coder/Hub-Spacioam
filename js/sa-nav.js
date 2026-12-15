@@ -2644,7 +2644,7 @@
      · Al irse lo que la tapaba, vuelve a su lugar y se queda encima un momento (mientras la hoja se desvanece); luego baja
        a su capa de siempre y se revisa en el mismo cuadro por si otra cosa la tapa.
      SANav.capa() da los números; SANav.tapada() el estado (lo usan .github/roca-siempre-navegador.js y los bots). ── */
-  var TP = { on: false, el: null, hoja: false, a: null, antes: null, pt: null, vuelve: 0, gen: 0, hueco: null }, TP_HOJA = .4, TP_GRACIA = 750;
+  var TP = { on: false, el: null, hoja: false, a: null, antes: null, pt: null, vuelve: 0, gen: 0, hueco: null, entro: false }, TP_HOJA = .4, TP_GRACIA = 750;
   var HOJAS_NAV = ".san-pend,.san-noti", AVISO_SEL = "[data-sa-aviso],[role=status],[role=alert]";
   /* La roca que se ve: la piedra (inicio, llamada) o el botón. En el chat la roca es la del pie del chat: ahí no se revisa. */
   function rocaEl() {
@@ -2804,11 +2804,29 @@
     if (!TP.hueco) return; TP.hueco = null; TP.a = null; root.classList.remove("san-hueco");
     if (TP.pt) { TP.pt = null; if (AL.vis && E.stone && !stoneDrag) piedraDosTiempos(stoneTarget()); }
   }
+  /* LA HOJA CON HUECO QUE VIENE ENTRANDO (Juan, 15-dic-2026, Ajustes › Dispositivos: «Debería estar solo la del menú»). Al
+     abrir Ajustes, el velo (otra capa fija a pantalla completa, sin hueco) tapa la roca un momento antes que la hoja, que
+     todavía sube. La roca tomaba al velo por la hoja: se iba a una esquina y no volvía a mirar, y quedaban dos Almas (la viva
+     en la esquina y la quieta del menú). Una hoja fija y grande, a la vista, con data-sa-hueco y encima de todo en su hueco,
+     gana al velo: la roca va a su hueco (al empezar si la hoja ya se ve, o en cuanto su hueco asoma encima del velo). Lo revisa .github/roca-siempre-navegador.js (Ajustes: la roca en su hueco). */
+  function hojaConHueco() {
+    var L = d.querySelectorAll("[data-sa-hueco]");
+    for (var i = 0; i < L.length; i++) {
+      var h = L[i]; if (root.contains(h)) continue;
+      var r = h.getBoundingClientRect(); if (!r.width || !r.height || getComputedStyle(h).visibility === "hidden") continue;
+      var cp = capaDe(h), rr = cp.el.getBoundingClientRect(); if (!cp.fija || rr.width * rr.height < TP_HOJA * VW() * VH()) continue;
+      var x = r.left + r.width / 2, y = r.top + r.height / 2; if (x < 0 || y < 0 || x > VW() || y > VH()) continue;
+      var E2 = d.elementsFromPoint ? d.elementsFromPoint(x, y) : [];
+      for (var j = 0; j < E2.length; j++) { if (deLaRoca(E2[j])) continue; if (cp.el === E2[j] || cp.el.contains(E2[j])) return cp.el; break; }
+    }
+    return null;
+  }
   function huecoToque() { var h = TP.el; try { if (h) h.dispatchEvent(new CustomEvent("sa-roca", { detail: { que: "toque" } })); } catch (x) {} }
   function tapaEmpieza(e) {
     var cp = capaDe(e), rr = cp.el.getBoundingClientRect();
-    TP.on = true; TP.el = cp.el; TP.vuelve = 0;
+    TP.on = true; TP.el = cp.el; TP.vuelve = 0; TP.entro = false;
     TP.hoja = cp.fija && rr.width * rr.height >= TP_HOJA * VW() * VH();
+    if (TP.hoja && AL.vis && E.stone && !huecoDe(TP.el)) { var ch = hojaConHueco(); if (ch) TP.el = ch; }   // el velo no le gana a la hoja que entra
     root.classList.add("san-encima");
     if (dock.on) setDocked(false); else if (hosted) hostOut();   // del hueco de la página a su capa
     if (slotEl) slotPull();
@@ -2842,9 +2860,13 @@
     var c = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     if (c.x < 0 || c.y < 0 || c.x > VW() || c.y > VH()) return;
     if (TP.on) {
-      if (TP.el && TP.el.isConnected && enPunto(c, TP.el)) {
+      /* La hoja con hueco que todavía sube aún no llega al punto de la roca: sigue siendo la que la tapa (no se va y vuelve). */
+      var tapa = TP.el && TP.el.isConnected && enPunto(c, TP.el); if (tapa) TP.entro = true;
+      else if (TP.hueco && !TP.entro && TP.el && TP.el.isConnected && hojaConHueco() === TP.el) tapa = true;
+      if (tapa) {
         if (TP.vuelve) { TP.vuelve = 0; var e0 = TP.el; TP.on = false; tapaEmpieza(e0); }   // volvió la misma hoja
         else if (TP.hueco) huecoSigue();
+        else if (TP.hoja && AL.vis && E.stone && !stoneDrag) { var ch = hojaConHueco(); if (ch && ch !== TP.el) { TP.on = false; tapaEmpieza(ch); } }   // la hoja con hueco llegó encima del velo
         return;
       }
       if (!TP.vuelve) { tapaVuelve(); return; }

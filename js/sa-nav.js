@@ -4589,7 +4589,7 @@
   }
   /* ── Plataforma de pruebas (Juan, 4-dic-2026: «Plataforma de prototipos A. En Alma debe abrirse en la sección de pruebas…
      Siempre tenemos que tener hasta arriba las más recientes… que solo tuviéramos visibles las 5 más recientes y después todas
-     las demás… por tipo»). La vista Pruebas de Pendientes (Temas · Tareas · Pruebas). Desde el 16-dic-2026 (Juan: «los que ya
+     las demás… por tipo»). La vista Pruebas del Centro de mando (Temas · Tareas · Pruebas). Desde el 16-dic-2026 (Juan: «los que ya
      se eligieron deberían de pasar a otra sección. Ahí deberían de verse primero los que no se han revisado»): arriba «Sin
      revisar», luego «Abiertas, sin elegir» y «Ya elegiste» (plegadas), luego lo ya hecho (Solo validar) y el Archivo. Nada se
      borra al terminarse (el Historial de pruebas, apps-script/pruebahistorial.js). Carga perezosa: la lista trae solo título,

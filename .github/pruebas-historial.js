@@ -8,7 +8,7 @@
    4. Revisado por administrador y por id: se marca, se lee igual desde otra pantalla y una prueba que cambió después de
       abrirla vuelve a verse nueva. Abrir sin probar trae la página, las opciones y lo anotado.
    5. La pantalla (Juan, 16-dic-2026): Sin revisar arriba (lo de elegir primero), Abiertas sin elegir y Ya elegiste aparte con
-      el chip «Elegiste B»; lo ya hecho por tipo, plegado (phOrdenar, pura); la vista Pruebas en Pendientes; las filas
+      el chip «Elegiste B»; lo ya hecho por tipo, plegado (phOrdenar, pura); la vista Pruebas en el Centro de mando; las filas
       de Pendientes y de las pruebas, revisadas o no; ?prueba=<id> abre esa prueba; lo que sube una sesión aparece solo.
    6. Rápido (Juan, 7-dic-2026: «debería ya estar de hecho precargado… los últimos 10 de cada cosa. Y ya después el resto»):
       el historial sale de la caché mientras nada cambió (un cambio del registro o un prototipo nuevo lo renueva); { primeros }

@@ -105,5 +105,6 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 062 | [Los 4 viven en la isla: salen de ella a trabajar, descansan en ella y ahí reciben lo que se archiva](062-los-4-viven-en-la-isla.md) | vigente (amplía la 058) |
 | 063 | [La llave del escenario: en la Sala solo es escenario quien trae la llave de esa sala](063-llave-del-escenario.md) | vigente |
 | 064 | [En la Barra del inicio la elegida va al centro, al empezar es la Cámara y mantenerla abre Moments](064-camara-al-centro.md) | vigente |
-| 065 | [Cada módulo del Ecosistema de Alma vive dentro de Alma y también es una app aparte; lo social se junta en Clubs](065-cada-modulo-tambien-es-app-aparte.md) | vigente |
+| 065 | [Cada módulo del Ecosistema de Alma vive dentro de Alma y también es una app aparte; lo social se junta en Clubs](065-cada-modulo-tambien-es-app-aparte.md) | vigente (la 067 la enmienda: Clubs ya se desarrolla) |
 | 066 | [Todos nuestros QR llevan arte de dominio público, cambian de obra y solo salen si se leyeron](066-qr-con-arte.md) | vigente |
+| 067 | [Clubs › Grupo privado: un módulo nativo en su carpeta, con el servidor detrás de una interfaz y primero un grupo de ejemplo](067-clubs-grupo-privado.md) | vigente |

@@ -78,6 +78,7 @@
     alice: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/>',
     nav: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/>',
     camara: '<path d="M3 8.5a2 2 0 0 1 2-2h2.2l1.6-2.5h6.4l1.6 2.5H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.6"/>',
+    clubs: '<circle cx="12" cy="12" r="3.4"/><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="3.4" r="1.7"/><circle cx="19.4" cy="16.3" r="1.7"/><circle cx="4.6" cy="16.3" r="1.7"/>',
     ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>'
   };
   /* ── EL MENÚ: UNA SOLA TABLA (Juan, 12-dic-2026: «Si estoy en el inicio y pongo Música me aparece un pop-up, nada que ver:
@@ -89,7 +90,8 @@
      · APPS: el nombre y qué abre cada opción: { pantalla } del Tablero (pantalla completa, Alma abajo a la izquierda),
        { pagina } (otra página del Hub) o { hace } (algo del inicio). Sin «abre» no sale en el menú: una pantalla vacía no va
        en el menú hasta que tenga contenido (falta: lo que va a tener). solo: «principal» (el administrador principal),
-       «app» (dentro de la app de Alma) o «camara» (dentro de una app que avisa camara en su estado: html[data-camara]).
+       «app» (dentro de la app de Alma), «camara» o «clubs» (dentro de una app que lo avisa en su estado: html[data-camara],
+       html[data-clubs]).
      · ORDEN_MENU, por papel del aparato (html[data-aparato]: papelAparato() de alma/inicio.html, Decisión 030): «casa» (el
        iPad y la computadora: Cocina, Música y Lectura; luego Finanzas y el negocio, Libros y lo demás) y «calle» (el
        teléfono: Música y Navegación primero). El Tablero va siempre primero, fuera de la lista.
@@ -111,11 +113,16 @@
     nav: { nombre: "Navegación", abre: { hace: "nav" }, solo: "app" },
     /* Cámara (Juan, 14-dic-2026: no encontraba la Cámara ni Moments dentro de Alma): la Cámara de la app a pantalla completa
        (alma-app CamaraVista.swift); solo en una app que sabe abrirla (camara en su estado) */
-    camara: { nombre: "Cámara", abre: { hace: "camara" }, solo: "camara" }
+    camara: { nombre: "Cámara", abre: { hace: "camara" }, solo: "camara" },
+    /* Clubs › Grupo privado (Juan, 16-dic-2026: «Ahorita desarrollemos»): el módulo Clubs de la app a pantalla completa
+       (alma-app Clubs/ClubsVista.swift); solo en una app que sabe abrirlo (clubs en su estado: html[data-clubs]). En el
+       teléfono va después de Navegación (Música y Navegación primero); en el iPad y la computadora, al final.
+       Decisión 067 (docs/decisiones/067-clubs-grupo-privado.md) */
+    clubs: { nombre: "Clubs", abre: { hace: "clubs" }, solo: "clubs" }
   };
   var ORDEN_MENU = {
-    casa: ["cocina", "musica", "camara", "lectura", "finanzas", "spacio", "libros", "casa", "familia", "enfoque", "ciudades", "alice", "nav"],
-    calle: ["musica", "camara", "nav", "alice", "cocina", "finanzas", "spacio", "casa", "libros", "lectura", "familia", "enfoque", "ciudades"]
+    casa: ["cocina", "musica", "camara", "lectura", "finanzas", "spacio", "libros", "casa", "familia", "enfoque", "ciudades", "alice", "nav", "clubs"],
+    calle: ["musica", "camara", "nav", "clubs", "alice", "cocina", "finanzas", "spacio", "casa", "libros", "lectura", "familia", "enfoque", "ciudades"]
   };
   /* Las pantallas del Tablero que ya tienen contenido; las demás dicen qué falta (FALTA_P) y no salen en el menú */
   var HECHAS = { inicio: 1, ajustes: 1, casa: 1, musica: 1, lectura: 1 };
@@ -127,7 +134,7 @@
   /* ¿Sale en el menú? Solo si abre algo de verdad y esta persona en este aparato puede abrirlo */
   function sale(k) {
     var a = APPS[k]; if (!a || !a.abre) return false;
-    return a.solo === "principal" ? esPrincipal() : a.solo === "app" ? enApp() : a.solo === "camara" ? enApp() && d.documentElement.hasAttribute("data-camara") : true;
+    return a.solo === "principal" ? esPrincipal() : a.solo === "app" ? enApp() : a.solo === "camara" || a.solo === "clubs" ? enApp() && d.documentElement.hasAttribute("data-" + a.solo) : true;
   }
   function ordenMenu() { return (ORDEN_MENU[papel()] || ORDEN_MENU.casa).filter(function (k) { return APPS[k] && APPS[k].abre; }); }
   /* Los botones del menú, los mismos para los dos menús: en el Tablero, primero el suyo (data-p="inicio", «Tablero»); en el
@@ -158,7 +165,8 @@
        la app abre su pantalla */
     alice: function () { if (w.AlmaAlice && AlmaAlice.puede()) { AlmaAlice.abrir(); return; } nativa({ accion: "alice" }); },
     nav: function () { if (w.AlmaNavegador) AlmaNavegador(); },
-    camara: function () { nativa({ accion: "camara" }); }   // la app pone su Cámara a pantalla completa (alma-app Puente.swift)
+    camara: function () { nativa({ accion: "camara" }); },   // la app pone su Cámara a pantalla completa (alma-app Puente.swift)
+    clubs: function () { nativa({ accion: "clubs" }); }   // la app pone Clubs a pantalla completa (alma-app Puente.swift)
   };
   /* Abrir una opción del menú, desde cualquiera de los dos menús o desde un bloque del Tablero. Una pantalla del Tablero se
      abre a pantalla completa con Alma abajo a la izquierda (abrir() y rocaAbajo); nunca una hoja ni un pop-up. desdeMenu: la

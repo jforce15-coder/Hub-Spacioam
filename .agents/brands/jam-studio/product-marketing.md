@@ -174,6 +174,7 @@ No aplica: no hay anuncios.
 |------|----------|----------|------------|--------|
 | 2026-12-14 | El nombre es Jam Studio (le ganó a Flow) | docs/GLOSARIO.md, «Jam Studio» | todo | active |
 | 2026-12-16 | Jam Studio es el primer Módulo con App aparte | Decisión 065 | aso, launch, nombre | active |
+| 2026-12-16 | En la App Store se llama «Jam Studio by Alma» (bajo el ícono, «Jam Studio»); toda app aparte es «… by Alma» | Decisión 065 | aso, launch, nombre | active |
 
 ## Changelog
 *Newest first. One line per revision: what changed and why.*

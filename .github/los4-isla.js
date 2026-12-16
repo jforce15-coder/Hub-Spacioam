@@ -4,8 +4,8 @@
    como que se convierte en un destello y Alma se lo manda a los 4 fantásticos para que lo archiven»). Esta revisión cuida:
    1. Dónde viven (AlmaIslaReglas.dondeViven): en la app, la isla de verdad; en el navegador del iPad o la computadora, la
       isla virtual debajo de la barra; en el navegador del iPhone, arriba al centro (nunca dos islas).
-   2. Su casa (casa): visibles junto a la isla (la oreja del iPhone, los lados del iPad), los mismos asientos de la isla;
-      sin isla, por encima del borde de arriba. asientos sale de casa (una sola función).
+   2. Su casa (casa): visibles junto a la isla, los 4 juntos (sin lado, la oreja de la izquierda, también en el iPad), los
+      mismos asientos de la isla; sin isla, por encima del borde de arriba. asientos sale de casa (una sola función).
    3. Salir y volver: de la casa al trabajo y de vuelta, uno tras otro, en curva, sin pasos atrás; los mismos números que la
       app (alma-app: LosCuatroIslaReglas.Num, en segundos a la base de 0,6).
    3b. El vuelo Weebo y su punto (Juan, 16-dic-2026: «el glow de cada uno fuera un poco más intenso. Los círculos de cada
@@ -22,6 +22,11 @@
    5. El código: la isla deja a Los 4 en su casa al descansar (solo entran con un aviso) y recibe lo que llega; el inicio
       archiva solo lo que el Hub da por listo, con la física de siempre y el gesto de la roca, sin milisegundos sueltos.
    6. Ninguna pantalla nueva pinta a Los 4 (AlmaCuatroColores) sin pasar por la isla (AlmaIslaReglas o AlmaIsla).
+   7. Adentro y afuera, híbrido, nunca 2 y 2 (Juan, 16-dic-2026: «estén en un lado o estén en el otro o estén abajo… no me
+      gusta que estén 2 de un lado y 2 del otro. Eso lo quiero eliminar»): en cada aparato y cada lado (izquierda, derecha,
+      debajo) los 4 van juntos en fila; adentro de la isla grande, juntos a un lado de la cámara; ladoAfuera nunca repite
+      el lado del bloque anterior y el contexto manda; estado: 30 s adentro al terminar y luego afuera; las mismas
+      muestras que la app (LosCuatroIslaReglas: ladoAfuera, estado, casa con lado, casaAdentro); y ningún par [[0, 1], [2, 3]].
    Decisión 062 (docs/decisiones/062-los-4-viven-en-la-isla.md)
    Uso: node .github/los4-isla.js */
 const fs = require('fs'), path = require('path');
@@ -44,7 +49,7 @@ const as = REG.asientos(app.ap), c0 = REG.casa(0, app.ap), c3 = REG.casa(3, app.
 ok(cercaP(as.coordinador, c0) && cercaP(as.revisor, c3), '2 · los asientos de la isla son su casa (una sola función)');
 ok(cerca(c0.x, 133.5 - 39.5) && cerca(c3.x, 133.5 - 39.5 + 3 * 10.5) && c3.x < 133.5, '2 · iPhone: en la oreja (39,5 pt antes de la isla, cada 10,5), nunca encima de la cámara');
 const p = [0, 1, 2, 3].map((i) => REG.casa(i, appPad.ap));
-ok(p[0].x < p[1].x && p[1].x < 512 && p[2].x > 512 && p[2].x < p[3].x && cerca(p[1].x, 512 - 47) && cerca(p[0].x, 512 - 66), '2 · iPad: dos a cada lado de su isla (15 de aire, 19 entre uno y otro)');
+ok(p.every((q, i) => q.x < 512 - 32 && (!i || cerca(q.x - p[i - 1].x, 19))) && cerca(p[3].x, 512 - 32 - 15), '2 · iPad: sin lado, los 4 juntos a la izquierda de su isla (15 de aire, 19 entre uno y otro), nunca dos a cada lado');
 const a0 = REG.casa(0, null, 390), a3 = REG.casa(3, null, 390);
 ok(cerca(a0.y, -12) && cerca((a0.x + a3.x) / 2, 195), '2 · sin isla: esperan arriba al centro, por encima del borde');
 
@@ -131,7 +136,7 @@ ok(/<circle class="c4-bo" r="0\.688" fill="none" stroke="#A87000" stroke-width="
   '3c · en claro (apagado hasta que lo encienden): su núcleo, sus partículas y el aro de la estrella en su tono hondo');
 const colTxt = fs.readFileSync(path.join(R, 'js/alma-cuatro-colores.js'), 'utf8');
 ok(/@media \(prefers-reduced-motion: reduce\)\{\.c4-gi,\.c4-ti\{animation:none\}\}/.test(colTxt) && !/requestAnimationFrame|setInterval|setTimeout/.test(colTxt), '3c · con reducir movimiento las partículas quedan quietas; sin bucles propios');
-ok(/\.isla4 \.i4-u\[data-e=\\"trabajando\\"\] \.c4-rim \{ opacity: 1; \}/.test(isla) && /\.isla4 \.i4-u\.dentro \.c4-gi, \.isla4 \.i4-u\.dentro \.c4-ti \{ animation: none; \}/.test(isla) && /\.isla4 \.i4-u \.c4-pt, \.isla4 \.i4-tar \.ch \.c4-pt \{ fill: var\(--c4-ptc\); \}/.test(isla),
+ok(/\.isla4 \.i4-u\[data-e=\\"trabajando\\"\] \.c4-rim \{ opacity: 1; \}/.test(isla) && /\.isla4 \.i4-u\.dentro \.c4-gi, \.isla4 \.i4-u\.dentro \.c4-ti \{ animation: none; \}/.test(isla) && /\.isla4 \.i4-u:not\(\.adentro\) \.c4-pt, \.isla4 \.i4-tar \.ch \.c4-pt \{ fill: var\(--c4-ptc\); \}/.test(isla),
   '3c · la oreja: trabajando enciende su borde, adentro de la isla no anima y en claro sus partículas van en su tono hondo');
 ok(/#tb-hora \.c4-m \.c4-pt \{ fill: var\(--c4-ptc\); \}/.test(ini) && /html\.c4-trabaja #tb-hora \.c4-u\[data-e="trabajando"\] \.c4-m \.c4-rim \{ opacity: 1; \}/.test(ini) && /html:not\(\.c4-trabaja\) #tb-hora \.c4-m :is\(\.c4-gi, \.c4-ti\) \{ animation: none; \}/.test(ini),
   '3c · la barra: de día sus partículas en su tono hondo, trabajando su borde y escondida sin animar');
@@ -261,6 +266,45 @@ const fuera = [];
   }
 })('.');
 ok(!fuera.length, '6 · Los 4 salen de la isla: ' + (fuera.length ? fuera.join(', ') + ' los pinta sin AlmaIslaReglas (casa / salir / volver) ni AlmaIsla: ponlos con esa pieza' : 'toda pantalla que los pinta pasa por la isla'));
+
+/* 7 · adentro y afuera, híbrido, nunca 2 y 2 */
+ok(L.debajo_aire === 9 && cerca(L.adentro_ms / 0.6, 30000) && cerca(L.lado_ms / 0.6, 60000) && cerca(L.cerca_ms / 0.6, 20000) && L.adentro_crece === 54 && L.adentro_ipad === 24 && REG.LADOS.join() === 'izquierda,derecha,debajo',
+  '7 · los mismos números que la app (LosCuatroIslaReglas.Num: debajo 9 · adentro 30 s · lado 60 s · cerca 20 s · crece 54 y 24)');
+const APS = [app.ap, appPad.ap, safPad.ap, REG.virtual({ ancho: 390, arriba: 0 }), REG.aparato({ ancho: 430, alto: 932, arriba: 59 }), REG.aparato({ ancho: 820, alto: 1180, arriba: 24 })];
+const enFila = (cs, paso) => cs.every((q, i) => !i || (cerca(q.x - cs[i - 1].x, paso) && cerca(q.y, cs[0].y)));
+let malLado = [];
+APS.forEach((ap) => {
+  const I = ap.isla, paso = ap.tipo === 'iphone' ? L.oreja_paso : L.ipad_paso;
+  REG.LADOS.forEach((l) => {
+    const cs = [0, 1, 2, 3].map((i) => REG.casa(i, ap, ap.ancho, l));
+    const unLado = l === 'izquierda' ? cs.every((q) => q.x < I.x) : l === 'derecha' ? cs.every((q) => q.x > I.x + I.w) : cs.every((q) => q.y > I.y + I.h && Math.abs(q.x - (I.x + I.w / 2)) < 2 * paso);
+    if (!unLado || !enFila(cs, paso)) malLado.push(ap.tipo + (ap.virtual ? ' virtual' : '') + ' ' + l);
+  });
+  const ad = REG.islaAdentro(ap), ca = (l) => [0, 1, 2, 3].map((i) => REG.casaAdentro(i, ap, l));
+  ['izquierda', 'derecha', 'debajo'].forEach((l) => {
+    const cs = ca(l), dentro = cs.every((q) => q.x - 6 > ad.x && q.x + 6 < ad.x + ad.w && cerca(q.y, I.y + I.h / 2));
+    const unLado = ap.tipo !== 'iphone' || cs.every((q) => q.x + 6 < I.x) || cs.every((q) => q.x - 6 > I.x + I.w);
+    if (!dentro || !unLado || !enFila(cs, L.oreja_paso) || !(ad.w > I.w)) malLado.push(ap.tipo + ' adentro ' + l);
+  });
+});
+ok(!malLado.length, '7 · nunca 2 y 2: en el iPhone, el iPad y la isla virtual, a la izquierda, a la derecha, debajo y adentro de la isla grande, los 4 juntos en fila' + (malLado.length ? ' (falla: ' + malLado.join(', ') + ')' : ''));
+const iz = REG.casa(3, app.ap, 393, 'izquierda'), de = REG.casa(0, app.ap, 393, 'derecha'), I0 = app.ap.isla;
+ok(cerca(I0.x - iz.x, de.x - (I0.x + I0.w)) && cerca(REG.casa(0, app.ap, 393).x, 94) && de.x + 3 * L.oreja_paso < 393 - 90, '7 · iPhone: la derecha es el espejo de la oreja (el mismo hueco junto a la isla) y no llega a la batería; sin lado, la oreja de siempre');
+const LADO_MUESTRAS = { 7: 'der deb der izq der izq der izq deb izq deb der', 12345: 'izq deb der deb der izq der izq der izq deb izq', 4000000000: 'izq der izq deb izq deb izq deb der deb der izq' };
+ok(Object.keys(LADO_MUESTRAS).every((s) => Array.from({ length: 12 }, (_, b) => REG.ladoAfuera(Number(s), b * 60000 + 59999).slice(0, 3)).join(' ') === LADO_MUESTRAS[s]), '7 · ladoAfuera: las mismas muestras que la app (una sola cuenta en los dos lados)');
+let repite = 0, cuenta = {}; for (let b = 0; b < 600; b++) { const l = REG.ladoAfuera(99, b * 60000); cuenta[l] = (cuenta[l] || 0) + 1; if (b && l === REG.ladoAfuera(99, (b - 1) * 60000)) repite++; }
+ok(!repite && REG.LADOS.every((l) => cuenta[l] > 150), '7 · sin contexto cambia de lado cada bloque, nunca al mismo, y los tres salen parejo (' + JSON.stringify(cuenta) + ')');
+ok(REG.ladoAfuera(7, 0) === REG.ladoAfuera(7, 59999) && REG.ladoAfuera(7, 0, 'debajo') === 'debajo' && REG.ladoAfuera(7, 0, 'arriba') === REG.ladoAfuera(7, 0) && REG.ladoAfuera(7, 120000, null, 120000) === REG.ladoAfuera(7, 60000), '7 · con calma: el mismo lado todo el bloque; el contexto manda; el bloque pasa por el ritmo');
+ok(REG.ladoCerca(390, { x: 40, y: 700 }) === 'izquierda' && REG.ladoCerca(390, { x: 350, y: 10 }) === 'derecha' && REG.ladoCerca(390, { x: 195, y: 400 }) === 'debajo' && REG.ladoCerca(390, null) === null, '7 · ladoCerca: el tercio de la pantalla que se toca (izquierda, derecha o en medio: debajo)');
+ok(REG.estado(0) === 'adentro' && REG.estado(29999) === 'adentro' && REG.estado(30000) === 'afuera' && REG.estado(null) === 'afuera' && REG.estado(-5) === 'afuera' && REG.estado(40000, 50000) === 'adentro', '7 · estado: adentro los 30 s después de terminar, luego afuera (y nunca adentro sin haber trabajado)');
+ok(REG.formaReposo('adentro', app.ap).w === REG.islaAdentro(app.ap).w && REG.formaReposo('afuera', app.ap).w === REG.forma(null, app.ap).w && REG.islaAdentro(null) === null, '7 · la forma sin aviso: la isla grande adentro, la de siempre afuera');
+const todo = (f) => fs.readFileSync(path.join(R, f), 'utf8');
+ok(!['js/alma-isla.js', 'js/alma-isla-reglas.js', 'alma/inicio.html', 'pagar/index.html'].some((f) => /\[\[0, ?1\], ?\[2, ?3\]\]/.test(todo(f))), '7 · ningún par [[0, 1], [2, 3]] (dos de cada lado): la Espera viva charla en una sola fila');
+const rp = (isla.match(/function reposo\(\) \{[\s\S]*?\n  \}/) || [''])[0];
+ok(rp && !/setTimeout|despues\(|setInterval|requestAnimationFrame/.test(rp) && /REG\.estado\(/.test(rp) && /REG\.ladoAfuera\(/.test(rp) && /REG\.ladoCerca\(/.test(rp) && /ms\(L\.adentro_ms\)/.test(rp) && /ms\(L\.lado_ms\)/.test(rp),
+  '7 · la isla decide adentro o afuera y el lado en reposo(), sin relojes, con el ritmo de la roca');
+ok(/REG\.casaAdentro\(i, S\.ap, S\.rep\.lado\) : REG\.casa\(i, S\.ap, S\.ap\.ancho, S\.rep\.lado\)/.test(isla) && /trabajan\) S\.termino = /.test(isla) && /S\.trabajaba = trabajan; reposo\(\);/.test(isla) && /REG\.formaReposo\(S\.rep\.estado, ap\)/.test(isla) && /cerca: function \(x\)/.test(isla),
+  '7 · la isla: al terminar entra a la isla grande, cambia de lado con el vuelo Weebo (sentar → volar) y una pantalla puede pedir su lado (AlmaIsla.cerca)');
 
 console.log(fallo ? 'Los 4 en la isla: FALLA' : 'Los 4 viven en la isla: todo bien');
 process.exit(fallo);

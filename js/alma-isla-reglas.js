@@ -193,8 +193,14 @@
      · dondeViven({ ancho, alto, arriba, app, barra }): «isla» (la de la cámara del iPhone o la propia del iPad, en la app),
        «virtual» (el navegador del iPad o la computadora: la isla virtual de Decisión 060) o «arriba» (el navegador del
        iPhone: nunca dos islas, salen y entran por arriba al centro, bajo la isla de verdad).
-     · casa(i, ap, ancho): donde descansan, visibles y disponibles (iPhone: la oreja entre la hora y la isla; iPad y
-       virtual: dos a cada lado; arriba: por encima del borde, al centro).
+     · casa(i, ap, ancho, lado): donde descansan, visibles y disponibles, SIEMPRE los 4 juntos en un solo lado de la isla
+       (lado: «izquierda», la oreja entre la hora y la isla; «derecha», su espejo entre la isla y la batería; «debajo», en
+       fila bajo la isla; también en el iPad: nunca dos de un lado y dos del otro); arriba: por encima del borde, al centro.
+     · Los dos estados de reposo (Juan, 16-dic-2026: «Solo serían los que te dije»; Decisión 062): estado(ms) dice
+       «adentro» (acaban de terminar de trabajar: la isla crece, islaAdentro, y los 4 descansan adentro juntos a un lado de la
+       cámara, casaAdentro) durante adentro_ms y luego «afuera» (la isla chica y ellos en su casa). ladoAfuera(semilla, ms,
+       cerca) elige el lado de afuera: si hay contexto (lo que el usuario toca, ladoCerca) ese manda; si no, cada bloque de
+       lado_ms cambia, con calma, a un lado distinto del anterior.
      · salir(i, ap, ancho, trabajo, ms, suave) y volver(i, ap, ancho, desde, ms, suave): un cuadro del viaje { x, y, escala,
        u, estira, rumbo }, uno tras otro (escalon_ms), con el vuelo Weebo (weebo: curva, resorte, vaivén y su deformación),
        creciendo del tamaño de reposo al de trabajo y al revés; suave (Reducir movimiento): directo, sin piruetas.
@@ -215,7 +221,15 @@
        estira_max. Todo lo de lado escala con la distancia (corto: hasta corto pt). Los mismos números en
        LosCuatroIslaReglas.Num (alma-app). */
     resorte_z: 0.66, resorte_w: 7.5, pasa: 16, mece: 9, mece_vueltas: 1.5, desfase: 0.9, salto: 10, vuelta: 7, corto: 160,
-    estira: 0.0005, aplasta: 0.00015, estira_min: 0.78, estira_max: 1.4 };
+    estira: 0.0005, aplasta: 0.00015, estira_min: 0.78, estira_max: 1.4,
+    /* Adentro y afuera, híbrido, nunca 2 y 2 (Juan, 16-dic-2026: «estén en un lado o estén en el otro o estén abajo… no me
+       gusta que estén 2 de un lado y 2 del otro. Eso lo quiero eliminar»): debajo_aire, del borde de abajo de la isla a la
+       fila de debajo (pt); adentro_ms, cuánto se quedan adentro de la isla grande al terminar (30 s a la base); lado_ms, cada
+       cuánto pueden cambiar de lado sin contexto (60 s a la base); cerca_ms, cuánto cuenta lo último que se tocó (20 s);
+       adentro_crece, lo que crece la isla del iPhone a cada lado (pt) y adentro_ipad, lo que crece la del iPad. Ms del reloj
+       de la roca; en la app (LosCuatroIslaReglas.Num), en segundos ya estirados: 30 · 60 · 20. Decisión 062 */
+    debajo_aire: 9, adentro_ms: 18000, lado_ms: 36000, cerca_ms: 12000, adentro_crece: 54, adentro_ipad: 24 };
+  R.LADOS = ["izquierda", "derecha", "debajo"];
   R.dondeViven = function (o) {
     o = o || {};
     var ap = R.aparato(o);
@@ -225,13 +239,61 @@
     return { modo: "arriba", ap: null, ancho: w };
   };
   function idx(i) { i = Math.round(num(i)); return Math.max(0, Math.min(3, i)); }
-  R.casa = function (i, ap, ancho) {
+  function ladoDe(l) { return R.LADOS.indexOf(l) >= 0 ? l : "izquierda"; }
+  /* Su casa afuera: los 4 en fila, juntos, del lado que toca (sin lado: la oreja de siempre, a la izquierda). En el iPhone
+     la fila va a 39,5 pt del borde de la isla y cada 10,5 (a la derecha, el espejo: el mismo hueco junto a la isla); en el
+     iPad, a 15 pt y cada 19; debajo, centrada bajo la isla. Nunca dos de un lado y dos del otro (lo revisan
+     .github/los4-isla.js y Pruebas/LosCuatroIsla). Decisión 062 */
+  R.casa = function (i, ap, ancho, lado) {
     var k = idx(i), L = R.LOS4;
     if (!ap) return { x: num(ancho) / 2 + (k - 1.5) * L.arriba_paso, y: -L.arriba_fuera };
-    var I = ap.isla, cy = I.y + I.h / 2;
-    if (ap.tipo === "iphone") return { x: I.x - L.oreja_desde + k * L.oreja_paso, y: cy };
-    var lado = k < 2 ? -1 : 1, j = k < 2 ? 1 - k : k - 2;
-    return { x: ap.ancho / 2 + lado * (I.w / 2 + L.ipad_aire + L.ipad_paso * j), y: cy };
+    var I = ap.isla, cy = I.y + I.h / 2, tel = ap.tipo === "iphone", l = ladoDe(lado);
+    var paso = tel ? L.oreja_paso : L.ipad_paso, junto = tel ? L.oreja_desde - 3 * L.oreja_paso : L.ipad_aire;
+    if (l === "debajo") return { x: I.x + I.w / 2 + (k - 1.5) * paso, y: I.y + I.h + L.debajo_aire };
+    if (l === "derecha") return { x: I.x + I.w + junto + k * paso, y: cy };
+    return { x: I.x - junto - (3 - k) * paso, y: cy };
+  };
+  /* El lado de afuera. cerca (un lado de LADOS, de lo que el usuario toca o de la pantalla que trabaja) manda; sin él, el
+     bloque b = piso(ms / bloque) elige con la semilla: piso(b · φ + β) sube 1 o 2 de un bloque al siguiente (φ entre 1 y
+     2), así que su resto entre 3 nunca repite el lado del bloque anterior, sin recordar nada (la misma cuenta en la app).
+     bloque: lado_ms del reloj de la roca (pásalo por rocaMs; sin él, a la base). */
+  R.PHI = 1.618033988749895;
+  R.ladoAfuera = function (semilla, ms, cerca, bloque) {
+    if (R.LADOS.indexOf(cerca) >= 0) return cerca;
+    var s = Math.abs(Math.floor(num(semilla))) % 2147483647, bl = num(bloque) > 0 ? num(bloque) : R.LOS4.lado_ms / 0.6;
+    var b = Math.max(0, Math.floor(num(ms) / bl)), beta = (s * 0.7548776662466927) % 1;
+    return R.LADOS[(Math.floor(b * R.PHI + beta) + s) % 3];
+  };
+  /* Lo que el usuario toca (o el objeto con que trabajan), en px de la página: a la izquierda (primer tercio de la
+     pantalla), a la derecha (último tercio) o en medio (debajo). Sin punto: null. */
+  R.ladoCerca = function (ancho, punto) {
+    var w = num(ancho); if (!punto || !(w > 0) || !isFinite(Number(punto.x))) return null;
+    var x = num(punto.x); return x < w / 3 ? "izquierda" : x > 2 * w / 3 ? "derecha" : "debajo";
+  };
+  /* El estado de reposo: «adentro» los primeros dura ms después de que terminaron de trabajar (dura: adentro_ms ya pasado
+     por rocaMs; sin él, a la base), «afuera» después o si nunca terminaron (desde: null). */
+  R.estado = function (desde, dura) {
+    var d = num(dura) > 0 ? num(dura) : R.LOS4.adentro_ms / 0.6;
+    return desde != null && isFinite(Number(desde)) && Number(desde) >= 0 && Number(desde) < d ? "adentro" : "afuera";
+  };
+  /* La isla grande del estado «adentro» (la misma forma que forma(): { x, y, w, h, r }): en el iPhone crece adentro_crece a
+     cada lado (como una Actividad en vivo); en el iPad, adentro_ipad a cada lado. Sin isla: null. */
+  R.islaAdentro = function (ap) {
+    if (!ap) return null;
+    var I = ap.isla, c = ap.tipo === "iphone" ? R.LOS4.adentro_crece : R.LOS4.adentro_ipad;
+    return { x: I.x - c, y: I.y, w: I.w + 2 * c, h: I.h, r: I.h / 2, adjunto: null };
+  };
+  /* La forma de la isla sin aviso: la grande en el estado «adentro», la de siempre (forma) en «afuera». */
+  R.formaReposo = function (estado, ap) { return estado === "adentro" ? R.islaAdentro(ap) : R.forma(null, ap); };
+  /* Dónde descansa cada uno adentro de la isla grande: los 4 juntos, en fila (cada oreja_paso), centrados en la parte que
+     creció del lado que toca (derecha; si no, izquierda) en el iPhone (nunca encima de la cámara); en el iPad, al centro
+     (su isla no tiene cámara). */
+  R.casaAdentro = function (i, ap, lado) {
+    var fo = R.islaAdentro(ap); if (!fo) return null;
+    var k = idx(i), L = R.LOS4, I = ap.isla, cy = I.y + I.h / 2, cx;
+    if (ap.tipo !== "iphone") cx = I.x + I.w / 2;
+    else cx = ladoDe(lado) === "derecha" ? I.x + I.w + L.adentro_crece / 2 : I.x - L.adentro_crece / 2;
+    return { x: cx + (k - 1.5) * L.oreja_paso, y: cy };
   };
   R.avance = function (i, ms, dur) {
     if (!(dur > 0) || !isFinite(ms)) return 1;
@@ -496,7 +558,7 @@
     return P;
   };
   /* El ciclo c: { charla: { a, b, tipo } o null, gestos: [{ i, pieza, desde, dura, v, d }] } (desde y dura en ms dentro del
-     ciclo). o.pares: los vecinos que pueden charlar (en el iPad, [[0, 1], [2, 3]]: la isla queda en medio). */
+     ciclo). o.pares: los vecinos que pueden charlar (sin él, los de la fila: siempre los 4 juntos, Decisión 062). */
   R.esperaPlan = function (semilla, ciclo, o) {
     var E = R.ESPERA, T = E.turno_ms, c = Math.max(0, Math.floor(num(ciclo))), pares = (o && o.pares && o.pares.length) ? o.pares : [[0, 1], [1, 2], [2, 3]];
     var racha = Math.floor(c / E.charla_racha), enRacha = 1 + Math.floor(sembrar(semilla, racha, 7)() * 2);

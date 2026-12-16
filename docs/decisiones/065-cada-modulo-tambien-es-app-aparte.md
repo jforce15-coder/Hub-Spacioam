@@ -1,7 +1,10 @@
 # 065 · Cada módulo del Ecosistema de Alma vive dentro de Alma y también es una app aparte; lo social se junta en Clubs
 **Estado:** vigente
+**Enmienda:** 16-dic-2026: Clubs ya se desarrolla por fases (Decisión 067); toda app aparte se llama «… by Alma» en la tienda;
+Movement ahora se llama Body Skills.
 **Fecha:** 16-dic-2026 · **Quién decidió:** Juan (dentro de Alma y también app aparte; Clubs reúne lo social; publicar,
-«aún no»); el cómo (carpetas, Núcleo común, ventanilla, cáscara, el check), Claude (técnica)
+«aún no»; Clubs se desarrolla ya; «by Alma»; Body Skills); el cómo (carpetas, Núcleo común, ventanilla, cáscara, el check),
+Claude (técnica)
 
 ## Contexto
 Juan, 16-dic-2026: «La música, Moments, el app de movement o de fitness, la de finanzas, van a ser apps que van a estar
@@ -24,17 +27,17 @@ Cómo está hoy (hechos del 16-dic-2026):
 - **Moments** es nativo: un tipo de la Cámara de la app (unos 20 archivos de Cámara, Moment y Obturador). Casi todo es suyo,
   pero en algunos puntos mete la mano en las tripas de Alma: pinta a Los 4, le pregunta a la voz si hay una llamada, usa
   piezas visuales que viven dentro de la pantalla Health.
-- **Movement** todavía no existe (su spec viene aparte).
+- **Body Skills** (la app del cuerpo; antes se llamaba Movement) todavía no existe (su spec viene aparte).
 - **Finanzas** no existe como módulo: en el menú abre Tu vida en el área Finanzas (proyectos y conversaciones). Lo demás de
   dinero es del negocio (los reportes de los propietarios, Pagar a Spacio AM, las cuentas de depósito) y no es esto.
 - **Clubs** no existe. Hoy nada del ecosistema tiene cuentas para gente de afuera, ni perfiles, ni grupos entre personas.
 
 ## Decisión
-- **Cuatro módulos, cada uno en dos lugares.** Jam Studio, Moments, Movement y Finanzas son **Módulos** del **Ecosistema de
+- **Cuatro módulos, cada uno en dos lugares.** Jam Studio, Moments, Body Skills y Finanzas son **Módulos** del **Ecosistema de
   Alma**: cada uno vive dentro de la app de Alma **y también** es una **App aparte** (su propio ícono, su propio nombre, se
   instala sola). Es el mismo módulo en los dos lugares: un solo código, nunca una copia.
 - **Cada módulo en su carpeta.** En alma-app, un módulo vive en una carpeta propia con sus reglas (`<Algo>Reglas.swift`, con
-  su prueba) y sus vistas. Lo que nace desde hoy (Movement) nace así; lo que ya existe se muda cuando se toca.
+  su prueba) y sus vistas. Lo que nace desde hoy (Body Skills, Clubs) nace así; lo que ya existe se muda cuando se toca.
 - **El Núcleo común y la ventanilla.** Lo que comparten Alma y las apps aparte vive en el **Núcleo común**: el tema
   insignia (TemaReglas y Tema), la roca y sus tokens, los avisos de las páginas, las piezas visuales (tintas, letras,
   vidrio), los gestos y quién tiene el audio. Un módulo solo depende del Núcleo común. Lo que necesita de la app donde
@@ -47,14 +50,20 @@ Cómo está hoy (hechos del 16-dic-2026):
   la sesión del administrador principal, Los 4 y la llamada con Alma. Una app aparte sirve a una persona sin cuenta de
   Spacio AM con lo que vive en su aparato. Conectarla con la Alma de esa persona es un paso posterior y aparte.
 - **Lo social se junta en Clubs.** **Clubs** es la plataforma social del Ecosistema de Alma: una app aparte y, a la vez,
-  enlazada a todos. Reúne lo social de Movement (clubes privados y públicos, con notas de voz, mismo lugar y hora, juntarse
+  enlazada a todos. Reúne lo social de Body Skills (clubes privados y públicos, con notas de voz, mismo lugar y hora, juntarse
   a entrenar), de Moments (eventos y conciertos) y de negocio o profesión. **Ningún módulo construye su propia red
   social**: ni cuentas, ni perfiles, ni seguidores, ni grupos, ni comentarios, ni chat entre personas. Un módulo se enlaza
   a Clubs por una interfaz chica, la **Puerta a Clubs** («comparte esto en un club», «muéstrame los clubes de esto», «abre
-  este evento»), y funciona completo sin ella. Clubs todavía no se construye: primero se evalúa (ver «Lo que no se toca»).
+  este evento»), y funciona completo sin ella. Clubs se desarrolla por fases desde el 16-dic-2026 (ver «Lo que no se toca» y la
+  Decisión 067).
 - **Una pantalla web del Hub se vuelve app aparte con una Cáscara** (nativa): un target chico que abre esa página a pantalla
   completa, como la pantalla Sala y su App Clip. La página sigue siendo una sola, en el Hub. Además puede ser instalable
   desde el navegador (su manifiesto, gratis, para Android y la computadora), pero eso es un extra, no la app aparte.
+- **En la tienda, toda app aparte es «by Alma».** Juan, 16-dic-2026: «Todas las sub-apps que vayamos a crear van a ser
+  by alma.» Su nombre en la App Store es «<Nombre> by Alma» (Jam Studio by Alma, Body Skills by Alma, Clubs by Alma); bajo
+  el ícono puede ir el nombre corto («Jam Studio»). Juan eligió el nombre de la app del cuerpo: **Body Skills** («Sí»; en la
+  App Store, «Body Skills by Alma»). Hoy el nombre de tienda no vive en el código (se escribe en App Store Connect al crear
+  cada app): por eso basta esta regla y el glosario; si un día vive en un archivo, nace su revisión automática.
 - **Salen primero solo por TestFlight.** Cada app aparte es un target nuevo en el mismo project.yml de alma-app, con su
   identificador, su ícono y su nombre, y el robot de TestFlight la sube. Publicar cada una en el App Store es decisión de
   Juan, una por una (dinero y legal).
@@ -86,9 +95,11 @@ Cómo está hoy (hechos del 16-dic-2026):
 - No metas en una app aparte llaves, hojas, roles ni la sesión del principal, ni los paquetes pesados de Alma (el detector
   de «Alma», los mapas, Spotify, las notificaciones) si el módulo no los usa.
 - No le pongas a una página que es módulo (Jam Studio) nada que pida sesión, rol o datos del negocio para funcionar.
-- **Clubs no se construye todavía.** Pide cuentas para gente de afuera, servidor propio, moderación, cumplir las reglas de
-  Apple para contenido de usuarios y un costo al mes: son decisiones de dinero y legales de Juan. Va primero por el kit
-  evaluar-idea; hasta su sí, solo existe su lugar y sus fronteras.
+- **Clubs se desarrolla, pero lo que cuesta o pide cuentas sigue siendo de Juan.** Juan, 16-dic-2026: «El tema de costos
+  lo vemos después. Ahorita desarrollemos.» Ese es su sí para construir (antes decía: «hasta su sí, solo existe su lugar y
+  sus fronteras»). Se construye por fases (Decisión 067): primero todo lo que se ve con un grupo de ejemplo que vive en el
+  teléfono; el servidor con costo, las cuentas para gente de afuera, la moderación, las reglas de Apple para contenido de
+  usuarios y los avisos esperan sus respuestas.
 - No le pongas a un módulo nada social propio (cuentas, perfiles, seguir, grupos, comentarios, chat entre personas, un
   muro) «mientras llega Clubs»: se queda sin eso hasta que Clubs exista. Compartir con la hoja de Compartir del iPhone sí
   se puede: no es una red.
@@ -112,6 +123,8 @@ Mientras ese check no exista, la regla se cuida a mano en la revisión de cada P
 ## Dónde vive
 - `alma/musica-estudio.html` (Jam Studio, el primer módulo que es página del Hub)
 - En alma-app (otro repo), cuando se construya: project.yml (un target por app aparte), las carpetas de cada módulo y del
-  Núcleo común, y el paso «Probar que un módulo no importa a otro» de testflight.yml. Hoy todavía no hay nada construido.
+  Núcleo común, y el paso «Probar que un módulo no importa a otro» de testflight.yml. El primer módulo con carpeta propia
+  es Clubs (la carpeta Clubs/ de alma-app, Decisión 067), cuidado por su paso «Probar Clubs»; la Cáscara de Jam Studio es
+  el target JamStudio.
 - Las palabras: Ecosistema de Alma, Módulo, App aparte, Núcleo común, Ventanilla, Cáscara, Clubs, Puerta a Clubs y
-  Movement, en docs/GLOSARIO.md.
+  Body Skills, en docs/GLOSARIO.md.

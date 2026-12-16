@@ -264,10 +264,8 @@ function cuatroPlanPoner_(e, ahora, pedidoId, plan) {
   return { ok: true, partes: ped.plan.partes.length, empezaron: emp, en_cola: cola };
 }
 /* esp: el id de un especialista de la Agencia (agencia.js) que el Coordinador eligió para esta parte, o vacío. Decisión 072. */
-var CUATRO_ESP_RE_ = /^[a-z0-9][a-z0-9-]{2,79}$/;
-function cuatroEsp_(x) { x = String(x || '').trim().toLowerCase(); return CUATRO_ESP_RE_.test(x) ? x : ''; }
 /* { id, nombre } o el id solo → { id, n } (n: el nombre que se muestra, «con el sombrero de …»), o null. */
-function cuatroEspDe_(x) { var id = cuatroEsp_(x && typeof x === 'object' ? x.id : x); return id ? { id: id, n: cuatroCorta_(x && x.nombre || id, 60) } : null; }
+function cuatroEspDe_(x) { var id = String(x && x.id || x || ''); return /^[a-z0-9][a-z0-9-]{2,79}$/.test(id) ? { id: id, n: cuatroCorta_(x.nombre || id, 60) } : null; }
 function cuatroPlanEncargar_(e, ahora, ped, rol, objetivo, aparato, esp) {
   if (ped.plan.partes.length >= CUATRO_PARTES_PLAN_MAX_) return { ok: false, error: 'El plan ya tiene ' + CUATRO_PARTES_PLAN_MAX_ + ' partes.' };
   ped.plan.n = (Number(ped.plan.n) || 0) + 1;
@@ -377,7 +375,7 @@ function cuatroPedir_(e, ahora, objetivo, origen, opc) {
   if (Number(opc.tope_usd) > 0) p.tope = cuatroUsd_(Math.min(Number(opc.tope_usd), CUATRO_LIMITES_.tope_tarea_usd[1]));
   if (Array.isArray(opc.roles)) p.roles = opc.roles.filter(function (r) { return r !== 'coordinador' && !!cuatroRol_(r); });
   if (opc.prueba) p.prueba = 1;
-  if (cuatroEsp_(opc.especialista)) p.esp = cuatroEsp_(opc.especialista);   // el que Alma ya eligió (agencia.js): el Coordinador lo ve primero
+  if (cuatroEspDe_(opc.especialista)) p.esp = opc.especialista;   // el que Alma ya eligió (agencia.js): el Coordinador lo ve primero
   var r = cuatroEncargar_(e, ahora, { pedido: p.id, rol: 'coordinador', objetivo: o.texto, creado: ahora });
   if (!r.ok) return r;
   /* Se olvidan los cerrados más viejos; uno en curso (trabajando, en la cola o apartado) nunca. */

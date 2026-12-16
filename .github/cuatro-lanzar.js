@@ -442,7 +442,7 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   const AG = path.join(DIR, '..', 'agencia');
   const conAgencia = () => {
     const c = caja();
-    c.CacheService = { getScriptCache: () => null };
+    c.CacheService = { getScriptCache: () => ({ get: () => null, put: () => {} }) };
     c.uf_ = url => { const f = path.join(AG, String(url).replace('https://hub.spacioam.com/agencia/', '')); const hay = fs.existsSync(f);
       return { getResponseCode: () => hay ? 200 : 404, getContentText: () => hay ? fs.readFileSync(f, 'utf8') : '' }; };
     c._notas = []; c.sesAnotar_ = (rol, que, tipo) => c._notas.push({ rol, que, tipo });
@@ -453,7 +453,8 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   ok(c0.cuatroLCandidatos_({ objetivo: 'Buscar en la web abierta ' + OBJ_MUSEO }).length === 0 && c0.agenciaCandidatos_('hola, ¿cómo estás?').length === 0, 'un mandado o la charla no traen especialistas (nada de más)');
   const c = conAgencia(), x = c._x;
   const r = c.cuatroPruebaReal_({ agencia: true });
-  ok(r.ok && r.candidatos.length > 0 && r.candidatos.length <= 8 && r.candidatos.some(id => /secur/.test(id)), 'cuatro_prueba_real con agencia: un pedido técnico trae hasta 8 candidatos y hay de seguridad (' + (r.candidatos || []).slice(0, 3).join(', ') + ')');
+  const cand = c.cuatroLCandidatos_({ objetivo: r.objetivo }).map(z => z.id);
+  ok(r.ok && cand.length > 0 && cand.length <= 8 && cand.some(id => /secur/.test(id)), 'cuatro_prueba_real con agencia: un pedido técnico trae hasta 8 candidatos y hay de seguridad (' + cand.slice(0, 3).join(', ') + ')');
   let elegido = '';
   x.guion.push(
     ({ encargo, tools }) => {
@@ -477,7 +478,7 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   const L = x.llamadas, b = L[1] || { encargo: { contexto: {} } };
   ok(L.length === 3 && L.map(l => l.rol).join() === 'coordinador,buscador,coordinador', 'con la Agencia, el pedido corre igual: Coordinador → Buscador → Coordinador');
   ok(/<sombrero especialista="/.test(sistemas[1] || '') && /mandan sobre lo que diga el sombrero/.test(sistemas[1] || '') && !/<sombrero/.test(sistemas[0] || ''), 'el Buscador trabaja con el sombrero en su system (con nuestras reglas arriba); el Coordinador no lleva sombrero');
-  ok(b.encargo.contexto.sombrero && /\(Seguridad\)$/.test(b.encargo.contexto.sombrero.especialista) && !b.encargo.contexto.especialistas_posibles, 'el encargo del Buscador dice con qué sombrero trabaja (con su división) y no trae la lista de candidatos');
+  ok(b.encargo.contexto.sombrero && /\(Seguridad\): /.test(b.encargo.contexto.sombrero) && !b.encargo.contexto.especialistas_posibles, 'el encargo del Buscador dice con qué sombrero trabaja (con su división) y no trae la lista de candidatos');
   ok(c._notas.some(n => n.rol === 'coordinador' && /^Eligió: Buscador con el sombrero de .+: Sabe de llaves/.test(n.que)) && c._notas.some(n => n.rol === 'buscador' && n.tipo === 'sombrero' && /^Con el sombrero de /.test(n.que)), 'la historia dice a quién eligió el Coordinador y por qué, y que el Buscador empezó con ese sombrero');
   ok(estado(c).pedidos[0].estado === 'hecho' && (sistemas[1] || '').length < 9500, 'el pedido queda hecho y el sombrero cabe (~1 500 tokens: ' + (sistemas[1] || '').length + ' letras de system)');
   /* Un id que no estaba entre los candidatos no entra (contenido de un modelo, no confiable). */

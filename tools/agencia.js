@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* La Agencia de especialistas (Juan, 16-dic-2026: «si hacemos un pedido de algo técnico, entonces el resultado tiene que ser
-   de excelente nivel… que el agente que orquesta escoja al agente correcto»). specs/2026-12-16-agencia, Decisión 072.
+   de excelente nivel… que el agente que orquesta escoja al agente correcto»). specs/2026-12-16-agencia, Decisión 072 (docs/decisiones/072-agencia-de-especialistas.md).
 
    Los especialistas vienen de github.com/msitarzewski/agency-agents (licencia MIT), fijados al commit de AGENCIA_COMMIT.
    Sus archivos .md viven copiados en agencia/<división>/… (no se sirven: solo son la fuente). De ellos este script arma lo
@@ -24,6 +24,15 @@ const AGENCIA_COMMIT = 'dca2ec4dfad654e7e0b355786aa79566ecdeb7d1';
 const SOMBRERO_MAX = 6000;        // ~1 500 tokens
 const INDICE_MAX = 90000;         // CacheService guarda hasta 100 KB por llave
 const PARA_MAX = 110;
+/* Para el filtro del Hub (apps-script/agencia.js): las palabras que no dicen nada del tema y las raíces «débiles» que salen
+   en cualquier mandado («busca el precio en la web»): valen 1 y no 3, así un mandado no trae especialistas. */
+const VACIAS = ('para por con sin los las del una uno unos unas que como mas muy esto esta este eso esa ese hay hacer haz hazme quiero necesito ' +
+  'puedes podemos favor algo todo toda todos cada donde cuando cual cuales sobre entre desde hasta tambien ademas pero nuestra nuestro nuestros ' +
+  'mis mio tus ver dime dame busca buscar revisa revisar mira mirar the and for with you your from this that alma los4 fantasticos juan hoy ' +
+  'manana ahora bien mejor nuevo nueva ser son estan tiene tienen').split(' ');
+const DEBILES = ['web', 'pagin', 'sitio', 'preci', 'tarif', 'datos', 'app', 'aplic', 'busca', 'busqu', 'image', 'foto', 'fotos', 'video', 'venta',
+  'vende', 'clien', 'docum', 'repor', 'infor', 'propi', 'plan', 'tarea', 'pagos', 'cobro', 'tarje', 'factu', 'corre', 'casa', 'hotel', 'llama',
+  'audio', 'mapa', 'mapas', 'ubica', 'equip', 'juego'];
 
 /* Divisiones: su nombre en español simple (docs/GLOSARIO.md: Agencia, Especialista, Sombrero). */
 const DIVISIONES = {
@@ -50,7 +59,8 @@ const EXCLUIDOS = {
   'specialized/specialized-fedramp-rmf-compliance.md': 'certificación del gobierno de EE. UU.',
   'specialized/specialized-french-consulting-market.md': 'mercado de consultoría de Francia',
   'specialized/specialized-korean-business-navigator.md': 'negocios en Corea',
-  'integrations/mcp-memory/backend-architect-with-memory.md': 'copia del Backend Architect atada a una herramienta de memoria externa'
+  'integrations/mcp-memory/backend-architect-with-memory.md': 'copia del Backend Architect atada a una herramienta de memoria externa',
+  'security/security-senior-secops.md': 'trae marcas de llaves privadas (BEGIN PRIVATE KEY) que las revisiones del repo público no aceptan; lo cubren los otros de Seguridad'
 };
 /* Fuera del catálogo: lo que no es un especialista (guías, ejemplos, conversiones por herramienta, playbooks del repo). */
 const FUERA = /^(examples|integrations|strategy|scripts|\.github)\//;
@@ -163,7 +173,7 @@ function armar() {
   }
   agentes.sort((a, b) => a.d.localeCompare(b.d) || a.id.localeCompare(b.id));
   const indice = { _: 'Lo arma node tools/agencia.js desde agencia/<división>/*.md; no se edita a mano (agencia/README.md).',
-    origen: { repo: AGENCIA_REPO, commit: AGENCIA_COMMIT, licencia: 'MIT (agencia/LICENSE)' }, divisiones: DIVISIONES, agentes };
+    origen: { repo: AGENCIA_REPO, commit: AGENCIA_COMMIT, licencia: 'MIT (agencia/LICENSE)' }, divisiones: DIVISIONES, vacias: VACIAS, debiles: DEBILES, agentes };
   const json = JSON.stringify(indice);
   if (json.length > INDICE_MAX) throw new Error('El índice pesa ' + json.length + ' bytes: más de ' + INDICE_MAX + ' (CacheService). Acorta t o k.');
   return { indice: json + '\n', sombreros };

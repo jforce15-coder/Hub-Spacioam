@@ -66,8 +66,7 @@ function caminoRevisar_(p, ped, sug) {
     if (/\b(reserv(ar|a ya|en)|confirmar la reserva|hacer la reserva)\b/.test(k) && !/sin confirmar/.test(k)) { obj += ' (sin confirmar: se detiene antes de reservar)'; avisos.push('La parte ' + (i + 1) + ' se detiene antes de reservar: el sí es de Juan.'); }
     /* El especialista de la Agencia para esta parte (agencia.js, Decisión 072): un id limpio o nada; cuatrolanzar.js
        comprueba que esté entre los candidatos del pedido. */
-    var es = String(x.especialista || '').trim().toLowerCase(), pq = String(x.porque_especialista || '').replace(/\s+/g, ' ').trim().slice(0, 140);
-    partes.push(/^[a-z0-9][a-z0-9-]{2,79}$/.test(es) ? { rol: rol, objetivo: obj, aparato: ap, especialista: es, porque_especialista: pq } : { rol: rol, objetivo: obj, aparato: ap });
+    partes.push({ rol: rol, objetivo: obj, aparato: ap, especialista: String(x.especialista || ''), porque_especialista: String(x.porque_especialista || '').slice(0, 140) });
   }
   if (camino === 'navegador' && partes.length === 1 && partes[0].rol !== 'revisor') avisos.push('Una sola parte con navegador: si el pedido tiene partes independientes (un anuncio por aparato), pártelo para que trabajen a la vez.');
   return { ok: true, plan: { texto: texto, camino: camino, porque_no: porque.slice(0, 200), partes: partes }, avisos: avisos };

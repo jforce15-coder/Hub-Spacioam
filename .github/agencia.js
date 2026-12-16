@@ -1,4 +1,4 @@
-/* La Agencia de especialistas (apps-script/agencia.js, tools/agencia.js; specs/2026-12-16-agencia, Decisión 072).
+/* La Agencia de especialistas (apps-script/agencia.js, tools/agencia.js; specs/2026-12-16-agencia, Decisión 072 (docs/decisiones/072-agencia-de-especialistas.md)).
    1. El filtro barato, sin IA, con el índice real (agencia/indice.json): la charla y los mandados no traen especialistas
       (no se gasta de más); un pedido técnico trae al especialista que calza entre los primeros 8.
    2. Estático: el contenido de los especialistas nunca entra a Apps Script (solo se lee de hub.spacioam.com), el índice cabe

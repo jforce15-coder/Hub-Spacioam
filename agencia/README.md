@@ -26,6 +26,8 @@ Para subir de versión: cambia `AGENCIA_COMMIT` en `tools/agencia.js`, revisa lo
 - Drupal (rendimiento y carrito): Spacio AM no lo usa.
 - Gobierno de EE. UU. (USWDS, FedRAMP/RMF), mercado de consultoría de Francia y negocios en Corea.
 - La copia del Backend Architect atada a una herramienta de memoria externa (integrations/mcp-memory).
+- Senior SecOps: trae marcas de llaves privadas («BEGIN … PRIVATE KEY») que las revisiones del repo (público) no aceptan; lo
+  cubren los otros 11 de Seguridad.
 - Lo que no es un especialista: ejemplos, guías de integración por herramienta, playbooks y runbooks de `strategy/`.
 
 Se revisaron a mano los tres archivos que marcó el escaneo (engineering-prompt-engineer, legal-billing-time-tracking,

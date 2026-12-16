@@ -20,7 +20,7 @@ ok(cargadas.filter(t => t.name && !t.type).every(t => nucleo.includes(t.name)) &
 const peso = x => JSON.stringify(x).length, antes = peso(R('agHerrCompletas_')(tools)), ahora = peso(cargadas);
 ok(ahora < antes * 0.35, '1 · lo cargado pesa ' + ahora + ' caracteres (antes ' + antes + ')');
 const sys = a.chat_texto.join('\n');
-ok(/a demanda \(búscala con tool_search_tool_bm25 antes de decir que no puedes\): [^"]*grow_proyectos/.test(sys) && !/no puedes\): [^"]*buscar_reservas/.test(sys), '2 · el system nombra las de a demanda y le dice que las busque antes de decir que no puede');
+ok(/a demanda \(búscala con tool_search_tool_bm25 antes de negarte\): [^"]*grow_proyectos/.test(sys) && !/negarte\): [^"]*buscar_reservas/.test(sys), '2 · el system nombra las de a demanda y le dice que las busque antes de decir que no puede');
 const lista = [{ name: 'buscar_reservas', input_schema: {} }].concat(Array.from({ length: 30 }, (_, i) => ({ name: 'h' + i, input_schema: {} })));
 ctx.L_ = lista;
 ok(R('agHerrDemanda_(L_, "llamada")') === lista && R('agHerrDemanda_(L_, "calle")') === lista, '3 · la llamada y el Modo calle siguen con la lista completa');

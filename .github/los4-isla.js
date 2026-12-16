@@ -27,6 +27,11 @@
       debajo) los 4 van juntos en fila; adentro de la isla grande, juntos a un lado de la cámara; ladoAfuera nunca repite
       el lado del bloque anterior y el contexto manda; estado: 30 s adentro al terminar y luego afuera; las mismas
       muestras que la app (LosCuatroIslaReglas: ladoAfuera, estado, casa con lado, casaAdentro); y ningún par [[0, 1], [2, 3]].
+   3d. Nunca por encima de la isla (16-dic-2026: al entrar a la isla grande del iPad, de 18 pt de alto, el resorte del vuelo
+      se pasaba hasta 16 pt y Los 4 se salían ~100 ms por arriba): en cada aparato y entre todos sus lugares (cada lado,
+      adentro de la isla grande, el centro), con techo(ap) el centro de cada uno nunca sube a menos de LOS4.techo del borde
+      de arriba de la isla, sin saltos y llegando justo; sin techo el iPad sí se salía (por eso existe); la isla y salir/volver
+      lo usan; las mismas muestras que la app (LosCuatroIslaReglas.weebo con techo).
    Decisión 062 (docs/decisiones/062-los-4-viven-en-la-isla.md)
    Uso: node .github/los4-isla.js */
 const fs = require('fs'), path = require('path');
@@ -87,6 +92,41 @@ ok(/REG\.weebo\(/.test(isla) && /REG\.estiraCss\(/.test(isla) && /prefers-reduce
   '3b · la isla: Los 4 viajan con weebo (y su deformación), directo con reducir movimiento, con el tamaño y el halo de LOS4');
 ok(/L4\.tamano/.test(ini) && /L4\.halo/.test(ini) && /var\(--c4-tam, 1\)/.test(ini) && /var\(--c4-halo, 1\)/.test(ini) && /AlmaCuatroColores\.halo\(r\)/.test(ini),
   '3b · la barra del inicio: el puntito con el tamaño y el halo de LOS4 (su halo, el de su fuente)');
+
+/* 3d · nunca por encima de la isla */
+ok(L.techo === 5 && L.techo_suave === 6 && REG.techo(null) === null && cerca(REG.techo(appPad.ap), appPad.ap.isla.y + 5),
+  '3d · los mismos números que la app (LosCuatroIslaReglas.Num: techo 5 · techo_suave 6) y el techo es el borde de arriba de la isla más 5');
+const APS_T = { 'iPhone': app.ap, 'iPhone grande': REG.aparato({ ancho: 430, alto: 932, arriba: 59 }), 'iPad': appPad.ap, 'iPad 820': REG.aparato({ ancho: 820, alto: 1180, arriba: 24 }), 'iPad virtual': safPad.ap };
+let salenT = [], sinTechoIpad = 9, malT = [];
+Object.keys(APS_T).forEach((n) => {
+  const ap = APS_T[n], I = ap.isla, te = REG.techo(ap), lug = [['centro', () => ({ x: I.x + I.w / 2, y: I.y + I.h / 2 })]];
+  REG.LADOS.forEach((l) => { lug.push([l, (i) => REG.casa(i, ap, ap.ancho, l)]); lug.push(['adentro ' + l, (i) => REG.casaAdentro(i, ap, l)]); });
+  let peor = 9e9;
+  lug.forEach(([na, fa]) => lug.forEach(([nb, fb]) => { if (na === nb) return; for (let i = 0; i < 4; i++) {
+    let antes = null, salto = 0;
+    for (let k = 0; k <= 240; k++) {
+      const ms = k / 240 * L.sale_ms + i * L.escalon_ms, c = REG.weebo(i, fa(i), fb(i), ms, L.sale_ms, false, te);
+      peor = Math.min(peor, c.y - te); if (antes) salto = Math.max(salto, Math.hypot(c.x - antes.x, c.y - antes.y)); antes = c;
+      if (n === 'iPad') sinTechoIpad = Math.min(sinTechoIpad, REG.weebo(i, fa(i), fb(i), ms, L.sale_ms).y - I.y);
+    }
+    const fin = REG.weebo(i, fa(i), fb(i), L.sale_ms + i * L.escalon_ms, L.sale_ms, false, te), ini0 = REG.weebo(i, fa(i), fb(i), i * L.escalon_ms, L.sale_ms, false, te);
+    if (!cercaP(fin, fb(i), 1e-9) || !cercaP(ini0, fa(i), 1e-9) || salto > 6) malT.push(n + ' ' + na + '→' + nb + ' #' + i);
+  } }));
+  if (peor < 0) salenT.push(n + ' (' + peor.toFixed(1) + ' pt)');
+});
+ok(!salenT.length, '3d · nunca por encima de la isla: en el iPhone, el iPad y la isla virtual, entre cada lado, adentro y el centro, el centro de cada uno queda a 5 pt o más del borde de arriba' + (salenT.length ? ' (se sale: ' + salenT.join(', ') + ')' : ''));
+ok(!malT.length, '3d · con techo, sin saltos, sale de donde está y llega justo' + (malT.length ? ' (falla: ' + malT.slice(0, 4).join(', ') + ')' : ''));
+ok(sinTechoIpad < 0, '3d · sin techo, el resorte del iPad sí sacaba a Los 4 por arriba (' + sinTechoIpad.toFixed(1) + ' pt): el techo hace falta');
+const sb = REG.weebo(2, REG.casa(2, appPad.ap, 1024, 'debajo'), REG.casaAdentro(2, appPad.ap), 0.45 * L.sale_ms + 2 * L.escalon_ms, L.sale_ms, true, REG.techo(appPad.ap));
+ok(sb.estira === 1 && cerca(REG.bajoTecho(40, { y: 30 }, { y: 30 }, 8), 40) && cerca(REG.bajoTecho(-50, { y: 30 }, { y: 30 }, 8), 8, 1e-3) && REG.bajoTecho(-50, { y: 30 }, { y: 30 }, 8) > 8 && REG.bajoTecho(-50, { y: 30 }, { y: 30 }, null) === -50,
+  '3d · bajoTecho: igual lejos del techo, se acerca sin llegar nunca, sin techo no toca nada; con reducir movimiento, directo');
+/* las mismas muestras en alma-app (Pruebas/LosCuatroIsla/main.swift, iPad 1024 × 1366 con 24 arriba: de debajo a adentro, con techo) */
+const TECHO_MUESTRAS = [[0, 0.45, 499.298, 10.067, 0.8780], [1, 0.5, 508.323, 9.659, 0.9875], [3, 0.6, 522.548, 9.765, 1.0020], [0, 0.7, 501.002, 10.183, 0.9888]];
+ok(TECHO_MUESTRAS.every(([i, f, x, y, e]) => { const c = REG.weebo(i, REG.casa(i, appPad.ap, 1024, 'debajo'), REG.casaAdentro(i, appPad.ap, 'izquierda'), f * L.sale_ms + i * L.escalon_ms, L.sale_ms, false, REG.techo(appPad.ap)); return cerca(c.x, x, 0.01) && cerca(c.y, y, 0.01) && cerca(c.estira, e, 0.001); }),
+  '3d · con techo: las mismas muestras que la app (una sola cuenta en los dos lados)');
+const regSrc = fs.readFileSync(path.join(R, 'js/alma-isla-reglas.js'), 'utf8');
+ok(/techo: REG\.techo\(S\.ap\)/.test(isla) && /REG\.weebo\([^)]*v\.techo\)/.test(isla) && (regSrc.match(/suave, R\.techo\(ap\)\)/g) || []).length === 2,
+  '3d · la isla vuela con el techo de su aparato (REG.techo(S.ap)) y salir/volver con el suyo');
 
 /* 3c · neón y la Espera viva (Juan, 16-dic-2026: «El color del centro del círculo, más intenso, casi neón… El naranja no es
    naranja: es un peach orange… el blanco: en su lugar va el amarillo… Estado pasivo: no deberían estar rebotando. Tal vez

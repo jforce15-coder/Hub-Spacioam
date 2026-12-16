@@ -106,6 +106,11 @@ lo revisan `.github/los4-isla.js` (Hub) y el paso «Probar Los 4 en la isla» de
 - No los hagas viajar en línea recta ni con otra cuenta: viajan con el **vuelo Weebo** (Juan, 16-dic-2026: «cuando se
   mueven por la pantalla, todos los 4 fantásticos se deben mover con el movimiento weebo»): `AlmaIslaReglas.weebo` y
   `LosCuatroIslaReglas.weebo`, la misma cuenta y las mismas muestras en `.github/los4-isla.js` y la prueba de la app.
+- No dejes que el vuelo saque a Los 4 por encima de la isla (16-dic-2026: al entrar a la isla grande del iPad, de 18 pt de
+  alto, el resorte se pasaba hasta 16 pt y se salían ~100 ms por arriba): el vuelo lleva **techo** (`techo(ap)`: el borde de
+  arriba de la isla más `LOS4.techo`, 5 pt) y se frena contra él sin tope duro en `techo_suave` (6 pt; `bajoTecho`). No lo
+  quites ni lo cambies por un resorte más duro solo en un aparato: es el mismo para todos, también en la app
+  (`LosCuatroIslaReglas.techo`). Lo revisa `.github/los4-isla.js` (3d).
 
 ## Dónde vive
 - `js/alma-isla-reglas.js` (dondeViven, casa, salir, volver, weebo, archivar; LOS4.tamano y LOS4.halo; la Espera viva:

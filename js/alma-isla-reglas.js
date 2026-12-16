@@ -335,7 +335,12 @@
        cuánto pueden cambiar de lado sin contexto (60 s a la base); cerca_ms, cuánto cuenta lo último que se tocó (20 s);
        adentro_crece, lo que crece la isla del iPhone a cada lado (pt) y adentro_ipad, lo que crece la del iPad. Ms del reloj
        de la roca; en la app (LosCuatroIslaReglas.Num), en segundos ya estirados: 30 · 60 · 20. Decisión 062 */
-    debajo_aire: 9, adentro_ms: 18000, lado_ms: 36000, cerca_ms: 12000, adentro_crece: 54, adentro_ipad: 24 };
+    debajo_aire: 9, adentro_ms: 18000, lado_ms: 36000, cerca_ms: 12000, adentro_crece: 54, adentro_ipad: 24,
+    /* Nunca por encima de la isla (16-dic-2026: al entrar a la isla grande del iPad, de 18 pt de alto, el resorte se pasaba
+       hasta 16 pt y Los 4 se salían por arriba): techo, del borde de arriba de la isla al centro de cada uno, lo más arriba
+       que llega (medio punto: nunca asoma por encima); techo_suave, los pt en que el vuelo se va frenando contra ese techo
+       (sin tope duro: se aplasta un poquito y sigue). Lo usan weebo, salir, volver y la isla (techo(ap)). */
+    techo: 5, techo_suave: 6 };
   R.LADOS = ["izquierda", "derecha", "debajo"];
   R.dondeViven = function (o) {
     o = o || {};
@@ -404,6 +409,20 @@
     else cx = ladoDe(lado) === "derecha" ? I.x + I.w + L.adentro_crece / 2 : I.x - L.adentro_crece / 2;
     return { x: cx + (k - 1.5) * L.oreja_paso, y: cy };
   };
+  /* El techo del vuelo en este aparato: lo más arriba que puede ir el centro de cada uno (px de la página), el borde de
+     arriba de la isla más LOS4.techo. Sin isla (el navegador del iPhone, donde esperan arriba a propósito): null. */
+  R.techo = function (ap) { return ap && ap.isla ? ap.isla.y + R.LOS4.techo : null; };
+  /* Frena y contra el techo sin tope duro: igual que antes hasta techo_suave pt por encima del techo y, de ahí para
+     arriba, se acerca al techo sin llegar nunca (la misma velocidad en el empalme: no hay quiebre). Si a o b quedan más
+     cerca del techo que techo_suave, el frenado empieza en el más alto de los dos (así sale y llega justo donde iba). */
+  function bajoTecho(y, a, b, techo) {
+    if (techo == null || !isFinite(Number(techo))) return y;
+    var m = Math.min(R.LOS4.techo_suave, a.y - techo, b.y - techo);
+    if (!(m > 0)) return y;
+    var e = techo + m;
+    return y >= e ? y : techo + m * Math.exp((y - e) / m);
+  }
+  R.bajoTecho = function (y, a, b, techo) { return bajoTecho(num(y), a, b, techo); };
   R.avance = function (i, ms, dur) {
     if (!(dur > 0) || !isFinite(ms)) return 1;
     var u = Math.max(0, Math.min(1, (ms - idx(i) * R.LOS4.escalon_ms) / dur));
@@ -435,8 +454,9 @@
      cuánto del camino (con el resorte: se pasa un poquito de 1 y vuelve; su tamaño lo sigue); estira es su deformación
      (más de 1: estirado hacia rumbo, en radianes; menos de 1: aplastado al frenar). suave (Reducir movimiento): directo y
      suave, sin vaivén, sin piruetas y sin estirarse. La app (LosCuatroIslaReglas.weebo) hace la misma cuenta en segundos ya
-     estirados: aquí la velocidad se mide igual (dur / 0,6, en segundos). */
-  function weeboEn(i, a, b, t, suave) {
+     estirados: aquí la velocidad se mide igual (dur / 0,6, en segundos). techo (opcional, techo(ap)): lo más arriba que va,
+     frenado suave contra él (bajoTecho); con reducir movimiento el viaje es directo y no lo necesita. */
+  function weeboEn(i, a, b, t, suave, techo) {
     var L = R.LOS4, k = idx(i), dx = b.x - a.x, dy = b.y - a.y, dist = Math.sqrt(dx * dx + dy * dy);
     t = Math.max(0, Math.min(1, t));
     if (t <= 0) return { x: a.x, y: a.y };
@@ -450,13 +470,13 @@
     var ventana = function (de, a2) { var s = Math.max(0, Math.min(1, (t - de) / (a2 - de))); return s * s * (3 - 2 * s); };
     if (k === 0) { var sb = Math.sin(Math.PI * ventana(0.55, 0.75)); y -= L.salto * f * sb * sb; }   // el naranja: un saltito
     if (k === 2) { var sv = 2 * Math.PI * ventana(0.25, 0.55); x += haciaX * L.vuelta * f * Math.sin(sv); y -= L.vuelta * f * (1 - Math.cos(sv)); }   // el azul: una vueltita
-    return { x: x, y: y };
+    return { x: x, y: bajoTecho(y, a, b, techo) };   // nunca por encima de la isla (techo)
   }
-  R.weebo = function (i, a, b, ms, dur, suave) {
+  R.weebo = function (i, a, b, ms, dur, suave, techo) {
     var L = R.LOS4, seg = dur / 0.6 / 1000, t0 = dur > 0 && isFinite(ms) ? Math.max(0, Math.min(1, (ms - idx(i) * L.escalon_ms) / dur)) : 1;
-    var u = R.avance(i, ms, dur), p = weeboEn(i, a, b, t0, suave), estira = 1, rumbo = 0;
+    var u = R.avance(i, ms, dur), p = weeboEn(i, a, b, t0, suave, techo), estira = 1, rumbo = 0;
     if (!suave && t0 > 0 && t0 < 1 && seg > 0) {
-      var e = 0.01, p1 = weeboEn(i, a, b, t0 - e, false), p2 = weeboEn(i, a, b, t0 + e, false);
+      var e = 0.01, p1 = weeboEn(i, a, b, t0 - e, false, techo), p2 = weeboEn(i, a, b, t0 + e, false, techo);
       var vx = (p2.x - p1.x) / (2 * e * seg), vy = (p2.y - p1.y) / (2 * e * seg), v = Math.sqrt(vx * vx + vy * vy);
       var ax = (p2.x - 2 * p.x + p1.x) / (e * e * seg * seg), ay = (p2.y - 2 * p.y + p1.y) / (e * e * seg * seg);
       var frena = v > 1 ? Math.max(0, -(ax * vx + ay * vy) / v) : 0;
@@ -466,11 +486,11 @@
     return { x: p.x, y: p.y, u: u, llega: suave ? u : R.resorte(t0), estira: estira, rumbo: rumbo };
   };
   R.salir = function (i, ap, ancho, trabajo, ms, suave) {
-    var w = R.weebo(i, R.casa(i, ap, ancho), trabajo, ms, R.LOS4.sale_ms, suave);
+    var w = R.weebo(i, R.casa(i, ap, ancho), trabajo, ms, R.LOS4.sale_ms, suave, R.techo(ap));
     return { x: w.x, y: w.y, escala: R.LOS4.reposo + (1 - R.LOS4.reposo) * w.llega, u: w.u, estira: w.estira, rumbo: w.rumbo };
   };
   R.volver = function (i, ap, ancho, desde, ms, suave) {
-    var w = R.weebo(i, desde, R.casa(i, ap, ancho), ms, R.LOS4.vuelve_ms, suave);
+    var w = R.weebo(i, desde, R.casa(i, ap, ancho), ms, R.LOS4.vuelve_ms, suave, R.techo(ap));
     return { x: w.x, y: w.y, escala: 1 - (1 - R.LOS4.reposo) * w.llega, u: w.u, estira: w.estira, rumbo: w.rumbo };
   };
   /* La deformación de un cuadro como transform de CSS (después del translate): estirado hacia su rumbo, el mismo volumen. */

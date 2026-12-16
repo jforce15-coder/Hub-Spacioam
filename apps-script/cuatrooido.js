@@ -108,12 +108,13 @@ function cuatroMismoPedido_(a, b) {
   var n = A.filter(function (w) { return B.indexOf(w) >= 0; }).length;
   return n / Math.min(A.length, B.length) >= 0.6;
 }
-/* Lanza el pedido (o dice que ya estaba): { ok, pedido, dice } o { ok: false, error }. */
+/* Lanza el pedido (o dice que ya está en curso): { ok, pedido, dice } o { ok: false, error }. Uno que ya cerró (hecho,
+   trabado, tope, apagado) no frena: pedirlo otra vez lo lanza otra vez. */
 function cuatroPedidoYa_(adm, texto, origen) {
   var obj = cuatroObjetivoDe_(texto), ahora = Date.now();
   var v = cuatroCon_(CUATRO_PROP_, function () { return {}; }), ped = ((v && v.estado && v.estado.pedidos) || []);
-  var ya = ped.filter(function (p) { return ahora - Number(p.creado || 0) < 30 * 60000 && p.estado !== 'apagado' && cuatroMismoPedido_(p.objetivo, obj); })[0];
-  if (ya) return { ok: true, pedido: ya.id, ya: true, dice: 'Los 4 ya tienen ese pedido (' + (ya.estado === 'en_curso' ? 'trabajando' : ya.estado) + '); al terminar, el resultado sale en tu pantalla.' };
+  var ya = ped.filter(function (p) { return ahora - Number(p.creado || 0) < 30 * 60000 && p.estado === 'en_curso' && cuatroMismoPedido_(p.objetivo, obj); })[0];
+  if (ya) return { ok: true, pedido: ya.id, ya: true, dice: 'Los 4 ya tienen ese pedido (trabajando); al terminar, el resultado sale en tu pantalla.' };
   var r = cuatroLanzarPedido_(adm, obj, origen);
   if (!r.ok) return { ok: false, error: r.error || 'No pude darles el pedido.' };
   return { ok: true, pedido: r.pedido, dice: (r.encendio ? 'Encendí a Los 4 y ' : 'Los 4 ') + (r.en_cola ? 'tienen tu pedido en la cola (posición ' + r.posicion + ')' : 'ya salieron a trabajar') + '; al terminar, el resultado sale en tu pantalla.' };

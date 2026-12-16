@@ -137,11 +137,14 @@
     if (!r || !r.ok || !Array.isArray(r.lista)) return null;
     var cu = {};
     Object.keys(r.cuantos || {}).forEach(function (k) { if (PR_TIPOS[k]) cu[k] = { n: num((r.cuantos[k] || {}).n), nuevas: num((r.cuantos[k] || {}).nuevas) }; });
-    return { ok: true, copia: true, recientes: num(r.recientes), parcial: !!r.parcial, total: num(r.total), cuantos: cu,
+    var se = {}; ["sin", "abiertas", "elegidas"].forEach(function (k) { var q = (r.secciones || {})[k]; if (q) se[k] = { n: num(q.n), nuevas: num(q.nuevas) }; });
+    return { ok: true, copia: true, recientes: num(r.recientes), parcial: !!r.parcial, total: num(r.total), cuantos: cu, secciones: se,
       tipos: [].concat(r.tipos || []).slice(0, 6).filter(function (t) { return t && PR_TIPOS[t.k]; }).map(function (t) { return { k: t.k, n: txt(t.n).slice(0, 40) }; }),
       lista: r.lista.slice(0, 60).map(function (x) {
-        x = x || {}; var o = { tipo: PR_TIPOS[x.tipo] ? x.tipo : "ver", ts: num(x.ts), revisado: !!x.revisado, titulo: null, proyecto: null, linea: null, copia: true };
+        x = x || {}; var o = { tipo: PR_TIPOS[x.tipo] ? x.tipo : "ver", ts: num(x.ts), revisado: !!x.revisado, abierta: !!x.abierta, titulo: null, proyecto: null, linea: null, copia: true };
         if (PR_ESTADOS[x.estado]) o.estado = x.estado;
+        /* Ya elegiste (16-dic-2026): solo la letra, «tu versión» o «nota»; cualquier otro texto, «sí» (nada libre en la copia) */
+        if (x.eligio) o.eligio = /^(?:[A-F](?: · [A-F])*|tu versión|nota)$/.test(String(x.eligio)) ? String(x.eligio) : "sí";
         return o;
       }) };
   }

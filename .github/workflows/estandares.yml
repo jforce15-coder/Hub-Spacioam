@@ -404,6 +404,11 @@ jobs:
         # 28-nov-2026, #1128 T4-T6: la dibuja el Hub (kindlepintor.js); el Worker kindle-pantalla solo pasa la llave del encabezado al cuerpo.
         run: node .github/kindle-pantalla.js apps-script
 
+      - name: Todos nuestros QR llevan arte, la colección con sus créditos CC0, una sola matriz para la web y el Kindle, la rotación y nadie más dibuja un QR
+        # 16-dic-2026 (Decisión 066): Juan pidió arte de dominio público en todos nuestros QR, distinto cada vez, y que se lean.
+        # Aquí lo rápido; la lectura con decodificadores de verdad va en el trabajo «qr-arte» de abajo.
+        run: node .github/qr-arte.js
+
       - name: Tablero en KOReader, sintaxis Lua y simulación si hay lua, la llave solo en X-Kindle-Llave, las zonas del menú llegan del Hub, el Worker sin girar y el libro instalador al día y sin llaves (dobles)
         # 29-nov-2026, Ronda 3: KOReader es el «sistema» del tablero del Kindle de Juan (kindle/koreader/tablero.koplugin).
         run: node .github/kindle-koreader.js
@@ -1316,6 +1321,28 @@ jobs:
       - name: Un solo contrato para las respuestas (A2UI v1.0) - lector, catálogo, acciones, formularios, WhatsApp y voz
         # 27-nov-2026 (#1113): las opciones vivían en cinco formatos y la respuesta volvía como texto que había que adivinar.
         run: node .github/ui-contrato.js apps-script
+
+  qr-arte:
+    # 16-dic-2026 (Decisión 066): «asegurarnos que el código QR funcione con la imagen». Cada obra se dibuja con textos de
+    # varias versiones y se lee con dos decodificadores de verdad (jsQR y ZXing) a 120, 200 y 360 px, en color, en 16 grises,
+    # con desenfoque y girada; y el QR del Kindle se lee en su pantalla. Aquí los decodificadores son obligatorios.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Cada QR con arte se lee con decodificadores de verdad, cada obra a tres tamaños en color y en grises con desenfoque y girada, y el del Kindle en su pantalla
+        # Solo en GitHub: instala los decodificadores (versiones fijas, .github/qr-arte/package-lock.json) y tarda unos minutos;
+        # en local, a mano: (cd .github/qr-arte && npm ci) && node .github/qr-arte.js --lectores
+        run: |
+          if [ -z "$GITHUB_ACTIONS" ]; then echo "QR con arte y decodificadores: solo en GitHub (a mano: node .github/qr-arte.js --lectores)"; exit 0; fi
+          (cd .github/qr-arte && npm ci --no-audit --no-fund)
+          node .github/qr-arte.js --tabla
+          JSQR="$PWD/.github/qr-arte/node_modules/jsqr" node .github/kindle-pantalla.js apps-script | grep -E "jsQR|::error" ; test "${PIPESTATUS[0]}" -eq 0
 
   contraste:
     # 15-dic-2026: en la Prueba guiada el título y las líneas en blanco sobre gris claro casi no se leían y en Los 4 había

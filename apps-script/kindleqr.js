@@ -1,12 +1,16 @@
 /* ═══ KINDLE · UN CÓDIGO QR DIBUJADO POR EL HUB (Juan, 2-dic-2026, #1170 T4) ═════════════════════════════════════════
-   El Kindle no tiene (ni recibe) librerías de QR: el Hub arma la matriz (kqrMatriz_) y la dibuja con cajas en la imagen de
-   la pantalla (kindlebienvenida.js). Como pide la norma (ISO/IEC 18004): modo byte (UTF-8), corrección M (≈15 %),
-   versiones 1 a 10 (hasta 213 bytes), Reed-Solomon en GF(256) y la máscara con menos penalidad. Sin red ni Google: solo
-   cuentas. Nombres con kqr. Check: .github/kindle-pantalla.js, sección 13 (lo lee un decodificador de verdad si está). */
+   El Kindle no tiene (ni recibe) librerías de QR: el Hub arma la matriz (kqrMatriz_) y kbQr_ (kindlebienvenida.js) la
+   dibuja en la imagen de la pantalla, con arte (kindleqrarte.js: todos nuestros QR llevan arte). Como pide la norma
+   (ISO/IEC 18004): modo byte (UTF-8), corrección H (≈30 %, desde el 16-dic-2026: el arte necesita ese margen),
+   versiones 1 a 10 (hasta 119 bytes), Reed-Solomon en GF(256) y, de las 8 máscaras, la que no deja un falso buscador
+   entre los datos y tiene menos penalidad. Sin red ni Google: solo cuentas. Nombres con kqr. La misma matriz que
+   SAQR.matriz de js/sa-qr.js (.github/qr-arte.js las compara y las lee con decodificadores de verdad);
+   .github/kindle-pantalla.js, sección 13, guarda su huella.
+   Decisión 066 (docs/decisiones/066-qr-con-arte.md) */
 
-var KQR_DATOS_ = [0, 16, 28, 44, 64, 86, 108, 124, 154, 182, 216];   // bytes de datos por versión (corrección M)
-var KQR_EC_ = [0, 10, 16, 26, 18, 24, 16, 18, 22, 22, 26];          // bytes de corrección por bloque
-var KQR_BLOQUES_ = [0, 1, 1, 1, 2, 2, 4, 4, 4, 5, 5];              // bloques por versión
+var KQR_DATOS_ = [0, 9, 16, 26, 36, 46, 60, 66, 86, 100, 122];      // bytes de datos por versión (corrección H)
+var KQR_EC_ = [0, 17, 28, 22, 16, 22, 28, 26, 26, 24, 28];          // bytes de corrección por bloque
+var KQR_BLOQUES_ = [0, 1, 1, 2, 4, 4, 4, 5, 6, 8, 8];              // bloques por versión
 var KQR_ALINEAR_ = [[], [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34], [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
 
 /* GF(256) con el polinomio 0x11D: tablas de exponente y logaritmo. */
@@ -45,7 +49,7 @@ function kqrUtf8_(s) {
 function kqrCodigos_(bytes) {
   var v = 1;
   while (v <= 10 && 4 + (v <= 9 ? 8 : 16) + 8 * bytes.length > KQR_DATOS_[v] * 8) v++;
-  if (v > 10) throw new Error('El texto del QR es muy largo (más de 213 bytes).');
+  if (v > 10) throw new Error('El texto del QR es muy largo (más de 119 bytes con corrección H).');
   var bits = [], pon = function (x, n) { for (var i = n - 1; i >= 0; i--) bits.push((x >>> i) & 1); };
   pon(4, 4); pon(bytes.length, v <= 9 ? 8 : 16); bytes.forEach(function (b) { pon(b, 8); });
   var cap = KQR_DATOS_[v] * 8;
@@ -82,7 +86,7 @@ function kqrMatriz_(texto) {
     for (var dy = -2; dy <= 2; dy++) for (var dx = -2; dx <= 2; dx++) poner(a + dx, b + dy, Math.max(Math.abs(dx), Math.abs(dy)) !== 1);
   }); });
   var formato = function (mascara) {
-    var dat = mascara, r = dat;   // corrección M = 00
+    var dat = (2 << 3) | mascara, r = dat;   // corrección H = 10
     for (var k = 0; k < 10; k++) r = (r << 1) ^ ((r >>> 9) * 0x537);
     var bits = ((dat << 10) | r) ^ 0x5412, bit = function (j) { return (bits >>> j) & 1; };
     for (var j = 0; j <= 5; j++) poner(8, j, bit(j));
@@ -104,10 +108,10 @@ function kqrMatriz_(texto) {
     if (der === 6) der = 5;
     for (var vert = 0; vert < n; vert++) for (var jj = 0; jj < 2; jj++) {
       var x = der - jj, sube = ((der + 1) & 2) === 0, yy = sube ? n - 1 - vert : vert;
-      if (!fn[yy][x] && ib2 < datos.length * 8) { m[yy][x] = (datos[ib2 >>> 3] >>> (7 - (ib2 & 7))) & 1; ib2++; }
+      if (!fn[yy][x]) { m[yy][x] = ib2 < datos.length * 8 ? (datos[ib2 >>> 3] >>> (7 - (ib2 & 7))) & 1 : 0; ib2++; }
     }
   }
-  /* La máscara con menos penalidad. */
+  /* La máscara: primero las que no dejan un falso buscador entre los datos (kqrFalsos_); entre esas, la de menos penalidad. */
   var invierte = function (mk, x, y) {
     switch (mk) {
       case 0: return (x + y) % 2 === 0;
@@ -121,15 +125,50 @@ function kqrMatriz_(texto) {
     }
   };
   var aplicar = function (mk) { for (var y2 = 0; y2 < n; y2++) for (var x2 = 0; x2 < n; x2++) if (!fn[y2][x2] && invierte(mk, x2, y2)) m[y2][x2] ^= 1; };
-  var mejor = 0, menor = Infinity;
+  var mejor = 0, menor = Infinity, menosFalsos = Infinity;
   for (var mk = 0; mk < 8; mk++) {
     aplicar(mk); formato(mk);
-    var pen = kqrPenalidad_(m);
-    if (pen < menor) { menor = pen; mejor = mk; }
+    var fal = kqrFalsos_(m), pen = kqrPenalidad_(m);
+    if (fal < menosFalsos || (fal === menosFalsos && pen < menor)) { menosFalsos = fal; menor = pen; mejor = mk; }
     aplicar(mk);   // se deshace (XOR)
   }
   aplicar(mejor); formato(mejor);
   return m;
+}
+/* Los falsos buscadores que traen los datos de una matriz: oscuro-claro-oscuro-claro-oscuro en proporción 1:1:3:1:1 (con
+   la holgura de los lectores) en una fila, confirmado en su columna y otra vez en su fila, fuera de los tres de verdad.
+   Con uno de esos, un lector viejo (ZXing) elige mal los tres buscadores y no lee ni el QR liso. → cuántos.
+   Igual que falsosPropios de js/sa-qr.js (el check compara las dos matrices). */
+function kqrFalsos_(m) {
+  var n = m.length, g = function (x, y) { return x >= 0 && y >= 0 && x < n && y < n && m[y][x] ? 1 : 0; };
+  var cumple = function (c) { var t = c[0] + c[1] + c[2] + c[3] + c[4], u = t / 7, h = u / 2; return Math.abs(u - c[0]) < h && Math.abs(u - c[1]) < h && Math.abs(3 * u - c[2]) < 3 * h && Math.abs(u - c[3]) < h && Math.abs(u - c[4]) < h ? t : 0; };
+  var cruza = function (x, y, dx, dy, tope, total) {   // desde (x, y) oscuro, a lo largo de (dx, dy): los cinco tramos → su centro, o -1
+    var c = [0, 0, 0, 0, 0], i = 0, j = 1, lim = n + 2;
+    while (g(x - i * dx, y - i * dy)) { c[2]++; i++; }
+    while (!g(x - i * dx, y - i * dy) && c[1] <= tope && i < lim) { c[1]++; i++; } if (c[1] > tope || i >= lim) return -1;
+    while (g(x - i * dx, y - i * dy) && c[0] <= tope) { c[0]++; i++; } if (c[0] > tope) return -1;
+    while (g(x + j * dx, y + j * dy)) { c[2]++; j++; }
+    while (!g(x + j * dx, y + j * dy) && c[3] < tope && j < lim) { c[3]++; j++; } if (c[3] >= tope || j >= lim) return -1;
+    while (g(x + j * dx, y + j * dy) && c[4] < tope) { c[4]++; j++; } if (c[4] >= tope) return -1;
+    var t = c[0] + c[1] + c[2] + c[3] + c[4];
+    return 5 * Math.abs(t - total) >= 2 * total || !cumple(c) ? -1 : (dx ? x : y) + j - c[4] - c[3] - c[2] / 2;
+  };
+  var cuantos = 0;
+  for (var y = 0; y < n; y++) {
+    var x = 0;
+    while (x < n) {
+      if (!g(x, y)) { x++; continue; }
+      var c = [0, 0, 0, 0, 0], k = x, st = 0, ini = x;
+      for (; st < 5; st++) { var osc = st % 2 === 0 ? 1 : 0; while (k < n && g(k, y) === osc) { c[st]++; k++; } if (!c[st]) break; }
+      while (x < n && g(x, y)) x++;   // el próximo intento empieza en el oscuro siguiente
+      var t = st === 5 ? cumple(c) : 0; if (!t) continue;
+      var cx = Math.floor(ini + c[0] + c[1] + c[2] / 2), cy = cruza(cx, y, 0, 1, c[2], t); if (cy < 0) continue;
+      var cx2 = cruza(cx, Math.floor(cy), 1, 0, c[2], t); if (cx2 < 0) continue;
+      if ((Math.abs(cx2 - 3.5) < 3 || Math.abs(cx2 - n + 3.5) < 3) && (Math.abs(cy - 3.5) < 3 || Math.abs(cy - n + 3.5) < 3) && !(cx2 > n / 2 && cy > n / 2)) continue;   // los tres de verdad
+      cuantos++;
+    }
+  }
+  return cuantos;
 }
 /* La penalidad de la norma: rachas de 5 o más, cuadros de 2 × 2, el patrón 1011101 con 4 claros al lado y el
    equilibrio entre oscuros y claros. */

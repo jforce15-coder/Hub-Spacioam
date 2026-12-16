@@ -604,7 +604,11 @@
     ".tbo-lec-nota{margin:0;font:500 13px/1.55 Montserrat,sans-serif;color:#A39C94}",
     "@container (max-width:900px){.tbo-lec-lista{grid-template-columns:repeat(2,minmax(0,1fr))}}",
     "@container (max-width:620px){.tbo-lec-des{grid-template-columns:1fr;align-items:start}.tbo-lec-lista{grid-template-columns:1fr}.tbo-lec-p{margin-right:0;padding-right:0}}",
-    "@media (prefers-reduced-motion:reduce){.tbo *,.tbo *::before,.tbo *::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}}"
+    "@media (prefers-reduced-motion:reduce){.tbo *,.tbo *::before,.tbo *::after{animation-duration:.01ms!important;animation-delay:0ms!important;transition-duration:.01ms!important}}",
+    /* la Cámara del menú del inicio: al mantenerla crece de a poco (la carga de Moments) y al abrir se hunde un poco (biMoments).
+       Con la propiedad scale: el transform del botón es de SAMenu. */
+    "#tb-apps>.sa-menu-op[data-app=camara]{transition:color .3s ease,scale .18s ease}#tb-apps>.sa-menu-op.ini-cam-carga{scale:1.14;transition:color .3s ease,scale .5s cubic-bezier(.2,.8,.2,1)}",
+    "#tb-apps>.sa-menu-op.ini-cam-va{scale:.9;transition:color .3s ease,scale .12s ease}@media (prefers-reduced-motion:reduce){#tb-apps>.sa-menu-op[data-app=camara]{transition:color .3s ease!important}}"
   ].join("\n");
 
   /* ── Armar la capa (una vez, al abrir por primera vez) ── */
@@ -1737,15 +1741,65 @@
       return true;
     });
   }
+  /* ── LA ELEGIDA AL CENTRO Y LA CÁMARA PRIMERO (Juan, 16-dic-2026, T8 de specs/2026-12-16-moments-v3: «En el menú de
+     inicio, la opción seleccionada tiene que estar centrada justo en el centro del menú, y al inicio el botón seleccionado en
+     el centro es la cámara. Presión fuerte en ese botón abre Moments; swipe para arriba presionando el botón también abre
+     Moments, con transición Morph: el botón del menú se convierte en el obturador»).
+     · SAMenu con centrada: true (solo aquí; el Tablero y el Centro de mando no). El orden de la tabla no cambia (Decisión 047):
+       solo cuál está elegida. Al empezar, la Cámara si la app sabe abrirla; si no, el Tablero. Si la Cámara aparece después
+       (la app avisa camara en su estado) y nadie ha tocado el menú, pasa a ser la elegida.
+     · Sobre la Cámara: mantener medio segundo sin moverse (la «presión fuerte»: los iPhone de ahora no dan la fuerza del dedo;
+       si el aparato la da, apretar fuerte también) o deslizar hacia arriba → la app abre Moments y hace el Morph (el botón se
+       vuelve el obturador): nativa({ accion: "camara", tipo: "moments", desde: { x, y, r, w, h } }), el botón en puntos de la
+       pantalla (x, y su centro; w, h su tamaño; r el radio de sus esquinas). El golpecito lo da la app al recibirlo. Un toque abre la Cámara como siempre.
+     Decisión 064 (docs/decisiones/064-camara-al-centro.md) ── */
+  var MOMENTS_MANTENER_MS = 500, MOMENTS_SUBE_PX = 24, MOMENTS_QUIETO_PX = 8, MOMENTS_FUERZA = .6;
+  function biSelInicio(fr) { var bs = [].slice.call(fr.querySelectorAll("button")), c = fr.querySelector('button[data-app="camara"]'); return c && !c.hidden ? Math.max(0, bs.indexOf(c)) : 0; }
+  function biCamaraPrimero() { var c = BI.menu && !BI.tocado && BI.menu.el.querySelector('button[data-app="camara"]'); if (c && !c.hidden && BI.menu.sel() !== c) BI.menu.elegir(c); }
+  function biMoments(b) {
+    var p = null;
+    /* el dedo se sigue en la ventana (fase de captura): si el menú lo captura para arrastrar la fila, el botón deja de oírlo */
+    function suelta() {
+      if (!p) return; clearTimeout(p.t); p = null; b.classList.remove("ini-cam-carga");
+      w.removeEventListener("pointermove", mueve, true); w.removeEventListener("pointerup", fin, true); w.removeEventListener("pointercancel", fin, true);
+    }
+    function va() {
+      var r = b.getBoundingClientRect(), bw = b.offsetWidth || r.width, bh = b.offsetHeight || r.height, n = function (x) { return Math.round(x * 10) / 10; };   // su tamaño sin la carga (scale)
+      suelta(); b._moments = Date.now(); b.classList.add("ini-cam-va"); setTimeout(function () { b.classList.remove("ini-cam-va"); }, 260);
+      if (BI.menu) BI.menu.elegir(b);
+      try { if (navigator.vibrate) navigator.vibrate(8); } catch (e) {}
+      nativa({ accion: "camara", tipo: "moments", desde: { x: n(r.left + r.width / 2), y: n(r.top + r.height / 2), r: n(Math.min(bw, bh) / 2), w: n(bw), h: n(bh) } });
+    }
+    function mueve(e) {
+      if (!p || p.id !== e.pointerId) return;
+      var dx = e.clientX - p.x, dy = e.clientY - p.y;
+      if (-dy >= MOMENTS_SUBE_PX && -dy > Math.abs(dx) * 1.2) { va(); return; }   // deslizar hacia arriba sosteniendo
+      if (e.pointerType === "touch" && e.pressure >= MOMENTS_FUERZA && e.pressure < 1 && Math.hypot(dx, dy) <= MOMENTS_QUIETO_PX) { va(); return; }   // con fuerza del dedo (3D Touch)
+      if (Math.hypot(dx, dy) <= MOMENTS_QUIETO_PX) return;
+      if (Math.abs(dx) >= Math.abs(dy) || dy > 0) { suelta(); return; }   // de lado (es del menú: elegir) o hacia abajo: nada de Moments
+      clearTimeout(p.t); b.classList.remove("ini-cam-carga");   // va subiendo: ya no es mantener, puede ser deslizar
+    }
+    function fin(e) { if (p && p.id === e.pointerId) suelta(); }
+    b.addEventListener("pointerdown", function (e) {
+      if (e.button > 0 || b.hidden) return; suelta();
+      p = { id: e.pointerId, x: e.clientX, y: e.clientY, t: setTimeout(function () { if (p) va(); }, MOMENTS_MANTENER_MS) };
+      w.addEventListener("pointermove", mueve, true); w.addEventListener("pointerup", fin, true); w.addEventListener("pointercancel", fin, true);
+      if (!RM) b.classList.add("ini-cam-carga");
+    });
+  }
   function biArranca() {
     var nav = d.getElementById("tb-menu"), fr = d.getElementById("tb-apps");
     if (BI.nav || !nav || !fr || !w.SAMenu) return;
     hoja(); BI.nav = nav;
-    /* las apps del menú, de la tabla (menuBotones), después del botón del Tablero; tocar (no deslizar) abre cada una */
-    menuBotones(false).forEach(function (b) { fr.appendChild(b); toque(b, function () { abrirApp(b.getAttribute("data-app")); }); });
-    BI.menu = SAMenu.crear(fr, { eje: "x", sel: 0, vidrio: true, escala: biEscala() });
+    /* las apps del menú, de la tabla (menuBotones), después del botón del Tablero; tocar (no deslizar) abre cada una (la
+       Cámara, si acaba de abrir Moments al mantenerla o deslizarla, no abre otra vez) */
+    menuBotones(false).forEach(function (b) { fr.appendChild(b); toque(b, function () { var k = b.getAttribute("data-app"); if (k === "camara" && Date.now() - (b._moments || 0) < 900) return; abrirApp(k); });
+      if (b.getAttribute("data-app") === "camara") biMoments(b);
+    });
+    BI.menu = SAMenu.crear(fr, { eje: "x", sel: biSelInicio(fr), vidrio: true, escala: biEscala(), centrada: true });
+    fr.addEventListener("pointerdown", function () { BI.tocado = true; });   // ya eligió alguien: la Cámara que llega tarde no le cambia la elegida
     nav.addEventListener("pointerup", function () { inclinaPide(); });   // iOS: el permiso del sensor, con el primer toque en el menú
-    if (w.MutationObserver) new MutationObserver(function () { if (!BI.gi.corre) { BI.menu.medir(); biFoto(); } }).observe(fr, { attributes: true, subtree: true, attributeFilter: ["hidden"] });
+    if (w.MutationObserver) new MutationObserver(function () { if (!BI.gi.corre) { BI.menu.medir(); biCamaraPrimero(); biFoto(); } }).observe(fr, { attributes: true, subtree: true, attributeFilter: ["hidden"] });
     biLugar(); biFoto();
     if (d.fonts && d.fonts.ready) d.fonts.ready.then(function () { if (!BI.gi.corre) { BI.menu.medir(); biFoto(); } contenidosFoto(); });
     /* la app: esta página hace su propio Giro (Decisión 037); con el color del cielo de la fase */

@@ -29,8 +29,7 @@ barras es abrirla desde inicio (Compartir › Agregar a inicio, standalone) o de
   vez por enlace el aviso «Para verla completa: Compartir › Agregar a inicio», que se va solo.
 - **Desde inicio**: metas `apple-mobile-web-app-*` y un manifiesto propio (`sala/manifest.json`, display standalone) **sin
   start_url**, para que se guarde la dirección de ese momento con su `?s=`. Como desde inicio el iPhone guarda sus datos
-  aparte de Safari, la dirección propia del escenario lleva `yo=escenario` (nunca el enlace que se comparte) y solo se
-  cree estando ya desde inicio.
+  aparte de Safari, la dirección propia del escenario lleva su llave (nunca el enlace que se comparte; Decisión 063).
 
 ## Por qué
 Dos islas negras una encima de la otra se ven como un error. En el navegador la página empieza debajo de la barra de Chrome
@@ -41,7 +40,7 @@ debajo de la hora y puede dibujar justo encima de la isla, que es lo que hace la
 - No vuelvas a pintar la isla virtual en el iPhone: si `dondeVaLaIsla` no dice «virtual», no hay píldora debajo de la isla.
 - No pongas tamaños ni posiciones de la isla a mano: salen de `aparato`, `virtual` y `forma` (lo revisa `.github/isla-reglas.js`).
 - No le pongas `start_url` al manifiesto de la Sala: desde inicio abriría siempre una sala nueva y no la de la reunión.
-- No pongas `yo=escenario` en el enlace que se comparte (`enlace()`), ni lo creas en una pestaña del navegador.
+- No pongas la llave del escenario en el enlace que se comparte (`enlace()`): Decisión 063.
 - No pidas pantalla completa al tocar un campo de texto (en el iPad saca el teclado).
 
 ## Dónde vive

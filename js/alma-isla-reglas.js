@@ -174,17 +174,106 @@
      llega a la hora (nunca en el iPad: ahí la isla cabe en la franja). */
   R.escondeHora = function (a, ap) { return !!ap && !ap.virtual && ap.tipo === "iphone" && R.tamanoDe(a) !== "escucha"; };
 
-  /* Dónde se sientan los 4 (el centro de cada chispa): iPhone, en la oreja (entre la hora de iOS y la isla); iPad, dos a
-     cada lado de su isla. Dentro de la isla (apagados o durante un aviso): su centro. */
+  /* Dónde se sientan los 4 (el centro de cada chispa): su casa (casa, abajo: UNA sola función). Dentro de la isla
+     (durante un aviso): su centro. */
   R.asientos = function (ap) {
     if (!ap) return null;
-    var I = ap.isla, cy = I.y + I.h / 2, out = {};
-    R.ROLES.forEach(function (r, i) {
-      if (ap.tipo === "iphone") out[r] = { x: I.x - 39.5 + i * 10.5, y: cy };
-      else { var lado = i < 2 ? -1 : 1, j = i < 2 ? 1 - i : i - 2; out[r] = { x: ap.ancho / 2 + lado * (I.w / 2 + 15 + 19 * j), y: cy }; }
-    });
-    out.centro = { x: I.x + I.w / 2, y: cy };
+    var I = ap.isla, out = {};
+    R.ROLES.forEach(function (r, i) { out[r] = R.casa(i, ap); });
+    out.centro = { x: I.x + I.w / 2, y: I.y + I.h / 2 };
     return out;
+  };
+
+  /* ── LOS 4 VIVEN EN LA ISLA (Decisión 062, docs/decisiones/062-los-4-viven-en-la-isla.md; Juan, 15-dic-2026: «Siempre que
+     tengamos alguna pantalla donde intervienen los 4 fantásticos, salen siempre del Island Bar. Ya cuando descansan van y se
+     posicionan en el Island Bar, disponibles. De ahí salen y ahí se esconden cuando terminan las tareas, o cuando se les
+     llama tienen que salir de ahí y ponerse a trabajar»). UNA sola regla de dónde viven y por dónde salen y vuelven, para
+     toda pantalla (la isla del inicio, el destello que archivan, lo que venga). En alma-app, la misma regla con los mismos
+     números: Alma/LosCuatroIslaReglas.swift (y LosCuatroIsla.punto los pinta).
+     · dondeViven({ ancho, alto, arriba, app, barra }): «isla» (la de la cámara del iPhone o la propia del iPad, en la app),
+       «virtual» (el navegador del iPad o la computadora: la isla virtual de Decisión 060) o «arriba» (el navegador del
+       iPhone: nunca dos islas, salen y entran por arriba al centro, bajo la isla de verdad).
+     · casa(i, ap, ancho): donde descansan, visibles y disponibles (iPhone: la oreja entre la hora y la isla; iPad y
+       virtual: dos a cada lado; arriba: por encima del borde, al centro).
+     · salir(i, ap, ancho, trabajo, ms) y volver(i, ap, ancho, desde, ms): un cuadro del viaje { x, y, escala, u }, uno tras
+       otro (escalon_ms), con curva (nada va en línea recta), creciendo del tamaño de reposo al de trabajo y al revés.
+     Los tiempos van en ms del reloj de la roca (pásalos por SANav.rocaMs: a la base de 0,6 duran 1/0,6 más; la app usa
+     los segundos ya estirados: 1,1 · 0,9 · 0,15). Decisión 062 (docs/decisiones/062-los-4-viven-en-la-isla.md) */
+  R.LOS4 = { oreja_desde: 39.5, oreja_paso: 10.5, ipad_aire: 15, ipad_paso: 19, arriba_fuera: 12, arriba_paso: 14,
+    sale_ms: 660, vuelve_ms: 540, escalon_ms: 90, arco: 40, reposo: 0.55 };
+  R.dondeViven = function (o) {
+    o = o || {};
+    var ap = R.aparato(o);
+    if (ap) return { modo: "isla", ap: ap, ancho: ap.ancho };
+    var w = num(o.ancho);
+    if (!o.app && w >= 600) { var v = R.virtual({ ancho: w, arriba: Math.max(num(o.arriba), num(o.barra)) }); if (v) { v.tipo = "ipad"; return { modo: "virtual", ap: v, ancho: w }; } }   // barra: el borde de abajo de la barra de arriba de la página (la isla va debajo, nunca encima de la hora)
+    return { modo: "arriba", ap: null, ancho: w };
+  };
+  function idx(i) { i = Math.round(num(i)); return Math.max(0, Math.min(3, i)); }
+  R.casa = function (i, ap, ancho) {
+    var k = idx(i), L = R.LOS4;
+    if (!ap) return { x: num(ancho) / 2 + (k - 1.5) * L.arriba_paso, y: -L.arriba_fuera };
+    var I = ap.isla, cy = I.y + I.h / 2;
+    if (ap.tipo === "iphone") return { x: I.x - L.oreja_desde + k * L.oreja_paso, y: cy };
+    var lado = k < 2 ? -1 : 1, j = k < 2 ? 1 - k : k - 2;
+    return { x: ap.ancho / 2 + lado * (I.w / 2 + L.ipad_aire + L.ipad_paso * j), y: cy };
+  };
+  R.avance = function (i, ms, dur) {
+    if (!(dur > 0) || !isFinite(ms)) return 1;
+    var u = Math.max(0, Math.min(1, (ms - idx(i) * R.LOS4.escalon_ms) / dur));
+    return u * u * (3 - 2 * u);
+  };
+  R.curva = function (i, a, b, u) {
+    var k = idx(i) * 2 - 3, c = { x: (a.x + b.x) / 2 + k * R.LOS4.arco * 0.6, y: Math.min(a.y, b.y) + R.LOS4.arco };
+    var v = Math.max(0, Math.min(1, num(u))), w = 1 - v;
+    return { x: w * w * a.x + 2 * w * v * c.x + v * v * b.x, y: w * w * a.y + 2 * w * v * c.y + v * v * b.y };
+  };
+  R.salir = function (i, ap, ancho, trabajo, ms) {
+    var u = R.avance(i, ms, R.LOS4.sale_ms), p = R.curva(i, R.casa(i, ap, ancho), trabajo, u);
+    return { x: p.x, y: p.y, escala: R.LOS4.reposo + (1 - R.LOS4.reposo) * u, u: u };
+  };
+  R.volver = function (i, ap, ancho, desde, ms) {
+    var u = R.avance(i, ms, R.LOS4.vuelve_ms), p = R.curva(i, desde, R.casa(i, ap, ancho), u);
+    return { x: p.x, y: p.y, escala: 1 - (1 - R.LOS4.reposo) * u, u: u };
+  };
+
+  /* ── ARCHIVAR EN LA ISLA (Juan, 15-dic-2026: «Las tareas que están orbitando cuando se resuelven… deberían de pasar al
+     Island Bar con los 4 fantásticos. Entonces, pum, se va para allá, como que se convierte en un destello y Alma se lo
+     manda a los 4 fantásticos para que lo archiven»). Un pedido en órbita que se resuelve (listo) se encoge hasta ser un
+     destello (un punto de luz con su tinte), Alma hace su gesto «listo» y el destello vuela en curva hasta donde viven Los
+     4 (dondeViven): en la app, la isla de verdad (Los 4 entran a recibirlo y la isla dice «Archivado»); en el navegador
+     del iPad o la computadora, la isla virtual; en el navegador del iPhone sube hasta arriba al centro, se desvanece bajo
+     la isla de verdad y el aviso sale bajito en la página. Varios a la vez: en fila (fila_ms), como mucho max destellos
+     (nunca más de 3 por segundo); el resto se cuenta en el aviso. Con «reducir movimiento», un fundido y el aviso.
+     ARCHIVAR (ms del reloj de la roca, pásalos por SANav.rocaMs): encoge_ms (el anillo se vuelve punto), vuela_ms (el
+     viaje), recibe_ms (la isla lo recibe antes del aviso), fila_ms (entre uno y otro), pausa_ms (el check se ve antes de
+     irse), arco (px que sube la curva), lado (px que se abre hacia un lado), punto (px del destello), corto (letras del
+     nombre en el aviso), cada_ms (entre dos tandas: nunca más de max destellos en un segundo), aviso_ms (lo que dura el aviso
+     bajito de la página, el mismo de la isla), tinte (el del check: su color si el pedido no trae otro). */
+  R.ARCHIVAR = { max: 3, encoge_ms: 150, vuela_ms: 400, recibe_ms: 200, fila_ms: 90, pausa_ms: 420, arco: 70, lado: 46, punto: 7, corto: 22, cada_ms: 1000, aviso_ms: 3200, tinte: "#93B78E" };
+  R.cortoDe = function (n) {
+    var t = linea(n, 120) || "Pedido";
+    return t.length > R.ARCHIVAR.corto ? t.slice(0, R.ARCHIVAR.corto - 1).replace(/\s+$/, "") + "…" : t;
+  };
+  /* o: { ancho, alto, arriba, app, barra, reducir, tareas: [{ id, nombre, tinte }] } → el plan, o null sin tareas:
+     { modo, ap, destino: { x, y }, aviso: "isla" | "pagina", fundido, fila: [{ id, nombre, corto, tinte, espera_ms }],
+       resto, quien, etiqueta, puente: { accion: "archivar", tareas: [{ nombre, tinte }], resto } (solo en la app) } */
+  R.archivar = function (o) {
+    o = o || {};
+    var A = R.ARCHIVAR, ts = (Array.isArray(o.tareas) ? o.tareas : []).filter(function (t) { return t && (t.nombre || t.id); });
+    if (!ts.length) return null;
+    var dv = R.dondeViven(o), ap = dv.ap, I = ap && ap.isla;
+    var destino = I ? { x: I.x + I.w / 2, y: I.y + I.h / 2 } : { x: dv.ancho / 2, y: -A.punto };
+    var fila = ts.slice(0, A.max).map(function (t, k) {
+      var c = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.test(String(t.tinte || "")) ? String(t.tinte) : A.tinte;
+      return { id: linea(t.id, 90), nombre: linea(t.nombre, 120) || "Pedido", corto: R.cortoDe(t.nombre), tinte: c, espera_ms: k * A.fila_ms };
+    });
+    var resto = ts.length - fila.length, n = ts.length;
+    return { modo: dv.modo, ap: ap, destino: destino, aviso: dv.modo === "arriba" ? "pagina" : "isla", fundido: !!o.reducir,
+      /* la línea del aviso: a la izquierda lo que pasó (cabe siempre, aun en la oreja del iPhone), a la derecha el nombre corto
+         (se corta con «…» si no cabe); con varios, cuántas y sus nombres */
+      fila: fila, resto: resto, quien: n === 1 ? "Archivado" : n + " archivadas", texto: fila.map(function (f) { return f.corto; }).join(", ") + (resto ? " y " + resto + " más" : ""),
+      puente: o.app ? { accion: "archivar", tareas: fila.map(function (f) { return { nombre: f.corto, tinte: f.tinte }; }), resto: resto } : null };
   };
 
   /* LA ENTRADA DE LA ISLA (Juan, 14-dic-2026: el mismo espacio será el del modo En vivo del Estudio de música y el de los

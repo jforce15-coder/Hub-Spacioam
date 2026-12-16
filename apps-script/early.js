@@ -4,7 +4,8 @@
    detecta el [[SEGUIMIENTO: …]] del redactor). La noche anterior, desde las 21:15 hora de Guatemala, ALMA revisa la
    ocupación con disponibilidad_():
      · libre (sin salida el mismo día ni noche anterior ocupada) → le escribe la buena noticia;
-     · ocupado → le avisa con calidez que no será posible y le ofrece guardar maletas desde las 12:00.
+     · ocupado → le avisa con calidez que no será posible y le ofrece guardar maletas desde las 12:00;
+     · llegada HOY y noche anterior libre → aprobado al momento, sin revisión de las 21:15 (earlyHoyLibre_, Decisión 069).
    Hoja ALMA_EARLY. Propiedad EARLY_AUTO = 0 apaga los envíos (solo registra). */
 var EARLY_CAB_ = ['id', 'creado', 'res_id', 'codigo', 'huesped', 'propiedad', 'checkin', 'idioma', 'canal', 'wa', 'estado', 'resultado', 'enviado'];
 function hojaEarly_() { return hojaCrear_('ALMA_EARLY', EARLY_CAB_); }
@@ -19,6 +20,38 @@ function earlyRegistrar_(c) {
   sh.appendRow(['ec' + Date.now(), new Date().toISOString(), c.resId, c.codigo || '', c.huesped || '', c.propiedad || '', fecha_(c.checkin), c.idioma || '', c.canal || 'hospitable', c.wa || '', 'pendiente', '', '']);
 }
 
+/* Early check-in del día (Juan, 16-dic-2026, #1764): «si no hubo reserva la noche anterior y es el día de hoy, el early
+   check-in se habilita de inmediato sin requerir autorización de Juan». Solo una reserva (no una consulta) que llega HOY
+   (hora de Guatemala) sin salida de otro huésped ese día ni noche anterior ocupada. EARLY_AUTO = 0 lo apaga.
+   Decisión 069 (docs/decisiones/069-early-checkin-del-dia.md). */
+function earlyHoyLibre_(ctx, d) {
+  ctx = ctx || {};
+  if (!ctx.resId || /^inq:/.test(String(ctx.resId)) || ctx.consulta) return false;
+  if (!d || typeof d !== 'object' || d.salidaMismoDia || d.nocheAnteriorOcupada) return false;
+  var hoy = String(ctx.hoy || '');
+  if (!hoy && typeof Utilities !== 'undefined' && typeof CFG !== 'undefined') { try { hoy = Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'); } catch (e) { hoy = ''; } }
+  if (!hoy || String(ctx.checkin || '').slice(0, 10) !== hoy) return false;
+  try { if (typeof PropertiesService !== 'undefined' && PropertiesService.getScriptProperties().getProperty('EARLY_AUTO') === '0') return false; } catch (e) {}
+  return true;
+}
+
+/* Lo anota como confirmado en ALMA_EARLY (sin duplicar) y le avisa a Juan solo «para organizar» (Decisión 069). */
+function earlyAprobarHoy_(ctx) {
+  ctx = ctx || {}; if (!ctx.resId || !ctx.checkin) return { ok: false };
+  var sh = hojaEarly_(), n = sh.getLastRow(), ci = fecha_(ctx.checkin), col = function (k) { return EARLY_CAB_.indexOf(k); };
+  var v = n >= 2 ? sh.getRange(2, 1, n - 1, EARLY_CAB_.length).getValues() : [];
+  var mismo = function (r) { return String(r[col('res_id')]) === String(ctx.resId) && fecha_(r[col('checkin')]) === ci; };
+  if (v.some(function (r) { return mismo(r) && String(r[col('estado')]) === 'confirmado'; })) return { ok: true, ya: true };
+  var resultado = 'aprobado al momento: llegada hoy y noche anterior libre (regla de Juan, 16-dic-2026)', ahora = new Date().toISOString();
+  var iPend = -1; v.forEach(function (r, i) { if (iPend < 0 && String(r[col('res_id')]) === String(ctx.resId) && String(r[col('estado')]) === 'pendiente') iPend = i; });
+  if (iPend >= 0) sh.getRange(iPend + 2, col('estado') + 1, 1, 3).setValues([['confirmado', resultado, ahora]]);
+  else sh.appendRow(['ec' + Date.now(), ahora, ctx.resId, ctx.codigo || '', ctx.huesped || '', ctx.propiedad || '', ci, ctx.idioma || '', ctx.canal || 'hospitable', ctx.wa || '', 'confirmado', resultado, ahora]);
+  try {
+    notificar_(CFG.WHATSAPP_JUAN, 'ALMA · para organizar · ' + (ctx.propiedad || ''), 'Solo para que lo sepas, no tienes que decidir nada: ' + (ctx.huesped || 'el huésped') + ' (' + (ctx.codigo || '') + ') llega hoy y la noche anterior quedó libre, así que Alma ya le confirmó el early check-in (regla del 16-dic). Que el equipo tenga el espacio listo y coordine su ingreso.', ctx.resId);
+  } catch (e) {}
+  return { ok: true };
+}
+
 /* ¿La regla fija ya responde este caso? (Juan, 27-nov-2026, #1120: «Eso ni siquiera me lo tuviste que haber preguntado…
    ya tenemos unas reglas preestablecidas»). Un huésped con salida de otro huésped el mismo día pidió early check-in y a Juan
    le llegó la decisión A/B/C. Early check-in, guardar maletas y late checkout ya tienen respuesta fija (conocimiento
@@ -26,7 +59,8 @@ function earlyRegistrar_(c) {
    no hay early check-in, solo maletas desde las 12:00; sin eso, lo confirma sola la revisión de las 21:15 (earlyRevisar_);
    maletas siempre se ofrecen; late checkout nunca se concede, solo maletas hasta las 14:00. Entonces no se le pregunta a
    nadie (decisionCrear_ no abre el caso). Si toca dinero o algo más (noche adicional, precio, factura, traslado…) o no se
-   pudo leer la ocupación, sí decide el equipo. Devuelve { regla } o null. */
+   pudo leer la ocupación, sí decide el equipo. Devuelve { regla } o null.
+   Llegada hoy con la noche anterior libre: ya está aprobado (Juan, 16-dic-2026, Decisión 069). */
 var EARLY_TEMA_RX_ = /early|check-?in (temprano|antes)|antes de (las )?(3|15|tres)\b|(llegar|entrar|ingresar|ingreso) (m[aá]s )?(antes|temprano)|maletas|equipaje|luggage|\bbags?\b|late check-?out|check-?out tarde|salir (m[aá]s )?tarde|salida tard/i;
 var EARLY_OTRO_RX_ = /noche (adicional|extra|anterior)|extra night|precio|cobr|\bpag(o|ar|a)\b|tarifa|costo|cotiz|factur|reembols|descuento|traslado|aeropuerto|taxi|parqueo|estacionamiento|da[ñn]o|queja|mascota|c[oó]digo|cerradura|no (puede|pueden|pudo) (entrar|ingresar)|afuera/i;
 function earlyReglaResuelve_(ctx, motivo) {
@@ -40,6 +74,7 @@ function earlyReglaResuelve_(ctx, motivo) {
   if (late && !early) return { regla: 'Late checkout no se concede: la salida es a las 11:00 y se guardan sus cosas hasta las 14:00 sin costo' + (d && d.llegadaMismoDia ? ' (hay llegada el mismo día).' : '.') };
   if (!d) return null;   // sin ocupación no se sabe: decide el equipo
   if (d.salidaMismoDia || d.nocheAnteriorOcupada) return { regla: 'Early check-in no es posible (' + (d.salidaMismoDia ? 'hay salida de otro huésped el mismo día' : 'la noche anterior está ocupada') + '): solo guardar maletas desde las 12:00.' };
+  if (earlyHoyLibre_(ctx, d)) return { regla: 'Early check-in aprobado: la llegada es hoy y la noche anterior quedó libre (regla de Juan, 16-dic-2026): puede entrar antes de las 15:00; el equipo solo tiene el espacio listo y coordina su ingreso.', hoy: true };
   if (PropertiesService.getScriptProperties().getProperty('EARLY_AUTO') === '0') return null;   // la revisión no envía: lo confirma el equipo
   return { regla: 'Early check-in: lo confirma sola la revisión de las 21:15 del día anterior (si la noche anterior sigue libre).' };
 }

@@ -13,6 +13,8 @@
    · horarioAtender_(ctx): la consulta (inquiryResponder_) responde con el texto fijo, sin pasar por el modelo.
    · horarioCuidar_(ctx, texto): red de seguridad para lo que escribe el modelo (respuestas a huéspedes con reserva y
      seguimientos de una consulta): quita las frases que suenan a confirmación del horario pedido y pone el texto fijo.
+   · Excepción: el ingreso temprano de una reserva que llega HOY sin choque ya está aprobado y se confirma al momento
+     (horarioEarlyHoy_, Decisión 069).
    Prueba: .github/horarios-alma.js. */
 
 var HORARIO_TIPOS_ = [
@@ -71,8 +73,8 @@ function horarioIdioma_(idioma, texto) {
 /* La regla ya responde «no» (choca, o es late checkout): no se consulta a nadie. */
 function horarioEsRegla_(tipo, choque) { return tipo === 'tarde' || !!(choque && choque.choca === true); }
 /* Ingreso temprano de una reserva sin choque: la regla de #1120 (early.js) lo confirma sola la revisión de las 21:15 del día
-   anterior. Tampoco se le pregunta a Juan; se anota para esa revisión. Una consulta (sin reserva) o la llegada de hoy sí
-   van al equipo. */
+   anterior. Tampoco se le pregunta a Juan; se anota para esa revisión. Una consulta (sin reserva) sigue yendo al equipo; la
+   llegada de hoy sin choque ya está aprobada (horarioEarlyHoy_, Decisión 069). */
 function horarioEarly21_(tipo, choque, ctx) {
   ctx = ctx || {};
   if (tipo !== 'temprano' || !choque || choque.choca !== false || ctx.consulta || /^inq:/.test(String(ctx.resId || ''))) return false;
@@ -88,6 +90,22 @@ function horarioEarly21Texto_(idioma) {
 function horarioEarly21Anotar_(ctx) {
   if (typeof earlyRegistrar_ !== 'function') return;
   try { earlyRegistrar_({ seguimiento: 'early check-in', resId: ctx.resId, codigo: ctx.codigo, huesped: ctx.huesped, propiedad: ctx.propiedad, checkin: ctx.checkin, idioma: ctx.idioma, canal: ctx.canal, wa: ctx.wa }); } catch (e) { console.error('horarioEarly21Anotar_: ' + e); }
+}
+
+/* Llegada hoy sin choque: ya está aprobado (Juan, 16-dic-2026). Decisión 069 (docs/decisiones/069-early-checkin-del-dia.md).
+   choque.choca === false para 'temprano' ya garantiza sin salida ese día y sin noche anterior ocupada. */
+function horarioEarlyHoy_(tipo, choque, ctx) {
+  if (tipo !== 'temprano' || !choque || choque.choca !== false || typeof earlyHoyLibre_ !== 'function') return false;
+  return earlyHoyLibre_(ctx || {}, { salidaMismoDia: false, nocheAnteriorOcupada: false });
+}
+function horarioEarlyHoyTexto_(idioma) {
+  return idioma === 'en'
+    ? 'Good news! Today you can check in before 15:00: the apartment was free last night and we have it ready for you.\n\nJust message us here when you are on your way and we will coordinate your arrival.'
+    : '¡Buenas noticias! Hoy sí puedes entrar antes de las 15:00: el apartamento quedó libre anoche y lo tenemos listo para ti.\n\nEscríbenos por aquí cuando vengas en camino y coordinamos tu ingreso.';
+}
+function horarioEarlyHoyAnotar_(ctx) {
+  if (typeof earlyAprobarHoy_ !== 'function') return;
+  try { earlyAprobarHoy_(ctx); } catch (e) { console.error('horarioEarlyHoyAnotar_: ' + e); }
 }
 
 /* Respuesta fija. Sin «queda anotado», «perfecto», «confirmado» ni el horario pedido: solo lo permitido o la consulta. */
@@ -140,7 +158,8 @@ function horarioAtender_(ctx) {
   ctx = ctx || {};
   var p = horarioPedido_(ctx.texto); if (!p) return null;
   var ch = horarioChoque_(p.tipo, ctx), idioma = horarioIdioma_(ctx.idioma, ctx.texto);
-  var e21 = horarioEarly21_(p.tipo, ch, ctx);
+  var e21 = horarioEarly21_(p.tipo, ch, ctx), hoyOk = horarioEarlyHoy_(p.tipo, ch, ctx);
+  if (hoyOk) { horarioEarlyHoyAnotar_(ctx); return { tipo: p.tipo, choque: ch, idioma: idioma, texto: horarioEarlyHoyTexto_(idioma), decision: null, aprobado: true }; }
   var out = { tipo: p.tipo, choque: ch, idioma: idioma, texto: e21 ? horarioEarly21Texto_(idioma) : horarioTexto_(p.tipo, ch, idioma, !!ctx.seguimiento), decision: null };
   if (e21) { horarioEarly21Anotar_(ctx); return out; }
   if (!horarioEsRegla_(p.tipo, ch) && typeof decisionCrear_ === 'function') {
@@ -182,7 +201,7 @@ function horarioCuidar_(ctx, texto) {
   ctx = ctx || {}; texto = String(texto || '');
   var enTurno = horarioPedido_(ctx.texto), p = enTurno || horarioPedido_(horarioHiloGuest_(ctx));
   if (!p || !texto.trim()) return { texto: texto, cambio: false };
-  var ch = horarioChoque_(p.tipo, ctx), e21 = horarioEarly21_(p.tipo, ch, ctx), regla = horarioEsRegla_(p.tipo, ch) || e21, quitadas = [];
+  var ch = horarioChoque_(p.tipo, ctx), e21 = horarioEarly21_(p.tipo, ch, ctx), hoyOk = horarioEarlyHoy_(p.tipo, ch, ctx), regla = horarioEsRegla_(p.tipo, ch) || e21 || hoyOk, quitadas = [];
   var pars = texto.split(/\n\s*\n/).map(function (par) {
     var parTema = HORARIO_TEMA_RX_.test(par);
     return horarioFrases_(par).filter(function (fr) {
@@ -194,8 +213,9 @@ function horarioCuidar_(ctx, texto) {
   if (!quitadas.length) return { texto: texto, cambio: false, tipo: p.tipo, choque: ch };
   var idioma = horarioIdioma_(ctx.idioma, ctx.texto), resto = pars.join('\n\n');
   /* Lo que queda ya dice que el equipo lo consulta: no se repite. Si es regla, el «no» fijo siempre va. */
-  var fijo = e21 ? horarioEarly21Texto_(idioma) : !regla && HORARIO_REVISA_RX_.test(resto) ? '' : horarioTexto_(p.tipo, ch, idioma, !enTurno);
-  if (e21) horarioEarly21Anotar_(ctx);
+  var fijo = hoyOk ? horarioEarlyHoyTexto_(idioma) : e21 ? horarioEarly21Texto_(idioma) : !regla && HORARIO_REVISA_RX_.test(resto) ? '' : horarioTexto_(p.tipo, ch, idioma, !enTurno);
+  if (hoyOk) horarioEarlyHoyAnotar_(ctx);
+  else if (e21) horarioEarly21Anotar_(ctx);
   if (!regla && typeof decisionCrear_ === 'function' && ctx.resId) { try { decisionCrear_(ctx, 'horario', horarioMotivo_(p.tipo, ch, ctx)); } catch (e) { console.error('horarioCuidar_ decisionCrear_: ' + e); } }
   return { texto: [resto, fijo].filter(Boolean).join('\n\n'), cambio: true, tipo: p.tipo, choque: ch, quitadas: quitadas };
 }

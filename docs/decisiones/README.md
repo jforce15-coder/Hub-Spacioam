@@ -109,3 +109,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 066 | [Todos nuestros QR llevan arte de dominio público, cambian de obra y solo salen si se leyeron](066-qr-con-arte.md) | vigente |
 | 067 | [Clubs › Grupo privado: un módulo nativo en su carpeta, con el servidor detrás de una interfaz y primero un grupo de ejemplo](067-clubs-grupo-privado.md) | vigente |
 | 068 | [El menú siempre vuelve: una sola función lo esconde mientras gira o se inclina, y una guardia lo devuelve](068-el-menu-siempre-vuelve.md) | vigente |
+| 069 | [Early check-in del día: llegada hoy con la noche anterior libre se aprueba sola](069-early-checkin-del-dia.md) | vigente |

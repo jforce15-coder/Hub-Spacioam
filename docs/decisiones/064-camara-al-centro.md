@@ -18,6 +18,12 @@ no cabía, el menú se deslizaba como una lista. Los iPhone de ahora no dan la f
   hasta dejar a la elegida justo al centro del marco; lo que cae fuera se corta en la orilla del vidrio y se desvanece al
   llegar. Nunca se desliza como lista: arrastrar de lado lleva la fila con el dedo y elige la que pasa por el centro (al
   soltar se abre, como antes). Con «reducir movimiento», en su lugar. **Solo la Barra del inicio** la usa.
+- **La Cámara queda justo debajo del obturador: centro de la pantalla, no del marco (Juan, 16-dic-2026)**: «el botón de la
+  cámara del menú de navegación debe estar justo debajo del botón del obturador para que el efecto sea más fluido». En la
+  fila, la meta de la elegida es el centro de la PANTALLA medido en el marco (`centroPantalla` → `M.mid`), el mismo x que el
+  obturador de Moments; si el marco no lo alcanza, su orilla. Al mantener, la carga crece desde el centro del botón (su
+  `transformOrigin`), así que `desde.x` es ese centro (195 a 390 de ancho). Acostado (la columna; el obturador va a la
+  derecha), sigue el centro del marco.
 - **La Cámara primero**: al montar, en una app que sabe abrir la Cámara, la elegida es la Cámara (`biSelInicio`); si no, el
   Tablero. Si la Cámara aparece después (la app avisa `camara` en su estado) y nadie ha tocado el menú, pasa a ser la
   elegida (`biCamaraPrimero`). El orden de la tabla no cambia (Decisión 047): solo cuál está elegida.
@@ -38,6 +44,8 @@ iPhone de ahora le dan a la página; deslizar hacia arriba no choca con deslizar
 ## Lo que no se toca
 - No cambies el orden de la tabla del menú (APPS y ORDEN_MENU, Decisión 047) para dejar a la Cámara al centro: se centra
   trasladando la fila.
+- No vuelvas a centrar la elegida de la Barra en el centro del marco (`M.lf / 2`): en la fila va al centro de la pantalla,
+  justo debajo del obturador.
 - No pongas `centrada` en el menú del Tablero ni en el del Centro de mando.
 - No hagas que deslizar de arriba abajo sobre la Barra del inicio sea del menú (SAMenu lo deja a los botones): así se abre
   Moments.
@@ -46,6 +54,6 @@ iPhone de ahora le dan a la página; deslizar hacia arriba no choca con deslizar
   el toque).
 
 ## Dónde vive
-- `js/sa-nav.js` (SAMenu: centrada, offMeta, offTopes, arrastrar, desvio)
+- `js/sa-nav.js` (SAMenu: centrada, centroPantalla, offMeta, offTopes, arrastrar, desvio)
 - `js/alma-tablero.js` (biSelInicio, biCamaraPrimero, biMoments, biArranca)
 - `.github/menu-unico.js` (paso 7 y su parte con navegador)

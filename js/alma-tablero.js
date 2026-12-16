@@ -1783,6 +1783,9 @@
     b.addEventListener("pointerdown", function (e) {
       if (e.button > 0 || b.hidden) return; suelta();
       p = { id: e.pointerId, x: e.clientX, y: e.clientY, t: setTimeout(function () { if (p) va(); }, MOMENTS_MANTENER_MS) };
+      /* la carga (scale) crece desde el centro del botón donde está: SAMenu lo pone con transform (translate), y scale va antes,
+         así que su eje tiene que ser ese centro (si no, al mantener el botón se corre de lado y desde.x deja de ser el del obturador) */
+      try { var mt = new DOMMatrixReadOnly(getComputedStyle(b).transform); b.style.transformOrigin = (mt.e + b.offsetWidth / 2).toFixed(1) + "px " + (mt.f + b.offsetHeight / 2).toFixed(1) + "px"; } catch (x) {}
       w.addEventListener("pointermove", mueve, true); w.addEventListener("pointerup", fin, true); w.addEventListener("pointercancel", fin, true);
       if (!RM) b.classList.add("ini-cam-carga");
     });

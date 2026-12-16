@@ -21,6 +21,7 @@ var LLAVES_PERMITIDAS_ = [
   { nombre: 'SESIONES_SAFARI_LLAVE', para: 'Los 4 en Safari: una llave larga que tú inventas (mínimo 16 letras); pégala también una vez en el userscript del Safari (pestaña «Los 4»)' },   // 12-dic-2026 (sesiones.js R3)
   { nombre: 'CLOUDFLARE_KV_TOKEN', para: 'Publicar páginas: un token de API de Cloudflare con permiso «Workers KV Storage: Edit»; con él, lo que se une en GitHub sale solo en hub.spacioam.com' },   // 6-dic-2026 (publicarkv.js)
   { nombre: 'STRIPE_SECRET', para: 'Pagar a Spacio AM con tarjeta: la llave secreta de Stripe (empieza con sk_live_ o rk_live_); sin ella la página ofrece solo transferencia' },   // 14-dic-2026 (pagar.js)
+  { nombre: 'LOGIN_TOKEN', min: 8, para: 'Entrar al Hub: la llave compartida de las apps con el login (la misma que AUTH_TOKEN en las Propiedades del script del login); sin ella el Hub no le pregunta al login y solo revisa la firma de la sesión' },   // 16-dic-2026 (sesionLoginRemota_)
   { nombre: 'KINDLE_EMAIL', para: 'Lectura de la semana por correo a Amazon (solo con LECTURA_CORREO = si; de fábrica no va): el correo de Send-to-Kindle de tu Kindle (termina en @kindle.com)' }   // T6 (lectura.js)
 ];
 var LLAVES_META_ = 'LLAVES_GUARDADAS';   // { NOMBRE: { t, por } }: cuándo y quién, nunca el valor
@@ -44,6 +45,19 @@ function llaveResumen_(p, meta, l) {
   return { nombre: l.nombre, para: l.para, guardada: !!v, termina_en: v ? v.slice(-4) : '', guardada_el: v ? llaveFecha_(m.t) : '' };
 }
 
+/* Leer una llave: siempre con llave_ y nunca con un valor de respaldo escrito en el código (16-dic-2026: el repo es público,
+   y un «getProperty(…) || '…'» deja la llave a la vista de todos). Si falta, devuelve '' y quien la pide se cierra; el
+   registro dice cuál falta (una vez cada 6 h) y Ajustes → Llaves la muestra como «falta» si está en la lista. Lo revisa
+   la regla «llave-de-respaldo» de .github/correcciones.js. */
+function llave_(nombre) {
+  var v = String(PropertiesService.getScriptProperties().getProperty(nombre) || '').trim();
+  if (!v) {
+    var c = CacheService.getScriptCache();
+    if (!c.get('llf_' + nombre)) { c.put('llf_' + nombre, '1', 21600); console.error('Falta la llave ' + nombre + ': guárdala en Ajustes → Llaves o en las Propiedades del script.'); }
+  }
+  return v;
+}
+
 /* Acción llaveEstado: por cada nombre permitido, si está guardada y sus 4 últimas letras. */
 function llaveEstadoApi_(ses) {
   if (!llavesAdmin_(ses)) return { ok: false, error: 'Solo el administrador principal ve las llaves.' };
@@ -60,7 +74,8 @@ function llaveGuardarApi_(ses, nombre, valor) {
   var v = String(valor == null ? '' : valor).trim();
   if (!v) return { ok: false, error: 'Pega la llave.' };
   if (/\s/.test(v)) return { ok: false, error: 'La llave va sin espacios.' };
-  if (v.length < 16 || v.length > 512) return { ok: false, error: 'Esa no parece una llave: tiene entre 16 y 512 letras.' };
+  var min = l.min || 16;
+  if (v.length < min || v.length > 512) return { ok: false, error: 'Esa no parece una llave: tiene entre ' + min + ' y 512 letras.' };
   if (!/^[\x21-\x7E]+$/.test(v)) return { ok: false, error: 'Esa no parece una llave: solo letras, números y signos, sin acentos.' };
   var p = PropertiesService.getScriptProperties(), meta = llavesMeta_(p), t = Date.now();
   p.setProperty(l.nombre, v);

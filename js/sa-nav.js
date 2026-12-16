@@ -8428,7 +8428,7 @@
     ":root[data-vidrio=anochecer]{--vid-barra:rgba(236,232,250,.36);--vid-filtro:blur(10px) saturate(1.3) brightness(1.08);--vid-luz:rgba(255,255,255,.82);--vid-sombra:0 0 0 .5px rgba(30,30,72,.14),0 14px 30px -16px rgba(26,26,66,.5);" +
     "--vid-tono:rgba(255,255,255,.42);--vid-pil:rgba(246,243,252,.95);--vid-ico:rgba(40,42,90,.8);--vid-tx:#242647}" +
     ":root[data-vidrio=noche]{--vid-barra:rgba(201,209,242,.14);--vid-filtro:blur(12px) saturate(1.3);--vid-luz:rgba(255,255,255,.3);--vid-sombra:0 16px 34px -18px rgba(0,0,0,.7);" +
-    "--vid-tono:rgba(255,255,255,.1);--vid-pil:rgba(230,233,247,.2);--vid-ico:rgba(228,232,248,.78);--vid-tx:#EEF0FA;--vid-ico-on:#F2A089;--vid-nom-on:#F6B5A2}" +
+    "--vid-tono:rgba(255,255,255,.1);--vid-pil:rgba(230,233,247,.2);--vid-ico:rgba(228,232,248,.78);--vid-tx:#EEF0FA;--vid-ico-on:#F2A089;--vid-nom-on:#FFF6F2}" +   // el nombre elegido de noche, casi blanco cálido (el ícono lleva el coral): el #F6B5A2 daba 2.9:1 sobre la píldora (Tema insignia)
     ":root[data-vidrio=basico]{--vid-barra:rgba(255,255,255,.38);--vid-filtro:blur(22px) saturate(1.7);--vid-luz:rgba(255,255,255,.8);--vid-sombra:0 14px 32px -18px rgba(46,36,30,.42);" +
     "--vid-tono:rgba(255,255,255,.34);--vid-pil:rgba(255,255,255,.9)}";
   function fijo() { try { var m = /[?&]vidrio=([a-z]+)/.exec(w.location.search || ""); return m && MODOS.test(m[1]) ? m[1] : ""; } catch (e) { return ""; } }
@@ -8467,6 +8467,120 @@
   d.addEventListener("visibilitychange", function () { if (d.visibilityState === "visible") poner(); });
   setTimeout(function () { poner(); setInterval(poner, 60000); }, 0);   // la hora cambia sola; AlmaFondo puede llegar después
   w.SAVidrio = { momento: vidrioMomento, poner: poner, fase: faseDia, noche: noche, FASE: FASE };
+})(window, document);
+
+/* LA TINTA SOBRE SU FONDO · el Tema insignia (Juan, 15-dic-2026, con la captura de la Prueba guiada: el título y sus líneas en
+   blanco sobre el gris claro con un halo oscuro casi no se leían. «Tenemos que empezar a usar lo que ya tenemos como base
+   visual para tener nuestro tema insignia. Siempre alimentarnos de lo que ya hemos construido»). Nadie medía el fondo: cada
+   pantalla escribía su blanco o su gris a mano. Ahora UNA función decide la tinta de un texto sobre un fondo que cambia
+   (foto, halo, vidrio, la fase del día) y las piezas del Tema insignia (ds/readme.md) la usan:
+     · SATinta.aplicar(el, { zona, fuera, objetivo }) mide la luz REAL de lo que hay detrás de «zona» (por defecto el mismo
+       el): los colores de fondo y los degradados de lo que queda debajo (el halo de la roca entra por su degradado), el
+       cielo de la fase (js/alma-fondo.js marca cada capa con data-sa-luz) y una foto o un lienzo sin data-sa-luz cuenta como
+       «cualquier cosa». Elige la pareja que pasa WCAG (objetivo 4.5:1 para la tinta suave, la más débil) con el velo más
+       leve: «claro» (tinta --sa-sobre-claro sobre velo alabastro) u «oscuro» (--sa-sobre-oscuro sobre velo tinta). Pone
+       data-sa-sobre="claro|oscuro" y las variables --sa-tinta, --sa-tinta-suave, --sa-velo (y --sa-solido, --sa-solido-tx,
+       --sa-tenue-bg para los botones) en el elemento; el CSS solo las usa. Devuelve { modo, tinta, suave, velo, alfa, luz }.
+     · SATinta.para(color) → la pareja («claro» u «oscuro») para un fondo FIJO de ese color (p. ej. el color de un agente).
+     · SATinta.contraste(a, b) → el ratio WCAG entre dos colores.
+   Las piezas (CSS de abajo, una sola vez): las parejas --sa-sobre-* y la escala --sa-t-* · .sa-aviso (aviso o
+   notificación: superficie y tinta en pareja, en claro y en oscuro) · .sa-titulo-pildora con .sa-titulo-pildora-tx (el
+   título de una píldora: centrado a lo alto, cortado con «…», del tamaño de la escala) · .sa-titulo-pantalla (el título
+   grande: tope por ancho, cabe en 2 líneas a 390 px). Lo revisa .github/contraste.js en un navegador de verdad. */
+(function (w, d) {
+  if (w.SATinta || !d.documentElement) return;
+  /* Las parejas (ds/readme.md, «Tema insignia»): la tinta y su suave sobre su velo. El suave de «claro» es el graphite del
+     sistema oscurecido hasta pasar 4.5:1 con el velo más leve (6.7:1 sobre alabastro); el de «oscuro», el beige cálido. */
+  var PAR = {
+    claro: { tinta: "#3E3F3F", suave: "#5E5857", velo: [247, 245, 242], solido: "#3E3F3F", solidoTx: "#FFFDFB", tenue: "rgba(62,63,63,.08)" },
+    oscuro: { tinta: "#FFFDFB", suave: "#DDD6D0", velo: [34, 28, 30], solido: "rgba(250,248,246,.94)", solidoTx: "#3E3F3F", tenue: "rgba(255,255,255,.18)" }
+  };
+  var CSS = ":root{--sa-sobre-claro:#3E3F3F;--sa-sobre-claro-suave:#5E5857;--sa-sobre-oscuro:#FFFDFB;--sa-sobre-oscuro-suave:#DDD6D0;" +
+    "--sa-t-titulo:clamp(22px,6.2vw,34px);--sa-t-subtitulo:18px;--sa-t-cuerpo:15px;--sa-t-nota:13px;--sa-t-etiqueta:11px;" +
+    "--sa-aviso-bg:#FCFAF8;--sa-aviso-tx:#2E2C2B;--sa-aviso-suave:#5E5857;--sa-aviso-pide:#A8432E;--sa-aviso-ok:#2E7A4D;--sa-aviso-borde:rgba(62,63,63,.08)}" +
+    "@media (prefers-color-scheme:dark){:root{--sa-aviso-bg:#23201F;--sa-aviso-tx:#F6F1EC;--sa-aviso-suave:#CFC7C0;--sa-aviso-pide:#FF9B80;--sa-aviso-ok:#6FE3A0;--sa-aviso-borde:rgba(255,255,255,.08)}}" +
+    "[data-sa-sobre=claro]{--sa-tinta:var(--sa-sobre-claro);--sa-tinta-suave:var(--sa-sobre-claro-suave);--sa-solido:#3E3F3F;--sa-solido-tx:#FFFDFB;--sa-tenue-bg:rgba(62,63,63,.08);--sa-tenue-borde:rgba(62,63,63,.16);--sa-error:#A8432E}" +
+    "[data-sa-sobre=oscuro]{--sa-tinta:var(--sa-sobre-oscuro);--sa-tinta-suave:var(--sa-sobre-oscuro-suave);--sa-solido:rgba(250,248,246,.94);--sa-solido-tx:#3E3F3F;--sa-tenue-bg:rgba(255,255,255,.18);--sa-tenue-borde:rgba(255,255,255,.45);--sa-error:#FFC9BC}" +
+    ".sa-aviso{background:var(--sa-aviso-bg);color:var(--sa-aviso-tx);box-shadow:0 0 0 .5px var(--sa-aviso-borde),0 22px 36px -20px rgba(30,25,40,.55)}.sa-aviso small,.sa-aviso .suave{color:var(--sa-aviso-suave)}" +
+    ".sa-titulo-pildora{display:flex;align-items:center;min-width:0;box-sizing:border-box}" +
+    ".sa-titulo-pildora-tx{display:block;flex:1 1 auto;min-width:0;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:600 14px/1.25 Montserrat,-apple-system,system-ui,sans-serif;color:inherit}" +
+    ".sa-titulo-pantalla{margin:0;font:400 var(--sa-t-titulo)/1.12 Valky,'Cormorant Garamond',Georgia,serif;letter-spacing:-.01em;text-wrap:balance;overflow-wrap:anywhere}";
+  if (!d.getElementById("sa-tinta-css")) { var st = d.createElement("style"); st.id = "sa-tinta-css"; st.textContent = CSS; (d.head || d.documentElement).appendChild(st); }
+
+  function lin(v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }
+  function luz(c) { return 0.2126 * lin(c[0]) + 0.7152 * lin(c[1]) + 0.0722 * lin(c[2]); }
+  function gris(L) { var v = L <= 0.0031308 ? L * 12.92 : 1.055 * Math.pow(L, 1 / 2.4) - 0.055; return v * 255; }   // la luz como un gris de pantalla
+  function rgb(s) {
+    s = String(s || "").trim(); var m = /^#([0-9a-f]{3,8})$/i.exec(s);
+    if (m) { var h = m[1]; if (h.length < 6) h = h.split("").map(function (x) { return x + x; }).join(""); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16), h.length > 6 ? parseInt(h.slice(6, 8), 16) / 255 : 1]; }
+    m = /rgba?\(([^)]+)\)/.exec(s); if (!m) return null;
+    var p = m[1].split(/[\s,\/]+/).filter(Boolean).map(parseFloat); return [p[0], p[1], p[2], p.length > 3 ? p[3] : 1];
+  }
+  function contraste(a, b) { var x = luz(rgb(a) || [0, 0, 0]), y = luz(rgb(b) || [255, 255, 255]); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+  /* La luz de una capa: [min, max] o null (no pinta nada que cuente) */
+  function capa(e, cs) {
+    var marca = e.getAttribute && e.getAttribute("data-sa-luz");
+    if (marca) { var q = marca.split(",").map(parseFloat); if (q.length === 2 && q[0] === q[0] && q[1] === q[1]) return q; }
+    if (/^(IMG|VIDEO|CANVAS|IFRAME|PICTURE)$/.test(e.tagName)) return [0, 1];
+    var L = null, junta = function (c) { if (!c || c[3] < 0.35) return; var l = luz(c); L = L ? [Math.min(L[0], l), Math.max(L[1], l)] : [l, l]; };
+    var bi = cs.backgroundImage || "none";
+    if (bi !== "none") {
+      if (/url\(/.test(bi)) return [0, 1];
+      (bi.match(/rgba?\([^)]+\)|#[0-9a-f]{3,8}\b/gi) || []).forEach(function (c) { junta(rgb(c)); });
+    }
+    junta(rgb(cs.backgroundColor));
+    return L;
+  }
+  /* La luz de lo que hay detrás de «zona», sin contar «fuera» (la hoja misma) ni lo que va dentro de la zona: cada capa que la
+     cubre aporta su luz con el peso del área que tapa (la página, toda la zona). Se queda con lo que cubre del 6 % al 94 % del
+     área: una cosa chiquita detrás de un vidrio se difumina y no manda (un botón oscuro de la página de carga sí llegaba a
+     teñir todo de oscuro). Sin nada, la página (blanca si no dice otra cosa). */
+  function detras(zona, fuera) {
+    var r = zona.getBoundingClientRect(), area = Math.max(1, r.width * r.height), M = [];
+    var junta = function (q, peso) { if (!q) return; if (q[0] === q[1]) M.push([q[0], peso]); else { M.push([q[0], peso / 2]); M.push([q[1], peso / 2]); } };
+    var todos = d.body ? d.body.getElementsByTagName("*") : [];
+    [d.documentElement, d.body].forEach(function (e) { if (e) junta(capa(e, w.getComputedStyle(e)), area); });
+    for (var x = zona.parentElement; x && x !== d.body; x = x.parentElement) if (!(fuera && fuera.contains(x))) junta(capa(x, w.getComputedStyle(x)), area);
+    for (var i = 0; i < todos.length; i++) {
+      var e = todos[i];
+      if (e === zona || (fuera && (e === fuera || fuera.contains(e))) || zona.contains(e) || e.contains(zona)) continue;
+      var b = e.getBoundingClientRect(); if (!b.width || !b.height) continue;
+      var ix = Math.min(r.right, b.right) - Math.max(r.left, b.left), iy = Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top);
+      if (ix <= 0 || iy <= 0) continue;
+      var cs = w.getComputedStyle(e); if (cs.visibility !== "visible" || +cs.opacity < 0.35) continue;
+      junta(capa(e, cs), ix * iy);
+    }
+    if (!M.length) return [1, 1];
+    M.sort(function (a, b) { return a[0] - b[0]; });
+    var tot = 0, k, acc = 0, lo = M[0][0], hi = M[M.length - 1][0];
+    for (k = 0; k < M.length; k++) tot += M[k][1];
+    for (k = 0; k < M.length; k++) { acc += M[k][1]; if (acc >= tot * 0.06) { lo = M[k][0]; break; } }
+    for (acc = 0, k = M.length - 1; k >= 0; k--) { acc += M[k][1]; if (acc >= tot * 0.06) { hi = M[k][0]; break; } }
+    return [lo, hi];
+  }
+  /* El velo más leve (de 0 a 1, de .02 en .02) para que la tinta suave pase «objetivo» contra lo peor de la luz de detrás */
+  function veloPara(P, L, objetivo) {
+    var sv = luz(rgb(P.suave)), vg = gris(luz(P.velo));
+    for (var a = 0; a <= 1.0001; a += 0.02) {
+      var peor = Infinity;
+      [L[0], L[1]].forEach(function (l) { var g = a * vg + (1 - a) * gris(l), lb = luz([g, g, g]); peor = Math.min(peor, (Math.max(lb, sv) + 0.05) / (Math.min(lb, sv) + 0.05)); });
+      if (peor >= objetivo) return Math.round(a * 100) / 100;
+    }
+    return 1;
+  }
+  function elegir(L, objetivo) {
+    var ac = veloPara(PAR.claro, L, objetivo), ao = veloPara(PAR.oscuro, L, objetivo);
+    var modo = ac < ao || (ac === ao && (L[0] + L[1]) / 2 >= 0.18) ? "claro" : "oscuro", P = PAR[modo], a = modo === "claro" ? ac : ao;
+    return { modo: modo, tinta: P.tinta, suave: P.suave, alfa: a, velo: "rgba(" + P.velo.join(",") + "," + a + ")", luz: L };
+  }
+  function aplicar(el, o) {
+    o = o || {}; if (!el || !el.getBoundingClientRect) return null;
+    var r = elegir(detras(o.zona || el, o.fuera || el), o.objetivo || 4.5);
+    el.setAttribute("data-sa-sobre", r.modo); el.style.setProperty("--sa-velo", r.velo);
+    return r;
+  }
+  function para(color) { var c = rgb(color); if (!c) return "claro"; var l = luz(c); return (l + 0.05) / (luz(rgb(PAR.claro.suave)) + 0.05) >= (luz(rgb(PAR.oscuro.suave)) + 0.05) / (l + 0.05) ? "claro" : "oscuro"; }
+  w.SATinta = { aplicar: aplicar, elegir: elegir, detras: detras, para: para, contraste: contraste, PAR: PAR };
 })(window, document);
 
 /* El encabezado píldora (Juan, 11-dic-2026, banco «Encabezado que se minimiza al escribir»: B · Píldora arriba, en todas

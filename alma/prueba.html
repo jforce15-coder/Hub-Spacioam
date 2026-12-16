@@ -38,7 +38,7 @@
 <script src="../js/alma-client.js?v=2026-12-08-reintento"></script>
 <script src="../js/sa-nav.js?v=2026-12-16-camara-centro"></script>
 <script src="../js/sa-microfono.js?v=2026-12-13-esfera"></script>
-<script src="../js/sa-prueba.js?v=2026-12-12-armazon-microfono"></script>
+<script src="../js/sa-prueba.js?v=2026-12-15-armazon-legible"></script>
 <script>
 (function () {
   "use strict";
@@ -81,6 +81,7 @@
     if (!pv && r && r.sin_guion && r.proyecto_id) { location.replace("proyectos.html#" + encodeURIComponent(r.proyecto_id)); return null; }
     if (!pv && !(r && r.ok && r.prueba)) { decir("No encuentro esa prueba", (r && r.error) || "Puede que ya la hayan cerrado. Mírala en Pruebas, en el Centro de mando."); return null; }
     /* Por probar (o «Claudio la revisó»: probar otra vez): la prueba guiada. Lo demás: ver, elegir y anotar. */
+    $("pp").style.visibility = "hidden";   // «Abriendo la prueba…» ya cumplió: no queda como una mancha oscura detrás del vidrio de la prueba
     return !pv && r.prueba.puede_probar && r.prueba.proyecto_id ? probar(r) : ver(r);
   }, function () { decir("No pude abrir la prueba", "Revisa tu internet e intenta otra vez."); return null; }).then(function (cerro) {
     if (cerro === null) return;

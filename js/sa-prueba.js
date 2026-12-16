@@ -56,7 +56,9 @@
     ".sap-asa{position:absolute;left:50%;top:3px;width:40px;height:5px;margin-left:-20px;border-radius:999px;background:rgba(35,33,31,.22);pointer-events:none}",
     ".sap-atras{flex:none;width:46px;height:46px;border-radius:50%;border:0;background:rgba(255,255,255,.82);color:#3E3F3F;display:grid;place-items:center;box-shadow:0 14px 30px -18px rgba(70,50,40,.45),0 2px 6px -3px rgba(70,50,40,.12),inset 0 1px 0 #fff}",
     ".sap-tit{flex:1;min-width:0;height:52px;display:flex;align-items:center;gap:8px;padding:0 16px 0 3px;border-radius:999px;background:rgba(255,255,255,.82);box-shadow:0 14px 30px -18px rgba(70,50,40,.45),0 2px 6px -3px rgba(70,50,40,.12),inset 0 1px 0 #fff}",
-    ".sap-tit>div{min-width:0}.sap-sub{display:block;font:500 11px/1.2 Montserrat,system-ui,sans-serif;color:#8A8580;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sap-sub:empty{display:none}",
+    /* El título de la píldora es la pieza del Tema insignia (.sa-titulo-pildora, js/sa-nav.js SATinta): centrado a lo alto, del
+       tamaño de la escala (14 px, como la píldora del encabezado) y cortado con «…»; la línea de abajo en el suave legible. */
+    ".sap-tit .sap-tx{display:flex;flex-direction:column;justify-content:center}.sap-sub{display:block;font:500 11px/1.25 Montserrat,system-ui,sans-serif;color:#5E5857;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sap-sub:empty{display:none}",
     /* El hueco de la roca: del tamaño «bandeja» de ROCA.tamanos (46 px, el de la roca en Pendientes); la roca va encima */
     ".sap-roca{flex:none;width:46px;height:46px;margin:0;position:relative}",   // dentro de la cápsula: la roca crece con la voz y nunca toca Atrás
     ".sap-acc{flex:none;display:flex;align-items:center;gap:8px}",
@@ -74,7 +76,7 @@
     /* El cuerpo: el título, el escenario y, abajo, la tira y sus opciones (se desliza si no cabe; nada tapa el prototipo) */
     ".sap-cuerpo{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;display:flex;flex-direction:column;padding:0 12px calc(10px + env(safe-area-inset-bottom,0px))}",
     ".sap-cab{flex:none;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 2px 8px}",
-    ".sap-h{display:block;margin:0;min-width:0;font:400 16px/1.2 Valky,Georgia,'Times New Roman',serif;color:#3E3F3F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
+    ".sap-h{display:block;margin:0;min-width:0;font:600 14px/1.25 Montserrat,-apple-system,system-ui,sans-serif;color:#3E3F3F;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
     ".sap-que{flex:none;min-height:44px;border:1px solid #DDD8D2;background:#fff;color:#23211F;border-radius:999px;padding:8px 14px;font:500 13px Montserrat,system-ui,sans-serif;white-space:nowrap}.sap-que.on{background:#23211F;color:#F4F2EF;border-color:#23211F}",
     /* El escenario: el prototipo, GRANDE */
     ".sap-esc{flex:none;position:relative;height:" + Math.round(PROTO.telefono * 100) + "vh;height:" + Math.round(PROTO.telefono * 100) + "dvh;min-height:" + PROTO.minimo + "px;display:grid;place-items:center}",
@@ -130,7 +132,7 @@
     ".sap-otra-bar{margin:8px 0 0}.sap-tuya{margin:8px 6px 0;padding:8px 12px;border-radius:16px;background:#EEF1F7;color:#3E4A66;font:500 13px/1.4 Montserrat,system-ui,sans-serif;overflow-wrap:anywhere}",
     /* Probar: el paso de la prueba guiada */
     ".sap-paso{background:#fff;border:1px solid #E6E0D9;border-radius:18px;padding:12px 14px 12px;margin-top:6px}",
-    ".sap-pn-top{display:flex;align-items:center;gap:10px;margin:0 0 6px}.sap-pn-top .n{font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#938B8A;white-space:nowrap}",
+    ".sap-pn-top{display:flex;align-items:center;gap:10px;margin:0 0 6px}.sap-pn-top .n{font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#5E5857;white-space:nowrap}",
     ".sap-barra{flex:1;display:flex;gap:6px;min-width:40px}.sap-barra i{flex:1;height:4px;border-radius:3px;background:#ECE6DF}.sap-barra i.ok{background:#2F6B47}.sap-barra i.mal{background:#E9C27A}.sap-barra i.no{background:#E28C78}.sap-barra i.on{background:linear-gradient(90deg,#E9C27A,#E9826A)}",
     ".sap-ondas{display:inline-flex;gap:3px;align-items:center;height:14px;opacity:0;transition:opacity .25s}.sap-ondas i{width:3px;height:4px;border-radius:2px;background:#E9826A}.sap.habla .sap-ondas{opacity:1}",
     ".sap.habla .sap-ondas i{animation:sapOnda .9s ease-in-out infinite}.sap-ondas i:nth-child(2){animation-delay:.15s!important}.sap-ondas i:nth-child(3){animation-delay:.3s!important}.sap-ondas i:nth-child(4){animation-delay:.45s!important}",
@@ -143,7 +145,7 @@
     ".sap-nota textarea{width:100%;min-height:48px;border:1px solid #E5DED6;border-radius:14px;padding:10px 12px;font:500 15px/1.45 Montserrat,system-ui,sans-serif;color:#3E3F3F;background:#fff;resize:none}.sap-nota textarea:focus{outline:2px solid #E9826A;outline-offset:0}",
     ".sap-nota .bt{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}.sap-nota button{border:0;min-height:40px;padding:0 16px;border-radius:999px;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:#3E3F3F;color:#FAF8F6}.sap-nota button.sec{background:#F3EFEA;color:#3E3F3F}",
     ".sap-resp{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}.sap-resp button{border:0;border-radius:16px;min-height:48px;padding:12px 6px;display:flex;align-items:center;justify-content:center;gap:6px;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;transition:transform .12s}",
-    ".sap-resp button:active{transform:scale(.96)}.sap-resp .si{background:#3E3F3F;color:#FAF8F6}.sap-resp .no{background:#FBEAE6;color:#B54D36}.sap-resp .raro{background:#FBF3E2;color:#9A6B12}.sap-resp button[disabled]{opacity:.5}",
+    ".sap-resp button:active{transform:scale(.96)}.sap-resp .si{background:#3E3F3F;color:#FAF8F6}.sap-resp .no{background:#FBEAE6;color:#9E3F2B}.sap-resp .raro{background:#FBF3E2;color:#7E5A0E}.sap-resp button[disabled]{opacity:.5}",
     ".sap-err{margin:6px 4px 0;font:500 12px/1.4 Montserrat,system-ui,sans-serif;color:#B54D36}.sap-err:empty{display:none}",
     ".sap-fin{text-align:center;padding:18px 12px 8px}.sap-fin b{display:block;font:400 24px/1.2 Valky,Georgia,serif;margin-bottom:8px}.sap-fin p{margin:0 0 16px;font:500 14px/1.55 Montserrat,system-ui,sans-serif;color:#6F6867}",
     ".sap-fin button{border:0;min-height:44px;padding:0 22px;border-radius:999px;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:#3E3F3F;color:#FAF8F6}",
@@ -164,29 +166,36 @@
     /* La prueba en la app se ve como «Lo que pienso» (Juan, 7-dic-2026: «a lo que yo me refería es esta pantalla»): el inicio
        detrás, velado; la roca viva grande arriba (su hueco); el rótulo, el título en serif, la tarjeta de vidrio con los pasos
        y abajo las píldoras (como js/alma-piensa.js). */
-    ".sap.app{background:linear-gradient(180deg,rgba(60,42,44,.28),rgba(60,42,44,.12) 40%,rgba(60,42,44,.34));-webkit-backdrop-filter:blur(26px) saturate(1.25);backdrop-filter:blur(26px) saturate(1.25);color:#FFFDFB}",
+    /* La tinta y el velo (Juan, 15-dic-2026: «casi no se leen» el título y sus líneas en blanco sobre el gris claro con el halo
+       oscuro): los decide SATinta.aplicar (js/sa-nav.js) con la luz REAL de lo que hay detrás (pintarApp): sobre lo claro,
+       tinta sobre velo alabastro; sobre lo oscuro (la noche), blanco sobre velo tinta; el velo, el más leve que pasa 4.5:1.
+       Sin SATinta, el claro con un velo que pasa sobre cualquier fondo. Lo revisa .github/contraste.js. */
+    ".sap.app{--sa-tinta:#3E3F3F;--sa-tinta-suave:#5E5857;--sa-solido:#3E3F3F;--sa-solido-tx:#FFFDFB;--sa-tenue-bg:rgba(62,63,63,.08);--sa-tenue-borde:rgba(62,63,63,.16);--sa-error:#A8432E;background:var(--sa-velo,rgba(247,245,242,.86));-webkit-backdrop-filter:blur(26px) saturate(1.25);backdrop-filter:blur(26px) saturate(1.25);color:var(--sa-tinta)}",
+    ".sap.app[data-sa-sobre=oscuro]{--sa-tinta:#FFFDFB;--sa-tinta-suave:#DDD6D0;--sa-solido:rgba(250,248,246,.94);--sa-solido-tx:#3E3F3F;--sa-tenue-bg:rgba(255,255,255,.18);--sa-tenue-borde:rgba(255,255,255,.45);--sa-error:#FFC9BC}",
+    /* la píldora de arriba sin el hueco de la roca (la roca va grande sobre el título): el nombre centrado, sin pegarse a la orilla */
+    ".sap.app .sap-tit{padding:0 18px}.sap.app .sap-tit .sap-tx{flex:1;text-align:center}",
     ".sap.app .sap-esc,.sap.app .sap-tira,.sap.app .sap-que,.sap.app .sap-cab,.sap.app .sap-roca,.sap.app .sap-menu [data-proto]{display:none!important}",
     ".sap.app .sap-cuerpo{display:flex;flex-direction:column;padding:0 16px calc(env(safe-area-inset-bottom,0px) + 14px)}.sap.app .sap-lado{width:100%;max-width:560px;align-self:center}",
     ".sap-appv{display:none}.sap.app .sap-appv{display:flex;flex:1 0 auto;flex-direction:column;align-items:center;text-align:center;width:100%;max-width:560px;align-self:center}",
     ".sap-appv .sap-roca-app{width:140px;height:140px;margin:6px 0 18px;flex:none}",
-    ".sap-appv .etq{font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:rgba(255,253,251,.86)}",
-    ".sap-appv h2{margin:12px 0 0;font:400 30px/1.12 Valky,Georgia,serif;color:#FFFDFB;text-wrap:balance}",
-    ".sap-appv .meta{margin-top:10px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,253,251,.7)}",
-    ".sap-appv .res{margin:18px 0 0;max-width:340px;font:500 15px/1.55 Montserrat,system-ui,sans-serif;color:rgba(255,253,251,.94)}",
+    ".sap-appv .etq{font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--sa-tinta-suave)}",
+    ".sap-appv h2{margin:12px 0 0;color:var(--sa-tinta)}",   // .sa-titulo-pantalla: el tamaño con tope por ancho (cabe en 2 líneas a 390 px)
+    ".sap-appv .meta{margin-top:10px;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--sa-tinta-suave)}",
+    ".sap-appv .res{margin:18px 0 0;max-width:340px;font:500 15px/1.55 Montserrat,system-ui,sans-serif;color:var(--sa-tinta)}",
     ".sap-appv ol{list-style:none;margin:16px 0 0;padding:4px 16px;width:100%;max-width:400px;box-sizing:border-box;text-align:left;border-radius:22px;color:#3E3F3F;background:rgba(250,248,246,.86);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px)}",
     ".sap-appv li{display:flex;gap:12px;align-items:flex-start;padding:12px 0;border-top:1px solid rgba(62,63,63,.08)}.sap-appv li:first-child{border-top:0}",
     ".sap-appv li>i{flex:none;width:24px;height:24px;margin-top:1px;border-radius:50%;display:grid;place-items:center;background:#EFEAE4;color:#55524F;font:600 11px Montserrat,system-ui,sans-serif;font-style:normal}",
     ".sap-appv li.ok>i{background:#2F6B47;color:#fff}.sap-appv li.no>i{background:#B54D36;color:#fff}.sap-appv li.raro>i{background:#9A6B12;color:#fff}",
-    ".sap-appv li b{display:block;font:500 14.5px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F}.sap-appv li small{display:block;margin-top:3px;font:500 12.5px/1.45 Montserrat,system-ui,sans-serif;color:#6F6867}",
-    ".sap-apie{width:100%;max-width:400px;margin-top:auto;padding-top:20px;display:flex;flex-direction:column;align-items:center;gap:12px}.sap-apie>p{margin:0;font:400 22px/1.25 Valky,Georgia,serif;color:#FFFDFB}",
+    ".sap-appv li b{display:block;font:500 14.5px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F}.sap-appv li small{display:block;margin-top:3px;font:500 12.5px/1.45 Montserrat,system-ui,sans-serif;color:#5E5857}",
+    ".sap-apie{width:100%;max-width:400px;margin-top:auto;padding-top:20px;display:flex;flex-direction:column;align-items:center;gap:12px}.sap-apie>p{margin:0;font:400 22px/1.25 Valky,Georgia,serif;color:var(--sa-tinta)}",
     ".sap-apie .dos{display:flex;gap:10px;width:100%}.sap-apie .dos>button{flex:1}",
-    ".sap-apie .go,.sap-apie .ya{min-height:54px;border:0;border-radius:27px;padding:0 16px;font:600 15px Montserrat,system-ui,sans-serif;cursor:pointer}.sap-apie .go{color:#3E3F3F;background:rgba(250,248,246,.94);box-shadow:0 18px 40px -22px rgba(30,20,20,.55)}",
-    ".sap-apie .ya{color:#FFFDFB;background:rgba(255,255,255,.2);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.45)}.sap-apie .go:active,.sap-apie .ya:active{scale:.96}.sap-apie>.ya{width:100%}",
-    ".sap-apie .sap-resp{width:100%;margin-top:0}.sap-apie .sap-resp button{border-radius:27px;min-height:54px;background:rgba(255,255,255,.2);color:#FFFDFB;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.45)}.sap-apie .sap-resp .si{background:rgba(250,248,246,.94);color:#2F6B47;box-shadow:none}.sap-apie .sap-resp button[disabled]{opacity:.5}",
+    ".sap-apie .go,.sap-apie .ya{min-height:54px;border:0;border-radius:27px;padding:0 16px;font:600 15px Montserrat,system-ui,sans-serif;cursor:pointer}.sap-apie .go{color:var(--sa-solido-tx);background:var(--sa-solido);box-shadow:0 18px 40px -22px rgba(30,20,20,.55)}",
+    ".sap-apie .ya{color:var(--sa-tinta);background:var(--sa-tenue-bg);box-shadow:inset 0 0 0 .5px var(--sa-tenue-borde)}.sap-apie .go:active,.sap-apie .ya:active{scale:.96}.sap-apie>.ya{width:100%}",
+    ".sap-apie .sap-resp{width:100%;margin-top:0}.sap-apie .sap-resp button{border-radius:27px;min-height:54px;background:var(--sa-tenue-bg);color:var(--sa-tinta);box-shadow:inset 0 0 0 .5px var(--sa-tenue-borde)}.sap-apie .sap-resp .si{background:var(--sa-solido);color:var(--sa-solido-tx);box-shadow:none}.sap-apie .sap-resp button[disabled]{opacity:.5}",
     ".sap-apie .cual{width:100%;display:flex;flex-direction:column;gap:8px}.sap-apie .cual button{min-height:50px;border:0;border-radius:20px;padding:11px 16px;text-align:left;font:500 14px/1.4 Montserrat,system-ui,sans-serif;color:#3E3F3F;background:rgba(250,248,246,.86)}",
     ".sap-apie textarea{width:100%;box-sizing:border-box;min-height:70px;border:0;border-radius:20px;padding:12px 16px;background:rgba(250,248,246,.94);color:#3E3F3F;font:500 15px/1.45 Montserrat,system-ui,sans-serif;resize:none}.sap-apie textarea::placeholder{color:#938B8A}",
-    ".sap-apie .bt{width:100%;display:flex;gap:10px}.sap-apie .bt button{flex:1;border:0;min-height:50px;border-radius:25px;background:rgba(250,248,246,.94);color:#3E3F3F;font:600 14px Montserrat,system-ui,sans-serif}.sap-apie .bt .sec{background:rgba(255,255,255,.2);color:#FFFDFB;box-shadow:inset 0 0 0 .5px rgba(255,255,255,.45)}",
-    ".sap-apie .sap-err{color:#FFC9BC}.sap.app .sap-fin p{color:rgba(255,253,251,.78)}.sap.app .sap-fin button{background:#FFFDFB;color:#3A2B2C}",
+    ".sap-apie .bt{width:100%;display:flex;gap:10px}.sap-apie .bt button{flex:1;border:0;min-height:50px;border-radius:25px;background:rgba(250,248,246,.94);color:#3E3F3F;font:600 14px Montserrat,system-ui,sans-serif}.sap-apie .bt .sec{background:var(--sa-tenue-bg);color:var(--sa-tinta);box-shadow:inset 0 0 0 .5px var(--sa-tenue-borde)}",
+    ".sap-apie .sap-err{color:var(--sa-error)}.sap.app .sap-fin p{color:var(--sa-tinta-suave)}.sap.app .sap-fin button{background:var(--sa-solido);color:var(--sa-solido-tx)}",
     /* La Muestra (Juan, 7-dic-2026): foto o video corto de lo que cambió, arriba de los pasos; sin ella, nada (ni hueco) */
     ".sap-muestra{margin:14px 0 0;max-width:min(100%,400px);min-width:150px;min-height:90px;border-radius:18px;overflow:hidden;display:grid;place-items:center;background:rgba(250,248,246,.16);box-shadow:0 18px 40px -24px rgba(30,20,20,.6),inset 0 0 0 .5px rgba(255,255,255,.4)}",
     ".sap-muestra img,.sap-muestra video{display:block;width:auto;max-width:100%;max-height:min(19vh,200px)}",
@@ -789,7 +798,7 @@
            mueve con lo que dice Alma (vozRoca), se arrastra y se mantiene presionada como en el inicio, y un toque llega aquí
            como el evento «sa-roca» (rocaToque). Lo de debajo sigue sin pintarse (tapar), salvo ella. Solo si no hay roca de
            verdad montada (una página sin sa-nav) se dibuja la piedra quieta, para que nunca falte. */
-        var tit = el("div", "sap-tit"), tx = el("div");   // la cápsula: la roca y, a su lado, el nombre de la prueba y cómo va
+        var tit = el("div", "sap-tit sa-titulo-pildora"), tx = el("div", "sap-tx sa-titulo-pildora-tx");   // la cápsula: la roca y, a su lado, el nombre de la prueba y cómo va
         var rc = el("div", "sap-roca"); rc.setAttribute("data-sa-hueco", "bandeja"); rc.setAttribute("aria-hidden", "true"); tit.appendChild(rc); A.roca = rc;
         A.h = el("b", "sap-h", titulo); A.sub = el("small", "sap-sub", ""); tx.appendChild(A.h); tx.appendChild(A.sub); tit.appendChild(tx); top.appendChild(tit);
         if (!(w.SANav && w.SANav.tapada) && w.SANav && w.SANav.roca) { try { w.SANav.roca(rc, { tam: "bandeja" }); } catch (e) {} }
@@ -866,6 +875,7 @@
       function quedan() { var L = []; (S.prueba.pasos || []).forEach(function (x, i) { if (!S.resp[i]) L.push(i); }); return L; }
       function enApp() {
         S.enApp = true; root.classList.add("app"); A.tira.style.display = "none"; pintarPanel();
+        if (!S.oyeTinta) { S.oyeTinta = true; d.addEventListener("sa-vidrio", function () { if (S.vivo && S.enApp) tintaApp(); }); }
         if (S.tapa) { S.tapa = false; tapar(false); }   // detrás se ve el inicio, velado (como «Lo que pienso»)
         var n = (S.prueba.pasos.length || S.lee.length), hechos = S.resp.filter(Boolean).length;
         S.afase = soloVer ? "ver" : hechos || fui() ? "volvi" : "leer";
@@ -901,7 +911,7 @@
         if (S.muEl === undefined) S.muEl = muestraEl(S.prueba.muestra);
         v.appendChild(A.rocaApp);
         v.appendChild(el("span", "etq", soloVer ? "Ya está en la app" : "Prueba en la app"));
-        v.appendChild(el("h2", "", S.prueba.nombre || A.h.textContent || "Prueba"));
+        v.appendChild(el("h2", "sa-titulo-pantalla", S.prueba.nombre || A.h.textContent || "Prueba"));
         v.appendChild(el("span", "meta", n + (n === 1 ? " paso" : " pasos") + " · unos " + min + " min" + (S.prueba.necesita ? " · " + S.prueba.necesita : "")));
         v.appendChild(el("p", "res", soloVer ? "Así se prueba." : S.afase === "leer" ? "Léelo, ve a la app a probarlo y vuelve a contarme." : "Dime cómo te fue."));
         if (S.muEl) v.appendChild(S.muEl);   // arriba de los pasos
@@ -913,7 +923,12 @@
         });
         v.appendChild(ol);
         S.apie = el("div", "sap-apie"); v.appendChild(S.apie); pintarPie();
+        tintaApp();
       }
+      /* La tinta y el velo de la prueba en la app (Tema insignia): SATinta (js/sa-nav.js) mide la luz REAL de lo que queda
+         detrás de los pasos (el inicio velado o la página, con el halo de la roca) y pone la pareja que se lee; vuelve a medir
+         cuando cambia la fase del día (sa-vidrio). */
+      function tintaApp() { try { if (w.SATinta && S.enApp && A.appv) SATinta.aplicar(root, { zona: A.appv, fuera: root }); } catch (e) {} }
       function pintarPie() {
         var pie = S.apie; if (!pie || S.fin) return; pie.innerHTML = "";
         var f = S.afase, boton2 = function (cls, tx, fn) { var b = el("button", cls, tx); b.type = "button"; b.onclick = fn; return b; };

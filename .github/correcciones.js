@@ -63,6 +63,11 @@ const CONV_RAIZ = /["'`](?:https?:\/\/[^"'`\s]*)?(?:\.\.)?\/\?conv=/;
 /* Mapas en estilo clay (mapa-clay, Juan 7-dic-2026; Decisión 042): los colores de un mapa salen de var(--mapa-…); las
    variables se declaran solo en los bloques que escribe tools/mapa-generar.js desde ds/tokens/mapa.json. */
 const MAPA_GENERADOS = ['ds/tokens/mapa.css', 'docs/plantillas/banco-mapa.html', 'alma/inicio.html', 'js/alma-tudia.js'];
+/* Tema insignia: los grises que no pasan 4.5:1 como texto, y un fondo que cambia con su tinta escrita a mano (en la misma regla) */
+const TEMA_ARCHIVOS = (f) => /^(alma\/.*\.html|js\/.*\.js|[^/]+\.html|ds\/.*\.css|health\/.*\.html|anillo\/.*\.html)$/.test(f) && !/vendor\//.test(f);
+const GRIS_ILEGIBLE = /(?<![-\w])color\s*:\s*(?:#8A8A8A|#8A847F|#8A8580|#8F8883|#938B8A|#A39B93|#999999|#999|#AAAAAA|#AAA)\b/i;
+const FONDO_VARIABLE = /backdrop-filter\s*:\s*(?!none)|(?<![-\w])background(?:-image)?\s*:[^;}"]*(?:url\(|gradient\(|rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*0?\.[0-5]\d*\s*\))/i;
+const TINTA_LITERAL = /(?<![-\w])color\s*:\s*(?!var\(|inherit|currentcolor|transparent)(?:#[0-9a-f]{3,8}\b|rgba?\(|white\b|black\b)/i;
 const COLOR_LITERAL = /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(|\b0x[0-9a-f]{6}\b|\b(?:beige|white|black|gray|grey|wheat|tan|linen)\b/i;
 /* Movimiento de los equipos de mejora continua (Juan, 14-dic-2026: «todas las animaciones de la isla y los menús en sintonía
    con el movimiento de Alma»): en los archivos de la isla, toda espera y toda transición pasa por el reloj de Alma
@@ -195,7 +200,18 @@ const REGLAS = [
   { id: 'actividad-una-entrada', regla: 'Las Actividades en vivo (la isla con la app cerrada) se piden solo por AlmaActividad (js/alma-actividad.js): nunca una sugerencia ni un anuncio (Juan, 14-dic-2026; Apple, App Review 4.5.3)',
     aplica: (f) => /^(js|alma|health|anillo)\/.+\.(js|html)$|^[^/]+\.html$/.test(f) && f !== 'js/alma-actividad.js' && !/vendor\//.test(f),
     mira: (l, p, f) => { const c = comentario(l, f); return /\baccion\s*:\s*["']actividad["']/.test(c ? l.replace(c, '') : l); },
-    mensaje: 'No le mandes a la app { accion: "actividad" } a mano: usa AlmaActividad.poner(tipo, datos), AlmaActividad.quitar(tipo) o AlmaActividad.estado() (js/alma-actividad.js, carga su <script> en la página). Ahí están los únicos tipos que una página puede poner (musica, jam, moment, limpieza), la ruta del toque (/alma/…) y que lo mismo no se repita antes de 4 s. Una sugerencia («¿Pongo música?») nunca es Actividad en vivo: va como aviso dentro de la app.' }
+    mensaje: 'No le mandes a la app { accion: "actividad" } a mano: usa AlmaActividad.poner(tipo, datos), AlmaActividad.quitar(tipo) o AlmaActividad.estado() (js/alma-actividad.js, carga su <script> en la página). Ahí están los únicos tipos que una página puede poner (musica, jam, moment, limpieza), la ruta del toque (/alma/…) y que lo mismo no se repita antes de 4 s. Una sugerencia («¿Pongo música?») nunca es Actividad en vivo: va como aviso dentro de la app.' },
+  /* Tema insignia (Juan, 15-dic-2026: el título y sus líneas en blanco sobre el gris claro con un halo oscuro «casi no se
+     leen»; avisos negros con texto negro). Lo que se ve en la pantalla lo mide .github/contraste.js en un navegador; aquí,
+     lo que se puede ver en la línea misma. */
+  { id: 'gris-ilegible', regla: 'Ningún texto en los grises que no pasan 4.5:1 (#8A8A8A, #8A847F, #8A8580, #8F8883, #938B8A…): Tema insignia (Juan, 15-dic-2026)',
+    aplica: (f) => TEMA_ARCHIVOS(f),
+    mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return !/::?placeholder/.test(x) && GRIS_ILEGIBLE.test(x); },
+    mensaje: 'Ese gris da 3.3 a 3.6:1 como texto. Sobre una superficie fija usa var(--fg-muted) (graphite #6F6867, 5.2:1) o var(--sa-sobre-claro-suave) (#5E5857, 6.7:1); sobre un fondo que cambia, var(--sa-tinta-suave) con SATinta.aplicar(el) (js/sa-nav.js). El earth (#938B8A) solo en texto de 18 px o más, o decorativo (ds/readme.md).' },
+  { id: 'tinta-fija-fondo-variable', regla: 'Un texto sobre un fondo que cambia (vidrio, velo, foto, degradado) no lleva su color escrito a mano: Tema insignia (Juan, 15-dic-2026)',
+    aplica: (f) => TEMA_ARCHIVOS(f),
+    mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return FONDO_VARIABLE.test(x) && TINTA_LITERAL.test(x); },
+    mensaje: 'El color de un texto sobre vidrio, velo, foto o degradado depende de lo que hay detrás: no lo escribas a mano. Llama SATinta.aplicar(el, { zona }) (js/sa-nav.js) y usa color: var(--sa-tinta) / var(--sa-tinta-suave) y background: var(--sa-velo); si el fondo de verdad es fijo, ponlo sólido y usa la pareja var(--sa-sobre-claro) o var(--sa-sobre-oscuro); un aviso, la clase .sa-aviso. Lo mide .github/contraste.js.' },
 ];
 
 /* ── Mensajes de commit ── */
@@ -356,6 +372,14 @@ function prueba() {
   ok(!cae('mapa-clay', 'alma/inicio.html', ':root { --mapa-base: #2E2D2C; --mapa-fondo: #F2F1EF; }'), 'mapa-clay · el bloque MAPA generado pasa');
   ok(!cae('mapa-clay', 'alma/nueva.html', '  .mi-mapa { background: var(--mapa-base); border-radius: 16px; }'), 'mapa-clay · con var(--mapa-…) pasa');
   ok(!cae('mapa-clay', 'alma/nueva.html', '  .tarjeta { background: #fff; }'), 'mapa-clay · lo que no es un mapa no se revisa');
+  ok(cae('gris-ilegible', 'alma/nueva.html', '  .tit small { font-size: 12px; color: #8A8A8A; }'), 'gris-ilegible · el gris de 3.4:1 cae');
+  ok(cae('gris-ilegible', 'js/nuevo.js', '".x .n{font:600 10px Montserrat;color:#938B8A}",'), 'gris-ilegible · el earth en texto chico cae');
+  ok(!cae('gris-ilegible', 'alma/nueva.html', '  .tit small { color: var(--fg-muted); background-color: #8A8A8A; }'), 'gris-ilegible · el token y un fondo gris pasan');
+  ok(!cae('gris-ilegible', 'alma/nueva.html', '  textarea::placeholder { color: #8A8A8A; }'), 'gris-ilegible · el placeholder no se revisa');
+  ok(cae('tinta-fija-fondo-variable', 'js/sa-prueba.js', '".sap.app{background:linear-gradient(180deg,rgba(60,42,44,.28),rgba(60,42,44,.12));backdrop-filter:blur(26px);color:#FFFDFB}",'), 'tinta-fija-fondo-variable · blanco escrito sobre un velo cae (la Prueba guiada del 15-dic)');
+  ok(cae('tinta-fija-fondo-variable', 'alma/nueva.html', '  .pil { background: rgba(255,255,255,.2); color: #FFFDFB; }'), 'tinta-fija-fondo-variable · blanco sobre un vidrio al 20 % cae');
+  ok(!cae('tinta-fija-fondo-variable', 'js/sa-prueba.js', '".sap.app{background:var(--sa-velo,rgba(247,245,242,.86));backdrop-filter:blur(26px);color:var(--sa-tinta)}",'), 'tinta-fija-fondo-variable · con SATinta (var(--sa-tinta)) pasa');
+  ok(!cae('tinta-fija-fondo-variable', 'alma/nueva.html', '  .btn { background: #3E3F3F; color: #FFFDFB; }'), 'tinta-fija-fondo-variable · un fondo sólido con su tinta pasa');
   ok(!cae('mapa-clay', 'alma/inicio.html', '  .tvb-pin { background: var(--mapa-alma); box-shadow: 0 2px 6px rgba(0,0,0,.3); border: 2px solid var(--mapa-tu); }'), 'mapa-clay · la sombra (negro translúcido) junto a var(--mapa-…) pasa');
   ok(cae('movimiento-equipos', 'js/alma-isla.js', '      despues(function () { recoger(a); }, 3200);'), 'movimiento · una espera en milisegundos sueltos en la isla cae');
   ok(cae('movimiento-equipos', 'js/alma-isla.js', '    ".isla4 .i4-nuevo { transition: transform .35s ease; }",'), 'movimiento · una transición CSS con segundos sueltos cae');

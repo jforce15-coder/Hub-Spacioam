@@ -1809,8 +1809,12 @@
   #tb-hora .c4-b:focus-visible { outline: 2px solid #E9826A; outline-offset: 1px; }
   #tb-hora .c4-u { position: relative; flex: none; width: 4px; height: calc(30px * var(--ini-k)); margin: 0 2.5px; display: grid; place-items: center; transition: width .8s var(--c4-curva), margin .8s var(--c4-curva); }
   html.c4-trabaja #tb-hora .c4-u { width: calc(14px * var(--ini-k)); margin: 0 calc(10px * var(--ini-k)); }
-  /* en espera: el puntito que rebota (un destello casi punto) */
-  #tb-hora .c4-u::before { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: var(--c); box-shadow: 0 0 6px var(--c);
+  /* en espera: el puntito que rebota (un destello casi punto). Su tamaño y la fuerza de su halo salen de AlmaIslaReglas.LOS4
+     (tamano, halo; Juan, 16-dic-2026: «el glow de cada uno fuera un poco más intenso. Los círculos de cada uno fueran un
+     poco más pequeños»): barraArmar los deja en --c4-tam y --c4-halo. Es el mismo halo (6 px), con más cuerpo (3 px por cada punto de halo); el blanco lo lleva en su
+     tono frío (--ch, AlmaCuatroColores.halo). Decisión 062 (docs/decisiones/062-los-4-viven-en-la-isla.md) */
+  #tb-hora .c4-u::before { content: ""; position: absolute; left: 50%; top: 50%; width: calc(4px * var(--c4-tam, 1)); height: calc(4px * var(--c4-tam, 1)); margin: calc(-2px * var(--c4-tam, 1)) 0 0 calc(-2px * var(--c4-tam, 1)); border-radius: 50%; background: var(--c);
+    box-shadow: 0 0 6px calc(3px * (var(--c4-halo, 1) - 1)) var(--ch, var(--c));
     opacity: .9; transition: opacity .5s ease, transform .8s var(--c4-curva); animation: c4-rebota calc(1.5s * var(--c4-r)) infinite; }
   html.c4-duerme #tb-hora .c4-u::before { opacity: .5; }
   html.c4-trabaja #tb-hora .c4-u::before { opacity: 0; transform: scale(2.6); animation: none; }
@@ -2422,9 +2426,9 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-gestos.js?v=2026-12-12-gestos"></script>
 <script src="../js/sa-pregunta.js?v=2026-12-08-pregunta"></script>
 <script src="../js/alma-piensa.js?v=2026-12-08-piensa-v3-nube-v3-narrar-roca-libre"></script>
-<script src="../js/alma-cuatro-colores.js?v=2026-12-14-chispa"></script>
-<script src="../js/alma-isla-reglas.js?v=2026-12-15-archivar"></script>
-<script src="../js/alma-isla.js?v=2026-12-16-legible"></script>
+<script src="../js/alma-cuatro-colores.js?v=2026-12-16-glow"></script>
+<script src="../js/alma-isla-reglas.js?v=2026-12-16-weebo"></script>
+<script src="../js/alma-isla.js?v=2026-12-16-weebo"></script>
 <!-- La esfera de encargo y la mesa de trabajo (specs/2026-12-13-esfera-pestana): nace de Alma con el gesto de sa-nav (alDeslizar) -->
 <script src="../js/sa-pedal.js?v=2026-12-13-pedal-medio"></script>
 <script src="../js/sa-esfera.js?v=2026-12-13-pide-si"></script>
@@ -5435,8 +5439,9 @@ window.SAPulso = {
     var th = $("tb-hora"); if (!th || !th.querySelector(".th-caja")) return null;   // la Tarjeta de la hora se arma después (alma-tablero.js): el observador vuelve
     if (BAR.el && BAR.el.parentNode === th) return BAR.el;
     var c = document.createElement("div"); c.className = "c4";
+    try { var L4 = window.AlmaIslaReglas.LOS4; c.style.setProperty("--c4-tam", String(L4.tamano)); c.style.setProperty("--c4-halo", String(L4.halo)); } catch (e) {}   // su tamaño y su halo: AlmaIslaReglas.LOS4 (Decisión 062)
     c.innerHTML = '<button type="button" class="c4-b">' + ROLES.map(function (r) {
-      return '<span class="c4-u" data-r="' + r + '" data-e="apagado" style="--c:' + COL[r][3] + '"><span class="c4-m"><span class="c4-a">' + chispa(r) + '</span></span><span class="c4-pr"><i></i></span></span>';
+      return '<span class="c4-u" data-r="' + r + '" data-e="apagado" style="--c:' + COL[r][3] + ';--ch:' + window.AlmaCuatroColores.halo(r) + '"><span class="c4-m"><span class="c4-a">' + chispa(r) + '</span></span><span class="c4-pr"><i></i></span></span>';
     }).join("") + "</button>";
     c.firstChild.addEventListener("click", function (ev) { ev.stopPropagation(); if (document.documentElement.classList.contains("c4-on")) abrirSesiones(); });
     th.appendChild(c); BAR.el = c; return c;

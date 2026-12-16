@@ -1,6 +1,6 @@
 # 062 · Los 4 viven en la isla: salen de ella a trabajar, descansan en ella y ahí reciben lo que se archiva
 **Estado:** vigente
-**Fecha:** 15-dic-2026 · **Quién decidió:** Juan (las dos reglas, por mensaje); el cómo, Claude (técnica)
+**Fecha:** 15-dic-2026 (precisión del brillo, el tamaño y el vuelo Weebo: 16-dic-2026) · **Quién decidió:** Juan (las reglas, por mensaje); el cómo, Claude (técnica)
 
 ## Contexto
 Juan, 15-dic-2026: «Siempre que tengamos alguna pantalla donde intervienen los 4 fantásticos, salen siempre del Island
@@ -38,10 +38,21 @@ lo revisan `.github/los4-isla.js` (Hub) y el paso «Probar Los 4 en la isla» de
 - No pintes una isla virtual en el navegador del iPhone (nunca dos islas).
 - No archives al abrir un pedido: solo cuando el Hub dice que está listo.
 - No le agregues otro brillo al destello ni a la roca: el destello es el halo del anillo, el gesto tiñe el brillo oficial.
+  **Precisión (16-dic-2026):** subir la fuerza del **mismo** halo de Los 4 no es otro brillo. Juan: «Lo que sí quisiera es
+  de que tal vez el glow de cada uno fuera un poco más intenso. Los círculos de cada uno fueran un poco más pequeños. Me
+  gusta que vayan cambiando su forma dependiendo del movimiento, como que si fueran flexibles». Por eso `LOS4.halo` (1,6)
+  sube su halo de siempre y `LOS4.tamano` (0,8) achica su punto, en la barra, en la oreja de la isla y en la app
+  (`LosCuatroIslaReglas.Num`); el blanco lleva su halo en un tono frío suave (`AlmaCuatroColores.halo`) para verse sobre
+  fondo claro. Sigue prohibido agregar una segunda capa de brillo o cambiar su forma o sus colores.
+- No los hagas viajar en línea recta ni con otra cuenta: viajan con el **vuelo Weebo** (Juan, 16-dic-2026: «cuando se
+  mueven por la pantalla, todos los 4 fantásticos se deben mover con el movimiento weebo»): `AlmaIslaReglas.weebo` y
+  `LosCuatroIslaReglas.weebo`, la misma cuenta y las mismas muestras en `.github/los4-isla.js` y la prueba de la app.
 
 ## Dónde vive
-- `js/alma-isla-reglas.js` (dondeViven, casa, salir, volver, archivar)
-- `js/alma-isla.js` (sentar, recibe, la isla virtual de un aviso)
+- `js/alma-isla-reglas.js` (dondeViven, casa, salir, volver, weebo, archivar; LOS4.tamano y LOS4.halo)
+- `js/alma-cuatro-colores.js` (halo: el color del halo de cada uno)
+- `js/alma-isla.js` (sentar, volar con el vuelo Weebo, recibe, la isla virtual de un aviso)
+- `alma/inicio.html` (Los 4 en la barra: el puntito con su tamaño y su halo)
 - `alma/inicio.html` (Pedidos en órbita: terminar, archivarTanda, destello)
 - `js/alma-fisica.js` (llevar con lado)
 - `.github/los4-isla.js`

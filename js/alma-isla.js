@@ -29,8 +29,9 @@
      (escondeHora): no llega a ella. Decisión 059 (docs/decisiones/059-alma-vive-en-la-isla.md)
    Lo pinta alma/inicio.html desde barraPintar (Los 4 en la barra): AlmaIsla.pintar(píldora, herramientas) dice si la isla
    está activa; si lo está, la barra de la app deja de pintar los puntitos. El movimiento es CSS (transiciones y las mismas
-   animaciones de carácter de la barra: c4-pasitos, c4-carrito, c4-picada, c4-pendulo, c4-siesta); los tiempos pasan por el
-   ritmo de Alma (SANav.rocaMs). Con «reducir movimiento», sin transiciones. */
+   animaciones de carácter de la barra: c4-pasitos, c4-carrito, c4-picada, c4-pendulo, c4-siesta) y, al viajar, el vuelo
+   Weebo (volar, con los cuadros de AlmaIslaReglas.weebo); los tiempos pasan por el ritmo de Alma (SANav.rocaMs). Con
+   «reducir movimiento», sin transiciones ni vuelo. */
 (function (w, d) {
   "use strict";
   var REG = w.AlmaIslaReglas;
@@ -45,6 +46,7 @@
   function esc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function nativa(m) { try { if (w.webkit && webkit.messageHandlers && webkit.messageHandlers.alma) webkit.messageHandlers.alma.postMessage(m); } catch (e) {} }
   function col(r) { try { return w.AlmaCuatroColores.roles[r][3]; } catch (e) { return "#E9826A"; } }
+  function halo(r) { try { return w.AlmaCuatroColores.halo(r) || col(r); } catch (e) { return col(r); } }
   /* la chispa del sol de Alma, la misma de la barra (barraPintar la presta); su degradado con id propio: el de la barra
      puede quedar dentro de un display: none y entonces no se pintaría aquí */
   var nCh = 0;
@@ -106,14 +108,18 @@
     ".isla4 .i4-mini i { width: 4.5px; height: 4.5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 4px var(--c); opacity: .45; }",
     /* Decisión 062 (Los 4 viven en la isla): descansando se sientan visibles junto a la isla (no tenues adentro) */
     ".isla4 .i4-mini { opacity: 0; }",
-    /* los 4: cada chispa con su carácter (las animaciones de la barra, a la mitad: la oreja es chiquita) */
+    /* los 4: cada chispa con su carácter (las animaciones de la barra, a la mitad: la oreja es chiquita). Viajan con el vuelo
+       Weebo (volar: AlmaIslaReglas.weebo); aquí solo se funde la opacidad. Su tamaño y la fuerza de su halo, de
+       AlmaIslaReglas.LOS4 (--i4-tam, --i4-halo; Juan, 16-dic-2026: «el glow de cada uno fuera un poco más intenso. Los
+       círculos de cada uno fueran un poco más pequeños»); el blanco, con su halo frío (--ch). Decisión 062 */
     ".isla4 .i4-u { position: fixed; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; pointer-events: none;",
-    "  transition: transform calc(var(--i4-t) * 1.2) var(--i4-sale), opacity calc(var(--i4-t) * .8) ease; }",
+    "  transition: opacity calc(var(--i4-t) * .8) ease; }",
     ".isla4 .i4-u.dentro { opacity: 0; }",
-    ".isla4 .i4-k { position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; transform: scale(.5); }",
+    ".isla4 .i4-k { position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; transform: scale(calc(.5 * var(--i4-tam, 1))); }",
     ".isla4 .i4-a { display: block; width: 100%; height: 100%; } .isla4 .i4-a svg { display: block; width: 100%; height: 100%; overflow: visible; transition: opacity .5s ease, transform .5s ease; }",
-    ".isla4 .i4-u[data-e=\"apagado\"] svg { opacity: .35; transform: scale(.55); }",
-    ".isla4 .i4-u[data-e=\"durmiendo\"] svg, .isla4 .i4-u[data-e=\"libre\"] svg { opacity: .55; transform: scale(.75); }",
+    ".isla4 .i4-u[data-r=\"revisor\"] .i4-a svg { filter: drop-shadow(0 0 1.6px var(--ch, transparent)); }",
+    ".isla4 .i4-u[data-e=\"apagado\"] svg { opacity: calc(.35 * var(--i4-halo, 1)); transform: scale(.55); }",
+    ".isla4 .i4-u[data-e=\"durmiendo\"] svg, .isla4 .i4-u[data-e=\"libre\"] svg { opacity: calc(.55 * var(--i4-halo, 1)); transform: scale(.75); }",
     ".isla4 .i4-u[data-e=\"trabajando\"] .i4-a { animation: c4-pasitos calc(1.4s * var(--c4-r, 1.6667)) linear infinite; }",
     ".isla4 .i4-u[data-e=\"trabajando\"][data-r=\"buscador\"] .i4-a { animation-name: c4-carrito; animation-duration: calc(2.6s * var(--c4-r, 1.6667)); animation-timing-function: ease-in-out; }",
     ".isla4 .i4-u[data-e=\"trabajando\"][data-r=\"navegador\"] .i4-a { animation-name: c4-picada; animation-duration: calc(1.9s * var(--c4-r, 1.6667)); animation-timing-function: ease-in-out; }",
@@ -152,9 +158,10 @@
     var st = d.createElement("style"); st.id = "isla4-css"; st.textContent = CSS; d.head.appendChild(st);
     var e = d.createElement("div"); e.className = "isla4"; e.hidden = true;
     e.innerHTML = '<div class="i4-f" role="button" tabindex="-1"><div class="i4-ln"></div><div class="i4-adj"></div><div class="i4-mini"></div></div>' +
-      ROLES.map(function (r) { return '<div class="i4-u dentro" data-r="' + r + '" data-e="apagado" style="--c:' + col(r) + '"><div class="i4-k"><span class="i4-a">' + chispa(r) + '</span><span class="aro"></span></div></div>'; }).join("") +
+      ROLES.map(function (r) { return '<div class="i4-u dentro" data-r="' + r + '" data-e="apagado" style="--c:' + col(r) + ";--ch:" + halo(r) + '"><div class="i4-k"><span class="i4-a">' + chispa(r) + '</span><span class="aro"></span></div></div>'; }).join("") +
       '<div class="i4-tar sa-aviso" role="dialog" aria-modal="false"></div><div class="i4-vivo" aria-live="polite" style="position:fixed;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>';
     e.querySelector(".i4-mini").innerHTML = ROLES.map(function (r) { return '<i style="--c:' + col(r) + '"></i>'; }).join("");
+    try { e.style.setProperty("--i4-tam", String(REG.LOS4.tamano)); e.style.setProperty("--i4-halo", String(REG.LOS4.halo)); } catch (x) {}   // Decisión 062 (16-dic-2026)
     d.body.appendChild(e); S.el = e;
     var f = e.querySelector(".i4-f");
     f.addEventListener("click", function (ev) { ev.stopPropagation(); tocar(); });
@@ -197,6 +204,31 @@
     f.style.width = fo.w.toFixed(1) + "px"; f.style.height = fo.h.toFixed(1) + "px"; f.style.borderRadius = fo.r.toFixed(1) + "px";
   }
   /* los 4 en su asiento o adentro de la isla */
+  /* El vuelo Weebo (Juan, 16-dic-2026: «cuando se mueven por la pantalla, todos los 4 fantásticos se deben mover con el
+     movimiento weebo»): de donde está (aunque vaya a medio vuelo) a donde va, con los cuadros de AlmaIslaReglas.weebo
+     (resorte, vaivén, su pirueta y su deformación) en una animación del navegador (sin bucles propios); el tiempo pasa por
+     el ritmo de Alma (ms). Con «reducir movimiento», directo. Decisión 062 (docs/decisiones/062-los-4-viven-en-la-isla.md) */
+  var quieto = function () { try { return w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
+  function pose(v, ahora) {
+    var L = REG.LOS4, t = Math.max(0, Math.min(1, (ahora - v.desde) / v.dura));
+    var c = REG.weebo(v.i, v.de, v.a, t * L.sale_ms + v.i * L.escalon_ms, L.sale_ms);
+    return { x: c.x, y: c.y, esc: v.escDe + (v.escA - v.escDe) * c.llega, c: c };
+  }
+  function volar(u, i, a, escA, retraso) {
+    var ahora = w.performance ? performance.now() : Date.now(), v = u._v, de = u._p, escDe = u._esc;
+    if (v && ahora < v.desde + v.dura) { var q = pose(v, Math.max(ahora, v.desde)); de = { x: q.x, y: q.y }; escDe = q.esc; }   // a medio vuelo: sale de donde va
+    u._p = a; u._esc = escA;
+    u.style.transform = "translate(" + a.x.toFixed(1) + "px," + a.y.toFixed(1) + "px) scale(" + escA + ")";
+    if (u._anim) { try { u._anim.cancel(); } catch (e) {} u._anim = null; }
+    if (!de || quieto() || !u.animate || (Math.abs(de.x - a.x) < 0.5 && Math.abs(de.y - a.y) < 0.5 && escDe === escA)) { u._v = null; return; }
+    var L = REG.LOS4, n = 30, cuadros = [];
+    v = u._v = { i: i, de: de, a: a, escDe: escDe, escA: escA, desde: ahora + retraso, dura: ms(L.sale_ms) };
+    for (var k = 0; k <= n; k++) {
+      var p = pose(v, v.desde + k * v.dura / n);
+      cuadros.push({ transform: "translate(" + p.x.toFixed(1) + "px," + p.y.toFixed(1) + "px) scale(" + p.esc.toFixed(3) + ")" + REG.estiraCss(p.c) });
+    }
+    try { u._anim = u.animate(cuadros, { duration: v.dura, delay: retraso, easing: "linear", fill: "backwards" }); } catch (e) { u._v = null; }
+  }
   function sentar(adentro, escalonado) {
     var A = REG.asientos(S.ap); if (!A) return;
     ROLES.forEach(function (r, i) {
@@ -206,9 +238,9 @@
          Decisión 062 (docs/decisiones/062-los-4-viven-en-la-isla.md) */
       var dentro = adentro;
       var p = dentro ? A.centro : A[r];
-      if (!u._ya) { u._ya = true; u.style.transition = "none"; u.style.transform = "translate(" + A.centro.x.toFixed(1) + "px," + A.centro.y.toFixed(1) + "px) scale(0.3)"; void u.offsetWidth; u.style.transition = ""; }
+      if (!u._ya) { u._ya = true; u._p = { x: A.centro.x, y: A.centro.y }; u._esc = 0.3; }
+      volar(u, i, p, dentro ? 0.3 : 1, escalonado ? i * ms(REG.LOS4.escalon_ms) : 0);
       u.style.transitionDelay = escalonado ? (i * ms(REG.LOS4.escalon_ms)).toFixed(0) + "ms" : "0ms";
-      u.style.transform = "translate(" + p.x.toFixed(1) + "px," + p.y.toFixed(1) + "px) scale(" + (dentro ? 0.3 : 1) + ")";
       u.classList.toggle("dentro", dentro);
     });
   }

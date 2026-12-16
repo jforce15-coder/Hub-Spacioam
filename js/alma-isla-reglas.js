@@ -195,12 +195,27 @@
        iPhone: nunca dos islas, salen y entran por arriba al centro, bajo la isla de verdad).
      · casa(i, ap, ancho): donde descansan, visibles y disponibles (iPhone: la oreja entre la hora y la isla; iPad y
        virtual: dos a cada lado; arriba: por encima del borde, al centro).
-     · salir(i, ap, ancho, trabajo, ms) y volver(i, ap, ancho, desde, ms): un cuadro del viaje { x, y, escala, u }, uno tras
-       otro (escalon_ms), con curva (nada va en línea recta), creciendo del tamaño de reposo al de trabajo y al revés.
+     · salir(i, ap, ancho, trabajo, ms, suave) y volver(i, ap, ancho, desde, ms, suave): un cuadro del viaje { x, y, escala,
+       u, estira, rumbo }, uno tras otro (escalon_ms), con el vuelo Weebo (weebo: curva, resorte, vaivén y su deformación),
+       creciendo del tamaño de reposo al de trabajo y al revés; suave (Reducir movimiento): directo, sin piruetas.
      Los tiempos van en ms del reloj de la roca (pásalos por SANav.rocaMs: a la base de 0,6 duran 1/0,6 más; la app usa
      los segundos ya estirados: 1,1 · 0,9 · 0,15). Decisión 062 (docs/decisiones/062-los-4-viven-en-la-isla.md) */
   R.LOS4 = { oreja_desde: 39.5, oreja_paso: 10.5, ipad_aire: 15, ipad_paso: 19, arriba_fuera: 12, arriba_paso: 14,
-    sale_ms: 660, vuelve_ms: 540, escalon_ms: 90, arco: 40, reposo: 0.55 };
+    sale_ms: 660, vuelve_ms: 540, escalon_ms: 90, arco: 40, reposo: 0.55,
+    /* Su punto y su halo (Juan, 16-dic-2026: «el glow de cada uno fuera un poco más intenso. Los círculos de cada uno fueran
+       un poco más pequeños»): tamano multiplica el punto de cada dibujo (el puntito de la barra, la chispa de la oreja,
+       LosCuatroIsla.punto de la app) y halo la fuerza de su mismo halo (no es otro brillo). Decisión 062 (precisión del
+       16-dic-2026: docs/decisiones/062-los-4-viven-en-la-isla.md) */
+    tamano: 0.8, halo: 1.6,
+    /* El vuelo Weebo (Juan, 16-dic-2026: «cuando se mueven por la pantalla, todos los 4 fantásticos se deben mover con el
+       movimiento weebo»): un resorte que arranca con ganas y se pasa un poquito (resorte_z, resorte_w; nunca más de pasa
+       pt), se mece de lado
+       (mece pt, mece_vueltas vaivenes, desfase entre uno y otro), el naranja da un saltito (salto pt) y el azul una vueltita
+       (vuelta pt); se estira hacia donde va (estira por pt/s) y se aplasta al frenar (aplasta por pt/s²), entre estira_min y
+       estira_max. Todo lo de lado escala con la distancia (corto: hasta corto pt). Los mismos números en
+       LosCuatroIslaReglas.Num (alma-app). */
+    resorte_z: 0.66, resorte_w: 7.5, pasa: 16, mece: 9, mece_vueltas: 1.5, desfase: 0.9, salto: 10, vuelta: 7, corto: 160,
+    estira: 0.0005, aplasta: 0.00015, estira_min: 0.78, estira_max: 1.4 };
   R.dondeViven = function (o) {
     o = o || {};
     var ap = R.aparato(o);
@@ -223,18 +238,73 @@
     var u = Math.max(0, Math.min(1, (ms - idx(i) * R.LOS4.escalon_ms) / dur));
     return u * u * (3 - 2 * u);
   };
-  R.curva = function (i, a, b, u) {
+  /* La curva; con v más de 1 (el resorte del vuelo Weebo) sigue por donde venía, un poquito: lo que se pasa crece suave y
+     nunca más de pasa pt (sin frenazo: a la misma velocidad con que llegó). */
+  function curvaLibre(i, a, b, v) {
     var k = idx(i) * 2 - 3, c = { x: (a.x + b.x) / 2 + k * R.LOS4.arco * 0.6, y: Math.min(a.y, b.y) + R.LOS4.arco };
-    var v = Math.max(0, Math.min(1, num(u))), w = 1 - v;
+    if (v > 1) {
+      var tx = b.x - c.x, ty = b.y - c.y, m = Math.sqrt(tx * tx + ty * ty), largo = (v - 1) * 2 * m, pasa = largo / (1 + largo / R.LOS4.pasa);
+      return m > 0.001 ? { x: b.x + tx / m * pasa, y: b.y + ty / m * pasa } : { x: b.x, y: b.y };
+    }
+    var w = 1 - v;
     return { x: w * w * a.x + 2 * w * v * c.x + v * v * b.x, y: w * w * a.y + 2 * w * v * c.y + v * v * b.y };
+  }
+  R.curva = function (i, a, b, u) { return curvaLibre(i, a, b, Math.max(0, Math.min(1, num(u)))); };
+  /* El resorte del vuelo Weebo (0…1 → 0…1, se pasa un poquito y vuelve): sale del reposo con ganas y llega justo a 1. */
+  R.resorte = function (t) {
+    var L = R.LOS4, z = L.resorte_z, w = L.resorte_w, wd = w * Math.sqrt(1 - z * z);
+    var x = function (s) { return 1 - Math.exp(-z * w * s) * (Math.cos(wd * s) + z * w / wd * Math.sin(wd * s)); };
+    t = Math.max(0, Math.min(1, num(t)));
+    return t >= 1 ? 1 : x(t) + (1 - x(1)) * t * t * t * t;
   };
-  R.salir = function (i, ap, ancho, trabajo, ms) {
-    var u = R.avance(i, ms, R.LOS4.sale_ms), p = R.curva(i, R.casa(i, ap, ancho), trabajo, u);
-    return { x: p.x, y: p.y, escala: R.LOS4.reposo + (1 - R.LOS4.reposo) * u, u: u };
+  /* Un cuadro del vuelo Weebo de a a b, ms después de empezar (uno tras otro: escalon_ms), en un viaje de dur ms del reloj de
+     la roca: { x, y, u, llega, estira, rumbo }. u (0…1, suave, nunca da un paso atrás) es cuánto lleva del tiempo; llega,
+     cuánto del camino (con el resorte: se pasa un poquito de 1 y vuelve; su tamaño lo sigue); estira es su deformación
+     (más de 1: estirado hacia rumbo, en radianes; menos de 1: aplastado al frenar). suave (Reducir movimiento): directo y
+     suave, sin vaivén, sin piruetas y sin estirarse. La app (LosCuatroIslaReglas.weebo) hace la misma cuenta en segundos ya
+     estirados: aquí la velocidad se mide igual (dur / 0,6, en segundos). */
+  function weeboEn(i, a, b, t, suave) {
+    var L = R.LOS4, k = idx(i), dx = b.x - a.x, dy = b.y - a.y, dist = Math.sqrt(dx * dx + dy * dy);
+    t = Math.max(0, Math.min(1, t));
+    if (t <= 0) return { x: a.x, y: a.y };
+    if (t >= 1) return { x: b.x, y: b.y };
+    var u = t * t * (3 - 2 * t);
+    if (suave) return { x: a.x + dx * u, y: a.y + dy * u };
+    var q = R.resorte(t), p = curvaLibre(k, a, b, q), f = Math.min(1, dist / L.corto);
+    var nx = dist > 0.5 ? -dy / dist : 0, ny = dist > 0.5 ? dx / dist : 1, haciaX = dx >= 0 ? 1 : -1;
+    var mece = L.mece * f * (k === 3 ? 0.6 : 1) * Math.sin(2 * Math.PI * L.mece_vueltas * t + k * L.desfase) * Math.sin(Math.PI * t);
+    var x = p.x + nx * mece, y = p.y + ny * mece;
+    var ventana = function (de, a2) { var s = Math.max(0, Math.min(1, (t - de) / (a2 - de))); return s * s * (3 - 2 * s); };
+    if (k === 0) { var sb = Math.sin(Math.PI * ventana(0.55, 0.75)); y -= L.salto * f * sb * sb; }   // el naranja: un saltito
+    if (k === 2) { var sv = 2 * Math.PI * ventana(0.25, 0.55); x += haciaX * L.vuelta * f * Math.sin(sv); y -= L.vuelta * f * (1 - Math.cos(sv)); }   // el azul: una vueltita
+    return { x: x, y: y };
+  }
+  R.weebo = function (i, a, b, ms, dur, suave) {
+    var L = R.LOS4, seg = dur / 0.6 / 1000, t0 = dur > 0 && isFinite(ms) ? Math.max(0, Math.min(1, (ms - idx(i) * L.escalon_ms) / dur)) : 1;
+    var u = R.avance(i, ms, dur), p = weeboEn(i, a, b, t0, suave), estira = 1, rumbo = 0;
+    if (!suave && t0 > 0 && t0 < 1 && seg > 0) {
+      var e = 0.01, p1 = weeboEn(i, a, b, t0 - e, false), p2 = weeboEn(i, a, b, t0 + e, false);
+      var vx = (p2.x - p1.x) / (2 * e * seg), vy = (p2.y - p1.y) / (2 * e * seg), v = Math.sqrt(vx * vx + vy * vy);
+      var ax = (p2.x - 2 * p.x + p1.x) / (e * e * seg * seg), ay = (p2.y - 2 * p.y + p1.y) / (e * e * seg * seg);
+      var frena = v > 1 ? Math.max(0, -(ax * vx + ay * vy) / v) : 0;
+      estira = Math.max(L.estira_min, Math.min(L.estira_max, 1 + L.estira * v - L.aplasta * frena));
+      rumbo = v > 1 ? Math.atan2(vy, vx) : 0;
+    }
+    return { x: p.x, y: p.y, u: u, llega: suave ? u : R.resorte(t0), estira: estira, rumbo: rumbo };
   };
-  R.volver = function (i, ap, ancho, desde, ms) {
-    var u = R.avance(i, ms, R.LOS4.vuelve_ms), p = R.curva(i, desde, R.casa(i, ap, ancho), u);
-    return { x: p.x, y: p.y, escala: 1 - (1 - R.LOS4.reposo) * u, u: u };
+  R.salir = function (i, ap, ancho, trabajo, ms, suave) {
+    var w = R.weebo(i, R.casa(i, ap, ancho), trabajo, ms, R.LOS4.sale_ms, suave);
+    return { x: w.x, y: w.y, escala: R.LOS4.reposo + (1 - R.LOS4.reposo) * w.llega, u: w.u, estira: w.estira, rumbo: w.rumbo };
+  };
+  R.volver = function (i, ap, ancho, desde, ms, suave) {
+    var w = R.weebo(i, desde, R.casa(i, ap, ancho), ms, R.LOS4.vuelve_ms, suave);
+    return { x: w.x, y: w.y, escala: 1 - (1 - R.LOS4.reposo) * w.llega, u: w.u, estira: w.estira, rumbo: w.rumbo };
+  };
+  /* La deformación de un cuadro como transform de CSS (después del translate): estirado hacia su rumbo, el mismo volumen. */
+  R.estiraCss = function (c) {
+    if (!c || !(c.estira > 0) || Math.abs(c.estira - 1) < 0.005) return "";
+    var g = (c.rumbo * 180 / Math.PI).toFixed(1);
+    return " rotate(" + g + "deg) scale(" + c.estira.toFixed(3) + "," + (1 / c.estira).toFixed(3) + ") rotate(" + (-c.rumbo * 180 / Math.PI).toFixed(1) + "deg)";
   };
 
   /* ── ARCHIVAR EN LA ISLA (Juan, 15-dic-2026: «Las tareas que están orbitando cuando se resuelven… deberían de pasar al

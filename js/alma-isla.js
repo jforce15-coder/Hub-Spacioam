@@ -320,7 +320,7 @@
   var quieto = function () { try { return w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
   function pose(v, ahora) {
     var L = REG.LOS4, t = Math.max(0, Math.min(1, (ahora - v.desde) / v.dura));
-    var c = REG.weebo(v.i, v.de, v.a, t * L.sale_ms + v.i * L.escalon_ms, L.sale_ms);
+    var c = REG.weebo(v.i, v.de, v.a, t * L.sale_ms + v.i * L.escalon_ms, L.sale_ms, false, v.techo);   // nunca por encima de la isla
     return { x: c.x, y: c.y, esc: v.escDe + (v.escA - v.escDe) * c.llega, c: c };
   }
   function volar(u, i, a, escA, retraso) {
@@ -331,7 +331,7 @@
     if (u._anim) { try { u._anim.cancel(); } catch (e) {} u._anim = null; }
     if (!de || quieto() || !u.animate || (Math.abs(de.x - a.x) < 0.5 && Math.abs(de.y - a.y) < 0.5 && escDe === escA)) { u._v = null; return; }
     var L = REG.LOS4, n = 30, cuadros = [];
-    v = u._v = { i: i, de: de, a: a, escDe: escDe, escA: escA, desde: ahora + retraso, dura: ms(L.sale_ms) };
+    v = u._v = { i: i, de: de, a: a, escDe: escDe, escA: escA, desde: ahora + retraso, dura: ms(L.sale_ms), techo: REG.techo(S.ap) };
     for (var k = 0; k <= n; k++) {
       var p = pose(v, v.desde + k * v.dura / n);
       cuadros.push({ transform: "translate(" + p.x.toFixed(1) + "px," + p.y.toFixed(1) + "px) scale(" + p.esc.toFixed(3) + ")" + REG.estiraCss(p.c) });

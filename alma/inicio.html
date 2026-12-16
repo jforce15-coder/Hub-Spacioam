@@ -2369,6 +2369,15 @@ window.AlmaLatido = (function () {
       <div class="fila boton" id="b-c4-fabrica" role="button" tabindex="0">Volver a los de fábrica</div>
       <p class="nota-g" id="n-c4">De fábrica: 1 h, 30 US$ al día y 3 US$ por pedido. El Hub revisa cada número antes de guardarlo.</p>
     </div>
+    <!-- Tarjeta de Alma (Decisión 071 (docs/decisiones/071-tarjeta-de-alma.md), apps-script/tarjetaalma.js): los montos viven en el Hub, nunca en esta página -->
+    <p class="tit-g" data-auto>Tarjeta de Alma</p>
+    <div class="grupo" id="g-c4-tja" hidden>
+      <div class="fila"><span class="et n" id="et-tja-dia">Monto sin preguntar al día (US$)</span><input type="number" class="nuevo c4-num tja-in" id="i-tja-dia" inputmode="decimal" min="0" max="5000" step="1" aria-labelledby="et-tja-dia"></div>
+      <div class="fila"><span class="et n" id="et-tja-mes">Máximo al mes (US$)</span><input type="number" class="nuevo c4-num tja-in" id="i-tja-mes" inputmode="decimal" min="0" max="5000" step="1" aria-labelledby="et-tja-mes"></div>
+      <div class="fila"><span class="et n" id="et-tja-id">Tarjeta de agente (id de Mercury)</span><input type="text" class="nuevo tja-in" id="i-tja-id" autocomplete="off" autocapitalize="off" spellcheck="false" aria-labelledby="et-tja-id"></div>
+      <div class="fila boton" id="b-tja-guardar" role="button" tabindex="0">Guardar</div>
+      <p class="nota-g" id="n-tja">Alma paga sola solo lo que le pediste y cabe en el monto sin preguntar; lo demás te lo pregunta. El máximo al mes nunca se pasa.</p>
+    </div>
     </div>
   </section>
   <section class="aj-pag" data-pag="llaves" aria-label="Llaves" hidden>
@@ -5357,7 +5366,7 @@ window.SAPulso = {
       .then(function (r) { return r.json(); }).then(function (j) { if (window.SAAuth && SAAuth.checkResponse) SAAuth.checkResponse(j); return j; })
       .catch(function () { return { ok: false, error: "red" }; });
   }
-  function mostrar(on) { $("g-c4-ahora").hidden = !on; $("g-c4-topes").hidden = !on; }
+  function mostrar(on) { $("g-c4-ahora").hidden = !on; $("g-c4-topes").hidden = !on; $("g-c4-tja").hidden = !on; }
   function nota(t, error) { var n = $("n-c4"); n.textContent = t; n.classList.toggle("error", !!error); if (error && window.SAMov && SAMov.sacudir) SAMov.sacudir(n); }
   function usd(n) { return (Number(n) || 0).toFixed(2) + " US$"; }
   function estadoTexto(v) {
@@ -5379,6 +5388,7 @@ window.SAPulso = {
       : "Con Hora loca, los mensajes que pediste salen sin tu sí a cada texto, siempre por la guardia de envíos y anotados en el informe. Dura el tiempo de abajo y se apaga sola.";
     var sub = $("aj-sub-cuatro"); if (sub) sub.textContent = r.encendido ? "Encendidos · " + r.vence_en_min + " min" : "Apagados";
     barraPintar(r);
+    if (r.tarjeta) tjaPintar(r.tarjeta);
     if (r.ajustes && !C4.cambio) {
       var t = r.ajustes.topes || {};
       $("i-c4-horas").value = t.horas; $("i-c4-dia").value = t.tope_dia_usd; $("i-c4-tarea").value = t.tope_tarea_usd;
@@ -5391,7 +5401,7 @@ window.SAPulso = {
   function botonGuardar() { var b = $("b-c4-guardar"); b.setAttribute("aria-disabled", C4.cambio && !C4.ocupado ? "false" : "true"); b.style.opacity = C4.cambio && !C4.ocupado ? "" : ".45"; }
   function cargar(conAjustes) {
     if (!principal()) { mostrar(false); C4.v = null; barraPintar(null); return Promise.resolve(null); }
-    return hub(conAjustes ? { ajustes: 1 } : {}).then(function (r) {
+    return hub(conAjustes ? { ajustes: 1, tarjeta: { ver: 1 } } : {}).then(function (r) {
       if (r && r.ok) { mostrar(true); pintar(r); }
       else if (r && r.error !== "red" && r.error !== "no_url") { mostrar(false); C4.v = null; barraPintar(null); }   // el Hub dice que no es el principal
       return r;
@@ -5432,6 +5442,19 @@ window.SAPulso = {
     $(id).onkeydown = function (ev) { if (ev.key === "Enter") { ev.preventDefault(); guardar(); } };
   });
   $("b-ajustes").addEventListener("click", function () { cargar(true); });
+  /* Tarjeta de Alma: el Hub valida y guarda (tjaAjustes_); el id vuelve solo con sus últimos 4 y el campo vacío no lo cambia. */
+  function tjaPintar(t) {
+    if (!C4.tja) { $("i-tja-dia").value = t.dia; $("i-tja-mes").value = t.mes; $("i-tja-id").value = ""; $("i-tja-id").placeholder = t.tarjeta || "sin tarjeta"; }
+    var n = $("n-tja");
+    n.textContent = t.error ? t.error : (t.guardado ? "Guardado. " : "") + "Hoy: " + t.gasto_dia + " US$ · este mes: " + t.gasto_mes + " US$" + (t.seco ? " · en seco: falta la llave MERCURY_TOKEN (Ajustes › Llaves) o la tarjeta." : ".");
+    n.classList.toggle("error", !!t.error);
+  }
+  function tjaGuardar() {
+    var g = { dia: num("i-tja-dia"), mes: num("i-tja-mes"), tarjeta: $("i-tja-id").value.trim() || null };
+    C4.tja = false; hacer({ tarjeta: { guardar: g } }, "Guardando la Tarjeta de Alma…");
+  }
+  toque($("b-tja-guardar"), tjaGuardar);
+  ["i-tja-dia", "i-tja-mes", "i-tja-id"].forEach(function (id) { $(id).oninput = function () { C4.tja = true; }; });
 
   /* ── T3 · Los 4 en la barra de arriba (el CSS «Los 4 Fantásticos en la barra de arriba» dice cómo se ve; banco
      pjmxkiic0g336, Juan 12-dic-2026: brillo C, cada uno independiente, arcoíris cuando trabajan los 4, amarillo en péndulo;

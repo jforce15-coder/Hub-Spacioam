@@ -1784,13 +1784,14 @@
      pjmxkiic0g336, 12-dic-2026, y corrigió la disposición el 13-dic-2026 al ver la captura: «los puntitos del lado izquierdo de
      la hora… cuando trabajan ocupan más espacio y empujan la hora y la fecha a la derecha, apiladas»). Solo el administrador
      principal (el Hub responde la acción «cuatro» solo a él). Cuatro agentes, cuatro puntitos: Coordinador naranja, Buscador
-     verde, Navegador azul y Revisor blanco (la chispa del sol de Alma, cada una con su color).
+     verde, Navegador azul y Revisor amarillo (la chispa del sol de Alma, cada una con su color en neón).
      · En espera (html.c4-puntos sin c4-trabaja: apagados, o encendidos sin nadie trabajando): cuatro destellos casi puntos
-       del LADO IZQUIERDO de la hora, que rebotan uno tras otro; la hora y la fecha no se mueven. Apagados, más tenues.
+       del LADO IZQUIERDO de la hora, con la Espera viva (cada uno a su manera, nunca dos a la vez); la hora y la fecha no
+       se mueven. Apagados, más tenues.
      · Trabajando (html.c4-trabaja: alguien trabaja): los puntitos crecen a su chispa y ocupan más espacio; la hora y la fecha
        se deslizan a la derecha y quedan apiladas (la hora arriba, la fecha abajo) junto al botón de Ajustes, que se lean.
        Cada uno es independiente: trabajando se mueve con su carácter (naranja a pasitos, verde rueda y da saltitos, azul
-       flota y pica girando, blanco en péndulo: «B · Péndulo»), durmiendo queda tenue y respira, trabado intenta subir y
+       flota y pica girando, amarillo en péndulo: «B · Péndulo»), durmiendo queda tenue y respira, trabado intenta subir y
        resbala, terminado queda quieto. Debajo, la rayita de su color es su progreso.
      · Lo que se mueve entre los dos es una transición suave: los puntitos crecen y el texto se desliza (transform y width con
        la misma curva); nada salta. Dónde queda cada cosa lo mide barraMedir (alma/inicio.html, T3) y lo pone en variables
@@ -1809,20 +1810,19 @@
   #tb-hora .c4-b:focus-visible { outline: 2px solid #E9826A; outline-offset: 1px; }
   #tb-hora .c4-u { position: relative; flex: none; width: 4px; height: calc(30px * var(--ini-k)); margin: 0 2.5px; display: grid; place-items: center; transition: width .8s var(--c4-curva), margin .8s var(--c4-curva); }
   html.c4-trabaja #tb-hora .c4-u { width: calc(14px * var(--ini-k)); margin: 0 calc(10px * var(--ini-k)); }
-  /* en espera: el puntito que rebota (un destello casi punto). Su tamaño y la fuerza de su halo salen de AlmaIslaReglas.LOS4
-     (tamano, halo; Juan, 16-dic-2026: «el glow de cada uno fuera un poco más intenso. Los círculos de cada uno fueran un
-     poco más pequeños»): barraArmar los deja en --c4-tam y --c4-halo. Es el mismo halo (6 px), con más cuerpo (3 px por cada punto de halo); el blanco lo lleva en su
-     tono frío (--ch, AlmaCuatroColores.halo). Decisión 062 (docs/decisiones/062-los-4-viven-en-la-isla.md) */
-  #tb-hora .c4-u::before { content: ""; position: absolute; left: 50%; top: 50%; width: calc(4px * var(--c4-tam, 1)); height: calc(4px * var(--c4-tam, 1)); margin: calc(-2px * var(--c4-tam, 1)) 0 0 calc(-2px * var(--c4-tam, 1)); border-radius: 50%; background: var(--c);
+  /* en espera: el puntito (un destello casi punto) en neón: su núcleo casi blanco (--cn) y su color alrededor (--c), con su
+     mismo halo en el borde de su tono (--ch, AlmaCuatroColores.halo). Su tamaño y la fuerza de su halo salen de
+     AlmaIslaReglas.LOS4 (tamano, halo; Juan, 16-dic-2026: «el glow de cada uno fuera un poco más intenso. Los círculos de
+     cada uno fueran un poco más pequeños»): barraArmar los deja en --c4-tam y --c4-halo. Es el mismo halo (6 px), con más
+     cuerpo (3 px por cada punto de halo). Ya no rebotan juntos: esperan con la Espera viva (AlmaIslaReglas.esperaViva mueve
+     cada .c4-u con una animación del navegador; Juan, 16-dic-2026: «no deberían estar rebotando… nunca al mismo tiempo»).
+     Decisión 062 (docs/decisiones/062-los-4-viven-en-la-isla.md) */
+  #tb-hora .c4-u::before { content: ""; position: absolute; left: 50%; top: 50%; width: calc(4px * var(--c4-tam, 1)); height: calc(4px * var(--c4-tam, 1)); margin: calc(-2px * var(--c4-tam, 1)) 0 0 calc(-2px * var(--c4-tam, 1)); border-radius: 50%;
+    background: radial-gradient(circle, var(--cn, var(--c)) 0 30%, var(--c) 68%);
     box-shadow: 0 0 6px calc(3px * (var(--c4-halo, 1) - 1)) var(--ch, var(--c));
-    opacity: .9; transition: opacity .5s ease, transform .8s var(--c4-curva); animation: c4-rebota calc(1.5s * var(--c4-r)) infinite; }
+    opacity: .9; transition: opacity .5s ease, transform .8s var(--c4-curva); }
   html.c4-duerme #tb-hora .c4-u::before { opacity: .5; }
-  html.c4-trabaja #tb-hora .c4-u::before { opacity: 0; transform: scale(2.6); animation: none; }
-  #tb-hora .c4-u:nth-child(2)::before { animation-delay: calc(.16s * var(--c4-r)); } #tb-hora .c4-u:nth-child(3)::before { animation-delay: calc(.32s * var(--c4-r)); } #tb-hora .c4-u:nth-child(4)::before { animation-delay: calc(.48s * var(--c4-r)); }
-  @keyframes c4-rebota {   /* cae, se aplasta un poco en el piso y vuelve a subir; un rebote chico y espera */
-    0% { transform: translateY(0) scale(1.2, .8); animation-timing-function: cubic-bezier(.2,.7,.4,1); } 26% { transform: translateY(-5px) scale(.9, 1.12); animation-timing-function: cubic-bezier(.6,0,.8,.4); }
-    50% { transform: translateY(0) scale(1.22, .78); animation-timing-function: cubic-bezier(.2,.7,.4,1); } 60% { transform: translateY(-1.6px) scale(1); animation-timing-function: cubic-bezier(.6,0,.8,.4); }
-    70% { transform: translateY(0) scale(1.06, .94); } 78%, 100% { transform: translateY(0) scale(1); } }
+  html.c4-trabaja #tb-hora .c4-u::before { opacity: 0; transform: scale(2.6); }
   /* trabajando: el puntito crece a su chispa */
   #tb-hora .c4-m { position: absolute; left: 50%; top: 50%; width: calc(26px * var(--ini-k)); height: calc(26px * var(--ini-k)); margin: calc(-13px * var(--ini-k)) 0 0 calc(-13px * var(--ini-k));
     opacity: 0; transform: scale(.15); transition: opacity .6s ease, transform .8s var(--c4-curva); }
@@ -1852,7 +1852,7 @@
   @keyframes c4-picada {   /* azul: flota y, de pronto, pica hacia adelante girando */
     0% { transform: translate(-3px, 0) rotate(0); } 25% { transform: translate(-3px, -1.4px) rotate(0); } 50% { transform: translate(-3px, .6px) rotate(0); } 62% { transform: translate(-3px, -1px) rotate(0); }
     74% { transform: translate(4px, -5px) rotate(300deg) scale(1.2); } 82% { transform: translate(4px, 0) rotate(360deg); } 100% { transform: translate(-3px, 0) rotate(360deg); } }
-  @keyframes c4-pendulo {   /* blanco: péndulo calmado (B · Péndulo) */
+  @keyframes c4-pendulo {   /* amarillo (Revisor): péndulo calmado (B · Péndulo) */
     0% { transform: translate(0, 0); animation-timing-function: cubic-bezier(.33,0,.67,1); } 25% { transform: translate(5px, -1.8px); animation-timing-function: cubic-bezier(.33,0,.67,1); }
     50% { transform: translate(0, 0); animation-timing-function: cubic-bezier(.33,0,.67,1); } 75% { transform: translate(-5px, -1.8px); animation-timing-function: cubic-bezier(.33,0,.67,1); } 100% { transform: translate(0, 0); } }
   @keyframes c4-siesta { 0%, 100% { transform: translateY(0) scale(.92); } 50% { transform: translateY(-.8px) scale(1.06); } }   /* duerme: respira despacio */
@@ -2426,9 +2426,9 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-gestos.js?v=2026-12-12-gestos"></script>
 <script src="../js/sa-pregunta.js?v=2026-12-08-pregunta"></script>
 <script src="../js/alma-piensa.js?v=2026-12-08-piensa-v3-nube-v3-narrar-roca-libre"></script>
-<script src="../js/alma-cuatro-colores.js?v=2026-12-16-glow"></script>
-<script src="../js/alma-isla-reglas.js?v=2026-12-16-weebo"></script>
-<script src="../js/alma-isla.js?v=2026-12-16-weebo"></script>
+<script src="../js/alma-cuatro-colores.js?v=2026-12-16-neon"></script>
+<script src="../js/alma-isla-reglas.js?v=2026-12-16-espera-viva"></script>
+<script src="../js/alma-isla.js?v=2026-12-16-espera-viva"></script>
 <!-- La esfera de encargo y la mesa de trabajo (specs/2026-12-13-esfera-pestana): nace de Alma con el gesto de sa-nav (alDeslizar) -->
 <script src="../js/sa-pedal.js?v=2026-12-13-pedal-medio"></script>
 <script src="../js/sa-esfera.js?v=2026-12-13-pide-si"></script>
@@ -5418,7 +5418,7 @@ window.SAPulso = {
   $("b-ajustes").addEventListener("click", function () { cargar(true); });
 
   /* ── T3 · Los 4 en la barra de arriba (el CSS «Los 4 Fantásticos en la barra de arriba» dice cómo se ve; banco
-     pjmxkiic0g336, Juan 12-dic-2026: brillo C, cada uno independiente, arcoíris cuando trabajan los 4, blanco en péndulo;
+     pjmxkiic0g336, Juan 12-dic-2026: brillo C, cada uno independiente, arcoíris cuando trabajan los 4, amarillo en péndulo;
      13-dic-2026: los puntitos a la izquierda de la hora y, trabajando, la hora y la fecha apiladas a la derecha).
      Lo que se pinta sale del Hub (cuatroPildora_: encendido y, de cada uno, rol, estado y progreso); aquí solo se ponen
      atributos, clases y medidas: html.c4-puntos (se ven los 4), html.c4-trabaja (alguien trabaja: los puntitos crecen y la
@@ -5442,10 +5442,14 @@ window.SAPulso = {
     var c = document.createElement("div"); c.className = "c4";
     try { var L4 = window.AlmaIslaReglas.LOS4; c.style.setProperty("--c4-tam", String(L4.tamano)); c.style.setProperty("--c4-halo", String(L4.halo)); } catch (e) {}   // su tamaño y su halo: AlmaIslaReglas.LOS4 (Decisión 062)
     c.innerHTML = '<button type="button" class="c4-b">' + ROLES.map(function (r) {
-      return '<span class="c4-u" data-r="' + r + '" data-e="apagado" style="--c:' + COL[r][3] + ';--ch:' + window.AlmaCuatroColores.halo(r) + '"><span class="c4-m"><span class="c4-a">' + chispa(r) + '</span></span><span class="c4-pr"><i></i></span></span>';
+      return '<span class="c4-u" data-r="' + r + '" data-e="apagado" style="--c:' + COL[r][3] + ';--ch:' + window.AlmaCuatroColores.halo(r) + ';--cn:' + window.AlmaCuatroColores.nucleo(r) + '"><span class="c4-m"><span class="c4-a">' + chispa(r) + '</span></span><span class="c4-pr"><i></i></span></span>';
     }).join("") + "</button>";
     c.firstChild.addEventListener("click", function (ev) { ev.stopPropagation(); if (document.documentElement.classList.contains("c4-on")) abrirSesiones(); });
-    th.appendChild(c); BAR.el = c; return c;
+    th.appendChild(c); BAR.el = c;
+    /* la Espera viva: los 4 esperan en su sitio, cada uno a su manera (AlmaIslaReglas.esperaViva: animaciones del navegador,
+       sin relojes aquí); 9 px de uno a otro (4 de ancho y 2,5 de aire a cada lado). Decisión 062 */
+    try { if (BAR.esp) BAR.esp.parar(); BAR.esp = window.AlmaIslaReglas.esperaViva(ROLES.map(function (r) { return c.querySelector('[data-r="' + r + '"]'); }), { ms: function (x) { return x * ritmo(); }, unidad: 1, paso: 9 }); } catch (e) { BAR.esp = null; }
+    return c;
   }
   function brilloArmar() {
     var ar = $("ini-arriba"); if (!ar) return null;
@@ -5487,7 +5491,7 @@ window.SAPulso = {
   }
   function barraPintar(v) {
     var h = document.documentElement;
-    if (!v || !v.ok || !principal()) { h.classList.remove("c4-puntos", "c4-on", "c4-duerme", "c4-brilla", "c4-trabaja", "c4-isla"); if (window.AlmaIsla) AlmaIsla.pintar(null); return; }
+    if (!v || !v.ok || !principal()) { h.classList.remove("c4-puntos", "c4-on", "c4-duerme", "c4-brilla", "c4-trabaja", "c4-isla"); if (window.AlmaIsla) AlmaIsla.pintar(null); if (BAR.esp) BAR.esp.activos(false); return; }
     var c = barraArmar(), br = brilloArmar(); if (!c) return;
     var on = !!v.encendido, ag = v.agentes || [], k = ritmo().toFixed(3), trab = [], partes = [];
     c.style.setProperty("--c4-r", k); if (br) br.style.setProperty("--c4-r", k);
@@ -5511,6 +5515,7 @@ window.SAPulso = {
     var enIsla = !!(window.AlmaIsla && AlmaIsla.pintar(v, { chispa: chispa, sesiones: abrirSesiones, cargar: cargar }));
     h.classList.toggle("c4-isla", enIsla);
     if (enIsla) h.classList.remove("c4-puntos", "c4-trabaja");
+    if (BAR.esp) BAR.esp.activos(!enIsla && !trabaja);   // en espera (nadie trabaja) y en la barra: la Espera viva
     if (br && trabaja) br.style.setProperty("--c4g", degradado(trab.length >= 4 ? ARCOIRIS : trab.map(function (r) { return COL[r][3]; })));
     var b = c.firstChild;
     b.tabIndex = on ? 0 : -1;

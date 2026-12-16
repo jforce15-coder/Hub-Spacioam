@@ -130,14 +130,16 @@
   <div class="los4" id="los4"></div>
   <div class="puntos" id="puntos" aria-hidden="true"></div>
 </main>
+<script src="../js/alma-cuatro-colores.js?v=2026-12-16-neon"></script>
 <script>
 (function () {
   "use strict";
   var URL = "https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec";
   var $ = function (id) { return document.getElementById(id); };
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
-  /* Los colores de Los 4 (cuatro.js): Coordinador naranja, Buscador verde, Navegador azul, Revisor blanco. */
-  var COLOR = { naranja: "#E66A0E", verde: "#3D8B5A", azul: "#3B6691", blanco: "#F4F3F1" };
+  /* Los colores de Los 4: los de su única fuente (js/alma-cuatro-colores.js; Coordinador peach orange, Buscador verde,
+     Navegador azul, Revisor amarillo). Aquí no se escriben colores (Decisión 062). */
+  function colorDe(a) { return (window.AlmaCuatroColores && (AlmaCuatroColores.punto(a.rol) || AlmaCuatroColores.punto(a.color))) || "#B9A493"; }
   var ESTADO = { trabajando: "Trabajando", durmiendo: "Esperando", libre: "Libre", listo: "Listo", pausado: "En pausa" };
   var VISTA = null, ENVIANDO = false, RELOJ = 0;
 
@@ -200,7 +202,7 @@
   function mostrarNota(t, mal) { var n = $("nota"); n.textContent = t; n.className = "nota" + (mal ? " mal" : ""); }
 
   function tarjeta(a) {
-    var e = estadoDe(a), col = COLOR[a.color] || "#B9A493";
+    var e = estadoDe(a), col = colorDe(a);
     var c = el("article", "ag"); c.dataset.rol = a.rol; c.style.setProperty("--col", col);
     var cab = el("div", "ag-c"); cab.appendChild(el("i", "pt"));
     var n = el("div", "ag-n"); n.appendChild(el("b", null, a.nombre)); n.appendChild(el("small", null, a.safari ? "Su pestaña de Safari está al frente" : a.aparato ? "En el " + (a.aparato === "ipad" ? "iPad" : a.aparato === "iphone" ? "iPhone" : "Safari") : a.pestana ? "Sin pestaña abierta" : "Coordina, no navega"));

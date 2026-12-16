@@ -42,18 +42,40 @@ lo revisan `.github/los4-isla.js` (Hub) y el paso «Probar Los 4 en la isla» de
   de que tal vez el glow de cada uno fuera un poco más intenso. Los círculos de cada uno fueran un poco más pequeños. Me
   gusta que vayan cambiando su forma dependiendo del movimiento, como que si fueran flexibles». Por eso `LOS4.halo` (1,6)
   sube su halo de siempre y `LOS4.tamano` (0,8) achica su punto, en la barra, en la oreja de la isla y en la app
-  (`LosCuatroIslaReglas.Num`); el blanco lleva su halo en un tono frío suave (`AlmaCuatroColores.halo`) para verse sobre
-  fondo claro. Sigue prohibido agregar una segunda capa de brillo o cambiar su forma o sus colores.
+  (`LosCuatroIslaReglas.Num`). Sigue prohibido agregar una segunda capa de brillo o cambiar su forma.
+  **Precisión (16-dic-2026, tras el banco Weebo): los colores en neón.** Juan: «El color del centro del círculo, más
+  intenso, casi neón: los mismos colores, pero neón. El naranja no es naranja: es un peach orange. Uno de Los 4 no se nota,
+  sobre todo en claro (el blanco): en su lugar va el amarillo». En `AlmaCuatroColores.roles` (y su gemela en la app,
+  `SesionesReglas.Rol`: `nucleoHex`, `colorHex`, `haloHex`), cada uno como un tubo de neón: núcleo casi blanco, su color
+  saturado y su halo de siempre en el mismo tono más hondo (el borde), que lo hace legible en claro:
+  Coordinador peach orange `#FF9A62` (antes naranja `#FF8A3D`), Buscador verde `#22DD77` (antes `#3DCB78`), Navegador azul
+  `#3D8BFF` (antes `#4C8DFF`) y Revisor amarillo `#FFC800` con halo ámbar `#EA9600` (antes blanco `#C9D2EA` con el halo
+  frío `#9AA6CC`, que se quitó). El Hub todavía le dice «blanco» al Revisor (apps-script/cuatro.js): se lee como su
+  amarillo. Nadie copia estos colores (lo revisa `.github/los4-isla.js`, 3c).
+- **No los pongas a rebotar juntos ni a respirar a la vez en su casa: esperan con la Espera viva** (Juan, 16-dic-2026:
+  «Estado pasivo: no deberían estar rebotando. Tal vez rebotar un par de veces, pero nunca al mismo tiempo. Moverse
+  aleatoriamente, en el mismo sitio, con movimientos que ya tenemos preestablecidos, cada uno distinto. A veces
+  interactúan entre ellos… nunca se quedan quietos del todo. Pero en pasivo, medio tranquilos»). Respiran siempre, cada
+  uno a su ritmo; por turnos barajados con su semilla, cada uno hace una pieza que ya existía (el rebote de la barra con 1
+  o 2 botes, pasitos, carrito, picada, péndulo, la vueltita y el vaivén del vuelo Weebo, el desgano y el dormitar de la
+  siesta, el desperezo de su deformación), nunca dos a la vez ni lo mismo; cada 3 a 5 ciclos (24 a 40 s) dos vecinos
+  charlan (se miran, uno empuja suave al otro, uno sigue al otro y vuelve). Con reducir movimiento, solo una respiración
+  lenta. Una sola regla: `AlmaIslaReglas.espera` / `esperaPlan` y `LosCuatroIslaReglas.espera` (las mismas muestras);
+  en la página solo la pone `AlmaIslaReglas.esperaViva` (animaciones del navegador encadenadas, sin relojes, en pausa con
+  la pantalla escondida): la barra de arriba, la oreja de la isla y Pagar; en la app, la casa de Ordenar.
 - No los hagas viajar en línea recta ni con otra cuenta: viajan con el **vuelo Weebo** (Juan, 16-dic-2026: «cuando se
   mueven por la pantalla, todos los 4 fantásticos se deben mover con el movimiento weebo»): `AlmaIslaReglas.weebo` y
   `LosCuatroIslaReglas.weebo`, la misma cuenta y las mismas muestras en `.github/los4-isla.js` y la prueba de la app.
 
 ## Dónde vive
-- `js/alma-isla-reglas.js` (dondeViven, casa, salir, volver, weebo, archivar; LOS4.tamano y LOS4.halo)
-- `js/alma-cuatro-colores.js` (halo: el color del halo de cada uno)
+- `js/alma-isla-reglas.js` (dondeViven, casa, salir, volver, weebo, archivar; LOS4.tamano y LOS4.halo; la Espera viva:
+  ESPERA, espera, esperaPlan, esperaCuadros, esperaViva)
+- `js/alma-cuatro-colores.js` (los colores en neón: punto, halo y núcleo de cada uno)
+- `pagar/index.html` (la isla liviana: el tamaño y el halo de LOS4 y la Espera viva)
 - `js/alma-isla.js` (sentar, volar con el vuelo Weebo, recibe, la isla virtual de un aviso)
-- `alma/inicio.html` (Los 4 en la barra: el puntito con su tamaño y su halo)
+- `alma/inicio.html` (Los 4 en la barra: el puntito de neón con su tamaño y su halo, y la Espera viva)
 - `alma/inicio.html` (Pedidos en órbita: terminar, archivarTanda, destello)
 - `js/alma-fisica.js` (llevar con lado)
 - `.github/los4-isla.js`
-- En alma-app (otro repo): LosCuatroIslaReglas.swift, LosCuatroIsla.swift y su prueba LosCuatroIsla
+- En alma-app (otro repo): LosCuatroIslaReglas.swift (con espera), LosCuatroIsla.swift, SesionesReglas.Rol (los colores),
+  OrdenarVista.swift (la casa con la Espera viva) y su prueba LosCuatroIsla

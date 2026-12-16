@@ -154,7 +154,7 @@ function caja(o) {
     ufAll_: (pedidos) => { ctx.pedidosArte = (ctx.pedidosArte || 0) + pedidos.length; return pedidos.map((p, i) => ({ getResponseCode: () => (o.sinMuseo ? 503 : 200), getContentText: () => JSON.stringify({ data: OBRAS(i) }) })); }
   };
   vm.createContext(ctx);
-  vm.runInContext(fs.readdirSync(DIR).filter(f => /^kindleidioma.*\.js$/.test(f)).sort().concat(['horapantalla.js', 'kindleletras.js', 'kindlepintor.js', 'kindlepantalla.js', 'kindlewidgets.js', 'kindletablero.js', 'kindlearte.js', 'kindlelibros.js', 'kindleportadas.js', 'kindlemenu.js', 'kindlerevista.js', 'kindleacciones.js', 'kindleperfil.js', 'kindleemparejar.js', 'kindleqr.js', 'kindlebienvenida.js', 'kindlemitablero.js', 'kindlemislibros.js', 'lectura.js']).map(f => leer(path.join(DIR, f))).join('\n'), ctx);   // kindleidioma*.js: kiT_ y los diccionarios (9-dic-2026)
+  vm.runInContext(fs.readdirSync(DIR).filter(f => /^kindleidioma.*\.js$/.test(f)).sort().concat(['horapantalla.js', 'kindleletras.js', 'kindlepintor.js', 'kindlepantalla.js', 'kindlewidgets.js', 'kindletablero.js', 'kindlearte.js', 'kindlelibros.js', 'kindleportadas.js', 'kindlemenu.js', 'kindlerevista.js', 'kindleacciones.js', 'kindleperfil.js', 'kindleemparejar.js', 'kindleqr.js', 'kindleqrarte.js', 'kindlebienvenida.js', 'kindlemitablero.js', 'kindlemislibros.js', 'lectura.js']).map(f => leer(path.join(DIR, f))).join('\n'), ctx);   // kindleidioma*.js: kiT_ y los diccionarios (9-dic-2026)
   ctx.lecturaModelo_ = () => 'modelo-barato';   // lectura.js trae el suyo; Libros usa el doble
   /* De kindlemusica.js y casa.js, las piezas de verdad que revisan quién manda y qué comando vale. */
   vm.runInContext([/function kdlMusicaDeJuan_\([\s\S]*?\n\}/.exec(leer(path.join(DIR, 'kindlemusica.js')))[0],
@@ -1158,15 +1158,20 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   const api = b => { Object.keys(c.cache).filter(k => /^kb_(abrir|n)_/.test(k)).forEach(k => { delete c.cache[k]; }); return c.run('kindleBienvenidaApi_(B_)', { B_: Object.assign({ kindleBienvenida: 1 }, b) }); };
   const sha = m => crypto.createHash('sha256').update(m.map(r => r.join('')).join('\n')).digest('hex').slice(0, 16);
   const bol = hu => (JSON.parse(c.props.KINDLE_BOLETOS || '{}')[hu] || {}).b;   // el boleto sin usar de esa huella (no vence)
-  /* El QR: el de la norma (las matrices las leyó jsQR al escribir esto: si cambian, que alguien las vuelva a leer). */
-  ok(sha(c.run('kqrMatriz_("https://hub.spacioam.com/alma/kindle-bienvenida.html#b=0123456789abcdef01234567")')) === '850029767ef6f8f9' && sha(c.run('kqrMatriz_(X_)', { X_: 'a'.repeat(213) })) === '15c53ebe74e54b2f',
-    '13 · el QR del Hub es el de siempre (versión 5 y versión 10, leídos con un decodificador de verdad)');
+  /* El QR: el de la norma (las matrices las leyeron jsQR y ZXing al escribir esto: si cambian, que alguien las vuelva a
+     leer). 16-dic-2026: corrección H (todos nuestros QR llevan arte, Decisión 066) y la máscara que no deja un falso
+     buscador entre los datos; por eso cambiaron las huellas (antes, corrección M: 850029767ef6f8f9 y 15c53ebe74e54b2f). */
+  ok(sha(c.run('kqrMatriz_("https://hub.spacioam.com/alma/kindle-bienvenida.html#b=0123456789abcdef01234567")')) === 'd9376d7df16dbe22' && sha(c.run('kqrMatriz_(X_)', { X_: 'a'.repeat(119) })) === 'bbdb9ee174648467',
+    '13 · el QR del Hub es el de siempre (versión 8 y versión 10 con corrección H, leídos con decodificadores de verdad)');
+  { let largo = null; try { largo = c.run('kqrMatriz_(X_)', { X_: 'a'.repeat(120) }); } catch (e) {}
+    ok(!largo, '13 · un texto de más de 119 bytes no se dibuja en el Kindle (con corrección H no cabe: mejor un error que un QR sin margen)'); }
   let jsqr = null; for (const r of [process.env.JSQR, 'jsqr'].filter(Boolean)) { try { jsqr = require(r); break; } catch (e) {} }
+  if (process.env.JSQR && !jsqr) ok(false, 'JSQR apunta a un decodificador que no cargó (' + process.env.JSQR + '): en el trabajo «qr-arte» el QR del Kindle se lee de verdad');
   const P = c.run('kindlePantallaCrearApi_(S_, { nombre: "Sala" })', { S_: J }), F = c.run('kindlePantallaCrearApi_(S_, { nombre: "Cuarto", perfil: "familia", perfil_nombre: "Ana" })', { S_: J }), G = c.run('kindlePantallaCrearApi_(S_, { nombre: "Otro", perfil: "familia", perfil_nombre: "Bea" })', { S_: J });
   const lista = JSON.parse(c.props.KINDLE_PANTALLAS), dF = lista.find(x => x.nombre === 'Cuarto'), dG = lista.find(x => x.nombre === 'Otro');
   ok(new Set(lista.map(x => x.id)).size === 3 && dF.id !== dG.id, '13 · cada pantalla tiene su id (también en el mismo milisegundo): es el pid de su Lectura');
   const vf = post({ llave: F.llave, vista: 'configurar', girar: '0', cargando: 1 }), b1 = bol(dF.huella), img = vf.png && leerPng(Buffer.from(vf.png, 'base64'));
-  const mz = c.run('kqrMatriz_(U_)', { U_: c.KB_PAGINA_ + b1 }), n = mz.length, m = Math.floor(360 / (n + 8)), tot = m * (n + 8), x0 = Math.round(830 - tot / 2), y0 = Math.round(372 - tot / 2);
+  const mz = c.run('kqrMatriz_(U_)', { U_: c.KB_PAGINA_ + b1 }), n = mz.length, m = Math.floor(368 / (n + 8)), tot = m * (n + 8), x0 = Math.round(830 - tot / 2), y0 = Math.round(372 - tot / 2);
   let iguales = 0; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = img.px[(y0 + (y + 4) * m + (m >> 1)) * img.ancho + x0 + (x + 4) * m + (m >> 1)]; if ((v < 128) === !!mz[y][x]) iguales++; }
   let leido = null; if (jsqr && img) { const rgba = new Uint8ClampedArray(img.ancho * img.alto * 4); for (let i = 0; i < img.px.length; i++) { rgba[4 * i] = rgba[4 * i + 1] = rgba[4 * i + 2] = img.px[i]; rgba[4 * i + 3] = 255; } const q = jsqr(rgba, img.ancho, img.alto); leido = q && q.data; }
   ok(vf.ok && img && img.ancho === 1024 && /^[a-f0-9]{24}$/.test(b1) && iguales === n * n && (!jsqr || leido === 'https://hub.spacioam.com/alma/kindle-bienvenida.html#b=' + b1),
@@ -1276,7 +1281,7 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   const zonasIds = r => String(r.zonas || '').split(';').filter(Boolean).map(z => z.split(':')[0]);
   /* Vacío → el QR de la asesoría */
   const v0 = post({ llave: F.llave, vista: 'spacio', girar: '0', cargando: 1 }), b0 = (JSON.parse(c.props.KINDLE_BOLETOS || '{}')[dF.huella] || {}).b, img = v0.png && leerPng(Buffer.from(v0.png, 'base64'));
-  const url0 = c.KB_PAGINA_ + b0 + '&p=tablero', mz = c.run('kqrMatriz_(U_)', { U_: url0 }), n = mz.length, m = Math.floor(360 / (n + 8)), tot = m * (n + 8), x0 = Math.round(830 - tot / 2), y0 = Math.round(372 - tot / 2);
+  const url0 = c.KB_PAGINA_ + b0 + '&p=tablero', mz = c.run('kqrMatriz_(U_)', { U_: url0 }), n = mz.length, m = Math.floor(368 / (n + 8)), tot = m * (n + 8), x0 = Math.round(830 - tot / 2), y0 = Math.round(372 - tot / 2);
   let iguales = 0; for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const v = img.px[(y0 + (y + 4) * m + (m >> 1)) * img.ancho + x0 + (x + 4) * m + (m >> 1)]; if ((v < 128) === !!mz[y][x]) iguales++; }
   let jsqr = null; for (const r of [process.env.JSQR, 'jsqr'].filter(Boolean)) { try { jsqr = require(r); break; } catch (e) {} }
   let leido = null; if (jsqr && img) { const rgba = new Uint8ClampedArray(img.ancho * img.alto * 4); for (let i = 0; i < img.px.length; i++) { rgba[4 * i] = rgba[4 * i + 1] = rgba[4 * i + 2] = img.px[i]; rgba[4 * i + 3] = 255; } const q = jsqr(rgba, img.ancho, img.alto); leido = q && q.data; }
@@ -1610,7 +1615,9 @@ const SABADO = Date.UTC(2026, 10, 28, 6, 14);   // sábado 28-nov-2026, 07:14 en
   const dE = lista[0], dS = Object.assign({}, dE, { idioma: 'es' }), pfE = c.run('kpfPerfil_(D_)', { D_: dE });
   /* Español que no debe quedar: letras del español o palabras que solo dice el español (Valencia, Guatemala, Spacio y KOReader son nombres). */
   const ESP = /[ñáéíóú¿¡]|\b(de|del|la|las|los|el|que|para|con|sin|una?|hoy|ayer|toca|nada|todavía|aquí|ahora|hasta|semana|mañana|listo|prendid[oa]s?|apagad[oa]s?|casa|música|familia|ajustes|libros|inicio|lectura|ciudades|tablero|temas?|sonando|pausa|actualizado|batería|quedan|amanece|anochece|cuarto|tarjetas|lista|elige|arma|configura)\b/i;
-  const espanol = tx => tx.filter(t => ESP.test(t) && !/Misa|abuelos/.test(t));   // MANANA (el día siguiente de la caja) es dato del calendario
+  /* El crédito del QR con arte («Paul Cézanne, c. 1893») es el nombre del artista: no se traduce (Decisión 066). */
+  const CREDITOS_QR = c.run('kqaObras_().map(function (o) { return o.artista + ", " + o.anio; })');
+  const espanol = tx => tx.filter(t => ESP.test(t) && !/Misa|abuelos/.test(t) && CREDITOS_QR.indexOf(t) < 0);   // MANANA (el día siguiente de la caja) es dato del calendario
   const dib = (v, d, extra) => c.run('kpDibujar_(V_, 1024, 758, Date.now(), Object.assign({ horizontal: true, bateria: 70, perfil: kpfPerfil_(D_) }, X_))', { V_: v, D_: d, X_: extra || {} }).textos;
   ok(pfE.idioma === 'en' && pfE.menu.map(m => m[1]).join() === 'Home,Library,My dashboard,House,Music,Reading,Family,Focus,Cities,Settings' && c.run('kpfMenuTexto_(kpfPerfil_(D_))', { D_: dE }).indexOf('spacio:My%20dashboard') >= 0,
     '17 · inglés: el menú del perfil sale en inglés (Home, Library, My dashboard, House, Music, Reading, Family, Focus, Cities, Settings)');

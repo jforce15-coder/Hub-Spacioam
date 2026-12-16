@@ -30,6 +30,10 @@ const LLAVES = [
 const EXCUSA = /\b(hack|hacky|workaround|kludge|chapuza)\b|\bpor ahora\b|\bde momento\b|\bsoluci[oó]n real\b|\bquitar (cuando|despu[eé]s|luego|m[aá]s adelante)\b|\bparche (temporal|r[aá]pido)\b/i;
 const PENDIENTE = /\bTODO\b\s*[:(]|\bTODO\s*(\*\/)?\s*$|\bFIXME\b|\bXXX\b/;   // en mayúsculas: «TODO el ancho» no cuenta
 const PARPADEO = /parpade|flicker|brinc|\bsalt(o|a|aba)\b|para que (no )?se vea|dar(le)? tiempo|esperar a que (pinte|cargue|se dibuje|exista|aparezca)|por si acaso|a veces no/i;
+/* QR con arte (Decisión 066): las librerías y servicios de QR, y las piezas de adentro de SAQR y del Kindle usadas por fuera */
+const QR_PROPIOS = ['js/sa-qr.js', 'apps-script/kindleqr.js', 'apps-script/kindleqrarte.js'];
+const QR_AJENO = /qrcode(?:js)?(?:\.min)?\.js|\bqrcodejs\b|\bqrious\b|\bkjua\b|qr-code-styling|qrcode-generator|\bnew\s+(?:window\.)?QRCode\b|\bwindow\.QRCode\b|\bQRCode\.(?:toCanvas|toDataURL|toString|CorrectLevel)\b|\bnew\s+QRious\b|api\.qrserver\.com|chart\?[^"'\s]*cht=qr|quickchart\.io\/qr|CIQRCodeGenerator/i;
+const QR_A_MANO = /\bSAQR\.(?:matriz|pintar|componer)\s*\(|\bkqaPintar_\s*\(/;
 /* Columna «Evitar» de docs/GLOSARIO.md: solo los términos que nunca son correctos en un texto de la app (la prueba exige
    que sigan en el glosario). Lo genérico («sistema», «menú») no se puede revisar sin falsos rojos: queda en prosa. */
 const GLOSARIO_EVITAR = ['popup', 'sidebar', 'screensaver', 'salvapantallas', 'fallback', 'attachment', 'snippet', 'widgets',
@@ -212,6 +216,12 @@ const REGLAS = [
     aplica: (f) => TEMA_ARCHIVOS(f),
     mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return FONDO_VARIABLE.test(x) && TINTA_LITERAL.test(x); },
     mensaje: 'El color de un texto sobre vidrio, velo, foto o degradado depende de lo que hay detrás: no lo escribas a mano. Llama SATinta.aplicar(el, { zona }) (js/sa-nav.js) y usa color: var(--sa-tinta) / var(--sa-tinta-suave) y background: var(--sa-velo); si el fondo de verdad es fijo, ponlo sólido y usa la pareja var(--sa-sobre-claro) o var(--sa-sobre-oscuro); un aviso, la clase .sa-aviso. Lo mide .github/contraste.js.' },
+  /* Todos nuestros QR llevan arte (Juan, 16-dic-2026; Decisión 066): un QR nuestro solo lo dibujan SAQR.dibujar (web) y
+     kbQr_ (Kindle), que lo dejan leído. Ni librerías ni servicios de QR, ni la matriz pintada a mano. */
+  { id: 'qr-sin-arte', regla: 'Todos nuestros QR llevan arte y salen leídos: solo SAQR.dibujar (js/sa-qr.js) y kbQr_ (Kindle) dibujan un QR nuestro (Juan, 16-dic-2026; Decisión 066)',
+    aplica: (f) => /\.(html|js|gs|mjs|swift)$/.test(f) && !/^(\.github|docs|specs|kits|pruebas|traslado|node_modules)\//.test(f) && !/vendor\//.test(f) && QR_PROPIOS.indexOf(f) < 0,
+    mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return QR_AJENO.test(x) || QR_A_MANO.test(x); },
+    mensaje: 'Un QR nuestro no se dibuja con una librería (qrcodejs, qrcode, qrious, kjua…), ni con un servicio (api.qrserver.com, chart?cht=qr), ni pintando la matriz a mano. En una página: carga js/sa-qr.js y llama SAQR.dibujar(elemento, texto, { lado: 280 }): elige una obra de dominio público distinta cada vez, lee lo que pintó y pone el crédito debajo. En el Kindle: kbQr_(L, kqrMatriz_(texto), cx, cy, lado) (apps-script/kindlebienvenida.js). Un código que NO es nuestro (un boleto, un pase de abordar, una tarjeta) no se vuelve a dibujar: se muestra su imagen exacta.' },
 ];
 
 /* ── Mensajes de commit ── */
@@ -395,6 +405,15 @@ function prueba() {
   ok(!cae('movimiento-equipos', 'js/alma-isla.js', '    "@media (prefers-reduced-motion: reduce) { .isla4 .i4-f { transition: none !important; } }",'), 'movimiento · reducir movimiento pasa');
   ok(!cae('movimiento-equipos', 'js/alma-isla.js', '  despues(siguiente, 0);   // en el siguiente turno'), 'movimiento · una espera de 0 pasa');
   ok(!cae('movimiento-equipos', 'js/alma-tablero.js', '    setTimeout(traer, 2500);'), 'movimiento · fuera de los archivos del equipo no se revisa');
+  ok(cae('qr-sin-arte', 'sala/index.html', "  var QRJS = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';"), 'qr-sin-arte · cargar qrcodejs cae (la Sala de antes)');
+  ok(cae('qr-sin-arte', 'alma/nueva.html', "      new window.QRCode(box, { text: enlace, width: 200, height: 200 });"), 'qr-sin-arte · new QRCode cae');
+  ok(cae('qr-sin-arte', 'js/x.js', "  img.src = 'https://api.qrserver.com/v1/create-qr-code/?data=' + encodeURIComponent(u);"), 'qr-sin-arte · un servicio de QR cae');
+  ok(cae('qr-sin-arte', 'alma/nueva.html', "    var M = SAQR.matriz(texto); M.m.forEach(function (fila, y) { fila.forEach(function (v, x) { if (v) ctx.fillRect(x * 4, y * 4, 4, 4); }); });"), 'qr-sin-arte · la matriz pintada a mano en una página cae');
+  ok(cae('qr-sin-arte', 'apps-script/kindlenuevo.js', '  kqaPintar_(L.lz, x0, y0, m, mz, kqaTipos_(mz.length), null, null);'), 'qr-sin-arte · en el Kindle, pintar sin leer (kqaPintar_ por fuera) cae');
+  ok(!cae('qr-sin-arte', 'sala/index.html', "    SAQR.dibujar(box, enlace('&rol=control'), { lado: 280 }).catch(function () { box.textContent = 'No pude dibujar el QR'; });"), 'qr-sin-arte · SAQR.dibujar pasa');
+  ok(!cae('qr-sin-arte', 'apps-script/kindlemitablero.js', '  kbQr_(L, v.matriz, 830, 372, 368);'), 'qr-sin-arte · kbQr_ pasa');
+  ok(!cae('qr-sin-arte', 'js/sa-qr.js', '        var img = pintar(arte, M, lado, o2), lec = saLeer_(img, M);'), 'qr-sin-arte · js/sa-qr.js (la única de la web) no se revisa');
+  ok(!cae('qr-sin-arte', 'alma/nueva.html', '  <!-- antes: qrcode.min.js de cdnjs -->'), 'qr-sin-arte · un comentario que la nombra pasa');
   const c1 = revisarCommit('Alma · algo con `voz.js`\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://x');
   ok(c1.malos.length === 1 && /graves/.test(c1.malos[0]), 'commit · backticks caen');
   const c2 = revisarCommit('Usa claude-sonnet-4-5 para leer\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://x');

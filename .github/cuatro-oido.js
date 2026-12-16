@@ -5,6 +5,8 @@
    4. El atajo despierta solo al de Los 4 que espera a Juan (pantalla privada o Safari); solo el principal.
    5. Estático: voz.js lo llama antes del bucle; el guion dice que Los 4 no son Claudio; «estoy bien» no cuelga con un
       encargo en espera; los_4 tiene la acción listo.
+   6. Guardia 16-dic-2026 (specs/2026-12-16-alma-promete-y-los4-no): un pedido de trabajo para Los 4 se lanza en el servidor
+      antes del modelo (voz y chat), con el id del pedido; si no se puede, el error en el momento; nunca dos veces lo mismo.
    node .github/cuatro-oido.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -16,7 +18,7 @@ ok(!!espSaf, 'sesEsperaSafari_ se lee de sesiones.js');
 const PRINCIPAL = { email: 'p@ejemplo.test', principal: true }, OTRO = { email: 'o@ejemplo.test', principal: false };
 
 function caja(roles, agentes) {
-  const x = { ops: [], guardados: [], recibos: [] };
+  const x = { ops: [], guardados: [], recibos: [], lanzados: [] };
   const ctx = {
     console, JSON, String, Number, Object, Array, RegExp, Date, Math,
     esAdminPrincipal_: a => !!(a && a.principal),
@@ -28,7 +30,10 @@ function caja(roles, agentes) {
     cuatroLEstadoTexto_: () => 'Encendidos',
     opGuardar_: (a, de, c, t) => x.guardados.push(t),
     reciboRapido_: (a, p, c, paso) => x.recibos.push(paso),
-    VOZ_MS_: {}
+    VOZ_MS_: {}, CUATRO_PROP_: 'CUATRO', CUATRO_OBJ_MAX_: 280, pedidos: [], guardia: true, lanzarMal: '',
+    cuatroCon_: (k, fn) => ({ estado: { pedidos: ctx.pedidos } }),
+    cuatroLanzarPedido_: (adm, obj, origen) => { if (ctx.lanzarMal) return { ok: false, error: ctx.lanzarMal }; x.lanzados.push({ obj, origen }); ctx.pedidos.push({ id: 'c4p' + x.lanzados.length, objetivo: obj, estado: 'en_curso', creado: Date.now() }); return { ok: true, pedido: 'c4p' + x.lanzados.length, encendio: 'Encendidos.' }; },
+    envioGuardiaAplica_: () => ctx.guardia
   };
   vm.createContext(ctx); vm.runInContext(espSaf + '\n' + SRC, ctx);
   ctx.x = x; return ctx;
@@ -70,7 +75,41 @@ ok(k.cuatroVozAtajo_(OTRO, LISTO) === null && k.x.ops.length === 0, 'un administ
 k = caja({ buscador: { pausa: {} } });
 r = k.cuatroVozAtajo_(PRINCIPAL, N('corrige el pedido anterior: va para Los 40, no para Los 4 Fantásticos'));
 ok(r && /^NO HAY NADA QUE CORREGIR/.test(r.resultado) && k.x.ops.length === 0, 'la corrección que sobra: no se llama sesOp_ ni se abre otro encargo');
-ok(caja().cuatroVozAtajo_(PRINCIPAL, 'pon a los 4 a buscar hoteles') === null, 'un pedido normal para Los 4 sigue por el bucle (null)');
+/* 6. Lo que Alma promete de Los 4 existe (guardia 16-dic-2026). Frases inventadas con la forma de la llamada real. */
+const P = c.cuatroPideTrabajo_;
+ok(N('Poner a los 40 agentes a gestionar unos trámites') === 'Poner a Los 4 a gestionar unos trámites', '«a los 40 agentes» → «a Los 4»');
+[['Poner a los 40 agentes a gestionar unos documentos de otro país', '«poner a los 40 agentes a gestionar…» (lo que escribió el oído)'],
+ ['Averiguar unos requisitos y poner a los 40 agentes a trabajar en gestionar los documentos', 'un pedido mixto que nombra a los 40 agentes'],
+ ['pon a los 4 a buscar hoteles', '«pon a los 4 a buscar…»'],
+ ['pídele a los cuatro fantásticos que busquen vuelos baratos', '«pídele a los cuatro fantásticos que busquen…»'],
+ ['que Los 4 Fantásticos revisen los precios de la competencia', '«que Los 4 Fantásticos revisen…»']]
+  .forEach(([t, m]) => ok(P(t) === true, 'pide trabajo: ' + m));
+[['¿cómo van los 4?', 'estado'], ['apaga a los cuatro', 'apagar'], ['dile a los 4 que sigan', 'el Listo, sigue'], ['enciende a los 4 fantásticos', 'encender'],
+ ['revisa los 4 apartamentos de Mónaco', 'cuatro apartamentos'], ['para los 40 apartamentos revisa la limpieza', 'cuarenta apartamentos'], ['¿qué son los 4 fantásticos?', 'una pregunta']]
+  .forEach(([t, m]) => ok(P(t) === false, 'no es un pedido de trabajo: ' + m));
+const largo = 'Primero averigua con calma todo lo que haga falta sobre unos requisitos de un país, los plazos, los costos, las oficinas, los horarios, lo que piden en cada ventanilla y lo que hay que llevar impreso o en digital, y después pon a los 40 agentes a gestionar los documentos que salgan de eso y me dices';
+ok(c.cuatroObjetivoDe_(largo).length <= 280 && /Los 4 a gestionar/.test(c.cuatroObjetivoDe_(largo)), 'un pedido largo se recorta a 280 sin perder a Los 4');
+
+k = caja();
+r = k.cuatroVozAtajo_(PRINCIPAL, 'Poner a los 40 agentes a gestionar unos documentos de otro país');
+ok(k.x.lanzados.length === 1 && k.x.lanzados[0].origen === 'llamada' && /Los 4 a gestionar/.test(k.x.lanzados[0].obj), 'voz: el pedido se lanza en el servidor (origen llamada), ya con «Los 4»');
+ok(r && r.ok && /^HECHO \(pedido c4p1\)/.test(r.resultado) && /resultado sale en tu pantalla/.test(r.resultado), 'voz: devuelve HECHO con el id del pedido y que el resultado sale en pantalla');
+ok(k.VOZ_MS_.via === 'los 4: pedido directo', 'voz_traza: via «los 4: pedido directo»');
+r = k.cuatroVozAtajo_(PRINCIPAL, 'Pedido de una llamada que no había salido: poner a los 40 agentes a gestionar unos documentos de otro país');
+ok(k.x.lanzados.length === 1 && r.ok && /ya tienen ese pedido/.test(r.resultado), 'el mismo pedido otra vez (la guardia al colgar) no se lanza dos veces');
+k = caja(); k.lanzarMal = 'Llegaron al tope del día.';
+r = k.cuatroVozAtajo_(PRINCIPAL, 'pon a los 4 a buscar hoteles en la costa');
+ok(r && r.ok === false && /^NO SE HIZO NADA/.test(r.error) && /tope del día/.test(r.error), 'voz: si no se puede crear, el error en el momento (nunca «lo hago»)');
+k = caja();
+ok(k.cuatroVozAtajo_(OTRO, 'pon a los 4 a buscar hoteles en la costa') === null && !k.x.lanzados.length, 'otro administrador: no lanza nada');
+
+k = caja();
+r = k.cuatroChatAtajo_(PRINCIPAL, 'pídele a los cuatro fantásticos que busquen vuelos baratos a Madrid');
+ok(k.x.lanzados.length === 1 && k.x.lanzados[0].origen === 'chat' && r && r.hechas[0].tipo === 'cuatro' && /^Encendí a Los 4/.test(r.respuesta), 'chat: lanza, deja la acción «cuatro» y lo dice');
+ok(r.noPudo.length === 0, 'chat: nada se escala a Desarrollo');
+k = caja(); k.guardia = false;
+ok(k.cuatroChatAtajo_(PRINCIPAL, 'pídele a los cuatro fantásticos que busquen vuelos baratos a Madrid') === null && !k.x.lanzados.length, 'fuera del canal de Juan (un texto que Alma leyó): no lanza nada');
+ok(caja().cuatroChatAtajo_(PRINCIPAL, '¿cómo van los 4?') === null, 'chat: el estado sigue por el bucle');
 
 /* Estático */
 const VOZ = leer('voz.js'), AG = leer('agente.js'), CL = leer('cuatrolanzar.js');
@@ -86,6 +125,12 @@ const espera = (VOZ.match(/var VOZ_ESPERA_REGLA_ = '[^\n]*/) || [''])[0];
 ok(espera.indexOf('¿Cuelgo o esperas el resultado?') >= 0, 'VOZ_ESPERA_REGLA_: «estoy bien» no cuelga, pregunta');
 ok(/T\('los_4'[\s\S]{0,600}enum: \[[^\]]*'listo'/.test(AG), 'agente.js: los_4 tiene la acción listo');
 ok(CL.indexOf("acc === 'listo'") >= 0, 'cuatrolanzar.js: cuatroHerramienta_ atiende listo');
+const opA = (AG.match(/function opAgente_\([\s\S]*?\n}\n/) || [''])[0];
+const iC4 = opA.indexOf('cuatroChatAtajo_('), iBucle = opA.indexOf('opAgenteBucle_('), iRec = opA.indexOf('recetaIntentar_(');
+ok(iC4 > 0 && iC4 < iRec && iC4 < iBucle, 'opAgente_ lanza el pedido de Los 4 antes de las recetas y del modelo');
+
+ok(/aviso: av \}/.test(CL) && /cuatro_necesita/.test(CL) && /o\.aviso \|\| \{\}/.test(leer('pendientes.js')), 'el resultado de Los 4 llega a la app con su tipo, título y líneas (pendCrear_ o.aviso)');
+ok(/cuatro_listo: 'termino', cuatro_necesita: 'accion'/.test(leer('almaabre.js')), 'Alma abre reconoce el resultado de Los 4');
 
 if (fallo) process.exit(1);
 console.log('OK · Los 4 por voz');

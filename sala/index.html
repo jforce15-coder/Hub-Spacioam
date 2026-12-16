@@ -243,9 +243,11 @@ body[data-isla="fila-superior"] #control, body[data-isla="sobre-la-real"] #contr
 .nota.alma { background: #1F1E1C; border-radius: 10px; padding: 8px 10px; }
 .nota.pregunta { font-weight: 600; }
 #interino { color: var(--gris); font-style: italic; }
-#qr { display: inline-block; padding: 10px; background: var(--tinta); border-radius: 12px; margin-top: 10px; }
+/* El QR con arte (SAQR, js/sa-qr.js): una obra de dominio público distinta cada vez y su crédito debajo */
+#qr { display: block; margin-top: 12px; text-align: center; }
 #qr:empty { display: none; }
-#qr img, #qr canvas { display: block; }
+#qr canvas { display: block; margin: 0 auto; border-radius: 14px; }
+#qr .saqr-credito { display: block; margin: 8px auto 0; max-width: 280px; font: 500 11px/1.35 var(--body); color: var(--gris); }
 .gente { list-style: none; margin: 6px 0 0; padding: 0; }
 .gente li { display: flex; align-items: center; gap: 10px; padding: 10px 2px; border-bottom: 1px solid var(--borde); }
 .gente .punto { width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: 0 0 8px var(--c); flex: none; }
@@ -398,6 +400,7 @@ body[data-isla="fila-superior"] #control, body[data-isla="sobre-la-real"] #contr
 <div id="audios" hidden></div>
 
 <script src="../js/alma-isla-reglas.js?v=2026-12-16-weebo"></script>
+<script src="../js/sa-qr.js?v=2026-12-16-arte"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 (function () {
@@ -405,7 +408,6 @@ body[data-isla="fila-superior"] #control, body[data-isla="sobre-la-real"] #contr
   var HUB = 'https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec';
   var HUB_TOKEN = 'SpacioAM2026!';   // la llave pública del cliente web (la misma de js/alma-client.js); lo que vale es la sesión
   var PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
-  var QRJS = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
   /* Las piezas únicas de la roca (se cargan al entrar; la Sala no monta el menú ni el botón roca: Decisión 060) */
   var PIEZAS = ['../js/sa-nav.js?v=2026-12-16-bajo-obturador', '../js/alma-fisica.js?v=2026-12-12-menus-blandos', '../js/alma-isla.js?v=2026-12-16-weebo'];
   var MAX = 4;                        // personas con cámara en la malla (el control no cuenta)
@@ -1530,10 +1532,11 @@ body[data-isla="fila-superior"] #control, body[data-isla="sobre-la-real"] #contr
   $('btnInvitar2').addEventListener('click', function () { compartirEnlace(enlace(), this, 'Compartir enlace'); });
   $('btnCtlCopiar').addEventListener('click', function () { compartirEnlace(enlace('&rol=control'), this, 'Copiar enlace de control'); });
   $('btnQr').addEventListener('click', function () {
-    var box = $('qr'); if (box.children.length) { box.innerHTML = ''; return; }
-    (window.QRCode ? Promise.resolve() : cargarScript(QRJS)).then(function () {
-      box.innerHTML = ''; new window.QRCode(box, { text: enlace('&rol=control'), width: 200, height: 200, colorDark: '#0E0E0D', colorLight: '#EDE8E1' });
-    }).catch(function () { box.textContent = 'No pude dibujar el QR; usa «Copiar enlace de control».'; });
+    /* Todos nuestros QR llevan arte y solo salen si se leyeron: lo dibuja SAQR (una obra distinta cada vez, con su crédito).
+       Decisión 066 (docs/decisiones/066-qr-con-arte.md) */
+    var box = $('qr'); if (box.children.length || box.textContent) { box.textContent = ''; return; }
+    var lado = Math.max(200, Math.min(280, (box.parentNode.clientWidth || 280) - 8));
+    window.SAQR.dibujar(box, enlace('&rol=control'), { lado: lado }).catch(function () { box.textContent = 'No pude dibujar el QR; usa «Copiar enlace de control».'; });
   });
 
   /* ── «Personas · N»: quién está y quién todavía no entra ── */

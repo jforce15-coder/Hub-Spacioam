@@ -1,0 +1,6 @@
+# Recibir: alma-promete-y-los4-no
+**Pedido tal cual:** «Ayer le pedí a Alma que hiciera unas cosas con los 4 fantásticos para que iniciara un proceso. Me dijo que lo iba a hacer y nunca lo ejecutó, nunca los vi trabajar, nunca hicieron nada. […] en pantalla como un pop-up debería este tipo de trabajos solicitados, el resultado deberíamos de verlo en pantalla.» (Juan, 16-dic-2026, a la sesión de Claude)
+**En una frase, con palabras del glosario:** lo que Alma le promete a Juan de Los 4 Fantásticos tiene que existir como pedido de Los 4 en el momento, y el resultado de ese pedido tiene que abrirse en pantalla y quedar en el Centro de mando.
+**Para quién es y qué le pasa hoy:** el administrador principal. Pidió por llamada un pedido de navegación para Los 4; Alma dijo «me encargo de que los cuatro agentes se pongan a trabajar» y Los 4 nunca recibieron nada.
+**Qué se sabe ya (hechos con su fuente):** robot cuatro_estado: el último pedido de Los 4 es del 12-dic, ninguno del 15-dic. La transcripción de la llamada del 15-dic (robot voz_transcript) y los temas del día (robot temas_ver) dicen qué pasó; el detalle con textos queda privado, fuera del repo.
+**Qué no se sabe todavía:** nada que cambie el arreglo. Cómo se ve el resultado en pantalla lo decide Juan en el banco.

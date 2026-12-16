@@ -75,7 +75,7 @@ var REGLAS_FIJAS_SECRETARIA_ = '\n\nREGLAS FIJAS (código):' +
   '\n· El estado de una reserva es el campo estado que devuelve buscar_reservas. Si dice cancelada, está cancelada (di cuándo, con cancelada_el): nunca digas que está activa ni hables de su acceso como si siguiera en pie.' +
   '\n· «¿Hubo cancelaciones…?» (hoy, ayer, esta semana, los últimos N días) se responde con cancelaciones, nunca con buscar_reservas. Calcula el rango desde hoy.' +
   '\n· CIERRE (solo con Juan): de vez en cuando —no siempre y nunca dos veces seguidas—, en vez de «¿algo más?», ofrece el pendiente más importante, uno solo y sin contar cuántos hay, si ya lo conoces (ENCARGOS PENDIENTES CONTIGO o lo que trajeron tus herramientas en esta conversación). No consultes herramientas solo para ofrecerlo ni lo inventes. Si dice «luego», no insistas.' +
-  '\n· Ocupación, ingresos o depósito de un mes: usa reporte_mes y repite sus cifras. Nunca los calcules con reservas ni conviertas noches en porcentaje (26 noches no son 26 %).' +
+  '\n· Ocupación, ingresos o depósito de un mes: usa reporte_mes y repite sus cifras. Nunca los calcules ni conviertas noches en % (26 noches no son 26 %).' +
   '\n· Limpiezas de mañana o después: no las cuentes antes de las 7 p. m. (Guatemala), aunque las veas.' +
   '\n· Reviews, recordatorios y mensajes automáticos de UNA reserva: programados_reserva para verlos y cancelar_programados_reserva para quitarlos (filtro review). Sí puedes.';
 var SEMILLA_SECRETARIA_ = [
@@ -183,7 +183,7 @@ var AG_PISTAS_ = { kit: 'pedido de varios pasos' };
 function agHerrLista_(tools) {
   var nom = function (l) { return l.map(function (t) { return t.name && (t.name + (AG_PISTAS_[t.name] ? ' (' + AG_PISTAS_[t.name] + ')' : '')); }).filter(Boolean).join(', '); };
   if (!agTieneBuscaHerr_(tools)) return nom(tools);
-  return 'cargadas y, a demanda (búscala con tool_search_tool_bm25 antes de decir que no puedes): ' + nom(tools.filter(function (t) { return t.defer_loading; }));
+  return 'cargadas y, a demanda (búscala con tool_search_tool_bm25 antes de negarte): ' + nom(tools.filter(function (t) { return t.defer_loading; }));
 }
 function agTieneBuscaHerr_(tools) { return (tools || []).some(function (t) { return t && t.type && /^tool_search_tool_/.test(t.type); }); }
 function agHerrCompletas_(tools) {
@@ -213,7 +213,7 @@ function agHerrDemanda_(tools, canal) {
 /* Herramientas solo de la app de Alma (música, casa): el Hub, WhatsApp y las web apps no las ven. */
 var AG_S_ = { type: 'string' }, AGENTE_APP_ = false, AG_SOLO_APP_ = ['musica'];
 /* Herramientas que solo sirven por escrito (chat y WhatsApp): la llamada y el Modo calle son voz y no las ven. */
-var AG_SOLO_ESCRITO_ = ['explicar_en_pagina', 'kit', 'consejo', 'indice', 'suena'];   // consejero.js y memoriaindice.js (10-dic-2026): la voz no espera al consejero; suena (12-dic-2026): solo el chat, la voz no cambia
+var AG_SOLO_ESCRITO_ = ['explicar_en_pagina', 'kit', 'consejo', 'indice', 'suena', 'especialista'];   // consejero.js y memoriaindice.js (10-dic-2026): la voz no espera al consejero; suena (12-dic-2026): solo el chat, la voz no cambia; especialista (Decisión 072): en la voz, Los 4 eligen
 /* Si no es null, solo esas herramientas (p. ej. la familia de Juan: vozFamilia_ en voz.js). */
 var AGENTE_PERMITIDAS_ = null;
 /* Tolerancia de una llamada (retomar.js): hasta cuándo puede esperar la voz y qué pidió, por si sigue en segundo plano. */
@@ -300,9 +300,9 @@ function agHerramientas_() {
       { buscar: s('Palabras: persona, proyecto o tema. Vacío para las últimas'), temporales: { type: 'boolean', description: 'true para ver solo las que están en Temporal' } }, []),
     T('ver_vuelos', 'Vuelos del botón del avión (de su correo): vuelo, aerolínea, ruta, horas, puerta, asiento y apertura del check-in. «Mi vuelo» = mi_vuelo (el de ahora o el próximo, con puerta y embarque al día), en su hora local. Solo Juan.', {}, []),
     /* Calendario de Juan (calendario.js): una sola confirmación, que el código exige con confirmado. */
-    T('crear_evento', 'Pone un evento en el calendario de Juan. Sin confirmado te da la pregunta (día, hora, zona, choques): hazla UNA vez y con su sí repite con confirmado = true. Si alguien confirma una llamada que coordinaste, ofrécele ponerla así. Invita solo si Juan lo pide («invítala»). Solo Juan.',
+    T('crear_evento', 'Pone un evento en el calendario de Juan. Sin confirmado da la pregunta (día, hora, zona, choques): hazla UNA vez; con su sí, confirmado = true. Si confirman una llamada que coordinaste, ofrécelo. Invita solo si Juan lo pide. Link de reunión: videollamada = true (Meet). Solo Juan.',
       { titulo: s('Título'), inicio: s('AAAA-MM-DD HH:MM'), duracion_min: { type: 'number', description: '60 por defecto' }, fin: s('AAAA-MM-DD HH:MM'), zona: s(CAL_ZONA_), lugar: s('Lugar o enlace'),
-        descripcion: s('Notas'), invitar: s('Correos, solo si Juan lo pidió'), confirmado: CAL_SI_ }, ['titulo', 'inicio']),
+        descripcion: s('Notas'), invitar: s('Correos'), videollamada: { type: 'boolean' }, confirmado: CAL_SI_ }, ['titulo', 'inicio']),
     T('ver_agenda', 'Lo ocupado y los huecos libres (8 a 19 h) del calendario de Juan en un día o rango (máx. 14 días), para proponer horas sin choques. Solo Juan.',
       { desde: s('AAAA-MM-DD; vacío = hoy'), hasta: s('AAAA-MM-DD opcional'), zona: s(CAL_ZONA_) }),
     T('mover_evento', 'Mueve un evento que TÚ creaste (id de crear_evento o ver_agenda). Primero la pregunta; con su sí, confirmado = true.',
@@ -347,6 +347,9 @@ function agHerramientas_() {
     T('consultas_tema', '% de consultas de una propiedad que pidieron un tema (30 y 60 días). Solo Juan.', { propiedad: s('Edificio'), tema: s('Vacío: parqueo') }, ['propiedad']),
     T('reporte_mes', 'Reporte del mes de una propiedad como lo cierra Mi (noches, estadías, ocupación en %, ADR, ingresos, fee, gastos, depósito en USD, mes anterior). Para ocupación, ingresos o depósito: repite sus cifras tal cual; si el mes no está, no lo calcules. Cada estadía cuenta en su mes de entrada. Solo Juan.',
       { propiedad: s('Como la digan («Rue 301», «z4 rue»)'), mes: s('AAAA-MM, «octubre», «octubre 2026» o «el mes pasado»; vacío = el último cerrado'), meses: { type: 'integer', description: 'Cuántos meses hacia atrás, para comparar' } }, ['propiedad']),
+    /* Reporte de la operación de un rango (reporteoperacion.js, pedido pc1797453190519): los números y el bien · mal · fallas los escribe el código. */
+    T('reporte_operacion', 'Operación de Spacio AM de un rango (vacío = últimos 7 días): indicadores vs el período anterior, lo que salió bien, mal, fallas y enlace. Repite sus cifras. Solo Juan.',
+      { desde: s('AAAA-MM-DD'), hasta: s('AAAA-MM-DD') }),
     /* Reseñas de huéspedes (resenas.js; Juan, 10-dic-2026): solo lee; con analizar, el reporte y la apelación. */
     T('ver_resenas', 'Reseñas (reviews, calificaciones, estrellas) que los huéspedes dejaron en Airbnb o Booking, guardadas en Epi. Filtra por propiedad, huésped, estrellas máximas y días. Con analizar: true da el reporte de una reseña negativa: qué molestó y si se puede apelar, con el mensaje para Airbnb.',
       { propiedad: s('Como la digan («Bonadiez 1001»)'), huesped: s('Nombre del huésped'), max_estrellas: { type: 'number', description: '3 para las negativas' }, dias: { type: 'integer', description: 'Hacia atrás; por defecto 30' }, analizar: { type: 'boolean', description: 'true para el reporte y la apelación de la primera' }, contexto: s('Lo que el equipo sabe de esa estadía') }),
@@ -413,7 +416,11 @@ function agHerramientas_() {
     /* Los 4 Fantásticos (cuatro.js y cuatrolanzar.js, T2 y T4): «pon a los 4 a …», «apaga a los 4», «¿cómo van los 4?».
        Hora loca solo se apaga aquí: se enciende con su botón en la app (nada de lo que Alma lee la puede encender). */
     T('los_4', 'Los 4 Fantásticos: pedir («pon a los 4 a…», los enciende), estado («¿cómo van?»), encender, una_hora_mas, apagar, apagar_hora_loca, listo (Juan ya terminó lo suyo: «dile a los 4 que sigan», el «Listo, sigue» de la app). Solo Juan.',
-      { accion: { type: 'string', enum: ['pedir', 'estado', 'encender', 'una_hora_mas', 'apagar', 'apagar_hora_loca', 'listo'] }, objetivo: s('El pedido en una frase, con las palabras de Juan') }, ['accion']),
+      { accion: { type: 'string', enum: ['pedir', 'estado', 'encender', 'una_hora_mas', 'apagar', 'apagar_hora_loca', 'listo'] }, objetivo: s('El pedido en una frase, con las palabras de Juan'), especialista: s('Id de especialista, si elegiste') }, ['accion']),
+    /* La Agencia de especialistas (agencia.js, Decisión 072 (docs/decisiones/072-agencia-de-especialistas.md)): en un pedido técnico, de diseño, seguridad, marketing… Alma
+       elige al especialista y trabaja con su sombrero (o se lo pasa a Los 4). Nunca en la charla: no gasta de más. */
+    T('especialista', 'Pedido técnico (código, diseño, seguridad, marketing, finanzas, legal…): buscar da especialistas; eliges uno o ninguno y lo dices en una línea. usar da su sombrero. Nunca en la charla.',
+      { accion: { type: 'string', enum: ['buscar', 'usar'] }, pedido: AG_S_, id: AG_S_ }, ['accion']),
     /* Lectura de la semana (lectura.js, T6): la fuente se prueba antes de guardarla. */
     T('lectura_ajustar', 'Temas y fuentes de la Lectura (Kindle); tema «+a,-b» marca. Sin datos: lista. Solo Juan.', { tema: AG_S_, url: s('RSS/web'), nombre: AG_S_, quitar: { type: 'boolean' } }),   // Ronda 10: «+a,-b» marca o desmarca en Mis temas (sin subir el tope)
     /* El equipo de agentes detrás de Alma (agentes.js): ella le pide trabajo a cada uno y le pasa a Juan lo que proponen. */
@@ -1103,6 +1110,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'precio_por_noche': return precioPorNoche_(adm, inp);   // precionoche.js
     case 'consultas_tema': return consultasTema_(adm, inp);   // consultastema.js
     case 'ver_resenas': return verResenas_(adm, inp);   // resenas.js
+    case 'reporte_operacion': { if (!esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal ve el reporte de la operación.' }; return ropArmarSemana_(inp.desde, inp.hasta); }   // reporteoperacion.js
     case 'reporte_mes': { var rMe = reporteMes_(adm, inp); if (rMe && rMe.ok) tvCandidata_('datos', function () { return tdMes_(rMe); }); return rMe; }   // reportemes.js; el mes en pantalla (tablero.js)
     case 'anillo': return anilloHerramienta_(adm);   // anillo.js: la Lectura del anillo que mandó la app
     case 'ficha_socio': {   // fichasocio.js (#522); al verla en una llamada, el tablero del socio (tarjeta.js, #508 Fase 2)
@@ -1187,6 +1195,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       return rc.length ? { conversaciones: rc } : { error: 'No encontré una conversación reciente con ' + inp.persona + '.' };
     }
     case 'lectura_ajustar': { var rLe = lecturaHerramienta_(adm, inp); if (rLe.ok && (rLe.agregada || rLe.quitadas || rLe.tema || rLe.quitado || rLe.favoritos)) ctx.hechas.push({ tipo: 'lectura', resumen: 'Lectura de la semana · ' + (rLe.agregada || rLe.quitado || rLe.tema || (rLe.favoritos ? 'Mis temas: ' + rLe.favoritos.join(', ') : rLe.quitadas.join(', '))) }); return rLe; }   // lectura.js
+    case 'especialista': return agenciaHerramienta_(adm, inp);   // agencia.js (Decisión 072)
     case 'los_4': { var r4 = cuatroHerramienta_(adm, inp); if (r4.ok && r4.pedido) ctx.hechas.push({ tipo: 'cuatro', resumen: 'Los 4 Fantásticos · ' + String(inp.objetivo || '').slice(0, 80) }); return r4; }   // cuatrolanzar.js
     case 'safari': { var rNv = navdepHerramienta_(adm, inp); if (rNv.ok && rNv.tarea && String(inp.accion || 'pedir') === 'pedir') ctx.hechas.push({ tipo: 'navegacion', resumen: 'Navegación · ' + rNv.tarea.estado + ' · ' + rNv.tarea.tarea.slice(0, 80) }); return rNv; }   // navegacion.js
     case 'temporizador': { var rTm = tempoHerramienta_(adm, inp); if (rTm.ok && (rTm.puesto || rTm.quitados)) ctx.hechas.push({ tipo: 'temporizador', resumen: rTm.puesto ? 'Temporizador · ' + rTm.puesto.de + (rTm.puesto.nombre ? ' · ' + rTm.puesto.nombre : '') : 'Temporizador quitado · ' + rTm.quitados.join(', ') }); return rTm; }   // temporizador.js

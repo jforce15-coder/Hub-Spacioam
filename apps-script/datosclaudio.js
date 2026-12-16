@@ -12,6 +12,7 @@
      pagosepi.js); si todavía no está en un comprobante, del total del formulario, marcado como «sin comprobante».
      «Depositado» = el comprobante tiene su soporte de transferencia (igual que pagos_epi).
    · resenas (10-dic-2026, #1524): la herramienta ver_resenas de Alma (resenas.js): reseñas de Epi y, con analizar, la apelación.
+   · operacion (16-dic-2026): el reporte de la operación de un rango, reporteoperacion.js (ropArmarSemana_).
    Nunca escribe en Epi ni en la hoja. Los datos quedan en la sesión privada de Claudio y se le entregan a Juan en un
    archivo privado (biblioEntregar_); nada va al repo, que es público. */
 var LD_MAX_FECHAS_ = 10;     // días que se piden de una vez
@@ -19,11 +20,12 @@ var LD_MAX_DIAS_ = 400;      // hasta cuántos días atrás se busca en Epi
 
 function claudioDatos_(d) {
   d = d || {};
-  if (!d.reporte_mes && !d.limpiezas && !d.resenas) return { ok: false, error: 'Pide reporte_mes:{propiedad, mes, meses}, limpiezas:{fechas:[…]} o resenas:{propiedad, huesped, max_estrellas, dias, analizar}.' };
+  if (!d.reporte_mes && !d.limpiezas && !d.resenas && !d.operacion) return { ok: false, error: 'Pide reporte_mes:{propiedad, mes, meses}, limpiezas:{fechas:[…]}, resenas:{propiedad, huesped, max_estrellas, dias, analizar} u operacion:{desde, hasta}.' };
   var adm = adminsOp_().filter(function (a) { return a.principal; })[0] || null, out = { ok: true };
   if (d.reporte_mes) out.reporte_mes = reporteMes_(adm, d.reporte_mes);
   if (d.limpiezas) out.limpiezas = limpiezasDias_(d.limpiezas);
   if (d.resenas) out.resenas = verResenas_(adm, d.resenas);
+  if (d.operacion) out.operacion = ropArmarSemana_(d.operacion.desde, d.operacion.hasta);
   return out;
 }
 

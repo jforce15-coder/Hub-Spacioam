@@ -55,6 +55,6 @@ const h = compactarArchivos(lista), sub = bytes_(h.archivos), repo = bytes_(list
 ok(!h.detalle.tal_cual.length, '3 · todos los archivos se compactan' + (h.detalle.tal_cual.length ? ': no ' + h.detalle.tal_cual.join(', ') : ''));
 ok(sub <= TOPE_, '3 · el Hub sube ' + (sub / 1e6).toFixed(2) + ' MB (repo ' + (repo / 1e6).toFixed(2) + ' MB, tope ' + TOPE_ / 1e6 + ' MB)' +
   (sub > TOPE_ ? '. Pasó el tope: cada ejecución carga el proyecto entero y Google corta con DEADLINE_EXCEEDED. Saca datos grandes ' +
-    '(p. ej. kindleletras.js) a Drive o a un Apps Script aparte como voz-chico, o borra código que ya nadie llama; no subas el tope.' : ''));
+    '(como kindle/letras.json o agencia/: servidos de hub.spacioam.com) a Drive o a un Apps Script aparte como voz-chico, o borra código que ya nadie llama; no subas el tope.' : ''));
 
 process.exit(fallo);

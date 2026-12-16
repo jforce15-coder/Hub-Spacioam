@@ -20,6 +20,7 @@ var LLAVES_PERMITIDAS_ = [
   { nombre: 'NAVEGACION_LLAVE', para: 'Departamento de Navegación: la clave «alma» de su centro (la muestra verClaves() en ese proyecto)' },   // 7-dic-2026 (navegacion.js)
   { nombre: 'SESIONES_SAFARI_LLAVE', para: 'Los 4 en Safari: una llave larga que tú inventas (mínimo 16 letras); pégala también una vez en el userscript del Safari (pestaña «Los 4»)' },   // 12-dic-2026 (sesiones.js R3)
   { nombre: 'CLOUDFLARE_KV_TOKEN', para: 'Publicar páginas: un token de API de Cloudflare con permiso «Workers KV Storage: Edit»; con él, lo que se une en GitHub sale solo en hub.spacioam.com' },   // 6-dic-2026 (publicarkv.js)
+  { nombre: 'MERCURY_TOKEN', para: 'Tarjeta de Alma: token de la API de Mercury de solo lectura (Custom token) con acceso a la Vault API para revelar la tarjeta de agente (GET vault-api.mercury.com/api/v1/cards/{id}/reveal; solo tarjetas de agente). Sin él, la tarjeta queda en modo seco' },   // 16-dic-2026 (tarjetaalma.js; Decisión 071 (docs/decisiones/071-tarjeta-de-alma.md))
   { nombre: 'STRIPE_SECRET', para: 'Pagar a Spacio AM con tarjeta: la llave secreta de Stripe (empieza con sk_live_ o rk_live_); sin ella la página ofrece solo transferencia' },   // 14-dic-2026 (pagar.js)
   { nombre: 'KINDLE_EMAIL', para: 'Lectura de la semana por correo a Amazon (solo con LECTURA_CORREO = si; de fábrica no va): el correo de Send-to-Kindle de tu Kindle (termina en @kindle.com)' }   // T6 (lectura.js)
 ];

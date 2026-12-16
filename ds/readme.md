@@ -134,6 +134,48 @@ Escala con `clamp()`: display `clamp(56,9vw,144)` → h1 → h2 → h3 → h4 18
 Tracking: display `−0.01em`, cuerpo `0.14em`, eyebrow `0.32em` en mayúsculas. Line-height 1.02 / 1.12 / 1.7.
 Los números en `.t-num` (tabular). Única excepción documentada: el número hero display puede ir en serif por impacto.
 
+### Tema insignia (pantallas de la app de Alma y del Hub)
+Juan, 15-dic-2026: «Tenemos que empezar a usar lo que ya tenemos como base visual para tener nuestro tema insignia».
+No es otro estilo: son los colores, letras y vidrios de arriba, usados siempre de la misma forma. Las piezas viven en
+`js/sa-nav.js` (bloque `SATinta`, que inyecta su CSS en toda página que carga sa-nav) y las revisa `.github/contraste.js`.
+
+**Escala de letra** (5 pasos, cada uno con su rol; nada fuera de la escala en una pantalla de la app):
+
+| Paso | Token | Tamaño | Letra | Para qué |
+|---|---|---|---|---|
+| Título | `--sa-t-titulo` | `clamp(22px, 6.2vw, 34px)` | Valky, 1.12 | el título grande de una pantalla (`.sa-titulo-pantalla`): en 390 px cabe en 2 líneas |
+| Subtítulo | `--sa-t-subtitulo` | 18px | Montserrat 600 | el nombre de un bloque o tarjeta |
+| Cuerpo | `--sa-t-cuerpo` | 15px | Montserrat | lo que se lee |
+| Nota | `--sa-t-nota` | 13px | Montserrat | ayudas y detalles, en la tinta suave |
+| Etiqueta | `--sa-t-etiqueta` | 11px | Montserrat 600, mayúsculas, 0.14em | lo que pone contexto arriba («PRUEBA EN LA APP») |
+
+**Tintas** (el texto se elige por lo que tiene detrás, nunca a ojo):
+
+| Fondo | Tinta | Suave | Contraste |
+|---|---|---|---|
+| Claro (alabastro, beige, blanco, el vidrio de día) | `--sa-sobre-claro` #3E3F3F | `--sa-sobre-claro-suave` #5E5857 | ≥ 4.5:1 las dos |
+| Oscuro (la noche, el modo oscuro, un vidrio oscuro) | `--sa-sobre-oscuro` #FFFDFB | `--sa-sobre-oscuro-suave` #DDD6D0 | ≥ 4.5:1 las dos |
+| Que cambia (foto, cielo, halo, vidrio con la fase del día) | `SATinta.aplicar(el, { zona })` | — | decide con la luz real de detrás |
+
+`--fg-muted` (#6F6867) sigue siendo el gris secundario sobre fondos claros fijos; los grises más claros (#8A8A8A, #999…)
+no sirven para texto (la regla `gris-ilegible` de `.github/correcciones.js` los marca).
+
+**Superficies**: alabastro `--bg`, beige `--bg-alt`, blanco `--surface`, el vidrio líquido `--vid-*` (cambia con la Fase
+del día, `SAVidrio`) y el **velo**: la capa de alabastro (o de noche) que `SATinta.aplicar` pone debajo del texto con la
+transparencia justa para que la tinta pase. Nada de halos oscuros debajo de un texto oscuro.
+
+**Piezas**
+- `SATinta.aplicar(el, { zona, fuera, objetivo })`: mide la luz de todo lo que queda detrás de `zona` (imágenes y videos
+  cuentan como «de todo»; un elemento puede declarar la suya con `data-sa-luz="min,max"`), elige la pareja clara u oscura y
+  pone `data-sa-sobre` y `--sa-velo`. El CSS reparte `--sa-tinta`, `--sa-tinta-suave`, `--sa-solido`, `--sa-tenue-bg`…
+- `.sa-aviso`: aviso o notificación con su fondo y su texto propios (`--sa-aviso-bg`, `-tx`, `-suave`, `-pide`, `-ok`), en
+  claro y en oscuro. Nunca un aviso negro con texto negro.
+- `.sa-titulo-pildora` + `.sa-titulo-pildora-tx`: el título dentro de una píldora, centrado, en 14px y cortado con «…».
+- `.sa-titulo-pantalla`: el título grande, con `--sa-t-titulo` y `text-wrap: balance`.
+- La revisión `.github/contraste.js` (job «contraste» de estandares.yml) abre las pantallas a 390 × 844 y 1024 × 1366, en
+  claro y en oscuro, y falla si un texto normal mide < 4.5:1 o uno grande < 3:1 contra los píxeles reales, o si un título se
+  sale de su píldora o queda corrido más de 2 px.
+
 ### Espaciado y layout
 Base 8: 4 · 8 · 16 · 24 · 32 · 48 · 64 · 96 · 128 · 192. Nada de px sueltos.
 Contenedores: `--container-narrow` 640, `--container-standard` 1080. Breakpoints 480 / 780 / 1080.

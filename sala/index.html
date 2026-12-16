@@ -14,6 +14,11 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Sala">
+<!-- El App Clip de la Sala (Juan, 15-dic-2026): en un iPhone o iPad SIN la app de Alma, Safari muestra la tarjeta «Abrir» de Apple
+     y la Sala abre en nuestra propia app a pantalla completa, sin instalar nada (alma-app: AlmaClip, ClipReglas.swift). app-id es
+     el Apple ID de «Alma by Spacio AM» en App Store Connect; con la app instalada, el enlace abre la app (applinks /sala/* del
+     apple-app-site-association). Solo funciona cuando Apple publica la app; antes, el Clip se prueba desde TestFlight. -->
+<meta name="apple-itunes-app" content="app-id=6827957794, app-clip-bundle-id=com.spacioam.alma.Clip, app-clip-display=card">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
 <title>Sala de Alma</title>

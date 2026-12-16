@@ -4,9 +4,14 @@
       {
         "appIDs": ["P873UDT96V.com.spacioam.alma"],
         "components": [
-          { "/": "/alma/*", "comment": "Solo /alma/ abre la app de Alma (Juan, 5-dic-2026); hola, login, kindle y lo demás siguen en Safari." }
+          { "/": "/alma/*", "comment": "Solo /alma/ y /sala/ abren la app de Alma (Juan, 5-dic-2026); hola, login, kindle y lo demás siguen en Safari." },
+          { "/": "/sala", "comment": "La Sala de Alma (Juan, 15-dic-2026): con la app instalada, el enlace de la Sala abre la app a pantalla completa (SalaVista)." },
+          { "/": "/sala/*", "comment": "Con o sin index.html y con su ?s= (la sala de esa reunión)." }
         ]
       }
     ]
+  },
+  "appclips": {
+    "apps": ["P873UDT96V.com.spacioam.alma.Clip"]
   }
 }

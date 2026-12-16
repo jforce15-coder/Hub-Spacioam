@@ -160,11 +160,12 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
     await p.click('.sap-panel .sap-op:has-text("B · Arriba")'); await p.waitForTimeout(500);
     ok(await fr.evaluate(() => document.getElementById('tel').dataset.forma) === 'B', nom + ' · 6 · tocar B la muestra en el prototipo');
     ok(!(await p.evaluate(() => LOG.some(x => x[0] === 'elegir'))) && await p.isVisible('.sap-elige.si'), nom + ' · 4 · tocar una opción solo la muestra y aparece «Elegir»');
-    /* La Gota (Juan eligió A, 10-dic-2026): la opción que se ve dice su nombre dentro de la cápsula clara que viaja, y «Elegir» es el círculo de la derecha */
+    /* Pruebas v2 (Juan, 16-dic-2026: estilo C Tarjetas, piel D): cada tarjeta dice su nombre siempre, la que se ve sube, y «Elegir»
+       es el botón redondo naranja debajo de las tarjetas (antes, con la Gota, era el círculo de la derecha) */
     ok(await p.evaluate(() => { const on = document.querySelector('.sap-gota .sap-lente .sap-op.on'), pil = document.querySelector('.sap-gota .sa-pildora'), n = on && on.querySelector('.sap-no'), e = document.querySelector('.sap-gota > .sap-elige.si');
-      return !!(on && pil && n && n.getBoundingClientRect().width > 30 && /B/.test(n.textContent) && e && e.getBoundingClientRect().left > on.getBoundingClientRect().right - 1); }), nom + ' · 7 · la Gota: «B» dice su nombre en la cápsula que viaja y «Elegir» va a la derecha');
+      return !!(on && pil && n && n.getBoundingClientRect().width > 30 && /B/.test(n.textContent) && e && e.getBoundingClientRect().top > on.getBoundingClientRect().bottom - 1 && e.getAttribute('aria-pressed') === 'false'); }), nom + ' · 7 · Tarjetas: «B» dice su nombre en su tarjeta y «Elegir» es el botón naranja de abajo, sin apretar');
     await p.click('.sap-elige.si'); await p.waitForTimeout(200);
-    ok(await p.evaluate(() => JSON.stringify(LOG.filter(x => x[0] === 'elegir').map(x => x[1].opcion))) === '["B"]' && await p.isVisible('.sap-elige.no'), nom + ' · 4 · «Elegir B» la manda y aparece «Deshacer»');
+    ok(await p.evaluate(() => JSON.stringify(LOG.filter(x => x[0] === 'elegir').map(x => x[1].opcion))) === '["B"]' && await p.isVisible('.sap-elige.no[aria-pressed="true"]'), nom + ' · 4 · «Elegir B» la manda y el botón se queda abajo («Deshacer»)');
     await p.click('.sap-elige.no'); await p.waitForTimeout(200);
     ok(await p.evaluate(() => JSON.stringify(LOG.filter(x => x[0] === 'elegir').map(x => x[1].opcion))) === '["B",""]', nom + ' · 4 · «Deshacer» la quita');
     /* 4b · Tu versión (Juan, 10-dic-2026): «Otra» abre la barra píldora; mandar ES elegir */

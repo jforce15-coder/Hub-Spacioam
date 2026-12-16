@@ -20,7 +20,8 @@
        más» a un toque. Solo el administrador principal los cambia (Ajustes › Los 4 Fantásticos; propiedades
        CUATRO_TOPE_DIA, CUATRO_TOPE_TAREA y CUATRO_HORAS). La tarea es el pedido entero: suma lo que gastan los 4 en él.
      · Pagos: el agente llega al pago y se detiene («Aprobar pago»: qué, sitio y monto). Juan paga en su aparato con
-       Apple Pay o Google Pay. El agente nunca ve ni guarda datos de tarjeta.
+       Apple Pay o Google Pay. El agente nunca ve ni guarda datos de tarjeta. Decisión 071 (docs/decisiones/071-tarjeta-de-alma.md) (16-dic-2026): con la Tarjeta
+       de Alma, el Hub (nunca el agente) la pide a Mercury y la pestaña de la app la llena (tarjetaalma.js).
      · Modo descanso: el agente sin trabajo inmediato guarda una nota corta y se cierra; despierta con la nota, no con el
        historial, y se cuenta el ahorro.
      · Foco: cada paso dice cómo sirve al objetivo; lo que no sirve se niega; a los 3 negados seguidos queda trabado.
@@ -475,7 +476,9 @@ function cuatroEsperar_(e, ahora, rol, w) {
     if (String(pg.que || '').trim().length < 3 || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(sitio) || !(monto > 0)) return { ok: false, error: 'Aprobar pago necesita qué se paga, el sitio (ej. booking.com) y el monto.' };
     var s2 = cuatroSecreto_(JSON.stringify(pg)); if (s2) return { ok: false, error: s2 };
     esp.pago = { que: cuatroCorta_(pg.que, 120), sitio: sitio, monto: Math.round(monto * 100) / 100, moneda: /^[A-Z]{3}$/.test(String(pg.moneda || '')) ? String(pg.moneda) : 'USD' };
-    aviso = { tipo: 'aprobar_pago', rol: rol, que: esp.pago.que, sitio: esp.pago.sitio, monto: esp.pago.monto, moneda: esp.pago.moneda };
+    if (Number(pg.monto_usd) > 0) esp.pago.monto_usd = Math.round(Number(pg.monto_usd) * 100) / 100;
+    if (pg.tarjeta === true) esp.pago.tarjeta = true;   // «Aprobar compra»: el sí del dueño paga con la Tarjeta de Alma (Decisión 071, tarjetaalma.js)
+    aviso = { tipo: 'aprobar_pago', rol: rol, que: esp.pago.que, sitio: esp.pago.sitio, monto: esp.pago.monto, moneda: esp.pago.moneda, tarjeta: !!esp.pago.tarjeta };
   }
   if (Number(w.contexto_tokens) > 0) a.contexto = Math.round(Number(w.contexto_tokens));
   a.estado = 'durmiendo'; a.espera = esp; a.nota = nota; a.ultimo = ahora;
@@ -703,6 +706,7 @@ function cuatroApi_(ses, b) {
   var out = b.detalle ? cuatroPanel_(vista.estado, ahora, vista.topes, hl) : cuatroPildora_(vista.estado, ahora, vista.topes, hl);
   if (b.detalle) { try { out.informes = cuatroInformesLeer_(10); } catch (x) { out.informes = []; } }
   if (b.ajustes || b.guardar) out.ajustes = { topes: cuatroTopes_(), fabrica: CUATRO_FABRICA_, limites: CUATRO_LIMITES_ };
+  if (b.tarjeta && typeof tjaAjustes_ === 'function') out.tarjeta = tjaAjustes_(b.tarjeta);   // Ajustes › Tarjeta de Alma (Decisión 071)
   try { if (typeof proyectoRuta_ === 'function') out.ruta = proyectoRuta_({ proyecto: 'Alma App', subproyecto: 'Los 4 Fantásticos' }); } catch (x2) {}   // «En curso» del Centro de mando
   if (hecho) out.hecho = hecho;
   return out;

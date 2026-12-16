@@ -1,0 +1,59 @@
+# 071 · Tarjeta de Alma: el Hub (nunca el agente) ve la tarjeta, y Alma solo paga sola lo que el dueño le encargó
+**Estado:** vigente
+**Enmienda:** la regla de Los 4 «el agente nunca ve ni guarda datos de tarjeta» (cuatro.js, Juan 12-dic-2026): sigue igual
+para el agente; ahora la ve el Hub, solo al momento de pagar
+**Fecha:** 16-dic-2026 · **Quién decidió:** Juan (montos, regla del monto sin preguntar y la tarea asignada); dónde vive el
+llenado, la autorización de una sola compra y el modo seco, Claude (técnica)
+
+## Contexto
+Juan, 16-dic-2026: «Tengo Mercury, así que para una prueba podría hacer una prueba con ese.» y «Alma tiene autorizado un
+monto en donde no pregunta. Y luego, después de eso, siempre tiene que pedir autorización del dueño. El monto que no pregunta,
+eso lo establece la persona.» Luego: el máximo mensual es un techo que nunca se pasa, ni con su autorización, y el monto sin
+preguntar vale **solo** para gastos de una tarea que el dueño le asignó a Alma («pide comida», «pídeme un Uber»): Alma nunca
+gasta por iniciativa propia.
+
+Hechos (16-dic-2026): Mercury tiene **tarjetas de agente** que crea una persona en su app con un límite diario, semanal o
+mensual; el agente no puede crearlas, subir el límite ni descongelarlas. La **Vault API** (`GET
+https://vault-api.mercury.com/api/v1/cards/{id}/reveal`, otro host) da el número, el vencimiento y el CVC, solo de tarjetas de
+agente. Hasta hoy los agentes se detenían en «Aprobar pago» y Juan pagaba en su aparato.
+
+## Decisión
+- **Una sola regla**, `tjaDecidir_` (apps-script/tarjetaalma.js): `sola` (paga sin preguntar) · `pide_si` («Aprobar
+  compra») · `no` (pasa el máximo mensual, falta el monto en dólares o falta configurarla: paga Juan).
+  · El **máximo mensual** nunca se pasa: cuenta lo gastado más lo autorizado sin llenar, también con el sí del dueño.
+  · **Sin preguntar** solo con una **tarea del dueño** (`tjaTarea_`): un pedido de Los 4 en curso que él pidió (nunca una
+    prueba del robot), cuyas palabras (las del dueño, no las del Coordinador ni las de la página) piden comprar algo, y la
+    compra nombra algo de ese pedido. Sin eso, «Aprobar compra» aunque sea de US$1.
+  · Y dentro del **monto sin preguntar** del día (lo gastado + lo autorizado + esta compra).
+- Los montos y el id de la tarjeta los pone el dueño en Ajustes › Los 4 Fantásticos › Tarjeta de Alma y viven en la propiedad
+  `TARJETA_ALMA`; el contador, en `TARJETA_ALMA_GASTO`. Nunca en el repo. La llave `MERCURY_TOKEN`, en Ajustes › Llaves.
+- **Una autorización = una compra**: un rol, un sitio, un monto, 15 min. Al llenar la tarjeta se gasta, se cuenta (día y mes)
+  y se anota en el Libro de transacciones. Se cuenta al llenar, no al confirmar: si la compra falla, el contador queda alto
+  (seguro), nunca bajo.
+- **Dónde se llena**: en la pestaña de agente de la app (paso `tarjeta`, solo el Navegador). El Hub pide la tarjeta a Mercury
+  **al entregar** ese paso y la pone solo en esa entrega (`tjaEntrega_`): nunca en `SESIONES_ESTADO`, la bitácora, `ALMA_LOG`,
+  el registro, las capturas ni lo que ve el modelo. La app la escribe en los campos de tarjeta que ella misma encuentra y
+  devuelve solo sí o no, nunca texto de la página. El Safari de respaldo no llena tarjetas. Lo que el modelo ve es solo
+  «pestana accion tarjeta».
+- **Aprobar compra**: el aviso «Aprobar pago» con `tarjeta: true`; el dueño toca «Sí, con la Tarjeta de Alma» (sesiones op
+  `compra`, solo su sesión) y el agente despierta autorizado; con «No», no compra.
+- **Modo seco**: sin `MERCURY_TOKEN` o sin el id de la tarjeta, decide, autoriza y cuenta, pero no pide la tarjeta ni llena
+  (el paso vuelve con «Modo seco: esta vez paga Juan»).
+
+## Por qué
+La regla en una sola función, la tarjeta solo en la entrega y la autorización de una sola compra hacen imposible que el
+agente vea la tarjeta, que gaste sin una tarea del dueño o que pase el máximo mensual. El tope de la tarjeta en Mercury es la
+garantía de fondo: aunque una página engañara al agente sobre el monto, el banco no deja pasar de ahí.
+
+## Lo que no se toca
+- No le des al agente una herramienta que devuelva datos de la tarjeta, ni la guardes en una propiedad, la caché o una hoja.
+- No cuentes la tarea con las palabras del Coordinador ni de la página: solo con las del pedido del dueño.
+- No dejes que el sí del dueño pase el máximo mensual.
+- No dejes llenar desde el Safari de respaldo ni desde sesiones_probar.
+- Lo revisan `.github/tarjeta-alma.js` y, en alma-app, `Pruebas/Tarjeta` y el paso «Probar la Tarjeta de Alma».
+
+## Dónde vive
+- `apps-script/tarjetaalma.js` (tjaDecidir_, tjaTarea_, tjaAlPago_, tjaCompra_, tjaEntrega_, tjaMercury_, tjaGastar_, tjaAjustes_)
+- `apps-script/cuatrolanzar.js` (llegue_al_pago), `apps-script/cuatro.js` (cuatroEsperar_, cuatroApi_), `apps-script/sesiones.js`
+  (paso tarjeta, op compra, entrega y resultado), `apps-script/llaves.js` (MERCURY_TOKEN), `alma/inicio.html` (Ajustes)
+- En alma-app (otro repo): Alma/TarjetaReglas.swift, Alma/SesionAgente.swift, Alma/TeToca.swift y Pruebas/Tarjeta/main.swift

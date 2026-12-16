@@ -1516,7 +1516,7 @@
   function giroFin() {
     var yo = GI.corre; if (!yo) return; GI.corre = null;
     [yo.P, yo.P1].forEach(function (P) { if (P && P.el.parentNode) P.el.parentNode.removeChild(P.el); });
-    d.documentElement.classList.remove("tbo-girando");
+    menuGuardar("tbo-girando", false);
     var rail = $(".tbo-rail"); if (rail) { rail.classList.remove("tbo-gira-fin"); void rail.offsetWidth; rail.classList.add("tbo-gira-fin"); }
   }
   function giro() {
@@ -1526,7 +1526,7 @@
     if (RM || !libreYa || !w.SAMov || !SAMov.acordeon || !w.SANav || !SANav.escena || T.cfg.roca) { rocaAbajo(); GI.foto = fotoMenu(); return; }   // sin viaje
     var da = f0 ? vuelta(f0.ang) : 0, dir = dirDe(da);
     var g0 = f0 && girarFoto(f0, dir, m), P = g0 && g0.it.length ? titere(g0) : null, yo = { P: P, P1: null, fase: P ? "guarda" : "viaje", t0: performance.now() - ya, llego: false, tope: 0 };
-    GI.corre = yo; d.documentElement.classList.add("tbo-girando");
+    GI.corre = yo; menuGuardar("tbo-girando", true);
     if (P) titerePinta(P, "guarda", ya, g0.c);   // en el mismo cuadro del giro: nada salta (sigue desde donde la inclinación lo dejó)
     /* la roca espera ahí mismo mientras guarda el menú (suelta) y viaja; si el viaje se cortó (alguien la tomó), el menú no se
        queda guardado: a la cuarta parte más de lo que puede tardar, se despliega igual */
@@ -1555,7 +1555,7 @@
      nada; de ahí a hasta_grados el menú se va guardando en la roca al paso de la inclinación (el títere, como en el Giro) y,
      si el aparato vuelve, se abre otra vez. Cuando la pantalla gira de verdad, giro() sigue desde ahí (inclinaSuelta). Sin
      sensor, sin permiso, con «reducir movimiento» o con Alma ocupada: el Giro completo al girar la pantalla. ── */
-  var IN = { on: false, pide: false, p: 0, ms: 0, obj: 0, P: null, t: 0, corre: false, fu: null };
+  var IN = { on: false, pide: false, p: 0, ms: 0, obj: 0, P: null, t: 0, corre: false, fu: null, oido: 0, desde: 0, cuadro: 0, abre: 0, bloq: false };
   function inclinacion(x, y, acostada, plano) {   // grados que se aparta de su «abajo» de ahora (0 = derecho; 90 = ya del otro lado)
     x = Math.abs(+x || 0); y = Math.abs(+y || 0); if (Math.sqrt(x * x + y * y) < plano) return 0;
     return Math.atan2(acostada ? y : x, acostada ? x : y) * 180 / Math.PI;
@@ -1569,19 +1569,23 @@
     else oir();
   }
   function inclinaOye(e) {
+    IN.oido = performance.now();   // el sensor habla (MV: si se calla, el menú vuelve)
     var g = e && e.accelerationIncludingGravity, K = inclinaTok(), fu = T.abierto ? FU_TAB : biInclinable() ? FU_INI : null;   // el menú del Tablero o la barra del inicio en casa
     if (!g || !K || !fu || GI.corre || BI.gi.corre || RM || (w.SANav && SANav.libre && !SANav.libre())) { IN.obj = 0; return; }
     if (IN.P && IN.fu !== fu) inclinaSuelta();
     var a = angulo(), th = inclinacion(g.x, g.y, a === 90 || a === -90, K.plano_ms2);
     IN.p = Math.max(0, Math.min(1, (th - K.desde_grados) / (K.hasta_grados - K.desde_grados)));
-    if (!IN.P && IN.p > 0) { var f = fu.foto(); if (!f || !f.it.length) return; fu.gi.foto = f; IN.P = titere(f); IN.fu = fu; d.documentElement.classList.add(fu.inclina); contenidosFoto(); }
+    /* la salida segura ya lo devolvió (menuVuelve): no se vuelve a guardar hasta que el aparato esté derecho otra vez */
+    if (IN.bloq) { if (IN.p > 0) { IN.obj = 0; return; } IN.bloq = false; }
+    if (!IN.P && IN.p > 0) { var f = fu.foto(); if (!f || !f.it.length) return; fu.gi.foto = f; IN.P = titere(f); IN.fu = fu; IN.desde = IN.cuadro = IN.oido; IN.abre = 0; menuGuardar(fu.inclina, true); contenidosFoto(); }
     if (!IN.P) return;
     IN.obj = IN.p * inclinaLargo(IN.P);
     if (!IN.corre) { IN.corre = true; IN.t = 0; tarea(inclinaPaso); }
   }
   function inclinaLargo(P) { return (P.f.it.length - 1) * P.ac.escalon + P.ac.asienta / 2; }   // lo que tarda en guardarse del todo (ms)
   function inclinaPaso(now) {
-    var K = inclinaTok(); if (!IN.P || GI.corre || BI.gi.corre || !K) { IN.corre = false; return false; }
+    var K = inclinaTok(); if (!IN.P || GI.corre || BI.gi.corre || !K) { inclinaSuelta(); IN.corre = false; return false; }   // nunca se va dejando el menú guardado
+    IN.cuadro = now;
     var dt = IN.t ? Math.min(.1, (now - IN.t) / 1000) : 0; IN.t = now;
     IN.ms += (IN.obj - IN.ms) * Math.min(1, dt * K.sigue);   // acompaña la inclinación, suave
     titerePinta(IN.P, "guarda", IN.ms, IN.P.f.c);
@@ -1592,9 +1596,54 @@
   function inclinaSuelta(fu) {
     var ms = IN.P && (!fu || IN.fu === fu) ? IN.ms : 0;
     if (IN.P && IN.P.el.parentNode) IN.P.el.parentNode.removeChild(IN.P.el);
-    IN.P = null; IN.fu = null; IN.ms = IN.obj = IN.p = 0; d.documentElement.classList.remove("tbo-inclina", "ini-inclina");
+    IN.P = null; IN.fu = null; IN.ms = IN.obj = IN.p = 0; IN.abre = 0; menuGuardar("tbo-inclina", false); menuGuardar("ini-inclina", false);
     return ms;
   }
+
+  /* ── EL MENÚ SIEMPRE VUELVE (Juan, 16-dic-2026, en el iPhone: «los iconos del menú se empiezan a ir para el centro como en
+     un hoyo negro y después regresaron, y después toda la barra se fue y se borró, y ya no volvió a aparecer»). La causa: la
+     inclinación guardaba el menú en la roca contando con que la pantalla iba a girar y solo lo devolvía si el sensor decía
+     «derecho otra vez». Con el bloqueo de rotación del iPhone (la pantalla no gira) el menú se quedaba guardado mientras el
+     aparato siguiera inclinado, y si el sensor dejaba de hablar (la app al fondo y de vuelta, la página recargada) se quedaba
+     guardado para siempre; un error en la tarea del títere o del Giro también lo dejaba escondido. Ahora:
+     · Esconder el menú de verdad mientras el títere lo dibuja (ini-inclina, ini-girando, tbo-inclina, tbo-girando) pasa SOLO
+       por menuGuardar(clase, on), y mientras haya una puesta corre la guardia (guardiaMenu, con su propio reloj: no depende
+       del bucle del títere).
+     · menuVuelve decide (pura; la prueba .github/menu-siempre-vuelve.js le pasa casos): si la pantalla no giró en
+       MV.espera_ms o el sensor se calló MV.silencio_ms, el menú se vuelve a abrir con el mismo acordeón al revés y no se vuelve
+       a guardar hasta que el aparato esté derecho (IN.bloq); si la tarea del títere dejó de correr, o pasó MV.abre_ms y no se
+       abrió, o la página se fue al fondo, se suelta de una vez. Un Giro que no terminó en MV.giro_tope_ms se cierra.
+     · Al irse la página al fondo (visibilitychange, pagehide) la inclinación se suelta; al volver (pageshow), la guardia mira.
+     Decisión 068 (docs/decisiones/068-el-menu-siempre-vuelve.md) ── */
+  var MV = { silencio_ms: 1000, espera_ms: 2500, abre_ms: 1500, giro_tope_ms: 6000, mira_ms: 400 };
+  var MG = { on: {}, t: 0 };   // clase → desde cuándo está puesta
+  function menuGuardar(clase, on) {
+    var h = d.documentElement;
+    if (on) { if (!MG.on[clase]) MG.on[clase] = performance.now(); h.classList.add(clase); if (!MG.t) MG.t = setTimeout(guardiaMenu, MV.mira_ms); }
+    else { delete MG.on[clase]; h.classList.remove(clase); }
+  }
+  /* la inclinación: x = { titere, clase, oculta, corre, cuadro, oido, desde, abre } → "" (sigue) · "abre" (que se abra solo) · "suelta" (de una vez) */
+  function menuVuelve(ahora, x, K) {
+    if (!x.titere) return x.clase ? "suelta" : "";   // la clase sin títere: nadie dibuja el menú
+    if (x.oculta) return "suelta";
+    if (x.corre && ahora - x.cuadro > K.silencio_ms) return "suelta";   // su tarea dejó de correr (un error la cortó)
+    if (x.abre && ahora - x.abre > K.abre_ms) return "suelta";   // se le pidió abrirse y no se abrió
+    if (!x.abre && (ahora - x.oido > K.silencio_ms || ahora - x.desde > K.espera_ms)) return "abre";   // el sensor se calló o la pantalla no giró
+    return "";
+  }
+  function guardiaMenu() {
+    MG.t = 0; var ahora = performance.now(), oculta = !!d.hidden;
+    var r = menuVuelve(ahora, { titere: !!IN.P, clase: !!(MG.on["ini-inclina"] || MG.on["tbo-inclina"]), oculta: oculta, corre: IN.corre, cuadro: IN.cuadro, oido: IN.oido, desde: IN.desde, abre: IN.abre }, MV);
+    if (r === "suelta") { inclinaSuelta(); IN.corre = false; }
+    else if (r === "abre") { IN.abre = ahora; IN.bloq = true; IN.obj = 0; if (!IN.corre) { IN.corre = true; IN.t = 0; IN.cuadro = ahora; tarea(inclinaPaso); } }
+    if (MG.on["ini-girando"] && (!BI.gi.corre || (!oculta && ahora - MG.on["ini-girando"] > MV.giro_tope_ms))) { biGiroFin(); menuGuardar("ini-girando", false); biLugar(); biFoto(); }
+    if (MG.on["tbo-girando"] && (!GI.corre || (!oculta && ahora - MG.on["tbo-girando"] > MV.giro_tope_ms))) { giroFin(); menuGuardar("tbo-girando", false); }
+    if (Object.keys(MG.on).length && !MG.t) MG.t = setTimeout(guardiaMenu, MV.mira_ms);
+  }
+  function guardiaYa() { clearTimeout(MG.t); MG.t = 0; if (Object.keys(MG.on).length) guardiaMenu(); }
+  d.addEventListener("visibilitychange", function () { if (d.hidden) { inclinaSuelta(); IN.corre = false; } else guardiaYa(); });
+  w.addEventListener("pagehide", function () { inclinaSuelta(); IN.corre = false; });
+  w.addEventListener("pageshow", guardiaYa);
 
   /* ── EL GIRO SIN CORTES (Juan, 11-dic-2026, con un video del Tablero del teléfono: «hay un corte en la animación… lo que
      se ve en pantalla se quita y se corta y hay un gran flash… tiene que fluir. La roca se tiene que mover, los contenidos se
@@ -1713,7 +1762,7 @@
   function biGiroFin() {
     var yo = BI.gi.corre; if (!yo) return; BI.gi.corre = null;
     [yo.P, yo.P1].forEach(function (P) { if (P && P.el.parentNode) P.el.parentNode.removeChild(P.el); });
-    d.documentElement.classList.remove("ini-girando");
+    menuGuardar("ini-girando", false);
   }
   /* El Giro del inicio: 1) el menú se guarda en Alma (la foto de antes, girada como giró el aparato); 2) Alma viaja desde
      donde quedó de verdad a su lugar con un movimiento de la siesta al azar (SANav.escena con giro; espera ahí mientras se
@@ -1727,7 +1776,7 @@
     var da = vuelta(f0.ang), dir = dirDe(da);
     var g0 = girarFoto(f0, dir, m); if (!g0.it.length) { biFoto(); return; }
     var P = titere(g0), yo = { P: P, P1: null, fase: "guarda", t0: performance.now() - ya, llego: false, tope: 0, tInicio: 0 };
-    gi.corre = yo; d.documentElement.classList.add("ini-girando");
+    gi.corre = yo; menuGuardar("ini-girando", true);
     titerePinta(P, "guarda", ya, g0.c);   // en el mismo cuadro del giro: nada salta
     despierta();
     var res = SANav.escena({ giro: true, desde: { x: g0.c.x / m.W, y: g0.c.y / m.H }, espera: true, llega: function () { yo.llego = true; }, vuelta: !BI.lado }) || {};   // vuelta a vertical: el mismo movimiento de la ida

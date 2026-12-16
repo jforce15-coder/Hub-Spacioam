@@ -1,0 +1,15 @@
+{
+  "kit": "arreglar",
+  "nombre": "barra-abajo-vuelve",
+  "abierto": "2026-12-16",
+  "fase": "cierre",
+  "hechas": {
+    "recibir": "2026-12-16",
+    "causa": "2026-12-16",
+    "construir": "2026-12-16",
+    "verificar": "2026-12-16"
+  },
+  "veredicto": "verificado",
+  "prs": [],
+  "registro": null
+}

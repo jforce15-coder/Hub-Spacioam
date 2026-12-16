@@ -213,6 +213,12 @@ jobs:
           node .github/giro-menu.js --prueba
           node .github/giro-menu.js .
 
+      - name: "El menú siempre vuelve: una sola función lo esconde mientras gira o se inclina, con una salida segura (Decisión 068)"
+        # 16-dic-2026: Juan, en el iPhone: «toda la barra se fue y se borró, y ya no volvió a aparecer la barra de abajo».
+        run: |
+          node .github/menu-siempre-vuelve.js --prueba
+          node .github/menu-siempre-vuelve.js .
+
       - name: "El inicio acostado del teléfono: Alma y sus botones sin taparse en 932x430 y 844x390, con las áreas seguras (Decisión 037)"
         # 11-dic-2026: Juan, con capturas del iPhone acostado: «una versión ADAPTADA del iPad horizontal… botones a un lado de Alma sin encimarse».
         run: |

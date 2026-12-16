@@ -327,18 +327,23 @@ function ropSumar_(dias) {
   });
   return orden.map(function (k) { var s = por[k]; if (!s.conDato) s.sin = 'sin dato todavía'; return s; });
 }
-function ropMesDe_(mes, dias, antes, consultas, consultasAntes) {
+/* Suma los días, pone consultas (ya calculada para el período) y compara con el anterior; para el mes y la semana. */
+function ropComparado_(dias, antes, consultas, consultasAntes, en) {
   var ind = ropSumar_(dias).filter(function (x) { return x.id !== 'consultas'; });
   if (consultas) ind.push(consultas);
   var prev = {};
   ropSumar_(antes).forEach(function (x) { if (x.n != null && x.id !== 'consultas') prev[x.id] = x.n; });
   if (consultasAntes && consultasAntes.n != null) prev.consultas = consultasAntes.n;
-  var d0 = new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0)).getUTCDate();
   ind.forEach(function (x) {
     if (x.id in prev && x.n != null) x.antes = prev[x.id];
     /* Las que pesan por porcentaje se recalculan del total, no se suman. */
-    if (x.id === 'equipo_limpieza' && x.n) { var at = (x.partes.filter(function (p) { return /^A tiempo/.test(p.k); })[0] || {}).n; if (at != null) x.nota = Math.round(at * 100 / x.n) + ' % a tiempo en el mes.'; }
+    if (x.id === 'equipo_limpieza' && x.n) { var at = (x.partes.filter(function (p) { return /^A tiempo/.test(p.k); })[0] || {}).n; if (at != null) x.nota = Math.round(at * 100 / x.n) + ' % a tiempo en ' + en + '.'; }
   });
+  return ind;
+}
+function ropMesDe_(mes, dias, antes, consultas, consultasAntes) {
+  var ind = ropComparado_(dias, antes, consultas, consultasAntes, 'el mes');
+  var d0 = new Date(Date.UTC(Number(mes.slice(0, 4)), Number(mes.slice(5, 7)), 0)).getUTCDate();
   return { tipo: 'mes', periodo: mes, dias: (dias || []).length, diasMes: d0, diasAntes: (antes || []).length, ind: ind, top: ropTop_(ind) };
 }
 /* Por propiedad: dónde se repitió más (los detalles que nombran una propiedad). */
@@ -356,15 +361,7 @@ function ropSemanaDe_(desde, hasta, dias, antes, consultas, consultasAntes) {
   while (d <= hasta && rango.length < 62) { rango.push(d); d = ropMasDias_(d, 1); }
   var hay = {}; dias.forEach(function (r) { hay[String(r.periodo)] = 1; });
   var faltan = rango.filter(function (x) { return !hay[x]; });
-  var ind = ropSumar_(dias).filter(function (x) { return x.id !== 'consultas'; });
-  if (consultas) ind.push(consultas);
-  var prev = {};
-  ropSumar_(antes).forEach(function (x) { if (x.n != null && x.id !== 'consultas') prev[x.id] = x.n; });
-  if (consultasAntes && consultasAntes.n != null) prev.consultas = consultasAntes.n;
-  ind.forEach(function (x) {
-    if (x.id in prev && x.n != null) x.antes = prev[x.id];
-    if (x.id === 'equipo_limpieza' && x.n) { var at = (x.partes.filter(function (p) { return /^A tiempo/.test(p.k); })[0] || {}).n; if (at != null) x.nota = Math.round(at * 100 / x.n) + ' % a tiempo en la semana.'; }
-  });
+  var ind = ropComparado_(dias, antes, consultas, consultasAntes, 'la semana');
   var frase = function (x) { return x.titulo + ': ' + x.n + (x.antes != null ? ' (antes ' + x.antes + ')' : '') + (x.n === 0 ? ' · ninguno en ' + dias.length + ' días' : ''); };
   var bien = [], mal = [], fallas = [];
   ind.forEach(function (x) {
@@ -568,20 +565,16 @@ function ropArmarSemana_(desde, hasta) {
   var re = /^\d{4}-\d\d-\d\d$/;
   hasta = String(hasta || '').trim() || ropMasDias_(ropDiaDe_(Date.now()), -1);
   desde = String(desde || '').trim() || ropMasDias_(hasta, -6);
-  if (!re.test(desde) || !re.test(hasta)) return { ok: false, error: 'desde y hasta: AAAA-MM-DD' };
-  if (desde > hasta) return { ok: false, error: 'desde tiene que ser antes de hasta.' };
   var largo = Math.round((Date.parse(hasta + 'T12:00:00Z') - Date.parse(desde + 'T12:00:00Z')) / 864e5) + 1;
-  if (largo > 31) return { ok: false, error: 'Máximo 31 días; para un mes entero está el reporte del mes.' };
+  if (!re.test(desde) || !re.test(hasta) || !(largo > 0 && largo <= 31)) return { ok: false, error: 'desde y hasta: AAAA-MM-DD, de 1 a 31 días.' };
   var aHasta = ropMasDias_(desde, -1), aDesde = ropMasDias_(desde, -largo);
   var F = ropFilas_().filter(function (r) { return r.tipo === 'dia'; });
   var de = function (a, b) { return F.filter(function (r) { var p = String(r.periodo).slice(0, 10); return p >= a && p <= b; }).map(ropRepDe_).filter(Boolean); };
-  var msgs = null, inbox = null, cons = null, consA = null;
-  try { msgs = leerTablaHoja_(ssAlma_().getSheetByName('ALMA_MSG_INQ')); } catch (e) { console.error('ropArmarSemana_ msgs: ' + e); }
+  var msgs = null, inbox = null;
+  try { msgs = leerTablaHoja_(ssAlma_().getSheetByName('ALMA_MSG_INQ')); } catch (e) {}
   try { inbox = ropInbox_(); } catch (e) {}
   var antes = de(aDesde, aHasta);
-  try { cons = ropConsultas_(msgs, inbox, desde, hasta); } catch (e) {}
-  try { if (antes.length) consA = ropConsultas_(msgs, inbox, aDesde, aHasta); } catch (e) {}
-  var rep = ropSemanaDe_(desde, hasta, de(desde, hasta), antes, cons, consA);
+  var rep = ropSemanaDe_(desde, hasta, de(desde, hasta), antes, ropConsultas_(msgs, inbox, desde, hasta), antes.length ? ropConsultas_(msgs, inbox, aDesde, aHasta) : null);
   rep.generado = new Date().toISOString();
   var pag = repPaginaGuardar_(agPrincipal_(), ropTitulo_(rep), ropHtml_(rep, ''), 'sistema');
   return { ok: true, desde: desde, hasta: hasta, dias_con_reporte: rep.dias, faltan: rep.faltan, bien: rep.bien, mal: rep.mal, fallas: rep.fallas,

@@ -213,7 +213,6 @@ function calendarioCrear_(o) {
   var ya = c.cal.getEvents(ini, fin).filter(function (e) { return calendarioDeAlma_(e) && e.getTitle() === titulo && e.getStartTime().getTime() === ini.getTime(); })[0];
   if (ya) {
     var mYa = video ? calendarioMeet_(c.cal.getId(), ya.getId()) : {};
-    if (mYa.enlace && String(ya.getDescription() || '').indexOf(mYa.enlace) < 0) { try { ya.setDescription(calendarioConMeet_(ya.getDescription(), mYa.enlace)); } catch (e) {} }
     return { ok: true, ya_estaba: true, id: ya.getId(), titulo: titulo, cuando: cuando, enlace: calendarioEnlace_(ya.getId(), c.cal.getId()) || undefined,
       videollamada: mYa.enlace || undefined, videollamada_error: mYa.error || undefined };
   }

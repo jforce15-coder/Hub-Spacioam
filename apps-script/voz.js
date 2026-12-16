@@ -367,7 +367,7 @@ function vozTraza_(herr, b, out) {
    en los silencios y el resultado se lo pasa la app en la misma llamada (seccortada.js, vozSigue).
    Decisión 054 (docs/decisiones/054-encargo-en-espera.md): docs/decisiones/054-encargo-en-espera.md.
    13-dic-2026 (#1660): «estoy bien» con un encargo en espera no cuelga; Alma pregunta (sin tocar end_call). */
-var VOZ_ESPERA_REGLA_ = 'MIENTRAS ESPERAS ESTE RESULTADO: a cada silencio («...») responde solo con skip_turn, sin hablar. Si Juan dice que espera («me quedo esperando», «me urge»), di UNA vez «Va; en cuanto llegue te lo digo aquí mismo» y luego skip_turn. Nunca digas «sigo en eso», «ya casi» ni «casi tengo la respuesta»: no sabes cuánto falta. El resultado te lo pasa la app en esta llamada. «Estoy bien» o algo ambiguo no es despedida: pregunta UNA vez «¿Cuelgo o esperas el resultado?»; end_call solo si pide colgar o se despide. ';
+var VOZ_ESPERA_REGLA_ = 'MIENTRAS ESPERAS ESTE RESULTADO: a cada silencio («...») responde solo con skip_turn, sin hablar. Si Juan dice que espera («me quedo esperando», «me urge»), di UNA vez «Va; en cuanto llegue te lo digo aquí mismo» y luego skip_turn. Nunca digas «sigo en eso», «ya casi» ni «casi tengo la respuesta»: no sabes cuánto falta. Si Juan pregunta por el contenido de lo que esperas («¿cuáles serían?», «¿qué dice?», «¿cuántas son?»), NO lo armes de memoria ni con lo que recuerdes de antes de la llamada: no tienes esas cifras todavía. Dile en una frase que aún no te llega y que se lo dices en cuanto esté. No pidas autorización ni permisos sin decir exactamente para qué. El resultado te lo pasa la app en esta llamada. «Estoy bien» o algo ambiguo no es despedida: pregunta UNA vez «¿Cuelgo o esperas el resultado?»; end_call solo si pide colgar o se despide. ';
 var VOZ_PRESENCIA_ = ['¿Me escuchas?', '¿Sigues ahí?', '¿Todo bien por ahí?', '¿Te perdí?', '¿Se cortó?', '¿Me oyes bien?',
   '¿Estás conmigo?', '¿Andas por ahí?', '¿Sigues por ahí?', '¿Hola, me oyes?'];
 var SEMILLA_VOZ_ = [
@@ -1059,6 +1059,10 @@ function vozTranscript_(id) {
    son 15 s desde que el pedido llegó (como el Modo calle, calle.js) y el agente se corta VOZ_RESERVA_CORTE_ antes, porque
    pasar a segundo plano (cola, chat, «Esto toma un rato») también tarda. La conferencia sigue con su plazo. */
 var VOZ_PLAZO_DURO_ = 15000, VOZ_RESERVA_CORTE_ = 3500;
+/* La reserva de la llamada aprende como la del Modo calle (guardia 16-dic-2026, conv_0301m9zv9j6sfvcbt4q1j04fw67y: pasar a
+   segundo plano tardó 3565 ms con reserva fija de 3500 y contestó a los 15,1 s). VOZ_RESERVA_CORTE_ queda como mínimo.
+   Decisión 070 (docs/decisiones/070-reserva-del-corte-aprende.md) */
+function vozReservaCorte_() { return Math.max(VOZ_RESERVA_CORTE_, corteReservaAprendida_()); }
 /* MODO CONFERENCIA (Juan, 3-nov-2026: «en conferencia necesito respuestas»): la app avisa que es conferencia al vincular la
    llamada (vozWebVincular_ → vozconf_<conv>) y lo que sigue en segundo plano se dice en voz alta en la misma llamada al
    terminar (AGENTE_CONF_, pendientes.js). Guardia 22-nov-2026: con su plazo largo (45 s) Juan esperó en silencio 22-44 s;
@@ -1091,7 +1095,8 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
   var c4 = null; try { c4 = typeof cuatroVozAtajo_ === 'function' ? cuatroVozAtajo_(adm, pedido) : null; } catch (e) { console.error('cuatroVozAtajo_: ' + e); }
   if (c4) { AGENTE_APP_ = false; return c4; }   // Los 4 sin el bucle completo: «Listo, sigue» en ~1-2 s (cuatrooido.js)
   var conf = vozEsConferencia_(b.conv_id), llego = VOZ_T0_ && VOZ_T0_ <= t0 ? VOZ_T0_ : t0;
-  var plazoFin = Math.min(t0 + vozTolerancia_(), llego + VOZ_PLAZO_DURO_ - VOZ_RESERVA_CORTE_);   // también en conferencia (guardia 22-nov-2026)
+  var reserva = vozReservaCorte_(), plazoFin = Math.min(t0 + vozTolerancia_(), llego + VOZ_PLAZO_DURO_ - reserva);   // también en conferencia (guardia 22-nov-2026)
+  VOZ_MS_.reserva = reserva;   // en voz_traza: la reserva que tuvo este turno (Decisión 070)
   VOZ_MS_.plazo_fin = plazoFin - llego; if (conf) VOZ_MS_.conf = 1;   // en voz_traza: el plazo que de verdad tuvo y si era conferencia
   /* Segundo plano: con las palabras de Juan de este turno (la transcripción, no lo que escribió la voz), para que lo que
      salga después pase por el mismo juez de envíos (envioconfirma.js). */
@@ -1147,6 +1152,7 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
     opGuardar_(adm, 'alma', 'llamada', 'Esto toma un rato: lo sigo trabajando en segundo plano' + (tk ? ' (ticket ' + tk + ')' : '') + ' y te aviso cuando esté.', r.hechas);
     if (!/^ya:/.test(String(r.id || ''))) vozTrabajando_(adm, 1);   // ya: el mismo pedido ya seguía por detrás (segundoplano.js)
     VOZ_MS_.tras_corte = VOZ_MS_.corte ? Math.max(0, Date.now() - VOZ_MS_.corte) : 0; VOZ_MS_.sg_guardar = Date.now() - tSg;   // corte_det: retomar.js
+    if (VOZ_MS_.corte) calleReservaAprender_(VOZ_MS_.tras_corte);   // la llamada también enseña la reserva (Decisión 070)
     /* Guardia 10-dic-2026 (conv_5301m9g85pp1f26bmg0d402cn3s4 y conv_1101m9g1y7fyfq3sbnz1pf9j7x6f): colgó tras una sola pregunta
        mientras Juan empezaba a hablar. Ya no cuelga por tardar: pregunta «¿algo más?». Decisión 027 (docs/decisiones/027-no-colgar-cuando-tarda.md). */
     vozSigueMarcar_(b.conv_id, r.id);   // Decisión 054 (docs/decisiones/054-encargo-en-espera.md): el resultado entra a esta llamada (seccortada.js)

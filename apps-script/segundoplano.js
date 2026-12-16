@@ -74,6 +74,7 @@ function spSalida_(adm, o) {
      aunque no sea conferencia (la app lo deja pasar solo con encargo en espera; si ya colgó, queda la notificación). */
   var enLlamada = false; try { enLlamada = !!(o.conv && CacheService.getScriptCache().get('vozsigue_' + o.conv)); if (o.conv) CacheService.getScriptCache().remove('vozsigue_' + o.conv); } catch (e) {}
   if (enLlamada) paso('en la llamada');
+  if (enLlamada && o.t_guardado) tr.en_llamada_s = Math.round((Date.now() - o.t_guardado) / 1000);   // del corte a que el resultado quedó listo para decirse en la llamada (luego la app espera un silencio)
   var a = spTarjeta_(adm, o.pedido, texto, { fallo: r.fallo || '', conf: !!o.conf || enLlamada, orbs: orbs, tema: o.tema || '', prueba: !!o.prueba, sin_si: o.sin_si || r.sin_si || '', ticket: spTicket_(o.id) });
   if (o.sin_si || r.sin_si) tr.sin_si = 1;   // algo quedó como borrador: faltó su sí (envioconfirma.js)
   a.pasos.forEach(paso);

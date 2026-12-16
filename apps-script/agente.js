@@ -1386,6 +1386,8 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   AGENTE_TEXTO_ = String(texto || ''); AGENTE_CANAL_ = String(canal || ''); MF_ADM_ = AGENTE_PERMITIDAS_ ? null : adm;   // memoria fresca (memoriafresca.js)
   /* Ventana para deshacer (envioespera.js): «no lo mandes», «espera», «cancela» o un botón, solos, con algo esperando: sin IA. */
   if (!AGENTE_PERMITIDAS_ && typeof envioEsperaAtajo_ === 'function') { var eeA = null; try { eeA = envioEsperaAtajo_(adm, texto, canal); } catch (e) { console.error('envioEsperaAtajo_: ' + (e.stack || e)); } if (eeA) return agPrepFin_(eeA); }
+  /* Un pedido de trabajo para Los 4 se lanza aquí, antes del modelo: lo que Alma promete de Los 4 existe (cuatrooido.js, guardia 16-dic-2026). */
+  if (!AGENTE_PERMITIDAS_ && typeof cuatroChatAtajo_ === 'function') { var c4A = null; try { c4A = cuatroChatAtajo_(adm, texto); } catch (e) { console.error('cuatroChatAtajo_: ' + (e.stack || e)); } if (c4A) return agPrepFin_(c4A); }
   /* Temas (temas.js, #526): a qué tema va este mensaje. Alma elige siempre, sin preguntar (Juan, 28-nov-2026); si Juan dice
      «es un tema nuevo», el pedido que lo precedió va a su tema nuevo (tsel.texto). */
   var tsel = null; try { tsel = AGENTE_PERMITIDAS_ ? (TEMA_ACT_ = null) : agPrep_('tema', function () { return temaTurno_(adm, texto, canal); }); } catch (e) { console.error('temaTurno_: ' + (e.stack || e)); }   // la familia (herramientas limitadas) no toca los temas de Juan

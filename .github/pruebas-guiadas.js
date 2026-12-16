@@ -107,7 +107,7 @@ ok(/AL\.pend = \[\]\.concat\(r\.atencion \|\| \[\], r\.leer \|\| \[\], r\.listo 
 /* 3 · la prueba guiada */
 mem['ANILLO_APP_xxxxjuanclave'.replace('xxxx', '')] = '[]';
 let e = API('empezar', { id: 'pr:' + ALICE, aparato: 'iPhone', build: '481' });
-ok(e.ok && e.prueba.pasos.length === 2 && e.prueba.paso === 0 && /^Paso 1 de 2\. Con los AirPods puestos/.test(e.decir) && /¿Funcionó\?$/.test(e.decir), '3 · «Probar» trae el guion y lo que dice Alma en el paso 1');
+ok(e.ok && e.prueba.pasos.length === 2 && e.prueba.paso === 0 && /^Paso 1 de 2\. Con los AirPods puestos/.test(e.decir) && /dime si funcionó\.$/.test(e.decir) && !/Debería/.test(e.decir), '3 · «Probar» trae el guion y lo que dice Alma en el paso 1');
 ok(e.prueba.banco === '', '8 · una prueba vieja sin banco sigue como antes (la pantalla de siempre)');
 const PID = e.prueba.id;
 ok(HOJAS.ALMA_PRUEBAS && HOJAS.ALMA_PRUEBAS.rows.length === 2, '3 · la prueba queda en la hoja privada ALMA_PRUEBAS');

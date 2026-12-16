@@ -262,7 +262,7 @@ function pruebaDetalle_(adm, b) {
   if (m && !phDeJuan_(m, em) && phLoVe_(m, em)) return { ok: false, sin_guion: true, proyecto_id: m.id, error: 'Ese proyecto no tiene prueba: está en el Centro de mando.' };
   if (!m || !phDeJuan_(m, em)) return { ok: false, error: 'Ya no encuentro esa prueba.' };
   var g = phGuion_(m) || {}, h = phDeProyecto_(m, porId);
-  return { ok: true, prueba: { id: h.id, proyecto_id: m.id, nombre: m.nombre, tipo: h.tipo, estado: h.estado, linea: h.linea, banco: g.banco || '', en_app: !!g.en_app, opciones: g.opciones || [],
+  return { ok: true, prueba: { id: h.id, proyecto_id: m.id, nombre: m.nombre, tipo: h.tipo, estado: h.estado, linea: h.linea, banco: g.banco || '', en_app: !!g.en_app, opciones: g.opciones || [], intro: g.intro || '',
     muestra: g.muestra || null,   // la Muestra (foto o video) arriba de los pasos; sin ella, nada
     anotaciones: pruebaAnotaciones_(m), puede_probar: h.estado === 'por probar' || h.estado === 'revisado',
     pasos: (g.pasos || []).map(function (p) { return { haces: p.haces, deberia: p.deberia, donde_tx: PRUEBA_DONDE_[p.donde] || '', visual: p.visual || '' }; }) } };

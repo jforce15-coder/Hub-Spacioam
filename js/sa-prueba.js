@@ -205,6 +205,66 @@
     /* Una pantalla viva a la vez: con la prueba abierta, lo de debajo no se pinta (ver tapar()) */
     /* …salvo la roca de verdad (#sa-nav-root .san-rock): sigue visible, en su hueco y encima (la roca siempre visible) */
     "html.sap-tapa body>:not(.sap):not(#sa-nav-root),html.sap-tapa body>:not(.sap) :not(#sa-nav-root .san-rock):not(#sa-nav-root .san-rock *){visibility:hidden!important;animation-play-state:paused!important}",
+    /* ══ PRUEBAS v2 · LA PIEL D (Juan, 16-dic-2026: eligió C Tarjetas y D · Después en el banco v4): plástico blanco con grano
+       tipo látex (un ruido SVG estático, nunca animado: --grano), caras gris lavanda con la junta gris translúcida y su labio,
+       pantalla blanco papel de tinta electrónica, bloques negro grisáceo, píldoras gris oscuro y UN botón naranja: Elegir, que
+       se hunde y se queda abajo (enclavamiento) hasta que se aprieta otra vez. Las clases son las mismas del armazón: esto
+       solo las viste. Paleta: blancos, negros grisáceos, naranja y grises (no coral). ══ */
+    ".sap.mat{--blanco:#F8F8F7;--blanco-2:#F1F1F0;--blanco-3:#E6E6E7;--lav:#D6D7E0;--lav-2:#CBCCD7;--negro:#2B2B2E;--negro-2:#3A3A3E;--pildora:#4A4A4F;--papel:#F3F3EF;--tinta:#1F1F21;--junta:rgba(146,150,162,.5);--labio:#FAFAF9;--naranja:#F08A24;--naranja-luz:#F9A44A;--naranja-osc:#C86A14;--naranja-hondo:#A45510;--tx:#2B2B2E;--tx2:#46464D;--sobre-negro:#F2F2F4;--sobre-naranja:#FFF8F0;--sombra:46,46,58;--borde:inset 0 1.5px 1px rgba(255,255,255,.85),inset 0 -2px 3px rgba(60,60,80,.12);--resorte:cubic-bezier(.3,1.45,.5,1);background:var(--grano,none),linear-gradient(180deg,var(--blanco),var(--blanco-2) 55%,var(--blanco-3));color:var(--tx);font-family:-apple-system,'Helvetica Neue',Montserrat,system-ui,sans-serif}",
+    ".sap.mat.app{-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--tx)}",   // la piel es opaca: el desenfoque de detrás ya no se ve y solo gasta
+    ".sap.mat button:focus-visible{outline-color:var(--naranja)}",
+    ".sap.mat .sap-atras,.sap.mat .sap-acc button{width:50px;height:42px;border-radius:999px;background:var(--grano-n,none),linear-gradient(180deg,var(--pildora),var(--negro-2));color:var(--sobre-negro);box-shadow:inset 0 1px 1px rgba(255,255,255,.14),inset 0 -2px 3px rgba(0,0,0,.3),0 6px 12px -8px rgba(var(--sombra),.7)}",
+    ".sap.mat .sap-acc button.on{background:var(--naranja);color:var(--sobre-naranja)}",
+    ".sap.mat .sap-tit{border:3px solid var(--junta);background:var(--grano,none),linear-gradient(180deg,var(--lav),var(--lav-2));box-shadow:0 0 0 2px var(--labio),var(--borde),0 8px 14px -10px rgba(var(--sombra),.5)}",
+    ".sap.mat .sap-sub{color:var(--tx2)}.sap.mat .sap-h{color:var(--tx);font-weight:700;letter-spacing:-.01em}",
+    ".sap.mat .sap-que{border:0;background:var(--grano-n,none),linear-gradient(180deg,var(--pildora),var(--negro-2));color:var(--sobre-negro);box-shadow:inset 0 1px 1px rgba(255,255,255,.14),0 4px 10px -6px rgba(var(--sombra),.6)}.sap.mat .sap-que.on{background:var(--naranja);color:var(--sobre-naranja)}",
+    /* La cara del prototipo: el papel dentro de la junta gris y su labio (sombras, no borde: el tamaño del marco no cambia) */
+    ".sap.mat .sap-marco{background:var(--papel);border-radius:26px;box-shadow:0 0 0 6px var(--junta),0 0 0 9px var(--labio),0 16px 30px -22px rgba(var(--sombra),.6)}",
+    ".sap.mat .sap-marco.dev{background:var(--negro)}.sap.mat .sap-sola{background:linear-gradient(var(--papel),#E9E9E4)}.sap.mat .sap-sola p{color:var(--tinta)}",
+    ".sap.mat .sap-grande{border:0;background:var(--negro);color:var(--sobre-negro);-webkit-backdrop-filter:none;backdrop-filter:none}",
+    /* Las herramientas: teclas de plástico blanco con su junta; la puesta, negro grisáceo */
+    ".sap.mat .sap-tira button{background:var(--grano,none),linear-gradient(180deg,var(--blanco),#EDEDED);color:var(--pildora);box-shadow:var(--borde),0 0 0 1.5px var(--junta),0 2px 0 rgba(var(--sombra),.12)}",
+    ".sap.mat .sap-tira button[aria-selected=true]{background:var(--negro);color:var(--sobre-negro);box-shadow:inset 0 1.5px 3px rgba(0,0,0,.4)}.sap.mat .sap-tira button i{color:var(--naranja)}",
+    ".sap.mat .sap-des{color:var(--tx)}.sap.mat .sap-des small{color:var(--tx2)}",
+    /* LAS TARJETAS (C): cada opción es una tarjeta lavanda con su nombre siempre a la vista; tocarla la MUESTRA (sube y su
+       junta se pone negro grisáceo). Debajo, la placa de Elegir. */
+    ".sap.mat .sap-des{display:none}",   // la pregunta va en la pantallita del botón: sin una línea más (la prueba cabe en una pantalla)
+    ".sap.mat .sap-gota{flex-direction:column;align-items:stretch;gap:7px;padding:2px 2px 0;border-radius:0;background:none;box-shadow:none}",
+    ".sap.mat .sap-lente{gap:9px;min-height:0;padding:4px 2px 0;flex-wrap:nowrap}.sap.mat .sap-lente.muchas{flex-wrap:wrap}.sap.mat .sap-lente .sa-pildora{opacity:0}",
+    ".sap.mat .sap-lente .sap-op,.sap.mat .sap-lente .sap-op.on{flex:1 1 0;min-width:0;height:auto;min-height:46px;flex-direction:row;align-items:center;justify-content:flex-start;gap:6px;padding:5px 8px 5px 6px;border:3px solid var(--junta);border-radius:16px;background:var(--grano,none),linear-gradient(180deg,var(--lav),var(--lav-2));color:var(--tx);box-shadow:0 0 0 2px var(--labio),var(--borde),0 3px 0 rgba(var(--sombra),.12),0 10px 16px -12px rgba(var(--sombra),.6);transition:transform .35s var(--resorte),border-color .25s,box-shadow .25s}",
+    ".sap.mat .sap-lente.muchas .sap-op{flex:1 1 calc(50% - 6px)}",
+    ".sap.mat .sap-lente .sap-op.on{transform:translateY(-3px);border-color:var(--negro);box-shadow:0 0 0 2px var(--labio),var(--borde),0 4px 0 rgba(var(--sombra),.14),0 14px 18px -12px rgba(var(--sombra),.6)}",
+    ".sap.mat .sap-lente .sap-op:active{transform:translateY(1px)}.sap.mat .sap-lente .sap-op[disabled]{opacity:.42}",
+    ".sap.mat .sap-le{width:24px;height:24px;font-size:11.5px;background:var(--junta);color:var(--negro-2);box-shadow:inset 0 1px 2px rgba(var(--sombra),.25)}",
+    ".sap.mat .sap-lente .sap-op.on .sap-le{background:var(--naranja);color:var(--sobre-naranja);box-shadow:none}",
+    ".sap.mat .sap-no,.sap.mat .sap-lente .sap-op.on .sap-no{max-width:100%;opacity:1;padding:0;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font:650 12.5px/1.2 -apple-system,'Helvetica Neue',Montserrat,system-ui,sans-serif;text-align:left}",
+    ".sap.mat .sap-lente .sap-otra,.sap.mat .sap-lente .sap-otra.on{flex:0 0 62px;flex-direction:column;justify-content:center;gap:1px;align-items:center;padding:4px 2px;border-color:transparent;background:var(--grano-n,none),linear-gradient(180deg,var(--pildora),var(--negro-2));color:var(--sobre-negro)}",
+    ".sap.mat .sap-lente .sap-otra.on{border-color:var(--naranja)}.sap.mat .sap-otra .sap-le{background:none;box-shadow:none;color:inherit}.sap.mat .sap-otra .sap-no{font-size:9.5px;line-height:1.1;letter-spacing:-.01em;text-align:center;-webkit-line-clamp:1}.sap.mat .sap-otra .sap-le{width:20px;height:20px}",
+    /* ELEGIR · el botón de enclavamiento (como los de Music Studio): una placa lavanda con la pantallita de papel que dice la
+       opción y la perilla naranja. Apretarla la hunde (70 ms, responde al tocar); queda abajo con el ícono lleno y la pantallita
+       en negro: elegida. Apretarla otra vez la suelta (Deshacer) y sube con un rebote chico. */
+    ".sap.mat .sap-gota .sap-elige{--hondo:0px;width:100%;height:52px;min-height:52px;padding:3px 6px 3px 3px;display:flex;align-items:center;justify-content:space-between;gap:10px;border:3px solid var(--junta);border-radius:20px;font-size:inherit;color:var(--tx);background:var(--grano,none),linear-gradient(180deg,var(--lav),var(--lav-2));box-shadow:0 0 0 2px var(--labio),var(--borde),0 12px 18px -14px rgba(var(--sombra),.65);transform:none;animation:none}",
+    ".sap.mat .sap-gota .sap-elige.no{--hondo:4px}.sap.mat .sap-gota .sap-elige.apretando{--hondo:6px}.sap.mat .sap-gota .sap-elige:active{transform:none}.sap.mat .sap-gota .sap-elige[disabled]{opacity:.6}",
+    ".sap-latch .pant{flex:1;min-width:0;height:100%;border-radius:13px;padding:0 12px;display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;overflow:hidden;background:var(--papel);color:var(--tinta);box-shadow:inset 0 1.5px 3px rgba(var(--sombra),.28),inset 0 0 0 1px rgba(0,0,0,.06);font:900 18px/1 'HelveticaNeue-CondensedBlack','Helvetica Neue Condensed Black','Avenir Next Condensed','Arial Narrow',-apple-system,sans-serif;font-stretch:condensed;letter-spacing:.01em;text-transform:uppercase;white-space:nowrap;text-overflow:ellipsis;transition:background-color .25s,color .25s}",
+    ".sap-latch .pant .tit{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;font:700 9.5px/1 -apple-system,'Helvetica Neue',Montserrat,sans-serif;letter-spacing:.06em;text-transform:none;color:var(--tx2)}.sap-latch.no .pant .tit{color:rgba(243,243,239,.62)}",
+    ".sap-latch .pant small{font:600 12px/1 -apple-system,'Helvetica Neue',Montserrat,sans-serif;text-transform:none;letter-spacing:0;color:var(--tx2)}",
+    ".sap-latch.no .pant{background:var(--negro);color:var(--papel)}",
+    ".sap-latch .perilla{position:relative;flex:none;width:50px;height:50px;margin-top:-8px;border-radius:50%;background:radial-gradient(circle at 50% 58%,rgba(30,30,40,.5),rgba(30,30,40,.2) 62%,transparent 70%)}",
+    ".sap-latch .tapa{position:absolute;left:5px;top:1px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--grano,none),radial-gradient(circle at 46% 36%,var(--naranja-luz),var(--naranja) 60%,#E57E1A);box-shadow:inset 0 1.5px 1px rgba(255,230,200,.5),inset 0 -2px 3px rgba(120,50,0,.25),0 calc(7px - var(--hondo)) 0 0 var(--naranja-osc),0 calc(8px - var(--hondo)) 0 0 var(--naranja-hondo),0 calc(12px - var(--hondo)) 9px -4px rgba(60,30,0,.45);transform:translateY(var(--hondo));transition:transform .5s var(--resorte),box-shadow .5s var(--resorte)}",
+    ".sap-latch.apretando .tapa{transition:transform 70ms ease-out,box-shadow 70ms ease-out}",
+    ".sap-latch .ico{position:relative;width:24px;height:24px;color:rgba(110,48,0,.6)}.sap-latch .ico svg{position:absolute;inset:0;width:100%;height:100%;transition:opacity .18s ease,transform .4s var(--resorte)}",
+    ".sap-latch .ico .lleno{opacity:0;transform:scale(.4) rotate(-30deg)}.sap-latch.no .ico .vacio{opacity:0;transform:scale(.4) rotate(30deg)}.sap-latch.no .ico .lleno{opacity:1;transform:none}.sap-latch.no .ico{color:var(--sobre-naranja)}",
+    ".sap.mat .sap-otra-bar .sap-chat,.sap.mat .sap-chat{border:3px solid var(--junta);background:var(--blanco)}.sap.mat .sap-chat .env{background:var(--negro)}.sap.mat .sap-chat .sap-mic.on,.sap.mat .sap-fbar .sap-mic.on{background:var(--naranja)}",
+    ".sap.mat .sap-tuya{background:var(--lav);color:var(--tx)}",
+    /* Probar: el paso en una tarjeta de plástico blanco; «Debería» en lavanda; las respuestas en teclas */
+    ".sap.mat .sap-paso{border:3px solid var(--junta);border-radius:20px;background:var(--grano,none),linear-gradient(180deg,#fff,var(--blanco-2));box-shadow:0 0 0 2px var(--labio),var(--borde)}",
+    ".sap.mat .sap-paso p{color:var(--tx)}.sap.mat .sap-paso .esp,.sap.mat .sap-pn-top .deb{background:var(--lav);color:var(--tx)}.sap.mat .sap-paso .esp b{color:var(--tx2)}",
+    ".sap.mat .sap-barra i{background:var(--blanco-3)}.sap.mat .sap-barra i.on{background:var(--naranja)}.sap.mat .sap-ondas i{background:var(--naranja)}",
+    ".sap.mat .sap-resp .si,.sap.mat .sap-fin button,.sap.mat .sap-nota button{background:var(--negro);color:var(--sobre-negro)}",
+    ".sap.mat .sap-aviso{background:var(--negro)}.sap.mat .sap-menu button svg{color:var(--naranja)}",
+    ".sap.mat .sap-lente .sap-no{overflow-wrap:normal;word-break:normal;hyphens:none}",   // nunca partir una palabra a la mitad
+    "@media (min-width:700px){.sap.mat .sap-lente .sap-op,.sap.mat .sap-lente .sap-op.on{flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:64px;padding:6px 8px}}",   // en el iPad la columna es angosta y sobra alto: la letra arriba, el nombre debajo
+    "@media (prefers-reduced-motion:reduce){.sap-latch .tapa,.sap-latch .ico svg,.sap.mat .sap-lente .sap-op{transition:none}}",
     "@media (prefers-reduced-motion:reduce){.sap{transition:opacity .2s}.sap.habla .sap-ondas i{animation:none}.sap-mi{transition:opacity .2s}.sap-elige{animation:none}}"
   ].join("");
   function svg(p, sz) { return '<svg viewBox="0 0 24 24" width="' + (sz || 22) + '" height="' + (sz || 22) + '" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
@@ -277,6 +337,45 @@
   };
   /* La clave de «Otra» (Tu versión) en una pregunta: la misma que guarda el Hub (PRUEBA_OTRA_, apps-script/pruebaguiada.js) */
   var OTRA = "otra";
+  /* El grano del plástico (piel D): un ruido SVG estático de 160 px que se repite (granitos de ~1,5 px y un moteado suave,
+     como goma soft-touch). Se arma una vez; nunca se anima. */
+  function ruido(osc, luz, mancha) {
+    var f = function (id, fr, sd, rgb, a) { return "<filter id='" + id + "' x='0' y='0'><feTurbulence type='fractalNoise' baseFrequency='" + fr + "' numOctaves='2' seed='" + sd + "' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 " + rgb[0] + "  0 0 0 0 " + rgb[1] + "  0 0 0 0 " + rgb[2] + "  " + a[0] + " 0 0 0 " + a[1] + "'/></filter>"; };
+    var t = "<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'>" + f("a", ".62", 4, [.3, .24, .18], osc) + f("b", ".62", 9, [1, 1, 1], luz) + f("c", ".05", 2, [.4, .32, .24], mancha) +
+      "<rect width='160' height='160' filter='url(#c)'/><rect width='160' height='160' filter='url(#a)'/><rect width='160' height='160' filter='url(#b)'/></svg>";
+    return 'url("data:image/svg+xml,' + encodeURIComponent(t).replace(/'/g, "%27") + '")';
+  }
+  var GRANO = ruido([1.05, -0.52], [1.0, -0.5], [0.5, -0.24]), GRANO_N = ruido([1.2, -0.55], [0.55, -0.3], [0.5, -0.22]);
+  /* El puente háptico (alma-tactil): en la app, el golpe del Taptic Engine que ya da la isla ({ accion: "isla", golpe },
+     alma-app Puente.swift: «aviso» firme, «vuelve» suave); fuera, la vibración del navegador. Nunca toca la hora. */
+  function tactil(fuerte) {
+    try { if (w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma) { w.webkit.messageHandlers.alma.postMessage({ accion: "isla", golpe: fuerte ? "aviso" : "vuelve" }); return; } } catch (e) {}
+    try { if (navigator.vibrate) navigator.vibrate(fuerte ? 14 : 8); } catch (e) {}
+  }
+  /* La narración Media (Juan, 16-dic-2026, «Medio»): al abrir, Alma cuenta de qué va (guion.intro), orienta en dos frases
+     (cuántas opciones hay y sus nombres, día y noche si el banco los tiene) y se despide con una frase que cambia cada vez.
+     Nunca lee el «Debería…» (está escrito). */
+  var DESPEDIDAS = ["Aquí estoy si me necesitas.", "Te dejo explorar. Avísame cuando elijas.", "Tómate tu tiempo, no hay prisa.",
+    "Juega con las opciones. Si tienes dudas, tócame y te ayudo.", "Listo, lo demás es tuyo. Me cuentas cuál te gustó.", "Me hago a un lado para que mires con calma."];
+  function despedida() {
+    var k = 0; try { k = (+w.localStorage.getItem("sap-despedida") || 0) % DESPEDIDAS.length; w.localStorage.setItem("sap-despedida", String(k + 1)); } catch (e) { k = Math.floor(Math.random() * DESPEDIDAS.length); }
+    return DESPEDIDAS[k];
+  }
+  function nombreCorto(n) { n = String(n || "").split("›").pop().split(":")[0].trim(); return n.length > 60 ? n.slice(0, 60).replace(/\s+\S*$/, "") : n; }
+  function listaY(L) { return L.length < 2 ? L.join("") : L.slice(0, -1).join(", ") + " y " + L[L.length - 1]; }
+  /* Lo que Alma dice al abrir: intro · orientación · despedida (sinDespedida cuando sigue guiando los pasos) */
+  function bienvenidaTx(pr, ops, eleccion, noche, sinDespedida) {
+    var intro = String((pr && pr.intro) || "").trim() || "Vamos a ver " + (nombreCorto(pr && pr.nombre) || "esta prueba") + ".", o = [];
+    var g = (ops || [])[0], nom = function (x) { var t = String(x.t || "").replace(new RegExp("^\\s*" + x.k + "\\s*[·.:)–—-]\\s*"), "").trim(); return t ? "la " + x.k + ", " + t : "la " + x.k; };
+    if (g) {
+      var ya = eleccion && eleccion[g.grupo] && eleccion[g.grupo].k;
+      if (ya) o.push("Ya elegiste " + (ya === OTRA ? "tu versión" : "la " + ya) + ". Si quieres cambiarla, aprieta el botón naranja para soltarla.");
+      else o.push("Tienes " + g.opciones.length + " opciones: " + listaY(g.opciones.map(nom)) + ". Toca una tarjeta para verla y aprieta el botón naranja cuando te guste.");
+      if (ops.length > 1) o.push("Son " + ops.length + " preguntas; empezamos por " + (g.titulo ? "«" + g.titulo + "»" : "la primera") + ".");
+    } else if (pr && pr.pasos && pr.pasos.length) o.push("Son " + pr.pasos.length + " pasos; yo te los voy diciendo.");
+    if (noche) o.push("También puedes verla de día o de noche.");
+    return [intro].concat(o).concat(sinDespedida ? [] : [despedida()]).join(" ");
+  }
   /* El ícono que manda un banco (de su pestaña) llega como árbol y se dibuja con una lista blanca: nada de su HTML entra aquí. */
   var SVG_NS = "http://www.w3.org/2000/svg", SVG_TAGS = { svg: 1, g: 1, path: 1, circle: 1, rect: 1, line: 1, polyline: 1, polygon: 1, ellipse: 1 };
   var SVG_ATR = ["viewBox", "d", "cx", "cy", "r", "rx", "ry", "x", "y", "width", "height", "points", "x1", "y1", "x2", "y2", "transform"];
@@ -491,7 +590,7 @@
      tiempo (NARRA.sin_voz_ms; en la app, lo que espera a la voz local más eso) queda solo el texto, sin roca hablando; si al
      final no sonó, la frase se queda lo que tarda en leerse. Lo revisa .github/narrar-con-la-voz.js (una voz que tarda
      800 ms: ni la roca ni el texto antes). ── */
-  var NARRA = { sin_voz_ms: 2500, cada_ms: 50, voz_ms_letra: 62, tope_estimado: 0.92, lectura_ms_letra: 40, lectura_min_ms: 600,
+  var NARRA = { bienvenida_ms: 2500, sin_voz_ms: 2500, cada_ms: 50, voz_ms_letra: 62, tope_estimado: 0.92, lectura_ms_letra: 40, lectura_min_ms: 600,
     app: { base_s: 4, letras_s: 25, min_s: 5, max_s: 20 } };   // app: lo que espera la app a la voz local (PruebaGuiadaReglas.espera)
   /* La voz local, sin pantalla: → Promise al terminar de sonar (o al no poder). ev.empieza({ duracion? }) cuando el audio empieza a
      sonar, ev.va(i) con la palabra que suena (índice en t) y ev.espera(ms) cuánto esperar a que empiece. Solo la usa narrar. */
@@ -751,7 +850,7 @@
           S.banco = r.prueba.banco && api.visual ? String(r.prueba.banco) : "";
           A.h.textContent = r.prueba.nombre || p.titulo || "Prueba"; yaRevisada();
           if (esEnApp(r.prueba, S.lee)) { enApp(); return; }
-          montar(S.banco); herramientas();
+          montar(S.banco); herramientas(); bienvenida("");
         }, function () { aviso("No pude abrir la prueba. Intenta otra vez."); });
       } else Promise.resolve(api.empezar(p.proyecto_id || String(p.id || "").replace(/^pr:/, ""))).then(function (r) {
         if (!S.vivo) return;
@@ -762,9 +861,22 @@
         A.h.textContent = r.prueba.nombre || p.titulo || "Prueba"; yaRevisada();
         if (esEnApp(r.prueba, S.prueba.pasos)) { enApp(); return; }
         var x = S.prueba.pasos[S.i] || {}, quiero = x.visual || S.banco;   // un paso con su propio «visual» lo pone en el escenario
-        montar(quiero); herramientas(); hablar(r.decir);
+        montar(quiero); herramientas(); bienvenida(r.decir);
       }, function () { aviso("No pude abrir la prueba. Intenta otra vez."); });
 
+      /* Al abrir, Alma da la bienvenida (narración Media): espera a que el banco cargue (para saber si tiene día y noche, como
+         mucho NARRA.bienvenida_ms) y dice intro · orientación · despedida. Con preguntas que elegir, se despide y calla: el
+         paso 1 lo dice cuando Juan abre «Probar». Sin preguntas (solo pasos), no se despide: sigue con el paso 1 y escucha. */
+      function bienvenida(paso) {
+        S.decirPaso = paso || ""; var dicha = false;
+        var decir = function () {
+          if (dicha || !S.vivo || S.fin) return; dicha = true; S.alCargar = null;
+          var guia = !S.ops.length && !!S.decirPaso && !soloVer, t = bienvenidaTx(S.prueba, S.ops, S.anot.eleccion, S.noche, guia);
+          if (guia) { S.pasoDicho = true; var mio = ++S.turno; S.dicho = t; narrar(t, { empieza: function () { if (mio === S.turno) root.classList.add("habla"); } }).then(function () { root.classList.remove("habla"); if (S.vivo && mio === S.turno) hablar(S.decirPaso); }); }
+          else hablarSolo(t);
+        };
+        if (S.montado && !S.cargado) { S.alCargar = decir; setTimeout(decir, NARRA.bienvenida_ms); } else decir();
+      }
       /* YA LA REVISASTE (Juan, 12-dic-2026: «nunca mandarme una prueba que ya revisé»): si ya elegiste o anotaste algo en esta
          prueba, arriba lo dice con la fecha y lo que elegiste, en vez de pedirte todo otra vez. Puede volver a elegir o anotar.
          Los enlaces que Claude manda salen solo del robot pruebas_para_juan (apps-script/pruebahistorial.js), que ya las quita. */
@@ -787,7 +899,7 @@
       }
       /* ══ EL ARMAZÓN: el único dibujo de una prueba (arriba, título, escenario, tira y panel). Nada más dibuja una prueba. ══ */
       function armazon(titulo) {
-        var A = {}, root = el("div", "sap" + (soloVer ? " ver" : "")); root.setAttribute("role", "dialog"); root.setAttribute("aria-label", "Prueba: " + titulo);
+        var A = {}, root = el("div", "sap mat" + (soloVer ? " ver" : "")); root.style.setProperty("--grano", GRANO); root.style.setProperty("--grano-n", GRANO_N); root.setAttribute("role", "dialog"); root.setAttribute("aria-label", "Prueba: " + titulo);
         A.root = root;
         var top = el("div", "sap-top");
         var at = el("button", "sap-atras"); at.type = "button"; at.setAttribute("aria-label", "Salir de la prueba"); at.innerHTML = svg(ICO.atras, 22); at.onclick = function () { salir(); }; top.appendChild(at);
@@ -874,13 +986,13 @@
       function fui(v) { try { if (v === undefined) return w.localStorage.getItem(fuiClave()) === "1"; if (v) w.localStorage.setItem(fuiClave(), "1"); else w.localStorage.removeItem(fuiClave()); } catch (e) {} return false; }
       function quedan() { var L = []; (S.prueba.pasos || []).forEach(function (x, i) { if (!S.resp[i]) L.push(i); }); return L; }
       function enApp() {
-        S.enApp = true; root.classList.add("app"); A.tira.style.display = "none"; pintarPanel();
+        S.enApp = true; root.classList.add("app"); A.tira.style.display = "none"; pintarPanel();   // en la app también va la piel D (Pruebas v2): plástico blanco opaco, sin velo
         if (!S.oyeTinta) { S.oyeTinta = true; d.addEventListener("sa-vidrio", function () { if (S.vivo && S.enApp) tintaApp(); }); }
         if (S.tapa) { S.tapa = false; tapar(false); }   // detrás se ve el inicio, velado (como «Lo que pienso»)
         var n = (S.prueba.pasos.length || S.lee.length), hechos = S.resp.filter(Boolean).length;
         S.afase = soloVer ? "ver" : hechos || fui() ? "volvi" : "leer";
         pintarApp(); huecoEn(A.rocaApp);   // la roca viva, grande, arriba del título (sin otra piedra dibujada)
-        if (S.afase === "leer") hablarSolo("Esta prueba se hace en la app. Son " + n + " pasos: léelos, toca Ir a probarlo y, cuando vuelvas, me dices cómo te fue.");
+        if (S.afase === "leer") hablarSolo((S.prueba.intro ? S.prueba.intro + " " : "") + "Esta prueba se hace en la app. Son " + n + " pasos: léelos, toca Ir a probarlo y, cuando vuelvas, me dices cómo te fue.");
         else if (S.afase === "volvi") hablarSolo(hechos ? "¿Y lo que sigue? Dime cómo te fue." : "¿Cómo te fue? Toca funcionó, no o algo raro.");
       }
       /* La Muestra (Juan, 7-dic-2026: «Puede ser un video corto o una foto según sea el caso o bien no colocar nada si no es
@@ -1037,6 +1149,7 @@
       }
       function elegirHerr(k) {
         S.herr = k; S.modo = ""; A.com.classList.remove("on"); A.que.classList.remove("on");
+        if (k === "probar" && !S.pasoDicho && S.decirPaso && !soloVer && !S.fin) { S.pasoDicho = true; hablar(S.decirPaso); }   // el paso 1 suena al abrir «Probar» (la bienvenida ya orientó)
         var i = tabDe(k);
         if (i >= 0 && i !== S.bTab && S.pagina) { S.bOps = []; S.pagina.armazon({ que: "tab", i: i }); }
         Array.prototype.forEach.call(A.tira.children, function (b) { b.setAttribute("aria-selected", String(b.dataset.k === k)); });
@@ -1145,6 +1258,23 @@
         } else if (m.que === "zoom") { S.zoom = +m.z || 1; A.z.textContent = (Math.round(S.zoom * 10) / 10).toString().replace(".", ",") + "×"; }
       }
       /* ── Una pregunta del guion (A · B · C): tocar una píldora la MUESTRA; «Elegir» la manda; «Deshacer» la quita ── */
+      /* El botón de Elegir con enclavamiento (Pruebas v2): la placa, la pantallita de papel con la opción y la perilla naranja.
+         abajo = elegida (clase «no»: apretarlo la suelta); arriba = «si» (apretarlo la elige). Responde al TOCAR: se hunde en
+         70 ms con su golpe háptico; el registro (confirmar) decide si se queda abajo. fn null = apagado (nada a la vista). */
+      function latch(abajo, tx, oc, etq, fn, tit) {
+        var b = el("button", "sap-elige sap-latch " + (abajo ? "no" : "si")); b.type = "button"; b.setAttribute("aria-pressed", String(!!abajo)); b.setAttribute("aria-label", etq);
+        var pa = el("span", "pant"); if (tit) pa.appendChild(el("span", "tit", tit)); if (tx) pa.appendChild(d.createTextNode((abajo ? "✓ " : "") + tx)); else pa.appendChild(el("small", "", "Toca una tarjeta")); b.appendChild(pa);   // arriba, chiquita, la pregunta
+        var pe = el("span", "perilla"), ta = el("span", "tapa"), ic = el("span", "ico");
+        ic.innerHTML = '<svg class="vacio" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + ICO.si + '</svg>' +
+          '<svg class="lleno" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="currentColor"/><path d="M7.5 12.4l3 3 6-6.4" fill="none" stroke="#C86A14" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+        ta.appendChild(ic); pe.appendChild(ta); b.appendChild(pe); b.appendChild(el("span", "sap-oc", oc));
+        if (!fn) { b.disabled = true; return b; }
+        var suelta = function () { b.classList.remove("apretando"); };
+        b.addEventListener("pointerdown", function () { if (b.disabled) return; b.classList.add("apretando"); tactil(true); });
+        b.addEventListener("pointerup", suelta); b.addEventListener("pointercancel", suelta); b.addEventListener("pointerleave", suelta);
+        b.onclick = function () { suelta(); if (!abajo) b.classList.replace("si", "no"); else b.classList.replace("no", "si"); fn(b); };   // se queda (o sube) ya; si el Hub falla, confirmar lo deja como estaba
+        return b;
+      }
       function pintarOpciones(gr) {
         var caja = el("div"), g = gr.grupo, eo = S.anot.eleccion[g] || {}, ya = eo.k, ve = S.ver[g] || "", cual = ya || ve, nom = function (o) { var t = String(o.t || ""); return !t ? o.k : t.indexOf(o.k) === 0 ? t : o.k + " · " + t; }, solo = function (o) { var t = nom(o), m = /^\s*[A-Z0-9]{1,2}\s*[·.:)–—-]\s*(.+)$/.exec(t); return m ? m[1] : t; };
         var des = el("p", "sap-des", gr.titulo || "Elige una opción"); des.appendChild(d.createTextNode(" "));
@@ -1157,12 +1287,9 @@
           var no = el("span", "sap-no"); if (solo(o) !== nom(o)) no.appendChild(el("span", "sap-oc", nom(o).slice(0, nom(o).length - solo(o).length)));   // la letra ya está en su círculo
           no.appendChild(d.createTextNode(solo(o))); var le = el("i", "sap-le"); le.setAttribute("data-l", o.k); le.setAttribute("aria-hidden", "true"); b.appendChild(le);   // la letra va en CSS: el texto del botón empieza con «B · …» (lo buscan prueba-liviana y los bots)
            b.appendChild(no); b.setAttribute("aria-label", nom(o));
-          b.onclick = function () { if (ya) return; S.ver[g] = o.k; if (S.pagina && !gr.auto) S.pagina.elegir(g, o.k); sincronizar(g); pintarPanel(); };   // solo la muestra
+          b.onclick = function () { if (ya) return; tactil(false); S.ver[g] = o.k; if (S.pagina && !gr.auto) S.pagina.elegir(g, o.k); sincronizar(g); pintarPanel(); };   // solo la muestra
           row.appendChild(b);
-          if (!ya && o.k === ve) {
-            var bE = el("button", "sap-elige si"); bE.type = "button"; bE.innerHTML = svg(ICO.si, 26); bE.appendChild(el("span", "sap-oc", o.k.length <= 8 ? "Elegir " + o.k : "Elegir esta"));
-            bE.setAttribute("aria-label", "Elegir " + nom(o)); bE.onclick = function () { confirmar(gr, o.k, bE); }; fin = bE;
-          }
+          if (!ya && o.k === ve) fin = latch(false, solo(o) === o.k ? o.k : o.k + " · " + solo(o), o.k.length <= 8 ? "Elegir " + o.k : "Elegir esta", "Elegir " + nom(o), function (bE) { confirmar(gr, o.k, bE); }, gr.titulo);
         });
         /* «Otra» (Tu versión), después de las letras: el mismo círculo con un lápiz. Tocarla no muestra nada en el prototipo:
            abre la barra píldora de abajo. Su nombre para los bots: «Otra · Tu versión» (el prefijo va oculto, como «B · »). */
@@ -1176,11 +1303,11 @@
           var pb = A.panel.querySelector(".sap-otra-bar"); if (pb) try { pb.scrollIntoView({ block: "nearest", behavior: "smooth" }); } catch (e) {}
         };
         row.appendChild(bO);
-        if (ya) {   // ya elegida (una letra o tu versión): el círculo es «Deshacer»
-          var bD = el("button", "sap-elige no"); bD.type = "button"; bD.innerHTML = svg(ICO.deshacer, 24); bD.appendChild(el("span", "sap-oc", "Deshacer"));
-          bD.setAttribute("aria-label", "Deshacer la elección y volver a ver todas las opciones"); bD.onclick = function () { confirmar(gr, "", bD); }; fin = bD;
+        if (ya) {   // ya elegida (una letra o tu versión): el botón queda hundido; apretarlo otra vez lo suelta («Deshacer»)
+          var oy = gr.opciones.filter(function (o) { return o.k === ya; })[0];
+          fin = latch(true, ya === OTRA ? "Tu versión" : oy && solo(oy) !== ya ? ya + " · " + solo(oy) : ya, "Deshacer", "Elegida " + (ya === OTRA ? "tu versión" : ya) + ". Apriétalo para soltarla y volver a ver todas las opciones", function (bD) { confirmar(gr, "", bD); }, gr.titulo);
         }
-        if (!fin && !onO) { fin = el("span", "sap-vacio"); fin.innerHTML = svg(ICO.si, 24); fin.setAttribute("aria-hidden", "true"); }   // sin nada a la vista, «Elegir» espera
+        if (!fin && !onO) fin = latch(false, "", "Elegir", "Toca una tarjeta para verla; después la eliges aquí", null, gr.titulo);   // sin nada a la vista, el botón espera (apagado)
         if (fin) bar.appendChild(fin);   // con «Otra» abierta no hay círculo: mandar ES elegir
         /* Como la Gota del Tablero: deslizar la barra de lado muestra la opción siguiente o la anterior */
         var x0 = null;
@@ -1213,6 +1340,7 @@
       }
       /* Solo este botón guarda en el registro (api.elegir). opcion "" = deshacer; opcion OTRA con extra { texto } = tu versión
          escrita (la narrada va por la cola de notas de voz: grabar(gr)). */
+      function vuelve(bt) { if (bt && bt.classList.contains("sap-latch")) { var abajo = bt.getAttribute("aria-pressed") === "true"; bt.classList.toggle("no", abajo); bt.classList.toggle("si", !abajo); } }   // el Hub no guardó: el botón vuelve a como estaba
       function confirmar(gr, k, bt, extra) {
         var g = gr.grupo, antes = S.anot.eleccion[g] && S.anot.eleccion[g].k;
         var pv = !!S.prueba && !S.prueba.proyecto_id && gr.auto && /^pv:/.test(String(S.prueba.id || ""));   // un prototipo solo
@@ -1220,15 +1348,14 @@
         bt.disabled = true; aviso("Guardando…");
         Promise.resolve(api.elegir(Object.assign(pv ? { prueba_id: S.prueba.id, grupo: g, opcion: k } : { proyecto_id: S.prueba.proyecto_id, grupo: g, opcion: k }, extra))).then(function (r) {
           if (!S.vivo) return;
-          if (!r || !r.ok) { bt.disabled = false; aviso((r && r.error) || "No se guardó la elección.", 5000); return; }
+          if (!r || !r.ok) { bt.disabled = false; vuelve(bt); aviso((r && r.error) || "No se guardó la elección.", 5000); return; }
           S.anot = r.anotaciones || S.anot; S.anot.eleccion = S.anot.eleccion || {}; S.anot.notas = S.anot.notas || [];
           if (!k) delete S.anot.eleccion[g];
           else if (!(S.anot.eleccion[g] && S.anot.eleccion[g].k === k)) S.anot.eleccion[g] = Object.assign({ k: k }, extra && extra.texto ? { texto: extra.texto } : {});
           S.ver[g] = k ? "" : antes || ""; if (k === OTRA) S.otraTx[g] = "";
           aviso(k === OTRA ? "Elegiste tu versión. ↺ lo deshace." : k ? "Elegiste " + k + ". ↺ lo deshace." : "Volvieron todas las opciones de " + (gr.titulo || "la pregunta") + ".", 4600);
-          if (navigator.vibrate) try { navigator.vibrate(8); } catch (e) {}
           herramientas();
-        }, function () { if (S.vivo) { bt.disabled = false; aviso("No se guardó la elección. Intenta otra vez.", 5000); } });
+        }, function () { if (S.vivo) { bt.disabled = false; vuelve(bt); aviso("No se guardó la elección. Intenta otra vez.", 5000); } });
       }
       /* ── Probar: el paso de la prueba guiada (Paso n de N, lo que haces, «Debería…», Funcionó · No · Algo raro) ── */
       function barra() {
@@ -1590,6 +1717,8 @@
             if (S.full) f.contentWindow.postMessage({ tipo: "alma-armazon", que: "zoom", on: true }, "*");
           });
           msg.remove(); caja.appendChild(f); ajustarMarco();
+          S.cargado = true; S.noche = /<button[^>]*>[^<]{0,30}\b(nocturno|noche)\b/i.test(r.html);   // ¿el banco tiene día y noche? (la bienvenida lo dice)
+          if (S.alCargar) { var ac = S.alCargar; S.alCargar = null; setTimeout(ac, 400); }
         }, function () { if (viva) msg.textContent = "No pude abrir la prueba visual. Intenta otra vez."; });
         return {
           parar: function () { if (f) resp({ que: "parar" }); },   // la prueba sigue: la conversación de ejemplo que sonaba se para

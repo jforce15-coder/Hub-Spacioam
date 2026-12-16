@@ -1238,6 +1238,9 @@ jobs:
         # 12-dic-2026 (specs/2026-12-12-sesiones-de-los-4; Juan: «adentro de Alma App tengamos las cuatro pestañas de navegación»).
         # 13-dic-2026 (specs/2026-12-13-alma-orquestadora T2 y T5; Juan: «a todos a trabajar en lo mismo»).
         run: node .github/sesiones.js apps-script
+      - name: Tarjeta de Alma - sola solo con una tarea del dueño y dentro de su monto sin preguntar, el máximo mensual nunca se pasa (ni con su sí), la tarjeta va solo en la entrega a la pestaña (nunca al estado, la bitácora ni el modelo), seco sin llave (dobles)
+        # 16-dic-2026 (Decisión 071; specs/2026-12-16-tarjeta-alma; Juan: «Alma tiene autorizado un monto en donde no pregunta»).
+        run: node .github/tarjeta-alma.js apps-script
       - name: Plan antes de ejecutar - la escalera de caminos sugiere el más corto, la revisión devuelve un camino más lento sin porqué, nada secreto ni pagos, ninguna parte repetida, repartir se niega sin plan (sin red)
         # 13-dic-2026 (specs/2026-12-13-alma-orquestadora T2; Juan: «alguien revise, planifique la mejor ruta y después ejecute»).
         run: node .github/caminos.js apps-script

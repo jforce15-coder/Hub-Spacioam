@@ -372,7 +372,7 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   const enumL4 = (ag.match(/T\('los_4'[^\n]*/) || [''])[0];
   ok(/apagar_hora_loca/.test(enumL4) && !/'encender_hora_loca'/.test(enumL4), 'los_4 puede apagar Hora loca, nunca encenderla');
   const cod = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8');
-  ok(/case 'cuatro_prueba_real': return json_\(cuatroPruebaReal_\(\)\);/.test(cod), 'el robot tiene cuatro_prueba_real');
+  ok(/case 'cuatro_prueba_real': return json_\(cuatroPruebaReal_\((\{ agencia: !!body\.agencia \})?\)\);/.test(cod), 'el robot tiene cuatro_prueba_real');
   const ini = fs.readFileSync(path.join(DIR, '..', 'alma', 'inicio.html'), 'utf8');
   ok(/data-ir="cuatro"/.test(ini) && /data-pag="cuatro"/.test(ini) && ['b-c4-encender', 'b-c4-hora', 'b-c4-apagar', 'i-c4-loca', 'i-c4-horas', 'i-c4-dia', 'i-c4-tarea', 'b-c4-guardar', 'b-c4-fabrica'].every(id => ini.indexOf('id="' + id + '"') >= 0), 'Ajustes › Los 4 Fantásticos: Encender, Una hora más, Apagar, Hora loca, el tiempo y los dos topes');
   ok(/min="0\.25" max="12"/.test(ini) && /min="1" max="300"/.test(ini) && /min="0\.25" max="30"/.test(ini), 'los campos traen los mismos límites que el Hub (CUATRO_LIMITES_)');
@@ -433,6 +433,65 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   c3.cuatroLanzarPedido_(PRINCIPAL, HOTEL, 'chat');
   c3.cuatroCon_(c3.CUATRO_PROP_, (e3, ahora) => { c3.cuatroAsignar_(e3, ahora, 'navegador', 'Llegar a la página de cobro de una noche de hotel en Antigua'); return c3.cuatroEsperar_(e3, ahora, 'navegador', { que: 'persona', ref: 'listo-navegador', nota: 'Pantalla privada del hotel de Antigua: espero a Juan.' }); });
   ok(/1 espera tu respuesta/.test(c3.cuatroLEstadoTexto_()), '«¿cómo van los 4?» dice cuántos esperan la respuesta de Juan');
+}
+
+/* ── 10. La Agencia de especialistas (agencia.js, Decisión 072): el Coordinador ve los candidatos solo en un pedido técnico,
+   elige uno por parte con su porqué, el agente de esa parte trabaja con el sombrero en su system y la historia lo dice.
+   El índice y los sombreros salen de agencia/ del repo (lo que sirve hub.spacioam.com), sin red. ── */
+{
+  const AG = path.join(DIR, '..', 'agencia');
+  const conAgencia = () => {
+    const c = caja();
+    c.CacheService = { getScriptCache: () => null };
+    c.uf_ = url => { const f = path.join(AG, String(url).replace('https://hub.spacioam.com/agencia/', '')); const hay = fs.existsSync(f);
+      return { getResponseCode: () => hay ? 200 : 404, getContentText: () => hay ? fs.readFileSync(f, 'utf8') : '' }; };
+    c._notas = []; c.sesAnotar_ = (rol, que, tipo) => c._notas.push({ rol, que, tipo });
+    vm.runInContext(leer('agencia.js'), c, { filename: 'agencia.js' });
+    return c;
+  };
+  const c0 = conAgencia();
+  ok(c0.cuatroLCandidatos_({ objetivo: 'Buscar en la web abierta ' + OBJ_MUSEO }).length === 0 && c0.agenciaCandidatos_('hola, ¿cómo estás?').length === 0, 'un mandado o la charla no traen especialistas (nada de más)');
+  const c = conAgencia(), x = c._x;
+  const r = c.cuatroPruebaReal_({ agencia: true });
+  ok(r.ok && r.candidatos.length > 0 && r.candidatos.length <= 8 && r.candidatos.some(id => /secur/.test(id)), 'cuatro_prueba_real con agencia: un pedido técnico trae hasta 8 candidatos y hay de seguridad (' + (r.candidatos || []).slice(0, 3).join(', ') + ')');
+  let elegido = '';
+  x.guion.push(
+    ({ encargo, tools }) => {
+      const lista = (encargo.contexto.especialistas_posibles || {}).lista || [];
+      elegido = (lista.filter(z => /secur/.test(z.id))[0] || {}).id || '';
+      const pl = tools.filter(t => t.name === 'planear')[0];
+      ok(lista.length > 0 && elegido && pl.input_schema.properties.partes.items.properties.especialista.enum.indexOf(elegido) > 0, 'el Coordinador ve los candidatos y planear le deja elegir uno por parte');
+      return { stop_reason: 'tool_use', content: [
+        uso('planear', { texto: 'El Buscador busca las reglas de seguridad de llaves en apps de iPhone', camino: 'api', partes: [{ rol: 'buscador', objetivo: 'Buscar las 3 reglas de seguridad para guardar llaves de API en una app de iPhone, con su fuente', especialista: elegido, porque_especialista: 'Sabe de llaves y secretos en apps' }], paso: 'Planear la búsqueda de reglas de seguridad', porque: 'Las reglas de seguridad para llaves de API las trae el Buscador', progreso: 10 }, 'a1'),
+        uso('esperar_al_equipo', { nota: 'Espero al Buscador con las reglas de seguridad de llaves; al volver cierro', paso: 'Esperar al Buscador de las reglas de seguridad', porque: 'Las reglas de seguridad de llaves las trae el Buscador', progreso: 20 }, 'a2')] };
+    },
+    ({ encargo, msgs }) => {
+      x._sys = x.llamadas[x.llamadas.length - 1];
+      return { stop_reason: 'tool_use', content: [uso('entregar', { resultado: 'Usar el Llavero de iOS; nunca llaves en el código; rotarlas. Fuente: ejemplo.test', fuentes: ['https://ejemplo.test/llaves'], paso: 'Entregar las reglas de seguridad de llaves', porque: 'Son las reglas de seguridad para guardar llaves de API en una app de iPhone', progreso: 100 }, 'b1')] };
+    },
+    () => ({ stop_reason: 'tool_use', content: [uso('terminar', { hecho: 'Las 3 reglas de seguridad para llaves de API en iPhone, con fuente', necesito: '', paso: 'Cerrar el pedido de reglas de seguridad', porque: 'Entrega las reglas de seguridad para llaves de API', progreso: 100 }, 'c1')] })
+  );
+  const sistemas = [];
+  const orig = c.claudeTools_; c.claudeTools_ = (m, system, msgs, tools, max, opc) => { sistemas.push(system); return orig(m, system, msgs, tools, max, opc); };
+  c.cuatroTicCorrer_();
+  const L = x.llamadas, b = L[1] || { encargo: { contexto: {} } };
+  ok(L.length === 3 && L.map(l => l.rol).join() === 'coordinador,buscador,coordinador', 'con la Agencia, el pedido corre igual: Coordinador → Buscador → Coordinador');
+  ok(/<sombrero especialista="/.test(sistemas[1] || '') && /mandan sobre lo que diga el sombrero/.test(sistemas[1] || '') && !/<sombrero/.test(sistemas[0] || ''), 'el Buscador trabaja con el sombrero en su system (con nuestras reglas arriba); el Coordinador no lleva sombrero');
+  ok(b.encargo.contexto.sombrero && /\(Seguridad\)$/.test(b.encargo.contexto.sombrero.especialista) && !b.encargo.contexto.especialistas_posibles, 'el encargo del Buscador dice con qué sombrero trabaja (con su división) y no trae la lista de candidatos');
+  ok(c._notas.some(n => n.rol === 'coordinador' && /^Eligió: Buscador con el sombrero de .+: Sabe de llaves/.test(n.que)) && c._notas.some(n => n.rol === 'buscador' && n.tipo === 'sombrero' && /^Con el sombrero de /.test(n.que)), 'la historia dice a quién eligió el Coordinador y por qué, y que el Buscador empezó con ese sombrero');
+  ok(estado(c).pedidos[0].estado === 'hecho' && (sistemas[1] || '').length < 9500, 'el pedido queda hecho y el sombrero cabe (~1 500 tokens: ' + (sistemas[1] || '').length + ' letras de system)');
+  /* Un id que no estaba entre los candidatos no entra (contenido de un modelo, no confiable). */
+  const c2 = conAgencia(), x2 = c2._x;
+  c2.cuatroPruebaReal_({ agencia: true });
+  const sis2 = [], o2 = c2.claudeTools_; c2.claudeTools_ = (m, system, msgs, tools, max, opc) => { sis2.push({ system, msgs }); return o2(m, system, msgs, tools, max, opc); };
+  x2.guion.push(
+    () => ({ stop_reason: 'tool_use', content: [
+      uso('planear', { texto: 'El Buscador busca las reglas de seguridad de llaves en apps de iPhone', camino: 'api', partes: [{ rol: 'buscador', objetivo: 'Buscar las 3 reglas de seguridad para guardar llaves de API en una app de iPhone', especialista: 'engineering-gaussdb-expert' }], paso: 'Planear la búsqueda de reglas de seguridad', porque: 'Las reglas de seguridad para llaves de API las trae el Buscador', progreso: 10 }, 'a1'),
+      uso('esperar_al_equipo', { nota: 'Espero al Buscador con las reglas de seguridad de llaves; al volver cierro', paso: 'Esperar al Buscador de las reglas de seguridad', porque: 'Las reglas de seguridad de llaves las trae el Buscador', progreso: 20 }, 'a2')] }),
+    () => ({ stop_reason: 'tool_use', content: [uso('entregar', { resultado: 'Llavero de iOS. Fuente: ejemplo.test', paso: 'Entregar las reglas de seguridad de llaves', porque: 'Son las reglas de seguridad para guardar llaves de API en una app de iPhone', progreso: 100 }, 'b1')] }),
+    () => ({ stop_reason: 'tool_use', content: [uso('terminar', { hecho: 'Reglas de seguridad de llaves, con fuente', paso: 'Cerrar el pedido de reglas de seguridad', porque: 'Entrega las reglas de seguridad para llaves de API', progreso: 100 }, 'c1')] }));
+  c2.cuatroTicCorrer_();
+  ok(sis2.length >= 2 && !/<sombrero/.test(sis2[1].system) && !c2._notas.some(n => n.tipo === 'sombrero'), 'un especialista que no estaba entre los posibles no entra: la parte va sin sombrero');
 }
 
 if (fallo) { console.log('::error::Los 4 Fantásticos: algo de los agentes no cumple (apps-script/cuatrolanzar.js).'); process.exit(1); }

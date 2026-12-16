@@ -1210,6 +1210,9 @@ jobs:
         # 12-dic-2026 (specs/2026-12-12-cuatro-fantasticos, T2 y T4; Juan eligió la A: los agentes corren dentro del Hub).
         # 13-dic-2026: cuatro_contexto, el contexto privado que una sesión de Claude deja a un pedido (la lista de fotos de un anuncio vivía solo en su nota).
         run: node .github/cuatro-lanzar.js apps-script
+      - name: La Agencia de especialistas - el filtro barato no trae especialistas en la charla ni en un mandado, un pedido técnico trae al suyo, el contenido nunca entra a Apps Script, índice y sombreros al día con agencia/ (sin red)
+        # 16-dic-2026 (specs/2026-12-16-agencia; Decisión 072): Juan pidió que Los 4 y Alma elijan al especialista correcto en un pedido técnico.
+        run: node tools/agencia.js --revisar && node .github/agencia.js apps-script
       - name: Bloqueo de calendario - solo noches libres, solo con el sí de Juan, se detiene si Hospitable no acepta, queda anotado (dobles)
         # 13-dic-2026 (pedido pc1797192138474): Juan pidió que Los 4 bloqueen Mónaco por la transición de venta. Decisión 057.
         run: node .github/bloqueo-calendario.js apps-script

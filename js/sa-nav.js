@@ -8428,7 +8428,7 @@
     ":root[data-vidrio=anochecer]{--vid-barra:rgba(236,232,250,.36);--vid-filtro:blur(10px) saturate(1.3) brightness(1.08);--vid-luz:rgba(255,255,255,.82);--vid-sombra:0 0 0 .5px rgba(30,30,72,.14),0 14px 30px -16px rgba(26,26,66,.5);" +
     "--vid-tono:rgba(255,255,255,.42);--vid-pil:rgba(246,243,252,.95);--vid-ico:rgba(40,42,90,.8);--vid-tx:#242647}" +
     ":root[data-vidrio=noche]{--vid-barra:rgba(201,209,242,.14);--vid-filtro:blur(12px) saturate(1.3);--vid-luz:rgba(255,255,255,.3);--vid-sombra:0 16px 34px -18px rgba(0,0,0,.7);" +
-    "--vid-tono:rgba(255,255,255,.1);--vid-pil:rgba(230,233,247,.2);--vid-ico:rgba(228,232,248,.78);--vid-tx:#EEF0FA;--vid-ico-on:#F2A089;--vid-nom-on:#FFF6F2}" +   // el nombre elegido de noche, casi blanco cálido (el ícono lleva el coral): el #F6B5A2 daba 2.9:1 sobre la píldora (Tema insignia)
+    "--vid-tono:rgba(255,255,255,.1);--vid-pil:rgba(230,233,247,.2);--vid-ico:rgba(228,232,248,.78);--vid-tx:#EEF0FA;--vid-ico-on:#F2A089;--vid-nom-on:#FFFFFF}" +   // el nombre elegido de noche, blanco (el ícono lleva el coral): el #F6B5A2 daba 2.9:1 sobre la píldora (Tema insignia); el #FFF6F2, 4.45:1 con la píldora bajo el centro de la pantalla, donde el cielo de la noche es más claro (16-dic-2026)
     ":root[data-vidrio=basico]{--vid-barra:rgba(255,255,255,.38);--vid-filtro:blur(22px) saturate(1.7);--vid-luz:rgba(255,255,255,.8);--vid-sombra:0 14px 32px -18px rgba(46,36,30,.42);" +
     "--vid-tono:rgba(255,255,255,.34);--vid-pil:rgba(255,255,255,.9)}";
   function fijo() { try { var m = /[?&]vidrio=([a-z]+)/.exec(w.location.search || ""); return m && MODOS.test(m[1]) ? m[1] : ""; } catch (e) { return ""; } }
@@ -8968,7 +8968,8 @@
       asentar(); return M;
     }
     /* centrada: en la fila, la meta es el centro de la PANTALLA (justo debajo del obturador de Moments), medido en el marco;
-       si el marco no lo alcanza, su orilla (lo de afuera lo corta el vidrio). En la columna (acostado, el obturador va a la
+       las demás se cortan en la orilla del vidrio, pero la elegida nunca: si el marco no llega tan lejos (pocas opciones en
+       una pantalla ancha), queda lo más cerca que cabe entera (metaDe). En la columna (acostado, el obturador va a la
        derecha), el centro del marco. Decisión 064 (docs/decisiones/064-camara-al-centro.md) */
     function centroPantalla() {
       M.mid = M.lf / 2; if (!M.cen || M.eje === "y") return M.mid;
@@ -8976,8 +8977,9 @@
       if (r.width > 0 && vw > 0 && s > 0) M.mid = cl((vw / 2 - r.left) / s - marco.clientLeft, 0, M.lf);
       return M.mid;
     }
+    function metaDe(g, sel, T) { var m = T.wd[sel] / 2 + g.pad; return M.lf < 2 * m ? M.lf / 2 : cl(M.mid, m, M.lf - m); }
     /* centrada: el traslado que deja a la elegida en la meta (con el largo final de cada opción) */
-    function offMeta(g, sel) { if (!M.cen) return 0; var T = objetivo(g, sel); return M.mid - (T.st[sel] + T.wd[sel] / 2); }
+    function offMeta(g, sel) { if (!M.cen) return 0; var T = objetivo(g, sel); return metaDe(g, sel, T) - (T.st[sel] + T.wd[sel] / 2); }
     /* y los topes al arrastrar: la primera o la última en la meta, ni un poco más (más allá cuesta: resiste) */
     function offTopes(g) { var T = objetivo(g, M.sel), V = vis(); if (!V.length) return [0, 0]; var p = V[0], u = V[V.length - 1]; return [M.mid - (T.st[u] + T.wd[u] / 2), M.mid - (T.st[p] + T.wd[p] / 2)]; }
     /* todo en su lugar, sin movimiento (al abrir, al cambiar de tamaño, con «reducir movimiento») */
@@ -9184,7 +9186,7 @@
       estado: function () { return { sel: M.sel, eje: M.eje, inv: M.inv, estira: M.est, ef: M.I.ef, quieto: M.quieto && !M.raf, larga: marco.classList.contains("sa-menu-larga"), largo: Math.round(M.largo), centrada: M.cen, desvio: desvio(), meta: Math.round(M.mid * 10) / 10 }; }
     };
     /* centrada: cuánto le falta a la elegida para estar en la meta (en la fila, el centro de la pantalla), en px (0 = justo ahí) */
-    function desvio() { if (!M.cen || !M.g) return 0; var u = M.g.pad; for (var i = 0; i < M.sel; i++) if (!M.bs[i].hidden) u += M.w[i] + M.g.hueco; return Math.round((u + M.w[M.sel] / 2 + M.off - M.mid) * 10) / 10; }
+    function desvio() { if (!M.cen || !M.g) return 0; var u = M.g.pad; for (var i = 0; i < M.sel; i++) if (!M.bs[i].hidden) u += M.w[i] + M.g.hueco; return Math.round((u + M.w[M.sel] / 2 + M.off - metaDe(M.g, M.sel, objetivo(M.g, M.sel))) * 10) / 10; }
     marco.__saMenu = api;
     medir();
     return api;

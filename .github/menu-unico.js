@@ -111,7 +111,7 @@ const CENTRO = 'Decisión 064 (docs/decisiones/064-camara-al-centro.md): en la B
 function revisarCentrada(nav, tab) {
   const err = [], op = (re) => (re.exec(tab) || ['', ''])[1];
   if (!/cen: !!o\.centrada/.test(nav) || !/\.sa-menu\.sa-menu-centrada\{overflow:hidden\}/.test(nav) || !/function offMeta\(g, sel\)/.test(nav) || !/!cabe && !M\.cen/.test(nav)) err.push('SAMenu: falta la opción centrada (cen: !!o.centrada, .sa-menu-centrada con overflow:hidden, offMeta y nunca sa-menu-larga). ' + CENTRO);
-  if (!/function centroPantalla\(\) \{[\s\S]{0,300}?innerWidth/.test(nav) || !/function offMeta\(g, sel\) \{[^\n]*return M\.mid - /.test(nav) || /M\.lf \/ 2 - \(T\.st/.test(nav)) err.push('SAMenu centrada: en la fila la meta es el centro de la PANTALLA (centroPantalla → M.mid), no el del marco (M.lf / 2): la Cámara queda justo debajo del obturador (Juan, 16-dic-2026). ' + CENTRO);
+  if (!/function centroPantalla\(\) \{[\s\S]{0,300}?innerWidth/.test(nav) || !/function offMeta\(g, sel\) \{[^\n]*return metaDe\(g, sel, T\) - /.test(nav) || !/function metaDe\([^\n]*cl\(M\.mid, /.test(nav) || /M\.lf \/ 2 - \(T\.st/.test(nav)) err.push('SAMenu centrada: en la fila la meta es el centro de la PANTALLA (centroPantalla → M.mid), no el del marco (M.lf / 2): la Cámara queda justo debajo del obturador (Juan, 16-dic-2026). ' + CENTRO);
   if (!/if \(M\.cen\) \{ var dx = [^\n]*M\.dedo = null; return; \} \}/.test(nav)) err.push('SAMenu centrada: deslizar a lo ancho del menú (hacia arriba en la fila) no es del menú; lo deja a los botones (deslizar la Cámara hacia arriba abre Moments). ' + CENTRO);
   const oi = op(/BI\.menu = SAMenu\.crear\(fr, \{([^}]*)\}/), ot = op(/T\.menu = SAMenu\.crear\(\$\("\.tbo-tira"\), \{([^}]*)\}/);
   if (!/centrada: true/.test(oi) || !/sel: biSelInicio\(fr\)/.test(oi)) err.push('el inicio: BI.menu = SAMenu.crear(fr, { …, sel: biSelInicio(fr), centrada: true }) (hoy: «' + oi.trim() + '»). ' + CENTRO);
@@ -158,7 +158,7 @@ if (PRUEBA) {
   ok(revisarCentrada(navR, tabla.split('tipo: "moments", desde:').join('tipo: "moments", de:')).some((e) => /Morph/.test(e)), 'prueba · 7 · Moments sin desde falla');
   ok(revisarCentrada(navR, tabla.replace('MOMENTS_MANTENER_MS = 500', 'MOMENTS_MANTENER_MS = 1500')).some((e) => /medio segundo/.test(e)), 'prueba · 7 · mantener más de medio segundo falla');
   ok(revisarCentrada(navR.replace('!cabe && !M.cen', '!cabe'), tabla).some((e) => /opción centrada/.test(e)), 'prueba · 7 · una centrada que se desliza como lista falla');
-  ok(revisarCentrada(navR.replace('return M.mid - (T.st[sel]', 'return M.lf / 2 - (T.st[sel]'), tabla).some((e) => /obturador/.test(e)), 'prueba · 7 · la elegida al centro del marco (no de la pantalla) falla');
+  ok(revisarCentrada(navR.replace('return metaDe(g, sel, T) - (T.st[sel]', 'return M.lf / 2 - (T.st[sel]'), tabla).some((e) => /obturador/.test(e)), 'prueba · 7 · la elegida al centro del marco (no de la pantalla) falla');
   if (fallo) process.exit(1); console.log('Todo bien.'); process.exit(0);
 }
 

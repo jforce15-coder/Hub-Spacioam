@@ -21,7 +21,8 @@ no cabía, el menú se deslizaba como una lista. Los iPhone de ahora no dan la f
 - **La Cámara queda justo debajo del obturador: centro de la pantalla, no del marco (Juan, 16-dic-2026)**: «el botón de la
   cámara del menú de navegación debe estar justo debajo del botón del obturador para que el efecto sea más fluido». En la
   fila, la meta de la elegida es el centro de la PANTALLA medido en el marco (`centroPantalla` → `M.mid`), el mismo x que el
-  obturador de Moments; si el marco no lo alcanza, su orilla. Al mantener, la carga crece desde el centro del botón (su
+  obturador de Moments. Las demás se cortan en la orilla del vidrio, pero la elegida nunca: si el marco no llega tan lejos
+  (pocas opciones en una pantalla ancha), queda lo más cerca que cabe entera (`metaDe`). Al mantener, la carga crece desde el centro del botón (su
   `transformOrigin`), así que `desde.x` es ese centro (195 a 390 de ancho). Acostado (la columna; el obturador va a la
   derecha), sigue el centro del marco.
 - **La Cámara primero**: al montar, en una app que sabe abrir la Cámara, la elegida es la Cámara (`biSelInicio`); si no, el

@@ -31,8 +31,9 @@
    Para que la roca agarre cosas (las escenas de la siesta):
      · AlmaFisica.cuerpos() → [{ el, id, rect, casa: { x, y } (su centro sin lo que le sumamos), agarrado }];
      · AlmaFisica.agarrar(el) lo suelta de su resorte: sigue al punto que le digas, sin rebote;
-     · AlmaFisica.llevar(el, x, y, { ms, arco }) → Promise: lo lleva (agarrado) a ese punto de la pantalla en ms, con
-       un arco de arco px hacia arriba;
+     · AlmaFisica.llevar(el, x, y, { ms, arco, lado }) → Promise: lo lleva (agarrado) a ese punto de la pantalla en ms, con
+       un arco de arco px hacia arriba y, con lado, que se abre lado px hacia un lado (+ derecha, − izquierda: el destello
+       que Alma manda a la isla, AlmaIslaReglas.archivar, nunca va en línea recta; Decisión 062 (docs/decisiones/062-los-4-viven-en-la-isla.md));
      · AlmaFisica.mover(el, x, y) lo lleva ya a ese punto (agarrado; cuadro por cuadro, como la mano de la roca);
      · AlmaFisica.sacudir(px) un golpe en el piso: todos saltan px y caen con rebote (los agarrados no);
      · AlmaFisica.soltar(el, { volver: true, ms }) lo suelta: con volver, regresa a su lugar levitando (ms) con el mismo
@@ -550,7 +551,7 @@
     B.forEach(function (b) {   // lo que va de viaje (llevar): el punto avanza con su curva y un arco
       var L = b.f.lleva; if (!L) return;
       var u = Math.min(1, (now - L.t0) / L.ms), e = u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
-      b.f.ag = { x: L.x0 + (L.x1 - L.x0) * e, y: L.y0 + (L.y1 - L.y0) * e - L.arco * Math.sin(Math.PI * u) };
+      b.f.ag = { x: L.x0 + (L.x1 - L.x0) * e + L.lado * Math.sin(Math.PI * u), y: L.y0 + (L.y1 - L.y0) * e - L.arco * Math.sin(Math.PI * u) };
       if (u >= 1) { b.f.lleva = null; L.listo(); }
     });
     apartar(B, o, dt);
@@ -672,7 +673,7 @@
       var f = fis(el); if (!f.ag) w.AlmaFisica.agarrar(el);
       if (f.lleva) f.lleva.listo();
       return new Promise(function (ok) {
-        f.lleva = { x0: f.ag.x, y0: f.ag.y, x1: +x, y1: +y, t0: performance.now(), ms: Math.max(60, op.ms || 900), arco: op.arco == null ? 30 : +op.arco, listo: function () { ok(true); } };
+        f.lleva = { x0: f.ag.x, y0: f.ag.y, x1: +x, y1: +y, t0: performance.now(), ms: Math.max(60, op.ms || 900), arco: op.arco == null ? 30 : +op.arco, lado: +op.lado || 0, listo: function () { ok(true); } };
       });
     },
     mover: function (el, x, y, op) {

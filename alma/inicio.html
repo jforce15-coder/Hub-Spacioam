@@ -1581,6 +1581,25 @@
   .pob-s.listo .marca, .pob-s.fallo .marca { opacity: 1; transform: none; }
   .pob-s.sale .an { transform: scale(.5); opacity: 0; }
   .pob-s.sale .et { opacity: 0 !important; }
+  /* Archivar en la isla (Juan, 15-dic-2026; AlmaIslaReglas.archivar): el anillo resuelto se encoge hasta ser un destello, un
+     punto de luz con su tinte (su propio halo, apretado: ningún brillo nuevo; vuela debajo de la roca, capaVuelo) y Alma lo
+     manda a la isla de Los 4 (AlmaFisica.llevar). Al llegar se apaga dentro de la isla. Los tiempos los pone el bloque
+     «Pedidos en órbita» con SANav.rocaMs (--pob-encoge, --pob-llega). */
+  .pob-s.destello .et { opacity: 0 !important; }
+  .pob-s.destello .resp, .pob-s.destello .halo { animation: none; }
+  .pob-s.destello .arco, .pob-s.destello .marca { opacity: 0 !important; transition: opacity var(--pob-encoge, .25s) ease; }
+  .pob-s.destello .pie { transform: scale(var(--pob-punto, .3)); background: var(--pob-tinte, #93B78E); box-shadow: none; transition: transform var(--pob-encoge, .25s) cubic-bezier(.4,0,.2,1), background var(--pob-encoge, .25s) ease; }
+  .pob-s.destello .halo { inset: -18%; opacity: .95; filter: blur(2px); background: radial-gradient(circle, #FFFDFB 0%, var(--pob-tinte, #93B78E) 34%, transparent 70%); transition: inset var(--pob-encoge, .25s) ease, opacity var(--pob-encoge, .25s) ease; }
+  .pob-s.destello.llega .an { opacity: 0 !important; transition: opacity var(--pob-llega, .2s) ease-in; }
+  /* El aviso bajito de la página (el navegador del iPhone: la isla de verdad no se puede tocar; nunca dos islas): arriba al
+     centro, debajo de la zona segura, una línea del alto de un aviso de la isla. */
+  .pob-arch { position: fixed; left: 50%; top: calc(env(safe-area-inset-top, 0px) + 8px); z-index: 896; display: flex; align-items: center; gap: 7px; height: 30px; max-width: calc(100vw - 32px);
+    padding: 0 13px 0 10px; border: 0; border-radius: 15px; box-sizing: border-box; background: #111; color: #fff; font: 600 12px/1 -apple-system, "SF Pro Text", system-ui, sans-serif;
+    opacity: 0; transform: translate(-50%, -8px) scale(.92); transition: opacity .25s ease, transform .35s cubic-bezier(.34,1.22,.5,1); cursor: pointer; white-space: nowrap; }
+  .pob-arch.on { opacity: 1; transform: translate(-50%, 0); }
+  .pob-arch .c4 { display: flex; gap: 2px; } .pob-arch .c4 i { width: 4px; height: 4px; border-radius: 50%; background: var(--c); }
+  .pob-arch b { overflow: hidden; text-overflow: ellipsis; max-width: 52vw; } .pob-arch em { font-style: normal; color: #6FE3A0; }
+  .pob-arch .pt { width: 7px; height: 7px; border-radius: 50%; background: var(--c, #93B78E); flex: none; }
   /* el nombre y el paso: hacia afuera de la roca (arriba o abajo del anillo); se desvanecen si tocarían la roca o un texto */
   .pob-s .et { position: absolute; left: 0; top: 0; width: max-content; max-width: 132px; text-align: center; color: #FFFDFB; text-shadow: 0 1px 8px rgba(40,25,25,.5);
     transition: opacity .45s ease, transform .5s ease; will-change: transform, opacity; }
@@ -1603,6 +1622,8 @@
   /* Sin movimiento: los anillos quietos en su lugar, sin giro ni pulso; el check aparece con un fundido */
   @media (prefers-reduced-motion: reduce) {
     .pob-s .resp, .pob-s .halo, .pob-s svg.arco, .pob-n svg { animation: none; }
+    .pob-s.destello .pie, .pob-s.destello .halo, .pob-arch { transition: opacity .3s ease !important; transform: none; }
+    .pob-arch { transform: translate(-50%, 0) !important; }
     .pob-s .an, .pob-s .marca, .pob-n { transition: opacity .3s ease; transform: none !important; }
   }
   /* ── El botón del Tablero (Juan, 4-dic-2026: «un botón para el tablero en la pantalla de inicio… las mejores prácticas de
@@ -2383,7 +2404,7 @@ window.AlmaLatido = (function () {
 <script src="../ds/movimiento.js?v=2026-12-12-alice"></script>
 <script src="../js/sa-copia.js?v=2026-12-07-pruebasrapidas"></script>
 <script src="../js/sa-nav.js?v=2026-12-15-una-alma"></script>
-<script src="../js/alma-fisica.js?v=2026-12-12-menus-blandos"></script>
+<script src="../js/alma-fisica.js?v=2026-12-15-archivar"></script>
 <script src="../js/alma-alice.js?v=2026-12-12-alice"></script>
 <script src="../js/sa-microfono.js?v=2026-12-13-esfera"></script>
 <script src="../js/sa-prueba.js?v=2026-12-12-armazon-microfono"></script>
@@ -2402,8 +2423,8 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-pregunta.js?v=2026-12-08-pregunta"></script>
 <script src="../js/alma-piensa.js?v=2026-12-08-piensa-v3-nube-v3-narrar-roca-libre"></script>
 <script src="../js/alma-cuatro-colores.js?v=2026-12-14-chispa"></script>
-<script src="../js/alma-isla-reglas.js?v=2026-12-15-dos-islas"></script>
-<script src="../js/alma-isla.js?v=2026-12-14-alma-entrada"></script>
+<script src="../js/alma-isla-reglas.js?v=2026-12-15-archivar"></script>
+<script src="../js/alma-isla.js?v=2026-12-15-archivar"></script>
 <!-- La esfera de encargo y la mesa de trabajo (specs/2026-12-13-esfera-pestana): nace de Alma con el gesto de sa-nav (alDeslizar) -->
 <script src="../js/sa-pedal.js?v=2026-12-13-pedal-medio"></script>
 <script src="../js/sa-esfera.js?v=2026-12-13-pide-si"></script>
@@ -6517,7 +6538,8 @@ window.SAPulso = {
   var SALE_MS = 8000, CADA_CURSO = 15000, CADA_NADA = 45000, MAX = 8;
   /* Ángulos de llegada (grados; 0 = derecha, -90 = arriba): primero las diagonales de arriba, donde el nombre cabe. */
   var LUGARES = [-52, -128, 52, 128, -90, 90, -15, -165];
-  var P = { s: {}, t: 0, raf: 0, ult: 0, geo: null, prueba: false, obst: [], obstT: 0, voz: "", modo: "", capa: null, orb: null, n: null };
+  var P = { s: {}, t: 0, raf: 0, ult: 0, geo: null, prueba: false, obst: [], obstT: 0, voz: "", modo: "", capa: null, orb: null, n: null, archivo: [], archT: 0, archUlt: 0, ultimoPlan: null };
+  var NATIVA = !!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.alma);
   /* El avión de «Tu viaje» (#b-avion) también orbita: cerca = viaje por venir o en curso; lejos = ya pasó (lo decide el
      bloque del avión en data-orbita). Empieza arriba (donde estaba), da la vuelta en 3 min (cerca) o 4.5 min (lejos) y
      cambia de órbita deslizándose. Gira como los anillos: en el sentido de las agujas del reloj. */
@@ -6625,7 +6647,101 @@ window.SAPulso = {
     x.el.classList.add(x.estado === "fallo" ? "fallo" : "listo");
     x.el.querySelector(".marca").innerHTML = MARCA[x.estado === "fallo" ? "fallo" : "listo"];
     VISTOS[x.id] = Date.now(); vistoGuardar();
-    clearTimeout(x.saleT); x.saleT = setTimeout(function () { quitar(x); }, SALE_MS);
+    clearTimeout(x.saleT);
+    /* Resuelto (listo, de verdad: el Hub lo dice; abrirlo no cuenta): se ve el check un momento y Alma lo manda a Los 4
+       como destello (archivar). Lo que falló se queda con su «!» y se va solo a los 8 s, como siempre. */
+    if (x.estado === "listo" && !x.archivo && window.AlmaIslaReglas && AlmaIslaReglas.ARCHIVAR) { x.listoT = Date.now(); P.archivo.push(x); archivarPronto(rm(AlmaIslaReglas.ARCHIVAR.pausa_ms)); return; }
+    x.saleT = setTimeout(function () { quitar(x); }, SALE_MS);
+  }
+  /* ── Archivar en la isla (Juan, 15-dic-2026: «Las tareas que están orbitando cuando se resuelven… deberían de pasar al
+     Island Bar con los 4 fantásticos. Entonces, pum, se va para allá, como que se convierte en un destello y Alma se lo manda
+     a los 4 fantásticos para que lo archiven»). El plan (dónde viven Los 4, la fila, el aviso) sale de UNA función pura,
+     AlmaIslaReglas.archivar (js/alma-isla-reglas.js; Decisión 062); aquí solo se mueve:
+       1. el anillo se encoge hasta ser un destello (su halo apretado con su tinte: ningún brillo nuevo) y Alma hace su gesto
+          «listo» (SANav.rocaGesto: tiñe el brillo oficial, no agrega otro);
+       2. el destello vuela en curva a la isla con la física de siempre (AlmaFisica.llevar; va debajo de la roca: capaVuelo)
+          y se apaga dentro de ella;
+       3. la isla (AlmaIsla.avisar, con recibe: Los 4 miran llegar y entran a recibirlo) dice «Archivado»; en el navegador
+          del iPhone sube bajo la isla de verdad y el aviso sale bajito en la página; en la app, además, el puente
+          ({ accion: "archivar" }) para que el iPhone lo sienta.
+     Varios a la vez: en fila, como mucho 3 destellos y nunca dos tandas en menos de un segundo; el resto se cuenta en el
+     aviso. Con «reducir movimiento» (o sin la física): un fundido y el aviso. Todos los tiempos pasan por SANav.rocaMs.
+     Decisión 062 (docs/decisiones/062-los-4-viven-en-la-isla.md) */
+  function rm(x) { try { if (window.SANav && SANav.rocaMs) { var v = SANav.rocaMs(x); if (v > 0) return v; } } catch (e) {} return x / 0.6; }
+  function archivarPronto(espera) {
+    if (P.archT) return;
+    var A = window.AlmaIslaReglas && AlmaIslaReglas.ARCHIVAR, falta = A ? P.archUlt + A.cada_ms - Date.now() : 0;
+    P.archT = setTimeout(archivarTanda, Math.max(espera || 0, falta));
+  }
+  function arribaSeguro() {
+    var s = document.createElement("div"); s.style.cssText = "position:fixed;left:0;top:0;width:0;height:env(safe-area-inset-top,0px);visibility:hidden;pointer-events:none";
+    document.body.appendChild(s); var h = s.getBoundingClientRect().height; s.remove(); return h;
+  }
+  function nombreDe(x) { return x.et.querySelector("b").textContent || (x.p && x.p.nombre) || "Pedido"; }
+  function archivarTanda() {
+    P.archT = 0;
+    var REG = window.AlmaIslaReglas, lista = P.archivo.filter(function (x) { return P.s[x.id] === x && !x.sale; });
+    P.archivo = [];
+    if (!lista.length) return;
+    if (!REG || !REG.archivar) { lista.forEach(quitar); return; }
+    /* con el chat, Pendientes o el tablero encima nadie lo ve volar: espera a que la órbita se vea (hasta SALE_MS) */
+    if (P.modo !== "orbita" && lista.some(function (x) { return Date.now() - x.listoT < SALE_MS; })) { P.archivo = lista.concat(P.archivo); P.archT = setTimeout(archivarTanda, rm(REG.ARCHIVAR.pausa_ms)); return; }
+    var fis = !!(window.AlmaFisica && AlmaFisica.estado && AlmaFisica.estado().corre);
+    var rb = null; try { rb = $("ini-arriba").getBoundingClientRect(); } catch (e) {}
+    var A = REG.ARCHIVAR, plan = REG.archivar({ ancho: innerWidth, alto: innerHeight, arriba: arribaSeguro(), app: NATIVA, barra: rb && rb.height > 0 && rb.bottom < innerHeight / 3 ? rb.bottom : 0, reducir: RM || !fis || P.modo !== "orbita",
+      tareas: lista.map(function (x) { return { id: x.id, nombre: nombreDe(x), tinte: (x.p && x.p.tinte) || "" }; }) });
+    if (!plan) return;
+    P.archUlt = Date.now(); P.ultimoPlan = plan;
+    var llega = plan.fundido ? 0 : rm(A.encoge_ms + A.vuela_ms);
+    if (!plan.fundido) { try { if (window.SANav && SANav.rocaGesto) SANav.rocaGesto("listo"); } catch (e) {} }   // Alma lo mira y lo lanza
+    archivoAviso(plan, lista, plan.fundido ? 0 : Math.max(0, llega - 2 * rm(A.recibe_ms)));   // la isla se abre cuando llega el primero (tarda en crecer)
+    plan.fila.forEach(function (f, i) { setTimeout(function () { destello(lista[i], plan, f); }, rm(f.espera_ms)); });
+    lista.slice(plan.fila.length).forEach(quitar);   // el resto se cuenta en el aviso (se va como siempre)
+    if (plan.puente) setTimeout(function () { nativa(plan.puente); }, llega);
+  }
+  function nativa(m) { try { if (NATIVA) webkit.messageHandlers.alma.postMessage(m); } catch (e) {} }
+  function fuera(x) { if (x.el.parentNode) x.el.parentNode.removeChild(x.el); if (P.s[x.id] === x) delete P.s[x.id]; voz(); }
+  function destello(x, plan, f) {
+    var A = window.AlmaIslaReglas.ARCHIVAR, d = x.tipo === "largo" ? 30 : 34;
+    x.sale = true;
+    x.el.style.setProperty("--pob-tinte", f.tinte);
+    x.el.style.setProperty("--pob-punto", (A.punto / Math.max(8, d - 10)).toFixed(3));
+    x.el.style.setProperty("--pob-encoge", (rm(A.encoge_ms) / 1000).toFixed(3) + "s");
+    x.el.style.setProperty("--pob-llega", (rm(A.recibe_ms) / 1000).toFixed(3) + "s");
+    x.el.classList.add("destello");
+    if (plan.fundido) { x.el.classList.add("llega"); setTimeout(function () { fuera(x); }, rm(A.recibe_ms + A.fila_ms)); return; }
+    setTimeout(function () {
+      var a = x.an.getBoundingClientRect(), cx = a.left + a.width / 2, dx = plan.destino.x - cx;
+      var lado = (Math.abs(dx) < A.lado ? (x.h % 2 ? 1 : -1) : (dx > 0 ? -1 : 1)) * A.lado;   // se abre hacia afuera (nunca recta)
+      var va = AlmaFisica.llevar(x.an, plan.destino.x, plan.destino.y, { ms: rm(A.vuela_ms), arco: A.arco, lado: lado });
+      setTimeout(function () { x.el.classList.add("llega"); }, rm(A.vuela_ms) - rm(A.recibe_ms));   // se apaga al entrar a la isla
+      Promise.resolve(va).then(function () { try { AlmaFisica.soltar(x.an, { ya: true }); } catch (e) {} fuera(x); });
+    }, rm(A.encoge_ms));
+  }
+  /* El aviso: en la isla (AlmaIsla.avisar, recibe = lo que tarda en llegar el último destello) o, si aquí no hay isla, el
+     aviso bajito de la página. Tocarlo: «Ver qué se hizo» abre lo que pienso de ese pedido (como tocar el anillo). */
+  function archivoAviso(plan, lista, recibe) {
+    var x0 = lista[0], dato = datoDe(x0), A = window.AlmaIslaReglas.ARCHIVAR, nombres = plan.fila.map(function (f) { return f.nombre; });
+    var ver = function () { try { if (window.AlmaPiensa) AlmaPiensa.abrir(dato); } catch (e) {} };
+    var texto = "Alma se lo pasó a Los 4 y lo archivaron: " + nombres.join(", ") + (plan.resto ? " y " + plan.resto + " más" : "") + ".";
+    var hecho = plan.aviso === "isla" && window.AlmaIsla && AlmaIsla.avisar({ id: "archivar-" + Date.now(), quien: plan.quien, texto: plan.texto, color: plan.fila[0].tinte,
+      virtual: plan.modo === "virtual", recibe: recibe, tarjeta: { titulo: "Archivado", texto: texto },
+      botones: [{ texto: "Ver qué se hizo", valor: "ver", principal: true }, { texto: "Cerrar", valor: "cerrar" }],
+      responder: function (v) { if (v === "ver") ver(); return true; } });
+    var v = $("pob-voz"); if (v) v.textContent = texto;
+    if (hecho) return;
+    setTimeout(function () {
+      var b = document.createElement("button"); b.type = "button"; b.className = "pob-arch"; b.setAttribute("aria-label", texto + " Toca para ver qué se hizo");
+      var C = window.AlmaCuatroColores && AlmaCuatroColores.roles;
+      b.innerHTML = (C ? '<span class="c4">' + ["coordinador", "buscador", "navegador", "revisor"].map(function (r) { return '<i style="--c:' + (C[r] ? C[r][3] : "#fff") + '"></i>'; }).join("") + "</span>" : "") +
+        '<span class="pt" style="--c:' + plan.fila[0].tinte + '"></span><em></em><b></b>';
+      b.querySelector("em").textContent = plan.quien; b.querySelector("b").textContent = plan.texto;
+      b.addEventListener("click", function () { ver(); cierra(); });
+      try { var rb = $("ini-arriba").getBoundingClientRect(); if (rb.height > 0 && rb.bottom < innerHeight / 3) b.style.top = (rb.bottom + 8) + "px"; } catch (e) {}   // debajo de la barra de arriba, nunca encima de la hora
+      document.body.appendChild(b); void b.offsetWidth; b.classList.add("on");
+      var cierra = function () { b.classList.remove("on"); setTimeout(function () { b.remove(); }, 400); };
+      setTimeout(cierra, rm(A.aviso_ms));
+    }, recibe);
   }
   function quitar(x) {
     if (x.sale) return; x.sale = true; x.el.classList.add("sale");
@@ -6896,6 +7012,8 @@ window.SAPulso = {
     /* Archivos en órbita (bloque AlmaArchivos): la lista de la órbita y el vuelo a la carpeta. */
     archivos: function (lista) { archivosAplicar(lista); },
     vuela: function (id, destino) { return vuela(id, destino); },
+    /* Archivar en la isla: el último plan (AlmaIslaReglas.archivar) para el banco y los bots */
+    archivado: function () { return P.ultimoPlan; },
     estado: function () { var av = avion(); return { modo: P.modo, avion: av && AV.en ? av.tipo : "", anillos: Object.keys(P.s).map(function (k) { var x = P.s[k]; return { id: x.id, tipo: x.tipo, estado: x.estado, sale: !!x.sale }; }) }; }
   };
 })();

@@ -102,3 +102,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 059 | [Alma vive en la isla: chiquita cuando escucha, un poco más grande cuando acompaña](059-alma-vive-en-la-isla.md) | vigente (la 060 la enmienda para la Sala) |
 | 060 | [La Sala de Alma v3: un enlace que no cambia, cada persona en su círculo y la reunión guardada en el Hub](060-sala-enlace-reunion-isla.md) | vigente (la 061 la enmienda para la isla del iPhone) |
 | 061 | [Nunca dos islas: en el iPhone la isla de la Sala va encima de la de verdad o no va, y la Sala se ve completa desde inicio](061-nunca-dos-islas.md) | vigente |
+| 062 | [Los 4 viven en la isla: salen de ella a trabajar, descansan en ella y ahí reciben lo que se archiva](062-los-4-viven-en-la-isla.md) | vigente (amplía la 058) |

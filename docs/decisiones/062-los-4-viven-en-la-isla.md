@@ -52,6 +52,13 @@ lo revisan `.github/los4-isla.js` (Hub) y el paso «Probar Los 4 en la isla» de
   `#3D8BFF` (antes `#4C8DFF`) y Revisor amarillo `#FFC800` con halo ámbar `#EA9600` (antes blanco `#C9D2EA` con el halo
   frío `#9AA6CC`, que se quitó). El Hub todavía le dice «blanco» al Revisor (apps-script/cuatro.js): se lee como su
   amarillo. Nadie copia estos colores (lo revisa `.github/los4-isla.js`, 3c).
+  **Precisión (16-dic-2026, seguimiento): su borde en claro.** En claro la chispa seguía pálida y lavada (el halo daba
+  1,7–2,6:1) y lo que Juan pedía era que se vieran en claro. Solo cuando lo de atrás es claro (la oreja con el tema claro,
+  la barra de día, Ordenar sobre el papel en la app), el punto lleva un borde de su mismo tono más saturado y hondo
+  (`AlmaCuatroColores.claro`; en la app `SesionesReglas.Rol.claroHex`): Coordinador `#D54E00`, Buscador `#008C40`,
+  Navegador `#1271FF` y Revisor `#A87000`, que llegan a 3:1 contra la barra de día y el blanco; y la chispa descansa con más
+  cuerpo. Va por dentro (un aro dentro de las puntas de la estrella, el puntito de la barra con su borde hacia adentro, el
+  aro de la app en ese color en vez de blanco): no crecen. En oscuro no cambia nada. El glow no se bajó.
 - **No los pongas a rebotar juntos ni a respirar a la vez en su casa: esperan con la Espera viva** (Juan, 16-dic-2026:
   «Estado pasivo: no deberían estar rebotando. Tal vez rebotar un par de veces, pero nunca al mismo tiempo. Moverse
   aleatoriamente, en el mismo sitio, con movimientos que ya tenemos preestablecidos, cada uno distinto. A veces
@@ -70,7 +77,7 @@ lo revisan `.github/los4-isla.js` (Hub) y el paso «Probar Los 4 en la isla» de
 ## Dónde vive
 - `js/alma-isla-reglas.js` (dondeViven, casa, salir, volver, weebo, archivar; LOS4.tamano y LOS4.halo; la Espera viva:
   ESPERA, espera, esperaPlan, esperaCuadros, esperaViva)
-- `js/alma-cuatro-colores.js` (los colores en neón: punto, halo y núcleo de cada uno)
+- `js/alma-cuatro-colores.js` (los colores en neón: punto, halo y núcleo de cada uno, y su borde en claro)
 - `pagar/index.html` (la isla liviana: el tamaño y el halo de LOS4 y la Espera viva)
 - `js/alma-isla.js` (sentar, volar con el vuelo Weebo, recibe, la isla virtual de un aviso)
 - `alma/inicio.html` (Los 4 en la barra: el puntito de neón con su tamaño y su halo, y la Espera viva)

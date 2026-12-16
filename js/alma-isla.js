@@ -119,6 +119,10 @@
     ".isla4 .i4-a { display: block; width: 100%; height: 100%; } .isla4 .i4-a svg { display: block; width: 100%; height: 100%; overflow: visible; transition: opacity .5s ease, transform .5s ease; }",
     ".isla4 .i4-u[data-e=\"apagado\"] svg { opacity: calc(.35 * var(--i4-halo, 1)); transform: scale(.55); }",
     ".isla4 .i4-u[data-e=\"durmiendo\"] svg, .isla4 .i4-u[data-e=\"libre\"] svg { opacity: calc(.55 * var(--i4-halo, 1)); transform: scale(.75); }",
+    /* en claro (Juan, 16-dic-2026: lo que pedía era que se vieran en claro): la chispa descansa con más cuerpo y enciende su
+       borde de tono hondo (.c4-bo, AlmaCuatroColores.claro: 3:1 contra lo claro), sin crecer; el oscuro queda igual. Decisión 062 */
+    "@media (prefers-color-scheme: light) { .isla4 .i4-u .c4-bo { opacity: 1; } .isla4 .i4-u[data-e=\"apagado\"] svg { opacity: calc(.5 * var(--i4-halo, 1)); }",
+    "  .isla4 .i4-u[data-e=\"durmiendo\"] svg, .isla4 .i4-u[data-e=\"libre\"] svg { opacity: 1; } }",
     ".isla4 .i4-u[data-e=\"trabajando\"] .i4-a { animation: c4-pasitos calc(1.4s * var(--c4-r, 1.6667)) linear infinite; }",
     ".isla4 .i4-u[data-e=\"trabajando\"][data-r=\"buscador\"] .i4-a { animation-name: c4-carrito; animation-duration: calc(2.6s * var(--c4-r, 1.6667)); animation-timing-function: ease-in-out; }",
     ".isla4 .i4-u[data-e=\"trabajando\"][data-r=\"navegador\"] .i4-a { animation-name: c4-picada; animation-duration: calc(1.9s * var(--c4-r, 1.6667)); animation-timing-function: ease-in-out; }",

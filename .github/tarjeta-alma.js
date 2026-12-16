@@ -121,6 +121,8 @@ const en = (c, src) => vm.runInContext(src, c);
   en(c2, "cuatroCon_(CUATRO_PROP_, function (e, ahora, topes) { cuatroEncender_(e, ahora, topes, 'prueba'); var p = cuatroPedir_(e, ahora, 'Pídeme comida de Pollo Campero para la cena', 'chat'); var a = e.agentes.navegador; a.estado = 'trabajando'; a.pedido = p.pedido; return cuatroEsperar_(e, ahora, 'navegador', { que: 'pago', ref: 'pago-1', nota: 'Si Juan dice sí, pago con la tarjeta.', pago: { que: 'Comida de Pollo Campero', sitio: 'campero.com', monto: 80, moneda: 'USD', tarjeta: true } }); });");
   const pan = en(c2, "cuatroPanel_(cuatroLeer_(CUATRO_PROP_), Date.now(), cuatroTopes_(), { encendida: false })").agentes.filter(a => a.rol === 'navegador')[0];
   ok(pan.aprobar_pago && pan.aprobar_pago.tarjeta === true, 'El panel le dice a la app que es «Aprobar compra» (tarjeta: true)');
+  const vis = en(c2, "sesVista_(sesLeer_(), cuatroLeer_(CUATRO_PROP_), sesLatidos_(), Date.now())").agentes.filter(a => a.rol === 'navegador')[0];
+  ok(vis.compra && vis.compra.tarjeta === true && vis.compra.monto === 80, 'La vista de las pestañas también trae la compra (para el botón de la app)');
   const si = en(c2, "sesOp_(agPrincipal_(), { op: 'compra', rol: 'navegador', si: true }, '')");
   ok(si.ok && si.despierto && JSON.parse(c2._props.TARJETA_ALMA_GASTO).aut.navegador.usd === 80, 'El sí del dueño: autoriza esa compra (80) y despierta al agente');
   ok(!en(c2, "sesOp_(agPrincipal_(), { op: 'compra', rol: 'navegador', si: true }, 'navegador')").ok, 'El Safari no aprueba compras');

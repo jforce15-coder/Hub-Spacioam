@@ -42,6 +42,17 @@ const traza = cache => { try { return JSON.parse(cache.voz_traza || '[]'); } cat
   ok(X.calleReserva_() >= X.CALLE_LLEGADA_MAX_ + X.CALLE_RESERVA_CORTE_, '1 · la reserva de la secretaria usa la llegada aprendida');
 }
 
+/* 1 · la reserva de la llamada aprende como la del Modo calle (guardia 16-dic-2026). Decisión 070 (docs/decisiones/070-reserva-del-corte-aprende.md) */
+{ const { X, cache } = caja();
+  ok(X.vozReservaCorte_() === X.VOZ_RESERVA_CORTE_, '1 · sin cortes medidos, la reserva de la llamada es la mínima (3,5 s)');
+  cache.calle_tras_corte = JSON.stringify([3565]);
+  ok(X.vozReservaCorte_() === 4065, '1 · con un corte de 3565 ms la reserva de la llamada sube a 4065 ms');
+  cache.calle_tras_corte = JSON.stringify([9000]);
+  ok(X.vozReservaCorte_() === X.CALLE_RESERVA_MAX_, '1 · la reserva de la llamada nunca pasa del tope (6 s)');
+  cache.calle_tras_corte = '[]'; X.calleReservaAprender_(3565);
+  ok(X.vozReservaCorte_() === 4065, '1 · un corte de la llamada le enseña a la reserva');
+}
+
 /* 2, 3 y 4 · la rápida pasa → la secretaria no la repite; todo a voz_traza */
 function escena(por) {
   const { X, R, cache } = caja();

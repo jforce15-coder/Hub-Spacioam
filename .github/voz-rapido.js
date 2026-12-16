@@ -285,7 +285,8 @@ const LEER = 'Verificar si Ana Ruiz ya llegó';
   const dur = +(voz.match(/var VOZ_PLAZO_DURO_ = (\d+)/) || [])[1], res = +(voz.match(/VOZ_RESERVA_CORTE_ = (\d+)/) || [])[1];
   ok(!/vozPlazoConferencia_|conf \? t0 \+/.test(sec), '5d · la conferencia no tiene un plazo aparte (guardia 22-nov-2026)');
   ok(/VOZ_MS_\.plazo_fin = /.test(sec), '5d · voz_traza guarda plazo_fin (el plazo que de verdad tuvo la secretaria)');
-  ok(dur <= 15000 && res >= 3000 && /llego \+ VOZ_PLAZO_DURO_ - VOZ_RESERVA_CORTE_/.test(sec) && /llego = VOZ_T0_/.test(sec),
+  /* La reserva aprende (vozReservaCorte_, mínimo VOZ_RESERVA_CORTE_). Decisión 070 (docs/decisiones/070-reserva-del-corte-aprende.md) */
+  ok(dur <= 15000 && res >= 3000 && /llego \+ VOZ_PLAZO_DURO_ - reserva/.test(sec) && /reserva = vozReservaCorte_\(\)/.test(sec) && /Math\.max\(VOZ_RESERVA_CORTE_, corteReservaAprendida_\(\)\)/.test(voz) && /llego = VOZ_T0_/.test(sec),
     '5d · la secretaria: 15 s como mucho desde que el pedido llegó al Hub (VOZ_T0_), con reserva para pasar a segundo plano'); }
 
 /* 6 · fijo */

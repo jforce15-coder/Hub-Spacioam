@@ -75,7 +75,7 @@ var REGLAS_FIJAS_SECRETARIA_ = '\n\nREGLAS FIJAS (código):' +
   '\n· El estado de una reserva es el campo estado que devuelve buscar_reservas. Si dice cancelada, está cancelada (di cuándo, con cancelada_el): nunca digas que está activa ni hables de su acceso como si siguiera en pie.' +
   '\n· «¿Hubo cancelaciones…?» (hoy, ayer, esta semana, los últimos N días) se responde con cancelaciones, nunca con buscar_reservas. Calcula el rango desde hoy.' +
   '\n· CIERRE (solo con Juan): de vez en cuando —no siempre y nunca dos veces seguidas—, en vez de «¿algo más?», ofrece el pendiente más importante, uno solo y sin contar cuántos hay, si ya lo conoces (ENCARGOS PENDIENTES CONTIGO o lo que trajeron tus herramientas en esta conversación). No consultes herramientas solo para ofrecerlo ni lo inventes. Si dice «luego», no insistas.' +
-  '\n· Ocupación, ingresos o depósito de un mes: usa reporte_mes y repite sus cifras. Nunca los calcules con reservas ni conviertas noches en porcentaje (26 noches no son 26 %).' +
+  '\n· Ocupación, ingresos o depósito de un mes: usa reporte_mes y repite sus cifras. Nunca los calcules ni conviertas noches en % (26 noches no son 26 %).' +
   '\n· Limpiezas de mañana o después: no las cuentes antes de las 7 p. m. (Guatemala), aunque las veas.' +
   '\n· Reviews, recordatorios y mensajes automáticos de UNA reserva: programados_reserva para verlos y cancelar_programados_reserva para quitarlos (filtro review). Sí puedes.';
 var SEMILLA_SECRETARIA_ = [
@@ -300,9 +300,9 @@ function agHerramientas_() {
       { buscar: s('Palabras: persona, proyecto o tema. Vacío para las últimas'), temporales: { type: 'boolean', description: 'true para ver solo las que están en Temporal' } }, []),
     T('ver_vuelos', 'Vuelos del botón del avión (de su correo): vuelo, aerolínea, ruta, horas, puerta, asiento y apertura del check-in. «Mi vuelo» = mi_vuelo (el de ahora o el próximo, con puerta y embarque al día), en su hora local. Solo Juan.', {}, []),
     /* Calendario de Juan (calendario.js): una sola confirmación, que el código exige con confirmado. */
-    T('crear_evento', 'Pone un evento en el calendario de Juan. Sin confirmado te da la pregunta (día, hora, zona, choques): hazla UNA vez y con su sí repite con confirmado = true. Si alguien confirma una llamada que coordinaste, ofrécele ponerla así. Invita solo si Juan lo pide («invítala»). Solo Juan.',
+    T('crear_evento', 'Pone un evento en el calendario de Juan. Sin confirmado da la pregunta (día, hora, zona, choques): hazla UNA vez; con su sí, confirmado = true. Si confirman una llamada que coordinaste, ofrécelo. Invita solo si Juan lo pide. Link de reunión: videollamada = true (Meet). Solo Juan.',
       { titulo: s('Título'), inicio: s('AAAA-MM-DD HH:MM'), duracion_min: { type: 'number', description: '60 por defecto' }, fin: s('AAAA-MM-DD HH:MM'), zona: s(CAL_ZONA_), lugar: s('Lugar o enlace'),
-        descripcion: s('Notas'), invitar: s('Correos, solo si Juan lo pidió'), confirmado: CAL_SI_ }, ['titulo', 'inicio']),
+        descripcion: s('Notas'), invitar: s('Correos'), videollamada: { type: 'boolean' }, confirmado: CAL_SI_ }, ['titulo', 'inicio']),
     T('ver_agenda', 'Lo ocupado y los huecos libres (8 a 19 h) del calendario de Juan en un día o rango (máx. 14 días), para proponer horas sin choques. Solo Juan.',
       { desde: s('AAAA-MM-DD; vacío = hoy'), hasta: s('AAAA-MM-DD opcional'), zona: s(CAL_ZONA_) }),
     T('mover_evento', 'Mueve un evento que TÚ creaste (id de crear_evento o ver_agenda). Primero la pregunta; con su sí, confirmado = true.',
@@ -347,6 +347,9 @@ function agHerramientas_() {
     T('consultas_tema', '% de consultas de una propiedad que pidieron un tema (30 y 60 días). Solo Juan.', { propiedad: s('Edificio'), tema: s('Vacío: parqueo') }, ['propiedad']),
     T('reporte_mes', 'Reporte del mes de una propiedad como lo cierra Mi (noches, estadías, ocupación en %, ADR, ingresos, fee, gastos, depósito en USD, mes anterior). Para ocupación, ingresos o depósito: repite sus cifras tal cual; si el mes no está, no lo calcules. Cada estadía cuenta en su mes de entrada. Solo Juan.',
       { propiedad: s('Como la digan («Rue 301», «z4 rue»)'), mes: s('AAAA-MM, «octubre», «octubre 2026» o «el mes pasado»; vacío = el último cerrado'), meses: { type: 'integer', description: 'Cuántos meses hacia atrás, para comparar' } }, ['propiedad']),
+    /* Reporte de la operación de un rango (reporteoperacion.js, pedido pc1797453190519): los números y el bien · mal · fallas los escribe el código. */
+    T('reporte_operacion', 'Operación de Spacio AM de un rango (vacío = últimos 7 días): indicadores vs el período anterior, lo que salió bien, mal, fallas y enlace. Repite sus cifras. Solo Juan.',
+      { desde: s('AAAA-MM-DD'), hasta: s('AAAA-MM-DD') }),
     /* Reseñas de huéspedes (resenas.js; Juan, 10-dic-2026): solo lee; con analizar, el reporte y la apelación. */
     T('ver_resenas', 'Reseñas (reviews, calificaciones, estrellas) que los huéspedes dejaron en Airbnb o Booking, guardadas en Epi. Filtra por propiedad, huésped, estrellas máximas y días. Con analizar: true da el reporte de una reseña negativa: qué molestó y si se puede apelar, con el mensaje para Airbnb.',
       { propiedad: s('Como la digan («Bonadiez 1001»)'), huesped: s('Nombre del huésped'), max_estrellas: { type: 'number', description: '3 para las negativas' }, dias: { type: 'integer', description: 'Hacia atrás; por defecto 30' }, analizar: { type: 'boolean', description: 'true para el reporte y la apelación de la primera' }, contexto: s('Lo que el equipo sabe de esa estadía') }),
@@ -1103,6 +1106,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'precio_por_noche': return precioPorNoche_(adm, inp);   // precionoche.js
     case 'consultas_tema': return consultasTema_(adm, inp);   // consultastema.js
     case 'ver_resenas': return verResenas_(adm, inp);   // resenas.js
+    case 'reporte_operacion': { if (!esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal ve el reporte de la operación.' }; return ropArmarSemana_(inp.desde, inp.hasta); }   // reporteoperacion.js
     case 'reporte_mes': { var rMe = reporteMes_(adm, inp); if (rMe && rMe.ok) tvCandidata_('datos', function () { return tdMes_(rMe); }); return rMe; }   // reportemes.js; el mes en pantalla (tablero.js)
     case 'anillo': return anilloHerramienta_(adm);   // anillo.js: la Lectura del anillo que mandó la app
     case 'ficha_socio': {   // fichasocio.js (#522); al verla en una llamada, el tablero del socio (tarjeta.js, #508 Fase 2)

@@ -118,7 +118,9 @@ function cuatroSecreto_(t) {
 /* Lo que nunca es un paso: pagar (se detiene en «Aprobar pago») y mandar un mensaje (va por cuatroMensaje_). */
 function cuatroNoEsPaso_(t) {
   var s = cuatroSecreto_(t); if (s) return s;
-  var n = String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+  /* «sin pagar», «no pagues», «ni enviar mensajes» dicen lo que NO se hace: no frenan el paso (guardia 16-dic-2026: un
+     pedido «solo leyendo, sin pagar» se trabó en 3 pasos porque el Coordinador repetía «sin pagar»). */
+  var n = String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\b(sin|no|ni|nunca|nada de)\s+(pagar|pagues|pague|paga|comprar|enviar|mandar|escribir|responder|contestar)\b/g, ' ');
   if (/\b(pagar|paga|pague|confirmar (el )?pago|completar (la )?compra|finalizar (la )?compra|comprar ya|autorizar (el )?cobro)\b/.test(n))
     return 'Un pago no es un paso: llega a la página de pago y espera con que «pago» (Aprobar pago). Juan paga en su aparato.';
   if (/\b(enviar|mandar|escribir|responder|contestar)(le|les)? (un |el |los )?(mensaje|whatsapp|correo|sms)\b/.test(n))

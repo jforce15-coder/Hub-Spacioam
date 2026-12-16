@@ -122,7 +122,7 @@ ok(P.ok && Array.isArray(P.archivo) && P.archivo_n === H.archivo_n && P.archivo_
 const RB = R('pruebasListaRobot_()');
 ok(RB.ok && !RB.pruebas.some(x => x.id === 'pr:' + rProto.id), '3 · el robot pruebas_lista sigue sin lo archivado');
 const fPv = fuente(NAV, 'pvPruebas');
-ok(!!fPv && /O\.grupos\.filter[\s\S]*phValidar\(grid, H,[\s\S]*phArchivo\(grid, H\);\s*l\.appendChild\(grid\)/.test(fPv), '3 · sa-nav pinta lo ya hecho (plegado) y el Archivo al final de la lista');
+ok(!!fPv && /phValidar\(grid, H, O\.grupos\.filter[\s\S]*phArchivo\(grid, H\);\s*l\.appendChild\(grid\)/.test(fPv), '3 · sa-nav pinta lo ya hecho (plegado) y el Archivo al final de la lista');
 ok(!!fArch && /pvEl\("details"/.test(fArch) && /"Archivo"/.test(fArch) && /if \(PV\.phAb\.archivo\) dt\.open = true/.test(fArch) && /phFila\(x\)/.test(fArch) && /phTodo\(\)/.test(fArch), '3 · el Archivo va plegado (details), con sus filas que se abren y el resto al abrirlo');
 ok(/concat\(\(AL\.prHist && AL\.prHist\.archivo\) \|\| \[\]\)/.test(fuente(NAV, 'phIrA') || ''), '3 · ?prueba=<id> también encuentra lo del Archivo');
 ok(!/Pendientes/.test(fArch), '3 · el Archivo no dice «Pendientes» (el lugar es el Centro de mando)');

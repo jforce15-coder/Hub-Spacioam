@@ -325,6 +325,20 @@ function paraClaudeLlave_(ses, llave, sencilla) {
 /* Dispara la tarea de Claude Code del nivel (sencillo → Sonnet, complejo → Opus). Devuelve { ok, url, nivel, nota } o
    { ok:false, error, nivel }. nivel = el que de verdad corrió: sin la llave de la sencilla va a la compleja y nota lo dice.
    Sin reintentos: cada disparo abre una sesión. Las llaves nunca se registran ni se devuelven. */
+/* Repos que la ejecución por API sí puede escribir (Juan, 14-dic-2026: tres vueltas de «Claudio no tiene permiso en Mi»).
+   El secreto CLAUDIO_GH_TOKEN de .github/workflows/claudio.yml solo tiene Hub-Spacioam y alma-app. Un pedido de otra app
+   (Mi, Hola, Epi, Grow, Docs, Spacio-am, Gentle Stoic) no va en «orquestar»: lo hace completo la rutina de Claude Code,
+   que sí tiene esos repos. Si algún día se agregan al token, quítalos de esta lista.
+   Decisión 011 (docs/decisiones/011-claudio-tres-modos.md). */
+var CLAUDIO_FUERA_TOKEN_RE_ = /\b(mi|hola|epi|grow|docs)-spacioam\b|\b(mi|hola|epi|grow|docs)\.spacioam\.com\b|\[(Mi|Hola|Epi|Grow|Docs)\]|Desarrollo · (Mi|Hola|Epi|Grow|Docs)\b|\bspacio-am\b|gentle[- ]stoic/i;
+function claudioFueraDelToken_(pedido) {
+  pedido = pedido || {};
+  var app = String(pedido.app || '').trim();
+  if (/^(Mi|Hola|Epi|Grow|Docs|Gentle Stoic Parent|Spacio AM web)$/i.test(app)) return true;
+  var m = pedido.micro || {}, hist = (m.historial || []).map(function (h) { return h && h.texto || ''; }).join('\n');
+  var txt = [pedido.titulo, m.nombre, String(pedido.instruccion || '').slice(0, 20000), hist].join('\n');
+  return CLAUDIO_FUERA_TOKEN_RE_.test(txt);
+}
 function paraClaudeDisparar_(pedido, nivel) {
   var p = PropertiesService.getScriptProperties(), tok = '', rutina = '', nota = '';
   nivel = claudeNivel_(nivel);
@@ -336,7 +350,8 @@ function paraClaudeDisparar_(pedido, nivel) {
   /* Respaldo con tokens (Juan, 6-dic-2026, A): con el plan lleno, a la API sin esperar; si la rutina falla, también. */
   var original = pedido, nivel0 = nivel, respaldo = function (motivo) { return claudioRespaldo_(original, nivel0, motivo); };
   if (claudioPlanLleno_()) return respaldo('el plan está lleno');
-  if (modoC === 'hibrido') pedido = Object.assign({}, pedido, { modo: 'orquestar' });
+  /* Una app fuera de CLAUDIO_GH_TOKEN no va en «orquestar»: la ejecución por API no puede escribir en su repo (claudioFueraDelToken_). */
+  if (modoC === 'hibrido' && !claudioFueraDelToken_(pedido)) pedido = Object.assign({}, pedido, { modo: 'orquestar' });
   try { claudioApiGuardarPedido_(pedido, nivel); } catch (e) { console.error('claudioApiGuardarPedido_: ' + e); }
   if (nivel === 'sencillo') {
     tok = p.getProperty('CLAUDE_RUTINA_TOKEN_SENCILLO'); rutina = p.getProperty('CLAUDE_RUTINA_ID_SENCILLO') || CLAUDE_RUTINA_SENCILLO_DEF_;

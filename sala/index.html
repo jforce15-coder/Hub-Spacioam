@@ -4,6 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E0E0D">
+<!-- Pantalla completa (Juan, 15-dic-2026: en Chrome del iPhone le molestan las barras del navegador). En el iPhone ningún
+     navegador deja poner una página a pantalla completa (solo un <video>): la única forma es abrirla desde inicio
+     (Compartir › Agregar a inicio) o en la app de Alma (SalaVista). Estas metas y el manifiesto de la Sala hacen que desde
+     inicio abra sola, sin barras y con la página debajo de la hora. El manifiesto NO trae start_url: así se guarda la
+     dirección de ese momento, con su ?s= (la sala de esa reunión). En iPad, Android y la computadora, el primer toque la pone
+     a pantalla completa (pantallaCompleta, abajo). Decisión 061 (docs/decisiones/061-nunca-dos-islas.md) -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Sala">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="../assets/icons/apple-touch-icon.png">
 <title>Sala de Alma</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
 <link rel="stylesheet" href="../ds/tokens/fonts.css">
@@ -22,8 +34,10 @@
        cámara que iOS para (segundo plano, el dictado de Alma) se vuelve a pedir y se cambia en cada llamada (replaceTrack);
        un video congelado se vuelve a pedir solo.
      · «Personas · N»: quién está (nombre, rol, micrófono, cámara, señal) y quién todavía no entra.
-     · Alma vive en la isla (Decisión 059 y 060): la de la app si la página vive ahí (AlmaIsla.estado); si no, una isla
-       virtual arriba al centro con la forma de AlmaIslaReglas.forma. Chica escuchando, un poco más ancha con la última nota.
+     · Alma vive en la isla (Decisión 059 y 060): la de la app si la página vive ahí (AlmaIsla.estado); si no, donde diga
+       AlmaIslaReglas.dondeVaLaIsla (Decisión 061, nunca dos islas): virtual en iPad y computadora, sobre la isla de verdad
+       en el iPhone desde inicio, y en la fila de «En vivo» en el iPhone en el navegador. Chica escuchando, un poco más ancha
+       con la última nota.
      · Cada persona con su color y su halo, que late con el pulso de la roca y se mueve con su voz (SANav.gelatina, la misma
        de la roca; tokens de roca.json por SANav.tokens; el reloj por SANav.rocaRitmo); entra y sale con la física de la roca
        (AlmaFisica.simular). Un solo bucle de requestAnimationFrame; el audio se analiza a ~30 Hz.
@@ -86,6 +100,31 @@ input { font: inherit; }
 #red { position: fixed; z-index: 31; left: 50%; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border-radius: 999px; background: rgba(20,20,19,.92);
   border: 1px solid var(--borde2); font: 600 11px var(--sis); color: var(--tinta); box-shadow: 0 6px 16px rgba(0,0,0,.5); }
 #red .led { --c: var(--ambar); }
+/* Nunca dos islas (Decisión 061, docs/decisiones/061-nunca-dos-islas.md): dónde va sale de AlmaIslaReglas.dondeVaLaIsla.
+   · sobre-la-real (iPhone con isla, desde inicio o en la app): la forma negra va justo encima de la isla de verdad, negro
+     puro y sin borde, para que se vea una sola isla que crece hacia los lados.
+   · fila-superior (iPhone en el navegador, o sin isla): no hay píldora; la nota de Alma sale en la fila de «En vivo».
+   · virtual (iPad y computadora): la de siempre, arriba al centro. */
+.isla.sobre { box-shadow: none; background: #000; }
+.isla.sobre.quieta .i-oye { opacity: 0; }
+body[data-isla="fila-superior"] #sala, body[data-isla="sobre-la-real"] #sala { padding-top: 8px; }
+body[data-isla="fila-superior"] #control, body[data-isla="sobre-la-real"] #control { padding-top: 10px; }
+.nota-fila { flex: 0 1 auto; min-width: 0; display: flex; align-items: center; gap: 5px; overflow: hidden; white-space: nowrap; font: 600 11px/1.2 var(--body); color: var(--tinta);
+  background: rgba(10,9,7,.72); border-radius: 6px; padding: 4px 7px; opacity: 0; transform: translateY(-3px); pointer-events: none; cursor: pointer;
+  transition: opacity .3s ease, transform calc(.45s * var(--ritmo, 1.6667)) var(--resorte); }
+.nota-fila.on { opacity: 1; transform: none; pointer-events: auto; }
+#escena.con-nota .marcador { z-index: 6; }   /* sin presentación la cámara ocupa la escena: la fila sube encima mientras dure la nota */
+.nota-fila b { flex: none; font-weight: 700; } .nota-fila span { overflow: hidden; text-overflow: ellipsis; opacity: .86; }
+/* El aviso del iPhone en el navegador: una vez por enlace, chico y se va solo */
+#completa { position: fixed; z-index: 35; left: 0; right: 0; margin: 0 auto; width: max-content; bottom: calc(env(safe-area-inset-bottom) + 16px); transform: translateY(8px); max-width: calc(100% - 32px);
+  display: inline-flex; align-items: center; gap: 8px; padding: 9px 13px; border-radius: 999px; background: rgba(20,20,19,.94); border: 1px solid var(--borde2);
+  font: 600 12px/1.25 var(--sis); color: var(--tinta); box-shadow: 0 8px 22px rgba(0,0,0,.55); opacity: 0; visibility: hidden; transition: opacity .3s ease, transform .4s var(--resorte), visibility 0s linear .3s; }
+#completa.on { opacity: 1; visibility: visible; transform: none; transition: opacity .3s ease, transform .4s var(--resorte); }
+#completa.en-sala { bottom: calc(env(safe-area-inset-bottom) + 76px); }
+#completa svg { width: 16px; height: 16px; flex: none; color: var(--ambar); }
+/* El botón de pantalla completa: solo donde el navegador la deja poner (iPad, Android, computadora) */
+.tecla .fs-sale { display: none; }
+.tecla[aria-pressed="true"] .fs-entra { display: none; } .tecla[aria-pressed="true"] .fs-sale { display: block; }
 
 /* ── Entrada ── */
 #entrada { flex: 1; display: flex; align-items: center; justify-content: center; padding: 16px; overflow-y: auto; }
@@ -238,7 +277,7 @@ input { font: inherit; }
   #control { grid-template-rows: minmax(0, 1fr) auto; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .persona, .hoja .dentro, .isla { transition: opacity .2s ease; }
+  .persona, .hoja .dentro, .isla, .nota-fila, #completa { transition: opacity .2s ease; }
   .persona.habla, .persona.mirilla.habla { transform: none; }
   .isla.vivo .i-oye, .led.late { animation: none; }
 }
@@ -251,6 +290,7 @@ input { font: inherit; }
   <span class="i-tx"><b id="islaQuien"></b><span id="islaTexto"></span></span>
 </div>
 <div id="red" class="oculto" role="status" aria-live="polite"><span class="led on late"></span><span id="redTxt">Reconectando…</span></div>
+<div id="completa" role="status" aria-live="polite"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 8l5-5 5 5"/><path d="M5 13v6a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-6"/></svg><span>Para verla completa: Compartir › Agregar a inicio</span></div>
 
 <section id="entrada">
   <div class="entrada caja">
@@ -275,7 +315,7 @@ input { font: inherit; }
     <div id="pantalla"><img id="diapo" class="oculto" alt="Diapositiva"></div>
     <iframe id="canva" class="oculto" title="Presentación de Canva" allow="fullscreen" allowfullscreen></iframe>
     <div id="sinSenal"><div><b>Sin presentación</b>El escenario puede cargar un PDF o imágenes.</div></div>
-    <div class="marcador"><span class="led on late" style="--c: var(--rojo)"></span><span class="etq">En vivo</span><span id="grabando" class="oculto"><span class="led on late"></span>Grabando</span><span class="lcd der oculto" id="numero">1 / 1</span></div>
+    <div class="marcador"><span class="led on late" style="--c: var(--rojo)"></span><span class="etq">En vivo</span><span id="grabando" class="oculto"><span class="led on late"></span>Grabando</span><span class="nota-fila" id="notaFila" role="status" aria-live="polite"><b id="notaFilaQuien"></b><span id="notaFilaTexto"></span></span><span class="lcd der oculto" id="numero">1 / 1</span></div>
     <span class="lcd oculto" id="aviso"></span>
     <button class="zona oculto" id="zonaAtras" aria-label="Diapositiva anterior"></button>
     <button class="zona oculto" id="zonaAdelante" aria-label="Diapositiva siguiente"></button>
@@ -288,6 +328,7 @@ input { font: inherit; }
     <button class="tecla oculto" id="btnGrabar" aria-pressed="false" aria-label="Grabar"><span class="punto"></span><span class="tx">Grabar</span></button>
     <button class="tecla" id="btnPersonas" aria-label="Personas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8.5" r="3.4"/><path d="M2.8 19.5c1-3.2 3.4-4.8 6.2-4.8s5.2 1.6 6.2 4.8"/><path d="M15.5 5.6a3.2 3.2 0 0 1 0 6.1M17.6 14.9c1.8.6 3.1 2.1 3.6 4.6"/></svg><span class="lcd" id="cuentaGente">1</span></button>
     <button class="tecla oculto" id="btnPres" aria-label="Presentación"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg><span class="tx">Presentación</span></button>
+    <button class="tecla oculto" id="btnCompleta" aria-pressed="false" aria-label="Pantalla completa"><svg class="fs-entra" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="fs-sale" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg><span class="tx">Completa</span></button>
     <button class="tecla roja" id="btnSalir" aria-label="Salir"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 14c4-4 12-4 16 0l-2 3-3-1v-3c-2-.6-4-.6-6 0v3l-3 1z"/></svg><span class="tx">Salir</span></button>
   </nav>
 </section>
@@ -301,7 +342,7 @@ input { font: inherit; }
       <button class="tecla" id="cAtras"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg>Anterior</button>
       <button class="tecla ambar" id="cAdelante">Siguiente<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
-    <div class="cargar"><button class="tecla" id="cCargar">Cargar PDF o imágenes</button><button class="tecla" id="cCanva">Canva</button><button class="tecla" id="cPersonas">Personas · <span id="cCuenta">0</span></button></div>
+    <div class="cargar"><button class="tecla" id="cCargar">Cargar PDF o imágenes</button><button class="tecla" id="cCanva">Canva</button><button class="tecla" id="cPersonas">Personas · <span id="cCuenta">0</span></button><button class="tecla oculto" id="cCompleta" aria-pressed="false" aria-label="Pantalla completa"><svg class="fs-entra" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="fs-sale" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button></div>
   </div>
   <div id="miniaturas"></div>
 </section>
@@ -351,7 +392,7 @@ input { font: inherit; }
 <input type="file" id="archivo" accept="application/pdf,image/*" multiple class="oculto">
 <div id="audios" hidden></div>
 
-<script src="../js/alma-isla-reglas.js?v=2026-12-15-sala"></script>
+<script src="../js/alma-isla-reglas.js?v=2026-12-15-dos-islas"></script>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script>
 (function () {
@@ -410,6 +451,16 @@ input { font: inherit; }
     guardarJSON('sala-yo-' + sala, { desde: mi.desde, color: mi.color });
     mi.rol = rol === 'control' ? 'control' : guardado('sala-anf-' + sala) === '1' ? 'escenario' : 'invitado';
   }
+  /* ── El aparato y cómo se abrió: iPhone (cualquier navegador del iPhone es WebKit y dice «iPhone»), desde inicio
+     (display-mode standalone o navigator.standalone) o dentro de la app de Alma (SalaVista.swift agrega «AlmaSala» al
+     agente). Desde inicio el aparato guarda sus datos aparte de Safari: el escenario se reconoce por «yo=escenario» en su
+     propia dirección (nunca en el enlace que se comparte, que sale de enlace()). Decisión 061 (docs/decisiones/061-nunca-dos-islas.md) */
+  var IPHONE = /iPhone|iPod/.test(navigator.userAgent), EN_APP_SALA = /AlmaSala/.test(navigator.userAgent);
+  function independiente() {
+    try { if (matchMedia('(display-mode: standalone)').matches) return true; } catch (e) {}   /* no «fullscreen»: Chrome lo da también con la pantalla completa del primer toque */
+    return navigator.standalone === true || EN_APP_SALA;
+  }
+  if (sala && rol !== 'control' && q.get('yo') === 'escenario' && independiente()) guardado('sala-anf-' + sala, '1');
   if (sala) miSala();
   var soyAnfitrion = !sala || guardado('sala-anf-' + sala) === '1';
   if (rol === 'control') soyAnfitrion = false;
@@ -1320,48 +1371,80 @@ input { font: inherit; }
   }
 
   /* ════════════════ LA ISLA DE ALMA (Decisión 059 y 060) ════════════════
-     En la app con isla (AlmaIsla.activa): Alma vive en la isla de la app (AlmaIsla.estado con alma). Si no (Safari,
-     el iPad, la computadora): la isla virtual, arriba al centro, con la forma de AlmaIslaReglas.forma (REG.virtual).
-     Escucha (chica) mientras toma notas; con una nota nueva, acompaña unos segundos (un poco más ancha) y vuelve. */
-  var ISL = { modo: 'escucha', quien: '', color: '', texto: '', t: 0, roca: false, app: false };
+     En la página de la app con su puente (AlmaIsla.activa y messageHandlers.alma): Alma vive en la isla de la app
+     (AlmaIsla.estado con alma). Si no, dónde va lo dice AlmaIslaReglas.dondeVaLaIsla (Decisión 061: nunca dos islas):
+     iPad y computadora, la isla virtual arriba al centro (REG.virtual); iPhone con isla desde inicio o en SalaVista, encima
+     de la isla de verdad (REG.aparato), que solo crece con una nota; iPhone en el navegador o sin isla, sin píldora: la nota
+     sale en la fila de «En vivo». Escucha mientras toma notas; con una nota nueva, acompaña unos segundos y vuelve.
+     Decisión 061 (docs/decisiones/061-nunca-dos-islas.md) */
+  var ISL = { modo: 'escucha', quien: '', color: '', texto: '', t: 0, roca: false, app: false, donde: '', filaT: 0 };
   function islaMs(ms) { try { if (window.SANav && SANav.rocaMs) return SANav.rocaMs(ms); } catch (e) {} return ms / ritmoK(); }
   function islaNota(n) {
     ISL.quien = n.tipo === 'alma' ? 'Alma' : (n.quien || ''); ISL.color = n.tipo === 'alma' ? '#E9826A' : (n.color || ''); ISL.texto = String(n.texto || '');
     ISL.modo = 'acompana'; clearTimeout(ISL.t); ISL.t = setTimeout(function () { ISL.modo = 'escucha'; islaPintar(); }, islaMs(4200));
     islaPintar();
   }
+  /* Dónde va la isla en este aparato (Decisión 061, docs/decisiones/061-nunca-dos-islas.md: nunca dos islas): la regla es
+     AlmaIslaReglas.dondeVaLaIsla; aquí solo se le pasa lo que se mide. La pantalla en puntos (screen) dice si el iPhone
+     tiene isla; la zona segura de arriba, si la página llega debajo de la hora. */
+  function dondeIsla() {
+    if (!REG || !REG.dondeVaLaIsla) return 'virtual';
+    return REG.dondeVaLaIsla({ esIphone: IPHONE, standalone: independiente(), tieneIsla: REG.tieneIslaReal({ ancho: screen.width, alto: screen.height }), acostado: innerWidth > innerHeight });
+  }
+  /* La nota en la fila de arriba del escenario (fila-superior): la misma nota de la isla, unos segundos, y se va sola */
+  function filaNota() {
+    var ver = (ISL.donde === 'fila-superior' || (ISL.donde === 'sobre-la-real' && ISL.conHora)) && enSala && ISL.modo === 'acompana' && !!ISL.texto;
+    $('notaFila').classList.toggle('on', ver);
+    clearTimeout(ISL.filaT);
+    if (!ver) { ISL.filaT = setTimeout(function () { $('escena').classList.remove('con-nota'); }, 350); return; }   // que se vaya del todo antes de bajar
+    $('escena').classList.add('con-nota');
+    $('notaFilaQuien').textContent = ISL.quien ? ISL.quien + ':' : ''; $('notaFilaQuien').style.color = ISL.color || '';
+    $('notaFilaTexto').textContent = ISL.texto;
+  }
   function islaPintar() {
     var e = $('isla');
-    if (!enSala && rol !== 'control') { e.classList.add('oculto'); return; }
-    var app = !!(window.AlmaIsla && AlmaIsla.activa && AlmaIsla.activa());
+    if (!enSala && rol !== 'control') { e.classList.add('oculto'); ISL.donde = ''; filaNota(); return; }
+    /* La isla de la app solo en la página de la app que tiene su puente (messageHandlers.alma): ahí la app esconde la hora
+       mientras crece. Desde inicio o en SalaVista no hay puente: la Sala pinta la suya con las mismas reglas. */
+    var app = !!(window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.alma && window.AlmaIsla && AlmaIsla.activa && AlmaIsla.activa());
     if (app) {
-      e.classList.add('oculto'); ISL.app = true;
+      e.classList.add('oculto'); ISL.app = true; ISL.donde = 'app'; filaNota();
       try { AlmaIsla.estado({ id: 'sala-alma', alma: ISL.modo, quien: 'Alma', texto: ISL.modo === 'acompana' ? (ISL.quien ? ISL.quien + ': ' : '') + ISL.texto : (almaOn ? 'Tomando notas' : 'Alma en pausa'), tocar: function () { abrir('hojaNotas'); } }); } catch (x) {}
       return;
     }
     if (ISL.app) { try { AlmaIsla.quitar('sala-alma'); } catch (x) {} ISL.app = false; }
-    var sonda = document.body, arriba = parseFloat(getComputedStyle(sonda).paddingTop) || 0;
-    var ap = REG && REG.virtual({ ancho: document.documentElement.clientWidth || innerWidth, arriba: arriba }); if (!ap) return;
-    e.classList.remove('oculto'); e.classList.toggle('vivo', almaOn);
-    var lleno = ISL.modo === 'acompana';
+    var arriba = parseFloat(getComputedStyle(document.body).paddingTop) || 0, ancho = document.documentElement.clientWidth || innerWidth;
+    var donde = dondeIsla(), ap = null;
+    if (donde === 'sobre-la-real') { ap = REG.aparato({ ancho: ancho, alto: innerHeight, arriba: arriba }); if (!ap || ap.tipo !== 'iphone') donde = 'fila-superior'; }
+    else if (donde === 'virtual') ap = REG && REG.virtual({ ancho: ancho, arriba: arriba });
+    ISL.donde = donde; ISL.conHora = !EN_APP_SALA; document.body.setAttribute('data-isla', donde); filaNota();   // la pantalla Sala de la app esconde la hora; desde inicio, no
+    if (donde === 'fila-superior' || !ap) { e.classList.add('oculto'); $('red').style.top = (arriba + 8).toFixed(1) + 'px'; return; }
+    var real = donde === 'sobre-la-real', I = ap.isla;
+    e.classList.remove('oculto'); e.classList.toggle('vivo', almaOn); e.classList.toggle('sobre', real);
+    var lleno = ISL.modo === 'acompana' && !(real && ISL.conHora);   // con la hora arriba, la nota va en la fila (filaNota)
     $('islaQuien').textContent = lleno && ISL.quien ? ISL.quien : ''; $('islaQuien').style.color = ISL.color || '';
     $('islaTexto').textContent = lleno ? ISL.texto : '';
     var tx = e.querySelector('.i-tx'); tx.style.width = 'max-content';
-    var medida = { linea: lleno ? tx.getBoundingClientRect().width : 0 };
-    var fo = REG.forma({ alma: ISL.modo }, ap, medida), rc = REG.rocaEn(fo, ap), A = REG.ALMA;
+    var largo = lleno ? tx.getBoundingClientRect().width : 0;
+    /* Sobre la real (REG.sobreLaReal): escuchando, la forma ES la isla (no se ve nada más); con una nota crece solo hacia los
+       lados: desde inicio, lo de la roca (la hora de iOS sigue arriba) y la nota en la fila; en la app, con la nota adentro
+       (la roca a la izquierda de la cámara y la nota a su derecha). Virtual: la de siempre. */
+    var fo = real ? REG.sobreLaReal(ISL.modo, ap, { der: largo }, ISL.conHora) : REG.forma({ alma: ISL.modo }, ap, { linea: largo });
+    var rc = REG.rocaEn(fo, ap), A = REG.ALMA;
     e.style.left = fo.x.toFixed(1) + 'px'; e.style.top = fo.y.toFixed(1) + 'px'; e.style.width = fo.w.toFixed(1) + 'px'; e.style.height = fo.h.toFixed(1) + 'px'; e.style.borderRadius = fo.r.toFixed(1) + 'px';
     var ro = e.querySelector('.i-roca'), rq = ro.firstChild;
     ro.style.left = (rc.x - fo.x - rc.d / 2).toFixed(1) + 'px'; ro.style.top = (rc.y - fo.y - rc.d / 2).toFixed(1) + 'px'; ro.style.width = ro.style.height = rc.d + 'px';
     if (!ISL.roca && window.SANav && SANav.roca) { try { rq.innerHTML = ''; SANav.roca(rq, { d: A.roca.iphone }); ISL.roca = true; } catch (x) {} }
     rq.style.width = rq.style.height = (ISL.roca ? A.roca.iphone : rc.d) + 'px';
     rq.style.transform = ISL.roca ? 'scale(' + (rc.d / A.roca.iphone).toFixed(4) + ')' : '';
-    var izq = rc.x - fo.x + rc.d / 2 + 6;
+    var izq = real ? I.x + I.w + REG.PEGADO - fo.x : rc.x - fo.x + rc.d / 2 + 6;
     tx.style.left = izq.toFixed(1) + 'px'; tx.style.height = fo.h + 'px'; tx.style.width = Math.max(0, fo.w - izq - A.aire).toFixed(1) + 'px';
     var oye = e.querySelector('.i-oye'); oye.style.left = (fo.w - A.aire - A.pulso).toFixed(1) + 'px'; oye.style.top = ((fo.h - A.pulso) / 2).toFixed(1) + 'px';
-    e.classList.toggle('lleno', lleno);
+    e.classList.toggle('lleno', lleno); e.classList.toggle('quieta', real && fo.w <= I.w + 0.5);
     e.setAttribute('aria-label', lleno ? 'Última nota de Alma: ' + (ISL.quien ? ISL.quien + ', ' : '') + ISL.texto + '. Toca para ver todas' : (almaOn ? 'Alma está tomando notas' : 'Alma en pausa') + '. Toca para ver las notas');
-    $('red').style.top = (fo.y + fo.h + 8).toFixed(1) + 'px';
+    $('red').style.top = (Math.max(fo.y + fo.h, arriba) + 8).toFixed(1) + 'px';
   }
+  $('notaFila').addEventListener('click', function () { abrir('hojaNotas'); });
   $('isla').addEventListener('click', function () { abrir('hojaNotas'); });
   $('isla').addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); abrir('hojaNotas'); } });
   window.addEventListener('resize', function () { islaPintar(); });
@@ -1454,6 +1537,7 @@ input { font: inherit; }
     enSala = rol !== 'control';
     cargarPiezas();
     islaPintar(); marcarRed(); arrancarBucle();
+    direccionPropia(); pantallaBoton(); avisoCompleta(); avisarApp({ que: 'fase', fase: 'sala' });
   }
   /* Las piezas de la roca (sa-nav sin montar, la física y la isla de la app): después de entrar, sin frenar la entrada */
   var piezasPedidas = false;
@@ -1509,11 +1593,70 @@ input { font: inherit; }
   /* Con el enlace abierto y el nombre ya guardado, la persona aparece como «en la entrada» para los que están adentro */
   if (sala && rol !== 'control' && guardado('sala-nombre')) { mi.nombre = guardado('sala-nombre'); mi.fase = 'entrada'; arrancarRed(); }
 
+  /* ════════════════ PANTALLA COMPLETA (Juan, 15-dic-2026) ════════════════
+     · iPad, Android y la computadora: el primer toque (entrar, la cámara o cualquier botón; no un campo de texto, que en el
+       iPad saca el teclado) pide pantalla completa a la página entera, sin la barra del navegador. Después, el botón
+       «Completa» entra y sale. El botón solo se ve donde el navegador la deja poner.
+     · iPhone: ningún navegador deja (solo un <video>). En el navegador sale una vez por enlace el aviso «Compartir › Agregar
+       a inicio»; desde inicio o en la app de Alma ya no hay barras.
+     · Al salir de la llamada se sale también de la pantalla completa. Decisión 061 (docs/decisiones/061-nunca-dos-islas.md) */
+  var FS = {
+    el: function () { return document.fullscreenElement || document.webkitFullscreenElement || null; },
+    puede: function () { var d = document.documentElement; return !!((document.fullscreenEnabled || document.webkitFullscreenEnabled) && (d.requestFullscreen || d.webkitRequestFullscreen)); },
+    pedido: false
+  };
+  function pantallaCompleta(on) {
+    try {
+      var d = document.documentElement, p = null;
+      if (on && !FS.el()) p = d.requestFullscreen ? d.requestFullscreen({ navigationUI: 'hide' }) : d.webkitRequestFullscreen ? d.webkitRequestFullscreen() : null;
+      else if (!on && FS.el()) p = document.exitFullscreen ? document.exitFullscreen() : document.webkitExitFullscreen ? document.webkitExitFullscreen() : null;
+      if (p && p.catch) p.catch(function () {});
+    } catch (e) {}
+  }
+  function pantallaBoton() {
+    var ver = FS.puede() && !independiente(), on = !!FS.el();
+    ['btnCompleta', 'cCompleta'].forEach(function (id) {
+      var b = $(id); b.classList.toggle('oculto', !ver); b.setAttribute('aria-pressed', String(on));
+      b.setAttribute('aria-label', on ? 'Salir de pantalla completa' : 'Pantalla completa');
+    });
+    var t = $('btnCompleta').querySelector('.tx'); if (t) t.textContent = on ? 'Normal' : 'Completa';
+  }
+  function primerToque(ev) {
+    if (FS.pedido) return;
+    var t = ev.target; if (t && t.closest && t.closest('input, textarea, select, [contenteditable]')) return;
+    FS.pedido = true; document.removeEventListener('click', primerToque, true);
+    if (FS.puede() && !independiente()) pantallaCompleta(true);
+  }
+  document.addEventListener('click', primerToque, true);
+  ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (n) { document.addEventListener(n, function () { pantallaBoton(); islaPintar(); }); });
+  $('btnCompleta').addEventListener('click', function () { FS.pedido = true; pantallaCompleta(!FS.el()); });
+  $('cCompleta').addEventListener('click', function () { FS.pedido = true; pantallaCompleta(!FS.el()); });
+  /* El aviso del iPhone en el navegador: una vez por enlace (sala), chico, se va solo a los 8 s o al tocarlo */
+  var completaT = 0;
+  function avisoCompleta() {
+    if (!IPHONE || independiente() || FS.puede() || !sala) return;
+    var k = 'sala-completa-' + sala; if (guardado(k)) return; guardado(k, '1');
+    var a = $('completa'); a.classList.toggle('en-sala', enSala); a.classList.add('on');
+    clearTimeout(completaT); completaT = setTimeout(function () { a.classList.remove('on'); }, 8000);
+  }
+  $('completa').addEventListener('click', function () { clearTimeout(completaT); this.classList.remove('on'); });
+  /* La app de Alma (SalaVista.swift) escucha «sala»: en qué pantalla está la página (para su botón de cerrar) y «salir» */
+  function avisarApp(o) { try { if (EN_APP_SALA && window.webkit && webkit.messageHandlers && webkit.messageHandlers.sala) webkit.messageHandlers.sala.postMessage(o); } catch (e) {} }
+  /* La dirección del escenario en el iPhone lleva «yo=escenario» (para que desde inicio se reconozca) y el manifiesto se
+     vuelve a pedir con la sala nueva, para que «Agregar a inicio» guarde esta sala */
+  function direccionPropia() {
+    if (IPHONE && mi.rol === 'escenario' && rol !== 'control' && !/[?&]yo=escenario/.test(location.search)) history.replaceState(null, '', enlace('&yo=escenario').replace(location.origin, ''));
+    var m = document.querySelector('link[rel="manifest"]'); if (m && sala) m.setAttribute('href', 'manifest.json?s=' + sala);
+  }
+  pantallaBoton();
+  if (sala) avisoCompleta();
+  avisarApp({ que: 'fase', fase: 'entrada' });
+
   /* ── Controles ── */
   $('btnMic').addEventListener('click', function () { var a = local && local.getAudioTracks()[0]; if (!a) return; a.enabled = !a.enabled; mi.mic = a.enabled; this.setAttribute('aria-pressed', String(!a.enabled)); this.querySelector('.tx').textContent = a.enabled ? 'Mic' : 'Mudo'; anunciar(); pintarGente(); });
   $('btnCam').addEventListener('click', function () { var v = local && local.getVideoTracks()[0]; if (!v) return; v.enabled = !v.enabled; mi.cam = v.enabled; this.setAttribute('aria-pressed', String(!v.enabled)); anunciar(); pintarGente(); });
   function salir() {
-    saliendo = true; mi.fase = 'fuera';
+    saliendo = true; mi.fase = 'fuera'; pantallaCompleta(false);
     try { if (faroConn && faroConn.open) faroConn.send({ t: 'yo', p: miPublica() }); } catch (e) {}
     try { enviar({ t: 'yo', p: miPublica() }); } catch (e) {}
     try { if (faroPeer) faroPeer.destroy(); } catch (e) {} try { if (yoPeer) yoPeer.destroy(); } catch (e) {}
@@ -1521,7 +1664,7 @@ input { font: inherit; }
   }
   $('btnSalir').addEventListener('click', function () {
     if (soyEscenario() && notas.length && !terminado && confirm('¿Terminar la reunión y guardar las notas de Alma?')) terminar();
-    var ir = function () { salir(); location.href = location.pathname + '?s=' + sala + (ps ? '&ps=' + encodeURIComponent(ps) : '') + (rol === 'control' ? '&rol=control' : ''); };
+    var ir = function () { salir(); if (EN_APP_SALA) { avisarApp({ que: 'salir' }); return; } location.href = location.pathname + '?s=' + sala + (ps ? '&ps=' + encodeURIComponent(ps) : '') + (rol === 'control' ? '&rol=control' : ''); };
     if (Reu.listo && Reu.cola.length) reuEnviar(terminado).then(ir, ir); else ir();
   });
   window.addEventListener('pagehide', function () {

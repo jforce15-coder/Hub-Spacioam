@@ -37,6 +37,7 @@ tokens queda chico.
 - La llave del pedido se revisa en `ejecutar` sin gastarla: la usa la ejecución para responderle a Alma una sola vez.
 - No quites el aviso de fallo ni el reporte de costo.
 - No quites el «empecé» de la rutina ni la revisión de cada minuto: sin ellos, un plan lleno vuelve a callar los pedidos.
+- En `hibrido`, un pedido de una app cuyo repo no está en `CLAUDIO_GH_TOKEN` (hoy: todo menos Hub-Spacioam y alma-app) no va en «orquestar»: la rutina lo hace completo (`claudioFueraDelToken_` en `apps-script/paraclaude.js`). Sin esto, la ejecución por API choca con 403 y el pedido da vueltas (Mi, 14-dic-2026).
 
 ## Dónde vive
 - `apps-script/claudioapi.js`

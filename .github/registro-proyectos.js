@@ -16,6 +16,10 @@
   10. micro_estado: una sesión deja un microproyecto de Claudio de la app cerrado (con motivo) o esperando a Juan
       (pregunta con opciones que salen como botones en Pendientes); nunca borra y deja historial.
   una pregunta con opciones no se contesta con un «Sí» suelto: el Registro pinta las opciones y pendResponder_ se niega (14-dic-2026).
+  11. tarjetas inteligentes (15-dic-2026): cada tarjeta trae su tipo (decidir, revisar, desbloquear, probar, informativo,
+      en marcha, hecho) y sus botones salen de él; proyecto_upsert se niega a «espera a Juan» sin pregunta y opciones,
+      pasos o qué revisar, y a «listo» que espera a Juan; lo hecho sale de la lista; las cuentas de arriba; la limpieza
+      (proyectos_limpiar) primero cuenta y solo archiva lo claramente terminado, con motivo y sin borrar.
    node .github/registro-proyectos.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -63,10 +67,10 @@ ok(H.rows[0].length === cab.length && H.rows.length === 2, '1. una hoja vieja se
 ok(!/hojaCrear_\('ALMA_PROYECTOS/.test(fs.readFileSync(path.join(DIR, 'registro.js'), 'utf8')), '1. no hay otra hoja: el registro es la de los microproyectos');
 
 /* 2. proyecto_upsert */
-let r = U({ nombre: 'Despedida única', esfera: 'proposito', area: 'Spacio AM > Alma', estado: 'listo', que_falta: 'Confirmar el build 429', quien_espera: 'Juan', donde: 'alma-app #176 #178, Hub #995', nota: 'Listo en el build 429' });
+let r = U({ nombre: 'Despedida única', esfera: 'proposito', area: 'Spacio AM > Alma', estado: 'listo', que_falta: 'Confirmar el build 429', quien_espera: 'Claudio', donde: 'alma-app #176 #178, Hub #995', nota: 'Listo en el build 429' });
 ok(r.ok && r.creado && /^pj/.test(r.id), '2. crea un proyecto nuevo de la sesión');
 const p1 = r.proyecto;
-ok(p1.esfera === 'Propósito' && p1.area === 'Spacio AM › Alma' && p1.origen === 'sesion_claude_code' && p1.estado === 'listo' && p1.quien_espera === 'Juan', '2. con su esfera, área, origen, estado y quién espera');
+ok(p1.esfera === 'Propósito' && p1.area === 'Spacio AM › Alma' && p1.origen === 'sesion_claude_code' && p1.estado === 'listo' && p1.quien_espera === 'Claudio', '2. con su esfera, área, origen, estado y quién espera');
 ok(p1.donde.map(d => d.t).join(',') === 'App #176,App #178,Hub #995' && /github\.com\/jforce15-coder\/alma-app\/issues\/176$/.test(p1.donde[0].url), '2. «alma-app #176 #178, Hub #995» se vuelven sus enlaces de GitHub');
 const filas0 = H.rows.length;
 r = U({ nombre: 'despedida unica', estado: 'unido', donde: 'https://claude.ai/artifact/abc123' });
@@ -105,7 +109,7 @@ r = U({ id: 'mpviejo1', estado: 'cerrado', area: 'Spacio AM › Facturas' });
 ok(r.ok && r.proyecto.estado === 'espera a Juan' && r.proyecto.area === 'Spacio AM › Facturas' && /microproyecto/.test(r.nota || ''), '4. a uno de Claudio se le puede poner área y enlaces, pero su estado lo lleva su microproyecto');
 
 /* 5. proyectos_listar */
-U({ nombre: 'Gasto de Alma', esfera: 'Finanzas', area: 'Spacio AM', estado: 'espera a Juan', que_falta: 'Hospitable en US$' });
+U({ nombre: 'Gasto de Alma', esfera: 'Finanzas', area: 'Spacio AM', estado: 'espera a Juan', que_falta: 'Hospitable en US$', pregunta: '¿En qué moneda llevo el gasto de Hospitable?', opciones: ['En dólares', 'En quetzales'] });
 U({ nombre: 'ElevenLabs', esfera: 'Finanzas', area: 'Spacio AM', estado: 'espera externa', que_falta: 'renovación de créditos el 30-nov' });
 U({ nombre: 'Voz local fluida', ruta: 'Alma App › Voz', estado: 'en trabajo' });
 const todos = L({ abiertos: false }), abiertos = L({});
@@ -137,17 +141,17 @@ ok(desc && !/proyecto/i.test(desc), '6. la herramienta claudio_estado es la mism
 
 /* 7. La vista */
 const vista = R("regVerApi_({ email: 'juan@x' }, {})");
-ok(vista.ok && vista.espera.length === 2 && vista.espera.every(p => p.quien_espera === 'Juan'), '7. «Esperan tu decisión» primero');
-ok(!vista.esferas && vista.proyectos.length && vista.proyectos.every(g => g.k && g.proyecto && g.tono && g.subs.every(x => x.subproyecto && x.proyectos.length)), '7. agrupado por Proyecto › Subproyecto, nunca por esfera');
+ok(vista.ok && vista.cuentas.te_esperan === 2 && vista.tarjetas.filter(p => p.tipo === 'decidir').length === 2 && vista.tarjetas.filter(p => p.tipo === 'decidir').every(p => p.quien_espera === 'Juan' && p.preguntas.length), '7. lo que espera tu decisión trae su tipo y su pregunta');
+ok(!vista.esferas && vista.proyectos.length && vista.proyectos.every(g => g.k && g.proyecto && g.tono && g.subs.every(x => x.subproyecto && x.ids.length)) && vista.tarjetas.every(p => vista.proyectos.some(g => g.subs.some(z => z.ids.indexOf(p.id) >= 0))), '7. agrupado por Proyecto › Subproyecto, nunca por esfera (cada tarjeta una vez, los grupos con sus ids)');
 ok(!JSON.stringify(vista).includes('juan@x'), '7. la vista no lleva correos');
 ok(!R("regVerApi_({ email: 'ana@x' }, {})").ok && !R('regVerApi_(null, {})').ok, '7. solo el administrador principal');
-ok(R("regVerApi_({ email: 'juan@x' }, { todos: true })").total > vista.total, '7. «con lo cerrado» trae también lo unido y lo cerrado');
+ok(R("regVerApi_({ email: 'juan@x' }, { todos: true })").total > vista.total && vista.tarjetas.every(p => p.tipo !== 'hecho'), '7. lo hecho sale de la lista; «Hecho» (todos) lo trae');
 
 /* 8. Pendientes */
 const tj = R("regTarjetas_({ email: 'juan@x', principal: true })");
 ok(tj.length === 1 && tj[0].id.indexOf('pj:') === 0 && tj[0].titulo === 'Gasto de Alma' && tj[0].area === 'finanzas' && tj[0].seccion === 'atencion', '8. una tarjeta por proyecto de una sesión que espera a Juan, en su esfera');
 ok(tj.every(t => t.titulo !== 'Botón de facturas'), '8. lo de Claudio de la app no se duplica (ya tiene su tarjeta de microproyecto)');
-ok(tj[0].acciones[0].url.indexOf('/alma/proyectos.html#') > 0 && tj[0].responder && tj[0].resolver, '8. con su enlace a la página, «Responder» y «Ya está»');
+ok(tj[0].acciones[0].url.indexOf('/alma/proyectos.html#') > 0 && tj[0].responder && !tj[0].resolver && tj[0].tarjeta.opciones.join() === 'En dólares,En quetzales' && /En dólares/.test(tj[0].contexto.propone), '8. con su enlace a la página y un botón por opción (la recomendada como propuesta); sin «Ya está» en una decisión');
 const pend = fs.readFileSync(path.join(DIR, 'pendientes.js'), 'utf8');
 ok(/regTarjetas_\(adm\)/.test(pend) && /\^pj:.*regResponder_/.test(pend) && /\^pj:.*regResolver_/.test(pend), '8. conectado a Pendientes (pendItems_, pendResponder_ y pendResolver_)');
 ctx.TJ_ = tj[0].id;
@@ -162,7 +166,7 @@ ok(panel.proyectos && panel.proyectos.abiertos > 0 && typeof panel.proyectos.esp
 const ini = leer('alma/inicio.html');
 ok(/function proyectosC\(/.test(ini) && /proyectosC\(t\.proyectos/.test(ini) && /Ver todos los proyectos/.test(ini), '9. alma/inicio.html pinta el cuadro con su enlace');
 const pag = leer('alma/proyectos.html');
-ok(/action: accion/.test(pag) && /"proyectosVer"/.test(pag) && /sa-sesion\.js/.test(pag) && /Esperan tu decisión/.test(pag), '9. alma/proyectos.html pide proyectosVer con la sesión y pone «Esperan tu decisión» arriba');
+ok(/action: accion/.test(pag) && /"proyectosVer"/.test(pag) && /sa-sesion\.js/.test(pag) && /Te esperan/.test(pag) && /cerrados esta semana/.test(pag) && /Lo más viejo/.test(pag), '9. alma/proyectos.html pide proyectosVer con la sesión y pone los datos arriba (te esperan, cerrados esta semana, lo más viejo)');
 ok(!/[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(pag + fs.readFileSync(path.join(DIR, 'registro.js'), 'utf8')), '9. ni la página ni registro.js traen correos');
 const cod = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8');
 ok(/case 'proyectos_listar'/.test(cod) && /case 'proyecto_upsert'/.test(cod) && /case 'proyectosVer'/.test(cod), '9. las acciones del robot y del Hub están conectadas');
@@ -193,8 +197,75 @@ ok(vistaMe.opciones.length === 2 && /protección/.test(vistaMe.pregunta), '10. e
 const resSi = R("pendResponder_({ email: 'juan@x' }, { id: 'mp:mpatascado2', texto: 'Sí' })");
 ok(resSi && resSi.ok === false && /opciones/.test(resSi.error || ''), '10. un «Sí» suelto a una pregunta con opciones se niega');
 ok(R("microSiSueltoConOpciones_(microLeer_('mpatascado2'), 'Bajar su sensibilidad')") === false, '10. la opción exacta no la frena el guardia');
-ok(/p\.opciones/.test(leer('alma/proyectos.html')), '10. la página pinta las opciones');
+ok(/q\.o\.forEach/.test(leer('alma/proyectos.html')) && !/\["Sí"\]/.test(leer('alma/proyectos.html')), '10. la página pinta las opciones (y ningún «Sí» genérico)');
 ok(/case 'micro_estado'/.test(cod), '10. micro_estado está conectado al robot');
 ok(/micro_estado/.test(leer('docs/GLOSARIO.md')), '10. micro_estado está en el glosario');
 
+/* 11. Tarjetas inteligentes (Juan, 15-dic-2026: «un sí no responde a la pregunta, no es inteligente… quitar los que ya se hicieron») */
+ok(!U({ nombre: 'Permiso de la cámara', estado: 'espera a Juan', que_falta: 'Habilitar un permiso' }).ok, '11. «espera a Juan» sin pregunta, pasos ni qué revisar: el robot se niega');
+ok(!U({ nombre: 'Fotos viejas', estado: 'espera a Juan', pregunta: '¿Borro las fotos viejas?', opciones: ['Sí'] }).ok, '11. una pregunta con una sola opción no se guarda');
+ok(!U({ nombre: 'Fotos viejas', estado: 'espera a Juan', pregunta: '¿Borro las fotos viejas?', opciones: ['Bórralas', 'Déjalas'], recomendada: 'Otra' }).ok, '11. la recomendada tiene que ser una de sus opciones');
+ok(!U({ nombre: 'Algo listo', estado: 'listo', quien_espera: 'Juan' }).ok, '11. «listo» nunca espera a Juan');
+ok(!U({ nombre: 'Mezcla', estado: 'espera a Juan', pregunta: '¿Cuál canal usamos?', opciones: ['A', 'B'], pasos: ['Abre Ajustes'] }).ok, '11. una tarjeta, un tipo (preguntas o pasos)');
+ok(!U({ nombre: 'Archivar sin motivo', estado: 'archivado' }).ok, '11. archivar sin motivo no se guarda');
+/* decidir con varias preguntas */
+let dv = U({ nombre: 'Fotos corregidas', ruta: 'Spacio AM › Fotos', estado: 'espera a Juan', que_pasa: 'Ya subí las fotos nuevas', si_no: 'Quedan las dos versiones en el anuncio',
+  preguntas: [{ pregunta: '¿Borro las fotos viejas del apartamento A?', opciones: ['Bórralas', 'Déjalas'], recomendada: 0 }, { pregunta: '¿Y las del apartamento B?', opciones: ['Bórralas', 'Déjalas'], recomendada: 'Déjalas' }] });
+ok(dv.ok && dv.proyecto.tipo === 'decidir' && dv.proyecto.accion.preguntas.length === 2 && dv.proyecto.accion.preguntas[1].r === 1, '11. decidir: varias preguntas, cada una con sus opciones y su recomendada');
+let tjs = R("regTarjetas_({ email: 'juan@x', principal: true })").filter(t => t.id.indexOf('pj:' + dv.id) === 0);
+ok(tjs.length === 2 && tjs[0].id === 'pj:' + dv.id + '~q1' && tjs[1].id === 'pj:' + dv.id + '~q2' && tjs.every(t => t.tarjeta.opciones.length === 2 && t.responder && !t.resolver) && /Déjalas/.test(tjs[1].contexto.propone) && tjs[0].contexto.pasaba === 'Ya subí las fotos nuevas' && /dos versiones/.test(tjs[0].contexto.no),
+  '11. en Pendientes, una tarjeta por pregunta con sus botones, la recomendada como propuesta y su contexto (qué pasa, si no)');
+ctx.TJ_ = tjs[0].id;
+ok(R("pendResponder_({ email: 'juan@x' }, { id: TJ_, texto: 'Sí' })").ok === false, '11. un «Sí» suelto a una pregunta con opciones se niega');
+let rq = R("pendResponder_({ email: 'juan@x' }, { id: TJ_, texto: 'Bórralas' })");
+let fv2 = L({ abiertos: false }).proyectos.filter(p => p.id === dv.id)[0];
+ok(rq.ok && rq.quedan === 1 && fv2.tipo === 'decidir' && fv2.accion.preguntas.length === 1 && fv2.quien_espera === 'Juan' && /apartamento A/.test(fv2.ultimo.texto), '11. contestar una pregunta la quita y la tarjeta sigue con las demás');
+ctx.TJ_ = 'pj:' + dv.id + '~q2';
+rq = R("pendResponder_({ email: 'juan@x' }, { id: TJ_, texto: 'Déjalas' })");
+fv2 = L({ abiertos: false }).proyectos.filter(p => p.id === dv.id)[0];
+ok(rq.ok && fv2.quien_espera === 'sesión' && fv2.estado === 'en trabajo' && !fv2.accion && fv2.tipo === 'en marcha', '11. con todas contestadas pasa a la sesión y sus botones se van');
+/* desbloquear */
+let db = U({ nombre: 'Canal de avisos', ruta: 'Alma App › Avisos', estado: 'bloqueado', quien_espera: 'Juan', que_falta: 'Habilitar el permiso de avisos', pasos: ['Abre Ajustes › Notificaciones', 'Activa Alma'], url: 'https://hub.spacioam.com/alma/inicio.html' });
+ok(db.ok && db.proyecto.tipo === 'desbloquear', '11. desbloquear: los pasos que Juan hace');
+let tdb = R("regTarjetas_({ email: 'juan@x', principal: true })").filter(t => t.id === 'pj:' + db.id)[0];
+ok(tdb && tdb.pasos.length === 2 && !tdb.responder && tdb.resolver && tdb.resolver_texto === 'Ya lo hice' && tdb.acciones[0].texto === 'Ir a hacerlo', '11. su tarjeta trae los pasos, «Ir a hacerlo» y «Ya lo hice» (sin Sí · No)');
+ctx.TJ_ = 'pj:' + db.id;
+ok(R("pendResolver_({ email: 'juan@x' }, TJ_)").ok && L({ abiertos: false }).proyectos.filter(p => p.id === db.id).map(p => p.quien_espera === 'sesión' && /Ya lo hice/.test(p.que_falta) && p.estado === 'en trabajo')[0], '11. «Ya lo hice» pasa a la sesión para confirmar');
+/* revisar */
+let rv = U({ nombre: 'Correo a un proveedor', ruta: 'Spacio AM › Correos', estado: 'espera a Juan', revisar: 'https://mail.google.com/mail/u/0/#drafts' });
+let trv = R("regTarjetas_({ email: 'juan@x', principal: true })").filter(t => t.id === 'pj:' + rv.id)[0];
+ok(rv.ok && rv.proyecto.tipo === 'revisar' && trv.acciones[0].url === 'https://mail.google.com/mail/u/0/#drafts' && trv.tarjeta.opciones[0] === 'Aprobado, sale así', '11. revisar: «Abrir para revisar» y «Aprobado» · «Necesita cambios»');
+ok(U({ id: rv.id, quien_espera: 'sesión', estado: 'en trabajo' }).proyecto.accion === null, '11. si ya no espera a Juan, sus botones se van');
+/* filas viejas: listo con su prueba, listo hecho, espera a Juan sin pregunta */
+const fila = o => H.appendRow(R('MICRO_CAB_').map(k => (Object.assign({ creado: AHORA - 20 * 864e5, actualizado: AHORA - 20 * 864e5, ajustes: '[]', opciones: '[]', parte: 1, origen: 'sesion_claude_code', area: 'Alma App › Voz' }, o))[k] || ''));
+fila({ id: 'pjlistoprueba', nombre: 'Viejo con prueba', estado: 'listo', quien_espera: 'Juan', que_falta: 'Probarlo (3 pasos)', guion: JSON.stringify({ pasos: [{ haces: 'a' }, { haces: 'b' }, { haces: 'c' }] }) });
+fila({ id: 'pjlistohecho', nombre: 'Viejo terminado', estado: 'listo', quien_espera: 'sesión', que_falta: '' });
+fila({ id: 'pjlistohecho2', nombre: 'Otro terminado', estado: 'listo', quien_espera: '', que_falta: '' });
+fila({ id: 'pjsinpregunta', nombre: 'Viejo sin pregunta', estado: 'espera a Juan', quien_espera: 'Juan', que_falta: '1) el sí por apartamento 2) esperar el arreglo 3) mensaje final' });
+R('MICRO_LEIDAS_ = null');
+const tip = id => L({ abiertos: false }).proyectos.filter(p => p.id === id)[0].tipo;
+ok(tip('pjlistoprueba') === 'probar' && tip('pjlistohecho') === 'hecho' && tip('pjsinpregunta') === 'informativo', '11. un «listo» que solo espera su prueba es probar; uno que no espera a nadie, hecho; sin pregunta clara, informativo');
+const v11 = R("regVerApi_({ email: 'juan@x' }, {})");
+ok(!v11.tarjetas.some(p => p.id === 'pjlistohecho') && v11.tarjetas.some(p => p.id === 'pjlistoprueba' && p.prueba_url.indexOf('inicio.html?prueba=pr:pjlistoprueba') > 0), '11. lo hecho no sale; la prueba trae «Probar ahora» directo a su prueba');
+ok(R("regTarjetas_({ email: 'juan@x', principal: true })").every(t => ['pj:pjlistoprueba', 'pj:pjsinpregunta', 'pj:pjlistohecho'].indexOf(t.id) < 0) && !R('regEsperaJuan_(regVista_(microFilasTodas_().filter(function (m) { return m.id === "pjsinpregunta"; })[0]))'),
+  '11. ni la prueba, ni lo hecho, ni lo que no trae pregunta clara cuentan como «esperan tu decisión» (ni salen en Pendientes)');
+const cu = v11.cuentas;
+ok(cu.decidir >= 1 && cu.probar >= 1 && cu.informativo === 1 && cu.te_esperan === cu.decidir + cu.revisar + cu.desbloquear && cu.cerrados_semana >= 1 && cu.mas_viejo && cu.mas_viejo.dias >= 0 && cu.quietos >= 1, '11. las cuentas de arriba: decidir, probar, sin pregunta, cerrados esta semana, el más viejo y los quietos');
+ok(U({ id: 'pjsinpregunta', nota: 'Solo una nota' }).ok && !U({ id: 'pjsinpregunta', que_falta: 'otra cosa' }).ok, '11. una fila vieja sin pregunta acepta notas, pero no se toca su espera sin ponerle la pregunta');
+ok(L({ tipo: 'juan' }).proyectos.every(p => ['decidir', 'revisar', 'desbloquear'].indexOf(p.tipo) >= 0) && L({ tipo: 'probar' }).proyectos.every(p => p.tipo === 'probar') && L({}).cuentas, '11. proyectos_listar filtra por tipo y trae las cuentas');
+/* limpieza */
+const LIM = b => { ctx.B_ = b; return R('regLimpiar_(B_)'); };
+const filasL = H.rows.length, ens = LIM({});
+const idsArch = ens.lista.archivables.map(x => x.id);
+ok(ens.ok && ens.ensayo && ens.archivables >= 2 && idsArch.indexOf('pjlistohecho') >= 0 && idsArch.indexOf('pjlistoprueba') < 0 && idsArch.indexOf('pjsinpregunta') < 0 && ens.sin_pregunta === 1 && tip('pjlistohecho') === 'hecho' && L({ abiertos: false }).proyectos.filter(p => p.id === 'pjlistohecho')[0].estado === 'listo',
+  '11. limpieza: el ensayo solo cuenta (lo listo que no espera a nadie); lo que espera prueba o pregunta no entra');
+ok(LIM({ ensayo: false }).ok === false, '11. sin ensayo y sin ids no archiva nada (cada uno se revisa en el ensayo)');
+const hecha = LIM({ ensayo: false, motivo: 'estaba listo y no esperaba a nadie', ids: idsArch.concat(['pjsinpregunta']) });
+const arch = L({ abiertos: false }).proyectos.filter(p => p.id === 'pjlistohecho')[0];
+ok(hecha.archivados === ens.archivables && arch.estado === 'archivado' && /Archivado en la limpieza/.test(arch.ultimo.texto) && H.rows.length === filasL && tip('pjsinpregunta') === 'informativo' && tip('pjlistoprueba') === 'probar',
+  '11. sin ensayo archiva solo lo terminado, con su motivo en el historial y sin borrar filas; lo demás se queda');
+ok(L({}).proyectos.every(p => p.estado !== 'archivado') && /case 'proyectos_limpiar'/.test(cod), '11. lo archivado sale de lo abierto; proyectos_limpiar está conectado al robot');
+ok(/regEsperaJuan_/.test(fs.readFileSync(path.join(DIR, 'lectura.js'), 'utf8')) && !/p\.quien_espera === 'Juan' && p\.estado !== 'por probar'/.test(fs.readFileSync(path.join(DIR, 'lectura.js'), 'utf8')), '11. la lectura de la semana usa la misma regla (sin copia)');
+const pagJ = leer('alma/proyectos.html');
+ok(/Probar ahora/.test(pagJ) && /Ya lo probé/.test(pagJ) && /Ver los pasos/.test(pagJ) && /Ya lo hice/.test(pagJ) && /recomendada/.test(pagJ) && /Antigüedad/.test(pagJ) && /Quién espera/.test(pagJ), '11. la página: botones por tipo y filtros (tipo, proyecto, quién espera, antigüedad)');
 process.exit(fallo);

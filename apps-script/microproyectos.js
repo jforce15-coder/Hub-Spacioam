@@ -17,7 +17,7 @@
    los ajustes lo heredan salvo que Juan o Alma digan otro, y la tarjeta lo muestra como chip. Filas viejas: complejo.
    «Súbelo» (microSubir_) vuelve a mandar el más reciente como complejo, con su historial, como ajuste del mismo. */
 
-var MICRO_CAB_ = ['id', 'nombre', 'estado', 'creado', 'actualizado', 'quien', 'issue', 'pr', 'rama', 'sesion', 'ajustes', 'ultima_pregunta', 'opciones', 'parte', 'unido', 'nivel', 'tema_id', 'esfera', 'area', 'origen', 'que_falta', 'quien_espera', 'donde', 'guion', 'prueba'];   // tema_id: temas.js (#526); esfera…donde: Registro de proyectos (registro.js; Juan, 24-nov-2026); guion y prueba: Pruebas guiadas (pruebaguiada.js, #1063)
+var MICRO_CAB_ = ['id', 'nombre', 'estado', 'creado', 'actualizado', 'quien', 'issue', 'pr', 'rama', 'sesion', 'ajustes', 'ultima_pregunta', 'opciones', 'parte', 'unido', 'nivel', 'tema_id', 'esfera', 'area', 'origen', 'que_falta', 'quien_espera', 'donde', 'guion', 'prueba', 'accion'];   // accion: lo que se le pide a Juan en una tarjeta inteligente (pregunta con opciones, pasos o qué revisar; registro.js, 15-dic-2026); tema_id: temas.js (#526); esfera…donde: Registro de proyectos (registro.js; Juan, 24-nov-2026); guion y prueba: Pruebas guiadas (pruebaguiada.js, #1063)
 var MICRO_ABIERTO_DIAS_ = 7;   // un microproyecto unido o cerrado sigue «abierto» para ajustes 7 días
 var MICRO_ESTADOS_ = { trabajo: 'en trabajo', pregunta: 'Claude pregunta', listo: 'listo para unir', unido: 'unido', cerrado: 'cerrado' };
 var MICRO_VACIAS_ = ('para como esta este esto estos estas tambien ademas cuando donde porque quiero quieres puedes puede ' +
@@ -40,6 +40,7 @@ function microDe_(r, fila) {
   try { o.opciones = JSON.parse(String(o.opciones || '[]')) || []; } catch (e) { o.opciones = []; }
   try { o.guion = o.guion ? JSON.parse(String(o.guion)) : null; } catch (e) { o.guion = null; }   // la prueba: { pasos, necesita, minutos, build } (pruebaguiada.js)
   try { o.prueba = o.prueba ? JSON.parse(String(o.prueba)) : null; } catch (e) { o.prueba = null; }   // cómo le fue: { estado, id, paso, fallidos, micro, … }
+  try { o.accion = o.accion ? JSON.parse(String(o.accion)) : null; } catch (e) { o.accion = null; }   // tarjeta inteligente: { preguntas, pasos, url, revisar, pasa, si_no } (registro.js · regAccion_)
   o.parte = Number(o.parte) || 1;
   o.nivel = claudeNivel_(o.nivel);   // filas viejas (sin nivel): complejo
   o.creado = Number(o.creado) || 0; o.actualizado = Number(o.actualizado) || o.creado;
@@ -83,7 +84,7 @@ function microGuardar_(m) {
     if (k === 'ajustes') return microAjustesJson_(m.ajustes);
     if (k === 'opciones') return JSON.stringify((m.opciones || []).slice(0, 5));
     if (k === 'ultima_pregunta') return String(m.ultima_pregunta || '').slice(0, 3000);
-    if (k === 'guion' || k === 'prueba') return m[k] ? JSON.stringify(m[k]).slice(0, 45000) : '';
+    if (k === 'guion' || k === 'prueba' || k === 'accion') return m[k] ? JSON.stringify(m[k]).slice(0, 45000) : '';
     return m[k] == null ? '' : m[k];
   });
   var sh = microHoja_();

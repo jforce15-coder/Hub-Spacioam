@@ -22,6 +22,9 @@
       acompaña crece poco hacia los lados, nunca alto (ni con un adjunto); la roca va junto a la isla de la cámara, nunca
       encima; con Alma escuchando no se esconde la hora; sa-nav la manda a la isla al minimizarse y la saca al tocarla; la
       app (Alma/AlmaEnIslaReglas.swift) usa los mismos números. Decisión 059 (docs/decisiones/059-alma-vive-en-la-isla.md)
+   10. La Isla simulada (Decisión 069): isla() dice «verdad» o «simulada»; la simulada, arriba al centro en el iPad, el
+      iPhone con muesca y acostado; el morph elástico (elastica) termina exacto en la barrita y, con reducir movimiento, va
+      directo; la guardia la devuelve. Decisión 069 (docs/decisiones/069-isla-simulada.md)
    Uso: node .github/isla-reglas.js */
 const fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..');
@@ -204,6 +207,49 @@ ok(MAN.display === 'standalone' && !('start_url' in MAN) && !('scope' in MAN) &&
 ok(/requestFullscreen\(\{ navigationUI: 'hide' \}\)/.test(S9) && /webkitRequestFullscreen/.test(S9) && /closest\('input, textarea, select, \[contenteditable\]'\)/.test(S9) && /saliendo = true; mi\.fase = 'fuera'; pantallaCompleta\(false\)/.test(S9), '9 · pantalla completa al primer toque (no en un campo de texto), con webkit, y se sale al salir de la llamada');
 ok(/if \(!IPHONE \|\| independiente\(\) \|\| FS\.puede\(\) \|\| !sala\) return;/.test(S9) && /'sala-completa-' \+ sala/.test(S9), '9 · el aviso «Agregar a inicio» solo en el iPhone en el navegador, una vez por enlace');
 ok(!/yo=escenario|q\.get\('yo'\)/.test(S9) && /enlace\('&llave=' \+ k\)/.test(S9), '9 · desde inicio el escenario se reconoce por su llave en su propia dirección (nada de yo=escenario; la llave la cuida .github/sala-llave.js)');
+
+/* 10 · La Isla simulada (Decisión 069, docs/decisiones/069-isla-simulada.md; Juan, 16-dic-2026: «en mi iPad ya no viene el
+   Island Bar… vamos a hacer un Island Bar simulado para las pantallas que no lo tienen… siempre arriba en el centro…
+   súper elástico… siempre regresa a su estado original, que es la barrita»). UNA regla (isla) dice «verdad» o «simulada»;
+   la simulada sale arriba al centro en el iPad, el iPhone con muesca y acostado (en la app o desde inicio, en el inicio),
+   nunca junto a una Dynamic Island de pie ni en una pestaña del navegador; el morph elástico sale de UNA función
+   (elastica) con el resorte y la gelatina de la roca, termina EXACTO en la barrita, se pasa con tope y, con reducir
+   movimiento, va directo; la guardia la devuelve a la barrita si algo se corta.
+   Decisión 069 (docs/decisiones/069-isla-simulada.md) */
+const ROCA = JSON.parse(fs.readFileSync(path.join(R, 'ds/tokens/roca.json'), 'utf8'));
+const I = (o) => REG.isla(Object.assign({ app: true, casa: true }, o));
+const iPad = I({ ancho: 820, alto: 1180, arriba: 24 }), iMue = I({ ancho: 390, alto: 844, arriba: 47, pantalla: { ancho: 390, alto: 844 } }), iAco = I({ ancho: 844, alto: 390, arriba: 0, pantalla: { ancho: 390, alto: 844 } });
+const iAcoIsla = I({ ancho: 852, alto: 393, arriba: 0, pantalla: { ancho: 393, alto: 852 } }), iVent = I({ ancho: 1180, alto: 820, arriba: 0 }), iSE = I({ ancho: 375, alto: 667, arriba: 20, pantalla: { ancho: 375, alto: 667 } });
+ok(REG.ES.join() === 'verdad,simulada' && I({ ancho: 393, alto: 852, arriba: 59 }).es === 'verdad', '10 · isla(): el iPhone con Dynamic Island de pie tiene la isla de verdad');
+ok(iPad && iPad.es === 'simulada' && !iPad.libre && iPad.tipo === 'ipad' && iPad.isla.w === REG.IPAD.base, '10 · iPad con barra de estado: la simulada, en la franja (la misma isla propia de siempre)');
+ok([iMue, iAco, iAcoIsla, iVent, iSE].every((a) => a && a.es === 'simulada' && a.libre && Math.abs(a.isla.x + a.isla.w / 2 - a.ancho / 2) < 0.01), '10 · iPhone con muesca, acostado (con o sin Dynamic Island), iPad en ventana y un iPhone con botón: la simulada libre, arriba al centro');
+ok(iMue.muesca && iMue.isla.y === REG.VIRTUAL.muesca && iMue.isla.y < iMue.arriba && iSE.isla.y === 20 + REG.VIRTUAL.y && iAco.isla.y === REG.VIRTUAL.y, '10 · con muesca cuelga de ella (una sola forma negra); sin muesca, debajo de la zona segura');
+ok(I({ ancho: 393, alto: 793, arriba: 0, pantalla: { ancho: 393, alto: 852 } }) === null && I({ ancho: 1180, alto: 820, arriba: 0, app: false }) === null && I({ ancho: 390, alto: 844, arriba: 47, casa: false, pantalla: { ancho: 390, alto: 844 } }) === null, '10 · nunca dos islas (Dynamic Island de pie), nunca en una pestaña del navegador, solo en la casa (el inicio)');
+ok(REG.escondeHora(REG.avisoDe({ quien: 'x', texto: 'y' }), iMue) && !REG.escondeHora(REG.avisoDe({ alma: 'escucha' }), iMue) && !REG.escondeHora(REG.avisoDe({ quien: 'x', texto: 'y' }), iAco) && !REG.escondeHora(REG.avisoDe({ quien: 'x', texto: 'y' }), iPad), '10 · colgada de la muesca, un aviso esconde la hora de iOS (llega a ella); acostado y en el iPad, nunca');
+ok(REG.banda(iMue) > 0 && REG.banda(iAco) === REG.VIRTUAL.y * 2 + iAco.isla.h && REG.banda(iPad) === 0, '10 · la banda: lo que la simulada libre ocupa debajo de la zona segura (la franja del iPad no ocupa nada)');
+[iPad, iMue, iAco].forEach((ap) => {
+  const b = REG.forma(null, ap), a = REG.forma({ quien: 'Cocina', texto: 'El pan está listo' }, ap, { linea: 160, izq: 60, der: 80 }), n = ap.tipo + (ap.libre ? ' libre' : '');
+  ok(b.w === ap.isla.w && b.h === ap.isla.h && a.h === ap.isla.h && a.w > b.w && a.x >= 0 && a.x + a.w <= ap.ancho, '10 · ' + n + ': sin aviso, la barrita; con aviso crece hacia los lados, de una línea (forma)');
+  const ida = REG.elastica(b, a), vuelta = REG.elastica(a, b), suave = REG.elastica(b, a, { suave: true });
+  const ult = (m) => m.cuadros[m.cuadros.length - 1], igual = (c, f) => Math.abs(c.x - f.x) < 1e-9 && Math.abs(c.w - f.w) < 1e-9 && Math.abs(c.h - f.h) < 1e-9 && Math.abs(c.y - f.y) < 1e-9;
+  ok(igual(ult(ida), a) && igual(ult(vuelta), b) && igual(ult(suave), a), '10 · ' + n + ': el morph termina EXACTO en su forma: nunca se queda deformada, siempre vuelve a la barrita');
+  const maxW = Math.max(...ida.cuadros.map((c) => c.w)), minW = Math.min(...vuelta.cuadros.map((c) => c.w)), pasaAlto = Math.max(...ida.cuadros.map((c) => Math.abs(c.h - a.h)));
+  ok(maxW > a.w + 4 && maxW <= a.w + REG.ELASTICA.pasa + REG.ELASTICA.vibra + 0.01 && minW < b.w - 4, '10 · ' + n + ': súper elástica: al crecer se pasa (hasta ' + (maxW - a.w).toFixed(1) + ' px, con tope) y al volver se encoge de más (' + (b.w - minW).toFixed(1) + ' px) antes de la barrita');
+  ok(pasaAlto > 0.5 && ida.cuadros.every((c) => c.h > 0 && c.w >= c.h && c.r <= c.h / 2 + 1e-9 && c.y === ap.isla.y), '10 · ' + n + ': gelatina (lo que se estira a lo ancho lo pierde a lo alto), siempre píldora y pegada arriba');
+  ok(suave.cuadros.every((c, i, L) => i === 0 || c.w >= L[i - 1].w - 1e-9) && Math.max(...suave.cuadros.map((c) => c.w)) <= a.w + 1e-9 && suave.ms === REG.ELASTICA.suave_ms, '10 · ' + n + ': con reducir movimiento, directo y suave: nunca se pasa ni tiembla');
+});
+const E = REG.ELASTICA, G = ROCA.gelatina;
+ok(E.amort === G.bamboleo_amortiguacion && E.aplasta === G.aplasta && E.amort < G.amortiguacion, '10 · la elasticidad es la de la roca, al máximo: amortiguación del bamboleo de roca.json (' + E.amort + ' < ' + G.amortiguacion + ') y su aplastón (' + E.aplasta + ')');
+const brillo = REG.brilloAviso();
+ok(E.brillo.ms >= 334 && E.brillo.fuerza <= 0.6 && brillo.cuadros[0].fuerza === 0 && Math.abs(brillo.cuadros[brillo.cuadros.length - 1].fuerza) < 1e-9 && REG.brilloAviso({ suave: true }) === null, '10 · el pulso de luz de cada aviso: una vez, suave (≥ 1/3 s, fuerza ≤ 0,6: nunca un destello); con reducir movimiento, sin pulso');
+ok(REG.resorte(1, E.amort, 20) === 1 && REG.resorte(0.5) === REG.resorte(0.5, REG.LOS4.resorte_z, REG.LOS4.resorte_w), '10 · el resorte es el mismo del vuelo Weebo (ampliado con su amortiguación y su frecuencia), y llega justo a 1');
+ok(/REG\.isla\(\{/.test(ISLA) && /function morph\(f, de, a\)/.test(ISLA) && /REG\.elastica\(de, a, \{ suave: quieto\(\) \}\)/.test(ISLA) && /function vuelve\(\)/.test(ISLA) && /function guardia\(t\)/.test(ISLA), '10 · js/alma-isla.js: mide con REG.isla, mueve la forma con REG.elastica (reducir movimiento: suave) y tiene la guardia que la devuelve');
+ok(/golpe: que/.test(ISLA) && /REG\.brilloAviso\(/.test(ISLA) && /vuelve: function/.test(ISLA) && /cual: function/.test(ISLA), '10 · cada aviso: el pulso de luz y el golpe háptico de la app; AlmaIsla.cual y AlmaIsla.vuelve');
+ok(/<html lang="es" data-isla-casa>/.test(INI) && /html\.isla-libre \{ --arr-top: calc\(max\(14px, calc\(env\(safe-area-inset-top\) \+ 6px\)\) \+ var\(--isla-banda, 0px\)\); \}/.test(INI), '10 · el inicio es la casa de la isla (data-isla-casa) y su barra de arriba baja lo que ocupa la simulada libre');
+if (fs.existsSync(SW)) {
+  const sw = fs.readFileSync(SW, 'utf8'), num = (re) => { const m = sw.match(re); return m ? Number(m[1]) : NaN; };
+  ok(num(/static let ms: Double = ([\d.]+)/) === E.ms && num(/static let hz: Double = ([\d.]+)/) === E.hz && num(/static let amort: Double = ([\d.]+)/) === E.amort && num(/static let muesca: CGFloat = ([\d.]+)/) === REG.VIRTUAL.muesca, '10 · alma-app usa los mismos números de la Isla simulada (AlmaEnIslaReglas.Elastica y Simulada)');
+}
 
 if (fallo) process.exit(1);
 console.log('La isla (Los 4 y Alma): todo bien');

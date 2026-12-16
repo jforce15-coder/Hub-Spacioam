@@ -20,10 +20,12 @@
    7. La elegida al centro y la Cámara primero (Juan, 16-dic-2026, T8 de specs/2026-12-16-moments-v3; Decisión 064): SAMenu
       sabe centrada (la fila se traslada; nunca se desliza como lista); solo la Barra del inicio la usa, con la Cámara elegida
       al empezar (biSelInicio) o cuando llega tarde (biCamaraPrimero); mantener o deslizar hacia arriba la Cámara manda
-      nativa({ accion: "camara", tipo: "moments", desde }) y el toque sigue mandando nativa({ accion: "camara" }).
+      nativa({ accion: "camara", tipo: "moments", desde }) y el toque sigue mandando nativa({ accion: "camara" }). En la fila, la
+      elegida va al centro de la PANTALLA (justo debajo del obturador de Moments), no del marco (Juan, 16-dic-2026).
    Con navegador (node .github/menu-unico.js --navegador; necesita playwright): abre el inicio a 390 × 844 y mira que los tres
    menús sean SAMenu, que dos cambios seguidos hagan movimientos distintos, que la elegida quede al centro (con la Cámara de
-   una app que la sabe abrir) y que al acostar la pantalla Alma haga el Giro.
+   una app que la sabe abrir), que la Cámara quede justo debajo del obturador (centro de la pantalla ±1 px a 390 × 844 y a
+   820 × 1180) y que al acostar la pantalla Alma haga el Giro.
    node .github/menu-unico.js [raíz] [--prueba] [--navegador] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const PRUEBA = process.argv.includes('--prueba');
@@ -109,6 +111,7 @@ const CENTRO = 'Decisión 064 (docs/decisiones/064-camara-al-centro.md): en la B
 function revisarCentrada(nav, tab) {
   const err = [], op = (re) => (re.exec(tab) || ['', ''])[1];
   if (!/cen: !!o\.centrada/.test(nav) || !/\.sa-menu\.sa-menu-centrada\{overflow:hidden\}/.test(nav) || !/function offMeta\(g, sel\)/.test(nav) || !/!cabe && !M\.cen/.test(nav)) err.push('SAMenu: falta la opción centrada (cen: !!o.centrada, .sa-menu-centrada con overflow:hidden, offMeta y nunca sa-menu-larga). ' + CENTRO);
+  if (!/function centroPantalla\(\) \{[\s\S]{0,300}?innerWidth/.test(nav) || !/function offMeta\(g, sel\) \{[^\n]*return metaDe\(g, sel, T\) - /.test(nav) || !/function metaDe\([^\n]*cl\(M\.mid, /.test(nav) || /M\.lf \/ 2 - \(T\.st/.test(nav)) err.push('SAMenu centrada: en la fila la meta es el centro de la PANTALLA (centroPantalla → M.mid), no el del marco (M.lf / 2): la Cámara queda justo debajo del obturador (Juan, 16-dic-2026). ' + CENTRO);
   if (!/if \(M\.cen\) \{ var dx = [^\n]*M\.dedo = null; return; \} \}/.test(nav)) err.push('SAMenu centrada: deslizar a lo ancho del menú (hacia arriba en la fila) no es del menú; lo deja a los botones (deslizar la Cámara hacia arriba abre Moments). ' + CENTRO);
   const oi = op(/BI\.menu = SAMenu\.crear\(fr, \{([^}]*)\}/), ot = op(/T\.menu = SAMenu\.crear\(\$\("\.tbo-tira"\), \{([^}]*)\}/);
   if (!/centrada: true/.test(oi) || !/sel: biSelInicio\(fr\)/.test(oi)) err.push('el inicio: BI.menu = SAMenu.crear(fr, { …, sel: biSelInicio(fr), centrada: true }) (hoy: «' + oi.trim() + '»). ' + CENTRO);
@@ -155,6 +158,7 @@ if (PRUEBA) {
   ok(revisarCentrada(navR, tabla.split('tipo: "moments", desde:').join('tipo: "moments", de:')).some((e) => /Morph/.test(e)), 'prueba · 7 · Moments sin desde falla');
   ok(revisarCentrada(navR, tabla.replace('MOMENTS_MANTENER_MS = 500', 'MOMENTS_MANTENER_MS = 1500')).some((e) => /medio segundo/.test(e)), 'prueba · 7 · mantener más de medio segundo falla');
   ok(revisarCentrada(navR.replace('!cabe && !M.cen', '!cabe'), tabla).some((e) => /opción centrada/.test(e)), 'prueba · 7 · una centrada que se desliza como lista falla');
+  ok(revisarCentrada(navR.replace('return metaDe(g, sel, T) - (T.st[sel]', 'return M.lf / 2 - (T.st[sel]'), tabla).some((e) => /obturador/.test(e)), 'prueba · 7 · la elegida al centro del marco (no de la pantalla) falla');
   if (fallo) process.exit(1); console.log('Todo bien.'); process.exit(0);
 }
 
@@ -213,6 +217,16 @@ if (!process.argv.includes('--navegador')) { console.log(fallo ? '' : 'Todo bien
   await page.mouse.move(pc.x, pc.y); await page.mouse.down(); await page.waitForTimeout(650); await page.mouse.up(); await page.waitForTimeout(300);
   const mo = await page.evaluate(() => window.__nat.filter((m) => m.accion === 'camara'));
   ok(mo.length === 1 && mo[0].tipo === 'moments' && mo[0].desde && mo[0].desde.w > 0, 'navegador · mantener la Cámara medio segundo manda Moments con el botón (' + JSON.stringify(mo) + ')');
+  /* justo debajo del obturador (Juan, 16-dic-2026): la Cámara elegida queda en el centro de la PANTALLA, no del marco (el obturador
+     de Moments está centrado en la pantalla), en el iPhone (390 × 844) y en el iPad (820 × 1180); y desde.x es ese mismo centro */
+  const OBT = 'Decisión 064: la Cámara queda justo debajo del obturador: centro de la pantalla, no del marco. En SAMenu (js/sa-nav.js), con centrada y en la fila, offMeta, offTopes, arrastrar y desvio miden contra M.mid (centroPantalla), no contra M.lf / 2; y la carga de biMoments crece desde el centro del botón (transformOrigin).';
+  const bajoObt = async () => { await page.waitForTimeout(1500); return page.evaluate(() => { const b = document.querySelector('#tb-apps [data-app=camara]'), r = b.getBoundingClientRect(); return { x: Math.round((r.left + r.width / 2) * 10) / 10, c: (document.documentElement.clientWidth || innerWidth) / 2 }; }); };
+  const o1 = await bajoObt();
+  ok(Math.abs(o1.x - o1.c) <= 1 && Math.abs(mo[0].desde.x - o1.c) <= 1, 'navegador · 390 × 844: la Cámara elegida queda justo debajo del obturador (x ' + o1.x + ', desde.x ' + mo[0].desde.x + ', centro de la pantalla ' + o1.c + ')' + (Math.abs(o1.x - o1.c) <= 1 && Math.abs(mo[0].desde.x - o1.c) <= 1 ? '' : '. ' + OBT));
+  await page.setViewportSize({ width: 820, height: 1180 });
+  const o2 = await bajoObt();
+  ok(Math.abs(o2.x - o2.c) <= 1, 'navegador · iPad 820 × 1180: la Cámara elegida queda justo debajo del obturador (x ' + o2.x + ', centro de la pantalla ' + o2.c + ')' + (Math.abs(o2.x - o2.c) <= 1 ? '' : '. ' + OBT));
+  await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(600);
   await page.evaluate(() => { document.documentElement.removeAttribute('data-camara'); AlmaTablero.menuVer(); delete window.webkit; });
   await page.evaluate(() => document.getElementById('tb-apps').__saMenu.elegir(0, { animar: false }));
   await page.setViewportSize({ width: 844, height: 390 }); await page.waitForTimeout(120);

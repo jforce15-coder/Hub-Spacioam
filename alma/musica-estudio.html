@@ -38,7 +38,14 @@
   Módulo del Ecosistema de Alma (Juan, 16-dic-2026): Jam Studio vive dentro de Alma y también será una app aparte, con una
   cáscara que abre esta misma página. Por eso lo que es de Jam Studio no pide sesión, rol, llaves ni datos del negocio para
   funcionar: suena y se guarda en el aparato. Decisión 065 (docs/decisiones/065-cada-modulo-tambien-es-app-aparte.md)
+  En su app aparte (alma-app, target JamStudio; sus reglas: JamStudio/JamReglas.swift) la Cáscara pone «JamStudioApp» en el
+  agente del navegador y esta página queda con la clase «aparte» en <html>. Ahí no va nada de Alma: la Cáscara no deja cargar
+  la sesión compartida (sa-sesion.js), el menú y la roca (sa-nav.js) ni las Actividades en vivo (alma-actividad.js); y aquí
+  se van «Volver a Música», el lugar que se le guarda a la roca y los comandos de voz (la app aparte solo pide el micrófono;
+  la voz pediría otro permiso). En el navegador y dentro de Alma esa marca no existe y todo queda igual. Lo revisa
+  .github/jam-aparte.js.
 -->
+<script>if (/\bJamStudioApp\b/.test(navigator.userAgent)) document.documentElement.classList.add('aparte');</script>
 <style>
 :root {
   --negro: #0E0E0D; --mate: #151514; --panel: #1A1A19; --hundido: #0A0A09; --borde: rgba(255, 255, 255, .07); --borde2: rgba(255, 255, 255, .13);
@@ -302,6 +309,14 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
 .est.hor.tel .pboton .cara big { font-size: 28px; }
 .est.hor.tel .atril { padding-left: 8px; }
 @media (prefers-reduced-motion: reduce) { .puaz.vibra { animation: none; } .pj .fig { transition: none; } .escuchar.vivo .oreja .punto { animation: none; } }
+
+/* ── En su app aparte (html.aparte, ver arriba): sin «Volver a Música» ni «Voz», y sin el lugar que se le guarda a la roca
+   (la tapa usa todo el ancho; el nombre vuelve en el teléfono angosto; las cajas recuperan su borde) ── */
+.aparte .volver, .aparte #voz { display: none; }
+.aparte .tapa, .aparte .est.vert.tel .tapa { padding-right: 12px; }
+.aparte .est.vert.tel .centro { padding-top: 10px; }
+.aparte .est.tab .alma .fila-a:first-child { padding-right: 0; }
+@media (max-width: 360px) { .aparte .est.vert.tel .tapa .titulo { display: block; } }
 </style>
 </head>
 <body>
@@ -1647,7 +1662,7 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
       '<p><b>Personajes (＋):</b> cada uno suma una voz que se repite: ritmo, bajo, acordes, percusión, arpegio, colchón, el coro de Alma, palmas, melodía y sub. Entran a tiempo en el siguiente compás. Tocar uno lo silencia; mantenerlo lo quita.</p>' +
       '<p><b>Ritmos:</b> 40 estilos en 8 familias, cada uno en Básico, Variación y Suave (120). <b>Pads:</b> 4 bancos de 12; mantén un pad para guardarlo.</p>' +
       '<p><b>Sinte:</b> abajo grave y suave, arriba agudo y fuerte; a la derecha más brillante. Suena mientras mueves el dedo. <b>Flauta:</b> tapa los agujeros de arriba hacia abajo y sopla (al micrófono o con «Soplar»).</p>' +
-      '<p><b>Alma:</b> «sigue» toma tu ritmo y lo lleva por otro lado; «Sugiere» pone lo que falta; «Canta» suma su coro. <b>Voz:</b> di graba, para, más rápido, más lento, otro instrumento, otro ritmo, Alma sigue, Alma para.</p>' +
+      '<p><b>Alma:</b> «sigue» toma tu ritmo y lo lleva por otro lado; «Sugiere» pone lo que falta; «Canta» suma su coro.' + (/(^| )aparte( |$)/.test(document.documentElement.className) ? '' : ' <b>Voz:</b> di graba, para, más rápido, más lento, otro instrumento, otro ritmo, Alma sigue, Alma para.') + '</p>' +
       '<p><b>Escuchar:</b> pon la música cerca y tócalo: oye hasta 15 s (tócalo otra vez para terminar antes) y deja el tono, el tempo y el ritmo como lo que suena, para que toques encima. ↶ vuelve a lo de antes. Nada se graba ni sale del teléfono.</p>' +
       '<p><b>Tempo:</b> más y menos, o deja presionado el número y arrastra (arriba o a la derecha, más rápido). <b>Escenas:</b> toca un número vacío para guardar lo que suena; tocarlo después lo trae en el siguiente compás. <b>Efectos:</b> mantén Filtro, Eco o Corte.</p>');
   });
@@ -1681,6 +1696,6 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
 <!-- Una sola roca (#1067): Alma fija arriba a la derecha, lejos de donde tocan los pulgares y las manos (el pedal, la kalimba
      y el piano viven abajo y a los lados). -->
 <script src="../js/sa-nav.js?v=2026-12-16-bajo-obturador"></script>
-<script>SANav.pagina({ posFija: "tr", libre: false });</script>
+<script>if (window.SANav && !document.documentElement.classList.contains('aparte')) SANav.pagina({ posFija: "tr", libre: false });</script>
 </body>
 </html>

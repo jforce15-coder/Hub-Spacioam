@@ -1822,6 +1822,13 @@
     box-shadow: 0 0 6px calc(3px * (var(--c4-halo, 1) - 1)) var(--ch, var(--c));
     opacity: .9; transition: opacity .5s ease, transform .8s var(--c4-curva); }
   html.c4-duerme #tb-hora .c4-u::before { opacity: .5; }
+  /* de día (la barra clara): el punto descansa con más cuerpo y lleva su borde de tono hondo (--cc, AlmaCuatroColores.claro:
+     3:1 contra la barra de día y el blanco), por dentro, sin crecer; la chispa grande enciende el suyo (.c4-bo). De noche, igual
+     que antes. Decisión 062 */
+  :root:not([data-tbo-estilo=a]) #tb-hora .c4-u::before { box-shadow: inset 0 0 0 calc(.8px * var(--c4-tam, 1)) var(--cc, var(--c)), 0 0 6px calc(3px * (var(--c4-halo, 1) - 1)) var(--ch, var(--c)); }
+  :root:not([data-tbo-estilo=a]):not(.c4-trabaja) #tb-hora .c4-u::before { opacity: 1; }
+  :root:not([data-tbo-estilo=a]):not(.c4-trabaja).c4-duerme #tb-hora .c4-u::before { opacity: .85; }
+  :root:not([data-tbo-estilo=a]) #tb-hora .c4-m .c4-bo { opacity: 1; }
   html.c4-trabaja #tb-hora .c4-u::before { opacity: 0; transform: scale(2.6); }
   /* trabajando: el puntito crece a su chispa */
   #tb-hora .c4-m { position: absolute; left: 50%; top: 50%; width: calc(26px * var(--ini-k)); height: calc(26px * var(--ini-k)); margin: calc(-13px * var(--ini-k)) 0 0 calc(-13px * var(--ini-k));
@@ -2426,9 +2433,9 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-gestos.js?v=2026-12-12-gestos"></script>
 <script src="../js/sa-pregunta.js?v=2026-12-08-pregunta"></script>
 <script src="../js/alma-piensa.js?v=2026-12-08-piensa-v3-nube-v3-narrar-roca-libre"></script>
-<script src="../js/alma-cuatro-colores.js?v=2026-12-16-neon"></script>
+<script src="../js/alma-cuatro-colores.js?v=2026-12-16-claro"></script>
 <script src="../js/alma-isla-reglas.js?v=2026-12-16-espera-viva"></script>
-<script src="../js/alma-isla.js?v=2026-12-16-espera-viva"></script>
+<script src="../js/alma-isla.js?v=2026-12-16-claro"></script>
 <!-- La esfera de encargo y la mesa de trabajo (specs/2026-12-13-esfera-pestana): nace de Alma con el gesto de sa-nav (alDeslizar) -->
 <script src="../js/sa-pedal.js?v=2026-12-13-pedal-medio"></script>
 <script src="../js/sa-esfera.js?v=2026-12-13-pide-si"></script>
@@ -5442,7 +5449,7 @@ window.SAPulso = {
     var c = document.createElement("div"); c.className = "c4";
     try { var L4 = window.AlmaIslaReglas.LOS4; c.style.setProperty("--c4-tam", String(L4.tamano)); c.style.setProperty("--c4-halo", String(L4.halo)); } catch (e) {}   // su tamaño y su halo: AlmaIslaReglas.LOS4 (Decisión 062)
     c.innerHTML = '<button type="button" class="c4-b">' + ROLES.map(function (r) {
-      return '<span class="c4-u" data-r="' + r + '" data-e="apagado" style="--c:' + COL[r][3] + ';--ch:' + window.AlmaCuatroColores.halo(r) + ';--cn:' + window.AlmaCuatroColores.nucleo(r) + '"><span class="c4-m"><span class="c4-a">' + chispa(r) + '</span></span><span class="c4-pr"><i></i></span></span>';
+      return '<span class="c4-u" data-r="' + r + '" data-e="apagado" style="--c:' + COL[r][3] + ';--ch:' + window.AlmaCuatroColores.halo(r) + ';--cn:' + window.AlmaCuatroColores.nucleo(r) + ';--cc:' + window.AlmaCuatroColores.claro(r) + '"><span class="c4-m"><span class="c4-a">' + chispa(r) + '</span></span><span class="c4-pr"><i></i></span></span>';
     }).join("") + "</button>";
     c.firstChild.addEventListener("click", function (ev) { ev.stopPropagation(); if (document.documentElement.classList.contains("c4-on")) abrirSesiones(); });
     th.appendChild(c); BAR.el = c;

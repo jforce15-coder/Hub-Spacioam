@@ -108,6 +108,21 @@ const medidas = Object.keys(NEON).map((r) => r + ' ' + Object.keys(CLARO).map((f
 ok(Object.keys(NEON).every((r) => Object.values(CLARO).every((f) => contraste(NEON[r][2], f) >= 1.7)) && Object.keys(NEON).every((r) => Object.values(OSCURO).every((f) => contraste(NEON[r][3], f) >= 4.3)),
   '3c · se ven en claro (su halo ≥ 1,7:1) y en oscuro (su punto ≥ 4,3:1): ' + medidas.join(' ; '));
 ok(contraste(NEON.revisor[2], CLARO['barra de día']) > contraste('#C9D2EA', CLARO['barra de día']), '3c · el amarillo se ve en claro mejor que el blanco de antes');
+/* su borde en claro (el pedido de seguimiento del 16-dic-2026: en claro la chispa se veía pálida y lavada; el neón tiene que
+   leerse en los dos temas): el mismo tono, más saturado y hondo, y el punto llega a 3:1 contra lo claro; el oscuro no cambia */
+const BORDE = { coordinador: '#D54E00', buscador: '#008C40', navegador: '#1271FF', revisor: '#A87000' };
+const medidasB = Object.keys(BORDE).map((r) => r + ' ' + Object.keys(CLARO).map((f) => f + ' ' + contraste(BORDE[r], CLARO[f]).toFixed(2)).join(' · '));
+ok(JSON.stringify(COL.claros) === JSON.stringify(BORDE) && Object.keys(BORDE).every((r) => COL.claro(r) === BORDE[r]) && COL.claro('blanco') === BORDE.revisor, '3c · el borde en claro sale de su única fuente (AlmaCuatroColores.claro) y es el mismo de la app (Rol.claroHex)');
+ok(Object.keys(BORDE).every((r) => Object.values(CLARO).every((f) => contraste(BORDE[r], f) >= 3)), '3c · en claro el punto se lee: su borde llega a 3:1 contra la barra de día y el blanco: ' + medidasB.join(' ; '));
+ok(Object.keys(BORDE).every((r) => { const a = tono(BORDE[r]).h, b = tono(NEON[r][3]).h, d = Math.min(Math.abs(a - b), 360 - Math.abs(a - b)); return d <= 10 && tono(BORDE[r]).s > 0.9; }), '3c · el borde es su mismo tono, más saturado (no otro color)');
+const chB = COL.chispa('revisor');
+ok(/<circle class="c4-bo" r="\.78" fill="none" stroke="#A87000" stroke-width="\.44" opacity="0"\/>/.test(chB) && chB.indexOf('c4-bo') < chB.indexOf('<polygon'), '3c · la chispa lleva su borde apagado, por dentro de las puntas de la estrella (no crece) y debajo de ella');
+const claroIsla = (isla.match(/@media \(prefers-color-scheme: light\) \{ \.isla4 \.i4-u \.c4-bo \{ opacity: 1; \}[^\n]*\n[^\n]*/) || [''])[0];
+ok(claroIsla && /data-e=\\"apagado\\"\] svg \{ opacity: calc\(\.5 \* var\(--i4-halo, 1\)\)/.test(claroIsla) && /data-e=\\"libre\\"\] svg \{ opacity: 1; \}/.test(claroIsla) && !/scale|width|height/.test(claroIsla),
+  '3c · la oreja en claro: la chispa descansa con más cuerpo y enciende su borde, sin crecer');
+ok(/\[data-e=\\"apagado\\"\] svg \{ opacity: calc\(\.35 \* var\(--i4-halo, 1\)\); transform: scale\(\.55\); \}/.test(isla) && /\[data-e=\\"libre\\"\] svg \{ opacity: calc\(\.55 \* var\(--i4-halo, 1\)\); transform: scale\(\.75\); \}/.test(isla), '3c · en oscuro la oreja queda como estaba');
+ok(/--cc:' \+ window\.AlmaCuatroColores\.claro\(r\)/.test(ini) && /:root:not\(\[data-tbo-estilo=a\]\) #tb-hora \.c4-u::before \{ box-shadow: inset 0 0 0 calc\(\.8px \* var\(--c4-tam, 1\)\) var\(--cc/.test(ini) && /:root:not\(\[data-tbo-estilo=a\]\):not\(\.c4-trabaja\) #tb-hora \.c4-u::before \{ opacity: 1; \}/.test(ini) && /:root:not\(\[data-tbo-estilo=a\]\) #tb-hora \.c4-m \.c4-bo \{ opacity: 1; \}/.test(ini),
+  '3c · la barra de día: el punto con su borde por dentro (sin crecer), con más cuerpo y la chispa grande con su borde; trabajando se sigue apagando');
 const VIEJOS = /#(FF8A3D|3DCB78|4C8DFF|C9D2EA|9AA6CC)\b/i, copias = [];
 (function andar(dir) {
   for (const n of fs.readdirSync(path.join(R, dir))) {
@@ -116,7 +131,7 @@ const VIEJOS = /#(FF8A3D|3DCB78|4C8DFF|C9D2EA|9AA6CC)\b/i, copias = [];
     if (st.isDirectory()) { andar(f); continue; }
     if (!/\.(html|js|css)$/.test(n) || f.split(path.sep).join('/') === 'js/alma-cuatro-colores.js') continue;
     const s = fs.readFileSync(path.join(R, f), 'utf8');
-    if (VIEJOS.test(s) || Object.values(NEON).some((c) => c.some((h) => s.toUpperCase().includes(h)))) copias.push(f);
+    if (VIEJOS.test(s) || Object.values(NEON).concat([Object.values(BORDE)]).some((c) => c.some((h) => s.toUpperCase().includes(h)))) copias.push(f);
   }
 })('.');
 ok(!copias.length, '3c · nadie copia los colores de Los 4 ni deja los de antes (ni el halo frío del blanco): ' + (copias.length ? copias.join(', ') + ': léelos de AlmaCuatroColores' : 'ninguna copia'));

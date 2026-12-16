@@ -97,6 +97,9 @@ ok(r && r.ok && /^HECHO \(pedido c4p1\)/.test(r.resultado) && /resultado sale en
 ok(k.VOZ_MS_.via === 'los 4: pedido directo', 'voz_traza: via «los 4: pedido directo»');
 r = k.cuatroVozAtajo_(PRINCIPAL, 'Pedido de una llamada que no había salido: poner a los 40 agentes a gestionar unos documentos de otro país');
 ok(k.x.lanzados.length === 1 && r.ok && /ya tienen ese pedido/.test(r.resultado), 'el mismo pedido otra vez (la guardia al colgar) no se lanza dos veces');
+k.pedidos[0].estado = 'trabado';
+r = k.cuatroVozAtajo_(PRINCIPAL, 'Poner a los 40 agentes a gestionar unos documentos de otro país');
+ok(k.x.lanzados.length === 2 && r.ok && /^HECHO \(pedido c4p2\)/.test(r.resultado), 'si el pedido anterior ya cerró (trabado), pedirlo otra vez lo lanza otra vez');
 k = caja(); k.lanzarMal = 'Llegaron al tope del día.';
 r = k.cuatroVozAtajo_(PRINCIPAL, 'pon a los 4 a buscar hoteles en la costa');
 ok(r && r.ok === false && /^NO SE HIZO NADA/.test(r.error) && /tope del día/.test(r.error), 'voz: si no se puede crear, el error en el momento (nunca «lo hago»)');

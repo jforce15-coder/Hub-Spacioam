@@ -466,5 +466,12 @@ const enCaja = (c, fn) => vm.runInContext('(' + fn.toString() + ')', c);
   ok(/\*\*Cola del carril\*\*/.test(glo) && /\*\*Ceder el lugar\*\*/.test(glo), 'el glosario tiene Cola del carril y Ceder el lugar');
 }
 
+/* Guardia 16-dic-2026: lo que el pedido dice que NO se hace («sin pagar», «ni enviar mensajes») no frena el paso; pagar sí. */
+{ const c = caja(), NP = c.cuatroNoEsPaso_;
+  ok(NP('Buscar los requisitos y costos en la página oficial, solo leyendo, sin pagar') === '', '«sin pagar» no frena un paso de leer');
+  ok(NP('Revisar los pasos del trámite; no pagar ni enviar mensajes a nadie') === '', '«no pagar ni enviar mensajes» no frena un paso de leer');
+  ok(/Un pago no es un paso/.test(NP('Pagar el trámite en la página oficial')), 'pagar sigue sin ser un paso');
+  ok(/Un mensaje a alguien/.test(NP('Enviar un mensaje al equipo')), 'enviar un mensaje sigue sin ser un paso'); }
+
 if (fallo) { console.log('::error::Los 4 Fantásticos: algo del motor no cumple (apps-script/cuatro.js).'); process.exit(1); }
 console.log('Los 4 Fantásticos: el motor cumple.');

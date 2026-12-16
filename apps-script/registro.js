@@ -492,10 +492,11 @@ function regResolver_(adm, id) {
   return { ok: true, dijo: dijo };
 }
 
-/* ── Limpieza (robot dsBot · proyectos_limpiar { ensayo: true por defecto, dias: 14 }) ──
+/* ── Limpieza (robot dsBot · proyectos_limpiar { ensayo: true por defecto, dias: 14, ids }) ──
    Juan, 15-dic-2026: «quitar los que ya se hicieron». Primero un ensayo que solo cuenta. Sin ensayo, archiva SOLO lo
-   claramente terminado: de una sesión, «listo» y que no espera a Juan (tipo hecho); queda «archivado» con su motivo en el
-   historial y nada se borra. Lo quieto (sin movimiento en 14 días y sin pregunta) y lo que espera a Juan sin pregunta
+   claramente terminado: de una sesión, «listo» y que no espera a Juan (tipo hecho), y solo los «ids» que la sesión revisó
+   en el ensayo (un «listo» puede decir «falta la subida nocturna» o «léelo y sigue»: eso no se archiva a ciegas; el
+   15-dic-2026, de 30 candidatos, 5 no estaban terminados). Queda «archivado» con su motivo en el historial y nada se borra. Lo quieto (sin movimiento en 14 días y sin pregunta) y lo que espera a Juan sin pregunta
    clara (informativo) solo se proponen: los decide Juan. */
 function regLimpiar_(b) {
   b = b || {};
@@ -508,6 +509,9 @@ function regLimpiar_(b) {
   var out = { ok: true, ensayo: ensayo, archivables: terminados.length, quietos: quietos.length, sin_pregunta: sinPregunta.length,
     lista: { archivables: terminados.map(corto), quietos: quietos.map(corto), sin_pregunta: sinPregunta.map(corto) } };
   if (ensayo || !terminados.length) return out;
+  var pedidos = Array.isArray(b.ids) ? b.ids.map(String) : [];
+  if (!pedidos.length) return { ok: false, error: 'Para archivar, manda «ids»: los del ensayo que revisaste uno por uno (lo «listo» que dice que aún falta algo no se archiva).' };
+  terminados = terminados.filter(function (p) { return pedidos.indexOf(p.id) >= 0; });
   var soltar = null; try { soltar = candadoTomar_(20000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   try {
     MICRO_LEIDAS_ = null;

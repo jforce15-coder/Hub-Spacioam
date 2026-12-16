@@ -183,7 +183,7 @@ var AG_PISTAS_ = { kit: 'pedido de varios pasos' };
 function agHerrLista_(tools) {
   var nom = function (l) { return l.map(function (t) { return t.name && (t.name + (AG_PISTAS_[t.name] ? ' (' + AG_PISTAS_[t.name] + ')' : '')); }).filter(Boolean).join(', '); };
   if (!agTieneBuscaHerr_(tools)) return nom(tools);
-  return 'cargadas y, a demanda (búscala con tool_search_tool_bm25 antes de decir que no puedes): ' + nom(tools.filter(function (t) { return t.defer_loading; }));
+  return 'cargadas y, a demanda (búscala con tool_search_tool_bm25 antes de negarte): ' + nom(tools.filter(function (t) { return t.defer_loading; }));
 }
 function agTieneBuscaHerr_(tools) { return (tools || []).some(function (t) { return t && t.type && /^tool_search_tool_/.test(t.type); }); }
 function agHerrCompletas_(tools) {
@@ -213,7 +213,7 @@ function agHerrDemanda_(tools, canal) {
 /* Herramientas solo de la app de Alma (música, casa): el Hub, WhatsApp y las web apps no las ven. */
 var AG_S_ = { type: 'string' }, AGENTE_APP_ = false, AG_SOLO_APP_ = ['musica'];
 /* Herramientas que solo sirven por escrito (chat y WhatsApp): la llamada y el Modo calle son voz y no las ven. */
-var AG_SOLO_ESCRITO_ = ['explicar_en_pagina', 'kit', 'consejo', 'indice', 'suena'];   // consejero.js y memoriaindice.js (10-dic-2026): la voz no espera al consejero; suena (12-dic-2026): solo el chat, la voz no cambia
+var AG_SOLO_ESCRITO_ = ['explicar_en_pagina', 'kit', 'consejo', 'indice', 'suena', 'especialista'];   // consejero.js y memoriaindice.js (10-dic-2026): la voz no espera al consejero; suena (12-dic-2026): solo el chat, la voz no cambia; especialista (Decisión 072): en la voz, Los 4 eligen
 /* Si no es null, solo esas herramientas (p. ej. la familia de Juan: vozFamilia_ en voz.js). */
 var AGENTE_PERMITIDAS_ = null;
 /* Tolerancia de una llamada (retomar.js): hasta cuándo puede esperar la voz y qué pidió, por si sigue en segundo plano. */
@@ -416,7 +416,11 @@ function agHerramientas_() {
     /* Los 4 Fantásticos (cuatro.js y cuatrolanzar.js, T2 y T4): «pon a los 4 a …», «apaga a los 4», «¿cómo van los 4?».
        Hora loca solo se apaga aquí: se enciende con su botón en la app (nada de lo que Alma lee la puede encender). */
     T('los_4', 'Los 4 Fantásticos: pedir («pon a los 4 a…», los enciende), estado («¿cómo van?»), encender, una_hora_mas, apagar, apagar_hora_loca, listo (Juan ya terminó lo suyo: «dile a los 4 que sigan», el «Listo, sigue» de la app). Solo Juan.',
-      { accion: { type: 'string', enum: ['pedir', 'estado', 'encender', 'una_hora_mas', 'apagar', 'apagar_hora_loca', 'listo'] }, objetivo: s('El pedido en una frase, con las palabras de Juan') }, ['accion']),
+      { accion: { type: 'string', enum: ['pedir', 'estado', 'encender', 'una_hora_mas', 'apagar', 'apagar_hora_loca', 'listo'] }, objetivo: s('El pedido en una frase, con las palabras de Juan'), especialista: s('Id de especialista, si elegiste') }, ['accion']),
+    /* La Agencia de especialistas (agencia.js, Decisión 072 (docs/decisiones/072-agencia-de-especialistas.md)): en un pedido técnico, de diseño, seguridad, marketing… Alma
+       elige al especialista y trabaja con su sombrero (o se lo pasa a Los 4). Nunca en la charla: no gasta de más. */
+    T('especialista', 'Pedido técnico (código, diseño, seguridad, marketing, finanzas, legal…): buscar da especialistas; eliges uno o ninguno y lo dices en una línea. usar da su sombrero. Nunca en la charla.',
+      { accion: { type: 'string', enum: ['buscar', 'usar'] }, pedido: AG_S_, id: AG_S_ }, ['accion']),
     /* Lectura de la semana (lectura.js, T6): la fuente se prueba antes de guardarla. */
     T('lectura_ajustar', 'Temas y fuentes de la Lectura (Kindle); tema «+a,-b» marca. Sin datos: lista. Solo Juan.', { tema: AG_S_, url: s('RSS/web'), nombre: AG_S_, quitar: { type: 'boolean' } }),   // Ronda 10: «+a,-b» marca o desmarca en Mis temas (sin subir el tope)
     /* El equipo de agentes detrás de Alma (agentes.js): ella le pide trabajo a cada uno y le pasa a Juan lo que proponen. */
@@ -1191,6 +1195,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       return rc.length ? { conversaciones: rc } : { error: 'No encontré una conversación reciente con ' + inp.persona + '.' };
     }
     case 'lectura_ajustar': { var rLe = lecturaHerramienta_(adm, inp); if (rLe.ok && (rLe.agregada || rLe.quitadas || rLe.tema || rLe.quitado || rLe.favoritos)) ctx.hechas.push({ tipo: 'lectura', resumen: 'Lectura de la semana · ' + (rLe.agregada || rLe.quitado || rLe.tema || (rLe.favoritos ? 'Mis temas: ' + rLe.favoritos.join(', ') : rLe.quitadas.join(', '))) }); return rLe; }   // lectura.js
+    case 'especialista': return agenciaHerramienta_(adm, inp);   // agencia.js (Decisión 072)
     case 'los_4': { var r4 = cuatroHerramienta_(adm, inp); if (r4.ok && r4.pedido) ctx.hechas.push({ tipo: 'cuatro', resumen: 'Los 4 Fantásticos · ' + String(inp.objetivo || '').slice(0, 80) }); return r4; }   // cuatrolanzar.js
     case 'safari': { var rNv = navdepHerramienta_(adm, inp); if (rNv.ok && rNv.tarea && String(inp.accion || 'pedir') === 'pedir') ctx.hechas.push({ tipo: 'navegacion', resumen: 'Navegación · ' + rNv.tarea.estado + ' · ' + rNv.tarea.tarea.slice(0, 80) }); return rNv; }   // navegacion.js
     case 'temporizador': { var rTm = tempoHerramienta_(adm, inp); if (rTm.ok && (rTm.puesto || rTm.quitados)) ctx.hechas.push({ tipo: 'temporizador', resumen: rTm.puesto ? 'Temporizador · ' + rTm.puesto.de + (rTm.puesto.nombre ? ' · ' + rTm.puesto.nombre : '') : 'Temporizador quitado · ' + rTm.quitados.join(', ') }); return rTm; }   // temporizador.js

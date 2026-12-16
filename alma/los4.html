@@ -52,6 +52,7 @@
   .ag-n { flex: 1; min-width: 0; }
   .ag-n b { display: block; font: 600 14.5px/1.25 Montserrat, sans-serif; }
   .ag-n small { display: block; font-size: 11.5px; color: var(--tenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ag-n small.somb { color: var(--suave); font-weight: 600; }
   .pil { flex: none; font: 600 10.5px Montserrat, sans-serif; padding: 4px 10px; border-radius: 999px; background: var(--gris-f); color: var(--suave); white-space: nowrap; }
   .pil[data-e="trabajando"] { background: var(--info-f); color: var(--info); }
   .pil[data-e="toca"], .pil[data-e="permiso"] { background: var(--acento-f); color: var(--acento-t); }
@@ -206,6 +207,8 @@
     var c = el("article", "ag"); c.dataset.rol = a.rol; c.style.setProperty("--col", col);
     var cab = el("div", "ag-c"); cab.appendChild(el("i", "pt"));
     var n = el("div", "ag-n"); n.appendChild(el("b", null, a.nombre)); n.appendChild(el("small", null, a.safari ? "Su pestaña de Safari está al frente" : a.aparato ? "En el " + (a.aparato === "ipad" ? "iPad" : a.aparato === "iphone" ? "iPhone" : "Safari") : a.pestana ? "Sin pestaña abierta" : "Coordina, no navega"));
+    /* La Agencia (Decisión 072): la parte que lleva el sombrero de un especialista lo dice bajo el nombre. */
+    if (a.sombrero) n.appendChild(el("small", "somb", "Con el sombrero de " + a.sombrero));
     cab.appendChild(n); var p = el("span", "pil", e[1]); p.dataset.e = e[0]; cab.appendChild(p); c.appendChild(cab);
 
     var m = el("div", "mini"); m.appendChild(el("i", null, (a.sitio || a.nombre || "?").charAt(0)));

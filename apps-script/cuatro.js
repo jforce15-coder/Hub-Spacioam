@@ -212,6 +212,7 @@ function cuatroEmpezar_(e, ahora, c, quien) {
   var a = cuatroLibre_(quien);
   a.estado = 'trabajando'; a.pedido = c.pedido; a.objetivo = c.objetivo; a.paso = 'Empezando'; a.desde = ahora; a.ultimo = ahora;
   if (c.parte) a.parte = c.parte;
+  if (c.esp) { a.esp = c.esp; a.espn = c.espn || c.esp; }   // el sombrero de un especialista de la Agencia para esta parte (agencia.js, Decisión 072)
   if (quien !== c.rol) a.como = c.rol;   // ayuda con la parte de otro rol (CUATRO_AYUDA_): sus pasos y herramientas son los de ese rol
   e.agentes[quien] = a;
   var pt = cuatroPlanParte_(ped, c.parte);
@@ -259,15 +260,20 @@ function cuatroPlanPoner_(e, ahora, pedidoId, plan) {
   if (e.cola.length + Math.max(0, partes.length - libres) > CUATRO_COLA_MAX_) return { ok: false, error: 'No caben tantas partes en la cola: junta partes.' };
   ped.plan = { texto: cuatroCorta_(plan.texto, CUATRO_PLAN_TEXTO_MAX_), camino: cuatroCorta_(plan.camino, 12), ts: ahora, n: 0, partes: [] };
   var emp = 0, cola = 0;
-  partes.forEach(function (x) { var r = cuatroPlanEncargar_(e, ahora, ped, x.rol, x.objetivo, x.aparato); if (r.empezo) emp++; else if (r.en_cola) cola++; });
+  partes.forEach(function (x) { var r = cuatroPlanEncargar_(e, ahora, ped, x.rol, x.objetivo, x.aparato, x.especialista); if (r.empezo) emp++; else if (r.en_cola) cola++; });
   return { ok: true, partes: ped.plan.partes.length, empezaron: emp, en_cola: cola };
 }
-function cuatroPlanEncargar_(e, ahora, ped, rol, objetivo, aparato) {
+/* esp: el id de un especialista de la Agencia (agencia.js) que el Coordinador eligió para esta parte, o vacío. Decisión 072. */
+/* { id, nombre } o el id solo → { id, n } (n: el nombre que se muestra, «con el sombrero de …»), o null. */
+function cuatroEspDe_(x) { var id = String(x && x.id || x || ''); return /^[a-z0-9][a-z0-9-]{2,79}$/.test(id) ? { id: id, n: cuatroCorta_(x.nombre || id, 60) } : null; }
+function cuatroPlanEncargar_(e, ahora, ped, rol, objetivo, aparato, esp) {
   if (ped.plan.partes.length >= CUATRO_PARTES_PLAN_MAX_) return { ok: false, error: 'El plan ya tiene ' + CUATRO_PARTES_PLAN_MAX_ + ' partes.' };
   ped.plan.n = (Number(ped.plan.n) || 0) + 1;
   var p = { id: 'pt' + ped.plan.n, rol: rol, objetivo: cuatroCorta_(objetivo, CUATRO_PARTE_OBJ_MAX_), aparato: /^(ipad|iphone)$/.test(String(aparato || '')) ? aparato : '', estado: 'libre', dueno: '', desde: 0, devuelta: 0 };
+  var es = cuatroEspDe_(esp), c = { pedido: ped.id, rol: rol, objetivo: objetivo, creado: ahora, parte: p.id };
+  if (es) { p.esp = c.esp = es.id; p.espn = c.espn = es.n; }
   ped.plan.partes.push(p);
-  var r = cuatroEncargar_(e, ahora, { pedido: ped.id, rol: rol, objetivo: objetivo, creado: ahora, parte: p.id });
+  var r = cuatroEncargar_(e, ahora, c);
   if (!r.ok) ped.plan.partes.pop();   // la cola llena: la parte no queda
   return r;
 }
@@ -369,6 +375,7 @@ function cuatroPedir_(e, ahora, objetivo, origen, opc) {
   if (Number(opc.tope_usd) > 0) p.tope = cuatroUsd_(Math.min(Number(opc.tope_usd), CUATRO_LIMITES_.tope_tarea_usd[1]));
   if (Array.isArray(opc.roles)) p.roles = opc.roles.filter(function (r) { return r !== 'coordinador' && !!cuatroRol_(r); });
   if (opc.prueba) p.prueba = 1;
+  if (cuatroEspDe_(opc.especialista)) p.esp = opc.especialista;   // el que Alma ya eligió (agencia.js): el Coordinador lo ve primero
   var r = cuatroEncargar_(e, ahora, { pedido: p.id, rol: 'coordinador', objetivo: o.texto, creado: ahora });
   if (!r.ok) return r;
   /* Se olvidan los cerrados más viejos; uno en curso (trabajando, en la cola o apartado) nunca. */
@@ -377,7 +384,7 @@ function cuatroPedir_(e, ahora, objetivo, origen, opc) {
   return { ok: true, pedido: p.id, en_cola: !!r.en_cola, posicion: r.posicion || 0 };
 }
 /* El Coordinador le da una parte del pedido a otro rol. La parte tiene que servir al pedido (foco). */
-function cuatroAsignar_(e, ahora, rol, objetivo) {
+function cuatroAsignar_(e, ahora, rol, objetivo, esp) {
   var co = e.agentes.coordinador;
   if (co.estado !== 'trabajando') return { ok: false, error: 'Solo el Coordinador trabajando reparte el pedido.' };
   if (!cuatroRol_(rol) || rol === 'coordinador') return { ok: false, error: 'rol: buscador, navegador o revisor.' };
@@ -386,7 +393,7 @@ function cuatroAsignar_(e, ahora, rol, objetivo) {
   var o = cuatroObjetivo_(objetivo); if (!o.ok) return o;
   var f = cuatroFoco_([co.objetivo], o.texto, 'Parte del pedido: ' + o.texto);
   if (!f.ok) return { ok: false, error: f.motivo };
-  if (pd && pd.plan) return cuatroPlanEncargar_(e, ahora, pd, rol, o.texto, '');   // con plan: otra parte del plan (dueño y estado)
+  if (pd && pd.plan) return cuatroPlanEncargar_(e, ahora, pd, rol, o.texto, '', esp);   // con plan: otra parte del plan (dueño y estado)
   return cuatroEncargar_(e, ahora, { pedido: co.pedido, rol: rol, objetivo: o.texto, creado: ahora });
 }
 
@@ -531,6 +538,7 @@ function cuatroTerminar_(e, ahora, rol, t) {
   if (pt && t.tipo === 'devuelta') {
     pt.estado = 'libre'; pt.dueno = ''; pt.aparato = ''; pt.devuelta = (Number(pt.devuelta) || 0) + 1;
     e.cola.unshift({ pedido: a.pedido, rol: pt.rol, objetivo: a.objetivo, creado: ahora, parte: pt.id });
+    if (pt.esp) { e.cola[0].esp = pt.esp; e.cola[0].espn = pt.espn || pt.esp; }
   } else if (pt) pt.estado = !t.tipo || t.tipo === 'terminado' ? 'hecha' : t.tipo === 'trabado' ? 'trabada' : 'cerrada';
   var siguiente = cuatroDeLaCola_(e, rol);
   if (siguiente) cuatroEmpezar_(e, ahora, siguiente, rol);

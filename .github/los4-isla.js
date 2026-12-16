@@ -116,7 +116,25 @@ ok(JSON.stringify(COL.claros) === JSON.stringify(BORDE) && Object.keys(BORDE).ev
 ok(Object.keys(BORDE).every((r) => Object.values(CLARO).every((f) => contraste(BORDE[r], f) >= 3)), '3c · en claro el punto se lee: su borde llega a 3:1 contra la barra de día y el blanco: ' + medidasB.join(' ; '));
 ok(Object.keys(BORDE).every((r) => { const a = tono(BORDE[r]).h, b = tono(NEON[r][3]).h, d = Math.min(Math.abs(a - b), 360 - Math.abs(a - b)); return d <= 10 && tono(BORDE[r]).s > 0.9; }), '3c · el borde es su mismo tono, más saturado (no otro color)');
 const chB = COL.chispa('revisor');
-ok(/<circle class="c4-bo" r="\.78" fill="none" stroke="#A87000" stroke-width="\.44" opacity="0"\/>/.test(chB) && chB.indexOf('c4-bo') < chB.indexOf('<polygon'), '3c · la chispa lleva su borde apagado, por dentro de las puntas de la estrella (no crece) y debajo de ella');
+/* el mini universo con la chispa (B; Juan, 16-dic-2026: «Se miran como que si fueran mini universos», y eligió B en el banco) */
+const UNI = COL.universo;
+ok(UNI.lado === 4.4 && UNI.R === 2.1 && UNI.nube === 32 && UNI.nucleo === 0.9 && UNI.punta === 0.42 && UNI.valle === 0.2 && UNI.aro === 0.78 && UNI.aroAncho === 0.44 && JSON.stringify(UNI.grupos) === JSON.stringify([{ k: 0.45, phi: 28, s: 11, dir: 1 }, { k: 0.8, phi: -52, s: 8, dir: 1 }, { k: 0.3, phi: 109, s: 15, dir: -1 }]) && JSON.stringify(UNI.titila) === '[1.6,2.2,2.9,1.9,2.5,3.3]' && UNI.borde.n === 14 && UNI.borde.s === 50,
+  '3c · el mini universo B con los mismos números que la app (LosCuatroIslaReglas.Chispa): nube de 32 en 3 órbitas, borde de 14, núcleo, estrella y aro');
+/* las mismas partículas que la app (el mismo azar con semilla): [k, nube|borde, i, r, th, rad] */
+const MUESTRAS_P = [[0, 'nube', 0, 1.146345, 4.462646, 0.230003], [3, 'nube', 31, 0.539123, 3.74092, 0.377356], [1, 'borde', 5, 1.949101, 2.315866, 0.11408], [2, 'nube', 17, 0.873015, 5.537087, 0.287714]];
+ok(MUESTRAS_P.every(([k, l, i, r, th, rad]) => { const q = COL.particulas(k)[l][i]; return Math.abs(q.r - r) < 1e-5 && Math.abs(q.th - th) < 1e-5 && Math.abs(q.rad - rad) < 1e-5; }), '3c · las mismas partículas que la app (las muestras de Pruebas/LosCuatroIsla)');
+ok(UNI.titila.every((x) => x >= 1.5), '3c · titilan despacio: menos de 1 vez por segundo (nunca más de 3 destellos por segundo)');
+const ptsB = (chB.match(/<polygon points="([^"]+)"/) || [])[1] || '', vB = ptsB.split(' ').map((p) => p.split(',').map(Number)), tipB = UNI.punta * UNI.R;
+ok(vB.length === 8 && Math.abs(vB[0][1] + tipB) < 0.002 && vB.every((p, i) => Math.abs(Math.hypot(p[0], p[1]) - (i % 2 ? UNI.valle * tipB : tipB)) < 0.002), '3c · en el centro, la estrella de 4 puntas de la chispa (8 vértices, valles a 0,2, la primera punta arriba)');
+ok((chB.match(/<circle class="c4-pt"/g) || []).length === 46 && (chB.match(/class="c4-gi/g) || []).length === 4 && /<g class="c4-rim" opacity="0">/.test(chB) && !/filter|blur|<animate/.test(chB), '3c · la nube: 32 partículas en 3 órbitas más su borde de 14 (apagado hasta que crece), sin filtros ni desenfoques: las mueve el navegador');
+ok(/<circle class="c4-bo" r="0\.688" fill="none" stroke="#A87000" stroke-width="0\.388" opacity="0"\/>/.test(chB) && /<circle class="c4-bo" r="1\.89" fill="url\(#c4g-revisor-nc\)" opacity="0"\/>/.test(chB) && /--c4-ptc:url\(#c4g-revisor-pc\)/.test(chB) && chB.lastIndexOf('c4-bo') < chB.indexOf('<polygon'),
+  '3c · en claro (apagado hasta que lo encienden): su núcleo, sus partículas y el aro de la estrella en su tono hondo');
+const colTxt = fs.readFileSync(path.join(R, 'js/alma-cuatro-colores.js'), 'utf8');
+ok(/@media \(prefers-reduced-motion: reduce\)\{\.c4-gi,\.c4-ti\{animation:none\}\}/.test(colTxt) && !/requestAnimationFrame|setInterval|setTimeout/.test(colTxt), '3c · con reducir movimiento las partículas quedan quietas; sin bucles propios');
+ok(/\.isla4 \.i4-u\[data-e=\\"trabajando\\"\] \.c4-rim \{ opacity: 1; \}/.test(isla) && /\.isla4 \.i4-u\.dentro \.c4-gi, \.isla4 \.i4-u\.dentro \.c4-ti \{ animation: none; \}/.test(isla) && /\.isla4 \.i4-u \.c4-pt, \.isla4 \.i4-tar \.ch \.c4-pt \{ fill: var\(--c4-ptc\); \}/.test(isla),
+  '3c · la oreja: trabajando enciende su borde, adentro de la isla no anima y en claro sus partículas van en su tono hondo');
+ok(/#tb-hora \.c4-m \.c4-pt \{ fill: var\(--c4-ptc\); \}/.test(ini) && /html\.c4-trabaja #tb-hora \.c4-u\[data-e="trabajando"\] \.c4-m \.c4-rim \{ opacity: 1; \}/.test(ini) && /html:not\(\.c4-trabaja\) #tb-hora \.c4-m :is\(\.c4-gi, \.c4-ti\) \{ animation: none; \}/.test(ini),
+  '3c · la barra: de día sus partículas en su tono hondo, trabajando su borde y escondida sin animar');
 const claroIsla = (isla.match(/@media \(prefers-color-scheme: light\) \{ \.isla4 \.i4-u \.c4-bo \{ opacity: 1; \}[^\n]*\n[^\n]*/) || [''])[0];
 ok(claroIsla && /data-e=\\"apagado\\"\] svg \{ opacity: calc\(\.5 \* var\(--i4-halo, 1\)\)/.test(claroIsla) && /data-e=\\"libre\\"\] svg \{ opacity: 1; \}/.test(claroIsla) && !/scale|width|height/.test(claroIsla),
   '3c · la oreja en claro: la chispa descansa con más cuerpo y enciende su borde, sin crecer');

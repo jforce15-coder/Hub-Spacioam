@@ -121,6 +121,10 @@
     ".isla4 .i4-u[data-e=\"durmiendo\"] svg, .isla4 .i4-u[data-e=\"libre\"] svg { opacity: calc(.55 * var(--i4-halo, 1)); transform: scale(.75); }",
     /* en claro (Juan, 16-dic-2026: lo que pedía era que se vieran en claro): la chispa descansa con más cuerpo y enciende su
        borde de tono hondo (.c4-bo, AlmaCuatroColores.claro: 3:1 contra lo claro), sin crecer; el oscuro queda igual. Decisión 062 */
+    /* el mini universo (AlmaCuatroColores.chispa): trabajando enciende su borde de partículas; adentro de la isla, sin
+       animar; en claro sus partículas van en su tono hondo (--c4-ptc), también en la tarjeta. Decisión 062 */
+    ".isla4 .i4-u[data-e=\"trabajando\"] .c4-rim { opacity: 1; } .isla4 .i4-u.dentro .c4-gi, .isla4 .i4-u.dentro .c4-ti { animation: none; }",
+    "@media (prefers-color-scheme: light) { .isla4 .i4-u .c4-pt, .isla4 .i4-tar .ch .c4-pt { fill: var(--c4-ptc); } .isla4 .i4-tar .ch .c4-bo { opacity: 1; } }",
     "@media (prefers-color-scheme: light) { .isla4 .i4-u .c4-bo { opacity: 1; } .isla4 .i4-u[data-e=\"apagado\"] svg { opacity: calc(.5 * var(--i4-halo, 1)); }",
     "  .isla4 .i4-u[data-e=\"durmiendo\"] svg, .isla4 .i4-u[data-e=\"libre\"] svg { opacity: 1; } }",
     ".isla4 .i4-u[data-e=\"trabajando\"] .i4-a { animation: c4-pasitos calc(1.4s * var(--c4-r, 1.6667)) linear infinite; }",

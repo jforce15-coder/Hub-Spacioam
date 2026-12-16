@@ -139,6 +139,7 @@ footer a { color: inherit; text-decoration: none; }
    Decisión 062 (docs/decisiones/062-los-4-viven-en-la-isla.md) */
 .isla .u svg { display: block; width: 100%; height: 100%; overflow: visible; opacity: min(1, calc(.6 * var(--halo, 1))); transform: scale(calc(.78 * var(--tam, 1))); transition: opacity .3s ease, transform .3s ease; }
 .isla.lleno .u svg { opacity: 1; transform: scale(calc(1.05 * var(--tam, 1))); }
+.isla.lleno .u .c4-rim { opacity: 1; }   /* el mini universo grande enciende su borde de partículas (Decisión 062) */
 .isla .golpe { position: absolute; left: 0; top: 0; }
 
 /* La pastilla que vuela del botón a la isla */
@@ -251,7 +252,7 @@ footer a { color: inherit; text-decoration: none; }
   </div>
 </main>
 
-<script src="../js/alma-cuatro-colores.js?v=2026-12-16-claro"></script>
+<script src="../js/alma-cuatro-colores.js?v=2026-12-17-universo"></script>
 <script src="../js/alma-isla-reglas.js?v=2026-12-16-espera-viva"></script>
 <script>
 (function () {

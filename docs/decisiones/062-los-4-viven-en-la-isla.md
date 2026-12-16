@@ -59,6 +59,16 @@ lo revisan `.github/los4-isla.js` (Hub) y el paso «Probar Los 4 en la isla» de
   Navegador `#1271FF` y Revisor `#A87000`, que llegan a 3:1 contra la barra de día y el blanco; y la chispa descansa con más
   cuerpo. Va por dentro (un aro dentro de las puntas de la estrella, el puntito de la barra con su borde hacia adentro, el
   aro de la app en ese color en vez de blanco): no crecen. En oscuro no cambia nada. El glow no se bajó.
+  **Precisión (16-dic-2026, noche): B · mini universo con la chispa.** Juan, con un video de referencia: «Se miran como que
+  si fueran mini universos»; en el banco «Los 4 como mini universos» eligió **B**. Hay **un solo dibujo** de Los 4 en todas
+  partes (Juan: «Tienes 2 versiones. Tenemos que usar la versión de la chispa»): una nube de 32 partículas finas en tres
+  órbitas inclinadas que giran y titilan despacio (menos de 1 vez por segundo) alrededor de un núcleo brillante, con su
+  resplandor de siempre, y la estrella de 4 puntas de la chispa en el centro; grandes (trabajando, la isla llena) encienden
+  su borde de 14 partículas. En el Hub, `AlmaCuatroColores.chispa` (un SVG sin filtros que mueve el navegador, sin bucles
+  propios; lo usan la barra, la isla y Pagar); en la app, `LosCuatroIsla.punto` y `ChispaCuatro` con
+  `LosCuatroIslaReglas.Chispa` (los mismos números y las mismas partículas, el mismo azar con semilla). El punto redondo con
+  aro de la app se fue. En claro, núcleo, partículas y aro en su tono hondo; con reducir movimiento, quietas y solo respiran.
+  No lo vuelvas a separar en dos dibujos (lo revisan `.github/los4-isla.js`, 3c, y el paso «Probar Los 4 en la isla»).
 - **No los pongas a rebotar juntos ni a respirar a la vez en su casa: esperan con la Espera viva** (Juan, 16-dic-2026:
   «Estado pasivo: no deberían estar rebotando. Tal vez rebotar un par de veces, pero nunca al mismo tiempo. Moverse
   aleatoriamente, en el mismo sitio, con movimientos que ya tenemos preestablecidos, cada uno distinto. A veces
@@ -77,7 +87,7 @@ lo revisan `.github/los4-isla.js` (Hub) y el paso «Probar Los 4 en la isla» de
 ## Dónde vive
 - `js/alma-isla-reglas.js` (dondeViven, casa, salir, volver, weebo, archivar; LOS4.tamano y LOS4.halo; la Espera viva:
   ESPERA, espera, esperaPlan, esperaCuadros, esperaViva)
-- `js/alma-cuatro-colores.js` (los colores en neón: punto, halo y núcleo de cada uno, y su borde en claro)
+- `js/alma-cuatro-colores.js` (los colores en neón: punto, halo y núcleo de cada uno, su borde en claro y el mini universo B)
 - `pagar/index.html` (la isla liviana: el tamaño y el halo de LOS4 y la Espera viva)
 - `js/alma-isla.js` (sentar, volar con el vuelo Weebo, recibe, la isla virtual de un aviso)
 - `alma/inicio.html` (Los 4 en la barra: el puntito de neón con su tamaño y su halo, y la Espera viva)

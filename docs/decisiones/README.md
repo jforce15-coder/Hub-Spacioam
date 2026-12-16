@@ -108,3 +108,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 065 | [Cada módulo del Ecosistema de Alma vive dentro de Alma y también es una app aparte; lo social se junta en Clubs](065-cada-modulo-tambien-es-app-aparte.md) | vigente (la 067 la enmienda: Clubs ya se desarrolla) |
 | 066 | [Todos nuestros QR llevan arte de dominio público, cambian de obra y solo salen si se leyeron](066-qr-con-arte.md) | vigente |
 | 067 | [Clubs › Grupo privado: un módulo nativo en su carpeta, con el servidor detrás de una interfaz y primero un grupo de ejemplo](067-clubs-grupo-privado.md) | vigente |
+| 068 | [El menú siempre vuelve: una sola función lo esconde mientras gira o se inclina, y una guardia lo devuelve](068-el-menu-siempre-vuelve.md) | vigente |

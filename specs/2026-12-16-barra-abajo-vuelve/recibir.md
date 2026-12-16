@@ -1,0 +1,6 @@
+# Recibir: barra-abajo-vuelve
+**Pedido tal cual:** «el menú de abajo, como que primero los iconos del menú se empiezan a ir para el centro como en un hoyo negro y después regresaron, y después toda la barra se fue y se borró, y ya no volvió a aparecer la barra de abajo, la de navegación» (Juan, 16-dic-2026, iPhone, app de Alma, inicio).
+**En una frase, con palabras del glosario:** la Barra del inicio (el menú único, SAMenu en #tb-apps) nunca se queda escondida.
+**Para quién es y qué le pasa hoy:** el administrador principal. En el iPhone, el menú se guardó en la roca y no volvió.
+**Qué se sabe ya (hechos con su fuente):** «los iconos se van al centro» es el títere del margen de inclinación del Giro (Decisión 034, js/alma-tablero.js inclinaOye): pasados 22 grados el menú se guarda en la roca y solo vuelve si el sensor dice «derecho» o si la pantalla gira. La app da el permiso del sensor sola (alma-app Navegador.swift y PanelAlma.swift). La caja negra muestra idas y vueltas entre el inicio y prueba.html y la app reabierta a las 09:11.
+**Qué no se sabe todavía:** si Juan tenía puesto el bloqueo de rotación (lo más probable: el menú se guarda del todo pasados 48 grados y la pantalla nunca gira). No cambia el arreglo: cubre los dos caminos.

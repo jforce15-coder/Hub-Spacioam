@@ -43,6 +43,8 @@ que orquesta escoja al agente correcto.» El repo github.com/msitarzewski/agency
 ## Lo que no se toca
 - Copiar los .md o el índice a `apps-script/`: el proyecto pasa de su tope y deja de publicarse.
 - Servir los .md (agregar `md` a `publicarKvServido_`): sube 4,9 MB a KV sin que nadie los lea.
+- Quitar `agencia` del `exclude` de `_config.yml`: sus .md traen sintaxis de plantillas y el build de Pages (el respaldo)
+  falla.
 - Quitar `AGENCIA_DEBILES_` o bajar `AGENCIA_MIN_PUNTOS_`: los mandados empiezan a traer especialistas y el Coordinador gasta
   más en cada pedido.
 - Aceptar cualquier `especialista` del modelo: una parte podría ponerse un sombrero que no se revisó.
@@ -55,3 +57,4 @@ que orquesta escoja al agente correcto.» El repo github.com/msitarzewski/agency
 - `apps-script/agente.js`: la herramienta especialista (a demanda, solo por escrito).
 - `tools/agencia.js`: importar, revisar y armar el índice y los sombreros que se sirven (agencia/indice.json, agencia/sombreros/).
 - `.github/agencia.js`: las pruebas del filtro y las revisiones fijas.
+- `_config.yml`: Pages no procesa la carpeta agencia.

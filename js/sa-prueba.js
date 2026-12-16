@@ -210,21 +210,21 @@
        pantalla blanco papel de tinta electrónica, bloques negro grisáceo, píldoras gris oscuro y UN botón naranja: Elegir, que
        se hunde y se queda abajo (enclavamiento) hasta que se aprieta otra vez. Las clases son las mismas del armazón: esto
        solo las viste. Paleta: blancos, negros grisáceos, naranja y grises (no coral). ══ */
-    ".sap.mat{--blanco:#F8F8F7;--blanco-2:#F1F1F0;--blanco-3:#E6E6E7;--lav:#D6D7E0;--lav-2:#CBCCD7;--negro:#2B2B2E;--negro-2:#3A3A3E;--pildora:#4A4A4F;--papel:#F3F3EF;--tinta:#1F1F21;--junta:rgba(146,150,162,.5);--labio:#FAFAF9;--naranja:#F08A24;--naranja-luz:#F9A44A;--naranja-osc:#C86A14;--naranja-hondo:#A45510;--tx:#2B2B2E;--tx2:#55555D;--sombra:46,46,58;--borde:inset 0 1.5px 1px rgba(255,255,255,.85),inset 0 -2px 3px rgba(60,60,80,.12);--resorte:cubic-bezier(.3,1.45,.5,1);background:var(--grano,none),linear-gradient(180deg,var(--blanco),var(--blanco-2) 55%,var(--blanco-3));color:var(--tx);font-family:-apple-system,'Helvetica Neue',Montserrat,system-ui,sans-serif}",
+    ".sap.mat{--blanco:#F8F8F7;--blanco-2:#F1F1F0;--blanco-3:#E6E6E7;--lav:#D6D7E0;--lav-2:#CBCCD7;--negro:#2B2B2E;--negro-2:#3A3A3E;--pildora:#4A4A4F;--papel:#F3F3EF;--tinta:#1F1F21;--junta:rgba(146,150,162,.5);--labio:#FAFAF9;--naranja:#F08A24;--naranja-luz:#F9A44A;--naranja-osc:#C86A14;--naranja-hondo:#A45510;--tx:#2B2B2E;--tx2:#55555D;--sobre-negro:#F2F2F4;--sobre-naranja:#FFF8F0;--sombra:46,46,58;--borde:inset 0 1.5px 1px rgba(255,255,255,.85),inset 0 -2px 3px rgba(60,60,80,.12);--resorte:cubic-bezier(.3,1.45,.5,1);background:var(--grano,none),linear-gradient(180deg,var(--blanco),var(--blanco-2) 55%,var(--blanco-3));color:var(--tx);font-family:-apple-system,'Helvetica Neue',Montserrat,system-ui,sans-serif}",
     ".sap.mat.app{-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--tx)}",   // la piel es opaca: el desenfoque de detrás ya no se ve y solo gasta
     ".sap.mat button:focus-visible{outline-color:var(--naranja)}",
-    ".sap.mat .sap-atras,.sap.mat .sap-acc button{width:50px;height:42px;border-radius:999px;background:var(--grano-n,none),linear-gradient(180deg,var(--pildora),var(--negro-2));color:#F2F2F4;box-shadow:inset 0 1px 1px rgba(255,255,255,.14),inset 0 -2px 3px rgba(0,0,0,.3),0 6px 12px -8px rgba(var(--sombra),.7)}",
-    ".sap.mat .sap-acc button.on{background:var(--naranja);color:#fff}",
+    ".sap.mat .sap-atras,.sap.mat .sap-acc button{width:50px;height:42px;border-radius:999px;background:var(--grano-n,none),linear-gradient(180deg,var(--pildora),var(--negro-2));color:var(--sobre-negro);box-shadow:inset 0 1px 1px rgba(255,255,255,.14),inset 0 -2px 3px rgba(0,0,0,.3),0 6px 12px -8px rgba(var(--sombra),.7)}",
+    ".sap.mat .sap-acc button.on{background:var(--naranja);color:var(--sobre-naranja)}",
     ".sap.mat .sap-tit{border:3px solid var(--junta);background:var(--grano,none),linear-gradient(180deg,var(--lav),var(--lav-2));box-shadow:0 0 0 2px var(--labio),var(--borde),0 8px 14px -10px rgba(var(--sombra),.5)}",
     ".sap.mat .sap-sub{color:var(--tx2)}.sap.mat .sap-h{color:var(--tx);font-weight:700;letter-spacing:-.01em}",
-    ".sap.mat .sap-que{border:0;background:var(--grano-n,none),linear-gradient(180deg,var(--pildora),var(--negro-2));color:#F2F2F4;box-shadow:inset 0 1px 1px rgba(255,255,255,.14),0 4px 10px -6px rgba(var(--sombra),.6)}.sap.mat .sap-que.on{background:var(--naranja);color:#fff}",
+    ".sap.mat .sap-que{border:0;background:var(--grano-n,none),linear-gradient(180deg,var(--pildora),var(--negro-2));color:var(--sobre-negro);box-shadow:inset 0 1px 1px rgba(255,255,255,.14),0 4px 10px -6px rgba(var(--sombra),.6)}.sap.mat .sap-que.on{background:var(--naranja);color:var(--sobre-naranja)}",
     /* La cara del prototipo: el papel dentro de la junta gris y su labio (sombras, no borde: el tamaño del marco no cambia) */
     ".sap.mat .sap-marco{background:var(--papel);border-radius:26px;box-shadow:0 0 0 6px var(--junta),0 0 0 9px var(--labio),0 16px 30px -22px rgba(var(--sombra),.6)}",
     ".sap.mat .sap-marco.dev{background:var(--negro)}.sap.mat .sap-sola{background:linear-gradient(var(--papel),#E9E9E4)}.sap.mat .sap-sola p{color:var(--tinta)}",
-    ".sap.mat .sap-grande{border:0;background:var(--negro);color:#F2F2F4;-webkit-backdrop-filter:none;backdrop-filter:none}",
+    ".sap.mat .sap-grande{border:0;background:var(--negro);color:var(--sobre-negro);-webkit-backdrop-filter:none;backdrop-filter:none}",
     /* Las herramientas: teclas de plástico blanco con su junta; la puesta, negro grisáceo */
     ".sap.mat .sap-tira button{background:var(--grano,none),linear-gradient(180deg,var(--blanco),#EDEDED);color:var(--pildora);box-shadow:var(--borde),0 0 0 1.5px var(--junta),0 2px 0 rgba(var(--sombra),.12)}",
-    ".sap.mat .sap-tira button[aria-selected=true]{background:var(--negro);color:#F2F2F4;box-shadow:inset 0 1.5px 3px rgba(0,0,0,.4)}.sap.mat .sap-tira button i{color:var(--naranja)}",
+    ".sap.mat .sap-tira button[aria-selected=true]{background:var(--negro);color:var(--sobre-negro);box-shadow:inset 0 1.5px 3px rgba(0,0,0,.4)}.sap.mat .sap-tira button i{color:var(--naranja)}",
     ".sap.mat .sap-des{color:var(--tx)}.sap.mat .sap-des small{color:var(--tx2)}",
     /* LAS TARJETAS (C): cada opción es una tarjeta lavanda con su nombre siempre a la vista; tocarla la MUESTRA (sube y su
        junta se pone negro grisáceo). Debajo, la placa de Elegir. */
@@ -236,9 +236,9 @@
     ".sap.mat .sap-lente .sap-op.on{transform:translateY(-3px);border-color:var(--negro);box-shadow:0 0 0 2px var(--labio),var(--borde),0 4px 0 rgba(var(--sombra),.14),0 14px 18px -12px rgba(var(--sombra),.6)}",
     ".sap.mat .sap-lente .sap-op:active{transform:translateY(1px)}.sap.mat .sap-lente .sap-op[disabled]{opacity:.42}",
     ".sap.mat .sap-le{width:24px;height:24px;font-size:11.5px;background:var(--junta);color:var(--negro-2);box-shadow:inset 0 1px 2px rgba(var(--sombra),.25)}",
-    ".sap.mat .sap-lente .sap-op.on .sap-le{background:var(--naranja);color:#fff;box-shadow:none}",
+    ".sap.mat .sap-lente .sap-op.on .sap-le{background:var(--naranja);color:var(--sobre-naranja);box-shadow:none}",
     ".sap.mat .sap-no,.sap.mat .sap-lente .sap-op.on .sap-no{max-width:100%;opacity:1;padding:0;white-space:normal;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font:650 12.5px/1.2 -apple-system,'Helvetica Neue',Montserrat,system-ui,sans-serif;text-align:left}",
-    ".sap.mat .sap-lente .sap-otra,.sap.mat .sap-lente .sap-otra.on{flex:0 0 62px;flex-direction:column;justify-content:center;gap:1px;align-items:center;padding:4px 2px;border-color:transparent;background:var(--grano-n,none),linear-gradient(180deg,var(--pildora),var(--negro-2));color:#ECECEE}",
+    ".sap.mat .sap-lente .sap-otra,.sap.mat .sap-lente .sap-otra.on{flex:0 0 62px;flex-direction:column;justify-content:center;gap:1px;align-items:center;padding:4px 2px;border-color:transparent;background:var(--grano-n,none),linear-gradient(180deg,var(--pildora),var(--negro-2));color:var(--sobre-negro)}",
     ".sap.mat .sap-lente .sap-otra.on{border-color:var(--naranja)}.sap.mat .sap-otra .sap-le{background:none;box-shadow:none;color:inherit}.sap.mat .sap-otra .sap-no{font-size:9.5px;line-height:1.1;letter-spacing:-.01em;text-align:center;-webkit-line-clamp:1}.sap.mat .sap-otra .sap-le{width:20px;height:20px}",
     /* ELEGIR · el botón de enclavamiento (como los de Music Studio): una placa lavanda con la pantallita de papel que dice la
        opción y la perilla naranja. Apretarla la hunde (70 ms, responde al tocar); queda abajo con el ícono lleno y la pantallita
@@ -253,14 +253,14 @@
     ".sap-latch .tapa{position:absolute;left:5px;top:1px;width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--grano,none),radial-gradient(circle at 46% 36%,var(--naranja-luz),var(--naranja) 60%,#E57E1A);box-shadow:inset 0 1.5px 1px rgba(255,230,200,.5),inset 0 -2px 3px rgba(120,50,0,.25),0 calc(7px - var(--hondo)) 0 0 var(--naranja-osc),0 calc(8px - var(--hondo)) 0 0 var(--naranja-hondo),0 calc(12px - var(--hondo)) 9px -4px rgba(60,30,0,.45);transform:translateY(var(--hondo));transition:transform .5s var(--resorte),box-shadow .5s var(--resorte)}",
     ".sap-latch.apretando .tapa{transition:transform 70ms ease-out,box-shadow 70ms ease-out}",
     ".sap-latch .ico{position:relative;width:24px;height:24px;color:rgba(110,48,0,.6)}.sap-latch .ico svg{position:absolute;inset:0;width:100%;height:100%;transition:opacity .18s ease,transform .4s var(--resorte)}",
-    ".sap-latch .ico .lleno{opacity:0;transform:scale(.4) rotate(-30deg)}.sap-latch.no .ico .vacio{opacity:0;transform:scale(.4) rotate(30deg)}.sap-latch.no .ico .lleno{opacity:1;transform:none}.sap-latch.no .ico{color:#FFF8F0}",
+    ".sap-latch .ico .lleno{opacity:0;transform:scale(.4) rotate(-30deg)}.sap-latch.no .ico .vacio{opacity:0;transform:scale(.4) rotate(30deg)}.sap-latch.no .ico .lleno{opacity:1;transform:none}.sap-latch.no .ico{color:var(--sobre-naranja)}",
     ".sap.mat .sap-otra-bar .sap-chat,.sap.mat .sap-chat{border:3px solid var(--junta);background:var(--blanco)}.sap.mat .sap-chat .env{background:var(--negro)}.sap.mat .sap-chat .sap-mic.on,.sap.mat .sap-fbar .sap-mic.on{background:var(--naranja)}",
     ".sap.mat .sap-tuya{background:var(--lav);color:var(--tx)}",
     /* Probar: el paso en una tarjeta de plástico blanco; «Debería» en lavanda; las respuestas en teclas */
     ".sap.mat .sap-paso{border:3px solid var(--junta);border-radius:20px;background:var(--grano,none),linear-gradient(180deg,#fff,var(--blanco-2));box-shadow:0 0 0 2px var(--labio),var(--borde)}",
     ".sap.mat .sap-paso p{color:var(--tx)}.sap.mat .sap-paso .esp,.sap.mat .sap-pn-top .deb{background:var(--lav);color:var(--tx)}.sap.mat .sap-paso .esp b{color:var(--tx2)}",
     ".sap.mat .sap-barra i{background:var(--blanco-3)}.sap.mat .sap-barra i.on{background:var(--naranja)}.sap.mat .sap-ondas i{background:var(--naranja)}",
-    ".sap.mat .sap-resp .si,.sap.mat .sap-fin button,.sap.mat .sap-nota button{background:var(--negro);color:#F2F2F4}",
+    ".sap.mat .sap-resp .si,.sap.mat .sap-fin button,.sap.mat .sap-nota button{background:var(--negro);color:var(--sobre-negro)}",
     ".sap.mat .sap-aviso{background:var(--negro)}.sap.mat .sap-menu button svg{color:var(--naranja)}",
     ".sap.mat .sap-lente .sap-no{overflow-wrap:normal;word-break:normal;hyphens:none}",   // nunca partir una palabra a la mitad
     "@media (min-width:700px){.sap.mat .sap-lente .sap-op,.sap.mat .sap-lente .sap-op.on{flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:64px;padding:6px 8px}}",   // en el iPad la columna es angosta y sobra alto: la letra arriba, el nombre debajo

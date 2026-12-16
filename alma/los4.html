@@ -17,7 +17,7 @@
      «Sí» para borrar se contestan aquí, con la sesión del principal (acción «sesiones», apps-script/sesiones.js).
      Nada de la página de los agentes pasa por aquí: solo el sitio, el título y lo que hicieron. -->
 <style>
-  :root { color-scheme: light; --fondo: #FFFFFF; --alt: #F7F6F4; --tinta: #222222; --suave: #6F6867; --tenue: #8A8A8A; --linea: #EEEEEE;
+  :root { color-scheme: light; --fondo: #FFFFFF; --alt: #F7F6F4; --tinta: #222222; --suave: #6F6867; --tenue: #6F6867; --linea: #EEEEEE;
     --acento: #E66A0E; --acento-t: #9A4A0B; --acento-f: #FFF4EA; --ok: #3D6B52; --ok-f: #E8F2ED; --info: #3B6691; --info-f: #E8EDF3;
     --mal: #B03A2E; --mal-f: #F7E7E4; --gris-f: #F1EFEC;
     --sombra: 0 2px 6px rgba(0,0,0,.04), 0 10px 32px rgba(0,0,0,.08); --ease: cubic-bezier(.23,1,.32,1); --ancho: 1040px; }
@@ -59,8 +59,9 @@
 
   /* La miniatura: el sitio y su título (la página en vivo solo está en su pestaña). */
   .mini { margin: 12px 14px 0; border-radius: 14px; background: var(--alt); border: 1px solid var(--linea); padding: 12px; display: flex; gap: 10px; align-items: center; min-height: 64px; }
-  .mini i { width: 38px; height: 38px; flex: none; border-radius: 10px; display: grid; place-items: center; font: 600 16px Montserrat, sans-serif; font-style: normal; color: #fff; background: var(--col); text-transform: uppercase; }
-  .ag[data-rol="revisor"] .mini i { color: var(--tinta); }
+  /* La letra del sitio: el color del agente no carga texto (naranja o verde con blanco no pasan 4.5:1, como el peach del
+     sistema): tinte de su color, filete de su color y la letra en tinta (Tema insignia, ds/readme.md). */
+  .mini i { width: 38px; height: 38px; flex: none; border-radius: 10px; display: grid; place-items: center; font: 600 16px Montserrat, sans-serif; font-style: normal; color: var(--tinta); background: color-mix(in srgb, var(--col) 20%, #fff); box-shadow: inset 0 0 0 1.5px var(--col); text-transform: uppercase; }
   .mini div { min-width: 0; }
   .mini b { display: block; font: 600 13px/1.3 Montserrat, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .mini span { display: block; font-size: 12px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -279,7 +280,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-15-una-alma"></script>
+<script src="../js/sa-nav.js?v=2026-12-15-legible"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

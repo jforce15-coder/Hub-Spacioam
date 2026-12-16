@@ -74,7 +74,10 @@ const ahora = () => Date.now() / 1000;
 
 /* ── 4. La herramienta del chat ── */
 {
-  const { ctx } = caja(), t = ahora();
+  /* «hace 2 h» solo si las dos horas caen en el mismo día de Guatemala: entre las 0:00 y las 2:00 el check fallaba
+     («ayer a las 22:20»). Antes de las 3:00 se mide desde las 23:59 de ayer (siempre en el pasado). */
+  const { ctx } = caja(), z = ctx.ANILLO_RES_ZONA_S_, hoy = Math.floor((ahora() + z) / 86400) * 86400 - z;
+  const t = ahora() - hoy < 3 * 3600 ? hoy - 1 : ahora();
   ok(ctx.anilloHerramienta_(JUAN, t).ok === false, '4 · sin lecturas lo dice claro (no inventa)');
   ctx.anilloResumenGuardar_({ email: JUAN.email }, { resumen: {
     bateria: { v: 80, t: t - 2 * 3600, cargando: false }, pasos: { v: 3200, t: t - 600 }, kcal: { v: 150, t: t - 600 }, metros: { v: 2300, t: t - 600 },

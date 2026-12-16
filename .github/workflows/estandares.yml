@@ -1213,6 +1213,12 @@ jobs:
       - name: Los 4 en la isla - en el iPhone con isla y en el iPad viven arriba; un aviso es una sola línea del alto mínimo de la isla y solo crece hacia abajo con una imagen o un archivo (una sola función, AlmaIslaReglas.forma)
         # 14-dic-2026 (specs/2026-12-14-los-4-en-la-isla; Juan eligió B · Isla anfitriona): «que solo aparecieran notificaciones altas cuando mostremos alguna imagen… o algún archivo».
         run: node .github/isla-reglas.js
+      - name: Los 4 viven en la isla - salen de ella, descansan visibles en ella y vuelven; un pedido resuelto se vuelve destello y Alma lo manda a la isla (como mucho 3 por segundo), nunca dos islas
+        # 15-dic-2026 (Decisión 062; Juan: «salen siempre del Island Bar… cuando descansan van y se posicionan en el Island Bar, disponibles» y «pum, se va para allá, como que se convierte en un destello»).
+        run: node .github/los4-isla.js
+      - name: La llave del escenario de la Sala - una llave aleatoria por sala (nunca en el enlace que se comparte), solo viaja al faro, el faro registra su huella y solo da el papel de escenario si coincide; un par no se sube solo
+        # 16-dic-2026 (Decisión 063): «yo=escenario» era un valor fijo y cualquiera con esa dirección entraba como escenario.
+        run: node .github/sala-llave.js
       - name: Sesiones de los 4 - pasos de una lista cerrada (el Hub nunca manda código), un carril por aparato (iPad y iPhone a la vez, una parte se queda en su aparato y vuelve a la cola si deja de latir), nada de la página en la bitácora ni en una pantalla privada, borrar solo con el sí de Juan, errores legibles (dobles)
         # 12-dic-2026 (specs/2026-12-12-sesiones-de-los-4; Juan: «adentro de Alma App tengamos las cuatro pestañas de navegación»).
         # 13-dic-2026 (specs/2026-12-13-alma-orquestadora T2 y T5; Juan: «a todos a trabajar en lo mismo»).
@@ -1306,3 +1312,22 @@ jobs:
       - name: Un solo contrato para las respuestas (A2UI v1.0) - lector, catálogo, acciones, formularios, WhatsApp y voz
         # 27-nov-2026 (#1113): las opciones vivían en cinco formatos y la respuesta volvía como texto que había que adivinar.
         run: node .github/ui-contrato.js apps-script
+
+  contraste:
+    # 15-dic-2026: en la Prueba guiada el título y las líneas en blanco sobre gris claro casi no se leían y en Los 4 había
+    # avisos negros con texto negro. Mide el contraste contra los píxeles de verdad (WCAG) y los títulos de píldora.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Contraste y jerarquía en un navegador, ningún texto se pierde en su fondo y los títulos caben en su píldora (390 y 1024, claro y oscuro)
+        # Solo en GitHub: abre un navegador (más de 3 s); en local se corre a mano con node .github/contraste.js.
+        run: |
+          if [ -z "$GITHUB_ACTIONS" ]; then echo "Contraste: solo en GitHub (a mano: node .github/contraste.js)"; exit 0; fi
+          (cd pruebas && npm install --no-audit --no-fund && npx playwright install --with-deps chromium)
+          node .github/contraste.js

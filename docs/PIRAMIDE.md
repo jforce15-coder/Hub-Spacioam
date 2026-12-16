@@ -90,6 +90,11 @@ números de ejemplo) salvo esto, que cambia cómo funciona algo y va en su propi
 - **Fundidos de la isla** (regla `movimiento-equipos`, 14-dic-2026): 5 líneas de `js/alma-isla.js` con fundidos de opacidad
   en segundos fijos (de .18 a .5 s: la línea, el adjunto, el mini y el dibujo de cada uno). Pasarlos al reloj de Alma cambia
   un poco cómo se ven: lo hace el Equipo Isla en su primera ronda, con cuadros antes y después.
+- **Tema insignia** (reglas `gris-ilegible` y `tinta-fija-fondo-variable`, 15-dic-2026): el inventario
+  (`node .github/correcciones.js --todo`) marca ~117 grises que no pasan como texto y ~116 reglas con su tinta escrita sobre
+  un fondo que cambia, en páginas que no son las principales (bandeja, conexiones, cocina, claudio, creador…). Las
+  pantallas principales ya las mide `.github/contraste.js` en un navegador; el resto se pasa a los tokens (`--fg-muted`,
+  `--sa-sobre-*`, `SATinta`) página por página, con su escena en `contraste.js` y capturas antes y después.
 - **27 fechas con `toLocale…String` y opciones en `index.html`**. `fechaFmt` da el mismo texto con fecha y hora, pero
   `toLocaleString` sin horas en las opciones no: se cambian en un PR con capturas antes y después.
 

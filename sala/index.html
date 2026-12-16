@@ -407,7 +407,7 @@ body[data-isla="fila-superior"] #control, body[data-isla="sobre-la-real"] #contr
   var PDFJS = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/';
   var QRJS = 'https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js';
   /* Las piezas únicas de la roca (se cargan al entrar; la Sala no monta el menú ni el botón roca: Decisión 060) */
-  var PIEZAS = ['../js/sa-nav.js?v=2026-12-15-una-alma', '../js/alma-fisica.js?v=2026-12-12-menus-blandos', '../js/alma-isla.js?v=2026-12-14-alma-entrada'];
+  var PIEZAS = ['../js/sa-nav.js?v=2026-12-15-legible', '../js/alma-fisica.js?v=2026-12-12-menus-blandos', '../js/alma-isla.js?v=2026-12-16-legible'];
   var MAX = 4;                        // personas con cámara en la malla (el control no cuenta)
   var TROZO = 48000;                  // caracteres por trozo de imagen en el canal de datos
   var UMBRAL = 0.018, RETENCION = 450, MINIMO = 900;   // quién habla: nivel (rms), cuánto sigue tras callar, cuánto se queda al menos
@@ -446,6 +446,40 @@ body[data-isla="fila-superior"] #control, body[data-isla="sobre-la-real"] #contr
   if (ps) { var hp = ps.split(':'); opciones.host = hp[0]; opciones.port = Number(hp[1] || 9000); opciones.path = '/'; opciones.secure = location.protocol === 'https:' && hp[0] !== 'localhost' && hp[0] !== '127.0.0.1'; }
   function enlace(extra) { return location.origin + location.pathname + '?s=' + sala + (ps ? '&ps=' + encodeURIComponent(ps) : '') + (extra || ''); }
 
+  /* ── La llave del escenario (Decisión 063, docs/decisiones/063-llave-del-escenario.md) ── quien abre la sala crea una
+     llave aleatoria de 128 bits; vive en su almacenamiento y en su propia dirección (la que se guarda en inicio), nunca en
+     el enlace que se comparte. El faro registra la huella (SHA-256) de la primera llave que llega para ese ?s= y solo da el
+     papel de escenario a quien trae una llave con esa huella. Funciones puras: la prueba .github/sala-llave.js las corre. */
+  /* LLAVE-INICIO */
+  var LLAVE = (function () {
+    function hex(a) { var s = ''; for (var i = 0; i < a.length; i++) s += ('0' + a[i].toString(16)).slice(-2); return s; }
+    function nueva() { var a = new Uint8Array(16); crypto.getRandomValues(a); return hex(a); }
+    function valida(x) { return typeof x === 'string' && /^[0-9a-f]{32}$/.test(x); }
+    function huellaValida(x) { return typeof x === 'string' && /^[0-9a-f]{64}$/.test(x); }
+    function huella(llave) {
+      if (!valida(llave)) return Promise.reject(new Error('llave'));
+      return crypto.subtle.digest('SHA-256', new TextEncoder().encode('sala-escenario:' + llave)).then(function (b) { return hex(new Uint8Array(b)); });
+    }
+    /* El faro decide: pedir escenario sin la huella registrada da invitado; si nadie registró aún, la primera queda */
+    function decidir(pide, h, registrada) {
+      registrada = huellaValida(registrada) ? registrada : '';
+      if (pide !== 'escenario') return { rol: pide === 'control' ? 'control' : 'invitado', registrada: registrada };
+      if (!huellaValida(h)) return { rol: 'invitado', registrada: registrada };
+      if (!registrada) return { rol: 'escenario', registrada: h };
+      return { rol: h === registrada ? 'escenario' : 'invitado', registrada: registrada };
+    }
+    /* Lo que dice un par (no el faro) nunca sube a nadie a escenario: ese papel solo lo da el censo del faro */
+    function rolDePar(pide, tenia) { return pide === 'escenario' && tenia !== 'escenario' ? (tenia === 'control' ? 'control' : 'invitado') : pide; }
+    return { nueva: nueva, valida: valida, huellaValida: huellaValida, huella: huella, decidir: decidir, rolDePar: rolDePar };
+  })();
+  /* LLAVE-FIN */
+  function miLlave() { var k = sala ? guardado('sala-llave-' + sala) : ''; return LLAVE.valida(k) ? k : ''; }
+  var miHuella = '', regSala = '';   // la huella de mi llave y la que el faro registró para esta sala
+  function prepararHuella() { var k = miLlave(); if (!k) return; LLAVE.huella(k).then(function (h) { miHuella = h; if (faroPeer) publicarCenso(); }, function () {}); }
+  /* Soy escenario ante el faro (cuando el faro soy yo): mi huella es la registrada, o la registro si no hay ninguna */
+  function miLlaveVale() { if (!miHuella) return false; if (!regSala) regSala = miHuella; return regSala === miHuella; }
+  function perderEscenario() { if (mi.rol !== 'escenario') return; mi.rol = 'invitado'; soyAnfitrion = false; pintarGente(); pintarPersonas(); pintar(); }
+
   /* ── Quién soy en esta sala: el aparato (estable), mi color y mi primera entrada; el escenario es quien la creó ── */
   var dev = guardado('sala-dev');
   if (!dev || !/^[a-z0-9]{8}$/.test(dev)) { dev = aleatorio(8); guardado('sala-dev', dev); }
@@ -454,20 +488,25 @@ body[data-isla="fila-superior"] #control, body[data-isla="sobre-la-real"] #contr
     var g = leerJSON('sala-yo-' + sala) || {};
     mi.desde = Number(g.desde) || Date.now(); mi.color = g.color != null ? Number(g.color) : null;
     guardarJSON('sala-yo-' + sala, { desde: mi.desde, color: mi.color });
-    mi.rol = rol === 'control' ? 'control' : guardado('sala-anf-' + sala) === '1' ? 'escenario' : 'invitado';
+    mi.rol = rol === 'control' ? 'control' : miLlave() ? 'escenario' : 'invitado';
   }
   /* ── El aparato y cómo se abrió: iPhone (cualquier navegador del iPhone es WebKit y dice «iPhone»), desde inicio
      (display-mode standalone o navigator.standalone) o dentro de la app de Alma (SalaVista.swift agrega «AlmaSala» al
-     agente). Desde inicio el aparato guarda sus datos aparte de Safari: el escenario se reconoce por «yo=escenario» en su
-     propia dirección (nunca en el enlace que se comparte, que sale de enlace()). Decisión 061 (docs/decisiones/061-nunca-dos-islas.md) */
+     agente). Desde inicio el aparato guarda sus datos aparte de Safari: el escenario se reconoce por su llave en su propia
+     dirección (nunca en el enlace que se comparte, que sale de enlace()). Decisión 061 (docs/decisiones/061-nunca-dos-islas.md)
+     y Decisión 063 (docs/decisiones/063-llave-del-escenario.md) */
   var IPHONE = /iPhone|iPod/.test(navigator.userAgent), EN_APP_SALA = /AlmaSala/.test(navigator.userAgent);
   function independiente() {
     try { if (matchMedia('(display-mode: standalone)').matches) return true; } catch (e) {}   /* no «fullscreen»: Chrome lo da también con la pantalla completa del primer toque */
     return navigator.standalone === true || EN_APP_SALA;
   }
-  if (sala && rol !== 'control' && q.get('yo') === 'escenario' && independiente()) guardado('sala-anf-' + sala, '1');
-  if (sala) miSala();
-  var soyAnfitrion = !sala || guardado('sala-anf-' + sala) === '1';
+  if (sala && rol !== 'control') {
+    if (LLAVE.valida(q.get('llave'))) guardado('sala-llave-' + sala, q.get('llave'));
+    if (!miLlave() && guardado('sala-anf-' + sala) === '1') guardado('sala-llave-' + sala, LLAVE.nueva());   // salas de antes de la llave
+    guardado('sala-anf-' + sala, null);
+  }
+  if (sala) { miSala(); prepararHuella(); }
+  var soyAnfitrion = !sala || !!miLlave();
   if (rol === 'control') soyAnfitrion = false;
 
   /* ── Pantalla de inicio: tres caminos claros ── */
@@ -612,14 +651,17 @@ body[data-isla="fila-superior"] #control, body[data-isla="sobre-la-real"] #contr
     c.on('open', function () { if (fin('ok')) usarFaro(c, k); });
     c.on('error', function () { if (fin('mal')) faroT = setTimeout(function () { buscarFaro(k); }, 1500); });
   }
+  /* Lo que va al faro: mi registro y, si pido escenario, mi llave (solo al faro; a los lazos va miPublica() sin llave) */
+  function alFaro() { var m = { t: 'yo', p: miPublica() }; if (mi.rol === 'escenario' && miLlave()) m.ll = miLlave(); return m; }
   function usarFaro(c, k) {
     faroConn = c; faroK = k; sinFaroDesde = 0; vigilarConn(c);
-    c.send({ t: 'yo', p: miPublica() });
+    c.send(alFaro());
     c.on('data', function (m) {
       c._vivo = Date.now();
       if (!m || typeof m !== 'object') return;
       if (m.t === 'ping') { try { c.send({ t: 'pong', ts: m.ts }); } catch (e) {} return; }
-      if (m.t === 'censo') { aplicarCenso(m.gente, true); return; }
+      if (m.t === 'censo') { if (LLAVE.huellaValida(m.reg)) regSala = m.reg; aplicarCenso(m.gente, true); return; }
+      if (m.t === 'rol') { if (m.rol === 'invitado') perderEscenario(); return; }
       if (m.t === 'muda') { var j = Number(m.k) || 0; faroConn = null; try { c.close(); } catch (e) {} setTimeout(function () { buscarFaro(j); }, 200); }
     });
     c.on('close', function () { if (faroConn !== c) return; faroConn = null; sinFaroDesde = Date.now(); marcarRed(); faroT = setTimeout(function () { buscarFaro(0); }, 300 + Math.random() * 900); });
@@ -656,29 +698,42 @@ body[data-isla="fila-superior"] #control, body[data-isla="sobre-la-real"] #contr
     var d = String((conn.metadata && conn.metadata.dev) || '').replace(/[^a-z0-9]/g, '').slice(0, 12), tipo = conn.metadata && conn.metadata.tipo;
     conn.on('open', function () {
       vigilarConn(conn);
-      if (tipo === 'sondeo') { try { conn.send({ t: 'censo', gente: valoresCenso() }); } catch (e) {} }
+      if (tipo === 'sondeo') { try { conn.send({ t: 'censo', gente: valoresCenso(), reg: regSala }); } catch (e) {} }
     });
     conn.on('data', function (m) {
       conn._vivo = Date.now();
       if (!m || typeof m !== 'object') return;
       if (m.t === 'ping') { try { conn.send({ t: 'pong', ts: m.ts }); } catch (e) {} return; }
-      if (m.t === 'censo' && tipo === 'sondeo') { (m.gente || []).forEach(function (x) { var p = personaDe(x); if (p && !censoF[p.dev]) { p.en = false; censoF[p.dev] = p; } }); publicarCenso(); return; }
-      if (m.t === 'yo') {
-        var p = personaDe(m.p); if (!p || (d && p.dev !== d)) return;
-        var viejo = faroConns[p.dev]; if (viejo && viejo !== conn) { try { viejo.close(); } catch (e) {} }
-        faroConns[p.dev] = conn; conn._dev = p.dev;
-        var antes = censoF[p.dev]; if (antes && antes.color != null) p.color = antes.color;   // el faro manda: el de su lista
-        p.en = true; censoF[p.dev] = p; asignarColor(p); publicarCenso();
-      }
+      if (m.t === 'censo' && tipo === 'sondeo') { if (!regSala && LLAVE.huellaValida(m.reg)) regSala = m.reg; (m.gente || []).forEach(function (x) { var p = personaDe(x); if (p && !censoF[p.dev]) { p.en = false; censoF[p.dev] = p; } }); publicarCenso(); return; }
+      if (m.t === 'yo') faroYo(conn, d, m);
     });
-    conn.on('close', function () { var x = conn._dev; if (x && faroConns[x] === conn) { delete faroConns[x]; if (censoF[x]) { censoF[x].en = false; censoF[x].fase = censoF[x].fase === 'sala' ? 'fuera' : censoF[x].fase; } publicarCenso(); } });
+    conn.on('close', function () { conn._cerrada = true; var x = conn._dev; if (x && faroConns[x] === conn) { delete faroConns[x]; if (censoF[x]) { censoF[x].en = false; censoF[x].fase = censoF[x].fase === 'sala' ? 'fuera' : censoF[x].fase; } publicarCenso(); } });
+  }
+  /* El faro recibe a alguien: si pide escenario, primero revisa su llave (una vez por conexión) contra la registrada */
+  function faroYo(conn, d, m) {
+    var p = personaDe(m.p); if (!p || (d && p.dev !== d)) return;
+    if (p.rol === 'escenario' && conn._llave !== true) {
+      if (conn._llave === undefined && LLAVE.valida(m.ll)) {
+        conn._pendiente = m; if (conn._revisando) return; conn._revisando = true;
+        LLAVE.huella(m.ll).then(function (h) { var r = LLAVE.decidir('escenario', h, regSala); regSala = r.registrada; conn._llave = r.rol === 'escenario'; }, function () { conn._llave = false; })
+          .then(function () { conn._revisando = false; var x = conn._pendiente; conn._pendiente = null; if (x && !conn._cerrada) faroYo(conn, d, x); });
+        return;
+      }
+      p.rol = 'invitado'; try { conn.send({ t: 'rol', rol: 'invitado' }); } catch (e) {}
+    }
+    var viejo = faroConns[p.dev]; if (viejo && viejo !== conn) { try { viejo.close(); } catch (e) {} }
+    faroConns[p.dev] = conn; conn._dev = p.dev;
+    var antes = censoF[p.dev]; if (antes && antes.color != null) p.color = antes.color;   // el faro manda: el de su lista
+    p.en = true; censoF[p.dev] = p; asignarColor(p); publicarCenso();
   }
   function valoresCenso() { return Object.keys(censoF).map(function (d) { return censoF[d]; }); }
   function publicarCenso() {
     if (!faroPeer) return;
-    var yo = miPublica(); yo.en = true; yo.color = censoF[dev] ? censoF[dev].color : yo.color; censoF[dev] = yo; asignarColor(yo);
+    var yo = miPublica(); yo.en = true; yo.color = censoF[dev] ? censoF[dev].color : yo.color;
+    if (yo.rol === 'escenario' && !miLlaveVale()) { yo.rol = 'invitado'; if (miHuella) perderEscenario(); }   // sin huella aún: espera; otra registrada: pierdo el papel
+    censoF[dev] = yo; asignarColor(yo);
     var lista = valoresCenso();
-    Object.keys(faroConns).forEach(function (d) { var c = faroConns[d]; try { if (c.open) c.send({ t: 'censo', gente: lista, k: faroK }); } catch (e) {} });
+    Object.keys(faroConns).forEach(function (d) { var c = faroConns[d]; try { if (c.open) c.send({ t: 'censo', gente: lista, k: faroK, reg: regSala }); } catch (e) {} });
     aplicarCenso(lista, true);
   }
   /* Un faro que no es el 0 busca uno de abajo vivo: le pasa su censo, avisa a los suyos y se retira */
@@ -692,7 +747,7 @@ body[data-isla="fila-superior"] #control, body[data-isla="sobre-la-real"] #contr
       esperas[id] = function () { if (fin()) probar(j + 1); };
       c.on('open', function () {
         if (!fin()) return;
-        try { c.send({ t: 'censo', gente: valoresCenso() }); } catch (e) {}
+        try { c.send({ t: 'censo', gente: valoresCenso(), reg: regSala }); } catch (e) {}
         setTimeout(function () {
           Object.keys(faroConns).forEach(function (d) { try { faroConns[d].send({ t: 'muda', k: j }); } catch (e) {} });
           var f = faroPeer; faroPeer = null; faroK = -1; faroConns = {}; clearInterval(sondeoT);
@@ -709,8 +764,10 @@ body[data-isla="fila-superior"] #control, body[data-isla="sobre-la-real"] #contr
     (Array.isArray(lista) ? lista : []).forEach(function (x) {
       var p = personaDe(x); if (!p || p.dev === dev) { if (p && delFaro && p.color != null && p.color !== mi.color) { mi.color = p.color; guardarJSON('sala-yo-' + sala, { desde: mi.desde, color: mi.color }); pintarGente(); } return; }
       var g = gente[p.dev];
+      if (!delFaro) p.rol = LLAVE.rolDePar(p.rol, g && g.rol);
       if (!g || p.act >= g.act) { if (g && !delFaro && g.color != null) p.color = g.color; gente[p.dev] = p; }
       else if (delFaro && p.color != null) g.color = p.color;
+      if (delFaro) gente[p.dev].rol = p.rol;   // el papel lo da el faro (Decisión 063)
       if (delFaro) { enLinea[p.dev] = !!x.en; if (!x.en && gente[p.dev].fase === 'sala' && !(lazos[p.dev] && lazos[p.dev].conn)) gente[p.dev].fase = 'fuera'; }
     });
     entradasYSalidas();
@@ -727,7 +784,7 @@ body[data-isla="fila-superior"] #control, body[data-isla="sobre-la-real"] #contr
   /* Lo que cambia de mí (fase, micrófono, cámara, nombre) va al faro y a cada lazo */
   function anunciar() {
     mi.act = Date.now();
-    if (faroConn && faroConn.open) { try { faroConn.send({ t: 'yo', p: miPublica() }); } catch (e) {} }
+    if (faroConn && faroConn.open) { try { faroConn.send(alFaro()); } catch (e) {} }
     if (faroPeer) publicarCenso();
     enviar({ t: 'yo', p: miPublica() });
     pintarPersonas();
@@ -892,6 +949,7 @@ body[data-isla="fila-superior"] #control, body[data-isla="sobre-la-real"] #contr
       case 'hola': case 'yo': {
         var x = personaDe(m.p); if (!x || x.dev !== d) return;
         var g = gente[d]; if (g && g.color != null) x.color = g.color;
+        x.rol = LLAVE.rolDePar(x.rol, g && g.rol);   // un par no se sube solo a escenario: lo dice el faro
         if (!g || x.act >= g.act) gente[d] = x;
         entradasYSalidas(); revisarLazos(); pintarGente(); pintarPersonas(); pintar(); return;
       }
@@ -1567,7 +1625,7 @@ body[data-isla="fila-superior"] #control, body[data-isla="sobre-la-real"] #contr
       .then(function (s) {
         local = s; mi.cam = !!s.getVideoTracks().length; vigilarLocal();
         if (!sala) {
-          sala = codigoNuevo(); guardado('sala-anf-' + sala, '1'); miSala();
+          sala = codigoNuevo(); guardado('sala-llave-' + sala, LLAVE.nueva()); miSala(); prepararHuella();
           history.replaceState(null, '', enlace().replace(location.origin, ''));
         }
         if (soyAnfitrion) mi.rol = 'escenario';
@@ -1647,10 +1705,11 @@ body[data-isla="fila-superior"] #control, body[data-isla="sobre-la-real"] #contr
   $('completa').addEventListener('click', function () { clearTimeout(completaT); this.classList.remove('on'); });
   /* La app de Alma (SalaVista.swift) escucha «sala»: en qué pantalla está la página (para su botón de cerrar) y «salir» */
   function avisarApp(o) { try { if (EN_APP_SALA && window.webkit && webkit.messageHandlers && webkit.messageHandlers.sala) webkit.messageHandlers.sala.postMessage(o); } catch (e) {} }
-  /* La dirección del escenario en el iPhone lleva «yo=escenario» (para que desde inicio se reconozca) y el manifiesto se
-     vuelve a pedir con la sala nueva, para que «Agregar a inicio» guarde esta sala */
+  /* La dirección del escenario en el iPhone lleva su llave (para que desde inicio se reconozca; el enlace que se comparte
+     nunca la lleva) y el manifiesto se vuelve a pedir con la sala nueva, para que «Agregar a inicio» guarde esta sala */
   function direccionPropia() {
-    if (IPHONE && mi.rol === 'escenario' && rol !== 'control' && !/[?&]yo=escenario/.test(location.search)) history.replaceState(null, '', enlace('&yo=escenario').replace(location.origin, ''));
+    var k = miLlave();
+    if (IPHONE && mi.rol === 'escenario' && rol !== 'control' && k && new URLSearchParams(location.search).get('llave') !== k) history.replaceState(null, '', enlace('&llave=' + k).replace(location.origin, ''));
     var m = document.querySelector('link[rel="manifest"]'); if (m && sala) m.setAttribute('href', 'manifest.json?s=' + sala);
   }
   pantallaBoton();
@@ -1662,7 +1721,7 @@ body[data-isla="fila-superior"] #control, body[data-isla="sobre-la-real"] #contr
   $('btnCam').addEventListener('click', function () { var v = local && local.getVideoTracks()[0]; if (!v) return; v.enabled = !v.enabled; mi.cam = v.enabled; this.setAttribute('aria-pressed', String(!v.enabled)); anunciar(); pintarGente(); });
   function salir() {
     saliendo = true; mi.fase = 'fuera'; pantallaCompleta(false);
-    try { if (faroConn && faroConn.open) faroConn.send({ t: 'yo', p: miPublica() }); } catch (e) {}
+    try { if (faroConn && faroConn.open) faroConn.send(alFaro()); } catch (e) {}
     try { enviar({ t: 'yo', p: miPublica() }); } catch (e) {}
     try { if (faroPeer) faroPeer.destroy(); } catch (e) {} try { if (yoPeer) yoPeer.destroy(); } catch (e) {}
     if (local) local.getTracks().forEach(function (t) { t.stop(); });

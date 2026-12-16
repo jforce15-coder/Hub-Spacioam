@@ -4,7 +4,7 @@
      iOS y la isla. Con un aviso entran a la isla y la isla crece HACIA LOS LADOS con una sola línea (el nombre a la
      izquierda de la isla, lo que pasa a la derecha); la app esconde la hora de iOS mientras tanto ({ accion: "isla" }).
    · iPad (no tiene isla): al centro de la franja de la barra de estado, una isla negra propia de Alma; los 4 a sus lados
-     (apagados, quietos y tenues adentro). Con un aviso entran y la isla crece hacia los lados, sin salirse de la franja.
+     (descansando, visibles en su casa: Decisión 062). Con un aviso entran y la isla crece hacia los lados, sin salirse de la franja.
    · Solo con una imagen o un archivo el aviso crece hacia abajo (Juan, 14-dic-2026: «lo más pequeño posible… altas solo
      cuando mostremos alguna imagen… o algún archivo»). El alto y el ancho salen SIEMPRE de AlmaIslaReglas.forma
      (js/alma-isla-reglas.js): aquí no se escribe ningún alto (lo revisa .github/isla-reglas.js).
@@ -48,7 +48,12 @@
   /* la chispa del sol de Alma, la misma de la barra (barraPintar la presta); su degradado con id propio: el de la barra
      puede quedar dentro de un display: none y entonces no se pintaría aquí */
   var nCh = 0;
-  function chispa(r) { try { return S.h.chispa ? S.h.chispa(r).replace(/c4g-/g, "i4g" + (++nCh) + "-") : ""; } catch (e) { return ""; } }
+  function chispa(r) {
+    try {
+      var f = S.h.chispa || (w.AlmaCuatroColores && w.AlmaCuatroColores.chispa ? function (q) { return w.AlmaCuatroColores.chispa(q, "c4g-"); } : null);   // sin la barra (la isla virtual): la misma chispa de su fuente
+      return f ? f(r).replace(/c4g-/g, "i4g" + (++nCh) + "-") : "";
+    } catch (e) { return ""; }
+  }
   function agente(r) { var ag = (S.v && S.v.agentes) || []; for (var i = 0; i < ag.length; i++) if (ag[i].rol === r) return ag[i]; return { rol: r, estado: "libre", progreso: 0, paso: "" }; }
   function on() { return !!(S.v && S.v.ok && S.v.encendido); }
   function hayAlgo() { return !!(S.v || S.actual || S.cola.length || S.estado); }
@@ -83,7 +88,7 @@
     ".isla4 .pide em { color: #FF9B80; } .isla4 .ok em { color: #6FE3A0; } .isla4 .mal em { color: #FFC56B; }",
     ".isla4 .pt { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--c, #E9826A); box-shadow: 0 0 6px var(--c, #E9826A); }",
     ".isla4 .pt.vivo { animation: i4-late calc(1.2s * var(--c4-r, 1.6667)) ease-in-out infinite; } @keyframes i4-late { 50% { opacity: .35; } }",
-    ".isla4 .otro em { color: var(--c, #FF9B80); } .isla4 .i4-tar .t1 em.otro { color: var(--c, #B3553E); }",
+    ".isla4 .otro em { color: var(--c, #FF9B80); } .isla4 .i4-tar .t1 em.otro { color: var(--sa-aviso-suave, #5E5857); }",   // el color del que avisa va en su punto; el texto, en la tinta de la tarjeta
     ".isla4 .ch { flex: none; width: 13px; height: 13px; position: relative; } .isla4 .ch svg { position: absolute; inset: -2px; width: 17px; height: 17px; overflow: visible; }",
     /* Alma en la isla (Decisión 059): su roca (la de SANav.roca, escalada en el iPad) y el pulso leve de «te escucho» */
     ".isla4 .i4-roca { position: absolute; top: 0; overflow: visible; pointer-events: none; opacity: 0; transition: opacity calc(var(--i4-t) * .4) ease; }",
@@ -96,10 +101,11 @@
     ".isla4 .i4-adj img { width: 40px; height: 40px; border-radius: 9px; object-fit: cover; flex: none; background: #222; }",
     ".isla4 .i4-adj .fi { width: 30px; height: 38px; border-radius: 6px; flex: none; background: #2C2C2E; display: grid; place-items: center; font: 700 8px var(--i4-sis); letter-spacing: .04em; color: #FFB59F; }",
     ".isla4 .i4-adj span { max-width: 210px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .isla4 .i4-adj small { display: block; opacity: .6; font-size: 10.5px; }",
-    /* iPad: los 4 tenues adentro de su isla (apagados) */
+    /* iPad: los 4 tenues adentro de su isla (antes de la Decisión 062; ya no se muestran) */
     ".isla4 .i4-mini { position: absolute; left: 50%; top: 50%; display: flex; gap: 3px; transform: translate(-50%, -50%); transition: opacity .25s ease; }",
     ".isla4 .i4-mini i { width: 4.5px; height: 4.5px; border-radius: 50%; background: var(--c); box-shadow: 0 0 4px var(--c); opacity: .45; }",
-    ".isla4:not(.llena) .i4-mini, .isla4.avisa .i4-mini { opacity: 0; }",
+    /* Decisión 062 (Los 4 viven en la isla): descansando se sientan visibles junto a la isla (no tenues adentro) */
+    ".isla4 .i4-mini { opacity: 0; }",
     /* los 4: cada chispa con su carácter (las animaciones de la barra, a la mitad: la oreja es chiquita) */
     ".isla4 .i4-u { position: fixed; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; pointer-events: none;",
     "  transition: transform calc(var(--i4-t) * 1.2) var(--i4-sale), opacity calc(var(--i4-t) * .8) ease; }",
@@ -117,24 +123,26 @@
     ".isla4 .i4-u[data-pide] .aro { animation: i4-aro calc(1.4s * var(--c4-r, 1.6667)) ease-out infinite; }",
     "@keyframes i4-aro { 0% { transform: scale(.7); opacity: .95; } 100% { transform: scale(1.45); opacity: 0; } }",
     /* la tarjeta que baja al tocar el aviso */
-    ".isla4 .i4-tar { position: fixed; width: 320px; box-sizing: border-box; border-radius: 20px; padding: 12px 14px; background: rgba(252,250,248,.97); color: #1D1C1C;",
+    /* la tarjeta es un .sa-aviso (Tema insignia, js/sa-nav.js SATinta): su superficie y su tinta van en pareja, en claro y en
+       oscuro (Juan, 15-dic-2026: avisos negros con texto negro que no se leían). Ningún color de texto suelto aquí. */
+    ".isla4 .i4-tar { position: fixed; width: 320px; box-sizing: border-box; border-radius: 20px; padding: 12px 14px; background: var(--sa-aviso-bg, #FCFAF8); color: var(--sa-aviso-tx, #2E2C2B);",
     "  box-shadow: 0 22px 36px -20px rgba(30,25,40,.6), 0 0 0 .5px rgba(30,25,40,.08); opacity: 0; transform: translateY(-16px) scale(.94); transform-origin: var(--pico, 50%) 0; pointer-events: none;",
     "  transition: transform calc(var(--i4-t) * 1.1) cubic-bezier(.34,1.3,.5,1), opacity calc(var(--i4-t) * .45) ease; }",
     ".isla4 .i4-tar.ve { opacity: 1; transform: none; pointer-events: auto; }",
     ".isla4 .i4-tar::before { content: \"\"; position: absolute; top: -5px; left: var(--pico, 50%); width: 12px; height: 12px; margin-left: -6px; border-radius: 2px; background: var(--i4-sis); transform: rotate(45deg); }",
-    ".isla4 .i4-tar .t1 { display: flex; align-items: center; gap: 8px; font: 700 13.5px var(--i4-sis); } .isla4 .i4-tar .t1 em { color: #6E6A86; } .isla4 .i4-tar .t1 small { margin-left: auto; font: 500 11.5px var(--i4-sis); color: #8A847F; }",
-    ".isla4 .i4-tar .pide .t1 em, .isla4 .i4-tar .t1 em.pide { color: #C0482C; } .isla4 .i4-tar .t1 em.ok { color: #2E7A4D; }",
+    ".isla4 .i4-tar .t1 { display: flex; align-items: center; gap: 8px; font: 700 13.5px var(--i4-sis); } .isla4 .i4-tar .t1 em { color: var(--sa-aviso-suave, #5E5857); } .isla4 .i4-tar .t1 small { margin-left: auto; font: 500 11.5px var(--i4-sis); color: var(--sa-aviso-suave, #5E5857); }",
+    ".isla4 .i4-tar .pide .t1 em, .isla4 .i4-tar .t1 em.pide { color: var(--sa-aviso-pide, #A8432E); } .isla4 .i4-tar .t1 em.ok { color: var(--sa-aviso-ok, #2E7A4D); }",
     ".isla4 .i4-tar .ch { width: 15px; height: 15px; } .isla4 .i4-tar .ch svg { inset: -3px; width: 21px; height: 21px; }",
-    ".isla4 .i4-tar p { margin: 6px 0 0; font: 500 14px/1.3 var(--i4-sis); color: #3E3A38; } .isla4 .i4-tar p small { display: block; margin-top: 3px; font-size: 12.5px; color: #77716C; }",
+    ".isla4 .i4-tar p { margin: 6px 0 0; font: 500 14px/1.3 var(--i4-sis); color: var(--sa-aviso-tx, #2E2C2B); } .isla4 .i4-tar p small { display: block; margin-top: 3px; font-size: 12.5px; color: var(--sa-aviso-suave, #5E5857); }",
     ".isla4 .i4-tar .img { display: block; width: 100%; max-height: 150px; object-fit: cover; border-radius: 12px; margin-top: 9px; background: #EEE; }",
     ".isla4 .i4-tar .ficha { display: flex; align-items: center; gap: 9px; margin-top: 9px; padding: 8px 10px; border-radius: 12px; background: #F1EDE8; font: 600 12.5px var(--i4-sis); color: #2E2D2C; text-decoration: none; }",
-    ".isla4 .i4-tar .ficha small { display: block; font-weight: 500; color: #8A847F; } .isla4 .i4-tar .ficha .fi { width: 26px; height: 32px; border-radius: 5px; background: #fff; display: grid; place-items: center; font: 700 7.5px var(--i4-sis); color: #B3553E; box-shadow: 0 0 0 .5px rgba(0,0,0,.12); }",
+    ".isla4 .i4-tar .ficha small { display: block; font-weight: 500; color: var(--sa-aviso-suave, #5E5857); } .isla4 .i4-tar .ficha .fi { width: 26px; height: 32px; border-radius: 5px; background: #fff; display: grid; place-items: center; font: 700 7.5px var(--i4-sis); color: #B3553E; box-shadow: 0 0 0 .5px rgba(0,0,0,.12); }",
     ".isla4 .i4-tar .prog4 { display: flex; gap: 4px; margin-top: 10px; } .isla4 .i4-tar .prog4 i { flex: 1; height: 3.5px; border-radius: 2px; background: rgba(47,46,46,.12); overflow: hidden; }",
     ".isla4 .i4-tar .prog4 i b { display: block; height: 100%; background: var(--c); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); }",
     ".isla4 .i4-tar .bts { display: flex; gap: 8px; margin-top: 11px; } .isla4 .i4-tar .bts button { flex: 1; min-height: 40px; border: 0; border-radius: 20px; background: #EFEBE6; color: #1D1C1C; font: 700 13.5px var(--i4-sis); cursor: pointer; }",
     ".isla4 .i4-tar .bts button.si { background: #E9826A; color: #1B0F0B; } .isla4 .i4-tar .bts button:disabled { opacity: .5; }",
-    ".isla4 .i4-tar .nota { margin: 8px 0 0; font: 500 12px/1.3 var(--i4-sis); color: #B3553E; }",
-    "@media (prefers-color-scheme: dark) { .isla4 .i4-tar { background: rgba(32,30,29,.97); color: #F3EEE9; } .isla4 .i4-tar p { color: #DDD6D0; } .isla4 .i4-tar .bts button { background: #3A3735; color: #F3EEE9; }",
+    ".isla4 .i4-tar .nota { margin: 8px 0 0; font: 500 12px/1.3 var(--i4-sis); color: var(--sa-aviso-pide, #A8432E); }",
+    "@media (prefers-color-scheme: dark) { .isla4 .i4-tar .bts button { background: #3A3735; color: #F3EEE9; }",
     "  .isla4 .i4-tar .ficha { background: #2C2927; color: #F3EEE9; } .isla4 .i4-tar .prog4 i { background: rgba(255,255,255,.14); } }",
     "@media (prefers-reduced-motion: reduce) { .isla4 .i4-f, .isla4 .i4-u, .isla4 .i4-tar, .isla4 .i4-ln, .isla4 .i4-adj, .isla4 .i4-roca { transition: none !important; } .isla4 .i4-a, .isla4 .aro, .isla4 .pt.vivo, .isla4 .i4-oye { animation: none !important; } }"
   ].join("\n");
@@ -145,7 +153,7 @@
     var e = d.createElement("div"); e.className = "isla4"; e.hidden = true;
     e.innerHTML = '<div class="i4-f" role="button" tabindex="-1"><div class="i4-ln"></div><div class="i4-adj"></div><div class="i4-mini"></div></div>' +
       ROLES.map(function (r) { return '<div class="i4-u dentro" data-r="' + r + '" data-e="apagado" style="--c:' + col(r) + '"><div class="i4-k"><span class="i4-a">' + chispa(r) + '</span><span class="aro"></span></div></div>'; }).join("") +
-      '<div class="i4-tar" role="dialog" aria-modal="false"></div><div class="i4-vivo" aria-live="polite" style="position:fixed;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>';
+      '<div class="i4-tar sa-aviso" role="dialog" aria-modal="false"></div><div class="i4-vivo" aria-live="polite" style="position:fixed;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>';
     e.querySelector(".i4-mini").innerHTML = ROLES.map(function (r) { return '<i style="--c:' + col(r) + '"></i>'; }).join("");
     d.body.appendChild(e); S.el = e;
     var f = e.querySelector(".i4-f");
@@ -168,8 +176,16 @@
       return REG.aparato({ ancho: w.innerWidth, alto: w.innerHeight, arriba: a });
     } catch (e) { return null; }
   }
+  /* La isla virtual (Decisión 060) solo mientras dura un aviso que la pidió (virtual: true; el destello que Los 4 archivan
+     en el navegador del iPad o la computadora): REG.dondeViven dice si aquí va. */
+  function virtualAp() {
+    var barra = 0;
+    try { var b = d.getElementById("ini-arriba"), rb = b && b.getBoundingClientRect(); if (rb && rb.height > 0 && rb.bottom < w.innerHeight / 3) barra = rb.bottom; } catch (e) {}   // debajo de la barra de arriba del inicio, nunca encima de la hora
+    try { var dv = REG.dondeViven({ ancho: w.innerWidth, alto: w.innerHeight, arriba: sonda ? sonda.getBoundingClientRect().height : 0, barra: barra, app: !!(w.webkit && webkit.messageHandlers && webkit.messageHandlers.alma) }); return dv.modo === "virtual" ? dv.ap : null; } catch (e) { return null; }
+  }
   function aparato() {
-    var ap = medirAparato(), clave = ap ? ap.tipo + ap.ancho + "x" + ap.arriba : "";
+    var ap = medirAparato(); if (!ap && S.virt) ap = virtualAp();
+    var clave = ap ? ap.tipo + ap.ancho + "x" + ap.arriba : "";
     if (clave !== S.clave) { S.clave = clave; S.ap = ap; if (S.el) colocar(true); }
     return S.ap;
   }
@@ -183,12 +199,15 @@
   /* los 4 en su asiento o adentro de la isla */
   function sentar(adentro, escalonado) {
     var A = REG.asientos(S.ap); if (!A) return;
-    var ap = S.ap, apagados = !on();
     ROLES.forEach(function (r, i) {
       var u = $q('.i4-u[data-r="' + r + '"]'); if (!u) return;
-      var dentro = adentro || apagados || (ap.tipo === "iphone" && agente(r).estado === "apagado");
+      /* Decisión 062 (Los 4 viven en la isla): descansando (apagados o libres) se quedan en su casa, visibles y disponibles;
+         solo entran a la isla con un aviso. La primera vez salen de la isla (su centro), nunca de una esquina.
+         Decisión 062 (docs/decisiones/062-los-4-viven-en-la-isla.md) */
+      var dentro = adentro;
       var p = dentro ? A.centro : A[r];
-      u.style.transitionDelay = escalonado ? (i * ms(90)).toFixed(0) + "ms" : "0ms";
+      if (!u._ya) { u._ya = true; u.style.transition = "none"; u.style.transform = "translate(" + A.centro.x.toFixed(1) + "px," + A.centro.y.toFixed(1) + "px) scale(0.3)"; void u.offsetWidth; u.style.transition = ""; }
+      u.style.transitionDelay = escalonado ? (i * ms(REG.LOS4.escalon_ms)).toFixed(0) + "ms" : "0ms";
       u.style.transform = "translate(" + p.x.toFixed(1) + "px," + p.y.toFixed(1) + "px) scale(" + (dentro ? 0.3 : 1) + ")";
       u.classList.toggle("dentro", dentro);
     });
@@ -288,6 +307,8 @@
   }
   function mostrar(a) {
     S.actual = a; var e = S.el;
+    /* recibe (archivar): la isla ya se ve y Los 4 en su casa miran llegar lo que traen; al llegar entran y sale la línea */
+    if (a.recibe > 0 && !a.recibido) { a.recibido = true; e.hidden = false; sentar(false, false); despues(function () { if (S.actual === a) mostrar(a); }, a.recibe); return; }
     $all(".i4-u").forEach(function (u) { u.toggleAttribute("data-pide", a.de === "cuatro" && u.getAttribute("data-r") === a.rol && a.tipo === "pide"); });
     sentar(true, true);                                   // los 4 entran a la isla
     despues(function () {
@@ -310,7 +331,11 @@
       e.classList.remove("avisa");
       ponerForma(REG.forma(null, S.ap));
       var f = $q(".i4-f"); f.tabIndex = S.ap && S.ap.tipo === "ipad" ? 0 : -1; f.setAttribute("aria-label", S.v ? "Los 4 Fantásticos" : "Avisos de Alma");
-      despues(function () { hora(true); sentar(false, true); if (!hayAlgo()) e.hidden = true; despues(siguiente, ms(pronto ? 120 : 1200)); }, ms(450));
+      despues(function () {
+        hora(true); sentar(false, true); if (!hayAlgo()) e.hidden = true;
+        if (S.virt && !S.cola.length) despues(function () { if (S.actual || S.cola.length) return; S.virt = false; S.ap = null; S.clave = ""; e.hidden = true; }, ms(500));   // la isla virtual se va con Los 4 adentro de su casa
+        despues(siguiente, ms(pronto ? 120 : 1200));
+      }, ms(450));
     }, ms(160));
   }
   function siguiente() {
@@ -361,7 +386,7 @@
     html += '<div class="prog4">' + ROLES.map(function (q) { return '<i style="--c:' + col(q) + ";--p:" + (Math.max(0, Math.min(100, Number(agente(q).progreso) || 0)) / 100).toFixed(2) + '"><b></b></i>'; }).join("") + "</div>";
     html += pide ? '<div class="bts"><button type="button" class="si" data-b="si">Sí, bórralas</button><button type="button" data-b="no">No</button></div>'
       : '<div class="bts"><button type="button" data-b="ver">Ver sus pestañas</button><button type="button" data-b="cerrar">Cerrar</button></div>';
-    t.innerHTML = html; t.className = "i4-tar" + (pide ? " pide" : "");
+    t.innerHTML = html; t.className = "i4-tar sa-aviso" + (pide ? " pide" : "");
     ponerTarjeta(t, NOMBRE[r] + " " + et.t);
     if (pide) {
       /* la pregunta exacta (qué anuncio, cuántas se borran) vive en las sesiones: la misma que Los 4 y la esfera */
@@ -386,7 +411,7 @@
       '<p class="i4-que">' + esc(tj.texto || a.texto) + "</p>" + htmlAdjunto(a.adjunto);
     var bs = a.botones && a.botones.length ? a.botones : [{ texto: "Cerrar", valor: "", principal: false, cerrar: true }];
     html += '<div class="bts">' + bs.map(function (b, i) { return '<button type="button"' + (b.principal ? ' class="si"' : "") + ' data-b="' + (b.cerrar ? "cerrar" : "r" + i) + '">' + esc(b.texto) + "</button>"; }).join("") + "</div>";
-    t.innerHTML = html; t.className = "i4-tar";
+    t.innerHTML = html; t.className = "i4-tar sa-aviso";
     ponerTarjeta(t, (a.quien || "Alma") + (a.etiqueta ? " " + a.etiqueta : ""));
   }
   function ponerTarjeta(t, etiqueta) {
@@ -447,6 +472,7 @@
     a.id = a.id || "a" + (++S.n) + "-" + Date.now(); a.de = "otro"; a.tipo = "otro";
     a.responder = typeof x.responder === "function" ? x.responder : null;
     a.tocar = typeof x.tocar === "function" ? x.tocar : null;   // Alma en la isla (Decisión 059): lo que hace tocarla
+    a.recibe = Math.max(0, Math.min(4000, Number(x.recibe) || 0));   // ms que Los 4 miran llegar lo que traen (archivar)
     return a;
   }
   function quitar(id) {
@@ -470,8 +496,8 @@
   /* ── Lo que usa el inicio ── */
   function pintar(v, herramientas) {
     if (herramientas) S.h = herramientas;
-    var ap = aparato();
-    if (!ap) { if (S.el) { S.el.hidden = true; } hora(true); S.v = v && v.ok ? v : null; return false; }
+    var ap = medirAparato() ? aparato() : null;   // la isla virtual de un aviso no cambia la barra (Los 4 siguen ahí)
+    if (!ap) { if (S.el && !S.virt) { S.el.hidden = true; } if (!S.virt) hora(true); S.v = v && v.ok ? v : null; return false; }
     armar();
     if (!v || !v.ok) {
       /* sin Los 4: se van sus avisos; los de los demás (y el estado) siguen */
@@ -507,7 +533,9 @@
     /* LA ENTRADA de cualquier parte de la app (arriba, en la cabecera, cómo se usa). Con «rol» de uno de Los 4, el aviso
        es de ellos (lo usan el banco y las pruebas). Devuelve el id del aviso, o false si en este aparato no hay isla. */
     avisar: function (x) {
-      if (!x || !aparato()) return false; armar();
+      if (!x) return false;
+      if (!aparato() && x.virtual && !x.rol) { armar(); S.virt = true; if (!aparato()) S.virt = false; }   // la isla virtual, solo para este aviso
+      if (!aparato()) return false; armar();
       var a = ROLES.indexOf(x.rol) >= 0 ? { id: "x" + (++S.n) + "-" + Date.now(), de: "cuatro", rol: x.rol, quien: NOMBRE[x.rol], tipo: x.tipo || "termino", etiqueta: x.etiqueta == null ? "" : String(x.etiqueta), texto: String(x.texto || ""), fijo: !!x.fijo, adjunto: REG.adjuntoDe(x.adjunto) } : deOtro(x);
       if (!a) return false;
       if (S.cola.some(function (y) { return y.id === a.id; }) || (S.actual && S.actual.id === a.id)) return a.id;

@@ -105,3 +105,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 062 | [Los 4 viven en la isla: salen de ella a trabajar, descansan en ella y ahí reciben lo que se archiva](062-los-4-viven-en-la-isla.md) | vigente (amplía la 058) |
 | 063 | [La llave del escenario: en la Sala solo es escenario quien trae la llave de esa sala](063-llave-del-escenario.md) | vigente |
 | 064 | [En la Barra del inicio la elegida va al centro, al empezar es la Cámara y mantenerla abre Moments](064-camara-al-centro.md) | vigente |
+| 065 | [Cada módulo del Ecosistema de Alma vive dentro de Alma y también es una app aparte; lo social se junta en Clubs](065-cada-modulo-tambien-es-app-aparte.md) | vigente |

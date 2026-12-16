@@ -203,7 +203,7 @@ const MAN = JSON.parse(fs.readFileSync(path.join(R, 'sala/manifest.json'), 'utf8
 ok(MAN.display === 'standalone' && !('start_url' in MAN) && !('scope' in MAN) && !('id' in MAN), '9 · sala/manifest.json: standalone y sin start_url (desde inicio guarda la dirección con su ?s=)');
 ok(/requestFullscreen\(\{ navigationUI: 'hide' \}\)/.test(S9) && /webkitRequestFullscreen/.test(S9) && /closest\('input, textarea, select, \[contenteditable\]'\)/.test(S9) && /saliendo = true; mi\.fase = 'fuera'; pantallaCompleta\(false\)/.test(S9), '9 · pantalla completa al primer toque (no en un campo de texto), con webkit, y se sale al salir de la llamada');
 ok(/if \(!IPHONE \|\| independiente\(\) \|\| FS\.puede\(\) \|\| !sala\) return;/.test(S9) && /'sala-completa-' \+ sala/.test(S9), '9 · el aviso «Agregar a inicio» solo en el iPhone en el navegador, una vez por enlace');
-ok(!/function enlace\([^)]*\) \{[^\n]*yo=escenario/.test(S9) && /q\.get\('yo'\) === 'escenario' && independiente\(\)/.test(S9), '9 · yo=escenario nunca va en el enlace que se comparte y solo se cree desde inicio');
+ok(!/yo=escenario|q\.get\('yo'\)/.test(S9) && /enlace\('&llave=' \+ k\)/.test(S9), '9 · desde inicio el escenario se reconoce por su llave en su propia dirección (nada de yo=escenario; la llave la cuida .github/sala-llave.js)');
 
 if (fallo) process.exit(1);
 console.log('La isla (Los 4 y Alma): todo bien');

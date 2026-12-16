@@ -46,7 +46,6 @@
   function esc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
   function nativa(m) { try { if (w.webkit && webkit.messageHandlers && webkit.messageHandlers.alma) webkit.messageHandlers.alma.postMessage(m); } catch (e) {} }
   function col(r) { try { return w.AlmaCuatroColores.roles[r][3]; } catch (e) { return "#E9826A"; } }
-  function halo(r) { try { return w.AlmaCuatroColores.halo(r) || col(r); } catch (e) { return col(r); } }
   /* la chispa del sol de Alma, la misma de la barra (barraPintar la presta); su degradado con id propio: el de la barra
      puede quedar dentro de un display: none y entonces no se pintaría aquí */
   var nCh = 0;
@@ -111,20 +110,19 @@
     /* los 4: cada chispa con su carácter (las animaciones de la barra, a la mitad: la oreja es chiquita). Viajan con el vuelo
        Weebo (volar: AlmaIslaReglas.weebo); aquí solo se funde la opacidad. Su tamaño y la fuerza de su halo, de
        AlmaIslaReglas.LOS4 (--i4-tam, --i4-halo; Juan, 16-dic-2026: «el glow de cada uno fuera un poco más intenso. Los
-       círculos de cada uno fueran un poco más pequeños»); el blanco, con su halo frío (--ch). Decisión 062 */
+       círculos de cada uno fueran un poco más pequeños»); sus colores en neón (AlmaCuatroColores). Descansando, la Espera viva
+       (AlmaIslaReglas.esperaViva mueve su .i4-a: cada uno a su manera, nunca dos a la vez). Decisión 062 */
     ".isla4 .i4-u { position: fixed; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; pointer-events: none;",
     "  transition: opacity calc(var(--i4-t) * .8) ease; }",
     ".isla4 .i4-u.dentro { opacity: 0; }",
     ".isla4 .i4-k { position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; transform: scale(calc(.5 * var(--i4-tam, 1))); }",
     ".isla4 .i4-a { display: block; width: 100%; height: 100%; } .isla4 .i4-a svg { display: block; width: 100%; height: 100%; overflow: visible; transition: opacity .5s ease, transform .5s ease; }",
-    ".isla4 .i4-u[data-r=\"revisor\"] .i4-a svg { filter: drop-shadow(0 0 1.6px var(--ch, transparent)); }",
     ".isla4 .i4-u[data-e=\"apagado\"] svg { opacity: calc(.35 * var(--i4-halo, 1)); transform: scale(.55); }",
     ".isla4 .i4-u[data-e=\"durmiendo\"] svg, .isla4 .i4-u[data-e=\"libre\"] svg { opacity: calc(.55 * var(--i4-halo, 1)); transform: scale(.75); }",
     ".isla4 .i4-u[data-e=\"trabajando\"] .i4-a { animation: c4-pasitos calc(1.4s * var(--c4-r, 1.6667)) linear infinite; }",
     ".isla4 .i4-u[data-e=\"trabajando\"][data-r=\"buscador\"] .i4-a { animation-name: c4-carrito; animation-duration: calc(2.6s * var(--c4-r, 1.6667)); animation-timing-function: ease-in-out; }",
     ".isla4 .i4-u[data-e=\"trabajando\"][data-r=\"navegador\"] .i4-a { animation-name: c4-picada; animation-duration: calc(1.9s * var(--c4-r, 1.6667)); animation-timing-function: ease-in-out; }",
     ".isla4 .i4-u[data-e=\"trabajando\"][data-r=\"revisor\"] .i4-a { animation-name: c4-pendulo; animation-duration: calc(1.92s * var(--c4-r, 1.6667)); }",
-    ".isla4 .i4-u:is([data-e=\"durmiendo\"], [data-e=\"libre\"]) .i4-a { animation: c4-siesta calc(2.6s * var(--c4-r, 1.6667)) ease-in-out infinite; }",
     ".isla4 .i4-u .aro { position: absolute; inset: -2px; border-radius: 50%; border: 1.4px solid #E9826A; opacity: 0; }",
     ".isla4 .i4-u[data-pide] .aro { animation: i4-aro calc(1.4s * var(--c4-r, 1.6667)) ease-out infinite; }",
     "@keyframes i4-aro { 0% { transform: scale(.7); opacity: .95; } 100% { transform: scale(1.45); opacity: 0; } }",
@@ -158,11 +156,20 @@
     var st = d.createElement("style"); st.id = "isla4-css"; st.textContent = CSS; d.head.appendChild(st);
     var e = d.createElement("div"); e.className = "isla4"; e.hidden = true;
     e.innerHTML = '<div class="i4-f" role="button" tabindex="-1"><div class="i4-ln"></div><div class="i4-adj"></div><div class="i4-mini"></div></div>' +
-      ROLES.map(function (r) { return '<div class="i4-u dentro" data-r="' + r + '" data-e="apagado" style="--c:' + col(r) + ";--ch:" + halo(r) + '"><div class="i4-k"><span class="i4-a">' + chispa(r) + '</span><span class="aro"></span></div></div>'; }).join("") +
+      ROLES.map(function (r) { return '<div class="i4-u dentro" data-r="' + r + '" data-e="apagado" style="--c:' + col(r) + '"><div class="i4-k"><span class="i4-a">' + chispa(r) + '</span><span class="aro"></span></div></div>'; }).join("") +
       '<div class="i4-tar sa-aviso" role="dialog" aria-modal="false"></div><div class="i4-vivo" aria-live="polite" style="position:fixed;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>';
     e.querySelector(".i4-mini").innerHTML = ROLES.map(function (r) { return '<i style="--c:' + col(r) + '"></i>'; }).join("");
     try { e.style.setProperty("--i4-tam", String(REG.LOS4.tamano)); e.style.setProperty("--i4-halo", String(REG.LOS4.halo)); } catch (x) {}   // Decisión 062 (16-dic-2026)
     d.body.appendChild(e); S.el = e;
+    /* la Espera viva (AlmaIslaReglas.esperaViva): mueve la chispa (.i4-a, adentro de .i4-k, que la escala a la mitad de su
+       tamaño: unidad); de uno a otro, la oreja del iPhone o los lados del iPad (allá charlan solo los del mismo lado). */
+    try {
+      S.esp = REG.esperaViva(ROLES.map(function (r) { return e.querySelector('.i4-u[data-r="' + r + '"] .i4-a'); }), {
+        ms: ms, unidad: 1 / (0.5 * REG.LOS4.tamano),
+        paso: function () { return S.ap && S.ap.tipo === "ipad" ? REG.LOS4.ipad_paso : REG.LOS4.oreja_paso; },
+        pares: function () { return S.ap && S.ap.tipo === "ipad" ? [[0, 1], [2, 3]] : null; }
+      });
+    } catch (x) { S.esp = null; }
     var f = e.querySelector(".i4-f");
     f.addEventListener("click", function (ev) { ev.stopPropagation(); tocar(); });
     f.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); tocar(); } });
@@ -243,6 +250,15 @@
       u.style.transitionDelay = escalonado ? (i * ms(REG.LOS4.escalon_ms)).toFixed(0) + "ms" : "0ms";
       u.classList.toggle("dentro", dentro);
     });
+    esperar();
+  }
+  /* la Espera viva: solo los que descansan en su casa (apagados, libres, durmiendo o que terminaron; no adentro de la isla
+     con un aviso ni trabajando). Decisión 062 (docs/decisiones/062-los-4-viven-en-la-isla.md) */
+  var PASIVO = { apagado: 1, libre: 1, durmiendo: 1, terminado: 1 };
+  function esperar() {
+    if (!S.esp || !S.el) return;
+    var ve = !S.el.hidden;
+    S.esp.activos(function (i) { var u = $q('.i4-u[data-r="' + ROLES[i] + '"]'); return ve && !!u && !u.classList.contains("dentro") && !!PASIVO[u.getAttribute("data-e")]; });
   }
   function colocar(sinTransicion) {
     var e = S.el; if (!e) return;
@@ -549,6 +565,7 @@
       if (u.getAttribute("data-e") !== e) u.setAttribute("data-e", e);
       if (!u.querySelector("svg")) u.querySelector(".i4-a").innerHTML = chispa(r);
     });
+    esperar();
     Object.keys(S.respondido).forEach(function (r) { if (!REG.pide(agente(r))) delete S.respondido[r]; });
     /* lo que esperaba a Juan y ya no espera: la isla se recoge sola */
     if (S.actual && S.actual.de === "cuatro" && S.actual.fijo && !REG.pide(agente(S.actual.rol))) { S.actual.fijo = false; if (!S.abierta) recoger(S.actual); }

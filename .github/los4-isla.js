@@ -13,6 +13,10 @@
       por la pantalla, todos los 4 fantásticos se deben mover con el movimiento weebo»): weebo se pasa un poquito y vuelve,
       se estira al ir y se aplasta al frenar, llega justo; con reducir movimiento, directo; las mismas muestras que la app
       (LosCuatroIslaReglas.weebo) y el mismo tamaño y halo (LOS4.tamano, LOS4.halo) en la barra y en la isla.
+   3c. Neón y la Espera viva (Juan, 16-dic-2026): los colores en neón desde su única fuente (núcleo casi blanco, peach orange,
+      el Revisor amarillo), legibles en claro y en oscuro y sin copias; en espera, cada uno a su manera con piezas que ya
+      existían, nunca dos a la vez ni lo mismo, charlas de vecinos cada 3 a 5 ciclos, con reducir movimiento solo respiran;
+      las mismas muestras que la app (LosCuatroIslaReglas.espera); animaciones del navegador sin relojes propios.
    4. Archivar en la isla (archivar): el plan de cada lugar, como mucho 3 destellos y nunca más de 3 por segundo, el resto
       contado, el puente solo en la app, un fundido con reducir movimiento.
    5. El código: la isla deja a Los 4 en su casa al descansar (solo entran con un aviso) y recibe lo que llega; el inicio
@@ -77,7 +81,108 @@ ok(Math.abs(corto.y) < 6, '3b · un brinco corto no hace piruetas grandes (todo 
 ok(/REG\.weebo\(/.test(isla) && /REG\.estiraCss\(/.test(isla) && /prefers-reduced-motion: reduce\)"\)\.matches/.test(isla) && /REG\.LOS4\.tamano/.test(isla) && /REG\.LOS4\.halo/.test(isla),
   '3b · la isla: Los 4 viajan con weebo (y su deformación), directo con reducir movimiento, con el tamaño y el halo de LOS4');
 ok(/L4\.tamano/.test(ini) && /L4\.halo/.test(ini) && /var\(--c4-tam, 1\)/.test(ini) && /var\(--c4-halo, 1\)/.test(ini) && /AlmaCuatroColores\.halo\(r\)/.test(ini),
-  '3b · la barra del inicio: el puntito con el tamaño y el halo de LOS4 (y el blanco con su halo frío)');
+  '3b · la barra del inicio: el puntito con el tamaño y el halo de LOS4 (su halo, el de su fuente)');
+
+/* 3c · neón y la Espera viva (Juan, 16-dic-2026: «El color del centro del círculo, más intenso, casi neón… El naranja no es
+   naranja: es un peach orange… el blanco: en su lugar va el amarillo… Estado pasivo: no deberían estar rebotando. Tal vez
+   rebotar un par de veces, pero nunca al mismo tiempo… A veces interactúan entre ellos… nunca se quedan quietos del todo») */
+const colW = { document: { documentElement: { style: { setProperty() {} } } } };
+new Function('window', fs.readFileSync(path.join(R, 'js/alma-cuatro-colores.js'), 'utf8'))(colW);
+const COL = colW.AlmaCuatroColores;
+/* los mismos en alma-app (SesionesReglas.Rol: nucleoHex, colorHex, haloHex; Pruebas/LosCuatroIsla): si uno cambia, cambian los dos */
+const NEON = { coordinador: ['#FFF2EA', '#FFA675', '#FF7A45', '#FF9A62'], buscador: ['#EDFFF4', '#4DF59A', '#0FBF5C', '#22DD77'],
+  navegador: ['#EEF5FF', '#5EA4FF', '#1F6BFF', '#3D8BFF'], revisor: ['#FFFBE3', '#FFDD3C', '#EA9600', '#FFC800'] };
+const rgb = (h) => [1, 3, 5].map((k) => parseInt(h.slice(k, k + 2), 16) / 255);
+const lum = (h) => { const c = rgb(h).map((x) => (x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4)); return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; };
+const contraste = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+const tono = (h) => { const [r, g, b] = rgb(h), M = Math.max(r, g, b), m = Math.min(r, g, b), d = M - m; if (!d) return { h: 0, s: 0 }; let t = M === r ? ((g - b) / d) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4; return { h: (t * 60 + 360) % 360, s: d / (1 - Math.abs(M + m - 1)) }; };
+ok(JSON.stringify(COL.roles) === JSON.stringify(NEON), '3c · los colores salen de su única fuente (AlmaCuatroColores.roles) y son los mismos de la app');
+ok(Object.keys(NEON).every((r) => COL.punto(r) === NEON[r][3] && COL.halo(r) === NEON[r][2] && COL.nucleo(r) === NEON[r][0]), '3c · punto, halo (su borde) y núcleo de cada uno salen de la fuente');
+ok(Object.keys(NEON).every((r) => lum(NEON[r][0]) > 0.85 && tono(NEON[r][1]).s > 0.85 && tono(NEON[r][3]).s > 0.7), '3c · como un tubo de neón: núcleo casi blanco, luz y punto saturados');
+const tc = tono(NEON.coordinador[3]), tr = tono(NEON.revisor[3]);
+ok(tc.h >= 15 && tc.h <= 25 && lum(NEON.coordinador[3]) > lum('#FF8A3D'), '3c · el naranja pasó a peach orange (tono ' + tc.h.toFixed(0) + '°, más claro que el naranja de antes)');
+ok(tr.h >= 40 && tr.h <= 55 && tr.s > 0.9 && COL.punto('blanco') === NEON.revisor[3] && COL.punto('cuatro-blanco') === NEON.revisor[3] && COL.punto('amarillo') === NEON.revisor[3], '3c · el Revisor es amarillo (tono ' + tr.h.toFixed(0) + '°); el Hub todavía le dice «blanco» y se lee como su amarillo');
+/* los fondos de verdad: la barra de día (el vidrio claro sobre el atardecer), blanco (Pagar) y la barra de noche y la isla */
+const CLARO = { 'barra de día': '#E2DAD9', blanco: '#FFFFFF' }, OSCURO = { 'barra de noche': '#2A2425', isla: '#000000' };
+const medidas = Object.keys(NEON).map((r) => r + ' ' + Object.keys(CLARO).map((f) => f + ' ' + contraste(NEON[r][2], CLARO[f]).toFixed(2)).join(' · ') + ' | ' + Object.keys(OSCURO).map((f) => f + ' ' + contraste(NEON[r][3], OSCURO[f]).toFixed(2)).join(' · '));
+ok(Object.keys(NEON).every((r) => Object.values(CLARO).every((f) => contraste(NEON[r][2], f) >= 1.7)) && Object.keys(NEON).every((r) => Object.values(OSCURO).every((f) => contraste(NEON[r][3], f) >= 4.3)),
+  '3c · se ven en claro (su halo ≥ 1,7:1) y en oscuro (su punto ≥ 4,3:1): ' + medidas.join(' ; '));
+ok(contraste(NEON.revisor[2], CLARO['barra de día']) > contraste('#C9D2EA', CLARO['barra de día']), '3c · el amarillo se ve en claro mejor que el blanco de antes');
+const VIEJOS = /#(FF8A3D|3DCB78|4C8DFF|C9D2EA|9AA6CC)\b/i, copias = [];
+(function andar(dir) {
+  for (const n of fs.readdirSync(path.join(R, dir))) {
+    if (/^(node_modules|\.git|\.github|apps-script|docs|specs|pruebas)$/.test(n)) continue;
+    const f = path.join(dir, n), st = fs.statSync(path.join(R, f));
+    if (st.isDirectory()) { andar(f); continue; }
+    if (!/\.(html|js|css)$/.test(n) || f.split(path.sep).join('/') === 'js/alma-cuatro-colores.js') continue;
+    const s = fs.readFileSync(path.join(R, f), 'utf8');
+    if (VIEJOS.test(s) || Object.values(NEON).some((c) => c.some((h) => s.toUpperCase().includes(h)))) copias.push(f);
+  }
+})('.');
+ok(!copias.length, '3c · nadie copia los colores de Los 4 ni deja los de antes (ni el halo frío del blanco): ' + (copias.length ? copias.join(', ') + ': léelos de AlmaCuatroColores' : 'ninguna copia'));
+const L4H = fs.readFileSync(path.join(R, 'alma/los4.html'), 'utf8');
+ok(/alma-cuatro-colores\.js\?v=/.test(L4H) && /AlmaCuatroColores\.punto\(/.test(L4H) && !/var COLOR = \{/.test(L4H), '3c · Sesiones de Los 4 (alma/los4.html) lee los colores de su fuente, sin su copia vieja');
+
+/* la Espera viva: la regla pura */
+const E = REG.ESPERA, CIC = E.turno_ms * E.turnos;
+ok(E.turnos === 4 && E.turno_ms === 1200 && E.descansan_max === 1 && E.charla_racha === 4 && JSON.stringify(E.respira_ms) === '[1900,2240,2560,2080]' && E.respira === 0.04 && E.alto === 3.4 && E.lado === 2.6,
+  '3c · los mismos números que la app (LosCuatroIslaReglas.Num: turno 2 s · respira 3,17/3,73/4,27/3,47 s · alto 3,4 · lado 2,6)');
+const MUESTRAS_E = [[20261216, 0, 1781, 0, -0.5763, 1.0348, 1.2375, 'despereza'], [20261216, 3, 2603, -0.6164, -0.2094, 1.0107, 1.0358, 'vueltita'], [20261216, 1, 3699, -0.0649, -0.7682, 1.0144, 1, 'pasitos'], [20261216, 3, 5069, 0, -1.2288, 1.0396, 1.0112, 'rebote'], [20261216, 2, 7672, 0, 0.6552, 0.9091, 1, 'dormita'], [20261216, 1, 8768, 0, -0.5416, 0.9616, 1, 'picada'], [20261216, 2, 11097, -0.5168, -0.2203, 1.0252, 1.0308, 'mira'], [20261216, 1, 11782, 1.0307, -0.1077, 1.0123, 1, 'responde'], [20261216, 1, 19591, 1.5341, 0.0784, 0.991, 1.0589, 'carrito'], [20261216, 1, 25482, -0.488, -0.3022, 1.0345, 1.0779, 'empuja'], [20261216, 0, 26167, -2.416, -0.1635, 1.0187, 0.8504, 'empujado'], [20261216, 1, 31510, 0.3053, 0.2739, 0.9687, 1, 'desgano'], [20261216, 0, 43429, -0.817, -0.1119, 0.998, 1, 'mece'], [20261216, 0, 61376, 0.6472, -0.3665, 0.9885, 1, 'pendulo'], [20261216, 0, 63842, -0.2815, -0.6538, 1.04, 1, 'guia'], [20261216, 1, 64253, -0.6366, -0.5059, 1.0064, 1, 'sigue']];
+ok(MUESTRAS_E.every(([s, i, t, x, y, k, e, p]) => { const q = REG.espera(i, t, s, { paso: 10.5 }); return cerca(q.x, x, 0.001) && cerca(q.y, y, 0.001) && cerca(q.escala, k, 0.001) && cerca(q.estira, e, 0.001) && q.pieza === p; })
+  && (() => { const q = REG.espera(2, 4321, 7, { suave: true }); return cerca(q.y, -0.1363, 0.001) && cerca(q.escala, 1.0156, 0.001); })(),
+  '3c · la espera: las mismas muestras que la app (una sola cuenta en los dos lados)');
+let igual = 0, juntos = 0, reboteJunto = 0, maxJ = 0;
+for (const s of [1, 2, 20261216]) for (let t = 0; t < 600000; t += 20) {
+  const ps = [0, 1, 2, 3].map((i) => REG.espera(i, t, s, { paso: 10.5 }).pieza).filter(Boolean);
+  if (new Set(ps).size < ps.length) igual++;
+  const solos = ps.filter((p) => REG.ESPERA_PIEZAS.indexOf(p) >= 0);
+  if (solos.length > 1) juntos++;
+  if (ps.indexOf('rebote') >= 0 && ps.length > 1) reboteJunto++;
+  maxJ = Math.max(maxJ, ps.length);
+}
+ok(!igual && !juntos && !reboteJunto && maxJ <= 2, '3c · nunca dos haciendo lo mismo a la vez; fuera de una charla, nunca dos a la vez; el rebote, siempre suelto (10 min × 3 semillas)');
+let charlas = [], hueco = 0, maxHueco = 0, gestosMin = 9;
+for (let c = 0; c < 450; c++) { const p = REG.esperaPlan(5, c); if (p.charla) charlas.push(c); if (!p.charla) gestosMin = Math.min(gestosMin, p.gestos.length); }
+for (let t = 0; t < 1200000; t += 50) { const algo = [0, 1, 2, 3].some((i) => REG.espera(i, t, 5).pieza); hueco = algo ? 0 : hueco + 50; maxHueco = Math.max(maxHueco, hueco); }
+const gaps = charlas.slice(1).map((c, i) => c - charlas[i]);
+ok(Math.min(...gaps) >= 3 && Math.max(...gaps) <= 5, '3c · una charla entre vecinos cada 3 a 5 ciclos (' + (3 * CIC * 1 / 0.6 / 1000).toFixed(0) + ' a ' + (5 * CIC / 0.6 / 1000).toFixed(0) + ' s a la base)');
+ok(gestosMin >= 3 && maxHueco <= 2.5 * E.turno_ms, '3c · siempre se ve algo: al menos 3 hacen algo en cada ciclo y nunca más de ' + (maxHueco / 0.6 / 1000).toFixed(1) + ' s solo respirando');
+const sec = (s) => Array.from({ length: 20 }, (_, c) => REG.esperaPlan(s, c).gestos.map((g) => g.i + g.pieza).join()).join('|');
+ok(sec(1) !== sec(2) && sec(1) === sec(1), '3c · cada semilla da su propia espera (y la misma semilla, la misma)');
+let maxX = 0, maxY = 0, minK = 9, maxK = 0, minE2 = 9, maxE2 = 0, maxPaso = 0, giroMal = 0, ant = null, quietoMal = 0;
+for (let i = 0; i < 4; i++) for (let t = 0; t < 240000; t += 10) {
+  const q = REG.espera(i, t, 99, { paso: 10.5 });
+  maxX = Math.max(maxX, Math.abs(q.x)); maxY = Math.max(maxY, Math.abs(q.y)); minK = Math.min(minK, q.escala); maxK = Math.max(maxK, q.escala); minE2 = Math.min(minE2, q.estira); maxE2 = Math.max(maxE2, q.estira);
+  if (ant && t > 0) { maxPaso = Math.max(maxPaso, Math.hypot(q.x - ant.x, q.y - ant.y)); if (Math.abs(q.rumbo - ant.rumbo) > 0.5 && Math.abs(q.estira - 1) > 0.02 && Math.abs(ant.estira - 1) > 0.02) giroMal++; }
+  ant = t + 10 < 240000 ? q : null;
+}
+for (let t = 0; t < 120000; t += 50) { const q = REG.espera(1, t, 99, { suave: true }); if (q.pieza || q.x || Math.abs(q.escala - 1) > 0.025 || Math.abs(q.y) > 0.25) quietoMal++; }
+ok(maxX <= 0.45 * 10.5 && maxY <= E.alto + 1 && minK >= 0.84 && maxK <= 1.12 && minE2 >= 0.75 && maxE2 <= 1.3, '3c · tranquilos: en su sitio (hasta ' + maxX.toFixed(1) + ' pt de lado y ' + maxY.toFixed(1) + ' de alto), su tamaño ' + minK.toFixed(2) + '…' + maxK.toFixed(2) + ', flexibles ' + minE2.toFixed(2) + '…' + maxE2.toFixed(2));
+ok(maxPaso < 0.6 && !giroMal, '3c · sin saltos: nunca más de ' + maxPaso.toFixed(2) + ' pt en 10 ms y la deformación nunca gira de golpe');
+ok(!quietoMal, '3c · con reducir movimiento: casi quietos, solo una respiración lenta');
+const cs = REG.esperaCuadros(2, 99, 3, E.bloque, { paso: 10.5, unidad: 2.5 });
+ok(cs.ms === E.bloque * CIC && cs.cuadros[0].offset === 0 && cs.cuadros[cs.cuadros.length - 1].offset === 1 && cs.cuadros.every((c, k) => !k || c.offset >= cs.cuadros[k - 1].offset) && cs.cuadros.every((c) => /^translate\(/.test(c.transform) && !('opacity' in c)) && cs.cuadros.length < 900,
+  '3c · los cuadros de una animación del navegador: en orden, sin tocar la opacidad (nada de destellos) y livianos (' + cs.cuadros.length + ' por bloque)');
+const blq = (b) => REG.esperaCuadros(0, 99, b * E.bloque, E.bloque, {}).cuadros;
+ok(blq(0)[blq(0).length - 1].transform === blq(1)[0].transform || (() => { const a = blq(0)[blq(0).length - 1].transform.match(/-?[\d.]+/g).map(Number), b = blq(1)[0].transform.match(/-?[\d.]+/g).map(Number); return a.every((x, k) => Math.abs(x - b[k]) < 0.02); })(), '3c · un bloque termina donde empieza el siguiente (sin salto al encadenar)');
+/* el que la pone en la página: animaciones del navegador, sin relojes, en pausa escondida */
+const anims = [];
+const falso = () => ({ animate(cuadros, op) { const a = { cuadros, op, currentTime: 0, cancelada: false, pausada: false, cancel() { this.cancelada = true; }, pause() { this.pausada = true; }, play() { this.pausada = false; } }; anims.push(a); return a; } });
+const els = [falso(), falso(), falso(), falso()];
+const viva = REG.esperaViva(els, { semilla: 3, ms: (x) => x / 0.6, paso: 10.5 });
+viva.activos((i) => i !== 1);
+ok(anims.length === 3 && anims.every((a) => a.op.duration > 0 && a.op.fill === 'forwards'), '3c · esperaViva: una animación del navegador por cada uno que descansa (el que trabaja, no)');
+const an0 = anims[0]; an0.onfinish(); ok(anims.length === 4 && an0.cancelada && anims[3].cuadros.length > 10, '3c · al terminar un bloque encadena el siguiente y suelta el anterior');
+viva.activos(false); ok(anims.every((a) => a.cancelada || a === anims[0]) && anims.slice(1).every((a) => a.cancelada), '3c · al ponerse a trabajar (o irse la barra), su espera se apaga');
+const regTxt = fs.readFileSync(path.join(R, "js/alma-isla-reglas.js"), "utf8"), trozo = regTxt.slice(regTxt.indexOf("LA ESPERA VIVA"), regTxt.indexOf("if (typeof module"));
+ok(trozo.length > 1000 && !/setTimeout|setInterval|requestAnimationFrame/.test(trozo) && /visibilitychange/.test(trozo) && /\.pause\(\)/.test(trozo), '3c · sin relojes ni bucles propios; con la pantalla escondida, en pausa');
+const PAG = fs.readFileSync(path.join(R, 'pagar/index.html'), 'utf8');
+ok(/BAR\.esp = window\.AlmaIslaReglas\.esperaViva\(/.test(ini) && /BAR\.esp\.activos\(!enIsla && !trabaja\)/.test(ini) && /S\.esp = REG\.esperaViva\(/.test(isla) && /function esperar\(\)/.test(isla) && /REG\.esperaViva\(/.test(PAG) && /I\.esp\.activos\(true\)/.test(PAG),
+  '3c · la barra del inicio, la oreja de la isla y Pagar esperan con la Espera viva (la barra y la isla, solo los que descansan)');
+ok(!/animation: c4-rebota/.test(ini) && !/@keyframes c4-rebota/.test(ini) && !/c4-u:nth-child\(2\)::before \{ animation-delay/.test(ini) && !/i4-a \{ animation: c4-siesta/.test(isla) && !/animation: siesta/.test(PAG),
+  '3c · nada de rebote ni respiración en grupo (ni c4-rebota en la barra, ni c4-siesta en la oreja, ni siesta en Pagar)');
+ok(/--tam/.test(PAG) && /REG\.LOS4\.tamano/.test(PAG) && /REG\.LOS4\.halo/.test(PAG) && /var\(--tam, 1\)/.test(PAG) && /var\(--halo, 1\)/.test(PAG), '3c · Pagar toma el tamaño y el halo de LOS4 (los de hoy)');
+ok(/var\(--cn, var\(--c\)\)/.test(ini) && /AlmaCuatroColores\.nucleo\(r\)/.test(ini) && !/--ch:" \+ halo\(r\)/.test(isla) && !/drop-shadow\(0 0 1\.6px var\(--ch/.test(isla), '3c · el puntito de la barra con su núcleo de neón; la oreja sin el halo frío del blanco');
 
 /* 4 · archivar en la isla */
 const T = (n) => Array.from({ length: n }, (_, i) => ({ id: 'p' + i, nombre: ['Revisar la lista del súper de la semana', 'Correo para el banco', 'Informe', 'Mesa', 'Otra', 'Y otra', 'Más'][i] }));
@@ -108,7 +213,8 @@ ok(!/setTimeout\([^;]*,\s*\d{2,}\s*\)/.test(arch), '5 · sin milisegundos suelto
 const CONOCIDAS = {
   'js/alma-cuatro-colores.js': 'su fuente (los colores y la chispa)',
   'js/alma-organigrama.js': 'Tu equipo: el organigrama dibuja a Los 4 como esferas del mapa, no salen a trabajar',
-  'js/sa-esfera.js': 'la esfera de encargo: solo el color del punto de quien la tiene'
+  'js/sa-esfera.js': 'la esfera de encargo: solo el color del punto de quien la tiene',
+  'alma/los4.html': 'Sesiones de Los 4: solo el color de la tarjeta de cada uno (no salen a trabajar)'
 };
 const fuera = [];
 (function andar(dir) {

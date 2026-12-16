@@ -401,6 +401,213 @@
     return out.sort(function (x, y) { return PRIORIDAD[y.tipo] - PRIORIDAD[x.tipo]; });
   };
 
+  /* ── LA ESPERA VIVA (Juan, 16-dic-2026: «Estado pasivo: no deberían estar rebotando. Tal vez rebotar un par de veces, pero
+     nunca al mismo tiempo. Moverse aleatoriamente, en el mismo sitio, con movimientos que ya tenemos preestablecidos, cada
+     uno distinto. A veces interactúan entre ellos. Que se vea que están presentes y esperando… nunca se quedan quietos del
+     todo. Pero en pasivo, medio tranquilos»). Cómo esperan Los 4 en su casa cuando nadie trabaja (la barra de arriba del
+     inicio, la oreja de la isla, la isla liviana de Pagar y, en alma-app, LosCuatroIslaReglas.espera con la misma cuenta).
+     · Respiran siempre (nunca quietos del todo): cada uno con su ritmo (respira_ms) y su fase al azar, así nunca respiran a la vez.
+     · El tiempo va en ciclos de 4 turnos (turno_ms). En cada ciclo, barajados con su semilla, cada uno tiene su turno y en
+       él hace UNA pieza que ya existía (PIEZAS: el rebote de la barra con 1 o 2 botes, los pasitos, el carrito, la picada,
+       el péndulo, la vueltita y el vaivén del vuelo Weebo, el desgano y el dormitar de la siesta, el desperezo de su
+       deformación), con su gusto (SUYA: la de su carácter sale más) y con pausas tranquilas entre una y otra. En un ciclo
+       nunca se repite una pieza y los turnos no se pisan: nunca dos hacen algo a la vez, menos lo mismo (un rebote, siempre suelto).
+       Como mucho descansa 1 por ciclo (solo respira): siempre se ve algo.
+     · Cada 3 a 5 ciclos (24 a 40 s a la base), una charla entre dos vecinos en los turnos del medio (CHARLAS: se miran,
+       uno empuja suave al otro, uno sigue al otro y vuelve), cada uno con su parte, nunca la misma.
+     · Con reducir movimiento (suave): casi quietos, solo una respiración lenta.
+     Todo en pt alrededor de su casa y en ms del reloj de la roca (pásalos por SANav.rocaMs). espera(i, ms, semilla, o) da
+     { x, y, escala, estira, rumbo, pieza }; esperaPlan, el ciclo; esperaCuadros, los cuadros para una animación del
+     navegador; esperaViva, el único que los pone en la página (sin bucles propios ni relojes: animaciones del navegador
+     encadenadas, en pausa con la pantalla escondida). La prueba: .github/los4-isla.js (3c), con las mismas muestras que
+     alma-app. Decisión 062 (docs/decisiones/062-los-4-viven-en-la-isla.md) */
+  R.ESPERA = { turno_ms: 1200, turnos: 4, gesto_min: 0.6, gesto_max: 0.9, descansa: 0.3, descansan_max: 1, carino: 3, charla_racha: 4,
+    respira_ms: [1900, 2240, 2560, 2080], respira: 0.04, respira_y: 0.35, suave_lento: 1.6, suave_k: 0.6,
+    alto: 3.4, lado: 2.6, bloque: 6, paso_ms: 50, quieto_ms: 240 };
+  R.ESPERA_PIEZAS = ["rebote", "pasitos", "carrito", "picada", "pendulo", "vueltita", "mece", "desgano", "dormita", "despereza"];
+  R.ESPERA_SUYA = [["pasitos"], ["carrito"], ["picada", "vueltita"], ["pendulo", "mece"]];   // su carácter (el de la barra trabajando); el rebote, de vez en cuando
+  R.ESPERA_CHARLAS = [["mira", "responde"], ["empuja", "empujado"], ["guia", "sigue"]];
+  /* el azar con semilla (mulberry32; la app hace la misma cuenta con UInt32) */
+  function azar(a) {
+    return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  function sembrar(semilla, n, sal) { return azar(((num(semilla) >>> 0) ^ Math.imul(n + 1, 0x9E3779B1) ^ Math.imul(sal, 0x85EBCA77)) >>> 0); }
+  function suaveU(x) { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); }
+  function ven(u, a, b) { return suaveU((u - a) / (b - a)); }
+  function campana(u, a, b) { var w = (u - a) / (b - a); return w <= 0 || w >= 1 ? 0 : Math.sin(Math.PI * w); }
+  function parab(u, a, b) { var w = (u - a) / (b - a); return w <= 0 || w >= 1 ? 0 : 4 * w * (1 - w); }
+  function meseta(u, a, b, c, d) { return ven(u, a, b) * (1 - ven(u, c, d)); }
+  /* Una pieza en u (0…1): { x, y, s, e, r } (s su tamaño, e su deformación hacia r en radianes). Empieza y termina en su
+     casa, redonda y de su tamaño. v (0…1) es su variante (para dónde va, cuántos botes); d, para dónde está su vecino; g,
+     la distancia entre los dos (pt). */
+  R.esperaPieza = function (nombre, u, v, d, g) {
+    var E = R.ESPERA, P = { x: 0, y: 0, s: 1, e: 1, r: 0 }, dir = v < 0.5 ? -1 : 1, V = Math.PI / 2, w, a;
+    u = Math.max(0, Math.min(1, num(u))); d = d < 0 ? -1 : 1; g = num(g) > 0 ? num(g) : R.LOS4.oreja_paso;
+    switch (nombre) {
+      case "rebote":   // c4-rebota y los brincos de la siesta: 1 o 2 botes sueltos
+        var dos = v >= 0.5;
+        P.y = -E.alto * parab(u, 0.1, 0.56) - (dos ? 0.4 * E.alto * parab(u, 0.56, 0.82) : 0);
+        P.e = 1 + 0.1 * parab(u, 0.12, 0.54) - 0.14 * campana(u, 0, 0.1) - 0.2 * campana(u, 0.52, 0.64) - (dos ? 0.1 * campana(u, 0.8, 0.9) : 0); P.r = V; break;
+      case "pasitos":   // c4-pasitos: tres pasitos de lado, un respiro y vuelve
+        var ida = 0; for (var k = 0; k < 3; k++) { ida += ven(u, 0.18 * k, 0.18 * k + 0.18); P.y -= 1.1 * parab(u, 0.18 * k, 0.18 * k + 0.18); }
+        P.x = dir * 0.9 * E.lado * ida / 3 * (1 - ven(u, 0.68, 1)); break;
+      case "carrito":   // c4-carrito: rueda a un lado, un saltito y rueda de vuelta
+        P.x = dir * E.lado * ven(u, 0, 0.34) * (1 - ven(u, 0.58, 0.95)); P.y = -1.5 * parab(u, 0.37, 0.55);
+        if (u > 0.34 && u < 0.58) { P.e = 1 + 0.1 * parab(u, 0.37, 0.55) - 0.12 * campana(u, 0.34, 0.39) - 0.12 * campana(u, 0.53, 0.58); P.r = V; }
+        else P.e = 1 + 0.06 * campana(u, 0, 0.34) + 0.06 * campana(u, 0.58, 0.95);
+        break;
+      case "picada":   // c4-picada: flota un poco y pica hacia adelante
+        w = ven(u, 0.42, 0.66);
+        P.x = dir * 2.4 * w * (1 - ven(u, 0.7, 1)); P.y = (-1.4 * ven(u, 0, 0.4) + 1.8 * w) * (1 - ven(u, 0.7, 1));
+        P.e = 1 + 0.16 * campana(u, 0.42, 0.66); P.r = Math.atan2(1.8, dir * 2.4); break;
+      case "pendulo":   // c4-pendulo: un vaivén de péndulo
+        a = Math.sin(2 * Math.PI * u); P.x = dir * 1.1 * E.lado * a * Math.sin(Math.PI * u); P.y = -1.1 * a * a; break;
+      case "vueltita":   // la vueltita del vuelo Weebo, chiquita y en su sitio
+        a = 2 * Math.PI * suaveU(u); P.x = dir * 1.7 * Math.sin(a); P.y = -1.7 * (1 - Math.cos(a));
+        P.e = 1 + 0.08 * Math.sin(Math.PI * u); P.r = dir > 0 ? a : Math.PI - a; break;
+      case "mece":   // el vaivén del vuelo Weebo: se mece dos veces
+        P.x = dir * 1.9 * Math.sin(4 * Math.PI * u) * Math.sin(Math.PI * u); P.y = -0.5 * Math.pow(Math.sin(Math.PI * u), 2); break;
+      case "desgano":   // el desgano de la siesta: dice que no despacito y se hunde un poco
+        P.x = 0.9 * Math.sin(4 * Math.PI * ven(u, 0, 0.55)) * campana(u, 0, 0.55);
+        w = meseta(u, 0.55, 0.68, 0.86, 1); P.s = 1 - 0.09 * w; P.y = 0.7 * w; break;
+      case "dormita":   // la siesta: cabecea, se achica, y despierta de golpe
+        w = meseta(u, 0.05, 0.35, 0.68, 0.8); P.s = 1 - 0.12 * w; P.y = 0.9 * w - 1.1 * campana(u, 0.72, 0.94);
+        P.e = 1 + 0.14 * campana(u, 0.72, 0.94); P.r = V; break;
+      case "despereza":   // su deformación de vuelo: se estira, se aplasta y vuelve
+        P.e = 1 + 0.25 * campana(u, 0.1, 0.5) - 0.14 * campana(u, 0.5, 0.75); P.r = V;
+        P.y = -0.8 * campana(u, 0.1, 0.5) + 0.3 * campana(u, 0.5, 0.75); P.s = 1 + 0.06 * campana(u, 0.1, 0.5); break;
+      case "mira":   // la charla: se inclina hacia su vecino y lo mira
+        w = meseta(u, 0.05, 0.25, 0.75, 0.95); P.x = d * 0.16 * g * w; P.e = 1 + 0.1 * w; break;
+      case "responde":   // le responde: se voltea y da un saltito
+        P.x = d * 0.12 * g * meseta(u, 0.3, 0.45, 0.75, 0.95); P.y = -1.6 * parab(u, 0.5, 0.66);
+        P.e = 1 + 0.12 * parab(u, 0.5, 0.66) - 0.12 * campana(u, 0.64, 0.7); P.r = V; break;
+      case "empuja":   // se acerca y lo empuja suave
+        P.x = d * 0.36 * g * ven(u, 0.05, 0.35) * (1 - ven(u, 0.5, 0.95));
+        P.e = 1 + 0.12 * campana(u, 0.05, 0.35) - 0.12 * campana(u, 0.33, 0.45); break;
+      case "empujado":   // sale para el otro lado y vuelve con resorte
+        w = Math.max(0, (u - 0.36) / 0.64);
+        P.x = u <= 0.36 ? 0 : -d * 0.3 * g * 2 * Math.sin(2.5 * Math.PI * w) * Math.exp(-3 * w) * (1 - w);
+        P.e = 1 - 0.15 * campana(u, 0.34, 0.46); break;
+      case "guia":   // se aleja de su vecino en un arco y vuelve
+        w = ven(u, 0.05, 0.3) * (1 - ven(u, 0.5, 0.78)); P.x = -d * 0.25 * g * w; P.y = -1.4 * campana(u, 0.05, 0.78); break;
+      case "sigue":   // lo sigue por el mismo camino, un poco después, y vuelve
+        var u2 = u - 0.14; w = ven(u2, 0.05, 0.3) * (1 - ven(u2, 0.5, 0.78)); P.x = d * 0.24 * g * w; P.y = -1.3 * campana(u2, 0.05, 0.78); break;
+    }
+    return P;
+  };
+  /* El ciclo c: { charla: { a, b, tipo } o null, gestos: [{ i, pieza, desde, dura, v, d }] } (desde y dura en ms dentro del
+     ciclo). o.pares: los vecinos que pueden charlar (en el iPad, [[0, 1], [2, 3]]: la isla queda en medio). */
+  R.esperaPlan = function (semilla, ciclo, o) {
+    var E = R.ESPERA, T = E.turno_ms, c = Math.max(0, Math.floor(num(ciclo))), pares = (o && o.pares && o.pares.length) ? o.pares : [[0, 1], [1, 2], [2, 3]];
+    var racha = Math.floor(c / E.charla_racha), enRacha = 1 + Math.floor(sembrar(semilla, racha, 7)() * 2);
+    var z = sembrar(semilla, c, 1), orden = [0, 1, 2, 3], gestos = [], usadas = {}, charla = null, k, j, x;
+    for (k = 3; k > 0; k--) { j = Math.floor(z() * (k + 1)); x = orden[k]; orden[k] = orden[j]; orden[j] = x; }
+    var turnos = [[orden[0], 0], [orden[1], 1], [orden[2], 2], [orden[3], 3]];
+    if (c % E.charla_racha === enRacha) {
+      var par = pares[Math.floor(z() * pares.length)], tipo = R.ESPERA_CHARLAS[Math.floor(z() * R.ESPERA_CHARLAS.length)], lider = z() < 0.5 ? 0 : 1;
+      var a = par[lider], b = par[1 - lider];
+      charla = { a: a, b: b, tipo: tipo[0] };
+      gestos.push({ i: a, pieza: tipo[0], desde: T, dura: 2 * T, v: 0, d: b > a ? 1 : -1 });
+      gestos.push({ i: b, pieza: tipo[1], desde: T, dura: 2 * T, v: 0, d: a > b ? 1 : -1 });
+      var libres = orden.filter(function (q) { return q !== a && q !== b; });
+      turnos = [[libres[0], 0], [libres[1], 3]];
+    }
+    var descansan = 0;
+    turnos.forEach(function (tu) {
+      var i = tu[0], r = z();
+      if (descansan < E.descansan_max && r < E.descansa) { descansan++; return; }
+      var suya = R.ESPERA_SUYA[i], peso = 0, pesos = R.ESPERA_PIEZAS.map(function (p) { var q = usadas[p] ? 0 : suya.indexOf(p) >= 0 ? E.carino : 1; peso += q; return q; });
+      var t = z() * peso, pieza = "";
+      for (var m = 0; m < pesos.length; m++) { if (pesos[m] > 0) { pieza = R.ESPERA_PIEZAS[m]; t -= pesos[m]; if (t < 0) break; } }
+      usadas[pieza] = true;
+      var dura = T * (E.gesto_min + z() * (E.gesto_max - E.gesto_min)), desde = tu[1] * T + z() * (T - dura);
+      gestos.push({ i: i, pieza: pieza, desde: desde, dura: dura, v: z(), d: 1 });
+    });
+    return { charla: charla, gestos: gestos };
+  };
+  /* Uno de Los 4 esperando, ms después de empezar (reloj de la roca): { x, y, escala, estira, rumbo, pieza } alrededor de su
+     casa. o: { suave (reducir movimiento), paso (pt entre vecinos), pares }. */
+  R.espera = function (i, ms, semilla, o) {
+    o = o || {};
+    var E = R.ESPERA, k = idx(i), t = Math.max(0, num(ms)), suave = !!o.suave, amp = suave ? E.suave_k : 1;
+    var fase = sembrar(semilla, k, 3)(), P = E.respira_ms[k] * (suave ? E.suave_lento : 1), b = Math.sin(2 * Math.PI * (t / P + fase));
+    var out = { x: 0, y: -E.respira_y * amp * b, escala: 1 + E.respira * amp * b, estira: 1, rumbo: 0, pieza: "" };
+    if (suave) return out;
+    var cic = E.turno_ms * E.turnos, c = Math.floor(t / cic), dentro = t - c * cic, plan = R.esperaPlan(semilla, c, o);
+    for (var n = 0; n < plan.gestos.length; n++) {
+      var g = plan.gestos[n];
+      if (g.i !== k || dentro < g.desde || dentro >= g.desde + g.dura) continue;
+      var p = R.esperaPieza(g.pieza, (dentro - g.desde) / g.dura, g.v, g.d, o.paso);
+      out.x = p.x; out.y += p.y; out.escala *= p.s; out.estira = p.e; out.rumbo = p.r; out.pieza = g.pieza;
+      break;
+    }
+    return out;
+  };
+  /* Un cuadro como transform de CSS (unidad: px por pt de quien lo dibuja; el revés de la escala de su caja) */
+  R.esperaCss = function (p, unidad) {
+    var u = num(unidad) || 1, r = (p.rumbo * 180 / Math.PI).toFixed(1), e = p.estira > 0 ? p.estira : 1;
+    return "translate(" + (p.x * u).toFixed(2) + "px," + (p.y * u).toFixed(2) + "px) rotate(" + r + "deg) scale(" + (e * p.escala).toFixed(4) + "," + (p.escala / e).toFixed(4) + ") rotate(" + (-p.rumbo * 180 / Math.PI).toFixed(1) + "deg)";
+  };
+  /* Los cuadros de uno de 4 para una animación del navegador: del ciclo desde, ciclos ciclos (ms del reloj de la roca).
+     Junto a cada pieza, un cuadro cada paso_ms; en la pausa, cada quieto_ms (solo respira). { cuadros: [{ offset, transform }], ms } */
+  R.esperaCuadros = function (i, semilla, desde, ciclos, o) {
+    o = o || {};
+    var E = R.ESPERA, cic = E.turno_ms * E.turnos, c0 = Math.max(0, Math.floor(num(desde))), n = Math.max(1, Math.floor(num(ciclos)) || 1), k = idx(i);
+    var t0 = c0 * cic, t1 = (c0 + n) * cic, marcas = [];
+    if (!o.suave) for (var c = c0; c < c0 + n; c++) R.esperaPlan(semilla, c, o).gestos.forEach(function (g) { if (g.i === k) marcas.push([c * cic + g.desde, c * cic + g.desde + g.dura]); });
+    marcas.sort(function (a, b) { return a[0] - b[0]; });
+    var ts = [], t = t0, tramo = function (a, b, paso) { var m = Math.max(1, Math.ceil((b - a) / paso)); for (var q = 0; q < m; q++) ts.push(a + (b - a) * q / m); };
+    marcas.forEach(function (m) { if (m[0] > t) tramo(t, m[0], E.quieto_ms * (o.suave ? 2 : 1)); tramo(m[0], m[1], E.paso_ms); t = m[1]; });
+    if (t < t1) tramo(t, t1, E.quieto_ms * (o.suave ? 2 : 1));
+    ts.push(t1);
+    return { ms: t1 - t0, cuadros: ts.map(function (x) { return { offset: Math.min(1, (x - t0) / (t1 - t0)), transform: R.esperaCss(R.espera(k, Math.min(x, t1 - 0.001), semilla, o), o.unidad) }; }) };
+  };
+  /* El único que pone la espera viva en una página. els: los 4 elementos (o null), en el orden de ROLES. o: { semilla, ms
+     (ms del reloj de la roca → ms de verdad: SANav.rocaMs), unidad, paso y pares (un valor o una función que lo da),
+     quieto () → reducir movimiento }.
+     Cada uno corre una animación del navegador por bloque (bloque ciclos) y al terminar encadena la siguiente: sin
+     bucles ni relojes propios. Con la pantalla escondida, todo en pausa. Devuelve { activos(f), parar() }: activos(f)
+     enciende la espera de los que f(i) dice (los que descansan) y la apaga de los demás. */
+  R.esperaViva = function (els, o) {
+    o = o || {};
+    var E = R.ESPERA, d = typeof document !== "undefined" ? document : null, ahora = function () { return typeof performance !== "undefined" ? performance.now() : Date.now(); };
+    var real = typeof o.ms === "function" ? o.ms : function (x) { return x / 0.6; }, k = real(1000) / 1000;
+    if (!(k > 0.2 && k < 6)) k = 1 / 0.6;   // el ritmo de la roca se toma al empezar: los 4 van con el mismo reloj
+    var semilla = o.semilla != null ? num(o.semilla) >>> 0 : Math.floor(Math.random() * 4294967296) >>> 0;
+    var S = { t0: ahora(), oculta: 0, an: [null, null, null, null], on: [false, false, false, false] }, cic = E.turno_ms * E.turnos, bms = cic * E.bloque;
+    var quieto = function () { try { return typeof o.quieto === "function" ? !!o.quieto() : !!(typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches); } catch (e) { return false; } };
+    function lleva() { return ((S.oculta || ahora()) - S.t0) / k; }   // ms del reloj de la roca desde que empezó
+    function correr(i, b) {
+      var el = els[i]; if (!el || !el.animate || !S.on[i]) return;
+      var val = function (x) { return typeof x === "function" ? x() : x; };
+      var c = R.esperaCuadros(i, semilla, b * E.bloque, E.bloque, { suave: quieto(), paso: val(o.paso), pares: val(o.pares), unidad: o.unidad }), viejo = S.an[i], an;
+      try { an = el.animate(c.cuadros, { duration: c.ms * k, easing: "linear", fill: "forwards" }); } catch (e) { return; }
+      an.currentTime = Math.max(0, Math.min(c.ms, lleva() - b * bms)) * k;
+      if (S.oculta && an.pause) an.pause();
+      an.onfinish = function () { if (S.an[i] === an && S.on[i]) correr(i, b + 1); };
+      S.an[i] = an;
+      if (viejo) try { viejo.cancel(); } catch (e) {}
+    }
+    function apagar(i) { var an = S.an[i]; S.an[i] = null; S.on[i] = false; if (an) try { an.onfinish = null; an.cancel(); } catch (e) {} }
+    function visible() {
+      if (!d) return;
+      if (d.hidden) { if (!S.oculta) { S.oculta = ahora(); S.an.forEach(function (an) { if (an && an.pause) an.pause(); }); } }
+      else if (S.oculta) { S.t0 += ahora() - S.oculta; S.oculta = 0; S.an.forEach(function (an) { if (an && an.play) an.play(); }); }
+    }
+    if (d && d.addEventListener) d.addEventListener("visibilitychange", visible);
+    return {
+      semilla: semilla,
+      activos: function (f) {
+        for (var i = 0; i < 4; i++) {
+          var quiere = !!(els[i] && (typeof f === "function" ? f(i) : f));
+          if (quiere && !S.on[i]) { S.on[i] = true; correr(i, Math.floor(lleva() / bms)); }
+          else if (!quiere && S.on[i]) apagar(i);
+        }
+      },
+      parar: function () { for (var i = 0; i < 4; i++) apagar(i); if (d && d.removeEventListener) d.removeEventListener("visibilitychange", visible); }
+    };
+  };
+
   if (typeof module !== "undefined" && module.exports) module.exports = R;
   else raiz.AlmaIslaReglas = R;
 })(typeof window !== "undefined" ? window : this);

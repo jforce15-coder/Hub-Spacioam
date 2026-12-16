@@ -23,8 +23,9 @@ hace imposible volver a crecer sin darse cuenta. Los comentarios se quedan en el
 se borran a ciegas); solo la copia que corre en Google va sin ellos.
 
 ## Lo que no se toca
-- No quites `compactarArchivos` de `empacar.js` ni subas el tope para que pase: saca datos grandes (p. ej.
-  `kindleletras.js`, 0,3 MB de letras) a Drive o a un Apps Script aparte como el Hub chico, o borra código muerto.
+- No quites `compactarArchivos` de `empacar.js` ni subas el tope para que pase: saca datos grandes a un archivo
+  servido de hub.spacioam.com (como las letras del Kindle en `kindle/letras.json` desde el 16-dic-2026, o la Agencia en
+  `agencia/`), a Drive o a un Apps Script aparte como el Hub chico, o borra código muerto.
 - No borres comentarios del repo para achicar: ya no cuentan en lo que se sube.
 - No reemplaces acorn por una expresión regular: confunde el «//» de una URL o de una regex con un comentario.
 

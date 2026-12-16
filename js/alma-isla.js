@@ -3,8 +3,10 @@
    · iPhone con isla: los 4 (las chispas de su color) salen de la isla de verdad y se sientan en la oreja, entre la hora de
      iOS y la isla. Con un aviso entran a la isla y la isla crece HACIA LOS LADOS con una sola línea (el nombre a la
      izquierda de la isla, lo que pasa a la derecha); la app esconde la hora de iOS mientras tanto ({ accion: "isla" }).
-   · iPad (no tiene isla): al centro de la franja de la barra de estado, una isla negra propia de Alma; los 4 a sus lados
-     (descansando, visibles en su casa: Decisión 062). Con un aviso entran y la isla crece hacia los lados, sin salirse de la franja.
+   · iPad (no tiene isla): al centro de la franja de la barra de estado, una isla negra propia de Alma; los 4 juntos a un
+     lado (descansando, visibles en su casa: Decisión 062). Con un aviso entran y la isla crece hacia los lados, sin salirse de la franja.
+   · Adentro y afuera (Decisión 062): al terminar de trabajar la isla crece y los 4 descansan adentro 30 s; luego, afuera,
+     a la izquierda, a la derecha o debajo de la isla (lo decide reposo() al pintar), siempre los 4 juntos, nunca 2 y 2.
    · Solo con una imagen o un archivo el aviso crece hacia abajo (Juan, 14-dic-2026: «lo más pequeño posible… altas solo
      cuando mostremos alguna imagen… o algún archivo»). El alto y el ancho salen SIEMPRE de AlmaIslaReglas.forma
      (js/alma-isla-reglas.js): aquí no se escribe ningún alto (lo revisa .github/isla-reglas.js).
@@ -38,7 +40,10 @@
   if (!REG || w.AlmaIsla) return;
   var ROLES = REG.ROLES, NOMBRE = { coordinador: "Coordinador", buscador: "Buscador", navegador: "Navegador", revisor: "Revisor" };
   var ESTADO = { libre: "libre", trabajando: "trabajando", durmiendo: "durmiendo", trabado: "trabado", terminado: "terminó", apagado: "apagado" };
-  var S = { ap: null, clave: "", el: null, v: null, h: {}, cola: [], actual: null, abierta: null, abiertaAviso: null, estado: null, ultimoPaso: 0, t: [], hora: true, respondido: {}, n: 0 };
+  var S = { ap: null, clave: "", el: null, v: null, h: {}, cola: [], actual: null, abierta: null, abiertaAviso: null, estado: null, ultimoPaso: 0, t: [], hora: true, respondido: {}, n: 0,
+    /* los dos estados de reposo (Decisión 062): rep = { estado: «adentro» | «afuera», lado }; termino, cuándo dejaron de
+       trabajar; cerca, el lado que pide una pantalla (AlmaIsla.cerca); toque, lo último que se tocó; semilla, su azar */
+    rep: { estado: "afuera", lado: "izquierda" }, termino: null, trabajaba: false, cerca: null, toque: null, semilla: Math.floor(Math.random() * 2147483646) };
 
   function ms(x) { try { var k = w.SANav && SANav.rocaMs ? SANav.rocaMs(1000) / 1000 : 0; return x * (k > 0.2 && k < 6 ? k : 1 / 0.6); } catch (e) { return x / 0.6; } }
   function despues(f, t) { var id = setTimeout(f, t); S.t.push(id); return id; }
@@ -115,6 +120,10 @@
     ".isla4 .i4-u { position: fixed; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; pointer-events: none;",
     "  transition: opacity calc(var(--i4-t) * .8) ease; }",
     ".isla4 .i4-u.dentro { opacity: 0; }",
+    /* adentro (recién terminaron, Decisión 062): la isla grande se ve también en el iPhone y Los 4 van encima de lo negro,
+       juntos, con su borde de partículas encendido (grandes); en claro, dentro de lo negro, sin su borde hondo */
+    ".isla4[data-ap=\"iphone\"].crece .i4-f { opacity: 1; pointer-events: auto; } .isla4 .i4-u.adentro { z-index: 2; } .isla4 .i4-u.adentro .c4-rim { opacity: 1; }",
+    "@media (prefers-color-scheme: light) { .isla4 .i4-u.adentro .c4-bo { opacity: 0; } }",
     ".isla4 .i4-k { position: absolute; left: 50%; top: 50%; width: 28px; height: 28px; margin: -14px 0 0 -14px; transform: scale(calc(.5 * var(--i4-tam, 1))); }",
     ".isla4 .i4-a { display: block; width: 100%; height: 100%; } .isla4 .i4-a svg { display: block; width: 100%; height: 100%; overflow: visible; transition: opacity .5s ease, transform .5s ease; }",
     ".isla4 .i4-u[data-e=\"apagado\"] svg { opacity: calc(.35 * var(--i4-halo, 1)); transform: scale(.55); }",
@@ -124,7 +133,7 @@
     /* el mini universo (AlmaCuatroColores.chispa): trabajando enciende su borde de partículas; adentro de la isla, sin
        animar; en claro sus partículas van en su tono hondo (--c4-ptc), también en la tarjeta. Decisión 062 */
     ".isla4 .i4-u[data-e=\"trabajando\"] .c4-rim { opacity: 1; } .isla4 .i4-u.dentro .c4-gi, .isla4 .i4-u.dentro .c4-ti { animation: none; }",
-    "@media (prefers-color-scheme: light) { .isla4 .i4-u .c4-pt, .isla4 .i4-tar .ch .c4-pt { fill: var(--c4-ptc); } .isla4 .i4-tar .ch .c4-bo { opacity: 1; } }",
+    "@media (prefers-color-scheme: light) { .isla4 .i4-u:not(.adentro) .c4-pt, .isla4 .i4-tar .ch .c4-pt { fill: var(--c4-ptc); } .isla4 .i4-tar .ch .c4-bo { opacity: 1; } }",
     "@media (prefers-color-scheme: light) { .isla4 .i4-u .c4-bo { opacity: 1; } .isla4 .i4-u[data-e=\"apagado\"] svg { opacity: calc(.5 * var(--i4-halo, 1)); }",
     "  .isla4 .i4-u[data-e=\"durmiendo\"] svg, .isla4 .i4-u[data-e=\"libre\"] svg { opacity: 1; } }",
     ".isla4 .i4-u[data-e=\"trabajando\"] .i4-a { animation: c4-pasitos calc(1.4s * var(--c4-r, 1.6667)) linear infinite; }",
@@ -170,12 +179,12 @@
     try { e.style.setProperty("--i4-tam", String(REG.LOS4.tamano)); e.style.setProperty("--i4-halo", String(REG.LOS4.halo)); } catch (x) {}   // Decisión 062 (16-dic-2026)
     d.body.appendChild(e); S.el = e;
     /* la Espera viva (AlmaIslaReglas.esperaViva): mueve la chispa (.i4-a, adentro de .i4-k, que la escala a la mitad de su
-       tamaño: unidad); de uno a otro, la oreja del iPhone o los lados del iPad (allá charlan solo los del mismo lado). */
+       tamaño: unidad); de uno a otro, la fila de su casa (siempre los 4 juntos: charlan los vecinos de la fila, también en
+       el iPad; adentro de la isla grande, cada oreja_paso). Decisión 062 */
     try {
       S.esp = REG.esperaViva(ROLES.map(function (r) { return e.querySelector('.i4-u[data-r="' + r + '"] .i4-a'); }), {
         ms: ms, unidad: 1 / (0.5 * REG.LOS4.tamano),
-        paso: function () { return S.ap && S.ap.tipo === "ipad" ? REG.LOS4.ipad_paso : REG.LOS4.oreja_paso; },
-        pares: function () { return S.ap && S.ap.tipo === "ipad" ? [[0, 1], [2, 3]] : null; }
+        paso: function () { return S.ap && S.ap.tipo === "ipad" && S.rep.estado !== "adentro" ? REG.LOS4.ipad_paso : REG.LOS4.oreja_paso; }
       });
     } catch (x) { S.esp = null; }
     var f = e.querySelector(".i4-f");
@@ -184,6 +193,8 @@
     e.querySelector(".i4-tar").addEventListener("click", function (ev) { ev.stopPropagation(); boton(ev.target.closest ? ev.target.closest("[data-b]") : null); });
     d.addEventListener("click", function (ev) { if (S.abierta && !e.querySelector(".i4-tar").contains(ev.target) && !f.contains(ev.target)) cerrarTarjeta(); }, true);
     w.addEventListener("pagehide", function () { hora(true); });
+    /* lo que el usuario toca: su lado cuenta un rato (cerca_ms) para elegir dónde esperan afuera (se decide en pintar) */
+    try { d.addEventListener("pointerdown", function (ev) { S.toque = { x: ev.clientX, y: ev.clientY, t: w.performance ? performance.now() : Date.now() }; }, { capture: true, passive: true }); } catch (x) {}
     return e;
   }
   function $q(s) { return S.el ? S.el.querySelector(s) : null; }
@@ -244,20 +255,35 @@
     }
     try { u._anim = u.animate(cuadros, { duration: v.dura, delay: retraso, easing: "linear", fill: "backwards" }); } catch (e) { u._v = null; }
   }
+  /* Adentro o afuera, y de qué lado (Decisión 062; Juan, 16-dic-2026: «estén en un lado o estén en el otro o estén abajo…
+     no me gusta que estén 2 de un lado y 2 del otro»). Se decide solo aquí, desde pintar (sin relojes): adentro mientras
+     dura REG.estado desde que terminaron; afuera, el lado de REG.ladoAfuera (lo que pide una pantalla o lo último que se
+     tocó manda; si no, cambia con calma cada lado_ms). Decisión 062 (docs/decisiones/062-los-4-viven-en-la-isla.md) */
+  function reposo() {
+    var L = REG.LOS4, ahora = w.performance ? performance.now() : Date.now();
+    var estado = S.termino == null ? "afuera" : REG.estado(ahora - S.termino, ms(L.adentro_ms));
+    if (estado === "afuera") S.termino = null;
+    var cerca = S.cerca || (S.toque && ahora - S.toque.t < ms(L.cerca_ms) ? REG.ladoCerca(w.innerWidth, S.toque) : null);
+    S.rep = { estado: estado, lado: REG.ladoAfuera(S.semilla, ahora, cerca, ms(L.lado_ms)) };
+    return S.rep;
+  }
   function sentar(adentro, escalonado) {
     var A = REG.asientos(S.ap); if (!A) return;
+    var grande = !adentro && S.rep.estado === "adentro";   // recién terminaron: adentro de la isla grande, juntos
     ROLES.forEach(function (r, i) {
       var u = $q('.i4-u[data-r="' + r + '"]'); if (!u) return;
       /* Decisión 062 (Los 4 viven en la isla): descansando (apagados o libres) se quedan en su casa, visibles y disponibles;
          solo entran a la isla con un aviso. La primera vez salen de la isla (su centro), nunca de una esquina.
          Decisión 062 (docs/decisiones/062-los-4-viven-en-la-isla.md) */
       var dentro = adentro;
-      var p = dentro ? A.centro : A[r];
+      var p = dentro ? A.centro : grande ? REG.casaAdentro(i, S.ap, S.rep.lado) : REG.casa(i, S.ap, S.ap.ancho, S.rep.lado);
       if (!u._ya) { u._ya = true; u._p = { x: A.centro.x, y: A.centro.y }; u._esc = 0.3; }
       volar(u, i, p, dentro ? 0.3 : 1, escalonado ? i * ms(REG.LOS4.escalon_ms) : 0);
       u.style.transitionDelay = escalonado ? (i * ms(REG.LOS4.escalon_ms)).toFixed(0) + "ms" : "0ms";
-      u.classList.toggle("dentro", dentro);
+      u.classList.toggle("dentro", dentro); u.classList.toggle("adentro", grande);
     });
+    S.el.classList.toggle("crece", grande);
+    if (!S.actual && S.ap.tipo === "iphone" && !S.ap.virtual) hora(!grande);   // la isla grande del iPhone llega a la hora de iOS
     esperar();
   }
   /* la Espera viva: solo los que descansan en su casa (apagados, libres, durmiendo o que terminaron; no adentro de la isla
@@ -274,7 +300,7 @@
     e.hidden = false; e.setAttribute("data-ap", S.ap.tipo);
     e.style.setProperty("--i4-t", (ms(450) / 1000).toFixed(3) + "s");
     if (sinTransicion) { e.classList.remove("avisa", "lleno"); S.actual = null; limpiarT(); cerrarTarjeta(true); }
-    ponerForma(REG.forma(S.actual, S.ap, S.actual ? S.medida : null));
+    ponerForma(S.actual ? REG.forma(S.actual, S.ap, S.medida) : REG.formaReposo(S.rep.estado, S.ap));
     sentar(!!S.actual, false);
   }
 
@@ -385,7 +411,7 @@
     despues(function () {
       S.actual = null; S.medida = null;
       e.classList.remove("avisa");
-      ponerForma(REG.forma(null, S.ap));
+      ponerForma(REG.formaReposo(S.rep.estado, S.ap));
       var f = $q(".i4-f"); f.tabIndex = S.ap && S.ap.tipo === "ipad" ? 0 : -1; f.setAttribute("aria-label", S.v ? "Los 4 Fantásticos" : "Avisos de Alma");
       despues(function () {
         hora(true); sentar(false, true); if (!hayAlgo()) e.hidden = true;
@@ -558,11 +584,17 @@
     if (!v || !v.ok) {
       /* sin Los 4: se van sus avisos; los de los demás (y el estado) siguen */
       S.v = null; S.cola = S.cola.filter(function (x) { return x.de !== "cuatro"; });
+      S.trabajaba = false; S.termino = null; reposo();
       if (S.actual && S.actual.de === "cuatro") { limpiarT(); S.actual = null; cerrarTarjeta(true); S.el.classList.remove("avisa", "lleno"); ponerForma(REG.forma(null, ap)); hora(true); despues(siguiente, ms(300)); }
       sentar(false, false); if (!hayAlgo()) { S.el.hidden = true; hora(true); }
       return true;
     }
     var antes = S.v; S.v = v;
+    /* acaban de terminar (nadie trabaja y antes alguien sí): 30 s adentro de la isla grande, luego afuera (Decisión 062) */
+    var trabajan = on() && (v.agentes || []).some(function (x) { return x && x.estado === "trabajando"; });
+    if (S.trabajaba && !trabajan) S.termino = w.performance ? performance.now() : Date.now();
+    if (trabajan) S.termino = null;
+    S.trabajaba = trabajan; reposo();
     S.el.hidden = false; S.el.setAttribute("data-ap", ap.tipo);
     S.el.style.setProperty("--i4-t", (ms(450) / 1000).toFixed(3) + "s");
     S.el.style.setProperty("--c4-r", (ms(1000) / 1000).toFixed(3));
@@ -578,7 +610,7 @@
     /* lo que esperaba a Juan y ya no espera: la isla se recoge sola */
     if (S.actual && S.actual.de === "cuatro" && S.actual.fijo && !REG.pide(agente(S.actual.rol))) { S.actual.fijo = false; if (!S.abierta) recoger(S.actual); }
     if (!on()) { S.cola = S.cola.filter(function (x) { return x.de !== "cuatro"; }); if (S.actual && S.actual.de === "cuatro" && !S.abierta) recoger(S.actual); }
-    if (!S.actual) { ponerForma(REG.forma(null, ap)); sentar(false, !antes); var f = $q(".i4-f"); f.tabIndex = ap.tipo === "ipad" ? 0 : -1; f.setAttribute("aria-label", "Los 4 Fantásticos"); }
+    if (!S.actual) { ponerForma(REG.formaReposo(S.rep.estado, ap)); sentar(false, !antes); var f = $q(".i4-f"); f.tabIndex = ap.tipo === "ipad" ? 0 : -1; f.setAttribute("aria-label", "Los 4 Fantásticos"); }
     encolar(REG.avisosDe(antes, v).map(function (a) { a.de = "cuatro"; a.quien = NOMBRE[a.rol]; return a; }));
     return true;
   }
@@ -613,6 +645,16 @@
     quitar: quitar,
     /* Dónde va la roca de Alma en la isla («escucha» o «acompana»): { x, y, d } en px, o null si aquí no hay isla. sa-nav la
        manda ahí al minimizarse (el viaje termina justo en su lugar) y de ahí sale al traerla grande. */
+    /* El lado de afuera que pide una pantalla (Decisión 062: cerca de lo que trabajan): «izquierda», «derecha», «debajo»,
+       un elemento o un punto { x, y } de la página (su tercio de la pantalla); null lo suelta y vuelven a elegir solos. Se
+       aplica al pintar (sin relojes). Devuelve el lado o null. */
+    cerca: function (x) {
+      var l = x == null || x === false ? null : REG.LADOS.indexOf(x) >= 0 ? x : null;
+      try { if (!l && x && x.getBoundingClientRect) { var b = x.getBoundingClientRect(); l = REG.ladoCerca(w.innerWidth, { x: b.left + b.width / 2, y: b.top + b.height / 2 }); } else if (!l && x) l = REG.ladoCerca(w.innerWidth, x); } catch (e) { l = null; }
+      S.cerca = l;
+      if (S.v && S.el) pintar(S.v);
+      return l;
+    },
     lugarAlma: function (t) { var ap = aparato(); if (!ap) return null; var a = { alma: t || "escucha" }; return REG.rocaEn(REG.forma(a, ap, {}), ap); },
     tocar: function () { tocar(); }
   };

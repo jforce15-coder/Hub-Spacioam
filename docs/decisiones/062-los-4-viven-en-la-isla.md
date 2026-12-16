@@ -1,6 +1,6 @@
 # 062 · Los 4 viven en la isla: salen de ella a trabajar, descansan en ella y ahí reciben lo que se archiva
 **Estado:** vigente
-**Fecha:** 15-dic-2026 (precisión del brillo, el tamaño y el vuelo Weebo: 16-dic-2026) · **Quién decidió:** Juan (las reglas, por mensaje); el cómo, Claude (técnica)
+**Fecha:** 15-dic-2026 (precisión del brillo, el tamaño y el vuelo Weebo, y adentro y afuera sin 2 y 2: 16-dic-2026) · **Quién decidió:** Juan (las reglas, por mensaje); el cómo, Claude (técnica)
 
 ## Contexto
 Juan, 15-dic-2026: «Siempre que tengamos alguna pantalla donde intervienen los 4 fantásticos, salen siempre del Island
@@ -15,8 +15,9 @@ fantásticos para que lo archiven.»
   en la app, la isla de verdad (la de la cámara del iPhone o la propia del iPad); en el navegador del iPad o la computadora,
   la isla virtual (Decisión 060), debajo de la barra de arriba; en el navegador del iPhone, **nunca dos islas**: salen y
   entran por arriba al centro, bajo la isla de verdad.
-- **Su casa** (`casa`): descansando se ven, chiquitos y disponibles (iPhone: en la oreja, entre la hora y la isla; iPad y
-  virtual: dos a cada lado). Ya no se esconden tenues adentro de la isla: solo entran con un aviso.
+- **Su casa** (`casa`): descansando se ven, chiquitos y disponibles, los 4 juntos de un solo lado de la isla (izquierda,
+  derecha o debajo; abajo, «No los separes»). Ya no se esconden tenues adentro de la isla: entran con un aviso o, recién
+  terminado su trabajo, a la isla grande (estado «adentro»).
 - **Salir y volver** (`salir`, `volver`): de su casa a su punto de trabajo y de vuelta, uno tras otro, en curva (nada va en
   línea recta), creciendo y encogiéndose; los mismos números en el Hub (`AlmaIslaReglas.LOS4`, ms del reloj de la roca) y
   en la app (`LosCuatroIslaReglas.Num`, en segundos ya estirados). En la app se pintan solo con `LosCuatroIsla.punto`.
@@ -80,6 +81,28 @@ lo revisan `.github/los4-isla.js` (Hub) y el paso «Probar Los 4 en la isla» de
   lenta. Una sola regla: `AlmaIslaReglas.espera` / `esperaPlan` y `LosCuatroIslaReglas.espera` (las mismas muestras);
   en la página solo la pone `AlmaIslaReglas.esperaViva` (animaciones del navegador encadenadas, sin relojes, en pausa con
   la pantalla escondida): la barra de arriba, la oreja de la isla y Pagar; en la app, la casa de Ordenar.
+- **No los separes: adentro y afuera, híbrido, nunca 2 y 2** (Juan, 16-dic-2026). Primero: «Solo serían los que te dije»
+  (dos estados de reposo). Después: «Lo que me gustaría es más bien hacer un híbrido en donde estén en un lado o estén en
+  el otro o estén abajo… dependiendo el uso que se le va a dar, tú decides si las pones a la derecha, a la izquierda… Lo
+  que sí no me gustó en definitiva es de que estén separados. O sea, no me gusta que estén 2 de un lado y 2 del otro. Eso lo
+  quiero eliminar». Por eso:
+  · **Adentro** (`AlmaIslaReglas.estado`, `islaAdentro`, `casaAdentro`; `LOS4.adentro_ms`, 30 s a la base): al terminar de
+    trabajar la isla crece (`adentro_crece` 54 pt a cada lado en el iPhone, `adentro_ipad` 24 en el iPad, con el resorte de
+    siempre de la isla) y los 4 descansan adentro, juntos a un lado de la cámara (en el iPad, al centro), con su borde de
+    partículas. Luego pasan a afuera. En el iPhone, mientras dura, la app esconde la hora de iOS.
+  · **Afuera** (`casa(i, ap, ancho, lado)`): la isla chica y los 4 en fila de un solo lado: «izquierda» (la oreja de
+    siempre), «derecha» (su espejo, entre la isla y la batería) o «debajo» (centrados bajo la isla, a `debajo_aire`).
+    `ladoAfuera(semilla, ms, cerca)`: si hay contexto (lo que el usuario tocó hace menos de `cerca_ms`, por su tercio de la
+    pantalla con `ladoCerca`, o lo que pide una pantalla con `AlmaIsla.cerca`) ese lado manda; si no, cada bloque de
+    `lado_ms` (60 s a la base) cambia a un lado distinto del anterior: `piso(b · φ + β) mod 3` sube 1 o 2 por bloque, así
+    nunca repite sin recordar nada (la misma cuenta y las mismas muestras en la app).
+  · Se decide solo en `pintar()` de la isla (función `reposo`, sin relojes: cada vez que el inicio pinta a Los 4) y el
+    cambio de lado o de estado viaja con el vuelo Weebo (`sentar` → `volar`).
+  · **Nunca 2 y 2**, en ningún aparato ni estado: se fueron los dos a cada lado del iPad y los pares de charla
+    `[[0, 1], [2, 3]]` de la Espera viva (charlan los vecinos de la fila). Lo revisan `.github/los4-isla.js` (7) y el paso
+    «Probar Los 4 en la isla» de la app (`LosCuatroIslaReglas.casa` con `Lado`, `ladoAfuera`, `estado`, `casaAdentro`, en
+    Ordenar).
+  · Girar en círculo es **solo** de la Actividad en vivo (app minimizada y trabajando, otra pieza); aquí no se gira.
 - No los hagas viajar en línea recta ni con otra cuenta: viajan con el **vuelo Weebo** (Juan, 16-dic-2026: «cuando se
   mueven por la pantalla, todos los 4 fantásticos se deben mover con el movimiento weebo»): `AlmaIslaReglas.weebo` y
   `LosCuatroIslaReglas.weebo`, la misma cuenta y las mismas muestras en `.github/los4-isla.js` y la prueba de la app.

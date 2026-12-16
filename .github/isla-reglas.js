@@ -78,7 +78,7 @@ const ISLA = fs.readFileSync(path.join(R, 'js/alma-isla.js'), 'utf8');
 const asign = [...ISLA.matchAll(/\.style\.height = ([^;]+);/g)].map((m) => m[1]);
 ok(asign.length > 0 && asign.every((x) => /\bfo\.h\b|\bI\.h\b|\brc\.d\b/.test(x)), '3 · js/alma-isla.js: cada alto que pone sale de forma() (fo.h), del alto de la isla (I.h) o del diámetro de la roca de Alma (rocaEn, rc.d): ' + asign.join(' · '));
 ok(!/\.i4-f \{[^}]*\bheight:/.test(ISLA) && !/\.i4-f[^{]*\{[^}]*min-height/.test(ISLA), '3 · el CSS no le da alto a la forma (.i4-f): lo pone forma()');
-ok([...ISLA.matchAll(/(?<!function )ponerForma\(([^;]+)\);/g)].every((m) => /^(REG\.forma\(|llenarLinea\()/.test(m[1])), '3 · ponerForma solo recibe lo que devuelve REG.forma');
+ok([...ISLA.matchAll(/(?<!function )ponerForma\(([^;]+)\);/g)].every((m) => /^(REG\.forma\(|REG\.formaReposo\(|llenarLinea\()/.test(m[1]) || /^S\.actual \? REG\.forma\([^:]+ : REG\.formaReposo\(/.test(m[1])), '3 · ponerForma solo recibe lo que devuelve REG.forma (o REG.formaReposo: la isla grande de Los 4 al terminar, Decisión 062)');
 ok(/hora\(false\)/.test(ISLA) && /accion: "isla", hora: visible/.test(ISLA) && /REG\.escondeHora\(a, S\.ap\)\) hora\(false\)/.test(ISLA), '3 · en el iPhone la app esconde la hora de iOS mientras la isla crece (Puente «isla»), nunca en el iPad');
 ok(/SANav\.rocaMs/.test(ISLA) && /prefers-reduced-motion: reduce/.test(ISLA), '3 · los tiempos pasan por el ritmo de Alma y con «reducir movimiento» no hay transiciones');
 ok(!/requestAnimationFrame|setInterval/.test(ISLA), '3 · sin bucles propios: el movimiento es CSS');

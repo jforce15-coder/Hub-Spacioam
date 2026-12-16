@@ -1829,6 +1829,10 @@
   :root:not([data-tbo-estilo=a]):not(.c4-trabaja) #tb-hora .c4-u::before { opacity: 1; }
   :root:not([data-tbo-estilo=a]):not(.c4-trabaja).c4-duerme #tb-hora .c4-u::before { opacity: .85; }
   :root:not([data-tbo-estilo=a]) #tb-hora .c4-m .c4-bo { opacity: 1; }
+  :root:not([data-tbo-estilo=a]) #tb-hora .c4-m .c4-pt { fill: var(--c4-ptc); }
+  /* el mini universo (AlmaCuatroColores.chispa): trabajando enciende su borde de partículas; escondido, sin animar */
+  html.c4-trabaja #tb-hora .c4-u[data-e="trabajando"] .c4-m .c4-rim { opacity: 1; }
+  html:not(.c4-trabaja) #tb-hora .c4-m :is(.c4-gi, .c4-ti) { animation: none; }
   html.c4-trabaja #tb-hora .c4-u::before { opacity: 0; transform: scale(2.6); }
   /* trabajando: el puntito crece a su chispa */
   #tb-hora .c4-m { position: absolute; left: 50%; top: 50%; width: calc(26px * var(--ini-k)); height: calc(26px * var(--ini-k)); margin: calc(-13px * var(--ini-k)) 0 0 calc(-13px * var(--ini-k));
@@ -2433,9 +2437,9 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-gestos.js?v=2026-12-12-gestos"></script>
 <script src="../js/sa-pregunta.js?v=2026-12-08-pregunta"></script>
 <script src="../js/alma-piensa.js?v=2026-12-08-piensa-v3-nube-v3-narrar-roca-libre"></script>
-<script src="../js/alma-cuatro-colores.js?v=2026-12-16-claro"></script>
+<script src="../js/alma-cuatro-colores.js?v=2026-12-17-universo"></script>
 <script src="../js/alma-isla-reglas.js?v=2026-12-16-espera-viva"></script>
-<script src="../js/alma-isla.js?v=2026-12-16-claro"></script>
+<script src="../js/alma-isla.js?v=2026-12-17-universo"></script>
 <!-- La esfera de encargo y la mesa de trabajo (specs/2026-12-13-esfera-pestana): nace de Alma con el gesto de sa-nav (alDeslizar) -->
 <script src="../js/sa-pedal.js?v=2026-12-13-pedal-medio"></script>
 <script src="../js/sa-esfera.js?v=2026-12-13-pide-si"></script>

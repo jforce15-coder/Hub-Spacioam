@@ -641,7 +641,9 @@ function cuatroLTarjetas_(adm) {
   var t = cuatroLTrabajo_(), ahora = Date.now();
   lista.forEach(function (p) {
     var c = cuatroLTarjeta_(p, inf.filter(function (i) { return i.pedido === p.id; }), t.nec[p.id] || {}, ahora);
-    try { pendCrear_(adm, c.clasif, { origen: 'segundo_plano', detalle: c.texto, push: true }); } catch (e) { console.error('cuatroLTarjetas_: ' + e); }
+    /* El aviso de la app lleva tipo, título y las tres líneas: la app lo abre en pantalla sin que Juan lo busque (guardia 16-dic-2026). */
+    var lin = c.texto.split('\n'), av = { tipo: c.clasif.tipo === 'atencion' ? 'cuatro_necesita' : 'cuatro_listo', titulo: c.clasif.titulo, datos: [lin[1], lin[2], lin[lin.length - 1]] };
+    try { pendCrear_(adm, c.clasif, { origen: 'segundo_plano', detalle: c.texto, push: true, aviso: av }); } catch (e) { console.error('cuatroLTarjetas_: ' + e); }
   });
   return lista.length;
 }

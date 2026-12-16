@@ -8,6 +8,11 @@
       sin isla, por encima del borde de arriba. asientos sale de casa (una sola función).
    3. Salir y volver: de la casa al trabajo y de vuelta, uno tras otro, en curva, sin pasos atrás; los mismos números que la
       app (alma-app: LosCuatroIslaReglas.Num, en segundos a la base de 0,6).
+   3b. El vuelo Weebo y su punto (Juan, 16-dic-2026: «el glow de cada uno fuera un poco más intenso. Los círculos de cada
+      uno fueran un poco más pequeños. Me gusta que vayan cambiando su forma dependiendo del movimiento… cuando se mueven
+      por la pantalla, todos los 4 fantásticos se deben mover con el movimiento weebo»): weebo se pasa un poquito y vuelve,
+      se estira al ir y se aplasta al frenar, llega justo; con reducir movimiento, directo; las mismas muestras que la app
+      (LosCuatroIslaReglas.weebo) y el mismo tamaño y halo (LOS4.tamano, LOS4.halo) en la barra y en la isla.
    4. Archivar en la isla (archivar): el plan de cada lugar, como mucho 3 destellos y nunca más de 3 por segundo, el resto
       contado, el puente solo en la app, un fundido con reducir movimiento.
    5. El código: la isla deja a Los 4 en su casa al descansar (solo entran con un aviso) y recibe lo que llega; el inicio
@@ -19,6 +24,7 @@ const fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 const REG = require(path.join(R, 'js/alma-isla-reglas.js'));
+const isla = fs.readFileSync(path.join(R, 'js/alma-isla.js'), 'utf8'), ini = fs.readFileSync(path.join(R, 'alma/inicio.html'), 'utf8');
 const cerca = (a, b, e) => Math.abs(a - b) < (e || 0.01), cercaP = (a, b, e) => cerca(a.x, b.x, e) && cerca(a.y, b.y, e);
 
 /* 1 · dónde viven */
@@ -52,6 +58,27 @@ ok(sube, '3 · salir: sin pasos atrás (sin saltos)');
 const v1 = REG.volver(2, app.ap, 393, t, L.vuelve_ms + 2 * L.escalon_ms);
 ok(cercaP(REG.volver(2, app.ap, 393, t, 0), t) && cercaP(v1, REG.casa(2, app.ap)) && cerca(v1.escala, L.reposo), '3 · volver: a su casa en la isla, chiquito pero visible');
 
+/* 3b · el vuelo Weebo y su punto */
+ok(L.tamano === 0.8 && L.halo === 1.6 && L.resorte_z === 0.66 && L.resorte_w === 7.5 && L.pasa === 16 && L.mece === 9 && L.mece_vueltas === 1.5 && L.desfase === 0.9 && L.salto === 10 && L.vuelta === 7 && L.corto === 160 && L.estira === 0.0005 && L.aplasta === 0.00015 && L.estira_min === 0.78 && L.estira_max === 1.4,
+  '3b · los mismos números que la app (LosCuatroIslaReglas.Num: tamano 0,8 · halo 1,6 · resorte 0,66/7,5 · se pasa hasta 16 · mece 9 · salto 10 · vuelta 7 · estira 0,78…1,4)');
+const W0 = { x: 94, y: 29.67 }, W1 = { x: 300, y: 700 }, wb = (i, f, suave) => REG.weebo(i, W0, W1, f * L.sale_ms + i * L.escalon_ms, L.sale_ms, suave);
+/* las mismas muestras en alma-app (Pruebas/LosCuatroIsla/main.swift): si una cambia, cambian las dos */
+const MUESTRAS = [[0, 0.45, 310.736, 709.075, 0.78], [2, 0.45, 296.509, 703.618, 0.78], [1, 0.7, 295.915, 714.101, 0.9803], [3, 0.2, 245.108, 248.140, 1.4], [1, 0.3, 261.928, 500.997, 1.1383]];
+ok(MUESTRAS.every(([i, f, x, y, e]) => { const c = wb(i, f); return cerca(c.x, x, 0.01) && cerca(c.y, y, 0.01) && cerca(c.estira, e, 0.001); }), '3b · el vuelo: las mismas muestras que la app (una sola cuenta en los dos lados)');
+let maxQ = 0, minE = 9, maxE = 0; for (let i = 0; i < 4; i++) for (let k = 0; k <= 200; k++) { const c = wb(i, k / 200); maxQ = Math.max(maxQ, c.llega); minE = Math.min(minE, c.estira); maxE = Math.max(maxE, c.estira); }
+let pasa = 0; for (let k = 0; k <= 200; k++) { const c = wb(1, k / 200); pasa = Math.max(pasa, c.y - W1.y); }
+ok(maxQ > 1.02 && maxQ < 1.1 && pasa > 4 && pasa <= L.pasa + L.mece, '3b · se pasa un poquito al llegar (' + pasa.toFixed(1) + ' pt) y vuelve con resorte');
+ok(maxE > 1.2 && minE < 0.9 && minE >= L.estira_min && maxE <= L.estira_max, '3b · flexible: se estira hacia donde va y se aplasta al frenar, sin pasarse (' + minE.toFixed(2) + '…' + maxE.toFixed(2) + ')');
+ok(cercaP(wb(2, 1), W1) && wb(2, 1).estira === 1 && cercaP(wb(0, 0), W0) && wb(0, 0).estira === 1, '3b · sale de donde está y llega justo, redondo (sin estirarse quieto)');
+const sv = wb(2, 0.45, true), lado = (sv.x - W0.x) * (W1.y - W0.y) - (sv.y - W0.y) * (W1.x - W0.x);
+ok(Math.abs(lado) < 1e-6 && sv.estira === 1, '3b · con reducir movimiento: directo y suave, sin vueltitas ni estirarse');
+const corto = REG.weebo(2, { x: 0, y: 0 }, { x: 20, y: 0 }, 0.4 * L.sale_ms + 2 * L.escalon_ms, L.sale_ms);
+ok(Math.abs(corto.y) < 6, '3b · un brinco corto no hace piruetas grandes (todo lo de lado escala con la distancia)');
+ok(/REG\.weebo\(/.test(isla) && /REG\.estiraCss\(/.test(isla) && /prefers-reduced-motion: reduce\)"\)\.matches/.test(isla) && /REG\.LOS4\.tamano/.test(isla) && /REG\.LOS4\.halo/.test(isla),
+  '3b · la isla: Los 4 viajan con weebo (y su deformación), directo con reducir movimiento, con el tamaño y el halo de LOS4');
+ok(/L4\.tamano/.test(ini) && /L4\.halo/.test(ini) && /var\(--c4-tam, 1\)/.test(ini) && /var\(--c4-halo, 1\)/.test(ini) && /AlmaCuatroColores\.halo\(r\)/.test(ini),
+  '3b · la barra del inicio: el puntito con el tamaño y el halo de LOS4 (y el blanco con su halo frío)');
+
 /* 4 · archivar en la isla */
 const T = (n) => Array.from({ length: n }, (_, i) => ({ id: 'p' + i, nombre: ['Revisar la lista del súper de la semana', 'Correo para el banco', 'Informe', 'Mesa', 'Otra', 'Y otra', 'Más'][i] }));
 ok(REG.archivar({ ancho: 393, tareas: [] }) === null && REG.archivar(null) === null, '4 · sin tareas, nada');
@@ -67,7 +94,6 @@ ok(REG.archivar({ ancho: 390, tareas: [{ nombre: 'x', tinte: 'url(javascript:1)'
 ok(REG.archivar({ ancho: 390, reducir: true, tareas: T(2) }).fundido === true, '4 · con reducir movimiento: un fundido');
 
 /* 5 · el código */
-const isla = fs.readFileSync(path.join(R, 'js/alma-isla.js'), 'utf8'), ini = fs.readFileSync(path.join(R, 'alma/inicio.html'), 'utf8');
 const reg = fs.readFileSync(path.join(R, 'js/alma-isla-reglas.js'), 'utf8');
 ok(/R\.asientos = function[\s\S]{0,200}R\.casa\(i, ap\)/.test(reg), '5 · asientos sale de casa');
 ok(/var dentro = adentro;/.test(isla) && /REG\.LOS4\.escalon_ms/.test(isla), '5 · la isla: descansando se quedan en su casa (solo entran con un aviso), uno tras otro con LOS4');

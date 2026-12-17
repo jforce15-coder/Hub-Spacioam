@@ -154,6 +154,11 @@ function avisoTexto_(tipo, d) {
     case 'kindle_nuevo': out = { titulo: 'Kindle nuevo',
       texto: 'Tu Kindle ' + q(d.nombre || 'Kindle') + ' acaba de leer tus pantallas por primera vez; si no fuiste tú, revócalo.',
       datos: [lin('Kindle', d.nombre), lin('Equipo', [d.equipo, d.hora].filter(Boolean).join(' · ')), 'Dónde: Ajustes → Avanzado → Kindle'] }; break;
+    /* La cola de sesión (colasesion.js, Decisión 098 (docs/decisiones/098-cola-de-sesion-cada-3-horas.md)): lo que retomó sola; nombra el pedido, no un conteo suelto. */
+    case 'cola_sesion': { var ns = (d.nombres || []).map(function (x) { return avisoCorto_(x, 36); }).filter(Boolean);
+      out = { titulo: 'Pedidos retomados',
+        texto: 'Retomé ' + q(ns[0] || 'un pedido') + (ns.length > 1 ? ' y ' + (ns.length - 1) + (ns.length === 2 ? ' pedido más' : ' pedidos más') : '') + ' que esperaban; te aviso cuando cada uno quede.',
+        datos: [lin('Pedidos', ns.join(' · ')), 'Qué falta: nada de tu parte', 'Dónde: en tu chat con Alma'] }; break; }
     default: out = { titulo: '', texto: avisoCorto_(d.texto, 400), datos: [] };
   }
   out.texto = avisoSinDatos_(out.texto);

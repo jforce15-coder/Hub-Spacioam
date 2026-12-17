@@ -138,3 +138,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 095 | [El contexto que aprende, y la tarjeta de decisión con un solo scroll](095-el-contexto-que-aprende.md) | vigente |
 | 096 | [Rust solo donde conviene, nunca una migración de todo](096-rust-solo-donde-conviene.md) | vigente |
 | 097 | [Un sitio no seguro pide el sí de Juan, con sus riesgos](097-sitio-no-seguro-pide-permiso.md) | vigente |
+| 098 | [Cola de sesión: cada 3 horas, los 3 proyectos más viejos que esperan a una sesión](098-cola-de-sesion-cada-3-horas.md) | vigente |

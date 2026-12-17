@@ -11,6 +11,10 @@
     "tareas": "2026-12-17"
   },
   "veredicto": null,
-  "prs": ["jforce15-coder/alma-app#397"],
+  "prs": [
+    "jforce15-coder/alma-app#397",
+    "jforce15-coder/Hub-Spacioam#1804",
+    "jforce15-coder/alma-app#398"
+  ],
   "registro": "pjmxrq5leq159"
 }

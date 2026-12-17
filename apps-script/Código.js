@@ -3814,6 +3814,7 @@ function hubApi_(body) {
       case 'inicio': return json_(inicioApi_(ses, body));                                 // el inicio del Hub y de la app de Alma en UNA llamada: pendientes + notificaciones + áreas, con caché y huella (inicio.js)
       case 'tablero': return json_(tableroAlmaApi_(ses, body));                           // el Tablero oficial de la app de Alma: lo que no trae «inicio» (el clima; tableroalma.js)
       case 'tablero_lectura': return json_(tableroAlmaLecturaApi_(ses, body));           // la pantalla Lectura del Tablero: la Lectura de la semana del Kindle ({ v, t?, p? }; tableroalma.js)
+      case 'entretenimiento_buscar': return json_(entBuscarApi_(ses, body));             // el buscador de Entretenimiento: en qué servicio está una película ({ q }; entretenimiento.js)
       case 'areas': return json_(areas_(ses));                                            // app de Alma: las 6 áreas de vida (areas.js)
       case 'areaMover': return json_(areaMover_(ses, body.clave, body.area));
       case 'fotosContacto': return json_(fotosContactoApi_(ses, body));                      // la foto del contacto sin reserva: ver · faltan · subir · quitar (fotoscontacto.js, #567 T4)

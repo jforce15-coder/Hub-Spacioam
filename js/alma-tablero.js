@@ -121,8 +121,8 @@
        Decisión 067 (docs/decisiones/067-clubs-grupo-privado.md) */
     clubs: { nombre: "Clubs", abre: { hace: "clubs" }, solo: "clubs" },
     /* Entretenimiento (Juan, 17-dic-2026: «nunca implementamos la pantalla de entretenimiento… sobre todo va a estar disponible
-       en móvil, pero es especialmente importante en la versión de iPad»): el bento con Xbox, Netflix, Disney+, IPTV, RightNow
-       Media y Moments (ENT, más abajo). En el iPad y la computadora va junto a Música y la Cámara; en el teléfono, después de
+       en móvil, pero es especialmente importante en la versión de iPad»): el bento con el buscador, Xbox, Netflix, Disney+ y
+       Moments (ENT, más abajo; IPTV y RightNow Media salen en el buscador). En el iPad y la computadora va junto a Música y la Cámara; en el teléfono, después de
        Clubs. Sale en todas partes: en la app cada cuadro lo abre la app; en un navegador, su página. */
     entretenimiento: { nombre: "Entretenimiento", abre: { pantalla: "entretenimiento" } }
   };
@@ -188,30 +188,77 @@
     return true;
   }
 
-  /* ── Entretenimiento (Juan, 17-dic-2026). Los seis cuadros del bento: [clave, nombre, línea, ícono, web]. En la app de Alma
+  /* ── Entretenimiento (Juan, 17-dic-2026). Los cuadros del bento: [clave, nombre, línea, ícono, web]. En la app de Alma
      (html[data-entretenimiento]) el cuadro se lo pide a la app (nativa: alma-app EntretenimientoReglas): Xbox abre su pantalla con
      Better xCloud ya puesto y la nueva URL corregida (XboxReglas); Netflix y Disney+ su app (la web no reproduce en el iPhone ni
-     en el iPad); Moments, Clubs. En un navegador abre su página. IPTV espera a saber qué app usa Juan (sin web). Solo el nombre
-     de cada servicio: nada de sus logos. Nunca se piden ni se guardan contraseñas. ── */
+     en el iPad); Moments, Clubs. En un navegador abre su página. Solo el nombre de cada servicio: nada de sus logos. Nunca se
+     piden ni se guardan contraseñas.
+     El buscador (Juan, 17-dic-2026: «Netflix, Disney y después simplemente un buscador… si yo pongo una película, me debería
+     de buscar en Disney Plus, en Netflix, en IPTV, en Right Now Media… y abrir directamente la opción para ver esa película»):
+     la acción «entretenimiento_buscar» (apps-script/entretenimiento.js) dice en qué servicio está cada título (TMDB con datos de
+     JustWatch: se dice abajo) y cada botón abre ese enlace (entIr). RightNow Media e IPTV no están en esos datos: van siempre
+     al final (IPTV espera a saber qué app usa Juan). ── */
   var ENT = [
     ["xbox", "Xbox", "Juegos en la nube · con Better xCloud", '<path d="M6.5 9.5h11a3.5 3.5 0 0 1 3.4 4.3l-.8 3.3a2 2 0 0 1-3.5.8L15 16H9l-1.6 1.9a2 2 0 0 1-3.5-.8l-.8-3.3a3.5 3.5 0 0 1 3.4-4.3z"/><path d="M8 12v2M7 13h2M16 12.5h.01M17.5 14h.01"/>', "https://www.xbox.com/es-ES/play"],
     ["netflix", "Netflix", "Abre su app", '<rect x="3" y="5" width="18" height="13" rx="2.5"/><path d="M10 9v5l4-2.5z"/>', "https://www.netflix.com/browse"],
     ["disneyplus", "Disney+", "Abre su app", '<rect x="3" y="5" width="18" height="13" rx="2.5"/><path d="M10 9v5l4-2.5z"/>', "https://www.disneyplus.com/home"],
-    ["iptv", "IPTV", "Falta elegir la app", '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 3l4 3 4-3"/>', ""],
-    ["rightnow", "RightNow Media", "Abre su app o la web", '<path d="M4 6.5c3-1.3 5.5-1.3 8 0v12c-2.5-1.3-5-1.3-8 0zM20 6.5c-3-1.3-5.5-1.3-8 0v12c2.5-1.3 5-1.3 8 0z"/>', "https://app.rightnowmedia.org/"],
     ["moments", "Moments", "De tu gente cercana y tus grupos", '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.4"/>', ""]
   ];
+  var ENT_BUSCA = { netflix: ["Netflix", "https://www.netflix.com/search?q="], disneyplus: ["Disney+", "https://www.disneyplus.com/search?q="] };
   function entCuadro(x) {
     var k = x[0], txt = "<div><b>" + esc(x[1]) + "</b><small>" + esc(x[2]) + "</small></div>";
-    return '<button type="button" class="tbo-ent-t' + (k === "iptv" ? " tbo-falta" : "") + '" data-ent="' + k + '" aria-label="' + esc(x[1]) + '">' + svg(x[3]) +
+    return '<button type="button" class="tbo-ent-t" data-ent="' + k + '" aria-label="' + esc(x[1]) + '">' + svg(x[3]) +
       (k === "xbox" ? "<em>Listo para jugar</em>" : "") + txt + (k === "moments" ? '<span class="tbo-ent-mo" aria-hidden="true"><i></i><i></i><i></i></span>' : "") + "</button>";
+  }
+  function entBuscador() {
+    return '<form class="tbo-ent-bus" role="search" autocomplete="off">' + svg('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/>') +
+      '<input type="search" name="q" maxlength="80" enterkeyhint="search" placeholder="Busca una película o serie" aria-label="Buscar una película o serie">' +
+      '<button type="submit">Buscar</button><div class="tbo-ent-res" aria-live="polite"></div></form>';
   }
   function entAbrir(k) {
     var x = ENT.filter(function (y) { return y[0] === k; })[0]; if (!x) return;
     if (enApp() && d.documentElement.hasAttribute("data-entretenimiento")) { nativa({ accion: "entretenimiento", servicio: k }); return; }
     if (x[4]) { w.open(x[4], "_blank", "noopener"); return; }
     var c = $('.tbo-ent-t[data-ent="' + k + '"] small');
-    if (c) c.textContent = k === "moments" ? "Se abren en la app de Alma" : "Dime qué app usas y la conecto";
+    if (c) c.textContent = "Se abren en la app de Alma";
+  }
+  /* un resultado del buscador: el enlace de ese servicio; la app lo abre en su app (solo si es de ese servicio) */
+  function entIr(k, url) {
+    if (k === "iptv") return;
+    if (enApp() && d.documentElement.hasAttribute("data-entretenimiento")) { nativa({ accion: "entretenimiento", servicio: k, url: url }); return; }
+    if (/^https:\/\//.test(url)) w.open(url, "_blank", "noopener");
+  }
+  function entBoton(x) {
+    return '<button type="button" class="tbo-ent-ir' + (x.url ? "" : " tbo-falta") + '" data-sv="' + esc(x.clave) + '" data-url="' + esc(x.url || "") + '"' + (x.url ? "" : " disabled") + ">" +
+      esc(x.nombre) + (x.linea ? "<small>" + esc(x.linea) + "</small>" : "") + "</button>";
+  }
+  function entDirecto(q) {
+    return Object.keys(ENT_BUSCA).map(function (k) { return { clave: k, nombre: ENT_BUSCA[k][0], url: ENT_BUSCA[k][1] + encodeURIComponent(q) }; });
+  }
+  var ENT_OTROS = [{ clave: "rightnow", nombre: "RightNow Media", url: "https://app.rightnowmedia.org/", linea: "Búscala en su biblioteca" },
+    { clave: "iptv", nombre: "IPTV", url: "", linea: "Falta saber qué app usas" }];
+  function entPintar(res, q, r) {
+    var h = "", ts = r && r.ok && Array.isArray(r.titulos) ? r.titulos : null;
+    if (ts && ts.length) {
+      h += ts.slice(0, 5).map(function (t) {
+        return '<div class="tbo-ent-r"><p><b>' + esc(t.titulo) + "</b><small>" + esc([t.anio, t.tipo].filter(Boolean).join(" · ")) + "</small></p>" +
+          (t.en && t.en.length ? '<div class="tbo-ent-en">' + t.en.map(entBoton).join("") + "</div>" : '<small class="tbo-ent-no">No está en Netflix ni en Disney+</small>') + "</div>";
+      }).join("");
+    } else {
+      h += '<p class="tbo-ent-aviso">' + (r && r.ok === false && r.error ? esc(r.error) : ts ? "No encontré «" + esc(q) + "». Búscala directo:" : "Búscala directo en cada servicio:") + "</p>" +
+        '<div class="tbo-ent-en">' + entDirecto(q).map(entBoton).join("") + "</div>";
+    }
+    h += '<div class="tbo-ent-otros"><span>También</span>' + ((r && r.otros) || ENT_OTROS).map(entBoton).join("") + "</div>";
+    if (ts) h += '<p class="tbo-ent-fte">Dónde está en ' + esc(r.pais || "ES") + ": datos de JustWatch</p>";
+    res.innerHTML = h;
+    $$(".tbo-ent-ir", res).forEach(function (b) { b.addEventListener("click", function (e) { e.preventDefault(); e.stopPropagation(); entIr(b.getAttribute("data-sv"), b.getAttribute("data-url")); }); });
+  }
+  function entBuscar(f) {
+    var q = String(f.q.value || "").replace(/\s+/g, " ").trim(), res = $(".tbo-ent-res", f); if (!res || q.length < 2) return;
+    try { f.q.blur(); } catch (e) {}
+    res.innerHTML = '<p class="tbo-ent-aviso">Buscando «' + esc(q) + "»…</p>"; f.classList.add("tbo-con");
+    hub("entretenimiento_buscar", { q: q }).then(function (r) { if (String(f.q.value || "").replace(/\s+/g, " ").trim() === q) entPintar(res, q, r); },
+      function () { entPintar(res, q, null); });
   }
 
   /* ── Música (Juan, 12-dic-2026): Sonando de verdad y las cuatro entradas para hacer música. Lo que ya es página abre la
@@ -556,7 +603,7 @@
     ".tbo-mus{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;color:#F3EEE7;container-type:inline-size;user-select:text;-webkit-user-select:text}.tbo-mus::-webkit-scrollbar{display:none}",
     /* ── Entretenimiento (Juan, 17-dic-2026; banco «Bento de entretenimiento», A · Xbox grande mientras Juan elige): negro mate
        como Música; Xbox en el cuadro grande, Moments abajo a lo ancho. Solo el nombre de cada servicio, sin sus logos. ── */
-    ".tbo-ent-b{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(150px,1fr)) minmax(76px,auto);gap:clamp(8px,1.4cqi,14px);min-height:min(62vh,640px)}",
+    ".tbo-ent-b{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto repeat(2,minmax(150px,1fr)) minmax(76px,auto);gap:clamp(8px,1.4cqi,14px);min-height:min(66vh,680px)}",
     ".tbo-ent-t{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;min-width:0;padding:14px 16px;border:1px solid rgba(243,238,231,.12);border-radius:22px;background:rgba(243,238,231,.06);color:inherit;text-align:left;font:inherit;cursor:pointer;transition:background .2s ease,scale .18s ease}",
     ".tbo-ent-t:active{scale:.98}.tbo-ent-t:hover{background:rgba(243,238,231,.1)}",
     ".tbo-ent-t svg{position:absolute;top:14px;left:16px;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.85}",
@@ -564,10 +611,21 @@
     ".tbo-ent-t[data-ent=xbox]{grid-column:span 2;grid-row:span 2;background:radial-gradient(120% 90% at 20% 0%,rgba(140,190,120,.26),rgba(243,238,231,.05) 60%)}",
     ".tbo-ent-t[data-ent=xbox] b{font:300 clamp(34px,6cqi,72px)/.9 Valky,Georgia,serif}",
     ".tbo-ent-t em{position:absolute;top:14px;right:14px;font:600 10px/1 Montserrat,sans-serif;letter-spacing:.14em;text-transform:uppercase;font-style:normal;padding:5px 9px;border-radius:999px;background:rgba(243,238,231,.14);white-space:nowrap}",
-    ".tbo-ent-t.tbo-falta{border-style:dashed}",
+    ".tbo-ent-t[data-ent=netflix],.tbo-ent-t[data-ent=disneyplus]{grid-column:span 2}",
+    ".tbo-ent-bus{grid-column:1/-1;display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;padding:10px 10px 10px 16px;border:1px solid rgba(243,238,231,.16);border-radius:22px;background:rgba(243,238,231,.06);color:inherit}",
+    ".tbo-ent-bus>svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;opacity:.8}",
+    ".tbo-ent-bus input{min-width:0;border:0;outline:0;background:none;color:inherit;font:500 clamp(16px,1.9cqi,19px)/1.3 Montserrat,sans-serif;padding:8px 0;-webkit-appearance:none;appearance:none}.tbo-ent-bus input::placeholder{color:inherit;opacity:.55}",
+    ".tbo-ent-bus input::-webkit-search-cancel-button{display:none}",
+    ".tbo-ent-bus>button{border:0;border-radius:999px;padding:10px 18px;background:#F3EEE7;color:#141210;font:600 13px/1 Montserrat,sans-serif;cursor:pointer}",
+    ".tbo-ent-res{grid-column:1/-1;display:none;flex-direction:column;gap:10px;padding:4px 6px 6px 0}.tbo-ent-bus.tbo-con .tbo-ent-res{display:flex}",
+    ".tbo-ent-r{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 14px;padding:10px 0;border-top:1px solid rgba(243,238,231,.12)}",
+    ".tbo-ent-r p{margin:0;min-width:0}.tbo-ent-r p b{display:block;font:600 15px/1.25 Montserrat,sans-serif}.tbo-ent-r small,.tbo-ent-no,.tbo-ent-fte,.tbo-ent-aviso{font-size:12px;opacity:.65;margin:0}",
+    ".tbo-ent-en,.tbo-ent-otros{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.tbo-ent-otros span{font:600 10px/1 Montserrat,sans-serif;letter-spacing:.16em;text-transform:uppercase;opacity:.6;margin-right:4px}",
+    ".tbo-ent-ir{display:inline-flex;flex-direction:column;align-items:flex-start;gap:2px;border:1px solid rgba(243,238,231,.22);border-radius:14px;padding:8px 14px;background:rgba(243,238,231,.08);color:inherit;font:600 13px/1.1 Montserrat,sans-serif;cursor:pointer}",
+    ".tbo-ent-ir small{font:500 11px/1.2 Montserrat,sans-serif;opacity:.65}.tbo-ent-ir.tbo-falta{border-style:dashed;cursor:default;opacity:.75}",
     ".tbo-ent-t[data-ent=moments]{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;padding-left:56px}.tbo-ent-t[data-ent=moments] svg{top:50%;margin-top:-12px}",
     ".tbo-ent-mo{display:flex;gap:8px}.tbo-ent-mo i{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#6B5A86,#C0796A)}.tbo-ent-mo i:nth-child(2){background:linear-gradient(135deg,#4F7A86,#A8B46A)}.tbo-ent-mo i:nth-child(3){background:linear-gradient(135deg,#865A6B,#6A8CC0)}",
-    "@container (max-width:620px){.tbo-ent-b{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(190px,auto) repeat(2,minmax(118px,auto)) auto;min-height:0}.tbo-ent-t[data-ent=xbox]{grid-row:span 1}.tbo-ent-t[data-ent=moments]{padding-left:52px}.tbo-ent-mo i{width:28px;height:28px}.tbo-ent .tbo-mus-cab span{display:none}}",
+    "@container (max-width:620px){.tbo-ent-b{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:auto minmax(170px,auto) minmax(118px,auto) auto;min-height:0}.tbo-ent-t[data-ent=xbox]{grid-row:span 1}.tbo-ent-t[data-ent=netflix],.tbo-ent-t[data-ent=disneyplus]{grid-column:span 1}.tbo-ent-t[data-ent=moments]{padding-left:52px}.tbo-ent-mo i{width:28px;height:28px}.tbo-ent .tbo-mus-cab span{display:none}.tbo-ent-bus>button{padding:10px 14px}}",
     "@media (prefers-reduced-motion:reduce){.tbo-ent-t{transition:none}}",
     ".tbo-mus-in{max-width:1180px;margin:0 auto;padding:6px 6px 48px;display:grid;gap:clamp(26px,4vw,46px)}",
     ".tbo-mus-cab{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;border-bottom:1px solid rgba(243,238,231,.18);padding-bottom:12px}",
@@ -701,8 +759,8 @@
           "</div></div></section>" +
         '<section class="tbo-pantalla tbo-mus tbo-lec" data-p="lectura" aria-label="Lectura"><div class="tbo-mus-in tbo-lec-in" aria-live="polite"></div></section>' +
         '<section class="tbo-pantalla tbo-mus tbo-ent" data-p="entretenimiento" aria-label="Entretenimiento"><div class="tbo-mus-in">' +
-          '<header class="tbo-mus-cab"><h1>Entretenimiento</h1><span>Toca uno y entra directo</span></header>' +
-          '<div class="tbo-ent-b">' + ENT.map(entCuadro).join("") + "</div></div></section>" +
+          '<header class="tbo-mus-cab"><h1>Entretenimiento</h1><span>Busca o toca uno</span></header>' +
+          '<div class="tbo-ent-b">' + entBuscador() + ENT.map(entCuadro).join("") + "</div></div></section>" +
         '<section class="tbo-pantalla" data-p="otra"><div class="tbo-pan"><div class="tbo-c tbo-otra"><b></b><span></span></div></div></section>' +
       "</div>";
     T.el = r;
@@ -727,6 +785,7 @@
     holoArma();
     $(".tbo-lec-in").addEventListener("click", lecToque);
     $$(".tbo-ent-t").forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); entAbrir(b.getAttribute("data-ent")); }); });
+    $$(".tbo-ent-bus").forEach(function (f) { f.addEventListener("submit", function (e) { e.preventDefault(); entBuscar(f); }); f.addEventListener("click", function (e) { e.stopPropagation(); }); });
     /* tocar un bloque abre su opción del menú, si sale en el menú (abrirApp); las que no tienen pantalla, nada */
     var LLEVA = { sonando: "musica", casa: "casa", spacio: "spacio" };
     BLOQUES.forEach(function (k) {

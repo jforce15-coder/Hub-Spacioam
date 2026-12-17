@@ -503,8 +503,8 @@ function sesVista_(s, ce, lat, ahora) {
   var vivos = sesVivos_(lat, ahora), safari = sesLate_(lat, 'safari', ahora, SES_SUELTA_S_);
   var trabajando = vivos.length === 2 ? 'Trabajando en el iPad y el iPhone a la vez' : vivos.length ? 'Trabajando en el ' + SES_NOMBRE_AP_[vivos[0]] : safari ? 'Trabajando en Safari (respaldo)' : 'Ningún aparato con la app abierta';
   var alFrente = sesSafariRoles_(lat, ahora);   // R3: las pestañas de Safari que laten (las de atrás duermen)
-  /* La cola del carril, dicha con texto en lo que la app ya pinta (cómo se ve la cola es pregunta para Juan, T4):
-     cuántas tareas esperan turno (encargos de Los 4 y tareas de sesiones) y cuántas esperan a Juan. */
+  /* La cola del carril, dicha con texto en lo que la app ya pinta: cuántas tareas esperan turno (encargos de Los 4 y
+     tareas de sesiones) y cuántas esperan a Juan. Cómo se ve (T4): B, un renglón bajo cada pestaña (sigue de cada agente). */
   var viva = sesColaViva_(s, ahora), vJuan = viva.filter(function (x) { return sesColaJuan_(s, x); }).length;
   var nJuan = vJuan + (ce && ce.agentes && typeof cuatroEsperaJuan_ === 'function' ? SES_ROLES_.filter(function (k) { return cuatroEsperaJuan_(ce.agentes[k] || {}); }).length : 0);
   var nCola = (ce && ce.cola ? ce.cola.length : 0) + Math.max(0, viva.length - vJuan - 1);
@@ -515,12 +515,21 @@ function sesVista_(s, ce, lat, ahora) {
       url: sesUrlDe_(R, R.carril), sitio: sesSitio_(sesUrlDe_(R, R.carril)), titulo: R.titulo, aparato: R.carril || R.aparato, como: a.como || '', hist: R.hist.slice().reverse(), pausa: R.pausa ? { motivo: R.pausa.motivo, sitio: R.pausa.sitio, aviso: SES_MOTIVOS_[R.pausa.motivo] + ' ' + (R.pausa.sitio || 'la página') } : null,
       pide: R.pide ? { que: R.pide.que, anuncio: R.pide.anuncio, borrar: R.pide.borrar, nuevas: R.pide.nuevas } : null, compra: a.espera && a.espera.pago || null, corriendo: R.pasos.length > 0, carriles: R.pasos.map(function (p) { return p.ap; }), pestana: (SES_ROL_PASOS_[k] || []).length > 0,
       ultimo: R.ultimo ? { paso: R.ultimo.paso, ok: R.ultimo.ok, ts: R.ultimo.ts } : null, safari: alFrente.indexOf(k) >= 0,
-      espera_safari: sesEsperaSafari_(a, ahora, SES_SAFARI_AVISO_MS_) };
+      espera_safari: sesEsperaSafari_(a, ahora, SES_SAFARI_AVISO_MS_), sigue: sesSigueEn_(s, ce, k, viva) };
   });
   /* Apagados a medias (cuatro.js): la cabecera lo dice en lugar de «Trabajando…»; nunca su último paso como si siguiera. */
   var apag = ce && ce.agentes && typeof cuatroApagadoCabecera_ === 'function' ? cuatroApagadoCabecera_(ce) : '';
   return { turno: vivos[0] || (safari ? 'safari' : ''), carriles: vivos, pendiente: pend, en_cola: nCola, espera_juan: nJuan, trabajando: apag || trabajando + (pend ? ' · ' + pend : ''), apagado: apag, apagado_de: apag ? sesApagadoDe_(ce) : null, plan: sesPlan_(ce), ipad: sesLate_(lat, 'ipad', ahora), iphone: sesLate_(lat, 'iphone', ahora, SES_SUELTA_S_), safari: sesLate_(lat, 'safari', ahora, SES_SUELTA_S_), agentes: ag,
     mapa: ce && typeof cuatroMapa_ === 'function' ? cuatroMapa_(ce, ahora) : null };   // el Mapa del Coordinador (cuatro.js; Decisión 079 (docs/decisiones/079-mapa-del-coordinador.md))
+}
+
+/* Lo que sigue en la pestaña de un rol (T4 de la cola del carril, Juan eligió B · «Un renglón bajo cada pestaña»): los
+   encargos de Los 4 en cola para ese rol y las tareas de sesiones que esperan turno en esa pestaña (no la que tiene el
+   lugar ni las que esperan a Juan), en orden y con su frase corta. Solo frases cortas: nunca texto de páginas. */
+function sesSigueEn_(s, ce, k, viva) {
+  var c = (ce && ce.cola || []).filter(function (x) { return x.rol === k; }).map(function (x) { return sesCorta_(x.objetivo || x.parte || 'Un encargo', 60); });
+  var libres = viva.filter(function (x) { return !x.esp && !sesColaJuan_(s, x); }).slice(1);
+  return c.concat(libres.filter(function (x) { return x.rol === k; }).map(function (x) { return x.que; })).slice(0, 5);
 }
 
 /* El agente apagado a medias que lleva los botones «Seguir» y «Darla por hecha» de la cabecera (op base). */

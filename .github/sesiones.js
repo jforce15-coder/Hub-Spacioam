@@ -492,6 +492,10 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   ce.agentes.navegador.estado = 'durmiendo'; ce.agentes.navegador.espera = { que: 'aprobacion', ref: 'permiso-navegador', desde: ahora };
   const v3 = c.sesVista_(c.sesNuevo_(), ce, { ipad: { ts: ahora }, iphone: { ts: ahora } }, ahora);
   ok(v3.trabajando === 'Trabajando en el iPad y el iPhone a la vez · 2 en cola · 1 te espera' && c.sesVista_(c.sesNuevo_(), c.cuatroNuevo_(), { ipad: { ts: ahora } }, ahora).trabajando === 'Trabajando en el iPad', 'con Los 4: «2 en cola · 1 te espera»; sin cola, el texto de siempre');
+  /* T4 · B: un renglón bajo cada pestaña con lo que sigue ahí (sesSigueEn_). */
+  const sc = c.sesNuevo_(); sc.cola = [{ id: 'a', que: 'Tarea A', rol: 'buscador', ap: 'ipad', u: ahora, esp: 0 }, { id: 'b', que: 'Tarea B', rol: 'buscador', ap: 'ipad', u: ahora, esp: 0 }, { id: 'c', que: 'Tarea C', rol: 'revisor', ap: 'ipad', u: ahora, esp: 0 }];
+  const sg = {}; c.sesVista_(sc, ce, { ipad: { ts: ahora } }, ahora).agentes.forEach(a => { sg[a.rol] = a.sigue; });
+  ok(sg.coordinador.join() === 'x,y' && sg.buscador.join() === 'Tarea B' && sg.revisor.join() === 'Tarea C' && sg.navegador.length === 0, 'cada pestaña trae lo que sigue ahí (los encargos de su rol y las tareas que esperan turno; nunca la que trabaja)');
   ok(/var q = tar \? sesColaPedir_\(x, t, tar\) : null; if \(q && !q\.ok\) return q;/.test(SES) && (SES.replace(/\/\*[\s\S]*?\*\//g, '').match(/s\.cola = /g) || []).length === 1, 'una sola función (sesColaPedir_) decide quién tiene el lugar, antes de tocar nada');
   c.Date = RealDate;
 }

@@ -87,9 +87,15 @@ function avisoTexto_(tipo, d) {
     case 'huesped_espera': out = { titulo: d.escalado ? 'Huésped escalado' : 'Huésped en rojo',
       texto: 'Hay un huésped' + (d.propiedad ? ' en ' + avisoCorto_(d.propiedad, 40) : '') + ' esperando al equipo' + (d.escalado ? ': su caso está escalado' : ': está en rojo') + '; alguien tiene que responderle ya.',
       datos: [lin('Propiedad', d.propiedad), 'Estado: ' + (d.escalado ? 'escalado' : 'en rojo'), 'Qué falta: que alguien del equipo le responda'] }; break;
-    case 'promesa_vencida': out = { titulo: 'Promesa sin cumplir',
-      texto: Number(d.n) > 1 ? 'Hay ' + d.n + ' cosas que le prometimos a huéspedes y nadie ha cumplido todavía.' : 'Le prometimos algo a un huésped y nadie lo ha cumplido todavía.',
-      datos: [lin(Number(d.n) > 1 ? 'La más reciente' : 'Qué prometimos', d.que), Number(d.n) > 1 ? 'Promesas vencidas: ' + d.n : '', 'Qué falta: que el equipo lo cumpla'] }; break;
+    /* UNA promesa vencida sin dueño (promesauna.js): quién, qué le prometimos, cuándo y por qué sigue viva. Nunca un conteo
+       (Juan, 17-dic-2026: «Esos mensajes de que hay 16 no me sirven de nada»): con n o sin la promesa, se niega.
+       Decisión 094 (docs/decisiones/094-una-promesa-por-mensaje.md) */
+    case 'promesa_vencida':
+      if (d.n != null || !String(d.que || '').trim() || !(d.huesped || d.propiedad)) throw new Error('promesa_vencida: va UNA promesa con sus datos (huesped o propiedad, que, cuando), nunca un conteo');
+      out = { titulo: 'Promesa sin cumplir' + (Number(d.quedan) > 0 ? ' · quedan ' + Number(d.quedan) : ''),
+        texto: 'Le prometimos algo a ' + avisoCorto_(d.huesped || 'un huésped', 22) + (d.propiedad ? ' de ' + avisoCorto_(d.propiedad, 24) : '') + (d.hace ? ' ' + avisoCorto_(d.hace, 14) : '') + ' y nadie lo ha cumplido.',
+        datos: [lin('Qué prometimos', d.que), d.cuando ? lin('Cuándo', 'el ' + d.cuando + (d.hace ? ', ' + d.hace : '')) : '', lin('Sigue viva porque', d.porque)],
+        voz: 'Le prometimos: ' + avisoCorto_(d.que, 120) }; break;
     /* Una promesa con dueño que venció (promesadueno.js): una por conversación, con lo que preguntó y si hay respuesta lista. */
     case 'promesa_sube': out = { titulo: 'Un huésped espera',
       texto: 'Le dijimos a ' + avisoCorto_(d.huesped || 'un huésped', 22) + (d.propiedad ? ' de ' + avisoCorto_(d.propiedad, 24) : '') + ' que le escribíamos y nadie lo ha hecho.' + (d.propuesta ? ' Hay respuesta lista.' : ' Me falta un dato.'),

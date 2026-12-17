@@ -134,3 +134,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 091 | [La decisión con su recomendada, y el mensaje que sale de la isla](091-la-decision-con-su-recomendada.md) | vigente |
 | 092 | [La ventanita cuelga de la isla y el número va dentro del texto](092-la-ventanita-cuelga-de-la-isla.md) | vigente |
 | 093 | [Para después y responder desde la ventanita](093-para-despues-y-responder-desde-la-ventanita.md) | vigente |
+| 094 | [Una promesa por mensaje, nunca un conteo](094-una-promesa-por-mensaje.md) | vigente |

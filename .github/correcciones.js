@@ -43,6 +43,10 @@ const QR_PROPIOS = ['js/sa-qr.js', 'apps-script/kindleqr.js', 'apps-script/kindl
 const QR_AJENO = /qrcode(?:js)?(?:\.min)?\.js|\bqrcodejs\b|\bqrious\b|\bkjua\b|qr-code-styling|qrcode-generator|\bnew\s+(?:window\.)?QRCode\b|\bwindow\.QRCode\b|\bQRCode\.(?:toCanvas|toDataURL|toString|CorrectLevel)\b|\bnew\s+QRious\b|api\.qrserver\.com|chart\?[^"'\s]*cht=qr|quickchart\.io\/qr|CIQRCodeGenerator/i;
 /* Cierre automático de proyectos (Decisión 074): ningún texto le pide a Juan cerrar o pausar proyectos a mano */
 const CIERRE_A_MANO = /\b(di|dime|decir|dile)\s+[«"']?(cierra|pausa)\b|\bcierra o pausa\b|\b(ci[eé]rralos?|arch[ií]valos?|p[aá]usalos?)\s+(t[uú]|a mano)(?![\wáéíóúñ])|\b(cerrar|archivar|pausar)\s+(los\s+)?proyectos\s+a\s+mano\b/i;
+/* Conteo de promesas en un mensaje a Juan (promesa-conteo, Decisión 094): el aviso con n, o un envío con «N promesas». */
+const PROMESA_CONTEO_AVISO = /'promesa_vencida'\s*,\s*\{[^}]*\bn\s*:/;
+const ENVIO_A_JUAN = /\b(avisoPoner_|vozAvisoPoner_|escalar_|pushA_|pendCrear_|notificar_|retPoner_|waEnviar_|correo_)\(/;
+const PROMESA_CONTEO = [/(promesas?|cosas que le prometimos)[^'"]*['"]\s*\+\s*[\w.]+\.length/i, /[\w.]+\.length\s*\+\s*['"][^'"]*(promesas|cosas que le prometimos)/i];
 const QR_A_MANO = /\bSAQR\.(?:matriz|pintar|componer)\s*\(|\bkqaPintar_\s*\(/;
 /* Columna «Evitar» de docs/GLOSARIO.md: solo los términos que nunca son correctos en un texto de la app (la prueba exige
    que sigan en el glosario). Lo genérico («sistema», «menú») no se puede revisar sin falsos rojos: queda en prosa. */
@@ -270,6 +274,10 @@ const REGLAS = [
     aplica: (f) => /^apps-script\/.+\.js$/.test(f),
     mira: (l) => /\bpendCrear_\(/.test(l) && !/function pendCrear_/.test(l) && /tipo:\s*'atencion'/.test(l) && !/\bcontexto\s*:/.test(l),
     mensaje: 'Pásale a pendCrear_ el contexto de la decisión: { contexto: { pasaba, problema, necesito, opciones: [...], recomendada: { texto, porque } } } (la recomendada es una de las opciones). Lo valida decisionContexto_ (apps-script/mensajes.js): si falta algo, la tarjeta no se crea. La tarjeta y su mensaje lo muestran igual.' },
+  { id: 'promesa-conteo', regla: 'A Juan le llega UNA promesa por mensaje, la más urgente y con su decisión, nunca un conteo («Hay 16 cosas que le prometimos…») (Juan, 17-dic-2026; Decisión 094 (docs/decisiones/094-una-promesa-por-mensaje.md))',
+    aplica: (f) => /^apps-script\/.+\.js$/.test(f),
+    mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return PROMESA_CONTEO_AVISO.test(x) || (ENVIO_A_JUAN.test(x) && PROMESA_CONTEO.some((r) => r.test(x))); },
+    mensaje: 'No le mandes a Juan cuántas promesas hay: la siguiente la pone promUnaSiguiente_ (apps-script/promesauna.js), una sola, la más urgente, con qué le prometimos, cuándo, de quién era, por qué sigue viva y A · B · C. El aviso «promesa_vencida» lleva { huesped, propiedad, que, cuando, hace, porque, quedan } y se niega con n. «Quedan N» va solo en la cabecera.' },
   { id: 'cierre-a-mano', regla: 'Nadie le pide a Juan cerrar, pausar ni archivar proyectos a mano: Alma los cierra sola cada hora (Juan, 17-dic-2026; Decisión 074)',
     aplica: (f) => /\.(js|html|md|json)$/.test(f) && /^(apps-script|js|alma|playbooks)\//.test(f),
     mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return CIERRE_A_MANO.test(x) && !/\b(nunca|nadie|no le pidas)\b/i.test(x); },
@@ -366,6 +374,11 @@ function prueba() {
   ok(cae('decision-sin-contexto', 'apps-script/x.js', "var f = pendCrear_(adm, { tipo: 'atencion', titulo: t, resumen: r }, { origen: 'x' });"), 'decision-sin-contexto · una decisión sin contexto cae');
   ok(!cae('decision-sin-contexto', 'apps-script/x.js', "var f = pendCrear_(adm, { tipo: 'atencion', titulo: t, contexto: ctx }, { origen: 'x' });"), 'decision-sin-contexto · con contexto pasa');
   ok(!cae('decision-sin-contexto', 'apps-script/x.js', "pendCrear_(adm, { tipo: 'aviso', titulo: t }, {});"), 'decision-sin-contexto · un aviso para leer pasa');
+  ok(cae('promesa-conteo', 'apps-script/x.js', "avisoPoner_(jefe, 'promesa_vencida', { n: venc.length, que: venc[0].que }, '', { nivel: 1 });"), 'promesa-conteo · el aviso con el número cae');
+  ok(cae('promesa-conteo', 'apps-script/x.js', "escalar_('Promesas pendientes · ' + venc.length, lineas.join('\\n'), { sinWa: true });"), 'promesa-conteo · un resumen «Promesas pendientes · N» cae');
+  ok(cae('promesa-conteo', 'apps-script/x.js', "vozAvisoPoner_(adm, 'Hay ' + venc.length + ' promesas sin cumplir', id, { datos: d });"), 'promesa-conteo · «Hay N promesas» en un aviso cae');
+  ok(!cae('promesa-conteo', 'apps-script/x.js', "avisoPoner_(adm, 'promesa_vencida', { huesped: h, que: f.que, quedan: quedan }, fila.id, { nivel: 1 });"), 'promesa-conteo · una promesa con sus datos pasa');
+  ok(!cae('promesa-conteo', 'apps-script/x.js', "return tdTablero_('promesas', { titulo: l.length + ' promesas abiertas' });"), 'promesa-conteo · el título de un tablero (no es un envío) pasa');
   ok(cae('mensaje-sin-contexto', 'apps-script/x.js', "vozAvisoPoner_(adm, txt, null, { nivel: 2 });"), 'mensaje-sin-contexto · un aviso sin contexto cae');
   ok(!cae('mensaje-sin-contexto', 'apps-script/x.js', "vozAvisoPoner_(adm, txt, id, { nivel: 2, contexto: { pasaba: p, opciones: ops } });"), 'mensaje-sin-contexto · con contexto pasa');
   ok(!cae('mensaje-sin-contexto', 'apps-script/x.js', "vozAvisoPoner_(adm, a.texto, retId, { datos: a.datos, titulo: a.titulo });"), 'mensaje-sin-contexto · con sus datos pasa');

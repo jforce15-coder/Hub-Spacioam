@@ -22,8 +22,8 @@ cada oficio le pasa sus datos:
 - Logros en el Núcleo común (`logros.js`, `sa-logros.js`).
 
 ## Niebla
-- **La línea visual** de Cocina y Música: A · Cada una su línea (recomendada) · B · Cueros y cremas · C · Papel de Alma.
-  Prueba «Línea del perfil» (banco 1c8k6NR1Bl-CctVqLiPiotKNgwPtlKuQt). Se aplica cambiando `ELEGIDA`.
+- ~~**La línea visual** de Cocina y Música~~ → tinta (Juan, 17-dic-2026): la C · Papel de Alma, con el rojizo cambiado
+  por un beige suave estilo Apple. Y **Tu estilo**: cada persona elige una línea de la casa o diseña la suya (Decisión 088).
 - Instrumentos físicos de la persona como herramientas de música (no construido).
 - Body Skills todavía no usa la pieza (nace con su línea `bodyskills`).
 
@@ -35,3 +35,6 @@ cada oficio le pasa sus datos:
 5. Como músico, puedo tocar un instrumento en mi perfil y se abre para tocarlo.
 6. Como músico con sesión, mis logros de música quedan con mis demás logros.
 7. Como Juan, puedo elegir la línea visual en Pruebas y se cambia en un solo lugar.
+8. Como persona, puedo tocar «Tu estilo» en mi perfil y elegir una de las líneas de la casa; se guarda en mi cuenta.
+9. Como persona, puedo describir cómo quiero verme («verde salvia, letras finas») y Alma me arma mi estilo; lo que se ve
+   es lo mismo, cambian los colores, la letra y mis textos.

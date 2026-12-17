@@ -372,6 +372,8 @@
     tec.filter(function (x) { return !x.aprendida; }).slice(0, 3).forEach(function (x) { porGanar.push({ titulo: 'Aprende: ' + x.nombre.toLowerCase(), sub: 'Con una receta que la use', icono: svgDe('tecnica'), falta: true }); });
     return {
       modulo: 'cocina', marca: 'Cocina', atras: cerrar,
+      /* Tu estilo (Decisión 088): lo guardado en el Hub (sin respuesta todavía, la copia del aparato) y con qué guardarlo. */
+      estilo: P.estilo, temaPropio: P.tema_propio, hub: o.hub || null,
       portada: { foto: '../assets/cocina/d-poche.jpg' }, retrato: { foto: '../assets/cocina/huevo.jpg' },
       cap: 'Cocina' + (n ? ' · Nivel ' + n.n : ''), nombre: nombre,
       datos: [{ icono: svgDe('estrella'), t: (n ? n.puntos : 0) + ' puntos' }, { icono: svgDe('servir'), t: veces + (veces === 1 ? ' receta cocinada' : ' recetas cocinadas') }],

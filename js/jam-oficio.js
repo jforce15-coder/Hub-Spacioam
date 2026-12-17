@@ -13,6 +13,7 @@
                                   escuchar · alma · favorito
         JamOficio.abrir(op)       op: { instrumento(k), nombres: { kal: 'Kalimba', … } } → el perfil encima de Jam Studio
         JamOficio.datos() · JamOficio.ganados() · JamOficio.nivel()  (para las pruebas)
+   Tu estilo (cómo se ve el perfil) lo pone la pieza común; aquí solo se le pasa lo guardado en el Hub y pedir().
    Un solo bucle: ninguno (un setTimeout para guardar, uno para avisar). */
 (function (w, d) {
   if (w.JamOficio) return;
@@ -91,11 +92,16 @@
   }
   /* Con sesión, lo ganado aquí sube al Hub (sin sesión, se queda en el aparato y no pasa nada). */
   var HUB = 'https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec';
-  function subir() {
-    var ses = w.SASesion && SASesion.leer && SASesion.leer(); if (!ses || !w.fetch) return Promise.resolve(null);
-    var g = ganados().map(function (l) { return { clave: l.clave, titulo: l.titulo, texto: l.texto, icono: l.icono, puntos: l.puntos }; });
-    return fetch(HUB, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, cache: 'no-store', body: JSON.stringify({ hub: 1, action: 'perfil_oficio', modulo: 'musica', ganados: g, session: ses }) })
+  function sesion() { return w.SASesion && SASesion.leer && SASesion.leer(); }
+  /* Una sola forma de pedirle algo al Hub con la sesión (subir los logros y «Tu estilo» del perfil). */
+  function pedir(action, cuerpo) {
+    var ses = sesion(); if (!ses || !w.fetch) return Promise.resolve(null);
+    return fetch(HUB, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, cache: 'no-store', body: JSON.stringify(Object.assign({}, cuerpo, { hub: 1, action: action, session: ses })) })
       .then(function (r) { return r.json(); }).catch(function () { return null; });
+  }
+  function subir() {
+    var g = ganados().map(function (l) { return { clave: l.clave, titulo: l.titulo, texto: l.texto, icono: l.icono, puntos: l.puntos }; });
+    return pedir('perfil_oficio', { modulo: 'musica', ganados: g });
   }
 
   /* ── El perfil ── */
@@ -119,6 +125,8 @@
     var nombres = (op && op.nombres) || {};
     return {
       modulo: 'musica', marca: 'Jam Studio', atras: cerrar,
+      /* Tu estilo (Decisión 088): lo que guardó en el Hub (sin respuesta todavía, la copia del aparato) y con qué guardarlo. */
+      estilo: hubR ? hubR.estilo : undefined, temaPropio: hubR ? hubR.tema_propio : undefined, hub: sesion() ? pedir : null,
       portada: { arte: ARTE }, retrato: { icono: svg(tocados[0] ? tocados[0][0] : 'kal') },
       cap: 'Música · Nivel ' + n.n, nombre: nombre,
       datos: [{ icono: svg('grabar'), t: x.pistas + (x.pistas === 1 ? ' pista grabada' : ' pistas grabadas') }, { icono: svg('nota'), t: tocados.length + (tocados.length === 1 ? ' instrumento' : ' instrumentos') }],

@@ -11,8 +11,12 @@
       altura que… la batería, el Wi-Fi, la hora»); la Dynamic Island del iPhone la pinta iOS.
    3. Nunca detrás de la barra y sin empujar la página: bandaFila es solo la banda de la isla; la capa de Los 4 (CAPA.los4)
       está por encima de toda barra de la página (inicio y sa-nav).
-   4. El código: nítidos y encendidos (en la fila, un círculo sólido: sin el dibujo de partículas, sin desenfoque, filtro ni
-      vidrio, y opacidad 1 salvo apagados), la isla usa la capa con nombre, una sola forma de reposo, tocar abre las Sesiones.
+   4. El código: el dibujo de Los 4 es el de siempre, su mini universo con la chispa (destellos/galaxias con partículas,
+      AlmaCuatroColores.chispa; Juan, 17-dic-2026: «ya no son destellos ni son galaxias como lo habíamos diseñado con
+      partículas, sino que ahora son círculos… No hicimos ninguno de esos cambios. Lo que cambiamos fue únicamente
+      funcionalidad y visibilidad y comportamiento»): nada de esconder su SVG ni de pintar un círculo de color en su lugar.
+      Nítidos y encendidos (sin desenfoque, filtro ni vidrio, y opacidad 1 salvo apagados), la isla usa la capa con nombre,
+      una sola forma de reposo, tocar abre las Sesiones.
    Decisión 077 (docs/decisiones/077-los-4-grandes-en-la-isla.md)
    Decisión 087 (docs/decisiones/087-los-4-del-tamano-de-los-semaforos.md)
    Uso: node .github/los4-fila.js */
@@ -78,7 +82,13 @@ ok(!/\.isla4[^"]*\{[^"]*z-index:\s*\d{3,}/.test(isla), 'ningún z-index suelto e
 ok(/function reposoForma\(\)[^\n]*REG\.fila|filaAhora\(\)[\s\S]{0,80}f\.forma/.test(isla) && !/ponerForma\(REG\.formaReposo/.test(isla), 'una sola forma de reposo (reposoForma, con REG.fila)');
 ok(/fi \? fi\.puntos\[i\]/.test(isla), 'Los 4 se sientan en los puntos de REG.fila');
 const filaCss = (isla.match(/"\.isla4\.fila[^"\n]*"/g) || []).join('\n');
-ok(/\.isla4\.fila \.i4-a svg \{ display: none; \}/.test(isla) && /\.isla4\.fila \.i4-a \{[^"]*background: var\(--c\)/.test(isla), 'en la fila cada uno es un círculo sólido de su color, sin el dibujo de partículas (como los botones de ventana de Apple)');
+// El dibujo es de Juan (Decisión 087, corregida el 17-dic-2026): tamaño, lugar o comportamiento sí; el dibujo, nunca.
+const DIBUJO = 'el aspecto de Los 4 (destellos/galaxias con partículas) solo lo cambia Juan; cambia tamaño, lugar o comportamiento sin tocar el dibujo';
+const colores = fs.readFileSync(path.join(R, 'js/alma-cuatro-colores.js'), 'utf8');
+ok(/<span class="i4-a">' \+ chispa\(r\) \+ '<\/span>/.test(isla) && /if \(!u\.querySelector\("svg"\)\) u\.querySelector\("\.i4-a"\)\.innerHTML = chispa\(r\);/.test(isla), 'cada uno de la fila lleva su chispa (AlmaCuatroColores.chispa: su mini universo de partículas): ' + DIBUJO);
+ok(!/\.i4-a svg \{[^"]*display:\s*none|\.i4-u svg \{[^"]*display:\s*none|\.i4-[auk] \{[^"]*background:\s*var\(--c\)/.test(filaCss), 'en la fila nada esconde su dibujo ni lo cambia por un círculo de color: ' + DIBUJO);
+ok(/--i4-uni/.test(filaCss) && /S\.el\.style\.setProperty\("--i4-uni", \(U\.lado \/ U\.R\)/.test(isla), 'su nube de partículas mide la cara de la fila (--i4-uni = UNI.lado / UNI.R): el tamaño cambia, el dibujo no');
+ok(/class="c4-pt"/.test(colores) && /c4-gira/.test(colores) && /<polygon points=/.test(colores) && /nube: 32/.test(colores), 'el mini universo (AlmaCuatroColores.chispa) sigue con su nube de 32 partículas que giran y su estrella: ' + DIBUJO);
 const marca = (isla.match(/'<div class="i4-u[^;]*;/) || [''])[0];
 ok(marca && !/i4-es|<span class="i4-(?!a|k)|textContent/.test(marca) && !/\.i4-es\b/.test(isla), 'solo las 4 esferas: nada de texto debajo de cada una (Juan, 17-dic-2026: «No me gusta que tenga el texto de libre abajo»)');
 ok(/\.isla4\.fila \.i4-u:not\(\.dentro\) \{ opacity: 1; \}/.test(isla), 'encendidos se ven encendidos: opacidad 1 en la fila (Juan, 17-dic-2026: «están como apagados»)');

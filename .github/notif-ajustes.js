@@ -328,5 +328,54 @@ function caja(o) {
   ok(/n \+ " mensajes por leer"/.test(SD) && /AlmaIsla\.estado\(\{ id: "mensajes-alma"/.test(SD), '11 · el número va dentro del texto de la isla («5 mensajes por leer») y se queda fijo');
 }
 
+/* ── 12. Para después y responder desde la ventanita (Juan, 17-dic-2026: deslizar para posponer como en los correos,
+   respuestas A · B · C y contestar con voz). Decisión 093 (docs/decisiones/093-para-despues-y-responder-desde-la-ventanita.md) ── */
+{
+  const { ctx, props } = caja();
+  const ses = { email: JUAN.email };
+  ctx.vozAvisoPoner_(JUAN, 'El equipo terminó la limpieza.', 'q1', { origen: 'encargo', nivel: 2 });
+  ctx.vozAvisoPoner_(JUAN, 'Un huésped espera tu decisión.', 'q2', { nivel: 2, contexto: { opciones: [{ texto: 'Sí, mándalo' }, { texto: 'Yo le escribo', recomendada: true }, { texto: 'Ya está' }] } });
+  let sl = ctx.mensajesSinLeerApi_(ses);
+  const q1 = sl.mensajes.filter(m => /^av:q1:/.test(m.id))[0], q2 = sl.mensajes.filter(m => /^av:q2:/.test(m.id))[0];
+  ok(q1 && q1.respuestas && q1.respuestas.length === 3 && q1.respuestas.join() === ctx.MENSAJE_RESPUESTAS_.equipo.join(), '12 · sin decisión: 3 respuestas cortas según su tipo (equipo)');
+  ok(q2 && !q2.respuestas && q2.contexto.opciones.length === 3, '12 · una decisión no trae respuestas cortas: sus opciones son A · B · C');
+  const po = ctx.mensajePosponerApi_(ses, { id: q1.id });
+  const h = new Date(po.hasta);
+  ok(po.ok && po.hasta > Date.now() && h.getHours() === 8 && h.getMinutes() === 0, '12 · Después: vuelve mañana a las 8, como el correo');
+  sl = ctx.mensajesSinLeerApi_(ses);
+  ok(!sl.mensajes.some(m => m.id === q1.id) && sl.para_despues === 1, '12 · lo pospuesto no sale en la ventanita y cuenta en «Para después»');
+  const k = Object.keys(props).filter(x => /^VOZ_DESPUES_/.test(x))[0], dd = JSON.parse(props[k]); dd.q1 = Date.now() - 1000; props[k] = JSON.stringify(dd);
+  sl = ctx.mensajesSinLeerApi_(ses);
+  ok(sl.mensajes.some(m => m.id === q1.id) && sl.para_despues === 0, '12 · al llegar su hora vuelve solo');
+  const O = ['Sí, mándalo', 'Yo le escribo', 'Ya está'];
+  ok(ctx.mensajeOpcionDe_('La B, yo le escribo hoy', O) === 1 && ctx.mensajeOpcionDe_('opción a por favor', O) === 0 && ctx.mensajeOpcionDe_('la tercera', O) === 2, '12 · la nota dice la opción («la B», «opción A», «la tercera»): se marca');
+  ok(ctx.mensajeOpcionDe_('ya está, gracias', O) === 2 && ctx.mensajeOpcionDe_('no sé, déjame pensarlo', O) === -1 && ctx.mensajeOpcionDe_('la A o la B', O) === -1, '12 · el texto de la opción también cuenta; si no lo dice claro (o dice dos), queda como respuesta libre');
+  /* A · B · C de una decisión del Centro de mando: va por el mismo camino del botón de la tarjeta */
+  const env = []; ctx.pendResponderAnotado_ = (s, b) => { env.push(b); return { ok: true, respuesta: 'Listo, se lo pasé.' }; };
+  const v0 = ctx.vozAvisoSalida_; ctx.vozAvisoSalida_ = (a) => a.id === 'q2' ? { abrir: { t: 'pend', id: 'pd9' } } : {};
+  const r1 = ctx.mensajeResponder_(ses, { id: q2.id, opcion: 1 });
+  ok(r1.ok && r1.opcion === 'Yo le escribo' && env.length === 1 && env[0].id === 'pd9' && env[0].texto === 'Yo le escribo', '12 · tocar B responde ESA decisión por pendResponderAnotado_ (el mismo camino de la tarjeta)');
+  ok(!ctx.mensajesSinLeerApi_(ses).mensajes.some(m => m.id === q2.id), '12 · respondido: queda leído');
+  /* La nota de voz: se guarda, se pasa a texto SIN ElevenLabs y marca la opción si la dice */
+  ctx.vozAvisoPoner_(JUAN, 'Otra decisión.', 'q3', { nivel: 2, contexto: { opciones: [{ texto: 'Sí, mándalo' }, { texto: 'Yo le escribo' }] } });
+  const q3 = ctx.mensajesSinLeerApi_(ses).mensajes.filter(m => /^av:q3:/.test(m.id))[0];
+  ctx.vozAvisoSalida_ = (a) => a.id === 'q3' ? { abrir: { t: 'pend', id: 'pd10' } } : {};
+  const opT = []; ctx.transcribirDiag_ = (blob, o) => { opT.push(o); return { texto: 'Mejor la B, yo le escribo.' }; };
+  ctx.Utilities.base64Decode = x => Buffer.from(String(x), 'base64'); ctx.Utilities.newBlob = (b, m, n) => ({ b, m, n });
+  ctx.DriveApp = { getFolderById: () => ({ createFile: () => ({ getUrl: () => 'https://drive.example/audio' }) }), createFolder: () => ({ getId: () => 'f1', createFile: () => ({ getUrl: () => 'https://drive.example/audio' }) }) };
+  const r2 = ctx.mensajeResponder_(ses, { id: q3.id, audio: Buffer.from('audio').toString('base64'), mime: 'audio/mp4;codecs=opus' });
+  ok(r2.ok && r2.audio === 'https://drive.example/audio' && r2.texto === 'Mejor la B, yo le escribo.' && r2.opcion === 'Yo le escribo', '12 · la nota de voz se guarda, se pasa a texto y marca la opción que dice');
+  ok(opT.length === 1 && opT[0].sinEleven === true, '12 · la voz de Juan se pasa a texto sin ElevenLabs (sinEleven)');
+  const rs = ctx.mensajeRespuestas_(JUAN);
+  ok(rs[0] && rs[0].audio && rs[0].texto && rs[0].opcion === 'Yo le escribo' && rs[1].opcion === 'Yo le escribo', '12 · quien lee las respuestas recibe la opción, el texto y el enlace al audio');
+  ok(!ctx.mensajeResponder_(ses, { id: 'av:nada:1', opcion: 0 }).ok && !ctx.mensajeResponder_({ email: 'nadie@x.com' }, { id: q3.id, opcion: 0 }).ok, '12 · un mensaje que no está o quien no es administrador: no responde');
+  ctx.vozAvisoSalida_ = v0;
+  const COD = leer('Código.js'), td = (COD.match(/function transcribirDiag_[\s\S]*?\n\}/) || [''])[0];
+  ok(/if \(o\.sinEleven\) vias = \[gemini, whisper\];/.test(td), '12 · transcribirDiag_ con sinEleven deja fuera a ElevenLabs');
+  const SD = fs.readFileSync(path.join(RAIZ, 'js', 'sa-destino.js'), 'utf8');
+  ok(/G\.decidir\(/.test(SD) && /w\.SADeslizar/.test(SD) && !/UMBRAL\s*=\s*\d/.test(SD), '12 · la ventanita usa la regla única de los gestos (js/sa-deslizar.js), no una propia');
+  ok(/hub\("mensaje_responder", \{ id: m\.id, audio: audio, mime: mime \}\)/.test(SD) && /SAComp\.dictar\(/.test(SD) && !/new MediaRecorder/.test(SD), '12 · Contestar con voz usa el grabador de siempre (SAComp.dictar) y guarda con mensaje_responder');
+}
+
 if (fallo) process.exit(1);
 console.log('Todo bien.');

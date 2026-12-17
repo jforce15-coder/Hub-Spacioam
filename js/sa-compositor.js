@@ -62,7 +62,9 @@
     o = o || {};
     var caja = o.caja; if (!caja) return;
     if (actual) { actual.cancelar(); }
-    var api = w.ALMA && w.ALMA.dictar && (!w.ALMA.hasApi || w.ALMA.hasApi());
+    /* o.guardar(audio, mime) → promesa { ok, texto }: en vez de solo pasarlo a texto, quien llama guarda la grabación (la
+       respuesta con voz de la ventanita de los mensajes, js/sa-destino.js). El mismo grabador para todo. Decisión 093 (docs/decisiones/093-para-despues-y-responder-desde-la-ventanita.md) */
+    var api = typeof o.guardar === "function" || (w.ALMA && w.ALMA.dictar && (!w.ALMA.hasApi || w.ALMA.hasApi()));
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !w.MediaRecorder || !api) { aviso(caja, "Aquí no puedo grabar; escríbelo."); return; }
     if (getComputedStyle(caja).position === "static") caja.style.position = "relative";
     var ui = d.createElement("div"); ui.className = "sac-rec"; ui.setAttribute("role", "group"); ui.setAttribute("aria-label", "Dictado");
@@ -89,7 +91,7 @@
       var m = ui.querySelector(".msg") || d.createElement("span"); m.className = "msg"; m.textContent = txt; ui.insertBefore(m, bok);
       if (!quedarse) setTimeout(cerrar, 2600);
     }
-    var yo = { cancelar: function () { cancelado = true; try { if (rec && rec.state !== "inactive") rec.stop(); } catch (e) {} cerrar(); } };
+    var yo = { parar: function () { if (rec && rec.state !== "inactive") { bok.disabled = true; rec.stop(); } }, cancelar: function () { cancelado = true; try { if (rec && rec.state !== "inactive") rec.stop(); } catch (e) {} cerrar(); } };
     actual = yo;
     bx.onclick = function () { yo.cancelar(); };
     bok.onclick = function () { if (rec && rec.state !== "inactive") { bok.disabled = true; rec.stop(); } };
@@ -105,12 +107,13 @@
         var mime = rec.mimeType || tipo || "audio/mp4";
         limpiar();
         if (cancelado) return;
-        if (!partes.length || Date.now() - t0 < 600) { mostrar("No se grabó nada."); return; }
+        if (!partes.length || Date.now() - t0 < 600) { mostrar("No se grabó nada."); try { o.onFin && o.onFin(); } catch (e) {} return; }
         mostrar("Pasando a texto…", true);
         var fr = new FileReader();
         fr.onload = function () {
-          Promise.resolve(w.ALMA.dictar({ audio: String(fr.result).split(",")[1], mime: mime })).then(function (r) {
-            if (r && r.ok && r.texto) { cerrar(); try { o.onTexto && o.onTexto(r.texto); } catch (e) {} }
+          var b64 = String(fr.result).split(",")[1];
+          Promise.resolve(typeof o.guardar === "function" ? o.guardar(b64, mime) : w.ALMA.dictar({ audio: b64, mime: mime })).then(function (r) {
+            if (r && r.ok && (r.texto || typeof o.guardar === "function")) { cerrar(); try { o.onTexto && o.onTexto(r.texto || "", r); } catch (e) {} }
             else mostrar((r && r.error) || "No te entendí. ¿Otra vez?");
           }, function () { mostrar("No se pudo. ¿Otra vez?"); });
         };
@@ -203,5 +206,5 @@
      abrir el suyo, y la página al irse (en iPhone el micrófono quedaba tomado por una pestaña que ya no se veía). */
   function cancelar() { if (actual) { try { actual.cancelar(); } catch (e) {} } }
   w.addEventListener("pagehide", cancelar);
-  w.SAComp = { dictar: dictar, mas: mas, cancelar: cancelar, SVG: SVG };
+  w.SAComp = { dictar: dictar, mas: mas, cancelar: cancelar, SVG: SVG, guarda: true };   // guarda: dictar acepta o.guardar (Decisión 093)
 })(window, document);

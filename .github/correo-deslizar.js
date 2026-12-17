@@ -15,6 +15,8 @@ let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { con
 const html = fs.readFileSync(path.join(RAIZ, 'alma', 'correos.html'), 'utf8');
 const blq = html.match(/\/\* GESTO-INICIO[\s\S]*?\/\* GESTO-FIN \*\//);
 ok(!!blq, 'correos.html trae el bloque GESTO');
+vm.runInThisContext(fs.readFileSync(path.join(RAIZ, 'js', 'sa-deslizar.js'), 'utf8'));   // la regla única de los gestos (Decisión 093)
+ok(/sa-deslizar\.js/.test(html), 'correos.html carga la regla única de los gestos (js/sa-deslizar.js)');
 const G = new Function(blq[0] + '\nreturn CORREO_GESTO;')();
 ok(G.decidir(140, 10) === 'listo', 'derecha = Listo');
 ok(G.decidir(-140, 20) === 'despues', 'izquierda = Después');

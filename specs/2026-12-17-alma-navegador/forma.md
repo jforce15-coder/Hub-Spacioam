@@ -1,5 +1,5 @@
 # Forma: alma-navegador
-Los números suponen **5 000 usuarios activos al mes** de la app aparte en su primer año (un supuesto nuestro, generoso para una
+Los números suponen **5 000 usuarios activos al mes** de **Find by ALMA** (la app aparte) en su primer año (un supuesto nuestro, generoso para una
 app nueva sin campaña; con 1 000 se divide entre 5). Los «por usuario» salen de investigacion.md.
 
 | Camino | Qué cambia para Juan | Ingreso esperado (5 000 activos) | Costo | Riesgo |
@@ -20,3 +20,10 @@ video que mandó Juan) manejan toda la computadora por voz. Le quitan valor a un
 A: Los 4 en el Navegador ganan porque saben de Spacio AM (reservas, sitios de trabajo, Tareas anteriores) y piden permiso antes
 de pagar, enviar o borrar. Saltar después a la Mac con el mismo motor (Alma manejando la pantalla) suma a A sin cambiarlo:
 más lugares donde Los 4 trabajan y se cobran Créditos; va como trabajo aparte, después de la app aparte.
+
+**El nombre, Find by ALMA (hechos del 17-dic-2026):** en la App Store de EE. UU., España y Guatemala no hay ninguna app
+llamada igual ni parecida (búsquedas «Find by Alma», «Find Alma», «Alma browser»; [iTunes Search API](https://itunes.apple.com/search?term=Find%20by%20Alma&entity=software)).
+«Find» solo es una palabra común; la marca de Apple es «Find My» ([lista de marcas de Apple](https://www.apple.com/legal/intellectual-property/trademark/appletmlist.html)),
+y Apple pide no usar variaciones de sus marcas ([guía para terceros](https://www.apple.com/legal/intellectual-property/guidelinesfor3rdparties.html)):
+nunca «Find My…» ni un ícono de radar verde. Bajo el ícono, «Find by ALMA» (12 caracteres) cabe justo; si iOS lo corta, el
+nombre corto que cabe es «Find Alma» (9); «Find» solo se confunde con «Find My» bajo el ícono.

@@ -13,6 +13,8 @@ solo dentro de la app de Alma; no se puede elegir como navegador por defecto y n
 
 **Qué se sabe ya (hechos con su fuente):**
 - Tinta: será app aparte **y** estará dentro de Alma, con el mismo motor (Juan, 17-dic-2026; registro pjmxrq5wk8553).
+- Tinta: la app aparte se llama **Find by ALMA** (Juan, 17-dic-2026: «Vamos a poner Find by ALMA. Ese va a ser el nombre
+  del navegador.»).
 - Cada módulo vive dentro de Alma y también como app aparte, un solo código; en la tienda se llama «<Nombre> by Alma»
   (Decisión 065 y su enmienda del 16-dic-2026).
 - Ya existe: pestañas como Safari (alma-app #396), Los 4 hacen trámites en el navegador con la Pregunta guiada y Tareas

@@ -10,5 +10,5 @@ el costo y lo que se le promete al usuario.
 - Si el camino tiene una revisión con datos, queda escrita la fecha y los números que la disparan (usuarios activos al mes,
   búsquedas por usuario al día, cuántos lo ponen por defecto, tareas de Los 4 hechas en el navegador).
 
-**Fuera de esto:** construir la app aparte (es otro trabajo, kit construir); el nombre en la tienda (Decisión 065 ya dice
-«… by Alma»); cambiar el motor (WebKit); el diseño de la app.
+**Fuera de esto:** construir la app aparte (es otro trabajo, kit construir); el nombre (Juan ya eligió **Find by ALMA**; ver la
+nota del nombre en forma.md); cambiar el motor (WebKit); el diseño de la app.

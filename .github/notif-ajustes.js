@@ -324,7 +324,7 @@ function caja(o) {
   ok(/data-sa-hoja/.test(crea) && /hasAttribute\("data-sa-hoja"\)/.test(NAV), '11 · la ventanita es una hoja para la roca (data-sa-hoja): la roca se hace a un lado y no queda encima del texto');
   const col = (SD.match(/function colocar\(a\) \{[\s\S]*?\n  \}/) || [''])[0], mar = (SD.match(/function marco\(i, vw, vh, o\) \{[\s\S]*?\n  \}/) || [''])[0];
   const colB = (SD.match(/function colocarBanner\(b\) \{[\s\S]*?\n  \}/) || [''])[0], marB = (SD.match(/function marcoBanner\(i, vw\) \{[\s\S]*?\n  \}/) || [''])[0];
-  ok(/marco\(i, /.test(col) && /top = Math\.max\(0, i\.top - MARCO\.crece\)/.test(mar) && /setProperty\("translate", "none", "important"\)/.test(col), '11 · A crece desde la isla (marco, Decisión 102) y nada le puede poner un translate');
+  ok(/marco\(i, /.test(col) && /top = Math\.max\(0, i\.top - MARCO\.crece\)/.test(mar) && /setProperty\("translate", "none", "important"\)/.test(col), '11 · A crece desde la isla (marco, Decisión 103) y nada le puede poner un translate');
   ok(/marcoBanner\(ancla\(\)/.test(colB) && /top = i\.bottom \+ MARCO\.aire/.test(marB) && /setProperty\("translate", "none", "important"\)/.test(colB) && /b\.setAttribute\("data-sa-hoja", ""\)/.test(SD), '11 · B cuelga debajo de la isla (marcoBanner), es hoja para la roca y nada le puede poner un translate');
   ok(!/bottom\s*:/.test((SD.match(/var CSS = [\s\S]*?;\n/) || [''])[0].replace(/inset|padding-bottom|margin-bottom/g, '')), '11 · el estilo de la ventanita no la pega abajo (nada de bottom:)');
   const chip = (SD.match(/function chip\(\) \{[\s\S]*?\n  \}/) || [''])[0];
@@ -420,7 +420,7 @@ function caja(o) {
     ok(b.top >= i.bottom && b.height <= 60 && b.left >= 16 && b.left + b.width <= vw - 16 && ab.x - ab.s / 2 >= b.left && ab.y - ab.s / 2 >= b.top && ab.y + ab.s / 2 <= b.top + b.height,
       '13 · ' + vw + '×' + vh + ': B es un banner angosto que cuelga de la isla, con Alma en su hueco');
   });
-  /* LAS TRES FORMAS (Juan, 17-dic-2026, banco «Avisos desde la isla»; Decisión 102): C en una reunión, B en lo demás, A solo
+  /* LAS TRES FORMAS (Juan, 17-dic-2026, banco «Avisos desde la isla»; Decisión 103): C en una reunión, B en lo demás, A solo
      al tocar. Lo informativo nunca sale solo en ninguna. Es la misma tabla que AvisoFormaReglas.forma en la app. */
   const tabla = [
     [dec, { sola: true }, 'banner', 'una decisión que sale sola, en cualquier pantalla: B (el banner)'],

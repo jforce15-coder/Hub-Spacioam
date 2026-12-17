@@ -88,7 +88,7 @@
        opciones iguales en fila, nunca más de un tercio de la pantalla. Una decisión a la vez («1 de 2»).
      Decisión 091 (docs/decisiones/091-la-decision-con-su-recomendada.md)
      Decisión 099 (docs/decisiones/099-la-ventanita-solo-sale-con-una-decision.md)
-     Decisión 102 (docs/decisiones/102-las-tres-formas-del-aviso.md). */
+     Decisión 103 (docs/decisiones/103-las-tres-formas-del-aviso.md). */
   var M = { el: null, lista: [], min: false, chip: null, despues: 0, graba: null, banner: null, bannerT: 0 };
   var CALLA_MIN = 30, K_CALLA = "sad_callado", K_VISTOS = "sad_vistos", ALMA_TAM = 38, ALMA_HUECO = "encajada", BANNER_S = 8;
   /* Lo que la página sabe del momento: el modo conferencia y la llamada (inicio.html, AlmaConf y AlmaVoz los cuentan con
@@ -483,7 +483,7 @@
     if (M.el) { senalFuera(); return; }   // una ventanita a la vez: la abierta se queda
     if (M.banner && !abre) return;          // el banner que está fuera se queda; lo nuevo suma al número cuando se recoja
     var sola = abre ? M.lista[0] : abreSola(M.lista, { calladoHasta: guardado(K_CALLA, 0), vistos: guardado(K_VISTOS, []).reduce(function (o, id) { o[id] = 1; return o; }, {}) });
-    /* La forma (Decisión 102): A si Juan la pidió, el número en una reunión o si no hay decisión que salga, B si sale sola. */
+    /* La forma (Decisión 103): A si Juan la pidió, el número en una reunión o si no hay decisión que salga, B si sale sola. */
     var f = forma(sola, momentoAhora({ tocado: !!abre, sola: !!sola }));
     if (f === "pildora") { M.min = true; senal(); chip(); return; }
     M.lista = [sola].concat(M.lista.filter(function (x) { return x !== sola; }));

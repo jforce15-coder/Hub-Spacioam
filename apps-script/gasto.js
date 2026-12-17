@@ -50,6 +50,20 @@ var GASTO_PROV_ = [
 ];
 var GASTO_CLASES_ = { alma: 'Gasto de Alma (agente)', empresa: 'Gastos de Spacio AM (empresa)', desarrollo: 'Desarrollo (empresa)', operacion: 'Operación (empresa)' };
 var GASTO_CLASES_QUE_ = { desarrollo: 'Lo que cuesta construir Alma. Un usuario que solo usa la app no lo gasta.', operacion: 'Lo que Spacio AM pagaría igual sin Alma.' };
+/* Ruta propia (generador.js; Decisión 102 (docs/decisiones/102-ruta-propia-higgsfield-solo-lo-complejo.md)): cada generación queda en IA_USO con la función «Generación · <imagen|video> ·
+   <ruta>». Este es el ÚNICO lugar que arma y lee ese nombre. No es Claude: Gasto de Alma y el Reporte del día la sacan de
+   «Claude · tokens» y la ponen en su proveedor (las imágenes de Google en Google; Wan en Otros de Alma). Higgsfield va con
+   usd 0 (ya lo paga su plan) y sus créditos en el detalle: solo cuenta para la comparación de los 30 días. */
+var GASTO_GEN_ = 'Generación · ';
+var GASTO_GEN_PROV_ = { google: 'google', wan: 'otros' };
+var GASTO_GEN_LINEA_ = { google: 'Ruta propia · imágenes (Google directo)', wan: 'Ruta propia · videos simples (Wan)' };
+function gastoGenFuncion_(tipo, ruta) { return GASTO_GEN_ + (tipo === 'video' ? 'video' : 'imagen') + ' · ' + String(ruta || 'google'); }
+function gastoGen_(funcion) { var m = /^Generación · (imagen|video) · ([a-z_]+)/.exec(String(funcion || '')); return m ? { tipo: m[1], ruta: m[2] } : null; }
+/* Las líneas de la Ruta propia de un proveedor: gen = { google: usd, wan: usd }. */
+function gastoGenLineas_(prov, gen, campo) {
+  return Object.keys(GASTO_GEN_PROV_).filter(function (r) { return GASTO_GEN_PROV_[r] === prov && (Number((gen || {})[r]) || 0) > 0; })
+    .map(function (r) { var l = { nombre: GASTO_GEN_LINEA_[r], usd: Math.round(gen[r] * 10000) / 10000 }; l[campo || 'estado'] = campo === 'como' ? 'medido' : 'estimado'; if (!campo) l.tipo = 'uso'; return l; });
+}
 function gastoClase_(prov) { var P = GASTO_PROV_.filter(function (x) { return x.id === prov; })[0]; return P ? P.clase : ''; }
 
 function gastoR2_(x) { return Math.round((Number(x) || 0) * 100) / 100; }
@@ -95,13 +109,14 @@ function gastoPlanEnMes_(p, mes) {
 
 /* ── Claude · tokens: IA_USO del mes (medido) ── */
 function gastoClaude_(mes) {
-  var R = gastoRangoMes_(mes), out = { usd: 0, n: 0, inp: 0, out: 0, cache: 0, funciones: {}, modelos: {}, apps: {}, dias: {} };
+  var R = gastoRangoMes_(mes), out = { usd: 0, n: 0, inp: 0, out: 0, cache: 0, funciones: {}, modelos: {}, apps: {}, dias: {}, gen: {} };
   var sh = ssAlma_().getSheetByName('IA_USO');
   if (!sh || sh.getLastRow() < 2) return gastoClaudeOrden_(out);
   var n = sh.getLastRow(), ini = Math.max(2, n - 60000);
   sh.getRange(ini, 1, n - ini + 1, USO_CAB_.length).getValues().forEach(function (v) {
     var t = v[0] instanceof Date ? v[0].getTime() : Date.parse(v[0]); if (!(t >= R.ini && t < R.fin)) return;
     var usd = +v[10] || 0, app = String(v[1] || 'ALMA'), fn = String(v[2] || 'Otro'), mod = String(v[5] || '¿?'), k = app + ' · ' + fn;
+    var gg = gastoGen_(fn); if (gg) { out.gen[gg.ruta] = (out.gen[gg.ruta] || 0) + usd; return; }   // la Ruta propia no es Claude
     out.usd += usd; out.n++; out.inp += +v[6] || 0; out.out += +v[7] || 0; out.cache += (+v[8] || 0) + (+v[9] || 0);
     var F = out.funciones[k] = out.funciones[k] || { nombre: k, usd: 0, n: 0, inp: 0, out: 0, modelos: {} };
     F.usd += usd; F.n++; F.inp += (+v[6] || 0) + (+v[8] || 0) + (+v[9] || 0); F.out += +v[7] || 0; F.modelos[mod] = (F.modelos[mod] || 0) + 1;
@@ -112,7 +127,7 @@ function gastoClaude_(mes) {
 }
 function gastoClaudeOrden_(o) {
   var lista = function (m) { return Object.keys(m).map(function (k) { return { nombre: k, usd: gastoR2_(m[k]) }; }).sort(function (a, b) { return b.usd - a.usd; }); };
-  return { usd: gastoR2_(o.usd), n: o.n, tokens: { entrada: o.inp, salida: o.out, cache: o.cache },
+  return { usd: gastoR2_(o.usd), n: o.n, tokens: { entrada: o.inp, salida: o.out, cache: o.cache }, generacion: o.gen || {},
     funciones: Object.keys(o.funciones).map(function (k) { var F = o.funciones[k]; var mm = Object.keys(F.modelos).sort(function (a, b) { return F.modelos[b] - F.modelos[a]; })[0] || '';
       return { nombre: F.nombre, usd: gastoR2_(F.usd), n: F.n, tokens: F.inp + F.out, modelo: mm }; }).sort(function (a, b) { return b.usd - a.usd; }).slice(0, 25),
     modelos: lista(o.modelos), apps: lista(o.apps), dias: Object.keys(o.dias).sort().map(function (d) { return { d: d, usd: gastoR2_(o.dias[d]) }; }) };
@@ -239,6 +254,7 @@ function gastoReporte_(mes, fresco) {
     });
     var variable = 0, estado = lineas.some(function (l) { return l.estado === 'estimado'; }) ? 'estimado' : 'medido';
     if (P.id === 'anthropic') { variable = cl.usd; lineas.push({ nombre: 'Tokens registrados (IA_USO)', usd: cl.usd, estado: 'medido', tipo: 'uso' }); }
+    gastoGenLineas_(P.id, cl.generacion).forEach(function (l) { variable += l.usd; estado = 'estimado'; lineas.push(l); });   // Ruta propia (generador.js)
     if (!lineas.length && /_otros$|^otros$/.test(P.id)) return null;   // «Otros» solo sale si alguien le puso algo
     if (!lineas.length) { falta = true; lineas.push({ nombre: 'Sin dato todavía', usd: null, estado: 'falta' }); }
     var usd = gastoR2_(fijo + unaVez + variable);

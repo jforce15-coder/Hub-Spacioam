@@ -1,4 +1,4 @@
-# 102 · Las tres formas del aviso: C en una reunión, B en lo demás y A al tocar
+# 103 · Las tres formas del aviso: C en una reunión, B en lo demás y A al tocar
 **Estado:** vigente
 **Fecha:** 17-dic-2026 · **Quién decidió:** Juan (qué) · Claude (técnica: cómo)
 

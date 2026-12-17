@@ -101,9 +101,9 @@ function pushAppCuerpo_(adm, a, ll) {
   if (a.prueba) datos.prueba = true;
   if (s.orbita) datos.orbita = s.orbita;   // al tocarla, la app abre el chat con ese id (#583 T1.3, lo mismo que un anillo)
   if (s.abrir) datos.abrir = s.abrir;      // al tocarla, la conversación, la tarjeta o el renglón exacto (avisoAbrir_, voz.js)
-  /* Las tres formas del aviso (Decisión 102): con la app en segundo plano, la app pone el aviso en la isla (la Actividad en
+  /* Las tres formas del aviso (Decisión 103): con la app en segundo plano, la app pone el aviso en la isla (la Actividad en
      vivo de Alma) como el banner B; necesita saber si es una decisión y si es de un trámite de Los 4.
-     Decisión 102 (docs/decisiones/102-las-tres-formas-del-aviso.md) */
+     Decisión 103 (docs/decisiones/103-las-tres-formas-del-aviso.md) */
   if (s.decide) datos.decide = true;
   if (a.rol && /^[a-z]{3,20}$/.test(String(a.rol))) datos.rol = String(a.rol);
   if (a.origen === 'encargo' || datos.rol) datos.los4 = true;

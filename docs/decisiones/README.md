@@ -119,3 +119,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 076 | [Para ti agrupado: lo que se repite va en una sola tarjeta](076-para-ti-agrupado.md) | vigente (amplía la 075) |
 | 077 | [Los 4 grandes y a la vista, adentro de la isla (la fila de Los 4)](077-los-4-grandes-en-la-isla.md) | vigente |
 | 078 | [Lo que Juan eligió no se queda quieto: a las 12 h sin sesión, Alma se lo pasa a Claude](078-lo-elegido-no-se-queda-quieto.md) | vigente |
+| 081 | [Abrir con un toque: de pie, recorrer el menú no abre nada](081-abrir-con-un-toque.md) | vigente |

@@ -5,7 +5,7 @@
       Replicate, Stability, la API de Higgsfield). Lo que necesite una imagen llama a generarImagen_; un video, a generarVideo_.
    2. Imagen: el modelo sale de GEN_IMAGEN_MODELO y luego de la lista del más nuevo al anterior; si uno no existe (404) pasa al
       siguiente; la facturación apagada o una llave mala NO pasan y lo dicen claro; guarda privado y anota el gasto.
-   3. Video: sin DASHSCOPE_KEY o si es complejo, la ruta de hoy (Higgsfield) sin llamar a internet, y lo anota; con la llave,
+   3. Video: sin DASHSCOPE_API_KEY o si es complejo, la ruta de hoy (Higgsfield) sin llamar a internet, y lo anota; con la llave,
       Wan por DashScope asíncrono; al terminar guarda y anota UNA vez.
    4. Gasto: la fila va a IA_USO como «Generación · <tipo> · <ruta>», Gasto de Alma y el Reporte del día la sacan de Claude y la
       ponen en Google u Otros; la comparación de 30 días dice cuánto por ruta y si conviene el plan de Higgsfield.
@@ -104,15 +104,29 @@ r = M.ctx.generarImagen_({ texto: 'x', para: 'prueba' });
 ok(!r.ok && /IMAGE_SAFETY/.test(r.error) && !M.filas.length, 'Si Google no devuelve imagen dice por qué y no anota gasto');
 M = mundo({});
 r = M.ctx.generarImagen_({ texto: 'x', para: 'prueba' });
-ok(!r.ok && /GEMINI_KEY/.test(r.error) && !M.pedidos.length, 'Sin GEMINI_KEY se cierra sin llamar a internet');
+ok(!r.ok && /GEMINI_KEY/.test(r.error) && /cerebro/.test(r.error) && !M.pedidos.length, 'Sin GEMINI_KEY ni la cuenta del cerebro se cierra sin llamar a internet');
+M = mundo({});
+M.ctx.cerConfig_ = () => ({ proyecto: 'proyecto-prueba', email: 'cuenta@prueba.test', llave: 'x' });
+M.ctx.cerToken_ = () => 'tok-prueba';
+M.responder([{ cod: 404, cuerpo: '{"error":{"message":"Publisher Model was not found"}}' }, { cod: 200, cuerpo: okImagen }]);
+r = M.ctx.generarImagen_({ texto: 'Calle de Madrid', para: 'trips · ciudad' });
+ok(r.ok && r.via === 'vertex' && /^https:\/\/aiplatform\.googleapis\.com\/v1\/projects\/proyecto-prueba\/locations\/global\/publishers\/google\/models\/.+:generateContent$/.test(M.pedidos[1].url) &&
+  M.pedidos[1].op.headers.Authorization === 'Bearer tok-prueba' && M.filas.length === 1 && /vertex/.test(M.filas[0].detalle),
+  'Sin GEMINI_KEY, Google directo por Vertex AI con la cuenta del cerebro (región global), con el mismo respaldo de modelos y el mismo registro');
+M = mundo({});
+M.ctx.cerConfig_ = () => ({ proyecto: 'proyecto-prueba' }); M.ctx.cerToken_ = () => 'tok';
+M.responder([{ cod: 403, cuerpo: '{"error":{"message":"Vertex AI API has not been used in project","status":"PERMISSION_DENIED"}}' }]);
+r = M.ctx.generarImagen_({ texto: 'x', para: 'prueba' });
+ok(!r.ok && r.via === 'vertex' && /Vertex AI API/.test(r.error) && M.pedidos.length === 1, 'Vertex sin permiso lo dice claro (activar la API y el rol) y no prueba otro modelo');
+M = mundo({ GEMINI_KEY: 'k-prueba' });
 r = M.ctx.generarImagen_({ texto: 'x', para: 'prueba', ruta: 'higgsfield' });
 ok(!r.ok && r.ruta === 'higgsfield' && r.pendiente && !M.pedidos.length, 'Lo complejo puede pedir la ruta Higgsfield: va desde una sesión, no desde el Hub');
 
 /* ── 3. Video ── */
 M = mundo({});
 r = M.ctx.generarVideo_({ texto: 'Olas en la playa', para: 'video gratis de usuario' });
-ok(!r.ok && r.ruta === 'higgsfield' && r.motivo === 'sin_llave' && !M.pedidos.length && JSON.parse(M.P.GEN_RUTA_DE_HOY).n === 1, 'Sin DASHSCOPE_KEY: la ruta de hoy, sin llamar a internet, y queda anotado (GEN_RUTA_DE_HOY)');
-M = mundo({ DASHSCOPE_KEY: 'sk-prueba' });
+ok(!r.ok && r.ruta === 'higgsfield' && r.motivo === 'sin_llave' && !M.pedidos.length && JSON.parse(M.P.GEN_RUTA_DE_HOY).n === 1, 'Sin DASHSCOPE_API_KEY: la ruta de hoy, sin llamar a internet, y queda anotado (GEN_RUTA_DE_HOY)');
+M = mundo({ DASHSCOPE_API_KEY: 'sk-prueba' });
 r = M.ctx.generarVideo_({ texto: 'Rallar queso', para: 'chef del día', complejo: true });
 ok(!r.ok && r.ruta === 'higgsfield' && !M.pedidos.length, 'El chef del día (complejo) sigue por Higgsfield aunque haya llave');
 M.responder([{ cod: 200, cuerpo: '{"output":{"task_id":"t-1","task_status":"PENDING"}}' }]);
@@ -165,7 +179,7 @@ ok(/Ruta propia y Higgsfield/.test(pag) && /costó US\$0\.2/.test(pag) && !/Ruta
 const COD = leer('apps-script/Código.js'), RDD = leer('apps-script/reportedia.js'), LL = leer('apps-script/llaves.js');
 ok(['generar_imagen', 'generar_video', 'generar_video_estado', 'generacion_anotar', 'generador_estado', 'generacion_comparar'].every(a => COD.includes("case '" + a + "'")) && /genRobot_\(body\)/.test(COD), 'El robot conoce las acciones de la Ruta propia');
 ok(/genCompararSiToca_\(dia\)/.test(RDD), 'El Reporte del día pide la comparación de la Ruta propia');
-ok(/nombre: 'DASHSCOPE_KEY'/.test(LL), 'La llave de Wan se guarda desde Ajustes › Llaves (DASHSCOPE_KEY)');
-ok(!/setSharing|ANYONE/.test(GEN) && /llave_\('GEMINI_KEY'\)/.test(GEN) && /llave_\('DASHSCOPE_KEY'\)/.test(GEN) && !/UrlFetchApp/.test(GEN), 'Lo generado queda privado, las llaves se leen con llave_ y todo va por uf_');
+ok(/nombre: 'DASHSCOPE_API_KEY'/.test(LL), 'La llave de Wan se guarda desde Ajustes › Llaves (DASHSCOPE_API_KEY)');
+ok(!/setSharing|ANYONE/.test(GEN) && /llave_\('GEMINI_KEY'\)/.test(GEN) && /llave_\('DASHSCOPE_API_KEY'\)/.test(GEN) && !/UrlFetchApp/.test(GEN), 'Lo generado queda privado, las llaves se leen con llave_ y todo va por uf_');
 
 if (fallo) { console.log('::error::Ruta propia: revisa apps-script/generador.js (la única puerta a los generadores) y gastoGen_ de gasto.js.'); process.exit(1); }

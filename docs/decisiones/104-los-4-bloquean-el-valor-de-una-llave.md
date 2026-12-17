@@ -1,4 +1,4 @@
-# 103 · Los 4 bloquean el valor de una llave, no la palabra
+# 104 · Los 4 bloquean el valor de una llave, no la palabra
 **Estado:** vigente
 **Fecha:** 17-dic-2026 · **Quién decidió:** Juan (qué) · Claude (técnica: cómo)
 

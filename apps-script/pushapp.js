@@ -101,11 +101,18 @@ function pushAppCuerpo_(adm, a, ll) {
   if (a.prueba) datos.prueba = true;
   if (s.orbita) datos.orbita = s.orbita;   // al tocarla, la app abre el chat con ese id (#583 T1.3, lo mismo que un anillo)
   if (s.abrir) datos.abrir = s.abrir;      // al tocarla, la conversación, la tarjeta o el renglón exacto (avisoAbrir_, voz.js)
+  /* Las tres formas del aviso (Decisión 103): con la app en segundo plano, la app pone el aviso en la isla (la Actividad en
+     vivo de Alma) como el banner B; necesita saber si es una decisión y si es de un trámite de Los 4.
+     Decisión 103 (docs/decisiones/103-las-tres-formas-del-aviso.md) */
+  if (s.decide) datos.decide = true;
+  if (a.rol && /^[a-z]{3,20}$/.test(String(a.rol))) datos.rol = String(a.rol);
+  if (a.origen === 'encargo' || datos.rol) datos.los4 = true;
   if (ver && s.titulo && s.lineas && s.lineas.length) { datos.titulo = String(s.titulo).slice(0, 60); datos.lineas = s.lineas.slice(0, 3); }
   return { tipo: tipo, body: {
     app_id: ll.app, target_channel: 'push', include_aliases: { external_id: [pushAppExterno_(adm)] },
     headings: { en: 'Alma', es: 'Alma' }, contents: { en: texto || NOTIF_GENERICO_, es: texto || NOTIF_GENERICO_ },
     data: { alma: datos }, mutable_content: true, thread_id: 'alma.retomar',
+    content_available: true,   // despierta a la app en segundo plano: pone el aviso en la isla (alma-app, IslaActividades.aviso)
     ios_interruption_level: tipo === 'urgentes' || a.prueba ? 'time_sensitive' : 'active',
     collapse_id: String(a.id).slice(0, 64), idempotency_key: pushAppUuid_(pushAppClave_(adm) + '|' + a.id), ttl: PUSH_APP_TTL_ } };
 }

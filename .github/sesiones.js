@@ -157,7 +157,7 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   const e5 = c.sesEncolar_(s2, t0 + 9, 'navegador', c.sesValidarPaso_('navegador', 'leer', {}).paso);
   c.sesEntregar_(s2, 'ipad', t0 + 9);
   const r5 = c.sesResultado_(s2, 'ipad', { id: e5.id, ok: true, titulo: 'API Key', url: 'https://www.example.com/keys', texto: 'Tu llave: sk-' + 'b'.repeat(32) }, t0 + 10);
-  ok(r5.dato && /llave tapada/.test(r5.dato.texto) && !/sk-b/.test(JSON.stringify(s2) + JSON.stringify(r5)), 'una llave que vuelve de la pestaña llega tapada y no se guarda (Decisión 103)');
+  ok(r5.dato && /llave tapada/.test(r5.dato.texto) && !/sk-b/.test(JSON.stringify(s2) + JSON.stringify(r5)), 'una llave que vuelve de la pestaña llega tapada y no se guarda (Decisión 104)');
   ok(c.SES_MOTIVOS_.llave === 'Guarda tu llave nueva de', 'la pausa «llave» tiene su frase (igual que EnfoqueReglas de la app)');
   const e4 = c.sesEncolar_(s2, t0 + 6, 'navegador', c.sesValidarPaso_('navegador', 'tocar', { numero: 9 }).paso);
   ok(!s2.roles.navegador.pasos[0].datos.confirmado, 'sin el sí de Juan, tocar va sin confirmado');

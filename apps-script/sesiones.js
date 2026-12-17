@@ -345,7 +345,7 @@ function sesFila_(ahora, rol, ap, tipo, paso, res, id) { return { ts: ahora, rol
    llega al agente), privada, permiso, fila } o { ok: false, error }. */
 /* vivos (opcional): los aparatos que laten, para reencolar un paso que la app devolvió con no_disponible. */
 function sesResultado_(s, ap, r, ahora, vivos) {
-  r = typeof cuatroTaparLlaves_ === 'function' ? cuatroTaparLlaves_(r || {}) : (r || {});   // una llave a la vista nunca se guarda ni llega al modelo (Decisión 103 (docs/decisiones/103-los-4-bloquean-el-valor-de-una-llave.md))
+  r = typeof cuatroTaparLlaves_ === 'function' ? cuatroTaparLlaves_(r || {}) : (r || {});   // una llave a la vista nunca se guarda ni llega al modelo (Decisión 104 (docs/decisiones/104-los-4-bloquean-el-valor-de-una-llave.md))
   var rol = null, p = null;
   SES_ROLES_.forEach(function (k) { s.roles[k].pasos.forEach(function (q) { if (q.id === String(r.id || '')) { rol = k; p = q; } }); });
   if (!rol) return { ok: false, error: 'Ese paso ya no está (se canceló o venció).' };

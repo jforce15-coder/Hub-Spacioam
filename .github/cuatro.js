@@ -474,7 +474,7 @@ const enCaja = (c, fn) => vm.runInContext('(' + fn.toString() + ')', c);
   ok(/Un pago no es un paso/.test(NP('Pagar el trámite en la página oficial')), 'pagar sigue sin ser un paso');
   ok(/Un mensaje a alguien/.test(NP('Enviar un mensaje al equipo')), 'enviar un mensaje sigue sin ser un paso'); }
 
-/* Pedido pc1797550473825 (17-dic-2026; Decisión 103): la palabra «API Key» no frena; el valor y pedir manejarlo, sí. */
+/* Pedido pc1797550473825 (17-dic-2026; Decisión 104): la palabra «API Key» no frena; el valor y pedir manejarlo, sí. */
 { const c = caja(), S = c.cuatroSecreto_;
   ok(S('Llévame a Alibaba Model Studio hasta “API Key” y toca “Create API Key”') === '', 'ir hasta «API Key» y tocar «Create API Key» sí se puede');
   ok(S('crea la llave de DashScope en la región Singapur') === '', 'crear la llave de DashScope sí se puede');

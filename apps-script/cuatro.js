@@ -108,7 +108,7 @@ function cuatroAjustesValidar_(b, actuales) {
 }
 
 /* El VALOR de una llave o token (Juan, 17-dic-2026, pedido pc1797550473825): sk-… (DashScope, OpenAI, Anthropic), AIza…
-   (Google), gh?_… (GitHub), xox?-… (Slack) y un JWT. Decisión 103 (docs/decisiones/103-los-4-bloquean-el-valor-de-una-llave.md). */
+   (Google), gh?_… (GitHub), xox?-… (Slack) y un JWT. Decisión 104 (docs/decisiones/104-los-4-bloquean-el-valor-de-una-llave.md). */
 var CUATRO_LLAVE_RE_ = /\b(sk-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{30,}|gh[pousr]_[A-Za-z0-9]{30,}|xox[abprs]-[A-Za-z0-9-]{20,}|eyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})/g;
 function cuatroPareceLlave_(t) { CUATRO_LLAVE_RE_.lastIndex = 0; return CUATRO_LLAVE_RE_.test(String(t || '')); }
 /* Tapa cualquier valor de llave en un texto, lista u objeto (lo que vuelve de una pestaña nunca guarda una llave). */
@@ -127,7 +127,7 @@ function cuatroSecreto_(t) {
   if (/\b(cvv|cvc|tarjeta de (credito|debito)|numero de (la )?tarjeta|fecha de vencimiento de la tarjeta|contrasena|password|clave de acceso|codigo de (verificacion|seguridad|acceso|la puerta|puerta)|llave del? (robot|hub))\b/.test(n))
     return 'Contraseñas, códigos, llaves y tarjetas no pasan por un agente: los escribe Juan («Te toca a ti»).';
   /* Ir a la página de las llaves y tocar «Create API Key» sí se puede; lo que nunca pasa es el valor ni pedir escribirlo,
-     copiarlo, leerlo o guardarlo. Decisión 103 (docs/decisiones/103-los-4-bloquean-el-valor-de-una-llave.md). */
+     copiarlo, leerlo o guardarlo. Decisión 104 (docs/decisiones/104-los-4-bloquean-el-valor-de-una-llave.md). */
   if (/\b(escrib\w*|pega\w*|copi\w*|guard\w*|anot\w*|apunt\w*|dict\w*|dime|dinos|lee\w*|leer|mand\w*|envi\w*|compart\w*|memoriz\w*)\s+(\w+\s+){0,3}(api ?keys?|tokens?|la llave|una llave|las llaves|el secreto)\b/.test(n))
     return 'Contraseñas, códigos, llaves y tarjetas no pasan por un agente: los escribe Juan («Te toca a ti»).';
   return '';

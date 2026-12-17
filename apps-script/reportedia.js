@@ -75,6 +75,8 @@ function rddIaUsoPorDia_(filas, truncado) {
     var t = ropTs_(v[0]); if (!t) return;
     if (!min || t < min) min = t;
     var d = ropDiaDe_(t), x = dias[d] || (dias[d] = { usd: 0, n: 0 });
+    var gg = gastoGen_(v[2]);   // la Ruta propia (generador.js) va a su proveedor, no a Claude. Decisión 102 (docs/decisiones/102-ruta-propia-higgsfield-solo-lo-complejo.md)
+    if (gg) { x.gen = x.gen || {}; x.gen[gg.ruta] = (x.gen[gg.ruta] || 0) + (Number(v[10]) || 0); return; }
     x.usd += Number(v[10]) || 0; x.n++;
   });
   Object.keys(dias).forEach(function (d) { dias[d].usd = Math.round(dias[d].usd * 10000) / 10000; });
@@ -98,6 +100,7 @@ function rddGasto_(dia, planes, med) {
       else if (ia.desde && dia < ia.desde) lineas.push({ nombre: 'Tokens registrados (IA_USO)', usd: null, como: 'falta', sin: 'IA_USO de ese día ya no se leyó' });
       else { var x = ia.dias[dia] || { usd: 0, n: 0 }; lineas.push({ nombre: 'Tokens registrados (IA_USO)', usd: x.usd, como: 'medido', n: x.n }); }
     }
+    if (med.ia && !(med.ia.desde && dia < med.ia.desde)) gastoGenLineas_(P.id, (med.ia.dias[dia] || {}).gen, 'como').forEach(function (l) { lineas.push(l); });   // Ruta propia
     if (P.id === 'claudio_api') {
       if (dia < RDD_CLAUDIO_API_DESDE_) return null;
       var c = med.claudio, u = c && c[dia];
@@ -260,7 +263,7 @@ function rddNum_(x, dec) {
 }
 function rddUsd_(x) { return x == null ? '—' : 'US$ ' + rddNum_(x, Math.abs(x) >= 100 ? 0 : 2); }
 function rddDiaCorto_(dia) { return Number(dia.slice(8, 10)) + ' ' + ROP_MESES_[Number(dia.slice(5, 7)) - 1].slice(0, 3); }
-function rddHtml_(rep, mes, antes, hist) {
+function rddHtml_(rep, mes, antes, hist, ruta) {
   var E = ropEsc_, g = rep.gasto, tot = g.total.usd, P = g.proveedores || [], L = rep.llamadas || {}, ks = RDD_CLASES_;
   var fecha = ropFechaLarga_(rep.dia).replace(/^./, function (c) { return c.toUpperCase(); });
   var claseV = function (k) { var Q = P.filter(function (p) { return p.clase === k; }); return Q.length && Q.every(function (p) { return p.estado === 'falta'; }) ? 'sin dato' : rddUsd_(g.clases[k].usd); };
@@ -308,6 +311,7 @@ function rddHtml_(rep, mes, antes, hist) {
     '<div class="tarj"><h2>En qué se fue</h2><div class="barra">' + ks.map(function (k) { return '<i style="width:' + (tot > 0 ? 100 * g.clases[k].usd / tot : 0).toFixed(1) + '%;background:var(--' + (k === 'alma' ? 'k' : k === 'desarrollo' ? 'des' : 'ope') + ')"></i>'; }).join('') + '</div>' +
     ks.map(function (k) { return fila('<i class="pt ' + k + '"></i>' + RDD_CLASE_N_[k], claseV(k)); }).join('') + '</div>' +
     '<div class="tarj"><h2>Por proveedor</h2>' + prov + '</div>' + llam +
+    (ruta && ruta.texto ? '<div class="tarj"><h2>Ruta propia y Higgsfield <span>' + ruta.dias + ' días</span></h2><p class="nota" style="font-size:14px;color:var(--fg)">' + E(ruta.texto) + '</p></div>' : '') +
     '<footer>Medido = lo que registró el Hub; prorrateado = el plan del mes ÷ los días del mes; pago único = cuenta el día de su fecha. «Sin dato» nunca es un cero.</footer></main></body></html>';
 }
 /* Entregar ayer: la página A con lo guardado y su entrega en Reportes (REP_FIJOS_ «gasto-dia», hoja: true, como la Operación). */
@@ -315,7 +319,8 @@ var RDD_ID_REP_ = 'gasto-dia';
 function rddEntregar_(dia) {
   var D = rddFilas_().map(rddDeFila_).filter(Boolean), rep = D.filter(function (r) { return r.dia === dia; })[0]; if (!rep) return '';
   var hoy = ropDiaDe_(Date.now()), m = dia.slice(0, 7), ma = ropMasDias_(m + '-01', -1).slice(0, 7);
-  var html = rddHtml_(rep, rddMes_(m, D, hoy), rddMes_(ma, D, hoy), rddHistorico_(D, dia, 14));
+  var ruta = null; try { ruta = genCompararSiToca_(dia); } catch (e) { console.error('reporte del día · ruta propia: ' + e); }   // a los 30 días de la Ruta propia (generador.js)
+  var html = rddHtml_(rep, rddMes_(m, D, hoy), rddMes_(ma, D, hoy), rddHistorico_(D, dia, 14), ruta);
   var nom = ropFechaLarga_(dia).replace(/^./, function (c) { return c.toUpperCase(); }), pag = repPaginaGuardar_(agPrincipal_(), 'Gasto y llamadas del ' + ropDiaMes_(dia), html, 'sistema');
   repEntregar_({ id: RDD_ID_REP_, titulo: 'Gasto y llamadas de ayer', proyecto: 'Alma app', tema: 'Gasto', pedido: 'Reporte del día (lo arma el Hub con código; Juan, 12-dic-2026)', origen: 'sistema', periodo: dia, nombre: nom }, pag);
   return pag;

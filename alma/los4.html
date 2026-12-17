@@ -62,6 +62,7 @@
   .pil[data-e="trabajando"] { background: var(--info-f); color: var(--info); }
   .pil[data-e="toca"], .pil[data-e="permiso"] { background: var(--acento-f); color: var(--acento-t); }
   .pil[data-e="listo"] { background: var(--ok-f); color: var(--ok); }
+  .pil[data-e="apagado"] { background: var(--acento-f); color: var(--acento-t); }
 
   /* La miniatura: el sitio y su título (la página en vivo solo está en su pestaña). */
   .mini { margin: 12px 14px 0; border-radius: 14px; background: var(--alt); border: 1px solid var(--linea); padding: 12px; display: flex; gap: 10px; align-items: center; min-height: 64px; }
@@ -93,6 +94,12 @@
   .ahora[data-t="permiso"], .ahora[data-t="toca"] { background: var(--acento-f); border: 1.5px solid var(--acento); color: var(--acento-t); }
   .ahora[data-t="permiso"] .pa::before, .ahora[data-t="toca"] .pa::before { border: 0; width: 10px; height: 10px; background: var(--acento); }
   .ahora[data-t="libre"] { font-weight: 400; color: var(--suave); }
+  /* Apagado a medias (cuatro.js): «Se apagaron a las … sin terminar · quedó: …», nunca su último paso como si siguiera. */
+  .apag { display: flex; gap: 10px; margin: 12px 16px 0; }
+  .apag[hidden] { display: none; }
+  .apag-b { flex: 1; min-height: 44px; border-radius: 14px; border: 1.5px solid var(--acento); background: var(--acento-f); color: var(--acento-t); font: 600 14px Montserrat, sans-serif; }
+  .apag-b:first-child { background: var(--acento); color: #fff; }
+  .ahora[data-t="apagado"] { background: var(--acento-f); border: 1.5px solid var(--acento); color: var(--acento-t); }
   .hist-t { margin: 10px 14px 2px; font: 600 11.5px Montserrat, sans-serif; color: var(--tenue); }
   .hist { list-style: none; margin: 0 14px; padding: 0; font-size: 12.5px; color: var(--tenue); }
   .hist li { position: relative; display: flex; align-items: center; gap: 6px; padding: 4px 0; }
@@ -163,7 +170,7 @@
   </div>
 </section>
 <script src="../js/alma-cuatro-colores.js?v=2026-12-17-universo"></script>
-<script src="../js/alma-cuatro-mapa.js?v=2026-12-17-mapa"></script>
+<script src="../js/alma-cuatro-mapa.js?v=2026-12-17-apagado"></script>
 <script>
 (function () {
   "use strict";
@@ -200,6 +207,7 @@
   function sinPunto(t) { t = String(t == null ? "" : t).trim(); while (/\.$/.test(t)) t = t.slice(0, -1); return t; }
   /* Una sola fila Ahora; lo que necesita a Juan va primero. → [tipo, texto] */
   function ahoraDe(a, filas) {
+    if (a.estado === "apagado") return ["apagado", sinPunto(a.paso) || "Se apagó sin terminar"];   // «Seguir» y «Darla por hecha» están en su pestaña (la Base)
     if (a.pide) { var q = sinPunto(a.pide.que); return ["permiso", q ? "Necesita tu sí: " + q : "Necesita tu sí"]; }
     if (a.pausa) { var t = sinPunto(a.pausa.aviso); return ["toca", t ? "Te toca a ti: " + t : "Te toca a ti"]; }
     if (a.corriendo || a.estado === "trabajando") return ["trabaja", "Ahora: " + (sinPunto(a.paso) || "trabajando")];
@@ -210,6 +218,7 @@
   }
   /* El estado que se ve, el mismo de la app (SesionesReglas.estado): Te toca a ti, ¿Borro?, trabajando, listo. */
   function estadoDe(a) {
+    if (a.estado === "apagado") return ["apagado", "Se apagó"];
     if (a.pausa) return ["toca", "Te toca a ti"];
     if (a.pide) return ["permiso", "Pide permiso"];
     if (a.corriendo || a.estado === "trabajando") return ["trabajando", "Trabajando"];
@@ -289,7 +298,7 @@
   /* El Mapa del Coordinador: la vista de entrada (Decisión 079). Tocar una pantalla abre la vista grande. */
   var MAPA = window.AlmaCuatroMapa ? AlmaCuatroMapa.montar($("lienzo4"), { abrir: abrirGrande }) : null;
   var GRANDE = null, ARRANCO = 0;
-  var ESTADO_P = { listo: "Lista", trabaja: "Trabajando ahora", cola: "En la cola", toca: "Te toca a ti", vacia: "" };
+  var ESTADO_P = { listo: "Lista", trabaja: "Trabajando ahora", cola: "En la cola", toca: "Te toca a ti", apagado: "Se apagó sin terminar", vacia: "" };
   function abrirGrande(rol, i) {
     GRANDE = { rol: rol, i: i || 0 };
     $("grande").hidden = false; document.body.style.overflow = "hidden";
@@ -322,13 +331,25 @@
     var v = VISTA; if (!v) return;
     if (MAPA) MAPA.pintar(v);
     arrancar(v);
-    $("sub").textContent = v.mapa && v.mapa.objetivo ? v.mapa.objetivo : v.turno && v.turno !== "safari" ? v.trabajando + " (la app manda)" : v.safari ? "Trabajando en Safari" : "El Coordinador reparte y cada uno trabaja en sus pantallas";
+    pintarApagado(v);
+    $("sub").textContent = v.apagado ? v.apagado : v.mapa && v.mapa.objetivo ? v.mapa.objetivo : v.turno && v.turno !== "safari" ? v.trabajando + " (la app manda)" : v.safari ? "Trabajando en Safari" : "El Coordinador reparte y cada uno trabaja en sus pantallas";
     var cont = $("los4"), x = cont.scrollLeft; cont.textContent = "";
     (v.agentes || []).forEach(function (a) { cont.appendChild(tarjeta(a)); });
     cont.scrollLeft = x;
     var pts = $("puntos"); pts.textContent = ""; (v.agentes || []).forEach(function () { pts.appendChild(el("i")); }); marcarPunto();
     pintarGrande(false);
     $("main").setAttribute("aria-busy", "false");
+  }
+  /* Apagado a medias (cuatro.js): «Seguir» los enciende 1 h y retoman; «Darla por hecha» cierra el pedido (op base). */
+  function pintarApagado(v) {
+    var b = $("apagado"); if (!b) { b = el("div", "apag"); b.id = "apagado"; $("lienzo4").parentNode.insertBefore(b, $("lienzo4")); }
+    var d = v.apagado_de; b.hidden = !(v.apagado && d); if (b.hidden || b.dataset.p === d.pedido) return;
+    b.dataset.p = d.pedido; b.textContent = "";
+    [["seguir", "Seguir"], ["hecha", "Darla por hecha"]].forEach(function (x) {
+      var k = el("button", "apag-b", x[1]); k.type = "button";
+      k.onclick = function () { k.disabled = true; pedir({ op: "base", rol: d.rol, que: x[0], pedido: d.pedido, parte: d.parte || "" }).then(function (r) { if (r && r.ok) { VISTA = r.vista || VISTA; mostrarNota(r.que || "Listo.", false); pintar(); } else { k.disabled = false; mostrarNota((r && r.error) || "No se pudo.", true); } }); };
+      b.appendChild(k);
+    });
   }
   function marcarPunto() {
     var cont = $("los4"), pts = $("puntos").children; if (!pts.length) return;

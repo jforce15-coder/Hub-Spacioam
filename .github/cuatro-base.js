@@ -8,6 +8,12 @@
    4. «Seguir» y «Darla por hecha» desde la Base; reiniciar un pedido lo cierra como resuelto.
    5. Estático: el tic corre la regla, el robot cuatro_reiniciar y las ops de la app existen, las herramientas safari y
       pestana niegan el correo, la Base es liviana, una pantalla y sin datos.
+   6. Apagado a medias (Juan, 17-dic-2026: los encontró apagados con su último paso a la vista): al acabarse la hora o al
+      apagarlos, cada uno queda «apagado» con «Se apagaron a las … sin terminar · quedó: …»; su pestaña va a la Base una
+      vez; «Seguir» los enciende 1 h y retoman con su plan; «Darla por hecha» cierra el pedido.
+   7. El plan del 17-dic (c4pmxrkfw71-50, sin datos personales): la parte «Revisar el correo electrónico…» ni se asigna
+      (se le pasa a Alma) y su primer paso «Accedo al correo en Safari» se corta en la herramienta y en REGLA_TRABADO.
+   8. Pirámide: nadie queda «terminado» con el progreso a medias sin pasar por el apagado a medias (cuatroApagadoMarcar_).
    node .github/cuatro-base.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script'), R = path.join(__dirname, '..');
@@ -110,5 +116,79 @@ const paso = (e, t, rol, texto) => c.cuatroPaso_(e, t, topes, rol, { paso: texto
   ok(/data-una-pantalla/.test(H) && /name="viewport"/.test(H) && /location\.hash/.test(H) && !/fetch\(|XMLHttpRequest|sendBeacon/.test(H), 'la Base: una pantalla, lee lo suyo del # y no manda nada a ningún servidor');
   ok(/messageHandlers\.almaBase/.test(H) && /Seguir/.test(H) && /Darla por hecha/.test(H), 'la Base tiene «Seguir» y «Darla por hecha», que le habla a la app (almaBase)');
   ok(!/@[a-z0-9.-]+\.[a-z]{2,}|\+?\d{8,}/i.test(H), 'la Base no trae correos ni teléfonos');
+}
+
+/* 6. Apagado a medias */
+{
+  const { e, p } = armar(), b = e.agentes.buscador;
+  paso(e, T0 + MIN, 'buscador', 'Leo la página oficial del trámite');
+  b.nota = 'Descargo la lista de requisitos y la comparo con lo que ya hay.';
+  c.cuatroEsperar_(e, T0 + 2 * MIN, 'buscador', { que: 'pagina', ref: 'T171226-140300-ef', nota: 'Pedí al Safari la página; al volver, anoto los requisitos.' });
+  const hasta = e.encendido.hasta, inf = c.cuatroAlDia_(e, hasta + 1, '2026-12-17');
+  const ab = e.agentes.buscador, ped = c.cuatroPedido_(e, p);
+  ok(ab.estado === 'apagado' && /^Se apagaron a las \d{1,2}:\d{2} [ap]\. m\. sin terminar · quedó: Pedí al Safari la página/.test(ab.paso) && ab.apagado.paso === 'Leo la página oficial del trámite' && ab.apagado.ref === 'T171226-140300-ef', 'al acabarse la hora: «apagado» con «Se apagaron a las … sin terminar · quedó: …» y guarda lo que hacía');
+  ok(ped.estado === 'apagado' && inf.some(i => i.tipo === 'apagado' && i.rol === 'buscador') && /Se apagaron a las .+ sin terminar · «Seguir» o «Darla por hecha»/.test(c.cuatroApagadoCabecera_(e)), 'el pedido queda apagado, lo pendiente en su informe y la cabecera de Los 4 lo dice');
+  const pil = c.cuatroPildora_(e, hasta + 2, topes, null);
+  ok(pil.agentes.filter(x => x.rol === 'buscador')[0].estado === 'apagado' && pil.cuenta.apagado >= 1 && pil.apagado, 'la píldora (isla y Mapa) lo cuenta como apagado, no como «Terminó»');
+  const fueron = c.cuatroApagadoALaBase_(e, hasta + 3), fb = fueron.filter(x => x.rol === 'buscador')[0] || { url: '#%7B%7D' }, d = JSON.parse(decodeURIComponent(fb.url.split('#')[1]));
+  ok(fueron.every(x => x.rol !== 'coordinador') && fb.ref === 'T171226-140300-ef' && d.q === 'apagado' && d.m === 'apagado' && /m\./.test(d.h) && d.pe === p && !c.cuatroApagadoALaBase_(e, hasta + 4).length, 'su pestaña va a la Base una sola vez, con la hora y su tarea del Safari para cancelarla');
+  const guardado = JSON.parse(c.cuatroPartes_(e)[1]).filter(x => x.id === p)[0];
+  ok(guardado.plan && Array.isArray(guardado.plan.partes), 'un pedido apagado a medias guarda su plan entero (para «Seguir»)');
+  const sg = c.cuatroBaseAccion_(e, hasta + 5 * MIN, 'seguir', p, ab.parte, topes, 'P');
+  ok(sg.ok && /Encendidos 1 h/.test(sg.que) && c.cuatroEncendido_(e, hasta + 5 * MIN) && e.encendido.hasta === hasta + 5 * MIN + 60 * MIN && ped.estado === 'en_curso', '«Seguir»: los enciende 1 h y el pedido vuelve a estar en curso');
+  ok(ab.estado === 'trabajando' && !ab.apagado && /^Retoma desde la Base: Leo la página oficial/.test(ab.paso) && ab.nota && ab.pedido === p, 'y cada uno retoma lo que tenía, con su nota (la pestaña que esperaba se canceló: trabaja)');
+  const { e: e2, p: p2 } = armar();
+  c.cuatroApagar_(e2, T0 + 3 * MIN, 'Principal', 'Lo apagó Principal.');
+  const hc = c.cuatroBaseAccion_(e2, T0 + 4 * MIN, 'hecha', p2, 'pt1', topes, 'P');
+  ok(hc.ok && c.cuatroPedido_(e2, p2).estado === 'hecho' && ['buscador', 'revisor', 'coordinador'].every(k => e2.agentes[k].estado === 'libre'), '«Darla por hecha»: el pedido queda hecho y quedan libres');
+  const { e: e3, p: p3 } = armar(); paso(e3, T0 + 1, 'buscador', 'Abro el correo para buscar el certificado');
+  c.cuatroApagar_(e3, T0 + 2, 'P', 'x');
+  const sg3 = c.cuatroBaseAccion_(e3, T0 + 3, 'seguir', p3, 'pt1', topes, 'P');
+  ok(sg3.ok && /lo trae Alma/.test(sg3.que) && e3.agentes.buscador.estado === 'libre' && c.cuatroPlanParte_(c.cuatroPedido_(e3, p3), 'pt1').parcial === 1, '«Seguir» no retoma lo del correo: sale parcial y lo trae Alma');
+}
+
+/* 7. El plan del 17-dic (c4pmxrkfw71-50), sin datos personales */
+{
+  const mem = {}, k = { console, JSON, String, Number, Object, Array, RegExp, Date, Math, isFinite, Error, encodeURIComponent, decodeURIComponent, CFG: { TZ: 'America/Guatemala' },
+    Utilities: { formatDate: d => new Date(d).toISOString().slice(0, 10) }, conCandado_: fn => fn(),
+    PropertiesService: { getScriptProperties: () => ({ getProperty: x => mem[x] == null ? null : mem[x], setProperty: (x, v) => { mem[x] = String(v); }, deleteProperty: x => { delete mem[x]; } }) } };
+  vm.createContext(k);
+  ['cuatro.js', 'cuatrobase.js', 'cuatrolanzar.js', 'caminos.js'].forEach(f => vm.runInContext(leer(f), k, { filename: f }));
+  const e = k.cuatroNuevo_(); k.cuatroEncender_(e, T0, topes, 'P');
+  const OBJ = 'Investigar los pasos de un trámite de nacionalidad: el certificado del examen que llegó y cómo tramitar los antecedentes policiales para empezar';
+  const pd = k.cuatroPedir_(e, T0, OBJ, 'x').pedido;
+  const plan = { texto: 'Buscar los pasos del trámite + revisar correo por el certificado + antecedentes', camino: 'api', partes: [
+    { rol: 'buscador', objetivo: 'Buscar en web los pasos actualizados para tramitar la nacionalidad, qué documentos se necesitan y cómo tramitar los antecedentes policiales' },
+    { rol: 'navegador', objetivo: 'Revisar el correo electrónico para encontrar el certificado del examen que llegó, y traer: asunto del correo, fecha, remitente y cualquier dato del certificado' }] };
+  const r = k.cuatroLAccion_(e, T0 + 1, 'coordinador', 'planear', plan, pd), ped = k.cuatroPedido_(e, pd);
+  const alma = JSON.parse(mem.CUATRO_ALMA || '[]');
+  ok(r.r && r.r.ok && /se lo pasé a Alma/.test(r.r.que) && ped.plan && ped.plan.partes.length === 1 && ped.plan.partes[0].rol === 'buscador', 'al planear: la parte «Revisar el correo electrónico…» ni se asigna; el resto del plan sigue');
+  ok(alma.length === 1 && alma[0].pedido === pd && /Revisar el correo/.test(alma[0].que) && !e.cola.some(x => /correo/.test(x.objetivo)) && !['buscador', 'navegador', 'revisor'].some(x => /correo/.test(e.agentes[x].objetivo)), 'se le pasa a Alma (Decisión 080) y ningún agente la tiene ni la espera en la cola');
+  const clave = k.cuatroLAccion_(e, T0 + 2, 'coordinador', 'repartir', { rol: 'navegador', objetivo: 'Entrar al portal con la contraseña de Juan' }, pd);
+  ok(clave.r && /contraseña no la abre nadie/.test(clave.r.que) && JSON.parse(mem.CUATRO_ALMA).length === 1, 'una parte que pide una contraseña tampoco se asigna (y no va a Alma: la pone Juan)');
+  /* El primer paso de ese día, si llegara: la herramienta lo niega y REGLA_TRABADO lo lleva a la Base en el tic. */
+  const b = e.agentes.buscador;
+  k.cuatroPaso_(e, T0 + 3, topes, 'buscador', { paso: 'Accedo al correo en Safari para encontrar y descargar el certificado', porque: 'Sirve al trámite de nacionalidad', progreso: 20 });
+  const s = k.cuatroLAccion_(e, T0 + 4, 'buscador', 'safari', { tarea: 'Abrir el correo y descargar el certificado del examen', nota: 'Al volver, saco los datos del certificado.', paso: 'Abro Safari', porque: 'x' }, pd);
+  ok(s.ok === false && /El correo lo trae Alma/.test(s.error) && k.cuatroBaseTrabado_(b, {}, T0 + 5) === 'prohibido', 'su primer paso «Accedo al correo en Safari»: la herramienta safari lo niega y REGLA_TRABADO lo marca «prohibido» (a la Base en el siguiente tic, no una hora después)');
+}
+
+/* 8. Pirámide: nadie queda «terminado» con el progreso a medias sin el apagado a medias */
+{
+  const asignan = [];
+  fs.readdirSync(DIR).filter(f => /\.js$/.test(f)).forEach(f => {
+    const t = leer(f), re = /\.estado\s*=\s*'terminado'/g; let m;
+    while ((m = re.exec(t))) { const antes = t.slice(0, m.index), fn = (antes.match(/function (\w+)\s*\(/g) || []).pop() || ''; asignan.push(f + ':' + fn.replace(/function |\s*\(/g, '')); }
+  });
+  const permitidos = ['cuatro.js:cuatroTerminar_', 'cuatrobase.js:cuatroReiniciar_'];
+  const otros = asignan.filter(x => permitidos.indexOf(x) < 0);
+  ok(!otros.length, 'solo entregar (cuatroTerminar_) y volver a la Base (cuatroReiniciar_) dejan a un agente «terminado»; si se acaba la hora o los apagan, cuatroApagadoMarcar_ (estado «apagado») ' + (otros.length ? '— cambia ' + otros.join(', ') + ' por cuatroApagadoMarcar_ o cuatroTerminar_' : ''));
+  const { e } = armar(); paso(e, T0 + MIN, 'buscador', 'Leo la página del trámite'); e.agentes.buscador.progreso = 35;
+  c.cuatroAlDia_(e, e.encendido.hasta + 1, '2026-12-17');
+  const { e: e2 } = armar(); c.cuatroApagar_(e2, T0 + MIN, 'P', 'x');
+  const medias = [e, e2].map(x => Object.values(x.agentes).filter(a => a.estado === 'terminado' && (Number(a.progreso) || 0) < 100).length);
+  ok(medias[0] === 0 && medias[1] === 0, 'al acabarse la hora o al apagarlos, nadie queda «terminado» con el progreso a medias');
+  const S = leer('sesiones.js'), H = fs.readFileSync(path.join(R, 'alma/los4.html'), 'utf8'), M = fs.readFileSync(path.join(R, 'js/alma-cuatro-mapa.js'), 'utf8'), I = fs.readFileSync(path.join(R, 'js/alma-isla.js'), 'utf8');
+  ok(/trabajando: apag \|\|/.test(S) && /a\.estado === "apagado"/.test(H) && /a\.estado === 'apagado'/.test(M) && /apagado: "apagado"/.test(I) && /pedir\(\{ op: "base"/.test(H), 'la cabecera de Los 4, la tarjeta de cada agente, el Mapa del Coordinador y la isla dicen «se apagó», nunca su último paso como actual');
 }
 process.exit(fallo);

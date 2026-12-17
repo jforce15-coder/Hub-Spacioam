@@ -267,7 +267,7 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   const n2 = estado(c).agentes.navegador;
   ok(pg.fin && n2.estado === 'durmiendo' && n2.espera.que === 'pago' && n2.espera.pago.sitio === 'booking.com' && n2.espera.pago.monto === 65, 'al llegar al pago se detiene (Aprobar pago: qué, sitio y monto; nunca la tarjeta)');
   const ap = c.cuatroHerramienta_(PRINCIPAL, { accion: 'apagar' });
-  ok(ap.ok && estado(c).agentes.navegador.estado === 'terminado' && informes(c).some(i => i.tipo === 'apagado' && i.rol === 'navegador'), 'apagar a los 4 con el Navegador esperando el pago: termina y lo pendiente queda en el informe');
+  ok(ap.ok && estado(c).agentes.navegador.estado === 'apagado' && informes(c).some(i => i.tipo === 'apagado' && i.rol === 'navegador'), 'apagar a los 4 con el Navegador esperando el pago: termina y lo pendiente queda en el informe');
 }
 
 /* ── 7. El chat (los_4) y Ajustes: solo el principal ── */
@@ -513,14 +513,15 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
     r4 = c.cuatroLAccion_(e, ahora, 'coordinador', 'pedir_a_alma', { que: 'La contraseña del portal' }, P.pedido);
     return {};
   });
-  ok(r1.ok === false && r1.error === 'El correo lo trae Alma: usa el contexto del pedido o pide pedir_a_alma' && r2.ok === false && r2.error === r1.error, 'planear o repartir «leer el correo» se niega con «El correo lo trae Alma: usa el contexto del pedido o pide pedir_a_alma»');
-  ok(r3.r && r3.r.ok && JSON.parse(c._props.CUATRO_ALMA).length === 1 && r4.ok === false, 'pedir_a_alma queda en la fila de Alma; una contraseña no pasa (cuatroSecreto_)');
+  /* Lo prohibido se corta en el plan (Decisión 083): la parte del correo ni se asigna y se le pasa a Alma. */
+  ok(r1.ok === false && /se lo pasé a Alma/.test(r1.error) && !estado(c).pedidos.filter(q => q.id === P.pedido)[0].plan && r2.r && r2.r.ok && /se lo pasé a Alma/.test(r2.r.que) && !estado(c).cola.length, 'planear o repartir «leer el correo»: la parte ni se asigna, se le pasa a Alma');
+  ok(r3.r && r3.r.ok && JSON.parse(c._props.CUATRO_ALMA).length === 3 && r4.ok === false, 'pedir_a_alma (y lo del correo que salió del plan) queda en la fila de Alma; una contraseña no pasa (cuatroSecreto_)');
   c.correoLeer_ = q => { x.correo = q; return { texto: 'Correo de ejemplo: la cita es el martes a las 9.' }; };
-  ok(c.cuatroLAlmaTraer_(PRINCIPAL) === 1 && x.correo === 'nacionalidad cita' && !c._props.CUATRO_ALMA && /la cita es el martes a las 9/.test(c.cuatroLContexto_(P.pedido)) && c.cuatroLAlmaDe_(P.pedido).length === 2, 'en el tic Alma lo trae (solo lectura del correo) y lo suma al contexto: otro destello de Alma');
+  ok(c.cuatroLAlmaTraer_(PRINCIPAL) === 3 && x.correo === 'nacionalidad cita' && !c._props.CUATRO_ALMA && /la cita es el martes a las 9/.test(c.cuatroLContexto_(P.pedido)) && c.cuatroLAlmaDe_(P.pedido).length === 4, 'en el tic Alma lo trae (solo lectura del correo) y lo suma al contexto: otro destello de Alma');
   const hc = c.cuatroLHerramientas_('coordinador', null, []).map(h => h.name), hb = c.cuatroLHerramientas_('buscador', null, []).map(h => h.name);
   ok(hc.indexOf('pedir_a_alma') >= 0 && hb.indexOf('pedir_a_alma') < 0, 'solo el Coordinador tiene pedir_a_alma');
   const m = c.cuatroMapa_(estado(c), Date.now());
-  ok(m && m.alma.length === 2 && m.decisiones.filter(d => d.de === 'alma').length === 2, 'el Mapa del Coordinador trae lo que Alma les pasó (el destello de Alma al Coordinador)');
+  ok(m && m.alma.length === 4 && m.decisiones.filter(d => d.de === 'alma').length === 4, 'el Mapa del Coordinador trae lo que Alma les pasó (el destello de Alma al Coordinador)');
   const ag = fs.readFileSync(path.join(DIR, 'agente.js'), 'utf8');
   ok(/contexto: s\('Lo privado que el pedido necesita/.test(ag), 'la herramienta los_4 de Alma tiene contexto (lo privado que ella busca antes)');
 }

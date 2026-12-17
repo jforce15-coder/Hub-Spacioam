@@ -317,6 +317,17 @@ var CUATRO_L_PRIVADO_RE_ = /\b(correos?|e-?mails?|mails?|gmail|inbox|bandeja de 
 var CUATRO_L_PRIVADO_NO_ = 'El correo lo trae Alma: usa el contexto del pedido o pide pedir_a_alma';
 var CUATRO_L_ALMA_PROP_ = 'CUATRO_ALMA', CUATRO_L_ALMA_MAX_ = 2500;
 function cuatroLPrivado_(t) { return CUATRO_L_PRIVADO_RE_.test(String(t || '')); }
+/* Las partes del plan que piden el correo van a Alma (lo trae en el tic siguiente, como pedir_a_alma); las de una contraseña
+   no van a nadie. → lo que se le dice al Coordinador */
+function cuatroLPrivadoAAlma_(pedidoId, objetivos, ahora) {
+  var clave = /\b(contrase(ñ|n)as?|passwords?)\b/i, correo = objetivos.filter(function (o) { return !clave.test(String(o || '')); });
+  if (correo.length) {
+    var pend = cuatroLAlmaPendientes_();
+    correo.forEach(function (o) { var q = cuatroCorta_(o, 200); if (!cuatroSecreto_(q)) pend = pend.filter(function (x) { return x.pedido !== pedidoId || x.que !== q; }).concat([{ pedido: pedidoId, que: q, buscar: '', ts: ahora }]); });
+    cuatroProps_().setProperty(CUATRO_L_ALMA_PROP_, JSON.stringify(pend.slice(-5)));
+  }
+  return (correo.length ? 'Lo del correo no se reparte: se lo pasé a Alma y lo deja en contexto_de_juan en el próximo tic.' : '') + (correo.length < objetivos.length ? (correo.length ? ' ' : '') + 'Una contraseña no la abre nadie de Los 4: la pone Juan en su pantalla.' : '');
+}
 /* Suma algo que Alma trajo al contexto del pedido (cortado para que quepa) y lo anota para el destello. */
 function cuatroLContextoSumar_(id, titulo, texto) {
   var v = cuatroLContextoTodo_(id) || { texto: '', alma: [] }, s = cuatroSecreto_(texto);
@@ -555,8 +566,20 @@ function cuatroLUsar_(adm, rol, nombre, inp, usd, ctxTok) {
 function cuatroLAccion_(e, ahora, rol, nombre, inp, pedidoId) {
   var ped = cuatroPedido_(e, pedidoId), t;
   if (rol === 'coordinador') {
-    if ((nombre === 'planear' && (inp.partes || []).some(function (x) { return x && cuatroLPrivado_(x.objetivo); })) || (nombre === 'repartir' && cuatroLPrivado_(inp.objetivo)))
-      return { ok: false, seguir: true, error: CUATRO_L_PRIVADO_NO_ };   // Decisión 080: el correo lo trae Alma
+    /* Lo prohibido se corta en el plan (Juan, 17-dic-2026: el Buscador pasó una hora pidiendo el correo): una parte que
+       pide el correo o una contraseña ni se asigna. Lo del correo se pasa a Alma (pedir_a_alma, Decisión 080); una
+       contraseña no la trae nadie: la pone Juan en su pantalla. El resto del plan sigue. Lo prueba .github/cuatro-base.js
+       con el plan del 17-dic. Decisión 083 (docs/decisiones/083-base-de-los-4.md) */
+    var alAlma = '';
+    if (nombre === 'planear' || nombre === 'repartir') {
+      var todas = nombre === 'planear' ? (inp.partes || []).filter(Boolean) : [inp];
+      var priv = todas.filter(function (x) { return cuatroBasePrivado_(x.objetivo); });
+      if (priv.length) {
+        alAlma = cuatroLPrivadoAAlma_(pedidoId, priv.map(function (x) { return x.objetivo; }), ahora);
+        if (priv.length === todas.length) return nombre === 'repartir' ? { r: { ok: true, que: alAlma + ' No se reparte: sigue con lo demás.' } } : { ok: false, seguir: true, error: alAlma + ' Planea solo lo que se hace en la web; si no queda nada, duerme con esperar_al_equipo.' };
+        inp.partes = todas.filter(function (x) { return priv.indexOf(x) < 0; });
+      }
+    }
     if (nombre === 'pedir_a_alma') {
       var qa = cuatroCorta_(inp.que, 200); if (qa.length < 4) return { ok: false, seguir: true, error: 'que: qué necesitas que Alma traiga, en una frase.' };
       var sa = cuatroSecreto_(qa + ' ' + (inp.buscar || '')); if (sa) return { ok: false, seguir: true, error: sa };
@@ -578,7 +601,7 @@ function cuatroLAccion_(e, ahora, rol, nombre, inp, pedidoId) {
       t = cuatroPlanPoner_(e, ahora, pedidoId, rv.plan);
       if (!t.ok) return { ok: false, seguir: true, error: t.error };
       e.agentes.coordinador.paso = cuatroCorta_('Plan: ' + rv.plan.texto, CUATRO_PASO_MAX_);   // la píldora: «Plan: …»
-      return { r: { ok: true, que: 'Plan puesto: ' + t.partes + ' partes, ' + t.empezaron + ' ya trabajan. Duerme con esperar_al_equipo.', avisos: rv.avisos }, sombreros: somb };
+      return { r: { ok: true, que: (alAlma ? alAlma + ' ' : '') + 'Plan puesto: ' + t.partes + ' partes, ' + t.empezaron + ' ya trabajan. Duerme con esperar_al_equipo.', avisos: rv.avisos }, sombreros: somb };
     }
     /* Plan antes de ejecutar (Juan, 13-dic-2026): sin plan no se reparte. */
     if (nombre === 'repartir' && !(ped && ped.plan)) return { ok: false, seguir: true, error: 'Primero el plan (planear): un solo llamado, sin navegar, con el camino más corto y las partes. Sin plan no se reparte.' };

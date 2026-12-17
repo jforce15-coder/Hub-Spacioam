@@ -46,7 +46,7 @@ var CUATRO_ROLES_ = [
   { rol: 'navegador', nombre: 'Navegador', color: 'azul', modelo: 'chico' },
   { rol: 'revisor', nombre: 'Revisor', color: 'blanco', modelo: 'chico' }
 ];
-var CUATRO_ESTADOS_ = ['libre', 'trabajando', 'durmiendo', 'trabado', 'terminado'];
+var CUATRO_ESTADOS_ = ['libre', 'trabajando', 'durmiendo', 'trabado', 'terminado', 'apagado'];   // apagado: se acabó su hora sin terminar (cuatroApagadoMarcar_)
 var CUATRO_ESPERAS_ = ['pagina', 'aprobacion', 'pago', 'persona', 'agente'];
 /* Lo que solo Juan destraba (su sí, su pago, la pantalla que le toca) y cuántos pedidos pueden estar apartados a la vez. */
 var CUATRO_JUAN_ = ['aprobacion', 'pago', 'persona'], CUATRO_APARTE_MAX_ = 2, CUATRO_APARTE_NOTA_ = 200;
@@ -178,7 +178,7 @@ function cuatroEncender_(e, ahora, topes, por, horas) {
   if (cuatroEncendido_(e, ahora)) return { ok: true, ya: true, hasta: e.encendido.hasta, que: 'Ya estaban encendidos.' };
   var h = Number(horas) || topes.horas;
   e.encendido = { desde: ahora, hasta: ahora + h * CUATRO_H_, por: cuatroCorta_(por, 60) };
-  CUATRO_ROLES_.forEach(function (r) { if (e.agentes[r.rol].estado === 'terminado') e.agentes[r.rol] = cuatroLibre_(r.rol); });
+  CUATRO_ROLES_.forEach(function (r) { var x = e.agentes[r.rol].estado; if (x === 'terminado' || x === 'apagado') e.agentes[r.rol] = cuatroLibre_(r.rol); });   // «Seguir» de un apagado a medias no pasa por aquí (cuatroApagadoSeguir_)
   return { ok: true, hasta: e.encendido.hasta, que: 'Encendidos por ' + h + ' h.' };
 }
 /* «Una hora más» a un toque: suma 1 h a lo que queda; apagados, los enciende por 1 h. Nunca más del tope de horas. */
@@ -187,21 +187,44 @@ function cuatroUnaHoraMas_(e, ahora, topes, por) {
   e.encendido.hasta = Math.min(Number(e.encendido.hasta) + CUATRO_H_, ahora + CUATRO_LIMITES_.horas[1] * CUATRO_H_);
   return { ok: true, hasta: e.encendido.hasta, que: 'Una hora más.' };
 }
-/* Apagar todo de golpe: baja la bandera; cada agente activo termina y lo suyo queda como informe (con lo pendiente); la
-   cola también. cancelar: las tareas de afuera que esperaban (la del Departamento de Navegación), para cancelarlas. */
+/* Apagar todo de golpe: baja la bandera; cada agente activo queda «apagado» a medias y lo suyo queda como informe (con lo
+   pendiente); la cola también. cancelar: las tareas de afuera que esperaban (la del Departamento de Navegación), para cancelarlas. */
 function cuatroApagar_(e, ahora, por, motivo) {
   var inf = [], cancelar = [];
   CUATRO_ROLES_.forEach(function (r) {
     var a = e.agentes[r.rol]; if (!cuatroActivo_(a)) return;
     if (a.espera && a.espera.que === 'pagina' && a.espera.ref) cancelar.push({ rol: a.rol, ref: a.espera.ref });
     inf.push(cuatroInforme_(e, ahora, a, 'apagado', { pendiente: a.nota || a.objetivo, motivo: motivo }));
-    a.estado = 'terminado'; a.espera = null;
+    cuatroApagadoMarcar_(a, ahora);   // nunca «terminado» con su último paso a la vista
   });
   e.cola.forEach(function (c) { if (!cuatroVuelve_(e, c)) inf.push(cuatroInforme_(e, ahora, null, 'apagado', { pedido: c.pedido, rol: c.rol, objetivo: c.objetivo, hecho: 'No empezó: esperaba en la cola.', pendiente: c.objetivo, motivo: motivo })); });
   e.cola = [];
   e.pedidos.forEach(function (p) { var i = cuatroAparteCierra_(e, ahora, p, 'apagado', motivo); if (i) inf.push(i); if (p.estado === 'en_curso') p.estado = 'apagado'; });
   e.encendido = null; e.ultimo_apagado = { ts: ahora, por: cuatroCorta_(por, 60), motivo: cuatroCorta_(motivo, 120) };
   return { ok: true, informes: inf, cancelar: cancelar, que: 'Apagados. Lo pendiente quedó como informe.' };
+}
+/* APAGADO A MEDIAS (Juan, 17-dic-2026: entró a ver Los 4 y los encontró apagados con «Accedo al correo… en Safari» como
+   último paso; lo leyó como «se quedaron trabados y nunca avanzaron»). Se acabó su hora (o los apagaron) sin terminar: el
+   agente queda en su propio estado, «apagado», con el paso «Se apagaron a las 2:50 p. m. sin terminar · quedó: …», y guarda
+   en a.apagado lo que hacía (estado, espera, paso) para retomarlo. Su pestaña va a la Base con «Seguir» (los enciende 1 h y
+   retoma; cuatroApagadoSeguir_) y «Darla por hecha» (cuatroApagadoHecha_). Nunca «terminado» con el progreso a medias:
+   lo revisa .github/cuatro-base.js. Decisión 083 (docs/decisiones/083-base-de-los-4.md) */
+function cuatroApagadoMarcar_(a, ahora) {
+  var esp = a.espera && a.espera.que !== 'pagina' ? a.espera : null;   // la pestaña que esperaba se cancela: al volver, trabaja
+  a.apagado = { ts: ahora, estado: esp ? a.estado : (a.estado === 'durmiendo' ? 'trabajando' : a.estado), espera: esp, paso: cuatroCorta_(a.paso, 160),
+    ref: a.espera && a.espera.ref ? String(a.espera.ref) : '', base: 0 };
+  a.estado = 'apagado'; a.espera = null;
+  a.paso = cuatroApagadoTexto_(ahora, a.nota || a.objetivo);
+}
+function cuatroApagadoHora_(ts) {
+  if (typeof horaPantalla_ === 'function') return horaPantalla_(ts);   // 12 horas, la zona de Juan (horapantalla.js)
+  var d = new Date(ts); return (d.getUTCHours() % 12 || 12) + ':' + ('0' + d.getUTCMinutes()).slice(-2) + (d.getUTCHours() < 12 ? ' a. m.' : ' p. m.');
+}
+function cuatroApagadoTexto_(ts, pendiente) { return 'Se apagaron a las ' + cuatroApagadoHora_(ts) + ' sin terminar · quedó: ' + (cuatroCorta_(pendiente, 90) || 'su encargo'); }
+/* La cabecera de Los 4 (la vista de las Sesiones y la píldora): '' si nadie quedó apagado a medias. */
+function cuatroApagadoCabecera_(e) {
+  var a = CUATRO_ROLES_.map(function (r) { return e.agentes[r.rol]; }).filter(function (x) { return x && x.estado === 'apagado' && x.apagado; })[0];
+  return a ? 'Se apagaron a las ' + cuatroApagadoHora_(a.apagado.ts) + ' sin terminar · «Seguir» o «Darla por hecha» en su pestaña' : '';
 }
 
 function cuatroEmpezar_(e, ahora, c, quien) {
@@ -403,7 +426,7 @@ function cuatroAsignar_(e, ahora, rol, objetivo, esp) {
 function cuatroPaso_(e, ahora, topes, rol, p) {
   p = p || {};
   var a = e.agentes[rol]; if (!a) return { ok: false, seguir: false, motivo: 'rol desconocido' };
-  if (a.estado !== 'trabajando') return { ok: false, seguir: false, motivo: a.estado === 'terminado' && !cuatroEncendido_(e, ahora) ? 'Apagados: entrega lo que tienes.' : 'No está trabajando (' + a.estado + ').' };
+  if (a.estado !== 'trabajando') return { ok: false, seguir: false, motivo: (a.estado === 'terminado' || a.estado === 'apagado') && !cuatroEncendido_(e, ahora) ? 'Apagados: entrega lo que tienes.' : 'No está trabajando (' + a.estado + ').' };
   var g = Math.min(Math.max(0, Number(p.gasto_usd) || 0), CUATRO_PASO_USD_MAX_), ped = cuatroPedido_(e, a.pedido);
   a.gasto = cuatroUsd_(a.gasto + g); e.gasto_dia = cuatroUsd_(e.gasto_dia + g); if (ped) ped.gasto = cuatroUsd_(ped.gasto + g);
   if (Number(p.contexto_tokens) > 0) a.contexto = Math.round(Number(p.contexto_tokens));
@@ -634,7 +657,7 @@ function cuatroPildora_(e, ahora, topes, horaLoca) {
   if (pl) pl.partes.forEach(function (x) { if (cuentaP[x.estado] != null) cuentaP[x.estado]++; });
   return { ok: true, encendido: on, hasta: on ? e.encendido.hasta : 0, vence_en_min: on ? Math.max(0, Math.ceil((e.encendido.hasta - ahora) / CUATRO_MIN_)) : 0,
     hora_loca: { encendida: !!(horaLoca && horaLoca.encendida), vence_en_min: horaLoca && horaLoca.encendida ? horaLoca.vence_en_min : 0 },
-    agentes: ag, cuenta: cuenta, cola: e.cola.length, espera_juan: CUATRO_ROLES_.filter(function (r) { return cuatroEsperaJuan_(e.agentes[r.rol]); }).length, plan: pl ? pl.texto : '', partes: pl ? cuentaP : null, gasto_dia_usd: cuatroUsd_(e.gasto_dia), tope_dia_usd: topes.tope_dia_usd, tope_tarea_usd: topes.tope_tarea_usd, ahorro_dia_usd: cuatroUsd_(e.ahorro_dia) };
+    agentes: ag, cuenta: cuenta, apagado: cuatroApagadoCabecera_(e), cola: e.cola.length, espera_juan: CUATRO_ROLES_.filter(function (r) { return cuatroEsperaJuan_(e.agentes[r.rol]); }).length, plan: pl ? pl.texto : '', partes: pl ? cuentaP : null, gasto_dia_usd: cuatroUsd_(e.gasto_dia), tope_dia_usd: topes.tope_dia_usd, tope_tarea_usd: topes.tope_tarea_usd, ahorro_dia_usd: cuatroUsd_(e.ahorro_dia) };
 }
 /* El panel (al tocar la píldora): además, qué hace cada uno, qué espera (con el pago a aprobar), su gasto y su ahorro. */
 function cuatroPanel_(e, ahora, topes, horaLoca) {
@@ -693,6 +716,7 @@ function cuatroPartes_(e) {
   /* Un pedido cerrado guarda su plan sin las partes (solo cuántas): la propiedad de los pedidos cabe en 9 KB. */
   var peds = (e.pedidos || []).map(function (p) {
     if (p.estado === 'en_curso' || !p.plan || !p.plan.partes) return p;
+    if (p.estado === 'apagado' && CUATRO_ROLES_.some(function (r) { var x = e.agentes[r.rol]; return x && x.estado === 'apagado' && x.pedido === p.id; })) return p;   // «Seguir» lo retoma con su plan
     var c = {}; Object.keys(p).forEach(function (k) { c[k] = p[k]; });
     c.plan = { texto: p.plan.texto, camino: p.plan.camino, ts: p.plan.ts, hechas: p.plan.partes.filter(function (x) { return x.estado === 'hecha'; }).length, total: p.plan.partes.length };
     return c;

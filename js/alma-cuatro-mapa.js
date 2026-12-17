@@ -48,7 +48,10 @@
       var h = (a.hist || []).filter(function (x) { return x && String(x.que || '').trim(); }).slice(0, activo ? 3 : 4).reverse();
       h.forEach(function (x) { L.push({ sitio: String(x.tipo || '').trim() || 'Hecho', titulo: String(x.que).trim(), e: 'listo', parte: '' }); });
       if (activo) L.push({ sitio: a.sitio || APARATO[a.aparato] || 'Ahora', titulo: sinPunto(a.paso) || 'Trabajando', e: 'trabaja', parte: '' });
+      else if (a.estado === 'apagado') L.push({ sitio: 'Se apagó', titulo: sinPunto(a.paso), e: 'apagado', parte: '' });
     }
+    /* Apagado a medias (cuatro.js): lo que tenía en curso se ve apagado, nunca «Trabajando ahora». */
+    if (a.estado === 'apagado') L.forEach(function (x) { if (x.e === 'trabaja') x.e = 'apagado'; });
     /* la ventana de 4: lo primero sin terminar queda a la vista, con lo último que terminó a su izquierda */
     var primero = -1; L.forEach(function (x, k) { if (primero < 0 && x.e !== 'listo') primero = k; });
     var ini = L.length <= 4 ? 0 : Math.max(0, Math.min((primero < 0 ? L.length : primero) - 1, L.length - 4));
@@ -65,6 +68,7 @@
   /* Lo que dice cada fila bajo su nombre */
   function ahoraDe(a) {
     if (!a) return 'Libre';
+    if (a.estado === 'apagado') return sinPunto(a.paso) || 'Se apagó sin terminar';   // apagado a medias (cuatro.js): nunca su último paso como si siguiera
     var n = necesita(a); if (n) return n;
     if (a.estado === 'trabajando' || a.corriendo) return sinPunto(a.paso) || 'Trabajando';
     return { durmiendo: 'Esperando', trabado: 'Trabado', terminado: 'Terminó' }[a.estado] || 'Libre';
@@ -91,6 +95,7 @@
   /* El destello del Coordinador: piensa (sin plan), reparte (con plan) o descansa */
   function coordDe(v) {
     var m = v && v.mapa, c = agente(v, 'coordinador') || {};
+    if (c.estado === 'apagado') return { t: sinPunto(c.paso) || 'Se apagó sin terminar', piensa: false, quieto: true };   // apagado a medias
     if (!m) return { t: 'Libre', piensa: false, quieto: true };
     if (!m.plan) return { t: m.coord && m.coord.suyo ? 'Pensando el plan' : 'Leyendo el pedido', piensa: true, quieto: false };
     return { t: sinPunto(c.paso && !/^Plan:/.test(c.paso) ? c.paso : '') || 'Reparte el trabajo', piensa: false, quieto: false };
@@ -181,6 +186,9 @@
     '.c4m-mini[data-e="toca"] { border: 2px solid var(--acento, darkorange); box-shadow: 0 0 0 3px var(--acento-f, seashell); }',
     '.c4m-mini[data-e="toca"] .c4m-me { top: 21px; padding: 1px 6px; border-radius: 999px; background: var(--acento, darkorange); color: white; font: 700 8.5px Montserrat, sans-serif; white-space: nowrap; }',
     '.c4m-mini[data-e="toca"] .c4m-me::before { content: "Te toca"; }',
+    '.c4m-mini[data-e="apagado"] { border: 1.5px dashed var(--acento, darkorange); }',
+    '.c4m-mini[data-e="apagado"] .c4m-me { top: 21px; padding: 1px 6px; border-radius: 999px; background: var(--acento-f, seashell); color: var(--acento-t, saddlebrown); font: 700 8.5px Montserrat, sans-serif; white-space: nowrap; }',
+    '.c4m-mini[data-e="apagado"] .c4m-me::before { content: "Se apagó"; }',
     /* la banda: cuando necesita a Juan */
     '.c4m-pop { position: absolute; z-index: 25; left: 10px; right: 10px; top: 10px; padding: 12px 14px; border-radius: 18px; border: 2px solid var(--acento, darkorange); background: var(--fondo, white);',
     '  box-shadow: 0 10px 30px color-mix(in srgb, var(--acento, darkorange) 22%, transparent); display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 12px; align-items: center;',
@@ -399,7 +407,7 @@
         P.forEach(function (x, i) {
           var mi = n.minis[i]; mi.b.dataset.e = x.e; mi.em.textContent = x.sitio; mi.mt.textContent = x.titulo;
           mi.b.disabled = x.e === 'vacia';
-          mi.b.setAttribute('aria-label', NOMBRE[r] + ', pantalla ' + (i + 1) + ' de 4' + (x.titulo ? ': ' + x.titulo : '') + ({ listo: ', lista', trabaja: ', trabajando', cola: ', en cola', toca: '. Te toca a ti' }[x.e] || ''));
+          mi.b.setAttribute('aria-label', NOMBRE[r] + ', pantalla ' + (i + 1) + ' de 4' + (x.titulo ? ': ' + x.titulo : '') + ({ listo: ', lista', trabaja: ', trabajando', cola: ', en cola', toca: '. Te toca a ti', apagado: ', se apagó sin terminar' }[x.e] || ''));
           if (x.e === 'toca' && !pide) pide = { r: r, i: i, t: nec };
         });
       });

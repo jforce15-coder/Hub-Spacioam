@@ -50,26 +50,29 @@ button:disabled { opacity: .5; }
   var COLOR = { buscador: 'var(--cuatro-verde)', navegador: 'var(--cuatro-azul)', revisor: 'var(--cuatro-amarillo)' };   // los de js/alma-cuatro-colores.js (una sola fuente)
   var MOTIVO = { prohibido: 'Pidió algo que Los 4 no abren (el correo o una contraseña): eso lo trae Alma.', repetido: 'Repetía el mismo paso sin avanzar.',
     modal: 'Una ventana tapaba la página y no supo cerrarla.', errores: 'La página falló varias veces seguidas.', sin_avance: 'Llevaba varios minutos sin avanzar.',
-    manual: 'Lo reiniciaste.', resuelto: 'Ya estaba resuelto.' };
-  var QUE = { reintentar: 'Lo vuelve a intentar después de lo siguiente.', parcial: 'Entregó lo que tenía: quedó parcial.', resuelto: 'No hace falta seguir con eso.' };
+    manual: 'Lo reiniciaste.', resuelto: 'Ya estaba resuelto.', apagado: 'Se acabó su hora encendida antes de terminar.' };
+  var QUE = { reintentar: 'Lo vuelve a intentar después de lo siguiente.', parcial: 'Entregó lo que tenía: quedó parcial.', resuelto: 'No hace falta seguir con eso.',
+    apagado: '«Seguir» los enciende 1 h y retoman lo que tenían.' };
   var d = {}; try { d = JSON.parse(decodeURIComponent((location.hash || '#').slice(1)) || '{}') || {}; } catch (e) { d = {}; }
   var $ = function (id) { return document.getElementById(id); };
   var corta = function (t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
   if (NOMBRE[d.r]) { $('titulo').textContent = 'Base d' + NOMBRE[d.r]; document.documentElement.style.setProperty('--rol', COLOR[d.r]); }
   $('objetivo').textContent = corta(d.o, 140) || 'Nada a medias.';
   $('paso').textContent = d.p ? 'Iba en: ' + corta(d.p, 110) : '';
+  /* Apagado a medias (cuatro.js): nunca como si siguiera trabajando. */
+  if (d.q === 'apagado' && d.h) MOTIVO.apagado = 'Se apagaron a las ' + corta(d.h, 14) + ' sin terminar.';
   $('porque').textContent = [MOTIVO[d.m] || '', QUE[d.q] || ''].filter(Boolean).join(' ');
   $('siguiente').textContent = corta(d.s, 140) || 'Nada en su carril: espera al Coordinador.';
   var cola = Array.isArray(d.c) ? d.c.slice(0, 3) : [];
   if (!cola.length) { var li = document.createElement('li'); li.className = 'vacio'; li.textContent = 'Vacía'; $('cola').appendChild(li); }
   cola.forEach(function (x) { var li = document.createElement('li'); li.textContent = corta(x, 70); $('cola').appendChild(li); });
-  if (d.q !== 'reintentar' && d.q !== 'parcial') $('hecha').disabled = true;
+  if (d.q !== 'reintentar' && d.q !== 'parcial' && d.q !== 'apagado') $('hecha').disabled = true;
   var puente = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.almaBase;
   function mandar(que) {
     if (!puente) { $('aviso').textContent = 'Ábrela desde la pestaña del agente en la app de Alma.'; return; }
     $('seguir').disabled = $('hecha').disabled = true;
     puente.postMessage({ que: que, rol: String(d.r || ''), pedido: String(d.pe || ''), parte: String(d.pa || '') });
-    $('aviso').textContent = que === 'hecha' ? 'Listo: quedó por hecha.' : 'Sigue con lo siguiente.';
+    $('aviso').textContent = que === 'hecha' ? 'Listo: quedó por hecha.' : d.q === 'apagado' ? 'Encendidos 1 h: retoman lo que tenían.' : 'Sigue con lo siguiente.';
   }
   $('seguir').onclick = function () { mandar('seguir'); };
   $('hecha').onclick = function () { mandar('hecha'); };

@@ -36,7 +36,8 @@ var CUATRO_BASE_MOTIVOS_ = {
   errores: 'La página falló ' + CUATRO_BASE_ERRORES_ + ' veces seguidas.',
   sin_avance: 'Lleva varios minutos sin avanzar.',
   manual: 'Juan lo reinició.',
-  resuelto: 'La sesión lo resolvió: ya no hace falta.'
+  resuelto: 'La sesión lo resolvió: ya no hace falta.',
+  apagado: 'Se acabó su hora encendida antes de terminar.'
 };
 
 /* ¿Este texto o esta dirección es del correo o de una contraseña? (las herramientas safari y pestana, cuatrolanzar.js) */
@@ -92,14 +93,16 @@ function cuatroReiniciar_(e, ahora, rol, motivo) {
 /* La dirección de la Base: lo que muestra va en el # (el navegador no lo manda al servidor). */
 function cuatroBaseUrl_(b, ahora) {
   var d = { r: b.rol, m: b.motivo, q: b.que, o: b.objetivo, p: b.paso, s: b.siguiente || '', c: b.cola || [], pe: b.pedido || '', pa: b.parte || '', t: ahora };
+  if (b.hora) d.h = b.hora;   // apagado a medias: «Se apagaron a las …»
   return CUATRO_BASE_URL_ + '?rol=' + encodeURIComponent(b.rol) + '#' + encodeURIComponent(JSON.stringify(d));
 }
 
 /* «Seguir» o «Darla por hecha» desde la Base (op base, la app). hecha: la parte que quedó a medias se da por hecha (sale
    de la cola si esperaba el reintento); seguir: si quedó trabada, vuelve una vez más a la cola. */
-function cuatroBaseAccion_(e, ahora, que, pedidoId, parteId) {
+function cuatroBaseAccion_(e, ahora, que, pedidoId, parteId, topes, por) {
   var ped = cuatroPedido_(e, pedidoId), pt = cuatroPlanParte_(ped, parteId);
   if (que !== 'seguir' && que !== 'hecha') return { ok: false, error: 'que: seguir o hecha' };
+  if (ped && ped.estado === 'apagado' && cuatroApagados_(e, pedidoId).length) return que === 'seguir' ? cuatroApagadoSeguir_(e, ahora, topes, por, pedidoId) : cuatroApagadoHecha_(e, ahora, pedidoId);
   if (!pt) return { ok: true, que: que === 'seguir' ? 'Sigue con lo siguiente.' : 'No había parte que dar por hecha.' };
   if (que === 'hecha') {
     if (pt.estado === 'tomada') return { ok: false, error: 'Un agente ya la está trabajando otra vez.' };
@@ -113,6 +116,47 @@ function cuatroBaseAccion_(e, ahora, que, pedidoId, parteId) {
     return { ok: true, que: 'Vuelve a la cola.' };
   }
   return { ok: true, que: 'Sigue con lo siguiente.' };
+}
+
+/* Los que quedaron apagados a medias en un pedido (cuatro.js, cuatroApagadoMarcar_). */
+function cuatroApagados_(e, pedidoId) {
+  return CUATRO_ROLES_.map(function (r) { return e.agentes[r.rol]; }).filter(function (a) { return a && a.estado === 'apagado' && a.apagado && (!pedidoId || a.pedido === pedidoId); });
+}
+/* «Seguir» de un apagado a medias: los enciende 1 h y cada uno retoma lo que tenía, con su plan. Lo que pide el correo o
+   una contraseña no se retoma: queda parcial y lo trae Alma (Decisión 080). */
+function cuatroApagadoSeguir_(e, ahora, topes, por, pedidoId) {
+  var ag = cuatroApagados_(e, pedidoId), ped = cuatroPedido_(e, pedidoId);
+  if (!ag.length || !ped) return { ok: false, error: 'No hay nada apagado a medias en ese pedido.' };
+  var alma = [];
+  ag.forEach(function (a) {
+    var s = a.apagado, pt = cuatroPlanParte_(ped, a.parte);
+    if (a.rol !== 'coordinador' && cuatroBasePrivado_(a.objetivo + ' ' + s.paso)) {
+      if (pt) { pt.estado = 'trabada'; pt.parcial = 1; }
+      alma.push(cuatroRol_(a.rol).nombre); e.agentes[a.rol] = cuatroLibre_(a.rol); return;
+    }
+    a.estado = s.estado || 'trabajando'; a.espera = s.espera || null; if (a.espera) a.espera.desde = ahora;
+    a.paso = cuatroCorta_('Retoma desde la Base: ' + (s.paso || a.objetivo), 160); a.ultimo = ahora; a.rep = null; delete a.apagado;
+  });
+  ped.estado = 'en_curso';
+  if (!cuatroEncendido_(e, ahora)) e.encendido = { desde: ahora, hasta: ahora + CUATRO_H_, por: cuatroCorta_(por || 'Juan', 60) };   // 1 h (no cuatroEncender_: liberaría a los apagados)
+  return { ok: true, que: 'Encendidos 1 h: retoman lo que tenían.' + (alma.length ? ' Lo del correo o una contraseña (' + alma.join(', ') + ') no se retoma: lo trae Alma.' : '') };
+}
+/* «Darla por hecha» de un apagado a medias: el pedido se cierra como hecho y quedan libres (su informe «apagado», con lo
+   pendiente, ya se escribió al apagarse). */
+function cuatroApagadoHecha_(e, ahora, pedidoId) {
+  var ped = cuatroPedido_(e, pedidoId);
+  cuatroApagados_(e, pedidoId).forEach(function (a) { e.agentes[a.rol] = cuatroLibre_(a.rol); });
+  if (ped) { ped.estado = 'hecho'; if (ped.plan && ped.plan.partes) ped.plan.partes.forEach(function (x) { if (x.estado !== 'hecha') x.estado = 'cerrada'; }); }
+  return { ok: true, que: 'Quedó por hecho.' };
+}
+/* Las pestañas de los que quedaron apagados a medias, a la Base (una vez cada uno; el tic). → [{ rol, ref, url, que, motivo }] */
+function cuatroApagadoALaBase_(e, ahora) {
+  return cuatroApagados_(e, '').filter(function (a) { return CUATRO_BASE_ROLES_.indexOf(a.rol) >= 0 && !a.apagado.base; }).map(function (a) {
+    a.apagado.base = 1;
+    var b = { rol: a.rol, motivo: 'apagado', que: 'apagado', objetivo: cuatroCorta_(a.objetivo, CUATRO_BASE_TEXTO_), paso: cuatroCorta_(a.apagado.paso, CUATRO_BASE_TEXTO_), pedido: a.pedido, parte: a.parte || '', siguiente: '',
+      cola: [], hora: cuatroApagadoHora_(a.apagado.ts) };
+    return { rol: a.rol, ref: a.apagado.ref || '', que: 'apagado', motivo: 'apagado', url: cuatroBaseUrl_(b, ahora) };
+  });
 }
 
 /* ── Lo de afuera (con la red y las propiedades): el tic, el robot y la app. ── */
@@ -129,7 +173,8 @@ function cuatroBaseRevisar_(adm) {
   var r = cuatroCon_(CUATRO_PROP_, function (e, ahora) {
     var hechos = [];
     CUATRO_BASE_ROLES_.forEach(function (k) { var m = cuatroBaseTrabado_(e.agentes[k], pes[k], ahora); if (m) { var x = cuatroReiniciar_(e, ahora, k, m); if (x.ok) { x.motivo = m; hechos.push(x); } } });
-    return { hechos: hechos, informes: hechos.map(function (x) { return x.informe; }) };
+    var inf = hechos.map(function (x) { return x.informe; });
+    return { hechos: hechos.concat(cuatroApagadoALaBase_(e, ahora)), informes: inf };   // y los apagados a medias, con «Seguir» y «Darla por hecha»
   });
   r.hechos.forEach(function (h) { cuatroBaseLlevar_(adm, h); });
   return r.hechos.length;
@@ -143,6 +188,7 @@ function cuatroBaseReiniciar_(adm, o) {
   var r = cuatroCon_(CUATRO_PROP_, function (e, ahora) {
     if (rol) { var x = cuatroReiniciar_(e, ahora, rol, 'manual'); return x.ok ? { ok: true, hechos: [x], informe: x.informe } : x; }
     var ped = cuatroPedido_(e, pedido); if (!ped) return { ok: false, error: 'Ese pedido no está.' };
+    if (ped.estado === 'apagado' && cuatroApagados_(e, pedido).length) { cuatroApagadoHecha_(e, ahora, pedido); ped.estado = 'resuelto'; return { ok: true, hechos: [], que: 'Estaba apagado a medias: quedó resuelto (sin relanzarlo).' }; }
     if (ped.estado !== 'en_curso' && !ped.aparte) return { ok: true, ya: true, hechos: [], que: 'Ese pedido ya estaba cerrado (' + ped.estado + ').' };
     var hechos = [];
     CUATRO_BASE_ROLES_.forEach(function (k) { if (e.agentes[k].pedido === pedido && cuatroActivo_(e.agentes[k])) { var y = cuatroReiniciar_(e, ahora, k, 'resuelto'); if (y.ok) hechos.push(y); } });

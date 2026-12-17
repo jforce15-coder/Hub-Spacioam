@@ -14,7 +14,8 @@ su pregunta (aclaraciones.md).
   material (alma-app `CreadorCamara.swift`, `CreadorCamaraReglas.swift`; Hub `alma/creador.html`) · reusa: Tu material, rollo
   de la Cámara · prueba: Pruebas/CreadorCamara y su paso en testflight.yml · Cómo probarlo: 1. En un panel «Tú», toca Grabar.
   Debería abrirse la Cámara con la guía. 2. Graba. Debería volver con «TU TOMA» en la tarjeta.
-- [ ] T4 [H6] Mundo con IA (motor: Wan 2.2 VACE, decidido 17-dic; intercambiable a IA local; quién paga sigue en niebla): una sola acción `video_mundo` con tope y IA_USO; real ↔ IA en el panel; aceptar
+- [ ] T0 Créditos del usuario: saldo por persona para los trabajos de IA que cuestan (se lee, se descuenta antes de generar, se niega sin saldo; el primer video lo regala Spacio AM). Vale, recarga y tope: por preguntar a Juan al construirla
+- [ ] T4 [H6] Mundo con IA (motor: Wan 2.2 VACE, decidido 17-dic; intercambiable a IA local; el primero lo paga Spacio AM y después descuenta de los Créditos del usuario, T0): una sola acción `video_mundo` con tope y IA_USO; real ↔ IA en el panel; aceptar
   o pedir otra (`apps-script/videoartista.js`, hoja VIDEOS_ARTISTA, `alma/creador.html`) · prueba: robot con un doble del motor
   (sin gastar) y una sola prueba real de 5 s con el sí de Juan · Cómo probarlo: 1. En un panel con toma, «Poner el mundo».
   Debería verse real ↔ IA y el costo.

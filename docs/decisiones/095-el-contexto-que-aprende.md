@@ -80,8 +80,8 @@ página en cada movimiento del dedo.
 
 ## Dónde vive
 - `apps-script/contextoaprende.js`: promContextoCompleto_, contextoTraerLista_, contextoTraerAgregar_,
-  contextoTraerQuitar_, contextoRevisar_, contextoPideFalta_, contextoFaltaRecibida_, contextoAntesDeEntregar_ y el robot
-  `contexto_traer`.
+  contextoTraerQuitar_, contextoRevisar_, contextoPideFalta_, contextoFaltaRecibida_, contextoAntesDeEntregar_ y
+  contextoTraerRobot_ (la acción del robot «contexto_traer»).
 - `apps-script/mensajes.js` (decisionContexto_), `apps-script/pendientes.js` (pendCrear_ y pendResponder_),
   `apps-script/promesauna.js` y `apps-script/promesadueno.js` (PROMD_POLITICAS_).
 - `js/sa-nav.js`: pvContexto, pvCompleto, pvSiempre y PV_FORMA; el CSS de la tarjeta y del pie; el touchmove del anillo.

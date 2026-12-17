@@ -88,7 +88,7 @@ function promUnaSiguiente_(o) {
   var res = {}; cand.forEach(function (f) { res[f.id] = promReservaRapida_(f.conv_id, {}, ahora); f._clave = promUnaClave_(res[f.id]); });
   cand.sort(function (a, b) { return a._clave - b._clave || promTs_(a.creada) - promTs_(b.creada); });
   var f = cand[0], quedan = cand.length - 1, r = res[f.id], conv = f.conv_id, huesped = promdNombre_(conv, f), propiedad = f.propiedad || '';
-  /* Lo que pidió, lo que prometimos, la regla, ¿es viable? y lo que siempre debe traer (contextoaprende.js, Decisión 095). */
+  /* Lo que pidió, lo que prometimos, la regla, ¿es viable? y lo que siempre debe traer (contextoaprende.js). Decisión 095 (docs/decisiones/095-el-contexto-que-aprende.md) */
   var ctx = decisionContexto_(promContextoCompleto_(promUnaContexto_(f, huesped, r, ahora, quedan), { f: f, conv: conv, propiedad: propiedad, ahora: ahora })); if (!ctx) return { ok: false, motivo: 'contexto incompleto' };
   var tarjeta = { tipo: 'pregunta', esfera: '', subcategoria: 'Huéspedes', opciones: ctx.opciones.slice(),
     envio: { conv: conv, ids: [f.id], propiedad: propiedad, huesped: huesped, propuesta: '', falta: '', una: true } };

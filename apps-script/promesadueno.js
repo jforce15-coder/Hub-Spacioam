@@ -194,7 +194,7 @@ function promdSubir_(conv, venc, prop, d, hilo, ahora) {
     try { avisoPoner_(adm, 'promesa_sube', { huesped: huesped, propiedad: propiedad, pregunta: preg, que: venc.map(function (f) { return f.que; }).join(' · '), propuesta: prop.ok }, previa.id + ':' + venc.length, { nivel: 1, conv: conv, origen: 'promesa' }); } catch (e) {}
     return true;
   }
-  /* con lo que pidió, lo que prometimos, la regla y lo que siempre debe traer (contextoaprende.js, Decisión 095) */
+  /* con lo que pidió, lo que prometimos, la regla y lo que siempre debe traer (contextoaprende.js). Decisión 095 (docs/decisiones/095-el-contexto-que-aprende.md) */
   var contexto = promContextoCompleto_(promdContexto_(huesped, propiedad, preg, venc, min, prop, linea, tarjeta.opciones), { f: { que: venc.map(function (f) { return f.que; }).join(' · '), texto: f0.texto, tipo: f0.tipo, propiedad: propiedad }, conv: conv, propiedad: propiedad, ahora: ahora, hilo: hilo || [] });
   var fila = pendCrear_(adm, { tipo: 'atencion', area: 'proposito', proyecto: 'Spacio AM', titulo: 'Promesa vencida · ' + (propiedad || huesped),
     resumen: 'Le dijimos a ' + huesped + ' que le escribíamos y nadie lo hizo (hace ' + min + ' min). ' + linea, importancia: 1, tarjeta: tarjeta, contexto: contexto,

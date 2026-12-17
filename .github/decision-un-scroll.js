@@ -22,8 +22,8 @@ const pegadas = deLaTarjeta.filter(r => /position\s*:\s*(sticky|fixed)/.test(r.c
 ok(!pegadas.length, '1. nada pegado (sticky/fixed) en la tarjeta de decisión' + (pegadas.length ? ': ' + pegadas.map(r => r.sel.trim()).join(' · ') + ' — deja el pie en el flujo, debajo del contexto' : ''));
 const scrolls = deLaTarjeta.filter(r => /overflow(-y)?\s*:\s*(auto|scroll)/.test(r.cuerpo));
 ok(!scrolls.length, '1. ningún scroll dentro de la tarjeta' + (scrolls.length ? ': ' + scrolls.map(r => r.sel.trim()).join(' · ') + ' — la que se desplaza es la lista (.san-pend-l)' : ''));
-const dec = reglas.filter(r => /\.san-pc\.san-pv-dec\s*$/.test(r.sel))[0];
-ok(dec && /backdrop-filter\s*:\s*none/.test(dec.cuerpo) && !/backdrop-filter\s*:\s*(?!none)/.test(dec.cuerpo.replace(/-webkit-backdrop-filter\s*:\s*none;?/g, '')), '2. la tarjeta abierta no es de vidrio (backdrop-filter:none)');
+const dec = reglas.filter(r => /\.san-pc\.san-pv-dec\s*$/.test(r.sel)).map(r => r.cuerpo).join(';');
+ok(/(^|;)backdrop-filter\s*:\s*none/.test(dec) && !/(^|;)backdrop-filter\s*:\s*(?!none)/.test(dec) && /background\s*:\s*#[0-9A-F]{6}/i.test(dec), '2. la tarjeta abierta es sólida, no de vidrio (backdrop-filter:none)');
 const lista = reglas.filter(r => /^\.san-scope \.san-pend-l\s*$/.test(r.sel))[0];
 ok(lista && /overscroll-behavior\s*:\s*contain/.test(lista.cuerpo) && /min-height\s*:\s*0/.test(lista.cuerpo) && /overflow\s*:\s*auto/.test(lista.cuerpo), '3. la lista es el único scroll, con overscroll-behavior:contain y min-height:0');
 ok(/var pasivo = ev === "touchmove";/.test(NAV) && /passive: pasivo \}/.test(NAV), '4. el touchmove del anillo va pasivo');

@@ -1,4 +1,5 @@
-/* Prueba de «el contexto que aprende» (apps-script/contextoaprende.js) con dobles: sin internet ni Google. Decisión 095.
+/* Prueba de «el contexto que aprende» (apps-script/contextoaprende.js) con dobles: sin internet ni Google.
+   Decisión 095 (docs/decisiones/095-el-contexto-que-aprende.md).
    Juan, 17-dic-2026, con la decisión de una promesa en la mano: «Con esta promesa no me estás dando contexto. Necesito
    saber: el huésped, ¿qué es lo que está pidiendo? ¿Qué le prometimos? ¿Tenemos alguna regla?… si es viable… cuál es la
    capacidad del espacio… que la próxima notificación de ese tipo ya sabemos que hay que agregarle». Revisa:

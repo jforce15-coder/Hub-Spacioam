@@ -1348,6 +1348,21 @@
           });
           if (mejor >= 0 && pm >= 0.6) { S.par[gr.grupo] = mejor; S.parTab[mejor] = gr.grupo; }
         });
+        /* Sin palabras en común (Juan, 17-dic-2026: «al seleccionar una de las opciones o cambiar de opción no hace display de
+           la opción seleccionada»: la pestaña se llamaba «Opciones» y la pregunta «¿Cómo quieres pasar de la Ficha…?»): se
+           junta con la pestaña cuyos botones llevan las letras de la pregunta (A · …, B · …). Así tocar B siempre toca el B del
+           banco aunque se vea otra pestaña (p. ej. «Probar»). */
+        S.ops.forEach(function (gr) {
+          if (gr.auto || S.par[gr.grupo] != null) return;
+          var ks = gr.opciones.map(function (o) { return o.k; }), mejor = -1, pm = 1;
+          S.bTabs.forEach(function (t, i) {
+            if (S.parTab[i] != null) return;
+            var n = 0, vistos = {};
+            (S.bTodas || []).forEach(function (x) { var k = !x.etq && x.tab === i && (letra(x.t) || sola(x.t)); if (k && ks.indexOf(k) >= 0 && !vistos[k]) { vistos[k] = 1; n++; } });
+            if (n > pm) { pm = n; mejor = i; }
+          });
+          if (mejor >= 0) { S.par[gr.grupo] = mejor; S.parTab[mejor] = gr.grupo; }
+        });
       }
       function tabDe(k) { return /^b:(\d+)$/.test(k) ? +k.slice(2) : k === "instr" ? (S.gVe && S.par[S.gVe] != null ? S.par[S.gVe] : S.bProbar) : /^d:/.test(k) && S.par[k.slice(2)] != null ? S.par[k.slice(2)] : -1; }   // «Ajustes» no cambia la pestaña del banco
       /* Un prototipo solo (pv:, sin guion) con sus botones A · B · C a la vista también se elige (Juan, 9-dic-2026: «me

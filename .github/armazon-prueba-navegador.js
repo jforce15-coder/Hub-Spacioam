@@ -66,6 +66,18 @@ html,body{height:100%;margin:0}main.banco{height:100%;display:grid;grid-template
 <div class="fila" id="ver"><button class="op" aria-pressed="true">Teléfono</button><button class="op" aria-pressed="false">iPad</button></div></section></main>
 <script>document.querySelectorAll('[data-v]').forEach(function(b){b.onclick=function(){document.querySelectorAll('[data-v]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});document.getElementById('v').textContent=b.dataset.v}});
 document.querySelectorAll('[role=tab]').forEach(function(t){t.onclick=function(){document.querySelectorAll('[role=tab]').forEach(function(x){x.setAttribute('aria-selected',String(x===t));document.getElementById(x.dataset.tab).classList.toggle('on',x===t)})}});</script></body></html>`;
+/* Un banco como «Ficha o Historias» (Juan, 17-dic-2026: «al seleccionar una de las opciones o cambiar de opción no hace
+   display de la opción seleccionada»): su pestaña se llama «Opciones», no comparte palabras con la pregunta del guion y,
+   al abrir, el armazón muestra «Probar». Tocar B abajo tiene que tocar el «B · …» de la pestaña «Opciones». */
+const OPCIONES = `<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>
+html,body{height:100%;margin:0}main.banco{height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto}.fila{display:none}.fila.on{display:flex}</style></head><body>
+<main class="banco" data-una-pantalla><section class="escena"><div id="v">B</div></section>
+<section class="dock"><div class="tabs" role="tablist"><button role="tab" aria-selected="true" data-tab="opciones" aria-controls="opciones">Opciones</button><button role="tab" aria-selected="false" data-tab="probar" aria-controls="probar">Probar</button></div>
+<div class="fila on" id="opciones"><button class="op" data-o="A">A · Interruptor<small>arriba</small></button><button class="op" data-o="B" aria-pressed="true">B · Ficha primero<small>abajo</small></button><button class="op" data-o="C">C · Según cómo lo tienes</button></div>
+<div class="fila" id="probar"><button class="op" id="emp">Empezar a cocinar</button><button class="op" id="sig">Siguiente paso</button></div></section></main>
+<script>document.querySelectorAll('[data-o]').forEach(function(b){b.onclick=function(){document.querySelectorAll('[data-o]').forEach(function(x){x.setAttribute('aria-pressed',String(x===b))});document.getElementById('v').textContent=b.dataset.o}});
+document.querySelectorAll('[role=tab]').forEach(function(t){t.onclick=function(){document.querySelectorAll('[role=tab]').forEach(function(x){x.setAttribute('aria-selected',String(x===t));document.getElementById(x.dataset.tab).classList.toggle('on',x===t)})}});</script></body></html>`;
+const GUION_OPC = { opciones: [{ grupo: 'ficha', titulo: '¿Cómo quieres pasar de la Ficha a la Historia de una receta?', opciones: [{ k: 'A', t: 'A · Interruptor' }, { k: 'B', t: 'B · Ficha primero' }, { k: 'C', t: 'C · Según cómo lo tienes' }] }] };
 const GUION_SUELTO = { opciones: [{ grupo: 'estilo', titulo: 'Estilo de los loops del tema', opciones: [{ k: 'A', t: 'A · Papel recortado' }, { k: 'B', t: 'B · Tinta' }, { k: 'C', t: 'C · Geometría' }] }] };
 const PLANO = '<!doctype html><html><head><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="alma:aparato" content="kindle"></head><body style="margin:0;height:100vh;background:#eee;display:grid;place-items:center"><p>Página de Kindle</p></body></html>';
 const GUION = { pasos: [{ haces: 'Toca Color y luego Azul', deberia: 'Debería verse el teléfono azul' }, { haces: 'Toca Recorrido', deberia: 'Debería moverse' }],
@@ -77,12 +89,12 @@ function arnes() {
 gelatina:function(){return{paso:function(t,n){var b=1+Math.min(1,n*2.6)*.15;return{sx:b,sy:b,voz:n}}}}};</script>
 <link rel="stylesheet" href="file://${path.join(RAIZ, 'ds', 'movimiento.css')}"><script src="file://${path.join(RAIZ, 'ds', 'movimiento.js')}"></script>
 <script src="file://${path.join(RAIZ, 'js', 'sa-prueba.js')}"></script><script>
-var D={proto:${JSON.stringify(PROTO).replace(/<\//g, '<\\/')},banco:${JSON.stringify(BANCO).replace(/<\//g, '<\\/')},plano:${JSON.stringify(PLANO).replace(/<\//g, '<\\/')},suelto:${JSON.stringify(SUELTO).replace(/<\//g, '<\\/')}},G=${JSON.stringify(GUION)},GS=${JSON.stringify(GUION_SUELTO)},q=new URLSearchParams(location.search),k=q.get('k'),LOG=window.LOG=[];
+var D={proto:${JSON.stringify(PROTO).replace(/<\//g, '<\\/')},banco:${JSON.stringify(BANCO).replace(/<\//g, '<\\/')},plano:${JSON.stringify(PLANO).replace(/<\//g, '<\\/')},suelto:${JSON.stringify(SUELTO).replace(/<\//g, '<\\/')},opc:${JSON.stringify(OPCIONES).replace(/<\//g, '<\\/')}},G=${JSON.stringify(GUION)},GS=${JSON.stringify(GUION_SUELTO)},GO=${JSON.stringify(GUION_OPC)},q=new URLSearchParams(location.search),k=q.get('k'),LOG=window.LOG=[];
 var el=q.get('ya')?{estilo:{k:q.get('ya')}}:{};function an(){return{notas:[],eleccion:JSON.parse(JSON.stringify(el))}}
-var api={empezar:function(){return Promise.resolve({ok:true,decir:'',prueba:{id:'t1',proyecto_id:'p1',nombre:'Prueba inventada',paso:0,banco:k==='nada'?'':'b1',pasos:G.pasos.map(function(p){return{haces:p.haces,deberia:p.deberia}}),opciones:k==='suelto'?GS.opciones:G.opciones,anotaciones:an()}})},
+var api={empezar:function(){return Promise.resolve({ok:true,decir:'',prueba:{id:'t1',proyecto_id:'p1',nombre:'Prueba inventada',paso:0,banco:k==='nada'?'':'b1',pasos:G.pasos.map(function(p){return{haces:p.haces,deberia:p.deberia}}),opciones:k==='suelto'?GS.opciones:k==='opc'?GO.opciones:G.opciones,anotaciones:an()}})},
  paso:function(b){LOG.push(['paso',b]);return Promise.resolve({ok:true,i:b.i,respuesta:b.respuesta,siguiente:b.i+1,fin:b.i+1>=G.pasos.length,decir:''})},
  terminar:function(){return Promise.resolve({ok:true,resumen:'Listo.'})},
- visual:function(){return Promise.resolve({ok:true,nombre:'x',html:k==='plano'?D.plano:k==='proto'?D.proto:k==='suelto'?D.suelto:D.banco})},
+ visual:function(){return Promise.resolve({ok:true,nombre:'x',html:k==='plano'?D.plano:k==='proto'?D.proto:k==='suelto'?D.suelto:k==='opc'?D.opc:D.banco})},
  detalle:function(id){var pv=k!=='bancover';return Promise.resolve({ok:true,prueba:{id:id,proyecto_id:pv?'':'p1',nombre:'Ver',linea:'Para ver',banco:'b1',opciones:pv?[]:G.opciones,anotaciones:an(),pasos:[]}})},
  nota:function(b){LOG.push(['nota',b]);return Promise.resolve({ok:true,nota:{ts:Date.now(),texto:b.texto}})},
  elegir:function(b){LOG.push(['elegir',b]);if(b.opcion)el[b.grupo]=b.opcion==='otra'?{k:'otra',texto:b.texto||''}:{k:b.opcion};else delete el[b.grupo];return Promise.resolve({ok:true,anotaciones:an()})},
@@ -257,6 +269,13 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
     ok(verS === 'B', nom + ' · 6 · pregunta sin pestaña: tocar B la muestra en el prototipo (se ve «' + verS + '»)');
     ok(await p.isVisible('.sap-dec .sap-elige.si') && await p.evaluate(() => (document.querySelector('.sap-tira button[aria-selected="true"]') || { dataset: {} }).dataset.k) === 'instr', nom + ' · 6 · pregunta sin pestaña: después de tocar B sigue en Instrucciones, con «Elegir» a la vista debajo del prototipo');
     ok(!p.errs.length, nom + ' · 5 · sin errores (pregunta sin pestaña)'); await p.close();
+    /* La pestaña «Opciones» sin palabras en común con la pregunta (Juan, 17-dic-2026): tocar C, y luego A, se ve en el prototipo */
+    p = await abre('opc'); await p.waitForTimeout(400);
+    const frO = p.frames().find(f => f !== p.mainFrame()), verO = () => frO ? frO.evaluate(() => (document.getElementById('v') || {}).textContent || '') : '';
+    await p.click('.sap-dec .sap-op:has-text("C · Según")'); await p.waitForTimeout(500); const vC = await verO();
+    await p.click('.sap-dec .sap-op:has-text("A · Interruptor")'); await p.waitForTimeout(500); const vA = await verO();
+    ok(vC === 'C' && vA === 'A', nom + ' · 6 · pestaña «Opciones» sin palabras de la pregunta: tocar C y luego A se ve en el prototipo (se ve «' + vC + '» y «' + vA + '»)');
+    ok(!p.errs.length, nom + ' · 5 · sin errores (pestaña Opciones)'); await p.close();
     p = await b.newPage({ viewport: { width: W, height: Hh }, hasTouch: true }); await p.goto('file://' + H + '?k=suelto&ya=C'); await p.waitForTimeout(1600);
     const frY = p.frames().find(f => f !== p.mainFrame()), verY = frY ? await frY.evaluate(() => (document.getElementById('v') || {}).textContent || '') : '';
     ok(verY === 'C', nom + ' · 6 · pregunta sin pestaña: lo ya elegido (C) se ve al abrir (se ve «' + verY + '»)'); await p.close();

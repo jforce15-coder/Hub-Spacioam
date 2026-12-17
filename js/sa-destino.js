@@ -59,20 +59,55 @@
   }
 
   /* EL MENSAJE DE ALMA CON SU CONTEXTO (apps-script/mensajes.js, Decisión 090): al tocar «Alma te dejó un mensaje» se abre
-     ese mensaje; al abrir Alma con mensajes sin leer, aparece el más reciente hasta que tocas «Entendido» o «Ir a decidir».
-     Qué pasó · por qué te llega · qué necesito · las opciones (la recomendada marcada) · el botón al lugar donde se decide. */
-  var M = { el: null, cola: [], total: 0 };
-  function fila(caja, rotulo, texto) {
-    if (!texto) return;
-    var r = d.createElement("div"); r.style.cssText = "margin-top:10px";
-    var k = d.createElement("div"); k.textContent = rotulo; k.style.cssText = "font-size:12px;letter-spacing:.04em;text-transform:uppercase;opacity:.7";
-    var v = d.createElement("div"); v.textContent = texto; v.style.cssText = "margin-top:2px";
-    r.appendChild(k); r.appendChild(v); caja.appendChild(r);
+     ese mensaje; al abrir Alma con mensajes sin leer, aparece el más reciente hasta que tocas «Entendido».
+     Qué pasó · el problema · por qué te llega · qué necesito · las opciones (la recomendada marcada, con su porqué) · el
+     botón al lugar donde se decide.
+     SALE DE LA ISLA (Juan, 17-dic-2026, con la captura del iPad: «deberían de salir del Island Bar… deberían de poder
+     minimizarse… puse ir a decisión y no la puedo ver completa»): la ventanita nace de la isla (la de verdad o la simulada,
+     js/alma-isla.js; sin isla, del centro de arriba) y crece hacia abajo. «Minimizar» (o deslizarla hacia arriba) la
+     recoge de vuelta a la isla y deja junto a ella la señal de cuántos mensajes quedan; tocar la señal la vuelve a abrir.
+     «Ir a decidir» la recoge sola antes de abrir el lugar de la decisión: nunca queda encima.
+     Decisión 091 (docs/decisiones/091-la-decision-con-su-recomendada.md). */
+  var M = { el: null, lista: [], min: false, chip: null };
+  function quieto() { try { return w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
+  function arribaSeguro() {
+    var p = d.createElement("div"); p.style.cssText = "position:fixed;top:0;left:0;height:env(safe-area-inset-top,0px);width:1px;visibility:hidden";
+    (d.body || d.documentElement).appendChild(p); var h = p.getBoundingClientRect().height || 0; p.remove(); return h;
   }
-  function boton(texto, fuerte, fn) {
-    var b = d.createElement("button"); b.type = "button"; b.textContent = texto;
-    b.style.cssText = "flex:1;min-height:44px;border-radius:14px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-weight:" + (fuerte ? 600 : 400);
-    b.onclick = fn; return b;
+  /* Dónde está la isla ahora: la de Alma (.isla4 .i4-f) si se ve; si no, una isla de mentira arriba al centro. */
+  function ancla() {
+    try { var f = d.querySelector(".isla4:not([hidden]) .i4-f"); if (f) { var r = f.getBoundingClientRect(); if (r.width > 0 && r.height > 0) return { x: r.left + r.width / 2, top: r.top, bottom: r.bottom, w: r.width, h: r.height }; } } catch (e) {}
+    var t = arribaSeguro() + 8; return { x: w.innerWidth / 2, top: t, bottom: t + 30, w: 120, h: 30 };
+  }
+  function fila(caja, rotulo, texto, cls) {
+    if (!texto) return null;
+    var r = d.createElement("div"); r.className = "f" + (cls ? " " + cls : "");
+    var k = d.createElement("div"); k.className = "k"; k.textContent = rotulo;
+    var v = d.createElement("div"); v.className = "v"; v.textContent = texto;
+    r.appendChild(k); r.appendChild(v); caja.appendChild(r); return r;
+  }
+  function boton(texto, cls, fn) { var b = d.createElement("button"); b.type = "button"; b.className = cls || ""; b.textContent = texto; b.onclick = fn; return b; }
+  var CSS = ".sa-destino-mensaje{position:fixed;z-index:2147483000;overflow:auto;-webkit-overflow-scrolling:touch;padding:10px 18px 18px;border-radius:24px;font:16px/1.4 -apple-system,system-ui,sans-serif;box-sizing:border-box;touch-action:pan-y}" +
+    ".sa-destino-mensaje .asa{display:flex;align-items:center;gap:8px;min-height:44px;cursor:grab;touch-action:none}.sa-destino-mensaje .asa:before{content:'';position:absolute;left:50%;top:6px;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:currentColor;opacity:.18}" +
+    ".sa-destino-mensaje .cab{flex:1;font-size:13px;opacity:.72}.sa-destino-mensaje .min{min-width:44px;min-height:44px;margin-right:-10px;border:0;border-radius:14px;background:transparent;color:inherit;font:inherit;font-size:14px;cursor:pointer}" +
+    ".sa-destino-mensaje h3{margin:0 0 2px;font-size:18px;font-weight:600}.sa-destino-mensaje .f{margin-top:10px}.sa-destino-mensaje .k{font-size:12px;letter-spacing:.04em;text-transform:uppercase;opacity:.7}.sa-destino-mensaje .v{margin-top:2px}" +
+    ".sa-destino-mensaje ul{margin:6px 0 0;padding-left:18px}.sa-destino-mensaje .ops{list-style:none;padding:0}.sa-destino-mensaje .ops li{display:flex;align-items:center;gap:8px;padding:6px 0}.sa-destino-mensaje .ops em{margin-left:auto;padding:2px 8px;border-radius:999px;background:#A8432E;color:#fff;font-size:11px;font-style:normal;font-weight:600;flex:none}" +
+    ".sa-destino-mensaje .rec .v{font-weight:600}.sa-destino-mensaje .bs{display:flex;gap:10px;margin-top:16px}.sa-destino-mensaje .bs button{flex:1;min-height:44px;border-radius:14px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;cursor:pointer}.sa-destino-mensaje .bs .si{font-weight:600}" +
+    ".sa-destino-chip{position:fixed;z-index:2147483000;display:flex;align-items:center;gap:6px;min-height:32px;min-width:44px;padding:0 12px;border:0;border-radius:999px;background:#111;color:#fff;font:600 13px -apple-system,system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}.sa-destino-chip i{width:8px;height:8px;border-radius:50%;background:#E9826A}";
+  function estilo() { if (d.getElementById("sa-destino-css")) return; var st = d.createElement("style"); st.id = "sa-destino-css"; st.textContent = CSS; (d.head || d.documentElement).appendChild(st); }
+  /* La forma de salir y volver a la isla: la ventanita encogida al ancho y al alto de la isla, en su lugar. */
+  function desdeIsla(a) {
+    var r = a.getBoundingClientRect(), i = ancla();
+    return { transform: "translate(" + (i.x - (r.left + r.width / 2)).toFixed(1) + "px," + (i.top - r.top).toFixed(1) + "px) scale(" + Math.max(0.05, i.w / r.width).toFixed(3) + "," + Math.max(0.03, i.h / r.height).toFixed(3) + ")", opacity: 0.6, borderRadius: "999px" };
+  }
+  function animar(a, de, a2, ms, fin) {
+    if (quieto() || !a.animate) { if (fin) fin(); return; }
+    try { var an = a.animate([de, a2], { duration: ms, easing: fin ? "cubic-bezier(.55,0,.75,.2)" : "cubic-bezier(.2,.9,.25,1.1)" }); if (fin) an.onfinish = fin; } catch (e) { if (fin) fin(); }
+  }
+  function colocar(a) {
+    var i = ancla(), ancho = Math.min(440, w.innerWidth - 32), izq = Math.max(16, Math.min(i.x - ancho / 2, w.innerWidth - ancho - 16)), top = i.bottom + 10;
+    a.style.left = izq + "px"; a.style.top = top + "px"; a.style.width = ancho + "px"; a.style.maxHeight = Math.max(200, w.innerHeight - top - 24) + "px";
+    a.style.transformOrigin = (i.x - izq).toFixed(0) + "px 0px";
   }
   function irDonde(m) {
     var dd = m.donde || null;
@@ -85,46 +120,92 @@
     if (orb && w.SANav && SANav.chat) { SANav.chat({ orbita: orb, texto: "¿Qué pasó con «" + (m.titulo || "este mensaje").slice(0, 80) + "»?" }); return; }
     ver("noti", m.id);
   }
-  function mensajeCerrar(m) {
-    if (M.el) { M.el.remove(); M.el = null; }
-    if (m) hub("mensaje_leido", { id: m.id });
-    var sig = M.cola.shift(); if (sig) setTimeout(function () { mensajePintar(sig); }, 250);
+  /* La señal junto a la isla: cuántos mensajes quedan; tocarla vuelve a abrir la ventanita. */
+  function chip() {
+    if (M.chip) { M.chip.remove(); M.chip = null; }
+    if (!M.min || !M.lista.length) return;
+    estilo(); var i = ancla(), c = d.createElement("button"); c.type = "button"; c.className = "sa-destino-chip";
+    var n = M.lista.length; c.setAttribute("aria-label", (n === 1 ? "1 mensaje de Alma" : n + " mensajes de Alma") + ". Toca para verlo");
+    c.appendChild(d.createElement("i")); c.appendChild(d.createTextNode(String(n)));
+    c.style.top = (i.top + i.h / 2 - 16).toFixed(0) + "px"; c.style.left = Math.min(w.innerWidth - 60, i.x + i.w / 2 + 8).toFixed(0) + "px";
+    c.onclick = function () { M.min = false; chip(); pintar(true); };
+    (d.body || d.documentElement).appendChild(c); M.chip = c;
+    animar(c, { transform: "scale(.3)", opacity: 0 }, { transform: "none", opacity: 1 }, 320);
   }
-  function mensajePintar(m) {
-    if (!m || !m.contexto) return;
-    if (M.el) M.el.remove();
-    var a = d.createElement("div"); M.el = a;
-    a.className = "sa-aviso sa-destino-mensaje"; a.setAttribute("role", "dialog"); a.setAttribute("aria-label", "Mensaje de Alma"); a.setAttribute("data-sa-aviso", "");
-    a.style.cssText = "position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 64px);z-index:2147483000;max-width:440px;max-height:calc(100% - env(safe-area-inset-top,0px) - 200px);overflow:auto;margin:0 auto;padding:18px;border-radius:22px;font:16px/1.4 -apple-system,system-ui,sans-serif";
-    var cab = d.createElement("div"); cab.style.cssText = "font-size:13px;opacity:.7";
-    var resto = M.cola.length; cab.textContent = "Mensaje de Alma" + (resto ? " · " + (resto === 1 ? "queda 1 más" : "quedan " + resto + " más") : "");
-    a.appendChild(cab);
-    if (m.titulo) { var t = d.createElement("div"); t.textContent = m.titulo; t.style.cssText = "font-weight:600;font-size:18px;margin-top:4px"; a.appendChild(t); }
+  /* Recoger la ventanita a la isla. min: queda la señal (Minimizar, Ir a decidir); sin min: ya no queda nada que leer. */
+  function recoger(min, luego) {
+    var a = M.el; M.el = null; M.min = !!min;
+    var fin = function () { if (a) a.remove(); chip(); if (luego) luego(); };
+    if (!a) { fin(); return; }
+    animar(a, { transform: "none", opacity: 1, borderRadius: "24px" }, desdeIsla(a), 300, fin);
+    if (min && M.lista.length && w.AlmaIsla && AlmaIsla.activa && AlmaIsla.activa()) {
+      try { AlmaIsla.avisar({ id: "mensajes-alma", quien: "Alma", texto: M.lista.length === 1 ? "1 mensaje por leer" : M.lista.length + " mensajes por leer", tocar: function () { M.min = false; chip(); pintar(true); } }); } catch (e) {}
+    }
+  }
+  function leido(m) {
+    hub("mensaje_leido", { id: m.id });
+    M.lista = M.lista.filter(function (x) { return x.id !== m.id; });
+    if (M.lista.length) pintar(false); else recoger(false);
+  }
+  /* Pinta el primero de la lista. nace: sale de la isla (si no, cambia el contenido en su lugar). */
+  function pintar(nace) {
+    var m = M.lista[0]; if (!m || !m.contexto) return;
+    estilo();
+    var a = M.el, nuevo = !a;
+    if (nuevo) { a = d.createElement("div"); M.el = a; a.className = "sa-aviso sa-destino-mensaje"; a.setAttribute("role", "dialog"); a.setAttribute("aria-label", "Mensaje de Alma"); a.setAttribute("data-sa-aviso", ""); }
+    a.innerHTML = "";
+    var asa = d.createElement("div"); asa.className = "asa";
+    var cab = d.createElement("div"); cab.className = "cab"; var resto = M.lista.length - 1;
+    cab.textContent = "Mensaje de Alma" + (resto ? " · " + (resto === 1 ? "queda 1 más" : "quedan " + resto + " más") : "");
+    var mn = boton("Minimizar", "min", function () { recoger(true); }); mn.setAttribute("aria-label", "Minimizar a la isla");
+    asa.appendChild(cab); asa.appendChild(mn); a.appendChild(asa);
+    /* deslizar hacia arriba desde la barra de arriba la recoge (como una hoja que vuelve a su lugar) */
+    var y0 = null;
+    asa.addEventListener("pointerdown", function (e) { if (e.target === mn) return; y0 = e.clientY; try { asa.setPointerCapture(e.pointerId); } catch (x) {} });
+    asa.addEventListener("pointermove", function (e) { if (y0 == null) return; var dy = Math.min(0, e.clientY - y0); a.style.transform = "translateY(" + dy + "px)"; });
+    var suelta = function (e) { if (y0 == null) return; var dy = e.clientY - y0; y0 = null; a.style.transform = ""; if (dy < -36) recoger(true); };
+    asa.addEventListener("pointerup", suelta); asa.addEventListener("pointercancel", function () { y0 = null; a.style.transform = ""; });
+    if (m.titulo) { var t = d.createElement("h3"); t.textContent = m.titulo; a.appendChild(t); }
     var c = m.contexto;
     fila(a, "Qué pasó", c.pasaba);
-    if (m.datos && m.datos.length) { var ul = d.createElement("ul"); ul.style.cssText = "margin:6px 0 0;padding-left:18px"; m.datos.slice(0, 3).forEach(function (x) { var li = d.createElement("li"); li.textContent = x; ul.appendChild(li); }); a.appendChild(ul); }
+    if (m.datos && m.datos.length) { var ul = d.createElement("ul"); m.datos.slice(0, 3).forEach(function (x) { var li = d.createElement("li"); li.textContent = x; ul.appendChild(li); }); a.appendChild(ul); }
+    fila(a, "El problema", c.problema);
     fila(a, "Por qué te llega", c.porque);
-    fila(a, "Qué necesito", c.necesito);
-    if (c.opciones && c.opciones.length) fila(a, "Opciones", c.opciones.map(function (o) { return "· " + o.texto + (o.recomendada ? " (la recomendada)" : ""); }).join("\n"));
-    var ops = a.lastChild; if (ops && c.opciones && c.opciones.length) ops.lastChild.style.whiteSpace = "pre-line";
-    var bs = d.createElement("div"); bs.style.cssText = "display:flex;gap:10px;margin-top:16px";
-    if (m.donde || m.orbita) bs.appendChild(boton("Ir a decidir", true, function () { mensajeCerrar(m); irDonde(m); }));
-    bs.appendChild(boton("Entendido", !(m.donde || m.orbita), function () { mensajeCerrar(m); }));
+    fila(a, "Qué necesito de ti", c.necesito);
+    if (c.opciones && c.opciones.length) {
+      var f = fila(a, "Opciones", " "), ol = d.createElement("ul"); ol.className = "ops"; f.replaceChild(ol, f.lastChild);
+      c.opciones.forEach(function (o) { var li = d.createElement("li"), s = d.createElement("span"); s.textContent = o.texto; li.appendChild(s); if (o.recomendada) { var em = d.createElement("em"); em.textContent = "Recomendada"; li.appendChild(em); } ol.appendChild(li); });
+    }
+    fila(a, "Por qué la recomiendo", c.porque_rec, "rec");
+    var bs = d.createElement("div"); bs.className = "bs";
+    if (m.donde || m.orbita) bs.appendChild(boton("Ir a decidir", "si", function () { recoger(true, function () { irDonde(m); }); }));
+    bs.appendChild(boton("Entendido", m.donde || m.orbita ? "" : "si", function () { leido(m); }));
     a.appendChild(bs);
-    (d.body || d.documentElement).appendChild(a);
+    if (nuevo) (d.body || d.documentElement).appendChild(a);
+    colocar(a); a.scrollTop = 0;
+    if (nuevo || nace) animar(a, desdeIsla(a), { transform: "none", opacity: 1, borderRadius: "24px" }, 440);
+  }
+  /* Los mensajes que llegan (del Hub): se juntan con los que ya estaban, el más reciente primero. */
+  function poner(lista, abre) {
+    var ya = {}; M.lista.forEach(function (x) { ya[x.id] = 1; });
+    (lista || []).forEach(function (x) { if (x && x.contexto && !ya[x.id]) { M.lista.push(x); ya[x.id] = 1; } });
+    if (!M.lista.length) return;
+    if (abre) { M.min = false; chip(); }
+    if (M.min) { chip(); return; }
+    pintar(!M.el);
   }
   function mensaje(id) {
     hub("mensaje_ver", { id: id }).then(function (r) {
-      if (r && r.ok && r.mensaje) mensajePintar(r.mensaje); else ver("noti", id);
+      if (!(r && r.ok && r.mensaje)) { ver("noti", id); return; }
+      M.lista = M.lista.filter(function (x) { return x.id !== r.mensaje.id; }); M.lista.unshift(r.mensaje);
+      if (M.el) { M.min = false; chip(); pintar(false); } else poner([], true);
     });
   }
   function sinLeer() {
     if (M.el) return;
-    hub("mensajes_sin_leer").then(function (r) {
-      if (!r || !r.ok || !(r.mensajes || []).length || M.el) return;
-      M.cola = r.mensajes.slice(1); mensajePintar(r.mensajes[0]);
-    });
+    hub("mensajes_sin_leer").then(function (r) { if (r && r.ok && (r.mensajes || []).length && !M.el) poner(r.mensajes, false); });
   }
+  w.addEventListener("resize", function () { if (M.el) colocar(M.el); if (M.chip) chip(); });
 
   /* t: "pend" | "noti"; id: el de la tarjeta o "" para la lista. */
   function abrir(t, id) {

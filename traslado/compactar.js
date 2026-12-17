@@ -33,12 +33,14 @@ function firma_(t) { return t.type.label + '\u0001' + (t.value === undefined ? '
    llegó a 5,00 MB y el espacio entre «a = b» era ~10 % de lo que se sube): dos palabras o números («return x», «in o»),
    «+ +» y «- -» (no son «++» ni «--»), todo junto a «/» (no se vuelve «//», «/*» ni una regex), un número antes de «.»
    («1 .x» no es «1.x») y los comentarios HTML que V8 todavía entiende («<!--», «-->»). Si algo se escapara, la revisión de
-   tokens de compactar() lo atrapa y ese archivo sube tal cual. */
+   tokens de compactar() lo atrapa y ese archivo sube tal cual.
+   Después de «%» siempre queda el espacio: «n%900000» viaja como «%90», que un POST con forma de formulario (curl --data) lee
+   como un byte suelto y Google lo corta con 400 antes de llegar al Mudador (17-dic-2026, #1818). */
 const PALABRA_ = /[\w$\\\u0080-\uffff]/;
 function pegan_(a, b) {
   const x = a.slice(-1), y = b.charAt(0);
   return (PALABRA_.test(x) && PALABRA_.test(y)) || ((x === '+' || x === '-') && x === y) || x === '/' || y === '/' ||
-    (y === '.' && /\d$/.test(a)) || (x === '<' && y === '!') || (x === '-' && y === '>');
+    (y === '.' && /\d$/.test(a)) || (x === '<' && y === '!') || (x === '-' && y === '>') || x === '%';
 }
 
 /* Rearma el archivo con sus tokens: entre dos tokens solo quedan los saltos de línea que había (o un espacio, si hace falta). */

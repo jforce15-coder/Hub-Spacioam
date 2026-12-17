@@ -193,7 +193,7 @@
      Better xCloud ya puesto y la nueva URL corregida (XboxReglas); Netflix y Disney+ su app (la web no reproduce en el iPhone ni
      en el iPad); Moments, Clubs. En un navegador abre su página. Solo el nombre de cada servicio: nada de sus logos. Nunca se
      piden ni se guardan contraseñas.
-     El buscador (Juan, 17-dic-2026: «Netflix, Disney y después simplemente un buscador… si yo pongo una película, me debería
+     El buscador (Juan, 17-dic-2026: Netflix, Disney+ y «simplemente un buscador… si yo pongo una película, me debería
      de buscar en Disney Plus, en Netflix, en IPTV, en Right Now Media… y abrir directamente la opción para ver esa película»):
      la acción «entretenimiento_buscar» (apps-script/entretenimiento.js) dice en qué servicio está cada título (TMDB con datos de
      JustWatch: se dice abajo) y cada botón abre ese enlace (entIr). RightNow Media e IPTV no están en esos datos: van siempre

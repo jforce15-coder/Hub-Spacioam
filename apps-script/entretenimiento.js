@@ -30,13 +30,13 @@ function entBuscarApi_(ses, body) {
   if (!tok && !key) return Object.assign(base, { sinLlave: true });
   var cache = CacheService.getScriptCache(), ck = 'entbus:' + pais + ':' + Utilities.base64EncodeWebSafe(q.toLowerCase()).slice(0, 200);
   var c = cache.get(ck); if (c) { try { return JSON.parse(c); } catch (e) {} }
-  var r = UrlFetchApp.fetch(entBusUrl_('/search/multi?include_adult=false&language=es-ES&page=1&query=' + encodeURIComponent(q), key, tok), entBusOpc_(tok));
+  var r = uf_(entBusUrl_('/search/multi?include_adult=false&language=es-ES&page=1&query=' + encodeURIComponent(q), key, tok), entBusOpc_(tok));
   if (r.getResponseCode() === 401) return Object.assign(base, { ok: false, error: 'La llave de TMDB no sirve: revísala en Ajustes › Llaves.' });
   if (r.getResponseCode() !== 200) return Object.assign(base, { ok: false, error: 'El buscador no contestó. Prueba en un momento.' });
   var lista = [];
   try { lista = (JSON.parse(r.getContentText()).results || []).filter(function (x) { return x && (x.media_type === 'movie' || x.media_type === 'tv'); }).slice(0, 6); } catch (e) { lista = []; }
   var pedidos = lista.map(function (x) { return Object.assign({ url: entBusUrl_('/' + x.media_type + '/' + Number(x.id) + '/watch/providers', key, tok) }, entBusOpc_(tok)); });
-  var resp = []; try { resp = pedidos.length ? UrlFetchApp.fetchAll(pedidos) : []; } catch (e) { resp = []; }
+  var resp = []; try { resp = pedidos.length ? ufAll_(pedidos) : []; } catch (e) { resp = []; }
   var titulos = lista.map(function (x, i) {
     var nombre = String(x.title || x.name || '').slice(0, 90), fecha = String(x.release_date || x.first_air_date || '');
     var en = [];

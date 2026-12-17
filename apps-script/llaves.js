@@ -25,6 +25,7 @@ var LLAVES_PERMITIDAS_ = [
   { nombre: 'LOGIN_TOKEN', min: 8, para: 'Entrar al Hub: la llave compartida de las apps con el login (la misma que AUTH_TOKEN en las Propiedades del script del login); sin ella el Hub no le pregunta al login y solo revisa la firma de la sesión' },   // 16-dic-2026 (sesionLoginRemota_)
   { nombre: 'ESCRITORIO_LLAVE', min: 32, para: 'Puente de escritorio (Mac de IA local): la llave que copia el pack 03 del kit al instalar; pégala tal cual (64 letras)' },   // 17-dic-2026 (escritorio.js). Decisión 085 (docs/decisiones/085-kit-mac-ia-local.md)
   { nombre: 'ESCRITORIO_ENCENDIDO', min: 1, para: 'Puente de escritorio: escribe 1 para encender la cola de la Mac de IA local y 0 para apagarla (de fábrica, apagada)' },   // 17-dic-2026 (escritorio.js)
+  { nombre: 'TMDB_TOKEN', min: 20, para: 'Buscador de Entretenimiento: el «Token de acceso de lectura de la API» de tu cuenta gratis de TMDB (themoviedb.org → Ajustes → API); con él Alma dice en cuál de Netflix o Disney+ está cada película' },   // 17-dic-2026 (entretenimiento.js)
   { nombre: 'KINDLE_EMAIL', para: 'Lectura de la semana por correo a Amazon (solo con LECTURA_CORREO = si; de fábrica no va): el correo de Send-to-Kindle de tu Kindle (termina en @kindle.com)' }   // T6 (lectura.js)
 ];
 var LLAVES_META_ = 'LLAVES_GUARDADAS';   // { NOMBRE: { t, por } }: cuándo y quién, nunca el valor

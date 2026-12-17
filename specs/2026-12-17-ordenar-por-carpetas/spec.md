@@ -1,0 +1,24 @@
+# Spec: Ordenar por categorías que guías con la voz
+## Problema
+La pantalla de Fotos de Ordenar el teléfono tiene como meta liberar espacio («Libera 2,7 GB»). Juan quiere lo contrario: que Alma entienda cómo están organizadas las cosas del usuario, se lo proponga y el usuario lo corrija con la voz; liberar espacio es solo una consecuencia del orden. Además la pantalla usa una Alma distinta a la del inicio.
+
+## Solución
+1. **Diseño de Lo que pienso** en Fotos: cielo de noche, título serif grande, subtítulo en versalitas, tarjetas claras con su punto a la izquierda, chip de estado a la derecha, botones de vidrio abajo y **la roca oficial del inicio** (la de las web apps, por roca.html) abajo a la derecha. Las animaciones de Los 4 (salen de la isla, crean y llenan las carpetas) se quedan mientras Alma ordena.
+2. **Primero propone**: al ordenar, Alma arma las categorías en el teléfono (Vision: capturas, documentos, casa, comida, personas, paisajes, videos) y las muestra como tarjetas con el chip **Propuesta**. Lo que el usuario toca pasa a **Tuya**.
+3. **El usuario guía** con la voz (toca a Alma o «Dímelo con tu voz») o con un toque en la tarjeta: **renombrar** («a Comida llámala Restaurantes»), **dividir por años** («divide Personas y familia por años»), **dividir en N** («divide Spacio AM en Grow, Epi, Casa y Web»), **juntar** («junta Comida con Paisajes») y **deshacer**. Una categoría dividida guarda a sus **subcategorías**; lo que Alma agrupe después cae en la que le toca (el año de la foto).
+4. **Mi orden** (la taxonomía del usuario) vive en un solo lugar (CategoriasGuardadas, en el teléfono) con una sola función de lectura (CategoriasReglas.miOrden) que después usarán Archivos, Correos y Conversaciones. Al Hub solo podrá ir Mi orden (nombres y reglas), nunca fotos ni caras.
+5. **Liberar espacio** queda como tarjeta secundaria al final. Nada se borra sin el sí del usuario y el de iOS.
+
+## Historias de usuario
+1. Como usuario, abro Fotos y veo la misma Alma del inicio, con el diseño de Lo que pienso.
+2. Como usuario, toco Ordenar y veo a Los 4 armar mis categorías; al terminar las veo como tarjetas con cuántas fotos, sus fechas y el chip Propuesta.
+3. Como usuario, le digo a Alma «a Comida llámala Restaurantes» y la tarjeta cambia de nombre y pasa a Tuya (también su álbum en Fotos).
+4. Como usuario, digo «divide Personas y familia por años» y aparecen sus subcategorías 2024, 2025, 2026 con sus fotos; las fotos nuevas de 2027 caen solas en 2027.
+5. Como usuario, digo «divide Spacio AM en Grow, Epi, Casa y Web» y aparecen 4 subcategorías vacías para llenarlas.
+6. Como usuario, digo «junta Comida con Paisajes» o «deshaz» y Alma lo hace y me dice qué hizo.
+7. Como usuario, lo mismo lo puedo hacer tocando una tarjeta (Renombrar · Dividir por años · Dividir en… · Juntar con…).
+8. Como usuario, encuentro «Liberar espacio» al final, y nada se borra sin mi sí.
+9. Como usuario, las fotos, las caras y mi voz no salen del teléfono.
+
+## Tickets (rebanadas verticales)
+Ver [tareas.md](tareas.md).

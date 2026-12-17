@@ -24,6 +24,19 @@ crecer, la isla quedaba debajo de la señal.
   - La señal aparte solo sale donde no hay isla.
   - Al abrir la ventanita, el estado se quita.
 
+## Por qué
+La ventanita viene de la isla. Si otra pieza la puede mover, en el iPhone termina abajo, lejos de la isla, y tapa la
+mitad de la pantalla. Que el número viva dentro del texto evita que dos piezas se peleen el mismo lugar.
+
+## Lo que no se toca
+- El dibujo de Los 4 y de la isla. Solo se usa su estado fijo para mostrar el texto.
+- Los demás avisos (`data-sa-aviso`) se siguen apartando de la roca como antes.
+
+## Dónde vive
+- `js/sa-destino.js`: el atributo `data-sa-hoja`, `colocar`, `senal`/`senalFuera` y `chip`.
+- `js/sa-nav.js`: `tapaEmpieza` trata `data-sa-hoja` como hoja.
+- `.github/notif-ajustes.js`: el bloque 11.
+
 ## Cómo se cuida
 `.github/notif-ajustes.js`, bloque 11, revisa cinco cosas:
 - la ventanita no lleva `data-sa-aviso`;

@@ -117,3 +117,5 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 074 | [Cierre automático de proyectos: Alma cierra sola lo terminado, con su motivo y «Reabrir»](074-cierre-automatico-de-proyectos.md) | vigente |
 | 075 | [Para ti: Pendientes abre en «Lo que necesito de ti» y solo trae pruebas de elegir](075-para-ti-lo-que-necesito-de-ti.md) | vigente (enmienda la regla de Pruebas de #1063) |
 | 076 | [Para ti agrupado: lo que se repite va en una sola tarjeta](076-para-ti-agrupado.md) | vigente (amplía la 075) |
+| 077 | [El Mapa del Coordinador: el Coordinador arriba como destello y 3 filas de 4 pantallas](077-mapa-del-coordinador.md) | vigente |
+| 078 | [Lo privado lo trae Alma: Los 4 nunca buscan en el correo](078-lo-privado-lo-trae-alma.md) | vigente |

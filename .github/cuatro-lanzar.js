@@ -15,6 +15,7 @@
    7. La herramienta del chat (los_4) y Ajustes en la app: solo el principal; Hora loca no se enciende desde el chat.
    9. Contexto de Juan (cuatro_contexto): llega al encargo de todos los agentes del pedido; sin él, todo igual; se borra al cerrar.
    8. Estático: una sola llamada al modelo, rutas en Código.js y agente.js, la página de Ajustes y «En curso».
+   11. Lo privado lo trae Alma (Decisión 078). 12. Los 4 desde el navegador. 13. El Mapa del Coordinador y el arranque rápido (Decisión 077).
    node .github/cuatro-lanzar.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -493,6 +494,71 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
     () => ({ stop_reason: 'tool_use', content: [uso('terminar', { hecho: 'Reglas de seguridad de llaves, con fuente', paso: 'Cerrar el pedido de reglas de seguridad', porque: 'Entrega las reglas de seguridad para llaves de API', progreso: 100 }, 'c1')] }));
   c2.cuatroTicCorrer_();
   ok(sis2.length >= 2 && !/<sombrero/.test(sis2[1].system) && !c2._notas.some(n => n.tipo === 'sombrero'), 'un especialista que no estaba entre los posibles no entra: la parte va sin sombrero');
+}
+
+/* ── 11. Lo privado lo trae Alma (Decisión 078 (docs/decisiones/078-lo-privado-lo-trae-alma.md); Juan, 17-dic-2026: «eso lo tiene que buscar Alma, no los 4: no tienen
+   acceso»). Diseño: Alma lo pasa al pedir; la herramienta se niega a repartir leer el correo; pedir_a_alma lo trae en el tic. ── */
+{
+  const c = caja(), x = c._x, OBJ_C = 'Llenar el trámite de nacionalidad de ejemplo con lo que dice el correo';
+  const sinCtx = c.cuatroHerramienta_(PRINCIPAL, { accion: 'pedir', objetivo: OBJ_C });
+  ok(sinCtx.ok === false && /leer_correo/.test(sinCtx.error) && !estado(c).pedidos.length, 'los_4: un pedido que nombra el correo sin contexto se niega y le dice a Alma que lo busque antes (leer_correo)');
+  const P = c.cuatroHerramienta_(PRINCIPAL, { accion: 'pedir', objetivo: OBJ_C, contexto: 'Correo de ejemplo: el trámite pide pasaporte y foto; la cita es el martes a las 9 (ejemplo).' });
+  ok(P.ok && /Alma les pasó lo que ya sabe/.test(c.cuatroLContexto_(P.pedido)) && c.cuatroLAlmaDe_(P.pedido).length === 1, 'con contexto entra: lo que Alma trajo queda en el contexto del pedido antes de que el Coordinador despierte');
+  let r1, r2, r3, r4;
+  c.cuatroCon_(c.CUATRO_PROP_, (e, ahora) => {
+    r1 = c.cuatroLAccion_(e, ahora, 'coordinador', 'planear', { texto: 'x', partes: [{ rol: 'buscador', objetivo: 'Revisar el correo de Juan y buscar la cita' }] }, P.pedido);
+    r2 = c.cuatroLAccion_(e, ahora, 'coordinador', 'repartir', { rol: 'navegador', objetivo: 'Abrir Gmail y leer el mensaje del trámite' }, P.pedido);
+    r3 = c.cuatroLAccion_(e, ahora, 'coordinador', 'pedir_a_alma', { que: 'La hora de la cita del trámite', buscar: 'nacionalidad cita' }, P.pedido);
+    r4 = c.cuatroLAccion_(e, ahora, 'coordinador', 'pedir_a_alma', { que: 'La contraseña del portal' }, P.pedido);
+    return {};
+  });
+  ok(r1.ok === false && r1.error === 'El correo lo trae Alma: usa el contexto del pedido o pide pedir_a_alma' && r2.ok === false && r2.error === r1.error, 'planear o repartir «leer el correo» se niega con «El correo lo trae Alma: usa el contexto del pedido o pide pedir_a_alma»');
+  ok(r3.r && r3.r.ok && JSON.parse(c._props.CUATRO_ALMA).length === 1 && r4.ok === false, 'pedir_a_alma queda en la fila de Alma; una contraseña no pasa (cuatroSecreto_)');
+  c.correoLeer_ = q => { x.correo = q; return { texto: 'Correo de ejemplo: la cita es el martes a las 9.' }; };
+  ok(c.cuatroLAlmaTraer_(PRINCIPAL) === 1 && x.correo === 'nacionalidad cita' && !c._props.CUATRO_ALMA && /la cita es el martes a las 9/.test(c.cuatroLContexto_(P.pedido)) && c.cuatroLAlmaDe_(P.pedido).length === 2, 'en el tic Alma lo trae (solo lectura del correo) y lo suma al contexto: otro destello de Alma');
+  const hc = c.cuatroLHerramientas_('coordinador', null, []).map(h => h.name), hb = c.cuatroLHerramientas_('buscador', null, []).map(h => h.name);
+  ok(hc.indexOf('pedir_a_alma') >= 0 && hb.indexOf('pedir_a_alma') < 0, 'solo el Coordinador tiene pedir_a_alma');
+  const m = c.cuatroMapa_(estado(c), Date.now());
+  ok(m && m.alma.length === 2 && m.decisiones.filter(d => d.de === 'alma').length === 2, 'el Mapa del Coordinador trae lo que Alma les pasó (el destello de Alma al Coordinador)');
+  const ag = fs.readFileSync(path.join(DIR, 'agente.js'), 'utf8');
+  ok(/contexto: s\('Lo privado que el pedido necesita/.test(ag), 'la herramienta los_4 de Alma tiene contexto (lo privado que ella busca antes)');
+}
+
+/* ── 12. Los 4 desde el navegador (la tarjeta de ayuda de la app; Juan, 17-dic-2026): su toque es su canal ── */
+{
+  const c = caja(), PR = { email: PRINCIPAL.email };
+  ok(c.cuatroApi_({ email: OTRO.email }, { pagina: { modo: 'navegar', url: 'https://ejemplo.test/x', que: 'dónde se emiten las facturas' } }).ok === false, 'página: otro administrador no puede');
+  const n = c.cuatroApi_(PR, { pagina: { modo: 'navegar', url: 'https://www.ejemplo.test/inicio#arriba', titulo: 'Inicio de ejemplo', que: 'dónde se emiten las facturas' } });
+  const p0 = estado(c).pedidos[0];
+  ok(n.hecho && n.hecho.ok && p0.objetivo === 'En ejemplo.test: dónde se emiten las facturas' && p0.origen === 'pagina' && /Página: https:\/\/www\.ejemplo\.test\/inicio Título/.test(c.cuatroLContexto_(p0.id)) && /Regla: Encuentra/.test(c.cuatroLContexto_(p0.id)), '«Ayúdame a navegar aquí»: un pedido con la página, lo que busca y su regla en el contexto');
+  const no = [{ modo: 'navegar', url: 'https://ejemplo.test/x' }, { modo: 'rellenar', url: 'http://ejemplo.test/form' }, { modo: 'rellenar', url: 'https://ejemplo.test/form', que: 'mi contraseña de ejemplo es abc' }, { modo: 'pagar', url: 'https://ejemplo.test/x', que: 'paga la cuenta' }, { modo: 'rellenar', url: 'https://ejemplo.test/f', que: 'tarjeta 4111 1111 1111 1111' }]
+    .map(pg => c.cuatroApi_(PR, { pagina: pg }).hecho.ok);
+  ok(no.every(v => v === false), 'página: sin qué busca, sin https, con una contraseña, una tarjeta o un modo que no existe, no entra');
+  const rl = c.cuatroApi_(PR, { pagina: { modo: 'rellenar', url: 'https://ejemplo.test/form', titulo: 'Formulario de ejemplo' } });
+  const p1 = estado(c).pedidos[1];
+  ok(rl.hecho.ok && /^Rellenar el formulario de ejemplo\.test$/.test(p1.objetivo) && /No envíes ni pagues/.test(c.cuatroLContexto_(p1.id)), '«Rellenar mis datos»: sin enviar ni pagar; lo secreto queda como «Te toca a ti»');
+  ok(Object.keys(c.CUATRO_L_PAGINA_).join() === 'rellenar,navegar,trabajar,explicar,falta' && Object.keys(c.CUATRO_L_PAGINA_).every(k => !c.cuatroSecreto_(c.CUATRO_L_PAGINA_[k].regla)), 'los modos de la tarjeta de ayuda y sus reglas (que no tropiezan con cuatroSecreto_)');
+}
+
+/* ── 13. El Mapa del Coordinador y el arranque rápido (Decisión 077 (docs/decisiones/077-mapa-del-coordinador.md); Juan, 17-dic-2026: «que se ponga a trabajar muy rápido») ── */
+{
+  const c = caja(), x = c._x, PR = { email: PRINCIPAL.email };
+  ok(c.cuatroMapa_(estado(c), Date.now()) === null && c.cuatroApi_(PR, { mapa: 1 }).arrancar === false, 'sin pedido: no hay mapa ni arranque');
+  const p = c.cuatroLanzarPedido_(PRINCIPAL, 'Buscar hoteles en Antigua para el sábado', 'chat');
+  const m0 = c.cuatroMapa_(estado(c), Date.now());
+  ok(m0.pedido === p.pedido && !m0.partes.length && m0.decisiones.map(d => d.t).join('|') === 'Leí el pedido|Pensando el plan' && m0.arrancar === true, 'pedido recién llegado: «Leí el pedido → Pensando el plan» y toca arrancar');
+  c.cuatroTicCorrer_ = () => { x.ya = (x.ya || 0) + 1; return { ok: true }; };
+  const a = c.cuatroApi_(PR, { arrancar: 1, mapa: 1 });
+  ok(x.ya === 1 && a.hecho && a.hecho.que === 'El Coordinador ya empezó.' && a.mapa && a.mapa.pedido === p.pedido, 'arrancar: la página corre el primer turno ya (sin esperar el disparador)');
+  c._props.CUATRO_TIC = String(Date.now());
+  ok(c.cuatroApi_(PR, { arrancar: 1 }).arrancar === false && x.ya === 1, 'con otro tic corriendo no arranca otra vez (no gasta más)');
+  delete c._props.CUATRO_TIC;
+  const t = Date.now();
+  c.cuatroCon_(c.CUATRO_PROP_, e => { const q = c.cuatroPedido_(e, p.pedido); q.plan = { texto: 'Buscador busca y el Navegador compara', camino: 'api', ts: t, n: 2, partes: [{ id: 'pt1', rol: 'buscador', objetivo: 'Buscar hoteles en Antigua', estado: 'hecha', dueno: 'buscador', desde: t }, { id: 'pt2', rol: 'navegador', objetivo: 'Comparar precios en su pestaña', estado: 'tomada', aparato: 'ipad', dueno: 'navegador', desde: t }] }; return {}; });
+  const m1 = c.cuatroMapa_(estado(c), t + 1000);
+  ok(m1.arrancar === false && m1.partes.map(z => z.rol + ':' + z.estado + ':' + z.aparato).join() === 'buscador:hecha:,navegador:tomada:ipad' && m1.decisiones.some(d => d.t === 'Al Navegador: Comparar precios en su pestaña' && d.parte === 'pt2') && m1.decisiones.some(d => /^Plan: /.test(d.t)), 'con plan: el plan y a quién le dio cada parte (los destellos), sin arrancar');
+  const ses = fs.readFileSync(path.join(DIR, 'sesiones.js'), 'utf8');
+  ok(/mapa: ce && typeof cuatroMapa_ === 'function' \? cuatroMapa_\(ce, ahora\)/.test(ses), 'la vista de «sesiones» (Los 4 en Safari y la app) trae el mapa');
 }
 
 if (fallo) { console.log('::error::Los 4 Fantásticos: algo de los agentes no cumple (apps-script/cuatrolanzar.js).'); process.exit(1); }

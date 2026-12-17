@@ -566,6 +566,53 @@ function cuatroPlanVivo_(e) {
   for (var i = (e.pedidos || []).length - 1; i >= 0; i--) { var p = e.pedidos[i]; if (p.estado === 'en_curso' && p.plan && !p.aparte) return p.plan; }
   return null;
 }
+/* El Mapa del Coordinador (Juan, 14-dic-2026: eligió «C · Carril» en la prueba pjmxmayhmb134; 17-dic: «que se mire el
+   coordinador como destello, que se mire cómo le manda información a uno de los buscadores o al navegador»): el pedido que
+   el Coordinador tiene en la mano, sus pasos y decisiones (leyó el pedido → el plan → a quién le dio cada parte) y cada
+   parte con su estado. Lo pintan js/alma-cuatro-mapa.js (alma/los4.html) y la app (SesionesVista); los destellos salen de
+   comparar una vista con la anterior (una parte nueva o tomada: el Coordinador le manda; una hecha: pasa al siguiente).
+   arrancar: el pedido acaba de llegar y nadie lo está corriendo (la página que lo ve pide el primer turno ya, cuatroApi_).
+   Decisión 077 (docs/decisiones/077-mapa-del-coordinador.md) */
+var CUATRO_MAPA_PARTES_ = 12, CUATRO_MAPA_TEXTO_ = 90, CUATRO_MAPA_DECISIONES_ = 6, CUATRO_ARRANCAR_MS_ = 15 * 60000;
+function cuatroMapaPedido_(e) {
+  var c = e.agentes.coordinador, p = c && c.pedido ? cuatroPedido_(e, c.pedido) : null;
+  if (p && p.estado === 'en_curso' && !p.aparte) return p;
+  for (var i = (e.pedidos || []).length - 1; i >= 0; i--) { var q = e.pedidos[i]; if (q.estado === 'en_curso' && !q.aparte) return q; }
+  return null;
+}
+function cuatroMapa_(e, ahora) {
+  var ped = cuatroMapaPedido_(e); if (!ped) return null;
+  var c = e.agentes.coordinador || {}, pl = ped.plan, nombre = {}, dec = [{ t: 'Leí el pedido', ts: Number(ped.creado) || 0, rol: '' }];
+  CUATRO_ROLES_.forEach(function (r) { nombre[r.rol] = r.nombre; });
+  var partes = pl ? pl.partes.slice(0, CUATRO_MAPA_PARTES_).map(function (x) {
+    return { id: x.id, rol: x.rol, que: cuatroCorta_(x.objetivo, CUATRO_MAPA_TEXTO_), estado: x.estado, aparato: x.aparato || '', desde: Number(x.desde) || 0 };
+  }) : [];
+  if (pl) {
+    dec.push({ t: 'Plan: ' + cuatroCorta_(pl.texto, CUATRO_MAPA_TEXTO_), ts: Number(pl.ts) || 0, rol: '' });
+    partes.forEach(function (x) { dec.push({ t: 'Al ' + (nombre[x.rol] || x.rol) + ': ' + x.que, ts: Number(pl.ts) || 0, rol: x.rol, parte: x.id }); });
+  } else if (c.pedido === ped.id && c.estado === 'trabajando') dec.push({ t: 'Pensando el plan', ts: ahora, rol: '' });
+  /* lo que Alma les pasó (Decisión 078): entra como paso del Coordinador y como destello de Alma */
+  var alma = typeof cuatroLAlmaDe_ === 'function' ? cuatroLAlmaDe_(ped.id).map(function (x) { return { t: cuatroCorta_(x.t, CUATRO_MAPA_TEXTO_), ts: Number(x.ts) || 0 }; }) : [];
+  alma.forEach(function (x) { dec.push({ t: x.t, ts: x.ts, rol: '', de: 'alma' }); });
+  dec.sort(function (a, b) { return a.ts - b.ts; });
+  var nota = c.pedido === ped.id && c.estado !== 'libre' ? cuatroCorta_(c.nota || '', CUATRO_MAPA_TEXTO_) : '';
+  if (nota) dec.push({ t: nota, ts: ahora, rol: '' });
+  return { pedido: ped.id, objetivo: cuatroCorta_(ped.objetivo, CUATRO_MAPA_TEXTO_), creado: Number(ped.creado) || 0, plan: pl ? cuatroCorta_(pl.texto, CUATRO_MAPA_TEXTO_) : '',
+    coord: { estado: c.estado || 'libre', paso: cuatroCorta_(c.paso || '', CUATRO_MAPA_TEXTO_), suyo: c.pedido === ped.id },
+    decisiones: dec.slice(-CUATRO_MAPA_DECISIONES_), partes: partes, alma: alma, arrancar: cuatroArrancarToca_(e, ahora) };
+}
+/* ¿Corre el primer turno ya? (Juan, 17-dic-2026: «que si le hacemos un pedido se ponga a trabajar muy rápido»). El
+   disparador de un solo uso (cuatroTicProgramar_ con 3 s) Apps Script lo corre ~1 min tarde; la página que ve el pedido
+   (el inicio, Los 4 en Safari o la app) pide el turno con { arrancar: 1 } y el turno corre en ese mismo pedido al Hub.
+   Solo el primero (el Coordinador con un pedido sin plan, de los últimos 15 min) y sin otro tic corriendo: no gasta más,
+   solo empieza antes. */
+function cuatroArrancarToca_(e, ahora) {
+  if (!cuatroEncendido_(e, ahora)) return false;
+  var c = e.agentes.coordinador, p = c && c.pedido ? cuatroPedido_(e, c.pedido) : null;
+  if (!p || p.plan || p.estado !== 'en_curso' || c.estado !== 'trabajando' || ahora - (Number(p.creado) || 0) > CUATRO_ARRANCAR_MS_) return false;
+  var tic = 0; try { tic = Number(cuatroProps_().getProperty(typeof CUATRO_L_TIC_PROP_ === 'string' ? CUATRO_L_TIC_PROP_ : 'CUATRO_TIC') || 0); } catch (x) {}
+  return !(tic && ahora - tic < 6 * CUATRO_MIN_);
+}
 /* Lo que pinta la píldora: la bandera, Hora loca y, de cada uno, rol, color, estado, progreso y paso. */
 function cuatroPildora_(e, ahora, topes, horaLoca) {
   var on = cuatroEncendido_(e, ahora), cuenta = {};
@@ -700,6 +747,8 @@ function cuatroApi_(ses, b) {
     r = cuatroAjustesGuardar_(b.guardar);
   } else if (b.hora_loca === 'encender' || b.hora_loca === 'apagar') {
     var t0 = Date.now(); r = cuatroHoraLocaPoner_(t0, cuatroTopes_(), b.hora_loca === 'encender', por);
+  } else if (b.pagina && typeof b.pagina === 'object' && typeof cuatroPaginaPedir_ === 'function') {
+    r = cuatroPaginaPedir_(adm, b.pagina);   // Los 4 desde el navegador: la tarjeta de ayuda de la app (cuatrolanzar.js)
   } else if (b.encender || b.una_hora_mas || b.apagar) {
     r = cuatroCon_(CUATRO_PROP_, function (e, ahora, topes) {
       if (b.apagar) return cuatroApagar_(e, ahora, por, 'Lo apagó ' + por + '.');
@@ -708,10 +757,17 @@ function cuatroApi_(ses, b) {
     if (r.cancelar && r.cancelar.length) cuatroCancelarAfuera_(adm, r.cancelar);
     if (b.apagar && typeof cuatroTicProgramar_ === 'function') cuatroTicProgramar_(3000);   // T4: el tic saca la tarjeta con lo pendiente (cuatrolanzar.js)
   }
+  /* El primer turno ya, en este mismo pedido (cuatroArrancarToca_; Decisión 077): la página no espera la respuesta. */
+  if (b.arrancar && !r && typeof cuatroTicCorrer_ === 'function') {
+    var ya = cuatroCon_(CUATRO_PROP_, function () { return {}; });
+    if (cuatroArrancarToca_(ya.estado, ya.ahora)) { try { var rt = cuatroTicCorrer_(); r = { ok: !!(rt && rt.ok), que: rt && rt.ok ? 'El Coordinador ya empezó.' : '' }; } catch (x3) { console.error('cuatro arrancar: ' + x3); } }
+  }
   var hecho = r ? { que: r.que || '', ok: r.ok !== false, error: r.error || '' } : null;
   var vista = cuatroCon_(CUATRO_PROP_, function () { return {}; });
   var ahora = vista.ahora, hl = cuatroHoraLoca_(ahora);
   var out = b.detalle ? cuatroPanel_(vista.estado, ahora, vista.topes, hl) : cuatroPildora_(vista.estado, ahora, vista.topes, hl);
+  out.arrancar = cuatroArrancarToca_(vista.estado, ahora);
+  if (b.mapa) out.mapa = cuatroMapa_(vista.estado, ahora);
   if (b.detalle) { try { out.informes = cuatroInformesLeer_(10); } catch (x) { out.informes = []; } }
   if (b.ajustes || b.guardar) out.ajustes = { topes: cuatroTopes_(), fabrica: CUATRO_FABRICA_, limites: CUATRO_LIMITES_ };
   if (b.tarjeta && typeof tjaAjustes_ === 'function') out.tarjeta = tjaAjustes_(b.tarjeta);   // Ajustes › Tarjeta de Alma (Decisión 071)

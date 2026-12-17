@@ -127,8 +127,8 @@ const msg = (tipo, horasAntes, texto, auto) => ({ tipo, texto, created: iso(AHOR
   const realNow = Date.now; Date.now = () => AHORA;
   try { c.ctx.promesasRevisar_(); } finally { Date.now = realNow; }
   ok(est(c, id).estado === 'vencida', 'reserva activa y nadie respondió → vencida (quedó ' + est(c, id).estado + ')');
-  const res = c.avisos.join('\n');
-  ok(/toallas/.test(res) && !/internet/.test(res), 'el resumen al equipo trae solo la vencida de verdad');
+  /* lo que le llega a Juan es UNA promesa por mensaje (promesauna.js, .github/promesas-dueno.js sección 8): ningún resumen con el número */
+  ok(c.avisos.length === 0, 'ya no sale el resumen con el número de vencidas (Decisión 094)');
   ok(!!c.props.PROM_LIMPIEZA_V1, 'la primera pasada limpia el historial y lo anota (PROM_LIMPIEZA_V1)');
 }
 /* 7. El equipo contestó directo en Hospitable; volver a prometer no cuenta. */

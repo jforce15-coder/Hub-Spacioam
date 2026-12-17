@@ -43,8 +43,8 @@ const CASOS = [
   ['escalar_no_publico', { nombre: 'Contactos de recepción', url: 'https://github.com/x/y/pull/488' }, ['Contactos de recepción', 'publicarse', 'pull/488']],
   ['huesped_espera', { propiedad: 'Brunelo 1808', escalado: true }, ['Brunelo 1808', 'escalado']],
   ['huesped_espera', { propiedad: 'Ignacio 904', escalado: false }, ['Ignacio 904', 'en rojo']],
-  ['promesa_vencida', { n: 1, que: 'mandarle las toallas extra' }, ['toallas']],
-  ['promesa_vencida', { n: 3, que: 'confirmar la factura' }, ['3', 'factura']],
+  ['promesa_vencida', { huesped: '{nombre}', propiedad: 'Z10 - Prueba - 101', que: 'mandarle las toallas extra', cuando: '12 nov', hace: 'hace 35 días', porque: 'el huésped está hospedado', quedan: 15 }, ['{nombre}', 'toallas', 'hace 35 días', 'hospedado']],
+  ['promesa_vencida', { propiedad: 'Z10 - Prueba - 102', que: 'confirmar la factura', cuando: '3 dic', hace: 'hace 14 días', porque: 'es una factura' }, ['Z10 - Prueba - 102', 'factura', '3 dic']],
   ['promesa_sube', { huesped: '{nombre}', propiedad: 'Z10 - Prueba - 101', pregunta: '¿Puedo usar la piscina?', que: 'confirmar la piscina', propuesta: true }, ['{nombre}', 'nadie lo ha hecho', 'piscina', 'tu sí']],
   ['promesa_sube', { huesped: '{nombre}', pregunta: '¿Hay cuna?', que: 'confirmar la cuna', propuesta: false }, ['nadie lo ha hecho', 'cuna', 'dato']],
   ['vigilancia_paso', { resumen: 'el precio del vuelo a Madrid', avisar: 'Ya puedes comprarlo', detalle: 'Bajó a 640 USD (antes 720 USD).' }, ['vuelo a Madrid', 'comprarlo', '640']],
@@ -81,6 +81,13 @@ for (const [tipo, d0, quedan] of CASOS) {
 /* Ningún tipo de avisotexto.js se queda sin probar. */
 const fuente = fs.readFileSync(path.join(DIR, 'avisotexto.js'), 'utf8'), declarados = [...fuente.matchAll(/case '([a-z_]+)':/g)].map(m => m[1]);
 ok(declarados.length >= 15 && declarados.every(t => tipos.has(t)), 'cada tipo de notificación tiene su prueba (' + declarados.length + ' tipos)');
+/* Una promesa por mensaje (Juan, 17-dic-2026; Decisión 094 (docs/decisiones/094-una-promesa-por-mensaje.md)): con un conteo o sin la promesa, el aviso se niega. */
+[{ n: 16, que: 'confirmar la factura' }, { que: 'confirmar la factura' }, { huesped: '{nombre}' }].forEach(d => {
+  let neg = false; try { T.avisoTexto_('promesa_vencida', d); } catch (e) { neg = /nunca un conteo/.test(e.message); }
+  ok(neg, 'promesa_vencida se niega sin UNA promesa con sus datos: ' + JSON.stringify(d));
+});
+{ const a = T.avisoTexto_('promesa_vencida', { huesped: '{nombre}', que: 'toallas', quedan: 15 });
+  ok(a.titulo === 'Promesa sin cumplir · quedan 15' && !/15/.test(a.texto + a.datos.join(' ')), 'promesa_vencida: «quedan N» solo en la cabecera; el cuerpo es una promesa'); }
 /* avisoPoner_ manda la entrada, los datos y el título a vozAvisoPoner_. */
 T.avisoPoner_({ email: 'juan@x' }, 'claude_listo', { titulo: 'Botón de facturas' }, 'r1', { nivel: 2 });
 const p = puestos[puestos.length - 1];

@@ -268,6 +268,9 @@ function promdTarjetaCambiar_(x, cambios, detalle) {
    Devuelve null si la tarjeta no es de este tipo (sigue el camino de siempre). ── */
 function promTarjetaRespondida_(ses, adm, x, texto) {
   var e = promdEnvioDe_(x); if (!e || !e.conv) return null;
+  /* La decisión de UNA promesa vieja (promesauna.js): A · B · C; lo demás sigue aquí como siempre. Decisión 094 (docs/decisiones/094-una-promesa-por-mensaje.md) */
+  if (e.una && typeof promUnaRespondida_ === 'function') { var ru = promUnaRespondida_(ses, adm, x, texto); if (ru) return ru; }
+  var otra = function () { if (!e.una || typeof promUnaSiguiente_ !== 'function') return ''; try { var s = promUnaSiguiente_({}); return s.ok ? ' Te llega la siguiente promesa.' : ''; } catch (er) { return ''; } };
   var t = String(texto || '').trim(), norm = t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   var quien = String(adm && adm.nombre || 'Juan').split(/\s+/)[0] + ' (sí en el Centro de mando)';
   /* Un sí o un no son cortos: «Sí se ve el volcán desde la sala» o «No hay cuna» son el dato que faltaba, no el botón. */
@@ -279,12 +282,12 @@ function promTarjetaRespondida_(ses, adm, x, texto) {
     var env = hubResponder_(e.conv, e.propuesta, quien);
     if (!env || !env.ok) { if (uso && uso.id && typeof presAnular_ === 'function') presAnular_(uso.id, 'el mensaje no salió'); return { ok: false, error: 'No salió: ' + (env && env.error || 'error') }; }
     try { pendResolver_(ses, x.id); } catch (er) {}
-    return { ok: true, a: 'alma', respuesta: 'Listo: le escribí a ' + (e.huesped || 'el huésped') + '.' };
+    return { ok: true, a: 'alma', respuesta: 'Listo: le escribí a ' + (e.huesped || 'el huésped') + '.' + otra() };
   }
   if (/^(yo le escribo|ya le escribi)/.test(corto) || /^(no|no gracias|no lo mandes|ya esta|ya)$/.test(corto)) {
     try { pendResolver_(ses, x.id); } catch (er) {}
     try { var d = promFilas_(); d.filas.forEach(function (f) { if ((e.ids || []).indexOf(f.id) < 0) return; var es = promdEsc_(f) || {}; es.gestion = 'no: ' + (/^ya/.test(norm) ? 'Juan dice que ya está' : 'Juan le escribe'); promdEscGuardar_(d.sh, f, es); }); } catch (er) {}
-    return { ok: true, a: 'alma', respuesta: /^ya/.test(norm) ? 'Listo, lo doy por hecho.' : 'Listo. No le escribo: queda contigo.' };
+    return { ok: true, a: 'alma', respuesta: (/^ya/.test(norm) ? 'Listo, lo doy por hecho.' : 'Listo. No le escribo: queda contigo.') + otra() };
   }
   /* Cualquier otra cosa: el dato que faltaba o cómo quiere que le responda. */
   var r = promdConDato_(e, t);
@@ -294,6 +297,7 @@ function promTarjetaRespondida_(ses, adm, x, texto) {
     try { var g = hubSetConocimiento_(null, 'Dato confirmado por ' + String(adm && adm.nombre || 'Juan').split(/\s+/)[0] + ' · ' + String(e.falta).slice(0, 90), r.dato || t, e.propiedad, true, { por: adm && adm.nombre, origen: 'promesa', resumen: e.falta }); if (g && g.ok) guardado = 'Guardé el dato en la ficha de ' + e.propiedad + '. '; } catch (er) { console.error('promTarjetaRespondida_ ficha: ' + er); }
   }
   promdTarjetaCambiar_(x, { propuesta: r.mensaje, falta: '', solo_dato: false }, 'Respuesta propuesta (sale con tu sí):\n«' + r.mensaje + '»');
+  if (e.una && typeof promUnaConPropuesta_ === 'function') { try { promUnaConPropuesta_(x, e.huesped); } catch (er) {} }
   return { ok: true, a: 'alma', respuesta: guardado + 'Así le quedaría: «' + r.mensaje + '». ¿Se lo mando?' };
 }
 /* La respuesta con lo que dijo Juan. → { ok, mensaje, dato_general, dato, motivo } */

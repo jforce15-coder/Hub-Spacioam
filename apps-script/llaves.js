@@ -27,6 +27,7 @@ var LLAVES_PERMITIDAS_ = [
   { nombre: 'ESCRITORIO_ENCENDIDO', min: 1, para: 'Puente de escritorio: escribe 1 para encender la cola de la Mac de IA local y 0 para apagarla (de fábrica, apagada)' },   // 17-dic-2026 (escritorio.js)
   { nombre: 'COLA_SESION_ENCENDIDA', min: 1, para: 'Cola de sesión: escribe 0 para que Alma deje de pasarle a Claude, cada 3 horas, los 3 proyectos más viejos que esperan a una sesión, y 1 para volver a encenderla (de fábrica, encendida)' },   // 17-dic-2026 (colasesion.js)
   { nombre: 'TMDB_TOKEN', min: 20, para: 'Buscador de Entretenimiento: el «Token de acceso de lectura de la API» de tu cuenta gratis de TMDB (themoviedb.org → Ajustes → API); con él Alma dice en cuál de Netflix o Disney+ está cada película' },   // 17-dic-2026 (entretenimiento.js)
+  { nombre: 'DASHSCOPE_KEY', min: 20, para: 'Ruta propia: la API Key de Alibaba Model Studio (DashScope, región internacional, dashscope-intl.aliyuncs.com) para los videos simples con Wan; sin ella esos videos siguen por Higgsfield' },   // 17-dic-2026 (generador.js)
   { nombre: 'KINDLE_EMAIL', para: 'Lectura de la semana por correo a Amazon (solo con LECTURA_CORREO = si; de fábrica no va): el correo de Send-to-Kindle de tu Kindle (termina en @kindle.com)' }   // T6 (lectura.js)
 ];
 var LLAVES_META_ = 'LLAVES_GUARDADAS';   // { NOMBRE: { t, por } }: cuándo y quién, nunca el valor

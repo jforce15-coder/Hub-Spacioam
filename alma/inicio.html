@@ -2442,7 +2442,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-loops.js?v=2026-12-11-loops"></script>
 <script src="../js/alma-bento.js?v=2026-12-13-editorial"></script>
 <script src="../js/alma-actividad.js?v=2026-12-14-actividades"></script>
-<script src="../js/alma-tablero.js?v=2026-12-17-tres-correcciones"></script>
+<script src="../js/alma-tablero.js?v=2026-12-17-entretenimiento"></script>
 <script src="../js/alma-tudia.js?v=2026-12-13-editorial"></script>
 <script src="../js/alma-escritorio.js?v=2026-12-12-dock-bajo-barra"></script>
 <script src="../js/alma-companero.js?v=2026-12-05-comp-auto"></script>
@@ -4096,6 +4096,7 @@ window.SAPulso = {
         $("g-camara").hidden = !e.camara;   // solo una app que sabe abrir la Cámara (alma-app CamaraVista.swift)
         if (document.documentElement.hasAttribute("data-camara") !== !!e.camara) { document.documentElement.toggleAttribute("data-camara", !!e.camara); if (window.AlmaTablero && AlmaTablero.menuVer) AlmaTablero.menuVer(); }   // Cámara en el menú (js/alma-tablero.js, solo «camara»)
         if (document.documentElement.hasAttribute("data-clubs") !== !!e.clubs) { document.documentElement.toggleAttribute("data-clubs", !!e.clubs); if (window.AlmaTablero && AlmaTablero.menuVer) AlmaTablero.menuVer(); }   // Clubs en el menú (js/alma-tablero.js, solo «clubs»). Decisión 067 (docs/decisiones/067-clubs-grupo-privado.md)
+        document.documentElement.toggleAttribute("data-entretenimiento", !!e.entretenimiento);   // la app abre los cuadros de Entretenimiento (alma-app EntretenimientoReglas, XboxVista con Better xCloud); sin ella, cada cuadro abre su página (js/alma-tablero.js, entAbrir)
         $("g-tarjetas").hidden = !e.tarjetas;   // solo una app que sabe abrir Tarjetas de clubes (alma-app TarjetasClub.swift)   // solo una app que sabe abrir la pantalla Dispositivos (Dispositivos.swift)
         $("b-anillo-ble").hidden = $("n-anillo-ble").hidden = !e.diagBle;   // solo una app que sabe abrir el diagnóstico (DiagnosticoAnillo.swift)
         estabApp = !!e.estabilizador; estabWear = !!e.estabWear; estabFila();   // el estabilizador en Wearables (alma-app Wearables.swift): solo el principal

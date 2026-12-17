@@ -126,3 +126,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 083 | [La Base de Los 4: el agente que se traba vuelve a una pantalla intermedia](083-base-de-los-4.md) | vigente |
 | 084 | [Navegación por voz en el Navegador de Alma: «Navega con la voz» en el lugar del obturador](084-navegacion-por-voz.md) | vigente |
 | 085 | [Kit de la Mac de IA local y Puente de escritorio](085-kit-mac-ia-local.md) | vigente (preparado; espera la Mac) |
+| 086 | [Mi cocina: Herramientas por persona, el Diseñador de cocina con una más sana y los Logros en el Núcleo común](086-cocina-herramientas-y-disenador.md) | vigente |

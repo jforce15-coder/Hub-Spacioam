@@ -197,6 +197,10 @@ jobs:
         # 12-dic-2026: Juan pidió GIF al cocinar con referencias a shows de cocina famosos, por ejemplo The Bear.
         run: node .github/cocina-gif.js
 
+      - name: Mi cocina, sin marcas en el repo, Desayunos rápidos a 800 W con la seguridad de los niños, un solo vocabulario de tipos, el Diseñador con una más sana y los Logros en el Núcleo común (dobles)
+        # 17-dic-2026: Juan pidió Herramientas, Ficha, Comidas del día con el Diseñador de cocina, Logros y desayunos rápidos (Decisión 086).
+        run: node .github/cocina-mia.js
+
       - name: Loops del tema en la ventana de arriba de la roca (A de día, C desde las 19:00 hasta las 6:00, sin salto, un solo bucle) (dobles)
         # 11-dic-2026: Juan eligió A · Papel de día y C · Geometría de noche en el banco «Loops del tema»; los GIF quedan para la broma.
         run: node .github/loops-tema.js .

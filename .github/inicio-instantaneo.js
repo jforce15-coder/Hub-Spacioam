@@ -342,6 +342,7 @@ const HUESPEDES = ['Mariana', 'Quetzal', 'Rodrigo', 'Tzunun', 'Ximena', 'Batz', 
        texto que puede traer a un huésped; ya va por correo, vence y se borra al salir, pero le falta su lista cerrada. */
     const BLANCA = {
       'sala/index.html': { 'k': [1, 'preferencia y propio: el nombre que escribiste, el id de este aparato, tu color y si eres el escenario de cada sala; en el escenario, las notas de la reunión y la cola que falta mandar al Hub con la llave de esa reunión (se vacía al llegar; nunca datos de huéspedes)'] },
+      'js/alma-cocina-mia.js': { "'cm_tipos'": [1, 'propio y genérico: solo los tipos de herramienta de la persona (air fryer, microondas…), sin nombres ni fotos, para que el Diseñador de cocina sin red filtre igual'] },
       'alma/creator.html': { '"creator_ver"': [1, 'preferencia: qué versión mira'] },
       'alma/estudio.html': { '"estudio"': [1, 'propio: la cola de grabaciones del Estudio (la voz de quien graba) hasta que el Drive la confirma'], '"estudio." + k': [1, 'preferencia: avance del Estudio (micrófono, sala, tema, línea)'] },
       'alma/inicio.html': { '"alma_esfera_vista"': [1, 'preferencia: vista de las áreas'], '"aj-nav-lado"': [1, 'preferencia: dónde va el menú de Ajustes (izquierda, derecha, arriba o abajo)'], '"pob_vistos"': [1, 'ids de los checks ya mostrados (20 min)'], 'CLAVE': [1, 'preferencia: Modo compañero encendido'], 'CLAVE_SON': [1, 'preferencia: sonido del Modo compañero'] },

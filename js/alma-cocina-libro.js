@@ -12,7 +12,11 @@
    Recetario.portada / fotoFinal y la foto_final del Chef del día). Un solo bucle: ninguno; lo que se mueve es CSS
    (la esquina) o una animación de una vez (pasar la hoja), y con «reducir movimiento» la esquina queda quieta y la hoja
    cambia sin girar.
-   CocinaLibro.montar(rc, { img(k), volver(), joule(), cambio(estado), aviso(t) }) · ir(hoja) · estado() · todas(si) */
+   Mi cocina (Juan, 17-dic-2026; js/alma-cocina-mia.js): en el pie, las comidas del día («Desayuno · Snack rápido ·
+   Almuerzo · Snack · Cena») abren el Diseñador de cocina (o.comida); arriba, «Mi cocina» (o.mia) abre las Herramientas,
+   el Nivel y los Logros; y o.extra() suma hojas al libro después de la del chef (los Desayunos rápidos), cuyo botón
+   (data-lb="extra") llama a o.alExtra(v). Decisión 086 (docs/decisiones/086-cocina-herramientas-y-disenador.md).
+   CocinaLibro.montar(rc, { img(k), volver(), joule(), cambio(estado), aviso(t), comidas, comida(k), mia(), extra(), alExtra(v) }) · ir(hoja) · estado() · todas(si) */
 (function (w) {
   'use strict';
   var d = w.document;
@@ -65,11 +69,13 @@
     var c = chef(), l = [];
     if (c || cargando()) l.push({ k: 'portada', t: c ? c.chef : 'Chef del día' });
     if (c) l.push({ k: 'chef', t: (c.receta && c.receta.titulo) || 'Su receta' });
+    (o.extra ? o.extra() || [] : []).forEach(function (x) { if (x && x.k && x.html) l.push(x); });
     cats().forEach(function (x, i) { l.push({ k: 'cap-' + x.k, t: x.k === 'hamb' ? (R().RECETA || {}).capitulo || x.n : x.n, cat: x, n: i + 1 }); });
     return l;
   }
   function hojaHtml(h) {
     var c = chef(), RE = R().RECETA || {};
+    if (h.html) return h.html;   // una hoja de Mi cocina (o.extra): ya viene armada
     if (h.k === 'portada') {
       if (!c) return '<div class="lb-foto lb-espera"></div><div class="lb-velo"></div><div class="lb-txt"><span class="cap">Chef del día</span><h2 class="lb-t1">Llega en un momento</h2></div>';
       return platilloChef(c) + '<div class="lb-velo"></div><div class="lb-txt"><span class="cap">Chef del día · ' + esc(c.ciudad) + '</span>' +
@@ -103,7 +109,7 @@
   }
   function hoja(i) {
     var h = L.hojas[i], el = d.createElement('section');
-    el.className = 'lb-hoja lb-' + h.k.replace(/^cap-.*/, 'cap'); el.setAttribute('data-hoja', h.k);
+    el.className = 'lb-hoja lb-' + h.k.replace(/^cap-.*/, 'cap').replace(/^x-.*/, 'extra'); el.setAttribute('data-hoja', h.k);
     el.setAttribute('aria-label', h.t);
     el.innerHTML = hojaHtml(h) + esquina(i) + '<span class="lb-folio">' + (i + 1) + ' / ' + L.hojas.length + '</span>';
     return el;
@@ -192,6 +198,9 @@
     else if (a === 'tipo') { var i = indice('cap-' + b.getAttribute('data-v')); todas(false); if (i >= 0) { L.i = i; pintar(); } }
     else if (a === 'volver') { if (o.volver) o.volver(); }
     else if (a === 'joule') { if (o.joule) o.joule(); }
+    else if (a === 'comida') { if (o.comida) o.comida(b.getAttribute('data-v')); }
+    else if (a === 'mia') { if (o.mia) o.mia(); }
+    else if (a === 'extra') { if (o.alExtra) o.alExtra(b.getAttribute('data-v')); }
   }
   /* Deslizar de lado: la hoja siguiente o la anterior (como un libro). */
   function gestos() {
@@ -221,8 +230,12 @@
   function montar(rc, op) {
     o = op || {}; raiz = rc;
     lb = d.createElement('div'); lb.className = 'lb'; lb.setAttribute('role', 'region'); lb.setAttribute('aria-label', 'El Libro de la Cocina');
-    lb.innerHTML = '<div class="lb-cab"><span class="lb-marca">Cocina<small>El libro de Alma</small></span><button type="button" class="lb-joule" data-lb="joule"><i></i><span>Joule</span></button></div>' +
+    var comidas = (o.comidas || []).map(function (x) { return '<button type="button" data-lb="comida" data-v="' + esc(x[0]) + '">' + esc(x[1]) + '</button>'; }).join('');
+    if (comidas) lb.classList.add('lb-con-comidas');
+    lb.innerHTML = '<div class="lb-cab"><span class="lb-marca">Cocina<small>El libro de Alma</small></span><span class="lb-cab-d">' +
+      (o.mia ? '<button type="button" class="lb-mia" data-lb="mia"><span>Mi cocina</span></button>' : '') + '<button type="button" class="lb-joule" data-lb="joule"><i></i><span>Joule</span></button></span></div>' +
       '<div class="lb-hojas"></div>' +
+      (comidas ? '<nav class="lb-comidas" aria-label="Comidas del día"><span>¿Qué cocinamos?</span><div class="filaH">' + comidas + '</div></nav>' : '') +
       '<div class="lb-pie"><button type="button" class="lb-volver" data-lb="volver">‹ Volver</button><button type="button" class="btn lb-vertodas" data-lb="todas">Ver todas las recetas</button></div>' +
       '<div class="lb-todas" aria-hidden="true" inert></div>';
     raiz.appendChild(lb); raiz.classList.add('lb-on');

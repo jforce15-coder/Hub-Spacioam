@@ -458,6 +458,179 @@
     .lb-todas, .lb.lb-todas-on .lb-todas { transition: none; }
   }
   /* libro:fin */
+  /* cocinamia:inicio — Comidas del día en el Libro, «Mi cocina», el Diseñador de cocina, la Ficha y las Historias
+     (js/alma-cocina-mia.js). Decisión 086 (docs/decisiones/086-cocina-herramientas-y-disenador.md). .cm va sobre el Libro (10) y bajo el documental (20). */
+  .lb.lb-con-comidas { --pie: 72px; }
+  .lb.lb-con-comidas .lb-hojas { bottom: calc(var(--pie) + var(--sb) + 58px); }
+  .lb-comidas { position: absolute; z-index: 5; left: 0; right: 0; bottom: calc(var(--pie) + var(--sb)); height: 58px; display: flex; align-items: center; gap: 10px; padding-left: var(--alma); background: var(--neg); box-shadow: 0 -1px 0 rgba(243,238,231,.08); }
+  .lb-comidas > span { display: none; flex: none; font: 600 .6rem/1.2 var(--cue); letter-spacing: .16em; text-transform: uppercase; color: var(--ambar); max-width: 5.6em; }
+  .lb-comidas .filaH { flex: 1; min-width: 0; padding: 0 var(--lado) 0 0; gap: 8px; }
+  .lb-comidas .filaH button { flex: none; min-height: 40px; padding: 0 15px; border-radius: 999px; background: rgba(243,238,231,.08); box-shadow: inset 0 0 0 1px rgba(243,238,231,.2); font-size: .82rem; font-weight: 600; white-space: nowrap; }
+  .lb-comidas .filaH button:active { background: var(--ambar); color: #24170A; }
+  .lb-cab-d { display: inline-flex; align-items: center; gap: 8px; }
+  .lb-mia { display: inline-flex; align-items: center; height: 36px; padding: 0 14px; border-radius: 999px; background: rgba(20,17,14,.6); box-shadow: inset 0 0 0 1px rgba(227,166,92,.5); font-size: .8rem; font-weight: 600; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+  /* La hoja de Desayunos rápidos: el plato en su fondo blanco, con el borde que se funde en lo oscuro del Libro */
+  .lb .lb-foto.lb-blanco img { inset: auto; left: 50%; top: 30%; width: min(64vw, 40vh, 440px); height: min(64vw, 40vh, 440px); transform: translate(-50%, -50%); border-radius: 50%; object-fit: cover; box-shadow: 0 30px 60px -30px rgba(0,0,0,.8); }
+  .cm { position: absolute; inset: 0; z-index: 15; display: none; flex-direction: column; background: var(--neg); color: var(--tin); overflow: hidden; }
+  .cm.on { display: flex; animation: cmEntra .32s cubic-bezier(.22,.61,.36,1) both; }
+  @keyframes cmEntra { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  .cm .ic { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+  .cm-cab, .fi-top, .hi-top { flex: none; display: flex; align-items: center; gap: 12px; padding: calc(var(--st) + 10px) calc(var(--sr) + 16px) 10px calc(var(--sl) + 12px); }
+  .cm-cab h2 { margin: 2px 0 0; font: 300 1.7rem/1 var(--dis); letter-spacing: -.02em; }
+  .cm-atras { flex: none; width: 44px; height: 44px; border-radius: 50%; background: rgba(243,238,231,.08) !important; font-size: 1.6rem !important; line-height: 1; display: grid; place-items: center; }
+  .cm-scroll { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding: 6px calc(var(--sr) + 16px) calc(var(--sb) + 32px) calc(var(--sl) + 16px); }
+  .cm-scroll > * { max-width: 640px; margin-left: auto; margin-right: auto; }
+  .cm-preg { padding: 18px 0 8px; }
+  .cm-preg h3 { margin: 0 0 14px; font: 300 clamp(1.9rem, 8vw, 2.8rem)/1 var(--dis); letter-spacing: -.03em; }
+  .cm-campo { position: relative; display: flex; align-items: flex-end; gap: 8px; padding: 6px 6px 6px 14px; border-radius: 20px; background: rgba(243,238,231,.07); box-shadow: inset 0 0 0 1px rgba(243,238,231,.18); }
+  .cm-campo:focus-within { box-shadow: inset 0 0 0 1.5px var(--ambar); }
+  .cm-campo textarea { flex: 1; min-height: 52px; padding: 8px 0; border: 0; background: none; color: var(--tin); font: 400 1.05rem/1.4 var(--cue); resize: none; outline: none; }
+  .cm-campo textarea::placeholder { color: rgba(243,238,231,.45); }
+  .cm-mic { flex: none; width: 46px; height: 46px; border-radius: 50%; background: rgba(243,238,231,.1) !important; display: grid; place-items: center; }
+  .cm-mic .ic { width: 22px; height: 22px; }
+  .cm-mic.on { background: var(--coral) !important; color: #200C08; animation: cmLate 1.2s ease-in-out infinite alternate; }
+  @keyframes cmLate { from { box-shadow: 0 0 0 0 rgba(233,130,106,.5); } to { box-shadow: 0 0 0 8px rgba(233,130,106,0); } }
+  .cm-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0 16px; }
+  .cm-chips button { min-height: 38px; padding: 0 13px; border-radius: 999px; box-shadow: inset 0 0 0 1px rgba(243,238,231,.22); font-size: .8rem; color: rgba(243,238,231,.86); }
+  .cm-herrlinea { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 12px 0 0; color: var(--gris); font-size: .78rem; }
+  .cm-mini { display: inline-flex; gap: 2px; }
+  .cm-mini i { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(243,238,231,.08); color: var(--tin); }
+  .cm-mini .ic { width: 15px; height: 15px; }
+  .cm-link { min-height: 32px; color: var(--ambar) !important; font-weight: 600 !important; text-decoration: underline; text-underline-offset: 3px; }
+  .cm-link.peligro { color: var(--coral) !important; }
+  .cm-sec { margin-top: 26px; }
+  .cm-sec h3, .cm-res h3 { margin: 0 0 4px; font: 400 1.35rem/1.1 var(--dis); }
+  .cm-sub { margin: 0 0 12px; color: var(--gris); font-size: .82rem; }
+  .cm-nota { margin: 4px 0 12px; padding: 10px 12px; border-radius: 12px; background: rgba(227,166,92,.1); color: #EBD3B2; font-size: .82rem; }
+  .cm-res { margin-top: 22px; }
+  .cm-op { display: flex !important; gap: 14px; width: 100%; margin: 0 0 10px; padding: 10px !important; border-radius: 16px; background: rgba(243,238,231,.05) !important; box-shadow: inset 0 0 0 1px rgba(243,238,231,.1); text-align: left; }
+  .cm-op:active { background: rgba(243,238,231,.1) !important; }
+  .cm-op-f { flex: none; position: relative; width: 92px; height: 92px; border-radius: 12px; overflow: hidden; background: #F4F1EC; display: grid; place-items: center; }
+  .cm-op-f img { width: 100%; height: 100%; object-fit: cover; }
+  .cm-op-ic { display: flex; gap: 4px; color: #3E3F3F; } .cm-op-ic .ic { width: 28px; height: 28px; }
+  .cm-op-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; justify-content: center; }
+  .cm-op-t b { font: 400 1.15rem/1.15 var(--dis); }
+  .cm-op-t small { color: var(--gris); font-size: .76rem; line-height: 1.35; }
+  .cm-op-d { display: flex; align-items: center; gap: 6px; color: rgba(243,238,231,.8); font-size: .74rem; font-weight: 600; }
+  .cm-op-d i { display: inline-flex; opacity: .8; } .cm-op-d .ic { width: 15px; height: 15px; }
+  .sana { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; padding: 4px 9px 4px 7px; border-radius: 999px; background: #CFE3C1; color: #1D3313; font: 700 .62rem/1 var(--cue); font-style: normal; letter-spacing: .08em; text-transform: uppercase; }
+  .sana .ic { width: 13px; height: 13px; }
+  .cm-pensando { display: flex; align-items: center; gap: 6px; margin-top: 22px; color: var(--gris); font-size: .84rem; }
+  .cm-pensando i { width: 8px; height: 8px; border-radius: 50%; background: var(--ambar); animation: cmPunto 1s ease-in-out infinite alternate; }
+  .cm-pensando i:nth-child(2) { animation-delay: .2s; } .cm-pensando i:nth-child(3) { animation-delay: .4s; }
+  .cm-pensando span { margin-left: 6px; }
+  @keyframes cmPunto { from { opacity: .25; transform: translateY(2px); } to { opacity: 1; transform: translateY(-2px); } }
+  /* Mi cocina: el nivel, las herramientas y los logros */
+  .cm-nivel { display: grid; gap: 6px; margin-top: 8px; padding: 16px; border-radius: 18px; background: linear-gradient(135deg, #2A211A, #17120E); box-shadow: inset 0 0 0 1px rgba(227,166,92,.3); }
+  .cm-nivel b { font: 400 1.5rem/1.1 var(--dis); }
+  .cm-nivel .barra { height: 8px; border-radius: 99px; background: rgba(243,238,231,.12); overflow: hidden; }
+  .cm-nivel .barra em { display: block; height: 100%; border-radius: 99px; background: var(--ambar); }
+  .cm-nivel small { color: var(--gris); font-size: .76rem; }
+  .cm-herrs { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
+  .cm-h { display: flex !important; flex-direction: column; align-items: flex-start; gap: 3px; padding: 8px !important; border-radius: 14px; background: rgba(243,238,231,.05) !important; box-shadow: inset 0 0 0 1px rgba(243,238,231,.1); text-align: left; }
+  .cm-h-f { width: 100%; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #F4F1EC; color: #3E3F3F; display: grid; place-items: center; margin-bottom: 4px; }
+  .cm-h-f img { width: 100%; height: 100%; object-fit: cover; } .cm-h-f .ic { width: 38%; height: 38%; }
+  .cm-h b { font-size: .8rem; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .cm-h small { color: var(--gris); font-size: .66rem; }
+  .cm-h-mas .cm-h-f { background: rgba(227,166,92,.12); color: var(--ambar); }
+  .cm-velo { position: absolute; inset: 0; z-index: 3; display: flex; align-items: flex-end; justify-content: center; background: rgba(5,4,3,.62); }
+  .cm-hoja { width: min(100%, 520px); max-height: 92%; overflow-y: auto; display: grid; gap: 12px; padding: 20px calc(var(--sr) + 18px) calc(var(--sb) + 20px) calc(var(--sl) + 18px); border-radius: 22px 22px 0 0; background: #1A1613; }
+  .cm-hoja h3 { margin: 0; font: 400 1.4rem/1.1 var(--dis); }
+  .cm-hoja label { display: grid; gap: 5px; font-size: .74rem; font-weight: 600; color: var(--gris); }
+  .cm-hoja input, .cm-hoja select { min-height: 46px; padding: 0 12px; border: 0; border-radius: 12px; background: rgba(243,238,231,.08); color: var(--tin); font: 400 1rem var(--cue); }
+  .cm-hoja select option { color: #111; }
+  .cm-foto-btn { display: flex !important; align-items: center; gap: 10px; min-height: 52px; padding: 0 14px; border-radius: 14px; background: rgba(227,166,92,.14); color: var(--ambar) !important; font-size: .88rem !important; cursor: pointer; }
+  .cm-prev { width: 100%; max-height: 180px; object-fit: contain; border-radius: 12px; background: #000; }
+  .cm-est { margin: 0; min-height: 1.2em; color: #EBD3B2; font-size: .8rem; }
+  .cm-hoja-b { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .cm-modo { display: inline-flex; margin-left: auto; padding: 3px; border-radius: 999px; background: rgba(127,127,127,.16); }
+  .cm-modo button { min-height: 36px; padding: 0 14px; border-radius: 999px; font-size: .78rem; font-weight: 600; }
+  .cm-modo button[aria-pressed="true"] { background: var(--tin); color: var(--neg); }
+  /* La Ficha: papel blanco, fotos desde arriba, pasos en íconos */
+  .cm.papel { background: #fff; color: #2B2A28; }
+  .cm.papel .cm-atras { background: #F1EEEA !important; color: #2B2A28; }
+  .cm.papel .cm-modo button[aria-pressed="true"] { background: #2B2A28; color: #fff; }
+  .fi-hoja { padding-bottom: 90px; }
+  .fi-cab h2 { margin: 0; font: 300 clamp(2rem, 9vw, 3rem)/.98 var(--dis); letter-spacing: -.03em; color: #1F1E1C; }
+  .fi-datos { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin: 10px 0 0; color: #6C6760; font-size: .8rem; font-weight: 600; }
+  .fi-datos span, .fi-datos i { display: inline-flex; align-items: center; gap: 4px; }
+  .fi-foto { margin: 16px 0 0; border-radius: 16px; overflow: hidden; background: #F7F5F2; aspect-ratio: 4 / 3; }
+  .fi-foto img { width: 100%; height: 100%; object-fit: cover; }
+  .fi-t { margin: 22px 0 10px; font: 600 .64rem/1 var(--cue); letter-spacing: .18em; text-transform: uppercase; color: #A06A2C; }
+  .fi-ings { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 12px 10px; margin: 0; padding: 0; list-style: none; }
+  .fi-ings li { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 6px; }
+  .fi-ings i { width: 72px; height: 72px; border-radius: 50%; overflow: hidden; background: #fff; display: grid; place-items: center; }
+  .fi-ings img, .fi-ing img, .hi-ings img { width: 100%; height: 100%; object-fit: cover; }
+  .fi-ings b { display: block; font-size: .78rem; line-height: 1.2; }
+  .fi-ings small, .fi-ing small { display: block; color: #6C6760; font-size: .72rem; }
+  .cm .dib { width: 100%; height: 100%; display: grid; place-items: center; background: #F1EEEA; color: #6C6760; }
+  .cm .dib.letra { font: 400 1.4rem/1 var(--dis); }
+  .fi-pasos { margin: 0; padding: 0; list-style: none; display: grid; gap: 4px; }
+  .fi-pasos li { display: flex; align-items: flex-start; gap: 12px; padding: 12px 0; border-top: 1px solid #EEEAE5; }
+  .fi-n { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #2B2A28; color: #fff; display: grid; place-items: center; font: 700 .78rem/1 var(--cue); }
+  .fi-cuerpo { flex: 1; min-width: 0; }
+  .fi-cuerpo p { margin: 6px 0 0; font-size: .88rem; line-height: 1.45; color: #3E3D3A; }
+  .fi-fila { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .fi-ing { display: inline-flex; align-items: center; gap: 6px; }
+  .fi-ing i { width: 40px; height: 40px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #fff; box-shadow: 0 0 0 1px #EEEAE5; }
+  .fi-ing small { font-weight: 700; color: #2B2A28; }
+  .fi-herr { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: #FFF3E3; color: #A06A2C; }
+  .fi-herr .ic { width: 22px; height: 22px; }
+  .fi-chip { display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border-radius: 999px; background: #F1EEEA; color: #2B2A28; font-size: .76rem; font-weight: 700; }
+  .fi-chip .ic { width: 15px; height: 15px; }
+  .fi-acc { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 14px; background: #F7F5F2; color: #8A847C; }
+  .fi-acc .ic { width: 30px; height: 30px; stroke-width: 1.3; }
+  .fi-notas { margin-top: 16px; padding: 12px 14px; border-radius: 14px; background: #FFF6EA; color: #6B4A22; font-size: .8rem; }
+  .fi-notas p { margin: 0; } .fi-notas p + p { margin-top: 6px; }
+  .fi-pie { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px calc(var(--sr) + 16px) calc(var(--sb) + 14px) calc(var(--sl) + 16px); background: linear-gradient(0deg, #fff 60%, rgba(255,255,255,0)); display: flex; justify-content: center; }
+  .fi-pie .btn { max-width: 520px; }
+  .cm.papel .btn.fuerte { background: #2B2A28; color: #fff; }
+  /* Las Historias: noche, un paso por pantalla */
+  .cm.noche { background: #0A0908; }
+  .hi-barras { position: absolute; z-index: 2; top: calc(var(--st) + 4px); left: calc(var(--sl) + 12px); right: calc(var(--sr) + 12px); display: flex; gap: 4px; }
+  .hi-barras i { flex: 1; height: 3px; border-radius: 3px; background: rgba(243,238,231,.22); }
+  .hi-barras i.ya { background: var(--tin); } .hi-barras i.on { background: var(--ambar); }
+  .hi-top { padding-top: calc(var(--st) + 16px); }
+  .hi-media { flex: 1; min-height: 120px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 0 16px; }
+  .hi-dib { display: grid; place-items: center; width: min(34vw, 30vh, 180px); aspect-ratio: 1; border-radius: 50%; background: radial-gradient(100% 100% at 30% 25%, #3A2A1E, #0B0A09 110%); color: rgba(246,231,211,.8); }
+  .hi-dib .ic { width: 50%; height: 50%; stroke-width: 1.2; }
+  .hi-ings { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+  .hi-ings span { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+  .hi-ings i { width: 56px; height: 56px; border-radius: 50%; overflow: hidden; background: #fff; display: grid; place-items: center; }
+  .hi-ings small { font-size: .74rem; font-weight: 700; }
+  .hi-txt { flex: none; display: flex; flex-direction: column; gap: 8px; width: 100%; max-width: 640px; margin: 0 auto; padding: 0 calc(var(--sr) + 22px) 12px calc(var(--sl) + 22px); }
+  .hi-txt h2 { margin: 0; font: 300 clamp(1.9rem, 8vw, 2.8rem)/1 var(--dis); letter-spacing: -.03em; }
+  .hi-txt p { margin: 0; color: #DDD5CB; font-size: 1rem; line-height: 1.45; }
+  .hi-chips, .hi-acc { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cm.noche .fi-chip { background: rgba(243,238,231,.1); color: var(--tin); }
+  .hi-timer.on { background: var(--ambar) !important; color: #24170A !important; }
+  .hi-seg { padding: 8px 12px; border-radius: 12px; background: rgba(233,130,106,.14); color: #F3C9BC !important; font-size: .8rem !important; }
+  .hi-nav { flex: none; display: flex; gap: 10px; width: 100%; max-width: 640px; margin: 0 auto; padding: 8px calc(var(--sr) + 22px) calc(var(--sb) + 16px) calc(var(--sl) + 22px); }
+  .hi-fin { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 0 24px calc(var(--sb) + 24px); text-align: center; }
+  .hi-fin img { width: min(60vw, 34vh, 280px); aspect-ratio: 1; object-fit: cover; border-radius: 50%; }
+  .hi-fin h2 { margin: 0; font: 300 2.2rem/1 var(--dis); }
+  .hi-fin p { margin: 0 0 8px; color: var(--gris); }
+  @media (min-width: 700px) {
+    .lb.lb-con-comidas .lb-hojas { bottom: calc(var(--pie) + var(--sb) + 64px); }
+    .lb-comidas { height: 64px; }
+    .lb-comidas > span { display: block; }
+    .cm-op-f { width: 110px; height: 110px; }
+    .fi-ings { grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); }
+    .fi-ings i { width: 88px; height: 88px; }
+  }
+  @media (orientation: landscape) and (max-height: 520px) {
+    /* el teléfono acostado: las comidas van en la misma fila del pie, entre Alma y «Ver todas las recetas» */
+    .lb.lb-con-comidas .lb-hojas { bottom: calc(var(--pie) + var(--sb)); }
+    .lb-comidas { z-index: 6; bottom: var(--sb); height: var(--pie); right: 350px; background: none; box-shadow: none; }
+    .lb-comidas > span { display: none; }
+    .lb .lb-foto.lb-blanco img { left: 74%; top: 42%; width: 52vh; height: 52vh; }
+    .fi-foto { aspect-ratio: 16 / 7; }
+    .hi-media { flex-direction: row; min-height: 0; }
+    .hi-dib { width: 22vh; }
+  }
+  @media (orientation: landscape) and (min-width: 900px) { .fi-foto { aspect-ratio: 16 / 7; } .lb .lb-foto.lb-blanco img { left: 70%; top: 42%; width: min(36vw, 52vh); height: min(36vw, 52vh); } }
+  @media (prefers-reduced-motion: reduce) { .cm.on, .cm-mic.on, .cm-pensando i { animation: none; } }
+  /* cocinamia:fin */
   /* coccion:inicio — la Pantalla de cocción y el Pan de oro (js/alma-coccion.js). La roca es la de sa-nav (SANav.roca):
      aquí solo se pone en su lugar y se mueve con transform. */
   .cc { --sb: env(safe-area-inset-bottom, 0px); --rd: 180px; position: fixed; inset: 0; z-index: 2147483000; overflow: hidden; background: #070605; color: #F3EEE7; font: 14px/1.4 Montserrat, -apple-system, system-ui, sans-serif; -webkit-font-smoothing: antialiased; user-select: none; -webkit-user-select: none; }
@@ -565,9 +738,13 @@
 </main>
 <script src="../js/alma-recetario.js?v=2026-12-12-libro"></script>
 <script src="../js/alma-cocina.js?v=2026-12-12-libro"></script>
-<script src="../js/alma-cocina-libro.js?v=2026-12-12-libro"></script>
+<script src="../js/alma-cocina-libro.js?v=2026-12-17-cocina"></script>
 <script src="../js/alma-coccion.js?v=2026-12-12-pan-de-oro"></script>
 <script src="../js/alma-cocina-gif.js?v=2026-12-13-shows"></script>
+<script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>
+<script src="../js/sa-logros.js?v=2026-12-17-cocina"></script>
+<script src="../js/alma-cocina-recetas.js?v=2026-12-17-cocina"></script>
+<script src="../js/alma-cocina-mia.js?v=2026-12-17-cocina"></script>
 <script>
 /* El Recetario arriba; «Joule» abre Ajustes del Joule y su flecha vuelve. Las favoritas van al Hub con la sesión. */
 (function () {
@@ -596,6 +773,10 @@
   /* Dónde está la Cocina ahora, en palabras del Recetario (su API pública: estado, RECETA, PASOS, TERM). */
   function dondeAhora() {
     if (!jl.hidden) return { pagina: "joule", receta: recJoule };
+    if (window.CocinaMia && CocinaMia.abierta()) {   // Mi cocina va sobre el Libro: Alma lo cuenta como una página del Libro
+      var m = CocinaMia.estado(), nom = { disenador: "Diseñador de cocina", ficha: "Ficha", historia: "Historias", mia: "Mi cocina", desayunos: "Desayunos rápidos" }[m.vista] || "Mi cocina";
+      return { pagina: "libro", hoja: "portada", titulo: nom + (m.receta ? " · " + m.receta : "") + (m.paso ? " · paso " + m.paso : "") };
+    }
     if (window.PantallaCoccion && PantallaCoccion.abierta()) return { pagina: "coccion" };
     var s = Recetario.estado();
     if (!s.abierto && window.CocinaLibro) { var l = CocinaLibro.estado(); return { pagina: "libro", hoja: l.hoja, titulo: l.titulo }; }
@@ -629,11 +810,22 @@
     hub: hub,
     ajustes: function (receta) { verJoule(true, receta); },
     volver: function () { location.href = "inicio.html"; },
-    cambio: function () { contar(); },   // cada pantalla nueva del Recetario: dónde quedó
+    cambio: function () { contar(); vioVideo(); },   // cada pantalla nueva del Recetario: dónde quedó (y si abrió el documental)
     tapada: function () { return !!window.CocinaLibro; },   // el Libro de la Cocina va al frente: la biblioteca no corre debajo
     chef: function () { if (window.CocinaLibro) CocinaLibro.chef(); }
   });
   if (window.CocinaGif) CocinaGif.montar({ hub: hub });   // el GIF de la cocina pide su catálogo con la misma sesión
+  /* Mi cocina (js/alma-cocina-mia.js, Decisión 086): las Comidas del día abren el Diseñador de cocina; «Mi cocina», las
+     Herramientas, el Nivel y los Logros; la receta se ve en Ficha o en Historias. Va sobre el Libro y bajo el documental. */
+  var Mia = window.CocinaMia;
+  if (Mia) Mia.montar(rc, {
+    hub: hub,
+    joule: function (r) { verJoule(true, r); },
+    aviso: function (t) { Recetario.aviso(t); },
+    cambio: function () { contar(); }
+  });
+  var docAntes = false;   // cuenta un video visto una vez por apertura del documental (suma al Nivel de cocina)
+  function vioVideo() { var on = rc.classList.contains("doc-on"); if (on && !docAntes && Mia) Mia.video(); docAntes = on; }
   /* El Libro de la Cocina (js/alma-cocina-libro.js): la portada de la Cocina; sus recetas abren el Recetario encima. */
   if (window.CocinaLibro) CocinaLibro.montar(rc, {
     volver: function () { location.href = "inicio.html"; },
@@ -642,7 +834,12 @@
       if (e && e.activa && window.PantallaCoccion) PantallaCoccion.abrir(); else verJoule(true);
     },
     aviso: function (t) { Recetario.aviso(t); },
-    cambio: function () { contar(); }
+    cambio: function () { contar(); },
+    comidas: Mia ? Mia.COMIDAS : null,
+    comida: Mia ? Mia.comida : null,
+    mia: Mia ? Mia.mia : null,
+    extra: Mia ? function () { return [Mia.hojaDesayunos()]; } : null,
+    alExtra: function (v) { if (Mia && v === "desayunos") Mia.desayunos(); }
   });
   document.getElementById("k-volver").onclick = function () { verJoule(false); };
   document.getElementById("k-rec-volver").onclick = function () { verJoule(false); };

@@ -1,0 +1,15 @@
+{
+  "kit": "construir",
+  "nombre": "cocina-disenador",
+  "abierto": "2026-12-17",
+  "fase": "converger",
+  "hechas": {
+    "recibir": "2026-12-17",
+    "especificar": "2026-12-17",
+    "planear": "2026-12-17",
+    "tareas": "2026-12-17",
+    "construir": "2026-12-17"
+  },
+  "prs": [],
+  "registro": "pjmxron6l8697"
+}

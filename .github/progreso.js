@@ -8,7 +8,8 @@
    3. Varios PRs: manda el menos avanzado; uno detenido detiene el pedido; ya unido, manda GitHub (no la pregunta vieja).
    4. Fijar en la Isla: como mucho 5; al llegar a «En tu app» se marca la hora y quitar_en es una hora después; tocarlo
       (visto) lo quita solo si ya está completado; pasada la hora se quita solo.
-   5. progresoLista_ con dobles del registro y de GitHub: trae la etapa, la historia y los fijados con su quitar_en.
+   5. progresoLista_ con dobles del registro y de GitHub: trae la etapa, la historia y los fijados con su quitar_en. En
+      main solo cuenta lo que publica (un «bots» en rojo no detiene) y la versión de la app sale de la corrida de TestFlight.
    6. Estático (dobles): nadie más calcula la etapa (los nombres de las etapas solo viven en progreso.js; la página, la
       isla y la app los leen del Hub), las acciones existen, el glosario tiene sus entradas y la página no habla de
       porcentajes ni de «barra de progreso» (entrada «Pedido en órbita»).
@@ -154,6 +155,32 @@ const et = (p, h, t) => c.progresoEtapa_(p, h || {}, t || T0);
   ok(r.etapas.length === 12 && r.linea.length === 7 && r.max === 5, 'la tabla de etapas y la línea viajan con la respuesta (nadie la copia)');
   ok(r.pedidos.find(x => x.id === 'pjB').etapa.k === 'decision', 'el otro espera tu decisión');
   ok(!c.progresoListaApi_(null, {}).ok, 'sin sesión: nada');
+}
+
+/* 5b. En main solo cuenta lo que publica: un «bots» en rojo después de unir no es «falló al publicar»; la app toma su
+   versión de la corrida de TestFlight aunque el trabajo se llame «app». */
+{
+  Object.keys(CACHE).forEach(k => delete CACHE[k]);
+  const fin = new Date(T0).toISOString(), url = n => 'https://github.com/x/y/actions/runs/' + n + '/job/1';
+  GH['/repos/jforce15-coder/Hub-Spacioam/pulls/77'] = { state: 'closed', draft: false, head: { sha: 'h7' }, merge_commit_sha: 'm7', merged_at: new Date(T0 - H).toISOString() };
+  GH['/repos/jforce15-coder/Hub-Spacioam/commits/m7/check-runs?per_page=100'] = { check_runs: [
+    { name: 'publicar', status: 'completed', conclusion: 'success', completed_at: fin, details_url: url(5) },
+    { name: 'deploy', status: 'completed', conclusion: 'success', completed_at: fin, details_url: url(6) },
+    { name: 'bots', status: 'completed', conclusion: 'failure', completed_at: fin, details_url: url(7) },
+    { name: 'robot', status: 'completed', conclusion: 'success', completed_at: fin, details_url: url(8) }] };
+  const h = c.progresoPr_('jforce15-coder/Hub-Spacioam', 77);
+  ok(h.pub.total === 2 && !h.pub.fallas, 'en main solo cuentan publicar y Pages; los bots de después no');
+  ok(et(P(), { prs: [h] }, T0 + H).k === 'en_app', 'con los bots en rojo, el cambio igual llega a tu app');
+  GH['/repos/jforce15-coder/alma-app/pulls/9'] = { state: 'closed', draft: false, head: { sha: 'a9' }, merge_commit_sha: 'n9', merged_at: new Date(T0 - H).toISOString() };
+  GH['/repos/jforce15-coder/alma-app/commits/n9/check-runs?per_page=100'] = { check_runs: [
+    { name: 'app', status: 'completed', conclusion: 'success', completed_at: fin, details_url: url(321) },
+    { name: 'procesado', status: 'completed', conclusion: 'success', completed_at: fin, details_url: url(321) }] };
+  GH['/repos/jforce15-coder/alma-app/actions/runs/321'] = { name: 'TestFlight', path: '.github/workflows/testflight.yml', run_number: 515 };
+  const a = c.progresoPr_('jforce15-coder/alma-app', 9);
+  ok(a.build === 515, 'la app: la versión sale de la corrida de TestFlight (el trabajo se llama «app»)');
+  ok(et(P(), { prs: [a], cliente: { build: 514 } }, T0).k === 'publicado' && et(P(), { prs: [a], cliente: { build: 515 } }, T0).k === 'en_app', 'en TestFlight hasta que tu app tenga esa versión');
+  GH['/repos/jforce15-coder/alma-app/actions/runs/322'] = { name: 'Revisar', run_number: 9 };
+  ok(c.progresoBuild_('jforce15-coder/alma-app', '322') === 0, 'una corrida que no es TestFlight no da versión');
 }
 
 /* 6. Estático */

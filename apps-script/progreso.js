@@ -39,6 +39,9 @@ var PROGRESO_ROLES_ = { coordinador: 'Coordinador', buscador: 'Buscador', navega
 var PROGRESO_FIJADOS_MAX_ = 5;
 var PROGRESO_QUEDA_MS_ = 3600000;          // completado y sin tocar: se quita solo a la hora (Juan, 17-dic-2026)
 var PROGRESO_PAGES_MS_ = 600000;           // GitHub Pages guarda la página 10 min: después ya está en tu app
+/* Los trabajos que publican en main: el Hub (publicar, mudar; Pages: build, deploy, report-build-status) y la app (la
+   corrida de TestFlight: app y procesado). Lo demás (bots, robot, comprobar) no es publicar. */
+var PROGRESO_PUBLICA_ = /^(publicar|mudar|build|deploy|report-build-status|app|procesado)$|testflight|publicar/i;
 var PROGRESO_LOG_MAX_ = 14;
 var PROGRESO_LISTA_MAX_ = 30;
 
@@ -163,13 +166,16 @@ function progresoChecks_(repo, sha, pubMain) {
   var cr = paraClaudeGh_('/repos/' + repo + '/commits/' + sha + '/check-runs?per_page=100'); if (!cr) return null;
   var o = { total: 0, ok: 0, corriendo: 0, fallas: 0, falla: '', fin: 0, run: '' };
   (cr.check_runs || []).forEach(function (x) {
+    /* En main solo cuenta lo que publica (Apps Script, Pages, TestFlight). Los bots de prueba corren después de unir
+       y, si encuentran algo, abren su aviso: un «bots» en rojo no es que falló la publicación (Decisión 100). */
+    if (pubMain && !PROGRESO_PUBLICA_.test(String(x.name || ''))) return;
     o.total++;
     if (x.status !== 'completed' || x.conclusion === 'action_required') o.corriendo++;
     else if (/^(success|skipped|neutral)$/.test(x.conclusion)) o.ok++;
     else { o.fallas++; if (!o.falla) o.falla = progresoCorto_(x.name, 50); }
     var f = x.completed_at ? new Date(x.completed_at).getTime() : 0; if (f > o.fin) o.fin = f;
     var mr = /\/actions\/runs\/(\d+)/.exec(String(x.details_url || ''));
-    if (pubMain && mr && /testflight/i.test(String(x.name || '')) && !o.run) o.run = mr[1];
+    if (pubMain && mr && !o.run) o.run = mr[1];   // la corrida que publica; progresoBuild_ revisa que sea la de TestFlight
   });
   try { c.put(k, JSON.stringify(o), o.corriendo ? 30 : o.fallas ? 600 : 10800); } catch (e) {}
   return o;
@@ -177,7 +183,8 @@ function progresoChecks_(repo, sha, pubMain) {
 function progresoBuild_(repo, run) {
   if (!run) return 0;
   var c = CacheService.getScriptCache(), k = 'prog_run_' + repo + '_' + run, hc = c.get(k); if (hc) return Number(hc) || 0;
-  var j = paraClaudeGh_('/repos/' + repo + '/actions/runs/' + run), n = j && Number(j.run_number) || 0;
+  var j = paraClaudeGh_('/repos/' + repo + '/actions/runs/' + run);
+  var n = j && /testflight/i.test(String(j.name || '') + ' ' + String(j.path || '')) ? Number(j.run_number) || 0 : 0;
   if (n) try { c.put(k, String(n), 21600); } catch (e) {}
   return n;
 }

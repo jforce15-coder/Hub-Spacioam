@@ -48,7 +48,7 @@ function caja(o) {
     sinEmoji_: s => String(s || ''), s_: x => (x == null ? '' : String(x)), logPush_: (...a) => logs.push(a)
   };
   vm.createContext(ctx); require('./privado-dobles')(ctx);   // la puerta de lo privado: aquí nada es privado (privado.js)
-  ['candado.js', 'avisotexto.js', 'calle.js', 'voz.js', 'orbita.js', 'pendientes.js', 'almaabre.js', 'notifajustes.js', 'anillo.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
+  ['candado.js', 'avisotexto.js', 'calle.js', 'voz.js', 'orbita.js', 'pendientes.js', 'almaabre.js', 'notifajustes.js', 'anillo.js', 'pushdestino.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
   /* pushA_ y pushNuevo_, sacadas de Código.js tal cual */
   const COD = leer('Código.js');
   const sacar = n => { const m = new RegExp('\\nfunction ' + n + '\\([^)]*\\) \\{[\\s\\S]*?\\n\\}').exec(COD); if (!m) throw new Error('no encontré ' + n + ' en Código.js'); return m[0]; };
@@ -184,6 +184,13 @@ function caja(o) {
   v.llamadas.length = 0;
   v.ctx.pushA_([ANA.email], 'Prueba de ALMA', 'Si ves esto…');
   ok(v.llamadas.filter(x => /notifications$/.test(x.url)).length === 1, '4 · sin tipo (la prueba del Hub) sale como siempre');
+  /* Al tocarla (Decisión 089 (docs/decisiones/089-toda-notificacion-lleva-a-su-decision.md), pushdestino.js): la tarjeta, la conversación o la lista; nunca la raíz vacía, nunca un código. */
+  const urlDe = (de, u) => { v.llamadas.length = 0; v.ctx.pushA_([JUAN.email], 'Código para una extensión', 'x', u || '', de); const m = v.llamadas.filter(x => /notifications$/.test(x.url)); return m.length ? m[m.length - 1].body.url : ''; };
+  ok(urlDe({ origen: 'escalado', conv: 'c-77', pend: 'pdabc12' }) === 'https://hub.x/?ver=pend%3Apdabc12', '4 · con su tarjeta, al tocarla abre la tarjeta de la decisión (?ver=pend:<id>)');
+  ok(urlDe({ origen: 'escalado', conv: 'c-77' }) === 'https://hub.x/?conv=c-77', '4 · con la conversación y url vacía, abre la conversación (antes, la raíz vacía)');
+  ok(urlDe({ origen: 'escalado' }) === 'https://hub.x/?ver=pend', '4 · sin nada, la lista de lo que espera tu decisión, no la raíz');
+  ok(urlDe({ origen: 'escalado', conv: '"><script>' }) === 'https://hub.x/?ver=pend', '4 · un id raro no llega a la dirección');
+  ok(urlDe({ origen: 'cupo' }, 'https://hub.spacioam.com/alma/uso.html') === 'https://hub.spacioam.com/alma/uso.html', '4 · la página que trae el que avisa se respeta');
 }
 
 /* ── 5. Ganchos y pantalla ── */

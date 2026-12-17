@@ -2923,6 +2923,11 @@ function avisarRojo_(ctx, asunto, texto, sinWa) {
    Propiedades del script: ONESIGNAL_APP_ID y ONESIGNAL_KEY (OneSignal → Settings → Keys & IDs → REST API Key).
    Cada dispositivo se vincula al correo de quien lo activó (external_id), así el aviso llega solo a quien esté de turno. */
 function pushA_(emails, titulo, cuerpo, url, de) {
+  /* A dónde lleva al tocarla: siempre pushDestino_ (pushdestino.js; Juan, 17-dic-2026: «que me lleve directamente a una página
+     donde pueda ver el contexto y tomar una decisión»). Antes url = '' abría la raíz vacía y se perdía la conversación.
+     Decisión 089 (docs/decisiones/089-toda-notificacion-lleva-a-su-decision.md). */
+  const dst = pushDestino_(url, de); url = dst.url;
+  if (!dst.propio) console.warn('pushA_ sin destino propio: ' + String(titulo || '').slice(0, 80));
   /* Lo privado y el alcance (privado.js): si no todos pueden ver esta conversación (privada, o alguien con alcance «huespedes»
      y no es de un huésped), el aviso va solo a quien puede; nunca a «todos» ni al respaldo de «todos los dispositivos». */
   const convP = String((de && de.conv) || ''), privadoP = !(emails && emails.length && !convP) && !privadoAbierto_(convP);
@@ -2994,7 +2999,7 @@ function pushNuevo_(convId, quien, propiedad, texto, de) {
     const t = sinEmoji_((quien || 'Huésped') + (propiedad ? ' · ' + propiedad : '')).slice(0, 120);
     const b = String(texto || '').replace(/\s+/g, ' ').slice(0, 240) || 'Mensaje nuevo';
     /* Lo privado (privado.js): de una conversación privada, el aviso va solo al principal (por su correo), no a todos los dispositivos. */
-    if (!privadoAbierto_(convId)) { pushA_(null, t, b, CFG.HUB_URL + '/?conv=' + encodeURIComponent(convId), Object.assign({ origen: 'mensaje' }, de || {}, { conv: convId })); return; }
+    if (!privadoAbierto_(convId)) { pushA_(null, t, b, '', Object.assign({ origen: 'mensaje' }, de || {}, { conv: convId })); return; }
     /* Mensajes nuevos: activado por defecto, solo se excluye a quien lo apagó. Y los ajustes por tipo (#551, notifajustes.js):
        un huésped es «Huéspedes» y Recepción, «Equipo»; quien lo apagó no lo recibe y quien lo ocultó, sin el texto. */
     const base = [[{ field: 'tag', key: 'nuevos', relation: '!=', value: '0' }], [{ field: 'tag', key: 'nuevos', relation: 'not_exists' }]];
@@ -3002,7 +3007,7 @@ function pushNuevo_(convId, quien, propiedad, texto, de) {
     envios.forEach(ev => {
       const tt = ev.generico ? 'Alma' : t, bb = ev.generico ? NOTIF_GENERICO_ : b;
       const body = { app_id: app, target_channel: 'push', headings: { en: tt, es: tt }, contents: { en: bb, es: bb },
-        url: CFG.HUB_URL + '/?conv=' + encodeURIComponent(convId), chrome_web_icon: CFG.HUB_URL + '/assets/icons/icon-192.png', ttl: 1800,
+        url: pushDestino_('', { conv: convId }).url, chrome_web_icon: CFG.HUB_URL + '/assets/icons/icon-192.png', ttl: 1800,
         web_push_topic: 'conv-' + String(convId).replace(/[^\w-]/g, '').slice(0, 60), filters: ev.filtros };
       const f = pref => uf_('https://api.onesignal.com/notifications', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { Authorization: pref + ' ' + key }, payload: JSON.stringify(body) });
       const p1 = /^os_v2_/.test(key) ? 'Key' : 'Basic'; let r = f(p1); if (r.getResponseCode() === 401 || r.getResponseCode() === 403) r = f(p1 === 'Key' ? 'Basic' : 'Key');
@@ -3027,7 +3032,7 @@ function hubPushLog_(horas) {
 function hubProbarPush_(email) {
   email = String(email || '').trim().toLowerCase();
   if (!email) return { ok: false, error: 'Sin correo de sesión' };
-  return pushA_([email], 'Prueba de ALMA', 'Si ves esto, las notificaciones funcionan en este dispositivo.') || { ok: false, error: 'sin respuesta' };   // sin conv: la prueba del dispositivo
+  return pushA_([email], 'Prueba de ALMA', 'Si ves esto, las notificaciones funcionan en este dispositivo.', CFG.HUB_URL + '/?ver=noti') || { ok: false, error: 'sin respuesta' };   // sin conv: la prueba del dispositivo
 }
 
 function hubSetEscalamiento_(lista) {
@@ -3783,6 +3788,7 @@ function hubApi_(body) {
       case 'conferenciaAudio': return json_(conferenciaAudio_(ses, body));                  // modo conferencia: una parte del audio de una reunión (conferencia.js)                            // app de Alma: modo conferencia (conferencia.js)
       case 'notificaciones': return json_(notificacionesTodo_(ses, body.v));                 // { v } la huella que ya tiene: si nada cambió, { igual: true } (pendcache.js)
       case 'reporteLlamadas': return json_(reporteLlamadas_(ses, body));                      // el reporte semanal de llamadas y sus propuestas (reporte_llamadas.js)                        // app de Alma: botón «Notificaciones» (historial de avisos, voz.js)
+      case 'pendiente_estado': return json_(pushDestinoEstado_(ses, body.id));            // al tocar una notificación: ¿sigue abierta su tarjeta? (pushdestino.js)
       case 'pendientes': return json_(pendientesTodo_(ses, body.v));                       // app de Alma: Pendientes por esfera (pendientes.js); { v } igual que notificaciones
       case 'pendienteResolver': return json_(pendResolver_(ses, body.id));
       case 'pruebaEmpezar': return json_(pruebaApi_(ses, 'empezar', body));                 // Pruebas guiadas (#1063): «Probar» en la pestaña Pruebas → el guion y lo que dice Alma (pruebaguiada.js)

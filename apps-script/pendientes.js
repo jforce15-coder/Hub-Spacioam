@@ -158,10 +158,12 @@ function pendResolver_(ses, id, o) {
   return { ok: true };
 }
 /* Cierra una tarjeta sin sesión (lo hace Alma sola, p. ej. una pregunta del chat que ya se respondió: chat.js). */
-function pendCerrar_(id) {
+/* motivo: quién la resolvió y cómo (se ve al tocar su notificación ya resuelta, pushdestino.js); sin él, la del chat.
+   Decisión 089 (docs/decisiones/089-toda-notificacion-lleva-a-su-decision.md). */
+function pendCerrar_(id, motivo) {
   var x = pendFilas_().filter(function (r) { return String(r.id) === String(id); })[0]; if (!x || String(x.estado) !== 'abierto') return false;
   hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('estado') + 1).setValue('resuelto'); try { pcSucio_(); } catch (e) {}
-  try { hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('motivo') + 1).setValue('ya se respondió en el chat'); } catch (e) {}
+  try { hojaPend_().getRange(x.fila, PEND_CAB_.indexOf('motivo') + 1).setValue(String(motivo || 'ya se respondió en el chat').slice(0, 200)); } catch (e) {}
   if (x.ret_id) { try { retResolver_(adminPorEmail_(x.email), [String(x.ret_id)]); } catch (e) {} }
   try { temaTarjetaResuelta_(x); } catch (e) { console.error('temaTarjetaResuelta_: ' + e); }
   return true;

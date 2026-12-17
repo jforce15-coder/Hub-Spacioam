@@ -4,7 +4,8 @@
    lee ni una Propiedad): no era el código del Hub, era Google cargando el proyecto. Medido: un GET vacío tardaba 4-7 s en el
    Hub (6,2 MB de código) y 1 s en los otros Apps Script (Mi, Login, Voz chico); el 24-nov, con 4,1 MB, eran 3-4 s
    (vozchico.js). Cada ejecución lee el proyecto entero: a más bytes, más lenta y más expuesta a ese corte.
-   Lo que se sube ya no lleva comentarios ni sangría (casi un tercio de los bytes): el repo los conserva todos.
+   Lo que se sube ya no lleva comentarios ni sangría (casi un tercio de los bytes): el repo los conserva todos. Desde el
+   17-dic-2026 tampoco los espacios entre tokens que no hacen falta («a = b» sube «a=b»; ~485 KB menos).
      · Se usa el analizador de JavaScript que trae Node (acorn, con --expose-internals): nunca una expresión regular que
        confunda un «//» de una URL o de una regex con un comentario.
      · Cada salto de línea se queda donde estaba: el número de línea de un error en Apps Script es el mismo del repo.
@@ -28,15 +29,30 @@ function tokens_(acorn, src) {
 }
 function firma_(t) { return t.type.label + '\u0001' + (t.value === undefined ? '' : String(t.value)) + '\u0001' + t.loc.start.line; }
 
-/* Rearma el archivo con sus tokens: entre dos tokens solo quedan los saltos de línea que había (o un espacio). */
+/* ¿Hace falta un espacio entre dos tokens de la misma línea? Solo si sin él se pegarían en otro token (17-dic-2026: el Hub
+   llegó a 5,00 MB y el espacio entre «a = b» era ~10 % de lo que se sube): dos palabras o números («return x», «in o»),
+   «+ +» y «- -» (no son «++» ni «--»), todo junto a «/» (no se vuelve «//», «/*» ni una regex), un número antes de «.»
+   («1 .x» no es «1.x») y los comentarios HTML que V8 todavía entiende («<!--», «-->»). Si algo se escapara, la revisión de
+   tokens de compactar() lo atrapa y ese archivo sube tal cual.
+   Después de «%» siempre queda el espacio: «n%900000» viaja como «%90», que un POST con forma de formulario (curl --data) lee
+   como un byte suelto y Google lo corta con 400 antes de llegar al Mudador (17-dic-2026, #1818). */
+const PALABRA_ = /[\w$\\\u0080-\uffff]/;
+function pegan_(a, b) {
+  const x = a.slice(-1), y = b.charAt(0);
+  return (PALABRA_.test(x) && PALABRA_.test(y)) || ((x === '+' || x === '-') && x === y) || x === '/' || y === '/' ||
+    (y === '.' && /\d$/.test(a)) || (x === '<' && y === '!') || (x === '-' && y === '>') || x === '%';
+}
+
+/* Rearma el archivo con sus tokens: entre dos tokens solo quedan los saltos de línea que había (o un espacio, si hace falta). */
 function compactar(acorn, src) {
   const toks = tokens_(acorn, src);
   let out = '', fin = 0;
   for (const t of toks) {
     if (t.type.label === 'eof') break;
     const hueco = src.slice(fin, t.start), saltos = (hueco.match(/\n/g) || []).length;
-    out += saltos ? '\n'.repeat(saltos) : (hueco && out ? ' ' : '');
-    out += src.slice(t.start, t.end);
+    const txt = src.slice(t.start, t.end);
+    out += saltos ? '\n'.repeat(saltos) : (hueco && out && pegan_(out, txt) ? ' ' : '');
+    out += txt;
     fin = t.end;
   }
   const resto = (src.slice(fin).match(/\n/g) || []).length;

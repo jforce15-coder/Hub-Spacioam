@@ -37,7 +37,10 @@ var PROMD_SI_ = 'Sí, mándalo', PROMD_YO_ = 'Yo le escribo';
 /* Volver a prometer: lo único que la gestión nunca puede decir. «Te confirmo que…» (voz de la marca) no es prometer. */
 var PROMD_REPROMETE_RX_ = /(lo|la|los|las) (confirmo|reviso|consulto|verifico|comparto|paso) con|\bte (escribimos|escriben|escribiremos|contactamos|contactaremos|contactan|avisamos|avisaremos|avisan|confirmamos|confirmaremos|confirman|llamamos|respondemos|responden)\b|\bte (lo |la )?(confirmo|aviso|escribo|cuento) (en cuanto|apenas|cuando|luego|despu[eé]s|m[aá]s tarde|ma[ñn]ana|pronto)|\b(el|nuestro) equipo (te|le|se) (escrib|contact|confirm|avis|respond|comunic|pon)|(en cuanto|apenas) (tenga|tengamos|sepa|sepamos|el equipo)|queda anotado|lo dejo anotado|lo anoto|est(á|a|amos) (con el equipo|revisando|en revisi[oó]n)|we('ll| will) (get back|contact|confirm|let you know|write|reach)|let you know|get back to you/i;
 
-function promdHora_(ms) { return Utilities.formatDate(new Date(ms), CFG.TZ, 'HH:mm'); }
+function promdHora_(ms) { return horaPantalla_(ms, CFG.TZ); }   // en 12 horas, como toda hora a la vista (horapantalla.js)
+/* El nombre del huésped, uno solo (Juan, 17-dic-2026: la ventanita y la tarjeta mostraban dos nombres distintos para la
+   misma persona): el de la reserva (preContexto_); si no hay, el de la promesa. Decisión 091 (docs/decisiones/091-la-decision-con-su-recomendada.md) */
+function promdNombre_(conv, f0) { var pre = {}; try { pre = preContexto_(conv) || {}; } catch (e) {} return String(pre.huesped || f0.huesped || 'Huésped'); }
 
 /* ── 1. Dueño y plazo: promDueno_, promPlazoMin_ y promReservaRapida_ viven en promesas.js, junto a promesaRegistrar_. ── */
 /* La marca de una promesa que ya subió: { pd: id de la tarjeta, ts, gestion: '' | 'enviada' | 'no: motivo' }. */
@@ -171,7 +174,7 @@ function promdFechasMal_(t, ci, co) {
 /* La tarjeta para Juan: nivel 1, con lo que preguntó, lo que prometimos, su dueño y la respuesta para su sí. */
 function promdSubir_(conv, venc, prop, d, hilo, ahora) {
   var adm = chatPrincipal_(); if (!adm) return false;
-  var f0 = venc[venc.length - 1], huesped = f0.huesped || 'Huésped', propiedad = f0.propiedad || '';
+  var f0 = venc[venc.length - 1], huesped = promdNombre_(conv, f0), propiedad = f0.propiedad || '';
   var preg = (hilo || []).filter(function (m) { return m.tipo === 'guest' && String(m.texto || '').trim(); }).slice(-2).map(function (m) { return String(m.texto).replace(/\s+/g, ' ').trim(); }).join(' / ').slice(0, 400);
   var min = Math.max(1, Math.round((ahora - promTs_(f0.creada)) / 60000)), gMin = promdGestionMin_(), auto = prop.ok && promdPuedeEnviar_();
   var linea = auto ? 'Si nadie le responde antes de las ' + promdHora_(ahora + gMin * 60000) + ', Alma le manda esta respuesta.' : prop.ok ? 'Alma no la manda sola: espera tu sí.' : 'Alma no puede contestarle sola: falta tu respuesta.';
@@ -189,13 +192,25 @@ function promdSubir_(conv, venc, prop, d, hilo, ahora) {
     try { avisoPoner_(adm, 'promesa_sube', { huesped: huesped, propiedad: propiedad, pregunta: preg, que: venc.map(function (f) { return f.que; }).join(' · '), propuesta: prop.ok }, previa.id + ':' + venc.length, { nivel: 1, conv: conv, origen: 'promesa' }); } catch (e) {}
     return true;
   }
+  var contexto = promdContexto_(huesped, propiedad, preg, venc, min, prop, linea, tarjeta.opciones);
   var fila = pendCrear_(adm, { tipo: 'atencion', area: 'proposito', proyecto: 'Spacio AM', titulo: 'Promesa vencida · ' + (propiedad || huesped),
-    resumen: 'Le dijimos a ' + huesped + ' que le escribíamos y nadie lo hizo (hace ' + min + ' min). ' + linea, importancia: 1, tarjeta: tarjeta,
+    resumen: 'Le dijimos a ' + huesped + ' que le escribíamos y nadie lo hizo (hace ' + min + ' min). ' + linea, importancia: 1, tarjeta: tarjeta, contexto: contexto,
     acciones: [{ texto: 'Abrir la conversación', url: decEnlace_(conv) }] }, { origen: 'promesa', detalle: detalle, push: false });
   if (!fila) return false;
-  try { avisoPoner_(adm, 'promesa_sube', { huesped: huesped, propiedad: propiedad, pregunta: preg, que: venc.map(function (f) { return f.que; }).join(' · '), propuesta: prop.ok }, fila.id, { nivel: 1, conv: conv, origen: 'promesa' }); } catch (e) { console.error('promdSubir_ aviso: ' + e); }
+  try { avisoPoner_(adm, 'promesa_sube', { huesped: huesped, propiedad: propiedad, pregunta: preg, que: venc.map(function (f) { return f.que; }).join(' · '), propuesta: prop.ok }, fila.id, { nivel: 1, conv: conv, origen: 'promesa', contexto: contexto }); } catch (e) { console.error('promdSubir_ aviso: ' + e); }
   venc.forEach(function (f) { if (!promdEsc_(f)) promdEscGuardar_(d.sh, f, { pd: fila.id, ts: ahora, gestion: '' }); });
   return true;
+}
+
+/* Qué pasó · el problema · qué necesito · las opciones de la tarjeta · la recomendada con su porqué (decisionContexto_,
+   mensajes.js): lo mismo en la tarjeta del Centro de mando y en el mensaje. Decisión 091 (docs/decisiones/091-la-decision-con-su-recomendada.md) */
+function promdContexto_(huesped, propiedad, preg, venc, min, prop, linea, opciones) {
+  var rec = prop.ok ? { texto: PROMD_SI_, porque: 'La respuesta ya está lista y cumple lo que le prometimos: así deja de esperar.' }
+    : { texto: PROMD_YO_, porque: 'Alma no tiene una respuesta segura para esto' + (prop.falta ? ' (falta un dato: ' + prop.falta + ')' : '') + ': hace falta que alguien del equipo le conteste.' };
+  return { pasaba: huesped + (propiedad ? ' (' + propiedad + ')' : '') + ' preguntó: «' + (preg || 'sin texto') + '». Le prometimos: ' + venc.map(function (f) { return f.que; }).join(' · ') + '.',
+    problema: 'Nadie del equipo le ha escrito (hace ' + min + ' min) y sigue esperando lo que le prometimos.',
+    necesito: prop.ok ? 'Que apruebes la respuesta que preparó Alma o que le escribas tú.' : 'Que alguien le escriba, o me digas que ya está resuelto.',
+    opciones: opciones, recomendada: rec, si: prop.ok ? 'Alma le manda la respuesta propuesta ahora.' : '', no: linea };
 }
 
 /* Nadie respondió: Alma contesta sola con las reglas (si puede y está en AUTO). Se intenta una sola vez por conversación. */

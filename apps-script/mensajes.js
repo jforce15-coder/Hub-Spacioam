@@ -33,9 +33,33 @@ function mensajeContexto_(texto, o) {
   var opciones = (Array.isArray(c.opciones) ? c.opciones : []).map(function (x) {
     return typeof x === 'string' ? { texto: mensajeLimpio_(x, 120) } : { texto: mensajeLimpio_(x && x.texto, 120), recomendada: !!(x && x.recomendada) };
   }).filter(function (x) { return x.texto; }).slice(0, 4);
+  /* La recomendada de una decisión (decisionContexto_): marcada en sus opciones y con su porqué en una línea. */
+  var rec = c.recomendada && typeof c.recomendada === 'object' ? c.recomendada : null;
+  if (rec && rec.texto) opciones.forEach(function (x) { if (x.texto === mensajeLimpio_(rec.texto, 120)) x.recomendada = true; });
   var out = { pasaba: pasaba, porque: porque };
+  if (c.problema) out.problema = mensajeLimpio_(c.problema, 240);
   if (opciones.length) out.opciones = opciones;
   if (c.necesito) out.necesito = mensajeLimpio_(c.necesito, 200);
+  if (rec && rec.porque && opciones.some(function (x) { return x.recomendada; })) out.porque_rec = mensajeLimpio_(rec.porque, 200);
+  return out;
+}
+
+/* ═══ LA DECISIÓN CON SU RECOMENDADA (Juan, 17-dic-2026, con la captura de la tarjeta «Promesa vencida»: «me muestra una
+   descripción del problema, pero no me dice nada. Me tiene que dar un resumen que me diga qué pasó, cuál es el problema,
+   qué necesita de nosotros, y poder tomar decisiones fáciles… una opción recomendada»).
+   La única pieza que arma el contexto de una tarjeta del Centro de mando (pendCrear_, pendientes.js) y el de su mensaje
+   (la ventanita de js/sa-destino.js): qué pasó · el problema · qué necesito de ti · las opciones (botones que dicen lo que
+   hacen) · UNA recomendada, que es una de las opciones, con su porqué en una línea. null si falta algo: pendCrear_ no
+   crea la tarjeta (y lo deja en el registro), y la revisión «decision-sin-contexto» no deja escribir una sin él.
+   Decisión 091 (docs/decisiones/091-la-decision-con-su-recomendada.md). */
+function decisionContexto_(x) {
+  x = x || {}; var L = mensajeLimpio_;
+  var ops = (Array.isArray(x.opciones) ? x.opciones : []).map(function (o) { return L(typeof o === 'string' ? o : o && (o.texto || o.titulo), 100); }).filter(Boolean).slice(0, 5);
+  var r = typeof x.recomendada === 'string' ? { texto: x.recomendada } : (x.recomendada || {});
+  var out = { pasaba: L(x.pasaba, 360), problema: L(x.problema, 240), necesito: L(x.necesito, 240), opciones: ops, recomendada: { texto: L(r.texto, 100), porque: L(r.porque, 200) } };
+  if (!out.pasaba || !out.problema || !out.necesito || !ops.length || !out.recomendada.texto || !out.recomendada.porque || ops.indexOf(out.recomendada.texto) < 0) return null;
+  if (x.si) out.si = L(x.si, 200);
+  if (x.no) out.no = L(x.no, 200);
   return out;
 }
 
@@ -48,6 +72,8 @@ function mensajeContextoGuardar_(o) {
   if (c.porque) out.porque = x.porque;
   if (x.opciones) out.opciones = x.opciones;
   if (x.necesito) out.necesito = x.necesito;
+  if (x.problema) out.problema = x.problema;
+  if (x.porque_rec) out.recomendada = { texto: (x.opciones.filter(function (z) { return z.recomendada; })[0] || {}).texto, porque: x.porque_rec };
   return Object.keys(out).length ? out : null;
 }
 function mensajeLeidosK_(adm) { return MENSAJE_LEIDOS_ + retClave_(adm).slice(8); }

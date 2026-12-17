@@ -300,5 +300,18 @@ function caja(o) {
   ok(!ctx.mensajesSinLeerApi_({ email: 'nadie@x.com' }).ok && !ctx.mensajeVerApi_({}, { id: mm.id }).ok, '9 · quien no es administrador no ve nada');
 }
 
+/* ── 10. La decisión con su recomendada (decisionContexto_; Decisión 091 (docs/decisiones/091-la-decision-con-su-recomendada.md)) ── */
+{
+  const { ctx } = caja();
+  const base = { pasaba: 'Un huésped preguntó por la cortina.', problema: 'Nadie le ha escrito.', necesito: 'Que apruebes la respuesta.', opciones: ['Sí, mándalo', 'Yo le escribo'], recomendada: { texto: 'Sí, mándalo', porque: 'Ya está lista.' } };
+  ok(!!ctx.decisionContexto_(base), '10 · completa: se arma');
+  ['pasaba', 'problema', 'necesito'].forEach(k => ok(ctx.decisionContexto_(Object.assign({}, base, { [k]: '' })) === null, '10 · sin ' + k + ': no se arma'));
+  ok(ctx.decisionContexto_(Object.assign({}, base, { recomendada: { texto: 'Sí, mándalo' } })) === null, '10 · la recomendada sin su porqué: no se arma');
+  ok(ctx.decisionContexto_(Object.assign({}, base, { recomendada: { texto: 'Otra cosa', porque: 'x' } })) === null, '10 · la recomendada tiene que ser una de las opciones');
+  ok(ctx.pendCrear_({ email: 'juan@x.com' }, { tipo: 'atencion', titulo: 'x', contexto: { pasaba: 'a' } }, {}) === null, '10 · pendCrear_ no crea una tarjeta con el contexto incompleto');
+  const m = ctx.mensajeContexto_('texto', { contexto: ctx.decisionContexto_(base) });
+  ok(m.problema === 'Nadie le ha escrito.' && m.opciones[0].recomendada && !m.opciones[1].recomendada && m.porque_rec === 'Ya está lista.', '10 · el mensaje lleva lo mismo: el problema y la recomendada marcada con su porqué');
+}
+
 if (fallo) process.exit(1);
 console.log('Todo bien.');

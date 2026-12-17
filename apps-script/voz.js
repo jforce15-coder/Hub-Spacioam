@@ -1971,7 +1971,9 @@ function vozAvisoPoner_(adm, texto, retId, o) {
     if (o.tipo) nuevo.tipo = String(o.tipo).slice(0, 40);
     if (o.origen) nuevo.origen = String(o.origen).slice(0, 30);
     if (o.conv) nuevo.conv = String(o.conv).slice(0, 120);   // la conversación del huésped: al entregarla se mira si el caso sigue vigente (vigencia.js)   // de dónde viene: su tipo en Ajustes → Notificaciones (notifajustes.js)
-    try { var ctxG = typeof mensajeContextoGuardar_ === 'function' ? mensajeContextoGuardar_(o) : null; if (ctxG) nuevo.ctx = ctxG; } catch (e) {}   // por qué, opciones y qué necesita (mensajes.js)
+    /* por qué, el problema, opciones y la recomendada (mensajes.js): solo en el historial, que es de donde lo lee la ventanita;
+       la cola (VOZ_AVISOS, de todos los administradores) no lo lleva. Decisión 091 (docs/decisiones/091-la-decision-con-su-recomendada.md) */
+    var ctxG = null; try { ctxG = typeof mensajeContextoGuardar_ === 'function' ? mensajeContextoGuardar_(o) : null; } catch (e) {}
     if (o.prueba) nuevo.prueba = true;   // «Probar con Siri» desde el Hub web (notifPruebaApi_): la app la arma con Siri y no la dice
     try { var ped = abrePedidosDe_(adm, o); if (ped.length) nuevo.pedidos = ped; } catch (e) {}
     /* Notificación push (pushapp.js): con la app dormida y su push listo, sale también por OneSignal; la marca hace que la
@@ -1987,7 +1989,12 @@ function vozAvisoPoner_(adm, texto, retId, o) {
       /* Historial (botón «Notificaciones» de la app): la cola de arriba se vacía al entregarse; esta se queda 3 días. */
       var hk = 'VOZ_AVISOS_H_' + retClave_(adm).slice(8), h = []; try { h = JSON.parse(p.getProperty(hk) || '[]'); } catch (e) {}
       h = h.filter(function (a) { return Date.now() - a.ts < 3 * 86400000; });
-      if (!h.some(function (a) { return retId && String(a.id) === String(retId); })) { h.push(nuevo); p.setProperty(hk, JSON.stringify(h.slice(-30))); try { pcSucio_(); } catch (e) {} }   // Notificaciones lo muestra en su próxima consulta (pendcache.js)
+      if (!h.some(function (a) { return retId && String(a.id) === String(retId); })) {
+        h.push(ctxG ? Object.assign({}, nuevo, { ctx: ctxG }) : nuevo); h = h.slice(-30);
+        /* Cada valor de las Propiedades llega hasta 9 KB: primero se suelta el contexto de los más viejos, luego los más viejos. */
+        while (h.length > 1 && JSON.stringify(h).length > 8500) { var vj = -1; h.forEach(function (a, i) { if (vj < 0 && a.ctx && i < h.length - 1) vj = i; }); if (vj >= 0) delete h[vj].ctx; else h.shift(); }
+        p.setProperty(hk, JSON.stringify(h)); try { pcSucio_(); } catch (e) {}
+      }   // Notificaciones lo muestra en su próxima consulta (pendcache.js)
     }
   } finally { soltar(); }
   /* La voz lista antes (#509 T1, calle.js): su audio se arma en segundo plano, sin hacer esperar a quien la creó. */

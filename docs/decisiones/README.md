@@ -139,3 +139,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 096 | [Rust solo donde conviene, nunca una migración de todo](096-rust-solo-donde-conviene.md) | vigente |
 | 097 | [Un sitio no seguro pide el sí de Juan, con sus riesgos](097-sitio-no-seguro-pide-permiso.md) | vigente |
 | 098 | [Cola de sesión: cada 3 horas, los 3 proyectos más viejos que esperan a una sesión](098-cola-de-sesion-cada-3-horas.md) | vigente |
+| 099 | [La ventanita solo sale sola con una decisión, se esconde de verdad y Alma tiene su lugar en ella](099-la-ventanita-solo-sale-con-una-decision.md) | vigente |

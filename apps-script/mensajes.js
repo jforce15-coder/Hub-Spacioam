@@ -12,13 +12,10 @@
      tocas «Entendido» o vas a decidir. Leído = mensajeLeido_ (por usuario, sin datos del mensaje).
    Decisión 090 (docs/decisiones/090-el-mensaje-de-alma-con-su-contexto.md). */
 var MENSAJE_LEIDOS_ = 'VOZ_LEIDOS_', MENSAJE_VENTANA_H_ = 12, MENSAJE_LEIDOS_MAX_ = 120;
-var MENSAJE_PORQUE_ = {
-  urgentes: 'Es urgente: alguien espera una respuesta y tú puedes destrabarlo.',
-  huespedes: 'Es de un huésped de una de tus propiedades.',
-  socios: 'Te lo pide un socio.',
-  equipo: 'Te lo cuenta o te lo pide el equipo de Spacio AM.',
-  pendientes: 'Lo pediste tú o espera tu decisión.'
-};
+/* «Por qué te llega» solo con una razón concreta (la que da quien avisa). Antes salía uno genérico por tipo («Lo pediste tú
+   o espera tu decisión»): Juan, 17-dic-2026, «no hay jerarquía de texto». Solo lo urgente dice por qué, porque eso sí es
+   concreto: alguien espera. Decisión 099 (docs/decisiones/099-la-ventanita-solo-sale-con-una-decision.md) */
+var MENSAJE_PORQUE_ = { urgentes: 'Es urgente: alguien espera una respuesta y tú puedes destrabarlo.' };
 
 function mensajeLimpio_(x, max) { return String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, max || 300); }
 
@@ -29,14 +26,15 @@ function mensajeContexto_(texto, o) {
   var pasaba = mensajeLimpio_(c.pasaba || texto, 400);
   if (!pasaba) return null;
   var tipo = typeof notifTipo_ === 'function' ? notifTipo_({ tipo: o.tipo, origen: o.origen, nivel: o.nivel, conferencia: o.conferencia }) : 'pendientes';
-  var porque = mensajeLimpio_(c.porque, 200) || MENSAJE_PORQUE_[tipo] || MENSAJE_PORQUE_.pendientes;
+  var porque = mensajeLimpio_(c.porque, 200) || MENSAJE_PORQUE_[tipo] || '';
   var opciones = (Array.isArray(c.opciones) ? c.opciones : []).map(function (x) {
     return typeof x === 'string' ? { texto: mensajeLimpio_(x, 120) } : { texto: mensajeLimpio_(x && x.texto, 120), recomendada: !!(x && x.recomendada) };
   }).filter(function (x) { return x.texto; }).slice(0, 4);
   /* La recomendada de una decisión (decisionContexto_): marcada en sus opciones y con su porqué en una línea. */
   var rec = c.recomendada && typeof c.recomendada === 'object' ? c.recomendada : null;
   if (rec && rec.texto) opciones.forEach(function (x) { if (x.texto === mensajeLimpio_(rec.texto, 120)) x.recomendada = true; });
-  var out = { pasaba: pasaba, porque: porque };
+  var out = { pasaba: pasaba };
+  if (porque) out.porque = porque;
   if (c.problema) out.problema = mensajeLimpio_(c.problema, 240);
   if (opciones.length) out.opciones = opciones;
   if (c.necesito) out.necesito = mensajeLimpio_(c.necesito, 200);
@@ -103,11 +101,31 @@ function mensajeVestir_(a, adm, leidos) {
   var donde = s.abrir && s.abrir.t !== 'noti' ? s.abrir : null;   // el renglón en Notificaciones es este mismo mensaje
   var out = { id: 'av:' + a.id + ':' + a.ts, ts: a.ts, titulo: mensajeLimpio_(a.titulo || s.titulo || '', 80), texto: a.texto, datos: a.datos || s.lineas || [],
     contexto: ctx, donde: donde, orbita: s.orbita || '', leido: (leidos || []).indexOf(String(a.id)) >= 0 };
-  /* Sin decisión (sin opciones): hasta 3 respuestas cortas precargadas según su tipo (MENSAJE_RESPUESTAS_, Decisión 093). */
-  if (!(ctx && ctx.opciones && ctx.opciones.length)) {
-    var tipo = 'pendientes'; try { tipo = notifTipo_({ tipo: a.tipo, origen: a.origen, nivel: a.nivel }); } catch (e) {}
-    out.respuestas = (MENSAJE_RESPUESTAS_[tipo] || MENSAJE_RESPUESTAS_.pendientes).slice(0, 3);
-  }
+  /* SOLO UNA DECISIÓN SALE SOLA (Juan, 17-dic-2026: «Ahí están en 1000 notificaciones todo el tiempo»): decide = tiene
+     opciones (una decisión con su recomendada, decisionContexto_). Lo informativo no trae botones de respuesta: solo se
+     descarta. urgente: la lista fija de La jornada de Alma (nivel 1), lo único que sale aunque Juan las haya escondido.
+     Decisión 099 (docs/decisiones/099-la-ventanita-solo-sale-con-una-decision.md) */
+  out.decide = !!(ctx && ctx.opciones && ctx.opciones.length);
+  out.urgente = Number(a.nivel || s.nivel) === 1 && !a.conferencia;
+  out.cara = mensajeCara_(out);
+  return out;
+}
+/* LA CARA DEL MENSAJE: la única que decide qué dice la ventanita arriba (Juan, 17-dic-2026, con la captura de «Ya vi el
+   video…; el resumen está en el hilo de desarrollo»: «no hay jerarquía de texto»). → { de, titulo, linea }:
+   · de: de qué es, corto (el título del aviso: «Ya vi el video»; una decisión: «Decisión»);
+   · titulo: la cosa concreta (lo que va entre «» en el texto cuando el texto solo remite a otro lado; si no, el título);
+   · linea: lo que importa. Si el texto solo dice dónde está («el resumen está en el hilo…», «en tu chat»), la línea es el
+     hallazgo de sus datos (Resumen, Respuesta, La duda, Qué cambió, Qué pasó). Sirve también para los avisos que ya están
+     guardados, porque se arma al leer. */
+var MENSAJE_REMITE_ = /(est[aá] en |te (lo |la )?dej[eé] |en el hilo|en tu chat|en el Centro de mando)/i;
+var MENSAJE_HALLAZGO_ = /^(Resumen|Respuesta|La duda|Qué cambió|Qué pasó)\s*:\s*(.+)$/i;
+function mensajeCara_(m) {
+  m = m || {}; var c = m.contexto || {}, texto = mensajeLimpio_(c.pasaba || m.texto, 400), dec = !!m.decide;
+  var util = ''; (m.datos || []).some(function (x) { var r = MENSAJE_HALLAZGO_.exec(String(x || '')); if (r) util = mensajeLimpio_(r[2], 240); return !!util; });
+  var cita = /«([^»]{3,90})»/.exec(texto), remite = MENSAJE_REMITE_.test(texto);
+  var out = { de: dec ? 'Decisión' : mensajeLimpio_(m.titulo, 40) || 'Alma', titulo: mensajeLimpio_(m.titulo, 80), linea: texto };
+  if (!dec && remite && util) { out.linea = util; if (cita) out.titulo = cita[1].replace(/…$/, ''); }
+  if (out.titulo === out.de) out.de = dec ? 'Decisión' : 'Alma';
   return out;
 }
 function mensajeIdDe_(id) { var m = /^av:(.+):(\d+)$/.exec(String(id || '')); return m ? { id: m[1], ts: Number(m[2]) } : { id: String(id || ''), ts: 0 }; }
@@ -146,19 +164,12 @@ function mensajeLeidoApi_(ses, b) {
    · Los gestos son los de Revisar deslizando (js/sa-deslizar.js, los mismos de Correos): derecha = Listo (leído),
      izquierda = Después. mensajePosponer_ es la única que pospone: vuelve mañana a las 8, como el correo (correo.js).
      Mientras espera, no sale en la ventanita y cuenta en «Para después».
-   · mensajeResponder_ es la única que responde un mensaje: una opción (A · B · C de su decisión, o una respuesta corta de
-     las precargadas), un texto o una nota de voz. Si el mensaje es una decisión del Centro de mando, la respuesta va por
-     pendResponderAnotado_ (el mismo camino que el botón de la tarjeta). La nota de voz se guarda en el Drive de Alma (sin
+   · mensajeResponder_ es la única que responde un mensaje: una opción (A · B · C de su decisión), un texto o una nota de
+     voz. Lo informativo ya no trae respuestas cortas: solo se descarta (Decisión 099). Si el mensaje es una decisión del
+     Centro de mando, la respuesta va por pendResponderAnotado_ (el mismo camino que el botón de la tarjeta). La nota de voz se guarda en el Drive de Alma (sin
      compartir) y se pasa a texto SIN ElevenLabs (transcribirDiag_ con sinEleven): el audio de Juan nunca va ahí.
    Decisión 093 (docs/decisiones/093-para-despues-y-responder-desde-la-ventanita.md). */
 var MENSAJE_DESPUES_ = 'VOZ_DESPUES_', MENSAJE_RESP_ = 'VOZ_RESP_';
-var MENSAJE_RESPUESTAS_ = {
-  urgentes: ['Ya lo veo', 'Encárgate tú, Alma', 'Llámame'],
-  huespedes: ['Prepárame una respuesta', 'Yo le escribo', 'Lo veo más tarde'],
-  socios: ['Prepárame una respuesta', 'Lo veo hoy', 'Llámame'],
-  equipo: ['Gracias, enterado', 'Pregúntale más', 'Lo veo más tarde'],
-  pendientes: ['Hazlo', 'Espera', 'Háblalo conmigo']
-};
 function mensajeDespuesK_(adm) { return MENSAJE_DESPUES_ + retClave_(adm).slice(8); }
 function mensajeDespues_(adm) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(mensajeDespuesK_(adm)) || '{}') || {}; } catch (e) { return {}; } }
 /* La única que pospone un mensaje: vuelve en «dias» días a las 8 de la mañana (como Después del correo). */
@@ -207,7 +218,7 @@ function mensajeResponder_(ses, b) {
   var q = mensajeIdDe_(b.id); if (!/^[A-Za-z0-9:_.-]{1,120}$/.test(q.id)) return { ok: false, error: 'id' };
   var a = mensajeHistorial_(adm).filter(function (x) { return String(x.id) === q.id && (!q.ts || Number(x.ts) === q.ts); })[0];
   if (!a) return { ok: false, error: 'Ese mensaje ya no está.' };
-  var m = mensajeVestir_(a, adm, []), ops = (m.contexto && m.contexto.opciones) || [], lista = ops.length ? ops.map(function (o) { return o.texto; }) : (m.respuestas || []);
+  var m = mensajeVestir_(a, adm, []), ops = (m.contexto && m.contexto.opciones) || [], lista = ops.map(function (o) { return o.texto; });
   var out = { id: q.id, ts: Date.now(), opcion: '', texto: mensajeLimpio_(b.texto, 600), audio: '' };
   if (b.audio) {
     var mime = String(b.mime || 'audio/mp4').split(';')[0]; if (!/^audio\/(mp4|webm|ogg|mpeg|wav|x-m4a|aac)$/.test(mime)) mime = 'audio/mp4';

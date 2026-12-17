@@ -2846,7 +2846,7 @@
     for (var i = 0; i < L.length; i++) {
       var h = L[i]; if (root.contains(h)) continue;
       var r = h.getBoundingClientRect(); if (!r.width || !r.height || getComputedStyle(h).visibility === "hidden") continue;
-      var cp = capaDe(h), rr = cp.el.getBoundingClientRect(); if (!cp.fija || rr.width * rr.height < TP_HOJA * VW() * VH()) continue;
+      var cp = capaDe(h), rr = cp.el.getBoundingClientRect(); if (!cp.fija || (rr.width * rr.height < TP_HOJA * VW() * VH() && !cp.el.hasAttribute("data-sa-hoja"))) continue;   // la ventanita de los mensajes (data-sa-hoja) es chica y igual lleva el lugar de Alma (Decisión 099)
       var x = r.left + r.width / 2, y = r.top + r.height / 2; if (x < 0 || y < 0 || x > VW() || y > VH()) continue;
       var E2 = d.elementsFromPoint ? d.elementsFromPoint(x, y) : [];
       for (var j = 0; j < E2.length; j++) { if (deLaRoca(E2[j])) continue; if (cp.el === E2[j] || cp.el.contains(E2[j])) return cp.el; break; }
@@ -2867,7 +2867,7 @@
     if (AL.vis && E.stone) {
       if (cfg && cfg.siesta) siestaActividad();   // la siesta se corta: la roca no pasea con una hoja encima
       var hu = huecoDe(TP.el);   // la hoja le deja su lugar a la roca (la prueba): va ahí, viva y tocable
-      if (hu) { TP.hueco = hu; TP.a = "hueco"; root.classList.add("san-hueco"); TP.pt = huecoPt(hu, TP.el); piedraDosTiempos(TP.pt); return; }
+      if (hu) { TP.hueco = hu; TP.a = "hueco"; if (!TP.el.hasAttribute("data-sa-hoja")) root.classList.add("san-hueco"); TP.pt = huecoPt(hu, TP.el); piedraDosTiempos(TP.pt); return; }   // la ventanita no esconde el inicio de debajo
       var a = tapaLugar(true); TP.a = a;
       if (a) { var q = anchorPt(a, true); TP.pt = { x: q.x, y: q.y, s: RT.boton * K() }; piedraDosTiempos(TP.pt); }
     } else {
@@ -2906,7 +2906,12 @@
       if (Date.now() < TP.vuelve) return;
       tapaBaja();
     }
-    var e = tapaDe(c, el); if (e) tapaEmpieza(e);
+    var e = tapaDe(c, el); if (e) { tapaEmpieza(e); return; }
+    /* LA VENTANITA DE LOS MENSAJES (Juan, 17-dic-2026: «Alma… se queda arriba… si la toco se va para arriba, se pone en el
+       centro de la pantalla tapando el texto»): mientras está abierta, Alma va a su lugar fijo en ella (su hueco en la barra
+       de arriba, js/sa-destino.js marco) aunque la ventanita no le tape el centro: nunca queda cruzada con ella ni con la
+       barra de abajo, y tocarla es de la ventanita (no la manda al centro). Decisión 099 (docs/decisiones/099-la-ventanita-solo-sale-con-una-decision.md) */
+    if (AL.vis && E.stone && d.querySelector("[data-sa-hoja] [data-sa-hueco]")) { var hv = hojaConHueco(); if (hv && hv.hasAttribute("data-sa-hoja")) tapaEmpieza(hv); }
   }
   function tapaBaja() { TP.on = false; TP.el = null; TP.hoja = false; TP.vuelve = 0; TP.pt = null; TP.a = null; TP.hueco = null; root.classList.remove("san-encima", "san-hueco"); }
   /* Los avisos nunca tapan la roca: si uno cae sobre ella, se corre hacia arriba o hacia abajo (lo que sea menos) con

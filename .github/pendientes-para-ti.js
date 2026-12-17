@@ -75,7 +75,7 @@ if (T4) {
   ok(!malos.length, '4 · tituloEnCuatro_ nunca termina en de, del, sin, con, para, por, a, al, el, la, los, las, y, o, en, un, una, que' + (malos.length ? ': ' + malos.map(k => k + ' → ' + T4.tituloEnCuatro_(k)).join(' | ') : ''));
 }
 const vestir = fuente(PEN, 'pendVestir_') || '';
-ok(/x\.titulo_corto = [^\n]*tituloValidar_\(x\.titulo_corto\)[^\n]*tituloEnCuatro_\(x\.titulo\)/.test(vestir) && /forEach\(pendVestir_\)/.test(fuente(PEN, 'pendientesTodo_') || '') && /pendVestir_\(x\)/.test(fuente(PEN, 'pendParaJuanRobot_') || ''), '4 · el Hub le pone a cada tarjeta su titulo_corto (pendVestir_ en Pendientes y en el robot para_juan)');
+ok(/x\.titulo_corto = [^\n]*tituloValidar_\(x\.titulo_corto\)[^\n]*tituloEnCuatro_\((String\()?x\.titulo\b/.test(vestir) && /forEach\(pendVestir_\)/.test(fuente(PEN, 'pendientesTodo_') || '') && /pendVestir_\(x\)/.test(fuente(PEN, 'pendParaJuanRobot_') || ''), '4 · el Hub le pone a cada tarjeta su titulo_corto (pendVestir_ en Pendientes y en el robot para_juan)');
 ok(/titulo_corto: tituloEnCuatro_\(p\.nombre\)/.test(fuente(REG, 'regTarjetas_') || '') && /titulo_corto: pruebaTituloDe_\(g, m\.nombre\)/.test(PG), '4 · un registro con nombre largo trae su título corto aparte (el del proyecto o el guion.titulo de la prueba)');
 const tarjeta = fuente(NAV, 'pvParaTarjeta') || '';
 ok(/p\.titulo_corto \|\| p\.titulo/.test(tarjeta) && /porque = largo \+/.test(tarjeta), '4 · la tarjeta pinta titulo_corto y el título largo pasa al porqué');
@@ -131,6 +131,14 @@ if (AG) {
   ok(T.filter(t => t.titulo === 'Reseña negativa').length === 1, '7 · dos tarjetas con el mismo título y subproyecto van juntas');
   ok(AG.pendAgrupar_([{ id: 'a', origen: 'promesa', titulo: 'Promesa vencida', titulo_corto: 'Promesa vencida', ruta: ruta('X') }])[0].grupo === undefined, '7 · una sola no se agrupa');
 }
+let SA = null;
+try { SA = new Function((PEN.match(/var PEND_PIDE_ALGO_ = .*;/) || [''])[0] + (PEN.match(/var PEND_SIN_SI_ = .*;/) || [''])[0] + fuente(PEN, 'pendEncargoSoloAvisa_') + '; return pendEncargoSoloAvisa_;')(); } catch (e) { ok(false, '7 · no pude leer pendEncargoSoloAvisa_: ' + e.message); }
+if (SA) {
+  const e = (resumen, detalle, extra) => Object.assign({ tipo: 'atencion', origen: 'segundo_plano', titulo: 'Ticket T-4A21 listo · Inventario', resumen, detalle: detalle || '' }, extra || {});
+  ok(SA(e('Ya terminé el inventario de toallas: faltan 6.')) && !SA(e('¿Compro las 6 toallas que faltan?')) && !SA(e('Listo el mensaje.', 'Quedó como borrador, no salió nada: ¿lo envío?')) && !SA(e('No pude terminar el encargo.')) &&
+    !SA(e('Listo.', '', { tarjeta: JSON.stringify({ tipo: 'pregunta', opciones: ['A', 'B'] }) })) && !SA(e('Ya terminé.', '', { origen: 'chat' })), '7 · un encargo listo que solo avisa va a Notificaciones; se queda en Para ti si pregunta, pide algo, dejó un borrador o falló (pendEncargoSoloAvisa_)');
+}
+ok(/pendEncargoSoloAvisa_\(x\) \? 'leer'/.test(fuente(PEN, 'pendItems_') || '') && /replace\(\/\^Ticket T-/.test(fuente(PEN, 'pendVestir_') || ''), '7 · pendItems_ manda a Leer lo que solo avisa y el título corto de un encargo dice qué se encargó, no «Ticket T-… listo»');
 const pjr = fuente(PEN, 'pendParaJuanRobot_') || '';
 ok(/pendAgrupar_\(items\)/.test(fuente(PEN, 'pendientesTodo_') || '') && /pendAgrupar_\(items\)/.test(pjr) && /avisos: pendParaTiAvisos_\(l\)/.test(pjr), '7 · Pendientes y el robot para_juan agrupan con la misma pendAgrupar_, y para_juan trae «avisos»');
 ok(/pendReemplazar_\('red_salidas'/.test(leer('redsalidas.js')), '7 · la red de salidas cierra sus tarjetas viejas al hacer la revisión nueva (pendReemplazar_)');

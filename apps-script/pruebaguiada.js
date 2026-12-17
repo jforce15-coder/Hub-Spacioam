@@ -62,7 +62,7 @@ function pruebaDonde_(x) {
 }
 /* ── EL TÍTULO CORTO, para todo lo que Juan lee como título de una tarjeta o de una prueba (Juan, 17-dic-2026: «tenemos que
    asegurarnos que sean títulos que quepan en el espacio… ponerlo como regla para que esos títulos siempre tengan 4 palabras»;
-   y «sí, también en Pendientes»). Una sola función para validar (tituloValidar_: el robot se niega con un mensaje que dice
+   y vale también para las tarjetas del Centro de mando). Una sola función para validar (tituloValidar_: el robot se niega con un mensaje que dice
    qué hacer) y una para mostrar lo viejo que no la cumple (tituloEnCuatro_: recorta por palabras, sin cortar a la mitad). No confundir con tituloCorto_ (pendientes.js), que solo corta por letras. Las
    usan la prueba (arriba, junto a Alma: js/sa-prueba.js .sap-h), prueba_visual_subir, proyecto_upsert con guion,
    prueba_titulo y Pendientes. Lo revisa .github/titulo-prueba.js. ── */

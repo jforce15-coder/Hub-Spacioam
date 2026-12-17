@@ -1,5 +1,5 @@
 /* El título corto (Juan, 17-dic-2026: «tenemos que asegurarnos que sean títulos que quepan en el espacio… ponerlo como regla
-   para que esos títulos siempre tengan 4 palabras»; «sí, también en Pendientes») y la pantalla de la prueba (Alma con aire en
+   para que esos títulos siempre tengan 4 palabras»; y también en las tarjetas del Centro de mando) y la pantalla de la prueba (Alma con aire en
    la cápsula del título, abajo minimizado al abrir, material blanco hueso y el marco completo). Revisa:
      1. UNA sola regla: apps-script/pruebaguiada.js define TITULO_MAX_PALABRAS_ = 4, tituloValidar_ y tituloEnCuatro_, y
         nadie más los define; funcionan (4 palabras pasa, 5 no; lo viejo se recorta por palabras, sin terminar en «de»/«y»);

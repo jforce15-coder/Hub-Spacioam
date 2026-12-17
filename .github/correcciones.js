@@ -262,6 +262,10 @@ const REGLAS = [
     aplica: (f) => /^apps-script\/.+\.js$/.test(f),
     mira: (l) => PUSH_SIN_DESTINO(l),
     mensaje: 'Pásale a pushA_ a dónde lleva al tocarla: en su quinto argumento { conv } (la conversación), { pend } (la tarjeta de su decisión en el Centro de mando), { noti } (su renglón en Notificaciones), { prueba } o, si es un resumen, { ver: \'pend\' } o { ver: \'noti\' }; o una url https en el cuarto. El destino lo arma pushDestino_ (apps-script/pushdestino.js) y la página lo abre con SADestino (js/sa-destino.js).' },
+  { id: 'mensaje-sin-contexto', regla: 'Todo mensaje de Alma lleva su contexto: qué pasó, por qué te llega y las opciones (Juan, 17-dic-2026; Decisión 090 (docs/decisiones/090-el-mensaje-de-alma-con-su-contexto.md))',
+    aplica: (f) => /^apps-script\/.+\.js$/.test(f),
+    mira: (l) => /\bvozAvisoPoner_\(/.test(l) && !/function vozAvisoPoner_/.test(l) && !/\b(contexto|datos)\s*:/.test(l),
+    mensaje: 'Un aviso nuevo pasa su contexto en el cuarto argumento de vozAvisoPoner_: { contexto: { pasaba: \'qué pasó y por qué\', porque: \'por qué te llega a ti\', opciones: [{ texto, recomendada: true }, …], necesito } } o, si solo informa, { datos: [\'renglón\', …] }. La ventanita del mensaje (js/sa-destino.js) lo muestra antes de las opciones; lo arma mensajeContexto_ (apps-script/mensajes.js). En la pantalla bloqueada nada de esto: el contexto completo va dentro de la app.' },
   { id: 'cierre-a-mano', regla: 'Nadie le pide a Juan cerrar, pausar ni archivar proyectos a mano: Alma los cierra sola cada hora (Juan, 17-dic-2026; Decisión 074)',
     aplica: (f) => /\.(js|html|md|json)$/.test(f) && /^(apps-script|js|alma|playbooks)\//.test(f),
     mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return CIERRE_A_MANO.test(x) && !/\b(nunca|nadie|no le pidas)\b/i.test(x); },
@@ -355,6 +359,10 @@ function prueba() {
   ok(!cae('push-sin-destino', 'apps-script/x.js', "pushA_(null, t, b, '', { origen: 'huesped', conv: e.resId, pend: e.pend });"), 'push-sin-destino · con la conversación o la tarjeta pasa');
   ok(!cae('push-sin-destino', 'apps-script/x.js', "pushA_([adm.email], 'Cupo', texto, CFG.HUB_URL + '/alma/uso.html', { origen: 'cupo' });"), 'push-sin-destino · con su url pasa');
   ok(!cae('push-sin-destino', 'apps-script/x.js', "function pushA_(emails, titulo, cuerpo, url, de) {"), 'push-sin-destino · la función misma pasa');
+  ok(cae('mensaje-sin-contexto', 'apps-script/x.js', "vozAvisoPoner_(adm, txt, null, { nivel: 2 });"), 'mensaje-sin-contexto · un aviso sin contexto cae');
+  ok(!cae('mensaje-sin-contexto', 'apps-script/x.js', "vozAvisoPoner_(adm, txt, id, { nivel: 2, contexto: { pasaba: p, opciones: ops } });"), 'mensaje-sin-contexto · con contexto pasa');
+  ok(!cae('mensaje-sin-contexto', 'apps-script/x.js', "vozAvisoPoner_(adm, a.texto, retId, { datos: a.datos, titulo: a.titulo });"), 'mensaje-sin-contexto · con sus datos pasa');
+  ok(!cae('mensaje-sin-contexto', 'apps-script/x.js', "function vozAvisoPoner_(adm, texto, retId, o) {"), 'mensaje-sin-contexto · la función misma pasa');
   ok(cae('dato-personal', 'index.html', "telefono: '+50241234567'"), 'dato-personal · un móvil real cae');
   ok(!cae('dato-personal', '.github/x.js', "tel: '50255550101', otro: '+502 2222 0000'"), 'dato-personal · los números de mentira (5555, 2222) pasan');
   ok(cae('dato-personal', 'docs/x.md', 'escríbele a maria.lopez@gmail.com'), 'dato-personal · un correo personal cae');

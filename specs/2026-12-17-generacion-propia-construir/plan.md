@@ -5,7 +5,7 @@ las líneas de la Ruta propia en Google y Otros de Alma); `apps-script/reportedi
 comparación); `apps-script/Código.js` (las acciones del robot); `apps-script/llaves.js` (DASHSCOPE_KEY en Ajustes › Llaves);
 `.github/generador.js` y su paso en `estandares.yml`.
 **Datos:** IA_USO (una fila por generación); propiedades GEN_IMAGEN_MODELO, GEN_VIDEO_MODELO, GEN_VIDEO_MODELO_IMAGEN,
-GEN_PRECIOS, GEN_USD_CREDITO (opcionales), GEN_DESDE, GEN_SIN_LLAVE, GEN_TAREAS, GEN_CARPETA (las pone el Hub). Lo generado,
+GEN_PRECIOS, GEN_USD_CREDITO (opcionales), GEN_DESDE, GEN_RUTA_DE_HOY, GEN_TAREAS, GEN_CARPETA (las pone el Hub). Lo generado,
 privado en el Drive de alma@ (carpeta «Alma · Ruta propia»).
 **Contra la constitución:**
 1. Juan decide: el plan de Higgsfield no se toca; la comparación le da los datos.

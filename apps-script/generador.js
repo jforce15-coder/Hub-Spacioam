@@ -9,7 +9,7 @@
      pasa al siguiente; una llave mala, la facturación apagada o un bloqueo de contenido no pasan: se dice claro qué falta.
    · UNA sola función genera videos simples: generarVideo_. Usa Wan por Alibaba Model Studio (DashScope) si la llave
      DASHSCOPE_KEY existe (Ajustes › Llaves). Sin ella, o si el video es complejo (el chef del día), devuelve la ruta de
-     hoy (Higgsfield, desde una sesión) sin romper nada y lo deja anotado (GEN_SIN_LLAVE).
+     hoy (Higgsfield, desde una sesión) sin romper nada y lo deja anotado (GEN_RUTA_DE_HOY).
    · Higgsfield no tiene API para el Hub: lo complejo lo genera una sesión de Claude Code con Higgsfield y lo anota con el
      robot generacion_anotar (ruta higgsfield, créditos). Así el registro tiene las tres rutas.
    · Cada generación queda en IA_USO (la hoja que leen Gasto de Alma y el Reporte del día) con la función
@@ -172,9 +172,9 @@ function generarImagen_(o) {
    segundos?, complejo? }. Wan por DashScope es asíncrono: devuelve la tarea y generarVideoEstado_ la trae y la anota. ── */
 function genSinLlave_(motivo) {
   var p = PropertiesService.getScriptProperties(), x = {};
-  try { x = JSON.parse(p.getProperty('GEN_SIN_LLAVE') || '{}') || {}; } catch (e) { x = {}; }
+  try { x = JSON.parse(p.getProperty('GEN_RUTA_DE_HOY') || '{}') || {}; } catch (e) { x = {}; }
   x.n = (Number(x.n) || 0) + 1; x.ultimo = new Date().toISOString(); x.motivo = motivo;
-  p.setProperty('GEN_SIN_LLAVE', JSON.stringify(x));
+  p.setProperty('GEN_RUTA_DE_HOY', JSON.stringify(x));
   console.log('Ruta propia · video por la ruta de hoy (' + motivo + ')');
   return x;
 }
@@ -303,7 +303,7 @@ function genCompararSiToca_(dia) {
 function genEstado_(listar) {
   var P = PropertiesService.getScriptProperties(), u = null, sl = null;
   try { u = JSON.parse(CacheService.getScriptCache().get('gen_ultimo') || 'null'); } catch (e) {}
-  try { sl = JSON.parse(P.getProperty('GEN_SIN_LLAVE') || 'null'); } catch (e) {}
+  try { sl = JSON.parse(P.getProperty('GEN_RUTA_DE_HOY') || '{}'); } catch (e) {}
   var r = { ok: true, llaves: { google: !!llave_('GEMINI_KEY'), wan: !!llave_('DASHSCOPE_KEY') }, modelos_imagen: genImagenModelos_(P.getProperty('GEN_IMAGEN_MODELO')),
     video: { texto: P.getProperty('GEN_VIDEO_MODELO') || GEN_WAN_T2V_, foto: P.getProperty('GEN_VIDEO_MODELO_IMAGEN') || GEN_WAN_I2V_ },
     desde: P.getProperty('GEN_DESDE') || '', sin_llave: sl, ultimo: u, tareas: Object.keys(genTareas_()).length };

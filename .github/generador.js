@@ -111,7 +111,7 @@ ok(!r.ok && r.ruta === 'higgsfield' && r.pendiente && !M.pedidos.length, 'Lo com
 /* ── 3. Video ── */
 M = mundo({});
 r = M.ctx.generarVideo_({ texto: 'Olas en la playa', para: 'video gratis de usuario' });
-ok(!r.ok && r.ruta === 'higgsfield' && r.motivo === 'sin_llave' && !M.pedidos.length && JSON.parse(M.P.GEN_SIN_LLAVE).n === 1, 'Sin DASHSCOPE_KEY: la ruta de hoy, sin llamar a internet, y queda anotado (GEN_SIN_LLAVE)');
+ok(!r.ok && r.ruta === 'higgsfield' && r.motivo === 'sin_llave' && !M.pedidos.length && JSON.parse(M.P.GEN_RUTA_DE_HOY).n === 1, 'Sin DASHSCOPE_KEY: la ruta de hoy, sin llamar a internet, y queda anotado (GEN_RUTA_DE_HOY)');
 M = mundo({ DASHSCOPE_KEY: 'sk-prueba' });
 r = M.ctx.generarVideo_({ texto: 'Rallar queso', para: 'chef del día', complejo: true });
 ok(!r.ok && r.ruta === 'higgsfield' && !M.pedidos.length, 'El chef del día (complejo) sigue por Higgsfield aunque haya llave');

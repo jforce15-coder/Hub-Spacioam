@@ -55,7 +55,7 @@ button:disabled { opacity: .5; }
   var d = {}; try { d = JSON.parse(decodeURIComponent((location.hash || '#').slice(1)) || '{}') || {}; } catch (e) { d = {}; }
   var $ = function (id) { return document.getElementById(id); };
   var corta = function (t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
-  if (NOMBRE[d.r]) { $('titulo').textContent = 'Base de ' + NOMBRE[d.r].replace(/^el /, ''); document.documentElement.style.setProperty('--rol', COLOR[d.r]); }
+  if (NOMBRE[d.r]) { $('titulo').textContent = 'Base d' + NOMBRE[d.r]; document.documentElement.style.setProperty('--rol', COLOR[d.r]); }
   $('objetivo').textContent = corta(d.o, 140) || 'Nada a medias.';
   $('paso').textContent = d.p ? 'Iba en: ' + corta(d.p, 110) : '';
   $('porque').textContent = [MOTIVO[d.m] || '', QUE[d.q] || ''].filter(Boolean).join(' ');

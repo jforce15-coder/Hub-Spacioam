@@ -40,9 +40,11 @@ Es la segunda vez que Juan corrige la posición y el solape de estas notificacio
   de una notificación. sa-nav la sienta ahí aunque la ventanita no le tape el centro (hojaConHueco con data-sa-hoja) y no
   esconde el inicio de debajo. Tocarla es de la ventanita: no se mueve ni va al centro. Al recogerse, la ventanita le
   quita el hueco y Alma vuelve a su lugar. La ventanita nunca pasa del 60 % de la pantalla ni llega a la barra de abajo.
-- **Con la app abierta, lo informativo llega callado**: el Hub marca `decide` en cada aviso (vozAvisoSalida_) y la app
-  (alma-app, la regla abiertaCallada) le quita el banner y el sonido si no espera una decisión ni es urgente: queda en
-  la lista.
+- **Dentro de la app, solo la isla** (Juan, 17-dic-2026, el mismo día: «Cuando estemos dentro del app de Alma, las
+  notificaciones push de Alma deberían estar desactivadas y solo se debería ver mensajes para el usuario por medio de la
+  isla»). Con la app en primer plano, ninguna notificación de Alma sale del sistema (ni banner, ni sonido, ni lista): la
+  app le pide a la isla del inicio que tome el mensaje (SADestino.sinLeer) y ahí rigen las reglas de arriba. Con la app
+  cerrada o en segundo plano, el push sigue igual. El Hub igual marca `decide` en cada aviso (vozAvisoSalida_).
 
 ## Por qué
 Una pantalla que se llena de ventanitas no deja ver lo que importa y Juan termina ignorándolas todas. Si solo sale lo que
@@ -59,9 +61,10 @@ caer encima del texto; con un hueco propio en la ventanita no se puede.
 - `js/sa-nav.js`: hojaConHueco y tapaCheck (el hueco de la ventanita).
 - `apps-script/mensajes.js`: mensajeVestir_ (decide, urgente), mensajeCara_ y mensajeContexto_ (porque concreto).
 - `apps-script/voz.js`: vozAvisoPoner_ (decide en el aviso) y vozAvisoSalida_ (decide para la app).
-- alma-app: la regla abiertaCallada en Alma/AjustesNotif.swift, que usa willPresent en Alma/Notificaciones.swift.
+- alma-app: la regla delSistemaConAppAbierta en Alma/AjustesNotif.swift, que usa willPresent en Alma/Notificaciones.swift.
 
 ## Cómo se cuida
 `.github/notif-ajustes.js`, bloque 13. Falla si una ventanita sale sola sin decisión, si salen dos seguidas sin que Juan
 abra, si Alma y la ventanita se cruzan (en 390 × 844, 820 × 1180, 1180 × 820 y 320 × 568) o si lo informativo trae botones
-de decisión. En la app, `Pruebas/AjustesNotif`.
+de decisión. En la app, `Pruebas/AjustesNotif` falla si con la app abierta sale algo del sistema o si willPresent deja
+pasar un banner antes de esa regla.

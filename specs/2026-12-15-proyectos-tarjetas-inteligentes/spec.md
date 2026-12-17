@@ -30,5 +30,8 @@ hicieron».
 3. Como administrador, pruebo con «Probar ahora» o marco «Ya lo probé»; desbloqueo con «Ver los pasos» y «Ya lo hice».
 4. Como administrador, no veo lo que ya se hizo salvo que lo pida.
 
-## Falta (decide Juan)
-- El diseño: banco A · B · C (por probar en el registro).
+## Diseño (Juan eligió A · Bandeja por urgencia, 16-dic-2026)
+- Lo que te espera y las pruebas en una bandeja, lo más viejo primero: «Lo próximo» en grande con sus botones y el resto
+  «En fila», un renglón cada uno; su botón lo sube a «Lo próximo». Lo que no te espera sigue plegado abajo.
+- «Para ti» (#1782, Pendientes) no lo cumplía: junta solo decisiones y pruebas de elegir, en tarjetas grandes; no cambia la
+  página de Proyectos ni trae las pruebas de producto ni lo bloqueado.

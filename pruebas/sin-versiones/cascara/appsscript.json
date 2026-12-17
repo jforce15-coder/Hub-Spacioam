@@ -1,0 +1,11 @@
+{
+  "timeZone": "America/Guatemala",
+  "dependencies": {
+    "libraries": [
+      { "userSymbol": "Real", "libraryId": "1UI5W3bvUJvCB3sD4Zi9WEs5zYQIJXkSfb7myroZ4YyP6vo7ZwcvfoT5v", "version": "0", "developmentMode": true }
+    ]
+  },
+  "exceptionLogging": "STACKDRIVER",
+  "runtimeVersion": "V8",
+  "webapp": { "executeAs": "USER_DEPLOYING", "access": "ANYONE_ANONYMOUS" }
+}

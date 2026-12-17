@@ -25,6 +25,16 @@ avanzando. Es como un reinicio».
    «Reiniciar» de la tarjeta del agente (op `reiniciar`).
 5. **La herramienta se niega:** `safari` y `pestana` niegan el correo y las contraseñas, como `planear` y `repartir`
    (Decisión 080). Por ahí entró el bucle.
+6. **Lo prohibido se corta en el plan** (17-dic-2026, segunda corrección): una parte de `planear` o `repartir` que pide el
+   correo o una contraseña ni se asigna. Lo del correo se le pasa a Alma (como `pedir_a_alma`); una contraseña no la abre
+   nadie de Los 4. El resto del plan sigue (`cuatroLPrivadoAAlma_`).
+7. **Apagado a medias** (17-dic-2026: Juan entró a ver Los 4 y los encontró apagados con «Accedo al correo… en Safari»
+   como último paso; lo leyó como «se quedaron trabados y nunca avanzaron»). Si se acaba la hora o los apagan con un
+   pedido sin terminar, cada agente queda en su propio estado, «apagado», con «Se apagaron a las 2:50 p. m. sin terminar ·
+   quedó: …»; nunca «terminado» con el progreso a medias (`cuatroApagadoMarcar_`). La cabecera de Los 4, la tarjeta de
+   cada agente, el Mapa del Coordinador y la isla lo dicen así. Su pestaña va a la Base (una vez) con «Seguir» (los
+   enciende 1 h y retoman lo que tenían, con su plan; lo del correo no se retoma) y «Darla por hecha» (el pedido queda
+   hecho).
 
 ## Por qué
 Un agente trabado tenía el carril tomado y nadie lo soltaba: ni un plazo para el Safari, ni una regla de paso repetido.
@@ -35,12 +45,14 @@ Un reinicio único, con una regla única, hace que el equipo siempre siga avanza
 - No lleves a la Base a quien espera a Juan: eso no es estar trabado.
 - La Base no guarda ni manda nada al servidor, ni trae datos personales; lo suyo viene en el #.
 - No quites la guardia del correo de `safari` y `pestana`.
+- Nadie queda «terminado» con el progreso a medias: solo entregar (`cuatroTerminar_`) y volver a la Base
+  (`cuatroReiniciar_`) lo dejan así; apagar usa `cuatroApagadoMarcar_` (lo revisa `.github/cuatro-base.js`).
 
 ## Dónde vive
-- `apps-script/cuatrobase.js` (cuatroBaseTrabado_, cuatroReiniciar_, cuatroBaseAccion_, cuatroBaseRevisar_, cuatroBaseReiniciar_, cuatroBaseLlevar_, cuatroBasePrivado_)
-- `apps-script/cuatro.js` (cuatroRepiteClave_, cuatroPaso_, cuatroEmpezar_)
-- `apps-script/sesiones.js` (sesResultado_, sesOp_)
-- `apps-script/cuatrolanzar.js` (cuatroLAccion_, cuatroTicCorrer_)
+- `apps-script/cuatrobase.js` (cuatroBaseTrabado_, cuatroReiniciar_, cuatroBaseAccion_, cuatroBaseRevisar_, cuatroBaseReiniciar_, cuatroBaseLlevar_, cuatroBasePrivado_, cuatroApagadoSeguir_, cuatroApagadoHecha_, cuatroApagadoALaBase_)
+- `apps-script/cuatro.js` (cuatroRepiteClave_, cuatroPaso_, cuatroEmpezar_, cuatroApagar_, cuatroApagadoMarcar_)
+- `apps-script/sesiones.js` (sesResultado_, sesOp_, sesVista_)
+- `apps-script/cuatrolanzar.js` (cuatroLAccion_, cuatroTicCorrer_, cuatroLPrivadoAAlma_)
 - `alma/base-los4.html`
 - `.github/cuatro-base.js`
 - En alma-app: el botón «Reiniciar» de la tarjeta del agente, el puente de la Base en la pestaña y «Reconectando…» (SesionesReglas, SesionAgente, SesionesVista).

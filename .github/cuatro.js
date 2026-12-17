@@ -114,7 +114,8 @@ const enCaja = (c, fn) => vm.runInContext('(' + fn.toString() + ')', c);
   ok(ap.informes.length === 3, 'apagar: un informe por agente activo y por encargo en la cola (' + ap.informes.length + ')');
   ok(ap.informes.some(i => i.rol === 'navegador' && /Safari/.test(i.pendiente)), 'el informe guarda lo pendiente (la nota de descanso)');
   ok(ap.cancelar.length === 1 && ap.cancelar[0].ref === 'T121226-101500-ab', 'apagar devuelve la tarea del navegador para cancelarla');
-  ok(e3.cola.length === 0 && Object.values(e3.agentes).every(a => a.estado === 'terminado' || a.estado === 'libre'), 'después de apagar nadie queda trabajando ni en la cola');
+  ok(e3.cola.length === 0 && Object.values(e3.agentes).every(a => a.estado === 'apagado' || a.estado === 'libre'), 'después de apagar nadie queda trabajando ni en la cola');
+  ok(e3.agentes.navegador.estado === 'apagado' && /^Se apagaron a las .+ sin terminar · quedó: Pedí la disponibilidad/.test(e3.agentes.navegador.paso) && e3.agentes.navegador.apagado.paso && !e3.agentes.navegador.apagado.espera, 'apagado a medias: su propio estado y «Se apagaron a las … sin terminar · quedó: …», nunca «terminado» con su último paso');
 }
 
 /* ── 3. Máximo 4 ── */

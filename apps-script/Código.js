@@ -3523,6 +3523,7 @@ function aprender() {
   try { botsPruebaRevisar_(); } catch (e) { console.error('botsPruebaRevisar_: ' + e); }   // lo que encontraron los bots de prueba → Claude (botsprueba.js)
   try { purgarAutomejoraSinAprendizaje_(); } catch (e) { console.error('purgar: ' + e); }
   try { memoriaAprender_(); } catch (e) { console.error('memoriaAprender_: ' + e); }   // memoria de propiedades: corre aunque las propuestas de mejora estén apagadas
+  try { colaSesionAsegurarActivador_(); } catch (e) { console.error('colaSesionAsegurarActivador_: ' + e); }   // la cola de sesión: su activador cada hora, con compuerta de 3 h (colasesion.js); también con el robot cola_sesion_instalar
   try { cerebroAsegurarActivador_(); } catch (e) { console.error('cerebroAsegurarActivador_: ' + e); }   // cerebro de Alma: activador de 15 min, solo si está configurado (cerebro.js)
   try { cerebroPruebaSiToca_(); } catch (e) { console.error('cerebroPruebaSiToca_: ' + e); }
   try { gastoAhorroRevisar_(); } catch (e) { console.error('gastoAhorroRevisar_: ' + e); }   // ahorro 80/20: lo que pasó la compuerta se aplica solo; lo peor se descarta (gasto.js, Juan 21-nov-2026)
@@ -6419,6 +6420,8 @@ function dsBotApi_(body) {
       case 'proyectos_listar': return json_(regListarRobot_(body));   // Registro de proyectos: los de Claudio de la app y los de las sesiones (registro.js)
       case 'proyecto_upsert': return json_(regUpsert_(body));
       case 'proyectos_cerrar_solos': return json_(regCierreAuto_({ ensayo: body.ensayo !== false, sin_ia: !!body.sin_ia }));   // { ensayo: true por defecto } → lo que el cierre automático cierra y lo dudoso (registrocierre.js)
+      case 'cola_sesion': return json_(colaSesionTomar_({ ensayo: body.ensayo !== false }));   // { ensayo: true por defecto } → los 3 más viejos que esperan a una sesión; sin ensayo se los pasa a Claude ya (colasesion.js, Decisión 098 (docs/decisiones/098-cola-de-sesion-cada-3-horas.md))
+      case 'cola_sesion_instalar': return json_({ ok: true, creado: colaSesionAsegurarActivador_(), ultima: colaSesionUltima_(), encendida: colaSesionEncendida_() });
       case 'proyectos_seguir': return json_(regSeguirSolos_({ ensayo: body.ensayo !== false, ids: body.ids }));   // { ensayo: true por defecto, ids? } → lo que Juan contestó y ninguna sesión tomó en 12 h; sin ensayo se lo pasa a Claude (registroseguir.js, Decisión 078 (docs/decisiones/078-lo-elegido-no-se-queda-quieto.md))
       case 'proyectos_limpiar': return json_(regLimpiar_(body));   // { ensayo: true por defecto, dias } → cuenta (y sin ensayo archiva) lo claramente terminado; lo quieto y lo sin pregunta solo se propone (registro.js)
       case 'esfera_estado': case 'esfera_seco': return json_(esferaRobot_(body));   // La esfera de encargo en seco: leer (lo real y el simulacro) o un paso del simulacro (ESFERA_SECO sobre CUATRO_SECO); nada se lanza ni se gasta (esfera.js)

@@ -142,6 +142,10 @@ jobs:
         # 17-dic-2026 (Decisión 078): Juan, «eso ya lo habíamos escogido, no sé qué ha pasado» (Los 4 · Carril, elegido el 14-dic y sin construir).
         run: node .github/registro-seguir.js .
 
+      - name: Cola de sesión - cada 3 horas los 3 proyectos más viejos que esperan a una sesión, chicos primero, sin tomar dos veces el mismo
+        # 17-dic-2026 (Decisión 098): Juan, «Sí» a la sesión automática que cada 3 horas toma los 3 pedidos más viejos y los construye y une.
+        run: node .github/cola-sesion.js .
+
       - name: Los invitados del mes y Probar la roca - uno por llamada y sutil, nunca con reducir movimiento ni fuera de tema general, sin sonido en la llamada, nombres neutros y Probar la roca solo para el principal
         # 3-dic-2026 (Hub #1209 T5): Juan aprobó el prototipo con los invitados del mes (pista A, el objeto) y la sección Probar la roca en Ajustes › Personalidad.
         run: node .github/roca-invitados.js .

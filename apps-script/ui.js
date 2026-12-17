@@ -322,7 +322,7 @@ function uiAccion_(ses, b) {
   b = b || {};
   var a = uiAccionLimpia_(b.accion); if (!a) return { ok: false, error: 'Esa opción ya no se puede usar.' };
   var canal = { app: 'app', calle: 'calle' }[String(b.canal || '')] || 'hub';
-  if (a.name === 'pendiente.responder') return pendResponder_(ses, { id: a.context.id, texto: a.userMessage, canal: canal, accion: a });
+  if (a.name === 'pendiente.responder') return pendResponderAnotado_(ses, { id: a.context.id, texto: a.userMessage, canal: canal, accion: a });
   var adm = chatSesAdm_(ses); if (!adm) return { ok: false, error: 'session' };
   return uiAccionDe_(adm, a, canal);
 }

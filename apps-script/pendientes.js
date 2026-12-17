@@ -249,10 +249,109 @@ function pendientesTodo_(ses, v) {
     var items = pendItems_(ses, adm).filter(function (x) { return x.seccion === 'atencion'; }).sort(PEND_ORDEN_);
     /* Pruebas guiadas (#1063, pruebaguiada.js): aparte, en su pestaña. No entran en items, areas ni total: ni el número,
        ni el arco de esferas, ni el globo las cuentan. */
-    var pruebas = { lista: [], probadas: [], total: 0 }; try { pruebas = pruebaTarjetas_(adm); } catch (e) { console.error('pendientesTodo_ pruebas: ' + e); }
+    var pruebas = { lista: [], probadas: [], total: 0 }; try { pruebas = pendPruebasDeJuan_(adm); } catch (e) { console.error('pendientesTodo_ pruebas: ' + e); }
     proyectoRutaPoner_(items.filter(function (x) { return !x.ruta; }));
-    return { ok: true, areas: pendAreas_(items), proyectos: proyectoGrupos_(items.concat(pruebas.lista || [])), total: items.length, atencion: items, leer: [], listo: [], pruebas: pruebas };
+    items.concat(pruebas.lista || []).forEach(pendVestir_);
+    var respondidas = []; try { respondidas = pendRespondidas_(); } catch (e) { console.error('pendientesTodo_ respondidas: ' + e); }
+    return { ok: true, areas: pendAreas_(items), proyectos: proyectoGrupos_(items.concat(pruebas.lista || [])), total: items.length, atencion: items, leer: [], listo: [], pruebas: pruebas, respondidas: respondidas };
   });
+}
+/* El CTA de cada tarjeta de «Lo que necesito de ti» (Juan, 17-dic-2026: «tiene que estar súper claro cuál es el CTA que tú
+   necesitas de mí»): un verbo que dice qué hacer. Puro (lo prueba .github/pendientes-para-ti.js); la app lo pinta en grande. */
+function pendCta_(x) {
+  x = x || {}; var tj = x.tarjeta || {}, ops = tj.tipo === 'pregunta' ? tj.opciones || [] : [], url = ((x.acciones || [])[0] || {}).url || '';
+  if (x.tipo === 'elegir') return 'Mira la prueba y elige';
+  if (x.tipo_tarjeta === 'desbloquear') return /ajustes-llaves|llaves/i.test(url + ' ' + (x.resumen || '')) ? 'Pon la llave' : 'Hazlo tú';
+  if (x.tipo_tarjeta === 'revisar') return 'Revisa y aprueba';
+  if ((x.unir || []).length) return 'Di «une»';
+  if (tj.tipo === 'vuelo' || tj.precio) return 'Decide la compra';
+  if (ops.length >= 2 || x.ui) return 'Elige una';
+  if (x.estado === 'fallo') return 'Dime cómo seguir';
+  if (x.responder) return 'Responde';
+  if (x.resolver) return 'Avísame cuando esté';
+  return 'Revísalo';
+}
+/* Lo que pinta la tarjeta de «Para ti»: su CTA y su título corto (4 palabras o menos, en una línea, nunca con «…»:
+   Juan, 17-dic-2026). Si ya trae uno (el del proyecto o el guion.titulo de la prueba), se queda; si no, tituloEnCuatro_
+   del título (pruebaguiada.js, la única regla). Decisión 075 (docs/decisiones/075-para-ti-lo-que-necesito-de-ti.md). */
+function pendVestir_(x) {
+  x.cta = pendCta_(x);
+  x.titulo_corto = x.titulo_corto && tituloValidar_(x.titulo_corto).ok ? x.titulo_corto : tituloEnCuatro_(x.titulo);
+  return x;
+}
+/* ── «Ya respondiste» (Juan, 17-dic-2026: «si yo ya tomé una decisión, ya elegí, en la tarjeta debería verse muy claro… como
+   leído»): lo que Juan contestó HOY, venga de donde venga (la tarjeta, la prueba A · B · C, la voz o el chat). Una sola fuente:
+   los ajustes de Juan en el registro (su respuesta, o la anotaciones.eleccion de la prueba) y, para las tarjetas de Alma y de
+   Claudio, lo que pasó por pendResponderAnotado_. La app las pinta leídas con una sola pieza (pvLeida) y el número del botón
+   no las cuenta. Decisión 075 (docs/decisiones/075-para-ti-lo-que-necesito-de-ti.md). ── */
+var PEND_RESP_ = 'PEND_RESPONDIDAS';
+function pendDia_(ts) { return Utilities.formatDate(new Date(Number(ts) || 0), Session.getScriptTimeZone(), 'yyyy-MM-dd'); }
+/* Puro: el texto grande de una respuesta. Elección de prueba: «Elegiste B · Lista»; lo demás: «Respondiste: …». */
+function pendRespTexto_(a, grupos) {
+  if (a.tipo === 'eleccion') {
+    if (a.opcion === PRUEBA_OTRA_) return 'Pediste otra versión';
+    var o = ((grupos || {})[a.grupo] || []).filter(function (z) { return z && z.k === a.opcion; })[0];
+    return 'Elegiste ' + a.opcion + (o && o.t ? ' · ' + o.t : '');
+  }
+  var t = String(a.texto || '').replace(/^A «[^»]*»:\s*/, '').trim();
+  return /^(Ya lo hice|Ya lo probé|Ya está)\.?$/.test(t) ? 'Dijiste: ' + t.replace(/\.$/, '') : 'Respondiste: ' + t.slice(0, 240);
+}
+function pendRespAnotar_(r) {
+  try {
+    var pp = PropertiesService.getScriptProperties(), hoy = pendDia_(Date.now()), l = JSON.parse(pp.getProperty(PEND_RESP_) || '[]');
+    l = l.filter(function (z) { return z.id !== r.id && pendDia_(z.ts) === hoy; }).concat([r]).slice(-40);
+    pp.setProperty(PEND_RESP_, JSON.stringify(l));
+  } catch (e) { console.error('pendRespAnotar_: ' + e); }
+}
+/* Las tres puertas de una respuesta a una tarjeta (Código.js, ui.js, calle.js) pasan por aquí: responde y la anota para «Ya
+   respondiste». Las del registro (pj:) no se anotan: ya quedan en sus ajustes. */
+function pendResponderAnotado_(ses, b) {
+  b = b || {}; var id = String(b.id || ''), x = null;
+  try { if (/^mp:/.test(id)) { var mm = microLeer_(id.slice(3)); x = mm && { titulo: mm.nombre || mm.titulo, proyecto: 'Desarrollo', area: 'proposito' }; }
+        else if (!/^pj:/.test(id)) x = pendFilas_().filter(function (z) { return String(z.id) === id; })[0]; } catch (e) {}
+  var r = pendResponder_(ses, b);
+  if (r && r.ok && x && x.titulo) pendRespAnotar_({ id: id, titulo: String(x.titulo), proyecto: x.proyecto || '', area: x.area || '', tipo: 'respuesta', respuesta: pendRespTexto_({ texto: b.texto }), ts: Date.now() });
+  return r;
+}
+/* Lo respondido hoy, lo más nuevo primero: [{ id, titulo, titulo_corto, ruta, respuesta, tipo, ts }]. */
+function pendRespondidas_() {
+  var hoy = pendDia_(Date.now()), por = {};
+  var pon = function (r) { if (!r || pendDia_(r.ts) !== hoy) return; if (r.quitar) { delete por[r.id]; return; } if (!por[r.id] || por[r.id].ts <= r.ts) por[r.id] = r; };
+  try { JSON.parse(PropertiesService.getScriptProperties().getProperty(PEND_RESP_) || '[]').forEach(pon); } catch (e) {}
+  microFilasTodas_().forEach(function (m) {
+    if (m.origen !== REG_ORIGEN_SESION_) return;
+    var ve = null, ruta = function () { return (ve = ve || regVista_(m)).ruta; }, grupos = {};
+    ((phGuion_(m) || {}).opciones || []).forEach(function (g) { grupos[g.grupo] = g.opciones || []; });
+    (m.ajustes || []).forEach(function (a) {
+      if (a.de !== 'juan' || a.tipo === 'nota' || pendDia_(a.ts) !== hoy) return;
+      var el = a.tipo === 'eleccion', id = (el ? 'pr:' : 'pj:') + m.id;
+      if (el && !a.opcion) { pon({ id: id, quitar: true, ts: Number(a.ts) }); return; }   // la deshizo
+      pon({ id: id, titulo: m.nombre, titulo_corto: el ? pruebaTituloDe_(m.guion, m.nombre) : tituloEnCuatro_(m.nombre), ruta: ruta(), tipo: el ? 'eleccion' : 'respuesta', respuesta: pendRespTexto_(a, grupos), ts: Number(a.ts) || 0 });
+    });
+  });
+  var l = Object.keys(por).map(function (k) { return por[k]; }).sort(function (a, b) { return b.ts - a.ts; }).slice(0, 20);
+  proyectoRutaPoner_(l.filter(function (z) { return !z.ruta; }));
+  l.forEach(function (z) { if (!z.titulo_corto) z.titulo_corto = tituloEnCuatro_(z.titulo); });
+  return l;
+}
+/* Robot: para_juan → lo mismo que Juan ve en Pendientes › Para ti, en corto: { total, items: [{ id, cta, titulo, ruta }] }. */
+function pendParaJuanRobot_() {
+  var adm = agPrincipal_(); if (!adm || !adm.email) return { ok: false, error: 'sin administrador principal' };
+  var items = pendItems_(null, adm).filter(function (x) { return x.seccion === 'atencion'; }).sort(PEND_ORDEN_), pr = pendPruebasDeJuan_(adm);
+  proyectoRutaPoner_(items.filter(function (x) { return !x.ruta; }));
+  var l = items.concat(pr.lista || []).map(function (x) { pendVestir_(x); return { id: x.id, cta: x.cta, titulo: x.titulo_corto, ruta: x.ruta && x.ruta.texto || '' }; });
+  var ya = []; try { ya = pendRespondidas_().map(function (r) { return { id: r.id, titulo: r.titulo_corto, respuesta: r.respuesta }; }); } catch (e) {}
+  return { ok: true, total: l.length, items: l, respondidas_hoy: ya };
+}
+/* Lo que Juan tiene que probar en Pendientes (Juan, 17-dic-2026: «quiero quitar de ahí todas las pruebas de cosas que ya se
+   implementaron; solo las pruebas de ABC»): solo las de elegir que de verdad lo esperan, las mismas de pruebas_para_juan
+   (pruebahistorial.js). Las de producto no entran: las prueban los bots después de unir. Decisión 075. */
+function pendPruebasDeJuan_(adm) {
+  var t = pruebaTarjetas_(adm), pj = pruebasParaJuan_(), si = {};
+  ((pj && pj.pruebas) || []).forEach(function (x) { si['pr:' + x.id] = x.tipo || 'elegir'; });
+  var lista = (t.lista || []).filter(function (p) { return si[p.id] === 'elegir'; });
+  lista.forEach(function (p) { p.tipo = 'elegir'; });
+  return { lista: lista, probadas: t.probadas || [], total: lista.length };
 }
 /* Notificaciones (la campana): lo que no pide nada —para leer, ya listo, lo que Claude está trabajando o publicando— y
    el historial de avisos de Alma (3 días), cada uno en su esfera. Los avisos de algo que sí pide acción se marcan

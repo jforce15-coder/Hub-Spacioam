@@ -94,7 +94,12 @@ const REG = r.id;
 
 /* 2 · no cuentan */
 ctx.S_ = SES; const P = R('pendientesTodo_(S_, "")');
-ok(P.ok && P.pruebas && P.pruebas.total === 2 && P.pruebas.lista.every(p => p.estado === 'por probar'), '2 · Pendientes trae las pruebas aparte (pruebas.total = 2)');
+/* Decisión 075: a Pendientes solo llegan las de elegir; estas dos son de producto (sin opciones). Su camino (Claudio,
+   «algo raro», Probadas hoy) se revisa en pruebaTarjetas_, que sigue armándolas para la vista Pruebas. */
+const PT = () => R('pruebaTarjetas_(paraClaudePrincipalSes_(S_))');
+ok(P.ok && P.pruebas && P.pruebas.total === 0, '2 · Pendientes no trae pruebas de producto (Decisión 075)');
+const PT0 = PT(); P.pruebas = PT0;
+ok(PT0.total === 2 && PT0.lista.every(p => p.estado === 'por probar'), '2 · las pruebas van aparte (pruebaTarjetas_: total = 2)');
 ok(P.total === 1 && P.atencion.length === 1 && P.atencion[0].titulo === 'Llave de Meta', '2 · y no entran al número: solo cuenta lo que pide un sí');
 ok(P.areas.every(z => z.total === P.atencion.filter(x => x.area === z.k).length), '2 · ni al arco de esferas');
 const al = P.pruebas.lista.find(p => p.proyecto_id === ALICE);
@@ -117,7 +122,7 @@ p = API('paso', { prueba_id: PID, i: 0, respuesta: 'funciono' });
 ok(p.ok && p.siguiente === 1 && /^Paso 2 de 2/.test(p.decir), '3 · «Funcionó» con un toque pasa al paso 2');
 let t = API('terminar', { prueba_id: PID, salir: true });
 ok(t.ok && t.medias && t.paso === 1, '3 · se puede salir a medias');
-const P2 = R('pendientesTodo_(S_, "")').pruebas.lista.find(x => x.proyecto_id === ALICE);
+const P2 = PT().lista.find(x => x.proyecto_id === ALICE);
 ok(P2 && P2.medias && /quedó en el paso 2/.test(P2.linea), '3 · y la tarjeta dice dónde quedó');
 e = API('empezar', { id: ALICE });
 ok(e.ok && e.prueba.id === PID && e.prueba.paso === 1 && /^Seguimos donde quedaste\. Paso 2 de 2/.test(e.decir), '3 · al volver sigue donde quedó');
@@ -139,7 +144,7 @@ ok(publico.indexOf('tardó como tres segundos') < 0 && publico.indexOf('Alice, �
 ok(/Registro de la prueba \(privado/.test(ped.privado) && ped.privado.indexOf('tardó como tres segundos') >= 0 && ped.privado.indexOf('secretaria') >= 0, '4 · el registro completo va solo en lo privado (la instrucción)');
 const pq = JSON.parse(ped.que_quiere);
 ok(['rol', 'tarea', 'contexto', 'pasos', 'restricciones', 'formato_de_respuesta'].every(k => pq[k]) && /NO lo unas/.test(pq.pasos.join(' ')), '4 · el pedido a Claudio va en JSON y dice que no una: espera el «une» de Juan');
-const P3 = R('pendientesTodo_(S_, "")').pruebas.lista.find(x => x.proyecto_id === ALICE);
+const P3 = PT().lista.find(x => x.proyecto_id === ALICE);
 ok(P3 && P3.estado === 'revisa' && P3.linea === 'Algo raro en el paso 2 · Claudio lo revisa', '4 · un «algo raro» nunca la cierra: «Algo raro en el paso 2 · Claudio lo revisa»');
 const pc = fs.readFileSync(path.join(DIR, 'paraclaude.js'), 'utf8');
 ok(/var instruccion = cuerpo \+ \(pantalla \? '\\n\\n' \+ pantalla : ''\) \+ \(privado \?/.test(pc) && !/cuerpo[^;\n]*privado[^;\n]*paraClaudeIssue_|cuerpo \+= privado/.test(pc), '4 · paraClaudeCrear_ pone lo privado en la instrucción, nunca en el issue');
@@ -152,12 +157,12 @@ API('paso', { prueba_id: e.prueba.id, i: 1, dicho: 'sí funcionó' });
 pedidos = [];
 t = API('terminar', { prueba_id: e.prueba.id });
 ok(t.ok && pedidos.length === 0 && t.claudio === null && R('pruebaLeer_("' + e.prueba.id + '")').claudio === 'no va: todo funcionó', '4 · todo «funcionó»: el registro NO va a Claudio (solo cuando falla)');
-const P4 = R('pendientesTodo_(S_, "")').pruebas;
+const P4 = PT();
 ok(t.ok && t.cerrada && !P4.lista.some(x => x.proyecto_id === REG) && P4.probadas.some(x => x.proyecto_id === REG && x.linea === 'Funcionó · cerrada sola'), '4 · todo «funcionó»: se cierra sola y pasa a «Probadas hoy»');
 ctx.B_ = { quien_espera: 'Juan' }; const lis = R('regListarRobot_(B_)');
 ok(!lis.proyectos.some(x => x.id === REG), '4 · y sale de los abiertos del registro (cerrado)');
 
-ok(U({ id: ALICE, estado: 'cerrado', nota: 'se cierra a mano' }).ok && !R('pendientesTodo_(S_, "")').pruebas.lista.some(x => x.proyecto_id === ALICE), '4 · una prueba que falló y luego se cierra a mano ya no sale en Pruebas');
+ok(U({ id: ALICE, estado: 'cerrado', nota: 'se cierra a mano' }).ok && !PT().lista.some(x => x.proyecto_id === ALICE), '4 · una prueba que falló y luego se cierra a mano ya no sale en Pruebas');
 U({ id: ALICE, estado: 'por probar' });
 
 /* 5 · lo que oye */

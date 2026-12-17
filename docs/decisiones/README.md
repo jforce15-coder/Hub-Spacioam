@@ -115,4 +115,5 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 072 | [La Agencia de especialistas: los lee el Hub desde hub.spacioam.com y quien orquesta elige uno por parte, con su sombrero](072-agencia-de-especialistas.md) | vigente |
 | 073 | [Early check-in del día: llegada hoy con la noche anterior libre se aprueba sola](073-early-checkin-del-dia.md) | vigente |
 | 074 | [Cierre automático de proyectos: Alma cierra sola lo terminado, con su motivo y «Reabrir»](074-cierre-automatico-de-proyectos.md) | vigente |
-| 075 | [Los 4 grandes y a la vista, adentro de la isla (la fila de Los 4)](075-los-4-grandes-en-la-isla.md) | vigente |
+| 075 | [Para ti: Pendientes abre en «Lo que necesito de ti» y solo trae pruebas de elegir](075-para-ti-lo-que-necesito-de-ti.md) | vigente (enmienda la regla de Pruebas de #1063) |
+| 076 | [Los 4 grandes y a la vista, adentro de la isla (la fila de Los 4)](076-los-4-grandes-en-la-isla.md) | vigente |

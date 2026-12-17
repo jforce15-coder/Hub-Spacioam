@@ -65,7 +65,8 @@ function pruebaDonde_(x) {
    y vale también para las tarjetas del Centro de mando). Una sola función para validar (tituloValidar_: el robot se niega con un mensaje que dice
    qué hacer) y una para mostrar lo viejo que no la cumple (tituloEnCuatro_: recorta por palabras, sin cortar a la mitad). No confundir con tituloCorto_ (pendientes.js), que solo corta por letras. Las
    usan la prueba (arriba, junto a Alma: js/sa-prueba.js .sap-h), prueba_visual_subir, proyecto_upsert con guion,
-   prueba_titulo y Pendientes. Lo revisa .github/titulo-prueba.js. ── */
+   prueba_titulo y Pendientes. Lo revisa .github/titulo-prueba.js.
+   Para ti la usa en titulo_corto: Decisión 075 (docs/decisiones/075-para-ti-lo-que-necesito-de-ti.md). ── */
 var TITULO_MAX_PALABRAS_ = 4;   // Juan
 var TITULO_MAX_LETRAS_ = 24;    // lo que cabe en la cápsula de la prueba a 390 px de ancho con la letra de 14 px
 var TITULO_FORMA_ = 'Pon un título de ' + TITULO_MAX_PALABRAS_ + ' palabras o menos (hasta ' + TITULO_MAX_LETRAS_ + ' letras), en español simple, como «Ícono de Alma» o «Correo: deslizar»: es lo que Juan ve como título, en una sola línea.';
@@ -306,7 +307,7 @@ function pruebaTarjetas_(adm) {
     var e = pruebaEstadoDe_(m, porId); if (!e) return;
     var v = regVista_(m), g = m.guion || {}, n = (e.pasos || g.pasos || []).length;
     var donde = []; (e.pasos || g.pasos || []).forEach(function (p) { var d = PRUEBA_DONDE_[p.donde]; if (d && donde.indexOf(d) < 0) donde.push(d); });
-    var o = { id: 'pr:' + m.id, proyecto_id: m.id, titulo: m.nombre, esfera: v.esfera, area: REG_ESFERA_K_[v.esfera] || 'proposito', proyecto: v.ruta.subproyecto, ruta: v.ruta, estado: e.k,
+    var o = { id: 'pr:' + m.id, proyecto_id: m.id, titulo: m.nombre, titulo_corto: pruebaTituloDe_(g, m.nombre), esfera: v.esfera, area: REG_ESFERA_K_[v.esfera] || 'proposito', proyecto: v.ruta.subproyecto, ruta: v.ruta, estado: e.k,
       pasos: n, donde: donde.slice(0, 2).join(' · '), necesita: g.necesita || '', minutos: g.minutos || 0, build: g.build || '', ts: e.ts || Number(m.actualizado) || 0,
       desde: Number(m.actualizado) || 0 };
     if (e.medias) { o.medias = true; o.paso = e.paso; }

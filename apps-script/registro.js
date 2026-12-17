@@ -406,6 +406,8 @@ function regUpsert_(b) {
     var out = { ok: true, id: m.id, creado: nuevo, proyecto: regVista_(m) };
     if (tAuto) out.aviso_titulo = 'Sin guion.titulo: arriba de la prueba se ve «' + tAuto + '». ' + TITULO_FORMA_ + ' Cámbialo con prueba_titulo.';
     if (m.guion && (m.guion.pasos || []).length) out.enlace = pruebaEnlace_('pr:' + m.id);   // el enlace directo a la prueba (Plataforma de pruebas, pruebahistorial.js)
+    /* Decisión 075 (docs/decisiones/075-para-ti-lo-que-necesito-de-ti.md): solo las pruebas de elegir (A · B · C) van a Pendientes de Juan; la herramienta lo dice al guardarla */
+    if (!app && m.guion && regEstadoNorm_(m.estado) === 'por probar' && pruebaTipo_(phGuion_(m)) !== 'elegir') out.aviso = 'Prueba de producto: no va al Centro de mando de Juan ni a pruebas_para_juan (solo las de elegir A · B · C). La prueban los bots después de unir; no le mandes su enlace.';   // el enlace directo a la prueba (Plataforma de pruebas, pruebahistorial.js)
     if (dn && dn.ignorados.length) out.donde_ignorados = dn.ignorados;
     if (ignorado.length) out.nota = 'Es de Claudio de la app: ' + ignorado.join(', ') + ' los lleva su microproyecto.';
     return out;
@@ -442,14 +444,14 @@ function regTarjetas_(adm) {
   var out = [];
   regLista_({ email: adm && adm.email, origen: REG_ORIGEN_SESION_ }).filter(regEsperaJuan_).forEach(function (p) {
     var a = p.accion || {}, ver = { texto: 'Ver proyecto', url: REG_PAGINA_ + '#' + encodeURIComponent(p.id) };
-    var base = { fuente: 'proyecto', seccion: 'atencion', area: REG_ESFERA_K_[p.esfera] || 'proposito', proyecto: p.ruta.subproyecto, ruta: p.ruta, ts: p.actualizado, importancia: 2,
+    var base = { titulo_corto: tituloEnCuatro_(p.nombre), fuente: 'proyecto', seccion: 'atencion', area: REG_ESFERA_K_[p.esfera] || 'proposito', proyecto: p.ruta.subproyecto, ruta: p.ruta, ts: p.actualizado, importancia: 2,
       etiqueta: { decidir: 'Decidir', desbloquear: 'Desbloquear', revisar: 'Revisar' }[p.tipo], tipo_tarjeta: p.tipo,
       detalle: p.ultimo && p.ultimo.texto ? 'Lo último de la sesión de Claude Code: ' + p.ultimo.texto : '' };
     if (p.tipo === 'decidir') {
       var varias = a.preguntas.length > 1;
       a.preguntas.forEach(function (q) {
         out.push(Object.assign({}, base, { id: 'pj:' + p.id + (varias ? '~' + q.k : ''), titulo: varias ? q.p : p.nombre, resumen: varias ? p.nombre : q.p,
-          tarjeta: { tipo: 'pregunta', esfera: 'Propósito', subcategoria: p.ruta.subproyecto, opciones: q.o }, responder: true, resolver: false,
+          tarjeta: { tipo: 'pregunta', esfera: 'Propósito', subcategoria: p.ruta.subproyecto, opciones: q.o }, recomendada: q.o[q.r || 0], responder: true, resolver: false,
           contexto: { pasaba: a.pasa || '', necesito: q.p, propone: 'Te recomiendo: ' + q.o[q.r || 0], no: a.si_no || '' }, acciones: [ver] }));
       });
       return;

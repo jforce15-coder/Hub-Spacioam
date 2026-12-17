@@ -106,7 +106,8 @@ function caja(extra) {
     hojaCrear_: () => hoja, paraClaudePrincipalSes_: () => JUAN, vozWebAdmin_: () => JUAN, vozNotificaciones_: () => ({ ok: true, lista: [] }),
     paraClaudePendientes_: () => { c.llamadas.pcp++; return { ok: true, lista: lista.map(p => Object.assign({}, p)) }; },
     vigTarjetas_: () => [], regTarjetas_: () => [], AREAS_: [{ k: 'proposito', n: 'Propósito' }], PEND_VENCE_H_: { aviso: 72, hecho: 24, atencion: 720 },
-    pendVenceH_: () => 72, pendOpcionesDe_: () => [], vivoClave_: e => String(e).replace(/\W/g, '')
+    pendVenceH_: () => 72, pendOpcionesDe_: () => [], vivoClave_: e => String(e).replace(/\W/g, ''),
+    tituloValidar_: t => ({ ok: !!t, titulo: t }), tituloEnCuatro_: t => String(t || '')   // la regla del título vive en pruebaguiada.js
   });
   vm.runInContext(leer('proyectoruta.js') + '\n' + leer('pendcache.js') + '\n' + leer('pendientes.js'), x, { filename: 'proyectoruta.js+pendcache.js+pendientes.js' });
   const ses = { email: 'juan@x' };

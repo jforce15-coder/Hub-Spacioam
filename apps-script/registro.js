@@ -485,7 +485,7 @@ function regResponder_(adm, id, texto, b) {
   if (q && quedan.length) { m.accion = Object.assign({}, a, { preguntas: quedan }); microGuardar_(m); return { ok: true, a: 'proyecto', quedan: quedan.length, respuesta: 'Anotado. Quedan ' + quedan.length + (quedan.length === 1 ? ' pregunta' : ' preguntas') + ' de «' + m.nombre + '».' }; }
   m.estado = 'en trabajo'; m.quien_espera = 'sesión'; m.que_falta = 'Leer la respuesta de Juan y seguir'; m.accion = null;
   microGuardar_(m);
-  return { ok: true, a: 'proyecto', respuesta: 'Listo, quedó en «' + m.nombre + '». Si ninguna sesión lo toma en ' + RSEG_HORAS_ + ' h, Alma se lo pasa a Claude sola.' };   // Decisión 076 (docs/decisiones/076-lo-elegido-no-se-queda-quieto.md) (registroseguir.js)
+  return { ok: true, a: 'proyecto', respuesta: 'Listo, quedó en «' + m.nombre + '». Si ninguna sesión lo toma en ' + RSEG_HORAS_ + ' h, Alma se lo pasa a Claude sola.' };   // Decisión 077 (docs/decisiones/077-lo-elegido-no-se-queda-quieto.md) (registroseguir.js)
 }
 /* «Ya lo hice» (desbloquear), «Ya lo probé» (probar) o «Ya está»: Juan hizo su parte; la sesión lo confirma y lo cierra. */
 function regResolver_(adm, id) {

@@ -1,4 +1,4 @@
-# 076 · Lo que Juan eligió no se queda quieto: a las 12 h sin sesión, Alma se lo pasa a Claude
+# 077 · Lo que Juan eligió no se queda quieto: a las 12 h sin sesión, Alma se lo pasa a Claude
 **Estado:** vigente
 **Fecha:** 17-dic-2026 · **Quién decidió:** Juan (que no se quede quieto) · Claude (técnica: cómo)
 

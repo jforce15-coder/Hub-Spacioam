@@ -13,6 +13,9 @@
       pieza, pvLeida, sin CTA ni botones) y baja a «Ya respondiste» (las de hoy, plegable) en Para ti y en las demás vistas
       del Centro de mando. El número no las cuenta. El Hub trae «respondidas» de una sola fuente (pendRespondidas_: ajustes
       de Juan en el registro, anotaciones.eleccion de la prueba, y lo que pasó por pendResponderAnotado_).
+   7. Lo que se repite va en UNA tarjeta por tipo y subproyecto (Juan, 17-dic-2026; Decisión 076): promesas vencidas, encargos
+      listos y lo del mismo título (pendAgrupar_ en el Hub, pvParaGrupos en la app); la red de salidas, solo la más nueva. Más
+      de PEND_PARA_TI_MAX_ tarjetas sueltas o dos iguales y para_juan lo avisa.
    node .github/pendientes-para-ti.js [raíz] */
 const fs = require('fs'), path = require('path');
 const R = process.argv[2] || path.join(__dirname, '..');
@@ -66,6 +69,10 @@ if (T4) {
   const largos = ['Alma App › Pendientes › Lo que necesito de ti en un solo lugar', 'Responder a la recepción sobre la tarjeta perdida del apartamento', 'Ícono de Alma', 'Supercalifragilisticoespialidosamente largo'];
   const cortos = largos.map(T4.tituloEnCuatro_);
   ok(cortos.every(t => T4.tituloValidar_(t).ok && t.indexOf('…') < 0 && !/\s(de|del|y|a|la|el|en)$/i.test(t)), '4 · tituloEnCuatro_ deja 4 palabras o menos, sin «…» ni terminar en «de»/«y» (' + cortos.join(' | ') + ')');
+  /* Nunca termina en una palabra débil (Juan, 17-dic-2026: «Mañana: 2 salidas sin» quedaba cojo). */
+  const debiles = { 'Mañana: 2 salidas sin limpieza confirmada': 'Mañana: 2 salidas', 'Envío prometido no se envió a tiempo': 'Envío prometido', 'WhatsApp a Recepción sin respuesta todavía': 'WhatsApp a Recepción', 'Mensaje a huésped no llegó': 'Mensaje a huésped', 'Pago de la limpieza con tarjeta': 'Pago de la limpieza' };
+  const malos = Object.keys(debiles).filter(k => T4.tituloEnCuatro_(k) !== debiles[k] || /\s(de|del|sin|con|para|por|a|al|el|la|los|las|y|o|en|un|una|que)$/i.test(T4.tituloEnCuatro_(k)));
+  ok(!malos.length, '4 · tituloEnCuatro_ nunca termina en de, del, sin, con, para, por, a, al, el, la, los, las, y, o, en, un, una, que' + (malos.length ? ': ' + malos.map(k => k + ' → ' + T4.tituloEnCuatro_(k)).join(' | ') : ''));
 }
 const vestir = fuente(PEN, 'pendVestir_') || '';
 ok(/x\.titulo_corto = [^\n]*tituloValidar_\(x\.titulo_corto\)[^\n]*tituloEnCuatro_\(x\.titulo\)/.test(vestir) && /forEach\(pendVestir_\)/.test(fuente(PEN, 'pendientesTodo_') || '') && /pendVestir_\(x\)/.test(fuente(PEN, 'pendParaJuanRobot_') || ''), '4 · el Hub le pone a cada tarjeta su titulo_corto (pendVestir_ en Pendientes y en el robot para_juan)');
@@ -99,4 +106,39 @@ ok(/quita\.ya = true/.test(pt) && /pvLeida\(pvRespAnotar\(p, t, tipo\)\)/.test(p
 ok(/!ya\[p\.id\]/.test(fuente(NAV, 'pendNumero') || '') && /todos\.filter\(function \(x\) \{ return !ya\[x\.id\]; \}\)/.test(fuente(NAV, 'pvParaTi') || ''), '6 · el número y la lista de arriba solo cuentan lo que no tiene respuesta');
 const cssL = (NAV.match(/\.san-scope \.san-pt-leida\{[^}]*\}/) || [''])[0];
 ok(/background:#[0-9A-Fa-f]{6}/.test(cssL) && !/backdrop-filter|background:rgba/.test(cssL), '6 · la leída es sólida y apagada (se distingue a simple vista)');
+/* 7 · agrupado (Juan, 17-dic-2026: «todo lo que necesitamos de mí, ordenado, claro y fácil»; Decisión 076 (docs/decisiones/076-para-ti-agrupado.md)). Con lo que había
+   ese día (66 tarjetas: 24 «Promesa vencida», 19 «Ticket … listo», 5 «Hoy/Mañana: N salidas…»), Para ti no puede pasar de
+   PEND_PARA_TI_MAX_ tarjetas sueltas ni tener dos con el mismo título y subproyecto. */
+let AG = null;
+try { AG = new Function((PEN.match(/var PEND_PARA_TI_MAX_ = \d+;/) || [''])[0] + ['pendGrupoDe_', 'pendAgrupar_', 'pendParaTiTarjetas_', 'pendParaTiAvisos_'].map(n => fuente(PEN, n)).join('\n') + '; return { pendAgrupar_, pendParaTiTarjetas_, pendParaTiAvisos_, max: PEND_PARA_TI_MAX_ };')(); } catch (e) { ok(false, '7 · no pude leer pendAgrupar_ / pendParaTiTarjetas_ / pendParaTiAvisos_ (una sola de cada una en pendientes.js): ' + e.message); }
+if (AG) {
+  const ruta = (t) => ({ texto: t }), F = [];
+  let ts = 1000;
+  ['Z1', 'Z1', 'Z7', 'Z10', 'Z10', 'Casa', 'Z2', 'Z7', 'Z13', 'Z1', 'Z10', '', 'Z7', 'Z2', 'Z10', 'Z13', 'Z13', 'Z13', '', 'Z13', 'Z4', 'Z10', 'Z7', 'Z7'].forEach((z, i) =>
+    F.push({ id: 'pr' + i, origen: 'promesa', titulo: 'Promesa vencida' + (z ? ' · ' + z : ''), titulo_corto: 'Promesa vencida' + (z ? ' · ' + z : ''), cta: 'Elige una', ruta: ruta('Spacio AM › Operación'), ts: ts++ }));
+  ['Operación', 'Operación', 'Huéspedes', 'Web app Epi'].forEach((sub, j) => { for (let i = 0; i < [8, 1, 7, 3][j]; i++) F.push({ id: 'tk' + j + i, origen: 'segundo_plano', titulo: 'Ticket T-SEC listo · Encargo ' + i, titulo_corto: 'Ticket T-SEC listo', cta: 'Responde', ruta: ruta('Spacio AM › ' + sub), ts: ts++ }); });
+  ['Hoy: 3 salidas', 'Mañana: 5 salidas', 'Hoy: 1 salida', 'Mañana: 1 salida', 'Mañana: 2 salidas'].forEach((t, i) => F.push({ id: 'rs' + i, origen: 'red_salidas', titulo: t + ' sin limpieza confirmada', titulo_corto: t, cta: 'Responde', ruta: ruta('Spacio AM › Web app Epi'), ts: ts++ }));
+  for (let i = 0; i < 13; i++) F.push({ id: 'su' + i, origen: 'chat', titulo: 'Cosa suelta ' + i, titulo_corto: 'Cosa suelta ' + i, cta: 'Responde', ruta: ruta('Spacio AM › Huéspedes'), ts: ts++ });
+  F.push({ id: 'du1', origen: 'chat', titulo: 'Reseña negativa', titulo_corto: 'Reseña negativa', cta: 'Responde', ruta: ruta('Spacio AM › Huéspedes'), ts: ts++ }, { id: 'du2', origen: 'chat', titulo: 'Reseña negativa', titulo_corto: 'Reseña negativa', cta: 'Responde', ruta: ruta('Spacio AM › Huéspedes'), ts: ts++ });
+  const antes = AG.pendParaTiTarjetas_(F.map(x => Object.assign({}, x)));
+  ok(AG.pendParaTiAvisos_(antes).length >= 2, '7 · sin agrupar, para_juan avisa (más de ' + AG.max + ' sueltas y dos iguales): ' + antes.length + ' tarjetas');
+  const L = AG.pendAgrupar_(F.map(x => Object.assign({}, x))), T = AG.pendParaTiTarjetas_(L), av = AG.pendParaTiAvisos_(T);
+  const sueltas = T.filter(t => !t.n).length, pro = T.filter(t => /promesas vencidas/.test(t.titulo)), enc = T.filter(t => /encargos listos/.test(t.titulo)), sal = L.filter(x => x.origen === 'red_salidas');
+  ok(sueltas <= AG.max && !av.length, '7 · Para ti: ' + F.length + ' cosas quedan en ' + T.length + ' tarjetas, ' + sueltas + ' sueltas (máximo ' + AG.max + ') y ninguna repetida' + (av.length ? ': ' + av.join(' | ') : ''));
+  ok(pro.length === 1 && pro[0].titulo === '24 promesas vencidas' && pro[0].cta === 'Elige en cada una' && pro[0].ids.length === 24, '7 · las promesas vencidas: UNA tarjeta por subproyecto, «24 promesas vencidas · Elige en cada una», con cada una adentro');
+  ok(enc.length === 3 && enc.every(t => t.cta === 'Revísalos') && L.filter(x => x.grupo && /encargo/.test(x.grupo.k)).every(x => x.grupo.todas === 'Ya los revisé'), '7 · los «Ticket … listo»: una tarjeta por subproyecto, «N encargos listos · Revísalos» con «Ya los revisé» para todos');
+  ok(sal.length === 1 && sal[0].id === 'rs4', '7 · la red de salidas: solo la revisión más nueva (las viejas ya no dicen la verdad)');
+  ok(T.filter(t => t.titulo === 'Reseña negativa').length === 1, '7 · dos tarjetas con el mismo título y subproyecto van juntas');
+  ok(AG.pendAgrupar_([{ id: 'a', origen: 'promesa', titulo: 'Promesa vencida', titulo_corto: 'Promesa vencida', ruta: ruta('X') }])[0].grupo === undefined, '7 · una sola no se agrupa');
+}
+const pjr = fuente(PEN, 'pendParaJuanRobot_') || '';
+ok(/pendAgrupar_\(items\)/.test(fuente(PEN, 'pendientesTodo_') || '') && /pendAgrupar_\(items\)/.test(pjr) && /avisos: pendParaTiAvisos_\(l\)/.test(pjr), '7 · Pendientes y el robot para_juan agrupan con la misma pendAgrupar_, y para_juan trae «avisos»');
+ok(/pendReemplazar_\('red_salidas'/.test(leer('redsalidas.js')), '7 · la red de salidas cierra sus tarjetas viejas al hacer la revisión nueva (pendReemplazar_)');
+const pg = fn(NAV, 'pvParaGrupos');
+if (pg) {
+  const g = { k: 'promesa|X', titulo: '3 promesas vencidas', cta: 'Elige en cada una' };
+  const R = pg([{ id: 'a', ts: 3, p: { grupo: g } }, { id: 'b', ts: 2, p: {} }, { id: 'c', ts: 1, urgente: true, p: { grupo: g } }, { id: 'd', ts: 1, p: { grupo: { k: 'sola' } } }]);
+  ok(R.length === 3 && R[0].tipo === 'grupo' && R[0].miembros.length === 2 && R[0].urgente && R[1].id === 'b' && R[2].id === 'd', '7 · la app junta lo agrupado en UNA tarjeta en el lugar de su primera (pvParaGrupos); si queda una sola, va suelta');
+} else ok(false, '7 · una sola pvParaGrupos en js/sa-nav.js');
+ok(/pvParaGrupos\(pvParaJuntar\(todos\)\)/.test(fuente(NAV, 'pvParaTi') || '') && /pvParaGrupo\(x, D\)/.test(fuente(NAV, 'pvParaTi') || '') && /gr\[k\]/.test(fuente(NAV, 'pendNumero') || ''), '7 · Para ti pinta la tarjeta agrupada (pvParaGrupo) y el número del botón la cuenta una vez');
 process.exit(fallo);

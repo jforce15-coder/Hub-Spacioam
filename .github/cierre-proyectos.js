@@ -65,6 +65,12 @@ ok(nada(fila({ estado: 'en pausa', quien_espera: '' })), 'en pausa no se cierra'
 ok(nada(fila({ estado: 'listo', quien_espera: '', id: 'pjNO' }), { no: { pjNO: AHORA - D } }), 'lo que Juan reabrió no se vuelve a cerrar solo');
 ok(nada(fila({ que_falta: 'T2 ficha y T3 deshacer', donde: 'https://github.com/x/Hub-Spacioam/issues/8', ajustes: [{ ts: AHORA - 2 * D, de: 'sesion', texto: 'T1 unido' }] }), { gh: { 'https://github.com/x/Hub-Spacioam/issues/8': 'unido' } }), 'unido pero con rebanadas pendientes no se cierra (2 días: espera)');
 
+ok(!cierra(fila({ estado: 'listo', quien_espera: '', que_falta: 'Propuesta sin construir: llevarlo a los caminos reales' })), 'listo con una propuesta sin construir no se cierra solo (a lo mucho, dudoso)');
+ok(nada(fila({ estado: 'listo', quien_espera: 'Juan', que_falta: '1) El sí de Juan para borrar las fotos viejas', donde: 'https://github.com/x/Hub-Spacioam/issues/4' }), { gh: { 'https://github.com/x/Hub-Spacioam/issues/4': 'unido' } }), 'lo que espera a Juan sin pregunta clara no se cierra, aunque esté unido');
+ok(duda(fila({ estado: 'por probar', quien_espera: 'Juan', guion: GUION_APP, que_falta: 'Juan: probar el organigrama. Pendiente: mapas propios', ajustes: [{ ts: AHORA - 4 * D, de: 'sesion', texto: 'Unido y publicado (#1629)' }] })), 'una prueba unida pero con algo pendiente aparte de probar: dudosa, no se cierra sola');
+ok(nada(fila({ ajustes: [{ ts: AHORA - 4 * D, de: 'sesion', texto: 'Unido #1530. Quedan 15 prototipos por arreglar.' }] }), { }) || duda(fila({ ajustes: [{ ts: AHORA - 4 * D, de: 'sesion', texto: 'Unido #1530. Quedan 15 prototipos por arreglar.' }] })), '«unido» con «quedan…» en la misma línea no cuenta como terminado');
+ok(cierra(fila({ estado: 'por probar', quien_espera: 'Juan', guion: GUION_APP, que_falta: 'Probarlo (5 pasos) en el TestFlight', ajustes: [{ ts: AHORA - 3 * D, de: 'sesion', texto: 'guion: 5 pasos · falta: Probarlo (5 pasos). Unido y publicado: Hub #1638.' }] })), '«falta: Probarlo…» junto a «Unido» sí cuenta (probar no es lo pendiente)');
+
 /* 3. Lo dudoso va a la IA */
 ok(duda(fila({ que_falta: 'T2 ficha y T3 deshacer', ajustes: [{ ts: AHORA - 5 * D, de: 'sesion', texto: 'T1 unido' }] })), 'con algo pendiente y 5 días quieto: dudoso (lo mira la IA)');
 ok(duda(fila({ estado: 'por probar', quien_espera: 'Juan', guion: GUION_APP, ajustes: [{ ts: AHORA - 4 * D, de: 'sesion', texto: 'guion: 2 pasos' }] })), 'una prueba de producto sin señal de unido, 4 días quieta: dudosa');

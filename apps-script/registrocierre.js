@@ -22,7 +22,10 @@ var RCZ_IA_MAX_ = 10, RCZ_IA_CADA_H_ = 6, RCZ_IA_SEGURO_ = 85, RCZ_GH_MAX_ = 15,
 var RCZ_TXT_ = 'Alma lo cerró sola';
 var RCZ_PROTEGE_ = ['en pausa', 'bloqueado', 'espera externa', 'espera a Claudio'];
 var RCZ_UNIDO_RE_ = /\b(unid[oa]s?|publicad[oa]s?|subid[oa]s? a testflight|squash)\b/i, RCZ_NO_UNIDO_RE_ = /\b(no|sin|a[uú]n no|todav[ií]a no)\s+(est[aá]\s+|fue\s+)?unid/i;
-var RCZ_FALTA_RE_ = /\b(falta|faltan|pendientes?|siguientes?|sigue|seguir|leer|t[2-9]|rebanadas?|tickets?|despu[eé]s|ma[nñ]ana|luego|cuando llegue)\b/i;
+/* Lo que aún queda por hacer (más allá de probar): RCZ_PEND_RE_ siempre; RCZ_FALTA_RE_, además, en lo que no es una prueba. */
+var RCZ_PEND_RE_ = /\b(pendientes?|quedan?|faltan?|sin construir|propuesta|fase [2-9]|t[2-9]|rebanadas?|siguientes?)\b/i;
+var RCZ_FALTA_RE_ = /\b(sigue|seguir|leer|tickets?|despu[eé]s|ma[nñ]ana|luego|cuando llegue|arreglando|construir)\b/i;
+function regCierrePend_(t) { return RCZ_PEND_RE_.test(String(t || '').replace(/(falta:\s*)?(que juan )?(lo )?(prueb|probar)[^·.]*/gi, ' ')); }
 
 function regCierreUnido_(t) { t = String(t || ''); return RCZ_UNIDO_RE_.test(t) && !RCZ_NO_UNIDO_RE_.test(t); }
 function regCierreDia_(ts) { return Utilities.formatDate(new Date(ts), CFG.TZ, 'yyyy-MM-dd'); }
@@ -38,6 +41,7 @@ function regCierreParecido_(a, b) {
 function regCierreMotivo_(p, m, c) {
   if (!p || REG_FIN_.indexOf(p.estado) >= 0 || (c.no || {})[p.id]) return null;
   if (REG_TIPOS_JUAN_.indexOf(p.tipo) >= 0 || RCZ_PROTEGE_.indexOf(p.estado) >= 0) return null;   // espera a Juan con algo que contestar, o lo lleva otro
+  if (p.quien_espera === 'Juan' && p.estado !== 'por probar') return null;                           // espera a Juan aunque sin pregunta clara: no se cierra solo
   var aj = (m && m.ajustes) || [], app = p.origen !== REG_ORIGEN_SESION_, ahora = c.ahora;
   var ult = aj.length ? Number(aj[aj.length - 1].ts) || 0 : Number(p.actualizado) || 0, quieto = (ahora - Math.max(ult, 0)) / 864e5;
   var deSesion = aj.filter(function (a) { return a.de !== 'juan'; }), uS = deSesion.length ? Number(deSesion[deSesion.length - 1].ts) || 0 : 0;
@@ -47,16 +51,17 @@ function regCierreMotivo_(p, m, c) {
   var an = pruebaAnotaciones_(m || {}), tJ = 0;
   Object.keys(an.eleccion).forEach(function (k) { tJ = Math.max(tJ, Number(an.eleccion[k].ts) || 0); });
   aj.forEach(function (a) { if (a.de === 'juan' && !a.tipo && /^A «/.test(String(a.texto || ''))) tJ = Math.max(tJ, Number(a.ts) || 0); });
-  var tU = 0; deSesion.forEach(function (a) { if (regCierreUnido_(a.texto)) tU = Math.max(tU, Number(a.ts) || 0); });
+  var tU = 0; deSesion.forEach(function (a) { if (regCierreUnido_(a.texto) && !regCierrePend_(a.texto)) tU = Math.max(tU, Number(a.ts) || 0); });   // «unido» sin «quedan…» en la misma línea
   var g = phGuion_(m || {}), elegir = pruebaTipo_(g) === 'elegir';
   if (elegir && !tJ) return null;                                                                     // A · B · C sin elegir: lo decide Juan
   if (!app && quieto >= 1 && /^Juan dijo «Ya (lo probé|está)»/.test(String(p.que_falta || ''))) return { cerrar: 'Juan ya dijo que lo probó o que ya está' };
-  if (tJ) return tU > tJ ? { cerrar: 'Juan ya eligió o contestó y después quedó unido' } : null;      // si no, lo construye la sesión
+  var pend = regCierrePend_(p.que_falta);
+  if (tJ) return tU > tJ && !pend ? { cerrar: 'Juan ya eligió o contestó y después quedó unido' } : null;   // si no, lo construye la sesión
   /* Sus enlaces de GitHub (PR o issue): todos cerrados y alguno unido, o todos cerrados sin unir. */
   var gh = (p.donde || []).map(function (d) { return /github\.com\/[^\/]+\/[^\/]+\/(pull|issues)\/\d+/.test(d.url) ? (c.gh || {})[d.url] || '?' : null; }).filter(Boolean);
   var ghCerrado = gh.length && gh.every(function (e) { return e === 'unido' || e === 'cerrado'; }), ghUnido = ghCerrado && gh.indexOf('unido') >= 0;
-  var unido = app ? m && m.estado === MICRO_ESTADOS_.unido : ghUnido || !!tU, falta = RCZ_FALTA_RE_.test(String(p.que_falta || '').replace(/^Probarlo \(\d+ pasos?\)$/, ''));
-  if (p.estado === 'por probar') return unido ? { cerrar: 'su cambio ya está unido; las pruebas de producto las hacen los bots después de unir' } : quieto >= 3 && !app ? { duda: true } : null;
+  var unido = app ? m && m.estado === MICRO_ESTADOS_.unido : ghUnido || !!tU, falta = pend || RCZ_FALTA_RE_.test(String(p.que_falta || ''));
+  if (p.estado === 'por probar') return unido && !pend ? { cerrar: 'su cambio ya está unido; las pruebas de producto las hacen los bots después de unir' } : quieto >= 3 && !app ? { duda: true } : null;
   if (app) return null;                                                                               // lo demás de Claudio de la app lo lleva su microproyecto
   if (quieto >= 1 && !falta && (ghUnido || (tU && (!gh.length || ghCerrado)))) return { cerrar: 'sus cambios ya se unieron y no quedaba nada pendiente' };
   if (quieto >= 1 && !falta && ghCerrado) return { cerrar: 'sus cambios o su issue ya se cerraron' };

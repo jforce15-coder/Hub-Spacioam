@@ -1,0 +1,17 @@
+{
+  "kit": "evaluar-idea",
+  "nombre": "alma-navegador",
+  "abierto": "2026-12-17",
+  "fase": "decidir",
+  "hechas": {
+    "recibir": "2026-12-17",
+    "investigar": "2026-12-17",
+    "definir": "2026-12-17",
+    "dar-forma": "2026-12-17"
+  },
+  "veredicto": "falta aclarar",
+  "prs": [
+    1831
+  ],
+  "registro": "pjmxrq5wk8553"
+}

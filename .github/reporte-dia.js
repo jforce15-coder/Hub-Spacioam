@@ -112,6 +112,18 @@ const fila = C.rddFila_(dias[4], 7);
 ok(fila.dia === "'2026-12-05" && fila.fila === 7 && JSON.parse(fila.datos).dia === '2026-12-05' && fila.incompleto === 'sí' && fila.total_usd === dias[4].gasto.total.usd && C.RDD_CAB_.every(k => k in fila || k === 'fila'),
   '7 · la fila de la hoja: el día como texto, los totales en columnas y todo el día en JSON');
 
+/* 7b · La página A · Cifra grande (rddHtml_) y su entrega en Reportes (T3) */
+const pag = C.rddHtml_(dias[4], mes, C.rddMes_('2026-11', dias, '2026-12-11'), C.rddHistorico_(dias, '2026-12-05', 14));
+ok(pag.indexOf('<small>US$</small>' + C.rddNum_(dias[4].gasto.total.usd, 2) + '</div>') > 0 && /Últimos 14 días/.test(pag) && (pag.match(/stroke-dasharray/g) || []).length === 9 && /Diciembre <span>10 de 31 días/.test(pag),
+  '7b · la página A: el total de ayer en grande, 14 días (hueco punteado donde no hay día) y el mes con sus días');
+ok(/Incompleto: sin dato de/.test(pag) && /Higgsfield/.test(pag) && /sin dato todavía/.test(pag) && /EUR 3,00/.test(pag) && /Por proveedor/.test(pag) && /Llamadas de ayer/.test(pag) && !/<script/i.test(pag),
+  '7b · lo que falta dice «sin dato» (nunca cero), la otra moneda va aparte, por proveedor y llamadas; sin scripts');
+ok(/Sin dato todavía: ElevenLabs no contestó\. No es cero/.test(C.rddHtml_(C.rddDia_('2026-12-05', F, 0), null, null, [])) && C.rddUsd_(1234.5) === 'US$ 1.235' && C.rddUsd_(7.1) === 'US$ 7,10',
+  '7b · sin llamadas dice «sin dato todavía», nunca un cero; montos en español');
+const REPJS = leer('apps-script/reportes.js');
+ok(/id: 'gasto-dia'[^\n]*hoja: true/.test(REPJS) && /try \{ rddEntregar_\(ayer\); \}/.test(RDD) && /repEntregar_\(\{ id: RDD_ID_REP_/.test(RDD) && C.RDD_ID_REP_ === 'gasto-dia',
+  '7b · cada mañana la página de ayer llega a Reportes («Gasto y llamadas de ayer», como la Operación)');
+
 /* 8 */
 const apr = (COD.match(/function aprender\(\) \{[\s\S]*?\n\}/) || [''])[0];
 ok(/rddSiToca_\(\)/.test(apr) && /case 'reporte_dia': return json_\(rddRobot_\(body\)\)/.test(COD), '8 · aprender lo programa y el robot reporte_dia lo arma o lo lee');

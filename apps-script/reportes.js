@@ -31,7 +31,9 @@ var REP_FIJOS_ = [
   /* Reporte de la operación (Juan, 7-dic-2026; reporteoperacion.js): lo arma el Hub con código. hoja: sus entregas salen de su
      fila en ALMA_REPORTES_LISTA (mismo id); no sale hasta su primera entrega y no se vuelve recurrente (ya llega solo). */
   { id: 'operacion-dia', titulo: 'Operación de ayer', proyecto: 'Spacio AM', tema: 'Operación', cada: 'cada día a las 7', hoja: true, linea: 'Cancelaciones, huéspedes sin respuesta, promesas, entradas, limpieza, daños y consultas' },
-  { id: 'operacion-mes', titulo: 'Operación del mes', proyecto: 'Spacio AM', tema: 'Operación', cada: 'el día 1 de cada mes', hoja: true, linea: 'Los mismos indicadores del mes que cerró, comparados con el anterior' }
+  { id: 'operacion-mes', titulo: 'Operación del mes', proyecto: 'Spacio AM', tema: 'Operación', cada: 'el día 1 de cada mes', hoja: true, linea: 'Los mismos indicadores del mes que cerró, comparados con el anterior' },
+  /* Reporte del día (Juan, 12-dic-2026; reportedia.js, A · Cifra grande): lo arma el Hub con código cada mañana; hoja como la Operación. */
+  { id: 'gasto-dia', titulo: 'Gasto y llamadas de ayer', proyecto: 'Alma app', tema: 'Gasto', cada: 'cada día a las 7', hoja: true, linea: 'Cuánto costó todo ayer, en grande, el mes con su proyección y las llamadas' }
 ];
 function repFijo_(id) { return REP_FIJOS_.filter(function (f) { return f.id === id; })[0] || null; }
 

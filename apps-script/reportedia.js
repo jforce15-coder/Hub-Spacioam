@@ -2,7 +2,8 @@
    quiero saber exactamente cuánto se está gastando, en grande. Quiero tener un histórico […] unifiquemos todos esos reportes
    en uno y que ahí podamos ver cómo se comporta Alma en llamadas, cuánto estamos gastando […] por día, y también por mes.
    Claude Code, como es un pago mensual, deberíamos dividirlo dentro de los días del mes») ═════════════════════════════════
-   Rebanada 1 (los datos). Spec: specs/2026-12-12-reporte-del-dia/. La página la elige Juan mirando el banco A · B · C.
+   Rebanada 1 (los datos). Spec: specs/2026-12-12-reporte-del-dia/. La página: A · Cifra grande (Juan la eligió en el banco
+   A · B · C): rddHtml_ la arma cada mañana con ayer y llega a Centro de mando › Reportes («Gasto y llamadas de ayer»).
    · Cada mañana (RDD_HORA_, Guatemala) el Hub arma la fila de AYER en la hoja privada GASTO_DIAS: el total del día (todo),
      el desglose por clase (alma, desarrollo, operacion; las de gasto.js) y por proveedor, y las llamadas del día.
    · Cada línea dice de dónde sale: «medido» (tokens de la API del Hub en IA_USO; Claudio por la API), «prorrateado» (un plan
@@ -248,6 +249,77 @@ function rddArmar_(desde, hasta, solo) {
     return rep;
   });
 }
+/* ── La página (T3; Juan eligió A · Cifra grande): el total de ayer en grande, los últimos 14 días, el mes con su proyección,
+   en qué se fue (por clase), por proveedor y las llamadas. Pura: los datos de ayer (rddDia_), el mes y el anterior
+   (rddMes_) y el histórico (rddHistorico_). Lo que no tiene monto dice «sin dato», nunca cero. ── */
+var RDD_CLASE_N_ = { alma: 'Gasto de Alma (agente)', desarrollo: 'Desarrollo (empresa)', operacion: 'Operación (empresa)' };
+var RDD_COMO_N_ = { medido: 'medido', prorrateado: 'prorrateado', pago: 'pago único', falta: 'sin dato todavía', incompleto: 'incompleto', mixto: 'mixto' };
+function rddNum_(x, dec) {
+  var t = (Number(x) || 0).toFixed(dec), e = t.split('.')[0].replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return dec ? e + ',' + t.split('.')[1] : e;
+}
+function rddUsd_(x) { return x == null ? '—' : 'US$ ' + rddNum_(x, Math.abs(x) >= 100 ? 0 : 2); }
+function rddDiaCorto_(dia) { return Number(dia.slice(8, 10)) + ' ' + ROP_MESES_[Number(dia.slice(5, 7)) - 1].slice(0, 3); }
+function rddHtml_(rep, mes, antes, hist) {
+  var E = ropEsc_, g = rep.gasto, tot = g.total.usd, P = g.proveedores || [], L = rep.llamadas || {}, ks = RDD_CLASES_;
+  var fecha = ropFechaLarga_(rep.dia).replace(/^./, function (c) { return c.toUpperCase(); });
+  var claseV = function (k) { var Q = P.filter(function (p) { return p.clase === k; }); return Q.length && Q.every(function (p) { return p.estado === 'falta'; }) ? 'sin dato' : rddUsd_(g.clases[k].usd); };
+  var H = (hist || []).map(function (h) { return h.usd; }), max = Math.max.apply(null, H.filter(function (x) { return x != null; }).concat([0])) || 1, w = 100 / Math.max(1, H.length);
+  var barras = H.map(function (x, i) {
+    var X = (i * w + w * .15).toFixed(2), W = (w * .7).toFixed(2);
+    if (x == null) return '<rect x="' + X + '" y="2" width="' + W + '" height="56" rx="1.5" fill="none" stroke="#E7E1D8" stroke-dasharray="2 2" vector-effect="non-scaling-stroke"/>';
+    var h = Math.max(2, 54 * x / max); return '<rect x="' + X + '" y="' + (60 - h).toFixed(1) + '" width="' + W + '" height="' + h.toFixed(1) + '" rx="1.5" fill="' + (i === H.length - 1 ? '#3E3F3F' : '#E9826A') + '"/>';
+  }).join('');
+  var fila = function (a, b) { return '<div class="fil"><span>' + a + '</span><b>' + b + '</b></div>'; };
+  var prov = P.map(function (p) {
+    var otra = p.lineas.filter(function (l) { return l.usd == null && l.moneda && l.monto != null; })[0];
+    var v = p.estado === 'falta' ? (otra ? E(otra.moneda + ' ' + rddNum_(otra.monto, 2)) : '—') : rddUsd_(p.usd);
+    return fila('<i class="pt ' + p.clase + '"></i>' + E(p.nombre) + '<span class="que ' + (p.estado === 'pago' ? 'pago' : p.estado === 'falta' || p.estado === 'incompleto' ? 'falta' : '') + '">' + (RDD_COMO_N_[p.estado] || '') + '</span>', v);
+  }).join('');
+  var mesN = ropNombreMes_(rep.dia.slice(0, 7)).replace(/ de \d+$/, ''), mesT = mesN.replace(/^./, function (c) { return c.toUpperCase(); });
+  var mesH = !mes || mes.total == null ? '<div class="sin">Sin dato todavía del mes.</div>' : fila('Hasta ayer', rddUsd_(mes.total)) + fila('A este ritmo cierra en', rddUsd_(mes.proyeccion)) +
+    (antes && antes.total != null ? fila(ropNombreMes_(antes.mes).replace(/ de \d+$/, '').replace(/^./, function (c) { return c.toUpperCase(); }), rddUsd_(antes.total)) : '');
+  var llam = L.n == null ? '<div class="tarj"><h2>Llamadas de ayer</h2><div class="sin">Sin dato todavía: ' + E(L.sin || 'ElevenLabs no contestó') + '. No es cero.</div></div>'
+    : '<div class="tarj"><h2>Llamadas de ayer <span>' + L.cortes + ' corte' + (L.cortes === 1 ? '' : 's') + '</span></h2><div class="mini"><div><b>' + L.n + '</b><span>llamadas</span></div><div><b>' + rddNum_(L.minutos, 1).replace(/,0$/, '') +
+      '</b><span>minutos</span></div><div><b>' + (L.min_promedio == null ? '—' : rddNum_(L.min_promedio, 1).replace(/,0$/, '')) + '</b><span>min por llamada</span></div></div><div style="margin-top:8px">' +
+      (L.fines || []).map(function (f) { return fila(E(f.k), f.n); }).join('') + fila('Duraron menos de 10 s', L.cortas_10s) + '</div>' +
+      ((L.por_canal || []).length ? '<p class="nota">Por canal: ' + L.por_canal.map(function (c) { return E(c.nombre) + ' ' + c.n; }).join(' · ') + '</p>' : '') + '</div>';
+  return '<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Gasto y llamadas del ' + E(ropDiaMes_(rep.dia)) + '</title><style>' +
+    ':root{--bg:#FAF8F6;--fg:#3E3F3F;--muted:#7A7672;--line:#E7E1D8;--panel:#fff;--suave:#F3EFEA;--k:#E9826A;--des:#6F7A8C;--ope:#C2B6A6;--mal:#C8553D}' +
+    '@media(prefers-color-scheme:dark){:root{--bg:#1C1B1A;--fg:#EEE9E2;--muted:#A9A39B;--line:#3A3631;--panel:#26241F;--suave:#2F2C27}}' +
+    '*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.4 Montserrat,-apple-system,system-ui,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased}' +
+    'main{max-width:560px;margin:0 auto;padding:20px 16px 40px}.eti{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--k);font-weight:700}.fecha{font-size:13px;color:var(--muted);margin:2px 0 0}' +
+    '.gr{font-size:52px;line-height:1;margin:8px 0 2px;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums}.gr small{font-size:18px;font-weight:600;color:var(--muted);margin-right:4px;letter-spacing:0}' +
+    '.aviso{display:inline-block;font-size:12px;font-weight:600;color:var(--mal);background:#F8E6E1;border-radius:999px;padding:3px 10px;margin:4px 0 0}.nota{font-size:12px;color:var(--muted);margin:4px 0 0}' +
+    '.tarj{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:12px}' +
+    '.tarj h2{margin:0 0 6px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:700;display:flex;justify-content:space-between;align-items:baseline;gap:6px}.tarj h2 span{text-transform:none;letter-spacing:0;font-weight:500}' +
+    '.fil{display:flex;justify-content:space-between;align-items:baseline;gap:8px;padding:4px 0;font-size:14px;border-bottom:1px dashed var(--line)}.fil:last-child{border-bottom:0}.fil b{font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}' +
+    '.que{font-size:10px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-left:4px}.que.pago{color:var(--k)}.que.falta{color:var(--mal)}' +
+    '.pt{width:8px;height:8px;border-radius:50%;display:inline-block;margin-right:6px;vertical-align:1px}.pt.alma{background:var(--k)}.pt.desarrollo{background:var(--des)}.pt.operacion{background:var(--ope)}' +
+    '.hist svg{display:block;width:100%;height:96px}.ejes{display:flex;justify-content:space-between;font-size:10px;color:var(--muted);margin-top:2px}' +
+    '.barra{height:10px;border-radius:999px;background:var(--suave);display:flex;overflow:hidden;margin:6px 0 4px}.barra i{display:block;height:100%}' +
+    '.mini{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px}.mini div{background:var(--suave);border-radius:12px;padding:7px 8px}.mini b{display:block;font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}.mini span{font-size:10px;color:var(--muted)}' +
+    '.sin{font-size:13px;color:var(--muted);background:var(--suave);border-radius:10px;padding:8px 10px}footer{color:var(--muted);font-size:11px;margin-top:16px}' +
+    '</style></head><body><main><div class="eti">Reporte del día</div><p class="fecha">' + E(fecha) + '</p>' +
+    '<div class="gr"><small>US$</small>' + rddNum_(tot, 2) + '</div><p class="nota">Lo que costó todo ayer: Alma, construirla y la operación.</p>' +
+    (g.total.faltan.length ? '<div class="aviso">Incompleto: sin dato de ' + E(g.total.faltan.join(' y ')) + '</div>' : '') +
+    (H.length ? '<div class="tarj hist"><h2>Últimos ' + H.length + ' días <span>hueco = sin dato</span></h2><svg viewBox="0 0 100 60" preserveAspectRatio="none" aria-hidden="true">' + barras + '</svg><div class="ejes"><span>' + E(rddDiaCorto_(hist[0].dia)) + '</span><span>ayer</span></div></div>' : '') +
+    '<div class="tarj"><h2>' + E(mesT) + (mes && mes.total != null ? ' <span>' + mes.dias_con_dato + ' de ' + mes.dias_mes + ' días</span>' : '') + '</h2>' + mesH + '</div>' +
+    '<div class="tarj"><h2>En qué se fue</h2><div class="barra">' + ks.map(function (k) { return '<i style="width:' + (tot > 0 ? 100 * g.clases[k].usd / tot : 0).toFixed(1) + '%;background:var(--' + (k === 'alma' ? 'k' : k === 'desarrollo' ? 'des' : 'ope') + ')"></i>'; }).join('') + '</div>' +
+    ks.map(function (k) { return fila('<i class="pt ' + k + '"></i>' + RDD_CLASE_N_[k], claseV(k)); }).join('') + '</div>' +
+    '<div class="tarj"><h2>Por proveedor</h2>' + prov + '</div>' + llam +
+    '<footer>Medido = lo que registró el Hub; prorrateado = el plan del mes ÷ los días del mes; pago único = cuenta el día de su fecha. «Sin dato» nunca es un cero.</footer></main></body></html>';
+}
+/* Entregar ayer: la página A con lo guardado y su entrega en Reportes (REP_FIJOS_ «gasto-dia», hoja: true, como la Operación). */
+var RDD_ID_REP_ = 'gasto-dia';
+function rddEntregar_(dia) {
+  var D = rddFilas_().map(rddDeFila_).filter(Boolean), rep = D.filter(function (r) { return r.dia === dia; })[0]; if (!rep) return '';
+  var hoy = ropDiaDe_(Date.now()), m = dia.slice(0, 7), ma = ropMasDias_(m + '-01', -1).slice(0, 7);
+  var html = rddHtml_(rep, rddMes_(m, D, hoy), rddMes_(ma, D, hoy), rddHistorico_(D, dia, 14));
+  var nom = ropFechaLarga_(dia).replace(/^./, function (c) { return c.toUpperCase(); }), pag = repPaginaGuardar_(agPrincipal_(), 'Gasto y llamadas del ' + ropDiaMes_(dia), html, 'sistema');
+  repEntregar_({ id: RDD_ID_REP_, titulo: 'Gasto y llamadas de ayer', proyecto: 'Alma app', tema: 'Gasto', pedido: 'Reporte del día (lo arma el Hub con código; Juan, 12-dic-2026)', origen: 'sistema', periodo: dia, nombre: nom }, pag);
+  return pag;
+}
 /* ── Cuándo: aprender (cada hora) programa un disparador de una vez; el armado corre en su propia ejecución. ── */
 function rddEstado_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(RDD_PROP_) || '{}') || {}; } catch (e) { return {}; } }
 function rddEstadoPoner_(o) { PropertiesService.getScriptProperties().setProperty(RDD_PROP_, JSON.stringify(o)); }
@@ -275,6 +347,7 @@ function reporteDia() {
   var hoy = ropDiaDe_(Date.now()), ayer = ropMasDias_(hoy, -1);
   var faltan = rddPorArmar_(rddFilas_().map(function (r) { return r.dia; }), ayer);
   if (faltan.length) rddArmar_(faltan[0], ayer, faltan);
+  try { rddEntregar_(ayer); } catch (e) { console.error('reporte del día · página: ' + e); }   // la página A y su entrega en Reportes
   rddEstadoPoner_({ dia: hoy, prog: 0 });
 }
 
@@ -282,11 +355,13 @@ function reporteDia() {
      {}                         la fila de ayer, el mes y los últimos 14 días (lo guardado)
      { dia, ver: true }         calcula ese día sin guardar
      { desde, hasta }           vuelve a armar y guarda esos días (reemplaza)
-     { mes: 'AAAA-MM' }         el mes con lo guardado */
+     { mes: 'AAAA-MM' }         el mes con lo guardado
+     { entregar: true, dia? }   arma la página A de ese día (ayer) con lo guardado y la deja en Reportes */
 function rddRobot_(b) {
   b = b || {};
   var hoy = ropDiaDe_(Date.now()), ayer = ropMasDias_(hoy, -1), re = /^\d{4}-\d\d-\d\d$/;
   if (b.ver) { var d = String(b.dia || ayer); if (!re.test(d)) return { ok: false, error: 'dia: AAAA-MM-DD' }; return { ok: true, rep: rddDia_(d, rddFuentes_(d, d), Date.now()) }; }
+  if (b.entregar) { var de0 = String(b.dia || ayer); if (!re.test(de0)) return { ok: false, error: 'dia: AAAA-MM-DD' }; var pg = rddEntregar_(de0); return pg ? { ok: true, dia: de0, pagina: pg } : { ok: false, error: 'Ese día no está guardado: pide primero { desde, hasta }.' }; }
   if (b.desde) {
     var de = String(b.desde), ha = String(b.hasta || ayer);
     if (!re.test(de) || !re.test(ha) || de > ha || ha > ayer) return { ok: false, error: 'desde y hasta: AAAA-MM-DD, hasta ayer como mucho' };

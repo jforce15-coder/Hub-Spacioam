@@ -3828,6 +3828,7 @@ function hubApi_(body) {
       case 'recetarioChef': return json_(recetarioChefApi_(ses, body));                      // { dia } → el Chef del día de hoy y los últimos 7 (recetariochef.js)
       case 'cocina': return json_(cocinaApi_(ses, body));                                    // Cocina › Mis herramientas, Diseñador de cocina y Nivel de cocina ({ que }; cocinamia.js). Decisión 086 (docs/decisiones/086-cocina-herramientas-y-disenador.md)
       case 'logros': return json_(logrosApi_(ses, body));                                    // los Logros de cada módulo (Cocina, Body Skills), una sola pieza del Núcleo común (logros.js · js/sa-logros.js)
+      case 'perfil_oficio': return json_(perfilOficioApi_(ses, body));                      // el Perfil de oficio de Cocina y Música: skills, herramientas y logros ({ modulo }; perfiloficio.js · js/sa-perfil-oficio.js). Decisión 088 (docs/decisiones/088-perfil-de-oficio.md)
       case 'recetarioChefCocinar': return json_(recetarioChefCocinarApi_(ses, body));        // { dia } → «Cocinar esta»: pide los demás clips de esa receta (solo el principal)
       case 'pedidosOrbita': return json_(orbitaApi_(ses));                                // app de Alma: lo que Alma sigue trabajando, para los anillos alrededor de la roca (orbita.js)
       case 'pedidoPensamientos': return json_(piensaApi_(ses, body));                  // app de Alma: Lo que pienso, la lista de procesos o un pedido con todo lo que se sabe (piensa.js; solo el principal)

@@ -143,3 +143,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 100 | [El progreso de cada pedido lo calcula una sola función y Los 4 son sus puntos](100-progreso-de-cada-pedido.md) | vigente |
 | 101 | [El aviso de logro: primero C (el sello) y luego A (arriba)](101-aviso-de-logro-c-y-luego-a.md) | vigente |
 | 102 | [Ruta propia: una sola puerta para generar, y Higgsfield solo para lo complejo](102-ruta-propia-higgsfield-solo-lo-complejo.md) | vigente |
+| 103 | [Las tres formas del aviso: C en una reunión, B en lo demás y A al tocar](103-las-tres-formas-del-aviso.md) | vigente |

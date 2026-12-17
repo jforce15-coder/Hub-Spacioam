@@ -2435,7 +2435,7 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-copia.js?v=2026-12-16-pruebas-secciones"></script>
 <script src="../js/sa-nav.js?v=2026-12-17-una-cara"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
-<script src="../js/sa-destino.js?v=2026-12-17-ventanita"></script>
+<script src="../js/sa-destino.js?v=2026-12-18-formas"></script>
 <script src="../js/alma-fisica.js?v=2026-12-15-archivar"></script>
 <script src="../js/alma-alice.js?v=2026-12-17-tres-correcciones"></script>
 <script src="../js/sa-microfono.js?v=2026-12-13-esfera"></script>
@@ -4087,6 +4087,8 @@ window.SAPulso = {
       try { if (window.AlmaGif) AlmaGif.evento(e); } catch (x) {}   // el GIF de la broma: un cuadro del tablero o el chat (js/alma-gif.js)
       try { if (window.AlmaCocina) AlmaCocina.evento(e); } catch (x) {}   // de vuelta a la cocina (tema_cocina): la Cocina donde quedó (js/alma-cocina.js)
       if (e.tipo === "estado") {
+        /* En una llamada con Alma no salen avisos solos: solo el número en la isla (C · la píldora, Decisión 103) */
+        try { if (window.SADestino && SADestino.momento) SADestino.momento({ llamada: e.estado === "conectando" || e.estado === "hablando" }); } catch (x) {}
         $("g-anillo").hidden = false; $("i-anillo").checked = !!e.modoAnillo;
         $("b-dispositivos").hidden = !e.dispositivos;
         $("g-wear").hidden = !e.dispositivos; if (e.dispositivos) AlmaAjustes.wear(e.wearables || null);   // Wearables: una tarjeta por dispositivo (alma-app Wearables.swift)
@@ -4179,6 +4181,9 @@ window.SAPulso = {
     /* «Bajar la música cuando Alma hable» (AudioCalle.swift): solo si la app lo sabe (una versión vieja no lo manda). */
     if (typeof e.musica === "boolean") { $("t-conf-aj").hidden = $("g-conf-aj").hidden = false; $("i-conf-musica").checked = e.musica; }
     CONF.enLlamada = !!e.enLlamada; recPintar();
+    /* En una reunión no salen avisos solos: solo el número en la isla (C · la píldora).
+       Decisión 103 (docs/decisiones/103-las-tres-formas-del-aviso.md) */
+    try { if (window.SADestino && SADestino.momento) SADestino.momento({ conferencia: CONF.activa || CONF.enLlamada }); } catch (x) {}
     if (e.mudo && !MUDO.on) nativa({ accion: "conferencia", que: "mudo", on: false });   // el mudo no sobrevive a recargar la página
     if (MUDO.on) escUbicar();                                                                // si la conferencia se apagó, el mudo se quita solo
     b.classList.toggle("activa", CONF.activa); b.classList.toggle("voces", !!e.voces); b.setAttribute("aria-pressed", CONF.activa ? "true" : "false");

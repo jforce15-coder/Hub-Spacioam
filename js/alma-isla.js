@@ -192,11 +192,15 @@
        cambió por un círculo sólido: «ya no son destellos ni son galaxias como lo habíamos diseñado con partículas, sino que
        ahora son círculos y no es lo que habíamos pedido… Lo que cambiamos fue únicamente funcionalidad y visibilidad y
        comportamiento». Lo borroso se arregla con nitidez y brillo, no cambiando el dibujo: sin desenfoque, filtro ni vidrio,
-       a su escala entera (sin achicarse en reposo) y con opacidad 1 encendidos; afuera de lo negro, en claro, su núcleo y sus
-       partículas van en su tono hondo (.c4-bo, --c4-ptc: 3:1 contra lo claro). Lo revisa .github/los4-fila.js.
+       a su escala entera (sin achicarse en reposo) y con opacidad 1 en todo estado, también en reposo y apagados (Juan,
+       17-dic-2026, ya con el vestido galaxia: «aparecen como difuminados o como dos colores, como apagados, me parece
+       extraño, no debería ser así»). Por eso en la fila van siempre en su neón: nada de su tono hondo (.c4-bo, --c4-ptc), que
+       sobre el cielo de noche del inicio los partía en dos colores apagados (el tema del aparato no dice qué hay detrás: lo
+       mide fondoFila con SATinta; sobre lo claro de verdad, solo sus partículas van en su tono hondo), y su borde de partículas (.c4-rim) solo
+       trabajando, como en el resto de Los 4 (Decisión 062). Lo revisa .github/los4-fila.js.
        El estado se lee en el dibujo: trabajando se mueve a su manera (las animaciones c4-* de la barra, a la mitad: su caja
        mide el doble y se escala a .5) con un aro fino de su color; trabado, un aro ámbar quieto; «te toca», el aro durazno
-       que late; apagados, tenues. Lo negro (la isla plegada, del alto de la barra de estado) es sólido.
+       que late. Lo negro (la isla plegada, del alto de la barra de estado) es sólido.
        Decisión 087 (docs/decisiones/087-los-4-del-tamano-de-los-semaforos.md) */
     ".isla4.fila .i4-f { opacity: 1; pointer-events: auto; background: #000; }",
     ".isla4.fila .i4-u { width: var(--i4-cara); height: var(--i4-cara); margin: calc(var(--i4-cara) / -2) 0 0 calc(var(--i4-cara) / -2); z-index: 3; filter: none; }",
@@ -205,8 +209,10 @@
        nube mida la cara, y el doble para la mitad del movimiento */
     ".isla4.fila .i4-k { --i4-caja: calc(var(--i4-cara) * var(--i4-uni, 2.095) * 2); width: var(--i4-caja); height: var(--i4-caja); margin: calc(var(--i4-caja) / -2) 0 0 calc(var(--i4-caja) / -2); transform: scale(.5); }",
     ".isla4.fila .i4-a { opacity: 1; filter: none; } .isla4.fila .i4-u svg, .isla4.fila .i4-u[data-e] svg { transform: none; opacity: 1; filter: none; }",
-    ".isla4.fila .i4-u[data-e=\"apagado\"] svg { opacity: .45; }",
-    "@media (prefers-color-scheme: light) { .isla4.fila .i4-u .c4-bo { opacity: 1; } .isla4.fila .i4-u .c4-pt { fill: var(--c4-ptc); } }",
+    ".isla4.fila .i4-u .c4-bo, .isla4.fila .i4-u:not([data-e=\"trabajando\"]) .c4-rim { opacity: 0; }",
+    /* sobre un fondo claro DE VERDAD (lo mide SATinta, no el tema del aparato: de noche el cielo del inicio es oscuro también
+       en claro), sus partículas van en su tono hondo para leerse definidas; el núcleo y la estrella, siempre en su neón */
+    ".isla4.fila[data-fondo=\"claro\"] .i4-u .c4-pt { fill: var(--c4-ptc); }",
     /* el aro de estado, del mismo tamaño de antes alrededor de la nube (5 pt afuera de la cara, a la mitad: la caja es el doble) */
     ".isla4.fila .i4-u .aro { inset: calc(var(--i4-cara) * (var(--i4-uni, 2.095) - 1) - 5px); border-width: 2.4px; animation: none; opacity: 0; }",
     ".isla4.fila .i4-u[data-e=\"trabajando\"] .aro { border-color: var(--c); opacity: .9; } .isla4.fila .i4-u[data-e=\"trabado\"] .aro { border-color: #E3A008; opacity: 1; }",
@@ -389,6 +395,14 @@
     S.rep = { estado: estado, lado: REG.ladoAfuera(S.semilla, ahora, cerca, ms(L.lado_ms)) };
     return S.rep;
   }
+  /* Lo que hay detrás de la fila, claro u oscuro (SATinta del Tema insignia mide la luz real: el cielo de la fase, la barra),
+     como mucho cada 30 s (sin relojes propios: se mide al sentarse). Sin SATinta, oscuro: su neón de siempre. */
+  function fondoFila(tq) {
+    var t = Date.now(); if (!tq || !w.SATinta || (S.fondoT && t - S.fondoT < 30000)) return;
+    var r = tq.getBoundingClientRect(); if (!r.width || !r.height) return;
+    S.fondoT = t;
+    try { S.el.setAttribute("data-fondo", w.SATinta.elegir(w.SATinta.detras(tq, S.el), 4.5).modo); } catch (x) {}
+  }
   function sentar(adentro, escalonado) {
     var A = REG.asientos(S.ap); if (!A) return;
     var fi = filaAhora();   // Decisiones 077 y 087: con la fila, Los 4 descansan al lado de la isla, a su derecha y a su altura
@@ -397,7 +411,8 @@
     if (fi) { S.el.style.setProperty("--i4-cara", fi.cara + "px");
       /* el mini universo ocupa UNI.R de UNI.lado de su dibujo (el resto es su resplandor): su nube mide la cara */
       try { var U = w.AlmaCuatroColores.universo; S.el.style.setProperty("--i4-uni", (U.lado / U.R).toFixed(3)); } catch (x) {}
-      var tq = $q(".i4-toque"); if (tq) { tq.style.left = fi.toque.x.toFixed(1) + "px"; tq.style.top = fi.toque.y.toFixed(1) + "px"; tq.style.width = fi.toque.w.toFixed(1) + "px"; tq.style.height = fi.toque.h.toFixed(1) + "px"; } }
+      var tq = $q(".i4-toque"); if (tq) { tq.style.left = fi.toque.x.toFixed(1) + "px"; tq.style.top = fi.toque.y.toFixed(1) + "px"; tq.style.width = fi.toque.w.toFixed(1) + "px"; tq.style.height = fi.toque.h.toFixed(1) + "px"; }
+      fondoFila(tq); }
     ROLES.forEach(function (r, i) {
       var u = $q('.i4-u[data-r="' + r + '"]'); if (!u) return;
       /* Decisión 062 (Los 4 viven en la isla): descansando (apagados o libres) se quedan en su casa, visibles y disponibles;

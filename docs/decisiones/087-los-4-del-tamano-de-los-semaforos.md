@@ -32,13 +32,19 @@ móvil, no deberían estar abajo del island bar».
   chispa (destellos/galaxias con partículas: su resplandor, su nube de partículas que giran y titilan, su núcleo y la
   estrella; `AlmaCuatroColores.chispa`, Decisión 062), escalado para que su nube mida 12 pt. Lo que Juan llamó «borroso,
   difuminado, apagado» se resuelve con nitidez y brillo, no cambiando el dibujo: sin desenfoque, filtro ni vidrio, a su
-  escala entera (sin achicarse en reposo), con opacidad 1 si están encendidos y, afuera de lo negro en claro, con su núcleo
-  y sus partículas en su tono hondo (3:1 contra lo claro). Solo apagados se ven tenues.
+  escala entera (sin achicarse en reposo) y con opacidad 1 en todo estado, también en reposo y apagados. Siempre en su
+  neón: el núcleo y la estrella nunca en su tono hondo, y su borde de partículas solo trabajando. Sobre un fondo claro de
+  verdad (lo mide `SATinta` en `fondoFila`, no el tema del aparato), solo sus partículas van en su tono hondo.
+- **Segunda corrección de Juan (17-dic-2026, 20:30, en su iPhone)**: ya con el vestido galaxia, «eso está bien», pero
+  «aparecen como difuminados o como dos colores, como apagados, me parece extraño, no debería ser así». Lo apagaban tres
+  cosas: los apagados (Modo descanso) a opacidad 0,45; el tema claro del aparato ponía su núcleo y sus partículas en su tono
+  hondo aunque detrás estuviera el cielo de noche del inicio (dos tonos); y su borde de partículas encendido también en
+  reposo. Las tres se quitaron; el dibujo, el tamaño, el lugar y el comportamiento quedan igual.
 - **Corrección de Juan (17-dic-2026)**: la primera versión de esta decisión (Hub #1801, alma-app #399) cambió el dibujo por
   un círculo sólido sin partículas. Juan: «Me cambiaste nuevamente me hiciste más grande los 4 fantásticos, que lo agradezco, pero ahora los 4 fantásticos ya no son destellos ni son galaxias como lo habíamos diseñado con partículas, sino que ahora son círculos y no es lo que habíamos pedido. Necesito que por favor no cambies ese tipo de diseño porque no lo pedí en ningún momento. No hicimos ninguno de esos cambios. Lo que cambiamos fue únicamente funcionalidad y visibilidad y comportamiento.»
   Cambiar tamaño, lugar o comportamiento nunca autoriza a cambiar el dibujo: el aspecto de Los 4 solo lo cambia Juan.
 - **Solo las 4 esferas, sin texto** («No me gusta que tenga el texto de libre abajo»). **El estado se lee en el punto**: trabajando se mueve a su manera (pasitos, carrito, picada, péndulo, a la mitad de amplitud) con un aro fino de
-  su color; trabado, un aro ámbar quieto; «te toca a ti», el aro durazno que late (también sin aviso); apagados, tenues.
+  su color; trabado, un aro ámbar quieto; «te toca a ti», el aro durazno que late (también sin aviso). Apagados, su dibujo entero (sin atenuar).
   Las palabras quedan para VoiceOver (la etiqueta de la zona del toque) y para las Sesiones de los 4.
 - **Lo que se toca no se achica**: la zona del toque (`fila().toque`) mide 44 pt o más de alto, de la isla a la fila;
   tocarla abre las Sesiones de los 4 o, con Los 4 quietos, la Pregunta de Los 4.

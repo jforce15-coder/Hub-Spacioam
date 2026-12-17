@@ -81,7 +81,7 @@ ok(/var CAPA = REG\.CAPA\.los4;/.test(isla) && /z-index: " \+ CAPA \+ "/.test(is
 ok(!/\.isla4[^"]*\{[^"]*z-index:\s*\d{3,}/.test(isla), 'ningún z-index suelto en la isla: va CAPA');
 ok(/function reposoForma\(\)[^\n]*REG\.fila|filaAhora\(\)[\s\S]{0,80}f\.forma/.test(isla) && !/ponerForma\(REG\.formaReposo/.test(isla), 'una sola forma de reposo (reposoForma, con REG.fila)');
 ok(/fi \? fi\.puntos\[i\]/.test(isla), 'Los 4 se sientan en los puntos de REG.fila');
-const filaCss = (isla.match(/"\.isla4\.fila[^"\n]*"/g) || []).join('\n');
+const filaCss = (isla.match(/"\.isla4\.fila(?:[^"\\\n]|\\.)*"/g) || []).join('\n');   // con sus comillas escapadas (\"apagado\")
 // El dibujo es de Juan (Decisión 087, corregida el 17-dic-2026): tamaño, lugar o comportamiento sí; el dibujo, nunca.
 const DIBUJO = 'el aspecto de Los 4 (destellos/galaxias con partículas) solo lo cambia Juan; cambia tamaño, lugar o comportamiento sin tocar el dibujo';
 const colores = fs.readFileSync(path.join(R, 'js/alma-cuatro-colores.js'), 'utf8');
@@ -93,8 +93,11 @@ const marca = (isla.match(/'<div class="i4-u[^;]*;/) || [''])[0];
 ok(marca && !/i4-es|<span class="i4-(?!a|k)|textContent/.test(marca) && !/\.i4-es\b/.test(isla), 'solo las 4 esferas: nada de texto debajo de cada una (Juan, 17-dic-2026: «No me gusta que tenga el texto de libre abajo»)');
 ok(/\.isla4\.fila \.i4-u:not\(\.dentro\) \{ opacity: 1; \}/.test(isla), 'encendidos se ven encendidos: opacidad 1 en la fila (Juan, 17-dic-2026: «están como apagados»)');
 ok(!/blur|backdrop|drop-shadow/.test(filaCss), 'en la fila nada de desenfoque, filtro ni vidrio (Juan, 17-dic-2026: «están como difuminados»)');
-const opBaja = filaCss.split('\n').filter((l) => /\.i4-(u|a)\b/.test(l) && !/apagado|\.aro|dentro|@keyframes/.test(l) && /opacity:\s*0?\.\d/.test(l));
-ok(opBaja.length === 0, 'ninguna opacidad menor a 1 en Los 4 encendidos de la fila (solo los apagados se ven tenues)' + (opBaja.length ? ': ' + opBaja[0].slice(0, 120) : ''));
+const opBaja = filaCss.split('\n').filter((l) => /\.i4-(u|a)\b|svg/.test(l) && !/\.aro|dentro|@keyframes/.test(l) && /opacity:\s*0?\.\d/.test(l));
+ok(opBaja.length === 0, 'ninguna opacidad menor a 1 en Los 4 de la fila, en ningún estado: tampoco en reposo ni apagados (Juan, 17-dic-2026: «aparecen como difuminados o como dos colores, como apagados… no debería ser así»)' + (opBaja.length ? ': ' + opBaja[0].slice(0, 120) : ''));
+ok(/"\.isla4\.fila \.i4-a \{ opacity: 1; filter: none; \} \.isla4\.fila \.i4-u svg, \.isla4\.fila \.i4-u\[data-e\] svg \{ transform: none; opacity: 1; filter: none; \}"/.test(isla), 'en reposo (libre, durmiendo, apagado) la fila no los achica ni los atenúa: su dibujo entero, opacidad 1 y sin filtro');
+ok(/\.isla4\.fila \.i4-u \.c4-bo, \.isla4\.fila \.i4-u:not\(\[data-e=\\"trabajando\\"\]\) \.c4-rim \{ opacity: 0; \}/.test(isla) && !/prefers-color-scheme[^"]*\.isla4\.fila/.test(isla), 'sin dos tonos: en la fila nada de su núcleo hondo (.c4-bo) ni del tema del aparato (de noche el cielo es oscuro también en claro); su borde de partículas solo trabajando');
+ok(/function fondoFila\(tq\)[\s\S]{0,400}SATinta\.elegir\(w\.SATinta\.detras\(tq, S\.el\)/.test(isla), 'lo claro u oscuro detrás de la fila lo mide SATinta (la luz real), no el tema del aparato');
 ok(/hora\(!grande && !fi\)/.test(isla), 'en el iPhone, con la fila la app esconde la barra de estado (la fila pasa por la señal y la batería)');
 ok(!/backdrop-filter|filter:\s*blur/.test(isla), 'la isla no lleva vidrio ni desenfoque');
 ok(/if \(!S\.actual && filaAhora\(\) && typeof S\.h\.sesiones === "function"\) \{ try \{ S\.h\.sesiones\(1\); \}/.test(isla) && /sesiones: abrirSesiones/.test(ini), 'tocar a Los 4 (la fila, sin aviso) con toque = 1 (la app decide: sus pestañas o la Pregunta de Los 4)');

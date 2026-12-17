@@ -2,15 +2,19 @@
   "kit": "construir",
   "nombre": "navegacion-ideal",
   "abierto": "2026-12-17",
-  "fase": "construir",
+  "fase": "converger",
   "hechas": {
     "recibir": "2026-12-17",
     "especificar": "2026-12-17",
     "aclarar": "2026-12-17",
     "planear": "2026-12-17",
-    "tareas": "2026-12-17"
+    "tareas": "2026-12-17",
+    "construir": "2026-12-17"
   },
   "veredicto": null,
-  "prs": [],
+  "prs": [
+    "jforce15-coder/Hub-Spacioam#1834",
+    "jforce15-coder/alma-app#407"
+  ],
   "registro": "pjmxs1gwt9544"
 }

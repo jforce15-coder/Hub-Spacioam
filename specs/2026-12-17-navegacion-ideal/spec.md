@@ -31,7 +31,7 @@ intenciones**, en una sola regla:
 2. **Sección de un sitio** («el pago de autónomos en la página oficial de impuestos de España») → busca, abre el sitio
    oficial y entra a esa parte (el motor de la Navegación por voz, ahora también al escribir).
 3. **Las 5 mejores** («no, mejor muéstrame las cinco mejores opciones») → los resultados de Google de lo último que pidió,
-   con las 5 mejores marcadas y dichas; «abre la 3» abre esa.
+   y Alma dice las 5 mejores numeradas (los primeros sitios distintos); «abre la 3» abre esa.
 4. **Una página** (una dirección) → se abre tal cual.
 
 Siempre en un **sitio seguro**: una sola regla dice si es oficial, confiable o no seguro; a uno no seguro no se entra sin
@@ -104,7 +104,7 @@ y llego a esa parte de la sede oficial (como con la voz).
 
 ### H6 · Las 5 mejores (P2)
 Como administrador principal, digo «no, mejor muéstrame las cinco mejores opciones» y veo los resultados de Google de lo
-último que pedí con las 5 mejores marcadas y dichas; «abre la 3» abre esa.
+último que pedí y Alma dice las 5 mejores numeradas (los primeros sitios distintos); «abre la 3» abre esa.
 
 ### H7 · Una página específica (P2)
 Como administrador principal, escribo o digo una dirección y se abre tal cual (si es segura).

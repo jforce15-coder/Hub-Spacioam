@@ -2848,7 +2848,7 @@
   function tapaEmpieza(e) {
     var cp = capaDe(e), rr = cp.el.getBoundingClientRect();
     TP.on = true; TP.el = cp.el; TP.vuelve = 0; TP.entro = false;
-    TP.hoja = cp.fija && rr.width * rr.height >= TP_HOJA * VW() * VH();
+    TP.hoja = cp.fija && (rr.width * rr.height >= TP_HOJA * VW() * VH() || cp.el.hasAttribute("data-sa-hoja"));   // data-sa-hoja: la ventanita de mensajes, que cuelga de la isla (Decisión 092)
     if (TP.hoja && AL.vis && E.stone && !huecoDe(TP.el)) { var ch = hojaConHueco(); if (ch) TP.el = ch; }   // el velo no le gana a la hoja que entra
     root.classList.add("san-encima");
     if (dock.on) setDocked(false); else if (hosted) hostOut();   // del hueco de la página a su capa

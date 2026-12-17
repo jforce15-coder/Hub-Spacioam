@@ -108,6 +108,10 @@
     var i = ancla(), ancho = Math.min(440, w.innerWidth - 32), izq = Math.max(16, Math.min(i.x - ancho / 2, w.innerWidth - ancho - 16)), top = i.bottom + 10;
     a.style.left = izq + "px"; a.style.top = top + "px"; a.style.width = ancho + "px"; a.style.maxHeight = Math.max(200, w.innerHeight - top - 24) + "px";
     a.style.transformOrigin = (i.x - izq).toFixed(0) + "px 0px";
+    /* Cuelga de la isla y de ahí no se mueve (Juan, 17-dic-2026: en el iPhone salía abajo, como hoja): no es un aviso que
+       se aparta de la roca (sin data-sa-aviso; data-sa-hoja: la roca se hace a un lado, js/sa-nav.js tapaEmpieza) y
+       nada le puede poner un translate. Decisión 092 (docs/decisiones/092-la-ventanita-cuelga-de-la-isla.md) */
+    a.style.setProperty("translate", "none", "important");
   }
   function irDonde(m) {
     var dd = m.donde || null;
@@ -120,10 +124,20 @@
     if (orb && w.SANav && SANav.chat) { SANav.chat({ orbita: orb, texto: "¿Qué pasó con «" + (m.titulo || "este mensaje").slice(0, 80) + "»?" }); return; }
     ver("noti", m.id);
   }
+  function islaAvisa() { try { return !!(w.AlmaIsla && AlmaIsla.activa && AlmaIsla.activa()); } catch (e) { return false; } }
+  /* La señal en la isla misma: un estado fijo «N mensajes por leer» (el número va dentro del texto; tocarlo la reabre). */
+  function senal() {
+    if (!islaAvisa()) return;
+    var n = M.lista.length, reabre = function () { M.min = false; senalFuera(); chip(); pintar(true); };
+    try { AlmaIsla.estado({ id: "mensajes-alma", quien: "Alma", texto: n === 1 ? "1 mensaje por leer" : n + " mensajes por leer", tocar: reabre }); } catch (e) {}
+  }
+  function senalFuera() { try { if (w.AlmaIsla && AlmaIsla.quitar) AlmaIsla.quitar("mensajes-alma"); } catch (e) {} }
   /* La señal junto a la isla: cuántos mensajes quedan; tocarla vuelve a abrir la ventanita. */
   function chip() {
     if (M.chip) { M.chip.remove(); M.chip = null; }
     if (!M.min || !M.lista.length) return;
+    /* Si la isla de Alma ya dice «N mensajes por leer», la señal sobra: encima de la isla tapaba su texto (Decisión 092). */
+    if (islaAvisa()) return;
     estilo(); var i = ancla(), c = d.createElement("button"); c.type = "button"; c.className = "sa-destino-chip";
     var n = M.lista.length; c.setAttribute("aria-label", (n === 1 ? "1 mensaje de Alma" : n + " mensajes de Alma") + ". Toca para verlo");
     c.appendChild(d.createElement("i")); c.appendChild(d.createTextNode(String(n)));
@@ -138,9 +152,7 @@
     var fin = function () { if (a) a.remove(); chip(); if (luego) luego(); };
     if (!a) { fin(); return; }
     animar(a, { transform: "none", opacity: 1, borderRadius: "24px" }, desdeIsla(a), 300, fin);
-    if (min && M.lista.length && w.AlmaIsla && AlmaIsla.activa && AlmaIsla.activa()) {
-      try { AlmaIsla.avisar({ id: "mensajes-alma", quien: "Alma", texto: M.lista.length === 1 ? "1 mensaje por leer" : M.lista.length + " mensajes por leer", tocar: function () { M.min = false; chip(); pintar(true); } }); } catch (e) {}
-    }
+    if (min && M.lista.length) senal(); else senalFuera();
   }
   function leido(m) {
     hub("mensaje_leido", { id: m.id });
@@ -150,9 +162,9 @@
   /* Pinta el primero de la lista. nace: sale de la isla (si no, cambia el contenido en su lugar). */
   function pintar(nace) {
     var m = M.lista[0]; if (!m || !m.contexto) return;
-    estilo();
+    estilo(); senalFuera();
     var a = M.el, nuevo = !a;
-    if (nuevo) { a = d.createElement("div"); M.el = a; a.className = "sa-aviso sa-destino-mensaje"; a.setAttribute("role", "dialog"); a.setAttribute("aria-label", "Mensaje de Alma"); a.setAttribute("data-sa-aviso", ""); }
+    if (nuevo) { a = d.createElement("div"); M.el = a; a.className = "sa-aviso sa-destino-mensaje"; a.setAttribute("role", "dialog"); a.setAttribute("aria-label", "Mensaje de Alma"); a.setAttribute("data-sa-hoja", ""); }
     a.innerHTML = "";
     var asa = d.createElement("div"); asa.className = "asa";
     var cab = d.createElement("div"); cab.className = "cab"; var resto = M.lista.length - 1;
@@ -191,7 +203,7 @@
     (lista || []).forEach(function (x) { if (x && x.contexto && !ya[x.id]) { M.lista.push(x); ya[x.id] = 1; } });
     if (!M.lista.length) return;
     if (abre) { M.min = false; chip(); }
-    if (M.min) { chip(); return; }
+    if (M.min) { senal(); chip(); return; }
     pintar(!M.el);
   }
   function mensaje(id) {

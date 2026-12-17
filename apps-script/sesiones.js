@@ -500,7 +500,8 @@ function sesVista_(s, ce, lat, ahora) {
       ultimo: R.ultimo ? { paso: R.ultimo.paso, ok: R.ultimo.ok, ts: R.ultimo.ts } : null, safari: alFrente.indexOf(k) >= 0,
       espera_safari: sesEsperaSafari_(a, ahora, SES_SAFARI_AVISO_MS_) };
   });
-  return { turno: vivos[0] || (safari ? 'safari' : ''), carriles: vivos, pendiente: pend, en_cola: nCola, espera_juan: nJuan, trabajando: trabajando + (pend ? ' · ' + pend : ''), plan: sesPlan_(ce), ipad: sesLate_(lat, 'ipad', ahora), iphone: sesLate_(lat, 'iphone', ahora, SES_SUELTA_S_), safari: sesLate_(lat, 'safari', ahora, SES_SUELTA_S_), agentes: ag };
+  return { turno: vivos[0] || (safari ? 'safari' : ''), carriles: vivos, pendiente: pend, en_cola: nCola, espera_juan: nJuan, trabajando: trabajando + (pend ? ' · ' + pend : ''), plan: sesPlan_(ce), ipad: sesLate_(lat, 'ipad', ahora), iphone: sesLate_(lat, 'iphone', ahora, SES_SUELTA_S_), safari: sesLate_(lat, 'safari', ahora, SES_SUELTA_S_), agentes: ag,
+    mapa: ce && typeof cuatroMapa_ === 'function' ? cuatroMapa_(ce, ahora) : null };   // el Mapa del Coordinador (cuatro.js; Decisión 079 (docs/decisiones/079-mapa-del-coordinador.md))
 }
 
 /* El plan del pedido en curso (cuatro.js): sale en la vista, en el latido y en la píldora del Safari («Plan: …»). */

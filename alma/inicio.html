@@ -5380,6 +5380,10 @@ window.SAPulso = {
   function pintar(r) {
     if (!r || !r.ok) return;
     C4.v = r; if (r.ruta) C4.ruta = r.ruta;
+    /* El primer turno ya (Juan, 17-dic-2026: «que se ponga a trabajar muy rápido»): un pedido recién llegado que nadie corre
+       lo arranca esta página sin esperar el disparador (cuatroArrancarToca_). Una vez por minuto, sin esperar.
+       Decisión 079 (docs/decisiones/079-mapa-del-coordinador.md) */
+    if (r.arrancar && Date.now() - (C4.arranco || 0) > 60000) { C4.arranco = Date.now(); hub({ arrancar: 1 }); }
     $("c4-estado").textContent = estadoTexto(r);
     $("b-c4-encender").hidden = !!r.encendido;
     $("b-c4-hora").hidden = !r.encendido; $("b-c4-apagar").hidden = !r.encendido;

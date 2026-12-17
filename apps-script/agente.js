@@ -416,7 +416,9 @@ function agHerramientas_() {
     /* Los 4 Fantásticos (cuatro.js y cuatrolanzar.js, T2 y T4): «pon a los 4 a …», «apaga a los 4», «¿cómo van los 4?».
        Hora loca solo se apaga aquí: se enciende con su botón en la app (nada de lo que Alma lee la puede encender). */
     T('los_4', 'Los 4 Fantásticos: pedir («pon a los 4 a…», los enciende), estado («¿cómo van?»), encender, una_hora_mas, apagar, apagar_hora_loca, listo (Juan ya terminó lo suyo: «dile a los 4 que sigan», el «Listo, sigue» de la app). Solo Juan.',
-      { accion: { type: 'string', enum: ['pedir', 'estado', 'encender', 'una_hora_mas', 'apagar', 'apagar_hora_loca', 'listo'] }, objetivo: s('El pedido en una frase, con las palabras de Juan'), especialista: s('Id de especialista, si elegiste') }, ['accion']),
+      { accion: { type: 'string', enum: ['pedir', 'estado', 'encender', 'una_hora_mas', 'apagar', 'apagar_hora_loca', 'listo'] }, objetivo: s('El pedido en una frase, con las palabras de Juan'), especialista: s('Id de especialista, si elegiste'),
+        /* Lo privado lo trae Alma (Juan, 17-dic-2026): Los 4 no tienen correo; ella busca antes y lo pasa aquí. Decisión 080 (docs/decisiones/080-lo-privado-lo-trae-alma.md) */
+        contexto: s('Lo privado que el pedido necesita y Los 4 no pueden ver (correo, Drive, calendario, Hospitable, registro): búscalo TÚ antes con tus herramientas y ponlo aquí, sin claves ni tarjetas') }, ['accion']),
     /* La Agencia de especialistas (agencia.js, Decisión 072 (docs/decisiones/072-agencia-de-especialistas.md)): en un pedido técnico, de diseño, seguridad, marketing… Alma
        elige al especialista y trabaja con su sombrero (o se lo pasa a Los 4). Nunca en la charla: no gasta de más. */
     T('especialista', 'Pedido técnico (código, diseño, seguridad, marketing, finanzas, legal…): buscar da especialistas; eliges uno o ninguno y lo dices en una línea. usar da su sombrero. Nunca en la charla.',

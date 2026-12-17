@@ -26,6 +26,8 @@ pedidos a Claudio ya existe, se prueba todos los días y tiene su reintento y su
   a la instrucción de Claude. Nunca en `que_quiere`.
 - No subas el tope por vuelta ni por día sin Juan: cada pedido gasta del plan de Claude.
 - No lo pases si una sesión ya lo tocó después de Juan, ni lo pausado, bloqueado, externo o reabierto a mano.
+- No pases un «Sí» suelto sin la pregunta que contesta: Claude no sabría a qué dijo que sí (el 14-dic hubo 16 así, y
+  algunos eran mandarle un mensaje a alguien). La instrucción le dice a Claude que no le escriba a nadie de fuera.
 - `RSEG_APAGADO = 1` en las Propiedades del script lo deja solo contando. El robot `proyectos_seguir` hace el ensayo
   (`ensayo: false` y `ids` lo pasa ya, hasta 3).
 - Lo revisa `.github/registro-seguir.js`.

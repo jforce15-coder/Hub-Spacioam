@@ -46,7 +46,8 @@ function regSeguirPedido_(m) {
     (el.length ? 'Lo que Juan eligió en la prueba: ' + el.join('; ') + '\n' : '') +
     '\n### Historial del proyecto (lo más viejo primero)\n' + microHistorialTexto_(m).slice(-30000) + '\n\n' +
     'Al terminar responde a Alma con el PR en «enlaces»: cuando se una, Alma pasa este proyecto a «unido» sola. ' +
-    'Si lo que Juan contestó ya está construido, dilo con el PR que lo trae y no construyas nada.';
+    'Si lo que Juan contestó ya está construido, dilo con el PR que lo trae y no construyas nada. ' +
+    'No le escribas ni le mandes nada a nadie de fuera (huéspedes, dueños, equipo, proveedores): si hace falta, deja el texto y pregúntale a Juan.';
   return { publico: publico, privado: privado };
 }
 

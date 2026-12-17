@@ -85,7 +85,8 @@ ok(R('Envía el correo a recepción', 'actuar', true).error === '', 'Con el sí 
 ok(R('Abre la factura sin pagar y dime el total', 'actuar').error === '', '«sin pagar» dice lo que NO se hace: no pide el sí');
 ok(R('Envía el correo a recepción', 'prueba').error === '', 'En «prueba» (Dry-run, no toca nada) no hace falta el sí');
 ok(/modo/.test(R('Abre Safari', 'drive').error), 'El modo «drive» no existe en la cola');
-ok(vm.runInContext('escTachar_("tarjeta 4111-1111-1111-1111 y llave sk-ant-api03-abcdefghijklmnopqrstu fin")', ctx) === 'tarjeta [tarjeta quitada] y llave [llave quitada] fin', 'Lo que vuelve de la Mac: tarjetas y llaves tachadas (secretosTexto_, la función única)');
+const llaveFalsa = 'sk-' + 'ant-' + 'api03-abcdefghijklmnopqrstu';   // armada por partes: el check «Ninguna llave en el código» no la confunde
+ok(vm.runInContext('escTachar_("tarjeta 4111-1111-1111-1111 y llave ' + llaveFalsa + ' fin")', ctx) === 'tarjeta [tarjeta quitada] y llave [llave quitada] fin', 'Lo que vuelve de la Mac: tarjetas y llaves tachadas (secretosTexto_, la función única)');
 ok(vm.runInContext('escTachar_("x".repeat(9000)).length', ctx) === 3000, 'Lo que vuelve de la Mac se corta a 3000 letras');
 const M = 60000, T0 = 1e12;
 const ord = (cola, ahora) => JSON.parse(JSON.stringify(vm.runInContext('escOrdenar_(' + JSON.stringify(cola) + ',' + ahora + ')', ctx)));

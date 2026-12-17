@@ -382,6 +382,7 @@ function cuatroTicCorrer_() {
     cuatroLPaginas_(adm);
     try { cuatroLAlmaTraer_(adm); } catch (xa) { console.error('cuatroLAlmaTraer_: ' + xa); }   // Decisión 080
     if (typeof sesVencer_ === 'function') { try { sesVencer_(cuatroCon_(CUATRO_PROP_, function () { return {}; }).estado); } catch (x) { console.error('sesVencer_: ' + x); } }   // pasos de pestaña que nadie va a correr
+    try { cuatroBaseRevisar_(adm); } catch (xb) { console.error('cuatroBaseRevisar_: ' + xb); }   // REGLA_TRABADO: quien se trabó vuelve a la Base; Decisión 083 (docs/decisiones/083-base-de-los-4.md)
     var cuenta = {};
     while (Date.now() - t0 < CUATRO_L_TIEMPO_MS_) {
       /* Antes de cada turno: nadie libre mientras haya partes sin dueño; quien espera a Juan cede su lugar al pedido que
@@ -605,6 +606,11 @@ function cuatroLAccion_(e, ahora, rol, nombre, inp, pedidoId) {
     }
   } else {
     var como = e.agentes[rol].como || rol, pt = cuatroPlanParte_(ped, e.agentes[rol].parte);
+    /* Ni el Safari ni la pestaña abren el correo o una contraseña (Decisión 080; el bucle del 17-dic-2026 entró por el
+       Safari). El paso ya quedó anotado: REGLA_TRABADO lo lleva a la Base (cuatrobase.js).
+       Decisión 083 (docs/decisiones/083-base-de-los-4.md) */
+    if ((nombre === 'safari' && cuatroBasePrivado_(String(inp.tarea || '') + ' ' + String(inp.nota || ''))) || (nombre === 'pestana' && cuatroBasePrivado_(inp.paso, inp.url)))
+      return { ok: false, seguir: true, error: CUATRO_L_PRIVADO_NO_ };
     if (nombre === 'pestana' || nombre === 'pedir_permiso') {
       if (typeof sesValidarPaso_ !== 'function') return { ok: false, seguir: true, error: 'Las pestañas de agente no están en este Hub.' };
       if (String(inp.nota || '').trim().length < 10) return { ok: false, seguir: true, error: 'Falta la nota de descanso: qué harás con el resultado.' };

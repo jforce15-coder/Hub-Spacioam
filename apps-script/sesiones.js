@@ -368,6 +368,7 @@ function sesResultado_(s, ap, r, ahora, vivos) {
   var errTxt = r.error ? sesCorta_(r.error, 300) : '';
   var bien = r.ok !== false && !errTxt && !r.tapado;
   R.ultimo = { paso: pasoC, ts: ahora, ok: bien };
+  R.fallos = bien ? 0 : (Number(R.fallos) || 0) + 1; R.tapado = !bien && !!r.tapado;   // REGLA_TRABADO (cuatrobase.js): errores y lo que tapa la página
   var dato = { ok: bien, url: sesUrlDe_(R, ap), titulo: R.titulo };
   /* Un error siempre se puede leer (Juan, 13-dic-2026: «tocar» tapado por un aviso llegaba como ok:false sin motivo). */
   var err = errTxt || (!bien ? sesErrorLegible_(p, r) : '');
@@ -635,7 +636,8 @@ function sesVencer_(ce) {
 
 /* ── La app (acción «sesiones»): solo el administrador principal.
    { op: 'latido', aparato, version, seguro, bandeja } → { turno, tuyo, pasos, cada, vista } · { op: 'resultado', aparato,
-   …resultado } · { op: 'listo', rol } · { op: 'permiso', rol, si } · { op: 'compra', rol, si } · { op: 'ver' } ── */
+   …resultado } · { op: 'listo', rol } · { op: 'permiso', rol, si } · { op: 'compra', rol, si } · { op: 'reiniciar', rol } ·
+   { op: 'base', rol, que: seguir | hecha, pedido, parte } · { op: 'ver' } ── */
 function sesionesApi_(ses, b) {
   b = b || {};
   var adm = typeof cuatroPrincipal_ === 'function' ? cuatroPrincipal_(ses) : null;
@@ -756,6 +758,20 @@ function sesOp_(adm, b, rolSafari) {
     if (op === 'listo') sesDespertar_('persona', 'listo-' + rol, { listo: true, nota: 'Juan terminó la pantalla privada: vuelve a leer la página (el login queda guardado en tu pestaña).' });
     else sesDespertar_('aprobacion', 'permiso-' + rol, { permiso: x2.si, que: x2.pedido.que, nota: x2.si ? 'Juan dijo sí para este anuncio por ' + SES_PERMISO_MIN_ + ' min: vuelve a tocar (el Hub pone el permiso).' : 'Juan dijo que no: no lo hagas y entrega lo que tienes.' });
     return { ok: true, vista: sesVista_(x2.s, sesCuatroEstado_(), sesLatidos_(), Date.now()) };
+  }
+  /* La Base de Los 4 (cuatrobase.js; Decisión 083 (docs/decisiones/083-base-de-los-4.md)): «Reiniciar» en la tarjeta del agente y «Seguir» o «Darla por hecha»
+     desde la Base. Solo la app, con la sesión de Juan (nunca la pestaña de Safari). */
+  if ((op === 'reiniciar' || op === 'base') && !rolSafari && typeof cuatroBaseReiniciar_ === 'function') {
+    var rb = String(b.rol || '');
+    if (CUATRO_BASE_ROLES_.indexOf(rb) < 0) return { ok: false, error: 'rol: ' + CUATRO_BASE_ROLES_.join(', ') };
+    var xb;
+    if (op === 'reiniciar') xb = cuatroBaseReiniciar_(adm, { rol: rb });
+    else {
+      xb = cuatroCon_(CUATRO_PROP_, function (e, ahora) { return cuatroBaseAccion_(e, ahora, String(b.que || ''), String(b.pedido || ''), String(b.parte || '')); });
+      if (xb.ok) { sesAnotar_(rb, b.que === 'hecha' ? 'Juan la dio por hecha desde la Base' : 'Juan dijo «Seguir» desde la Base', 'base'); if (typeof cuatroTicProgramar_ === 'function') cuatroTicProgramar_(CUATRO_L_YA_MS_); }
+    }
+    if (!xb.ok) return { ok: false, error: xb.error };
+    return { ok: true, que: xb.que, vista: sesVista_(sesLeer_(), sesCuatroEstado_(), sesLatidos_(), Date.now()) };
   }
   if (op === 'permiso') return { ok: false, error: 'El permiso lo da Juan con su sesión (la app o Los 4 en Safari).' };
   if (op === 'compra') {   // el sí del dueño a «Aprobar compra» (Decisión 071): solo con su sesión, nunca desde el Safari

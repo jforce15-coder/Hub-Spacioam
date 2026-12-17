@@ -119,6 +119,10 @@ function pendCrear_(adm, c, o) {
      Decisión 091 (docs/decisiones/091-la-decision-con-su-recomendada.md) */
   var ctx = null;
   if (c.contexto) { ctx = decisionContexto_(c.contexto); if (!ctx) { console.error('pendCrear_: contexto incompleto (qué pasó, el problema, qué necesito, opciones y la recomendada con su porqué) · ' + String(c.titulo || '').slice(0, 60)); return null; } }
+  /* Lo que siempre debe traer (contextoaprende.js): una decisión de promesa sale solo completa (promContextoCompleto_) y
+     toda decisión se revisa contra la lista de su tipo antes de entregarse. Decisión 095 (docs/decisiones/095-el-contexto-que-aprende.md) */
+  if (ctx && o && o.origen === 'promesa' && c.tipo === 'atencion' && !/^promesa/.test(ctx.tipo || '')) { console.error('pendCrear_: una decisión de promesa sin lo que pidió, lo que prometimos, la regla y su lista (promContextoCompleto_) · ' + String(c.titulo || '').slice(0, 60)); return null; }
+  if (ctx && typeof contextoAntesDeEntregar_ === 'function') { try { ctx = decisionContexto_(contextoAntesDeEntregar_(ctx, { origen: o && o.origen, resumen: c.resumen, detalle: o && o.detalle, conv: c.tarjeta && c.tarjeta.envio && c.tarjeta.envio.conv })) || ctx; } catch (e) { console.error('pendCrear_ lista: ' + e); } }
   if (ctx) { o = Object.assign({}, o || {}); o.aviso = Object.assign({ contexto: ctx }, o.aviso || {}); }
   var it = null, av = null;   // av: el aviso que quedó para la app (fila._aviso: spTarjeta_ sabe si hace falta la red)
   /* Lo que necesita a Juan también queda como tema por retomar (Alma empieza por ahí en la próxima llamada). */
@@ -482,6 +486,10 @@ function pendResponder_(ses, b) {
   /* El canal del chat: «app» por defecto; el Hub manda «hub» y el modo calle (calle.js, respuesta hablada a una notificación) «calle». */
   var canal = { hub: 'hub', calle: 'calle' }[String(b.canal || '')] || 'app';
   if (x) {
+    /* «No puedo decidir, me falta X» (o «ya no me traigas X»), escrito, en Otra respuesta o con voz: X entra a la lista de
+       ese tipo de decisión y la misma decisión vuelve completa (contextoaprende.js). Decisión 095 (docs/decisiones/095-el-contexto-que-aprende.md) */
+    var pide = x.tipo === 'atencion' && String(x.estado) === 'abierto' && typeof contextoPideFalta_ === 'function' ? contextoPideFalta_(texto) : null;
+    if (pide) { var rCtx = contextoFaltaRecibida_(ses, adm, x, pide); if (rCtx) return rCtx; }
     /* Una pregunta de la vara («cerrada»: ¿A o B?): la respuesta vuelve a quien preguntó, sin un turno de Alma (vara.js).
        Decisión 020 (docs/decisiones/020-la-vara-con-puntaje.md) */
     if (x.origen === 'vara') return varaRespondida_(ses, x, texto, b.accion);

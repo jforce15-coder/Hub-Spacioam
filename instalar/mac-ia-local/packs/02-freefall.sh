@@ -1,7 +1,7 @@
 #!/bin/bash
 # Pack 02 · Freefall: la app que ve la pantalla y mueve el mouse y el teclado (MIT, github.com/walidboulanouar/freefall).
 # Decisión 085 (docs/decisiones/085-kit-mac-ia-local.md)
-# No se cambia por otro agente de pantalla solo por estar en Rust: Decisión 095 (docs/decisiones/095-rust-solo-donde-conviene.md)
+# No se cambia por otro agente de pantalla solo por estar en Rust: Decisión 096 (docs/decisiones/096-rust-solo-donde-conviene.md)
 #
 # Baja SIEMPRE la misma versión (tag y huella SHA-256 fijados en paquetes.json; nunca «latest»), revisa la huella antes
 # de abrir nada, la copia a Aplicaciones y guía a Juan en los permisos. La cuarentena de macOS NO se quita: Juan toca

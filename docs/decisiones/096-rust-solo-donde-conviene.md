@@ -1,4 +1,4 @@
-# 095 · Rust solo donde conviene, nunca una migración de todo
+# 096 · Rust solo donde conviene, nunca una migración de todo
 **Estado:** vigente
 **Fecha:** 17-dic-2026 · **Quién decidió:** Juan
 

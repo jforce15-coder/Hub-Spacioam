@@ -21,6 +21,10 @@ que estar súper claro cuál es el CTA».
 - El número del botón es lo que de verdad espera a Juan (Decidir + pruebas de elegir); las notificaciones no suman.
 - Pendientes **nunca se abre solo** al entrar a la app, ni cuando algo es urgente (Juan, 17-dic-2026: «No, no me gustaría
   que se abra solo»). Solo cuenta el número del botón; se abre cuando Juan lo toca.
+- Lo que Juan **ya respondió** se ve leído (Juan, 17-dic-2026): la tarjeta muestra en grande lo que eligió («Elegiste B · Lista»,
+  «Respondiste: …», con su hora), pasa a leída (tono apagado, marca de listo, sin CTA ni botones) y baja a **Ya respondiste**
+  (las de hoy, plegable). Una sola pieza (`pvLeida`) en Para ti y en las demás vistas del Centro de mando. El número no las
+  cuenta. Cuenta igual lo elegido en la prueba, la voz o el chat: el Hub lo trae en `respondidas` (`pendRespondidas_`).
 - El **título** de cada tarjeta lleva 4 palabras o menos y cabe en una línea, sin cortarse y nunca con «…» (Juan, 17-dic-2026).
   Sale de `titulo_corto` (el del proyecto, el `guion.titulo` de la prueba o `tituloEnCuatro_` del nombre largo, la misma regla
   de las pruebas); el título largo pasa al porqué. En la pantalla, una línea que no desborda (`nowrap`, sin «…»).
@@ -37,7 +41,7 @@ es ruido y hace que lo importante se pierda.
 - Lo revisa `.github/pendientes-para-ti.js`.
 
 ## Dónde vive
-- `js/sa-nav.js` (pvParaTi, pvParaTarjeta, pvParaJuntar, pvCta, pvRecomendada, pendNumero)
-- `apps-script/pendientes.js` (pendCta_, pendVestir_, pendPruebasDeJuan_, pendParaJuanRobot_)
+- `js/sa-nav.js` (pvParaTi, pvParaTarjeta, pvParaJuntar, pvCta, pvRecomendada, pendNumero, pvLeida, pvYaRespondiste)
+- `apps-script/pendientes.js` (pendCta_, pendVestir_, pendPruebasDeJuan_, pendParaJuanRobot_, pendRespondidas_, pendResponderAnotado_)
 - `apps-script/pruebaguiada.js` (tituloValidar_, tituloEnCuatro_, pruebaTituloDe_: la única regla del título corto)
 - `apps-script/pruebahistorial.js` (pruebasParaJuan_ · PJ_PRODUCTO_) y `apps-script/registro.js` (aviso en regUpsert_)

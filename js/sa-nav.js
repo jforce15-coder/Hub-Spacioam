@@ -562,6 +562,11 @@
     ".san-scope .san-pt-t{margin:6px 0 0;font:600 15.5px/1.35 Montserrat,system-ui,sans-serif;color:#3E3F3F;white-space:nowrap;overflow:hidden;text-overflow:clip;max-width:100%}.san-scope .san-pt-p{margin:4px 0 0;font:500 13.5px/1.45 Montserrat,system-ui,sans-serif;color:#6F6867;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}",
     ".san-scope .san-pt-acc{display:flex;flex-direction:column;gap:8px;margin-top:14px}.san-scope .san-pt-acc .san-ops{margin:0}.san-scope .san-pt-acc .san-rp{padding:0}.san-scope .san-pt-acc>button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px;border:0;border-radius:25px;padding:0 18px;background:#3E3F3F;color:#FAF8F6;font:600 15px Montserrat,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s cubic-bezier(.22,.61,.36,1),opacity .2s}.san-scope .san-pt-acc>button:active{transform:scale(.97)}.san-scope .san-pt-acc>button:disabled{opacity:.5}.san-scope .san-pt-acc>button[hidden]{display:none}",
     ".san-scope .san-pt-acc>button.san-pt-2{background:#FFFDFB;color:var(--sa-sobre-claro,#3E3F3F);box-shadow:inset 0 0 0 1px rgba(62,63,63,.12)}.san-scope .san-op.rec{background:#FFF4EF}.san-scope .san-pt-rec{flex:none;margin-left:auto;padding:4px 9px;border-radius:999px;background:#FBE1D8;color:#A8452F;font:700 10.5px/1 Montserrat,system-ui,sans-serif}",
+    /* Leída (Juan, 17-dic-2026: «si ya elegí, en la tarjeta debería verse muy claro… como leído»): tono apagado y sólido, la marca
+       de listo, lo que eligió en grande y sin CTA ni botones. Una sola pieza (pvLeida) en Para ti y en el resto del Centro de mando. */
+    ".san-scope .san-pt-leida{background:#EFEAE6;box-shadow:inset 0 0 0 1px rgba(62,63,63,.07);color:var(--sa-sobre-claro,#3E3F3F)}.san-scope .san-pt-leida .san-pt-mt{color:#6F6867}.san-scope .san-pt-leida .san-pt-mt>.san-pt-ok{flex:none;width:22px;min-width:22px;overflow:visible}.san-scope .san-pt-ok{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#DCE7DE;color:#3F6B4B}.san-scope .san-pt-ok svg{width:13px;height:13px}.san-scope .san-pt-resp{margin:8px 0 0;font:400 24px/1.1 Valky,'Cormorant Garamond',Georgia,serif;letter-spacing:-.005em;color:var(--sa-sobre-claro,#3E3F3F);overflow-wrap:anywhere}.san-scope .san-pt-leida .san-pt-t{font-weight:500;color:#6F6867}",
+    ".san-scope .san-pt-leyendo>*{animation:san-pt-lee .32s cubic-bezier(.22,.61,.36,1) both}@keyframes san-pt-lee{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.san-scope .san-pt-leyendo>*{animation:none}}",
+    ".san-scope .san-pt-ya{display:flex;flex-direction:column;gap:10px;margin-top:8px}.san-scope .san-pt-ya>.san-pt-gh{min-height:44px;margin:6px 4px 0;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}.san-scope .san-pt-ya>.san-pt-gh svg{margin-left:auto;transition:transform .2s}.san-scope .san-pt-ya.cerrada>.san-pt-gh svg{transform:rotate(-90deg)}.san-scope .san-pt-ya.cerrada>.san-pt-leida{display:none}",
     ".san-scope .san-pt-mas{align-self:flex-start;min-height:44px;margin-top:2px;padding:0 2px;border:0;background:none;font:600 12.5px Montserrat,system-ui,sans-serif;color:#6F6867;cursor:pointer}",
     ".san-scope .san-pt-vacio{display:flex;flex-direction:column;align-items:center;gap:8px;padding:38px 22px;text-align:center;border-radius:22px;color:#3E3F3F}.san-scope .san-pt-vacio b{font:400 32px/1.05 Valky,'Cormorant Garamond',Georgia,serif}.san-scope .san-pt-vacio span{font:500 14px/1.4 Montserrat,system-ui,sans-serif;color:#6F6867}",
     "@media (min-width:700px){.san-scope .san-pt-cab,.san-scope .san-pt-g,.san-scope .san-pt-vacio{width:100%;max-width:640px;margin-left:auto;margin-right:auto;box-sizing:border-box}.san-scope .san-pt-cta{font-size:34px}}",
@@ -4135,7 +4140,7 @@
   }
   /* mientras respondes una tarjeta (escribiendo, grabando o leyendo la confirmación) la lista no se repinta sola */
   /* El número del botón: lo que de verdad espera a Juan (Decisión 075). */
-  function pendNumero() { var pr = AL.pendData && AL.pendData.pruebas ? (AL.pendData.pruebas.lista || []).filter(function (p) { return p.tipo === "elegir" && p.estado === "por probar"; }).length : 0; return (AL.pend || []).length + pr; }
+  function pendNumero() { var ya = pvRespondidaIds(), pr = AL.pendData && AL.pendData.pruebas ? (AL.pendData.pruebas.lista || []).filter(function (p) { return p.tipo === "elegir" && p.estado === "por probar" && !ya[p.id]; }).length : 0; return (AL.pend || []).filter(function (p) { return !ya[p.id]; }).length + pr; }   // solo lo que no tiene respuesta
   function pendOcupado() {
     return Array.prototype.some.call(E.ov.querySelectorAll(".san-pend:not(.san-noti) .san-rp:not([hidden])"), function (r) {
       var ta = r.querySelector("textarea"); return !ta || ta.value.trim() || ta === d.activeElement || r.querySelector(".mic.on"); });
@@ -4490,6 +4495,7 @@
     var L = todos.filter(function (x) { return !PV.apag[x.tipo]; });
     if (!L.length) { l.appendChild(pvEl("div", "san-pend-v", todos.length ? "Prende una de las cuentas de arriba para ver lo suyo." : "Todo al día.")); }
     else if (PV.vista === "tareas") pvTareas(l, L, D); else pvTemasVista(l, L, D);
+    pvYaRespondiste(l);   // la misma pieza leída que en Para ti
     pvEntra(l);
     pendNumeroPoner();
   }
@@ -4526,13 +4532,49 @@
     var t = ops.map(function (o) { return typeof o === "string" ? o : o && o.titulo; }).filter(function (o) { return o && (o === pr || /recomend/i.test(o)); })[0];
     return t || "";
   }
+  /* ── Ya respondiste (Juan, 17-dic-2026; Decisión 075): lo que Juan contestó hoy, del Hub (respondidas: tarjeta, prueba, voz o
+     chat) más lo que acaba de contestar aquí (AL.respLocal, hasta que el Hub lo traiga). Lo más nuevo primero. ── */
+  function pvRespondidas() {
+    var hoy = new Date().toDateString(), por = {};
+    ((AL.pendData && AL.pendData.respondidas) || []).concat(AL.respLocal || []).forEach(function (r) {
+      if (!r || !r.id || new Date(r.ts || 0).toDateString() !== hoy) return; if (!por[r.id] || (por[r.id].ts || 0) <= (r.ts || 0)) por[r.id] = r; });
+    return Object.keys(por).map(function (k) { return por[k]; }).sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
+  }
+  function pvRespondidaIds() { var s = {}; pvRespondidas().forEach(function (r) { s[r.id] = 1; }); return s; }
+  /* Puro: lo que se ve en grande. «opcion» → «Elegiste …»; «hecho» → «Dijiste: …»; lo demás → «Respondiste: …». */
+  function pvRespTexto(t, tipo) { t = String(t || "").trim(); return tipo === "opcion" ? "Elegiste " + t : tipo === "hecho" ? "Dijiste: " + t.replace(/\.$/, "") : "Respondiste: " + t; }
+  function pvRespAnotar(p, t, tipo) {
+    var r = { id: p.id, titulo: p.titulo, titulo_corto: p.titulo_corto, ruta: p.ruta, tipo: tipo === "opcion" ? "eleccion" : "respuesta", respuesta: pvRespTexto(t, tipo), ts: Date.now() };
+    AL.respLocal = (AL.respLocal || []).filter(function (z) { return z.id !== r.id; }).concat([r]); return r;
+  }
+  /* LA pieza de una tarjeta leída: la marca de listo, cuándo, lo que eligió o respondió en grande y su título corto. Sin CTA ni
+     botones, como un correo leído. La usan Para ti y las demás vistas del Centro de mando (pvYaRespondiste). */
+  function pvLeida(r) {
+    var c = pvEl("article", "san-pt san-pt-leida"); c.setAttribute("data-id", r.id); c.setAttribute("data-leida", "1"); c.setAttribute("aria-label", "Leída · " + (r.respuesta || ""));
+    var mt = pvEl("div", "san-pt-mt"), ok = pvEl("span", "san-pt-ok"); ok.innerHTML = svg('<path d="M5 12.5l4.2 4.2L19 7"/>', 13); mt.appendChild(ok);
+    var ru = r.ruta && r.ruta.texto ? r.ruta.texto : ""; mt.appendChild(pvEl("span", "", "Respondiste" + (r.ts ? " · " + pvHace(r.ts) : "") + (ru ? " · " + ru : ""))); c.appendChild(mt);
+    c.appendChild(pvEl("h4", "san-pt-resp", r.respuesta || "Respondiste"));
+    var corto = r.titulo_corto || r.titulo || ""; if (corto) { var tt = pvEl("p", "san-pt-t", corto); if (r.titulo && r.titulo !== corto) tt.title = r.titulo; c.appendChild(tt); }
+    return c;
+  }
+  /* «Ya respondiste» al final de la lista: las de hoy, plegable (se recuerda en PV.yaCerrada). */
+  function pvYaRespondiste(l) {
+    var R = pvRespondidas(); if (!R.length) return;
+    var sec = pvEl("section", "san-pt-ya" + (PV.yaCerrada ? " cerrada" : "")); sec.setAttribute("data-pv", "ya");
+    var h = pvEl("button", "san-pt-gh"); h.type = "button"; h.setAttribute("aria-expanded", String(!PV.yaCerrada));
+    h.appendChild(pvEl("i")); h.lastChild.style.background = "#9DB8A3"; h.appendChild(d.createTextNode("Ya respondiste · " + R.length));
+    var ch = d.createElement("span"); ch.innerHTML = svg('<path d="M6 9l6 6 6-6"/>', 16); h.appendChild(ch.firstChild);
+    h.onclick = function () { tocado(h); PV.yaCerrada = !PV.yaCerrada; sec.classList.toggle("cerrada", PV.yaCerrada); h.setAttribute("aria-expanded", String(!PV.yaCerrada)); };
+    sec.appendChild(h); R.forEach(function (r) { sec.appendChild(pvLeida(r)); }); l.appendChild(sec);
+  }
   function pvParaTi(l, todos, D) {
+    var ya = pvRespondidaIds(); todos = todos.filter(function (x) { return !ya[x.id]; });
     var L = pvParaJuntar(todos), urg = L.filter(function (x) { return x.urgente; }).length;
     var cab = pvEl("div", "san-pt-cab"); cab.setAttribute("data-pv", "para");
     cab.appendChild(pvEl("h2", "", "Lo que necesito de ti"));
     cab.appendChild(pvEl("p", "", L.length ? (L.length === 1 ? "Una cosa" : L.length + " cosas") + (urg ? " · " + urg + (urg === 1 ? " urgente" : " urgentes") : "") + " · al día " + pvHace(Date.now()) : "Al día " + pvHace(Date.now())));
     l.appendChild(cab);
-    if (!L.length) { var v = pvEl("div", "san-pt-vacio san-vidrio"); v.appendChild(pvEl("b", "", "Nada te espera.")); v.appendChild(pvEl("span", "", "Alma sigue trabajando.")); l.appendChild(v); return; }
+    if (!L.length) { var v = pvEl("div", "san-pt-vacio san-vidrio"); v.appendChild(pvEl("b", "", "Nada te espera.")); v.appendChild(pvEl("span", "", "Alma sigue trabajando.")); l.appendChild(v); pvYaRespondiste(l); return; }
     /* por Proyecto › Subproyecto, en el orden de su primera cosa (que ya viene por urgencia) */
     var grupos = [], porG = {};
     L.forEach(function (x) { var g = pvNombre(D, x.k) + (pvSub(x, x.p) ? " › " + pvSub(x, x.p) : ""); if (!porG[g]) { porG[g] = []; grupos.push(g); } porG[g].push(x); });
@@ -4542,13 +4584,23 @@
       porG[g].forEach(function (x) { sec.appendChild(pvParaTarjeta(x, D)); });
       l.appendChild(sec);
     });
+    pvYaRespondiste(l);
   }
   function pvParaTarjeta(x, D) {
     var p = x.p || {}, q = pvQuien(p), nom = q === "claudio" ? "Claudio" : "Alma", cx = x.tipo === "decidir" ? pvContexto(p) : {};
     var c = pvEl("article", "san-pt san-vidrio" + (x.urgente ? " urgente" : "")); c.setAttribute("data-id", x.id); c.setAttribute("data-tipo", x.tipo); c.style.setProperty("--c", pvColor(x.k));
-    var quita = function () { cerrarHueco(c, function () {
+    /* Al responder (Juan, 17-dic-2026): la tarjeta no se va de golpe. Muestra en grande lo que eligió, pasa a leída (la misma
+       pieza pvLeida) y luego baja a «Ya respondiste»; arriba queda solo lo que sigue esperando. */
+    var saca = function () { cerrarHueco(c, function () {
       if (AL.pendData) { if (AL.pendData.atencion) AL.pendData.atencion = AL.pendData.atencion.filter(function (z) { return z.id !== p.id; }); if (AL.pendData.pruebas && AL.pendData.pruebas.lista) { AL.pendData.pruebas.lista = AL.pendData.pruebas.lista.filter(function (z) { return z.id !== p.id; }); AL.pendData.pruebas.total = AL.pendData.pruebas.lista.length; } }
       AL.pend = (AL.pend || []).filter(function (z) { return z.id !== p.id; }); pendPintar(); pendLista(); }); };
+    var quita = function (t, tipo) {
+      if (t == null) { saca(); return; }
+      var lr = pvLeida(pvRespAnotar(p, t, tipo)); c.className = lr.className + " san-pt-leyendo"; c.setAttribute("data-leida", "1"); c.style.removeProperty("--c");
+      while (c.firstChild) c.removeChild(c.firstChild); while (lr.firstChild) c.appendChild(lr.firstChild);
+      pendNumeroPoner(); setTimeout(saca, 1500);
+    };
+    quita.ya = true;   // pendOpciones / pendResponder: sin su propio «✓ Respondido», la tarjeta misma lo muestra
     var mt = pvEl("div", "san-pt-mt"); mt.appendChild(pvEl("span", "", (x.tipo === "probar" ? "Prueba A · B · C" : "Lo pide " + nom) + (x.ts ? " · " + pvHace(x.ts) : ""))); if (x.urgente) mt.appendChild(pvEl("span", "san-pt-u", "Urgente")); c.appendChild(mt);
     c.appendChild(pvEl("h4", "san-pt-cta", pvCta(x)));
     /* El título: 4 palabras o menos en una línea (Juan, 17-dic-2026), el titulo_corto que arma el Hub con la única regla
@@ -4582,7 +4634,7 @@
       rb.onclick = function () { tocado(rb); rp.hidden = !rp.hidden; rb.hidden = !rp.hidden; if (!rp.hidden) { try { rp.querySelector("textarea").focus(); } catch (e) {} } };
       acc.appendChild(rb); acc.appendChild(rp);
     }
-    if (p.resolver && cfg.pendientes.resolver) { var rx = pvEl("button", "san-pt-2", p.resolver_texto || "Ya está"); rx.type = "button"; rx.onclick = function () { tocado(rx); quita(); try { cfg.pendientes.resolver(p.id); } catch (e) {} }; acc.appendChild(rx); }
+    if (p.resolver && cfg.pendientes.resolver) { var rx = pvEl("button", "san-pt-2", p.resolver_texto || "Ya está"); rx.type = "button"; rx.onclick = function () { tocado(rx); quita(p.resolver_texto || "Ya está", "hecho"); try { cfg.pendientes.resolver(p.id); } catch (e) {} }; acc.appendChild(rx); }
     if (acc.childNodes.length) c.appendChild(acc);
     var mas = pvEl("button", "san-pt-mas", "Todo el contexto ›"); mas.type = "button"; mas.onclick = function () { tocado(mas); revMarcar([x.id], c); PV.dec = x.id; PV.entrar = true; pendLista(); pvArriba(); };
     c.appendChild(mas);
@@ -5126,7 +5178,7 @@
     if (p.detalle || p.original) { var og = pvEl("details", "og"); og.appendChild(pvEl("summary", "", cx.mas ? "Todo lo que dijo " + nom : "Lo que dijo " + nom)); var po = mdNodos(String(p.detalle || p.original).replace(/\[\[[\s\S]*?\]\]/g, "").trim()); po.className = "md"; og.appendChild(po); cu.appendChild(og); }
     if (cu.childNodes.length) c.appendChild(cu);
     /* lo que se contesta: sus opciones (la acción exacta, como siempre) o Sí · No · Nota; y «Háblalo con» quien lo pide */
-    var quita = function () { PV.dec = null; ["atencion", "leer", "listo"].forEach(function (k) { if (AL.pendData && AL.pendData[k]) AL.pendData[k] = AL.pendData[k].filter(function (z) { return z.id !== p.id; }); }); AL.pend = (AL.pend || []).filter(function (z) { return z.id !== p.id; }); pendPintar(); pendLista(); };
+    var quita = function (t, tipo) { if (t != null) pvRespAnotar(p, t, tipo); PV.dec = null; ["atencion", "leer", "listo"].forEach(function (k) { if (AL.pendData && AL.pendData[k]) AL.pendData[k] = AL.pendData[k].filter(function (z) { return z.id !== p.id; }); }); AL.pend = (AL.pend || []).filter(function (z) { return z.id !== p.id; }); pendPintar(); pendLista(); };
     var ops = p.tarjeta && p.tarjeta.tipo === "pregunta" ? (p.tarjeta.opciones || []) : [];
     var lu = p.ui && w.SAUi ? w.SAUi.leer(p.ui) : null;
     if (p.ui && !w.SAUi) conUi(function (ok) { if (ok) pendPintar(); });
@@ -5215,7 +5267,7 @@
     if (!p.copia) pendBotonesUnir(p, bt, cu);
     (p.enlaces || []).forEach(function (u, i) { var x = d.createElement("button"); x.type = "button"; x.className = "sec"; x.textContent = p.enlaces.length > 1 ? "Ver cambio " + (i + 1) : "Ver cambio"; x.onclick = function () { w.open(u, "_blank", "noopener"); }; bt.appendChild(x); });
     /* nada salta (ds/movimiento.md, regla 6): la tarjeta se cierra suave y lo de abajo sube; después se repinta la lista */
-    var quita = function () { cerrarHueco(c, function () { ["atencion", "leer", "listo"].forEach(function (k) { if (AL.pendData && AL.pendData[k]) AL.pendData[k] = AL.pendData[k].filter(function (q) { return q.id !== p.id; }); }); AL.pend = AL.pend.filter(function (q) { return q.id !== p.id; }); pendPintar(); pendLista(); }); };
+    var quita = function (t, tipo) { if (t != null) pvRespAnotar(p, t, tipo); cerrarHueco(c, function () { ["atencion", "leer", "listo"].forEach(function (k) { if (AL.pendData && AL.pendData[k]) AL.pendData[k] = AL.pendData[k].filter(function (q) { return q.id !== p.id; }); }); AL.pend = AL.pend.filter(function (q) { return q.id !== p.id; }); pendPintar(); pendLista(); }); };
     /* Una pregunta con opciones: botones como la tarjeta de acción del chat. Sin opciones en la tarjeta, se leen de lo que
        dijo Claudio con SAChat.opciones (js/sa-chat.js); si no hay, queda «Responder» como siempre. */
     var ops = p.tarjeta && p.tarjeta.tipo === "pregunta" ? (p.tarjeta.opciones || []) : [];
@@ -5306,11 +5358,12 @@
           : cfg.pendientes.responder(p.id, t);
         Promise.resolve(envio).then(function (r) {
           if (!r || !r.ok) { falla(r && r.error); return; }
+          if (quita.ya) { quita(t, "opcion"); setTimeout(pendCargar, 1500); return; }   // Para ti: la tarjeta misma pasa a leída
           /* P3 A: la tarjeta se encoge a su línea («Respondido · título») y debajo lo que dijo quien preguntó. */
           botones.forEach(function (x) { x.hidden = true; });
           var hecho = d.createElement("p"); hecho.className = "ok san-ops-hecho"; hecho.textContent = "✓ Respondido · " + t; tj.appendChild(hecho);
           var ok = d.createElement("p"); ok.className = "ok"; ok.textContent = r.respuesta || "Listo, se lo pasé."; tj.appendChild(ok);
-          setTimeout(function () { quita(); setTimeout(pendCargar, 1500); }, 2600);
+          setTimeout(function () { quita(t, "opcion"); setTimeout(pendCargar, 1500); }, 2600);
         }, function () { falla(); });
       };
       botones.push(b); tj.appendChild(b);
@@ -5371,8 +5424,9 @@
       var falla = function (e) { rp.replaceChildren.apply(rp, antes); ev.disabled = false; mic.disabled = false; st.textContent = e || "No se pudo enviar. Inténtalo de nuevo."; };
       Promise.resolve(cfg.pendientes.responder(p.id, t)).then(function (r) {
         if (!r || !r.ok) { falla(r && r.error); return; }
+        if (quita.ya) { quita(t, "texto"); setTimeout(pendCargar, 1500); return; }   // Para ti: la tarjeta misma pasa a leída
         if (r.respuesta) ok.textContent = r.respuesta;
-        setTimeout(function () { quita(); setTimeout(pendCargar, 1500); }, 4000);
+        setTimeout(function () { quita(t, "texto"); setTimeout(pendCargar, 1500); }, 4000);
       }, function () { falla(); });
     };
     return rp;

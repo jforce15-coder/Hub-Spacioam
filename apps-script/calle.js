@@ -746,7 +746,7 @@ function calleAviso_(ses, adm, texto, avisoId) {
   if (/^pd:/.test(lid)) avisoId = lid.slice(3);   // una tarjeta de Pendientes: su respuesta va a la tarjeta, como siempre
   var pd = esAdminPrincipal_(adm) ? callePendDeAviso_(pendFilas_(), avisoId) : null;
   if (pd && pendVivo_(pd, Date.now())) {
-    var r = pendResponder_(ses, { id: pd.id, texto: texto, canal: 'calle' });
+    var r = pendResponderAnotado_(ses, { id: pd.id, texto: texto, canal: 'calle' });
     if (!r.ok) return r;
     return { ok: true, alma: { texto: r.respuesta || '', acciones: [] }, conversar: !!r.conversar, seguira: !!r.seguira, borrador: r.borrador, pendiente: pd.id };
   }

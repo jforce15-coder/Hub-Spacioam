@@ -9,6 +9,10 @@
       no recorta ni desborda (nowrap, overflow hidden, sin ellipsis) y el título largo pasa al porqué.
    5. Pendientes NUNCA se abre solo al entrar a la app, ni con algo urgente (Juan, 17-dic-2026): solo cuenta el número del
       botón. Lo que carga, pinta o cuenta no abre la hoja, y en el inicio cada SANav.pendientes( nace de un toque de Juan.
+   6. Lo que Juan ya respondió se ve leído (Juan, 17-dic-2026): la tarjeta muestra en grande lo que eligió, pasa a leída (UNA
+      pieza, pvLeida, sin CTA ni botones) y baja a «Ya respondiste» (las de hoy, plegable) en Para ti y en las demás vistas
+      del Centro de mando. El número no las cuenta. El Hub trae «respondidas» de una sola fuente (pendRespondidas_: ajustes
+      de Juan en el registro, anotaciones.eleccion de la prueba, y lo que pasó por pendResponderAnotado_).
    node .github/pendientes-para-ti.js [raíz] */
 const fs = require('fs'), path = require('path');
 const R = process.argv[2] || path.join(__dirname, '..');
@@ -77,4 +81,22 @@ ok(!sueltas.length, '5 · cargar, pintar o contar Pendientes no abre la hoja (Ju
 const INI = fs.readFileSync(path.join(R, 'alma/inicio.html'), 'utf8').split('\n');
 const solas = INI.map((l, i) => ({ l, i })).filter(z => /SANav\.pendientes\(/.test(z.l) && !/toque\(|e\.target|#reportes|onclick|addEventListener|abrir: function/.test(INI.slice(Math.max(0, z.i - 4), z.i + 1).join('\n')));
 ok(!solas.length, '5 · en el inicio, cada SANav.pendientes( nace de un toque (botón, Tablero, Ajustes › Reportes): nada lo abre al entrar' + (solas.length ? ': líneas ' + solas.map(z => z.i + 1).join(', ') : ''));
+/* 6 · ya respondiste */
+const SC = leer('calle.js'), UIJ = leer('ui.js');
+ok(/case 'pendienteResponder': return json_\(pendResponderAnotado_\(ses, body\)\)/.test(COD) && /pendResponderAnotado_\(ses, \{ id: pd\.id/.test(SC) && /'pendiente\.responder'\) return pendResponderAnotado_\(/.test(UIJ), '6 · las tres puertas de una respuesta (app, superficie, calle) la anotan (pendResponderAnotado_)');
+ok(/respondidas: respondidas/.test(fuente(PEN, 'pendientesTodo_') || '') && /pendRespondidas_\(\)/.test(fuente(PEN, 'pendientesTodo_') || ''), '6 · el Hub manda «respondidas» con lo de Pendientes');
+const rd = fuente(PEN, 'pendRespondidas_') || '';
+ok(/a\.tipo === 'eleccion'/.test(rd) && /a\.de !== 'juan'/.test(rd) && /PEND_RESP_/.test(rd), '6 · una sola fuente: ajustes de Juan del registro (respuesta y elección de la prueba) y lo anotado al responder');
+let RT = null; try { RT = new Function('var PRUEBA_OTRA_ = "otra";' + fuente(PEN, 'pendRespTexto_') + '; return pendRespTexto_;')(); } catch (e) { ok(false, '6 · no pude leer pendRespTexto_: ' + e.message); }
+if (RT) ok(RT({ tipo: 'eleccion', grupo: 'g', opcion: 'B' }, { g: [{ k: 'A', t: 'Tablero' }, { k: 'B', t: 'Lista' }] }) === 'Elegiste B · Lista' && RT({ tipo: 'eleccion', grupo: 'g', opcion: 'otra' }) === 'Pediste otra versión' && RT({ texto: 'A «¿Cuál voz?»: La pausada' }) === 'Respondiste: La pausada' && RT({ texto: 'Ya lo hice.' }) === 'Dijiste: Ya lo hice', '6 · el texto grande: «Elegiste B · Lista», «Respondiste: …», «Dijiste: Ya lo hice»');
+const pvRT = fn(NAV, 'pvRespTexto');
+ok(!!pvRT && pvRT('Una más pausada', 'opcion') === 'Elegiste Una más pausada' && pvRT('Mañana', 'texto') === 'Respondiste: Mañana', '6 · en la app, lo recién respondido se dice igual (pvRespTexto)');
+const leida = fuente(NAV, 'pvLeida') || '';
+ok(!!leida && /san-pt-leida/.test(leida) && /san-pt-ok/.test(leida) && /san-pt-resp/.test(leida) && !/"button"|san-pt-cta|san-pt-acc/.test(leida), '6 · una sola pieza leída (pvLeida): marca de listo, lo elegido en grande, sin CTA ni botones');
+ok(/pvYaRespondiste\(l\)/.test(fuente(NAV, 'pvParaTi') || '') && /pvYaRespondiste\(l\)/.test(fuente(NAV, 'pendTemas') || '') && /pvLeida\(r\)/.test(fuente(NAV, 'pvYaRespondiste') || '') && /cerrada/.test(fuente(NAV, 'pvYaRespondiste') || ''), '6 · «Ya respondiste» (plegable) al final de Para ti y de las demás vistas del Centro de mando, con la misma pieza');
+const pt = fuente(NAV, 'pvParaTarjeta') || '';
+ok(/quita\.ya = true/.test(pt) && /pvLeida\(pvRespAnotar\(p, t, tipo\)\)/.test(pt) && /setTimeout\(saca, 1500\)/.test(pt), '6 · al responder, la tarjeta no se va de golpe: pasa a leída con lo elegido y después baja');
+ok(/!ya\[p\.id\]/.test(fuente(NAV, 'pendNumero') || '') && /todos\.filter\(function \(x\) \{ return !ya\[x\.id\]; \}\)/.test(fuente(NAV, 'pvParaTi') || ''), '6 · el número y la lista de arriba solo cuentan lo que no tiene respuesta');
+const cssL = (NAV.match(/\.san-scope \.san-pt-leida\{[^}]*\}/) || [''])[0];
+ok(/background:#[0-9A-Fa-f]{6}/.test(cssL) && !/backdrop-filter|background:rgba/.test(cssL), '6 · la leída es sólida y apagada (se distingue a simple vista)');
 process.exit(fallo);

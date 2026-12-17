@@ -3797,7 +3797,7 @@ function hubApi_(body) {
       case 'pruebasHistorial': return json_(pruebaHistorialApi_(ses, body));                // Historial de pruebas: todas (nada se borra), con su tipo y si ya la revisaste; { primeros: 10 } solo lo de arriba (pruebahistorial.js)
       case 'revisados': return json_(revisadoApi_(ses, 'leer', body));                      // Revisado (como Gmail): lo que ya abriste, por id (pruebahistorial.js)
       case 'revisadoMarcar': return json_(revisadoApi_(ses, 'marcar', body));               // { ids } → quedan revisados para este administrador
-      case 'pendienteResponder': return json_(pendResponder_(ses, body));                   // Pendientes: «Responder» con texto a quien preguntó (pendientes.js)
+      case 'pendienteResponder': return json_(pendResponderAnotado_(ses, body));                   // Pendientes: «Responder» con texto a quien preguntó (pendientes.js)
       case 'pendienteNota': return json_(pendNota_(ses, body));                             // Pendientes: la nota de voz de «Responder», en texto (pendientes.js)
       case 'unirPr': return json_(unirPrSes_(ses, body.ref));                                 // app de Alma: botón «Unir» de Pendientes (unir.js)
       case 'dictar': return json_(compDictar_(ses, body));                                  // el micrófono del cuadro de texto: audio → texto para revisar (compositor.js)

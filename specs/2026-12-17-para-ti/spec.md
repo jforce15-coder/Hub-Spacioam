@@ -31,3 +31,5 @@ Le sobró separar especificar/aclarar/planear en archivos: todo era tinta y cupo
 8. Como Juan, leo el título de cada tarjeta en 4 palabras o menos, en una línea y sin «…»; el título largo pasa al porqué
    (`titulo_corto` con la regla única `tituloValidar_` / `tituloEnCuatro_` de `apps-script/pruebaguiada.js`).
 9. Como Juan, entro a la app y el Centro de mando no se abre solo, ni con algo urgente: solo veo el número del botón.
+10. Como Juan, cuando ya elegí o respondí, la tarjeta me muestra en grande lo que elegí, se ve leída y baja a «Ya respondiste»
+    (las de hoy, plegable), en Para ti y en el resto del Centro de mando; el número solo cuenta lo que no tiene respuesta.

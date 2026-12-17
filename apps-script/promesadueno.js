@@ -38,7 +38,7 @@ var PROMD_SI_ = 'Sí, mándalo', PROMD_YO_ = 'Yo le escribo';
 var PROMD_REPROMETE_RX_ = /(lo|la|los|las) (confirmo|reviso|consulto|verifico|comparto|paso) con|\bte (escribimos|escriben|escribiremos|contactamos|contactaremos|contactan|avisamos|avisaremos|avisan|confirmamos|confirmaremos|confirman|llamamos|respondemos|responden)\b|\bte (lo |la )?(confirmo|aviso|escribo|cuento) (en cuanto|apenas|cuando|luego|despu[eé]s|m[aá]s tarde|ma[ñn]ana|pronto)|\b(el|nuestro) equipo (te|le|se) (escrib|contact|confirm|avis|respond|comunic|pon)|(en cuanto|apenas) (tenga|tengamos|sepa|sepamos|el equipo)|queda anotado|lo dejo anotado|lo anoto|est(á|a|amos) (con el equipo|revisando|en revisi[oó]n)|we('ll| will) (get back|contact|confirm|let you know|write|reach)|let you know|get back to you/i;
 
 function promdHora_(ms) { return horaPantalla_(ms, CFG.TZ); }   // en 12 horas, como toda hora a la vista (horapantalla.js)
-/* El nombre del huésped, uno solo (Juan, 17-dic-2026: la ventanita decía «Nusly Surama» y la tarjeta «Nickole» para la
+/* El nombre del huésped, uno solo (Juan, 17-dic-2026: la ventanita y la tarjeta mostraban dos nombres distintos para la
    misma persona): el de la reserva (preContexto_); si no hay, el de la promesa. Decisión 091 (docs/decisiones/091-la-decision-con-su-recomendada.md) */
 function promdNombre_(conv, f0) { var pre = {}; try { pre = preContexto_(conv) || {}; } catch (e) {} return String(pre.huesped || f0.huesped || 'Huésped'); }
 

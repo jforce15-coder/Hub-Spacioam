@@ -121,3 +121,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 078 | [Lo que Juan eligió no se queda quieto: a las 12 h sin sesión, Alma se lo pasa a Claude](078-lo-elegido-no-se-queda-quieto.md) | vigente |
 | 079 | [El Mapa del Coordinador: el Coordinador arriba como destello y 3 filas de 4 pantallas](079-mapa-del-coordinador.md) | vigente |
 | 080 | [Lo privado lo trae Alma: Los 4 nunca buscan en el correo](080-lo-privado-lo-trae-alma.md) | vigente |
+| 084 | [Navegación por voz en el Navegador de Alma: «Navega con la voz» en el lugar del obturador](084-navegacion-por-voz.md) | vigente |

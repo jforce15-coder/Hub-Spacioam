@@ -75,7 +75,7 @@ function caja(o) {
   /* La pieza única de la decisión (mensajes.js): qué pasó · el problema · qué necesito · opciones · la recomendada. */
   const MSJ = fs.readFileSync(path.join(DIR, 'mensajes.js'), 'utf8');
   ['mensajeLimpio_', 'decisionContexto_'].forEach(fn => vm.runInContext(new RegExp('\\nfunction ' + fn + '\\([^)]*\\) \\{[\\s\\S]*?\\n\\}').exec(MSJ)[0], ctx));
-  for (const f of ['candado.js', 'avisotexto.js', 'horaalma.js', 'horapantalla.js', 'promesas.js', 'promesadueno.js', 'promesauna.js', 'presupuestoalma.js', 'amenidades.js'])
+  for (const f of ['candado.js', 'avisotexto.js', 'horaalma.js', 'horapantalla.js', 'promesas.js', 'promesadueno.js', 'promesauna.js', 'presupuestoalma.js', 'amenidades.js', 'contextoaprende.js'])
     vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx, { filename: f });
   /* Fechas en hora de Guatemala (UTC-6), sin Apps Script. */
   ctx.Utilities = { formatDate: (d, tz, f) => { const g = new Date(d.getTime() - 6 * H).toISOString(); return f === 'HH:mm' ? g.slice(11, 16) : f === 'yyyy-MM' ? g.slice(0, 7) : g.slice(0, 10); } };

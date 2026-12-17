@@ -379,7 +379,8 @@ function pruebasParaJuan_() {
     var v = regVista_(m); if (!regAbierto_(v) && !(m.prueba && m.prueba.estado)) return;
     var g = phGuion_(m) || {}, x = phDeProyecto_(m, porId), e = pruebaEstadoDe_(m, porId);
     /* Solo las de elegir (A · B · C) van a Juan (Juan, 17-dic-2026: «solo las pruebas de ABC, no las pruebas de producto»):
-       una prueba de producto (lo ya hecho que falta ver funcionar) la prueban los bots después de unir. Decisión 075. */
+       una prueba de producto (lo ya hecho que falta ver funcionar) la prueban los bots después de unir.
+       Decisión 075 (docs/decisiones/075-para-ti-lo-que-necesito-de-ti.md). */
     if (x.tipo !== 'elegir') { if (v.estado === 'por probar') quitadas.push({ id: m.id, nombre: m.nombre, motivo: PJ_PRODUCTO_ }); return; }
     var motivo = pjMotivo_(m, v, e, rev, !!phArchivoDe_(x, arch, ahora), g.banco ? pvNotasCrudas_(g.banco) : []);
     if (motivo) { if (v.estado === 'por probar') quitadas.push({ id: m.id, nombre: m.nombre, motivo: motivo }); return; }

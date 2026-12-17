@@ -559,9 +559,9 @@
     ".san-scope .san-pt{display:flex;flex-direction:column;padding:16px 18px 12px;border-radius:22px;color:#3E3F3F}.san-scope .san-pt.urgente{box-shadow:var(--san-vidrio-sombra),inset 0 0 0 1.5px rgba(217,103,79,.55)}",
     ".san-scope .san-pt-mt{display:flex;align-items:center;gap:8px;font:600 11.5px/1.3 Montserrat,system-ui,sans-serif;color:#6F6867}.san-scope .san-pt-mt>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.san-scope .san-pt-u{flex:none;padding:4px 9px;border-radius:999px;background:#D9674F;color:#fff;font:700 10.5px/1 Montserrat,system-ui,sans-serif}",
     ".san-scope .san-pt-cta{margin:8px 0 2px;font:400 30px/1.04 Valky,'Cormorant Garamond',Georgia,serif;letter-spacing:-.01em;color:#3E3F3F}.san-scope .san-pt.urgente .san-pt-cta{color:#B4513C}",
-    ".san-scope .san-pt-t{margin:6px 0 0;font:600 15.5px/1.35 Montserrat,system-ui,sans-serif;color:#3E3F3F;overflow-wrap:anywhere}.san-scope .san-pt-p{margin:4px 0 0;font:500 13.5px/1.45 Montserrat,system-ui,sans-serif;color:#6F6867;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}",
+    ".san-scope .san-pt-t{margin:6px 0 0;font:600 15.5px/1.35 Montserrat,system-ui,sans-serif;color:#3E3F3F;white-space:nowrap;overflow:hidden;text-overflow:clip;max-width:100%}.san-scope .san-pt-p{margin:4px 0 0;font:500 13.5px/1.45 Montserrat,system-ui,sans-serif;color:#6F6867;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}",
     ".san-scope .san-pt-acc{display:flex;flex-direction:column;gap:8px;margin-top:14px}.san-scope .san-pt-acc .san-ops{margin:0}.san-scope .san-pt-acc .san-rp{padding:0}.san-scope .san-pt-acc>button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px;border:0;border-radius:25px;padding:0 18px;background:#3E3F3F;color:#FAF8F6;font:600 15px Montserrat,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s cubic-bezier(.22,.61,.36,1),opacity .2s}.san-scope .san-pt-acc>button:active{transform:scale(.97)}.san-scope .san-pt-acc>button:disabled{opacity:.5}.san-scope .san-pt-acc>button[hidden]{display:none}",
-    ".san-scope .san-pt-acc>button.san-pt-2{background:rgba(255,255,255,.72);color:#3E3F3F;box-shadow:inset 0 0 0 1px rgba(62,63,63,.12)}.san-scope .san-op.rec{background:#FFF4EF}.san-scope .san-pt-rec{flex:none;margin-left:auto;padding:4px 9px;border-radius:999px;background:rgba(233,130,106,.18);color:#A8452F;font:700 10.5px/1 Montserrat,system-ui,sans-serif}",
+    ".san-scope .san-pt-acc>button.san-pt-2{background:#FFFDFB;color:var(--sa-sobre-claro,#3E3F3F);box-shadow:inset 0 0 0 1px rgba(62,63,63,.12)}.san-scope .san-op.rec{background:#FFF4EF}.san-scope .san-pt-rec{flex:none;margin-left:auto;padding:4px 9px;border-radius:999px;background:rgba(233,130,106,.18);color:#A8452F;font:700 10.5px/1 Montserrat,system-ui,sans-serif}",
     ".san-scope .san-pt-mas{align-self:flex-start;min-height:44px;margin-top:2px;padding:0 2px;border:0;background:none;font:600 12.5px Montserrat,system-ui,sans-serif;color:#6F6867;cursor:pointer}",
     ".san-scope .san-pt-vacio{display:flex;flex-direction:column;align-items:center;gap:8px;padding:38px 22px;text-align:center;border-radius:22px;color:#3E3F3F}.san-scope .san-pt-vacio b{font:400 32px/1.05 Valky,'Cormorant Garamond',Georgia,serif}.san-scope .san-pt-vacio span{font:500 14px/1.4 Montserrat,system-ui,sans-serif;color:#6F6867}",
     "@media (min-width:700px){.san-scope .san-pt-cab,.san-scope .san-pt-g,.san-scope .san-pt-vacio{width:100%;max-width:640px;margin-left:auto;margin-right:auto;box-sizing:border-box}.san-scope .san-pt-cta{font-size:34px}}",
@@ -4496,7 +4496,7 @@
   function pendNumeroPoner() { setTimeout(function () { var bd = E.pb && E.pb.querySelector(".san-badge"), n = pendNumero(); if (bd) bd.textContent = n ? (n > 9 ? "9+" : String(n)) : ""; avisoDatos(); }, 0); }
   /* ── Para ti · «Lo que necesito de ti» (Juan, 17-dic-2026: «al entrar al botón de Pendientes debería de ver todo
      actualizado lo que tú necesitas de mí… súper claro cuál es el CTA… solo las pruebas de ABC, no las de producto»;
-     Decisión 075). Una sola lista, armada en cada apertura con lo fresco del Hub (Decidir + pruebas de elegir), por
+     Decisión 075 (docs/decisiones/075-para-ti-lo-que-necesito-de-ti.md)). Una sola lista, armada en cada apertura con lo fresco del Hub (Decidir + pruebas de elegir), por
      Proyecto › Subproyecto (nunca esferas) y lo urgente primero. Cada tarjeta: el CTA en grande (x.p.cta, del Hub:
      pendCta_), qué es, el porqué en corto y el control para hacerlo ahí mismo (opciones con la recomendada marcada,
      responder escrito o dictado, abrir la prueba, ir al lugar exacto). Al responder se va con su hueco cerrándose.
@@ -4551,8 +4551,13 @@
       AL.pend = (AL.pend || []).filter(function (z) { return z.id !== p.id; }); pendPintar(); pendLista(); }); };
     var mt = pvEl("div", "san-pt-mt"); mt.appendChild(pvEl("span", "", (x.tipo === "probar" ? "Prueba A · B · C" : "Lo pide " + nom) + (x.ts ? " · " + pvHace(x.ts) : ""))); if (x.urgente) mt.appendChild(pvEl("span", "san-pt-u", "Urgente")); c.appendChild(mt);
     c.appendChild(pvEl("h4", "san-pt-cta", pvCta(x)));
-    c.appendChild(textoORaya(pvEl("p", "san-pt-t"), p.titulo, "70%"));
+    /* El título: 4 palabras o menos en una línea (Juan, 17-dic-2026), el titulo_corto que arma el Hub con la única regla
+       (tituloEnCuatro_, pruebaguiada.js). Aquí no se recorta: la línea no se parte ni desborda y nunca lleva «…». El largo
+       pasa al porqué, para que nada se pierda. */
+    var corto = p.titulo == null ? null : (p.titulo_corto || p.titulo), largo = p.titulo && p.titulo !== corto && p.titulo.split("›").pop().trim() !== corto ? p.titulo : "";
+    var tt = textoORaya(pvEl("p", "san-pt-t"), corto, "70%"); if (largo) tt.title = largo; c.appendChild(tt);
     var porque = x.tipo === "probar" ? (p.necesita || "Ábrela, mira las opciones y toca la que te guste. Tu elección le llega a la sesión.") : (cx.necesito && cx.necesito !== p.titulo ? cx.necesito : cx.pasaba) || p.resumen || "";
+    if (largo) porque = largo + (porque && porque !== largo && porque.indexOf(largo) < 0 ? " · " + porque : "");
     if (porque) c.appendChild(pvEl("p", "san-pt-p", porque));
     var acc = pvEl("div", "san-pt-acc"); acc.setAttribute("data-pv", "cta");
     if (x.tipo === "probar") {

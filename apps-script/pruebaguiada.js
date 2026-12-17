@@ -60,6 +60,34 @@ function pruebaDonde_(x) {
   if (/^ipad/.test(n)) return 'ipad';
   return PRUEBA_DONDE_.hasOwnProperty(n) ? n : 'otro';
 }
+/* ── EL TÍTULO CORTO, para todo lo que Juan lee como título de una tarjeta o de una prueba (Juan, 17-dic-2026: «tenemos que
+   asegurarnos que sean títulos que quepan en el espacio… ponerlo como regla para que esos títulos siempre tengan 4 palabras»;
+   y «sí, también en Pendientes»). Una sola función para validar (tituloValidar_) y una para mostrar lo que no la cumple
+   (tituloEnCuatro_: recorta por palabras, sin cortar a la mitad ni poner «…»). No confundir con tituloCorto_ (pendientes.js),
+   que solo corta por letras. Las usa Pendientes › Para ti (titulo_corto, Decisión 075 (docs/decisiones/075-para-ti-lo-que-necesito-de-ti.md));
+   lo revisa .github/pendientes-para-ti.js. ── */
+var TITULO_MAX_PALABRAS_ = 4;   // Juan
+var TITULO_MAX_LETRAS_ = 24;    // lo que cabe en la cápsula de la prueba a 390 px de ancho con la letra de 14 px
+var TITULO_FORMA_ = 'Pon un título de ' + TITULO_MAX_PALABRAS_ + ' palabras o menos (hasta ' + TITULO_MAX_LETRAS_ + ' letras), en español simple, como «Ícono de Alma» o «Correo: deslizar»: es lo que Juan ve como título, en una sola línea.';
+function tituloPalabras_(t) { return String(t || '').split(/\s+/).filter(function (w) { return /[0-9A-Za-zÀ-ÿ]/.test(w); }).length; }
+function tituloValidar_(t) {
+  var x = String(t == null ? '' : t).replace(/\s+/g, ' ').trim(), n = tituloPalabras_(x);
+  if (!x) return { ok: false, error: 'Falta el título. ' + TITULO_FORMA_ };
+  if (n > TITULO_MAX_PALABRAS_ || x.length > TITULO_MAX_LETRAS_) return { ok: false, error: 'El título «' + x + '» no cabe (' + n + ' palabras, ' + x.length + ' letras). ' + TITULO_FORMA_ };
+  return { ok: true, titulo: x };
+}
+/* Para mostrar: el final del nombre (lo de después de «›»), y si no cabe, recortado por palabras, sin terminar en «de», «y»… */
+function tituloEnCuatro_(nombre) {
+  var n = String(nombre || '').split('›').pop().replace(/\s+/g, ' ').trim(), o = [];
+  if (tituloValidar_(n).ok) return n;
+  var ws = n.split(' ');
+  for (var i = 0; i < ws.length && tituloValidar_(o.concat([ws[i]]).join(' ')).ok; i++) o.push(ws[i]);
+  var t = o.join(' ');
+  for (var k = 0; k < 3; k++) t = t.replace(/[\s·:,—–-]+$/, '').replace(/\s+(de|del|en|y|o|a|la|el|los|las|con|para|por|que|un|una)$/i, '');
+  return t || (ws[0] || '').slice(0, TITULO_MAX_LETRAS_) || 'Sin título';
+}
+/* El de una prueba: su guion.titulo; lo viejo sin título, tituloEnCuatro_ del nombre. */
+function pruebaTituloDe_(g, nombre) { return g && g.titulo && tituloValidar_(g.titulo).ok ? String(g.titulo) : tituloEnCuatro_(nombre); }
 /* op.banco (proyecto_upsert, #1213): la prueba nueva se hace ahí mismo: lleva su banco y ningún paso pide salir de la
    pantalla. Sin op (lo guardado, el guion de Claudio): como antes; el banco, si viene, se guarda igual. */
 function pruebaGuion_(g, op) {
@@ -253,7 +281,7 @@ function pruebaTarjetas_(adm) {
     var e = pruebaEstadoDe_(m, porId); if (!e) return;
     var v = regVista_(m), g = m.guion || {}, n = (e.pasos || g.pasos || []).length;
     var donde = []; (e.pasos || g.pasos || []).forEach(function (p) { var d = PRUEBA_DONDE_[p.donde]; if (d && donde.indexOf(d) < 0) donde.push(d); });
-    var o = { id: 'pr:' + m.id, proyecto_id: m.id, titulo: m.nombre, esfera: v.esfera, area: REG_ESFERA_K_[v.esfera] || 'proposito', proyecto: v.ruta.subproyecto, ruta: v.ruta, estado: e.k,
+    var o = { id: 'pr:' + m.id, proyecto_id: m.id, titulo: m.nombre, titulo_corto: pruebaTituloDe_(g, m.nombre), esfera: v.esfera, area: REG_ESFERA_K_[v.esfera] || 'proposito', proyecto: v.ruta.subproyecto, ruta: v.ruta, estado: e.k,
       pasos: n, donde: donde.slice(0, 2).join(' · '), necesita: g.necesita || '', minutos: g.minutos || 0, build: g.build || '', ts: e.ts || Number(m.actualizado) || 0,
       desde: Number(m.actualizado) || 0 };
     if (e.medias) { o.medias = true; o.paso = e.paso; }

@@ -402,8 +402,8 @@ function regUpsert_(b) {
     microGuardar_(m);
     var out = { ok: true, id: m.id, creado: nuevo, proyecto: regVista_(m) };
     if (m.guion && (m.guion.pasos || []).length) out.enlace = pruebaEnlace_('pr:' + m.id);
-    /* Decisión 075: solo las pruebas de elegir (A · B · C) van a Pendientes de Juan; la herramienta lo dice al guardarla */
-    if (!app && m.guion && regEstadoNorm_(m.estado) === 'por probar' && pruebaTipo_(phGuion_(m)) !== 'elegir') out.aviso = 'Prueba de producto: no va a Pendientes de Juan ni a pruebas_para_juan (solo las de elegir A · B · C). La prueban los bots después de unir; no le mandes su enlace.';   // el enlace directo a la prueba (Plataforma de pruebas, pruebahistorial.js)
+    /* Decisión 075 (docs/decisiones/075-para-ti-lo-que-necesito-de-ti.md): solo las pruebas de elegir (A · B · C) van a Pendientes de Juan; la herramienta lo dice al guardarla */
+    if (!app && m.guion && regEstadoNorm_(m.estado) === 'por probar' && pruebaTipo_(phGuion_(m)) !== 'elegir') out.aviso = 'Prueba de producto: no va al Centro de mando de Juan ni a pruebas_para_juan (solo las de elegir A · B · C). La prueban los bots después de unir; no le mandes su enlace.';   // el enlace directo a la prueba (Plataforma de pruebas, pruebahistorial.js)
     if (dn && dn.ignorados.length) out.donde_ignorados = dn.ignorados;
     if (ignorado.length) out.nota = 'Es de Claudio de la app: ' + ignorado.join(', ') + ' los lleva su microproyecto.';
     return out;
@@ -439,7 +439,7 @@ function regTarjetas_(adm) {
   var out = [];
   regLista_({ email: adm && adm.email, origen: REG_ORIGEN_SESION_ }).filter(regEsperaJuan_).forEach(function (p) {
     var a = p.accion || {}, ver = { texto: 'Ver proyecto', url: REG_PAGINA_ + '#' + encodeURIComponent(p.id) };
-    var base = { fuente: 'proyecto', seccion: 'atencion', area: REG_ESFERA_K_[p.esfera] || 'proposito', proyecto: p.ruta.subproyecto, ruta: p.ruta, ts: p.actualizado, importancia: 2,
+    var base = { titulo_corto: tituloEnCuatro_(p.nombre), fuente: 'proyecto', seccion: 'atencion', area: REG_ESFERA_K_[p.esfera] || 'proposito', proyecto: p.ruta.subproyecto, ruta: p.ruta, ts: p.actualizado, importancia: 2,
       etiqueta: { decidir: 'Decidir', desbloquear: 'Desbloquear', revisar: 'Revisar' }[p.tipo], tipo_tarjeta: p.tipo,
       detalle: p.ultimo && p.ultimo.texto ? 'Lo último de la sesión de Claude Code: ' + p.ultimo.texto : '' };
     if (p.tipo === 'decidir') {

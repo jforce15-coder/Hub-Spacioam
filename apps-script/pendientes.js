@@ -251,7 +251,7 @@ function pendientesTodo_(ses, v) {
        ni el arco de esferas, ni el globo las cuentan. */
     var pruebas = { lista: [], probadas: [], total: 0 }; try { pruebas = pendPruebasDeJuan_(adm); } catch (e) { console.error('pendientesTodo_ pruebas: ' + e); }
     proyectoRutaPoner_(items.filter(function (x) { return !x.ruta; }));
-    items.forEach(function (x) { x.cta = pendCta_(x); }); (pruebas.lista || []).forEach(function (x) { x.cta = pendCta_(x); });
+    items.concat(pruebas.lista || []).forEach(pendVestir_);
     return { ok: true, areas: pendAreas_(items), proyectos: proyectoGrupos_(items.concat(pruebas.lista || [])), total: items.length, atencion: items, leer: [], listo: [], pruebas: pruebas };
   });
 }
@@ -270,12 +270,20 @@ function pendCta_(x) {
   if (x.resolver) return 'Avísame cuando esté';
   return 'Revísalo';
 }
+/* Lo que pinta la tarjeta de «Para ti»: su CTA y su título corto (4 palabras o menos, en una línea, nunca con «…»:
+   Juan, 17-dic-2026). Si ya trae uno (el del proyecto o el guion.titulo de la prueba), se queda; si no, tituloEnCuatro_
+   del título (pruebaguiada.js, la única regla). Decisión 075 (docs/decisiones/075-para-ti-lo-que-necesito-de-ti.md). */
+function pendVestir_(x) {
+  x.cta = pendCta_(x);
+  x.titulo_corto = x.titulo_corto && tituloValidar_(x.titulo_corto).ok ? x.titulo_corto : tituloEnCuatro_(x.titulo);
+  return x;
+}
 /* Robot: para_juan → lo mismo que Juan ve en Pendientes › Para ti, en corto: { total, items: [{ id, cta, titulo, ruta }] }. */
 function pendParaJuanRobot_() {
   var adm = agPrincipal_(); if (!adm || !adm.email) return { ok: false, error: 'sin administrador principal' };
   var items = pendItems_(null, adm).filter(function (x) { return x.seccion === 'atencion'; }).sort(PEND_ORDEN_), pr = pendPruebasDeJuan_(adm);
   proyectoRutaPoner_(items.filter(function (x) { return !x.ruta; }));
-  var l = items.concat(pr.lista || []).map(function (x) { return { id: x.id, cta: pendCta_(x), titulo: x.titulo, ruta: x.ruta && x.ruta.texto || '' }; });
+  var l = items.concat(pr.lista || []).map(function (x) { pendVestir_(x); return { id: x.id, cta: x.cta, titulo: x.titulo_corto, ruta: x.ruta && x.ruta.texto || '' }; });
   return { ok: true, total: l.length, items: l };
 }
 /* Lo que Juan tiene que probar en Pendientes (Juan, 17-dic-2026: «quiero quitar de ahí todas las pruebas de cosas que ya se

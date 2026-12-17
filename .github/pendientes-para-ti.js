@@ -4,6 +4,9 @@
    2. Cada tarjeta lleva su CTA en grande (pvCta / pendCta_ del Hub), el control ahí mismo y el estado vacío digno.
    3. El Hub solo manda a Pendientes y a pruebas_para_juan las pruebas de elegir (pendPruebasDeJuan_, PJ_PRODUCTO_);
       proyecto_upsert avisa cuando guarda una prueba de producto. El número del botón es lo que de verdad espera a Juan.
+   4. El título de cada tarjeta: 4 palabras o menos, en una línea, sin «…» (Juan, 17-dic-2026). Sale de titulo_corto, que
+      el Hub arma con la ÚNICA regla (tituloValidar_ / tituloEnCuatro_ de pruebaguiada.js, nadie más la define); la tarjeta
+      no recorta ni desborda (nowrap, overflow hidden, sin ellipsis) y el título largo pasa al porqué.
    node .github/pendientes-para-ti.js [raíz] */
 const fs = require('fs'), path = require('path');
 const R = process.argv[2] || path.join(__dirname, '..');
@@ -47,4 +50,22 @@ ok(/x\.tipo !== 'elegir'[^\n]*PJ_PRODUCTO_/.test(fuente(PH, 'pruebasParaJuan_') 
 ok(/pruebaTipo_\(phGuion_\(m\)\) !== 'elegir'\) out\.aviso/.test(fuente(REG, 'regUpsert_') || ''), '3 · proyecto_upsert avisa que una prueba de producto no va a Juan');
 ok(/case 'para_juan': return json_\(pendParaJuanRobot_\(\)\)/.test(COD), '3 · el robot para_juan dice lo que Juan ve en Para ti');
 ok(/n = pendNumero\(\)/.test(fuente(NAV, 'pendPintar') || '') && /pruebas\.lista[^\n]*elegir/.test(fuente(NAV, 'pendNumero') || ''), '3 · el número del botón es lo que espera a Juan (Decidir + pruebas de elegir)');
+/* 4 · el título corto */
+const PG = leer('pruebaguiada.js');
+const copias = fs.readdirSync(path.join(R, 'apps-script')).filter(f => f.endsWith('.js') && f !== 'pruebaguiada.js' && /function (tituloValidar_|tituloEnCuatro_)\b|var TITULO_MAX_PALABRAS_\b/.test(leer(f)));
+ok(/var TITULO_MAX_PALABRAS_ = 4;/.test(PG) && !copias.length && !/function (tituloValidar_|tituloEnCuatro_)\b/.test(NAV), '4 · la regla del título vive solo en apps-script/pruebaguiada.js (usa tituloValidar_ / tituloEnCuatro_, no la copies' + (copias.length ? ': ' + copias.join(', ') : '') + ')');
+let T4 = null;
+try { const a = PG.indexOf('var TITULO_MAX_PALABRAS_'), b = PG.indexOf('function pruebaTituloDe_'); T4 = new Function(PG.slice(a, b) + '; return { tituloValidar_, tituloEnCuatro_ };')(); } catch (e) { ok(false, '4 · no pude leer la regla del título: ' + e.message); }
+if (T4) {
+  const largos = ['Alma App › Pendientes › Lo que necesito de ti en un solo lugar', 'Responder a la recepción sobre la tarjeta perdida del apartamento', 'Ícono de Alma', 'Supercalifragilisticoespialidosamente largo'];
+  const cortos = largos.map(T4.tituloEnCuatro_);
+  ok(cortos.every(t => T4.tituloValidar_(t).ok && t.indexOf('…') < 0 && !/\s(de|del|y|a|la|el|en)$/i.test(t)), '4 · tituloEnCuatro_ deja 4 palabras o menos, sin «…» ni terminar en «de»/«y» (' + cortos.join(' | ') + ')');
+}
+const vestir = fuente(PEN, 'pendVestir_') || '';
+ok(/x\.titulo_corto = [^\n]*tituloValidar_\(x\.titulo_corto\)[^\n]*tituloEnCuatro_\(x\.titulo\)/.test(vestir) && /forEach\(pendVestir_\)/.test(fuente(PEN, 'pendientesTodo_') || '') && /pendVestir_\(x\)/.test(fuente(PEN, 'pendParaJuanRobot_') || ''), '4 · el Hub le pone a cada tarjeta su titulo_corto (pendVestir_ en Pendientes y en el robot para_juan)');
+ok(/titulo_corto: tituloEnCuatro_\(p\.nombre\)/.test(fuente(REG, 'regTarjetas_') || '') && /titulo_corto: pruebaTituloDe_\(g, m\.nombre\)/.test(PG), '4 · un registro con nombre largo trae su título corto aparte (el del proyecto o el guion.titulo de la prueba)');
+const tarjeta = fuente(NAV, 'pvParaTarjeta') || '';
+ok(/p\.titulo_corto \|\| p\.titulo/.test(tarjeta) && /porque = largo \+/.test(tarjeta), '4 · la tarjeta pinta titulo_corto y el título largo pasa al porqué');
+const css = (NAV.match(/\.san-scope \.san-pt-t\{[^}]*\}/) || [''])[0];
+ok(/white-space:nowrap/.test(css) && /overflow:hidden/.test(css) && !/ellipsis/.test(css) && !/overflow-wrap:anywhere/.test(css), '4 · el título va en una línea que no desborda y nunca con «…» (nowrap, overflow hidden, sin ellipsis)');
 process.exit(fallo);

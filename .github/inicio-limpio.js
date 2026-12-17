@@ -10,7 +10,7 @@
       ubican junto a otro miden su lugar sin la física). La roca flota en su lugar. Con reducir movimiento, nada de eso.
    3. Con la roca minimizada (tarjeta, tablero bento o Tu día) la barra Tablero/Pendientes se esconde y los botones redondos
       no se enciman con la roca ni con la píldora «en curso».
-   4. Notificaciones vive dentro de Pendientes (una pestaña) y su número se suma al de Pendientes: sin botón suelto.
+   4. Notificaciones vive dentro de Pendientes (una pestaña), sin botón suelto; su número ya no suma al de Pendientes (Decisión 075).
    5. Tablero y Pendientes de la barra abren al soltar el dedo (pointerup), como la burbuja de Pendientes.
    6. Bento real en el teléfono: 2 columnas; la tarjeta del GIF siempre en 1 columna, nunca la fila completa.
    node .github/inicio-limpio.js [raíz] */
@@ -98,7 +98,7 @@ ok(/classList\.contains\("tvb-on"\)\) x = -1;/.test(INI), '3 · la píldora «en
 /* 4 · Notificaciones dentro de Pendientes */
 ok(/function notiUnida\(\) \{ return !!\(cfg && cfg\.pendientes && cfg\.notificaciones\); \}/.test(NAV) && /b\.hidden = notiUnida\(\);/.test(NAV), '4 · con Pendientes en la página no hay botón suelto de Notificaciones');
 ok(/tabs\.push\(\["noti", "Notificaciones"/.test(NAV) && /function pendNoti\(l\)/.test(NAV), '4 · Notificaciones es una pestaña de Pendientes');
-ok(/n = n0 \+ nn/.test(NAV), '4 · lo nuevo de Notificaciones se suma al número de Pendientes');
+ok(/n = pendNumero\(\)/.test(NAV) && !/n = n0 \+ nn/.test(NAV), '4 · el número de Pendientes es solo lo que espera a Juan; lo nuevo de Notificaciones ya no suma (Decisión 075)');
 
 /* 5 · la barra abre al soltar el dedo */
 ok(/function toque\(b, fn\)[\s\S]{0,600}pointerup/.test(INI) && /function boton\(\) \{ return d\.getElementById\("tb-b-tablero"\); \}/.test(TAB) && /toque\(boton\(\), abrir\)/.test(TAB) && /toque\(\$\("tb-b-pend"\), function \(\) \{[^\n]*SANav\.pendientes\(\)/.test(INI),

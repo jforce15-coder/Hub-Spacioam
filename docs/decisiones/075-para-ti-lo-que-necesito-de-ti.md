@@ -19,6 +19,9 @@ que estar súper claro cuál es el CTA».
 - Las **pruebas de producto** (lo ya hecho que falta ver funcionar) no van a Juan: las prueban los bots después de unir.
   Ni Pendientes ni `pruebas_para_juan` las traen; `proyecto_upsert` lo avisa al guardarlas.
 - El número del botón es lo que de verdad espera a Juan (Decidir + pruebas de elegir); las notificaciones no suman.
+- El **título** de cada tarjeta lleva 4 palabras o menos y cabe en una línea, sin cortarse y nunca con «…» (Juan, 17-dic-2026).
+  Sale de `titulo_corto` (el del proyecto, el `guion.titulo` de la prueba o `tituloEnCuatro_` del nombre largo, la misma regla
+  de las pruebas); el título largo pasa al porqué. En la pantalla, una línea que no desborda (`nowrap`, sin «…»).
 
 ## Por qué
 Una sola puerta con una sola pregunta por tarjeta: Juan entra, ve qué le toca y lo resuelve ahí. Lo que no pide nada de él
@@ -27,9 +30,11 @@ es ruido y hace que lo importante se pierda.
 ## Lo que no se toca
 - No vuelvas a meter pruebas de producto en Pendientes ni en `pruebas_para_juan`.
 - No quites el CTA de la tarjeta ni hagas que Pendientes abra en otra vista.
+- No copies la regla del título: usa tituloValidar_ / tituloEnCuatro_ de `apps-script/pruebaguiada.js`.
 - Lo revisa `.github/pendientes-para-ti.js`.
 
 ## Dónde vive
 - `js/sa-nav.js` (pvParaTi, pvParaTarjeta, pvParaJuntar, pvCta, pvRecomendada, pendNumero)
-- `apps-script/pendientes.js` (pendCta_, pendPruebasDeJuan_, pendParaJuanRobot_ · robot `para_juan`)
+- `apps-script/pendientes.js` (pendCta_, pendVestir_, pendPruebasDeJuan_, pendParaJuanRobot_)
+- `apps-script/pruebaguiada.js` (tituloValidar_, tituloEnCuatro_, pruebaTituloDe_: la única regla del título corto)
 - `apps-script/pruebahistorial.js` (pruebasParaJuan_ · PJ_PRODUCTO_) y `apps-script/registro.js` (aviso en regUpsert_)

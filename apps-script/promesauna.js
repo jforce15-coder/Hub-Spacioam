@@ -92,8 +92,8 @@ function promUnaSiguiente_(o) {
   var tarjeta = { tipo: 'pregunta', esfera: '', subcategoria: 'Huéspedes', opciones: ctx.opciones.slice(),
     envio: { conv: conv, ids: [f.id], propiedad: propiedad, huesped: huesped, propuesta: '', falta: '', una: true } };
   var detalle = 'Le prometimos: «' + String(f.que).trim() + '»\nCuándo: el ' + promUnaFecha_(promTs_(f.creada) || ahora) + ' (' + promUnaHace_(promTs_(f.creada) || ahora, ahora) + ')\nDe quién era: del equipo (sin responsable)\nSigue viva porque ' + promUnaPorQue_(f, r) + '.';
-  var fila = pendCrear_(adm, { tipo: 'atencion', area: 'proposito', proyecto: 'Spacio AM', titulo: 'Promesa vencida · ' + (propiedad || huesped),
-    resumen: 'Le prometimos a ' + huesped + ' «' + String(f.que).trim().slice(0, 120) + '» y nadie lo ha cumplido.', importancia: 1, tarjeta: tarjeta, contexto: ctx,
+  var fila = pendCrear_(adm, { tipo: 'atencion', contexto: ctx, area: 'proposito', proyecto: 'Spacio AM', titulo: 'Promesa vencida · ' + (propiedad || huesped),
+    resumen: 'Le prometimos a ' + huesped + ' «' + String(f.que).trim().slice(0, 120) + '» y nadie lo ha cumplido.', importancia: 1, tarjeta: tarjeta,
     acciones: [{ texto: 'Abrir la conversación', url: decEnlace_(conv) }] }, { origen: 'promesa', detalle: detalle, push: false });
   if (!fila) return { ok: false, motivo: 'no se creó la decisión' };
   promdEscGuardar_(d.sh, f, { pd: fila.id, ts: ahora, gestion: '', una: 1 });

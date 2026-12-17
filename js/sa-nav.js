@@ -9100,7 +9100,7 @@
    inicio, el menú del Tablero y las pestañas de arriba del Centro de mando. Una píldora: la opción elegida lleva icono y
    nombre; las demás, solo el icono. Al cambiar, la píldora viaja, crece y el nombre entra. Cada cambio sortea un
    movimiento (Salta, Se rellena, Gelatina, Gota, Se desliza; nunca el mismo dos veces seguidas), también mientras el dedo
-   se desliza sobre el menú (al soltar se abre lo elegido). De pie es una fila; acostado o en la columna del Tablero, una
+   se desliza sobre el menú (al soltar se abre lo elegido, si la página lo quiere: abreAlRecorrer). De pie es una fila; acostado o en la columna del Tablero, una
    columna (eje «y»), y se ve igual. El vidrio es el de la fase (--vid-*, SAVidrio: Decisión 035).
    Adopta los botones que ya existen (no los copia): conservan su id, sus datos y lo que hacen al tocarlos; SAMenu solo los
    acomoda y mueve la píldora. Liviano: un solo bucle por menú, que se apaga quieto; si no caben, la fila se desliza (sin
@@ -9114,7 +9114,7 @@
    justo debajo del botón del obturador»): la Cámara queda en el mismo x que el obturador de Moments. Deslizar de
    lado arrastra la fila y elige la que pasa por el centro (al soltar se abre); deslizar de arriba abajo no es del menú (lo
    deja a los botones). Decisión 064 (docs/decisiones/064-camara-al-centro.md)
-   SAMenu.crear(marco, { botones, eje: "x"|"y", invertido, estira, escala, sel, vidrio, nv, centrada }) → { elegir(i|el, {animar, aviso}),
+   SAMenu.crear(marco, { botones, eje: "x"|"y", invertido, estira, escala, sel, vidrio, nv, centrada, abreAlRecorrer }) → { elegir(i|el, {animar, aviso}),
    sel(), medir(), eje(e, invertido, estira), escala(k), estado() }. Lo revisa .github/menu-unico.js. */
 (function (w, d) {
   if (w.SAMenu) return;
@@ -9171,7 +9171,7 @@
   function crear(marco, o) {
     o = o || {}; hoja();
     var M = { marco: marco, eje: o.eje === "y" ? "y" : "x", inv: !!o.invertido, est: o.estira === "izq" ? "izq" : o.estira ? "der" : "", k: +o.escala || 1, bs: [], sel: 0, w: [], vw: [], lab: [], lsc: [], vlsc: [], raf: 0, tPrev: 0, quieto: true,
-      I: { a: 0, b: 0, va: 0, vb: 0, n: 0, sq: 0, vsq: 0, op: 1, ef: "desliza", t: 1, c0: 0, w0: 0, n0: 0, dir: 1, aterriza: true, fant: null }, dedo: null, largo: 0, g: null, alSoltar: o.alSoltar || null,
+      I: { a: 0, b: 0, va: 0, vb: 0, n: 0, sq: 0, vsq: 0, op: 1, ef: "desliza", t: 1, c0: 0, w0: 0, n0: 0, dir: 1, aterriza: true, fant: null }, dedo: null, largo: 0, g: null, alSoltar: o.alSoltar || null, alRec: o.abreAlRecorrer,
       cen: !!o.centrada, off: 0, voff: 0, lf: 0, mid: 0 };   // centrada: off = cuánto se traslada la fila; lf = el largo del marco; mid = dónde cae el centro de la pantalla en el marco
     marco.classList.add("sa-menu"); if (o.vidrio) marco.classList.add("sa-menu-vidrio"); if (M.cen) marco.classList.add("sa-menu-centrada"); marco.setAttribute("role", "tablist"); marco.setAttribute("data-eje", M.eje);
     var pil = d.createElement("i"), fant = d.createElement("i"); pil.className = "sa-menu-pil"; fant.className = "sa-menu-fant"; pil.setAttribute("aria-hidden", "true"); fant.setAttribute("aria-hidden", "true");
@@ -9408,11 +9408,15 @@
       var D = M.dedo; if (!D || D.id !== e.pointerId) return; M.dedo = null;
       try { marco.releasePointerCapture(e.pointerId); } catch (x) {}
       if (D.lejos && M.cen) { if (RM) asentar(); else despertar(); }   // la fila vuelve a dejar a la elegida al centro
-      if (!D.lejos || e.type === "pointercancel" || M.sel === D.de) return;
-      /* deslizó y soltó en otra: se abre como si la hubiera tocado (sus propios oyentes) */
+      if (!D.lejos || e.type === "pointercancel" || M.sel === D.de || !abreAlRecorrer()) return;
+      /* deslizó y soltó en otra: se abre como si la hubiera tocado (sus propios oyentes), si la página lo quiere (abreAlRecorrer) */
       var b = M.bs[M.sel]; if (M.alSoltar) M.alSoltar(b, M.sel); else if (b) b.click();
     }
     marco.addEventListener("pointerup", suelta); marco.addEventListener("pointercancel", suelta);
+    /* abreAlRecorrer (Juan, 17-dic-2026; Decisión 082 (docs/decisiones/082-abrir-con-un-toque.md)): ¿recorrer el menú con el
+       dedo y soltar abre la que quedó elegida? Sin la opción, sí (como siempre); false o una función que diga false: solo se
+       resalta y se abre con un toque. La pregunta se hace al soltar, así sirve el estado de ese momento (de pie o acostado). */
+    function abreAlRecorrer() { var a = M.alRec; return typeof a === "function" ? !!a() : a !== false; }
     /* centrada: si cambia el marco o la pantalla, la meta se vuelve a medir (el centro de la pantalla puede caer en otro lugar del marco) */
     function recentrar() { if (!marco.isConnected) return; var lf = M.eje === "y" ? marco.clientHeight : marco.clientWidth, m0 = M.mid, l0 = M.lf; if (lf > 0) M.lf = lf; if (Math.abs(centroPantalla() - m0) > .5 || Math.abs(M.lf - l0) > .5) { if (RM) asentar(); else despertar(); } }
     if (M.cen) w.addEventListener("resize", recentrar);

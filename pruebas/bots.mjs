@@ -336,6 +336,39 @@ async function recorrerFuncion(browser, base, f) {
         }); await page.waitForTimeout(600); for (const s of b.luego || []) if (!(await verse(s))) falta.push('al tocar ' + b.tocar + ' no aparece ' + s); }
       catch (e) { falta.push('no se puede tocar ' + b.tocar); }
     }
+    /* llamar: abre lo que no tiene un botón fijo con una función de la página, por su nombre (p. ej. «AlmaAlice.abrir»); nada
+       de código suelto: solo un nombre con puntos que lleve a una función de window */
+    if (b.llamar && !falta.length) {
+      const r = await page.evaluate((n) => { if (!/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/.test(n)) return 'nombre raro'; const fn = n.split('.').reduce((o, k) => o && o[k], window); if (typeof fn !== 'function') return 'no existe'; fn(); return ''; }, b.llamar).catch((e) => 'falló (' + String(e.message || e).slice(0, 60) + ')');
+      if (r) falta.push('no se puede llamar ' + b.llamar + ': ' + r); else await page.waitForTimeout(2500);
+    }
+    /* Sin textos fuera de sus botones (Juan, 17-dic-2026, Modo Alice: «hay textos que aparecen por encima de los bordes de los
+       botones»): cada elemento a la vista de sin_desborde guarda su texto adentro (nada se sale de su caja por más de 1,5 px; si
+       no cabe, se corta con «…»: text-overflow ellipsis) y el botón entero cabe en la pantalla. */
+    if (b.sin_desborde) {
+      const malos = await page.evaluate((sels) => {
+        const out = [], W = innerWidth, H = innerHeight, M = 1.5, nom = (e) => (e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+        const visible = (e) => { const r = e.getBoundingClientRect(); if (r.width < 2 || r.height < 2) return false; for (let a = e; a; a = a.parentElement) { const c = getComputedStyle(a); if (c.display === 'none' || c.visibility === 'hidden' || +c.opacity < .05) return false; } return true; };
+        for (const sel of sels) for (const el of document.querySelectorAll(sel)) {
+          if (!visible(el)) continue;
+          const R = el.getBoundingClientRect();
+          let rueda = false; for (let a = el.parentElement; a && !rueda; a = a.parentElement) { const c = getComputedStyle(a); rueda = /auto|scroll/.test(c.overflowX + c.overflowY); }   // en una fila que se desliza, lo de afuera se alcanza deslizando
+          if (!rueda && (R.left < -M || R.top < -M || R.right > W + M || R.bottom > H + M)) out.push('«' + nom(el) + '» (' + sel + ') se sale de la pantalla');
+          for (const h of [el, ...el.querySelectorAll('*')]) {
+            if (h !== el && !visible(h)) continue;
+            let r = h.getBoundingClientRect(); const c = getComputedStyle(h);
+            /* lo que una caja de adentro recorta (overflow) no se ve: cuenta solo la parte visible */
+            for (let a = h.parentElement; a && a !== el; a = a.parentElement) { const k = getComputedStyle(a); if (k.overflowX !== 'visible' || k.overflowY !== 'visible') { const q = a.getBoundingClientRect(); r = { left: Math.max(r.left, q.left), right: Math.min(r.right, q.right), top: Math.max(r.top, q.top), bottom: Math.min(r.bottom, q.bottom) }; } }
+            if (h !== el && (r.right - r.left < .5 || r.bottom - r.top < .5)) continue;
+            const tx = [...h.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim());
+            if (h !== el && (r.left < R.left - M || r.right > R.right + M || r.top < R.top - M || r.bottom > R.bottom + M)) { out.push('«' + nom(h) + '» se sale del borde de ' + sel); break; }
+            if (tx && h.scrollWidth > h.clientWidth + 1 && c.overflowX !== 'visible' && c.textOverflow !== 'ellipsis') { out.push('«' + nom(h) + '» se corta sin «…» en ' + sel); break; }
+          }
+        }
+        return out.slice(0, 6);
+      }, [].concat(b.sin_desborde)).catch(() => ['no se pudo medir el desborde']);
+      for (const m of malos) falta.push(m);
+    }
     /* La roca siempre visible (Juan, 4-dic-2026): lo de arriba en el centro de la roca es la roca; también con una hoja de
        pantalla completa puesta encima en el z-index más alto que permite el tope (var(--sa-capa-tope)). */
     if (b.roca_visible) {

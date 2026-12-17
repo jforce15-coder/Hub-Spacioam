@@ -471,7 +471,7 @@ const prepCaja = () => {
   const sp = k2.turno('llamada', false);
   ok(!sp.ms.prep_salto, '9 · sin plazo (no es la secretaria por voz) nada se salta'); }
 { const src = fs.readFileSync(path.join(DIR, 'agente.js'), 'utf8'), op = src.slice(src.indexOf('function opAgente_('), src.indexOf('function opAgenteBucle_('));
-  ok(!/\breturn (mc\.salida|memo\.salida|inst);/.test(op) && !/temaPreguntaSalida_/.test(op) && (op.match(/agPrepFin_\(/g) || []).length === 6 && !/tPrep/.test(op),
+  ok(!/\breturn (mc\.salida|memo\.salida|inst);/.test(op) && !/temaPreguntaSalida_/.test(op) && (op.match(/agPrepFin_\(/g) || []).length === 7 && !/tPrep/.test(op),
     '9 · opAgente_ cierra la medición de prep en todas sus salidas (agPrepFin_)'); }
 
 process.exit(fallo);

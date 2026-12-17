@@ -125,3 +125,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 082 | [Abrir con un toque: de pie, recorrer el menú no abre nada](082-abrir-con-un-toque.md) | vigente |
 | 083 | [La Base de Los 4: el agente que se traba vuelve a una pantalla intermedia](083-base-de-los-4.md) | vigente |
 | 084 | [Navegación por voz en el Navegador de Alma: «Navega con la voz» en el lugar del obturador](084-navegacion-por-voz.md) | vigente |
+| 085 | [Kit de la Mac de IA local y Puente de escritorio](085-kit-mac-ia-local.md) | vigente (preparado; espera la Mac) |

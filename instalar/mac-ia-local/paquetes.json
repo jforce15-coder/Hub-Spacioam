@@ -1,0 +1,50 @@
+{
+  "kit": "Kit de la Mac de IA local",
+  "decision": "085",
+  "requisitos": {
+    "macos_minimo": 14,
+    "procesador": "Apple silicon (M1 o más nuevo); Freefall no corre en Mac con Intel"
+  },
+  "packs": [
+    {
+      "id": "01",
+      "nombre": "Base",
+      "script": "packs/01-base.sh",
+      "estado": "listo",
+      "que_hace": "Herramientas de línea de comandos de Apple (sin Xcode), Homebrew y Python 3.12.",
+      "necesita_a_juan": ["Aceptar la instalación de las herramientas de Apple", "Su contraseña de la Mac para Homebrew"]
+    },
+    {
+      "id": "02",
+      "nombre": "Freefall",
+      "script": "packs/02-freefall.sh",
+      "estado": "listo",
+      "que_hace": "Baja Freefall fijado a una versión, revisa su huella SHA-256, lo copia a Aplicaciones, deja Claude Haiku como modelo y guarda la llave de Anthropic en el Llavero.",
+      "version": {
+        "repo": "walidboulanouar/freefall",
+        "licencia": "MIT",
+        "tag": "v0.3.0",
+        "archivo": "Freefall-macOS.dmg",
+        "sha256": "2a86c581c55e96d7a2e3fcbcff136808734fe26e5398c5364826ddaafe6a7a97"
+      },
+      "modelo": { "proveedor": "Anthropic", "modelo": "claude-haiku-5-5" },
+      "necesita_a_juan": ["Abrir igual (la app no está firmada)", "Permisos: Grabación de pantalla, Accesibilidad y Monitoreo de entrada", "Pegar su llave de Anthropic en la Terminal (no se ve al escribir)"]
+    },
+    {
+      "id": "03",
+      "nombre": "Puente con Alma",
+      "script": "packs/03-puente.sh",
+      "estado": "listo",
+      "que_hace": "Un agente de launchd que le pregunta al Hub cada pocos segundos si hay tareas de escritorio (solo salida HTTPS, sin puertos abiertos) y las corre con Freefall en prueba (dry-run) o en segundo plano.",
+      "necesita_a_juan": ["Pegar la llave del puente en la app de Alma: Ajustes › Llaves › ESCRITORIO_LLAVE", "Encender la cola: ESCRITORIO_ENCENDIDO = 1"]
+    },
+    {
+      "id": "90",
+      "nombre": "Ollama (peldaño local de la Escalera de la IA)",
+      "script": "packs/90-ollama.sh",
+      "estado": "mas_adelante",
+      "que_hace": "Modelos gratis que corren en la Mac, para el peldaño local de la Escalera de la IA. No se instala con el resto hasta que Juan lo pida.",
+      "necesita_a_juan": ["Decir que sí a instalarlo y qué modelo"]
+    }
+  ]
+}

@@ -139,6 +139,7 @@ function doPost(e) {
     if (body.verVideo && !body.hub) { cupoCanal_('Chat de Alma'); cupoFuncion_('vvApi_'); return json_(vvApi_(body)); }   // el workflow «Ver video» entrega o pide un trozo (llave compartida, vervideo.js)
     if (body.vozChico && !body.hub) { cupoCanal_('Voz'); cupoFuncion_('vozChicoApi_'); return json_(vozChicoApi_(body)); }   // el Hub chico de la voz se enlaza con un token de identidad de alma@ (vozchico.js)
     if (body.sesionesSafari && !body.hub) { cupoCanal_('Otros'); cupoFuncion_('sesSafariApi_'); return json_(sesSafariApi_(body)); }   // las pestañas de Safari de Los 4 (llave propia, sesiones.js R3)
+    if (body.escritorioPuente && !body.hub) { cupoCanal_('Otros'); cupoFuncion_('escPuenteApi_'); return json_(escPuenteApi_(body)); }   // la Mac de IA local: tomar y entregar tareas de escritorio (llave propia, escritorio.js). Decisión 085 (docs/decisiones/085-kit-mac-ia-local.md)
     if (body.dsBot) return dsBotApi_(body);                    // revisión automática del design system (token propio)
     if (body.mejora && body.action === 'biblioteca') { cupoCanal_('Otros'); cupoFuncion_('bibliotecaClaude_'); return json_(bibliotecaClaude_(body)); }   // Claudio lee la Biblioteca de Claudio con el lector de su pedido (biblioteca.js)
     if (body.mejora && body.action === 'ejecutar') { cupoCanal_('Otros'); cupoFuncion_('claudioApiEjecutarPlan_'); return json_(claudioApiEjecutarPlan_(body)); }   // modo hibrido: la rutina del plan pasa su plan a la API (llave del pedido, sin gastarla; claudioapi.js)
@@ -3724,6 +3725,7 @@ function hubApi_(body) {
       case 'reportes': return json_(reportesApi_(ses, 'lista', body));                      // Centro de mando › Reportes: por proyecto › tema, solo el principal (reportes.js)
       case 'reporteRecurrente': return json_(reportesApi_(ses, 'recurrente', body));        // { id, frecuencia: diaria · semanal · mensual · '' } (reportes.js)
       case 'paginaVer': return json_(pagVerApi_(ses, body));                               // página explicativa: solo administradores, hasta que venza (paginaexplicativa.js · alma/pagina.html)
+      case 'escritorioPedir': case 'escritorioEstado': return json_(escHubApi_(ses, body));   // Puente de escritorio: la cola de la Mac de IA local, solo el principal (escritorio.js · Decisión 085)
       case 'gasto': return json_(gastoApi_(ses, body));                                    // Centro de mando › Reportes → Gasto de Alma: el mes, los proveedores y el equipo de ahorro, solo el principal (gasto.js · alma/gasto.html)
       case 'claudioModo': return json_(claudioModoApi_(ses, body));   // Ajustes → Gasto de Alma: dónde trabaja Claudio (claude_code · hibrido · tokens), solo el principal (claudioapi.js)
       case 'gastoPlanFijar': return json_(gastoPlanFijarApi_(ses, body));                  // { prov, nombre, tipo, usd, … } o { quitar } → la tabla de planes (propiedad GASTO_PLANES, nunca el repo)
@@ -6400,6 +6402,7 @@ function dsBotApi_(body) {
       case 'proyectos_limpiar': return json_(regLimpiar_(body));   // { ensayo: true por defecto, dias } → cuenta (y sin ensayo archiva) lo claramente terminado; lo quieto y lo sin pregunta solo se propone (registro.js)
       case 'esfera_estado': case 'esfera_seco': return json_(esferaRobot_(body));   // La esfera de encargo en seco: leer (lo real y el simulacro) o un paso del simulacro (ESFERA_SECO sobre CUATRO_SECO); nada se lanza ni se gasta (esfera.js)
       case 'calendario_bloqueo_seco': return json_(bcalPreparar_(String(body.edificio || ''), String(body.desde || '')));   // Bloqueo de calendario en seco: solo lee cuántas noches libres se bloquearían por apartamento (bloqueocal.js); desde vacío = hoy
+      case 'escritorio_estado': case 'escritorio_pedir': return json_(escRobot_(body));   // Puente de escritorio: ver la cola o pedir una tarea «prueba» (Dry-run); «actuar» solo Juan (escritorio.js)
       case 'cuatro_estado': case 'cuatro_seco': return json_(cuatroRobot_(body));   // Los 4 Fantásticos en seco: leer o un paso del simulacro (CUATRO_SECO); nada se lanza ni se gasta (cuatro.js)
       case 'sesiones_estado': case 'sesiones_probar': return json_(sesionesRobot_(body));   // Sesiones de los 4: el estado y la bitácora, o un paso de verdad en la pestaña de un rol (sin agente; con tarea, espera su lugar en la cola del carril) (sesiones.js)
       case 'cuatro_contexto': return json_(cuatroLContextoPoner_(body));   // Los 4 Fantásticos: contexto privado para un pedido en curso { pedido, texto } o { pedido, borrar: true }; se guarda en propiedades del script, nunca en el repo, y entra al encargo de todos sus agentes (cuatrolanzar.js)

@@ -28,7 +28,11 @@
       san-st-glow y su anillo san-st-ring, con el degradado de su estado (Alma, Claudio o la esfera). Solo rocaHalo lo tiñe
       (--san-halo) o le sube la luz (--halo-mas): una expresión o un aviso (suave, importante, urgente, de Claudio) lo llaman
       y nadie pinta otra capa de color en el halo o el anillo (pseudo-elementos, sombras de color, otra máscara del halo).
-   (En la app de iPhone lo mismo lo revisa su robot: Alma/RocaTokens.swift sale de roca.json y solo RocaAlma.swift dibuja.)
+  10. Una sola cara (Juan, 17-dic-2026: «Tenemos que siempre usar el oficial. No podemos tener pantallas como esta con un alma
+      distinta»): la cara de toda roca es la del inicio (los ojos redondos de ROCA.cara.robot, o lisa); la roca suelta la
+      lleva, la app y el Kindle usan los mismos números (ojosRoca) y nadie dibuja las Λ ni su propia Alma.
+   (En la app de iPhone lo mismo lo revisa su robot: Alma/RocaTokens.swift sale de roca.json y solo RocaAlma.swift dibuja,
+   con OjosAlma como cara.)
    node .github/una-roca.js [raíz] */
 const fs = require('fs'), path = require('path');
 const R = process.argv[2] || path.join(__dirname, '..');
@@ -288,6 +292,59 @@ if (hMez) {
 /* Health */
 const H = leer('health/index.html');
 ok(/sa-nav\.js\?v=/.test(H) && /SANav\.roca\(document\.querySelector\("\.conexion \.orbe"\), \{ tam: "salud" \}\)/.test(H) && /SANav\.roca\(\$\("esfera"\), \{ tam: "salud" \}\)/.test(H), '4 · Health usa la roca de Alma (tamaño «salud») al conectar el anillo y en Respira');
+
+/* 10 · UNA SOLA CARA (Juan, 17-dic-2026, con la captura de Ordenar el teléfono: «no estás usando Alma Roca, el oficial, el
+   que está en la pantalla de inicio. Tenemos que siempre usar el oficial. No podemos tener pantallas como esta con un alma
+   distinta»). La cara de la roca oficial es la del inicio: los ojos redondos de ROCA.cara.robot (o lisa cuando se fueron);
+   las dos Λ sueltas (el monograma) y el logo ΛLMΛ fijo eran otra Alma. Revisa:
+   a. la roca suelta (SANav.roca) lleva la cara de siempre: se anota en SUELTAS y ojosPaso la pinta con el botón;
+   b. ojosRoca (tools/roca-generar.js: la app, el Kindle y la roca quieta) da los mismos ojos que rocaCaraPose en reposo;
+   c. nadie copia las dos Λ como cara (solo viven en roca.json y en su bloque de sa-nav, para la apertura del día);
+   d. el Kindle, la roca quieta de los bancos y su copia en Ajustes del inicio llevan los ojos;
+   e. ninguna página ni script dibuja su propia Alma: una regla con «alma» en el selector, redonda y con degradado (usa
+      SANav.roca; si ya hay una roca en la pantalla, nada: nunca dos). Lista cerrada de excepciones, cada una con su razón. */
+const fnTxt = (n) => { const i = NAV.indexOf('function ' + n + '('); if (i < 0 || NAV.indexOf('function ' + n + '(', i + 1) >= 0) return ''; let q = 0, k = NAV.indexOf('{', i); for (; k < NAV.length; k++) { if (NAV[k] === '{') q++; else if (NAV[k] === '}' && --q === 0) break; } return NAV.slice(i, k + 1); };
+const rocaFn = (NAV.match(/roca: function \(el, o\) \{[\s\S]*?\n    \},/) || [''])[0], ojosP = fnTxt('ojosPaso');
+ok(/SUELTAS\.push\(\{ el: rs, txt: \{\} \}\)/.test(rocaFn) && /rs\.classList\.add\("san-cara"\)/.test(rocaFn) && /ojosPaso\(\)/.test(rocaFn) &&
+  /SUELTAS\.forEach\(function \(s\) \{ ojosPinta\(s\.el, p, s\.txt\); \}\)/.test(ojosP) && !/\|\| !E\.bt\) return;/.test(ojosP),
+  '10 · la roca suelta (SANav.roca: la isla, Health, Lo que pienso, la lista, la Sala) lleva la cara del inicio: ojosPaso la pinta con el botón (nunca las Λ ni el logo fijo)');
+let ojosIgual = false, detalle = '';
+try {
+  const poseF = new Function(fnTxt('rocaCaraPose') + ';' + fnTxt('rocaExCurva') + '; return rocaCaraPose;')();
+  const CT = T.cara, t3 = (CT.espera_s + CT.forma_s + CT.saludo_s) * 1000, p = poseF(t3 + CT.mira.ciclo_s * 1000, CT, false, {});
+  const OJ = GEN.ojosRoca(T), VB = T.logo.completo.viewBox, Rr = VB[2] / T.logo.completo.ancho / 2, cx = VB[0] + VB[2] / 2, cy = VB[1] + VB[3] / 2;
+  const a1 = p.ojos.a1, a2 = p.ojos.a2, x = ((a2.cx - cx) - (a1.cx - cx)) / 2 / Rr, y = (a1.cy - cy) / Rr, r = Math.min(a1.w, a1.h) / 2 / Rr;
+  detalle = ' (x ' + x.toFixed(3) + ' / ' + OJ.x.toFixed(3) + ', y ' + y.toFixed(3) + ' / ' + OJ.y.toFixed(3) + ', r ' + r.toFixed(3) + ' / ' + OJ.r.toFixed(3) + ')';
+  ojosIgual = a1.o > .99 && Math.abs(x - OJ.x) < 1e-3 && Math.abs(y - OJ.y) < 1e-3 && Math.abs(r - OJ.r) < 1e-3 && Math.abs(OJ.medio) < 1e-3 && OJ.color === T.logo.color && OJ.parpadeo_cierra > 0 && OJ.parpadeo_cierra < 1;
+} catch (e) { detalle = ': ' + e.message; }
+ok(ojosIgual, '10 · ojosRoca (la app, el Kindle, la roca quieta) da los mismos ojos que rocaCaraPose en reposo' + detalle);
+ok(/cierra = T\.parpadeo_cierra \* sin\(PI \* ph \/ T\.parpadeo_ms\)/.test(fnTxt('rocaCaraPose')), '10 · el parpadeo sale de los tokens (cara.parpadeo_cierra), el mismo en la web y en la app');
+const MONO = T.logo.monograma.d.split(/(?=M)/)[0].trim();
+const todos = archivos('', [], true).concat(['kindle/roca.svg', 'docs/plantillas/roca-quieta.svg', 'docs/plantillas/roca-quieta-grande.svg', 'docs/plantillas/banco-prueba.html']).filter((f, i, a) => a.indexOf(f) === i && existe(f));
+const conLambdas = todos.filter((f) => f !== 'js/sa-nav.js' && leer(f).indexOf(MONO) >= 0);
+ok(!conLambdas.length, '10 · nadie dibuja las dos Λ como cara de Alma (usa SANav.roca o la roca quieta: la cara son los ojos redondos)' + (conLambdas.length ? ': ' + conLambdas.join(', ') : ''));
+const conOjos = (t) => (t.match(/<circle [^>]*r="(?:4\.4\d*|4\.43)"/g) || []).length >= 2;
+const ajustes = (leer('alma/inicio.html').match(/<svg data-roca-quieta[\s\S]*?<\/svg>(?=<\/button>)/) || [''])[0];
+ok(conOjos(leer('kindle/roca.svg')) && conOjos(leer('docs/plantillas/roca-quieta.svg')) && ajustes === leer('docs/plantillas/roca-quieta.svg').trim().replace(/\n/g, ''),
+  '10 · el Kindle, la roca quieta de los bancos y su copia en Ajustes del inicio llevan los ojos (corre «node tools/roca-generar.js» y pega roca-quieta.svg sin saltos de línea en #aj-alma)');
+/* e · nadie dibuja su propia Alma. Lista cerrada: cada excepción con su razón (no es una roca ni una cara). */
+const ALMA_PROPIA_OK = {
+  'alma/agentes.html .ov-alma-luz': 'el organigrama: Alma es la luz del centro, no una piedra (paso 2: el organigrama no tiene piedra propia; la roca es la del botón)',
+  'js/alma-cuatro-mapa.js .c4m-alma i': 'Los 4, Mapa del Coordinador: el punto de 14 px del rótulo «Alma», como el de cada agente (no es una roca). La pantalla de Los 4 se rehace con la pieza oficial (equipo-los-4): al quitarlo, borra esta línea',
+};
+const ALMA_SEL = /(^|[\s.#"'-])(alma|almita)(\b|[-_])/i, propias = [];
+otros.forEach((f) => {
+  (cssDe(f).match(/[^{}"']+\{[^{}]*\}/g) || []).forEach((regla) => {
+    const sel = regla.slice(0, regla.indexOf('{')).trim();
+    if (!ALMA_SEL.test(sel) || !/border-radius:\s*(50%|999px)/.test(regla) || !/gradient\(/.test(regla)) return;
+    if (sel.split(',').every((x) => ALMA_PROPIA_OK[f + ' ' + x.trim().replace(/^\.ov-mini /, '')])) return;
+    propias.push(f + ' → ' + sel.slice(0, 60));
+  });
+});
+const usadas = {};
+otros.forEach((f) => (cssDe(f).match(/[^{}"']+\{/g) || []).forEach((r) => r.slice(0, -1).split(',').forEach((x) => { usadas[f + ' ' + x.trim().replace(/^\.ov-mini /, '')] = 1; })));
+Object.keys(ALMA_PROPIA_OK).filter((k) => !usadas[k]).forEach((k) => console.log('::notice::10 · la excepción «' + k + '» ya no se usa: bórrala de ALMA_PROPIA_OK en .github/una-roca.js (la lista es cerrada).'));
+ok(!propias.length, '10 · ninguna página ni script dibuja su propia Alma (una bola con degradado que hace de Alma): usa SANav.roca o, si ya hay una roca en la pantalla, ninguna (nunca dos)' + (propias.length ? ': ' + propias.join(' · ') : ''));
 
 if (fallo) process.exit(1);
 console.log('Una sola roca.');

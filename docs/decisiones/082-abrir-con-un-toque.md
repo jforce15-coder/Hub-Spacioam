@@ -1,4 +1,4 @@
-# 081 · Abrir con un toque: de pie, recorrer el menú no abre nada
+# 082 · Abrir con un toque: de pie, recorrer el menú no abre nada
 **Estado:** vigente
 **Fecha:** 17-dic-2026 · **Quién decidió:** Juan (qué) · Claude (técnica: cómo)
 

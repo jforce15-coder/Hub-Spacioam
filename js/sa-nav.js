@@ -9413,7 +9413,7 @@
       var b = M.bs[M.sel]; if (M.alSoltar) M.alSoltar(b, M.sel); else if (b) b.click();
     }
     marco.addEventListener("pointerup", suelta); marco.addEventListener("pointercancel", suelta);
-    /* abreAlRecorrer (Juan, 17-dic-2026; Decisión 081 (docs/decisiones/081-abrir-con-un-toque.md)): ¿recorrer el menú con el
+    /* abreAlRecorrer (Juan, 17-dic-2026; Decisión 082 (docs/decisiones/082-abrir-con-un-toque.md)): ¿recorrer el menú con el
        dedo y soltar abre la que quedó elegida? Sin la opción, sí (como siempre); false o una función que diga false: solo se
        resalta y se abre con un toque. La pregunta se hace al soltar, así sirve el estado de ese momento (de pie o acostado). */
     function abreAlRecorrer() { var a = M.alRec; return typeof a === "function" ? !!a() : a !== false; }

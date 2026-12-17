@@ -22,7 +22,7 @@
       al empezar (biSelInicio) o cuando llega tarde (biCamaraPrimero); mantener o deslizar hacia arriba la Cámara manda
       nativa({ accion: "camara", tipo: "moments", desde }) y el toque sigue mandando nativa({ accion: "camara" }). En la fila, la
       elegida va al centro de la PANTALLA (justo debajo del obturador de Moments), no del marco (Juan, 16-dic-2026).
-   8. Abrir con un toque (Juan, 17-dic-2026; Decisión 081): una sola regla, ABRE_AL_RECORRER = { vertical: false, horizontal:
+   8. Abrir con un toque (Juan, 17-dic-2026; Decisión 082): una sola regla, ABRE_AL_RECORRER = { vertical: false, horizontal:
       true } en js/alma-tablero.js; los dos menús (el inicio y el Tablero) se la pasan a SAMenu (abreAlRecorrer) y SAMenu la
       pregunta al soltar el dedo: de pie, recorrer solo resalta y se abre con un toque; acostado, al soltar se abre.
    Con navegador (node .github/menu-unico.js --navegador; necesita playwright): abre el inicio a 390 × 844 y mira que los tres
@@ -126,8 +126,8 @@ function revisarCentrada(nav, tab) {
   if (!/camara: function \(\) \{ nativa\(\{ accion: "camara" \}\); \}/.test(tab) || !/if \(b\.getAttribute\("data-app"\) === "camara"\) biMoments\(b\);/.test(tab)) err.push('un toque en la Cámara la abre como siempre (HACE.camara: nativa({ accion: "camara" })) y solo ella lleva biMoments. ' + CENTRO);
   return err;
 }
-/* 8 · Abrir con un toque. Decisión 081 (docs/decisiones/081-abrir-con-un-toque.md) */
-const TOQUE = 'Decisión 081 (docs/decisiones/081-abrir-con-un-toque.md; Juan, 17-dic-2026: «en el modo vertical… solo mostramos la pantalla elegida una vez que la persona haya hecho tap en el botón»): de pie, recorrer el menú solo resalta; la pantalla se abre con un toque. Acostado, al soltar se abre (vista en vivo). Una sola regla: ABRE_AL_RECORRER en js/alma-tablero.js.';
+/* 8 · Abrir con un toque. Decisión 082 (docs/decisiones/082-abrir-con-un-toque.md) */
+const TOQUE = 'Decisión 082 (docs/decisiones/082-abrir-con-un-toque.md; Juan, 17-dic-2026: «en el modo vertical… solo mostramos la pantalla elegida una vez que la persona haya hecho tap en el botón»): de pie, recorrer el menú solo resalta; la pantalla se abre con un toque. Acostado, al soltar se abre (vista en vivo). Una sola regla: ABRE_AL_RECORRER en js/alma-tablero.js.';
 function revisarAbrir(nav, tab) {
   const err = [], op = (re) => (re.exec(tab) || ['', ''])[1];
   if ((tab.match(/\n  var ABRE_AL_RECORRER = /g) || []).length !== 1 || !/\n  var ABRE_AL_RECORRER = \{ vertical: false, horizontal: true \};/.test(tab)) err.push('js/alma-tablero.js: la regla es una sola, var ABRE_AL_RECORRER = { vertical: false, horizontal: true }. ' + TOQUE);
@@ -191,7 +191,7 @@ const pasos = [['1 · SAMenu: una sola pieza en js/sa-nav.js, con Salta, Se rell
   ['5 · una sola tabla y la misma píldora: los dos menús salen de menuBotones(), con el mismo vidrio y la misma escala, sin forma propia del riel ni click fantasma (Decisión 047)', revisarTabla(TAB, INI)],
   ['6 · Alma primero: todo menú de navegación empieza con Alma, como el Tablero y Ajustes (Decisión 048)', revisarAlmaPrimero(TAB, INI, llamadasMenu(R))],
   ['7 · la elegida al centro de la Barra del inicio y la Cámara primero; mantenerla o deslizarla hacia arriba abre Moments (Decisión 064)', revisarCentrada(NAV, TAB)],
-  ['8 · abrir con un toque: de pie, recorrer el menú solo resalta; acostado, al soltar se abre (ABRE_AL_RECORRER, Decisión 081)', revisarAbrir(NAV, TAB)]];
+  ['8 · abrir con un toque: de pie, recorrer el menú solo resalta; acostado, al soltar se abre (ABRE_AL_RECORRER, Decisión 082)', revisarAbrir(NAV, TAB)]];
 pasos.forEach(([m, e]) => { e.forEach((x) => console.log('::error::' + x)); ok(!e.length, m); });
 if (!process.argv.includes('--navegador')) { console.log(fallo ? '' : 'Todo bien. (la parte con navegador: node .github/menu-unico.js --navegador)'); process.exit(fallo); }
 
@@ -250,7 +250,7 @@ if (!process.argv.includes('--navegador')) { console.log(fallo ? '' : 'Todo bien
   await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(600);
   await page.evaluate(() => { document.documentElement.removeAttribute('data-camara'); AlmaTablero.menuVer(); delete window.webkit; });
   await page.evaluate(() => document.getElementById('tb-apps').__saMenu.elegir(0, { animar: false }));
-  /* 8 · de pie, recorrer no abre (Decisión 081): deslizar el dedo por la Barra cambia la elegida, pero al soltar nada se abre
+  /* 8 · de pie, recorrer no abre (Decisión 082): deslizar el dedo por la Barra cambia la elegida, pero al soltar nada se abre
      (el click que SAMenu da al botón al soltar, si lo diera, lo cuenta y lo para esta guarda; va después de la Cámara, que
      solo es la elegida si nadie tocó el menú) */
   await page.evaluate(() => { window.__clics = 0; window.addEventListener('click', (e) => { if (e.target.closest && e.target.closest('#tb-apps button,.tbo-tira button')) { window.__clics++; e.stopPropagation(); } }, true); });

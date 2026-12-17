@@ -1719,7 +1719,7 @@
      · De pie (vertical): recorrer el menú con el dedo solo mueve la píldora; la pantalla se abre con un toque en el botón (o
        Enter con el teclado, que es su click).
      · Acostado (horizontal): como estaba: al soltar se abre la que quedó elegida.
-     Decisión 081 (docs/decisiones/081-abrir-con-un-toque.md). Lo revisa .github/menu-unico.js (paso 8). ── */
+     Decisión 082 (docs/decisiones/082-abrir-con-un-toque.md). Lo revisa .github/menu-unico.js (paso 8). ── */
   var ABRE_AL_RECORRER = { vertical: false, horizontal: true };
   function abreAlRecorrer(lado) { return ABRE_AL_RECORRER[lado ? "horizontal" : "vertical"]; }
   var BI = { nav: null, menu: null, lado: false, capa: null, gi: { foto: null, corre: null, camino: "" } };

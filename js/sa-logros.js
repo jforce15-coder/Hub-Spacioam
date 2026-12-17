@@ -40,7 +40,7 @@
       '.slg .barra{height:5px;border-radius:9px;background:#F3EFEA;margin-top:7px;overflow:hidden}.slg .barra em{display:block;height:100%;background:#E3A65C;border-radius:9px}' +
       '.slg-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px}' +
       '.slg-lista .lg{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 10px;border-radius:18px;background:rgba(243,238,231,.08);text-align:center}' +
-      '.slg-lista .lg i{display:grid;place-items:center;width:46px;height:46px;padding:11px;border-radius:50%;background:rgba(227,166,92,.16);color:#E3A65C}' +
+      '.slg-lista .lg i{display:grid;place-items:center;width:46px;height:46px;padding:11px;border-radius:50%;background:#2E2416;color:#E3A65C}' +
       '.slg-lista .lg svg{width:100%;height:100%;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}' +
       '.slg-lista .lg b{font:400 .95rem/1.15 Valky,Georgia,serif}.slg-lista .lg span{font-size:.7rem;color:#A39C94}' +
       '@media (prefers-reduced-motion:reduce){.slg,.slg-velo{transition:none!important}}';

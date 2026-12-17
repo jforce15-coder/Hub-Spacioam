@@ -294,7 +294,8 @@ const CONOCIDAS = {
   'js/alma-cuatro-colores.js': 'su fuente (los colores y la chispa)',
   'js/alma-organigrama.js': 'Tu equipo: el organigrama dibuja a Los 4 como esferas del mapa, no salen a trabajar',
   'js/sa-esfera.js': 'la esfera de encargo: solo el color del punto de quien la tiene',
-  'alma/los4.html': 'Sesiones de Los 4: solo el color de la tarjeta de cada uno (no salen a trabajar)'
+  'alma/los4.html': 'Sesiones de Los 4: solo el color de la tarjeta de cada uno (no salen a trabajar)',
+  'alma/progreso.html': 'Progreso de cada pedido: Los 4 son los puntos de la línea de tiempo de cada pedido, quietos en su lugar (Decisión 100)'
 };
 const fuera = [];
 (function andar(dir) {

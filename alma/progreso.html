@@ -1,0 +1,270 @@
+<!doctype html>
+<html lang="es">
+<head>
+<script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#FFFFFF">
+<title>Progreso · Alma</title>
+<script src="../js/sa-hora.js?v=2026-12-05-12h"></script>
+<link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
+<link rel="stylesheet" href="../ds/tokens/fonts.css">
+<!-- Progreso de cada pedido (Juan, 17-dic-2026; eligió B · Línea de tiempo en el banco pv:1CffB5XIVuff5eucGenQFTabm8lMG5d0W):
+     «Me gusta la línea de tiempo… los círculos que van marcando el tiempo, que los reemplacemos por los círculos de Los
+     Cuatro Fantásticos… que se pueda ver qué se está haciendo en cada cosa. Y cada proceso debe tener un botoncito para
+     fijar algo en la Isla». Cada pedido con su línea de 7 puntos: cada punto es el mini universo del que hace esa etapa
+     (AlmaCuatroColores.chispa); el que trabaja ahora es grande y se mueve; los desvíos (chocó, adapta, reintenta) bajan al
+     lazo ámbar; lila cuando espera tu decisión y rojo detenido. La etapa NO se calcula aquí: la manda el Hub
+     (apps-script/progreso.js, progresoEtapa_, acción «progreso_lista»), con la tabla de etapas y quién hace cada una.
+     «Fijar en la Isla» (progreso_fijar): lo fijado rota en la isla del inicio (js/progreso-isla.js) y, en la app, en la
+     Actividad en vivo. Decisión 100 (docs/decisiones/100-progreso-de-cada-pedido.md). Solo el administrador principal. -->
+<style>
+  :root { color-scheme: light; --fondo: #FFFFFF; --alt: #F7F6F4; --tinta: #222222; --suave: #6F6867; --linea: #EEEEEE;
+    --acento: #B3553E; --acento-f: #F7ECE7; --ok: #3D6B52; --ok-f: #E8F2ED; --desv: #9A6A0C; --desv-c: #D9A21E; --desv-f: #FBF1DA;
+    --lila: #5E4B8B; --lila-f: #EFEBF6; --mal: #B03A2E; --mal-f: #F7E7E4; --gris: #CFC9C3;
+    --ease: cubic-bezier(.23,1,.32,1); --ancho: 880px; }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--fondo); }
+  body { color: var(--tinta); font: 15px/1.45 Montserrat, "Helvetica Neue", Arial, sans-serif; -webkit-tap-highlight-color: transparent; overflow-x: hidden; }
+  [hidden] { display: none !important; }
+  button { font: inherit; color: inherit; cursor: pointer; }
+  :focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
+  .cab { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.94); -webkit-backdrop-filter: blur(16px) saturate(160%); backdrop-filter: blur(16px) saturate(160%);
+    border-bottom: 1px solid var(--linea); padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 10px max(16px, env(safe-area-inset-left)); }
+  .cab-in { max-width: var(--ancho); margin: 0 auto; display: flex; align-items: center; gap: 12px; }
+  .redondo { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 0; background: var(--alt); display: grid; place-items: center; color: var(--tinta); text-decoration: none; transition: transform 140ms var(--ease); }
+  .redondo:active { transform: scale(.94); }
+  .redondo svg { width: 20px; height: 20px; }
+  .tit { flex: 1; min-width: 0; }
+  .tit b { display: block; font: 400 1.25rem/1.15 Valky, Georgia, serif; }
+  .tit small { display: block; color: var(--suave); font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  main { max-width: var(--ancho); margin: 0 auto; padding: 12px max(16px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+
+  /* Los 4 y qué hace cada uno */
+  .quienes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 12px; margin: 2px 0 12px; padding: 10px 12px; border-radius: 16px; background: var(--alt); }
+  .quien { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: .76rem; color: var(--suave); }
+  .quien b { color: var(--tinta); font-weight: 600; }
+  .quien .ch { flex: none; width: 22px; height: 22px; }
+  @media (min-width: 700px) { .quienes { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+  .chip { font: 600 .72rem/1 Montserrat, sans-serif; padding: 6px 10px; border-radius: 999px; background: var(--alt); color: var(--suave); }
+  .chip[data-t="curso"] { background: var(--acento-f); color: var(--acento); }
+  .chip[data-t="desvio"] { background: var(--desv-f); color: var(--desv); }
+  .chip[data-t="decision"] { background: var(--lila-f); color: var(--lila); }
+  .chip[data-t="detenido"] { background: var(--mal-f); color: var(--mal); }
+  .chip[data-t="listo"] { background: var(--ok-f); color: var(--ok); }
+  .chip[data-t="fijados"] { background: #1C1C1E; color: #FFFFFF; }
+
+  /* Un pedido: su línea de tiempo con Los 4 como los puntos */
+  .ped { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) 44px; align-items: start; gap: 4px; border-bottom: 1px solid var(--linea); padding: 12px 0 14px; }
+  .ped .abrir { display: block; width: 100%; min-width: 0; border: 0; background: none; padding: 0; text-align: left; }
+  .ped .top { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+  .ped .nom { font-weight: 600; font-size: .92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .ped .et { flex: none; font-size: .74rem; font-weight: 600; color: var(--c); }
+  .ped .fr { font-size: .76rem; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
+  [data-tono] { --c: var(--acento); }
+  [data-tono="listo"] { --c: var(--ok); }
+  [data-tono="desvio"] { --c: var(--desv); }
+  [data-tono="decision"] { --c: var(--lila); }
+  [data-tono="detenido"] { --c: var(--mal); }
+  .pista { position: relative; height: 56px; margin: 6px 14px 0; }
+  .pista .base, .pista .ya { position: absolute; left: 0; right: 0; top: 19px; height: 2px; border-radius: 1px; background: var(--linea); }
+  .pista .ya { right: auto; width: calc(var(--x) * 100% / 6); background: var(--c); opacity: .55; transition: width .9s var(--ease); }
+  .pista .lazo { position: absolute; top: 20px; left: calc((var(--x) - .5) * 100% / 6); width: calc(100% / 6); height: 26px; border: 2px solid var(--desv-c); border-top: 0; border-radius: 0 0 14px 14px; opacity: 0; transition: opacity .4s; }
+  .pista .lazo.paso { opacity: .35; }
+  .pista .lazo.vivo { opacity: 1; }
+  .pista .nodo { position: absolute; top: 20px; left: calc(var(--x) * 100% / 6); width: 24px; height: 24px; margin: -12px 0 0 -12px; transition: transform .4s var(--ease); }
+  .pista .nodo svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .pista .nodo .c4-bo { opacity: 1; }
+  .pista .nodo .c4-pt { fill: var(--c4-ptc); }
+  .pista .nodo.hecho .c4-gi, .pista .nodo.hecho .c4-ti, .ped:not(.visible) .c4-gi, .ped:not(.visible) .c4-ti { animation-play-state: paused; }
+  .pista .nodo.futuro { width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; border: 2px solid var(--rc, var(--gris)); opacity: .45; background: var(--fondo); }
+  .pista .nodo.ahora { width: 46px; height: 46px; margin: -23px 0 0 -23px; z-index: 2; }
+  .pista .nodo.ahora.abajo { top: 46px; }
+  .pista .nodo.ahora::after { content: ""; position: absolute; inset: 7px; border-radius: 50%; border: 2px solid transparent; }
+  [data-tono="decision"] .pista .nodo.ahora::after { border-color: var(--lila); animation: late 1.6s ease-in-out infinite; }
+  [data-tono="detenido"] .pista .nodo.ahora::after { border-color: var(--mal); border-radius: 9px; }
+  [data-tono="listo"] .pista .nodo.ahora::after { border-color: var(--ok); }
+  @keyframes late { 50% { box-shadow: 0 0 0 6px rgba(94, 75, 139, .18); } }
+  .pista .nom-e { position: absolute; top: 46px; font-size: .6rem; color: var(--suave); transform: translateX(-50%); white-space: nowrap; left: calc(var(--x) * 100% / 6); }
+  .pista .nom-e.ini { transform: none; margin-left: -6px; }
+  .pista .nom-e.fin { transform: translateX(-100%); margin-left: 6px; }
+  .ped:not(:first-child) .nom-e { display: none; }
+  .ped:first-child .pista { height: 64px; }
+  .fijar { width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--linea); background: var(--fondo); display: grid; place-items: center; color: var(--suave); transition: transform 140ms var(--ease), background-color .2s, color .2s; }
+  .fijar:active { transform: scale(.92); }
+  .fijar svg { width: 19px; height: 19px; }
+  .fijar[aria-pressed="true"] { background: #1C1C1E; border-color: #1C1C1E; color: #FFFFFF; }
+  .vacio { text-align: center; color: var(--suave); padding: 48px 12px; }
+  .vacio b { display: block; font: 400 1.2rem Valky, Georgia, serif; color: var(--tinta); margin-bottom: 4px; }
+  .aviso { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); max-width: calc(100% - 32px); background: #1C1C1E; color: #FFF; border-radius: 14px; padding: 10px 14px; font-size: .84rem; opacity: 0; pointer-events: none; transition: opacity .25s, transform .3s var(--ease); z-index: 20; }
+  .aviso.on { opacity: 1; transform: translate(-50%, 0); }
+
+  /* El detalle: la historia con su hora */
+  .det { position: fixed; inset: 0; z-index: 10; display: flex; align-items: flex-end; justify-content: center; background: rgba(20, 16, 14, .28); opacity: 0; pointer-events: none; transition: opacity .25s; }
+  .det.on { opacity: 1; pointer-events: auto; }
+  .hoja { width: 100%; max-width: 560px; max-height: 82vh; overflow-y: auto; background: var(--fondo); border-radius: 24px 24px 0 0; padding: 16px max(18px, env(safe-area-inset-right)) calc(18px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); transform: translateY(30px); transition: transform .35s var(--ease); }
+  .det.on .hoja { transform: none; }
+  .hoja h2 { margin: 0 0 2px; font: 400 1.2rem/1.2 Valky, Georgia, serif; }
+  .hoja .sub { color: var(--suave); font-size: .8rem; margin: 0 0 12px; }
+  .hist { list-style: none; margin: 0 0 14px; padding: 0; }
+  .hist li { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 10px; align-items: start; padding: 7px 0; border-bottom: 1px solid var(--linea); font-size: .84rem; }
+  .hist li .ch { width: 22px; height: 22px; }
+  .hist li .ch .c4-gi, .hist li .ch .c4-ti { animation: none; }
+  .hist li .ch .c4-bo { opacity: 1; }
+  .hist li b { font-weight: 600; }
+  .hist li small { display: block; color: var(--suave); }
+  .hist li time { color: var(--suave); font-size: .74rem; white-space: nowrap; }
+  .botones { display: flex; flex-wrap: wrap; gap: 8px; }
+  .boton { min-height: 44px; border-radius: 999px; border: 1px solid var(--linea); background: var(--alt); padding: 0 16px; font-weight: 600; font-size: .86rem; display: inline-flex; align-items: center; text-decoration: none; color: var(--tinta); }
+  .boton.prin { background: #1C1C1E; border-color: #1C1C1E; color: #FFF; }
+  @media (prefers-reduced-motion: reduce) { .pista .ya, .pista .nodo, .det, .hoja, .aviso { transition: none; } [data-tono="decision"] .pista .nodo.ahora::after { animation: none; } }
+</style>
+</head>
+<body>
+<header class="cab"><div class="cab-in">
+  <a class="redondo" href="inicio.html" aria-label="Volver al inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></a>
+  <div class="tit"><b>Progreso de cada pedido</b><small id="sub">En qué va cada cosa que pides</small></div>
+  <button type="button" class="redondo" id="b-recargar" aria-label="Actualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
+</div></header>
+<main id="main" aria-busy="true">
+  <section class="quienes" id="quienes" aria-label="Quién de Los 4 hace cada etapa"></section>
+  <div class="chips" id="chips" aria-live="polite"></div>
+  <div id="lista"></div>
+</main>
+<div class="det" id="det" role="dialog" aria-modal="true" aria-labelledby="det-t">
+  <div class="hoja">
+    <h2 id="det-t"></h2>
+    <p class="sub" id="det-sub"></p>
+    <ul class="hist" id="det-hist"></ul>
+    <div class="botones" id="det-bot"></div>
+  </div>
+</div>
+<div class="aviso" id="aviso" role="status"></div>
+<script src="../js/alma-cuatro-colores.js?v=2026-12-17-universo"></script>
+<script>
+(function () {
+  "use strict";
+  var URL = "https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec";
+  var CARGADA = Date.now();   // el Hub compara con la hora en que se publicó: lo publicado después de esto todavía no está aquí
+  var $ = function (id) { return document.getElementById(id); };
+  var C4 = window.AlmaCuatroColores;
+  var D = null, abierto = null, reloj = null;
+  /* Qué hace cada uno de Los 4 aquí (las etapas y su rol llegan del Hub: progreso.js) */
+  var HACE = { coordinador: "recibe, analiza y te pregunta", buscador: "construye", revisor: "prueba y repara", navegador: "une y lo lleva a tu app" };
+  var PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z"/><path d="M12 14v6"/></svg>';
+
+  function pedir(accion, extra) {
+    if (window.ALMA_PROGRESO) return Promise.resolve(window.ALMA_PROGRESO(accion, extra || {}));   // para probar la página con datos de ejemplo
+    var ses = window.SASesion && SASesion.leer && SASesion.leer();
+    if (!ses) return Promise.resolve({ ok: false, error: "Entra primero al Hub con tu usuario y vuelve a abrir esta página." });
+    return fetch(URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store", body: JSON.stringify(Object.assign({ hub: 1, action: accion, session: ses }, extra || {})) })
+      .then(function (r) { return r.json(); })
+      .catch(function () { return { ok: false, error: "No pude conectar con el Hub. Revisa tu internet e intenta de nuevo." }; });
+  }
+  function esc(s) { return String(s == null ? "" : s).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function chispa(rol) { return C4 ? C4.chispa(rol, "pg-") : ""; }
+  function avisar(t) { var a = $("aviso"); a.textContent = t; a.classList.add("on"); clearTimeout(avisar.t); avisar.t = setTimeout(function () { a.classList.remove("on"); }, 3200); }
+  /* La hora en 12 horas, como en todo el Hub (js/sa-hora.js); otro día, con su fecha. */
+  function hora(ts) { var d = new Date(ts), hoy = new Date().toDateString() === d.toDateString(); return (hoy ? "" : SAHora.fecha(d) + " · ") + SAHora.texto(d); }
+  function rolDeEtapa(k) { var e = (D.etapas || []).filter(function (x) { return x.k === k; })[0]; return e ? e.rol : "coordinador"; }
+  function nombreEtapa(k) { var e = (D.etapas || []).filter(function (x) { return x.k === k; })[0]; return e ? e.t : k; }
+
+  function pintarQuienes() {
+    var R = D.roles || {};
+    $("quienes").innerHTML = ["coordinador", "buscador", "revisor", "navegador"].map(function (r) {
+      return '<div class="quien"><span class="ch">' + chispa(r) + '</span><span><b>' + esc(R[r] || r) + "</b> " + HACE[r] + "</span></div>";
+    }).join("");
+  }
+  function pista(p, primero) {
+    var e = p.etapa, L = D.linea || [], h = "", n = Math.max(0, Math.min(6, Number(e.n) || 0)), hecho = !!e.hecho;
+    var choco = (p.log || []).some(function (x) { return /^(choco|adaptando|reintentando)$/.test(x.k); });
+    h += '<i class="base"></i><i class="ya" style="--x:' + (hecho ? 6 : n) + '"></i>';
+    h += '<span class="lazo' + (e.desvio ? " vivo" : choco ? " paso" : "") + '" style="--x:' + (e.desvio ? n : 3) + '"></span>';
+    L.forEach(function (k, i) {
+      var rol = rolDeEtapa(k);
+      if (i < n || (hecho && i < 6)) h += '<span class="nodo hecho" style="--x:' + i + '">' + chispa(rol) + "</span>";
+      else if (i === n && !e.desvio) h += '<span class="nodo ahora" style="--x:' + i + '" title="' + esc(e.quien + " · " + e.t) + '">' + chispa(e.rol) + "</span>";
+      else h += '<span class="nodo futuro" style="--x:' + i + ";--rc:" + (C4 ? C4.claro(rol) : "") + '"></span>';
+    });
+    if (e.desvio) h += '<span class="nodo ahora abajo" style="--x:' + n + '">' + chispa(e.rol) + "</span>";
+    if (primero) h += L.map(function (k, i) { return i % 2 && i !== 6 ? "" : '<span class="nom-e' + (i === 0 ? " ini" : i === 6 ? " fin" : "") + '" style="--x:' + i + '">' + esc(nombreEtapa(k)) + "</span>"; }).join("");
+    return h;
+  }
+  function pintar() {
+    $("main").setAttribute("aria-busy", "false");
+    var lista = $("lista");
+    if (!D || !D.ok) { lista.innerHTML = '<div class="vacio"><b>No pude traer el progreso</b>' + esc((D && D.error) || "Intenta de nuevo.") + "</div>"; return; }
+    pintarQuienes();
+    var n = { curso: 0, desvio: 0, decision: 0, detenido: 0, listo: 0 }, txt = { curso: [" en curso", " en curso"], desvio: [" chocó", " chocaron"], decision: [" espera tu decisión", " esperan tu decisión"], detenido: [" detenido", " detenidos"], listo: [" en tu app", " en tu app"] };
+    D.pedidos.forEach(function (p) { n[p.etapa.tono] = (n[p.etapa.tono] || 0) + 1; });
+    $("chips").innerHTML = Object.keys(n).filter(function (k) { return n[k]; }).map(function (k) { return '<span class="chip" data-t="' + k + '">' + n[k] + txt[k][n[k] === 1 ? 0 : 1] + "</span>"; }).join("") +
+      '<span class="chip" data-t="fijados">' + (D.fijados || []).length + " de " + (D.max || 5) + " en la Isla</span>";
+    if (!D.pedidos.length) { lista.innerHTML = '<div class="vacio"><b>Nada en curso</b>Cuando me pidas algo, aquí ves en qué va.</div>'; return; }
+    lista.innerHTML = D.pedidos.map(function (p, i) {
+      var e = p.etapa;
+      return '<article class="ped" data-id="' + esc(p.id) + '" data-tono="' + esc(e.tono) + '">' +
+        '<button type="button" class="abrir" data-i="' + i + '" aria-label="' + esc(p.nombre + ". " + e.quien + ": " + e.t + ". " + e.frase) + '">' +
+        '<span class="top"><b class="nom">' + esc(p.nombre) + '</b><span class="et">' + esc(e.quien + " · " + e.t) + "</span></span>" +
+        '<span class="fr" style="display:block">' + esc(e.frase) + "</span>" +
+        '<span class="pista" style="display:block" aria-hidden="true">' + pista(p, i === 0) + "</span></button>" +
+        '<button type="button" class="fijar" data-f="' + i + '" aria-pressed="' + (p.fijado ? "true" : "false") + '" aria-label="' + (p.fijado ? "Fijado en la Isla: soltar" : "Fijar en la Isla") + '">' + PIN + "</button></article>";
+    }).join("");
+    vigilar();
+    if (abierto) { var q = D.pedidos.filter(function (x) { return x.id === abierto; })[0]; if (q) detalle(q); }
+  }
+  /* Solo se mueven los que se ven (el iPhone no carga con todos a la vez) */
+  var io = null;
+  function vigilar() {
+    var arts = document.querySelectorAll(".ped");
+    if (!("IntersectionObserver" in window)) { Array.prototype.forEach.call(arts, function (a) { a.classList.add("visible"); }); return; }
+    if (io) io.disconnect();
+    io = new IntersectionObserver(function (es) { es.forEach(function (x) { x.target.classList.toggle("visible", x.isIntersecting); }); }, { rootMargin: "80px 0px" });
+    Array.prototype.forEach.call(arts, function (a) { io.observe(a); });
+  }
+  function detalle(p) {
+    abierto = p.id;
+    $("det-t").textContent = p.nombre;
+    $("det-sub").textContent = p.etapa.quien + " · " + p.etapa.t + " — " + p.etapa.frase;
+    var log = (p.log || []).slice().reverse();
+    $("det-hist").innerHTML = log.length ? log.map(function (x) {
+      return '<li><span class="ch">' + chispa(rolDeEtapa(x.k)) + "</span><span><b>" + esc(x.t) + "</b><small>" + esc(x.frase) + "</small></span><time>" + esc(hora(x.ts)) + "</time></li>";
+    }).join("") : "<li><span></span><span><small>Todavía sin historia: se anota cada vez que cambia de etapa.</small></span><span></span></li>";
+    $("det-bot").innerHTML = '<button type="button" class="boton prin" id="det-fijar">' + (p.fijado ? "Soltar de la Isla" : "Fijar en la Isla") + "</button>" +
+      (p.prs || []).map(function (u) { var m = /github\.com\/[^\/]+\/([^\/]+)\/pull\/(\d+)/.exec(u); return '<a class="boton" href="' + esc(u) + '" target="_blank" rel="noopener">Ver el cambio' + (m ? " #" + esc(m[2]) : "") + "</a>"; }).join("") +
+      '<button type="button" class="boton" id="det-cerrar">Cerrar</button>';
+    $("det-fijar").onclick = function () { fijar(p); };
+    $("det-cerrar").onclick = cerrar;
+    $("det").classList.add("on");
+  }
+  function cerrar() { abierto = null; $("det").classList.remove("on"); }
+  function fijar(p) {
+    var quiere = !p.fijado;
+    p.fijado = quiere; pintar();
+    pedir("progreso_fijar", { id: p.id, fijar: quiere }).then(function (r) {
+      if (!r || !r.ok) { p.fijado = !quiere; pintar(); avisar((r && r.error) || "No pude fijarlo. Intenta de nuevo."); return; }
+      avisar(quiere ? "Fijado: lo ves en la Isla aunque cierres la app." : "Lo solté de la Isla.");
+      cargar();
+    });
+  }
+  function cargar() {
+    return pedir("progreso_lista", { cargada: CARGADA }).then(function (j) { D = j || { ok: false }; pintar(); });
+  }
+  $("lista").addEventListener("click", function (ev) {
+    var f = ev.target.closest("[data-f]"); if (f) { fijar(D.pedidos[+f.dataset.f]); return; }
+    var b = ev.target.closest("[data-i]"); if (b) detalle(D.pedidos[+b.dataset.i]);
+  });
+  $("det").addEventListener("click", function (ev) { if (ev.target === $("det")) cerrar(); });
+  document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") cerrar(); });
+  $("b-recargar").onclick = cargar;
+  /* Un solo reloj: cada minuto mientras se ve; se para si la página no se ve */
+  function encender() { if (!reloj) reloj = setInterval(cargar, 60000); }
+  function apagar() { if (reloj) { clearInterval(reloj); reloj = null; } }
+  document.addEventListener("visibilitychange", function () { if (document.hidden) apagar(); else { cargar(); encender(); } });
+  cargar(); encender();
+})();
+</script>
+<script src="../js/sa-nav.js?v=2026-12-17-ventanita"></script>
+<script>SANav.pagina();</script>
+</body>
+</html>

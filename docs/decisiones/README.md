@@ -140,3 +140,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 097 | [Un sitio no seguro pide el sí de Juan, con sus riesgos](097-sitio-no-seguro-pide-permiso.md) | vigente |
 | 098 | [Cola de sesión: cada 3 horas, los 3 proyectos más viejos que esperan a una sesión](098-cola-de-sesion-cada-3-horas.md) | vigente |
 | 099 | [La ventanita solo sale sola con una decisión, se esconde de verdad y Alma tiene su lugar en ella](099-la-ventanita-solo-sale-con-una-decision.md) | vigente |
+| 100 | [El progreso de cada pedido lo calcula una sola función y Los 4 son sus puntos](100-progreso-de-cada-pedido.md) | vigente |

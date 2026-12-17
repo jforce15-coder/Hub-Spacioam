@@ -1,0 +1,275 @@
+/* ═══ PROGRESO DE CADA PEDIDO ══════════════════════════════════════════════════════════════════════════════
+   Juan, 17-dic-2026 (banco pv:1CffB5XIVuff5eucGenQFTabm8lMG5d0W, eligió B · Línea de tiempo): «los círculos que van
+   marcando el tiempo, que los reemplacemos por los círculos de Los Cuatro Fantásticos… que siempre haya un coordinador,
+   alguien que repare, otro que una; que se pueda ver qué se está haciendo en cada cosa. Y cada proceso debe tener un
+   botoncito para fijar algo en la Isla… después de una hora sin revisar se quita solo».
+   Decisión 100 (docs/decisiones/100-progreso-de-cada-pedido.md).
+
+   · UNA sola función decide la etapa de un pedido: progresoEtapa_(p, h). Nadie más la calcula: la página
+     (alma/progreso.html), la isla del inicio (js/progreso-isla.js) y la app (alma-app ProgresoReglas.swift) leen lo que
+     sale de aquí. Todo sale solo del registro de proyectos (registro.js · regVista_) y de la API REST de GitHub; nadie la
+     escribe a mano. Lo revisa .github/progreso.js (con dobles).
+   · Las etapas y quién de Los 4 hace cada una (PROGRESO_ETAPAS_): el Coordinador recibe, analiza y te pregunta; el
+     Buscador construye; el Revisor prueba y repara (chocó, adapta, reintenta, una revisión que falló); el Navegador une,
+     publica y lo lleva a tu app. Su punto en la línea es su mini universo (la chispa de js/alma-cuatro-colores.js).
+   · Fijar en la Isla: progreso_fijar guarda los fijados del principal (como mucho PROGRESO_FIJADOS_MAX_). Un fijado que
+     llegó a «En tu app» se queda hasta que Juan lo toca (progreso_visto) o PROGRESO_QUEDA_MS_ (1 h) y se quita solo. Lo
+     decide progresoFijadosVivos_ y cada fijado lleva su quitar_en: la isla del Hub y la Actividad en vivo de la app solo
+     comparan la hora (nadie más calcula la hora).
+   · Sin porcentajes ni «barra de progreso» (glosario, «Pedido en órbita»): la línea dice la etapa y el que trabaja. */
+
+/* Las 12 etapas. n: su lugar en la línea de 7 (los desvíos y las esperas van en el lugar donde se quedó el pedido). */
+var PROGRESO_ETAPAS_ = [
+  { k: 'recibido', t: 'Recibido', rol: 'coordinador', n: 0 },
+  { k: 'analizando', t: 'Analizando', rol: 'coordinador', n: 1 },
+  { k: 'construyendo', t: 'Construyendo', rol: 'buscador', n: 2 },
+  { k: 'probando', t: 'Probando', rol: 'revisor', n: 3 },
+  { k: 'choco', t: 'Chocó con otro cambio', rol: 'revisor', n: 3, desvio: true },
+  { k: 'adaptando', t: 'Adaptando', rol: 'revisor', n: 3, desvio: true },
+  { k: 'reintentando', t: 'Reintentando', rol: 'revisor', n: 3, desvio: true },
+  { k: 'decision', t: 'Espera tu decisión', rol: 'coordinador', espera: true },
+  { k: 'detenido', t: 'Detenido', rol: 'revisor', espera: true },
+  { k: 'unido', t: 'Unido', rol: 'navegador', n: 4 },
+  { k: 'publicado', t: 'Publicado', rol: 'navegador', n: 5 },
+  { k: 'en_app', t: 'En tu app', rol: 'navegador', n: 6 }
+];
+/* La línea de 7 puntos: cada punto es el mini universo del que hace esa etapa. */
+var PROGRESO_LINEA_ = ['recibido', 'analizando', 'construyendo', 'probando', 'unido', 'publicado', 'en_app'];
+var PROGRESO_ROLES_ = { coordinador: 'Coordinador', buscador: 'Buscador', navegador: 'Navegador', revisor: 'Revisor' };
+var PROGRESO_FIJADOS_MAX_ = 5;
+var PROGRESO_QUEDA_MS_ = 3600000;          // completado y sin tocar: se quita solo a la hora (Juan, 17-dic-2026)
+var PROGRESO_PAGES_MS_ = 600000;           // GitHub Pages guarda la página 10 min: después ya está en tu app
+var PROGRESO_LOG_MAX_ = 14;
+var PROGRESO_LISTA_MAX_ = 30;
+
+function progresoEtapaDe_(k) { for (var i = 0; i < PROGRESO_ETAPAS_.length; i++) if (PROGRESO_ETAPAS_[i].k === k) return PROGRESO_ETAPAS_[i]; return PROGRESO_ETAPAS_[0]; }
+function progresoCorto_(s, n) { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trim() + '…' : s; }
+
+/* Lo que dice GitHub de un PR, en limpio. pr: { repo, numero, estado: abierto|unido|cerrado, borrador, choque, sha,
+   checks: {total, ok, corriendo, fallas, falla}, pub: {total, ok, corriendo, fallas, falla, fin}, build, unido_ts }.
+   mem: el sha donde se vio el choque (o ''). Devuelve { k, frase, choco } (choco: el sha a recordar, '' para olvidarlo). */
+function progresoDelPr_(pr, choco, cliente, ahora) {
+  var ck = pr.checks || null, pub = pr.pub || null, app = /alma-app$/i.test(pr.repo || '');
+  var cuenta = function (c) { return c && c.total ? c.ok + ' de ' + c.total : ''; };
+  if (pr.estado === 'cerrado') return { k: 'detenido', frase: 'Se cerró sin unir', choco: '', rol: 'revisor' };
+  if (pr.estado === 'unido') {
+    if (pub && pub.fallas) return { k: 'detenido', frase: progresoCorto_('Falló al publicar: «' + (pub.falla || 'una revisión') + '»', 80), choco: '', rol: 'revisor' };
+    var desde = Number(pr.unido_ts) || 0;
+    var corriendo = !pub || pub.corriendo || (!pub.total && ahora - desde < 300000);
+    if (corriendo) return { k: 'unido', frase: pub && pub.total ? 'Unido; publicándose (' + cuenta(pub) + ')' : 'Unido; empieza a publicarse', choco: '' };
+    if (app) {
+      var b = Number(pr.build) || 0, mio = Number(cliente && cliente.build) || 0;
+      if (b && mio >= b) return { k: 'en_app', frase: 'Ya está en tu app (versión ' + b + ')', choco: '' };
+      return { k: 'publicado', frase: b ? 'En TestFlight (versión ' + b + '): actualiza Alma' : 'En TestFlight: actualiza Alma', choco: '' };
+    }
+    var fin = Number(pub && pub.fin) || desde, cargada = Number(cliente && cliente.cargada) || 0;
+    if ((cargada && cargada > fin) || ahora - fin > PROGRESO_PAGES_MS_) return { k: 'en_app', frase: 'Ya está en tu app', choco: '' };
+    return { k: 'publicado', frase: 'Publicado; se ve al abrir de nuevo', choco: '' };
+  }
+  /* abierto */
+  if (pr.choque) return { k: 'choco', frase: 'Chocó con otro cambio que se unió antes', choco: pr.sha || choco || '?' };
+  var vieneDeChoque = !!choco && choco !== pr.sha;
+  if (pr.borrador || !ck) return { k: vieneDeChoque ? 'adaptando' : 'construyendo', frase: vieneDeChoque ? 'Adaptando el cambio al otro' : 'Haciendo el cambio', choco: choco || '' };
+  if (ck.fallas) return { k: 'detenido', frase: progresoCorto_('Falló la revisión «' + (ck.falla || 'una revisión') + '»', 80), choco: choco || '', rol: 'revisor' };
+  if (!ck.total) return { k: vieneDeChoque ? 'adaptando' : 'construyendo', frase: vieneDeChoque ? 'Adaptando el cambio al otro' : 'Ya está el cambio; empiezan las revisiones', choco: choco || '' };
+  if (ck.corriendo) return { k: vieneDeChoque ? 'reintentando' : 'probando', frase: (vieneDeChoque ? 'Revisando otra vez: ' : 'Revisando: ') + cuenta(ck) + ' listas', choco: choco || '' };
+  return { k: 'probando', frase: 'Pasó las ' + ck.total + ' revisiones; falta unirlo', choco: '' };
+}
+
+/* LA FUNCIÓN ÚNICA. p: el proyecto del registro (regVista_). h: { prs: [pr…], choques: { "repo#n": sha }, cliente:
+   { build, cargada } }. Devuelve { k, t, rol, quien, n, tono, frase, hecho, desvio, choques }. */
+function progresoEtapa_(p, h, ahora) {
+  p = p || {}; h = h || {}; ahora = Number(ahora) || Date.now();
+  var prs = (h.prs || []).filter(function (x) { return x && x.repo; }), mem = h.choques || {}, choques = {};
+  var est = String(p.estado || 'en trabajo'), kit = p.kit || null;
+  /* lo que dice el registro solo (sin PR) */
+  var base;
+  if (est === 'unido') base = { k: 'unido', frase: 'Unido' };
+  else if (est === 'listo' || est === 'cerrado' || est === 'archivado') base = { k: 'en_app', frase: 'Ya está' };
+  else if (kit && /^(construir|converger|cierre)$/.test(kit.fase || '')) base = { k: 'construyendo', frase: 'Haciendo el cambio' };
+  else if (kit && kit.fase) base = { k: 'analizando', frase: progresoCorto_('Armando el plan (fase ' + kit.fase + ')', 60) };
+  else base = { k: 'recibido', frase: 'Lo recibí y lo anoté' };
+  /* lo que dice GitHub: el PR menos avanzado manda; uno detenido detiene todo el pedido */
+  var porPr = prs.map(function (pr) {
+    var clave = pr.repo + '#' + pr.numero, r = progresoDelPr_(pr, mem[clave] || '', h.cliente, ahora);
+    if (r.choco) choques[clave] = r.choco;
+    return r;
+  });
+  var unidos = porPr.length && porPr.every(function (r) { return /^(unido|publicado|en_app)$/.test(r.k) || (r.k === 'detenido' && /publicar/.test(r.frase)); });
+  var gh = null;
+  porPr.forEach(function (r) {
+    if (!gh) { gh = r; return; }
+    if (gh.k === 'detenido') return;
+    if (r.k === 'detenido') { gh = r; return; }
+    var a = progresoEtapaDe_(gh.k).n, b = progresoEtapaDe_(r.k).n;
+    if (b < a || (b === a && progresoEtapaDe_(r.k).desvio)) gh = r;
+  });
+  var r = gh || base;
+  /* en qué lugar de la línea se quedó (para las esperas) */
+  var lugar = gh ? (gh.k === 'detenido' ? (unidos ? 4 : 3) : progresoEtapaDe_(gh.k).n) : progresoEtapaDe_(base.k).n;
+  /* lo que espera a Juan o a alguien manda, salvo cuando ya se unió (ahí manda GitHub) */
+  var eleccion = p.anotaciones && p.anotaciones.eleccion && Object.keys(p.anotaciones.eleccion).length;
+  var elegir = p.guion && (p.guion.opciones || []).length && !eleccion;
+  if (!unidos) {
+    if (est === 'espera a Juan' || (est === 'por probar' && elegir) || (p.quien_espera === 'Juan' && p.accion && est !== 'por probar')) {
+      r = { k: 'decision', frase: progresoCorto_(est === 'por probar' ? 'Elige tu opción en la prueba' : (p.que_falta || 'Te toca decidir'), 80) };
+    } else if (est === 'bloqueado' || est === 'espera externa' || est === 'en pausa') {
+      r = { k: 'detenido', rol: 'coordinador', frase: progresoCorto_(est === 'en pausa' ? 'En pausa' : est === 'espera externa' ? 'Espera a alguien de afuera' + (p.que_falta ? ': ' + p.que_falta : '') : 'Bloqueado' + (p.que_falta ? ': ' + p.que_falta : ''), 80) };
+    } else if (est === 'por probar' && !gh) {
+      r = { k: 'en_app', frase: 'Ya está; lo prueban los bots' }; lugar = 6;
+    }
+  }
+  var e = progresoEtapaDe_(r.k), rol = r.rol || e.rol, n = e.espera ? lugar : e.n;
+  var tono = r.k === 'en_app' ? 'listo' : r.k === 'decision' ? 'decision' : r.k === 'detenido' ? 'detenido' : e.desvio ? 'desvio' : 'curso';
+  return { k: r.k, t: e.t, rol: rol, quien: PROGRESO_ROLES_[rol], n: n, tono: tono, frase: r.frase, hecho: r.k === 'en_app', desvio: !!e.desvio, choques: choques };
+}
+
+/* La historia: una entrada por cambio de etapa ([k, ts, frase]; la frase de cuando entró), las últimas PROGRESO_LOG_MAX_.
+   Dentro de la misma etapa no se escribe nada (2 de 5 → 3 de 5 no es otra entrada). */
+function progresoLog_(log, etapa, ahora) {
+  log = Array.isArray(log) ? log.slice() : [];
+  var ult = log[log.length - 1];
+  if (!ult || ult[0] !== etapa.k) log.push([etapa.k, ahora, etapa.frase]);
+  return log.slice(-PROGRESO_LOG_MAX_);
+}
+
+/* Los fijados del principal, vivos: marca cuándo llegó cada uno a «En tu app», le pone su quitar_en y quita los vistos o
+   los que pasaron la hora. fij: [{ id, desde, listo, visto }]; etapas: { id: etapa }. Devuelve { fijados, cambio }. */
+function progresoFijadosVivos_(fij, etapas, ahora) {
+  var cambio = false, out = [];
+  (Array.isArray(fij) ? fij : []).forEach(function (f) {
+    if (!f || !f.id) { cambio = true; return; }
+    var e = etapas[f.id], x = { id: String(f.id), desde: Number(f.desde) || ahora, listo: Number(f.listo) || 0, visto: !!f.visto };
+    if (e && e.hecho && !x.listo) { x.listo = ahora; cambio = true; }
+    if (e && !e.hecho && x.listo) { x.listo = 0; cambio = true; }   // volvió a moverse (otro cambio): sigue fijado
+    x.quitar_en = x.listo ? x.listo + PROGRESO_QUEDA_MS_ : 0;
+    if (x.visto && x.listo) { cambio = true; return; }
+    if (x.quitar_en && ahora >= x.quitar_en) { cambio = true; return; }
+    out.push(x);
+  });
+  return { fijados: out.slice(0, PROGRESO_FIJADOS_MAX_), cambio: cambio || out.length > PROGRESO_FIJADOS_MAX_ };
+}
+
+/* ── Lo que se le pregunta a GitHub (con caché: el cupo, como unir.js y paraclaude.js) ── */
+function progresoPrsDe_(p) {
+  var vistos = {};
+  return (p.donde || []).map(function (d) { return /github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)/i.exec(String((d && d.url) || d || '')); })
+    .filter(function (m) { if (!m || vistos[m[1] + m[2]]) return false; vistos[m[1] + m[2]] = 1; return true; })
+    .slice(0, 3).map(function (m) { return { repo: m[1], numero: Number(m[2]) }; });
+}
+function progresoChecks_(repo, sha, pubMain) {
+  if (!repo || !sha) return null;
+  var c = CacheService.getScriptCache(), k = 'prog_ck_' + repo + '_' + sha, hc = c.get(k); if (hc) return JSON.parse(hc);
+  var cr = paraClaudeGh_('/repos/' + repo + '/commits/' + sha + '/check-runs?per_page=100'); if (!cr) return null;
+  var o = { total: 0, ok: 0, corriendo: 0, fallas: 0, falla: '', fin: 0, run: '' };
+  (cr.check_runs || []).forEach(function (x) {
+    o.total++;
+    if (x.status !== 'completed' || x.conclusion === 'action_required') o.corriendo++;
+    else if (/^(success|skipped|neutral)$/.test(x.conclusion)) o.ok++;
+    else { o.fallas++; if (!o.falla) o.falla = progresoCorto_(x.name, 50); }
+    var f = x.completed_at ? new Date(x.completed_at).getTime() : 0; if (f > o.fin) o.fin = f;
+    var mr = /\/actions\/runs\/(\d+)/.exec(String(x.details_url || ''));
+    if (pubMain && mr && /testflight/i.test(String(x.name || '')) && !o.run) o.run = mr[1];
+  });
+  try { c.put(k, JSON.stringify(o), o.corriendo ? 30 : o.fallas ? 600 : 10800); } catch (e) {}
+  return o;
+}
+function progresoBuild_(repo, run) {
+  if (!run) return 0;
+  var c = CacheService.getScriptCache(), k = 'prog_run_' + repo + '_' + run, hc = c.get(k); if (hc) return Number(hc) || 0;
+  var j = paraClaudeGh_('/repos/' + repo + '/actions/runs/' + run), n = j && Number(j.run_number) || 0;
+  if (n) try { c.put(k, String(n), 21600); } catch (e) {}
+  return n;
+}
+function progresoPr_(repo, numero) {
+  var c = CacheService.getScriptCache(), k = 'prog_pr_' + repo + '_' + numero, hc = c.get(k), o = hc ? JSON.parse(hc) : null;
+  if (!o) {
+    var j = paraClaudeGh_('/repos/' + repo + '/pulls/' + numero); if (!j) return null;
+    o = { repo: repo, numero: numero, estado: j.merged_at ? 'unido' : j.state === 'closed' ? 'cerrado' : 'abierto', borrador: !!j.draft,
+      choque: j.mergeable_state === 'dirty', sha: (j.head && j.head.sha) || '', merge: j.merge_commit_sha || '', unido_ts: j.merged_at ? new Date(j.merged_at).getTime() : 0 };
+    try { c.put(k, JSON.stringify(o), o.estado === 'abierto' ? 90 : 21600); } catch (e) {}
+  }
+  if (o.estado === 'abierto') o.checks = progresoChecks_(repo, o.sha, false);
+  if (o.estado === 'unido') { o.pub = progresoChecks_(repo, o.merge, true); if (o.pub && o.pub.run) o.build = progresoBuild_(repo, o.pub.run); }
+  return o;
+}
+
+/* La memoria de cada pedido (choques vistos y su historia), en las propiedades del script: PEDPROG_<id>. */
+function progresoMemLeer_(id) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('PEDPROG_' + id) || 'null') || { c: {}, l: [] }; } catch (e) { return { c: {}, l: [] }; } }
+function progresoMemGuardar_(id, m) { try { PropertiesService.getScriptProperties().setProperty('PEDPROG_' + id, JSON.stringify(m).slice(0, 8000)); } catch (e) { console.error('progresoMemGuardar_: ' + e); } }
+/* Una vez al día se borra la memoria de lo que ya no está en la lista (las propiedades del script tienen tope). */
+function progresoPodar_(vivos) {
+  var c = CacheService.getScriptCache(); if (c.get('prog_poda')) return;
+  try {
+    c.put('prog_poda', '1', 86400);
+    var pr = PropertiesService.getScriptProperties(), v = {}; vivos.forEach(function (id) { v['PEDPROG_' + id] = 1; });
+    pr.getKeys().forEach(function (k) { if (/^PEDPROG_/.test(k) && !v[k]) pr.deleteProperty(k); });
+  } catch (e) { console.error('progresoPodar_: ' + e); }
+}
+function progresoFijadosLeer_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('PROGRESO_FIJADOS') || '[]') || []; } catch (e) { return []; } }
+function progresoFijadosGuardar_(l) { PropertiesService.getScriptProperties().setProperty('PROGRESO_FIJADOS', JSON.stringify(l || [])); }
+
+/* Un pedido del registro con su etapa (y la memoria al día). */
+function progresoDe_(p, cliente, ahora) {
+  var mem = progresoMemLeer_(p.id), prs = progresoPrsDe_(p).map(function (x) { try { return progresoPr_(x.repo, x.numero); } catch (e) { return null; } }).filter(Boolean);
+  var e = progresoEtapa_(p, { prs: prs, choques: mem.c || {}, cliente: cliente }, ahora);
+  var log = progresoLog_(mem.l, e, ahora);
+  if (JSON.stringify(log) !== JSON.stringify(mem.l) || JSON.stringify(e.choques) !== JSON.stringify(mem.c || {})) progresoMemGuardar_(p.id, { c: e.choques, l: log });
+  return { id: p.id, nombre: progresoCorto_(p.nombre, 70), corto: tituloEnCuatro_(p.nombre), ruta: p.ruta && p.ruta.texto || '', etapa: { k: e.k, t: e.t, rol: e.rol, quien: e.quien, n: e.n, tono: e.tono, frase: e.frase, hecho: e.hecho, desvio: e.desvio },
+    log: log.map(function (x) { return { k: x[0], t: progresoEtapaDe_(x[0]).t, ts: x[1], frase: x[2] }; }), prs: prs.map(function (x) { return 'https://github.com/' + x.repo + '/pull/' + x.numero; }), actualizado: p.actualizado || 0 };
+}
+
+function progresoAdmin_(ses) {
+  if (!ses) return null;
+  var adm = vozWebAdmin_(ses);
+  return adm && esAdminPrincipal_(adm) ? adm : null;
+}
+/* progreso_lista { solo_fijados?, build?, cargada? } → { etapas, linea, roles, pedidos, fijados } */
+function progresoListaApi_(ses, b) {
+  var adm = progresoAdmin_(ses); if (!adm) return { ok: false, error: 'El progreso de cada pedido es solo para el administrador principal.' };
+  return progresoLista_(adm, b || {});
+}
+function progresoLista_(adm, b) {
+  var ahora = Date.now(), cliente = { build: Number(b.build) || 0, cargada: Number(b.cargada) || 0 };
+  var fij = progresoFijadosLeer_(), ids = {}; fij.forEach(function (f) { if (f && f.id) ids[f.id] = 1; });
+  var todos = regLista_({ email: adm && adm.email, abiertos: false });
+  var dia = ahora - 86400000;
+  var l = todos.filter(function (p) {
+    if (ids[p.id]) return true;
+    if (b.solo_fijados) return false;
+    if (p.estado === 'archivado' || p.estado === 'cerrado') return false;
+    return p.tipo !== 'hecho' || (Number(p.actualizado) || 0) > dia;
+  }).sort(function (x, y) { return (Number(y.actualizado) || 0) - (Number(x.actualizado) || 0); }).slice(0, PROGRESO_LISTA_MAX_);
+  var pedidos = l.map(function (p) { return progresoDe_(p, cliente, ahora); }), etapas = {};
+  pedidos.forEach(function (x) { etapas[x.id] = x.etapa; });
+  var v = progresoFijadosVivos_(fij, etapas, ahora);
+  if (v.cambio) progresoFijadosGuardar_(v.fijados);
+  if (!b.solo_fijados) progresoPodar_(pedidos.map(function (x) { return x.id; }));
+  var porId = {}; pedidos.forEach(function (x) { porId[x.id] = x; });
+  var fijados = v.fijados.filter(function (f) { return porId[f.id]; }).map(function (f) { var x = porId[f.id]; return { id: f.id, corto: x.corto, etapa: x.etapa, quitar_en: f.quitar_en }; });
+  pedidos.forEach(function (x) { x.fijado = !!fijados.some(function (f) { return f.id === x.id; }); });
+  return { ok: true, ahora: ahora, etapas: PROGRESO_ETAPAS_, linea: PROGRESO_LINEA_, roles: PROGRESO_ROLES_, pedidos: b.solo_fijados ? pedidos.filter(function (x) { return x.fijado; }) : pedidos, fijados: fijados, max: PROGRESO_FIJADOS_MAX_, queda_ms: PROGRESO_QUEDA_MS_ };
+}
+/* progreso_fijar { id, fijar } → fija o suelta un pedido en la Isla */
+function progresoFijarApi_(ses, b) {
+  var adm = progresoAdmin_(ses); if (!adm) return { ok: false, error: 'Solo el administrador principal.' };
+  return progresoFijar_(b || {});
+}
+function progresoFijar_(b) {
+  var id = String(b.id || '').trim(); if (!/^[\w:-]{3,40}$/.test(id)) return { ok: false, error: 'Falta el id del pedido.' };
+  var l = progresoFijadosLeer_().filter(function (f) { return f && f.id !== id; });
+  if (b.fijar !== false && b.fijar !== 'no') {
+    if (l.length >= PROGRESO_FIJADOS_MAX_) return { ok: false, error: 'Ya hay ' + PROGRESO_FIJADOS_MAX_ + ' fijados en la Isla: suelta uno primero.' };
+    l.push({ id: id, desde: Date.now(), listo: 0, visto: false });
+  }
+  progresoFijadosGuardar_(l);
+  return { ok: true, fijados: l.map(function (f) { return f.id; }) };
+}
+/* progreso_visto { id } → Juan tocó un fijado completado en la Isla: se quita (si no está completado, sigue fijado) */
+function progresoVistoApi_(ses, b) {
+  var adm = progresoAdmin_(ses); if (!adm) return { ok: false, error: 'Solo el administrador principal.' };
+  var id = String((b && b.id) || ''), l = progresoFijadosLeer_(), quitado = false;
+  l = l.filter(function (f) { if (f && f.id === id && f.listo) { quitado = true; return false; } return true; });
+  if (quitado) progresoFijadosGuardar_(l);
+  return { ok: true, quitado: quitado };
+}

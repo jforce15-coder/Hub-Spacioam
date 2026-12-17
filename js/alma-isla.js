@@ -809,6 +809,9 @@
       return a.id;
     },
     quitar: quitar,
+    /* De quién es el estado fijo ahora («alma», «progreso»…; "" si no hay): quien pone el suyo no le quita el lugar a otro
+       (Fijar en la Isla, js/progreso-isla.js; Decisión 100 (docs/decisiones/100-progreso-de-cada-pedido.md)) */
+    estadoDe: function () { return S.estado ? String(S.estado.id || "") : ""; },
     /* Dónde va la roca de Alma en la isla («escucha» o «acompana»): { x, y, d } en px, o null si aquí no hay isla. sa-nav la
        manda ahí al minimizarse (el viaje termina justo en su lugar) y de ahí sale al traerla grande. */
     /* El lado de afuera que pide una pantalla (Decisión 062: cerca de lo que trabajan): «izquierda», «derecha», «debajo»,

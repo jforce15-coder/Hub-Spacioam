@@ -59,8 +59,8 @@ en la pantalla de Los 4 (los apaga a todos y se retoman desde la Base).
 - De dónde sale la lista de sitios oficiales por país y trámite → regla de dominios del gobierno (.gob, .gov, .gouv, gov.uk,
   europa.eu…) más una lista corta fija (Agencia Tributaria, Seguridad Social, BOE, SEPE, DGT, Policía; el Cervantes como
   autorizado para el examen de la nacionalidad). Quién la amplía → **niebla**: ver P2.
-- Cómo se ve la tarjeta de «página no segura» → **niebla visual**: banco A · B · C (Juan elige); mientras, el aviso de
-  permiso que ya existe (iOS: «Volver» · «Entrar de todos modos»).
+- Cómo se ve la tarjeta de «página no segura» → **tinta** (Juan eligió «B · Pantalla completa» en el banco, 17-dic-2026):
+  tapa toda la página con «Mejor no entres aquí», el sitio, sus riesgos, «Volver a lo seguro» · «Entiendo los riesgos, entrar».
 - Renombrar «Navegador de Alma» a «Find by ALMA» en los textos que Juan ya ve → **niebla**: ver P1. Hoy solo los textos
   nuevos dicen Find by ALMA.
 
@@ -110,8 +110,8 @@ Como administrador principal, digo «no, mejor muéstrame las cinco mejores opci
 Como administrador principal, escribo o digo una dirección y se abre tal cual (si es segura).
 
 ### H8 · Un sitio no seguro me pide permiso con sus riesgos (P1)
-Como administrador principal, si voy (yo o Los 4) a un sitio no seguro, primero veo por qué es riesgoso y decido «Volver»
-o «Entrar de todos modos». Los 4 nunca lo abren sin mi sí para ese sitio.
+Como administrador principal, si voy (yo o Los 4) a un sitio no seguro, primero veo por qué es riesgoso y decido «Volver a lo seguro»
+o «Entiendo los riesgos, entrar». Los 4 nunca lo abren sin mi sí para ese sitio.
 
 ### H9 · Sigue aunque cierre la app (P2)
 Como administrador principal, si cierro la app con el trámite andando, Los 4 siguen en el Hub; lo que necesita una página
@@ -159,7 +159,7 @@ espera a que abra Alma (o a la Mac, cuando llegue).
 - **T5 · App, pantallas**: el plan en la Pregunta de Los 4 (editable, Empezar · Cancelar), «Cancelar» en Tareas
   anteriores, «Parar» en Los 4, las 5 mejores y el trámite por voz en NavegadorVoz, el aviso de sitio no seguro en
   Navegador.
-- **T6 · Banco A · B · C** de la tarjeta «Página no segura» (no se construye hasta que Juan elija).
+- **T6 · Banco A · B · C** de la tarjeta «Página no segura»: Juan eligió la B (pantalla completa), construida en alma-app (PaginaNoSeguraVista.swift).
 - Revisión del check: `.github/navegacion-ideal.js` (Hub) y «Probar la navegación ideal» (app).
 
 ## Lo que no se probó en un aparato

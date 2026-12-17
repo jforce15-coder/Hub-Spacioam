@@ -1,4 +1,5 @@
 /* ── Navegación por voz: la duda entre varias opciones (alma-app NavegadorVoz.swift; Decisión 084) ──
+   Decisión 084 (docs/decisiones/084-navegacion-por-voz.md)
    En el Navegador de Alma, Juan dice qué busca y la app elige sola, sin red, la opción de la página que más se parece.
    Solo cuando duda entre varias (dos con nombres parecidos), pregunta aquí: una llamada corta al modelo rápido con las
    opciones numeradas y «0 = ninguna». Idea de Freefall (github.com/walidboulanouar/freefall, MIT, live/resolve.py),

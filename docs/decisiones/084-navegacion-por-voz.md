@@ -44,7 +44,8 @@ cuando la página cambió sola.
 - No se usa durante la llamada con Alma: ahí ella ya maneja el navegador con sus manos.
 
 ## Dónde vive
-- alma-app: `Alma/NavegadorVozReglas.swift` (reglas puras, Pruebas/NavegadorVoz/main.swift), `Alma/NavegadorVoz.swift`
-  (escuchar, decidir, ir, decir; el botón `BotonNavegaVoz`), `Alma/ManosAlma.swift` («tabla» e «ir»;
-  Pruebas/NavegadorVoz/pagina.mjs), `Alma/ContentView.swift` (dibuja el botón encima de la página).
-- Hub: `apps-script/navegadorvoz.js` (`navVozElegir_`) · `apps-script/Código.js` (`navVozElegir`).
+- `apps-script/navegadorvoz.js` (navVozElegir_: la duda entre varias opciones, con tope por hora)
+- `apps-script/Código.js` (el caso navVozElegir del enrutador)
+- En alma-app (otro repo): Alma/NavegadorVozReglas.swift (reglas puras, con su prueba en Pruebas/NavegadorVoz),
+  Alma/NavegadorVoz.swift (escuchar, decidir, ir, decir y el botón BotonNavegaVoz), Alma/ManosAlma.swift («tabla» e «ir»)
+  y Alma/ContentView.swift (dibuja el botón encima de la página).

@@ -1,0 +1,59 @@
+# 087 · Los 4 del tamaño de los semáforos, al lado de la isla
+**Estado:** vigente
+**Fecha:** 17-dic-2026 · **Quién decidió:** Juan (qué) · Claude (técnica: cómo)
+
+## Contexto
+Después de la Decisión 077, Los 4 medían 22 pt en el iPhone y 28 pt en el iPad, colgaban debajo de la isla con una
+palabra de estado cada uno y se dibujaban con su mini universo de partículas y su resplandor. El 17-dic Juan:
+«el tamaño de los 4 fantásticos tiene que ser el mismo tamaño que usa Apple para sus botones cuando están minimizados en
+las ventanas. Ellos tienen botones para minimizar, para cerrar, el rojo, y uno verde… Ese mismo tamaño… El mismo.» Y el
+mismo día: «la barra donde está el island bar se mira borrosa, están como difuminados, están como apagados, no se puede
+ver que estén iluminados, están estorbando, deberían de estar justo al lado del island bar. Sobre todo en la versión
+móvil, no deberían estar abajo del island bar».
+
+## Decisión
+- **El tamaño de los semáforos**: los botones de ventana de Apple en reposo (sin el símbolo que sale al pasar encima) son
+  un círculo de 12 pt con 8 pt entre uno y otro (20 pt de centro a centro), en las ventanas de macOS y del iPadOS.
+  `AlmaIslaReglas.SEMAFORO = { punto: 12, hueco: 8 }` es la única medida de Los 4 en la fila, la misma en el iPhone y en
+  el iPad. Fuente: las guías de Apple (Human Interface Guidelines › Windows) nombran los controles pero no dan números; la
+  medida sale del kit de diseño de macOS de Apple (Apple Design Resources) y de cómo AppKit los pone en una ventana
+  estándar. Si una versión nueva del sistema la cambia, se cambia aquí y en el check.
+- **Al lado de la isla, nunca dentro ni debajo** (segunda corrección de Juan, 17-dic-2026, con una foto de su iPad: «Esto
+  se mira fatal… Deberían estar únicamente las 4 esferas… Deben estar siempre a un lado del island bar»): la isla es una
+  cosa y Los 4 van pegados a su derecha, afuera de lo negro, con 8 pt de aire y su mismo centro vertical. En reposo la
+  forma es la isla misma: no crece para llevarlos.
+- **La isla plegada mide la barra de estado** («el island bar tiene que ser de la misma altura que… la batería, el Wi-Fi,
+  la hora… Ahí en ese espacio debería caber»): la isla simulada (iPad, iPhone con muesca, acostado, en ventana) vive en la
+  barra de estado, pegada arriba, con su alto exacto (la zona segura de arriba); sin barra de estado visible, el de la del
+  iPad (`BARRA_ESTADO`, 24 pt). No se monta debajo ni empuja la página, salvo sin barra de estado (ahí no hay otro lugar).
+  Se agranda solo cuando una función lo pide (avisos, Alma en la isla), como antes. La Dynamic Island del iPhone la pinta
+  iOS: Los 4 van a su derecha y, como pasan por la señal y la batería, la app esconde la barra de estado mientras se ven.
+- **Nítidos y encendidos**: en la fila cada uno es un círculo sólido de su color (los de `AlmaCuatroColores`), sin el
+  dibujo de partículas, sin resplandor, desenfoque, filtro ni vidrio, y con opacidad 1 si están encendidos. Solo apagados
+  se ven tenues.
+- **Solo las 4 esferas, sin texto** («No me gusta que tenga el texto de libre abajo»). **El estado se lee en el punto**: trabajando se mueve a su manera (pasitos, carrito, picada, péndulo, a la mitad de amplitud) con un aro fino de
+  su color; trabado, un aro ámbar quieto; «te toca a ti», el aro durazno que late (también sin aviso); apagados, tenues.
+  Las palabras quedan para VoiceOver (la etiqueta de la zona del toque) y para las Sesiones de los 4.
+- **Lo que se toca no se achica**: la zona del toque (`fila().toque`) mide 44 pt o más de alto, de la isla a la fila;
+  tocarla abre las Sesiones de los 4, como antes.
+- Con «reducir movimiento», sin movimiento ni latido (los aros quedan quietos).
+
+## Por qué
+Los semáforos de Apple son la medida que Juan ya conoce y que se reconoce de un vistazo: un punto sólido de color se ve
+encendido sin necesidad de brillo (con el filo fino y oscuro de los de Apple, también sobre fondo claro). Debajo de la isla
+estorbaban y empujaban la barra; al lado, en la misma línea y en la barra de estado, no tapan nada.
+
+## Lo que no se toca
+- No cambies `SEMAFORO` ni pongas una medida por aparato: el check exige 12 pt y 8 pt exactos.
+- No vuelvas a meter la fila dentro de la isla ni a colgarla debajo, ni a ponerle texto, ni a dibujarla con resplandor,
+  desenfoque u opacidad baja estando encendidos.
+- No bajes la isla plegada de la barra de estado ni le cambies el alto: el check exige el de la barra.
+- alma-app (sus islas nativas, `LosCuatroIslaReglas` y `AlmaEnIslaReglas`) toma la isla del iPad de este alto en su PR,
+  después de alma-app #391; hasta entonces las muestras del techo (`.github/los4-isla.js`) son las nuevas del Hub.
+- La capa (`CAPA.los4`) y la regla de abrir las Sesiones al tocar siguen de la Decisión 077.
+
+## Dónde vive
+- `js/alma-isla-reglas.js` (SEMAFORO, BARRA_ESTADO, FILA4, fila, bandaFila; aparato() e isla(): la isla plegada; banda)
+- `js/alma-isla.js` (el círculo sólido, los aros de estado, la zona del toque, la hora escondida con la fila)
+- `.github/los4-fila.js` (la revisión: tamaño exacto, al lado y nunca dentro ni debajo, centro vertical ±1 pt, sin texto,
+  sin desenfoque ni opacidad baja, la isla plegada del alto de la barra de estado) · `.github/isla-reglas.js` (paso 10)

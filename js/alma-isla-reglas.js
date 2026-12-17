@@ -51,8 +51,10 @@
       return { tipo: "iphone", ancho: w, arriba: a, isla: { x: (w - R.ISLA.w) / 2, y: a >= 62 ? 14 : 11, w: R.ISLA.w, h: R.ISLA.h } };
     }
     if (w >= 600 && a >= 18 && a <= 32) {
-      var ih = Math.min(18, a - 6);
-      return { tipo: "ipad", ancho: w, arriba: a, isla: { x: w / 2 - R.IPAD.base / 2, y: (a - ih) / 2, w: R.IPAD.base, h: ih } };
+      /* plegada, la isla mide EXACTAMENTE la barra de estado de Apple (la zona segura de arriba) y vive en ella, nunca
+         debajo (Juan, 17-dic-2026: «el island bar tiene que ser de la misma altura que lo que ocupa el header… la batería,
+         el Wi-Fi, la hora… Ahí en ese espacio debería caber»). Decisión 087 (docs/decisiones/087-los-4-del-tamano-de-los-semaforos.md) */
+      return { tipo: "ipad", ancho: w, arriba: a, isla: { x: w / 2 - R.IPAD.base / 2, y: 0, w: R.IPAD.base, h: a } };
     }
     return null;
   };
@@ -135,46 +137,53 @@
     /* el iPhone con muesca de pie (zona segura de 40 o más, sin Dynamic Island): la isla cuelga de la muesca (empieza en
        VIRTUAL.muesca, un poco arriba del borde de abajo de toda muesca, a 30–33 pt): se ve UNA sola forma negra que crece de
        la muesca, nunca dos (Decisión 061) */
-    if (v.tipo === "iphone" && h > w && num(o.arriba) >= 40) { v.isla.y = R.VIRTUAL.muesca; v.muesca = true; }
+    if (v.tipo === "iphone" && h > w && num(o.arriba) >= 40) v.muesca = true;
+    /* Decisión 087 (Juan, 17-dic-2026): plegada, la isla vive EN la barra de estado y mide su alto exacto (arriba), pegada
+       arriba; en el iPhone con muesca sale de la muesca misma (una sola forma negra). Sin barra de estado (acostado, en
+       ventana), del alto de la de Apple (BARRA_ESTADO). Nunca se monta debajo. */
+    v.isla.y = 0; v.isla.h = num(o.arriba) >= 18 ? num(o.arriba) : R.BARRA_ESTADO;
     return v;
   };
   /* Lo que ocupa arriba la isla simulada libre (px desde la zona segura): su aire de arriba, su alto y el mismo aire abajo. */
-  R.banda = function (ap) { return ap && ap.libre ? Math.max(0, ap.isla.y + ap.isla.h + R.VIRTUAL.y - ap.arriba) : 0; };
+  R.banda = function (ap) { var b = ap && ap.libre ? ap.isla.y + ap.isla.h - ap.arriba : 0; return b > 0.01 ? b + R.VIRTUAL.y : 0; };   // dentro de la barra de estado no empuja nada (Decisión 087)
 
-  /* ── LA FILA DE LOS 4 EN LA ISLA (Decisión 077, docs/decisiones/077-los-4-grandes-en-la-isla.md; Juan, 17-dic-2026: «Creamos
-     una Island Bar, pero no se mira porque el fondo se mira borroso. Y los Cuatro Fantásticos me los estás poniendo atrás de
-     la barra de navegación… ponlos en la Island Bar» y «tienen que ser un poco más grandes… apenas si se miran»). En la
-     página dueña de arriba (el inicio) y con Los 4 a la vista, la isla es UNA forma negra que los lleva adentro, en fila, del
-     tamaño FILA4.cara (un tamaño medio: lo revisa .github/los4-fila.js), cada uno con su estado en una línea corta debajo. En el
-     iPhone con Dynamic Island la forma cuelga de la isla de verdad (la fila va debajo de la cámara); en el iPad y en la
-     simulada, la fila va adentro desde arriba. Lo negro es sólido y sin vidrio: la cara y su línea se leen nítidas. La barra
-     de arriba baja lo que la fila ocupa (bandaFila: html.isla-libre y --isla-banda), así nunca queda nada encima ni debajo
-     de Los 4. Si en este ancho no cabe, fila() da null y Los 4 se quedan en la barra de arriba (encima de ella, a la vista).
+  /* ── LA FILA DE LOS 4 EN LA ISLA (Decisión 077, docs/decisiones/077-los-4-grandes-en-la-isla.md, y Decisión 087,
+     docs/decisiones/087-los-4-del-tamano-de-los-semaforos.md). En la página dueña de arriba (el inicio) y con Los 4 a la
+     vista, Los 4 van en fila pegados a la derecha de la isla, afuera de lo negro y a su misma altura.
+     Juan, 17-dic-2026: «el tamaño de los 4 fantásticos tiene que ser el mismo tamaño que usa Apple para sus botones cuando
+     están minimizados en las ventanas… El mismo» y, el mismo día: «se mira borrosa, están como difuminados, están como
+     apagados… deberían de estar justo al lado del island bar. Sobre todo en la versión móvil, no deberían estar abajo».
+     · SEMAFORO: los botones de ventana de Apple (cerrar, minimizar y pantalla completa) en reposo, sin su símbolo: un
+       círculo de 12 pt con 8 pt entre uno y otro (20 pt de centro a centro), iguales en el iPhone y en el iPad. Es la ÚNICA
+       medida de Los 4 en la fila; lo revisa .github/los4-fila.js (exacto, sin rango).
+     · Solo las 4 esferas, sin texto: el estado se lee en el color, el aro y el movimiento (y en las Sesiones al tocar).
+     · Al LADO de la isla, nunca dentro ni debajo: la isla es una cosa y Los 4 van pegados a su derecha, afuera de lo negro,
+       con SEMAFORO.hueco de aire y su mismo centro vertical. La forma de reposo es la isla misma (plegada: el alto de la barra
+       de estado, aparato() e isla()). En el iPhone con Dynamic Island la fila pasa por donde iOS pone la señal y la batería:
+       mientras se ve, la app esconde la barra de estado (hora(false), como con un aviso).
+     · Lo que se toca no se achica: toque es la zona del toque, de FILA4.toque (44 pt) o más de alto, de la isla a la fila.
+     · Si en este ancho no cabe, fila() da null y Los 4 se quedan en la barra de arriba (encima de ella, a la vista).
      CAPA.los4 es la capa de Los 4: por encima de toda barra de la página (lo revisa .github/los4-fila.js).
-     Tamaño (Juan, 17-dic-2026, después de verlos a 34/42: «ahora hiciste los cuatro fantásticos demasiado grandes. Los
-     necesito un poco más grandes de lo que estaban, pero no tanto»): un tamaño medio, ni puntitos de 8 px ni enormes.
-     El check los exige dentro de un rango (iPhone 20 a 24, iPad 26 a 30), no solo con un mínimo. Con caras más chicas, el
-     paso entre ellas lo marca FILA4.slot: el ancho que pide la palabra de su estado más larga, para que nunca se encime.
-     Decisión 077 (docs/decisiones/077-los-4-grandes-en-la-isla.md) */
-  R.FILA4 = { cara: { iphone: 22, ipad: 28 }, slot: { iphone: 44, ipad: 48 }, hueco: 10, aire: 12, alto_aire: 6, entre: 4, linea: 12, letra: 10, bajo: 10, radio: 22 };
+     Decisión 077 (docs/decisiones/077-los-4-grandes-en-la-isla.md)
+     Decisión 087 (docs/decisiones/087-los-4-del-tamano-de-los-semaforos.md) */
+  R.SEMAFORO = { punto: 12, hueco: 8 };
+  R.BARRA_ESTADO = 24;                      // la barra de estado de Apple en el iPad (y la isla plegada sin barra visible)
+  R.FILA4 = { cara: R.SEMAFORO.punto, hueco: R.SEMAFORO.hueco, toque: 44 };
   R.CAPA = { los4: 2147482600 };
   R.fila = function (ap) {
     if (!ap || !ap.isla) return null;
-    var F = R.FILA4, I = ap.isla, tipo = ap.tipo === "ipad" ? "ipad" : "iphone", c = F.cara[tipo], paso = Math.max(c + F.hueco, F.slot[tipo]);   // slot: lo que pide su estado («trabado», «te toca») para leerse entero
-    var w = Math.max(I.w, 4 * paso - F.hueco + 2 * F.aire);
-    if (w > num(ap.ancho) - 2 * R.MARGEN) return null;   // no cabe: Los 4 se quedan en la barra de arriba
-    var cam = tipo === "iphone" && !ap.virtual;                       // la isla de verdad: la fila va debajo de la cámara
-    var arriba = cam ? I.y + I.h + F.entre : I.y + F.alto_aire;       // el borde de arriba de las caras
-    var h = arriba - I.y + c + F.entre + F.linea + F.alto_aire;
-    var x = num(ap.ancho) / 2 - w / 2, cy = arriba + c / 2, puntos = [];
-    for (var k = 0; k < 4; k++) puntos.push({ x: num(ap.ancho) / 2 + (k - 1.5) * paso, y: cy });
-    return { forma: { x: x, y: I.y, w: w, h: h, r: Math.min(F.radio, h / 2), adjunto: null }, puntos: puntos, cara: c,
-      linea: { y: arriba + c + F.entre, h: F.linea, ancho: paso, letra: F.letra } };
+    var F = R.FILA4, I = ap.isla, c = F.cara, paso = c + F.hueco;
+    var cy = I.y + I.h / 2, x0 = I.x + I.w + F.hueco + c / 2, puntos = [];
+    for (var k = 0; k < 4; k++) puntos.push({ x: x0 + k * paso, y: cy });
+    var fin = puntos[3].x + c / 2;
+    if (fin > num(ap.ancho) - R.MARGEN) return null;   // no cabe: Los 4 se quedan en la barra de arriba
+    var th = Math.max(I.h, F.toque);
+    return { forma: { x: I.x, y: I.y, w: I.w, h: I.h, r: I.h / 2, adjunto: null }, puntos: puntos, cara: c, paso: paso,
+      toque: { x: I.x, y: Math.max(0, cy - th / 2), w: fin + F.hueco / 2 - I.x, h: th } };
   };
-  /* Lo que la fila ocupa debajo de la zona segura (como banda): su alto y FILA4.bajo de aire hasta la barra de arriba (el
-     brillo de la barra nunca llega a lo negro). */
-  R.bandaFila = function (ap) { var f = R.fila(ap); return f ? Math.max(0, f.forma.y + f.forma.h + R.FILA4.bajo - num(ap.arriba)) : 0; };
-  /* La línea corta del estado de cada uno (una palabra o el avance). */
+  /* Lo que la fila ocupa debajo de la zona segura: nada más que la isla (banda). */
+  R.bandaFila = function (ap) { return R.fila(ap) ? R.banda(ap) : 0; };
+  /* El estado de cada uno en una palabra o el avance: lo lee VoiceOver (en la fila no hay texto escrito; Decisión 087). */
   R.estadoCorto = function (ag, encendido) {
     if (!encendido) return "apagado";
     var e = ag && ag.estado, p = Math.max(0, Math.min(100, Math.round(num(ag && ag.progreso))));

@@ -1,63 +1,65 @@
-/* LOS 4 GRANDES Y A LA VISTA EN LA ISLA (Decisión 077, docs/decisiones/077-los-4-grandes-en-la-isla.md; Juan, 17-dic-2026:
-   «Creamos una Island Bar, pero no se mira porque el fondo se mira borroso. Y los Cuatro Fantásticos me los estás poniendo
-   atrás de la barra de navegación… no me los pongas en un lugar donde no estén visibles» y «tienen que ser un poco más
-   grandes… apenas si se miran… y en la de iPhone están muy pequeñitos también»). Esta revisión cuida:
-   1. El tamaño: AlmaIslaReglas.FILA4.cara va dentro de RANGO (iPhone 20 a 24, iPad 26 a 30). Juan, 17-dic-2026, tras verlos
-      a 34/42: «ahora hiciste los cuatro fantásticos demasiado grandes… un poco más grandes de lo que estaban, pero no tanto».
-      Ni puntitos ni enormes: si alguien los achica o los agranda fuera del rango, falla.
-   2. La fila (AlmaIslaReglas.fila) en cada aparato de muestra: los 4 adentro de lo negro, con aire a cada lado, su línea de
-      estado adentro, sin salirse de la pantalla; en el iPhone con Dynamic Island, nunca encima de la cámara.
-   3. Nunca detrás de la barra: bandaFila baja la barra de arriba del inicio hasta debajo de la isla (con FILA4.bajo de aire)
-      y la capa de Los 4 (CAPA.los4) está por encima de toda barra de la página (inicio y sa-nav).
-   4. El código: la isla usa la capa con nombre (ningún z-index suelto), la fila sale de REG.fila (una sola forma de reposo),
-      el dibujo no se escala con transform (nítido a su tamaño) y la isla no lleva vidrio ni desenfoque.
+/* LOS 4 DEL TAMAÑO DE LOS SEMÁFOROS, A LA ALTURA DE LA ISLA (Decisión 077, docs/decisiones/077-los-4-grandes-en-la-isla.md, y
+   Decisión 087, docs/decisiones/087-los-4-del-tamano-de-los-semaforos.md). Juan, 17-dic-2026: «el tamaño de los 4 fantásticos
+   tiene que ser el mismo tamaño que usa Apple para sus botones cuando están minimizados en las ventanas… El mismo» y «se mira
+   borrosa, están como difuminados, están como apagados… deberían de estar justo al lado del island bar. Sobre todo en la
+   versión móvil, no deberían estar abajo del island bar». Esta revisión cuida:
+   1. El tamaño: AlmaIslaReglas.SEMAFORO es exactamente el de los botones de ventana de Apple (un círculo de 12 pt, 8 pt entre
+      uno y otro) y la fila lo usa igual en el iPhone y en el iPad: ni rango ni medida por aparato.
+   2. La fila en cada aparato de muestra: solo las 4 esferas, AL LADO de la isla (afuera de lo negro, nunca dentro ni
+      debajo), con su mismo centro vertical (±1 pt), sin salirse de la pantalla y con 44 pt o más para el toque. La isla
+      plegada vive en la barra de estado y mide su alto exacto (Juan, 17-dic-2026: «el island bar tiene que ser de la misma
+      altura que… la batería, el Wi-Fi, la hora»); la Dynamic Island del iPhone la pinta iOS.
+   3. Nunca detrás de la barra y sin empujar la página: bandaFila es solo la banda de la isla; la capa de Los 4 (CAPA.los4)
+      está por encima de toda barra de la página (inicio y sa-nav).
+   4. El código: nítidos y encendidos (en la fila, un círculo sólido: sin el dibujo de partículas, sin desenfoque, filtro ni
+      vidrio, y opacidad 1 salvo apagados), la isla usa la capa con nombre, una sola forma de reposo, tocar abre las Sesiones.
    Decisión 077 (docs/decisiones/077-los-4-grandes-en-la-isla.md)
+   Decisión 087 (docs/decisiones/087-los-4-del-tamano-de-los-semaforos.md)
    Uso: node .github/los4-fila.js */
 const fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 const REG = require(path.join(R, 'js/alma-isla-reglas.js'));
-const RANGO = { iphone: [20, 24], ipad: [26, 30] };
+const APPLE = { punto: 12, hueco: 8 };   // los botones de ventana de Apple en reposo (Decisión 087)
+const MSG = 'tamaño de los botones de ventana de Apple (Juan, 17-dic-2026)';
 
-// 1. El tamaño
-['iphone', 'ipad'].forEach((t) => {
-  const v = REG.FILA4 && REG.FILA4.cara[t], r = RANGO[t];
-  ok(v >= r[0] && v <= r[1], 'Los 4 en el ' + (t === 'ipad' ? 'iPad' : 'iPhone') + ' miden entre ' + r[0] + ' y ' + r[1] + ' pt (FILA4.cara.' + t + ' = ' + v + '): un tamaño medio, ni puntitos ni enormes (Juan, 17-dic-2026)');
-});
-// Cada palabra de estado cabe en su lugar (Juan, 17-dic-2026: textos encimados): ~0,58 em por letra en 600
-const PALABRAS = ['apagado', 'te toca', 'trabaja', 'duerme', 'trabado', 'listo', 'libre', '100 %'];
-['iphone', 'ipad'].forEach((t) => { const paso = Math.max(REG.FILA4.cara[t] + REG.FILA4.hueco, (REG.FILA4.slot || {})[t] || 0);
-  const larga = PALABRAS.reduce((a, b) => (b.length > a.length ? b : a));
-  ok(larga.length * 0.58 * REG.FILA4.letra <= paso - 2, 'en el ' + t + ' la palabra de estado más larga («' + larga + '») cabe en su lugar (' + paso + ' pt): no se encima con la de al lado'); });
-ok(REG.FILA4.letra >= 10, 'la línea del estado se lee (letra de 10 pt o más)');
+// 1. El tamaño, exacto
+ok(REG.SEMAFORO && REG.SEMAFORO.punto === APPLE.punto && REG.SEMAFORO.hueco === APPLE.hueco, 'SEMAFORO es ' + APPLE.punto + ' pt con ' + APPLE.hueco + ' pt entre uno y otro: ' + MSG);
+ok(REG.FILA4.cara === APPLE.punto && REG.FILA4.hueco === APPLE.hueco, 'FILA4 usa SEMAFORO (cara ' + REG.FILA4.cara + ', hueco ' + REG.FILA4.hueco + '), un solo número para el iPhone y el iPad: ' + MSG);
 
 // 2. La fila en cada aparato
 const casos = [
   ['iPhone 15 de pie', REG.isla({ ancho: 393, alto: 852, arriba: 59 })],
   ['iPhone Pro Max de pie', REG.isla({ ancho: 430, alto: 932, arriba: 59 })],
   ['iPhone con muesca (app, inicio)', REG.isla({ ancho: 390, alto: 844, arriba: 47, app: true, casa: true, pantalla: { ancho: 390, alto: 844 } })],
+  ['iPhone acostado (app, inicio)', REG.isla({ ancho: 852, alto: 393, arriba: 0, app: true, casa: true, pantalla: { ancho: 393, alto: 852 } })],
   ['iPad de pie', REG.isla({ ancho: 820, alto: 1180, arriba: 24 })],
   ['iPad acostado', REG.isla({ ancho: 1180, alto: 820, arriba: 24 })],
-  ['iPad mini de pie', REG.isla({ ancho: 744, alto: 1133, arriba: 24 })]
+  ['iPad mini de pie', REG.isla({ ancho: 744, alto: 1133, arriba: 24 })],
+  ['iPad sin barra de estado (app, inicio)', REG.isla({ ancho: 1180, alto: 820, arriba: 0, app: true, casa: true, pantalla: { ancho: 1180, alto: 820 } })]
 ];
 casos.forEach(([nom, ap]) => {
   ok(!!ap, nom + ': hay isla');
   if (!ap) return;
   const f = REG.fila(ap);
-  ok(!!f, nom + ': la fila de Los 4 cabe en la isla');
+  ok(!!f, nom + ': la fila de Los 4 cabe junto a la isla');
   if (!f) return;
-  const fo = f.forma, c = f.cara, tipo = ap.tipo === 'ipad' ? 'ipad' : 'iphone';
-  ok(c === REG.FILA4.cara[tipo], nom + ': cada uno mide FILA4.cara (' + c + ' pt)');
-  ok(f.puntos.length === 4 && f.puntos.every((p) => p.x - c / 2 >= fo.x + 4 && p.x + c / 2 <= fo.x + fo.w - 4 && p.y - c / 2 >= fo.y && p.y + c / 2 <= fo.y + fo.h), nom + ': los 4 van adentro de lo negro, con aire');
-  ok(f.linea.y + f.linea.h <= fo.y + fo.h, nom + ': la línea del estado va adentro de lo negro');
-  ok(f.puntos.every((p, i) => i === 0 || p.x - f.puntos[i - 1].x >= c), nom + ': ninguno tapa al de al lado');
+  const fo = f.forma, c = f.cara, I = ap.isla, cy = I.y + I.h / 2;
+  ok(c === APPLE.punto, nom + ': cada uno mide ' + APPLE.punto + ' pt (' + c + '): ' + MSG);
+  ok(f.puntos.every((p, i) => i === 0 || Math.abs(p.x - f.puntos[i - 1].x - (APPLE.punto + APPLE.hueco)) < 0.01), nom + ': ' + APPLE.hueco + ' pt entre uno y otro: ' + MSG);
+  ok(f.puntos.every((p) => Math.abs(p.y - cy) <= 1), nom + ': a la altura de la isla (mismo centro vertical, ±1 pt), nunca debajo (Juan, 17-dic-2026)');
+  ok(f.puntos.every((p) => p.x - c / 2 >= fo.x + fo.w + APPLE.hueco - 0.01), nom + ': AL LADO de la isla, afuera de lo negro (' + APPLE.hueco + ' pt de aire), nunca dentro ni ocupándola (Juan, 17-dic-2026)');
+  ok(fo.x === I.x && fo.y === I.y && fo.w === I.w && fo.h === I.h, nom + ': en reposo la forma es la isla misma: no crece para llevarlos ni cuelga debajo');
+  if (ap.es === 'simulada') ok(I.y === 0 && I.h === (ap.arriba >= 18 ? ap.arriba : REG.BARRA_ESTADO), nom + ': la isla plegada vive en la barra de estado y mide su alto exacto (' + I.h + ' pt, barra ' + (ap.arriba >= 18 ? ap.arriba : REG.BARRA_ESTADO) + ' pt), nunca se monta debajo (Juan, 17-dic-2026)');
   ok(fo.x >= REG.MARGEN - 0.01 && fo.x + fo.w <= ap.ancho - REG.MARGEN + 0.01, nom + ': la isla no se sale de la pantalla');
-  if (tipo === 'iphone' && !ap.virtual) ok(f.puntos.every((p) => p.y - c / 2 >= ap.isla.y + ap.isla.h), nom + ': nunca encima de la cámara (la fila cuelga debajo)');
-  // 3. Nunca detrás de la barra: la barra de arriba del inicio (top = max(14, arriba + 6) + banda) empieza debajo de la isla
+  const t = f.toque;
+  ok(t && t.h >= 44 && t.w >= 44 && t.x <= fo.x && t.x + t.w >= fo.x + fo.w && t.y <= fo.y && t.y + t.h >= fo.y + fo.h, nom + ': lo que se toca no se achica (44 pt o más y toda la forma)');
+  // 3. Sin empujar la página y nunca detrás de la barra
+  ok(Math.abs(REG.bandaFila(ap) - REG.banda(ap)) < 0.01, nom + ': la fila no empuja la página más que la isla (bandaFila = banda)');
   const barra = Math.max(14, ap.arriba + 6) + REG.bandaFila(ap);
-  ok(barra >= fo.y + fo.h + REG.FILA4.bajo - 0.01, nom + ': la barra de arriba baja hasta debajo de la isla (' + barra.toFixed(1) + ' ≥ ' + (fo.y + fo.h + REG.FILA4.bajo).toFixed(1) + ')');
+  ok(barra >= fo.y + fo.h - 0.01, nom + ': la barra de arriba empieza debajo de la isla (' + barra.toFixed(1) + ' ≥ ' + (fo.y + fo.h).toFixed(1) + ')');
 });
-ok(REG.fila({ tipo: 'ipad', ancho: 180, arriba: 24, isla: { x: 58, y: 3, w: 64, h: 18 } }) === null, 'si no cabe, fila() da null (Los 4 se quedan en la barra, a la vista)');
+ok(REG.fila({ tipo: 'ipad', ancho: 180, arriba: 24, isla: { x: 58, y: 0, w: 64, h: 24 } }) === null, 'si no cabe, fila() da null (Los 4 se quedan en la barra, a la vista)');
 
 // 3b. La capa: por encima de toda barra de la página
 const ini = fs.readFileSync(path.join(R, 'alma/inicio.html'), 'utf8'), nav = fs.readFileSync(path.join(R, 'js/sa-nav.js'), 'utf8');
@@ -75,10 +77,18 @@ ok(/var CAPA = REG\.CAPA\.los4;/.test(isla) && /z-index: " \+ CAPA \+ "/.test(is
 ok(!/\.isla4[^"]*\{[^"]*z-index:\s*\d{3,}/.test(isla), 'ningún z-index suelto en la isla: va CAPA');
 ok(/function reposoForma\(\)[^\n]*REG\.fila|filaAhora\(\)[\s\S]{0,80}f\.forma/.test(isla) && !/ponerForma\(REG\.formaReposo/.test(isla), 'una sola forma de reposo (reposoForma, con REG.fila)');
 ok(/fi \? fi\.puntos\[i\]/.test(isla), 'Los 4 se sientan en los puntos de REG.fila');
-ok(/\.isla4\.fila \.i4-k \{[^"]*transform: none/.test(isla), 'en la fila el dibujo no se escala con transform (nítido a su tamaño)');
+const filaCss = (isla.match(/"\.isla4\.fila[^"\n]*"/g) || []).join('\n');
+ok(/\.isla4\.fila \.i4-a svg \{ display: none; \}/.test(isla) && /\.isla4\.fila \.i4-a \{[^"]*background: var\(--c\)/.test(isla), 'en la fila cada uno es un círculo sólido de su color, sin el dibujo de partículas (como los botones de ventana de Apple)');
+const marca = (isla.match(/'<div class="i4-u[^;]*;/) || [''])[0];
+ok(marca && !/i4-es|<span class="i4-(?!a|k)|textContent/.test(marca) && !/\.i4-es\b/.test(isla), 'solo las 4 esferas: nada de texto debajo de cada una (Juan, 17-dic-2026: «No me gusta que tenga el texto de libre abajo»)');
+ok(/\.isla4\.fila \.i4-u:not\(\.dentro\) \{ opacity: 1; \}/.test(isla), 'encendidos se ven encendidos: opacidad 1 en la fila (Juan, 17-dic-2026: «están como apagados»)');
+ok(!/blur|backdrop|drop-shadow/.test(filaCss), 'en la fila nada de desenfoque, filtro ni vidrio (Juan, 17-dic-2026: «están como difuminados»)');
+const opBaja = filaCss.split('\n').filter((l) => /\.i4-(u|a)\b/.test(l) && !/apagado|\.aro|dentro|@keyframes/.test(l) && /opacity:\s*0?\.\d/.test(l));
+ok(opBaja.length === 0, 'ninguna opacidad menor a 1 en Los 4 encendidos de la fila (solo los apagados se ven tenues)' + (opBaja.length ? ': ' + opBaja[0].slice(0, 120) : ''));
+ok(/hora\(!grande && !fi\)/.test(isla), 'en el iPhone, con la fila la app esconde la barra de estado (la fila pasa por la señal y la batería)');
 ok(!/backdrop-filter|filter:\s*blur/.test(isla), 'la isla no lleva vidrio ni desenfoque');
 ok(/if \(!S\.actual && filaAhora\(\) && typeof S\.h\.sesiones === "function"\) \{ try \{ S\.h\.sesiones\(\); \}/.test(isla) && /sesiones: abrirSesiones/.test(ini), 'tocar a Los 4 (la fila, sin aviso) abre sus pestañas (Sesiones de los 4)');
 ok(/html\.isla-libre \{ --arr-top:/.test(ini), 'el inicio baja su barra de arriba con --isla-banda');
 
-if (fallo) { console.log('Los 4 tienen que verse grandes, nítidos y adentro de la isla (Decisión 077): corrige lo de arriba.'); process.exit(1); }
-console.log('OK · Los 4 grandes y a la vista en la isla');
+if (fallo) { console.log('Los 4 tienen el tamaño de los botones de ventana de Apple, nítidos y a la altura de la isla (Decisión 087): corrige lo de arriba.'); process.exit(1); }
+console.log('OK · Los 4 del tamaño de los semáforos, a la altura de la isla');

@@ -142,3 +142,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 099 | [La ventanita solo sale sola con una decisión, se esconde de verdad y Alma tiene su lugar en ella](099-la-ventanita-solo-sale-con-una-decision.md) | vigente |
 | 100 | [El progreso de cada pedido lo calcula una sola función y Los 4 son sus puntos](100-progreso-de-cada-pedido.md) | vigente |
 | 101 | [El aviso de logro: primero C (el sello) y luego A (arriba)](101-aviso-de-logro-c-y-luego-a.md) | vigente |
+| 102 | [Las tres formas del aviso: C en una reunión, B en lo demás y A al tocar](102-las-tres-formas-del-aviso.md) | vigente |

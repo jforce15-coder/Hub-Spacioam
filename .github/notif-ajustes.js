@@ -323,7 +323,9 @@ function caja(o) {
   ok(crea && !/data-sa-aviso/.test(crea), '11 · la ventanita no es un aviso que se aparta de la roca (sin data-sa-aviso): si no, la roca la empuja hacia abajo');
   ok(/data-sa-hoja/.test(crea) && /hasAttribute\("data-sa-hoja"\)/.test(NAV), '11 · la ventanita es una hoja para la roca (data-sa-hoja): la roca se hace a un lado y no queda encima del texto');
   const col = (SD.match(/function colocar\(a\) \{[\s\S]*?\n  \}/) || [''])[0], mar = (SD.match(/function marco\(i, vw, vh, o\) \{[\s\S]*?\n  \}/) || [''])[0];
-  ok(/marco\(i, /.test(col) && /top = i\.bottom \+ MARCO\.aire/.test(mar) && /setProperty\("translate", "none", "important"\)/.test(col), '11 · colocar la cuelga debajo de la isla (marco) y nada le puede poner un translate');
+  const colB = (SD.match(/function colocarBanner\(b\) \{[\s\S]*?\n  \}/) || [''])[0], marB = (SD.match(/function marcoBanner\(i, vw\) \{[\s\S]*?\n  \}/) || [''])[0];
+  ok(/marco\(i, /.test(col) && /top = Math\.max\(0, i\.top - MARCO\.crece\)/.test(mar) && /setProperty\("translate", "none", "important"\)/.test(col), '11 · A crece desde la isla (marco, Decisión 102) y nada le puede poner un translate');
+  ok(/marcoBanner\(ancla\(\)/.test(colB) && /top = i\.bottom \+ MARCO\.aire/.test(marB) && /setProperty\("translate", "none", "important"\)/.test(colB) && /b\.setAttribute\("data-sa-hoja", ""\)/.test(SD), '11 · B cuelga debajo de la isla (marcoBanner), es hoja para la roca y nada le puede poner un translate');
   ok(!/bottom\s*:/.test((SD.match(/var CSS = [\s\S]*?;\n/) || [''])[0].replace(/inset|padding-bottom|margin-bottom/g, '')), '11 · el estilo de la ventanita no la pega abajo (nada de bottom:)');
   const chip = (SD.match(/function chip\(\) \{[\s\S]*?\n  \}/) || [''])[0];
   ok(/if \(islaAvisa\(\)\) return;/.test(chip), '11 · si la isla ya dice cuántos mensajes hay, no se pone otra señal encima de ella');
@@ -387,6 +389,8 @@ function caja(o) {
    Decisión 099 (docs/decisiones/099-la-ventanita-solo-sale-con-una-decision.md) ── */
 {
   const SD = fs.readFileSync(path.join(RAIZ, 'js', 'sa-destino.js'), 'utf8'), NAV = fs.readFileSync(path.join(RAIZ, 'js', 'sa-nav.js'), 'utf8');
+  const INI = fs.readFileSync(path.join(RAIZ, 'alma', 'inicio.html'), 'utf8');
+  const fn = (n) => (SD.match(new RegExp('function ' + n + '\\([^)]*\\) \\{[\\s\\S]*?\\n  \\}')) || [''])[0];
   /* las reglas puras, cargando la pieza en una página de mentira */
   const oyentes = [], w = { addEventListener: () => {}, localStorage: { getItem: () => null, setItem() {} }, innerWidth: 390, innerHeight: 844 };
   const dd = { readyState: 'loading', addEventListener: (t) => oyentes.push(t), documentElement: {}, querySelector: () => null };
@@ -406,15 +410,40 @@ function caja(o) {
   ok(!bd.entendido && bd.opciones.length === 2 && bd.opciones.filter(o => o.rec).length === 1 && bd.secundarios.join() === 'voz,ver', '13 · una decisión: A · B · C con una recomendada; voz y «Ver todo» como secundarios');
   ok(!R.botonesDe({ id: 'x', contexto: D, decide: false }).opciones.length, '13 · decide manda: algo informativo con opciones viejas no trae botones de decisión');
   /* Alma y la ventanita no se cruzan: Alma va a su hueco en la barra de arriba; la ventanita nunca llega a la barra de abajo */
-  [[390, 844, { x: 195, top: 11, bottom: 48 }], [820, 1180, { x: 410, top: 6, bottom: 30 }], [1180, 820, { x: 590, top: 6, bottom: 30 }], [320, 568, { x: 160, top: 28, bottom: 58 }]].forEach(([vw, vh, i]) => {
+  [[390, 844, { x: 195, top: 11, bottom: 48, w: 126 }], [820, 1180, { x: 410, top: 6, bottom: 30, w: 120 }], [1180, 820, { x: 590, top: 6, bottom: 30, w: 120 }], [320, 568, { x: 160, top: 28, bottom: 58, w: 120 }]].forEach(([vw, vh, i]) => {
     const k = R.marco(i, vw, vh, { abajo: 112 }), a = k.alma, barraFin = k.top + 8 + 48;
-    ok(k.top >= i.bottom && k.left >= 16 && k.left + k.width <= vw - 16 && k.top + k.maxH <= vh - 112 && k.maxH <= vh * 0.6 + 1,
-      '13 · ' + vw + '×' + vh + ': la ventanita cuelga de la isla y no llega a la barra de abajo');
-    ok(a.s === R.ALMA_TAM && a.x - a.s / 2 >= k.left && a.y - a.s / 2 >= k.top && a.y + a.s / 2 <= barraFin,
-      '13 · ' + vw + '×' + vh + ': Alma cabe en su hueco de la barra de arriba (no tapa el título ni el texto)');
+    ok(k.top <= i.top && k.top >= 0 && k.left >= 16 && k.left + k.width <= vw - 16 && k.top + k.maxH <= vh - 112 && k.maxH <= Math.max(160, vh / 3) + 1,
+      '13 · ' + vw + '×' + vh + ': A es la isla que crece (desde la isla), nunca más de un tercio de la pantalla ni hasta la barra de abajo');
+    ok(a.s === R.ALMA_TAM && a.x - a.s / 2 >= k.left && a.y - a.s / 2 >= k.top && a.y + a.s / 2 <= barraFin && a.x + a.s / 2 <= i.x - i.w / 2,
+      '13 · ' + vw + '×' + vh + ': Alma cabe en su hueco de la barra de arriba, a un lado de la isla (no tapa la cámara, el título ni el texto)');
+    const b = R.marcoBanner(i, vw), ab = b.alma;
+    ok(b.top >= i.bottom && b.height <= 60 && b.left >= 16 && b.left + b.width <= vw - 16 && ab.x - ab.s / 2 >= b.left && ab.y - ab.s / 2 >= b.top && ab.y + ab.s / 2 <= b.top + b.height,
+      '13 · ' + vw + '×' + vh + ': B es un banner angosto que cuelga de la isla, con Alma en su hueco');
   });
+  /* LAS TRES FORMAS (Juan, 17-dic-2026, banco «Avisos desde la isla»; Decisión 102): C en una reunión, B en lo demás, A solo
+     al tocar. Lo informativo nunca sale solo en ninguna. Es la misma tabla que AvisoFormaReglas.forma en la app. */
+  const tabla = [
+    [dec, { sola: true }, 'banner', 'una decisión que sale sola, en cualquier pantalla: B (el banner)'],
+    [dec, { sola: true, conferencia: true }, 'pildora', 'en el modo conferencia: C (solo el número)'],
+    [dec, { sola: true, llamada: true }, 'pildora', 'en una llamada: C'],
+    [dec, { sola: true, reunion: true }, 'pildora', 'en una pantalla de reunión (data-no-molestar): C'],
+    [urg, { sola: true, conferencia: true }, 'pildora', 'en una reunión, ni lo urgente sale solo: C'],
+    [info, { sola: true }, 'pildora', 'lo informativo nunca es banner'],
+    [info, {}, 'pildora', 'lo informativo: el número'],
+    [dec, { tocado: true }, 'isla', 'tocar (el banner, el número o la notificación): A'],
+    [dec, { tocado: true, conferencia: true }, 'isla', 'en una reunión, tocar el número también abre A'],
+    [info, { tocado: true }, 'isla', 'lo informativo, al tocarlo: A (con su único «Entendido»)'],
+    [null, { tocado: true }, 'pildora', 'sin mensaje no hay nada que abrir'],
+  ];
+  tabla.forEach(([m, o, f, d]) => ok(R.forma(m, o) === f, '13 · forma: ' + d));
+  ok(R.noMolestar({ conferencia: true }) && R.noMolestar({ llamada: true }) && R.noMolestar({ reunion: true }) && !R.noMolestar({}), '13 · no molestar = reunión, llamada o conferencia');
+  const po = fn('poner');
+  ok(/var f = forma\(sola, momentoAhora\(\{ tocado: !!abre, sola: !!sola \}\)\);/.test(po) && /if \(f === "pildora"\) \{ M\.min = true; senal\(\); chip\(\); return; \}/.test(po) && /if \(f === "banner"\) \{ banner\(sola\); return; \}/.test(po),
+    '13 · poner decide con forma(): el número (C), el banner (B) o A, y nada más');
+  const ba = fn('banner');
+  ok(/pintar\(true\)/.test(ba) && /recogerBanner\(/.test(ba) && /setAttribute\("data-sa-hueco", ALMA_HUECO\)/.test(ba) && /K_VISTOS/.test(ba), '13 · el banner: tocarlo abre A, se recoge al número, Alma va en su hueco y sale una sola vez');
+  ok(/SADestino\.momento\(\{ conferencia:/.test(INI) && /SADestino\.momento\(\{ llamada:/.test(INI), '13 · el inicio le cuenta a la isla la conferencia y la llamada (no molestar)');
   /* El código de la página: una sola forma de cerrar, que nunca pinta la siguiente */
-  const fn = (n) => (SD.match(new RegExp('function ' + n + '\\([^)]*\\) \\{[\\s\\S]*?\\n  \\}')) || [''])[0];
   ok(['leido', 'posponer', 'hecho', 'cerrar'].every(n => fn(n) && !/pintar\(/.test(fn(n))), '13 · Entendido, deslizar, responder y cerrar nunca pintan la siguiente');
   ok(/cerrar\(\)/.test(fn('leido')) && /cerrar\(\)/.test(fn('posponer')) && /guardar\(K_CALLA/.test(fn('cerrar')), '13 · todo cierre pasa por cerrar(), que calla las que siguen');
   ok(/boton\("Minimizar", "min", function \(\) \{ cerrar\(\); \}\)/.test(SD) && /if \(dy < -36\) cerrar\(\)/.test(SD) && /d\.addEventListener\("pointerdown", function \(e\) \{\s*if \(!M\.el/.test(SD), '13 · Minimizar, deslizar hacia arriba y tocar fuera la esconden (y la callan)');

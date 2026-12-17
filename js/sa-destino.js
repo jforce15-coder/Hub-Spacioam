@@ -73,14 +73,30 @@
        las que siguen: NUNCA sale la siguiente sola. Tocar el número de la isla la vuelve a abrir.
      · botonesDe: lo informativo trae un único «Entendido»; una decisión, sus opciones A · B · C del mismo tamaño y peso (la
        recomendada marcada) y, discretos, «Contestar con voz» y «Ver todo».
-     · marco: dónde va la ventanita (colgada de la isla, sin pasar del 60 % de la pantalla ni llegar a la barra de abajo)
-       y el lugar fijo de Alma en ella: su hueco en la barra de arriba (data-sa-hueco), como el icono de una notificación.
-       La roca de sa-nav se sienta ahí (js/sa-nav.js, hojaConHueco) y tocarla no la mueve: el toque es de la ventanita.
+     · marco: dónde va la ventanita (la isla que crece: desde la isla, nunca más de un tercio de la pantalla ni hasta la
+       barra de abajo) y el lugar fijo de Alma en ella: su hueco en la barra de arriba (data-sa-hueco), a un lado de la isla
+       (de la cámara), como el icono de una notificación. La roca de sa-nav se sienta ahí (js/sa-nav.js, hojaConHueco) y
+       tocarla no la mueve: el toque es de la ventanita.
+     LAS TRES FORMAS, SEGÚN EL MOMENTO (Juan, 17-dic-2026, en el banco «Avisos desde la isla»: «Serían todas las opciones,
+     dependiendo del uso o el momento»). Una sola regla, forma(m, o), decide cómo sale un mensaje (la misma tabla que
+     AvisoFormaReglas.forma en la app):
+     · C · la píldora: en una reunión, una llamada o el modo conferencia (noMolestar) nada sale solo; la isla dice el
+       número («2 decisiones») y tocarla abre la forma A. Lo informativo también es solo el número, en cualquier pantalla.
+     · B · el banner: en cualquier otra pantalla, una decisión que sale sola (abreSola) es un banner angosto que cuelga de
+       la isla, con Alma en su hueco a un lado. Se recoge solo al número al rato, o al tocar fuera o deslizarlo hacia arriba.
+     · A · la isla crece: solo cuando Juan toca (el banner, el número de la isla o la notificación). Título, una línea y las
+       opciones iguales en fila, nunca más de un tercio de la pantalla. Una decisión a la vez («1 de 2»).
      Decisión 091 (docs/decisiones/091-la-decision-con-su-recomendada.md)
-     Decisión 099 (docs/decisiones/099-la-ventanita-solo-sale-con-una-decision.md). */
-  var M = { el: null, lista: [], min: false, chip: null, despues: 0, graba: null };
-  var CALLA_MIN = 30, K_CALLA = "sad_callado", K_VISTOS = "sad_vistos", ALMA_TAM = 38, ALMA_HUECO = "encajada";
+     Decisión 099 (docs/decisiones/099-la-ventanita-solo-sale-con-una-decision.md)
+     Decisión 102 (docs/decisiones/102-las-tres-formas-del-aviso.md). */
+  var M = { el: null, lista: [], min: false, chip: null, despues: 0, graba: null, banner: null, bannerT: 0 };
+  var CALLA_MIN = 30, K_CALLA = "sad_callado", K_VISTOS = "sad_vistos", ALMA_TAM = 38, ALMA_HUECO = "encajada", BANNER_S = 8;
+  /* Lo que la página sabe del momento: el modo conferencia y la llamada (inicio.html, AlmaConf y AlmaVoz los cuentan con
+     SADestino.momento). Una pantalla que no quiere avisos encima (una reunión) lleva data-no-molestar en <html>. */
+  var MO = { conferencia: false, llamada: false };
   function quieto() { try { return w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
+  /* Los tiempos al ritmo de Alma (el mismo reloj de la isla, js/alma-isla.js: SANav.rocaMs). */
+  function ms(x) { try { var k = w.SANav && SANav.rocaMs ? SANav.rocaMs(1000) / 1000 : 0; return x * (k > 0.2 && k < 6 ? k : 1); } catch (e) { return x; } }
   function guardado(k, def) { try { var v = JSON.parse(w.localStorage.getItem(k) || "null"); return v == null ? def : v; } catch (e) { return def; } }
   function guardar(k, v) { try { w.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
@@ -112,16 +128,39 @@
     return { opciones: ops.map(function (o, i) { return { letra: "ABCD".charAt(i), texto: o.texto, rec: !!o.recomendada }; }),
       secundarios: ["voz"].concat(m.donde || m.orbita ? ["ver"] : []), entendido: false };
   }
-  /* Dónde va. i: la isla { x, top, bottom }; vw, vh: la pantalla; o: { abajo } lo que ocupa la barra de abajo.
-     → { left, top, width, maxH, alma: { x, y, s } } (alma: el centro y el tamaño del hueco de Alma en la barra de arriba). */
-  var MARCO = { aire: 10, lado: 16, ancho: 440, padTop: 8, padLado: 16, barra: 48, mitad: 0.6, minH: 160, abajo: 112 };
+  /* ¿Es un momento de no molestar? En una reunión (la pantalla lo dice), una llamada o el modo conferencia. Lo mismo que
+     AvisoFormaReglas.noMolestar en la app. o: { conferencia, llamada, reunion }. */
+  function noMolestar(o) { o = o || {}; return !!(o.conferencia || o.llamada || o.reunion); }
+  /* La forma de un mensaje: "isla" (A), "banner" (B) o "pildora" (C). o: { tocado (Juan lo pidió), sola (abreSola lo
+     dejó salir), conferencia, llamada, reunion }. A solo al tocar; en no molestar, solo el número; una decisión que sale
+     sola, el banner; lo demás, el número. */
+  function forma(m, o) {
+    o = o || {};
+    if (o.tocado && m) return "isla";
+    if (noMolestar(o)) return "pildora";
+    if (o.sola && m && esDecision(m)) return "banner";
+    return "pildora";
+  }
+  /* Dónde va A (la isla que crece). i: la isla { x, top, bottom, w }; vw, vh: la pantalla; o: { abajo } lo que ocupa la
+     barra de abajo. → { left, top, width, maxH, alma: { x, y, s } } (alma: el centro y el tamaño del hueco de Alma en la
+     barra de arriba, a la izquierda de la isla: la cámara queda en el medio de la barra, sin nada debajo). */
+  var MARCO = { aire: 8, crece: 4, lado: 16, ancho: 440, padTop: 8, padLado: 16, barra: 48, tercio: 1 / 3, minH: 160, abajo: 112,
+    banner: 56, bannerAncho: 340, bannerLado: 44, bannerPad: 9 };
   function marco(i, vw, vh, o) {
     o = o || {};
     var ancho = Math.min(MARCO.ancho, vw - 2 * MARCO.lado), left = Math.max(MARCO.lado, Math.min(i.x - ancho / 2, vw - ancho - MARCO.lado));
-    var top = i.bottom + MARCO.aire, abajo = o.abajo != null ? o.abajo : MARCO.abajo;
-    var maxH = Math.max(MARCO.minH, Math.min(Math.round(vh * MARCO.mitad), vh - top - abajo));
+    var top = Math.max(0, i.top - MARCO.crece), abajo = o.abajo != null ? o.abajo : MARCO.abajo;
+    var maxH = Math.max(MARCO.minH, Math.min(Math.round(vh * MARCO.tercio), vh - top - abajo));
     return { left: left, top: top, width: ancho, maxH: maxH,
       alma: { x: left + MARCO.padLado + ALMA_TAM / 2, y: top + MARCO.padTop + MARCO.barra / 2, s: ALMA_TAM } };
+  }
+  /* Dónde va B (el banner angosto que cuelga de la isla): debajo de la isla, centrado en ella, con Alma en su hueco a la
+     izquierda. → { left, top, width, height, alma: { x, y, s } }. */
+  function marcoBanner(i, vw) {
+    var ancho = Math.min(MARCO.bannerAncho, vw - 2 * MARCO.bannerLado), left = Math.max(MARCO.lado, Math.min(i.x - ancho / 2, vw - ancho - MARCO.lado));
+    var top = i.bottom + MARCO.aire;
+    return { left: left, top: top, width: ancho, height: MARCO.banner,
+      alma: { x: left + MARCO.bannerPad + ALMA_TAM / 2, y: top + MARCO.banner / 2, s: ALMA_TAM } };
   }
 
   /* ── La página ── */
@@ -140,23 +179,30 @@
     return MARCO.abajo;
   }
   function boton(texto, cls, fn) { var b = d.createElement("button"); b.type = "button"; b.className = cls || ""; b.textContent = texto; b.onclick = fn; return b; }
-  var CSS = ".sa-destino-mensaje{position:fixed;z-index:2147483000;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:8px 16px 16px;border-radius:26px;font:15px/1.38 -apple-system,system-ui,sans-serif;box-sizing:border-box;touch-action:pan-y;box-shadow:0 18px 48px rgba(0,0,0,.26)}" +
-    ".sa-destino-mensaje .asa{position:relative;display:flex;align-items:center;gap:10px;min-height:48px;cursor:grab;touch-action:none}.sa-destino-mensaje .asa:before{content:'';position:absolute;left:50%;top:-4px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:currentColor;opacity:.16}" +
-    ".sa-destino-mensaje .alma{flex:none;width:38px;height:38px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(127,127,127,.22)}" +
-    ".sa-destino-mensaje .cab{flex:1;min-width:0;font-size:13px;font-weight:600;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+  /* A es la isla que crece: negra como la isla, sólida (la letra es la pareja de un fondo oscuro fijo). B es un banner
+     angosto, del mismo negro. */
+  var CSS = ".sa-destino-mensaje{position:fixed;z-index:2147483000;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:8px 16px 14px;border-radius:30px;font:15px/1.38 -apple-system,system-ui,sans-serif;box-sizing:border-box;touch-action:pan-y;box-shadow:0 18px 48px rgba(0,0,0,.3)}" +
+    ".sa-aviso.sa-destino-mensaje,.sa-destino-banner{background:#0E0F12;color:var(--sa-sobre-oscuro,#fff)}" +
+    ".sa-destino-mensaje .asa{position:relative;display:flex;align-items:center;gap:10px;min-height:48px;cursor:grab;touch-action:none}" +
+    ".sa-destino-mensaje .alma,.sa-destino-banner .alma{flex:none;width:38px;height:38px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(127,127,127,.22)}" +
+    ".sa-destino-mensaje .cab{flex:1;min-width:0}" +
+    ".sa-destino-mensaje .pag{flex:none;min-height:44px;padding:0 6px;border:0;background:transparent;color:inherit;font:600 12px -apple-system,system-ui,sans-serif;opacity:.7;cursor:pointer}" +
     ".sa-destino-mensaje .min{min-width:44px;min-height:44px;margin-right:-8px;padding:0 8px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:14px;opacity:.75;cursor:pointer}" +
-    ".sa-destino-mensaje h3{margin:6px 0 0;font-size:17px;line-height:1.3;font-weight:650;letter-spacing:-.01em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}" +
-    ".sa-destino-mensaje .linea{margin:4px 0 0;opacity:.86;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}.sa-destino-mensaje .prob{margin:6px 0 0;font-size:14px;opacity:.7}" +
-    ".sa-destino-mensaje .abc{display:grid;gap:8px;margin-top:14px}.sa-destino-mensaje .abc button{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;border-radius:14px;border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.08);color:inherit;font:inherit;font-weight:500;text-align:left;cursor:pointer}" +
-    ".sa-destino-mensaje .abc button b{flex:none;width:24px;height:24px;border-radius:50%;border:1px solid currentColor;display:grid;place-items:center;font-size:12px;font-weight:600;opacity:.8}.sa-destino-mensaje .abc button span{flex:1}" +
-    ".sa-destino-mensaje .abc button.rec{border-color:#A8432E;background:rgba(168,67,46,.1)}" +
-    ".sa-destino-mensaje .abc em{flex:none;padding:2px 8px;border-radius:999px;background:#A8432E;color:var(--sa-sobre-oscuro,#fff);font-size:11px;font-style:normal;font-weight:600}" +
-    ".sa-destino-mensaje .porq{margin:8px 2px 0;font-size:13px;opacity:.68}" +
-    ".sa-destino-mensaje .sec{display:flex;justify-content:center;gap:6px;margin-top:8px}.sa-destino-mensaje .sec button{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:14px;opacity:.72;cursor:pointer}" +
+    ".sa-destino-mensaje .de{margin:2px 0 0;font-size:12px;font-weight:600;opacity:.62;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    ".sa-destino-mensaje h3{margin:2px 0 0;font-size:17px;line-height:1.3;font-weight:650;letter-spacing:-.01em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}" +
+    ".sa-destino-mensaje .linea{margin:3px 0 0;font-size:14px;opacity:.78;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.sa-destino-mensaje .prob{margin:4px 0 0;font-size:13px;opacity:.7;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}" +
+    ".sa-destino-mensaje .abc{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:8px;margin-top:12px}.sa-destino-mensaje .abc button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;padding:6px 6px;border-radius:16px;border:0;background:rgba(255,255,255,.12);color:inherit;font:inherit;font-size:14px;font-weight:600;line-height:1.2;text-align:center;cursor:pointer}" +
+    ".sa-destino-mensaje .abc button b{font-size:12px;font-weight:600;opacity:.7}.sa-destino-mensaje .abc button span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}" +
+    ".sa-destino-mensaje .abc button.rec{background:rgba(233,130,106,.24);box-shadow:inset 0 0 0 1.5px #E9826A}" +
+    ".sa-destino-mensaje .abc em{font-size:10px;font-style:normal;font-weight:600;letter-spacing:.02em;color:#F2A08C}" +
+    ".sa-destino-mensaje .porq{margin:8px 2px 0;font-size:12px;opacity:.68}" +
+    ".sa-destino-mensaje .sec{display:flex;justify-content:center;gap:6px;margin-top:4px}.sa-destino-mensaje .sec button{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:14px;opacity:.72;cursor:pointer}" +
     ".sa-destino-mensaje .sec .vz i{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.55}.sa-destino-mensaje .sec .vz.on{opacity:1}.sa-destino-mensaje .sec .vz.on i{background:#E5484D;opacity:1;animation:sad-pt 1s infinite}.sa-destino-mensaje .vzc{position:relative;min-height:0;border-radius:14px}.sa-destino-mensaje .vzc .ok{display:none}" +
-    ".sa-destino-mensaje .listo{display:block;width:100%;min-height:46px;margin-top:14px;border:0;border-radius:14px;background:rgba(127,127,127,.14);color:inherit;font:inherit;font-weight:600;cursor:pointer}" +
+    ".sa-destino-mensaje .listo{display:block;width:100%;min-height:46px;margin-top:12px;border:0;border-radius:16px;background:rgba(255,255,255,.14);color:inherit;font:inherit;font-weight:600;cursor:pointer}" +
     "@keyframes sad-pt{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.sa-destino-mensaje .sec .vz.on i{animation:none}}" +
     ".sa-destino-mensaje .hecho{margin-top:12px;font-weight:600}.sa-destino-mensaje .hecho small{display:block;margin-top:4px;font-weight:400;opacity:.75}.sa-destino-mensaje .pista{margin-top:10px;font-size:12px;opacity:.6;text-align:center}" +
+    ".sa-destino-banner{position:fixed;z-index:2147483000;display:flex;align-items:center;gap:10px;box-sizing:border-box;padding:0 14px 0 9px;border:0;border-radius:999px;font:600 14px/1.25 -apple-system,system-ui,sans-serif;text-align:left;cursor:pointer;touch-action:none;box-shadow:0 10px 24px -10px rgba(0,0,0,.6)}" +
+    ".sa-destino-banner .bt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sa-destino-banner .bt small{display:block;font-size:12px;font-weight:500;opacity:.62;overflow:hidden;text-overflow:ellipsis}.sa-destino-banner .chev{flex:none;font-size:18px;opacity:.5}" +
     ".sa-destino-chip{position:fixed;z-index:2147483000;display:flex;align-items:center;gap:6px;min-height:32px;min-width:44px;padding:0 12px;border:0;border-radius:999px;background:#111;color:#fff;font:600 13px -apple-system,system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}.sa-destino-chip i{width:8px;height:8px;border-radius:50%;background:#E9826A}";
   function estilo() { if (d.getElementById("sa-destino-css")) return; var st = d.createElement("style"); st.id = "sa-destino-css"; st.textContent = CSS; (d.head || d.documentElement).appendChild(st); }
   /* La forma de salir y volver a la isla: la ventanita encogida al ancho y al alto de la isla, en su lugar. */
@@ -164,9 +210,9 @@
     var r = a.getBoundingClientRect(), i = ancla();
     return { transform: "translate(" + (i.x - (r.left + r.width / 2)).toFixed(1) + "px," + (i.top - r.top).toFixed(1) + "px) scale(" + Math.max(0.05, i.w / r.width).toFixed(3) + "," + Math.max(0.03, i.h / r.height).toFixed(3) + ")", opacity: 0.6, borderRadius: "999px" };
   }
-  function animar(a, de, a2, ms, fin) {
+  function animar(a, de, a2, dura, fin) {
     if (quieto() || !a.animate) { if (fin) fin(); return; }
-    try { var an = a.animate([de, a2], { duration: ms, easing: fin ? "cubic-bezier(.55,0,.75,.2)" : "cubic-bezier(.2,.9,.25,1.1)" }); if (fin) an.onfinish = fin; } catch (e) { if (fin) fin(); }
+    try { var an = a.animate([de, a2], { duration: ms(dura), easing: fin ? "cubic-bezier(.55,0,.75,.2)" : "cubic-bezier(.2,.9,.25,1.1)" }); if (fin) an.onfinish = fin; } catch (e) { if (fin) fin(); }
   }
   /* Cuelga de la isla (marco) y de ahí no se mueve (Juan, 17-dic-2026: en el iPhone salía abajo, como hoja): no es un aviso
      que se aparta de la roca (sin data-sa-aviso; data-sa-hoja) y nada le puede poner un translate.
@@ -176,6 +222,70 @@
     a.style.left = k.left + "px"; a.style.top = k.top + "px"; a.style.width = k.width + "px"; a.style.maxHeight = k.maxH + "px";
     a.style.transformOrigin = (i.x - k.left).toFixed(0) + "px 0px";
     a.style.setProperty("translate", "none", "important");
+  }
+
+  /* ── B · el banner angosto que cuelga de la isla ── */
+  function colocarBanner(b) {
+    var k = marcoBanner(ancla(), w.innerWidth);
+    b.style.left = k.left + "px"; b.style.top = k.top + "px"; b.style.width = k.width + "px"; b.style.height = k.height + "px";
+    b.style.setProperty("translate", "none", "important");
+  }
+  /* Una decisión que sale sola fuera de una reunión: el banner con Alma en su hueco, el título y de qué es. Tocarlo la abre
+     en A; tocar fuera, deslizarlo hacia arriba o dejarlo BANNER_S segundos lo recoge al número de la isla. Sale una vez:
+     queda vista y no vuelve a salir sola. */
+  function banner(m) {
+    quitarBanner(); estilo(); senalFuera();
+    var vistos = guardado(K_VISTOS, []); if (vistos.indexOf(m.id) < 0) { vistos.push(m.id); guardar(K_VISTOS, vistos.slice(-80)); }
+    var cara = m.cara || {}, b = d.createElement("button"); b.type = "button"; b.className = "sa-destino-banner";
+    b.setAttribute("data-sa-hoja", "");
+    var tit = cara.titulo || m.titulo || "Alma te pregunta algo", de = cara.de || "Decisión";
+    b.setAttribute("aria-label", de + ": " + tit + ". Toca para decidir");
+    var hu = d.createElement("span"); hu.className = "alma"; hu.setAttribute("data-sa-hueco", ALMA_HUECO); hu.setAttribute("aria-hidden", "true");
+    var bt = d.createElement("span"); bt.className = "bt"; bt.appendChild(d.createTextNode(tit));
+    var sm = d.createElement("small"); sm.textContent = de.length > 16 ? de : de + " · toca para decidir"; bt.appendChild(sm);
+    var ch = d.createElement("span"); ch.className = "chev"; ch.setAttribute("aria-hidden", "true"); ch.textContent = "›";
+    b.appendChild(hu); b.appendChild(bt); b.appendChild(ch);
+    b.addEventListener("sa-roca", function (e) { if (e && e.stopPropagation) e.stopPropagation(); });   // tocar a Alma en su hueco es tocar el banner
+    var y0 = null;
+    b.addEventListener("pointerdown", function (e) { y0 = e.clientY; });
+    b.addEventListener("pointerup", function (e) { var dy = y0 == null ? 0 : e.clientY - y0; y0 = null; if (dy < -24) { b.dataset.subio = "1"; recogerBanner(true); } });
+    b.onclick = function () { if (b.dataset.subio) return; quitarBanner(); M.min = false; chip(); pintar(true); };   // A: la isla crece
+    (d.body || d.documentElement).appendChild(b); M.banner = b; colocarBanner(b);
+    animar(b, desdeIsla(b), { transform: "none", opacity: 1 }, 380);
+    clearTimeout(M.bannerT); M.bannerT = setTimeout(function () { if (M.banner === b) recogerBanner(false); }, ms(BANNER_S * 1000));
+  }
+  function quitarBanner() {
+    clearTimeout(M.bannerT); var b = M.banner; M.banner = null; if (!b) return;
+    var hu = b.querySelector("[data-sa-hueco]"); if (hu) hu.removeAttribute("data-sa-hueco"); b.remove();
+  }
+  /* El banner vuelve a la isla y queda el número. calla: Juan lo apartó (tocar fuera, hacia arriba): nada sale solo un rato. */
+  function recogerBanner(calla) {
+    var b = M.banner; if (!b) return;
+    clearTimeout(M.bannerT); M.banner = null; M.min = true;
+    if (calla) guardar(K_CALLA, Date.now() + CALLA_MIN * 60000);
+    var hu = b.querySelector("[data-sa-hueco]"); if (hu) hu.removeAttribute("data-sa-hueco");   // Alma vuelve a su lugar ya
+    animar(b, { transform: "none", opacity: 1 }, desdeIsla(b), 260, function () { b.remove(); });
+    senal(); chip();
+  }
+
+  /* ── El momento (no molestar) ── */
+  function momentoAhora(o) {
+    var r = { conferencia: MO.conferencia, llamada: MO.llamada, reunion: false };
+    try { r.reunion = !!(d.documentElement.hasAttribute && d.documentElement.hasAttribute("data-no-molestar")); } catch (e) {}
+    for (var k in (o || {})) r[k] = o[k];
+    return r;
+  }
+  /* La página cuenta lo que pasa: SADestino.momento({ conferencia }) o ({ llamada }). Al entrar a no molestar, el banner
+     vuelve al número; al salir, la decisión que esperó puede salir (una sola, si nadie la vio todavía). */
+  function momento(o) {
+    var antes = noMolestar(momentoAhora());
+    o = o || {};
+    if ("conferencia" in o) MO.conferencia = !!o.conferencia;
+    if ("llamada" in o) MO.llamada = !!o.llamada;
+    var ahora = noMolestar(momentoAhora());
+    if (ahora && M.banner) recogerBanner(false);
+    if (antes && !ahora && !M.el && !M.banner && M.lista.length) poner([], false);
+    return ahora;
   }
   function irDonde(m) {
     var dd = m.donde || null;
@@ -189,7 +299,7 @@
     ver("noti", m.id);
   }
   function islaAvisa() { try { return !!(w.AlmaIsla && AlmaIsla.activa && AlmaIsla.activa()); } catch (e) { return false; } }
-  function reabre() { if (!M.lista.length) return; M.min = false; senalFuera(); chip(); M.lista = orden(M.lista); pintar(true); }
+  function reabre() { if (!M.lista.length) return; quitarBanner(); M.min = false; senalFuera(); chip(); M.lista = orden(M.lista); pintar(true); }
   /* La señal en la isla misma: un estado fijo «N mensajes por leer» (el número va dentro del texto; tocarlo la reabre). */
   function senal() {
     if (!islaAvisa()) return;
@@ -218,7 +328,7 @@
     if (a) { var hu = a.querySelector("[data-sa-hueco]"); if (hu) hu.removeAttribute("data-sa-hueco"); }   // Alma vuelve a su lugar ya, no se va con ella a la isla
     var fin = function () { if (a) a.remove(); chip(); if (luego) luego(); };
     if (!a) { fin(); return; }
-    animar(a, { transform: "none", opacity: 1, borderRadius: "26px" }, desdeIsla(a), 300, fin);
+    animar(a, { transform: "none", opacity: 1, borderRadius: "30px" }, desdeIsla(a), 300, fin);
     if (min && M.lista.length) senal(); else senalFuera();
   }
   /* La única que cierra (Entendido, responder, deslizar, Minimizar, hacia arriba, tocar fuera): se recoge a la isla, queda
@@ -273,11 +383,10 @@
       if (M.graba) { bt.classList.add("on"); bt.lastChild.textContent = "Parar y guardar"; }
     });
   }
-  /* La barra de arriba: de qué es (el título corto del aviso) y, si quedan, cuántos más. */
-  function cabecera(m) {
-    var resto = M.lista.length - 1, de = (m && m.cara && m.cara.de) || (esDecision(m) ? "Decisión" : "Alma");
-    return de + (resto > 0 ? " · " + (resto === 1 ? "1 más" : resto + " más") : "");
-  }
+  /* De qué es (el título corto del aviso), debajo de la barra de arriba: en la barra, el medio es de la isla (la cámara). */
+  function cabecera(m) { return (m && m.cara && m.cara.de) || (esDecision(m) ? "Decisión" : "Alma"); }
+  /* «1 de 2»: una decisión a la vez. Tocarlo pasa a la siguiente (Juan la pidió: no sale sola). */
+  function siguiente() { if (M.lista.length < 2) return; M.lista.push(M.lista.shift()); pintar(false); }
   /* Deslizar como en Correos (js/sa-deslizar.js, la regla única): derecha = Listo, izquierda = Después. Hacia arriba,
      desde la barra de arriba, se minimiza. */
   function deslizar(a, cual) {
@@ -310,9 +419,12 @@
     var asa = d.createElement("div"); asa.className = "asa";
     /* El lugar fijo de Alma: la roca de sa-nav se sienta aquí (hojaConHueco) y no tapa nada de la ventanita. */
     var hu = d.createElement("div"); hu.className = "alma"; hu.setAttribute("data-sa-hueco", ALMA_HUECO); hu.setAttribute("aria-hidden", "true");
-    var cab = d.createElement("div"); cab.className = "cab"; cab.textContent = cabecera(m);
+    var cab = d.createElement("div"); cab.className = "cab";   // el medio de la barra es de la isla (la cámara): nada debajo
     var mn = boton("Minimizar", "min", function () { cerrar(); }); mn.setAttribute("aria-label", "Minimizar a la isla");
-    asa.appendChild(hu); asa.appendChild(cab); asa.appendChild(mn); a.appendChild(asa);
+    asa.appendChild(hu); asa.appendChild(cab);
+    if (M.lista.length > 1) { var pg = boton("1 de " + M.lista.length + " ›", "pag", siguiente); pg.setAttribute("aria-label", "Una de " + M.lista.length + ". Toca para ver la siguiente"); asa.appendChild(pg); }
+    asa.appendChild(mn); a.appendChild(asa);
+    var de = d.createElement("p"); de.className = "de"; de.textContent = cabecera(m); a.appendChild(de);
     /* deslizar hacia arriba desde la barra de arriba la recoge (como una hoja que vuelve a su lugar) */
     var y0 = null;
     asa.addEventListener("pointerdown", function (e) { if (e.target === mn) return; y0 = e.clientY; try { asa.setPointerCapture(e.pointerId); } catch (x) {} });
@@ -327,6 +439,7 @@
     if (bt.opciones.length) {
       /* A · B · C: un grupo, todas del mismo tamaño y peso; la recomendada marcada (Decisión 091). Tocar una es tu respuesta. */
       var abc = d.createElement("div"); abc.className = "abc"; abc.setAttribute("role", "group"); abc.setAttribute("aria-label", "Tu respuesta");
+      abc.style.setProperty("--n", String(bt.opciones.length > 3 ? 2 : bt.opciones.length));   // en fila, todas iguales (4: dos y dos)
       bt.opciones.forEach(function (o, i) {
         var b = d.createElement("button"); b.type = "button"; if (o.rec) b.className = "rec";
         var l = d.createElement("b"); l.textContent = o.letra; var s = d.createElement("span"); s.textContent = o.texto; b.appendChild(l); b.appendChild(s);
@@ -348,8 +461,12 @@
       a.addEventListener("sa-roca", function (e) { if (e && e.stopPropagation) e.stopPropagation(); });   // tocar a Alma en su hueco: se queda ahí (no va al centro)
     }
     colocar(a); a.scrollTop = 0;
-    if (nuevo || nace) animar(a, desdeIsla(a), { transform: "none", opacity: 1, borderRadius: "26px" }, 440);
+    if (nuevo || nace) animar(a, desdeIsla(a), { transform: "none", opacity: 1, borderRadius: "30px" }, 440);
   }
+  /* Tocar fuera del banner lo recoge al número (y calla un rato: Juan lo apartó). */
+  d.addEventListener("pointerdown", function (e) {
+    if (M.banner && e.target && !M.banner.contains(e.target) && !(e.target.closest && e.target.closest(".isla4,.sa-destino-chip,#sa-nav-root"))) recogerBanner(true);
+  }, true);
   /* Tocar fuera la esconde (Juan, 17-dic-2026: «no se pueden esconder»). La isla (su número) y Alma no cuentan como fuera. */
   d.addEventListener("pointerdown", function (e) {
     if (!M.el || !e.target || M.el.contains(e.target)) return;
@@ -364,10 +481,15 @@
     M.lista = orden(M.lista);
     if (!M.lista.length) { senalFuera(); chip(); return; }
     if (M.el) { senalFuera(); return; }   // una ventanita a la vez: la abierta se queda
+    if (M.banner && !abre) return;          // el banner que está fuera se queda; lo nuevo suma al número cuando se recoja
     var sola = abre ? M.lista[0] : abreSola(M.lista, { calladoHasta: guardado(K_CALLA, 0), vistos: guardado(K_VISTOS, []).reduce(function (o, id) { o[id] = 1; return o; }, {}) });
-    if (!sola) { M.min = true; senal(); chip(); return; }
+    /* La forma (Decisión 102): A si Juan la pidió, el número en una reunión o si no hay decisión que salga, B si sale sola. */
+    var f = forma(sola, momentoAhora({ tocado: !!abre, sola: !!sola }));
+    if (f === "pildora") { M.min = true; senal(); chip(); return; }
     M.lista = [sola].concat(M.lista.filter(function (x) { return x !== sola; }));
-    M.min = false; chip(); pintar(true);
+    M.min = false; chip();
+    if (f === "banner") { banner(sola); return; }
+    quitarBanner(); pintar(true);
   }
   function mensaje(id) {
     hub("mensaje_ver", { id: id }).then(function (r) {
@@ -386,7 +508,7 @@
       poner(r.mensajes || [], false);
     });
   }
-  w.addEventListener("resize", function () { if (M.el) colocar(M.el); if (M.chip) chip(); });
+  w.addEventListener("resize", function () { if (M.el) colocar(M.el); if (M.banner) colocarBanner(M.banner); if (M.chip) chip(); });
 
 
   /* t: "pend" | "noti"; id: el de la tarjeta o "" para la lista. */
@@ -420,6 +542,6 @@
   }
   /* Al volver a la app (estaba en segundo plano): otra vez, por si llegó uno mientras tanto. */
   d.addEventListener("visibilitychange", function () { if (!d.hidden) setTimeout(sinLeer, 1200); });
-  w.SADestino = { abrir: abrir, inicio: inicio, mensaje: mensaje, sinLeer: sinLeer, reglas: { abreSola: abreSola, botonesDe: botonesDe, marco: marco, orden: orden, CALLA_MIN: CALLA_MIN, ALMA_TAM: ALMA_TAM } };
+  w.SADestino = { abrir: abrir, inicio: inicio, mensaje: mensaje, sinLeer: sinLeer, momento: momento, reglas: { abreSola: abreSola, botonesDe: botonesDe, marco: marco, marcoBanner: marcoBanner, forma: forma, noMolestar: noMolestar, orden: orden, CALLA_MIN: CALLA_MIN, ALMA_TAM: ALMA_TAM } };
   if (d.readyState === "complete") setTimeout(deUrl, 0); else w.addEventListener("load", deUrl);
 })(window, document);

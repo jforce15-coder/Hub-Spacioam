@@ -15,9 +15,10 @@ y con un mes de datos decide si cancela el plan Plus.
 ## Decisión
 - **Una sola función genera imágenes** (`generarImagen_`) y **una sola genera videos simples** (`generarVideo_`), las dos en
   `apps-script/generador.js`. Ninguna otra parte del código llama a un generador.
-- **Imágenes: Google directo** con `GEMINI_KEY`. El modelo sale de la propiedad `GEN_IMAGEN_MODELO` (para pasar al más nuevo
+- **Imágenes: Google directo** con `GEMINI_KEY` si existe; si no, por Vertex AI con la cuenta de servicio del cerebro
+  (17-dic-2026: `GEMINI_KEY` no estaba en las Propiedades; la cuenta del cerebro ya paga BigQuery y Vertex). El modelo sale de la propiedad `GEN_IMAGEN_MODELO` (para pasar al más nuevo
   sin tocar código) y luego de `GEN_IMAGEN_MODELOS_`, del más nuevo al anterior conocido; si uno no existe, el siguiente.
-- **Videos simples: Wan** por Alibaba Model Studio (DashScope) con `DASHSCOPE_KEY` (Ajustes › Llaves). Sin la llave, la ruta
+- **Videos simples: Wan** por Alibaba Model Studio (DashScope) con `DASHSCOPE_API_KEY` (Ajustes › Llaves). Sin la llave, la ruta
   de hoy (Higgsfield desde una sesión), sin romper nada y anotado.
 - **Higgsfield solo para lo complejo**: el chef del día (Seedance) y lo que se revisa cuadro por cuadro. Se genera desde una
   sesión (Higgsfield no tiene API para el Hub) y se anota con el robot `generacion_anotar` (créditos, sin dólares).

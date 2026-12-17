@@ -3,12 +3,14 @@
    Lo que eligió Juan: fotos por Google directo (siempre el Nano Banana más nuevo), videos simples con Wan, Higgsfield solo
    para lo complejo, y un mes de datos para decidir si cancela el plan de Higgsfield.
    Decisión 102 (docs/decisiones/102-ruta-propia-higgsfield-solo-lo-complejo.md).
-   · UNA sola función genera imágenes: generarImagen_. Llama a Google (generativelanguage, la llave GEMINI_KEY que el Hub ya
-     tiene) con el primer modelo de genImagenModelos_: la propiedad GEN_IMAGEN_MODELO (para pasar al más nuevo sin tocar
+   · UNA sola función genera imágenes: generarImagen_. Llama a Google directo por una de dos puertas (genImagenVia_): la API
+     de Gemini con GEMINI_KEY si existe, y si no, Vertex AI con la cuenta de servicio del cerebro (cerConfig_ y cerToken_ de
+     cerebro.js, la que ya paga BigQuery; 17-dic-2026: GEMINI_KEY no estaba en las Propiedades). Usa el primer modelo de
+     genImagenModelos_: la propiedad GEN_IMAGEN_MODELO (para pasar al más nuevo sin tocar
      código) y después GEN_IMAGEN_MODELOS_, del más nuevo al anterior conocido. Si un modelo no existe (404 o «not found»),
      pasa al siguiente; una llave mala, la facturación apagada o un bloqueo de contenido no pasan: se dice claro qué falta.
    · UNA sola función genera videos simples: generarVideo_. Usa Wan por Alibaba Model Studio (DashScope) si la llave
-     DASHSCOPE_KEY existe (Ajustes › Llaves). Sin ella, o si el video es complejo (el chef del día), devuelve la ruta de
+     DASHSCOPE_API_KEY existe (Ajustes › Llaves). Sin ella, o si el video es complejo (el chef del día), devuelve la ruta de
      hoy (Higgsfield, desde una sesión) sin romper nada y lo deja anotado (GEN_RUTA_DE_HOY).
    · Higgsfield no tiene API para el Hub: lo complejo lo genera una sesión de Claude Code con Higgsfield y lo anota con el
      robot generacion_anotar (ruta higgsfield, créditos). Así el registro tiene las tres rutas.
@@ -49,6 +51,7 @@ var GEN_USD_CREDITO_ = 0.053;   // un crédito de Higgsfield en USD (tabla de pl
 var GEN_COMPARAR_DIAS_ = 30, GEN_COMPARAR_VENTANA_ = 14;   // la comparación sale en el Reporte del día del día 30 al 44
 var GEN_RAIZ_ = 'Alma · Ruta propia';
 var GEN_BASE64_MAX_ = 8 * 1024 * 1024;
+var GEN_VERTEX_REGION_ = 'global';   // los modelos de imagen nuevos viven en «global»; propiedad GEN_VERTEX_REGION para otra
 
 /* ── Pequeñas (puras) ── */
 function genImagenModelos_(prop) {
@@ -85,10 +88,25 @@ function genErrorGoogle_(cod, texto) {
 var GEN_ERROR_TEXTO_ = {
   facturacion: 'El proyecto de Google de GEMINI_KEY no tiene la facturación activa (Nano Banana no tiene capa gratis): actívala en Google Cloud › Facturación de ese proyecto.',
   llave: 'La llave de Google (GEMINI_KEY) no sirve o no tiene permiso para generar imágenes: revísala en las Propiedades del script.',
+  vertex_facturacion: 'El proyecto de Google Cloud del cerebro no tiene la facturación activa para Vertex AI: actívala en Google Cloud › Facturación.',
+  vertex_llave: 'Vertex AI no deja a la cuenta del cerebro generar imágenes: activa «Vertex AI API» en el proyecto y dale el rol «Usuario de Vertex AI».',
   cupo: 'Google dice que se pasó el cupo de imágenes de ese proyecto: espera un rato o sube el límite en Google Cloud.',
   modelo: 'Ninguno de los modelos de imagen existe para esta llave: revisa GEN_IMAGEN_MODELO con generador_estado { listar: true }.'
 };
 function genSlug_(s) { return String(s || 'sin-para').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'sin-para'; }
+
+/* Por qué puerta va Google: 'api' (GEMINI_KEY) o 'vertex' (la cuenta del cerebro). La propiedad GEN_IMAGEN_VIA la fuerza.
+   → { via, url (sin el modelo), headers } o { error }. */
+function genImagenVia_() {
+  var P = PropertiesService.getScriptProperties(), forzada = String(P.getProperty('GEN_IMAGEN_VIA') || '').trim();
+  var llave = forzada === 'vertex' ? '' : llave_('GEMINI_KEY');
+  if (llave) return { via: 'api', url: 'https://generativelanguage.googleapis.com/v1beta/models/', headers: { 'x-goog-api-key': llave } };
+  var c = forzada === 'api' || typeof cerConfig_ !== 'function' ? null : cerConfig_();
+  if (!c) return { error: 'Falta cómo llamar a Google: ni GEMINI_KEY ni la cuenta de servicio del cerebro (BQ_PROYECTO y BQ_CUENTA) están en las Propiedades del script.' };
+  var loc = String(P.getProperty('GEN_VERTEX_REGION') || GEN_VERTEX_REGION_).trim(), host = loc === 'global' ? 'aiplatform.googleapis.com' : loc + '-aiplatform.googleapis.com';
+  try { return { via: 'vertex', url: 'https://' + host + '/v1/projects/' + c.proyecto + '/locations/' + loc + '/publishers/google/models/', headers: { Authorization: 'Bearer ' + cerToken_(c) } }; }
+  catch (e) { return { error: 'La cuenta de servicio del cerebro no dio permiso: ' + String(e.message || e).slice(0, 140) }; }
+}
 
 /* ── La carpeta privada (se crea una vez; su id queda en GEN_CARPETA). Nunca con enlace. ── */
 function genCarpeta_() {
@@ -121,8 +139,8 @@ function generarImagen_(o) {
   if (o.ruta === 'higgsfield') return { ok: false, ruta: 'higgsfield', pendiente: true,
     mensaje: 'Lo complejo va por Higgsfield, que no tiene API para el Hub: lo genera una sesión con Higgsfield y lo anota con generacion_anotar.' };
   var aspecto = GEN_ASPECTOS_.indexOf(o.aspecto) >= 0 ? o.aspecto : '4:3', tamano = GEN_TAMANOS_.indexOf(o.tamano) >= 0 ? o.tamano : '2K';
-  var llave = llave_('GEMINI_KEY');
-  if (!llave) return { ok: false, ruta: 'google', error: 'Falta la llave de Google (GEMINI_KEY) en las Propiedades del script.' };
+  var V = genImagenVia_();
+  if (V.error) return { ok: false, ruta: 'google', error: V.error };
   var P = PropertiesService.getScriptProperties(), modelos = genImagenModelos_(P.getProperty('GEN_IMAGEN_MODELO')), intentos = [], precios = genPreciosProp_();
   var partes = [{ text: texto.slice(0, 4000) }].concat((o.imagenes || []).slice(0, 4).map(function (x) { return { inline_data: { mime_type: String(x.mime || 'image/jpeg'), data: String(x.base64 || '') } }; }));
   for (var i = 0; i < modelos.length; i++) {
@@ -131,8 +149,8 @@ function generarImagen_(o) {
     var conf = { aspectRatio: aspecto }; if (!/2\.5-flash-image/.test(modelo)) conf.imageSize = tamano;
     var r, cod, cuerpo, j;
     try {
-      r = uf_('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(modelo) + ':generateContent', {
-        method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'x-goog-api-key': llave },
+      r = uf_(V.url + encodeURIComponent(modelo) + ':generateContent', {
+        method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: V.headers,
         payload: JSON.stringify({ contents: [{ role: 'user', parts: partes }], generationConfig: { responseModalities: ['IMAGE'], imageConfig: conf } })
       });
       cod = r.getResponseCode(); cuerpo = r.getContentText() || ''; j = {}; try { j = JSON.parse(cuerpo); } catch (e) {}
@@ -140,10 +158,11 @@ function generarImagen_(o) {
     var ms = Date.now() - t0;
     if (cod >= 300) {
       var msg = String((j.error && j.error.message) || cuerpo).slice(0, 200), clase = genErrorGoogle_(cod, msg);
-      intentos.push({ modelo: modelo, codigo: cod, clase: clase, error: msg.slice(0, 160) });
+      intentos.push({ via: V.via, modelo: modelo, codigo: cod, clase: clase, error: msg.slice(0, 160) });
       if (clase === 'modelo') continue;   // ese modelo no existe: el anterior conocido
       genUltimo_({ tipo: 'imagen', ok: false, intentos: intentos });
-      return { ok: false, ruta: 'google', modelo: modelo, clase: clase, error: GEN_ERROR_TEXTO_[clase] || ('Google respondió ' + cod + ': ' + msg.slice(0, 120)), intentos: intentos };
+      var txt = (V.via === 'vertex' && GEN_ERROR_TEXTO_['vertex_' + clase]) || GEN_ERROR_TEXTO_[clase] || ('Google respondió ' + cod + ': ' + msg.slice(0, 120));
+      return { ok: false, ruta: 'google', via: V.via, modelo: modelo, clase: clase, error: txt, intentos: intentos };
     }
     var cand = (j.candidates || [])[0] || {}, ps = (cand.content || {}).parts || [];
     var img = ps.map(function (x) { return x.inlineData || x.inline_data; }).filter(function (x) { return x && x.data; })[0];
@@ -157,10 +176,10 @@ function generarImagen_(o) {
     var blob = Utilities.newBlob(Utilities.base64Decode(img.data), mime);
     var nombre = 'img-' + Utilities.formatDate(new Date(), CFG.TZ, 'yyyyMMdd-HHmmss') + '-' + genSlug_(para) + '.' + ext;
     var archivo = genGuardar_(blob, nombre), usd = genPrecioImagen_(modelo, tamano, precios);
-    intentos.push({ modelo: modelo, codigo: cod });
-    genAnotar_({ tipo: 'imagen', ruta: 'google', modelo: modelo, usd: usd, ms: ms, para: para, detalle: aspecto + ' ' + tamano });
+    intentos.push({ via: V.via, modelo: modelo, codigo: cod });
+    genAnotar_({ tipo: 'imagen', ruta: 'google', modelo: modelo, usd: usd, ms: ms, para: para, detalle: aspecto + ' ' + tamano + ' · ' + V.via });
     genUltimo_({ tipo: 'imagen', ok: true, modelo: modelo, intentos: intentos });
-    var res = { ok: true, ruta: 'google', modelo: modelo, usd: usd, ms: ms, archivo: archivo, intentos: intentos };
+    var res = { ok: true, ruta: 'google', via: V.via, modelo: modelo, usd: usd, ms: ms, archivo: archivo, intentos: intentos };
     if (o.devolver && archivo.bytes <= GEN_BASE64_MAX_) res.base64 = img.data;
     return res;
   }
@@ -185,9 +204,9 @@ function generarVideo_(o) {
   if (!para) return { ok: false, error: 'Falta «para»: quién lo pide (p. ej. «video gratis de usuario»).' };
   if (o.complejo) return { ok: false, ruta: 'higgsfield', pendiente: true,
     mensaje: 'Lo complejo (el chef del día y lo que se revisa cuadro por cuadro) sigue en Higgsfield: lo genera una sesión y lo anota con generacion_anotar.' };
-  var llave = llave_('DASHSCOPE_KEY');
-  if (!llave) { genSinLlave_('falta DASHSCOPE_KEY'); return { ok: false, ruta: 'higgsfield', pendiente: true, motivo: 'sin_llave',
-    mensaje: 'Falta la llave de Wan (DASHSCOPE_KEY, en Ajustes › Llaves): este video va por la ruta de hoy (Higgsfield, desde una sesión) y se anota con generacion_anotar.' }; }
+  var llave = llave_('DASHSCOPE_API_KEY');
+  if (!llave) { genSinLlave_('falta DASHSCOPE_API_KEY'); return { ok: false, ruta: 'higgsfield', pendiente: true, motivo: 'sin_llave',
+    mensaje: 'Falta la llave de Wan (DASHSCOPE_API_KEY, en Ajustes › Llaves): este video va por la ruta de hoy (Higgsfield, desde una sesión) y se anota con generacion_anotar.' }; }
   var P = PropertiesService.getScriptProperties(), img = /^https:\/\//.test(String(o.imagen_url || '')) ? String(o.imagen_url) : '';
   var modelo = img ? (P.getProperty('GEN_VIDEO_MODELO_IMAGEN') || GEN_WAN_I2V_) : (P.getProperty('GEN_VIDEO_MODELO') || GEN_WAN_T2V_);
   var aspecto = GEN_WAN_TAMANOS_[o.aspecto] ? o.aspecto : '9:16', seg = /wan2\.[5-9]|wan3/.test(modelo) ? (Number(o.segundos) === 10 ? 10 : 5) : 5;
@@ -205,7 +224,7 @@ function generarVideo_(o) {
   if (cod >= 300 || !tarea) {
     var msg = String(j.message || j.code || (r && r.getContentText()) || '').slice(0, 160);
     genUltimo_({ tipo: 'video', ok: false, codigo: cod, error: msg });
-    return { ok: false, ruta: 'wan', modelo: modelo, error: cod === 401 || cod === 403 ? 'La llave de Wan (DASHSCOPE_KEY) no sirve: revísala en Ajustes › Llaves.' : 'Wan respondió ' + cod + ': ' + msg };
+    return { ok: false, ruta: 'wan', modelo: modelo, error: cod === 401 || cod === 403 ? 'La llave de Wan (DASHSCOPE_API_KEY) no sirve: revísala en Ajustes › Llaves.' : 'Wan respondió ' + cod + ': ' + msg };
   }
   var T = genTareas_(); T[tarea] = { t: Date.now(), modelo: modelo, seg: seg, para: para.slice(0, 60), aspecto: aspecto };
   genTareasGuardar_(T);
@@ -223,7 +242,7 @@ function generarVideoEstado_(tarea) {
   var T = genTareas_(), x = T[tarea];
   if (!x) return { ok: false, error: 'No conozco esa tarea (solo las que pidió el Hub, las últimas 20).' };
   if (x.archivo) return { ok: true, ruta: 'wan', estado: 'listo', modelo: x.modelo, usd: x.usd, archivo: x.archivo };
-  var llave = llave_('DASHSCOPE_KEY'); if (!llave) return { ok: false, error: 'Falta la llave de Wan (DASHSCOPE_KEY).' };
+  var llave = llave_('DASHSCOPE_API_KEY'); if (!llave) return { ok: false, error: 'Falta la llave de Wan (DASHSCOPE_API_KEY).' };
   var j = {};
   try { j = JSON.parse(uf_(GEN_WAN_HOST_ + '/api/v1/tasks/' + encodeURIComponent(tarea), { muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + llave } }).getContentText() || '{}'); }
   catch (e) { return { ok: false, error: 'No pude preguntarle a Wan: ' + String(e).slice(0, 120) }; }
@@ -304,7 +323,7 @@ function genEstado_(listar) {
   var P = PropertiesService.getScriptProperties(), u = null, sl = null;
   try { u = JSON.parse(CacheService.getScriptCache().get('gen_ultimo') || 'null'); } catch (e) {}
   try { sl = JSON.parse(P.getProperty('GEN_RUTA_DE_HOY') || '{}'); } catch (e) {}
-  var r = { ok: true, llaves: { google: !!llave_('GEMINI_KEY'), wan: !!llave_('DASHSCOPE_KEY') }, modelos_imagen: genImagenModelos_(P.getProperty('GEN_IMAGEN_MODELO')),
+  var r = { ok: true, llaves: { google: !!llave_('GEMINI_KEY'), vertex: typeof cerConfig_ === 'function' && !!cerConfig_(), wan: !!llave_('DASHSCOPE_API_KEY') }, modelos_imagen: genImagenModelos_(P.getProperty('GEN_IMAGEN_MODELO')),
     video: { texto: P.getProperty('GEN_VIDEO_MODELO') || GEN_WAN_T2V_, foto: P.getProperty('GEN_VIDEO_MODELO_IMAGEN') || GEN_WAN_I2V_ },
     desde: P.getProperty('GEN_DESDE') || '', sin_llave: sl, ultimo: u, tareas: Object.keys(genTareas_()).length };
   if (listar && r.llaves.google) {

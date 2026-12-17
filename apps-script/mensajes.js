@@ -89,8 +89,14 @@ function mensajeVestir_(a, adm, leidos) {
   var s = {}; try { s = vozAvisoSalida_(a, rets, pends, adm.nombre) || {}; } catch (e) {}
   var ctx = mensajeContexto_(a.texto, { contexto: a.ctx || null, origen: a.origen, tipo: a.tipo, nivel: a.nivel });
   var donde = s.abrir && s.abrir.t !== 'noti' ? s.abrir : null;   // el renglón en Notificaciones es este mismo mensaje
-  return { id: 'av:' + a.id + ':' + a.ts, ts: a.ts, titulo: mensajeLimpio_(a.titulo || s.titulo || '', 80), texto: a.texto, datos: a.datos || s.lineas || [],
+  var out = { id: 'av:' + a.id + ':' + a.ts, ts: a.ts, titulo: mensajeLimpio_(a.titulo || s.titulo || '', 80), texto: a.texto, datos: a.datos || s.lineas || [],
     contexto: ctx, donde: donde, orbita: s.orbita || '', leido: (leidos || []).indexOf(String(a.id)) >= 0 };
+  /* Sin decisión (sin opciones): hasta 3 respuestas cortas precargadas según su tipo (MENSAJE_RESPUESTAS_, Decisión 093). */
+  if (!(ctx && ctx.opciones && ctx.opciones.length)) {
+    var tipo = 'pendientes'; try { tipo = notifTipo_({ tipo: a.tipo, origen: a.origen, nivel: a.nivel }); } catch (e) {}
+    out.respuestas = (MENSAJE_RESPUESTAS_[tipo] || MENSAJE_RESPUESTAS_.pendientes).slice(0, 3);
+  }
+  return out;
 }
 function mensajeIdDe_(id) { var m = /^av:(.+):(\d+)$/.exec(String(id || '')); return m ? { id: m[1], ts: Number(m[2]) } : { id: String(id || ''), ts: 0 }; }
 
@@ -104,9 +110,13 @@ function mensajeVerApi_(ses, b) {
 /* SADestino al abrir Alma: los mensajes sin leer de las últimas horas, el más reciente primero. */
 function mensajesSinLeerApi_(ses) {
   var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'usuario' };
-  var leidos = mensajeLeidos_(adm), lim = Date.now() - MENSAJE_VENTANA_H_ * 3600000;
-  var l = mensajeHistorial_(adm).filter(function (a) { return a.ts >= lim && !a.prueba && leidos.indexOf(String(a.id)) < 0; }).reverse();
-  return { ok: true, total: l.length, mensajes: l.slice(0, 5).map(function (a) { return mensajeVestir_(a, adm, leidos); }) };
+  var leidos = mensajeLeidos_(adm), lim = Date.now() - MENSAJE_VENTANA_H_ * 3600000, desp = mensajeDespues_(adm), ahora = Date.now();
+  /* lo pospuesto no sale hasta su hora; al llegar, vuelve aunque ya no sea de las últimas horas (Decisión 093) */
+  var l = mensajeHistorial_(adm).filter(function (a) {
+    var h = desp[String(a.id)]; if (a.prueba || leidos.indexOf(String(a.id)) >= 0 || h > ahora) return false;
+    return a.ts >= lim || !!h;
+  }).reverse();
+  return { ok: true, total: l.length, para_despues: mensajeParaDespues_(adm, leidos, desp), mensajes: l.slice(0, 5).map(function (a) { return mensajeVestir_(a, adm, leidos); }) };
 }
 /* «Entendido» o «Ir a decidir»: queda leído (solo su id). */
 function mensajeLeidoApi_(ses, b) {
@@ -115,4 +125,105 @@ function mensajeLeidoApi_(ses, b) {
   var p = PropertiesService.getScriptProperties(), k = mensajeLeidosK_(adm), l = mensajeLeidos_(adm);
   if (l.indexOf(id) < 0) { l.push(id); p.setProperty(k, JSON.stringify(l.slice(-MENSAJE_LEIDOS_MAX_))); }
   return { ok: true };
+}
+
+/* ═══ PARA DESPUÉS Y RESPONDER DESDE LA VENTANITA (Juan, 17-dic-2026) ════════════════════════════════════════════════
+   «Igual que los correos, deberíamos de poder hacer el swipe left, swipe right para ir posponiendo notificaciones. Y
+   debemos tener respuestas inteligentes… opciones ya precargadas con opción ABC». Y: «que las notificaciones también se
+   puedan contestar con voz».
+   · Los gestos son los de Revisar deslizando (js/sa-deslizar.js, los mismos de Correos): derecha = Listo (leído),
+     izquierda = Después. mensajePosponer_ es la única que pospone: vuelve mañana a las 8, como el correo (correo.js).
+     Mientras espera, no sale en la ventanita y cuenta en «Para después».
+   · mensajeResponder_ es la única que responde un mensaje: una opción (A · B · C de su decisión, o una respuesta corta de
+     las precargadas), un texto o una nota de voz. Si el mensaje es una decisión del Centro de mando, la respuesta va por
+     pendResponderAnotado_ (el mismo camino que el botón de la tarjeta). La nota de voz se guarda en el Drive de Alma (sin
+     compartir) y se pasa a texto SIN ElevenLabs (transcribirDiag_ con sinEleven): el audio de Juan nunca va ahí.
+   Decisión 093 (docs/decisiones/093-para-despues-y-responder-desde-la-ventanita.md). */
+var MENSAJE_DESPUES_ = 'VOZ_DESPUES_', MENSAJE_RESP_ = 'VOZ_RESP_';
+var MENSAJE_RESPUESTAS_ = {
+  urgentes: ['Ya lo veo', 'Encárgate tú, Alma', 'Llámame'],
+  huespedes: ['Prepárame una respuesta', 'Yo le escribo', 'Lo veo más tarde'],
+  socios: ['Prepárame una respuesta', 'Lo veo hoy', 'Llámame'],
+  equipo: ['Gracias, enterado', 'Pregúntale más', 'Lo veo más tarde'],
+  pendientes: ['Hazlo', 'Espera', 'Háblalo conmigo']
+};
+function mensajeDespuesK_(adm) { return MENSAJE_DESPUES_ + retClave_(adm).slice(8); }
+function mensajeDespues_(adm) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(mensajeDespuesK_(adm)) || '{}') || {}; } catch (e) { return {}; } }
+/* La única que pospone un mensaje: vuelve en «dias» días a las 8 de la mañana (como Después del correo). */
+function mensajePosponer_(adm, id, dias) {
+  var hasta = new Date(Date.now() + Math.max(1, Math.min(7, Number(dias) || 1)) * 86400000); hasta.setHours(8, 0, 0, 0);
+  var m = mensajeDespues_(adm), lim = Date.now() - 3 * 86400000, out = {};
+  Object.keys(m).forEach(function (k) { if (m[k] > lim) out[k] = m[k]; });
+  out[String(id)] = hasta.getTime();
+  var ks = Object.keys(out).sort(function (a, b) { return out[b] - out[a]; }).slice(0, 60), fin = {};
+  ks.forEach(function (k) { fin[k] = out[k]; });
+  PropertiesService.getScriptProperties().setProperty(mensajeDespuesK_(adm), JSON.stringify(fin));
+  return hasta.getTime();
+}
+function mensajeParaDespues_(adm, leidos, desp) {
+  var ahora = Date.now();
+  return mensajeHistorial_(adm).filter(function (a) { return desp[String(a.id)] > ahora && (leidos || []).indexOf(String(a.id)) < 0; }).length;
+}
+function mensajePosponerApi_(ses, b) {
+  var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'usuario' };
+  var id = mensajeIdDe_(b && b.id).id; if (!/^[A-Za-z0-9:_.-]{1,120}$/.test(id)) return { ok: false, error: 'id' };
+  var hasta = mensajePosponer_(adm, id, b && b.dias);
+  return { ok: true, hasta: hasta, para_despues: mensajeParaDespues_(adm, mensajeLeidos_(adm), mensajeDespues_(adm)) };
+}
+/* «la B», «opción A», «la primera» o el texto de la opción: el índice (0, 1, 2…) o -1 si no lo dice claro. */
+function mensajeOpcionDe_(texto, opciones) {
+  var t = ' ' + String(texto || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ') + ' ';
+  var n = (opciones || []).length; if (!n) return -1;
+  var hall = [], m, re = /\b(?:la|opcion|letra)\s+([a-e])\b/g;
+  while ((m = re.exec(t))) hall.push(m[1].charCodeAt(0) - 97);
+  [['primera', 0], ['segunda', 1], ['tercera', 2], ['cuarta', 3]].forEach(function (x) { if (t.indexOf(' la ' + x[0] + ' ') >= 0 || t.indexOf(' opcion ' + x[0] + ' ') >= 0) hall.push(x[1]); });
+  (opciones || []).forEach(function (o, i) {
+    var ot = ' ' + String(o && o.texto || o || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim() + ' ';
+    if (ot.trim().length > 3 && t.indexOf(ot) >= 0) hall.push(i);
+  });
+  hall = hall.filter(function (i, k) { return i >= 0 && i < n && hall.indexOf(i) === k; });
+  return hall.length === 1 ? hall[0] : -1;
+}
+function mensajeAudioCarpeta_() {
+  var p = PropertiesService.getScriptProperties(), id = p.getProperty('MENSAJE_VOZ_CARPETA_ID');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) { console.error('MENSAJE_VOZ_CARPETA_ID inválida: ' + e); } }
+  var f = DriveApp.createFolder('Respuestas con voz (Alma)'); p.setProperty('MENSAJE_VOZ_CARPETA_ID', f.getId()); return f;
+}
+/* La única que responde un mensaje. b: { id, opcion (índice o texto), texto, audio (base64), mime }. */
+function mensajeResponder_(ses, b) {
+  b = b || {}; var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'usuario' };
+  var q = mensajeIdDe_(b.id); if (!/^[A-Za-z0-9:_.-]{1,120}$/.test(q.id)) return { ok: false, error: 'id' };
+  var a = mensajeHistorial_(adm).filter(function (x) { return String(x.id) === q.id && (!q.ts || Number(x.ts) === q.ts); })[0];
+  if (!a) return { ok: false, error: 'Ese mensaje ya no está.' };
+  var m = mensajeVestir_(a, adm, []), ops = (m.contexto && m.contexto.opciones) || [], lista = ops.length ? ops.map(function (o) { return o.texto; }) : (m.respuestas || []);
+  var out = { id: q.id, ts: Date.now(), opcion: '', texto: mensajeLimpio_(b.texto, 600), audio: '' };
+  if (b.audio) {
+    var mime = String(b.mime || 'audio/mp4').split(';')[0]; if (!/^audio\/(mp4|webm|ogg|mpeg|wav|x-m4a|aac)$/.test(mime)) mime = 'audio/mp4';
+    if (String(b.audio).length > 12000000) return { ok: false, error: 'La nota de voz es muy larga.' };
+    var blob = Utilities.newBlob(Utilities.base64Decode(String(b.audio)), mime, 'respuesta-' + Date.now() + (mime === 'audio/webm' ? '.webm' : '.m4a'));
+    try { out.audio = mensajeAudioCarpeta_().createFile(blob).getUrl(); } catch (e) { console.error('mensajeResponder_ audio: ' + e); return { ok: false, error: 'No pude guardar la nota de voz.' }; }
+    var tx = ''; try { tx = transcribirDiag_(blob, { sinEleven: true, max: 2000 }).texto; } catch (e) { console.error('mensajeResponder_ transcribir: ' + e); }
+    out.texto = mensajeLimpio_(tx, 600) || out.texto;
+  }
+  var i = typeof b.opcion === 'number' ? b.opcion : b.opcion != null && b.opcion !== '' ? lista.indexOf(String(b.opcion)) : -1;
+  if (i < 0 && out.texto) i = mensajeOpcionDe_(out.texto, lista);
+  if (i >= 0 && i < lista.length) out.opcion = lista[i];
+  if (!out.opcion && !out.texto && !out.audio) return { ok: false, error: 'Elige una opción, escribe o graba tu respuesta.' };
+  var r = null;
+  if (m.donde && m.donde.t === 'pend' && m.donde.id) {
+    var dice = out.opcion || (out.texto + (out.audio ? ' · Nota de voz: ' + out.audio : ''));
+    try { r = pendResponderAnotado_(ses, { id: m.donde.id, texto: dice }); } catch (e) { console.error('mensajeResponder_ pend: ' + e); }
+    if (!r || !r.ok) return { ok: false, error: (r && r.error) || 'No pude pasar tu respuesta a la decisión.' };
+  }
+  var p = PropertiesService.getScriptProperties(), k = MENSAJE_RESP_ + retClave_(adm).slice(8), l = [];
+  try { l = JSON.parse(p.getProperty(k) || '[]') || []; } catch (e) {}
+  l.push(Object.assign({ titulo: m.titulo }, out)); l = l.slice(-30);
+  while (JSON.stringify(l).length > 8500 && l.length > 1) l.shift();
+  p.setProperty(k, JSON.stringify(l));
+  mensajeLeidoApi_(ses, { id: q.id });
+  return { ok: true, opcion: out.opcion, texto: out.texto, audio: out.audio, respuesta: r && r.respuesta || '' };
+}
+/* Lo que Juan respondió desde la ventanita (para Alma, Claudio o una sesión): el más nuevo primero. */
+function mensajeRespuestas_(adm) {
+  try { return (JSON.parse(PropertiesService.getScriptProperties().getProperty(MENSAJE_RESP_ + retClave_(adm).slice(8)) || '[]') || []).reverse(); } catch (e) { return []; }
 }

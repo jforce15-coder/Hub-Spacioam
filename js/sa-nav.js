@@ -3852,7 +3852,7 @@
   function conComp(cb) {
     if (w.SAComp) { cb(); return; }
     var yo = d.querySelector('script[src*="sa-nav.js"]'), base = yo ? yo.src.replace(/sa-nav\.js.*$/, "") : "js/";
-    var s = d.createElement("script"); s.src = base + "sa-compositor.js?v=2026-11-09a"; s.onload = function () { if (w.SAComp) cb(); }; d.head.appendChild(s);
+    var s = d.createElement("script"); s.src = base + "sa-compositor.js?v=2026-12-17-guardar"; s.onload = function () { if (w.SAComp) cb(); }; d.head.appendChild(s);
   }
   /* Las piezas del chat estilo A (ds/chat.css y js/sa-chat.js) se cargan la primera vez que se abre Alma, junto a este
      archivo (las páginas que ya las tienen no las vuelven a pedir). Sin ellas el chat pinta texto simple. */

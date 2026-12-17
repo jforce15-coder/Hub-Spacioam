@@ -123,6 +123,7 @@
 <div class="msg" id="msg"></div>
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/alma-client.js?v=2026-12-08-reintento"></script>
+<script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
 <script>
 (function () {
   "use strict";
@@ -137,20 +138,8 @@
      .github/correo-deslizar.js. Derecha = Listo (se archiva en Alma y en Gmail: Juan eligió «En Gmail y en Alma»),
      izquierda = Después (vuelve mañana a las 8), arriba = Responder (abre la hoja; ahí también «Mejorar con Alma»). */
   var CORREO_GESTO = (function () {
-    var UMBRAL = 90;
-    function decidir(dx, dy) {
-      dx = Number(dx) || 0; dy = Number(dy) || 0; var ax = Math.abs(dx), ay = Math.abs(dy);
-      if (dy < -UMBRAL && ay > ax) return "responder";
-      if (ax > UMBRAL && ax >= ay) return dx > 0 ? "listo" : "despues";
-      return "";
-    }
-    /* qué color se asoma mientras arrastras y cuánto (0 a 1) */
-    function tinte(dx, dy) {
-      dx = Number(dx) || 0; dy = Number(dy) || 0; var ax = Math.abs(dx), ay = Math.abs(dy);
-      if (dy < 0 && ay > ax) return { k: "responder", f: Math.min(1, ay / UMBRAL) };
-      if (ax > 0) return { k: dx > 0 ? "listo" : "despues", f: Math.min(1, ax / UMBRAL) };
-      return { k: "", f: 0 };
-    }
+    /* los gestos son los de js/sa-deslizar.js (la regla única: Correos y la ventanita de los mensajes, Decisión 093) */
+    var G = (typeof window !== "undefined" ? window : globalThis).SADeslizar, UMBRAL = G.UMBRAL, decidir = G.decidir, tinte = G.tinte;
     /* la pila: primero lo que pide respuesta, luego lo que pide tu autorización y lo que es para leer; sin repetidos */
     function pila(D) {
       var ya = {}, out = [];
@@ -517,7 +506,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-17-ventanita-arriba"></script>
+<script src="../js/sa-nav.js?v=2026-12-17-para-despues"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

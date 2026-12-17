@@ -3789,6 +3789,8 @@ function hubApi_(body) {
       case 'mensaje_ver': return json_(mensajeVerApi_(ses, body));                         // el mensaje de Alma con su contexto, al tocar su notificación (mensajes.js; Decisión 090 (docs/decisiones/090-el-mensaje-de-alma-con-su-contexto.md))
       case 'mensajes_sin_leer': return json_(mensajesSinLeerApi_(ses));                     // al abrir Alma: la ventanita del mensaje sin leer (mensajes.js)
       case 'mensaje_leido': return json_(mensajeLeidoApi_(ses, body));                      // «Entendido» o «Ir a decidir» (mensajes.js)
+      case 'mensaje_posponer': return json_(mensajePosponerApi_(ses, body));                // deslizar a la izquierda: Después, vuelve mañana a las 8 (mensajes.js)
+      case 'mensaje_responder': return json_(mensajeResponder_(ses, body));                 // A · B · C, una respuesta corta o la nota de voz (mensajes.js)
       case 'notificaciones': return json_(notificacionesTodo_(ses, body.v));                 // { v } la huella que ya tiene: si nada cambió, { igual: true } (pendcache.js)
       case 'reporteLlamadas': return json_(reporteLlamadas_(ses, body));                      // el reporte semanal de llamadas y sus propuestas (reporte_llamadas.js)                        // app de Alma: botón «Notificaciones» (historial de avisos, voz.js)
       case 'pendiente_estado': return json_(pushDestinoEstado_(ses, body.id));            // al tocar una notificación: ¿sigue abierta su tarjeta? (pushdestino.js)
@@ -5354,6 +5356,7 @@ function transcribirDiag_(blob, o) {
     return '';
   };
   var vias = es ? [eleven, gemini, whisper] : [gemini, whisper, eleven];
+  if (o.sinEleven) vias = [gemini, whisper];   // la voz de Juan nunca va a ElevenLabs (las respuestas con voz: mensajes.js, Decisión 093)
   for (var v = 0; v < vias.length; v++) { var t = vias[v](); if (t) return fin(t.slice(0, max)); }
   return fin('');
 }
@@ -6429,6 +6432,7 @@ function dsBotApi_(body) {
       case 'prueba_visual_subir': return json_(pvSubirRobot_(body));   // { nombre, html } → { id } para el campo «visual» de un paso del guion; con { muestra, mime, base64 }, la Muestra (foto o video) de una prueba ya en la app; queda privada en Drive (pruebavisual.js)
       case 'prueba_titulo': return json_(pruebaTituloRobot_(body));   // { id: proyecto | pr:<id> | pv:<id>, titulo } → el título que se ve arriba de la prueba, de 4 palabras o menos (pruebaguiada.js)
       case 'pruebas_archivar': return json_(pruebasArchivar_(body.ids, body.volver === true));   // limpieza: sale de Pruebas sin borrarse; vuelve sola si cambia (pruebahistorial.js)
+      case 'mensajes_respuestas': return json_({ ok: true, respuestas: typeof agPrincipal_ === 'function' && agPrincipal_() ? mensajeRespuestas_(agPrincipal_()) : [] });   // lo que Juan respondió desde la ventanita: opción, texto (la nota de voz ya en texto) y enlace al audio (mensajes.js)
       case 'pruebas_para_juan': return json_(pruebasParaJuan_());   // SOLO de aquí salen los enlaces a Juan: las que de verdad lo esperan, con su enlace directo (alma/prueba.html); quita las que ya contestó o abrió (pruebahistorial.js)
       case 'pruebas_lista': return json_(pruebasListaRobot_());   // Alma › Pruebas: todas (registro y prototipos solos) con su archivo y las notas de los prototipos solos (pruebahistorial.js)
       case 'prueba_visual_leer': return json_(pvLeerRobot_(body));   // { id } → { html } de una prueba visual de la carpeta (para revisar que se ve en el armazón)

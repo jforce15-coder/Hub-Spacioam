@@ -377,9 +377,9 @@
       "funcion": "Correos",
       "app": "Alma",
       "para_juan": "Alma ordena mis correos: lo que tengo que responder, autorizar o solo leer.",
-      "como_verificar": ["Ajustes → Correos.", "Se ven los grupos (responder, autorizar, leer).", "Abre uno: el borrador sale solo con tu sí."],
+      "como_verificar": ["Ajustes → Correos.", "Arriba la pila «Nuevos»: derecha Listo, izquierda Después, arriba Responder.", "En Responder, «Mejorar con Alma» cambia el texto y no envía; «Ver lista» muestra los grupos (responder, autorizar, leer)."],
       "bot": { "pagina": "alma/correos.html", "ancho": "telefono", "ver": [], "texto": "Correos" },
-      "revisiones": [".github/correo-hilo.js"]
+      "revisiones": [".github/correo-hilo.js", ".github/correo-deslizar.js"]
     },
     {
       "id": "notificaciones",

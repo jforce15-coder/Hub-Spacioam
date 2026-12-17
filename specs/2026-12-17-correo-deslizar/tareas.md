@@ -1,0 +1,5 @@
+# Tareas: correo-deslizar
+- [x] T1 [H1 H2 H3 H4 H5 H6] Pila «Nuevos» con los tres gestos y botones, hoja de responder con Mejorar con Alma, Que Alma la escriba y Enviar; Mejorar con Alma en «Alma responde»; Ver lista (alma/correos.html, apps-script/correo.js) · prueba: .github/correo-deslizar.js · Cómo probarlo: 1. Abre Correos. Debería salir arriba «Nuevos» con la pila. 2. Desliza una ficha a la derecha. Debería decir «Listo · archivado también en Gmail». 3. Desliza otra hacia arriba, escribe y toca «Mejorar con Alma». Debería cambiar el texto sin enviar.
+- [ ] T2 [H8] Ficha con Qué pasaba · Qué hizo Alma · Qué necesita (resumen corto del modelo rápido al clasificar) y el destello a la isla con Los 4 al archivar (apps-script/correo.js, alma/correos.html, js/alma-isla.js) · prueba: dobles del clasificador.
+- [ ] T3 [H7] Deshacer el último gesto: Listo vuelve (no_spam a «nuevo» y «desarchivar» en el puente), Después vuelve (alma/correos.html, correo-puente/) · prueba: dobles del puente.
+- [ ] T4 [H9] Revisar deslizando en Notificaciones con la misma pila (js/sa-nav.js) · prueba: bloque puro compartido.

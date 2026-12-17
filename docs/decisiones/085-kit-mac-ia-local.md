@@ -1,4 +1,4 @@
-# 084 · Kit de la Mac de IA local y Puente de escritorio
+# 085 · Kit de la Mac de IA local y Puente de escritorio
 **Estado:** vigente
 **Fecha:** 17-dic-2026 · **Quién decidió:** Juan
 

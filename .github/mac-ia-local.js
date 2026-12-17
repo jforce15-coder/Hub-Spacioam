@@ -1,4 +1,4 @@
-/* Kit de la Mac de IA local y Puente de escritorio. Decisión 084 (docs/decisiones/084-kit-mac-ia-local.md); 17-dic-2026.
+/* Kit de la Mac de IA local y Puente de escritorio. Decisión 085 (docs/decisiones/085-kit-mac-ia-local.md); 17-dic-2026.
    Juan: «Aún no tengo mi Mac, pero dejémoslo preparado para cuando la tenga y lo instalemos inmediatamente».
    El kit no se puede correr aquí (es para macOS): esta revisión cuida lo que una máquina sí puede ver.
    1. paquetes.json: packs en orden, cada script existe, Freefall fijado (tag vX.Y.Z y huella SHA-256 de 64), nada «latest».

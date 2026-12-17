@@ -9,7 +9,7 @@ sin abrir una puerta nueva y dónde guardar las llaves.
 
 ## Solución
 Un kit en el repo (`instalar/mac-ia-local/`) con packs en orden y una cola mínima en el Hub (`apps-script/escritorio.js`)
-para que Alma le pida tareas a la Mac sin puertos abiertos. Todo apagado hasta que la Mac exista (Decisión 084).
+para que Alma le pida tareas a la Mac sin puertos abiertos. Todo apagado hasta que la Mac exista (Decisión 085).
 
 ## Historias
 1. Como Juan, el día que llega la Mac corro un comando y el kit me guía paso a paso, diciéndome qué debería ver.
@@ -24,4 +24,4 @@ para que Alma le pida tareas a la Mac sin puertos abiertos. Todo apagado hasta q
 - T1 Kit: comun.sh, paquetes.json, instalar.sh, packs 01, 02, 03 y 90, README.
 - T2 Puente en la Mac: alma-puente.py (solo biblioteca estándar) y la plantilla de launchd.
 - T3 Cola en el Hub: escritorio.js, rutas (doPost, Hub, robot) y llaves.
-- T4 Revisión: .github/mac-ia-local.js en estandares.yml, glosario, Decisión 084.
+- T4 Revisión: .github/mac-ia-local.js en estandares.yml, glosario, Decisión 085.

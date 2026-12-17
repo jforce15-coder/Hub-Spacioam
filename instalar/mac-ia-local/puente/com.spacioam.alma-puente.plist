@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Puente de escritorio (Decisión 084). Plantilla: el pack 03 cambia __PYTHON__ y __HOME__ y lo deja en ~/Library/LaunchAgents. -->
+<!-- Puente de escritorio (Decisión 085). Plantilla: el pack 03 cambia __PYTHON__ y __HOME__ y lo deja en ~/Library/LaunchAgents. -->
 <plist version="1.0">
 <dict>
   <key>Label</key><string>com.spacioam.alma-puente</string>

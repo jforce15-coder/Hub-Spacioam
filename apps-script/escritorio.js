@@ -1,4 +1,4 @@
-/* ═══ PUENTE DE ESCRITORIO Decisión 084 (docs/decisiones/084-kit-mac-ia-local.md) ═══════════════════════════════════════════════════════
+/* ═══ PUENTE DE ESCRITORIO Decisión 085 (docs/decisiones/085-kit-mac-ia-local.md) ═══════════════════════════════════════════════════════
    La cola mínima entre Alma y la Mac de IA local. La Mac no abre puertos: su agente (alma-puente.py) le pregunta al Hub
    cada pocos segundos si hay una tarea, la corre con Freefall y devuelve el resultado.
 

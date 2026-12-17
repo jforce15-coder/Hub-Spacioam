@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Puente de escritorio · el lado de la Mac. Decisión 084 (docs/decisiones/084-kit-mac-ia-local.md).
+"""Puente de escritorio · el lado de la Mac. Decisión 085 (docs/decisiones/085-kit-mac-ia-local.md).
 
 Le pregunta al Hub cada pocos segundos si hay una tarea de escritorio, la corre con Freefall y devuelve el resultado.
 Solo hace salidas HTTPS (al Hub): no abre ningún puerto. Lo arranca launchd (com.spacioam.alma-puente.plist).

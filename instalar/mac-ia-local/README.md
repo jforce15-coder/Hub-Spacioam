@@ -65,4 +65,4 @@ espera «listo», se detiene sin romper nada. Para repetir un solo pack: `instal
 - Contraseñas, códigos y tarjetas nunca entran en una tarea: los escribes tú.
 
 Registro del puente: `~/Library/Logs/Alma/puente.log`. Registro de Freefall: `~/Library/Logs/Freefall/brain.log`.
-Decisión 084 (docs/decisiones/084-kit-mac-ia-local.md).
+Decisión 085 (docs/decisiones/085-kit-mac-ia-local.md).

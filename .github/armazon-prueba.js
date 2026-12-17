@@ -122,5 +122,15 @@ ok(/armazon/.test(v), '5 · inicio.html carga la versión del armazón (sa-prueb
   ok(/pointermove/.test(dc) && /translateY\(/.test(dc) && /prefers-reduced-motion/.test(dc) && /regresa\(\)/.test(dc), '6 · C: la prueba sigue al dedo, regresa a su lugar si no cierra, y con «reducir movimiento» no se mueve');
 }
 
+/* 7 · Pruebas v2 (Juan, 16-dic-2026): solo dos pestañas, Instrucciones (los pasos que Alma narra, nunca el «Debería») y
+   Ajustes (todas las pestañas del banco juntas); las decisiones pegadas debajo del prototipo; tocarlo lo agranda */
+const li = cuerpo('lista'), ni = cuerpo('narrarInstr'), pd = cuerpo('pintarDec'), pi = cuerpo('pintarInstr');
+ok(/t: "Instrucciones"/.test(li) && /t: "Ajustes"/.test(li) && (li.match(/L\.push\(/g) || []).length === 2, '7 · la tira tiene solo «Instrucciones» y «Ajustes»', 'no agregues pestañas en lista(): lo del banco va junto en Ajustes (pintarBOps)');
+ok(ni && !/deberia/i.test(ni) && /"Paso " \+ \(k \+ 1\)/.test(ni) && /narrar\(/.test(ni) && /marcarDice\(k\)/.test(ni), '7 · Alma narra «Paso 1», «Paso 2»… con lo que haces (nunca el «Debería») y resalta el que dice', 'usa narrarInstr()');
+ok(/botonVoz\(\)/.test(pi) && /"sap-callar"/.test(cuerpo('botonVoz')) && /if \(S\.callado\)/.test(cuerpo('hablar')), '7 · un botón calla a Alma (o la vuelve a escuchar) y se recuerda', 'usa botonVoz() y S.callado');
+ok(/pintarOpciones\(gr\)/.test(pd) && /A\.dec/.test(pd) && !/pintarOpciones\(/.test(cuerpo('pintarPanel')), '7 · las decisiones van pegadas debajo del prototipo (A.dec), no en una pestaña', 'pinta las tarjetas con pintarDec()');
+ok(/m\.que === "toque"\) \{ if \([^)]*\) plegar\(true\)/.test(UI) && /manda\(\{ que: "toque" \}\)/.test(cuerpo('adaptador')) && /if \(S\.min\) plegar\(false\)/.test(UI), '7 · tocar el prototipo lo agranda (los Ajustes se minimizan) y tocarlos los abre', 'usa plegar()');
+ok(PROTO && PROTO.ajustes > 0.3 && PROTO.ajustes < 0.5 && /height:" \+ Math\.round\(PROTO\.ajustes \* 100\) \+ "dvh/.test(UI), '7 · Instrucciones y Ajustes ocupan un poco menos de la mitad (PROTO.ajustes = ' + (PROTO && PROTO.ajustes) + ')', 'deja PROTO.ajustes entre 0.3 y 0.5');
+
 if (fallo) process.exit(1);
 console.log('Armazón de las pruebas: OK.');

@@ -9,6 +9,8 @@
    6. Cuándo: a las 7 (Guatemala) se programa una vez; a las 8 ya hecho no se repite; antes de las 7, no.
    7. Reportes: Spacio AM › Operación aparece con sus entregas (la del mismo día se reemplaza) y no se vuelve recurrente.
    8. Cableado: aprender, el robot reporte_operacion y el Gasto de Alma; el módulo no le escribe a nadie.
+   9. La semana (pedido pc1797453190519): suma los días guardados de un rango, lista los que faltan, compara con el anterior y
+      escribe bien · mal · fallas con números que ya están en el reporte; Alma la pide con reporte_operacion.
    node .github/reporte-operacion.js [raíz]   ·   ROP_HTML=archivo.html escribe la página de ejemplo (para la captura). */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const R = process.argv[2] && fs.existsSync(path.join(process.argv[2], 'apps-script')) ? process.argv[2] : path.join(__dirname, '..');
@@ -195,5 +197,31 @@ ok(/ropSiToca_\(\)/.test(apr) && /case 'reporte_operacion': return json_\(ropRob
 ok(/function reporteOperacion\(\)/.test(ROP) && /newTrigger\('reporteOperacion'\)/.test(ROP) && !/\b(notificar_|enviar[A-Z]\w*_|pushApp\w*_|waEnviar\w*_|hospEnviar\w*_|correo_|pendCrear_|sendEmail|send-reservation-message)\s*\(/.test(ROP),
   '8 · corre en su propio disparador y no le escribe a nadie (sin mensajes, avisos ni tarjetas)');
 ok(/claude_\(/.test(ROP) && (ROP.match(/claude_\(/g) || []).length === 1, '8 · una sola llamada a la IA por reporte');
+
+/* 9 · La semana */
+const dsem = p => Object.assign(JSON.parse(JSON.stringify(rep)), { periodo: p });
+const sem = C.ropSemanaDe_('2026-12-01', '2026-12-07', [dsem('2026-12-01'), dsem('2026-12-03'), dsem('2026-12-05')], [dsem('2026-11-28')],
+  { id: 'consultas', titulo: 'Consultas convertidas en reserva', n: 40, pct: true, partes: [], det: [] }, { n: 30 });
+const S = id => sem.ind.find(x => x.id === id);
+ok(sem.tipo === 'semana' && sem.dias === 3 && sem.diasPeriodo === 7 && sem.faltan.length === 4 && sem.faltan[0] === '2026-12-02' &&
+  S('cancelaciones').n === 6 && S('cancelaciones').antes === 2 && S('consultas').antes === 30 && /% a tiempo en la semana/.test(S('equipo_limpieza').nota),
+  '9 · la semana suma 3 días de 7, lista los 4 que faltan y compara con el período anterior');
+const numsSem = C.ropNumeros_(sem), soloNums = f => (f.match(/\d+/g) || []).every(n => numsSem[String(Number(n))] || /^\d{4}$/.test(n) || Number(n) === sem.dias);
+ok(sem.bien.length + sem.mal.length > 0 && sem.bien.concat(sem.mal).every(soloNums) && !sem.bien.concat(sem.mal).some(f => /^Cancelaciones/.test(f)),
+  '9 · bien y mal con cifras que están en el reporte; cancelaciones nunca en bien ni mal');
+ok(sem.mal.some(f => /^Promesas/.test(f)) && sem.bien.some(f => /^Consultas/.test(f) && /antes 30/.test(f)) && sem.fallas.length <= 13 &&
+  sem.fallas.some(f => /Sin reporte guardado: 2026-12-02/.test(f)) && sem.fallas.some(f => /Grave/.test(f)),
+  '9 · lo que salió mal (promesas vencidas), lo que salió bien (más consultas que antes) y las fallas con los días sin reporte');
+ok(JSON.stringify(sem.top) === JSON.stringify(C.ropTop_(sem.ind)) && JSON.stringify(mes.top) === JSON.stringify(C.ropTop_(mes.ind)), '9 · dónde se repitió: la misma función para la semana y el mes');
+const htmlSem = C.ropHtml_(sem, '');
+ok(/Operación del 1 al 7 de diciembre/.test(htmlSem) && /Lo que salió bien/.test(htmlSem) && /Lo que salió mal/.test(htmlSem) && /Fallas a revisar/.test(htmlSem) && !/<script/i.test(htmlSem) &&
+  /3 de 7 días con reporte/.test(htmlSem) && !/El análisis corto no salió/.test(htmlSem) &&
+  C.ropTitulo_({ tipo: 'semana', desde: '2026-11-28', hasta: '2026-12-04' }) === 'Operación del 28 de noviembre al 4 de diciembre',
+  '9 · la página de la semana: título del rango, bien · mal · fallas, sin scripts ni análisis de IA');
+const AG = leer('apps-script/agente.js'), DC = leer('apps-script/datosclaudio.js');
+ok(/T\('reporte_operacion'/.test(AG) && /case 'reporte_operacion': \{ if \(!esAdminPrincipal_\(adm\)\)[^\n]*ropArmarSemana_/.test(AG) && /ropArmarSemana_\(d\.operacion/.test(DC) &&
+  /b\.desde \|\| b\.hasta \|\| b\.semana\) return ropArmarSemana_/.test(ROP) && !/claude_\(/.test((ROP.match(/function ropArmarSemana_[\s\S]*?\n\}/) || [''])[0]),
+  '9 · cableado: Alma (solo Juan), los datos de Claudio y el robot piden la semana; sin IA');
+if (process.env.ROP_HTML_SEM) fs.writeFileSync(process.env.ROP_HTML_SEM, htmlSem);
 
 process.exit(fallo);

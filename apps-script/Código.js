@@ -1751,14 +1751,14 @@ function disponibilidad_(propiedad, checkin, checkout, codigo) {
     salidaMismoDia: otras.some(x => co(x) === checkin),
     nocheAnteriorOcupada: otras.some(x => ci(x) && ci(x) <= diaAntes && co(x) >= checkin),
     llegadaMismoDia: !!checkout && otras.some(x => ci(x) === checkout),
-    llegadaHoy: (function () { try { return String(checkin).slice(0, 10) === Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'); } catch (e) { return false; } })()   // early check-in del día · Decisión 069 (docs/decisiones/069-early-checkin-del-dia.md)
+    llegadaHoy: (function () { try { return String(checkin).slice(0, 10) === Utilities.formatDate(new Date(), CFG.TZ, 'yyyy-MM-dd'); } catch (e) { return false; } })()   // early check-in del día · Decisión 073 (docs/decisiones/073-early-checkin-del-dia.md)
   };
 }
 function textoDisponibilidad_(d) {
   if (!d) return '(sin datos de ocupación: no ofrezcas early check-in ni late checkout; di que el equipo confirma por aquí mismo)';
   return 'EARLY CHECK-IN: ' + (d.salidaMismoDia ? 'HAY salida de otro huésped el mismo día → NO es posible; ofrece solo guardar maletas desde las 12:00 (conocimiento "Early check-in · con salida el mismo día").'
       : d.nocheAnteriorOcupada ? 'la noche anterior está ocupada → NO es posible; ofrece solo guardar maletas desde las 12:00.'
-      : d.llegadaHoy && PropertiesService.getScriptProperties().getProperty('EARLY_AUTO') !== '0' ? 'la llegada es HOY y la noche anterior quedó libre → el early check-in YA ESTÁ APROBADO (regla de Juan, 16-dic-2026, Decisión 069): confírmalo con calidez y pide que avise por aquí cuando venga en camino para coordinar el ingreso.'
+      : d.llegadaHoy && PropertiesService.getScriptProperties().getProperty('EARLY_AUTO') !== '0' ? 'la llegada es HOY y la noche anterior quedó libre → el early check-in YA ESTÁ APROBADO (regla de Juan, 16-dic-2026, Decisión 073): confírmalo con calidez y pide que avise por aquí cuando venga en camino para coordinar el ingreso.'
       : 'no hay salida el mismo día ni ocupación la noche anterior → presenta las 3 opciones (conocimiento "Early check-in · sin salida el mismo día"); se confirma a las 21:00 del día previo, nunca antes.') +
     '\nLATE CHECKOUT: ' + (d.llegadaMismoDia ? 'HAY llegada de otro huésped el mismo día → solo guardar maletas hasta las 14:00 (conocimiento "Late checkout · con llegada el mismo día").'
       : 'no hay llegada el mismo día → presenta las 2 opciones (conocimiento "Late checkout · sin llegada el mismo día").') +
@@ -6398,7 +6398,7 @@ function dsBotApi_(body) {
       case 'cuatro_estado': case 'cuatro_seco': return json_(cuatroRobot_(body));   // Los 4 Fantásticos en seco: leer o un paso del simulacro (CUATRO_SECO); nada se lanza ni se gasta (cuatro.js)
       case 'sesiones_estado': case 'sesiones_probar': return json_(sesionesRobot_(body));   // Sesiones de los 4: el estado y la bitácora, o un paso de verdad en la pestaña de un rol (sin agente; con tarea, espera su lugar en la cola del carril) (sesiones.js)
       case 'cuatro_contexto': return json_(cuatroLContextoPoner_(body));   // Los 4 Fantásticos: contexto privado para un pedido en curso { pedido, texto } o { pedido, borrar: true }; se guarda en propiedades del script, nunca en el repo, y entra al encargo de todos sus agentes (cuatrolanzar.js)
-      case 'cuatro_prueba_real': return json_(cuatroPruebaReal_());   // Los 4 Fantásticos de verdad, chico y barato: solo búsqueda (el Buscador), tope propio de US$0,30, sin navegador ni mensajes; se mira con cuatro_estado (cuatrolanzar.js, T4)
+      case 'cuatro_prueba_real': return json_(cuatroPruebaReal_({ agencia: !!body.agencia }));   // Los 4 Fantásticos de verdad, chico y barato: solo búsqueda (el Buscador), tope propio de US$0,30, sin navegador ni mensajes; se mira con cuatro_estado (cuatrolanzar.js, T4); { agencia: true } = con un pedido técnico fijo para ver qué especialista elige (agencia.js)
       case 'macros_mejora': return json_(macrosMejoraRobot_(body));   // Mejora continua: las Macros guardadas con sus pasos, estado y última corrida { accion: lista }; la versión directa ahora { accion: analizar, id } (mejoramacros.js)
       case 'prueba_ver': return json_(pruebaVerRobot_(body));   // Pruebas guiadas: el registro de la prueba (pasos, respuestas y trazas de su ventana) { id?, proyecto?, n?, registro? } (pruebaguiada.js)
       case 'prueba_visual_subir': return json_(pvSubirRobot_(body));   // { nombre, html } → { id } para el campo «visual» de un paso del guion; con { muestra, mime, base64 }, la Muestra (foto o video) de una prueba ya en la app; queda privada en Drive (pruebavisual.js)

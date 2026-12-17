@@ -28,9 +28,10 @@
    Lo destructivo (borrar fotos de un anuncio, enviar, confirmar): la app no lo toca sin permiso (necesita_permiso); el
    agente pide permiso (pedir_permiso: qué anuncio, cuántas se borran y cuántas nuevas ya quedaron) y duerme esperando
    «aprobacion». Solo el «Sí» de Juan en la app (op permiso) lo abre, para ese anuncio y por SES_PERMISO_MIN_ minutos; el
-   confirmado lo pone el Hub, nunca el agente. Los pagos nunca: se detienen en «Aprobar pago».
-   Seguridad (revisor-seguridad): solo el administrador principal (cuatroPrincipal_); ninguna cookie, contraseña, código
-   ni tarjeta pasa por aquí; la bitácora guarda el sitio (no la dirección completa) y nunca texto de páginas ni lo escrito.
+   confirmado lo pone el Hub, nunca el agente. Los pagos se detienen en «Aprobar pago», salvo la Tarjeta de Alma
+   (Decisión 071 (docs/decisiones/071-tarjeta-de-alma.md), tarjetaalma.js): el paso «tarjeta» lleva la tarjeta de Mercury solo en su entrega a la app.
+   Seguridad (revisor-seguridad): solo el administrador principal (cuatroPrincipal_); ninguna cookie, contraseña ni código
+   pasa por aquí, y la tarjeta nunca se guarda; la bitácora guarda el sitio (no la dirección completa) y nunca texto de páginas ni lo escrito.
    Check con dobles: .github/sesiones.js.
 
    El respaldo en Safari (R3, spec T8; Juan, 12-dic-2026: «el Safari es el respaldo y tiene que hacer exactamente lo mismo
@@ -58,10 +59,11 @@ var SES_CAB_ = ['ts', 'rol', 'aparato', 'tipo', 'paso', 'resultado', 'id'];   //
 var SES_APARATOS_ = ['ipad', 'iphone', 'safari'], SES_APPS_ = ['ipad', 'iphone'];
 var SES_NOMBRE_AP_ = { ipad: 'iPad', iphone: 'iPhone', safari: 'Safari' };
 var SES_SAFARI_PROP_ = 'SESIONES_SAFARI_LLAVE';   // la llave de las pestañas de Safari (Ajustes › Llaves; nunca en el repo)
-var SES_PASOS_ = ['abrir', 'leer', 'tocar', 'escribir', 'bajar', 'esperar', 'atras', 'enlaces', 'descargar', 'adjuntar', 'bandeja'];
+var SES_PASOS_ = ['abrir', 'leer', 'tocar', 'escribir', 'bajar', 'esperar', 'atras', 'enlaces', 'descargar', 'adjuntar', 'bandeja', 'tarjeta'];
 var SES_LEE_ = ['abrir', 'leer', 'bajar', 'esperar', 'atras', 'enlaces', 'bandeja'];   // lo que solo mira
 /* Quién tiene pestaña y qué puede hacer en ella. El Coordinador reparte (no navega); el Revisor solo mira. */
-var SES_ROL_PASOS_ = { coordinador: [], buscador: SES_PASOS_, navegador: SES_PASOS_, revisor: SES_LEE_ };
+/* «tarjeta» (Decisión 071): solo el Navegador, con una compra autorizada; la tarjeta la pone el Hub al entregar (tarjetaalma.js). */
+var SES_ROL_PASOS_ = { coordinador: [], buscador: SES_PASOS_.slice(0, -1), navegador: SES_PASOS_, revisor: SES_LEE_ };
 var SES_LATE_S_ = 15, SES_SUELTA_S_ = 20, SES_DEVUELVE_S_ = 90, SES_ENTREGADO_S_ = 90, SES_SIN_APARATO_S_ = 300, SES_PERMISO_MIN_ = 30;
 /* Paso viejo: el que nadie recogió en 10 min no corre (el aparato lo corría horas después, al volver a abrirse). */
 var SES_VIEJO_S_ = 600;
@@ -127,6 +129,10 @@ function sesValidarPaso_(rol, accion, d) {
     if (!t.trim() || t.length > SES_TEXTO_MAX_) return { ok: false, error: 'El texto va de 1 a ' + SES_TEXTO_MAX_ + ' letras.' };
     var s = typeof cuatroSecreto_ === 'function' ? cuatroSecreto_(t) : ''; if (s) return { ok: false, error: s };
     datos.texto = t; if (d.enter === true) datos.enter = true;
+  }
+  if (accion === 'tarjeta') {
+    if (typeof tjaGasto_ !== 'function' || !tjaGasto_(Date.now()).aut[rol]) return { ok: false, error: 'No hay una compra autorizada: primero llegue_al_pago (o el sí de Juan a «Aprobar compra»).' };
+    if (d.pagar === true) datos.pagar = true;
   }
   if (accion === 'leer' && d.para) datos.para = sesCorta_(d.para, 120);
   if (accion === 'bajar' && d.cuanto) datos.cuanto = /^(arriba|abajo|pantalla|mitad)$/.test(String(d.cuanto)) ? String(d.cuanto) : 'pantalla';
@@ -488,9 +494,9 @@ function sesVista_(s, ce, lat, ahora) {
   var pend = [nCola ? nCola + ' en cola' : '', nJuan ? nJuan + (nJuan === 1 ? ' te espera' : ' te esperan') : ''].filter(Boolean).join(' · ');
   var ag = SES_ROLES_.map(function (k) {
     var R = s.roles[k], a = ce && ce.agentes ? ce.agentes[k] || {} : {}, rr = typeof cuatroRol_ === 'function' ? cuatroRol_(k) || {} : {};
-    return { rol: k, nombre: rr.nombre || k, color: rr.color || '', estado: a.estado || 'libre', progreso: Number(a.progreso) || 0, paso: a.paso || '', espera: a.espera ? a.espera.que : '',
+    return { rol: k, nombre: rr.nombre || k, color: rr.color || '', estado: a.estado || 'libre', progreso: Number(a.progreso) || 0, paso: a.paso || '', espera: a.espera ? a.espera.que : '', sombrero: a.estado && a.estado !== 'libre' && a.espn ? a.espn : '',
       url: sesUrlDe_(R, R.carril), sitio: sesSitio_(sesUrlDe_(R, R.carril)), titulo: R.titulo, aparato: R.carril || R.aparato, como: a.como || '', hist: R.hist.slice().reverse(), pausa: R.pausa ? { motivo: R.pausa.motivo, sitio: R.pausa.sitio, aviso: SES_MOTIVOS_[R.pausa.motivo] + ' ' + (R.pausa.sitio || 'la página') } : null,
-      pide: R.pide ? { que: R.pide.que, anuncio: R.pide.anuncio, borrar: R.pide.borrar, nuevas: R.pide.nuevas } : null, corriendo: R.pasos.length > 0, carriles: R.pasos.map(function (p) { return p.ap; }), pestana: (SES_ROL_PASOS_[k] || []).length > 0,
+      pide: R.pide ? { que: R.pide.que, anuncio: R.pide.anuncio, borrar: R.pide.borrar, nuevas: R.pide.nuevas } : null, compra: a.espera && a.espera.pago || null, corriendo: R.pasos.length > 0, carriles: R.pasos.map(function (p) { return p.ap; }), pestana: (SES_ROL_PASOS_[k] || []).length > 0,
       ultimo: R.ultimo ? { paso: R.ultimo.paso, ok: R.ultimo.ok, ts: R.ultimo.ts } : null, safari: alFrente.indexOf(k) >= 0,
       espera_safari: sesEsperaSafari_(a, ahora, SES_SAFARI_AVISO_MS_) };
   });
@@ -628,7 +634,7 @@ function sesVencer_(ce) {
 
 /* ── La app (acción «sesiones»): solo el administrador principal.
    { op: 'latido', aparato, version, seguro, bandeja } → { turno, tuyo, pasos, cada, vista } · { op: 'resultado', aparato,
-   …resultado } · { op: 'listo', rol } · { op: 'permiso', rol, si } · { op: 'ver' } ── */
+   …resultado } · { op: 'listo', rol } · { op: 'permiso', rol, si } · { op: 'compra', rol, si } · { op: 'ver' } ── */
 function sesionesApi_(ses, b) {
   b = b || {};
   var adm = typeof cuatroPrincipal_ === 'function' ? cuatroPrincipal_(ses) : null;
@@ -702,6 +708,8 @@ function sesOp_(adm, b, rolSafari) {
       });
     }
     sesBitacora_(filas);
+    /* La Tarjeta de Alma va solo en esta entrega (nunca en el estado ni en la bitácora; Decisión 071, tarjetaalma.js). */
+    if (typeof tjaEntrega_ === 'function') pasos = pasos.map(function (p) { return p.accion === 'tarjeta' ? tjaEntrega_(p, sesUrlDe_(s.roles[p.rol], ap), !!rolSafari) : p; });
     /* Carriles: cada app viva trabaja lo suyo (tuyo: la app no deja dormir la pantalla mientras hay pedido, alma-app #316);
        el Safari, solo sin ninguna app o con pasos que ya eran suyos. con_parte: los roles que trabajan en este aparato. */
     var vivos = sesVivos_(lat, Date.now()), tuyo = ap === 'safari' ? !vivos.length || pasos.length > 0 : vivos.indexOf(ap) >= 0;
@@ -718,6 +726,7 @@ function sesOp_(adm, b, rolSafari) {
     sesBitacora_([res.fila]);
     /* La app al fondo: queda inactiva hasta su próximo latido (no recibe pasos nuevos) y el agente sigue durmiendo. */
     if (res.no_disponible) { try { CacheService.getScriptCache().remove('ses_lat_' + ap); } catch (e) {} return { ok: true, no_disponible: true }; }
+    if (res.accion === 'tarjeta' && typeof tjaGastar_ === 'function') tjaGastar_(res.rol, !!(res.dato && res.dato.ok));   // una compra: se cuenta y va al Libro
     if (/^prueba-/.test(res.ref || '')) sesPruebaGuardar_(res, ap, b);
     if (res.privada) {
       sesDormirEn_(res.ref, 'persona', 'listo-' + res.rol);
@@ -748,6 +757,11 @@ function sesOp_(adm, b, rolSafari) {
     return { ok: true, vista: sesVista_(x2.s, sesCuatroEstado_(), sesLatidos_(), Date.now()) };
   }
   if (op === 'permiso') return { ok: false, error: 'El permiso lo da Juan con su sesión (la app o Los 4 en Safari).' };
+  if (op === 'compra') {   // el sí del dueño a «Aprobar compra» (Decisión 071): solo con su sesión, nunca desde el Safari
+    var rc = String(b.rol || ''); if (rolSafari || SES_ROLES_.indexOf(rc) < 0 || typeof tjaCompra_ !== 'function') return { ok: false, error: 'La compra la aprueba Juan desde la app.' };
+    var tc = tjaCompra_(rc, b.si === true); if (tc.ok) sesBitacora_([sesFila_(Date.now(), rc, '', tc.si ? 'compra_si' : 'compra_no', 'Aprobar compra', '')]);
+    return tc;
+  }
   return { ok: true, vista: sesVista_(sesLeer_(), ce, sesLatidos_(), Date.now()) };
 }
 
@@ -784,6 +798,7 @@ function sesionesRobot_(b) {
     var rol = SES_ROLES_.indexOf(String(b.rol || '')) >= 0 ? String(b.rol) : 'navegador';
     /* La sesión también pide permiso (pedir no es dar: el sí sigue siendo solo de Juan, en la app, op permiso). */
     if (b.accion === 'pedir_permiso') { var pp = sesCon_(function (x, t) { return sesPedirPermiso_(x, rol, t, b); }); if (pp.ok) sesBitacora_([pp.fila]); return { ok: pp.ok, error: pp.error, que: pp.aviso }; }
+    if (String(b.accion || '') === 'tarjeta') return { ok: false, error: 'La tarjeta solo la usa el Navegador de Los 4 con una compra autorizada (Decisión 071).' };
     var v = sesValidarPaso_(rol, b.accion, b); if (!v.ok) return v;
     var fija = ['ipad', 'iphone'].indexOf(String(b.aparato || '')) >= 0 ? String(b.aparato) : '';
     var latP = sesLatidos_();

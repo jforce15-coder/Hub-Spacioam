@@ -7,7 +7,7 @@
    4. noche adicional, precio o sin datos de ocupación → sí se abre la decisión del equipo;
    5. un caso rojo o escalado nunca se salta, aunque hable de early check-in;
    6. el aviso de seguimiento resuelto por regla llega como «para organizar», sin «Pregunta».
-   16-dic-2026 (#1764, Decisión 069): «si no hubo reserva la noche anterior y es el día de hoy, el early check-in se habilita
+   16-dic-2026 (#1764, Decisión 073): «si no hubo reserva la noche anterior y es el día de hoy, el early check-in se habilita
    de inmediato sin requerir autorización de Juan»:
    7. llegada hoy y noche anterior libre → aprobado, sin decisión;
    8. llegada hoy con salida el mismo día → sigue «no es posible»;
@@ -70,7 +70,7 @@ const LIBRE = { salidaMismoDia: false, nocheAnteriorOcupada: false, llegadaMismo
   const r = c.ctx.decisionCrear_(HUESPED, 'escalado', 'Pide early check-in, está afuera');
   ok(r && !r.sinPregunta && c.filas.length === 1, '5 · escalado: nunca se salta');
 }
-/* 7-11. Early check-in del día (Decisión 069) */
+/* 7-11. Early check-in del día (Decisión 073) */
 { const c = caja(LIBRE, '2026-11-28');
   const r = c.ctx.decisionCrear_(HUESPED, 'seguimiento', 'El huésped quiere entrar antes de las 15:00');
   ok(r && r.sinPregunta && /aprobado/.test(r.regla) && c.filas.length === 0, '7 · llegada hoy y noche anterior libre: aprobado, sin decisión');

@@ -63,7 +63,7 @@
      toca), con el alto de la isla de verdad en el teléfono y el de la isla del iPad en pantallas anchas. No tiene cámara en
      medio: la roca va a la izquierda y la línea a su derecha (forma con alma); sin alma, un aviso es la forma de siempre.
      Decisión 060 (docs/decisiones/060-sala-enlace-reunion-isla.md) */
-  R.VIRTUAL = { y: 6, iphone: { w: R.ISLA.w, h: R.ISLA.h }, ipad: { w: 64, h: 26 } };
+  R.VIRTUAL = { y: 6, iphone: { w: R.ISLA.w, h: R.ISLA.h }, ipad: { w: 64, h: 26 }, muesca: 26 };   // muesca: Decisión 069 (isla())
   R.virtual = function (o) {
     o = o || {};
     var w = num(o.ancho), a = Math.max(0, num(o.arriba)); if (!(w > 0)) return null;
@@ -107,6 +107,101 @@
     return o.standalone && o.tieneIsla && !o.acostado ? "sobre-la-real" : "fila-superior";
   };
 
+  /* ── LA ISLA SIMULADA (Decisión 069, docs/decisiones/069-isla-simulada.md; Juan, 16-dic-2026: «en mi iPad ya no viene el
+     Island Bar… vamos a hacer un Island Bar simulado para las pantallas que no lo tienen… siempre arriba en el centro como lo
+     tiene Apple… súper elástico… pero siempre regresa a su estado original, que es la barrita»). UNA sola regla dice qué isla
+     hay en este aparato: isla(o) → el aparato (el de aparato() o el de virtual()) con es: «verdad» o «simulada», o null.
+     · «verdad»: el iPhone con Dynamic Island, de pie, con la página debajo de la hora (aparato tipo iphone). La pinta iOS.
+     · «simulada» en la franja: el iPad con barra de estado (aparato tipo ipad): al centro, entre la hora y la batería.
+     · «simulada» libre (libre: true): en la app o desde inicio, en la página dueña de arriba (casa: el inicio), todo lo
+       demás: iPhone con muesca, cualquier iPhone acostado, iPad sin barra de estado (en ventana o Split View) y la app en la
+       computadora. Arriba al centro, debajo de la zona segura (virtual; en el iPhone con muesca, colgada de ella: muesca);
+       banda(ap) es lo que ocupa debajo de la zona segura: la página le deja ese lugar (nunca tapa los botones de arriba).
+     · null: un iPhone con Dynamic Island de pie cuya página no llega a la hora (pantalla = screen: la de verdad ya está ahí,
+       nunca dos islas) y una pestaña del navegador (arriba está la barra del navegador: ahí la isla virtual solo sale con un
+       aviso que la pide, Decisión 060).
+     o: { ancho, alto, arriba, pantalla: { ancho, alto } (screen), app (el puente de la app), standalone, casa }.
+     Decisión 069 (docs/decisiones/069-isla-simulada.md) */
+  R.ES = ["verdad", "simulada"];
+  R.isla = function (o) {
+    o = o || {};
+    var ap = R.aparato(o);
+    if (ap) { ap.es = ap.tipo === "iphone" ? "verdad" : "simulada"; return ap; }
+    if (!(o.app || o.standalone) || !o.casa) return null;
+    var w = num(o.ancho), h = num(o.alto), p = o.pantalla && num(o.pantalla.ancho) > 0 ? o.pantalla : o;
+    if (R.tieneIslaReal(p) && h > w) return null;   // la Dynamic Island de pie ya está ahí: nunca dos islas
+    var v = R.virtual({ ancho: w, arriba: o.arriba }); if (!v) return null;
+    v.es = "simulada"; v.libre = true;
+    /* el iPhone con muesca de pie (zona segura de 40 o más, sin Dynamic Island): la isla cuelga de la muesca (empieza en
+       VIRTUAL.muesca, un poco arriba del borde de abajo de toda muesca, a 30–33 pt): se ve UNA sola forma negra que crece de
+       la muesca, nunca dos (Decisión 061) */
+    if (v.tipo === "iphone" && h > w && num(o.arriba) >= 40) { v.isla.y = R.VIRTUAL.muesca; v.muesca = true; }
+    return v;
+  };
+  /* Lo que ocupa arriba la isla simulada libre (px desde la zona segura): su aire de arriba, su alto y el mismo aire abajo. */
+  R.banda = function (ap) { return ap && ap.libre ? Math.max(0, ap.isla.y + ap.isla.h + R.VIRTUAL.y - ap.arriba) : 0; };
+
+  /* LA ELASTICIDAD de la isla simulada (Juan: «la elasticidad, esa misma que le aplicamos a Alma… y el bounce… todo eso lo
+     tiene que tener el Island Bar, pero al máximo… que se reduzca, que se haga más grande, que vibre»). Las piezas son las de
+     la roca: el resorte (R.resorte, el del vuelo Weebo, con su amortiguación y su frecuencia), la gelatina de roca.json
+     (amort = gelatina.bamboleo_amortiguacion: la roca se mueve con 0,36; la isla con su bamboleo, lo más blando; aplasta =
+     gelatina.aplasta: lo que se estira a lo ancho lo pierde a lo alto) y el reloj de la roca (ms, por SANav.rocaMs).
+     ELASTICA: ms (lo que dura el morph), hz (sus vaivenes en ese tiempo, a la base), alto_hz (el alto vibra un poco más rápido
+     que el ancho: desfasados, como gelatina), pasa (px que como mucho se pasa: suave, nunca de golpe), anticipa / anticipa_u
+     (antes de crecer se encoge un poco, en la primera parte), vibra / vibra_hz / vibra_u (el temblor al llegar: px, vaivenes
+     por segundo de la base y cuánto dura), cuadros (de la animación del navegador), suave_ms (con reducir movimiento: cambia
+     de tamaño suave, sin rebote), brillo (el pulso de luz de cada aviso: ms ≥ 334, nunca más de 3 por segundo; fuerza ≤ 0,6,
+     como los avisos del halo de roca.json), guardia_ms (después de cada morph, la guardia mira que haya vuelto a la barrita)
+     y golpe (el háptico de la app: «aviso» al llegar, «vuelve» al recogerse). Los mismos números en alma-app
+     (AlmaEnIslaReglas.Elastica). Decisión 069 (docs/decisiones/069-isla-simulada.md) */
+  R.ELASTICA = { ms: 1000, hz: 3.6, amort: 0.22, alto_hz: 1.35, aplasta: 0.85, pasa: 34, anticipa: 0.12, anticipa_u: 0.12,
+    vibra: 2.6, vibra_hz: 15, vibra_u: 0.45, cuadros: 48, suave_ms: 420, brillo: { ms: 900, fuerza: 0.55, radio: 18 }, guardia_ms: 400,
+    golpe: ["aviso", "vuelve"] };
+  function limita(x, tope) { return x / (1 + Math.abs(x) / tope); }
+  /* El morph de la forma de → a ({ x, y, w, h, r } en px; las dos salen de forma()): { ms (del reloj de la roca), cuadros:
+     [{ offset, x, y, w, h, r }] }. Arriba se queda pegada (como la de Apple: crece hacia abajo y hacia los lados, centrada);
+     el último cuadro es EXACTAMENTE a (nunca se queda deformada). suave (reducir movimiento): directo, sin pasarse ni temblar. */
+  R.elastica = function (de, a, o) {
+    o = o || {};
+    var E = R.ELASTICA, n = E.cuadros, out = [];
+    if (!de || !a) return { ms: 0, cuadros: [] };
+    var dw = a.w - de.w, dh = a.h - de.h, dr = a.r - de.r, cx0 = de.x + de.w / 2, cx1 = a.x + a.w / 2;
+    var crece = a.w * a.h > de.w * de.h + 0.5, seg = E.ms / 1000, W = 2 * Math.PI * E.hz * seg;
+    for (var k = 0; k <= n; k++) {
+      var u = k / n, w, h, cx, y, r;
+      if (o.suave) {
+        var s = suaveU(u);
+        w = de.w + dw * s; h = de.h + dh * s; cx = cx0 + (cx1 - cx0) * s; y = de.y + (a.y - de.y) * s; r = de.r + dr * s;
+      } else {
+        var pw = R.resorte(u, E.amort, W), ph = R.resorte(u, E.amort, W * E.alto_hz);
+        w = de.w + dw * pw; h = de.h + dh * ph;
+        if ((w - a.w) * dw > 0) w = a.w + limita(w - a.w, E.pasa);       // lo que se pasa: suave y con tope
+        if ((h - a.h) * dh > 0) h = a.h + limita(h - a.h, E.pasa * a.h / Math.max(a.w, 1) * 2);
+        if (crece && u < E.anticipa_u) { var q = Math.sin(Math.PI * u / E.anticipa_u); w -= de.w * E.anticipa * q; h += de.h * E.anticipa * E.aplasta * q; }   // se encoge antes de crecer
+        var estira = (w - a.w) / Math.max(a.w, 1) * Math.min(1, u * 4);   // mismo volumen: más ancha que su forma, más bajita (y al revés)
+        h -= a.h * estira * E.aplasta;
+        if (crece && u > 0.12 && u < 0.12 + E.vibra_u) {   // tiembla al llegar
+          var t = (u - 0.12) / E.vibra_u, vb = E.vibra * Math.sin(2 * Math.PI * E.vibra_hz * seg * (u - 0.12)) * (1 - t) * (1 - t);
+          w += vb; h -= vb * E.aplasta * a.h / Math.max(a.w, 1);
+        }
+        cx = cx0 + (cx1 - cx0) * Math.max(0, Math.min(1, pw)); y = de.y + (a.y - de.y) * Math.max(0, Math.min(1, pw));
+        r = de.r + dr * Math.max(0, Math.min(1, pw));
+      }
+      h = Math.max(h, Math.min(de.h, a.h) * 0.6); w = Math.max(w, h);
+      if (k === n) { w = a.w; h = a.h; cx = cx1; y = a.y; r = a.r; }
+      out.push({ offset: u, x: cx - w / 2, y: y, w: w, h: h, r: Math.min(r, h / 2) });
+    }
+    return { ms: o.suave ? E.suave_ms : E.ms, cuadros: out };
+  };
+  /* El pulso de luz de un aviso en la isla simulada: { ms, cuadros: [{ offset, fuerza }] } (fuerza 0…brillo.fuerza): sube y
+     baja UNA vez, suave (nunca un destello); con reducir movimiento, null (sin pulso). */
+  R.brilloAviso = function (o) {
+    if (o && o.suave) return null;
+    var B = R.ELASTICA.brillo, out = [];
+    for (var k = 0; k <= 12; k++) { var u = k / 12; out.push({ offset: u, fuerza: B.fuerza * (1 - Math.cos(2 * Math.PI * u)) / 2 }); }
+    return { ms: B.ms, cuadros: out };
+  };
+
   /* Una imagen o un archivo que el aviso puede mostrar; cualquier otra cosa no cuenta (y no hace alto el aviso). */
   R.adjuntoDe = function (x) {
     if (!x || typeof x !== "object") return null;
@@ -123,6 +218,15 @@
     if (!ap) return null;
     var I = ap.isla, m = medida || {}, alma = aviso ? R.tamanoDe(aviso) : "", adj = aviso && !alma ? R.adjuntoDe(aviso.adjunto) : null, w, h, x;
     if (alma === "escucha" || alma === "acompana") return formaAlma(alma, ap, m);
+    if (ap.virtual) {
+      /* sin cámara en medio (la isla virtual o la simulada libre, Decisión 069): una línea centrada, arriba al centro; sin
+         aviso, la barrita (la isla misma). Crece hacia los lados hasta IPAD.max sin salirse de la pantalla. */
+      var maxV = Math.max(I.w, Math.min(ap.ancho - 2 * R.MARGEN, R.IPAD.max));
+      w = !aviso ? I.w : Math.max(I.w, Math.min(maxV, texto(m.linea) + 2 * R.AIRE, adj ? maxV : Infinity));
+      if (adj) w = Math.max(w, Math.min(maxV, 300));
+      h = I.h + (adj ? R.ALTO_ADJUNTO[ap.tipo] : 0);
+      return { x: (ap.ancho - w) / 2, y: I.y, w: w, h: h, r: adj ? (ap.tipo === "iphone" ? 26 : 14) : I.h / 2, adjunto: adj };
+    }
     if (ap.tipo === "iphone") {
       if (!aviso) return { x: I.x, y: I.y, w: I.w, h: I.h, r: I.h / 2, adjunto: null };
       var tope = (ap.ancho - 2 * R.MARGEN - I.w) / 2;                       // lo que cabe a cada lado de la isla
@@ -172,7 +276,9 @@
   };
   /* ¿La hora de iOS se esconde con este aviso? En el iPhone sí, salvo con Alma escuchando: es del tamaño de la isla y no
      llega a la hora (nunca en el iPad: ahí la isla cabe en la franja). */
-  R.escondeHora = function (a, ap) { return !!ap && !ap.virtual && ap.tipo === "iphone" && R.tamanoDe(a) !== "escucha"; };
+  /* La Isla simulada colgada de la muesca (Decisión 069) crece a los lados como la de verdad y llega a la hora: también la
+     esconde mientras dura el aviso. */
+  R.escondeHora = function (a, ap) { return !!ap && ((!ap.virtual && ap.tipo === "iphone") || !!ap.muesca) && R.tamanoDe(a) !== "escucha"; };
 
   /* Dónde se sientan los 4 (el centro de cada chispa): su casa (casa, abajo: UNA sola función). Dentro de la isla
      (durante un aviso): su centro. */
@@ -190,7 +296,8 @@
      llama tienen que salir de ahí y ponerse a trabajar»). UNA sola regla de dónde viven y por dónde salen y vuelven, para
      toda pantalla (la isla del inicio, el destello que archivan, lo que venga). En alma-app, la misma regla con los mismos
      números: Alma/LosCuatroIslaReglas.swift (y LosCuatroIsla.punto los pinta).
-     · dondeViven({ ancho, alto, arriba, app, barra }): «isla» (la de la cámara del iPhone o la propia del iPad, en la app),
+     · dondeViven({ ancho, alto, arriba, app, barra, pantalla }): «isla» (la de la cámara del iPhone o la propia del iPad, en
+       la app; con pantalla, también la isla simulada libre del inicio: Decisión 069),
        «virtual» (el navegador del iPad o la computadora: la isla virtual de Decisión 060) o «arriba» (el navegador del
        iPhone: nunca dos islas, salen y entran por arriba al centro, bajo la isla de verdad).
      · casa(i, ap, ancho, lado): donde descansan, visibles y disponibles, SIEMPRE los 4 juntos en un solo lado de la isla
@@ -228,12 +335,19 @@
        cuánto pueden cambiar de lado sin contexto (60 s a la base); cerca_ms, cuánto cuenta lo último que se tocó (20 s);
        adentro_crece, lo que crece la isla del iPhone a cada lado (pt) y adentro_ipad, lo que crece la del iPad. Ms del reloj
        de la roca; en la app (LosCuatroIslaReglas.Num), en segundos ya estirados: 30 · 60 · 20. Decisión 062 */
-    debajo_aire: 9, adentro_ms: 18000, lado_ms: 36000, cerca_ms: 12000, adentro_crece: 54, adentro_ipad: 24 };
+    debajo_aire: 9, adentro_ms: 18000, lado_ms: 36000, cerca_ms: 12000, adentro_crece: 54, adentro_ipad: 24,
+    /* Nunca por encima de la isla (16-dic-2026: al entrar a la isla grande del iPad, de 18 pt de alto, el resorte se pasaba
+       hasta 16 pt y Los 4 se salían por arriba): techo, del borde de arriba de la isla al centro de cada uno, lo más arriba
+       que llega (medio punto: nunca asoma por encima); techo_suave, los pt en que el vuelo se va frenando contra ese techo
+       (sin tope duro: se aplasta un poquito y sigue). Lo usan weebo, salir, volver y la isla (techo(ap)). */
+    techo: 5, techo_suave: 6 };
   R.LADOS = ["izquierda", "derecha", "debajo"];
   R.dondeViven = function (o) {
     o = o || {};
     var ap = R.aparato(o);
     if (ap) return { modo: "isla", ap: ap, ancho: ap.ancho };
+    /* en la app, con la pantalla medida (screen): la isla simulada libre del inicio (Decisión 069) */
+    if (o.app && o.pantalla) { var sim = R.isla(Object.assign({}, o, { casa: true })); if (sim) return { modo: "isla", ap: sim, ancho: sim.ancho }; }
     var w = num(o.ancho);
     if (!o.app && w >= 600) { var v = R.virtual({ ancho: w, arriba: Math.max(num(o.arriba), num(o.barra)) }); if (v) { v.tipo = "ipad"; return { modo: "virtual", ap: v, ancho: w }; } }   // barra: el borde de abajo de la barra de arriba de la página (la isla va debajo, nunca encima de la hora)
     return { modo: "arriba", ap: null, ancho: w };
@@ -295,6 +409,20 @@
     else cx = ladoDe(lado) === "derecha" ? I.x + I.w + L.adentro_crece / 2 : I.x - L.adentro_crece / 2;
     return { x: cx + (k - 1.5) * L.oreja_paso, y: cy };
   };
+  /* El techo del vuelo en este aparato: lo más arriba que puede ir el centro de cada uno (px de la página), el borde de
+     arriba de la isla más LOS4.techo. Sin isla (el navegador del iPhone, donde esperan arriba a propósito): null. */
+  R.techo = function (ap) { return ap && ap.isla ? ap.isla.y + R.LOS4.techo : null; };
+  /* Frena y contra el techo sin tope duro: igual que antes hasta techo_suave pt por encima del techo y, de ahí para
+     arriba, se acerca al techo sin llegar nunca (la misma velocidad en el empalme: no hay quiebre). Si a o b quedan más
+     cerca del techo que techo_suave, el frenado empieza en el más alto de los dos (así sale y llega justo donde iba). */
+  function bajoTecho(y, a, b, techo) {
+    if (techo == null || !isFinite(Number(techo))) return y;
+    var m = Math.min(R.LOS4.techo_suave, a.y - techo, b.y - techo);
+    if (!(m > 0)) return y;
+    var e = techo + m;
+    return y >= e ? y : techo + m * Math.exp((y - e) / m);
+  }
+  R.bajoTecho = function (y, a, b, techo) { return bajoTecho(num(y), a, b, techo); };
   R.avance = function (i, ms, dur) {
     if (!(dur > 0) || !isFinite(ms)) return 1;
     var u = Math.max(0, Math.min(1, (ms - idx(i) * R.LOS4.escalon_ms) / dur));
@@ -313,8 +441,10 @@
   }
   R.curva = function (i, a, b, u) { return curvaLibre(i, a, b, Math.max(0, Math.min(1, num(u)))); };
   /* El resorte del vuelo Weebo (0…1 → 0…1, se pasa un poquito y vuelve): sale del reposo con ganas y llega justo a 1. */
-  R.resorte = function (t) {
-    var L = R.LOS4, z = L.resorte_z, w = L.resorte_w, wd = w * Math.sqrt(1 - z * z);
+  /* z y w (opcionales): su amortiguación y su frecuencia (en radianes por todo el viaje); la isla simulada lo usa con los
+     suyos, más blandos (ELASTICA, Decisión 069). */
+  R.resorte = function (t, z0, w0) {
+    var L = R.LOS4, z = z0 > 0 && z0 < 1 ? z0 : L.resorte_z, w = w0 > 0 ? w0 : L.resorte_w, wd = w * Math.sqrt(1 - z * z);
     var x = function (s) { return 1 - Math.exp(-z * w * s) * (Math.cos(wd * s) + z * w / wd * Math.sin(wd * s)); };
     t = Math.max(0, Math.min(1, num(t)));
     return t >= 1 ? 1 : x(t) + (1 - x(1)) * t * t * t * t;
@@ -324,8 +454,9 @@
      cuánto del camino (con el resorte: se pasa un poquito de 1 y vuelve; su tamaño lo sigue); estira es su deformación
      (más de 1: estirado hacia rumbo, en radianes; menos de 1: aplastado al frenar). suave (Reducir movimiento): directo y
      suave, sin vaivén, sin piruetas y sin estirarse. La app (LosCuatroIslaReglas.weebo) hace la misma cuenta en segundos ya
-     estirados: aquí la velocidad se mide igual (dur / 0,6, en segundos). */
-  function weeboEn(i, a, b, t, suave) {
+     estirados: aquí la velocidad se mide igual (dur / 0,6, en segundos). techo (opcional, techo(ap)): lo más arriba que va,
+     frenado suave contra él (bajoTecho); con reducir movimiento el viaje es directo y no lo necesita. */
+  function weeboEn(i, a, b, t, suave, techo) {
     var L = R.LOS4, k = idx(i), dx = b.x - a.x, dy = b.y - a.y, dist = Math.sqrt(dx * dx + dy * dy);
     t = Math.max(0, Math.min(1, t));
     if (t <= 0) return { x: a.x, y: a.y };
@@ -339,13 +470,13 @@
     var ventana = function (de, a2) { var s = Math.max(0, Math.min(1, (t - de) / (a2 - de))); return s * s * (3 - 2 * s); };
     if (k === 0) { var sb = Math.sin(Math.PI * ventana(0.55, 0.75)); y -= L.salto * f * sb * sb; }   // el naranja: un saltito
     if (k === 2) { var sv = 2 * Math.PI * ventana(0.25, 0.55); x += haciaX * L.vuelta * f * Math.sin(sv); y -= L.vuelta * f * (1 - Math.cos(sv)); }   // el azul: una vueltita
-    return { x: x, y: y };
+    return { x: x, y: bajoTecho(y, a, b, techo) };   // nunca por encima de la isla (techo)
   }
-  R.weebo = function (i, a, b, ms, dur, suave) {
+  R.weebo = function (i, a, b, ms, dur, suave, techo) {
     var L = R.LOS4, seg = dur / 0.6 / 1000, t0 = dur > 0 && isFinite(ms) ? Math.max(0, Math.min(1, (ms - idx(i) * L.escalon_ms) / dur)) : 1;
-    var u = R.avance(i, ms, dur), p = weeboEn(i, a, b, t0, suave), estira = 1, rumbo = 0;
+    var u = R.avance(i, ms, dur), p = weeboEn(i, a, b, t0, suave, techo), estira = 1, rumbo = 0;
     if (!suave && t0 > 0 && t0 < 1 && seg > 0) {
-      var e = 0.01, p1 = weeboEn(i, a, b, t0 - e, false), p2 = weeboEn(i, a, b, t0 + e, false);
+      var e = 0.01, p1 = weeboEn(i, a, b, t0 - e, false, techo), p2 = weeboEn(i, a, b, t0 + e, false, techo);
       var vx = (p2.x - p1.x) / (2 * e * seg), vy = (p2.y - p1.y) / (2 * e * seg), v = Math.sqrt(vx * vx + vy * vy);
       var ax = (p2.x - 2 * p.x + p1.x) / (e * e * seg * seg), ay = (p2.y - 2 * p.y + p1.y) / (e * e * seg * seg);
       var frena = v > 1 ? Math.max(0, -(ax * vx + ay * vy) / v) : 0;
@@ -355,11 +486,11 @@
     return { x: p.x, y: p.y, u: u, llega: suave ? u : R.resorte(t0), estira: estira, rumbo: rumbo };
   };
   R.salir = function (i, ap, ancho, trabajo, ms, suave) {
-    var w = R.weebo(i, R.casa(i, ap, ancho), trabajo, ms, R.LOS4.sale_ms, suave);
+    var w = R.weebo(i, R.casa(i, ap, ancho), trabajo, ms, R.LOS4.sale_ms, suave, R.techo(ap));
     return { x: w.x, y: w.y, escala: R.LOS4.reposo + (1 - R.LOS4.reposo) * w.llega, u: w.u, estira: w.estira, rumbo: w.rumbo };
   };
   R.volver = function (i, ap, ancho, desde, ms, suave) {
-    var w = R.weebo(i, desde, R.casa(i, ap, ancho), ms, R.LOS4.vuelve_ms, suave);
+    var w = R.weebo(i, desde, R.casa(i, ap, ancho), ms, R.LOS4.vuelve_ms, suave, R.techo(ap));
     return { x: w.x, y: w.y, escala: 1 - (1 - R.LOS4.reposo) * w.llega, u: w.u, estira: w.estira, rumbo: w.rumbo };
   };
   /* La deformación de un cuadro como transform de CSS (después del translate): estirado hacia su rumbo, el mismo volumen. */

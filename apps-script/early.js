@@ -5,7 +5,7 @@
    ocupación con disponibilidad_():
      · libre (sin salida el mismo día ni noche anterior ocupada) → le escribe la buena noticia;
      · ocupado → le avisa con calidez que no será posible y le ofrece guardar maletas desde las 12:00;
-     · llegada HOY y noche anterior libre → aprobado al momento, sin revisión de las 21:15 (earlyHoyLibre_, Decisión 069).
+     · llegada HOY y noche anterior libre → aprobado al momento, sin revisión de las 21:15 (earlyHoyLibre_, Decisión 073).
    Hoja ALMA_EARLY. Propiedad EARLY_AUTO = 0 apaga los envíos (solo registra). */
 var EARLY_CAB_ = ['id', 'creado', 'res_id', 'codigo', 'huesped', 'propiedad', 'checkin', 'idioma', 'canal', 'wa', 'estado', 'resultado', 'enviado'];
 function hojaEarly_() { return hojaCrear_('ALMA_EARLY', EARLY_CAB_); }
@@ -23,7 +23,7 @@ function earlyRegistrar_(c) {
 /* Early check-in del día (Juan, 16-dic-2026, #1764): «si no hubo reserva la noche anterior y es el día de hoy, el early
    check-in se habilita de inmediato sin requerir autorización de Juan». Solo una reserva (no una consulta) que llega HOY
    (hora de Guatemala) sin salida de otro huésped ese día ni noche anterior ocupada. EARLY_AUTO = 0 lo apaga.
-   Decisión 069 (docs/decisiones/069-early-checkin-del-dia.md). */
+   Decisión 073 (docs/decisiones/073-early-checkin-del-dia.md). */
 function earlyHoyLibre_(ctx, d) {
   ctx = ctx || {};
   if (!ctx.resId || /^inq:/.test(String(ctx.resId)) || ctx.consulta) return false;
@@ -35,7 +35,7 @@ function earlyHoyLibre_(ctx, d) {
   return true;
 }
 
-/* Lo anota como confirmado en ALMA_EARLY (sin duplicar) y le avisa a Juan solo «para organizar» (Decisión 069). */
+/* Lo anota como confirmado en ALMA_EARLY (sin duplicar) y le avisa a Juan solo «para organizar» (Decisión 073). */
 function earlyAprobarHoy_(ctx) {
   ctx = ctx || {}; if (!ctx.resId || !ctx.checkin) return { ok: false };
   var sh = hojaEarly_(), n = sh.getLastRow(), ci = fecha_(ctx.checkin), col = function (k) { return EARLY_CAB_.indexOf(k); };
@@ -60,7 +60,7 @@ function earlyAprobarHoy_(ctx) {
    maletas siempre se ofrecen; late checkout nunca se concede, solo maletas hasta las 14:00. Entonces no se le pregunta a
    nadie (decisionCrear_ no abre el caso). Si toca dinero o algo más (noche adicional, precio, factura, traslado…) o no se
    pudo leer la ocupación, sí decide el equipo. Devuelve { regla } o null.
-   Llegada hoy con la noche anterior libre: ya está aprobado (Juan, 16-dic-2026, Decisión 069). */
+   Llegada hoy con la noche anterior libre: ya está aprobado (Juan, 16-dic-2026, Decisión 073). */
 var EARLY_TEMA_RX_ = /early|check-?in (temprano|antes)|antes de (las )?(3|15|tres)\b|(llegar|entrar|ingresar|ingreso) (m[aá]s )?(antes|temprano)|maletas|equipaje|luggage|\bbags?\b|late check-?out|check-?out tarde|salir (m[aá]s )?tarde|salida tard/i;
 var EARLY_OTRO_RX_ = /noche (adicional|extra|anterior)|extra night|precio|cobr|\bpag(o|ar|a)\b|tarifa|costo|cotiz|factur|reembols|descuento|traslado|aeropuerto|taxi|parqueo|estacionamiento|da[ñn]o|queja|mascota|c[oó]digo|cerradura|no (puede|pueden|pudo) (entrar|ingresar)|afuera/i;
 function earlyReglaResuelve_(ctx, motivo) {

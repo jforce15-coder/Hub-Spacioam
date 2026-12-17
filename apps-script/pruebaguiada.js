@@ -87,6 +87,9 @@ function pruebaGuion_(g, op) {
   var o = { pasos: pasos, necesita: String(g.necesita || '').replace(/\s+/g, ' ').trim().slice(0, 120), minutos: Math.max(1, Math.min(60, Math.round(Number(g.minutos) || pasos.length * 2))),
     build: String(g.build || '').replace(/[^\w .#-]/g, '').trim().slice(0, 30) };
   if (banco) o.banco = banco;   // el banco de prueba (una prueba visual): la escena y sus opciones, arriba de la prueba guiada
+  /* La intro de Alma (Pruebas v2, Juan 16-dic-2026: «que me hablara de la prueba… que me diera contexto»): dos frases de
+     para qué es el prototipo, atadas a su vida. Se dice al abrir, antes de orientar y despedirse (js/sa-prueba.js bienvenida). */
+  var intro = String(g.intro || '').replace(/\s+/g, ' ').trim().slice(0, 320); if (intro) o.intro = intro;
   if (enApp) o.en_app = true;   // se hace en la app misma: la pantalla de instrucciones, sin prototipo (pintarApp)
   var mu = pruebaMuestra_(g.muestra, op); if (mu.error) return { ok: false, error: mu.error };
   if (mu.muestra) {
@@ -183,10 +186,11 @@ function pruebaGuardarFila_(x) {
 }
 
 /* ── Lo que dice Alma y lo que oye: una sola función para cada cosa (pantalla, voz de la app y Modo calle) ── */
+/* Lo que Alma dice en cada paso. Con la pantalla a la vista NO lee el «Debería…» (Juan, 16-dic-2026: «lo que Alma narra no
+   tiene sentido»): ya está escrito debajo del paso. Solo en Modo calle, sin pantalla, lo dice. */
 function pruebaFrase_(paso, i, n, calle) {
   var punto = function (s) { s = String(s || '').trim().replace(/\.+$/, ''); return /[?!»)]$/.test(s) ? s + ' ' : s + '. '; };
-  return 'Paso ' + (i + 1) + ' de ' + n + '. ' + punto(paso.haces) + 'Debería pasar: ' + punto(paso.deberia) +
-    (calle ? 'Luego dime: Alma, funcionó, no o algo raro.' : '¿Funcionó?');
+  return 'Paso ' + (i + 1) + ' de ' + n + '. ' + punto(paso.haces) + (calle ? 'Debería pasar: ' + punto(paso.deberia) + 'Luego dime: Alma, funcionó, no o algo raro.' : 'Cuando lo veas, dime si funcionó.');
 }
 /* «funcionó», «no», «algo raro» (con lo que siguió, si dijo qué pasó). null si no es una respuesta. */
 function pruebaOido_(texto) {
@@ -326,6 +330,7 @@ function pruebaEmpezar_(adm, b) {
     en_app: !!((ng && ng.en_app) || g.en_app),   // se hace en la app misma: instrucciones, sin prototipo
     muestra: (ng && ng.muestra) || g.muestra || null,   // la Muestra (foto o video) arriba de los pasos; sin ella, nada
     opciones: (ng && ng.opciones) || g.opciones || [], anotaciones: pruebaAnotaciones_(m),   // Pruebas v2 (#1220)
+    intro: (ng && ng.intro) || g.intro || '',   // lo que Alma cuenta al abrir (pruebaGuion_)
     pasos: x.pasos.map(function (p) { return { haces: p.haces, deberia: p.deberia, donde: p.donde, donde_tx: PRUEBA_DONDE_[p.donde] || '', visual: p.visual || '', respuesta: p.respuesta || '' }; }) },
     decir: (desde ? 'Seguimos donde quedaste. ' : '') + pruebaFrase_(x.pasos[desde], desde, n, b.canal === 'calle') };
 }

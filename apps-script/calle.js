@@ -104,11 +104,13 @@ var PETICION_T0_ = 0;              // cuándo llegó el pedido a doPost (Código
 var CALLE_RESERVA_MAX_ = 6000;     // la reserva aprendida no pasa de esto (un corte raro, como un candado ocupado, no deja al agente sin tiempo)
 var CALLE_LLEGADA_ = 3000;         // lo que Juan espera fuera de doPost: Apps Script despierta y la respuesta vuelve por la redirección (la app midió 3-4,4 s solo para llegar, 24-nov-2026; con t_envio se aprende: calleLlegada_, vozsecretaria.js)
 /* La reserva para pasar a segundo plano: aprende de los últimos cortes (calleMs_ guarda ms.tras_corte en la caché). */
-function calleReserva_() {
+/* La parte aprendida de la reserva (la usan el Modo calle y la secretaria de la llamada: las dos pasan por vozSeguirGuardar_). Decisión 070 (docs/decisiones/070-reserva-del-corte-aprende.md) */
+function corteReservaAprendida_() {
   var l = []; try { l = JSON.parse(CacheService.getScriptCache().get('calle_tras_corte') || '[]') || []; } catch (e) {}
   var mayor = l.length ? Math.max.apply(null, l.map(Number).filter(function (n) { return n >= 0; }).concat([0])) + 500 : 0;
-  return calleLlegada_() + Math.min(CALLE_RESERVA_MAX_, Math.max(CALLE_RESERVA_CORTE_, mayor));
+  return Math.min(CALLE_RESERVA_MAX_, Math.max(CALLE_RESERVA_CORTE_, mayor));
 }
+function calleReserva_() { return calleLlegada_() + corteReservaAprendida_(); }
 function calleReservaAprender_(ms) {
   if (!(ms >= 0)) return;
   try { var c = CacheService.getScriptCache(), l = []; try { l = JSON.parse(c.get('calle_tras_corte') || '[]') || []; } catch (e) {}

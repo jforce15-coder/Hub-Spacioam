@@ -10,7 +10,7 @@
    5. ningún texto fijo suena a confirmación; late checkout nunca se concede; el ingreso temprano de una reserva sin
       choque va a la revisión de las 21:15 (#1120), sin preguntarle a Juan;
    6. inquiryResponder_ y procesarTurno_ pasan por aquí (el modelo no responde un pedido de horario en una consulta);
-   7. early check-in del día (Decisión 069): una reserva que llega hoy sin choque se confirma al momento, sin decisión;
+   7. early check-in del día (Decisión 073): una reserva que llega hoy sin choque se confirma al momento, sin decisión;
       una consulta o un choque siguen como antes.
    node .github/horarios-alma.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -103,7 +103,7 @@ const MALO = 'Perfecto, queda anotado: uso diurno hoy, de 12:00 a 20:00.\n\nEl e
   const r = ctx.horarioAtender_({ resId: 'res-1', propiedad: 'Z10 - Prueba - 101', checkin: '2026-12-08', checkout: '2026-12-10', codigo: 'HMPRUEBA', idioma: 'es', texto: 'Queremos quedarnos una noche más' });
   ok(r && /ya tiene otra reserva/.test(r.texto) && llamadas.dec.length === 0 && llamadas.disp[0][2] === '2026-12-10', '5 · extender con llegada de otro huésped: no, mirando el día de salida');
 }
-/* 7. Early check-in del día (Decisión 069) */
+/* 7. Early check-in del día (Decisión 073) */
 const HOY = { resId: 'res-1', huesped: 'Huésped', propiedad: 'Z10 - Prueba - 101', checkin: '2026-12-05', checkout: '2026-12-07', codigo: 'HMPRUEBA', idioma: 'es', hoy: '2026-12-05' };
 { const { ctx, llamadas } = caja(LIBRE);
   const r = ctx.horarioAtender_(Object.assign({ texto: '¿Podemos llegar a las 10?' }, HOY));

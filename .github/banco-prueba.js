@@ -58,6 +58,8 @@ r = G({ banco: 'bancoDePrueba123', pasos: [pasos[0], { haces: 'Haz algo', deberi
 ok(!r.ok && /pide salir de la pantalla/.test(r.error), '2 · un «donde» que no es app, página ni iPad también');
 r = G({ banco: 'bancoDePrueba123', pasos }, { banco: true });
 ok(r.ok && r.guion.banco === 'bancoDePrueba123' && r.guion.pasos[1].visual === 'otraPruebaVisual12', '2 · con banco se guarda; un paso puede traer su propio «visual»');
+r = G({ banco: 'bancoDePrueba123', pasos, intro: '  Los 4 por fin te ayudan.   Aquí ves cómo se mueven.  ' }, { banco: true });
+ok(r.ok && r.guion.intro === 'Los 4 por fin te ayudan. Aquí ves cómo se mueven.', '2 · la intro de Alma (guion.intro) se guarda: es lo que cuenta al abrir la prueba (Pruebas v2)');
 r = G({ pasos: [{ haces: 'Llama a Alma', deberia: 'Contesta', donde: 'llamada' }, pasos[0]] });
 ok(r.ok && !r.guion.banco, '2 · lo guardado antes (sin banco, con una llamada) se sigue leyendo');
 const reg = fs.readFileSync(path.join(DIR, 'registro.js'), 'utf8');

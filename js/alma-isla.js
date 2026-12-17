@@ -29,6 +29,14 @@
      AlmaIslaReglas.forma y la roca va donde dice AlmaIslaReglas.rocaEn (la dibuja SANav.roca: una sola roca). Tocarla llama
      a tocar() (la trae de vuelta grande) en vez de bajar la tarjeta. Con Alma escuchando, la hora de iOS no se esconde
      (escondeHora): no llega a ella. Decisión 059 (docs/decisiones/059-alma-vive-en-la-isla.md)
+   · La Isla simulada (Decisión 069, docs/decisiones/069-isla-simulada.md; Juan, 16-dic-2026: «en mi iPad ya no viene el
+     Island Bar… vamos a hacer un Island Bar simulado… siempre arriba en el centro… súper elástico… siempre regresa a su
+     estado original, que es la barrita»): dónde y cuál sale de AlmaIslaReglas.isla (es: «verdad» o «simulada»). La simulada
+     se ve SIEMPRE en el inicio (con o sin Los 4, para todos), como una barrita negra arriba al centro; cada cambio de forma
+     es un morph elástico (AlmaIslaReglas.elastica: el resorte y la gelatina de la roca, al máximo; una animación del
+     navegador) con un pulso de luz (brilloAviso) y un golpe háptico en la app ({ accion: "isla", golpe }). La guardia (vuelve)
+     la devuelve a la barrita si algo se corta. Con «reducir movimiento», cambia de tamaño suave, sin rebote ni pulso.
+     Decisión 069 (docs/decisiones/069-isla-simulada.md)
    Lo pinta alma/inicio.html desde barraPintar (Los 4 en la barra): AlmaIsla.pintar(píldora, herramientas) dice si la isla
    está activa; si lo está, la barra de la app deja de pintar los puntitos. El movimiento es CSS (transiciones y las mismas
    animaciones de carácter de la barra: c4-pasitos, c4-carrito, c4-picada, c4-pendulo, c4-siesta) y, al viajar, el vuelo
@@ -43,7 +51,9 @@
   var S = { ap: null, clave: "", el: null, v: null, h: {}, cola: [], actual: null, abierta: null, abiertaAviso: null, estado: null, ultimoPaso: 0, t: [], hora: true, respondido: {}, n: 0,
     /* los dos estados de reposo (Decisión 062): rep = { estado: «adentro» | «afuera», lado }; termino, cuándo dejaron de
        trabajar; cerca, el lado que pide una pantalla (AlmaIsla.cerca); toque, lo último que se tocó; semilla, su azar */
-    rep: { estado: "afuera", lado: "izquierda" }, termino: null, trabajaba: false, cerca: null, toque: null, semilla: Math.floor(Math.random() * 2147483646) };
+    rep: { estado: "afuera", lado: "izquierda" }, termino: null, trabajaba: false, cerca: null, toque: null, semilla: Math.floor(Math.random() * 2147483646),
+    /* la Isla simulada (Decisión 069): fo, la forma pintada; anim, su morph; gt, la guardia; desde, cuándo salió el aviso; casa, el inicio */
+    fo: null, anim: null, gt: 0, desde: 0, casa: false };
 
   function ms(x) { try { var k = w.SANav && SANav.rocaMs ? SANav.rocaMs(1000) / 1000 : 0; return x * (k > 0.2 && k < 6 ? k : 1 / 0.6); } catch (e) { return x / 0.6; } }
   function despues(f, t) { var id = setTimeout(f, t); S.t.push(id); return id; }
@@ -165,6 +175,13 @@
     ".isla4 .i4-tar .nota { margin: 8px 0 0; font: 500 12px/1.3 var(--i4-sis); color: var(--sa-aviso-pide, #A8432E); }",
     "@media (prefers-color-scheme: dark) { .isla4 .i4-tar .bts button { background: #3A3735; color: #F3EEE9; }",
     "  .isla4 .i4-tar .ficha { background: #2C2927; color: #F3EEE9; } .isla4 .i4-tar .prog4 i { background: rgba(255,255,255,.14); } }",
+    /* la Isla simulada (Decisión 069): la barrita se ve siempre; su forma la mueve el morph elástico (una animación del
+       navegador con los cuadros de AlmaIslaReglas.elastica), no una transición; en oscuro, un filo apenas visible para que
+       la barrita negra se lea sobre un fondo oscuro. Sin Los 4 (sin4: no es el principal), solo la barrita. */
+    ".isla4[data-isla=\"simulada\"] .i4-f { opacity: 1; pointer-events: auto; transition: opacity calc(var(--i4-t) * .45) ease; }",
+    ".isla4[data-isla=\"simulada\"] .i4-f::after { content: \"\"; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 .5px rgba(255,255,255,0); }",
+    "@media (prefers-color-scheme: dark) { .isla4[data-isla=\"simulada\"] .i4-f::after { box-shadow: inset 0 0 0 .5px rgba(255,255,255,.18); } }",
+    ".isla4.sin4 .i4-u { opacity: 0 !important; }",
     "@media (prefers-reduced-motion: reduce) { .isla4 .i4-f, .isla4 .i4-u, .isla4 .i4-tar, .isla4 .i4-ln, .isla4 .i4-adj, .isla4 .i4-roca { transition: none !important; } .isla4 .i4-a, .isla4 .aro, .isla4 .pt.vivo, .isla4 .i4-oye { animation: none !important; } }"
   ].join("\n");
 
@@ -195,6 +212,10 @@
     w.addEventListener("pagehide", function () { hora(true); });
     /* lo que el usuario toca: su lado cuenta un rato (cerca_ms) para elegir dónde esperan afuera (se decide en pintar) */
     try { d.addEventListener("pointerdown", function (ev) { S.toque = { x: ev.clientX, y: ev.clientY, t: w.performance ? performance.now() : Date.now() }; }, { capture: true, passive: true }); } catch (x) {}
+    /* la guardia también al volver a la pantalla; y la casa (el inicio) se vuelve a medir al girar o cambiar de tamaño */
+    d.addEventListener("visibilitychange", function () { if (!d.hidden) vuelve(); });
+    w.addEventListener("pageshow", vuelve);
+    w.addEventListener("resize", function () { if (S.casa) { var era = S.clave; aparato(); if (S.clave !== era && simulada() && !S.v) pintar(null); } });
     return e;
   }
   function $q(s) { return S.el ? S.el.querySelector(s) : null; }
@@ -202,11 +223,16 @@
 
   /* ── Dónde vive (se mide cada vez: girar el aparato la cambia) ── */
   var sonda = null;
+  function enApp() { return !!(w.webkit && webkit.messageHandlers && webkit.messageHandlers.alma); }
+  function suelta() { try { return !!(w.navigator.standalone || (w.matchMedia && w.matchMedia("(display-mode: standalone)").matches)); } catch (e) { return false; } }
+  function simulada() { return !!(S.ap && S.ap.es === "simulada"); }
   function medirAparato() {
     try {
       if (!sonda) { sonda = d.createElement("div"); sonda.className = "isla4-sonda"; d.body.appendChild(sonda); armar(); }
-      var a = sonda.getBoundingClientRect().height;
-      return REG.aparato({ ancho: w.innerWidth, alto: w.innerHeight, arriba: a });
+      var a = sonda.getBoundingClientRect().height, sc = w.screen || {};
+      /* Decisión 069: la isla de verdad, la simulada de la franja (iPad) o, en la página dueña de arriba (el inicio: casa),
+         la simulada libre (iPhone con muesca, acostado, iPad sin barra, la computadora en la app) */
+      return REG.isla({ ancho: w.innerWidth, alto: w.innerHeight, arriba: a, pantalla: { ancho: sc.width, alto: sc.height }, app: enApp(), standalone: suelta(), casa: S.casa });
     } catch (e) { return null; }
   }
   /* La isla virtual (Decisión 060) solo mientras dura un aviso que la pidió (virtual: true; el destello que Los 4 archivan
@@ -214,20 +240,77 @@
   function virtualAp() {
     var barra = 0;
     try { var b = d.getElementById("ini-arriba"), rb = b && b.getBoundingClientRect(); if (rb && rb.height > 0 && rb.bottom < w.innerHeight / 3) barra = rb.bottom; } catch (e) {}   // debajo de la barra de arriba del inicio, nunca encima de la hora
-    try { var dv = REG.dondeViven({ ancho: w.innerWidth, alto: w.innerHeight, arriba: sonda ? sonda.getBoundingClientRect().height : 0, barra: barra, app: !!(w.webkit && webkit.messageHandlers && webkit.messageHandlers.alma) }); return dv.modo === "virtual" ? dv.ap : null; } catch (e) { return null; }
+    try { var dv = REG.dondeViven({ ancho: w.innerWidth, alto: w.innerHeight, arriba: sonda ? sonda.getBoundingClientRect().height : 0, barra: barra, app: enApp() }); if (dv.modo === "virtual") { dv.ap.es = "simulada"; return dv.ap; } return null; } catch (e) { return null; }
   }
   function aparato() {
     var ap = medirAparato(); if (!ap && S.virt) ap = virtualAp();
-    var clave = ap ? ap.tipo + ap.ancho + "x" + ap.arriba : "";
-    if (clave !== S.clave) { S.clave = clave; S.ap = ap; if (S.el) colocar(true); }
+    var clave = ap ? ap.tipo + (ap.es || "") + (ap.libre ? "l" : "") + ap.ancho + "x" + ap.arriba : "";
+    if (clave !== S.clave) { S.clave = clave; S.ap = ap; S.fo = null; if (S.el) colocar(true); }
     return S.ap;
   }
 
   /* ── La forma: todo sale de REG.forma ── */
   function ponerForma(fo) {
     var f = $q(".i4-f"); if (!f || !fo) return;
+    var de = S.fo;
+    if (S.anim && de) { try { var b = f.getBoundingClientRect(), rr = parseFloat(getComputedStyle(f).borderTopLeftRadius) || de.r; de = { x: b.left, y: b.top, w: b.width, h: b.height, r: rr }; } catch (e) {} }   // a medio morph: sale de donde va
     f.style.left = fo.x.toFixed(1) + "px"; f.style.top = fo.y.toFixed(1) + "px";
     f.style.width = fo.w.toFixed(1) + "px"; f.style.height = fo.h.toFixed(1) + "px"; f.style.borderRadius = fo.r.toFixed(1) + "px";
+    S.fo = { x: fo.x, y: fo.y, w: fo.w, h: fo.h, r: fo.r };
+    if (simulada() && S.el && !S.el.hidden) morph(f, de || { x: fo.x + fo.w / 2 - fo.h / 2, y: fo.y, w: fo.h, h: fo.h, r: fo.h / 2 }, fo);   // la primera vez nace de un punto
+  }
+  /* El morph elástico de la Isla simulada (Decisión 069): de la forma que se ve a la nueva, con los cuadros de
+     AlmaIslaReglas.elastica en UNA animación del navegador (sin bucles propios); el tiempo, por el reloj de la roca (ms). Al
+     terminar (o si se corta) la guardia mira que todo haya vuelto a su lugar. */
+  function morph(f, de, a) {
+    if (S.anim) { var vieja = S.anim; S.anim = null; try { vieja.cancel(); } catch (e) {} }
+    if (Math.abs(de.x - a.x) < 0.5 && Math.abs(de.y - a.y) < 0.5 && Math.abs(de.w - a.w) < 0.5 && Math.abs(de.h - a.h) < 0.5) return;
+    var m = REG.elastica(de, a, { suave: quieto() }); if (!f.animate || !m.cuadros.length) return;
+    var cs = m.cuadros.map(function (c) { return { offset: c.offset, left: c.x.toFixed(1) + "px", top: c.y.toFixed(1) + "px", width: c.w.toFixed(1) + "px", height: c.h.toFixed(1) + "px", borderRadius: c.r.toFixed(1) + "px" }; });
+    var an; try { an = f.animate(cs, { duration: ms(m.ms), easing: "linear" }); } catch (e) { return; }
+    S.anim = an; an.onfinish = an.oncancel = function () { if (S.anim === an) S.anim = null; };
+    guardia(ms(m.ms + REG.ELASTICA.guardia_ms));
+  }
+  /* El pulso de luz de un aviso (AlmaIslaReglas.brilloAviso: sube y baja una vez, nunca un destello) con el color de quien
+     avisa, y el golpe háptico de la app. Solo en la simulada: en la de verdad manda iOS. */
+  function rgba(c, a) {
+    var h = String(c || "#E9826A").replace("#", ""); if (h.length === 3) h = h.replace(/./g, "$&$&");
+    var n = parseInt(h, 16); if (!isFinite(n)) n = 0xE9826A;
+    return "rgba(" + ((n >> 16) & 255) + "," + ((n >> 8) & 255) + "," + (n & 255) + "," + a.toFixed(3) + ")";
+  }
+  function pulso(a, que) {
+    if (!simulada()) return;
+    nativa({ accion: "isla", golpe: que });
+    if (que !== "aviso") return;
+    var f = $q(".i4-f"), p = REG.brilloAviso({ suave: quieto() }), B = REG.ELASTICA.brillo; if (!f || !f.animate || !p) return;
+    var c = a && a.de === "cuatro" ? col(a.rol) : (a && a.color) || "#E9826A";
+    try { f.animate(p.cuadros.map(function (k) { return { offset: k.offset, boxShadow: "0 0 " + (B.radio * k.fuerza / B.fuerza).toFixed(1) + "px " + (B.radio * 0.15 * k.fuerza / B.fuerza).toFixed(1) + "px " + rgba(c, k.fuerza) }; }), { duration: ms(p.ms), easing: "linear" }); } catch (e) {}
+  }
+  /* LA GUARDIA (como menuVuelve, #1760): la Isla simulada nunca se queda deformada. Después de cada morph, al volver a la
+     pantalla y mientras dura un aviso que se recoge solo, mira: un aviso que se quedó pegado (su recogida se perdió) se
+     recoge; sin aviso, la forma tiene que ser la barrita y, si no lo es, vuelve. */
+  function guardia(t) { clearTimeout(S.gt); S.gt = setTimeout(vuelve, Math.max(0, t)); }
+  function vuelve() {
+    var e = S.el; if (!e || !S.ap || e.hidden || !simulada()) return;
+    if (S.actual && !S.actual.fijo && !S.abierta) {
+      if (S.desde && Date.now() - S.desde > ms(3200 + REG.ELASTICA.ms)) { S.desde = 0; recoger(S.actual, true); }
+      guardia(ms(1000)); return;
+    }
+    if (S.actual || S.abierta || S.anim) return;
+    var f = $q(".i4-f"), fo = REG.formaReposo(S.rep.estado, S.ap), b = f ? f.getBoundingClientRect() : null;
+    if (!b) return;
+    if (Math.abs(b.width - fo.w) > 1 || Math.abs(b.height - fo.h) > 1 || Math.abs(b.left - fo.x) > 1 || Math.abs(b.top - fo.y) > 1 || e.classList.contains("avisa")) {
+      e.classList.remove("avisa", "lleno"); ponerForma(REG.formaReposo(S.rep.estado, S.ap));
+      hora(true); sentar(false, false); despues(siguiente, ms(300));   // Los 4 a su casa y la fila sigue (lo que se cortó)
+    }
+  }
+  /* Lo que la isla dice de sí a la página: cuál es (data-isla) y, si es la simulada libre, la banda de arriba que ocupa
+     (html.isla-libre y --isla-banda: el inicio baja su barra de arriba para no taparla). */
+  function marcar() {
+    var e = S.el, ap = S.ap, ve = !!(e && !e.hidden && ap), libre = ve && !!ap.libre && !S.virt, h = d.documentElement;
+    if (e && ap) { e.setAttribute("data-ap", ap.tipo); e.setAttribute("data-isla", ap.es || "verdad"); }
+    h.classList.toggle("isla-libre", libre);
+    if (libre) h.style.setProperty("--isla-banda", REG.banda(ap).toFixed(1) + "px"); else h.style.removeProperty("--isla-banda");
   }
   /* los 4 en su asiento o adentro de la isla */
   /* El vuelo Weebo (Juan, 16-dic-2026: «cuando se mueven por la pantalla, todos los 4 fantásticos se deben mover con el
@@ -237,7 +320,7 @@
   var quieto = function () { try { return w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } };
   function pose(v, ahora) {
     var L = REG.LOS4, t = Math.max(0, Math.min(1, (ahora - v.desde) / v.dura));
-    var c = REG.weebo(v.i, v.de, v.a, t * L.sale_ms + v.i * L.escalon_ms, L.sale_ms);
+    var c = REG.weebo(v.i, v.de, v.a, t * L.sale_ms + v.i * L.escalon_ms, L.sale_ms, false, v.techo);   // nunca por encima de la isla
     return { x: c.x, y: c.y, esc: v.escDe + (v.escA - v.escDe) * c.llega, c: c };
   }
   function volar(u, i, a, escA, retraso) {
@@ -248,7 +331,7 @@
     if (u._anim) { try { u._anim.cancel(); } catch (e) {} u._anim = null; }
     if (!de || quieto() || !u.animate || (Math.abs(de.x - a.x) < 0.5 && Math.abs(de.y - a.y) < 0.5 && escDe === escA)) { u._v = null; return; }
     var L = REG.LOS4, n = 30, cuadros = [];
-    v = u._v = { i: i, de: de, a: a, escDe: escDe, escA: escA, desde: ahora + retraso, dura: ms(L.sale_ms) };
+    v = u._v = { i: i, de: de, a: a, escDe: escDe, escA: escA, desde: ahora + retraso, dura: ms(L.sale_ms), techo: REG.techo(S.ap) };
     for (var k = 0; k <= n; k++) {
       var p = pose(v, v.desde + k * v.dura / n);
       cuadros.push({ transform: "translate(" + p.x.toFixed(1) + "px," + p.y.toFixed(1) + "px) scale(" + p.esc.toFixed(3) + ")" + REG.estiraCss(p.c) });
@@ -296,10 +379,10 @@
   }
   function colocar(sinTransicion) {
     var e = S.el; if (!e) return;
-    if (!S.ap) { e.hidden = true; hora(true); return; }
-    e.hidden = false; e.setAttribute("data-ap", S.ap.tipo);
+    if (!S.ap) { e.hidden = true; hora(true); marcar(); return; }
+    e.hidden = false; marcar();
     e.style.setProperty("--i4-t", (ms(450) / 1000).toFixed(3) + "s");
-    if (sinTransicion) { e.classList.remove("avisa", "lleno"); S.actual = null; limpiarT(); cerrarTarjeta(true); }
+    if (sinTransicion) { e.classList.remove("avisa", "lleno"); S.actual = null; limpiarT(); cerrarTarjeta(true); S.fo = null; }
     ponerForma(S.actual ? REG.forma(S.actual, S.ap, S.medida) : REG.formaReposo(S.rep.estado, S.ap));
     sentar(!!S.actual, false);
   }
@@ -317,17 +400,18 @@
     var ln = $q(".i4-ln"), ap = S.ap, I = ap.isla, A = REG.ALMA, oye = a.alma === "escucha";
     var der = oye ? '<i class="i4-oye" aria-hidden="true"></i>' : '<span class="tx">' + esc(a.texto || a.quien || "Contigo") + "</span>";
     ln.className = "i4-ln alma"; ln.style.removeProperty("--c"); ln.style.gap = ""; ln.style.justifyContent = "";
-    if (ap.tipo === "iphone") {
+    var cam = ap.tipo === "iphone" && !ap.virtual;   // con la cámara en medio (la isla de verdad); la virtual y la simulada libre no
+    if (cam) {
       ln.innerHTML = '<span class="i4-iz"></span><span class="i4-de"><span>' + der + "</span></span>";
       var de = ln.querySelector(".i4-de"); de.style.width = "max-content";
       S.medida = { izq: 0, der: oye ? 0 : de.getBoundingClientRect().width };
     } else {
-      ln.innerHTML = '<span class="i4-hueco" style="flex:none;width:' + A.roca.ipad + 'px"></span>' + der;
+      ln.innerHTML = '<span class="i4-hueco" style="flex:none;width:' + A.roca[ap.tipo] + 'px"></span>' + der;
       ln.style.width = "max-content"; var t = ln.querySelector(".tx");
       S.medida = { linea: t ? t.getBoundingClientRect().width : 0 };
     }
     var fo = REG.forma(a, ap, S.medida), rc = REG.rocaEn(fo, ap);
-    if (ap.tipo === "iphone") {
+    if (cam) {
       var ix = I.x - fo.x, de2 = ln.querySelector(".i4-de"), lado = Math.max(0, fo.w - ix - I.w - REG.PEGADO - A.aire);
       de2.style.left = (ix + I.w + REG.PEGADO) + "px"; de2.style.width = lado + "px"; de2.style.height = I.h + "px";
       ln.style.width = fo.w + "px"; ln.style.height = I.h + "px";
@@ -356,7 +440,8 @@
     var der = a.etiqueta ? "<em>" + esc(a.etiqueta) + "</em>" : '<span class="tx">' + esc(a.texto) + "</span>";
     ln.className = "i4-ln " + claseDe(a);
     if (a.color) ln.style.setProperty("--c", a.color); else ln.style.removeProperty("--c");
-    if (ap.tipo === "iphone") {
+    var cam = ap.tipo === "iphone" && !ap.virtual;   // con la cámara en medio (la isla de verdad); la virtual y la simulada libre no
+    if (cam) {
       ln.innerHTML = '<span class="i4-iz">' + nom + '</span><span class="i4-de"><span>' + der + "</span></span>";
       var iz = ln.querySelector(".i4-iz"), de = ln.querySelector(".i4-de");
       iz.style.width = de.style.width = "max-content";   // medir sin tope
@@ -368,7 +453,7 @@
     }
     var fo = REG.forma(a, ap, S.medida);
     /* el texto, dentro de la forma: en el iPhone a los dos lados de la isla de verdad (nunca encima de ella) */
-    if (ap.tipo === "iphone") {
+    if (cam) {
       var ix = I.x - fo.x, lado = Math.max(0, ix - REG.PEGADO - REG.AIRE);
       var iz2 = ln.querySelector(".i4-iz"), de2 = ln.querySelector(".i4-de");
       iz2.style.left = REG.AIRE + "px"; iz2.style.width = lado + "px"; iz2.style.height = I.h + "px";
@@ -397,8 +482,9 @@
       if (S.actual !== a || !S.ap) return;
       if (REG.escondeHora(a, S.ap)) hora(false);   // en el iPhone; Alma escuchando no llega a la hora (Decisión 059)
       e.classList.add("avisa");
-      ponerForma(llenarLinea(a));                         // la isla crece (forma)
+      ponerForma(llenarLinea(a));                         // la isla crece (forma; en la simulada, el morph elástico)
       e.classList.add("lleno");
+      S.desde = Date.now(); pulso(a, "aviso"); guardia(ms(1000));   // el pulso, el golpe y la guardia (Decisión 069)
       /* Alma llegó a la isla: sa-nav esconde la roca que viajó hasta aquí cuando esta ya se ve (nunca dos, nunca ninguna) */
       if (a.alma) despues(function () { try { w.dispatchEvent(new CustomEvent("alma-isla-lleno", { detail: { id: a.id } })); } catch (x) {} }, ms(450));
       if (!a.fijo && !S.abierta) despues(function () { recoger(a); }, ms(3200));
@@ -409,20 +495,20 @@
     var e = S.el; if (!e) return;
     e.classList.remove("lleno");
     despues(function () {
-      S.actual = null; S.medida = null;
+      S.actual = null; S.medida = null; S.desde = 0;
       e.classList.remove("avisa");
-      ponerForma(REG.formaReposo(S.rep.estado, S.ap));
+      ponerForma(REG.formaReposo(S.rep.estado, S.ap)); pulso(null, "vuelve");
       var f = $q(".i4-f"); f.tabIndex = S.ap && S.ap.tipo === "ipad" ? 0 : -1; f.setAttribute("aria-label", S.v ? "Los 4 Fantásticos" : "Avisos de Alma");
       despues(function () {
-        hora(true); sentar(false, true); if (!hayAlgo()) e.hidden = true;
-        if (S.virt && !S.cola.length) despues(function () { if (S.actual || S.cola.length) return; S.virt = false; S.ap = null; S.clave = ""; e.hidden = true; }, ms(500));   // la isla virtual se va con Los 4 adentro de su casa
+        hora(true); sentar(false, true); if (!hayAlgo() && !simulada()) { e.hidden = true; marcar(); }
+        if (S.virt && !S.cola.length) despues(function () { if (S.actual || S.cola.length) return; S.virt = false; S.ap = null; S.clave = ""; e.hidden = true; marcar(); }, ms(500));   // la isla virtual se va con Los 4 adentro de su casa
         despues(siguiente, ms(pronto ? 120 : 1200));
       }, ms(450));
     }, ms(160));
   }
   function siguiente() {
     if (S.actual || S.abierta || !S.ap) return;
-    var a = S.cola.shift() || S.estado; if (a) { S.el.hidden = false; mostrar(a); }
+    var a = S.cola.shift() || S.estado; if (a) { S.el.hidden = false; marcar(); mostrar(a); }
   }
   function encolar(lista) {
     lista.forEach(function (a) {
@@ -578,15 +664,20 @@
   /* ── Lo que usa el inicio ── */
   function pintar(v, herramientas) {
     if (herramientas) S.h = herramientas;
+    S.casa = true;   // la página dueña de arriba (el inicio): aquí vive también la Isla simulada libre (Decisión 069)
     var ap = medirAparato() ? aparato() : null;   // la isla virtual de un aviso no cambia la barra (Los 4 siguen ahí)
-    if (!ap) { if (S.el && !S.virt) { S.el.hidden = true; } if (!S.virt) hora(true); S.v = v && v.ok ? v : null; return false; }
+    if (!ap) { if (S.el && !S.virt) { S.el.hidden = true; marcar(); } if (!S.virt) hora(true); S.v = v && v.ok ? v : null; return false; }
     armar();
+    S.el.classList.toggle("sin4", !(v && v.ok));
     if (!v || !v.ok) {
       /* sin Los 4: se van sus avisos; los de los demás (y el estado) siguen */
       S.v = null; S.cola = S.cola.filter(function (x) { return x.de !== "cuatro"; });
       S.trabajaba = false; S.termino = null; reposo();
       if (S.actual && S.actual.de === "cuatro") { limpiarT(); S.actual = null; cerrarTarjeta(true); S.el.classList.remove("avisa", "lleno"); ponerForma(REG.forma(null, ap)); hora(true); despues(siguiente, ms(300)); }
-      sentar(false, false); if (!hayAlgo()) { S.el.hidden = true; hora(true); }
+      sentar(false, false);
+      /* la Isla simulada se ve siempre, aunque no haya Los 4 (la barrita); la de verdad no necesita nada (la pinta iOS) */
+      if (simulada()) { S.el.hidden = false; marcar(); S.el.style.setProperty("--i4-t", (ms(450) / 1000).toFixed(3) + "s"); if (!S.actual) ponerForma(REG.forma(null, ap)); }
+      else if (!hayAlgo()) { S.el.hidden = true; hora(true); marcar(); }
       return true;
     }
     var antes = S.v; S.v = v;
@@ -595,7 +686,7 @@
     if (S.trabajaba && !trabajan) S.termino = w.performance ? performance.now() : Date.now();
     if (trabajan) S.termino = null;
     S.trabajaba = trabajan; reposo();
-    S.el.hidden = false; S.el.setAttribute("data-ap", ap.tipo);
+    S.el.hidden = false; marcar();
     S.el.style.setProperty("--i4-t", (ms(450) / 1000).toFixed(3) + "s");
     S.el.style.setProperty("--c4-r", (ms(1000) / 1000).toFixed(3));
     S.el.classList.toggle("llena", !on());
@@ -615,6 +706,13 @@
     return true;
   }
 
+  /* la casa de la isla (el inicio: <html data-isla-casa>): la Isla simulada sale al cargar, aunque nadie haya entrado ni
+     haya Los 4 (Decisión 069) */
+  if (d.documentElement.hasAttribute("data-isla-casa")) {
+    var casaYa = function () { if (!S.casa) pintar(null); };
+    if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", casaYa); else casaYa();
+  }
+
   w.AlmaIsla = {
     /* ¿Vive la isla en este aparato? (iPhone con isla o iPad, con la página debajo de la barra de estado) */
     activa: function () { return !!aparato(); },
@@ -628,14 +726,14 @@
       var a = ROLES.indexOf(x.rol) >= 0 ? { id: "x" + (++S.n) + "-" + Date.now(), de: "cuatro", rol: x.rol, quien: NOMBRE[x.rol], tipo: x.tipo || "termino", etiqueta: x.etiqueta == null ? "" : String(x.etiqueta), texto: String(x.texto || ""), fijo: !!x.fijo, adjunto: REG.adjuntoDe(x.adjunto) } : deOtro(x);
       if (!a) return false;
       if (S.cola.some(function (y) { return y.id === a.id; }) || (S.actual && S.actual.id === a.id)) return a.id;
-      S.el.hidden = false; S.el.setAttribute("data-ap", S.ap.tipo); encolar([a]); return a.id;
+      S.el.hidden = false; marcar(); encolar([a]); return a.id;
     },
     /* el estado fijo que se queda mientras dure («● En vivo · 3 escuchan»); el mismo id lo cambia en su lugar; null lo quita */
     estado: function (x) {
       if (x == null) return S.estado ? quitar(S.estado.id) : false;
       if (!aparato()) return false; armar();
       var a = deOtro(Object.assign({}, x, { fijo: true })); if (!a) return false;
-      var antes = S.estado; S.estado = a; S.el.hidden = false; S.el.setAttribute("data-ap", S.ap.tipo);
+      var antes = S.estado; S.estado = a; S.el.hidden = false; marcar();
       if (antes && S.actual === antes) {
         if (antes.id === a.id) { S.actual = a; if (S.abiertaAviso === antes) S.abiertaAviso = a; ponerForma(llenarLinea(a)); hora(!REG.escondeHora(a, S.ap)); }   // de escucha a acompaña: la hora también
         else recoger(antes);
@@ -656,6 +754,16 @@
       return l;
     },
     lugarAlma: function (t) { var ap = aparato(); if (!ap) return null; var a = { alma: t || "escucha" }; return REG.rocaEn(REG.forma(a, ap, {}), ap); },
-    tocar: function () { tocar(); }
+    tocar: function () { tocar(); },
+    /* La Isla simulada (Decisión 069): cuál hay aquí («verdad», «simulada» o "") y la guardia a mano (vuelve). cortar es
+       para el banco y las pruebas: corta todo a medio morph, como si iOS congelara la página (sin animación ni recogida
+       pendiente), y la guardia la devuelve a la barrita. */
+    cual: function () { var ap = aparato(); return ap ? ap.es || "verdad" : ""; },
+    vuelve: function () { vuelve(); },
+    cortar: function () {
+      var f = $q(".i4-f"); if (!f) return false;
+      try { var b = f.getBoundingClientRect(); f.getAnimations().forEach(function (an) { an.cancel(); }); f.style.left = b.left + "px"; f.style.top = b.top + "px"; f.style.width = (b.width * 1.12) + "px"; } catch (e) {}
+      limpiarT(); S.anim = null; guardia(ms(1000)); return true;
+    }
   };
 })(window, document);

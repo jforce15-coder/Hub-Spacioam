@@ -20,7 +20,8 @@
        más» a un toque. Solo el administrador principal los cambia (Ajustes › Los 4 Fantásticos; propiedades
        CUATRO_TOPE_DIA, CUATRO_TOPE_TAREA y CUATRO_HORAS). La tarea es el pedido entero: suma lo que gastan los 4 en él.
      · Pagos: el agente llega al pago y se detiene («Aprobar pago»: qué, sitio y monto). Juan paga en su aparato con
-       Apple Pay o Google Pay. El agente nunca ve ni guarda datos de tarjeta.
+       Apple Pay o Google Pay. El agente nunca ve ni guarda datos de tarjeta. Decisión 071 (docs/decisiones/071-tarjeta-de-alma.md) (16-dic-2026): con la Tarjeta
+       de Alma, el Hub (nunca el agente) la pide a Mercury y la pestaña de la app la llena (tarjetaalma.js).
      · Modo descanso: el agente sin trabajo inmediato guarda una nota corta y se cierra; despierta con la nota, no con el
        historial, y se cuenta el ahorro.
      · Foco: cada paso dice cómo sirve al objetivo; lo que no sirve se niega; a los 3 negados seguidos queda trabado.
@@ -211,6 +212,7 @@ function cuatroEmpezar_(e, ahora, c, quien) {
   var a = cuatroLibre_(quien);
   a.estado = 'trabajando'; a.pedido = c.pedido; a.objetivo = c.objetivo; a.paso = 'Empezando'; a.desde = ahora; a.ultimo = ahora;
   if (c.parte) a.parte = c.parte;
+  if (c.esp) { a.esp = c.esp; a.espn = c.espn || c.esp; }   // el sombrero de un especialista de la Agencia para esta parte (agencia.js, Decisión 072)
   if (quien !== c.rol) a.como = c.rol;   // ayuda con la parte de otro rol (CUATRO_AYUDA_): sus pasos y herramientas son los de ese rol
   e.agentes[quien] = a;
   var pt = cuatroPlanParte_(ped, c.parte);
@@ -258,15 +260,20 @@ function cuatroPlanPoner_(e, ahora, pedidoId, plan) {
   if (e.cola.length + Math.max(0, partes.length - libres) > CUATRO_COLA_MAX_) return { ok: false, error: 'No caben tantas partes en la cola: junta partes.' };
   ped.plan = { texto: cuatroCorta_(plan.texto, CUATRO_PLAN_TEXTO_MAX_), camino: cuatroCorta_(plan.camino, 12), ts: ahora, n: 0, partes: [] };
   var emp = 0, cola = 0;
-  partes.forEach(function (x) { var r = cuatroPlanEncargar_(e, ahora, ped, x.rol, x.objetivo, x.aparato); if (r.empezo) emp++; else if (r.en_cola) cola++; });
+  partes.forEach(function (x) { var r = cuatroPlanEncargar_(e, ahora, ped, x.rol, x.objetivo, x.aparato, x.especialista); if (r.empezo) emp++; else if (r.en_cola) cola++; });
   return { ok: true, partes: ped.plan.partes.length, empezaron: emp, en_cola: cola };
 }
-function cuatroPlanEncargar_(e, ahora, ped, rol, objetivo, aparato) {
+/* esp: el id de un especialista de la Agencia (agencia.js) que el Coordinador eligió para esta parte, o vacío. Decisión 072. */
+/* { id, nombre } o el id solo → { id, n } (n: el nombre que se muestra, «con el sombrero de …»), o null. */
+function cuatroEspDe_(x) { var id = String(x && x.id || x || ''); return /^[a-z0-9][a-z0-9-]{2,79}$/.test(id) ? { id: id, n: cuatroCorta_(x.nombre || id, 60) } : null; }
+function cuatroPlanEncargar_(e, ahora, ped, rol, objetivo, aparato, esp) {
   if (ped.plan.partes.length >= CUATRO_PARTES_PLAN_MAX_) return { ok: false, error: 'El plan ya tiene ' + CUATRO_PARTES_PLAN_MAX_ + ' partes.' };
   ped.plan.n = (Number(ped.plan.n) || 0) + 1;
   var p = { id: 'pt' + ped.plan.n, rol: rol, objetivo: cuatroCorta_(objetivo, CUATRO_PARTE_OBJ_MAX_), aparato: /^(ipad|iphone)$/.test(String(aparato || '')) ? aparato : '', estado: 'libre', dueno: '', desde: 0, devuelta: 0 };
+  var es = cuatroEspDe_(esp), c = { pedido: ped.id, rol: rol, objetivo: objetivo, creado: ahora, parte: p.id };
+  if (es) { p.esp = c.esp = es.id; p.espn = c.espn = es.n; }
   ped.plan.partes.push(p);
-  var r = cuatroEncargar_(e, ahora, { pedido: ped.id, rol: rol, objetivo: objetivo, creado: ahora, parte: p.id });
+  var r = cuatroEncargar_(e, ahora, c);
   if (!r.ok) ped.plan.partes.pop();   // la cola llena: la parte no queda
   return r;
 }
@@ -368,6 +375,7 @@ function cuatroPedir_(e, ahora, objetivo, origen, opc) {
   if (Number(opc.tope_usd) > 0) p.tope = cuatroUsd_(Math.min(Number(opc.tope_usd), CUATRO_LIMITES_.tope_tarea_usd[1]));
   if (Array.isArray(opc.roles)) p.roles = opc.roles.filter(function (r) { return r !== 'coordinador' && !!cuatroRol_(r); });
   if (opc.prueba) p.prueba = 1;
+  if (cuatroEspDe_(opc.especialista)) p.esp = opc.especialista;   // el que Alma ya eligió (agencia.js): el Coordinador lo ve primero
   var r = cuatroEncargar_(e, ahora, { pedido: p.id, rol: 'coordinador', objetivo: o.texto, creado: ahora });
   if (!r.ok) return r;
   /* Se olvidan los cerrados más viejos; uno en curso (trabajando, en la cola o apartado) nunca. */
@@ -376,7 +384,7 @@ function cuatroPedir_(e, ahora, objetivo, origen, opc) {
   return { ok: true, pedido: p.id, en_cola: !!r.en_cola, posicion: r.posicion || 0 };
 }
 /* El Coordinador le da una parte del pedido a otro rol. La parte tiene que servir al pedido (foco). */
-function cuatroAsignar_(e, ahora, rol, objetivo) {
+function cuatroAsignar_(e, ahora, rol, objetivo, esp) {
   var co = e.agentes.coordinador;
   if (co.estado !== 'trabajando') return { ok: false, error: 'Solo el Coordinador trabajando reparte el pedido.' };
   if (!cuatroRol_(rol) || rol === 'coordinador') return { ok: false, error: 'rol: buscador, navegador o revisor.' };
@@ -385,7 +393,7 @@ function cuatroAsignar_(e, ahora, rol, objetivo) {
   var o = cuatroObjetivo_(objetivo); if (!o.ok) return o;
   var f = cuatroFoco_([co.objetivo], o.texto, 'Parte del pedido: ' + o.texto);
   if (!f.ok) return { ok: false, error: f.motivo };
-  if (pd && pd.plan) return cuatroPlanEncargar_(e, ahora, pd, rol, o.texto, '');   // con plan: otra parte del plan (dueño y estado)
+  if (pd && pd.plan) return cuatroPlanEncargar_(e, ahora, pd, rol, o.texto, '', esp);   // con plan: otra parte del plan (dueño y estado)
   return cuatroEncargar_(e, ahora, { pedido: co.pedido, rol: rol, objetivo: o.texto, creado: ahora });
 }
 
@@ -475,7 +483,9 @@ function cuatroEsperar_(e, ahora, rol, w) {
     if (String(pg.que || '').trim().length < 3 || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(sitio) || !(monto > 0)) return { ok: false, error: 'Aprobar pago necesita qué se paga, el sitio (ej. booking.com) y el monto.' };
     var s2 = cuatroSecreto_(JSON.stringify(pg)); if (s2) return { ok: false, error: s2 };
     esp.pago = { que: cuatroCorta_(pg.que, 120), sitio: sitio, monto: Math.round(monto * 100) / 100, moneda: /^[A-Z]{3}$/.test(String(pg.moneda || '')) ? String(pg.moneda) : 'USD' };
-    aviso = { tipo: 'aprobar_pago', rol: rol, que: esp.pago.que, sitio: esp.pago.sitio, monto: esp.pago.monto, moneda: esp.pago.moneda };
+    if (Number(pg.monto_usd) > 0) esp.pago.monto_usd = Math.round(Number(pg.monto_usd) * 100) / 100;
+    if (pg.tarjeta === true) esp.pago.tarjeta = true;   // «Aprobar compra»: el sí del dueño paga con la Tarjeta de Alma (Decisión 071, tarjetaalma.js)
+    aviso = { tipo: 'aprobar_pago', rol: rol, que: esp.pago.que, sitio: esp.pago.sitio, monto: esp.pago.monto, moneda: esp.pago.moneda, tarjeta: !!esp.pago.tarjeta };
   }
   if (Number(w.contexto_tokens) > 0) a.contexto = Math.round(Number(w.contexto_tokens));
   a.estado = 'durmiendo'; a.espera = esp; a.nota = nota; a.ultimo = ahora;
@@ -528,6 +538,7 @@ function cuatroTerminar_(e, ahora, rol, t) {
   if (pt && t.tipo === 'devuelta') {
     pt.estado = 'libre'; pt.dueno = ''; pt.aparato = ''; pt.devuelta = (Number(pt.devuelta) || 0) + 1;
     e.cola.unshift({ pedido: a.pedido, rol: pt.rol, objetivo: a.objetivo, creado: ahora, parte: pt.id });
+    if (pt.esp) { e.cola[0].esp = pt.esp; e.cola[0].espn = pt.espn || pt.esp; }
   } else if (pt) pt.estado = !t.tipo || t.tipo === 'terminado' ? 'hecha' : t.tipo === 'trabado' ? 'trabada' : 'cerrada';
   var siguiente = cuatroDeLaCola_(e, rol);
   if (siguiente) cuatroEmpezar_(e, ahora, siguiente, rol);
@@ -703,6 +714,7 @@ function cuatroApi_(ses, b) {
   var out = b.detalle ? cuatroPanel_(vista.estado, ahora, vista.topes, hl) : cuatroPildora_(vista.estado, ahora, vista.topes, hl);
   if (b.detalle) { try { out.informes = cuatroInformesLeer_(10); } catch (x) { out.informes = []; } }
   if (b.ajustes || b.guardar) out.ajustes = { topes: cuatroTopes_(), fabrica: CUATRO_FABRICA_, limites: CUATRO_LIMITES_ };
+  if (b.tarjeta && typeof tjaAjustes_ === 'function') out.tarjeta = tjaAjustes_(b.tarjeta);   // Ajustes › Tarjeta de Alma (Decisión 071)
   try { if (typeof proyectoRuta_ === 'function') out.ruta = proyectoRuta_({ proyecto: 'Alma App', subproyecto: 'Los 4 Fantásticos' }); } catch (x2) {}   // «En curso» del Centro de mando
   if (hecho) out.hecho = hecho;
   return out;

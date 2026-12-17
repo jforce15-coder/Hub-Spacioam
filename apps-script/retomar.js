@@ -173,8 +173,16 @@ function vozSeguirGuardar_(o) {
   paso('ya');
   o.t_guardado = Date.now();   // cuánto tarda el disparador en empezarlo (la traza de spSalida_)
   try { o.orb = orbitaId_(); } catch (e) {}   // su anillo en el inicio (orbita.js): se anota cuando ya quedó en la cola
-  /* Su tema (#583 T2.4): el del turno que se corta (si el turno abría uno, se crea ya). Al terminar se le suma lo que salió. */
-  if (!o.tema) { try { o.tema = temaActualId_({ email: o.email }) || ''; } catch (e) { console.error('temaActualId_: ' + e); } }
+  /* Su tema (#583 T2.4): el del turno que se corta. Al terminar se le suma lo que salió. Un tema que el turno abría
+     (TEMA_ACT_.nuevo, sin id) se crea en vozSeguirPronto, ya fuera de la llamada: crearlo aquí costaba ~0,8 s de los 15
+     (guardia 16-dic-2026). Uno que ya existe se toma aquí (no escribe). Decisión 070 (docs/decisiones/070-reserva-del-corte-aprende.md) */
+  if (!o.tema) {
+    try {
+      var ta = TEMA_ACT_;
+      if (ta && ta.email === o.email && !ta.id && ta.nuevo) { o.tema_nuevo = { titulo: ta.titulo, apartamento: ta.apartamento, tipo: ta.tipo }; ta.nuevo = false; }   // el cierre del turno (chat, calle) ya no lo crea: lo crea vozSeguirPronto, uno solo
+      else o.tema = temaActualId_({ email: o.email }) || '';
+    } catch (e) { console.error('temaActualId_: ' + e); }
+  }
   paso('tema');
   var id = 'sg' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), s = JSON.stringify(o), c = CacheService.getScriptCache(), partes = {}, n = 0;
   for (var i = 0; i < s.length; i += 90000) partes[id + '_' + (n++)] = s.slice(i, i + 90000);
@@ -241,6 +249,12 @@ function vozSeguirPronto() {
     if (!it) return;
     var o = vozSeguirLeer_(it.id), adm = o && adminsOp_().filter(function (a) { return a.email === o.email; })[0];
     if (!adm) continue;
+    if (o.tema_nuevo && !o.tema) {   // el tema que el turno cortado abría (vozSeguirGuardar_, Decisión 070)
+      try {
+        var tn = temaCrear_(adm, o.tema_nuevo); o.tema = (tn && tn.id) || '';
+        if (o.tema && o.orb) orbitaCambiar_(adm.email, function (l) { var x = l.filter(function (y) { return y.id === o.orb; })[0]; if (!x) return false; x.tema = String(o.tema); return true; });
+      } catch (e) { console.error('vozSeguirPronto tema: ' + e); }
+    }
     var r, tIni = Date.now(), nUsos = 0;
     SP_SALIDA_ = {};   // el resultado sale por spSalida_ (segundoplano.js), no por la cola de Pendientes
     /* Esta ejecución es nueva (un disparador): sin AGENTE_CANAL_ = 'segundo_plano' el bucle no dejaba el resultado en

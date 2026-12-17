@@ -109,4 +109,8 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 066 | [Todos nuestros QR llevan arte de dominio público, cambian de obra y solo salen si se leyeron](066-qr-con-arte.md) | vigente |
 | 067 | [Clubs › Grupo privado: un módulo nativo en su carpeta, con el servidor detrás de una interfaz y primero un grupo de ejemplo](067-clubs-grupo-privado.md) | vigente |
 | 068 | [El menú siempre vuelve: una sola función lo esconde mientras gira o se inclina, y una guardia lo devuelve](068-el-menu-siempre-vuelve.md) | vigente |
-| 069 | [Early check-in del día: llegada hoy con la noche anterior libre se aprueba sola](069-early-checkin-del-dia.md) | vigente |
+| 069 | [La Isla simulada: todo aparato sin isla de verdad tiene una barrita arriba al centro, súper elástica, que siempre vuelve](069-isla-simulada.md) | vigente (enmienda la 059, la 060 y la 061) |
+| 070 | [La reserva del corte aprende en la llamada y el tema nuevo se crea fuera de ella](070-reserva-del-corte-aprende.md) | vigente |
+| 071 | [Tarjeta de Alma: el Hub (nunca el agente) ve la tarjeta, y Alma solo paga sola lo que el dueño le encargó](071-tarjeta-de-alma.md) | vigente (enmienda la regla de tarjetas de Los 4) |
+| 072 | [La Agencia de especialistas: los lee el Hub desde hub.spacioam.com y quien orquesta elige uno por parte, con su sombrero](072-agencia-de-especialistas.md) | vigente |
+| 073 | [Early check-in del día: llegada hoy con la noche anterior libre se aprueba sola](073-early-checkin-del-dia.md) | vigente |

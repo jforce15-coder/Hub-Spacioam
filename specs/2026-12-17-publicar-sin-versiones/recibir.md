@@ -1,0 +1,6 @@
+# Recibir: publicar-sin-versiones
+**Pedido tal cual:** «Habíamos hablado que el tema de borrar versiones viejas lo pudieran hacer algunos agentes o inclusive los 4 fantásticos deberían de poder hacerlo. ¿Cómo le hacemos para que eso pase en automático?» (Juan, 17-dic-2026, chat de Claude).
+**En una frase, con palabras del glosario:** que publicar el Hub no gaste versiones de Apps Script, para que el tope de 200 no vuelva a llegarle a Juan.
+**Para quién es y qué le pasa hoy:** para Juan. Cada publicación del Hub crea una versión (traslado/Mudador.js, mudPublicar_). Google guarda hasta 200 y su API no deja borrarlas (traslado/Mudador.js, mudVersionesGuardadas_; workflow traslado.yml, paso «Avisar si faltan lugares para versiones»). Hoy las borra Juan a mano en el editor: Historial del proyecto → Eliminar en bloque. El 17-dic el Hub llegó a 198 de 200 y Juan las borró (quedaron 11).
+**Qué se sabe ya (hechos con su fuente):** la versión 750 del Hub es del 17-dic (acción «estado» del Mudador). Los 4 no pueden borrarlas: el editor pide la sesión de Google de alma@, y Los 4 nunca manejan llaves ni sesiones.
+**Qué no se sabe todavía:** si las Propiedades del script y los activadores siguen bien con el código en una biblioteca (prueba 2).

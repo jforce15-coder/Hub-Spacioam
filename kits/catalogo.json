@@ -84,8 +84,8 @@
         "cierre"
       ],
       "estado": "probado",
-      "usos": 2,
-      "abiertos": 0
+      "usos": 3,
+      "abiertos": 1
     },
     {
       "id": "operacion",

@@ -18,6 +18,9 @@
      cada tarjeta trae su tipo (regTipo_) y sus botones salen de él: decidir → un botón por opción con la recomendada
      marcada; probar → «Probar ahora» y «Ya lo probé»; desbloquear → «Ver los pasos» y «Ya lo hice»; revisar → «Abrir» y
      «Aprobado» · «Necesita cambios». Nunca un «Sí» genérico. Lo hecho sale de la lista (filtro «Hecho» para verlo).
+     Diseño A · Bandeja por urgencia (Juan lo eligió en Pruebas, 16-dic-2026): lo que te espera y las pruebas van en UNA
+     bandeja, lo más viejo primero: «Lo próximo» en grande con sus botones y el resto «En fila», un renglón cada uno; tocar
+     su botón lo sube a «Lo próximo». Lo que no te espera sigue plegado abajo.
      Por Proyecto › Subproyecto (Juan, 8-dic-2026: nunca por esfera; apps-script/proyectoruta.js). Solo el administrador
      principal. Estilo claro, como el chat nuevo (ds/chat.css). -->
 <style>
@@ -112,6 +115,19 @@
   .vacio h1 { margin: 0 0 6px; font: 400 30px/1.1 Valky, Georgia, serif; }
   .vacio p { margin: 0 auto; max-width: 44ch; color: var(--suave); font-size: 14px; }
   .solos { margin: 8px 2px 0; font-size: 13px; color: var(--suave); }
+  /* A · Bandeja por urgencia: lo próximo en grande y el resto en fila */
+  .grupo.proximo { box-shadow: 0 0 0 1.5px rgba(230,106,14,.45), 0 8px 22px -14px rgba(60,40,20,.5); }
+  .grupo.proximo .pj-n { font-size: 16px; }
+  .fila-it { display: flex; align-items: center; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--linea); scroll-margin-top: 90px; }
+  .fila-it:last-child { border-bottom: 0; }
+  .punto { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--suave); }
+  .punto[data-t="decidir"] { background: var(--acento); } .punto[data-t="probar"] { background: var(--info); }
+  .punto[data-t="desbloquear"] { background: var(--mal); } .punto[data-t="revisar"] { background: var(--lila); }
+  .fila-it .tx { flex: 1; min-width: 0; }
+  .fila-it .tx b { display: block; font: 600 13.5px/1.3 Montserrat, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fila-it .tx span { display: block; font-size: 12px; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .fila-it .ac { flex: none; min-height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid #DDDDDD; background: #fff; font: 600 12.5px Montserrat, sans-serif; cursor: pointer; }
+  .fila-it .ac:active { transform: scale(.96); }
   .aviso { margin: 12px 0; padding: 12px 14px; border-radius: 14px; background: var(--mal-f); color: var(--mal); font-size: 13px; }
   .cargando { margin: 30px 0; display: grid; gap: 12px; }
   .cargando i { display: block; height: 64px; border-radius: 16px; background: linear-gradient(90deg, #F4F3F1, #FAF9F7, #F4F3F1); background-size: 200% 100%; animation: brillo 1.4s ease-in-out infinite; }
@@ -146,7 +162,7 @@
   var QUIEN = { Juan: "Tú", Claudio: "Claudio", "sesión": "La sesión", externo: "Algo de fuera" };
   var F = { tipo: "", proyecto: "", quien: "", edad: 0 };
   try { var g = JSON.parse(localStorage.getItem("sa_proy_filtro") || "{}"); if (g && typeof g === "object") { F.tipo = String(g.tipo || ""); F.proyecto = String(g.proyecto || ""); F.quien = String(g.quien || ""); F.edad = Number(g.edad) || 0; } } catch (e) {}
-  var DATOS = null;
+  var DATOS = null, PRIMERO = "";   // PRIMERO: el que se subió a «Lo próximo» desde «En fila» (A · Bandeja)
 
   function pedir(accion, extra) {
     if (window.ALMA_PROYECTOS) return Promise.resolve(window.ALMA_PROYECTOS(accion, extra || {}));   // para probar la página con datos de ejemplo
@@ -263,7 +279,7 @@
     d.appendChild(w);
     if (c.mas_viejo) {
       var v = el("button", "viejo"); v.type = "button"; v.appendChild(el("b", "", "Lo más viejo: ")); v.appendChild(document.createTextNode(c.mas_viejo.nombre + " · " + edad(c.mas_viejo.dias)));
-      v.onclick = function () { F = { tipo: "", proyecto: "", quien: "", edad: 0 }; guardar(); pintar(); var x = $("p-" + c.mas_viejo.id); if (x) { x.classList.add("marca"); try { x.scrollIntoView({ block: "center" }); } catch (e) {} } };
+      v.onclick = function () { F = { tipo: "", proyecto: "", quien: "", edad: 0 }; PRIMERO = c.mas_viejo.id; guardar(); pintar(); var x = $("p-" + c.mas_viejo.id); if (x) { x.classList.add("marca"); try { x.scrollIntoView({ block: "center" }); } catch (e) {} } };
       d.appendChild(v);
     }
   }
@@ -293,10 +309,32 @@
       : c.cerrados_solos ? "Alma cerró sola " + c.cerrados_solos + (c.cerrados_solos === 1 ? " proyecto terminado" : " proyectos terminados") + " esta semana." : "";
     if (solos) $("datos").appendChild(el("p", "solos", solos));
     l.forEach(function (p) { (por[p.tipo] = por[p.tipo] || []).push(p); });
-    var hay = false;
+    var hay = false, ancla = decodeURIComponent((location.hash || "").slice(1));
+    /* A · Bandeja por urgencia: lo que te espera y las pruebas, lo más viejo primero (es lo más urgente). */
+    var band = l.filter(function (p) { return JUAN[p.tipo] || p.tipo === "probar"; }).sort(function (a, b) { return a.actualizado - b.actualizado; });
+    if (band.length) {
+      hay = true;
+      var arriba = band.filter(function (p) { return p.id === PRIMERO || p.id === ancla; })[0] || band[0];
+      var sp = el("section"); sp.setAttribute("data-bandeja", "proximo"); sp.appendChild(el("h2", "", "Lo próximo"));
+      var gp = el("div", "grupo proximo"); gp.appendChild(tarjeta(arriba, true)); sp.appendChild(gp); cu.appendChild(sp);
+      var resto = band.filter(function (p) { return p !== arriba; });
+      if (resto.length) {
+        var sf = el("section"), hf = el("h2"); sf.setAttribute("data-bandeja", "fila"); hf.appendChild(document.createTextNode("En fila")); hf.appendChild(el("span", "n", String(resto.length))); sf.appendChild(hf);
+        var gf = el("div", "grupo");
+        resto.forEach(function (p) {
+          var f = el("div", "fila-it"); f.id = "f-" + p.id; var pt = el("span", "punto"); pt.setAttribute("data-t", p.tipo); f.appendChild(pt);
+          var tx = el("div", "tx"); tx.appendChild(el("b", "", p.nombre));
+          var que = p.tipo === "decidir" ? ((p.preguntas[0] || {}).p || p.que_falta || "Decídelo") : p.tipo === "probar" ? "Probarlo · " + (p.prueba_pasos || 0) + " pasos" : p.tipo === "desbloquear" ? "Hazlo tú · " + (p.pasos || []).length + " pasos" : "Revisar y aprobar";
+          tx.appendChild(el("span", "", que + " · " + edad(p.dias))); f.appendChild(tx);
+          f.appendChild(boton(p.tipo === "probar" ? "Probar" : p.tipo === "decidir" ? "Decidir" : p.tipo === "revisar" ? "Revisar" : "Ver", "ac", function () { PRIMERO = p.id; pintar(); try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch (e) { window.scrollTo(0, 0); } }));
+          gf.appendChild(f);
+        });
+        sf.appendChild(gf); cu.appendChild(sf);
+      }
+    }
     TIPOS.forEach(function (t) {
+      if (JUAN[t[0]] || t[0] === "probar") return;   // van en la bandeja de arriba
       var xs = por[t[0]]; if (!xs || !xs.length) return; hay = true;
-      if (JUAN[t[0]] || t[0] === "probar") xs.sort(function (a, b) { return a.actualizado - b.actualizado; });   // lo más viejo primero: es lo más urgente
       var s = el("section"), h = el("h2"); s.setAttribute("data-tipo", t[0]); h.appendChild(document.createTextNode(TITULO[t[0]])); h.appendChild(el("span", "n", String(xs.length)));
       if (t[0] === "en marcha" || t[0] === "hecho" || t[0] === "informativo") {
         /* Lo que no espera a Juan va plegado y por Proyecto › Subproyecto (en el orden del catálogo, j.proyectos). */
@@ -314,7 +352,6 @@
       cu.appendChild(s);
     });
     if (!hay) { var v = el("div", "vacio"); v.appendChild(el("h1", "", "Nada por aquí")); v.appendChild(el("p", "", F.tipo || F.proyecto || F.quien || F.edad ? "No hay proyectos con esos filtros." : "No hay nada abierto. Lo que pidas a Claudio o hagamos en una sesión aparece aquí.")); cu.appendChild(v); }
-    var ancla = decodeURIComponent((location.hash || "").slice(1));
     if (ancla) { var x = $("p-" + ancla); if (x) { x.classList.add("marca"); try { x.scrollIntoView({ block: "center" }); } catch (e) {} } }
   }
   function cargar() {

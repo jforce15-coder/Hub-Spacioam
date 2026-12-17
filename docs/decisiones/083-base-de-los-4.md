@@ -20,7 +20,7 @@ avanzando. Es como un reinicio».
    prohibido, se entrega parcial. El agente queda libre y toma lo siguiente de su carril.
 3. **La Base** (`alma/base-los4.html`): su pestaña sale de lo que corría (pasos y tarea del Safari) y abre la Base con lo
    que quedó a medias, por qué, la cola y lo siguiente, todo en el # de la dirección. Desde ahí, «Seguir» o «Darla por
-   hecha» (op `base` de la app). Cómo se ve lo decide Juan en Pruebas; mientras tanto, la versión sencilla.
+   hecha» (op `base` de la app). Cómo se ve: B · Pista (Juan lo eligió en Pruebas el 17-dic-2026): paradas sobre una línea, de dónde viene a dónde va.
 4. **A mano:** el robot `cuatro_reiniciar { rol }` o `{ pedido, motivo }` (cierra el pedido como «resuelto») y el botón
    «Reiniciar» de la tarjeta del agente (op `reiniciar`).
 5. **La herramienta se niega:** `safari` y `pestana` niegan el correo y las contraseñas, como `planear` y `repartir`

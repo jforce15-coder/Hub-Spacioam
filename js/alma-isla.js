@@ -191,7 +191,7 @@
     ".isla4.fila .i4-u { width: var(--i4-cara); height: var(--i4-cara); margin: calc(var(--i4-cara) / -2) 0 0 calc(var(--i4-cara) / -2); z-index: 3; }",
     ".isla4.fila .i4-k { --i4-caja: calc(var(--i4-cara) * var(--i4-uni, 2.1)); width: var(--i4-caja); height: var(--i4-caja); margin: calc(var(--i4-caja) / -2) 0 0 calc(var(--i4-caja) / -2); transform: none; }",
     ".isla4.fila .i4-u svg, .isla4.fila .i4-u[data-e] svg { transform: none; opacity: 1; } .isla4.fila .i4-u[data-e=\"apagado\"] svg { opacity: .55; }",
-    ".isla4 .i4-es { position: absolute; left: 50%; top: calc(100% + var(--i4-entre, 3px)); transform: translateX(-50%); width: var(--i4-slot, 44px); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: clip;",
+    ".isla4 .i4-es { position: absolute; left: 50%; top: calc(100% + var(--i4-entre, 3px)); transform: translateX(-50%); width: var(--i4-slot, 44px); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;",
     "  font: 600 var(--i4-letra, 11px)/1.15 var(--i4-sis); letter-spacing: -.01em; color: rgba(255,255,255,.92); opacity: 0; pointer-events: none; }",
     ".isla4 .i4-es { transition: opacity var(--i4-t) ease; }",
     ".isla4.fila .i4-u:not(.dentro) .i4-es { opacity: 1; } .isla4.fila .i4-u[data-e=\"trabajando\"] .i4-es { color: var(--c); }",

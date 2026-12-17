@@ -15,7 +15,7 @@ pongas en un lugar donde no estén visibles. Lo ideal sería corregir que la Isl
 Island Bar.» Y el mismo día: «tienen que ser un poco más grandes… apenas si se miran», «siempre tienen que estar visibles y
 al hacer clic en ellos debería llevarnos a la pantalla donde [está] lo que están trabajando».
 - **La fila de Los 4**: en el inicio, con Los 4 a la vista, la isla es una forma negra sólida que los lleva adentro, en fila,
-  de `AlmaIslaReglas.FILA4.cara` (iPhone 34 pt, iPad 42 pt; nunca menos de 32 y 40), cada uno con su estado en una línea
+  de `AlmaIslaReglas.FILA4.cara` (iPhone 22 pt, iPad 28 pt; dentro del rango 20–24 y 26–30), cada uno con su estado en una línea
   corta debajo (`estadoCorto`: «40 %», «libre», «duerme», «te toca»…). En el iPhone con Dynamic Island cuelga de la isla (la
   fila va debajo de la cámara); en el iPad y la simulada, adentro desde arriba. Una sola función: `AlmaIslaReglas.fila`.
 - Lo negro no lleva vidrio ni desenfoque y el dibujo de cada uno no se escala con `transform`: se pinta nítido a su tamaño.
@@ -25,13 +25,16 @@ al hacer clic en ellos debería llevarnos a la pantalla donde [está] lo que est
 - Si en ese ancho no cabe, `fila()` da null y Los 4 se quedan en la barra de arriba, a la vista.
 - Tocar a Los 4 (sin aviso) abre sus pestañas, «Sesiones de los 4»; con un aviso, la tarjeta de siempre.
 - Lo revisa `.github/los4-fila.js`.
+- **Tamaño medio** (Juan, 17-dic-2026, tras verlos a 34/42 pt: «ahora hiciste los cuatro fantásticos demasiado grandes. Los
+  necesito un poco más grandes de lo que estaban, pero no tanto»): 22 pt en el iPhone y 28 pt en el iPad. El check exige un
+  rango, no solo un mínimo.
 
 ## Por qué
-Ocho píxeles junto a una barra que brilla no se ven. Una cara de 34 a 42 pt sobre negro se reconoce de un vistazo y su estado
+Ocho píxeles junto a una barra que brilla no se ven. Una cara de 22 a 28 pt sobre negro se reconoce de un vistazo y su estado
 se lee sin abrir nada.
 
 ## Lo que no se toca
-- No vuelvas a poner a Los 4 afuera de la isla del inicio, ni a achicarlos de `FILA4.cara`, ni a darles un z-index suelto.
+- No vuelvas a poner a Los 4 afuera de la isla del inicio, ni a sacar `FILA4.cara` de su rango (ni puntitos ni enormes), ni a darles un z-index suelto.
 - Los lados de la Decisión 062 (izquierda, derecha, debajo) siguen para donde no hay fila (la Sala, la isla virtual).
 
 ## Dónde vive

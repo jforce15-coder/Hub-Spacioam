@@ -1,46 +1,136 @@
 {
   "_nota": "Qué publica el Mudador en alma@ (workflow traslado.yml). sincronizar: true = ya cortado; el workflow lo publica solo desde main cada 10 min (reemplaza a clasp). viejo = /exec del script viejo (de ahí se traen las Propiedades). copiar: \"todas\" o lista (un * al final = prefijo); excluir se aplica después. al_traer: funciones del proyecto que corren cuando Juan corre trasladoTraer (activadores). El viejo necesita apps-script/traslado.js (copia de entregar.js) publicado antes de traer. crear: true = proyecto nuevo sin viejo (voz-chico, el Hub chico de la voz; vigia-correo, el correo del Vigía de ALMA): sincronizar lo crea la primera vez (el Mudador no crea otro si ya existe).",
   "docs": {
-    "repo": "Docs-spacioam", "carpeta": "apps-script", "titulo": "Docs · Spacio AM",
+    "repo": "Docs-spacioam",
+    "carpeta": "apps-script",
+    "titulo": "Docs · Spacio AM",
     "viejo": "https://script.google.com/macros/s/AKfycbz2_KDtQ5Wm8LRiyEwCXxsHx_DtE4pe2b_aJlLFrN0zu7UvLrnh2PM-6VzbEf00oekW_Q/exec",
-    "copiar": "todas", "excluir": ["CUPO_*"], "al_traer": ["instalar"], "sincronizar": true
+    "copiar": "todas",
+    "excluir": [
+      "CUPO_*"
+    ],
+    "al_traer": [
+      "instalar"
+    ],
+    "sincronizar": true
   },
   "hub": {
-    "repo": "Hub-Spacioam", "carpeta": "apps-script", "titulo": "ALMA · Hub · Spacio AM",
+    "repo": "Hub-Spacioam",
+    "carpeta": "apps-script",
+    "titulo": "ALMA · Hub · Spacio AM",
     "viejo": "https://script.google.com/macros/s/AKfycbzTdkEpRPgnwaUIHWbQmrysPEqGYqTqDKYwMaQlnun-OT7B2hIa6KdSNS-aedWN-I0cZQ/exec",
-    "copiar": "todas", "excluir": ["CUPO_*", "TRASLADO_APAGADO"], "al_traer": [], "sincronizar": true
+    "copiar": "todas",
+    "excluir": [
+      "CUPO_*",
+      "TRASLADO_APAGADO"
+    ],
+    "al_traer": [],
+    "sincronizar": true
   },
   "login": {
-    "repo": "Hub-Spacioam", "carpeta": "login/apps-script", "titulo": "Login · Spacio AM",
+    "repo": "Hub-Spacioam",
+    "carpeta": "login/apps-script",
+    "titulo": "Login · Spacio AM",
     "viejo": "https://script.google.com/macros/s/AKfycbxfdwLzsA8bwgOxUTOtf3Hw1ptIm8Cy34tspmFndu3WtRrkVSSnGyBP7obRrm73mcUd/exec",
-    "copiar": "todas", "excluir": [], "al_traer": [], "sincronizar": true
+    "copiar": "todas",
+    "excluir": [],
+    "al_traer": [],
+    "sincronizar": true
   },
   "hola": {
-    "repo": "Hola-spacioam", "carpeta": "apps-script", "titulo": "Hola · Spacio AM",
+    "repo": "Hola-spacioam",
+    "carpeta": "apps-script",
+    "titulo": "Hola · Spacio AM",
     "viejo": "https://script.google.com/macros/s/AKfycbwnaUyShyZHDD--rLd7XouPY4mBpgEYPYVxG2bL86nswVg89XZ9jLMFkh2ktL2IG1VRUg/exec",
-    "copiar": "todas", "excluir": ["CUPO_*", "SES_FALLA"], "al_traer": ["holaTomarActivadores"], "sincronizar": true
+    "copiar": "todas",
+    "excluir": [
+      "CUPO_*",
+      "SES_FALLA"
+    ],
+    "al_traer": [
+      "holaTomarActivadores"
+    ],
+    "sincronizar": true
   },
   "epi": {
-    "repo": "Epi-spacioam", "carpeta": "apps-script", "titulo": "Epi · Spacio AM",
+    "repo": "Epi-spacioam",
+    "carpeta": "apps-script",
+    "titulo": "Epi · Spacio AM",
     "viejo": "https://script.google.com/macros/s/AKfycbxzYpBaTI_1S0VepOi810zrzB-fyC4R2Flug0ZEOOxNzZ9F7CLiSWaKXEtk1C17sfsX/exec",
-    "copiar": "todas", "excluir": ["CUPO_*"], "al_traer": ["epiTomarActivadores"], "sincronizar": true
+    "copiar": "todas",
+    "excluir": [
+      "CUPO_*"
+    ],
+    "al_traer": [
+      "epiTomarActivadores"
+    ],
+    "sincronizar": true
   },
   "grow": {
-    "repo": "Grow-spacioam", "carpeta": "apps-script", "titulo": "Grow · Spacio AM",
+    "repo": "Grow-spacioam",
+    "carpeta": "apps-script",
+    "titulo": "Grow · Spacio AM",
     "viejo": "https://script.google.com/macros/s/AKfycbxPYwdz0Q8za7_wZzX37QeqODoqwxOeoXZpeEWp94HKtHMqru12VPD4xt0cOtWHZA1LDQ/exec",
-    "copiar": "todas", "excluir": ["CUPO_*"], "al_traer": [], "sincronizar": true
+    "copiar": "todas",
+    "excluir": [
+      "CUPO_*"
+    ],
+    "al_traer": [],
+    "sincronizar": true
   },
   "mi": {
-    "repo": "mi-spacioam", "carpeta": "apps-script", "titulo": "Mi · Spacio AM",
+    "repo": "mi-spacioam",
+    "carpeta": "apps-script",
+    "titulo": "Mi · Spacio AM",
     "viejo": "https://script.google.com/macros/s/AKfycbzqUTv_0NuNBVRXhlfHGaS5RdWKjBAmfA-dIsdDnMLbl2aE2PriEXNWw3qCi8yPF28qaQ/exec",
-    "copiar": "todas", "excluir": ["CUPO_*", "SA_HSP"], "al_traer": ["miTomarActivadores"], "sincronizar": true
+    "copiar": "todas",
+    "excluir": [
+      "CUPO_*",
+      "SA_HSP"
+    ],
+    "al_traer": [
+      "miTomarActivadores"
+    ],
+    "sincronizar": true
   },
   "voz-chico": {
-    "repo": "Hub-Spacioam", "carpeta": "voz-chico", "titulo": "Voz chico · Spacio AM",
-    "copiar": [], "excluir": [], "al_traer": [], "sincronizar": true, "crear": true
+    "repo": "Hub-Spacioam",
+    "carpeta": "voz-chico",
+    "titulo": "Voz chico · Spacio AM",
+    "copiar": [],
+    "excluir": [],
+    "al_traer": [],
+    "sincronizar": true,
+    "crear": true
   },
   "vigia-correo": {
-    "repo": "Hub-Spacioam", "carpeta": "vigia-correo", "titulo": "Vigía · correo · Spacio AM",
-    "copiar": [], "excluir": [], "al_traer": [], "sincronizar": true, "crear": true
+    "repo": "Hub-Spacioam",
+    "carpeta": "vigia-correo",
+    "titulo": "Vigía · correo · Spacio AM",
+    "copiar": [],
+    "excluir": [],
+    "al_traer": [],
+    "sincronizar": true,
+    "crear": true
+  },
+  "prueba-biblio": {
+    "repo": "Hub-Spacioam",
+    "carpeta": "pruebas/sin-versiones/biblioteca",
+    "titulo": "Prueba desechable · biblioteca (sin versiones)",
+    "copiar": [],
+    "excluir": [],
+    "al_traer": [],
+    "sincronizar": false,
+    "crear": true
+  },
+  "prueba-cascara": {
+    "repo": "Hub-Spacioam",
+    "carpeta": "pruebas/sin-versiones/cascara",
+    "titulo": "Prueba desechable · cáscara (sin versiones)",
+    "copiar": [],
+    "excluir": [],
+    "al_traer": [],
+    "sincronizar": false,
+    "crear": true
   }
 }

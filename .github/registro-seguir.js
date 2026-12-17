@@ -2,7 +2,7 @@
    Que no vuelva:
    1. Lo que Juan contestó y espera a una sesión hace 12 h o más sale de UNA función pura, regSeguirElegir_
       (apps-script/registroseguir.js): solo filas de sesión, con la última palabra de Juan, sin lo pausado, bloqueado, externo,
-      ya pasado a Claude («mp:») ni lo reabierto; lo más viejo primero.
+      ya pasado a Claude («mp:»), lo reabierto ni un «Sí» suelto sin su pregunta; lo más viejo primero.
    2. La Rutina de cada hora la llama (regSeguirSolos_, paso 3c) y se lo pasa a Claude por el camino de siempre
       (paraClaudeCrear_), con tope por vuelta y por día; el robot proyectos_seguir hace el ensayo.
    3. El issue es público: lo que Juan dijo (el historial) va en «privado», nunca en que_quiere.
@@ -36,8 +36,10 @@ if (elegir) {
     fila('pasado', { sesion: 'mp:mp123' }), fila('claudio', { estado: 'espera a Claudio', quien_espera: 'Claudio' }),
     fila('juan', { quien_espera: 'Juan' }), fila('app', { origen: 'app_claudio' }), fila('unido', { estado: 'unido' }),
     fila('reabierto', { ajustes: [{ de: 'juan', ts: 50 * H, texto: 'Reabierto: no estaba terminado.' }] }),
+    fila('sisuelto', { ajustes: [{ de: 'juan', ts: 50 * H, texto: 'Sí' }] }),
+    fila('siconpregunta', { ajustes: [{ de: 'juan', ts: 60 * H, texto: 'A «¿Lo enciendo?»: Sí' }], actualizado: 60 * H }),
   ], ahora, 12).map((m) => m.id);
-  ok(L.join() === 'viejo,nuevo', '1 · solo lo que Juan contestó hace 12 h o más y nadie tocó, lo más viejo primero (salió: ' + L.join() + ')');
+  ok(L.join() === 'viejo,siconpregunta,nuevo', '1 · solo lo que Juan contestó hace 12 h o más y nadie tocó, lo más viejo primero (salió: ' + L.join() + ')');
 }
 
 /* 2 · la rutina lo llama, por el camino de siempre y con tope */

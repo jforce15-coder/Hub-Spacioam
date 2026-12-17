@@ -18,7 +18,7 @@ var RSEG_HORAS_ = 12, RSEG_POR_VUELTA_ = 1, RSEG_POR_DIA_ = 6;
 
 /* Puro (lo prueba .github/registro-seguir.js): de las filas del registro, lo que Juan contestó y espera a una sesión hace
    RSEG_HORAS_ h o más, lo más viejo primero. Fuera: lo de Claudio de la app, lo quieto a propósito (pausa, bloqueado,
-   externo), lo ya pasado a Claude (sesion «mp:»), lo que una sesión tocó después de Juan y lo reabierto a mano. */
+   externo), lo ya pasado a Claude (sesion «mp:»), lo que una sesión tocó después de Juan, lo reabierto a mano y el «Sí» suelto. */
 function regSeguirElegir_(filas, ahora, horas) {
   var lim = (Number(horas) || 12) * 3600000, norm = function (t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim(); };
   var quietos = ['en pausa', 'bloqueado', 'espera externa', 'espera a claudio', 'unido', 'cerrado', 'archivado'];
@@ -27,6 +27,7 @@ function regSeguirElegir_(filas, ahora, horas) {
     if (norm(m.quien_espera).indexOf('ses') !== 0 || /^mp:/.test(String(m.sesion || ''))) return false;
     var u = (m.ajustes || []).slice(-1)[0];
     if (!u || u.de !== 'juan' || /^reabierto/i.test(String(u.texto || '').trim())) return false;
+    if (/^(si|sí|ok|okay|dale|va|listo|claro|perfecto|de acuerdo)[.!]?$/i.test(String(u.texto || '').trim())) return false;   // un «Sí» suelto, sin la pregunta que contesta: Claude no sabría a qué (puede ser mandarle algo a alguien)
     return ahora - (Number(u.ts) || 0) >= lim && ahora - (Number(m.actualizado) || 0) >= lim;
   }).sort(function (a, b) { return Number(a.ajustes.slice(-1)[0].ts) - Number(b.ajustes.slice(-1)[0].ts); });
 }

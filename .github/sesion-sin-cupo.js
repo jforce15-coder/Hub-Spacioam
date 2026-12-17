@@ -52,6 +52,17 @@ const b64u = x => Buffer.from(x).toString('base64').replace(/=+$/, '').replace(/
   ok(ctx.sesionLogin_('sin-firma') === null, 'Hub sin cupo: texto sin firma, no entra');
   delete props.LOGIN_SECRETO; for (const k in cache) delete cache[k];
   ok(ctx.sesionLogin_(vale) === null, 'Hub sin cupo y sin LOGIN_SECRETO: no entra (no se abre nada)');
+
+  /* 16-dic-2026: la llave para hablar con el login sale de llave_ (apps-script/llaves.js), sin valor de respaldo escrito. */
+  vm.runInContext(sacar(fs.readFileSync(path.join(RAIZ, 'apps-script', 'llaves.js'), 'utf8'), 'llave_'), ctx);
+  let enviado = null; ctx.cupoAgotado_ = () => false;
+  ctx.uf_ = (u, o) => { llamadas++; enviado = JSON.parse(o.payload); return { getContentText: () => JSON.stringify({ ok: true, profile: prof }) }; };
+  props.LOGIN_SECRETO = SECRETO; llamadas = 0; for (const k in cache) delete cache[k];
+  const r2 = ctx.sesionLogin_(vale);
+  ok(r2 && r2.email === prof.email && llamadas === 0, 'Hub sin LOGIN_TOKEN: no le manda nada al login (ni un valor escrito en el código) y solo revisa la firma');
+  props.LOGIN_TOKEN = 'llave-de-prueba-login'; for (const k in cache) delete cache[k];
+  const r3 = ctx.sesionLogin_(vale);
+  ok(r3 && llamadas === 1 && enviado && enviado.token === 'llave-de-prueba-login' && enviado.action === 'verify', 'Hub con LOGIN_TOKEN: le pregunta al login con esa llave');
 }
 
 /* ── 2 ── Login: entrar con Google sin cupo. */

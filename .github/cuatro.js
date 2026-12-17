@@ -474,5 +474,15 @@ const enCaja = (c, fn) => vm.runInContext('(' + fn.toString() + ')', c);
   ok(/Un pago no es un paso/.test(NP('Pagar el trámite en la página oficial')), 'pagar sigue sin ser un paso');
   ok(/Un mensaje a alguien/.test(NP('Enviar un mensaje al equipo')), 'enviar un mensaje sigue sin ser un paso'); }
 
+/* Pedido pc1797550473825 (17-dic-2026; Decisión 103): la palabra «API Key» no frena; el valor y pedir manejarlo, sí. */
+{ const c = caja(), S = c.cuatroSecreto_;
+  ok(S('Llévame a Alibaba Model Studio hasta “API Key” y toca “Create API Key”') === '', 'ir hasta «API Key» y tocar «Create API Key» sí se puede');
+  ok(S('crea la llave de DashScope en la región Singapur') === '', 'crear la llave de DashScope sí se puede');
+  ok(S('escribe la api key en el campo') !== '' && S('copia el token y guárdalo') !== '' && S('dime la llave') !== '', 'escribir, copiar o decir una llave sigue frenado');
+  ok(/parece una llave/.test(S('la llave es sk-' + 'a'.repeat(32))), 'el valor de una llave (sk-…) se frena');
+  ok(S('mi contraseña es x') !== '' && S('paga con 4111 1111 1111 1111') !== '', 'contraseña y tarjeta siguen frenadas');
+  const t = c.cuatroTaparLlaves_({ texto: 'Tu llave: sk-' + 'b'.repeat(32), lista: ['AIza' + 'c'.repeat(35)], n: 3 });
+  ok(!/sk-b|AIzac/.test(JSON.stringify(t)) && /llave tapada/.test(t.texto) && t.n === 3, 'cuatroTaparLlaves_ tapa la llave en textos, listas y objetos'); }
+
 if (fallo) { console.log('::error::Los 4 Fantásticos: algo del motor no cumple (apps-script/cuatro.js).'); process.exit(1); }
 console.log('Los 4 Fantásticos: el motor cumple.');

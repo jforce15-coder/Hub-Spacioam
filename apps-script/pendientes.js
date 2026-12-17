@@ -10,7 +10,7 @@
    no frenar la respuesta) o por pendAvisar_ (encargos, Claude, correos, entregas, programados).
    Algunos traen tarjeta (un vuelo: ruta, fecha, aerolínea, precio) y acciones («Comprar» abre la página; Juan paga ahí).
    Hoja ALMA_PENDIENTES. */
-var PEND_CAB_ = ['id', 'ts', 'email', 'tipo', 'area', 'proyecto', 'titulo', 'resumen', 'detalle', 'tarjeta', 'acciones', 'estado', 'origen', 'ret_id', 'importancia', 'tema_id', 'motivo', 'repregunta'];   // tema_id: temas.js (#526) · motivo y repregunta: pendlimpieza.js (#567)
+var PEND_CAB_ = ['id', 'ts', 'email', 'tipo', 'area', 'proyecto', 'titulo', 'resumen', 'detalle', 'tarjeta', 'acciones', 'estado', 'origen', 'ret_id', 'importancia', 'tema_id', 'motivo', 'repregunta', 'contexto'];   // tema_id: temas.js (#526) · motivo y repregunta: pendlimpieza.js (#567)
 var PEND_HORA_ = 3600000;
 var PEND_TIPOS_ = ['atencion', 'aviso', 'hecho'];
 
@@ -115,6 +115,11 @@ function pendVueloUrl_(v) {
 /* o.aviso: lo que el aviso de la app lleva además (tipo, titulo, datos): el resultado de Los 4 se abre solo (cuatrolanzar.js). */
 function pendCrear_(adm, c, o) {
   if (!c || c.tipo === 'nada') return null;
+  /* La decisión con su recomendada (mensajes.js, decisionContexto_): si trae contexto, completo o no se crea.
+     Decisión 091 (docs/decisiones/091-la-decision-con-su-recomendada.md) */
+  var ctx = null;
+  if (c.contexto) { ctx = decisionContexto_(c.contexto); if (!ctx) { console.error('pendCrear_: contexto incompleto (qué pasó, el problema, qué necesito, opciones y la recomendada con su porqué) · ' + String(c.titulo || '').slice(0, 60)); return null; } }
+  if (ctx) { o = Object.assign({}, o || {}); o.aviso = Object.assign({ contexto: ctx }, o.aviso || {}); }
   var it = null, av = null;   // av: el aviso que quedó para la app (fila._aviso: spTarjeta_ sabe si hace falta la red)
   /* Lo que necesita a Juan también queda como tema por retomar (Alma empieza por ahí en la próxima llamada). */
   if (c.tipo === 'atencion' && o.push) {
@@ -122,7 +127,7 @@ function pendCrear_(adm, c, o) {
   }
   var fila = { id: 'pd' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), ts: Date.now(), email: adm.email, tipo: c.tipo, area: c.area, proyecto: String(c.proyecto || '').slice(0, 60),
     titulo: tituloCorto_(c.titulo, 100), resumen: String(c.resumen || '').slice(0, 300), detalle: String(o.detalle || '').slice(0, 4000),
-    tarjeta: c.tarjeta ? JSON.stringify(c.tarjeta).slice(0, 1500) : '', acciones: JSON.stringify(c.acciones || []), estado: 'abierto', origen: o.origen || '', ret_id: it ? it.id : '', importancia: c.importancia || 2, tema_id: o.tema || '', motivo: '', repregunta: '' };
+    tarjeta: c.tarjeta ? JSON.stringify(c.tarjeta).slice(0, 1500) : '', acciones: JSON.stringify(c.acciones || []), estado: 'abierto', origen: o.origen || '', ret_id: it ? it.id : '', importancia: c.importancia || 2, tema_id: o.tema || '', motivo: '', repregunta: '', contexto: ctx ? JSON.stringify(ctx) : '' };
   /* Lo que espera a Juan es un tema (temas.js): el del turno o uno propio que se cierra cuando la tarjeta se resuelve. */
   if (c.tipo === 'atencion' && !fila.tema_id) { try { fila.tema_id = temaCrear_(adm, { tipo: 'pendiente', titulo: fila.titulo, origen: 'pendiente', origen_id: fila.id, ultimo_paso: fila.resumen.slice(0, 200), espera: 'juan' }).id; } catch (e) { console.error('pendCrear_ tema: ' + e); } }
   /* Si la hoja no se puede escribir (candado ocupado), la notificación igual sale (25-nov-2026: antes se perdía todo). */
@@ -193,12 +198,13 @@ function pendItems_(ses, adm, noti) {
     /* en Notificaciones, lo que es para leer o ya quedó listo se queda lo que dice su tipo (PEND_VENCE_H_: 3 días o 1) */
     var vivo = pendVivo_(x, ahora) || (noti && String(x.estado) === 'abierto' && x.tipo !== 'atencion' && ahora - x.ts < pendVenceH_(x) * 3600000);
     if (String(x.email).toLowerCase() !== String(adm.email).toLowerCase() || !vivo) return;
-    var tj = null, ac = []; try { tj = x.tarjeta ? JSON.parse(x.tarjeta) : null; } catch (e) {} try { ac = JSON.parse(x.acciones || '[]'); } catch (e) {}
+    var tj = null, ac = [], cx = null; try { tj = x.tarjeta ? JSON.parse(x.tarjeta) : null; } catch (e) {} try { ac = JSON.parse(x.acciones || '[]'); } catch (e) {}
+    try { cx = x.contexto ? JSON.parse(x.contexto) : null; } catch (e) {}   // qué pasó · el problema · la recomendada (decisionContexto_)
     /* Una pregunta que trae opciones en el texto se contesta en un toque, como la del chat (#567, js/sa-nav.js). */
     if (!tj && x.tipo === 'atencion') { var ops = pendOpcionesDe_(x); if (ops.length >= 2) tj = { tipo: 'pregunta', opciones: ops, esfera: '', subcategoria: x.proyecto || '' }; }
     items.push({ id: String(x.id), fuente: 'alma', seccion: pendEncargoSoloAvisa_(x) ? 'leer' : PEND_SECCION_[x.tipo] || 'leer', area: x.area, proyecto: x.proyecto, titulo: x.titulo, resumen: x.resumen,
       detalle: x.detalle, tarjeta: tj, acciones: ac, ts: x.ts, importancia: Number(x.importancia) || 2, resolver: x.tipo === 'atencion', responder: x.tipo === 'atencion', resultado: x.origen === 'segundo_plano',
-      nivel: pendNivel_(x), origen: x.origen || '' });
+      nivel: pendNivel_(x), origen: x.origen || '', contexto: cx || undefined, recomendada: cx && cx.recomendada ? cx.recomendada.texto : undefined });
   });
   /* Lo que Alma está vigilando (vigilancias.js): «Vigilando: …» con «Dejar de vigilar». */
   try { if (!noti) vigTarjetas_(adm).forEach(function (x) { items.push(x); }); } catch (e) { console.error('pendItems_ vigilancias: ' + e); }

@@ -547,7 +547,9 @@
     ".san-scope .san-pv-fila .cu{padding:0 2px 14px 43px;font:500 13px/1.5 Montserrat,system-ui,sans-serif;color:#55524F}.san-scope .san-pv-fila .cu p{margin:0 0 8px}.san-scope .san-pv-fila .cu .md{font-size:12.5px;color:#6F6867;overflow-wrap:anywhere}.san-scope .san-pv-fila .cu button{border:0;padding:10px 14px;border-radius:999px;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:#3E3F3F;color:#FAF8F6;cursor:pointer}",
     ".san-scope .san-pc.san-pv-dec{padding:16px 16px 0;overflow:visible;border-radius:22px}.san-scope .san-pv-dq{display:flex;align-items:center;gap:8px;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867}.san-scope .san-pv-dq>i{width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#F2B08F,#E9826A 60%,#8FA5C8)}.san-scope .san-pv-dq.claudio>i{background:radial-gradient(circle at 35% 35%,#FFB25E,#E66A0E)}.san-scope .san-pv-dq .san-pv-u{margin-left:auto}",
     ".san-scope .san-pv-dt{margin:10px 0 4px;font:400 27px/1.1 Valky,'Cormorant Garamond',Georgia,serif;color:#3E3F3F;overflow-wrap:anywhere}.san-scope .san-pv-dm{font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#6F6867}",
-    ".san-scope .san-pv-ctx{margin:14px 0 4px;padding:2px 14px;border-radius:16px;background:rgba(255,255,255,.62);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}.san-scope .san-pv-ctx .r{padding:10px 0}.san-scope .san-pv-ctx .r+.r{border-top:1px solid rgba(62,63,63,.08)}.san-scope .san-pv-ctx b{display:block;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867}.san-scope .san-pv-ctx p{margin:4px 0 0;font:500 14.5px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F;overflow-wrap:anywhere}.san-scope .san-pv-ctx p.poco{padding:10px 0;color:#6F6867;font-size:13px}",
+    ".san-scope .san-pv-ctx{margin:14px 0 4px;padding:2px 14px;border-radius:16px;background:rgba(255,255,255,.62);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}.san-scope .san-pv-ctx .r{padding:10px 0}.san-scope .san-pv-ctx .r+.r{border-top:1px solid rgba(62,63,63,.08)}.san-scope .san-pv-ctx b{display:block;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867}.san-scope .san-pv-ctx p{margin:4px 0 0;font:500 14.5px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F;overflow-wrap:anywhere}.san-scope .san-pv-ctx p.poco{padding:10px 0;color:#6F6867;font-size:13px}" +
+    ".san-scope .san-pv-ctx .r.rec{margin:4px -8px 8px;padding:10px 8px;border-radius:12px;background:rgba(217,103,79,.08)}.san-scope .san-pv-ctx .r.rec b{color:#A8432E}.san-scope .san-pv-ctx .r.rec p{font-weight:600}.san-scope .san-pv-ctx .r.rec p.pq{font-weight:500;font-size:13.5px;color:#55504E}" +
+    ".san-scope .san-op.rec{background:rgba(217,103,79,.07)}.san-scope .san-op .rch{margin-left:auto;padding:3px 8px;border-radius:999px;background:#A8432E;color:#fff;font:600 10.5px Montserrat,system-ui,sans-serif;font-style:normal;letter-spacing:.04em;flex:none}",
     ".san-scope .san-pv-dec>.cu{display:block;padding:4px 0 6px}.san-scope .san-pv-pie{position:sticky;bottom:0;z-index:5;margin:8px -16px 0;padding:14px 16px 16px;border-radius:0 0 22px 22px;background:linear-gradient(180deg,rgba(255,253,251,0),rgba(255,253,251,.94) 20px);display:flex;flex-direction:column;gap:10px}.san-scope .san-pv-pie .san-ops{margin:0}.san-scope .san-pv-pie .san-rp{padding:0}.san-scope .san-pv-pie .bt{justify-content:center}",
     ".san-scope .san-pv-sn{display:flex;gap:8px}.san-scope .san-pv-sn button{flex:1;min-height:50px;border:0;border-radius:25px;cursor:pointer;font:600 15px Montserrat,system-ui,sans-serif;background:#fff;color:#3E3F3F;box-shadow:inset 0 0 0 1px rgba(62,63,63,.12)}.san-scope .san-pv-sn button.si{background:#3E3F3F;color:#FAF8F6;box-shadow:none}.san-scope .san-pv-sn button.nt{flex:.7;font-size:13px}.san-scope .san-pv-sn button:disabled{opacity:.5}",
     ".san-scope .san-pv-msg{margin:0;padding:10px 14px;border-radius:14px;font:500 13.5px/1.45 Montserrat,system-ui,sans-serif}.san-scope .san-pv-msg.ok{background:#E6F2EA;color:#2F6B47}.san-scope .san-pv-msg.er{background:#FBEAE6;color:#B54D36}",
@@ -4426,8 +4428,12 @@
     var rec = ops.map(function (o) { return typeof o === "string" ? o : o && o.titulo; }).filter(function (t) { return /recomend/i.test(t || ""); })[0] || "";
     var necesito = plano(c.necesito || p.pregunta || p.resumen), pasaba = plano(c.pasaba) || corto(det, 360);
     if (pasaba && necesito && (pasaba === necesito || pasaba.indexOf(necesito) === 0)) pasaba = "";
-    var o = { pasaba: pasaba, necesito: necesito, propone: plano(c.propone || rec), si: plano(c.si), no: plano(c.no) };
-    o.poco = !o.pasaba && !o.propone && !o.si && !o.no;   // sin contexto: se dice, y Háblalo pide que lo explique
+    /* El problema y UNA recomendada con su porqué (Juan, 17-dic-2026: «qué pasó, cuál es el problema, qué necesita de
+       nosotros… una opción recomendada»; decisionContexto_ en apps-script/mensajes.js). Decisión 091 (docs/decisiones/091-la-decision-con-su-recomendada.md) */
+    var rc = c.recomendada && typeof c.recomendada === "object" ? c.recomendada : p.recomendada ? { texto: p.recomendada } : null;
+    var o = { pasaba: pasaba, problema: plano(c.problema), necesito: necesito, propone: rc && rc.porque ? "" : plano(c.propone || rec), si: plano(c.si), no: plano(c.no),
+      rec: rc && rc.texto && rc.porque ? { texto: plano(rc.texto), porque: plano(rc.porque) } : null };
+    o.poco = !o.pasaba && !o.problema && !o.propone && !o.rec && !o.si && !o.no;   // sin contexto: se dice, y Háblalo pide que lo explique
     o.mas = det.length > 360;
     return o;
   }
@@ -5213,9 +5219,10 @@
     if (vuelo) pendTarjetaVuelo(c, p.tarjeta);
     if (vuelo || (p.tarjeta && p.tarjeta.precio)) pendPrecio(c, p, accion);
     var g = pvEl("div", "san-pv-ctx"); g.setAttribute("data-pv", "contexto");
-    [["Qué pasaba", cx.pasaba], ["Qué necesito de ti", cx.necesito], ["Qué te propongo", cx.propone], ["Si dices sí", cx.si], ["Si dices no", cx.no]].forEach(function (z) {
+    [["Qué pasaba", cx.pasaba], ["El problema", cx.problema], ["Qué necesito de ti", cx.necesito], ["Qué te propongo", cx.propone], ["Si dices sí", cx.si], ["Si dices no", cx.no]].forEach(function (z) {
       if (!z[1]) return; var r = pvEl("div", "r"); r.appendChild(pvEl("b", "", z[0])); r.appendChild(pvEl("p", "", z[1])); g.appendChild(r);
     });
+    if (cx.rec) { var rr = pvEl("div", "r rec"); rr.setAttribute("data-pv", "recomendada"); rr.appendChild(pvEl("b", "", "Te recomiendo")); rr.appendChild(pvEl("p", "", "«" + cx.rec.texto + "»")); rr.appendChild(pvEl("p", "pq", "Por qué: " + cx.rec.porque)); g.appendChild(rr); }
     if (cx.poco) g.appendChild(pvEl("p", "poco", nom + " no dejó más contexto. Tócale «Háblalo con " + nom + "» y te lo explica antes de que decidas."));
     c.appendChild(g);
     var cu = pvEl("div", "cu");
@@ -5398,6 +5405,8 @@
       var b = d.createElement("button"); b.type = "button"; b.className = "san-op";
       var ic = w.SAUi ? w.SAUi.iconoOpcion(t) : (w.SAChat && w.SAChat.iconoOpcion) ? w.SAChat.iconoOpcion(t) : (/^(no|cancel)/i.test(t) ? "x" : /^(s[ií]|m[aá]ndalo|dale|ok)/i.test(t) ? "check" : "arrowUpRight");
       b.innerHTML = '<span class="ic">' + svg(OP_IC[ic] || OP_IC.arrowUpRight, 18) + '</span><span class="tx"></span>'; b.querySelector(".tx").textContent = t;
+      var rcT = p.contexto && p.contexto.recomendada ? p.contexto.recomendada.texto : p.recomendada;   // la recomendada, marcada (Decisión 091)
+      if (rcT && t === rcT) { b.classList.add("rec"); var ch = d.createElement("em"); ch.className = "rch"; ch.textContent = "Recomendada"; b.appendChild(ch); }
       b.onclick = function () {
         if (b.disabled) return; tocado(b); soltar(false); b.classList.add("on"); if (aviso) { aviso.remove(); aviso = null; }
         var falla = function (e) { soltar(true); aviso = d.createElement("p"); aviso.className = "er"; aviso.textContent = e || "No se pudo enviar. Inténtalo de nuevo."; tj.appendChild(aviso); };

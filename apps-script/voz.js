@@ -1974,6 +1974,7 @@ function vozAvisoPoner_(adm, texto, retId, o) {
     /* por qué, el problema, opciones y la recomendada (mensajes.js): solo en el historial, que es de donde lo lee la ventanita;
        la cola (VOZ_AVISOS, de todos los administradores) no lo lleva. Decisión 091 (docs/decisiones/091-la-decision-con-su-recomendada.md) */
     var ctxG = null; try { ctxG = typeof mensajeContextoGuardar_ === 'function' ? mensajeContextoGuardar_(o) : null; } catch (e) {}
+    if (ctxG && ctxG.opciones && ctxG.opciones.length) nuevo.decide = true;   // espera una decisión: lo único que sale solo (Decisión 099)
     if (o.prueba) nuevo.prueba = true;   // «Probar con Siri» desde el Hub web (notifPruebaApi_): la app la arma con Siri y no la dice
     try { var ped = abrePedidosDe_(adm, o); if (ped.length) nuevo.pedidos = ped; } catch (e) {}
     /* Notificación push (pushapp.js): con la app dormida y su push listo, sale también por OneSignal; la marca hace que la
@@ -2077,6 +2078,9 @@ function vozAvisoSalida_(a, rets, pends, nombre, op) {
   if (orb) o.orbita = String(orb).slice(0, 90);
   if (pd) { o.titulo = String(pd.titulo || '').slice(0, 80); o.lineas = avisoLineas_(pd.detalle || pd.resumen, 3); o.pendiente = String(pd.id); }
   else if (a.datos && a.datos.length) { o.titulo = String(a.titulo || ''); o.lineas = a.datos.slice(0, 3); }   // los datos ordenados del aviso (avisotexto.js)
+  /* ¿Espera una decisión de Juan? Con la app abierta, lo que no (y no es urgente) llega callado a la lista, sin banner
+     (alma-app AjustesNotif.abiertaCallada). Decisión 099 (docs/decisiones/099-la-ventanita-solo-sale-con-una-decision.md) */
+  o.decide = !!(a.decide || (pd && pd.tipo === 'atencion'));
   var ab = typeof avisoAbrir_ === 'function' ? avisoAbrir_(a, pd, orb) : null; if (ab) o.abrir = ab;   // al tocar la notificación (local o push), a dónde lleva
   return o;
 }

@@ -58,18 +58,73 @@
     return true;
   }
 
+
   /* EL MENSAJE DE ALMA CON SU CONTEXTO (apps-script/mensajes.js, Decisión 090): al tocar «Alma te dejó un mensaje» se abre
-     ese mensaje; al abrir Alma con mensajes sin leer, aparece el más reciente hasta que tocas «Entendido».
-     Qué pasó · el problema · por qué te llega · qué necesito · las opciones (la recomendada marcada, con su porqué) · el
-     botón al lugar donde se decide.
-     SALE DE LA ISLA (Juan, 17-dic-2026, con la captura del iPad: «deberían de salir del Island Bar… deberían de poder
-     minimizarse… puse ir a decisión y no la puedo ver completa»): la ventanita nace de la isla (la de verdad o la simulada,
-     js/alma-isla.js; sin isla, del centro de arriba) y crece hacia abajo. «Minimizar» (o deslizarla hacia arriba) la
-     recoge de vuelta a la isla y deja junto a ella la señal de cuántos mensajes quedan; tocar la señal la vuelve a abrir.
-     «Ir a decidir» la recoge sola antes de abrir el lugar de la decisión: nunca queda encima.
-     Decisión 091 (docs/decisiones/091-la-decision-con-su-recomendada.md). */
+     ese mensaje en su ventanita. SALE DE LA ISLA: nace del lugar de la isla (la de verdad o la simulada,
+     js/alma-isla.js; sin isla, del centro de arriba), crece hacia abajo y se recoge a ella.
+     SOLO SALE SOLA UNA DECISIÓN (Juan, 17-dic-2026, con la captura del iPhone: «Están obstruyendo la pantalla… no se pueden
+     esconder, si las escondes una se empieza a salir otra… Alma no sabe qué hacer con las notificaciones… si la toco se va
+     para arriba, se pone en el centro de la pantalla tapando el texto»). Las reglas viven en piezas puras (SADestino.reglas,
+     .github/notif-ajustes.js bloque 13):
+     · abreSola: al abrir Alma o al volver a ella, sale sola SOLO una decisión que nunca salió (m.decide), y no si Juan la
+       escondió hace menos de CALLA_MIN minutos (salvo urgente: la lista fija de La jornada de Alma). Lo informativo nunca
+       sale solo: suma al número de la isla («3 mensajes por leer») y está en Para ti. Una ventanita a la vez.
+     · cerrar: Entendido, responder, deslizar, Minimizar, deslizar hacia arriba o tocar fuera la recogen a la isla y callan
+       las que siguen: NUNCA sale la siguiente sola. Tocar el número de la isla la vuelve a abrir.
+     · botonesDe: lo informativo trae un único «Entendido»; una decisión, sus opciones A · B · C del mismo tamaño y peso (la
+       recomendada marcada) y, discretos, «Contestar con voz» y «Ver todo».
+     · marco: dónde va la ventanita (colgada de la isla, sin pasar del 60 % de la pantalla ni llegar a la barra de abajo)
+       y el lugar fijo de Alma en ella: su hueco en la barra de arriba (data-sa-hueco), como el icono de una notificación.
+       La roca de sa-nav se sienta ahí (js/sa-nav.js, hojaConHueco) y tocarla no la mueve: el toque es de la ventanita.
+     Decisión 091 (docs/decisiones/091-la-decision-con-su-recomendada.md)
+     Decisión 099 (docs/decisiones/099-la-ventanita-solo-sale-con-una-decision.md). */
   var M = { el: null, lista: [], min: false, chip: null, despues: 0, graba: null };
+  var CALLA_MIN = 30, K_CALLA = "sad_callado", K_VISTOS = "sad_vistos", ALMA_TAM = 38, ALMA_HUECO = "encajada";
   function quieto() { try { return w.matchMedia && w.matchMedia("(prefers-reduced-motion: reduce)").matches; } catch (e) { return false; } }
+  function guardado(k, def) { try { var v = JSON.parse(w.localStorage.getItem(k) || "null"); return v == null ? def : v; } catch (e) { return def; } }
+  function guardar(k, v) { try { w.localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+
+  /* ── Las reglas (puras: sin página; las prueba .github/notif-ajustes.js, bloque 13) ── */
+  function esDecision(m) { var c = (m && m.contexto) || {}; return !!(m && (m.decide != null ? m.decide : c.opciones && c.opciones.length)); }
+  /* Decisiones primero (la urgente antes), luego lo más reciente. */
+  function orden(lista) {
+    return (lista || []).slice().sort(function (a, b) {
+      var da = esDecision(a) ? (a.urgente ? 2 : 1) : 0, db = esDecision(b) ? (b.urgente ? 2 : 1) : 0;
+      return db - da || (b.ts || 0) - (a.ts || 0);
+    });
+  }
+  /* El mensaje que puede salir solo, o null. o: { ahora, calladoHasta, vistos: { id: 1 } }. */
+  function abreSola(lista, o) {
+    o = o || {}; var ahora = o.ahora || Date.now(), calla = (o.calladoHasta || 0) > ahora, vistos = o.vistos || {};
+    var l = orden(lista);
+    for (var i = 0; i < l.length; i++) {
+      var m = l[i];
+      if (!m || !m.contexto || !esDecision(m) || vistos[m.id]) continue;
+      if (calla && !m.urgente) continue;
+      return m;
+    }
+    return null;
+  }
+  /* Qué botones lleva: { opciones: [{ letra, texto, rec }], secundarios: ["voz", "ver"], entendido }. */
+  function botonesDe(m) {
+    var c = (m && m.contexto) || {}, ops = esDecision(m) && c.opciones ? c.opciones.slice(0, 4) : [];
+    if (!ops.length) return { opciones: [], secundarios: [], entendido: true };
+    return { opciones: ops.map(function (o, i) { return { letra: "ABCD".charAt(i), texto: o.texto, rec: !!o.recomendada }; }),
+      secundarios: ["voz"].concat(m.donde || m.orbita ? ["ver"] : []), entendido: false };
+  }
+  /* Dónde va. i: la isla { x, top, bottom }; vw, vh: la pantalla; o: { abajo } lo que ocupa la barra de abajo.
+     → { left, top, width, maxH, alma: { x, y, s } } (alma: el centro y el tamaño del hueco de Alma en la barra de arriba). */
+  var MARCO = { aire: 10, lado: 16, ancho: 440, padTop: 8, padLado: 16, barra: 48, mitad: 0.6, minH: 160, abajo: 112 };
+  function marco(i, vw, vh, o) {
+    o = o || {};
+    var ancho = Math.min(MARCO.ancho, vw - 2 * MARCO.lado), left = Math.max(MARCO.lado, Math.min(i.x - ancho / 2, vw - ancho - MARCO.lado));
+    var top = i.bottom + MARCO.aire, abajo = o.abajo != null ? o.abajo : MARCO.abajo;
+    var maxH = Math.max(MARCO.minH, Math.min(Math.round(vh * MARCO.mitad), vh - top - abajo));
+    return { left: left, top: top, width: ancho, maxH: maxH,
+      alma: { x: left + MARCO.padLado + ALMA_TAM / 2, y: top + MARCO.padTop + MARCO.barra / 2, s: ALMA_TAM } };
+  }
+
+  /* ── La página ── */
   function arribaSeguro() {
     var p = d.createElement("div"); p.style.cssText = "position:fixed;top:0;left:0;height:env(safe-area-inset-top,0px);width:1px;visibility:hidden";
     (d.body || d.documentElement).appendChild(p); var h = p.getBoundingClientRect().height || 0; p.remove(); return h;
@@ -79,26 +134,29 @@
     try { var f = d.querySelector(".isla4:not([hidden]) .i4-f"); if (f) { var r = f.getBoundingClientRect(); if (r.width > 0 && r.height > 0) return { x: r.left + r.width / 2, top: r.top, bottom: r.bottom, w: r.width, h: r.height }; } } catch (e) {}
     var t = arribaSeguro() + 8; return { x: w.innerWidth / 2, top: t, bottom: t + 30, w: 120, h: 30 };
   }
-  function fila(caja, rotulo, texto, cls) {
-    if (!texto) return null;
-    var r = d.createElement("div"); r.className = "f" + (cls ? " " + cls : "");
-    var k = d.createElement("div"); k.className = "k"; k.textContent = rotulo;
-    var v = d.createElement("div"); v.className = "v"; v.textContent = texto;
-    r.appendChild(k); r.appendChild(v); caja.appendChild(r); return r;
+  /* Lo que ocupa la barra de abajo (el menú de Alma), para que la ventanita nunca llegue a ella. */
+  function abajoOcupa() {
+    try { var b = d.querySelector(".san-bar,.san-menu,.san-dockbar,[data-sa-barra]"), r = b && b.getBoundingClientRect(); if (r && r.height && r.top > w.innerHeight / 2) return Math.max(MARCO.abajo, w.innerHeight - r.top + 12); } catch (e) {}
+    return MARCO.abajo;
   }
   function boton(texto, cls, fn) { var b = d.createElement("button"); b.type = "button"; b.className = cls || ""; b.textContent = texto; b.onclick = fn; return b; }
-  var CSS = ".sa-destino-mensaje{position:fixed;z-index:2147483000;overflow:auto;-webkit-overflow-scrolling:touch;padding:10px 18px 18px;border-radius:24px;font:16px/1.4 -apple-system,system-ui,sans-serif;box-sizing:border-box;touch-action:pan-y}" +
-    ".sa-destino-mensaje .asa{display:flex;align-items:center;gap:8px;min-height:44px;cursor:grab;touch-action:none}.sa-destino-mensaje .asa:before{content:'';position:absolute;left:50%;top:6px;width:36px;height:5px;margin-left:-18px;border-radius:3px;background:currentColor;opacity:.18}" +
-    ".sa-destino-mensaje .cab{flex:1;font-size:13px;opacity:.72}.sa-destino-mensaje .min{min-width:44px;min-height:44px;margin-right:-10px;border:0;border-radius:14px;background:transparent;color:inherit;font:inherit;font-size:14px;cursor:pointer}" +
-    ".sa-destino-mensaje h3{margin:0 0 2px;font-size:18px;font-weight:600}.sa-destino-mensaje .f{margin-top:10px}.sa-destino-mensaje .k{font-size:12px;letter-spacing:.04em;text-transform:uppercase;opacity:.7}.sa-destino-mensaje .v{margin-top:2px}" +
-    ".sa-destino-mensaje ul{margin:6px 0 0;padding-left:18px}.sa-destino-mensaje .ops{list-style:none;padding:0}.sa-destino-mensaje .ops li{display:flex;align-items:center;gap:8px;padding:6px 0}.sa-destino-mensaje .ops em{margin-left:auto;padding:2px 8px;border-radius:999px;background:#A8432E;color:#fff;font-size:11px;font-style:normal;font-weight:600;flex:none}" +
-    ".sa-destino-mensaje .rec .v{font-weight:600}.sa-destino-mensaje .bs{display:flex;gap:10px;margin-top:16px}.sa-destino-mensaje .bs button{flex:1;min-height:44px;border-radius:14px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;cursor:pointer}.sa-destino-mensaje .bs .si{font-weight:600}" +
-    ".sa-destino-mensaje .abc{display:flex;flex-direction:column;gap:8px;margin-top:8px}.sa-destino-mensaje .abc button{display:flex;align-items:center;gap:10px;min-height:48px;padding:8px 12px;border-radius:14px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer}" +
-    ".sa-destino-mensaje .abc button b{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid currentColor;display:grid;place-items:center;font-size:13px}.sa-destino-mensaje .abc button span{flex:1}.sa-destino-mensaje .abc button.rec{border-width:2px}.sa-destino-mensaje .abc em{flex:none;padding:2px 8px;border-radius:999px;background:#A8432E;color:#fff;font-size:11px;font-style:normal;font-weight:600}" +
-    ".sa-destino-mensaje .rap{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.sa-destino-mensaje .rap button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-size:14px;cursor:pointer}" +
-    ".sa-destino-mensaje .voz{position:relative;display:flex;align-items:center;gap:8px;min-height:48px;margin-top:12px}.sa-destino-mensaje .voz>button{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;font:inherit;font-size:14px;cursor:pointer;flex:none}" +
-    ".sa-destino-mensaje .voz>button i{width:10px;height:10px;border-radius:50%;background:currentColor;opacity:.5}.sa-destino-mensaje .voz>button.on i{background:#E5484D;opacity:1;animation:sad-pt 1s infinite}.sa-destino-mensaje .voz .vzc{position:relative;flex:1;min-height:44px;border-radius:14px}.sa-destino-mensaje .voz .vzc .ok{display:none}" +
-    "@keyframes sad-pt{50%{opacity:.35}}.sa-destino-mensaje .hecho{margin-top:12px;font-weight:600}.sa-destino-mensaje .hecho small{display:block;margin-top:4px;font-weight:400;opacity:.75}.sa-destino-mensaje .pista{margin-top:10px;font-size:12px;opacity:.6;text-align:center}" +
+  var CSS = ".sa-destino-mensaje{position:fixed;z-index:2147483000;overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:8px 16px 16px;border-radius:26px;font:15px/1.38 -apple-system,system-ui,sans-serif;box-sizing:border-box;touch-action:pan-y;box-shadow:0 18px 48px rgba(0,0,0,.26)}" +
+    ".sa-destino-mensaje .asa{position:relative;display:flex;align-items:center;gap:10px;min-height:48px;cursor:grab;touch-action:none}.sa-destino-mensaje .asa:before{content:'';position:absolute;left:50%;top:-4px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:currentColor;opacity:.16}" +
+    ".sa-destino-mensaje .alma{flex:none;width:38px;height:38px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(127,127,127,.22)}" +
+    ".sa-destino-mensaje .cab{flex:1;min-width:0;font-size:13px;font-weight:600;opacity:.6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    ".sa-destino-mensaje .min{min-width:44px;min-height:44px;margin-right:-8px;padding:0 8px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:14px;opacity:.75;cursor:pointer}" +
+    ".sa-destino-mensaje h3{margin:6px 0 0;font-size:17px;line-height:1.3;font-weight:650;letter-spacing:-.01em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}" +
+    ".sa-destino-mensaje .linea{margin:4px 0 0;opacity:.86;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;overflow:hidden}.sa-destino-mensaje .prob{margin:6px 0 0;font-size:14px;opacity:.7}" +
+    ".sa-destino-mensaje .abc{display:grid;gap:8px;margin-top:14px}.sa-destino-mensaje .abc button{display:flex;align-items:center;gap:10px;min-height:48px;padding:0 12px;border-radius:14px;border:1px solid rgba(127,127,127,.35);background:rgba(127,127,127,.08);color:inherit;font:inherit;font-weight:500;text-align:left;cursor:pointer}" +
+    ".sa-destino-mensaje .abc button b{flex:none;width:24px;height:24px;border-radius:50%;border:1px solid currentColor;display:grid;place-items:center;font-size:12px;font-weight:600;opacity:.8}.sa-destino-mensaje .abc button span{flex:1}" +
+    ".sa-destino-mensaje .abc button.rec{border-color:#A8432E;background:rgba(168,67,46,.1)}" +
+    ".sa-destino-mensaje .abc em{flex:none;padding:2px 8px;border-radius:999px;background:#A8432E;color:var(--sa-sobre-oscuro,#fff);font-size:11px;font-style:normal;font-weight:600}" +
+    ".sa-destino-mensaje .porq{margin:8px 2px 0;font-size:13px;opacity:.68}" +
+    ".sa-destino-mensaje .sec{display:flex;justify-content:center;gap:6px;margin-top:8px}.sa-destino-mensaje .sec button{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:14px;opacity:.72;cursor:pointer}" +
+    ".sa-destino-mensaje .sec .vz i{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.55}.sa-destino-mensaje .sec .vz.on{opacity:1}.sa-destino-mensaje .sec .vz.on i{background:#E5484D;opacity:1;animation:sad-pt 1s infinite}.sa-destino-mensaje .vzc{position:relative;min-height:0;border-radius:14px}.sa-destino-mensaje .vzc .ok{display:none}" +
+    ".sa-destino-mensaje .listo{display:block;width:100%;min-height:46px;margin-top:14px;border:0;border-radius:14px;background:rgba(127,127,127,.14);color:inherit;font:inherit;font-weight:600;cursor:pointer}" +
+    "@keyframes sad-pt{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.sa-destino-mensaje .sec .vz.on i{animation:none}}" +
+    ".sa-destino-mensaje .hecho{margin-top:12px;font-weight:600}.sa-destino-mensaje .hecho small{display:block;margin-top:4px;font-weight:400;opacity:.75}.sa-destino-mensaje .pista{margin-top:10px;font-size:12px;opacity:.6;text-align:center}" +
     ".sa-destino-chip{position:fixed;z-index:2147483000;display:flex;align-items:center;gap:6px;min-height:32px;min-width:44px;padding:0 12px;border:0;border-radius:999px;background:#111;color:#fff;font:600 13px -apple-system,system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}.sa-destino-chip i{width:8px;height:8px;border-radius:50%;background:#E9826A}";
   function estilo() { if (d.getElementById("sa-destino-css")) return; var st = d.createElement("style"); st.id = "sa-destino-css"; st.textContent = CSS; (d.head || d.documentElement).appendChild(st); }
   /* La forma de salir y volver a la isla: la ventanita encogida al ancho y al alto de la isla, en su lugar. */
@@ -110,13 +168,13 @@
     if (quieto() || !a.animate) { if (fin) fin(); return; }
     try { var an = a.animate([de, a2], { duration: ms, easing: fin ? "cubic-bezier(.55,0,.75,.2)" : "cubic-bezier(.2,.9,.25,1.1)" }); if (fin) an.onfinish = fin; } catch (e) { if (fin) fin(); }
   }
+  /* Cuelga de la isla (marco) y de ahí no se mueve (Juan, 17-dic-2026: en el iPhone salía abajo, como hoja): no es un aviso
+     que se aparta de la roca (sin data-sa-aviso; data-sa-hoja) y nada le puede poner un translate.
+     Decisión 092 (docs/decisiones/092-la-ventanita-cuelga-de-la-isla.md) */
   function colocar(a) {
-    var i = ancla(), ancho = Math.min(440, w.innerWidth - 32), izq = Math.max(16, Math.min(i.x - ancho / 2, w.innerWidth - ancho - 16)), top = i.bottom + 10;
-    a.style.left = izq + "px"; a.style.top = top + "px"; a.style.width = ancho + "px"; a.style.maxHeight = Math.max(200, w.innerHeight - top - 24) + "px";
-    a.style.transformOrigin = (i.x - izq).toFixed(0) + "px 0px";
-    /* Cuelga de la isla y de ahí no se mueve (Juan, 17-dic-2026: en el iPhone salía abajo, como hoja): no es un aviso que
-       se aparta de la roca (sin data-sa-aviso; data-sa-hoja: la roca se hace a un lado, js/sa-nav.js tapaEmpieza) y
-       nada le puede poner un translate. Decisión 092 (docs/decisiones/092-la-ventanita-cuelga-de-la-isla.md) */
+    var i = ancla(), k = marco(i, w.innerWidth, w.innerHeight, { abajo: abajoOcupa() });
+    a.style.left = k.left + "px"; a.style.top = k.top + "px"; a.style.width = k.width + "px"; a.style.maxHeight = k.maxH + "px";
+    a.style.transformOrigin = (i.x - k.left).toFixed(0) + "px 0px";
     a.style.setProperty("translate", "none", "important");
   }
   function irDonde(m) {
@@ -131,14 +189,16 @@
     ver("noti", m.id);
   }
   function islaAvisa() { try { return !!(w.AlmaIsla && AlmaIsla.activa && AlmaIsla.activa()); } catch (e) { return false; } }
+  function reabre() { if (!M.lista.length) return; M.min = false; senalFuera(); chip(); M.lista = orden(M.lista); pintar(true); }
   /* La señal en la isla misma: un estado fijo «N mensajes por leer» (el número va dentro del texto; tocarlo la reabre). */
   function senal() {
     if (!islaAvisa()) return;
-    var n = M.lista.length, reabre = function () { M.min = false; senalFuera(); chip(); pintar(true); };
-    try { AlmaIsla.estado({ id: "mensajes-alma", quien: "Alma", texto: n === 1 ? "1 mensaje por leer" : n + " mensajes por leer", tocar: reabre }); } catch (e) {}
+    var n = M.lista.length, dec = M.lista.filter(esDecision).length; if (!n) { senalFuera(); return; }
+    var texto = dec ? (dec === 1 ? "1 decisión" : dec + " decisiones") + (n > dec ? " · " + (n - dec) + " más" : "") : (n === 1 ? "1 mensaje por leer" : n + " mensajes por leer");
+    try { AlmaIsla.estado({ id: "mensajes-alma", quien: "Alma", texto: texto, tocar: reabre }); } catch (e) {}
   }
   function senalFuera() { try { if (w.AlmaIsla && AlmaIsla.quitar) AlmaIsla.quitar("mensajes-alma"); } catch (e) {} }
-  /* La señal junto a la isla: cuántos mensajes quedan; tocarla vuelve a abrir la ventanita. */
+  /* La señal junto a la isla (solo donde no hay isla): cuántos mensajes quedan; tocarla vuelve a abrir la ventanita. */
   function chip() {
     if (M.chip) { M.chip.remove(); M.chip = null; }
     if (!M.min || !M.lista.length) return;
@@ -148,38 +208,44 @@
     var n = M.lista.length; c.setAttribute("aria-label", (n === 1 ? "1 mensaje de Alma" : n + " mensajes de Alma") + ". Toca para verlo");
     c.appendChild(d.createElement("i")); c.appendChild(d.createTextNode(String(n)));
     c.style.top = (i.top + i.h / 2 - 16).toFixed(0) + "px"; c.style.left = Math.min(w.innerWidth - 60, i.x + i.w / 2 + 8).toFixed(0) + "px";
-    c.onclick = function () { M.min = false; chip(); pintar(true); };
+    c.onclick = reabre;
     (d.body || d.documentElement).appendChild(c); M.chip = c;
     animar(c, { transform: "scale(.3)", opacity: 0 }, { transform: "none", opacity: 1 }, 320);
   }
-  /* Recoger la ventanita a la isla. min: queda la señal (Minimizar, Ir a decidir); sin min: ya no queda nada que leer. */
+  /* Recoger la ventanita a la isla. min: queda el número (Minimizar, Ir a decidir); sin min: ya no queda nada que leer. */
   function recoger(min, luego) {
     var a = M.el; M.el = null; M.min = !!min;
+    if (a) { var hu = a.querySelector("[data-sa-hueco]"); if (hu) hu.removeAttribute("data-sa-hueco"); }   // Alma vuelve a su lugar ya, no se va con ella a la isla
     var fin = function () { if (a) a.remove(); chip(); if (luego) luego(); };
     if (!a) { fin(); return; }
-    animar(a, { transform: "none", opacity: 1, borderRadius: "24px" }, desdeIsla(a), 300, fin);
+    animar(a, { transform: "none", opacity: 1, borderRadius: "26px" }, desdeIsla(a), 300, fin);
     if (min && M.lista.length) senal(); else senalFuera();
   }
+  /* La única que cierra (Entendido, responder, deslizar, Minimizar, hacia arriba, tocar fuera): se recoge a la isla, queda
+     el número y nada sale solo durante CALLA_MIN minutos (salvo urgente). Nunca pinta la siguiente. */
+  function cerrar(luego) {
+    guardar(K_CALLA, Date.now() + CALLA_MIN * 60000);
+    recoger(M.lista.length > 0, luego);
+  }
+  function quitarDeLista(m) { M.lista = M.lista.filter(function (x) { return x.id !== m.id; }); }
   function leido(m) {
     hub("mensaje_leido", { id: m.id });
-    M.lista = M.lista.filter(function (x) { return x.id !== m.id; });
-    if (M.lista.length) pintar(false); else recoger(false);
+    quitarDeLista(m); cerrar();
   }
   /* Deslizar a la izquierda (Después): la única que pospone es mensajePosponer_ (apps-script/mensajes.js): vuelve mañana a las 8. */
   function posponer(m) {
-    hub("mensaje_posponer", { id: m.id }).then(function (r) { if (r && r.ok) { M.despues = r.para_despues || M.despues + 1; if (M.el) cabecera(); } });
+    hub("mensaje_posponer", { id: m.id }).then(function (r) { if (r && r.ok) M.despues = r.para_despues || M.despues + 1; });
     M.despues++;
-    M.lista = M.lista.filter(function (x) { return x.id !== m.id; });
-    if (M.lista.length) pintar(false); else recoger(false);
+    quitarDeLista(m); cerrar();
   }
-  /* A · B · C, una respuesta corta o la nota de voz: la única que responde es mensajeResponder_ (mensajes.js). Decisión 093 (docs/decisiones/093-para-despues-y-responder-desde-la-ventanita.md) */
+  /* A · B · C o la nota de voz: la única que responde es mensajeResponder_ (mensajes.js). Decisión 093 (docs/decisiones/093-para-despues-y-responder-desde-la-ventanita.md) */
   function hecho(m, r, como) {
     var a = M.el; if (!a) return;
     var zona = a.querySelector(".resp"); if (!zona) return; zona.innerHTML = "";
     var p = d.createElement("p"); p.className = "hecho"; p.textContent = "✓ Respondido" + (como ? " " + como : "") + (r && r.opcion ? " · " + r.opcion : "");
     if (r && r.texto && r.texto !== r.opcion) { var sm = d.createElement("small"); sm.textContent = "«" + r.texto.slice(0, 160) + (r.texto.length > 160 ? "…" : "") + "»"; p.appendChild(sm); }
     zona.appendChild(p);
-    setTimeout(function () { M.lista = M.lista.filter(function (x) { return x.id !== m.id; }); if (M.lista.length) pintar(false); else recoger(false); }, 1800);
+    setTimeout(function () { if (M.el !== a) return; quitarDeLista(m); cerrar(); }, 1400);
   }
   function responder(m, i, b) {
     if (b) b.disabled = true;
@@ -207,12 +273,13 @@
       if (M.graba) { bt.classList.add("on"); bt.lastChild.textContent = "Parar y guardar"; }
     });
   }
-  function cabecera() {
-    var cab = M.el && M.el.querySelector(".cab"); if (!cab) return; var resto = M.lista.length - 1;
-    cab.textContent = "Mensaje de Alma" + (resto ? " · " + (resto === 1 ? "queda 1 más" : "quedan " + resto + " más") : "") + (M.despues ? " · " + M.despues + " para después" : "");
+  /* La barra de arriba: de qué es (el título corto del aviso) y, si quedan, cuántos más. */
+  function cabecera(m) {
+    var resto = M.lista.length - 1, de = (m && m.cara && m.cara.de) || (esDecision(m) ? "Decisión" : "Alma");
+    return de + (resto > 0 ? " · " + (resto === 1 ? "1 más" : resto + " más") : "");
   }
   /* Deslizar como en Correos (js/sa-deslizar.js, la regla única): derecha = Listo, izquierda = Después. Hacia arriba,
-     desde la barra de arriba, se minimiza (ahí no se responde: las respuestas ya están a la vista). */
+     desde la barra de arriba, se minimiza. */
   function deslizar(a, cual) {
     var x0 = 0, y0 = 0, dx = 0, dy = 0, va = false, G = w.SADeslizar;
     if (!G) return;
@@ -220,7 +287,7 @@
     a.addEventListener("pointermove", function (e) { if (!va) return; dx = e.clientX - x0; dy = e.clientY - y0; if (Math.abs(dx) > Math.abs(dy)) { a.style.transform = "translateX(" + dx + "px) rotate(" + (dx / 40).toFixed(2) + "deg)"; a.style.opacity = String(Math.max(.35, 1 - Math.abs(dx) / 400)); } });
     var fin = function () {
       if (!va) return; va = false; var k = G.decidir(dx, Math.abs(dy) > Math.abs(dx) ? dy : 0);
-      a.style.transition = "transform .28s ease, opacity .28s"; 
+      a.style.transition = "transform .28s ease, opacity .28s";
       if (k === "listo" || k === "despues") {
         a.style.transform = "translateX(" + (k === "listo" ? 120 : -120) + "%)"; a.style.opacity = "0";
         setTimeout(function () { a.style.transition = ""; a.style.transform = ""; a.style.opacity = ""; var m = cual(); if (!m) return; if (k === "listo") leido(m); else posponer(m); }, 260);
@@ -228,85 +295,99 @@
     };
     a.addEventListener("pointerup", fin); a.addEventListener("pointercancel", function () { va = false; a.style.transform = ""; a.style.opacity = ""; });
   }
-  /* Pinta el primero de la lista. nace: sale de la isla (si no, cambia el contenido en su lugar). */
+  /* Pinta el primero de la lista. nace: sale de la isla (si no, cambia el contenido en su lugar).
+     Jerarquía: la barra (Alma en su hueco · de qué es · Minimizar) → el título → UNA línea con lo que importa → (decisión)
+     el problema, las opciones y por qué la recomendada → lo secundario. Sin rótulos en mayúsculas ni «Por qué te llega» genérico. */
   function pintar(nace) {
     var m = M.lista[0]; if (!m || !m.contexto) return;
     if (M.graba) { try { M.graba.cancelar(); } catch (e) {} M.graba = null; }
     estilo(); senalFuera();
+    var vistos = guardado(K_VISTOS, []); if (vistos.indexOf(m.id) < 0) { vistos.push(m.id); guardar(K_VISTOS, vistos.slice(-80)); }
     var a = M.el, nuevo = !a;
     if (nuevo) { a = d.createElement("div"); M.el = a; a.className = "sa-aviso sa-destino-mensaje"; a.setAttribute("role", "dialog"); a.setAttribute("aria-label", "Mensaje de Alma"); a.setAttribute("data-sa-hoja", ""); }
     a.innerHTML = "";
+    var c = m.contexto, cara = m.cara || {}, bt = botonesDe(m);
     var asa = d.createElement("div"); asa.className = "asa";
-    var cab = d.createElement("div"); cab.className = "cab"; var resto = M.lista.length - 1;
-    cab.textContent = "Mensaje de Alma" + (resto ? " · " + (resto === 1 ? "queda 1 más" : "quedan " + resto + " más") : "") + (M.despues ? " · " + M.despues + " para después" : "");
-    var mn = boton("Minimizar", "min", function () { recoger(true); }); mn.setAttribute("aria-label", "Minimizar a la isla");
-    asa.appendChild(cab); asa.appendChild(mn); a.appendChild(asa);
+    /* El lugar fijo de Alma: la roca de sa-nav se sienta aquí (hojaConHueco) y no tapa nada de la ventanita. */
+    var hu = d.createElement("div"); hu.className = "alma"; hu.setAttribute("data-sa-hueco", ALMA_HUECO); hu.setAttribute("aria-hidden", "true");
+    var cab = d.createElement("div"); cab.className = "cab"; cab.textContent = cabecera(m);
+    var mn = boton("Minimizar", "min", function () { cerrar(); }); mn.setAttribute("aria-label", "Minimizar a la isla");
+    asa.appendChild(hu); asa.appendChild(cab); asa.appendChild(mn); a.appendChild(asa);
     /* deslizar hacia arriba desde la barra de arriba la recoge (como una hoja que vuelve a su lugar) */
     var y0 = null;
     asa.addEventListener("pointerdown", function (e) { if (e.target === mn) return; y0 = e.clientY; try { asa.setPointerCapture(e.pointerId); } catch (x) {} });
     asa.addEventListener("pointermove", function (e) { if (y0 == null) return; var dy = Math.min(0, e.clientY - y0); a.style.transform = "translateY(" + dy + "px)"; });
-    var suelta = function (e) { if (y0 == null) return; var dy = e.clientY - y0; y0 = null; a.style.transform = ""; if (dy < -36) recoger(true); };
+    var suelta = function (e) { if (y0 == null) return; var dy = e.clientY - y0; y0 = null; a.style.transform = ""; if (dy < -36) cerrar(); };
     asa.addEventListener("pointerup", suelta); asa.addEventListener("pointercancel", function () { y0 = null; a.style.transform = ""; });
-    if (m.titulo) { var t = d.createElement("h3"); t.textContent = m.titulo; a.appendChild(t); }
-    var c = m.contexto;
-    fila(a, "Qué pasó", c.pasaba);
-    if (m.datos && m.datos.length) { var ul = d.createElement("ul"); m.datos.slice(0, 3).forEach(function (x) { var li = d.createElement("li"); li.textContent = x; ul.appendChild(li); }); a.appendChild(ul); }
-    fila(a, "El problema", c.problema);
-    fila(a, "Por qué te llega", c.porque);
-    fila(a, "Qué necesito de ti", c.necesito);
-    fila(a, "Por qué la recomiendo", c.porque_rec, "rec");
-    /* Respuestas inteligentes (Decisión 093): las opciones de la decisión como A · B · C (la recomendada marcada; tocar una
-       es tu respuesta a ESA decisión) o, si no es decisión, hasta 3 respuestas cortas según su tipo. */
+    var tit = cara.titulo || m.titulo; if (tit) { var t = d.createElement("h3"); t.textContent = tit; a.appendChild(t); }
+    var li = d.createElement("p"); li.className = "linea"; li.textContent = cara.linea || c.pasaba; a.appendChild(li);
+    if (c.problema) { var pr = d.createElement("p"); pr.className = "prob"; pr.textContent = c.problema; a.appendChild(pr); }
+    if (c.porque && c.porque !== c.pasaba) { var pq = d.createElement("p"); pq.className = "prob"; pq.textContent = c.porque; a.appendChild(pq); }
     var zr = d.createElement("div"); zr.className = "resp"; a.appendChild(zr);
-    if (c.opciones && c.opciones.length) {
+    if (bt.opciones.length) {
+      /* A · B · C: un grupo, todas del mismo tamaño y peso; la recomendada marcada (Decisión 091). Tocar una es tu respuesta. */
       var abc = d.createElement("div"); abc.className = "abc"; abc.setAttribute("role", "group"); abc.setAttribute("aria-label", "Tu respuesta");
-      c.opciones.slice(0, 4).forEach(function (o, i) {
-        var b = d.createElement("button"); b.type = "button"; if (o.recomendada) b.className = "rec";
-        var l = d.createElement("b"); l.textContent = "ABCD".charAt(i); var s = d.createElement("span"); s.textContent = o.texto; b.appendChild(l); b.appendChild(s);
-        if (o.recomendada) { var em = d.createElement("em"); em.textContent = "Recomendada"; b.appendChild(em); }
-        b.setAttribute("aria-label", "Opción " + "ABCD".charAt(i) + ": " + o.texto + (o.recomendada ? " (recomendada)" : ""));
+      bt.opciones.forEach(function (o, i) {
+        var b = d.createElement("button"); b.type = "button"; if (o.rec) b.className = "rec";
+        var l = d.createElement("b"); l.textContent = o.letra; var s = d.createElement("span"); s.textContent = o.texto; b.appendChild(l); b.appendChild(s);
+        if (o.rec) { var em = d.createElement("em"); em.textContent = "Recomendada"; b.appendChild(em); }
+        b.setAttribute("aria-label", "Opción " + o.letra + ": " + o.texto + (o.rec ? " (recomendada)" : ""));
         b.onclick = function () { responder(m, i, b); }; abc.appendChild(b);
       });
       zr.appendChild(abc);
-    } else if (m.respuestas && m.respuestas.length) {
-      var rap = d.createElement("div"); rap.className = "rap"; rap.setAttribute("role", "group"); rap.setAttribute("aria-label", "Respuestas rápidas");
-      m.respuestas.slice(0, 3).forEach(function (t, i) { var b = boton(t, "", function () { responder(m, i, b); }); rap.appendChild(b); });
-      zr.appendChild(rap);
+      if (c.porque_rec) { var pqr = d.createElement("p"); pqr.className = "porq"; pqr.textContent = "La recomiendo porque " + c.porque_rec.charAt(0).toLowerCase() + c.porque_rec.slice(1); zr.appendChild(pqr); }
+      var sec = d.createElement("div"), vc = d.createElement("div"); sec.className = "sec"; vc.className = "vzc";
+      if (bt.secundarios.indexOf("voz") >= 0) { var bv = d.createElement("button"); bv.type = "button"; bv.className = "vz"; bv.appendChild(d.createElement("i")); bv.appendChild(d.createTextNode("Contestar con voz")); bv.onclick = function () { voz(m, bv, vc); }; sec.appendChild(bv); }
+      if (bt.secundarios.indexOf("ver") >= 0) sec.appendChild(boton("Ver todo", "ver", function () { cerrar(function () { irDonde(m); }); }));
+      zr.appendChild(sec); zr.appendChild(vc);
     }
-    var vz = d.createElement("div"); vz.className = "voz";
-    var bv = d.createElement("button"); bv.type = "button"; bv.appendChild(d.createElement("i")); bv.appendChild(d.createTextNode("Contestar con voz"));
-    var vc = d.createElement("div"); vc.className = "vzc";
-    bv.onclick = function () { voz(m, bv, vc); }; vz.appendChild(bv); vz.appendChild(vc); zr.appendChild(vz);
-    var bs = d.createElement("div"); bs.className = "bs";
-    if (m.donde || m.orbita) bs.appendChild(boton("Ir a decidir", "si", function () { recoger(true, function () { irDonde(m); }); }));
-    bs.appendChild(boton("Entendido", m.donde || m.orbita ? "" : "si", function () { leido(m); }));
-    a.appendChild(bs);
-    var pi = d.createElement("p"); pi.className = "pista"; pi.textContent = "Desliza: derecha Listo · izquierda Después (vuelve mañana a las 8)"; a.appendChild(pi);
-    if (nuevo) { (d.body || d.documentElement).appendChild(a); deslizar(a, function () { return M.lista[0]; }); }
+    if (bt.entendido) zr.appendChild(boton("Entendido", "listo", function () { leido(m); }));
+    a.setAttribute("aria-description", "Desliza a la derecha: listo. A la izquierda: para después.");
+    if (nuevo) {
+      (d.body || d.documentElement).appendChild(a); deslizar(a, function () { return M.lista[0]; });
+      a.addEventListener("sa-roca", function (e) { if (e && e.stopPropagation) e.stopPropagation(); });   // tocar a Alma en su hueco: se queda ahí (no va al centro)
+    }
     colocar(a); a.scrollTop = 0;
-    if (nuevo || nace) animar(a, desdeIsla(a), { transform: "none", opacity: 1, borderRadius: "24px" }, 440);
+    if (nuevo || nace) animar(a, desdeIsla(a), { transform: "none", opacity: 1, borderRadius: "26px" }, 440);
   }
-  /* Los mensajes que llegan (del Hub): se juntan con los que ya estaban, el más reciente primero. */
+  /* Tocar fuera la esconde (Juan, 17-dic-2026: «no se pueden esconder»). La isla (su número) y Alma no cuentan como fuera. */
+  d.addEventListener("pointerdown", function (e) {
+    if (!M.el || !e.target || M.el.contains(e.target)) return;
+    if (e.target.closest && e.target.closest(".isla4,.sa-destino-chip,#sa-nav-root")) return;
+    cerrar();
+  }, true);
+  /* Los mensajes que llegan (del Hub). abre: Juan lo pidió (tocó la notificación o el número). Si no, sale sola solo una
+     decisión que nunca salió y si Juan no escondió una hace poco (abreSola); lo demás queda en el número de la isla. */
   function poner(lista, abre) {
     var ya = {}; M.lista.forEach(function (x) { ya[x.id] = 1; });
     (lista || []).forEach(function (x) { if (x && x.contexto && !ya[x.id]) { M.lista.push(x); ya[x.id] = 1; } });
-    if (!M.lista.length) return;
-    if (abre) { M.min = false; chip(); }
-    if (M.min) { senal(); chip(); return; }
-    pintar(!M.el);
+    M.lista = orden(M.lista);
+    if (!M.lista.length) { senalFuera(); chip(); return; }
+    if (M.el) { senalFuera(); return; }   // una ventanita a la vez: la abierta se queda
+    var sola = abre ? M.lista[0] : abreSola(M.lista, { calladoHasta: guardado(K_CALLA, 0), vistos: guardado(K_VISTOS, []).reduce(function (o, id) { o[id] = 1; return o; }, {}) });
+    if (!sola) { M.min = true; senal(); chip(); return; }
+    M.lista = [sola].concat(M.lista.filter(function (x) { return x !== sola; }));
+    M.min = false; chip(); pintar(true);
   }
   function mensaje(id) {
     hub("mensaje_ver", { id: id }).then(function (r) {
       if (!(r && r.ok && r.mensaje)) { ver("noti", id); return; }
       M.lista = M.lista.filter(function (x) { return x.id !== r.mensaje.id; }); M.lista.unshift(r.mensaje);
-      if (M.el) { M.min = false; chip(); pintar(false); } else poner([], true);
+      if (M.el) { M.min = false; chip(); pintar(false); } else { M.min = false; chip(); pintar(true); }
     });
   }
   function sinLeer() {
-    if (M.el) return;
-    hub("mensajes_sin_leer").then(function (r) { if (r && r.ok) M.despues = r.para_despues || 0; if (r && r.ok && (r.mensajes || []).length && !M.el) poner(r.mensajes, false); });
+    hub("mensajes_sin_leer").then(function (r) {
+      if (!(r && r.ok)) return;
+      M.despues = r.para_despues || 0;
+      /* lo que ya se leyó en otro lado deja de contar */
+      var hay = {}; (r.mensajes || []).forEach(function (x) { hay[x.id] = 1; });
+      if (!M.el) M.lista = M.lista.filter(function (x) { return hay[x.id]; });
+      poner(r.mensajes || [], false);
+    });
   }
   w.addEventListener("resize", function () { if (M.el) colocar(M.el); if (M.chip) chip(); });
+
 
   /* t: "pend" | "noti"; id: el de la tarjeta o "" para la lista. */
   function abrir(t, id) {
@@ -339,6 +420,6 @@
   }
   /* Al volver a la app (estaba en segundo plano): otra vez, por si llegó uno mientras tanto. */
   d.addEventListener("visibilitychange", function () { if (!d.hidden) setTimeout(sinLeer, 1200); });
-  w.SADestino = { abrir: abrir, inicio: inicio, mensaje: mensaje, sinLeer: sinLeer };
+  w.SADestino = { abrir: abrir, inicio: inicio, mensaje: mensaje, sinLeer: sinLeer, reglas: { abreSola: abreSola, botonesDe: botonesDe, marco: marco, orden: orden, CALLA_MIN: CALLA_MIN, ALMA_TAM: ALMA_TAM } };
   if (d.readyState === "complete") setTimeout(deUrl, 0); else w.addEventListener("load", deUrl);
 })(window, document);

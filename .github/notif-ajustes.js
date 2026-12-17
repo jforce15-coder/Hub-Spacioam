@@ -281,7 +281,9 @@ function caja(o) {
   const { ctx, props } = caja();
   ok(ctx.mensajeContexto_('', {}) === null && ctx.mensajeContexto_('   ', { contexto: {} }) === null, '9 · sin qué pasó no hay contexto');
   const c1 = ctx.mensajeContexto_('Un socio pide revisar su estado de cuenta.', { origen: 'socio' });
-  ok(c1 && c1.pasaba === 'Un socio pide revisar su estado de cuenta.' && c1.porque === ctx.MENSAJE_PORQUE_.socios && !c1.opciones, '9 · sin contexto dado: qué pasó es el texto y el porqué sale de su tipo (socios)');
+  ok(c1 && c1.pasaba === 'Un socio pide revisar su estado de cuenta.' && !c1.porque && !c1.opciones, '9 · sin contexto dado: qué pasó es el texto y sin un porqué concreto no hay «Por qué te llega» (Decisión 099)');
+  const cu = ctx.mensajeContexto_('Un huésped no puede entrar.', { nivel: 1 });
+  ok(cu && cu.porque === ctx.MENSAJE_PORQUE_.urgentes, '9 · lo urgente sí dice por qué (alguien espera)');
   const c2 = ctx.mensajeContexto_('x', { contexto: { pasaba: 'La limpieza llegó tarde.', porque: 'Tú apruebas el cambio.', opciones: [{ texto: 'Mover la entrada', recomendada: true }, 'Dejarlo igual'], necesito: 'Que elijas una.' } });
   ok(c2.pasaba === 'La limpieza llegó tarde.' && c2.porque === 'Tú apruebas el cambio.' && c2.opciones.length === 2 && c2.opciones[0].recomendada && !c2.opciones[1].recomendada && c2.necesito === 'Que elijas una.', '9 · con contexto: qué pasó, por qué, opciones (la recomendada) y qué necesito');
   ctx.vozAvisoPoner_(JUAN, '   ', 'm0', {});
@@ -320,8 +322,8 @@ function caja(o) {
   const crea = (SD.match(/a\.className = "sa-aviso sa-destino-mensaje";[^\n]*/) || [''])[0];
   ok(crea && !/data-sa-aviso/.test(crea), '11 · la ventanita no es un aviso que se aparta de la roca (sin data-sa-aviso): si no, la roca la empuja hacia abajo');
   ok(/data-sa-hoja/.test(crea) && /hasAttribute\("data-sa-hoja"\)/.test(NAV), '11 · la ventanita es una hoja para la roca (data-sa-hoja): la roca se hace a un lado y no queda encima del texto');
-  const col = (SD.match(/function colocar\(a\) \{[\s\S]*?\n  \}/) || [''])[0];
-  ok(/top = i\.bottom \+ 10/.test(col) && /setProperty\("translate", "none", "important"\)/.test(col), '11 · colocar la cuelga debajo de la isla y nada le puede poner un translate');
+  const col = (SD.match(/function colocar\(a\) \{[\s\S]*?\n  \}/) || [''])[0], mar = (SD.match(/function marco\(i, vw, vh, o\) \{[\s\S]*?\n  \}/) || [''])[0];
+  ok(/marco\(i, /.test(col) && /top = i\.bottom \+ MARCO\.aire/.test(mar) && /setProperty\("translate", "none", "important"\)/.test(col), '11 · colocar la cuelga debajo de la isla (marco) y nada le puede poner un translate');
   ok(!/bottom\s*:/.test((SD.match(/var CSS = [\s\S]*?;\n/) || [''])[0].replace(/inset|padding-bottom|margin-bottom/g, '')), '11 · el estilo de la ventanita no la pega abajo (nada de bottom:)');
   const chip = (SD.match(/function chip\(\) \{[\s\S]*?\n  \}/) || [''])[0];
   ok(/if \(islaAvisa\(\)\) return;/.test(chip), '11 · si la isla ya dice cuántos mensajes hay, no se pone otra señal encima de ella');
@@ -337,8 +339,8 @@ function caja(o) {
   ctx.vozAvisoPoner_(JUAN, 'Un huésped espera tu decisión.', 'q2', { nivel: 2, contexto: { opciones: [{ texto: 'Sí, mándalo' }, { texto: 'Yo le escribo', recomendada: true }, { texto: 'Ya está' }] } });
   let sl = ctx.mensajesSinLeerApi_(ses);
   const q1 = sl.mensajes.filter(m => /^av:q1:/.test(m.id))[0], q2 = sl.mensajes.filter(m => /^av:q2:/.test(m.id))[0];
-  ok(q1 && q1.respuestas && q1.respuestas.length === 3 && q1.respuestas.join() === ctx.MENSAJE_RESPUESTAS_.equipo.join(), '12 · sin decisión: 3 respuestas cortas según su tipo (equipo)');
-  ok(q2 && !q2.respuestas && q2.contexto.opciones.length === 3, '12 · una decisión no trae respuestas cortas: sus opciones son A · B · C');
+  ok(q1 && !q1.respuestas && q1.decide === false, '12 · sin decisión: no trae respuestas, solo se descarta (Decisión 099)');
+  ok(q2 && !q2.respuestas && q2.decide === true && q2.contexto.opciones.length === 3, '12 · una decisión trae sus opciones A · B · C (decide)');
   const po = ctx.mensajePosponerApi_(ses, { id: q1.id });
   const h = new Date(po.hasta);
   ok(po.ok && po.hasta > Date.now() && h.getHours() === 8 && h.getMinutes() === 0, '12 · Después: vuelve mañana a las 8, como el correo');
@@ -375,6 +377,60 @@ function caja(o) {
   const SD = fs.readFileSync(path.join(RAIZ, 'js', 'sa-destino.js'), 'utf8');
   ok(/G\.decidir\(/.test(SD) && /w\.SADeslizar/.test(SD) && !/UMBRAL\s*=\s*\d/.test(SD), '12 · la ventanita usa la regla única de los gestos (js/sa-deslizar.js), no una propia');
   ok(/hub\("mensaje_responder", \{ id: m\.id, audio: audio, mime: mime \}\)/.test(SD) && /SAComp\.dictar\(/.test(SD) && !/new MediaRecorder/.test(SD), '12 · Contestar con voz usa el grabador de siempre (SAComp.dictar) y guarda con mensaje_responder');
+}
+
+/* ── 13. La ventanita solo sale sola con una decisión (Juan, 17-dic-2026, con la captura del iPhone: «Están obstruyendo la
+   pantalla… no se pueden esconder, si las escondes una se empieza a salir otra… Ahí están en 1000 notificaciones… Alma…
+   si la toco se va para arriba, se pone en el centro de la pantalla tapando el texto»). Segunda vez que Juan corrige la
+   posición y el solape: aquí falla si una ventanita sale sola sin decisión, si salen dos seguidas sin que Juan abra, si
+   Alma y la ventanita se cruzan o si lo informativo trae botones de decisión.
+   Decisión 099 (docs/decisiones/099-la-ventanita-solo-sale-con-una-decision.md) ── */
+{
+  const SD = fs.readFileSync(path.join(RAIZ, 'js', 'sa-destino.js'), 'utf8'), NAV = fs.readFileSync(path.join(RAIZ, 'js', 'sa-nav.js'), 'utf8');
+  /* las reglas puras, cargando la pieza en una página de mentira */
+  const oyentes = [], w = { addEventListener: () => {}, localStorage: { getItem: () => null, setItem() {} }, innerWidth: 390, innerHeight: 844 };
+  const dd = { readyState: 'loading', addEventListener: (t) => oyentes.push(t), documentElement: {}, querySelector: () => null };
+  vm.runInNewContext(SD, { window: w, document: dd, setTimeout: () => 0, URLSearchParams, Promise, JSON, Math, Date, Object, Array, String, Number, RegExp, console });
+  const R = w.SADestino && w.SADestino.reglas;
+  ok(!!R, '13 · SADestino.reglas existe (abreSola, botonesDe, marco)');
+  const ahora = Date.now(), C = { pasaba: 'x' }, D = { pasaba: 'y', opciones: [{ texto: 'Sí', recomendada: true }, { texto: 'No' }] };
+  const info = { id: 'i1', ts: ahora, contexto: C, decide: false }, info2 = { id: 'i2', ts: ahora - 5, contexto: C }, dec = { id: 'd1', ts: ahora - 9, contexto: D, decide: true }, dec2 = { id: 'd2', ts: ahora - 20, contexto: D, decide: true }, urg = { id: 'u1', ts: ahora - 30, contexto: D, decide: true, urgente: true };
+  ok(R.abreSola([info, info2], { ahora }) === null, '13 · lo informativo nunca sale solo (suma al número de la isla)');
+  ok(R.abreSola([info, dec], { ahora }) === dec, '13 · una decisión sí sale sola');
+  ok(R.abreSola([info, dec, dec2], { ahora, vistos: { d1: 1 }, calladoHasta: ahora + R.CALLA_MIN * 60000 }) === null, '13 · cerrada una, la siguiente NO sale sola (queda callada ' + R.CALLA_MIN + ' min)');
+  ok(R.abreSola([dec], { ahora, vistos: { d1: 1 } }) === null, '13 · la que ya salió no vuelve a salir sola');
+  ok(R.abreSola([dec2, urg], { ahora, calladoHasta: ahora + 60000 }) === urg, '13 · callada, solo lo urgente (la lista fija de La jornada de Alma) sale');
+  ok(R.abreSola([dec2], { ahora, calladoHasta: ahora - 1 }) === dec2, '13 · pasado el rato, una decisión nueva vuelve a poder salir');
+  const bi = R.botonesDe(info), bd = R.botonesDe(Object.assign({ donde: { t: 'pend', id: 'p' } }, dec));
+  ok(bi.entendido && !bi.opciones.length && !bi.secundarios.length, '13 · lo informativo: un único «Entendido», sin botones de decisión ni de voz');
+  ok(!bd.entendido && bd.opciones.length === 2 && bd.opciones.filter(o => o.rec).length === 1 && bd.secundarios.join() === 'voz,ver', '13 · una decisión: A · B · C con una recomendada; voz y «Ver todo» como secundarios');
+  ok(!R.botonesDe({ id: 'x', contexto: D, decide: false }).opciones.length, '13 · decide manda: algo informativo con opciones viejas no trae botones de decisión');
+  /* Alma y la ventanita no se cruzan: Alma va a su hueco en la barra de arriba; la ventanita nunca llega a la barra de abajo */
+  [[390, 844, { x: 195, top: 11, bottom: 48 }], [820, 1180, { x: 410, top: 6, bottom: 30 }], [1180, 820, { x: 590, top: 6, bottom: 30 }], [320, 568, { x: 160, top: 28, bottom: 58 }]].forEach(([vw, vh, i]) => {
+    const k = R.marco(i, vw, vh, { abajo: 112 }), a = k.alma, barraFin = k.top + 8 + 48;
+    ok(k.top >= i.bottom && k.left >= 16 && k.left + k.width <= vw - 16 && k.top + k.maxH <= vh - 112 && k.maxH <= vh * 0.6 + 1,
+      '13 · ' + vw + '×' + vh + ': la ventanita cuelga de la isla y no llega a la barra de abajo');
+    ok(a.s === R.ALMA_TAM && a.x - a.s / 2 >= k.left && a.y - a.s / 2 >= k.top && a.y + a.s / 2 <= barraFin,
+      '13 · ' + vw + '×' + vh + ': Alma cabe en su hueco de la barra de arriba (no tapa el título ni el texto)');
+  });
+  /* El código de la página: una sola forma de cerrar, que nunca pinta la siguiente */
+  const fn = (n) => (SD.match(new RegExp('function ' + n + '\\([^)]*\\) \\{[\\s\\S]*?\\n  \\}')) || [''])[0];
+  ok(['leido', 'posponer', 'hecho', 'cerrar'].every(n => fn(n) && !/pintar\(/.test(fn(n))), '13 · Entendido, deslizar, responder y cerrar nunca pintan la siguiente');
+  ok(/cerrar\(\)/.test(fn('leido')) && /cerrar\(\)/.test(fn('posponer')) && /guardar\(K_CALLA/.test(fn('cerrar')), '13 · todo cierre pasa por cerrar(), que calla las que siguen');
+  ok(/boton\("Minimizar", "min", function \(\) \{ cerrar\(\); \}\)/.test(SD) && /if \(dy < -36\) cerrar\(\)/.test(SD) && /d\.addEventListener\("pointerdown", function \(e\) \{\s*if \(!M\.el/.test(SD), '13 · Minimizar, deslizar hacia arriba y tocar fuera la esconden (y la callan)');
+  const pin = fn('pintar');
+  ok(/botonesDe\(m\)/.test(pin) && /if \(bt\.opciones\.length\)/.test(pin) && /if \(bt\.entendido\)/.test(pin) && !/m\.respuestas/.test(SD), '13 · pintar pone los botones solo de botonesDe (nada de respuestas cortas en lo informativo)');
+  ok(/abreSola\(M\.lista/.test(fn('poner')) && !/pintar\(/.test(fn('sinLeer')), '13 · al abrir o volver a Alma, solo abreSola decide si sale una');
+  ok(/setAttribute\("data-sa-hueco", ALMA_HUECO\)/.test(pin) && /hu\.removeAttribute\("data-sa-hueco"\)/.test(fn('recoger')), '13 · la ventanita le da a Alma su hueco y se lo quita al recogerse');
+  ok(/!cp\.el\.hasAttribute\("data-sa-hoja"\)\)\) continue;/.test(NAV) && /d\.querySelector\("\[data-sa-hoja\] \[data-sa-hueco\]"\)/.test(NAV), '13 · sa-nav sienta a Alma en el hueco de la ventanita aunque no la tape (hojaConHueco)');
+  /* La cara: el título dice la cosa concreta y la línea trae lo que importa, no «está en el hilo» */
+  const { ctx: cx } = caja();
+  const cv = cx.mensajeCara_({ titulo: 'Ya vi el video', texto: 'Ya vi el video «Cómo ordenar una bodega»; el resumen está en el hilo de desarrollo.', datos: ['Resumen: Una persona ordena una bodega con cajas de colores.', 'Dónde: en el hilo de desarrollo'], contexto: { pasaba: 'Ya vi el video «Cómo ordenar una bodega»; el resumen está en el hilo de desarrollo.' } });
+  ok(cv.titulo === 'Cómo ordenar una bodega' && cv.linea === 'Una persona ordena una bodega con cajas de colores.' && cv.de === 'Ya vi el video', '13 · la cara del video: título concreto y el hallazgo en la primera línea (no «está en el hilo»)');
+  const cn = cx.mensajeCara_({ titulo: 'Cambio listo', texto: 'Ya quedó el cambio para «Botón de facturas»; se publica solo.', datos: ['Pedido: Botón de facturas'], contexto: { pasaba: 'Ya quedó el cambio para «Botón de facturas»; se publica solo.' } });
+  ok(cn.titulo === 'Cambio listo' && /Ya quedó el cambio/.test(cn.linea), '13 · un texto que ya dice lo que importa se queda igual');
+  const MJ = leer('mensajes.js');
+  ok(/out\.decide = /.test(MJ) && /out\.urgente = /.test(MJ) && !/MENSAJE_RESPUESTAS_/.test(MJ), '13 · el Hub marca decide y urgente en cada mensaje y ya no arma respuestas cortas');
 }
 
 if (fallo) process.exit(1);

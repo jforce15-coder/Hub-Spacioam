@@ -20,7 +20,8 @@ Juan pidió tres cosas para los mensajes de Alma.
 - **Respuestas rápidas.**
   - Si es una decisión, sus opciones salen como A · B · C, con la recomendada marcada. Tocar una responde esa decisión
     por pendResponderAnotado_, el mismo camino del botón de la tarjeta. No se le escribe a nadie por otro lado.
-  - Si no es decisión, salen hasta 3 respuestas cortas según su tipo (MENSAJE_RESPUESTAS_).
+  - ~~Si no es decisión, salen hasta 3 respuestas cortas según su tipo (MENSAJE_RESPUESTAS_).~~ Cambió el 17-dic-2026: lo
+    informativo no trae respuestas, solo «Entendido» o deslizar (Decisión 099).
   - La única que responde es mensajeResponder_.
 - **Contestar con voz.**
   - Usa el grabador de siempre (SAComp.dictar) con guardar.

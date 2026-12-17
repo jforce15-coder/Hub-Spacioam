@@ -42,7 +42,7 @@ Body Skills no tenga que copiar los Logros el día que los use.
 ## Dónde vive
 - `apps-script/cocinamia.js` (CMI_TIPOS_, cmiDisenar_, cmiOpcionesLimpias_, cocinaGanchoNutricion_, cocinaGanchoInventario_,
   cmiHechoReg_, cmiNivel_, cocinaApi_, cocinaHerrSembrarRobot_); rutas en `apps-script/Código.js`
-- `apps-script/logros.js` (logroOtorgar_, logrosApi_) y `js/sa-logros.js` (el aviso: insignia, tarjeta o sello)
+- `apps-script/logros.js` (logroOtorgar_, logrosApi_) y `js/sa-logros.js` (el aviso: C y luego A, Decisión 101)
 - `js/alma-cocina-mia.js` (Diseñador, Ficha, Historias, Mi cocina), `js/alma-cocina-recetas.js` (Desayunos rápidos),
   `js/alma-cocina-libro.js` (las Comidas del día y «Mi cocina») y `alma/cocina.html`
 - `.github/cocina-mia.js` (la revisión, con dobles)

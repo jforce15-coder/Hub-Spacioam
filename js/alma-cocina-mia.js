@@ -123,6 +123,8 @@
       if (r && r.ok) { E.logros = r.logros || []; if (r.nuevos && r.nuevos.length) avisarLogros(r.nuevos); }
     }, function () {});
   }
+  /* Los logros nuevos de una tanda van juntos: SALogros los muestra en un solo C y un solo A (Juan, 17-dic-2026: «C y luego A»).
+     Decisión 101 (docs/decisiones/101-aviso-de-logro-c-y-luego-a.md) */
   function avisarLogros(l) {
     if (!w.SALogros || !l || !l.length) return;
     SALogros.avisar(l, function (ids) { if (o.hub) o.hub('logros', { que: 'visto', ids: ids }); });

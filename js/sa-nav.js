@@ -553,6 +553,7 @@
     ".san-scope .san-pc.san-pv-dec{background:#FFFDFB;-webkit-backdrop-filter:none;backdrop-filter:none}.san-scope .san-pc.san-pv-dec::after{display:none}" +
     ".san-scope .san-pv-ctx q.frag{display:block;margin:8px 0 0;padding:8px 12px;border-radius:12px;background:#F4F2F0;font:italic 500 13.5px/1.45 Montserrat,system-ui,sans-serif;color:#3E3F3F;quotes:'«' '»'}.san-scope .san-pv-ctx q.frag::before{content:open-quote}.san-scope .san-pv-ctx q.frag::after{content:close-quote}" +
     ".san-scope .san-pv-ctx .r.conv q.frag{margin:6px 0 8px;border-radius:14px 14px 14px 4px;background:#FFFFFF;box-shadow:inset 0 0 0 1px #E4E1DE;font-style:normal}.san-scope .san-pv-ctx details.verconv summary{margin-top:6px;font:600 12.5px Montserrat,system-ui,sans-serif;color:#9E3326;cursor:pointer}" +
+    ".san-scope .san-pv-ctx .chat{margin:8px 0 2px;display:flex;flex-direction:column;gap:6px}.san-scope .san-pv-ctx .chat span{max-width:86%;padding:7px 11px;border-radius:14px;font:500 13px/1.4 Montserrat,system-ui,sans-serif;color:#3E3F3F;overflow-wrap:anywhere}.san-scope .san-pv-ctx .chat .h{align-self:flex-start;background:#FFFFFF;box-shadow:inset 0 0 0 1px #E4E1DE;border-bottom-left-radius:4px}.san-scope .san-pv-ctx .chat .n{align-self:flex-end;background:#F7ECE7;border-bottom-right-radius:4px}.san-scope .san-pv-ctx .chat small{display:block;font:600 9px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#6F6867}" +
     ".san-scope .san-pv-ctx p.sin{color:#6F6867;font-style:italic}.san-scope .san-pv-ctx p.fte{font-size:12px;color:#6F6867}" +
     ".san-scope .san-pv-ctx .r.viable dl.ficha{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 0}.san-scope .san-pv-ctx dl.ficha>div{padding:8px 10px;border-radius:12px;background:#F4F2F0}.san-scope .san-pv-ctx dl.ficha dt{font:600 9px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#6F6867}.san-scope .san-pv-ctx dl.ficha dd{margin:2px 0 0;font:600 15px/1.25 Montserrat,system-ui,sans-serif;color:#3E3F3F;overflow-wrap:anywhere}" +
     ".san-scope .san-pv-ctx .r.viable p.conc{margin-top:8px;padding:8px 12px;border-radius:12px;font-weight:600}.san-scope .san-pv-ctx .r.viable.si p.conc{background:#E9F0EA;color:#2F5E3C}.san-scope .san-pv-ctx .r.viable.no p.conc{background:#F6EAE6;color:#8A3322}.san-scope .san-pv-ctx .r.viable.duda p.conc{background:#F9EEE3;color:#7A4A12}" +
@@ -4456,7 +4457,7 @@
     /* El contexto completo y lo que siempre debe traer (Juan, 17-dic-2026: «el huésped, ¿qué es lo que está pidiendo? ¿Qué
        le prometimos? ¿Tenemos alguna regla?… si es viable»; apps-script/contextoaprende.js). Decisión 095 (docs/decisiones/095-el-contexto-que-aprende.md) */
     var pi = c.pidio && typeof c.pidio === "object" ? c.pidio : null, rg = c.regla && typeof c.regla === "object" ? c.regla : null, vi = c.viable && typeof c.viable === "object" ? c.viable : null;
-    o.pidio = pi && plano(pi.resumen) ? { resumen: plano(pi.resumen), fragmento: plano(pi.fragmento) } : null;
+    o.pidio = pi && plano(pi.resumen) ? { resumen: plano(pi.resumen), fragmento: plano(pi.fragmento), conv: (pi.conversacion || []).filter(function (m) { return m && plano(m.texto); }).slice(0, 2).map(function (m) { return { de: m.de === "nosotros" ? "nosotros" : "huesped", quien: plano(m.quien), cuando: plano(m.cuando), texto: plano(m.texto) }; }) } : null;
     o.prometimos = plano(c.prometimos);
     o.regla = rg && plano(rg.texto) ? { texto: plano(rg.texto), fuente: plano(rg.fuente) } : null;
     o.viable = vi && plano(vi.conclusion) ? { conclusion: plano(vi.conclusion), datos: (vi.datos || []).filter(function (z) { return z && z.e && z.v; }), no: /^No cabe/.test(plano(vi.conclusion)), duda: /^No lo puedo/.test(plano(vi.conclusion)) } : null;
@@ -5306,8 +5307,19 @@
   /* La decisión completa (Juan, 17-dic-2026; Decisión 095 (docs/decisiones/095-el-contexto-que-aprende.md)): la única que
      presenta lo que pidió, lo que prometimos, la regla y ¿es viable?. PV_FORMA es la forma que Juan elija en la prueba
      «Contexto de la decisión» (A · resumen fácil y ficha con los números; B · el fragmento de la conversación arriba;
-     C · resumen y «Ver la conversación» que se despliega). Cambiar de forma es cambiar esta letra. */
-  var PV_FORMA = "A";
+     C · resumen, «Ver la conversación» que se despliega y la ficha). Cambiar de forma es cambiar esta letra.
+     Juan eligió C (17-dic-2026): el resumen fácil arriba y, al tocar «Ver la conversación», el mensaje del huésped y lo que
+     le contestamos, tal cual, como en el chat (pidio.conversacion; apps-script/contextoaprende.js, ctxConversacion_). */
+  var PV_FORMA = "C";
+  function pvChat(caja, conv, frag) {
+    var ch = pvEl("div", "chat");
+    (conv.length ? conv : [{ de: "huesped", quien: "", cuando: "", texto: frag }]).forEach(function (m) {
+      var bu = pvEl("span", m.de === "nosotros" ? "n" : "h"), qn = [m.quien, m.cuando].filter(Boolean).join(" · ");
+      if (qn) bu.appendChild(pvEl("small", "", qn));
+      bu.appendChild(d.createTextNode(m.texto)); ch.appendChild(bu);
+    });
+    caja.appendChild(ch);
+  }
   function pvCompleto(g, cx, p) {
     if (!cx.pidio && !cx.prometimos && !cx.regla && !cx.viable) return;
     var fila = function (t, cl) { var r = pvEl("div", "r" + (cl ? " " + cl : "")); r.appendChild(pvEl("b", "", t)); g.appendChild(r); return r; };
@@ -5315,7 +5327,7 @@
     if (cx.pidio) {
       if (PV_FORMA === "B" && cx.pidio.fragmento) { var rb = fila("Lo que escribió el huésped", "conv"); cita(rb, cx.pidio.fragmento); rb.appendChild(pvEl("p", "", cx.pidio.resumen)); }
       else { var ra = fila("Lo que pidió"); ra.appendChild(pvEl("p", "", cx.pidio.resumen)); if (PV_FORMA === "A") cita(ra, cx.pidio.fragmento);
-        if (PV_FORMA === "C" && cx.pidio.fragmento) { var dv = pvEl("details", "verconv"); dv.appendChild(pvEl("summary", "", "Ver la conversación")); cita(dv, cx.pidio.fragmento); ra.appendChild(dv); } }
+        if (PV_FORMA === "C" && (cx.pidio.conv.length || cx.pidio.fragmento)) { var dv = pvEl("details", "verconv"); dv.appendChild(pvEl("summary", "", "Ver la conversación")); pvChat(dv, cx.pidio.conv, cx.pidio.fragmento); ra.appendChild(dv); } }
     }
     if (cx.prometimos) { var rp = fila("Lo que le prometimos"); rp.appendChild(pvEl("p", "", "«" + cx.prometimos + "»")); }
     if (cx.regla) { var rr = fila("La regla de la casa"); rr.appendChild(pvEl("p", cx.regla.fuente ? "" : "sin", cx.regla.texto)); if (cx.regla.fuente) rr.appendChild(pvEl("p", "fte", "De " + cx.regla.fuente)); }

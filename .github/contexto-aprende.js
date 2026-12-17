@@ -129,6 +129,15 @@ function conPromesa(o) {
   ok(k.hosp.some(x => /\/pricing$/.test(x)), '2. el cargo y la capacidad salen de los precios de la propiedad en Hospitable');
   const m = k.avisos.find(a => a.tipo === 'voz' && a.op && a.op.tipo === 'promesa_vencida');
   ok(m && m.op.contexto && m.op.contexto.pidio, '2. el mensaje lleva la misma decisión completa');
+  /* C · «Ver la conversación» (Juan, 17-dic-2026): el mensaje del huésped y lo que le contestamos, tal cual del hilo */
+  const cv = cx.pidio.conversacion || [];
+  ok(cv.length === 2 && cv[0].de === 'huesped' && cv[0].texto === HILO[0].texto && cv[1].de === 'nosotros' && cv[1].texto === HILO[1].texto, '2. «Ver la conversación» trae el mensaje del huésped y nuestra respuesta, copiados tal cual del hilo');
+}
+{
+  const NAV = fs.readFileSync(path.join(__dirname, '..', 'js', 'sa-nav.js'), 'utf8');
+  ok(/var PV_FORMA = "C";/.test(NAV) && /function pvChat\(/.test(NAV) && /pvChat\(dv, cx\.pidio\.conv/.test(NAV), '2. la tarjeta se presenta en la forma C que eligió Juan: el resumen y «Ver la conversación» como chat');
+  const chat = (NAV.match(/function pvChat\([\s\S]*?\n  \}/) || [''])[0];
+  ok(chat && !/plano\(/.test(chat), '2. pvChat no usa plano (vive dentro de pvContexto): los mensajes llegan ya limpios en cx.pidio.conv');
 }
 { /* no cabe: la recomendada lo dice con los números */
   const h = JSON.parse(JSON.stringify(HOSP)); h['/reservations/' + CONV].json.data.guests.total = 4;
@@ -141,7 +150,7 @@ function conPromesa(o) {
   const k = conPromesa({ hosp: {}, leer: () => ({ pidio: 'Quiere una persona más.', fragmento: 'quiero traer a mi primo Pedro', personas_mas: 1, regla: { cita: 'Se cobran 50 dólares por persona extra', fuente: 'base' } }) });
   k.ctx.promUnaSiguiente_({ ahora: AHORA, forzar: true });
   const cx = JSON.parse(k.pend[0].contexto);
-  ok(cx.pidio.fragmento === '', '3. un fragmento que el huésped no escribió no sale');
+  ok(cx.pidio.fragmento === '' && !(cx.pidio.conversacion || []).length, '3. un fragmento que el huésped no escribió no sale (ni su conversación)');
   ok(cx.regla.texto === 'No hay regla escrita para esto.', '3. una regla que no está en la ficha, la base ni las políticas: «no hay regla escrita»');
   ok(/No lo pude leer/.test(cx.trae.find(t => t.clave === 'capacidad').valor) && cx.revisado.faltan.indexOf('Capacidad del apartamento') >= 0 && /No lo puedo saber todavía/.test(cx.viable.conclusion), '3. sin Hospitable, la capacidad dice «No lo pude leer» y la conclusión lo dice');
   ok(cx.recomendada.texto !== 'Que Alma le prepare la respuesta' || !/Cabe/.test(cx.recomendada.porque), '3. sin datos, la recomendada no usa números inventados');

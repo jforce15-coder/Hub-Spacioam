@@ -81,7 +81,8 @@
     guardar();
     clearTimeout(tAvisar); tAvisar = setTimeout(avisarNuevos, 1200);
   }
-  /* Un logro nuevo se avisa una sola vez en este aparato (la pieza común SALogros, si la página la cargó). */
+  /* Un logro nuevo se avisa una sola vez en este aparato (la pieza común SALogros, si la página la cargó): C y luego A, los de
+     una tanda en un solo aviso. Decisión 101 (docs/decisiones/101-aviso-de-logro-c-y-luego-a.md) */
   function avisados() { try { var a = JSON.parse(localStorage.getItem(AVISADOS) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
   function avisarNuevos() {
     var ya = avisados(), nuevos = ganados().filter(function (l) { return ya.indexOf(l.clave) < 0; });

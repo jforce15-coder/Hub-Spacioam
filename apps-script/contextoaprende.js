@@ -200,8 +200,23 @@ function ctxViableHuesped_(rd, mas, hoy) {
   return { conclusion: conc, datos: datos, valores: val, cabe: cabe, suma: suma, cargo_conocido: suma != null };
 }
 
+/* ── «Ver la conversación» (Juan eligió C en la prueba «Contexto de la decisión», 17-dic-2026): el mensaje del huésped donde
+   está el fragmento y lo que le contestamos justo después, copiados TAL CUAL del hilo (sin modelo: nada inventado). → [{ de:
+   «huesped» | «nosotros», quien, cuando, texto }] (vacío si el fragmento no está en el hilo). Decisión 095 (docs/decisiones/095-el-contexto-que-aprende.md) */
+var CTX_MESES_ = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+function ctxConversacion_(hilo, frN) {
+  var h = (hilo || []).filter(function (m) { return m && String(m.texto || '').trim(); }), i = -1;
+  for (var k = h.length - 1; k >= 0; k--) if (h[k].tipo === 'guest' && ctxNorm_(h[k].texto).indexOf(frN) >= 0) { i = k; break; }
+  if (i < 0) return [];
+  var dia = function (c) { var m = String(c || '').match(/^\d{4}-(\d{2})-(\d{2})/); return m ? Number(m[2]) + ' ' + CTX_MESES_[Number(m[1]) - 1] : ''; };
+  var corto = function (t) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > 420 ? t.slice(0, 419) + '…' : t; };
+  var out = [{ de: 'huesped', quien: ctxL_(h[i].nombre, 40) || 'Huésped', cuando: dia(h[i].created), texto: corto(h[i].texto) }];
+  for (var j = i + 1; j < h.length; j++) if (h[j].tipo !== 'guest') { out.push({ de: 'nosotros', quien: 'Spacio AM', cuando: dia(h[j].created), texto: corto(h[j].texto) }); break; }
+  return out;
+}
+
 /* ── Lo que dice la conversación (el modelo, con la conversación y las fuentes; nunca inventa: se comprueba) ── */
-/* → { pidio, fragmento, mas, regla: { cita, fuente } | null, respuestas: { clave: texto }, leyo: true|false } */
+/* → { pidio, fragmento, conversacion, mas, regla: { cita, fuente } | null, respuestas: { clave: texto }, leyo: true|false } */
 function ctxLeerConversacion_(f, hilo, propiedad, preguntas, politicas) {
   var guest = (hilo || []).filter(function (m) { return m && m.tipo === 'guest' && String(m.texto || '').trim(); });
   var out = { pidio: '', fragmento: '', mas: null, regla: null, respuestas: {}, leyo: false, sin_mensajes: !guest.length };
@@ -223,7 +238,7 @@ function ctxLeerConversacion_(f, hilo, propiedad, preguntas, politicas) {
   out.pidio = ctxL_(j.pidio, 240);
   /* El fragmento tiene que estar tal cual en un mensaje del huésped; si no, no sale. */
   var fr = ctxL_(j.fragmento, 220), frN = ctxNorm_(fr);
-  if (frN.length >= 6 && guest.some(function (g) { return ctxNorm_(g.texto).indexOf(frN) >= 0; })) out.fragmento = fr;
+  if (frN.length >= 6 && guest.some(function (g) { return ctxNorm_(g.texto).indexOf(frN) >= 0; })) { out.fragmento = fr; out.conversacion = ctxConversacion_(hilo, frN); }
   var n = Number(j.personas_mas); if (n > 0 && n < 20 && Math.round(n) === n) out.mas = n;
   /* La regla tiene que estar escrita en la ficha, la base o las políticas; si no, «no hay regla escrita». */
   var rg = j.regla && typeof j.regla === 'object' ? ctxL_(j.regla.cita, 300) : '', rgN = ctxNorm_(rg);
@@ -252,7 +267,7 @@ function promContextoCompleto_(base, o) {
   var lc = hilo ? ctxLeerConversacion_(f, hilo, propiedad, preguntas, politicas) : { leyo: false, respuestas: {}, sin_hilo: true };
   var out = Object.assign({}, base, { tipo: tipo });
   /* 1. Lo que pidió */
-  out.pidio = { resumen: lc.pidio || (hilo === null ? 'No pude leer la conversación ahora: ábrela con «Abrir la conversación».' : lc.sin_mensajes ? 'En la conversación no hay mensajes del huésped.' : !lc.leyo ? 'No pude resumir lo que pidió (falló la lectura); está en la conversación.' : 'No encontré qué pidió en la conversación.'), fragmento: lc.fragmento || '' };
+  out.pidio = { resumen: lc.pidio || (hilo === null ? 'No pude leer la conversación ahora: ábrela con «Abrir la conversación».' : lc.sin_mensajes ? 'En la conversación no hay mensajes del huésped.' : !lc.leyo ? 'No pude resumir lo que pidió (falló la lectura); está en la conversación.' : 'No encontré qué pidió en la conversación.'), fragmento: lc.fragmento || '', conversacion: lc.conversacion || [] };
   /* 2. Lo que le prometimos, con sus palabras */
   out.prometimos = ctxL_(f.que, 240) || 'No quedó escrito qué le prometimos.';
   /* 3. La regla que aplica, citada */

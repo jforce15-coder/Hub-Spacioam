@@ -1,4 +1,4 @@
-/* ═══ SECRETOS TACHADOS ANTES DE LA IA (idea de OpenUltron, 17-dic-2026). Decisión 079 (docs/decisiones/079-lo-de-ultron.md) ═════════════════════════════════
+/* ═══ SECRETOS TACHADOS ANTES DE LA IA (idea de OpenUltron, 17-dic-2026). Decisión 081 (docs/decisiones/081-lo-de-ultron.md) ═════════════════════════════════
    Juan (17-dic-2026): «todas las funcionalidades que ellos hacen, me gustaría que las pudiéramos hacer nosotros». OpenUltron
    (github.com/codeWithNitish01/OpenUltron, Apache 2.0, ver su NOTICE; derivado de OpenJarvis de Stanford) limpia todo texto
    que va a un modelo en la nube (server/ultron_safety.py): llaves, JWT, códigos de un solo uso y tarjetas. Aquí la idea se

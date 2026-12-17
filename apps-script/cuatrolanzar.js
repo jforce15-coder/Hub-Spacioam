@@ -149,7 +149,7 @@ function cuatroLEncargo_(rol, a, ped, o) {
   }
   if (o.sombrero) ctx.sombrero = o.sombrero.nombre + ': su método y su nivel están en tu system; las restricciones mandan.';
   if (a.como) ctx.ayudas_al = (cuatroRol_(a.como) || { nombre: a.como }).nombre + ': haces su parte con sus pasos, en tu pestaña.';
-  if (o.contexto) ctx.contexto_de_juan = { de: 'Juan (el dueño), por una sesión de Claude con la llave del robot', como_usarlo: CUATRO_L_CTX_USO_, texto: o.contexto };
+  if (o.contexto) ctx.contexto_de_juan = { de: 'Juan (el dueño): lo que Alma trajo con sus herramientas o lo que dejó una sesión de Claude con la llave del robot', como_usarlo: CUATRO_L_CTX_USO_, texto: o.contexto };
   return { rol: r.nombre + ' de Los 4 Fantásticos de Spacio AM, detrás de Alma', tarea: a.objetivo, contexto: ctx, pasos: CUATRO_L_PASOS_[a.como || rol] || [], restricciones: CUATRO_L_REGLAS_,
     formato_de_respuesta: 'Solo herramientas, una o dos por vuelta, cada una con paso, porque y progreso. Tu turno termina cuando entregas, duermes o te trabas.' };
 }
@@ -191,6 +191,8 @@ function cuatroLHerramientas_(rol, ped, base) {
         partes: { type: 'array', maxItems: 6, items: { type: 'object', properties: cuatroLParteProps_({ rol: { type: 'string', enum: (ped && ped.roles) || ['buscador', 'navegador', 'revisor'] }, objetivo: s('Qué debe traer'), aparato: { type: 'string', enum: ['', 'ipad', 'iphone'] } }, s), required: ['rol', 'objetivo'] } } }, ['texto', 'camino', 'partes']),
       T('repartir', 'Le das otra parte del pedido a otro de los 4 (solo con el plan puesto).', cuatroLParteProps_({ rol: { type: 'string', enum: (ped && ped.roles) || ['buscador', 'navegador', 'revisor'] }, objetivo: s('El encargo en una frase, con lo que debe traer') }, s), ['rol', 'objetivo']),
       T('esperar_al_equipo', 'Duermes hasta que terminen los que repartiste (Modo descanso).', { nota: s('Nota corta: qué falta y qué harás al despertar') }, ['nota']),
+      /* Decisión 080: el correo y lo privado de Juan lo trae Alma, nunca una parte del plan. */
+      T('pedir_a_alma', 'Lo que solo Alma puede traer (el correo de Juan y lo privado): Alma lo busca y lo deja en contexto_de_juan en el próximo turno. Nunca repartas leer el correo.', { que: s('Qué necesitas, en una frase'), buscar: s('Palabras para buscarlo: asunto, de quién, una palabra clave') }, ['que']),
       T('terminar', 'Cierras el pedido con el informe para Juan.', { hecho: s('Qué hice: lo que se logró, con datos y fuentes'), necesito: s('Qué necesito de Juan; vacío si nada'), pendiente: s('Lo que quedó sin hacer'),
         /* La esfera de encargo (esfera.js, Juan 13-dic-2026: «si el resultado es que yo tome la decisión […] ahí debería verse»): las opciones salen en su esfera del inicio. */
         opciones: { type: 'array', maxItems: 4, description: 'Solo si Juan tiene que elegir (en cuál tienda comprar, cuál reservar): de 2 a 4 opciones; salen en su esfera del inicio. Nunca pagas ni reservas antes de que elija.',
@@ -289,9 +291,51 @@ function cuatroLContextoPoner_(b) {
   if (t.length < CUATRO_L_CTX_MIN_) return { ok: false, error: 'Falta texto: el contexto para el pedido (mínimo ' + CUATRO_L_CTX_MIN_ + ' letras).' };
   if (t.length > CUATRO_L_CTX_MAX_ || encodeURIComponent(t).replace(/%[0-9A-F]{2}/gi, 'x').length > CUATRO_L_CTX_BYTES_) return { ok: false, error: 'El contexto es muy largo (máximo ' + CUATRO_L_CTX_MAX_ + ' letras): resúmelo.' };
   var s = cuatroSecreto_(t); if (s) return { ok: false, error: s };
-  p.setProperty(clave, JSON.stringify({ texto: t, ts: Date.now() }));
-  if (L.indexOf(id) < 0) { L.push(id); p.setProperty(CUATRO_L_CTX_PROP_, JSON.stringify(L.slice(-20))); }
+  cuatroLContextoEscribir_(id, t, [{ t: 'Lo que Juan dejó para este pedido', ts: Date.now() }]);
   return { ok: true, pedido: id, letras: t.length, que: 'Listo: los agentes de este pedido lo leen en su próximo turno (contexto_de_juan).' };
+}
+/* Guarda el contexto de un pedido y lo que Alma les pasó (alma: [{ t, ts }], el destello de Alma al Coordinador en el Mapa
+   del Coordinador; Decisión 080). */
+function cuatroLContextoEscribir_(id, texto, alma) {
+  var p = cuatroProps_(), L = cuatroLContextoIndice_();
+  p.setProperty(CUATRO_L_CTX_PROP_ + '_' + id, JSON.stringify({ texto: texto, ts: Date.now(), alma: (alma || []).slice(-6) }));
+  if (L.indexOf(id) < 0) { L.push(id); p.setProperty(CUATRO_L_CTX_PROP_, JSON.stringify(L.slice(-20))); }
+}
+function cuatroLContextoTodo_(id) { var v = null; try { v = JSON.parse(cuatroProps_().getProperty(CUATRO_L_CTX_PROP_ + '_' + id) || 'null'); } catch (e) {} return v && typeof v.texto === 'string' ? v : null; }
+/* Lo que Alma les pasó a Los 4 en un pedido (para el Mapa del Coordinador): [{ t, ts }] */
+function cuatroLAlmaDe_(id) { var v = id ? cuatroLContextoTodo_(id) : null; return v ? (v.alma && v.alma.length ? v.alma : [{ t: 'Lo que Juan dejó para este pedido', ts: Number(v.ts) || 0 }]) : []; }
+
+/* ── Lo privado lo trae Alma (Juan, 17-dic-2026: «Los 4 Fantásticos vieron la necesidad de buscar en el correo, pero eso
+   lo tiene que buscar Alma, no los 4: no tienen acceso. Es información que Alma les tiene que pasar»). Tres escalones:
+   1) Alma, al pedir (los_4 pedir), busca antes lo que haga falta del correo, Drive, el calendario, Hospitable o el registro
+      y lo pasa en contexto; un pedido que nombra el correo sin contexto se niega y le dice cómo.
+   2) Una parte del plan (planear o repartir) que es leer el correo se niega: «El correo lo trae Alma…». Si en el camino
+      falta algo, el Coordinador lo pide con pedir_a_alma { que, buscar } y Alma lo trae en el tic siguiente (correoLeer_,
+      solo lectura) y lo suma al contexto del pedido; pasa por cuatroSecreto_ como todo.
+   3) Check: .github/cuatro-lanzar.js (D). Decisión 080 (docs/decisiones/080-lo-privado-lo-trae-alma.md) ── */
+var CUATRO_L_PRIVADO_RE_ = /\b(correos?|e-?mails?|mails?|gmail|inbox|bandeja de entrada|bandeja del correo)\b/i;
+var CUATRO_L_PRIVADO_NO_ = 'El correo lo trae Alma: usa el contexto del pedido o pide pedir_a_alma';
+var CUATRO_L_ALMA_PROP_ = 'CUATRO_ALMA', CUATRO_L_ALMA_MAX_ = 2500;
+function cuatroLPrivado_(t) { return CUATRO_L_PRIVADO_RE_.test(String(t || '')); }
+/* Suma algo que Alma trajo al contexto del pedido (cortado para que quepa) y lo anota para el destello. */
+function cuatroLContextoSumar_(id, titulo, texto) {
+  var v = cuatroLContextoTodo_(id) || { texto: '', alma: [] }, s = cuatroSecreto_(texto);
+  var nuevo = s ? titulo + ': lo encontré, pero trae claves, códigos o tarjetas que no paso; Juan lo ve en su correo.' : titulo + ':\n' + String(texto).replace(/<\s*\/?\s*datos_web\s*>/gi, ' ').trim();
+  var t = (v.texto ? v.texto + '\n\n' : '') + nuevo;
+  if (t.length > CUATRO_L_CTX_MAX_) t = t.slice(t.length - CUATRO_L_CTX_MAX_);
+  cuatroLContextoEscribir_(id, t, (v.alma || []).concat([{ t: cuatroCorta_(titulo, 90), ts: Date.now() }]));
+}
+function cuatroLAlmaPendientes_() { var L = []; try { L = JSON.parse(cuatroProps_().getProperty(CUATRO_L_ALMA_PROP_) || '[]'); } catch (e) {} return Array.isArray(L) ? L : []; }
+/* En cada tic, antes de los turnos: Alma trae lo que el Coordinador le pidió (solo lectura del correo) y lo deja en el contexto. */
+function cuatroLAlmaTraer_(adm) {
+  var L = cuatroLAlmaPendientes_(); if (!L.length) return 0;
+  cuatroProps_().deleteProperty(CUATRO_L_ALMA_PROP_);
+  L.slice(0, 3).forEach(function (x) {
+    var r = null; try { r = typeof correoLeer_ === 'function' ? correoLeer_(x.buscar || x.que) : { error: 'Sin lector de correo en este Hub.' }; } catch (e) { r = { error: String(e && e.message || e) }; }
+    var txt = !r ? '' : r.error ? 'No lo encontré en el correo (' + cuatroCorta_(r.error, 120) + ').' : cuatroCorta_(typeof r.texto === 'string' ? r.texto : JSON.stringify(r), CUATRO_L_ALMA_MAX_);
+    cuatroLContextoSumar_(x.pedido, 'Alma trajo del correo («' + cuatroCorta_(x.que, 70) + '»)', txt || 'No lo encontré en el correo.');
+  });
+  return L.length;
 }
 /* Al cerrarse un pedido, su contexto se borra. vivos: { id: 1 } de los pedidos en curso. */
 function cuatroLContextoLimpiar_(vivos) {
@@ -336,6 +380,7 @@ function cuatroTicCorrer_() {
   var turnos = [];
   try {
     cuatroLPaginas_(adm);
+    try { cuatroLAlmaTraer_(adm); } catch (xa) { console.error('cuatroLAlmaTraer_: ' + xa); }   // Decisión 080
     if (typeof sesVencer_ === 'function') { try { sesVencer_(cuatroCon_(CUATRO_PROP_, function () { return {}; }).estado); } catch (x) { console.error('sesVencer_: ' + x); } }   // pasos de pestaña que nadie va a correr
     var cuenta = {};
     while (Date.now() - t0 < CUATRO_L_TIEMPO_MS_) {
@@ -509,6 +554,15 @@ function cuatroLUsar_(adm, rol, nombre, inp, usd, ctxTok) {
 function cuatroLAccion_(e, ahora, rol, nombre, inp, pedidoId) {
   var ped = cuatroPedido_(e, pedidoId), t;
   if (rol === 'coordinador') {
+    if ((nombre === 'planear' && (inp.partes || []).some(function (x) { return x && cuatroLPrivado_(x.objetivo); })) || (nombre === 'repartir' && cuatroLPrivado_(inp.objetivo)))
+      return { ok: false, seguir: true, error: CUATRO_L_PRIVADO_NO_ };   // Decisión 080: el correo lo trae Alma
+    if (nombre === 'pedir_a_alma') {
+      var qa = cuatroCorta_(inp.que, 200); if (qa.length < 4) return { ok: false, seguir: true, error: 'que: qué necesitas que Alma traiga, en una frase.' };
+      var sa = cuatroSecreto_(qa + ' ' + (inp.buscar || '')); if (sa) return { ok: false, seguir: true, error: sa };
+      var pend = cuatroLAlmaPendientes_().filter(function (x) { return x.pedido !== pedidoId || x.que !== qa; }).concat([{ pedido: pedidoId, que: qa, buscar: cuatroCorta_(inp.buscar || '', 120), ts: ahora }]).slice(-5);
+      cuatroProps_().setProperty(CUATRO_L_ALMA_PROP_, JSON.stringify(pend));
+      return { r: { ok: true, que: 'Alma lo trae y lo deja en el contexto del pedido en el próximo tic: sigue con lo demás o duerme con esperar_al_equipo.' } };
+    }
     if (nombre === 'planear') {
       if (typeof caminoRevisar_ !== 'function') return { ok: false, seguir: true, error: 'La revisión del plan no está en este Hub.' };
       var rv = caminoRevisar_(inp, ped, caminoPlan_(ped ? ped.objetivo : e.agentes.coordinador.objetivo));
@@ -703,6 +757,8 @@ function cuatroLanzarPedido_(adm, objetivo, origen, opc) {
     return p;
   });
   if (!r.ok) return { ok: false, error: r.error };
+  /* Lo que Alma ya trajo (Decisión 080) entra antes de que el Coordinador despierte. */
+  if (opc.contexto) cuatroLContextoSumar_(r.pedido, opc.titulo_contexto || 'Alma les pasó lo que ya sabe', cuatroCorta_(opc.contexto, CUATRO_L_CTX_MAX_ - 200));
   var err = cuatroTicProgramar_(CUATRO_L_YA_MS_);
   return { ok: true, pedido: r.pedido, en_cola: !!r.en_cola, posicion: r.posicion || 0, encendio: r.encendio || '', aviso: err ? 'No pude programar el disparador: ' + err : '',
     que: (r.encendio ? r.encendio + ' ' : '') + (r.en_cola ? 'El pedido espera en la cola (posición ' + r.posicion + ').' : 'El Coordinador ya lo tiene.') + ' Al terminar sale una tarjeta en el Centro de mando.' };
@@ -719,7 +775,14 @@ function cuatroHerramienta_(adm, inp) {
      o lo que la app dejó en segundo plano: envioGuardiaAplica_); no desde un agente, un issue o un correo que Alma lee. */
   if ((acc === 'pedir' || acc === 'encender' || acc === 'una_hora_mas') && typeof envioGuardiaAplica_ === 'function' && !envioGuardiaAplica_())
     return { ok: false, error: 'Encender o darles un pedido a los 4 solo se hace cuando Juan lo pide en su chat, WhatsApp o llamada.' };
-  if (acc === 'pedir') return cuatroLanzarPedido_(adm, inp.objetivo, 'chat', inp.especialista ? { especialista: inp.especialista } : undefined);   // la Agencia: el que Alma ya eligió
+  if (acc === 'pedir') {
+    var ctxA = String(inp.contexto || '').trim();
+    /* Decisión 080: lo del correo lo busca Alma antes (leer_correo) y lo pasa en contexto; Los 4 no tienen acceso. */
+    if (cuatroLPrivado_(inp.objetivo) && ctxA.length < CUATRO_L_CTX_MIN_) return { ok: false, error: 'Los 4 no tienen acceso al correo: búscalo tú primero con leer_correo y vuelve a pedir con contexto (lo que encontraste, sin claves ni tarjetas).' };
+    var opP = {}; if (inp.especialista) opP.especialista = inp.especialista;   // la Agencia: el que Alma ya eligió
+    if (ctxA) opP.contexto = ctxA;
+    return cuatroLanzarPedido_(adm, inp.objetivo, 'chat', opP);
+  }
   if (acc === 'encender_hora_loca') return { ok: false, error: 'Hora loca se enciende solo con su botón en la app (Centro de mando › Los 4 Fantásticos): así nada de lo que Alma lee la puede encender.' };
   if (acc === 'apagar_hora_loca') return cuatroHoraLocaPoner_(Date.now(), cuatroTopes_(), false, por);
   if (acc === 'encender' || acc === 'una_hora_mas' || acc === 'apagar') {
@@ -732,6 +795,35 @@ function cuatroHerramienta_(adm, inp) {
   if (acc === 'listo') return cuatroListoJuan_(adm);   // «Listo, sigue» por voz o chat (cuatrooido.js, #1660)
   if (acc !== 'estado') return { ok: false, error: 'accion: pedir, estado, encender, una_hora_mas, apagar, apagar_hora_loca o listo.' };
   return { ok: true, estado: cuatroLEstadoTexto_() };
+}
+/* ── Los 4 desde el navegador (Juan, 17-dic-2026: «activar a los 4 fantásticos se puede hacer desde el navegador… que
+   pregunten el tipo de ayuda, pero que sea una tarjeta inteligente»). La app (Navegador de Alma, botón de arriba a la
+   derecha) le pregunta a Juan qué ayuda quiere y manda { pagina: { modo, url, titulo, que } } por cuatroApi_ con su sesión de
+   principal: su toque es su canal. Modos: rellenar (sus datos en los campos; nunca contraseñas, códigos, llaves ni tarjeta,
+   y nada se envía ni se paga sin su sí), navegar (encontrar y mostrar lo que busca), trabajar (se quedan con su
+   instrucción), explicar (la página en simple) y falta (qué le falta para terminar el trámite). Los 4 abren la misma
+   página en su propia pestaña: nunca la sesión ni la pestaña de Juan. Decisión 079. ── */
+var CUATRO_L_PAGINA_ = {
+  rellenar: { obj: 'Rellenar el formulario de ', pide: false, regla: 'Rellena solo lo que Juan dio o lo que Alma pasó en el contexto; lo que falte, y cualquier clave o dato de tarjeta, queda como «Te toca a ti». No envíes ni pagues: déjalo listo y pide su sí.' },
+  navegar: { obj: 'En ', pide: true, regla: 'Encuentra en esa página (o desde ella) lo que Juan busca y déjalo abierto en la pestaña, con un paso que diga dónde está.' },
+  trabajar: { obj: 'Desde ', pide: true, regla: 'Trabaja con la instrucción de Juan; nada se envía, se paga ni se borra sin su sí.' },
+  explicar: { obj: 'Explicarle a Juan en simple ', pide: false, regla: 'Lee la página y explícala en 3 a 5 líneas simples: qué es, qué pide y qué sigue.' },
+  falta: { obj: 'Decirle a Juan qué le falta para terminar el trámite de ', pide: false, regla: 'Revisa los pasos del trámite en esa página y di en una lista corta qué ya está y qué falta, sin enviar nada.' }
+};
+function cuatroPaginaPedir_(adm, pg) {
+  pg = pg && typeof pg === 'object' ? pg : {};
+  var m = CUATRO_L_PAGINA_[String(pg.modo || '')], url = String(pg.url || '').trim(), que = String(pg.que || '').replace(/\s+/g, ' ').trim();
+  if (!m) return { ok: false, error: 'modo: rellenar, navegar, trabajar, explicar o falta.' };
+  if (!/^https:\/\/[^\s]{4,}$/.test(url) || url.length > 600) return { ok: false, error: 'Falta la página (una dirección https).' };
+  if (m.pide && que.length < 4) return { ok: false, error: 'Dime qué buscas o qué quieres que hagan.' };
+  var s = cuatroSecreto_(que); if (s) return { ok: false, error: s };
+  var sitio = url.replace(/^https:\/\//, '').split(/[\/?#]/)[0].replace(/^www\./, '');
+  var objetivo = cuatroCorta_(m.obj + sitio + (que ? ': ' + que : ''), CUATRO_OBJ_MAX_);
+  var titulo = cuatroCorta_(String(pg.titulo || '').replace(/\s+/g, ' ').trim(), 120);
+  var ctx = 'Juan tocó Los 4 en esta página y eligió «' + pg.modo + '».\nPágina: ' + url.split('#')[0] + (titulo ? '\nTítulo: ' + titulo : '') + (que ? '\nLo que pidió: ' + que : '') + '\nRegla: ' + m.regla;
+  var r = cuatroLanzarPedido_(adm, objetivo, 'pagina', { contexto: ctx, titulo_contexto: 'Juan lo pidió desde la página que tenía abierta' });
+  if (r.ok) r.que = (r.en_cola ? 'Los 4 lo tienen en la cola.' : 'Los 4 ya lo tienen.') + ' Lo ves en Los 4; nada se envía ni se paga sin tu sí.';
+  return r;
 }
 /* «¿Cómo van los 4?» en simple, para que Alma lo cuente. */
 function cuatroLEstadoTexto_() {

@@ -38,7 +38,7 @@ function vozApi_(e, body) {
     }
     else out = { ok: false, error: 'herramienta desconocida: ' + herr };
     vozTraza_(herr, body, out);
-    /* Lo que vuelve a ElevenLabs lo lee su IA: nada secreto (secretos.js). Decisión 079 (docs/decisiones/079-lo-de-ultron.md). */
+    /* Lo que vuelve a ElevenLabs lo lee su IA: nada secreto (secretos.js). Decisión 081 (docs/decisiones/081-lo-de-ultron.md). */
     return json_(typeof secretosDatos_ === 'function' ? secretosDatos_(out) : out);
   } catch (err) {
     console.error('vozApi_: ' + (err.stack || err));

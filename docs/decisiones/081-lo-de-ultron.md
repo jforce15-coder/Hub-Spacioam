@@ -1,4 +1,4 @@
-# 079 · Lo de OpenUltron: los secretos se tachan antes de la IA, y la hora y el día salen sin la IA
+# 081 · Lo de OpenUltron: los secretos se tachan antes de la IA, y la hora y el día salen sin la IA
 **Estado:** vigente
 **Fecha:** 17-dic-2026 · **Quién decidió:** Juan (traer lo que hace Ultron) · Claude (técnica: qué se construye y cómo)
 

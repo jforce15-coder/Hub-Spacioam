@@ -5900,7 +5900,7 @@ function opFilas_(email, n) {
    ui.js): una pregunta con opciones queda como Tarjeta de acción «chat:<id>». El texto se guarda igual (respaldo). */
 function opGuardar_(adm, de, canal, texto, acciones, clas, tarjeta, ui) {
   const id = 'op' + Date.now() + Math.floor(Math.random() * 1000), ts = new Date().toISOString();
-  /* Lo secreto no se guarda en la conversación (secretos.js). Decisión 079 (docs/decisiones/079-lo-de-ultron.md): ni en el texto ni en las acciones. */
+  /* Lo secreto no se guarda en la conversación (secretos.js). Decisión 081 (docs/decisiones/081-lo-de-ultron.md): ni en el texto ni en las acciones. */
   if (typeof secretosTachar_ === 'function') { texto = secretosTexto_(String(texto || '')); acciones = secretosDatos_(acciones); }
   const tx = String(texto || '').slice(0, 4000), esf = (clas && clas.esfera) || '', sub = (clas && clas.esfera && clas.subcategoria) || '', tema = (clas && clas.tema) || '';
   let sup = ui || null;

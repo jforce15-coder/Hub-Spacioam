@@ -1,4 +1,4 @@
-/* Lo que trajimos de OpenUltron. Decisión 079 (docs/decisiones/079-lo-de-ultron.md), specs/2026-12-17-ultron. Con dobles: nada sale a la red.
+/* Lo que trajimos de OpenUltron. Decisión 081 (docs/decisiones/081-lo-de-ultron.md), specs/2026-12-17-ultron. Con dobles: nada sale a la red.
    1. Secretos tachados (secretos.js): llaves, Bearer, JWT, tarjetas que pasan Luhn y códigos de verificación se tachan;
       lo de la operación NO (códigos de puerta, cuentas bancarias, teléfonos, números de reserva, montos, fechas).
    2. Una sola puerta: iaMensajes_ (ia.js) tacha antes de mandar a Claude (directo y Vertex), vozApi_ (voz.js) antes de

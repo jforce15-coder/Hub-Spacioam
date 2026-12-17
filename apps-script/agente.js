@@ -416,7 +416,9 @@ function agHerramientas_() {
     /* Los 4 Fantásticos (cuatro.js y cuatrolanzar.js, T2 y T4): «pon a los 4 a …», «apaga a los 4», «¿cómo van los 4?».
        Hora loca solo se apaga aquí: se enciende con su botón en la app (nada de lo que Alma lee la puede encender). */
     T('los_4', 'Los 4 Fantásticos: pedir («pon a los 4 a…», los enciende), estado («¿cómo van?»), encender, una_hora_mas, apagar, apagar_hora_loca, listo (Juan ya terminó lo suyo: «dile a los 4 que sigan», el «Listo, sigue» de la app). Solo Juan.',
-      { accion: { type: 'string', enum: ['pedir', 'estado', 'encender', 'una_hora_mas', 'apagar', 'apagar_hora_loca', 'listo'] }, objetivo: s('El pedido en una frase, con las palabras de Juan'), especialista: s('Id de especialista, si elegiste') }, ['accion']),
+      { accion: { type: 'string', enum: ['pedir', 'estado', 'encender', 'una_hora_mas', 'apagar', 'apagar_hora_loca', 'listo'] }, objetivo: s('El pedido en una frase, con las palabras de Juan'), especialista: s('Id de especialista, si elegiste'),
+        /* Lo privado lo trae Alma (Juan, 17-dic-2026): Los 4 no tienen correo; ella busca antes y lo pasa aquí. Decisión 080 (docs/decisiones/080-lo-privado-lo-trae-alma.md) */
+        contexto: s('Lo privado que el pedido necesita y Los 4 no pueden ver (correo, Drive, calendario, Hospitable, registro): búscalo TÚ antes con tus herramientas y ponlo aquí, sin claves ni tarjetas') }, ['accion']),
     /* La Agencia de especialistas (agencia.js, Decisión 072 (docs/decisiones/072-agencia-de-especialistas.md)): en un pedido técnico, de diseño, seguridad, marketing… Alma
        elige al especialista y trabaja con su sombrero (o se lo pasa a Los 4). Nunca en la charla: no gasta de más. */
     T('especialista', 'Pedido técnico (código, diseño, seguridad, marketing, finanzas, legal…): buscar da especialistas; eliges uno o ninguno y lo dices en una línea. usar da su sombrero. Nunca en la charla.',
@@ -1397,7 +1399,7 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   if (!AGENTE_PERMITIDAS_ && typeof envioEsperaAtajo_ === 'function') { var eeA = null; try { eeA = envioEsperaAtajo_(adm, texto, canal); } catch (e) { console.error('envioEsperaAtajo_: ' + (e.stack || e)); } if (eeA) return agPrepFin_(eeA); }
   /* Un pedido de trabajo para Los 4 se lanza aquí, antes del modelo: lo que Alma promete de Los 4 existe (cuatrooido.js, guardia 16-dic-2026). */
   if (!AGENTE_PERMITIDAS_ && typeof cuatroChatAtajo_ === 'function') { var c4A = null; try { c4A = cuatroChatAtajo_(adm, texto); } catch (e) { console.error('cuatroChatAtajo_: ' + (e.stack || e)); } if (c4A) return agPrepFin_(c4A); }
-  /* «¿Qué hora es?» o «¿qué día es hoy?» solos: al instante, sin la IA (instantaneo.js). Decisión 079 (docs/decisiones/079-lo-de-ultron.md). */
+  /* «¿Qué hora es?» o «¿qué día es hoy?» solos: al instante, sin la IA (instantaneo.js). Decisión 081 (docs/decisiones/081-lo-de-ultron.md). */
   if (typeof instantaneoAtajo_ === 'function') { var inA = null; try { inA = instantaneoAtajo_(adm, texto); } catch (e) { console.error('instantaneoAtajo_: ' + (e.stack || e)); } if (inA) return agPrepFin_(inA); }
   /* Temas (temas.js, #526): a qué tema va este mensaje. Alma elige siempre, sin preguntar (Juan, 28-nov-2026); si Juan dice
      «es un tema nuevo», el pedido que lo precedió va a su tema nuevo (tsel.texto). */

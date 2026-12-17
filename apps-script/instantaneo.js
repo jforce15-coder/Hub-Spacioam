@@ -1,4 +1,4 @@
-/* ═══ RESPUESTAS AL INSTANTE, SIN IA (idea de OpenUltron, 17-dic-2026). Decisión 079 (docs/decisiones/079-lo-de-ultron.md) ══════════════════════════════════
+/* ═══ RESPUESTAS AL INSTANTE, SIN IA (idea de OpenUltron, 17-dic-2026). Decisión 081 (docs/decisiones/081-lo-de-ultron.md) ══════════════════════════════════
    OpenUltron (github.com/codeWithNitish01/OpenUltron, Apache 2.0, ver su NOTICE) contesta la hora o el volumen en ~0,1 s
    con una tabla de reglas, sin llamar a ningún modelo (_INSTANT en server/ultron_brain.py). Aquí la idea, escrita de nuevo:
    en el chat de Alma (Hub y app) y en la voz local (pasan por opAgente_), un pedido que es SOLO «¿qué hora es?» o «¿qué día

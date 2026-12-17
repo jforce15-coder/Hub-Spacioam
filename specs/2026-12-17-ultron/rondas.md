@@ -5,7 +5,7 @@ Cada ronda leyó el diff entero de nuevo, con ojos de quien lo quiere romper. Lo
 ## Ronda 1 · ¿Hace lo que promete?
 - Cada pieza tiene su prueba en `.github/ultron.js` y su paso en `estandares.yml`.
 - Se corrigió el punto doble de la hora («a. m..»): «p. m.» ya termina en punto.
-- Se agregaron las líneas «Decisión 079» y «Dónde vive» que piden los checks, y el conteo de salidas de `opAgente_`
+- Se agregaron las líneas «Decisión 081» y «Dónde vive» que piden los checks, y el conteo de salidas de `opAgente_`
   en `voz-rapido.js` (de 6 a 7).
 - Resultado: 55 pruebas en verde y `revisar-local` en OK.
 

@@ -63,7 +63,7 @@
     var caja = o.caja; if (!caja) return;
     if (actual) { actual.cancelar(); }
     /* o.guardar(audio, mime) → promesa { ok, texto }: en vez de solo pasarlo a texto, quien llama guarda la grabación (la
-       respuesta con voz de la ventanita de los mensajes, js/sa-destino.js; Decisión 093). El mismo grabador para todo. */
+       respuesta con voz de la ventanita de los mensajes, js/sa-destino.js). El mismo grabador para todo. Decisión 093 (docs/decisiones/093-para-despues-y-responder-desde-la-ventanita.md) */
     var api = typeof o.guardar === "function" || (w.ALMA && w.ALMA.dictar && (!w.ALMA.hasApi || w.ALMA.hasApi()));
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !w.MediaRecorder || !api) { aviso(caja, "Aquí no puedo grabar; escríbelo."); return; }
     if (getComputedStyle(caja).position === "static") caja.style.position = "relative";

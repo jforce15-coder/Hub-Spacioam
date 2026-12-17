@@ -5356,7 +5356,8 @@ function transcribirDiag_(blob, o) {
     return '';
   };
   var vias = es ? [eleven, gemini, whisper] : [gemini, whisper, eleven];
-  if (o.sinEleven) vias = [gemini, whisper];   // la voz de Juan nunca va a ElevenLabs (las respuestas con voz: mensajes.js, Decisión 093)
+  /* la voz de Juan nunca va a ElevenLabs (las respuestas con voz: mensajes.js). Decisión 093 (docs/decisiones/093-para-despues-y-responder-desde-la-ventanita.md) */
+  if (o.sinEleven) vias = [gemini, whisper];
   for (var v = 0; v < vias.length; v++) { var t = vias[v](); if (t) return fin(t.slice(0, max)); }
   return fin('');
 }

@@ -172,7 +172,7 @@
     M.lista = M.lista.filter(function (x) { return x.id !== m.id; });
     if (M.lista.length) pintar(false); else recoger(false);
   }
-  /* A · B · C, una respuesta corta o la nota de voz: la única que responde es mensajeResponder_ (mensajes.js). */
+  /* A · B · C, una respuesta corta o la nota de voz: la única que responde es mensajeResponder_ (mensajes.js). Decisión 093 (docs/decisiones/093-para-despues-y-responder-desde-la-ventanita.md) */
   function hecho(m, r, como) {
     var a = M.el; if (!a) return;
     var zona = a.querySelector(".resp"); if (!zona) return; zona.innerHTML = "";

@@ -138,7 +138,7 @@
      .github/correo-deslizar.js. Derecha = Listo (se archiva en Alma y en Gmail: Juan eligió «En Gmail y en Alma»),
      izquierda = Después (vuelve mañana a las 8), arriba = Responder (abre la hoja; ahí también «Mejorar con Alma»). */
   var CORREO_GESTO = (function () {
-    /* los gestos son los de js/sa-deslizar.js (la regla única: Correos y la ventanita de los mensajes, Decisión 093) */
+    /* los gestos son los de js/sa-deslizar.js (la regla única: Correos y la ventanita de los mensajes). Decisión 093 (docs/decisiones/093-para-despues-y-responder-desde-la-ventanita.md) */
     var G = (typeof window !== "undefined" ? window : globalThis).SADeslizar, UMBRAL = G.UMBRAL, decidir = G.decidir, tinte = G.tinte;
     /* la pila: primero lo que pide respuesta, luego lo que pide tu autorización y lo que es para leer; sin repetidos */
     function pila(D) {

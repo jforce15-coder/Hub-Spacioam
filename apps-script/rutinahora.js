@@ -17,6 +17,7 @@
       sigue esperando a una persona. Solo si resolvió algo o si cambió lo que espera. La cuenta de las últimas 24 vueltas
       queda en RUTINA_HORA_HIST para medir la meta.
    3b. Proyectos (Decisión 074): cierra solo lo terminado del Registro de proyectos (registrocierre.js).
+   3c. Proyectos (Decisión 076): lo que Juan contestó y ninguna sesión tomó en 12 h se le pasa a Claude (registroseguir.js).
    Cupo: aprender() ya no llega aquí con el cupo de Google en pausa de fondo (cupo.js). */
 var RUTH_META_ = 0.6;
 var RUTH_MAX_RESP_ = 4;            // respuestas automáticas por hora (cada una llama una vez al modelo)
@@ -70,6 +71,10 @@ function rutinaHora_(o) {
   /* 3b. Cierre automático de proyectos (registrocierre.js; Decisión 074 (docs/decisiones/074-cierre-automatico-de-proyectos.md)): lo terminado del registro se cierra solo, con su
      motivo y un aviso por tanda con «Reabrir»; hasta 40 s. */
   if (typeof regCierreAuto_ === 'function') { try { var rc = regCierreAuto_({ ahora: ahora, hasta: Math.min(hasta, Date.now() + 40000) }); out.proyectos_cerrados = rc.cerrados || 0; } catch (e) { console.error('rutinaHora_ cierre: ' + e); } }
+
+  /* 3c. Lo que Juan eligió no se queda quieto (registroseguir.js; Decisión 076 (docs/decisiones/076-lo-elegido-no-se-queda-quieto.md)):
+     lo que contestó y ninguna sesión tomó en 12 h se le pasa a Claude (1 por hora, 6 por día) y lo que Claude unió cierra su proyecto. */
+  if (typeof regSeguirSolos_ === 'function' && Date.now() < hasta - 20000) { try { var rs = regSeguirSolos_({ ahora: ahora }); out.proyectos_seguidos = rs.pasados.length; out.proyectos_construidos = rs.cerrados.length; } catch (e) { console.error('rutinaHora_ seguir: ' + e); } }
 
   /* Lo que sigue esperando a una persona. */
   var dE = promFilas_(); (typeof vigFiltrar_ === 'function' ? vigFiltrar_('promesa', dE.filas, { sh: dE.sh, filas: dE.filas }) : dE.filas).filter(function (f) { return f.estado === 'vencida'; }).forEach(function (f) { out.esperan.push((f.huesped || 'Huésped') + (f.propiedad ? ' (' + f.propiedad + ')' : '') + ': ' + String(f.que).slice(0, 120)); });

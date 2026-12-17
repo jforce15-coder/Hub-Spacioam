@@ -7,7 +7,7 @@
 | 20 estereotipos | tinta | estereotipos.md | Juan pidió la lista; Claude la armó |
 | Por defecto sin cara | tinta | Los 2 ojos de Alma, con su Expresión | Juan, 17-dic-2026 |
 | Cuándo habla | tinta | Solo en notas de solo voz o sin cámara; con video o Moment se ve lo grabado | Juan, 17-dic-2026 |
-| Cómo se ve al hablar | niebla | Pregunta 1 (banco) | por elegir en Pruebas |
+| Cómo se ve al hablar | tinta | A · Labios que hablan: la boca de la foto se mueve con la voz y parpadea | Juan, 17-dic-2026 en el chat: «A» |
 | Motor | niebla | Pregunta 2 | — |
 | De dónde se trae la foto | niebla | Pregunta 3 | — |
 | Quién puede animar a quién | supuesto | Solo tu foto, solo con lo que tú grabaste (R-01) | Claude, 17-dic-2026 |

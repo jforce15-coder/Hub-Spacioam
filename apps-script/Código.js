@@ -6396,6 +6396,7 @@ function dsBotApi_(body) {
       case 'contacto_reenviar': return json_(contactoReenviar_(String(body.tel || ''), String(body.nombre || ''), String(body.texto || ''), String(body.plantilla || 'contacto')));
       case 'wa_diag': return json_(waDiag_());
       case 'stt_estado': { let u = null; try { u = JSON.parse(CacheService.getScriptCache().get('stt_ultimo') || 'null'); } catch (e) {} const pp = PropertiesService.getScriptProperties(); return json_({ ok: true, ultimo: u, llaves: { gemini: !!pp.getProperty('GEMINI_KEY'), openai: !!pp.getProperty('OPENAI_KEY'), elevenlabs: !!pp.getProperty('ELEVENLABS_KEY') }, modelos: sttGeminiModelos_(pp.getProperty('GEMINI_MODELO')) }); }   // notas de voz: el último intento de transcribir (sin audio ni texto)
+      case 'prueba_version_recuperar': return json_(pruebaVersionRecuperar_(body));   // { proyecto_id, grupo?, restaurar? } → la última «Tu versión» de Juan (texto y audio), y con restaurar la vuelve a dejar como su elección (pruebaguiada.js)
       case 'prueba_nota_retranscribir': return json_(pruebaNotaRetranscribir_(body));   // { adjunto_id, proyecto_id } → vuelve a transcribir una nota de voz de Pruebas en español y la deja entera donde estaba (pruebaguiada.js)
       case 'notas_voz_diag': return json_(notasVozDiag_(body.n));   // notas de voz de las pruebas: rastro de cada intento y los últimos audios en Drive (pruebaguiada.js)
       case 'stt_probar': return json_(sttProbar_(body.n));   // vuelve a transcribir las últimas notas de voz de WhatsApp y dice qué vía falló (no envía nada)

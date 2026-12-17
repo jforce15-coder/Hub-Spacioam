@@ -799,6 +799,30 @@ function pruebaNotaRetranscribir_(b) {
   } finally { if (soltar) soltar(); }
   return { ok: true, proyecto_id: pid, adjunto_id: aid, largo: texto.length, donde: donde, texto: texto };
 }
+/* RECUPERAR «TU VERSIÓN» (Juan, 17-dic-2026: «había mandado una respuesta de una versión personalizada, pero después la quité
+   por error»). «Deshacer» no borra nada: agrega una elección vacía al historial (m.ajustes) y la versión sigue ahí. El robot
+   prueba_version_recuperar { proyecto_id, grupo?, restaurar? } busca la ÚLTIMA «Tu versión» de Juan (de ese grupo, o de
+   cualquiera) y devuelve su texto entero y su audio; con restaurar:true la vuelve a dejar como su elección (una copia con la
+   hora de ahora y restaurada:true; pruebaAnotaciones_ la toma como la vigente). No avisa a la sesión: quien lo pide ya la lee. */
+function pruebaVersionRecuperar_(b) {
+  b = b || {};
+  var pid = String(b.proyecto_id || '').replace(/^pr:/, '').replace(/[^\w-]/g, '').slice(0, 40), grupo = String(b.grupo || '').replace(/[^\w-]/g, '').slice(0, 40);
+  if (!pid) return { ok: false, error: 'Falta proyecto_id.' };
+  var es = function (a) { return a && a.de === 'juan' && a.tipo === 'eleccion' && a.opcion === PRUEBA_OTRA_ && (!grupo || a.grupo === grupo); };
+  var ultima = function (m) { var l = ((m && m.ajustes) || []).filter(es); return l.length ? l[l.length - 1] : null; };
+  var m = pruebaProyecto_(pid); if (!m) return { ok: false, error: 'Ya no encuentro esa prueba.' };
+  var v = ultima(m); if (!v) return { ok: false, error: 'Esa prueba no tiene ninguna «Tu versión» de Juan' + (grupo ? ' en ese grupo' : '') + '.' };
+  var vigente = (pruebaAnotaciones_(m).eleccion || {})[v.grupo] || null, ya = !!(vigente && vigente.k === PRUEBA_OTRA_ && Number(vigente.ts) === Number(v.ts));
+  var out = { ok: true, proyecto_id: pid, grupo: v.grupo, ts: Number(v.ts) || 0, version: String(v.version || ''), adjunto_id: v.adjunto && v.adjunto.id || '', vigente: ya, restaurada: false };
+  if (!(b.restaurar === true || b.restaurar === 'true') || ya) return out;
+  var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { out.error = String(e.message || e); return out; }
+  try {
+    m = pruebaProyecto_(pid); v = ultima(m); if (!v) return out;
+    var c = Object.assign({}, v, { ts: Date.now(), restaurada: true, cid: undefined }); delete c.cid;
+    m.ajustes.push(c); microGuardar_(m); out.restaurada = true; out.ts = c.ts;
+  } finally { if (soltar) soltar(); }
+  return out;
+}
 /* La foto o el audio de una nota o de «Tu versión»: primero a Drive (pruebaArchivo_) y, si se pide y no hay texto, después a
    texto (si eso falla, queda el audio). Una sola regla para los dos caminos. → { adj, texto } | { error } */
 function pruebaAdjuntoTexto_(b, texto, pid) {

@@ -1,0 +1,308 @@
+#!/usr/bin/env python3
+"""Puente de escritorio · el lado de la Mac. Decisión 083 (docs/decisiones/083-kit-mac-ia-local.md).
+
+Le pregunta al Hub cada pocos segundos si hay una tarea de escritorio, la corre con Freefall y devuelve el resultado.
+Solo hace salidas HTTPS (al Hub): no abre ningún puerto. Lo arranca launchd (com.spacioam.alma-puente.plist).
+
+    alma-puente.py              el bucle (lo que corre launchd)
+    alma-puente.py --una-vez    pregunta una sola vez y termina (para revisar)
+    alma-puente.py --probar T   corre «T» en Freefall en Dry-run, sin el Hub (lo usa el pack 02)
+
+Reglas que este archivo no rompe:
+  · La llave del puente vive solo en el Llavero (servicio com.spacioam.alma.puente); nunca va a un archivo ni al registro.
+  · Solo dos modos: «prueba» = dry-run (piensa, no toca) y «actuar» = background. Nunca «drive».
+  · Lo que envía, paga, borra o compra ya llega aprobado por Juan desde el Hub; además Freefall pide su propio sí en la
+    Mac y sin respuesta en 60 s es «no». Las confirmaciones de Freefall por la terminal se leen de /dev/null: siempre «no».
+Solo la biblioteca estándar de Python (3.9 o más).
+"""
+import json
+import logging
+import logging.handlers
+import os
+import select
+import socket
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+
+VERSION = "1"
+APP = "/Applications/Freefall.app"
+PY_FREEFALL = APP + "/Contents/Resources/brain/python/bin/python3"
+DATOS = os.path.expanduser("~/Library/Application Support/Alma")
+CONFIG = os.path.join(DATOS, "puente.json")
+LOGS = os.path.expanduser("~/Library/Logs/Alma")
+LLAVERO_SERVICIO = "com.spacioam.alma.puente"
+LLAVERO_CUENTA = "ESCRITORIO_LLAVE"
+MODOS = {"prueba": "dry-run", "actuar": "background"}   # nunca «drive»: toma el control de la Mac
+ESPERA_LIBRE = 20             # sin tareas: vuelve a preguntar en 20 s
+ESPERA_APAGADO = 300          # cola apagada en el Hub: cada 5 min
+ESPERA_LLAVE = 600            # llave que falta o que el Hub no reconoce: cada 10 min
+ESPERA_RED_MAX = 300          # sin red: 5 s, 10 s, 20 s… hasta 5 min
+TAREA_MAX_S = 600             # una tarea nunca corre más de 10 min
+SALIDA_MAX = 3000
+
+log = logging.getLogger("alma-puente")
+
+
+def preparar_registro(a_pantalla):
+    os.makedirs(LOGS, exist_ok=True)
+    h = logging.handlers.RotatingFileHandler(os.path.join(LOGS, "puente.log"), maxBytes=1_000_000, backupCount=3)
+    h.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+    log.addHandler(h)
+    if a_pantalla:
+        log.addHandler(logging.StreamHandler(sys.stdout))
+    log.setLevel(logging.INFO)
+
+
+# ── La llave y la configuración ─────────────────────────────────────────────────────────────────────────────────────
+def leer_llave():
+    """La llave del puente, del Llavero. Vacía si no está (nunca se escribe en el registro)."""
+    try:
+        r = subprocess.run(["/usr/bin/security", "find-generic-password", "-s", LLAVERO_SERVICIO, "-a", LLAVERO_CUENTA, "-w"],
+                           capture_output=True, text=True, timeout=20, stdin=subprocess.DEVNULL)
+        return r.stdout.strip() if r.returncode == 0 else ""
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
+def leer_config():
+    with open(CONFIG, encoding="utf-8") as f:
+        c = json.load(f)
+    if not str(c.get("hub", "")).startswith("https://script.google.com/"):
+        raise ValueError("puente.json: «hub» tiene que ser la dirección /exec del Hub (https://script.google.com/…)")
+    c.setdefault("mac", socket.gethostname().split(".")[0][:40])
+    return c
+
+
+# ── El Hub ──────────────────────────────────────────────────────────────────────────────────────────────────────────
+class SinRed(Exception):
+    pass
+
+
+def hub(cfg, cuerpo, timeout=40):
+    """POST text/plain al Hub (Apps Script responde con una redirección que urllib sigue como GET, igual que curl -L)."""
+    datos = json.dumps(cuerpo).encode("utf-8")
+    req = urllib.request.Request(cfg["hub"], data=datos, headers={"Content-Type": "text/plain;charset=utf-8"})
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            texto = r.read().decode("utf-8", "replace")
+    except (urllib.error.URLError, socket.timeout, ConnectionError, TimeoutError) as e:
+        raise SinRed(str(getattr(e, "reason", e))[:200])
+    try:
+        return json.loads(texto)
+    except ValueError:
+        raise SinRed("el Hub no respondió con JSON (¿está publicando?)")
+
+
+# ── Freefall por MCP (stdio) ────────────────────────────────────────────────────────────────────────────────────────
+class Freefall:
+    """Una sesión MCP con el cerebro de la app (`python3 -m freefall mcp`, stdio). La app tiene que estar abierta: es la
+    única que tiene los permisos de pantalla y teclado."""
+
+    def __init__(self):
+        if not os.access(PY_FREEFALL, os.X_OK):
+            raise RuntimeError("Freefall no está instalado en Aplicaciones (corre el pack 02).")
+        asegurar_app()
+        err = open(os.path.join(LOGS, "freefall-mcp.log"), "ab")
+        self.p = subprocess.Popen([PY_FREEFALL, "-m", "freefall", "mcp"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                  stderr=err, cwd=DATOS)
+        err.close()
+        self.fd, self.buf, self.n = self.p.stdout.fileno(), b"", 0
+        self.pedir("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
+                                  "clientInfo": {"name": "alma-puente", "version": VERSION}})
+        self.enviar({"jsonrpc": "2.0", "method": "notifications/initialized"})
+
+    def enviar(self, msg):
+        self.p.stdin.write((json.dumps(msg) + "\n").encode("utf-8"))
+        self.p.stdin.flush()
+
+    def pedir(self, metodo, params, timeout=60):
+        self.n += 1
+        mid = self.n
+        self.enviar({"jsonrpc": "2.0", "id": mid, "method": metodo, "params": params})
+        limite = time.time() + timeout
+        while True:
+            linea = self.linea(limite)
+            try:
+                msg = json.loads(linea)
+            except ValueError:
+                continue
+            if msg.get("id") != mid:
+                continue                      # avisos y otras respuestas: no son la nuestra
+            if "error" in msg:
+                raise RuntimeError("Freefall: " + str(msg["error"].get("message", msg["error"]))[:300])
+            return msg.get("result") or {}
+
+    def linea(self, limite):
+        """Una línea de la salida de Freefall, con tiempo límite (lee con os.read: select no ve lo que ya está en búfer)."""
+        while b"\n" not in self.buf:
+            falta = limite - time.time()
+            if falta <= 0:
+                raise RuntimeError("Freefall no respondió a tiempo.")
+            listo, _, _ = select.select([self.fd], [], [], falta)
+            if not listo:
+                continue
+            trozo = os.read(self.fd, 65536)
+            if not trozo:
+                raise RuntimeError("Freefall cerró la conexión (mira ~/Library/Logs/Alma/freefall-mcp.log).")
+            self.buf += trozo
+        linea, self.buf = self.buf.split(b"\n", 1)
+        return linea
+
+    def herramienta(self, nombre, args, timeout=60):
+        r = self.pedir("tools/call", {"name": nombre, "arguments": args}, timeout)
+        if r.get("isError"):
+            textos = [c.get("text", "") for c in r.get("content", []) if c.get("type") == "text"]
+            raise RuntimeError("Freefall: " + " ".join(textos)[:300])
+        sc = r.get("structuredContent")
+        if isinstance(sc, dict):
+            return sc.get("result", sc) if set(sc) == {"result"} else sc
+        for c in r.get("content", []):
+            if c.get("type") == "text":
+                try:
+                    return json.loads(c["text"])
+                except ValueError:
+                    return {"texto": c["text"]}
+        return {}
+
+    def cerrar(self):
+        try:
+            self.p.stdin.close()
+            self.p.wait(timeout=5)
+        except Exception:
+            self.p.kill()
+
+
+def asegurar_app():
+    if subprocess.run(["/usr/bin/pgrep", "-x", "Freefall"], capture_output=True).returncode != 0:
+        subprocess.run(["/usr/bin/open", "-g", "-a", APP], capture_output=True)
+        for _ in range(20):
+            time.sleep(1)
+            if subprocess.run(["/usr/bin/pgrep", "-x", "Freefall"], capture_output=True).returncode == 0:
+                time.sleep(3)   # que su cerebro arranque
+                return
+        raise RuntimeError("No pude abrir Freefall.")
+
+
+def correr_tarea(texto, modo, timeout=TAREA_MAX_S):
+    """Corre una tarea en Freefall y espera su final. Devuelve (ok, resumen, salida)."""
+    ff_modo = MODOS.get(modo)
+    if not ff_modo:
+        return False, "Modo desconocido: solo «prueba» o «actuar».", ""
+    ff = Freefall()
+    try:
+        t = ff.herramienta("freefall_run_task", {"text": texto, "mode": ff_modo})
+        tid = t.get("task_id")
+        if tid is None:
+            return False, "Freefall no devolvió el número de la tarea.", json.dumps(t)[:SALIDA_MAX]
+        limite = time.time() + timeout
+        estado = t
+        while time.time() < limite:
+            time.sleep(3)
+            estado = ff.herramienta("freefall_task_status", {"id": tid})
+            if estado.get("outcome"):
+                break
+        else:
+            try:
+                ff.herramienta("freefall_stop", {})
+            except RuntimeError:
+                pass
+            return False, "Se pasó de %d minutos: la paré." % (timeout // 60), salida_de(estado)
+        fin = estado.get("outcome")
+        resumen = {"completed": "Terminó.", "needs_input": "Freefall tiene una pregunta para ti.",
+                   "stopped": "Se paró (alguien la detuvo o Freefall dijo que no)."}.get(fin, str(fin))
+        return fin in ("completed", "needs_input"), resumen, salida_de(estado)
+    finally:
+        ff.cerrar()
+
+
+def salida_de(estado):
+    notas = estado.get("notes") or []
+    partes = [str(estado.get("title") or "")] + [str(n) for n in notas]
+    return "\n".join(p for p in partes if p)[-SALIDA_MAX:]
+
+
+# ── El bucle ────────────────────────────────────────────────────────────────────────────────────────────────────────
+def una_vuelta(cfg):
+    """Pregunta una vez. Devuelve cuántos segundos esperar antes de la próxima."""
+    llave = leer_llave()
+    if not llave:
+        log.warning("No hay llave del puente en el Llavero. Corre otra vez el pack 03.")
+        return ESPERA_LLAVE
+    base = {"escritorioPuente": 1, "llave": llave, "mac": cfg["mac"], "version": VERSION}
+    r = hub(cfg, dict(base, op="tomar"))
+    if not r.get("ok"):
+        err = str(r.get("error", ""))
+        if r.get("apagado"):
+            log.info("La cola de escritorio está apagada en el Hub (ESCRITORIO_ENCENDIDO).")
+            return ESPERA_APAGADO
+        log.warning("El Hub dijo: %s", err[:200])
+        return ESPERA_LLAVE if "llave" in err.lower() else ESPERA_APAGADO
+    tarea = r.get("tarea")
+    if not tarea:
+        return int(r.get("espera") or ESPERA_LIBRE)
+    tid = str(tarea.get("id", ""))
+    log.info("Tarea %s (%s): empiezo.", tid, tarea.get("modo"))
+    try:
+        ok, resumen, salida = correr_tarea(str(tarea.get("texto", "")), str(tarea.get("modo", "")))
+    except Exception as e:      # Freefall cerrado, sin permisos, se cayó: se informa, no se esconde
+        ok, resumen, salida = False, "No pude correrla: %s" % str(e)[:300], ""
+    log.info("Tarea %s: %s", tid, resumen)
+    entrega = dict(base, op="entregar", id=tid, ok=ok, resumen=resumen, salida=salida)
+    espera = 5
+    for _ in range(6):          # sin red al entregar: reintenta (unos 5 min); el Hub la da por perdida si no llega
+        try:
+            e = hub(cfg, entrega)
+            if not e.get("ok"):
+                log.warning("El Hub no aceptó la entrega de %s: %s", tid, str(e.get("error", ""))[:200])
+            return 1
+        except SinRed as x:
+            log.warning("Sin red al entregar %s (%s); reintento en %d s.", tid, x, espera)
+            time.sleep(espera)
+            espera = min(espera * 2, 120)
+    return ESPERA_LIBRE
+
+
+def bucle(una_vez):
+    try:
+        cfg = leer_config()
+    except (OSError, ValueError) as e:
+        log.error("No pude leer %s (%s). Corre otra vez el pack 03.", CONFIG, e)
+        if not una_vez:
+            time.sleep(ESPERA_LLAVE)   # launchd lo vuelve a abrir; sin esto, lo intentaría cada 30 s
+        return 1
+    log.info("Puente de escritorio %s en «%s»: empiezo.", VERSION, cfg["mac"])
+    espera_red = 5
+    while True:
+        try:
+            espera = una_vuelta(cfg)
+            espera_red = 5
+        except SinRed as e:
+            log.warning("Sin red (%s); vuelvo a probar en %d s.", e, espera_red)
+            espera, espera_red = espera_red, min(espera_red * 2, ESPERA_RED_MAX)
+        except Exception as e:     # una respuesta rara del Hub no tumba el puente: se anota y se sigue
+            log.error("Algo falló en esta vuelta: %s", str(e)[:300])
+            espera = 60
+        if una_vez:
+            return 0
+        time.sleep(max(1, min(espera, ESPERA_LLAVE)))
+
+
+def main(argv):
+    if "--probar" in argv:
+        preparar_registro(True)
+        i = argv.index("--probar")
+        texto = argv[i + 1] if len(argv) > i + 1 else "Dime qué app está al frente"
+        ok, resumen, salida = correr_tarea(texto, "prueba", timeout=180)
+        print(resumen)
+        if salida:
+            print(salida[:1500])
+        return 0 if ok else 1
+    preparar_registro("--una-vez" in argv)
+    return bucle("--una-vez" in argv)
+
+
+if __name__ == "__main__":
+    sys.exit(main(sys.argv[1:]))

@@ -276,6 +276,10 @@ jobs:
         # 21-nov-2026: Juan eligió la opción A del escritorio estilo macOS y el chat con estructura de messenger y colores claros de Alma.
         run: node .github/escritorio.js apps-script
 
+      - name: "Kit de la Mac de IA local y Puente de escritorio: Freefall fijado, sin llaves, sin puertos, la cola con dobles (Decisión 083)"
+        # 17-dic-2026: Juan pidió dejar listo el kit de la Mac de IA local, con Freefall entre los primeros packs.
+        run: node .github/mac-ia-local.js .
+
       - name: Despedida única por voz (una sola despedida y, sin respuesta, cuelga)
         # 19-nov-2026: Alma se despedía y no colgaba (o se despedía otra vez). Una despedida; sin nada nuevo, end_call.
         run: node .github/despedida-unica.js apps-script

@@ -124,7 +124,7 @@ function colaSesionTomar_(o) {
   /* El tope del mes de Claudio (claudioapi.js): lleno, no se dispara nada. */
   try {
     var mes = claudioApiMes_(), usado = claudioApiUsado_(mes), tope = claudioApiTope_();
-    if (usado + CLAUDIO_API_RESERVA_ > tope) { console.log('colaSesionTomar_: tope de Claudio lleno (US$' + usado + ' de ' + tope + ')'); out.sin_tope = true; return anotar('tope de Claudio lleno (US$' + usado + ' de ' + tope + ')'); }
+    if (usado + CLAUDIO_API_RESERVA_ > tope) { out.sin_tope = true; out.motivo = 'tope de Claudio lleno (US$' + usado + ' de ' + tope + ')'; if (!ensayo) { console.log('colaSesionTomar_: ' + out.motivo); return anotar(); } }   // el ensayo igual muestra qué tomaría
   } catch (e) { console.error('colaSesionTomar_ tope: ' + e); }
   var prs = []; try { prs = prsAbiertos_() || []; } catch (e) { console.error('colaSesionTomar_ prs: ' + e); }
   var fecha = Utilities.formatDate(new Date(ahora), CFG.TZ, 'd MMM HH:mm'), marcados = [];

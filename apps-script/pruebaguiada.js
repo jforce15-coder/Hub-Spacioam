@@ -62,7 +62,7 @@ function pruebaDonde_(x) {
 }
 /* ── EL TÍTULO CORTO, para todo lo que Juan lee como título de una tarjeta o de una prueba (Juan, 17-dic-2026: «tenemos que
    asegurarnos que sean títulos que quepan en el espacio… ponerlo como regla para que esos títulos siempre tengan 4 palabras»;
-   y «sí, también en Pendientes»). Una sola función para validar (tituloValidar_) y una para mostrar lo que no la cumple
+   y que valga también en el Centro de mando). Una sola función para validar (tituloValidar_) y una para mostrar lo que no la cumple
    (tituloEnCuatro_: recorta por palabras, sin cortar a la mitad ni poner «…»). No confundir con tituloCorto_ (pendientes.js),
    que solo corta por letras. Las usa Pendientes › Para ti (titulo_corto, Decisión 075 (docs/decisiones/075-para-ti-lo-que-necesito-de-ti.md));
    lo revisa .github/pendientes-para-ti.js. ── */

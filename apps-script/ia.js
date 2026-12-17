@@ -183,6 +183,11 @@ function iaMsgsLimpios_(messages) {
 function iaMensajes_(cuerpo, opc) {
   opc = opc || {};
   if (cuerpo && Array.isArray(cuerpo.messages)) { var mL = iaMsgsLimpios_(cuerpo.messages); if (mL !== cuerpo.messages) cuerpo = Object.assign({}, cuerpo, { messages: mL }); }   // nunca un texto vacío (iaMsgsLimpios_)
+  /* Nada secreto sale a la IA (secretos.js). Decisión 079 (docs/decisiones/079-lo-de-ultron.md): llaves, JWT, tarjetas y códigos de verificación, tachados. */
+  if (cuerpo && typeof secretosMensajes_ === 'function') {
+    var mS = secretosMensajes_(cuerpo.messages), sS = secretosContenido_(cuerpo.system);
+    if (mS !== cuerpo.messages || sS !== cuerpo.system) cuerpo = Object.assign({}, cuerpo, { messages: mS, system: sS });
+  }
   var desvio = iaDesviado_(), r1 = null;
   if (!desvio) {
     r1 = iaDirecto_(cuerpo, opc);

@@ -34,11 +34,12 @@ function vozApi_(e, body) {
     else if (herr === 'inicio') {
       out = vozInicio_(body); VOZ_MS_ = out._pasos || null;   // en qué paso se fue el tiempo (guardia 25-nov-2026)
       vozTraza_(herr, body, { ok: true, found: out._tipo, error: out._pasos && out._pasos.tope ? 'tope' : '' });
-      delete out._tipo; delete out._pasos; return json_(out);
+      delete out._tipo; delete out._pasos; return json_(typeof secretosDatos_ === 'function' ? secretosDatos_(out) : out);
     }
     else out = { ok: false, error: 'herramienta desconocida: ' + herr };
     vozTraza_(herr, body, out);
-    return json_(out);
+    /* Lo que vuelve a ElevenLabs lo lee su IA: nada secreto (secretos.js). Decisión 079 (docs/decisiones/079-lo-de-ultron.md). */
+    return json_(typeof secretosDatos_ === 'function' ? secretosDatos_(out) : out);
   } catch (err) {
     console.error('vozApi_: ' + (err.stack || err));
     vozTraza_(herr, body, { ok: false, error: String(err).slice(0, 120) });

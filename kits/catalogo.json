@@ -83,8 +83,8 @@
         "decidir",
         "cierre"
       ],
-      "estado": "nuevo",
-      "usos": 1,
+      "estado": "probado",
+      "usos": 2,
       "abiertos": 0
     },
     {

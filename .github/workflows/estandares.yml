@@ -398,6 +398,10 @@ jobs:
         # 3-dic-2026: antes, si Anthropic fallaba, Alma se quedaba sin cabeza (ia.js).
         run: node .github/ia-escalera.js apps-script
 
+      - name: Lo de OpenUltron (secretos tachados antes de la IA y respuestas al instante sin la IA)
+        # 17-dic-2026, Decisión 079: una sola puerta para tachar llaves, tarjetas y códigos; la hora y el día sin la IA.
+        run: node .github/ultron.js apps-script
+
       - name: El código que se sube a Apps Script va compactado (tokens idénticos, mismas líneas) y el Hub no pasa de 5 MB
         # 8-dic-2026: con 6,2 MB Google cortaba con DEADLINE_EXCEEDED al cargar el Hub (Decisión 021).
         run: node .github/tamano-apps-script.js apps-script

@@ -114,3 +114,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 071 | [Tarjeta de Alma: el Hub (nunca el agente) ve la tarjeta, y Alma solo paga sola lo que el dueño le encargó](071-tarjeta-de-alma.md) | vigente (enmienda la regla de tarjetas de Los 4) |
 | 072 | [La Agencia de especialistas: los lee el Hub desde hub.spacioam.com y quien orquesta elige uno por parte, con su sombrero](072-agencia-de-especialistas.md) | vigente |
 | 073 | [Early check-in del día: llegada hoy con la noche anterior libre se aprueba sola](073-early-checkin-del-dia.md) | vigente |
+| 074 | [Cierre automático de proyectos: Alma cierra sola lo terminado, con su motivo y «Reabrir»](074-cierre-automatico-de-proyectos.md) | vigente |

@@ -111,6 +111,7 @@
   .vacio { margin: 40px 0; text-align: center; }
   .vacio h1 { margin: 0 0 6px; font: 400 30px/1.1 Valky, Georgia, serif; }
   .vacio p { margin: 0 auto; max-width: 44ch; color: var(--suave); font-size: 14px; }
+  .solos { margin: 8px 2px 0; font-size: 13px; color: var(--suave); }
   .aviso { margin: 12px 0; padding: 12px 14px; border-radius: 14px; background: var(--mal-f); color: var(--mal); font-size: 13px; }
   .cargando { margin: 30px 0; display: grid; gap: 12px; }
   .cargando i { display: block; height: 64px; border-radius: 16px; background: linear-gradient(90deg, #F4F3F1, #FAF9F7, #F4F3F1); background-size: 200% 100%; animation: brillo 1.4s ease-in-out infinite; }
@@ -287,6 +288,10 @@
     var c = j.cuentas || {}, l = (j.tarjetas || []).filter(pasa), por = {};
     $("sub").textContent = (c.te_esperan || 0) + (c.te_esperan === 1 ? " te espera" : " te esperan") + " · " + (c.probar || 0) + " por probar · " + (c.en_marcha || 0) + " en marcha";
     pintarDatos(c); pintarFiltros(j);
+    /* El cierre automático (Decisión 074 (docs/decisiones/074-cierre-automatico-de-proyectos.md)): lo que Alma cerró sola y, desde el aviso, «Reabrir». */
+    var solos = j.reabiertos != null ? (j.reabiertos ? "Listo: reabrí " + j.reabiertos + (j.reabiertos === 1 ? " proyecto. Queda como estaba." : " proyectos. Quedan como estaban.") : "Esa tanda ya estaba abierta.")
+      : c.cerrados_solos ? "Alma cerró sola " + c.cerrados_solos + (c.cerrados_solos === 1 ? " proyecto terminado" : " proyectos terminados") + " esta semana." : "";
+    if (solos) $("datos").appendChild(el("p", "solos", solos));
     l.forEach(function (p) { (por[p.tipo] = por[p.tipo] || []).push(p); });
     var hay = false;
     TIPOS.forEach(function (t) {
@@ -315,10 +320,12 @@
   function cargar() {
     $("main").setAttribute("aria-busy", "true");
     var todos = F.tipo === "hecho";
-    return pedir("proyectosVer", { todos: todos }).then(function (j) { DATOS = j || { ok: false }; DATOS.todos = todos; pintar(); });
+    var b = { todos: todos }; if (REABRIR) { b.reabrir = REABRIR; REABRIR = ""; try { history.replaceState(null, "", location.pathname + location.hash); } catch (e) {} }
+    return pedir("proyectosVer", b).then(function (j) { DATOS = j || { ok: false }; DATOS.todos = todos; pintar(); });
   }
   /* Un enlace con #id (Pendientes, la lectura de la semana) muestra todo lo abierto para que la tarjeta se vea. */
-  if (location.hash) { F.tipo = ""; F.proyecto = ""; F.quien = ""; F.edad = 0; }
+  var REABRIR = (/[?&]reabrir=([a-z0-9]{2,20})/.exec(location.search) || [])[1] || "";   // el «Reabrir» del aviso del cierre automático
+  if (location.hash || REABRIR) { F.tipo = ""; F.proyecto = ""; F.quien = ""; F.edad = 0; }
   $("b-recargar").onclick = cargar;
   document.addEventListener("visibilitychange", function () { if (!document.hidden) cargar(); });
   cargar();

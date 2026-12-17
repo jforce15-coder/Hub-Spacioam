@@ -569,7 +569,7 @@
     if (S.actual && S.actual.de !== "cuatro") { abrirOtra(S.actual); return; }
     /* Juan, 17-dic-2026: «al hacer clic en ellos debería llevarnos a la pantalla donde [está] lo que están trabajando».
        Con la fila y sin aviso, tocar a Los 4 abre sus pestañas (Sesiones de los 4, con el pedido de ahora). Decisión 077 */
-    if (!S.actual && filaAhora() && typeof S.h.sesiones === "function") { try { S.h.sesiones(); } catch (e) {} return; }
+    if (!S.actual && filaAhora() && typeof S.h.sesiones === "function") { try { S.h.sesiones(1); } catch (e) {} return; }
     var r = S.actual ? S.actual.rol : null;
     if (!r && on()) {   // sin aviso (iPad): el que más importa ahora
       var ag = (S.v.agentes || []).filter(function (x) { return x.estado !== "libre"; });

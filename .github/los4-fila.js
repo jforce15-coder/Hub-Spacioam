@@ -87,7 +87,7 @@ const opBaja = filaCss.split('\n').filter((l) => /\.i4-(u|a)\b/.test(l) && !/apa
 ok(opBaja.length === 0, 'ninguna opacidad menor a 1 en Los 4 encendidos de la fila (solo los apagados se ven tenues)' + (opBaja.length ? ': ' + opBaja[0].slice(0, 120) : ''));
 ok(/hora\(!grande && !fi\)/.test(isla), 'en el iPhone, con la fila la app esconde la barra de estado (la fila pasa por la señal y la batería)');
 ok(!/backdrop-filter|filter:\s*blur/.test(isla), 'la isla no lleva vidrio ni desenfoque');
-ok(/if \(!S\.actual && filaAhora\(\) && typeof S\.h\.sesiones === "function"\) \{ try \{ S\.h\.sesiones\(\); \}/.test(isla) && /sesiones: abrirSesiones/.test(ini), 'tocar a Los 4 (la fila, sin aviso) abre sus pestañas (Sesiones de los 4)');
+ok(/if \(!S\.actual && filaAhora\(\) && typeof S\.h\.sesiones === "function"\) \{ try \{ S\.h\.sesiones\(1\); \}/.test(isla) && /sesiones: abrirSesiones/.test(ini), 'tocar a Los 4 (la fila, sin aviso) con toque = 1 (la app decide: sus pestañas o la Pregunta de Los 4)');
 ok(/html\.isla-libre \{ --arr-top:/.test(ini), 'el inicio baja su barra de arriba con --isla-banda');
 
 if (fallo) { console.log('Los 4 tienen el tamaño de los botones de ventana de Apple, nítidos y a la altura de la isla (Decisión 087): corrige lo de arriba.'); process.exit(1); }

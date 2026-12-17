@@ -539,7 +539,10 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   const rl = c.cuatroApi_(PR, { pagina: { modo: 'rellenar', url: 'https://ejemplo.test/form', titulo: 'Formulario de ejemplo' } });
   const p1 = estado(c).pedidos[1];
   ok(rl.hecho.ok && /^Rellenar el formulario de ejemplo\.test$/.test(p1.objetivo) && /No envíes ni pagues/.test(c.cuatroLContexto_(p1.id)), '«Rellenar mis datos»: sin enviar ni pagar; lo secreto queda como «Te toca a ti»');
-  ok(Object.keys(c.CUATRO_L_PAGINA_).join() === 'rellenar,navegar,trabajar,explicar,falta' && Object.keys(c.CUATRO_L_PAGINA_).every(k => !c.cuatroSecreto_(c.CUATRO_L_PAGINA_[k].regla)), 'los modos de la tarjeta de ayuda y sus reglas (que no tropiezan con cuatroSecreto_)');
+  const tg = c.cuatroApi_(PR, { pagina: { modo: 'tarea', que: 'quiero hacer el trámite de la nacionalidad' } }), p2 = estado(c).pedidos[2];
+  ok(tg.hecho.ok && p2.objetivo === 'quiero hacer el trámite de la nacionalidad' && /Pregunta de Los 4/.test(c.cuatroLContexto_(p2.id)) && !/Página:/.test(c.cuatroLContexto_(p2.id)), 'tarea compuesta de la Pregunta de Los 4: sin página, el objetivo es lo que Juan dijo (Juan, 17-dic-2026)');
+  ok([{ modo: 'tarea' }, { modo: 'tarea', que: 'mi contraseña es abc123' }].every(pg => c.cuatroApi_(PR, { pagina: pg }).hecho.ok === false), 'tarea: sin qué hacer o con una contraseña, no entra');
+  ok(Object.keys(c.CUATRO_L_PAGINA_).join() === 'rellenar,navegar,trabajar,explicar,falta,tarea' && Object.keys(c.CUATRO_L_PAGINA_).every(k => !c.cuatroSecreto_(c.CUATRO_L_PAGINA_[k].regla)), 'los modos de la tarjeta de ayuda y sus reglas (que no tropiezan con cuatroSecreto_)');
 }
 
 /* ── 13. El Mapa del Coordinador y el arranque rápido (Decisión 079 (docs/decisiones/079-mapa-del-coordinador.md); Juan, 17-dic-2026: «que se ponga a trabajar muy rápido») ── */

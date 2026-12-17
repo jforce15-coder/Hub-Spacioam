@@ -2,15 +2,21 @@
   "kit": "construir",
   "nombre": "generacion-propia-construir",
   "abierto": "2026-12-17",
-  "fase": "construir",
+  "fase": "cierre",
   "hechas": {
     "recibir": "2026-12-17",
     "especificar": "2026-12-17",
     "aclarar": "2026-12-17",
     "planear": "2026-12-17",
-    "tareas": "2026-12-17"
+    "tareas": "2026-12-17",
+    "construir": "2026-12-17",
+    "converger": "2026-12-17",
+    "cierre": "2026-12-17"
   },
-  "veredicto": null,
-  "prs": [],
+  "veredicto": "unido",
+  "prs": [
+    1851,
+    1853
+  ],
   "registro": "pjmxs4vppj986"
 }

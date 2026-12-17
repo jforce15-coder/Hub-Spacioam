@@ -837,20 +837,26 @@ var CUATRO_L_PAGINA_ = {
   navegar: { obj: 'En ', pide: true, regla: 'Encuentra en esa página (o desde ella) lo que Juan busca y déjalo abierto en la pestaña, con un paso que diga dónde está.' },
   trabajar: { obj: 'Desde ', pide: true, regla: 'Trabaja con la instrucción de Juan; nada se envía, se paga ni se borra sin su sí.' },
   explicar: { obj: 'Explicarle a Juan en simple ', pide: false, regla: 'Lee la página y explícala en 3 a 5 líneas simples: qué es, qué pide y qué sigue.' },
-  falta: { obj: 'Decirle a Juan qué le falta para terminar el trámite de ', pide: false, regla: 'Revisa los pasos del trámite en esa página y di en una lista corta qué ya está y qué falta, sin enviar nada.' }
+  falta: { obj: 'Decirle a Juan qué le falta para terminar el trámite de ', pide: false, regla: 'Revisa los pasos del trámite en esa página y di en una lista corta qué ya está y qué falta, sin enviar nada.' },
+  /* La tarea compuesta de la Pregunta de Los 4 (Juan, 17-dic-2026: «si digo quiero hacer el trámite de la nacionalidad ya es
+     una tarea compuesta, no una navegación, y la ejecutamos como la estamos haciendo ahora»): sin página; el pedido es lo
+     que Juan dijo. La app la clasifica (alma-app Alma/Los4ToqueReglas.swift). */
+  tarea: { obj: '', pide: true, sinPagina: true, regla: 'Es una tarea de varios pasos que Juan pidió desde la Pregunta de Los 4: el Coordinador la parte en pasos, el Buscador encuentra dónde se hace, el Navegador avanza y el Revisor confirma; nada se envía, se paga ni se borra sin su sí.' }
 };
 function cuatroPaginaPedir_(adm, pg) {
   pg = pg && typeof pg === 'object' ? pg : {};
   var m = CUATRO_L_PAGINA_[String(pg.modo || '')], url = String(pg.url || '').trim(), que = String(pg.que || '').replace(/\s+/g, ' ').trim();
-  if (!m) return { ok: false, error: 'modo: rellenar, navegar, trabajar, explicar o falta.' };
-  if (!/^https:\/\/[^\s]{4,}$/.test(url) || url.length > 600) return { ok: false, error: 'Falta la página (una dirección https).' };
+  if (!m) return { ok: false, error: 'modo: rellenar, navegar, trabajar, explicar, falta o tarea.' };
+  if (m.sinPagina) url = '';
+  else if (!/^https:\/\/[^\s]{4,}$/.test(url) || url.length > 600) return { ok: false, error: 'Falta la página (una dirección https).' };
   if (m.pide && que.length < 4) return { ok: false, error: 'Dime qué buscas o qué quieres que hagan.' };
   var s = cuatroSecreto_(que); if (s) return { ok: false, error: s };
   var sitio = url.replace(/^https:\/\//, '').split(/[\/?#]/)[0].replace(/^www\./, '');
-  var objetivo = cuatroCorta_(m.obj + sitio + (que ? ': ' + que : ''), CUATRO_OBJ_MAX_);
+  var objetivo = cuatroCorta_(m.sinPagina ? que : m.obj + sitio + (que ? ': ' + que : ''), CUATRO_OBJ_MAX_);
   var titulo = cuatroCorta_(String(pg.titulo || '').replace(/\s+/g, ' ').trim(), 120);
-  var ctx = 'Juan tocó Los 4 en esta página y eligió «' + pg.modo + '».\nPágina: ' + url.split('#')[0] + (titulo ? '\nTítulo: ' + titulo : '') + (que ? '\nLo que pidió: ' + que : '') + '\nRegla: ' + m.regla;
-  var r = cuatroLanzarPedido_(adm, objetivo, 'pagina', { contexto: ctx, titulo_contexto: 'Juan lo pidió desde la página que tenía abierta' });
+  var ctx = m.sinPagina ? 'Juan tocó Los 4 y, en la Pregunta de Los 4 (el Navegador), pidió una tarea de varios pasos.\nLo que pidió: ' + que + '\nRegla: ' + m.regla
+    : 'Juan tocó Los 4 en esta página y eligió «' + pg.modo + '».\nPágina: ' + url.split('#')[0] + (titulo ? '\nTítulo: ' + titulo : '') + (que ? '\nLo que pidió: ' + que : '') + '\nRegla: ' + m.regla;
+  var r = cuatroLanzarPedido_(adm, objetivo, 'pagina', { contexto: ctx, titulo_contexto: m.sinPagina ? 'Juan lo pidió desde la Pregunta de Los 4' : 'Juan lo pidió desde la página que tenía abierta' });
   if (r.ok) r.que = (r.en_cola ? 'Los 4 lo tienen en la cola.' : 'Los 4 ya lo tienen.') + ' Lo ves en Los 4; nada se envía ni se paga sin tu sí.';
   return r;
 }

@@ -2454,7 +2454,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-piensa.js?v=2026-12-08-piensa-v3-nube-v3-narrar-roca-libre"></script>
 <script src="../js/alma-cuatro-colores.js?v=2026-12-17-universo"></script>
 <script src="../js/alma-isla-reglas.js?v=2026-12-17-semaforos"></script>
-<script src="../js/alma-isla.js?v=2026-12-17-semaforos"></script>
+<script src="../js/alma-isla.js?v=2026-12-17-toque"></script>
 <!-- La esfera de encargo y la mesa de trabajo (specs/2026-12-13-esfera-pestana): nace de Alma con el gesto de sa-nav (alDeslizar) -->
 <script src="../js/sa-pedal.js?v=2026-12-13-pedal-medio"></script>
 <script src="../js/sa-esfera.js?v=2026-12-13-pide-si"></script>
@@ -5436,8 +5436,11 @@ window.SAPulso = {
   toque($("b-c4-apagar"), function () { hacer({ apagar: 1 }, "Apagando…"); });
   toque($("b-c4-guardar"), guardar);
   /* Sus pestañas (sesiones.js): en Alma App, la pantalla nativa de las cuatro (iPad mosaico, iPhone tarjetas); en Safari, alma/los4.html. */
-  function abrirSesiones() {
-    if (window.webkit && webkit.messageHandlers && webkit.messageHandlers.alma) { try { webkit.messageHandlers.alma.postMessage({ accion: "sesiones" }); } catch (e) {} return; }
+  /* toque = 1: lo tocaron en la barra. La app decide (alma-app Alma/Los4ToqueReglas.swift, una sola regla): trabajando,
+     trabados o «Te toca a ti» → sus pestañas; quietos → la Pregunta de Los 4 en una pestaña nueva del Navegador.
+     Una app vieja no lee toque y abre sus pestañas como antes (Juan, 17-dic-2026: «se puede presionar en cualquier lado»). */
+  function abrirSesiones(toque) {
+    if (window.webkit && webkit.messageHandlers && webkit.messageHandlers.alma) { try { webkit.messageHandlers.alma.postMessage(toque === 1 ? { accion: "sesiones", toque: 1 } : { accion: "sesiones" }); } catch (e) {} return; }
     location.href = "los4.html";   // sin la app: el respaldo, Los 4 en Safari (R3)
   }
   toque($("b-c4-sesiones"), abrirSesiones);
@@ -5469,7 +5472,7 @@ window.SAPulso = {
      atributos, clases y medidas: html.c4-puntos (se ven los 4), html.c4-trabaja (alguien trabaja: los puntitos crecen y la
      hora se apila a la derecha) y html.c4-brilla (el brillo del borde); html.c4-on y c4-duerme dicen si están encendidos.
      barraMedir mide dónde quedan la hora y la fecha y lo pone en variables de #tb-hora (el CSS solo las usa).
-     Tocarlos encendidos abre sus pestañas. Sin bucles: el movimiento es CSS y los datos llegan con cargar (cada 30 s
+     Se tocan siempre (encendidos o no): la app decide con la regla de Los 4 (Los4ToqueReglas). Sin bucles: el movimiento es CSS y los datos llegan con cargar (cada 30 s
      encendidos); se vuelve a medir al cambiar el tamaño, la forma de la barra o las letras. ── */
   var ROLES = ["coordinador", "buscador", "navegador", "revisor"];
   /* [centro, luz, borde, punto] de cada uno y el arcoíris de los 4: una sola fuente, js/alma-cuatro-colores.js (la usa
@@ -5489,7 +5492,7 @@ window.SAPulso = {
     c.innerHTML = '<button type="button" class="c4-b">' + ROLES.map(function (r) {
       return '<span class="c4-u" data-r="' + r + '" data-e="apagado" style="--c:' + COL[r][3] + ';--ch:' + window.AlmaCuatroColores.halo(r) + ';--cn:' + window.AlmaCuatroColores.nucleo(r) + ';--cc:' + window.AlmaCuatroColores.claro(r) + '"><span class="c4-m"><span class="c4-a">' + chispa(r) + '</span></span><span class="c4-pr"><i></i></span></span>';
     }).join("") + "</button>";
-    c.firstChild.addEventListener("click", function (ev) { ev.stopPropagation(); if (document.documentElement.classList.contains("c4-on")) abrirSesiones(); });
+    c.firstChild.addEventListener("click", function (ev) { ev.stopPropagation(); abrirSesiones(1); });   // encendidos o no: se tocan siempre
     th.appendChild(c); BAR.el = c;
     /* la Espera viva: los 4 esperan en su sitio, cada uno a su manera (AlmaIslaReglas.esperaViva: animaciones del navegador,
        sin relojes aquí); 9 px de uno a otro (4 de ancho y 2,5 de aire a cada lado). Decisión 062 */

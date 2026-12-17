@@ -194,7 +194,7 @@ function pendItems_(ses, adm, noti) {
     var tj = null, ac = []; try { tj = x.tarjeta ? JSON.parse(x.tarjeta) : null; } catch (e) {} try { ac = JSON.parse(x.acciones || '[]'); } catch (e) {}
     /* Una pregunta que trae opciones en el texto se contesta en un toque, como la del chat (#567, js/sa-nav.js). */
     if (!tj && x.tipo === 'atencion') { var ops = pendOpcionesDe_(x); if (ops.length >= 2) tj = { tipo: 'pregunta', opciones: ops, esfera: '', subcategoria: x.proyecto || '' }; }
-    items.push({ id: String(x.id), fuente: 'alma', seccion: PEND_SECCION_[x.tipo] || 'leer', area: x.area, proyecto: x.proyecto, titulo: x.titulo, resumen: x.resumen,
+    items.push({ id: String(x.id), fuente: 'alma', seccion: pendEncargoSoloAvisa_(x) ? 'leer' : PEND_SECCION_[x.tipo] || 'leer', area: x.area, proyecto: x.proyecto, titulo: x.titulo, resumen: x.resumen,
       detalle: x.detalle, tarjeta: tj, acciones: ac, ts: x.ts, importancia: Number(x.importancia) || 2, resolver: x.tipo === 'atencion', responder: x.tipo === 'atencion', resultado: x.origen === 'segundo_plano',
       nivel: pendNivel_(x), origen: x.origen || '' });
   });
@@ -277,7 +277,8 @@ function pendCta_(x) {
    del título (pruebaguiada.js, la única regla). Decisión 075 (docs/decisiones/075-para-ti-lo-que-necesito-de-ti.md). */
 function pendVestir_(x) {
   x.cta = pendCta_(x);
-  x.titulo_corto = x.titulo_corto && tituloValidar_(x.titulo_corto).ok ? x.titulo_corto : tituloEnCuatro_(x.titulo);
+  /* «Ticket T-3898 listo» no dice qué es: el título corto sale de lo que se encargó (Decisión 076). */
+  x.titulo_corto = x.titulo_corto && tituloValidar_(x.titulo_corto).ok ? x.titulo_corto : tituloEnCuatro_(String(x.titulo || '').replace(/^Ticket T-\w+ listo\s*·\s*(?=\S)/, ''));
   return x;
 }
 /* ── «Ya respondiste» (Juan, 17-dic-2026: «si yo ya tomé una decisión, ya elegí, en la tarjeta debería verse muy claro… como
@@ -355,7 +356,18 @@ function pendParaJuanRobot_() {
    · Red de salidas (redsalidas.js): solo la revisión más nueva; las viejas ya no dicen la verdad (y redSalidasRevisar_ las
      cierra al hacer la siguiente).
    · Dos tarjetas con el mismo título y subproyecto: juntas también, nunca dos iguales una debajo de la otra. ── */
-var PEND_PARA_TI_MAX_ = 15;   // más tarjetas sueltas que esto y para_juan avisa: algo se repite sin agrupar
+var PEND_PARA_TI_MAX_ = 15;
+/* Un encargo de segundo plano ya terminado («Ticket … listo») que solo avisa no le pide nada a Juan: va a Notificaciones
+   (Leer), no a Para ti. Se queda en Para ti si su resumen pregunta o pide algo, o si quedó un borrador sin enviar (sin su
+   sí, segundoplano.js) o falló. Puro. */
+var PEND_PIDE_ALGO_ = /\?|borrador|no sali[óo]|no (pude|se pudo|se envi)|fall[óo]|error|necesito|tu s[ií]\b|confirm|decid|elig|elij|aprueb|autoriz|revisa(r|lo|la)?\b|responde|¿/i;
+var PEND_SIN_SI_ = /borrador|no sali[óo] nada|¿\s*(?:te |se |le )?(?:lo|la|los|las) (?:env[ií]o|mando)|fall[óo]|no pude/i;
+function pendEncargoSoloAvisa_(x) {
+  if (x.tipo !== 'atencion' || x.origen !== 'segundo_plano' || !/^Ticket T-/.test(String(x.titulo || ''))) return false;
+  var tj = null; try { tj = x.tarjeta ? (typeof x.tarjeta === 'string' ? JSON.parse(x.tarjeta) : x.tarjeta) : null; } catch (e) {}
+  if (tj && tj.tipo === 'pregunta' && (tj.opciones || []).length >= 2) return false;
+  return !PEND_PIDE_ALGO_.test(String(x.resumen || '')) && !PEND_SIN_SI_.test(String(x.detalle || '').slice(0, 1500));
+}   // más tarjetas sueltas que esto y para_juan avisa: algo se repite sin agrupar
 function pendGrupoDe_(x) {
   var sub = (x.ruta && x.ruta.texto) || x.proyecto || '';
   if (x.origen === 'promesa') return { k: 'promesa|' + sub, tipo: 'promesa' };

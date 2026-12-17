@@ -10,7 +10,7 @@ pasaba si una sesión lo hacía a mano (`proyecto_upsert`, `proyectos_limpiar` c
 ## Decisión
 Juan, 17-dic-2026, tal cual: «El cierre de proyectos debería ser automático. Debe ser un proceso que Alma analice y determine
 si las acciones tomadas dentro de ese proyecto ameritan que se cierre, y lo debería de cerrar en automático. No debería de
-quedar abierto como lo está haciendo ahora.» Y el mismo día: en Pendientes solo las pruebas de elegir (A · B · C), no las de
+quedar abierto como lo está haciendo ahora.» Y el mismo día: en el Centro de mando solo las pruebas de elegir (A · B · C), no las de
 producto.
 - Una sola función, `regCierreAuto_`, cada hora dentro de la Rutina de cada hora (sin disparador nuevo).
 - Señales sin IA primero (`regCierreMotivo_`): prueba de producto con su cambio unido; elección o respuesta de Juan con un

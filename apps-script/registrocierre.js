@@ -1,7 +1,7 @@
 /* ═══ CIERRE AUTOMÁTICO DE PROYECTOS (Juan, 17-dic-2026)
    Decisión 074 (docs/decisiones/074-cierre-automatico-de-proyectos.md). ═══════════════════════════════════════════════
    «El cierre de proyectos debería ser automático. Debe ser un proceso que Alma analice y determine si las acciones tomadas
-   dentro de ese proyecto ameritan que se cierre, y lo debería de cerrar en automático.» Y (17-dic-2026): en Pendientes solo
+   dentro de ese proyecto ameritan que se cierre, y lo debería de cerrar en automático.» Y (17-dic-2026): en el Centro de mando solo
    las pruebas de elegir (A · B · C), no las de producto: lo ya unido lo prueban los bots después de unir.
    Una sola función (regCierreAuto_), cada hora desde la Rutina de cada hora (rutinahora.js), sin disparador nuevo:
    1. Señales baratas, sin IA (regCierreMotivo_, pura; la prueba .github/cierre-proyectos.js):

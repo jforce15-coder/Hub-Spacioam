@@ -32,6 +32,8 @@ const vista = (agentes, mapa) => ({ agentes, mapa });
   ok(M.pantallas(muchas, 'buscador').map(x => x.parte).join() === '3,4,5,6', 'con más de 4 partes: la ventana deja a la vista la que trabaja, con la última lista a su izquierda');
   const pide = vista([ag('navegador', { estado: 'durmiendo', pausa: { aviso: 'Escribe el código que te llegó.' } })], { pedido: 'p1', plan: 'x', partes: [parte('d', 'navegador', 'tomada')], alma: [] });
   ok(M.pantallas(pide, 'navegador')[0].e === 'toca' && M.necesita(pide.agentes[0]) === 'Te toca a ti: Escribe el código que te llegó', '«Te toca a ti»: la pantalla se marca y la banda dice la frase simple');
+  ok(M.necesita(ag('navegador', { compra: { que: 'Lámpara de prueba.', sitio: 'tienda.test', monto: 14, moneda: 'USD' } })) === 'Necesita tu sí para pagar: Lámpara de prueba · US$ 14 · en tienda.test', 'el pago dice qué se paga, cuánto y dónde');
+  ok(M.necesita(ag('coordinador', { compra: null })) === '', 'sin compra (null) nadie pide pagar');
 }
 /* 2. Sin plan: su historia */
 {

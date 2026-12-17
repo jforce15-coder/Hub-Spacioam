@@ -588,5 +588,41 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   ok(vuelta.length === 1 && vuelta[0].reencolado === true && vuelta[0].id === e4.pid, 'al volver a latir después de 90 s, sale con reencolado');
 }
 
+/* 16. Juan en la pestaña de un agente (17-dic-2026): navegar a mano detiene la entrega de pasos de ese rol (y solo de
+   ese) y vence sola; al soltarla queda dónde la dejó; la corrección de Juan llega al contexto del pedido, queda en «Lo que
+   hizo», despierta al agente trabado y nunca lleva claves ni tarjetas. Solo desde la app, nunca desde Safari. */
+{
+  const c = caja(), t = 1797600000000;
+  const paso = (acc, d) => c.sesValidarPaso_('navegador', acc, d || {}).paso;
+  let s = c.sesNuevo_();
+  c.sesEncolar_(s, t, 'navegador', paso('leer'), 'm1', 'iphone');
+  c.sesEncolar_(s, t, 'buscador', c.sesValidarPaso_('buscador', 'leer', {}).paso, 'm2', 'iphone');
+  ok(c.sesMano_(s, 'navegador', true, '', t).ok && s.roles.navegador.hist.slice(-1)[0].que === 'Juan toma la pestaña: navega él', 'Juan toma la pestaña del Navegador y queda en «Lo que hizo»');
+  const e1 = c.sesEntregar_(s, 'iphone', t + 1000);
+  ok(e1.length === 1 && e1[0].rol === 'buscador', 'mientras Juan navega, el Navegador no recibe pasos; el Buscador sí');
+  ok(c.sesVista_(s, c.cuatroNuevo_(), { iphone: { ts: t + 1000 } }, t + 1000).agentes.filter(a => a.rol === 'navegador')[0].mano === true, 'la vista dice que Juan tiene la pestaña');
+  ok(c.sesEntregar_(s, 'iphone', t + (c.SES_MANO_S_ + 1) * 1000).some(p => p.rol === 'navegador'), 'pasados ' + c.SES_MANO_S_ / 60 + ' min, la pestaña vuelve sola al agente (antes de que su paso venza)');
+  s = c.sesNuevo_(); c.sesMano_(s, 'navegador', true, '', t);
+  const su = c.sesMano_(s, 'navegador', false, 'https://www.example.com/otra/pagina?x=1', t + 5000);
+  ok(su.ok && su.sitio === 'example.com' && !s.roles.navegador.mano && s.roles.navegador.hist.slice(-1)[0].que === 'Juan la soltó en example.com', 'al soltarla queda el sitio (nunca la dirección completa)');
+  ok(!c.sesMano_(s, 'coordinador', true, '', t).ok, 'el Coordinador no tiene pestaña que tomar');
+  /* la corrección */
+  const e = c.cuatroNuevo_(); e.encendido = { desde: t, hasta: t + 3600000 };
+  c.cuatroPedir_(e, t, 'Comprar una lámpara de escritorio de prueba', 'chat');
+  const ped = e.pedidos[0];
+  e.agentes.navegador = Object.assign(c.cuatroLibre_('navegador'), { estado: 'trabado', pedido: ped.id, objetivo: 'Comprar la lámpara', espera: { que: 'persona', ref: '', desde: t } });
+  c.cuatroGuardar_(c.CUATRO_PROP_, e);
+  const r1 = c.sesCorregir_('navegador', 'No la compres en esta tienda, búscala en example.com');
+  const ctx = c.cuatroLContexto_(ped.id), ce = c.cuatroLeer_(c.CUATRO_PROP_);
+  ok(r1.ok && /Corrección de Juan para el Navegador/.test(ctx) && /búscala en example\.com/.test(ctx), 'la corrección llega al contexto del pedido como instrucción de Juan');
+  ok(r1.desperto && ce.agentes.navegador.estado === 'trabajando', 'el agente trabado despierta con la corrección');
+  ok(/^Juan corrigió: «No la compres/.test(JSON.parse(c._props.SESIONES_ESTADO).roles.navegador.hist.slice(-1)[0].que), 'y queda en «Lo que hizo»');
+  ok(!c.sesCorregir_('navegador', 'mi contraseña es 1234').ok && !c.sesCorregir_('navegador', 'paga con 4111 1111 1111 1111').ok && !/1234|4111/.test(c.cuatroLContexto_(ped.id)), 'una clave o una tarjeta no se manda');
+  ok(!c.sesCorregir_('revisor', 'Revisa la otra tienda').ok, 'un agente sin tarea no recibe la corrección (lo dice)');
+  ok(!c.sesCorregir_('navegador', 'no').ok && !c.sesCorregir_('navegador', 'x'.repeat(400)).ok, 'muy corta o muy larga, no');
+  ok(c.sesCorregir_('coordinador', 'Primero compara tres tiendas').ok, 'al Coordinador le llega la del pedido en curso');
+  ok(!c.sesSafariApi_({ llave: 'x', rol: 'navegador', op: 'corregir', texto: 'hola mundo' }).ok, 'desde Safari no se corrige ni se toma la pestaña');
+}
+
 if (fallo) { console.log('Sesiones de los 4: hay que arreglar lo de arriba.'); process.exit(1); }
 console.log('Sesiones de los 4: cumplen.');

@@ -70,7 +70,7 @@ function caja(o) {
     hubSetConocimiento_: (a, titulo, dato, prop) => { kb.push({ titulo, dato, prop }); return { ok: true }; }
   };
   vm.createContext(ctx); require('./privado-dobles')(ctx);
-  for (const f of ['candado.js', 'avisotexto.js', 'horaalma.js', 'promesas.js', 'promesadueno.js', 'presupuestoalma.js', 'amenidades.js'])
+  for (const f of ['candado.js', 'avisotexto.js', 'horaalma.js', 'horapantalla.js', 'promesas.js', 'promesadueno.js', 'presupuestoalma.js', 'amenidades.js'])
     vm.runInContext(fs.readFileSync(path.join(DIR, f), 'utf8'), ctx, { filename: f });
   /* Fechas en hora de Guatemala (UTC-6), sin Apps Script. */
   ctx.Utilities = { formatDate: (d, tz, f) => { const g = new Date(d.getTime() - 6 * H).toISOString(); return f === 'HH:mm' ? g.slice(11, 16) : f === 'yyyy-MM' ? g.slice(0, 7) : g.slice(0, 10); } };

@@ -28,9 +28,15 @@ móvil, no deberían estar abajo del island bar».
   iPad (`BARRA_ESTADO`, 24 pt). No se monta debajo ni empuja la página, salvo sin barra de estado (ahí no hay otro lugar).
   Se agranda solo cuando una función lo pide (avisos, Alma en la isla), como antes. La Dynamic Island del iPhone la pinta
   iOS: Los 4 van a su derecha y, como pasan por la señal y la batería, la app esconde la barra de estado mientras se ven.
-- **Nítidos y encendidos**: en la fila cada uno es un círculo sólido de su color (los de `AlmaCuatroColores`), sin el
-  dibujo de partículas, sin resplandor, desenfoque, filtro ni vidrio, y con opacidad 1 si están encendidos. Solo apagados
-  se ven tenues.
+- **El dibujo se conserva; nítidos y encendidos**: en la fila cada uno es su dibujo de siempre, el mini universo con la
+  chispa (destellos/galaxias con partículas: su resplandor, su nube de partículas que giran y titilan, su núcleo y la
+  estrella; `AlmaCuatroColores.chispa`, Decisión 062), escalado para que su nube mida 12 pt. Lo que Juan llamó «borroso,
+  difuminado, apagado» se resuelve con nitidez y brillo, no cambiando el dibujo: sin desenfoque, filtro ni vidrio, a su
+  escala entera (sin achicarse en reposo), con opacidad 1 si están encendidos y, afuera de lo negro en claro, con su núcleo
+  y sus partículas en su tono hondo (3:1 contra lo claro). Solo apagados se ven tenues.
+- **Corrección de Juan (17-dic-2026)**: la primera versión de esta decisión (Hub #1801, alma-app #399) cambió el dibujo por
+  un círculo sólido sin partículas. Juan: «Me cambiaste nuevamente me hiciste más grande los 4 fantásticos, que lo agradezco, pero ahora los 4 fantásticos ya no son destellos ni son galaxias como lo habíamos diseñado con partículas, sino que ahora son círculos y no es lo que habíamos pedido. Necesito que por favor no cambies ese tipo de diseño porque no lo pedí en ningún momento. No hicimos ninguno de esos cambios. Lo que cambiamos fue únicamente funcionalidad y visibilidad y comportamiento.»
+  Cambiar tamaño, lugar o comportamiento nunca autoriza a cambiar el dibujo: el aspecto de Los 4 solo lo cambia Juan.
 - **Solo las 4 esferas, sin texto** («No me gusta que tenga el texto de libre abajo»). **El estado se lee en el punto**: trabajando se mueve a su manera (pasitos, carrito, picada, péndulo, a la mitad de amplitud) con un aro fino de
   su color; trabado, un aro ámbar quieto; «te toca a ti», el aro durazno que late (también sin aviso); apagados, tenues.
   Las palabras quedan para VoiceOver (la etiqueta de la zona del toque) y para las Sesiones de los 4.
@@ -44,14 +50,17 @@ móvil, no deberían estar abajo del island bar».
   (alma-app `Los4ToqueReglas`); trabajando o esperando a Juan, sus pestañas.
 
 ## Por qué
-Los semáforos de Apple son la medida que Juan ya conoce y que se reconoce de un vistazo: un punto sólido de color se ve
-encendido sin necesidad de brillo (con el filo fino y oscuro de los de Apple, también sobre fondo claro). Debajo de la isla
-estorbaban y empujaban la barra; al lado, en la misma línea y en la barra de estado, no tapan nada.
+Los semáforos de Apple son la medida que Juan ya conoce y que se reconoce de un vistazo: lo que se tomó de ellos es el
+tamaño y el lugar, no su forma. Los 4 siguen siendo sus mini universos de partículas, que es el diseño que Juan eligió
+(Decisión 062). Debajo de la isla estorbaban y empujaban la barra; al lado, en la misma línea y en la barra de estado, no
+tapan nada.
 
 ## Lo que no se toca
 - No cambies `SEMAFORO` ni pongas una medida por aparato: el check exige 12 pt y 8 pt exactos.
-- No vuelvas a meter la fila dentro de la isla ni a colgarla debajo, ni a ponerle texto, ni a dibujarla con resplandor,
-  desenfoque u opacidad baja estando encendidos.
+- No vuelvas a meter la fila dentro de la isla ni a colgarla debajo, ni a ponerle texto, ni a dibujarla con desenfoque u
+  opacidad baja estando encendidos.
+- No cambies el dibujo de Los 4 (su mini universo con la chispa) por un círculo ni por otra forma: el aspecto solo lo cambia
+  Juan. Lo revisan `.github/los4-fila.js` (Hub) y el paso «Probar Los 4 en la isla» de `testflight.yml` (alma-app).
 - No bajes la isla plegada de la barra de estado ni le cambies el alto: el check exige el de la barra.
 - alma-app (sus islas nativas, `LosCuatroIslaReglas` y `AlmaEnIslaReglas`) toma la isla del iPad de este alto en su PR,
   después de alma-app #391; hasta entonces las muestras del techo (`.github/los4-isla.js`) son las nuevas del Hub.
@@ -59,6 +68,6 @@ estorbaban y empujaban la barra; al lado, en la misma línea y en la barra de es
 
 ## Dónde vive
 - `js/alma-isla-reglas.js` (SEMAFORO, BARRA_ESTADO, FILA4, fila, bandaFila; aparato() e isla(): la isla plegada; banda)
-- `js/alma-isla.js` (el círculo sólido, los aros de estado, la zona del toque, la hora escondida con la fila)
+- `js/alma-isla.js` (el mini universo a 12 pt, los aros de estado, la zona del toque, la hora escondida con la fila)
 - `.github/los4-fila.js` (la revisión: tamaño exacto, al lado y nunca dentro ni debajo, centro vertical ±1 pt, sin texto,
-  sin desenfoque ni opacidad baja, la isla plegada del alto de la barra de estado) · `.github/isla-reglas.js` (paso 10)
+  sin desenfoque ni opacidad baja, el dibujo de partículas, la isla plegada del alto de la barra de estado) · `.github/isla-reglas.js` (paso 10)

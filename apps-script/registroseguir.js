@@ -1,4 +1,4 @@
-/* ═══ LO QUE JUAN ELIGIÓ NO SE QUEDA QUIETO (Juan, 17-dic-2026; Decisión 077 (docs/decisiones/077-lo-elegido-no-se-queda-quieto.md)) ══════════════════════════════════════
+/* ═══ LO QUE JUAN ELIGIÓ NO SE QUEDA QUIETO (Juan, 17-dic-2026; Decisión 078 (docs/decisiones/078-lo-elegido-no-se-queda-quieto.md)) ══════════════════════════════════════
    Juan, 17-dic-2026, del Los 4 · Carril que eligió el 14-dic y nadie construyó: «eso ya lo habíamos escogido, no sé qué ha
    pasado». Su respuesta (regResponder_, registro.js) o su elección en la prueba (pruebaParaSesion_, pruebaguiada.js) deja
    el proyecto en «sesión» con «Léelo y sigue» y esperaba a que una sesión de Claude Code lo leyera por casualidad: el

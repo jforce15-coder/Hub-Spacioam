@@ -139,7 +139,7 @@ jobs:
         run: node .github/pendientes-para-ti.js .
 
       - name: Seguir solo - lo que Juan eligió y ninguna sesión tomó en 12 h se le pasa a Claude, con tope, y lo que dijo nunca va al issue público
-        # 17-dic-2026 (Decisión 077): Juan, «eso ya lo habíamos escogido, no sé qué ha pasado» (Los 4 · Carril, elegido el 14-dic y sin construir).
+        # 17-dic-2026 (Decisión 078): Juan, «eso ya lo habíamos escogido, no sé qué ha pasado» (Los 4 · Carril, elegido el 14-dic y sin construir).
         run: node .github/registro-seguir.js .
 
       - name: Los invitados del mes y Probar la roca - uno por llamada y sutil, nunca con reducir movimiento ni fuera de tema general, sin sonido en la llamada, nombres neutros y Probar la roca solo para el principal
@@ -1253,6 +1253,9 @@ jobs:
       - name: Los 4 viven en la isla - salen de ella, descansan visibles en ella y vuelven; un pedido resuelto se vuelve destello y Alma lo manda a la isla (como mucho 3 por segundo), nunca dos islas
         # 15-dic-2026 (Decisión 062; Juan: «salen siempre del Island Bar… cuando descansan van y se posicionan en el Island Bar, disponibles» y «pum, se va para allá, como que se convierte en un destello»).
         run: node .github/los4-isla.js
+      - name: Los 4 grandes y a la vista en la isla - adentro de lo negro, de al menos 32 pt en el iPhone y 40 en el iPad, con su estado, una sola capa por encima de toda barra y tocarlos abre sus pestañas
+        # 17-dic-2026 (Decisión 077; Juan): «no se mira porque el fondo se mira borroso… me los estás poniendo atrás de la barra de navegación» y «tienen que ser un poco más grandes… apenas si se miran».
+        run: node .github/los4-fila.js
       - name: La llave del escenario de la Sala - una llave aleatoria por sala (nunca en el enlace que se comparte), solo viaja al faro, el faro registra su huella y solo da el papel de escenario si coincide; un par no se sube solo
         # 16-dic-2026 (Decisión 063): «yo=escenario» era un valor fijo y cualquiera con esa dirección entraba como escenario.
         run: node .github/sala-llave.js

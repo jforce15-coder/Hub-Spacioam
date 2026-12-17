@@ -1,4 +1,4 @@
-/* Lo que Juan eligió no se queda quieto (Juan, 17-dic-2026: «eso ya lo habíamos escogido, no sé qué ha pasado»; Decisión 077).
+/* Lo que Juan eligió no se queda quieto (Juan, 17-dic-2026: «eso ya lo habíamos escogido, no sé qué ha pasado»; Decisión 078).
    Que no vuelva:
    1. Lo que Juan contestó y espera a una sesión hace 12 h o más sale de UNA función pura, regSeguirElegir_
       (apps-script/registroseguir.js): solo filas de sesión, con la última palabra de Juan, sin lo pausado, bloqueado, externo,

@@ -1917,6 +1917,7 @@
   /* La Isla simulada libre (Decisión 069, js/alma-isla.js: html.isla-libre y --isla-banda): en el iPhone con muesca, acostado
      o el iPad sin barra de estado, la isla vive arriba al centro y la barra de arriba (con sus botones) baja lo que ella
      ocupa: nunca la tapa ni queda debajo de ella. Decisión 069 (docs/decisiones/069-isla-simulada.md) */
+  /* La fila de Los 4 también baja la barra de arriba con --isla-banda (js/alma-isla.js, marcar): Decisión 077 (docs/decisiones/077-los-4-grandes-en-la-isla.md) */
   html.isla-libre { --arr-top: calc(max(14px, calc(env(safe-area-inset-top) + 6px)) + var(--isla-banda, 0px)); }
   html.isla-libre .ajustes, html.isla-libre .san-scope .san-pendb { top: calc(max(14px, calc(env(safe-area-inset-top) + 6px)) + var(--isla-banda, 0px)); }
   html.arriba-crece .ini-arriba { height: var(--arr-alto-abierta); border-radius: calc(var(--arr-alto) / 2); }
@@ -2452,8 +2453,8 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-pregunta.js?v=2026-12-08-pregunta"></script>
 <script src="../js/alma-piensa.js?v=2026-12-08-piensa-v3-nube-v3-narrar-roca-libre"></script>
 <script src="../js/alma-cuatro-colores.js?v=2026-12-17-universo"></script>
-<script src="../js/alma-isla-reglas.js?v=2026-12-17-los4-techo"></script>
-<script src="../js/alma-isla.js?v=2026-12-17-los4-techo"></script>
+<script src="../js/alma-isla-reglas.js?v=2026-12-17-los4-fila"></script>
+<script src="../js/alma-isla.js?v=2026-12-17-los4-fila"></script>
 <!-- La esfera de encargo y la mesa de trabajo (specs/2026-12-13-esfera-pestana): nace de Alma con el gesto de sa-nav (alDeslizar) -->
 <script src="../js/sa-pedal.js?v=2026-12-13-pedal-medio"></script>
 <script src="../js/sa-esfera.js?v=2026-12-13-pide-si"></script>

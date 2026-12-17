@@ -63,7 +63,8 @@ function decisionContexto_(x) {
      que prometimos, la regla y la revisión contra su lista no sale. Decisión 095 (docs/decisiones/095-el-contexto-que-aprende.md) */
   if (x.tipo) out.tipo = L(x.tipo, 60);
   var pi = x.pidio && typeof x.pidio === 'object' ? x.pidio : null, rg = x.regla && typeof x.regla === 'object' ? x.regla : null;
-  if (pi && L(pi.resumen, 240)) out.pidio = { resumen: L(pi.resumen, 240), fragmento: L(pi.fragmento, 220) };
+  if (pi && L(pi.resumen, 240)) out.pidio = { resumen: L(pi.resumen, 240), fragmento: L(pi.fragmento, 220),
+    conversacion: (Array.isArray(pi.conversacion) ? pi.conversacion : []).map(function (m) { return { de: m && m.de === 'nosotros' ? 'nosotros' : 'huesped', quien: L(m && m.quien, 40), cuando: L(m && m.cuando, 12), texto: L(m && m.texto, 420) }; }).filter(function (m) { return m.texto; }).slice(0, 2) };   // «Ver la conversación» (C)
   if (x.prometimos) out.prometimos = L(x.prometimos, 240);
   if (rg && L(rg.texto, 300)) out.regla = { texto: L(rg.texto, 300), fuente: L(rg.fuente, 60) };
   if (x.viable && typeof x.viable === 'object' && L(x.viable.conclusion, 200)) out.viable = { conclusion: L(x.viable.conclusion, 200), datos: (Array.isArray(x.viable.datos) ? x.viable.datos : []).map(function (d) { return { e: L(d && d.e, 40), v: L(d && d.v, 90) }; }).filter(function (d) { return d.e && d.v; }).slice(0, 8) };

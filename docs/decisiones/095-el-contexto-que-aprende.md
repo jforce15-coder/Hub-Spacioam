@@ -52,10 +52,12 @@ texto pasa atrás de otro cuadro». El pie con A · B · C y los botones iba peg
   - La revisión «promesa-sin-contexto-completo» (.github/correcciones.js).
   - Las pruebas .github/contexto-aprende.js y .github/decision-un-scroll.js.
 - **Cómo se presenta** (prueba A · B · C en Pruebas). Lo arma una sola función, `pvCompleto` (js/sa-nav.js), y la letra
-  `PV_FORMA` elige la forma. Hoy es A:
+  `PV_FORMA` elige la forma. **Juan eligió C** (17-dic-2026):
   - A · el resumen fácil con el fragmento citado y la ficha «¿Es viable?» con los números.
   - B · el fragmento de la conversación arriba.
-  - C · el resumen con «Ver la conversación» que se despliega.
+  - **C · el resumen fácil y «Ver la conversación», que se despliega como el chat**: el mensaje del huésped donde está el
+    fragmento y lo que le contestamos justo después, copiados tal cual del hilo (`ctxVerConversacion_`, sin modelo: nada
+    inventado; va en `pidio.conversacion`). Sin esos mensajes, muestra solo el fragmento. Debajo, la ficha «¿Es viable?».
 - **Un solo scroll en la tarjeta de decisión**:
   - el pie (A · B · C, Otra respuesta, Háblalo, los botones) va en el flujo, debajo del contexto, sin sticky ni degradado
     encima del texto;
@@ -79,10 +81,10 @@ página en cada movimiento del dedo.
   vive en la tarjeta del Centro de mando.
 
 ## Dónde vive
-- `apps-script/contextoaprende.js`: promContextoCompleto_, contextoTraerLista_, contextoTraerAgregar_,
+- `apps-script/contextoaprende.js`: promContextoCompleto_, ctxVerConversacion_, contextoTraerLista_, contextoTraerAgregar_,
   contextoTraerQuitar_, contextoRevisar_, contextoPideFalta_, contextoFaltaRecibida_, contextoAntesDeEntregar_ y
   contextoTraerRobot_ (la acción del robot «contexto_traer»).
 - `apps-script/mensajes.js` (decisionContexto_), `apps-script/pendientes.js` (pendCrear_ y pendResponder_),
   `apps-script/promesauna.js` y `apps-script/promesadueno.js` (PROMD_POLITICAS_).
-- `js/sa-nav.js`: pvContexto, pvCompleto, pvSiempre y PV_FORMA; el CSS de la tarjeta y del pie; el touchmove del anillo.
+- `js/sa-nav.js`: pvContexto, pvCompleto, pvChat, pvSiempre y PV_FORMA; el CSS de la tarjeta y del pie; el touchmove del anillo.
 - Pruebas: `.github/contexto-aprende.js`, `.github/decision-un-scroll.js` y la regla «promesa-sin-contexto-completo».

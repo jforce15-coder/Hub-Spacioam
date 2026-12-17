@@ -4,7 +4,7 @@
    UNA sola función decide si un sitio es seguro: sitioSeguro_(url). La usan la pestaña de agente de Los 4 (sesiones.js,
    sesEncolar_: un «abrir» a un sitio no seguro se niega si Juan no dio su sí para ese sitio) y el Plan del trámite
    (tramiteplan.js: la fuente de cada paso). En la app la misma regla vive en alma-app Alma/SitioSeguroReglas.swift, con
-   los mismos casos de prueba (.github/sitio-seguro.js y Pruebas/NavegacionIdeal).
+   los mismos casos de prueba (.github/navegacion-ideal.js y Pruebas/NavegacionIdeal).
    Niveles: «oficial» (un dominio del gobierno o autorizado por él) · «confiable» (https y sin señales de riesgo) ·
    «no_seguro» (alguna señal: sin https, una IP, letras disfrazadas, se hace pasar por el gobierno, una terminación que
    usan las estafas). Sin red: no consulta listas de sitios peligrosos (eso es niebla, specs/2026-12-17-navegacion-ideal). */

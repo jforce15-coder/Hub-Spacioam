@@ -97,8 +97,8 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
   const b = await chromium.launch({ args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--autoplay-policy=no-user-gesture-required'] });
   const WAV = fs.readFileSync(path.join(RAIZ, 'assets', 'alma', 'sonidos', 'alma-inicio.wav'));
   /* el escenario (donde vive el prototipo) y el marco del aparato, que lo llena a lo ancho o a lo alto */
-  const medir = p => p.evaluate(() => { const e = document.querySelector('.sap .sap-esc').getBoundingClientRect(), r = document.querySelector('.sap .sap-marco').getBoundingClientRect();
-    return { ew: e.width, eh: e.height, w: r.width, h: r.height, W: innerWidth, Hh: innerHeight, llena: Math.max(r.width / e.width, r.height / e.height) }; });
+  const medir = p => p.evaluate(() => { const es = document.querySelector('.sap .sap-esc'), cs = getComputedStyle(es), e0 = es.getBoundingClientRect(), e = { left: e0.left + parseFloat(cs.paddingLeft), top: e0.top + parseFloat(cs.paddingTop), width: e0.width - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), height: e0.height - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) }, r = document.querySelector('.sap .sap-marco').getBoundingClientRect(); /* el marco va MARCO_AIRE px adentro del escenario (Juan, 17-dic-2026): se mide contra el espacio sin ese aire */
+    return { ew: e0.width, eh: e0.height, w: r.width, h: r.height, W: innerWidth, Hh: innerHeight, llena: Math.max(r.width / e.width, r.height / e.height) }; });
   /* arriba solo «Más»: ningún micrófono en la barra de arriba (Juan, 10-dic-2026); el micrófono va en la barra píldora */
   const sinMicArriba = p => p.evaluate(() => { if (document.querySelector('.sap-top .sap-mic')) return false; const b = document.querySelector('.sap-top .sap-mas'); if (!b) return false; const r = b.getBoundingClientRect(), s = getComputedStyle(b); return r.width >= 40 && s.display !== 'none' && s.visibility !== 'hidden' && r.top >= 0 && r.bottom <= innerHeight; });
   const cortadas = p => p.evaluate(() => [...document.querySelectorAll('.sap-op, .sap-elige, .sap-tira button')].filter(e => { const r = e.getBoundingClientRect(); return r.width > 0 && (r.right > innerWidth + 1 || r.left < -1 || e.scrollWidth > e.clientWidth + 1); }).map(e => e.textContent.trim().slice(0, 24)).join(', '));
@@ -146,8 +146,23 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
     let p = await abre('banco');
     const caja = () => p.evaluate(() => { const q = s => document.querySelector(s).getBoundingClientRect(), e = q('.sap-esc'), d = q('.sap-dec'), l = q('.sap-lado'), c = document.querySelector('.sap-cuerpo');
       return { esc: e.height / innerHeight, lado: l.height / innerHeight, ladoPx: Math.round(l.height), pegado: Math.abs(d.top - e.bottom) <= 16 && d.height > 40, abajo: l.bottom <= innerHeight + 1 && l.top >= d.bottom - 1, scroll: c.scrollHeight - c.clientHeight, grande: document.querySelector('.sap').classList.contains('grande') }; });
+    /* Juan, 17-dic-2026: abajo empieza SIEMPRE minimizado (las instrucciones no se ven ni se dicen hasta tocarlo); las
+       opciones para elegir se ven igual, pegadas debajo del prototipo */
+    const cm = await caja();
+    ok(cm.grande && cm.ladoPx <= 70 && cm.pegado && cm.abajo && cm.scroll <= 1 && await p.isVisible('.sap-dec .sap-lente .sap-op') && !(await p.evaluate(() => !!document.querySelector('.sap-pi.dice'))), nom + ' · 9 · al abrir, Instrucciones y Ajustes están minimizados, las opciones se ven y Alma no narra los pasos (' + JSON.stringify(cm) + ')');
+    /* El marco completo (Juan, 17-dic-2026: «el borde… sale cortado… se tiene que ver el cuadro»): el marco y su anillo caben
+       en el escenario por los 4 lados, y el botón de pantalla completa queda dentro de la pantalla, sin pisar el borde */
+    const mc = await p.evaluate(() => { const e = document.querySelector('.sap-esc').getBoundingClientRect(), m = document.querySelector('.sap-marco').getBoundingClientRect(), g = document.querySelector('.sap-grande').getBoundingClientRect(), c = document.querySelector('.sap-cuerpo').getBoundingClientRect();
+      return { aire: Math.min(m.left - e.left, m.top - e.top, e.right - m.right, e.bottom - m.bottom), caja: Math.min(m.left - c.left, m.top - c.top, c.right - m.right), boton: Math.min(g.left - m.left, g.top - m.top, m.right - g.right, m.bottom - g.bottom) }; });
+    ok(mc.aire >= 7 && mc.caja >= 7 && mc.boton >= 6, nom + ' · 1 · el marco se ve completo: su anillo cabe por los 4 lados y el botón de pantalla completa no pisa el borde (' + JSON.stringify(mc) + ')');
+    /* Alma en la cápsula del título, con aire (Juan, 17-dic-2026: «que no toque los bordes de la barra de título») y el
+       título en una línea, sin cortarse */
+    const tt = await p.evaluate(() => { const t = document.querySelector('.sap-tit'), r = document.querySelector('.sap-tit .sap-roca').getBoundingClientRect(), tr = t.getBoundingClientRect(), b = parseFloat(getComputedStyle(t).borderTopWidth) || 0, h = document.querySelector('.sap-h');
+      return { aire: Math.min(r.top - tr.top - b, tr.bottom - b - r.bottom, r.left - tr.left - b), corta: h.scrollWidth > h.clientWidth + 1, txt: h.textContent }; });
+    ok(tt.aire >= 3 && !tt.corta, nom + ' · 7 · Alma no toca los bordes de la cápsula del título y el título cabe en una línea (' + JSON.stringify(tt) + ')');
+    const lm = await (await p.$('.sap-lado')).boundingBox(); await p.mouse.click(lm.x + lm.width / 2, lm.y + lm.height - 6); await p.waitForTimeout(900);
     const c0 = await caja();
-    ok(c0.lado >= 0.3 && c0.lado <= 0.5 && c0.pegado && c0.abajo && c0.scroll <= 1 && !c0.grande, nom + ' · 9 · arriba el prototipo, justo debajo las decisiones y abajo los Ajustes (un poco menos de la mitad), sin bajar (' + JSON.stringify(c0) + ')');
+    ok(c0.lado >= 0.3 && c0.lado <= 0.5 && c0.pegado && c0.abajo && c0.scroll <= 1 && !c0.grande, nom + ' · 9 · tocarlo lo abre: arriba el prototipo, justo debajo las decisiones y abajo los Ajustes (un poco menos de la mitad), sin bajar (' + JSON.stringify(c0) + ')');
     ok((await medir(p)).llena >= 0.97, nom + ' · 1 · con banco: el aparato llena su espacio a lo ancho o a lo alto');
     const fr = p.frames()[1];
     const esc = fr && await fr.evaluate(() => ['.cab', '.dock'].map(s => getComputedStyle(document.querySelector(s)).display));
@@ -161,6 +176,7 @@ setTimeout(function(){(q.get('m')==='ver'?SAPrueba.ver:SAPrueba.abrir)({id:k==='
     await p.click('.sap-voz'); await p.waitForTimeout(200);
     const v1 = await p.evaluate(() => ({ t: document.querySelector('.sap-voz').innerText.trim(), ls: localStorage.getItem('sap-callar'), dice: !!document.querySelector('.sap-pi.dice') }));
     await p.reload(); await p.waitForTimeout(1400);
+    const lr = await (await p.$('.sap-lado')).boundingBox(); await p.mouse.click(lr.x + lr.width / 2, lr.y + lr.height - 6); await p.waitForTimeout(900);   // al volver a abrir empieza minimizado
     const v2 = await p.evaluate(() => document.querySelector('.sap-voz').innerText.trim());
     ok(v1.t === 'Escuchar a Alma' && v1.ls === '1' && !v1.dice && v2 === 'Escuchar a Alma', nom + ' · 10 · «Callar a Alma» la calla y se recuerda al volver a abrir (' + JSON.stringify(v1) + ' · ' + v2 + ')');
     await p.evaluate(() => { window.DICE = []; new MutationObserver(() => { const d = document.querySelector('.sap-pi.dice'); if (d && window.DICE[window.DICE.length - 1] !== d.dataset.k) window.DICE.push(d.dataset.k); }).observe(document.querySelector('.sap'), { subtree: true, attributes: true, childList: true, attributeFilter: ['class'] }); });

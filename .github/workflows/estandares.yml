@@ -942,6 +942,11 @@ jobs:
         # 5-dic-2026: «está demasiado pequeña la visualización del mock», «en todas las pruebas debemos usar este diseño»,
         # «seleccionar una opción necesita un botón adicional» y «tenemos que tener un micrófono en todos lados».
         run: node .github/armazon-prueba.js
+      - name: Título corto de 4 palabras, Alma con aire en el título, abajo minimizado, blanco hueso y el marco completo
+        # 17-dic-2026: «tenemos que asegurarnos que sean títulos que quepan… que esos títulos siempre tengan 4 palabras»,
+        # «siempre tiene que estar minimizada… no se muestran las instrucciones hasta que el usuario hace clic» y
+        # «el borde de la pantalla… sale cortado… se tiene que ver el cuadro».
+        run: node .github/titulo-prueba.js
       - name: Modo conversación y Modo instrucción, el ajuste en un solo lugar, silencio sin ElevenLabs y la roca con el micrófono (dobles)
         # 5-dic-2026: «A veces el usuario no necesita una conversación, solo dar una instrucción… Alma ya no responde:
         # escucha, transcribe y ejecuta… Tiene que ser silencio. Pero el sonido del inicio de la llamada tiene que seguir».

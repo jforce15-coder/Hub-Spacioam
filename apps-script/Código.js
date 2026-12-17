@@ -6402,6 +6402,7 @@ function dsBotApi_(body) {
       case 'macros_mejora': return json_(macrosMejoraRobot_(body));   // Mejora continua: las Macros guardadas con sus pasos, estado y última corrida { accion: lista }; la versión directa ahora { accion: analizar, id } (mejoramacros.js)
       case 'prueba_ver': return json_(pruebaVerRobot_(body));   // Pruebas guiadas: el registro de la prueba (pasos, respuestas y trazas de su ventana) { id?, proyecto?, n?, registro? } (pruebaguiada.js)
       case 'prueba_visual_subir': return json_(pvSubirRobot_(body));   // { nombre, html } → { id } para el campo «visual» de un paso del guion; con { muestra, mime, base64 }, la Muestra (foto o video) de una prueba ya en la app; queda privada en Drive (pruebavisual.js)
+      case 'prueba_titulo': return json_(pruebaTituloRobot_(body));   // { id: proyecto | pr:<id> | pv:<id>, titulo } → el título que se ve arriba de la prueba, de 4 palabras o menos (pruebaguiada.js)
       case 'pruebas_archivar': return json_(pruebasArchivar_(body.ids, body.volver === true));   // limpieza: sale de Pruebas sin borrarse; vuelve sola si cambia (pruebahistorial.js)
       case 'pruebas_para_juan': return json_(pruebasParaJuan_());   // SOLO de aquí salen los enlaces a Juan: las que de verdad lo esperan, con su enlace directo (alma/prueba.html); quita las que ya contestó o abrió (pruebahistorial.js)
       case 'pruebas_lista': return json_(pruebasListaRobot_());   // Alma › Pruebas: todas (registro y prototipos solos) con su archivo y las notas de los prototipos solos (pruebahistorial.js)

@@ -399,8 +399,12 @@ function regUpsert_(b) {
     var nota = String(b.nota || '').replace(/\s+/g, ' ').trim().slice(0, 600);
     if (!nota && !cambios.length && !nuevo) return { ok: true, id: m.id, sin_cambios: true, proyecto: regVista_(m) };
     m.ajustes = (m.ajustes || []).concat([{ ts: Date.now(), de: 'sesion', texto: (nuevo ? 'Creado. ' : '') + (nota ? nota + (cambios.length ? ' · ' : '') : '') + cambios.join(' · ') }]);
+    /* Toda prueba con su título corto (Juan, 17-dic-2026: 4 palabras): sin guion.titulo, el del nombre recortado, avisado */
+    var tAuto = '';
+    if (guion && m.guion && !m.guion.titulo) { m.guion.titulo = tAuto = tituloEnCuatro_(m.nombre); }
     microGuardar_(m);
     var out = { ok: true, id: m.id, creado: nuevo, proyecto: regVista_(m) };
+    if (tAuto) out.aviso_titulo = 'Sin guion.titulo: arriba de la prueba se ve «' + tAuto + '». ' + TITULO_FORMA_ + ' Cámbialo con prueba_titulo.';
     if (m.guion && (m.guion.pasos || []).length) out.enlace = pruebaEnlace_('pr:' + m.id);   // el enlace directo a la prueba (Plataforma de pruebas, pruebahistorial.js)
     if (dn && dn.ignorados.length) out.donde_ignorados = dn.ignorados;
     if (ignorado.length) out.nota = 'Es de Claudio de la app: ' + ignorado.join(', ') + ' los lleva su microproyecto.';

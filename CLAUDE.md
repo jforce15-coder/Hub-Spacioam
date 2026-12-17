@@ -53,7 +53,7 @@ hay un check). Lo que Juan tiene que probar se anota con `proyecto_upsert` en es
 `https://hub.spacioam.com/alma/prueba.html?id=<id|pv:id>` (abre la prueba sola, sin el inicio).
 **Toda prueba se hace ahí mismo, en su banco de prueba** (#1213): parte de `docs/plantillas/banco-prueba.html` (escena arriba,
 opciones abajo; para la voz, de 3 a 4 conversaciones de ejemplo con Antes · Después), súbelo con el robot
-`{"action":"prueba_visual_subir","nombre":…,"html":…}` y pon el `id` en `guion.banco`. Antes de subirla, `node .github/prueba-liviana.js
+`{"action":"prueba_visual_subir","nombre":…,"html":…}` y pon el `id` en `guion.banco`, con su `guion.titulo` de **4 palabras o menos** (en la prueba visual, `titulo`; uno largo se niega y, sin él, el robot recorta el nombre y lo avisa: `tituloValidar_`). Antes de subirla, `node .github/prueba-liviana.js
 <archivo.html> <guion.json>` (que no se caiga en el iPhone ni en el iPad: vidrio solo en lo que se ve, un bucle de animación). **Un prototipo por tema**: al ajustarlo, súbelo con `"reemplaza":"<id>"` (o `"proyecto":"<id>"`) y queda el mismo enlace; el robot se niega si ya hay uno parecido. Lo que ya está en la app y solo hay que usar va como **prueba en la app** (`guion.en_app: true`, sin banco; Juan, 7-dic-2026). Un banco con A · B · C lleva `guion.opciones` o el robot se niega. Sin banco, o con un paso «en una llamada» o
 «en la calle», el robot se niega. Nada de textos de huéspedes ni datos reales en él.
 La página es **una sola pantalla** en el teléfono: lo que se prueba arriba y los controles abajo en pestañas, sin bajar

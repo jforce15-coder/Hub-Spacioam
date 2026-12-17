@@ -78,6 +78,28 @@ const CONV_RAIZ = /["'`](?:https?:\/\/[^"'`\s]*)?(?:\.\.)?\/\?conv=/;
    variables se declaran solo en los bloques que escribe tools/mapa-generar.js desde ds/tokens/mapa.json. */
 const MAPA_GENERADOS = ['ds/tokens/mapa.css', 'docs/plantillas/banco-mapa.html', 'alma/inicio.html', 'js/alma-tudia.js'];
 /* Tema insignia: los grises que no pasan 4.5:1 como texto, y un fondo que cambia con su tinta escrita a mano (en la misma regla) */
+/* push-sin-destino (Juan, 17-dic-2026; Decisión 089 (docs/decisiones/089-toda-notificacion-lleva-a-su-decision.md)): los argumentos de una llamada a pushA_ en una línea, separados en el nivel de arriba
+   (ni los paréntesis, ni las llaves ni los textos parten). null si la llamada no cierra en la línea. */
+function pushArgs(l) {
+  const i = l.search(/\bpushA_\(/); if (i < 0) return null;
+  const out = []; let nivel = 0, cita = '', cur = '';
+  for (let k = l.indexOf('(', i) + 1; k < l.length; k++) {
+    const ch = l[k];
+    if (cita) { cur += ch; if (ch === cita && l[k - 1] !== '\\') cita = ''; continue; }
+    if (ch === "'" || ch === '"' || ch === '`') { cita = ch; cur += ch; continue; }
+    if ('([{'.includes(ch)) nivel++;
+    if (')]}'.includes(ch)) { if (!nivel) { out.push(cur.trim()); return out; } nivel--; }
+    if (ch === ',' && !nivel) { out.push(cur.trim()); cur = ''; continue; }
+    cur += ch;
+  }
+  return null;
+}
+const PUSH_SIN_DESTINO = (l) => {
+  if (/function pushA_/.test(l)) return false;
+  const a = pushArgs(l); if (!a) return false;
+  const url = a[3] || '', de = a[4] || '';
+  return (!url || /^(['"`])\1$/.test(url)) && !/\b(conv|pend|noti|prueba|ver)\s*:/.test(de);
+};
 const TEMA_ARCHIVOS = (f) => /^(alma\/.*\.html|js\/.*\.js|[^/]+\.html|ds\/.*\.css|health\/.*\.html|anillo\/.*\.html)$/.test(f) && !/vendor\//.test(f);
 const GRIS_ILEGIBLE = /(?<![-\w])color\s*:\s*(?:#8A8A8A|#8A847F|#8A8580|#8F8883|#938B8A|#A39B93|#999999|#999|#AAAAAA|#AAA)\b/i;
 const FONDO_VARIABLE = /backdrop-filter\s*:\s*(?!none)|(?<![-\w])background(?:-image)?\s*:[^;}"]*(?:url\(|gradient\(|rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*0?\.[0-5]\d*\s*\))/i;
@@ -236,6 +258,10 @@ const REGLAS = [
     aplica: (f) => /\.(html|js|gs|mjs|swift)$/.test(f) && !/^(\.github|docs|specs|kits|pruebas|traslado|node_modules)\//.test(f) && !/vendor\//.test(f) && QR_PROPIOS.indexOf(f) < 0,
     mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return QR_AJENO.test(x) || QR_A_MANO.test(x); },
     mensaje: 'Un QR nuestro no se dibuja con una librería (qrcodejs, qrcode, qrious, kjua…), ni con un servicio (api.qrserver.com, chart?cht=qr), ni pintando la matriz a mano. En una página: carga js/sa-qr.js y llama SAQR.dibujar(elemento, texto, { lado: 280 }): elige una obra de dominio público distinta cada vez, lee lo que pintó y pone el crédito debajo. En el Kindle: kbQr_(L, kqrMatriz_(texto), cx, cy, lado) (apps-script/kindlebienvenida.js). Un código que NO es nuestro (un boleto, un pase de abordar, una tarjeta) no se vuelve a dibujar: se muestra su imagen exacta.' },
+  { id: 'push-sin-destino', regla: 'Toda notificación lleva a su contexto: nadie llama a pushA_ sin url ni destino (Juan, 17-dic-2026: «me abre la aplicación pero no me muestra nada»)',
+    aplica: (f) => /^apps-script\/.+\.js$/.test(f),
+    mira: (l) => PUSH_SIN_DESTINO(l),
+    mensaje: 'Pásale a pushA_ a dónde lleva al tocarla: en su quinto argumento { conv } (la conversación), { pend } (la tarjeta de su decisión en el Centro de mando), { noti } (su renglón en Notificaciones), { prueba } o, si es un resumen, { ver: \'pend\' } o { ver: \'noti\' }; o una url https en el cuarto. El destino lo arma pushDestino_ (apps-script/pushdestino.js) y la página lo abre con SADestino (js/sa-destino.js).' },
   { id: 'cierre-a-mano', regla: 'Nadie le pide a Juan cerrar, pausar ni archivar proyectos a mano: Alma los cierra sola cada hora (Juan, 17-dic-2026; Decisión 074)',
     aplica: (f) => /\.(js|html|md|json)$/.test(f) && /^(apps-script|js|alma|playbooks)\//.test(f),
     mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return CIERRE_A_MANO.test(x) && !/\b(nunca|nadie|no le pidas)\b/i.test(x); },
@@ -324,6 +350,11 @@ function prueba() {
   ok(!cae('llave-de-respaldo', 'apps-script/x.js', "g = JSON.parse(p.getProperty('GOOGLE_LLAVES') || '{}');"), 'llave-de-respaldo · un JSON vacío de respaldo pasa');
   ok(!cae('llave-de-respaldo', 'apps-script/x.js', "const m = p.getProperty('VOZ_TTS_MODELO') || 'eleven_multilingual_v2';"), 'llave-de-respaldo · un modelo de fábrica no es llave');
   ok(!cae('llave-de-respaldo', '.github/x.js', "props.setProperty('WA_TOKEN', 'T');"), 'llave-de-respaldo · los dobles de las pruebas pasan');
+  ok(cae('push-sin-destino', 'apps-script/x.js', "try { pushA_(null, 'Hola', txt, '', { origen: 'huesped' }); } catch (x) {}"), 'push-sin-destino · url vacía y sin destino cae');
+  ok(cae('push-sin-destino', 'apps-script/x.js', "return pushA_([email], 'Prueba', 'Si ves esto, funciona.') || {};"), 'push-sin-destino · sin url ni destino cae');
+  ok(!cae('push-sin-destino', 'apps-script/x.js', "pushA_(null, t, b, '', { origen: 'huesped', conv: e.resId, pend: e.pend });"), 'push-sin-destino · con la conversación o la tarjeta pasa');
+  ok(!cae('push-sin-destino', 'apps-script/x.js', "pushA_([adm.email], 'Cupo', texto, CFG.HUB_URL + '/alma/uso.html', { origen: 'cupo' });"), 'push-sin-destino · con su url pasa');
+  ok(!cae('push-sin-destino', 'apps-script/x.js', "function pushA_(emails, titulo, cuerpo, url, de) {"), 'push-sin-destino · la función misma pasa');
   ok(cae('dato-personal', 'index.html', "telefono: '+50241234567'"), 'dato-personal · un móvil real cae');
   ok(!cae('dato-personal', '.github/x.js', "tel: '50255550101', otro: '+502 2222 0000'"), 'dato-personal · los números de mentira (5555, 2222) pasan');
   ok(cae('dato-personal', 'docs/x.md', 'escríbele a maria.lopez@gmail.com'), 'dato-personal · un correo personal cae');

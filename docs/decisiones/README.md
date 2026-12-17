@@ -129,3 +129,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 086 | [Mi cocina: Herramientas por persona, el Diseñador de cocina con una más sana y los Logros en el Núcleo común](086-cocina-herramientas-y-disenador.md) | vigente |
 | 087 | [Los 4 del tamaño de los semáforos, al lado de la isla](087-los-4-del-tamano-de-los-semaforos.md) | vigente |
 | 088 | [Perfil de oficio: el perfil de la persona en Cocina y Música, con una sola pieza](088-perfil-de-oficio.md) | vigente (la línea espera a Juan) |
+| 089 | [Toda notificación lleva a su contexto y su decisión](089-toda-notificacion-lleva-a-su-decision.md) | vigente |

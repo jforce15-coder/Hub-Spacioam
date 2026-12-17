@@ -4,6 +4,12 @@
 <!-- Una conversación en el teléfono o en la app va a la vista liviana ANTES de cargar nada pesado (Juan, 6-dic-2026: la raíz
      con ?conv= se recargaba, iOS la volvía a matar y WebKit mostró «A problem repeatedly occurred»). Misma cuenta que
      SANav.convUrl (js/sa-nav.js): la app, o una pantalla de teléfono; solo un id limpio (op:<correo> se queda aquí). -->
+<!-- Una notificación que lleva a su tarjeta o a su lista (?ver=pend:<id>, ?ver=noti:<id>; apps-script/pushdestino.js) va al
+     inicio de Alma, donde SADestino (js/sa-destino.js) la abre en el Centro de mando (Juan, 17-dic-2026). Decisión 089 (docs/decisiones/089-toda-notificacion-lleva-a-su-decision.md). -->
+<script>(function () { try {
+  var v = new URLSearchParams(location.search).get("ver") || "";
+  if (/^(pend|noti)(:[A-Za-z0-9:_.-]{1,120})?$/.test(v)) location.replace("alma/inicio.html?ver=" + encodeURIComponent(v));
+} catch (e) {} })();</script>
 <script>(function () { try {
   var q = new URLSearchParams(location.search), c = q.get("conv") || "";
   if (!/^[A-Za-z0-9_-]{1,80}$/.test(c)) return;
@@ -243,7 +249,7 @@
 <script src="js/sa-compositor.js?v=2026-11-09b"></script>
 <script src="js/sa-ui.js?v=2026-12-02-horas"></script>
 <script src="js/sa-chat.js?v=2026-12-13-temporizador"></script>
-<script src="js/push.js?v=2026-10-18a"></script>
+<script src="js/push.js?v=2026-12-17-destino"></script>
 <script src="js/sched-engine.js?v=2026-10-18a"></script>
 <style>
   *, *::before, *::after { box-sizing:border-box; }

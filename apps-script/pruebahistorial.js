@@ -252,7 +252,7 @@ function pruebaDetalle_(adm, b) {
   if (/^pv:/.test(id)) {
     var fid = pvId_(id.slice(3)); if (!fid) return { ok: false, error: 'Falta la prueba.' };
     var f = phPvLista_().filter(function (x) { return x.id === fid; })[0];
-    return { ok: true, prueba: { id: 'pv:' + fid, nombre: f ? f.n : 'Prototipo', tipo: 'ver', banco: fid, opciones: [], anotaciones: { notas: pvNotas_(fid), eleccion: pvEleccion_(fid) }, pasos: [], estado: 'visual', linea: PH_ESTADO_TX_.visual } };
+    return { ok: true, prueba: { id: 'pv:' + fid, nombre: f ? f.n : 'Prototipo', titulo: pruebaTituloDe_(null, f ? f.n : 'Prototipo'), tipo: 'ver', banco: fid, opciones: [], anotaciones: { notas: pvNotas_(fid), eleccion: pvEleccion_(fid) }, pasos: [], estado: 'visual', linea: PH_ESTADO_TX_.visual } };
   }
   var todas = microFilasTodas_(), porId = {}; todas.forEach(function (x) { porId[x.id] = x; });
   var m = porId[id.replace(/^pr:/, '')];
@@ -262,7 +262,7 @@ function pruebaDetalle_(adm, b) {
   if (m && !phDeJuan_(m, em) && phLoVe_(m, em)) return { ok: false, sin_guion: true, proyecto_id: m.id, error: 'Ese proyecto no tiene prueba: está en el Centro de mando.' };
   if (!m || !phDeJuan_(m, em)) return { ok: false, error: 'Ya no encuentro esa prueba.' };
   var g = phGuion_(m) || {}, h = phDeProyecto_(m, porId);
-  return { ok: true, prueba: { id: h.id, proyecto_id: m.id, nombre: m.nombre, tipo: h.tipo, estado: h.estado, linea: h.linea, banco: g.banco || '', en_app: !!g.en_app, opciones: g.opciones || [], intro: g.intro || '',
+  return { ok: true, prueba: { id: h.id, proyecto_id: m.id, nombre: m.nombre, titulo: pruebaTituloDe_(g, m.nombre), tipo: h.tipo, estado: h.estado, linea: h.linea, banco: g.banco || '', en_app: !!g.en_app, opciones: g.opciones || [], intro: g.intro || '',
     muestra: g.muestra || null,   // la Muestra (foto o video) arriba de los pasos; sin ella, nada
     anotaciones: pruebaAnotaciones_(m), puede_probar: h.estado === 'por probar' || h.estado === 'revisado',
     pasos: (g.pasos || []).map(function (p) { return { haces: p.haces, deberia: p.deberia, donde_tx: PRUEBA_DONDE_[p.donde] || '', visual: p.visual || '' }; }) } };

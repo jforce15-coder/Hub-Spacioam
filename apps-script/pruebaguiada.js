@@ -60,6 +60,56 @@ function pruebaDonde_(x) {
   if (/^ipad/.test(n)) return 'ipad';
   return PRUEBA_DONDE_.hasOwnProperty(n) ? n : 'otro';
 }
+/* ── EL TÍTULO CORTO, para todo lo que Juan lee como título de una tarjeta o de una prueba (Juan, 17-dic-2026: «tenemos que
+   asegurarnos que sean títulos que quepan en el espacio… ponerlo como regla para que esos títulos siempre tengan 4 palabras»;
+   y «sí, también en Pendientes»). Una sola función para validar (tituloValidar_: el robot se niega con un mensaje que dice
+   qué hacer) y una para mostrar lo viejo que no la cumple (tituloEnCuatro_: recorta por palabras, sin cortar a la mitad). No confundir con tituloCorto_ (pendientes.js), que solo corta por letras. Las
+   usan la prueba (arriba, junto a Alma: js/sa-prueba.js .sap-h), prueba_visual_subir, proyecto_upsert con guion,
+   prueba_titulo y Pendientes. Lo revisa .github/titulo-prueba.js. ── */
+var TITULO_MAX_PALABRAS_ = 4;   // Juan
+var TITULO_MAX_LETRAS_ = 24;    // lo que cabe en la cápsula de la prueba a 390 px de ancho con la letra de 14 px
+var TITULO_FORMA_ = 'Pon un título de ' + TITULO_MAX_PALABRAS_ + ' palabras o menos (hasta ' + TITULO_MAX_LETRAS_ + ' letras), en español simple, como «Ícono de Alma» o «Correo: deslizar»: es lo que Juan ve como título, en una sola línea.';
+function tituloPalabras_(t) { return String(t || '').split(/\s+/).filter(function (w) { return /[0-9A-Za-zÀ-ÿ]/.test(w); }).length; }
+function tituloValidar_(t) {
+  var x = String(t == null ? '' : t).replace(/\s+/g, ' ').trim(), n = tituloPalabras_(x);
+  if (!x) return { ok: false, error: 'Falta el título. ' + TITULO_FORMA_ };
+  if (n > TITULO_MAX_PALABRAS_ || x.length > TITULO_MAX_LETRAS_) return { ok: false, error: 'El título «' + x + '» no cabe (' + n + ' palabras, ' + x.length + ' letras). ' + TITULO_FORMA_ };
+  return { ok: true, titulo: x };
+}
+/* Para mostrar: el final del nombre (lo de después de «›»), y si no cabe, recortado por palabras, sin terminar en «de», «y»… */
+function tituloEnCuatro_(nombre) {
+  var n = String(nombre || '').split('›').pop().replace(/\s+/g, ' ').trim(), o = [];
+  if (tituloValidar_(n).ok) return n;
+  var ws = n.split(' ');
+  for (var i = 0; i < ws.length && tituloValidar_(o.concat([ws[i]]).join(' ')).ok; i++) o.push(ws[i]);
+  var t = o.join(' ');
+  for (var k = 0; k < 3; k++) t = t.replace(/[\s·:,—–-]+$/, '').replace(/\s+(de|del|en|y|o|a|la|el|los|las|con|para|por|que|un|una)$/i, '');
+  return t || (ws[0] || '').slice(0, TITULO_MAX_LETRAS_) || 'Sin título';
+}
+/* El de una prueba: su guion.titulo; lo viejo sin título, tituloEnCuatro_ del nombre. */
+function pruebaTituloDe_(g, nombre) { return g && g.titulo && tituloValidar_(g.titulo).ok ? String(g.titulo) : tituloEnCuatro_(nombre); }
+/* Robot dsBot · prueba_titulo { id: "<proyecto>" | "pr:<proyecto>" | "pv:<prueba visual>", titulo }: le pone (o le cambia) el
+   título a una prueba que ya existe, sin tocar su guion ni su banco. */
+function pruebaTituloRobot_(b) {
+  b = b || {}; var tt = tituloValidar_(b.titulo); if (!tt.ok) return tt;
+  var id = String(b.id || '').trim(); if (!id) return { ok: false, error: 'Falta id: el del proyecto (o pr:<id>) o pv:<id de la prueba visual>.' };
+  var malo = regPersonal_(tt.titulo); if (malo) return { ok: false, error: 'Nada personal en el título: trae ' + malo + '.' };
+  if (/^pv:/.test(id)) {
+    var f = pvArchivo_(id.slice(3)); if (!f) return { ok: false, error: 'No encuentro esa prueba visual.' };
+    f.setDescription(tt.titulo); phPvRenovar_(); return { ok: true, id: id, titulo: tt.titulo };
+  }
+  var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
+  try {
+    MICRO_LEIDAS_ = null;
+    var pid = id.replace(/^pr:/, ''), m = microFilasTodas_().filter(function (x) { return x.id === pid; })[0];
+    if (!m) return { ok: false, error: 'No existe ese id.' };
+    if (!m.guion) return { ok: false, error: 'Ese proyecto no tiene prueba (guion): el título es solo de las pruebas.' };
+    var antes = m.guion.titulo || ''; m.guion.titulo = tt.titulo;
+    m.ajustes = (m.ajustes || []).concat([{ ts: Date.now(), de: 'sesion', texto: 'Título de la prueba: «' + tt.titulo + '»' + (antes ? ' (antes «' + antes + '»)' : '') }]);
+    microGuardar_(m);
+    return { ok: true, id: m.id, titulo: tt.titulo };
+  } finally { try { if (soltar) soltar(); } catch (e) {} }
+}
 /* op.banco (proyecto_upsert, #1213): la prueba nueva se hace ahí mismo: lleva su banco y ningún paso pide salir de la
    pantalla. Sin op (lo guardado, el guion de Claudio): como antes; el banco, si viene, se guarda igual. */
 function pruebaGuion_(g, op) {
@@ -90,6 +140,9 @@ function pruebaGuion_(g, op) {
   /* La intro de Alma (Pruebas v2, Juan 16-dic-2026: «que me hablara de la prueba… que me diera contexto»): dos frases de
      para qué es el prototipo, atadas a su vida. Se dice al abrir, antes de orientar y despedirse (js/sa-prueba.js bienvenida). */
   var intro = String(g.intro || '').replace(/\s+/g, ' ').trim().slice(0, 320); if (intro) o.intro = intro;
+  /* El título (arriba, junto a Alma): de TITULO_MAX_PALABRAS_ palabras o menos o no se guarda. Sin él, regUpsert_ le pone
+     tituloEnCuatro_ del nombre del proyecto y lo avisa en la respuesta (así nunca se ve uno largo). */
+  if (g.titulo != null && String(g.titulo).trim()) { var tt = tituloValidar_(g.titulo); if (!tt.ok) return { ok: false, error: tt.error.replace('El título', 'guion.titulo: el título') }; o.titulo = tt.titulo; }
   if (enApp) o.en_app = true;   // se hace en la app misma: la pantalla de instrucciones, sin prototipo (pintarApp)
   var mu = pruebaMuestra_(g.muestra, op); if (mu.error) return { ok: false, error: mu.error };
   if (mu.muestra) {
@@ -325,7 +378,7 @@ function pruebaEmpezar_(adm, b) {
   }
   pruebaActivaPoner_(adm, { id: x.id, proyecto: m.id, desde: x.inicio, paso: desde, n: n, canal: b.canal === 'calle' ? 'calle' : 'app' });
   var g = m.guion || {}, ng = m.prueba && m.prueba.nuevo_guion;
-  return { ok: true, prueba: { id: x.id, proyecto_id: m.id, nombre: m.nombre, sub: pruebaSub_(m, e), necesita: g.necesita || '', minutos: g.minutos || 0, paso: desde,
+  return { ok: true, prueba: { id: x.id, proyecto_id: m.id, nombre: m.nombre, titulo: pruebaTituloDe_(ng && ng.titulo ? ng : g, m.nombre), sub: pruebaSub_(m, e), necesita: g.necesita || '', minutos: g.minutos || 0, paso: desde,
     banco: (ng && ng.banco) || g.banco || '',   // el banco de prueba: la pantalla lo pone arriba y el paso debajo (#1213)
     en_app: !!((ng && ng.en_app) || g.en_app),   // se hace en la app misma: instrucciones, sin prototipo
     muestra: (ng && ng.muestra) || g.muestra || null,   // la Muestra (foto o video) arriba de los pasos; sin ella, nada
@@ -529,7 +582,7 @@ function pruebaSimularRobot_(b) {
   var adm = agPrincipal_(); if (!adm || !adm.email) return { ok: false, error: 'sin administrador principal' };
   var out = { ok: true, pasos: [] }, nombre = 'Prueba simulada del robot ' + Utilities.formatDate(new Date(), CFG.TZ, 'HH:mm');
   var g = { pasos: [{ haces: 'Abre el Centro de mando y toca la pestaña Pruebas', deberia: 'Ves esta prueba agrupada en Propósito', donde: 'app', senal: 'pendientes' },
-    { haces: 'Toca Probar', deberia: 'Se abre la prueba guiada y Alma lee el paso', donde: 'app', senal: 'pruebaEmpezar' }], necesita: '', minutos: 2, build: 'simulada', banco: 'banco-simulado-del-robot' };
+    { haces: 'Toca Probar', deberia: 'Se abre la prueba guiada y Alma lee el paso', donde: 'app', senal: 'pruebaEmpezar' }], necesita: '', minutos: 2, build: 'simulada', titulo: 'Prueba simulada', banco: 'banco-simulado-del-robot' };
   var u = regUpsert_({ nombre: nombre, ruta: 'Alma App › Centro de mando', estado: 'por probar', guion: g, nota: 'Prueba simulada del robot (se cierra sola al final)' });
   out.upsert = { ok: u.ok, error: u.error || '', estado: u.proyecto && u.proyecto.estado };
   if (!u.ok) return out;

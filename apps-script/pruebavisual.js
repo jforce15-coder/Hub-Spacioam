@@ -92,6 +92,9 @@ function pvSubirRobot_(b) {
   if (b.muestra) return pvMuestraSubir_(b);
   var html = String(b.html || '');
   if (!html.trim()) return { ok: false, error: 'Falta el html de la prueba visual.' };
+  /* El título que se ve arriba de la prueba (Juan, 17-dic-2026: 4 palabras o menos, en una línea): «titulo», o el nombre si
+     ya cumple. Un «titulo» largo no se guarda; sin él, se ve tituloEnCuatro_ del nombre y la respuesta lo avisa. */
+  if (b.titulo != null && String(b.titulo).trim()) { var tt = tituloValidar_(b.titulo); if (!tt.ok) return { ok: false, error: tt.error.replace('El título', 'titulo: el título') }; b.nombre = tt.titulo; }
   if (!/<(html|body|main|div|svg|canvas)\b/i.test(html)) return { ok: false, error: 'Eso no parece una página HTML.' };
   if (html.length > PV_MAX_) return { ok: false, error: 'La página pesa más de 1,5 MB: achica las imágenes.' };
   /* Las fotos en base64 (el inicio real como imagen) no son llaves: se revisa el resto. */
@@ -137,7 +140,8 @@ function pvSubirRobot_(b) {
      sesión, y tiene su enlace directo para mandárselo a Juan. */
   try { if (b.nombre) f.setDescription(String(b.nombre).replace(/\s+/g, ' ').trim().slice(0, 90)); } catch (e) {}
   phPvRenovar_();
-  return { ok: true, id: f.getId(), nombre: nombre, actualizada: !!destino, como: como, enlace: pruebaEnlace_('pv:' + f.getId()), uso: 'Antes de subirla mídela con node .github/prueba-liviana.js <archivo.html> <guion.json> (que no se caiga en el iPhone ni en el iPad). Pon este id en el guion como su banco de prueba: { "banco": "' + f.getId() + '", "pasos": [ { "haces": "…", "deberia": "…", "donde": "app" } ] } (o en el «visual» de un solo paso). Cuando lo cambies, súbelo con "reemplaza":"' + f.getId() + '": mismo enlace, sin versiones viejas.' };
+  var tVe = tituloEnCuatro_(b.nombre), tAviso = b.nombre && tVe !== String(b.nombre).replace(/\s+/g, ' ').trim() ? 'El nombre no cabe como título: se ve «' + tVe + '». ' + TITULO_FORMA_ + ' Cámbialo con prueba_titulo o manda "titulo".' : '';
+  return { ok: true, id: f.getId(), nombre: nombre, titulo: tVe, aviso_titulo: tAviso || undefined, actualizada: !!destino, como: como, enlace: pruebaEnlace_('pv:' + f.getId()), uso: 'Antes de subirla mídela con node .github/prueba-liviana.js <archivo.html> <guion.json> (que no se caiga en el iPhone ni en el iPad). Pon este id en el guion como su banco de prueba: { "banco": "' + f.getId() + '", "pasos": [ { "haces": "…", "deberia": "…", "donde": "app" } ] } (o en el «visual» de un solo paso). Cuando lo cambies, súbelo con "reemplaza":"' + f.getId() + '": mismo enlace, sin versiones viejas.' };
 }
 
 /* ¿Dibuja el banco su propia roca? Un elemento con class o id «roca» sin la roca oficial (data-roca-quieta o san-st-body). */

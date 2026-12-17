@@ -48,6 +48,7 @@
      y el prototipo vuelve a medir PROTO.telefono o más. */
   var PROTO = { telefono: 0.62, ipad: 0.5, lado: 340, minimo: 340, ajustes: 0.42, minimizado: 56 };
   /* El marco del aparato: tamaño de su pantalla en puntos, bisel y esquina. Un banco (main.banco) dibuja su propio aparato. */
+  var MARCO_AIRE = 9;   // px de aire alrededor del marco: el anillo (6) + el filo (1) + 2 de holgura; nada se recorta
   var APARATOS = { telefono: { w: 390, h: 844, b: 10, r: 50 }, ipad: { w: 820, h: 1180, b: 14, r: 30 }, kindle: { w: 600, h: 800, b: 24, r: 20 } };
   var CSS = [
     ".sap{position:fixed;inset:0;z-index:2147483000;background:#F4F2EF;color:#23211F;font-family:Montserrat,system-ui,sans-serif;-webkit-font-smoothing:antialiased;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);box-sizing:border-box;opacity:0;transform:translateY(24px);transition:opacity .4s cubic-bezier(.45,0,.55,1),transform .55s cubic-bezier(.3,1.15,.55,1)}",
@@ -65,9 +66,11 @@
     ".sap-tit{flex:1;min-width:0;height:52px;display:flex;align-items:center;gap:8px;padding:0 16px 0 3px;border-radius:999px;background:rgba(255,255,255,.82);box-shadow:0 14px 30px -18px rgba(70,50,40,.45),0 2px 6px -3px rgba(70,50,40,.12),inset 0 1px 0 #fff}",
     /* El título de la píldora es la pieza del Tema insignia (.sa-titulo-pildora, js/sa-nav.js SATinta): centrado a lo alto, del
        tamaño de la escala (14 px, como la píldora del encabezado) y cortado con «…»; la línea de abajo en el suave legible. */
-    ".sap-tit .sap-tx{display:flex;flex-direction:column;justify-content:center}.sap-sub{display:block;font:500 11px/1.25 Montserrat,system-ui,sans-serif;color:#5E5857;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sap-sub:empty{display:none}",
-    /* El hueco de la roca: del tamaño «bandeja» de ROCA.tamanos (46 px, el de la roca en Pendientes); la roca va encima */
-    ".sap-roca{flex:none;width:46px;height:46px;margin:0;position:relative}",   // dentro de la cápsula: la roca crece con la voz y nunca toca Atrás
+    ".sap-tit .sap-tx{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center}.sap-sub{display:block;font:500 11px/1.25 Montserrat,system-ui,sans-serif;color:#5E5857;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sap-sub:empty{display:none}",
+    /* El hueco de la roca: del tamaño «encajada» de ROCA.tamanos (38 px); la roca va encima. Juan, 17-dic-2026: «tenemos que
+       hacer a Alma un poco más pequeña para que no toque los bordes de la barra de título»: en la cápsula de 52 px (46 por
+       dentro) la de 46 px tocaba la junta; la de 38 deja 4 px de aire arriba, abajo y a la izquierda. */
+    ".sap-roca{flex:none;width:38px;height:38px;margin:0 0 0 4px;position:relative}",   // dentro de la cápsula: la roca crece con la voz y nunca toca Atrás
     ".sap-acc{flex:none;display:flex;align-items:center;gap:8px}",
     ".sap-acc button{flex:none;width:46px;height:46px;border:0;border-radius:50%;background:rgba(255,255,255,.82);color:#3E3F3F;display:grid;place-items:center;box-shadow:0 14px 30px -18px rgba(70,50,40,.45),0 2px 6px -3px rgba(70,50,40,.12),inset 0 1px 0 #fff}",
     ".sap-acc button.on{background:#3E3F3F;color:#F4F2EF}",
@@ -216,8 +219,11 @@
        tipo látex (un ruido SVG estático, nunca animado: --grano), caras gris lavanda con la junta gris translúcida y su labio,
        pantalla blanco papel de tinta electrónica, bloques negro grisáceo, píldoras gris oscuro y UN botón naranja: Elegir, que
        se hunde y se queda abajo (enclavamiento) hasta que se aprieta otra vez. Las clases son las mismas del armazón: esto
-       solo las viste. Paleta: blancos, negros grisáceos, naranja y grises (no coral). ══ */
-    ".sap.mat{--blanco:#F8F8F7;--blanco-2:#F1F1F0;--blanco-3:#E6E6E7;--lav:#D6D7E0;--lav-2:#CBCCD7;--negro:#2B2B2E;--negro-2:#3A3A3E;--pildora:#4A4A4F;--papel:#F3F3EF;--tinta:#1F1F21;--junta:rgba(146,150,162,.5);--labio:#FAFAF9;--naranja:#F08A24;--naranja-luz:#F9A44A;--naranja-osc:#C86A14;--naranja-tx:#A34E08;--naranja-hondo:#A45510;--tx:#2B2B2E;--tx2:#46464D;--sobre-negro:#F2F2F4;--sobre-naranja:#FFF8F0;--sombra:46,46,58;--borde:inset 0 1.5px 1px rgba(255,255,255,.85),inset 0 -2px 3px rgba(60,60,80,.12);--resorte:cubic-bezier(.3,1.45,.5,1);background:var(--grano,none),linear-gradient(180deg,var(--blanco),var(--blanco-2) 55%,var(--blanco-3));color:var(--tx);font-family:-apple-system,'Helvetica Neue',Montserrat,system-ui,sans-serif}",
+       solo las viste. Paleta: blancos, negros grisáceos, naranja y grises (no coral).
+       BLANCO HUESO (Juan, 17-dic-2026: «el material de la interfaz del prototipo hoy es como un gris. Me gustaría que fuera un
+       poquito más blanco hueso»): las caras (--lav) y el plástico (--blanco) pasan del gris lavanda a un hueso cálido y claro;
+       la junta y la sombra, a un gris tibio. El texto sigue en negro grisáceo (contraste de sobra). ══ */
+    ".sap.mat{--blanco:#FBF8F2;--blanco-2:#F5F0E7;--blanco-3:#ECE5D9;--lav:#F1EBE0;--lav-2:#E7DFD1;--negro:#2B2B2E;--negro-2:#3A3A3E;--pildora:#4A4A4F;--papel:#FCFAF5;--tinta:#1F1F21;--junta:rgba(170,156,136,.42);--labio:#FFFDF9;--naranja:#F08A24;--naranja-luz:#F9A44A;--naranja-osc:#C86A14;--naranja-tx:#A34E08;--naranja-hondo:#A45510;--tx:#2B2B2E;--tx2:#46464D;--sobre-negro:#F2F2F4;--sobre-naranja:#FFF8F0;--sombra:66,56,44;--borde:inset 0 1.5px 1px rgba(255,255,255,.85),inset 0 -2px 3px rgba(96,80,58,.12);--resorte:cubic-bezier(.3,1.45,.5,1);background:var(--grano,none),linear-gradient(180deg,var(--blanco),var(--blanco-2) 55%,var(--blanco-3));color:var(--tx);font-family:-apple-system,'Helvetica Neue',Montserrat,system-ui,sans-serif}",
     ".sap.mat.app{-webkit-backdrop-filter:none;backdrop-filter:none;color:var(--tx)}",   // la piel es opaca: el desenfoque de detrás ya no se ve y solo gasta
     ".sap.mat button:focus-visible{outline-color:var(--naranja)}",
     ".sap.mat .sap-atras,.sap.mat .sap-acc button{width:50px;height:42px;border-radius:999px;background:var(--grano-n,none),linear-gradient(180deg,var(--pildora),var(--negro-2));color:var(--sobre-negro);box-shadow:inset 0 1px 1px rgba(255,255,255,.14),inset 0 -2px 3px rgba(0,0,0,.3),0 6px 12px -8px rgba(var(--sombra),.7)}",
@@ -225,10 +231,17 @@
     ".sap.mat .sap-tit{border:3px solid var(--junta);background:var(--grano,none),linear-gradient(180deg,var(--lav),var(--lav-2));box-shadow:0 0 0 2px var(--labio),var(--borde),0 8px 14px -10px rgba(var(--sombra),.5)}",
     ".sap.mat .sap-sub{color:var(--tx2)}.sap.mat .sap-h{color:var(--tx);font-weight:700;letter-spacing:-.01em}",
     ".sap.mat .sap-que{border:0;background:var(--grano-n,none),linear-gradient(180deg,var(--pildora),var(--negro-2));color:var(--sobre-negro);box-shadow:inset 0 1px 1px rgba(255,255,255,.14),0 4px 10px -6px rgba(var(--sombra),.6)}.sap.mat .sap-que.on{background:var(--naranja);color:var(--sobre-naranja)}",
-    /* La cara del prototipo: el papel dentro de la junta gris y su labio (sombras, no borde: el tamaño del marco no cambia) */
-    ".sap.mat .sap-marco{background:var(--papel);border-radius:26px;box-shadow:0 0 0 6px var(--junta),0 0 0 9px var(--labio),0 16px 30px -22px rgba(var(--sombra),.6)}",
+    /* LA PANTALLA DENTRO DE LA PANTALLA (Juan, 17-dic-2026: «el borde de la pantalla que se está mostrando en el prototipo no
+       está completo, sale cortado… me gustaría que fuera un borde fino, que se viera como una curva y un espacio vacío entre
+       ambas texturas… que todo el borde de la pantalla se vea»). Antes la junta (6 px) y el labio (9 px) eran sombras POR
+       FUERA del marco y el escenario no tenía margen: arriba y a los lados se cortaban contra la caja. Ahora el escenario deja
+       MARCO_AIRE px por los 4 lados y el marco lleva, de afuera hacia adentro: un filo apenas visible, un anillo liso de
+       hueso SIN grano (el espacio vacío entre la textura del fondo y la pantalla) y una línea fina de 1 px que sigue la curva
+       de las esquinas. Lo mide .github/armazon-prueba-navegador.js (las 4 esquinas dentro del escenario). */
+    ".sap.mat:not(.full) .sap-esc{padding:" + MARCO_AIRE + "px}",
+    ".sap.mat .sap-marco{background:var(--papel);border-radius:24px;border:1px solid rgba(96,80,58,.26);box-shadow:0 0 0 6px var(--labio),0 0 0 7px rgba(150,134,112,.22),0 18px 30px -24px rgba(var(--sombra),.5)}",
     ".sap.mat .sap-marco.dev{background:var(--negro)}.sap.mat .sap-sola{background:linear-gradient(var(--papel),#E9E9E4)}.sap.mat .sap-sola p{color:var(--tinta)}",
-    ".sap.mat .sap-grande{border:0;background:var(--negro);color:var(--sobre-negro);-webkit-backdrop-filter:none;backdrop-filter:none}",
+    ".sap.mat .sap-grande{right:" + (MARCO_AIRE + 10) + "px;top:" + (MARCO_AIRE + 10) + "px;width:34px;height:34px;border:0;background:rgba(43,43,46,.72);color:var(--sobre-negro);-webkit-backdrop-filter:none;backdrop-filter:none}",   // dentro de la pantalla, con margen: nunca encima del borde
     /* Las herramientas: teclas de plástico blanco con su junta; la puesta, negro grisáceo */
     ".sap.mat .sap-tira button{background:var(--grano,none),linear-gradient(180deg,var(--blanco),#EDEDED);color:var(--pildora);box-shadow:var(--borde),0 0 0 1.5px var(--junta),0 2px 0 rgba(var(--sombra),.12)}",
     ".sap.mat .sap-tira button[aria-selected=true]{background:var(--negro);color:var(--sobre-negro);box-shadow:inset 0 1.5px 3px rgba(0,0,0,.4)}.sap.mat .sap-tira button i{color:var(--naranja)}",
@@ -411,7 +424,7 @@
       if (ya) o.push("Ya elegiste " + (ya === OTRA ? "tu versión" : "la " + ya) + ". Si quieres cambiarla, aprieta el botón naranja para soltarla.");
       else o.push("Tienes " + g.opciones.length + " opciones: " + listaY(g.opciones.map(nom)) + ". Toca una tarjeta para verla y aprieta el botón naranja cuando te guste.");
       if (ops.length > 1) o.push("Son " + ops.length + " preguntas; empezamos por " + (g.titulo ? "«" + g.titulo + "»" : "la primera") + ".");
-    } else if (pr && pr.pasos && pr.pasos.length) o.push("Son " + pr.pasos.length + " pasos; yo te los voy diciendo.");
+    } else if (pr && pr.pasos && pr.pasos.length) o.push("Son " + pr.pasos.length + " pasos: toca Instrucciones, abajo, y te los voy diciendo.");
     if (noche) o.push("También puedes verla de día o de noche.");
     return [intro].concat(o).concat(sinDespedida ? [] : [despedida()]).join(" ");
   }
@@ -866,6 +879,10 @@
         bTodas: [], min: false, gVe: "", dice: -1, callado: callada() };
       var A = armazon(p.titulo || "Prueba");
       var root = A.root;
+      /* Abajo, minimizado al abrir (Juan, 17-dic-2026: «la sección de ajustes en la parte de abajo siempre tiene que estar
+         minimizada. Se expande cuando el usuario hace clic en ella… no se muestran las instrucciones hasta que el usuario
+         hace clic»). Las opciones para elegir (A.dec, pegadas debajo del prototipo) se ven igual. Al abrirlo, Alma narra. */
+      S.min = true; root.classList.add("grande"); A.lado.setAttribute("aria-expanded", "false");
       d.body.appendChild(root); void root.offsetWidth; root.classList.add("on");
       setTimeout(function () { if (S.vivo && !S.tapa && !S.enApp) { S.tapa = true; tapar(true); } }, 450);   // ya cubre la pantalla: lo de debajo deja de pintarse
       if (api && api.nota) { NV.api = api; NV.avisar = function (t, ms) { if (S.vivo) aviso(t, ms); }; setTimeout(nvAgenda, 1500); }   // las notas de voz que no habían llegado (NV)
@@ -901,7 +918,7 @@
           S.prueba = r.prueba; S.lee = r.prueba.pasos || []; S.prueba.pasos = []; S.resp = [];
           S.ops = r.prueba.opciones || []; S.anot = r.prueba.anotaciones || { notas: [], eleccion: {} }; S.anot.eleccion = S.anot.eleccion || {}; S.anot.notas = S.anot.notas || [];
           S.banco = r.prueba.banco && api.visual ? String(r.prueba.banco) : "";
-          A.h.textContent = r.prueba.nombre || p.titulo || "Prueba"; yaRevisada();
+          A.h.textContent = r.prueba.titulo || r.prueba.nombre || p.titulo || "Prueba"; encajarTitulo(); yaRevisada();
           if (esEnApp(r.prueba, S.lee)) { enApp(); return; }
           montar(S.banco); herramientas(); bienvenida("");
         }, function () { aviso("No pude abrir la prueba. Intenta otra vez."); });
@@ -911,7 +928,7 @@
         S.prueba = r.prueba; S.i = r.prueba.paso || 0; S.resp = r.prueba.pasos.map(function (x) { return x.respuesta || ""; });
         S.ops = r.prueba.opciones || []; S.anot = r.prueba.anotaciones || { notas: [], eleccion: {} }; S.anot.eleccion = S.anot.eleccion || {}; S.anot.notas = S.anot.notas || [];   // Pruebas v2 (#1220)
         S.banco = r.prueba.banco && api.visual ? String(r.prueba.banco) : "";   // la prueba se hace ahí mismo, en su banco (#1213)
-        A.h.textContent = r.prueba.nombre || p.titulo || "Prueba"; yaRevisada();
+        A.h.textContent = r.prueba.titulo || r.prueba.nombre || p.titulo || "Prueba"; encajarTitulo(); yaRevisada();
         if (esEnApp(r.prueba, S.prueba.pasos)) { enApp(); return; }
         var x = S.prueba.pasos[S.i] || {}, quiero = x.visual || S.banco;   // un paso con su propio «visual» lo pone en el escenario
         montar(quiero); herramientas(); bienvenida(r.decir);
@@ -930,7 +947,7 @@
           var mio = ++S.turno; S.dicho = t;
           narrar(t, { empieza: function () { if (mio === S.turno) root.classList.add("habla"); } }).then(function () {
             root.classList.remove("habla");
-            if (S.vivo && mio === S.turno && S.herr === "instr") return narrarInstr(0, mio);
+            if (S.vivo && mio === S.turno && S.herr === "instr" && !S.min) return narrarInstr(0, mio);   // minimizado: los pasos esperan a que Juan lo abra
           }).then(function () {
             if (!S.vivo || mio !== S.turno || S.callado || S.fin) return;
             if (guia) hablar("Cuando lo pruebes, dime si funcionó."); else hablarSolo(despedida());
@@ -972,9 +989,9 @@
            como el evento «sa-roca» (rocaToque). Lo de debajo sigue sin pintarse (tapar), salvo ella. Solo si no hay roca de
            verdad montada (una página sin sa-nav) se dibuja la piedra quieta, para que nunca falte. */
         var tit = el("div", "sap-tit sa-titulo-pildora"), tx = el("div", "sap-tx sa-titulo-pildora-tx");   // la cápsula: la roca y, a su lado, el nombre de la prueba y cómo va
-        var rc = el("div", "sap-roca"); rc.setAttribute("data-sa-hueco", "bandeja"); rc.setAttribute("aria-hidden", "true"); tit.appendChild(rc); A.roca = rc;
+        var rc = el("div", "sap-roca"); rc.setAttribute("data-sa-hueco", "encajada"); rc.setAttribute("aria-hidden", "true"); tit.appendChild(rc); A.roca = rc;
         A.h = el("b", "sap-h", titulo); A.sub = el("small", "sap-sub", ""); tx.appendChild(A.h); tx.appendChild(A.sub); tit.appendChild(tx); top.appendChild(tit);
-        if (!(w.SANav && w.SANav.tapada) && w.SANav && w.SANav.roca) { try { w.SANav.roca(rc, { tam: "bandeja" }); } catch (e) {} }
+        if (!(w.SANav && w.SANav.tapada) && w.SANav && w.SANav.roca) { try { w.SANav.roca(rc, { tam: "encajada" }); } catch (e) {} }
         root.addEventListener("sa-roca", function (e) { if (e && e.detail && e.detail.que === "toque") rocaToque(); });
         var acc = el("div", "sap-acc");
         /* Arriba, solo «Más»: el micrófono y el texto ya no van aquí (Juan, 10-dic-2026: «va a aparecer como una opción»). Se
@@ -1165,8 +1182,16 @@
         guardarPasos(antes, "funciono").then(function (r) { if (r && S.vivo) sigue(); });
       }
       function guardarMal(nota) { guardarPasos([S.ak], S.amal, nota).then(alFinal); }
+      /* El título cabe en su cápsula, en una línea (Juan, 17-dic-2026: «no podemos poner títulos que no quepan»). El robot ya
+         no deja guardar uno de más de TITULO_MAX_PALABRAS_ (4) palabras (apps-script/pruebaguiada.js tituloValidar_); si aun así no cabe (un
+         nombre viejo, una palabra muy larga), la letra baja hasta 12 px antes de cortar con «…». */
+      function encajarTitulo() {
+        var h = A.h; if (!h) return; h.style.fontSize = "";
+        for (var px = 14; px > 12 && h.scrollWidth > h.clientWidth + 1; px -= 0.5) h.style.fontSize = (px - 0.5) + "px";
+      }
       function ajustarMarco() {
         if (!S.vivo) return;
+        encajarTitulo();
         var a = APARATOS[S.aparato], m = A.marco, pt = A.pant, f = pt.querySelector("iframe");
         if (!a) { m.className = "sap-marco"; m.style.cssText = ""; pt.style.cssText = ""; if (f) f.style.cssText = ""; return; }
         var cs = w.getComputedStyle(A.esc), W = A.esc.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight), H = A.esc.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
@@ -1230,6 +1255,7 @@
         on = !!on && !root.classList.contains("sinlado"); if (on === S.min) return;
         S.min = on; root.classList.toggle("grande", on); A.lado.setAttribute("aria-expanded", String(!on));
         setTimeout(ajustarMarco, 560);
+        if (!on && S.herr === "instr" && S.prueba && !S.modo && !S.instrDicha && !S.callado) narrarInstr(0);   // las instrucciones se dicen al abrirlas, nunca antes
       }
       /* El panel de abajo: Instrucciones, Ajustes, o Comentar, o «Qué es y cómo probar» */
       function pintarPanel() {
@@ -1875,7 +1901,7 @@
       function huecoActual() { return S.enApp ? A.rocaApp : S.full ? A.rocaFull : A.roca; }
       function huecoEn(x) {
         [A.roca, A.rocaFull, A.rocaApp].forEach(function (h) { if (h && h !== x) h.removeAttribute("data-sa-hueco"); });
-        if (x) x.setAttribute("data-sa-hueco", x === A.rocaApp ? "portal" : "bandeja");
+        if (x) x.setAttribute("data-sa-hueco", x === A.rocaApp ? "portal" : "encajada");
         root.classList.toggle("sap-hueco", !!x);   // un cambio de clase: la roca lo ve en la próxima revisión (js/sa-nav.js tapaCheck)
       }
       /* Un toque a la roca (evento «sa-roca» de js/sa-nav.js): si Alma está hablando, se calla; si no, repite lo último que

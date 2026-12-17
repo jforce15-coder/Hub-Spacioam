@@ -761,12 +761,29 @@
      página. Ya abierta (cuando terminó de aparecer), lo de debajo pasa a visibility: hidden (no se pinta ni ocupa capas;
      su estado y su lugar quedan igual) y se avisa «sa-tapa» para que sus bucles se detengan (js/alma-fisica.js). Al
      cerrar, vuelve tal cual. Lo revisa .github/prueba-liviana.js (capas de toda la página, a la escala del aparato). */
-  var TAPA = 0;
-  function tapar(on) {
-    TAPA = Math.max(0, TAPA + (on ? 1 : -1));
-    d.documentElement.classList.toggle("sap-tapa", TAPA > 0);
-    try { w.dispatchEvent(new CustomEvent("sa-tapa", { detail: { on: TAPA > 0 } })); } catch (e) {}
+  /* La tapa la piden las pruebas que están EN la pantalla (Juan, 17-dic-2026: «al cerrar una prueba… se queda atascada»:
+     pantalla crema con solo la roca). Antes era un contador: si una prueba se iba sin pasar por cerrar (otra la tapó, una
+     notificación llevó a otro lado, la página volvió de atrás), el contador quedaba arriba y el inicio seguía escondido.
+     Ahora la tapa se calcula de las pruebas vivas: una que ya no está en la página, o que se está yendo, no tapa nada; se
+     vuelve a mirar cada vez que cambia el cuerpo de la página, al volver a la app y al regresar con «atrás». Y
+     SAPrueba.cerrarTodas() (SADestino.inicio, js/sa-destino.js) cierra las que queden: cerrar una capa SIEMPRE deja el
+     inicio completo. Decisión 090 (docs/decisiones/090-el-mensaje-de-alma-con-su-contexto.md). */
+  var TAPAN = [], CIERRES = [];
+  function tapaMirar() {
+    TAPAN = TAPAN.filter(function (r) { return r.isConnected && r.classList.contains("on"); });
+    var on = TAPAN.length > 0, antes = d.documentElement.classList.contains("sap-tapa");
+    if (on === antes) return;
+    d.documentElement.classList.toggle("sap-tapa", on);
+    try { w.dispatchEvent(new CustomEvent("sa-tapa", { detail: { on: on } })); } catch (e) {}
   }
+  function tapar(on, root) {
+    if (on && root && TAPAN.indexOf(root) < 0) TAPAN.push(root);
+    if (!on) TAPAN = TAPAN.filter(function (r) { return r !== root; });
+    tapaMirar();
+  }
+  try { new MutationObserver(tapaMirar).observe(d.body || d.documentElement, { childList: true }); } catch (e) {}
+  w.addEventListener("pageshow", tapaMirar);
+  d.addEventListener("visibilitychange", function () { if (!d.hidden) tapaMirar(); });
 
   /* ── Notas de voz que todavía no llegan al Hub (Juan, 7-dic-2026: «dice que se está guardando y se guarda en teoría, no
      debería de pasar esto»). Cada grabación queda primero en el teléfono (IndexedDB «alma-notas-voz») y se borra de ahí
@@ -884,7 +901,7 @@
          hace clic»). Las opciones para elegir (A.dec, pegadas debajo del prototipo) se ven igual. Al abrirlo, Alma narra. */
       S.min = true; root.classList.add("grande"); A.lado.setAttribute("aria-expanded", "false");
       d.body.appendChild(root); void root.offsetWidth; root.classList.add("on");
-      setTimeout(function () { if (S.vivo && !S.tapa && !S.enApp) { S.tapa = true; tapar(true); } }, 450);   // ya cubre la pantalla: lo de debajo deja de pintarse
+      setTimeout(function () { if (S.vivo && !S.tapa && !S.enApp) { S.tapa = true; tapar(true, root); } }, 450);   // ya cubre la pantalla: lo de debajo deja de pintarse
       if (api && api.nota) { NV.api = api; NV.avisar = function (t, ms) { if (S.vivo) aviso(t, ms); }; setTimeout(nvAgenda, 1500); }   // las notas de voz que no habían llegado (NV)
       /* despues: la promesa que hay que esperar antes de avisar que se cerró (salir a medias guarda en el Hub). La pantalla se
          va en el acto: no espera al Hub (Juan, 7-dic-2026: «el botón de regresar no funciona… especialmente cuando Alma
@@ -893,15 +910,16 @@
         if (!S.vivo) return; S.vivo = false; S.turno++; if (S.muUrl) { try { URL.revokeObjectURL(S.muUrl); } catch (e) {} S.muUrl = ""; } NV.avisar = null; if (S.rec) { try { S.rec.stop(); } catch (e) {} } micQuieto(); quitarBanco(); voz.callar();
         huecoEn(null);   // la roca vuelve a su lugar mientras la prueba se desvanece
         d.removeEventListener("keydown", teclas); if (A.ro) A.ro.disconnect(); w.removeEventListener("resize", ajustarMarco);
-        if (S.tapa) { S.tapa = false; tapar(false); }   // lo de debajo vuelve a verse mientras la prueba se desvanece
+        if (S.tapa) { S.tapa = false; tapar(false, root); }   // lo de debajo vuelve a verse mientras la prueba se desvanece
         root.classList.remove("on"); setTimeout(function () { root.remove(); }, 420);
         if (despues && despues.then) { var listo = false, ok = function () { if (!listo) { listo = true; cerrarOk(); } }; despues.then(ok, ok); setTimeout(ok, 6000); }
         else cerrarOk();
       };
+      CIERRES.push(function () { cerrar(); });
       /* Mientras se arrastra la barra de arriba, lo de debajo se vuelve a ver (deslizarCierra, op.asoma) */
       function asoma(on) {
-        if (on && S.tapa) { S.tapa = false; tapar(false); }
-        else if (!on && !S.tapa && S.vivo && !S.enApp) { S.tapa = true; tapar(true); }
+        if (on && S.tapa) { S.tapa = false; tapar(false, root); }
+        else if (!on && !S.tapa && S.vivo && !S.enApp) { S.tapa = true; tapar(true, root); }
       }
       function salir() {
         var aMedias = !soloVer && S.prueba && !S.fin && S.resp.filter(Boolean).length < S.prueba.pasos.length, guarda = null;
@@ -1069,7 +1087,7 @@
       function enApp() {
         S.enApp = true; root.classList.add("app"); A.tira.style.display = "none"; pintarPanel();   // en la app también va la piel D (Pruebas v2): plástico blanco opaco, sin velo
         if (!S.oyeTinta) { S.oyeTinta = true; d.addEventListener("sa-vidrio", function () { if (S.vivo && S.enApp) tintaApp(); }); }
-        if (S.tapa) { S.tapa = false; tapar(false); }   // detrás se ve el inicio, velado (como «Lo que pienso»)
+        if (S.tapa) { S.tapa = false; tapar(false, root); }   // detrás se ve el inicio, velado (como «Lo que pienso»)
         var n = (S.prueba.pasos.length || S.lee.length), hechos = S.resp.filter(Boolean).length;
         S.afase = soloVer ? "ver" : hechos || fui() ? "volvi" : "leer";
         pintarApp(); huecoEn(A.rocaApp);   // la roca viva, grande, arriba del título (sin otra piedra dibujada)
@@ -1930,5 +1948,7 @@
       }
     });
   }
-  w.SAPrueba = { notas: notas, abrir: abrir, ver: function (p, api) { return abrir(p, api, true); }, voz: voz, narrar: narrar, PROTO: PROTO };
+  /* Cierra las pruebas abiertas (SADestino.inicio, al ir a una notificación o volver al inicio) y quita la tapa. */
+  function cerrarTodas() { var l = CIERRES; CIERRES = []; l.forEach(function (f) { try { f(); } catch (e) {} }); TAPAN = []; tapaMirar(); }
+  w.SAPrueba = { cerrarTodas: cerrarTodas, notas: notas, abrir: abrir, ver: function (p, api) { return abrir(p, api, true); }, voz: voz, narrar: narrar, PROTO: PROTO };
 })(window, document);

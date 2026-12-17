@@ -48,7 +48,7 @@ function caja(o) {
     sinEmoji_: s => String(s || ''), s_: x => (x == null ? '' : String(x)), logPush_: (...a) => logs.push(a)
   };
   vm.createContext(ctx); require('./privado-dobles')(ctx);   // la puerta de lo privado: aquí nada es privado (privado.js)
-  ['candado.js', 'avisotexto.js', 'calle.js', 'voz.js', 'orbita.js', 'pendientes.js', 'almaabre.js', 'notifajustes.js', 'anillo.js', 'pushdestino.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
+  ['candado.js', 'avisotexto.js', 'calle.js', 'voz.js', 'orbita.js', 'pendientes.js', 'almaabre.js', 'notifajustes.js', 'anillo.js', 'pushdestino.js', 'mensajes.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
   /* pushA_ y pushNuevo_, sacadas de Código.js tal cual */
   const COD = leer('Código.js');
   const sacar = n => { const m = new RegExp('\\nfunction ' + n + '\\([^)]*\\) \\{[\\s\\S]*?\\n\\}').exec(COD); if (!m) throw new Error('no encontré ' + n + ' en Código.js'); return m[0]; };
@@ -274,6 +274,30 @@ function caja(o) {
   const a2 = ctx.confSueno_(); ok(a2.silencio === 10 && a2.tope === 300, '8 · con límites: nunca menos de 10 s ni más de 5 min abierta sin que Alma hable');
   ok(/case 'voz_sync':[^\n]*vozHerramientasSiCambiaron_\(\)/.test(leer('Código.js')), '8 · el robot voz_sync también sube las descripciones de end_call y skip_turn (no esperan la vuelta de 30 min)');
   ok(/out\.conferencia_silencio_s = cf\.silencio; out\.conferencia_tope_s = cf\.tope/.test(VOZ), '8 · la ficha de la llamada los lleva (conferencia_silencio_s, conferencia_tope_s)');
+}
+
+/* ── 9. El mensaje de Alma con su contexto (mensajes.js; Decisión 090 (docs/decisiones/090-el-mensaje-de-alma-con-su-contexto.md)) ── */
+{
+  const { ctx, props } = caja();
+  ok(ctx.mensajeContexto_('', {}) === null && ctx.mensajeContexto_('   ', { contexto: {} }) === null, '9 · sin qué pasó no hay contexto');
+  const c1 = ctx.mensajeContexto_('Un socio pide revisar su estado de cuenta.', { origen: 'socio' });
+  ok(c1 && c1.pasaba === 'Un socio pide revisar su estado de cuenta.' && c1.porque === ctx.MENSAJE_PORQUE_.socios && !c1.opciones, '9 · sin contexto dado: qué pasó es el texto y el porqué sale de su tipo (socios)');
+  const c2 = ctx.mensajeContexto_('x', { contexto: { pasaba: 'La limpieza llegó tarde.', porque: 'Tú apruebas el cambio.', opciones: [{ texto: 'Mover la entrada', recomendada: true }, 'Dejarlo igual'], necesito: 'Que elijas una.' } });
+  ok(c2.pasaba === 'La limpieza llegó tarde.' && c2.porque === 'Tú apruebas el cambio.' && c2.opciones.length === 2 && c2.opciones[0].recomendada && !c2.opciones[1].recomendada && c2.necesito === 'Que elijas una.', '9 · con contexto: qué pasó, por qué, opciones (la recomendada) y qué necesito');
+  ctx.vozAvisoPoner_(JUAN, '   ', 'm0', {});
+  ok(!props.VOZ_AVISOS || !(JSON.parse(props.VOZ_AVISOS)[JUAN.email] || []).length, '9 · un aviso sin qué pasó no se guarda');
+  ctx.vozAvisoPoner_(JUAN, 'La limpieza de un apartamento llegó tarde.', 'm1', { nivel: 2, contexto: { porque: 'Tú apruebas el cambio.', opciones: [{ texto: 'Mover la entrada', recomendada: true }, { texto: 'Dejarlo igual' }] } });
+  const h = Object.keys(props).filter(k => /^VOZ_AVISOS_H_/.test(k)).map(k => JSON.parse(props[k]))[0] || [];
+  const m1 = h.filter(a => a.id === 'm1')[0];
+  ok(m1 && m1.ctx && m1.ctx.porque === 'Tú apruebas el cambio.' && m1.ctx.opciones.length === 2 && !m1.ctx.pasaba, '9 · el aviso guarda solo el contexto que trajo (sin repetir el texto)');
+  const sl = ctx.mensajesSinLeerApi_({ email: JUAN.email });
+  const mm = (sl.mensajes || [])[0] || {};
+  ok(sl.ok && sl.total === 1 && mm.id === 'av:m1:' + m1.ts && mm.contexto.pasaba === 'La limpieza de un apartamento llegó tarde.' && mm.contexto.opciones[0].recomendada, '9 · al abrir Alma: el mensaje sin leer, con su contexto');
+  const v = ctx.mensajeVerApi_({ email: JUAN.email }, { id: mm.id });
+  ok(v.ok && v.estado === 'ok' && v.mensaje.contexto.porque === 'Tú apruebas el cambio.', '9 · tocar la notificación: mensaje_ver trae ese mensaje');
+  ok(ctx.mensajeVerApi_({ email: JUAN.email }, { id: 'av:nada:1' }).estado === 'no_existe', '9 · si ya no está: no_existe (la app abre Notificaciones)');
+  ok(ctx.mensajeLeidoApi_({ email: JUAN.email }, { id: mm.id }).ok && ctx.mensajesSinLeerApi_({ email: JUAN.email }).total === 0, '9 · leído: ya no vuelve a aparecer');
+  ok(!ctx.mensajesSinLeerApi_({ email: 'nadie@x.com' }).ok && !ctx.mensajeVerApi_({}, { id: mm.id }).ok, '9 · quien no es administrador no ve nada');
 }
 
 if (fallo) process.exit(1);

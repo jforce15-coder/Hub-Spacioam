@@ -1947,6 +1947,9 @@ function vozAvisoPoner_(adm, texto, retId, o) {
   if (!adm || !adm.email || !String(texto || '').trim()) return;
   /* Lo privado (privado.js): el aviso de una conversación privada solo lo recibe el principal (o con quien él la compartió). */
   if (o.conv && !privadoPuedeVer_(adm, o.conv)) return;
+  /* Todo mensaje lleva su contexto (mensajes.js; Juan, 17-dic-2026): sin qué pasó, no hay mensaje.
+     Decisión 090 (docs/decisiones/090-el-mensaje-de-alma-con-su-contexto.md). */
+  if (typeof mensajeContexto_ === 'function' && !mensajeContexto_(texto, o)) return;
   var p = PropertiesService.getScriptProperties(), nuevo = null, soltar = candadoTomar_(10000, { lanzar: true });
   try {
     var t = {}; try { t = JSON.parse(p.getProperty('VOZ_AVISOS') || '{}'); } catch (e) {}
@@ -1968,6 +1971,7 @@ function vozAvisoPoner_(adm, texto, retId, o) {
     if (o.tipo) nuevo.tipo = String(o.tipo).slice(0, 40);
     if (o.origen) nuevo.origen = String(o.origen).slice(0, 30);
     if (o.conv) nuevo.conv = String(o.conv).slice(0, 120);   // la conversación del huésped: al entregarla se mira si el caso sigue vigente (vigencia.js)   // de dónde viene: su tipo en Ajustes → Notificaciones (notifajustes.js)
+    try { var ctxG = typeof mensajeContextoGuardar_ === 'function' ? mensajeContextoGuardar_(o) : null; if (ctxG) nuevo.ctx = ctxG; } catch (e) {}   // por qué, opciones y qué necesita (mensajes.js)
     if (o.prueba) nuevo.prueba = true;   // «Probar con Siri» desde el Hub web (notifPruebaApi_): la app la arma con Siri y no la dice
     try { var ped = abrePedidosDe_(adm, o); if (ped.length) nuevo.pedidos = ped; } catch (e) {}
     /* Notificación push (pushapp.js): con la app dormida y su push listo, sale también por OneSignal; la marca hace que la

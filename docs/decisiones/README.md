@@ -130,3 +130,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 087 | [Los 4 del tamaño de los semáforos, al lado de la isla](087-los-4-del-tamano-de-los-semaforos.md) | vigente |
 | 088 | [Perfil de oficio: el perfil de la persona en Cocina y Música, con una sola pieza](088-perfil-de-oficio.md) | vigente (la línea espera a Juan) |
 | 089 | [Toda notificación lleva a su contexto y su decisión](089-toda-notificacion-lleva-a-su-decision.md) | vigente |
+| 090 | [El mensaje de Alma se abre con su contexto](090-el-mensaje-de-alma-con-su-contexto.md) | vigente |

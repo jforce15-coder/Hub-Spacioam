@@ -3786,6 +3786,9 @@ function hubApi_(body) {
       case 'estudioSubir': return json_(estudioSubirApi_(ses, body));                       // { sesion, toma, intento, n, total, bytes, data, meta } → un trozo del WAV al Drive privado de alma@
       case 'estudioInvitar': return json_(estudioInvitarApi_(ses, body));                   // { email, quitar? } → quién más puede grabar; solo el principal
       case 'conferenciaAudio': return json_(conferenciaAudio_(ses, body));                  // modo conferencia: una parte del audio de una reunión (conferencia.js)                            // app de Alma: modo conferencia (conferencia.js)
+      case 'mensaje_ver': return json_(mensajeVerApi_(ses, body));                         // el mensaje de Alma con su contexto, al tocar su notificación (mensajes.js; Decisión 090 (docs/decisiones/090-el-mensaje-de-alma-con-su-contexto.md))
+      case 'mensajes_sin_leer': return json_(mensajesSinLeerApi_(ses));                     // al abrir Alma: la ventanita del mensaje sin leer (mensajes.js)
+      case 'mensaje_leido': return json_(mensajeLeidoApi_(ses, body));                      // «Entendido» o «Ir a decidir» (mensajes.js)
       case 'notificaciones': return json_(notificacionesTodo_(ses, body.v));                 // { v } la huella que ya tiene: si nada cambió, { igual: true } (pendcache.js)
       case 'reporteLlamadas': return json_(reporteLlamadas_(ses, body));                      // el reporte semanal de llamadas y sus propuestas (reporte_llamadas.js)                        // app de Alma: botón «Notificaciones» (historial de avisos, voz.js)
       case 'pendiente_estado': return json_(pushDestinoEstado_(ses, body.id));            // al tocar una notificación: ¿sigue abierta su tarjeta? (pushdestino.js)

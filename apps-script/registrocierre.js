@@ -23,7 +23,7 @@ var RCZ_TXT_ = 'Alma lo cerró sola';
 var RCZ_PROTEGE_ = ['en pausa', 'bloqueado', 'espera externa', 'espera a Claudio'];
 var RCZ_UNIDO_RE_ = /\b(unid[oa]s?|publicad[oa]s?|subid[oa]s? a testflight|squash)\b/i, RCZ_NO_UNIDO_RE_ = /\b(no|sin|a[uú]n no|todav[ií]a no)\s+(est[aá]\s+|fue\s+)?unid/i;
 /* Lo que aún queda por hacer (más allá de probar): RCZ_PEND_RE_ siempre; RCZ_FALTA_RE_, además, en lo que no es una prueba. */
-var RCZ_PEND_RE_ = /\b(pendientes?|quedan?|faltan?|sin construir|propuesta|fase [2-9]|t[2-9]|rebanadas?|siguientes?)\b/i;
+var RCZ_PEND_RE_ = /\b(pendientes?|quedan|queda por|faltan?|sin construir|propuesta|fase [2-9]|t[2-9]|rebanadas?|siguientes?)\b/i;
 var RCZ_FALTA_RE_ = /\b(sigue|seguir|leer|tickets?|despu[eé]s|ma[nñ]ana|luego|cuando llegue|arreglando|construir)\b/i;
 function regCierrePend_(t) { return RCZ_PEND_RE_.test(String(t || '').replace(/(falta:\s*)?(que juan )?(lo )?(prueb|probar)[^·.]*/gi, ' ')); }
 

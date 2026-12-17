@@ -71,6 +71,8 @@ ok(duda(fila({ estado: 'por probar', quien_espera: 'Juan', guion: GUION_APP, que
 ok(nada(fila({ ajustes: [{ ts: AHORA - 4 * D, de: 'sesion', texto: 'Unido #1530. Quedan 15 prototipos por arreglar.' }] }), { }) || duda(fila({ ajustes: [{ ts: AHORA - 4 * D, de: 'sesion', texto: 'Unido #1530. Quedan 15 prototipos por arreglar.' }] })), '«unido» con «quedan…» en la misma línea no cuenta como terminado');
 ok(cierra(fila({ estado: 'por probar', quien_espera: 'Juan', guion: GUION_APP, que_falta: 'Probarlo (5 pasos) en el TestFlight', ajustes: [{ ts: AHORA - 3 * D, de: 'sesion', texto: 'guion: 5 pasos · falta: Probarlo (5 pasos). Unido y publicado: Hub #1638.' }] })), '«falta: Probarlo…» junto a «Unido» sí cuenta (probar no es lo pendiente)');
 
+ok(cierra(fila({ estado: 'por probar', quien_espera: 'sesión', guion: GUION_ABC, ajustes: [{ ts: AHORA - 4 * D, de: 'juan', tipo: 'eleccion', grupo: 'g', opcion: 'A', texto: 'Eligió A' }, { ts: AHORA - 2 * D, de: 'sesion', texto: 'Tinta de Juan: A. Ya era el de fábrica; queda anotado y unido (#1779).' }] })), '«queda anotado» no es algo pendiente («quedan…» sí)');
+
 /* 3. Lo dudoso va a la IA */
 ok(duda(fila({ que_falta: 'T2 ficha y T3 deshacer', ajustes: [{ ts: AHORA - 5 * D, de: 'sesion', texto: 'T1 unido' }] })), 'con algo pendiente y 5 días quieto: dudoso (lo mira la IA)');
 ok(duda(fila({ estado: 'por probar', quien_espera: 'Juan', guion: GUION_APP, ajustes: [{ ts: AHORA - 4 * D, de: 'sesion', texto: 'guion: 2 pasos' }] })), 'una prueba de producto sin señal de unido, 4 días quieta: dudosa');

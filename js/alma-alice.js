@@ -70,6 +70,10 @@
     "#alice button{all:unset;box-sizing:border-box;cursor:pointer;-webkit-tap-highlight-color:transparent}" +
     "#alice button:focus-visible{outline:2px solid var(--vid-accion,#E9826A);outline-offset:2px}" +
     "#alice .al-on{pointer-events:auto}" +
+    /* el texto nunca pasa el borde de su botón (Juan, 17-dic-2026: «hay textos que aparecen por encima de los bordes de los
+       botones»): aire a los lados, y si aun así no cabe, se corta con «…» adentro (el botón ya se midió para que quepa) */
+    "#alice .al-ficha .al-c,#alice .al-ruta .al-c,#alice .al-pausar .al-c,#alice .al-terminar .al-c{padding:0 calc(var(--al-s)*12px);overflow:hidden}" +
+    "#alice .al-c svg,#alice .al-c i{flex:none}#alice .al-tx{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}" +
     "#alice .al-fondo{position:absolute;left:0;top:0;touch-action:pan-x}" +
     "#alice .al-tit{font:600 calc(var(--al-s)*19px)/1 Montserrat,system-ui,sans-serif;color:var(--al-cielo);text-shadow:var(--al-sombra)}" +
     "#alice .al-mas{color:var(--vid-tx,#2A2652)}#alice .al-mas svg{width:calc(var(--al-s)*20px);height:calc(var(--al-s)*20px)}" +
@@ -106,7 +110,14 @@
     if (ob) { var m = /rgba?\([^)]*\)/.exec(getComputedStyle(ob).backgroundImage || ""); if (m) c.papel = m[0]; }
     p.remove(); return c;
   }
-  function ancho(t, px, peso) { var cv = ancho.cv || (ancho.cv = d.createElement("canvas").getContext("2d")); cv.font = (peso || 400) + " " + px + "px Montserrat, system-ui, sans-serif"; return cv.measureText(t).width; }
+  function ancho(t, px, peso) {
+    var cv = ancho.cv || (ancho.cv = d.createElement("canvas").getContext("2d")), f = (peso || 400) + " " + px + "px Montserrat";
+    cv.font = f + ", system-ui, sans-serif";
+    /* si Montserrat todavía no cargó, el lienzo mide con la del sistema (más angosta) y el texto, al llegar la fuente, se salía
+       del botón: se mide con margen, y al cargar se vuelve a acomodar todo (acomodar) */
+    var listo = true; try { listo = !d.fonts || d.fonts.check(f); } catch (e) {}
+    return cv.measureText(t).width * (listo ? 1 : 1.14);
+  }
 
   /* ── Dónde va todo (de lo que hay en el inicio de verdad) ── */
   function medir() {
@@ -122,13 +133,24 @@
     L1.mas = L0.ajustes || { x: W - 56 * s, y: top.y + top.h / 2 - 20 * s, w: 40 * s, h: 40 * s };
     L1.etiqueta = { x: W / 2 - 120 * s, y: top.y + top.h + 10 * s, w: 240 * s, h: 14 * s };
     L1.fichas = { x: 0, y: L1.etiqueta.y + L1.etiqueta.h + 8 * s, w: W, h: 40 * s };
-    var pieH = 54 * s, pieY = apps.y + apps.h / 2 - pieH / 2, der = coral.x + coral.w, tw = 136 * s;
+    var pieH = 54 * s, pieY = apps.y + apps.h / 2 - pieH / 2, izq = apps.x, der = coral.x + coral.w, tw = 136 * s;
+    /* acostado (data-ini-lado), el menú es una columna a la izquierda y el Centro de mando va arriba: el pie de Alice no sale de
+       ahí (Terminar quedaba fuera de la pantalla), va abajo, centrado y del ancho del contenido */
+    if (h.hasAttribute("data-ini-lado") || der - izq < 260 * s || coral.y < H / 2) {
+      izq = mx; der = mx + M; pieY = Math.max(apps.y + apps.h, H * .8) - pieH - 4 * s;
+      pieY = Math.min(pieY, H - pieH - 16 * s);
+    }
     L1.terminar = { x: der - tw, y: pieY, w: tw, h: pieH };
-    L1.pausar = { x: apps.x, y: pieY, w: Math.max(120 * s, L1.terminar.x - 10 * s - apps.x), h: pieH };
+    L1.pausar = { x: izq, y: pieY, w: Math.max(120 * s, L1.terminar.x - 10 * s - izq), h: pieH };
     var rutaY = pieY - 10 * s - 30 * s, ft = 13.5 * s;
-    var r = A.est.ruta || {}, ow = ancho("Oye: " + (r.oye || "iPhone"), ft) + 38 * s, hw = ancho("Habla: " + (r.habla || "AirPods"), ft) + 26 * s;
-    L1.oye = { x: W / 2 - 13 * s - ow, y: rutaY, w: ow, h: 30 * s }; L1.habla = { x: W / 2 + 13 * s, y: rutaY, w: hw, h: 30 * s };
-    L1.flecha = { x: W / 2 - 9 * s, y: rutaY + 6 * s, w: 18 * s, h: 18 * s };
+    var r = A.est.ruta || {}, ow = ancho("Oye: " + (r.oye || "iPhone"), ft, 600) + 40 * s + 13 * s, hw = ancho("Habla: " + (r.habla || "AirPods"), ft, 600) + 40 * s;
+    /* las dos fichas de la ruta caben en la pantalla, centradas como grupo: la corta queda entera y la larga (un nombre largo
+       de audífonos) se corta con «…» adentro, nunca afuera ni pasado el borde; si las dos son largas, mitad y mitad */
+    var entre = 26 * s, cabe = W - 2 * 16 * s - entre;
+    if (ow + hw > cabe) { var mitad = cabe / 2; if (ow <= mitad) hw = cabe - ow; else if (hw <= mitad) ow = cabe - hw; else ow = hw = mitad; }
+    var rx = (W - (ow + entre + hw)) / 2;
+    L1.oye = { x: rx, y: rutaY, w: ow, h: 30 * s }; L1.habla = { x: rx + ow + entre, y: rutaY, w: hw, h: 30 * s };
+    L1.flecha = { x: rx + ow + entre / 2 - 9 * s, y: rutaY + 6 * s, w: 18 * s, h: 18 * s };
     L1.ver = { x: W / 2 - 100 * s, y: rutaY - 6 * s - 34 * s, w: 200 * s, h: 34 * s };
     L1.estado = { x: W / 2 - 110 * s, y: roca.y + roca.h + 10 * s, w: 220 * s, h: 42 * s };
     var t0 = L1.estado.y + L1.estado.h + 4 * s, t1 = L1.ver.y - 4 * s, colX = roca.x + roca.w + 28 * s;
@@ -156,7 +178,7 @@
     var t = pausa ? "En pausa" : habla ? "Alma habla" : "Te escucho";
     if (E.estado.dataset.t !== t) { E.estado.dataset.t = t; E.estado.classList.toggle("al-habla", habla); E.estadoC.innerHTML = (pausa ? PAUSA : ic(habla ? "onda" : "oreja")) + "<span>" + t + "</span>"; }
     var pt = pausa ? "Seguir" : e.activo === false && e.estado === "apagado" ? "Empezar" : "Pausar";
-    if (E.pausar.dataset.t !== pt) { E.pausar.dataset.t = pt; E.pausarC.innerHTML = (pt === "Pausar" ? PAUSA : SEGUIR) + "<span>" + pt + "</span>"; E.pausar.setAttribute("aria-label", pt); }
+    if (E.pausar.dataset.t !== pt) { E.pausar.dataset.t = pt; E.pausarC.innerHTML = (pt === "Pausar" ? PAUSA : SEGUIR) + '<span class="al-tx">' + pt + "</span>"; E.pausar.setAttribute("aria-label", pt); }
     /* lo que oyó y la traducción (como la vista B de la app): la última traducida; si no, lo que va oyendo; si no, la espera */
     var u = A.ultima, oyo = "", tr = "", espera = false;
     if (u) { oyo = "«" + u.original + "»"; tr = u.traducida || ""; }
@@ -167,8 +189,8 @@
     var dest = e.destino || "es";
     (E.fichas || []).forEach(function (f) { var on = f.dataset.codigo === dest; f.classList.toggle("al-sel", on); f.setAttribute("aria-pressed", String(on)); if (!A.mueve) f.style.backgroundColor = on ? A.col.tinta : A.col.tono; });
     var r = e.ruta || {};
-    E.oyeC.innerHTML = '<i class="al-punto' + (e.aviso && /llamada/i.test(e.aviso) ? " al-mala" : "") + '"></i>Oye: <b>' + esc(r.oye || "iPhone") + "</b>";
-    E.hablaC.innerHTML = "Habla: <b>" + esc(r.habla || "AirPods") + "</b>";
+    E.oyeC.innerHTML = '<i class="al-punto' + (e.aviso && /llamada/i.test(e.aviso) ? " al-mala" : "") + '"></i><span class="al-tx">Oye: <b>' + esc(r.oye || "iPhone") + "</b></span>";
+    E.hablaC.innerHTML = '<span class="al-tx">Habla: <b>' + esc(r.habla || "AirPods") + "</b></span>";
     E.avisoC.textContent = e.aviso || ""; E.aviso.style.visibility = e.aviso && A.abierto && !A.mueve ? "" : "hidden";
   }
   /* la traducción grande (27 pt como la app) baja de tamaño hasta 60 % para caber, como minimumScaleFactor */
@@ -195,7 +217,7 @@
     E.fila.style.top = M.L1.fichas.y.toFixed(1) + "px"; E.fila.style.height = M.L1.fichas.h.toFixed(1) + "px";
     E.fila.setAttribute("role", "group"); E.fila.setAttribute("aria-label", "Te lo digo en");
     E.fichas = A.idiomas.map(function (i) {
-      var f = nodo("button", "al-f al-ficha al-vid"), c = nodo("span", "al-c"); c.textContent = i.nativo || i.nombre || i.codigo; f.appendChild(c);
+      var f = nodo("button", "al-f al-ficha al-vid"), c = nodo("span", "al-c"), tx = nodo("span", "al-tx"); tx.textContent = i.nativo || i.nombre || i.codigo; c.appendChild(tx); f.appendChild(c);
       f.dataset.codigo = i.codigo; f.dataset.que = "destino"; f.setAttribute("aria-label", "Te lo digo en " + (i.nombre || i.nativo)); E.filaIn.appendChild(f); return f;
     });
     x = forma("al-estado", "div"); E.estado = x[0]; E.estadoC = x[1]; E.estado.setAttribute("aria-live", "polite");
@@ -207,7 +229,7 @@
     x = forma("al-flecha", "div", ic("flecha")); E.flecha = x[0];
     x = forma("al-ruta al-vid", "div"); E.habla = x[0]; E.hablaC = x[1];
     x = forma("al-pausar", "button"); E.pausar = x[0]; E.pausarC = x[1]; E.pausar.dataset.que = "pausa";
-    x = forma("al-terminar al-vid", "button", ic("cerrar") + "<span>Terminar</span>"); E.terminar = x[0]; E.terminar.dataset.que = "apagar"; E.terminar.setAttribute("aria-label", "Terminar el Modo Alice y volver al inicio");
+    x = forma("al-terminar al-vid", "button", ic("cerrar") + '<span class="al-tx">Terminar</span>'); E.terminar = x[0]; E.terminar.dataset.que = "apagar"; E.terminar.setAttribute("aria-label", "Terminar el Modo Alice y volver al inicio");
     /* deslizar hacia arriba se oye en la franja de abajo de la roca (nada de la capa tapa la roca: si la tapara, la roca se iría
        a una esquina, «la roca siempre visible» de js/sa-nav.js) */
     var fb = { x: 0, y: M.L1.estado.y, w: M.W, h: Math.max(0, M.L1.pausar.y - 6 * M.L1.s - M.L1.estado.y) }; poner(E.fondo, fb);
@@ -313,10 +335,25 @@
     SAMovMorph(P, { lento: lt }).then(llegar);
     return true;
   }
+  /* Acomodar sin viaje: al girar el iPad o el teléfono, o al llegar la fuente, cada pieza vuelve a medirse y se pone en su lugar
+     nuevo (antes se quedaba con las medidas de cuando abrió: textos encimados y fuera de sus botones). */
+  function acomodar() {
+    if (!A.abierto || A.mueve || !A.capa) return;
+    var M = A.L = medir(), E = A.el;
+    A.capa.style.setProperty("--al-s", M.L1.s.toFixed(3));
+    E.fila.style.top = M.L1.fichas.y.toFixed(1) + "px"; E.fila.style.height = M.L1.fichas.h.toFixed(1) + "px";
+    poner(E.fondo, { x: 0, y: M.L1.estado.y, w: M.W, h: Math.max(0, M.L1.pausar.y - 6 * M.L1.s - M.L1.estado.y) });
+    piezas(M).forEach(function (p) { if (p.a) poner(p.el, p.a); });
+    pintar(); ajustarTrad();
+  }
+  var acomodarLuego = null;
+  function pedirAcomodar() { clearTimeout(acomodarLuego); acomodarLuego = setTimeout(acomodar, 120); }
+  w.addEventListener("resize", pedirAcomodar);
+  try { if (d.fonts) { d.fonts.addEventListener("loadingdone", pedirAcomodar); } } catch (e) {}
   function llegar() {
     if (!A.abierto) return;
     A.mueve = false; h.setAttribute("data-alice", "on");
-    A.capa.classList.remove("al-mueve"); A.el.fila.classList.add("al-quieta"); E_on(true); pintar();
+    A.capa.classList.remove("al-mueve"); A.el.fila.classList.add("al-quieta"); E_on(true); acomodar();
     nativa({ que: "estado" });
     if (A.cerrarLuego) { A.cerrarLuego = false; cerrar({ desdeApp: true }); }
   }

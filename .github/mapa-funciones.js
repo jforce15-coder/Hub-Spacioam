@@ -23,7 +23,9 @@ for (const f of mapa.funciones || []) {
   if (!f.bot.pagina || !fs.existsSync(pag)) { mal('«' + f.id + '»: la página ' + f.bot.pagina + ' no existe. Si la moviste, corrige el mapa.'); continue; }
   if (!/^(telefono|computadora)$/.test(f.bot.ancho || 'telefono')) mal('«' + f.id + '»: ancho es «telefono» o «computadora».');
   const html = fs.readFileSync(pag, 'utf8');
-  for (const s of [].concat(f.bot.ver || [], f.bot.luego || [], f.bot.tocar ? [f.bot.tocar] : [])) {
+  if (f.bot.llamar && !/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/.test(f.bot.llamar)) mal('«' + f.id + '»: llamar es el nombre de una función de la página (p. ej. «AlmaAlice.abrir»), sin código.');
+  if (f.bot.sin_desborde && !([].concat(f.bot.sin_desborde).every((x) => typeof x === 'string' && x))) mal('«' + f.id + '»: sin_desborde es una lista de selectores (los botones cuyo texto no puede salirse).');
+  for (const s of [].concat(f.bot.ver || [], f.bot.luego || [], f.bot.tocar ? [f.bot.tocar] : [], f.bot.sin_desborde || [])) {
     const id = (s.match(/#([\w-]+)/) || [])[1];
     if (id && !new RegExp('id=["\']' + id + '["\']|["\'#]' + id + '["\']').test(html + js)) mal('«' + f.id + '» busca ' + s + ' y ' + f.bot.pagina + ' ya no tiene ese id. Si lo renombraste, corrige el mapa en este PR (los bots lo buscan después de unir).');
   }

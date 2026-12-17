@@ -1,7 +1,8 @@
 # 065 · Cada módulo del Ecosistema de Alma vive dentro de Alma y también es una app aparte; lo social se junta en Clubs
 **Estado:** vigente
 **Enmienda:** 16-dic-2026: Clubs ya se desarrolla por fases (Decisión 067); toda app aparte se llama «… by Alma» en la tienda;
-Movement ahora se llama Body Skills.
+Movement ahora se llama Body Skills. 17-dic-2026: Cocina también es un módulo con su app aparte (Juan: «el módulo de
+cocina también tiene que ser un app aparte»).
 **Fecha:** 16-dic-2026 · **Quién decidió:** Juan (dentro de Alma y también app aparte; Clubs reúne lo social; publicar,
 «aún no»; Clubs se desarrolla ya; «by Alma»; Body Skills); el cómo (carpetas, Núcleo común, ventanilla, cáscara, el check),
 Claude (técnica)

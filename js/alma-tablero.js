@@ -669,7 +669,7 @@
     /* el Menú único (SAMenu): los botones de la tabla del menú (menuBotones, los mismos del inicio y en el mismo orden), la
        misma píldora de vidrio a la misma escala; primero el menú (su píldora), después lo que abre cada opción (abrirApp) */
     menuBotones(true).forEach(function (b) { $(".tbo-tira").appendChild(b); });
-    if (w.SAMenu) T.menu = SAMenu.crear($(".tbo-tira"), { eje: "x", sel: 0, vidrio: true, escala: biEscala() });
+    if (w.SAMenu) T.menu = SAMenu.crear($(".tbo-tira"), { eje: "x", sel: 0, vidrio: true, escala: biEscala(), abreAlRecorrer: function () { return abreAlRecorrer(T.lado); } });
     $$(".tbo-tira [data-app]").forEach(function (b) { b.addEventListener("click", function () { abrirApp(b.getAttribute("data-app"), true); }); });
     $$(".tbo-aco button").forEach(function (b) { b.addEventListener("click", function () { acomodo(b.getAttribute("data-aco")); ir("inicio"); }); });
     $$(".tbo-puntos button").forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); pagina(+b.getAttribute("data-pg")); }); });
@@ -1712,6 +1712,16 @@
        (ds/movimiento.js) en el títere (copias quietas de los botones y un solo vidrio), en el único bucle (tarea). El margen
        de inclinación es el mismo del Tablero (FU_INI). Con «reducir movimiento», con Alma ocupada, el Tablero abierto o las
        esferas: cambia de lugar y listo. ── */
+  /* ── ABRIR CON UN TOQUE (Juan, 17-dic-2026: «en la pantalla de inicio, en el modo vertical, al navegar por el menú de
+     navegación, solo mostramos la pantalla elegida una vez que la persona haya hecho tap en el botón… No deberíamos de abrir en
+     la versión vertical mientras navegamos»; y acostado «se va mostrando lo que la pantalla»). Una sola regla para los dos
+     menús (el del inicio y el del Tablero), según cómo está el aparato en el momento de soltar el dedo:
+     · De pie (vertical): recorrer el menú con el dedo solo mueve la píldora; la pantalla se abre con un toque en el botón (o
+       Enter con el teclado, que es su click).
+     · Acostado (horizontal): como estaba: al soltar se abre la que quedó elegida.
+     Decisión 082 (docs/decisiones/082-abrir-con-un-toque.md). Lo revisa .github/menu-unico.js (paso 8). ── */
+  var ABRE_AL_RECORRER = { vertical: false, horizontal: true };
+  function abreAlRecorrer(lado) { return ABRE_AL_RECORRER[lado ? "horizontal" : "vertical"]; }
   var BI = { nav: null, menu: null, lado: false, capa: null, gi: { foto: null, corre: null, camino: "" } };
   /* los dos menús que giran: el del Tablero y el del inicio (su foto, su estado y las clases que esconden al de verdad) */
   var FU_TAB = { gi: GI, foto: function () { return fotoMenu(); }, inclina: "tbo-inclina" };
@@ -1856,7 +1866,7 @@
     menuBotones(false).forEach(function (b) { fr.appendChild(b); toque(b, function () { var k = b.getAttribute("data-app"); if (k === "camara" && Date.now() - (b._moments || 0) < 900) return; abrirApp(k); });
       if (b.getAttribute("data-app") === "camara") biMoments(b);
     });
-    BI.menu = SAMenu.crear(fr, { eje: "x", sel: biSelInicio(fr), vidrio: true, escala: biEscala(), centrada: true });
+    BI.menu = SAMenu.crear(fr, { eje: "x", sel: biSelInicio(fr), vidrio: true, escala: biEscala(), centrada: true, abreAlRecorrer: function () { return abreAlRecorrer(BI.lado); } });
     fr.addEventListener("pointerdown", function () { BI.tocado = true; });   // ya eligió alguien: la Cámara que llega tarde no le cambia la elegida
     nav.addEventListener("pointerup", function () { inclinaPide(); });   // iOS: el permiso del sensor, con el primer toque en el menú
     if (w.MutationObserver) new MutationObserver(function () { if (!BI.gi.corre) { BI.menu.medir(); biCamaraPrimero(); biFoto(); } }).observe(fr, { attributes: true, subtree: true, attributeFilter: ["hidden"] });

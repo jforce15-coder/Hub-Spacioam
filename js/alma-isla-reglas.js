@@ -145,18 +145,22 @@
      una Island Bar, pero no se mira porque el fondo se mira borroso. Y los Cuatro Fantásticos me los estás poniendo atrás de
      la barra de navegación… ponlos en la Island Bar» y «tienen que ser un poco más grandes… apenas si se miran»). En la
      página dueña de arriba (el inicio) y con Los 4 a la vista, la isla es UNA forma negra que los lleva adentro, en fila, del
-     tamaño FILA4.cara (nunca menos: lo revisa .github/los4-fila.js), cada uno con su estado en una línea corta debajo. En el
+     tamaño FILA4.cara (un tamaño medio: lo revisa .github/los4-fila.js), cada uno con su estado en una línea corta debajo. En el
      iPhone con Dynamic Island la forma cuelga de la isla de verdad (la fila va debajo de la cámara); en el iPad y en la
      simulada, la fila va adentro desde arriba. Lo negro es sólido y sin vidrio: la cara y su línea se leen nítidas. La barra
      de arriba baja lo que la fila ocupa (bandaFila: html.isla-libre y --isla-banda), así nunca queda nada encima ni debajo
      de Los 4. Si en este ancho no cabe, fila() da null y Los 4 se quedan en la barra de arriba (encima de ella, a la vista).
      CAPA.los4 es la capa de Los 4: por encima de toda barra de la página (lo revisa .github/los4-fila.js).
+     Tamaño (Juan, 17-dic-2026, después de verlos a 34/42: «ahora hiciste los cuatro fantásticos demasiado grandes. Los
+     necesito un poco más grandes de lo que estaban, pero no tanto»): un tamaño medio, ni puntitos de 8 px ni enormes.
+     El check los exige dentro de un rango (iPhone 20 a 24, iPad 26 a 30), no solo con un mínimo. Con caras más chicas, el
+     paso entre ellas lo marca FILA4.slot: el ancho que pide la palabra de su estado más larga, para que nunca se encime.
      Decisión 077 (docs/decisiones/077-los-4-grandes-en-la-isla.md) */
-  R.FILA4 = { cara: { iphone: 34, ipad: 42 }, hueco: 12, aire: 14, alto_aire: 7, entre: 5, linea: 13, letra: 11, bajo: 12, radio: 26 };
+  R.FILA4 = { cara: { iphone: 22, ipad: 28 }, slot: { iphone: 44, ipad: 48 }, hueco: 10, aire: 12, alto_aire: 6, entre: 4, linea: 12, letra: 10, bajo: 10, radio: 22 };
   R.CAPA = { los4: 2147482600 };
   R.fila = function (ap) {
     if (!ap || !ap.isla) return null;
-    var F = R.FILA4, I = ap.isla, tipo = ap.tipo === "ipad" ? "ipad" : "iphone", c = F.cara[tipo], paso = c + F.hueco;
+    var F = R.FILA4, I = ap.isla, tipo = ap.tipo === "ipad" ? "ipad" : "iphone", c = F.cara[tipo], paso = Math.max(c + F.hueco, F.slot[tipo]);   // slot: lo que pide su estado («trabado», «te toca») para leerse entero
     var w = Math.max(I.w, 4 * paso - F.hueco + 2 * F.aire);
     if (w > num(ap.ancho) - 2 * R.MARGEN) return null;   // no cabe: Los 4 se quedan en la barra de arriba
     var cam = tipo === "iphone" && !ap.virtual;                       // la isla de verdad: la fila va debajo de la cámara

@@ -2,7 +2,9 @@
    «Creamos una Island Bar, pero no se mira porque el fondo se mira borroso. Y los Cuatro Fantásticos me los estás poniendo
    atrás de la barra de navegación… no me los pongas en un lugar donde no estén visibles» y «tienen que ser un poco más
    grandes… apenas si se miran… y en la de iPhone están muy pequeñitos también»). Esta revisión cuida:
-   1. El tamaño: AlmaIslaReglas.FILA4.cara nunca baja de MINIMO (iPhone 32, iPad 40). Si alguien los achica, falla.
+   1. El tamaño: AlmaIslaReglas.FILA4.cara va dentro de RANGO (iPhone 20 a 24, iPad 26 a 30). Juan, 17-dic-2026, tras verlos
+      a 34/42: «ahora hiciste los cuatro fantásticos demasiado grandes… un poco más grandes de lo que estaban, pero no tanto».
+      Ni puntitos ni enormes: si alguien los achica o los agranda fuera del rango, falla.
    2. La fila (AlmaIslaReglas.fila) en cada aparato de muestra: los 4 adentro de lo negro, con aire a cada lado, su línea de
       estado adentro, sin salirse de la pantalla; en el iPhone con Dynamic Island, nunca encima de la cámara.
    3. Nunca detrás de la barra: bandaFila baja la barra de arriba del inicio hasta debajo de la isla (con FILA4.bajo de aire)
@@ -15,11 +17,18 @@ const fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 const REG = require(path.join(R, 'js/alma-isla-reglas.js'));
-const MINIMO = { iphone: 32, ipad: 40 };
+const RANGO = { iphone: [20, 24], ipad: [26, 30] };
 
 // 1. El tamaño
-ok(REG.FILA4 && REG.FILA4.cara.iphone >= MINIMO.iphone, 'Los 4 en el iPhone miden al menos ' + MINIMO.iphone + ' pt (FILA4.cara.iphone = ' + (REG.FILA4 && REG.FILA4.cara.iphone) + '): no los achiques');
-ok(REG.FILA4 && REG.FILA4.cara.ipad >= MINIMO.ipad, 'Los 4 en el iPad miden al menos ' + MINIMO.ipad + ' pt (FILA4.cara.ipad = ' + (REG.FILA4 && REG.FILA4.cara.ipad) + '): no los achiques');
+['iphone', 'ipad'].forEach((t) => {
+  const v = REG.FILA4 && REG.FILA4.cara[t], r = RANGO[t];
+  ok(v >= r[0] && v <= r[1], 'Los 4 en el ' + (t === 'ipad' ? 'iPad' : 'iPhone') + ' miden entre ' + r[0] + ' y ' + r[1] + ' pt (FILA4.cara.' + t + ' = ' + v + '): un tamaño medio, ni puntitos ni enormes (Juan, 17-dic-2026)');
+});
+// Cada palabra de estado cabe en su lugar (Juan, 17-dic-2026: textos encimados): ~0,58 em por letra en 600
+const PALABRAS = ['apagado', 'te toca', 'trabaja', 'duerme', 'trabado', 'listo', 'libre', '100 %'];
+['iphone', 'ipad'].forEach((t) => { const paso = Math.max(REG.FILA4.cara[t] + REG.FILA4.hueco, (REG.FILA4.slot || {})[t] || 0);
+  const larga = PALABRAS.reduce((a, b) => (b.length > a.length ? b : a));
+  ok(larga.length * 0.58 * REG.FILA4.letra <= paso - 2, 'en el ' + t + ' la palabra de estado más larga («' + larga + '») cabe en su lugar (' + paso + ' pt): no se encima con la de al lado'); });
 ok(REG.FILA4.letra >= 10, 'la línea del estado se lee (letra de 10 pt o más)');
 
 // 2. La fila en cada aparato

@@ -119,3 +119,5 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 076 | [Para ti agrupado: lo que se repite va en una sola tarjeta](076-para-ti-agrupado.md) | vigente (amplía la 075) |
 | 077 | [Los 4 grandes y a la vista, adentro de la isla (la fila de Los 4)](077-los-4-grandes-en-la-isla.md) | vigente |
 | 078 | [Lo que Juan eligió no se queda quieto: a las 12 h sin sesión, Alma se lo pasa a Claude](078-lo-elegido-no-se-queda-quieto.md) | vigente |
+| 079 | [El Mapa del Coordinador: el Coordinador arriba como destello y 3 filas de 4 pantallas](079-mapa-del-coordinador.md) | vigente |
+| 080 | [Lo privado lo trae Alma: Los 4 nunca buscan en el correo](080-lo-privado-lo-trae-alma.md) | vigente |

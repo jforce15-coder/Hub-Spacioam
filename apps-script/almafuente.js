@@ -682,7 +682,7 @@ var HUESPEDES_FUENTE_ = {
     "Mmvr0xtdhdt",
     "Mmvr0yg2z1g"
    ],
-   "texto": "Early check-in o late checkout: reconoce la solicitud concreta («queda anotado el early check-in»), explica el impedimento si lo hay y di cuándo te confirma el equipo (el early check-in se confirma a las 21:00 del día previo). Nunca lo confirmas tú ni das a entender que está disponible. Guardar maletas sí se puede ofrecer cuando aparece en DISPONIBILIDAD o en la BASE DE CONOCIMIENTO (ofrecer no es conceder); no enumeres otras opciones."
+   "texto": "Early check-in o late checkout: reconoce la solicitud concreta («queda anotado el early check-in»), explica el impedimento si lo hay y di cuándo confirma el equipo (el early check-in se confirma a las 21:00 del día previo; si DISPONIBILIDAD lo da por aprobado, confírmalo). Si no, nunca lo confirmas tú ni lo das por disponible. Guardar maletas se ofrece si está en DISPONIBILIDAD o la BASE DE CONOCIMIENTO (ofrecer no es conceder); no enumeres otras."
   },
   {
    "id": "dato_falta",

@@ -2078,8 +2078,8 @@ function vozAvisoSalida_(a, rets, pends, nombre, op) {
   if (orb) o.orbita = String(orb).slice(0, 90);
   if (pd) { o.titulo = String(pd.titulo || '').slice(0, 80); o.lineas = avisoLineas_(pd.detalle || pd.resumen, 3); o.pendiente = String(pd.id); }
   else if (a.datos && a.datos.length) { o.titulo = String(a.titulo || ''); o.lineas = a.datos.slice(0, 3); }   // los datos ordenados del aviso (avisotexto.js)
-  /* ¿Espera una decisión de Juan? Con la app abierta, lo que no (y no es urgente) llega callado a la lista, sin banner
-     (alma-app AjustesNotif.abiertaCallada). Decisión 099 (docs/decisiones/099-la-ventanita-solo-sale-con-una-decision.md) */
+  /* ¿Espera una decisión de Juan? (Con la app abierta nada sale del sistema: el mensaje va a la isla, alma-app
+     delSistemaConAppAbierta.) Decisión 099 (docs/decisiones/099-la-ventanita-solo-sale-con-una-decision.md) */
   o.decide = !!(a.decide || (pd && pd.tipo === 'atencion'));
   var ab = typeof avisoAbrir_ === 'function' ? avisoAbrir_(a, pd, orb) : null; if (ab) o.abrir = ab;   // al tocar la notificación (local o push), a dónde lleva
   return o;

@@ -56,7 +56,7 @@ texto pasa atrás de otro cuadro». El pie con A · B · C y los botones iba peg
   - A · el resumen fácil con el fragmento citado y la ficha «¿Es viable?» con los números.
   - B · el fragmento de la conversación arriba.
   - **C · el resumen fácil y «Ver la conversación», que se despliega como el chat**: el mensaje del huésped donde está el
-    fragmento y lo que le contestamos justo después, copiados tal cual del hilo (`ctxConversacion_`, sin modelo: nada
+    fragmento y lo que le contestamos justo después, copiados tal cual del hilo (`ctxVerConversacion_`, sin modelo: nada
     inventado; va en `pidio.conversacion`). Sin esos mensajes, muestra solo el fragmento. Debajo, la ficha «¿Es viable?».
 - **Un solo scroll en la tarjeta de decisión**:
   - el pie (A · B · C, Otra respuesta, Háblalo, los botones) va en el flujo, debajo del contexto, sin sticky ni degradado
@@ -81,7 +81,7 @@ página en cada movimiento del dedo.
   vive en la tarjeta del Centro de mando.
 
 ## Dónde vive
-- `apps-script/contextoaprende.js`: promContextoCompleto_, ctxConversacion_, contextoTraerLista_, contextoTraerAgregar_,
+- `apps-script/contextoaprende.js`: promContextoCompleto_, ctxVerConversacion_, contextoTraerLista_, contextoTraerAgregar_,
   contextoTraerQuitar_, contextoRevisar_, contextoPideFalta_, contextoFaltaRecibida_, contextoAntesDeEntregar_ y
   contextoTraerRobot_ (la acción del robot «contexto_traer»).
 - `apps-script/mensajes.js` (decisionContexto_), `apps-script/pendientes.js` (pendCrear_ y pendResponder_),

@@ -5309,7 +5309,7 @@
      «Contexto de la decisión» (A · resumen fácil y ficha con los números; B · el fragmento de la conversación arriba;
      C · resumen, «Ver la conversación» que se despliega y la ficha). Cambiar de forma es cambiar esta letra.
      Juan eligió C (17-dic-2026): el resumen fácil arriba y, al tocar «Ver la conversación», el mensaje del huésped y lo que
-     le contestamos, tal cual, como en el chat (pidio.conversacion; apps-script/contextoaprende.js, ctxConversacion_). */
+     le contestamos, tal cual, como en el chat (pidio.conversacion; apps-script/contextoaprende.js, ctxVerConversacion_). */
   var PV_FORMA = "C";
   function pvChat(caja, conv, frag) {
     var ch = pvEl("div", "chat");

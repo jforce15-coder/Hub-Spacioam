@@ -204,7 +204,7 @@ function ctxViableHuesped_(rd, mas, hoy) {
    está el fragmento y lo que le contestamos justo después, copiados TAL CUAL del hilo (sin modelo: nada inventado). → [{ de:
    «huesped» | «nosotros», quien, cuando, texto }] (vacío si el fragmento no está en el hilo). Decisión 095 (docs/decisiones/095-el-contexto-que-aprende.md) */
 var CTX_MESES_ = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
-function ctxConversacion_(hilo, frN) {
+function ctxVerConversacion_(hilo, frN) {
   var h = (hilo || []).filter(function (m) { return m && String(m.texto || '').trim(); }), i = -1;
   for (var k = h.length - 1; k >= 0; k--) if (h[k].tipo === 'guest' && ctxNorm_(h[k].texto).indexOf(frN) >= 0) { i = k; break; }
   if (i < 0) return [];
@@ -238,7 +238,7 @@ function ctxLeerConversacion_(f, hilo, propiedad, preguntas, politicas) {
   out.pidio = ctxL_(j.pidio, 240);
   /* El fragmento tiene que estar tal cual en un mensaje del huésped; si no, no sale. */
   var fr = ctxL_(j.fragmento, 220), frN = ctxNorm_(fr);
-  if (frN.length >= 6 && guest.some(function (g) { return ctxNorm_(g.texto).indexOf(frN) >= 0; })) { out.fragmento = fr; out.conversacion = ctxConversacion_(hilo, frN); }
+  if (frN.length >= 6 && guest.some(function (g) { return ctxNorm_(g.texto).indexOf(frN) >= 0; })) { out.fragmento = fr; out.conversacion = ctxVerConversacion_(hilo, frN); }
   var n = Number(j.personas_mas); if (n > 0 && n < 20 && Math.round(n) === n) out.mas = n;
   /* La regla tiene que estar escrita en la ficha, la base o las políticas; si no, «no hay regla escrita». */
   var rg = j.regla && typeof j.regla === 'object' ? ctxL_(j.regla.cita, 300) : '', rgN = ctxNorm_(rg);

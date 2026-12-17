@@ -261,7 +261,7 @@ ok(/location\.replace\("prueba\.html\?id=" \+ m\[1\]\)/.test(INI) && INI.indexOf
 
 /* 8 · pruebas_para_juan (Juan, 12-dic-2026: «nunca mandarme una prueba que ya revisé»): los enlaces a Juan salen solo de aquí */
 {
-  const G = (b, extra) => Object.assign({ banco: b, pasos }, extra || {});
+  const G = (b, extra) => Object.assign({ banco: b, pasos, opciones: [{ grupo: 'p', titulo: 'Prototipo', opciones: ['A · Uno', 'B · Dos'] }] }, extra || {});   // de elegir: las únicas que van a Juan (Decisión 075)
   const P8 = (nombre, b, extra) => { esperar(5); return U(Object.assign({ nombre, esfera: 'Propósito', area: 'Spacio AM › Alma', estado: 'por probar', guion: G(b) }, extra || {})); };
   const pa = P8('Espera de verdad', 'bancoEspera1234'), pb = P8('Ya elegida', 'bancoElegida123', { guion: G('bancoElegida123', { opciones: [{ grupo: 'tono', titulo: 'Tono', opciones: ['A · Cálido', 'B · Frío'] }] }) });
   const pc = P8('Con nota', 'bancoNota123456'), pd = P8('Ya abierta', 'bancoAbierta123'), pe = P8('Espera a la sesión', 'bancoSesion1234', { quien_espera: 'sesión' });
@@ -281,6 +281,8 @@ ok(/location\.replace\("prueba\.html\?id=" \+ m\[1\]\)/.test(INI) && INI.indexOf
   ok(!ids().includes(pd.id) && mot(pd.id) === 'ya la abrió', '8 · la que ya abrió (Revisado) no sale');
   ok(!ids().includes(pe.id) && /espera a sesión/.test(mot(pe.id)), '8 · la que espera a la sesión no sale');
   ok(!ids().includes(r3.id) && !ids().includes(r1.id) && !ids().includes(r2.id), '8 · ni las del robot, ni las probadas, ni las cerradas');
+  const pp = P8('De producto', 'bancoProduct123', { guion: { banco: 'bancoProduct123', pasos } }); PJ = R('pruebasParaJuan_()');
+  ok(pp.ok && /Prueba de producto/.test(pp.aviso || '') && !ids().includes(pp.id) && /prueba de producto/.test(mot(pp.id)), '8 · una prueba de producto no va a Juan (Decisión 075): proyecto_upsert lo avisa y pruebas_para_juan la quita');
   ok(PJ.pruebas.length && PJ.pruebas.every(x => x.enlace === 'https://hub.spacioam.com/alma/prueba.html?id=' + x.id && x.prueba === 'pr:' + x.id), '8 · cada una con su enlace directo listo (alma/prueba.html?id=<id>)');
   /* 9 · Ya elegiste (Juan, 16-dic-2026): lo contestado desde el último guion lleva eligio y sale de Sin revisar */
   ok(R('phEligio_({ g: { k: "B", ts: 10 } }, [], 5)') === 'B' && R('phEligio_({ g: { k: "B", ts: 4 } }, [], 5)') === '' && R('phEligio_({ g: { k: PRUEBA_OTRA_, ts: 9 } }, [], 5)') === 'tu versión'
@@ -289,7 +291,7 @@ ok(/location\.replace\("prueba\.html\?id=" \+ m\[1\]\)/.test(INI) && INI.indexOf
   let H9 = HIST(); const h9 = id => H9.lista.find(x => x.id === 'pr:' + id) || {};
   ok(h9(pb.id).eligio === 'B' && h9(pc.id).eligio === 'nota' && h9(pf.id).eligio === 'nota' && !h9(pa.id).eligio && !h9(pd.id).eligio, '9 · el historial dice qué contestaste: «B», «nota», la nota en su banco; nada en las que no contestaste');
   ok(h9(pd.id).abierta === true && h9(pa.id).abierta === false, '9 · abierta: la abriste desde su último guion (la regla de pruebas_para_juan)');
-  ok(R('phSeccion_(' + JSON.stringify(h9(pb.id)) + ')') === 'elegidas' && R('phSeccion_(' + JSON.stringify(h9(pa.id)) + ')') === '', '9 · la elegida va a Ya elegiste; las de Probar que funciona sin contestar se quedan en lo ya hecho');
+  ok(R('phSeccion_(' + JSON.stringify(h9(pb.id)) + ')') === 'elegidas' && R('phSeccion_(' + JSON.stringify(Object.assign({}, h9(pa.id), { tipo: 'funciona' })) + ')') === '', '9 · la elegida va a Ya elegiste; las de Probar que funciona sin contestar se quedan en lo ya hecho');
   const sv = H9.lista.find(x => x.id === 'pv:' + SUELTO) || {};
   ok(sv.eligio === 'nota', '9 · un prototipo solo con tu nota también dice que contestaste (' + sv.eligio + ')');
   ctx.A_ = JUAN; ctx.B_ = { prueba_id: 'pv:' + SUELTO, grupo: 'prototipo', opcion: 'C' }; R('pruebaElegir_(A_, B_)');

@@ -47,8 +47,9 @@ roles; `physics-motion` si cambia cómo se mueve algo de Alma (roca, caída, esc
 ## 7. El PR es la imagen más chica posible, con prueba
 Usa la plantilla: Resumen corto · **Evidencia antes y después** (capturas, simulación) ·
 Peligros al unir · Cómo probarlo (de 2 a 6 pasos numerados, cada uno con «Debería…»: es el guion de la **Prueba guiada**;
-hay un check). Lo que Juan tiene que probar se anota con `proyecto_upsert` en estado «por probar» con su `guion`, nunca como
-«espera a Juan» (el robot se niega). Los bots de prueba corren solos después de unir.
+hay un check). Una prueba se anota con `proyecto_upsert` en estado «por probar» con su `guion`, nunca como «espera a Juan» (el robot se
+niega). **A Juan solo le llegan las de elegir** (A · B · C, con opciones en el guion; Decisión 075): las de producto las
+prueban los bots después de unir, no salen en Pendientes ni en `pruebas_para_juan`, y no se le manda su enlace.
 **El enlace de una prueba para Juan sale solo de** `{"action":"pruebas_para_juan"}` (Juan, 12-dic-2026: nunca una que ya revisó); su forma es
 `https://hub.spacioam.com/alma/prueba.html?id=<id|pv:id>` (abre la prueba sola, sin el inicio).
 **Toda prueba se hace ahí mismo, en su banco de prueba** (#1213): parte de `docs/plantillas/banco-prueba.html` (escena arriba,

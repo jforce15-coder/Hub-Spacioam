@@ -313,5 +313,20 @@ function caja(o) {
   ok(m.problema === 'Nadie le ha escrito.' && m.opciones[0].recomendada && !m.opciones[1].recomendada && m.porque_rec === 'Ya está lista.', '10 · el mensaje lleva lo mismo: el problema y la recomendada marcada con su porqué');
 }
 
+/* ── 11. La ventanita cuelga de la isla y el número no tapa el texto (Juan, 17-dic-2026, en su iPhone: salía abajo como hoja
+   porque la roca la apartaba, y la señal «5» tapaba «mensajes por leer»). Decisión 092 (docs/decisiones/092-la-ventanita-cuelga-de-la-isla.md) ── */
+{
+  const SD = fs.readFileSync(path.join(RAIZ, 'js', 'sa-destino.js'), 'utf8'), NAV = fs.readFileSync(path.join(RAIZ, 'js', 'sa-nav.js'), 'utf8');
+  const crea = (SD.match(/a\.className = "sa-aviso sa-destino-mensaje";[^\n]*/) || [''])[0];
+  ok(crea && !/data-sa-aviso/.test(crea), '11 · la ventanita no es un aviso que se aparta de la roca (sin data-sa-aviso): si no, la roca la empuja hacia abajo');
+  ok(/data-sa-hoja/.test(crea) && /hasAttribute\("data-sa-hoja"\)/.test(NAV), '11 · la ventanita es una hoja para la roca (data-sa-hoja): la roca se hace a un lado y no queda encima del texto');
+  const col = (SD.match(/function colocar\(a\) \{[\s\S]*?\n  \}/) || [''])[0];
+  ok(/top = i\.bottom \+ 10/.test(col) && /setProperty\("translate", "none", "important"\)/.test(col), '11 · colocar la cuelga debajo de la isla y nada le puede poner un translate');
+  ok(!/bottom\s*:/.test((SD.match(/var CSS = [\s\S]*?;\n/) || [''])[0].replace(/inset|padding-bottom|margin-bottom/g, '')), '11 · el estilo de la ventanita no la pega abajo (nada de bottom:)');
+  const chip = (SD.match(/function chip\(\) \{[\s\S]*?\n  \}/) || [''])[0];
+  ok(/if \(islaAvisa\(\)\) return;/.test(chip), '11 · si la isla ya dice cuántos mensajes hay, no se pone otra señal encima de ella');
+  ok(/n \+ " mensajes por leer"/.test(SD) && /AlmaIsla\.estado\(\{ id: "mensajes-alma"/.test(SD), '11 · el número va dentro del texto de la isla («5 mensajes por leer») y se queda fijo');
+}
+
 if (fallo) process.exit(1);
 console.log('Todo bien.');

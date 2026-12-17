@@ -132,3 +132,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 089 | [Toda notificación lleva a su contexto y su decisión](089-toda-notificacion-lleva-a-su-decision.md) | vigente |
 | 090 | [El mensaje de Alma se abre con su contexto](090-el-mensaje-de-alma-con-su-contexto.md) | vigente |
 | 091 | [La decisión con su recomendada, y el mensaje que sale de la isla](091-la-decision-con-su-recomendada.md) | vigente |
+| 092 | [La ventanita cuelga de la isla y el número va dentro del texto](092-la-ventanita-cuelga-de-la-isla.md) | vigente |

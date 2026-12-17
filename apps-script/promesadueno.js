@@ -99,6 +99,8 @@ function promdConversacion_(conv, lista, d, ahora, out) {
   if (promdGestionar_(conv, venc, prop, d, ahora, pres)) out.gestionadas++;
 }
 
+/* Las políticas base de la casa: las lee la respuesta propuesta y la regla citada de cada decisión (contextoaprende.js). */
+var PROMD_POLITICAS_ = 'check-in desde las 15:00 y salida a las 11:00; la capacidad máxima del apartamento no se pasa, ni por unas horas; visitas y terceros solo de 06:00 a 18:00 y con autorización previa; silencio de 22:00 a 08:00; no fiestas.';
 /* La respuesta que Alma daría AHORA, solo con la ficha, la base (reglas y amenidades) y su presupuesto.
    → { ok, mensaje, falta, resuelve, cortesia_usd, cortesia_tipo, por_que, motivo } */
 function promdPropuesta_(conv, venc, hilo, res, pres) {
@@ -110,7 +112,7 @@ function promdPropuesta_(conv, venc, hilo, res, pres) {
   var disp = Math.max(0, Number(pres && pres.disponible) || 0);
   var sys = almaIdentidad_() + ' Spacio AM: apartamentos de estadía corta en Guatemala. Le dijimos a este huésped que el equipo le escribía y nadie lo hizo. ' +
     'Ahora contestas TÚ todas sus preguntas pendientes, en un solo mensaje, usando SOLO la FICHA, la BASE DE CONOCIMIENTO (reglas de la casa y estado de las amenidades del edificio) y estas políticas base: ' +
-    'check-in desde las 15:00 y salida a las 11:00; la capacidad máxima del apartamento no se pasa, ni por unas horas; visitas y terceros solo de 06:00 a 18:00 y con autorización previa; silencio de 22:00 a 08:00; no fiestas.\n' +
+    PROMD_POLITICAS_ + '\n' +
     'Reglas:\n· Contestar rápido es lo importante, aunque sea un no. Si la regla ya responde, dilo claro y con amabilidad: un no en una frase, la regla en otra y una alternativa concreta (p. ej. recibir a las visitas antes de las 18:00).\n' +
     '· Nunca apruebes lo que la regla no permite ni inventes una excepción. Nunca inventes datos, horarios, montos ni números que no estén escritos en las fuentes.\n' +
     '· PROHIBIDO volver a prometer: nada de «lo confirmo», «te escribimos», «el equipo te contacta», «queda anotado», «en cuanto sepamos». Si un dato de verdad no está en las fuentes, di con honestidad lo que sí sabes y que ese detalle no lo tienes confirmado, sin prometer nada; y escribe en falta_dato la pregunta para Juan, en una línea.\n' +
@@ -192,7 +194,8 @@ function promdSubir_(conv, venc, prop, d, hilo, ahora) {
     try { avisoPoner_(adm, 'promesa_sube', { huesped: huesped, propiedad: propiedad, pregunta: preg, que: venc.map(function (f) { return f.que; }).join(' · '), propuesta: prop.ok }, previa.id + ':' + venc.length, { nivel: 1, conv: conv, origen: 'promesa' }); } catch (e) {}
     return true;
   }
-  var contexto = promdContexto_(huesped, propiedad, preg, venc, min, prop, linea, tarjeta.opciones);
+  /* con lo que pidió, lo que prometimos, la regla y lo que siempre debe traer (contextoaprende.js). Decisión 095 (docs/decisiones/095-el-contexto-que-aprende.md) */
+  var contexto = promContextoCompleto_(promdContexto_(huesped, propiedad, preg, venc, min, prop, linea, tarjeta.opciones), { f: { que: venc.map(function (f) { return f.que; }).join(' · '), texto: f0.texto, tipo: f0.tipo, propiedad: propiedad }, conv: conv, propiedad: propiedad, ahora: ahora, hilo: hilo || [] });
   var fila = pendCrear_(adm, { tipo: 'atencion', area: 'proposito', proyecto: 'Spacio AM', titulo: 'Promesa vencida · ' + (propiedad || huesped),
     resumen: 'Le dijimos a ' + huesped + ' que le escribíamos y nadie lo hizo (hace ' + min + ' min). ' + linea, importancia: 1, tarjeta: tarjeta, contexto: contexto,
     acciones: [{ texto: 'Abrir la conversación', url: decEnlace_(conv) }] }, { origen: 'promesa', detalle: detalle, push: false });

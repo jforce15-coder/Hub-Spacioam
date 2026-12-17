@@ -135,3 +135,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 092 | [La ventanita cuelga de la isla y el número va dentro del texto](092-la-ventanita-cuelga-de-la-isla.md) | vigente |
 | 093 | [Para después y responder desde la ventanita](093-para-despues-y-responder-desde-la-ventanita.md) | vigente |
 | 094 | [Una promesa por mensaje, nunca un conteo](094-una-promesa-por-mensaje.md) | vigente |
+| 095 | [El contexto que aprende, y la tarjeta de decisión con un solo scroll](095-el-contexto-que-aprende.md) | vigente |

@@ -60,6 +60,18 @@ function decisionContexto_(x) {
   if (!out.pasaba || !out.problema || !out.necesito || !ops.length || !out.recomendada.texto || !out.recomendada.porque || ops.indexOf(out.recomendada.texto) < 0) return null;
   if (x.si) out.si = L(x.si, 200);
   if (x.no) out.no = L(x.no, 200);
+  /* El contexto completo y lo que siempre debe traer (contextoaprende.js; Juan, 17-dic-2026: «el huésped, ¿qué es lo que
+     está pidiendo? ¿Qué le prometimos? ¿Tenemos alguna regla?… si es viable»). Una decisión de promesa sin lo que pidió, lo
+     que prometimos, la regla y la revisión contra su lista no sale. Decisión 095 (docs/decisiones/095-el-contexto-que-aprende.md) */
+  if (x.tipo) out.tipo = L(x.tipo, 60);
+  var pi = x.pidio && typeof x.pidio === 'object' ? x.pidio : null, rg = x.regla && typeof x.regla === 'object' ? x.regla : null;
+  if (pi && L(pi.resumen, 240)) out.pidio = { resumen: L(pi.resumen, 240), fragmento: L(pi.fragmento, 220) };
+  if (x.prometimos) out.prometimos = L(x.prometimos, 240);
+  if (rg && L(rg.texto, 300)) out.regla = { texto: L(rg.texto, 300), fuente: L(rg.fuente, 60) };
+  if (x.viable && typeof x.viable === 'object' && L(x.viable.conclusion, 200)) out.viable = { conclusion: L(x.viable.conclusion, 200), datos: (Array.isArray(x.viable.datos) ? x.viable.datos : []).map(function (d) { return { e: L(d && d.e, 40), v: L(d && d.v, 90) }; }).filter(function (d) { return d.e && d.v; }).slice(0, 8) };
+  if (Array.isArray(x.trae)) out.trae = x.trae.map(function (t) { return { clave: L(t && t.clave, 50), texto: L(t && t.texto, 80), valor: L(t && t.valor, 200), ok: !!(t && t.ok), de: t && t.de === 'juan' ? 'juan' : 'base' }; }).filter(function (t) { return t.clave && t.texto; }).slice(0, 12);
+  if (x.revisado && typeof x.revisado === 'object') out.revisado = { tipo: L(x.revisado.tipo, 60), ts: Number(x.revisado.ts) || 0, faltan: (Array.isArray(x.revisado.faltan) ? x.revisado.faltan : []).map(function (t) { return L(t, 80); }).slice(0, 12) };
+  if (/^promesa/.test(out.tipo || '') && !(out.pidio && out.prometimos && out.regla && out.revisado && out.revisado.tipo === out.tipo)) return null;
   return out;
 }
 

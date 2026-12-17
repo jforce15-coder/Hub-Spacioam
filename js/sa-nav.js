@@ -442,7 +442,7 @@
     ".san-scope .san-pend{position:absolute;inset:0;z-index:4;background:#FAF8F6;display:flex;flex-direction:column;opacity:0;transform:translateY(24px);pointer-events:none;transition:opacity .45s cubic-bezier(.45,0,.55,1),transform .6s cubic-bezier(.3,1.15,.55,1);padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);box-sizing:border-box}",
     ".san-scope .san-ov.pend .san-pend{opacity:1;transform:none;pointer-events:auto}",
     ".san-scope .san-pend header{position:relative;display:flex;align-items:center;padding:18px 18px 12px;gap:10px}.san-scope .san-pend header .t{flex:1}.san-scope .san-pend header b{display:block;font:400 30px/1 Valky,Georgia,serif;color:#3E3F3F}.san-scope .san-pend header small{display:block;margin-top:6px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#A39B93}",
-    ".san-scope .san-pend-l{flex:1;overflow:auto;padding:8px 16px 28px;display:flex;flex-direction:column;gap:16px;-webkit-overflow-scrolling:touch}",
+    ".san-scope .san-pend-l{flex:1;min-height:0;overflow:auto;padding:8px 16px 28px;display:flex;flex-direction:column;gap:16px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}",
     ".san-scope .san-pop{animation:sanPop .26s cubic-bezier(.3,1.3,.55,1)}@keyframes sanPop{35%{transform:scale(.9)}100%{transform:scale(1)}}",
     ".san-scope .san-se-va{overflow:hidden;transition:height .24s cubic-bezier(.22,.61,.36,1),opacity .16s ease,margin .24s ease,padding .24s ease}",
     ".san-scope .san-foto{margin:0 0 10px;text-align:center;font:500 11.5px Montserrat,system-ui,sans-serif;color:#9C928A}",
@@ -548,9 +548,18 @@
     ".san-scope .san-pc.san-pv-dec{padding:16px 16px 0;overflow:visible;border-radius:22px}.san-scope .san-pv-dq{display:flex;align-items:center;gap:8px;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867}.san-scope .san-pv-dq>i{width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#F2B08F,#E9826A 60%,#8FA5C8)}.san-scope .san-pv-dq.claudio>i{background:radial-gradient(circle at 35% 35%,#FFB25E,#E66A0E)}.san-scope .san-pv-dq .san-pv-u{margin-left:auto}",
     ".san-scope .san-pv-dt{margin:10px 0 4px;font:400 27px/1.1 Valky,'Cormorant Garamond',Georgia,serif;color:#3E3F3F;overflow-wrap:anywhere}.san-scope .san-pv-dm{font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#6F6867}",
     ".san-scope .san-pv-ctx{margin:14px 0 4px;padding:2px 14px;border-radius:16px;background:rgba(255,255,255,.62);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}.san-scope .san-pv-ctx .r{padding:10px 0}.san-scope .san-pv-ctx .r+.r{border-top:1px solid rgba(62,63,63,.08)}.san-scope .san-pv-ctx b{display:block;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867}.san-scope .san-pv-ctx p{margin:4px 0 0;font:500 14.5px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F;overflow-wrap:anywhere}.san-scope .san-pv-ctx p.poco{padding:10px 0;color:#6F6867;font-size:13px}" +
+    /* La tarjeta abierta es sólida, no de vidrio: un vidrio grande dentro de la lista que se desplaza se repinta en cada
+       cuadro y el scroll se atora (Juan, 17-dic-2026). Decisión 095 (docs/decisiones/095-el-contexto-que-aprende.md) */
+    ".san-scope .san-pc.san-pv-dec{background:#FFFDFB;-webkit-backdrop-filter:none;backdrop-filter:none}.san-scope .san-pc.san-pv-dec::after{display:none}" +
+    ".san-scope .san-pv-ctx q.frag{display:block;margin:8px 0 0;padding:8px 12px;border-radius:12px;background:#F4F2F0;font:italic 500 13.5px/1.45 Montserrat,system-ui,sans-serif;color:#3E3F3F;quotes:'«' '»'}.san-scope .san-pv-ctx q.frag::before{content:open-quote}.san-scope .san-pv-ctx q.frag::after{content:close-quote}" +
+    ".san-scope .san-pv-ctx .r.conv q.frag{margin:6px 0 8px;border-radius:14px 14px 14px 4px;background:#FFFFFF;box-shadow:inset 0 0 0 1px #E4E1DE;font-style:normal}.san-scope .san-pv-ctx details.verconv summary{margin-top:6px;font:600 12.5px Montserrat,system-ui,sans-serif;color:#9E3326;cursor:pointer}" +
+    ".san-scope .san-pv-ctx p.sin{color:#6F6867;font-style:italic}.san-scope .san-pv-ctx p.fte{font-size:12px;color:#6F6867}" +
+    ".san-scope .san-pv-ctx .r.viable dl.ficha{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0 0}.san-scope .san-pv-ctx dl.ficha>div{padding:8px 10px;border-radius:12px;background:#F4F2F0}.san-scope .san-pv-ctx dl.ficha dt{font:600 9px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#6F6867}.san-scope .san-pv-ctx dl.ficha dd{margin:2px 0 0;font:600 15px/1.25 Montserrat,system-ui,sans-serif;color:#3E3F3F;overflow-wrap:anywhere}" +
+    ".san-scope .san-pv-ctx .r.viable p.conc{margin-top:8px;padding:8px 12px;border-radius:12px;font-weight:600}.san-scope .san-pv-ctx .r.viable.si p.conc{background:#E9F0EA;color:#2F5E3C}.san-scope .san-pv-ctx .r.viable.no p.conc{background:#F6EAE6;color:#8A3322}.san-scope .san-pv-ctx .r.viable.duda p.conc{background:#F9EEE3;color:#7A4A12}" +
+    ".san-scope .san-pv-ctx details.siempre{padding:10px 0;border-top:1px solid #ECE9E6}.san-scope .san-pv-ctx details.siempre summary{font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867;cursor:pointer}.san-scope .san-pv-ctx details.siempre ul{list-style:none;margin:8px 0 0;padding:0}.san-scope .san-pv-ctx details.siempre li{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 0;font:500 13.5px Montserrat,system-ui,sans-serif;color:#3E3F3F}.san-scope .san-pv-ctx details.siempre li.no{color:#6F6867}.san-scope .san-pv-ctx details.siempre button.quitar{border:0;border-radius:14px;min-height:30px;padding:0 12px;background:#F1EFED;font:600 12px Montserrat,system-ui,sans-serif;color:#3E3F3F;cursor:pointer}.san-scope .san-pv-ctx details.siempre p.ayuda{font-size:12.5px;color:#6F6867}" +
     ".san-scope .san-pv-ctx .r.rec{padding-left:10px;border-left:3px solid #A8432E}.san-scope .san-pv-ctx .r.rec p{font-weight:600}.san-scope .san-pv-ctx .r.rec p.pq{font-weight:500;font-size:13.5px}" +
     ".san-scope .san-op.rec{background:#FBEFEB}.san-scope .san-op .rch{margin-left:auto;padding:3px 8px;border-radius:999px;background:#A8432E;color:var(--sa-sobre-oscuro,#fff);font:600 10.5px Montserrat,system-ui,sans-serif;font-style:normal;letter-spacing:.04em;flex:none}",
-    ".san-scope .san-pv-dec>.cu{display:block;padding:4px 0 6px}.san-scope .san-pv-pie{position:sticky;bottom:0;z-index:5;margin:8px -16px 0;padding:14px 16px 16px;border-radius:0 0 22px 22px;background:linear-gradient(180deg,rgba(255,253,251,0),rgba(255,253,251,.94) 20px);display:flex;flex-direction:column;gap:10px}.san-scope .san-pv-pie .san-ops{margin:0}.san-scope .san-pv-pie .san-rp{padding:0}.san-scope .san-pv-pie .bt{justify-content:center}",
+    ".san-scope .san-pv-dec>.cu{display:block;padding:4px 0 6px}.san-scope .san-pv-pie{position:relative;margin:8px -16px 0;padding:14px 16px 16px;border-radius:0 0 22px 22px;border-top:1px solid rgba(62,63,63,.08);background:transparent;display:flex;flex-direction:column;gap:10px}.san-scope .san-pv-pie .san-ops{margin:0}.san-scope .san-pv-pie .san-rp{padding:0}.san-scope .san-pv-pie .bt{justify-content:center}",
     ".san-scope .san-pv-sn{display:flex;gap:8px}.san-scope .san-pv-sn button{flex:1;min-height:50px;border:0;border-radius:25px;cursor:pointer;font:600 15px Montserrat,system-ui,sans-serif;background:#fff;color:#3E3F3F;box-shadow:inset 0 0 0 1px rgba(62,63,63,.12)}.san-scope .san-pv-sn button.si{background:#3E3F3F;color:#FAF8F6;box-shadow:none}.san-scope .san-pv-sn button.nt{flex:.7;font-size:13px}.san-scope .san-pv-sn button:disabled{opacity:.5}",
     ".san-scope .san-pv-msg{margin:0;padding:10px 14px;border-radius:14px;font:500 13.5px/1.45 Montserrat,system-ui,sans-serif}.san-scope .san-pv-msg.ok{background:#E6F2EA;color:#2F6B47}.san-scope .san-pv-msg.er{background:#FBEAE6;color:#B54D36}",
     ".san-scope .san-pv-habla{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;border:0;border-radius:25px;background:rgba(255,247,239,.9);box-shadow:inset 0 0 0 1.5px rgba(230,106,14,.4);color:#9A4A0B;font:600 14px Montserrat,system-ui,sans-serif;cursor:pointer}.san-scope .san-pv-habla.alma{background:rgba(253,241,236,.9);box-shadow:inset 0 0 0 1.5px rgba(233,130,106,.5);color:#9E3326}",
@@ -3556,12 +3565,17 @@
         RING.tT = setTimeout(function () { var n = RING.taps; RING.taps = 0; anilloAccion(n); }, 380);
       }, true);
     });
+    /* touchmove va PASIVO (Juan, 17-dic-2026: «el scrolling… se queda atorado»): un touchmove no pasivo en el documento hace
+       que el iPhone espere a la página en cada movimiento antes de desplazar. Lo del anillo se frena en touchstart (con su
+       preventDefault, iOS ya no desplaza ese toque) y en pointermove; en touchmove solo se corta la propagación.
+       Decisión 095 (docs/decisiones/095-el-contexto-que-aprende.md). Lo revisa .github/decision-un-scroll.js. */
     ["touchstart", "touchmove", "touchend"].forEach(function (ev) {
+      var pasivo = ev === "touchmove";
       d.addEventListener(ev, function (e) {
         var t = (e.changedTouches || e.touches || [])[0];
-        if (RING.dentro || (t && (t.radiusX || 0) >= RING_RADIO) || Date.now() < (RING.hasta || 0)) { tapa(e); return; }
+        if (RING.dentro || (t && (t.radiusX || 0) >= RING_RADIO) || Date.now() < (RING.hasta || 0)) { if (pasivo) { e.stopPropagation(); if (e.stopImmediatePropagation) e.stopImmediatePropagation(); } else tapa(e); return; }
         if (ev === "touchstart" && root && e.touches.length === 1) anilloAprende(e.touches[0]);
-      }, { capture: true, passive: false });
+      }, { capture: true, passive: pasivo });
     });
     /* Por si el navegador igual manda el clic del toque del anillo. */
     d.addEventListener("click", function (e) { if (Date.now() < (RING.hasta || 0)) tapa(e); }, true);
@@ -4434,7 +4448,16 @@
     var rc = c.recomendada && typeof c.recomendada === "object" ? c.recomendada : p.recomendada ? { texto: p.recomendada } : null;
     var o = { pasaba: pasaba, problema: plano(c.problema), necesito: necesito, propone: rc && rc.porque ? "" : plano(c.propone || rec), si: plano(c.si), no: plano(c.no),
       rec: rc && rc.texto && rc.porque ? { texto: plano(rc.texto), porque: plano(rc.porque) } : null };
-    o.poco = !o.pasaba && !o.problema && !o.propone && !o.rec && !o.si && !o.no;   // sin contexto: se dice, y Háblalo pide que lo explique
+    /* El contexto completo y lo que siempre debe traer (Juan, 17-dic-2026: «el huésped, ¿qué es lo que está pidiendo? ¿Qué
+       le prometimos? ¿Tenemos alguna regla?… si es viable»; apps-script/contextoaprende.js). Decisión 095 (docs/decisiones/095-el-contexto-que-aprende.md) */
+    var pi = c.pidio && typeof c.pidio === "object" ? c.pidio : null, rg = c.regla && typeof c.regla === "object" ? c.regla : null, vi = c.viable && typeof c.viable === "object" ? c.viable : null;
+    o.pidio = pi && plano(pi.resumen) ? { resumen: plano(pi.resumen), fragmento: plano(pi.fragmento) } : null;
+    o.prometimos = plano(c.prometimos);
+    o.regla = rg && plano(rg.texto) ? { texto: plano(rg.texto), fuente: plano(rg.fuente) } : null;
+    o.viable = vi && plano(vi.conclusion) ? { conclusion: plano(vi.conclusion), datos: (vi.datos || []).filter(function (z) { return z && z.e && z.v; }), no: /^No cabe/.test(plano(vi.conclusion)), duda: /^No lo puedo/.test(plano(vi.conclusion)) } : null;
+    o.trae = (c.trae || []).filter(function (t) { return t && t.texto; }); o.tipo = plano(c.tipo).replace(/·/g, " · ").replace(/_/g, " ");
+    if (o.pidio && o.pasaba) o.pasaba = "";   // lo que pidió y lo que prometimos ya dicen qué pasaba
+    o.poco = !o.pasaba && !o.problema && !o.propone && !o.rec && !o.si && !o.no && !o.pidio;   // sin contexto: se dice, y Háblalo pide que lo explique
     o.mas = det.length > 360;
     return o;
   }
@@ -5220,11 +5243,13 @@
     if (vuelo) pendTarjetaVuelo(c, p.tarjeta);
     if (vuelo || (p.tarjeta && p.tarjeta.precio)) pendPrecio(c, p, accion);
     var g = pvEl("div", "san-pv-ctx"); g.setAttribute("data-pv", "contexto");
+    pvCompleto(g, cx, p);   // lo que pidió · lo que prometimos · la regla · ¿es viable? (Decisión 095)
     [["Qué pasaba", cx.pasaba], ["El problema", cx.problema], ["Qué necesito de ti", cx.necesito], ["Qué te propongo", cx.propone], ["Si dices sí", cx.si], ["Si dices no", cx.no]].forEach(function (z) {
       if (!z[1]) return; var r = pvEl("div", "r"); r.appendChild(pvEl("b", "", z[0])); r.appendChild(pvEl("p", "", z[1])); g.appendChild(r);
     });
     if (cx.rec) { var rr = pvEl("div", "r rec"); rr.setAttribute("data-pv", "recomendada"); rr.appendChild(pvEl("b", "", "Te recomiendo")); rr.appendChild(pvEl("p", "", "«" + cx.rec.texto + "»")); rr.appendChild(pvEl("p", "pq", "Por qué: " + cx.rec.porque)); g.appendChild(rr); }
     if (cx.poco) g.appendChild(pvEl("p", "poco", nom + " no dejó más contexto. Tócale «Háblalo con " + nom + "» y te lo explica antes de que decidas."));
+    pvSiempre(g, cx, p);
     c.appendChild(g);
     var cu = pvEl("div", "cu");
     if ((p.pasos || []).length) { var ol = pvEl("ol"); p.pasos.forEach(function (s) { ol.appendChild(pvEl("li", "", s)); }); cu.appendChild(ol); }
@@ -5272,6 +5297,49 @@
     if (p.copia) { pie.hidden = true; }
     c.appendChild(pie);
     l.appendChild(c);
+  }
+  /* La decisión completa (Juan, 17-dic-2026; Decisión 095 (docs/decisiones/095-el-contexto-que-aprende.md)): la única que
+     presenta lo que pidió, lo que prometimos, la regla y ¿es viable?. PV_FORMA es la forma que Juan elija en la prueba
+     «Contexto de la decisión» (A · resumen fácil y ficha con los números; B · el fragmento de la conversación arriba;
+     C · resumen y «Ver la conversación» que se despliega). Cambiar de forma es cambiar esta letra. */
+  var PV_FORMA = "A";
+  function pvCompleto(g, cx, p) {
+    if (!cx.pidio && !cx.prometimos && !cx.regla && !cx.viable) return;
+    var fila = function (t, cl) { var r = pvEl("div", "r" + (cl ? " " + cl : "")); r.appendChild(pvEl("b", "", t)); g.appendChild(r); return r; };
+    var cita = function (r, t) { if (t) r.appendChild(pvEl("q", "frag", t)); };
+    if (cx.pidio) {
+      if (PV_FORMA === "B" && cx.pidio.fragmento) { var rb = fila("Lo que escribió el huésped", "conv"); cita(rb, cx.pidio.fragmento); rb.appendChild(pvEl("p", "", cx.pidio.resumen)); }
+      else { var ra = fila("Lo que pidió"); ra.appendChild(pvEl("p", "", cx.pidio.resumen)); if (PV_FORMA === "A") cita(ra, cx.pidio.fragmento);
+        if (PV_FORMA === "C" && cx.pidio.fragmento) { var dv = pvEl("details", "verconv"); dv.appendChild(pvEl("summary", "", "Ver la conversación")); cita(dv, cx.pidio.fragmento); ra.appendChild(dv); } }
+    }
+    if (cx.prometimos) { var rp = fila("Lo que le prometimos"); rp.appendChild(pvEl("p", "", "«" + cx.prometimos + "»")); }
+    if (cx.regla) { var rr = fila("La regla de la casa"); rr.appendChild(pvEl("p", cx.regla.fuente ? "" : "sin", cx.regla.texto)); if (cx.regla.fuente) rr.appendChild(pvEl("p", "fte", "De " + cx.regla.fuente)); }
+    if (cx.viable) {
+      var rv = fila("¿Es viable?", "viable " + (cx.viable.no ? "no" : cx.viable.duda ? "duda" : "si")); rv.setAttribute("data-pv", "viable");
+      if (cx.viable.datos.length) { var dl = pvEl("dl", "ficha"); cx.viable.datos.forEach(function (z) { var it = pvEl("div"); it.appendChild(pvEl("dt", "", z.e)); it.appendChild(pvEl("dd", "", z.v)); dl.appendChild(it); }); rv.appendChild(dl); }
+      rv.appendChild(pvEl("p", "conc", cx.viable.conclusion));
+    }
+    /* Lo que Juan pidió que traiga (lo de fábrica ya está en la ficha) */
+    cx.trae.filter(function (t) { return t.de === "juan"; }).forEach(function (t) { var rj = fila(t.texto, "juan"); rj.appendChild(pvEl("p", t.ok ? "" : "sin", t.valor)); });
+  }
+  /* «Lo que siempre reviso» de este tipo de decisión: Juan la ve y quita lo que no quiere («Ya no me traigas: …», el mismo
+     camino que su respuesta; apps-script/contextoaprende.js). Para agregar, responde «me falta …». */
+  function pvSiempre(g, cx, p) {
+    if (!cx.trae.length) return;
+    var dt = pvEl("details", "siempre"); dt.setAttribute("data-pv", "siempre");
+    dt.appendChild(pvEl("summary", "", "Lo que siempre reviso" + (cx.tipo ? " · " + cx.tipo : "") + " · " + cx.trae.length));
+    var ul = pvEl("ul");
+    cx.trae.forEach(function (t) {
+      var li = pvEl("li", t.ok ? "ok" : "no"); li.appendChild(pvEl("span", "", (t.ok ? "✓ " : "— ") + t.texto));
+      if (p.responder && cfg.pendientes && cfg.pendientes.responder) {
+        var qx = pvEl("button", "quitar", "Quitar"); qx.type = "button"; qx.setAttribute("aria-label", "Ya no traer " + t.texto);
+        qx.onclick = function () { if (qx.disabled) return; qx.disabled = true; Promise.resolve(cfg.pendientes.responder(p.id, "Ya no me traigas: " + t.texto)).then(function (r) { if (r && r.ok) li.remove(); else qx.disabled = false; }, function () { qx.disabled = false; }); };
+        li.appendChild(qx);
+      }
+      ul.appendChild(li);
+    });
+    dt.appendChild(ul); dt.appendChild(pvEl("p", "ayuda", "¿Te falta algo para decidir? Respóndeme «me falta …» y desde ahí lo traigo siempre."));
+    g.appendChild(dt);
   }
   /* «Háblalo con» quien lo pide, con el contexto del pendiente: con Claudio, su hilo (alma/claudio.html) con la pregunta ya
      escrita (la mandas tú, por texto o dictada); con Alma, su chat con la pregunta ya enviada. Nada se decide ahí: el sí o

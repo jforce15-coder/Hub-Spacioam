@@ -278,6 +278,10 @@ const REGLAS = [
     aplica: (f) => /^apps-script\/.+\.js$/.test(f),
     mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return PROMESA_CONTEO_AVISO.test(x) || (ENVIO_A_JUAN.test(x) && PROMESA_CONTEO.some((r) => r.test(x))); },
     mensaje: 'No le mandes a Juan cuántas promesas hay: la siguiente la pone promUnaSiguiente_ (apps-script/promesauna.js), una sola, la más urgente, con qué le prometimos, cuándo, de quién era, por qué sigue viva y A · B · C. El aviso «promesa_vencida» lleva { huesped, propiedad, que, cuando, hace, porque, quedan } y se niega con n. «Quedan N» va solo en la cabecera.' },
+  { id: 'promesa-sin-contexto-completo', regla: 'La decisión de una promesa trae lo que pidió el huésped, lo que le prometimos, la regla que aplica, si es viable y lo que siempre debe traer su tipo (Juan, 17-dic-2026; Decisión 095 (docs/decisiones/095-el-contexto-que-aprende.md))',
+    aplica: (f) => /^apps-script\/.+\.js$/.test(f) && f !== 'apps-script/contextoaprende.js',
+    mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return /\b(decisionContexto_\(\s*|contexto\s*:\s*)prom\w*Contexto_\(/.test(x) && !/promContextoCompleto_\(/.test(x); },
+    mensaje: 'Envuelve el contexto de la promesa con promContextoCompleto_(base, { f, conv, propiedad, ahora }) (apps-script/contextoaprende.js): agrega lo que pidió (con el fragmento exacto), lo que prometimos, la regla citada, ¿es viable? con los números y la revisión contra «Lo que siempre debe traer». Sin eso decisionContexto_ y pendCrear_ se niegan.' },
   { id: 'cierre-a-mano', regla: 'Nadie le pide a Juan cerrar, pausar ni archivar proyectos a mano: Alma los cierra sola cada hora (Juan, 17-dic-2026; Decisión 074)',
     aplica: (f) => /\.(js|html|md|json)$/.test(f) && /^(apps-script|js|alma|playbooks)\//.test(f),
     mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return CIERRE_A_MANO.test(x) && !/\b(nunca|nadie|no le pidas)\b/i.test(x); },
@@ -374,6 +378,9 @@ function prueba() {
   ok(cae('decision-sin-contexto', 'apps-script/x.js', "var f = pendCrear_(adm, { tipo: 'atencion', titulo: t, resumen: r }, { origen: 'x' });"), 'decision-sin-contexto · una decisión sin contexto cae');
   ok(!cae('decision-sin-contexto', 'apps-script/x.js', "var f = pendCrear_(adm, { tipo: 'atencion', titulo: t, contexto: ctx }, { origen: 'x' });"), 'decision-sin-contexto · con contexto pasa');
   ok(!cae('decision-sin-contexto', 'apps-script/x.js', "pendCrear_(adm, { tipo: 'aviso', titulo: t }, {});"), 'decision-sin-contexto · un aviso para leer pasa');
+  ok(cae('promesa-sin-contexto-completo', 'apps-script/x.js', "var ctx = decisionContexto_(promUnaContexto_(f, huesped, r, ahora, quedan));"), 'promesa-sin-contexto-completo · el contexto de una promesa sin lo completo cae');
+  ok(cae('promesa-sin-contexto-completo', 'apps-script/x.js', "pendCrear_(adm, { tipo: 'atencion', contexto: promdContexto_(h, p, q, v, m, pr, l, o) }, { origen: 'promesa' });"), 'promesa-sin-contexto-completo · el contexto directo en pendCrear_ cae');
+  ok(!cae('promesa-sin-contexto-completo', 'apps-script/x.js', "var ctx = decisionContexto_(promContextoCompleto_(promUnaContexto_(f, h, r, a, q), { f: f, conv: conv }));"), 'promesa-sin-contexto-completo · con promContextoCompleto_ pasa');
   ok(cae('promesa-conteo', 'apps-script/x.js', "avisoPoner_(jefe, 'promesa_vencida', { n: venc.length, que: venc[0].que }, '', { nivel: 1 });"), 'promesa-conteo · el aviso con el número cae');
   ok(cae('promesa-conteo', 'apps-script/x.js', "escalar_('Promesas pendientes · ' + venc.length, lineas.join('\\n'), { sinWa: true });"), 'promesa-conteo · un resumen «Promesas pendientes · N» cae');
   ok(cae('promesa-conteo', 'apps-script/x.js', "vozAvisoPoner_(adm, 'Hay ' + venc.length + ' promesas sin cumplir', id, { datos: d });"), 'promesa-conteo · «Hay N promesas» en un aviso cae');

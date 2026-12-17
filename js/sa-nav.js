@@ -567,6 +567,9 @@
     ".san-scope .san-pt-leida{background:#EFEAE6;box-shadow:inset 0 0 0 1px rgba(62,63,63,.07);color:var(--sa-sobre-claro,#3E3F3F)}.san-scope .san-pt-leida .san-pt-mt{color:#6F6867}.san-scope .san-pt-leida .san-pt-mt>.san-pt-ok{flex:none;width:22px;min-width:22px;overflow:visible}.san-scope .san-pt-ok{flex:none;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#DCE7DE;color:#3F6B4B}.san-scope .san-pt-ok svg{width:13px;height:13px}.san-scope .san-pt-resp{margin:8px 0 0;font:400 24px/1.1 Valky,'Cormorant Garamond',Georgia,serif;letter-spacing:-.005em;color:var(--sa-sobre-claro,#3E3F3F);overflow-wrap:anywhere}.san-scope .san-pt-leida .san-pt-t{font-weight:500;color:#6F6867}",
     ".san-scope .san-pt-leyendo>*{animation:san-pt-lee .32s cubic-bezier(.22,.61,.36,1) both}@keyframes san-pt-lee{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}@media (prefers-reduced-motion:reduce){.san-scope .san-pt-leyendo>*{animation:none}}",
     ".san-scope .san-pt-ya{display:flex;flex-direction:column;gap:10px;margin-top:8px}.san-scope .san-pt-ya>.san-pt-gh{min-height:44px;margin:6px 4px 0;padding:0;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}.san-scope .san-pt-ya>.san-pt-gh svg{margin-left:auto;transition:transform .2s}.san-scope .san-pt-ya.cerrada>.san-pt-gh svg{transform:rotate(-90deg)}.san-scope .san-pt-ya.cerrada>.san-pt-leida{display:none}",
+    /* La tarjeta de lo que se repite (Decisión 076): la lista adentro, chica, y al abrir cada una va sólida (sin vidrio dentro del vidrio) */
+    ".san-scope .san-pt-li{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column}.san-scope .san-pt-li>li{display:flex;flex-direction:column;gap:1px;padding:7px 0;border-top:1px solid rgba(62,63,63,.08);min-width:0}.san-scope .san-pt-li b{font:600 13px/1.3 Montserrat,system-ui,sans-serif;color:#3E3F3F;white-space:nowrap;overflow:hidden;text-overflow:clip}.san-scope .san-pt-li span{font:500 12px/1.35 Montserrat,system-ui,sans-serif;color:#6F6867;display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}",
+    ".san-scope .san-pt-sub{display:flex;flex-direction:column;gap:10px;margin-top:12px}.san-scope .san-pt-sub>.san-pt{background:#FFFDFB;box-shadow:inset 0 0 0 1px rgba(62,63,63,.08);padding:14px 14px 10px}.san-scope .san-pt-sub .san-pt-cta{font-size:24px}",
     ".san-scope .san-pt-mas{align-self:flex-start;min-height:44px;margin-top:2px;padding:0 2px;border:0;background:none;font:600 12.5px Montserrat,system-ui,sans-serif;color:#6F6867;cursor:pointer}",
     ".san-scope .san-pt-vacio{display:flex;flex-direction:column;align-items:center;gap:8px;padding:38px 22px;text-align:center;border-radius:22px;color:#3E3F3F}.san-scope .san-pt-vacio b{font:400 32px/1.05 Valky,'Cormorant Garamond',Georgia,serif}.san-scope .san-pt-vacio span{font:500 14px/1.4 Montserrat,system-ui,sans-serif;color:#6F6867}",
     "@media (min-width:700px){.san-scope .san-pt-cab,.san-scope .san-pt-g,.san-scope .san-pt-vacio{width:100%;max-width:640px;margin-left:auto;margin-right:auto;box-sizing:border-box}.san-scope .san-pt-cta{font-size:34px}}",
@@ -4140,7 +4143,7 @@
   }
   /* mientras respondes una tarjeta (escribiendo, grabando o leyendo la confirmación) la lista no se repinta sola */
   /* El número del botón: lo que de verdad espera a Juan (Decisión 075). */
-  function pendNumero() { var ya = pvRespondidaIds(), pr = AL.pendData && AL.pendData.pruebas ? (AL.pendData.pruebas.lista || []).filter(function (p) { return p.tipo === "elegir" && p.estado === "por probar" && !ya[p.id]; }).length : 0; return (AL.pend || []).filter(function (p) { return !ya[p.id]; }).length + pr; }   // solo lo que no tiene respuesta
+  function pendNumero() { var ya = pvRespondidaIds(), pr = AL.pendData && AL.pendData.pruebas ? (AL.pendData.pruebas.lista || []).filter(function (p) { return p.tipo === "elegir" && p.estado === "por probar" && !ya[p.id]; }).length : 0; var gr = {}; return (AL.pend || []).filter(function (p) { if (ya[p.id]) return false; var k = p.grupo && p.grupo.k; return !k || (gr[k] ? false : (gr[k] = 1)); }).length + pr; }   // solo lo que no tiene respuesta; lo agrupado cuenta una vez (Decisión 076)
   function pendOcupado() {
     return Array.prototype.some.call(E.ov.querySelectorAll(".san-pend:not(.san-noti) .san-rp:not([hidden])"), function (r) {
       var ta = r.querySelector("textarea"); return !ta || ta.value.trim() || ta === d.activeElement || r.querySelector(".mic.on"); });
@@ -4377,7 +4380,7 @@
        ya escrita) o Alma (su chat, con la pregunta ya enviada). Probar abre la prueba guiada; Leer se abre ahí mismo; En
        curso pregunta por el pedido. */
   var PV_TIPOS = [["decidir", "Decidir", "#D9674F", "Sí", "por decidir"], ["probar", "Probar", "#4F6F9E", "✓", "por probar"], ["leer", "Leer", "#8E8A86", "i", "para leer"], ["curso", "En curso", "#D97A22", "●", "en curso"]];
-  var PV = { vista: "temas", apag: {}, esfera: null, dec: null, abierto: null, entrar: false, nom: {}, tono: {} };
+  var PV = { vista: "temas", gAbierto: {}, apag: {}, esfera: null, dec: null, abierto: null, entrar: false, nom: {}, tono: {} };
   function pvVistaGuardada() { try { return localStorage.getItem("sa_pv_vista") === "tareas" ? "tareas" : "temas"; } catch (e) { return "temas"; } }
   PV.vista = "para";   // Para ti (Juan, 17-dic-2026, Decisión 075): el botón de Pendientes siempre abre en «Lo que necesito de ti»
   /* Todo en una sola forma: { tipo, id, titulo, k (proyecto), proyecto (subproyecto), ts, urgente, p }. Puro: lo prueba la
@@ -4513,8 +4516,22 @@
     var peso = function (x) { return x.urgente ? 0 : x.tipo === "decidir" ? 1 : 2; };
     return L.sort(function (a, b) { return (peso(a) - peso(b)) || (b.ts - a.ts); });
   }
+  /* Puro: lo que se repite va en UNA tarjeta, en el lugar de su primera cosa (Juan, 17-dic-2026: Para ti con 66 tarjetas casi
+     iguales no era «ordenado, claro y fácil»). El grupo lo arma el Hub (pendAgrupar_, p.grupo: promesas vencidas y encargos
+     listos por subproyecto, y lo que tiene el mismo título); aquí solo se juntan. Si queda una sola, va suelta. Decisión 076 (docs/decisiones/076-para-ti-agrupado.md). */
+  function pvParaGrupos(L) {
+    var out = [], por = {};
+    L.forEach(function (x) {
+      var g = x.p && x.p.grupo; if (!g || !g.k) { out.push(x); return; }
+      var e = por[g.k];
+      if (!e) { e = por[g.k] = { tipo: "grupo", id: "g:" + g.k, k: x.k, proyecto: x.proyecto, ts: x.ts, urgente: false, miembros: [], p: { grupo: g, ruta: x.p.ruta } }; out.push(e); }
+      e.miembros.push(x); if (x.urgente) e.urgente = true; if (x.ts > e.ts) e.ts = x.ts;
+    });
+    return out.map(function (e) { return e.tipo === "grupo" && e.miembros.length < 2 ? e.miembros[0] : e; });
+  }
   /* Puro: el CTA de una cosa (el del Hub, o el mismo cálculo si llega de una copia vieja). */
   function pvCta(x) {
+    if (x && x.tipo === "grupo") return x.p.grupo.cta || "Revísalas";
     var p = (x && x.p) || {}; if (p.cta) return p.cta;
     if (x && x.tipo === "probar") return "Mira la prueba y elige";
     var tj = p.tarjeta || {}, ops = tj.tipo === "pregunta" ? tj.opciones || [] : [];
@@ -4569,7 +4586,7 @@
   }
   function pvParaTi(l, todos, D) {
     var ya = pvRespondidaIds(); todos = todos.filter(function (x) { return !ya[x.id]; });
-    var L = pvParaJuntar(todos), urg = L.filter(function (x) { return x.urgente; }).length;
+    var L = pvParaGrupos(pvParaJuntar(todos)), urg = L.filter(function (x) { return x.urgente; }).length;
     var cab = pvEl("div", "san-pt-cab"); cab.setAttribute("data-pv", "para");
     cab.appendChild(pvEl("h2", "", "Lo que necesito de ti"));
     cab.appendChild(pvEl("p", "", L.length ? (L.length === 1 ? "Una cosa" : L.length + " cosas") + (urg ? " · " + urg + (urg === 1 ? " urgente" : " urgentes") : "") + " · al día " + pvHace(Date.now()) : "Al día " + pvHace(Date.now())));
@@ -4581,10 +4598,41 @@
     grupos.forEach(function (g) {
       var sec = pvEl("section", "san-pt-g"); sec.setAttribute("aria-label", g);
       var h = pvEl("h3", "san-pt-gh"); h.appendChild(pvEl("i")); h.lastChild.style.background = pvColor(porG[g][0].k); h.appendChild(d.createTextNode(g)); sec.appendChild(h);
-      porG[g].forEach(function (x) { sec.appendChild(pvParaTarjeta(x, D)); });
+      porG[g].forEach(function (x) { sec.appendChild(x.tipo === "grupo" ? pvParaGrupo(x, D) : pvParaTarjeta(x, D)); });
       l.appendChild(sec);
     });
     pvYaRespondiste(l);
+  }
+  /* Una tarjeta para lo que se repite: el CTA, «N promesas vencidas» o «N encargos listos», la lista adentro y una acción.
+     Los encargos: «Ya los revisé» los cierra todos. Las promesas: «Ver una por una» abre cada una con sus opciones (lo que se
+     le manda a un huésped pide tu sí para ese texto exacto). Lo abierto se recuerda (PV.gAbierto) al responder una. */
+  function pvParaGrupo(x, D) {
+    var g = x.p.grupo, M = x.miembros, n = M.length, ab = !!PV.gAbierto[g.k], nom = pvQuien(M[0].p) === "claudio" ? "Claudio" : "Alma";
+    var c = pvEl("article", "san-pt san-pt-gr san-vidrio" + (x.urgente ? " urgente" : "")); c.setAttribute("data-id", x.id); c.setAttribute("data-tipo", "grupo"); c.style.setProperty("--c", pvColor(x.k));
+    var mt = pvEl("div", "san-pt-mt"); mt.appendChild(pvEl("span", "", "Lo pide " + nom + " · " + n + " juntas" + (x.ts ? " · " + pvHace(x.ts) : ""))); if (x.urgente) mt.appendChild(pvEl("span", "san-pt-u", "Urgente")); c.appendChild(mt);
+    c.appendChild(pvEl("h4", "san-pt-cta", pvCta(x)));
+    c.appendChild(pvEl("p", "san-pt-t", String(g.titulo || "").replace(/^\d+/, String(n))));
+    var ul = pvEl("ul", "san-pt-li");
+    M.forEach(function (m) { var t = String(m.p.titulo || "").replace(/^Ticket (T-\w+) listo\s*·?\s*/, "$1 · "), r = String(m.p.resumen || ""); var li = pvEl("li"); li.appendChild(pvEl("b", "", t)); if (r) li.appendChild(pvEl("span", "", r)); ul.appendChild(li); });
+    if (!ab) c.appendChild(ul);
+    var acc = pvEl("div", "san-pt-acc"); acc.setAttribute("data-pv", "cta");
+    if (g.todas && cfg.pendientes.resolver) {
+      var tb = pvEl("button", "san-pt-1", g.todas); tb.type = "button";
+      tb.onclick = function () {
+        tocado(tb); var ids = {}; M.forEach(function (m) { ids[m.id] = 1; try { cfg.pendientes.resolver(m.id); } catch (e) {} });
+        var lr = pvLeida(pvRespAnotar({ id: x.id, titulo: String(g.titulo || "").replace(/^\d+/, String(n)), titulo_corto: String(g.titulo || "").replace(/^\d+/, String(n)), ruta: x.p.ruta }, g.todas, "hecho"));
+        c.className = lr.className + " san-pt-leyendo"; while (c.firstChild) c.removeChild(c.firstChild); while (lr.firstChild) c.appendChild(lr.firstChild);
+        pendNumeroPoner(); setTimeout(function () { cerrarHueco(c, function () {
+          if (AL.pendData && AL.pendData.atencion) AL.pendData.atencion = AL.pendData.atencion.filter(function (z) { return !ids[z.id]; });
+          AL.pend = (AL.pend || []).filter(function (z) { return !ids[z.id]; }); pendPintar(); pendLista(); }); }, 1500);
+      };
+      acc.appendChild(tb);
+    }
+    var vb = pvEl("button", g.todas ? "san-pt-2" : "san-pt-1", ab ? "Cerrar la lista" : "Ver una por una (" + n + ")"); vb.type = "button";
+    vb.onclick = function () { tocado(vb); PV.gAbierto[g.k] = !ab; pendLista(); };
+    acc.appendChild(vb); c.appendChild(acc);
+    if (ab) { var sub = pvEl("div", "san-pt-sub"); M.forEach(function (m) { var mc = pvParaTarjeta(m, D); mc.classList.remove("san-vidrio"); sub.appendChild(mc); }); c.appendChild(sub); }
+    return c;
   }
   function pvParaTarjeta(x, D) {
     var p = x.p || {}, q = pvQuien(p), nom = q === "claudio" ? "Claudio" : "Alma", cx = x.tipo === "decidir" ? pvContexto(p) : {};

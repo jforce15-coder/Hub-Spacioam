@@ -77,14 +77,17 @@ function tituloValidar_(t) {
   if (n > TITULO_MAX_PALABRAS_ || x.length > TITULO_MAX_LETRAS_) return { ok: false, error: 'El título «' + x + '» no cabe (' + n + ' palabras, ' + x.length + ' letras). ' + TITULO_FORMA_ };
   return { ok: true, titulo: x };
 }
-/* Para mostrar: el final del nombre (lo de después de «›»), y si no cabe, recortado por palabras, sin terminar en «de», «y»… */
+/* Para mostrar: el final del nombre (lo de después de «›»), y si no cabe, recortado por palabras. Nunca termina en una palabra
+   débil (Juan, 17-dic-2026: «Mañana: 2 salidas sin» queda cojo): se quitan del final las de TITULO_DEBIL_ hasta que
+   termina en una que dice algo («Mañana: 2 salidas»). Decisión 076 (docs/decisiones/076-para-ti-agrupado.md). */
+var TITULO_DEBIL_ = /\s+(de|del|sin|con|para|por|a|al|el|la|los|las|lo|le|y|e|o|u|ni|en|un|una|que|se|no|su|sus)$/i;
 function tituloEnCuatro_(nombre) {
   var n = String(nombre || '').split('›').pop().replace(/\s+/g, ' ').trim(), o = [];
   if (tituloValidar_(n).ok) return n;
   var ws = n.split(' ');
   for (var i = 0; i < ws.length && tituloValidar_(o.concat([ws[i]]).join(' ')).ok; i++) o.push(ws[i]);
-  var t = o.join(' ');
-  for (var k = 0; k < 3; k++) t = t.replace(/[\s·:,—–-]+$/, '').replace(/\s+(de|del|en|y|o|a|la|el|los|las|con|para|por|que|un|una)$/i, '');
+  var t = o.join(' '), a = '';
+  while (t !== a) { a = t; t = t.replace(/[\s·:,—–-]+$/, '').replace(TITULO_DEBIL_, ''); }
   return t || (ws[0] || '').slice(0, TITULO_MAX_LETRAS_) || 'Sin título';
 }
 /* El de una prueba: su guion.titulo; lo viejo sin título, tituloEnCuatro_ del nombre. */

@@ -1,4 +1,4 @@
-# 076 · Los 4 grandes y a la vista, adentro de la isla (la fila de Los 4)
+# 077 · Los 4 grandes y a la vista, adentro de la isla (la fila de Los 4)
 **Estado:** vigente
 **Fecha:** 17-dic-2026 · **Quién decidió:** Juan
 

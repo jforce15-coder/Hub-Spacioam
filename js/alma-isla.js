@@ -80,8 +80,8 @@
   }
 
   /* ── El estilo (una sola vez) ── */
-  /* LA CAPA DE LOS 4 (Decisión 076): una sola, con nombre (AlmaIslaReglas.CAPA.los4), por encima de toda barra de la página;
-     la isla y Los 4 nunca quedan detrás de nada (lo revisa .github/los4-fila.js). Decisión 076 (docs/decisiones/076-los-4-grandes-en-la-isla.md) */
+  /* LA CAPA DE LOS 4 (Decisión 077): una sola, con nombre (AlmaIslaReglas.CAPA.los4), por encima de toda barra de la página;
+     la isla y Los 4 nunca quedan detrás de nada (lo revisa .github/los4-fila.js). Decisión 077 (docs/decisiones/077-los-4-grandes-en-la-isla.md) */
   var CAPA = REG.CAPA.los4;
   var CSS = [
     ".isla4-sonda { position: fixed; left: 0; top: 0; width: 0; height: env(safe-area-inset-top, 0px); visibility: hidden; pointer-events: none; }",
@@ -184,7 +184,7 @@
     ".isla4[data-isla=\"simulada\"] .i4-f::after { content: \"\"; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 .5px rgba(255,255,255,0); }",
     "@media (prefers-color-scheme: dark) { .isla4[data-isla=\"simulada\"] .i4-f::after { box-shadow: inset 0 0 0 .5px rgba(255,255,255,.18); } }",
     ".isla4.sin4 .i4-u { opacity: 0 !important; }",
-    /* LA FILA (Decisión 076; Juan, 17-dic-2026: «apenas si se miran… tienen que ser más visibles»): Los 4 adentro de lo
+    /* LA FILA (Decisión 077; Juan, 17-dic-2026: «apenas si se miran… tienen que ser más visibles»): Los 4 adentro de lo
        negro, del tamaño de AlmaIslaReglas.FILA4.cara (--i4-cara; sin escalar: el dibujo sale nítido a su tamaño), encima de
        la forma (z 3) y cada uno con su estado en una línea corta debajo. Lo negro es sólido, sin vidrio ni desenfoque. */
     ".isla4.fila .i4-f { opacity: 1; pointer-events: auto; background: #000; }",
@@ -262,7 +262,7 @@
     return S.ap;
   }
 
-  /* La forma de reposo: la fila de Los 4 (Decisión 076) o la de siempre (formaReposo). Una sola puerta para todos. */
+  /* La forma de reposo: la fila de Los 4 (Decisión 077) o la de siempre (formaReposo). Una sola puerta para todos. */
   function filaAhora() { return S.fila && S.ap ? REG.fila(S.ap) : null; }
   function reposoForma() { var f = filaAhora(); return f ? f.forma : REG.formaReposo(S.rep.estado, S.ap); }
   /* ── La forma: todo sale de REG.forma ── */
@@ -326,7 +326,7 @@
     var e = S.el, ap = S.ap, ve = !!(e && !e.hidden && ap), fi = ve && !S.virt ? filaAhora() : null, libre = ve && (!!ap.libre || !!fi) && !S.virt, h = d.documentElement;
     if (e && ap) { e.setAttribute("data-ap", ap.tipo); e.setAttribute("data-isla", ap.es || "verdad"); }
     h.classList.toggle("isla-libre", libre);
-    /* con la fila (Decisión 076) la barra de arriba baja lo que ella ocupa: Los 4 nunca quedan debajo ni encima de la barra */
+    /* con la fila (Decisión 077) la barra de arriba baja lo que ella ocupa: Los 4 nunca quedan debajo ni encima de la barra */
     if (libre) h.style.setProperty("--isla-banda", (fi ? REG.bandaFila(ap) : REG.banda(ap)).toFixed(1) + "px"); else h.style.removeProperty("--isla-banda");
     h.classList.toggle("isla-fila", !!fi);
   }
@@ -370,7 +370,7 @@
   }
   function sentar(adentro, escalonado) {
     var A = REG.asientos(S.ap); if (!A) return;
-    var fi = filaAhora();   // Decisión 076: con la fila, Los 4 descansan adentro de lo negro, grandes y con su estado
+    var fi = filaAhora();   // Decisión 077: con la fila, Los 4 descansan adentro de lo negro, grandes y con su estado
     var grande = !adentro && !fi && S.rep.estado === "adentro";   // recién terminaron: adentro de la isla grande, juntos
     S.el.classList.toggle("fila", !!fi);
     if (fi) { S.el.style.setProperty("--i4-cara", fi.cara + "px"); S.el.style.setProperty("--i4-slot", fi.linea.ancho + "px"); S.el.style.setProperty("--i4-letra", fi.linea.letra + "px"); S.el.style.setProperty("--i4-entre", REG.FILA4.entre + "px");
@@ -556,7 +556,7 @@
     if (S.actual && typeof S.actual.tocar === "function") { try { S.actual.tocar(); } catch (e) {} return; }   // Alma en la isla: la trae de vuelta grande
     if (S.actual && S.actual.de !== "cuatro") { abrirOtra(S.actual); return; }
     /* Juan, 17-dic-2026: «al hacer clic en ellos debería llevarnos a la pantalla donde [está] lo que están trabajando».
-       Con la fila y sin aviso, tocar a Los 4 abre sus pestañas (Sesiones de los 4, con el pedido de ahora). Decisión 076 */
+       Con la fila y sin aviso, tocar a Los 4 abre sus pestañas (Sesiones de los 4, con el pedido de ahora). Decisión 077 */
     if (!S.actual && filaAhora() && typeof S.h.sesiones === "function") { try { S.h.sesiones(); } catch (e) {} return; }
     var r = S.actual ? S.actual.rol : null;
     if (!r && on()) {   // sin aviso (iPad): el que más importa ahora
@@ -695,7 +695,7 @@
     if (!ap) { if (S.el && !S.virt) { S.el.hidden = true; marcar(); } if (!S.virt) hora(true); S.v = v && v.ok ? v : null; return false; }
     armar();
     S.el.classList.toggle("sin4", !(v && v.ok));
-    S.fila = !!(v && v.ok);   // Decisión 076: con Los 4 a la vista, la isla los lleva adentro (si cabe: REG.fila)
+    S.fila = !!(v && v.ok);   // Decisión 077: con Los 4 a la vista, la isla los lleva adentro (si cabe: REG.fila)
     if (!v || !v.ok) {
       /* sin Los 4: se van sus avisos; los de los demás (y el estado) siguen */
       S.v = null; S.cola = S.cola.filter(function (x) { return x.de !== "cuatro"; });
@@ -722,7 +722,7 @@
       var e = on() ? (ESTADO[a.estado] ? a.estado : "libre") : "apagado";
       if (u.getAttribute("data-e") !== e) u.setAttribute("data-e", e);
       if (!u.querySelector("svg")) u.querySelector(".i4-a").innerHTML = chispa(r);
-      var es = u.querySelector(".i4-es"), corto = REG.estadoCorto(a, on());   // su estado en una línea corta (Decisión 076)
+      var es = u.querySelector(".i4-es"), corto = REG.estadoCorto(a, on());   // su estado en una línea corta (Decisión 077)
       if (es && es.textContent !== corto) es.textContent = corto;
     });
     esperar();

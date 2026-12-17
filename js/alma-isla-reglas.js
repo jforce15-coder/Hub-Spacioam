@@ -141,7 +141,7 @@
   /* Lo que ocupa arriba la isla simulada libre (px desde la zona segura): su aire de arriba, su alto y el mismo aire abajo. */
   R.banda = function (ap) { return ap && ap.libre ? Math.max(0, ap.isla.y + ap.isla.h + R.VIRTUAL.y - ap.arriba) : 0; };
 
-  /* ── LA FILA DE LOS 4 EN LA ISLA (Decisión 076, docs/decisiones/076-los-4-grandes-en-la-isla.md; Juan, 17-dic-2026: «Creamos
+  /* ── LA FILA DE LOS 4 EN LA ISLA (Decisión 077, docs/decisiones/077-los-4-grandes-en-la-isla.md; Juan, 17-dic-2026: «Creamos
      una Island Bar, pero no se mira porque el fondo se mira borroso. Y los Cuatro Fantásticos me los estás poniendo atrás de
      la barra de navegación… ponlos en la Island Bar» y «tienen que ser un poco más grandes… apenas si se miran»). En la
      página dueña de arriba (el inicio) y con Los 4 a la vista, la isla es UNA forma negra que los lleva adentro, en fila, del
@@ -151,7 +151,7 @@
      de arriba baja lo que la fila ocupa (bandaFila: html.isla-libre y --isla-banda), así nunca queda nada encima ni debajo
      de Los 4. Si en este ancho no cabe, fila() da null y Los 4 se quedan en la barra de arriba (encima de ella, a la vista).
      CAPA.los4 es la capa de Los 4: por encima de toda barra de la página (lo revisa .github/los4-fila.js).
-     Decisión 076 (docs/decisiones/076-los-4-grandes-en-la-isla.md) */
+     Decisión 077 (docs/decisiones/077-los-4-grandes-en-la-isla.md) */
   R.FILA4 = { cara: { iphone: 34, ipad: 42 }, hueco: 12, aire: 14, alto_aire: 7, entre: 5, linea: 13, letra: 11, bajo: 12, radio: 26 };
   R.CAPA = { los4: 2147482600 };
   R.fila = function (ap) {

@@ -1,4 +1,4 @@
-/* LOS 4 GRANDES Y A LA VISTA EN LA ISLA (Decisión 076, docs/decisiones/076-los-4-grandes-en-la-isla.md; Juan, 17-dic-2026:
+/* LOS 4 GRANDES Y A LA VISTA EN LA ISLA (Decisión 077, docs/decisiones/077-los-4-grandes-en-la-isla.md; Juan, 17-dic-2026:
    «Creamos una Island Bar, pero no se mira porque el fondo se mira borroso. Y los Cuatro Fantásticos me los estás poniendo
    atrás de la barra de navegación… no me los pongas en un lugar donde no estén visibles» y «tienen que ser un poco más
    grandes… apenas si se miran… y en la de iPhone están muy pequeñitos también»). Esta revisión cuida:
@@ -9,7 +9,7 @@
       y la capa de Los 4 (CAPA.los4) está por encima de toda barra de la página (inicio y sa-nav).
    4. El código: la isla usa la capa con nombre (ningún z-index suelto), la fila sale de REG.fila (una sola forma de reposo),
       el dibujo no se escala con transform (nítido a su tamaño) y la isla no lleva vidrio ni desenfoque.
-   Decisión 076 (docs/decisiones/076-los-4-grandes-en-la-isla.md)
+   Decisión 077 (docs/decisiones/077-los-4-grandes-en-la-isla.md)
    Uso: node .github/los4-fila.js */
 const fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..');
@@ -71,5 +71,5 @@ ok(!/backdrop-filter|filter:\s*blur/.test(isla), 'la isla no lleva vidrio ni des
 ok(/if \(!S\.actual && filaAhora\(\) && typeof S\.h\.sesiones === "function"\) \{ try \{ S\.h\.sesiones\(\); \}/.test(isla) && /sesiones: abrirSesiones/.test(ini), 'tocar a Los 4 (la fila, sin aviso) abre sus pestañas (Sesiones de los 4)');
 ok(/html\.isla-libre \{ --arr-top:/.test(ini), 'el inicio baja su barra de arriba con --isla-banda');
 
-if (fallo) { console.log('Los 4 tienen que verse grandes, nítidos y adentro de la isla (Decisión 076): corrige lo de arriba.'); process.exit(1); }
+if (fallo) { console.log('Los 4 tienen que verse grandes, nítidos y adentro de la isla (Decisión 077): corrige lo de arriba.'); process.exit(1); }
 console.log('OK · Los 4 grandes y a la vista en la isla');

@@ -8,6 +8,6 @@
 - [x] T3 [H3] Registro por generación en IA_USO, separado de Claude en Gasto de Alma y el Reporte del día, `generacion_anotar`
   para Higgsfield y la comparación de 30 días (gasto.js, reportedia.js, generador.js) · prueba: .github/generador.js y
   .github/reporte-dia.js · Cómo probarlo: 1. Robot `generacion_comparar`. Debería sumar por ruta y dar el veredicto.
-- [ ] T4 Cuando Juan guarde DASHSCOPE_KEY: un video de 5 s de prueba por Wan (con su sí, porque gasta).
+- [ ] T4 Cuando Juan guarde DASHSCOPE_API_KEY: un video de 5 s de prueba por Wan (con su sí, porque gasta).
 - [ ] T5 Las sesiones que generan con Higgsfield (fotos de apartamentos, chef del día) anotan cada generación con
   `generacion_anotar`; las fotos simples pasan a `generar_imagen`.

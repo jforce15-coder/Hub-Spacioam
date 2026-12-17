@@ -334,26 +334,74 @@
     });
   }
 
-  /* ── Mi cocina: el nivel, las herramientas y los logros ── */
+  /* ── Mi cocina = el Perfil de oficio de Cocina (Juan, 17-dic-2026; Decisión 088 (docs/decisiones/088-perfil-de-oficio.md)): la forma del perfil A de Body Skills con
+     las pestañas Skills · Herramientas · Logros, pintada por la pieza del Núcleo común (js/sa-perfil-oficio.js). Los datos,
+     de una sola acción del Hub (perfil_oficio, apps-script/perfiloficio.js); sin ella, lo de siempre (herramientas y logros). ── */
   function mia() {
     E.vista = 'mia'; pintarMia();
-    Promise.all([cargarHerr(), cargarLogros()]).then(function () { if (E.vista === 'mia') pintarMia(); });
+    cargarPerfil().then(function () { if (E.vista === 'mia') pintarMia(); });
   }
-  function nivelHtml() {
-    var n = E.nivel; if (!n) return '';
-    var de = Number(n.desde) || 0, pct = n.siguiente ? Math.max(6, Math.min(100, Math.round(100 * (n.puntos - de) / Math.max(1, n.siguiente - de)))) : 100;
-    return '<div class="cm-nivel"><span class="cap">Nivel de cocina</span><b>' + n.n + ' · ' + esc(n.nombre) + '</b><div class="barra"><em style="width:' + pct + '%"></em></div><small>' +
-      (n.faltan ? 'Te faltan ' + n.faltan + ' puntos para el siguiente. Cocina con una herramienta nueva o aprende una técnica.' : 'El nivel más alto. ¡Chef de casa!') + '</small></div>';
+  function cargarPerfil() {
+    if (!o.hub) return cargarHerr();
+    return o.hub('perfil_oficio', { modulo: 'cocina' }).then(function (r) {
+      if (!r || !r.ok) return Promise.all([cargarHerr(), cargarLogros()]);
+      E.perfil = r; E.herr = r.herramientas || []; E.nivel = r.nivel || E.nivel; E.logros = r.logros || [];
+      try { localStorage.setItem('cm_tipos', JSON.stringify(tiposPersona())); } catch (e) {}
+      avisarLogros(E.logros.filter(function (x) { return !x.visto; }));
+    }, function () { return Promise.all([cargarHerr(), cargarLogros()]); });
+  }
+  function svgDe(k) { return '<svg viewBox="0 0 24 24" aria-hidden="true">' + (ICON[k] || ICON.estrella) + '</svg>'; }
+  function nombreReceta(id) {
+    var r = R().RECETAS.filter(function (x) { return x.id === id; })[0];
+    if (r) return r;
+    var t = String(id || '').replace(/-/g, ' '); return { nombre: t.charAt(0).toUpperCase() + t.slice(1) };
+  }
+  /* La configuración del perfil (lo que se ve sale de aquí; cómo se ve, de la pieza común). */
+  function perfilCfg() {
+    var P = E.perfil || {}, n = E.nivel, hs = E.herr, lg = E.logros || [];
+    var tiene = {}; lg.forEach(function (x) { tiene[x.clave] = 1; });
+    var recetas = P.recetas || [], veces = recetas.reduce(function (s, x) { return s + (Number(x.veces) || 0); }, 0);
+    var de = n ? Number(n.desde) || 0 : 0, pct = n ? (n.siguiente ? Math.max(6, Math.min(100, Math.round(100 * (n.puntos - de) / Math.max(1, n.siguiente - de)))) : 100) : 0;
+    var yo = w.SASesion && SASesion.perfilRapido ? SASesion.perfilRapido() : null;
+    var nombre = P.nombre || String((yo && yo.nombre) || '').split(/\s+/)[0] || 'Tú';
+    var tec = (P.tecnicas || []).slice().sort(function (a, b) { return (b.aprendida ? 1 : 0) - (a.aprendida ? 1 : 0); });
+    var porGanar = [];
+    if (!tiene['primera-receta']) porGanar.push({ titulo: 'Tu primera receta', sub: 'Cocina cualquiera', icono: svgDe('estrella'), falta: true });
+    tiposPersona().filter(function (t) { return t !== 'otro' && t !== 'conservacion' && !tiene['herr-usada:' + t]; }).slice(0, 4)
+      .forEach(function (t) { porGanar.push({ titulo: 'Cocina con: ' + (TIPOS[t] || t).toLowerCase(), sub: 'Tu primera receta con ella', icono: svgDe(t), falta: true }); });
+    tec.filter(function (x) { return !x.aprendida; }).slice(0, 3).forEach(function (x) { porGanar.push({ titulo: 'Aprende: ' + x.nombre.toLowerCase(), sub: 'Con una receta que la use', icono: svgDe('tecnica'), falta: true }); });
+    return {
+      modulo: 'cocina', marca: 'Cocina', atras: cerrar,
+      portada: { foto: '../assets/cocina/d-poche.jpg' }, retrato: { foto: '../assets/cocina/huevo.jpg' },
+      cap: 'Cocina' + (n ? ' · Nivel ' + n.n : ''), nombre: nombre,
+      datos: [{ icono: svgDe('estrella'), t: (n ? n.puntos : 0) + ' puntos' }, { icono: svgDe('servir'), t: veces + (veces === 1 ? ' receta cocinada' : ' recetas cocinadas') }],
+      nota: n ? n.nombre + (hs && hs.length ? '. Cocinas con ' + hs.length + (hs.length === 1 ? ' herramienta.' : ' herramientas.') : '.') : 'Leyendo tu cocina…',
+      beneficio: n ? { titulo: 'Nivel ' + n.n + ' · ' + n.nombre, pct: pct, texto: n.faltan ? 'Te faltan ' + n.faltan + ' puntos para el siguiente. Cocina con una herramienta nueva o aprende una técnica.' : 'El nivel más alto. ¡Chef de casa!' } : null,
+      inicial: E.pestana || 'skills', alPestana: function (id) { E.pestana = id; },
+      pestanas: [
+        { id: 'skills', t: 'Skills', grupos: [
+          { titulo: 'Técnicas', sub: 'Se aprenden cocinando las recetas que las usan.', vacio: 'Leyendo…', tarjetas: tec.map(function (x) { return { titulo: x.nombre, sub: x.aprendida ? 'Aprendida' : 'Por aprender', icono: svgDe('tecnica'), falta: !x.aprendida }; }) },
+          { titulo: 'Recetas que ya cocinas', sub: 'Con tres veces, la dominas.', vacio: 'Cocina una receta y aparece aquí.', tarjetas: recetas.map(function (x) {
+            var r = nombreReceta(x.id), v = Number(x.veces) || 0;
+            return { titulo: r.nombre, sub: (v >= 3 ? 'Dominada · ' : '') + v + (v === 1 ? ' vez' : ' veces'), foto: r.foto ? '../assets/cocina/' + r.foto + '.jpg' : '', icono: svgDe('servir'), attrs: r.id ? { 'data-cm': 'receta', 'data-v': r.id } : null };
+          }) }
+        ] },
+        { id: 'herramientas', t: 'Herramientas', grupos: [
+          { titulo: 'Mis herramientas', sub: 'Con ellas el Diseñador te propone qué cocinar. Toca una para cambiarla.', vacio: 'Leyendo…', tarjetas: hs === null ? [] : hs.map(function (h) {
+            return { titulo: h.nombre, sub: h.usada ? 'Ya cocinaste con ella' : (TIPOS[h.tipo] || ''), foto: /^data:image\//.test(h.foto || '') ? h.foto : '', icono: svgDe(h.tipo), attrs: { 'data-cm': 'editar', 'data-v': h.id } };
+          }).concat([{ titulo: 'Agregar', sub: 'con una foto o a mano', icono: svgDe('mas'), attrs: { 'data-cm': 'agregar' } }]) }
+        ] },
+        { id: 'logros', t: 'Logros', grupos: [
+          { titulo: 'Ganados', vacio: 'Cocina una receta y aquí aparece tu primer logro.', tarjetas: lg.map(function (x) { return { titulo: x.titulo, sub: x.texto, icono: svgDe(ICON[x.icono] ? x.icono : 'estrella') }; }) },
+          { titulo: 'Por ganar', vacio: 'Ganaste todos los de hoy.', tarjetas: porGanar }
+        ] }
+      ]
+    };
   }
   function pintarMia() {
-    var hs = E.herr;
-    var lista = hs === null ? '<p class="cm-sub">Leyendo…</p>' : '<div class="cm-herrs">' + hs.map(function (h) {
-      return '<button type="button" class="cm-h" data-cm="editar" data-v="' + esc(h.id) + '"><span class="cm-h-f">' + (/^data:image\//.test(h.foto || '') ? '<img alt="" src="' + esc(h.foto) + '">' : ico(h.tipo)) + '</span><b>' + esc(h.nombre) + '</b><small>' + esc(TIPOS[h.tipo] || '') + '</small></button>';
-    }).join('') + '<button type="button" class="cm-h cm-h-mas" data-cm="agregar"><span class="cm-h-f">' + ico('mas') + '</span><b>Agregar</b><small>con una foto o a mano</small></button></div>';
-    var lg = w.SALogros ? SALogros.lista(E.logros) : '';
-    pantalla(cab('Cocina', 'Mi cocina') + '<div class="cm-scroll">' + nivelHtml() +
-      '<section class="cm-sec"><h3>Mis herramientas</h3><p class="cm-sub">Con ellas el Diseñador te propone qué cocinar.</p>' + lista + '</section>' +
-      '<section class="cm-sec"><h3>Logros</h3>' + (lg || '<p class="cm-sub">Cocina una receta y aquí aparece tu primer logro.</p>') + '</section></div>', 'oscura');
+    if (!w.SAPerfilOficio) return;
+    if (E.vista !== 'mia' || !cm.querySelector('.cm-perfil')) { pantalla('<div class="cm-perfil"></div>', 'oscura perfil'); E.po = SAPerfilOficio.montar(cm.querySelector('.cm-perfil'), perfilCfg()); }
+    else E.po.actualizar(perfilCfg());
   }
   /* Agregar o cambiar una herramienta: con foto (la IA propone) o a mano. */
   function hojaHerr(h) {

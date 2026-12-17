@@ -9,7 +9,7 @@
    { action: 'logros', que: 'visto', ids: [..] } → { ok }
    UNA función lee (logrosLeer_), UNA guarda (logrosGuardar_) y UNA otorga (logroOtorgar_). */
 var LOGROS_PROP_ = 'LOGROS:', LOGROS_MAX_ = 300, LOGROS_TROZO_ = 8000, LOGROS_TROZOS_ = 3;
-var LOGROS_MODULOS_ = ['cocina', 'bodyskills'];
+var LOGROS_MODULOS_ = ['cocina', 'bodyskills', 'musica'];   // musica: los de Jam Studio suben desde el Perfil de oficio (perfiloficio.js; Decisión 088 (docs/decisiones/088-perfil-de-oficio.md))
 
 function logrosQuien_(ses) { return typeof rctQuien_ === 'function' ? rctQuien_(ses) : String((ses && ses.email) || '').trim().toLowerCase(); }
 function logrosLeer_(email) {

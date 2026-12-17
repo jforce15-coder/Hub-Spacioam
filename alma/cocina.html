@@ -520,19 +520,9 @@
   .cm-pensando i:nth-child(2) { animation-delay: .2s; } .cm-pensando i:nth-child(3) { animation-delay: .4s; }
   .cm-pensando span { margin-left: 6px; }
   @keyframes cmPunto { from { opacity: .25; transform: translateY(2px); } to { opacity: 1; transform: translateY(-2px); } }
+  /* Mi cocina es el Perfil de oficio (js/sa-perfil-oficio.js, Decisión 088 (docs/decisiones/088-perfil-de-oficio.md)): ocupa toda la pantalla de .cm y se desliza sola */
+  .cm-perfil { position: relative; flex: 1; min-height: 0; }
   /* Mi cocina: el nivel, las herramientas y los logros */
-  .cm-nivel { display: grid; gap: 6px; margin-top: 8px; padding: 16px; border-radius: 18px; background: linear-gradient(135deg, #2A211A, #17120E); box-shadow: inset 0 0 0 1px rgba(227,166,92,.3); }
-  .cm-nivel b { font: 400 1.5rem/1.1 var(--dis); }
-  .cm-nivel .barra { height: 8px; border-radius: 99px; background: rgba(243,238,231,.12); overflow: hidden; }
-  .cm-nivel .barra em { display: block; height: 100%; border-radius: 99px; background: var(--ambar); }
-  .cm-nivel small { color: var(--gris); font-size: .76rem; }
-  .cm-herrs { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; }
-  .cm-h { display: flex !important; flex-direction: column; align-items: flex-start; gap: 3px; padding: 8px !important; border-radius: 14px; background: rgba(243,238,231,.05) !important; box-shadow: inset 0 0 0 1px rgba(243,238,231,.1); text-align: left; }
-  .cm-h-f { width: 100%; aspect-ratio: 1; border-radius: 10px; overflow: hidden; background: #F4F1EC; color: #3E3F3F; display: grid; place-items: center; margin-bottom: 4px; }
-  .cm-h-f img { width: 100%; height: 100%; object-fit: cover; } .cm-h-f .ic { width: 38%; height: 38%; }
-  .cm-h b { font-size: .8rem; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  .cm-h small { color: var(--gris); font-size: .66rem; }
-  .cm-h-mas .cm-h-f { background: rgba(227,166,92,.12); color: var(--ambar); }
   .cm-velo { position: absolute; inset: 0; z-index: 3; display: flex; align-items: flex-end; justify-content: center; background: rgba(5,4,3,.62); }
   .cm-hoja { width: min(100%, 520px); max-height: 92%; overflow-y: auto; display: grid; gap: 12px; padding: 20px calc(var(--sr) + 18px) calc(var(--sb) + 20px) calc(var(--sl) + 18px); border-radius: 22px 22px 0 0; background: #1A1613; }
   .cm-hoja h3 { margin: 0; font: 400 1.4rem/1.1 var(--dis); }
@@ -744,7 +734,8 @@
 <script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>
 <script src="../js/sa-logros.js?v=2026-12-17-cocina"></script>
 <script src="../js/alma-cocina-recetas.js?v=2026-12-17-cocina"></script>
-<script src="../js/alma-cocina-mia.js?v=2026-12-17-cocina"></script>
+<script src="../js/sa-perfil-oficio.js?v=2026-12-17-perfil"></script>
+<script src="../js/alma-cocina-mia.js?v=2026-12-17-perfil"></script>
 <script>
 /* El Recetario arriba; «Joule» abre Ajustes del Joule y su flecha vuelve. Las favoritas van al Hub con la sesión. */
 (function () {

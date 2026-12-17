@@ -201,6 +201,10 @@ jobs:
         # 17-dic-2026: Juan pidió Herramientas, Ficha, Comidas del día con el Diseñador de cocina, Logros y desayunos rápidos (Decisión 086).
         run: node .github/cocina-mia.js
 
+      - name: Perfil de oficio de Cocina y Música con una sola pieza del Núcleo común, lo de la persona escapado, los logros de música que acepta el Hub y la línea A, B o C (dobles)
+        # 17-dic-2026: Juan pidió el perfil de Body Skills (skills, herramientas, logros) también en Cocina y Música (Decisión 088).
+        run: node .github/perfil-oficio.js
+
       - name: Loops del tema en la ventana de arriba de la roca (A de día, C desde las 19:00 hasta las 6:00, sin salto, un solo bucle) (dobles)
         # 11-dic-2026: Juan eligió A · Papel de día y C · Geometría de noche en el banco «Loops del tema»; los GIF quedan para la broma.
         run: node .github/loops-tema.js .

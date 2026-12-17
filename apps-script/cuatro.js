@@ -802,6 +802,7 @@ function cuatroApi_(ses, b) {
   out.arrancar = cuatroArrancarToca_(vista.estado, ahora);
   if (b.mapa) out.mapa = cuatroMapa_(vista.estado, ahora);
   if (b.detalle) { try { out.informes = cuatroInformesLeer_(10); } catch (x) { out.informes = []; } }
+  if (b.tareas && typeof cuatroTareas_ === 'function') { try { out.tareas = cuatroTareas_(vista.estado, ahora, cuatroInformesLeer_(60)); } catch (x4) { out.tareas = []; } }   // Tareas anteriores (cuatrotareas.js)
   if (b.ajustes || b.guardar) out.ajustes = { topes: cuatroTopes_(), fabrica: CUATRO_FABRICA_, limites: CUATRO_LIMITES_ };
   if (b.tarjeta && typeof tjaAjustes_ === 'function') out.tarjeta = tjaAjustes_(b.tarjeta);   // Ajustes › Tarjeta de Alma (Decisión 071)
   try { if (typeof proyectoRuta_ === 'function') out.ruta = proyectoRuta_({ proyecto: 'Alma App', subproyecto: 'Los 4 Fantásticos' }); } catch (x2) {}   // «En curso» del Centro de mando

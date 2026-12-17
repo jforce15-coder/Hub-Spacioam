@@ -15,13 +15,13 @@
    7. La herramienta del chat (los_4) y Ajustes en la app: solo el principal; Hora loca no se enciende desde el chat.
    9. Contexto de Juan (cuatro_contexto): llega al encargo de todos los agentes del pedido; sin él, todo igual; se borra al cerrar.
    8. Estático: una sola llamada al modelo, rutas en Código.js y agente.js, la página de Ajustes y «En curso».
-   11. Lo privado lo trae Alma (Decisión 080). 12. Los 4 desde el navegador. 13. El Mapa del Coordinador y el arranque rápido (Decisión 079).
+   11. Lo privado lo trae Alma (Decisión 080). 12. Los 4 desde el navegador. 13. El Mapa del Coordinador y el arranque rápido (Decisión 079). 14. Tareas anteriores.
    node .github/cuatro-lanzar.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 const leer = f => fs.readFileSync(path.join(DIR, f), 'utf8');
-const MOTOR = leer('cuatro.js'), BASE = leer('cuatrobase.js'), SRC = leer('cuatrolanzar.js'), CAMINOS = leer('caminos.js');
+const TAREAS = leer('cuatrotareas.js'), MOTOR = leer('cuatro.js'), BASE = leer('cuatrobase.js'), SRC = leer('cuatrolanzar.js'), CAMINOS = leer('caminos.js');
 const PRINCIPAL = { email: 'principal@ejemplo.test', nombre: 'Principal', principal: true }, OTRO = { email: 'otro@ejemplo.test', nombre: 'Otro', principal: false };
 const PRECIO = { 'modelo-mediano': [3, 15], 'modelo-chico': [1, 5] };
 
@@ -66,6 +66,7 @@ function caja(props) {
   vm.runInContext(BASE, ctx, { filename: 'cuatrobase.js' });   // la Base de Los 4 (Decisión 083): la guardia del correo de safari y pestana
   vm.runInContext(SRC, ctx, { filename: 'cuatrolanzar.js' });
   vm.runInContext(CAMINOS, ctx, { filename: 'caminos.js' });
+  vm.runInContext(TAREAS, ctx, { filename: 'cuatrotareas.js' });   // Tareas anteriores (la Pregunta de Los 4)
   ctx._x = x; ctx._props = props; ctx._hojas = hojas;
   return ctx;
 }
@@ -564,6 +565,31 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   ok(m1.arrancar === false && m1.partes.map(z => z.rol + ':' + z.estado + ':' + z.aparato).join() === 'buscador:hecha:,navegador:tomada:ipad' && m1.decisiones.some(d => d.t === 'Al Navegador: Comparar precios en su pestaña' && d.parte === 'pt2') && m1.decisiones.some(d => /^Plan: /.test(d.t)), 'con plan: el plan y a quién le dio cada parte (los destellos), sin arrancar');
   const ses = fs.readFileSync(path.join(DIR, 'sesiones.js'), 'utf8');
   ok(/mapa: ce && typeof cuatroMapa_ === 'function' \? cuatroMapa_\(ce, ahora\)/.test(ses), 'la vista de «sesiones» (Los 4 en Safari y la app) trae el mapa');
+}
+
+/* ── 14. Tareas anteriores (Juan, 17-dic-2026: «cómo se ejecutó el trámite, qué pasó, si se quedó parado») ── */
+{
+  const c = caja(), t = Date.now();
+  const e = { agentes: { coordinador: { rol: 'coordinador', estado: 'libre' }, buscador: { rol: 'buscador', estado: 'libre' }, navegador: { rol: 'navegador', estado: 'durmiendo', pedido: 'p3', espera: { que: 'aprobacion', ref: 'Enviar el formulario' } }, revisor: { rol: 'revisor', estado: 'libre' } },
+    pedidos: [
+      { id: 'p1', objetivo: 'el horario del museo', creado: t - 9e5, estado: 'hecho', gasto: 0.12, plan: { texto: 'Buscar y revisar', partes: [{ rol: 'buscador', objetivo: 'buscar', estado: 'hecha' }] } },
+      { id: 'p2', objetivo: 'renovar un documento de ejemplo', creado: t - 6e5, estado: 'tope', gasto: 0.5 },
+      { id: 'p3', objetivo: 'quiero hacer el trámite de ejemplo', creado: t - 3e5, estado: 'en_curso', plan: { texto: 'Buscar el sitio y llenar', partes: [{ rol: 'buscador', objetivo: 'buscar el sitio', estado: 'hecha' }, { rol: 'navegador', objetivo: 'llenar el formulario', estado: 'tomada' }, { rol: 'revisor', objetivo: 'revisar', estado: 'libre' }] } },
+      { id: 'p4', objetivo: 'algo que se trabó', creado: t - 1e5, estado: 'trabado' }] };
+  const infs = [
+    { pedido: 'p4', rol: 'coordinador', tipo: 'trabado', motivo: 'la página no abre', hecho: '' },
+    { pedido: 'p3', rol: 'buscador', tipo: 'terminado', hecho: 'Encontré la página del trámite' },
+    { pedido: 'p2', rol: 'coordinador', tipo: 'tope', motivo: 'US$0.50 de tope', hecho: '' },
+    { pedido: 'p1', rol: 'buscador', tipo: 'terminado', hecho: 'Abre de 9 a 17' }];
+  const L = c.cuatroTareas_(e, t, infs);
+  ok(L.map(x => x.id + ':' + x.quedo).join() === 'p4:fallo,p3:espera,p2:parada,p1:terminada', 'la más nueva primero y en qué quedó cada una (falló · te espera · parada · terminada)');
+  const p3 = L[1];
+  ok(p3.pasos.map(z => z.t).join(' | ') === 'Plan: Buscar el sitio y llenar | Buscador: Encontré la página del trámite | Ahora, Navegador: llenar el formulario | Falta, Revisor: revisar' && p3.accion === 'responder' && /Navegador espera tu sí: Enviar el formulario/.test(p3.porque), 'paso a paso en simple, lo que falta, y por qué espera a Juan');
+  ok(/tope/.test(L[2].porque) && /Sube el tope/.test(L[2].necesita) && L[2].accion === 'otra_vez', 'parada en el tope: por qué y qué necesita');
+  ok(/la página no abre/.test(L[0].porque) && L[0].accion === 'otra_vez' && L[0].quedo_texto === 'Falló', 'falló: el motivo del informe');
+  ok(L[3].quedo_texto === 'Terminada' && !L[3].necesita && L[3].pasos.some(z => z.t === 'Buscador: Abre de 9 a 17'), 'terminada: lo que hicieron, sin pedir nada');
+  ok(c.cuatroTareas_({}, t, []).length === 0, 'sin pedidos: lista vacía');
+  ok(/out\.tareas = cuatroTareas_\(vista\.estado, ahora, cuatroInformesLeer_\(60\)\)/.test(MOTOR), 'cuatro con { tareas: 1 } las devuelve (solo el principal: cuatroApi_)');
 }
 
 if (fallo) { console.log('::error::Los 4 Fantásticos: algo de los agentes no cumple (apps-script/cuatrolanzar.js).'); process.exit(1); }

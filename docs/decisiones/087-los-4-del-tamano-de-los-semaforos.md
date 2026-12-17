@@ -35,8 +35,13 @@ móvil, no deberían estar abajo del island bar».
   su color; trabado, un aro ámbar quieto; «te toca a ti», el aro durazno que late (también sin aviso); apagados, tenues.
   Las palabras quedan para VoiceOver (la etiqueta de la zona del toque) y para las Sesiones de los 4.
 - **Lo que se toca no se achica**: la zona del toque (`fila().toque`) mide 44 pt o más de alto, de la isla a la fila;
-  tocarla abre las Sesiones de los 4, como antes.
+  tocarla abre las Sesiones de los 4 o, con Los 4 quietos, la Pregunta de Los 4.
 - Con «reducir movimiento», sin movimiento ni latido (los aros quedan quietos).
+- **Siempre a la vista, también en el iPhone** (Juan, 17-dic-2026, registro pjmxrq3noq215: «Los 4 siempre están
+  disponibles»): la fila se ve en reposo aunque nadie trabaje ni te pida nada, en el iPad y en el iPhone (ahí la app
+  esconde la barra de estado mientras se ven). En alma-app es `LosCuatroIslaReglas.mostrarEnReposo` (siempre `true`); en
+  el Hub, `S.fila` depende solo de que llegue la vista de Los 4. Tocarlos quietos abre la **Pregunta de Los 4**
+  (alma-app `Los4ToqueReglas`); trabajando o esperando a Juan, sus pestañas.
 
 ## Por qué
 Los semáforos de Apple son la medida que Juan ya conoce y que se reconoce de un vistazo: un punto sólido de color se ve
@@ -50,7 +55,7 @@ estorbaban y empujaban la barra; al lado, en la misma línea y en la barra de es
 - No bajes la isla plegada de la barra de estado ni le cambies el alto: el check exige el de la barra.
 - alma-app (sus islas nativas, `LosCuatroIslaReglas` y `AlmaEnIslaReglas`) toma la isla del iPad de este alto en su PR,
   después de alma-app #391; hasta entonces las muestras del techo (`.github/los4-isla.js`) son las nuevas del Hub.
-- La capa (`CAPA.los4`) y la regla de abrir las Sesiones al tocar siguen de la Decisión 077.
+- La capa (`CAPA.los4`) sigue de la Decisión 077. Al tocar: quietos, la Pregunta de Los 4; si no, las Sesiones de los 4.
 
 ## Dónde vive
 - `js/alma-isla-reglas.js` (SEMAFORO, BARRA_ESTADO, FILA4, fila, bandaFila; aparato() e isla(): la isla plegada; banda)

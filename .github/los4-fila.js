@@ -88,6 +88,7 @@ ok(opBaja.length === 0, 'ninguna opacidad menor a 1 en Los 4 encendidos de la fi
 ok(/hora\(!grande && !fi\)/.test(isla), 'en el iPhone, con la fila la app esconde la barra de estado (la fila pasa por la señal y la batería)');
 ok(!/backdrop-filter|filter:\s*blur/.test(isla), 'la isla no lleva vidrio ni desenfoque');
 ok(/if \(!S\.actual && filaAhora\(\) && typeof S\.h\.sesiones === "function"\) \{ try \{ S\.h\.sesiones\(1\); \}/.test(isla) && /sesiones: abrirSesiones/.test(ini), 'tocar a Los 4 (la fila, sin aviso) con toque = 1 (la app decide: sus pestañas o la Pregunta de Los 4)');
+ok(/S\.fila = !!\(v && v\.ok\);/.test(isla), 'Los 4 siempre a la vista, también en reposo (Juan, 17-dic-2026: «Los 4 siempre están disponibles»; Decisión 087): la fila no depende de que trabajen');
 ok(/html\.isla-libre \{ --arr-top:/.test(ini), 'el inicio baja su barra de arriba con --isla-banda');
 
 if (fallo) { console.log('Los 4 tienen el tamaño de los botones de ventana de Apple, nítidos y a la altura de la isla (Decisión 087): corrige lo de arriba.'); process.exit(1); }

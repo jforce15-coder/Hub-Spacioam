@@ -185,22 +185,30 @@
     "@media (prefers-color-scheme: dark) { .isla4[data-isla=\"simulada\"] .i4-f::after { box-shadow: inset 0 0 0 .5px rgba(255,255,255,.18); } }",
     ".isla4.sin4 .i4-u { opacity: 0 !important; }",
     /* LA FILA (Decisiones 077 y 087; Juan, 17-dic-2026: «el mismo tamaño que usa Apple para sus botones… en las ventanas» y
-       «se mira borrosa, están como difuminados, están como apagados»): Los 4 como los botones de ventana de Apple, un
-       círculo SÓLIDO de su color del tamaño AlmaIslaReglas.SEMAFORO (--i4-cara, 12 pt), solo las 4 esferas y sin texto,
-       pegados a la derecha de la isla, AFUERA de lo negro y a su altura (z 3), con el filo fino y oscuro de los botones de
-       Apple para leerse también sobre claro. Nítidos: sin el dibujo de partículas, sin resplandor ni sombra difusa, sin
-       desenfoque ni vidrio, y encendidos con opacidad 1 (lo revisa .github/los4-fila.js). El estado se lee en el punto:
-       trabajando se mueve a su manera (las animaciones c4-* de la barra, a la mitad: su caja mide el doble y se escala a .5,
-       un círculo sigue nítido) con un aro fino de su color; trabado, un aro ámbar quieto; «te toca», el aro durazno que
-       late; apagados, tenues. Lo negro (la isla plegada, del alto de la barra de estado) es sólido.
+       «se mira borrosa, están como difuminados, están como apagados»): Los 4 del tamaño AlmaIslaReglas.SEMAFORO (--i4-cara,
+       12 pt: su nube de partículas mide eso), solo las 4 y sin texto, pegados a la derecha de la isla, AFUERA de lo negro y a
+       su altura (z 3). Cada uno es SU DIBUJO DE SIEMPRE: el mini universo con la chispa (AlmaCuatroColores.chispa: su
+       resplandor, sus partículas que giran y titilan, su núcleo y la estrella; Decisión 062). Juan, 17-dic-2026, cuando se
+       cambió por un círculo sólido: «ya no son destellos ni son galaxias como lo habíamos diseñado con partículas, sino que
+       ahora son círculos y no es lo que habíamos pedido… Lo que cambiamos fue únicamente funcionalidad y visibilidad y
+       comportamiento». Lo borroso se arregla con nitidez y brillo, no cambiando el dibujo: sin desenfoque, filtro ni vidrio,
+       a su escala entera (sin achicarse en reposo) y con opacidad 1 encendidos; afuera de lo negro, en claro, su núcleo y sus
+       partículas van en su tono hondo (.c4-bo, --c4-ptc: 3:1 contra lo claro). Lo revisa .github/los4-fila.js.
+       El estado se lee en el dibujo: trabajando se mueve a su manera (las animaciones c4-* de la barra, a la mitad: su caja
+       mide el doble y se escala a .5) con un aro fino de su color; trabado, un aro ámbar quieto; «te toca», el aro durazno
+       que late; apagados, tenues. Lo negro (la isla plegada, del alto de la barra de estado) es sólido.
        Decisión 087 (docs/decisiones/087-los-4-del-tamano-de-los-semaforos.md) */
     ".isla4.fila .i4-f { opacity: 1; pointer-events: auto; background: #000; }",
     ".isla4.fila .i4-u { width: var(--i4-cara); height: var(--i4-cara); margin: calc(var(--i4-cara) / -2) 0 0 calc(var(--i4-cara) / -2); z-index: 3; filter: none; }",
     ".isla4.fila .i4-u:not(.dentro) { opacity: 1; }",
-    ".isla4.fila .i4-k { width: calc(var(--i4-cara) * 2); height: calc(var(--i4-cara) * 2); margin: calc(var(--i4-cara) * -1) 0 0 calc(var(--i4-cara) * -1); transform: scale(.5); }",
-    ".isla4.fila .i4-a svg { display: none; } .isla4.fila .i4-a { border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0,0,0,.16); opacity: 1; filter: none; }",
-    ".isla4.fila .i4-u[data-e=\"apagado\"] .i4-a { opacity: .45; }",
-    ".isla4.fila .i4-u .aro { inset: -5px; border-width: 2.4px; animation: none; opacity: 0; }",
+    /* el mini universo ocupa UNI.R de UNI.lado de su dibujo (el resto es su resplandor): la caja crece --i4-uni para que su
+       nube mida la cara, y el doble para la mitad del movimiento */
+    ".isla4.fila .i4-k { --i4-caja: calc(var(--i4-cara) * var(--i4-uni, 2.095) * 2); width: var(--i4-caja); height: var(--i4-caja); margin: calc(var(--i4-caja) / -2) 0 0 calc(var(--i4-caja) / -2); transform: scale(.5); }",
+    ".isla4.fila .i4-a { opacity: 1; filter: none; } .isla4.fila .i4-u svg, .isla4.fila .i4-u[data-e] svg { transform: none; opacity: 1; filter: none; }",
+    ".isla4.fila .i4-u[data-e=\"apagado\"] svg { opacity: .45; }",
+    "@media (prefers-color-scheme: light) { .isla4.fila .i4-u .c4-bo { opacity: 1; } .isla4.fila .i4-u .c4-pt { fill: var(--c4-ptc); } }",
+    /* el aro de estado, del mismo tamaño de antes alrededor de la nube (5 pt afuera de la cara, a la mitad: la caja es el doble) */
+    ".isla4.fila .i4-u .aro { inset: calc(var(--i4-cara) * (var(--i4-uni, 2.095) - 1) - 5px); border-width: 2.4px; animation: none; opacity: 0; }",
     ".isla4.fila .i4-u[data-e=\"trabajando\"] .aro { border-color: var(--c); opacity: .9; } .isla4.fila .i4-u[data-e=\"trabado\"] .aro { border-color: #E3A008; opacity: 1; }",
     ".isla4.fila .i4-u[data-pide] .aro, .isla4.fila .i4-u[data-toca] .aro { border-color: #E9826A; animation: i4-aro-fila calc(1.4s * var(--c4-r, 1.6667)) ease-out infinite; }",
     "@keyframes i4-aro-fila { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }",
@@ -387,6 +395,8 @@
     var grande = !adentro && !fi && S.rep.estado === "adentro";   // recién terminaron: adentro de la isla grande, juntos
     S.el.classList.toggle("fila", !!fi);
     if (fi) { S.el.style.setProperty("--i4-cara", fi.cara + "px");
+      /* el mini universo ocupa UNI.R de UNI.lado de su dibujo (el resto es su resplandor): su nube mide la cara */
+      try { var U = w.AlmaCuatroColores.universo; S.el.style.setProperty("--i4-uni", (U.lado / U.R).toFixed(3)); } catch (x) {}
       var tq = $q(".i4-toque"); if (tq) { tq.style.left = fi.toque.x.toFixed(1) + "px"; tq.style.top = fi.toque.y.toFixed(1) + "px"; tq.style.width = fi.toque.w.toFixed(1) + "px"; tq.style.height = fi.toque.h.toFixed(1) + "px"; } }
     ROLES.forEach(function (r, i) {
       var u = $q('.i4-u[data-r="' + r + '"]'); if (!u) return;

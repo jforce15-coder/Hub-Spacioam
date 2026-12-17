@@ -19,7 +19,7 @@ su pregunta (aclaraciones.md).
   o pedir otra (`apps-script/videoartista.js`, hoja VIDEOS_ARTISTA, `alma/creador.html`) · prueba: robot con un doble del motor
   (sin gastar) y una sola prueba real de 5 s con el sí de Juan · Cómo probarlo: 1. En un panel con toma, «Poner el mundo».
   Debería verse real ↔ IA y el costo.
-- [ ] T5 [H5] Avatar (espera pregunta 2): fotos propias + consentimiento → hoja del avatar; paneles «Avatar» por generar
+- [ ] T5 [H5] Avatar (decidido 17-dic: de 10 a 15 fotos propias + video de consentimiento) → hoja del avatar; paneles «Avatar» por generar
   (`alma/creador.html`, `apps-script/videoartista.js`, Drive privado) · reusa: Hoja de personaje · prueba: robot con doble ·
   Cómo probarlo: 1. Crea tu avatar. Debería pedir fotos y la frase de consentimiento.
 - [ ] T6 [H7] Editar como un Moment: el editor de Moments con varias tomas en orden, recorte, tramo lento y la canción de Jam

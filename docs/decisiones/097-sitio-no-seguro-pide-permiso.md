@@ -21,8 +21,8 @@ por el gobierno («tramites-gob-es.com») se abría igual, y en el Navegador de 
   sí de Juan con `pedir_permiso` y `sitio`: Juan ve en la tarjeta de permiso de siempre el sitio y sus riesgos. El sí vale
   para ese sitio por `SES_PERMISO_MIN_` minutos y nunca sirve para tocar lo que paga, envía o borra.
 - **El Navegador de Alma (Juan navegando)**: antes de abrir un sitio no seguro, la app avisa con sus riesgos y dos botones,
-  «Volver» y «Entrar de todos modos». El sí vale para ese sitio mientras la app está abierta. La pantalla es la de permiso
-  que ya existe (un aviso de iOS) hasta que Juan elija la tarjeta en el banco A · B · C («Página no segura»).
+  «Volver a lo seguro» y «Entiendo los riesgos, entrar». El sí vale para ese sitio mientras la app está abierta. La pantalla
+  tapa toda la página: Juan eligió «B · Pantalla completa» en el banco «Página no segura» (17-dic-2026).
 - **Trámites**: el Plan del trámite pone primero la página oficial y marca el paso que cae en un sitio no seguro.
 
 ## Por qué

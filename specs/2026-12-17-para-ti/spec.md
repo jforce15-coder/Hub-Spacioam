@@ -26,3 +26,8 @@ Decisión 075.
 
 ## Retro del kit
 Le sobró separar especificar/aclarar/planear en archivos: todo era tinta y cupo en este spec. No le faltó nada.
+
+## Agregado el mismo día (Juan, 17-dic-2026, tinta)
+8. Como Juan, leo el título de cada tarjeta en 4 palabras o menos, en una línea y sin «…»; el título largo pasa al porqué
+   (`titulo_corto` con la regla única `tituloValidar_` / `tituloEnCuatro_` de `apps-script/pruebaguiada.js`).
+9. Como Juan, entro a la app y el Centro de mando no se abre solo, ni con algo urgente: solo veo el número del botón.

@@ -7,6 +7,8 @@
    4. El título de cada tarjeta: 4 palabras o menos, en una línea, sin «…» (Juan, 17-dic-2026). Sale de titulo_corto, que
       el Hub arma con la ÚNICA regla (tituloValidar_ / tituloEnCuatro_ de pruebaguiada.js, nadie más la define); la tarjeta
       no recorta ni desborda (nowrap, overflow hidden, sin ellipsis) y el título largo pasa al porqué.
+   5. Pendientes NUNCA se abre solo al entrar a la app, ni con algo urgente (Juan, 17-dic-2026): solo cuenta el número del
+      botón. Lo que carga, pinta o cuenta no abre la hoja, y en el inicio cada SANav.pendientes( nace de un toque de Juan.
    node .github/pendientes-para-ti.js [raíz] */
 const fs = require('fs'), path = require('path');
 const R = process.argv[2] || path.join(__dirname, '..');
@@ -68,4 +70,11 @@ const tarjeta = fuente(NAV, 'pvParaTarjeta') || '';
 ok(/p\.titulo_corto \|\| p\.titulo/.test(tarjeta) && /porque = largo \+/.test(tarjeta), '4 · la tarjeta pinta titulo_corto y el título largo pasa al porqué');
 const css = (NAV.match(/\.san-scope \.san-pt-t\{[^}]*\}/) || [''])[0];
 ok(/white-space:nowrap/.test(css) && /overflow:hidden/.test(css) && !/ellipsis/.test(css) && !/overflow-wrap:anywhere/.test(css), '4 · el título va en una línea que no desborda y nunca con «…» (nowrap, overflow hidden, sin ellipsis)');
+/* 5 · nunca se abre solo */
+const abre = /pendAbrir\(true\)|pendDesdeBoton\(|SANav\.pendientes\(/;
+const sueltas = ['pendCargar', 'pendPintar', 'pendNumeroPoner', 'pvParaTi', 'pendLista', 'pendTemas'].filter(n => abre.test(fuente(NAV, n) || ''));
+ok(!sueltas.length, '5 · cargar, pintar o contar Pendientes no abre la hoja (Juan: nunca se abre solo, ni con algo urgente)' + (sueltas.length ? ': ' + sueltas.join(', ') : ''));
+const INI = fs.readFileSync(path.join(R, 'alma/inicio.html'), 'utf8').split('\n');
+const solas = INI.map((l, i) => ({ l, i })).filter(z => /SANav\.pendientes\(/.test(z.l) && !/toque\(|e\.target|#reportes|onclick|addEventListener|abrir: function/.test(INI.slice(Math.max(0, z.i - 4), z.i + 1).join('\n')));
+ok(!solas.length, '5 · en el inicio, cada SANav.pendientes( nace de un toque (botón, Tablero, Ajustes › Reportes): nada lo abre al entrar' + (solas.length ? ': líneas ' + solas.map(z => z.i + 1).join(', ') : ''));
 process.exit(fallo);

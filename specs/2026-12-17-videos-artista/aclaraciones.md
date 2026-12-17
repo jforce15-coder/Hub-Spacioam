@@ -36,6 +36,14 @@ Opciones:
 - C · Lo paga el artista con su propia cuenta del motor: nosotros no pagamos nada, pero el artista tiene que abrir una cuenta y
   poner su llave (difícil para quien empieza).
 
+**Decisión de Juan (17-dic-2026), el motor:** «deberíamos de optar por Wan 2, que es más barato que Kling. Y inclusive deberíamos
+de poder hacerlo con IA local eventualmente». El Mundo con IA usa **Wan 2.2** (abierto, de Alibaba), con VACE para cambiar el
+entorno y dejar a la persona. Precios de lista en fal.ai el 17-dic-2026 (no de una factura nuestra): Wan 2.2 VACE a 720p 0,10 USD/s
+(30 s ≈ 3 USD; 60 s ≈ 6 USD; ~9 USD con repeticiones) y Wan 2.2 video a video a 720p 0,08 USD/s (30 s ≈ 2,40 USD). Como sus pesos
+son abiertos, la misma acción `video_mundo` podrá pasar después a un equipo propio (IA local) sin tocar la app: el motor es una
+llave de configuración, nunca un nombre fijo en el código.
+**Sigue en niebla:** quién paga (A · créditos por plan, B · Spacio AM con tope, C · cuenta propia del artista).
+
 ## Pregunta 2 · Cómo se crea el avatar
 **Contexto:** un avatar es la cara y el cuerpo de una persona hechos por IA. Mal cuidado, alguien podría hacer el avatar de otra
 persona. Afecta lo que el artista ve al empezar y lo que se guarda de él.

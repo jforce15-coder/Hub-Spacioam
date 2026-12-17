@@ -14,8 +14,28 @@ pestañas con la línea que marca la elegida y carruseles de tarjetas. Sin feed 
    pestañas son siempre **Skills · Herramientas · Logros**. Body Skills la usa el día que se construya, con su línea
    `bodyskills` (cueros y cremas), sin copiarla.
 2. **La línea visual es una constante**: `ELEGIDA` en `js/sa-perfil-oficio.js` (A · Cada una su línea, B · Cueros y
-   cremas, C · Papel de Alma). Juan la elige en la prueba «Línea del perfil» (registro pjmxrpulnv649); al elegir se cambia
-   solo esa letra. Mientras, la A (la recomendada).
+   cremas, C · Papel de Alma). Juan la eligió en la prueba «Línea del perfil» (registro pjmxrpulnv649) el 17-dic-2026:
+   **la C**, con un cambio. Su versión: «Me gustaría que fuera la opción C. Sin embargo, hoy me lo estás mostrando blanco,
+   pero tiene también un tono como corinto o rojizo. Ese lo quiero cambiar por un beige suave, muy al estilo Apple, muy
+   minimalista, muy limpio el diseño». El Papel queda: fondo `#FAF8F5`, tinta grafito `#2C2C2E`, texto suave `#6E6E73`,
+   la arena `#D9C7AE` en la línea, el anillo y la barra, y un beige más hondo `#7A6548` para el texto pequeño (la arena
+   sola da 1.6:1; el hondo, 5.2:1). Cocina y Música usan el Papel; Body Skills sigue en crema.
+6. **Tu estilo** (Juan, 17-dic-2026: «que los usuarios pudieran, tanto en Body Skills como aquí, tener cierto nivel de
+   personalización de su perfil… escojo entre las opciones ya predefinidas o puedo diseñar mi propio estilo»). Cada
+   persona cambia cómo se ve SU perfil con un botón discreto junto a su foto («Tu estilo»; arriba a la derecha está la esfera de navegación) que abre una hoja desde abajo:
+   - las líneas de la casa (`LINEAS`: Papel de fábrica, Crema, Cuero, Cocina de noche, Jam negro);
+   - **Diseña el tuyo**: describe en palabras (o con la voz, `SAMicrofono`) y Alma devuelve un tema
+     (`perfil_oficio` `que: "estilo_disenar"`; el modelo rápido de Cocina, prompt en JSON, respuesta solo JSON; si el
+     tema no pasa, lo intenta una vez más diciendo por qué; como mucho 12 al día por persona, contados antes de llamar).
+   Lo que se ve es siempre lo mismo: solo cambian colores (#RRGGBB), la letra (lista cerrada: Valky, Cormorant,
+   Montserrat o la del sistema, las que el Hub ya carga), la forma (suave o recta), un detalle (ninguno, pespunte o luz)
+   y dos textos propios (cap, máximo 40; nota, máximo 140), escapados. **Un tema es solo datos**: lo valida
+   `poTemaValidar_` (bloque TEMA), que se niega a lo que no sea hex, letra de la lista o texto corto, tira lo demás y
+   ajusta el texto suave y el del acento hasta 4.5:1. El bloque está igual en `js/sa-perfil-oficio.js` y en
+   `apps-script/perfiloficio.js` (el cliente y el Hub; Apps Script no puede cargar un archivo de la web), y la revisión
+   lo compara letra por letra. Se guarda por persona y por módulo en el Hub (`PERFIL_ESTILO:<correo>`, `que: "estilo"`)
+   y viene con la respuesta de `perfil_oficio`; el aparato guarda una copia para pintar al instante. Elegir la de fábrica
+   guarda `null`: si la línea de fábrica cambia, esa persona la sigue.
 3. **Qué cuenta como skill** (propuesto por Claude):
    - Cocina: las **técnicas** de `CMI_TECNICAS_` (aprendida = tiene su logro `tecnica:<k>`) y las **recetas que ya
      cocina** (dominada a las 3 veces). Herramientas: las suyas (`cocinamia.js`). Datos de una sola acción del Hub:
@@ -31,7 +51,8 @@ pestañas con la línea que marca la elegida y carruseles de tarjetas. Sin feed 
    perfil» de Favoritos (en pantallas de 360 px o menos el título se esconde: queda Favoritos).
 
 ## Por qué
-La línea visual espera la elección de Juan en Pruebas; mientras, la A.
+La línea visual la eligió Juan mirando (C, con el beige en lugar del rojizo). Tu estilo da libertad sin abrir la puerta a
+CSS o HTML del modelo: lo que se ve no cambia y el tema pasa por una sola validación en los dos lados.
 Que los tres oficios se vean como uno solo sin tres copias que se separan con el tiempo (regla de la pirámide), y que la
 línea se pueda cambiar sin tocar los módulos.
 
@@ -40,7 +61,8 @@ línea se pueda cambiar sin tocar los módulos.
 - `js/alma-cocina-mia.js` (perfilCfg, pintarMia) y `alma/cocina.html`
 - `js/jam-oficio.js` (anotar, LOGROS, cfg, abrir) y `alma/musica-estudio.html`
 - `apps-script/perfiloficio.js` (perfilOficioApi_, PO_MUSICA_CLAVE_), `apps-script/logros.js` (LOGROS_MODULOS_) y la ruta en `apps-script/Código.js`
-- `.github/perfil-oficio.js` (la revisión, con dobles)
+- `.github/perfil-oficio.js` (la revisión, con dobles: la línea de Juan, el bloque TEMA igual en los dos lados, la
+  validación, el guardado por persona y módulo, el reintento y el límite del día)
 
 ## Lo que no se toca
 - No copies el HTML ni el CSS del perfil a un módulo: pásale la configuración a `SAPerfilOficio.montar`.
@@ -48,3 +70,6 @@ línea se pueda cambiar sin tocar los módulos.
 - No agregues un logro de música solo en la página: va en `LOGROS` de `js/jam-oficio.js` y en `PO_MUSICA_CLAVE_` del Hub
   (lo revisa `.github/perfil-oficio.js`).
 - No guardes en el Hub lo que se toca en Jam Studio: solo los logros ganados, con sesión.
+- No dejes que el modelo devuelva CSS, HTML ni una letra fuera de la lista: todo tema pasa por `poTemaValidar_` antes de
+  guardarse y antes de pintarse. Si cambias el bloque TEMA, cámbialo en los dos archivos.
+- No le cambies a nadie su estilo desde el código: cambiar `ELEGIDA` o el Papel mueve solo a quien está en «de fábrica».

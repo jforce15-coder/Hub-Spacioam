@@ -212,6 +212,7 @@ function cuatroEmpezar_(e, ahora, c, quien) {
   var a = cuatroLibre_(quien);
   a.estado = 'trabajando'; a.pedido = c.pedido; a.objetivo = c.objetivo; a.paso = 'Empezando'; a.desde = ahora; a.ultimo = ahora;
   if (c.parte) a.parte = c.parte;
+  if (c.nota) a.nota = cuatroCorta_(c.nota, CUATRO_NOTA_MAX_);   // un reintento desde la Base trae lo que ya tenía (cuatrobase.js)
   if (c.esp) { a.esp = c.esp; a.espn = c.espn || c.esp; }   // el sombrero de un especialista de la Agencia para esta parte (agencia.js, Decisión 072)
   if (quien !== c.rol) a.como = c.rol;   // ayuda con la parte de otro rol (CUATRO_AYUDA_): sus pasos y herramientas son los de ese rol
   e.agentes[quien] = a;
@@ -422,8 +423,16 @@ function cuatroPaso_(e, ahora, topes, rol, p) {
     return { ok: false, seguir: true, negado: true, motivo: f.motivo };
   }
   a.negados = 0; a.paso = cuatroCorta_(p.paso, CUATRO_PASO_MAX_); a.ultimo = ahora;
+  /* El mismo paso otra vez (REGLA_TRABADO, cuatrobase.js): cuántas veces seguidas lo dijo. Decisión 083 (docs/decisiones/083-base-de-los-4.md) */
+  var k = cuatroRepiteClave_(a.paso); a.rep = a.rep && a.rep.k === k ? { k: k, n: (Number(a.rep.n) || 0) + 1 } : { k: k, n: 1 };
   a.progreso = Math.max(Number(a.progreso) || 0, Math.min(99, Math.max(0, Math.round(Number(p.progreso) || 0))));
   return { ok: true, seguir: true, queda_tarea_usd: cuatroUsd_(topeT - gastoTarea), queda_dia_usd: cuatroUsd_(topes.tope_dia_usd - e.gasto_dia) };
+}
+/* La llave corta de un paso (sin mayúsculas, acentos ni números): «Abro Safari…» dicho dos veces es el mismo paso. */
+function cuatroRepiteClave_(t) {
+  t = String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  var h = 5381; for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0;
+  return h.toString(36);
 }
 /* El tope de la tarea de un pedido: el de Ajustes o, si el pedido trae uno propio más bajo (la prueba real), ese. */
 function cuatroTopeTarea_(ped, topes) { return ped && Number(ped.tope) > 0 ? Math.min(Number(ped.tope), topes.tope_tarea_usd) : topes.tope_tarea_usd; }

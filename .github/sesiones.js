@@ -41,6 +41,7 @@ function caja() {
     navdepHerramienta_: () => ({ ok: true }) };
   vm.createContext(ctx);
   vm.runInContext(MOTOR, ctx, { filename: 'cuatro.js' });
+  vm.runInContext(fs.readFileSync(path.join(DIR, 'cuatrobase.js'), 'utf8'), ctx, { filename: 'cuatrobase.js' });   // la Base de Los 4 (Decisión 083)
   vm.runInContext(LANZAR, ctx, { filename: 'cuatrolanzar.js' });
   vm.runInContext(SES, ctx, { filename: 'sesiones.js' });
   vm.runInContext(CAMINOS, ctx, { filename: 'caminos.js' });

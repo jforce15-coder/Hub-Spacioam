@@ -1,6 +1,6 @@
 #!/bin/bash
 # Kit de la Mac de IA local: corre los packs de paquetes.json en orden.
-# Decisión 083 (docs/decisiones/083-kit-mac-ia-local.md)
+# Decisión 084 (docs/decisiones/084-kit-mac-ia-local.md)
 #
 #   bash instalar.sh              corre los packs «listo» que falten, en orden; se detiene al primer error
 #   bash instalar.sh --pack 02    corre solo ese pack (aunque ya esté hecho)

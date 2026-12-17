@@ -1,6 +1,6 @@
 {
   "kit": "Kit de la Mac de IA local",
-  "decision": "083",
+  "decision": "084",
   "requisitos": {
     "macos_minimo": 14,
     "procesador": "Apple silicon (M1 o más nuevo); Freefall no corre en Mac con Intel"

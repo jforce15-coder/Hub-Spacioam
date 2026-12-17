@@ -1,5 +1,5 @@
 #!/bin/bash
-# Kit de la Mac de IA local · piezas comunes de los packs (Decisión 083).
+# Kit de la Mac de IA local · piezas comunes de los packs (Decisión 084).
 # Lo cargan instalar.sh y cada pack con «source». No instala nada por sí solo.
 # Reglas de todos los packs: se pueden correr otra vez sin romper nada (idempotentes), dicen qué hacen antes de hacerlo,
 # se detienen al primer error y nunca escriben una llave en un archivo, en la pantalla ni en el repo.

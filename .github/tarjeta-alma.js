@@ -35,7 +35,7 @@ function caja() {
     libroAnotar_: (adm, inp) => { x.libro.push(inp); return { ok: true }; },
     UrlFetchApp: { fetch: (url, o) => { x.fetch.push({ url, auth: (o.headers || {}).Authorization }); return { getResponseCode: () => 200, getContentText: () => JSON.stringify(TARJETA) }; } } };
   vm.createContext(ctx);
-  ['cuatro.js', 'cuatrolanzar.js', 'sesiones.js', 'caminos.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
+  ['cuatro.js', 'cuatrobase.js', 'cuatrolanzar.js', 'sesiones.js', 'caminos.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
   vm.runInContext(TJA, ctx, { filename: 'tarjetaalma.js' });
   Object.assign(ctx, { _x: x, _props: props, _cache: cache, _hojas: hojas });
   return ctx;

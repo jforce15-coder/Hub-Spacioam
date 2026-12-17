@@ -1,6 +1,6 @@
 #!/bin/bash
 # Pack 03 · Puente con Alma (Puente de escritorio).
-# Decisión 083 (docs/decisiones/083-kit-mac-ia-local.md)
+# Decisión 084 (docs/decisiones/084-kit-mac-ia-local.md)
 # Un agente de launchd que le pregunta al Hub si hay tareas de escritorio (solo salidas HTTPS, ningún puerto abierto) y
 # las corre con Freefall. La Mac se identifica con una llave propia que se crea aquí, queda en el Llavero y Juan la pega
 # una vez en la app de Alma (Ajustes › Llaves › ESCRITORIO_LLAVE). La llave nunca se muestra ni se escribe en un archivo.

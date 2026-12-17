@@ -1,0 +1,50 @@
+/* Para ti · «Lo que necesito de ti» (Juan, 17-dic-2026; Decisión 075). Que no vuelva:
+   1. Pendientes abre siempre en Para ti (PV.vista "para", primera del menú) y la lista sale de pvParaJuntar: solo Decidir y
+      pruebas de elegir (A · B · C) «por probar». Ninguna prueba de producto.
+   2. Cada tarjeta lleva su CTA en grande (pvCta / pendCta_ del Hub), el control ahí mismo y el estado vacío digno.
+   3. El Hub solo manda a Pendientes y a pruebas_para_juan las pruebas de elegir (pendPruebasDeJuan_, PJ_PRODUCTO_);
+      proyecto_upsert avisa cuando guarda una prueba de producto. El número del botón es lo que de verdad espera a Juan.
+   node .github/pendientes-para-ti.js [raíz] */
+const fs = require('fs'), path = require('path');
+const R = process.argv[2] || path.join(__dirname, '..');
+let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
+const NAV = fs.readFileSync(path.join(R, 'js/sa-nav.js'), 'utf8');
+const leer = (f) => fs.readFileSync(path.join(R, 'apps-script', f), 'utf8');
+const PEN = leer('pendientes.js'), PH = leer('pruebahistorial.js'), REG = leer('registro.js'), COD = leer('Código.js');
+function fuente(T, nombre) {
+  const i = T.indexOf('function ' + nombre + '(');
+  if (i < 0 || T.indexOf('function ' + nombre + '(', i + 1) >= 0) return null;
+  let j = T.indexOf('{', i), n = 0, k = j;
+  for (; k < T.length; k++) { if (T[k] === '{') n++; else if (T[k] === '}' && --n === 0) break; }
+  return T.slice(i, k + 1);
+}
+const fn = (T, n) => { const f = fuente(T, n); return f ? new Function(f + '; return ' + n + ';')() : null; };
+
+/* 1 · abre en Para ti y la lista no trae pruebas de producto */
+ok(/PV\.vista = "para";/.test(NAV) && /var PV_MENU = \[\["para", "Para ti"/.test(NAV), '1 · Pendientes abre en «Para ti», la primera del menú del Centro de mando');
+ok(/else PV\.vista = "para";/.test(fuente(NAV, 'pendDesdeBoton') || ''), '1 · el botón de Pendientes (sin pestaña) siempre vuelve a «Para ti»');
+const juntar = fn(NAV, 'pvParaJuntar');
+ok(!!juntar, '1 · una sola pvParaJuntar');
+if (juntar) {
+  const L = juntar([
+    { tipo: 'decidir', id: 'a', ts: 1, p: {} }, { tipo: 'decidir', id: 'b', ts: 2, urgente: true, p: {} },
+    { tipo: 'probar', id: 'c', ts: 9, p: { tipo: 'elegir', estado: 'por probar' } }, { tipo: 'probar', id: 'd', ts: 9, p: { tipo: 'funciona', estado: 'por probar' } },
+    { tipo: 'probar', id: 'e', ts: 9, p: { estado: 'por probar' } }, { tipo: 'leer', id: 'f', ts: 9, p: {} }, { tipo: 'curso', id: 'g', ts: 9, p: {} }]);
+  ok(L.map((x) => x.id).join() === 'b,a,c', '1 · Para ti: lo urgente, luego Decidir, luego las pruebas de elegir; nada de producto, Leer ni En curso (salió ' + L.map((x) => x.id).join() + ')');
+}
+/* 2 · el CTA y el control ahí mismo */
+const cta = fn(NAV, 'pvCta'), rec = fn(NAV, 'pvRecomendada'), tar = fuente(NAV, 'pvParaTarjeta') || '', para = fuente(NAV, 'pvParaTi') || '';
+ok(!!cta && cta({ tipo: 'probar', p: {} }) === 'Mira la prueba y elige' && cta({ tipo: 'decidir', p: { cta: 'Pon la llave' } }) === 'Pon la llave' && cta({ tipo: 'decidir', p: { responder: true } }) === 'Responde', '2 · pvCta: el del Hub, o el mismo cálculo');
+ok(!!rec && rec({ tarjeta: { tipo: 'pregunta', opciones: ['X', 'Y'] }, contexto: { propone: 'Te recomiendo: Y' } }) === 'Y', '2 · pvRecomendada marca la opción que se recomienda');
+ok(/san-pt-cta", pvCta\(x\)/.test(tar) && /pendOpciones\(/.test(tar) && /pendResponder\(/.test(tar) && /pruebaAbrir\(p\)/.test(tar) && /cerrarHueco\(c,/.test(tar), '2 · cada tarjeta: CTA en grande, opciones, responder escrito o dictado, abrir la prueba, y se va con su hueco cerrándose');
+ok(/Nada te espera\./.test(para) && /Alma sigue trabajando\./.test(para), '2 · el estado vacío: «Nada te espera. Alma sigue trabajando.»');
+ok(/Proyecto › Subproyecto|" › " \+ pvSub/.test(para) && !/esfera/i.test(para), '2 · agrupado por Proyecto › Subproyecto, nunca por esfera');
+/* 3 · el Hub */
+const pc = fn(PEN, 'pendCta_');
+ok(!!pc && pc({ tipo: 'elegir' }) === 'Mira la prueba y elige' && pc({ tipo_tarjeta: 'desbloquear', acciones: [{ url: 'https://x/alma/inicio.html#ajustes-llaves' }] }) === 'Pon la llave' && pc({ tarjeta: { tipo: 'pregunta', opciones: ['a', 'b'] }, responder: true }) === 'Elige una', '3 · pendCta_ da un verbo claro');
+ok(/pruebas = pendPruebasDeJuan_\(adm\)/.test(fuente(PEN, 'pendientesTodo_') || '') && /si\[p\.id\] === 'elegir'/.test(fuente(PEN, 'pendPruebasDeJuan_') || ''), '3 · Pendientes solo recibe pruebas de elegir (pendPruebasDeJuan_)');
+ok(/x\.tipo !== 'elegir'[^\n]*PJ_PRODUCTO_/.test(fuente(PH, 'pruebasParaJuan_') || ''), '3 · pruebas_para_juan deja fuera las de producto (PJ_PRODUCTO_)');
+ok(/pruebaTipo_\(phGuion_\(m\)\) !== 'elegir'\) out\.aviso/.test(fuente(REG, 'regUpsert_') || ''), '3 · proyecto_upsert avisa que una prueba de producto no va a Juan');
+ok(/case 'para_juan': return json_\(pendParaJuanRobot_\(\)\)/.test(COD), '3 · el robot para_juan dice lo que Juan ve en Para ti');
+ok(/n = pendNumero\(\)/.test(fuente(NAV, 'pendPintar') || '') && /pruebas\.lista[^\n]*elegir/.test(fuente(NAV, 'pendNumero') || ''), '3 · el número del botón es lo que espera a Juan (Decidir + pruebas de elegir)');
+process.exit(fallo);

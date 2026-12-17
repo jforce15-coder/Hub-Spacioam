@@ -369,6 +369,7 @@ function pjMotivo_(m, v, e, rev, archivada, notasBanco) {
   if (rev && revisadoEs_(rev, 'pr:' + m.id, desde)) return 'ya la abrió';
   return '';
 }
+var PJ_PRODUCTO_ = 'prueba de producto: no va a Juan, la prueban los bots después de unir';
 function pruebasParaJuan_() {
   var adm = agPrincipal_(); if (!adm || !adm.email) return { ok: false, error: 'sin administrador principal' };
   var todas = microFilasTodas_(), porId = {}, email = String(adm.email).toLowerCase(), rev = revisadoLeer_(adm), arch = phArchivadas_(), ahora = Date.now(), pruebas = [], quitadas = [];
@@ -377,12 +378,15 @@ function pruebasParaJuan_() {
     if (!phDeJuan_(m, email)) return;
     var v = regVista_(m); if (!regAbierto_(v) && !(m.prueba && m.prueba.estado)) return;
     var g = phGuion_(m) || {}, x = phDeProyecto_(m, porId), e = pruebaEstadoDe_(m, porId);
+    /* Solo las de elegir (A · B · C) van a Juan (Juan, 17-dic-2026: «solo las pruebas de ABC, no las pruebas de producto»):
+       una prueba de producto (lo ya hecho que falta ver funcionar) la prueban los bots después de unir. Decisión 075. */
+    if (x.tipo !== 'elegir') { if (v.estado === 'por probar') quitadas.push({ id: m.id, nombre: m.nombre, motivo: PJ_PRODUCTO_ }); return; }
     var motivo = pjMotivo_(m, v, e, rev, !!phArchivoDe_(x, arch, ahora), g.banco ? pvNotasCrudas_(g.banco) : []);
     if (motivo) { if (v.estado === 'por probar') quitadas.push({ id: m.id, nombre: m.nombre, motivo: motivo }); return; }
     pruebas.push({ id: m.id, prueba: 'pr:' + m.id, nombre: m.nombre, ruta: v.ruta && v.ruta.texto || '', tipo: x.tipo, desde: x.desde ? new Date(x.desde).toISOString() : '', enlace: pruebaEnlace_(m.id) });
   });
   pruebas.sort(function (a, b) { return String(b.desde).localeCompare(String(a.desde)); });
-  return { ok: true, pruebas: pruebas, quitadas: quitadas, regla: 'Solo estos enlaces van a Juan. Una prueba que no está aquí ya la contestó, la abrió o no le toca a él.' };
+  return { ok: true, pruebas: pruebas, quitadas: quitadas, regla: 'Solo estos enlaces van a Juan, y solo son de elegir (A · B · C). Una prueba que no está aquí ya la contestó, la abrió, es de producto o no le toca a él.' };
 }
 
 /* ── Revisado (por administrador y por id) ── */

@@ -1,0 +1,35 @@
+# 075 · Para ti: Pendientes abre en «Lo que necesito de ti» y solo trae pruebas de elegir
+**Estado:** vigente
+**Fecha:** 17-dic-2026 · **Quién decidió:** Juan
+
+## Contexto
+Juan no respondía las decisiones porque estaban repartidas: unas en Temas, otras en Tareas, otras en el registro de
+proyectos, y unas 86 pruebas «por probar» de cosas ya unidas tapaban las pocas que de verdad pedían su elección.
+
+## Decisión
+Juan, 17-dic-2026, tal cual: «al momento de yo entrar al botón de pendientes, yo ahí debería de ver todo actualizado lo que
+tú necesitas de mí… quiero quitar de ahí todas las pruebas de cosas que ya se implementaron… solo las pruebas de ABC… tiene
+que estar súper claro cuál es el CTA».
+- El botón de Pendientes abre siempre en **Para ti** («Lo que necesito de ti»), la primera opción del menú del Centro de
+  mando. Temas, Tareas, Pruebas, Mapas y Reportes siguen al lado.
+- La lista se arma en cada apertura con lo fresco del Hub: lo que pide su sí (Decidir: registro de proyectos, Alma, Claudio)
+  y las **pruebas de elegir** (A · B · C) que de verdad lo esperan. Por Proyecto › Subproyecto, lo urgente primero.
+- Cada tarjeta dice en grande el **CTA** (un verbo: «Elige una», «Responde», «Mira la prueba y elige», «Pon la llave»,
+  «Revisa y aprueba», «Di une»), qué es, el porqué en corto y el control ahí mismo. La opción recomendada va marcada.
+- Las **pruebas de producto** (lo ya hecho que falta ver funcionar) no van a Juan: las prueban los bots después de unir.
+  Ni Pendientes ni `pruebas_para_juan` las traen; `proyecto_upsert` lo avisa al guardarlas.
+- El número del botón es lo que de verdad espera a Juan (Decidir + pruebas de elegir); las notificaciones no suman.
+
+## Por qué
+Una sola puerta con una sola pregunta por tarjeta: Juan entra, ve qué le toca y lo resuelve ahí. Lo que no pide nada de él
+es ruido y hace que lo importante se pierda.
+
+## Lo que no se toca
+- No vuelvas a meter pruebas de producto en Pendientes ni en `pruebas_para_juan`.
+- No quites el CTA de la tarjeta ni hagas que Pendientes abra en otra vista.
+- Lo revisa `.github/pendientes-para-ti.js`.
+
+## Dónde vive
+- `js/sa-nav.js` (pvParaTi, pvParaTarjeta, pvParaJuntar, pvCta, pvRecomendada, pendNumero)
+- `apps-script/pendientes.js` (pendCta_, pendPruebasDeJuan_, pendParaJuanRobot_ · robot `para_juan`)
+- `apps-script/pruebahistorial.js` (pruebasParaJuan_ · PJ_PRODUCTO_) y `apps-script/registro.js` (aviso en regUpsert_)

@@ -249,10 +249,44 @@ function pendientesTodo_(ses, v) {
     var items = pendItems_(ses, adm).filter(function (x) { return x.seccion === 'atencion'; }).sort(PEND_ORDEN_);
     /* Pruebas guiadas (#1063, pruebaguiada.js): aparte, en su pestaña. No entran en items, areas ni total: ni el número,
        ni el arco de esferas, ni el globo las cuentan. */
-    var pruebas = { lista: [], probadas: [], total: 0 }; try { pruebas = pruebaTarjetas_(adm); } catch (e) { console.error('pendientesTodo_ pruebas: ' + e); }
+    var pruebas = { lista: [], probadas: [], total: 0 }; try { pruebas = pendPruebasDeJuan_(adm); } catch (e) { console.error('pendientesTodo_ pruebas: ' + e); }
     proyectoRutaPoner_(items.filter(function (x) { return !x.ruta; }));
+    items.forEach(function (x) { x.cta = pendCta_(x); }); (pruebas.lista || []).forEach(function (x) { x.cta = pendCta_(x); });
     return { ok: true, areas: pendAreas_(items), proyectos: proyectoGrupos_(items.concat(pruebas.lista || [])), total: items.length, atencion: items, leer: [], listo: [], pruebas: pruebas };
   });
+}
+/* El CTA de cada tarjeta de «Lo que necesito de ti» (Juan, 17-dic-2026: «tiene que estar súper claro cuál es el CTA que tú
+   necesitas de mí»): un verbo que dice qué hacer. Puro (lo prueba .github/pendientes-para-ti.js); la app lo pinta en grande. */
+function pendCta_(x) {
+  x = x || {}; var tj = x.tarjeta || {}, ops = tj.tipo === 'pregunta' ? tj.opciones || [] : [], url = ((x.acciones || [])[0] || {}).url || '';
+  if (x.tipo === 'elegir') return 'Mira la prueba y elige';
+  if (x.tipo_tarjeta === 'desbloquear') return /ajustes-llaves|llaves/i.test(url + ' ' + (x.resumen || '')) ? 'Pon la llave' : 'Hazlo tú';
+  if (x.tipo_tarjeta === 'revisar') return 'Revisa y aprueba';
+  if ((x.unir || []).length) return 'Di «une»';
+  if (tj.tipo === 'vuelo' || tj.precio) return 'Decide la compra';
+  if (ops.length >= 2 || x.ui) return 'Elige una';
+  if (x.estado === 'fallo') return 'Dime cómo seguir';
+  if (x.responder) return 'Responde';
+  if (x.resolver) return 'Avísame cuando esté';
+  return 'Revísalo';
+}
+/* Robot: para_juan → lo mismo que Juan ve en Pendientes › Para ti, en corto: { total, items: [{ id, cta, titulo, ruta }] }. */
+function pendParaJuanRobot_() {
+  var adm = agPrincipal_(); if (!adm || !adm.email) return { ok: false, error: 'sin administrador principal' };
+  var items = pendItems_(null, adm).filter(function (x) { return x.seccion === 'atencion'; }).sort(PEND_ORDEN_), pr = pendPruebasDeJuan_(adm);
+  proyectoRutaPoner_(items.filter(function (x) { return !x.ruta; }));
+  var l = items.concat(pr.lista || []).map(function (x) { return { id: x.id, cta: pendCta_(x), titulo: x.titulo, ruta: x.ruta && x.ruta.texto || '' }; });
+  return { ok: true, total: l.length, items: l };
+}
+/* Lo que Juan tiene que probar en Pendientes (Juan, 17-dic-2026: «quiero quitar de ahí todas las pruebas de cosas que ya se
+   implementaron; solo las pruebas de ABC»): solo las de elegir que de verdad lo esperan, las mismas de pruebas_para_juan
+   (pruebahistorial.js). Las de producto no entran: las prueban los bots después de unir. Decisión 075. */
+function pendPruebasDeJuan_(adm) {
+  var t = pruebaTarjetas_(adm), pj = pruebasParaJuan_(), si = {};
+  ((pj && pj.pruebas) || []).forEach(function (x) { si['pr:' + x.id] = x.tipo || 'elegir'; });
+  var lista = (t.lista || []).filter(function (p) { return si[p.id] === 'elegir'; });
+  lista.forEach(function (p) { p.tipo = 'elegir'; });
+  return { lista: lista, probadas: t.probadas || [], total: lista.length };
 }
 /* Notificaciones (la campana): lo que no pide nada —para leer, ya listo, lo que Claude está trabajando o publicando— y
    el historial de avisos de Alma (3 días), cada uno en su esfera. Los avisos de algo que sí pide acción se marcan

@@ -401,7 +401,9 @@ function regUpsert_(b) {
     m.ajustes = (m.ajustes || []).concat([{ ts: Date.now(), de: 'sesion', texto: (nuevo ? 'Creado. ' : '') + (nota ? nota + (cambios.length ? ' · ' : '') : '') + cambios.join(' · ') }]);
     microGuardar_(m);
     var out = { ok: true, id: m.id, creado: nuevo, proyecto: regVista_(m) };
-    if (m.guion && (m.guion.pasos || []).length) out.enlace = pruebaEnlace_('pr:' + m.id);   // el enlace directo a la prueba (Plataforma de pruebas, pruebahistorial.js)
+    if (m.guion && (m.guion.pasos || []).length) out.enlace = pruebaEnlace_('pr:' + m.id);
+    /* Decisión 075: solo las pruebas de elegir (A · B · C) van a Pendientes de Juan; la herramienta lo dice al guardarla */
+    if (!app && m.guion && regEstadoNorm_(m.estado) === 'por probar' && pruebaTipo_(phGuion_(m)) !== 'elegir') out.aviso = 'Prueba de producto: no va a Pendientes de Juan ni a pruebas_para_juan (solo las de elegir A · B · C). La prueban los bots después de unir; no le mandes su enlace.';   // el enlace directo a la prueba (Plataforma de pruebas, pruebahistorial.js)
     if (dn && dn.ignorados.length) out.donde_ignorados = dn.ignorados;
     if (ignorado.length) out.nota = 'Es de Claudio de la app: ' + ignorado.join(', ') + ' los lleva su microproyecto.';
     return out;
@@ -444,7 +446,7 @@ function regTarjetas_(adm) {
       var varias = a.preguntas.length > 1;
       a.preguntas.forEach(function (q) {
         out.push(Object.assign({}, base, { id: 'pj:' + p.id + (varias ? '~' + q.k : ''), titulo: varias ? q.p : p.nombre, resumen: varias ? p.nombre : q.p,
-          tarjeta: { tipo: 'pregunta', esfera: 'Propósito', subcategoria: p.ruta.subproyecto, opciones: q.o }, responder: true, resolver: false,
+          tarjeta: { tipo: 'pregunta', esfera: 'Propósito', subcategoria: p.ruta.subproyecto, opciones: q.o }, recomendada: q.o[q.r || 0], responder: true, resolver: false,
           contexto: { pasaba: a.pasa || '', necesito: q.p, propone: 'Te recomiendo: ' + q.o[q.r || 0], no: a.si_no || '' }, acciones: [ver] }));
       });
       return;

@@ -553,6 +553,18 @@
     ".san-scope .san-pv-msg{margin:0;padding:10px 14px;border-radius:14px;font:500 13.5px/1.45 Montserrat,system-ui,sans-serif}.san-scope .san-pv-msg.ok{background:#E6F2EA;color:#2F6B47}.san-scope .san-pv-msg.er{background:#FBEAE6;color:#B54D36}",
     ".san-scope .san-pv-habla{display:flex;align-items:center;justify-content:center;gap:10px;min-height:50px;border:0;border-radius:25px;background:rgba(255,247,239,.9);box-shadow:inset 0 0 0 1.5px rgba(230,106,14,.4);color:#9A4A0B;font:600 14px Montserrat,system-ui,sans-serif;cursor:pointer}.san-scope .san-pv-habla.alma{background:rgba(253,241,236,.9);box-shadow:inset 0 0 0 1.5px rgba(233,130,106,.5);color:#9E3326}",
     ".san-scope .san-pv-hoja .san-pend-v{padding:22px;text-align:center;border-radius:20px;color:#fff;font:400 22px Valky,Georgia,serif;text-shadow:0 1px 8px rgba(40,30,25,.25)}",
+    /* Para ti · «Lo que necesito de ti» (Decisión 075): el CTA en grande (Valky), qué es, el porqué chico y el control ahí mismo */
+    ".san-scope .san-pt-cab{padding:4px 4px 2px;color:#fff;text-shadow:0 1px 10px rgba(40,30,25,.28)}.san-scope .san-pt-cab h2{margin:0;font:400 29px/1.05 Valky,'Cormorant Garamond',Georgia,serif;letter-spacing:-.01em}.san-scope .san-pt-cab p{margin:6px 0 0;font:600 12.5px/1.3 Montserrat,system-ui,sans-serif;opacity:.9}",
+    ".san-scope .san-pt-g{display:flex;flex-direction:column;gap:10px}.san-scope .san-pt-gh{display:flex;align-items:center;gap:8px;margin:10px 4px 0;font:600 11px/1.2 Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#fff;text-shadow:0 1px 8px rgba(40,30,25,.3)}.san-scope .san-pt-gh>i{flex:none;width:8px;height:8px;border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.75)}",
+    ".san-scope .san-pt{display:flex;flex-direction:column;padding:16px 18px 12px;border-radius:22px;color:#3E3F3F}.san-scope .san-pt.urgente{box-shadow:var(--san-vidrio-sombra),inset 0 0 0 1.5px rgba(217,103,79,.55)}",
+    ".san-scope .san-pt-mt{display:flex;align-items:center;gap:8px;font:600 11.5px/1.3 Montserrat,system-ui,sans-serif;color:#6F6867}.san-scope .san-pt-mt>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.san-scope .san-pt-u{flex:none;padding:4px 9px;border-radius:999px;background:#D9674F;color:#fff;font:700 10.5px/1 Montserrat,system-ui,sans-serif}",
+    ".san-scope .san-pt-cta{margin:8px 0 2px;font:400 30px/1.04 Valky,'Cormorant Garamond',Georgia,serif;letter-spacing:-.01em;color:#3E3F3F}.san-scope .san-pt.urgente .san-pt-cta{color:#B4513C}",
+    ".san-scope .san-pt-t{margin:6px 0 0;font:600 15.5px/1.35 Montserrat,system-ui,sans-serif;color:#3E3F3F;overflow-wrap:anywhere}.san-scope .san-pt-p{margin:4px 0 0;font:500 13.5px/1.45 Montserrat,system-ui,sans-serif;color:#6F6867;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}",
+    ".san-scope .san-pt-acc{display:flex;flex-direction:column;gap:8px;margin-top:14px}.san-scope .san-pt-acc .san-ops{margin:0}.san-scope .san-pt-acc .san-rp{padding:0}.san-scope .san-pt-acc>button{display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px;border:0;border-radius:25px;padding:0 18px;background:#3E3F3F;color:#FAF8F6;font:600 15px Montserrat,system-ui,sans-serif;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:transform .12s cubic-bezier(.22,.61,.36,1),opacity .2s}.san-scope .san-pt-acc>button:active{transform:scale(.97)}.san-scope .san-pt-acc>button:disabled{opacity:.5}.san-scope .san-pt-acc>button[hidden]{display:none}",
+    ".san-scope .san-pt-acc>button.san-pt-2{background:rgba(255,255,255,.72);color:#3E3F3F;box-shadow:inset 0 0 0 1px rgba(62,63,63,.12)}.san-scope .san-op.rec{background:#FFF4EF}.san-scope .san-pt-rec{flex:none;margin-left:auto;padding:4px 9px;border-radius:999px;background:rgba(233,130,106,.18);color:#A8452F;font:700 10.5px/1 Montserrat,system-ui,sans-serif}",
+    ".san-scope .san-pt-mas{align-self:flex-start;min-height:44px;margin-top:2px;padding:0 2px;border:0;background:none;font:600 12.5px Montserrat,system-ui,sans-serif;color:#6F6867;cursor:pointer}",
+    ".san-scope .san-pt-vacio{display:flex;flex-direction:column;align-items:center;gap:8px;padding:38px 22px;text-align:center;border-radius:22px;color:#3E3F3F}.san-scope .san-pt-vacio b{font:400 32px/1.05 Valky,'Cormorant Garamond',Georgia,serif}.san-scope .san-pt-vacio span{font:500 14px/1.4 Montserrat,system-ui,sans-serif;color:#6F6867}",
+    "@media (min-width:700px){.san-scope .san-pt-cab,.san-scope .san-pt-g,.san-scope .san-pt-vacio{width:100%;max-width:640px;margin-left:auto;margin-right:auto;box-sizing:border-box}.san-scope .san-pt-cta{font-size:34px}}",
     /* El Buscador del Centro de mando (11-dic-2026): como el de Archivos de iOS, en el Vidrio del momento (tokens --vid-*, html[data-vidrio]); la misma disposición en todos los tamaños */
     ".san-scope .san-cmb{flex:none;padding:0 14px 8px;max-height:120px;overflow:hidden;transition:max-height .34s var(--vid-salida,cubic-bezier(.16,1,.3,1)),opacity .22s ease,padding .34s var(--vid-salida,cubic-bezier(.16,1,.3,1))}.san-scope .san-cmb.oculto{max-height:0;opacity:0;padding-bottom:0;pointer-events:none}.san-scope .san-cmb-fila{display:flex;align-items:center}",
     ".san-scope .san-cmb-campo{flex:1;min-width:0;display:flex;align-items:center;gap:7px;height:40px;padding:0 8px 0 11px;box-sizing:border-box;border-radius:12px;background:var(--vid-barra);-webkit-backdrop-filter:var(--vid-filtro);backdrop-filter:var(--vid-filtro);box-shadow:inset 0 0 0 1px var(--vid-luz),var(--vid-sombra);color:var(--vid-ico);cursor:text;transition:box-shadow .25s ease}.san-scope .san-cmb-campo>svg{flex:none}.san-scope .san-cmb-campo:focus-within{box-shadow:inset 0 0 0 1px var(--vid-luz),0 0 0 3px rgba(233,130,106,.32),var(--vid-sombra)}",
@@ -4115,13 +4127,15 @@
     aviseDatos(); avisoDatos();
     var b = E.pb, n0 = (AL.pend || []).length, np = AL.pendData && AL.pendData.pruebas ? AL.pendData.pruebas.total || 0 : 0;
     /* Notificaciones va dentro de Pendientes (notiUnida): sus nuevas suman al número y el botón sigue a la vista si hay alguna */
-    var un = notiUnida(), nn = un ? notiNuevas() : 0, hayN = un && notiTodas().length > 0, n = n0 + nn;
+    var un = notiUnida(), hayN = un && notiTodas().length > 0, n = pendNumero();   // lo que espera a Juan (Decidir + pruebas de elegir); las notificaciones no esperan nada (Decisión 075)
     /* las pruebas (#1063) no suman al globo, pero el botón sigue a la vista para llegar a ellas */
     b.hidden = !n && !np && !hayN && !!AL.pendCargado; b.querySelector(".san-badge").textContent = n ? (n > 9 ? "9+" : String(n)) : "";
     if (E.ov.classList.contains("pend") && !pendOcupado()) pendLista();
     cmbAlDia();
   }
   /* mientras respondes una tarjeta (escribiendo, grabando o leyendo la confirmación) la lista no se repinta sola */
+  /* El número del botón: lo que de verdad espera a Juan (Decisión 075). */
+  function pendNumero() { var pr = AL.pendData && AL.pendData.pruebas ? (AL.pendData.pruebas.lista || []).filter(function (p) { return p.tipo === "elegir" && p.estado === "por probar"; }).length : 0; return (AL.pend || []).length + pr; }
   function pendOcupado() {
     return Array.prototype.some.call(E.ov.querySelectorAll(".san-pend:not(.san-noti) .san-rp:not([hidden])"), function (r) {
       var ta = r.querySelector("textarea"); return !ta || ta.value.trim() || ta === d.activeElement || r.querySelector(".mic.on"); });
@@ -4141,7 +4155,7 @@
     /* La plataforma de pruebas (4-dic-2026): «pruebas» abre la vista Pruebas (Recientes y por tipo); sin tab, la de siempre */
     if (tab === "pruebas" && phHay()) { PV.vista = "pruebas"; PV.dec = null; prHistFresca(); }
     else if (tab === "reportes" && repHay()) { PV.vista = "reportes"; PV.dec = null; repFresca(); }   // Ajustes → «Reportes» (7-dic-2026)
-    else if (PV.vista === "pruebas") PV.vista = pvVistaGuardada();
+    else PV.vista = "para";   // sin tab: siempre «Lo que necesito de ti» (Decisión 075)
     if (tab) AL.pendTab = tab;
     else if (AL.pendTab === "noti" || (notiUnida() && !(AL.pend || []).length && notiNuevas())) AL.pendTab = notiUnida() && !(AL.pend || []).length && notiNuevas() ? "noti" : "si";
     pendAbrir(true);
@@ -4360,7 +4374,7 @@
   var PV_TIPOS = [["decidir", "Decidir", "#D9674F", "Sí", "por decidir"], ["probar", "Probar", "#4F6F9E", "✓", "por probar"], ["leer", "Leer", "#8E8A86", "i", "para leer"], ["curso", "En curso", "#D97A22", "●", "en curso"]];
   var PV = { vista: "temas", apag: {}, esfera: null, dec: null, abierto: null, entrar: false, nom: {}, tono: {} };
   function pvVistaGuardada() { try { return localStorage.getItem("sa_pv_vista") === "tareas" ? "tareas" : "temas"; } catch (e) { return "temas"; } }
-  PV.vista = pvVistaGuardada();   // «pruebas» no se guarda: el botón de Pendientes siempre abre en Temas o Tareas
+  PV.vista = "para";   // Para ti (Juan, 17-dic-2026, Decisión 075): el botón de Pendientes siempre abre en «Lo que necesito de ti»
   /* Todo en una sola forma: { tipo, id, titulo, k (proyecto), proyecto (subproyecto), ts, urgente, p }. Puro: lo prueba la
      revisión. k y el subproyecto salen de x.ruta (el Hub, proyectoRuta_); sin ruta, «Sin proyecto». */
   function pvJuntar(D, noti, cola) {
@@ -4429,7 +4443,7 @@
      11-dic-2026: «arriba en el Centro de mando, en lugar de sus pestañas»): un solo menú por página, que se arma una vez y se
      vuelve a poner en cada pintada (así su movimiento sigue aunque la lista se pinte de nuevo). Pruebas, Mapas y Reportes
      solo donde la página sabe abrirlos (el inicio). */
-  var PV_MENU = [["temas", "Temas", '<path d="M4 5.5h16v10H10l-5 4v-4H4z"/>'], ["tareas", "Tareas", '<path d="M10 6.5h10M10 12h10M10 17.5h10"/><path d="M3.8 6.5l1.2 1.2 2-2.2M3.8 12l1.2 1.2 2-2.2M3.8 17.5l1.2 1.2 2-2.2"/>'],
+  var PV_MENU = [["para", "Para ti", '<circle cx="12" cy="8" r="3.6"/><path d="M4.8 20a7.2 7.2 0 0 1 14.4 0"/>'], ["temas", "Temas", '<path d="M4 5.5h16v10H10l-5 4v-4H4z"/>'], ["tareas", "Tareas", '<path d="M10 6.5h10M10 12h10M10 17.5h10"/><path d="M3.8 6.5l1.2 1.2 2-2.2M3.8 12l1.2 1.2 2-2.2M3.8 17.5l1.2 1.2 2-2.2"/>'],
     ["pruebas", "Pruebas", '<path d="M9 3h6M10 3v6l-5.2 9a2 2 0 0 0 1.8 3h10.8a2 2 0 0 0 1.8-3L14 9V3"/><path d="M7.5 15h9"/>'], ["mapas", "Mapas", '<path d="M9 4L3.5 6v14L9 18l6 2 5.5-2V4L15 6z"/><path d="M9 4v14M15 6v14"/>'],
     ["reportes", "Reportes", '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 16.5v-3M12 16.5v-6M15 16.5v-4"/>']];
   function pvMenu() {
@@ -4460,6 +4474,7 @@
     var top = pvEl("div", "san-pv-top"), sg = pvMenu();
     top.appendChild(sg); l.appendChild(top);
     if (PV.menu) { if (PV.menuMed !== PV.menuSig) { PV.menu.medir(); PV.menuMed = PV.menuSig; } PV.menu.elegir(PV.vista, { animar: false }); }   // medir solo si cambió qué opciones hay (medir asienta: cortaría el movimiento)
+    if (PV.vista === "para") { pvParaTi(l, todos, D); pvEntra(l); pendNumeroPoner(); return; }
     if (PV.vista === "pruebas") { pvPruebas(l); pvEntra(l); return; }
     if (PV.vista === "mapas") { pvMapas(l); pvEntra(l); return; }
     if (PV.vista === "reportes") { pvReportes(l); pvEntra(l); return; }
@@ -4476,7 +4491,97 @@
     if (!L.length) { l.appendChild(pvEl("div", "san-pend-v", todos.length ? "Prende una de las cuentas de arriba para ver lo suyo." : "Todo al día.")); }
     else if (PV.vista === "tareas") pvTareas(l, L, D); else pvTemasVista(l, L, D);
     pvEntra(l);
-    setTimeout(function () { var bd = E.pb && E.pb.querySelector(".san-badge"), n = (AL.pend || []).length; if (bd) bd.textContent = n ? (n > 9 ? "9+" : String(n)) : ""; avisoDatos(); }, 0);
+    pendNumeroPoner();
+  }
+  function pendNumeroPoner() { setTimeout(function () { var bd = E.pb && E.pb.querySelector(".san-badge"), n = pendNumero(); if (bd) bd.textContent = n ? (n > 9 ? "9+" : String(n)) : ""; avisoDatos(); }, 0); }
+  /* ── Para ti · «Lo que necesito de ti» (Juan, 17-dic-2026: «al entrar al botón de Pendientes debería de ver todo
+     actualizado lo que tú necesitas de mí… súper claro cuál es el CTA… solo las pruebas de ABC, no las de producto»;
+     Decisión 075). Una sola lista, armada en cada apertura con lo fresco del Hub (Decidir + pruebas de elegir), por
+     Proyecto › Subproyecto (nunca esferas) y lo urgente primero. Cada tarjeta: el CTA en grande (x.p.cta, del Hub:
+     pendCta_), qué es, el porqué en corto y el control para hacerlo ahí mismo (opciones con la recomendada marcada,
+     responder escrito o dictado, abrir la prueba, ir al lugar exacto). Al responder se va con su hueco cerrándose.
+     Revisión: .github/pendientes-para-ti.js (nada de pruebas de producto aquí, el CTA siempre visible). ── */
+  /* Puro: lo que espera a Juan, en orden (urgente, luego decidir, luego pruebas de elegir; lo más nuevo primero). */
+  function pvParaJuntar(todos) {
+    var L = (todos || []).filter(function (x) { return x.tipo === "decidir" || (x.tipo === "probar" && x.p && x.p.tipo === "elegir" && x.p.estado === "por probar"); });
+    var peso = function (x) { return x.urgente ? 0 : x.tipo === "decidir" ? 1 : 2; };
+    return L.sort(function (a, b) { return (peso(a) - peso(b)) || (b.ts - a.ts); });
+  }
+  /* Puro: el CTA de una cosa (el del Hub, o el mismo cálculo si llega de una copia vieja). */
+  function pvCta(x) {
+    var p = (x && x.p) || {}; if (p.cta) return p.cta;
+    if (x && x.tipo === "probar") return "Mira la prueba y elige";
+    var tj = p.tarjeta || {}, ops = tj.tipo === "pregunta" ? tj.opciones || [] : [];
+    if (p.tipo_tarjeta === "desbloquear") return "Hazlo tú";
+    if (p.tipo_tarjeta === "revisar") return "Revisa y aprueba";
+    if ((p.unir || []).length) return "Di «une»";
+    if (ops.length >= 2 || p.ui) return "Elige una";
+    return p.responder ? "Responde" : p.resolver ? "Avísame cuando esté" : "Revísalo";
+  }
+  /* La opción recomendada: la que marca el Hub, la de «Te recomiendo: …» o la que lo dice en su texto. Puro. */
+  function pvRecomendada(p) {
+    p = p || {}; if (p.recomendada) return String(p.recomendada);
+    var pr = String((p.contexto && p.contexto.propone) || "").replace(/^Te recomiendo:\s*/i, "");
+    var ops = p.tarjeta && p.tarjeta.tipo === "pregunta" ? p.tarjeta.opciones || [] : [];
+    var t = ops.map(function (o) { return typeof o === "string" ? o : o && o.titulo; }).filter(function (o) { return o && (o === pr || /recomend/i.test(o)); })[0];
+    return t || "";
+  }
+  function pvParaTi(l, todos, D) {
+    var L = pvParaJuntar(todos), urg = L.filter(function (x) { return x.urgente; }).length;
+    var cab = pvEl("div", "san-pt-cab"); cab.setAttribute("data-pv", "para");
+    cab.appendChild(pvEl("h2", "", "Lo que necesito de ti"));
+    cab.appendChild(pvEl("p", "", L.length ? (L.length === 1 ? "Una cosa" : L.length + " cosas") + (urg ? " · " + urg + (urg === 1 ? " urgente" : " urgentes") : "") + " · al día " + pvHace(Date.now()) : "Al día " + pvHace(Date.now())));
+    l.appendChild(cab);
+    if (!L.length) { var v = pvEl("div", "san-pt-vacio san-vidrio"); v.appendChild(pvEl("b", "", "Nada te espera.")); v.appendChild(pvEl("span", "", "Alma sigue trabajando.")); l.appendChild(v); return; }
+    /* por Proyecto › Subproyecto, en el orden de su primera cosa (que ya viene por urgencia) */
+    var grupos = [], porG = {};
+    L.forEach(function (x) { var g = pvNombre(D, x.k) + (pvSub(x, x.p) ? " › " + pvSub(x, x.p) : ""); if (!porG[g]) { porG[g] = []; grupos.push(g); } porG[g].push(x); });
+    grupos.forEach(function (g) {
+      var sec = pvEl("section", "san-pt-g"); sec.setAttribute("aria-label", g);
+      var h = pvEl("h3", "san-pt-gh"); h.appendChild(pvEl("i")); h.lastChild.style.background = pvColor(porG[g][0].k); h.appendChild(d.createTextNode(g)); sec.appendChild(h);
+      porG[g].forEach(function (x) { sec.appendChild(pvParaTarjeta(x, D)); });
+      l.appendChild(sec);
+    });
+  }
+  function pvParaTarjeta(x, D) {
+    var p = x.p || {}, q = pvQuien(p), nom = q === "claudio" ? "Claudio" : "Alma", cx = x.tipo === "decidir" ? pvContexto(p) : {};
+    var c = pvEl("article", "san-pt san-vidrio" + (x.urgente ? " urgente" : "")); c.setAttribute("data-id", x.id); c.setAttribute("data-tipo", x.tipo); c.style.setProperty("--c", pvColor(x.k));
+    var quita = function () { cerrarHueco(c, function () {
+      if (AL.pendData) { if (AL.pendData.atencion) AL.pendData.atencion = AL.pendData.atencion.filter(function (z) { return z.id !== p.id; }); if (AL.pendData.pruebas && AL.pendData.pruebas.lista) { AL.pendData.pruebas.lista = AL.pendData.pruebas.lista.filter(function (z) { return z.id !== p.id; }); AL.pendData.pruebas.total = AL.pendData.pruebas.lista.length; } }
+      AL.pend = (AL.pend || []).filter(function (z) { return z.id !== p.id; }); pendPintar(); pendLista(); }); };
+    var mt = pvEl("div", "san-pt-mt"); mt.appendChild(pvEl("span", "", (x.tipo === "probar" ? "Prueba A · B · C" : "Lo pide " + nom) + (x.ts ? " · " + pvHace(x.ts) : ""))); if (x.urgente) mt.appendChild(pvEl("span", "san-pt-u", "Urgente")); c.appendChild(mt);
+    c.appendChild(pvEl("h4", "san-pt-cta", pvCta(x)));
+    c.appendChild(textoORaya(pvEl("p", "san-pt-t"), p.titulo, "70%"));
+    var porque = x.tipo === "probar" ? (p.necesita || "Ábrela, mira las opciones y toca la que te guste. Tu elección le llega a la sesión.") : (cx.necesito && cx.necesito !== p.titulo ? cx.necesito : cx.pasaba) || p.resumen || "";
+    if (porque) c.appendChild(pvEl("p", "san-pt-p", porque));
+    var acc = pvEl("div", "san-pt-acc"); acc.setAttribute("data-pv", "cta");
+    if (x.tipo === "probar") {
+      var ab = pvEl("button", "san-pt-1"); ab.type = "button"; ab.innerHTML = svg('<path d="M7 5l11 7-11 7z"/>', 18); ab.appendChild(pvEl("span", "", "Abrir la prueba"));
+      ab.onclick = function () { tocado(ab); revMarcar([p.id], c); pruebaAbrir(p); };
+      acc.appendChild(ab); c.appendChild(acc); return c;
+    }
+    var ops = p.tarjeta && p.tarjeta.tipo === "pregunta" ? (p.tarjeta.opciones || []) : [];
+    var lu = p.ui && w.SAUi ? w.SAUi.leer(p.ui) : null; if (lu && lu.opciones.length >= 2) ops = lu.opciones;
+    if (p.ui && !w.SAUi) conUi(function (ok) { if (ok) pendPintar(); });
+    var ir = (p.acciones || []).filter(function (a) { return a && a.url && !/proyectos\.html/.test(a.url); })[0];
+    if (ir) { var ib = pvEl("button", "san-pt-1"); ib.type = "button"; ib.innerHTML = svg('<path d="M7 17L17 7M9 7h8v8"/>', 17); ib.appendChild(pvEl("span", "", ir.texto || "Abrir")); ib.onclick = function () { tocado(ib); if (ir.chat) { chatEn({ esfera: ir.chat.esfera, conv: ir.chat.conv, url: ir.url }); return; } w.open(ir.url, "_blank", "noopener"); }; acc.appendChild(ib); }
+    if (!p.copia) pendBotonesUnir(p, acc, acc);
+    if (ops.length >= 2 && p.responder && cfg.pendientes.responder) {
+      var oe = pendOpciones(p, ops.slice(0, 5), quita, lu), rec = pvRecomendada(p);
+      if (rec) Array.prototype.forEach.call(oe.querySelectorAll(".san-op"), function (b) { if ((b.querySelector(".tx") || {}).textContent === rec) { b.classList.add("rec"); b.appendChild(pvEl("span", "san-pt-rec", "Recomendada")); } });
+      acc.appendChild(oe);
+    }
+    if (p.responder && cfg.pendientes.responder) {
+      var rp = pendResponder(p, quita), rb = pvEl("button", ops.length >= 2 ? "san-pt-2" : "san-pt-1"); rb.type = "button";
+      rb.innerHTML = svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', 17); rb.appendChild(pvEl("span", "", ops.length >= 2 ? "Otra respuesta" : "Responder"));
+      rb.onclick = function () { tocado(rb); rp.hidden = !rp.hidden; rb.hidden = !rp.hidden; if (!rp.hidden) { try { rp.querySelector("textarea").focus(); } catch (e) {} } };
+      acc.appendChild(rb); acc.appendChild(rp);
+    }
+    if (p.resolver && cfg.pendientes.resolver) { var rx = pvEl("button", "san-pt-2", p.resolver_texto || "Ya está"); rx.type = "button"; rx.onclick = function () { tocado(rx); quita(); try { cfg.pendientes.resolver(p.id); } catch (e) {} }; acc.appendChild(rx); }
+    if (acc.childNodes.length) c.appendChild(acc);
+    var mas = pvEl("button", "san-pt-mas", "Todo el contexto ›"); mas.type = "button"; mas.onclick = function () { tocado(mas); revMarcar([x.id], c); PV.dec = x.id; PV.entrar = true; pendLista(); pvArriba(); };
+    c.appendChild(mas);
+    return c;
   }
   function pvBadges(items, el) { var cc = pvCuenta(items), bd = pvEl("span", "san-pv-bd"); PV_TIPOS.forEach(function (t) { if (!cc[t[0]]) return; var s = pvEl("s", "", String(cc[t[0]])); s.style.background = t[2]; s.setAttribute("aria-label", cc[t[0]] + " " + t[4]); bd.appendChild(s); }); el.appendChild(bd); }
   /* La clave de una tarjeta, como .tvb-k del tablero: el punto de su color y la palabra en mayúsculas chicas */

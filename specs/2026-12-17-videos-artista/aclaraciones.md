@@ -6,7 +6,8 @@
 | Grabarse o avatar | tinta | Las dos, por escena | Juan, 17-dic-2026 |
 | Editor | tinta | El de Moments y el Modo creador («es una mezcla») | Juan, 17-dic-2026 |
 | Cómo entra el artista | niebla | Banco «Videos de artista»: A · Del perfil al estudio, B · Tablero primero, C · Real ↔ IA. Recomiendo **A**, con la vista real ↔ IA de la C dentro del paso «Mundo» | por elegir en Pruebas |
-| Motor del Mundo con IA y quién paga | niebla | Pregunta 1 | — |
+| Motor del Mundo con IA | tinta | Wan 2.2 (VACE), intercambiable a IA local | Juan, 17-dic-2026 |
+| Quién paga | tinta | El primer video lo paga Spacio AM; después, los **Créditos** del usuario | Juan, 17-dic-2026 |
 | Cómo se crea el avatar | niebla | Pregunta 2 | — |
 | Publicar fuera | niebla | Pregunta 3 | — |
 | Pestaña del video en el perfil | supuesto | Portada del perfil y tarjeta en Logros, sin pestaña nueva (Decisión 088) | Claude, 17-dic-2026 |
@@ -42,7 +43,11 @@ entorno y dejar a la persona. Precios de lista en fal.ai el 17-dic-2026 (no de u
 (30 s ≈ 3 USD; 60 s ≈ 6 USD; ~9 USD con repeticiones) y Wan 2.2 video a video a 720p 0,08 USD/s (30 s ≈ 2,40 USD). Como sus pesos
 son abiertos, la misma acción `video_mundo` podrá pasar después a un equipo propio (IA local) sin tocar la app: el motor es una
 llave de configuración, nunca un nombre fijo en el código.
-**Sigue en niebla:** quién paga (A · créditos por plan, B · Spacio AM con tope, C · cuenta propia del artista).
+**Decisión de Juan (17-dic-2026), quién paga:** «Sí, pagamos el primero y luego va con créditos del usuario… cada usuario tiene tokens
+o créditos que puede usar para este tipo de trabajos». El primer video de 30 s de cada artista lo paga Spacio AM (~3 USD con
+Wan 2.2); después, cada generación descuenta de los **Créditos** del usuario: un saldo por persona que sirve para todos los
+trabajos de IA que cuestan (no solo videos). Hoy no existe ese saldo en el Hub: nace como rebanada propia (T0) antes de T4.
+Sigue en niebla, y se pregunta al construir T0: cuántos créditos vale un segundo de video, cómo se recargan y si hay tope al mes.
 
 ## Pregunta 2 · Cómo se crea el avatar
 **Contexto:** un avatar es la cara y el cuerpo de una persona hechos por IA. Mal cuidado, alguien podría hacer el avatar de otra

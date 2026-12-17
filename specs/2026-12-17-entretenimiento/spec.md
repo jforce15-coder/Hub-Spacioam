@@ -34,3 +34,17 @@ está, la App Store. Fuera de la app, cada cuadro abre su web.
 - T1 · Hub: APPS + ORDEN_MENU + HECHAS, la pantalla y `entAbrir` en `js/alma-tablero.js`; `data-entretenimiento` en el inicio.
 - T2 · alma-app: `XboxReglas` (script, URL corregida, dominios), `XboxVista`, `EntretenimientoReglas`, acción `entretenimiento`
   del Puente, sus pruebas y su paso en `testflight.yml`.
+
+## Cambio del pedido (Juan, 17-dic-2026, tinta)
+«La parte de entretenimiento me gustaría que tuviera Netflix, Disney y después simplemente un buscador… si yo pongo una
+película, me debería de buscar ya sea en Disney Plus, en Netflix, en IPTV, en Right Now Media… y abrir directamente la
+opción para ver esa película.» Xbox y Moments se quedan (no los quitó; queda anotado).
+8. Como administrador, escribo una película y veo en cuál de Netflix o Disney+ está en España (datos de JustWatch vía TMDB).
+9. Como administrador, toco el servicio y se abre su app con esa película buscada.
+10. Como administrador, RightNow Media me ofrece buscarla en su biblioteca e IPTV dice que falta saber qué app uso.
+
+Hechos: TMDB da en qué servicio está, no el id del título en Netflix o Disney+: el botón abre la búsqueda del servicio con
+el nombre (el id exacto solo lo da la API no oficial de JustWatch). RightNow Media no está en TMDB. Niebla: la llave de TMDB
+(TMDB_TOKEN; cuenta gratis, la pide Juan) y qué app de IPTV usa.
+- T3 · Hub: `apps-script/entretenimiento.js` (entretenimiento_buscar), el buscador en `js/alma-tablero.js`.
+- T4 · alma-app: `EntretenimientoReglas.busqueda` (solo el dominio de ese servicio) y la acción del Puente con `url`.

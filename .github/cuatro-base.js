@@ -1,4 +1,4 @@
-/* La Base de Los 4 (apps-script/cuatrobase.js; Decisión 081 (docs/decisiones/081-base-de-los-4.md); Juan, 17-dic-2026: «cuando se queden trabados los procesos,
+/* La Base de Los 4 (apps-script/cuatrobase.js; Decisión 083 (docs/decisiones/083-base-de-los-4.md); Juan, 17-dic-2026: «cuando se queden trabados los procesos,
    regresan a esa pantalla y desde ahí pueden seguir avanzando. Es como un reinicio»). Con dobles, sin red:
    1. REGLA_TRABADO, una sola regla con nombre: prohibido, repetido, modal, errores y sin_avance; nunca cuando le toca a Juan.
    2. El bucle del 17-dic: «Abro Safari para el correo» tres veces → repetido (y prohibido); Safari esperando 8 min → sin_avance.

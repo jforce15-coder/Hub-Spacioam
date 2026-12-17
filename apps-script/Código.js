@@ -5900,6 +5900,8 @@ function opFilas_(email, n) {
    ui.js): una pregunta con opciones queda como Tarjeta de acción «chat:<id>». El texto se guarda igual (respaldo). */
 function opGuardar_(adm, de, canal, texto, acciones, clas, tarjeta, ui) {
   const id = 'op' + Date.now() + Math.floor(Math.random() * 1000), ts = new Date().toISOString();
+  /* Lo secreto no se guarda en la conversación (secretos.js). Decisión 081 (docs/decisiones/081-lo-de-ultron.md): ni en el texto ni en las acciones. */
+  if (typeof secretosTachar_ === 'function') { texto = secretosTexto_(String(texto || '')); acciones = secretosDatos_(acciones); }
   const tx = String(texto || '').slice(0, 4000), esf = (clas && clas.esfera) || '', sub = (clas && clas.esfera && clas.subcategoria) || '', tema = (clas && clas.tema) || '';
   let sup = ui || null;
   if (!sup && de === 'alma') { try { sup = uiDeTexto_(tx, 'chat:' + id).superficie; } catch (e) { console.error('uiDeTexto_: ' + e); } }
@@ -6399,7 +6401,7 @@ function dsBotApi_(body) {
       case 'cuatro_estado': case 'cuatro_seco': return json_(cuatroRobot_(body));   // Los 4 Fantásticos en seco: leer o un paso del simulacro (CUATRO_SECO); nada se lanza ni se gasta (cuatro.js)
       case 'sesiones_estado': case 'sesiones_probar': return json_(sesionesRobot_(body));   // Sesiones de los 4: el estado y la bitácora, o un paso de verdad en la pestaña de un rol (sin agente; con tarea, espera su lugar en la cola del carril) (sesiones.js)
       case 'cuatro_contexto': return json_(cuatroLContextoPoner_(body));   // Los 4 Fantásticos: contexto privado para un pedido en curso { pedido, texto } o { pedido, borrar: true }; se guarda en propiedades del script, nunca en el repo, y entra al encargo de todos sus agentes (cuatrolanzar.js)
-      case 'cuatro_reiniciar': return json_(typeof agPrincipal_ === 'function' ? cuatroBaseReiniciar_(agPrincipal_(), { rol: body.rol, pedido: body.pedido, motivo: body.motivo }) : { ok: false, error: 'sin Los 4' });   // La Base de Los 4: { rol } lleva ese agente a la Base (su parte se reintenta o se entrega parcial y el carril queda libre); { pedido, motivo } cierra el pedido como resuelto y sus pestañas van a la Base (cuatrobase.js, Decisión 081)
+      case 'cuatro_reiniciar': return json_(typeof agPrincipal_ === 'function' ? cuatroBaseReiniciar_(agPrincipal_(), { rol: body.rol, pedido: body.pedido, motivo: body.motivo }) : { ok: false, error: 'sin Los 4' });   // La Base de Los 4: { rol } lleva ese agente a la Base (su parte se reintenta o se entrega parcial y el carril queda libre); { pedido, motivo } cierra el pedido como resuelto y sus pestañas van a la Base (cuatrobase.js, Decisión 083)
       case 'cuatro_prueba_real': return json_(cuatroPruebaReal_({ agencia: !!body.agencia }));   // Los 4 Fantásticos de verdad, chico y barato: solo búsqueda (el Buscador), tope propio de US$0,30, sin navegador ni mensajes; se mira con cuatro_estado (cuatrolanzar.js, T4); { agencia: true } = con un pedido técnico fijo para ver qué especialista elige (agencia.js)
       case 'macros_mejora': return json_(macrosMejoraRobot_(body));   // Mejora continua: las Macros guardadas con sus pasos, estado y última corrida { accion: lista }; la versión directa ahora { accion: analizar, id } (mejoramacros.js)
       case 'prueba_ver': return json_(pruebaVerRobot_(body));   // Pruebas guiadas: el registro de la prueba (pasos, respuestas y trazas de su ventana) { id?, proyecto?, n?, registro? } (pruebaguiada.js)

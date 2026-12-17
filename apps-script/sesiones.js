@@ -759,7 +759,7 @@ function sesOp_(adm, b, rolSafari) {
     else sesDespertar_('aprobacion', 'permiso-' + rol, { permiso: x2.si, que: x2.pedido.que, nota: x2.si ? 'Juan dijo sí para este anuncio por ' + SES_PERMISO_MIN_ + ' min: vuelve a tocar (el Hub pone el permiso).' : 'Juan dijo que no: no lo hagas y entrega lo que tienes.' });
     return { ok: true, vista: sesVista_(x2.s, sesCuatroEstado_(), sesLatidos_(), Date.now()) };
   }
-  /* La Base de Los 4 (cuatrobase.js; Decisión 081 (docs/decisiones/081-base-de-los-4.md)): «Reiniciar» en la tarjeta del agente y «Seguir» o «Darla por hecha»
+  /* La Base de Los 4 (cuatrobase.js; Decisión 083 (docs/decisiones/083-base-de-los-4.md)): «Reiniciar» en la tarjeta del agente y «Seguir» o «Darla por hecha»
      desde la Base. Solo la app, con la sesión de Juan (nunca la pestaña de Safari). */
   if ((op === 'reiniciar' || op === 'base') && !rolSafari && typeof cuatroBaseReiniciar_ === 'function') {
     var rb = String(b.rol || '');

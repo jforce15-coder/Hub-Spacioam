@@ -1,4 +1,4 @@
-# 081 · La Base de Los 4: el agente que se traba vuelve a una pantalla intermedia
+# 083 · La Base de Los 4: el agente que se traba vuelve a una pantalla intermedia
 **Estado:** vigente
 **Fecha:** 17-dic-2026 · **Quién decidió:** Juan
 

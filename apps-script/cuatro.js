@@ -423,7 +423,7 @@ function cuatroPaso_(e, ahora, topes, rol, p) {
     return { ok: false, seguir: true, negado: true, motivo: f.motivo };
   }
   a.negados = 0; a.paso = cuatroCorta_(p.paso, CUATRO_PASO_MAX_); a.ultimo = ahora;
-  /* El mismo paso otra vez (REGLA_TRABADO, cuatrobase.js): cuántas veces seguidas lo dijo. Decisión 081 (docs/decisiones/081-base-de-los-4.md) */
+  /* El mismo paso otra vez (REGLA_TRABADO, cuatrobase.js): cuántas veces seguidas lo dijo. Decisión 083 (docs/decisiones/083-base-de-los-4.md) */
   var k = cuatroRepiteClave_(a.paso); a.rep = a.rep && a.rep.k === k ? { k: k, n: (Number(a.rep.n) || 0) + 1 } : { k: k, n: 1 };
   a.progreso = Math.max(Number(a.progreso) || 0, Math.min(99, Math.max(0, Math.round(Number(p.progreso) || 0))));
   return { ok: true, seguir: true, queda_tarea_usd: cuatroUsd_(topeT - gastoTarea), queda_dia_usd: cuatroUsd_(topes.tope_dia_usd - e.gasto_dia) };

@@ -63,7 +63,7 @@ function caja(props) {
     navdepHerramienta_: (adm, inp) => { x.navdep.push(inp); const f = x.navdepResp[inp.accion]; return f ? f(inp) : { ok: true }; } };
   vm.createContext(ctx);
   vm.runInContext(MOTOR, ctx, { filename: 'cuatro.js' });
-  vm.runInContext(BASE, ctx, { filename: 'cuatrobase.js' });   // la Base de Los 4 (Decisión 081): la guardia del correo de safari y pestana
+  vm.runInContext(BASE, ctx, { filename: 'cuatrobase.js' });   // la Base de Los 4 (Decisión 083): la guardia del correo de safari y pestana
   vm.runInContext(SRC, ctx, { filename: 'cuatrolanzar.js' });
   vm.runInContext(CAMINOS, ctx, { filename: 'caminos.js' });
   ctx._x = x; ctx._props = props; ctx._hojas = hojas;

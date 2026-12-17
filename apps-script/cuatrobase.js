@@ -20,7 +20,7 @@
    Lo llaman el tic de Los 4 (cuatroBaseRevisar_), el robot cuatro_reiniciar { rol | pedido } y el botón «Reiniciar» de la
    tarjeta del agente en las Sesiones de los 4 (op reiniciar). La regla y el reinicio no llaman a la red: los prueba
    .github/cuatro-base.js con dobles.
-   Decisión 081 (docs/decisiones/081-base-de-los-4.md) ── */
+   Decisión 083 (docs/decisiones/083-base-de-los-4.md) ── */
 var CUATRO_BASE_URL_ = 'https://hub.spacioam.com/alma/base-los4.html';
 var CUATRO_BASE_ROLES_ = ['buscador', 'navegador', 'revisor'];   // los que tienen pestaña (el Coordinador no navega)
 var CUATRO_BASE_SIN_AVANCE_MIN_ = 8, CUATRO_BASE_TRABADO_MIN_ = 2, CUATRO_BASE_REPITE_ = 3, CUATRO_BASE_ERRORES_ = 3, CUATRO_BASE_MODAL_ = 2;

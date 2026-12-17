@@ -36,7 +36,7 @@ function cuatroTareas_(e, ahora, infs) {
       necesita = 'Dime cómo seguir o pídela de otra forma.'; accion = 'otra_vez';
     } else {
       quedo = 'parada';
-      porque = p.estado === 'tope' ? 'Llegó a su tope de gasto' + (motivo ? ': ' + motivo : '') + '.' : p.estado === 'apagado' ? 'Se apagaron antes de terminar.' : (motivo || 'Se detuvo antes de terminar.');
+      porque = p.estado === 'tope' ? 'Llegó a su tope de gasto' + (motivo ? ': ' + motivo : '') + '.' : p.estado === 'apagado' ? 'Se apagaron antes de terminar.' : p.estado === 'cancelado' ? 'La cancelaste.' : (motivo || 'Se detuvo antes de terminar.');
       necesita = p.estado === 'tope' ? 'Sube el tope en Ajustes › Los 4 Fantásticos o pídela otra vez.' : 'Pídela otra vez para que sigan.';
       accion = 'otra_vez';
     }
@@ -53,6 +53,7 @@ function cuatroTareas_(e, ahora, infs) {
     });
     if (!pasos.length) pasos.push({ t: quedo === 'trabajando' ? 'El Coordinador está pensando el plan.' : 'No dejó pasos anotados.', ok: quedo !== 'fallo' });
     return { id: p.id, que: cuatroCorta_(p.objetivo, CUATRO_T_TEXTO_ * 2), creado: Number(p.creado) || 0, quedo: quedo, quedo_texto: CUATRO_T_QUEDO_[quedo],
-      pasos: pasos.slice(-CUATRO_T_PASOS_), porque: porque, necesita: necesita, accion: accion, gasto_usd: cuatroUsd_(p.gasto) };
+      pasos: pasos.slice(-CUATRO_T_PASOS_), porque: porque, necesita: necesita, accion: accion, gasto_usd: cuatroUsd_(p.gasto),
+      cancelable: p.estado === 'en_curso' };   // «Cancelar» siempre a la vista mientras corre (cuatroCancelarPedido_)
   });
 }

@@ -824,8 +824,8 @@ function doGet(e) {
   if (q.enlace) { cupoCanal_('Otros'); return json_(enlacePublico_(q.enlace)); }   // enlace corto (pública, enlaces.js)
   if (q.pagina) { cupoCanal_('Otros'); return json_(pagVerToken_(q.pagina, q.t)); }   // página explicativa con el token del enlace, una vez (paginaexplicativa.js)
   if (q['hub.mode'] === 'subscribe') {
-    const v = PropertiesService.getScriptProperties().getProperty('WA_VERIFY_TOKEN') || 'spacioam-alma';
-    return ContentService.createTextOutput(q['hub.verify_token'] === v ? String(q['hub.challenge'] || '') : 'token incorrecto');
+    const v = llave_('WA_VERIFY_TOKEN');
+    return ContentService.createTextOutput(v && q['hub.verify_token'] === v ? String(q['hub.challenge'] || '') : 'token incorrecto');
   }
   return ok_('ALMA activo');
 }
@@ -3344,7 +3344,6 @@ function configurar() {
   ScriptApp.newTrigger('aprender').timeBased().everyHours(1).create();
 
   if (!p.getProperty('WEBHOOK_KEY')) p.setProperty('WEBHOOK_KEY', Utilities.getUuid().replace(/-/g, ''));
-  if (!p.getProperty('HUB_TOKEN')) p.setProperty('HUB_TOKEN', 'SpacioAM2026!');
   const url = ScriptApp.getService().getUrl();
   console.log('Hoja de ALMA: ' + ss.getUrl());
   console.log('URL para Hospitable:\n' + (url || '<tu URL /exec>') + '?k=' + p.getProperty('WEBHOOK_KEY'));
@@ -3355,7 +3354,7 @@ function probarConexiones() {
   const p = PropertiesService.getScriptProperties();
   console.log('HOSPITABLE_TOKEN: ' + (p.getProperty('HOSPITABLE_TOKEN') ? 'ok' : 'FALTA'));
   console.log('ANTHROPIC_KEY: ' + (p.getProperty('ANTHROPIC_KEY') ? 'ok' : 'FALTA'));
-  console.log('HUB_TOKEN: ' + (p.getProperty('HUB_TOKEN') ? 'ok' : 'FALTA (ejecuta configurar)'));
+  console.log('HUB_TOKEN: ' + (p.getProperty('HUB_TOKEN') ? 'ok' : 'FALTA (pégala en las Propiedades del script; nunca va escrita en el código)'));
   console.log('Hospitable API → HTTP ' + hosp_('get', '/properties?per_page=1').code + ' (200 = ok)');
   console.log('Claude → ' + (claude_(CFG.MODELO_CLASIFICADOR, 10, 'Responde solo: ok', 'ping') ? 'ok' : 'FALLÓ'));
   [CFG.TAB_COLA, CFG.TAB_CONTROL, CFG.TAB_LOG, CFG.TAB_INSTRUCCIONES, CFG.TAB_AUTOMEJORA, CFG.TAB_CONOCIMIENTO, CFG.TAB_RESERVAS, CFG.TAB_PROPIEDADES]
@@ -5664,7 +5663,7 @@ function probarWhatsApp() {
   console.log('Meta → HTTP ' + r.getResponseCode() + ' · ' + r.getContentText());
   console.log('Propietarios detectados (' + waPropietarios_().length + '): ' + waPropietarios_().map(x => '…' + x.slice(-4)).join(', '));
   console.log('Números del equipo detectados (' + telefonosEquipo_().length + '): ' + telefonosEquipo_().map(x => '…' + x.slice(-4)).join(', '));
-  console.log('Verify token del webhook: ' + (PropertiesService.getScriptProperties().getProperty('WA_VERIFY_TOKEN') || 'spacioam-alma'));
+  console.log('Verify token del webhook: ' + (llave_('WA_VERIFY_TOKEN') ? 'puesto (el que guardaste en Ajustes → Llaves)' : 'FALTA: guárdalo en Ajustes → Llaves y pon el mismo texto en Meta'));
   console.log('URL del webhook: usa la URL que termina en /exec (Implementar → Gestionar implementaciones → Aplicación web). La que termina en /dev NO sirve para Meta. Desde el editor se ve: ' + ScriptApp.getService().getUrl());
   const waba = PropertiesService.getScriptProperties().getProperty('WA_WABA_ID');
   if (waba) { const s = uf_('https://graph.facebook.com/v21.0/' + waba + '/subscribed_apps', { method: 'post', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + W.token } }); console.log('Suscripción de la cuenta de WhatsApp a la app → HTTP ' + s.getResponseCode() + ' · ' + s.getContentText()); }
@@ -6592,8 +6591,9 @@ function sesionLoginRemota_(session, k) {
   const cache = CacheService.getScriptCache();
   let prof = null;
   try {
+    const tok = llave_('LOGIN_TOKEN'); if (!tok) throw new Error('falta LOGIN_TOKEN');   // sin la llave no se le pregunta al login: solo la firma (abajo)
     const r = uf_(LOGIN_URL_, { method: 'post', contentType: 'text/plain;charset=utf-8', muteHttpExceptions: true, followRedirects: true,
-      payload: JSON.stringify({ action: 'verify', token: PropertiesService.getScriptProperties().getProperty('LOGIN_TOKEN') || 'SpacioAM2026!', session: session }) }, 'Login');
+      payload: JSON.stringify({ action: 'verify', token: tok, session: session }) }, 'Login');
     const j = JSON.parse(r.getContentText() || '{}');
     if (j.ok && j.profile) prof = j.profile;
   } catch (e) {

@@ -32,10 +32,18 @@
     if (!a) return '';
     if (a.pide) { var q = sinPunto(a.pide.que); return q ? 'Necesita tu sí: ' + q : 'Necesita tu sí'; }
     if (a.pausa) { var t = sinPunto(a.pausa.aviso); return t ? 'Te toca a ti: ' + t : 'Te toca a ti'; }
-    if (a.compra || a.espera === 'pago') return 'Necesita tu sí para pagar';
+    /* El pago dice qué se paga, cuánto y dónde (Juan, 17-dic-2026: «no me dice ni de qué proceso estamos hablando»). */
+    if (a.compra && typeof a.compra === 'object') return 'Necesita tu sí para pagar' + pagoDetalle(a.compra);
+    if (a.espera === 'pago') return 'Necesita tu sí para pagar';
     if (a.espera === 'aprobacion') return 'Necesita tu sí';
     if (a.espera === 'persona') return 'Espera algo de ti';
     return '';
+  }
+  /* «: Lámpara · US$ 14 · en tienda.com» (lo mismo que alma-app Los4PantallaReglas.detallePago) */
+  function pagoDetalle(c) {
+    var m = Number(c.monto) || 0, mon = String(c.moneda || 'USD'), cifra = m === Math.round(m) ? String(m) : m.toFixed(2);
+    var p = [sinPunto(c.que), m > 0 ? (mon === 'USD' ? 'US$' : mon) + ' ' + cifra : '', c.sitio ? 'en ' + c.sitio : ''].filter(Boolean);
+    return p.length ? ': ' + p.join(' · ') : '';
   }
   var DE_PARTE = { hecha: 'listo', cerrada: 'listo', tomada: 'trabaja', trabada: 'trabaja', libre: 'cola' };
   /* Las 4 pantallas de un rol: [{ sitio, titulo, e: listo|trabaja|cola|toca|vacia, parte }] */

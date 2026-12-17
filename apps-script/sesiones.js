@@ -247,6 +247,7 @@ function sesEntregar_(s, ap, ahora, roles, volvio) {
   SES_ROLES_.forEach(function (k) {
     if (roles && roles.indexOf(k) < 0) return;   // una pestaña de Safari recibe solo los pasos de su rol
     var R = s.roles[k];
+    if (sesManoViva_(R, ahora)) return;   // Juan navega a mano en esa pestaña: su agente espera (sesMano_)
     R.pasos.forEach(function (p) {
       if (p.ap && p.ap !== ap) return;
       if (!p.a && ahora - Number(p.ts || 0) >= SES_VIEJO_S_ * 1000) return;
@@ -453,6 +454,68 @@ function sesPermiso_(s, rol, ahora, si) {
   return { ok: true, si: !!si, pedido: pd, fila: sesFila_(ahora, rol, '', si ? 'permiso_si' : 'permiso_no', sesCorta_(pd.que, 60), pd.alcance) };
 }
 
+/* ── Juan en la pestaña de un agente (Juan, 17-dic-2026: «el usuario humano debería poder escribir en la barra de URL y
+   navegar él… y ahí mismo podemos darle instrucción a Los 4 para hacer correcciones: no quiero que lo compres en esta
+   tienda, quiero que te metas a esta otra»). Glosario: «Navegar a mano» y «Corrección de Juan».
+   · sesMano_: Juan toma la pestaña (escribe en su barra de direcciones): el Hub no le entrega pasos a ese rol mientras la
+     tenga (sesEntregar_), como mucho SES_MANO_S_ (antes de que un paso en espera venza a los 10 min). Al soltarla, queda
+     en «Lo que hizo» dónde la dejó y el agente lo sabe por el contexto del pedido.
+   · sesCorregir_: lo que Juan le dice a un agente (escrito o con la voz) llega como instrucción suya al contexto del pedido
+     (contexto_de_juan, cuatroLContextoSumar_), queda en «Lo que hizo» y, si el agente estaba trabado esperando a una
+     persona, lo despierta con ella. Nada con claves ni tarjetas (cuatroSecreto_). ── */
+var SES_MANO_S_ = 480, SES_CORREGIR_MIN_ = 3, SES_CORREGIR_MAX_ = 300;
+function sesManoViva_(R, ahora) { return !!(R && R.mano && (ahora || Date.now()) - Number(R.mano) < SES_MANO_S_ * 1000); }
+function sesMano_(s, rol, si, url, ahora) {
+  var R = s.roles[rol]; if (!R || !(SES_ROL_PASOS_[rol] || []).length) return { ok: false, error: 'Ese agente no tiene pestaña.' };
+  if (si) { if (!sesManoViva_(R, ahora)) sesHist_(s, rol, 'Juan toma la pestaña: navega él', ahora, 'juan'); R.mano = ahora; return { ok: true, si: true }; }
+  if (!R.mano) return { ok: true, si: false, sitio: '' };
+  delete R.mano;
+  var sitio = sesSitio_(url);
+  sesHist_(s, rol, sitio ? 'Juan la soltó en ' + sitio : 'Juan soltó la pestaña', ahora, 'juan');
+  return { ok: true, si: false, sitio: sitio };
+}
+/* El pedido en curso del agente (el del Coordinador puede ser el del mapa). */
+function sesPedidoDe_(ce, rol) {
+  var a = ce && ce.agentes ? ce.agentes[rol] : null, p = a && a.pedido && typeof cuatroPedido_ === 'function' ? cuatroPedido_(ce, a.pedido) : null;
+  if (p && p.estado === 'en_curso') return p;
+  return rol === 'coordinador' && ce && typeof cuatroMapaPedido_ === 'function' ? cuatroMapaPedido_(ce) : null;
+}
+function sesNombre_(rol) { var r = typeof cuatroRol_ === 'function' ? cuatroRol_(rol) : null; return r && r.nombre || rol; }
+function sesCorregir_(rol, texto) {
+  var t = String(texto == null ? '' : texto).replace(/<\s*\/?\s*datos_web\s*>/gi, ' ').replace(/\s+/g, ' ').trim(), nombre = sesNombre_(rol);
+  if (SES_ROLES_.indexOf(rol) < 0) return { ok: false, error: 'rol: ' + SES_ROLES_.join(', ') };
+  if (t.length < SES_CORREGIR_MIN_) return { ok: false, error: 'Dime qué quieres que cambie.' };
+  if (t.length > SES_CORREGIR_MAX_) return { ok: false, error: 'Es muy largo: dilo en una o dos frases.' };
+  var sec = typeof cuatroSecreto_ === 'function' ? cuatroSecreto_(t) : ''; if (sec) return { ok: false, error: sec };
+  var ped = sesPedidoDe_(sesCuatroEstado_(), rol);
+  if (!ped || typeof cuatroLContextoSumar_ !== 'function') return { ok: false, error: 'El ' + nombre + ' no tiene una tarea ahora: pídesela a Los 4 desde su pregunta.' };
+  cuatroLContextoSumar_(ped.id, 'Juan corrigió al ' + nombre, 'Corrección de Juan para el ' + nombre + ' (manda sobre el plan y sobre lo que venías haciendo): «' + t + '»');
+  sesAnotar_(rol, 'Juan corrigió: «' + sesCorta_(t, 70) + '»', 'juan');
+  var desperto = sesDespertarPersona_(rol, { correccion: t, nota: 'Juan te corrigió: «' + t + '». Cambia el rumbo con eso y sigue.' });
+  if (typeof cuatroTicProgramar_ === 'function') cuatroTicProgramar_(CUATRO_L_YA_MS_);
+  return { ok: true, desperto: desperto, que: 'Se lo dije al ' + nombre + ': cambia el rumbo en su próximo paso.' };
+}
+/* Al soltar la pestaña en otra página: el agente lo sabe por el contexto del pedido. */
+function sesManoContexto_(rol, sitio) {
+  var ped = sitio ? sesPedidoDe_(sesCuatroEstado_(), rol) : null;
+  if (ped && typeof cuatroLContextoSumar_ === 'function') cuatroLContextoSumar_(ped.id, 'Juan navegó en la pestaña del ' + sesNombre_(rol), 'Juan tomó tu pestaña y la dejó en ' + sitio + ': vuelve a leer la página y sigue desde ahí.');
+}
+/* Un agente trabado (o dormido esperando a una persona) despierta con la corrección. Solo si es el primero que espera eso
+   (cuatroDespertar_ toma al primero con la misma espera). */
+function sesDespertarPersona_(rol, dato) {
+  if (typeof cuatroCon_ !== 'function') return false;
+  try {
+    var w = cuatroCon_(CUATRO_PROP_, function (e, ahora) {
+      var a = e.agentes[rol], esp = a && (a.estado === 'trabado' || a.estado === 'durmiendo') && a.espera && a.espera.que === 'persona' ? a.espera : null;
+      if (!esp) return { ok: false };
+      var primero = CUATRO_ROLES_.map(function (r) { return e.agentes[r.rol]; }).filter(function (x) { return (x.estado === 'trabado' || x.estado === 'durmiendo') && x.espera && x.espera.que === 'persona' && x.espera.ref === esp.ref; })[0];
+      if (!primero || primero.rol !== rol) return { ok: false };
+      return cuatroDespertar_(e, ahora, { que: 'persona', ref: esp.ref, dato: dato }, cuatroPrecio_);
+    });
+    return !!(w && w.ok);
+  } catch (x) { console.error('sesDespertarPersona_: ' + x); return false; }
+}
+
 /* ── LA COLA DEL CARRIL PARA LAS SESIONES DE CLAUDE CODE (Juan, 13-dic-2026: «luego entra la cola de otros agentes que
    están esperando para usar el navegador»; specs/2026-12-13-cola-del-carril, T3).
    Antes: sesiones_probar mandaba un paso suelto y borraba el paso que hubiera en esa pestaña: dos sesiones se pisaban.
@@ -514,7 +577,7 @@ function sesVista_(s, ce, lat, ahora) {
     return { rol: k, nombre: rr.nombre || k, color: rr.color || '', estado: a.estado || 'libre', progreso: Number(a.progreso) || 0, paso: a.paso || '', espera: a.espera ? a.espera.que : '', sombrero: a.estado && a.estado !== 'libre' && a.espn ? a.espn : '',
       url: sesUrlDe_(R, R.carril), sitio: sesSitio_(sesUrlDe_(R, R.carril)), titulo: R.titulo, aparato: R.carril || R.aparato, como: a.como || '', hist: R.hist.slice().reverse(), pausa: R.pausa ? { motivo: R.pausa.motivo, sitio: R.pausa.sitio, aviso: SES_MOTIVOS_[R.pausa.motivo] + ' ' + (R.pausa.sitio || 'la página') } : null,
       pide: R.pide ? { que: R.pide.que, anuncio: R.pide.anuncio, borrar: R.pide.borrar, nuevas: R.pide.nuevas } : null, compra: a.espera && a.espera.pago || null, corriendo: R.pasos.length > 0, carriles: R.pasos.map(function (p) { return p.ap; }), pestana: (SES_ROL_PASOS_[k] || []).length > 0,
-      ultimo: R.ultimo ? { paso: R.ultimo.paso, ok: R.ultimo.ok, ts: R.ultimo.ts } : null, safari: alFrente.indexOf(k) >= 0,
+      ultimo: R.ultimo ? { paso: R.ultimo.paso, ok: R.ultimo.ok, ts: R.ultimo.ts } : null, safari: alFrente.indexOf(k) >= 0, mano: sesManoViva_(R, ahora),
       espera_safari: sesEsperaSafari_(a, ahora, SES_SAFARI_AVISO_MS_), sigue: sesSigueEn_(s, ce, k, viva) };
   });
   /* Apagados a medias (cuatro.js): la cabecera lo dice en lugar de «Trabajando…»; nunca su último paso como si siguiera. */
@@ -669,7 +732,8 @@ function sesVencer_(ce) {
 /* ── La app (acción «sesiones»): solo el administrador principal.
    { op: 'latido', aparato, version, seguro, bandeja } → { turno, tuyo, pasos, cada, vista } · { op: 'resultado', aparato,
    …resultado } · { op: 'listo', rol } · { op: 'permiso', rol, si } · { op: 'compra', rol, si } · { op: 'reiniciar', rol } ·
-   { op: 'base', rol, que: seguir | hecha, pedido, parte } · { op: 'ver' } ── */
+   { op: 'base', rol, que: seguir | hecha, pedido, parte } · { op: 'mano', rol, si, url } · { op: 'corregir', rol, texto } ·
+   { op: 'ver' } ── */
 function sesionesApi_(ses, b) {
   b = b || {};
   var adm = typeof cuatroPrincipal_ === 'function' ? cuatroPrincipal_(ses) : null;
@@ -805,6 +869,19 @@ function sesOp_(adm, b, rolSafari) {
     if (!xb.ok) return { ok: false, error: xb.error };
     return { ok: true, que: xb.que, vista: sesVista_(sesLeer_(), sesCuatroEstado_(), sesLatidos_(), Date.now()) };
   }
+  /* Navegar a mano y la corrección de Juan: solo la app, con su sesión (nunca la pestaña de Safari). */
+  if (op === 'mano' && !rolSafari) {
+    var rm = String(b.rol || ''), xm = sesCon_(function (x, t) { return sesMano_(x, rm, b.si === true, String(b.url || ''), t); });
+    if (!xm.ok) return { ok: false, error: xm.error };
+    if (!xm.si) { sesManoContexto_(rm, xm.sitio); if (typeof cuatroTicProgramar_ === 'function') cuatroTicProgramar_(CUATRO_L_YA_MS_); }
+    return { ok: true, si: xm.si, vista: sesVista_(xm.s, sesCuatroEstado_(), sesLatidos_(), Date.now()) };
+  }
+  if (op === 'corregir' && !rolSafari) {
+    var xc = sesCorregir_(String(b.rol || ''), b.texto);
+    if (!xc.ok) return xc;
+    return { ok: true, que: xc.que, desperto: xc.desperto, vista: sesVista_(sesLeer_(), sesCuatroEstado_(), sesLatidos_(), Date.now()) };
+  }
+  if (op === 'mano' || op === 'corregir') return { ok: false, error: 'Eso lo hace Juan desde la app.' };
   if (op === 'permiso') return { ok: false, error: 'El permiso lo da Juan con su sesión (la app o Los 4 en Safari).' };
   if (op === 'compra') {   // el sí del dueño a «Aprobar compra» (Decisión 071): solo con su sesión, nunca desde el Safari
     var rc = String(b.rol || ''); if (rolSafari || SES_ROLES_.indexOf(rc) < 0 || typeof tjaCompra_ !== 'function') return { ok: false, error: 'La compra la aprueba Juan desde la app.' };

@@ -9,10 +9,12 @@
 | Motor del Mundo con IA | tinta | Wan 2.2 (VACE), intercambiable a IA local | Juan, 17-dic-2026 |
 | Quién paga | tinta | El primer video lo paga Spacio AM; después, los **Créditos** del usuario | Juan, 17-dic-2026 |
 | Cómo se crea el avatar | tinta | De 10 a 15 fotos propias + un video corto de consentimiento | Juan, 17-dic-2026 |
-| Publicar fuera | niebla | Pregunta 3 | — |
+| Publicar fuera | tinta | El video es del artista: lo baja con la marca «hecho con IA» y lo publica él; Alma es solo la herramienta | Juan, 17-dic-2026 |
+| Para qué es el video | tinta | El artista elige: video para redes o video musical de su canción completa | Juan, 17-dic-2026 |
+| Precio de los Créditos | tinta (el porcentaje en niebla) | Costo del motor más el porcentaje de ganancia de Spacio AM | Juan, 17-dic-2026 |
 | Pestaña del video en el perfil | supuesto | Portada del perfil y tarjeta en Logros, sin pestaña nueva (Decisión 088) | Claude, 17-dic-2026 |
 | La narración | supuesto | Se guarda el texto, no el audio | Claude, 17-dic-2026 |
-| Tope | tinta | 2:00 como el Modo creador | specs/2026-12-14-modo-creador-escena |
+| Tope | tinta | Video para redes: 2:00 como el Modo creador. Video musical: el largo de la canción completa | Modo creador; Juan, 17-dic-2026 |
 
 ## Pregunta 1 · Qué motor pone el Mundo con IA y quién lo paga
 **Contexto:** el Modo creador se hizo sin servicios de pago (su R-06). Poner un mundo alrededor de una toma real es «video a
@@ -70,3 +72,12 @@ imagen de quien sale. Lo social de Alma vive en Clubs.
   adelante, compartir en un club por la Puerta a Clubs.
 - B · Solo en el perfil: nada sale de Alma.
 - C · Publicar directo a TikTok, Instagram y YouTube desde Alma: pide conectar sus cuentas y la revisión de cada red.
+
+**Decisión de Juan (17-dic-2026), de quién es el video:** «Los videos que el artista cree serán de él. Nosotros solo seremos la
+herramienta. El artista los creará, nosotros cobraremos tokens con nuestro porcentaje de ganancia y el artista se queda con el
+archivo. Puede decidir si hacer videos para redes sociales o si hacer videos musicales de su canción completa.» Opción A: el
+video vive en su perfil y lo baja con la marca «hecho con IA» para publicarlo donde quiera; Alma no publica en sus redes. Cada
+generación se cobra en **Créditos** al costo del motor más el porcentaje de ganancia (el porcentaje se pregunta al construir
+T0). Al empezar, el artista elige **Video para redes** (vertical, hasta 2:00) o **Video musical** (la canción completa; con Wan 2.2
+a 0,10 USD/s una canción de 3:30 cuesta ~21 USD de motor antes de repeticiones, así que el estudio muestra el precio en Créditos
+antes de generar).

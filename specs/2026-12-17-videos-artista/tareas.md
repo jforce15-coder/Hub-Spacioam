@@ -14,7 +14,7 @@ su pregunta (aclaraciones.md).
   material (alma-app `CreadorCamara.swift`, `CreadorCamaraReglas.swift`; Hub `alma/creador.html`) · reusa: Tu material, rollo
   de la Cámara · prueba: Pruebas/CreadorCamara y su paso en testflight.yml · Cómo probarlo: 1. En un panel «Tú», toca Grabar.
   Debería abrirse la Cámara con la guía. 2. Graba. Debería volver con «TU TOMA» en la tarjeta.
-- [ ] T0 Créditos del usuario: saldo por persona para los trabajos de IA que cuestan (se lee, se descuenta antes de generar, se niega sin saldo; el primer video lo regala Spacio AM). Vale, recarga y tope: por preguntar a Juan al construirla
+- [ ] T0 Créditos del usuario: saldo por persona para los trabajos de IA que cuestan (se lee, se descuenta antes de generar, se niega sin saldo; el primer video lo regala Spacio AM). Precio: costo del motor + el porcentaje de ganancia de Spacio AM (el porcentaje, por preguntar). Vale, recarga y tope: por preguntar a Juan al construirla
 - [ ] T4 [H6] Mundo con IA (motor: Wan 2.2 VACE, decidido 17-dic; intercambiable a IA local; el primero lo paga Spacio AM y después descuenta de los Créditos del usuario, T0): una sola acción `video_mundo` con tope y IA_USO; real ↔ IA en el panel; aceptar
   o pedir otra (`apps-script/videoartista.js`, hoja VIDEOS_ARTISTA, `alma/creador.html`) · prueba: robot con un doble del motor
   (sin gastar) y una sola prueba real de 5 s con el sí de Juan · Cómo probarlo: 1. En un panel con toma, «Poner el mundo».
@@ -25,7 +25,7 @@ su pregunta (aclaraciones.md).
 - [ ] T6 [H7] Editar como un Moment: el editor de Moments con varias tomas en orden, recorte, tramo lento y la canción de Jam
   Studio como pista (alma-app `CamaraEdicion.swift`, `MomentsReglas.swift`) · reusa: editor de Moments · prueba:
   Pruebas/Moments con varias tomas · Cómo probarlo: 1. Abre «Edita». Debería sonar tu canción con las tomas en orden.
-- [ ] T7 [H8,H9] Mi video en el perfil (H9 espera pregunta 3): portada del perfil y tarjeta en Logros; bajar con la marca
+- [ ] T7 [H8,H9] Mi video en el perfil (H9 decidido 17-dic: el video es del artista, lo baja y lo publica él): portada del perfil y tarjeta en Logros; bajar con la marca
   «hecho con IA» (`js/jam-oficio.js`, `apps-script/perfiloficio.js`) · reusa: Perfil de oficio y Logros · prueba: Playwright
   del perfil · Cómo probarlo: 1. Termina un video. Debería salir en tu perfil.
 - [x] T0 Spec, glosario, banco «Videos de artista» y registro (este PR).

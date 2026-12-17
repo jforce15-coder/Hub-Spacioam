@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Base de Los 4</title>
+<!-- La Base de Los 4 (Decisión 081 (docs/decisiones/081-base-de-los-4.md); Juan, 17-dic-2026: «una pantalla intermedia.
+     Cuando se queden trabados los procesos, regresan a esa pantalla y desde ahí pueden seguir avanzando. Es como un reinicio»).
+     La abre la pestaña del agente que se trabó (apps-script/cuatrobase.js). Lo que muestra viene en el # de la dirección:
+     el navegador no lo manda a ningún servidor y esta página no guarda nada. «Seguir» y «Darla por hecha» le hablan a la
+     app (almaBase), que se lo dice al Hub con la sesión de Juan. Cómo se ve es la versión sencilla por omisión: Juan elige
+     la final en Pruebas (banco A/B/C «Base de Los 4»). -->
+<style>
+:root { --fondo: #F6F1EA; --tinta: #2A2622; --suave: rgba(42,38,34,.62); --linea: rgba(42,38,34,.12); --tarjeta: #FFFFFF; --acento: #C9734E; --verde: #4E8A6A; }
+@media (prefers-color-scheme: dark) { :root { --fondo: #1B1917; --tinta: #F3EEE7; --suave: rgba(243,238,231,.62); --linea: rgba(243,238,231,.14); --tarjeta: #26231F; } }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--tinta); font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
+main { min-height: 100%; max-width: 560px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
+.sello { display: flex; align-items: center; gap: 10px; }
+.punto { width: 12px; height: 12px; border-radius: 50%; background: var(--rol, var(--acento)); box-shadow: 0 0 0 6px color-mix(in srgb, var(--rol, var(--acento)) 18%, transparent); }
+h1 { font-size: 22px; margin: 0; font-weight: 650; }
+.sub { color: var(--suave); font-size: 14px; margin: 0; }
+.tarjeta { background: var(--tarjeta); border: 1px solid var(--linea); border-radius: 18px; padding: 14px 16px; }
+.etq { font-size: 12px; letter-spacing: .04em; text-transform: uppercase; color: var(--suave); margin: 0 0 4px; }
+.txt { margin: 0; }
+.porque { color: var(--acento); font-weight: 600; margin-top: 6px; }
+ol { margin: 4px 0 0; padding-left: 20px; }
+ol li { margin: 2px 0; }
+.vacio { color: var(--suave); }
+.botones { margin-top: auto; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+button { font: inherit; font-weight: 600; border-radius: 14px; padding: 14px 12px; border: 1px solid var(--linea); background: var(--tarjeta); color: var(--tinta); }
+button.si { background: var(--tinta); color: var(--fondo); border-color: var(--tinta); }
+button:disabled { opacity: .5; }
+.aviso { text-align: center; color: var(--suave); font-size: 14px; min-height: 1.4em; margin: 0; }
+</style>
+</head>
+<body data-una-pantalla>
+<main>
+  <div class="sello"><span class="punto" id="punto"></span><div><h1 id="titulo">Base de Los 4</h1><p class="sub" id="sub">Un reinicio: desde aquí sigue con lo siguiente.</p></div></div>
+  <section class="tarjeta"><p class="etq">Quedó a medias</p><p class="txt" id="objetivo">—</p><p class="sub" id="paso"></p><p class="txt porque" id="porque"></p></section>
+  <section class="tarjeta"><p class="etq">Lo siguiente</p><p class="txt" id="siguiente">—</p><p class="etq" style="margin-top:10px">En la cola</p><ol id="cola"></ol></section>
+  <p class="aviso" id="aviso"></p>
+  <div class="botones"><button id="hecha" type="button">Darla por hecha</button><button id="seguir" class="si" type="button">Seguir</button></div>
+</main>
+<script src="../js/alma-cuatro-colores.js"></script>
+<script>
+(function () {
+  var NOMBRE = { buscador: 'el Buscador', navegador: 'el Navegador', revisor: 'el Revisor' };
+  var COLOR = { buscador: 'var(--cuatro-verde)', navegador: 'var(--cuatro-azul)', revisor: 'var(--cuatro-amarillo)' };   // los de js/alma-cuatro-colores.js (una sola fuente)
+  var MOTIVO = { prohibido: 'Pidió algo que Los 4 no abren (el correo o una contraseña): eso lo trae Alma.', repetido: 'Repetía el mismo paso sin avanzar.',
+    modal: 'Una ventana tapaba la página y no supo cerrarla.', errores: 'La página falló varias veces seguidas.', sin_avance: 'Llevaba varios minutos sin avanzar.',
+    manual: 'Lo reiniciaste.', resuelto: 'Ya estaba resuelto.' };
+  var QUE = { reintentar: 'Lo vuelve a intentar después de lo siguiente.', parcial: 'Entregó lo que tenía: quedó parcial.', resuelto: 'No hace falta seguir con eso.' };
+  var d = {}; try { d = JSON.parse(decodeURIComponent((location.hash || '#').slice(1)) || '{}') || {}; } catch (e) { d = {}; }
+  var $ = function (id) { return document.getElementById(id); };
+  var corta = function (t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+  if (NOMBRE[d.r]) { $('titulo').textContent = 'Base de ' + NOMBRE[d.r].replace(/^el /, ''); document.documentElement.style.setProperty('--rol', COLOR[d.r]); }
+  $('objetivo').textContent = corta(d.o, 140) || 'Nada a medias.';
+  $('paso').textContent = d.p ? 'Iba en: ' + corta(d.p, 110) : '';
+  $('porque').textContent = [MOTIVO[d.m] || '', QUE[d.q] || ''].filter(Boolean).join(' ');
+  $('siguiente').textContent = corta(d.s, 140) || 'Nada en su carril: espera al Coordinador.';
+  var cola = Array.isArray(d.c) ? d.c.slice(0, 3) : [];
+  if (!cola.length) { var li = document.createElement('li'); li.className = 'vacio'; li.textContent = 'Vacía'; $('cola').appendChild(li); }
+  cola.forEach(function (x) { var li = document.createElement('li'); li.textContent = corta(x, 70); $('cola').appendChild(li); });
+  if (d.q !== 'reintentar' && d.q !== 'parcial') $('hecha').disabled = true;
+  var puente = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.almaBase;
+  function mandar(que) {
+    if (!puente) { $('aviso').textContent = 'Ábrela desde la pestaña del agente en la app de Alma.'; return; }
+    $('seguir').disabled = $('hecha').disabled = true;
+    puente.postMessage({ que: que, rol: String(d.r || ''), pedido: String(d.pe || ''), parte: String(d.pa || '') });
+    $('aviso').textContent = que === 'hecha' ? 'Listo: quedó por hecha.' : 'Sigue con lo siguiente.';
+  }
+  $('seguir').onclick = function () { mandar('seguir'); };
+  $('hecha').onclick = function () { mandar('hecha'); };
+})();
+</script>
+</body>
+</html>

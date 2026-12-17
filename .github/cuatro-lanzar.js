@@ -21,7 +21,7 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 const leer = f => fs.readFileSync(path.join(DIR, f), 'utf8');
-const MOTOR = leer('cuatro.js'), SRC = leer('cuatrolanzar.js'), CAMINOS = leer('caminos.js');
+const MOTOR = leer('cuatro.js'), BASE = leer('cuatrobase.js'), SRC = leer('cuatrolanzar.js'), CAMINOS = leer('caminos.js');
 const PRINCIPAL = { email: 'principal@ejemplo.test', nombre: 'Principal', principal: true }, OTRO = { email: 'otro@ejemplo.test', nombre: 'Otro', principal: false };
 const PRECIO = { 'modelo-mediano': [3, 15], 'modelo-chico': [1, 5] };
 
@@ -63,6 +63,7 @@ function caja(props) {
     navdepHerramienta_: (adm, inp) => { x.navdep.push(inp); const f = x.navdepResp[inp.accion]; return f ? f(inp) : { ok: true }; } };
   vm.createContext(ctx);
   vm.runInContext(MOTOR, ctx, { filename: 'cuatro.js' });
+  vm.runInContext(BASE, ctx, { filename: 'cuatrobase.js' });   // la Base de Los 4 (Decisión 081): la guardia del correo de safari y pestana
   vm.runInContext(SRC, ctx, { filename: 'cuatrolanzar.js' });
   vm.runInContext(CAMINOS, ctx, { filename: 'caminos.js' });
   ctx._x = x; ctx._props = props; ctx._hojas = hojas;

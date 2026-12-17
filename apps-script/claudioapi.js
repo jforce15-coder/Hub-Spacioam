@@ -8,7 +8,7 @@
    El workflow pide el pedido con la llave compartida (PARA_ALMA_AVISO_KEY, la de «Ver video»): en GitHub solo viaja el id,
    porque el repo es público. Al terminar reporta lo que costó; si falla, el Hub le responde a Alma «No se pudo» con el
    motivo, nunca silencio.
-   Tope del mes: US$100 (propiedad CLAUDIO_API_TOPE para cambiarlo). Con el tope lleno no se lanza nada y Alma lo dice.
+   Tope del mes: US$100 (propiedad CLAUDIO_API_TOPE para cambiarlo; un mes en particular, en CLAUDIO_API_TOPE_MES_). Con el tope lleno no se lanza nada y Alma lo dice.
    Tres modos (Juan, 6-dic-2026: «la orquestación debe quedar dentro de Claude Code… y todo el tema de que salga, ya con
    tokens… en la configuración deberíamos poder cambiarlo»), en Ajustes → Gasto de Alma o con la propiedad CLAUDIO_MODO:
      claude_code · todo en la rutina del plan (como antes)
@@ -36,7 +36,12 @@ function claudioModo_() { return claudioModoElegido_() || claudioModoFabrica_();
 function claudioApiGuardarPedido_(pedido, nivel) {
   CacheService.getScriptCache().put('claudioApi_' + pedido.id, JSON.stringify(Object.assign({}, pedido, { nivel: nivel })), CLAUDIO_API_VIDA_);
 }
+/* Topes de un mes en particular: ganan sobre la propiedad y el de fábrica solo ese mes, y al mes siguiente vuelve solo
+   lo de siempre (Juan, 17-dic-2026: «súbelo a 150 por diciembre», para que la cola de sesión arranque ya). */
+var CLAUDIO_API_TOPE_MES_ = { '2026-12': 150 };
 function claudioApiTope_() {
+  var delMes = Number(CLAUDIO_API_TOPE_MES_[claudioApiMesHoy_()]);
+  if (delMes > 0) return delMes;
   var t = Number(PropertiesService.getScriptProperties().getProperty('CLAUDIO_API_TOPE'));
   return t > 0 ? t : CLAUDIO_API_TOPE_DEF_;
 }

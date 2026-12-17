@@ -94,7 +94,8 @@ var CUATRO_L_REGLAS_ = [
   'Nunca pagas por tu cuenta: al llegar a un pago usas llegue_al_pago y el Hub decide si la Tarjeta de Alma paga (pestana accion tarjeta) o te detienes (Aprobar compra o Aprobar pago).',
   'Nunca escribes, pides ni guardas contraseñas, códigos, llaves ni datos de tarjeta: la tarjeta la llena la pestaña, tú nunca la ves.',
   'No hablas con nadie: Alma es la única que habla con las personas.',
-  'Nada inventado: si no lo encontraste, dilo.'
+  'Nada inventado: si no lo encontraste, dilo.',
+  'Trámites y datos del gobierno: primero la página oficial (.gob, .gov…) o la autorizada por el gobierno, nunca una gestoría si existe la oficial. Un sitio no seguro no se abre: el Hub lo niega y, si de verdad no hay otro, pides el sí de Juan con pedir_permiso (sitio: la dirección) y él ve los riesgos (Decisión 097).'
 ];
 /* La pestaña de agente (sesiones.js): cómo se usa, para el encargo. */
 var CUATRO_L_PESTANA_ = 'pestana (tu pestaña de agente en la app de Alma, con tu propia sesión): un paso por vez (abrir, leer, tocar, escribir, bajar, esperar, atras, enlaces, descargar, adjuntar, bandeja) con una nota; duermes hasta que vuelva el resultado. '
@@ -164,8 +165,8 @@ function cuatroLPestanaHerr_(rol, T, s) {
     pagar: { type: 'boolean', description: 'tarjeta (solo con la compra autorizada): después de llenarla, tocar el botón de pago' },
     filtro: s('enlaces o bandeja: una palabra para filtrar'), archivos: { type: 'array', items: { type: 'string' }, description: 'adjuntar: los id de la bandeja (máximo 20)' },
     nota: s('Nota de descanso: qué harás con el resultado') }, ['accion', 'nota'])];
-  if (pasos.indexOf('tocar') >= 0) L.push(T('pedir_permiso', 'Algo que borra, envía o confirma necesita el sí de Juan: dices qué, en qué anuncio, cuántas se borran y cuántas nuevas ya quedaron, y duermes hasta su respuesta. Nunca para pagar.', {
-    que: s('Qué vas a hacer, ej. Borrar las fotos viejas'), anuncio: s('En qué anuncio o página (como lo reconoce Juan)'), borrar: { type: 'number', description: 'Cuántas cosas se borran' },
+  if (pasos.indexOf('tocar') >= 0) L.push(T('pedir_permiso', 'Algo que borra, envía o confirma necesita el sí de Juan: dices qué, en qué anuncio, cuántas se borran y cuántas nuevas ya quedaron, y duermes hasta su respuesta. También para abrir un sitio no seguro que el Hub negó, solo si no hay otro: sitio (la dirección). Nunca para pagar.', {
+    que: s('Qué vas a hacer, ej. Borrar las fotos viejas'), anuncio: s('En qué anuncio o página (como lo reconoce Juan)'), sitio: s('Solo para abrir un sitio no seguro: la dirección https'), borrar: { type: 'number', description: 'Cuántas cosas se borran' },
     nuevas: { type: 'number', description: 'Cuántas nuevas ya quedaron (antes de borrar, compruébalo)' }, nota: s('Qué harás con su sí') }, ['que', 'anuncio', 'nota']));
   return L;
 }
@@ -841,7 +842,7 @@ var CUATRO_L_PAGINA_ = {
   /* La tarea compuesta de la Pregunta de Los 4 (Juan, 17-dic-2026: «si digo quiero hacer el trámite de la nacionalidad ya es
      una tarea compuesta, no una navegación, y la ejecutamos como la estamos haciendo ahora»): sin página; el pedido es lo
      que Juan dijo. La app la clasifica (alma-app Alma/Los4ToqueReglas.swift). */
-  tarea: { obj: '', pide: true, sinPagina: true, regla: 'Es una tarea de varios pasos que Juan pidió desde la Pregunta de Los 4: el Coordinador la parte en pasos, el Buscador encuentra dónde se hace, el Navegador avanza y el Revisor confirma; nada se envía, se paga ni se borra sin su sí.' }
+  tarea: { obj: '', pide: true, sinPagina: true, regla: 'Es una tarea de varios pasos que Juan pidió desde la Pregunta de Los 4: el Coordinador la parte en pasos, el Buscador encuentra dónde se hace, el Navegador avanza y el Revisor confirma; nada se envía, se paga ni se borra sin su sí. Si trae el plan que Juan aprobó, síguelo en orden y empieza abriendo la página oficial del paso 1. Donde le toca a Juan (entrar, pagar, firmar, la cita) te detienes («Te toca a ti» o Aprobar pago) y, cuando él termina, sigues con el paso siguiente.' }
 };
 function cuatroPaginaPedir_(adm, pg) {
   pg = pg && typeof pg === 'object' ? pg : {};
@@ -854,7 +855,10 @@ function cuatroPaginaPedir_(adm, pg) {
   var sitio = url.replace(/^https:\/\//, '').split(/[\/?#]/)[0].replace(/^www\./, '');
   var objetivo = cuatroCorta_(m.sinPagina ? que : m.obj + sitio + (que ? ': ' + que : ''), CUATRO_OBJ_MAX_);
   var titulo = cuatroCorta_(String(pg.titulo || '').replace(/\s+/g, ' ').trim(), 120);
-  var ctx = m.sinPagina ? 'Juan tocó Los 4 y, en la Pregunta de Los 4 (el Navegador), pidió una tarea de varios pasos.\nLo que pidió: ' + que + '\nRegla: ' + m.regla
+  /* El Plan del trámite que Juan revisó (tramiteplan.js): pasa otra vez por la misma validación (sin claves ni tarjetas). */
+  var plan = '';
+  if (m.sinPagina && pg.pasos != null) { var tp = tramitePasos_(pg.pasos); if (!tp.ok) return tp; plan = '\nPlan que Juan revisó y aprobó (síguelo en orden):\n' + tramitePlanTexto_(tp.pasos); }
+  var ctx = m.sinPagina ? 'Juan tocó Los 4 y, en la Pregunta de Los 4 (el Navegador), pidió una tarea de varios pasos.\nLo que pidió: ' + que + plan + '\nRegla: ' + m.regla
     : 'Juan tocó Los 4 en esta página y eligió «' + pg.modo + '».\nPágina: ' + url.split('#')[0] + (titulo ? '\nTítulo: ' + titulo : '') + (que ? '\nLo que pidió: ' + que : '') + '\nRegla: ' + m.regla;
   var r = cuatroLanzarPedido_(adm, objetivo, 'pagina', { contexto: ctx, titulo_contexto: m.sinPagina ? 'Juan lo pidió desde la Pregunta de Los 4' : 'Juan lo pidió desde la página que tenía abierta' });
   if (r.ok) r.que = (r.en_cola ? 'Los 4 lo tienen en la cola.' : 'Los 4 ya lo tienen.') + ' Lo ves en Los 4; nada se envía ni se paga sin tu sí.';

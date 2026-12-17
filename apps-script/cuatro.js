@@ -151,7 +151,7 @@ function cuatroFoco_(objetivos, paso, porque) {
   return { ok: false, motivo: 'Este paso no sirve al objetivo («' + cuatroCorta_(objetivos[0], 80) + '»): se niega.' };
 }
 
-/* Un informe (una fila de la hoja). tipo: terminado · apagado · tope · trabado · mensaje. */
+/* Un informe (una fila de la hoja). tipo: terminado · apagado · tope · trabado · mensaje · cancelado. */
 function cuatroInforme_(e, ahora, a, tipo, o) {
   o = o || {}; e.n = (Number(e.n) || 0) + 1;
   return { id: 'c4i' + ahora.toString(36) + '-' + e.n, ts: ahora, pedido: a ? a.pedido : (o.pedido || ''), rol: a ? a.rol : (o.rol || ''), tipo: tipo,
@@ -497,6 +497,19 @@ function cuatroCerrarPedido_(e, ahora, pedidoId, tipo, motivo) {
   return { ok: true, informes: inf };
 }
 
+/* Cancelar una tarea (Find by ALMA; Juan, 17-dic-2026: «el usuario lo puede parar o cancelar en cualquier momento, siempre
+   va a tener ese control»). Cierra ese pedido como «cancelado» (los demás siguen; «Parar» a todos es apagar, que se puede
+   retomar desde la Base). cancelar: los pasos de pestaña que esperaban, para sacarlos de su carril (cuatroCancelarAfuera_). */
+function cuatroCancelarPedido_(e, ahora, id, por) {
+  var ped = cuatroPedido_(e, String(id || ''));
+  if (!ped) return { ok: false, error: 'No encontré esa tarea.' };
+  if (ped.estado !== 'en_curso') return { ok: false, error: 'Esa tarea ya no está en curso.' };
+  var cancelar = [];
+  CUATRO_ROLES_.forEach(function (r) { var a = e.agentes[r.rol]; if (a.pedido === ped.id && cuatroActivo_(a) && a.espera && a.espera.que === 'pagina' && a.espera.ref) cancelar.push({ rol: a.rol, ref: a.espera.ref }); });
+  var c = cuatroCerrarPedido_(e, ahora, ped.id, 'cancelado', 'La canceló ' + cuatroCorta_(por || 'Juan', 60) + '.');
+  return { ok: true, informes: c.informes, cancelar: cancelar, que: 'Cancelé la tarea. Lo que alcanzaron a hacer quedó en Tareas anteriores.' };
+}
+
 /* Modo descanso: sin trabajo inmediato (esperando una página, una aprobación, un pago, a una persona u otro agente), el
    agente guarda su nota y se cierra. w = { que, ref, nota, contexto_tokens, pago: { que, sitio, monto, moneda } }.
    Decisión 039 (docs/decisiones/039-modo-descanso-los-cuatro.md) */
@@ -782,6 +795,12 @@ function cuatroApi_(ses, b) {
     var t0 = Date.now(); r = cuatroHoraLocaPoner_(t0, cuatroTopes_(), b.hora_loca === 'encender', por);
   } else if (b.pagina && typeof b.pagina === 'object' && typeof cuatroPaginaPedir_ === 'function') {
     r = cuatroPaginaPedir_(adm, b.pagina);   // Los 4 desde el navegador: la tarjeta de ayuda de la app (cuatrolanzar.js)
+  } else if (b.plan_tramite && typeof tramitePlanPedir_ === 'function') {
+    r = tramitePlanPedir_(adm, b.plan_tramite);   // Find by ALMA: los pasos del trámite antes de empezar (tramiteplan.js)
+  } else if (b.cancelar_pedido) {
+    r = cuatroCon_(CUATRO_PROP_, function (e, ahora) { return cuatroCancelarPedido_(e, ahora, b.cancelar_pedido, por); });
+    if (r.cancelar && r.cancelar.length) cuatroCancelarAfuera_(adm, r.cancelar);
+    if (r.ok && typeof cuatroTicProgramar_ === 'function') cuatroTicProgramar_(3000);   // el tic saca la tarjeta y sigue con lo demás
   } else if (b.encender || b.una_hora_mas || b.apagar) {
     r = cuatroCon_(CUATRO_PROP_, function (e, ahora, topes) {
       if (b.apagar) return cuatroApagar_(e, ahora, por, 'Lo apagó ' + por + '.');
@@ -796,6 +815,8 @@ function cuatroApi_(ses, b) {
     if (cuatroArrancarToca_(ya.estado, ya.ahora)) { try { var rt = cuatroTicCorrer_(); r = { ok: !!(rt && rt.ok), que: rt && rt.ok ? 'El Coordinador ya empezó.' : '' }; } catch (x3) { console.error('cuatro arrancar: ' + x3); } }
   }
   var hecho = r ? { que: r.que || '', ok: r.ok !== false, error: r.error || '' } : null;
+  if (hecho && r.pedido) hecho.pedido = r.pedido;   // para «Cancelar» justo después de empezar
+  if (hecho && r.plan) hecho.plan = r.plan;         // el Plan del trámite (tramiteplan.js)
   var vista = cuatroCon_(CUATRO_PROP_, function () { return {}; });
   var ahora = vista.ahora, hl = cuatroHoraLoca_(ahora);
   var out = b.detalle ? cuatroPanel_(vista.estado, ahora, vista.topes, hl) : cuatroPildora_(vista.estado, ahora, vista.topes, hl);

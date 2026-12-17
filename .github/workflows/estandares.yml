@@ -1254,6 +1254,9 @@ jobs:
       - name: La Base de Los 4 - una sola regla de trabado (prohibido, repetido, modal, errores, sin avance; nunca cuando le toca a Juan), el reinicio guarda lo que tenía, reintenta una vez o entrega parcial y libera el carril, la pestaña va a la Base y safari y pestana no abren el correo (dobles)
         # 17-dic-2026 (Decisión 083): el Buscador repitió «Abro Safari para el correo» de las 2:03 a las 2:50 p. m. y el carril quedó tomado.
         run: node .github/cuatro-base.js apps-script
+      - name: Find by ALMA, la navegación ideal - una sola regla de sitio seguro (los mismos casos que la app), el Plan del trámite limpio y sin claves, el plan aprobado entra al pedido, cancelar una tarea deja seguir a las demás y la pestaña no abre un sitio no seguro sin el sí de Juan (dobles)
+        # 17-dic-2026 (specs/2026-12-17-navegacion-ideal; Decisión 095): Juan quiere decir «tengo que hacer el trámite de la nacionalidad» y ver los pasos antes, oficiales primero y nunca un sitio no seguro sin su sí.
+        run: node .github/navegacion-ideal.js apps-script
       - name: El Mapa del Coordinador - las 4 pantallas de cada fila, los destellos de quién le manda a quién, la banda cuando necesita a Juan, el arranque rápido y sin colores escritos
         # 17-dic-2026 (Decisión 079; Juan eligió «C · Carril» el 14-dic en pjmxmayhmb134): el Coordinador arriba como destello y 3 filas de 4 pantallas.
         run: node .github/cuatro-mapa.js

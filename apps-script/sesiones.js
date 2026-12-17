@@ -155,6 +155,13 @@ function sesEncolar_(s, ahora, rol, paso, ref, ap) {
   ap = ap || r.carril || '';
   if (r.pasos.some(function (p) { return !ap || !p.ap || p.ap === ap; })) return { ok: false, error: 'Tu pestaña' + (ap ? ' del ' + SES_NOMBRE_AP_[ap] : '') + ' todavía corre otro paso: espera su resultado.' };
   if (r.pausa && (!ap || !r.pausa.ap || r.pausa.ap === ap)) return { ok: false, error: 'Tu pestaña está en una pantalla privada («Te toca a ti»): espera a que Juan diga «Listo».' };
+  /* Sitio seguro: un sitio no seguro no se abre sin el sí de Juan para ese sitio (pedir_permiso con sitio).
+     Decisión 097 (docs/decisiones/097-sitio-no-seguro-pide-permiso.md) */
+  if ((paso.accion === 'abrir' || paso.accion === 'descargar') && typeof sitioSeguro_ === 'function') {
+    var sg = sitioSeguro_((paso.datos || {}).url);
+    if (sg.nivel === 'no_seguro' && !(r.permiso && Number(r.permiso.hasta) > ahora && r.permiso.alcance === 'sitio:' + sg.sitio))
+      return { ok: false, inseguro: true, error: 'Ese sitio no es seguro (' + (sg.riesgos[0] || 'tiene señales de riesgo') + ') y no se abre. Busca la página oficial; si de verdad no hay otra, pedir_permiso con sitio (la dirección): Juan ve los riesgos y decide.' };
+  }
   s.n = (Number(s.n) || 0) + 1;
   var id = 'ps' + ahora.toString(36) + '-' + s.n, datos = JSON.parse(JSON.stringify(paso.datos || {}));
   if (paso.accion === 'tocar' && r.permiso && Number(r.permiso.hasta) > ahora && r.permiso.alcance && r.permiso.alcance === sesAlcance_(sesUrlDe_(r, ap))) datos.confirmado = true;
@@ -415,6 +422,15 @@ function sesListo_(s, rol, ahora) {
 function sesPedirPermiso_(s, rol, ahora, p) {
   p = p || {};
   var R = s.roles[rol]; if (!R) return { ok: false, error: 'rol desconocido' };
+  /* Abrir un sitio no seguro (Decisión 097): el permiso vale para ese sitio; Juan ve sus riesgos en la pregunta. */
+  if (p.sitio && typeof sitioSeguro_ === 'function') {
+    if (!sesUrlOk_(p.sitio)) return { ok: false, error: 'Solo direcciones https completas.' };
+    var sg = sitioSeguro_(p.sitio);
+    if (sg.nivel !== 'no_seguro') return { ok: false, error: 'Ese sitio es seguro: ábrelo sin pedir permiso.' };
+    R.pide = { que: 'Abrir ' + sg.sitio + ', que no es seguro', anuncio: sesCorta_(sg.riesgos.join(' '), 160), borrar: 0, nuevas: 0, alcance: 'sitio:' + sg.sitio, ts: ahora, sitio: 1 };
+    sesHist_(s, rol, 'Pide tu sí: abrir ' + sg.sitio + ' (no es seguro)', ahora, 'permiso');
+    return { ok: true, pedido: R.pide, aviso: sitioPermisoTexto_(sg) + ' ¿Sigo?', fila: sesFila_(ahora, rol, '', 'permiso', sesCorta_('abrir ' + sg.sitio, 60), 'pide · sitio:' + sg.sitio) };
+  }
   var que = sesCorta_(p.que, 160), anuncio = sesCorta_(p.anuncio, 120), borrar = Math.round(Number(p.borrar) || 0), nuevas = Math.round(Number(p.nuevas) || 0);
   if (que.length < 5 || anuncio.length < 3) return { ok: false, error: 'Falta qué vas a hacer y en qué anuncio o página.' };
   if (/\b(pag|compr|cobr)/i.test(que)) return { ok: false, error: 'Un pago no es un permiso: llegue_al_pago (Aprobar pago).' };

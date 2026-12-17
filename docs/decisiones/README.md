@@ -137,3 +137,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 094 | [Una promesa por mensaje, nunca un conteo](094-una-promesa-por-mensaje.md) | vigente |
 | 095 | [El contexto que aprende, y la tarjeta de decisión con un solo scroll](095-el-contexto-que-aprende.md) | vigente |
 | 096 | [Rust solo donde conviene, nunca una migración de todo](096-rust-solo-donde-conviene.md) | vigente |
+| 097 | [Un sitio no seguro pide el sí de Juan, con sus riesgos](097-sitio-no-seguro-pide-permiso.md) | vigente |

@@ -22,9 +22,9 @@ var TECLADO_LETRAS_ = 4000;                      // lo mismo que TecladoAlmaRegl
 var TECLADO_FICHA_DIAS_ = 30;
 var TECLADO_FICHA_RX_ = /^tk_[a-f0-9]{48}$/;
 var TECLADO_COMANDOS_ = { mejora: 1 };           // T2 suma responde; T3 dicta (specs/2026-12-17-alma-teclado/tareas.md)
-var TECLADO_MEJORA_SISTEMA_ = [
-  'Eres Alma y corriges lo que Juan escribió en su iPad, en cualquier app (un mensaje, un correo, una nota, una búsqueda).',
-  'Devuelve el MISMO texto mejorado en su tono: directo, cálido y sencillo, frases cortas, sin formalidades de más.',
+var TECLADO_MEJORA_REGLAS_ = [
+  'Ahora corriges lo que Juan escribió en su iPad, en cualquier app (un mensaje, un correo, una nota, una búsqueda).',
+  'Devuelve el MISMO texto mejorado en el tono de Juan (no en el tuyo: lo firma él): directo, cálido y sencillo, frases cortas, sin formalidades de más.',
   'Corrige ortografía, acentos, puntuación y gramática; aclara lo confuso. Mismo idioma del texto (si está en inglés, en inglés).',
   'Conserva el sentido, los nombres, los números, las fechas, los enlaces y los emojis tal cual. No inventes datos.',
   'No lo alargues: igual de largo o más corto. Sin saludos, firmas ni despedidas que no estaban.',
@@ -109,7 +109,8 @@ function tecladoAlmaTurno_(b) {
 /* El modelo rápido, sin temperatura (la familia 5.5 no la acepta). Lo que vuelve: el texto solo, sin comillas de más. */
 function tecladoMejorar_(texto) {
   var max = Math.min(1600, Math.max(200, Math.ceil(texto.length / 2) + 120));
-  var r = String(claude_(rapidoModelo_(), max, TECLADO_MEJORA_SISTEMA_, 'Texto de Juan:\n' + texto, null) || '').trim();
+  var sistema = almaIdentidad_() + '\n\n' + TECLADO_MEJORA_REGLAS_;   // quién es Alma sale de la fuente única (playbooks/alma.json)
+  var r = String(claude_(rapidoModelo_(), max, sistema, 'Texto de Juan:\n' + texto, null) || '').trim();
   r = r.replace(/^(aquí (está|tienes)[^:\n]*:\s*)/i, '').replace(/^["«“](.*)["»”]$/s, '$1').trim();
   return r.slice(0, TECLADO_LETRAS_ + 400);
 }

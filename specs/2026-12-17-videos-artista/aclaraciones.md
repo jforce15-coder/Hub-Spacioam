@@ -8,7 +8,7 @@
 | Cómo entra el artista | niebla | Banco «Videos de artista»: A · Del perfil al estudio, B · Tablero primero, C · Real ↔ IA. Recomiendo **A**, con la vista real ↔ IA de la C dentro del paso «Mundo» | por elegir en Pruebas |
 | Motor del Mundo con IA | tinta | Wan 2.2 (VACE), intercambiable a IA local | Juan, 17-dic-2026 |
 | Quién paga | tinta | El primer video lo paga Spacio AM; después, los **Créditos** del usuario | Juan, 17-dic-2026 |
-| Cómo se crea el avatar | niebla | Pregunta 2 | — |
+| Cómo se crea el avatar | tinta | De 10 a 15 fotos propias + un video corto de consentimiento | Juan, 17-dic-2026 |
 | Publicar fuera | niebla | Pregunta 3 | — |
 | Pestaña del video en el perfil | supuesto | Portada del perfil y tarjeta en Logros, sin pestaña nueva (Decisión 088) | Claude, 17-dic-2026 |
 | La narración | supuesto | Se guarda el texto, no el audio | Claude, 17-dic-2026 |
@@ -57,6 +57,10 @@ persona. Afecta lo que el artista ve al empezar y lo que se guarda de él.
   en voz alta una frase que le damos («Soy yo y acepto mi avatar en Alma»). Solo de sí mismo, privado, se borra cuando quiera.
 - B · Solo fotos: más rápido, pero no hay forma de saber que es él.
 - C · Sin avatar al inicio: el primer corte es solo «Tú» (grabarse); el avatar llega en otra rebanada.
+
+**Decisión de Juan (17-dic-2026), el avatar:** «Sí, usamos fotos y video de consentimiento para el avatar». Opción A: de 10 a 15
+fotos suyas y un video de 5 s donde dice la frase de consentimiento; solo de sí mismo, privado y se borra cuando quiera. El mismo
+cuidado sirve para la Foto que habla de Clubs.
 
 ## Pregunta 3 · Si el video sale a redes o solo vive en el perfil
 **Contexto:** publicar fuera multiplica el alcance, pero pide marcar el video como hecho con IA, revisar la música y cuidar la

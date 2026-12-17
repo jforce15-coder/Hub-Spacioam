@@ -126,11 +126,22 @@ function guardiaPalabras_(t) {
   return out;
 }
 
+/* Los argumentos de una herramienta como texto legible. ElevenLabs manda params_as_json con las letras con tilde escapadas
+   («espa\u00f1ola»): crudo, guardiaPalabras_ lo parte en «espa» y «u00f1ola» y el pedido que sí salió no empata con lo que
+   dijo Juan (guardia 17-dic-2026, #1802: al colgar se repetía el pedido a Los 4). Se lee el JSON y se vuelve a escribir sin
+   escapes; si no es JSON, se quitan los escapes igual. */
+function guardiaArgs_(a) {
+  var s = String(a || '');
+  if (s.indexOf('\\u') < 0) return s;
+  try { return JSON.stringify(JSON.parse(s)); } catch (e) {}
+  return s.replace(/\\u([0-9a-fA-F]{4})/g, function (x, h) { return String.fromCharCode(parseInt(h, 16)); });
+}
+
 /* Lo que pidió cada secretaria con resultado: { i: índice del mensaje, args: texto de los argumentos }. */
 function guardiaPedidosOk_(tr) {
   var llamadas = [], out = [];
   tr.forEach(function (m, i) {
-    ((m && m.tool_calls) || []).forEach(function (c) { if (c) llamadas.push({ i: i, id: String(c.request_id || ''), n: String(c.tool_name || ''), a: String(c.params_as_json || (c.params ? JSON.stringify(c.params) : '') || '') }); });
+    ((m && m.tool_calls) || []).forEach(function (c) { if (c) llamadas.push({ i: i, id: String(c.request_id || ''), n: String(c.tool_name || ''), a: guardiaArgs_(c.params_as_json || (c.params ? JSON.stringify(c.params) : '')) }); });
     ((m && m.tool_results) || []).forEach(function (r) {
       if (!guardiaResultadoOk_(r)) return;
       var id = String(r.request_id || ''), c = null;

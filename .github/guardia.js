@@ -297,5 +297,26 @@ const LLAMADA = [
   ok(X.guardiaSinPedir_(ini.concat([U(26, 'No, solo eso. Y pídele a recepción las toallas del 1010.'), A(30, 'Me encargo.')])) !== null, '15 · si junto al cierre pidió algo nuevo, se sigue revisando');
 }
 
+/* ── 16. (17-dic, #1802) ElevenLabs manda params_as_json con las letras con tilde escapadas («espa\u00f1ola»). Antes se partían
+   en «espa» y «u00f1ola», la regla b (lo pidió más tarde) no veía el mismo tema y, al colgar, el pedido a Los 4 que sí había
+   salido se volvía a pedir con «Pedido de una llamada que no había salido». Lo mismo con un nombre con tilde en la regla d. */
+{ const ASCII = o => JSON.stringify(o).replace(/[\u0080-\uffff]/g, c => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));   // como lo manda ElevenLabs
+  const SECX = (id, args) => ({ tool_calls: [{ request_id: id, tool_name: 'secretaria', params_as_json: ASCII({ modo: 'segundo_plano', pedido: args }) }], tool_results: [{ request_id: id, tool_name: 'secretaria', is_error: false, result_value: JSON.stringify({ ok: true, en_proceso: true }) }] });
+  ok(/espa\\u00f1ola/.test(SECX('x', 'nacionalidad española').tool_calls[0].params_as_json), '16 · el doble trae la tilde escapada, igual que la llamada');
+  const t = [A(0, '¡Hola Juan! ¿En qué te ayudo?'), U(5, 'Ponles a Los 4 lo de la nacionalidad española: que revisen el trámite y los requisitos.'),
+    A(12, 'Me encargo de avisar a los Cuatro Fantásticos.'), U(20, 'Que empiecen por los requisitos, por favor.'),
+    A(26, '', SECX('e1', 'Los 4: revisar lo de la nacionalidad española, el trámite y los requisitos; empezar por los requisitos.')),
+    A(34, 'Listo, ya lo tienen. ¿Algo más?'), U(40, 'No, solo eso.')];
+  const { X, cola, pend } = caja();
+  ok(X.guardiaArgs_('{"pedido":"espa\\u00f1ola tr\\u00e1mite"}') === '{"pedido":"española trámite"}', '16 · guardiaArgs_ quita los escapes de las tildes');
+  ok(X.guardiaArgs_('no es json espa\\u00f1ola') === 'no es json española' && X.guardiaArgs_('') === '', '16 · si no es JSON, quita los escapes igual y no se cae');
+  ok(X.guardiaSinPedir_(t) === null, '16 · pedido a Los 4 con tildes escapadas, pedido más tarde → respaldado (null)');
+  ok(X.guardiaAlColgar_(ADM, '50255550100', t, 'c16') === false && !cola.length && !pend.length, '16 · al colgar: ni segundo pedido a Los 4 ni aviso «no había salido»');
+  const t2 = [A(0, '¡Hola Juan!'), U(5, 'Pídele a recepción que le avise a Martín del 1010 que la llave está lista.'),
+    A(10, '', SECX('e2', 'Recepción: avisarle a Martín del 1010 que la llave está lista.')), A(16, 'Listo. ¿Algo más?'),
+    U(22, 'Ah, y a Martín también.'), A(26, 'Me encargo.')];
+  ok(X.guardiaSinPedir_(t2) === null, '16 · regla d: un nombre con tilde ya pedido (escapado) → respaldado');
+}
+
 if (fallo) { console.log('::error::La guardia del «me encargo» no pasa (apps-script/guardia.js)'); process.exit(1); }
 console.log('OK guardia del «me encargo»');

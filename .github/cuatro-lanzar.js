@@ -15,7 +15,7 @@
    7. La herramienta del chat (los_4) y Ajustes en la app: solo el principal; Hora loca no se enciende desde el chat.
    9. Contexto de Juan (cuatro_contexto): llega al encargo de todos los agentes del pedido; sin él, todo igual; se borra al cerrar.
    8. Estático: una sola llamada al modelo, rutas en Código.js y agente.js, la página de Ajustes y «En curso».
-   11. Lo privado lo trae Alma (Decisión 078). 12. Los 4 desde el navegador. 13. El Mapa del Coordinador y el arranque rápido (Decisión 077).
+   11. Lo privado lo trae Alma (Decisión 080). 12. Los 4 desde el navegador. 13. El Mapa del Coordinador y el arranque rápido (Decisión 079).
    node .github/cuatro-lanzar.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -496,7 +496,7 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   ok(sis2.length >= 2 && !/<sombrero/.test(sis2[1].system) && !c2._notas.some(n => n.tipo === 'sombrero'), 'un especialista que no estaba entre los posibles no entra: la parte va sin sombrero');
 }
 
-/* ── 11. Lo privado lo trae Alma (Decisión 078 (docs/decisiones/078-lo-privado-lo-trae-alma.md); Juan, 17-dic-2026: «eso lo tiene que buscar Alma, no los 4: no tienen
+/* ── 11. Lo privado lo trae Alma (Decisión 080 (docs/decisiones/080-lo-privado-lo-trae-alma.md); Juan, 17-dic-2026: «eso lo tiene que buscar Alma, no los 4: no tienen
    acceso»). Diseño: Alma lo pasa al pedir; la herramienta se niega a repartir leer el correo; pedir_a_alma lo trae en el tic. ── */
 {
   const c = caja(), x = c._x, OBJ_C = 'Llenar el trámite de nacionalidad de ejemplo con lo que dice el correo';
@@ -540,7 +540,7 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   ok(Object.keys(c.CUATRO_L_PAGINA_).join() === 'rellenar,navegar,trabajar,explicar,falta' && Object.keys(c.CUATRO_L_PAGINA_).every(k => !c.cuatroSecreto_(c.CUATRO_L_PAGINA_[k].regla)), 'los modos de la tarjeta de ayuda y sus reglas (que no tropiezan con cuatroSecreto_)');
 }
 
-/* ── 13. El Mapa del Coordinador y el arranque rápido (Decisión 077 (docs/decisiones/077-mapa-del-coordinador.md); Juan, 17-dic-2026: «que se ponga a trabajar muy rápido») ── */
+/* ── 13. El Mapa del Coordinador y el arranque rápido (Decisión 079 (docs/decisiones/079-mapa-del-coordinador.md); Juan, 17-dic-2026: «que se ponga a trabajar muy rápido») ── */
 {
   const c = caja(), x = c._x, PR = { email: PRINCIPAL.email };
   ok(c.cuatroMapa_(estado(c), Date.now()) === null && c.cuatroApi_(PR, { mapa: 1 }).arrancar === false, 'sin pedido: no hay mapa ni arranque');

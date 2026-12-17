@@ -343,7 +343,7 @@ ok(!['js/alma-isla.js', 'js/alma-isla-reglas.js', 'alma/inicio.html', 'pagar/ind
 const rp = (isla.match(/function reposo\(\) \{[\s\S]*?\n  \}/) || [''])[0];
 ok(rp && !/setTimeout|despues\(|setInterval|requestAnimationFrame/.test(rp) && /REG\.estado\(/.test(rp) && /REG\.ladoAfuera\(/.test(rp) && /REG\.ladoCerca\(/.test(rp) && /ms\(L\.adentro_ms\)/.test(rp) && /ms\(L\.lado_ms\)/.test(rp),
   '7 · la isla decide adentro o afuera y el lado en reposo(), sin relojes, con el ritmo de la roca');
-ok(/REG\.casaAdentro\(i, S\.ap, S\.rep\.lado\) : REG\.casa\(i, S\.ap, S\.ap\.ancho, S\.rep\.lado\)/.test(isla) && /trabajan\) S\.termino = /.test(isla) && /S\.trabajaba = trabajan; reposo\(\);/.test(isla) && /REG\.formaReposo\(S\.rep\.estado, ap\)/.test(isla) && /cerca: function \(x\)/.test(isla),
+ok(/REG\.casaAdentro\(i, S\.ap, S\.rep\.lado\) : REG\.casa\(i, S\.ap, S\.ap\.ancho, S\.rep\.lado\)/.test(isla) && /trabajan\) S\.termino = /.test(isla) && /S\.trabajaba = trabajan; reposo\(\);/.test(isla) && /REG\.formaReposo\(S\.rep\.estado, (S\.)?ap\)/.test(isla) && /cerca: function \(x\)/.test(isla),
   '7 · la isla: al terminar entra a la isla grande, cambia de lado con el vuelo Weebo (sentar → volar) y una pantalla puede pedir su lado (AlmaIsla.cerca)');
 
 console.log(fallo ? 'Los 4 en la isla: FALLA' : 'Los 4 viven en la isla: todo bien');

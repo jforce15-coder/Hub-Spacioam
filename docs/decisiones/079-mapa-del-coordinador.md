@@ -1,4 +1,4 @@
-# 077 · El Mapa del Coordinador: el Coordinador arriba como destello y 3 filas de 4 pantallas
+# 079 · El Mapa del Coordinador: el Coordinador arriba como destello y 3 filas de 4 pantallas
 **Estado:** vigente
 **Fecha:** 17-dic-2026 · **Quién decidió:** Juan (eligió el diseño el 14-dic-2026 en la prueba pjmxmayhmb134, «C · Carril»)
 
@@ -15,7 +15,7 @@ destello, que se mire cómo le manda información a uno de los buscadores o al n
 - Los pasos y las decisiones del Coordinador se dibujan en vivo a su lado («Leí el pedido» → «Plan: …» → «Al Buscador: …»).
   Al terminar de planear brilla y un destello viaja a la fila que recibe la parte. Destellos naranjas del Coordinador a cada
   fila; verdes y azules del Buscador al Navegador y del Navegador al Revisor cuando una parte termina. Lo que Alma les pasa
-  (Decisión 078) baja como un destello de Alma al Coordinador.
+  (Decisión 080) baja como un destello de Alma al Coordinador.
 - Tocar una pantalla la abre en grande (con la tarjeta de su agente: la historia de 5 y el deslizar del iPhone siguen) y
   «Volver a Los 4» regresa. Cuando Los 4 necesitan a Juan, una banda arriba de todo con una frase simple e «Ir a esa pantalla».
 - **Arranque rápido:** el disparador de un solo uso de Apps Script corre ~1 min tarde. La página que ve el pedido (el inicio,

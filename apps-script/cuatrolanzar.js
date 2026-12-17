@@ -191,7 +191,7 @@ function cuatroLHerramientas_(rol, ped, base) {
         partes: { type: 'array', maxItems: 6, items: { type: 'object', properties: cuatroLParteProps_({ rol: { type: 'string', enum: (ped && ped.roles) || ['buscador', 'navegador', 'revisor'] }, objetivo: s('Qué debe traer'), aparato: { type: 'string', enum: ['', 'ipad', 'iphone'] } }, s), required: ['rol', 'objetivo'] } } }, ['texto', 'camino', 'partes']),
       T('repartir', 'Le das otra parte del pedido a otro de los 4 (solo con el plan puesto).', cuatroLParteProps_({ rol: { type: 'string', enum: (ped && ped.roles) || ['buscador', 'navegador', 'revisor'] }, objetivo: s('El encargo en una frase, con lo que debe traer') }, s), ['rol', 'objetivo']),
       T('esperar_al_equipo', 'Duermes hasta que terminen los que repartiste (Modo descanso).', { nota: s('Nota corta: qué falta y qué harás al despertar') }, ['nota']),
-      /* Decisión 078: el correo y lo privado de Juan lo trae Alma, nunca una parte del plan. */
+      /* Decisión 080: el correo y lo privado de Juan lo trae Alma, nunca una parte del plan. */
       T('pedir_a_alma', 'Lo que solo Alma puede traer (el correo de Juan y lo privado): Alma lo busca y lo deja en contexto_de_juan en el próximo turno. Nunca repartas leer el correo.', { que: s('Qué necesitas, en una frase'), buscar: s('Palabras para buscarlo: asunto, de quién, una palabra clave') }, ['que']),
       T('terminar', 'Cierras el pedido con el informe para Juan.', { hecho: s('Qué hice: lo que se logró, con datos y fuentes'), necesito: s('Qué necesito de Juan; vacío si nada'), pendiente: s('Lo que quedó sin hacer'),
         /* La esfera de encargo (esfera.js, Juan 13-dic-2026: «si el resultado es que yo tome la decisión […] ahí debería verse»): las opciones salen en su esfera del inicio. */
@@ -295,7 +295,7 @@ function cuatroLContextoPoner_(b) {
   return { ok: true, pedido: id, letras: t.length, que: 'Listo: los agentes de este pedido lo leen en su próximo turno (contexto_de_juan).' };
 }
 /* Guarda el contexto de un pedido y lo que Alma les pasó (alma: [{ t, ts }], el destello de Alma al Coordinador en el Mapa
-   del Coordinador; Decisión 078). */
+   del Coordinador; Decisión 080). */
 function cuatroLContextoEscribir_(id, texto, alma) {
   var p = cuatroProps_(), L = cuatroLContextoIndice_();
   p.setProperty(CUATRO_L_CTX_PROP_ + '_' + id, JSON.stringify({ texto: texto, ts: Date.now(), alma: (alma || []).slice(-6) }));
@@ -312,7 +312,7 @@ function cuatroLAlmaDe_(id) { var v = id ? cuatroLContextoTodo_(id) : null; retu
    2) Una parte del plan (planear o repartir) que es leer el correo se niega: «El correo lo trae Alma…». Si en el camino
       falta algo, el Coordinador lo pide con pedir_a_alma { que, buscar } y Alma lo trae en el tic siguiente (correoLeer_,
       solo lectura) y lo suma al contexto del pedido; pasa por cuatroSecreto_ como todo.
-   3) Check: .github/cuatro-lanzar.js (D). Decisión 078 (docs/decisiones/078-lo-privado-lo-trae-alma.md) ── */
+   3) Check: .github/cuatro-lanzar.js (D). Decisión 080 (docs/decisiones/080-lo-privado-lo-trae-alma.md) ── */
 var CUATRO_L_PRIVADO_RE_ = /\b(correos?|e-?mails?|mails?|gmail|inbox|bandeja de entrada|bandeja del correo)\b/i;
 var CUATRO_L_PRIVADO_NO_ = 'El correo lo trae Alma: usa el contexto del pedido o pide pedir_a_alma';
 var CUATRO_L_ALMA_PROP_ = 'CUATRO_ALMA', CUATRO_L_ALMA_MAX_ = 2500;
@@ -380,7 +380,7 @@ function cuatroTicCorrer_() {
   var turnos = [];
   try {
     cuatroLPaginas_(adm);
-    try { cuatroLAlmaTraer_(adm); } catch (xa) { console.error('cuatroLAlmaTraer_: ' + xa); }   // Decisión 078
+    try { cuatroLAlmaTraer_(adm); } catch (xa) { console.error('cuatroLAlmaTraer_: ' + xa); }   // Decisión 080
     if (typeof sesVencer_ === 'function') { try { sesVencer_(cuatroCon_(CUATRO_PROP_, function () { return {}; }).estado); } catch (x) { console.error('sesVencer_: ' + x); } }   // pasos de pestaña que nadie va a correr
     var cuenta = {};
     while (Date.now() - t0 < CUATRO_L_TIEMPO_MS_) {
@@ -555,7 +555,7 @@ function cuatroLAccion_(e, ahora, rol, nombre, inp, pedidoId) {
   var ped = cuatroPedido_(e, pedidoId), t;
   if (rol === 'coordinador') {
     if ((nombre === 'planear' && (inp.partes || []).some(function (x) { return x && cuatroLPrivado_(x.objetivo); })) || (nombre === 'repartir' && cuatroLPrivado_(inp.objetivo)))
-      return { ok: false, seguir: true, error: CUATRO_L_PRIVADO_NO_ };   // Decisión 078: el correo lo trae Alma
+      return { ok: false, seguir: true, error: CUATRO_L_PRIVADO_NO_ };   // Decisión 080: el correo lo trae Alma
     if (nombre === 'pedir_a_alma') {
       var qa = cuatroCorta_(inp.que, 200); if (qa.length < 4) return { ok: false, seguir: true, error: 'que: qué necesitas que Alma traiga, en una frase.' };
       var sa = cuatroSecreto_(qa + ' ' + (inp.buscar || '')); if (sa) return { ok: false, seguir: true, error: sa };
@@ -757,7 +757,7 @@ function cuatroLanzarPedido_(adm, objetivo, origen, opc) {
     return p;
   });
   if (!r.ok) return { ok: false, error: r.error };
-  /* Lo que Alma ya trajo (Decisión 078) entra antes de que el Coordinador despierte. */
+  /* Lo que Alma ya trajo (Decisión 080) entra antes de que el Coordinador despierte. */
   if (opc.contexto) cuatroLContextoSumar_(r.pedido, opc.titulo_contexto || 'Alma les pasó lo que ya sabe', cuatroCorta_(opc.contexto, CUATRO_L_CTX_MAX_ - 200));
   var err = cuatroTicProgramar_(CUATRO_L_YA_MS_);
   return { ok: true, pedido: r.pedido, en_cola: !!r.en_cola, posicion: r.posicion || 0, encendio: r.encendio || '', aviso: err ? 'No pude programar el disparador: ' + err : '',
@@ -777,7 +777,7 @@ function cuatroHerramienta_(adm, inp) {
     return { ok: false, error: 'Encender o darles un pedido a los 4 solo se hace cuando Juan lo pide en su chat, WhatsApp o llamada.' };
   if (acc === 'pedir') {
     var ctxA = String(inp.contexto || '').trim();
-    /* Decisión 078: lo del correo lo busca Alma antes (leer_correo) y lo pasa en contexto; Los 4 no tienen acceso. */
+    /* Decisión 080: lo del correo lo busca Alma antes (leer_correo) y lo pasa en contexto; Los 4 no tienen acceso. */
     if (cuatroLPrivado_(inp.objetivo) && ctxA.length < CUATRO_L_CTX_MIN_) return { ok: false, error: 'Los 4 no tienen acceso al correo: búscalo tú primero con leer_correo y vuelve a pedir con contexto (lo que encontraste, sin claves ni tarjetas).' };
     var opP = {}; if (inp.especialista) opP.especialista = inp.especialista;   // la Agencia: el que Alma ya eligió
     if (ctxA) opP.contexto = ctxA;
@@ -802,7 +802,7 @@ function cuatroHerramienta_(adm, inp) {
    principal: su toque es su canal. Modos: rellenar (sus datos en los campos; nunca contraseñas, códigos, llaves ni tarjeta,
    y nada se envía ni se paga sin su sí), navegar (encontrar y mostrar lo que busca), trabajar (se quedan con su
    instrucción), explicar (la página en simple) y falta (qué le falta para terminar el trámite). Los 4 abren la misma
-   página en su propia pestaña: nunca la sesión ni la pestaña de Juan. Decisión 077. ── */
+   página en su propia pestaña: nunca la sesión ni la pestaña de Juan. Decisión 079. ── */
 var CUATRO_L_PAGINA_ = {
   rellenar: { obj: 'Rellenar el formulario de ', pide: false, regla: 'Rellena solo lo que Juan dio o lo que Alma pasó en el contexto; lo que falte, y cualquier clave o dato de tarjeta, queda como «Te toca a ti». No envíes ni pagues: déjalo listo y pide su sí.' },
   navegar: { obj: 'En ', pide: true, regla: 'Encuentra en esa página (o desde ella) lo que Juan busca y déjalo abierto en la pestaña, con un paso que diga dónde está.' },

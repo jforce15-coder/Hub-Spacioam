@@ -20,7 +20,7 @@
      diseño donde visualmente el coordinador estuviera pasando información… 4 pestañas y estaban en 3 filas»): la vista de
      entrada es el Coordinador arriba como destello y debajo el Buscador, el Navegador y el Revisor con sus 4 pantallas
      (js/alma-cuatro-mapa.js). Tocar una pantalla abre la vista grande (las tarjetas de siempre, con su historia de 5 y el
-     deslizar del iPhone) y «Volver a Los 4» regresa. Decisión 077 (docs/decisiones/077-mapa-del-coordinador.md) -->
+     deslizar del iPhone) y «Volver a Los 4» regresa. Decisión 079 (docs/decisiones/079-mapa-del-coordinador.md) -->
 <style>
   :root { color-scheme: light; --fondo: #FFFFFF; --alt: #F7F6F4; --tinta: #222222; --suave: #6F6867; --tenue: #6F6867; --linea: #EEEEEE;
     --acento: #E66A0E; --acento-t: #9A4A0B; --acento-f: #FFF4EA; --ok: #3D6B52; --ok-f: #E8F2ED; --info: #3B6691; --info-f: #E8EDF3;
@@ -122,7 +122,7 @@
   .puntos i { width: 6px; height: 6px; border-radius: 50%; background: #DDDDDD; }
   .puntos i.on { background: var(--tinta); }
   @media (max-width: 699px) { .puntos { display: flex; } }
-  /* El Mapa del Coordinador ocupa la pantalla; la vista grande se abre encima (Decisión 077). */
+  /* El Mapa del Coordinador ocupa la pantalla; la vista grande se abre encima (Decisión 079). */
   /* La altura: la pantalla menos la cabecera; en el teléfono deja abajo el lugar de la roca (no tapa al Revisor). */
   .lienzo4 { display: flex; height: calc(100dvh - 110px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 470px; margin-bottom: 14px; }
   @media (max-width: 699px) { .lienzo4 { height: calc(100dvh - 190px - env(safe-area-inset-top) - env(safe-area-inset-bottom)); min-height: 440px; } }
@@ -286,7 +286,7 @@
     c.appendChild(pie);
     return c;
   }
-  /* El Mapa del Coordinador: la vista de entrada (Decisión 077). Tocar una pantalla abre la vista grande. */
+  /* El Mapa del Coordinador: la vista de entrada (Decisión 079). Tocar una pantalla abre la vista grande. */
   var MAPA = window.AlmaCuatroMapa ? AlmaCuatroMapa.montar($("lienzo4"), { abrir: abrirGrande }) : null;
   var GRANDE = null, ARRANCO = 0;
   var ESTADO_P = { listo: "Lista", trabaja: "Trabajando ahora", cola: "En la cola", toca: "Te toca a ti", vacia: "" };

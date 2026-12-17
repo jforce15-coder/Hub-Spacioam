@@ -1,4 +1,4 @@
-# 078 · Lo privado lo trae Alma: Los 4 nunca buscan en el correo
+# 080 · Lo privado lo trae Alma: Los 4 nunca buscan en el correo
 **Estado:** vigente
 **Fecha:** 17-dic-2026 · **Quién decidió:** Juan
 

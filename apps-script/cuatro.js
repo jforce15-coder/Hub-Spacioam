@@ -572,7 +572,7 @@ function cuatroPlanVivo_(e) {
    parte con su estado. Lo pintan js/alma-cuatro-mapa.js (alma/los4.html) y la app (SesionesVista); los destellos salen de
    comparar una vista con la anterior (una parte nueva o tomada: el Coordinador le manda; una hecha: pasa al siguiente).
    arrancar: el pedido acaba de llegar y nadie lo está corriendo (la página que lo ve pide el primer turno ya, cuatroApi_).
-   Decisión 077 (docs/decisiones/077-mapa-del-coordinador.md) */
+   Decisión 079 (docs/decisiones/079-mapa-del-coordinador.md) */
 var CUATRO_MAPA_PARTES_ = 12, CUATRO_MAPA_TEXTO_ = 90, CUATRO_MAPA_DECISIONES_ = 6, CUATRO_ARRANCAR_MS_ = 15 * 60000;
 function cuatroMapaPedido_(e) {
   var c = e.agentes.coordinador, p = c && c.pedido ? cuatroPedido_(e, c.pedido) : null;
@@ -591,7 +591,7 @@ function cuatroMapa_(e, ahora) {
     dec.push({ t: 'Plan: ' + cuatroCorta_(pl.texto, CUATRO_MAPA_TEXTO_), ts: Number(pl.ts) || 0, rol: '' });
     partes.forEach(function (x) { dec.push({ t: 'Al ' + (nombre[x.rol] || x.rol) + ': ' + x.que, ts: Number(pl.ts) || 0, rol: x.rol, parte: x.id }); });
   } else if (c.pedido === ped.id && c.estado === 'trabajando') dec.push({ t: 'Pensando el plan', ts: ahora, rol: '' });
-  /* lo que Alma les pasó (Decisión 078): entra como paso del Coordinador y como destello de Alma */
+  /* lo que Alma les pasó (Decisión 080): entra como paso del Coordinador y como destello de Alma */
   var alma = typeof cuatroLAlmaDe_ === 'function' ? cuatroLAlmaDe_(ped.id).map(function (x) { return { t: cuatroCorta_(x.t, CUATRO_MAPA_TEXTO_), ts: Number(x.ts) || 0 }; }) : [];
   alma.forEach(function (x) { dec.push({ t: x.t, ts: x.ts, rol: '', de: 'alma' }); });
   dec.sort(function (a, b) { return a.ts - b.ts; });
@@ -757,7 +757,7 @@ function cuatroApi_(ses, b) {
     if (r.cancelar && r.cancelar.length) cuatroCancelarAfuera_(adm, r.cancelar);
     if (b.apagar && typeof cuatroTicProgramar_ === 'function') cuatroTicProgramar_(3000);   // T4: el tic saca la tarjeta con lo pendiente (cuatrolanzar.js)
   }
-  /* El primer turno ya, en este mismo pedido (cuatroArrancarToca_; Decisión 077): la página no espera la respuesta. */
+  /* El primer turno ya, en este mismo pedido (cuatroArrancarToca_; Decisión 079): la página no espera la respuesta. */
   if (b.arrancar && !r && typeof cuatroTicCorrer_ === 'function') {
     var ya = cuatroCon_(CUATRO_PROP_, function () { return {}; });
     if (cuatroArrancarToca_(ya.estado, ya.ahora)) { try { var rt = cuatroTicCorrer_(); r = { ok: !!(rt && rt.ok), que: rt && rt.ok ? 'El Coordinador ya empezó.' : '' }; } catch (x3) { console.error('cuatro arrancar: ' + x3); } }

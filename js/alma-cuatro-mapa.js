@@ -7,7 +7,7 @@
      ese rol: lista ✓, trabajando ●, en cola o «Te toca»);
    · destellos naranjas chicos que salen del Coordinador hacia la fila que recibe una parte, y verdes o azules que pasan del
      Buscador al Navegador y del Navegador al Revisor cuando una parte termina: se nota quién le manda a quién;
-   · lo que Alma les pasa (el correo, lo que Juan sabe: Decisión 078) baja como un destello de Alma al Coordinador;
+   · lo que Alma les pasa (el correo, lo que Juan sabe: Decisión 080) baja como un destello de Alma al Coordinador;
    · cuando necesita a Juan, una banda arriba de todo con una frase simple y «Ir a esa pantalla».
    Los datos son los reales: la vista de «sesiones» (apps-script/sesiones.js) con su campo mapa (cuatroMapa_,
    apps-script/cuatro.js). Los destellos salen de comparar una vista con la anterior; mientras alguien trabaja, un destello
@@ -15,7 +15,7 @@
    de 1 s; un solo bucle de cuadros, y solo mientras vuela un destello; el flotar es una animación del navegador. Con
    «reducir movimiento», un punto quieto en cada camino con trabajo y la fila que recibe se marca sin moverse. Los colores,
    de su única fuente (js/alma-cuatro-colores.js: var(--cuatro-…)). La misma pantalla en la app (alma-app
-   SesionesCarrilVista.swift, con las mismas reglas en SesionesReglas.pantallas). Decisión 077 (docs/decisiones/077-mapa-del-coordinador.md)
+   SesionesCarrilVista.swift, con las mismas reglas en SesionesReglas.pantallas). Decisión 079 (docs/decisiones/079-mapa-del-coordinador.md)
    Uso: var m = AlmaCuatroMapa.montar(elemento, { abrir: function (rol, i, desde) {…} }); m.pintar(vista); */
 (function (w) {
   'use strict';

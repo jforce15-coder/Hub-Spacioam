@@ -138,6 +138,10 @@ jobs:
         # 17-dic-2026 (Decisión 075): Juan, «solo las pruebas de ABC, no las pruebas de producto… súper claro cuál es el CTA».
         run: node .github/pendientes-para-ti.js .
 
+      - name: Seguir solo - lo que Juan eligió y ninguna sesión tomó en 12 h se le pasa a Claude, con tope, y lo que dijo nunca va al issue público
+        # 17-dic-2026 (Decisión 078): Juan, «eso ya lo habíamos escogido, no sé qué ha pasado» (Los 4 · Carril, elegido el 14-dic y sin construir).
+        run: node .github/registro-seguir.js .
+
       - name: Los invitados del mes y Probar la roca - uno por llamada y sutil, nunca con reducir movimiento ni fuera de tema general, sin sonido en la llamada, nombres neutros y Probar la roca solo para el principal
         # 3-dic-2026 (Hub #1209 T5): Juan aprobó el prototipo con los invitados del mes (pista A, el objeto) y la sección Probar la roca en Ajustes › Personalidad.
         run: node .github/roca-invitados.js .
@@ -1226,7 +1230,7 @@ jobs:
         # 13-dic-2026: cuatro_contexto, el contexto privado que una sesión de Claude deja a un pedido (la lista de fotos de un anuncio vivía solo en su nota).
         run: node .github/cuatro-lanzar.js apps-script
       - name: El Mapa del Coordinador - las 4 pantallas de cada fila, los destellos de quién le manda a quién, la banda cuando necesita a Juan, el arranque rápido y sin colores escritos
-        # 17-dic-2026 (Decisión 077; Juan eligió «C · Carril» el 14-dic en pjmxmayhmb134): el Coordinador arriba como destello y 3 filas de 4 pantallas.
+        # 17-dic-2026 (Decisión 079; Juan eligió «C · Carril» el 14-dic en pjmxmayhmb134): el Coordinador arriba como destello y 3 filas de 4 pantallas.
         run: node .github/cuatro-mapa.js
       - name: La Agencia de especialistas - el filtro barato no trae especialistas en la charla ni en un mandado, un pedido técnico trae al suyo, el contenido nunca entra a Apps Script, índice y sombreros al día con agencia/ (sin red)
         # 16-dic-2026 (specs/2026-12-16-agencia; Decisión 072): Juan pidió que Los 4 y Alma elijan al especialista correcto en un pedido técnico.
@@ -1252,6 +1256,9 @@ jobs:
       - name: Los 4 viven en la isla - salen de ella, descansan visibles en ella y vuelven; un pedido resuelto se vuelve destello y Alma lo manda a la isla (como mucho 3 por segundo), nunca dos islas
         # 15-dic-2026 (Decisión 062; Juan: «salen siempre del Island Bar… cuando descansan van y se posicionan en el Island Bar, disponibles» y «pum, se va para allá, como que se convierte en un destello»).
         run: node .github/los4-isla.js
+      - name: Los 4 grandes y a la vista en la isla - adentro de lo negro, de al menos 32 pt en el iPhone y 40 en el iPad, con su estado, una sola capa por encima de toda barra y tocarlos abre sus pestañas
+        # 17-dic-2026 (Decisión 077; Juan): «no se mira porque el fondo se mira borroso… me los estás poniendo atrás de la barra de navegación» y «tienen que ser un poco más grandes… apenas si se miran».
+        run: node .github/los4-fila.js
       - name: La llave del escenario de la Sala - una llave aleatoria por sala (nunca en el enlace que se comparte), solo viaja al faro, el faro registra su huella y solo da el papel de escenario si coincide; un par no se sube solo
         # 16-dic-2026 (Decisión 063): «yo=escenario» era un valor fijo y cualquiera con esa dirección entraba como escenario.
         run: node .github/sala-llave.js

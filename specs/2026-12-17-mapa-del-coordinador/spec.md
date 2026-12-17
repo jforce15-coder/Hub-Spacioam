@@ -7,13 +7,13 @@ disparador de Apps Script corre ~1 min tarde). El Coordinador repartió «revisa
 forma de llamar a Los 4 desde la página que Juan está viendo.
 
 ## Solución
-- **A · Mapa del Coordinador** (Decisión 077): tal cual la C. El Coordinador como destello naranja que flota, con sus pasos y
+- **A · Mapa del Coordinador** (Decisión 079): tal cual la C. El Coordinador como destello naranja que flota, con sus pasos y
   decisiones en vivo; Buscador (1), Navegador (2) y Revisor (3) con sus 4 pantallas; destellos de quién le manda a quién con los
   datos reales (`cuatroMapa_` en la vista de «sesiones»); tocar abre en grande y «Volver a Los 4»; la banda cuando necesitan a Juan.
 - **B · Arranque rápido**: la página que ve el pedido corre el primer turno ya (`arrancar`), sin esperar el disparador.
 - **C · Los 4 desde el navegador**: en el Navegador de Alma, Los 4 abre la **Tarjeta de ayuda de Los 4** con las opciones según la
   página; el Hub recibe `pagina` en `cuatroApi_` (`cuatroPaginaPedir_`).
-- **D · Lo privado lo trae Alma** (Decisión 078): Alma pasa el contexto al pedir; repartir «leer el correo» se niega;
+- **D · Lo privado lo trae Alma** (Decisión 080): Alma pasa el contexto al pedir; repartir «leer el correo» se niega;
   `pedir_a_alma` lo trae en el tic.
 
 ## Historias de usuario

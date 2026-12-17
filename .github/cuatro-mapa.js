@@ -1,4 +1,4 @@
-/* El Mapa del Coordinador (js/alma-cuatro-mapa.js; Decisión 077 (docs/decisiones/077-mapa-del-coordinador.md); Juan, 14-dic-2026 eligió «C · Carril» en pjmxmayhmb134).
+/* El Mapa del Coordinador (js/alma-cuatro-mapa.js; Decisión 079 (docs/decisiones/079-mapa-del-coordinador.md); Juan, 14-dic-2026 eligió «C · Carril» en pjmxmayhmb134).
    Las reglas sin pantalla, con vistas de ejemplo (nada real):
    1. Las 4 pantallas de cada fila: las partes del plan de ese rol (lista, trabajando, en cola), su ventana de 4 y «Te toca».
    2. Sin plan: lo último que hizo y lo de ahora.

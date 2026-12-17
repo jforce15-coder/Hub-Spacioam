@@ -126,7 +126,7 @@ function revisarCentrada(nav, tab) {
   if (!/camara: function \(\) \{ nativa\(\{ accion: "camara" \}\); \}/.test(tab) || !/if \(b\.getAttribute\("data-app"\) === "camara"\) biMoments\(b\);/.test(tab)) err.push('un toque en la Cámara la abre como siempre (HACE.camara: nativa({ accion: "camara" })) y solo ella lleva biMoments. ' + CENTRO);
   return err;
 }
-/* 8 · Abrir con un toque (Decisión 081) */
+/* 8 · Abrir con un toque. Decisión 081 (docs/decisiones/081-abrir-con-un-toque.md) */
 const TOQUE = 'Decisión 081 (docs/decisiones/081-abrir-con-un-toque.md; Juan, 17-dic-2026: «en el modo vertical… solo mostramos la pantalla elegida una vez que la persona haya hecho tap en el botón»): de pie, recorrer el menú solo resalta; la pantalla se abre con un toque. Acostado, al soltar se abre (vista en vivo). Una sola regla: ABRE_AL_RECORRER en js/alma-tablero.js.';
 function revisarAbrir(nav, tab) {
   const err = [], op = (re) => (re.exec(tab) || ['', ''])[1];

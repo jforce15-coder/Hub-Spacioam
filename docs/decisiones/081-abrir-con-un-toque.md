@@ -27,3 +27,7 @@ la persona no quería. Acostado el menú es una columna al lado de lo que muestr
   con navegador: de pie no da click al soltar; acostado, sí).
 - El toque sigue abriendo siempre, de pie y acostado (toque() de js/alma-tablero.js).
 - Mantener o deslizar hacia arriba la Cámara sigue abriendo Moments (Decisión 064).
+
+## Dónde vive
+- `js/alma-tablero.js` (ABRE_AL_RECORRER, abreAlRecorrer, BI.menu y T.menu)
+- `js/sa-nav.js` (SAMenu: la opción abreAlRecorrer y suelta) · `.github/menu-unico.js` (paso 8)

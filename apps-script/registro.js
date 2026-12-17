@@ -268,14 +268,14 @@ function regAgrupar_(l) {
   return { espera: l.filter(regEsperaJuan_), proyectos: proyectos, total: l.length };
 }
 /* Los datos de arriba de la pantalla (sobre TODO el registro, también lo cerrado): cuántos de cada tipo, cuántos se
-   cerraron esta semana, el más viejo que espera a Juan y cuántos llevan 14 días quietos. */
+   cerraron esta semana (y cuántos de esos cerró Alma sola), el más viejo que espera a Juan y cuántos llevan 14 días quietos. */
 function regDias_(p, ahora) { return p.actualizado ? Math.max(0, Math.floor(((ahora || Date.now()) - p.actualizado) / 864e5)) : 0; }
 function regCuentas_(l, ahora) {
   ahora = ahora || Date.now();
-  var c = { decidir: 0, revisar: 0, desbloquear: 0, probar: 0, informativo: 0, en_marcha: 0, hecho: 0, cerrados_semana: 0, quietos: 0, te_esperan: 0, mas_viejo: null };
+  var c = { decidir: 0, revisar: 0, desbloquear: 0, probar: 0, informativo: 0, en_marcha: 0, hecho: 0, cerrados_semana: 0, cerrados_solos: 0, quietos: 0, te_esperan: 0, mas_viejo: null };
   l.forEach(function (p) {
     var t = p.tipo || regTipo_(p); c[t.replace(' ', '_')]++;
-    if (t === 'hecho' && p.actualizado && ahora - p.actualizado < 7 * 864e5) c.cerrados_semana++;
+    if (t === 'hecho' && p.actualizado && ahora - p.actualizado < 7 * 864e5) { c.cerrados_semana++; if (p.ultimo && String(p.ultimo.texto).indexOf(RCZ_TXT_) === 0) c.cerrados_solos++; }   // los que Alma cerró sola (registrocierre.js)
     if (t !== 'hecho' && t !== 'probar' && regDias_(p, ahora) >= REG_VENCE_DIAS_ && !regAccionPide_(p.accion)) c.quietos++;
     if (REG_TIPOS_JUAN_.indexOf(t) >= 0) { c.te_esperan++; if (!c.mas_viejo || p.actualizado < c.mas_viejo.ts) c.mas_viejo = { id: p.id, nombre: p.nombre, tipo: t, dias: regDias_(p, ahora), ts: p.actualizado }; }
   });
@@ -421,12 +421,13 @@ function regVerApi_(ses, b) {
   if (!ses) return { ok: false, error: VOZ_SIN_SESION_ };
   var adm = vozWebAdmin_(ses);
   if (!adm || !esAdminPrincipal_(adm)) return { ok: false, error: 'El registro de proyectos es solo para el administrador principal.' };
+  var re = b && b.reabrir ? regCierreReabrir_(b.reabrir) : null;   // «Reabrir» del aviso del cierre automático (registrocierre.js)
   var ahora = Date.now(), todas = regLista_({ email: adm.email, abiertos: false });
   /* Lo hecho sale de la lista (Juan, 15-dic-2026: «quitar los que ya se hicieron»): solo con «Con lo hecho» (todos). */
   var l = todas.filter(function (p) { return (b && b.todos) || p.tipo !== 'hecho'; }).map(function (p) { return regTarjetaVista_(p, ahora); });
   /* Proyecto › Subproyecto en el orden del catálogo (proyectoAgrupar_): solo los ids, las tarjetas van una vez. */
   var grupos = regAgrupar_(l).proyectos.map(function (g) { return { k: g.k, proyecto: g.proyecto, tono: g.tono, total: g.total, espera: g.espera, subs: g.subs.map(function (z) { return { subproyecto: z.subproyecto, ids: z.proyectos.map(function (p) { return p.id; }) }; }) }; });
-  return { ok: true, ahora: ahora, total: l.length, cuentas: regCuentas_(todas, ahora), tarjetas: l, proyectos: grupos };
+  return { ok: true, ahora: ahora, total: l.length, cuentas: regCuentas_(todas, ahora), tarjetas: l, proyectos: grupos, reabiertos: re };
 }
 
 /* ── Pendientes: una tarjeta por lo que una sesión le pide a Juan, en su Proyecto › Subproyecto (pendientes.js · pendItems_) ──
@@ -497,7 +498,8 @@ function regResolver_(adm, id) {
    claramente terminado: de una sesión, «listo» y que no espera a Juan (tipo hecho), y solo los «ids» que la sesión revisó
    en el ensayo (un «listo» puede decir «falta la subida nocturna» o «léelo y sigue»: eso no se archiva a ciegas; el
    15-dic-2026, de 30 candidatos, 5 no estaban terminados). Queda «archivado» con su motivo en el historial y nada se borra. Lo quieto (sin movimiento en 14 días y sin pregunta) y lo que espera a Juan sin pregunta
-   clara (informativo) solo se proponen: los decide Juan. */
+   clara (informativo) solo se cuentan: el cierre de lo terminado lo hace Alma sola cada hora (registrocierre.js).
+   Decisión 074 (docs/decisiones/074-cierre-automatico-de-proyectos.md). */
 function regLimpiar_(b) {
   b = b || {};
   var ensayo = b.ensayo !== false, dias = Math.max(3, Number(b.dias) || REG_VENCE_DIAS_), ahora = Date.now();

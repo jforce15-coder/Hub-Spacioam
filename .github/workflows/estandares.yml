@@ -1020,6 +1020,9 @@ jobs:
         # 16-nov: en Pendientes 85 de 163 tarjetas seguían abiertas: temas ya cerrados, cambios ya unidos, el mismo aviso de
         # entrega 4 veces y avisos que nunca cambiaban de estado; las preguntas esperaban sin que nadie volviera a preguntar (#567 T2).
         run: node .github/pendientes-limpios.js apps-script
+      - name: Cierre automático de proyectos, Alma cierra sola lo terminado cada hora, nunca lo que espera a Juan ni una prueba de elegir sin elegir, y Reabrir lo deja como estaba (dobles)
+        # 17-dic-2026: 58 proyectos en trabajo y 26 quietos; Juan: «El cierre de proyectos debería ser automático» (Decisión 074).
+        run: node .github/cierre-proyectos.js apps-script
 
       - name: Plática directa, el saludo no ofrece pendientes y solo lo urgente se dice una vez (dobles)
         # 16-nov (#607): 13 de 44 llamadas empezaban ofreciendo pendientes que casi nunca eran urgentes.

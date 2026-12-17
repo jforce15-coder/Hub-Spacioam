@@ -196,7 +196,7 @@ function pendItems_(ses, adm, noti) {
     if (!tj && x.tipo === 'atencion') { var ops = pendOpcionesDe_(x); if (ops.length >= 2) tj = { tipo: 'pregunta', opciones: ops, esfera: '', subcategoria: x.proyecto || '' }; }
     items.push({ id: String(x.id), fuente: 'alma', seccion: PEND_SECCION_[x.tipo] || 'leer', area: x.area, proyecto: x.proyecto, titulo: x.titulo, resumen: x.resumen,
       detalle: x.detalle, tarjeta: tj, acciones: ac, ts: x.ts, importancia: Number(x.importancia) || 2, resolver: x.tipo === 'atencion', responder: x.tipo === 'atencion', resultado: x.origen === 'segundo_plano',
-      nivel: pendNivel_(x) });
+      nivel: pendNivel_(x), origen: x.origen || '' });
   });
   /* Lo que Alma está vigilando (vigilancias.js): «Vigilando: …» con «Dejar de vigilar». */
   try { if (!noti) vigTarjetas_(adm).forEach(function (x) { items.push(x); }); } catch (e) { console.error('pendItems_ vigilancias: ' + e); }
@@ -252,8 +252,9 @@ function pendientesTodo_(ses, v) {
     var pruebas = { lista: [], probadas: [], total: 0 }; try { pruebas = pendPruebasDeJuan_(adm); } catch (e) { console.error('pendientesTodo_ pruebas: ' + e); }
     proyectoRutaPoner_(items.filter(function (x) { return !x.ruta; }));
     items.concat(pruebas.lista || []).forEach(pendVestir_);
+    items = pendAgrupar_(items);
     var respondidas = []; try { respondidas = pendRespondidas_(); } catch (e) { console.error('pendientesTodo_ respondidas: ' + e); }
-    return { ok: true, areas: pendAreas_(items), proyectos: proyectoGrupos_(items.concat(pruebas.lista || [])), total: items.length, atencion: items, leer: [], listo: [], pruebas: pruebas, respondidas: respondidas };
+    return { ok: true, areas: pendAreas_(items), proyectos: proyectoGrupos_(items.concat(pruebas.lista || [])), total: pendParaTiTarjetas_(items).length, atencion: items, leer: [], listo: [], pruebas: pruebas, respondidas: respondidas };
   });
 }
 /* El CTA de cada tarjeta de «Lo que necesito de ti» (Juan, 17-dic-2026: «tiene que estar súper claro cuál es el CTA que tú
@@ -339,9 +340,68 @@ function pendParaJuanRobot_() {
   var adm = agPrincipal_(); if (!adm || !adm.email) return { ok: false, error: 'sin administrador principal' };
   var items = pendItems_(null, adm).filter(function (x) { return x.seccion === 'atencion'; }).sort(PEND_ORDEN_), pr = pendPruebasDeJuan_(adm);
   proyectoRutaPoner_(items.filter(function (x) { return !x.ruta; }));
-  var l = items.concat(pr.lista || []).map(function (x) { pendVestir_(x); return { id: x.id, cta: x.cta, titulo: x.titulo_corto, ruta: x.ruta && x.ruta.texto || '' }; });
+  items.concat(pr.lista || []).forEach(function (x) { pendVestir_(x); });
+  var crudas = items.length + (pr.lista || []).length, l = pendParaTiTarjetas_(pendAgrupar_(items).concat(pr.lista || []));
   var ya = []; try { ya = pendRespondidas_().map(function (r) { return { id: r.id, titulo: r.titulo_corto, respuesta: r.respuesta }; }); } catch (e) {}
-  return { ok: true, total: l.length, items: l, respondidas_hoy: ya };
+  return { ok: true, total: l.length, sin_agrupar: crudas, items: l, avisos: pendParaTiAvisos_(l), respondidas_hoy: ya };
+}
+/* ── Para ti agrupado (Juan, 17-dic-2026: que ahí esté todo lo que necesitamos de él, «ordenado, claro y fácil»; con 66
+   tarjetas casi iguales no se cumplía). Decisión 076 (docs/decisiones/076-para-ti-agrupado.md). Puro: lo prueba
+   .github/pendientes-para-ti.js.
+   · Promesa vencida (promesadueno.js): UNA tarjeta por subproyecto, «N promesas vencidas», con cada promesa adentro y sus
+     opciones: lo que se le manda a un huésped pide el sí de Juan para ese texto exacto, así que no hay «sí a todas».
+   · «Ticket … listo» (segundoplano.js): UNA tarjeta por subproyecto, «N encargos listos», la lista adentro y una acción
+     para todos («Ya los revisé»).
+   · Red de salidas (redsalidas.js): solo la revisión más nueva; las viejas ya no dicen la verdad (y redSalidasRevisar_ las
+     cierra al hacer la siguiente).
+   · Dos tarjetas con el mismo título y subproyecto: juntas también, nunca dos iguales una debajo de la otra. ── */
+var PEND_PARA_TI_MAX_ = 15;   // más tarjetas sueltas que esto y para_juan avisa: algo se repite sin agrupar
+function pendGrupoDe_(x) {
+  var sub = (x.ruta && x.ruta.texto) || x.proyecto || '';
+  if (x.origen === 'promesa') return { k: 'promesa|' + sub, tipo: 'promesa' };
+  if (x.origen === 'segundo_plano' && /^Ticket T-/.test(String(x.titulo || ''))) return { k: 'encargo|' + sub, tipo: 'encargo' };
+  return { k: 'igual|' + (x.titulo_corto || x.titulo) + '|' + sub, tipo: 'igual' };
+}
+function pendAgrupar_(items) {
+  var sal = items.filter(function (x) { return x.origen === 'red_salidas'; }).sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); })[0];
+  var l = items.filter(function (x) { return x.origen !== 'red_salidas' || x === sal; }), n = {};
+  l.forEach(function (x) { var k = pendGrupoDe_(x).k; n[k] = (n[k] || 0) + 1; });
+  l.forEach(function (x) {
+    var g = pendGrupoDe_(x), c = n[g.k]; if (c < 2) { delete x.grupo; return; }
+    x.grupo = { k: g.k, n: c, titulo: g.tipo === 'promesa' ? c + ' promesas vencidas' : g.tipo === 'encargo' ? c + ' encargos listos' : x.titulo_corto,
+      cta: g.tipo === 'promesa' ? 'Elige en cada una' : g.tipo === 'encargo' ? 'Revísalos' : 'Revísalas', todas: g.tipo === 'encargo' ? 'Ya los revisé' : '' };
+  });
+  return l;
+}
+/* Lo que Juan ve: una tarjeta por grupo (con sus ids) y las sueltas. */
+function pendParaTiTarjetas_(l) {
+  var out = [], por = {};
+  l.forEach(function (x) {
+    var ruta = x.ruta && x.ruta.texto || '';
+    if (!x.grupo) { out.push({ id: x.id, cta: x.cta, titulo: x.titulo_corto || x.titulo, ruta: ruta }); return; }
+    if (por[x.grupo.k]) { por[x.grupo.k].ids.push(x.id); return; }
+    out.push(por[x.grupo.k] = { id: 'g:' + x.grupo.k, cta: x.grupo.cta, titulo: x.grupo.titulo, ruta: ruta, n: x.grupo.n, ids: [x.id] });
+  });
+  return out;
+}
+/* La pirámide: avisa si hay más de PEND_PARA_TI_MAX_ tarjetas sueltas o dos con el mismo título y subproyecto. */
+function pendParaTiAvisos_(t) {
+  var av = [], vistos = {}, sueltas = t.filter(function (x) { return !x.n; }).length;
+  if (sueltas > PEND_PARA_TI_MAX_) av.push(sueltas + ' tarjetas sueltas en Para ti (más de ' + PEND_PARA_TI_MAX_ + '): agrupa lo que se repite en pendAgrupar_.');
+  t.forEach(function (x) { var k = x.titulo + '|' + x.ruta; if (vistos[k]) av.push('Dos tarjetas iguales: «' + x.titulo + '» en ' + (x.ruta || 'sin subproyecto') + '.'); vistos[k] = 1; });
+  return av;
+}
+/* Cierra las tarjetas abiertas de un origen, salvo una (la red de salidas: la revisión nueva reemplaza a las viejas). */
+function pendReemplazar_(origen, salvo, motivo) {
+  var sh = hojaPend_(), ce = PEND_CAB_.indexOf('estado') + 1, cm = PEND_CAB_.indexOf('motivo') + 1, n = 0;
+  pendFilas_().forEach(function (x) {
+    if (x.origen !== origen || String(x.estado) !== 'abierto' || String(x.id) === String(salvo || '')) return;
+    sh.getRange(x.fila, ce).setValue('resuelto'); sh.getRange(x.fila, cm).setValue(motivo); n++;
+    if (x.ret_id) { try { retResolver_(adminPorEmail_(x.email), [String(x.ret_id)]); } catch (e) {} }
+    try { temaTarjetaResuelta_(x); } catch (e) {}
+  });
+  if (n) { try { pcSucio_(); } catch (e) {} }
+  return n;
 }
 /* Lo que Juan tiene que probar en Pendientes (Juan, 17-dic-2026: «quiero quitar de ahí todas las pruebas de cosas que ya se
    implementaron; solo las pruebas de ABC»): solo las de elegir que de verdad lo esperan, las mismas de pruebas_para_juan

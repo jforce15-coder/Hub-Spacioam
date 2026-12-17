@@ -572,8 +572,9 @@ function claudioEstado_(adm, b) {
     github: prs ? 'ok' : 'sin respuesta de GitHub',
     nota: 'Cuéntalo en simple y corto: primero lo listo para unir, luego lo que sigue en curso y lo que falló con su porqué. Sin números de cambio salvo que pregunte. Unir solo si dice «une».' };
   /* Registro de proyectos (registro.js): los abiertos de los dos orígenes, lo de Claudio de la app y lo que anotan las
-     sesiones de Claude Code, con qué falta y quién espera. Lo que espera a Juan, primero. */
-  try { var pj = regLista_({ email: adm.email }); if (pj.length) { out.proyectos = pj.slice(0, 12).map(regCorto_); if (pj.length > 12) out.proyectos_mas = pj.length - 12; } } catch (e) { console.error('claudioEstado_ proyectos: ' + e); }
+     sesiones de Claude Code, con qué falta y quién espera. Lo que espera a Juan, primero. Lo terminado lo cierra Alma sola:
+     Decisión 074 (docs/decisiones/074-cierre-automatico-de-proyectos.md). */
+  try { var pj = regLista_({ email: adm.email }); if (pj.length) { out.proyectos = pj.slice(0, 12).map(regCorto_); if (pj.length > 12) out.proyectos_mas = pj.length - 12; out.proyectos_cierre = 'Alma cierra sola cada hora lo terminado (Decisión 074); nunca le pidas a Juan cerrar ni pausar proyectos a mano.'; } } catch (e) { console.error('claudioEstado_ proyectos: ' + e); }
   if (foco) {
     var t = null; try { t = claudioTrabajoBuscar_(claudioTrabajos_(adm, prs), foco); } catch (e) { console.error('claudioEstado_ trabajo: ' + e); }
     out.del_que_habla = t ? { nombre: t.nombre, etapa: CLAUDIO_ETAPAS_[t.etapa], paso: t.paso, pregunta: t.pregunta ? t.pregunta.texto : '' } : 'No encontré ese trabajo entre los abiertos: dile cuáles hay.';

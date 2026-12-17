@@ -27,12 +27,22 @@ const LLAVES = [
   /\b\d{9,10}:AA[0-9A-Za-z_-]{33}\b/,                      // Telegram
   /\b(?:token|secret|secreto|api_?key|apikey|password|contrase(?:ñ|n)a|llave|clave)["']?\s*[:=]\s*["'](?![^"']*(?:prueba|test|fake|falsa|falso|ejemplo|dummy|xxxx|0000|\.\.\.|<|\$\{))(?=[^"']*\d)(?=[^"']*[A-Za-z])[A-Za-z0-9+/_=.-]{28,}["']/i
 ];
+/* Llave con valor de respaldo (16-dic-2026): «getProperty('ALGO_TOKEN') || '…'» o «setProperty('ALGO_TOKEN', '…')» deja la
+   llave en el repo público aunque viva en las Propiedades. Se lee con llave_ (apps-script/llaves.js), que no tiene respaldo. */
+const NOMBRE_LLAVE = "['\"`][A-Za-z0-9_]*(?:KEY|TOKEN|SECRET|SECRETO|LLAVE|CLAVE|PASS|PASSWORD|PIN|AUTH|HMAC)[A-Za-z0-9_]*['\"`]";
+const RESPALDO = [
+  new RegExp('getProperty\\(\\s*' + NOMBRE_LLAVE + '\\s*\\)\\s*\\|\\|\\s*([\'"`])(?!\\1)(?!(?:\\{\\}|\\[\\]|\\d+)\\1)'),   // || '' (vacío), '{}', '[]' o un número sí valen
+  new RegExp('setProperty\\(\\s*' + NOMBRE_LLAVE + '\\s*,\\s*[\'"`]'),
+  /getProperty\(\s*['"`]\w+['"`]\s*\)\s*\|\|\s*['"`](?=[^'"`]*\d)(?=[^'"`]*[a-z])(?=[^'"`]*[A-Z])[^'"`\s]{12,}['"`]/   // forma de secreto
+];
 const EXCUSA = /\b(hack|hacky|workaround|kludge|chapuza)\b|\bpor ahora\b|\bde momento\b|\bsoluci[oó]n real\b|\bquitar (cuando|despu[eé]s|luego|m[aá]s adelante)\b|\bparche (temporal|r[aá]pido)\b/i;
 const PENDIENTE = /\bTODO\b\s*[:(]|\bTODO\s*(\*\/)?\s*$|\bFIXME\b|\bXXX\b/;   // en mayúsculas: «TODO el ancho» no cuenta
 const PARPADEO = /parpade|flicker|brinc|\bsalt(o|a|aba)\b|para que (no )?se vea|dar(le)? tiempo|esperar a que (pinte|cargue|se dibuje|exista|aparezca)|por si acaso|a veces no/i;
 /* QR con arte (Decisión 066): las librerías y servicios de QR, y las piezas de adentro de SAQR y del Kindle usadas por fuera */
 const QR_PROPIOS = ['js/sa-qr.js', 'apps-script/kindleqr.js', 'apps-script/kindleqrarte.js'];
 const QR_AJENO = /qrcode(?:js)?(?:\.min)?\.js|\bqrcodejs\b|\bqrious\b|\bkjua\b|qr-code-styling|qrcode-generator|\bnew\s+(?:window\.)?QRCode\b|\bwindow\.QRCode\b|\bQRCode\.(?:toCanvas|toDataURL|toString|CorrectLevel)\b|\bnew\s+QRious\b|api\.qrserver\.com|chart\?[^"'\s]*cht=qr|quickchart\.io\/qr|CIQRCodeGenerator/i;
+/* Cierre automático de proyectos (Decisión 074): ningún texto le pide a Juan cerrar o pausar proyectos a mano */
+const CIERRE_A_MANO = /\b(di|dime|decir|dile)\s+[«"']?(cierra|pausa)\b|\bcierra o pausa\b|\b(ci[eé]rralos?|arch[ií]valos?|p[aá]usalos?)\s+(t[uú]|a mano)(?![\wáéíóúñ])|\b(cerrar|archivar|pausar)\s+(los\s+)?proyectos\s+a\s+mano\b/i;
 const QR_A_MANO = /\bSAQR\.(?:matriz|pintar|componer)\s*\(|\bkqaPintar_\s*\(/;
 /* Columna «Evitar» de docs/GLOSARIO.md: solo los términos que nunca son correctos en un texto de la app (la prueba exige
    que sigan en el glosario). Lo genérico («sistema», «menú») no se puede revisar sin falsos rojos: queda en prosa. */
@@ -111,6 +121,10 @@ const REGLAS = [
     aplica: (f) => f !== YO,
     mira: (l) => LLAVES.some((r) => r.test(l)),
     mensaje: 'Esto parece una llave o un token. Bórralo del cambio y guárdalo en Ajustes → Llaves, en las Propiedades del script o en los secretos de GitHub; en el código léelo de ahí (PropertiesService, secrets). Si ya se subió a GitHub, cámbialo: el repo es público. En las pruebas usa un valor que diga «prueba».' },
+  { id: 'llave-de-respaldo', regla: 'Ninguna llave con valor de respaldo escrito en el código (getProperty(…) || \'…\')',
+    aplica: (f) => CODIGO.test(f) && !/^\.github\//.test(f),
+    mira: (l) => RESPALDO.some((r) => r.test(l)),
+    mensaje: 'Una llave no lleva valor de respaldo escrito: el repo es público y ese texto queda a la vista de todos. Léela con llave_(\'NOMBRE\') (apps-script/llaves.js): si falta devuelve \'\' y lo anota en el registro; quien la usa se cierra (no entra, no manda). Agrégala a LLAVES_PERMITIDAS_ para que Juan la guarde en Ajustes → Llaves. Si ya se subió un valor, hay que cambiarlo.' },
   { id: 'dato-personal', regla: 'Nada de teléfonos, correos personales ni DPI reales en el repo público',
     aplica: (f) => f !== YO,
     mira: (l) => {
@@ -222,6 +236,10 @@ const REGLAS = [
     aplica: (f) => /\.(html|js|gs|mjs|swift)$/.test(f) && !/^(\.github|docs|specs|kits|pruebas|traslado|node_modules)\//.test(f) && !/vendor\//.test(f) && QR_PROPIOS.indexOf(f) < 0,
     mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return QR_AJENO.test(x) || QR_A_MANO.test(x); },
     mensaje: 'Un QR nuestro no se dibuja con una librería (qrcodejs, qrcode, qrious, kjua…), ni con un servicio (api.qrserver.com, chart?cht=qr), ni pintando la matriz a mano. En una página: carga js/sa-qr.js y llama SAQR.dibujar(elemento, texto, { lado: 280 }): elige una obra de dominio público distinta cada vez, lee lo que pintó y pone el crédito debajo. En el Kindle: kbQr_(L, kqrMatriz_(texto), cx, cy, lado) (apps-script/kindlebienvenida.js). Un código que NO es nuestro (un boleto, un pase de abordar, una tarjeta) no se vuelve a dibujar: se muestra su imagen exacta.' },
+  { id: 'cierre-a-mano', regla: 'Nadie le pide a Juan cerrar, pausar ni archivar proyectos a mano: Alma los cierra sola cada hora (Juan, 17-dic-2026; Decisión 074)',
+    aplica: (f) => /\.(js|html|md|json)$/.test(f) && /^(apps-script|js|alma|playbooks)\//.test(f),
+    mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return CIERRE_A_MANO.test(x) && !/\b(nunca|nadie|no le pidas)\b/i.test(x); },
+    mensaje: 'El cierre de proyectos es automático (apps-script/registrocierre.js, regCierreAuto_ en la Rutina de cada hora): no le pidas a Juan «di cierra o pausa a uno viejo» ni que archive a mano. Si algo no se cierra solo y debería, agrega su señal en regCierreMotivo_ (con su caso en .github/cierre-proyectos.js); si se cerró mal, Juan toca «Reabrir» en el aviso.' },
 ];
 
 /* ── Mensajes de commit ── */
@@ -297,6 +315,15 @@ function prueba() {
   ok(cae('llave', 'apps-script/x.js', "const k = 'sk_" + 'a1'.repeat(24) + "';"), 'llave · una llave de ElevenLabs cae');
   ok(cae('llave', 'apps-script/x.js', "token: '" + 'Ab9'.repeat(12) + "'"), 'llave · un token largo asignado cae');
   ok(!cae('llave', '.github/x.js', "token: 'firma-de-prueba-" + 'a'.repeat(30) + "'"), 'llave · un token que dice «prueba» pasa');
+  ok(cae('llave-de-respaldo', 'apps-script/x.js', "const t = P.getProperty('LOGIN_TOKEN') || 'Valor" + "Fijo!';"), 'llave-de-respaldo · una llave con texto de respaldo cae');
+  ok(cae('llave-de-respaldo', 'login/apps-script/x.js', 'var k = p.getProperty("API_KEY") || "abc";'), 'llave-de-respaldo · también en el login y con comillas dobles');
+  ok(cae('llave-de-respaldo', 'apps-script/x.js', "p.setProperty('HUB_TOKEN', 'otro');"), 'llave-de-respaldo · guardar una llave con un texto fijo cae');
+  ok(cae('llave-de-respaldo', 'apps-script/x.js', "const u = p.getProperty('CUALQUIERA') || 'Ab9" + "cd8EF7gh6';"), 'llave-de-respaldo · un respaldo con forma de secreto cae aunque el nombre no lo diga');
+  ok(!cae('llave-de-respaldo', 'apps-script/x.js', "const t = p.getProperty('GIPHY_KEY') || '';"), 'llave-de-respaldo · el respaldo vacío pasa (se cierra)');
+  ok(!cae('llave-de-respaldo', 'apps-script/x.js', "const t = llave_('LOGIN_TOKEN');"), 'llave-de-respaldo · llave_ pasa');
+  ok(!cae('llave-de-respaldo', 'apps-script/x.js', "g = JSON.parse(p.getProperty('GOOGLE_LLAVES') || '{}');"), 'llave-de-respaldo · un JSON vacío de respaldo pasa');
+  ok(!cae('llave-de-respaldo', 'apps-script/x.js', "const m = p.getProperty('VOZ_TTS_MODELO') || 'eleven_multilingual_v2';"), 'llave-de-respaldo · un modelo de fábrica no es llave');
+  ok(!cae('llave-de-respaldo', '.github/x.js', "props.setProperty('WA_TOKEN', 'T');"), 'llave-de-respaldo · los dobles de las pruebas pasan');
   ok(cae('dato-personal', 'index.html', "telefono: '+50241234567'"), 'dato-personal · un móvil real cae');
   ok(!cae('dato-personal', '.github/x.js', "tel: '50255550101', otro: '+502 2222 0000'"), 'dato-personal · los números de mentira (5555, 2222) pasan');
   ok(cae('dato-personal', 'docs/x.md', 'escríbele a maria.lopez@gmail.com'), 'dato-personal · un correo personal cae');
@@ -414,6 +441,10 @@ function prueba() {
   ok(!cae('qr-sin-arte', 'apps-script/kindlemitablero.js', '  kbQr_(L, v.matriz, 830, 372, 368);'), 'qr-sin-arte · kbQr_ pasa');
   ok(!cae('qr-sin-arte', 'js/sa-qr.js', '        var img = pintar(arte, M, lado, o2), lec = saLeer_(img, M);'), 'qr-sin-arte · js/sa-qr.js (la única de la web) no se revisa');
   ok(!cae('qr-sin-arte', 'alma/nueva.html', '  <!-- antes: qrcode.min.js de cdnjs -->'), 'qr-sin-arte · un comentario que la nombra pasa');
+  ok(cae('cierre-a-mano', 'apps-script/consejos.js', "  t.push('Antes de pedir uno nuevo, di cierra o pausa a uno viejo.');"), 'cierre-a-mano · pedirle a Juan «di cierra o pausa» cae');
+  ok(cae('cierre-a-mano', 'alma/proyectos.html', '    <p>Ciérralos tú cuando terminen.</p>'), 'cierre-a-mano · «ciérralos tú» cae');
+  ok(!cae('cierre-a-mano', 'apps-script/registrocierre.js', "  var titulo = 'Cerré sola ' + n + ' proyectos terminados';"), 'cierre-a-mano · contar lo que Alma cerró sola pasa');
+  ok(!cae('cierre-a-mano', 'apps-script/claudio.js', "  out.x = 'nunca le pidas a Juan cerrar ni pausar proyectos a mano.';"), 'cierre-a-mano · la regla que lo prohíbe pasa');
   const c1 = revisarCommit('Alma · algo con `voz.js`\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://x');
   ok(c1.malos.length === 1 && /graves/.test(c1.malos[0]), 'commit · backticks caen');
   const c2 = revisarCommit('Usa claude-sonnet-4-5 para leer\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://x');

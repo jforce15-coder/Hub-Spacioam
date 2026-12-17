@@ -33,6 +33,7 @@ repetidas de los PR de noviembre. ✅ = revisión automática · 🤖 = verifica
 | Commits sin backticks ni identificadores de modelo; pie Co-Authored-By y Claude-Session | ✅ nuevo (pie: aviso) | `correcciones.js` |
 | El PR no nombra modelos | ✅ nuevo | `correcciones.js --pr` |
 | Llaves y tokens fuera del repo (ElevenLabs, OpenAI, AWS, Google OAuth, Slack, Stripe, Telegram, llave privada, token asignado) | ✅ ampliado | `correcciones.js` + «Ninguna llave en el código» |
+| Ninguna llave con valor de respaldo escrito (`getProperty(…) \|\| '…'`, `setProperty('…_TOKEN', '…')`; 16-dic-2026) | ◇ + ✅ nuevo | `llave_` (`apps-script/llaves.js`, sin respaldo) + regla `llave-de-respaldo` de `correcciones.js` |
 | Nada de teléfonos, correos personales ni DPI reales en el repo público | ✅ nuevo | `correcciones.js` |
 | Comentarios que justifican un parche | ✅ nuevo | `correcciones.js` |
 | Decisiones grandes en un registro con su línea en el código; los comentarios de los rodeos no se borran (1-dic-2026) | ✅ nuevo | `decisiones.js` + `docs/decisiones/` |
@@ -77,6 +78,11 @@ números de ejemplo) salvo esto, que cambia cómo funciona algo y va en su propi
   contacto del pie de los correos y `ESC_DEF_`; `index.html`, los valores por defecto del escalamiento). Moverlos a las
   Propiedades del script sin cargarlas antes deja sin aviso las emergencias de la noche. Camino: Juan las carga en
   Ajustes → Llaves y un PR corto las lee de ahí.
+- **La llave compartida de las apps en el login** (regla `llave-de-respaldo`, 16-dic-2026): `AUTH_TOKEN` de
+  `login/apps-script/03-auth-endpoint.js` todavía tiene su valor de respaldo. Es la llave que mandan todas las páginas
+  desde su código público (lo que protege es la sesión firmada), y el Hub no ve las Propiedades del login: si `AUTH_TOKEN`
+  no está puesta allí, quitar el respaldo deja a todos sin entrar. Camino: Juan confirma que está en las Propiedades del
+  script del login y un PR corto lo cambia a «sin respaldo».
 - **«Eres Alma» escrito a mano** en 5 prompts (`PROMPT_REDACTOR` de Código.js, `contacto.js`, `decisiones.js`,
   `familia.js`, `rutinahora.js`; `voz.js` solo lo quita con un replace). Cambiarlos cambia lo que oyen huéspedes y
   familia: va con la compuerta de calidad (mismos casos antes y después).

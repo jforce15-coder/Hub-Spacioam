@@ -16,6 +16,7 @@
    4. Resumen: UNA tarjeta «Para leer» en Pendientes (sin notificación) con cuántas resolvió de cuántas (meta 60 %) y lo que
       sigue esperando a una persona. Solo si resolvió algo o si cambió lo que espera. La cuenta de las últimas 24 vueltas
       queda en RUTINA_HORA_HIST para medir la meta.
+   3b. Proyectos (Decisión 074): cierra solo lo terminado del Registro de proyectos (registrocierre.js).
    Cupo: aprender() ya no llega aquí con el cupo de Google en pausa de fondo (cupo.js). */
 var RUTH_META_ = 0.6;
 var RUTH_MAX_RESP_ = 4;            // respuestas automáticas por hora (cada una llama una vez al modelo)
@@ -65,6 +66,10 @@ function rutinaHora_(o) {
 
   /* 3. Decisiones del equipo que ya se resolvieron en otro lado. */
   try { var dec = rutHDecisiones_(ahora); out.revisadas += dec.vivas; out.resueltas += dec.cerradas; out.decisiones = dec.cerradas; } catch (e) { console.error('rutHDecisiones_: ' + e); }
+
+  /* 3b. Cierre automático de proyectos (registrocierre.js; Decisión 074 (docs/decisiones/074-cierre-automatico-de-proyectos.md)): lo terminado del registro se cierra solo, con su
+     motivo y un aviso por tanda con «Reabrir»; hasta 40 s. */
+  if (typeof regCierreAuto_ === 'function') { try { var rc = regCierreAuto_({ ahora: ahora, hasta: Math.min(hasta, Date.now() + 40000) }); out.proyectos_cerrados = rc.cerrados || 0; } catch (e) { console.error('rutinaHora_ cierre: ' + e); } }
 
   /* Lo que sigue esperando a una persona. */
   var dE = promFilas_(); (typeof vigFiltrar_ === 'function' ? vigFiltrar_('promesa', dE.filas, { sh: dE.sh, filas: dE.filas }) : dE.filas).filter(function (f) { return f.estado === 'vencida'; }).forEach(function (f) { out.esperan.push((f.huesped || 'Huésped') + (f.propiedad ? ' (' + f.propiedad + ')' : '') + ': ' + String(f.que).slice(0, 120)); });

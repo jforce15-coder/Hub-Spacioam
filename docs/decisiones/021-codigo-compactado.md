@@ -16,6 +16,10 @@ línea en su lugar (un error en Apps Script da la misma línea que el repo). Lo 
 Node (acorn, con `--expose-internals`), y se revisa solo: los tokens de lo compactado (tipo, valor y línea) tienen que ser
 idénticos a los del original; si no, o si no hay acorn, ese archivo sube tal cual. El Hub pasa de 6,25 MB a 4,55 MB.
 `.github/tamano-apps-script.js` falla si un archivo no se compacta o si lo que se sube pasa de 5 MB.
+**17-dic-2026:** el Hub llegó a 5,00 MB. La compactación quita también los espacios entre tokens que no hacen falta
+(`a = b` sube `a=b`); deja solo los que evitan que dos tokens se peguen en otro (`- -1`, `+ +x`, todo junto a `/`, `1 .x`,
+`<!--`, `-->`). La misma revisión de tokens lo cuida. Bajó de 5,00 MB a 4,52 MB, sin tocar el repo. El check avisa (sin
+fallar) cuando quedan menos de 150 KB para el tope.
 
 ## Por qué
 Es el primer escalón de la pirámide: lo que se carga en cada ejecución pesa un 27 % menos sin tocar el repo, y el tope

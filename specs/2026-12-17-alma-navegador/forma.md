@@ -1,0 +1,16 @@
+# Forma: alma-navegador
+Los números suponen **5 000 usuarios activos al mes** de la app aparte en su primer año (un supuesto nuestro, generoso para una
+app nueva sin campaña; con 1 000 se divide entre 5). Los «por usuario» salen de investigacion.md.
+
+| Camino | Qué cambia para Juan | Ingreso esperado (5 000 activos) | Costo | Riesgo |
+|---|---|---|---|---|
+| **A · Funcionalidad primero** | El navegador es gratis y sin anuncios: es el motor de Alma y de Los 4. El dinero se cobra en Alma y en los Créditos de lo que hacen Los 4. Se mide el uso y, en 6 meses, se decide si es negocio. | 0 USD directos; el valor va a Alma y a Los 4 (retiene y vende tareas). | Bajo: el motor ya existe; un target más (Decisión 065), pedir el permiso a Apple y medir. | Bajo: si nunca se mide, no se sabe si había negocio. |
+| **B · Negocio propio desde el inicio** | Se vende como producto: suscripción del navegador con IA (estilo Dia) o acuerdo de buscador como fuente principal. | Suscripción: 3 % paga 10 USD/mes = ~18 000 USD/año brutos; menos Apple (15 %) y la IA de cada pagador (3 a 8 USD/mes) ≈ **5 000 a 12 000 USD netos**. Buscador solo: **2 500 a 7 500 USD**. | Alto: competir con Safari, Chrome, Dia y Comet (gratis), soporte, campaña, pantalla de pago. | Alto: Dia y Comet, con mucho más dinero, no lo sostuvieron solos (uno vendido, otro gratis). |
+| **C · Híbrido** | Gratis, con un buscador por defecto que nos paga por búsqueda (el usuario lo puede cambiar) y un plan pagado para que Los 4 trabajen en el navegador (los mismos Créditos de Alma). | Buscador: **2 500 a 7 500 USD/año**; plan de Los 4: lo que ya cobraría Alma, ahora también para quien no tiene Alma. | Medio: contrato con un socio de búsqueda (Yahoo, Microsoft o un intermediario), medir búsquedas, explicar el buscador al usuario. | Medio: tarifas sin publicar; un buscador «que paga» puede verse menos honesto; poco dinero a nuestro tamaño. |
+
+**Recomendado y por qué:** **A · Funcionalidad primero**, con la puerta a C abierta. Un navegador gana ~1 a 2,5 USD por usuario
+al año: es negocio solo con millones de usuarios; a nuestro tamaño vale mucho más como motor que hace que paguen Alma y Los 4.
+
+**La puerta a C (revisión con datos):** dentro de 6 meses de publicada la app aparte, o antes si llega a **20 000 usuarios
+activos al mes**, se pide una cotización a un socio de búsqueda y se vuelve a decidir. Para eso, desde el día uno se cuenta:
+usuarios activos al mes, búsquedas por usuario al día, cuántos lo ponen por defecto y tareas de Los 4 hechas en el navegador.

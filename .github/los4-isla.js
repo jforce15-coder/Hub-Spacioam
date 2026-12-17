@@ -121,7 +121,9 @@ const sb = REG.weebo(2, REG.casa(2, appPad.ap, 1024, 'debajo'), REG.casaAdentro(
 ok(sb.estira === 1 && cerca(REG.bajoTecho(40, { y: 30 }, { y: 30 }, 8), 40) && cerca(REG.bajoTecho(-50, { y: 30 }, { y: 30 }, 8), 8, 1e-3) && REG.bajoTecho(-50, { y: 30 }, { y: 30 }, 8) > 8 && REG.bajoTecho(-50, { y: 30 }, { y: 30 }, null) === -50,
   '3d · bajoTecho: igual lejos del techo, se acerca sin llegar nunca, sin techo no toca nada; con reducir movimiento, directo');
 /* las mismas muestras en alma-app (Pruebas/LosCuatroIsla/main.swift, iPad 1024 × 1366 con 24 arriba: de debajo a adentro, con techo) */
-const TECHO_MUESTRAS = [[0, 0.45, 499.298, 10.067, 0.8780], [1, 0.5, 508.323, 9.659, 0.9875], [3, 0.6, 522.548, 9.765, 1.0020], [0, 0.7, 501.002, 10.183, 0.9888]];
+/* Decisión 087 (17-dic-2026): la isla plegada del iPad mide la barra de estado (y 0, alto 24): muestras nuevas. alma-app las
+   toma en su PR de la isla (LosCuatroIslaReglas y AlmaEnIslaReglas, después de alma-app #391). */
+const TECHO_MUESTRAS = [[0, 0.45, 499.15, 9.564, 0.8718], [1, 0.5, 508.218, 8.942, 0.9848], [3, 0.6, 522.632, 9.108, 1.0022], [0, 0.7, 501.044, 9.706, 0.9614]];
 ok(TECHO_MUESTRAS.every(([i, f, x, y, e]) => { const c = REG.weebo(i, REG.casa(i, appPad.ap, 1024, 'debajo'), REG.casaAdentro(i, appPad.ap, 'izquierda'), f * L.sale_ms + i * L.escalon_ms, L.sale_ms, false, REG.techo(appPad.ap)); return cerca(c.x, x, 0.01) && cerca(c.y, y, 0.01) && cerca(c.estira, e, 0.001); }),
   '3d · con techo: las mismas muestras que la app (una sola cuenta en los dos lados)');
 const regSrc = fs.readFileSync(path.join(R, 'js/alma-isla-reglas.js'), 'utf8');

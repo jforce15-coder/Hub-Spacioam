@@ -1,5 +1,6 @@
 # 077 · Los 4 grandes y a la vista, adentro de la isla (la fila de Los 4)
 **Estado:** vigente
+**Enmienda:** el tamaño, el lugar y el dibujo de la fila los manda ahora la Decisión 087 (17-dic-2026)
 **Fecha:** 17-dic-2026 · **Quién decidió:** Juan
 
 ## Contexto
@@ -41,3 +42,10 @@ se lee sin abrir nada.
 - `js/alma-isla-reglas.js` (FILA4, CAPA, fila, bandaFila, estadoCorto)
 - `js/alma-isla.js` (la capa con nombre, reposoForma, sentar con la fila, marcar con bandaFila, tocar abre las Sesiones)
 - `alma/inicio.html` (html.isla-libre baja la barra de arriba) · `.github/los4-fila.js` (la revisión)
+
+## Enmienda (17-dic-2026, Decisión 087)
+Juan pidió el tamaño de los botones de ventana de Apple y que vayan al lado de la isla, no debajo: la fila ahora mide
+12 pt con 8 pt entre uno y otro en el iPhone y en el iPad (`AlmaIslaReglas.SEMAFORO`), va al lado de la isla (afuera de lo
+negro, a su derecha, con su mismo centro vertical), cada uno es un círculo sólido sin resplandor, sin texto, y la isla
+plegada mide la barra de estado. El rango 20–24 / 26–30 y
+la línea de estado de arriba quedan sin efecto. Ver [087](087-los-4-del-tamano-de-los-semaforos.md).

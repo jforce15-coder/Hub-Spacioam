@@ -184,17 +184,29 @@
     ".isla4[data-isla=\"simulada\"] .i4-f::after { content: \"\"; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 .5px rgba(255,255,255,0); }",
     "@media (prefers-color-scheme: dark) { .isla4[data-isla=\"simulada\"] .i4-f::after { box-shadow: inset 0 0 0 .5px rgba(255,255,255,.18); } }",
     ".isla4.sin4 .i4-u { opacity: 0 !important; }",
-    /* LA FILA (Decisión 077; Juan, 17-dic-2026: «apenas si se miran… tienen que ser más visibles»): Los 4 adentro de lo
-       negro, del tamaño de AlmaIslaReglas.FILA4.cara (--i4-cara; sin escalar: el dibujo sale nítido a su tamaño), encima de
-       la forma (z 3) y cada uno con su estado en una línea corta debajo. Lo negro es sólido, sin vidrio ni desenfoque. */
+    /* LA FILA (Decisiones 077 y 087; Juan, 17-dic-2026: «el mismo tamaño que usa Apple para sus botones… en las ventanas» y
+       «se mira borrosa, están como difuminados, están como apagados»): Los 4 como los botones de ventana de Apple, un
+       círculo SÓLIDO de su color del tamaño AlmaIslaReglas.SEMAFORO (--i4-cara, 12 pt), solo las 4 esferas y sin texto,
+       pegados a la derecha de la isla, AFUERA de lo negro y a su altura (z 3), con el filo fino y oscuro de los botones de
+       Apple para leerse también sobre claro. Nítidos: sin el dibujo de partículas, sin resplandor ni sombra difusa, sin
+       desenfoque ni vidrio, y encendidos con opacidad 1 (lo revisa .github/los4-fila.js). El estado se lee en el punto:
+       trabajando se mueve a su manera (las animaciones c4-* de la barra, a la mitad: su caja mide el doble y se escala a .5,
+       un círculo sigue nítido) con un aro fino de su color; trabado, un aro ámbar quieto; «te toca», el aro durazno que
+       late; apagados, tenues. Lo negro (la isla plegada, del alto de la barra de estado) es sólido.
+       Decisión 087 (docs/decisiones/087-los-4-del-tamano-de-los-semaforos.md) */
     ".isla4.fila .i4-f { opacity: 1; pointer-events: auto; background: #000; }",
-    ".isla4.fila .i4-u { width: var(--i4-cara); height: var(--i4-cara); margin: calc(var(--i4-cara) / -2) 0 0 calc(var(--i4-cara) / -2); z-index: 3; }",
-    ".isla4.fila .i4-k { --i4-caja: calc(var(--i4-cara) * var(--i4-uni, 2.1)); width: var(--i4-caja); height: var(--i4-caja); margin: calc(var(--i4-caja) / -2) 0 0 calc(var(--i4-caja) / -2); transform: none; }",
-    ".isla4.fila .i4-u svg, .isla4.fila .i4-u[data-e] svg { transform: none; opacity: 1; } .isla4.fila .i4-u[data-e=\"apagado\"] svg { opacity: .55; }",
-    ".isla4 .i4-es { position: absolute; left: 50%; top: calc(100% + var(--i4-entre, 3px)); transform: translateX(-50%); width: var(--i4-slot, 44px); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;",
-    "  font: 600 var(--i4-letra, 11px)/1.15 var(--i4-sis); letter-spacing: -.01em; color: rgba(255,255,255,.92); opacity: 0; pointer-events: none; }",
-    ".isla4 .i4-es { transition: opacity var(--i4-t) ease; }",
-    ".isla4.fila .i4-u:not(.dentro) .i4-es { opacity: 1; } .isla4.fila .i4-u[data-e=\"trabajando\"] .i4-es { color: var(--c); }",
+    ".isla4.fila .i4-u { width: var(--i4-cara); height: var(--i4-cara); margin: calc(var(--i4-cara) / -2) 0 0 calc(var(--i4-cara) / -2); z-index: 3; filter: none; }",
+    ".isla4.fila .i4-u:not(.dentro) { opacity: 1; }",
+    ".isla4.fila .i4-k { width: calc(var(--i4-cara) * 2); height: calc(var(--i4-cara) * 2); margin: calc(var(--i4-cara) * -1) 0 0 calc(var(--i4-cara) * -1); transform: scale(.5); }",
+    ".isla4.fila .i4-a svg { display: none; } .isla4.fila .i4-a { border-radius: 50%; background: var(--c); box-shadow: inset 0 0 0 1px rgba(0,0,0,.16); opacity: 1; filter: none; }",
+    ".isla4.fila .i4-u[data-e=\"apagado\"] .i4-a { opacity: .45; }",
+    ".isla4.fila .i4-u .aro { inset: -5px; border-width: 2.4px; animation: none; opacity: 0; }",
+    ".isla4.fila .i4-u[data-e=\"trabajando\"] .aro { border-color: var(--c); opacity: .9; } .isla4.fila .i4-u[data-e=\"trabado\"] .aro { border-color: #E3A008; opacity: 1; }",
+    ".isla4.fila .i4-u[data-pide] .aro, .isla4.fila .i4-u[data-toca] .aro { border-color: #E9826A; animation: i4-aro-fila calc(1.4s * var(--c4-r, 1.6667)) ease-out infinite; }",
+    "@keyframes i4-aro-fila { 0% { transform: scale(1); opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }",
+    /* lo que se toca no se achica: la zona del toque (AlmaIslaReglas.fila().toque), de 44 pt o más de alto */
+    ".isla4 .i4-toque { position: fixed; display: none; z-index: 5; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }",
+    ".isla4.fila:not(.avisa) .i4-toque { display: block; }",
     "@media (prefers-reduced-motion: reduce) { .isla4 .i4-f, .isla4 .i4-u, .isla4 .i4-tar, .isla4 .i4-ln, .isla4 .i4-adj, .isla4 .i4-roca { transition: none !important; } .isla4 .i4-a, .isla4 .aro, .isla4 .pt.vivo, .isla4 .i4-oye { animation: none !important; } }"
   ].join("\n");
 
@@ -203,8 +215,8 @@
     var st = d.createElement("style"); st.id = "isla4-css"; st.textContent = CSS; d.head.appendChild(st);
     var e = d.createElement("div"); e.className = "isla4"; e.hidden = true;
     e.innerHTML = '<div class="i4-f" role="button" tabindex="-1"><div class="i4-ln"></div><div class="i4-adj"></div><div class="i4-mini"></div></div>' +
-      ROLES.map(function (r) { return '<div class="i4-u dentro" data-r="' + r + '" data-e="apagado" style="--c:' + col(r) + '"><div class="i4-k"><span class="i4-a">' + chispa(r) + '</span><span class="aro"></span></div><span class="i4-es"></span></div>'; }).join("") +
-      '<div class="i4-tar sa-aviso" role="dialog" aria-modal="false"></div><div class="i4-vivo" aria-live="polite" style="position:fixed;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>';
+      ROLES.map(function (r) { return '<div class="i4-u dentro" data-r="' + r + '" data-e="apagado" style="--c:' + col(r) + '"><div class="i4-k"><span class="i4-a">' + chispa(r) + '</span><span class="aro"></span></div></div>'; }).join("") +
+      '<div class="i4-toque" role="button" aria-label="Los 4 Fantásticos"></div><div class="i4-tar sa-aviso" role="dialog" aria-modal="false"></div><div class="i4-vivo" aria-live="polite" style="position:fixed;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>';
     e.querySelector(".i4-mini").innerHTML = ROLES.map(function (r) { return '<i style="--c:' + col(r) + '"></i>'; }).join("");
     try { e.style.setProperty("--i4-tam", String(REG.LOS4.tamano)); e.style.setProperty("--i4-halo", String(REG.LOS4.halo)); } catch (x) {}   // Decisión 062 (16-dic-2026)
     d.body.appendChild(e); S.el = e;
@@ -220,8 +232,9 @@
     var f = e.querySelector(".i4-f");
     f.addEventListener("click", function (ev) { ev.stopPropagation(); tocar(); });
     f.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); tocar(); } });
+    e.querySelector(".i4-toque").addEventListener("click", function (ev) { ev.stopPropagation(); tocar(); });
     e.querySelector(".i4-tar").addEventListener("click", function (ev) { ev.stopPropagation(); boton(ev.target.closest ? ev.target.closest("[data-b]") : null); });
-    d.addEventListener("click", function (ev) { if (S.abierta && !e.querySelector(".i4-tar").contains(ev.target) && !f.contains(ev.target)) cerrarTarjeta(); }, true);
+    d.addEventListener("click", function (ev) { if (S.abierta && !e.querySelector(".i4-tar").contains(ev.target) && !f.contains(ev.target) && !e.querySelector(".i4-toque").contains(ev.target)) cerrarTarjeta(); }, true);
     w.addEventListener("pagehide", function () { hora(true); });
     /* lo que el usuario toca: su lado cuenta un rato (cerca_ms) para elegir dónde esperan afuera (se decide en pintar) */
     try { d.addEventListener("pointerdown", function (ev) { S.toque = { x: ev.clientX, y: ev.clientY, t: w.performance ? performance.now() : Date.now() }; }, { capture: true, passive: true }); } catch (x) {}
@@ -370,12 +383,11 @@
   }
   function sentar(adentro, escalonado) {
     var A = REG.asientos(S.ap); if (!A) return;
-    var fi = filaAhora();   // Decisión 077: con la fila, Los 4 descansan adentro de lo negro, grandes y con su estado
+    var fi = filaAhora();   // Decisiones 077 y 087: con la fila, Los 4 descansan al lado de la isla, a su derecha y a su altura
     var grande = !adentro && !fi && S.rep.estado === "adentro";   // recién terminaron: adentro de la isla grande, juntos
     S.el.classList.toggle("fila", !!fi);
-    if (fi) { S.el.style.setProperty("--i4-cara", fi.cara + "px"); S.el.style.setProperty("--i4-slot", fi.linea.ancho + "px"); S.el.style.setProperty("--i4-letra", fi.linea.letra + "px"); S.el.style.setProperty("--i4-entre", REG.FILA4.entre + "px");
-      /* el mini universo ocupa UNI.R de UNI.lado de su dibujo (el resto es su resplandor): la caja crece para que lo que se ve mida la cara */
-      try { var U = w.AlmaCuatroColores.universo; S.el.style.setProperty("--i4-uni", (U.lado / U.R).toFixed(3)); } catch (x) {} }
+    if (fi) { S.el.style.setProperty("--i4-cara", fi.cara + "px");
+      var tq = $q(".i4-toque"); if (tq) { tq.style.left = fi.toque.x.toFixed(1) + "px"; tq.style.top = fi.toque.y.toFixed(1) + "px"; tq.style.width = fi.toque.w.toFixed(1) + "px"; tq.style.height = fi.toque.h.toFixed(1) + "px"; } }
     ROLES.forEach(function (r, i) {
       var u = $q('.i4-u[data-r="' + r + '"]'); if (!u) return;
       /* Decisión 062 (Los 4 viven en la isla): descansando (apagados o libres) se quedan en su casa, visibles y disponibles;
@@ -389,7 +401,7 @@
       u.classList.toggle("dentro", dentro); u.classList.toggle("adentro", grande || !!fi);   // sobre lo negro: el estilo de adentro
     });
     S.el.classList.toggle("crece", grande);
-    if (!S.actual && S.ap.tipo === "iphone" && !S.ap.virtual) hora(!grande);   // la fila no llega a la hora: cuelga hacia abajo   // la isla grande del iPhone llega a la hora de iOS
+    if (!S.actual && S.ap.tipo === "iphone" && (!S.ap.virtual || S.ap.muesca)) hora(!grande && !fi);   // la fila pasa por donde iOS pone la señal y la batería (Decisión 087)   // la fila no llega a la hora: cuelga hacia abajo   // la isla grande del iPhone llega a la hora de iOS
     esperar();
   }
   /* la Espera viva: solo los que descansan en su casa (apagados, libres, durmiendo o que terminaron; no adentro de la isla
@@ -717,14 +729,16 @@
     S.el.style.setProperty("--i4-t", (ms(450) / 1000).toFixed(3) + "s");
     S.el.style.setProperty("--c4-r", (ms(1000) / 1000).toFixed(3));
     S.el.classList.toggle("llena", !on());
+    var dichos = [];
     ROLES.forEach(function (r) {
       var a = agente(r), u = $q('.i4-u[data-r="' + r + '"]'); if (!u) return;
       var e = on() ? (ESTADO[a.estado] ? a.estado : "libre") : "apagado";
       if (u.getAttribute("data-e") !== e) u.setAttribute("data-e", e);
       if (!u.querySelector("svg")) u.querySelector(".i4-a").innerHTML = chispa(r);
-      var es = u.querySelector(".i4-es"), corto = REG.estadoCorto(a, on());   // su estado en una línea corta (Decisión 077)
-      if (es && es.textContent !== corto) es.textContent = corto;
+      u.toggleAttribute("data-toca", on() && REG.pide(a));   // «te toca a ti»: su aro late también sin aviso (Decisión 087)
+      dichos.push(NOMBRE[r] + ": " + REG.estadoCorto(a, on()));   // su estado en palabras: lo lee VoiceOver (Decisión 087)
     });
+    var tq = $q(".i4-toque"); if (tq) tq.setAttribute("aria-label", "Los 4 Fantásticos. " + dichos.join(". "));
     esperar();
     Object.keys(S.respondido).forEach(function (r) { if (!REG.pide(agente(r))) delete S.respondido[r]; });
     /* lo que esperaba a Juan y ya no espera: la isla se recoge sola */

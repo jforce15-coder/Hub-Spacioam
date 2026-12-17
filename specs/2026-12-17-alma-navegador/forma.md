@@ -14,3 +14,9 @@ al año: es negocio solo con millones de usuarios; a nuestro tamaño vale mucho 
 **La puerta a C (revisión con datos):** dentro de 6 meses de publicada la app aparte, o antes si llega a **20 000 usuarios
 activos al mes**, se pide una cotización a un socio de búsqueda y se vuelve a decidir. Para eso, desde el día uno se cuenta:
 usuarios activos al mes, búsquedas por usuario al día, cuántos lo ponen por defecto y tareas de Los 4 hechas en el navegador.
+
+**Agentes de toda la pantalla (dato del 17-dic-2026):** OpenAI Skydive y sus clones abiertos (DeskDive y parecidos, según un
+video que mandó Juan) manejan toda la computadora por voz. Le quitan valor a un navegador propio **como negocio** (B), no a
+A: Los 4 en el Navegador ganan porque saben de Spacio AM (reservas, sitios de trabajo, Tareas anteriores) y piden permiso antes
+de pagar, enviar o borrar. Saltar después a la Mac con el mismo motor (Alma manejando la pantalla) suma a A sin cambiarlo:
+más lugares donde Los 4 trabajan y se cobran Créditos; va como trabajo aparte, después de la app aparte.

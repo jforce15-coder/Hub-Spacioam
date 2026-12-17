@@ -55,7 +55,7 @@ const GLOSARIO_EVITAR = ['popup', 'sidebar', 'screensaver', 'salvapantallas', 'f
 /* Personajes y películas (Juan, 3-dic-2026: «no quisiera meterme en problemas» con los derechos de autor): los movimientos
    y textos de la roca usan nombres neutros; la inspiración vive solo en la cartera privada. «Weebo» queda fuera mientras
    Juan decide el nombre visible del Modo Weebo (es la palabra de weebo.js y de nivel_weebo). */
-const PERSONAJE = /\b(wall[- ]?e|m-o|baymax|big hero|wild robot|roz|hail mary|rocky|chappie|iron giant|gigante de hierro|i,? robot|flubber|pixar|disney|grinch|rudolph|frosty)\b/i;
+const PERSONAJE = /\b(wall[- ]?e|m-o|baymax|big hero|wild robot|roz|hail mary|rocky|chappie|iron giant|gigante de hierro|i,? robot|flubber|pixar|disney(?!\s*\+|plus)|grinch|rudolph|frosty)\b/i;
 const CODIGO = /\.(js|mjs|html|css|yml|yaml|gs|swift|sh)$/;
 /* Hora UTC cruda en un texto (hora-cruda): el ISO recortado a minutos, el campo de hora recortado o pegado tal cual. */
 const HORA_CRUDA = [
@@ -399,6 +399,8 @@ function prueba() {
   ok(!cae('conv-enlace', 'apps-script/x.js', "pushA_(null, t, b, CFG.HUB_URL + '/?conv=' + id);"), 'conv-enlace · el Hub (apps-script) no se revisa aquí: la raíz se va sola a la vista liviana');
   ok(cae('personaje-de-cine', 'js/sa-nav.js', "var estilo = 'walle';  // como Wall-E"), 'personaje · un nombre de película en la roca cae');
   ok(cae('personaje-de-cine', 'docs/specs/roca.md', '| 1 | **M-O** | sigue la línea |'), 'personaje · en un spec cae');
+  ok(!cae('personaje-de-cine', 'js/alma-tablero.js', '["disneyplus", "Disney+", "Abre su app"]'), 'personaje · el servicio Disney+ (Entretenimiento) pasa');
+  ok(cae('personaje-de-cine', 'js/sa-nav.js', 'como en Disney'), 'personaje · el estudio de cine sin el + cae');
   ok(!cae('personaje-de-cine', 'js/sa-nav.js', "var estilo = 'carril';  // por la línea, frena en cada punto"), 'personaje · el nombre neutro pasa');
   ok(cae('personaje-de-cine', 'docs/specs/roca-lenguaje-corporal.md', '- **Grinch**: avanza de mala gana'), 'personaje · un personaje de temporada cae');
   ok(!cae('personaje-de-cine', 'docs/specs/roca-lenguaje-corporal.md', '- **Gruñón**: avanza de mala gana'), 'personaje · el invitado de temporada con nombre neutro pasa');

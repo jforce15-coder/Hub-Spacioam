@@ -79,6 +79,7 @@
     nav: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2.2 4.8-4.8 2.2 2.2-4.8z"/>',
     camara: '<path d="M3 8.5a2 2 0 0 1 2-2h2.2l1.6-2.5h6.4l1.6 2.5H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.6"/>',
     clubs: '<circle cx="12" cy="12" r="3.4"/><circle cx="12" cy="12" r="8.6"/><circle cx="12" cy="3.4" r="1.7"/><circle cx="19.4" cy="16.3" r="1.7"/><circle cx="4.6" cy="16.3" r="1.7"/>',
+    entretenimiento: '<rect x="3" y="5" width="18" height="13" rx="3"/><path d="M10 9v5l4.2-2.5z"/><path d="M8 21h8"/>',
     ajustes: '<circle cx="12" cy="12" r="3"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.5 5.5l1.7 1.7M16.8 16.8l1.7 1.7M5.5 18.5l1.7-1.7M16.8 7.2l1.7-1.7"/>'
   };
   /* ── EL MENÚ: UNA SOLA TABLA (Juan, 12-dic-2026: «Si estoy en el inicio y pongo Música me aparece un pop-up, nada que ver:
@@ -118,14 +119,19 @@
        (alma-app Clubs/ClubsVista.swift); solo en una app que sabe abrirlo (clubs en su estado: html[data-clubs]). En el
        teléfono va después de Navegación (Música y Navegación primero); en el iPad y la computadora, al final.
        Decisión 067 (docs/decisiones/067-clubs-grupo-privado.md) */
-    clubs: { nombre: "Clubs", abre: { hace: "clubs" }, solo: "clubs" }
+    clubs: { nombre: "Clubs", abre: { hace: "clubs" }, solo: "clubs" },
+    /* Entretenimiento (Juan, 17-dic-2026: «nunca implementamos la pantalla de entretenimiento… sobre todo va a estar disponible
+       en móvil, pero es especialmente importante en la versión de iPad»): el bento con Xbox, Netflix, Disney+, IPTV, RightNow
+       Media y Moments (ENT, más abajo). En el iPad y la computadora va junto a Música y la Cámara; en el teléfono, después de
+       Clubs. Sale en todas partes: en la app cada cuadro lo abre la app; en un navegador, su página. */
+    entretenimiento: { nombre: "Entretenimiento", abre: { pantalla: "entretenimiento" } }
   };
   var ORDEN_MENU = {
-    casa: ["cocina", "musica", "camara", "lectura", "finanzas", "spacio", "libros", "casa", "familia", "enfoque", "ciudades", "alice", "nav", "clubs"],
-    calle: ["musica", "camara", "nav", "clubs", "alice", "cocina", "finanzas", "spacio", "casa", "libros", "lectura", "familia", "enfoque", "ciudades"]
+    casa: ["cocina", "musica", "camara", "lectura", "entretenimiento", "finanzas", "spacio", "libros", "casa", "familia", "enfoque", "ciudades", "alice", "nav", "clubs"],
+    calle: ["musica", "camara", "nav", "clubs", "entretenimiento", "alice", "cocina", "finanzas", "spacio", "casa", "libros", "lectura", "familia", "enfoque", "ciudades"]
   };
   /* Las pantallas del Tablero que ya tienen contenido; las demás dicen qué falta (FALTA_P) y no salen en el menú */
-  var HECHAS = { inicio: 1, ajustes: 1, casa: 1, musica: 1, lectura: 1 };
+  var HECHAS = { inicio: 1, ajustes: 1, casa: 1, musica: 1, lectura: 1, entretenimiento: 1 };
   var FALTA_P = {};
   /* El papel del aparato: el de alma/inicio.html (papelAparato, en html[data-aparato]); sin él, por el tamaño */
   function papel() { var p = d.documentElement.getAttribute("data-aparato"); return p === "casa" || p === "calle" ? p : cabe() ? "casa" : "calle"; }
@@ -180,6 +186,32 @@
     if (T.abierto) cerrar();
     if (HACE[x.hace]) HACE[x.hace]();
     return true;
+  }
+
+  /* ── Entretenimiento (Juan, 17-dic-2026). Los seis cuadros del bento: [clave, nombre, línea, ícono, web]. En la app de Alma
+     (html[data-entretenimiento]) el cuadro se lo pide a la app (nativa: alma-app EntretenimientoReglas): Xbox abre su pantalla con
+     Better xCloud ya puesto y la nueva URL corregida (XboxReglas); Netflix y Disney+ su app (la web no reproduce en el iPhone ni
+     en el iPad); Moments, Clubs. En un navegador abre su página. IPTV espera a saber qué app usa Juan (sin web). Solo el nombre
+     de cada servicio: nada de sus logos. Nunca se piden ni se guardan contraseñas. ── */
+  var ENT = [
+    ["xbox", "Xbox", "Juegos en la nube · con Better xCloud", '<path d="M6.5 9.5h11a3.5 3.5 0 0 1 3.4 4.3l-.8 3.3a2 2 0 0 1-3.5.8L15 16H9l-1.6 1.9a2 2 0 0 1-3.5-.8l-.8-3.3a3.5 3.5 0 0 1 3.4-4.3z"/><path d="M8 12v2M7 13h2M16 12.5h.01M17.5 14h.01"/>', "https://www.xbox.com/es-ES/play"],
+    ["netflix", "Netflix", "Abre su app", '<rect x="3" y="5" width="18" height="13" rx="2.5"/><path d="M10 9v5l4-2.5z"/>', "https://www.netflix.com/browse"],
+    ["disneyplus", "Disney+", "Abre su app", '<rect x="3" y="5" width="18" height="13" rx="2.5"/><path d="M10 9v5l4-2.5z"/>', "https://www.disneyplus.com/home"],
+    ["iptv", "IPTV", "Falta elegir la app", '<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M8 3l4 3 4-3"/>', ""],
+    ["rightnow", "RightNow Media", "Abre su app o la web", '<path d="M4 6.5c3-1.3 5.5-1.3 8 0v12c-2.5-1.3-5-1.3-8 0zM20 6.5c-3-1.3-5.5-1.3-8 0v12c2.5-1.3 5-1.3 8 0z"/>', "https://app.rightnowmedia.org/"],
+    ["moments", "Moments", "De tu gente cercana y tus grupos", '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.4"/>', ""]
+  ];
+  function entCuadro(x) {
+    var k = x[0], txt = "<div><b>" + esc(x[1]) + "</b><small>" + esc(x[2]) + "</small></div>";
+    return '<button type="button" class="tbo-ent-t' + (k === "iptv" ? " tbo-falta" : "") + '" data-ent="' + k + '" aria-label="' + esc(x[1]) + '">' + svg(x[3]) +
+      (k === "xbox" ? "<em>Listo para jugar</em>" : "") + txt + (k === "moments" ? '<span class="tbo-ent-mo" aria-hidden="true"><i></i><i></i><i></i></span>' : "") + "</button>";
+  }
+  function entAbrir(k) {
+    var x = ENT.filter(function (y) { return y[0] === k; })[0]; if (!x) return;
+    if (enApp() && d.documentElement.hasAttribute("data-entretenimiento")) { nativa({ accion: "entretenimiento", servicio: k }); return; }
+    if (x[4]) { w.open(x[4], "_blank", "noopener"); return; }
+    var c = $('.tbo-ent-t[data-ent="' + k + '"] small');
+    if (c) c.textContent = k === "moments" ? "Se abren en la app de Alma" : "Dime qué app usas y la conecto";
   }
 
   /* ── Música (Juan, 12-dic-2026): Sonando de verdad y las cuatro entradas para hacer música. Lo que ya es página abre la
@@ -517,11 +549,26 @@
        la portada grande, el título en Valky, los textos chicos en mayúsculas espaciadas y filetes finos. El fondo negro tapa
        todo el Tablero (no es una ventana encima) y el menú sigue a mano. ── */
     ".tbo-musFondo{position:absolute;inset:0;background:#0B0A09;overflow:hidden;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .45s ease,visibility 0s linear .45s}",
-    ".tbo[data-pantalla=musica] .tbo-musFondo,.tbo[data-pantalla=lectura] .tbo-musFondo{opacity:1;visibility:visible;transition-delay:0s}",
+    ".tbo[data-pantalla=musica] .tbo-musFondo,.tbo[data-pantalla=lectura] .tbo-musFondo,.tbo[data-pantalla=entretenimiento] .tbo-musFondo{opacity:1;visibility:visible;transition-delay:0s}",
     ".tbo-musFondo i{position:absolute;left:-6%;top:-14%;width:34vmax;height:34vmax;background:center/cover no-repeat;transform:scale(2.4);transform-origin:0 0;filter:blur(22px) saturate(1.3);opacity:0;transition:opacity 1.2s ease}",
     ".tbo-musFondo i.tbo-on{opacity:.26}.tbo-musFondo b{position:absolute;inset:0;background:radial-gradient(90% 70% at 18% 0,rgba(227,166,92,.16),transparent 60%),linear-gradient(180deg,rgba(11,10,9,.2),#0B0A09 72%)}",
-    ".tbo[data-pantalla=musica],.tbo[data-pantalla=lectura]{--tbo-tx:#F3EEE7;--tbo-sub:rgba(243,238,231,.6);--tbo-rail:rgba(24,21,19,.66);--tbo-borde:rgba(243,238,231,.1);--tbo-activo:rgba(243,238,231,.92);--tbo-activo-tx:#0B0A09}",
+    ".tbo[data-pantalla=musica],.tbo[data-pantalla=lectura],.tbo[data-pantalla=entretenimiento]{--tbo-tx:#F3EEE7;--tbo-sub:rgba(243,238,231,.6);--tbo-rail:rgba(24,21,19,.66);--tbo-borde:rgba(243,238,231,.1);--tbo-activo:rgba(243,238,231,.92);--tbo-activo-tx:#0B0A09}",
     ".tbo-mus{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;color:#F3EEE7;container-type:inline-size;user-select:text;-webkit-user-select:text}.tbo-mus::-webkit-scrollbar{display:none}",
+    /* ── Entretenimiento (Juan, 17-dic-2026; banco «Bento de entretenimiento», A · Xbox grande mientras Juan elige): negro mate
+       como Música; Xbox en el cuadro grande, Moments abajo a lo ancho. Solo el nombre de cada servicio, sin sus logos. ── */
+    ".tbo-ent-b{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:repeat(2,minmax(150px,1fr)) minmax(76px,auto);gap:clamp(8px,1.4cqi,14px);min-height:min(62vh,640px)}",
+    ".tbo-ent-t{position:relative;display:flex;flex-direction:column;justify-content:flex-end;gap:3px;min-width:0;padding:14px 16px;border:1px solid rgba(243,238,231,.12);border-radius:22px;background:rgba(243,238,231,.06);color:inherit;text-align:left;font:inherit;cursor:pointer;transition:background .2s ease,scale .18s ease}",
+    ".tbo-ent-t:active{scale:.98}.tbo-ent-t:hover{background:rgba(243,238,231,.1)}",
+    ".tbo-ent-t svg{position:absolute;top:14px;left:16px;width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;opacity:.85}",
+    ".tbo-ent-t b{display:block;font:600 clamp(15px,1.9cqi,21px)/1.1 Montserrat,sans-serif}.tbo-ent-t small{display:block;font-size:12px;color:rgba(243,238,231,.6)}",
+    ".tbo-ent-t[data-ent=xbox]{grid-column:span 2;grid-row:span 2;background:radial-gradient(120% 90% at 20% 0%,rgba(140,190,120,.26),rgba(243,238,231,.05) 60%)}",
+    ".tbo-ent-t[data-ent=xbox] b{font:300 clamp(34px,6cqi,72px)/.9 Valky,Georgia,serif}",
+    ".tbo-ent-t em{position:absolute;top:14px;right:14px;font:600 10px/1 Montserrat,sans-serif;letter-spacing:.14em;text-transform:uppercase;font-style:normal;padding:5px 9px;border-radius:999px;background:rgba(243,238,231,.14);white-space:nowrap}",
+    ".tbo-ent-t.tbo-falta{border-style:dashed}",
+    ".tbo-ent-t[data-ent=moments]{grid-column:1/-1;flex-direction:row;align-items:center;justify-content:space-between;padding-left:56px}.tbo-ent-t[data-ent=moments] svg{top:50%;margin-top:-12px}",
+    ".tbo-ent-mo{display:flex;gap:8px}.tbo-ent-mo i{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#6B5A86,#C0796A)}.tbo-ent-mo i:nth-child(2){background:linear-gradient(135deg,#4F7A86,#A8B46A)}.tbo-ent-mo i:nth-child(3){background:linear-gradient(135deg,#865A6B,#6A8CC0)}",
+    "@container (max-width:620px){.tbo-ent-b{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:minmax(190px,auto) repeat(2,minmax(118px,auto)) auto;min-height:0}.tbo-ent-t[data-ent=xbox]{grid-row:span 1}.tbo-ent-t[data-ent=moments]{padding-left:52px}.tbo-ent-mo i{width:28px;height:28px}.tbo-ent .tbo-mus-cab span{display:none}}",
+    "@media (prefers-reduced-motion:reduce){.tbo-ent-t{transition:none}}",
     ".tbo-mus-in{max-width:1180px;margin:0 auto;padding:6px 6px 48px;display:grid;gap:clamp(26px,4vw,46px)}",
     ".tbo-mus-cab{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;border-bottom:1px solid rgba(243,238,231,.18);padding-bottom:12px}",
     ".tbo-mus-cab h1{margin:0;font:300 clamp(46px,8cqi,104px)/.86 Valky,Georgia,serif;letter-spacing:-.025em}",
@@ -653,6 +700,9 @@
           MUS_ENT.map(function (x, i) { return x[0] === "estudio" ? musJam(x) : '<button type="button" class="tbo-mus-ent" data-ent="' + x[0] + '"><i>0' + (i + 1) + '</i><b>' + x[1] + "</b><small>" + x[2] + "</small><em>" + x[3] + " ›</em></button>"; }).join("") +
           "</div></div></section>" +
         '<section class="tbo-pantalla tbo-mus tbo-lec" data-p="lectura" aria-label="Lectura"><div class="tbo-mus-in tbo-lec-in" aria-live="polite"></div></section>' +
+        '<section class="tbo-pantalla tbo-mus tbo-ent" data-p="entretenimiento" aria-label="Entretenimiento"><div class="tbo-mus-in">' +
+          '<header class="tbo-mus-cab"><h1>Entretenimiento</h1><span>Toca uno y entra directo</span></header>' +
+          '<div class="tbo-ent-b">' + ENT.map(entCuadro).join("") + "</div></div></section>" +
         '<section class="tbo-pantalla" data-p="otra"><div class="tbo-pan"><div class="tbo-c tbo-otra"><b></b><span></span></div></div></section>' +
       "</div>";
     T.el = r;
@@ -676,6 +726,7 @@
     $$(".tbo-mus-ent,.tbo-jam").forEach(function (b) { b.addEventListener("click", function () { musEntrar(b.getAttribute("data-ent")); }); });
     holoArma();
     $(".tbo-lec-in").addEventListener("click", lecToque);
+    $$(".tbo-ent-t").forEach(function (b) { b.addEventListener("click", function (e) { e.stopPropagation(); entAbrir(b.getAttribute("data-ent")); }); });
     /* tocar un bloque abre su opción del menú, si sale en el menú (abrirApp); las que no tienen pantalla, nada */
     var LLEVA = { sonando: "musica", casa: "casa", spacio: "spacio" };
     BLOQUES.forEach(function (k) {

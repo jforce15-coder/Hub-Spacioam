@@ -636,6 +636,9 @@ jobs:
         # 5-nov: «…para remodelación» (con tilde) no encontró «…remodelacion» y Alma le pidió a Juan reenviar lo que ya estaba.
         # 6-nov: con adjuntos de Drive (los PDF del presupuesto de MONACO para Casa Sol), que el borrador nombra.
         run: node .github/correo-hilo.js apps-script
+      - name: Correos, revisar deslizando (derecha Listo, izquierda Después, arriba Responder) y Mejorar con Alma nunca envía (dobles)
+        # 16-dic-2026: Juan eligió «En Gmail y en Alma; swipe up responde, hay botón de respuesta y la respuesta siempre se puede mejorar con Alma».
+        run: node .github/correo-deslizar.js apps-script
       - name: Tarjeta de la llamada, una sola cosa, sin repetir, solo la app y nunca la familia (dobles)
         # #446 T2: la tarjeta sale de lo que la secretaria ya leyó (sin IA ni Hospitable); el apartamento nunca lleva códigos.
         run: node .github/tarjeta-llamada.js apps-script

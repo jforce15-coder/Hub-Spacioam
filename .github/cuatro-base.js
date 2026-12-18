@@ -124,19 +124,22 @@ const paso = (e, t, rol, texto) => c.cuatroPaso_(e, t, topes, rol, { paso: texto
   paso(e, T0 + MIN, 'buscador', 'Leo la página oficial del trámite');
   b.nota = 'Descargo la lista de requisitos y la comparo con lo que ya hay.';
   c.cuatroEsperar_(e, T0 + 2 * MIN, 'buscador', { que: 'pagina', ref: 'T171226-140300-ef', nota: 'Pedí al Safari la página; al volver, anoto los requisitos.' });
-  const hasta = e.encendido.hasta, inf = c.cuatroAlDia_(e, hasta + 1, '2026-12-17');
+  /* Decisión 104: la hora vencida ya no los apaga con trabajo; solo Juan (Apagar) los deja apagados a medias. */
+  const h0 = e.encendido.hasta; c.cuatroAlDia_(e, h0 + 1, '2026-12-17');
+  ok(c.cuatroEncendido_(e, h0 + 1) && e.agentes.buscador.estado === 'durmiendo', 'al acabarse la hora con trabajo a medias, siguen encendidos (Decisión 104)');
+  const hasta = h0 + 2, inf = c.cuatroApagar_(e, hasta + 1, 'Principal', 'Lo apagó Principal.').informes;
   const ab = e.agentes.buscador, ped = c.cuatroPedido_(e, p);
-  ok(ab.estado === 'apagado' && /^Se apagaron a las \d{1,2}:\d{2} [ap]\. m\. sin terminar · quedó: Pedí al Safari la página/.test(ab.paso) && ab.apagado.paso === 'Leo la página oficial del trámite' && ab.apagado.ref === 'T171226-140300-ef', 'al acabarse la hora: «apagado» con «Se apagaron a las … sin terminar · quedó: …» y guarda lo que hacía');
-  ok(ped.estado === 'apagado' && inf.some(i => i.tipo === 'apagado' && i.rol === 'buscador') && /Se apagaron a las .+ sin terminar · «Seguir» o «Darla por hecha»/.test(c.cuatroApagadoCabecera_(e)), 'el pedido queda apagado, lo pendiente en su informe y la cabecera de Los 4 lo dice');
+  ok(ab.estado === 'apagado' && /^Se apagaron a las \d{1,2}:\d{2} [ap]\. m\. sin terminar · quedó: Pedí al Safari la página/.test(ab.paso) && ab.apagado.paso === 'Leo la página oficial del trámite' && ab.apagado.ref === 'T171226-140300-ef', 'al apagarlos Juan: «apagado» con «Se apagaron a las … sin terminar · quedó: …» y guarda lo que hacía');
+  ok(ped.estado === 'pendiente' && inf.some(i => i.tipo === 'apagado' && i.rol === 'buscador') && /apagados .+ con 1 pedido pendiente: toca Encender/.test(c.cuatroApagadoCabecera_(e)), 'el pedido queda pendiente, lo que hizo en su informe y la cabecera dice «toca Encender»');
   const pil = c.cuatroPildora_(e, hasta + 2, topes, null);
   ok(pil.agentes.filter(x => x.rol === 'buscador')[0].estado === 'apagado' && pil.cuenta.apagado >= 1 && pil.apagado, 'la píldora (isla y Mapa) lo cuenta como apagado, no como «Terminó»');
   const fueron = c.cuatroApagadoALaBase_(e, hasta + 3), fb = fueron.filter(x => x.rol === 'buscador')[0] || { url: '#%7B%7D' }, d = JSON.parse(decodeURIComponent(fb.url.split('#')[1]));
   ok(fueron.every(x => x.rol !== 'coordinador') && fb.ref === 'T171226-140300-ef' && d.q === 'apagado' && d.m === 'apagado' && /m\./.test(d.h) && d.pe === p && !c.cuatroApagadoALaBase_(e, hasta + 4).length, 'su pestaña va a la Base una sola vez, con la hora y su tarea del Safari para cancelarla');
   const guardado = JSON.parse(c.cuatroPartes_(e)[1]).filter(x => x.id === p)[0];
-  ok(guardado.plan && Array.isArray(guardado.plan.partes), 'un pedido apagado a medias guarda su plan entero (para «Seguir»)');
+  ok(guardado.plan && Array.isArray(guardado.plan.partes), 'un pedido pendiente guarda su plan entero (para retomar)');
   const sg = c.cuatroBaseAccion_(e, hasta + 5 * MIN, 'seguir', p, ab.parte, topes, 'P');
-  ok(sg.ok && /Encendidos 1 h/.test(sg.que) && c.cuatroEncendido_(e, hasta + 5 * MIN) && e.encendido.hasta === hasta + 5 * MIN + 60 * MIN && ped.estado === 'en_curso', '«Seguir»: los enciende 1 h y el pedido vuelve a estar en curso');
-  ok(ab.estado === 'trabajando' && !ab.apagado && /^Retoma desde la Base: Leo la página oficial/.test(ab.paso) && ab.nota && ab.pedido === p, 'y cada uno retoma lo que tenía, con su nota (la pestaña que esperaba se canceló: trabaja)');
+  ok(sg.ok && /Encendidos/.test(sg.que) && c.cuatroEncendido_(e, hasta + 5 * MIN) && e.encendido.hasta === hasta + 5 * MIN + 60 * MIN && ped.estado === 'en_curso', '«Seguir»: los enciende 1 h y el pedido vuelve a estar en curso');
+  ok(ab.estado === 'trabajando' && !ab.apagado && /^Retoma: Leo la página oficial/.test(ab.paso) && ab.nota && ab.pedido === p, 'y cada uno retoma lo que tenía, con su nota (la pestaña que esperaba se canceló: trabaja)');
   const { e: e2, p: p2 } = armar();
   c.cuatroApagar_(e2, T0 + 3 * MIN, 'Principal', 'Lo apagó Principal.');
   const hc = c.cuatroBaseAccion_(e2, T0 + 4 * MIN, 'hecha', p2, 'pt1', topes, 'P');

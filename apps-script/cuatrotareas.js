@@ -31,6 +31,11 @@ function cuatroTareas_(e, ahora, infs) {
       quedo = 'parada'; porque = cuatroTareaNombre_(trabado.rol) + ' se trabó' + (trabado.nota ? ': ' + cuatroCorta_(trabado.nota, 100) : '.');
       necesita = 'Míralo en sus pestañas o pídela otra vez.'; accion = 'responder';
     } else if (p.estado === 'en_curso') quedo = 'trabajando';
+    else if (p.estado === 'pendiente') {   // apagados a medias: retoma al encender, desde donde iba
+      /* Decisión 104 (docs/decisiones/104-los-4-no-se-apagan-con-trabajo.md) */
+      quedo = 'espera'; porque = 'Están apagados: quedó pendiente' + (p.pend && p.pend.hecho ? ' (ya tenían: ' + cuatroCorta_(p.pend.hecho, 100) + ')' : '') + '.';
+      necesita = 'Toca Encender y retoman donde iban.'; accion = '';
+    }
     else if (p.estado === 'trabado') {
       quedo = 'fallo'; porque = 'Se trabaron: ' + (motivo || 'no pudieron seguir') + '.';
       necesita = 'Dime cómo seguir o pídela de otra forma.'; accion = 'otra_vez';
@@ -54,6 +59,6 @@ function cuatroTareas_(e, ahora, infs) {
     if (!pasos.length) pasos.push({ t: quedo === 'trabajando' ? 'El Coordinador está pensando el plan.' : 'No dejó pasos anotados.', ok: quedo !== 'fallo' });
     return { id: p.id, que: cuatroCorta_(p.objetivo, CUATRO_T_TEXTO_ * 2), creado: Number(p.creado) || 0, quedo: quedo, quedo_texto: CUATRO_T_QUEDO_[quedo],
       pasos: pasos.slice(-CUATRO_T_PASOS_), porque: porque, necesita: necesita, accion: accion, gasto_usd: cuatroUsd_(p.gasto),
-      cancelable: p.estado === 'en_curso' };   // «Cancelar» siempre a la vista mientras corre (cuatroCancelarPedido_)
+      cancelable: p.estado === 'en_curso' || p.estado === 'pendiente' };   // «Cancelar» siempre a la vista mientras corre (cuatroCancelarPedido_)
   });
 }

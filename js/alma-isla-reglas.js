@@ -38,7 +38,7 @@
   R.JUAN = ["aprobacion", "pago", "persona"];   // lo que espera a Juan (apps-script/cuatro.js, CUATRO_JUAN_)
   R.ROLES = ["coordinador", "buscador", "navegador", "revisor"];
   var PIDE = { aprobacion: "espera tu sí", pago: "aprobar pago", persona: "te toca a ti" };
-  var PRIORIDAD = { pide: 3, termino: 2, trabado: 2, paso: 1 };
+  var PRIORIDAD = { apagados: 4, pide: 3, termino: 2, trabado: 2, paso: 1 };
 
   function num(x) { x = Number(x); return isFinite(x) ? x : 0; }
   function texto(x) { return Math.ceil(num(x)) + 1; }   // lo medido, redondeado hacia arriba (un pelo menos y sale «…»)
@@ -624,6 +624,15 @@
      estado, progreso, paso y espera; adjunto si un día lo trae). Sin la lectura anterior (recién abierto) solo sale lo que
      espera a Juan. Ordenados: lo que espera a Juan primero. */
   R.avisosDe = function (antes, ahora) {
+    /* Apagados con pedidos pendientes (Decisión 104, Juan 18-dic-2026: un pedido suyo nunca muere en silencio): la isla
+       lo dice claro y se queda («Los 4 están apagados con 2 pedidos pendientes: toca Encender»), una vez por cambio.
+       Decisión 104 (docs/decisiones/104-los-4-no-se-apagan-con-trabajo.md) */
+    if (ahora && ahora.ok && !ahora.encendido) {
+      var n = Number(ahora.pendientes) || 0;
+      if (!n || (antes && antes.ok && !antes.encendido && Number(antes.pendientes) === n)) return [];
+      return [{ id: "coordinador:apagados:" + n, rol: "coordinador", tipo: "apagados", etiqueta: "toca Encender", espera: "", fijo: true, adjunto: null,
+        texto: String(ahora.apagado || ("Los 4 están apagados con " + n + (n === 1 ? " pedido pendiente" : " pedidos pendientes") + ": toca Encender y retoman donde iban")).slice(0, 140) }];
+    }
     if (!ahora || !ahora.ok || !ahora.encendido) return [];
     var prev = {};
     ((antes && antes.ok && antes.encendido && antes.agentes) || []).forEach(function (a) { prev[a.rol] = a; });

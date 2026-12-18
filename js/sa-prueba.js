@@ -319,7 +319,7 @@
     /* YA ELEGISTE: VUELVE (Juan, 18-dic-2026: «una vez que ya seleccionamos, debería orientarnos con algún circulito o el botón
        de regresar se empieza a iluminar»). Con todas las preguntas elegidas, Atrás se ilumina en coral con un pulso suave (un
        anillo que sale y se desvanece, solo opacidad y escala de su ::after); con «reducir movimiento», el anillo quieto. */
-    ".sap-atras{position:relative}.sap-atras.invita{color:#fff;background:#E9826A}.sap.mat .sap-atras.invita{background:linear-gradient(180deg,#F09A82,#E9826A);color:#fff}",
+    ".sap-atras{position:relative}.sap-atras.invita,.sap.mat .sap-atras.invita{background:#E9826A;color:var(--sa-sobre-oscuro,#fff)}",
     ".sap-atras.invita::after{content:'';position:absolute;inset:-4px;border-radius:inherit;border:2px solid #E9826A;pointer-events:none;animation:sapInvita 1.8s cubic-bezier(.3,0,.4,1) infinite}",
     "@keyframes sapInvita{0%{opacity:.75;transform:scale(.92)}70%,100%{opacity:0;transform:scale(1.28)}}",
     "@media (prefers-reduced-motion:reduce){.sap-atras.invita::after{animation:none;opacity:.6;transform:none}}"
@@ -900,7 +900,7 @@
       var S = { prueba: null, i: 0, resp: [], ocupado: false, vivo: true, turno: 0, banco: "", montado: "", pagina: null, oyendo: false,
         plegado: (w.innerHeight || 800) < 700, ops: [], lee: [], anot: { notas: [], eleccion: {} }, ver: {}, herr: "", modo: "", fin: false,
         bTabs: [], bTab: -1, bOps: [], bProbar: -1, bAyuda: [], par: {}, parTab: {}, pil: {}, aparato: "", zoom: 1, full: false, pide: null, rec: null, para: false, borrador: "", otraTx: {},
-        bTodas: [], min: false, gVe: "", dice: -1, callado: callada() };
+        bTodas: [], min: false, gVe: "", dice: -1, callado: callada(), previa: {}, esperaOk: {} };
       var A = armazon(p.titulo || "Prueba");
       var root = A.root;
       /* Abajo, minimizado al abrir (Juan, 17-dic-2026: «la sección de ajustes en la parte de abajo siempre tiene que estar
@@ -1554,26 +1554,32 @@
          sin pérdidas (ALMA.cola en js/alma-client.js: reintentos y cid; Decisión 137 (docs/decisiones/137-elegir-se-guarda-primero-en-el-aparato.md)); se puede salir enseguida. Nada de
          esperar a la respuesta del Hub aquí: lo revisa .github/elegir-instantaneo.js. */
       function confirmar(gr, k, bt, extra) {
-        var g = gr.grupo, antes = S.anot.eleccion[g] && S.anot.eleccion[g].k;
+        var g = gr.grupo, previa = S.anot.eleccion[g] ? Object.assign({}, S.anot.eleccion[g]) : null, antes = previa && previa.k;
         var pv = !!S.prueba && !S.prueba.proyecto_id && gr.auto && /^pv:/.test(String(S.prueba.id || ""));   // un prototipo solo
         if (!S.prueba || !(S.prueba.proyecto_id || pv) || !elegirGuardar(null)) { vuelve(bt); aviso("Esta prueba no guarda elecciones.", 4000); return; }
         var cuerpo = Object.assign(pv ? { prueba_id: S.prueba.id, grupo: g, opcion: k } : { proyecto_id: S.prueba.proyecto_id, grupo: g, opcion: k }, extra);
-        var cid = elegirGuardar(cuerpo, (pv ? S.prueba.id : S.prueba.proyecto_id) + "|" + g);
+        var r = elegirGuardar(cuerpo, (pv ? S.prueba.id : S.prueba.proyecto_id) + "|" + g), cid = r.cid;
+        if (cid) S.previa[cid] = previa;   // si el Hub la rechaza, vuelve lo de antes (con el texto de tu versión)
+        if (cid && !r.enAparato) S.esperaOk[cid] = 1;   // el aparato no la pudo guardar: Atrás no invita hasta el ok del Hub
         if (!k) delete S.anot.eleccion[g];
-        else S.anot.eleccion[g] = Object.assign({ k: k, ts: Date.now(), cid: cid, antes: antes || "" }, extra && extra.texto ? { texto: extra.texto } : {});
+        else S.anot.eleccion[g] = Object.assign({ k: k, ts: Date.now(), cid: cid }, extra && extra.texto ? { texto: extra.texto } : {});
         S.ver[g] = k ? "" : antes || ""; if (k === OTRA) S.otraTx[g] = "";
         var todas = k && S.ops.every(function (x) { return S.anot.eleccion[x.grupo] && S.anot.eleccion[x.grupo].k; });
-        aviso(k ? (k === OTRA ? "Elegiste tu versión." : "Elegiste " + k + ".") + (todas ? " Ya puedes volver ‹" : " ↺ lo deshace.") : "Volvieron todas las opciones de " + (gr.titulo || "la pregunta") + ".", 4600);
+        aviso(cid && !r.enAparato ? "Quédate un momento hasta que se guarde." : k ? (k === OTRA ? "Elegiste tu versión." : "Elegiste " + k + ".") + (todas ? " Ya puedes volver ‹" : " ↺ lo deshace.") : "Volvieron todas las opciones de " + (gr.titulo || "la pregunta") + ".", cid && !r.enAparato ? 0 : 4600);
         herramientas(); invitarVolver();
       }
       /* La única salida de una elección: ALMA.cola.mandar (guarda en el aparato y reintenta). Sin ella (una página sin
-         js/alma-client.js), api.elegir sin esperarlo. elegirGuardar(null) dice si hay cómo guardar. */
+         js/alma-client.js), api.elegir sin esperarlo. elegirGuardar(null) dice si hay cómo guardar. → { cid, enAparato } */
       function elegirGuardar(cuerpo, clave) {
         var cola = w.ALMA && w.ALMA.cola && w.ALMA.cola.mandar ? w.ALMA.cola : null;
         if (!cuerpo) return !!(cola || api.elegir);
-        if (cola) { var r = cola.mandar("pruebaElegir", cuerpo, clave); colaOir(); return (r && r.cid) || ""; }
+        if (cola) {
+          var enlace = "prueba.html?id=" + encodeURIComponent(S.prueba.proyecto_id ? "pr:" + S.prueba.proyecto_id : String(S.prueba.id || ""));
+          var r = cola.mandar("pruebaElegir", cuerpo, { clave: clave, titulo: (A.h && A.h.textContent) || p.titulo || "", enlace: enlace }); colaOir();
+          return { cid: (r && r.cid) || "", enAparato: !r || r.en_aparato !== false };
+        }
         try { Promise.resolve(api.elegir(cuerpo)).then(function (r) { if (!r || !r.ok) noLlego(cuerpo, (r && r.error) || ""); }, function () { noLlego(cuerpo, ""); }); } catch (e) {}
-        return "";
+        return { cid: "", enAparato: true };
       }
       /* Lo que aún no llega al Hub ya cuenta como elegido al volver a abrir la prueba (en orden: vale lo último) */
       function enCola() {
@@ -1584,20 +1590,28 @@
         });
         colaOir(); invitarVolver();
       }
-      /* Si el Hub la rechaza de verdad (no la red: p. ej. la prueba ya no existe), la cola la suelta y aquí se dice */
+      /* Lo que dice la cola: llegó (si el aparato no la pudo guardar, ahora sí invita a volver) o se soltó (se dice y vuelve lo de antes) */
       function colaOir() {
         if (S.colaNo || !(w.ALMA && w.ALMA.cola && w.ALMA.cola.oir)) return;
-        S.colaNo = w.ALMA.cola.oir(function (x) { if (x && !x.ok && x.action === "pruebaElegir" && S.vivo) noLlego(x.body || {}, x.error, x.cid); });
+        S.colaNo = w.ALMA.cola.oir(function (x) {
+          if (!x || x.action !== "pruebaElegir" || !S.vivo) return;
+          if (x.ok) { if (S.esperaOk[x.cid]) { delete S.esperaOk[x.cid]; aviso("Listo, quedó guardada. Ya puedes volver ‹", 4000); invitarVolver(); } return; }
+          delete S.esperaOk[x.cid]; noLlego(x.body || {}, x.error, x.cid);
+        });
       }
       function noLlego(b, error, cid) {
-        var g = b.grupo, e = S.anot.eleccion[g];
-        if (e && (cid ? e.cid === cid : e.k === b.opcion)) { if (e.antes) S.anot.eleccion[g] = { k: e.antes }; else delete S.anot.eleccion[g]; herramientas(); invitarVolver(); }
+        var g = b.grupo, e = S.anot.eleccion[g], previa = cid && (cid in S.previa) ? S.previa[cid] : undefined;
+        var esta = cid ? (b.opcion ? e && e.cid === cid : !e) : (b.opcion ? e && e.k === b.opcion : !e);   // sigue siendo lo que se ve (nada más nuevo encima)
+        if (esta) {
+          if (previa && previa.k) S.anot.eleccion[g] = previa; else if (b.opcion) delete S.anot.eleccion[g];   // un Deshacer rechazado repinta lo de antes, con su texto
+          herramientas(); invitarVolver();
+        }
         aviso((error ? error + " " : "") + "No se guardó la elección.", 6000);
       }
-      /* Ya no queda nada por elegir: Atrás se ilumina (CSS .sap-atras.invita) para invitar a volver al inicio */
+      /* Ya no queda nada por elegir y todo quedó a salvo: Atrás se ilumina (.sap-atras.invita) para invitar a volver al inicio */
       function invitarVolver() {
         if (!A.atras) return;
-        var todas = !!S.ops.length && S.ops.every(function (x) { return S.anot.eleccion[x.grupo] && S.anot.eleccion[x.grupo].k; });
+        var todas = !!S.ops.length && S.ops.every(function (x) { return S.anot.eleccion[x.grupo] && S.anot.eleccion[x.grupo].k; }) && !Object.keys(S.esperaOk).length;
         A.atras.classList.toggle("invita", todas); A.atras.setAttribute("aria-label", todas ? "Listo: volver al inicio" : "Salir de la prueba");
       }
       /* ── Probar: el paso de la prueba guiada (Paso n de N, lo que haces, «Debería…», Funcionó · No · Algo raro) ── */
@@ -1993,5 +2007,28 @@
   }
   /* Cierra las pruebas abiertas (SADestino.inicio, al ir a una notificación o volver al inicio) y quita la tapa. */
   function cerrarTodas() { var l = CIERRES; CIERRES = []; l.forEach(function (f) { try { f(); } catch (e) {} }); TAPAN = []; tapaMirar(); }
-  w.SAPrueba = { cerrarTodas: cerrarTodas, notas: notas, abrir: abrir, ver: function (p, api) { return abrir(p, api, true); }, voz: voz, narrar: narrar, PROTO: PROTO };
+  /* NO LLEGÓ (Consejo de #1922; Decisión 137 (docs/decisiones/137-elegir-se-guarda-primero-en-el-aparato.md)): lo que la cola
+     del aparato tuvo que soltar (el Hub lo rechazó de verdad, pasaron 7 días o no cupo) el inicio lo dice con el nombre de
+     la prueba y «Elegir otra vez», que la abre. Fuera de una prueba abierta (ahí la prueba misma lo dice). Se quita al
+     tocarlo; uno a la vez. El inicio llama SAPrueba.noLlego() al cargar; la cola avisa si algo se suelta después. */
+  function noLlegoAvisar() {
+    var c = w.ALMA && w.ALMA.cola; if (!c || !c.noLlego) return;
+    if (!NL.oye && c.oir) { NL.oye = true; c.oir(function (x) { if (x && !x.ok) setTimeout(noLlegoAvisar, 400); }); }
+    var l = c.noLlego(); if (!l.length || d.querySelector(".sap-nollego") || d.querySelector(".sap.on")) return;
+    var x = l[l.length - 1], a = el("div", "sa-aviso sap-nollego"); a.setAttribute("role", "alert");
+    a.style.cssText = "position:fixed;left:16px;right:16px;top:calc(env(safe-area-inset-top,0px) + 12px);z-index:2147482990;max-width:420px;margin:0 auto;padding:14px 16px;border-radius:18px;font:15px/1.35 Montserrat,system-ui,sans-serif;display:grid;gap:10px";
+    a.appendChild(el("b", "", "No llegó tu elección"));
+    a.appendChild(el("div", "", (x.titulo ? "En «" + x.titulo + "»" : "En una prueba") + (x.opcion ? " elegiste " + (x.opcion === OTRA ? "tu versión" : x.opcion) : "") + ", pero no se pudo guardar." + (x.error ? " " + x.error : "")));
+    var fila = el("div"); fila.style.cssText = "display:flex;gap:8px;justify-content:flex-end";
+    var ya = el("button", "", "Cerrar"), ir = el("button", "", "Elegir otra vez"); ya.type = ir.type = "button";
+    ya.style.cssText = "min-height:44px;padding:0 14px;border-radius:999px;border:1px solid currentColor;background:transparent;color:inherit;font:600 14px Montserrat,system-ui,sans-serif";
+    ir.style.cssText = "min-height:44px;padding:0 16px;border-radius:999px;border:0;background:#E9826A;color:#fff;font:600 14px Montserrat,system-ui,sans-serif";
+    var fuera = function () { c.noLlegoVisto(x.cid); a.remove(); };
+    ya.onclick = function () { fuera(); setTimeout(noLlegoAvisar, 300); };
+    ir.onclick = function () { fuera(); if (x.enlace) location.href = x.enlace; };
+    fila.appendChild(ya); if (x.enlace) fila.appendChild(ir); a.appendChild(fila);
+    (d.body || d.documentElement).appendChild(a);
+  }
+  var NL = { oye: false };
+  w.SAPrueba = { cerrarTodas: cerrarTodas, notas: notas, noLlego: noLlegoAvisar, abrir: abrir, ver: function (p, api) { return abrir(p, api, true); }, voz: voz, narrar: narrar, PROTO: PROTO };
 })(window, document);

@@ -910,10 +910,10 @@ function pruebaElegir_(adm, b) {
   if (pv) return pvElegir_(pv, otra ? { grupo: b.grupo, opcion: k, version: version, adjunto: adj, cid: cid } : { grupo: b.grupo, opcion: k, cid: cid });   // un prototipo solo (pruebahistorial.js)
   var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   try {
-    var m = pruebaProyecto_(b.proyecto_id); if (!m) return { ok: false, error: 'Ya no encuentro esa prueba.' };
+    var m = pruebaProyecto_(b.proyecto_id); if (!m) return { ok: false, definitivo: true, error: 'Ya no encuentro esa prueba.' };   // definitivo: la cola del aparato la suelta (Decisión 137)
     if (cid && (m.ajustes || []).some(function (x) { return x && x.cid === cid; })) return repetida(m);   // llegó dos veces a la vez
-    var gr = pruebaGrupos_(m).filter(function (x) { return x.grupo === String(b.grupo || ''); })[0]; if (!gr) return { ok: false, error: 'Esa prueba no tiene ese grupo de opciones.' };
-    var op = k && !otra ? gr.opciones.filter(function (o) { return o.k === k; })[0] : null; if (k && !otra && !op) return { ok: false, error: 'Esa opción no existe.' };
+    var gr = pruebaGrupos_(m).filter(function (x) { return x.grupo === String(b.grupo || ''); })[0]; if (!gr) return { ok: false, definitivo: true, error: 'Esa prueba no tiene ese grupo de opciones.' };
+    var op = k && !otra ? gr.opciones.filter(function (o) { return o.k === k; })[0] : null; if (k && !otra && !op) return { ok: false, definitivo: true, error: 'Esa opción no existe.' };
     var a = otra ? { ts: Date.now(), de: 'juan', tipo: 'eleccion', grupo: gr.grupo, opcion: PRUEBA_OTRA_, version: version, texto: 'Eligió su versión' + (gr.titulo ? ' en ' + gr.titulo : '') + ': ' + (version ? '«' + version.slice(0, 400) + '»' : 'nota de voz sin texto') }
       : op ? { ts: Date.now(), de: 'juan', tipo: 'eleccion', grupo: gr.grupo, opcion: op.k, texto: 'Eligió ' + (gr.titulo ? gr.titulo + ': ' : '') + op.k + (op.t ? ' · ' + op.t : '') }
       : { ts: Date.now(), de: 'juan', tipo: 'eleccion', grupo: gr.grupo, opcion: '', texto: 'Deshizo su elección' + (gr.titulo ? ' en ' + gr.titulo : '') + ': vuelve a estar sin elegir' };

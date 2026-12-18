@@ -304,12 +304,12 @@ function pvEleccion_(fid) {
    guarda la letra A a F ('' = Deshacer) junto a sus notas. */
 function pvElegir_(fid, b) {
   var g = String(b.grupo || ''), k = String(b.opcion || '');
-  if (g !== 'prototipo') return { ok: false, error: 'Ese prototipo no tiene ese grupo de opciones.' };
-  if (k && k !== PRUEBA_OTRA_ && !/^[A-F]$/.test(k)) return { ok: false, error: 'Esa opción no existe.' };
+  if (g !== 'prototipo') return { ok: false, definitivo: true, error: 'Ese prototipo no tiene ese grupo de opciones.' };   // definitivo: la cola del aparato la suelta
+  if (k && k !== PRUEBA_OTRA_ && !/^[A-F]$/.test(k)) return { ok: false, definitivo: true, error: 'Esa opción no existe.' };
   var a = { ts: Date.now(), tipo: 'eleccion', grupo: g, opcion: k, texto: k === PRUEBA_OTRA_ ? 'Eligió su versión en el prototipo: ' + (b.version ? '«' + String(b.version).slice(0, 400) + '»' : 'nota de voz sin texto')
     : k ? 'Eligió ' + k + ' en el prototipo' : 'Deshizo su elección en el prototipo: vuelve a estar sin elegir' };
-  if (k === PRUEBA_OTRA_) { a.version = String(b.version || '').slice(0, 10000); if (b.adjunto) { a.adjunto = b.adjunto; a.voz = true; } }
-  if (b.cid) a.cid = b.cid;   // toda elección con su cid: la cola del aparato la puede repetir sin duplicar (Decisión 137 (docs/decisiones/137-elegir-se-guarda-primero-en-el-aparato.md))   // Tu versión (pruebaElegir_ ya guardó el audio y lo pasó a texto)
+  if (k === PRUEBA_OTRA_) { a.version = String(b.version || '').slice(0, 10000); if (b.adjunto) { a.adjunto = b.adjunto; a.voz = true; } }   // Tu versión (pruebaElegir_ ya guardó el audio y lo pasó a texto)
+  if (b.cid) a.cid = b.cid;   // toda elección con su cid: la cola del aparato la puede repetir sin duplicar (Decisión 137 (docs/decisiones/137-elegir-se-guarda-primero-en-el-aparato.md))
   var r = pvNotaGuardar_(fid, a);
   return r && r.ok ? { ok: true, texto: a.texto, anotaciones: r.anotaciones } : r;
 }

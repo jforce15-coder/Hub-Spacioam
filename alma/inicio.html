@@ -2482,7 +2482,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-cocina.js?v=2026-12-18-jam"></script>
 <script src="../ds/movimiento.js?v=2026-12-12-alice"></script>
 <script src="../js/sa-copia.js?v=2026-12-16-pruebas-secciones"></script>
-<script src="../js/sa-nav.js?v=2026-12-18-chat-c"></script>
+<script src="../js/sa-nav.js?v=2026-12-18-cola-elegir"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
 <script src="../js/sa-destino.js?v=2026-12-18-chat-c"></script>
 <script src="../js/alma-fisica.js?v=2026-12-15-archivar"></script>
@@ -2614,6 +2614,8 @@ window.SAPulso = {
     areasIniciar();   // nada en fila (regla 7): las áreas se piden junto con pendientes y notificaciones, sin esperar
     /* Las notas de voz que no llegaron se vuelven a mandar solas aunque no se abra ninguna prueba (js/sa-prueba.js, nvAgenda) */
     if (window.SAPrueba && SAPrueba.notas && window.ALMA && ALMA.pruebaNota) SAPrueba.notas({ nota: function (b) { return ALMA.pruebaNota(b); } });
+    /* La elección que la cola del aparato tuvo que soltar se dice aquí, con «Elegir otra vez» (js/sa-prueba.js, Decisión 137) */
+    if (window.SAPrueba && SAPrueba.noLlego) setTimeout(function () { SAPrueba.noLlego(); }, 2500);
     /* Abrir y ver una prueba (js/sa-prueba.js): las usan la pestaña Pruebas del Centro de mando y Novedades en Ajustes
        (js/sa-novedades.js, window.AlmaPruebasApi), con la misma conducta */
     var prAbrirApi = window.ALMA && window.SAPrueba && ALMA.pruebaEmpezar ? function (p) { return SAPrueba.abrir(p, { empezar: function (id) { return ALMA.pruebaEmpezar(id); }, paso: function (b) { return ALMA.pruebaPaso(b); }, terminar: function (b) { return ALMA.pruebaTerminar(b); }, visual: ALMA.pruebaVisual ? function (id) { return ALMA.pruebaVisual(id); } : null,

@@ -6,7 +6,8 @@
      2. Atrás se ilumina (.invita) para invitar a volver al inicio; se puede cerrar la pantalla enseguida;
      3. al volver a abrir sin red, la prueba ya dice B (lo que espera en el aparato cuenta como elegido);
      4. con red otra vez, cualquier página de Alma la manda sola: llega UNA vez al Hub, con su cid, y el aparato queda vacío;
-     5. si el Hub la guarda pero la respuesta se pierde, el reintento lleva el mismo cid y el Hub no la guarda dos veces.
+     5. si el Hub la guarda pero la respuesta se pierde, el reintento lleva el mismo cid y el Hub no la guarda dos veces;
+     6. si B falla en camino y mientras tanto se deshace, queda Deshacer: B nunca sale después (el orden de la cola).
    Necesita playwright. La corren los bots al unir (bots-prueba.yml) y a mano: node .github/elegir-sin-red-navegador.js */
 const fs = require('fs'), path = require('path'), http = require('http');
 let chromium;
@@ -50,6 +51,7 @@ const PERFIL = { email: 'bot@prueba.spacioam.com', nombre: 'Bot de Prueba', prim
     if (/script\.google(usercontent)?\.com/.test(u)) {
       if (HUB.caido) return route.abort('internetdisconnected');
       let bd = {}; try { bd = JSON.parse(q.postData() || '{}'); } catch (e) {}
+      if (bd.action === 'pruebaElegir' && HUB.retener) { HUB.retenida = route; return; }   // en camino: ni guarda ni contesta todavía
       const r = responder(bd);
       if (bd.action === 'pruebaElegir' && HUB.pierde > 0) { HUB.pierde--; return route.abort('connectionreset'); }   // guardó, pero la respuesta no llegó
       return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(r) });
@@ -107,7 +109,19 @@ const PERFIL = { email: 'bot@prueba.spacioam.com', nombre: 'Bot de Prueba', prim
   for (let i = 0; i < 80 && (await cola(p)).length; i++) await p.waitForTimeout(250);
   const cidA = HUB.guardadas.filter(x => x.opcion === 'A').map(x => x.cid);
   ok(cidA.length === 1 && HUB.intentos.filter(c => c === cidA[0]).length === 2 && HUB.eleccion.forma && HUB.eleccion.forma.k === 'A', '5 · una respuesta perdida se reintenta con el mismo cid y el Hub la guarda una sola vez (' + JSON.stringify({ guardadas: HUB.guardadas.map(x => x.opcion), intentos: HUB.intentos.length }) + ')');
-  ok(!p.errs.length, '5 · sin errores (' + p.errs.slice(0, 2).join(' · ') + ')');
+  /* 6 · ORDEN: B en camino falla y mientras tanto Deshacer → queda Deshacer; B nunca sale después */
+  await p.click('.sap-elige.no'); for (let i = 0; i < 40 && (await cola(p)).length; i++) await p.waitForTimeout(250);   // suelta A
+  const n0 = HUB.guardadas.length; HUB.retener = true; HUB.retenida = null;
+  await p.click('.sap-dec .sap-op:has-text("B · Arriba")'); await p.waitForTimeout(250); await p.click('.sap-elige.si');
+  for (let i = 0; i < 40 && !HUB.retenida; i++) await p.waitForTimeout(100);
+  await p.click('.sap-elige.no'); await p.waitForTimeout(200);   // Deshacer mientras B va en camino
+  const enCamino = (await cola(p)).map(x => x.body.opcion);
+  HUB.retener = false; if (HUB.retenida) await HUB.retenida.abort('connectionreset');   // B falla en camino (el Hub no la guardó)
+  for (let i = 0; i < 80 && (await cola(p)).length; i++) await p.waitForTimeout(250);
+  await p.waitForTimeout(2500);
+  const despues = HUB.guardadas.slice(n0).map(x => x.opcion), ui = await p.evaluate(() => !!document.querySelector('.sap-op.elegida'));
+  ok(JSON.stringify(enCamino) === '["B",""]' && JSON.stringify(despues) === '[""]' && !HUB.eleccion.forma && !ui, '6 · B falla en camino tras Deshacer: queda Deshacer y B no vuelve a salir (' + JSON.stringify({ enCamino, despues, ui }) + ')');
+  ok(!p.errs.length, '5 y 6 · sin errores (' + p.errs.slice(0, 2).join(' · ') + ')');
   await b.close(); srv.close();
   if (fallo) process.exit(1);
   console.log('Elegir sin red en el navegador: OK.');

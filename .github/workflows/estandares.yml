@@ -104,6 +104,10 @@ jobs:
         # La parte del navegador (iPhone 390 x 844 e iPad 820 x 1180, la voz simulada) es .github/chat-voz-navegador.js: se corre a mano y la prueban los bots al unir.
         run: node .github/chat-voz.js
 
+      - name: Chat con Alma - la roca no tapa la caja, nada se fija sin titulo y motivo, Escribiendo con tiempo limite y la piel C
+        # 18-dic-2026: captura de Juan (roca gigante encima de la caja, «Pedido · No se pudo», Escribiendo sin respuesta). Decisión 127.
+        run: node .github/chat-fallas.js
+
       - name: Chat con Alma - un mensaje se pinta una sola vez y cada burbuja lleva su hora
         # 2-dic-2026: Juan veía sus mensajes dos veces (el eco de la llamada) y pidió horas tipo WhatsApp.
         run: node .github/chat-una-vez.js .

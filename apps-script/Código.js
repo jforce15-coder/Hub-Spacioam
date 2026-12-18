@@ -5994,6 +5994,10 @@ function opMatch_(txt, lista) {
 /* Un mensaje del administrador (WhatsApp o hub): se guarda, ALMA responde con el contexto real y ejecuta lo que pidió. */
 /* o: { tema } el tema que ya se sabe (la tarjeta de Pendientes, una cita por WhatsApp; temas.js). o.estado (#583): es una
    pregunta de estado (un anillo tocado o «¿cómo va X?»): Alma la contesta con sus datos y el turno no va a Claude. */
+/* La respuesta de Alma sin las marcas internas del historial (Juan, 18-dic-2026: contestó «[por llamada] Es la llamada…»).
+   El historial marca lo dicho por voz con «[por llamada]» (agente.js) y a veces el modelo lo copia al empezar.
+   Decisión 127 (docs/decisiones/127-la-roca-no-tapa-la-caja-del-chat.md) */
+function opSinMarcas_(t) { return String(t == null ? '' : t).replace(/^\s*(\[por llamada\]\s*)+/i, ''); }
 function opProcesar_(adm, texto, canal, fotos, nota, o) {
   texto = String(texto || '').trim(); if (!adm || !texto) return { ok: false, error: 'faltan datos' };
   /* Tocó una opción de una decisión del equipo en la tarjeta del chat: queda elegida y el borrador espera en la conversación (decisiones.js). */
@@ -6051,7 +6055,7 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
     ENVIO_TURNO_ = texto;   // un envío a terceros sale solo con el sí o la orden de ESTE mensaje, sin las notas (envioconfirma.js)
     try { ENVIO_ORDEN_ANTES_ = envioOrdenAntes_(previos, texto); } catch (e) { ENVIO_ORDEN_ANTES_ = ''; console.error('envioOrdenAntes_: ' + e); }   // contesta «¿Qué le digo?»: su orden de antes sigue viva
     try { ENVIO_PREVIO_ = envioPrevio_(previos); } catch (e) { ENVIO_PREVIO_ = ''; }   // lo que lee el juez de envíos (entregable.js)
-    try { ag = opAgente_(adm, pedido, canal, fotos || [], previos); r = { respuesta: ag.respuesta }; hechas = ag.hechas; }
+    try { ag = opAgente_(adm, pedido, canal, fotos || [], previos); r = { respuesta: opSinMarcas_(ag.respuesta) }; hechas = ag.hechas; }
     catch (e) { console.error('opAgente_: ' + (e.stack || e)); r = { respuesta: 'Tuve un problema procesando tu mensaje. Intenta de nuevo.' }; }
     finally { ENVIO_TURNO_ = ''; ENVIO_ORDEN_ANTES_ = ''; ENVIO_PREVIO_ = ''; }
   } else {

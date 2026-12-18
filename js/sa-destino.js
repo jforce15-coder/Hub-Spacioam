@@ -310,7 +310,9 @@
       location.href = "/alma/inicio.html?conv=" + encodeURIComponent(dd.id); return;
     }
     var orb = (dd && dd.t === "orbita" && dd.id) || m.orbita;
-    if (orb && w.SANav && SANav.chat) { SANav.chat({ orbita: orb, texto: "¿Qué pasó con «" + (m.titulo || "este mensaje").slice(0, 80) + "»?" }); return; }
+    /* El mensaje entero va a SANav.chat: de ahí sale el pedido de verdad (SAChat.fijado.pedidoDe), no el título fijo del aviso
+       («No se pudo»; Juan, 18-dic-2026). Decisión 127 (docs/decisiones/127-la-roca-no-tapa-la-caja-del-chat.md) */
+    if (orb && w.SANav && SANav.chat) { SANav.chat({ orbita: orb, mensaje: m }); return; }
     ver("noti", m.id);
   }
   function islaAvisa() { try { return !!(w.AlmaIsla && AlmaIsla.activa && AlmaIsla.activa()); } catch (e) { return false; } }

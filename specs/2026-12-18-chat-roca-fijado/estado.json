@@ -1,0 +1,17 @@
+{
+  "kit": "arreglar",
+  "nombre": "chat-roca-fijado",
+  "abierto": "2026-12-18",
+  "fase": "cierre",
+  "hechas": {
+    "recibir": "2026-12-18",
+    "causa": "2026-12-18",
+    "construir": "2026-12-18",
+    "verificar": "2026-12-18",
+    "consejo": "2026-12-18",
+    "cierre": "2026-12-18"
+  },
+  "veredicto": "verificado",
+  "prs": [],
+  "registro": "pjmxsuxw4h868"
+}

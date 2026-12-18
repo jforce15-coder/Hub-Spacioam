@@ -111,7 +111,7 @@ const A2 = FJ.mezclar(A1, { id: 'tm2', nombre: 'Narama 633 · socio', esfera: 'F
 V = FJ.elegir(null, A2, T0 + 130000);
 ok(V && V.texto === 'Narama 633 · socio' && V.esfera === 'Finanzas', '7 · la barra cambia sola cuando cambia el tema');
 ok(FJ.mezclar(A2, null, T0) === null && FJ.elegir(null, null, T0) === null, '7 · sin tema claro no hay barra');
-V = FJ.elegir({ texto: 'Remodelación Rue 301', tipo: 'pedido' }, A2, T0 + 130000);
+V = FJ.elegir({ texto: 'Remodelación Rue 301', tipo: 'pedido', motivo: 'falta la cotización del plomero' }, A2, T0 + 130000);   // un pedido fijado lleva su motivo (Decisión 127)
 ok(V && V.mano && !V.auto && V.texto === 'Remodelación Rue 301', '7 · lo fijado a mano gana sobre el de Alma');
 const oc = Object.assign({}, A2, { oculto: 1 });
 ok(FJ.elegir(null, oc, T0 + 130000) === null && FJ.mezclar(oc, { id: 'tm2', nombre: 'Narama 633 · socio' }, T0).oculto === 1 && !FJ.mezclar(oc, { id: 'tm3', nombre: 'Otra cosa' }, T0).oculto, '7 · la «×» sobre el de Alma lo esconde hasta que cambie el tema');
@@ -121,7 +121,7 @@ ok(FJ.elegir(null, A1, T0 + 7 * 3600000) === null, '7 · un tema de hace más de
   const mem = {}; global.localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
   const yo = 'juan@ejemplo.com';
   ok(FJ.auto(yo, { id: 'tm1', nombre: 'Cupos de Google', esfera: 'Propósito' }) === true && FJ.auto(yo, undefined) === false, '7 · solo repinta si la respuesta trae otro tema (undefined = no cambia)');
-  FJ.poner(yo, { texto: 'Mi pedido', tipo: 'pedido' });
+  FJ.poner(yo, { texto: 'Mi pedido', tipo: 'pedido', motivo: 'espera tu respuesta para seguir' });
   ok(FJ.ver(yo).mano, '7 · fijado a mano: se ve lo tuyo');
   FJ.quitar(yo); V = FJ.ver(yo);
   ok(V && V.auto && V.texto === 'Cupos de Google', '7 · al quitar lo tuyo con la «×» vuelve el automático');

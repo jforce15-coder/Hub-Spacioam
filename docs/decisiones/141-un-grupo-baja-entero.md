@@ -56,3 +56,6 @@ WebKit se prueba solo si está instalado. `.github/roca-siempre.js` (paso 5) rev
 ## Lo que no se toca
 - No subir el z-index de los botones para «ganarle» al vidrio: pasarían por delante de la roca.
 - No bajar solo el botón que vuela, ni bajar el grupo en la apertura.
+
+## Cómo se revisó
+Consejo de expertos en dos rondas (Marta, Raúl, Mateo, Bruno, Hugo y Tomás); el ALTO de Bruno y los MEDIO de Marta quedaron arreglados antes de unir, con 3 corridas seguidas del check de capas en verde.

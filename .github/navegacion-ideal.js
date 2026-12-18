@@ -79,7 +79,7 @@ ok(c.tramitePlanPedir_({ email: 'p@x.test' }, 'mi contraseña es 1234 para la na
 
 /* 3 · Empezar con el plan (cuatroPaginaPedir_, con el lanzador de mentira) */
 const SRC = leer('cuatrolanzar.js');
-ok(/pg\.pasos != null\) \{ var tp = tramitePasos_\(pg\.pasos\); if \(!tp\.ok\) return tp;/.test(SRC) && /Plan que Juan revisó y aprobó/.test(SRC), 'el plan aprobado pasa otra vez por tramitePasos_ y entra al contexto del pedido');
+ok(/pg\.pasos != null\) \{ tp = tramitePasos_\(pg\.pasos\); if \(!tp\.ok\) return tp;/.test(SRC) && /Plan que Juan revisó y aprobó/.test(SRC), 'el plan aprobado pasa otra vez por tramitePasos_ y entra al contexto del pedido');
 const L = caja(); vm.runInContext(SRC.replace(/function cuatroLanzarPedido_\(/, 'function cuatroLanzarPedidoReal_('), L, { filename: 'cuatrolanzar.js' });
 let visto = null; L.cuatroLanzarPedido_ = (adm, objetivo, origen, opc) => { visto = { objetivo, opc }; return { ok: true, pedido: 'c4pX' }; };
 const r1 = L.cuatroPaginaPedir_({ email: 'p@x.test' }, { modo: 'tarea', que: 'Quiero hacer el trámite de la nacionalidad española', pasos: v.pasos });

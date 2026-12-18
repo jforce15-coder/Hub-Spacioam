@@ -143,7 +143,11 @@ function cuatroLEncargo_(rol, a, ped, o) {
     ctx.resultados_del_equipo = o.resultados.map(function (x) { return { rol: x.rol, encargo: x.objetivo, como: x.tipo, entrego: cuatroLDatos_(x.texto, CUATRO_L_RES_MAX_) }; });
   if (rol === 'coordinador') {
     ctx.puedes_repartir_a = (ped && ped.roles) || ['buscador', 'navegador', 'revisor']; ctx.mensajes = o.mensajes || '';
-    if (ped && ped.plan) ctx.plan = { texto: ped.plan.texto, partes: (ped.plan.partes || []).map(function (x) { return { rol: x.rol, encargo: x.objetivo, estado: x.estado, dueno: x.dueno || '', aparato: x.aparato || '' }; }) };
+    /* Solo los pasos previos del trámite (Decisión 124): ya trabajan; el Coordinador planea lo demás con planear. */
+    if (ped && ped.plan && ped.plan.solo_previos) {
+      ctx.pasos_previos_en_curso = { ya_trabajan: (ped.plan.partes || []).map(function (x) { return { rol: x.rol, encargo: x.objetivo, estado: x.estado }; }), que_haces: 'Planea con planear SOLO lo demás del trámite (sin repetir los previos): los previos ya empezaron en paralelo.' };
+      if (typeof caminoPlan_ === 'function') ctx.plan_sugerido = caminoPlan_(ped.objetivo);
+    } else if (ped && ped.plan) ctx.plan = { texto: ped.plan.texto, partes: (ped.plan.partes || []).map(function (x) { return { rol: x.rol, encargo: x.objetivo, estado: x.estado, dueno: x.dueno || '', aparato: x.aparato || '' }; }) };
     else if (typeof caminoPlan_ === 'function') ctx.plan_sugerido = caminoPlan_(ped ? ped.objetivo : a.objetivo);
     /* La Agencia (agencia.js, Decisión 072): solo si el pedido es técnico o de especialista llegan candidatos (si no, nada de más). */
     if (o.especialistas && o.especialistas.length) ctx.especialistas_posibles = { como_elegir: CUATRO_L_ESP_USO_, lista: o.especialistas };
@@ -386,6 +390,8 @@ function cuatroLSoltar_() { try { cuatroProps_().deleteProperty(CUATRO_L_TIC_PRO
 function cuatroTic() {
   cuatroTicQuitar_();
   try { cuatroTicCorrer_(); } catch (e) { console.error('cuatroTic: ' + e); cuatroLSoltar_(); cuatroTicProgramar_(CUATRO_L_PAUSA_MS_); }
+  /* Cada trámite contra Los 4: cuando a Juan le toca un paso, su aviso con respuestas rápidas (tramitepasos.js, Decisión 124). */
+  if (typeof tramitesRevisar_ === 'function') { try { tramitesRevisar_(); } catch (e2) { console.error('tramitesRevisar_: ' + e2); } }
 }
 function cuatroTicCorrer_() {
   var t0 = Date.now();
@@ -626,7 +632,7 @@ function cuatroLAccion_(e, ahora, rol, nombre, inp, pedidoId) {
       return { r: { ok: true, que: (alAlma ? alAlma + ' ' : '') + 'Plan puesto: ' + t.partes + ' partes, ' + t.empezaron + ' ya trabajan.' + (w.ok ? ' Duermes hasta que entreguen.' : ' Duerme con esperar_al_equipo.'), avisos: rv.avisos }, sombreros: somb, fin: !!w.ok };
     }
     /* Plan antes de ejecutar (Juan, 13-dic-2026): sin plan no se reparte. */
-    if (nombre === 'repartir' && !(ped && ped.plan)) return { ok: false, seguir: true, error: 'Primero el plan (planear): un solo llamado, sin navegar, con el camino más corto y las partes. Sin plan no se reparte.' };
+    if (nombre === 'repartir' && !(ped && ped.plan && !ped.plan.solo_previos)) return { ok: false, seguir: true, error: 'Primero el plan (planear): un solo llamado, sin navegar, con el camino más corto y las partes. Sin plan no se reparte.' };
     if (nombre === 'repartir') { t = cuatroAsignar_(e, ahora, String(inp.rol || ''), inp.objetivo, cuatroLEspValido_(inp.especialista)); return t.ok ? { r: { ok: true, que: t.en_cola ? 'En la cola, posición ' + t.posicion + '.' : 'Repartido: ya trabaja.' } } : { ok: false, seguir: true, error: t.error }; }
     if (nombre === 'esperar_al_equipo') {
       var hay = ['buscador', 'navegador', 'revisor'].some(function (r) { var x = e.agentes[r]; return x.pedido === pedidoId && cuatroActivo_(x); }) || e.cola.some(function (c) { return c.pedido === pedidoId; });
@@ -819,13 +825,16 @@ function cuatroLanzarPedido_(adm, objetivo, origen, opc) {
     var ya = typeof cuatroMismoPedido_ === 'function' ? e.pedidos.filter(function (q) { return cuatroVivo_(q) && ahora - Number(q.creado || 0) < (q.estado === 'pendiente' ? 48 * CUATRO_H_ : 30 * CUATRO_MIN_) && cuatroMismoPedido_(q.objetivo, o.texto); })[0] : null;
     if (ya) return { ok: true, pedido: ya.id, ya: true, encendio: en ? en.que : '' };
     var p = cuatroPedir_(e, ahora, o.texto, origen, opc); if (en) p.encendio = en.que;
+    /* Los pasos previos del trámite salen ya, en el mismo candado que el pedido.
+       Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md) */
+    if (p.ok && opc.previos && opc.previos.length) { var pv = cuatroPreviosPoner_(e, ahora, p.pedido, opc.previos); p.previos = pv.ok ? pv.partes : 0; }
     return p;
   });
   if (!r.ok) return { ok: false, error: r.error };
   /* Lo que Alma ya trajo (Decisión 080) entra antes de que el Coordinador despierte. */
   if (opc.contexto) cuatroLContextoSumar_(r.pedido, opc.titulo_contexto || 'Alma les pasó lo que ya sabe', cuatroCorta_(opc.contexto, CUATRO_L_CTX_MAX_ - 200));
   var err = cuatroTicProgramar_(CUATRO_L_YA_MS_);
-  return { ok: true, pedido: r.pedido, ya: !!r.ya, en_cola: !!r.en_cola, posicion: r.posicion || 0, encendio: r.encendio || '', aviso: err ? 'No pude programar el disparador: ' + err : '',
+  return { ok: true, pedido: r.pedido, ya: !!r.ya, en_cola: !!r.en_cola, previos: r.previos || 0, posicion: r.posicion || 0, encendio: r.encendio || '', aviso: err ? 'No pude programar el disparador: ' + err : '',
     que: (r.encendio ? r.encendio + ' ' : '') + (r.ya ? 'Ese pedido ya lo tenían: sigue desde donde iba.' : r.en_cola ? 'El pedido espera en la cola (posición ' + r.posicion + ').' : 'El Coordinador ya lo tiene.') + ' Al terminar sale una tarjeta en el Centro de mando.' };
 }
 
@@ -891,12 +900,15 @@ function cuatroPaginaPedir_(adm, pg) {
   var objetivo = cuatroCorta_(m.sinPagina ? que : m.obj + sitio + (que ? ': ' + que : ''), CUATRO_OBJ_MAX_);
   var titulo = cuatroCorta_(String(pg.titulo || '').replace(/\s+/g, ' ').trim(), 120);
   /* El Plan del trámite que Juan revisó (tramiteplan.js): pasa otra vez por la misma validación (sin claves ni tarjetas). */
-  var plan = '';
-  if (m.sinPagina && pg.pasos != null) { var tp = tramitePasos_(pg.pasos); if (!tp.ok) return tp; plan = '\nPlan que Juan revisó y aprobó (síguelo en orden):\n' + tramitePlanTexto_(tp.pasos); }
+  var plan = '', tp = null;
+  if (m.sinPagina && pg.pasos != null) { tp = tramitePasos_(pg.pasos); if (!tp.ok) return tp; plan = '\nPlan que Juan revisó y aprobó (síguelo en orden):\n' + tramitePlanTexto_(tp.pasos); }
   var ctx = m.sinPagina ? 'Juan tocó Los 4 y, en la Pregunta de Los 4 (el Navegador), pidió una tarea de varios pasos.\nLo que pidió: ' + que + plan + '\nRegla: ' + m.regla
     : 'Juan tocó Los 4 en esta página y eligió «' + pg.modo + '».\nPágina: ' + url.split('#')[0] + (titulo ? '\nTítulo: ' + titulo : '') + (que ? '\nLo que pidió: ' + que : '') + '\nRegla: ' + m.regla;
-  var r = cuatroLanzarPedido_(adm, objetivo, 'pagina', { contexto: ctx, titulo_contexto: m.sinPagina ? 'Juan lo pidió desde la Pregunta de Los 4' : 'Juan lo pidió desde la página que tenía abierta' });
-  if (r.ok) r.que = (r.en_cola ? 'Los 4 lo tienen en la cola.' : 'Los 4 ya lo tienen.') + ' Lo ves en Los 4; nada se envía ni se paga sin tu sí.';
+  /* Los pasos previos salen ya como partes propias (Decisión 124) y el trámite guarda sus pasos para la isla (tramitepasos.js). */
+  var previos = tp ? tramitePrevios_(tp.pasos) : [];
+  var r = cuatroLanzarPedido_(adm, objetivo, 'pagina', { contexto: ctx, titulo_contexto: m.sinPagina ? 'Juan lo pidió desde la Pregunta de Los 4' : 'Juan lo pidió desde la página que tenía abierta', previos: previos });
+  if (r.ok && tp && !r.ya && typeof tramiteGuardar_ === 'function') { try { tramiteGuardar_({ id: r.pedido, que: que, pasos: tp.pasos, creado: Date.now(), hechos: {} }); r.tramite = 'tr:' + r.pedido; } catch (x) { console.error('tramiteGuardar_: ' + x); } }
+  if (r.ok) r.que = (r.previos ? (r.previos === 1 ? 'El paso previo ya empezó. ' : 'Los ' + r.previos + ' pasos previos ya empezaron. ') : '') + (r.en_cola ? 'Los 4 lo tienen en la cola.' : 'Los 4 ya lo tienen.') + ' Lo ves en Los 4; nada se envía ni se paga sin tu sí.';
   return r;
 }
 /* «¿Cómo van los 4?» en simple, para que Alma lo cuente. */

@@ -1,0 +1,58 @@
+# 124 · Trámites: el paso previo arranca ya, cada paso con su estado y se fija en la isla
+**Estado:** vigente
+**Fecha:** 18-dic-2026 · **Quién decidió:** Juan (qué: por voz y chat) · Claude (técnica: cómo)
+
+## Contexto
+La investigación del trámite de la nacionalidad española tardó días y nunca empezó lo que había que hacer antes: los
+antecedentes policiacos de Guatemala. Juan, 18-dic-2026: primero el plan, se detecta el paso previo y se empieza de
+inmediato, sin esperar a terminar toda la investigación; el usuario ve el proceso en la isla, Alma lo lleva a la pantalla
+donde él actúa, la puede minimizar o cerrar, se le avisa cuando le toca (también con la app cerrada, por la isla) y
+puede **fijar** el estado de un trámite que inició para que se quede en la isla.
+
+## Decisión
+- **Paso previo** (apps-script/tramiteplan.js): lo que se saca antes y en otra entidad (antecedentes, partida de
+  nacimiento, apostilla, traducción jurada, pasaporte vigente, DELE/CCSE). Lo marca la IA o se lee del texto, y
+  `tramitePasos_` (la única validación) lo pone **siempre primero**; como mucho 3.
+- **Arranca ya** (apps-script/cuatro.js, `cuatroPreviosPoner_`): al tocar «Empezar», en el mismo candado que el pedido,
+  cada previo sale como su propia parte de Los 4 (el Navegador si tiene página o algo de Juan; si no, el Buscador), en
+  paralelo con el Coordinador que todavía planea. El plan del Coordinador se **suma** (`cuatroPlanPoner_`) sin repetir
+  el previo; si el pedido se retoma (Decisión 115), el previo sin terminar vuelve a salir. Sin el plan del Coordinador no
+  se reparte.
+- **Cada paso con su estado** (apps-script/tramitepasos.js, `tramiteVista_`, la única): **Los 4** · **Te toca a ti** ·
+  **Listo** · **Atorado**. «Te toca» sale cuando un agente de ese pedido espera a Juan o cuando Los 4 dejaron listo un
+  paso que es suyo (entrar, pagar, firmar, la cita); lleva el porqué y la página oficial.
+- **El aviso** (`tramite_te_toca`, uno por paso): sale en la isla con **Abrir · Más tarde · Ya lo hice** (Decisión 117) y,
+  con la app cerrada, por el push con isla «accion». «Ya lo hice» deja listo el paso y, si un agente esperaba, sigue
+  («Listo, sigue»). Lo revisa cada tic de Los 4, aunque nadie mire.
+- **En la isla y fijo**: cada trámite es un pedido `tr:<pedido>` de `progreso_lista`; su etapa la da `progresoEtapa_`
+  («Te toca a ti» es la espera de Juan, atorado es detenido, «Paso 3 de 5» en curso). Se **fija y se quita** con el mismo
+  botón «Fijar en la Isla» (`progreso_fijar`, Decisión 100): fijo, se queda en la isla del Hub y en la Actividad en vivo
+  de la app (que alerta al pasar a «Te toca a ti»). Sin fijarlo, la isla lo muestra sola mientras se mueve o le toca a Juan.
+- **La app** (alma-app `TramiteReglas.swift`): la pantalla de la acción se minimiza (queda la barra del trámite en la
+  isla), se cierra y al volver retoma donde estaba; lo que guarda es solo el id del trámite, el paso y cómo estaba.
+
+## Por qué
+Un trámite con un paso previo no avanza hasta tenerlo, y ese paso suele ser el más lento (otro país, otra oficina): si
+espera a que termine la investigación, se pierden días. Con el previo primero y en paralelo, el trámite ya arrancó cuando
+el plan termina. Con un estado por paso, Juan ve dónde va y solo lo interrumpen cuando le toca; fijarlo es la forma de
+tenerlo siempre a la vista sin abrir la app.
+
+## Lo que no se decide aquí
+- **Cómo se ve** la pantalla minimizada, la Actividad en vivo del trámite y el botón de fijar: va al banco A · B · C
+  «Trámite en la isla» para que Juan elija mirando.
+
+## Lo que no se toca
+- Los 4 nunca manejan contraseñas ni tarjetas, nunca pagan, envían ni firman sin el sí de Juan: «ejecutar» es investigar,
+  preparar (lista, enlaces oficiales, borradores) y llevarlo al paso donde actúa él.
+- El Coordinador duerme tras planear y lo trabado se retoma hasta 2 veces (Decisiones 115 y 116). El dibujo de Los 4 y de Alma.
+
+## Dónde vive
+- `apps-script/tramiteplan.js`: tramitePrevio_, tramitePasos_ (previos primero), tramitePrevios_.
+- `apps-script/cuatro.js`: cuatroPreviosPoner_, cuatroPreviosEncargar_, cuatroPlanPoner_ (suma), cuatroArrancarToca_.
+- `apps-script/cuatrolanzar.js`: cuatroPaginaPedir_ y cuatroLanzarPedido_ (previos), cuatroTic (tramitesRevisar_).
+- `apps-script/tramitepasos.js`: tramiteVista_, tramitesRevisar_, tramiteYaLoHice_.
+- `apps-script/progreso.js` (etapa del trámite), `apps-script/mensajes.js` y `apps-script/avisotexto.js` (el aviso).
+
+## Cómo se cuida
+- `.github/tramites.js` (en estandares.yml): previos primero y arrancando ya, el plan que se suma, cada estado, el aviso una
+  vez, la etapa en la isla y fijar/quitar.

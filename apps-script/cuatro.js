@@ -384,25 +384,63 @@ function cuatroPlanParte_(ped, id) {
 /* Poner el plan ya revisado (caminoRevisar_ lo limpió): crea las partes y las encarga. → { ok, partes, empezaron, en_cola } */
 function cuatroPlanPoner_(e, ahora, pedidoId, plan) {
   var ped = cuatroPedido_(e, pedidoId); if (!ped) return { ok: false, error: 'Ese pedido no está.' };
-  if (ped.plan) return { ok: false, error: 'El pedido ya tiene plan: para algo más, repartir.' };
-  var partes = (plan && plan.partes || []).slice(0, CUATRO_PARTES_PLAN_MAX_);
-  if (!partes.length) return { ok: false, error: 'Un plan sin partes no reparte nada.' };
+  if (ped.plan && !ped.plan.solo_previos) return { ok: false, error: 'El pedido ya tiene plan: para algo más, repartir.' };
+  /* Los pasos previos del trámite (cuatroPreviosPoner_) ya trabajan: lo que el Coordinador planea se suma a ese plan y una
+     parte que repite un previo no entra dos veces. Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md) */
+  var previos = (ped.previos || []).map(function (x) { return x.o; });
+  var partes = (plan && plan.partes || []).filter(function (x) { return !previos.some(function (o) { return cuatroRepiteParte_(o, x && x.objetivo); }); }).slice(0, CUATRO_PARTES_PLAN_MAX_);
+  if (!partes.length && !(ped.plan && ped.plan.solo_previos)) return { ok: false, error: 'Un plan sin partes no reparte nada.' };
   var libres = CUATRO_ROLES_.filter(function (r) { return r.rol !== 'coordinador' && !cuatroActivo_(e.agentes[r.rol]); }).length;
   if (e.cola.length + Math.max(0, partes.length - libres) > CUATRO_COLA_MAX_) return { ok: false, error: 'No caben tantas partes en la cola: junta partes.' };
-  ped.plan = { texto: cuatroCorta_(plan.texto, CUATRO_PLAN_TEXTO_MAX_), camino: cuatroCorta_(plan.camino, 12), ts: ahora, n: 0, partes: [] };
+  var antes = ped.plan && ped.plan.solo_previos ? ped.plan : null;
+  ped.plan = { texto: cuatroCorta_(plan.texto, CUATRO_PLAN_TEXTO_MAX_), camino: cuatroCorta_(plan.camino, 12), ts: ahora, n: antes ? antes.n : 0, partes: antes ? antes.partes : [] };
+  /* Un pedido que se retomó (cuatroAPendiente_ guardó su plan en plan_antes): sus previos sin terminar vuelven a salir. */
+  if (!antes && (ped.previos || []).length) cuatroPreviosEncargar_(e, ahora, ped);
   var emp = 0, cola = 0;
   partes.forEach(function (x) { var r = cuatroPlanEncargar_(e, ahora, ped, x.rol, x.objetivo, x.aparato, x.especialista); if (r.empezo) emp++; else if (r.en_cola) cola++; });
   return { ok: true, partes: ped.plan.partes.length, empezaron: emp, en_cola: cola };
 }
+/* ── PASOS PREVIOS DEL TRÁMITE (Juan, 18-dic-2026: «se detecta el paso previo y se empieza a ejecutar ese paso previo de
+   inmediato, sin esperar a terminar toda la investigación»; la investigación de la nacionalidad tardó días y nunca empezó
+   los antecedentes). Al llegar el pedido con su Plan del trámite, cada previo (tramitePrevios_, tramiteplan.js) sale YA
+   como su propia parte, antes de que el Coordinador planee lo demás: el plan nace con solo_previos y el Coordinador lo
+   completa (cuatroPlanPoner_). Si el pedido se retoma sin plan, sus previos sin terminar vuelven a salir.
+   Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md) ── */
+function cuatroPreviosPoner_(e, ahora, pedidoId, previos) {
+  var ped = cuatroPedido_(e, pedidoId); if (!ped) return { ok: false, error: 'Ese pedido no está.' };
+  var L = (Array.isArray(previos) ? previos : []).filter(function (x) { return x && cuatroRol_(x.rol) && x.rol !== 'coordinador' && String(x.objetivo || '').trim().length >= 8; }).slice(0, 3);
+  if (!L.length) return { ok: true, partes: 0 };
+  if (ped.plan) return { ok: false, error: 'El pedido ya tiene plan.' };
+  ped.previos = L.map(function (x) { return { i: Number(x.i) || 0, rol: x.rol, o: cuatroCorta_(x.objetivo, CUATRO_PARTE_OBJ_MAX_) }; });
+  ped.plan = { texto: 'Primero los pasos previos', camino: 'previos', ts: ahora, n: 0, partes: [], solo_previos: 1 };
+  return cuatroPreviosEncargar_(e, ahora, ped);
+}
+function cuatroPreviosEncargar_(e, ahora, ped) {
+  var hechas = ((ped.plan_antes && ped.plan_antes.partes) || []).filter(function (x) { return x.previo != null && x.estado === 'hecha'; }).map(function (x) { return x.previo; });
+  var emp = 0, n = 0;
+  (ped.previos || []).forEach(function (x) {
+    if (hechas.indexOf(x.i) >= 0 || ped.plan.partes.some(function (pt) { return pt.previo === x.i; })) return;
+    var r = cuatroPlanEncargar_(e, ahora, ped, x.rol, x.o, '', '', x.i);
+    if (r.ok !== false) { n++; if (r.empezo) emp++; }
+  });
+  return { ok: true, partes: n, empezaron: emp };
+}
+/* ¿La parte que planea el Coordinador repite un previo? (las mismas palabras, como cuatroMismoPedido_) */
+function cuatroRepiteParte_(a, b) {
+  var A = cuatroPalabras_(a).filter(function (w) { return ['previ', 'trami', 'reune', 'requi', 'enlac', 'ofici', 'borra', 'donde', 'juan'].indexOf(w) < 0; }), B = cuatroPalabras_(b);
+  if (!A.length || !B.length) return false;
+  return A.filter(function (w) { return B.indexOf(w) >= 0; }).length / Math.min(A.length, B.length) >= 0.6;
+}
 /* esp: el id de un especialista de la Agencia (agencia.js) que el Coordinador eligió para esta parte, o vacío. Decisión 072. */
 /* { id, nombre } o el id solo → { id, n } (n: el nombre que se muestra, «con el sombrero de …»), o null. */
 function cuatroEspDe_(x) { var id = String(x && x.id || x || ''); return /^[a-z0-9][a-z0-9-]{2,79}$/.test(id) ? { id: id, n: cuatroCorta_(x.nombre || id, 60) } : null; }
-function cuatroPlanEncargar_(e, ahora, ped, rol, objetivo, aparato, esp) {
+function cuatroPlanEncargar_(e, ahora, ped, rol, objetivo, aparato, esp, previo) {
   if (ped.plan.partes.length >= CUATRO_PARTES_PLAN_MAX_) return { ok: false, error: 'El plan ya tiene ' + CUATRO_PARTES_PLAN_MAX_ + ' partes.' };
   ped.plan.n = (Number(ped.plan.n) || 0) + 1;
   var p = { id: 'pt' + ped.plan.n, rol: rol, objetivo: cuatroCorta_(objetivo, CUATRO_PARTE_OBJ_MAX_), aparato: /^(ipad|iphone)$/.test(String(aparato || '')) ? aparato : '', estado: 'libre', dueno: '', desde: 0, devuelta: 0 };
   var es = cuatroEspDe_(esp), c = { pedido: ped.id, rol: rol, objetivo: objetivo, creado: ahora, parte: p.id };
   if (es) { p.esp = c.esp = es.id; p.espn = c.espn = es.n; }
+  if (previo != null) p.previo = Number(previo) || 0;   // un paso previo del trámite (su número en el plan; Decisión 124)
   ped.plan.partes.push(p);
   var r = cuatroEncargar_(e, ahora, c);
   if (!r.ok) ped.plan.partes.pop();   // la cola llena: la parte no queda
@@ -771,7 +809,7 @@ function cuatroMapa_(e, ahora) {
 function cuatroArrancarToca_(e, ahora) {
   if (!cuatroEncendido_(e, ahora)) return false;
   var c = e.agentes.coordinador, p = c && c.pedido ? cuatroPedido_(e, c.pedido) : null;
-  if (!p || p.plan || p.estado !== 'en_curso' || c.estado !== 'trabajando' || ahora - (Number(p.creado) || 0) > CUATRO_ARRANCAR_MS_) return false;
+  if (!p || (p.plan && !p.plan.solo_previos) || p.estado !== 'en_curso' || c.estado !== 'trabajando' || ahora - (Number(p.creado) || 0) > CUATRO_ARRANCAR_MS_) return false;
   var tic = 0; try { tic = Number(cuatroProps_().getProperty(typeof CUATRO_L_TIC_PROP_ === 'string' ? CUATRO_L_TIC_PROP_ : 'CUATRO_TIC') || 0); } catch (x) {}
   return !(tic && ahora - tic < 6 * CUATRO_MIN_);
 }
@@ -1037,6 +1075,9 @@ function cuatroApi_(ses, b) {
     r = cuatroPaginaPedir_(adm, b.pagina);   // Los 4 desde el navegador: la tarjeta de ayuda de la app (cuatrolanzar.js)
   } else if (b.plan_tramite && typeof tramitePlanPedir_ === 'function') {
     r = tramitePlanPedir_(adm, b.plan_tramite);   // Find by ALMA: los pasos del trámite antes de empezar (tramiteplan.js)
+  } else if (b.tramite_ya && typeof tramiteYaApi_ === 'function') {
+    r = tramiteYaApi_(adm, b.tramite_ya);   // «Ya lo hice» de un paso de un trámite (tramitepasos.js, Decisión 124)
+    if (r.ok) r.que = r.dice;
   } else if (b.cancelar_pedido) {
     r = cuatroCon_(CUATRO_PROP_, function (e, ahora) { return cuatroCancelarPedido_(e, ahora, b.cancelar_pedido, por); });
     if (r.cancelar && r.cancelar.length) cuatroCancelarAfuera_(adm, r.cancelar);
@@ -1064,6 +1105,8 @@ function cuatroApi_(ses, b) {
   if (b.mapa) out.mapa = cuatroMapa_(vista.estado, ahora);
   if (b.detalle) { try { out.informes = cuatroInformesLeer_(10); } catch (x) { out.informes = []; } }
   if (b.tareas && typeof cuatroTareas_ === 'function') { try { out.tareas = cuatroTareas_(vista.estado, ahora, cuatroInformesLeer_(60)); } catch (x4) { out.tareas = []; } }   // Tareas anteriores (cuatrotareas.js)
+  if (b.tramites && typeof tramitesRevisar_ === 'function') { try { out.tramites = tramitesRevisar_(); } catch (x5) { out.tramites = []; } }   // cada trámite con sus pasos (Decisión 124)
+  if (hecho && r.tramite) hecho.tramite = r.tramite;   // «tr:<pedido>»: la app lo abre y lo puede fijar en la isla
   if (b.ajustes || b.guardar) out.ajustes = { topes: cuatroTopes_(), fabrica: CUATRO_FABRICA_, limites: CUATRO_LIMITES_ };
   if (b.tarjeta && typeof tjaAjustes_ === 'function') out.tarjeta = tjaAjustes_(b.tarjeta);   // Ajustes › Tarjeta de Alma (Decisión 071)
   try { if (typeof proyectoRuta_ === 'function') out.ruta = proyectoRuta_({ proyecto: 'Alma App', subproyecto: 'Los 4 Fantásticos' }); } catch (x2) {}   // «En curso» del Centro de mando

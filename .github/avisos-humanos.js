@@ -35,6 +35,7 @@ const CASOS = [
   ['claude_listo', { titulo: 'Botón de facturas' }, ['Botón de facturas', 'se publica solo']],
   ['claude_fallo', { titulo: 'Borrar reservas viejas', detalle: 'no se considera seguro borrar sin respaldo' }, ['Borrar reservas viejas', 'seguro']],
   ['claude_unido', { titulo: 'Botón de facturas' }, ['Botón de facturas', 'unido']],
+  ['tramite_te_toca', { titulo: 'Nacionalidad española', paso: 'Pagar la tasa 790', que: 'Paga tú: Los 4 nunca pagan', sitio: 'sede.agenciatributaria.gob.es' }, ['Nacionalidad española', 'Pagar la tasa 790', 'Paga tú', 'sede.agenciatributaria.gob.es']],
   ['claude_consulta', { titulo: 'Ocupación de octubre', detalle: 'Rue 301 tuvo 83.9 % de ocupación' }, ['Ocupación de octubre', '83.9']],
   ['video_fallo', { titulo: 'No pude ver el video', detalle: 'Instagram pide iniciar sesión' }, ['Instagram pide iniciar sesión', 'carpeta de desarrollo']],
   ['escalar_entregado', { nombre: 'Contactos de recepción' }, ['Contactos de recepción', 'chat']],

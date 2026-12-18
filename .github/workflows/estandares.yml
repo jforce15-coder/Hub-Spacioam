@@ -159,6 +159,10 @@ jobs:
         # 4-dic-2026: Juan pidió el modo dormido (microescenas caricaturescas cuando no hay actividad, con pausas que crecen hasta 5 minutos y sin repetir en un día).
         run: node .github/roca-siesta.js .
 
+      - name: El astro con vida propia - su personalidad sale del invitado de la siesta, tres escenas con Alma de casa a casa, sin saltos, nunca dentro de Alma y sonidos solo por una función
+        # 18-dic-2026: Juan eligió las tres escenas (El pleito, Empujones, El salto) y que el astro se comporte según el movimiento de la siesta.
+        run: node .github/astro-vida.js .
+
       - name: El Ritmo de Alma y la Escena juguetona de la apertura - una sola función dice la velocidad (base más lenta, sube calma → importante → urgente → súper con Carril), el ciclo 4 + 1 y la rotación, nada de escenas con reducir movimiento y nunca más de 3 destellos por segundo
         # 4-dic-2026: Juan aprobó las tres escenas juguetonas (Atorado, Perdido, Pelea) y pidió que la roca vaya a 0,6 de su velocidad, más rápida cuanto más urgente.
         run: node .github/ritmo-roca.js .

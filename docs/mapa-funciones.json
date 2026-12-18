@@ -46,6 +46,15 @@
       "revisiones": [".github/roca-siempre.js", ".github/roca-siempre-navegador.js"]
     },
     {
+      "id": "vida-del-astro",
+      "funcion": "Vida del astro",
+      "app": "Alma (inicio, en la app de iPhone y en el navegador)",
+      "para_juan": "El solecito o la luna que gira alrededor de Alma tiene su propio carácter: torpe y tierno, nunca habla, solo hace sonidos bajitos. Se porta según el movimiento que salió en la siesta (Ordenado, Abrazo, Rebote, Veloz, Cascabel, Prisa o Refunfuño). Con Alma quieta respira y de vez en cuando hace su gracia; una de cada dos veces que sale la siesta le toca a él: discute con Alma, juegan a empujarse o Alma lo lanza como trampolín. Si toco la pantalla, los dos vuelven a su lugar.",
+      "como_verificar": ["Abre alma/inicio.html y deja a Alma quieta 30 s: el astro se mueve un poquito y a veces hace su gracia.", "En la consola: SANav.siesta({probar:{astro:\"salto\",invitado:\"gigante\"}}): Alma se queda en su lugar, lo lanza hacia arriba, lo atrapa y el astro termina recargado en ella.", "Toca la pantalla a media escena: los dos vuelven a su lugar sin saltos."],
+      "bot": { "pagina": "alma/inicio.html", "ancho": "telefono", "una_roca": true },
+      "revisiones": [".github/astro-vida.js"]
+    },
+    {
       "id": "alma-tranquila",
       "funcion": "Alma tranquila: Microexpresiones en reposo, Expresiones solo en la conversación y la roca quieta al colgar",
       "app": "Alma (inicio, en la app de iPhone y en el navegador)",

@@ -150,3 +150,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 107 | [La ventanita y el banner empiezan debajo de la isla y del área segura](107-la-ventanita-debajo-de-la-isla.md) | vigente |
 | 108 | [En el iPad, el aviso de la isla va debajo de la hora y nada desenfoca la isla](108-el-aviso-del-ipad-debajo-de-la-hora.md) | vigente |
 | 109 | [Antialgoritmo: las ideas de Alma salen fuera de la caja](109-antialgoritmo-ideas-fuera-de-la-caja.md) | vigente |
+| 110 | [El astro tiene vida propia: su carácter sale del movimiento de la siesta](110-astro-con-vida-propia.md) | vigente |

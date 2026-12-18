@@ -69,6 +69,12 @@ function uiLeerOpciones_(texto) {
   return null;
 }
 /* La forma de siempre ({ pregunta, opciones: [títulos] }) para Pendientes, Claudio y el Modo calle. */
+/* El texto sin las opciones que lo abren (su bloque [[opciones]] o las viñetas seguidas de justo al principio). Lo usa
+   repregQuitar_ (repregunta.js) al quitar una pregunta repetida: sus opciones se van con ella, las demás viñetas se quedan. */
+function uiSinOpcionesDelante_(resto) {
+  var r = String(resto || ''), m = r.match(/^\s*\[\[\s*opciones\s*\]\][\s\S]*$/i) || r.match(/^(?:[ \t]*\n[ \t]*(?:[-•·*]|\d+[.)])[ \t]+[^\n]*)+/);
+  return m ? r.slice(m[0].length) : r;
+}
 function chatOpciones_(texto) {
   var o = uiLeerOpciones_(texto);
   return o ? { pregunta: o.pregunta, opciones: o.opciones.map(function (x) { return x.titulo; }) } : null;
@@ -415,6 +421,14 @@ function uiDeVoz_(frase, s) {
     var titulo = sin.replace(/^(de|que dice)\s+/, '');
     var iguales = l.opciones.filter(function (o) { return uiVozNorm_(o.titulo) === titulo || uiVozNorm_(o.titulo) === t; });
     if (iguales.length === 1) n = iguales[0].n;
+    /* Si no nombró ninguna: «vale», «sí, está bien» o «la que recomiendas» a una pregunta con una opción marcada «recomendada»
+       es esa (Juan, 18-dic-2026, #1948: en conferencia cada «vale» volvía a traer la misma pregunta). El título va primero
+       («sí» elige la opción «Sí»). Sin una sola marcada, no adivina; solo en las preguntas del chat (chat.elegir: la
+       elección va al agente como respuesta), nunca en una Decisión del equipo. El sí suelto es repregAfirma_ (repregunta.js). */
+    if (!n && ((typeof repregAfirma_ === 'function' && repregAfirma_(frase)) || /^(?:la |lo )?(?:que )?recomienda(?:s|da)?$/.test(sin))) {
+      var rec = l.opciones.filter(function (o) { return o.accion.name === 'chat.elegir' && /recomendad/i.test(o.titulo + ' ' + (o.detalle || '')); });
+      if (rec.length === 1) n = rec[0].n;
+    }
   }
   var op = l.opciones[n - 1]; if (!op || op.campo) return null;
   return { name: op.accion.name, surfaceId: l.surfaceId, sourceComponentId: op.id, timestamp: new Date().toISOString(), context: op.accion.context, userMessage: op.accion.userMessage };

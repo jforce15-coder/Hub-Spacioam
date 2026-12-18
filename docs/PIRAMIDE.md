@@ -70,6 +70,7 @@ repetidas de los PR de noviembre. ✅ = revisión automática · 🤖 = verifica
 | Lo que dice Alma (no anunciar, una confirmación, frase de espera, volumen parejo) | ✎ en el prompt · ver la propuesta de abajo | `playbooks/alma.json` |
 | A Juan no le llega «Ya vi el video» como notificación; el resumen es de quien lo pidió (18-dic-2026) | ◇ + ✅ nuevo | `AVISO_TIPOS_FUERA_` (`apps-script/voz.js`) + `vvContar_` + regla `aviso-video-visto` de `correcciones.js` |
 | La ventanita y el banner de la isla empiezan debajo de la isla y del área segura real; Alma en su hueco (18-dic-2026) | ◇ + ✅ nuevo | `marco`/`marcoBanner` (`js/sa-destino.js`) + `notif-ajustes.js` bloque 13 (Decisión 107) |
+| En el iPad el aviso de la isla va debajo de la hora y la isla nunca queda debajo de una hoja (18-dic-2026) | ◇ + ✅ nuevo | `forma` y `CAPA.los4` (`js/alma-isla-reglas.js`) + `isla-reglas.js` bloque 2 + `los4-fila.js` (Decisión 108) |
 
 ## Copias viejas que se anotaron en vez de limpiarlas
 

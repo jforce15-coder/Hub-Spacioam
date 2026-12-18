@@ -73,6 +73,9 @@ const zs = barras.flatMap(zDe);
 ok(zs.length >= barras.length, 'se encontraron las capas de las barras del inicio (' + zs.join(', ') + ')');
 const base = +((nav.match(/var CAPA = \{[^}]*base:\s*(\d+)/) || [])[1] || 0);
 ok(base > 0, 'se encontró la capa base de sa-nav (' + base + ')');
+/* Decisión 108 (docs/decisiones/108-el-aviso-del-ipad-debajo-de-la-hora.md): la isla, encima también de las hojas con la roca encima */
+const zEncima = +((nav.match(/var CAPA = \{[^}]*\bz:\s*(\d+)/) || [])[1] || 0);
+ok(zEncima > 0 && REG.CAPA.los4 > zEncima + 11, 'la isla va por encima de las hojas de sa-nav con la roca encima (CAPA.z + 11 = ' + (zEncima + 11) + '): el vidrio del Centro de mando no la desenfoca (Decisión 108)');
 ok(REG.CAPA && REG.CAPA.los4 > Math.max(...zs, base + 10), 'la capa de Los 4 (CAPA.los4 = ' + (REG.CAPA && REG.CAPA.los4) + ') va por encima de toda barra (' + Math.max(...zs, base + 10) + ')');
 
 // 4. El código

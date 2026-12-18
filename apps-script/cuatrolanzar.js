@@ -776,6 +776,12 @@ function cuatroLTarjetas_(adm) {
   var t = cuatroLTrabajo_(), ahora = Date.now();
   lista.forEach(function (p) {
     var c = cuatroLTarjeta_(p, inf.filter(function (i) { return i.pedido === p.id; }), t.nec[p.id] || {}, ahora);
+    /* Consejo de expertos (consejo.js, Decisión 113 (docs/decisiones/113-consejo-de-expertos.md)): un pedido que terminó
+       bien pasa por el Consejo antes de llegarle a Juan; la línea «Qué hice» sale arreglada y el Consejo dice lo suyo. */
+    if (p.estado === 'hecho' && !p.prueba) {
+      var hice = (c.texto.split('\n').filter(function (l) { return /^Qué hice: /.test(l); })[0] || '').replace(/^Qué hice: /, '');
+      try { c.texto = consejoAplicarTarjeta_(c.texto, consejoEntregar_({ pedido: p.objetivo, resultado: hice, origen: 'Los 4 Fantásticos' })); } catch (e) { console.error('cuatroLTarjetas_ consejo: ' + e); }
+    }
     /* El aviso de la app lleva tipo, título y las tres líneas: la app lo abre en pantalla sin que Juan lo busque (guardia 16-dic-2026). */
     var lin = c.texto.split('\n'), av = { tipo: c.clasif.tipo === 'atencion' ? 'cuatro_necesita' : 'cuatro_listo', titulo: c.clasif.titulo, datos: [lin[1], lin[2], lin[lin.length - 1]] };
     try { pendCrear_(adm, c.clasif, { origen: 'segundo_plano', detalle: c.texto, push: true, aviso: av }); } catch (e) { console.error('cuatroLTarjetas_: ' + e); }

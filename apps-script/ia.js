@@ -180,14 +180,20 @@ function iaMsgsLimpios_(messages) {
 
 /* ── La escalera ── cuerpo: el de la API de Claude (con model). opc: { beta, canal }.
    Devuelve un objeto con getResponseCode/getContentText (como UrlFetchApp) y .peldano (1, 2 o 3 = ninguno contestó). */
-function iaMensajes_(cuerpo, opc) {
-  opc = opc || {};
+/* Lo que sale a la IA, limpio: nunca un texto vacío (iaMsgsLimpios_) y nada secreto (secretos.js). Lo usan iaMensajes_ y
+   iaMensajesVarios_, así las dos puertas limpian igual. */
+function iaCuerpoLimpio_(cuerpo) {
   if (cuerpo && Array.isArray(cuerpo.messages)) { var mL = iaMsgsLimpios_(cuerpo.messages); if (mL !== cuerpo.messages) cuerpo = Object.assign({}, cuerpo, { messages: mL }); }   // nunca un texto vacío (iaMsgsLimpios_)
   /* Nada secreto sale a la IA (secretos.js). Decisión 081 (docs/decisiones/081-lo-de-ultron.md): llaves, JWT, tarjetas y códigos de verificación, tachados. */
   if (cuerpo && typeof secretosMensajes_ === 'function') {
     var mS = secretosMensajes_(cuerpo.messages), sS = secretosContenido_(cuerpo.system);
     if (mS !== cuerpo.messages || sS !== cuerpo.system) cuerpo = Object.assign({}, cuerpo, { messages: mS, system: sS });
   }
+  return cuerpo;
+}
+function iaMensajes_(cuerpo, opc) {
+  opc = opc || {};
+  cuerpo = iaCuerpoLimpio_(cuerpo);
   var desvio = iaDesviado_(), r1 = null;
   if (!desvio) {
     r1 = iaDirecto_(cuerpo, opc);
@@ -212,6 +218,27 @@ function iaMensajes_(cuerpo, opc) {
   iaHoy_(function (h) { h.sin_cerebro++; });
   var malo = r1 || r2;
   return iaRespuesta_(malo.codigo || 503, malo.texto, 3);
+}
+
+/* Varios pedidos a la vez (el Consejo de expertos, consejo.js; Decisión 113): el peldaño 1 va en paralelo (fetchAll, una
+   sola espera para todos); el que no sale bien y debe subir sube solo, por la escalera de siempre (iaMensajes_). En desvío
+   o con un solo pedido, cada uno va por iaMensajes_. → un arreglo de respuestas como las de iaMensajes_, en el mismo orden. */
+function iaMensajesVarios_(cuerpos, opc) {
+  opc = opc || {};
+  var L = (cuerpos || []).map(iaCuerpoLimpio_);
+  if (L.length < 2 || iaDesviado_()) return L.map(function (c) { return iaMensajes_(c, opc); });
+  var h = { 'x-api-key': PropertiesService.getScriptProperties().getProperty('ANTHROPIC_KEY'), 'anthropic-version': '2023-06-01' };
+  if (opc.beta) h['anthropic-beta'] = opc.beta;
+  var rs = null;
+  try {
+    rs = ufAll_(L.map(function (c) { return { url: IA_URL_, method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: h, payload: JSON.stringify(c) }; }), opc.canal);
+  } catch (e) { if (iaErrorCupo_(e)) throw e; rs = null; }
+  return L.map(function (c, i) {
+    var r = rs && rs[i], cod = r ? r.getResponseCode() : 0, tx = r ? r.getContentText() : '';
+    if (r && (cod === 200 || !iaCaeAlRespaldo_(cod, tx))) return iaRespuesta_(cod, tx, 1);
+    if (r) { iaFalloAnotar_(cod); iaHoy_(function (x) { x.directo_mal++; }); }
+    return iaMensajes_(c, opc);
+  });
 }
 
 /* ── Peldaño 3: la cola ── Un pedido del chat (o de la voz) que no pudo contestar ningún peldaño. Se guarda sin la

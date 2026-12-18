@@ -6,8 +6,9 @@ argument-hint: "[número del PR | archivo con el borrador del cuerpo]"
 
 # /verify · la revisión de segundos antes del PR
 
-Es el «antes del PR» de CLAUDE.md §6: solo lo que tarda segundos. Nada lento es requisito (bots, navegadores, subagentes
-revisores): eso corre después de unir. Idea tomada del verification-loop de everything-claude-code (ver `.claude/NOTICE.md`),
+Es el «antes del PR» de CLAUDE.md §6: solo lo que tarda segundos. Nada lento es requisito (bots, navegadores): eso corre
+después de unir. La única revisión con subagentes antes del PR es el Consejo de expertos (`/consejo`, Decisión 113): córrelo
+antes de este skill y pega su bloque en la Evidencia. Idea tomada del verification-loop de everything-claude-code (ver `.claude/NOTICE.md`),
 reescrita para este repo.
 
 ## Pasos
@@ -28,6 +29,8 @@ Trabaja en la raíz de tu worktree (`git rev-parse --show-toplevel`), nunca en e
    - `grep -ciE '^##+ *(resumen|evidencia|peligros)' <scratchpad>/pr-cuerpo.md` da 3: Resumen · Evidencia antes y después ·
      Peligros al unir (`.github/pull_request_template.md`).
    - `CUERPO="$(cat <scratchpad>/pr-cuerpo.md)" TITULO="<título>" node .github/correcciones.js --pr`: ningún modelo nombrado.
+   - `CUERPO="$(cat <scratchpad>/pr-cuerpo.md)" node .github/consejo.js --pr`: la Evidencia trae el bloque «Consejo» de
+     `/consejo` (al menos 2 miembros y su «Resultado» OK) o «Consejo: no aplica: <por qué>» en un cambio chico.
    - El cuerpo termina con las líneas de atribución que da la sesión.
 5. **Repaso propio del diff** (`git diff origin/main...HEAD`), sin herramientas lentas:
    - **Contra el pedido:** cada cosa que se pidió, hecha o no (di cuál falta). Nada de más que nadie pidió.
@@ -52,6 +55,7 @@ Un bloque corto, listo para pegar en la Evidencia del PR:
 Sintaxis         OK (N archivos)          | FALLA: <archivo>: <error>
 Revisiones       OK (N revisiones)         | FALLA: <revisión>: <primera línea>
 Cuerpo del PR    OK                        | FALLA: <lo que falta>
+Consejo          OK (N expertos)           | NO: <qué dijo> | falta correr /consejo
 Contra el pedido OK                        | Falta: <qué>
 Estándares       OK                        | <regla>: <archivo:línea>
 Resultado        OK, listo para el PR      | NO: arregla lo de arriba

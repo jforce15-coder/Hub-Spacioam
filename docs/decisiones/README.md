@@ -153,3 +153,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 110 | [Nadie de Los 4 queda «trabajando» sin su turno real](110-retomar-lanza-el-turno-real.md) | vigente |
 | 111 | [«Llévame a casa»: Alma pregunta el transporte en el inicio y el Uber queda listo](111-mandado-transporte.md) | vigente |
 | 112 | [El astro tiene vida propia: su carácter sale del movimiento de la siesta](112-astro-con-vida-propia.md) | vigente |
+| 113 | [Todo trabajo pasa por el Consejo de expertos antes de llegarle a Juan](113-consejo-de-expertos.md) | vigente |

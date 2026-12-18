@@ -37,15 +37,19 @@ pasos, restricciones y formato_de_respuesta. Es lenguaje interno: a Juan se le r
 Juan no espera para unir. **Antes del PR** solo lo que tarda segundos: `node --check`, los checks de `estandares.yml`
 y un repaso propio contra el pedido y [ESTANDARES.md](ESTANDARES.md). **Después de unir**, atrás y sin que Juan espere:
 los bots de prueba prueban la versión publicada y, si encuentran algo, abren el aviso y Claude manda el arreglo en un PR
-corto. Nada lento (bots, navegadores, subagentes revisores) va como requisito antes de unir.
+corto. Nada lento (bots, navegadores) va como requisito antes de unir; la única revisión de subagentes antes del PR es el Consejo.
+**Consejo de expertos** (Juan, 18-dic-2026; Decisión 113): todo trabajo, antes del PR y antes de decirle «listo» a Juan,
+pasa por `/consejo`: varias personas con su profesión (UI/UX, diseño y sistema de estilo de Alma, imágenes, interfaz por
+plataforma, funcionalidad, funciones de Alma, memoria, rendimiento, marketing, calidad) que revisan en paralelo con contexto
+limpio, y una presidencia que dice qué arreglar. Su bloque va en la Evidencia del PR (hay un check).
 Antes de subir, corre `node .github/revisar-local.js` (~6 s; dice «OK» o solo lo que falla); el hook lo corre solo en cada `git push`.
 **Herramientas de la sesión** (`.claude/`): `/kit` para elegir el proceso del pedido (y `/kit-nuevo` si falta uno); `/checkpoint` al empezar, antes de un cambio grande y al terminar (estado al registro de
 proyectos); el agente `planificador` antes de construir algo con niebla o grande; `revisor-seguridad` si tocas llaves, envíos, sesiones o
-roles; `physics-motion` si cambia cómo se mueve algo de Alma (roca, caída, escenas, ritmo); los equipos del movimiento (`equipo-isla`, `equipo-menu-arriba`, `equipo-los-4`, `equipo-barra-abajo`) si cambia la isla, los menús o Los 4; `actualizador-docs` si cambia una función o un concepto; `/verify` antes de abrir el PR (pega su bloque en la Evidencia);
+roles; `physics-motion` si cambia cómo se mueve algo de Alma (roca, caída, escenas, ritmo); los equipos del movimiento (`equipo-isla`, `equipo-menu-arriba`, `equipo-los-4`, `equipo-barra-abajo`) si cambia la isla, los menús o Los 4; `actualizador-docs` si cambia una función o un concepto; `/consejo` antes de entregar (pega su bloque en la Evidencia); `/verify` antes de abrir el PR (pega su bloque en la Evidencia);
 `/learn` al cerrar una corrección de Juan; `/mercadeo` para estudios de mercado, SEO, textos de venta, lanzamientos o el brief de marca antes de un logo.
 
 ## 7. El PR es la imagen más chica posible, con prueba
-Usa la plantilla: Resumen corto · **Evidencia antes y después** (capturas, simulación) ·
+Usa la plantilla: Resumen corto · **Evidencia antes y después** (capturas, simulación, y el bloque del **Consejo**) ·
 Peligros al unir · Cómo probarlo (de 2 a 6 pasos numerados, cada uno con «Debería…»: es el guion de la **Prueba guiada**;
 hay un check). Una prueba se anota con `proyecto_upsert` en estado «por probar» con su `guion`, nunca como «espera a Juan» (el robot se
 niega). **A Juan solo le llegan las de elegir** (A · B · C, con opciones en el guion; Decisión 075): las de producto las

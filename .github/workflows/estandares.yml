@@ -541,6 +541,13 @@ jobs:
           node .github/como-probarlo.js --prueba
           CUERPO="$CUERPO" node .github/como-probarlo.js
 
+      - name: Consejo de expertos, una sola lista de miembros y su revisión antes de entregar (dobles de la IA)
+        # 18-dic-2026 (Decisión 113): todo trabajo pasa por el Consejo antes de llegarle a Juan, en las sesiones (/consejo) y en Alma.
+        run: node .github/consejo.js
+
+      - name: El PR trae el bloque «Consejo» en su Evidencia (o «Consejo: no aplica: <por qué>»)
+        run: CUERPO="$CUERPO" node .github/consejo.js --pr
+
       - name: El PR trae evidencia (aviso)
         run: |
           if ! printf '%s' "$CUERPO" | grep -qiE '^##+ *(evidencia|prueba)'; then

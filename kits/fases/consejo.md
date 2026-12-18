@@ -1,6 +1,6 @@
 # Fase: Consejo
 
-**Qué hace:** Pasar lo construido por el Consejo de expertos (`/consejo`, Decisión 113): los miembros del tipo de trabajo revisan en paralelo con contexto limpio y la presidencia dice qué arreglar; lo CRÍTICO y ALTO se arregla antes de entregar (como mucho 2 rondas).
+**Qué hace:** Pasar lo construido por el Consejo de expertos (`/consejo`, Decisión 114): los miembros del tipo de trabajo revisan en paralelo con contexto limpio y la presidencia dice qué arreglar; lo CRÍTICO y ALTO se arregla antes de entregar (como mucho 2 rondas).
 
 **Hecha cuando:** El «Resultado» del Consejo dice OK, sin CRÍTICO ni ALTO abiertos, y su bloque está en la Evidencia del PR.
 

@@ -7,7 +7,7 @@ argument-hint: "[número del PR | archivo con el borrador del cuerpo]"
 # /verify · la revisión de segundos antes del PR
 
 Es el «antes del PR» de CLAUDE.md §6: solo lo que tarda segundos. Nada lento es requisito (bots, navegadores): eso corre
-después de unir. La única revisión con subagentes antes del PR es el Consejo de expertos (`/consejo`, Decisión 113): córrelo
+después de unir. La única revisión con subagentes antes del PR es el Consejo de expertos (`/consejo`, Decisión 114): córrelo
 antes de este skill y pega su bloque en la Evidencia. Idea tomada del verification-loop de everything-claude-code (ver `.claude/NOTICE.md`),
 reescrita para este repo.
 

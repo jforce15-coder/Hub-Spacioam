@@ -1,4 +1,4 @@
-# 113 · Todo trabajo pasa por el Consejo de expertos antes de llegarle a Juan
+# 114 · Todo trabajo pasa por el Consejo de expertos antes de llegarle a Juan
 **Estado:** vigente
 **Fecha:** 18-dic-2026 · **Quién decidió:** Juan (qué) · Claude (técnica: cómo)
 

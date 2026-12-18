@@ -1,5 +1,5 @@
 {
-  "_": "Consejo de expertos (Juan, 18-dic-2026; Decisión 113). Fuente única de los miembros: el skill /consejo los lee de aquí y apps-script/consejo.js lleva los mismos id y nombre (lo revisa .github/consejo.js). Es UN solo modelo (Claude) que encarna a cada persona por separado, con contexto limpio.",
+  "_": "Consejo de expertos (Juan, 18-dic-2026; Decisión 114). Fuente única de los miembros: el skill /consejo los lee de aquí y apps-script/consejo.js lleva los mismos id y nombre (lo revisa .github/consejo.js). Es UN solo modelo (Claude) que encarna a cada persona por separado, con contexto limpio.",
   "siempre": ["funcionalidad", "alma", "calidad"],
   "max_miembros": 7,
   "max_rondas": 2,

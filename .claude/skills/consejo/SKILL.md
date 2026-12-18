@@ -7,7 +7,7 @@ argument-hint: "[tipo: pagina|app|backend|voz|imagen|marketing|documento] [lo qu
 # /consejo · el Consejo de expertos
 
 Juan, 18-dic-2026: «Todo lo que hagamos pase siempre por ese council… un grupo de expertos de temas clave como UI/UX,
-funcionalidad, memoria, performance, diseño, marketing». Decisión 113 (`docs/decisiones/113-consejo-de-expertos.md`).
+funcionalidad, memoria, performance, diseño, marketing». Decisión 114 (`docs/decisiones/114-consejo-de-expertos.md`).
 
 Es **un solo modelo** (Claude) que encarna a cada persona por separado: nada de otros proveedores. La idea viene del video
 «Council» (Chase AI): una IA revisa mal su propio trabajo; un revisor con **contexto limpio** encuentra errores distintos.

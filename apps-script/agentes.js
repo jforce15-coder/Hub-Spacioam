@@ -233,7 +233,7 @@ function agenteCorrer_(a, origen, pedido) {
   agGuardar_(hojaAgT_(), AGT_CAB_, tarea);
   /* Alma es la que habla: si hay algo que aprobar (o si Juan lo pidió), se lo cuenta en su conversación */
   /* Lo que Juan le pidió a un agente pasa por el Consejo de expertos antes de llegarle (consejo.js,
-     Decisión 113 (docs/decisiones/113-consejo-de-expertos.md)). Las propuestas no se tocan: esperan su sí al texto exacto. */
+     Decisión 114 (docs/decisiones/114-consejo-de-expertos.md)). Las propuestas no se tocan: esperan su sí al texto exacto. */
   if (pedido && String(final || '').trim()) {
     try { var kj = consejoEntregar_({ pedido: pedido, resultado: final, origen: 'Agente de ' + a.nombre }); final = kj.texto + (kj.linea ? '\n\n' + kj.linea : ''); } catch (e) { console.error('agenteCorrer_ consejo: ' + e); }
   }

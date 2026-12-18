@@ -7,7 +7,7 @@
 - **Después:**
 
 ### Consejo
-<!-- El bloque de /consejo (Consejo de expertos, Decisión 113): un renglón por miembro que se sentó y su «Resultado».
+<!-- El bloque de /consejo (Consejo de expertos, Decisión 114): un renglón por miembro que se sentó y su «Resultado».
      Lo revisa .github/consejo.js --pr. Si el cambio es chico y todo es tinta: «Consejo: no aplica: <por qué>». -->
 Consejo · <tipo> · <N> expertos · <R> ronda(s)
 Marta · Funcionalidad         OK

@@ -3,7 +3,7 @@
    Antes de que Alma le entregue a Juan un trabajo que él pidió (Los 4 Fantásticos al cerrar un pedido, un agente del Equipo
    de agentes al terminar lo que le pidió), lo revisa el Consejo de expertos: UN solo modelo (Claude) que encarna a varias
    personas, cada una con su profesión y su lista de chequeo. Nada de otros proveedores (Juan, 18-dic-2026).
-   Decisión 113 (docs/decisiones/113-consejo-de-expertos.md).
+   Decisión 114 (docs/decisiones/114-consejo-de-expertos.md).
      · Los miembros son los mismos del skill /consejo de las sesiones (.claude/skills/consejo/miembros.json: mismo id, nombre
        y título; lo revisa .github/consejo.js). Aquí su lista de chequeo está pensada para un resultado que lee Juan, no
        para un diff.

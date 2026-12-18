@@ -72,7 +72,7 @@ const limpio = { ok: true, found: true, property: 'Zona 1 – A', guests: '2' };
 /* ── 2. Una sola puerta ── */
 const IA = leer('ia.js'), COD = leer('Código.js');
 const iaM = (IA.match(/function iaMensajes_\([\s\S]*?\n}\n/) || [''])[0];
-const iaL = (IA.match(/function iaCuerpoLimpio_\([\s\S]*?\n}\n/) || [''])[0], iaV = (IA.match(/function iaMensajesVarios_\([\s\S]*?\n}\n/) || [''])[0];   // la limpieza vive en iaCuerpoLimpio_ (Decisión 113)
+const iaL = (IA.match(/function iaCuerpoLimpio_\([\s\S]*?\n}\n/) || [''])[0], iaV = (IA.match(/function iaMensajesVarios_\([\s\S]*?\n}\n/) || [''])[0];   // la limpieza vive en iaCuerpoLimpio_ (Decisión 114)
 ok(/secretosMensajes_\(cuerpo\.messages\)/.test(iaL) && /iaCuerpoLimpio_\(cuerpo\)/.test(iaM) && iaM.indexOf('iaCuerpoLimpio_') < iaM.indexOf('iaDirecto_('), 'iaMensajes_ tacha antes de mandar a Claude (directo y respaldo)');
 ok(/secretosContenido_\(cuerpo\.system\)/.test(iaL), 'iaMensajes_ tacha también el system');
 ok(/\.map\(iaCuerpoLimpio_\)/.test(iaV) && iaV.indexOf('iaCuerpoLimpio_') < iaV.indexOf('ufAll_('), 'iaMensajesVarios_ (el Consejo, en paralelo) tacha igual antes de mandar');

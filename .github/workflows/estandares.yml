@@ -542,7 +542,7 @@ jobs:
           CUERPO="$CUERPO" node .github/como-probarlo.js
 
       - name: Consejo de expertos, una sola lista de miembros y su revisión antes de entregar (dobles de la IA)
-        # 18-dic-2026 (Decisión 113): todo trabajo pasa por el Consejo antes de llegarle a Juan, en las sesiones (/consejo) y en Alma.
+        # 18-dic-2026 (Decisión 114): todo trabajo pasa por el Consejo antes de llegarle a Juan, en las sesiones (/consejo) y en Alma.
         run: node .github/consejo.js
 
       - name: El PR trae el bloque «Consejo» en su Evidencia (o «Consejo no aplica» con su porqué)

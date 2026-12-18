@@ -61,7 +61,8 @@ function anilloEsCierre_(t) { return ANILLO_CIERRE_RE_.test(String(t || '')); }
    quedaba tres veces en los cierres y sacaba a los cortes de antes, y los 9 pasos de un cierre eran copias. Un paso con su
    hora («13:59:37 …») que ya está en el registro no se guarda otra vez. */
 var ANILLO_HORA_RE_ = /^\d\d:\d\d:\d\d /;
-function anilloPasosGuardar_(adm, pasos, anillo) {
+/* Desde el 18-dic-2026 (#1877) también la llamada web del Hub (js/alma-voz.js, acción vozWebPasos) con origen «web». */
+function anilloPasosGuardar_(adm, pasos, anillo, origen) {
   if (!adm || !adm.email || !Array.isArray(pasos)) return 0;
   var nuevos = pasos.slice(-30).map(anilloPasoLimpio_).filter(function (t) { return t && !anilloVozNormal_(t); }); if (!nuevos.length) return 0;
   var p = PropertiesService.getScriptProperties(), clave = retClave_(adm).slice(8), k = 'ANILLO_APP_' + clave, l = [];
@@ -69,13 +70,21 @@ function anilloPasosGuardar_(adm, pasos, anillo) {
   var ya = {}; l.forEach(function (x) { if (x && ANILLO_HORA_RE_.test(String(x.paso))) ya[x.paso] = 1; });
   nuevos = nuevos.filter(function (t) { return !ya[t]; }); if (!nuevos.length) return 0;
   var f = new Date().toISOString(), antes = l.length;
-  nuevos.forEach(function (t) { l.push({ f: f, origen: 'app', anillo: anillo === true, paso: t }); });
+  nuevos.forEach(function (t) { l.push({ f: f, origen: (origen === 'web' ? 'web' : 'app'), anillo: anillo === true, paso: t }); });
   // Cada cierre, con los pasos que lo antecedieron (de esta tanda y de las anteriores), en su propia propiedad.
   var cierres = [];
   for (var i = antes; i < l.length; i++) if (anilloEsCierre_(l[i].paso)) cierres.push({ f: f, cierre: l[i].paso, pasos: l.slice(Math.max(0, i - ANILLO_CORTE_PASOS_), i + 1).map(function (x) { return x.paso; }) });
   if (cierres.length) anilloCortesGuardar_(p, 'ANILLO_CORTE_' + clave, cierres);
   p.setProperty(k, JSON.stringify(l.slice(-ANILLO_PASOS_MAX_)));
   return nuevos.length;
+}
+/* Pasos de la llamada web (guardia 18-dic-2026, #1877): la página del Hub cuenta cómo terminó su llamada con Alma (motivo,
+   si llegó audio del micrófono, si la página quedó oculta). Sin texto de la conversación ni datos personales. */
+function vozWebAnillo_(ses, b) {
+  var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'usuario' };
+  var pasos = Array.isArray(b && b.pasos) ? b.pasos.slice(-20).map(function (t) { return String(t || '').slice(0, 160); }) : [];
+  if (!pasos.length) return { ok: true, n: 0 };
+  return { ok: true, n: anilloPasosGuardar_(adm, pasos, false, 'web') };
 }
 /* Los cierres de una misma llamada seguidos (corte → «Llamada terminada») se juntan en uno: el último, con sus pasos.
    Un cierre que ya está (mismo texto, con su hora) no entra otra vez (guardia 17-dic-2026, #1526). */

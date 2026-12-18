@@ -38,7 +38,7 @@ Juan no espera para unir. **Antes del PR** solo lo que tarda segundos: `node --c
 y un repaso propio contra el pedido y [ESTANDARES.md](ESTANDARES.md). **Después de unir**, atrás y sin que Juan espere:
 los bots de prueba prueban la versión publicada y, si encuentran algo, abren el aviso y Claude manda el arreglo en un PR
 corto. Nada lento (bots, navegadores) va como requisito antes de unir; la única revisión de subagentes antes del PR es el Consejo.
-**Consejo de expertos** (Juan, 18-dic-2026; Decisión 113): todo trabajo, antes del PR y antes de decirle «listo» a Juan,
+**Consejo de expertos** (Juan, 18-dic-2026; Decisión 114): todo trabajo, antes del PR y antes de decirle «listo» a Juan,
 pasa por `/consejo`: varias personas con su profesión (UI/UX, diseño y sistema de estilo de Alma, imágenes, interfaz por
 plataforma, funcionalidad, funciones de Alma, memoria, rendimiento, marketing, calidad) que revisan en paralelo con contexto
 limpio, y una presidencia que dice qué arreglar. Su bloque va en la Evidencia del PR (hay un check).

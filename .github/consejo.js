@@ -1,4 +1,4 @@
-/* Consejo de expertos (Juan, 18-dic-2026; Decisión 113 (docs/decisiones/113-consejo-de-expertos.md)). Revisa, sin red:
+/* Consejo de expertos (Juan, 18-dic-2026; Decisión 114 (docs/decisiones/114-consejo-de-expertos.md)). Revisa, sin red:
    1. Los miembros son una sola lista: .claude/skills/consejo/miembros.json (el skill /consejo de las sesiones) y
       CONSEJO_MIEMBROS_ de apps-script/consejo.js (Alma) tienen los mismos id, nombre y título; los de «siempre», también.
    2. Lo puro de apps-script/consejo.js (elegir, leer hallazgos, presidencia sin inventar datos, topes, la línea y la
@@ -21,7 +21,7 @@ function revisarCuerpo(cuerpo, nombres) {
     'Mateo · Calidad y técnicas  OK\nResultado  OK, listo para entregar\nSi el cambio es chico y todo es tinta: «Consejo: no aplica: <por qué>».';
   if (/^\s*(?:#{2,4}\s*)?Consejo\s*:\s*no aplica\s*:\s*\S.{5,}/im.test(t)) return { ok: true, noAplica: true };
   const m = /^#{2,4}\s*Consejo\b.*$([\s\S]*?)(?=^#{1,4}\s|(?![\s\S]))/im.exec(t);
-  if (!m) return { ok: false, error: 'El PR no trae el bloque «Consejo» (Consejo de expertos, Decisión 113). ' + como };
+  if (!m) return { ok: false, error: 'El PR no trae el bloque «Consejo» (Consejo de expertos, Decisión 114). ' + como };
   const sec = m[1];
   const sentados = nombres.filter(n => new RegExp('^\\s*(?:[-*]\\s*)?' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'im').test(sec));
   if (sentados.length < 2) return { ok: false, error: 'El bloque «Consejo» nombra ' + sentados.length + ' miembro(s); van al menos 2, un renglón por miembro con su nombre o su título. ' + como };

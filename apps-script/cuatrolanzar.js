@@ -776,7 +776,7 @@ function cuatroLTarjetas_(adm) {
   var t = cuatroLTrabajo_(), ahora = Date.now();
   lista.forEach(function (p) {
     var c = cuatroLTarjeta_(p, inf.filter(function (i) { return i.pedido === p.id; }), t.nec[p.id] || {}, ahora);
-    /* Consejo de expertos (consejo.js, Decisión 113 (docs/decisiones/113-consejo-de-expertos.md)): un pedido que terminó
+    /* Consejo de expertos (consejo.js, Decisión 114 (docs/decisiones/114-consejo-de-expertos.md)): un pedido que terminó
        bien pasa por el Consejo antes de llegarle a Juan; la línea «Qué hice» sale arreglada y el Consejo dice lo suyo. */
     if (p.estado === 'hecho' && !p.prueba) {
       var hice = (c.texto.split('\n').filter(function (l) { return /^Qué hice: /.test(l); })[0] || '').replace(/^Qué hice: /, '');

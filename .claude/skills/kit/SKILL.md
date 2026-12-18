@@ -34,7 +34,7 @@ Para cada fase del kit, en orden:
 
    Al parar, pregunta una sola cosa, con la opción recomendada (y un Artifact si es visual). Anota el trabajo como `quien_espera: juan` en el registro. Lo demás sigue en «En cola».
 
-Antes de cerrar, construir y arreglar pasan por la fase **consejo** (`/consejo`, Decisión 113): nada se entrega sin el
+Antes de cerrar, construir y arreglar pasan por la fase **consejo** (`/consejo`, Decisión 114): nada se entrega sin el
 Consejo de expertos. Las fases marcadas `"opcional": true` se saltan si no aportan. Las que dicen `"repite_hasta"` (converger) vuelven a
 construir hasta que salga ese veredicto.
 

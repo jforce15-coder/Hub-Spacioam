@@ -1,6 +1,6 @@
 # Spec: Consejo de expertos
 **Problema:** una IA revisa mal su propio trabajo; a Juan le llegan cosas que un diseñador, un QA o alguien que conoce Alma habría frenado.
-**Solución:** un Consejo de 10 expertos (un solo modelo con 10 personas) más una presidencia. En las sesiones, el skill `/consejo` con subagentes en paralelo y su bloque obligatorio en el PR; en Alma, `consejoEntregar_` antes de cada entrega de Los 4 y del Equipo de agentes, con tope de gasto. Decisión 113.
+**Solución:** un Consejo de 10 expertos (un solo modelo con 10 personas) más una presidencia. En las sesiones, el skill `/consejo` con subagentes en paralelo y su bloque obligatorio en el PR; en Alma, `consejoEntregar_` antes de cada entrega de Los 4 y del Equipo de agentes, con tope de gasto. Decisión 114.
 
 ## Historias de usuario
 1. Como administrador principal, cada PR que recibo trae el bloque «Consejo» con quiénes revisaron y qué se arregló.
@@ -13,5 +13,5 @@
 - T1 Miembros (miembros.json), agente consejo-miembro y skill /consejo; enlazado en CLAUDE.md §6/§7, /verify, /kit y la fase consejo.
 - T2 Check `.github/consejo.js` (lista única, dobles, bloque del PR) y sus pasos en estandares.yml; plantilla del PR.
 - T3 `apps-script/consejo.js` + `iaMensajesVarios_` en ia.js; ganchos en cuatroLTarjetas_ y agenteCorrer_.
-- T4 Decisión 113, glosario, ESTANDARES, mapa de funciones.
+- T4 Decisión 114, glosario, ESTANDARES, mapa de funciones.
 - T5 alma-app: el mismo /consejo (puente al Hub), el agente y su paso en /verify.

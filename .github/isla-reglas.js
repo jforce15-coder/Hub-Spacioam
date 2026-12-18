@@ -278,8 +278,8 @@ if (fs.existsSync(SW)) {
   const llamadas = ISLA.match(/[^.\w]hora\(/g) || [];
   ok(llamadas.length === 3 && /function hora\(visible\)/.test(ISLA) && /function horaPoner\(forzar\) \{[\s\S]{0,200}hora\(REG\.horaVisible\(\{/.test(ISLA) && /function horaSoltar\(\) \{ hora\(true\); \}/.test(ISLA),
     '11 · hora( solo vive en horaPoner (REG.horaVisible) y horaSoltar (al irse de la página o sin isla)');
-  ok(/horaPoner\(true\); vuelve\(\); \}\);/.test(ISLA) && /"pagehide", function \(\) \{ S\.tapada = false; horaSoltar\(\); \}/.test(ISLA) && /"alma:estacionado", function \(\) \{ AlmaIsla\.tapada\(true\); \}/.test(ISLA) && /"alma:volver-inicio", function \(\) \{ AlmaIsla\.tapada\(false\); horaPoner\(true\); \}/.test(ISLA),
-    '11 · al volver a la página (pageshow, visible o alma:volver-inicio) la hora se manda otra vez; al irse, destapada; estacionada (alma:estacionado), tapada');
+  ok(/horaPoner\(true\); vuelve\(\); \}\);/.test(ISLA) && /"pagehide", function \(\) \{ S\.tapada = false; verQue\(\); horaSoltar\(\); \}/.test(ISLA) && /"pageshow", function \(ev\) \{ if \(ev && ev\.persisted\) nativa\(\{ accion: "isla", tapada: "\?" \}\);/.test(ISLA) && /"alma:estacionado", function \(\) \{ AlmaIsla\.tapada\(true\); \}/.test(ISLA) && /"alma:volver-inicio", function \(\) \{ AlmaIsla\.tapada\(false\); horaPoner\(true\); \}/.test(ISLA),
+    '11 · al volver a la página (pageshow, visible o alma:volver-inicio) la hora se manda otra vez; al irse, destapada y a la vista (verQue; del caché vuelve a preguntar); estacionada (alma:estacionado), tapada');
   ok(/function siguiente\(\) \{\s*if \(S\.actual \|\| S\.abierta \|\| !S\.ap \|\| S\.tapada\) return;/.test(ISLA) && /tapada: function[\s\S]{0,300}if \(!t\) \{ vuelve\(\); despues\(siguiente,/.test(ISLA),
     '11 · un aviso que llega con la isla tapada espera en la cola y sale al destaparse');
   ok(/nativa\(\{ accion: "isla", tapada: "\?" \}\)/.test(ISLA), '11 · al cargar, la página le pregunta a la app si está tapada (la app vuelve a decir el valor actual)');

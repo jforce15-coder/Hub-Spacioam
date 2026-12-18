@@ -265,8 +265,8 @@
     e.querySelector(".i4-toque").addEventListener("click", function (ev) { ev.stopPropagation(); tocar(); });
     e.querySelector(".i4-tar").addEventListener("click", function (ev) { ev.stopPropagation(); boton(ev.target.closest ? ev.target.closest("[data-b]") : null); });
     d.addEventListener("click", function (ev) { if (S.abierta && !e.querySelector(".i4-tar").contains(ev.target) && !f.contains(ev.target) && !e.querySelector(".i4-toque").contains(ev.target)) cerrarTarjeta(); }, true);
-    /* al irse: la hora a la vista y nada tapado (si la página vuelve del caché, empieza destapada) */
-    w.addEventListener("pagehide", function () { S.tapada = false; horaSoltar(); });
+    /* al irse: la hora a la vista y nada tapado (si la página vuelve del caché, empieza destapada y a la vista: verQue) */
+    w.addEventListener("pagehide", function () { S.tapada = false; verQue(); horaSoltar(); });
     /* El inicio vivo de alma-app (#434, InicioVivoReglas): al dejarlo estacionado detrás de otra página manda «alma:estacionado»
        (queda tapado) y al destaparlo «alma:volver-inicio» (sin pageshow): la isla vuelve y la hora se manda otra vez. Decisión 134 */
     w.addEventListener("alma:estacionado", function () { AlmaIsla.tapada(true); });
@@ -277,7 +277,7 @@
     /* al volver, la hora se manda otra vez (pagehide la dejó a la vista y nadie la repetía: quedaba encima de Los 4;
        Decisión 134) */
     d.addEventListener("visibilitychange", function () { if (!d.hidden) { horaPoner(true); vuelve(); } });
-    w.addEventListener("pageshow", function () { horaPoner(true); vuelve(); });
+    w.addEventListener("pageshow", function (ev) { if (ev && ev.persisted) nativa({ accion: "isla", tapada: "?" }); horaPoner(true); vuelve(); });   // del caché: la app vuelve a decir si la tapa
     w.addEventListener("resize", function () { if (S.casa) { var era = S.clave; aparato(); if (S.clave !== era && simulada() && !S.v) pintar(null); } });
     return e;
   }

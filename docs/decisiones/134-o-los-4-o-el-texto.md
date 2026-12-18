@@ -32,7 +32,7 @@ Causas:
   mandar al volver a la página (pageshow, la pantalla visible) y al destaparse.
 - AlmaIsla.tapada(true | false): la app avisa cuando una pantalla suya tapa el inicio; la isla de la página se apaga
   mientras tanto y vuelve tal cual al cerrarse. Con el inicio vivo de alma-app (#434), «alma:estacionado» la tapa y
-  «alma:volver-inicio» la destapa y manda la hora otra vez; al irse de la página (pagehide) queda destapada.
+  «alma:volver-inicio» la destapa y manda la hora otra vez; al irse de la página (pagehide) queda destapada y a la vista; si vuelve del caché (pageshow), le pregunta otra vez a la app.
 - La hora solo se manda desde horaPoner (la cuenta) y horaSoltar (al irse o sin isla).
 
 ## Por qué

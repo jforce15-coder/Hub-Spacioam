@@ -4615,6 +4615,10 @@ window.SAPulso = {
   if (NATIVA) {
     setTimeout(function () { nativa({ accion: "escucha", que: "estado" }); escUbicar(); }, 1200); AlmaLatido(escUbicar, 700); document.addEventListener("alma-conv", escUbicar);
     document.addEventListener("visibilitychange", escUbicar); addEventListener("pagehide", function () { nativa({ accion: "escucha", que: "pagina", on: false }); });
+    /* Estacionado detrás de otra página (el inicio vivo de la app, Decisión 138): la escucha se apaga como al irse; al
+       volver, escUbicar la enciende de nuevo si el inicio sigue quieto. Decisión 138 (docs/decisiones/138-el-inicio-queda-vivo.md) */
+    addEventListener("alma:estacionado", function () { ESC.quieto = false; nativa({ accion: "escucha", que: "pagina", on: false }); });
+    addEventListener("alma:volver-inicio", escUbicar);
   }
   $("i-anillo").onchange = function () { vozConfig(); nativa({ accion: "voz", que: "anillo", on: this.checked }); };
   /* Probar con la app abierta: si aquí funciona y bloqueado no, el problema es del segundo plano */

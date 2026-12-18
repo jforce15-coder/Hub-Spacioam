@@ -98,6 +98,7 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   ok(herrCo.indexOf('mensaje') < 0 && herrCo.indexOf('repartir') >= 0, 'en la prueba real el Coordinador no tiene la herramienta mensaje');
   const herrB = c.cuatroLHerramientas_('buscador', null);
   ok(herrB[0].type === 'web_search_20250305' && herrB[0].max_uses === 3, 'el Buscador busca en la web abierta (máximo 3 búsquedas por llamada)');
+  ok(c.cuatroLHerramientas_('navegador', null, [])[0].name === 'web_search', 'el Navegador también lee lo público con la búsqueda web (sin depender de un Safari abierto; Decisión 115)');
   const todas = ['coordinador', 'buscador', 'navegador', 'revisor'].map(r => c.cuatroLHerramientas_(r, null, [])).reduce((x, y) => x.concat(y), []).filter(h => h.input_schema);
   ok(todas.every(h => h.input_schema.required.indexOf('paso') >= 0 && h.input_schema.required.indexOf('porque') >= 0), 'cada herramienta pide paso y porque (el foco)');
   const tj = c.cuatroLTarjeta_({ objetivo: 'Buscar X', estado: 'hecho', creado: 1000, gasto: 0.123, ahorro: 0.01 }, [{ tipo: 'terminado', rol: 'buscador', hecho: 'Encontré X' }], {}, 1000 + 5 * 60000);

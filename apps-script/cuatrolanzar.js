@@ -108,7 +108,7 @@ var CUATRO_L_PASOS_ = {
     'Al despertar, junta lo que entregaron; si falta revisar, reparte al revisor y vuelve a esperar; si no, terminar con Qué hice y Qué necesito de Juan.'],
   buscador: ['Busca en la web abierta con web_search.', 'Si el encargo necesita una página (bajar archivos de una carpeta, leerla entera), usa tu pestaña: ' + CUATRO_L_PESTANA_,
     'Entrega con entregar: lo que encontraste o bajaste, corto, con sus fuentes (enlaces) o los archivos de la bandeja.', 'Si no se puede, trabado con el motivo.'],
-  navegador: ['Primero Hospitable directo (hospitable, solo lectura).', 'Si el pedido es bloquear fechas del calendario: bloquear_calendario (no la pestaña); entregas cuántas noches y apartamentos quedaron para el sí de Juan.', CUATRO_L_PESTANA_,
+  navegador: ['Primero Hospitable directo (hospitable, solo lectura).', 'Si solo hay que leer información pública (requisitos, pasos, costos, enlaces oficiales): web_search y entregar; la pestaña o el Safari solo si hace falta la página.', 'Si el pedido es bloquear fechas del calendario: bloquear_calendario (no la pestaña); entregas cuántas noches y apartamentos quedaron para el sí de Juan.', CUATRO_L_PESTANA_,
     'Solo si la pestaña dice que ninguna app de Alma está abierta: safari con la tarea y una nota (respaldo); duermes hasta que el Safari termine.',
     'Para reemplazar fotos de un anuncio: solo las que el encargo nombra; empareja cada vieja con su corregida por la escena, sube la nueva en la misma posición y con el mismo pie de foto, comprueba con leer que quedó publicada y solo entonces pedir_permiso para borrar esa vieja. Las demás no se tocan. Si una vieja no aparece o dudas cuál es, no reemplaces nada de ese anuncio: entrega o trabado con lo que viste.',
     'Si llegas a un pago, llegue_al_pago (qué, sitio y monto) y duermes: Juan paga en su aparato.', 'Entrega con entregar.'],
@@ -210,7 +210,9 @@ function cuatroLHerramientas_(rol, ped, base) {
     /* Decisión 057: preparar el bloqueo del calendario de un edificio; solo con el sí de Juan se bloquea (bloqueocal.js). */
     if (!(ped && ped.prueba)) hz.push(T('bloquear_calendario', 'Preparas el bloqueo del calendario de Hospitable de un edificio: el Hub cuenta las noches libres y se lo deja a Juan como propuesta; solo con su sí se bloquea. Nunca toca lo reservado.',
       { edificio: s('El edificio, ej. Monaco'), desde: s('YYYY-MM-DD, hoy o después'), motivo: s('Por qué, en una frase (ej. transición de venta)') }, ['edificio', 'desde', 'motivo']));
-    return hz.concat(pest, [
+    /* La búsqueda web también para el Navegador (18-dic-2026: sin ninguna app de Alma abierta, el Navegador del pedido de
+       nacionalidad durmió esperando un Safari que nadie corría para leer una página pública). Decisión 115 (docs/decisiones/115-los-4-retoman-lo-trabado.md) */
+    return [{ type: 'web_search_20250305', name: 'web_search', max_uses: CUATRO_L_BUSQUEDAS_ }].concat(hz, pest, [
       T('safari', 'Respaldo: una tarea para el Safari de Juan, en el iPad o el iPhone (Departamento de Navegación), solo si tu pestaña dice que ninguna app de Alma está abierta: duermes hasta que termine.', { tarea: s('Qué hacer en la página, con el sitio y lo que hay que traer'), nota: s('Nota de descanso: qué harás con el resultado') }, ['tarea', 'nota']),
       T('llegue_al_pago', 'Llegaste a la página de pago (con el total a la vista): el Hub decide. Si la compra es del pedido de Juan y cabe en su monto sin preguntar, te autoriza la Tarjeta de Alma (pestana accion tarjeta); si no, te detienes (Aprobar compra o Aprobar pago).', { que: s('Qué se compra, con palabras del pedido'), sitio: s('El sitio, ej. ubereats.com'), monto: { type: 'number', description: 'El total a pagar' }, moneda: s('USD, GTQ, EUR…'), monto_usd: { type: 'number', description: 'El total en dólares si la moneda no es USD' }, nota: s('Qué harás después') }, ['que', 'sitio', 'monto', 'nota']),
       entregar, trabado]);
@@ -481,7 +483,7 @@ function cuatroLTurno_(adm, rol) {
   var msgs = [{ role: 'user', content: JSON.stringify(encargo) }], usadas = [];
   for (var v = 0; v < CUATRO_L_VUELTAS_; v++) {
     /* Antes de llamar: ¿alcanza lo que queda para lo más que puede costar esta llamada? Si no, el pedido se cierra. */
-    var est = cuatroLCostoMax_(precioIA_(modelo), JSON.stringify([system, msgs, tools]).length, CUATRO_L_TOKENS_, como === 'buscador' ? CUATRO_L_BUSQUEDAS_ : 0);
+    var est = cuatroLCostoMax_(precioIA_(modelo), JSON.stringify([system, msgs, tools]).length, CUATRO_L_TOKENS_, (como === 'buscador' || como === 'navegador') ? CUATRO_L_BUSQUEDAS_ : 0);
     var pre = cuatroCon_(CUATRO_PROP_, function (e, ahora, topes) {
       var al = cuatroAlcanza_(e, ahora, topes, rol, est); if (al.ok || !al.tope) return al;
       var c = cuatroCerrarPedido_(e, ahora, e.agentes[rol].pedido, 'tope', al.motivo + ' Entregaron lo que tenían.'); c.ok = false; c.motivo = al.motivo; return c;

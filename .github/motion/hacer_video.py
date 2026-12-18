@@ -116,7 +116,13 @@ def alinear(texto, oidas, t0, dur):
 
 
 def oir(modelo, ruta):
-    segs, _ = modelo.transcribe(ruta, language='es', word_timestamps=True, vad_filter=False, beam_size=5)
+    # El audio se decodifica con ffmpeg y se le pasa a whisper como números: su lector propio (PyAV) cambia de una
+    # versión a otra y tumbó el primer video real (18-dic-2026, «metadata_errors»).
+    import numpy as np
+    crudo = subprocess.run(['ffmpeg', '-nostdin', '-v', 'error', '-i', ruta, '-f', 's16le', '-ac', '1', '-ar', '16000', '-'],
+                           check=True, capture_output=True).stdout
+    audio = np.frombuffer(crudo, np.int16).astype(np.float32) / 32768.0
+    segs, _ = modelo.transcribe(audio, language='es', word_timestamps=True, vad_filter=False, beam_size=5)
     return [{'t': w.word.strip(), 'i': float(w.start), 'f': float(w.end)} for s in segs for w in (s.words or []) if w.word.strip()]
 
 

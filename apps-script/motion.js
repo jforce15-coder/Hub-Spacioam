@@ -42,6 +42,9 @@ function moHoja_() {
   if (sh.getLastColumn() < MO_CAB_.length) sh.getRange(1, 1, 1, MO_CAB_.length).setValues([MO_CAB_]);
   return sh;
 }
+/* «9:16» en una celda la hoja lo vuelve hora (el primer video real quedó con formato 1899-12-30…): el formato va
+   siempre como texto. */
+function moCelda_(k, v) { var t = String(v == null ? '' : v); return k === 'formato' && t ? "'" + t : celdaTexto_(t); }
 function moFilas_() {
   var sh = moHoja_(), n = sh.getLastRow(); if (n < 2) return [];
   return sh.getRange(2, 1, n - 1, MO_CAB_.length).getValues().map(function (v, i) {
@@ -50,7 +53,7 @@ function moFilas_() {
 }
 function moGuardar_(x, cambios) {
   Object.keys(cambios).forEach(function (k) { x[k] = cambios[k]; });
-  moHoja_().getRange(x.fila, 1, 1, MO_CAB_.length).setValues([MO_CAB_.map(function (k) { return k === 'fila' ? '' : celdaTexto_(String(x[k] == null ? '' : x[k])); })]);
+  moHoja_().getRange(x.fila, 1, 1, MO_CAB_.length).setValues([MO_CAB_.map(function (k) { return k === 'fila' ? '' : moCelda_(k, x[k]); })]);
 }
 
 /* ── El guion: revisado y limpio. Devuelve { ok, guion } o { ok:false, error, ejemplo } (el ejemplo enseña la forma). ── */
@@ -149,7 +152,7 @@ function motionPedir_(adm, guion, o) {
   var gf = c.createFile('guion.json', JSON.stringify(g, null, 1), MimeType.PLAIN_TEXT);
   var x = { id: id, creado: new Date(ahora).toISOString(), email: (adm && adm.email) || '', origen: o.origen || 'alma', titulo: g.titulo, plantilla: g.plantilla,
     formato: g.formato, escenas: String(g.escenas.length), estado: 'pedido', paso: 'en cola', usd: '0', usd_estimado: String(costo.total), carpeta: c.getId(), guion: gf.getId() };
-  var sh = moHoja_(); sh.appendRow(MO_CAB_.map(function (k) { return celdaTexto_(String(x[k] || '')); })); x.fila = sh.getLastRow();
+  var sh = moHoja_(); sh.appendRow(MO_CAB_.map(function (k) { return moCelda_(k, x[k]); })); x.fila = sh.getLastRow();
   if (o.sinLanzar) return { ok: true, video: motionLeer_(x), costo: costo, segundos: v.segundos, lanzado: 0 };
   var r = motionLanzar_(x);
   moGuardar_(x, { lanzado: String(r.code) });
@@ -300,13 +303,25 @@ function moBuscar_(id) { return moFilas_().filter(function (x) { return x.id ===
 /* ── Robot (dsBot): las sesiones de Claude (skill /estudio) ── */
 function motionRobot_(b) {
   switch (b.action) {
-    case 'hacer_video': return motionPedir_(agPrincipal_(), b.guion, { origen: 'claude', sinLanzar: !!b.sin_lanzar });
+    case 'hacer_video': return b.otra_vez && b.id ? motionOtraVez_(b.id, !!b.sin_lanzar) : motionPedir_(agPrincipal_(), b.guion, { origen: 'claude', sinLanzar: !!b.sin_lanzar });
     case 'hacer_video_estado': { var x = b.id ? moBuscar_(b.id) : moFilas_().pop(); return x ? { ok: true, video: motionLeer_(x) } : { ok: false, error: 'no encontré ese video' }; }
     case 'hacer_videos': return { ok: true, topes: moTopes_(), hoy_usd: Math.round(moGastoHoy_() * 100) / 100,
       videos: moFilas_().slice(-Math.min(30, Number(b.n) || 10)).reverse().map(motionLeer_) };
     case 'hacer_video_costo': { var v = motionValidar_(b.guion); return v.ok ? { ok: true, costo: motionCosto_(v.guion), segundos: v.segundos, topes: moTopes_() } : v; }
   }
   return { ok: false, error: 'accion' };
+}
+
+/* Un video que falló se vuelve a hacer con el mismo id: lo ya hecho (voz, arte) está en su carpeta y no se paga
+   dos veces (moYa_); el tope del video sigue contando lo ya gastado. Solo desde «error» o «atascado». */
+function motionOtraVez_(id, sinLanzar) {
+  var x = moBuscar_(id); if (!x) return { ok: false, error: 'no encontré ese video' };
+  var leido = motionLeer_(x);
+  if (leido.estado !== 'error' && leido.estado !== 'atascado') return { ok: false, error: 'solo se rehace un video que falló o se atascó' };
+  var formato = x.formato; try { formato = moGuion_(x).formato || formato; } catch (e) { }
+  moGuardar_(x, { estado: 'pedido', paso: 'en cola', error: '', formato: formato });
+  var lanzado = sinLanzar ? 0 : motionLanzar_(x).code;
+  return { ok: true, video: motionLeer_(moBuscar_(id)), lanzado: lanzado };
 }
 
 /* ── La herramienta de Alma (agente.js): hacer_video, solo el principal y solo por escrito. ── */

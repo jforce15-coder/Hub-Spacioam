@@ -727,15 +727,16 @@
   </div>
 </main>
 <script src="../js/alma-recetario.js?v=2026-12-12-libro"></script>
-<script src="../js/alma-cocina.js?v=2026-12-12-libro"></script>
+<script src="../js/alma-cocina.js?v=2026-12-18-jam"></script>
 <script src="../js/alma-cocina-libro.js?v=2026-12-17-cocina"></script>
 <script src="../js/alma-coccion.js?v=2026-12-18-transporte"></script>
-<script src="../js/alma-cocina-gif.js?v=2026-12-13-shows"></script>
+<script src="../js/alma-cocina-gif.js?v=2026-12-18-jam"></script>
 <script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>
 <script src="../js/sa-logros.js?v=2026-12-17-c-luego-a"></script>
 <script src="../js/alma-cocina-recetas.js?v=2026-12-17-cocina"></script>
 <script src="../js/sa-perfil-oficio.js?v=2026-12-17-tu-estilo"></script>
 <script src="../js/alma-cocina-mia.js?v=2026-12-17-tu-estilo"></script>
+<script src="../js/alma-cocina-jam.js?v=2026-12-18-jam"></script>
 <script>
 /* El Recetario arriba; «Joule» abre Ajustes del Joule y su flecha vuelve. Las favoritas van al Hub con la sesión. */
 (function () {
@@ -774,7 +775,7 @@
     var P = Recetario.PASOS || [], n = typeof s.pant === "number" ? s.pant : 0;
     var t = (Recetario.TERM || []).filter(function (x) { return x.c === s.term; })[0];
     return { pagina: "recetario", pant: s.pant, term: s.term, dia: s.dia, receta: Recetario.RECETA && Recetario.RECETA.nombre,
-      paso: n && P[n] ? P[n].t : "", de: P.length - 1, termino: t ? t.n : "" };
+      paso: n && P[n] ? P[n].t : "", de: P.length - 1, termino: t ? t.n : "", jam: window.CocinaJam ? CocinaJam.linea() : "" };
   }
   /* contar: cada cambio de la Cocina. Lo guarda Alma (AlmaCocina) y lo mira el GIF de la cocina (js/alma-cocina-gif.js:
      solo mientras se cocina, en sus 4 momentos y nunca seguidos). */
@@ -801,11 +802,13 @@
     hub: hub,
     ajustes: function (receta) { verJoule(true, receta); },
     volver: function () { location.href = "inicio.html"; },
-    cambio: function () { contar(); vioVideo(); },   // cada pantalla nueva del Recetario: dónde quedó (y si abrió el documental)
+    cambio: function (s) { contar(); vioVideo(); if (window.CocinaJam) CocinaJam.cambio(s); },   // cada pantalla nueva del Recetario: dónde quedó (y si abrió el documental) y la Jam session (js/alma-cocina-jam.js)
     tapada: function () { return !!window.CocinaLibro; },   // el Libro de la Cocina va al frente: la biblioteca no corre debajo
     chef: function () { if (window.CocinaLibro) CocinaLibro.chef(); }
   });
   if (window.CocinaGif) CocinaGif.montar({ hub: hub });   // el GIF de la cocina pide su catálogo con la misma sesión
+  /* La Jam session (js/alma-cocina-jam.js; Decisión 123 (docs/decisiones/123-jam-session-cocina.md)): nace en la isla al empezar una receta; ?jam=CODIGO para entrar. */
+  if (window.CocinaJam) CocinaJam.montar({ hub: hub, nativa: NATIVA });
   /* Mi cocina (js/alma-cocina-mia.js, Decisión 086): las Comidas del día abren el Diseñador de cocina; «Mi cocina», las
      Herramientas, el Nivel y los Logros; la receta se ve en Ficha o en Historias. Va sobre el Libro y bajo el documental. */
   var Mia = window.CocinaMia;

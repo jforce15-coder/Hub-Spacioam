@@ -163,3 +163,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 120 | [IA local en la nube: una L4 spot en nuestro Google Cloud, apagada sin trabajo y con tope de US$30 al mes](120-ia-local-en-la-nube.md) | vigente |
 | 121 | [Alma guía: la frase de Alma con la música y el Moment arriba de la roca](121-alma-guia.md) | vigente |
 | 122 | [En vivo de Jam Studio: solo cuentas de Alma, lo abre el principal, PeerJS como la Sala y se graba por la reunión](122-en-vivo-de-jam-studio.md) | vigente |
+| 123 | [La Jam session en la Cocina nace en la isla y la marca el anfitrión](123-jam-session-cocina.md) | vigente |

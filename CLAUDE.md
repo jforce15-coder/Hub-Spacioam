@@ -46,7 +46,7 @@ Antes de subir, corre `node .github/revisar-local.js` (~6 s; dice «OK» o solo 
 **Herramientas de la sesión** (`.claude/`): `/kit` para elegir el proceso del pedido (y `/kit-nuevo` si falta uno); `/checkpoint` al empezar, antes de un cambio grande y al terminar (estado al registro de
 proyectos); el agente `planificador` antes de construir algo con niebla o grande; `revisor-seguridad` si tocas llaves, envíos, sesiones o
 roles; `physics-motion` si cambia cómo se mueve algo de Alma (roca, caída, escenas, ritmo); los equipos del movimiento (`equipo-isla`, `equipo-menu-arriba`, `equipo-los-4`, `equipo-barra-abajo`) si cambia la isla, los menús o Los 4; `actualizador-docs` si cambia una función o un concepto; `/consejo` antes de entregar (pega su bloque en la Evidencia); `/verify` antes de abrir el PR (pega su bloque en la Evidencia);
-`/learn` al cerrar una corrección de Juan; `/mercadeo` para estudios de mercado, SEO, textos de venta, lanzamientos o el brief de marca antes de un logo.
+`/learn` al cerrar una corrección de Juan; `/mercadeo` para estudios de mercado, SEO, textos de venta, lanzamientos o el brief de marca antes de un logo; `/estudio` para videos animados, motions y gráficos en movimiento (Estudio de motion, Decisión 119).
 
 ## 7. El PR es la imagen más chica posible, con prueba
 Usa la plantilla: Resumen corto · **Evidencia antes y después** (capturas, simulación, y el bloque del **Consejo**) ·

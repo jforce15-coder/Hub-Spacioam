@@ -232,6 +232,11 @@ function agenteCorrer_(a, origen, pedido) {
   tarea.estado = 'hecha'; tarea.informe = String(final || '').slice(0, 3000); tarea.propuestas = props.map(function (p) { return p.id; }).join(','); tarea.costo_usd = Math.round(costo * 10000) / 10000; tarea.terminado = new Date().toISOString();
   agGuardar_(hojaAgT_(), AGT_CAB_, tarea);
   /* Alma es la que habla: si hay algo que aprobar (o si Juan lo pidió), se lo cuenta en su conversación */
+  /* Lo que Juan le pidió a un agente pasa por el Consejo de expertos antes de llegarle (consejo.js,
+     Decisión 114 (docs/decisiones/114-consejo-de-expertos.md)). Las propuestas no se tocan: esperan su sí al texto exacto. */
+  if (pedido && String(final || '').trim()) {
+    try { var kj = consejoEntregar_({ pedido: pedido, resultado: final, origen: 'Agente de ' + a.nombre }); final = kj.texto + (kj.linea ? '\n\n' + kj.linea : ''); } catch (e) { console.error('agenteCorrer_ consejo: ' + e); }
+  }
   if (props.length || pedido) {
     var txt = 'Tu agente de ' + a.nombre + (pedido ? ' terminó lo que le pediste.' : ' hizo su revisión.') + '\n\n' + String(final || '').trim() +
       (props.length ? '\n\nPropone (espera tu sí):\n' + props.map(function (p, i) { return (i + 1) + '. ' + p.titulo; }).join('\n') + '\n\nDime «apruébalas», «solo la 1» o «no», o revísalas en Agentes.' : '');

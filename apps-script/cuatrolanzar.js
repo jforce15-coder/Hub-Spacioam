@@ -478,7 +478,7 @@ function cuatroLTurno_(adm, rol) {
   var como = arr.a.como || rol;   // quien ayuda con la parte de otro rol usa las herramientas de ese rol (en su propia pestaña)
   var base = []; if (como === 'navegador') { try { base = agHerramientas_(); } catch (e) {} }
   var tools = cuatroLHerramientas_(como, arr.ped, base), system = cuatroLSistema_(rol, somb), modelo = cuatroModelo_(rol);
-  var msgs = [{ role: 'user', content: JSON.stringify(encargo) }];
+  var msgs = [{ role: 'user', content: JSON.stringify(encargo) }], usadas = [];
   for (var v = 0; v < CUATRO_L_VUELTAS_; v++) {
     /* Antes de llamar: ¿alcanza lo que queda para lo más que puede costar esta llamada? Si no, el pedido se cierra. */
     var est = cuatroLCostoMax_(precioIA_(modelo), JSON.stringify([system, msgs, tools]).length, CUATRO_L_TOKENS_, como === 'buscador' ? CUATRO_L_BUSQUEDAS_ : 0);
@@ -492,6 +492,7 @@ function cuatroLTurno_(adm, rol) {
     var ctxTok = (Number(u.input_tokens) || 0) + (Number(u.cache_read_input_tokens) || 0) + (Number(u.cache_creation_input_tokens) || 0);
     if (!j) { cuatroLNoSigue_(rol, 'El modelo no contestó.'); return { que: 'sin respuesta del modelo' }; }
     var bloques = j.content || [], usos = bloques.filter(function (b) { return b.type === 'tool_use'; });
+    usadas.push(usos.length ? usos.map(function (x) { return x.name; }).join('+') : j.stop_reason === 'pause_turn' ? 'búsqueda' : 'texto sin herramienta');
     msgs.push({ role: 'assistant', content: bloques });
     if (!usos.length) {
       var texto = bloques.filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join(' ').trim();
@@ -510,15 +511,21 @@ function cuatroLTurno_(adm, rol) {
     if (fin) return { que: 'cerró su turno' };
     msgs.push({ role: 'user', content: res });
   }
-  cuatroLNoSigue_(rol, 'No cerró su turno en ' + CUATRO_L_VUELTAS_ + ' vueltas.');
+  cuatroLNoSigue_(rol, cuatroLSinCerrar_(rol, usadas));
   return { que: 'no cerró su turno' };
 }
-/* No puede seguir (el modelo no contestó o no cerró su turno): el agente entrega trabado; si es el Coordinador, el pedido
-   se cierra trabado (la tarjeta lo dice). */
+/* El motivo real, en simple (Juan leía «No cerró su turno en 4 vueltas», que no dice nada): qué hizo con cada llamada. */
+function cuatroLSinCerrar_(rol, usadas) {
+  var n = (cuatroRol_(rol) || { nombre: rol }).nombre, L = (usadas || []).filter(Boolean);
+  return cuatroCorta_(n + ' usó sus ' + CUATRO_L_VUELTAS_ + ' llamadas al modelo' + (L.length ? ' (' + L.join(', ') + ')' : '') + ' sin ' + (rol === 'coordinador' ? 'dejar a su equipo trabajando ni cerrar el pedido.' : 'entregar su parte.'), 200);
+}
+/* No puede seguir (el modelo no contestó o no cerró su turno): el agente entrega trabado; si es el Coordinador, espera a su
+   equipo, o el pedido de Juan se retoma solo (cuatroTrabadoRetoma_, Decisión 115), o, agotadas las retomas, se cierra
+   trabado (la tarjeta lo dice). */
 function cuatroLNoSigue_(rol, motivo) {
   cuatroCon_(CUATRO_PROP_, function (e, ahora) {
     var a = e.agentes[rol]; if (!cuatroActivo_(a)) return {};
-    if (rol === 'coordinador') return cuatroCoordAlEquipo_(e, ahora, motivo) || cuatroCerrarPedido_(e, ahora, a.pedido, 'trabado', motivo);   // con su equipo trabajando, espera (Decisión 110)
+    if (rol === 'coordinador') return cuatroCoordNoSigue_(e, ahora, motivo);   // Decisiones 110 y 115
     var r = cuatroTerminar_(e, ahora, rol, { tipo: 'trabado', motivo: motivo, pendiente: a.nota || a.objetivo, forzar: true });
     cuatroLDespiertaCoord_(e, ahora, a.pedido);
     return r;
@@ -553,7 +560,7 @@ function cuatroLUsar_(adm, rol, nombre, inp, usd, ctxTok) {
     var p = cuatroPaso_(e, ahora, topes, rol, { paso: inp.paso, porque: inp.porque, progreso: inp.progreso, gasto_usd: 0, contexto_tokens: ctxTok });
     if (p.tope) { var c = cuatroCerrarPedido_(e, ahora, pedidoId, 'tope', p.motivo); p.informes = (p.informes || []).concat(c.informes); return p; }
     if (p.trabado) {   // 3 negados seguidos
-      if (rol === 'coordinador') { if (!cuatroCoordAlEquipo_(e, ahora, p.motivo)) { var c2 = cuatroCerrarPedido_(e, ahora, pedidoId, 'trabado', p.motivo); p.informes = c2.informes; } }   // con su equipo trabajando, espera (Decisión 110)
+      if (rol === 'coordinador') { var c2 = cuatroCoordNoSigue_(e, ahora, p.motivo); p.informes = (p.informes || []).concat(c2.informes || []); if (c2.informe) p.informes.push(c2.informe); }   // espera a su equipo o se retoma (Decisiones 110 y 115)
       else { var t2 = cuatroTerminar_(e, ahora, rol, { tipo: 'trabado', motivo: p.motivo, pendiente: e.agentes[rol].nota || e.agentes[rol].objetivo, forzar: true }); p.informes = [t2.informe]; cuatroLDespiertaCoord_(e, ahora, pedidoId); }
       return p;
     }
@@ -607,8 +614,14 @@ function cuatroLAccion_(e, ahora, rol, nombre, inp, pedidoId) {
       });
       t = cuatroPlanPoner_(e, ahora, pedidoId, rv.plan);
       if (!t.ok) return { ok: false, seguir: true, error: t.error };
+      /* Con el plan puesto, el Coordinador DUERME SOLO esperando a su equipo (18-dic-2026: planeó, repartió dos veces lo mismo
+         que el plan ya había repartido y se le acabaron sus 4 llamadas sin esperar; el pedido de nacionalidad se cerró
+         «trabado» con el Buscador y el Navegador en 0 %). Ya no depende de que el modelo se acuerde de esperar_al_equipo:
+         despierta cuando entregan (cuatroLDespiertaCoord_). Decisión 115 (docs/decisiones/115-los-4-retoman-lo-trabado.md) */
+      var conEquipo = ['buscador', 'navegador', 'revisor'].some(function (r) { var x = e.agentes[r]; return x.pedido === pedidoId && cuatroActivo_(x); }) || e.cola.some(function (c) { return c.pedido === pedidoId; });
+      var w = !conEquipo ? { ok: false } : cuatroEsperar_(e, ahora, 'coordinador', { que: 'agente', ref: pedidoId, nota: cuatroCorta_('Plan puesto (' + rv.plan.texto + '): al despertar junto lo que entregue el equipo y cierro con terminar.', CUATRO_NOTA_MAX_) });
       e.agentes.coordinador.paso = cuatroCorta_('Plan: ' + rv.plan.texto, CUATRO_PASO_MAX_);   // la píldora: «Plan: …»
-      return { r: { ok: true, que: (alAlma ? alAlma + ' ' : '') + 'Plan puesto: ' + t.partes + ' partes, ' + t.empezaron + ' ya trabajan. Duerme con esperar_al_equipo.', avisos: rv.avisos }, sombreros: somb };
+      return { r: { ok: true, que: (alAlma ? alAlma + ' ' : '') + 'Plan puesto: ' + t.partes + ' partes, ' + t.empezaron + ' ya trabajan.' + (w.ok ? ' Duermes hasta que entreguen.' : ' Duerme con esperar_al_equipo.'), avisos: rv.avisos }, sombreros: somb, fin: !!w.ok };
     }
     /* Plan antes de ejecutar (Juan, 13-dic-2026): sin plan no se reparte. */
     if (nombre === 'repartir' && !(ped && ped.plan)) return { ok: false, seguir: true, error: 'Primero el plan (planear): un solo llamado, sin navegar, con el camino más corto y las partes. Sin plan no se reparte.' };
@@ -776,6 +789,12 @@ function cuatroLTarjetas_(adm) {
   var t = cuatroLTrabajo_(), ahora = Date.now();
   lista.forEach(function (p) {
     var c = cuatroLTarjeta_(p, inf.filter(function (i) { return i.pedido === p.id; }), t.nec[p.id] || {}, ahora);
+    /* Consejo de expertos (consejo.js, Decisión 114 (docs/decisiones/114-consejo-de-expertos.md)): un pedido que terminó
+       bien pasa por el Consejo antes de llegarle a Juan; la línea «Qué hice» sale arreglada y el Consejo dice lo suyo. */
+    if (p.estado === 'hecho' && !p.prueba) {
+      var hice = (c.texto.split('\n').filter(function (l) { return /^Qué hice: /.test(l); })[0] || '').replace(/^Qué hice: /, '');
+      try { c.texto = consejoAplicarTarjeta_(c.texto, consejoEntregar_({ pedido: p.objetivo, resultado: hice, origen: 'Los 4 Fantásticos' })); } catch (e) { console.error('cuatroLTarjetas_ consejo: ' + e); }
+    }
     /* El aviso de la app lleva tipo, título y las tres líneas: la app lo abre en pantalla sin que Juan lo busque (guardia 16-dic-2026). */
     var lin = c.texto.split('\n'), av = { tipo: c.clasif.tipo === 'atencion' ? 'cuatro_necesita' : 'cuatro_listo', titulo: c.clasif.titulo, datos: [lin[1], lin[2], lin[lin.length - 1]] };
     try { pendCrear_(adm, c.clasif, { origen: 'segundo_plano', detalle: c.texto, push: true, aviso: av }); } catch (e) { console.error('cuatroLTarjetas_: ' + e); }

@@ -144,3 +144,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 101 | [El aviso de logro: primero C (el sello) y luego A (arriba)](101-aviso-de-logro-c-y-luego-a.md) | vigente |
 | 102 | [Ruta propia: una sola puerta para generar, y Higgsfield solo para lo complejo](102-ruta-propia-higgsfield-solo-lo-complejo.md) | vigente |
 | 103 | [Las tres formas del aviso: C en una reunión, B en lo demás y A al tocar](103-las-tres-formas-del-aviso.md) | vigente |
+| 104 | [Los 4 no se apagan con trabajo: la hora vencida nunca mata un pedido](104-los-4-no-se-apagan-con-trabajo.md) | vigente |

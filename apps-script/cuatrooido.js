@@ -117,7 +117,7 @@ function cuatroPedidoYa_(adm, texto, origen) {
   if (ya) return { ok: true, pedido: ya.id, ya: true, dice: 'Los 4 ya tienen ese pedido (trabajando); al terminar, el resultado sale en tu pantalla.' };
   var r = cuatroLanzarPedido_(adm, obj, origen);
   if (!r.ok) return { ok: false, error: r.error || 'No pude darles el pedido.' };
-  return { ok: true, pedido: r.pedido, dice: (r.encendio ? 'Encendí a Los 4 y ' : 'Los 4 ') + (r.en_cola ? 'tienen tu pedido en la cola (posición ' + r.posicion + ')' : 'ya salieron a trabajar') + '; al terminar, el resultado sale en tu pantalla.' };
+  return { ok: true, pedido: r.pedido, dice: (r.encendio ? 'Encendí a Los 4 y ' : 'Los 4 ') + (r.ya ? 'ya tenían ese pedido: sigue desde donde iba' : r.en_cola ? 'tienen tu pedido en la cola (posición ' + r.posicion + ')' : 'ya salieron a trabajar') + '; al terminar, el resultado sale en tu pantalla.' };
 }
 function cuatroVozPedido_(adm, pedido) {
   var r = cuatroPedidoYa_(adm, pedido, 'llamada');

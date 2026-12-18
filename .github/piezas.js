@@ -43,7 +43,7 @@ function falsoDoc() {
 const doc = falsoDoc(), w = { document: doc };
 new Function('window', leer('js/alma-cuatro-colores.js'))(w);
 const P = w.SAPiezas || {}, C = w.AlmaCuatroColores || {};
-ok(P.colores === C && C.roles && JSON.stringify(C.roles) === JSON.stringify(T.los4.roles) && JSON.stringify(C.claros) === JSON.stringify(T.los4.claro) && JSON.stringify(C.universo) === JSON.stringify(GEN.bloqueJS && JSON.parse(JSON.stringify(T.los4.universo))),
+ok(P.colores === C && C.roles && JSON.stringify(C.roles) === JSON.stringify(T.los4.roles) && JSON.stringify(C.claros) === JSON.stringify(T.los4.claro) && JSON.stringify(C.universo) === JSON.stringify(T.los4.universo),
   '1 · Los 4 de la pieza son los de siempre: AlmaCuatroColores es SAPiezas.colores y sus colores y su mini universo salen de piezas.json');
 
 /* 2 · la escala común y la roca */

@@ -46,6 +46,8 @@ const CIERRE_A_MANO = /\b(di|dime|decir|dile)\s+[«"']?(cierra|pausa)\b|\bcierra
 /* Conteo de promesas en un mensaje a Juan (promesa-conteo, Decisión 094): el aviso con n, o un envío con «N promesas». */
 const PROMESA_CONTEO_AVISO = /'promesa_vencida'\s*,\s*\{[^}]*\bn\s*:/;
 const ENVIO_A_JUAN = /\b(avisoPoner_|vozAvisoPoner_|escalar_|pushA_|pendCrear_|notificar_|retPoner_|waEnviar_|correo_)\(/;
+/* Un aviso de avance a Juan (isla-solo-pide, Decisión 117): «quedó pedido», «ya está en proceso», «se publica solo»… */
+const AVISO_AVANCE = /qued[oó] pedido|est[aá] en proceso|ya se est[aá] (implementando|haciendo)|se publica solo|ya qued[oó] (el cambio|listo)|lo recib[ií] y/i;
 const PROMESA_CONTEO = [/(promesas?|cosas que le prometimos)[^'"]*['"]\s*\+\s*[\w.]+\.length/i, /[\w.]+\.length\s*\+\s*['"][^'"]*(promesas|cosas que le prometimos)/i];
 const QR_A_MANO = /\bSAQR\.(?:matriz|pintar|componer)\s*\(|\bkqaPintar_\s*\(/;
 /* Columna «Evitar» de docs/GLOSARIO.md: solo los términos que nunca son correctos en un texto de la app (la prueba exige
@@ -296,6 +298,12 @@ const REGLAS = [
     aplica: (f) => /^(apps-script|js|alma)\/.+\.(js|html)$/.test(f),
     mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return /['"`]video_visto['"`]/.test(x) && !/AVISO_TIPOS_FUERA_\s*=/.test(x); },
     mensaje: 'No pongas un aviso «video_visto»: vozAvisoPoner_ lo niega (AVISO_TIPOS_FUERA_, apps-script/voz.js). Si lo pidió una sesión de Claude, ella lee el resumen con ver_video_estado; si lo pidió Juan desde Alma, va en esa conversación (vvContar_, apps-script/vervideo.js, con opGuardar_ al hilo de Claudio). Solo «video_fallo» avisa, y solo si el pedido vino de Juan.' },
+  { id: 'isla-solo-pide', regla: 'La isla solo muestra lo que pide algo a Juan (con sus respuestas rápidas) o el avance de una solicitud en su línea de tiempo; nunca un aviso de «quedó pedido», «en proceso» o «cambio listo» ni un «Entendido» solo (Juan, 18-dic-2026; Decisión 117 (docs/decisiones/117-la-isla-solo-pide-o-muestra-el-avance.md))',
+    aplica: (f) => /^(apps-script|js|alma)\/.+\.(js|html)$/.test(f),
+    mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l;
+      if (/^js\/(sa-destino|alma-isla|alma-isla-reglas|progreso-isla)\.js$/.test(f) && /["'`]Entendido["'`]/.test(x)) return true;
+      return ENVIO_A_JUAN.test(x) && AVISO_AVANCE.test(x); },
+    mensaje: 'A la isla solo llega lo que pide algo: una decisión con sus opciones o un tipo de MENSAJE_ACCION_ con sus respuestas rápidas (apps-script/mensajes.js, mensajeIsla_). El avance de una solicitud no es un aviso: va en su línea de tiempo (apps-script/progreso.js) y la isla la muestra sola (progresoAuto_). Si tu aviso es un avance, ponle un tipo de MENSAJE_PROGRESO_; si solo se lee, uno de MENSAJE_SOLO_LEER_. Nada de «Entendido» solo en la isla: lo que no pide nada va a Notificaciones.' },
   { id: 'blob-en-mensaje', regla: 'Un enlace blob: nunca sale en un correo, un mensaje ni la hoja de compartir: se manda el ARCHIVO (18-dic-2026: a una recepción le llegó un correo con solo «blob:https://hub.spacioam.com/…»)',
     aplica: (f) => /\.(js|html|gs)$/.test(f) && !/^(\.github|docs|specs|kits|pruebas|node_modules)\//.test(f) && !/vendor\//.test(f),
     mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return BLOB_EN_MENSAJE.some((r) => r.test(x)); },
@@ -536,6 +544,10 @@ function prueba() {
   ok(cae('aviso-video-visto', 'apps-script/vervideo.js', "  avisoPoner_(adm, 'video_visto', d, null, { nivel: 3 });"), 'aviso-video-visto · volver a poner «Ya vi el video» como aviso cae');
   ok(!cae('aviso-video-visto', 'apps-script/voz.js', "var AVISO_TIPOS_FUERA_ = ['video_visto'];"), 'aviso-video-visto · la lista que lo niega pasa');
   ok(!cae('aviso-video-visto', 'apps-script/vervideo.js', "  if (d && d.fallo) avisoPoner_(adm, 'video_fallo', d, null, { nivel: 3 });"), 'aviso-video-visto · «no pude verlo» pasa');
+  ok(cae('isla-solo-pide', 'apps-script/x.js', "  vozAvisoPoner_(adm, 'Tu pedido quedó pedido y ya está en proceso.', null, { nivel: 3 });"), 'isla-solo-pide · un aviso de «quedó pedido / en proceso» cae');
+  ok(cae('isla-solo-pide', 'js/sa-destino.js', '    zr.appendChild(boton("Entendido", "listo", function () { leido(m); }));'), 'isla-solo-pide · un «Entendido» solo en la isla cae');
+  ok(!cae('isla-solo-pide', 'apps-script/x.js', "  avisoPoner_(jefe, 'huesped_espera', { propiedad: p }, '', { nivel: 1, conv: c });"), 'isla-solo-pide · un aviso que pide algo pasa');
+  ok(!cae('isla-solo-pide', 'alma/x.html', '    <button>Entendido</button>'), 'isla-solo-pide · un «Entendido» fuera de la isla pasa');
   const c1 = revisarCommit('Alma · algo con `voz.js`\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://x');
   ok(c1.malos.length === 1 && /graves/.test(c1.malos[0]), 'commit · backticks caen');
   const c2 = revisarCommit('Usa claude-sonnet-4-5 para leer\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://x');

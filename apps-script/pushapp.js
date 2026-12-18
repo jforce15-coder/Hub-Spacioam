@@ -105,6 +105,10 @@ function pushAppCuerpo_(adm, a, ll) {
      vivo de Alma) como el banner B; necesita saber si es una decisión y si es de un trámite de Los 4.
      Decisión 103 (docs/decisiones/103-las-tres-formas-del-aviso.md) */
   if (s.decide) datos.decide = true;
+  /* Fuera de la app, la isla del iPhone solo lleva lo que pide algo: «accion» o «progreso» (mensajeIsla_, mensajes.js).
+     Decisión 117 (docs/decisiones/117-la-isla-solo-pide-o-muestra-el-avance.md) */
+  var isla = s.decide ? 'accion' : (typeof mensajeIsla_ === 'function' ? mensajeIsla_(a, null) : '');
+  if (isla) datos.isla = isla;
   if (a.rol && /^[a-z]{3,20}$/.test(String(a.rol))) datos.rol = String(a.rol);
   if (a.origen === 'encargo' || datos.rol) datos.los4 = true;
   if (ver && s.titulo && s.lineas && s.lineas.length) { datos.titulo = String(s.titulo).slice(0, 60); datos.lineas = s.lineas.slice(0, 3); }

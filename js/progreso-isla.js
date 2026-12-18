@@ -9,6 +9,9 @@
    · La isla tiene un solo estado fijo: si Alma está ahí (escucha o acompaña) o lo tiene otro (Jam En vivo), no se toca y
      se vuelve a intentar en la vuelta siguiente (AlmaIsla.estadoDe).
    · Tocarla: si ese ya está en tu app, se quita (progreso_visto); si no, abre su línea de tiempo (alma/progreso.html).
+   · Sin fijar nada, el Hub manda también las solicitudes que se mueven ahora o se quedaron atoradas (auto: true,
+     progresoAuto_): rotan igual y tocarlas abre su línea de tiempo. Es lo que reemplaza los avisos de «cambio listo».
+     Decisión 117 (docs/decisiones/117-la-isla-solo-pide-o-muestra-el-avance.md)
    Decisión 100 (docs/decisiones/100-progreso-de-cada-pedido.md) ── */
 (function (w, d) {
   "use strict";
@@ -42,7 +45,7 @@
     S.puesto = r ? clave : "";
   }
   function tocar(f) {
-    if (f.etapa && f.etapa.hecho) {
+    if (f.etapa && f.etapa.hecho && !f.auto) {
       S.fijados = S.fijados.filter(function (x) { return x.id !== f.id; }); S.puesto = ""; pintar();
       pedir("progreso_visto", { id: f.id });
       return;

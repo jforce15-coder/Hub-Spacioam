@@ -3,6 +3,7 @@
 **Fecha:** 17-dic-2026 · **Quién decidió:** Juan (qué) · Claude (técnica: cómo)
 
 > La Decisión 107 cambia dónde empieza A: debajo de la isla y del área segura, no encima de la isla.
+> La Decisión 117 deja en la isla solo lo que pide algo (con respuestas rápidas) y el avance de las solicitudes.
 
 ## Contexto
 En el banco «Avisos desde la isla» (registro, Alma App › Isla) había tres maneras de que un mensaje de Alma saliera de
@@ -31,7 +32,7 @@ Ya regía la Decisión 099: solo una decisión sale sola, una a la vez, y cerrar
   - **B · el banner** en cualquier otra pantalla, para la decisión que sale sola (abreSola, Decisión 099): angosto, cuelga
     de la isla, con Alma en su hueco a la izquierda, el título y «Decisión · toca para decidir». Tocarlo abre A. Se recoge
     solo al número a los 8 s (al ritmo de Alma), o al tocar fuera o deslizarlo hacia arriba (y entonces calla 30 min).
-  - Lo informativo nunca es B ni A por su cuenta: suma al número, como antes.
+  - Lo informativo nunca es B ni A por su cuenta. (La Decisión 117 lo saca de la isla: ya no suma al número.)
 - **Fuera de la app, la misma forma B en la isla del iPhone** (alma-app): el aviso va en la Actividad en vivo de Alma que
   esté viva (Alma en segundo plano, Los 4, el progreso): el mensaje a un lado y Alma viva del otro (la roca con su aro que
   da la vuelta), y Los 4 debajo cuando el aviso es de un trámite suyo. En no molestar, la isla solo muestra el número.

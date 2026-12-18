@@ -329,7 +329,7 @@ function caja(o) {
   ok(!/bottom\s*:/.test((SD.match(/var CSS = [\s\S]*?;\n/) || [''])[0].replace(/inset|padding-bottom|margin-bottom/g, '')), '11 · el estilo de la ventanita no la pega abajo (nada de bottom:)');
   const chip = (SD.match(/function chip\(\) \{[\s\S]*?\n  \}/) || [''])[0];
   ok(/if \(islaAvisa\(\)\) return;/.test(chip), '11 · si la isla ya dice cuántos mensajes hay, no se pone otra señal encima de ella');
-  ok(/n \+ " mensajes por leer"/.test(SD) && /AlmaIsla\.estado\(\{ id: "mensajes-alma"/.test(SD), '11 · el número va dentro del texto de la isla («5 mensajes por leer») y se queda fijo');
+  ok(/n \+ " por atender"/.test(SD) && /AlmaIsla\.estado\(\{ id: "mensajes-alma"/.test(SD), '11 · el número va dentro del texto de la isla («2 por atender»: solo lo que pide algo, Decisión 117) y se queda fijo');
 }
 
 /* ── 12. Para después y responder desde la ventanita (Juan, 17-dic-2026: deslizar para posponer como en los correos,
@@ -337,11 +337,13 @@ function caja(o) {
 {
   const { ctx, props } = caja();
   const ses = { email: JUAN.email };
-  ctx.vozAvisoPoner_(JUAN, 'El equipo terminó la limpieza.', 'q1', { origen: 'encargo', nivel: 2 });
+  ctx.vozAvisoPoner_(JUAN, 'El equipo terminó la limpieza.', 'q0', { origen: 'encargo', nivel: 2 });
+  ctx.vozAvisoPoner_(JUAN, 'Hay un huésped esperando al equipo.', 'q1', { nivel: 2, tipo: 'huesped_espera' });
   ctx.vozAvisoPoner_(JUAN, 'Un huésped espera tu decisión.', 'q2', { nivel: 2, contexto: { opciones: [{ texto: 'Sí, mándalo' }, { texto: 'Yo le escribo', recomendada: true }, { texto: 'Ya está' }] } });
   let sl = ctx.mensajesSinLeerApi_(ses);
   const q1 = sl.mensajes.filter(m => /^av:q1:/.test(m.id))[0], q2 = sl.mensajes.filter(m => /^av:q2:/.test(m.id))[0];
-  ok(q1 && !q1.respuestas && q1.decide === false, '12 · sin decisión: no trae respuestas, solo se descarta (Decisión 099)');
+  ok(!sl.mensajes.some(m => /^av:q0:/.test(m.id)), '12 · lo informativo no llega a la isla (Decisión 117)');
+  ok(q1 && !q1.respuestas && q1.decide === false && q1.isla === 'accion' && q1.contexto.opciones.length === 3 && q1.contexto.opciones[0].ir, '12 · lo que pide algo sin ser decisión trae sus respuestas rápidas (Decisión 117)');
   ok(q2 && !q2.respuestas && q2.decide === true && q2.contexto.opciones.length === 3, '12 · una decisión trae sus opciones A · B · C (decide)');
   const po = ctx.mensajePosponerApi_(ses, { id: q1.id });
   const h = new Date(po.hasta);
@@ -406,7 +408,7 @@ function caja(o) {
   ok(R.abreSola([dec2, urg], { ahora, calladoHasta: ahora + 60000 }) === urg, '13 · callada, solo lo urgente (la lista fija de La jornada de Alma) sale');
   ok(R.abreSola([dec2], { ahora, calladoHasta: ahora - 1 }) === dec2, '13 · pasado el rato, una decisión nueva vuelve a poder salir');
   const bi = R.botonesDe(info), bd = R.botonesDe(Object.assign({ donde: { t: 'pend', id: 'p' } }, dec));
-  ok(bi.entendido && !bi.opciones.length && !bi.secundarios.length, '13 · lo informativo: un único «Entendido», sin botones de decisión ni de voz');
+  ok(!bi.opciones.length && !bi.secundarios.length && !('entendido' in bi), '13 · lo informativo: sin botones (ya no llega a la isla, Decisión 117)');
   ok(!bd.entendido && bd.opciones.length === 2 && bd.opciones.filter(o => o.rec).length === 1 && bd.secundarios.join() === 'voz,ver', '13 · una decisión: A · B · C con una recomendada; voz y «Ver todo» como secundarios');
   ok(!R.botonesDe({ id: 'x', contexto: D, decide: false }).opciones.length, '13 · decide manda: algo informativo con opciones viejas no trae botones de decisión');
   /* Alma y la ventanita no se cruzan: Alma va a su hueco en la barra de arriba; la ventanita nunca llega a la barra de abajo */
@@ -439,7 +441,7 @@ function caja(o) {
     [info, {}, 'pildora', 'lo informativo: el número'],
     [dec, { tocado: true }, 'isla', 'tocar (el banner, el número o la notificación): A'],
     [dec, { tocado: true, conferencia: true }, 'isla', 'en una reunión, tocar el número también abre A'],
-    [info, { tocado: true }, 'isla', 'lo informativo, al tocarlo: A (con su único «Entendido»)'],
+    [info, { tocado: true }, 'isla', 'la forma de algo tocado es A (lo informativo no llega: mensaje() lo lleva a su renglón, Decisión 117)'],
     [null, { tocado: true }, 'pildora', 'sin mensaje no hay nada que abrir'],
   ];
   tabla.forEach(([m, o, f, d]) => ok(R.forma(m, o) === f, '13 · forma: ' + d));
@@ -455,7 +457,7 @@ function caja(o) {
   ok(/cerrar\(\)/.test(fn('leido')) && /cerrar\(\)/.test(fn('posponer')) && /guardar\(K_CALLA/.test(fn('cerrar')), '13 · todo cierre pasa por cerrar(), que calla las que siguen');
   ok(/boton\("Minimizar", "min", function \(\) \{ cerrar\(\); \}\)/.test(SD) && /if \(dy < -36\) cerrar\(\)/.test(SD) && /d\.addEventListener\("pointerdown", function \(e\) \{\s*if \(!M\.el/.test(SD), '13 · Minimizar, deslizar hacia arriba y tocar fuera la esconden (y la callan)');
   const pin = fn('pintar');
-  ok(/botonesDe\(m\)/.test(pin) && /if \(bt\.opciones\.length\)/.test(pin) && /if \(bt\.entendido\)/.test(pin) && !/m\.respuestas/.test(SD), '13 · pintar pone los botones solo de botonesDe (nada de respuestas cortas en lo informativo)');
+  ok(/botonesDe\(m\)/.test(pin) && /if \(bt\.opciones\.length\)/.test(pin) && !/Entendido/.test(pin) && !/m\.respuestas/.test(SD), '13 · pintar pone los botones solo de botonesDe y nunca un «Entendido» solo (Decisión 117)');
   ok(/abreSola\(M\.lista/.test(fn('poner')) && !/pintar\(/.test(fn('sinLeer')), '13 · al abrir o volver a Alma, solo abreSola decide si sale una');
   ok(/setAttribute\("data-sa-hueco", ALMA_HUECO\)/.test(pin) && /hu\.removeAttribute\("data-sa-hueco"\)/.test(fn('recoger')), '13 · la ventanita le da a Alma su hueco y se lo quita al recogerse');
   ok(/!cp\.el\.hasAttribute\("data-sa-hoja"\)\)\) continue;/.test(NAV) && /d\.querySelector\("\[data-sa-hoja\] \[data-sa-hueco\]"\)/.test(NAV), '13 · sa-nav sienta a Alma en el hueco de la ventanita aunque no la tape (hojaConHueco)');
@@ -467,6 +469,51 @@ function caja(o) {
   ok(cn.titulo === 'Cambio listo' && /Ya quedó el cambio/.test(cn.linea), '13 · un texto que ya dice lo que importa se queda igual');
   const MJ = leer('mensajes.js');
   ok(/out\.decide = /.test(MJ) && /out\.urgente = /.test(MJ) && !/MENSAJE_RESPUESTAS_/.test(MJ), '13 · el Hub marca decide y urgente en cada mensaje y ya no arma respuestas cortas');
+}
+
+/* ── 14. La isla solo pide algo o muestra el avance (Juan, 18-dic-2026, con las capturas de «Cambio listo» y «Huésped
+   escalado»: «solo deberíamos de poner notificaciones que necesiten nuestra acción o ver el progreso de alguna solicitud…
+   Todas las notificaciones de quedó pedido, ya está en proceso, esas no son necesarias»). Falla si un aviso de avance
+   vuelve a la isla, si lo que pide algo sale sin respuestas rápidas, si un caso ya atendido sigue saliendo o si un tipo de
+   aviso nuevo no dice qué es para la isla. Decisión 117 (docs/decisiones/117-la-isla-solo-pide-o-muestra-el-avance.md) ── */
+{
+  const { ctx, props } = caja();
+  const ses = { email: JUAN.email };
+  ok(ctx.mensajeIsla_({ tipo: 'claude_listo' }, null) === 'progreso' && ctx.mensajeIsla_({ tipo: 'claude_unido' }, null) === 'progreso' && ctx.mensajeIsla_({ tipo: 'cola_sesion' }, null) === 'progreso', '14 · cambio listo, unido y retomado son avance (van en la línea de tiempo, no como aviso)');
+  ok(ctx.mensajeIsla_({ tipo: 'huesped_espera' }, null) === 'accion' && ctx.mensajeIsla_({ tipo: 'vuelo_aterrizo' }, null) === '' && ctx.mensajeIsla_({ tipo: 'otro' }, { opciones: [{ texto: 'Sí' }] }) === 'accion', '14 · pide algo: una decisión o un tipo con respuestas rápidas; lo demás se queda en Notificaciones');
+  ctx.avisoPoner_(JUAN, 'claude_listo', { titulo: 'Mandados: llévame' }, 'p1', { nivel: 3 });
+  ctx.avisoPoner_(JUAN, 'huesped_espera', { propiedad: 'Edificio de ejemplo 101', escalado: true }, 'h1', { nivel: 1, conv: 'res-ejemplo-1' });
+  let sl = ctx.mensajesSinLeerApi_(ses);
+  ok(sl.ok && sl.total === 1 && /^av:h1:/.test(sl.mensajes[0].id), '14 · a la isla llega el huésped escalado y no «Cambio listo»');
+  const h1 = sl.mensajes[0], op = h1.contexto.opciones.map(o => o.texto);
+  ok(op.join('|') === 'Abrir la conversación|Ya lo atiendo yo|Que lo vea el equipo' && h1.contexto.opciones[0].ir && h1.contexto.opciones[0].recomendada && h1.cara.titulo === 'Huésped escalado', '14 · el huésped escalado trae respuestas rápidas (abrir la conversación, la recomendada; ya lo atiendo; que lo vea el equipo)');
+  const r = ctx.mensajeResponder_(ses, { id: h1.id, opcion: 1 });
+  ok(r.ok && r.opcion === 'Ya lo atiendo yo' && ctx.mensajeRespuestas_(JUAN)[0].opcion === 'Ya lo atiendo yo', '14 · «Ya lo atiendo yo» queda como su respuesta (Alma la lee)');
+  ctx.avisoPoner_(JUAN, 'huesped_espera', { propiedad: 'Edificio de ejemplo 102', escalado: true }, 'h2', { nivel: 1, conv: 'res-ejemplo-2' });
+  const h2 = ctx.mensajesSinLeerApi_(ses).mensajes.filter(m => /^av:h2:/.test(m.id))[0];
+  ok(h2 && !ctx.mensajeResponder_(ses, { id: h2.id, opcion: 0 }).ok, '14 · «Abrir la conversación» no es una respuesta: lo hace la página (ir)');
+  /* se cierra solo cuando el caso ya se atendió (vigAvisos_: la decisión del caso ya no está abierta) */
+  let llamadas = 0; const vf = ctx.vigFiltrar_;
+  ctx.vigFiltrar_ = (fuente, lista, o) => { llamadas++; return fuente === 'aviso' ? lista.filter(a => a.conv !== 'res-ejemplo-2') : lista; };
+  sl = ctx.mensajesSinLeerApi_(ses);
+  ok(llamadas === 1 && !sl.mensajes.some(m => /^av:h2:/.test(m.id)), '14 · el caso ya atendido (vigencia) deja de salir solo en la isla');
+  ctx.vigFiltrar_ = vf;
+  /* la página: una sola puerta (pide) */
+  const SD = fs.readFileSync(path.join(RAIZ, 'js', 'sa-destino.js'), 'utf8');
+  const oy = [], w = { addEventListener: () => {}, localStorage: { getItem: () => null, setItem() {} }, innerWidth: 390, innerHeight: 844 };
+  vm.runInNewContext(SD, { window: w, document: { readyState: 'loading', addEventListener: (t) => oy.push(t), documentElement: {}, querySelector: () => null }, setTimeout: () => 0, URLSearchParams, Promise, JSON, Math, Date, Object, Array, String, Number, RegExp, console });
+  const R = w.SADestino.reglas, rap = [{ texto: 'Abrir la conversación', ir: true, recomendada: true }, { texto: 'Ya lo atiendo yo' }];
+  ok(!R.pide({ id: 'a', contexto: { pasaba: 'Cambio listo' }, decide: false }) && R.pide({ id: 'b', contexto: { pasaba: 'x', opciones: rap }, isla: 'accion', decide: false }) && !R.pide({ id: 'c', contexto: { pasaba: 'x' }, isla: 'accion' }), '14 · pide(): solo lo que pide algo y trae respuestas');
+  const bt = R.botonesDe({ id: 'b', contexto: { pasaba: 'x', opciones: rap }, isla: 'accion', decide: false, donde: { t: 'conv', id: 'c' } });
+  ok(bt.opciones.length === 2 && bt.opciones[0].ir && bt.secundarios.join() === 'voz', '14 · sus respuestas rápidas en fila (la que abre, primero) y sin «Ver todo» repetido');
+  ok(/if \(pide\(x\) && !ya\[x\.id\]\)/.test(SD) && /!pide\(r\.mensaje\)\) \{ ver\("noti", id\)/.test(SD) && /if \(o\.ir\) irYa\(m\); else if \(o\.despues\) posponer\(m\);/.test(SD), '14 · poner y mensaje() pasan por pide(); ir abre su conversación y «Más tarde» pospone');
+  /* todo tipo de aviso dice qué es para la isla: pide algo, avance o para leer */
+  const AT = leer('avisotexto.js'), MJ = leer('mensajes.js');
+  const tipos = (AT.match(/case '([a-z_0-9]+)'/g) || []).map(x => x.slice(6, -1));
+  const sinLugar = tipos.filter(t => !ctx.MENSAJE_ACCION_[t] && !ctx.MENSAJE_PROGRESO_[t] && ctx.MENSAJE_SOLO_LEER_.indexOf(t) < 0);
+  ok(tipos.length > 20 && !sinLugar.length, '14 · cada tipo de aviso dice qué es para la isla (MENSAJE_ACCION_, MENSAJE_PROGRESO_ o MENSAJE_SOLO_LEER_ en mensajes.js): ' + (sinLugar.join(', ') || 'todos'));
+  ok(/datos\.isla = isla/.test(leer('pushapp.js')), '14 · el push le dice a la app qué es para la isla (fuera de la app, la isla del iPhone solo lleva lo que pide algo)');
+  ok(/mensajeIsla_/.test(MJ) && /m\.isla === 'accion'/.test(MJ), '14 · mensajes_sin_leer solo devuelve lo que pide algo');
 }
 
 if (fallo) process.exit(1);

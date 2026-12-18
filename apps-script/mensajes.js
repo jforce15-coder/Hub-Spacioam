@@ -108,8 +108,56 @@ function mensajeVestir_(a, adm, leidos) {
      Decisión 099 (docs/decisiones/099-la-ventanita-solo-sale-con-una-decision.md) */
   out.decide = !!(ctx && ctx.opciones && ctx.opciones.length);
   out.urgente = Number(a.nivel || s.nivel) === 1 && !a.conferencia;
+  /* La isla solo pide o muestra el avance (Decisión 117): lo que pide algo y no trae opciones lleva sus respuestas rápidas. */
+  out.isla = mensajeIsla_(a, ctx);
+  var rapidas = !out.decide && out.isla === 'accion' ? mensajeRapidas_(a) : null;
+  if (rapidas && ctx) ctx.opciones = rapidas;
   out.cara = mensajeCara_(out);
   return out;
+}
+
+/* ═══ LA ISLA SOLO PIDE ALGO O MUESTRA EL AVANCE (Juan, 18-dic-2026, con capturas de «Cambio listo» y «Huésped escalado»:
+   «aquí solo deberíamos de poner notificaciones que necesiten nuestra acción o ver el progreso de alguna solicitud… que
+   vaya poniendo los timelines y muestre cuando se quedaron atorados… Solo mostrar notificaciones cuando necesite algo de
+   nosotros, con las respuestas rápidas… Todas las notificaciones de quedó pedido, ya está en proceso, esas no son
+   necesarias»).
+   mensajeIsla_ es la ÚNICA que decide qué hace un aviso en la isla (la ventanita del inicio, su número y la isla del iPhone
+   por el push, pushapp.js):
+     · 'accion': espera algo de Juan. Una decisión con sus opciones, o un tipo de MENSAJE_ACCION_, que trae sus respuestas
+       rápidas (mensajeRapidas_). Nunca sale con solo «Entendido».
+     · 'progreso': es un avance de una solicitud (MENSAJE_PROGRESO_: cambio listo, unido, retomado, entregado…). No es aviso:
+       el avance va en la línea de tiempo de esa solicitud (apps-script/progreso.js), que la isla muestra sola (progresoAuto_).
+     · '': lo demás (para leer). Se queda en Notificaciones; la isla no lo cuenta ni lo abre.
+   Decisión 117 (docs/decisiones/117-la-isla-solo-pide-o-muestra-el-avance.md) */
+var MENSAJE_PROGRESO_ = { claude_listo: 1, claude_unido: 1, escalar_entregado: 1, escalar_no_unido: 1, escalar_no_publico: 1,
+  cola_sesion: 1, cuatro_listo: 1 };
+/* Las respuestas rápidas de lo que pide algo sin traer opciones. ir: abre su conversación o su tarjeta (y queda leído);
+   despues: vuelve mañana a las 8 (mensajePosponer_). Las demás son la respuesta de Juan (mensajeResponder_). */
+var MENSAJE_LUEGO_ = { texto: 'Más tarde', despues: true };
+var MENSAJE_ACCION_ = {
+  huesped_espera: [{ texto: 'Abrir la conversación', ir: true, recomendada: true }, { texto: 'Ya lo atiendo yo' }, { texto: 'Que lo vea el equipo' }],
+  promesa_sube: [{ texto: 'Ver la conversación', ir: true, recomendada: true }, MENSAJE_LUEGO_],
+  promesa_vencida: [{ texto: 'Ver la conversación', ir: true, recomendada: true }, MENSAJE_LUEGO_],
+  claude_pregunta: [{ texto: 'Ver la duda', ir: true, recomendada: true }, MENSAJE_LUEGO_],
+  claude_fallo: [{ texto: 'Ver qué pasó', ir: true, recomendada: true }, MENSAJE_LUEGO_],
+  cuatro_necesita: [{ texto: 'Ver y decidir', ir: true, recomendada: true }, MENSAJE_LUEGO_],
+  correo_autorizacion: [{ texto: 'Ver el correo', ir: true, recomendada: true }, MENSAJE_LUEGO_],
+  correo_respuesta: [{ texto: 'Revisar la respuesta', ir: true, recomendada: true }, MENSAJE_LUEGO_],
+  pend_repregunta: [{ texto: 'Contestar', ir: true, recomendada: true }, MENSAJE_LUEGO_]
+};
+/* Lo que solo se lee (se queda en Notificaciones, la isla no lo cuenta). Un tipo nuevo de avisotexto.js va en una de las tres
+   listas: lo revisa .github/notif-ajustes.js (bloque 14). */
+var MENSAJE_SOLO_LEER_ = ['claude_consulta', 'agenda_salir', 'video_fallo', 'vigilancia_paso', 'vigilancia_error', 'vigilancia_vencio',
+  'vuelo_sin_hora', 'vuelo_cancelado', 'vuelo_aterrizo', 'vuelo_fallo', 'voz_uso_80', 'voz_local', 'voz_iphone', 'voz_hibrida_reporte', 'kindle_nuevo'];
+function mensajeIsla_(a, ctx) {
+  var tipo = String((a && a.tipo) || '');
+  if ((ctx && ctx.opciones && ctx.opciones.length) || MENSAJE_ACCION_[tipo]) return 'accion';
+  if (MENSAJE_PROGRESO_[tipo]) return 'progreso';
+  return '';
+}
+function mensajeRapidas_(a) {
+  var l = MENSAJE_ACCION_[String((a && a.tipo) || '')];
+  return l ? l.map(function (o) { var x = { texto: o.texto }; if (o.recomendada) x.recomendada = true; if (o.ir) x.ir = true; if (o.despues) x.despues = true; return x; }) : null;
 }
 /* LA CARA DEL MENSAJE: la única que decide qué dice la ventanita arriba (Juan, 17-dic-2026, con la captura de «Ya vi el
    video…; el resumen está en el hilo de desarrollo»: «no hay jerarquía de texto»). → { de, titulo, linea }:
@@ -146,8 +194,12 @@ function mensajesSinLeerApi_(ses) {
   var l = mensajeHistorial_(adm).filter(function (a) {
     var h = desp[String(a.id)]; if (a.prueba || leidos.indexOf(String(a.id)) >= 0 || h > ahora) return false;
     return a.ts >= lim || !!h;
-  }).reverse();
-  return { ok: true, total: l.length, para_despues: mensajeParaDespues_(adm, leidos, desp), mensajes: l.slice(0, 5).map(function (a) { return mensajeVestir_(a, adm, leidos); }) };
+  }).filter(function (a) { return a.decide || mensajeIsla_(a, a.ctx) === 'accion'; }).reverse();   // antes de vestir: vestir lee hojas
+  /* Lo ya atendido se cierra solo (vigencia.js, vigAvisos_): el caso del huésped que alguien respondió, la tarjeta que se
+     cerró, el tema que ya no está. Y a la isla solo llega lo que pide algo (mensajeIsla_, Decisión 117). */
+  if (typeof vigFiltrar_ === 'function' && l.length) { try { var vr = [], vp = []; try { vr = retLeer_(adm); } catch (e) {} try { vp = pendFilas_(); } catch (e) {} l = vigFiltrar_('aviso', l, { rets: vr, pends: vp }); } catch (e) { console.error('mensajesSinLeer vigencia: ' + e); } }
+  var vs = l.slice(0, 5).map(function (a) { return mensajeVestir_(a, adm, leidos); }).filter(function (m) { return m.isla === 'accion'; });
+  return { ok: true, total: l.length, para_despues: mensajeParaDespues_(adm, leidos, desp), mensajes: vs };
 }
 /* «Entendido» o «Ir a decidir»: queda leído (solo su id). */
 function mensajeLeidoApi_(ses, b) {
@@ -233,6 +285,9 @@ function mensajeResponder_(ses, b) {
   if (i < 0 && out.texto) i = mensajeOpcionDe_(out.texto, lista);
   if (i >= 0 && i < lista.length) out.opcion = lista[i];
   if (!out.opcion && !out.texto && !out.audio) return { ok: false, error: 'Elige una opción, escribe o graba tu respuesta.' };
+  /* «Abrir la conversación» o «Más tarde» (mensajeRapidas_) no son una respuesta: los hace la página (ir o posponer). */
+  var oe = i >= 0 && i < ops.length ? ops[i] : null;
+  if (oe && (oe.ir || oe.despues)) return { ok: false, error: oe.ir ? 'Esa opción abre su conversación.' : 'Esa opción lo deja para después.' };
   var r = null;
   if (m.donde && m.donde.t === 'pend' && m.donde.id) {
     var dice = out.opcion || (out.texto + (out.audio ? ' · Nota de voz: ' + out.audio : ''));

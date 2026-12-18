@@ -211,6 +211,11 @@
       "#sa-nav-root .san-chat.cvt>.cv-arriba{position:relative;z-index:6;flex:none;padding:10px 12px 8px}",
       "#sa-nav-root .san-chat.cvt>form.san-pie{background:transparent;border:0;padding:6px 12px 12px 14px;align-items:flex-end}",
       "#sa-nav-root .san-chat.cvt .san-send{width:var(--cv-r,74px);height:var(--cv-r,74px)}",
+      /* Enviar siempre a la vista al final de la píldora del chat escrito (Juan, 18-dic-2026: «Alma tapa el botón de Send»): sin
+         texto, apagado y sin tocar, y el emoji le deja su lugar (el teclado ya trae los suyos; así la caja tiene los mismos 4
+         botones y «Mensaje…» cabe en un renglón); con texto se enciende, vuelve el emoji y el micrófono y la imagen se van,
+         como antes. La roca queda en su asiento a la derecha, nunca encima. Decisión 145 (docs/decisiones/145-enviar-siempre-a-la-vista-y-la-roca-en-su-asiento.md) */
+      "#sa-nav-root .san-chat.cvt>form>.cv-pil .cv-env{display:grid}#sa-nav-root .san-chat.cvt>form:not(.lleno)>.cv-pil .cv-env{opacity:.35;pointer-events:none}#sa-nav-root .san-chat.cvt>form:not(.lleno)>.cv-pil .cv-emo{display:none}",
       /* sin .cvt (Notificaciones o Pendientes encima, o el chat cerrado) las piezas no se ven ni se animan: no salen dobles */
       "#sa-nav-root .san-chat:not(.cvt)>.cv-fondo,#sa-nav-root .san-chat:not(.cvt)>.cv-arriba,#sa-nav-root .san-chat:not(.cvt)>form>.cv-pil{display:none}",
       "#sa-nav-root .san-chat.cvt .san-fijado{width:auto;margin:2px 14px 6px;border:0;border-radius:22px;color:#3E3F3F;" + p.claroLiviano + ";box-shadow:0 18px 40px -26px rgba(40,25,25,.55)}",
@@ -427,6 +432,7 @@
     var m3 = hd.querySelector(".san-menu3"); if (m3) cab.appendChild(m3);
     var pil = CH.pil = pildora("texto", campo); f.insertBefore(pil, send || f.firstChild);
     var emo = f.querySelector(".san-emojis"); if (emo) pil.appendChild(emo);
+    var en = pil.querySelector(".cv-env"); if (en) en.setAttribute("aria-disabled", f.classList.contains("lleno") ? "false" : "true");   // Enviar siempre se ve; sin texto, apagado (Decisión 145)
     var b = function (sel, n) { var x = cab.querySelector(sel) || pil.querySelector(sel); if (x) x.addEventListener("click", function (e) { e.stopPropagation(); accion(n, x); }); };
     b(".cv-atras", "atras"); b(".cv-llamar", "llamar"); b(".cv-colgar", "colgar"); b(".cv-silencio", "silencio"); b(".cv-mas3", "menu");
     b(".cv-cam", "cam"); b(".cv-mic", "mic"); b(".cv-emo", "emo"); b(".cv-img", "mas");

@@ -674,7 +674,10 @@
     "@media (prefers-reduced-motion:reduce){.san-scope .san-adj{animation:none}.san-scope .san-adj.leyendo small::after{animation:none}}",
     /* Soltar un archivo sobre el chat: un marco durazno mientras está encima. */
     ".san-scope .san-chat.soltando::after{content:'Suelta el archivo para Alma';position:absolute;inset:8px;border:2px dashed #E9826A;border-radius:22px;background:rgba(255,248,244,.86);display:grid;place-items:center;font:600 15px Montserrat,system-ui,sans-serif;color:#B4452A;pointer-events:none;z-index:5}",
-    ".san-scope .san-chat form .san-env{display:none}.san-scope .san-chat form.lleno .san-env{display:grid}.san-scope .san-chat form.lleno .san-mic{display:none}",
+    /* Enviar siempre a la vista, al final de la caja (Juan, 18-dic-2026: «Alma tapa el botón de Send»): sin texto se ve apagado
+       y no se toca y el emoji le deja su lugar (la caja guarda sus botones y «Mensaje…» cabe); con texto se enciende, vuelve el
+       emoji y el micrófono se va. Así nadie lo busca debajo de la roca. Decisión 145. */
+    ".san-scope .san-chat form .san-env{display:grid}.san-scope .san-chat form:not(.lleno) .san-env{opacity:.35;pointer-events:none}.san-scope .san-chat form:not(.lleno) .san-emo{display:none}.san-scope .san-chat form.lleno .san-mic{display:none}",
     ".san-scope .san-chat form .san-tips{right:auto;left:0;bottom:0;width:0;height:0;position:absolute}.san-scope .san-chat form.lleno:focus-within .san-tips span{opacity:1;transform:none}",
     /* ── Chat con Alma estilo messenger (Juan, 21-nov-2026): colores claros de Alma, estructura de un chat moderno. La cabecera en
        una fila (atrás · roca con punto verde · Alma con insignia y su estado · llamar · ⋯), la barra de lo fijado, el hilo con
@@ -1659,6 +1662,22 @@
     e = e || {}; C = C || {};
     if (e.llamada) return e.chat ? "chat" : e.tocar ? "pagina" : "colgar";
     return +e.desde_ms >= 0 && +e.desde_ms < (+C.gracia_ms || 0) ? "nada" : null;
+  }
+  /* Enviar, apagado o listo (Decisión 145): los dos botones Enviar de la caja (el de sa-nav y el de la píldora de las piezas)
+     dicen si se pueden tocar. Sin texto se ven apagados (CSS) y el lector de pantalla lo sabe. */
+  function envListo(f, y) { Array.prototype.forEach.call(f.querySelectorAll(".san-env, .cv-env"), function (b) { b.setAttribute("aria-disabled", y ? "false" : "true"); }); }
+  /* LA ROCA NUNCA QUEDA ENCIMA DE UN BOTÓN DE LA CAJA (Juan, 18-dic-2026, con la captura del iPhone y el teclado abierto: «Alma
+     tapa el botón de Send… como que no sabe su posición, Alma ahí está como perdida»). En el chat la roca tiene un solo lugar,
+     su asiento a la derecha de la caja (.san-send), y Enviar vive siempre dentro de la caja (se ve aunque no haya texto). Si
+     algo cambiara la caja y un botón quedara bajo el borde visible de la roca (rocaRadioVisible, anillo incluido), la roca
+     sube justo encima de él: nunca se dibuja sobre un control, con el teclado abierto o cerrado. Pura (la revisa
+     .github/chat-fallas.js): c = el centro del asiento, s = su tamaño, ctl = los botones de la caja { l, t, r, b }, rv = su radio
+     visible → { x, y, s }. Decisión 145 (docs/decisiones/145-enviar-siempre-a-la-vista-y-la-roca-en-su-asiento.md) */
+  function rocaChatSitio(c, s, ctl, rv) {
+    var x = +c.x || 0, y = +c.y || 0, R = +rv > 0 ? +rv : (+s || 0) / 2, L = ctl || [];
+    var toca = function (q) { var nx = Math.max(q.l, Math.min(x, q.r)), ny = Math.max(q.t, Math.min(y, q.b)); return Math.hypot(x - nx, y - ny) < R; };
+    for (var n = 0; n < 4; n++) { var arriba = null; L.forEach(function (q) { if (toca(q)) arriba = arriba == null ? q.t : Math.min(arriba, q.t); }); if (arriba == null) break; y = arriba - R; }
+    return { x: x, y: y, s: s };
   }
   /* LA ROCA NUNCA TAPA LA CAJA DEL CHAT (Juan, 18-dic-2026, con la captura del iPhone: «alma se hace así gigante y se queda así
      gigante»). Al cerrar la ventanita del mensaje, la roca volvía al centro del inicio en dos tiempos (viaja chica, después
@@ -4047,7 +4066,7 @@
     var fotoOk = !!(w.ALMA && w.ALMA.almaFoto), docOk = !!(w.ALMA && w.ALMA.almaArchivo), doc = ov.querySelector(".san-doc");
     var alto = function () { i.style.height = "44px"; var h = i.scrollHeight + 2; i.style.height = Math.min(124, h) + "px"; i.style.overflowY = h > 124 ? "auto" : "hidden"; };   // hasta 5 líneas, como WhatsApp
     /* Con texto sale el «+» (ds/chat.css, 180 ms): el cuadro se angosta, así que se vuelve a medir al terminar. */
-    var lleno = function () { var y = !!i.value.trim(); if (f.classList.contains("lleno") === y) return; f.classList.toggle("lleno", y); f.setAttribute("data-lleno", y ? "1" : "0"); setTimeout(function () { alto(); colocarTip(); }, 200); };
+    var lleno = function () { var y = !!i.value.trim(); if (f.classList.contains("lleno") === y) return; f.classList.toggle("lleno", y); f.setAttribute("data-lleno", y ? "1" : "0"); envListo(f, y); setTimeout(function () { alto(); colocarTip(); }, 200); };
     var crecer = function () { alto(); lleno(); colocarTip(); };
     var enviar = function () { if (chatEnviar(i.value)) { i.value = ""; crecer(); } };
     /* El único hint: «Mejorar», encima de la roca, mientras hay texto (CSS: form.lleno). */
@@ -6417,8 +6436,16 @@
   /* El tamaño de la roca en el chat: el «chat» (38 px) o, con la piel del chat de voz (C, js/alma-chatvoz.js: html.cvt-on), el
      del botón (74 px), como en la llamada. Una sola fuente para stoneTarget y rocaTamChat. */
   function rocaChatLugar() { return d.documentElement.classList.contains("cvt-on") ? RT.boton : RT.chat; }
+  /* El asiento de la roca en el chat: junto a la caja, nunca encima de uno de sus botones (rocaChatSitio, Decisión 145). */
+  function rocaChatPt() {
+    var f = E.ov && E.ov.querySelector(".san-chat>form"), sb = f && f.querySelector(".san-send"), rb = sb && sb.getBoundingClientRect(), s = rocaChatLugar();
+    if (!rb || !rb.width) return { x: VW() - 40, y: VH() - 44, s: s };   // el tamaño «chat» + su anillo = la roca encajada del Hub en un botón de 46
+    var ctl = [];
+    Array.prototype.forEach.call(f.querySelectorAll("button"), function (b) { if (b === sb) return; var r = b.getBoundingClientRect(); if (r.width && r.height) ctl.push({ l: r.left, t: r.top, r: r.right, b: r.bottom }); });
+    return rocaChatSitio({ x: rb.left + rb.width / 2, y: rb.top + rb.height / 2 }, s, ctl, rocaRadioVisible(s / 2));
+  }
   function stoneTarget() { if (TP.hueco && TP.pt) return TP.pt;   // en el hueco de una hoja (la prueba), aunque Pendientes siga abierta debajo
-    var rh = rocaHojaPt(); if (rh) return rh; if (AL.chat) { var sb = E.ov && E.ov.querySelector(".san-send"), rb = sb && sb.getBoundingClientRect(); if (rb && rb.width) return { x: rb.left + rb.width / 2, y: rb.top + rb.height / 2, s: rocaChatLugar() }; return { x: VW() - 40, y: VH() - 44, s: rocaChatLugar() }; }   // el tamaño «chat» + su anillo = la roca encajada del Hub en un botón de 46
+    var rh = rocaHojaPt(); if (rh) return rh; if (AL.chat) return rocaChatPt();   // el tamaño «chat» + su anillo = la roca encajada del Hub en un botón de 46
     if (TP.pt) return TP.pt;   // una hoja encima: su esquina libre, al tamaño botón (tapaEmpieza)
     var vj = viajePt(); if (vj) return vj;   // de viaje por la línea (rocaSiguiente): su lugar, al tamaño botón
     return stoneCasa(); }

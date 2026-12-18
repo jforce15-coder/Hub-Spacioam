@@ -38,7 +38,7 @@ if (sigue && tam) {
 const dos = fuente('piedraDosTiempos') || '';
 ok((dos.match(/rocaDestinoSigue\(t, q\)/g) || []).length >= 2 && /var q = stoneTarget\(\)/.test(dos), '1 · piedraDosTiempos: los dos segundos tiempos preguntan rocaDestinoSigue antes de terminar (si cambió, van al destino de ahora)');
 ok(/D = rocaTamChat\(D, AL\.chat/.test(fuente('stoneRender') || ''), '1 · stoneRender pasa el tamaño por rocaTamChat en el chat');
-ok(/function rocaChatLugar\(\)/.test(NAV) && /s: rocaChatLugar\(\)/.test(fuente('stoneTarget') || ''), '1 · el lugar de la roca en el chat sale de rocaChatLugar (stoneTarget y rocaTamChat, la misma fuente)');
+ok(/function rocaChatLugar\(\)/.test(NAV) && /s = rocaChatLugar\(\)/.test(fuente('rocaChatPt') || '') && /return rocaChatPt\(\)/.test(fuente('stoneTarget') || ''), '1 · el lugar de la roca en el chat sale de rocaChatLugar (stoneTarget por rocaChatPt y rocaTamChat, la misma fuente)');
 
 /* 2 · lo fijado */
 const mem = {}; global.localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
@@ -77,4 +77,22 @@ ok(/function mensajePedido_\(m\)/.test(MEN) && /out\.pedido = ped/.test(MEN), '3
 ok(/chatEscrito: function \(clase\)/.test(CV) && /h\.classList\.toggle\("cvt-on", on && !!CH\.cab\)/.test(CV) && /function vestir\(c\)/.test(CV) && /p\.claroLiviano/.test(CV), '4 · el chat escrito se viste con las piezas del chat de voz (vestir, la misma piel de AlmaPiensa)', 'js/alma-chatvoz.js');
 ok(!/html\.cvt-on[^"]*!important/.test(CV), '4 · sin capa con !important encima del chat escrito (Decisión 135): cambia la pieza', 'js/alma-chatvoz.js');
 ok(/<header data-pieza="chat-cabecera">/.test(NAV) && /data-pieza="chat-caja"/.test(NAV), '4 · la cabecera y la caja del chat son piezas separadas (data-pieza)');
+
+/* 5 · Enviar siempre a la vista y la roca en su asiento, nunca encima de un botón de la caja (Juan, 18-dic-2026: «Alma tapa
+   el botón de Send… está como perdida»). Decisión 145 (docs/decisiones/145-enviar-siempre-a-la-vista-y-la-roca-en-su-asiento.md) */
+const sitio = fn('rocaChatSitio');
+ok(!!sitio, '5 · sa-nav.js tiene una sola rocaChatSitio (el asiento de la roca en el chat)');
+if (sitio) {
+  const env = { l: 250, t: 770, r: 290, b: 810 }, libre = sitio({ x: 341, y: 795 }, 74, [env], 40), choca = sitio({ x: 300, y: 795 }, 74, [env], 40);
+  const toca = (p, q, R) => Math.hypot(p.x - Math.max(q.l, Math.min(p.x, q.r)), p.y - Math.max(q.t, Math.min(p.y, q.b))) < R - .01;
+  ok(libre.x === 341 && libre.y === 795 && libre.s === 74, '5 · rocaChatSitio: con la caja libre, la roca se queda en su asiento');
+  ok(!toca(choca, env, 40) && choca.y <= env.t - 40 + .01 && choca.x === 300, '5 · rocaChatSitio: si un botón quedara bajo su borde, la roca sube justo encima (nunca sobre Enviar)');
+  const dos = sitio({ x: 300, y: 795 }, 74, [env, { l: 280, t: 700, r: 320, b: 740 }], 40);
+  ok(!toca(dos, env, 40) && !toca(dos, { l: 280, t: 700, r: 320, b: 740 }, 40), '5 · rocaChatSitio: tampoco cae sobre el botón de más arriba');
+}
+ok(/if \(AL\.chat\) return rocaChatPt\(\);/.test(fuente('stoneTarget') || '') && /rocaChatSitio\(/.test(fuente('rocaChatPt') || '') && /rocaRadioVisible\(s \/ 2\)/.test(fuente('rocaChatPt') || ''),
+  '5 · stoneTarget pone la roca del chat con rocaChatPt, que pasa por rocaChatSitio con su borde visible');
+ok(/\.san-chat form \.san-env\{display:grid\}/.test(NAV) && !/\.san-chat form \.san-env\{display:none\}/.test(NAV), '5 · Enviar de la caja de sa-nav se ve siempre (sin texto, apagado)');
+ok(/\.san-chat\.cvt>form>\.cv-pil \.cv-env\{display:grid\}/.test(CV) && /form:not\(\.lleno\)>\.cv-pil \.cv-env\{opacity:[^}]*pointer-events:none\}/.test(CV), '5 · Enviar de la píldora del chat escrito se ve siempre; sin texto, apagado y sin tocar', 'js/alma-chatvoz.js');
+ok(/envListo\(f, y\)/.test(NAV), '5 · al escribir o borrar, Enviar dice si se puede tocar (envListo, aria-disabled)');
 process.exit(fallo);

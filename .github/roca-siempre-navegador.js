@@ -223,6 +223,29 @@ const avisoFuera = (page) => page.evaluate(() => {
     const chat = await page.evaluate(() => { const s = document.querySelector('#sa-nav-root .san-ov .san-rock'), r = s && s.getBoundingClientRect(); if (!r || !r.width) return null; const e = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { es: !!(e && (s === e || s.contains(e) || e.closest('.san-send'))), top: e ? e.tagName + '.' + e.className : '' }; });
     ok(chat && chat.es, 'inicio · chat: la roca del pie se ve' + (chat ? ' (arriba: ' + chat.top + ')' : ''));
     await foto(page, '4-inicio-chat');
+    /* Enviar nunca queda bajo la roca (Juan, 18-dic-2026: «Alma tapa el botón de Send»): sin texto, con texto y con el
+       teclado abierto (la ventana baja como en la app), Enviar se ve dentro de la caja, lo de arriba en su centro es Enviar
+       y ni el borde visible de la roca (anillo incluido) lo toca.
+       Decisión 145 (docs/decisiones/145-enviar-siempre-a-la-vista-y-la-roca-en-su-asiento.md) */
+    const enviar = () => page.evaluate(() => {
+      const e = [...document.querySelectorAll('#sa-nav-root .san-chat form .cv-env, #sa-nav-root .san-chat form .san-env')].find((x) => x.getBoundingClientRect().width), s = document.querySelector('#sa-nav-root .san-ov .san-rock');
+      if (!e || !s) return { sin: !e ? 'Enviar' : 'roca' };
+      const r = e.getBoundingClientRect(), q = s.getBoundingClientRect(), c = { x: q.left + q.width / 2, y: q.top + q.height / 2 }, R = q.width / 2 * 1.076;
+      const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), nx = Math.max(r.left, Math.min(c.x, r.right)), ny = Math.max(r.top, Math.min(c.y, r.bottom));
+      return { arriba: !!(top && !top.closest('.san-rock, .san-send') && (top === e || e.contains(top) || (e.getAttribute('aria-disabled') === 'true' && top.closest('.cv-pil, .san-pil')))), toca: Math.hypot(c.x - nx, c.y - ny) < R, apagado: e.getAttribute('aria-disabled') === 'true', top: top ? top.tagName + '.' + top.className : '' };
+    });
+    const campo = page.locator('#sa-nav-root .san-chat form .san-in');
+    const casos = [['sin texto', ''], ['con texto', 'Hola Alma, ¿qué hay hoy?']];
+    for (const [teclado, alto] of [['sin teclado', 844], ['con teclado', 508]]) {
+      await page.setViewportSize({ width: 390, height: alto }); await espera(page, 900);
+      for (const [n, t] of casos) {
+        await campo.fill(t); await campo.dispatchEvent('input'); await espera(page, 900);
+        const v = await enviar();
+        ok(!v.sin && v.arriba && !v.toca && v.apagado === !t, 'inicio · chat ' + n + ', ' + teclado + ': Enviar se ve' + (t ? '' : ' (apagado)') + ' y la roca no lo tapa' + (!v.sin && v.arriba && !v.toca && v.apagado === !t ? '' : ' (' + JSON.stringify(v) + ')'));
+        await foto(page, '4-chat-' + (t ? 'texto' : 'vacio') + '-' + (alto < 844 ? 'teclado' : 'sin-teclado'));
+      }
+    }
+    await campo.fill(''); await campo.dispatchEvent('input'); await page.setViewportSize({ width: 390, height: 844 });
   } catch (e) { ok(false, 'inicio · chat: no se pudo abrir (' + e.message.split('\n')[0] + ')'); }
   await ctx.close();
 

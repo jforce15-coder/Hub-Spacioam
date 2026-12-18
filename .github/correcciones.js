@@ -286,6 +286,10 @@ const REGLAS = [
     aplica: (f) => /\.(js|html|md|json)$/.test(f) && /^(apps-script|js|alma|playbooks)\//.test(f),
     mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return CIERRE_A_MANO.test(x) && !/\b(nunca|nadie|no le pidas)\b/i.test(x); },
     mensaje: 'El cierre de proyectos es automático (apps-script/registrocierre.js, regCierreAuto_ en la Rutina de cada hora): no le pidas a Juan «di cierra o pausa a uno viejo» ni que archive a mano. Si algo no se cierra solo y debería, agrega su señal en regCierreMotivo_ (con su caso en .github/cierre-proyectos.js); si se cerró mal, Juan toca «Reabrir» en el aviso.' },
+  { id: 'aviso-video-visto', regla: 'A Juan no le llega «Ya vi el video» como notificación: el resumen es de quien pidió el video (Juan, 18-dic-2026: «No me mandes ese tipo de notificaciones»)',
+    aplica: (f) => /^(apps-script|js|alma)\/.+\.(js|html)$/.test(f),
+    mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return /['"`]video_visto['"`]/.test(x) && !/AVISO_TIPOS_FUERA_\s*=/.test(x); },
+    mensaje: 'No pongas un aviso «video_visto»: vozAvisoPoner_ lo niega (AVISO_TIPOS_FUERA_, apps-script/voz.js). Si lo pidió una sesión de Claude, ella lee el resumen con ver_video_estado; si lo pidió Juan desde Alma, va en esa conversación (vvContar_, apps-script/vervideo.js, con opGuardar_ al hilo de Claudio). Solo «video_fallo» avisa, y solo si el pedido vino de Juan.' },
 ];
 
 /* ── Mensajes de commit ── */
@@ -514,6 +518,9 @@ function prueba() {
   ok(cae('cierre-a-mano', 'alma/proyectos.html', '    <p>Ciérralos tú cuando terminen.</p>'), 'cierre-a-mano · «ciérralos tú» cae');
   ok(!cae('cierre-a-mano', 'apps-script/registrocierre.js', "  var titulo = 'Cerré sola ' + n + ' proyectos terminados';"), 'cierre-a-mano · contar lo que Alma cerró sola pasa');
   ok(!cae('cierre-a-mano', 'apps-script/claudio.js', "  out.x = 'nunca le pidas a Juan cerrar ni pausar proyectos a mano.';"), 'cierre-a-mano · la regla que lo prohíbe pasa');
+  ok(cae('aviso-video-visto', 'apps-script/vervideo.js', "  avisoPoner_(adm, 'video_visto', d, null, { nivel: 3 });"), 'aviso-video-visto · volver a poner «Ya vi el video» como aviso cae');
+  ok(!cae('aviso-video-visto', 'apps-script/voz.js', "var AVISO_TIPOS_FUERA_ = ['video_visto'];"), 'aviso-video-visto · la lista que lo niega pasa');
+  ok(!cae('aviso-video-visto', 'apps-script/vervideo.js', "  if (d && d.fallo) avisoPoner_(adm, 'video_fallo', d, null, { nivel: 3 });"), 'aviso-video-visto · «no pude verlo» pasa');
   const c1 = revisarCommit('Alma · algo con `voz.js`\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://x');
   ok(c1.malos.length === 1 && /graves/.test(c1.malos[0]), 'commit · backticks caen');
   const c2 = revisarCommit('Usa claude-sonnet-4-5 para leer\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\nClaude-Session: https://x');

@@ -147,3 +147,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 104 | [Los 4 no se apagan con trabajo: la hora vencida nunca mata un pedido](104-los-4-no-se-apagan-con-trabajo.md) | vigente |
 | 105 | [El arranque de la app aterriza en la roca del inicio](105-arranque-aterriza-en-la-roca.md) | vigente |
 | 106 | [La llamada del inicio es un chat de voz; el tablero de la llamada se vuelve burbujas ricas](106-chat-de-voz.md) | vigente |
+| 107 | [La ventanita y el banner empiezan debajo de la isla y del área segura](107-la-ventanita-debajo-de-la-isla.md) | vigente |

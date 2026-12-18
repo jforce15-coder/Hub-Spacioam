@@ -92,13 +92,22 @@ r = c.ctx.vvApi_({ verVideo: 'listo', llave: LLAVE, id: id1, meta: { titulo: 'Co
 const fila = c.filas.find(f => f[0] === id1);
 ok(r.ok && fila && fila[6] === 'listo' && /Para Spacio AM/.test(fila[11]) && c.creados.includes('transcripcion.txt') && c.creados.includes('hoja_1.jpg') && c.creados.includes('video.json'), '3 · «listo» guarda en Drive (transcripción, hojas, datos) y el resumen');
 ok(c.claude.length === 1 && c.claude[0].imgs.length === 1 && /^data:image\/jpeg;base64,/.test(c.claude[0].imgs[0]) && /\[0:07\] Primero los platos/.test(c.claude[0].user) && /formato_de_respuesta/.test(c.claude[0].sys), '3 · el resumen mira las hojas y lee la transcripción con tiempos (prompt en JSON)');
-ok(c.chat.length === 1 && c.chat[0].canal === 'claudio' && c.chat[0].clas.subcategoria === 'Desarrollo' && /Ya vi el video «Cocina en 3 pasos»/.test(c.chat[0].texto) && c.avisos[0].tipo === 'video_visto', '3 · lo cuenta en el hilo de Claudio y con una notificación');
+ok(c.chat.length === 1 && c.chat[0].canal === 'claudio' && c.chat[0].clas.subcategoria === 'Desarrollo' && /Ya vi el video «Cocina en 3 pasos»/.test(c.chat[0].texto) && c.avisos.length === 0, '3 · lo pidió Juan desde Alma: se lo cuenta en el hilo de Claudio, sin notificación («Ya vi el video» no es un aviso; Juan, 18-dic-2026)');
 ok(c.ctx.vvApi_({ verVideo: 'listo', llave: LLAVE, id: id1 }).ya === true && c.chat.length === 1, '3 · lo mismo dos veces: una sola vez');
 c.lanzar = 204;
 c.ctx.vvPedir_(adm, 'https://www.instagram.com/reel/C2/');
 const id2 = c.gh[c.gh.length - 1].cuerpo.client_payload.id;
 c.ctx.vvApi_({ verVideo: 'listo', llave: LLAVE, id: id2, error: 'Instagram: This content requires login (use --cookies)' });
-ok(c.chat.length === 2 && /carpeta de desarrollo/.test(c.chat[1].texto) && c.avisos[1].tipo === 'video_fallo', '3 · si no se pudo, lo dice con la pista de la carpeta');
+ok(c.chat.length === 2 && /carpeta de desarrollo/.test(c.chat[1].texto) && c.avisos.length === 1 && c.avisos[0].tipo === 'video_fallo', '3 · si no se pudo (y lo pidió Juan), lo dice con la pista de la carpeta y una notificación');
+/* Lo pidió una sesión de Claude (robot ver_video): ella lee el resumen con ver_video_estado; a Juan no le llega nada */
+const chatAntes = c.chat.length, avisosAntes = c.avisos.length;
+c.ctx.vvPedir_(adm, 'https://www.tiktok.com/@a/video/3', { origen: 'claude' });
+const id3 = c.gh[c.gh.length - 1].cuerpo.client_payload.id;
+c.ctx.vvApi_({ verVideo: 'listo', llave: LLAVE, id: id3, meta: { titulo: 'Otro video' }, resultado: { duracion: 9, idioma: 'es', segmentos: [{ i: 0, f: 9, t: 'Hola.' }] }, hojas: [] });
+c.ctx.vvPedir_(adm, 'https://www.instagram.com/reel/C4/', { origen: 'claude' });
+const id4 = c.gh[c.gh.length - 1].cuerpo.client_payload.id;
+c.ctx.vvApi_({ verVideo: 'listo', llave: LLAVE, id: id4, error: 'Instagram: This content requires login' });
+ok(c.chat.length === chatAntes && c.avisos.length === avisosAntes && c.filas.find(f => f[0] === id3)[6] === 'listo', '3 · lo pidió una sesión de Claude: queda listo para ver_video_estado, sin hilo ni notificación (ni si falla)');
 
 /* 4. Trozos de Drive */
 ok(c.ctx.vvApi_({ verVideo: 'trozo', llave: LLAVE, id: '1AbCdEfGhIjKlMnOpQrStUvWxYz012345', desde: 0 }).ok === false, '4 · sin pedido abierto de ese archivo, no da nada');

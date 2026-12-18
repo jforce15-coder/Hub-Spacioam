@@ -68,6 +68,8 @@ repetidas de los PR de noviembre. ✅ = revisión automática · 🤖 = verifica
 | Todo mapa de navegación (páginas del Hub y bancos de prueba) en el estilo clay: ciudad de un solo color, negro mate con brillo suave (Juan, 7-dic-2026; ratificado 12-dic-2026, Decisión 042) | ◇ ✅ | una sola fuente `ds/tokens/mapa.json` → `tools/mapa-generar.js` (variables `--mapa-*`); `prueba_visual_subir` se niega sin ellas (`pvMapaSinClay_`); regla `mapa-clay` en `correcciones.js`; `.github/mapa-clay.js` |
 | Toda animación nueva de la isla pasa por las piezas de Physics and Motion: el reloj de Alma, sin milisegundos sueltos ni bucles propios (Juan, 14-dic-2026, equipos del movimiento) | ✅ nuevo | regla `movimiento-equipos` en `correcciones.js` (`MOV_EQUIPOS`: hoy la isla; crece cuando un equipo adopta un archivo que nadie más cambia) |
 | Lo que dice Alma (no anunciar, una confirmación, frase de espera, volumen parejo) | ✎ en el prompt · ver la propuesta de abajo | `playbooks/alma.json` |
+| A Juan no le llega «Ya vi el video» como notificación; el resumen es de quien lo pidió (18-dic-2026) | ◇ + ✅ nuevo | `AVISO_TIPOS_FUERA_` (`apps-script/voz.js`) + `vvContar_` + regla `aviso-video-visto` de `correcciones.js` |
+| La ventanita y el banner de la isla empiezan debajo de la isla y del área segura real; Alma en su hueco (18-dic-2026) | ◇ + ✅ nuevo | `marco`/`marcoBanner` (`js/sa-destino.js`) + `notif-ajustes.js` bloque 13 (Decisión 107) |
 
 ## Copias viejas que se anotaron en vez de limpiarlas
 

@@ -323,9 +323,9 @@ function caja(o) {
   ok(crea && !/data-sa-aviso/.test(crea), '11 · la ventanita no es un aviso que se aparta de la roca (sin data-sa-aviso): si no, la roca la empuja hacia abajo');
   ok(/data-sa-hoja/.test(crea) && /hasAttribute\("data-sa-hoja"\)/.test(NAV), '11 · la ventanita es una hoja para la roca (data-sa-hoja): la roca se hace a un lado y no queda encima del texto');
   const col = (SD.match(/function colocar\(a\) \{[\s\S]*?\n  \}/) || [''])[0], mar = (SD.match(/function marco\(i, vw, vh, o\) \{[\s\S]*?\n  \}/) || [''])[0];
-  const colB = (SD.match(/function colocarBanner\(b\) \{[\s\S]*?\n  \}/) || [''])[0], marB = (SD.match(/function marcoBanner\(i, vw\) \{[\s\S]*?\n  \}/) || [''])[0];
-  ok(/marco\(i, /.test(col) && /top = Math\.max\(0, i\.top - MARCO\.crece\)/.test(mar) && /setProperty\("translate", "none", "important"\)/.test(col), '11 · A crece desde la isla (marco, Decisión 103) y nada le puede poner un translate');
-  ok(/marcoBanner\(ancla\(\)/.test(colB) && /top = i\.bottom \+ MARCO\.aire/.test(marB) && /setProperty\("translate", "none", "important"\)/.test(colB) && /b\.setAttribute\("data-sa-hoja", ""\)/.test(SD), '11 · B cuelga debajo de la isla (marcoBanner), es hoja para la roca y nada le puede poner un translate');
+  const colB = (SD.match(/function colocarBanner\(b\) \{[\s\S]*?\n  \}/) || [''])[0], marB = (SD.match(/function marcoBanner\(i, vw, o\) \{[\s\S]*?\n  \}/) || [''])[0];
+  ok(/marco\(i, /.test(col) && /arriba: arribaSeguro\(\)/.test(col) && /top = Math\.max\(i\.bottom \|\| 0, o\.arriba \|\| 0\) \+ MARCO\.aire/.test(mar) && /setProperty\("translate", "none", "important"\)/.test(col), '11 · A nace de la isla y empieza debajo de ella y del área segura real (marco, Decisión 107); nada le puede poner un translate');
+  ok(/marcoBanner\(ancla\(\), w\.innerWidth, \{ arriba: arribaSeguro\(\) \}\)/.test(colB) && /top = Math\.max\(i\.bottom \|\| 0, o\.arriba \|\| 0\) \+ MARCO\.aire/.test(marB) && /setProperty\("translate", "none", "important"\)/.test(colB) && /b\.setAttribute\("data-sa-hoja", ""\)/.test(SD), '11 · B cuelga debajo de la isla (marcoBanner), es hoja para la roca y nada le puede poner un translate');
   ok(!/bottom\s*:/.test((SD.match(/var CSS = [\s\S]*?;\n/) || [''])[0].replace(/inset|padding-bottom|margin-bottom/g, '')), '11 · el estilo de la ventanita no la pega abajo (nada de bottom:)');
   const chip = (SD.match(/function chip\(\) \{[\s\S]*?\n  \}/) || [''])[0];
   ok(/if \(islaAvisa\(\)\) return;/.test(chip), '11 · si la isla ya dice cuántos mensajes hay, no se pone otra señal encima de ella');
@@ -410,15 +410,22 @@ function caja(o) {
   ok(!bd.entendido && bd.opciones.length === 2 && bd.opciones.filter(o => o.rec).length === 1 && bd.secundarios.join() === 'voz,ver', '13 · una decisión: A · B · C con una recomendada; voz y «Ver todo» como secundarios');
   ok(!R.botonesDe({ id: 'x', contexto: D, decide: false }).opciones.length, '13 · decide manda: algo informativo con opciones viejas no trae botones de decisión');
   /* Alma y la ventanita no se cruzan: Alma va a su hueco en la barra de arriba; la ventanita nunca llega a la barra de abajo */
-  [[390, 844, { x: 195, top: 11, bottom: 48, w: 126 }], [820, 1180, { x: 410, top: 6, bottom: 30, w: 120 }], [1180, 820, { x: 590, top: 6, bottom: 30, w: 120 }], [320, 568, { x: 160, top: 28, bottom: 58, w: 120 }]].forEach(([vw, vh, i]) => {
-    const k = R.marco(i, vw, vh, { abajo: 112 }), a = k.alma, barraFin = k.top + 8 + 48;
-    ok(k.top <= i.top && k.top >= 0 && k.left >= 16 && k.left + k.width <= vw - 16 && k.top + k.maxH <= vh - 112 && k.maxH <= Math.max(160, vh / 3) + 1,
-      '13 · ' + vw + '×' + vh + ': A es la isla que crece (desde la isla), nunca más de un tercio de la pantalla ni hasta la barra de abajo');
-    ok(a.s === R.ALMA_TAM && a.x - a.s / 2 >= k.left && a.y - a.s / 2 >= k.top && a.y + a.s / 2 <= barraFin && a.x + a.s / 2 <= i.x - i.w / 2,
-      '13 · ' + vw + '×' + vh + ': Alma cabe en su hueco de la barra de arriba, a un lado de la isla (no tapa la cámara, el título ni el texto)');
-    const b = R.marcoBanner(i, vw), ab = b.alma;
-    ok(b.top >= i.bottom && b.height <= 60 && b.left >= 16 && b.left + b.width <= vw - 16 && ab.x - ab.s / 2 >= b.left && ab.y - ab.s / 2 >= b.top && ab.y + ab.s / 2 <= b.top + b.height,
-      '13 · ' + vw + '×' + vh + ': B es un banner angosto que cuelga de la isla, con Alma en su hueco');
+  /* Debajo de la isla Y del área segura (Juan, 18-dic-2026, captura del iPhone: la tarjeta detrás de la Dynamic Island y
+     Alma fuera de su hueco; Decisión 107). arriba: env(safe-area-inset-top) del aparato (59 en un iPhone con Dynamic
+     Island, 24 en el iPad, 20 en un iPhone viejo). La roca nunca entra al área segura (rocaEncaje, js/sa-nav.js): su borde
+     visible (el radio con su anillo, ×1.08) tiene que caber debajo de ella para que se siente en su hueco.
+     Decisión 107 (docs/decisiones/107-la-ventanita-debajo-de-la-isla.md) */
+  const rVis = (s) => s / 2 * 1.08;
+  [[390, 844, { x: 195, top: 11, bottom: 48, w: 126 }, 59], [430, 932, { x: 215, top: 11, bottom: 48, w: 126 }, 59], [820, 1180, { x: 410, top: 6, bottom: 30, w: 120 }, 24], [1180, 820, { x: 590, top: 6, bottom: 30, w: 120 }, 24], [320, 568, { x: 160, top: 28, bottom: 58, w: 120 }, 20], [390, 844, { x: 195, top: 11, bottom: 48, w: 126 }, 0]].forEach(([vw, vh, i, arriba]) => {
+    const n = vw + '×' + vh + ' (área segura ' + arriba + ')';
+    const k = R.marco(i, vw, vh, { abajo: 112, arriba }), a = k.alma, barraFin = k.top + 8 + 48;
+    ok(k.top >= i.bottom && k.top >= arriba && k.left >= 16 && k.left + k.width <= vw - 16 && k.top + k.maxH <= vh - 112 && k.maxH <= Math.max(160, vh / 3) + 1,
+      '13 · ' + n + ': A empieza debajo de la isla y del área segura (nada detrás de la Dynamic Island), nunca más de un tercio de la pantalla ni hasta la barra de abajo');
+    ok(a.s === R.ALMA_TAM && a.x - a.s / 2 >= k.left && a.y - a.s / 2 >= k.top && a.y + a.s / 2 <= barraFin && a.y - rVis(a.s) >= arriba,
+      '13 · ' + n + ': el hueco de Alma está en la barra de arriba y entero dentro del área segura (la roca sí puede sentarse ahí, no cae sobre el texto)');
+    const b = R.marcoBanner(i, vw, { arriba }), ab = b.alma;
+    ok(b.top >= i.bottom && b.top >= arriba && b.height <= 60 && b.left >= 16 && b.left + b.width <= vw - 16 && ab.x - ab.s / 2 >= b.left && ab.y - ab.s / 2 >= b.top && ab.y + ab.s / 2 <= b.top + b.height && ab.y - rVis(ab.s) >= arriba,
+      '13 · ' + n + ': B es un banner angosto debajo de la isla y del área segura, con Alma en su hueco');
   });
   /* LAS TRES FORMAS (Juan, 17-dic-2026, banco «Avisos desde la isla»; Decisión 103): C en una reunión, B en lo demás, A solo
      al tocar. Lo informativo nunca sale solo en ninguna. Es la misma tabla que AvisoFormaReglas.forma en la app. */

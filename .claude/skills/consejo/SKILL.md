@@ -15,6 +15,23 @@ De ahí tomamos tres cosas: cada experto revisa **en paralelo y sin ver a los ot
 una **presidencia** compara lo construido contra el pedido.
 
 Los miembros viven en `.claude/skills/consejo/miembros.json` (fuente única; Alma usa los mismos en `apps-script/consejo.js`).
+**Cada miembro se llama por su aporte**, nunca por un nombre propio (Juan, 18-dic-2026: «No sé quiénes son Ofelia ni Marta»;
+Decisión 139): su `nombre` dice qué cuida («La experta en pruebas», «El arquitecto de Alma») y su `aporte`, en una frase,
+por qué está en el consejo. Así se le nombran a Juan y así van en el bloque.
+
+| Nombre (su aporte) | Área | Qué cuida |
+|---|---|---|
+| La experta en facilidad de uso | UI/UX | Que Juan entienda y use todo sin pensar: un toque y palabras claras. |
+| El guardián del estilo de Alma | Diseño y sistema de estilo de Alma | Que todo se vea de la familia de Alma: colores, vidrio, la roca y el movimiento. |
+| La experta en fotos y video | Imágenes | Que fotos, íconos y videos se vean nítidos, de la marca y sin datos de huéspedes. |
+| El experto en iPhone, iPad y web | Interfaz por plataforma | Que se vea y funcione bien en el iPhone, el iPad, la computadora y la app. |
+| La experta en pruebas | Funcionalidad | Que haga exactamente lo pedido, completo, y que aguante los casos raros. |
+| El arquitecto de Alma | Funciones de Alma y ecosistema | Que encaje con lo que Alma ya hace, sin duplicar ni contradecir lo que Juan decidió. |
+| La guardiana de la memoria y lo privado | Memoria | Que Alma recuerde lo importante y que lo privado siga privado. |
+| El experto en velocidad y costo | Rendimiento | Que nada se trabe ni gaste tiempo o dinero de más. |
+| La experta en marketing, redes y marca | Marketing | Cómo se percibe Spacio AM: el tono, la marca y lo que se promete. |
+| El ingeniero de calidad | Calidad y técnicas | Que la técnica sea la mejor y el acabado profesional, sin parches. |
+| La presidencia | Presidencia del consejo | Junta lo que encontraron todos y decide qué se arregla antes de entregar. |
 
 ## Cuándo
 
@@ -27,8 +44,8 @@ Los miembros viven en `.claude/skills/consejo/miembros.json` (fuente única; Alm
 
 1. Elige el **tipo** del trabajo en `miembros.json` → `tipos` (pagina, app, backend, voz, imagen, marketing, documento).
    Si toca dos (p. ej. una página que genera imágenes), suma los dos.
-2. Siempre van los de `siempre`: **Marta · Funcionalidad**, **Raúl · Funciones de Alma y ecosistema** y **Mateo · Calidad y
-   técnicas**. Luego los `suma` del tipo.
+2. Siempre van los de `siempre`: **La experta en pruebas** (Funcionalidad), **El arquitecto de Alma** (Funciones de Alma y
+   ecosistema) y **El ingeniero de calidad** (Calidad y técnicas). Luego los `suma` del tipo.
 3. **Tope de costo:** como mucho `max_miembros` (7) por ronda y `max_rondas` (2). Si pasa de 7, quedan los que más tocan
    el diff. Un cambio de menos de ~40 líneas en un solo archivo: solo los 3 de siempre.
 4. Si el cambio toca llaves, envíos, sesiones o roles, además del consejo corre el agente `revisor-seguridad` (no cuenta
@@ -40,7 +57,7 @@ En **un solo mensaje**, lanza un subagente `consejo-miembro` por cada miembro el
 Cada encargo en JSON, con solo lo que ese experto necesita (nunca tu historial ni lo que dijeron los otros):
 
 ```json
-{"rol": "<nombre> · <titulo>: <profesion>",
+{"rol": "<nombre> · <titulo>: <profesion>. Tu aporte: <aporte>",
  "tarea": "Revisa este trabajo con tu lista de chequeo y entrega tus hallazgos con gravedad.",
  "contexto": {"pedido_de_juan": "<tal cual>", "worktree": "<ruta>", "como_ver": "git diff origin/main...HEAD",
               "revisa": "<revisa>", "lee": ["<lee>"], "chequeo": ["<chequeo>"]},
@@ -49,7 +66,7 @@ Cada encargo en JSON, con solo lo que ese experto necesita (nunca tu historial n
  "formato_de_respuesta": "<Nombre> · <título>: OK | N hallazgos; luego GRAVEDAD · dónde · qué pasa · qué hacer"}
 ```
 
-## 3. Presidencia (Irene): juntar y decidir
+## 3. La presidencia: juntar y decidir
 
 Tú haces de presidencia con lo que volvió (sin volver a leer todo el trabajo):
 1. Quita duplicados (dos expertos con el mismo problema = uno, con los dos nombres).
@@ -67,16 +84,17 @@ Si en la ronda 2 sigue un CRÍTICO, no se entrega: se le dice a Juan qué falta.
 ## Respuesta: el bloque «Consejo»
 
 Va en la Evidencia del PR (la revisión del PR lo exige: `node .github/consejo.js --pr`) y, resumido en una línea, en lo que
-se le dice a Juan. Un renglón por miembro que se sentó, con su nombre o su título:
+se le dice a Juan. Un renglón por miembro que se sentó, con su nombre de aporte (o su título); un nombre propio viejo
+(«Marta · …») no pasa la revisión:
 
 ```
 ### Consejo
 Consejo · <tipo> · <N> expertos · <R> ronda(s)
-Marta · Funcionalidad         OK
-Raúl · Funciones de Alma      ALTO arreglado: <qué>
-Mateo · Calidad y técnicas    MEDIO anotado: <qué>
-Paula · UI/UX                 OK
-Resultado                     OK, listo para entregar | NO: <qué falta>
+La experta en pruebas · Funcionalidad            OK
+El arquitecto de Alma · Funciones de Alma        ALTO arreglado: <qué>
+El ingeniero de calidad · Calidad y técnicas     MEDIO anotado: <qué>
+La experta en facilidad de uso · UI/UX           OK
+Resultado                                        OK, listo para entregar | NO: <qué falta>
 ```
 
 En `alma-app` el skill `/consejo` lee estos mismos miembros del Hub.

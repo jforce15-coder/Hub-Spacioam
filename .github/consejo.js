@@ -1,11 +1,15 @@
 /* Consejo de expertos (Juan, 18-dic-2026; Decisión 114 (docs/decisiones/114-consejo-de-expertos.md)). Revisa, sin red:
    1. Los miembros son una sola lista: .claude/skills/consejo/miembros.json (el skill /consejo de las sesiones) y
-      CONSEJO_MIEMBROS_ de apps-script/consejo.js (Alma) tienen los mismos id, nombre y título; los de «siempre», también.
+      CONSEJO_MIEMBROS_ de apps-script/consejo.js (Alma) tienen los mismos id, nombre, aporte y título; los de «siempre»,
+      también. Cada uno se llama por su aporte («La experta en pruebas»), nunca por un nombre propio (Juan, 18-dic-2026:
+      «No sé quiénes son Ofelia ni Marta»). Decisión 139 (docs/decisiones/139-consejo-por-su-aporte.md).
    2. Lo puro de apps-script/consejo.js (elegir, leer hallazgos, presidencia sin inventar datos, topes, la línea y la
       tarjeta) y el recorrido entero con dobles de la IA (iaMensajesVarios_, iaMensajes_).
    3. Los 4 (cuatrolanzar.js) y el Equipo de agentes (agentes.js) entregan por consejoEntregar_.
-   4. Con --pr: el cuerpo del PR (CUERPO) trae el bloque «Consejo» con al menos 2 miembros y su «Resultado», o
-      «Consejo: no aplica: <por qué>». Lo exige estandares.yml; /verify lo corre antes del PR.
+   4. Con --pr: el cuerpo del PR (CUERPO) trae el bloque «Consejo» con al menos 2 miembros (por su nombre de aporte o su
+      título) y su «Resultado», o «Consejo: no aplica: <por qué>»; un renglón con un nombre propio viejo («Marta · …») falla.
+      Solo lee el cuerpo del PR que se revisa: los bloques viejos de los PR ya unidos no se vuelven a revisar.
+      Lo exige estandares.yml; /verify lo corre antes del PR.
      node .github/consejo.js [carpeta raíz]      1 a 3
      CUERPO="…" node .github/consejo.js --pr     4 */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -13,17 +17,22 @@ const RAIZ = process.argv.slice(2).find(a => !a.startsWith('--')) || path.join(_
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8');
 const JSON_MIEMBROS = '.claude/skills/consejo/miembros.json';
+/* Los nombres propios que tuvo el Consejo hasta el 18-dic-2026: en un PR nuevo, cada miembro va por su aporte. */
+const NOMBRES_VIEJOS = ['Paula', 'Bruno', 'Elena', 'Tomás', 'Marta', 'Raúl', 'Ofelia', 'Hugo', 'Sara', 'Mateo', 'Irene'];
+const escRe = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 function revisarCuerpo(cuerpo, nombres) {
   const t = String(cuerpo || '').replace(/\r/g, '').replace(/<!--[\s\S]*?-->/g, '');
   const como = 'Pasa el trabajo por /consejo (.claude/skills/consejo/SKILL.md) y pega su bloque en la Evidencia:\n' +
-    '### Consejo\nConsejo · <tipo> · <N> expertos · <R> ronda(s)\nMarta · Funcionalidad  OK\nRaúl · Funciones de Alma  ALTO arreglado: …\n' +
-    'Mateo · Calidad y técnicas  OK\nResultado  OK, listo para entregar\nSi el cambio es chico y todo es tinta: «Consejo: no aplica: <por qué>».';
+    '### Consejo\nConsejo · <tipo> · <N> expertos · <R> ronda(s)\nLa experta en pruebas · Funcionalidad  OK\nEl arquitecto de Alma · Funciones de Alma  ALTO arreglado: …\n' +
+    'El ingeniero de calidad · Calidad y técnicas  OK\nResultado  OK, listo para entregar\nSi el cambio es chico y todo es tinta: «Consejo: no aplica: <por qué>».';
   if (/^\s*(?:#{2,4}\s*)?Consejo\s*:\s*no aplica\s*:\s*\S.{5,}/im.test(t)) return { ok: true, noAplica: true };
   const m = /^#{2,4}\s*Consejo\b.*$([\s\S]*?)(?=^#{1,4}\s|(?![\s\S]))/im.exec(t);
   if (!m) return { ok: false, error: 'El PR no trae el bloque «Consejo» (Consejo de expertos, Decisión 114). ' + como };
   const sec = m[1];
-  const sentados = nombres.filter(n => new RegExp('^\\s*(?:[-*]\\s*)?' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'im').test(sec));
+  const viejo = NOMBRES_VIEJOS.find(n => new RegExp('^\\s*(?:[-*]\\s*)?' + escRe(n) + '(?![\\wáéíóúñ])', 'm').test(sec));
+  if (viejo) return { ok: false, error: 'El bloque «Consejo» nombra a «' + viejo + '»: los miembros ya no tienen nombre propio, se llaman por su aporte (Decisión 139). Usa el «nombre» de .claude/skills/consejo/miembros.json (p. ej. «La experta en pruebas») o su título. ' + como };
+  const sentados = nombres.filter(n => new RegExp('^\\s*(?:[-*]\\s*)?' + escRe(n) + '\\b', 'im').test(sec));
   if (sentados.length < 2) return { ok: false, error: 'El bloque «Consejo» nombra ' + sentados.length + ' miembro(s); van al menos 2, un renglón por miembro con su nombre o su título. ' + como };
   if (!/^\s*(?:[-*]\s*)?Resultado\b.*\S/im.test(sec)) return { ok: false, error: 'Al bloque «Consejo» le falta su renglón «Resultado» (OK, listo para entregar | NO: qué falta). ' + como };
   if (/^\s*(?:[-*]\s*)?Resultado\b.*\bNO\b/m.test(sec)) return { ok: false, error: 'El Consejo dijo «NO»: arregla lo que falta (CRÍTICO y ALTO) y vuelve a pasarlo antes de unir.' };
@@ -49,12 +58,17 @@ const A = caja.CONSEJO_MIEMBROS_;
 ok(Array.isArray(J.miembros) && J.miembros.length >= 10, 'miembros.json trae los 10 miembros mínimos');
 ['ux', 'diseno', 'imagenes', 'plataforma', 'funcionalidad', 'alma', 'memoria', 'rendimiento', 'marketing', 'calidad'].forEach(id =>
   ok(J.miembros.some(m => m.id === id), 'miembros.json tiene a «' + id + '»'));
-ok(J.miembros.every(m => m.nombre && m.titulo && m.profesion && m.revisa && Array.isArray(m.chequeo) && m.chequeo.length >= 2 && Array.isArray(m.lee)),
-  'cada miembro dice quién es, su profesión, qué revisa, qué lee y su lista de chequeo');
-ok(J.miembros.length === A.length && J.miembros.every((m, i) => A[i] && A[i].id === m.id && A[i].nombre === m.nombre && A[i].titulo === m.titulo),
-  'apps-script/consejo.js tiene los mismos miembros, en el mismo orden, con el mismo nombre y título que miembros.json');
+ok(J.miembros.every(m => m.nombre && m.aporte && m.titulo && m.profesion && m.revisa && Array.isArray(m.chequeo) && m.chequeo.length >= 2 && Array.isArray(m.lee)),
+  'cada miembro dice quién es, su aporte, su profesión, qué revisa, qué lee y su lista de chequeo');
+const todos = J.miembros.concat([J.sintetizador]);
+ok(todos.every(m => /^(El|La) \S/.test(m.nombre) && !NOMBRES_VIEJOS.some(v => new RegExp('(^|\\s)' + escRe(v) + '(?![\\wáéíóúñ])').test(m.nombre))),
+  'cada miembro y la presidencia se llaman por su aporte («El …» o «La …»), sin nombre propio (Decisión 139)');
+ok(new Set(todos.map(m => m.nombre.toLowerCase())).size === todos.length && new Set(todos.map(m => m.aporte)).size === todos.length && todos.every(m => m.aporte && m.aporte.length <= 120),
+  'un aporte por miembro: nombres y frases de aporte sin repetir, cada frase de 120 letras o menos');
+ok(J.miembros.length === A.length && J.miembros.every((m, i) => A[i] && A[i].id === m.id && A[i].nombre === m.nombre && A[i].aporte === m.aporte && A[i].titulo === m.titulo),
+  'apps-script/consejo.js tiene los mismos miembros, en el mismo orden, con el mismo nombre, aporte y título que miembros.json');
 ok(JSON.stringify(J.siempre) === JSON.stringify(caja.CONSEJO_SIEMPRE_) && J.siempre.every(id => J.miembros.some(m => m.id === id)), 'los de «siempre» son los mismos en las dos partes');
-ok(caja.CONSEJO_PRESIDENCIA_.nombre === J.sintetizador.nombre, 'la presidencia es la misma persona');
+ok(caja.CONSEJO_PRESIDENCIA_.nombre === J.sintetizador.nombre && caja.CONSEJO_PRESIDENCIA_.aporte === J.sintetizador.aporte, 'la presidencia es la misma, con el mismo aporte');
 ok(Object.values(J.tipos).every(t => t.suma.every(id => J.miembros.some(m => m.id === id))) && J.siempre.length + Math.max(...Object.values(J.tipos).map(t => t.suma.length)) <= J.max_miembros,
   'cada tipo suma miembros que existen y nunca pasa el tope de miembros');
 ok(fs.existsSync(path.join(RAIZ, '.claude/agents/consejo-miembro.md')), 'existe el agente consejo-miembro que lanza /consejo');
@@ -83,10 +97,11 @@ ok(C.consejoCostoMax_([1, 5], 3000, 450) > 0.003 && C.consejoCostoMax_([1, 5], 3
 ok(C.consejoAlcanza_({ dia: '2026-12-18', usd: 1.49 }, '2026-12-18', 0.03, 1.5).ok === false && C.consejoAlcanza_({ dia: '2026-12-17', usd: 1.49 }, '2026-12-18', 0.03, 1.5).ok, 'tope del día: lo de ayer no cuenta, lo de hoy sí');
 ok(!C.consejoAlcanza_(null, '2026-12-18', 0.2, 5).ok, 'tope por revisión: una revisión cara no se hace');
 ok(/no revisó \(llegó a su tope/.test(C.consejoLinea_({ saltado: 'llegó a su tope del día (US$1.5)' })), 'la línea dice por qué no revisó');
-ok(/Consejo de expertos \(Marta, Raúl, Mateo\): ajusté lo que entregaron\. Ojo: Falta el tercero/.test(C.consejoLinea_({ miembros: ['Marta', 'Raúl', 'Mateo'], cambio: true, observaciones: ['Falta el tercero'] })), 'la línea dice quiénes revisaron y qué debe saber Juan');
+ok(/Consejo de expertos \(la experta en pruebas, el arquitecto de Alma, el ingeniero de calidad\): ajusté lo que entregaron\. Ojo: Falta el tercero/.test(C.consejoLinea_({ miembros: ['La experta en pruebas', 'El arquitecto de Alma', 'El ingeniero de calidad'], cambio: true, observaciones: ['Falta el tercero'] })), 'la línea dice quiénes revisaron (por su aporte) y qué debe saber Juan');
+ok(/^Eres la experta en pruebas \(/.test(enc.system) && enc.system.indexOf(C.consejoMiembro_('funcionalidad').aporte) > 0, 'el encargo le dice al miembro quién es por su aporte y qué cuida');
 const tj = 'Qué pasaba: pediste «x».\nQué hice: algo feo\nQué necesito: Nada: quedó listo.\nCosto US$0.1 · 3 min · ahorro US$0';
-const tj2 = C.consejoAplicarTarjeta_(tj, { cambio: true, texto: 'algo bonito', linea: 'Consejo de expertos (Marta): todo bien.' }).split('\n');
-ok(tj2[1] === 'Qué hice: algo bonito' && tj2[3] === 'Consejo de expertos (Marta): todo bien.' && /^Costo/.test(tj2[4]), 'tarjeta de Los 4: «Qué hice» arreglado y la línea del Consejo antes del pie');
+const tj2 = C.consejoAplicarTarjeta_(tj, { cambio: true, texto: 'algo bonito', linea: 'Consejo de expertos (la experta en pruebas): todo bien.' }).split('\n');
+ok(tj2[1] === 'Qué hice: algo bonito' && tj2[3] === 'Consejo de expertos (la experta en pruebas): todo bien.' && /^Costo/.test(tj2[4]), 'tarjeta de Los 4: «Qué hice» arreglado y la línea del Consejo antes del pie');
 ok(C.consejoAplicarTarjeta_(tj, null) === tj, 'tarjeta sin Consejo: igual');
 
 /* 2b. El recorrido con dobles: en paralelo, con IA_USO, la presidencia solo si hubo hallazgos, el tope y el apagado. */
@@ -120,7 +135,7 @@ ok(x.llamadas.varios === 0 && x.res.texto === orig && /no revisó/.test(x.res.li
 x = recorrido({ respuestas: [], caidos: [0, 1] });
 ok(/no revisó \(la IA no contestó\)/.test(x.res.linea) && x.res.texto === orig, 'si casi nadie contestó, no dice «todo bien»: dice que no revisó');
 x = recorrido({ respuestas: [], caidos: [2] });
-ok(/\(Marta, Raúl\): todo bien/.test(x.res.linea), 'la línea nombra solo a los que contestaron');
+ok(/\(la experta en pruebas, el arquitecto de Alma\): todo bien/.test(x.res.linea), 'la línea nombra solo a los que contestaron');
 x = recorrido({ respuestas: [], veces: 5 });
 ok(x.llamadas.varios === 3 && /muchos trabajos a la vez/.test(x.mas[3].linea), 'como mucho 3 revisiones por ejecución (los 6 min de Apps Script)');
 x = recorrido({ props: { CONSEJO: '0' }, respuestas: [] });
@@ -136,10 +151,13 @@ ok(/function iaMensajesVarios_[\s\S]*?ufAll_\(/.test(ia) && !/api\.anthropic\.co
 /* 4. Las pruebas de la revisión del PR. */
 const N = nombresDe(J);
 ok(!revisarCuerpo('## Evidencia\nAntes y después', N).ok, 'PR sin bloque «Consejo»: falla');
-ok(revisarCuerpo('## Evidencia\n### Consejo\nConsejo · backend · 3 expertos · 1 ronda\nMarta · Funcionalidad OK\nRaúl · Funciones de Alma ALTO arreglado: x\nMateo · Calidad OK\nResultado OK, listo para entregar\n## Peligros al unir\nNinguno', N).ok, 'PR con el bloque completo: pasa');
-ok(!revisarCuerpo('### Consejo\nMarta · Funcionalidad OK\nResultado OK', N).ok, 'un solo miembro: falla');
-ok(!revisarCuerpo('### Consejo\nMarta OK\nMateo OK\n', N).ok, 'sin «Resultado»: falla');
-ok(!revisarCuerpo('### Consejo\nMarta OK\nMateo OK\nResultado NO: falta el estado vacío', N).ok, '«Resultado NO»: falla');
+ok(revisarCuerpo('## Evidencia\n### Consejo\nConsejo · backend · 3 expertos · 1 ronda\nLa experta en pruebas · Funcionalidad OK\nEl arquitecto de Alma · Funciones de Alma ALTO arreglado: x\nEl ingeniero de calidad · Calidad OK\nResultado OK, listo para entregar\n## Peligros al unir\nNinguno', N).ok, 'PR con el bloque completo (por su aporte): pasa');
+ok(!revisarCuerpo('### Consejo\nLa experta en pruebas · Funcionalidad OK\nResultado OK', N).ok, 'un solo miembro: falla');
+ok(!revisarCuerpo('### Consejo\nLa experta en pruebas OK\nEl ingeniero de calidad OK\n', N).ok, 'sin «Resultado»: falla');
+ok(!revisarCuerpo('### Consejo\nLa experta en pruebas OK\nEl ingeniero de calidad OK\nResultado NO: falta el estado vacío', N).ok, '«Resultado NO»: falla');
+const viejo = revisarCuerpo('### Consejo\nMarta · Funcionalidad OK\nRaúl · Funciones de Alma OK\nMateo · Calidad OK\nResultado OK', N);
+ok(!viejo.ok && /aporte/.test(viejo.error) && /Marta/.test(viejo.error), 'un bloque nuevo con los nombres propios viejos falla y dice que va el nombre de aporte (Decisión 139)');
+ok(revisarCuerpo('### Consejo\nLa experta en marketing, redes y marca · Marketing OK\nEl experto en iPhone, iPad y web OK\nResultado OK', N).ok, 'los nombres de aporte con comas pasan');
 ok(revisarCuerpo('## Evidencia\nConsejo: no aplica: solo cambia un número en un comentario', N).ok, '«Consejo: no aplica: <por qué>» pasa');
 ok(!revisarCuerpo('Consejo: no aplica:', N).ok, '«no aplica» sin porqué: falla');
 ok(revisarCuerpo('### Consejo\n- UI/UX OK\n- Calidad y técnicas OK\n- Resultado OK', N).ok, 'vale el título del miembro en lugar del nombre, y con viñetas');

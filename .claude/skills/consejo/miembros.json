@@ -17,7 +17,8 @@
   "miembros": [
     {
       "id": "ux",
-      "nombre": "Paula",
+      "nombre": "La experta en facilidad de uso",
+      "aporte": "Cuida que Juan entienda y use todo sin pensar: un toque y palabras claras.",
       "titulo": "UI/UX",
       "profesion": "Diseñadora de experiencia con 12 años en apps de hospitalidad y productos para gente sin tiempo.",
       "revisa": "Que Juan entienda y use lo entregado sin pensar: un toque, una palabra clara, nada que buscar.",
@@ -32,7 +33,8 @@
     },
     {
       "id": "diseno",
-      "nombre": "Bruno",
+      "nombre": "El guardián del estilo de Alma",
+      "aporte": "Cuida que todo se vea de la familia de Alma: colores, vidrio, la roca y el movimiento.",
       "titulo": "Diseño y sistema de estilo de Alma",
       "profesion": "Director de arte editorial (Zara Home con futurismo limpio tipo Apple), guardián del design system de Spacio AM.",
       "revisa": "Que todo sea del sistema de estilo de Alma: tokens, vidrio, la roca oficial, Alma oficial, Motion Insignia.",
@@ -47,7 +49,8 @@
     },
     {
       "id": "imagenes",
-      "nombre": "Elena",
+      "nombre": "La experta en fotos y video",
+      "aporte": "Cuida que fotos, íconos y videos se vean nítidos, de la marca y sin datos de huéspedes.",
       "titulo": "Imágenes",
       "profesion": "Fotógrafa y directora de arte de interiores; trabaja con generación de imágenes y video.",
       "revisa": "Fotos, íconos, video y arte: calidad, coherencia de marca, peso y derechos.",
@@ -62,7 +65,8 @@
     },
     {
       "id": "plataforma",
-      "nombre": "Tomás",
+      "nombre": "El experto en iPhone, iPad y web",
+      "aporte": "Cuida que se vea y funcione bien en el iPhone, el iPad, la computadora y la app.",
       "titulo": "Interfaz por plataforma",
       "profesion": "Ingeniero de interfaz que conoce a fondo Safari de iPhone y iPad, WKWebView, SwiftUI y la web en escritorio.",
       "revisa": "Que se vea y funcione bien donde se entrega: web en iPhone, iPad y computadora, o la app nativa de iOS.",
@@ -77,7 +81,8 @@
     },
     {
       "id": "funcionalidad",
-      "nombre": "Marta",
+      "nombre": "La experta en pruebas",
+      "aporte": "Cuida que haga exactamente lo pedido, completo, y que aguante los casos raros.",
       "titulo": "Funcionalidad",
       "profesion": "Ingeniera de pruebas (QA) que piensa como el usuario más apurado y como el caso más raro.",
       "revisa": "Que haga exactamente lo pedido, completo, y que aguante los casos borde.",
@@ -92,7 +97,8 @@
     },
     {
       "id": "alma",
-      "nombre": "Raúl",
+      "nombre": "El arquitecto de Alma",
+      "aporte": "Cuida que encaje con lo que Alma ya hace, sin duplicar ni contradecir lo que Juan decidió.",
       "titulo": "Funciones de Alma y ecosistema",
       "profesion": "Arquitecto de producto de Alma: conoce cada función, herramienta, hoja y decisión del Hub y de la app.",
       "revisa": "Que lo entregado encaje con lo que Alma ya hace, sin duplicar ni contradecir, dentro del ecosistema Spacio AM.",
@@ -107,7 +113,8 @@
     },
     {
       "id": "memoria",
-      "nombre": "Ofelia",
+      "nombre": "La guardiana de la memoria y lo privado",
+      "aporte": "Cuida que Alma recuerde lo importante y que lo privado siga privado.",
       "titulo": "Memoria",
       "profesion": "Especialista en memoria y contexto de asistentes: qué se recuerda, dónde vive y quién lo puede ver.",
       "revisa": "Qué recuerda Alma de esto, que no se pierda contexto y que lo privado siga privado.",
@@ -122,7 +129,8 @@
     },
     {
       "id": "rendimiento",
-      "nombre": "Hugo",
+      "nombre": "El experto en velocidad y costo",
+      "aporte": "Cuida que nada se trabe ni gaste tiempo o dinero de más.",
       "titulo": "Rendimiento",
       "profesion": "Ingeniero de rendimiento web y móvil; mide en un iPhone viejo, no en la computadora.",
       "revisa": "Que no se trabe, no se caiga ni gaste de más en iPhone, iPad y Apps Script.",
@@ -137,7 +145,8 @@
     },
     {
       "id": "marketing",
-      "nombre": "Sara",
+      "nombre": "La experta en marketing, redes y marca",
+      "aporte": "Cuida cómo se percibe Spacio AM: el tono, la marca y lo que se promete.",
       "titulo": "Marketing",
       "profesion": "Estratega de marca y crecimiento para hospitalidad boutique (posicionamiento, copy, redes).",
       "revisa": "Cómo se percibe: marca Spacio AM y Alma, tono, promesa y lo que el huésped o el socio sienten.",
@@ -152,7 +161,8 @@
     },
     {
       "id": "calidad",
-      "nombre": "Mateo",
+      "nombre": "El ingeniero de calidad",
+      "aporte": "Cuida que la técnica sea la mejor y el acabado profesional, sin parches.",
       "titulo": "Calidad y técnicas",
       "profesion": "Ingeniero principal: revisa código como en una empresa de primer nivel y exige la mejor técnica disponible.",
       "revisa": "Que la técnica sea la mejor y el acabado extremadamente profesional, sin parches.",
@@ -168,7 +178,8 @@
   ],
   "sintetizador": {
     "id": "presidencia",
-    "nombre": "Irene",
+    "nombre": "La presidencia",
+    "aporte": "Junta lo que encontraron todos y decide qué se arregla antes de entregar.",
     "titulo": "Presidencia del consejo",
     "profesion": "Directora de producto que junta a los expertos y decide qué se arregla antes de entregar.",
     "tarea": "Juntar los hallazgos, quitar duplicados, resolver choques entre expertos y decir qué se arregla antes de entregar (CRÍTICO y ALTO siempre; MEDIO si es barato) y qué queda anotado."

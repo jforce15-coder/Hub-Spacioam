@@ -6,6 +6,7 @@
       haber aceptado ni sin una cuenta de Alma (jamVivoUnirseApi_).
    4. Solo el administrador principal abre y maneja el En vivo (paraClaudePrincipalSes_).
    5. El pulso (tempo y tono) que siguen los invitados se valida: fuera de rango no se aplica.
+   6. El Director automático (Decisión 134): corta cada 2 compases a donde hay acción, dice por qué y se puede fijar.
    node .github/jam-vivo.js */
 const fs = require('fs'), path = require('path');
 const RAIZ = path.join(__dirname, '..');
@@ -83,5 +84,34 @@ ok(/function ponerBpm\(b, pulso\) \{\s*if \(CANDADO && !pulso\) return false;/.t
 ok(/function aceptoLlamada\(pid\) \{[^\n]*V\.rol === 'invitado' && !!V\.verificado/.test(UI), 'el invitado no contesta ninguna llamada (ni manda cámara ni micrófono) antes de un «pasa» comprobado');
 ok(/m\.prueba === pr/.test(UI) && /crypto\.subtle\.digest\('SHA-256'/.test(UI), '«pasa», «no» y «fin» se creen solo con la prueba del secreto de la ficha (quien tome el id del anfitrión no la tiene)');
 ok(/secreto = Utilities\.getUuid\(\)/.test(GS), 'el Hub da un secreto por ficha (lo ven solo el invitado y el principal)');
+
+// 6. El Director automático (Juan, 14-dic-2026, banco «Varias cámaras»: B; Decisión 134 (docs/decisiones/134-director-automatico-del-en-vivo.md))
+const cam = (id, nivel, video) => ({ id, nombre: id.toUpperCase() + ' Apellido', nivel, video: video !== false });
+ok(R.CORTE_COMPASES === 2 && R.corteMs(120) === 4000 && R.corteMs(60) === 8000 && R.corteMs(999) === R.corteMs(96),
+  'el director corta cada 2 compases de 4 tiempos del tempo de quien abrió (a 120 bpm, cada 4 s); un tempo raro cuenta como 96');
+let d = R.director({ camaras: [cam('yo', 0.01), cam('ana', 0.3), cam('beto', 0.05)], actual: 'todos' });
+ok(d.pantalla === 'ana' && /^ANA suena más$/.test(d.porque), 'sale en pantalla la cámara donde hay acción (la que más suena) y dice por qué: ' + JSON.stringify(d));
+d = R.director({ camaras: [cam('yo', 0.21), cam('ana', 0.24), cam('beto', 0)], actual: 'yo' });
+ok(d.pantalla === 'todos' && /juntos/.test(d.porque), 'si dos tocan parejo, se ven todos («Tocan juntos»)');
+d = R.director({ camaras: [cam('yo', 0.18), cam('ana', 0.15), cam('beto', 0)], actual: 'ana' });
+ok(d.pantalla === 'ana' && /sigue tocando/.test(d.porque), 'no le corta a quien está en pantalla y sigue tocando si el otro no suena 30 % más');
+d = R.director({ camaras: [cam('yo', 0.4), cam('ana', 0.15)], actual: 'ana' });
+ok(d.pantalla === 'yo', 'sí corta cuando otro suena claramente más');
+d = R.director({ camaras: [cam('yo', 0.4), cam('ana', 0.3, false)], actual: 'todos' });
+ok(d.pantalla === 'yo' && /única cámara/.test(d.porque), 'una cámara apagada nunca sale en pantalla');
+d = R.director({ camaras: [cam('yo', 0.4, false), cam('ana', 0.3, false)] });
+ok(d.pantalla === 'todos' && /cámara/.test(d.porque), 'sin cámaras prendidas se ven todos');
+d = R.director({ camaras: [cam('yo', 0), cam('ana', 0.001)], actual: 'ana' });
+ok(d.pantalla === 'todos' && /Silencio/.test(d.porque), 'en silencio se ven todos');
+d = R.director({ camaras: [cam('yo', 0.5), cam('ana', 0), cam('beto', 0)], actual: 'yo', fija: 'beto' });
+ok(d.pantalla === 'beto' && /^Fijaste a BETO$/.test(d.porque), 'una cámara fijada se queda en pantalla aunque no toque');
+d = R.director({ camaras: [cam('yo', 0.5), cam('ana', 0, false)], fija: 'ana' });
+ok(d.pantalla === 'yo', 'si la cámara fijada se apaga, vuelve a decidir el director');
+ok(R.textoDirector({ porque: 'ANA suena más' }) === 'Director · ANA suena más', 'la línea del Escenario dice «Director · <por qué>»');
+ok(/R\.director\(\{ camaras: camaras\(\)/.test(UI) && !/porque: '[^']/.test(UI.replace(/m\.porque/g, '')),
+  'js/jam-vivo.js no decide ni escribe el por qué a mano: todo sale de JamVivoReglas.director');
+ok(/D\.t = setInterval\(medir, 200\)/.test(UI) && /function pararDirector\(\) \{\s*clearInterval\(D\.t\)/.test(UI) &&
+  (UI.match(/pararDirector\(\)/g) || []).length >= 4, 'el director mide cada 200 ms sin bucle de animación y se apaga al terminar, al salir y si falla abrir');
+ok(/D\.pantalla !== 'todos'[^\n]*classList\.contains\('pantalla'\)/.test(UI), 'lo que el director tiene en pantalla es lo que se graba (dibujar)');
 
 process.exit(fallo);

@@ -115,7 +115,7 @@
     if (!V.rol || V.rol === 'esperando') return;
     var c = caja(); if (!c) return;
     if (!c.classList.contains('escenario')) {
-      mostrar('<div class="vivo-cab"><b id="vivo-txt"></b></div><div class="vivo-esc" id="vivo-esc"></div><div class="vivo-ctrl">' +
+      mostrar('<div class="vivo-cab"><b id="vivo-txt"></b><span class="vivo-dir" id="vivo-dir" role="status"></span></div><div class="vivo-esc" id="vivo-esc"></div><div class="vivo-ctrl">' +
         (V.medios === 'audio_camara' ? '<button type="button" class="tecla chica" data-v="cam" id="vivo-cam" aria-pressed="true">Cámara</button>' : '') +
         '<button type="button" class="tecla chica" data-v="mic" id="vivo-mic" aria-pressed="true">Mic</button>' +
         '<button type="button" class="tecla chica" data-v="cerrar" aria-label="Ocultar el escenario (el En vivo sigue)">Ocultar</button>' +
@@ -138,6 +138,10 @@
       var v = el.querySelector('video'), flujo = a.yo ? V.local : V.lazos[a.peer] && V.lazos[a.peer].flujo;
       if (flujo && v.srcObject !== flujo) { v.srcObject = flujo; var p = v.play(); if (p && p.catch) p.catch(function () {}); }
       el.classList.toggle('convideo', !!conVideo); el.classList.toggle('yo', !!a.yo);
+      var clave = a.yo ? 'yo' : a.peer, circ = el.querySelector('.circ');
+      el.classList.toggle('pantalla', D.pantalla === clave); el.classList.toggle('fija', !!D.fija && D.fija === clave);
+      if (V.rol === 'anfitrion' && circ && !circ.dataset.fijar) { circ.dataset.fijar = clave; circ.setAttribute('role', 'button'); circ.tabIndex = 0; }
+      if (circ && circ.dataset.fijar) circ.setAttribute('aria-label', (D.fija === clave ? 'Soltar a ' : 'Fijar en pantalla a ') + (a.yo ? 'ti' : String(a.nombre || '').split(' ')[0]));
       el.style.setProperty('--c', a.color || COLORES[0]);
       el.querySelector('.ini').textContent = R.inicial(a.nombre);
       el.querySelector('.tx').textContent = a.yo ? 'Tú' : String(a.nombre || '').split(' ')[0];
@@ -145,6 +149,7 @@
       el.querySelector('.ins').title = instDe(a.instrumento)[1];
       el.querySelector('.led').classList.toggle('on', a.yo ? V.micOn : a.mic !== false);
     });
+    var dir = $('vivo-dir'); if (dir) dir.textContent = D.porque ? R.textoDirector(D) : '';
   }
 
   /* La tarjeta de pedidos, fija bajo la isla (solo el anfitrión) */
@@ -310,7 +315,7 @@
       return Promise.all([medios, cargarScript(PEERJS)]).then(function () {
         crearYo(R.idAnfitrion(V.codigo), function () { pintarEscenario(); });
         if (V.mic && !V.mic.getVideoTracks().length) V.medios = 'audio';
-        pintarEscenario(); empezarGrabacion(); pintarIsla();
+        pintarEscenario(); empezarGrabacion(); empezarDirector(); pintarIsla();
         if (!V.reunion) aviso('No pude empezar a grabar: termina y abre el En vivo otra vez.', 6000);
         V.estadoT = setInterval(revisarPedidos, 4000);
         V.pulsoN = 0; V.pulsoT = setInterval(function () { mandarPulso(++V.pulsoN % 5 === 0); }, 1000);   // al cambiar y, por si acaso, cada 5 s
@@ -318,7 +323,7 @@
     }).catch(function () {
       V.abriendo = false; aviso('Necesito el micrófono para el En vivo.', 4000);
       if (V.rol === 'anfitrion' && V.id) { hub('jamVivoCerrar', { id: V.id }); guardado('jam-vivo-id', ''); }   // que no quede abierto 8 h
-      clearInterval(V.estadoT); clearInterval(V.pulsoT); V.rol = ''; soltarMedios(); pintarIsla();
+      clearInterval(V.estadoT); clearInterval(V.pulsoT); pararDirector(); V.rol = ''; soltarMedios(); pintarIsla();
     });
   }
   function pulsoAhora() { var e = E(), T = e && e.T; return T ? { t: 'pulso', bpm: T.bpm, tonica: T.tonica, menor: !!T.menor } : null; }
@@ -371,7 +376,7 @@
     var g = V.gente[p.peer] || (V.gente[p.peer] = { peer: p.peer, ficha: p.ficha, entro: Date.now(), color: COLORES[(++V.colorN) % COLORES.length] });
     g.nombre = p.nombre; g.medios = p.medios; g.instrumento = p.instrumento; g.cam = p.medios === 'audio_camara'; g.mic = true;
     var L = lazo(p.peer); L.conn = p.conn;
-    prueba(p.secreto, p.reto).then(function (pr) { enviar(p.conn, { t: 'pasa', prueba: pr }); mandarGente(); mandarPulso(true); });   // el invitado llama él después de comprobarla
+    prueba(p.secreto, p.reto).then(function (pr) { enviar(p.conn, { t: 'pasa', prueba: pr }); mandarGente(); mandarPulso(true); mandarPantalla(); });   // el invitado llama él después de comprobarla
     reuGuardar(false);
     pintarPedidos(); pintarEscenario();
   }
@@ -395,7 +400,7 @@
     hub('jamVivoCerrar', { id: V.id });
     guardado('jam-vivo-id', '');
     setTimeout(function () { Object.keys(V.lazos).forEach(cerrarLazo); try { if (V.peer) V.peer.destroy(); } catch (e) {} V.peer = null; }, 400);
-    soltarMedios(); V.rol = ''; V.gente = {}; V.pedidos = {}; V.sinAnf = 0; pintarPedidos(); cerrarCaja(); pintarIsla();
+    pararDirector(); soltarMedios(); V.rol = ''; V.gente = {}; V.pedidos = {}; V.sinAnf = 0; pintarPedidos(); cerrarCaja(); pintarIsla();
     aviso(hayGrab && V.reunion ? 'Guardando la grabación…' : 'Terminó el En vivo', 4000);
   }
 
@@ -465,15 +470,76 @@
       V.gente = nueva;
       Object.keys(V.gente).forEach(function (pid) { var L = lazo(pid); if (!L.call && soyQuienLlama(pid)) llamar(pid); });
       pintarEscenario();
+    } else if (m.t === 'pantalla' && V.rol === 'invitado') {
+      var pp = typeof m.peer === 'string' ? m.peer.slice(0, 64) : '';
+      D.pantalla = !pp ? 'todos' : pp === miId() ? 'yo' : V.gente[pp] ? pp : 'todos'; D.porque = String(m.porque || '').slice(0, 60); D.fija = '';
+      pintarEscenario();
     } else if (m.t === 'fin') { aviso('Terminó el En vivo', 3000); salir(); }
   }
   function salirLimpio(avisar) {
     if (avisar) enviar(V.anfConn, { t: 'sale' });
     var e = E(); if (e && e.candado) e.candado(false);
     setTimeout(function () { Object.keys(V.lazos).forEach(cerrarLazo); try { if (V.anfConn) V.anfConn.close(); } catch (x) {} V.anfConn = null; try { if (V.peer) V.peer.destroy(); } catch (x) {} V.peer = null; }, 300);
-    soltarMedios(); V.rol = ''; V.gente = {}; pintarIsla();
+    pararDirector(); soltarMedios(); V.rol = ''; V.gente = {}; pintarIsla();
   }
   function salir() { V.saliendo = true; salirLimpio(true); cerrarCaja(); }
+
+  /* ════════════════ El Director automático (solo quien abrió; Decisión 134 (docs/decisiones/134-director-automatico-del-en-vivo.md)) ════════════════
+     Juan eligió «B · Director automático» en el banco «Varias cámaras» (14-dic-2026): cada cámara del En vivo es una cámara
+     del director; al compás (cada JamVivoReglas.CORTE_COMPASES compases del tempo de quien abrió) sale en pantalla la que
+     tiene acción (la que más suena en esos compases), la línea del Escenario dice por qué, y tocar un asiento la fija (otro
+     toque la suelta). Lo que sale en pantalla es lo que se graba (dibujar). Decide SOLO JamVivoReglas.director; aquí se
+     mide el sonido (un analizador por persona, cada 200 ms, sin bucle de animación) y se reparte a los invitados. */
+  var D = { pantalla: 'todos', porque: '', fija: '', an: {}, suma: {}, n: 0, desde: 0, t: 0, buf: null, ensayo: null };
+  function analizador(clave, conectar) {
+    if (D.an[clave]) return D.an[clave];
+    try { var ctx = E().audio(), a = ctx.createAnalyser(); a.fftSize = 1024; D.an[clave] = { a: a, soltar: conectar(ctx, a) }; return D.an[clave]; } catch (e) { return null; }
+  }
+  function soltarAnalizador(clave) { var x = D.an[clave]; if (!x) return; try { if (x.soltar) x.soltar(); } catch (e) {} delete D.an[clave]; delete D.suma[clave]; }
+  function nivel(x) {
+    if (!x) return 0; var n = x.a.fftSize; if (!D.buf || D.buf.length !== n) D.buf = new Float32Array(n);
+    x.a.getFloatTimeDomainData(D.buf); var s = 0; for (var i = 0; i < n; i += 4) s += D.buf[i] * D.buf[i];
+    return Math.sqrt(s / (n / 4));
+  }
+  function camaras() {   // las cámaras del director: yo y cada persona que está dentro, con su promedio de sonido
+    var med = function (k) { return D.ensayo ? Number(D.ensayo[k]) || 0 : D.n ? (D.suma[k] || 0) / D.n : 0; };
+    var l = [{ id: 'yo', nombre: V.nombre || 'Tú', video: D.ensayo ? !!V.cam : !!(V.cam && V.local && V.local.getVideoTracks().length), nivel: med('yo') }];
+    Object.keys(V.gente).forEach(function (pid) {
+      var g = V.gente[pid], L = V.lazos[pid];
+      l.push({ id: pid, nombre: g.nombre, nivel: med(pid), video: g.cam !== false && (D.ensayo ? true : !!(L && L.flujo && L.flujo.getVideoTracks().length)) });
+    });
+    return l;
+  }
+  function medir() {
+    if (V.rol !== 'anfitrion') return;
+    if (!D.an.yo && V.micGan) analizador('yo', function (ctx, a) {   // mi micrófono + la salida de mi Jam Studio
+      var gan = V.micGan, sal = E().salida && E().salida(); gan.connect(a); if (sal) sal.connect(a);
+      return function () { try { gan.disconnect(a); } catch (e) {} try { if (sal) sal.disconnect(a); } catch (e) {} };
+    });
+    Object.keys(V.gente).forEach(function (pid) {
+      var L = V.lazos[pid], s = L && L.flujo; if (!s || !s.getAudioTracks().length) return;
+      var x = D.an[pid]; if (x && x.s === s) return; if (x) soltarAnalizador(pid);
+      x = analizador(pid, function (ctx, a) { var f = ctx.createMediaStreamSource(s); f.connect(a); return function () { try { f.disconnect(); } catch (e) {} }; }); if (x) x.s = s;
+    });
+    Object.keys(D.an).forEach(function (k) { if (k !== 'yo' && !V.gente[k]) soltarAnalizador(k); else D.suma[k] = (D.suma[k] || 0) + nivel(D.an[k]); });
+    D.n++;
+    var e = E(), bpm = e && e.T ? e.T.bpm : 96;
+    if (Date.now() - D.desde >= R.corteMs(bpm)) decidir();
+  }
+  function decidir() {
+    var d = R.director({ camaras: camaras(), actual: D.pantalla, fija: D.fija });
+    if (D.fija && d.pantalla !== D.fija) D.fija = '';   // se apagó la cámara fijada o se fue: vuelve el director
+    var cambio = d.pantalla !== D.pantalla || d.porque !== D.porque;
+    D.pantalla = d.pantalla; D.porque = d.porque; D.suma = {}; D.n = 0; D.desde = Date.now();
+    if (cambio) { pintarEscenario(); mandarPantalla(); }
+  }
+  function mandarPantalla() { if (V.rol === 'anfitrion' && D.porque) enviarTodos({ t: 'pantalla', peer: D.pantalla === 'todos' ? '' : D.pantalla === 'yo' ? miId() : D.pantalla, porque: D.porque }); }
+  function fijar(clave) { D.fija = D.fija === clave ? '' : clave; decidir(); }
+  function empezarDirector() { pararDirector(); D.desde = Date.now(); decidir(); D.t = setInterval(medir, 200); }
+  function pararDirector() {
+    clearInterval(D.t); D.t = 0; Object.keys(D.an).forEach(soltarAnalizador);
+    D.pantalla = 'todos'; D.porque = ''; D.fija = ''; D.suma = {}; D.n = 0; D.ensayo = null;
+  }
 
   /* ════════════════ La grabación (solo el anfitrión; de la Sala) ════════════════ */
   var G = { nombres: [], reu: null, fallos: 0, rec: null, lienzo: null, mezcla: null, fuentes: {}, desde: 0, flujo: null, mime: '', segT: 0, partes: [], parando: false, raf: 0, subiendo: false, espera: 2000 };
@@ -488,27 +554,44 @@
     if (!G.mezcla || G.fuentes[pid] || !s || !s.getAudioTracks().length) return;
     try { var ctx = E().audio(); G.fuentes[pid] = ctx.createMediaStreamSource(s); G.fuentes[pid].connect(G.mezcla); } catch (e) {}
   }
-  /* El lienzo: el escenario con sus asientos (lo mismo que se ve) y «GRABANDO mm:ss» */
+  /* El lienzo: lo que el Director automático tiene en pantalla, a todo el cuadro, con los demás en chico abajo a la derecha;
+     sin nadie en pantalla («todos»), el escenario con sus asientos (lo mismo que se ve). Encima, «GRABANDO mm:ss». */
+  function circulo(c, el, x, y, d, conNombre) {
+    var col = getComputedStyle(el).getPropertyValue('--c').trim() || '#F0A64A', r = d / 2, v = el.querySelector('video');
+    c.save(); c.beginPath(); c.arc(x, y, r + 5, 0, Math.PI * 2); c.fillStyle = col; c.fill();
+    c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.clip(); c.fillStyle = '#151514'; c.fillRect(x - r, y - r, d, d);
+    if (el.classList.contains('convideo') && v && v.videoWidth) {
+      var k = Math.max(d / v.videoWidth, d / v.videoHeight), vw = v.videoWidth * k, vh = v.videoHeight * k;
+      if (el.classList.contains('yo')) { c.translate(x, 0); c.scale(-1, 1); c.translate(-x, 0); }
+      c.drawImage(v, x - vw / 2, y - vh / 2, vw, vh);
+    } else { c.fillStyle = col; c.font = Math.round(d * 0.42) + 'px Georgia, serif'; c.textAlign = 'center'; c.fillText(el.querySelector('.ini').textContent, x, y + d * 0.15); }
+    c.restore();
+    if (!conNombre) return;
+    var n = el.querySelector('.tx').textContent + ' ' + el.querySelector('.ins').textContent;
+    c.font = '600 18px ui-monospace, Menlo, monospace'; c.textAlign = 'center'; c.fillStyle = col; c.fillText(n, x, y + r + 30); c.textAlign = 'left';
+  }
+  function enPantalla(c, W, H, el, ocup) {
+    var v = el.querySelector('video'), col = getComputedStyle(el).getPropertyValue('--c').trim() || '#F0A64A';
+    if (v && v.videoWidth) {
+      var k = Math.max(W / v.videoWidth, H / v.videoHeight), vw = v.videoWidth * k, vh = v.videoHeight * k;
+      c.save(); if (el.classList.contains('yo')) { c.translate(W, 0); c.scale(-1, 1); }
+      c.drawImage(v, (W - vw) / 2, (H - vh) / 2, vw, vh); c.restore();
+    }
+    var n = el.querySelector('.tx').textContent + ' ' + el.querySelector('.ins').textContent;
+    c.font = '600 22px ui-monospace, Menlo, monospace'; var nw = c.measureText(n).width;
+    c.fillStyle = 'rgba(14,14,13,.72)'; c.fillRect(24, H - 64, nw + 40, 40); c.fillStyle = col; c.fillRect(24, H - 64, 6, 40);
+    c.fillStyle = '#EDE8E1'; c.fillText(n, 44, H - 36);
+    ocup.filter(function (x) { return x !== el; }).forEach(function (x, i) { circulo(c, x, W - 80 - i * 130, H - 84, 104, false); });
+  }
   function dibujar() {
     if (!G.lienzo) return;
     var c = G.lienzo.getContext('2d'), W = G.lienzo.width, H = G.lienzo.height;
     c.fillStyle = '#0E0E0D'; c.fillRect(0, 0, W, H);
     var els = document.querySelectorAll('#vivo-esc .asiento'), pos = [[W / 2, H * 0.4, 280], [W * 0.17, H * 0.6, 190], [W * 0.83, H * 0.6, 190], [W / 2, H * 0.84, 140]];
     var ocup = Array.prototype.filter.call(els, function (el) { return !el.classList.contains('libre'); });
-    ocup.forEach(function (el, i) {
-      var x = pos[i][0], y = pos[i][1], d = pos[i][2];
-      var col = getComputedStyle(el).getPropertyValue('--c').trim() || '#F0A64A', r = d / 2, v = el.querySelector('video');
-      c.save(); c.beginPath(); c.arc(x, y, r + 5, 0, Math.PI * 2); c.fillStyle = col; c.fill();
-      c.beginPath(); c.arc(x, y, r, 0, Math.PI * 2); c.clip(); c.fillStyle = '#151514'; c.fillRect(x - r, y - r, d, d);
-      if (el.classList.contains('convideo') && v && v.videoWidth) {
-        var k = Math.max(d / v.videoWidth, d / v.videoHeight), vw = v.videoWidth * k, vh = v.videoHeight * k;
-        if (el.classList.contains('yo')) { c.translate(x, 0); c.scale(-1, 1); c.translate(-x, 0); }
-        c.drawImage(v, x - vw / 2, y - vh / 2, vw, vh);
-      } else { c.fillStyle = col; c.font = Math.round(d * 0.42) + 'px Georgia, serif'; c.textAlign = 'center'; c.fillText(el.querySelector('.ini').textContent, x, y + d * 0.15); }
-      c.restore();
-      var n = el.querySelector('.tx').textContent + ' ' + el.querySelector('.ins').textContent;
-      c.font = '600 18px ui-monospace, Menlo, monospace'; c.textAlign = 'center'; c.fillStyle = col; c.fillText(n, x, y + r + 30); c.textAlign = 'left';
-    });
+    var grande = D.pantalla !== 'todos' && ocup.filter(function (el) { return el.classList.contains('pantalla') && el.classList.contains('convideo'); })[0];
+    if (grande) enPantalla(c, W, H, grande, ocup);
+    else ocup.forEach(function (el, i) { circulo(c, el, pos[i][0], pos[i][1], pos[i][2], true); });
     var seg = Math.floor((Date.now() - G.desde) / 1000), tt = 'GRABANDO ' + ('0' + Math.floor(seg / 60)).slice(-2) + ':' + ('0' + seg % 60).slice(-2);
     c.font = '700 16px ui-monospace, Menlo, monospace'; var tw = c.measureText(tt).width;
     c.fillStyle = '#8E2C25'; c.fillRect(W - tw - 36, 18, tw + 24, 30); c.fillStyle = '#fff'; c.fillText(tt, W - tw - 24, 39);
@@ -585,6 +668,7 @@
 
   /* ════════════════ Los toques ════════════════ */
   function alTocar(ev) {
+    var f = ev.target.closest('[data-fijar]'); if (f && V.rol === 'anfitrion') { fijar(f.dataset.fijar); return; }
     var b = ev.target.closest('button'); if (!b) return;
     if (b.dataset.medio) { V.medios = R.medioValido(b.dataset.medio) || 'audio'; Array.prototype.forEach.call(caja().querySelectorAll('[data-medio]'), function (x) { x.setAttribute('aria-pressed', String(x === b)); }); return; }
     if (b.dataset.inst) { V.instrumento = instDe(b.dataset.inst)[0]; Array.prototype.forEach.call(caja().querySelectorAll('[data-inst]'), function (x) { x.setAttribute('aria-pressed', String(x === b)); }); return; }
@@ -609,17 +693,21 @@
       var b = $(op.boton), c = caja(); if (!b || !c || !R) return;
       b.addEventListener('click', function () { if (V.rol === 'invitado' || V.rol === 'esperando') verEscenario(!V.viendo); else abrir(); });
       c.addEventListener('click', alTocar);
+      c.addEventListener('keydown', function (ev) { if ((ev.key === 'Enter' || ev.key === ' ') && ev.target.dataset && ev.target.dataset.fijar) { ev.preventDefault(); alTocar(ev); } });
       document.addEventListener('click', function (ev) { if (ev.target.closest && ev.target.closest('#vivo-pedidos')) alTocarPedido(ev); });
       var q = new URLSearchParams(location.search).get('vivo');
       if (q && R.codigoValido(q)) pedirUnirse(q);
     },
     estado: function () { return { rol: V.rol, codigo: V.codigo, personas: R.ocupados(personasLista()), grabando: grabando(), isla: R.textoIsla({ grabando: grabando() }) }; },
     /* Para el banco y los bots: pintar el escenario con N personas de ejemplo, sin red ni cámara */
-    ensayo: function (n) {
-      V.rol = 'anfitrion'; V.nombre = 'Tú'; V.medios = 'audio_camara'; V.miColor = COLORES[0]; V.gente = {}; V.viendo = true; V.cam = false;
+    /* Con niveles ({ yo: 0.01, ej0: 0.3, … }), las cámaras van prendidas y el Director automático decide con esos niveles. */
+    ensayo: function (n, niveles) {
+      V.rol = 'anfitrion'; V.nombre = 'Tú'; V.medios = 'audio_camara'; V.miColor = COLORES[0]; V.gente = {}; V.viendo = true; V.cam = !!niveles;
       var nombres = ['Ana', 'Beto', 'Caro'], inst = ['pno', 'rit', 'flt'];
-      for (var i = 0; i < Math.min(3, (n || 1) - 1); i++) V.gente['ej' + i] = { peer: 'ej' + i, nombre: nombres[i], instrumento: inst[i], color: COLORES[i + 1], entro: i + 1, cam: false, mic: true };
+      for (var i = 0; i < Math.min(3, (n || 1) - 1); i++) V.gente['ej' + i] = { peer: 'ej' + i, nombre: nombres[i], instrumento: inst[i], color: COLORES[i + 1], entro: i + 1, cam: !!niveles, mic: true };
+      if (niveles && typeof niveles === 'object') { D.ensayo = niveles; D.fija = ''; decidir(); }
       pintarEscenario(); pintarIsla();
-    }
+    },
+    director: function () { return { pantalla: D.pantalla, porque: D.porque, fija: D.fija, texto: D.porque ? R.textoDirector(D) : '' }; }
   };
 })(window);

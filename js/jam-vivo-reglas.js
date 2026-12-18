@@ -47,6 +47,38 @@
     return { bpm: bpm, tonica: tonica, menor: p.menor };
   };
 
+  /* ── El Director automático (Juan, 14-dic-2026, banco «Varias cámaras»: «B · Director automático»; Decisión 134) ──
+     Quien abrió el En vivo no elige a mano qué cámara sale: el director corta al compás (cada R.CORTE_COMPASES compases,
+     la recomendada) a la cámara donde hay acción (la que suena más en esos compases), dice por qué y se puede fijar.
+     Una sola función decide (R.director); Decisión 134 (docs/decisiones/134-director-automatico-del-en-vivo.md); js/jam-vivo.js solo mide el sonido de cada uno y pinta lo que sale. */
+  R.CORTE_COMPASES = 2;    // cada 2 compases de 4 tiempos
+  R.UMBRAL = 0.02;         // por debajo de este nivel (RMS de 0 a 1) nadie «toca»
+  R.VENTAJA = 1.3;         // para cortarle a quien está en pantalla, otro tiene que sonar 30 % más (que no salte por nada)
+  R.PAREJO = 0.85;         // si los dos que más suenan están a menos de 15 %, «tocan juntos» y se ven todos
+  R.corteMs = function (bpm, compases) {
+    bpm = Number(bpm); if (!(bpm >= 50 && bpm <= 200)) bpm = 96;
+    return Math.round((compases || R.CORTE_COMPASES) * 4 * 60000 / bpm);
+  };
+  /* o = { camaras: [{ id, nombre, nivel, video }], actual: id | 'todos', fija: id | '' }
+     → { pantalla: id | 'todos', porque: 'texto corto' }. Solo sale en pantalla una cámara prendida (video: true). */
+  R.director = function (o) {
+    o = o || {};
+    var cams = (Array.isArray(o.camaras) ? o.camaras : []).filter(function (c) { return c && c.id && c.video; });
+    var nom = function (c) { return String(c.nombre || '').split(' ')[0] || 'Alguien'; };
+    var de = function (id) { return cams.filter(function (c) { return c.id === id; })[0] || null; };
+    var fija = o.fija ? de(o.fija) : null;
+    if (fija) return { pantalla: fija.id, porque: 'Fijaste a ' + nom(fija) };
+    if (!cams.length) return { pantalla: 'todos', porque: 'Nadie tiene la cámara prendida' };
+    if (cams.length === 1) return { pantalla: cams[0].id, porque: nom(cams[0]) + ' es la única cámara' };
+    var tocan = cams.filter(function (c) { return Number(c.nivel) >= R.UMBRAL; }).sort(function (a, b) { return b.nivel - a.nivel; });
+    if (!tocan.length) return { pantalla: 'todos', porque: 'Silencio: se ven todos' };
+    var mejor = tocan[0], act = o.actual && o.actual !== 'todos' ? de(o.actual) : null;
+    if (tocan.length > 1 && tocan[1].nivel >= mejor.nivel * R.PAREJO) return { pantalla: 'todos', porque: 'Tocan juntos: se ven todos' };
+    if (act && Number(act.nivel) >= R.UMBRAL && (act === mejor || mejor.nivel < act.nivel * R.VENTAJA)) return { pantalla: act.id, porque: nom(act) + ' sigue tocando' };
+    return { pantalla: mejor.id, porque: nom(mejor) + ' suena más' };
+  };
+  R.textoDirector = function (d) { return d && d.porque ? 'Director · ' + d.porque : 'Director'; };
+
   R.esperaCreciente = function (n) { return Math.min(20000, 1000 * Math.pow(2, Math.min(n, 5))) + Math.random() * 400; };
   R.inicial = function (n) { n = String(n || '').trim(); return n ? n.charAt(0).toUpperCase() : '·'; };
 

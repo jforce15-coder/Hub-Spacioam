@@ -349,6 +349,14 @@ button.titulo:active { opacity: .6; }
 .asiento .nom { display: flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 600; color: var(--c); max-width: 110px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .asiento .led { --c: var(--verde); }
 .vivo-ctrl { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+/* El Director automático (Decisión 134 (docs/decisiones/134-director-automatico-del-en-vivo.md)): la cámara en pantalla lleva un aro rojo (lo que sale en la grabación) y la línea de
+   arriba dice por qué; quien abrió toca un asiento para fijarlo (el aro se vuelve doble) y otro toque lo suelta. */
+.vivo-cab:has(.vivo-dir:not(:empty)) { flex-wrap: wrap; row-gap: 2px; }
+.vivo-dir { flex-basis: 100%; font: 500 11px var(--body); color: var(--gris); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.asiento .circ[data-fijar] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.asiento.pantalla .circ { box-shadow: 0 0 0 2px var(--c), 0 0 0 4px #000, 0 0 0 6px var(--rojo); }
+.asiento.pantalla.fija .circ { box-shadow: 0 0 0 2px var(--c), 0 0 0 4px #000, 0 0 0 6px var(--rojo), 0 0 0 8px #000, 0 0 0 9px var(--rojo); }
+@media (prefers-reduced-motion: no-preference) { .asiento .circ { transition: box-shadow .18s ease-out; } }
 .vivo-pedidos { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 44px); z-index: 70; width: min(440px, calc(100vw - 16px)); background: #0A0A09; border: 1px solid var(--borde2); border-radius: 14px; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; box-shadow: 0 8px 24px rgba(0,0,0,.7); }
 .vivo-pedidos .pl { display: grid; gap: 2px; min-width: 0; }
 .vivo-pedidos .pl span, .vivo-pedidos .lleno { color: var(--gris); font-size: 11px; }
@@ -1769,7 +1777,7 @@ button.titulo:active { opacity: .6; }
   if (document.documentElement.classList.contains('aparte')) return;
   /* la isla de Alma (como la Sala): sin ella el En vivo no puede decir «● En vivo · Grabando» arriba */
   var l = window.AlmaIsla ? [] : ['../js/alma-isla-reglas.js?v=2026-12-18-ipad-debajo', '../js/alma-isla.js?v=2026-12-18-al-paso'];
-  l = l.concat(['../js/jam-vivo-reglas.js?v=2026-12-18-vivo', '../js/jam-vivo.js?v=2026-12-18-vivo']);
+  l = l.concat(['../js/jam-vivo-reglas.js?v=2026-12-18-director', '../js/jam-vivo.js?v=2026-12-18-director']);
   var n = 0, fin = function () { if (++n === l.length && window.JamVivo) JamVivo.iniciar({ boton: 'vivo-abrir', caja: 'vivo' }); };
   l.forEach(function (src) { var s = document.createElement('script'); s.src = src; s.async = false; s.onload = s.onerror = fin; document.body.appendChild(s); });
 })();

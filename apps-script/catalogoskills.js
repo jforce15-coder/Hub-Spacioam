@@ -18,7 +18,8 @@ var CATALOGO_FIJAS_ = [
   { id: 'respuesta-huesped', nombre: 'Respuesta a huésped', area: 'Huéspedes', automatica: true, envia: true, donde: 'Código.js' },   // automatizada: ya corre con su verificador
   { id: 'ruta-salidas', nombre: 'Programar y red de salidas', area: 'Limpieza', automatica: true, donde: 'Epi' },
   { id: 'pago-lote', nombre: 'Pago en lote', area: 'Pagos', gasta: true, donde: 'Epi' },
-  { id: 'fotos', nombre: 'Fotos profesionales', area: 'Propiedades', publica: true, donde: 'skill spacio-am-photos' }
+  { id: 'fotos', nombre: 'Fotos profesionales', area: 'Propiedades', publica: true, donde: 'skill spacio-am-photos' },
+  { id: 'antialgoritmo', nombre: 'Ideas fuera de la caja (Antialgoritmo)', area: 'Alma', automatica: true, donde: 'antialgoritmo.js' }   // Decisión 109 (docs/decisiones/109-antialgoritmo-ideas-fuera-de-la-caja.md)
 ];
 function catalogoLimpio_(t) {
   return String(t || '').replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '').replace(/\d{6,}/g, '').replace(/\s+/g, ' ').trim().slice(0, 60);

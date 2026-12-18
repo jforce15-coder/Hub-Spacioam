@@ -100,7 +100,7 @@ function procesar(respuesta) {
   c.ctx.INST_CALENTAR_ = ['ruta', 'tareas'];
   c.ctx.recFilas_ = () => [{ clave: 'k1', pedido: 'Escribe a ana@x.com por la reserva 1234567', usos: 6, mia: false }];
   const r = c.ctx.catalogoSkills_(), rec = r.skills.find(s => s.area === 'Recetas');
-  ok(r.ok && r.skills.length === 7 && rec.estado === 'probada 5 veces' && !/@|1234567/.test(rec.nombre), 'e · fijas + instantáneas + recetas, sin correos ni números largos («' + rec.nombre + '»)');
+  ok(r.ok && r.skills.length === 8 && rec.estado === 'probada 5 veces' && !/@|1234567/.test(rec.nombre), 'e · fijas + instantáneas + recetas, sin correos ni números largos («' + rec.nombre + '»)');
 }
 
 /* f · índice */

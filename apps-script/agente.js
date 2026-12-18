@@ -213,7 +213,7 @@ function agHerrDemanda_(tools, canal) {
 /* Herramientas solo de la app de Alma (música, casa): el Hub, WhatsApp y las web apps no las ven. */
 var AG_S_ = { type: 'string' }, AGENTE_APP_ = false, AG_SOLO_APP_ = ['musica'];
 /* Herramientas que solo sirven por escrito (chat y WhatsApp): la llamada y el Modo calle son voz y no las ven. */
-var AG_SOLO_ESCRITO_ = ['explicar_en_pagina', 'kit', 'consejo', 'indice', 'suena', 'especialista'];   // consejero.js y memoriaindice.js (10-dic-2026): la voz no espera al consejero; suena (12-dic-2026): solo el chat, la voz no cambia; especialista (Decisión 072): en la voz, Los 4 eligen
+var AG_SOLO_ESCRITO_ = ['explicar_en_pagina', 'kit', 'consejo', 'indice', 'suena', 'especialista', 'hacer_video'];   // consejero.js y memoriaindice.js (10-dic-2026): la voz no espera al consejero; suena (12-dic-2026): solo el chat, la voz no cambia; especialista (Decisión 072): en la voz, Los 4 eligen
 /* Si no es null, solo esas herramientas (p. ej. la familia de Juan: vozFamilia_ en voz.js). */
 var AGENTE_PERMITIDAS_ = null;
 /* Tolerancia de una llamada (retomar.js): hasta cuándo puede esperar la voz y qué pidió, por si sigue en segundo plano. */
@@ -475,6 +475,7 @@ function agHerramientas_() {
       { problema: s('Qué lograr y por qué es difícil'), contexto: s('Lo que ya sabes y lo que falló') }, ['problema']),   // consejero.js
     T('indice', 'Dónde vive cada recuerdo de Alma (chat, cerebro, recetas, temas, recibos…). Úsala para saber dónde buscar algo viejo.', {}),   // memoriaindice.js
     T('explicar_en_pagina', 'Página con diagrama o calculadora; da el enlace. Si es un reporte: reporte «Proyecto › Tema».', { tema: AG_S_, datos: AG_S_, reporte: AG_S_ }, ['tema']),   // paginaexplicativa.js · reportes.js
+    T('hacer_video', 'Video animado desde un guion JSON (sin guion, da la forma; con id, cómo va).', { guion: AG_S_, id: AG_S_ }, []),   // motion.js (Estudio de motion)
     T('kit', 'Receta con fases para un pedido de varios pasos (operación de propiedades, evaluar una idea), llevada en el registro de proyectos. lista para elegir; abrir; fase al terminar cada una; cerrar con su veredicto; falta si ningún kit cabe.',
       { accion: s('lista, abrir, ver, fase, cerrar o falta'), kit: AG_S_, nombre: s('El pedido en pocas palabras, sin datos personales'), esfera: AG_S_, id: AG_S_, nota: AG_S_,
         saltar: { type: 'boolean', description: 'Solo fases opcionales' }, resultado: AG_S_, veredicto: AG_S_, pedido: AG_S_ }, ['accion']),   // kitsalma.js
@@ -1289,6 +1290,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'kit': { var rKit = kitAlma_(adm, inp); if (rKit.ok && /^(abrir|cerrar)$/.test(String(inp.accion))) ctx.hechas.push({ tipo: 'kit', resumen: 'Kit ' + (rKit.kit || '') + ' · ' + String(inp.accion) + ' · ' + String(inp.nombre || rKit.veredicto || '').slice(0, 60) }); return rKit; }   // kitsalma.js
     case 'consejo': return consejeroPedir_(adm, inp, ctx);   // consejero.js
     case 'indice': return { ok: true, indice: memoriaIndiceTexto_() };   // memoriaindice.js
+    case 'hacer_video': { var rMv = motionHerr_(adm, inp, AGENTE_CANAL_); if (rMv.ok && inp.guion && rMv.video) ctx.hechas.push({ tipo: 'video', resumen: 'Video · ' + String(rMv.video.titulo || '').slice(0, 80) }); return rMv; }   // motion.js · Decisión 119 (docs/decisiones/119-estudio-de-motion-hyperframes.md)
     case 'explicar_en_pagina': { var rPg = pagExplicar_(adm, inp, AGENTE_CANAL_); if (rPg.ok) ctx.hechas.push({ tipo: 'pagina', resumen: (rPg.reporte ? 'Reporte · ' : 'Página explicativa · ') + String(inp.tema || '').slice(0, 80) }); return rPg; }   // paginaexplicativa.js
     case 'libro': { var rLb = libroParaAlma_(adm, inp); if (rLb.ok && inp.accion === 'anotar') ctx.hechas.push({ tipo: 'libro', resumen: 'Libro · ' + rLb.anotado }); return rLb; }   // libro.js
     case 'pedidos_en_orbita': { var rOr = orbitaExplicar_(adm, inp.nombre); if (rOr && rOr.ok) tvCandidata_('datos', function () { return tdPedido_(rOr); }); return rOr; }   // orbita.js; cómo va, en pantalla (tablero.js)

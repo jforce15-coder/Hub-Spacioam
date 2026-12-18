@@ -1,0 +1,6 @@
+# Recibir: estudio-motion
+**Pedido tal cual:** «Deberíamos de armar esto para cuando tengamos que armar videos. O para cuando tengamos que desarrollar motions o graphics.» (Juan, 18-dic-2026, chat de la sesión, con el video «Codex can now make animated videos with these 20 GitHub repos»).
+**En una frase, con palabras del glosario:** un **Estudio de motion** donde una sesión de Claude o Alma pasan un **Guion de video** y reciben un MP4 con la voz de Alma, subtítulos con tiempo exacto, arte por escena y el estilo de Alma, privado en el Drive de alma@.
+**Para quién es y qué le pasa hoy:** Juan. Hoy un video animado se arma a mano en una sesión (skills de motion sueltos, Higgsfield) y no hay un camino de punta a punta ni Alma lo puede pedir.
+**Qué se sabe ya (hechos con su fuente):** el patrón «Ver video» (workflow + Hub + Drive privado, apps-script/vervideo.js); la Ruta propia para imágenes (Decisión 102, generador.js); la voz de Alma por ElevenLabs (calle.js, vozVozId_); el kit de la IA local espera la máquina (Decisión 085); la licencia de Remotion pide pago a empresas; HyperFrames es Apache-2.0 (npm, 18-dic-2026).
+**Qué no se sabe todavía:** dónde va la IA local en la nube (decisión aparte de Juan).

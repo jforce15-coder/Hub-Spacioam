@@ -19,9 +19,19 @@
      minimizada, en el chat escrito o en una hoja, se esconde y vuelve igual al regresar.
    · Apagarlo (el tablero de antes): localStorage sa_chatvoz = "0".
    Decisión 106 (docs/decisiones/106-chat-de-voz.md)
+   · EL CHAT ESCRITO ES SU RÉPLICA (Juan, 18-dic-2026: «el chat normal lo cambiamos adaptado al chat de voz, que sea una
+     réplica: uno tiene voz y el otro no; en el chat de voz podemos colgar y regresar al chat normal»). Las piezas de esta
+     pantalla viven UNA vez, en AlmaChatVoz.piezas: fondo (velo y nubes), cabeza(modo) («texto» o «llamada»), hilo,
+     burbuja (el dibujo y su CSS, una sola regla para las dos pantallas) y pildora(modo) (la única fuente de Enviar y del
+     micrófono: en texto dicta, en llamada silencia). El chat escrito de la roca (js/sa-nav.js) se viste con ellas
+     (vestir): sus controles llaman a SANav.chatAccion y su estado llega por el aviso «sa-chat-estado». Llamar desde el chat
+     cambia la cabeza a modo llamada en la misma pantalla; colgar (aquí o allá) vuelve al chat escrito con el hilo intacto;
+     «atrás» es el que vuelve al inicio. Nada de capas con !important encima del chat.
+     Decisión 135 (docs/decisiones/135-el-chat-escrito-es-replica-del-chat-de-voz.md)
    API: AlmaChatVoz.iniciar(cfg) (cfg se suma: { texto(t) → bool, mudo(on), cuadro(c, t), claudio(t) }) · envolver(h)
         (los avisos de la llamada: status, message, ended, error) · evento(e) (AlmaVoz.evento de la app) · tarjeta(t) → bool
-        (true: el chat de voz la pinta) · manda() · activo() · reglas (las puras, para .github/chat-voz.js) · estilos() */
+        (true: el chat de voz la pinta) · manda() · activo() · reglas (las puras, para .github/chat-voz.js) · estilos()
+        · piezas { fondo(), cabeza(modo, lugar), hilo(), burbuja(yo, cab), pildora(modo, campo), modo(nodo, modo) } */
 (function (w, d) {
   "use strict";
   if (w.AlmaChatVoz) return;
@@ -79,6 +89,13 @@
       clase = " " + String(clase || "") + " ";
       return clase.indexOf(" chat ") >= 0 && !/ (pend|noti) /.test(clase);
     },
+    /* La cabeza del chat escrito (la misma pieza en sus dos modos): en llamada, lo que pasa en la llamada; en texto, Alma y
+       si escribe. e = { llamada, estado, escribe } (el aviso «sa-chat-estado» de js/sa-nav.js) */
+    cabezaChat: function (e) {
+      e = e || {};
+      if (e.llamada) return { modo: "llamada", texto: String(e.estado || "") || "En llamada", late: /habla|^Conectando/.test(String(e.estado || "")) };
+      return { modo: "texto", texto: "Alma · " + (e.escribe ? "Escribiendo…" : "En línea"), late: !!e.escribe };
+    },
     aLaVista: function (clase, llamada) {
       clase = " " + String(clase || "") + " ";
       if (!llamada || clase.indexOf(" on ") < 0) return false;
@@ -92,19 +109,25 @@
     if (x) for (var k in P) if (x[k]) P[k] = x[k];
     return P;
   }
+  /* La burbuja es UNA: la de la llamada (.cv-b) y la del hilo del chat escrito (SAChat) comparten la misma regla. */
+  var B = { alma: "#sa-nav-root .san-chat.cvt .sa-chat-burbuja", yo: "#sa-nav-root .san-chat.cvt .sa-chat-burbuja--mia", cab: "#sa-nav-root .san-chat.cvt .sa-chat-burbuja::before" };
   function estilos() {
     var p = piel();
     return [
       /* la capa: entre el fondo de la llamada y la roca (sin z-index propio: la roca, que va después, queda encima) */
       ".cv{position:absolute;inset:0;isolation:isolate;color:#FFFDFB;font-family:Montserrat,system-ui,sans-serif;-webkit-font-smoothing:antialiased;opacity:0;visibility:hidden;pointer-events:none;transition:opacity .45s ease,visibility 0s linear .45s;--cv-tecl:0px;--cv-r:74px}",
       ".cv.on{opacity:1;visibility:visible;pointer-events:auto;transition:opacity .45s ease,visibility 0s}",
+      /* LAS PIEZAS (AlmaChatVoz.piezas): una sola regla para cada una, en las dos pantallas */
+      ".cv-fondo{position:absolute;inset:0;overflow:hidden;pointer-events:none}",
       ".cv-velo{position:absolute;inset:0;" + p.velo + "}",
       ".cv-nubes{position:absolute;inset:-12%;pointer-events:none;overflow:hidden}",
       ".cv-nube{" + p.nube + ";opacity:.42;animation:cv-deriva var(--t) ease-in-out infinite}",
       "@keyframes cv-deriva{50%{transform:translate3d(var(--dx),var(--dy),0) scale(1.06)}}",
-      /* arriba: la píldora del tema (C) y colgar */
-      ".cv-arriba{position:absolute;left:0;right:0;top:0;z-index:5;display:flex;align-items:flex-start;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 0}",
-      ".cv-cab{flex:1;min-width:0;display:flex;justify-content:center;padding-left:50px}",
+      /* la cabeza: a la izquierda atrás (en el chat), al centro la píldora, a la derecha llamar y «⋯» (texto) o silencio y
+         colgar (llamada). Las dos orillas miden lo mismo: la píldora queda al centro. */
+      ".cv-arriba{position:absolute;left:0;right:0;top:0;z-index:5;display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:10px;padding:calc(env(safe-area-inset-top,0px) + 12px) 14px 0;box-sizing:border-box}",
+      ".cv-izq,.cv-der{display:flex;gap:8px;min-width:0}.cv-izq{justify-self:start}.cv-der{justify-self:end}",
+      ".cv-cab{min-width:0;display:flex;justify-content:center}",
       ".cv-pt{position:relative;max-width:210px;min-height:36px;border:0;border-radius:18px;display:flex;align-items:center;gap:9px;padding:0 15px;overflow:hidden;cursor:pointer;color:#FFFDFB;background:rgba(40,42,42,.86);box-shadow:0 16px 34px -20px rgba(30,20,20,.6);font:inherit;" +
         "transition:max-width .6s cubic-bezier(.3,1.15,.5,1),min-height .6s cubic-bezier(.3,1.15,.5,1),border-radius .6s ease,padding .6s ease}",
       ".cv-pulso{flex:none;width:9px;height:9px;border-radius:50%;background:#E9826A}",
@@ -117,8 +140,12 @@
       ".cv-pt.cv-crece{max-width:330px;min-height:70px;border-radius:28px;padding:0 20px}",
       ".cv-pt.cv-crece .cv-c{display:none}.cv-pt.cv-crece .cv-g{display:block;animation:cv-linea .5s ease both .15s}",
       "@keyframes cv-linea{from{opacity:0;transform:translateY(9px)}}",
-      ".cv-colgar{flex:none;width:40px;height:40px;border:0;padding:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#E9826A;background:rgba(46,48,48,.8);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18)}",
-      ".cv-colgar svg{width:19px;height:19px;transform:rotate(135deg)}",
+      ".cv-redondo{flex:none;width:40px;height:40px;border:0;padding:0;border-radius:50%;display:none;place-items:center;cursor:pointer;color:#FFFDFB;background:rgba(46,48,48,.8);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18)}",
+      ".cv-redondo:active{transform:scale(.92)}.cv-redondo svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}",
+      ".cv-colgar{color:#E9826A}.cv-colgar svg{width:19px;height:19px;fill:currentColor;stroke:none;transform:rotate(135deg)}.cv-llamar svg{fill:currentColor;stroke:none}",
+      ".cv-silencio[aria-pressed='true']{color:#F3B4A2}",
+      /* qué se ve en cada modo (texto o llamada) y en cada lugar (la llamada del inicio o el chat) */
+      ".cv-arriba[data-lugar='chat'] .cv-atras,.cv-arriba[data-modo='texto'] .cv-llamar,.cv-arriba[data-modo='texto'] .cv-mas3,.cv-arriba[data-modo='llamada'] .cv-colgar,.cv-arriba[data-lugar='chat'][data-modo='llamada'] .cv-silencio{display:grid}",
       /* el hilo: un solo scroll; lo viejo sube y se esconde debajo del encabezado */
       ".cv-hilo{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 60px);bottom:calc(env(safe-area-inset-bottom,0px) + var(--cv-tecl) + 78px);z-index:3;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;" +
         "scroll-snap-type:y mandatory;scroll-padding-top:48px;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 40px,#000 calc(100% - 12px),transparent);mask-image:linear-gradient(180deg,transparent 0,#000 40px,#000 calc(100% - 12px),transparent)}",
@@ -128,13 +155,15 @@
       ".cv-turno{display:flex;flex-direction:column;gap:10px;padding-bottom:10px;scroll-snap-align:start;scroll-snap-stop:always}",
       ".cv-turno.ultimo{min-height:var(--cv-alto,400px)}",
       /* las burbujas de Escucha lo que pienso */
-      ".cv-b{position:relative;" + p.burbuja + ";" + p.claroLiviano + ";transform-origin:50% 100%}",
-      ".cv-bh{" + p.cabeza + "}",
+      ".cv-b," + B.alma + "{" + p.burbuja + ";" + p.claroLiviano + "}",
+      ".cv-b.cv-yo," + B.yo + "{" + p.yo + "}",
+      ".cv-bh," + B.cab + "{" + p.cabeza + "}",
+      ".cv-b{position:relative;transform-origin:50% 100%}",
       ".cv-bh i{" + p.punto + ";background:var(--cv-halo,#E9826A)}",
       ".cv-bt{" + p.texto + ";white-space:pre-wrap;overflow-wrap:anywhere}",
       ".cv-bt .cv-cur{" + p.cursor + ";animation:cv-cur 1s steps(2) infinite}",
       "@keyframes cv-cur{50%{opacity:0}}",
-      ".cv-b.cv-yo{margin-left:18%;" + p.yo + "}.cv-b.cv-yo .cv-bt{color:#FFFDFB}.cv-b.cv-yo .cv-bh{color:rgba(255,253,251,.7);justify-content:flex-end}.cv-b.cv-yo .cv-bh i{display:none}",
+      ".cv-b.cv-yo{margin-left:18%}.cv-b.cv-yo .cv-bt{color:#FFFDFB}.cv-b.cv-yo .cv-bh{color:rgba(255,253,251,.7);justify-content:flex-end}.cv-b.cv-yo .cv-bh i{display:none}",
       ".cv-entra{animation:cv-entra .75s cubic-bezier(.3,1.2,.5,1) both}",
       "@keyframes cv-entra{from{opacity:0;transform:translateY(46px) scale(.94)}}",
       /* las burbujas ricas (el bento de antes): cada pieza de la tarjeta, una por una */
@@ -144,15 +173,16 @@
       ".cv-in .bv-pie b{font-size:22px}.cv-in .bv-pie{padding:34px 14px 12px}.cv-in .bv-pie.con-av{padding-left:84px}",
       /* abajo: la píldora del chat, con lugar para Alma a su derecha */
       ".cv-pie{position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom,0px) + var(--cv-tecl));z-index:5;display:flex;justify-content:flex-end;padding:0 calc(var(--cv-r) + 22px) 12px 14px;margin:0;pointer-events:none}",
-      ".cv-pil{position:relative;flex:1;min-width:0;max-width:600px;display:flex;align-items:center;min-height:52px;padding:4px 5px;box-sizing:border-box;border-radius:26px;pointer-events:auto;background:rgba(250,248,246,.94);box-shadow:0 18px 40px -22px rgba(40,25,25,.5),inset 0 0 0 .5px rgba(255,255,255,.8)}",
-      ".cv-pil input{flex:1;min-width:0;height:42px;border:0;outline:0;background:none;padding:0 6px;font:500 16px Montserrat,system-ui,sans-serif;color:#3E3F3F;-webkit-appearance:none;appearance:none}",
-      ".cv-pil input::placeholder{color:#8D8784}",
+      ".cv-pil{position:relative;flex:1;min-width:0;max-width:600px;display:flex;align-items:flex-end;min-height:52px;padding:4px 5px;box-sizing:border-box;border-radius:26px;pointer-events:auto;background:rgba(250,248,246,.94);box-shadow:0 18px 40px -22px rgba(40,25,25,.5),inset 0 0 0 .5px rgba(255,255,255,.8)}",
+      ".cv-pil .cv-campo,#sa-nav-root .cv-pil .cv-campo{flex:1;min-width:0;height:42px;min-height:42px;margin:0;border:0;outline:0;box-shadow:none;border-radius:0;background:none;padding:11px 6px;box-sizing:border-box;resize:none;font:500 16px/20px Montserrat,system-ui,sans-serif;color:#3E3F3F;-webkit-appearance:none;appearance:none}",
+      ".cv-pil .cv-campo::placeholder{color:#8D8784}",
       ".cv-pb{flex:none;width:38px;height:42px;border:0;padding:0;border-radius:50%;display:grid;place-items:center;background:none;color:#4A4746;cursor:pointer}",
       ".cv-pb svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}",
       ".cv-pb:active{transform:scale(.9)}.cv-pb.cv-mic{color:#E9826A}.cv-pb.cv-mic.cv-mudo{color:#B8B2AD}",
       ".cv-env{display:none;flex:none;width:40px;height:40px;border:0;padding:0;border-radius:50%;place-items:center;cursor:pointer;background:#3E3F3F;color:#FFFDFB}",
       ".cv-env svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}",
-      ".cv-pil.cv-lleno .cv-env{display:grid}.cv-pil.cv-lleno .cv-mic,.cv-pil.cv-lleno .cv-img{display:none}",
+      /* con texto, Enviar toma el lugar del micrófono y la imagen (en el chat lo marca el formulario de sa-nav: form.lleno) */
+      ".cv-pil.cv-lleno .cv-env,form.lleno>.cv-pil .cv-env{display:grid}.cv-pil.cv-lleno .cv-mic,.cv-pil.cv-lleno .cv-img,form.lleno>.cv-pil .cv-mic,form.lleno>.cv-pil .cv-img{display:none}",
       ".cv-nuevo{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + var(--cv-tecl) + 84px);z-index:6;transform:translate(-50%,10px);opacity:0;visibility:hidden;border:0;border-radius:18px;padding:8px 14px;cursor:pointer;font:600 12px Montserrat,system-ui,sans-serif;color:#FFFDFB;background:rgba(40,42,42,.86);" +
         "transition:opacity .3s ease,transform .4s cubic-bezier(.3,1.2,.5,1),visibility 0s linear .3s}",
       ".cv-nuevo.on{opacity:1;visibility:visible;transform:translate(-50%,0);transition:opacity .3s ease,transform .4s cubic-bezier(.3,1.2,.5,1),visibility 0s}",
@@ -162,46 +192,36 @@
       "html.cv-on .tv-pest{visibility:hidden!important}",
       /* Ajustes del inicio va donde está colgar (arriba a la derecha): en el chat de voz no se ve */
       "html.cv-on .ajustes{opacity:0!important;visibility:hidden!important;pointer-events:none!important}",
-      /* ── EL CHAT ESCRITO CON LA PIEL C (Juan, 18-dic-2026: «Vamos a cambiar este chat por el nuevo que tenemos del chat de
-         voz… el nuevo diseño me gusta más»). El chat de la roca (js/sa-nav.js, .san-chat) se queda con sus piezas (Cargar
-         historial, cámara, llamar, «Visto», Escribiendo con tiempo límite, lo fijado) y toma la piel del chat de voz: el velo y
-         las nubes, las burbujas de Escucha lo que pienso, el encabezado en píldora y la píldora del chat con Alma a su
-         derecha (74 px, como en la llamada). El encabezado (data-pieza="chat-cabecera") y la caja (data-pieza="chat-caja")
-         son piezas separadas: las barras del inicio se pueden volver ellas. Se enciende con html.cvt-on (evaluar).
+      /* ── EL CHAT ESCRITO, VESTIDO CON LAS PIEZAS (Decisión 135; antes era una piel con !important encima, Decisión 127).
+         El chat de la roca (js/sa-nav.js, .san-chat) guarda su motor: el hilo de SAChat (Cargar historial, «Visto»,
+         Escribiendo con tiempo límite, tarjetas), lo fijado, los adjuntos y la roca a 74 px. Lo que se ve arriba y abajo son
+         las piezas de aquí: su cabecera y su píldora vieja se esconden y las nuevas toman su lugar. Se enciende con .cvt.
          Decisión 127 (docs/decisiones/127-la-roca-no-tapa-la-caja-del-chat.md) ── */
-      "html.cvt-on #sa-nav-root .san-chat{background:transparent!important;color:#FFFDFB}",
-      "html.cvt-on #sa-nav-root .san-chat>:not(.cvt-fondo){position:relative;z-index:1}",
-      "html.cvt-on #sa-nav-root .san-chat>.san-menu3{z-index:6}",
-      ".cvt-fondo{position:absolute!important;inset:0;z-index:0!important;overflow:hidden;pointer-events:none}",
-      "#sa-nav-root .san-chat:not(.cvt) .cvt-fondo{display:none}",
-      /* el encabezado: atrás, la píldora de Alma (nombre y estado) al centro, llamar y «⋯» a la derecha, en vidrio oscuro */
-      "html.cvt-on #sa-nav-root .san-chat header{background:transparent!important;border:0!important;min-height:64px;padding:calc(10px) 10px 8px 10px!important;gap:8px!important;justify-content:center!important}",
-      "html.cvt-on #sa-nav-root .san-chat header .asa{display:none}",
-      "html.cvt-on #sa-nav-root .san-chat header .san-atras{position:static;margin:0;flex:none}",
-      "html.cvt-on #sa-nav-root .san-chat header .san-atras,html.cvt-on #sa-nav-root .san-chat .san-cb{width:40px;height:40px;color:#FFFDFB;background:rgba(46,48,48,.8);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18)}",
-      "html.cvt-on #sa-nav-root .san-chat.en-llamada .san-llamar{background:#E5484D;color:#fff}",
-      "html.cvt-on #sa-nav-root .san-chat header .t{flex:0 1 auto;max-width:230px;min-height:40px;margin:0 auto;padding:4px 16px;border-radius:20px;justify-content:center;background:rgba(40,42,42,.86);box-shadow:0 16px 34px -20px rgba(30,20,20,.6)}",
-      "html.cvt-on #sa-nav-root .san-chat header b{color:#FFFDFB;font-size:14px}",
-      "html.cvt-on #sa-nav-root .san-chat .san-estado{color:rgba(255,253,251,.78);font-size:11.5px}",
-      "html.cvt-on #sa-nav-root .san-chat.escribe .san-estado{color:#F3B4A2}",
-      /* lo fijado: una tarjeta de vidrio claro debajo del encabezado */
-      "html.cvt-on #sa-nav-root .san-fijado{width:auto;margin:2px 14px 6px;border:0;border-radius:22px;color:#3E3F3F;" + p.claroLiviano + ";box-shadow:0 18px 40px -26px rgba(40,25,25,.55)}",
-      "html.cvt-on #sa-nav-root .san-chat .sa-chat-esferas{background:transparent;border:0}",
-      /* el hilo: las burbujas de Escucha lo que pienso (vidrio claro las de Alma, oscuras las tuyas) */
-      "html.cvt-on #sa-nav-root .san-msgs{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 18px,#000 calc(100% - 12px),transparent);mask-image:linear-gradient(180deg,transparent 0,#000 18px,#000 calc(100% - 12px),transparent)}",
-      "html.cvt-on #sa-nav-root .sa-chat-hilo--msn .sa-chat-burbuja--otro{" + p.claroLiviano + ";color:#3E3F3F;box-shadow:0 24px 50px -28px rgba(50,30,30,.55),inset 0 0 0 .5px rgba(255,255,255,.7)}",
-      "html.cvt-on #sa-nav-root .sa-chat-hilo--msn .sa-chat-burbuja--mia{" + p.yo + "}",
-      "html.cvt-on #sa-nav-root .sa-chat-sep,html.cvt-on #sa-nav-root .sa-chat-visto,html.cvt-on #sa-nav-root .sa-chat-hora{color:rgba(255,253,251,.82)}",
-      "html.cvt-on #sa-nav-root .sa-chat-puntos{" + p.claroLiviano + "}",
-      "html.cvt-on #sa-nav-root .sa-chat-pildora{color:#FFFDFB;background:rgba(40,42,42,.86)}",
-      "html.cvt-on #sa-nav-root .san-vacio h3{color:#FFFDFB}html.cvt-on #sa-nav-root .san-vacio p{color:rgba(255,253,251,.82)}",
-      /* abajo: la píldora del chat y, a su derecha, el lugar de Alma (la roca de siempre, a 74 px: SANav, rocaChatLugar) */
-      "html.cvt-on #sa-nav-root .san-chat form.san-pie{background:transparent!important;border:0;padding:6px 12px 12px 14px;align-items:center}",
-      "html.cvt-on #sa-nav-root .san-pil{border:0;background:rgba(250,248,246,.94);box-shadow:0 18px 40px -22px rgba(40,25,25,.5),inset 0 0 0 .5px rgba(255,255,255,.8)}",
-      "html.cvt-on #sa-nav-root .san-pil:focus-within{background:#FFFDFB}",
-      "html.cvt-on #sa-nav-root .san-chat form .san-env{background:#3E3F3F}",
-      "html.cvt-on #sa-nav-root .san-chat .san-send{width:var(--cv-r,74px);height:var(--cv-r,74px)}",
-      "@media (prefers-reduced-motion:reduce){.cvt-fondo .cv-nube{animation:none!important}}",
+      "#sa-nav-root .san-chat.cvt{background:transparent;color:#FFFDFB}",
+      "#sa-nav-root .san-chat.cvt>:not(.cv-fondo){position:relative;z-index:1}",
+      "#sa-nav-root .san-chat.cvt>.cv-fondo{position:absolute;z-index:0}",
+      "#sa-nav-root .san-chat.cvt>header,#sa-nav-root .san-chat.cvt>form.san-pie>.san-pil{display:none}",
+      "#sa-nav-root .san-chat.cvt>.cv-arriba{position:relative;z-index:6;flex:none;padding:10px 12px 8px}",
+      "#sa-nav-root .san-chat.cvt>form.san-pie{background:transparent;border:0;padding:6px 12px 12px 14px;align-items:flex-end}",
+      "#sa-nav-root .san-chat.cvt .san-send{width:var(--cv-r,74px);height:var(--cv-r,74px)}",
+      "#sa-nav-root .san-chat.cvt>form.san-pie>.cv-pil{max-width:none}",
+      "#sa-nav-root .san-chat.cvt .san-fijado{width:auto;margin:2px 14px 6px;border:0;border-radius:22px;color:#3E3F3F;" + p.claroLiviano + ";box-shadow:0 18px 40px -26px rgba(40,25,25,.55)}",
+      "#sa-nav-root .san-chat.cvt .sa-chat-esferas{background:transparent;border:0}",
+      "#sa-nav-root .san-chat.cvt .san-msgs{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 18px,#000 calc(100% - 12px),transparent);mask-image:linear-gradient(180deg,transparent 0,#000 18px,#000 calc(100% - 12px),transparent)}",
+      /* la burbuja del hilo es la de la llamada (la regla de arriba, B); aquí solo su letra y su cabeza: «Alma · 9:05» y «Tú · 9:05» */
+      "#sa-nav-root .san-chat.cvt .sa-chat-burbuja{font:500 15px/1.5 Montserrat,system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}",
+      "#sa-nav-root .san-chat.cvt .sa-chat-burbuja[data-hora]::after{display:none}",
+      B.cab + "{content:'Alma';margin-bottom:6px}",
+      "#sa-nav-root .san-chat.cvt .sa-chat-burbuja--otro[data-hora]::before{content:'Alma · ' attr(data-hora)}",
+      "#sa-nav-root .san-chat.cvt .sa-chat-burbuja--mia::before{content:'Tú';color:rgba(255,253,251,.7);justify-content:flex-end}",
+      "#sa-nav-root .san-chat.cvt .sa-chat-burbuja--mia[data-hora]::before{content:'Tú · ' attr(data-hora)}",
+      "#sa-nav-root .san-chat.cvt .sa-chat-sep,#sa-nav-root .san-chat.cvt .sa-chat-visto,#sa-nav-root .san-chat.cvt .sa-chat-hora{color:rgba(255,253,251,.82)}",
+      "#sa-nav-root .san-chat.cvt .sa-chat-puntos{" + p.claroLiviano + "}",
+      "#sa-nav-root .san-chat.cvt .sa-chat-pildora{color:#FFFDFB;background:rgba(40,42,42,.86)}",
+      "#sa-nav-root .san-chat.cvt .san-vacio h3{color:#FFFDFB}#sa-nav-root .san-chat.cvt .san-vacio p{color:rgba(255,253,251,.82)}",
+      /* el menú «⋯» y los emojis de sa-nav viven dentro de las piezas (los mueve vestir) */
+      "#sa-nav-root .san-chat.cvt .cv-arriba .san-menu3{top:calc(100% - 2px);right:12px}",
+      "#sa-nav-root .san-chat.cvt .cv-pil .san-emojis{right:0;bottom:calc(100% + 10px)}",
       /* reducir movimiento: sin nubes, entradas ni pulsos; el freno por pedido se apaga */
       "@media (prefers-reduced-motion:reduce){.cv-nube,.cv-entra,.cv-pt.cv-late .cv-pulso,.cv-bt .cv-cur{animation:none!important}.cv-pt,.cv-nuevo,.cv{transition-duration:.01s!important}.cv-hilo{scroll-snap-type:none}}"
     ].join("\n");
@@ -213,7 +233,12 @@
     mic: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
     emo: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2a4.2 4.2 0 0 0 7 0"/><circle cx="9.3" cy="10" r=".9" fill="currentColor"/><circle cx="14.7" cy="10" r=".9" fill="currentColor"/></svg>',
     img: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.7"/><path d="M20.5 15.5l-5-5-9 9"/></svg>',
-    env: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>'
+    env: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
+    atras: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>',
+    llamar: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>',
+    mas: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.4" fill="currentColor"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/><circle cx="18.5" cy="12" r="1.4" fill="currentColor"/></svg>',
+    voz: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>',
+    callada: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/></svg>'
   };
 
   var S = { cfg: {}, root: null, hilo: null, inn: null, ov: null, mo: null, on: false, llamada: false, estado: "", quien: "alma", tema: null, temaNuevo: false,
@@ -224,28 +249,72 @@
   function halo() { try { return w.SANav && w.SANav.halo ? w.SANav.halo(S.quien === "claudio" ? "claudio" : "alma") : ""; } catch (e) { return ""; } }
   function tamRoca() { try { var t = w.SANav && w.SANav.tokens && w.SANav.tokens(); return (t && t.tamanos && +t.tamanos.boton) || 74; } catch (e) { return 74; } }
 
-  /* ── La capa ── */
-  function construir() {
-    if (S.root) return S.root;
-    if (!d.getElementById("cv-css")) { var st = el("style"); st.id = "cv-css"; st.textContent = estilos(); (d.head || d.documentElement).appendChild(st); }
-    var r = S.root = el("div", "cv"); r.setAttribute("aria-label", "Chat de voz con Alma");
-    r.innerHTML = '<div class="cv-velo"></div><div class="cv-nubes" aria-hidden="true"></div>' +
-      '<div class="cv-arriba"><div class="cv-cab"><button type="button" class="cv-pt" aria-label="De qué estamos hablando"><i class="cv-pulso"></i><span class="cv-c">En llamada</span><span class="cv-g"><b></b><small></small></span></button></div>' +
-      '<button type="button" class="cv-colgar" aria-label="Colgar">' + IC.colgar + '</button></div>' +
-      '<div class="cv-hilo" role="log" aria-live="polite"><div class="cv-in"></div></div>' +
-      '<button type="button" class="cv-nuevo">Lo nuevo ↓</button>' +
-      '<form class="cv-pie" autocomplete="off"><div class="cv-pil">' +
-        '<button type="button" class="cv-pb cv-cam" aria-label="Mandarle una foto a Alma">' + IC.cam + '</button>' +
-        '<input type="text" placeholder="Mensaje…" aria-label="Mensaje para Alma" enterkeyhint="send">' +
-        '<button type="button" class="cv-pb cv-mic" aria-label="Micrófono de la llamada" aria-pressed="true">' + IC.mic + '</button>' +
-        '<button type="button" class="cv-pb cv-emo" aria-label="Emoji">' + IC.emo + '</button>' +
-        '<button type="button" class="cv-pb cv-img" aria-label="Foto o archivo para Alma">' + IC.img + '</button>' +
-        '<button type="submit" class="cv-env" aria-label="Enviar">' + IC.env + '</button>' +
-      '</div></form><input type="file" class="cv-arch" accept="image/*,application/pdf" hidden>';
-    var nb = r.querySelector(".cv-nubes");
-    [["-8%", "16%", 420, 250, "40px", "-16px", 26, 0], ["62%", "44%", 360, 220, "-46px", "18px", 31, -9], ["18%", "76%", 480, 280, "34px", "-22px", 36, -4]].forEach(function (n) {
+  /* ── LAS PIEZAS (una vez cada una; las usan la llamada del inicio y el chat escrito) ── */
+  var NUBES = [["-8%", "16%", 420, 250, "40px", "-16px", 26, 0], ["62%", "44%", 360, 220, "-46px", "18px", 31, -9], ["18%", "76%", 480, 280, "34px", "-22px", 36, -4]];
+  function css() { if (!d.getElementById("cv-css")) { var st = el("style"); st.id = "cv-css"; st.textContent = estilos(); (d.head || d.documentElement).appendChild(st); } }
+  /* el fondo: el velo y las nubes de Escucha lo que pienso */
+  function fondo() {
+    css(); var f = el("div", "cv-fondo"); f.setAttribute("aria-hidden", "true");
+    f.innerHTML = '<div class="cv-velo"></div><div class="cv-nubes"></div>';
+    var nb = f.querySelector(".cv-nubes");
+    NUBES.forEach(function (n) {
       var c = el("i", "cv-nube"); c.style.cssText = "left:" + n[0] + ";top:" + n[1] + ";width:" + n[2] + "px;height:" + n[3] + "px;--dx:" + n[4] + ";--dy:" + n[5] + ";--t:" + n[6] + "s;animation-delay:" + n[7] + "s"; nb.appendChild(c);
     });
+    return f;
+  }
+  /* la cabeza: modo «texto» (atrás · Alma y su estado · llamar · «⋯») o «llamada» (la píldora del tema · colgar);
+     lugar «voz» (la llamada del inicio) o «chat» (el chat escrito, que en llamada suma el silencio) */
+  function cabeza(modo, lugar) {
+    css(); var c = el("div", "cv-arriba"); c.setAttribute("data-lugar", lugar || "voz");
+    c.innerHTML = '<div class="cv-izq"><button type="button" class="cv-redondo cv-atras" aria-label="Volver al inicio">' + IC.atras + '</button></div>' +
+      '<div class="cv-cab"><button type="button" class="cv-pt" aria-label="De qué estamos hablando"><i class="cv-pulso"></i><span class="cv-c"></span><span class="cv-g"><b></b><small></small></span></button></div>' +
+      '<div class="cv-der"><button type="button" class="cv-redondo cv-silencio" aria-pressed="false" aria-label="En silencio: Alma te oye y contesta escrito">' + IC.voz + '</button>' +
+      '<button type="button" class="cv-redondo cv-llamar" aria-label="Llamar a Alma">' + IC.llamar + '</button>' +
+      '<button type="button" class="cv-redondo cv-mas3" aria-label="Más opciones del chat" aria-haspopup="menu">' + IC.mas + '</button>' +
+      '<button type="button" class="cv-redondo cv-colgar" aria-label="Colgar">' + IC.colgar + '</button></div>';
+    ponModo(c, modo); return c;
+  }
+  /* el hilo: un solo scroll */
+  function hilo() { css(); var h = el("div", "cv-hilo"); h.setAttribute("role", "log"); h.setAttribute("aria-live", "polite"); h.appendChild(el("div", "cv-in")); return h; }
+  /* la burbuja: vidrio claro la de Alma, oscura la tuya; su cabeza («Alma · ahora», «Tú · escrito») y su texto */
+  function burbujaPieza(yo, cab) {
+    css(); var b = el("div", "cv-b" + (yo ? " cv-yo" : "")), h = el("div", "cv-bh");
+    if (!yo) { var i = el("i"), hl = halo(); if (hl) i.style.background = hl; h.appendChild(i); }
+    h.appendChild(el("span", "", cab)); b.appendChild(h);
+    var p = el("p", "cv-bt"); b.appendChild(p);
+    return { b: b, p: p };
+  }
+  /* la píldora: cámara, el campo, micrófono, emoji, imagen y Enviar (la única fuente de Enviar y del micrófono del chat).
+     campo: el de la página si ya tiene uno (el cuadro de sa-nav, con su dictado y su alto); si no, uno propio. */
+  function pildora(modo, campo) {
+    css(); var p = el("div", "cv-pil");
+    p.innerHTML = '<button type="button" class="cv-pb cv-cam" aria-label="Mandarle una foto a Alma">' + IC.cam + '</button>' +
+      '<button type="button" class="cv-pb cv-mic" aria-pressed="true">' + IC.mic + '</button>' +
+      '<button type="button" class="cv-pb cv-emo" aria-label="Emoji">' + IC.emo + '</button>' +
+      '<button type="button" class="cv-pb cv-img" aria-label="Foto o archivo para Alma">' + IC.img + '</button>' +
+      '<button type="submit" class="cv-env" aria-label="Enviar">' + IC.env + '</button>';
+    if (!campo) { campo = el("input"); campo.type = "text"; campo.placeholder = "Mensaje…"; campo.setAttribute("aria-label", "Mensaje para Alma"); campo.setAttribute("enterkeyhint", "send"); }
+    campo.classList.add("cv-campo"); p.insertBefore(campo, p.querySelector(".cv-mic"));
+    ponModo(p, modo); return p;
+  }
+  /* el modo de una pieza (cabeza o píldora): «texto» o «llamada» */
+  function ponModo(n, modo) {
+    if (!n) return; modo = modo === "llamada" ? "llamada" : "texto";
+    if (n.getAttribute("data-modo") === modo) return;
+    n.setAttribute("data-modo", modo);
+    var m = n.querySelector(".cv-mic"); if (m) m.setAttribute("aria-label", modo === "llamada" ? "Micrófono de la llamada" : "Dictar: toca y habla");
+    var c = n.querySelector(".cv-pt .cv-c"); if (c && !c.textContent) c.textContent = modo === "llamada" ? "En llamada" : "Alma · En línea";
+  }
+  var PIEZAS = { fondo: fondo, cabeza: cabeza, hilo: hilo, burbuja: burbujaPieza, pildora: pildora, modo: ponModo };
+
+  /* ── La capa (la llamada del inicio): las piezas en modo llamada ── */
+  function construir() {
+    if (S.root) return S.root;
+    var r = S.root = el("div", "cv"); r.setAttribute("aria-label", "Chat de voz con Alma");
+    r.appendChild(fondo()); r.appendChild(cabeza("llamada", "voz")); r.appendChild(hilo());
+    var nuevo = el("button", "cv-nuevo", "Lo nuevo ↓"); nuevo.type = "button"; r.appendChild(nuevo);
+    var f = el("form", "cv-pie"); f.setAttribute("autocomplete", "off"); f.appendChild(pildora("llamada")); r.appendChild(f);
+    var a = el("input", "cv-arch"); a.type = "file"; a.accept = "image/*,application/pdf"; a.hidden = true; r.appendChild(a);
     S.hilo = r.querySelector(".cv-hilo"); S.inn = r.querySelector(".cv-in");
     r.style.setProperty("--cv-r", tamRoca() + "px");
     enlazar(r); vacio();
@@ -254,7 +323,7 @@
   function vacio() { S.inn.innerHTML = ""; S.turno = null; S.inn.appendChild(el("p", "cv-vacio", "En llamada con Alma")); }
 
   function enlazar(r) {
-    var pil = r.querySelector(".cv-pil"), campo = pil.querySelector("input"), arch = r.querySelector(".cv-arch"), hilo = S.hilo;
+    var pil = r.querySelector(".cv-pil"), campo = pil.querySelector(".cv-campo"), arch = r.querySelector(".cv-arch"), hilo = S.hilo;
     campo.addEventListener("input", function () { pil.classList.toggle("cv-lleno", !!campo.value.trim()); });
     r.querySelector(".cv-pie").addEventListener("submit", function (e) {
       e.preventDefault(); var t = campo.value.trim(); if (!t) return;
@@ -272,8 +341,14 @@
     pil.querySelector(".cv-cam").addEventListener("click", function () { abrir(true); });
     pil.querySelector(".cv-img").addEventListener("click", function () { abrir(false); });
     arch.addEventListener("change", function () { var f = arch.files && arch.files[0]; arch.value = ""; if (f && w.SANav && w.SANav.adjuntar) w.SANav.adjuntar(f); });
-    /* colgar: el mismo Terminar de la llamada (sa-nav: almaEnd) */
-    r.querySelector(".cv-colgar").addEventListener("click", function () { var b = d.querySelector('#sa-nav-root .san-ov [data-a="end"]'); if (b) b.click(); });
+    /* Colgar vuelve al chat escrito con la conversación (Decisión 135; antes, al inicio): SANav.chatAccion("colgar")
+       termina la llamada y abre el chat; el hilo de SAChat ya tiene lo que se dijo. Sin esa pieza (sa-nav viejo), el
+       Terminar de siempre (almaEnd). */
+    r.querySelector(".cv-colgar").addEventListener("click", function () {
+      var ya = false; try { ya = !!(w.SANav && w.SANav.chatAccion && w.SANav.chatAccion("colgar")); } catch (e) {}
+      if (!ya) { var b = d.querySelector('#sa-nav-root .san-ov [data-a="end"]'); if (b) b.click(); return; }
+      termina(); S.rocaPuesta = false;   // la roca ya la llevó sa-nav a su lugar del chat (colgarAlChat suelta el de la llamada)
+    });
     r.querySelector(".cv-pt").addEventListener("click", function () { if (S.tema) crecer(S.tema, 2600); });
     r.querySelector(".cv-nuevo").addEventListener("click", function () { S.manual = false; r.querySelector(".cv-nuevo").classList.remove("on"); seguir(); });
     ["touchstart", "wheel", "pointerdown"].forEach(function (n) { hilo.addEventListener(n, function () { S.toca = Date.now(); }, { passive: true }); });
@@ -328,25 +403,46 @@
     if (vis && !S.on) mostrar(o); else if (!vis && S.on) esconder();
     texto(o);
   }
-  /* El chat escrito con la piel C: encendido mientras la .san-ov está en el chat (y el chat de voz no está apagado). */
+  /* ── El chat escrito, vestido con las piezas (Decisión 135) ──
+     Encendido mientras la .san-ov está en el chat (y el chat de voz no está apagado). La primera vez arma las piezas dentro
+     del .san-chat de sa-nav: el fondo, la cabeza (texto) con el menú «⋯» de sa-nav adentro y la píldora (texto) con el
+     cuadro de sa-nav adentro (su dictado, su alto y su envío siguen siendo los de sa-nav). Los botones de las piezas piden
+     a sa-nav lo suyo (SANav.chatAccion) y el estado vuelve con el aviso «sa-chat-estado». */
+  var CH = { c: null, cab: null, pil: null, e: {} };
+  function accion(n, ancla) { try { return !!(w.SANav && w.SANav.chatAccion && w.SANav.chatAccion(n, ancla)); } catch (e) { return false; } }
+  function vestir(c) {
+    if (c.querySelector(":scope>.cv-arriba")) return;
+    var hd = c.querySelector(":scope>header"), f = c.querySelector(":scope>form"), campo = f && f.querySelector(".san-in"), send = f && f.querySelector(".san-send");
+    if (!hd || !f || !campo) return;
+    c.insertBefore(fondo(), c.firstChild);
+    var cab = CH.cab = cabeza("texto", "chat"); hd.parentNode.insertBefore(cab, hd);
+    var m3 = hd.querySelector(".san-menu3"); if (m3) cab.appendChild(m3);
+    var pil = CH.pil = pildora("texto", campo); f.insertBefore(pil, send || f.firstChild);
+    var emo = f.querySelector(".san-emojis"); if (emo) pil.appendChild(emo);
+    var b = function (sel, n) { var x = cab.querySelector(sel) || pil.querySelector(sel); if (x) x.addEventListener("click", function (e) { e.stopPropagation(); accion(n, x); }); };
+    b(".cv-atras", "atras"); b(".cv-llamar", "llamar"); b(".cv-colgar", "colgar"); b(".cv-silencio", "silencio"); b(".cv-mas3", "menu");
+    b(".cv-cam", "cam"); b(".cv-mic", "mic"); b(".cv-emo", "emo"); b(".cv-img", "mas");
+    try { chatEstado(w.SANav && w.SANav.chatEstado ? w.SANav.chatEstado() : {}); } catch (e) { chatEstado({}); }
+  }
+  /* el estado del chat (sa-nav, «sa-chat-estado»): la cabeza cambia de modo en la misma pantalla y la píldora con ella */
+  function chatEstado(e) {
+    CH.e = e || {}; if (!CH.cab) return;
+    var k = REGLAS.cabezaChat(CH.e), pt = CH.cab.querySelector(".cv-pt");
+    ponModo(CH.cab, k.modo); ponModo(CH.pil, k.modo);
+    pt.querySelector(".cv-c").textContent = k.texto; pt.classList.toggle("cv-late", k.late);
+    var s = CH.cab.querySelector(".cv-silencio"), mu = !!CH.e.silencio;
+    if (s.getAttribute("aria-pressed") !== String(mu)) { s.setAttribute("aria-pressed", String(mu)); s.innerHTML = mu ? IC.callada : IC.voz; s.setAttribute("aria-label", mu ? "Con voz: Alma vuelve a hablar" : "En silencio: Alma te oye y contesta escrito"); }
+    var m = CH.pil.querySelector(".cv-mic"), mudo = !!(CH.e.llamada && CH.e.mudo);
+    m.classList.toggle("cv-mudo", mudo); m.setAttribute("aria-pressed", String(!mudo));
+  }
+  w.addEventListener("sa-chat-estado", function (e) { chatEstado((e && e.detail) || {}); });
   function texto(o) {
     var on = !apagado() && !!o && REGLAS.chatEscrito(o.className), h = d.documentElement;
     if (on === h.classList.contains("cvt-on")) return;
     var c = o && o.querySelector(".san-chat");
-    if (on && c) {
-      if (!d.getElementById("cv-css")) { var st = el("style"); st.id = "cv-css"; st.textContent = estilos(); (d.head || d.documentElement).appendChild(st); }
-      if (!c.querySelector(".cvt-fondo")) {
-        var f = el("div", "cvt-fondo"); f.setAttribute("aria-hidden", "true"); f.innerHTML = '<div class="cv-velo"></div><div class="cv-nubes"></div>';
-        var nb = f.querySelector(".cv-nubes");
-        [["-10%", "10%", 380, 230, "36px", "-14px", 28, 0], ["58%", "52%", 340, 210, "-40px", "16px", 33, -8]].forEach(function (n) {
-          var x = el("i", "cv-nube"); x.style.cssText = "left:" + n[0] + ";top:" + n[1] + ";width:" + n[2] + "px;height:" + n[3] + "px;--dx:" + n[4] + ";--dy:" + n[5] + ";--t:" + n[6] + "s;animation-delay:" + n[7] + "s"; nb.appendChild(x);
-        });
-        c.insertBefore(f, c.firstChild);
-      }
-      c.style.setProperty("--cv-r", tamRoca() + "px");
-    }
-    if (c) c.classList.toggle("cvt", on);
-    h.classList.toggle("cvt-on", on);
+    if (on && c) { css(); vestir(c); c.style.setProperty("--cv-r", tamRoca() + "px"); }
+    if (c) c.classList.toggle("cvt", on && !!CH.cab);
+    h.classList.toggle("cvt-on", on && !!CH.cab);
   }
   function mostrar(o) {
     var r = construir(), bg = o.querySelector(".san-ov-bg");
@@ -391,11 +487,8 @@
   }
   function entra(b) { if (!RM) b.classList.add("cv-entra"); }
   function burbuja(yo, cab) {
-    var b = el("div", "cv-b" + (yo ? " cv-yo" : "")), h = el("div", "cv-bh");
-    if (!yo) { var i = el("i"), hl = halo(); if (hl) i.style.background = hl; h.appendChild(i); }
-    h.appendChild(el("span", "", cab)); b.appendChild(h);
-    var p = el("p", "cv-bt"); b.appendChild(p); (S.turno || nuevoTurno()).appendChild(b); entra(b);
-    return { b: b, p: p };
+    var x = burbujaPieza(yo, cab); (S.turno || nuevoTurno()).appendChild(x.b); entra(x.b);
+    return x;
   }
   /* Alma escribe lo que dice MIENTRAS suena (Decisión 019: lo escrito va con la voz), al ritmo de su voz */
   function terminarEscribe() { var e = S.escribe; S.escribe = null; if (e) { clearTimeout(e.t); e.p.textContent = e.txt; } }
@@ -469,8 +562,9 @@
   function empieza() {
     if (S.llamada) return;
     S.llamada = true; S.desde = Date.now(); S.tema = null; S.temaNuevo = false; S.tarjetaId = ""; S.escritos = []; S.manual = false; S.mudo = false;
-    terminarEscribe(); construir(); vacio();
-    var m = S.root.querySelector(".cv-mic"); m.classList.remove("cv-mudo"); m.setAttribute("aria-pressed", "true"); S.root.querySelector(".cv-pil input").placeholder = "Mensaje…";
+    /* el hilo no se borra entre llamadas (Decisión 135: una sola conversación); solo la primera vez dice «En llamada» */
+    terminarEscribe(); construir(); if (!S.inn.querySelector(".cv-turno")) vacio();
+    var m = S.root.querySelector(".cv-mic"); m.classList.remove("cv-mudo"); m.setAttribute("aria-pressed", "true"); S.root.querySelector(".cv-pil .cv-campo").placeholder = "Mensaje…";
   }
   function termina() { if (!S.llamada) return; S.llamada = false; terminarEscribe(); evaluar(); }
   function status(x) {
@@ -506,6 +600,8 @@
     activo: function () { return S.on; },
     reglas: REGLAS,
     estilos: estilos,
+    /* las piezas (Decisión 135): una vez cada una; las usan la llamada y el chat escrito */
+    piezas: PIEZAS,
     /* para las pruebas y las capturas: el estado */
     estado: function () { return { on: S.on, llamada: S.llamada, estado: S.estado, tema: S.tema, turnos: S.inn ? S.inn.querySelectorAll(".cv-turno").length : 0 }; }
   };

@@ -14,6 +14,11 @@
       tiene lo que se dijo en la llamada; la roca va a su lugar del chat sin saltos (ROCA.viajes.colgar.max_px_cuadro).
    6. En el chat, llamar cambia la cabeza a modo llamada en la misma pantalla; colgar la vuelve a texto y el hilo sigue igual.
    7. Atrás vuelve al inicio, y una llamada nueva empieza con los últimos turnos del chat (un solo hilo).
+   8. Enviar nunca queda bajo la roca (Juan, 18-dic-2026: «Alma tapa el botón de Send»; Decisión 145): en el chat escrito, con
+      el cuadro vacío y con texto, sin teclado y con el teclado abierto (la ventana baja como en la app), en el iPhone de
+      390×844 (teclado: 508) y el iPad de 820×1180 (teclado: 700), Enviar se ve dentro del cuadro (apagado si está vacío),
+      lo de arriba en su centro es Enviar (o su píldora, si está apagado) y ni el borde visible de la roca (anillo incluido)
+      lo toca; «Mensaje…» va en un renglón.
    Uso:  node .github/chat-voz-navegador.js
    Necesita playwright (npm i playwright; npx playwright install chromium). */
 const fs = require('fs'), path = require('path'), http = require('http');
@@ -148,6 +153,32 @@ function salto(f) {
       const sem = await p.evaluate(() => ({ on: document.querySelector('.cv').classList.contains('on'), cuna: /Una cuna\. Ya está lista\./.test(document.querySelector('.cv-in').textContent) }));
       ok(sem.on && sem.cuna, `${n} 7 · un solo hilo: la llamada nueva empieza con los últimos turnos del chat`);
       ok(!p._errores.length, `${n} · sin errores en la página` + (p._errores.length ? ': ' + p._errores[0] : ''));
+      await ctx.close();
+    }
+    /* 8 · Enviar nunca bajo la roca. Decisión 145 (docs/decisiones/145-enviar-siempre-a-la-vista-y-la-roca-en-su-lugar.md) */
+    const ANILLO = 1 + T.halo.anillo.afuera + T.halo.anillo.banda;
+    for (const [W, H, TEC, n] of [[390, 844, 508, 'iPhone'], [820, 1180, 700, 'iPad']]) {
+      const { p, ctx } = await pagina(b, base, W, H);
+      await p.locator('#sa-nav-root [data-a=chat]').first().click({ timeout: 4000 }); await p.waitForTimeout(1500);
+      const enviar = () => p.evaluate((ANILLO) => {
+        const e = [...document.querySelectorAll('#sa-nav-root .san-chat form .cv-env, #sa-nav-root .san-chat form .san-env')].find((x) => x.getBoundingClientRect().width), s = document.querySelector('#sa-nav-root .san-ov .san-rock');
+        if (!e || !s) return { sin: !e ? 'Enviar' : 'roca' };
+        const r = e.getBoundingClientRect(), q = s.getBoundingClientRect(), c = { x: q.left + q.width / 2, y: q.top + q.height / 2 }, R = q.width / 2 * ANILLO;
+        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2), nx = Math.max(r.left, Math.min(c.x, r.right)), ny = Math.max(r.top, Math.min(c.y, r.bottom));
+        const cp = document.querySelector('#sa-nav-root .san-chat form .san-in'), lh = cp ? parseFloat(getComputedStyle(cp).lineHeight) || 20 : 20;
+        return { arriba: !!(top && !top.closest('.san-rock, .san-send') && (top === e || e.contains(top) || (e.getAttribute('aria-disabled') === 'true' && top.closest('.cv-pil, .san-pil')))),
+          toca: Math.hypot(c.x - nx, c.y - ny) < R, apagado: e.getAttribute('aria-disabled') === 'true', renglon: !cp || cp.value || cp.scrollHeight <= lh * 1.5 + 24, top: top ? top.tagName + '.' + top.className : '' };
+      }, ANILLO);
+      const campo = p.locator('#sa-nav-root .san-chat form .san-in');
+      for (const [teclado, alto] of [['sin teclado', H], ['con teclado', TEC]]) {
+        await p.setViewportSize({ width: W, height: alto }); await p.waitForTimeout(900);
+        for (const [cn, t] of [['vacío', ''], ['con texto', 'Hola Alma, ¿qué hay hoy?']]) {
+          await campo.fill(t); await campo.dispatchEvent('input'); await p.waitForTimeout(900);
+          const v = await enviar(), bien = !v.sin && v.arriba && !v.toca && v.apagado === !t && v.renglon;
+          ok(bien, `${n} 8 · cuadro ${cn}, ${teclado}: Enviar se ve${t ? '' : ' (apagado)'}, la roca no lo tapa${t ? '' : ' y «Mensaje…» va en un renglón'}` + (bien ? '' : ' (' + JSON.stringify(v) + ')'));
+        }
+      }
+      ok(!p._errores.length, `${n} 8 · sin errores en la página` + (p._errores.length ? ': ' + p._errores[0] : ''));
       await ctx.close();
     }
   } finally { await b.close(); s.close(); }

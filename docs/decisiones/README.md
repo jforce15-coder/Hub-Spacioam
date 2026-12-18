@@ -182,3 +182,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 134 | [Director automático del En vivo de Jam Studio: corta al compás a donde hay acción, dice por qué y se puede fijar](134-director-automatico-del-en-vivo.md) | vigente |
 | 140 | [La roca no tapa los botones de una hoja, y los nombres de la órbita no se congelan encima de nada](140-la-roca-no-tapa-los-botones-de-una-hoja.md) | vigente |
 | 143 | [El progreso va por secciones, con filtros que filtran y la decisión ahí mismo; GitHub no se ve](143-progreso-por-secciones.md) | vigente |
+| 145 | [En el chat, Enviar siempre se ve al final del cuadro y la roca queda en su lugar junto al cuadro, nunca encima de un botón](145-enviar-siempre-a-la-vista-y-la-roca-en-su-lugar.md) (cambia en parte la 106 y la 135) | vigente |

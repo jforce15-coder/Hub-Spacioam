@@ -674,7 +674,10 @@
     "@media (prefers-reduced-motion:reduce){.san-scope .san-adj{animation:none}.san-scope .san-adj.leyendo small::after{animation:none}}",
     /* Soltar un archivo sobre el chat: un marco durazno mientras está encima. */
     ".san-scope .san-chat.soltando::after{content:'Suelta el archivo para Alma';position:absolute;inset:8px;border:2px dashed #E9826A;border-radius:22px;background:rgba(255,248,244,.86);display:grid;place-items:center;font:600 15px Montserrat,system-ui,sans-serif;color:#B4452A;pointer-events:none;z-index:5}",
-    ".san-scope .san-chat form .san-env{display:none}.san-scope .san-chat form.lleno .san-env{display:grid}.san-scope .san-chat form.lleno .san-mic{display:none}",
+    /* Enviar siempre a la vista, al final del cuadro (Juan, 18-dic-2026: «Alma tapa el botón de Send»): con el cuadro vacío se ve
+       apagado y no se toca (a propósito: tocarlo no hace nada); con texto se enciende y el micrófono se va. Así nadie lo busca
+       debajo de la roca. Decisión 145. */
+    ".san-scope .san-chat form .san-env{display:grid}.san-scope .san-chat form:not(.lleno) .san-env{opacity:.35;pointer-events:none}.san-scope .san-chat form.lleno .san-mic{display:none}",
     ".san-scope .san-chat form .san-tips{right:auto;left:0;bottom:0;width:0;height:0;position:absolute}.san-scope .san-chat form.lleno:focus-within .san-tips span{opacity:1;transform:none}",
     /* ── Chat con Alma estilo messenger (Juan, 21-nov-2026): colores claros de Alma, estructura de un chat moderno. La cabecera en
        una fila (atrás · roca con punto verde · Alma con insignia y su estado · llamar · ⋯), la barra de lo fijado, el hilo con
@@ -1659,6 +1662,41 @@
     e = e || {}; C = C || {};
     if (e.llamada) return e.chat ? "chat" : e.tocar ? "pagina" : "colgar";
     return +e.desde_ms >= 0 && +e.desde_ms < (+C.gracia_ms || 0) ? "nada" : null;
+  }
+  /* Enviar, apagado o listo (Decisión 145): los dos botones Enviar del cuadro (el de sa-nav, que nace apagado en su HTML, y el
+     de la píldora de las piezas) dicen si se pueden tocar. Con el cuadro vacío se ven apagados (CSS) y el lector de pantalla
+     lo sabe. */
+  function envListo(f, y) { Array.prototype.forEach.call(f.querySelectorAll(".san-env, .cv-env"), function (b) { b.setAttribute("aria-disabled", y ? "false" : "true"); }); }
+  /* ¿Un círculo (centro p, radio rr) toca un rectángulo (q: left, top, right, bottom, como getBoundingClientRect)? Pura: la
+     usan botonBajo (la roca sobre un botón de una hoja, Decisión 140) y rocaChatSitio (Decisión 145). */
+  function circuloToca(p, rr, q) {
+    var cx = Math.max(q.left, Math.min(p.x, q.right)), cy = Math.max(q.top, Math.min(p.y, q.bottom));
+    return Math.hypot(cx - p.x, cy - p.y) < rr;
+  }
+  /* ¿Se ve un control? (tiene tamaño, no está escondido ni transparente, ni dentro de algo aria-hidden o inert). El mismo filtro
+     para botonBajo y para el chat. */
+  function controlVisible(e, r) {
+    if (!r || r.width <= 0 || r.height <= 0) return false;
+    if (e.checkVisibility && !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+    return !e.closest("[aria-hidden='true'],[inert]");
+  }
+  /* LA ROCA NUNCA QUEDA ENCIMA DE UN BOTÓN DEL CUADRO (Juan, 18-dic-2026, con la captura del iPhone y el teclado abierto: «Alma
+     tapa el botón de Send… como que no sabe su posición, Alma ahí está como perdida»). En el chat la roca tiene un solo lugar,
+     su lugar junto al cuadro (.san-send, a la derecha), y Enviar vive siempre dentro del cuadro (se ve aunque esté vacío). Si
+     algo cambiara el cuadro y un botón quedara bajo el borde visible de la roca (rocaRadioVisible, anillo incluido), la roca
+     sube justo encima de él, y otra vez si cae sobre otro, hasta que no toque ninguno: nunca se dibuja sobre un control, con el
+     teclado abierto o cerrado. Pura (la revisa .github/chat-fallas.js): c = el centro de su lugar, s = su tamaño, ctl = los
+     botones del cuadro (rectángulos), rv = su radio visible → { x, y, s }. Hoy no la sube nunca (es la red): si lo hiciera, su
+     zona de toque (.san-send) y el aviso «Mejorar» se quedan en su lugar (Decisión 145, «Lo que no se toca»).
+     Decisión 145 (docs/decisiones/145-enviar-siempre-a-la-vista-y-la-roca-en-su-lugar.md) */
+  function rocaChatSitio(c, s, ctl, rv) {
+    var p = { x: +c.x || 0, y: +c.y || 0 }, R = +rv > 0 ? +rv : (+s || 0) / 2, L = ctl || [];
+    for (var n = 0; n <= L.length; n++) {   // cada vuelta queda encima de al menos uno: a lo más, una por botón
+      var arriba = null;
+      L.forEach(function (q) { if (circuloToca(p, R, q)) arriba = arriba == null ? q.top : Math.min(arriba, q.top); });
+      if (arriba == null) break; p.y = arriba - R;
+    }
+    return { x: p.x, y: p.y, s: s };
   }
   /* LA ROCA NUNCA TAPA LA CAJA DEL CHAT (Juan, 18-dic-2026, con la captura del iPhone: «alma se hace así gigante y se queda así
      gigante»). Al cerrar la ventanita del mensaje, la roca volvía al centro del inicio en dos tiempos (viaja chica, después
@@ -2844,11 +2882,7 @@
   function botonBajo(p, rr, els, arriba) {
     for (var i = 0; i < els.length; i++) {
       var e = els[i]; if (root.contains(e)) continue;
-      var r = e.getBoundingClientRect(); if (r.width <= 0 || r.height <= 0) continue;
-      var cx = Math.max(r.left, Math.min(p.x, r.right)), cy = Math.max(r.top, Math.min(p.y, r.bottom));
-      if (Math.hypot(cx - p.x, cy - p.y) >= rr) continue;
-      if (e.checkVisibility && !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
-      if (e.closest("[aria-hidden='true'],[inert]")) continue;
+      var r = e.getBoundingClientRect(); if (r.width <= 0 || r.height <= 0 || !circuloToca(p, rr, r) || !controlVisible(e, r)) continue;
       if (arriba) {
         var E2 = d.elementsFromPoint ? d.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2) : [], ve = false;
         for (var j = 0; j < E2.length; j++) { if (deLaRoca(E2[j])) continue; ve = E2[j] === e || e.contains(E2[j]); break; }
@@ -3963,7 +3997,7 @@
       '<button type="button" class="san-pb san-mic" aria-label="Dictar: toca y habla">' + svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', 22) + '</button>' +
       '<button type="button" class="san-pb san-emo" aria-label="Emoji" aria-haspopup="true" aria-expanded="false">' + svg('<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2a4.2 4.2 0 0 0 7 0"/><circle cx="9.3" cy="10" r=".9" fill="currentColor"/><circle cx="14.7" cy="10" r=".9" fill="currentColor"/>', 22) + '</button>' +
       '<button type="button" class="san-pb san-mas" aria-label="Foto, archivo y plantillas">' + svg('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.7"/><path d="M20.5 15.5l-5-5-9 9"/>', 22) + '</button>' +
-      '<button type="submit" class="san-env" aria-label="Enviar">' + svg('<path d="M12 19V5M6 11l6-6 6 6"/>', 20) + '</button>' +
+      '<button type="submit" class="san-env" aria-label="Enviar" aria-disabled="true">' + svg('<path d="M12 19V5M6 11l6-6 6 6"/>', 20) + '</button>' +
       '<div class="san-emojis" role="dialog" aria-label="Emojis" hidden></div></div>' +
       '<button type="button" class="san-send sa-chat-roca" aria-label="Alma · un toque mejora tu texto, dos toques para hablar"></button>' +
       '<div class="san-tips" aria-hidden="true"><span>Mejorar</span></div>' +
@@ -4047,7 +4081,7 @@
     var fotoOk = !!(w.ALMA && w.ALMA.almaFoto), docOk = !!(w.ALMA && w.ALMA.almaArchivo), doc = ov.querySelector(".san-doc");
     var alto = function () { i.style.height = "44px"; var h = i.scrollHeight + 2; i.style.height = Math.min(124, h) + "px"; i.style.overflowY = h > 124 ? "auto" : "hidden"; };   // hasta 5 líneas, como WhatsApp
     /* Con texto sale el «+» (ds/chat.css, 180 ms): el cuadro se angosta, así que se vuelve a medir al terminar. */
-    var lleno = function () { var y = !!i.value.trim(); if (f.classList.contains("lleno") === y) return; f.classList.toggle("lleno", y); f.setAttribute("data-lleno", y ? "1" : "0"); setTimeout(function () { alto(); colocarTip(); }, 200); };
+    var lleno = function () { var y = !!i.value.trim(); if (f.classList.contains("lleno") === y) return; f.classList.toggle("lleno", y); f.setAttribute("data-lleno", y ? "1" : "0"); envListo(f, y); setTimeout(function () { alto(); colocarTip(); }, 200); };
     var crecer = function () { alto(); lleno(); colocarTip(); };
     var enviar = function () { if (chatEnviar(i.value)) { i.value = ""; crecer(); } };
     /* El único hint: «Mejorar», encima de la roca, mientras hay texto (CSS: form.lleno). */
@@ -6417,8 +6451,16 @@
   /* El tamaño de la roca en el chat: el «chat» (38 px) o, con la piel del chat de voz (C, js/alma-chatvoz.js: html.cvt-on), el
      del botón (74 px), como en la llamada. Una sola fuente para stoneTarget y rocaTamChat. */
   function rocaChatLugar() { return d.documentElement.classList.contains("cvt-on") ? RT.boton : RT.chat; }
+  /* El lugar de la roca en el chat: junto al cuadro, nunca encima de uno de sus botones (rocaChatSitio, Decisión 145). */
+  function rocaChatPt() {
+    var f = E.ov && E.ov.querySelector(".san-chat>form"), sb = f && f.querySelector(".san-send"), rb = sb && sb.getBoundingClientRect(), s = rocaChatLugar();
+    if (!rb || !rb.width) return { x: VW() - 40, y: VH() - 44, s: s };   // el tamaño «chat» + su anillo = la roca encajada del Hub en un botón de 46
+    var ctl = [];
+    Array.prototype.forEach.call(f.querySelectorAll("button:not(.san-emojis button)"), function (b) { if (b === sb) return; var r = b.getBoundingClientRect(); if (controlVisible(b, r)) ctl.push(r); });   // los emojis del selector no cuentan: el panel va arriba del cuadro (Decisión 145)
+    return rocaChatSitio({ x: rb.left + rb.width / 2, y: rb.top + rb.height / 2 }, s, ctl, rocaRadioVisible(s / 2));
+  }
   function stoneTarget() { if (TP.hueco && TP.pt) return TP.pt;   // en el hueco de una hoja (la prueba), aunque Pendientes siga abierta debajo
-    var rh = rocaHojaPt(); if (rh) return rh; if (AL.chat) { var sb = E.ov && E.ov.querySelector(".san-send"), rb = sb && sb.getBoundingClientRect(); if (rb && rb.width) return { x: rb.left + rb.width / 2, y: rb.top + rb.height / 2, s: rocaChatLugar() }; return { x: VW() - 40, y: VH() - 44, s: rocaChatLugar() }; }   // el tamaño «chat» + su anillo = la roca encajada del Hub en un botón de 46
+    var rh = rocaHojaPt(); if (rh) return rh; if (AL.chat) return rocaChatPt();
     if (TP.pt) return TP.pt;   // una hoja encima: su esquina libre, al tamaño botón (tapaEmpieza)
     var vj = viajePt(); if (vj) return vj;   // de viaje por la línea (rocaSiguiente): su lugar, al tamaño botón
     return stoneCasa(); }

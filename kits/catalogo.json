@@ -21,6 +21,7 @@
         "causa",
         "construir",
         "verificar",
+        "consejo",
         "cierre"
       ],
       "estado": "probado",
@@ -53,11 +54,12 @@
         "analizar",
         "construir",
         "converger",
+        "consejo",
         "cierre"
       ],
       "estado": "probado",
-      "usos": 56,
-      "abiertos": 50
+      "usos": 57,
+      "abiertos": 51
     },
     {
       "id": "evaluar-idea",

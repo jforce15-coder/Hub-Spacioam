@@ -352,7 +352,11 @@ function agHerramientas_() {
       { desde: s('AAAA-MM-DD'), hasta: s('AAAA-MM-DD') }),
     /* Reseñas de huéspedes (resenas.js; Juan, 10-dic-2026): solo lee; con analizar, el reporte y la apelación. */
     T('ver_resenas', 'Reseñas (reviews, calificaciones, estrellas) que los huéspedes dejaron en Airbnb o Booking, guardadas en Epi. Filtra por propiedad, huésped, estrellas máximas y días. Con analizar: true da el reporte de una reseña negativa: qué molestó y si se puede apelar, con el mensaje para Airbnb.',
-      { propiedad: s('Como la digan («Bonadiez 1001»)'), huesped: s('Nombre del huésped'), max_estrellas: { type: 'number', description: '3 para las negativas' }, dias: { type: 'integer', description: 'Hacia atrás; por defecto 30' }, analizar: { type: 'boolean', description: 'true para el reporte y la apelación de la primera' }, contexto: s('Lo que el equipo sabe de esa estadía') }),
+      { propiedad: s('Como la digan («Bonadiez 1001»)'), huesped: s('Nombre del huésped'), max_estrellas: { type: 'number', description: '3 para las negativas' }, dias: { type: 'integer', description: 'Hacia atrás; por defecto 30' }, analizar: { type: 'boolean', description: 'true para el reporte y la apelación de la primera' }, contexto: s('Lo que el equipo sabe de esa estadía'), para_socio: { type: 'boolean', description: 'true solo si Juan pide el reporte para el socio: te lo da a ti, nunca se envía solo' },
+        /* Reseñas difíciles (Juan, 10 y 12-dic-2026, #1878): la respuesta pública va aquí y no en otra herramienta (su nombre
+           pagaría en cada turno). Se publica solo con el sí de Juan. Decisión 113 (docs/decisiones/113-resenas-dificiles.md) */
+        responder: { type: 'boolean', description: 'true para la respuesta pública (tono general) a una de 3 ★ o menos. Sin confirmado da el borrador: léelo a Juan y pregunta UNA vez. Solo principal' },
+        id: s('Id de la reseña si lo tienes'), ajuste: s('Lo que Juan quiere cambiar del borrador'), texto: s('El texto aprobado'), confirmado: CAL_SI_ }),
     T('precio_por_noche', 'Por noche: desglose de una reserva de Airbnb del último mes ÷ noches y largo plazo de Hola. Solo principal.',
       { propiedad: s('«Mónaco», «Z7»…') }, ['propiedad']),
     T('grow_proyectos', 'Grow (captación y montaje de apartamentos nuevos): busca proyectos por edificio, apartamento, zona o dueño, o lista los de una etapa. Sin filtros da el conteo por etapa. Devuelve id, etapa, dueño y visita.',
@@ -1111,7 +1115,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'pagos_epi': { var rPg = pagosEpi_(adm, inp); if (rPg && rPg.ok) ctx.hechas.push({ tipo: 'consulta', resumen: 'Pagos de Epi · ' + rPg.persona + ': pendiente ' + rPg.pendiente_texto }); return rPg; }   // pagosepi.js
     case 'precio_por_noche': return precioPorNoche_(adm, inp);   // precionoche.js
     case 'consultas_tema': return consultasTema_(adm, inp);   // consultastema.js
-    case 'ver_resenas': return verResenas_(adm, inp);   // resenas.js
+    case 'ver_resenas': return inp && (inp.responder === true || inp.responder === 'true') ? responderResena_(adm, inp) : verResenas_(adm, inp);   // resenas.js
     case 'reporte_operacion': { if (!esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal ve el reporte de la operación.' }; return ropArmarSemana_(inp.desde, inp.hasta); }   // reporteoperacion.js
     case 'reporte_mes': { var rMe = reporteMes_(adm, inp); if (rMe && rMe.ok) tvCandidata_('datos', function () { return tdMes_(rMe); }); return rMe; }   // reportemes.js; el mes en pantalla (tablero.js)
     case 'anillo': return anilloHerramienta_(adm);   // anillo.js: la Lectura del anillo que mandó la app

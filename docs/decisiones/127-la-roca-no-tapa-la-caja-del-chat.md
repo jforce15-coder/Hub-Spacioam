@@ -23,6 +23,8 @@ quedándose con lo bueno del chat de antes.
   pienso, la cabecera en píldora y la píldora del chat con Alma a su derecha a 74 px. Se quedan Cargar historial, la cámara,
   llamar, «Visto», el tiempo límite y lo fijado. La cabecera (`data-pieza="chat-cabecera"`) y la caja
   (`data-pieza="chat-caja"`) son piezas separadas para las barras del inicio que se transforman.
+  **Cambió con la Decisión 135:** la piel C se reemplaza por las piezas (AlmaChatVoz.piezas): el chat escrito se viste con
+  ellas, sin capa con !important.
 
 ## Por qué
 La roca y el fijado fallaban por un dato viejo (un destino guardado, el título de un aviso): ahora una sola función decide

@@ -273,6 +273,9 @@ function temaReservaEnTexto_(texto) {
   var cods = temaCodigosReserva_(texto); if (!cods.length) return null;
   var k = cods.join(' '); if (TEMA_RES_MEMO_.hasOwnProperty(k)) return TEMA_RES_MEMO_[k];
   var hit = null, inbox = null;
+  /* Guardia 18-dic-2026 (prep.tema 2,7 s en una búsqueda simple): en la voz con plazo no se lee la bandeja de respaldo
+     (hubInbox_ lee la hoja ALMA_INBOX entera); reservaFila_ sigue. Decisión 070 (docs/decisiones/070-reserva-del-corte-aprende.md) */
+  try { if (typeof vcVoz_ === 'function' && vcVoz_()) inbox = []; } catch (e) {}
   for (var i = 0; i < cods.length && !hit; i++) {
     var f = null; try { f = typeof reservaFila_ === 'function' ? reservaFila_(cods[i]) : null; } catch (e) { console.error('temaReservaEnTexto_: ' + e); }
     var prop = f ? String(f.property_name || '') : '', plat = f ? String(f.platform || f.source || f.channel || '') : '';
@@ -473,11 +476,14 @@ function temaNuevoAparte_(email, texto, vivos, ahora) {
 
 /* ── A qué tema va un mensaje: el único lugar ── → { id | nuevo, por, lista, apartamento?, texto?, jev? }. Nunca pregunta. */
 function temaElegir_(adm, texto, o) {
+  /* tema_det: cuánto tarda cada parte (ms), para la próxima guardia (18-dic-2026, prep.tema 2,7 s). Solo números. */
+  var td = {}, tq = Date.now(); try { if (typeof AG_MS_ !== 'undefined' && AG_MS_) AG_MS_.tema_det = td; } catch (e) {}
   o = o || {}; var email = adm.email, ahora = Date.now(), vivos = temaAbiertos_(email, ahora);
+  td.filas = Date.now() - tq;
   var con = function (x) { return Object.assign({ lista: vivos }, x); };
   var fijo = o.tema ? temaLeer_(o.tema) : null; if (fijo && fijo.admin === email) return con({ id: fijo.id, por: o.por || 'tarjeta' });
   /* Lo personal (agenda, familia, una invitación) va a su propio tema, antes que cualquier tema de trabajo (pedidopersonal.js). */
-  var pp = typeof ppClasificar_ === 'function' ? ppClasificar_(texto) : null;
+  tq = Date.now(); var pp = typeof ppClasificar_ === 'function' ? ppClasificar_(texto) : null; td.pp = Date.now() - tq;
   if (pp && pp.personal) {
     var pers = vivos.filter(function (t) { return t.tipo === 'personal' && ahora - t.actualizado < 2 * 3600000; })[0];
     return pers ? con({ id: pers.id, por: 'personal' }) : con({ nuevo: true, por: 'personal', tipo: 'personal', titulo: temaTitulo_(texto) });
@@ -489,7 +495,7 @@ function temaElegir_(adm, texto, o) {
   var reciente = function (l) { return l.slice().sort(function (a, b) { return b.actualizado - a.actualizado; })[0]; };
   var pedido = temaEsPedido_(texto);
   /* Un código de reserva: el apartamento de ESA reserva, su tema abierto o uno nuevo (28-nov-2026). */
-  var res = temaReservaEnTexto_(texto);
+  tq = Date.now(); var res = temaReservaEnTexto_(texto); td.res = Date.now() - tq;
   if (res && res.apartamento) {
     var mio = temaConApto_(abiertos, res.apartamento);
     return mio ? con({ id: mio.id, por: 'reserva', apartamento: res.apartamento, reserva: res }) : con({ nuevo: true, por: 'reserva', titulo: temaTitulo_(texto), apartamento: res.apartamento, reserva: res });

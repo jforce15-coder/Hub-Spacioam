@@ -105,8 +105,16 @@ var CALLE_RESERVA_MAX_ = 6000;     // la reserva aprendida no pasa de esto (un c
 var CALLE_LLEGADA_ = 3000;         // lo que Juan espera fuera de doPost: Apps Script despierta y la respuesta vuelve por la redirección (la app midió 3-4,4 s solo para llegar, 24-nov-2026; con t_envio se aprende: calleLlegada_, vozsecretaria.js)
 /* La reserva para pasar a segundo plano: aprende de los últimos cortes (calleMs_ guarda ms.tras_corte en la caché). */
 /* La parte aprendida de la reserva (la usan el Modo calle y la secretaria de la llamada: las dos pasan por vozSeguirGuardar_). Decisión 070 (docs/decisiones/070-reserva-del-corte-aprende.md) */
+/* Guardia 18-dic-2026 (llamada del 18-dic 04:23 UTC, 17,2 s): la caché vive 6 h y, al vencer, la reserva volvía al mínimo.
+   Los cortes se copian a la propiedad CORTE_TRAS_ULT fuera de la llamada (corteReservaGuardar_, en vozSeguirPronto) y
+   vuelven de ahí solo cuando la caché no está. Decisión 070 (docs/decisiones/070-reserva-del-corte-aprende.md) */
+var CORTE_TRAS_PROP_ = 'CORTE_TRAS_ULT';
 function corteReservaAprendida_() {
-  var l = []; try { l = JSON.parse(CacheService.getScriptCache().get('calle_tras_corte') || '[]') || []; } catch (e) {}
+  var l = [], c = null, crudo = null; try { c = CacheService.getScriptCache(); crudo = c.get('calle_tras_corte'); } catch (e) {}
+  if (crudo == null) {
+    try { var pr = PropertiesService.getScriptProperties().getProperty(CORTE_TRAS_PROP_); if (pr) { var lp = JSON.parse(pr); if (Array.isArray(lp) && lp.length) { crudo = JSON.stringify(lp.slice(-5)); if (c) c.put('calle_tras_corte', crudo, 21600); } } } catch (e) {}
+  }
+  try { l = JSON.parse(crudo || '[]') || []; } catch (e) {}
   var mayor = l.length ? Math.max.apply(null, l.map(Number).filter(function (n) { return n >= 0; }).concat([0])) + 500 : 0;
   return Math.min(CALLE_RESERVA_MAX_, Math.max(CALLE_RESERVA_CORTE_, mayor));
 }
@@ -115,6 +123,13 @@ function calleReservaAprender_(ms) {
   if (!(ms >= 0)) return;
   try { var c = CacheService.getScriptCache(), l = []; try { l = JSON.parse(c.get('calle_tras_corte') || '[]') || []; } catch (e) {}
     l.push(Math.round(ms)); c.put('calle_tras_corte', JSON.stringify(l.slice(-5)), 21600); } catch (e) {}
+}
+/* Copia los últimos cortes a la propiedad (fuera de la llamada: lo llama vozSeguirPronto). Decisión 070 */
+function corteReservaGuardar_() {
+  try {
+    var v = CacheService.getScriptCache().get('calle_tras_corte'); if (!v) return;
+    var p = PropertiesService.getScriptProperties(); if (p.getProperty(CORTE_TRAS_PROP_) !== v) p.setProperty(CORTE_TRAS_PROP_, v);
+  } catch (e) { console.error('corteReservaGuardar_: ' + e); }
 }
 var CALLE_AUDIO_PLAZO_ = 20000;    // con más de esto desde que llegó el pedido ya no se pide el audio (la app espera 25 s y dice «No me llegó la respuesta…»)
 var CALLE_VOZ_MAX_ = 400;          // calleVoz: lo más largo que se convierte en voz (caracteres)
@@ -240,7 +255,7 @@ function calleMs_(t0, tA, ms, voz) {
     if (ms.par != null) { o.par = ms.par; o.par_que = String(ms.par_que || ''); }   // la secretaria en paralelo: lo que esperó a la rápida y qué le dijo (vozparalelo.js)
     if (ms.via) o.via = String(ms.via); if (ms.motivo) o.motivo = String(ms.motivo).slice(0, 80);
     if (ms.corte) { o.tras_corte = Math.max(0, Date.now() - ms.corte - voz); calleReservaAprender_(o.tras_corte); }   // pasar a segundo plano: lo que tardó después del corte (y la reserva aprende)
-    if (ms.prep != null) { o.prep = ms.prep; if (ms.prep_det) o.prep_det = ms.prep_det; if (ms.prep_salto) o.prep_salto = ms.prep_salto; }   // lo de antes del modelo, paso por paso (agente.js)
+    if (ms.prep != null) { o.prep = ms.prep; if (ms.prep_det) o.prep_det = ms.prep_det; if (ms.prep_salto) o.prep_salto = ms.prep_salto; if (ms.tema_det) o.tema_det = ms.tema_det; }   // lo de antes del modelo, paso por paso (agente.js)
     if (ms.llega != null) o.llega = ms.llega; if (ms.ya_rapida) o.ya_rapida = String(ms.ya_rapida).slice(0, 60); if (ms.plazo) o.plazo = ms.plazo;
     if (ms.lentas) o.lentas = ms.lentas; if (ms.rapido != null) o.rapido = ms.rapido; if (ms.cierre != null) o.cierre = ms.cierre;
     if (typeof vrRestoDet_ === 'function') o.resto_det = vrRestoDet_(o.resto, ms); if (ms.post_det) o.post_det = ms.post_det; if (ms.br) o.br = ms.br; if (ms.bc) o.bc = ms.bc; if (ms.bc_copia) o.bc_copia = 1;   // bc: las partes de buscar_contacto (vozcontactos.js) · el resto, por tramo (guardia 26-nov-2026, vozlocaltope.js)

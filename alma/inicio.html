@@ -1181,6 +1181,7 @@
   .tvb-sg button { appearance: none; -webkit-appearance: none; border: 0; text-align: left; min-height: 96px; padding: 14px; border-radius: 22px; background: rgba(255,255,255,.94); color: #3E3F3F; box-shadow: 0 18px 40px -26px rgba(40,30,25,.5); cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; gap: 6px; -webkit-tap-highlight-color: transparent; transition: transform .2s cubic-bezier(.22,.61,.36,1); }
   .tvb-sg button:active { transform: scale(.97); }
   .tvb-sg button:focus-visible { outline: 2px solid #E9826A; outline-offset: 2px; }
+  .tvb-sg button:last-child:nth-child(odd) { grid-column: 1 / -1; min-height: 64px; }   /* «¿Cómo te vas?» trae 5: la última va a lo ancho (Decisión 111) */
   .tvb-sg b { font: 400 21px/1.1 Valky, "Cormorant Garamond", Georgia, serif; }
   .tvb-sg small { font: 500 12px Montserrat, system-ui, sans-serif; color: #6F6867; }
   .tvb-sg i { width: 28px; height: 28px; border-radius: 50%; background: #FDEFEB; color: #B54D36; display: grid; place-items: center; font: 600 13px Montserrat, system-ui, sans-serif; font-style: normal; }
@@ -2468,6 +2469,8 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-pregunta.js?v=2026-12-08-pregunta"></script>
 <script src="../js/alma-piensa.js?v=2026-12-17-chatvoz"></script>
 <script src="../js/alma-chatvoz.js?v=2026-12-17-chatvoz"></script>
+<script src="../js/alma-coccion.js?v=2026-12-18-transporte"></script>
+<script src="../js/alma-transporte.js?v=2026-12-18-transporte"></script>
 <script src="../js/alma-cuatro-colores.js?v=2026-12-17-universo"></script>
 <script src="../js/alma-isla-reglas.js?v=2026-12-18-ipad-debajo"></script>
 <script src="../js/alma-isla.js?v=2026-12-18-pendientes"></script>
@@ -4110,6 +4113,7 @@ window.SAPulso = {
       try { if (window.AlmaPersonalidad) AlmaPersonalidad.evento(e); } catch (x) {}   // medidores en vivo de la llamada (#410)
       try { if (window.AlmaTarjeta) AlmaTarjeta.evento(e); } catch (x) {}   // la tarjeta de la llamada (#446 T2)
       try { if (window.AlmaGif) AlmaGif.evento(e); } catch (x) {}   // el GIF de la broma: un cuadro del tablero o el chat (js/alma-gif.js)
+      try { if (window.AlmaTransporte && e.tipo === "transporte") AlmaTransporte.evento(e); } catch (x) {}   // «llévame a casa»: las opciones y la Pantalla del transporte (js/alma-transporte.js). Decisión 111 (docs/decisiones/111-mandado-transporte.md)
       try { if (window.AlmaCocina) AlmaCocina.evento(e); } catch (x) {}   // de vuelta a la cocina (tema_cocina): la Cocina donde quedó (js/alma-cocina.js)
       if (e.tipo === "estado") {
         /* En una llamada con Alma no salen avisos solos: solo el número en la isla (C · la píldora, Decisión 103) */
@@ -5803,8 +5807,8 @@ window.SAPulso = {
     }
     if (c.tipo === "sugerencias") {
       if (c.k) d.appendChild(el("small", "tvb-k", c.k));
-      var sg = el("div", "tvb-sg"), IC_SG = { si: "✓", agenda: "◷", llegan: "↘", salen: "↗", claudio: "C", clima: "☀" };
-      (c.items || []).slice(0, 4).forEach(function (x) {
+      var sg = el("div", "tvb-sg"), IC_SG = { si: "✓", agenda: "◷", llegan: "↘", salen: "↗", claudio: "C", clima: "☀", uber: "U", carro: "➜", pie: "⋯", bici: "◎", bus: "▦" };
+      (c.items || []).slice(0, Math.min(5, c.max || 4)).forEach(function (x) {   // «¿Cómo te vas?» lleva 5 (c.max; Mandado de transporte, Decisión 111)
         if (!x || !x.t || !x.decir) return;
         var bt = el("button"); bt.type = "button";
         var ic = el("i", "", IC_SG[x.icono] || "•"); ic.setAttribute("aria-hidden", "true"); bt.appendChild(ic);

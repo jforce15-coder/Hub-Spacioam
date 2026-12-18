@@ -1152,6 +1152,10 @@ jobs:
         # 12-dic-2026: Juan «si se lo pido en casa, el temporizador debería sonar en las bocinas. Y si se lo pido cuando estoy
         # afuera, entonces el temporizador debería ser solamente en el celular. Usemos el mismo estilo… que… para cocina».
         run: node .github/temporizador.js apps-script
+      - name: Mandado de transporte (llévame a casa), la Pantalla del transporte, la Casa guardada y el halo (dobles)
+        # 12-dic-2026: Juan «ella me tiene que preguntar qué transporte quiero en la pantalla de inicio… y en todos los tiempos
+        # de espera un temporizador alrededor de Alma, igual que en la cocina». Decisión 111 (docs/decisiones/111-mandado-transporte.md)
+        run: node .github/transporte.js
       - name: Música sin dispositivo activo, suena en el predeterminado o el teléfono, activa antes del play y reintenta, mensaje claro si no hay ninguno (dobles)
         # 17-nov-2026 (pedido pc1794924234976): «si no hay dispositivo activo de Spotify, reproducir en el actual o el predeterminado, sin error».
         run: node .github/musica-dispositivo.js apps-script

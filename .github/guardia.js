@@ -318,5 +318,15 @@ const LLAMADA = [
   ok(X.guardiaSinPedir_(t2) === null, '16 · regla d: un nombre con tilde ya pedido (escapado) → respaldado');
 }
 
+/* 17 · Guardia 18-dic-2026 (#1941): prometer escuchar una reunión en vivo no se pide al colgar (ya pasó); se avisa que no se hizo */
+{ const { X, cola, pend } = caja();
+  const t = [A(0, 'Dime, Juan.'), U(3, 'Alma, toma nota de esta reunión, escucha en silencio y al final me haces un resumen.'),
+    A(4, 'Copiado. Me pongo en modo conferencia y te aviso al terminar.'), U(12, 'Hola, ¿cómo están todos?'), A(13, 'Bien, gracias. Quedo en espera.')];
+  ok(X.guardiaAlColgar_(ADM, '50255550100', t, 'c17') === false && !cola.length, '17 · prometió tomar notas de la reunión → no se pide en segundo plano');
+  ok(pend.length === 1 && /^No tomé las notas de tu reunión/.test(pend[0].t) && /Conferencia/.test(pend[0].t) && pend[0].x.tipo === 'atencion', '17 · a Pendientes: que NO se hizo y cómo hacerlo con Conferencia');
+  const n = caja(), t2 = [U(3, 'Anota que mañana compro leche.'), A(4, 'Me encargo, lo anoto.')];
+  ok(n.X.guardiaAlColgar_(ADM, '50255550100', t2, 'c17b') === true && n.cola.length === 1, '17 · «anota que…» sin reunión → se pide como siempre');
+}
+
 if (fallo) { console.log('::error::La guardia del «me encargo» no pasa (apps-script/guardia.js)'); process.exit(1); }
 console.log('OK guardia del «me encargo»');

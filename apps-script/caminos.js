@@ -26,11 +26,18 @@ function caminoNorm_(t) { return String(t || '').toLowerCase().normalize('NFD').
    policíacos el día de hoy… que pueda tomar acción inmediatamente en el app»; el pedido cayó en «Buscador con la búsqueda
    web», Los 4 solo buscaron y Juan nunca vio una pantalla. Un trámite va por el Navegador: abre la página oficial y lo
    lleva hasta donde le toca a Juan («Te toca a ti»). Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md) */
+var CAMINO_TRAMITE_DOC_ = /\b(dpi|pasaporte|antecedentes|certificado de (nacimiento|antecedentes|matrimonio|defuncion)|renap|licencia de conducir|visa|nacionalidad|residencia|apostill\w*|sat|nit|constancia (oficial|de \w+)|partida de nacimiento|acta de nacimiento|solvencia)\b/;
+var CAMINO_TRAMITE_VERBO_ = /\b(saca\w*|sacar\w*|saque\w*|solicit\w*|pedir|pide|pideme|pidan|renuev\w*|renov\w*|gestion\w*|consig\w*|obten\w*|apostillar\w*|apostillame)\b/;
 function caminoEsTramite_(objetivo) {
-  var n = caminoNorm_(objetivo);
-  if (/\b(investig\w*|averigu\w*|busca\w*|busque\w*|requisitos|como (se )?tramit\w*|cuanto cuesta|cuales son)\b/.test(n)) return false;   // preguntar o investigar no es tramitar
-  return /\btramit\w*/.test(n) || /\b(saca\w*|sacar\w*|saque\w*|solicit\w*|pedir|pide\w*|pidan|renov\w*|gestion\w*)\b.{0,40}\b(certificado|constancia|antecedentes|partida|acta|pasaporte|licencia|dpi|visa|permiso|nacionalidad|residencia|apostilla|solvencia)\b/.test(n)
-    || (typeof tramitePrevio_ === 'function' && tramitePrevio_(n));
+  var o = String(objetivo || ''), n = caminoNorm_(o);
+  /* Preguntas, resúmenes y lo que va a otra persona no son un trámite de Juan. */
+  if (/[¿?]/.test(o) || /\b(como (se |va|van)|como tramit\w*|en que quedo|que documentos|requisitos|dime|resume\w*|resumen|correo|ya llego|ya llegaron|cuanto cuesta|cuales son)\b/.test(n)) return false;
+  if (/\b(pidele|pideles|pidanle|(pide|pidan|pedir|pedirle|solicita|solicitale) (a|al|a la|a los|a las) [a-z])/.test(n)) return false;
+  if (/\bcopias?\b|\bse piden?\b|\b(ssl|software|adobe|office|windows|programa)\b/.test(n)) return false;
+  /* «tramita» como orden gana siempre (también con «busca y tramita» o «investiga y luego tramita»). */
+  if (/\btramit\w*/.test(n)) return true;
+  /* «saca, pide, solicita, renueva…» cuenta solo con un documento oficial (o un paso previo, tramitePrevio_). */
+  return CAMINO_TRAMITE_VERBO_.test(n) && (CAMINO_TRAMITE_DOC_.test(n) || (typeof tramitePrevio_ === 'function' && tramitePrevio_(n)));
 }
 
 /* El camino más corto que se ve en el pedido (reglas, sin IA ni red). → { camino, texto, tramite? } */
@@ -81,7 +88,8 @@ function caminoRevisar_(p, ped, sug) {
     partes.push({ rol: rol, objetivo: obj, aparato: ap, especialista: String(x.especialista || ''), porque_especialista: String(x.porque_especialista || '').slice(0, 140) });
   }
   /* Un trámite se hace, no se investiga: sin una parte del Navegador el plan vuelve (Decisión 124). */
-  if ((sug.tramite || (ped && ped.tramite)) && roles.indexOf('navegador') >= 0 && !partes.some(function (x) { return x.rol === 'navegador'; }))
+  var yaNav = !!(ped && ped.plan && (ped.plan.partes || []).some(function (x) { return x.rol === 'navegador'; }));   // un previo del Navegador ya salió
+  if ((sug.tramite || (ped && ped.tramite)) && roles.indexOf('navegador') >= 0 && !yaNav && !partes.some(function (x) { return x.rol === 'navegador'; }))
     return no('Es un trámite: falta una parte del Navegador que abra la página oficial y lo lleve hasta donde le toca a Juan («Te toca a ti»). Buscar no basta.');
   if (camino === 'navegador' && partes.length === 1 && partes[0].rol !== 'revisor') avisos.push('Una sola parte con navegador: si el pedido tiene partes independientes (un anuncio por aparato), pártelo para que trabajen a la vez.');
   return { ok: true, plan: { texto: texto, camino: camino, porque_no: porque.slice(0, 200), partes: partes }, avisos: avisos };

@@ -23,6 +23,9 @@
    Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md) */
 var TRAMITE_PROP_ = 'TRAMITEP_', TRAMITE_GUARDA_DIAS_ = 14, TRAMITE_LISTA_MAX_ = 6, TRAMITE_TEXTO_MAX_ = 110;
 var TRAMITE_ESTADOS_ = ['los4', 'te_toca', 'listo', 'atorado'];
+/* «Abrir» nunca va vacío: el sitio del paso; si no tiene, el que abrió el Navegador de ese pedido (ped.sitio,
+   cuatroTramitePagina_); si tampoco, Los 4, donde está la pestaña del Navegador. Decisión 124 */
+var TRAMITE_ABRIR_LOS4_ = 'https://hub.spacioam.com/alma/los4.html';
 var TRAMITE_TOCA_TEXTO_ = { login: 'Entra con tu cuenta', pago: 'Paga tú: Los 4 nunca pagan', firma: 'Firma tú', cita: 'Ve en persona' };
 
 /* ── Lo puro ── */
@@ -83,7 +86,7 @@ function tramiteVista_(tr, ped, ag) {
   var ahora = (tt || at || sigue || pasos[pasos.length - 1] || { i: 0 }).i;
   return { id: 'tr:' + pid, pedido: pid, que: String(tr.que || ''), pasos: pasos, estado: estado, ahora: ahora, hechos: listos, total: pasos.length,
     cancelado: est === 'cancelado',
-    te_toca: tt ? { i: tt.i, t: tt.t, toca: tt.toca, rol: tt.rol, porque: tt.porque, abrir: tt.sitio && tt.nivel !== 'no_seguro' ? 'https://' + tt.sitio : '' } : null };
+    te_toca: tt ? { i: tt.i, t: tt.t, toca: tt.toca, rol: tt.rol, porque: tt.porque, abrir: tt.sitio && tt.nivel !== 'no_seguro' ? 'https://' + tt.sitio : ped && ped.sitio ? 'https://' + ped.sitio : TRAMITE_ABRIR_LOS4_ } : null };
 }
 /* La firma de una vista (si cambió, el trámite se movió) y el aviso que toca: el «te toca» que todavía no se avisó. */
 function tramiteFirma_(v) { return v.estado + ':' + v.ahora + ':' + v.hechos + ':' + v.pasos.map(function (p) { return p.estado.charAt(0); }).join(''); }
@@ -129,7 +132,7 @@ function tramitesRevisar_() {
       if (!adm) adm = typeof agPrincipal_ === 'function' ? agPrincipal_() : null;
       var p = vista.pasos[av.i] || {};
       try {
-        if (adm) avisoPoner_(adm, 'tramite_te_toca', { titulo: vista.que, paso: p.t, que: p.porque, sitio: vista.te_toca.abrir ? p.sitio : '' }, 'tr:' + tr.id + ':' + av.i, { nivel: 2, origen: 'los4' });
+        if (adm) avisoPoner_(adm, 'tramite_te_toca', { titulo: vista.que, paso: p.t, que: p.porque, sitio: vista.te_toca.abrir !== TRAMITE_ABRIR_LOS4_ ? vista.te_toca.abrir.replace(/^https:\/\//, '') : '' }, 'tr:' + tr.id + ':' + av.i, { nivel: 2, origen: 'los4' });
         tr.avisado[av.clave] = ahora; cambio = true;
       } catch (x) { console.error('tramite aviso: ' + x); }
     }

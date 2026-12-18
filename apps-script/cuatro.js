@@ -50,6 +50,21 @@ var CUATRO_ESTADOS_ = ['libre', 'trabajando', 'durmiendo', 'trabado', 'terminado
 var CUATRO_ESPERAS_ = ['pagina', 'aprobacion', 'pago', 'persona', 'agente'];
 /* Lo que solo Juan destraba (su sí, su pago, la pantalla que le toca) y cuántos pedidos pueden estar apartados a la vez. */
 var CUATRO_JUAN_ = ['aprobacion', 'pago', 'persona'], CUATRO_APARTE_MAX_ = 2, CUATRO_APARTE_NOTA_ = 200;
+/* EL TRÁMITE ESPERA A JUAN («necesito» al terminar; Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md)): el
+   Coordinador duerme con la espera persona «necesito-<pedido>» (la de «Te toca a ti»), cede su lugar si alguien más espera
+   (cuatroCede_), despierta con «Ya lo hice» o «Listo, sigue» (cuatroNecesitoListo_) y, sin respuesta en
+   CUATRO_NECESITO_H_ horas, cierra con su tarjeta y «Qué necesito» (cuatroAlDia_). Como mucho CUATRO_NECESITO_MAX_ veces
+   por pedido; el mismo «necesito» dos veces seguidas cierra. La nota es un texto fijo por tipo, nunca lo que el modelo
+   escribió (cuatroNecesitoTexto_): así una «contraseña» en el texto no hace fallar la espera. */
+var CUATRO_NECESITO_MAX_ = 3, CUATRO_NECESITO_H_ = 24;
+var CUATRO_NECESITO_DESPIERTA_ = 'Juan dice que ya hizo lo que le tocaba: revisa si falta algo; si falta otra cosa de Juan, vuelve a terminar con necesito.';
+function cuatroNecesitoEspera_(esp) { return !!esp && esp.que === 'persona' && /^necesito-/.test(String(esp.ref || '')); }
+function cuatroNecesitoTexto_(t) {
+  var n = String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  var toca = /contrasen|usuario|tu cuenta|sesion|login|clave|codigo/.test(n) ? 'login' : typeof tramiteToca_ === 'function' ? tramiteToca_(t) : '';
+  var tx = typeof TRAMITE_TOCA_TEXTO_ === 'object' ? TRAMITE_TOCA_TEXTO_ : {};
+  return 'Te toca a ti: ' + (tx[toca] || 'falta algo tuyo para seguir; míralo en la tarjeta');
+}
 var CUATRO_COLA_MAX_ = 5, CUATRO_PEDIDOS_MAX_ = 6;
 var CUATRO_OBJ_MAX_ = 280, CUATRO_NOTA_MAX_ = 500, CUATRO_PASO_MAX_ = 120, CUATRO_MSJ_MAX_ = 1500;
 var CUATRO_SIN_AVANCE_MIN_ = 10, CUATRO_NEGADOS_MAX_ = 3, CUATRO_PASO_USD_MAX_ = 50;
@@ -205,6 +220,13 @@ function cuatroAlDia_(e, ahora, dia) {
     if (!a.reintento) { a.reintento = 1; a.ultimo = ahora; return; }
     inf.push(cuatroTrabar_(e, ahora, r.rol, 'No arrancó: ' + CUATRO_SIN_AVANCE_MIN_ + ' minutos sin un paso nuevo, aun después de relanzarlo.', '').informe);
   });
+  /* El trámite que espera a Juan cierra a las CUATRO_NECESITO_H_ horas sin respuesta: su tarjeta lleva «Qué necesito» (lo
+     guardó cuatroLAfuera_) y queda en los informes; «trabado» y no «pendiente», que se retoma solo (Decisión 104). */
+  var co = e.agentes.coordinador;
+  (e.pedidos || []).filter(function (p) {
+    var esp = p.aparte ? p.aparte.espera : co.pedido === p.id && co.estado === 'durmiendo' ? co.espera : null;
+    return p.estado === 'en_curso' && cuatroNecesitoEspera_(esp) && ahora - Number(esp.desde || 0) > CUATRO_NECESITO_H_ * CUATRO_H_;
+  }).forEach(function (p) { inf = inf.concat(cuatroCerrarPedido_(e, ahora, p.id, 'trabado', 'Pasaron ' + CUATRO_NECESITO_H_ + ' h sin tu respuesta en el trámite.').informes); });
   return inf;
 }
 /* Un pedido vivo: en curso o pendiente (apagados a medias por Juan; retoma al encender). Solo «Cancelar» lo cierra. */
@@ -473,16 +495,20 @@ function cuatroOcupar_(e, ahora) {
    fallos nuevo; la pausa, el permiso y los pagos no cambian. ── */
 function cuatroCede_(e) {
   var co = e.agentes.coordinador, id = co.pedido, ped = cuatroPedido_(e, id);
-  if (!ped || co.estado !== 'durmiendo' || !co.espera || co.espera.que !== 'agente') return null;
+  /* El trámite que espera a Juan («necesito») también cede: no frena la cola (Decisión 124). */
+  var juan = co.estado === 'durmiendo' && cuatroNecesitoEspera_(co.espera);
+  if (!ped || co.estado !== 'durmiendo' || !co.espera || (co.espera.que !== 'agente' && !juan)) return null;
   var sig = e.cola.filter(function (c) { return c.rol === 'coordinador'; })[0]; if (!sig) return null;   // nadie espera turno: no hace falta ceder
   /* Máximo 2 apartados; si el que entra es uno que vuelve, la cuenta no sube. */
   if (e.pedidos.filter(function (p) { return p.aparte; }).length - (cuatroVuelve_(e, sig) ? 1 : 0) >= CUATRO_APARTE_MAX_) return null;
+  if (juan) return ped;
   var eq = CUATRO_ROLES_.map(function (r) { return e.agentes[r.rol]; }).filter(function (x) { return x.rol !== 'coordinador' && x.pedido === id && cuatroActivo_(x); });
   return eq.length && eq.every(function (x) { return cuatroEsperaJuan_(x) || x.estado === 'trabado'; }) ? ped : null;   // trabado: su espera es «tecnico» (Decisión 110 (docs/decisiones/110-retomar-lanza-el-turno-real.md))
 }
 function cuatroCeder_(e, ahora) {
   var ped = cuatroCede_(e), co = e.agentes.coordinador; if (!ped) return null;
   ped.aparte = { nota: cuatroCorta_(co.nota, CUATRO_APARTE_NOTA_), paso: co.paso, progreso: co.progreso, gasto: co.gasto, ahorro: co.ahorro, contexto: co.contexto, desde: co.desde, ultimo: ahora };
+  if (cuatroNecesitoEspera_(co.espera)) ped.aparte.espera = co.espera;   // vuelve esperando a Juan, como estaba
   cuatroEmpezar_(e, ahora, cuatroDeLaCola_(e, 'coordinador'));
   return ped;
 }
@@ -490,8 +516,23 @@ function cuatroCeder_(e, ahora) {
 function cuatroDeAparte_(ped) {
   var a = cuatroLibre_('coordinador'), x = ped.aparte;
   Object.keys(x).forEach(function (k) { a[k] = x[k]; });
-  a.estado = 'durmiendo'; a.pedido = ped.id; a.objetivo = ped.objetivo; a.espera = { que: 'agente', ref: ped.id, desde: a.ultimo };
+  a.estado = 'durmiendo'; a.pedido = ped.id; a.objetivo = ped.objetivo; a.espera = x.espera || { que: 'agente', ref: ped.id, desde: a.ultimo };
+  if (x.listo) { a.estado = 'trabajando'; a.espera = null; a.ultimo = Date.now(); a.nota = cuatroCorta_(CUATRO_NECESITO_DESPIERTA_, CUATRO_NOTA_MAX_); }   // Juan respondió mientras estaba apartado
+  delete a.listo;
   return a;
+}
+/* «Ya lo hice» / «Listo, sigue» para el trámite que espera a Juan. → { como: 'despierta' (el que llama usa sesDespertar_ con
+   ref) | 'vuelve' (apartado: vuelve al frente y sigue) | 'apagado' (sigue al tocar «Seguir») | 'nadie', ref, pedido } */
+function cuatroNecesitoListo_(e, ahora) {
+  var co = e.agentes.coordinador;
+  if (co && co.estado === 'durmiendo' && cuatroNecesitoEspera_(co.espera)) return { como: 'despierta', ref: co.espera.ref, pedido: co.pedido };
+  if (co && co.estado === 'apagado' && co.apagado && cuatroNecesitoEspera_(co.apagado.espera)) {
+    co.apagado.espera = null; co.apagado.estado = 'trabajando'; co.nota = cuatroCorta_(CUATRO_NECESITO_DESPIERTA_, CUATRO_NOTA_MAX_);
+    return { como: 'apagado', pedido: co.pedido };
+  }
+  var ped = (e.pedidos || []).filter(function (p) { return p.aparte && cuatroNecesitoEspera_(p.aparte.espera); })[0];
+  if (ped) { ped.aparte.listo = ahora; cuatroVolver_(e, ahora, ped); return { como: 'vuelve', pedido: ped.id }; }
+  return { como: 'nadie' };
 }
 /* ¿Este encargo de la cola es un pedido apartado que vuelve? (no «empieza»: se restaura) */
 function cuatroVuelve_(e, c) { return c.rol === 'coordinador' && !!(cuatroPedido_(e, c.pedido) || {}).aparte; }
@@ -735,9 +776,16 @@ function cuatroTerminar_(e, ahora, rol, t) {
      tramiteVista_ muestra y tramitesRevisar_ avisa) y despierta con «Ya lo hice» o «Listo, sigue» (cuatroListoJuan_). Una
      sola vez por pedido: al volver a terminar, cierra con su tarjeta aunque falte algo. Decisión 124 */
   var necesito = String(t.necesito || '').replace(/\s+/g, ' ').trim(), pn = rol === 'coordinador' && !t.forzar && !t.tipo ? cuatroPedido_(e, a.pedido) : null;
-  if (pn && pn.tramite && necesito && !pn.necesito) {
-    var w = cuatroEsperar_(e, ahora, 'coordinador', { que: 'persona', ref: 'necesito-' + pn.id, nota: cuatroCorta_('Te toca a ti: ' + necesito, CUATRO_NOTA_MAX_) });
-    if (w.ok) { pn.necesito = ahora; a.paso = cuatroCorta_('Te toca a ti: ' + necesito, CUATRO_PASO_MAX_); return { ok: true, espera_juan: true }; }
+  if (pn && pn.tramite) {
+    var nn = Number(pn.necesito_n) || 0, nk = cuatroCorta_(necesito, 200);
+    if (necesito && nn < CUATRO_NECESITO_MAX_ && nk !== pn.necesito_t) {
+      var tx = cuatroNecesitoTexto_(necesito), w = cuatroEsperar_(e, ahora, 'coordinador', { que: 'persona', ref: 'necesito-' + pn.id, nota: tx });
+      if (!w.ok) return { ok: false, error: 'El trámite no se cierra mientras falte algo de Juan y no pude dejarlo esperando (' + w.error + '): vuelve a terminar con necesito.' };
+      pn.necesito_n = nn + 1; pn.necesito_t = nk; a.paso = cuatroCorta_(tx, CUATRO_PASO_MAX_);
+      return { ok: true, espera_juan: true };
+    }
+    /* Un trámite se hace: sin un paso de pestaña o Safari del Navegador (ped.pagina, cuatrolanzar.js) no se cierra «hecho». */
+    if (!necesito && !pn.pagina) return { ok: false, error: 'Es un trámite y nadie abrió la página oficial: reparte al Navegador para que la abra y avance, o termina con necesito (lo que le toca a Juan).' };
   }
   var pendiente = String(t.pendiente || '').trim();
   if (!pendiente && t.tipo !== 'tope') a.progreso = 100;

@@ -585,6 +585,14 @@ function cuatroLUsar_(adm, rol, nombre, inp, usd, ctxTok) {
 }
 /* Lo que el motor hace de cada herramienta (con el candado). Lo que necesita la red (Hospitable, el Safari, mandar o
    proponer un mensaje) vuelve como «afuera» y se hace fuera del candado. */
+/* El Navegador de un trámite abrió una página (pestaña o Safari): sin esto el trámite no se cierra «hecho»
+   (cuatroTerminar_) y su sitio es el «Abrir» de «Te toca a ti» si el paso no tiene uno (tramiteVista_). Decisión 124 */
+function cuatroTramitePagina_(ped, ahora, url) {
+  if (!ped || !ped.tramite) return;
+  ped.pagina = ahora;
+  var u = String(url || ''); if (!/^https:\/\//.test(u) || typeof sitioSeguro_ !== 'function') return;
+  var sg = sitioSeguro_(u); if (sg && sg.nivel !== 'no_seguro' && sg.sitio) ped.sitio = String(sg.sitio).slice(0, 80);
+}
 function cuatroLAccion_(e, ahora, rol, nombre, inp, pedidoId) {
   var ped = cuatroPedido_(e, pedidoId), t;
   if (rol === 'coordinador') {
@@ -644,7 +652,7 @@ function cuatroLAccion_(e, ahora, rol, nombre, inp, pedidoId) {
     if (nombre === 'terminar') {
       t = cuatroTerminar_(e, ahora, 'coordinador', { hecho: inp.hecho, pendiente: inp.pendiente, necesito: inp.necesito, motivo: inp.necesito ? 'Necesito: ' + inp.necesito : '' });
       if (!t.ok) return { ok: false, seguir: true, error: t.error };
-      if (t.espera_juan) return { r: { ok: true, que: 'Es un trámite y falta lo de Juan: no se cierra. Duermes hasta que diga «Ya lo hice» o «Listo, sigue»; entonces revisa y cierra con terminar.' }, fin: true };
+      if (t.espera_juan) return { r: { ok: true, que: 'Es un trámite y falta lo de Juan: no se cierra. Duermes hasta que diga «Ya lo hice» o «Listo, sigue»; entonces revisa y cierra con terminar.' }, fin: true, afuera: { tipo: 'necesito', pedido: pedidoId, hecho: inp.hecho, necesito: inp.necesito, pendiente: inp.pendiente } };
       return { r: { ok: true, que: 'Pedido cerrado.' }, fin: true, informe: t.informe, afuera: { tipo: 'cierre', pedido: pedidoId, hecho: inp.hecho, necesito: inp.necesito, pendiente: inp.pendiente, opciones: inp.opciones } };
     }
     if (nombre === 'mensaje') {
@@ -668,6 +676,7 @@ function cuatroLAccion_(e, ahora, rol, nombre, inp, pedidoId) {
       if (String(inp.nota || '').trim().length < 10) return { ok: false, seguir: true, error: 'Falta la nota de descanso: qué harás con el resultado.' };
       if (nombre === 'pestana') { var vp = sesValidarPaso_(rol, inp.accion, inp); if (!vp.ok) return { ok: false, seguir: true, error: vp.error }; }
       else if ((SES_ROL_PASOS_[rol] || []).indexOf('tocar') < 0) return { ok: false, seguir: true, error: 'Tu pestaña solo mira: no pides permisos.' };
+      if (nombre === 'pestana' && como === 'navegador') cuatroTramitePagina_(ped, ahora, inp.accion === 'abrir' ? inp.url : '');
       return { r: { ok: true }, afuera: { tipo: nombre, parte: pt ? pt.id : '', aparato: pt ? pt.aparato : '' } };
     }
     if (nombre === 'entregar' || nombre === 'trabado') {
@@ -694,6 +703,7 @@ function cuatroLAccion_(e, ahora, rol, nombre, inp, pedidoId) {
     }
     if (como === 'navegador' && nombre === 'safari') {
       var s = cuatroSecreto_(inp.tarea); if (s) return { ok: false, seguir: true, error: s };
+      cuatroTramitePagina_(ped, ahora, '');
       return { r: { ok: true }, afuera: { tipo: 'safari' } };
     }
     if (como === 'navegador' && nombre === 'llegue_al_pago') {
@@ -711,7 +721,7 @@ function cuatroLAccion_(e, ahora, rol, nombre, inp, pedidoId) {
 }
 /* Lo de afuera (sin el candado del motor). */
 function cuatroLAfuera_(adm, rol, af, inp) {
-  if (af.tipo === 'resultado' || af.tipo === 'cierre') {
+  if (af.tipo === 'resultado' || af.tipo === 'cierre' || af.tipo === 'necesito') {
     var t = cuatroLTrabajo_();
     if (af.tipo === 'resultado') { (t.res[af.pedido] = t.res[af.pedido] || []).push({ rol: af.rol, objetivo: cuatroCorta_(af.objetivo, 200), tipo: af.como, texto: cuatroCorta_(af.texto, CUATRO_L_RES_MAX_) }); }
     else {
@@ -721,6 +731,7 @@ function cuatroLAfuera_(adm, rol, af, inp) {
       t.nec[af.pedido] = n;
     }
     cuatroLTrabajoGuardar_(t);
+    if (af.tipo === 'necesito') return { r: { ok: true, que: 'Es un trámite y falta lo de Juan: no se cierra. Duermes hasta que diga «Ya lo hice» o «Listo, sigue».' }, fin: true };   // su tarjeta, al cerrar, ya lleva «Qué necesito»
     if (af.tipo === 'cierre' && typeof esferaCierre_ === 'function') esferaCierre_(af.pedido, af);   // la esfera del inicio: lo que hizo y las opciones para decidir (esfera.js)
     return { r: { ok: true }, fin: true };
   }
@@ -856,7 +867,7 @@ function cuatroHerramienta_(adm, inp) {
     if (cuatroLPrivado_(inp.objetivo) && ctxA.length < CUATRO_L_CTX_MIN_) return { ok: false, error: 'Los 4 no tienen acceso al correo: búscalo tú primero con leer_correo y vuelve a pedir con contexto (lo que encontraste, sin claves ni tarjetas).' };
     var opP = {}; if (inp.especialista) opP.especialista = inp.especialista;   // la Agencia: el que Alma ya eligió
     if (ctxA) opP.contexto = ctxA;
-    if (typeof caminoEsTramite_ === 'function' && caminoEsTramite_(inp.objetivo)) return cuatroTramiteDicho_(adm, inp.objetivo, 'chat', ctxA);   // un trámite: el mismo flujo que «Empezar» (Decisión 124)
+    if (typeof caminoEsTramite_ === 'function' && caminoEsTramite_(inp.objetivo)) return cuatroTramiteDicho_(adm, inp.objetivo, 'chat', ctxA, opP.especialista);   // un trámite: el mismo flujo que «Empezar» (Decisión 124)
     return cuatroLanzarPedido_(adm, inp.objetivo, 'chat', opP);
   }
   if (acc === 'encender_hora_loca') return { ok: false, error: 'Hora loca se enciende solo con su botón en la app (Centro de mando › Los 4 Fantásticos): así nada de lo que Alma lee la puede encender.' };
@@ -895,20 +906,27 @@ var CUATRO_L_PAGINA_ = {
    se cierra, cuatroTerminar_) y guarda sus pasos para la isla (tramitepasos.js). tp: tramitePasos_ ya validado o null. */
 function cuatroTramiteLanzar_(adm, objetivo, que, tp, origen, opc) {
   opc = opc || {};
-  var previos = tp ? tramitePrevios_(tp.pasos) : [];
-  var r = cuatroLanzarPedido_(adm, objetivo, origen, { contexto: opc.contexto, titulo_contexto: opc.titulo_contexto, previos: previos, tramite: true });
+  var previos = opc.previos || (tp ? tramitePrevios_(tp.pasos) : []);
+  var op = { contexto: opc.contexto, titulo_contexto: opc.titulo_contexto, previos: previos, tramite: true };
+  if (opc.especialista) op.especialista = opc.especialista;   // la Agencia: el que Alma ya eligió
+  var r = cuatroLanzarPedido_(adm, objetivo, origen, op);
   if (r.ok && tp && !r.ya && typeof tramiteGuardar_ === 'function') { try { tramiteGuardar_({ id: r.pedido, que: que, pasos: tp.pasos, creado: Date.now(), hechos: {} }); r.tramite = 'tr:' + r.pedido; } catch (x) { console.error('tramiteGuardar_: ' + x); } }
   return r;
 }
-/* Un trámite pedido por voz o chat («tramítame los antecedentes»), sin el Plan del trámite: un solo paso, el pedido
-   (sin previo: el trámite entero es lo que se hace ya, no se parte), y la regla de la tarea compuesta. */
-function cuatroTramiteDicho_(adm, texto, origen, ctxAlma) {
+/* Un trámite pedido por voz o chat («tramítame los antecedentes»), sin el Plan del trámite: el pedido es un paso y, si el
+   texto nombra un paso previo (tramitePrevio_: antecedentes, partida, apostilla…), ese previo sale ya como parte del
+   NAVEGADOR (se hace, no se investiga: abre la página oficial y avanza hasta donde le toca a Juan). Decisión 124 */
+function cuatroTramiteDicho_(adm, texto, origen, ctxAlma, especialista) {
   var que = cuatroCorta_(String(texto || '').replace(/\s+/g, ' ').trim(), 280), por = origen === 'llamada' ? 'voz' : 'chat';
   var tp = typeof tramitePasos_ === 'function' ? tramitePasos_([{ t: que }]) : null; if (tp && !tp.ok) return tp;
-  if (tp) delete tp.pasos[0].previo;
-  var regla = 'Juan pidió por ' + por + ' un TRÁMITE: hay que hacerlo, no solo investigarlo.\nLo que pidió: ' + que + '\nRegla: ' + CUATRO_L_PAGINA_.tarea.regla;
+  var previos = tp ? tramitePrevios_(tp.pasos).map(function (x) {
+    return { i: x.i, rol: 'navegador', objetivo: cuatroCorta_('Paso previo del trámite: ' + tp.pasos[x.i].t + '. Abre la página oficial y avanza hasta donde le toca a Juan', 160) };
+  }) : [];
+  var regla = 'Juan pidió por ' + por + ' un TRÁMITE: hay que hacerlo, no solo investigarlo.\nLo que pidió: ' + que + (tp ? '\nPasos:\n' + tramitePlanTexto_(tp.pasos) : '') + '\nRegla: ' + CUATRO_L_PAGINA_.tarea.regla;
   /* Lo que Alma ya trajo (Decisión 080) conserva su título; la regla del trámite va con él. */
-  return cuatroTramiteLanzar_(adm, texto, que, tp, origen, ctxAlma ? { contexto: ctxAlma + '\n' + regla } : { contexto: regla, titulo_contexto: 'Juan pidió un trámite por ' + por });
+  var op = ctxAlma ? { contexto: ctxAlma + '\n' + regla } : { contexto: regla, titulo_contexto: 'Juan pidió un trámite por ' + por };
+  op.previos = previos; if (especialista) op.especialista = especialista;
+  return cuatroTramiteLanzar_(adm, texto, que, tp, origen, op);
 }
 function cuatroPaginaPedir_(adm, pg) {
   pg = pg && typeof pg === 'object' ? pg : {};

@@ -160,7 +160,10 @@ function cuatroPalabras_(t) {
 function cuatroFoco_(objetivos, paso, porque) {
   paso = String(paso || '').trim(); porque = String(porque || '').trim();
   if (paso.length < 3) return { ok: false, motivo: 'Falta el paso: qué vas a hacer.' };
-  if (porque.length < 8) return { ok: false, motivo: 'Falta el porqué: cómo sirve este paso al objetivo.' };
+  /* Sin porqué, el foco se mide con el paso solo (18-dic-2026: el Navegador del pedido de nacionalidad se trabó en 3 pasos
+     por olvidar el campo porque; el modelo chico a veces lo omite). Un paso fuera del objetivo se sigue negando.
+     Decisión 115 (docs/decisiones/115-los-4-retoman-lo-trabado.md) */
+  if (porque.length < 8) porque = paso;
   var no = cuatroNoEsPaso_(paso + ' ' + porque); if (no) return { ok: false, motivo: no };
   var obj = cuatroPalabras_(objetivos.join(' ')), mio = cuatroPalabras_(paso + ' ' + porque);
   for (var i = 0; i < mio.length; i++) if (obj.indexOf(mio[i]) >= 0) return { ok: true };

@@ -147,7 +147,7 @@ const enCaja = (c, fn) => vm.runInContext('(' + fn.toString() + ')', c);
   const c = caja(), t = top(c);
   const obj = ['Buscar 3 hoteles en Antigua para el sábado'];
   ok(c.cuatroFoco_(obj, 'Buscar hoteles en Antigua', 'Junta precios para el sábado').ok, 'un paso que nombra el objetivo pasa');
-  ok(!c.cuatroFoco_(obj, 'Buscar hoteles', '').ok, 'sin porqué, no pasa');
+  ok(c.cuatroFoco_(obj, 'Buscar hoteles en Antigua', '').ok && !c.cuatroFoco_(obj, 'Leer noticias de fútbol', '').ok, 'sin porqué, el foco se mide con el paso solo: el del objetivo pasa, el de afuera se niega (Decisión 115)');
   ok(!c.cuatroFoco_(obj, 'Leer noticias de fútbol', 'Me pareció interesante').ok, 'lo que no sirve al objetivo se niega');
   ok(/pago/.test(c.cuatroFoco_(obj, 'Pagar el hotel de Antigua', 'Asegurar el hotel del sábado').motivo || ''), 'pagar nunca es un paso (Aprobar pago)');
   ok(/mensaje/.test(c.cuatroFoco_(obj, 'Enviar mensaje al hotel de Antigua', 'Preguntar por el sábado').motivo || ''), 'mandar un mensaje nunca es un paso (va por la acción mensaje)');

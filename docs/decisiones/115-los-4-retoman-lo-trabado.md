@@ -19,6 +19,9 @@ lanzar: con la Decisión 104 Los 4 se durmieron «sin pedidos pendientes».
 - **El motivo en simple**: «Coordinador usó sus 4 llamadas al modelo (planear, repartir, …) sin dejar a su equipo
   trabajando ni cerrar el pedido» (`cuatroLSinCerrar_`). Los que se cortaron por el Coordinador lo dicen así («Se cortó
   porque el Coordinador se trabó: …»), no heredan su motivo.
+- **Lo que el modelo chico olvida no traba** (visto al reabrir el pedido, 18-dic): sin `porque`, el foco se mide con el
+  paso solo (`cuatroFoco_`; un paso fuera del objetivo se sigue negando), y `entregar` con el resultado vacío se niega
+  para que escriba lo que encontró (antes el Coordinador recibía la entrega «vacía»).
 - **Reabrir** (acción del robot con el pedido, cuatroReabrir_): solo un pedido «trabado», de Juan (no una prueba), de los últimos 3
   días. No crea pedidos ni toca otros; si estaban dormidos, se encienden por su hora de siempre.
 

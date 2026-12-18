@@ -251,7 +251,7 @@
   function banner(m) {
     quitarBanner(); estilo(); senalFuera();
     var vistos = guardado(K_VISTOS, []); if (vistos.indexOf(m.id) < 0) { vistos.push(m.id); guardar(K_VISTOS, vistos.slice(-80)); }
-    var cara = m.cara || {}, b = d.createElement("button"); b.type = "button"; b.className = "sa-destino-banner";
+    var cara = m.cara || {}, b = d.createElement("button"); b.type = "button"; b.className = "sa-destino-banner"; b.setAttribute("data-al-paso", "blando");   // un aviso: se hunde al paso de Alma. Decisión 132 (docs/decisiones/132-alma-y-su-entorno.md)
     b.setAttribute("data-sa-hoja", "");
     var tit = cara.titulo || m.titulo || "Alma te pregunta algo", de = cara.de || "Decisión";
     b.setAttribute("aria-label", de + ": " + tit + ". Toca para decidir");

@@ -262,11 +262,11 @@ function jornadaCodigoFuturo_(x, hoy) {
 }
 /* ¿Google cortó el cupo? Fuera de la voz, cupoNivel_ (puede leer y preguntar); en voz, solo lo que ya está en la caché. */
 function jornadaCupoAgotado_(soloCache) {
-  if (!soloCache) { try { return typeof cupoNivel_ === 'function' && cupoNivel_().nivel === 'agotado'; } catch (e) { return false; } }
+  if (!soloCache) { try { return typeof cupoNivel_ === 'function' && cupoEsAgotado_(cupoNivel_()); } catch (e) { return false; } }
   try {
     var c = CacheService.getScriptCache(); if (c.get('cupo_agotado')) return true;
     var n = typeof CUPO_MEMO_ !== 'undefined' && CUPO_MEMO_ ? CUPO_MEMO_ : JSON.parse(c.get('cupo_nivel') || 'null');
-    return !!(n && n.nivel === 'agotado');
+    return cupoEsAgotado_(n);   // sin comparar .nivel suelto: Decisión 133 (docs/decisiones/133-reserva-de-huespedes-y-fondo-en-github.md)
   } catch (e) { return false; }
 }
 /* La voz usó la copia de respaldo: la pasada la renueva (la lista de quiénes, sin correos: solo su clave). */

@@ -576,7 +576,7 @@ function cupoRobot_(n) {
     agotado_ahora: cupoAgotado_(), ultimo_corte: agotado, reserva_pct: cupoReservaPct_(), reserva_voz_pct: cupoReservaVozPct_(),
     en_reserva: !!o.reserva, en_reserva_voz: !!o.reservaVoz, reserva_huespedes_pct: cupoReservaHuespedesPct_(), en_reserva_huespedes: !!o.reservaHuespedes,
     reserva_huespedes_dura_h: o.reservaDuraH, reserva_huespedes_texto: o.reservaDuraH != null ? 'a este ritmo la reserva dura ' + o.reservaDuraH + ' h' : '',
-    github_pct: cupoGithubPct_(), github_listo: { kv: cupoGithubListo_('kv') }, github_estado: { kv: cupoGithubEstado_('kv') }, pausas: p.getProperty('CUPO_PAUSAR') !== '0', ahorro: cupoAhorro_(),
+    github_pct: cupoGithubPct_(), github_listo: { kv_hub: cupoGithubListo_('kv_hub'), kv_web: cupoGithubListo_('kv_web') }, github_estado: { kv_hub: cupoGithubEstado_('kv_hub'), kv_web: cupoGithubEstado_('kv_web') }, pausas: p.getProperty('CUPO_PAUSAR') !== '0', ahorro: cupoAhorro_(),
     hoy: { usado: o.usado, pct: o.pctHoy, ritmo_por_hora: o.ritmo, proyeccion_fin_dia: o.proyeccionFinDia, se_acaba_cerca_de: o.horaAgotado || '' },
     canales_24h: Object.keys(m).map(function (k) { return { canal: k, llamadas: m[k] }; }).sort(function (a, b) { return b.llamadas - a.llamadas; }),
     funciones_24h: cupoTopFunciones_(cupoLeerFunciones_(desde), cupoInicioHora_(desde), n), por_hora: porHora, sin_datos_de: sinDatos,

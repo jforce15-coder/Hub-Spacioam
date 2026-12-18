@@ -150,7 +150,7 @@ def web():
     if not llave_cf():
         print('::warning::Falta el secreto CLOUDFLARE_KV_TOKEN: sube el Hub.')
         return True
-    ok, sin_llave, subio, tipos = True, False, False, d.get('tipos') or {}
+    ok, sin_llave, subio, malas, tipos = True, False, False, [], d.get('tipos') or {}
     for k, app in sorted((d.get('apps') or {}).items()):
         repo = '%s/%s' % (d.get('dueno'), app['repo'])
         url = 'https://github.com/%s.git' % repo
@@ -159,6 +159,7 @@ def web():
         except Exception:
             print('::warning::%s: GitHub no dio su main' % k)
             ok = False
+            malas.append(k)
             continue
         if sha == app.get('sha'):
             print('%s: sin cambios' % k)
@@ -171,32 +172,43 @@ def web():
                 if lista is None:   # la primera vez, o un commit que ya no existe: todo el árbol
                     lista = [x for x in git('ls-tree', '-r', '--name-only', sha, cwd=dirr).splitlines() if x]
                 lista = [f for f in lista if servido_web(f, tipos)]
-                n, err, sl = subir(d['kv'], app['v'], lista, lambda f: subprocess.check_output(['git', 'show', sha + ':' + f], cwd=dirr), tipos)
+                # Los archivos de una vez: el checkout del sha baja los que faltan en un solo pedido (no un git show por archivo).
+                subprocess.check_call(['git', '-c', 'advice.detachedHead=false', 'checkout', '-q', sha], cwd=dirr)
+
+                def leer(f, base=dirr):
+                    with open(os.path.join(base, f), 'rb') as h:
+                        return h.read()
+                n, err, sl = subir(d['kv'], app['v'], lista, leer, tipos)
         except Exception as e:
             print('::warning::%s: no se pudo leer su repo (%s)' % (k, type(e).__name__))
             ok = False
+            malas.append(k)
             continue
         print('%s: %d de %d subidos' % (k, n, len(lista)))
         sin_llave = sin_llave or sl
         if err:
             ok = False
+            malas.append(k)
             print('::error::%s: no subieron %s' % (k, ', '.join(err)[:300]))
             continue
         subio = subio or n > 0
-        m = hub({'publicar': 'web', 'marcar': {k: sha}, 'ok': 1})
+        m = hub({'publicar': 'web', 'marcar': {k: sha}})   # solo esa app; el «listo» va una vez al final
         if not m.get('ok'):
             ok = False
+            malas.append(k)
             print('::error::%s: el Hub no anotó %s (%s)' % (k, sha[:7], m.get('error', '')))
     if not ok:
-        hub({'publicar': 'web', 'fallo': 1, 'sin_llave': sin_llave})   # el Hub vuelve a subir y, a los 2 seguidos, avisa
-    elif not subio:
+        hub({'publicar': 'web', 'fallo': 1, 'apps': malas, 'sin_llave': sin_llave})   # el Hub vuelve a subir y, a los 2 seguidos, avisa
+    elif subio:
+        hub({'publicar': 'web', 'marcar': {}, 'ok': 1})   # ninguna app falló: GitHub está listo para las web apps
+    else:
         # Sin nada que subir: que el Hub sepa que la llave sigue sirviendo (si no, a la 1 h vuelve a subir él).
         sirve = llave_sirve(d['kv'])
         if sirve:
             hub({'publicar': 'web', 'marcar': {}, 'ok': 1})
         elif sirve is False:
             print('::warning::Cloudflare no acepta CLOUDFLARE_KV_TOKEN: sube el Hub.')
-            hub({'publicar': 'web', 'fallo': 1, 'sin_llave': True})
+            hub({'publicar': 'web', 'fallo': 1, 'apps': [], 'sin_llave': True})
     return ok
 
 

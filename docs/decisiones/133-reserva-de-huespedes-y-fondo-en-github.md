@@ -33,8 +33,11 @@ Hasta hoy **nada** reservaba cupo para huéspedes: lo de fondo y lo pedido podí
    cupo en 40 % o más y el secreto `CLOUDFLARE_KV_TOKEN` en GitHub, lo sube GitHub (`.github/cupo_kv.py`, workflows
    «Publicar páginas» y «Publicar web apps») y el Hub solo anota el commit. GitHub **solo cuenta como listo tras una subida
    que salió bien** (2 h); si falla (o Cloudflare dice 401/403) se lo dice al Hub, que vuelve a subir, y a los 2 fallos
-   seguidos avisa a Juan. `pubSoloRevisar_` vuelve a subir las web apps desde Google si la última subida buena de GitHub
-   tiene más de 1 h. Sin ese secreto, todo sigue como antes.
+   seguidos avisa a Juan (diciendo si mientras tanto las sube el Hub o esperan). Cada camino lleva su estado (`kv_hub` las
+   páginas, `kv_web` las web apps, con fallos por app); el «listo» de las web apps se da solo al final de una corrida sin
+   fallos. Con nada que subir, la llave se le pregunta a Cloudflare antes de dar el «listo». `pubSoloWeb_` vuelve a
+   preguntar a `cupoDonde_` sin GitHub si la última subida buena de las web apps tiene más de 1 h: sube Google solo si dice
+   «google» (en la reserva, espera). Sin ese secreto, todo sigue como antes.
    La llave de Cloudflare vive en **dos lugares**: Ajustes → Llaves del Hub y el secreto de GitHub. Si se cambia, se cambia
    en los dos. En los workflows va solo en el paso que la usa, que corre el script de `main` con un commit que ya está en `main`.
 4. **Registro de tareas** (`CUPO_TAREAS_`): cada paso de procesarCola dice su clase (huespedes · alma · pedido · fondo). Uno

@@ -112,6 +112,8 @@ ok(!/CUPO_PAUSAS_\[que\]/.test(cuerpo(CUPO, 'cupoPermite_')), '2 · cupoPermite_
   ok(pctCon('10') === 10 && pctCon('20') === 20 && pctCon('50') === 6 && pctCon('-3') === 6 && pctCon('x') === 6 && pctCon('0') === 0, '3 · CUPO_RESERVA_HUESPEDES_PCT va de 0 a 20; fuera de eso, el 6 de fábrica');
   ok(c.R("CUPO_RESERVA_MEMO_ = null; cupoRespaldoMin_()") === 2 * c.R("cupoIntervalo_('CUPO_RESPALDO_MIN')") && caja().R('cupoRespaldoMin_()') === caja().R("cupoIntervalo_('CUPO_RESPALDO_MIN')")
     && /cupoRespaldoMin_\(\)/.test(cuerpo(leer('Código.js'), 'sincronizarInbox_')), '3 · en la reserva de cupo para huéspedes el respaldo de la bandeja corre la mitad de seguido (sincronizarInbox_)');
+  const cv = caja({ cache: { cupo_nivel_ult: JSON.stringify({ nivel: 'critico', pct: 95 }) } });
+  ok(cv.R('cupoRespaldoMin_()') === 2 * cv.R("cupoIntervalo_('CUPO_RESPALDO_MIN')"), '3 · con la caché del nivel vencida (solo el último conocido) el respaldo igual sabe que está en la reserva');
   ok(/reservaHuespedes/.test(cuerpo(CUPO, 'cupoCalcular_')) && /reserva_huespedes_pct/.test(cuerpo(CUPO, 'cupoRobot_')), '3 · «Uso» y el robot cupo_top dicen si estamos en la reserva de cupo para huéspedes');
   ok(/reservaDuraH/.test(cuerpo(CUPO, 'cupoCalcular_')) && /la reserva[^']*dura/.test(cuerpo(CUPO, 'cupoUso_')) && /la reserva dura/.test(cuerpo(CUPO, 'cupoRobot_')), '3 · «Uso» y cupo_top dicen «a este ritmo la reserva dura X h»');
   /* cupoApps_: si una app no contesta, su última lectura buena; y cada app recibe el nivel del Hub. */
@@ -150,28 +152,50 @@ ok(!/CUPO_PAUSAS_\[que\]/.test(cuerpo(CUPO, 'cupoPermite_')), '2 · cupoPermite_
 {
   const mas = ['publicarkv.js', 'publicarweb.js', 'publicarsolo.js'];
   const c = caja({ mas, cache: { cupo_nivel: JSON.stringify({ pct: 69, nivel: 'fondo' }) }, props: { PUBLICAR_KV_SHA: 'b'.repeat(40) } });
-  const hoy = () => { c.R('CUPO_PROPS_ = null'); return c.R("cupoDondeHoy_('pubWebRevisar_')").donde; };
+  const hoy = (t) => { c.R('CUPO_PROPS_ = null'); return c.R("cupoDondeHoy_('" + (t || 'publicarKv_') + "')").donde; };
   let r = c.R("publicarKv_({ llave: 'COMPARTIDA', donde: 1, tiene_llave: false })");
   ok(r.ok && r.donde !== 'github', '5 · sin la llave de Cloudflare en GitHub, sube el Hub (aunque el cupo esté alto)');
   r = c.R("publicarKv_({ llave: 'COMPARTIDA', donde: 1, tiene_llave: true })");
   ok(r.ok && r.donde === 'github' && r.bueno === 'b'.repeat(40) && r.kv.cuenta && r.kv.espacio && r.tipos.html && !JSON.stringify(r).match(/CF|Bearer/), '5 · con la llave y el cupo en 69 %: el workflow prueba; el Hub le da lo último publicado, la cuenta y los tipos (nunca una llave)');
   ok(hoy() !== 'github', '5 · tener la llave no basta: el Hub no le deja el trabajo a GitHub hasta una subida que salió bien');
   ok(c.R("publicarKv_({ llave: 'MAL', donde: 1, tiene_llave: true })").error === 'llave incorrecta', '5 · sin la llave compartida no contesta');
+  c.R("publicarKv_({ llave: 'COMPARTIDA', sha: '" + 'f'.repeat(40) + "', marcar_github: 1, sin_probar: 1 })");
+  ok(hoy() !== 'github', '5 · «nada que subir» sin la llave confirmada anota el commit pero no da a GitHub por listo');
   c.gh.length = 0; c.fetches.length = 0;
   r = c.R("publicarKv_({ llave: 'COMPARTIDA', sha: '" + 'c'.repeat(40) + "', marcar_github: 1 })");
   ok(r.ok && r.marcado && c.props.PUBLICAR_KV_SHA === 'c'.repeat(40) && c.gh.length === 1 && !c.fetches.length, '5 · «GitHub ya subió»: el Hub solo anota el commit (una llamada, la comparación), sin subir nada');
-  ok(hoy() === 'github', '5 · tras una subida buena, GitHub cuenta como listo (2 h)');
-  const est = JSON.parse(c.props.CUPO_GITHUB_KV); est.ok_t = Date.now() - 3 * 3600000; c.props.CUPO_GITHUB_KV = JSON.stringify(est);
+  ok(hoy() === 'github' && hoy('pubWebRevisar_') !== 'github', '5 · tras una subida buena de las páginas, GitHub está listo para las páginas (kv_hub), no para las web apps (kv_web): cada camino lleva su estado');
+  const est = JSON.parse(c.props.CUPO_GITHUB_KV_HUB); est.ok_t = Date.now() - 3 * 3600000; c.props.CUPO_GITHUB_KV_HUB = JSON.stringify(est);
   ok(hoy() !== 'github', '5 · sin una subida buena en 2 h, el Hub ya no le deja el trabajo');
-  ok(/cupoGithubListo_\('kv', PUB_WEB_GITHUB_VIGENTE_MS_\)/.test(leer('publicarsolo.js')) && caja({ mas }).R('PUB_WEB_GITHUB_VIGENTE_MS_') === 3600000, '5 · pubSoloRevisar_ vuelve a subir desde Google si la última subida buena de GitHub tiene más de 1 h');
-  const cf = caja({ mas, cache: { cupo_nivel: JSON.stringify({ pct: 69, nivel: 'fondo' }) } });
-  cf.R("pubWebApi_({ llave: 'COMPARTIDA', donde: 1, tiene_llave: true })");
-  cf.R("pubWebApi_({ llave: 'COMPARTIDA', fallo: 1, sin_llave: false })");
-  const tras1 = cf.R("pubWebApi_({ llave: 'COMPARTIDA', donde: 1, tiene_llave: true })").donde;
-  cf.R("publicarKv_({ llave: 'COMPARTIDA', fallo_github: 1, sin_llave: true })");
-  const tras2 = cf.R("pubWebApi_({ llave: 'COMPARTIDA', donde: 1, tiene_llave: true })").donde;
-  ok(tras1 === 'github' && tras2 !== 'github' && cf.avisos.some(a => a.tipo === 'notificacion' && /GitHub no pudo subir/.test(a.texto)) && cf.props.CUPO_GITHUB_AVISO_KV,
-    '5 · si GitHub falla, se lo dice al Hub; a los 2 seguidos el Hub deja de probar, vuelve a subir él y avisa a Juan');
+  const PY2 = fs.readFileSync(path.join(__dirname, 'publicar-paginas.py'), 'utf8');
+  ok(/if not lista:\n\s+sirve = cupo_kv\.llave_sirve/.test(PY2) && /'sin_probar'/.test(PY2), '5 · publicar-paginas.py: con nada que subir pregunta a Cloudflare por la llave antes de decir «listo»');
+  /* Las web apps: fallos por app; un ok de una app no borra los de otra; «listo» solo al final de una corrida sin fallos. */
+  const cw = caja({ mas, cache: { cupo_nivel: JSON.stringify({ pct: 69, nivel: 'fondo' }) } });
+  const W2 = q => cw.R('pubWebApi_(' + JSON.stringify(Object.assign({ llave: 'COMPARTIDA' }, q)) + ')');
+  const estW = () => JSON.parse(cw.props.CUPO_GITHUB_KV_WEB || '{}');
+  W2({ donde: 1, tiene_llave: true });
+  W2({ fallo: 1, apps: ['hola'] });
+  W2({ marcar: { epi: 'a'.repeat(40) } });
+  ok(estW().apps.hola.fallos === 1 && !estW().ok_t, '5 · web apps: anotar una app que subió bien no borra el fallo de otra ni da a GitHub por listo');
+  W2({ fallo: 1, apps: ['hola'] });
+  ok(W2({ donde: 1, tiene_llave: true }).donde !== 'github' && cw.avisos.some(a => a.tipo === 'notificacion' && /web apps \(hola\)/.test(a.texto) && /las sube el Hub/.test(a.texto)) && cw.props.CUPO_GITHUB_AVISO_KV_WEB,
+    '5 · 2 fallos seguidos de una app: el Hub deja de probar las web apps, vuelve a subir él y avisa a Juan diciendo qué pasa mientras tanto');
+  ok(!cw.props.CUPO_GITHUB_KV_HUB || !JSON.parse(cw.props.CUPO_GITHUB_KV_HUB).fallos, '5 · los fallos de las web apps no tocan el estado de las páginas');
+  W2({ marcar: {}, ok: 1 });
+  ok(!Object.keys(estW().apps).length && estW().ok_t, '5 · una corrida sin fallos (ok al final) deja a GitHub listo y limpia los fallos');
+  const ce = caja({ mas, cache: { cupo_nivel: JSON.stringify({ pct: 95, nivel: 'critico' }) } });
+  ce.R("cupoGithubAnotar_('kv_hub', { fallo: true }); cupoGithubAnotar_('kv_hub', { fallo: true })");
+  ok(ce.avisos.some(a => a.tipo === 'notificacion' && /esperan/.test(a.texto) && !/las sube el Hub/.test(a.texto)), '5 · en la reserva el aviso no dice «las sube el Hub»: dice que esperan');
+  /* pubSoloWeb_: GitHub sin subida buena en 1 h vuelve a preguntar sin GitHub; en el 95 % espera, en el 69 % sube Google. */
+  const solo = (pct, okHace) => {
+    const s = caja({ mas, cache: { cupo_nivel: JSON.stringify({ pct, nivel: pct >= 85 ? 'critico' : 'fondo' }) }, props: { CUPO_GITHUB_KV_WEB: JSON.stringify({ llave: true, ok_t: Date.now() - okHace }) } });
+    let subio = 0, desp = 0; s.ctx.pubWebRevisar_ = () => { subio++; return {}; }; s.ctx.pubWebDespachar_ = () => { desp++; };
+    return { r: s.R('pubSoloWeb_(true)'), subio, desp };
+  };
+  let x = solo(69, 30 * 60000); ok(x.r === 'github' && x.desp === 1 && !x.subio, '5 · pubSoloWeb_: GitHub subió bien hace 30 min → se lo pide a GitHub');
+  x = solo(69, 90 * 60000); ok(x.r === 'google' && x.subio === 1, '5 · pubSoloWeb_: GitHub sin subida buena en 1 h y cupo en 69 % → sube Google');
+  x = solo(95, 90 * 60000); ok(x.r === 'espera' && !x.subio && !x.desp, '5 · pubSoloWeb_: lo mismo en el 95 % → espera (no se salta la reserva)');
+  ok(caja().R("CUPO_TAREAS_.pubSoloAviso_[0]") === 'fondo', '5 · pubSoloAviso_ está registrado como de fondo');
   const cb = caja({ mas, cache: { cupo_nivel: JSON.stringify({ pct: 30, nivel: 'verde' }) } });
   ok(cb.R("publicarKv_({ llave: 'COMPARTIDA', donde: 1, tiene_llave: true })").donde === 'google', '5 · con el cupo bajo (30 %), sube el Hub como siempre');
   r = c.R("pubWebApi_({ llave: 'COMPARTIDA', donde: 1, tiene_llave: true })");
@@ -180,7 +204,7 @@ ok(!/CUPO_PAUSAS_\[que\]/.test(cuerpo(CUPO, 'cupoPermite_')), '2 · cupoPermite_
   ok(r.ok && r.marcadas.join() === 'hola' && JSON.parse(c.props.PUBLICAR_WEB_SHAS).hola === 'd'.repeat(40), '5 · anotar lo que GitHub subió: solo apps conocidas y commits de verdad');
   /* pubSoloRevisar_: con GitHub listo no sube las web apps; con el aviso de una app, se lo pide a GitHub en una llamada. */
   const SOLO = leer('publicarsolo.js');
-  ok(/cupoDondeHoy_\('pubWebRevisar_'\)/.test(cuerpo(SOLO, 'pubSoloRevisar_')) && /pubWebDespachar_\(/.test(cuerpo(SOLO, 'pubSoloRevisar_')), '5 · pubSoloRevisar_ pregunta a cupoDondeHoy_ antes de subir las web apps');
+  ok(/pubSoloWeb_\(/.test(cuerpo(SOLO, 'pubSoloRevisar_')) && !/pubWebRevisar_\(/.test(cuerpo(SOLO, 'pubSoloRevisar_')) && /cupoDondeHoy_\('pubWebRevisar_'\)/.test(cuerpo(SOLO, 'pubSoloWeb_')), '5 · pubSoloRevisar_ sube las web apps solo por pubSoloWeb_, que pregunta a cupoDondeHoy_');
   /* Los filtros de lo servido: los de Python son los del Hub. */
   const RUTAS = ['alma/inicio.html', 'js/sa-nav.js', 'apps-script/x.js', 'docs/y.html', '.well-known/apple-app-site-association', '.clasp.json', '.claude/a.json',
     'README.md', 'img/a.PNG', 'fuentes/a.woff2', 'node_modules/x.js', 'kits/a.json', 'tools/b.js', 'a.jsx', 'b.mp3', 'c.pdf', 'app.build.v', 'specs/x.html', 'trabajos/a.js'];
@@ -195,6 +219,7 @@ ok(!/CUPO_PAUSAS_\[que\]/.test(cuerpo(CUPO, 'cupoPermite_')), '2 · cupoPermite_
   ok(!arriba, '5 · CLOUDFLARE_KV_TOKEN va solo en el env del paso que la usa, nunca del workflow ni del job');
   ok(/merge-base --is-ancestor "\$SHA" origin\/main/.test(P) && !/ref: \$\{\{ env\.SHA \}\}/.test(P) && /ref: main/.test(W), '5 · con la llave corre el script de main y solo un commit que ya está en main');
   const PY = fs.readFileSync(path.join(__dirname, 'cupo_kv.py'), 'utf8');
+  ok(/'checkout', '-q', sha\]/.test(PY) && !/git', 'show', sha/.test(PY) && /'apps': malas/.test(PY), '5 · cupo_kv.py baja los archivos de una vez (checkout del sha) y dice qué apps fallaron');
   ok(/'fallo': 1/.test(PY) && /'ok': 1/.test(PY) && /except Exception as e:\n\s+print\('::warning::%s: no se pudo leer su repo/.test(PY), '5 · cupo_kv.py: si clonar falla sigue con la siguiente app, y le dice al Hub el fallo o la subida buena');
   ok(!/[0-9a-f]{20,}/i.test(fs.readFileSync(path.join(__dirname, 'cupo_kv.py'), 'utf8')), '5 · cupo_kv.py no trae cuentas ni llaves escritas (las da el Hub o los secretos)');
 }

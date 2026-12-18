@@ -70,7 +70,18 @@ def leer_en(sha):
 
 
 def subir_github(d, sha, lista):
-    """GitHub sube `lista` (rutas servidas, tal como están en `sha`) y el Hub anota `sha`. True si todo quedó."""
+    """GitHub sube `lista` (rutas servidas, tal como están en `sha`) y el Hub anota `sha`. True si todo quedó.
+    Con la lista vacía no hay subida que pruebe la llave: se la pregunta a Cloudflare (llave_sirve) antes de decir «listo»."""
+    if not lista:
+        sirve = cupo_kv.llave_sirve(d['kv'])
+        if sirve is False:
+            print('::warning::Cloudflare no acepta CLOUDFLARE_KV_TOKEN: le pido al Hub.')
+            hub({'fallo_github': 1, 'sin_llave': True}, intentos=1)
+            return False
+        m = hub({'sha': sha, 'marcar_github': 1, 'sin_probar': 0 if sirve else 1})
+        if not m.get('ok') or not m.get('marcado'):
+            print('::warning::El Hub no anotó %s (%s).' % (sha[:7], m.get('error') or 'hay uno más nuevo'))
+        return True
     n, err, sin_llave = cupo_kv.subir(d['kv'], d.get('prefijo') or 'h1', lista, leer_en(sha), d.get('tipos') or {})
     print('GitHub subió %d de %d a hub.spacioam.com' % (n, len(lista)))
     for f in lista[:60]:

@@ -65,7 +65,8 @@ ok(JSON.parse(mem.PUBLICAR_WEB_SHAS).otra === MAIN && lotes().every((x) => /^otr
 /* 5 */
 const SOLO = fs.readFileSync(path.join(DIR, 'publicarsolo.js'), 'utf8'), W = fs.readFileSync(path.join(DIR, '..', 'infra', 'cloudflare', 'web-app-kv.js'), 'utf8');
 const fRev = SOLO.slice(SOLO.indexOf('function pubSoloRevisar_('), SOLO.indexOf('function pubSoloAviso_('));
-ok(/pubWebRevisar_\(\)/.test(fRev) && fRev.indexOf('pubWebRevisar_()') < fRev.indexOf('if (!cambiaron.length) return'), '5 · pubSoloRevisar_ publica las web apps antes de salir por «nada que trasladar»');
+const iWeb = fRev.indexOf('pubSoloWeb_(forzar)') >= 0 ? fRev.indexOf('pubSoloWeb_(forzar)') : fRev.indexOf('pubWebRevisar_()');   // pubSoloWeb_ decide dónde (Decisión 133)
+ok(iWeb >= 0 && iWeb < fRev.indexOf('if (!cambiaron.length) return') && /pubWebRevisar_\(\)/.test(SOLO), '5 · pubSoloRevisar_ publica las web apps antes de salir por «nada que trasladar»');
 ok(/env\.V \+ ':' \+ ruta/.test(W) && !/const V\b/.test(W), '5 · el Worker de las web apps lee el prefijo de su app (env.V), no uno fijo');
 const pref = Object.values(REAL).map((x) => x.v), hub = R('PUBLICAR_KV_V_');
 ok(pref.length >= 5 && pref.every((v) => /^[a-z]+1$/.test(v) && v !== hub) && new Set(pref).size === pref.length && new Set(Object.values(REAL).map((x) => x.repo.toLowerCase())).size === pref.length, '5 · cada app con su repo y su prefijo, distinto del Hub y de las otras apps (' + pref.join(', ') + ')');

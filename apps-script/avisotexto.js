@@ -175,7 +175,7 @@ function avisoTexto_(tipo, d) {
     case 'cupo_huespedes': out = { titulo: 'Cupo de Google',
       texto: 'El cupo de Google va en ' + (Number(d.pct) || 0) + ' %; cuido lo último para responder a huéspedes.',
       datos: [lin('Desde', (Number(d.desde) || 94) + ' %: esperan lo de fondo, lo pedido y el Modo inicio; huéspedes, la voz y el chat siguen'),
-        d.hora ? lin('A este ritmo', 'se llega cerca de las ' + d.hora) : (d.dura !== '' && d.dura != null ? lin('A este ritmo', 'la reserva dura ' + d.dura + ' h') : ''), 'Dónde: Centro de mando → Reportes → Cupos de Google'] }; break;
+        d.hora ? lin('A este ritmo', 'se llega cerca de las ' + d.hora) : (d.dura !== '' && d.dura != null ? lin('A este ritmo', 'la reserva dura ' + d.dura + ' h') : ''), 'Dónde: Centro de mando → Reportes → Cupos de Google e IA'] }; break;
     default: out = { titulo: '', texto: avisoCorto_(d.texto, 400), datos: [] };
   }
   out.texto = avisoSinDatos_(out.texto);

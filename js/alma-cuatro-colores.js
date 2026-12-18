@@ -110,7 +110,7 @@
   } catch (e) {}
 
   /* LA PIEZA DE LOS 4 (Una pieza por cosa, Decisión 136; Juan, 18-dic-2026: «Los mismos Cuatro Fantásticos que vemos en el
-     navegador, en el área de fotos, en la isla, en Pendientes: exactamente los mismos en todas las pantallas. Cada uno con su
+     navegador, en el área de fotos, en la isla, en el Centro de mando: exactamente los mismos en todas las pantallas. Cada uno con su
      personalidad, características y color, pero unificar diseño»). SAPiezas.los4(rol, { tam, estado, claro }) → un <span>
      con SU dibujo de siempre (la chispa de arriba, el mini universo B) del tamaño de la escala común (tam: «pequeno» 16,
      «mediano» 24, «grande» 44 o un número) y su estado (descansa, en_cola, trabaja, te_toca, listo, trabado: cómo se ve cada

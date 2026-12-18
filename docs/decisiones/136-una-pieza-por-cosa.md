@@ -4,7 +4,7 @@
 
 ## Contexto
 Juan, 18-dic-2026: «Los mismos Cuatro Fantásticos que vamos a ver en el navegador son los mismos que vamos a ver en el
-área de fotos, en el Island Bar, en la sección de pendientes. Tenemos que tener exactamente los mismos en todas las
+área de fotos, en el Island Bar, en el Centro de mando. Tenemos que tener exactamente los mismos en todas las
 pantallas. Cada uno va a tener su propia personalidad, sus propias características, su propio color, pero necesitamos
 unificar diseño. Empecemos a unificar esos botones y esas cosas importantes: el botón de record, el de send, Los 4, la
 roca de Alma». El dibujo aprobado de Los 4 (la chispa, el mini universo B, Decisión 062) ya existía, pero muchas pantallas

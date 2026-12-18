@@ -205,7 +205,7 @@ el **loader canónico**, donde el logo rebota (`sa-bounce`) sobre una sombra el�
 Todo respeta `prefers-reduced-motion`.
 
 ### Piezas compartidas (Decisión 136)
-**Una pieza por cosa.** Los 4 se ven igual en el navegador, Ordenar, la isla, Pendientes y donde aparezcan: se dibujan
+**Una pieza por cosa.** Los 4 se ven igual en el navegador, Ordenar, la isla, el Centro de mando y donde aparezcan: se dibujan
 solo con su pieza (`SAPiezas.los4(rol, { tam, estado, claro })`; en la app `PiezaLos4`), nunca con un punto de color propio.
 La roca, con `SAPiezas.roca(el, { tam })` (la misma piedra). Los números salen de `ds/tokens/piezas.json` (los escribe
 `tools/piezas-generar.js`):

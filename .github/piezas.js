@@ -1,5 +1,5 @@
 /* UNA PIEZA POR COSA. Decisión 136 (docs/decisiones/136-una-pieza-por-cosa.md). Juan, 18-dic-2026: «Los mismos Cuatro
-   Fantásticos que vemos en el navegador, en el área de fotos, en la isla, en Pendientes: exactamente los mismos en todas las
+   Fantásticos que vemos en el navegador, en el área de fotos, en la isla, en el Centro de mando: exactamente los mismos en todas las
    pantallas. Cada uno con su personalidad, características y color, pero unificar diseño. Unificar botones y cosas
    importantes: Record, Send, Los 4, la roca de Alma». Esta revisión cuida:
    1. La fuente: ds/tokens/piezas.json es la única; los bloques PIEZAS de js/alma-cuatro-colores.js y js/sa-nav.js salen de

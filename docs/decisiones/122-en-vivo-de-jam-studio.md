@@ -35,6 +35,7 @@ llave de un solo uso; repetirla sería tener dos formas de grabar.
 - `alma/musica-estudio.html` (el botón «●» junto a Voz, la caja del En vivo, el candado del tempo y el tono (ponerCandado) y el cargador fuera de la app aparte).
 - `apps-script/jamvivo.js` (hoja ALMA_JAM_VIVO y las 5 acciones) y la reunión de la Sala, apps-script/reunion.js (la grabación).
 - Revisiones: `.github/jam-vivo.js` y el punto 6 de `.github/jam-aparte.js`.
+- Qué cámara se graba: Decisión 134 (el Director automático).
 
 ## Lo que no se toca
 - No dejes entrar a nadie sin `acepto === true` ni sin sesión de Alma (lo revisa `.github/jam-vivo.js`).

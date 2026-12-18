@@ -349,6 +349,16 @@ button.titulo:active { opacity: .6; }
 .asiento .nom { display: flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 600; color: var(--c); max-width: 110px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .asiento .led { --c: var(--verde); }
 .vivo-ctrl { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+/* El Director automático (Decisión 134 (docs/decisiones/134-director-automatico-del-en-vivo.md)): la cámara en pantalla lleva un aro rojo (lo que sale en la grabación) y la línea de
+   arriba dice por qué; quien abrió toca un asiento con cámara para fijarlo en pantalla (aro doble) y otro toque lo suelta. */
+.vivo-cab:has(.vivo-dir:not(:empty)) { flex-wrap: wrap; row-gap: 2px; }
+.vivo-dir { flex-basis: 100%; font: 500 11px var(--body); color: var(--gris); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.asiento .circ[data-fijar] { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.asiento.pantalla .circ { box-shadow: 0 0 0 2px var(--c), 0 0 0 4px #000, 0 0 0 6px var(--rojo); }
+.asiento.pantalla.fija .circ { box-shadow: 0 0 0 2px var(--c), 0 0 0 4px #000, 0 0 0 6px var(--rojo), 0 0 0 8px #000, 0 0 0 9px var(--rojo); }
+@media (prefers-reduced-motion: no-preference) { .asiento .circ { transition: box-shadow .18s ease-out; } }
+.asiento.pantalla .tx::before { content: '● '; color: var(--rojo); }   /* no solo el color del aro: el punto como el «● En vivo» */
+.asiento .circ[data-fijar]:focus-visible { outline: 2px solid var(--tinta); outline-offset: 10px; }
 .vivo-pedidos { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 44px); z-index: 70; width: min(440px, calc(100vw - 16px)); background: #0A0A09; border: 1px solid var(--borde2); border-radius: 14px; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; box-shadow: 0 8px 24px rgba(0,0,0,.7); }
 .vivo-pedidos .pl { display: grid; gap: 2px; min-width: 0; }
 .vivo-pedidos .pl span, .vivo-pedidos .lleno { color: var(--gris); font-size: 11px; }
@@ -1060,7 +1070,7 @@ button.titulo:active { opacity: .6; }
   function tocar(inst, k, vid, d) {
     var c = audio(); if (!c) return null; var t = c.currentTime, bs = busDe('vivo', 1, .14), e = { k: k, i: inst, v: vid, d: d };
     var h = null;
-    if (k === 'on') { h = sonarEv(e, t, bs, null); if (h) VIVO[vid] = h; if (window.JamOficio) JamOficio.anotar('nota', inst); }   // el Perfil de música cuenta notas (js/jam-oficio.js)
+    if (k === 'on') { h = sonarEv(e, t, bs, null); if (h) VIVO[vid] = h; T.toques = (T.toques || 0) + 1; if (window.JamOficio) JamOficio.anotar('nota', inst); }   // el Perfil de música cuenta notas (js/jam-oficio.js)
     else { var hv = VIVO[vid]; if (hv) { if (k === 'mv') { if (hv.mover) hv.mover(t, d.f, d.g, d.br); if (hv.nota && d.m != null) hv.nota(t, d.m); if (hv.soplo && d.a != null) hv.soplo(t, d.a); } else { hv.stop(t); delete VIVO[vid]; } } }
     if (GRAB.estado === 'grabando' || GRAB.estado === 'cuenta') {
       var b = beatEn(t); if (b >= GRAB.desdeB - .15 && b < GRAB.hastaB) { var L = GRAB.hastaB - GRAB.desdeB, rel = Math.max(0, b - GRAB.desdeB); GRAB.pista.ev.push({ k: k, i: inst, v: vid, d: JSON.parse(JSON.stringify(d || {})), b: +(((GRAB.desdeB + rel) % L + L) % L).toFixed(4), r: rel }); GRAB.pista.usa[inst] = 1; }
@@ -1753,7 +1763,8 @@ button.titulo:active { opacity: .6; }
   document.addEventListener('pointerdown', function primero() { if (despierto) return; if (!audio()) return; despierto = true; T.pjs.forEach(function (p) { if (!p.bus) p.bus = bus(p.muda ? 0 : 1, .12); }); T.pistas.forEach(function (p) { if (!p.bus) p.bus = bus(p.muda ? 0 : 1, .14); }); }, true);
   pintarPjs(); pintarPistas(); requestAnimationFrame(pintarSup);
   decir(T.pjs.length || T.pistas.length ? 'Tu sesión está como la dejaste. Toca ▶︎ para que suene.' : 'Toca <b>＋</b> para sumar un personaje, elige un ritmo, o graba algo con el pedal.');
-  window.Estudio = { audio: function () { return audio() ? A.ctx : null; }, salida: function () { return A.vol || null; }, bpm: function (b) { if (ponerBpm(b, true)) pintarBpm(); }, tono: function (t, m) { if (t !== T.tonica || m !== T.menor) ponerTono(t, m); }, candado: ponerCandado, T: T, E: E, GRAB: GRAB, pedal: pedal, comando: comando, meterPj: meterPj, quitarPj: quitarPj, pintarPjs: pintarPjs, salud: function () { return { notas: VIVOS.notas, nodos: VIVOS.nodos, lista: NOTAS.length, vivas: Object.keys(VIVAS).length, atrasos: T.atrasos, cola: VQ.length, reloj: !!RELOJ, bucle: !!BUCLE }; }, elegirEstilo: elegirEstilo, ponerInst: ponerInst, escuchar: function () { return { on: ESC.on, antes: ESC.antes }; }, aplicarEscucha: aplicarEscucha, estado: function () { return { corriendo: T.corriendo, grab: GRAB.estado, pistas: T.pistas.length, pjs: T.pjs.length, bpm: T.bpm, estilo: T.estilo, ctx: A.ctx && A.ctx.state }; } };
+  /* toques y compas: para el Director automático del En vivo (js/jam-vivo.js): las notas tocadas en vivo (no el loop) y el reloj del compás */
+  window.Estudio = { toques: function () { return T.toques || 0; }, compas: function () { return { corriendo: !!T.corriendo, beat: beatAhora(), bpb: bpb() }; }, audio: function () { return audio() ? A.ctx : null; }, salida: function () { return A.vol || null; }, bpm: function (b) { if (ponerBpm(b, true)) pintarBpm(); }, tono: function (t, m) { if (t !== T.tonica || m !== T.menor) ponerTono(t, m); }, candado: ponerCandado, T: T, E: E, GRAB: GRAB, pedal: pedal, comando: comando, meterPj: meterPj, quitarPj: quitarPj, pintarPjs: pintarPjs, salud: function () { return { notas: VIVOS.notas, nodos: VIVOS.nodos, lista: NOTAS.length, vivas: Object.keys(VIVAS).length, atrasos: T.atrasos, cola: VQ.length, reloj: !!RELOJ, bucle: !!BUCLE }; }, elegirEstilo: elegirEstilo, ponerInst: ponerInst, escuchar: function () { return { on: ESC.on, antes: ESC.antes }; }, aplicarEscucha: aplicarEscucha, estado: function () { return { corriendo: T.corriendo, grab: GRAB.estado, pistas: T.pistas.length, pjs: T.pjs.length, bpm: T.bpm, estilo: T.estilo, ctx: A.ctx && A.ctx.state }; } };
 
 })();
 </script>
@@ -1769,7 +1780,7 @@ button.titulo:active { opacity: .6; }
   if (document.documentElement.classList.contains('aparte')) return;
   /* la isla de Alma (como la Sala): sin ella el En vivo no puede decir «● En vivo · Grabando» arriba */
   var l = window.AlmaIsla ? [] : ['../js/alma-isla-reglas.js?v=2026-12-18-ipad-debajo', '../js/alma-isla.js?v=2026-12-18-al-paso'];
-  l = l.concat(['../js/jam-vivo-reglas.js?v=2026-12-18-vivo', '../js/jam-vivo.js?v=2026-12-18-vivo']);
+  l = l.concat(['../js/jam-vivo-reglas.js?v=2026-12-18-director', '../js/jam-vivo.js?v=2026-12-18-director']);
   var n = 0, fin = function () { if (++n === l.length && window.JamVivo) JamVivo.iniciar({ boton: 'vivo-abrir', caja: 'vivo' }); };
   l.forEach(function (src) { var s = document.createElement('script'); s.src = src; s.async = false; s.onload = s.onerror = fin; document.body.appendChild(s); });
 })();

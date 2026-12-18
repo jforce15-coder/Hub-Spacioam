@@ -119,7 +119,7 @@ ok(/enCola\(\)/.test(UI) && /pendientes\("pruebaElegir"\)/.test(cuerpoDe(UI, 'en
   ok(/definitivo: true, error: 'Ya no encuentro esa prueba\.'/.test(pe) && /definitivo: true, error: 'Esa opción no existe\.'/.test(pe) && /definitivo: true, error: 'Esa prueba no tiene ese grupo de opciones\.'/.test(pe) && (pe.match(/definitivo: true/g) || []).length === 3, '3 · el Hub marca definitivo solo la prueba que ya no existe, la opción o la pregunta que no existen');
   /* 4 · Lo que espera en el aparato cuenta como elegido en las listas, y lo soltado se avisa en el inicio */
   const NAV = leer('js/sa-nav.js'), INI = leer('alma/inicio.html');
-  ok(/phOrdenar\(phEnCola\(H\.lista\), H\.tipos\)/.test(NAV) && /colaElecciones\(\)/.test(cuerpoDe(NAV, 'pvRespondidaIds')), '4 · Pruebas y Pendientes cuentan como elegido lo que espera en el aparato («guardando»)');
+  ok(/H\.lista = phEnCola\(H\.lista\);/.test(NAV) && /colaElecciones\(\)/.test(cuerpoDe(NAV, 'pvRespondidaIds')), '4 · Pruebas y Pendientes cuentan como elegido lo que espera en el aparato («guardando»)');
   ok(/SAPrueba\.noLlego\(\)/.test(INI) && /Elegir otra vez/.test(cuerpoDe(UI, 'noLlegoAvisar')), '4 · el inicio avisa lo que no llegó, con «Elegir otra vez»');
   ok(/Quédate un momento hasta que se guarde/.test(conf) && /S\.esperaOk/.test(cuerpoDe(UI, 'invitarVolver')) && /S\.previa\[cid\]/.test(conf), '4 · sin aparato, pide esperar y Atrás no invita hasta el ok; un rechazo repinta lo de antes');
   if (fallo) process.exit(1);

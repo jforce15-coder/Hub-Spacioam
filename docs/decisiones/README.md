@@ -174,4 +174,5 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 132 | [Alma y su entorno: todo reacciona a su paso](132-alma-y-su-entorno.md) | vigente |
 | 131 | [Pago de tarjetas: un lector fijo por banco, sin IA, y Alma nunca paga](131-tarjetas-sin-ia.md) | vigente |
 | 133 | [Reserva de cupo para huéspedes y lo de fondo por GitHub: una sola función decide](133-reserva-de-huespedes-y-fondo-en-github.md) | vigente |
+| 137 | [Elegir en una prueba es instantáneo: se guarda primero en el aparato y nunca se pierde](137-elegir-se-guarda-primero-en-el-aparato.md) | vigente |
 | 134 | [Director automático del En vivo de Jam Studio: corta al compás a donde hay acción, dice por qué y se puede fijar](134-director-automatico-del-en-vivo.md) | vigente |

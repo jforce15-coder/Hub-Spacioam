@@ -4937,7 +4937,29 @@
       if (!r || !r.id || new Date(r.ts || 0).toDateString() !== hoy) return; if (!por[r.id] || (por[r.id].ts || 0) <= (r.ts || 0)) por[r.id] = r; });
     return Object.keys(por).map(function (k) { return por[k]; }).sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); });
   }
-  function pvRespondidaIds() { var s = {}; pvRespondidas().forEach(function (r) { s[r.id] = 1; }); return s; }
+  function pvRespondidaIds() { var s = {}, c = colaElecciones(); pvRespondidas().forEach(function (r) { s[r.id] = 1; }); Object.keys(c).forEach(function (k) { if (c[k]) s[k] = 1; }); return s; }
+  /* Lo que eligió en una prueba y aún espera en el aparato (ALMA.cola, js/alma-client.js) ya cuenta como elegido: no se
+     cuenta como pendiente y va a «Ya elegiste» con «guardando». id de la prueba → «B», «tu versión» o "" (deshizo).
+     Decisión 137 (docs/decisiones/137-elegir-se-guarda-primero-en-el-aparato.md). */
+  function colaElecciones() {
+    var por = {};   // por prueba: lo último de cada pregunta y si con eso quedaban todas elegidas (completa, la regla de invitarVolver)
+    try { (w.ALMA && w.ALMA.cola && w.ALMA.cola.pendientes ? w.ALMA.cola.pendientes("pruebaElegir") : []).forEach(function (x) {
+      var b = x.body || {}, id = b.proyecto_id ? "pr:" + b.proyecto_id : String(b.prueba_id || ""); if (!id || !b.grupo) return;
+      var p = por[id] = por[id] || { g: {}, completa: false, alias: b.proyecto_id ? String(b.proyecto_id) : "" };
+      p.g[b.grupo] = b.opcion === "otra" ? "tu versión" : String(b.opcion || ""); p.completa = !!x.completa;
+    }); } catch (e) {}
+    var m = {};
+    Object.keys(por).forEach(function (id) {
+      var p = por[id], vs = []; Object.keys(p.g).forEach(function (k) { if (p.g[k] && vs.indexOf(p.g[k]) < 0) vs.push(p.g[k]); });
+      m[id] = p.completa && vs.length ? vs.join(" · ") : "";   // a medias o deshecha: todavía no cuenta como elegida
+      if (p.alias) m[p.alias] = m[id];
+    });
+    return m;
+  }
+  function phEnCola(lista) {
+    var m = colaElecciones();
+    return (lista || []).map(function (x) { if (!x || !(x.id in m)) return x; var y = {}; for (var k in x) y[k] = x[k]; y.eligio = m[x.id]; y.guardando = !!m[x.id]; return y; });
+  }
   /* Puro: lo que se ve en grande. «opcion» → «Elegiste …»; «hecho» → «Dijiste: …»; lo demás → «Respondiste: …». */
   function pvRespTexto(t, tipo) { t = String(t || "").trim(); return tipo === "opcion" ? "Elegiste " + t : tipo === "hecho" ? "Dijiste: " + t.replace(/\.$/, "") : "Respondiste: " + t; }
   function pvRespAnotar(p, t, tipo) {
@@ -5276,6 +5298,7 @@
     if (H.copia) { fotoAviso(l, AL.prHistFoto); prHistCargar(); }
     /* Lo que abriste aquí mismo (la copia rápida de Revisado) cuenta como abierto desde su último guion */
     (H.lista || []).forEach(function (x) { if (!x.copia && !x.abierta && revEs(REV.mapa, x.id, x.desde || x.ts)) x.abierta = true; });
+    H.lista = phEnCola(H.lista);   // lo que espera en el aparato ya cuenta como elegido
     var O = phOrdenar(H.lista, H.tipos);
     if (!O.sinRevisar.length && !O.abiertas.length && !O.elegidas.length && !O.grupos.length) { l.appendChild(pvEl("div", "san-pend-v", "Todavía no hay pruebas.")); return; }
     var grid = pvEl("div", "san-pv-g"); grid.setAttribute("data-pv", "pruebas");
@@ -5514,6 +5537,7 @@
     dv.appendChild(pvEl("em", "", [x.proyecto, phFecha(x)].filter(Boolean).join(" · ")));
     if (x.muestra === "foto" || x.muestra === "video") { var mu = pvEl("span", "mu"); mu.innerHTML = svg(x.muestra === "video" ? '<rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3"/>' : '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5.5-5.5L6 19"/>', 12); mu.appendChild(d.createTextNode(x.muestra === "video" ? "Con video" : "Con foto")); dv.appendChild(mu); }   // la Muestra: se ve arriba de los pasos
     if (x.eligio) dv.appendChild(phElegiste(x.eligio));   // Ya elegiste: grande y de color (Juan, 16-dic-2026: «debería verse claramente»)
+    if (x.eligio && x.guardando) dv.lastChild.appendChild(d.createTextNode(" · guardando"));   // aún en el aparato (ALMA.cola)
     if (x.linea) dv.appendChild(pvEl("small", "", x.linea)); else if (x.copia) dv.appendChild(textoORaya(pvEl("small"), null, "40%"));
     b.appendChild(dv); if (x.copia) return b;
     b.appendChild(pvEl("span", "ir", phProbar(x) ? (x.medias ? "Seguir ›" : "Probar ›") : "Ver ›"));

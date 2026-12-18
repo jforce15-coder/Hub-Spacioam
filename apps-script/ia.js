@@ -220,7 +220,7 @@ function iaMensajes_(cuerpo, opc) {
   return iaRespuesta_(malo.codigo || 503, malo.texto, 3);
 }
 
-/* Varios pedidos a la vez (el Consejo de expertos, consejo.js; Decisión 113): el peldaño 1 va en paralelo (fetchAll, una
+/* Varios pedidos a la vez (el Consejo de expertos, consejo.js; Decisión 113 (docs/decisiones/113-consejo-de-expertos.md)): el peldaño 1 va en paralelo (fetchAll, una
    sola espera para todos); el que no sale bien y debe subir sube solo, por la escalera de siempre (iaMensajes_). En desvío
    o con un solo pedido, cada uno va por iaMensajes_. → un arreglo de respuestas como las de iaMensajes_, en el mismo orden. */
 function iaMensajesVarios_(cuerpos, opc) {

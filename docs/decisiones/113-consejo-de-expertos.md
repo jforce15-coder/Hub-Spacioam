@@ -40,11 +40,12 @@ Una sola cabeza no ve sus propios errores; varias miradas con oficios distintos 
 distintas. Con tope, el costo no crece: una revisión de Alma cuesta unos centavos y casi siempre sin presidencia.
 
 ## Dónde vive
-- `.claude/skills/consejo/miembros.json` (los miembros, fuente única), `.claude/skills/consejo/SKILL.md` (`/consejo`) y
-  `.claude/agents/consejo-miembro.md` (cada miembro como subagente).
-- `apps-script/consejo.js` (`consejoEntregar_`, los topes y la presidencia) y `iaMensajesVarios_` en `apps-script/ia.js`;
-  los ganchos en `cuatroLTarjetas_` (`apps-script/cuatrolanzar.js`) y `agenteCorrer_` (`apps-script/agentes.js`).
-- `.github/consejo.js` (lista única, dobles y el bloque del PR), la fase `kits/fases/consejo.md` y la plantilla del PR.
+- Sesiones: .claude/skills/consejo/miembros.json (los miembros, fuente única), .claude/skills/consejo/SKILL.md (/consejo),
+  .claude/agents/consejo-miembro.md (cada miembro como subagente) y la fase kits/fases/consejo.md.
+- `apps-script/consejo.js`: consejoEntregar_, los topes y la presidencia.
+- `apps-script/ia.js`: iaMensajesVarios_ (en paralelo) e iaCuerpoLimpio_ (la misma limpieza para las dos puertas).
+- `apps-script/cuatrolanzar.js` (cuatroLTarjetas_) y `apps-script/agentes.js` (agenteCorrer_): entregan por el Consejo.
+- `.github/consejo.js`: la lista única, el recorrido con dobles y el bloque «Consejo» del PR.
 
 ## Lo que no se toca
 - El Consejo no manda nada a nadie ni cambia las propuestas que esperan el sí de Juan al texto exacto.

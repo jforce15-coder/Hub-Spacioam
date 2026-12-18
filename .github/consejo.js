@@ -1,4 +1,4 @@
-/* Consejo de expertos (Juan, 18-dic-2026; Decisión 113, docs/decisiones/113-consejo-de-expertos.md). Revisa, sin red:
+/* Consejo de expertos (Juan, 18-dic-2026; Decisión 113 (docs/decisiones/113-consejo-de-expertos.md)). Revisa, sin red:
    1. Los miembros son una sola lista: .claude/skills/consejo/miembros.json (el skill /consejo de las sesiones) y
       CONSEJO_MIEMBROS_ de apps-script/consejo.js (Alma) tienen los mismos id, nombre y título; los de «siempre», también.
    2. Lo puro de apps-script/consejo.js (elegir, leer hallazgos, presidencia sin inventar datos, topes, la línea y la

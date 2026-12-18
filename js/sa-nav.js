@@ -57,6 +57,9 @@
     { k: "mi", n: "Mi", desc: "Finanzas", url: "https://mi.spacioam.com" },
     { k: "docs", n: "Docs", desc: "Contratos", url: "https://docs.spacioam.com" }
   ];
+  /* La bocina de «Solo texto» en la llamada dentro del chat (chatLlamada): con voz · callada. */
+  var P_VOZ_SI = '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/>',
+    P_VOZ_NO = '<path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path d="M16 9.5l5 5M21 9.5l-5 5"/>';
   var P = {
     edit: '<path d="M14 4h-7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/><path d="M17.5 3.5l3 3L12 15l-4 1 1-4z"/>',
     calendar: '<rect x="3.5" y="5" width="17" height="15" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/>',
@@ -668,6 +671,9 @@
     ".san-scope .san-chat header .t{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}",
     ".san-scope .san-chat header b{display:flex;align-items:center;gap:5px;font:600 17px/1.2 Montserrat,system-ui,sans-serif;color:#262423}.san-scope .san-insignia{width:17px;height:17px;flex:none;color:#E9826A}",
     ".san-scope .san-estado{font:400 13px/1.3 Montserrat,system-ui,sans-serif;color:#8F8883;transition:color .2s}.san-scope .san-chat.escribe .san-estado{color:#E9826A}",
+    /* La llamada dentro del chat (Juan, 17-dic-2026): llamar se vuelve colgar (rojo) y sale «Solo texto» al lado. */
+    ".san-scope .san-chat .san-silencio{display:none}.san-scope .san-chat.en-llamada .san-silencio{display:grid}.san-scope .san-chat.en-llamada .san-llamar{background:#E5484D;color:#fff}.san-scope .san-chat.en-llamada .san-llamar:active{background:#C93A3F}",
+    ".san-scope .san-chat .san-silencio[aria-pressed='true']{background:#F3EFEB;color:#B4452A}.san-scope .san-chat.en-llamada:not(.escribe) .san-estado{color:#2E9E6B}",
     ".san-scope .san-cb{width:44px;height:44px;flex:none;border:0;border-radius:50%;padding:0;display:grid;place-items:center;cursor:pointer;background:transparent;color:#3E3F3F;-webkit-tap-highlight-color:transparent}.san-scope .san-cb:active{transform:scale(.92);background:#F3EFEB}",
     "@media (hover:hover){.san-scope .san-cb:hover,.san-scope .san-pb:hover{background:#F3EFEB}}.san-scope .san-cb:focus-visible,.san-scope .san-pb:focus-visible,.san-scope .san-fijado:focus-visible{outline:2px solid #E9826A;outline-offset:1px}",
     ".san-scope .san-menu3{position:absolute;right:10px;top:calc(100% - 4px);z-index:6;min-width:200px;padding:6px;border-radius:16px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.05),0 16px 40px -10px rgba(60,40,30,.28);display:flex;flex-direction:column}",
@@ -2254,7 +2260,9 @@
     return b ? { a: b, x: cx, y: cy } : null;
   }
   function slotW() { return Math.round(74 * K()) + 10; }
+  /* Con Alma en la isla de la app (Decisión 059) la ranura no guarda un hueco vacío. */
   function slotFor(a) {
+    if (root && root.classList.contains("san-isla-app")) return null;
     var els = d.querySelectorAll('[data-sa-slot="' + a + '"]'), lim = Math.max(w.innerHeight, d.documentElement.clientHeight || 0);
     for (var i = 0; i < els.length; i++) {
       var r = els[i].getBoundingClientRect(), cy = r.top + r.height / 2, sw = slotW();   // la roca va al final de la ranura: ahí tiene que caber entera
@@ -3666,6 +3674,7 @@
       '<div class="san-chat"><header><div class="asa"></div><button type="button" class="san-atras" aria-label="Cerrar el chat">' + svg('<path d="M19 12H5M11 6l-6 6 6 6"/>', 22) + '</button>' +
       '<div class="t"><b><i class="san-enlinea" aria-hidden="true"></i>Alma<svg class="san-insignia" viewBox="0 0 24 24" aria-label="Alma, de Spacio AM" role="img"><path fill="currentColor" d="M12 1.8l2.6 1.9 3.2-.1 1 3 2.6 1.9-1 3 1 3-2.6 1.9-1 3-3.2-.1L12 22.2l-2.6-1.9-3.2.1-1-3-2.6-1.9 1-3-1-3 2.6-1.9 1-3 3.2.1z"/><path d="M8 12.3l2.7 2.6L16.2 9.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><i class="sa-chat-total" hidden></i></b>' +
       '<small class="san-estado" aria-live="polite">En línea</small></div>' +
+      '<button type="button" class="san-cb san-silencio" aria-label="Solo texto: Alma contesta escrito" aria-pressed="false">' + svg(P_VOZ_SI, 22) + '</button>' +
       '<button type="button" class="san-cb san-llamar" aria-label="Llamar a Alma">' + svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>', 22) + '</button>' +
       '<button type="button" class="san-cb san-mas3" aria-label="Más opciones del chat" aria-haspopup="menu" aria-expanded="false">' + svg(P.more, 22) + '</button>' +
       '<div class="san-menu3" role="menu" hidden><button type="button" role="menuitem" data-m="historial">Cargar historial</button><button type="button" role="menuitem" data-m="fijar">Fijar este tema</button>' +
@@ -3826,7 +3835,9 @@
     hj.addEventListener("dragleave", function (e) { if (e.target === hj) hj.classList.remove("soltando"); });
     hj.addEventListener("drop", function (e) { if (!conArch(e)) return; e.preventDefault(); e.stopPropagation(); hj.classList.remove("soltando"); var x = e.dataTransfer.files && e.dataTransfer.files[0]; if (x) adjCargar(x); });
     /* Estilo messenger (Juan, 21-nov-2026): llamar, «⋯», lo fijado, la cámara y los emojis. */
-    hd.querySelector(".san-llamar").onclick = function (e) { e.stopPropagation(); if (AL.esc && !AL.on) escActivar(false); else if (AL.chat) almaChat(false); };
+    /* Llamar desde el chat se queda en el chat (Juan, 17-dic-2026): no vuelve al inicio ni agranda a Alma (chatLlamada). */
+    hd.querySelector(".san-llamar").onclick = function (e) { e.stopPropagation(); if (AL.chat) chatLlamada(); else if (AL.esc && !AL.on) escActivar(false); };
+    hd.querySelector(".san-silencio").onclick = function (e) { e.stopPropagation(); chatSoloTexto(); };
     var m3 = hd.querySelector(".san-menu3"), b3 = hd.querySelector(".san-mas3");
     var menu3 = function (on) { m3.hidden = !on; b3.setAttribute("aria-expanded", on ? "true" : "false"); if (on) { var p0 = m3.querySelector("button:not([hidden])"); if (p0) try { p0.focus(); } catch (x) {} } };
     b3.onclick = function (e) { e.stopPropagation(); menu3(m3.hidden); };
@@ -3924,6 +3935,38 @@
   function chatEscribe(on) {
     var c = E.ov && E.ov.querySelector(".san-chat"), e = c && c.querySelector(".san-estado"); if (!c) return;
     c.classList.toggle("escribe", !!on); if (e) e.textContent = on ? "Escribiendo…" : "En línea";
+    if (!on) chatLlamadaPinta();
+  }
+  /* La llamada dentro del chat (Juan, 17-dic-2026: «cuando estoy en el chat, si yo pongo iniciar una llamada, debería
+     permanecer en la pantalla del chat… y yo debería de poder mutear esa pantalla para que solo me conteste por texto»).
+     Llamar no cierra el chat ni agranda a Alma: la llamada corre aquí, lo que dices y lo que responde Alma se van escribiendo
+     como burbujas (un chat de voz) y «Solo texto» calla su voz (la sesión: soloTexto; en la app, SoloTextoReglas). Tocar
+     llamar otra vez cuelga y el chat sigue. Lo revisa .github/llamada-en-chat.js. */
+  function chatLlamada() {
+    if (!AL.chat) return;
+    if (AL.sesTok) { chatColgar(); return; }
+    if (!almaOk()) return;
+    AL.chatMudo = false; almaSesion(); chatLlamadaPinta("Conectando…");
+  }
+  function chatColgar() {
+    var s = AL.ses; AL.ses = null; AL.sesTok = 0; AL.cola = null; AL.chatMudo = false;
+    try { if (s && s.end) s.end(); } catch (x) {}
+    chatLlamadaPinta();
+  }
+  function chatSoloTexto() {
+    if (!AL.sesTok) return;
+    AL.chatMudo = !AL.chatMudo;
+    try { if (AL.ses && AL.ses.soloTexto) AL.ses.soloTexto(AL.chatMudo); } catch (x) {}
+    chatLlamadaPinta();
+  }
+  function chatLlamadaPinta(t) {
+    var c = E.ov && E.ov.querySelector(".san-chat"); if (!c) return;
+    var on = !!(AL.chat && AL.sesTok), l = c.querySelector(".san-llamar"), m = c.querySelector(".san-silencio"), e = c.querySelector(".san-estado");
+    c.classList.toggle("en-llamada", on);
+    if (l) l.setAttribute("aria-label", on ? "Colgar la llamada" : "Llamar a Alma");
+    if (m) { var mu = !!AL.chatMudo; if (m.getAttribute("aria-pressed") !== String(mu)) { m.setAttribute("aria-pressed", String(mu)); m.innerHTML = svg(mu ? P_VOZ_NO : P_VOZ_SI, 22); }
+      m.setAttribute("aria-label", mu ? "Con voz: Alma vuelve a hablar" : "Solo texto: Alma contesta escrito"); }
+    if (e && !c.classList.contains("escribe")) e.textContent = on ? (t || (AL.chatMudo ? "En llamada · solo texto" : "En llamada")) : "En línea";
   }
   /* Lo fijado (Juan, 21-nov-2026): la barra bajo la cabecera con un tema o un pedido. Se fija desde «⋯ → Fijar este tema»
      (la esfera y el tema del último mensaje de Alma) o sola al abrir el chat desde un pedido en órbita. Tocarla filtra el
@@ -7675,15 +7718,15 @@
        Si termina con el chat único abierto, el chat se queda y lo que escribas vuelve a ir al Hub. */
     var tok = AL.sesTok = (AL.sesN = (AL.sesN || 0) + 1), viva = function () { return AL.sesTok === tok; };
     var h = {
-      status: function (x) { if (AL.on || AL.min) status(x); if (AL.min && !AL.on && x === "Te escucho" && !almaSesion.dicho) { almaSesion.dicho = 1; phMini("Alma te escucha"); } },
+      status: function (x) { if (AL.chat && viva()) chatLlamadaPinta(/^(Alma|Claudio) habla$|^Conectando/.test(x || "") ? x : ""); if (AL.on || AL.min) status(x); if (AL.min && !AL.on && x === "Te escucho" && !almaSesion.dicho) { almaSesion.dicho = 1; phMini("Alma te escucha"); } },
       /* op.sinSub: el texto va al chat pero no a los subtítulos (con el karaoke sale a tiempo con la voz). */
       message: function (src, x, op) { if (!x || (!AL.on && !AL.min)) return;
         if (src !== "ai" && /^[\s.…]*$/.test(x)) return;   // «…»: la señal de silencio del agente, no algo que dijo la persona
         if (src !== "ai") chatQuieto();
         if (src === "ai") { x = String(x).replace(/\[(?!\[)[^\[\]\n]{1,40}\](?!\])/g, "").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim(); if (!x) return; if (!AL.chat && !(op && op.sinSub)) caption(x); addMsg(x, "a"); viajeOye(x); gestoOye(x, "ai"); } else { V.quieta = false; if (rocaUrgenteDicho(x, ROCA.ritmo)) V.dicho = true; if (viajeTemaDe(x) && AL.on) viajeTema(); addMsg(x, "u"); gestoOye(x, "persona"); } },
       karaoke: function (e) { if (AL.on || AL.min) karaoke(e); },
-      ended: function () { if (!viva()) return; if (AL.chat && chatServidor()) { AL.ses = null; AL.sesTok = 0; return; } if (AL.on || AL.min) almaEnd(true); },
-      error: function (m) { if (!viva()) return; if (AL.chat && chatServidor()) { AL.ses = null; AL.sesTok = 0; return; } status("No pude conectar con Alma"); capQuitar(); E.cap.textContent = m || ""; if (AL.min && !AL.on) phMini(m || "No pude conectar con Alma"); setTimeout(function () { if (AL.on || AL.min) almaEnd(true); }, 2600); }
+      ended: function () { if (!viva()) return; if (AL.chat && chatServidor()) { AL.ses = null; AL.sesTok = 0; AL.chatMudo = false; chatLlamadaPinta(); return; } if (AL.on || AL.min) almaEnd(true); },
+      error: function (m) { if (!viva()) return; if (AL.chat && chatServidor()) { AL.ses = null; AL.sesTok = 0; AL.chatMudo = false; chatLlamadaPinta(); return; } status("No pude conectar con Alma"); capQuitar(); E.cap.textContent = m || ""; if (AL.min && !AL.on) phMini(m || "No pude conectar con Alma"); setTimeout(function () { if (AL.on || AL.min) almaEnd(true); }, 2600); }
     };
     almaSesion.dicho = 0;
     AL.ses = null;
@@ -8439,7 +8482,7 @@
        lectura, el Tablero, cualquiera), Alma vive en la isla nativa (Alma/AlmaEnIslaReglas.swift) y el botón roca de la
        página no se ve: una sola roca. SANav.enIsla(true) lo esconde, false lo devuelve. Una llamada que se abre aquí se ve
        como siempre (la piedra de la llamada no es el botón). */
-    enIsla: function (on) { if (!root) return false; root.classList.toggle("san-isla-app", !!on); return true; },
+    enIsla: function (on) { if (!root) return false; root.classList.toggle("san-isla-app", !!on); if (on) { slotPull(); ptsCache = null; } return true; },
     /* Los resortes de la roca (ds/tokens/roca.json › resortes: [respuesta s, amortiguación]): lo que nace de ella (la esfera de
        encargo, js/sa-esfera.js) se mueve con estos mismos números, nunca con otros. */
     resortes: function () { return JSON.parse(JSON.stringify(ROCA.resortes)); },

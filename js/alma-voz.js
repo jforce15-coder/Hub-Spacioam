@@ -335,15 +335,15 @@
   /* El contexto de pantalla va en una variable del agente: en el Hub se suma a quien_llama; otra app puede usar la suya (o.campoContexto). */
   function conCtx(dv) { var r = {}; for (var k in dv) r[k] = dv[k]; if (o.campoContexto) r[o.campoContexto] = ctxTexto(ctx); else r.quien_llama = (r.quien_llama || "") + "\n\n" + ctxTexto(ctx); return r; }
   var CANAL_CHAT = 'CANAL: CHAT DE TEXTO. La persona está en el chat de la app: te escribe y también puede seguir hablándote (el micrófono sigue abierto). Tu respuesta se ve escrita en la pantalla y también se oye con tu voz: responde breve y claro, con frases que suenen bien al leerse en voz alta (puedes usar saltos de línea). No digas «llamada», no ofrezcas colgar ni «te dejo continuar». Si no llega un mensaje nuevo, NO preguntes si sigue ahí: el silencio es normal en un chat (está leyendo o escribiendo); usa skip_turn y espera en silencio. Si mandas algo a segundo plano, di que se lo confirmas aquí en el chat o por WhatsApp. Cuando le ofrezcas elegir entre caminos o acciones, escribe la pregunta terminada en «?» y debajo de 2 a 5 opciones, una por línea, empezando con «• » y de 6 palabras como mucho (si hace falta aclarar, después de « — »): la app las muestra como botones. No uses «• » para otras listas.';
-  var SOLO_TEXTO = 'SOLO TEXTO: la persona sigue la llamada escribiendo y lee tus respuestas en el chat; tu voz no suena y no te llega su voz. Responde corto y claro. No preguntes si sigue ahí ni cuelgues por silencio: espera lo que escriba.';
+  var EN_SILENCIO = 'EN SILENCIO: la persona te habla, pero tu voz no suena; lee lo que respondes en la pantalla, como subtítulos. Haz lo que pide (abre, busca, ejecuta) y responde muy corto, en una o dos frases. No preguntes si sigue ahí.';
   var CON_VOZ = 'CON VOZ: la persona volvió a la voz; ya te oye y le hablas como siempre.';
   var CANAL_VOZ = 'CANAL: VOZ. La persona volvió a hablar contigo en voz alta: es una conversación hablada.';
   var CANAL_NOTA = 'CANAL: CHAT · NOTA DE VOZ. La persona te está grabando una nota de voz dentro del chat. Espera a que termine y responde por escrito, como en el chat.';
   /* Lo que Alma dice al volver de Claudio (Juan no la llamó: ya estaba en la llamada). */
   var VUELTA = "Aquí estoy de nuevo. ¿Qué más hacemos?";
-  function start(h) {
+  function start(h, op) {
     unlockAudio(); coroPreparar();
-    var enChat = false, sono = true, soloTexto = false;
+    var enChat = false, sono = true, silencio = !!(op && op.silencio);
     /* Hablar con Claudio: quién habla ahora, si está hablando (para no cortarle la frase) y la serie de la conversación
        vigente (la que se cierra al cambiar de agente no termina la llamada). */
     var agente = "alma", habla = false, callada = 0, serie = 0, cambio = false, mod = null, colgo = false, convClaudio = "";
@@ -352,7 +352,7 @@
     var textoAlma = 0, finTexto = 0;
     var coro = crearCoro(function () { return habla ? Math.min(finTexto, textoAlma + CORO.almaReciente) : Math.min(finTexto, callada || 0); },
       function () { try { return !!vivo && vivo.getInputVolume() > 0.08; } catch (e) { return false; } },
-      function (v) { try { if (vivo) vivo.setVolume({ volume: soloTexto ? 0 : v }); } catch (e) {} });
+      function (v) { try { if (vivo) vivo.setVolume({ volume: silencio ? 0 : v }); } catch (e) {} });
     /* Lo que Juan respondió tocando el Panel de Claudio: Claudio lo sabe en esta misma conversación. */
     function alContexto(e) { var t = e && e.detail && e.detail.texto; if (!t || agente !== "claudio" || !vivo) return; try { vivo.sendContextualUpdate(String(t).slice(0, 600)); } catch (x) {} }
     w.addEventListener("sa-claudio-contexto", alContexto);
@@ -378,7 +378,7 @@
       }, UNA_VOZ_CADA);
     }
     sonido("alma-inicio", true);
-    function despedida() { if (sono) { sono = false; if (!enChat) sonido("alma-fin"); } }
+    function despedida() { if (sono) { sono = false; if (!enChat && !silencio) sonido("alma-fin"); } }
     function terminada() { clearTimeout(vigia); vigia = 0; if (tvConv) { tvConv = ""; tvUltima = ""; tvAvisar({ fin: true }); } coro.permitir(false); vivo = null; saleClaudio(); w.removeEventListener("sa-claudio-contexto", alContexto); agenteHalo("alma"); despedida(); h.ended(); if (o.alTerminar) { try { o.alTerminar(); } catch (e) {} } }
     function abrir(f, m, u) {
       var yo = serie, claudio = agente === "claudio";
@@ -459,8 +459,9 @@
       if (e && e.name === "NotFoundError") throw new Error("No encontré un micrófono.");
       throw e;
     }).then(function (conv) {
-      if (!conv) return { end: function () {}, level: function () { return 0; }, sendText: function () {}, mute: function () {}, chat: function () {}, nota: function () {}, soloTexto: function () {} };
+      if (!conv) return { end: function () {}, level: function () { return 0; }, sendText: function () {}, mute: function () {}, chat: function () {}, nota: function () {}, silencio: function () {} };
       vivo = conv;
+      if (silencio) { try { conv.setVolume({ volume: 0 }); conv.sendContextualUpdate(EN_SILENCIO); } catch (e) {} }   // pedida en silencio: desde el saludo
       /* Todo va a la conversación vigente (la de Alma o la de Claudio). */
       return {
         end: function () { var c = vivo; colgo = true; vivo = null; coro.permitir(false); saleClaudio(); agenteHalo("alma"); despedida(); try { c && c.endSession(); } catch (e) {} },
@@ -469,11 +470,12 @@
         mute: function (on) { try { vivo.setMicMuted(!!on); } catch (e) {} },
         /* Alma sabe por dónde le hablan. Modo chat de la llamada (#333, #334): el micrófono sigue (Alma te oye) y su
            respuesta se ve escrita en el hilo y también suena con su voz (Juan, #561: antes quedaba en volumen 0). */
-        chat: function (on) { enChat = on; try { vivo.setVolume({ volume: soloTexto ? 0 : 1 }); } catch (e) {} if (!on) h.status("Te escucho");
+        chat: function (on) { enChat = on; try { vivo.setVolume({ volume: silencio ? 0 : 1 }); } catch (e) {} if (!on) h.status("Te escucho");
           try { vivo.sendContextualUpdate(on ? CANAL_CHAT : CANAL_VOZ); } catch (e) {} },
-        /* Solo texto en la llamada dentro del chat (Juan, 17-dic-2026; sa-nav chatLlamada): la voz de Alma calla y el micrófono
-           no le manda nada; su respuesta se lee en el hilo. off: vuelve la voz. Lo mismo que SoloTextoReglas de la app. */
-        soloTexto: function (on) { soloTexto = !!on; try { vivo.setVolume({ volume: soloTexto ? 0 : 1 }); vivo.setMicMuted(soloTexto); vivo.sendContextualUpdate(soloTexto ? SOLO_TEXTO : CON_VOZ); } catch (e) {} },
+        /* La llamada en silencio (Juan, 18-dic-2026: «Alma no responde, solo ejecuta, y responde solo en texto»; sa-nav
+           almaSilencio y chatSilencio): la voz de Alma no suena y el micrófono sigue (te oye); lo que dice se lee en la isla o
+           en el hilo. off: vuelve la voz. Lo mismo que SoloTextoReglas.silencio de la app. */
+        silencio: function (on) { silencio = !!on; try { vivo.setVolume({ volume: silencio ? 0 : 1 }); vivo.sendContextualUpdate(silencio ? EN_SILENCIO : CON_VOZ); } catch (e) {} },
         /* nota de voz dentro del chat: Alma responde por escrito. El micrófono ya sigue abierto en el chat: al soltar no se apaga. */
         nota: function (on) { if (on) { try { vivo.setMicMuted(false); vivo.sendContextualUpdate(CANAL_NOTA); } catch (e) {} } }
       };

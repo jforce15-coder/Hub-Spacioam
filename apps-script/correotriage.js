@@ -89,6 +89,7 @@ function ctriLeerHub_(dias) {
       var o = ctriOrigen_(m, propias), id = o.cuenta + '|' + m.getId();
       if (de === CTRI_REENVIO_GMAIL_) { especiales.push(ctriConfirmacion_(m, h.getId())); return; }
       if (guardadas[id]) return;
+      if (ccopEsCopia_(o.cuenta) || ccopPara_(m)) return;   // la copia de un buzón del cPanel ya entra a Correos por el puente de copias (correocopias.js): ahí la lee el triage
       var mid = ''; try { mid = String(m.getHeader('Message-ID') || '').replace(/^<|>$/g, '').trim(); } catch (e) {}
       var cuerpo = ''; try { cuerpo = correoTextoPlano_(m).slice(0, 1500); } catch (e) {}
       (nuevos[o.cuenta] = nuevos[o.cuenta] || []).push({ id: m.getId(), hilo: h.getId(), mid: mid, de: de, de_nombre: correoNombre_(m.getFrom()), asunto: String(m.getSubject() || ''),

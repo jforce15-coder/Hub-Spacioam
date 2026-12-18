@@ -6456,7 +6456,7 @@
     var f = E.ov && E.ov.querySelector(".san-chat>form"), sb = f && f.querySelector(".san-send"), rb = sb && sb.getBoundingClientRect(), s = rocaChatLugar();
     if (!rb || !rb.width) return { x: VW() - 40, y: VH() - 44, s: s };   // el tamaño «chat» + su anillo = la roca encajada del Hub en un botón de 46
     var ctl = [];
-    Array.prototype.forEach.call(f.querySelectorAll("button"), function (b) { if (b === sb) return; var r = b.getBoundingClientRect(); if (controlVisible(b, r)) ctl.push(r); });
+    Array.prototype.forEach.call(f.querySelectorAll("button:not(.san-emojis button)"), function (b) { if (b === sb) return; var r = b.getBoundingClientRect(); if (controlVisible(b, r)) ctl.push(r); });   // los emojis del selector no cuentan: el panel va arriba del cuadro (Decisión 145)
     return rocaChatSitio({ x: rb.left + rb.width / 2, y: rb.top + rb.height / 2 }, s, ctl, rocaRadioVisible(s / 2));
   }
   function stoneTarget() { if (TP.hueco && TP.pt) return TP.pt;   // en el hueco de una hoja (la prueba), aunque Pendientes siga abierta debajo

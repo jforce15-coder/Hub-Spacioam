@@ -41,7 +41,7 @@
     /* sin vidrio (un hilo largo de burbujas no aguanta un blur en cada una en el iPhone): el mismo tono, más tupido */
     claroLiviano: "background:rgba(250,248,246,.9)",
     yo: "background:rgba(62,63,63,.82);color:#FFFDFB",
-    cabeza: "display:flex;align-items:center;gap:8px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#938B8A",
+    cabeza: "display:flex;align-items:center;gap:8px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867",
     punto: "width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.8)",
     texto: "margin:6px 0 0;font:500 15px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F;min-height:1.5em",
     cursor: "display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:#B3553E",

@@ -8,7 +8,8 @@
        imagen: function (fileId) { return Promise<dataURL|''> },   // trae el documento que falte
        alAvanzar: function (texto) {}                                // opcional: "Cargando documentos 1 de 3…"
      }).then(function (r) { r.ok, r.faltan, r.nombre });
-   · Descarga un archivo .pdf de verdad (no abre la ventana de imprimir).
+   · Descarga un archivo .pdf de verdad (no abre la ventana de imprimir). En iPhone/iPad abre «Compartir» con el ARCHIVO
+     (nunca un enlace blob:, que fuera del navegador no abre nada).
    · Antes de armarlo espera a TODOS los documentos de identidad y reintenta los que fallen;
      si alguno no llega, el PDF lo dice en su página y r.faltan > 0.
    · El mismo código arma el PDF en Hola y en el Hub: salen idénticos. */
@@ -279,8 +280,38 @@
     return doc;
   }
 
+  /* 18-dic-2026: en el iPhone y el iPad un <a download> con blob: abre el PDF en un visor cuyo «Compartir» manda el
+     ENLACE blob:https://hub.spacioam.com/… y no el archivo: a una recepción le llegó un correo con solo ese enlace
+     (sirve únicamente dentro del navegador que lo creó). Ahí el PDF se entrega con la hoja de compartir del sistema
+     como ARCHIVO (navigator.share con files); un enlace blob: nunca se comparte ni se pone en un correo. */
+  function esAppleTactil() {
+    var ua = navigator.userAgent || '';
+    return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && (navigator.maxTouchPoints || 0) > 1);
+  }
+  function compartirArchivo(file) {
+    return navigator.share({ files: [file], title: file.name });
+  }
+  /* El PDF tarda segundos en armarse y Safari ya no cuenta el toque original: si el sistema dice NotAllowedError,
+     un botón pide un toque nuevo y comparte el mismo archivo. */
+  function botonCompartir(file) {
+    var viejo = document.getElementById('sa-registro-compartir'); if (viejo) viejo.remove();
+    var b = document.createElement('button'); b.type = 'button'; b.id = 'sa-registro-compartir';
+    b.textContent = 'Compartir el PDF del registro';
+    b.style.cssText = 'position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:2147483000;' +
+      'padding:14px 22px;border:0;border-radius:999px;background:#3E3F3F;color:#FFFFFF;font:600 15px/1.2 -apple-system,system-ui,sans-serif;box-shadow:0 8px 24px rgba(0,0,0,.25)';
+    var quitar = function () { try { b.remove(); } catch (e) {} };
+    b.onclick = function () { quitar(); compartirArchivo(file).catch(function () {}); };
+    document.body.appendChild(b);
+    setTimeout(quitar, 120000);
+  }
   function guardar(doc, nombre) {
     var blob = doc.output('blob');
+    var file = null;
+    try { file = new File([blob], nombre, { type: 'application/pdf' }); } catch (e) {}
+    if (file && esAppleTactil() && navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      compartirArchivo(file).catch(function (e) { if (e && e.name === 'NotAllowedError') botonCompartir(file); });
+      return blob;
+    }
     var url = URL.createObjectURL(blob);
     var a = document.createElement('a'); a.href = url; a.download = nombre; a.rel = 'noopener';
     a.style.display = 'none'; document.body.appendChild(a); a.click();

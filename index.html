@@ -5678,7 +5678,7 @@ class Component extends DCLogic {
               function () { self.aviso("No se pudo generar el PDF. Intenta de nuevo."); fin(); });
     };
     if (window.SARegistroPDF) { arrancar(); return; }
-    var sc = document.createElement("script"); sc.src = "js/sa-registro-pdf.js?v=2026-12-05-12h"; sc.onload = arrancar; sc.onerror = function () { self.aviso("No se pudo cargar el generador de PDF."); fin(); };
+    var sc = document.createElement("script"); sc.src = "js/sa-registro-pdf.js?v=2026-12-18-pdf"; sc.onload = arrancar; sc.onerror = function () { self.aviso("No se pudo cargar el generador de PDF."); fin(); };
     document.head.appendChild(sc);
   }
   /* Los números del día (Epi): una sola cuenta para la pantalla Hoy y para la tarjeta Hoy del inicio. */

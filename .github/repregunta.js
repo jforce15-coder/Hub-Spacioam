@@ -3,7 +3,11 @@
    1. la misma pregunta con otras palabras cuenta como repetida, y una de un dato distinto no;
    2. el contexto toma las preguntas de las 2 últimas respuestas de Alma (30 min) y lo que Juan contestó después;
    3. la nota que recibe el modelo trae la respuesta de Juan y le pide sumarla y avanzar;
-   4. el bucle del agente lo usa una sola vez por turno, mirando el plazo, y la regla c_entendi lo dice.
+   4. el bucle del agente lo usa una sola vez por turno, mirando el plazo, y la regla c_entendi lo dice;
+   5. guardia 18-dic-2026 (#1948, «Entró en un loop»: en conferencia Alma repitió la misma pregunta a cada «vale»): un sí
+      suelto cuenta como sí (o la opción recomendada), la pregunta repetida nunca sale otra vez, la respuesta rápida de la
+      voz pasa a la secretaria si la repite, un «vale» por voz elige la opción recomendada y una pregunta con viñetas
+      cuenta como pregunta en la respuesta rápida.
    node .github/repregunta.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -41,4 +45,41 @@ ok(/ctx\.repreg = repregContexto_\(previos, textoPedido\)/.test(ag), '4. opAgent
 ok(/repregRepetida_\(ctx\.repreg, final\)/.test(ag) && /!ctx\.repregOtra/.test(ag) && /ctx\.repregOtra = true/.test(ag), '4. el bucle vuelve a pensar una sola vez por turno');
 ok(/!ctx\.repregOtra && vuelta < 7 && !vencido\(/.test(ag), '4. y solo si cabe en el plazo');
 ok(/pregúntalo una vez; su respuesta[^"]*lo cierra/.test(fs.readFileSync(path.join(DIR, '..', 'playbooks', 'alma.json'), 'utf8')), '4. la regla c_entendi dice que su respuesta lo cierra');
+
+/* 5 · Guardia 18-dic-2026 (#1948) */
+ok(caja.repregAfirma_('Vale, vale.') && caja.repregAfirma_('Sí, está bien.') && caja.repregAfirma_('Está bien.') && caja.repregAfirma_('ok, dale (Nota de la app: Modo conferencia, contesta solo lo que te piden.)'),
+  '5. «Vale, vale», «Sí, está bien», «Está bien» (y con la nota de la app) son un sí suelto');
+ok(!caja.repregAfirma_('Sí, pero que se las mande Gabriela') && !caja.repregAfirma_('No') && !caja.repregAfirma_(''), '5. un sí con más cosas, un no o nada no cuentan');
+const lazo = [
+  { de: 'alma', ts: hace(3), texto: 'Faltan las respuestas de Gabriel. ¿Quién le manda las preguntas a Gabriel?' },
+  { de: 'yo', ts: hace(2), texto: 'Vale, vale.' }
+];
+const cl = caja.repregContexto_(lazo, 'Sí, está bien.', ahora);
+ok(cl && cl.afirma === true, '5. el contexto sabe que Juan solo asintió');
+ok(/Solo asintió: es un sí/.test(caja.repregNota_('¿Quién le manda las preguntas?', cl.respuesta, true)) && !/Solo asintió/.test(nota), '5. la nota dice que asentir es la recomendada o un sí (solo si asintió)');
+const otraVez = '¿Quién le manda las preguntas a Gabriel?';
+ok(caja.repregRepetida_(cl, otraVez) !== '', '5. la misma pregunta a cada «vale» es repetida');
+ok(caja.repregQuitar_(cl, otraVez) === caja.REPREG_CIERRE_, '5. si aun así la repite, no sale: cierra con REPREG_CIERRE_');
+const resto = caja.repregQuitar_(cl, 'Claro, le escribo yo a Gabriel con las 10 preguntas. ¿Quién le manda las preguntas a Gabriel?');
+ok(/le escribo yo a Gabriel/.test(resto) && !/¿Quién/.test(resto), '5. si dice algo más, sale eso sin la pregunta: «' + resto + '»');
+ok(caja.repregQuitar_(cl, 'Listo. ¿A qué hora te recuerdo la reunión?') === 'Listo. ¿A qué hora te recuerdo la reunión?', '5. una pregunta de otro dato no se quita');
+ok(/final = repregQuitar_\(ctx\.repreg, final\)/.test(ag) && /repregNota_\(rep, ctx\.repreg\.respuesta, ctx\.repreg\.afirma\)/.test(ag), '5. el bucle del agente quita la repetida y pasa el sí a la nota');
+const vf = fs.readFileSync(path.join(DIR, 'vozfluida.js'), 'utf8');
+ok(/repregRepetida_\(repregContexto_\(histL, pedido\), h\)/.test(vf) && /por: 'repregunta'/.test(vf), '5. la respuesta rápida de la voz pasa a la secretaria si repite la pregunta');
+const tv = fs.readFileSync(path.join(DIR, 'turnovivo.js'), 'utf8');
+ok(/chatOpciones_\(u\.texto\)/.test(tv), '5. una pregunta con viñetas debajo cuenta como pregunta de Alma (va a la secretaria)');
+/* uiDeVoz_ con una opción recomendada: se corre de verdad con lo que necesita de ui.js */
+const uiSrc = fs.readFileSync(path.join(DIR, 'ui.js'), 'utf8');
+const cajaUi = {}; vm.createContext(cajaUi);
+const sacar = n => { const i = uiSrc.indexOf('function ' + n + '('); let d = 0, j = uiSrc.indexOf('{', i); for (; j < uiSrc.length; j++) { if (uiSrc[j] === '{') d++; else if (uiSrc[j] === '}' && !--d) break; } return uiSrc.slice(i, j + 1); };
+const varDe = n => (uiSrc.match(new RegExp('var ' + n + ' = [^\\n]*')) || [''])[0];
+vm.runInContext([varDe('UI_VOZ_SI_RE_'), varDe('UI_ORDINAL_'), "var UI_LETRAS_ = ['A','B','C','D','E'];", sacar('uiVozNorm_'), sacar('uiDeVoz_'),
+  'function uiLeer_(s) { return s; }'].join('\n'), cajaUi);
+const tarjeta = rec => ({ surfaceId: 'chat:1', resuelto: '', varias: null, opciones: [
+  { id: 'o1', n: 1, titulo: 'Alma le manda las preguntas' + (rec ? ' (recomendada)' : ''), accion: { name: 'a', context: {} } },
+  { id: 'o2', n: 2, titulo: 'Se las mando yo', accion: { name: 'b', context: {} } }] });
+const e1 = cajaUi.uiDeVoz_('Sí, está bien', tarjeta(true)), e2 = cajaUi.uiDeVoz_('vale vale', tarjeta(true));
+ok(e1 && e1.sourceComponentId === 'o1' && e2 && e2.sourceComponentId === 'o1', '5. por voz, «sí, está bien» o «vale» elige la opción recomendada');
+ok(cajaUi.uiDeVoz_('vale', tarjeta(false)) === null, '5. sin una recomendada, un «vale» no adivina');
+ok((cajaUi.uiDeVoz_('la B', tarjeta(true)) || {}).sourceComponentId === 'o2', '5. «la B» sigue eligiendo la B');
 process.exit(fallo);

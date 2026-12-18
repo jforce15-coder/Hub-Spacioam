@@ -342,8 +342,9 @@ function fluidaModelo_(adm, texto, pedido, t0, o, p) {
   paso('amano');
   /* La conversación reciente (Chat con Alma, últimas 6 h): así «¿me repites?» o «¿y mañana?» tienen sentido. */
   var corte = Date.now() - 6 * 3600000, msgs = [];
-  (Array.isArray(o.historia) ? o.historia.map(function (m) { return { ts: new Date().toISOString(), de: m.de, texto: m.texto }; }) : fluidaHistoria_(adm))
-    .filter(function (m) { return new Date(m.ts).getTime() >= corte; }).slice(-FLUIDA_HISTORIA_).forEach(function (m) {
+  var histL = (Array.isArray(o.historia) ? o.historia.map(function (m) { return { ts: new Date().toISOString(), de: m.de, texto: m.texto }; }) : fluidaHistoria_(adm) || [])
+    .filter(function (m) { return new Date(m.ts).getTime() >= corte; }).slice(-FLUIDA_HISTORIA_);
+  histL.forEach(function (m) {
     var rol = m.de === 'yo' ? 'user' : 'assistant', t = String(m.texto || '').slice(0, 600) || '…';
     if (msgs.length && msgs[msgs.length - 1].role === rol) msgs[msgs.length - 1].content += '\n\n' + t; else msgs.push({ role: rol, content: t });
   });
@@ -367,6 +368,10 @@ function fluidaModelo_(adm, texto, pedido, t0, o, p) {
     msgs.push({ role: 'assistant', content: bloques });
     if (!usos.length) {
       var h = fluidaRespuesta_(bloques.filter(function (x) { return x.type === 'text'; }).map(function (x) { return x.text; }).join(' '), pedido);
+      /* Una pregunta, una vez (repregunta.js; Juan, 18-dic-2026, #1948: en conferencia repitió la misma pregunta a cada
+         «vale»): si vuelve a preguntar lo que ya preguntó, pasa a la secretaria, que tiene el guardia completo. */
+      var rpF = ''; try { rpF = h && typeof repregRepetida_ === 'function' ? repregRepetida_(repregContexto_(histL, pedido), h) : ''; } catch (e) { console.error('fluida repregunta: ' + e); }
+      if (rpF) return { hablar: '', por: 'repregunta' };
       return h ? { hablar: h } : { hablar: '', por: 'no supo' };
     }
     var pide = usos.map(function (u) { return u.name; }).join(', ');   // en «por»: qué quería leer (voz_traza y la compuerta)

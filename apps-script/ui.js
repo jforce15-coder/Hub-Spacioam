@@ -402,6 +402,7 @@ function uiVozNorm_(t) {
   return String(t || '').replace(/\(nota de la app:[^)]*\)/gi, ' ').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9ñ\s]/g, ' ').replace(/\s+/g, ' ').trim();
 }
+var UI_VOZ_SI_RE_ = /^(?:(?:si|sip|vale|va|ok|okay|okey|dale|claro|perfecto|listo|bueno|sale|de acuerdo|esta bien|me parece bien|correcto|hazlo|adelante|esa)(?:\s+|$))+$/;
 function uiDeVoz_(frase, s) {
   var l = uiLeer_(s); if (!l || l.resuelto || l.varias) return null;   // elegir varias o escribir: en la pantalla
   var t = uiVozNorm_(frase).replace(/^(oye |alma )+/, '').replace(/ (por favor|porfa|gracias)$/, '').trim();
@@ -411,6 +412,12 @@ function uiDeVoz_(frase, s) {
   if ((m = sin.match(/^([a-e])$/)) && (sin !== t || /^[b-e]$/.test(t))) n = UI_LETRAS_.indexOf(m[1].toUpperCase()) + 1;   // «la B», «opción c»; una «a» suelta no cuenta
   else if (UI_ORDINAL_[sin]) n = UI_ORDINAL_[sin];
   else if (/^ultim[ao]$/.test(sin)) n = l.opciones.length;
+  else if (UI_VOZ_SI_RE_.test(t) || /^(?:la |lo )?(?:que )?recomienda(?:s|da)?$/.test(sin)) {
+    /* «Vale», «sí, está bien» o «la que recomiendas» a una pregunta con una opción marcada «recomendada»: esa (Juan,
+       18-dic-2026, #1948: en conferencia cada «vale» volvía a traer la misma pregunta). Sin una sola marcada, no adivina. */
+    var rec = l.opciones.filter(function (o) { return /recomendad/i.test(o.titulo + ' ' + (o.detalle || '')); });
+    if (rec.length === 1) n = rec[0].n;
+  }
   else {
     var titulo = sin.replace(/^(de|que dice)\s+/, '');
     var iguales = l.opciones.filter(function (o) { return uiVozNorm_(o.titulo) === titulo || uiVozNorm_(o.titulo) === t; });

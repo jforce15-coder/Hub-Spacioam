@@ -183,7 +183,10 @@ var VIVO_CIERRE_RE_ = /^(?:y\s+)?(?:algo\s+m[aá]s|necesitas\s+algo(?:\s+m[aá]s
 function vivoRespondeAlma_(adm, texto) {
   var p = typeof fluidaPedido_ === 'function' ? fluidaPedido_(texto) : String(texto || ''); if (!p || /[¿?]/.test(p)) return false;
   var u = vivoUltimaAlma_(adm); if (!u || Date.now() - u.ts > VIVO_RESPONDE_MIN_ * 60000) return false;
-  var t = u.texto.replace(/\[\[[^\]]*\]\]/g, '').trim(); if (!/\?$/.test(t)) return false;
+  var t = u.texto.replace(/\[\[[^\]]*\]\]/g, '').trim();
+  /* Una pregunta con opciones debajo (viñetas «• », chatOpciones_) también espera respuesta: un «vale» a ella va a la
+     secretaria, no al modelo rápido, que volvía a preguntar (Juan, 18-dic-2026, #1948). */
+  if (!/\?$/.test(t)) { var op = null; try { op = typeof chatOpciones_ === 'function' ? chatOpciones_(u.texto) : null; } catch (e) {} if (!op) return false; t = String(op.pregunta || '').trim(); if (!/\?$/.test(t)) return true; }
   var q = (t.match(/¿([^¿]*)\?$/) || [])[1] || '';
   return !VIVO_CIERRE_RE_.test(q.trim());   // «¿Algo más?» no es una pregunta que pida un dato
 }

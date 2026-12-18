@@ -9,9 +9,17 @@
      2. si la respuesta nueva trae una pregunta casi igual (mismas palabras de contenido), no sale: el modelo recibe una
         nota con lo que Juan ya contestó y vuelve a pensar UNA vez, con la respuesta tomada como dada. Una respuesta corta
         que suma («X también», «y todo lo de antes») se suma a lo anterior; «ya está», «ya lo pagué» lo da por hecho;
-     3. si aun así la repite, sale como está (nunca se queda sin respuesta) y queda en el registro para revisarlo.
+     3. si aun así la repite, sale SIN esa pregunta (repregQuitar_); si no queda nada que decir, Alma cierra con
+        REPREG_CIERRE_ (nunca se queda sin respuesta, nunca la misma pregunta otra vez) y queda en el registro.
    Sin IA para detectarlo: solo palabras. Una pregunta de un dato distinto («¿qué día?» después de «¿cuál Gabriel?») no
-   cuenta. */
+   cuenta.
+   GUARDIA 18-DIC-2026 (Juan, issue #1948, «Entró en un loop»): en modo conferencia Alma hizo la misma pregunta una y otra
+   vez mientras Juan contestaba «Vale, vale. Sí, está bien. Está bien.». Tres huecos, cerrados sin IA:
+     a) un sí suelto («vale», «está bien») no contestaba una pregunta de opciones ni de «¿quién…?», así que el modelo volvía
+        a preguntar: ahora la nota dice que asentir es la opción que Alma recomendó (o la primera), o un sí (repregAfirma_);
+     b) el paso 3 dejaba salir la pregunta repetida en cada turno: ahora sale sin ella;
+     c) la respuesta rápida de la voz (vozfluida.js, fluidaModelo_) no miraba nada: si repite una pregunta, pasa a la
+        secretaria, que tiene este guardia. Y un sí a una opción recomendada por voz la elige (uiDeVoz_, ui.js). */
 var REPREG_MIN_ = 30, REPREG_PARECIDO_ = 0.6, REPREG_PALABRAS_MIN_ = 2;
 var REPREG_VACIAS_ = ('que como cual cuales cuando donde quien quienes cuanto cuanta cuantos cuantas para por con sin del los las una uno unos unas ' +
   'esto esta este eso esa ese esos esas estos estas aqui alli ahi algo nada todo todos todas tambien solo mas menos muy ya aun asi pero porque ' +
@@ -19,6 +27,13 @@ var REPREG_VACIAS_ = ('que como cual cuales cuando donde quien quienes cuanto cu
   'quieres quiere quieras puedo puedes debo hago haga hace hacer hacemos dime digas decir confirmas confirma confirmame confirmar ' +
   'favor entonces bueno vale listo claro perfecto okay ok juan alma').split(' ');
 
+var REPREG_CIERRE_ = 'Listo, lo dejo así por ahora. Cuando quieras, me dices cómo seguimos.';
+/* Un sí suelto: solo palabras de asentir («vale, vale», «sí, está bien», «ok, dale»), sin la nota de la app. */
+var REPREG_SI_RE_ = /^(?:(?:si|sip|vale|va|ok|okay|okey|dale|claro|perfecto|listo|bueno|sale|de acuerdo|esta bien|me parece bien|me parece|correcto|exacto|eso|asi es|hazlo|adelante|por favor|porfa|alma)(?:\s+|$))+$/;
+function repregAfirma_(t) {
+  var s = repregNorm_(String(t || '').replace(/\(nota de la app:[^)]*\)/gi, ' '));
+  return !!s && s.split(' ').length <= 8 && REPREG_SI_RE_.test(s);
+}
 function repregNorm_(t) {
   return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ñ\s]/g, ' ').replace(/\s+/g, ' ').trim();
 }
@@ -55,7 +70,7 @@ function repregContexto_(previos, texto, ahoraMs) {
   }
   if (!preguntas.length) return null;
   respuestas.push(String(texto || ''));
-  return { preguntas: preguntas, respuesta: respuestas.filter(Boolean).join(' · ').replace(/\s+/g, ' ').slice(-600) };
+  return { preguntas: preguntas, respuesta: respuestas.filter(Boolean).join(' · ').replace(/\s+/g, ' ').slice(-600), afirma: repregAfirma_(texto) };
 }
 /* Paso 2: la pregunta de la respuesta nueva que ya se hizo, o ''. */
 function repregRepetida_(ctxRep, final) {
@@ -67,8 +82,21 @@ function repregRepetida_(ctxRep, final) {
   return '';
 }
 /* La nota con que el modelo vuelve a pensar (no la ve Juan). */
-function repregNota_(pregunta, respuesta) {
+function repregNota_(pregunta, respuesta, afirma) {
   return '(Sistema: esa pregunta ya la hiciste («' + String(pregunta).slice(0, 200) + '») y ya te respondió: «' + String(respuesta || '').slice(0, 600) +
     '». Tómala como respuesta: no la repitas ni la pidas con otras palabras. Si suma («X también», «y todo lo de antes»), súmalo a lo anterior; ' +
-    'si dice que ya está hecho o pagado, dalo por hecho. Avanza con eso y di solo el resultado. Pregunta solo si falta un dato distinto, en una frase.)';
+    'si dice que ya está hecho o pagado, dalo por hecho. ' +
+    (afirma ? 'Solo asintió: es un sí. Si tu pregunta tenía opciones, va la que recomendaste (o la primera): hazla o dila elegida; si era de sí o no, es sí. ' : '') +
+    'Avanza con eso y di solo el resultado. Pregunta solo si falta un dato distinto, en una frase.)';
+}
+/* Paso 3: la respuesta sin las preguntas que ya se hicieron; si no queda nada que decir, REPREG_CIERRE_. */
+function repregQuitar_(ctxRep, final) {
+  var t = String(final || ''), quitadas = 0;
+  repregPreguntas_(t).forEach(function (p) {
+    var ya = (ctxRep && ctxRep.preguntas || []).some(function (q) { return repregParecida_(p, q); });
+    if (ya) { t = t.replace(p, ' '); quitadas++; }
+  });
+  if (!quitadas) return String(final || '');
+  t = t.replace(/[ \t]+/g, ' ').replace(/\s+([,.;:!?…])/g, '$1').replace(/^[\s,;:—–-]+|[\s,;:—–-]+$/g, '').trim();
+  return repregPalabras_(t).length >= 2 ? t : REPREG_CIERRE_;
 }

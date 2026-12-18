@@ -382,6 +382,8 @@
     box-shadow: inset 0 0 0 .5px rgba(255,255,255,.18), inset 0 1px 0 rgba(255,255,255,.22); }
   #panel .aj-ico svg { width: 19px; height: 19px; }
   #panel .aj-ico.w { background: linear-gradient(160deg, #6F6867, #2F3030); }
+  #panel .aj-num { flex: none; min-width: 20px; height: 20px; padding: 0 6px; box-sizing: border-box; border-radius: 10px; background: #B54D36; color: #fff; font: 700 12px/20px system-ui, sans-serif; text-align: center; margin-left: 6px; }
+  #panel .aj-num[hidden] { display: none; }
   #panel .aj-ico.durazno { --c: #E9826A; } #panel .aj-ico.verde { --c: #7FA88A; } #panel .aj-ico.lila { --c: #9C96C8; } #panel .aj-ico.rojo { --c: #D9583A; }
   #panel .aj-ico.arena { --c: #D99A6C; } #panel .aj-ico.azul { --c: #7F98C2; } #panel .aj-ico.azul2 { --c: #5F7BA8; } #panel .aj-ico.malva { --c: #A98C93; }
   #panel .aj-ico.gris { --c: #8E8A86; } #panel .aj-ico.tinta { --c: #3E3F3F; }
@@ -2147,6 +2149,8 @@ window.AlmaLatido = (function () {
       <p class="nota-g">También lo mueves dejando el dedo quieto sobre el menú y arrastrándolo.</p></div>
       <p class="tit-g" data-auto data-grupo="alma">Alma</p>
       <div class="grupo aj-lista" data-auto data-grupo="alma">
+      <!-- Novedades (specs/2026-12-13-novedades; Juan, 12-dic-2026): lo último que cambió en Alma, primera del grupo, con el número de lo que falta probar; solo el principal -->
+      <button type="button" class="fila aj-ir" data-ir="novedades" id="g-novedades" hidden><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3.5M12 17.5V21M3 12h3.5M17.5 12H21M5.6 5.6l2.5 2.5M15.9 15.9l2.5 2.5M5.6 18.4l2.5-2.5M15.9 8.1l2.5-2.5"/></svg></i><span class="et"><b>Novedades</b><small id="aj-sub-novedades">Lo último que cambió en Alma</small></span><span class="aj-num" id="aj-num-novedades" hidden></span><span class="aj-chev" aria-hidden="true"></span></button>
       <button type="button" class="fila aj-ir" data-ir="voz" data-auto><i class="aj-ico lila" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 10.5v3M8 7.5v9M12 4.5v15M16 8v8M20 10.5v3"/></svg></i><span class="et"><b>Voz y modos</b><small id="aj-sub-voz">Escucha, calle, conferencia y compañero</small></span><span class="aj-chev" aria-hidden="true"></span></button>
       <button type="button" class="fila aj-ir" data-ir="avisos" data-auto><i class="aj-ico rojo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6.5 16v-4.8a5.5 5.5 0 0 1 11 0V16l1.6 2H4.9z"/><path d="M10 20.4a2.1 2.1 0 0 0 4 0"/></svg></i><span class="et"><b>Notificaciones</b><small id="aj-sub-avisos">Qué te dice al oído y qué suena</small></span><span class="aj-chev" aria-hidden="true"></span></button>
       <button type="button" class="fila aj-ir" data-ir="personalidad" data-auto><i class="aj-ico arena" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z"/><path d="M18.5 16.5l.6 1.6 1.6.6-1.6.6-.6 1.6-.6-1.6-1.6-.6 1.6-.6z"/></svg></i><span class="et"><b>Personalidad</b><small id="aj-sub-personalidad">Adaptación y Modo Weebo</small></span><span class="aj-chev" aria-hidden="true"></span></button>
@@ -2359,6 +2363,13 @@ window.AlmaLatido = (function () {
     </div>
     </div>
   </section>
+  <section class="aj-pag" data-pag="novedades" aria-label="Novedades" hidden>
+    <header class="aj-barra"><button type="button" class="aj-atras" aria-label="Volver a Ajustes"><span aria-hidden="true"></span>Ajustes</button><b class="aj-tit-chico">Novedades</b><button type="button" class="aj-listo">Listo</button></header>
+    <div class="aj-scroll">
+      <h3 class="aj-titulo">Novedades</h3>
+      <div id="nov-cont"></div>
+    </div>
+  </section>
   <section class="aj-pag" data-pag="cuatro" aria-label="Los 4 Fantásticos" hidden>
     <header class="aj-barra"><button type="button" class="aj-atras" aria-label="Volver a Ajustes"><span aria-hidden="true"></span>Ajustes</button><b class="aj-tit-chico">Los 4 Fantásticos</b><button type="button" class="aj-listo">Listo</button></header>
     <div class="aj-scroll">
@@ -2449,11 +2460,12 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-copia.js?v=2026-12-16-pruebas-secciones"></script>
 <script src="../js/sa-nav.js?v=2026-12-18-astro"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
-<script src="../js/sa-destino.js?v=2026-12-18-formas"></script>
+<script src="../js/sa-destino.js?v=2026-12-18-solo-pide"></script>
 <script src="../js/alma-fisica.js?v=2026-12-15-archivar"></script>
 <script src="../js/alma-alice.js?v=2026-12-17-tres-correcciones"></script>
 <script src="../js/sa-microfono.js?v=2026-12-13-esfera"></script>
 <script src="../js/sa-prueba.js?v=2026-12-17-armazon-tapa"></script>
+<script src="../js/sa-novedades.js?v=2026-12-18-novedades"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-loops.js?v=2026-12-11-loops"></script>
 <script src="../js/alma-bento.js?v=2026-12-17-chatvoz"></script>
@@ -2475,7 +2487,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-isla-reglas.js?v=2026-12-18-ipad-debajo"></script>
 <script src="../js/alma-isla.js?v=2026-12-18-pendientes"></script>
 <!-- Fijar en la Isla (Decisión 100): los pedidos fijados rotan en la isla; la etapa la manda el Hub (apps-script/progreso.js) -->
-<script src="../js/progreso-isla.js?v=2026-12-17-fijar"></script>
+<script src="../js/progreso-isla.js?v=2026-12-18-solo-pide"></script>
 <!-- La esfera de encargo y la mesa de trabajo (specs/2026-12-13-esfera-pestana): nace de Alma con el gesto de sa-nav (alDeslizar) -->
 <script src="../js/sa-pedal.js?v=2026-12-13-pedal-medio"></script>
 <script src="../js/sa-esfera.js?v=2026-12-17-cola-b"></script>
@@ -2577,20 +2589,25 @@ window.SAPulso = {
     areasIniciar();   // nada en fila (regla 7): las áreas se piden junto con pendientes y notificaciones, sin esperar
     /* Las notas de voz que no llegaron se vuelven a mandar solas aunque no se abra ninguna prueba (js/sa-prueba.js, nvAgenda) */
     if (window.SAPrueba && SAPrueba.notas && window.ALMA && ALMA.pruebaNota) SAPrueba.notas({ nota: function (b) { return ALMA.pruebaNota(b); } });
+    /* Abrir y ver una prueba (js/sa-prueba.js): las usan la pestaña Pruebas del Centro de mando y Novedades en Ajustes
+       (js/sa-novedades.js, window.AlmaPruebasApi), con la misma conducta */
+    var prAbrirApi = window.ALMA && window.SAPrueba && ALMA.pruebaEmpezar ? function (p) { return SAPrueba.abrir(p, { empezar: function (id) { return ALMA.pruebaEmpezar(id); }, paso: function (b) { return ALMA.pruebaPaso(b); }, terminar: function (b) { return ALMA.pruebaTerminar(b); }, visual: ALMA.pruebaVisual ? function (id) { return ALMA.pruebaVisual(id); } : null,
+        nota: ALMA.pruebaNota ? function (b) { return ALMA.pruebaNota(b); } : null, elegir: ALMA.pruebaElegir ? function (b) { return ALMA.pruebaElegir(b); } : null,   // Pruebas v2 (#1220)
+        dictar: function (o) { return ALMA.dictar ? ALMA.dictar(o) : ALMA.pendienteNota(o); } }); } : null;
+    var prVerApi = prAbrirApi && ALMA.pruebaDetalle ? function (p) { return SAPrueba.ver(p, { detalle: function (id) { return ALMA.pruebaDetalle(id); }, visual: ALMA.pruebaVisual ? function (id) { return ALMA.pruebaVisual(id); } : null,
+          nota: ALMA.pruebaNota ? function (b) { return ALMA.pruebaNota(b); } : null, elegir: ALMA.pruebaElegir ? function (b) { return ALMA.pruebaElegir(b); } : null,
+          dictar: function (o) { return ALMA.dictar ? ALMA.dictar(o) : ALMA.pendienteNota(o); } }); } : null;
+    if (prAbrirApi) window.AlmaPruebasApi = { abrir: prAbrirApi, ver: prVerApi };
     if (window.ALMA && ALMA.pendientes) SANav.update({ pendientes: { cargar: function () { return conHuella("pend", ALMA.pendientes); }, foto: fotoConAlgo(fotoLeer("pend")), hecho: function (id) { return ALMA.pendienteHecho(id); },
       resolver: function (id) { return ALMA.pendienteResolver(id); }, responder: function (id, t) { return ALMA.pendienteResponder(id, t); }, nota: function (o) { return ALMA.pendienteNota(o); }, unir: function (u) { return ALMA.unirPr(u); }, iconos: ICON },
       /* Pruebas guiadas (#1063): la pestaña Pruebas de Pendientes abre la prueba guiada (js/sa-prueba.js) con la voz local de Alma */
-      pruebas: window.SAPrueba && ALMA.pruebaEmpezar ? { abrir: function (p) { return SAPrueba.abrir(p, { empezar: function (id) { return ALMA.pruebaEmpezar(id); }, paso: function (b) { return ALMA.pruebaPaso(b); }, terminar: function (b) { return ALMA.pruebaTerminar(b); }, visual: ALMA.pruebaVisual ? function (id) { return ALMA.pruebaVisual(id); } : null,
-        nota: ALMA.pruebaNota ? function (b) { return ALMA.pruebaNota(b); } : null, elegir: ALMA.pruebaElegir ? function (b) { return ALMA.pruebaElegir(b); } : null,   // Pruebas v2 (#1220)
-        dictar: function (o) { return ALMA.dictar ? ALMA.dictar(o) : ALMA.pendienteNota(o); } }); },
+      pruebas: prAbrirApi ? { abrir: prAbrirApi,
         /* Plataforma de pruebas (Juan, 4-dic-2026): el historial (Recientes y por tipo) y abrir para ver, elegir y anotar sin probar */
         /* Rápido (7-dic-2026): { primeros: 10 } trae solo lo de arriba; su copia (SACopia.pruebas, sin textos libres) se pinta al
            instante la próxima vez, con «actualizando…» */
         historial: ALMA.pruebasHistorial ? function (o) { return Promise.resolve(ALMA.pruebasHistorial(o)).then(function (r) { return r && r.ok && r.parcial ? fotoGuardar("pruebas", r) : r; }); } : null,
         foto: fotoLeer("pruebas"),
-        ver: ALMA.pruebaDetalle ? function (p) { return SAPrueba.ver(p, { detalle: function (id) { return ALMA.pruebaDetalle(id); }, visual: ALMA.pruebaVisual ? function (id) { return ALMA.pruebaVisual(id); } : null,
-          nota: ALMA.pruebaNota ? function (b) { return ALMA.pruebaNota(b); } : null, elegir: ALMA.pruebaElegir ? function (b) { return ALMA.pruebaElegir(b); } : null,
-          dictar: function (o) { return ALMA.dictar ? ALMA.dictar(o) : ALMA.pendienteNota(o); } }); } : null } : null,
+        ver: prVerApi } : null,
       /* Mapas, junto a Pruebas (Juan, 6-dic-2026): la lista sale de alma/mapas.json y de los borradores de Juan (apps-script/mapas.js);
          tocar uno abre alma/mapas.html a pantalla completa en ese mapa */
       mapas: ALMA.mapasBorradores ? { lista: function () {
@@ -3867,7 +3884,7 @@ window.SAPulso = {
     if (window.matchMedia) { var mq = matchMedia("(min-width: 900px)"); var cambio = function () { if (!mq.matches && AJ.pag !== "raiz") ajAtras(); ajPrimera(); };
       if (mq.addEventListener) mq.addEventListener("change", cambio); else if (mq.addListener) mq.addListener(cambio); }
   })();
-  window.AlmaAjustes = { ir: function (n, sin) { ajIr(n, sin); }, atras: ajAtras, wear: ajWear };
+  window.AlmaAjustes = { ir: function (n, sin) { ajIr(n, sin); }, atras: ajAtras, wear: ajWear, principal: esPrincipalYa };
   /* El menú de Ajustes: Alma lleva de vuelta con Alma; dejar el dedo quieto sobre el menú y arrastrarlo lo cambia de lugar
      (suelta cerca de una orilla: izquierda, derecha, arriba o abajo). La hoja documental: sus botones y deslizar de lado. */
   (function () {
@@ -5305,6 +5322,48 @@ window.SAPulso = {
   $("b-ajustes").addEventListener("click", function () { if (mostrar()) pintar(); });
   $("panel").addEventListener("click", function (e) { var b = e.target.closest && e.target.closest('.aj-ir[data-ir="personalidad"]'); if (b) { setTimeout(armar, 350); setTimeout(armar, 900); } });
   window.AlmaProbarRoca = { mostrar: function () { if (mostrar()) pintar(); }, probar: probar };   // para las pruebas
+})();
+</script>
+<script>
+/* ── Novedades en Ajustes (js/sa-novedades.js; specs/2026-12-13-novedades; issue #1879) ─────────────────────────────────
+   Solo el administrador principal: la fila (primera del grupo Alma) con el número de lo que falta probar, y la página con las
+   7 más nuevas en Portadas y el resto Por proyecto. La fuente es la de la Plataforma de pruebas (ALMA.pruebasHistorial; el Hub
+   la guarda 10 min y vuelve a comprobar que es el principal). Abrir y ver una prueba: window.AlmaPruebasApi (conVoz).
+   Bloque aparte: no toca el arranque del inicio. */
+(function () {
+  "use strict";
+  var $ = function (id) { return document.getElementById(id); };
+  var NV = { vista: null, pide: null };
+  /* el principal sale de la misma comprobación de Ajustes (esPrincipalYa); el Hub lo vuelve a comprobar con la sesión.
+     Sin la prueba guiada (window.AlmaPruebasApi) la fila no sale: tocar un renglón tiene que abrir algo */
+  function listo() { return !!(window.SANovedades && window.ALMA && ALMA.pruebasHistorial && window.AlmaPruebasApi && window.AlmaAjustes && AlmaAjustes.principal && AlmaAjustes.principal()); }
+  function traer() { return Promise.resolve(ALMA.pruebasHistorial({})); }
+  function numero(r) {
+    var n = SANovedades.numero(r), b = $("aj-num-novedades"); if (!b) return;
+    b.hidden = !n; b.textContent = n > 99 ? "99+" : String(n);
+    b.setAttribute("aria-label", n + " por probar");
+  }
+  function alAbrir() {
+    var f = $("g-novedades"); if (!f) return;
+    if (!listo()) { f.hidden = true; return; }
+    f.hidden = false;
+    traer().then(function (r) { if (r && r.ok) numero(r); }, function () {});
+  }
+  function montar() {
+    if (!listo()) return;
+    var api = window.AlmaPruebasApi || {};
+    if (NV.vista) { NV.vista.cargar(); return; }
+    NV.vista = SANovedades.montar($("nov-cont"), {
+      cargar: function () { return traer().then(function (r) { if (r && r.ok) numero(r); return r; }); },
+      abrir: api.abrir || null, ver: api.ver || null,
+      marcar: function (ids) { return ALMA.revisadoMarcar ? ALMA.revisadoMarcar(ids) : null; }
+    });
+  }
+  $("b-ajustes").addEventListener("click", alAbrir);
+  $("g-novedades").addEventListener("click", montar);   // antes de ajIr: la primera vez monta y las siguientes refresca
+  /* el enlace directo (#ajustes-novedades) y el iPad abren la página sin tocar la fila */
+  var pag = document.querySelector('#panel .aj-pag[data-pag="novedades"]');
+  if (pag && window.MutationObserver) new MutationObserver(function () { if (!pag.hidden && pag.classList.contains("on") && !NV.vista) montar(); }).observe(pag, { attributes: true, attributeFilter: ["class", "hidden"] });
 })();
 </script>
 <script>
@@ -7455,10 +7514,11 @@ window.SAPulso = {
   var h = location.hash;
   /* #reportes (la fila «Reportes» de Ajustes y el volver de Gasto de Alma): abre el Centro de mando en Reportes */
   if (h === "#reportes") { setTimeout(function () { if (window.SANav && SANav.pendientes) SANav.pendientes("reportes"); }, 1200); return; }
-  if (h !== "#ajustes" && h !== "#ajustes-llaves" && h !== "#ajustes-cuatro") return;
+  if (h !== "#ajustes" && h !== "#ajustes-llaves" && h !== "#ajustes-cuatro" && h !== "#ajustes-novedades") return;
   setTimeout(function () {
     var b = document.getElementById("b-ajustes"); if (!b) return; b.click();
     /* Llaves vive en su página (Ajustes → Avanzado → Llaves, #744): se abre esa página; sin ella, se baja hasta su título */
+    if (h === "#ajustes-novedades") setTimeout(function () { if (window.AlmaAjustes && AlmaAjustes.ir) AlmaAjustes.ir("novedades"); }, 500);   // Novedades (#1879)
     if (h === "#ajustes-cuatro") setTimeout(function () { if (window.AlmaAjustes && AlmaAjustes.ir) AlmaAjustes.ir("cuatro"); }, 500);   // Los 4 Fantásticos (T2)
     if (h === "#ajustes-llaves") setTimeout(function () { if (window.AlmaAjustes && AlmaAjustes.ir) { AlmaAjustes.ir("llaves"); return; } var t = document.getElementById("t-llaves"); if (t && !t.hidden) t.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, 500);
   }, 1200);

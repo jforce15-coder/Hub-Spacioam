@@ -2,6 +2,8 @@
 **Estado:** vigente
 **Fecha:** 17-dic-2026 · **Quién decidió:** Juan (qué) · Claude (técnica: cómo)
 
+> La Decisión 117 saca de la isla lo informativo: ya no suma al número ni trae «Entendido»; lo que pide algo trae sus respuestas rápidas.
+
 ## Contexto
 El 17-dic Juan mandó una captura de su iPhone: una hoja oscura enorme bajo la isla, la roca de Alma encima del título,
 «QUÉ PASÓ» en mayúsculas, un texto que solo decía dónde estaba el resumen, un «Por qué te llega» genérico y cinco botones de

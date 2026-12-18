@@ -662,6 +662,9 @@ function cuatroLAccion_(e, ahora, rol, nombre, inp, pedidoId) {
       return { r: { ok: true }, afuera: { tipo: nombre, parte: pt ? pt.id : '', aparato: pt ? pt.aparato : '' } };
     }
     if (nombre === 'entregar' || nombre === 'trabado') {
+      /* Una entrega vacía no cierra el turno (18-dic-2026: el Buscador entregó sin resultado y el Coordinador lo recibió
+         «vacío»): lo que encontró va en resultado. Decisión 115 (docs/decisiones/115-los-4-retoman-lo-trabado.md) */
+      if (nombre === 'entregar' && String(inp.resultado || '').trim().length < 20) return { ok: false, seguir: true, error: 'resultado vacío: escribe ahí lo que encontraste (datos, pasos y enlaces), no en el texto suelto. Si no encontraste nada, usa trabado con el motivo.' };
       var obj = e.agentes[rol].objetivo, tipo = nombre === 'trabado' ? 'trabado' : 'terminado', texto = String(inp.resultado || '').trim() + ((inp.fuentes || []).length ? ' · Fuentes: ' + [].concat(inp.fuentes).slice(0, 5).join(' ') : '');
       t = cuatroTerminar_(e, ahora, rol, { tipo: tipo, hecho: texto, pendiente: inp.pendiente || (tipo === 'trabado' ? inp.motivo : ''), motivo: inp.motivo || '', forzar: true });
       if (!t.ok) return { ok: false, seguir: true, error: t.error };

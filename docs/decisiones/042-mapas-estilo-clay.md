@@ -24,7 +24,7 @@ mate y con un brillo suave. Ese estilo vivía solo en un banco del scratchpad. L
   cambia algún valor (`pvMapaSinClay_`). Un banco que solo habla de eso sin dibujar un mapa lo dice con `data-sin-mapa`.
 - **Los mapas de Google** que el Hub incrusta (la tarjeta de mapa del inicio y la hoja de Tu día) siguen siendo de Google
   (Juan, 20-nov-2026), llevados a clay con el filtro `--mapa-filtro-google`; su boceto y su fondo, con `--mapa-*`.
-- Desde el 18-dic-2026 la app sigue la Fase del día: Decisión 116.
+- Desde el 18-dic-2026 la app sigue la Fase del día: Decisión 118.
 
 ## Por qué
 Juan ya lo había elegido mirando. Que la decisión viva en un token y en la herramienta que guarda los bancos hace que

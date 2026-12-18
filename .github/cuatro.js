@@ -147,7 +147,7 @@ const enCaja = (c, fn) => vm.runInContext('(' + fn.toString() + ')', c);
   const c = caja(), t = top(c);
   const obj = ['Buscar 3 hoteles en Antigua para el sábado'];
   ok(c.cuatroFoco_(obj, 'Buscar hoteles en Antigua', 'Junta precios para el sábado').ok, 'un paso que nombra el objetivo pasa');
-  ok(!c.cuatroFoco_(obj, 'Buscar hoteles', '').ok, 'sin porqué, no pasa');
+  ok(c.cuatroFoco_(obj, 'Buscar hoteles en Antigua', '').ok && !c.cuatroFoco_(obj, 'Leer noticias de fútbol', '').ok, 'sin porqué, el foco se mide con el paso solo: el del objetivo pasa, el de afuera se niega (Decisión 115)');
   ok(!c.cuatroFoco_(obj, 'Leer noticias de fútbol', 'Me pareció interesante').ok, 'lo que no sirve al objetivo se niega');
   ok(/pago/.test(c.cuatroFoco_(obj, 'Pagar el hotel de Antigua', 'Asegurar el hotel del sábado').motivo || ''), 'pagar nunca es un paso (Aprobar pago)');
   ok(/mensaje/.test(c.cuatroFoco_(obj, 'Enviar mensaje al hotel de Antigua', 'Preguntar por el sábado').motivo || ''), 'mandar un mensaje nunca es un paso (va por la acción mensaje)');
@@ -478,6 +478,16 @@ const enCaja = (c, fn) => vm.runInContext('(' + fn.toString() + ')', c);
   ok(NP('Revisar los pasos del trámite; no pagar ni enviar mensajes a nadie') === '', '«no pagar ni enviar mensajes» no frena un paso de leer');
   ok(/Un pago no es un paso/.test(NP('Pagar el trámite en la página oficial')), 'pagar sigue sin ser un paso');
   ok(/Un mensaje a alguien/.test(NP('Enviar un mensaje al equipo')), 'enviar un mensaje sigue sin ser un paso'); }
+
+/* Pedido pc1797550473825 (17-dic-2026; Decisión 116): la palabra «API Key» no frena; el valor y pedir manejarlo, sí. */
+{ const c = caja(), S = c.cuatroSecreto_;
+  ok(S('Llévame a Alibaba Model Studio hasta “API Key” y toca “Create API Key”') === '', 'ir hasta «API Key» y tocar «Create API Key» sí se puede');
+  ok(S('crea la llave de DashScope en la región Singapur') === '', 'crear la llave de DashScope sí se puede');
+  ok(S('escribe la api key en el campo') !== '' && S('copia el token y guárdalo') !== '' && S('dime la llave') !== '', 'escribir, copiar o decir una llave sigue frenado');
+  ok(/parece una llave/.test(S('la llave es sk-' + 'a'.repeat(32))), 'el valor de una llave (sk-…) se frena');
+  ok(S('mi contraseña es x') !== '' && S('paga con 4111 1111 1111 1111') !== '', 'contraseña y tarjeta siguen frenadas');
+  const t = c.cuatroTaparLlaves_({ texto: 'Tu llave: sk-' + 'b'.repeat(32), lista: ['AIza' + 'c'.repeat(35)], n: 3 });
+  ok(!/sk-b|AIzac/.test(JSON.stringify(t)) && /llave tapada/.test(t.texto) && t.n === 3, 'cuatroTaparLlaves_ tapa la llave en textos, listas y objetos'); }
 
 if (fallo) { console.log('::error::Los 4 Fantásticos: algo del motor no cumple (apps-script/cuatro.js).'); process.exit(1); }
 console.log('Los 4 Fantásticos: el motor cumple.');

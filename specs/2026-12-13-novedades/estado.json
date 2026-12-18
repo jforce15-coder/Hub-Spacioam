@@ -2,9 +2,14 @@
   "kit": "construir",
   "nombre": "novedades",
   "abierto": "2026-12-13",
-  "fase": "aclarar",
+  "fase": "construir",
   "hechas": {
-    "recibir": "2026-12-13"
+    "recibir": "2026-12-13",
+    "especificar": "2026-12-13",
+    "aclarar": "2026-12-18",
+    "planear": "2026-12-18",
+    "tareas": "2026-12-18",
+    "analizar": "2026-12-18"
   },
   "veredicto": null,
   "prs": [

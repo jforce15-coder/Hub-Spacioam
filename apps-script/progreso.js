@@ -44,6 +44,13 @@ var PROGRESO_PAGES_MS_ = 600000;           // GitHub Pages guarda la página 10 
 var PROGRESO_PUBLICA_ = /^(publicar|mudar|build|deploy|report-build-status|app|procesado)$|testflight|publicar/i;
 var PROGRESO_LOG_MAX_ = 14;
 var PROGRESO_LISTA_MAX_ = 30;
+/* LA ISLA MUESTRA SOLA EL AVANCE (Juan, 18-dic-2026: «ver el progreso de alguna solicitud… que vaya poniendo los timelines y
+   muestre cuando se quedaron atorados»). Los avisos de «cambio listo», «unido» o «retomé» ya no salen (mensajeIsla_,
+   mensajes.js): en su lugar, la isla rota también las solicitudes que se mueven ahora o que se quedaron atoradas, sin que
+   Juan las fije. progresoAuto_ es la única que las elige: las que esperan a Juan o se detuvieron (hasta 24 h), las que se
+   movieron en las últimas 3 h y las que llegaron a «En tu app» hace menos de una hora; como mucho 3, las atoradas primero.
+   Decisión 117 (docs/decisiones/117-la-isla-solo-pide-o-muestra-el-avance.md) */
+var PROGRESO_AUTO_MAX_ = 3, PROGRESO_AUTO_MS_ = 3 * 3600000, PROGRESO_AUTO_ATORADO_MS_ = 86400000, PROGRESO_AUTO_CANDIDATOS_ = 6;
 
 function progresoEtapaDe_(k) { for (var i = 0; i < PROGRESO_ETAPAS_.length; i++) if (PROGRESO_ETAPAS_[i].k === k) return PROGRESO_ETAPAS_[i]; return PROGRESO_ETAPAS_[0]; }
 function progresoCorto_(s, n) { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).trim() + '…' : s; }
@@ -134,6 +141,27 @@ function progresoLog_(log, etapa, ahora) {
   var ult = log[log.length - 1];
   if (!ult || ult[0] !== etapa.k) log.push([etapa.k, ahora, etapa.frase]);
   return log.slice(-PROGRESO_LOG_MAX_);
+}
+
+/* Las candidatas (del registro, sin GitHub): abiertas, no fijadas y movidas en las últimas 24 h, las más nuevas primero. */
+function progresoAutoCandidatos_(todos, fijadas, ahora) {
+  return (todos || []).filter(function (p) {
+    return p && p.id && !fijadas[p.id] && p.estado !== 'archivado' && p.estado !== 'cerrado' && (Number(p.actualizado) || 0) >= ahora - PROGRESO_AUTO_ATORADO_MS_;
+  }).sort(function (x, y) { return (Number(y.actualizado) || 0) - (Number(x.actualizado) || 0); }).slice(0, PROGRESO_AUTO_CANDIDATOS_);
+}
+/* Con su etapa ya calculada: las que la isla muestra sola. pedidos: [{ id, corto, etapa, actualizado }] → [{ id, corto,
+   etapa, quitar_en, auto: true }] (quitar_en: una hora después de llegar a «En tu app»; la isla solo compara la hora). */
+function progresoAuto_(pedidos, ahora) {
+  var at = function (x) { return /^(detenido|decision)$/.test((x.etapa || {}).tono || ''); };
+  return (pedidos || []).filter(function (x) {
+    var act = Number(x.actualizado) || 0, e = x.etapa || {};
+    if (at(x)) return act >= ahora - PROGRESO_AUTO_ATORADO_MS_;
+    if (e.hecho) return act >= ahora - PROGRESO_QUEDA_MS_;
+    return act >= ahora - PROGRESO_AUTO_MS_;
+  }).sort(function (x, y) { return (at(y) - at(x)) || ((Number(y.actualizado) || 0) - (Number(x.actualizado) || 0)); })
+    .slice(0, PROGRESO_AUTO_MAX_).map(function (x) {
+      return { id: x.id, corto: x.corto, etapa: x.etapa, quitar_en: x.etapa && x.etapa.hecho ? (Number(x.actualizado) || ahora) + PROGRESO_QUEDA_MS_ : 0, auto: true };
+    });
 }
 
 /* Los fijados del principal, vivos: marca cuándo llegó cada uno a «En tu app», le pone su quitar_en y quita los vistos o
@@ -240,9 +268,10 @@ function progresoLista_(adm, b) {
   var ahora = Date.now(), cliente = { build: Number(b.build) || 0, cargada: Number(b.cargada) || 0 };
   var fij = progresoFijadosLeer_(), ids = {}; fij.forEach(function (f) { if (f && f.id) ids[f.id] = 1; });
   var todos = regLista_({ email: adm && adm.email, abiertos: false });
-  var dia = ahora - 86400000;
+  var dia = ahora - 86400000, cand = {};
+  progresoAutoCandidatos_(todos, ids, ahora).forEach(function (p) { cand[p.id] = 1; });   // la isla muestra sola el avance (Decisión 117)
   var l = todos.filter(function (p) {
-    if (ids[p.id]) return true;
+    if (ids[p.id] || cand[p.id]) return true;
     if (b.solo_fijados) return false;
     if (p.estado === 'archivado' || p.estado === 'cerrado') return false;
     return p.tipo !== 'hecho' || (Number(p.actualizado) || 0) > dia;
@@ -255,6 +284,8 @@ function progresoLista_(adm, b) {
   var porId = {}; pedidos.forEach(function (x) { porId[x.id] = x; });
   var fijados = v.fijados.filter(function (f) { return porId[f.id]; }).map(function (f) { var x = porId[f.id]; return { id: f.id, corto: x.corto, etapa: x.etapa, quitar_en: f.quitar_en }; });
   pedidos.forEach(function (x) { x.fijado = !!fijados.some(function (f) { return f.id === x.id; }); });
+  /* Después de los fijados, las que la isla muestra sola (no cuentan como fijadas: el botón Fijar sigue igual). */
+  fijados = fijados.concat(progresoAuto_(pedidos.filter(function (x) { return cand[x.id] && !x.fijado; }), ahora)).slice(0, PROGRESO_FIJADOS_MAX_);
   return { ok: true, ahora: ahora, etapas: PROGRESO_ETAPAS_, linea: PROGRESO_LINEA_, roles: PROGRESO_ROLES_, pedidos: b.solo_fijados ? pedidos.filter(function (x) { return x.fijado; }) : pedidos, fijados: fijados, max: PROGRESO_FIJADOS_MAX_, queda_ms: PROGRESO_QUEDA_MS_ };
 }
 /* progreso_fijar { id, fijar } → fija o suelta un pedido en la Isla */

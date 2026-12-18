@@ -214,6 +214,10 @@ jobs:
         # 17-dic-2026: Juan pidió Herramientas, Ficha, Comidas del día con el Diseñador de cocina, Logros y desayunos rápidos (Decisión 086).
         run: node .github/cocina-mia.js
 
+      - name: Jam session en la Cocina, entra solo quien acepta que se graba, el anfitrión marca el paso y el temporizador, ningún correo sale a los demás (dobles)
+        # 18-dic-2026: Juan pidió la Jam session en Cocina (nace en la isla, banco C).
+        run: node .github/cocina-jam.js
+
       - name: Aviso de logro, primero C (el sello con el Nivel) y luego A arriba (la isla o la píldora), un solo C y un solo A por tanda y nunca dos a la vez (dobles)
         # 17-dic-2026: Juan eligió en el banco «Aviso de logro»: «Debería salir C y después pasan algunos segundos y sale en la parte de arriba A».
         run: node .github/logro-aviso.js

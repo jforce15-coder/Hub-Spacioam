@@ -106,5 +106,46 @@ const ped = (e, id) => c.cuatroPedido_(e, id);
   ok(fs.existsSync(path.join(R, 'docs/decisiones/104-los-4-no-se-apagan-con-trabajo.md')), '7 · la Decisión 104 existe');
 }
 
+/* 8. Retomar lanza el turno real (Decisión 110 (docs/decisiones/110-retomar-lanza-el-turno-real.md); Juan, 18-dic-2026: «Los 4 fantásticos atorados nuevamente»). Antes: al
+   encender, el Coordinador quedaba «trabajando · Empezando» sin que nadie corriera su turno, y a los 10 min «Espera algo de
+   ti» sin pregunta. Con dobles del candado, las propiedades y el disparador. */
+{
+  const props = {}, tics = [];
+  c.conCandado_ = fn => fn();
+  c.PropertiesService = { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: k => { delete props[k]; } }) };
+  c.cuatroInformesEscribir_ = () => {};
+  c.cuatroTicProgramar_ = ms => { tics.push(ms); return ''; };
+  const P = 'CUATRO_PRUEBA', ahora = Date.now();
+  /* Un pedido pendiente (apagado a medias) y Los 4 apagados */
+  c.cuatroCon_(P, e => { e.pedidos.push({ id: 'p1', objetivo: 'Pedido de trámite: averiguar los requisitos, solo leyendo', creado: ahora - H, origen: 'chat', estado: 'pendiente', gasto: 0, ahorro: 0, pend: { ts: ahora - H, motivo: 'x', hecho: '' } }); return {}; });
+  ok(tics.length === 0, '8 · apagados, nadie trabaja: no se lanza nada');
+  const r = c.cuatroCon_(P, (e, t, tp) => c.cuatroEncender_(e, t, tp, 'Juan'));
+  ok(r.estado.agentes.coordinador.estado === 'trabajando' && tics.length === 1, '8 · encender con un pendiente lanza el turno real del Coordinador (se programa el tic)');
+  c.cuatroCon_(P, () => ({}));
+  ok(tics.length === 1, '8 · leer sin cambios no vuelve a lanzar');
+  c.CUATRO_EN_TIC_ = true; c.cuatroCon_(P, e => { e.agentes.coordinador.desde = 1; return {}; }); c.CUATRO_EN_TIC_ = false;
+  ok(tics.length === 1, '8 · dentro del tic no se reprograma (el tic sigue solo)');
+  /* Sin avance: primero se relanza solo; la segunda vez se traba con el motivo, sin «Espera algo de ti» */
+  const e = c.cuatroNuevo_(); c.cuatroAlDia_(e, T0, DIA); c.cuatroEncender_(e, T0, topes, 'Juan');
+  c.cuatroPedir_(e, T0, 'Pedido de trámite: buscar los requisitos', 'chat');
+  const f0 = c.cuatroFirmaCorre_(e);
+  c.cuatroAlDia_(e, T0 + 11 * MIN, DIA);
+  ok(e.agentes.coordinador.estado === 'trabajando' && e.agentes.coordinador.reintento === 1 && c.cuatroLanzaToca_(f0, c.cuatroFirmaCorre_(e)), '8 · sin un paso en 10 min (atasco técnico): se relanza solo una vez');
+  c.cuatroAlDia_(e, T0 + 22 * MIN, DIA);
+  const co = e.agentes.coordinador;
+  const MAPA = {}; vm.runInNewContext(fs.readFileSync(path.join(R, 'js/alma-cuatro-mapa.js'), 'utf8'), { window: MAPA });
+  ok(co.estado === 'trabado' && co.espera.que !== 'persona' && !c.cuatroEsperaJuan_(co) && /^Se trabó: No arrancó/.test(co.paso), '8 · la segunda vez se traba con el motivo a la vista, sin pedirle nada a Juan');
+  ok(MAPA.AlmaCuatroMapa.necesita({ estado: co.estado, espera: co.espera.que }) === '', '8 · el mapa ya no dice «Espera algo de ti» por un atasco técnico');
+  const f1 = c.cuatroFirmaCorre_(e), rr = c.cuatroCoordRelanzar_(e, T0 + 23 * MIN);
+  ok(rr.ok && co.estado === 'trabajando' && !co.espera && c.cuatroLanzaToca_(f1, c.cuatroFirmaCorre_(e)), '8 · reiniciar al Coordinador lo relanza con su nota (y se lanza su turno)');
+  /* Unir repetidos en curso: el que queda conserva las restricciones y el Coordinador toma lo siguiente */
+  const u = c.cuatroNuevo_(); c.cuatroAlDia_(u, T0, DIA); c.cuatroEncender_(u, T0, topes, 'Juan');
+  const a1 = c.cuatroPedir_(u, T0, 'Pedido de trámite A, solo leyendo', 'chat').pedido, a2 = c.cuatroPedir_(u, T0 + 1, 'Pedido de trámite A otra vez', 'chat').pedido, a3 = c.cuatroPedir_(u, T0 + 2, 'Pedido de trámite A con el certificado', 'chat').pedido;
+  c.cuatroPendientesMigrar_(u, T0 + 3, 2, { [a1]: a3, [a2]: a3 }, { [a3]: 'Solo leer.' });
+  ok(ped(u, a1).estado === 'unido' && ped(u, a2).estado === 'unido' && /Solo leer\.$/.test(ped(u, a3).objetivo) && u.agentes.coordinador.pedido === a3 && u.agentes.coordinador.estado === 'trabajando' && !u.cola.length, '8 · unir repetidos en curso: queda uno, con sus restricciones, y su Coordinador trabaja');
+  const K = leer('cuatro.js');
+  ok(/function cuatroTrabar_[\s\S]{0,400}que: 'tecnico'/.test(K), '8 · pirámide: cuatroTrabar_ nunca pone «persona» (eso solo lo pone el agente con su pregunta)');
+}
+
 if (fallo) { console.log('::error::Los 4 no se apagan con trabajo: algo no cumple (Decisión 104).'); process.exit(1); }
 console.log('Los 4 no se apagan con trabajo: todo bien.');

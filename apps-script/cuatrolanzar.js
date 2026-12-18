@@ -357,14 +357,19 @@ function cuatroLContextoLimpiar_(vivos) {
 }
 
 /* ── El disparador: uno solo, de un solo uso ── */
+/* Un solo disparador por ejecución: si ya quedó uno igual o más pronto, no se rehace (cuatroCon_ también lanza; Decisión 110 (docs/decisiones/110-retomar-lanza-el-turno-real.md)). */
+var CUATRO_L_TIC_PUESTO_ = 0;
 function cuatroTicProgramar_(ms) {
+  var cuando = Date.now() + Math.max(1000, Math.round(Number(ms) || CUATRO_L_SIGUE_MS_));
+  if (CUATRO_L_TIC_PUESTO_ > Date.now() && CUATRO_L_TIC_PUESTO_ <= cuando) return '';
   try {
     ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === CUATRO_L_TIC_FN_; }).forEach(function (t) { ScriptApp.deleteTrigger(t); });
     ScriptApp.newTrigger(CUATRO_L_TIC_FN_).timeBased().after(Math.max(1000, Math.round(Number(ms) || CUATRO_L_SIGUE_MS_))).create();
+    CUATRO_L_TIC_PUESTO_ = cuando;
     return '';
   } catch (e) { console.error('cuatroTicProgramar_: ' + e); return String(e && e.message || e).slice(0, 160); }
 }
-function cuatroTicQuitar_() { try { ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === CUATRO_L_TIC_FN_; }).forEach(function (t) { ScriptApp.deleteTrigger(t); }); } catch (e) {} }
+function cuatroTicQuitar_() { CUATRO_L_TIC_PUESTO_ = 0; try { ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === CUATRO_L_TIC_FN_; }).forEach(function (t) { ScriptApp.deleteTrigger(t); }); } catch (e) {} }
 /* Un tic a la vez: la marca CUATRO_TIC (con su hora; vieja de 6 min, se ignora). */
 function cuatroLTomar_(t0) {
   return conCandado_(function () {
@@ -390,6 +395,7 @@ function cuatroTicCorrer_() {
   var adm = agPrincipal_(); if (!adm || !esAdminPrincipal_(adm)) return { ok: false, motivo: 'sin administrador principal' };
   if (!cuatroLTomar_(t0)) { cuatroTicProgramar_(CUATRO_L_SIGUE_MS_); return { ok: false, motivo: 'ya corre otro tic' }; }
   var turnos = [];
+  CUATRO_EN_TIC_ = true;   // dentro del tic, cuatroCon_ no reprograma (el tic sigue solo; Decisión 110 (docs/decisiones/110-retomar-lanza-el-turno-real.md))
   try {
     cuatroLPaginas_(adm);
     try { cuatroLAlmaTraer_(adm); } catch (xa) { console.error('cuatroLAlmaTraer_: ' + xa); }   // Decisión 080
@@ -417,7 +423,7 @@ function cuatroTicCorrer_() {
     cuatroLLimpiar_(e);
     if (sigue) cuatroTicProgramar_(sigue);
     return { ok: true, turnos: turnos, sigue_ms: sigue };
-  } finally { cuatroLSoltar_(); }
+  } finally { CUATRO_EN_TIC_ = false; cuatroLSoltar_(); }
 }
 /* Lo que ya no corre se olvida: lo entregado de pedidos cerrados y los despertares de quien ya no trabaja. */
 function cuatroLLimpiar_(e) {

@@ -285,6 +285,7 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   const u = c.cuatroHerramienta_(PRINCIPAL, { accion: 'una_hora_mas' });
   ok(u.ok && /hora/.test(u.que), '«una hora más» desde el chat');
   const nd = x.disparadores.length;
+  c.CUATRO_L_TIC_PUESTO_ = 0;   // otra ejecución de Apps Script (el «un disparador por ejecución» vive en memoria)
   const ap = c.cuatroHerramienta_(PRINCIPAL, { accion: 'apagar' });
   ok(ap.ok && /Apagados/.test(ap.estado) && x.disparadores.length === nd + 1, '«apaga a los 4»: se apagan y un tic saca la tarjeta con lo pendiente');
   c.cuatroTicCorrer_();

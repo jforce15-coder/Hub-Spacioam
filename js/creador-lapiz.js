@@ -22,7 +22,7 @@
      El proceso (Juan, 18-dic-2026): fase storyboard → still → creacion. puedeFase(e, fase) → { ok, falta };
      fichaDeStoryboard(p, e) · aplicarFicha(e, n, cambios) (el movie still: personajes, escena, iluminación, escenario,
      efectos) · agregarNota(e, n, 'escena'|'transicion', texto, voz) · transicionDe(texto) · fichaFalta(p).
-     Este SVG es el boceto rápido y sin costo; el estilo del cuadro terminado (Disney 80-90 y Pixar) y su prompt viven en
+     Este SVG es el boceto rápido y sin costo; el estilo acordado del cuadro terminado y su prompt viven en
      apps-script/storyboardestilo.js (Decisión 125 (docs/decisiones/125-estilo-de-storyboards-y-proceso-del-creador.md)).
      ESQUEMA                     → las listas que acepta (las lee el prompt de Claude) */
 (function (raiz) {

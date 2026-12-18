@@ -184,10 +184,23 @@ function vozSeguirGuardar_(o) {
     } catch (e) { console.error('temaActualId_: ' + e); }
   }
   paso('tema');
+  /* Guardia 18-dic-2026 (conv del 18-dic 04:23 UTC, 17,2 s): el anillo (orb 1,1 s) se crea en vozSeguirPronto, fuera de la
+     llamada, y el disparador ya no lista ni borra los otros (disp 1,3 s). Mientras tanto el pedido queda «en fila»
+     (spFilaClave_, 10 min) y spEnCurso_ lo ve: «¿alguna noticia?» y el repetido siguen funcionando.
+     Decisión 070 (docs/decisiones/070-reserva-del-corte-aprende.md) */
+  if (o.orb) o.orb_pend = 1;
   var id = 'sg' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), s = JSON.stringify(o), c = CacheService.getScriptCache(), partes = {}, n = 0;
   for (var i = 0; i < s.length; i += 90000) partes[id + '_' + (n++)] = s.slice(i, i + 90000);
   partes[id] = String(n);
   c.putAll(partes, 21600);
+  if (o.orb) {
+    try {
+      var ped = String(o.pedido || '').slice(0, 400), kf = spFilaClave_(o.email), fila = []; try { fila = JSON.parse(c.get(kf) || '[]') || []; } catch (e) {}
+      fila = (Array.isArray(fila) ? fila : []).filter(function (x) { return x && Date.now() - Number(x.desde || 0) < 600000; }).slice(-4);   // dos cortes seguidos: los dos en fila
+      fila.push({ id: o.orb, pedido: ped, texto: ped, nombre: orbitaNombre_(o.pedido), estado: 'en_curso', fuente: 'segundo_plano', paso: 'En fila', desde: Date.now() });
+      c.put(kf, JSON.stringify(fila), 600);
+    } catch (e) { console.error('sp_fila: ' + e); }
+  }
   paso('cache');
   var soltar = candadoTomar_(10000, { usuario: true, lanzar: true });
   try {
@@ -195,17 +208,13 @@ function vozSeguirGuardar_(o) {
     cola.push({ id: id, email: o.email, t: Date.now() }); p.setProperty('VOZ_SEGUIR', JSON.stringify(cola.slice(-10)));
   } finally { soltar(); }
   paso('cola');
-  try { orbitaEmpieza_(o.email, o.pedido, 'segundo_plano', '', o.orb, o.tema); } catch (e) { console.error('orbitaEmpieza_: ' + e); }
-  paso('orb');
   /* Guardia 10-dic-2026 (parte 5): borrar y crear el disparador tardaba ~1-1,5 s dentro de la llamada; si ya hay uno
-     programado hace menos de 60 s (marca vsp_disp), ese mismo recoge este pedido de la cola (vozSeguirPronto saca hasta 4). */
+     programado hace menos de 60 s (marca vsp_disp), ese mismo recoge este pedido de la cola (vozSeguirPronto saca hasta 4).
+     Guardia 18-dic-2026: aquí ya no se listan ni se borran los viejos (vozSeguirPronto los borra todos al empezar). */
   if (c.get('vsp_disp')) det.disp_ya = 1;
   else {
-    try {
-      ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'vozSeguirPronto'; }).forEach(function (t) { ScriptApp.deleteTrigger(t); });
-      ScriptApp.newTrigger('vozSeguirPronto').timeBased().after(5000).create();
-      c.put('vsp_disp', '1', 60);
-    } catch (e) { console.error('trigger vozSeguirPronto: ' + e); }
+    c.put('vsp_disp', '1', 60);
+    try { ScriptApp.newTrigger('vozSeguirPronto').timeBased().after(5000).create(); } catch (e) { try { c.remove('vsp_disp'); } catch (x) {} console.error('trigger vozSeguirPronto: ' + e); }   // si falla, el próximo corte lo intenta
   }
   paso('disp');
   if (typeof AG_MS_ !== 'undefined' && AG_MS_) AG_MS_.corte_det = det;
@@ -237,6 +246,7 @@ function vozSeguirHerr_(o) {
 function vozSeguirPronto() {
   cupoCanal_('Voz');
   try { CacheService.getScriptCache().remove('vsp_disp'); } catch (e) {}   // ya corre: el próximo corte programa otro (parte 5)
+  corteReservaGuardar_();   // los últimos cortes a la propiedad: la reserva no se olvida cuando vence la caché (calle.js, Decisión 070)
   ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'vozSeguirPronto'; }).forEach(function (t) { ScriptApp.deleteTrigger(t); });
   var p = PropertiesService.getScriptProperties();
   for (var n = 0; n < 4; n++) {
@@ -249,6 +259,14 @@ function vozSeguirPronto() {
     if (!it) return;
     var o = vozSeguirLeer_(it.id), adm = o && adminsOp_().filter(function (a) { return a.email === o.email; })[0];
     if (!adm) continue;
+    if (o.orb_pend && o.orb) {   // el anillo que el corte ya no crea dentro de la llamada (guardia 18-dic-2026, Decisión 070)
+      try { orbitaEmpieza_(adm.email, o.pedido, 'segundo_plano', '', o.orb, o.tema || ''); } catch (e) { console.error('orbitaEmpieza_ (pronto): ' + e); }
+      try {   // sale de la fila solo este pedido (otro corte puede seguir esperando su turno)
+        var cf = CacheService.getScriptCache(), kf = spFilaClave_(adm.email), fl = JSON.parse(cf.get(kf) || '[]') || [];
+        fl = (Array.isArray(fl) ? fl : []).filter(function (x) { return x && x.id !== o.orb; });
+        if (fl.length) cf.put(kf, JSON.stringify(fl), 600); else cf.remove(kf);
+      } catch (e) {}
+    }
     if (o.tema_nuevo && !o.tema) {   // el tema que el turno cortado abría (vozSeguirGuardar_, Decisión 070)
       try {
         var tn = temaCrear_(adm, o.tema_nuevo); o.tema = (tn && tn.id) || '';

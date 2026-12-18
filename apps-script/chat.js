@@ -556,7 +556,7 @@ function chatTemasDe_(filas, nombres) {
     if (!f.tema || !nombres[f.tema]) return;
     var x = m[f.tema]; if (!x) { x = m[f.tema] = { id: f.tema, nombre: nombres[f.tema], esfera: '', n: 0, ult: '', texto: '' }; orden.push(x); }
     x.n++; if (String(f.ts) > x.ult) x.ult = String(f.ts); if (f.esfera) x.esfera = chatEsfera_(f.esfera) || x.esfera;
-    if (f.de === 'alma' && f.texto) x.texto = chatDichoTexto_(f.texto, f.de).replace(/\[\[[^\]]*\]\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 160);
+    if (f.de === 'alma' && f.texto) x.texto = chatDichoTexto_(f.texto, f.de, f.canal).replace(/\[\[[^\]]*\]\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 160);
   });
   orden.forEach(function (x) { x.esfera = x.esfera || 'Propósito'; x.ruta = proyectoRuta_({ nombre: x.nombre, esfera: x.esfera, resumen: x.texto }); });   // Proyecto › Subproyecto (proyectoruta.js); la esfera queda para el archivo
   return orden;
@@ -592,7 +592,8 @@ function chatZona_(adm) {
   try { var z = typeof jornadaZona_ === 'function' ? jornadaZona_(adm) : ''; if (z) return String(z); } catch (e) { console.error('chatZona_: ' + e); }
   return CFG.TZ;
 }
-function chatConZona_(r, adm) { if (r && typeof r === 'object' && r.ok) r.zona = chatZona_(adm); return r; }
+/* Toda respuesta en vivo de chatEnviar_ sale por aquí: su mensaje de Alma, ya para la pantalla (chatRespVista_, chatdicho.js). */
+function chatConZona_(r, adm) { if (r && typeof r === 'object' && r.ok) { r.zona = chatZona_(adm); chatRespVista_(r); } return r; }
 /* opLista: un chat por persona con su último mensaje (solo el principal). Ya no hay fila «desarrollo». */
 function chatLista_(ses) {
   var yo = chatSesAdm_(ses); if (!yo) return { ok: false, error: 'session' };
@@ -600,6 +601,7 @@ function chatLista_(ses) {
   try { chatMigrarDesarrollo_(); } catch (e) { console.error('chatMigrarDesarrollo_: ' + e); }
   var filas = opFilas_('', 3000).filter(function (m) { return m.usuario && m.usuario !== DESARROLLO_.email; }), ult = {}, n = {};
   filas.forEach(function (m) { ult[m.usuario] = m; n[m.usuario] = (n[m.usuario] || 0) + 1; });
+  Object.keys(ult).forEach(function (e) { ult[e] = chatDicho_(ult[e]); });   // el último mensaje, como se ve en el chat (chatdicho.js)
   var lista = adminsOp_().map(function (a) { return { email: a.email, nombre: a.nombre, principal: a.principal, tieneWA: a.tels.length > 0, ultimo: ult[a.email] || null, total: n[a.email] || 0 }; });
   Object.keys(ult).forEach(function (e) { if (!lista.some(function (x) { return x.email === e; })) lista.push({ email: e, nombre: ult[e].nombre, principal: false, tieneWA: false, ultimo: ult[e], total: n[e] }); });
   lista.sort(function (a, b) { return String(b.ultimo ? b.ultimo.ts : '').localeCompare(String(a.ultimo ? a.ultimo.ts : '')); });
@@ -622,7 +624,7 @@ function chatResponderOp_(ses, b) {
   if (de !== yo.email && (yo.alternos || []).indexOf(de) < 0) return { ok: false, error: 'Solo puedes escribir en tu propio chat con Alma.' };
   if (Array.isArray(b.adj) && b.adj.length) return { ok: false, error: 'Aquí no se mandan archivos: usa la foto del chat de la roca.' };
   var r = opProcesar_(yo, b.texto, 'hub', []);
-  return r.ok ? { ok: true, alma: r.alma } : r;
+  return r.ok ? chatRespVista_({ ok: true, alma: r.alma }) : r;
 }
 
 /* ── Migración (una vez): el chat «Desarrollo» pasa al chat del principal como Propósito · Desarrollo ──

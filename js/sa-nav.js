@@ -321,7 +321,7 @@
     ".san-scope .san-ov.escena .san-ov-bg{background:none}",
     ".san-scope .san-velo{position:fixed;inset:0;z-index:" + (CAPA.base + 8) + ";pointer-events:none;opacity:0;transition:opacity .7s cubic-bezier(.45,0,.55,1);background:radial-gradient(circle at 50% 62%,rgba(40,30,32,.2) 0px,rgba(40,30,32,.08) 260px,rgba(40,30,32,0) 520px)}",
     ".san-scope .san-ov.escena.on~.san-velo{opacity:1}.san-scope .san-ov.escena.min~.san-velo{opacity:.22}",
-    ".san-scope .san-ov.escena .san-ov-tip{display:none}.san-scope .san-ov.quieta .san-ob.end{display:none}.san-scope .san-ob.start{display:none}.san-scope .san-ov.escena.quieta .san-ob.start{display:grid}.san-scope .san-ob.start svg{color:#2E9E6B}",
+    ".san-scope .san-ov.escena .san-ov-tip{display:none}.san-scope .san-ov.quieta .san-ob.end{display:none}.san-scope .san-ob.start,.san-scope .san-ob.silencio{display:none}.san-scope .san-ov.escena.quieta .san-ob.start,.san-scope .san-ov.escena.quieta .san-ob.silencio{display:grid}.san-scope .san-ob.start svg{color:#2E9E6B}",
     "@property --halo{syntax:'<number>';inherits:true;initial-value:.5}",
     /* el cometa del Carril (viajeCola): un lienzo detrás de la piedra, sin toques */
     ".san-scope .san-cola{position:absolute;left:0;top:0;pointer-events:none}",
@@ -3689,6 +3689,9 @@
       '<div class="san-ov-ui"><div class="san-ov-st"></div><div class="san-ov-cap" data-fisica="bloque" data-material="vidrio" aria-live="polite"></div><div class="san-ov-btns">' +
       '<button type="button" class="san-ob" data-a="chat" data-fisica="bloque" data-material="solido" aria-label="Pregúntale a Alma por escrito">' + svg(P.chat, 21) + '<span>Pregúntale a Alma</span></button>' +
       '<button type="button" class="san-ob start" data-a="start" data-fisica="bloque" data-material="solido" aria-label="Iniciar llamada">' + svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>', 21) + '<span>Iniciar llamada</span></button>' +
+      /* La llamada en silencio (almaSilencio): junto a Iniciar llamada; dentro de la llamada, En silencio ⇄ Con voz (vozAlternar) */
+      '<button type="button" class="san-ob silencio" data-a="silencio" data-fisica="bloque" data-material="solido" aria-label="Llamada en silencio: Alma te oye, hace y contesta escrito">' + svg(P_VOZ_NO, 21) + '<span>En silencio</span></button>' +
+      '<button type="button" class="san-ob voz" data-a="voz" aria-pressed="" hidden></button>' +
       '<button type="button" class="san-ob end" data-a="end" aria-label="Terminar">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 21) + '<span>Terminar</span></button></div>' +
       '<div class="san-ov-tip">Mantén la piedra para minimizarla · desliza hacia abajo para terminar</div></div>' +
       piedraHTML("san-rock", ' aria-label="Alma"', "") +
@@ -3698,7 +3701,7 @@
       '<div class="san-chat"><header><div class="asa"></div><button type="button" class="san-atras" aria-label="Cerrar el chat">' + svg('<path d="M19 12H5M11 6l-6 6 6 6"/>', 22) + '</button>' +
       '<div class="t"><b><i class="san-enlinea" aria-hidden="true"></i>Alma<svg class="san-insignia" viewBox="0 0 24 24" aria-label="Alma, de Spacio AM" role="img"><path fill="currentColor" d="M12 1.8l2.6 1.9 3.2-.1 1 3 2.6 1.9-1 3 1 3-2.6 1.9-1 3-3.2-.1L12 22.2l-2.6-1.9-3.2.1-1-3-2.6-1.9 1-3-1-3 2.6-1.9 1-3 3.2.1z"/><path d="M8 12.3l2.7 2.6L16.2 9.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><i class="sa-chat-total" hidden></i></b>' +
       '<small class="san-estado" aria-live="polite">En línea</small></div>' +
-      '<button type="button" class="san-cb san-silencio" aria-label="Solo texto: Alma contesta escrito" aria-pressed="false">' + svg(P_VOZ_SI, 22) + '</button>' +
+      '<button type="button" class="san-cb san-silencio" aria-label="En silencio: Alma te oye y contesta escrito" aria-pressed="false">' + svg(P_VOZ_SI, 22) + '</button>' +
       '<button type="button" class="san-cb san-llamar" aria-label="Llamar a Alma">' + svg('<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>', 22) + '</button>' +
       '<button type="button" class="san-cb san-mas3" aria-label="Más opciones del chat" aria-haspopup="menu" aria-expanded="false">' + svg(P.more, 22) + '</button>' +
       '<div class="san-menu3" role="menu" hidden><button type="button" role="menuitem" data-m="historial">Cargar historial</button><button type="button" role="menuitem" data-m="fijar">Fijar este tema</button>' +
@@ -3755,6 +3758,8 @@
     setTimeout(pendCargar, 300);
     ov.querySelector('[data-a="chat"]').onclick = function () { if (AL.esc && !AL.on) escActivar(true); else almaChat(true); };
     ov.querySelector('[data-a="start"]').onclick = function () { if (AL.esc && !AL.on) escActivar(false); };
+    ov.querySelector('[data-a="silencio"]').onclick = function (e) { e.stopPropagation(); almaSilencio(); };
+    ov.querySelector('[data-a="voz"]').onclick = function (e) { e.stopPropagation(); vozAlternar(); };
     chatBind(ov); conChat(function () {});   // las piezas del chat estilo A se piden ya, antes del primer mensaje
     ov.querySelector(".san-ov-bg").onclick = function () { if (!AL.chat && !stoneDrag && !AL.esc) almaEnd(false); };
     bindStone();
@@ -3861,7 +3866,7 @@
     /* Estilo messenger (Juan, 21-nov-2026): llamar, «⋯», lo fijado, la cámara y los emojis. */
     /* Llamar desde el chat se queda en el chat (Juan, 17-dic-2026): no vuelve al inicio ni agranda a Alma (chatLlamada). */
     hd.querySelector(".san-llamar").onclick = function (e) { e.stopPropagation(); if (AL.chat) chatLlamada(); else if (AL.esc && !AL.on) escActivar(false); };
-    hd.querySelector(".san-silencio").onclick = function (e) { e.stopPropagation(); chatSoloTexto(); };
+    hd.querySelector(".san-silencio").onclick = function (e) { e.stopPropagation(); vozAlternar(); };
     var m3 = hd.querySelector(".san-menu3"), b3 = hd.querySelector(".san-mas3");
     var menu3 = function (on) { m3.hidden = !on; b3.setAttribute("aria-expanded", on ? "true" : "false"); if (on) { var p0 = m3.querySelector("button:not([hidden])"); if (p0) try { p0.focus(); } catch (x) {} } };
     b3.onclick = function (e) { e.stopPropagation(); menu3(m3.hidden); };
@@ -3964,33 +3969,73 @@
   /* La llamada dentro del chat (Juan, 17-dic-2026: «cuando estoy en el chat, si yo pongo iniciar una llamada, debería
      permanecer en la pantalla del chat… y yo debería de poder mutear esa pantalla para que solo me conteste por texto»).
      Llamar no cierra el chat ni agranda a Alma: la llamada corre aquí, lo que dices y lo que responde Alma se van escribiendo
-     como burbujas (un chat de voz) y «Solo texto» calla su voz (la sesión: soloTexto; en la app, SoloTextoReglas). Tocar
+     como burbujas (un chat de voz) y la bocina la pasa a silencio (vozAlternar: su voz calla, te sigue oyendo). Tocar
      llamar otra vez cuelga y el chat sigue. Lo revisa .github/llamada-en-chat.js. */
   function chatLlamada() {
     if (!AL.chat) return;
     if (AL.sesTok) { chatColgar(); return; }
     if (!almaOk()) return;
-    AL.chatMudo = false; almaSesion(); chatLlamadaPinta("Conectando…");
+    AL.silencio = false; almaSesion(); chatLlamadaPinta("Conectando…");
   }
   function chatColgar() {
-    var s = AL.ses; AL.ses = null; AL.sesTok = 0; AL.cola = null; AL.chatMudo = false;
+    var s = AL.ses; AL.ses = null; AL.sesTok = 0; AL.cola = null; AL.silencio = false;
     try { if (s && s.end) s.end(); } catch (x) {}
     chatLlamadaPinta();
   }
-  function chatSoloTexto() {
+  /* La llamada en silencio (Juan, 18-dic-2026: «una llamada en silencio = Alma no responde, solo ejecuta, y responde solo en
+     texto»; como Skydive). UNA pieza para el inicio y el chat: AL.silencio + sesión.silencio(on) (voz web: volumen 0 con el
+     micrófono abierto; app: SoloTextoReglas.silencio). En el inicio (almaSilencio) Alma pasa a la isla y escucha; lo que dice
+     sale escrito en la isla, al ritmo de su voz (islaDice). En el chat se queda ahí y responde con burbujas. Dentro de la
+     llamada, vozAlternar pasa de silencio a voz y al revés (la bocina del chat y el botón de la llamada). */
+  function vozAlternar() {
     if (!AL.sesTok) return;
-    AL.chatMudo = !AL.chatMudo;
-    try { if (AL.ses && AL.ses.soloTexto) AL.ses.soloTexto(AL.chatMudo); } catch (x) {}
-    chatLlamadaPinta();
+    AL.silencio = !AL.silencio;
+    try { if (AL.ses && AL.ses.silencio) AL.ses.silencio(AL.silencio); } catch (x) {}
+    if (!AL.silencio) islaCalla();
+    chatLlamadaPinta(); vozBoton();
   }
+  function almaSilencio() {
+    if (AL.on || AL.min || !almaOk()) return false;
+    AL.silencio = true; almaMini();
+    if (!AL.min) { AL.silencio = false; return false; }
+    return true;
+  }
+  function vozBoton() {
+    var b = E.ov && E.ov.querySelector('[data-a="voz"]'); if (!b) return;
+    var on = !!AL.sesTok && !AL.chat;
+    b.hidden = !on; if (!on) return;
+    var mu = !!AL.silencio;
+    if (b.getAttribute("aria-pressed") !== String(mu)) { b.setAttribute("aria-pressed", String(mu)); b.innerHTML = svg(mu ? P_VOZ_NO : P_VOZ_SI, 21) + "<span>" + (mu ? "Con voz" : "En silencio") + "</span>"; }
+    b.setAttribute("aria-label", mu ? "Con voz: Alma vuelve a hablar" : "En silencio: Alma te oye y contesta escrito");
+  }
+  /* Lo que Alma dice en silencio, escrito en la isla (una línea, como subtítulos): trozos de pocas palabras al ritmo de su voz
+     (~14 letras por segundo). Sin isla, junto a la roca (phMini). Al terminar vuelve a «Te escucho». */
+  var ISD = { q: [], t: 0, fin: 0 }, ISLA_LETRAS = 18;
+  function islaDice(x) {
+    var pal = String(x || "").replace(/\s+/g, " ").trim().split(" "), cur = "";
+    pal.forEach(function (p) { if (!p) return; if (cur && (cur + " " + p).length > ISLA_LETRAS) { ISD.q.push(cur); cur = p; } else cur = cur ? cur + " " + p : p; });
+    if (cur) ISD.q.push(cur);
+    clearTimeout(ISD.fin); if (!ISD.t) islaSigue();
+  }
+  function islaSigue() {
+    var t = ISD.q.shift();
+    if (t == null) { ISD.t = 0; ISD.fin = setTimeout(function () { islaLinea(""); }, 3500); return; }
+    islaLinea(t); ISD.t = setTimeout(islaSigue, Math.max(650, t.length * 70));
+  }
+  function islaLinea(t) {
+    if (AL.enIsla && w.AlmaIsla) { try { AlmaIsla.estado(t ? { id: "alma", alma: "acompana", quien: "Alma", texto: t, tocar: islaToca } : { id: "alma", alma: "escucha", quien: "Alma", texto: "Te escucho", tocar: islaToca }); } catch (x) {} }
+    else if (t && AL.min) phMini(t);
+  }
+  function islaCalla() { clearTimeout(ISD.t); clearTimeout(ISD.fin); ISD.q = []; ISD.t = 0; if (AL.enIsla) islaLinea(""); }
+  function islaToca() { if (AL.min && !AL.on) almaOpen(); }
   function chatLlamadaPinta(t) {
     var c = E.ov && E.ov.querySelector(".san-chat"); if (!c) return;
     var on = !!(AL.chat && AL.sesTok), l = c.querySelector(".san-llamar"), m = c.querySelector(".san-silencio"), e = c.querySelector(".san-estado");
     c.classList.toggle("en-llamada", on);
     if (l) l.setAttribute("aria-label", on ? "Colgar la llamada" : "Llamar a Alma");
-    if (m) { var mu = !!AL.chatMudo; if (m.getAttribute("aria-pressed") !== String(mu)) { m.setAttribute("aria-pressed", String(mu)); m.innerHTML = svg(mu ? P_VOZ_NO : P_VOZ_SI, 22); }
-      m.setAttribute("aria-label", mu ? "Con voz: Alma vuelve a hablar" : "Solo texto: Alma contesta escrito"); }
-    if (e && !c.classList.contains("escribe")) e.textContent = on ? (t || (AL.chatMudo ? "En llamada · solo texto" : "En llamada")) : "En línea";
+    if (m) { var mu = !!AL.silencio; if (m.getAttribute("aria-pressed") !== String(mu)) { m.setAttribute("aria-pressed", String(mu)); m.innerHTML = svg(mu ? P_VOZ_NO : P_VOZ_SI, 22); }
+      m.setAttribute("aria-label", mu ? "Con voz: Alma vuelve a hablar" : "En silencio: Alma te oye y contesta escrito"); }
+    if (e && !c.classList.contains("escribe")) e.textContent = on ? (t || (AL.silencio ? "En llamada · en silencio" : "En llamada")) : "En línea";
   }
   /* Lo fijado (Juan, 21-nov-2026): la barra bajo la cabecera con un tema o un pedido. Se fija desde «⋯ → Fijar este tema»
      (la esfera y el tema del último mensaje de Alma) o sola al abrir el chat desde un pedido en órbita. Tocarla filtra el
@@ -7753,10 +7798,10 @@
       message: function (src, x, op) { if (!x || (!AL.on && !AL.min)) return;
         if (src !== "ai" && /^[\s.…]*$/.test(x)) return;   // «…»: la señal de silencio del agente, no algo que dijo la persona
         if (src !== "ai") chatQuieto();
-        if (src === "ai") { x = String(x).replace(/\[(?!\[)[^\[\]\n]{1,40}\](?!\])/g, "").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim(); if (!x) return; if (!AL.chat && !(op && op.sinSub)) caption(x); addMsg(x, "a"); viajeOye(x); gestoOye(x, "ai"); } else { V.quieta = false; if (rocaUrgenteDicho(x, ROCA.ritmo)) V.dicho = true; if (viajeTemaDe(x) && AL.on) viajeTema(); addMsg(x, "u"); gestoOye(x, "persona"); } },
+        if (src === "ai") { x = String(x).replace(/\[(?!\[)[^\[\]\n]{1,40}\](?!\])/g, "").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim(); if (!x) return; if (AL.silencio && AL.min && !AL.chat) islaDice(x); else if (!AL.chat && !(op && op.sinSub)) caption(x); addMsg(x, "a"); viajeOye(x); gestoOye(x, "ai"); } else { V.quieta = false; if (rocaUrgenteDicho(x, ROCA.ritmo)) V.dicho = true; if (viajeTemaDe(x) && AL.on) viajeTema(); addMsg(x, "u"); gestoOye(x, "persona"); } },
       karaoke: function (e) { if (AL.on || AL.min) karaoke(e); },
-      ended: function () { if (!viva()) return; if (AL.chat && chatServidor()) { AL.ses = null; AL.sesTok = 0; AL.chatMudo = false; chatLlamadaPinta(); return; } if (AL.on || AL.min) almaEnd(true); },
-      error: function (m) { if (!viva()) return; if (AL.chat && chatServidor()) { AL.ses = null; AL.sesTok = 0; AL.chatMudo = false; chatLlamadaPinta(); return; } status("No pude conectar con Alma"); capQuitar(); E.cap.textContent = m || ""; if (AL.min && !AL.on) phMini(m || "No pude conectar con Alma"); setTimeout(function () { if (AL.on || AL.min) almaEnd(true); }, 2600); }
+      ended: function () { if (!viva()) return; if (AL.chat && chatServidor()) { AL.ses = null; AL.sesTok = 0; AL.silencio = false; chatLlamadaPinta(); return; } if (AL.on || AL.min) almaEnd(true); },
+      error: function (m) { if (!viva()) return; if (AL.chat && chatServidor()) { AL.ses = null; AL.sesTok = 0; AL.silencio = false; chatLlamadaPinta(); return; } status("No pude conectar con Alma"); capQuitar(); E.cap.textContent = m || ""; if (AL.min && !AL.on) phMini(m || "No pude conectar con Alma"); setTimeout(function () { if (AL.on || AL.min) almaEnd(true); }, 2600); }
     };
     almaSesion.dicho = 0;
     AL.ses = null;
@@ -7764,11 +7809,13 @@
     /* Un dictado abierto (js/sa-compositor.js) suelta el micrófono antes de que Alma lo pida: en iPhone solo una
        grabación a la vez tiene el micrófono, y la llamada quedaba sin audio. */
     try { if (w.SAComp && w.SAComp.cancelar) w.SAComp.cancelar(); } catch (x) {}
-    var pr; try { pr = cfg.alma.start(h); } catch (x) { pr = Promise.reject(x); }
+    var pr; try { pr = cfg.alma.start(h, AL.silencio ? { silencio: true } : undefined); } catch (x) { pr = Promise.reject(x); }
     Promise.resolve(pr).then(function (s) {
       if ((!AL.on && !AL.min) || !viva()) { try { s && s.end && s.end(true); } catch (x) {} return; }
       AL.ses = s || null;
       if (s && AL.chat && s.chat) { try { s.chat(true); } catch (x) {} }
+      if (s && AL.silencio && s.silencio) { try { s.silencio(true); } catch (x) {} }   // la llamada en silencio (vozAlternar)
+      vozBoton();
       if (s && AL.cola && s.sendText) { try { s.sendText(AL.cola); } catch (x) {} } AL.cola = null;
     }).catch(function (e) { h.error(String((e && e.message) || e || "")); });
   }
@@ -7789,6 +7836,7 @@
   /* Cuánto hace que colgó (ms; Infinity si no ha colgado): cuándo, no cuánto dura un movimiento (rocaColgarToque, rocaColgarViaja). */
   function colgarDesde() { return AL.finT ? Date.now() - AL.finT : Infinity; }
   function almaEnd(remote) {
+    islaCalla(); AL.silencio = false; setTimeout(vozBoton, 0);   // la llamada en silencio termina con la llamada (vozAlternar)
     clearTimeout(RING.pausaT); RING.pausaT = null;
     AL.finT = Date.now();   // al colgar (ROCA.viajes.colgar): la roca no salta y un toque enseguida no abre nada
     V.dicho = false;   // «esto es urgente»: al colgar ya se atendió (vuelve el ritmo de siempre)
@@ -8057,7 +8105,7 @@
     var I = w.AlmaIsla, en = !!(AL.min && !AL.on && !AL.chat && islaLugar());
     if (en && !AL.enIsla) {
       AL.enIsla = true; hideCore(true);
-      try { I.estado({ id: "alma", alma: "escucha", quien: "Alma", texto: "Te escucho", tocar: function () { if (AL.min && !AL.on) almaOpen(); } }); } catch (x) {}
+      try { I.estado({ id: "alma", alma: "escucha", quien: "Alma", texto: "Te escucho", tocar: islaToca }); } catch (x) {}
     } else if (!en && AL.enIsla) {
       AL.enIsla = false; try { I.quitar("alma"); } catch (x) {}
       if (!AL.on) { hideCore(false); if (AL.min) { AL.aIsla = false; showStone(false); } }   // colgó, o se fue la isla (giró el aparato): el botón de siempre
@@ -8579,6 +8627,8 @@
       abrirAlEntrar();   // la primera vez que se ve (el Hub monta escondido mientras carga)
     },
     /* Abre a Alma al centro desde la app (un botón de la pantalla), igual que deslizar el botón hacia el centro. */
+    /* La llamada en silencio (Juan, 18-dic-2026): Alma en la isla, te oye y ejecuta; contesta escrito (almaSilencio). */
+    silencio: function () { if (!root || root.hidden) return false; return almaSilencio(); },
     alma: function () { if (!root || root.hidden || !almaOk()) return false; if (AL.esc) { escActivar(false); return true; } almaOpen(); return true; },
     /* El inicio libre (Alma quieta en su reposo): la misma verdad que aparta la barra del inicio (html.san-ocupada).
        SANav.liberar([x, y]): true si está libre (o la devolvió a su reposo porque ya había colgado); si no, lo dice ahí. */

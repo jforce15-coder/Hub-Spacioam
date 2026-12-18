@@ -2442,11 +2442,11 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/sa-session.js?v=2026-10-18a"></script>
 <script src="../js/alma-client.js?v=2026-12-08-reintento"></script>
-<script src="../js/alma-voz.js?v=2026-12-17-solo-texto"></script>
+<script src="../js/alma-voz.js?v=2026-12-18-silencio"></script>
 <script src="../js/alma-cocina.js?v=2026-12-12-libro"></script>
 <script src="../ds/movimiento.js?v=2026-12-12-alice"></script>
 <script src="../js/sa-copia.js?v=2026-12-16-pruebas-secciones"></script>
-<script src="../js/sa-nav.js?v=2026-12-18-arranque"></script>
+<script src="../js/sa-nav.js?v=2026-12-18-silencio"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
 <script src="../js/sa-destino.js?v=2026-12-18-formas"></script>
 <script src="../js/alma-fisica.js?v=2026-12-15-archivar"></script>
@@ -3463,7 +3463,7 @@ window.SAPulso = {
   /* Envuelve la voz (la de la página o la nativa) para saber cuándo Alma termina de hablar y cuándo Juan habla */
   function vozConAvisos(v) {
     var w2 = {}; Object.keys(v).forEach(function (k) { w2[k] = v[k]; });
-    w2.start = function (h) {
+    w2.start = function (h, op) {
       var h2 = {
         status: function (s) {
           h.status(s); if (!AM.on || AM.quieto) return;
@@ -3480,7 +3480,7 @@ window.SAPulso = {
         error: function (m) { h.error(m); }
       };
       Object.keys(h).forEach(function (k) { if (!(k in h2)) h2[k] = h[k]; });
-      return Promise.resolve(v.start(h2)).then(function (ses) {
+      return Promise.resolve(v.start(h2, op)).then(function (ses) {
         VZ.ses = ses;   // la llamada de la página: vozTexto le pasa a Alma lo que Juan toca (tu equipo, #990)
         if (AM.on) { AM.ses = ses; setTimeout(function () { if (AM.on && !AM.enviado) amSiguiente(); }, 5000); }   // por si no saluda
         return ses;
@@ -4022,11 +4022,12 @@ window.SAPulso = {
     return {
       prepare: function () { if (!VN.soporta && web && web.prepare) web.prepare(); },
       setContexto: function (c) { if (web && web.setContexto) web.setContexto(c); },
-      start: function (h) {
+      start: function (h, op) {
         /* El chat de voz (js/alma-chatvoz.js; Juan eligió C, 17-dic-2026) ve lo mismo que la roca: lo que dices, lo que dice
            Alma y el estado. Una sola fuente: los mismos avisos de la llamada, envueltos. */
         if (window.AlmaChatVoz) h = AlmaChatVoz.envolver(h);
-        if (!VN.soporta) return web.start(h);
+        if (!VN.soporta) return web.start(h, op);
+        var sil = !!(op && op.silencio);
         VN.h = h; VN.nivel = 0; VN.dice = "";
         /* Una sola llamada (Juan, 17-nov-2026: «en modo Companion sólo haya una llamada»): con el Modo compañero encendido y
            la llamada ya abierta en el otro dispositivo, la roca no abre otra; se cierra y queda la retransmisión. */
@@ -4039,7 +4040,7 @@ window.SAPulso = {
         /* Alma se queda en la Cocina (js/alma-cocina.js): si la Cocina quedó abierta hace poco o la cocción sigue, Alma lo
            sabe al abrir la llamada y puede volver ahí si Juan pregunta por la cocina (herramienta tema_cocina). */
         var cocina = ""; try { cocina = window.AlmaCocina ? AlmaCocina.inicio() : ""; } catch (x) {}
-        if (!VN.activa) { vozConfig(); nativa(cocina ? { accion: "voz", que: "hablar", contexto: cocina } : { accion: "voz", que: "hablar" }); }
+        if (!VN.activa) { vozConfig(); var ph = cocina ? { accion: "voz", que: "hablar", contexto: cocina } : { accion: "voz", que: "hablar" }; if (sil) ph.silencio = true; nativa(ph); }
         else h.status(VN.estado === "conectando" ? "Conectando…" : "Te escucho");
         return Promise.resolve({
           end: function (auto) { VN.h = null; if (VN.fin) { clearTimeout(VN.fin.t); VN.fin = null; } if (!auto) nativa({ accion: "voz", que: "colgar" }); },   // auto: la página se cerró sola, no cuelga la llamada que sigue en la app
@@ -4049,8 +4050,8 @@ window.SAPulso = {
           /* El motivo de la pausa (qué firma del anillo la puso) va al registro de la app (guardia #1550).
              Decisión 032 (docs/decisiones/032-firma-del-anillo-y-pausa-con-limite.md) */
           mute: function (on, motivo) { nativa({ accion: "voz", que: "mudo", on: !!on, motivo: String(motivo || "").slice(0, 60) }); },
-          /* Solo texto en la llamada dentro del chat (sa-nav chatLlamada; alma-app SoloTextoReglas): la voz calla y Alma no escucha */
-          soloTexto: function (on) { nativa({ accion: "voz", que: "solotexto", on: !!on }); }
+          /* La llamada en silencio (sa-nav almaSilencio y chatSilencio; alma-app SoloTextoReglas.silencio): Alma oye y ejecuta, no suena */
+          silencio: function (on) { nativa({ accion: "voz", que: "silencio", on: !!on }); }
         });
       }
     };

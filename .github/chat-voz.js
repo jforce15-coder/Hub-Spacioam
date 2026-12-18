@@ -65,7 +65,7 @@ ok(!/piedraHTML|data-roca-quieta|class=\\?"san-rock|<svg[^>]*roca/i.test(CV) && 
 /* 4 · alma/inicio.html */
 const iP = INICIO.indexOf('js/alma-piensa.js'), iB = INICIO.indexOf('js/alma-bento.js'), iC = INICIO.indexOf('js/alma-chatvoz.js');
 ok(iC > 0 && iC > iP && iC > iB, '4 · el inicio carga js/alma-chatvoz.js después de Escucha lo que pienso y del bento');
-ok(/start: function \(h\) \{[\s\S]{0,400}if \(window\.AlmaChatVoz\) h = AlmaChatVoz\.envolver\(h\);[\s\S]{0,80}if \(!VN\.soporta\) return web\.start\(h\);/.test(INICIO),
+ok(/start: function \(h(?:, op)?\) \{[\s\S]{0,400}if \(window\.AlmaChatVoz\) h = AlmaChatVoz\.envolver\(h\);[\s\S]{0,80}if \(!VN\.soporta\) return web\.start\(h(?:, op)?\);/.test(INICIO),
   '4 · los avisos de la llamada (la de la app y la de la página) llegan al chat de voz: AlmaChatVoz.envolver en vozNativa().start');
 ok(/AlmaChatVoz\.iniciar\(\{[\s\S]{0,120}texto: function \(t\) \{ return vozTexto\(/.test(INICIO), '4 · lo que escribes en la píldora entra a la misma llamada (vozTexto)');
 ok(/if \(e\.tipo !== "tarjeta"\) return;[\s\S]{0,200}if \(chatVoz\(e\.tarjeta\)\) return;/.test(INICIO) && /function chatVoz\(t\) \{ return !!\(t && window\.AlmaChatVoz && AlmaChatVoz\.manda\(\) && AlmaChatVoz\.tarjeta\(t\)\); \}/.test(INICIO),

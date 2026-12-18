@@ -159,7 +159,7 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   ok(/!cupoPermite_\('pedido'\)/.test(SRC) && !/cupoPermite_\('fondo'\)/.test(SRC), 'el tic de Los 4 pregunta por «pedido» (pedido directo de Juan), nunca por «fondo»');
   for (const [nivel, corre] of [['verde', true], ['fondo', true], ['critico', false], ['agotado', false]]) {
     const c = caja();
-    vm.runInContext(nunca + '\n' + pausas + '\nvar cupoNivel_ = function () { return { nivel: ' + JSON.stringify(nivel) + ' }; };\n' + permite, c);
+    vm.runInContext(nunca + '\n' + pausas + '\nvar cupoNivel_ = function () { return { nivel: ' + JSON.stringify(nivel) + ' }; };\n' + permite + '\n' + leer('cupodonde.js'), c);   // cupoPermite_ le pregunta a cupoDonde_ (Decisión 130)
     c.cuatroLanzarPedido_(PRINCIPAL, 'Buscar en la web abierta el horario del Museo Nacional de Arqueología, con su fuente', 'chat');
     c._x.guion.push(() => ({ stop_reason: 'end_turn', content: [] }));
     const r = c.cuatroTicCorrer_();

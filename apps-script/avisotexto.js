@@ -170,6 +170,11 @@ function avisoTexto_(tipo, d) {
     case 'claudio_espera': out = { titulo: 'Pedidos en espera',
       texto: 'Tus pedidos de desarrollo esperan: ni tu plan ni la API tienen cupo. Salen solos cuando vuelva uno.',
       datos: [lin('Por qué', avisoCorto_(d.por, 90)), 'Qué falta: subir el tope del mes o esperar', 'Dónde: Ajustes → Gasto de Alma'] }; break;
+    /* La reserva de huéspedes en peligro (cupodonde.js, Decisión 130 (docs/decisiones/130-reserva-de-huespedes-y-fondo-en-github.md)):
+       pide algo (mirar qué gasta), una vez al día como mucho. */
+    case 'cupo_huespedes': out = { titulo: 'Cupo de Google',
+      texto: 'El cupo de Google va en ' + (Number(d.pct) || 0) + ' %; cuido lo último para responder a huéspedes.',
+      datos: [lin('Desde', (Number(d.desde) || 94) + ' %: solo huéspedes y entrar; lo demás espera o lo hace GitHub'), d.hora ? lin('A este ritmo', 'se llega cerca de las ' + d.hora) : '', 'Dónde: Centro de mando → Reportes → Cupos de Google'] }; break;
     default: out = { titulo: '', texto: avisoCorto_(d.texto, 400), datos: [] };
   }
   out.texto = avisoSinDatos_(out.texto);

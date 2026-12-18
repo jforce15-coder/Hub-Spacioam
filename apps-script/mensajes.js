@@ -156,6 +156,8 @@ var MENSAJE_ACCION_ = {
   claude_fallo: [{ texto: 'Ver qué pasó', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   /* Claudio sin dónde trabajar: ni el plan ni la API (claudiodonde.js). Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md) */
   claudio_espera: [{ texto: 'Ver el gasto', ir: true, recomendada: true }, MENSAJE_LUEGO_],
+  /* La reserva de huéspedes del cupo de Google en peligro (cupodonde.js). Decisión 130 (docs/decisiones/130-reserva-de-huespedes-y-fondo-en-github.md) */
+  cupo_huespedes: [{ texto: 'Ver qué gasta', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   cuatro_necesita: [{ texto: 'Ver y decidir', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   correo_autorizacion: [{ texto: 'Ver el correo', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   correo_respuesta: [{ texto: 'Revisar la respuesta', ir: true, recomendada: true }, MENSAJE_LUEGO_],

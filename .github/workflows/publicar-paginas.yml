@@ -5,7 +5,9 @@
 # Sin huecos (11-dic-2026): el Hub sube lo que cambió desde el último commit publicado ENTERO (no desde event.before),
 # así una corrida fallida no deja archivos viejos; si el Hub tarda, se reintenta una vez. Cada día (y a mano con
 # «comprobar») se compara byte a byte lo servido con main y se sube lo que difiera. Todo en .github/publicar-paginas.py.
-# Decisión 006 (docs/decisiones/006-hub-desde-kv.md).
+# Cupo de Google (18-dic-2026): con el cupo alto, sube GitHub mismo con el secreto CLOUDFLARE_KV_TOKEN y el Hub solo anota
+# el commit (.github/cupo_kv.py); sin ese secreto, sube el Hub como siempre.
+# Decisión 006 (docs/decisiones/006-hub-desde-kv.md) · Decisión 130 (docs/decisiones/130-reserva-de-huespedes-y-fondo-en-github.md).
 name: Publicar páginas
 
 on:
@@ -41,6 +43,7 @@ concurrency:
 
 env:
   CL_LLAVE: ${{ secrets.PARA_ALMA_AVISO_KEY }}
+  CLOUDFLARE_KV_TOKEN: ${{ secrets.CLOUDFLARE_KV_TOKEN }}
   CL_HUB: https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec
 
 jobs:
@@ -54,7 +57,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: .github
+          ref: ${{ env.SHA }}
+          fetch-depth: 0       # para comparar con el último publicado entero (sin los archivos viejos: filter)
+          filter: blob:none
       - name: El Hub sube a Cloudflare lo que cambió desde el último publicado entero
         run: python3 .github/publicar-paginas.py publicar
 

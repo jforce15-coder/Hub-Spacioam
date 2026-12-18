@@ -208,18 +208,24 @@ function cupoEnReserva_() {
     if (!CUPO_RESERVA_MEMO_) {
       var o = CUPO_MEMO_; if (!o) { try { o = JSON.parse(CacheService.getScriptCache().get('cupo_nivel') || 'null'); } catch (e) { o = null; } }
       var pct = cupoReservaPct_(), pctVoz = cupoReservaVozPct_();
-      CUPO_RESERVA_MEMO_ = { si: !!(o && pct > 0 && Number(o.pct) >= pct), voz: !!(o && pctVoz > 0 && Number(o.pct) >= pctVoz), pausa: cupoReservaPausa_() };
+      var pctH = cupoReservaHuespedesPct_();   // la reserva de huéspedes (cupodonde.js, Decisión 130)
+      CUPO_RESERVA_MEMO_ = { si: !!(o && pct > 0 && Number(o.pct) >= pct), voz: !!(o && pctVoz > 0 && Number(o.pct) >= pctVoz), pausa: cupoReservaPausa_(),
+        huespedes: !!(o && pctH > 0 && Number(o.pct) >= 100 - pctH) };
     }
     return CUPO_RESERVA_MEMO_;
-  } catch (e) { return { si: false, voz: false, pausa: [] }; }
+  } catch (e) { return { si: false, voz: false, pausa: [], huespedes: false }; }
 }
 /* Lanza un error (sin gastar la llamada) si estamos en la reserva y el canal no es esencial. Nunca frena el aviso del cupo.
-   En la reserva de la voz (97 %) solo pasa lo de CUPO_VOZ_DEJA_, salvo las funciones de CUPO_RESERVA_VOZ_FN_. */
+   En la reserva de la voz (97 %) solo pasa lo de CUPO_VOZ_DEJA_, salvo las funciones de CUPO_RESERVA_VOZ_FN_.
+   Reserva de huéspedes (Juan, 18-dic-2026; cupodonde.js): en el último CUPO_RESERVA_HUESPEDES_PCT_ solo salen huéspedes,
+   WhatsApp y entrar, y nada de una tarea registrada que no sea de huéspedes, aunque corra en su canal (promesasRevisar_).
+   Decisión 130 (docs/decisiones/130-reserva-de-huespedes-y-fondo-en-github.md) */
 function cupoReservaFrena_(canal) {
   if (CUPO_EN_AVISO_) return;
-  var r = cupoEnReserva_(), id = cupoId_(canal);
+  var r = cupoEnReserva_(), id = cupoId_(canal), clase = cupoTareaClase_(CUPO_FUNC_);
   if (r.voz && (CUPO_VOZ_DEJA_.indexOf(id) < 0 || CUPO_RESERVA_VOZ_FN_.indexOf(CUPO_FUNC_) >= 0)) throw new Error(CUPO_RESERVA_VOZ_ERROR_);
   if (r.si && r.pausa.indexOf(id) >= 0) throw new Error(CUPO_RESERVA_ERROR_);
+  if (r.huespedes && (CUPO_HUESPEDES_DEJA_.indexOf(id) < 0 || (clase && clase !== 'huespedes'))) throw new Error(CUPO_RESERVA_HUESPEDES_ERROR_);
 }
 
 /* ── Cupo agotado (#737) ── Google dijo que no hay más llamadas a internet por hoy. */
@@ -416,7 +422,8 @@ function cupoCalcular_(horas) {
   var proyFin = Math.round(usadoHoy + ritmo * Math.max(0, (finDia - ahora) / 3600000));
   var pct = Math.round(1000 * usado24 / limite) / 10, restante = Math.max(0, limite - usado24), agotaMs = ritmo > 0 ? ahora + restante / ritmo * 3600000 : 0;
   var resPct = cupoReservaPct_(), resVoz = cupoReservaVozPct_();
-  return { pct: pct, reserva: resPct > 0 && pct >= resPct, reservaVoz: resVoz > 0 && pct >= resVoz, nivel: pct >= CUPO_CRITICO_PCT_ ? 'critico' : pct >= CUPO_FONDO_PCT_ ? 'fondo' : 'verde', limite: limite, usado24: usado24, restante: restante,
+  var resH = cupoReservaHuespedesPct_();
+  return { pct: pct, reserva: resPct > 0 && pct >= resPct, reservaVoz: resVoz > 0 && pct >= resVoz, reservaHuespedes: resH > 0 && pct >= 100 - resH, nivel: pct >= CUPO_CRITICO_PCT_ ? 'critico' : pct >= CUPO_FONDO_PCT_ ? 'fondo' : 'verde', limite: limite, usado24: usado24, restante: restante,
     usado: usadoHoy, pctHoy: Math.round(1000 * usadoHoy / limite) / 10, porHora: Math.round(usadoHoy / horasHoy), ritmo: Math.round(ritmo),
     proyeccionFinDia: proyFin, proyeccion: Math.round(1000 * proyFin / limite) / 10,
     horaAgotado: agotaMs && agotaMs < finDia ? Utilities.formatDate(new Date(agotaMs), CFG.TZ, 'HH:mm') : '', alcanza: !(agotaMs && agotaMs < finDia),
@@ -436,17 +443,20 @@ function cupoNivel_() {
   try { c.put('cupo_nivel', JSON.stringify(o), 300); } catch (e) {}
   CUPO_MEMO_ = o;
   try { cupoAvisarSiToca_(o); } catch (e) { console.warn('cupoAvisarSiToca_: ' + e); }
+  try { cupoHuespedesAvisar_(o); } catch (e) { console.warn('cupoHuespedesAvisar_: ' + e); }   // la isla, solo si la reserva de huéspedes peligra (cupodonde.js)
   return o;
 }
-/* ¿Se puede gastar en esto ahora? Lo de CUPO_NUNCA_ siempre; «fondo» solo en verde; «pedido» (lo que Juan pidió directo:
-   Los 4) salvo en crítico; «alma» (voz y chat) no tiene pausa (CUPO_PAUSAS_).
+/* ¿Se puede gastar en esto ahora, en Google? Lo de CUPO_NUNCA_ siempre; «fondo» solo en verde; «pedido» (lo que Juan pidió
+   directo: Los 4) salvo en crítico; «alma» (voz y chat) no tiene pausa (CUPO_PAUSAS_). Ninguno, salvo huéspedes y entrar, en
+   la reserva de huéspedes. Lo decide cupoDonde_ (cupodonde.js), la función única; esto solo le pregunta.
    Si algo falla al medir, deja pasar: un contador roto no debe apagar a Alma. */
 function cupoPermite_(que) {
   if (CUPO_NUNCA_.indexOf(que) >= 0) return true;
-  var pausa = CUPO_PAUSAS_[que]; if (!pausa) return true;
+  if (!CUPO_PAUSAS_[que]) return true;
   try {
-    if (PropertiesService.getScriptProperties().getProperty('CUPO_PAUSAR') === '0') return true;
-    return pausa.indexOf(cupoNivel_().nivel) < 0;
+    var o = cupoNivel_();
+    return cupoDonde_({ clase: que, pct: o.pct, nivel: o.nivel, pausar: PropertiesService.getScriptProperties().getProperty('CUPO_PAUSAR') !== '0',
+      reservaHuespedes: cupoReservaHuespedesPct_() }).donde === 'google';
   } catch (e) { return true; }
 }
 
@@ -518,6 +528,8 @@ function cupoUso_(ses) {
       { nivel: 'critico', desde: CUPO_CRITICO_PCT_, texto: 'Lo de fondo sigue en pausa; la voz y el chat de Alma siguen.' },
       { nivel: 'reserva', desde: cupoReservaPct_() || 100, texto: 'Reserva para entrar: solo sale lo esencial (entrar, huéspedes, Epi, la voz y el chat de Alma).' },
       { nivel: 'reserva', desde: cupoReservaVozPct_() || 100, texto: 'Reserva de la voz: solo salen la voz, el chat, entrar, huéspedes, WhatsApp, Epi y Hola; el respaldo de la bandeja se para.' },
+      { nivel: 'reserva', desde: 100 - cupoReservaHuespedesPct_(), texto: 'Reserva de huéspedes: solo salen las respuestas a huéspedes (Hospitable y WhatsApp) y entrar.' },
+      { nivel: 'github', desde: cupoGithubPct_(), texto: 'Lo que tiene camino en GitHub (subir las páginas) lo hace GitHub, que es gratis.' },
       { nivel: 'agotado', desde: 100, texto: 'Google ya no deja llamar a internet: la voz de Alma no conecta hasta que lo reinicie. Lo contado ese día queda como el límite.' }
     ],
     agotado: (function () { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('CUPO_AGOTADO') || 'null'); } catch (e) { return null; } })(),
@@ -553,7 +565,8 @@ function cupoRobot_(n) {
   return { ok: true, proyecto: ScriptApp.getScriptId(), nivel: cupoAgotado_() ? 'agotado' : o.nivel, pct_24h: o.pct, usado_24h: o.usado24, restante: o.restante,
     limite: o.limite, limite_origen: cupoLimiteOrigen_(), cupo_dia: p.getProperty('CUPO_DIA') || '', cupo_dia_visto: p.getProperty('CUPO_DIA_VISTO') || '',
     agotado_ahora: cupoAgotado_(), ultimo_corte: agotado, reserva_pct: cupoReservaPct_(), reserva_voz_pct: cupoReservaVozPct_(),
-    en_reserva: !!o.reserva, en_reserva_voz: !!o.reservaVoz, pausas: p.getProperty('CUPO_PAUSAR') !== '0', ahorro: cupoAhorro_(),
+    en_reserva: !!o.reserva, en_reserva_voz: !!o.reservaVoz, reserva_huespedes_pct: cupoReservaHuespedesPct_(), en_reserva_huespedes: !!o.reservaHuespedes,
+    github_pct: cupoGithubPct_(), github_listo: { kv: cupoGithubListo_('kv') }, pausas: p.getProperty('CUPO_PAUSAR') !== '0', ahorro: cupoAhorro_(),
     hoy: { usado: o.usado, pct: o.pctHoy, ritmo_por_hora: o.ritmo, proyeccion_fin_dia: o.proyeccionFinDia, se_acaba_cerca_de: o.horaAgotado || '' },
     canales_24h: Object.keys(m).map(function (k) { return { canal: k, llamadas: m[k] }; }).sort(function (a, b) { return b.llamadas - a.llamadas; }),
     funciones_24h: cupoTopFunciones_(cupoLeerFunciones_(desde), cupoInicioHora_(desde), n), por_hora: porHora, sin_datos_de: sinDatos,

@@ -954,6 +954,9 @@ jobs:
       - name: Cadena de respaldo de Claudio, una sola función decide dónde corre cada pedido y nada se queda en No se pudo por el tope (dobles)
         # 18-dic: Juan quiere que Claudio siempre pueda ejecutar; el tope lleno por reservas perdidas paró 4 planes y la cola de sesión (Decisión 129).
         run: node .github/claudio-respaldo.js apps-script
+      - name: Cupo de Google, una sola función decide si lo de fondo corre en Google, en GitHub o espera, y el último 6 % es para responder a huéspedes (dobles)
+        # 18-dic: Juan no acepta que Alma deje de contestar a huéspedes por cupo; lo pesado con camino en GitHub se va a GitHub (Decisión 130).
+        run: node .github/cupo-donde.js apps-script
       - name: Publicar páginas, el Hub sube a Cloudflare solo lo servido que cambió y su llave no sale del Hub (dobles)
         # 6-dic: lo que unen Claudio por la API o Alma tiene que salir en hub.spacioam.com sin una sesión de Claude Code (Decisión 006).
         run: node .github/publicar-kv.js apps-script

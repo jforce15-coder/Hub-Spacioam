@@ -3410,7 +3410,8 @@
     poner(cerca, 118, 26, Math.min(cerca.length > 2 ? 118 : 80, mitad - 56));
     poner(lejos, 250, 34, mitad - 54);
     var arr = d.createElement("div"); arr.className = "cv-arriba";
-    var yA = sg < 0 ? cy - 372 : cy + 392;   // hacia abajo, debajo de los nombres de la fila de afuera yA = Math.max(16, Math.min(vh - 56, yA));
+    var yA = sg < 0 ? cy - 372 : cy + 392;   // hacia abajo, debajo de los nombres de la fila de afuera
+    yA = Math.max(16, Math.min(vh - 56, yA));   // dentro de la pantalla (el comentario de arriba se lo tragaba: .github/correcciones.js codigo-tras-comentario)
     arr.style.left = Math.max(150, Math.min(vw - 150, ax)) + "px"; arr.style.top = yA + "px";
     var todas = d.createElement("button"); todas.type = "button"; todas.className = "cv-p"; todas.textContent = "Todas las conversaciones →";
     todas.onclick = function () { convIr(HUB + "/alma/conversaciones.html?vista=todas"); }; arr.appendChild(todas);

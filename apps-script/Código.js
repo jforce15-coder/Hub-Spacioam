@@ -134,6 +134,7 @@ function doPost(e) {
     if (body.action === 'enlace' && !body.hub) { cupoCanal_('Otros'); return json_(enlacePublico_(body.codigo)); }   // enlace corto (pública: solo devuelve el enlace largo; la usa 404.html, enlaces.js)
     if (body.usoIA) return ok_(usoExterno_(body));                // consumo de IA que reportan EPI, Hola y las demás apps
     if (body.gspPase) return json_(familiaPase_(body));          // The Gentle Stoic Parent: usuario unificado → firma del Hub (familia.js)
+    if (body.publicar === 'web' && !body.hub) { cupoCanal_('Otros'); cupoFuncion_('pubWebApi_'); return json_(pubWebApi_(body)); }   // el workflow «Publicar web apps»: ¿quién sube? y anotar lo que GitHub ya subió (llave compartida, publicarkv.js). Decisión 133 (docs/decisiones/133-reserva-de-huespedes-y-fondo-en-github.md)
     if (body.publicar === 'kv' && !body.hub) { cupoCanal_('Otros'); cupoFuncion_('publicarKv_'); return json_(publicarKv_(body)); }   // el workflow «Publicar páginas» al unir en main: el Hub sube a Cloudflare lo servido que cambió (llave compartida, publicarkv.js)
     if (body.claudio && !body.hub) { cupoCanal_('Chat de Alma'); cupoFuncion_('claudioApiWorkflow_'); return json_(claudioApiWorkflow_(body)); }   // el workflow «Claudio» pide el pedido, reporta el costo o el fallo (llave compartida, claudioapi.js)
     if (body.verVideo && !body.hub) { cupoCanal_('Chat de Alma'); cupoFuncion_('vvApi_'); return json_(vvApi_(body)); }   // el workflow «Ver video» entrega o pide un trozo (llave compartida, vervideo.js)
@@ -658,7 +659,7 @@ function sincronizarInbox_() {
   let job = null; try { job = typeof jobHospPasada_ === 'function' ? jobHospPasada_(props) : null; } catch (e) { console.error('jobHospPasada_: ' + e); job = null; }
   if (job && job.esperar) return;
   if (!job) {
-    if (Date.now() - Number(props.getProperty('INBOX_SYNC') || 0) < cupoIntervalo_('CUPO_RESPALDO_MIN') * 60000) return;
+    if (Date.now() - Number(props.getProperty('INBOX_SYNC') || 0) < cupoRespaldoMin_() * 60000) return;   // en la reserva de cupo para huéspedes, el doble (cupodonde.js)
     props.setProperty('INBOX_SYNC', String(Date.now()));
   }
   if (Date.now() - Number(props.getProperty('INQ_FIX') || 0) > 10 * 60000) { props.setProperty('INQ_FIX', String(Date.now())); try { repararConsultas(8); } catch (e) { console.error('repararConsultas: ' + e); } try { repararHilosConsultas(6); } catch (e) { console.error('repararHilosConsultas: ' + e); } }
@@ -3513,6 +3514,7 @@ function aprender() {
   try { paraClaudeReintentar_(); } catch (e) { console.error('paraClaudeReintentar_: ' + e); }
   try { vigiaDestinatarioSiToca_(); } catch (e) { console.error('vigia: ' + e); }   // Vigía · correo: el principal, 1 vez al día (vigia.js)
   try { rspSiToca_(); } catch (e) { console.error('rspSiToca_: ' + e); }   // Respaldo diario de las Propiedades del script, sin llaves (respaldo.js)
+  try { tarjetasRutina_(); } catch (e) { console.error('tarjetasRutina_: ' + e); }   // Pago de tarjetas, sin cupo de fondo: Decisión 131 (docs/decisiones/131-tarjetas-sin-ia.md)
   /* Voz híbrida (vozhibrida.js, #1012): una vez al día cierra ayer por modelo (agente y híbrida) y el 7-dic deja el reporte. Ligero: no es fondo. */
   try { vozCreditosSiToca_(); } catch (e) { console.error('vozCreditosSiToca_: ' + e); }
   try { casaVidaSiToca_(); } catch (e) { console.error('casaVidaSiToca_: ' + e); }   // Casa: la llave de la casa, los lunes (casa.js, #1132)
@@ -6483,6 +6485,7 @@ function dsBotApi_(body) {
       case 'claudio_api': return json_(claudioApiEstado_());
       case 'claudio_modo': return json_(claudioModoFijar_(body.modo));   // { modo: claude_code|hibrido|tokens|fabrica } (claudioapi.js)   // Claudio por API: lo usado del mes y el tope (claudioapi.js)
       case 'generar_imagen': case 'generar_video': case 'generar_video_estado': case 'generacion_anotar': case 'generador_estado': case 'generacion_comparar': return json_(genRobot_(body));   // Ruta propia: imágenes por Google, videos simples por Wan, el gasto por ruta (generador.js)
+      case 'tarjetas_pago': return json_(tarjRobot_(body));   // { ensayo } lo que leyó de los estados de cuenta, con los errores de la última vuelta (sin guardar ni avisar) · { avisar } pone el aviso ya (tarjetas.js)
       case 'ver_video': case 'ver_video_estado': case 'ver_videos': case 'carpeta_nuevo': case 'drive_archivo': return json_(vvRobot_(body));   // Ver video (vervideo.js)
       case 'hacer_video': case 'hacer_video_estado': case 'hacer_videos': case 'hacer_video_costo': return json_(motionRobot_(body));   // Estudio de motion (motion.js)
       case 'reunion_lista': case 'reunion_ver': return json_(reunionRobot_(body));   // Sala de Alma: { dias?, limite? } o { id } → reuniones con notas, personas, diapositivas y enlace de la grabación (reunion.js)

@@ -66,6 +66,9 @@ const CASOS = [
   ['cola_sesion', { nombres: ['Los 4 · Carril', 'Botón de facturas', 'Mapa del huésped'] }, ['Los 4 · Carril', 'Botón de facturas', 'nada de tu parte']],
   ['claudio_nivel', { titulo: 'Guardia: dos cortes de conexión', nivel: 'Claude Code (tu plan)', por: 'el tope del mes de la API está lleno: lo hace completo Claude Code con tu plan' }, ['Guardia', 'Claude Code', 'tope del mes', 'nada de tu parte']],
   ['claudio_espera', { titulo: 'Llamada fallida navegador', nivel: 'en espera', por: 'el plan de Claude Code está lleno y el tope del mes de la API también' }, ['esperan', 'plan de Claude Code', 'Salen solos', 'Gasto de Alma']],
+  ['tarjetas_pago', { tarjetas: [{ nombre: 'BAC 9876', q: '3,210.45', usd: '1,234.56', minq: '111.00', minusd: '22.00', dia: '28-ene', dias: 2 }, { nombre: 'Promerica 4321', q: '1,111.11', usd: '22.22', minq: '', minusd: '', dia: '25-ene', dias: -1 }] }, ['BAC 9876', '3,210.45', '1,234.56', '28-ene', 'venció el 25-ene']],
+  ['tarjetas_error', { banco: 'BAC', error: 'no encontré los montos en el estado de cuenta' }, ['BAC', 'dos veces seguidas', 'no encontré los montos', 'correo']],
+  ['cupo_huespedes', { pct: 91, desde: 94, hora: '20:11' }, ['91 %', '94 %', 'huéspedes', '20:11', 'fondo']],
   ['pend_repregunta', { titulo: 'Tarifa de limpieza', pregunta: '¿La cobramos por noche o por estadía?', opciones: ['Por noche', 'Por estadía'] }, ['Tarifa de limpieza', 'por noche', 'Centro de mando']]
 ];
 const tipos = new Set();

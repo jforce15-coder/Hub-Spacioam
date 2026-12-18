@@ -6,9 +6,14 @@
 #              (o la comprobación diaria) se lo lleva: ninguna corrida fallida deja archivos viejos para siempre.
 #   comprobar  (cada día y a mano): baja de hub.spacioam.com cada archivo servido, lo compara byte a byte con main y
 #              sube lo que difiera; a los 7 min vuelve a mirar (KV tarda en propagar) y falla si algo sigue distinto.
-# Solo viaja la llave compartida con el Hub (PARA_ALMA_AVISO_KEY); la de Cloudflare nunca sale del Hub.
-# Decisión 006 (docs/decisiones/006-hub-desde-kv.md).
+# Solo viaja la llave compartida con el Hub (PARA_ALMA_AVISO_KEY).
+# Cupo de Google (Juan, 18-dic-2026): antes de pedirle al Hub, le pregunta quién sube (cupoDonde_). Con el cupo alto y la
+# llave de Cloudflare en los secretos de GitHub (CLOUDFLARE_KV_TOKEN), sube GitHub con los archivos que ya tiene
+# (.github/cupo_kv.py) y el Hub solo anota el commit: sin una llamada de Google por archivo. Si algo falla, sube el Hub.
+# Decisión 006 (docs/decisiones/006-hub-desde-kv.md) · Decisión 133 (docs/decisiones/133-reserva-de-huespedes-y-fondo-en-github.md).
 import json, os, re, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import cupo_kv
 
 SITIO = 'https://hub.spacioam.com/'
 TANDA = 40          # archivos por llamada al Hub en los reintentos y la comprobación (caben de sobra en 6 min)
@@ -50,8 +55,52 @@ def contar(j, titulo):
         print('  (' + j['nota'] + ')')
 
 
+def donde():
+    """¿Sube GitHub? → la respuesta del Hub si dice «github» y hay llave de Cloudflare; si no, None (sube el Hub)."""
+    d = hub({'donde': 1, 'tiene_llave': bool(cupo_kv.llave_cf())}, intentos=1)
+    if d.get('ok') and d.get('donde') == 'github' and cupo_kv.llave_cf() and d.get('kv'):
+        return d
+    if d.get('ok'):
+        print('Sube el Hub (%s).' % (d.get('por') or ('falta el secreto CLOUDFLARE_KV_TOKEN' if not cupo_kv.llave_cf() else 'el cupo de Google está bien')))
+    return None
+
+
+def leer_en(sha):
+    return lambda f: subprocess.check_output(['git', 'show', sha + ':' + f])
+
+
+def subir_github(d, sha, lista):
+    """GitHub sube `lista` (rutas servidas, tal como están en `sha`) y el Hub anota `sha`. True si todo quedó.
+    Con la lista vacía no hay subida que pruebe la llave: se la pregunta a Cloudflare (llave_sirve) antes de decir «listo»."""
+    if not lista:
+        sirve = cupo_kv.llave_sirve(d['kv'])
+        if sirve is False:
+            print('::warning::Cloudflare no acepta CLOUDFLARE_KV_TOKEN: le pido al Hub.')
+            hub({'fallo_github': 1, 'sin_llave': True}, intentos=1)
+            return False
+        m = hub({'sha': sha, 'marcar_github': 1, 'sin_probar': 0 if sirve else 1})
+        if not m.get('ok') or not m.get('marcado'):
+            print('::warning::El Hub no anotó %s (%s).' % (sha[:7], m.get('error') or 'hay uno más nuevo'))
+        return True
+    n, err, sin_llave = cupo_kv.subir(d['kv'], d.get('prefijo') or 'h1', lista, leer_en(sha), d.get('tipos') or {})
+    print('GitHub subió %d de %d a hub.spacioam.com' % (n, len(lista)))
+    for f in lista[:60]:
+        print('  ' + f)
+    if err:
+        print('::warning::GitHub no pudo subir %s; los manda el Hub.' % ', '.join(err)[:300])
+        hub({'fallo_github': 1, 'sin_llave': sin_llave}, intentos=1)   # el Hub vuelve a subir y, a los 2 seguidos, avisa a Juan
+        return False
+    m = hub({'sha': sha, 'marcar_github': 1})
+    if not m.get('ok') or not m.get('marcado'):
+        print('::warning::El Hub no anotó %s (%s).' % (sha[:7], m.get('error') or 'hay uno más nuevo'))
+    return True
+
+
 def subir_lista(sha, lista):
     """Sube `lista` tal como está en `sha`, en tandas; en la última pide anotar `sha` si todo subió."""
+    d = donde()
+    if d and subir_github(d, sha, [f for f in lista if cupo_kv.servido_hub(f)]):
+        return True
     ok = True
     for k in range(0, len(lista), TANDA) or [0]:
         tanda = lista[k:k + TANDA]
@@ -66,6 +115,16 @@ def subir_lista(sha, lista):
 
 def publicar():
     sha = os.environ['SHA']
+    d = donde()
+    if d:
+        bueno = d.get('bueno') or ''
+        if bueno == sha or (bueno and subprocess.call(['git', 'merge-base', '--is-ancestor', sha, bueno]) == 0):
+            print('Ya estaba publicado (o hay uno más nuevo): nada que subir.')
+            return True
+        lista = cupo_kv.cambiados(bueno or os.environ.get('ANTES') or '', sha)
+        if lista is not None and subir_github(d, sha, [f for f in lista if cupo_kv.servido_hub(f)]):
+            return True
+        print('GitHub no pudo; le pido al Hub.')
     j = hub({'sha': sha, 'antes': os.environ.get('ANTES') or ''})
     contar(j, 'Subidos a hub.spacioam.com (desde %s)' % (j.get('desde') or '?')[:7])
     if j.get('ok'):

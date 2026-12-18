@@ -20,7 +20,7 @@ const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 const leer = f => fs.readFileSync(path.join(DIR, f), 'utf8');
 const sacar = (src, nombre) => { const m = new RegExp('\\nfunction ' + nombre + '\\([^)]*\\) \\{[\\s\\S]*?\\n\\}').exec(src); if (!m) throw new Error('no encontré ' + nombre); return m[0]; };
-const COD = leer('Código.js'), CUPO = leer('cupo.js'), PROM = leer('promesas.js');
+const COD = leer('Código.js'), CUPO = leer('cupo.js') + '\n' + leer('cupodonde.js'), PROM = leer('promesas.js');
 const INBOX_CAB = /const INBOX_CAB_ = (\[[^\]]*\]);/.exec(COD)[1];
 const H = 3600000, MIN = 60000, AHORA0 = Date.parse('2026-11-14T15:00:00Z');   // 9:00 en Guatemala
 

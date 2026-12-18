@@ -238,9 +238,11 @@
     if (S.el) return S.el;
     var st = d.createElement("style"); st.id = "isla4-css"; st.textContent = CSS; d.head.appendChild(st);
     var e = d.createElement("div"); e.className = "isla4"; e.hidden = true;
-    e.innerHTML = '<div class="i4-f" role="button" tabindex="-1"><div class="i4-ln"></div><div class="i4-adj"></div><div class="i4-mini"></div></div>' +
+    /* al paso de Alma la isla ondula como agua y su tarjeta se hunde como algo blando (data-al-paso; lo hace js/alma-fisica.js).
+       Decisión 132 (docs/decisiones/132-alma-y-su-entorno.md) */
+    e.innerHTML = '<div class="i4-f" role="button" tabindex="-1" data-al-paso="agua"><div class="i4-ln"></div><div class="i4-adj"></div><div class="i4-mini"></div></div>' +
       ROLES.map(function (r) { return '<div class="i4-u dentro" data-r="' + r + '" data-e="apagado" style="--c:' + col(r) + '"><div class="i4-k"><span class="i4-a">' + chispa(r) + '</span><span class="aro"></span></div></div>'; }).join("") +
-      '<div class="i4-toque" role="button" aria-label="Los 4 Fantásticos"></div><div class="i4-tar sa-aviso" role="dialog" aria-modal="false"></div><div class="i4-vivo" aria-live="polite" style="position:fixed;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>';
+      '<div class="i4-toque" role="button" aria-label="Los 4 Fantásticos"></div><div class="i4-tar sa-aviso" role="dialog" aria-modal="false" data-al-paso="blando"></div><div class="i4-vivo" aria-live="polite" style="position:fixed;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)"></div>';
     e.querySelector(".i4-mini").innerHTML = ROLES.map(function (r) { return '<i style="--c:' + col(r) + '"></i>'; }).join("");
     try { e.style.setProperty("--i4-tam", String(REG.LOS4.tamano)); e.style.setProperty("--i4-halo", String(REG.LOS4.halo)); } catch (x) {}   // Decisión 062 (16-dic-2026)
     d.body.appendChild(e); S.el = e;

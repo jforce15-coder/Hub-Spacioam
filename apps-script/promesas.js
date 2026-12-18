@@ -451,12 +451,18 @@ function promesasRepasar_(o) {
    para Juan, UNA por mensaje (promUnaSiguiente_, promesauna.js).
    La primera vez limpia el historial acumulado en tandas (PROM_LIMPIEZA_V1), sin esperar a nadie. */
 function promesasRevisar_() {
+  /* Cada parte con su nombre en «Uso» (cupoFuncion_): el 18-dic «promesasRevisar_» era lo que más gastaba del cupo de Google
+     (2 880 llamadas al día) y no se sabía qué parte. Decisión 133 (docs/decisiones/133-reserva-de-huespedes-y-fondo-en-github.md) */
+  var parte = function (n) { if (typeof cupoFuncion_ === 'function') cupoFuncion_(n); };
   /* Lo nuevo (promesadueno.js): cada promesa con dueño que venció sube a Juan como urgencia, y si nadie responde Alma resuelve
      con las reglas de la casa. Va antes de la espera de 10 min del repaso: un plazo de 15 min no puede esperar 10 más. */
+  parte('promesasEscalar_');
   if (typeof promesasEscalar_ === 'function') { try { promesasEscalar_(); } catch (e) { console.error('promesasEscalar_: ' + e); } }
+  parte('amenAvisosLlegada_');
   if (typeof amenAvisosLlegada_ === 'function') { try { amenAvisosLlegada_(); } catch (e) { console.error('amenAvisosLlegada_: ' + e); } }   // una vez al día (amenidades.js)
   var c = CacheService.getScriptCache(); if (c.get('prom_rev')) return; c.put('prom_rev', '1', 600);
   var P = PropertiesService.getScriptProperties(), ahora = Date.now();
+  parte('promesasRepasar_');
   /* Leer los hilos va a Hospitable: con el cupo de Google en pausa de fondo (cupo.js) se espera a la siguiente pasada. */
   var leer = typeof cupoPermite_ !== 'function' || cupoPermite_('fondo');
   if (leer && !P.getProperty('PROM_LIMPIEZA_V1')) {
@@ -473,6 +479,7 @@ function promesasRevisar_() {
      siguiente. Nunca un conteo («Hay 16 cosas que le prometimos…»; Juan, 17-dic-2026: «Esos mensajes de que hay 16 no me
      sirven de nada»). También se quitó el resumen con el número al equipo: su fallback sin nadie de turno le llegaba a Juan.
      Decisión 094 (docs/decisiones/094-una-promesa-por-mensaje.md) */
+  parte('promUnaSiguiente_');
   if (typeof promUnaSiguiente_ === 'function') { try { promUnaSiguiente_({ ahora: ahora }); } catch (e) { console.error('promUnaSiguiente_: ' + e); } }
 }
 

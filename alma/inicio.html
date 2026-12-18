@@ -2039,12 +2039,14 @@ window.AlmaLatido = (function () {
 <!-- Los menús son de líquido duro (Juan, 12-dic-2026: «Alma siempre debe empujarlos»): la barra de arriba (su vidrio, el saludo, la
      hora y los botones redondos) es UN objeto, data-fisica-grupo="arriba", y la píldora del menú de abajo (#tb-apps) un menú;
      cuando Alma pasea se apartan de ella y vuelven (js/alma-fisica.js, MATERIAL.liquido).
-     Decisión 040 (docs/decisiones/040-alma-empuja-los-menus.md) -->
-<div class="ini-arriba" id="ini-arriba" data-fisica="menu" data-fisica-grupo="arriba" aria-hidden="true"></div>
-<div class="hola" id="hola" data-fisica="menu" data-fisica-grupo="arriba" aria-live="polite"></div>
-<div id="tb-hora" data-fisica="menu" data-fisica-grupo="arriba" aria-hidden="true"></div>
+     Decisión 040 (docs/decisiones/040-alma-empuja-los-menus.md)
+     Al paso de Alma (data-al-paso): el vidrio de arriba y la píldora de abajo son blandos (se hunden donde ella toca); el
+     saludo y la hora la siguen. Decisión 132 (docs/decisiones/132-alma-y-su-entorno.md) -->
+<div class="ini-arriba" id="ini-arriba" data-fisica="menu" data-fisica-grupo="arriba" data-al-paso="blando" aria-hidden="true"></div>
+<div class="hola" id="hola" data-fisica="menu" data-fisica-grupo="arriba" data-al-paso="sigue" aria-live="polite"></div>
+<div id="tb-hora" data-fisica="menu" data-fisica-grupo="arriba" data-al-paso="sigue" aria-hidden="true"></div>
 <!-- Alma guía: la frase de Alma con la música y el Moment arriba de la roca (js/alma-guia.js). Decisión 121 (docs/decisiones/121-alma-guia.md) -->
-<div class="alma-guia" id="alma-guia" data-fisica="menu" aria-label="Alma guía" hidden></div>
+<div class="alma-guia" id="alma-guia" data-fisica="menu" data-al-paso="blando" aria-label="Alma guía" hidden></div>
 <button type="button" class="ajustes" id="b-ajustes" data-fisica="bloque" data-material="vidrio" data-fisica-grupo="arriba" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 <!-- Modo compañero (Juan, 5-dic-2026): ya no hay botón; solo este indicador, que no se toca y aparece con el compañero conectado
      (misma red, o el manual de Ajustes › Voz y modos). Lo pinta AlmaCompanero (más abajo). -->
@@ -2077,7 +2079,7 @@ window.AlmaLatido = (function () {
   </header>
   <div class="cuerpo" id="a-cuerpo"></div>
 </div>
-<nav class="tb-barra" id="tb-menu" aria-label="Lo de siempre"><div class="tb-apps" id="tb-apps" data-fisica="menu" aria-label="Menú"><button type="button" id="tb-b-tablero" data-fisica="bloque" data-material="solido" aria-label="Abrir el tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>Tablero</button></div><button type="button" id="tb-b-pend" data-fisica="bloque" data-material="solido" aria-label="Centro de mando"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/></svg>Centro de mando<i class="tb-n" id="tb-n"></i></button></nav>
+<nav class="tb-barra" id="tb-menu" aria-label="Lo de siempre"><div class="tb-apps" id="tb-apps" data-fisica="menu" data-al-paso="blando" aria-label="Menú"><button type="button" id="tb-b-tablero" data-fisica="bloque" data-material="solido" aria-label="Abrir el tablero"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.8"/><rect x="13" y="4" width="7" height="7" rx="1.8"/><rect x="4" y="13" width="7" height="7" rx="1.8"/><rect x="13" y="13" width="7" height="7" rx="1.8"/></svg>Tablero</button></div><button type="button" id="tb-b-pend" data-fisica="bloque" data-material="solido" aria-label="Centro de mando"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M9 7h10M9 12h10M9 17h10M5 7h.01M5 12h.01M5 17h.01"/></svg>Centro de mando<i class="tb-n" id="tb-n"></i></button></nav>
 <div class="velo" id="velo"></div>
 <div class="velo" id="vj-velo"></div>
 <div class="velo" id="cp-velo"></div>
@@ -2476,18 +2478,18 @@ window.AlmaLatido = (function () {
   <div class="err" id="err" role="alert"></div>
 </div>
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
-<script src="../js/sa-session.js?v=2026-10-18a"></script>
+<script src="../js/sa-session.js?v=2026-10-20a"></script>
 <script src="../js/alma-client.js?v=2026-12-08-reintento"></script>
 <script src="../js/alma-voz.js?v=2026-12-18-pasosweb"></script>
 <script src="../js/alma-cocina.js?v=2026-12-18-jam"></script>
 <script src="../ds/movimiento.js?v=2026-12-12-alice"></script>
 <script src="../js/sa-copia.js?v=2026-12-16-pruebas-secciones"></script>
-<script src="../js/sa-nav.js?v=2026-12-18-chat-c"></script>
+<script src="../js/sa-nav.js?v=2026-12-18-al-paso"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
-<script src="../js/sa-destino.js?v=2026-12-18-chat-c"></script>
-<script src="../js/alma-fisica.js?v=2026-12-15-archivar"></script>
+<script src="../js/sa-destino.js?v=2026-12-18-al-paso"></script>
+<script src="../js/alma-fisica.js?v=2026-12-18-al-paso"></script>
 <script src="../js/alma-alice.js?v=2026-12-17-tres-correcciones"></script>
-<script src="../js/sa-microfono.js?v=2026-12-13-esfera"></script>
+<script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>
 <script src="../js/sa-prueba.js?v=2026-12-17-armazon-tapa"></script>
 <script src="../js/sa-novedades.js?v=2026-12-18-novedades"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
@@ -2509,8 +2511,8 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-transporte.js?v=2026-12-18-transporte"></script>
 <script src="../js/alma-guia.js?v=2026-12-18-guia"></script>
 <script src="../js/alma-cuatro-colores.js?v=2026-12-17-universo"></script>
-<script src="../js/alma-isla-reglas.js?v=2026-12-18-o-los4-o-texto"></script>
-<script src="../js/alma-isla.js?v=2026-12-18-o-los4-o-texto"></script>
+<script src="../js/alma-isla-reglas.js?v=2026-12-18-isla-tapada"></script>
+<script src="../js/alma-isla.js?v=2026-12-18-isla-tapada"></script>
 <!-- Fijar en la Isla (Decisión 100): los pedidos fijados rotan en la isla; la etapa la manda el Hub (apps-script/progreso.js) -->
 <script src="../js/progreso-isla.js?v=2026-12-18-solo-pide"></script>
 <!-- La esfera de encargo y la mesa de trabajo (specs/2026-12-13-esfera-pestana): nace de Alma con el gesto de sa-nav (alDeslizar) -->
@@ -6933,6 +6935,7 @@ window.SAPulso = {
     var A = window.AlmaIslaReglas.ARCHIVAR;
     setTimeout(function () {
       var b = document.createElement("button"); b.type = "button"; b.className = "pob-arch"; b.setAttribute("aria-label", texto + (alTocar ? " Toca para ver qué se hizo" : ""));
+      b.setAttribute("data-al-paso", "agua");   // la isla de la página: ondula al paso de Alma (Decisión 132)
       var C = window.AlmaCuatroColores && AlmaCuatroColores.roles;
       b.innerHTML = (C ? '<span class="c4">' + ["coordinador", "buscador", "navegador", "revisor"].map(function (r) { return '<i style="--c:' + (C[r] ? C[r][3] : "#fff") + '"></i>'; }).join("") + "</span>" : "") +
         '<span class="pt" style="--c:' + plan.fila[0].tinte + '"></span><em></em><b></b>';

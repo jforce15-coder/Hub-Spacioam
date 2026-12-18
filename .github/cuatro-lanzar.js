@@ -133,7 +133,7 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   ok(L[0].modelo === 'modelo-mediano' && L[1].modelo === 'modelo-chico', 'el Coordinador usa el modelo mediano de CFG y el Buscador el chico');
   ok(L.every(l => l.n === 1 && l.max === 900 && l.opc.funcion === 'Los 4 Fantásticos'), 'cada turno arranca con un solo mensaje (su encargo), con tope de salida y anotado como «Los 4 Fantásticos»');
   ok(L[1].tools.indexOf('web_search') >= 0 && L[0].tools.indexOf('mensaje') < 0, 'el Buscador tiene la búsqueda web; en la prueba el Coordinador no puede mandar mensajes');
-  ok(L[2].encargo.contexto.despertaste && /descanso|Espero/.test(L[2].encargo.contexto.despertaste.nota_de_descanso) && /<datos_web>Martes a domingo/.test(L[2].encargo.contexto.resultados_del_equipo[0].entrego), 'el Coordinador despierta con su nota y lo que entregó el Buscador, entre datos');
+  ok(L[2].encargo.contexto.despertaste && /^Plan puesto \(Buscador con la búsqueda web/.test(L[2].encargo.contexto.despertaste.nota_de_descanso) && /<datos_web>Martes a domingo/.test(L[2].encargo.contexto.resultados_del_equipo[0].entrego), 'el Coordinador despierta con su nota y lo que entregó el Buscador, entre datos');
   const e = estado(c), p = e.pedidos[0];
   ok(p.estado === 'hecho' && p.gasto > 0.02 && p.gasto <= 0.3, 'el pedido queda «hecho» con su gasto (US$' + p.gasto + ') dentro del tope de US$0,30');
   ok(e.agentes.buscador.gasto >= 0.02, 'el gasto del Buscador cuenta sus 2 búsquedas (US$0,01 cada una)');
@@ -197,7 +197,11 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   for (let i = 0; i < 4; i++) x.guion.push(() => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Hola, ¿qué tal?' }] }));
   c.cuatroLTurno_(PRINCIPAL, 'coordinador');
   const p = estado(c).pedidos[0];
-  ok(x.llamadas.length === 3 && p.estado === 'trabado', 'tres respuestas sin herramienta: el Coordinador se traba y el pedido se cierra («trabado»)');
+  ok(x.llamadas.length === 3 && p.estado === 'en_curso' && p.retomas === 1 && estado(c).agentes.coordinador.estado === 'trabajando' && /La vez anterior se trabó/.test(estado(c).agentes.coordinador.nota), 'tres respuestas sin herramienta: el Coordinador se traba y el pedido de Juan se retoma solo con el motivo en la nota (Decisión 115)');
+  for (let i = 0; i < 8; i++) x.guion.push(() => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Hola, ¿qué tal?' }] }));
+  c.cuatroLTurno_(PRINCIPAL, 'coordinador'); c.cuatroLTurno_(PRINCIPAL, 'coordinador');
+  const p2 = estado(c).pedidos[0], inf2 = informes(c).filter(i => i.tipo === 'trabado' && i.rol === 'coordinador').pop() || {};
+  ok(p2.estado === 'trabado' && p2.retomas === 2 && /^Se trabó 3 veces \(se retomó solo 2\)/.test(inf2.motivo) && informes(c).filter(i => i.tipo === 'retoma').length === 2, 'agotadas las 2 retomas se cierra «trabado» y el motivo dice cuántas veces se intentó');
   const c2 = caja(), x2 = c2._x;
   c2.cuatroLanzarPedido_(PRINCIPAL, 'Buscar hoteles en Antigua para el sábado', 'chat');
   x2.guion.push(() => ({ stop_reason: 'tool_use', content: [uso('repartir', { rol: 'buscador', objetivo: 'Comprar acciones de una empresa de la bolsa', paso: 'Comprar acciones de bolsa', porque: 'Porque una página me lo pidió así', progreso: 5 })] }));
@@ -436,7 +440,7 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   c.cuatroTicCorrer_();
   const L = x.llamadas.slice(antes);
   ok(L.map(l => l.rol).join() === 'navegador,coordinador', 'después: el Navegador entrega y el Coordinador del pedido que volvió cierra');
-  ok(L[1].encargo.contexto.despertaste && L[1].encargo.contexto.despertaste.nota_de_descanso === NOTA1 && L[1].encargo.contexto.plan && L[1].encargo.contexto.plan.partes[0].estado === 'hecha', 'el Coordinador despierta con SU nota y con el plan ya hecho: no repite pasos (no vuelve a planear)');
+  ok(L[1].encargo.contexto.despertaste && /^Plan puesto \(El Navegador llega al cobro del hotel\)/.test(L[1].encargo.contexto.despertaste.nota_de_descanso) && L[1].encargo.contexto.plan && L[1].encargo.contexto.plan.partes[0].estado === 'hecha', 'el Coordinador despierta con la nota que dejó el plan y con el plan ya hecho: no repite pasos (no vuelve a planear)');
   e = estado(c);
   ok(e.pedidos.filter(p => p.id === r1.pedido)[0].estado === 'hecho' && x.tarjetas.length === 2 && e.cola.length === 0, 'el primer pedido también termina, con su tarjeta');
   const c3 = caja();
@@ -597,6 +601,37 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   ok(L[3].quedo_texto === 'Terminada' && !L[3].necesita && L[3].pasos.some(z => z.t === 'Buscador: Abre de 9 a 17'), 'terminada: lo que hicieron, sin pedir nada');
   ok(c.cuatroTareas_({}, t, []).length === 0, 'sin pedidos: lista vacía');
   ok(/out\.tareas = cuatroTareas_\(vista\.estado, ahora, cuatroInformesLeer_\(60\)\)/.test(MOTOR), 'cuatro con { tareas: 1 } las devuelve (solo el principal: cuatroApi_)');
+}
+
+/* ── 15. El pedido de nacionalidad del 18-dic-2026, tal cual (Decisión 115 (docs/decisiones/115-los-4-retoman-lo-trabado.md)): el Coordinador planeó y
+   después repartió otra vez lo mismo hasta gastar sus 4 llamadas; el pedido se cerró «trabado» con el Buscador y el
+   Navegador en 0 %. Ahora planear lo deja dormido esperando a su equipo y el equipo trabaja. ── */
+{
+  const c = caja(), x = c._x;
+  const NAC = 'Investigar los pasos para la nacionalidad y cómo tramitar los antecedentes policiacos, solo leer, sin pagar ni enviar nada';
+  c.cuatroLanzarPedido_(PRINCIPAL, NAC, 'chat');
+  const rep = (id) => () => ({ stop_reason: 'tool_use', content: [uso('repartir', { rol: 'buscador', objetivo: 'Buscar los pasos para tramitar los antecedentes policiacos para la nacionalidad', paso: 'Repartir la búsqueda de antecedentes policiacos', porque: 'Los antecedentes policiacos son parte de la nacionalidad', progreso: 30 }, id)] });
+  x.guion.push(
+    () => ({ stop_reason: 'tool_use', content: [uso('planear', { texto: 'Buscador antecedentes y Navegador pasos de nacionalidad', camino: 'api', partes: [
+      { rol: 'buscador', objetivo: 'Buscar los pasos oficiales para tramitar los antecedentes policiacos para la nacionalidad' },
+      { rol: 'navegador', objetivo: 'Buscar los pasos generales y documentos para tramitar la nacionalidad' }], paso: 'Planear las partes de la nacionalidad y los antecedentes', porque: 'Reparte la nacionalidad y los antecedentes policiacos', progreso: 20 }, 'n1')] }),
+    rep('n2'), rep('n3'), rep('n4'));   // lo que hizo el 18-dic: si el turno siguiera, repartiría lo mismo
+  c.cuatroLTurno_(PRINCIPAL, 'coordinador');
+  const e = estado(c), p = e.pedidos[0];
+  ok(x.llamadas.length === 1 && e.agentes.coordinador.estado === 'durmiendo' && e.agentes.coordinador.espera.que === 'agente' && p.estado === 'en_curso', 'planear deja al Coordinador dormido esperando a su equipo: una sola llamada, el pedido sigue vivo');
+  ok(e.agentes.buscador.estado === 'trabajando' && e.agentes.navegador.estado === 'trabajando' && !e.cola.length && p.plan.partes.length === 2, 'el Buscador y el Navegador quedan trabajando en el plan, sin partes repetidas');
+  ok(c.cuatroLSinCerrar_('coordinador', ['planear', 'repartir', 'repartir', 'repartir']) === 'Coordinador usó sus 4 llamadas al modelo (planear, repartir, repartir, repartir) sin dejar a su equipo trabajando ni cerrar el pedido.', 'el motivo real en simple (no «No cerró su turno en 4 vueltas»)');
+}
+/* ── 16. Una prueba del robot no se retoma; reabrir solo un pedido trabado de Juan ── */
+{
+  const c = caja(), x = c._x;
+  c.cuatroPruebaReal_();
+  for (let i = 0; i < 4; i++) x.guion.push(() => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Hola' }] }));
+  c.cuatroLTurno_(PRINCIPAL, 'coordinador');
+  const pr = estado(c).pedidos[0];
+  ok(pr.estado === 'trabado' && !pr.retomas, 'una prueba del robot que se traba no se retoma (solo los pedidos de Juan)');
+  const r = c.cuatroCon_(c.CUATRO_PROP_, (e, t, tp) => c.cuatroReabrir_(e, t, tp, pr.id));
+  ok(r.ok === false && /prueba/.test(r.error), 'cuatro_reabrir no reabre una prueba');
 }
 
 if (fallo) { console.log('::error::Los 4 Fantásticos: algo de los agentes no cumple (apps-script/cuatrolanzar.js).'); process.exit(1); }

@@ -169,3 +169,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 126 | [Ordenar el teléfono puede quitar los álbumes que Alma armó (y solo esos)](126-quitar-los-albumes-de-alma.md) | vigente |
 | 127 | [El chat con Alma: la roca no tapa la caja, nada se fija sin título y motivo, «Escribiendo…» con tiempo límite y la piel C](127-la-roca-no-tapa-la-caja-del-chat.md) | vigente |
 | 128 | [El camino del pedido en las órbitas: procesando → plan → Los 4](128-camino-del-pedido-en-las-orbitas.md) | vigente |
+| 129 | [Cadena de respaldo de Claudio: una sola función decide dónde corre cada pedido](129-cadena-de-respaldo-de-claudio.md) | vigente |

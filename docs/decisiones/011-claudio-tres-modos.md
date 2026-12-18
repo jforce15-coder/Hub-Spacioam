@@ -20,7 +20,8 @@ mañana orquestación Claude Code y todas las ejecuciones con tokens».
   - `tokens`: todo por la API (lo que era 010).
 - De fábrica: `claude_code` hasta el 6-dic-2026 y `hibrido` desde el 7-dic-2026 (Guatemala), solo, sin que nadie lo cambie.
   Lo que Juan elija gana sobre el de fábrica.
-- El tope de US$100 al mes sigue igual y cuenta solo lo que pasa por la API.
+- El tope de US$100 al mes sigue igual y cuenta solo lo que pasa por la API. Con el tope lleno, el pedido lo hace completo
+  la rutina del plan (Decisión 129, cadena de respaldo).
 - Respaldo con tokens (Juan, 6-dic-2026, opción A): si el plan está lleno, el pedido sale por la API completo, dentro del
   tope, y la respuesta lo dice. La rutina avisa «empecé» (action 'empece'); sin esa señal, ni plan ni respuesta en 12 min,
   se da por caída, sale con tokens y el plan queda «lleno» 3 h (lo que llegue va directo a tokens). Si el disparo falla

@@ -1,0 +1,52 @@
+# Respaldo de Claudio (Juan, 18-dic-2026: «siempre tenemos que ser capaces de ejecutar; que Google no limite nuestro avance»).
+# Cuando Google no deja salir al Hub (sin cupo de llamadas a internet), el Hub no puede lanzar a Claudio. Este workflow le
+# pregunta cada 20 min por los pedidos trabados: la pregunta entra al Hub (doPost) y no gasta ese cupo. El Hub deja cada
+# pedido listo para la API (claudioTrabados_ en apps-script/claudiodonde.js: candado, reserva del tope, llave de un solo uso)
+# y aquí solo se lanza el workflow «Claudio» con su id. En el repo solo viaja el id: el repo es público.
+# Con Google bien, el Hub responde sin ids (el reintento de cada hora va primero) y esto termina en segundos.
+# Secreto: PARA_ALMA_AVISO_KEY (la llave compartida con el Hub, ya existe).
+# Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md)
+name: Respaldo de Claudio
+
+on:
+  schedule:
+    - cron: '7,27,47 * * * *'
+  workflow_dispatch:
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: claudio-respaldo
+  cancel-in-progress: false
+
+jobs:
+  trabados:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      CL_LLAVE: ${{ secrets.PARA_ALMA_AVISO_KEY }}
+      CL_HUB: https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Preguntar al Hub y lanzar a Claudio
+        run: |
+          if [ -z "$CL_LLAVE" ]; then echo "::error::Falta el secreto PARA_ALMA_AVISO_KEY: no hay cómo hablar con el Hub."; exit 1; fi
+          ids=$(python3 -I - <<'PY'
+          import json, os, urllib.request
+          req = urllib.request.Request(os.environ['CL_HUB'], data=json.dumps({'claudio': 'trabados', 'llave': os.environ['CL_LLAVE']}).encode(), headers={'Content-Type': 'text/plain'})
+          try:
+              with urllib.request.urlopen(req, timeout=90) as r:
+                  j = json.loads(r.read().decode() or '{}')
+          except Exception as e:
+              print('::warning::El Hub no contestó (' + type(e).__name__ + ')', file=__import__('sys').stderr); j = {}
+          if j.get('motivo'):
+              print('Hub: ' + str(j['motivo'])[:120], file=__import__('sys').stderr)
+          print(' '.join(i for i in j.get('ids', []) if i.startswith('pc') and i[2:].isdigit()))
+          PY
+          )
+          if [ -z "$ids" ]; then echo "Nada trabado."; exit 0; fi
+          for id in $ids; do
+            gh workflow run claudio.yml --repo "$GITHUB_REPOSITORY" -f id="$id" && echo "Lancé a Claudio: $id"
+          done

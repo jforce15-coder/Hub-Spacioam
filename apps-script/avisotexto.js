@@ -162,6 +162,14 @@ function avisoTexto_(tipo, d) {
       out = { titulo: 'Pedidos retomados',
         texto: 'Retomé ' + q(ns[0] || 'un pedido') + (ns.length > 1 ? ' y ' + (ns.length - 1) + (ns.length === 2 ? ' pedido más' : ' pedidos más') : '') + ' que esperaban; te aviso cuando cada uno quede.',
         datos: [lin('Pedidos', ns.join(' · ')), 'Qué falta: nada de tu parte', 'Dónde: en tu chat con Alma'] }; break; }
+    /* La cadena de respaldo de Claudio (claudiodonde.js, Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md)):
+       un pedido cambió de nivel (avance, va en la línea de tiempo) o no tiene dónde trabajar (pide algo, una vez al día). */
+    case 'claudio_nivel': out = { titulo: 'Cambió de camino',
+      texto: 'Tu pedido ' + q(avisoCorto_(d.titulo, 40)) + ' sigue por ' + (d.nivel || 'otro camino') + '.',
+      datos: [lin('Por qué', avisoCorto_(d.por, 90)), 'Qué falta: nada de tu parte', 'Dónde: en tu chat con Alma'] }; break;
+    case 'claudio_espera': out = { titulo: 'Pedidos en espera',
+      texto: 'Tus pedidos de desarrollo esperan: ni tu plan ni la API tienen cupo. Salen solos cuando vuelva uno.',
+      datos: [lin('Por qué', avisoCorto_(d.por, 90)), 'Qué falta: subir el tope del mes o esperar', 'Dónde: Ajustes → Gasto de Alma'] }; break;
     default: out = { titulo: '', texto: avisoCorto_(d.texto, 400), datos: [] };
   }
   out.texto = avisoSinDatos_(out.texto);

@@ -64,6 +64,8 @@ const CASOS = [
   ['agenda_salir', { titulo: 'Pagos de noviembre con tu socio', hora: '10:00', salir: '', lugar: '' }, ['Pagos de noviembre', '10:00']],
   ['kindle_nuevo', { nombre: 'Kindle de la sala', equipo: 'Kindle', hora: '15:02' }, ['Kindle de la sala', '15:02', 'revócalo', 'Ajustes']],
   ['cola_sesion', { nombres: ['Los 4 · Carril', 'Botón de facturas', 'Mapa del huésped'] }, ['Los 4 · Carril', 'Botón de facturas', 'nada de tu parte']],
+  ['claudio_nivel', { titulo: 'Guardia: dos cortes de conexión', nivel: 'Claude Code (tu plan)', por: 'el tope del mes de la API está lleno: lo hace completo Claude Code con tu plan' }, ['Guardia', 'Claude Code', 'tope del mes', 'nada de tu parte']],
+  ['claudio_espera', { titulo: 'Llamada fallida navegador', nivel: 'en espera', por: 'el plan de Claude Code está lleno y el tope del mes de la API también' }, ['esperan', 'plan de Claude Code', 'Salen solos', 'Gasto de Alma']],
   ['pend_repregunta', { titulo: 'Tarifa de limpieza', pregunta: '¿La cobramos por noche o por estadía?', opciones: ['Por noche', 'Por estadía'] }, ['Tarifa de limpieza', 'por noche', 'Centro de mando']]
 ];
 const tipos = new Set();

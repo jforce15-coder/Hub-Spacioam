@@ -50,7 +50,10 @@ function claudioApiMesHoy_() { return Utilities.formatDate(new Date(), 'America/
 function claudioApiMes_() {
   var m = {}; try { m = JSON.parse(PropertiesService.getScriptProperties().getProperty(CLAUDIO_API_PROP_) || '{}'); } catch (e) { m = {}; }
   if (m.mes !== claudioApiMesHoy_()) m = { mes: claudioApiMesHoy_(), usd: 0, corriendo: {} };
-  m.usd = Number(m.usd) || 0; m.corriendo = m.corriendo || {};
+  m.usd = Number(m.usd) || 0; m.corriendo = m.corriendo || {}; m.estimados = m.estimados || {};
+  /* Reservas que ya no corren (claudiodonde.js): se cobran como estimado y dejan de contar como «corriendo». Quien guarda
+     el mes (disparar, costo) guarda también esto. Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md) */
+  try { claudioReservasViejas_(m, Date.now()); } catch (e) { console.error('claudioReservasViejas_: ' + e); }
   return m;
 }
 function claudioApiMesGuardar_(m) { PropertiesService.getScriptProperties().setProperty(CLAUDIO_API_PROP_, JSON.stringify(m)); }
@@ -66,7 +69,7 @@ function claudioApiDiaSumar_(usd) {
   P.setProperty('CLAUDIO_API_DIAS', JSON.stringify(o));
 }
 function claudioApiUsado_(m) {
-  var r = 0; Object.keys(m.corriendo).forEach(function (k) { r += Number(m.corriendo[k]) || 0; });
+  var r = 0; Object.keys(m.corriendo).forEach(function (k) { var x = m.corriendo[k]; r += Number(x && typeof x === 'object' ? x.usd : x) || 0; });
   return Math.round((m.usd + r) * 100) / 100;
 }
 
@@ -78,11 +81,11 @@ function claudioApiDisparar_(pedido, nivel) {
   try {
     soltar = candadoTomar_(20000, { lanzar: true });
     var m = claudioApiMes_(), tope = claudioApiTope_(), usado = claudioApiUsado_(m);
-    if (usado + CLAUDIO_API_RESERVA_ > tope) return { ok: false, nivel: nivel, error: 'se llenó el tope de Claudio de este mes (US$' + usado + ' de ' + tope + ')' };
+    if (usado + CLAUDIO_API_RESERVA_ > tope) { claudioApiMesGuardar_(m); return { ok: false, nivel: nivel, error: 'se llenó el tope de Claudio de este mes (US$' + usado + ' de ' + tope + ')' }; }
     claudioApiGuardarPedido_(pedido, nivel);
     var r = paraAlmaGh_('POST', '/repos/' + PARA_ALMA_REPO_ + '/dispatches', { event_type: 'claudio', client_payload: { id: pedido.id, nivel: nivel } });
     if (!r || r.code !== 204) return { ok: false, nivel: nivel, error: 'GitHub no lanzó a Claudio (' + ((r && r.code) || 'sin respuesta') + ')' };
-    m.corriendo[pedido.id] = CLAUDIO_API_RESERVA_; claudioApiMesGuardar_(m);
+    m.corriendo[pedido.id] = { usd: CLAUDIO_API_RESERVA_, t: Date.now() }; claudioApiMesGuardar_(m);   // con su hora: claudioReservasViejas_
     return { ok: true, nivel: nivel, url: 'https://github.com/' + PARA_ALMA_REPO_ + '/actions/workflows/claudio.yml', nota: (pedido.plan ? 'La ejecución' : 'Todo') + ' fue por la API (tope del mes: US$' + tope + ').' };
   } catch (e) { console.error('claudioApiDisparar_: ' + e); return { ok: false, nivel: nivel, error: String(e).slice(0, 160) }; }
   finally { if (soltar) soltar(); }
@@ -96,6 +99,8 @@ function claudioApiWorkflow_(b) {
   b = b || {};
   var llave = paraAlmaAvisoLlave_(); if (!llave) return { ok: false, error: 'el Hub no tiene la llave' };
   if (!paraAlmaLlaveIgual_(String(b.llave || ''), llave)) return { ok: false, error: 'llave incorrecta' };
+  /* El respaldo de GitHub pregunta por los pedidos trabados (claudiodonde.js, Decisión 129). */
+  if (b.claudio === 'trabados') return claudioTrabados_();
   var id = String(b.id || ''); if (!/^pc\d{6,20}$/.test(id)) return { ok: false, error: 'id' };
   var crudo = CacheService.getScriptCache().get('claudioApi_' + id);
   if (b.claudio === 'pedido') {
@@ -107,6 +112,7 @@ function claudioApiWorkflow_(b) {
     var soltar = candadoTomar_(20000, { lanzar: true });
     try {
       var m = claudioApiMes_(), usd = Math.max(0, Math.min(500, Number(b.usd) || 0));
+      if (m.estimados[id] != null) { m.usd -= Number(m.estimados[id]) || 0; delete m.estimados[id]; }   // llegó tarde: el real reemplaza al estimado
       delete m.corriendo[id]; m.usd = Math.round((m.usd + usd) * 10000) / 10000; claudioApiMesGuardar_(m);
       try { claudioApiDiaSumar_(usd); } catch (e) { console.error('claudioApiDiaSumar_: ' + e); }   // el Reporte del día lo cuenta por día (reportedia.js)
       return { ok: true, usado: claudioApiUsado_(m), tope: claudioApiTope_() };
@@ -208,6 +214,14 @@ function claudioApiEjecutarPlan_(b) {
   claudioRutinaViva_(id);
   var crudo = CacheService.getScriptCache().get('claudioApi_' + id); if (!crudo) return { ok: false, error: 'el pedido ya no está (más de 6 h)' };
   var ped = JSON.parse(crudo); ped.plan = plan.slice(0, 20000); ped.modo = 'ejecutar';
+  /* Con el tope de la API lleno, el plan no se pierde en un «No se pudo»: lo ejecuta la misma rutina que lo armó, con el
+     plan de Juan (claudioDonde_, etapa ejecutar). Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md) */
+  var donde = claudioDonde_(claudioDondeEstado_('ejecutar', ped));
+  if (donde.nivel !== 'api') {
+    claudioNivelAvisar_(ped, donde);
+    return { ok: false, ejecutalo_tu: true, error: donde.por,
+      instruccion: 'El tope del mes de la API está lleno: NO respondas «No se pudo». Ejecuta tú este mismo plan, completo, en esta sesión (rama, PR, revisiones y unir como siempre) y responde a Alma con la llave del pedido como siempre.' };
+  }
   return claudioApiDisparar_(ped, b.nivel === 'complejo' ? 'complejo' : 'sencillo');
 }
 
@@ -226,6 +240,7 @@ function claudioModoFijar_(modo) {
 function claudioApiEstado_() {
   var m = claudioApiMes_();
   return { ok: true, modo: claudioModo_(), elegido: claudioModoElegido_(), fabrica: claudioModoFabrica_(), cambio: CLAUDIO_MODO_CAMBIO_,
-    mes: m.mes, usado: claudioApiUsado_(m), cobrado: m.usd, corriendo: Object.keys(m.corriendo), tope: claudioApiTope_(),
+    mes: m.mes, usado: claudioApiUsado_(m), cobrado: m.usd, corriendo: Object.keys(m.corriendo), estimados: m.estimados, tope: claudioApiTope_(),
+    donde: claudioDonde_(claudioDondeEstado_('pedido', null)),
     plan_lleno_hasta: claudioPlanLleno_() ? new Date(claudioPlanLlenoHasta_()).toISOString() : '', esperando_rutina: Object.keys(claudioEspera_()) };
 }

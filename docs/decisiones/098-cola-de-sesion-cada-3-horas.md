@@ -18,7 +18,8 @@ empezando por los chicos? Usaría horas de tu plan de Claude y te avisaría al t
 - Elegir y marcar van juntos, con el candado único: el proyecto queda «espera a Claudio», `sesion` = `cola:<hora>` y
   «Lo tomó la sesión automática <fecha>» en su historial. Después sale por `paraClaudeCrear_` (el camino de siempre) y
   `sesion` pasa a `mp:<microproyecto>`, así el cierre del lazo de la Decisión 078 lo deja «unido» o «cerrado».
-- Si no salió, el proyecto vuelve a como estaba y espera 6 h. Con el tope del mes de Claudio lleno, no dispara.
+- Si no salió, el proyecto vuelve a como estaba y espera 6 h. Solo no dispara si Claudio no tiene dónde trabajar (ni el plan
+  ni la API): lo decide `claudioDonde_` (Decisión 129); antes la paraba el tope de la API lleno aunque el plan estuviera libre.
 - A Juan le llega un aviso corto (tipo `cola_sesion`) con lo que tomó; los resultados llegan como cualquier pedido.
 
 ## Por qué

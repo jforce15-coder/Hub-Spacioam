@@ -501,7 +501,7 @@
   function llenarAlma(a) {
     var ln = $q(".i4-ln"), ap = S.ap, I = ap.isla, A = REG.ALMA, oye = a.alma === "escucha";
     var der = oye ? '<i class="i4-oye" aria-hidden="true"></i>' : '<span class="tx">' + esc(a.texto || a.quien || "Contigo") + "</span>";
-    ln.className = "i4-ln alma" + (oye ? " oye" : "");   // oye: el pulso sin texto (no cuenta como texto, Decisión 134) ln.style.removeProperty("--c"); ln.style.gap = ""; ln.style.justifyContent = "";
+    ln.className = "i4-ln alma" + (oye ? " oye" : ""); ln.style.removeProperty("--c"); ln.style.gap = ""; ln.style.justifyContent = "";   // oye: el pulso sin texto (no cuenta como texto, Decisión 134)
     var cam = ap.tipo === "iphone" && !ap.virtual;   // con la cámara en medio (la isla de verdad); la virtual y la simulada libre no
     if (cam) {
       ln.innerHTML = '<span class="i4-iz"></span><span class="i4-de"><span>' + der + "</span></span>";
@@ -578,7 +578,7 @@
     S.actual = a; var e = S.el;
     /* recibe (archivar): la isla ya se ve y Los 4 en su casa miran llegar lo que traen; al llegar entran y sale la línea */
     if (a.recibe > 0 && !a.recibido) { a.recibido = true; S.mira = true; verQue(); e.hidden = false; sentar(false, false); despues(function () { if (S.actual === a) mostrar(a); }, a.recibe); return; }
-    S.mira = false; verQue();   // con texto, Los 4 se van ya: la línea sale sola (Decisión 134); Alma escuchando no los apaga
+    S.mira = false; verQue();   // con texto, Los 4 se van ya y la línea sale sola (Decisión 134), Alma escuchando no los apaga
     $all(".i4-u").forEach(function (u) { u.toggleAttribute("data-pide", a.de === "cuatro" && u.getAttribute("data-r") === a.rol && a.tipo === "pide"); });
     sentar(e.getAttribute("data-ve") === "texto", true);   // los 4 entran a la isla (solo con el texto de un aviso)
     despues(function () {

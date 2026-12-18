@@ -223,7 +223,7 @@
   function crearYo(id, alAbrir) {
     if (V.saliendo) return;
     var p = new Peer(id, OPCIONES); V.peer = p;
-    p.on('open', function () { if (p !== V.peer) return; V.intentos = 0; if (alAbrir) alAbrir(); });
+    p.on('open', function () { if (p !== V.peer) return; V.intentos = 0; V.sinAnf = 0; if (alAbrir) alAbrir(); });   // el minuto sin quien abrió cuenta solo con mi red bien
     p.on('connection', entranteDatos);
     p.on('call', entranteLlamada);
     p.on('disconnected', function () { if (p !== V.peer || p.destroyed || V.saliendo) return; volverAlServidor(function () { if (p === V.peer && !p.destroyed && p.disconnected) { try { p.reconnect(); } catch (e) { recrearYo(id, alAbrir); } } }); });
@@ -450,7 +450,7 @@
       var primera = V.rol === 'esperando'; V.rol = 'invitado'; V.entro = V.entro || Date.now(); V.viendo = true;
       var e = E(); if (e && e.candado) e.candado(true);
       if (primera) { var c = caja(); if (c) c.className = 'vivo'; pintarEscenario(); pintarIsla(); aviso('Entraste al En vivo', 2500); }
-      var anf = R.idAnfitrion(V.codigo); if (!lazo(anf).call) llamar(anf);
+      llamar(R.idAnfitrion(V.codigo));   // cada «pasa» es de una conexión nueva: la llamada de antes ya no sirve (llamar la cierra)
     } else if (m.t === 'no') { V.saliendo = true; tarjetaEspera('Ahora no te pueden dejar pasar.'); salirLimpio(false); }
     else if (m.t === 'pulso' && V.rol === 'invitado') {
       var p = R.pulso(m), e2 = E(); if (p && e2) { if (e2.bpm) e2.bpm(p.bpm); if (e2.tono) e2.tono(p.tonica, p.menor); }

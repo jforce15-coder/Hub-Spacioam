@@ -958,6 +958,10 @@
           casa: el._fiCasa || { x: r.left + r.width / 2, y: r.top + r.height / 2 }, agarrado: !!f.ag };
       });
     },
+    /* ¿Lo tiene escondido el velo del vidrio (veloVidrio) por un momento? Para la página sigue en escena: quien mide si un
+       botón «se ve» por su opacidad lo cuenta como visible (inicio.html, visible; si no, la Carpeta y el Navegador se
+       esconden mientras la escena cruza la barra). Decisión 141 (docs/decisiones/141-un-grupo-baja-entero.md) */
+    velado: function (el) { var f = el && el._fi; return !!(f && f.vk != null && f.vk < 1); },
     agarrar: function (el) {
       if (!el || !F.corre) return false; var f = fis(el), r = el.getBoundingClientRect();
       f.ag = { x: r.left + r.width / 2, y: r.top + r.height / 2 }; f.lev = false; f.caida = false; f.lleva = null; return true;

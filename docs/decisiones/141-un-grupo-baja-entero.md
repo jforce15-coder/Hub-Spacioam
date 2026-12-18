@@ -27,6 +27,9 @@ que no es suyo pasa siempre detrás de su vidrio; la roca, encima de todo.** Una
   grupo, Decisión 040; para las capas sigue en él). Antes bajaba solo y el velo lo escondía: parpadeaba.
 - **Todo lo demás que vuela baja un escalón más** (vuelo − 1, base + 8): detrás de los vidrios, esté el grupo bajado o en
   su capa; así nada cambia de lado cuando el grupo aterriza. El velo de la escena baja a base + 7 para dejarle lugar.
+- **Lo que el velo del vidrio esconde un momento sigue en escena** para la página: quien mira si un botón de la escena se
+  ve (para ubicar la Carpeta, el Navegador, el Silencio y Conferencia) pregunta a una sola función, AlmaApertura.seVe, que
+  usa AlmaFisica.velado. Antes, al cruzar la escena la barra, la Carpeta y el Navegador se escondían casi un segundo.
 - **En Decidido, lo de un grupo con vidrio** (`data-vidrio`) entra derecho desde arriba, no desde la orilla del lado.
 - La capa de cada cuerpo y su z de siempre se leen al escanear (una vez por segundo); en cada cuadro capaVuelo solo
   compara y escribe. Lejos de su lugar, con histéresis (entra a más de 3 px, sale a menos de 1,5 px).
@@ -39,14 +42,14 @@ fuera tiene que pasar siempre del mismo lado.
 ## Dónde vive
 - `js/alma-fisica.js` · capaVuelo, bajar, capaLeer, vuela y la entrada Decidido (lugar, planearEstilo, entrada).
 - `js/sa-nav.js` · CAPA: el velo de la escena en base + 7.
-- `alma/inicio.html` · la barra de arriba y sus botones, con data-fisica-grupo «arriba»; el vidrio con data-vidrio.
+- `alma/inicio.html` · AlmaApertura.seVe (lo usan visible, confUbicar, mudoUbicar y lugares); la barra de arriba y sus botones, con data-fisica-grupo «arriba»; el vidrio con data-vidrio.
 
 ## Cómo se revisa
 `.github/aparicion-capas-navegador.js` (a mano y en los bots después de unir): abre el inicio con cada apertura, en el
 iPhone de pie y acostado, el iPad de pie y acostado, con Conferencia y Modo calle a la vista, cambiando el tamaño a mitad
 de la caída, con «reducir movimiento» y de vuelta desde otra página, y en cada cuadro falla si un botón del grupo queda
 debajo de su vidrio, si algo de fuera pasa por delante del vidrio o de sus botones, o si algo cambia de lado mientras se
-ve; y un caso en que la roca agarra la Carpeta, la lleva y la suelta (debe verse todo el tiempo). Los cuadros por
+ve, o si un botón de la barra que ya se veía se vuelve a esconder; y un caso en que la roca agarra la Carpeta, la lleva y la suelta (debe verse todo el tiempo). Los cuadros por
 segundo de mediana se avisan si bajan de 30 (dependen de la máquina), no fallan. La isla es la simulada (html.isla-libre); Chromium no simula la zona segura del iPhone, así que eso no queda cubierto.
 WebKit se prueba solo si está instalado. `.github/roca-siempre.js` (paso 5) revisa el orden de las capas.
 

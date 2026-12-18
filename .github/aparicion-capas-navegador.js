@@ -16,6 +16,7 @@
    Y que se midió de verdad: más de 10 cuadros y al menos un cruce mirado; menos de 30 cuadros por segundo (la mediana del
    tiempo entre cuadros) es un aviso, no un fallo, porque depende de la máquina y al menos un cruce mirado. Termina cuando nada vuela (con tope).
    Tarda unos minutos, así que no frena el PR (CLAUDE.md §6): se corre a mano y la repiten los bots después de unir.
+   5. Un botón de la barra que ya se veía no se vuelve a esconder (al girar se toleran 3: se muda de lugar).
    4. Si la roca agarra un botón de la barra (AlmaFisica.llevar y soltar), se ve todo el tiempo: va con su grupo.
    Uso: node .github/aparicion-capas-navegador.js   (APARICION_CUADROS=<carpeta> guarda los cuadros de la pantalla)
    Necesita playwright (npm i playwright; npx playwright install chromium). */
@@ -46,7 +47,7 @@ function enPagina([s, app, conf, TOPE, MIN, agarra]) {
   if (app) window.webkit = { messageHandlers: { alma: { postMessage: () => {} } } };   // la app (nada sale a internet)
   if (!/inicio\.html$/.test(location.pathname)) return;
   if (conf) document.addEventListener('DOMContentLoaded', () => { const c = document.getElementById('b-calle'); if (c) c.hidden = false; });   // Conferencia la muestra la app (NATIVA); el Modo calle, a la vista también
-  const t0 = performance.now(), A = window.__ap = { debajo: [], encima: [], velo: [], salta: [], cuadros: 0, vistos: 0, ms: 0, fin: '', dt: [] };
+  const t0 = performance.now(), A = window.__ap = { debajo: [], encima: [], velo: [], salta: [], apaga: [], cuadros: 0, vistos: 0, ms: 0, fin: '', dt: [] };
   let previo = 0;
   const nombre = (e) => { const c = String(e.className && e.className.baseVal !== undefined ? e.className.baseVal : e.className || '').trim().split(/\s+/)[0]; const a = e.getAttribute('aria-label'); return e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (c ? '.' + c : '') + (a ? ' «' + a + '»' : ''); };
   let C = [], V = [], ultima = -1e9, quietos = 0;
@@ -59,7 +60,7 @@ function enPagina([s, app, conf, TOPE, MIN, agarra]) {
   const toca = (a, b) => !(a.right <= b.left || a.left >= b.right || a.bottom <= b.top || a.top >= b.bottom);
   /* ¿x se pinta debajo de y? Por el z de sus capas o, con el mismo, por el orden del DOM. */
   const debajo = (x, y, z) => x.c !== y.c && (z.get(x.c) < z.get(y.c) || (z.get(x.c) === z.get(y.c) && !!(x.c.compareDocumentPosition(y.c) & Node.DOCUMENT_POSITION_FOLLOWING)));
-  const lado = {};
+  const lado = {}, visto = new Set(), apagado = new Set();
   const mira = () => {
     const ahora = performance.now(), t = Math.round(ahora - t0); A.cuadros++; if (previo) A.dt.push(ahora - previo); previo = ahora;
     if (ahora - ultima > 500) lista();
@@ -70,6 +71,9 @@ function enPagina([s, app, conf, TOPE, MIN, agarra]) {
     V.forEach((v) => {
       if (!ve(v)) return;
       const suyos = C.filter((x) => x.g && x.g === v.g && x !== v), rv = rc(v);
+      /* 5. un botón del grupo que ya se veía no se vuelve a esconder mientras su vidrio se ve */
+      suyos.forEach((x) => { if (x.e.getAttribute('data-fisica') === 'menu') return; const o = vis.has(x.e) ? vis.get(x.e) : (ve(x), vis.get(x.e));
+        if (o >= .9) visto.add(x.e); else if (o < .1 && visto.has(x.e) && !apagado.has(x.e)) { apagado.add(x.e); A.apaga.push([t, x.n]); } else if (o >= .9) apagado.delete(x.e); });
       C.forEach((b) => {
         if (b === v || b.e.contains(v.e) || v.e.contains(b.e) || !ve(b)) return;
         const rb = rc(b), mio = !!b.g && b.g === v.g;
@@ -155,6 +159,8 @@ function revisar(r, nom, caso) {
   ok(r.velo.length <= tolera, '2 · ' + nom + ': nada de fuera del grupo se ve tocando el vidrio (opacidad 0,05 o menos)' + (vv ? ': ' + vv[1] + ' (opacidad ' + vv[3] + ') toca ' + vv[2] + ' a los ' + vv[0] + ' ms, en ' + r.velo.length + ' cuadros. Detrás del vidrio se vería como una mancha blanca: el velo junto al vidrio (veloVidrio en js/alma-fisica.js, Decisión 141).' : ''));
   ok(!r.encima.length, '2 · ' + nom + ': nada de fuera del grupo pasa por delante de los botones del grupo' + (e ? ': ' + e[1] + ' (z ' + e[3] + ') encima de ' + e[2] + ' (z ' + e[4] + ') a los ' + e[0] + ' ms, en ' + r.encima.length + ' cuadros. Lo que vuela y no es del grupo va un escalón debajo (capaVuelo, Decisión 141).' : ''));
   if (caso && caso.agarra) ok(r.agarro && r.minAg > .9, '4 · ' + nom + ': la Carpeta agarrada se ve todo el tiempo (opacidad mínima ' + (r.minAg == null ? '—' : r.minAg.toFixed(2)) + '): va con su grupo, delante de su vidrio y debajo de la roca');
+  const ap = r.apaga[0], tolAp = caso && caso.gira ? 3 : 0;
+  ok(r.apaga.length <= tolAp, '5 · ' + nom + ': ningún botón de la barra se esconde después de verse' + (ap ? ': ' + ap[1] + ' a los ' + ap[0] + ' ms (' + r.apaga.length + ' veces). Lo que mira si la escena se ve usa AlmaApertura.seVe en alma/inicio.html (lo que el velo del vidrio esconde un momento sigue en escena; Decisión 141).' : ''));
   ok(!r.salta.length, '3 · ' + nom + ': nada cambia de capa mientras se ve' + (x ? ': ' + x[1] + ' pasó ' + x[3] + ' de ' + x[2] + ' a los ' + x[0] + ' ms (' + r.salta.length + ' veces).' : ''));
 }
 (async () => {

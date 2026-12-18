@@ -61,6 +61,7 @@ grabación del iPhone).
   simulada del iPad, de la app sin isla y de la computadora) y el aviso bajito. En el iPhone la isla dibujada casi no se
   ve (solo con un aviso), así que la onda se nota en el iPad, la computadora y la app sin isla.
 - Queda fuera, para un siguiente paso: Pagar (su propia física de botones), la isla nativa de la app (`AlmaEnIsla.swift`
-  de alma-app) y la roca fuera de la siesta (en la conversación o arrastrada no hay obstáculo para la física).
+  de alma-app), la roca fuera de la siesta (en la conversación o arrastrada no hay obstáculo para la física) y las
+  demás páginas del Hub (no corren la física).
 - Nadie más escribe clip-path en las piezas que dicen `data-al-paso`: la deformación es solo de `tocaPaso` / `tocaPinta`.
 - No se cambia el dibujo de Alma ni el de Los 4.

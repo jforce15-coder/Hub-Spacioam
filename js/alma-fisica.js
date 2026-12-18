@@ -511,6 +511,7 @@
       var f = b.f; b.g = null;
       if (f.dentro == null) { var pa = b.el.parentElement; f.dentro = !!(pa && pa.closest && pa.closest('[data-fisica="menu"]')); }   // viaja con su menú
       if (!f.grupo || f.ag) return;   // agarrado por una escena: ya no es parte de su grupo
+      if (o && o.ignora && o.ignora.indexOf(b.el) >= 0) return;   // lo que el paso no debe mover (el paso de prueba por la isla no aparta la barra de arriba)
       var g = G[f.grupo] || (G[f.grupo] = { l: 1e9, t: 1e9, r: -1e9, b: -1e9, bs: [] });
       g.l = Math.min(g.l, b.cx - b.w / 2); g.r = Math.max(g.r, b.cx + b.w / 2); g.t = Math.min(g.t, b.cy - b.h / 2); g.b = Math.max(g.b, b.cy + b.h / 2); g.bs.push(b);
     });
@@ -553,7 +554,7 @@
     var el = t.el, cs = w.getComputedStyle ? w.getComputedStyle(el) : null;
     t.r = el.getBoundingClientRect(); t.W = el.offsetWidth; t.H = el.offsetHeight;
     if (!cs) return;
-    t.rad = parseFloat(cs.borderTopLeftRadius) || 0; t.pos = cs.position !== "static";
+    t.rad = parseFloat(cs.borderTopLeftRadius) || 0; t.pos = cs.position !== "static"; t.oculta = cs.opacity === "0";
     t.luz = /\binset\b/.test(String(cs.boxShadow || "")) ? (cs.getPropertyValue("--vid-luz") || "").trim() : "";   // la luz, solo si la pieza tiene su orilla de luz (el vidrio); la isla negra, no
     var S = 0; String(cs.boxShadow || "").split(/,(?![^(]*\))/).forEach(function (sh) {
       if (/\binset\b/.test(sh)) return;
@@ -621,10 +622,12 @@
         if (lejos > o.r + (TOCA.alcance_px + TOCA.cerca_px) * e) return;
       }
       var el = t.el;
-      if (!visible(el)) { if (!t.quieta) tocaReinicia(t); return; }
+      if (t.oculta || !visible(el)) { if (!t.quieta) tocaReinicia(t); return; }   // con opacidad 0 (la isla del iPhone sin aviso) ni se mide ni se pinta
+      if (hay && o.ignora && o.ignora.indexOf(el) >= 0 && t.quieta) return;
       var r = el.getBoundingClientRect(); t.r = r; t.W = el.offsetWidth; t.H = el.offsetHeight;
       var y = r.width >= r.height, L0 = y ? t.W : t.H, G0 = y ? t.H : t.W; if (!r.width || !r.height || !L0) { if (!t.quieta) tocaReinicia(t); return; }
-      var rad = Math.min(t.rad, G0 / 2, L0 / 2 - 1), c = hay ? tocaContacto(t, r, o, e) : { fuerza: 0 };
+      if (w.getComputedStyle) t.rad = parseFloat(w.getComputedStyle(el).borderTopLeftRadius) || 0;   // su radio de ahora (la barra de arriba lo anima al crecer)
+      var rad = Math.min(t.rad, G0 / 2, L0 / 2 - 1), c = hay && !(o.ignora && o.ignora.indexOf(el) >= 0) ? tocaContacto(t, r, o, e) : { fuerza: 0 };
       if (c.fuerza > 0) { var k = L0 / c.largo; c.u = c.u * k - rad; c.r *= k; c.largo = Math.max(1, L0 - 2 * rad); c.grueso = G0; t.rr = rad; }   // solo el tramo recto: las puntas redondas no se achatan
       tocaPaso(t, MATERIAL[tocaMat(el)], c, dt, e);
     });
@@ -683,7 +686,8 @@
     var hu = F.huella || (F.huella = d.createElement("div"));
     hu.style.cssText = "position:fixed;left:0;top:0;width:" + (2 * R) + "px;height:" + (2 * R) + "px;border-radius:50%;border:2px dashed rgba(233,130,106,.75);box-sizing:border-box;pointer-events:none;z-index:2147483000;opacity:.9";
     if (!hu.isConnected) d.body.appendChild(hu);
-    F.prueba = { t0: performance.now(), R: R, x0: r.left + r.width * .25, x1: r.left + r.width * .75, y0: y0, yLejos: abajo ? y0 - 200 * e : y0 + 200 * e };
+    var ign = que === "isla" ? Array.prototype.slice.call(d.querySelectorAll('[data-fisica-grupo="arriba"]')) : [];   // por la isla: la barra de arriba no se aparta
+    F.prueba = { ign: ign, t0: performance.now(), R: R, x0: r.left + r.width * .25, x1: r.left + r.width * .75, y0: y0, yLejos: abajo ? y0 - 200 * e : y0 + 200 * e };
     return true;
   }
   function pruebaRoca(now) {
@@ -693,7 +697,7 @@
     else if (t < P.llega_s + P.pasa_s) { x = Q.x0 + (Q.x1 - Q.x0) * ((t - P.llega_s) / P.pasa_s); y = Q.y0; }
     else { x = Q.x1; y = Q.y0 + (Q.yLejos - Q.y0) * ((t - P.llega_s - P.pasa_s) / P.sale_s); }
     F.huella.style.translate = (x - Q.R).toFixed(1) + "px " + (y - Q.R).toFixed(1) + "px";
-    return { x: x, y: y, r: Q.R, fuera: true, ignora: [] };
+    return { x: x, y: y, r: Q.R, fuera: true, ignora: Q.ign };
   }
   /* A dónde se apartan: lejos de la roca lo que haga falta para no tocarla (con aire), y entre ellos sin encimarse. */
   function apartar(B, o, dt) {
@@ -841,12 +845,12 @@
       } finally { F.gr = guarda[0]; F.ro = guarda[1]; F.rv = guarda[2]; F.esc = guarda[3]; }
       return out;
     },
-    /* Simula una orilla al paso de Alma (Decisión 132) con la misma cuenta (para la revisión y el banco): mat («blando» o
-       «agua»), rect { l, t, r, b } (quieto) y el camino de la roca, roca(t) → { x, y, r } (o null), cuadro por cuadro a
-       fps → [{ t, n: [hundimiento de cada punto, px], lado, fuerza }]. */
     /* El paso de prueba (Decisión 132): AlmaFisica.pasoPrueba("arriba" | "abajo" | "isla" | un elemento) hace pasar una huella
        del tamaño de la roca por esa pieza, sin esperar la siesta. Con «reducir movimiento» (la física no corre), false. */
     pasoPrueba: function (que) { return F.corre ? pruebaEmpieza(que) : false; },
+    /* Simula una orilla al paso de Alma (Decisión 132) con la misma cuenta (para la revisión y el banco): mat («blando» o
+       «agua»), rect { l, t, r, b } (quieto) y el camino de la roca, roca(t) → { x, y, r } (o null), cuadro por cuadro a
+       fps → [{ t, n: [hundimiento de cada punto, px], lado, fuerza }]. */
     simularToca: function (mat, rect, roca, op) {
       op = op || {}; var dt = 1 / (op.fps || 60), t = tocaNueva(null), M = MATERIAL[mat], out = [], r = { left: rect.l, top: rect.t, right: rect.r, bottom: rect.b, width: rect.r - rect.l, height: rect.b - rect.t };
       if (!M || !M.hunde_px) return out;

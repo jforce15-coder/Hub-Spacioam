@@ -128,7 +128,7 @@ const sim = (m, rect, roca, s) => A.simularToca(m, rect, roca, { s });
   ok(lej > mx * .06, `4 · agua: la onda viaja por la orilla (lejos llega a ${lej.toFixed(2)} px de ${mx.toFixed(2)})`);
   ok(cambia >= 1, `4 · agua: rebota como una gota al soltarla (${cambia} vaivenes)`);
   ok(quieta && quieta.t < 1.9, `4 · agua: y se queda quieta en menos de 0,9 s (${quieta ? (quieta.t - 1).toFixed(2) + ' s' : 'nunca'})`);
-  const Ma = E.material.agua, z = Ma.c / (2 * Math.sqrt(Ma.k)); ok(z >= .35 && z <= .42, `4 · agua: una onda y un rebote corto (c / 2√k = ${z.toFixed(2)}, entre 0,35 y 0,42)`);
+  const Ma = E.material.agua, z = Ma.c / (2 * Math.sqrt(Ma.k)); ok(z >= .35 && z <= .4, `4 · agua: una onda y un rebote corto (c / 2√k = ${z.toFixed(2)}, entre 0,35 y 0,4: ds/movimiento.md)`);
 }
 {
   const fr = sim('agua', isla, (t) => (t > 1 ? null : { x: 195, y: 48 + 42 + 4, r: 42 }), 3), mx = Math.max(...fr.map((f) => Math.max(...f.n))), tope = (isla.b - isla.t) * T.grueso_max;

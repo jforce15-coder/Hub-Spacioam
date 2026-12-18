@@ -924,6 +924,7 @@ function procesarCola() {
   /* Lo de fondo (sincronizaciones y mejoras): se pausa con el cupo de Google en 60 % o más (cupo.js). */
   if (cupoPermite_('fondo')) {
     cupoCanal_('Mejoras y fondo');
+    cupoFuncion_('correoCopiasRevisar_'); try { correoCopiasRevisar_(false); } catch (e) { console.error('correoCopiasRevisar_: ' + e); }   // buzones del cPanel: sus copias en alma@ entran a Correos cada 10 min; clasifica con la IA, por eso va con lo de fondo (correocopias.js)
     cupoFuncion_('vozRecoger_'); try { vozRecoger_(false); } catch (e) { console.error('vozRecoger_: ' + e); }
     cupoFuncion_('archivoSiToca_'); try { archivoSiToca_(); } catch (e) { console.error('archivoSiToca_: ' + e); }
     cupoFuncion_('bandejaCodigosReparar_'); try { bandejaCodigosReparar_(); } catch (e) { console.error('bandejaCodigosReparar_: ' + e); }   // una sola vez: filas de reserva sin código (bandejareserva.js)
@@ -6529,6 +6530,7 @@ function dsBotApi_(body) {
       case 'privado_marcar': return json_(privadoRobot_(body, true));
       case 'alcance_ver': return json_(privadoAlcanceRobot_(body, false));   // el alcance de cada administrador (todo | huespedes), con el correo recortado (privado.js)
       case 'alcance_poner': return json_(privadoAlcanceRobot_(body, true));   // { email, alcance: 'huespedes' }: el robot solo restringe; «todo» lo pone el principal   // { conv | tel } → la vuelve privada (solo más privada: compartir es del principal en la bandeja)
+      case 'correo_copias': return json_(ccopRobot_(body));   // buzones del cPanel (jovalle@, hola@) que llegan como copia a alma@ y entran a Correos (correocopias.js)
       case 'correo_cuentas': case 'correo_diag': case 'correo_triage': return json_(ctriRobot_(body.action, body));   // Correo con Alma (correotriage.js): nombrar cuentas, qué llega a alma@, solo números
       case 'inbox_buscar': return json_(inboxBuscarDiag_(String(body.tel || ''), String(body.q || '')));   // diagnóstico del buscador del inbox: qué filas tienen ese número y cuáles lo mencionan (solo lectura)
       case 'diag_admin': { const tel = String(body.tel || ''), sh = ssAlma_().getSheetByName('ALMA_WHATSAPP'), n = sh.getLastRow(), v = sh.getRange(Math.max(2, n - 400), 1, Math.min(400, n - 1), WA_CAB_.length).getValues().filter(r => fin8_(r[1]) === fin8_(tel)).slice(-8);

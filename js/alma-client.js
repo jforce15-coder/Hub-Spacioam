@@ -100,7 +100,7 @@
      solo lo último, en orden. La vacía cualquier página de Alma que cargue este archivo: al cargar, al volver la red
      (online) y al volver a la app (visibilitychange). Solo acciones que el Hub repite sin duplicar (COLA_SI). Si el Hub la
      rechaza COLA_RINDE veces (no la red: el Hub mismo, p. ej. «Esa opción no existe»), se suelta y se avisa a quien oye
-     (colaOir) con ok false. Decisión 133 (docs/decisiones/133-elegir-se-guarda-primero-en-el-aparato.md): la elección se guarda primero en el aparato. ── */
+     (colaOir) con ok false. Decisión 137 (docs/decisiones/137-elegir-se-guarda-primero-en-el-aparato.md): la elección se guarda primero en el aparato. ── */
   var COLA_LS = 'alma-cola-envios', COLA_SI = { pruebaElegir: 1 }, COLA_ESPERAS = [2e3, 8e3, 30e3, 60e3], COLA_CADA = 300e3, COLA_RINDE = 5, COLA_MAX = 60;
   var COLA = { mem: null, yendo: '', timer: 0, oyen: [], tanda: false };
   var COLA_RED = /^(red|timeout|google_no_cargo|session|sin_sesion)$|^HTTP /;   // fallas de camino: se reintenta sin tope

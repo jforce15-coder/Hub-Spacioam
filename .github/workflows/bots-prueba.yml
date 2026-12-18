@@ -79,7 +79,7 @@ jobs:
         run: node .github/armazon-prueba-navegador.js
 
       - name: Elegir sin red en el navegador (se marca al instante, Atrás invita, llega una vez al volver la red)
-        # 18-dic-2026: «si se va la señal, se cierra la aplicación o lo que sea, esa opción ya quedó elegida» (Decisión 133).
+        # 18-dic-2026: «si se va la señal, se cierra la aplicación o lo que sea, esa opción ya quedó elegida» (Decisión 137).
         if: always()
         run: node .github/elegir-sin-red-navegador.js
 

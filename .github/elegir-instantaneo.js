@@ -1,6 +1,6 @@
 /* Elegir es instantáneo y nunca se pierde (Juan, 18-dic-2026: «se está tardando mucho en guardarse una opción… al seleccionar
    ya quisiera salir de esa pantalla… si no pudo guardar… seguimos intentando y se queda guardado en el dispositivo. Esa
-   elección nunca la perdemos»; Decisión 133 (docs/decisiones/133-elegir-se-guarda-primero-en-el-aparato.md)). Revisa, en segundos y sin navegador:
+   elección nunca la perdemos»; Decisión 137 (docs/decisiones/137-elegir-se-guarda-primero-en-el-aparato.md)). Revisa, en segundos y sin navegador:
      1. la prueba NO espera al Hub para marcar la elección: confirmar() (js/sa-prueba.js) no tiene .then ni «Guardando…»,
         marca S.anot.eleccion y la manda por elegirGuardar(), que usa la cola sin pérdidas (ALMA.cola.mandar);
      2. la cola (js/alma-client.js, corrida con un fetch de mentira): guarda primero en el aparato; sin red queda y

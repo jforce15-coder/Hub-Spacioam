@@ -309,7 +309,7 @@ function pvElegir_(fid, b) {
   var a = { ts: Date.now(), tipo: 'eleccion', grupo: g, opcion: k, texto: k === PRUEBA_OTRA_ ? 'Eligió su versión en el prototipo: ' + (b.version ? '«' + String(b.version).slice(0, 400) + '»' : 'nota de voz sin texto')
     : k ? 'Eligió ' + k + ' en el prototipo' : 'Deshizo su elección en el prototipo: vuelve a estar sin elegir' };
   if (k === PRUEBA_OTRA_) { a.version = String(b.version || '').slice(0, 10000); if (b.adjunto) { a.adjunto = b.adjunto; a.voz = true; } }
-  if (b.cid) a.cid = b.cid;   // toda elección con su cid: la cola del aparato la puede repetir sin duplicar (Decisión 133 (docs/decisiones/133-elegir-se-guarda-primero-en-el-aparato.md))   // Tu versión (pruebaElegir_ ya guardó el audio y lo pasó a texto)
+  if (b.cid) a.cid = b.cid;   // toda elección con su cid: la cola del aparato la puede repetir sin duplicar (Decisión 137 (docs/decisiones/137-elegir-se-guarda-primero-en-el-aparato.md))   // Tu versión (pruebaElegir_ ya guardó el audio y lo pasó a texto)
   var r = pvNotaGuardar_(fid, a);
   return r && r.ok ? { ok: true, texto: a.texto, anotaciones: r.anotaciones } : r;
 }

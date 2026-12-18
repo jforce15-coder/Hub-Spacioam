@@ -1,6 +1,6 @@
 /* Elegir sin red, en un navegador de verdad (Juan, 18-dic-2026: «al momento de seleccionar ya quisiera salir de esa pantalla…
    si no pudo guardar por algún error de conexión, seguimos intentando y se queda guardado en el dispositivo. Esa elección
-   nunca la perdemos»; Decisión 133 (docs/decisiones/133-elegir-se-guarda-primero-en-el-aparato.md)). Abre alma/prueba.html?id=pr:p1 (la página directa de la prueba) servida de este repo, con un DOBLE del
+   nunca la perdemos»; Decisión 137 (docs/decisiones/137-elegir-se-guarda-primero-en-el-aparato.md)). Abre alma/prueba.html?id=pr:p1 (la página directa de la prueba) servida de este repo, con un DOBLE del
    Hub (nada sale a internet; guarda como el de verdad: no repite un cid), y revisa:
      1. sin red, «Elegir B» la marca en el acto (sin esperar al Hub) y queda guardada en el aparato (alma-cola-envios);
      2. Atrás se ilumina (.invita) para invitar a volver al inicio; se puede cerrar la pantalla enseguida;

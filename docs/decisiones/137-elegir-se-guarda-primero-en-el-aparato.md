@@ -1,4 +1,4 @@
-# 133 · Elegir en una prueba es instantáneo: se guarda primero en el aparato y nunca se pierde
+# 137 · Elegir en una prueba es instantáneo: se guarda primero en el aparato y nunca se pierde
 **Estado:** vigente
 **Fecha:** 18-dic-2026 · **Quién decidió:** Juan (qué: «esa elección nunca la perdemos») · Claude (técnica: cómo)
 

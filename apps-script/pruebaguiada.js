@@ -894,7 +894,7 @@ function notasVozDiag_(n) {
    que se eligió una opción alternativa»): con texto (hasta 1500) y/o audio (las mismas reglas, Drive y transcripción que una
    nota: pruebaAdjuntoTexto_), y su cid para que un reintento no la guarde dos veces. Llega por aquí (texto) o por pruebaNota_
    (audio, por la cola sin pérdidas). pruebaParaSesion_ decide si le avisa a la sesión.
-   Toda elección trae su cid (la cola sin pérdidas del aparato, js/alma-client.js; Decisión 133 (docs/decisiones/133-elegir-se-guarda-primero-en-el-aparato.md)): si ya llegó, no se guarda
+   Toda elección trae su cid (la cola sin pérdidas del aparato, js/alma-client.js; Decisión 137 (docs/decisiones/137-elegir-se-guarda-primero-en-el-aparato.md)): si ya llegó, no se guarda
    otra vez ni se le avisa dos veces a la sesión (se mira antes y, en el proyecto, otra vez dentro del candado). */
 function pruebaElegir_(adm, b) {
   var pv = !b.proyecto_id && /^pv:/.test(String(b.prueba_id || '')) ? pvId_(String(b.prueba_id).slice(3)) : '';

@@ -1551,7 +1551,7 @@
       /* ELEGIR ES INSTANTÁNEO (Juan, 18-dic-2026: «se está tardando mucho en guardarse una opción… al seleccionar ya quisiera
          salir de esa pantalla»). Antes esperaba al Hub (de 2 a 5 s, y hasta 25 s sin red) con «Guardando…» y el botón
          apagado. Ahora la elección queda marcada en el acto, se guarda primero en el aparato y sale al Hub atrás por la cola
-         sin pérdidas (ALMA.cola en js/alma-client.js: reintentos y cid; Decisión 133 (docs/decisiones/133-elegir-se-guarda-primero-en-el-aparato.md)); se puede salir enseguida. Nada de
+         sin pérdidas (ALMA.cola en js/alma-client.js: reintentos y cid; Decisión 137 (docs/decisiones/137-elegir-se-guarda-primero-en-el-aparato.md)); se puede salir enseguida. Nada de
          esperar a la respuesta del Hub aquí: lo revisa .github/elegir-instantaneo.js. */
       function confirmar(gr, k, bt, extra) {
         var g = gr.grupo, antes = S.anot.eleccion[g] && S.anot.eleccion[g].k;

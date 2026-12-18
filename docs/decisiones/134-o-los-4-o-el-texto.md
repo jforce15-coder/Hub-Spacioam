@@ -22,13 +22,18 @@ Causas:
   de Los 4 en la fila.
 
 ## Decisión
-- Lo que se ve en la isla lo decide UNA función, `AlmaIslaReglas.queSeVe`: «texto» (hay un aviso, desde que empieza a
-  entrar hasta que se recoge), «los4» (sin aviso) o «nada» (tapada por una pantalla de la app). js/alma-isla.js la pone
-  en `data-ve` desde una sola función (`verQue`) y el CSS esconde lo otro al instante, sin el escalón de Los 4.
+- Lo que se ve en la isla lo decide UNA función, AlmaIslaReglas.queSeVe: «texto» (hay un aviso con texto, desde que
+  empieza a entrar hasta que se recoge), «los4» (sin aviso) o «nada» (tapada por una pantalla de la app). js/alma-isla.js
+  la pone en data-ve desde una sola función (verQue) y el CSS esconde lo otro al instante, sin el escalón de Los 4.
+- Alma escuchando (Decisión 059: la roca y el pulso, sin texto) NO cuenta como texto: Los 4 solo se apagan con el texto
+  de un aviso (presidencia del Consejo, 18-dic-2026).
+- Un aviso que llega con la isla tapada espera en la cola y sale al destaparse.
 - La hora de iOS sale de UNA cuenta, `AlmaIslaReglas.horaVisible` (en js/alma-isla.js, `horaPoner`), y se vuelve a
   mandar al volver a la página (pageshow, la pantalla visible) y al destaparse.
-- `AlmaIsla.tapada(true | false)`: la app avisa cuando una pantalla suya tapa el inicio; la isla de la página se apaga
-  mientras tanto y vuelve tal cual al cerrarse.
+- AlmaIsla.tapada(true | false): la app avisa cuando una pantalla suya tapa el inicio; la isla de la página se apaga
+  mientras tanto y vuelve tal cual al cerrarse. Con el inicio vivo de alma-app (#434), «alma:estacionado» la tapa y
+  «alma:volver-inicio» la destapa y manda la hora otra vez; al irse de la página (pagehide) queda destapada.
+- La hora solo se manda desde horaPoner (la cuenta) y horaSoltar (al irse o sin isla).
 
 ## Por qué
 Primer escalón de la pirámide: que el error no se pueda escribir. Ya no hay un camino del código que pinte el texto con
@@ -36,10 +41,10 @@ Los 4 a la vista: los dos dependen del mismo `data-ve`.
 
 ## Lo que no se toca
 - El dibujo de Los 4 y de Alma, la fila (Decisión 087), la isla grande (Decisión 062), la forma de cada aviso (Decisión 058).
-- Con Alma escuchando en la isla (Decisión 059) Los 4 no se ven y la hora tampoco se esconde (no llega a ella).
+- Con Alma escuchando en la isla (Decisión 059) Los 4 siguen a la vista en su fila; la hora la esconde solo la fila.
 
 ## Dónde vive
 - `js/alma-isla-reglas.js`: queSeVe, VE y horaVisible.
 - `js/alma-isla.js`: verQue, horaPoner, el CSS de data-ve y AlmaIsla.tapada.
 - `.github/isla-reglas.js` (bloque 11) y `.github/los4-fila.js`.
-- alma-app: FranjaReglas.tapada y FranjaReglas.jsTapada, y IslaTapada en Puente.swift (quién avisa a la página).
+- alma-app: FranjaReglas.tapada, encima y jsTapada; IslaTapada y PantallasEncima en Puente.swift (quién avisa a la página, sin sondeo: sale de lo que la app presenta; al cargar, la página pregunta).

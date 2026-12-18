@@ -184,6 +184,16 @@
     return { forma: { x: I.x, y: I.y, w: I.w, h: I.h, r: I.h / 2, adjunto: null }, puntos: puntos, cara: c, paso: paso,
       toque: { x: I.x, y: Math.max(0, cy - th / 2), w: fin + F.hueco / 2 - I.x, h: th } };
   };
+  /* La fila junto a una forma más ancha que la isla (Alma escuchando, Decisión 059: la roca y el pulso a los lados de la
+     cámara): Los 4 siguen a la vista (no es texto, Decisión 134) y se corren a la derecha de esa forma, nunca encima de
+     ella; la forma de reposo y el alto no cambian. Sin forma o si no es más ancha, la fila de siempre. Si corrida no cabe,
+     la de siempre también (fila da null y Los 4 se quedan en la barra). Decisión 134 (docs/decisiones/134-o-los-4-o-el-texto.md) */
+  R.filaJunto = function (ap, fo) {
+    var f = R.fila(ap); if (!f || !fo) return f;
+    var dx = fo.x + fo.w - (ap.isla.x + ap.isla.w); if (dx <= 0.5) return f;
+    var g = R.fila(Object.assign({}, ap, { isla: Object.assign({}, ap.isla, { w: ap.isla.w + dx }) }));
+    return g ? { forma: f.forma, puntos: g.puntos, cara: g.cara, paso: g.paso, toque: g.toque } : f;
+  };
   /* Lo que la fila ocupa debajo de la zona segura: nada más que la isla (banda). */
   R.bandaFila = function (ap) { return R.fila(ap) ? R.banda(ap) : 0; };
   /* El estado de cada uno en una palabra o el avance: lo lee VoiceOver (en la fila no hay texto escrito; Decisión 087). */
@@ -347,11 +357,14 @@
        · «nada»: una pantalla de la app tapa el inicio (una hoja, Sesiones de Los 4, Progreso): la isla de la página no se
          queda borrosa debajo del vidrio ni detrás de la hora de iOS (AlmaIsla.tapada; Juan, 18-dic-2026: «la isla se puso
          borrosa… Los 4 pasaron como a un layer atrás… quedaban atrás de la hora»).
-       · «texto»: hay un aviso en la isla (desde que empieza a entrar hasta que se recoge): Los 4 no se ven.
-       · «los4»: sin aviso, Los 4 en su fila (o adentro de la isla grande, Decisión 062) y ningún texto.
-     o: { linea (hay un aviso en la isla), tapada }. Decisión 134 (docs/decisiones/134-o-los-4-o-el-texto.md) */
+       · «texto»: hay un aviso con texto en la isla (desde que empieza a entrar hasta que se recoge): Los 4 no se ven.
+       · «los4»: sin aviso, Los 4 en su fila (o adentro de la isla grande, Decisión 062) y ningún texto. También con Alma
+         escuchando (Decisión 059: la roca y el pulso, sin texto): eso no es texto y Los 4 no se apagan por ella (presidencia
+         del Consejo, 18-dic-2026: Los 4 solo se apagan con el texto de un aviso).
+     o: { linea (hay un aviso en la isla), escucha (ese aviso es Alma escuchando), tapada }.
+     Decisión 134 (docs/decisiones/134-o-los-4-o-el-texto.md) */
   R.VE = ["texto", "los4", "nada"];
-  R.queSeVe = function (o) { o = o || {}; return o.tapada ? "nada" : o.linea ? "texto" : "los4"; };
+  R.queSeVe = function (o) { o = o || {}; return o.tapada ? "nada" : o.linea && !o.escucha ? "texto" : "los4"; };
   /* La hora de iOS, en UNA sola cuenta (antes se mandaba en cinco lugares y al volver a la página nadie la repetía: la
      hora quedaba encima de Los 4). Se esconde solo en el iPhone (isla de verdad o colgada de la muesca), y solo cuando algo
      de la isla llega a ella: la línea de un aviso que la alcanza (escondeHora), la fila de Los 4 (Decisión 087) o la isla
@@ -360,7 +373,7 @@
   R.horaVisible = function (o) {
     o = o || {}; var ap = o.ap;
     if (!ap || o.tapada || ap.tipo !== "iphone" || (ap.virtual && !ap.muesca)) return true;
-    if (o.aviso && o.linea) return !R.escondeHora(o.aviso, ap);
+    if (o.aviso && o.linea && R.escondeHora(o.aviso, ap)) return false;   // la línea llega a la hora (Alma escuchando no)
     return !(o.fila || o.grande);   // entrando o saliendo un aviso, la de reposo: la hora no parpadea entre uno y otro
   };
 

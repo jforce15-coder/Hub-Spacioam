@@ -22,6 +22,8 @@ móvil, no deberían estar abajo del island bar».
   se mira fatal… Deberían estar únicamente las 4 esferas… Deben estar siempre a un lado del island bar»): la isla es una
   cosa y Los 4 van pegados a su derecha, afuera de lo negro, con 8 pt de aire y su mismo centro vertical. En reposo la
   forma es la isla misma: no crece para llevarlos.
+  Excepción (Decisión 134, [134-o-los-4-o-el-texto.md](134-o-los-4-o-el-texto.md)): mientras la isla muestra el texto de un
+  aviso, o una pantalla de la app la tapa, Los 4 no se ven en la fila.
 - **La isla plegada mide la barra de estado** («el island bar tiene que ser de la misma altura que… la batería, el Wi-Fi,
   la hora… Ahí en ese espacio debería caber»): la isla simulada (iPad, iPhone con muesca, acostado, en ventana) vive en la
   barra de estado, pegada arriba, con su alto exacto (la zona segura de arriba); sin barra de estado visible, el de la del

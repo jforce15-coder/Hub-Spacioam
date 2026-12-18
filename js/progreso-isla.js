@@ -50,6 +50,8 @@
       pedir("progreso_visto", { id: f.id });
       return;
     }
+    /* Ir a la página (no abrir una hoja encima): en la app el inicio queda vivo detrás y «Volver al inicio» lo destapa en
+       el mismo cuadro, sin cargarlo de cero (alma-app InicioVivoReglas). Decisión 138 (docs/decisiones/138-el-inicio-queda-vivo.md) */
     w.location.href = "progreso.html#" + encodeURIComponent(f.id);
   }
   function traer() {

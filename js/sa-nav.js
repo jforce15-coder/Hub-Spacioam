@@ -2528,8 +2528,9 @@
   }
   /* ¿Esta carga es ABRIR la app? Sí al llegar de fuera (sin referencia, de otro dominio o de otra app en esta pestaña);
      no al recargar, al volver con «atrás» ni al pasar a otra página de la misma app (p. ej. Docs). */
-  function saNavAbre(tipo, ref, origen, previa, app) {
+  function saNavAbre(tipo, ref, origen, previa, app, desdeInicio) {
     if (tipo === "reload" || tipo === "back_forward") return false;
+    if (desdeInicio && previa === app) return false;   // la vista de encima del inicio vivo de la app (Decisión 138): puede llegar sin Referer
     var mismo = false; try { mismo = !!ref && new URL(ref).origin === origen; } catch (e) {}
     return !mismo || previa !== app;
   }
@@ -4417,10 +4418,12 @@
     });
   }
   function pendRapido() { return !!E.ov && E.ov.classList.contains("pend") && (AL.pend || []).some(function (q) { return q.estado === "publicando"; }); }
-  d.addEventListener("visibilitychange", function () { if (!d.hidden) sondeoDespierta(30000); });
   /* Volver al inicio vivo de la app (alma-app InicioVivoReglas): Pendientes y Notificaciones se piden ya, sin esperar sus
-     30 s. Decisión 138 (docs/decisiones/138-el-inicio-queda-vivo.md) */
-  w.addEventListener("alma:volver-inicio", function () { sondeoDespierta(0); });
+     30 s. Si el aviso llega con la página todavía escondida (la vista vuelve a la ventana un instante después), queda la
+     marca y el próximo «visible» pide todo con edad 0. Decisión 138 (docs/decisiones/138-el-inicio-queda-vivo.md) */
+  var volvioEscondida = false;
+  d.addEventListener("visibilitychange", function () { if (!d.hidden) { sondeoDespierta(volvioEscondida ? 0 : 30000); volvioEscondida = false; } });
+  w.addEventListener("alma:volver-inicio", function () { if (d.hidden) volvioEscondida = true; else sondeoDespierta(0); });
   ["pointerdown", "keydown"].forEach(function (ev) { d.addEventListener(ev, function () { var antes = SONDEO.tocado; SONDEO.tocado = Date.now(); if (SONDEO.tocado - antes > 60000) sondeoDespierta(60000); }, true); });
   var pendT = 0;
   function pendCargar() {
@@ -8903,7 +8906,8 @@
          Si la persona la mueve, se respeta mientras siga en esta app (la cookie ya dice «bc» para sus otras páginas). */
       var nav0 = null; try { nav0 = performance.getEntriesByType("navigation")[0]; } catch (e) {}
       var previa = null; try { previa = sessionStorage.getItem("sa_nav_app"); sessionStorage.setItem("sa_nav_app", cfg.app); } catch (e) {}
-      entrada = spacio() && saNavAbre(nav0 && nav0.type, d.referrer, location.origin, previa, cfg.app);
+      var desdeInicio = false; try { desdeInicio = sessionStorage.getItem("sa_nav_desde_inicio") === "1"; } catch (e) {}
+      entrada = spacio() && saNavAbre(nav0 && nav0.type, d.referrer, location.origin, previa, cfg.app, desdeInicio);
       if (entrada && !(cfg.posFija && ANCH.indexOf(cfg.posFija) >= 0)) { st.anchor = "bc"; setCk("sa_nav_pos", "bc"); }
       try { var ss = JSON.parse(sessionStorage.getItem("sa_nav_state") || "null"); if (ss && ss.S === 2 && Date.now() - ss.t < IDLE_MS) st.S = 2; } catch (e) {}
       var p0 = anchorPt(st.anchor); px = S(p0.x, true); py = S(p0.y, true); arm = [S(0, true), S(0, true)]; barS = S(1); zoom = S(K()); pullS = S(0, true);

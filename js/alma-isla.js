@@ -253,7 +253,11 @@
     /* El inicio vivo de la app (Decisión 138): estacionado detrás de otra página, la hora de iOS vuelve como al irse
        (pagehide); al volver, la guardia mira la isla y Los 4 en el acto. Decisión 138 (docs/decisiones/138-el-inicio-queda-vivo.md) */
     w.addEventListener("alma:estacionado", function () { hora(true); });
-    w.addEventListener("alma:volver-inicio", function () { vuelve(); });
+    w.addEventListener("alma:volver-inicio", function () {
+      if (typeof horaPoner === "function") horaPoner(true); else hora(true);
+      if ("tapada" in S) { S.tapada = false; if (typeof verQue === "function") verQue(); }
+      vuelve();
+    });
     /* lo que el usuario toca: su lado cuenta un rato (cerca_ms) para elegir dónde esperan afuera (se decide en pintar) */
     try { d.addEventListener("pointerdown", function (ev) { S.toque = { x: ev.clientX, y: ev.clientY, t: w.performance ? performance.now() : Date.now() }; }, { capture: true, passive: true }); } catch (x) {}
     /* la guardia también al volver a la pantalla; y la casa (el inicio) se vuelve a medir al girar o cambiar de tamaño */

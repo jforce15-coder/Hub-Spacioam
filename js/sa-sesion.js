@@ -362,7 +362,7 @@
     if (typeof w.setInterval === 'function') w.setInterval(function () { if (document.visibilityState === 'visible') latir(false); }, 5000);
     document.addEventListener('visibilitychange', function () { latir(false); });
     w.addEventListener('pagehide', function () { latir(true); });
-    w.addEventListener('pageshow', function (e) { if (e && e.persisted && !w.__almaVolvio) { cerrada = false; latir(false); anotarEv({ t: ahora(), a: aqui(), c: 'bfcache', d: {}, v: version() }); } });
+    w.addEventListener('pageshow', function (e) { if (e && e.persisted) { cerrada = false; latir(false); anotarEv({ t: ahora(), a: aqui(), c: 'bfcache', d: {}, v: version() }); } });
 
     /* 3 · Al Hub, en lotes chicos: lo raro a los 6 s; lo normal, como mucho cada 15 min. Solo con sesión. */
     var NORMAL = { navegacion: 1, atras: 1, arranque: 1, bfcache: 1 };

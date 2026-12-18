@@ -170,6 +170,16 @@ function avisoTexto_(tipo, d) {
     case 'claudio_espera': out = { titulo: 'Pedidos en espera',
       texto: 'Tus pedidos de desarrollo esperan: ni tu plan ni la API tienen cupo. Salen solos cuando vuelva uno.',
       datos: [lin('Por qué', avisoCorto_(d.por, 90)), 'Qué falta: subir el tope del mes o esperar', 'Dónde: Ajustes → Gasto de Alma'] }; break;
+    /* Pago de tarjetas (tarjetas.js): las que faltan por pagar, la más urgente primero; por tarjeta el contado en Q y en US$,
+       el mínimo y la fecha límite. Si ya venció, lo dice claro. Solo el banco y los últimos 4 dígitos.
+       Decisión 130 (docs/decisiones/130-tarjetas-sin-ia.md) */
+    case 'tarjetas_pago': { var tj = (d.tarjetas || []).slice(0, 3), t0 = tj[0] || {};
+      var cuando = function (x) { return x.dias < 0 ? 'venció el ' + x.dia : x.dias === 0 ? 'vence hoy' : x.dias === 1 ? 'vence mañana' : 'vence el ' + x.dia; };
+      out = { titulo: tj.some(function (x) { return x.dias < 0; }) ? 'Tarjeta vencida' : 'Pago de tarjetas',
+        texto: t0.dias < 0 ? 'La tarjeta ' + avisoCorto_(t0.nombre, 20) + ' venció el ' + t0.dia + ' y no me has dicho que la pagaste.'
+          : (tj.length > 1 ? 'Tienes ' + tj.length + ' tarjetas por pagar; ' : 'Tienes que pagar la tarjeta ') + avisoCorto_(t0.nombre, 20) + ' ' + cuando(t0) + '.',
+        datos: tj.map(function (x) { return lin(avisoCorto_(x.nombre, 20), 'Q ' + x.q + ' y US$ ' + x.usd + ' de contado' + (x.minq || x.minusd ? ' (mín. Q ' + (x.minq || '0.00') + ' y US$ ' + (x.minusd || '0.00') + ')' : '') + ', ' + cuando(x)); }),
+        voz: tj.map(function (x) { return x.nombre + ': ' + x.q + ' quetzales y ' + x.usd + ' dólares'; }).join('; ') }; break; }
     default: out = { titulo: '', texto: avisoCorto_(d.texto, 400), datos: [] };
   }
   out.texto = avisoSinDatos_(out.texto);

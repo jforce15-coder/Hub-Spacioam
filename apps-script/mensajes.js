@@ -162,7 +162,10 @@ var MENSAJE_ACCION_ = {
   pend_repregunta: [{ texto: 'Contestar', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   /* Un paso de un trámite le toca a Juan (tramitepasos.js): «Ya lo hice» lo marca y Los 4 siguen.
      Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md) */
-  tramite_te_toca: [{ texto: 'Abrir', ir: true, recomendada: true }, MENSAJE_LUEGO_, { texto: 'Ya lo hice' }]
+  tramite_te_toca: [{ texto: 'Abrir', ir: true, recomendada: true }, MENSAJE_LUEGO_, { texto: 'Ya lo hice' }],
+  /* Pago de tarjetas (tarjetas.js): el aviso trae «Ya pagué <banco>» por tarjeta en su contexto; esto es por si llega sin él.
+     Decisión 130 (docs/decisiones/130-tarjetas-sin-ia.md) */
+  tarjetas_pago: [{ texto: 'Ya pagué todas' }, MENSAJE_LUEGO_]
 };
 /* Lo que solo se lee (se queda en Notificaciones, la isla no lo cuenta). Un tipo nuevo de avisotexto.js va en una de las tres
    listas: lo revisa .github/notif-ajustes.js (bloque 14). */
@@ -316,6 +319,10 @@ function mensajeResponder_(ses, b) {
     r = tramiteYaLoHice_(adm, tram.pedido, tram.paso);
     if (!r.ok) return r;
     r.respuesta = r.dice;
+  }
+  /* «Ya pagué …» del aviso de tarjetas (tarjetas.js): deja de recordar esa tarjeta hasta el estado de cuenta siguiente. */
+  if (a.tipo === 'tarjetas_pago' && typeof tarjYaPague_ === 'function' && /^\s*ya pagu[eé]/i.test(out.opcion || out.texto)) {
+    r = tarjYaPague_(out.opcion || out.texto, a.id);
   }
   if (m.donde && m.donde.t === 'pend' && m.donde.id) {
     var dice = out.opcion || (out.texto + (out.audio ? ' · Nota de voz: ' + out.audio : ''));

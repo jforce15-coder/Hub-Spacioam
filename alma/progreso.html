@@ -149,7 +149,9 @@
   var CARGADA = Date.now();   // el Hub compara con la hora en que se publicó: lo publicado después de esto todavía no está aquí
   var $ = function (id) { return document.getElementById(id); };
   var C4 = window.AlmaCuatroColores;
+  /* La isla abre «progreso.html#<id>»: ese pedido se abre solo al llegar (el atorado del Estudio, con su Reintentar). */
   var D = null, abierto = null, reloj = null;
+  try { abierto = decodeURIComponent((location.hash || "").slice(1)) || null; } catch (e) { abierto = null; }
   /* Qué hace cada uno de Los 4 aquí (las etapas y su rol llegan del Hub: progreso.js) */
   var HACE = { coordinador: "recibe, analiza y te pregunta", buscador: "construye", revisor: "prueba y repara", navegador: "une y lo lleva a tu app" };
   var PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z"/><path d="M12 14v6"/></svg>';
@@ -230,14 +232,24 @@
     $("det-hist").innerHTML = log.length ? log.map(function (x) {
       return '<li><span class="ch">' + chispa(rolDeEtapa(x.k)) + "</span><span><b>" + esc(x.t) + "</b><small>" + esc(x.frase) + "</small></span><time>" + esc(hora(x.ts)) + "</time></li>";
     }).join("") : "<li><span></span><span><small>Todavía sin historia: se anota cada vez que cambia de etapa.</small></span><span></span></li>";
-    $("det-bot").innerHTML = '<button type="button" class="boton prin" id="det-fijar">' + (p.fijado ? "Soltar de la Isla" : "Fijar en la Isla") + "</button>" +
+    $("det-bot").innerHTML = (p.motion && p.motion.reintentar ? '<button type="button" class="boton prin" id="det-otra">Reintentar</button>' : "") +
+      '<button type="button" class="boton' + (p.motion ? "" : " prin") + '" id="det-fijar">' + (p.fijado ? "Soltar de la Isla" : "Fijar en la Isla") + "</button>" +
       (p.prs || []).map(function (u) { var m = /github\.com\/[^\/]+\/([^\/]+)\/pull\/(\d+)/.exec(u); return '<a class="boton" href="' + esc(u) + '" target="_blank" rel="noopener">Ver el cambio' + (m ? " #" + esc(m[2]) : "") + "</a>"; }).join("") +
       '<button type="button" class="boton" id="det-cerrar">Cerrar</button>';
     $("det-fijar").onclick = function () { fijar(p); };
+    if ($("det-otra")) $("det-otra").onclick = function () { reintentar(p, this); };
     $("det-cerrar").onclick = cerrar;
     $("det").classList.add("on");
   }
   function cerrar() { abierto = null; $("det").classList.remove("on"); }
+  /* Un video del Estudio atorado (Decisión 117): Reintentar lo vuelve a pedir; lo ya hecho no se paga dos veces. */
+  function reintentar(p, b) {
+    b.disabled = true;
+    pedir("progreso_reintentar", { id: p.id }).then(function (r) {
+      if (!r || !r.ok) { b.disabled = false; avisar((r && r.error) || "No pude reintentarlo. Intenta de nuevo."); return; }
+      avisar("Lo volví a pedir: en 5 a 10 minutos está."); cerrar(); cargar();
+    });
+  }
   function fijar(p) {
     var quiere = !p.fijado;
     p.fijado = quiere; pintar();

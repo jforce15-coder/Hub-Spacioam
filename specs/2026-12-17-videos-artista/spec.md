@@ -9,8 +9,8 @@ normal en su sala y un mundo hecho por IA alrededor, sí.
 ## Solución
 Un **Video de artista** se arma por pasos, reusando lo que ya hay: el concepto y las escenas narradas caen en el **Tablero de
 corcho** del Modo creador; cada **panel** dice si lo graba el artista («Tú») o su avatar («Avatar») y qué **Mundo con IA**
-lleva; se graba con la Cámara, la IA pone el mundo, se edita con el editor de **Moments** y queda en su perfil. Cómo entra
-el artista (desde el perfil, directo al tablero, o mirando real ↔ IA) lo elige Juan en el banco «Videos de artista».
+lleva; se graba con la Cámara, la IA pone el mundo, se edita con el editor de **Moments** y queda en su perfil. El artista
+entra **directo al tablero** (Juan eligió B · Tablero primero en el banco «Videos de artista», 17-dic-2026).
 
 **Qué se reusa y qué es nuevo**
 

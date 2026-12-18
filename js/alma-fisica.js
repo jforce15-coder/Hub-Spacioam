@@ -403,7 +403,7 @@
   function veloVidrio(b, V, x, y, hw, hh, dtR) {
     var f = b.f, k = f.vk == null ? 1 : f.vk, m = VIDRIO.margen_px, toca = false;
     if (V.length && !b.el._fiVid && vuela(f)) V.forEach(function (v) {
-      if (toca || (f.grupo && f.grupo === v.g && !f.ag) || !v.r) return;
+      if (toca || (f.grupo && f.grupo === v.g) || !v.r) return;   // lo suyo (también lo agarrado) va delante de su vidrio
       toca = x + hw > v.r.left - m && x - hw < v.r.right + m && y + hh > v.r.top - m && y - hh < v.r.bottom + m;
     });
     k = toca ? 0 : Math.min(1, k + dtR / VIDRIO.aparece_s);
@@ -427,8 +427,9 @@
        escena. Lo de la barra no cruza la roca al entrar (y si la roca queda tapada, sa-nav la sube: tapaCheck).
      · Cuando la roca de paseo toca o tiene al grupo (conRoca), el grupo baja ENTERO a la capa de vuelo
        (SANav.capa().vuelo), debajo de la roca; su vidrio va primero en el DOM, así que queda detrás de sus botones (el
-       orden del saludo y de la Carpeta puede cambiar mientras baja, pero no se tocan). Lo que la roca agarra (f.ag) deja su
-       grupo (Decisión 040) y no lo baja.
+       orden del saludo y de la Carpeta puede cambiar mientras baja, pero no se tocan). Si la roca agarra un botón del grupo
+       (f.ag), el grupo baja entero con él: el botón sigue delante de su vidrio y debajo de la roca, sin esconderse ni
+       parpadear (para la física deja su grupo, Decisión 040; para las capas, no).
      · Todo lo demás que vuela baja un escalón más (vuelo − 1, encima del velo de la escena): detrás de los vidrios, esté
        el grupo bajado o en su capa; así nada cambia de lado cuando el grupo aterriza.
      Decisión 141 (docs/decisiones/141-un-grupo-baja-entero.md). Lo revisa .github/aparicion-capas-navegador.js. */
@@ -437,10 +438,10 @@
     var bajan = [], grupos = {}, abajo = [];
     if (z) B.forEach(function (b) {
       var c = vuela(b.f) || conRoca(b, o) ? capaDe(b.el) : null; if (!c) return;
-      if (b.f.grupo && !b.f.ag) { if (conRoca(b, o)) grupos[b.f.grupo] = 1; return; }   // de un grupo: baja solo con la roca, y entero
+      if (b.f.grupo) { if (conRoca(b, o) || b.f.ag) grupos[b.f.grupo] = 1; return; }   // de un grupo: baja solo con la roca (también si lo agarra), y entero
       if (abajo.indexOf(c) < 0) abajo.push(c);
     });
-    if (z) B.forEach(function (b) { var c = b.f.grupo && grupos[b.f.grupo] && !b.f.ag ? capaDe(b.el) : null; if (c && bajan.indexOf(c) < 0) bajan.push(c); });   // el grupo entero
+    if (z) B.forEach(function (b) { var c = b.f.grupo && grupos[b.f.grupo] ? capaDe(b.el) : null; if (c && bajan.indexOf(c) < 0) bajan.push(c); });   // el grupo entero
     abajo = abajo.filter(function (c) { return bajan.indexOf(c) < 0; });
     F.bajas = F.bajas.filter(function (c) { if (bajan.indexOf(c) >= 0 || abajo.indexOf(c) >= 0) return true; c.style.zIndex = c._fiZ || ""; c._fiZ = c._fiZb = null; return false; });
     [[bajan, z], [abajo, z - 1]].forEach(function (L) { L[0].forEach(function (c) { bajar(c, L[1]); }); });

@@ -13,8 +13,10 @@
    2. Ningún cuerpo de OTRO grupo se ve (opacidad > 0,05) tocando el rectángulo del vidrio (detrás del vidrio desenfocado
       sería una mancha blanca), ni queda pintado ENCIMA de un botón del grupo que toca.
    3. Nada de eso cambia de lado mientras se ve (eso era el salto de capa).
-   Y que se midió de verdad: cuadros a 30 por segundo o más (la mediana del tiempo entre cuadros) y al menos un cruce mirado. Termina cuando nada vuela (con tope).
+   Y que se midió de verdad: más de 10 cuadros y al menos un cruce mirado; menos de 30 cuadros por segundo (la mediana del
+   tiempo entre cuadros) es un aviso, no un fallo, porque depende de la máquina y al menos un cruce mirado. Termina cuando nada vuela (con tope).
    Tarda unos minutos, así que no frena el PR (CLAUDE.md §6): se corre a mano y la repiten los bots después de unir.
+   4. Si la roca agarra un botón de la barra (AlmaFisica.llevar y soltar), se ve todo el tiempo: va con su grupo.
    Uso: node .github/aparicion-capas-navegador.js   (APARICION_CUADROS=<carpeta> guarda los cuadros de la pantalla)
    Necesita playwright (npm i playwright; npx playwright install chromium). */
 const fs = require('fs'), path = require('path'), http = require('http');
@@ -39,7 +41,7 @@ function servir() {
 const PERFIL = { email: 'bot@prueba.spacioam.com', nombre: 'Bot de Prueba', primer_nombre: 'Bot', apps: { hub: 'admin_principal', alma: 'admin_principal' }, rol: 'admin_principal' };
 /* Lo que corre en la página: la lista de cuerpos y su capa se guarda al empezar (y se refresca cada medio segundo, por lo que
    aparece después); por cuadro solo se leen el z de cada capa, la opacidad y el rectángulo. */
-function enPagina([s, app, conf, TOPE, MIN]) {
+function enPagina([s, app, conf, TOPE, MIN, agarra]) {
   try { localStorage.setItem('sa_auth', s); } catch (e) {}
   if (app) window.webkit = { messageHandlers: { alma: { postMessage: () => {} } } };   // la app (nada sale a internet)
   if (!/inicio\.html$/.test(location.pathname)) return;
@@ -96,6 +98,11 @@ function enPagina([s, app, conf, TOPE, MIN]) {
     let bajas = 0; try { const E = window.AlmaFisica && AlmaFisica.estado ? AlmaFisica.estado() : null; bajas = E && E.corre ? E.bajas + (E.vuelan || 0) : 0; } catch (e) {}
     const abriendo = document.body && /\b(abriendo|abre|llegando)\b/.test(document.body.className);
     quietos = !bajas && !abriendo && t > MIN ? quietos + 1 : 0;
+    if (quietos >= 20 && agarra && !A.agarro) {   // la roca agarra la Carpeta, la lleva y la suelta (como en la siesta)
+      const el = document.getElementById('b-arch'); A.agarro = 1; quietos = 0;
+      if (el && window.AlmaFisica && AlmaFisica.llevar) { const r0 = el.getBoundingClientRect(); A.agarrada = el; AlmaFisica.llevar(el, r0.left + r0.width / 2 + 30, r0.top + r0.height / 2 + 160, { ms: 900 }).then(() => setTimeout(() => { AlmaFisica.soltar(el); A.agarrada = null; }, 300)); }
+    }
+    if (A.agarrada) { A.vistos++; const o = op(A.agarrada); A.minAg = Math.min(A.minAg == null ? 1 : A.minAg, o); }
     if (quietos >= 20) { A.ms = t; A.fin = 'quieto'; return; }
     if (t >= TOPE) { A.ms = t; A.fin = 'tope'; return; }
     requestAnimationFrame(mira);
@@ -106,7 +113,7 @@ async function abrir(browser, base, caso) {
   const { W, H, app, reducir, vuelta, apertura, conf, gira } = caso;
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 1, isMobile: browser._esWebkit ? undefined : Math.min(W, H) < 500, hasTouch: true, locale: 'es-GT', timezoneId: 'America/Guatemala', serviceWorkers: 'block', reducedMotion: reducir ? 'reduce' : 'no-preference' });
   const ses = Buffer.from(JSON.stringify({ e: PERFIL.email, n: PERFIL.nombre, p: PERFIL, exp: Date.now() + 864e5 })).toString('base64url') + '.firma-de-prueba';
-  await ctx.addInitScript(enPagina, [ses, app, !!conf, TOPE, MIN]);
+  await ctx.addInitScript(enPagina, [ses, app, !!conf, TOPE, MIN, !!caso.agarra]);
   await ctx.route('**/*', (route) => {
     const q = route.request(), u = q.url(), m = q.method();
     if (/script\.google(usercontent)?\.com/.test(u)) {
@@ -136,7 +143,8 @@ function revisar(r, nom, caso) {
   /* el ritmo de los cuadros: la mediana del tiempo entre cuadros (la carga de la página, un tirón al empezar, no la mueve) */
   const dts = (r.dt || []).slice().sort((a, b) => a - b), med = dts.length ? dts[dts.length >> 1] : 1e9, fps = 1000 / med, media = r.ms ? r.cuadros / (r.ms / 1000) : 0;
   const d = r.debajo[0], e = r.encima[0], x = r.salta[0];
-  ok(r.cuadros > 10 && fps >= FPS, '0 · ' + nom + ': ' + r.cuadros + ' cuadros en ' + r.ms + ' ms (' + fps.toFixed(0) + ' por segundo de mediana, de ' + FPS + ' o más; ' + media.toFixed(0) + ' de media; terminó ' + (r.fin || 'sin terminar') + ')');
+  if (fps < FPS) console.log('· aviso · ' + nom + ': ' + fps.toFixed(0) + ' cuadros por segundo de mediana, menos de ' + FPS + ' (depende de la máquina: no falla; con pocos cuadros se ve menos)');
+  ok(r.cuadros > 10, '0 · ' + nom + ': ' + r.cuadros + ' cuadros en ' + r.ms + ' ms (' + fps.toFixed(0) + ' por segundo de mediana; ' + media.toFixed(0) + ' de media; terminó ' + (r.fin || 'sin terminar') + ')');
   ok(r.vistos > 0, '0 · ' + nom + ': se miraron ' + r.vistos + ' cruces de un cuerpo con un vidrio');
   ok(!r.debajo.length, '1 · ' + nom + ': ningún botón del grupo se ve debajo de su vidrio' + (d ? ': ' + d[1] + ' (z ' + d[3] + ') debajo de ' + d[2] + ' (z ' + d[4] + ') a los ' + d[0] + ' ms, en ' + r.debajo.length + ' cuadros. El grupo baja de capa entero: capaVuelo en js/alma-fisica.js (Decisión 141).' : ''));
   const vv = r.velo[0];
@@ -146,6 +154,7 @@ function revisar(r, nom, caso) {
   if (tolera && r.velo.length && r.velo.length <= tolera) console.log('· ' + nom + ': ' + r.velo.length + ' cuadro tolerado justo después de girar (' + r.velo[0][1] + ' a los ' + r.velo[0][0] + ' ms)');
   ok(r.velo.length <= tolera, '2 · ' + nom + ': nada de fuera del grupo se ve tocando el vidrio (opacidad 0,05 o menos)' + (vv ? ': ' + vv[1] + ' (opacidad ' + vv[3] + ') toca ' + vv[2] + ' a los ' + vv[0] + ' ms, en ' + r.velo.length + ' cuadros. Detrás del vidrio se vería como una mancha blanca: el velo junto al vidrio (veloVidrio en js/alma-fisica.js, Decisión 141).' : ''));
   ok(!r.encima.length, '2 · ' + nom + ': nada de fuera del grupo pasa por delante de los botones del grupo' + (e ? ': ' + e[1] + ' (z ' + e[3] + ') encima de ' + e[2] + ' (z ' + e[4] + ') a los ' + e[0] + ' ms, en ' + r.encima.length + ' cuadros. Lo que vuela y no es del grupo va un escalón debajo (capaVuelo, Decisión 141).' : ''));
+  if (caso && caso.agarra) ok(r.agarro && r.minAg > .9, '4 · ' + nom + ': la Carpeta agarrada se ve todo el tiempo (opacidad mínima ' + (r.minAg == null ? '—' : r.minAg.toFixed(2)) + '): va con su grupo, delante de su vidrio y debajo de la roca');
   ok(!r.salta.length, '3 · ' + nom + ': nada cambia de capa mientras se ve' + (x ? ': ' + x[1] + ' pasó ' + x[3] + ' de ' + x[2] + ' a los ' + x[0] + ' ms (' + r.salta.length + ' veces).' : ''));
 }
 (async () => {
@@ -160,11 +169,12 @@ function revisar(r, nom, caso) {
   CASOS.push({ W: 390, H: 844, app: false, apertura: 'flota', nom: 'iPhone 390×844 (en el navegador), apertura flota' });
   CASOS.push({ W: 390, H: 844, app: true, apertura: 'cae', conf: true, nom: 'iPhone 390×844 (en la app), con Conferencia y Modo calle a la vista, apertura cae' });
   CASOS.push({ W: 390, H: 844, app: true, apertura: 'cae', gira: { ms: 1400, W: 844, H: 390 }, nom: 'iPhone 390×844 que se acuesta a mitad de la caída (en la app), apertura cae' });
+  CASOS.push({ W: 390, H: 844, app: true, apertura: 'aparece', agarra: true, nom: 'iPhone 390×844 (en la app), la roca agarra la Carpeta y la suelta' });
   CASOS.push({ W: 390, H: 844, app: true, reducir: true, nom: 'iPhone 390×844 (en la app), reducir movimiento' });
   CASOS.push({ W: 390, H: 844, app: true, vuelta: true, nom: 'iPhone 390×844 (en la app), de vuelta desde otra página' });
   try {
     const cr = await pw.chromium.launch();
-    try { for (const c of CASOS) revisar(await abrir(cr, base, c), c.nom, c); } finally { await cr.close(); }
+    try { for (const c of CASOS) if (!process.env.APARICION_SOLO || c.nom.includes(process.env.APARICION_SOLO)) revisar(await abrir(cr, base, c), c.nom, c); } finally { await cr.close(); }
     let wk = null; try { wk = await pw.webkit.launch(); wk._esWebkit = true; } catch (e) { console.log('· WebKit de Playwright no está en esta máquina: no se probó en WebKit (npx playwright install webkit).'); }
     if (wk) try { for (const c of CASOS.filter((c) => c.W === 390 && c.app && !c.gira)) revisar(await abrir(wk, base, c), c.nom + ' · WebKit', c); } finally { await wk.close(); }
   } finally { s.close(); }

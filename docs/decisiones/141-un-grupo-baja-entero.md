@@ -22,7 +22,9 @@ que no es suyo pasa siempre detrás de su vidrio; la roca, encima de todo.** Una
   roca y encima de su escena. Lo de la barra no cruza la roca al entrar (y si la roca queda tapada, sa-nav la sube).
 - **Cuando la roca de paseo toca o tiene al grupo** (la siesta), el grupo baja **entero** a la capa de vuelo, debajo de la
   roca. Su vidrio va primero en el DOM: queda detrás de sus botones (entre el saludo y la Carpeta el orden puede cambiar
-  mientras baja, pero no se tocan). Lo que la roca agarra deja su grupo (Decisión 040) y no lo baja.
+  mientras baja, pero no se tocan). **Si la roca agarra un botón del grupo** (la Carpeta, Ajustes), el grupo baja entero
+  con él: el botón va delante de su vidrio y debajo de la roca, y el velo del vidrio no lo esconde (para la física deja su
+  grupo, Decisión 040; para las capas sigue en él). Antes bajaba solo y el velo lo escondía: parpadeaba.
 - **Todo lo demás que vuela baja un escalón más** (vuelo − 1, base + 8): detrás de los vidrios, esté el grupo bajado o en
   su capa; así nada cambia de lado cuando el grupo aterriza. El velo de la escena baja a base + 7 para dejarle lugar.
 - **En Decidido, lo de un grupo con vidrio** (`data-vidrio`) entra derecho desde arriba, no desde la orilla del lado.
@@ -44,7 +46,8 @@ fuera tiene que pasar siempre del mismo lado.
 iPhone de pie y acostado, el iPad de pie y acostado, con Conferencia y Modo calle a la vista, cambiando el tamaño a mitad
 de la caída, con «reducir movimiento» y de vuelta desde otra página, y en cada cuadro falla si un botón del grupo queda
 debajo de su vidrio, si algo de fuera pasa por delante del vidrio o de sus botones, o si algo cambia de lado mientras se
-ve. La isla es la simulada (html.isla-libre); Chromium no simula la zona segura del iPhone, así que eso no queda cubierto.
+ve; y un caso en que la roca agarra la Carpeta, la lleva y la suelta (debe verse todo el tiempo). Los cuadros por
+segundo de mediana se avisan si bajan de 30 (dependen de la máquina), no fallan. La isla es la simulada (html.isla-libre); Chromium no simula la zona segura del iPhone, así que eso no queda cubierto.
 WebKit se prueba solo si está instalado. `.github/roca-siempre.js` (paso 5) revisa el orden de las capas.
 
 ## Lo que no se toca

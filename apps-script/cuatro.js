@@ -180,8 +180,11 @@ function cuatroAlDia_(e, ahora, dia) {
   if (cuatroEncendido_(e, ahora) && e.pedidos.some(function (p) { return p.estado === 'pendiente'; })) cuatroRetomar_(e, ahora);   // uno que no cupo en la cola, ahora
   CUATRO_ROLES_.forEach(function (r) {
     var a = e.agentes[r.rol];
-    if (a.estado === 'trabajando' && ahora - Number(a.ultimo || 0) >= CUATRO_SIN_AVANCE_MIN_ * CUATRO_MIN_)
-      inf.push(cuatroTrabar_(e, ahora, r.rol, 'Lleva ' + CUATRO_SIN_AVANCE_MIN_ + ' minutos sin un paso nuevo.', '').informe);
+    if (a.estado !== 'trabajando' || ahora - Number(a.ultimo || 0) < CUATRO_SIN_AVANCE_MIN_ * CUATRO_MIN_) return;
+    /* Atasco técnico (nadie corrió su turno): se relanza solo una vez (la firma cambia y cuatroCon_ programa el tic); si
+       vuelve a pasar, se traba con el motivo a la vista, sin pedirle nada a Juan (Decisión 110 (docs/decisiones/110-retomar-lanza-el-turno-real.md)). */
+    if (!a.reintento) { a.reintento = 1; a.ultimo = ahora; return; }
+    inf.push(cuatroTrabar_(e, ahora, r.rol, 'No arrancó: ' + CUATRO_SIN_AVANCE_MIN_ + ' minutos sin un paso nuevo, aun después de relanzarlo.', '').informe);
   });
   return inf;
 }
@@ -417,7 +420,7 @@ function cuatroCede_(e) {
   /* Máximo 2 apartados; si el que entra es uno que vuelve, la cuenta no sube. */
   if (e.pedidos.filter(function (p) { return p.aparte; }).length - (cuatroVuelve_(e, sig) ? 1 : 0) >= CUATRO_APARTE_MAX_) return null;
   var eq = CUATRO_ROLES_.map(function (r) { return e.agentes[r.rol]; }).filter(function (x) { return x.rol !== 'coordinador' && x.pedido === id && cuatroActivo_(x); });
-  return eq.length && eq.every(cuatroEsperaJuan_) ? ped : null;
+  return eq.length && eq.every(function (x) { return cuatroEsperaJuan_(x) || x.estado === 'trabado'; }) ? ped : null;   // trabado: su espera es «tecnico» (Decisión 110 (docs/decisiones/110-retomar-lanza-el-turno-real.md))
 }
 function cuatroCeder_(e, ahora) {
   var ped = cuatroCede_(e), co = e.agentes.coordinador; if (!ped) return null;
@@ -529,7 +532,7 @@ function cuatroPaso_(e, ahora, topes, rol, p) {
     }
     return { ok: false, seguir: true, negado: true, motivo: f.motivo };
   }
-  a.negados = 0; a.paso = cuatroCorta_(p.paso, CUATRO_PASO_MAX_); a.ultimo = ahora;
+  a.negados = 0; a.reintento = 0; a.paso = cuatroCorta_(p.paso, CUATRO_PASO_MAX_); a.ultimo = ahora;
   /* El mismo paso otra vez (REGLA_TRABADO, cuatrobase.js): cuántas veces seguidas lo dijo. Decisión 083 (docs/decisiones/083-base-de-los-4.md) */
   var k = cuatroRepiteClave_(a.paso); a.rep = a.rep && a.rep.k === k ? { k: k, n: (Number(a.rep.n) || 0) + 1 } : { k: k, n: 1 };
   a.progreso = Math.max(Number(a.progreso) || 0, Math.min(99, Math.max(0, Math.round(Number(p.progreso) || 0))));
@@ -649,7 +652,10 @@ function cuatroDespertar_(e, ahora, s, precio) {
 /* Trabado: lo dice y espera a una persona, en descanso. */
 function cuatroTrabar_(e, ahora, rol, motivo, nota) {
   var a = e.agentes[rol];
-  a.estado = 'trabado'; a.espera = { que: 'persona', ref: '', desde: ahora };
+  /* Decisión 110 (docs/decisiones/110-retomar-lanza-el-turno-real.md): un atasco técnico no es una pregunta para Juan. «persona» (Espera algo de ti) solo la pone el agente al
+     dormir con su pregunta escrita (cuatroEsperar_); aquí la espera es «tecnico» y el paso dice qué pasó (la isla lo lee). */
+  a.estado = 'trabado'; a.espera = { que: 'tecnico', ref: '', desde: ahora };
+  a.paso = cuatroCorta_('Se trabó: ' + motivo, CUATRO_PASO_MAX_);
   a.nota = cuatroCorta_(nota || a.nota || motivo, CUATRO_NOTA_MAX_);
   return { ok: true, informe: cuatroInforme_(e, ahora, a, 'trabado', { motivo: motivo }) };
 }
@@ -851,17 +857,37 @@ function cuatroInformesLeer_(n) {
   return sh.getRange(u - k + 1, 1, k, CUATRO_INF_CAB_.length).getValues().reverse().map(function (r) { var o = {}; CUATRO_INF_CAB_.forEach(function (c, j) { o[c] = r[j] instanceof Date ? r[j].toISOString() : r[j]; }); return o; });
 }
 /* Un cambio con el candado: lee, pone al día, aplica fn, guarda y escribe los informes (en el simulacro, los devuelve). */
+/* NADIE «TRABAJANDO» SIN SU TURNO REAL (Decisión 110 (docs/decisiones/110-retomar-lanza-el-turno-real.md); Juan, 18-dic-2026: «Los 4 fantásticos atorados nuevamente»).
+   Antes: al encender, cuatroRetomar_ ponía al Coordinador «trabajando» con la nota de retomar, pero solo cuatroLanzarPedido_
+   programaba el tic que corre los turnos; nadie corrió, el vigilante lo trabó a los 10 min con «Espera algo de ti» y el gasto
+   no se movió. Ahora UN solo lugar: cada cambio del estado real (cuatroCon_) compara la firma de quién trabaja antes y
+   después; si alguien empezó, despertó, retomó o se relanzó, programa el tic (cuatroTicProgramar_, cuatrolanzar.js). Dentro
+   del tic no hace falta (CUATRO_EN_TIC_: el tic ya sigue solo). Lo revisa .github/cuatro-pendiente.js (8). */
+var CUATRO_EN_TIC_ = false;
+function cuatroFirmaCorre_(e) {
+  return CUATRO_ROLES_.map(function (r) { var a = e.agentes[r.rol]; return a && a.estado === 'trabajando' ? r.rol + ':' + (a.pedido || '') + ':' + (Number(a.desde) || 0) + ':' + (Number(a.reintento) || 0) : ''; }).join('|');
+}
+/* ¿Hay que lanzar los turnos? Alguien trabaja ahora que antes no (o con otro encargo, o relanzado). */
+function cuatroLanzaToca_(antes, despues) {
+  var A = String(antes || '').split('|');
+  return String(despues || '').split('|').some(function (x) { return !!x && A.indexOf(x) < 0; });
+}
 function cuatroCon_(prop, fn, seco) {
-  return conCandado_(function () {
+  var lanzar = false;
+  var out = conCandado_(function () {
     var e = cuatroLeer_(prop), off = seco ? (Number(e.reloj_min) || 0) * CUATRO_MIN_ : 0, ahora = Date.now() + off, topes = cuatroTopes_();
+    var firma = cuatroFirmaCorre_(e);
     var inf = cuatroAlDia_(e, ahora, cuatroDia_(ahora));
     var r = fn(e, ahora, topes) || {};
     inf = inf.concat(r.informes || []); if (r.informe) inf.push(r.informe);
     cuatroGuardar_(prop, e);
     if (seco) r.informes = inf; else { cuatroInformesEscribir_(inf); delete r.informes; delete r.informe; }
+    lanzar = !seco && cuatroEncendido_(e, ahora) && cuatroLanzaToca_(firma, cuatroFirmaCorre_(e));
     r.estado = e; r.ahora = ahora; r.topes = topes;
     return r;
   }, { espera: 10000 });
+  if (lanzar && !CUATRO_EN_TIC_ && typeof cuatroTicProgramar_ === 'function') cuatroTicProgramar_(3000);   // el turno real, ya (Decisión 110 (docs/decisiones/110-retomar-lanza-el-turno-real.md))
+  return out;
 }
 function cuatroPrincipal_(ses) {
   var adm = ses && ses.email ? adminPorEmail_(ses.email) : null;
@@ -873,21 +899,43 @@ function cuatroPrincipal_(ses) {
    pasan a «pendiente» y retoman al siguiente encendido. unir = { id_repetido: id_que_queda }: el repetido se une al que
    queda (sin adivinar: dos pedidos del mismo trámite pueden parecerse y no ser el mismo). Se puede correr dos veces.
    → { pendientes: [ids], unidos: [{ id, a }] } */
-function cuatroPendientesMigrar_(e, ahora, dias, unir) {
+function cuatroPendientesMigrar_(e, ahora, dias, unir, agrega) {
   var desde = ahora - Math.max(0.1, Math.min(7, Number(dias) || 2)) * 24 * CUATRO_H_, out = { pendientes: [], unidos: [] };
   unir = unir && typeof unir === 'object' ? unir : {};
-  e.pedidos.filter(function (p) { return (p.estado === 'apagado' || p.estado === 'pendiente') && Number(p.creado) >= desde; }).forEach(function (p) {
+  agrega = agrega && typeof agrega === 'object' ? agrega : {};
+  /* Lo que el que queda conserva de los repetidos (p. ej. «solo leer, sin pagar…»): se suma a su objetivo una vez. */
+  Object.keys(agrega).forEach(function (id) {
+    var q = cuatroPedido_(e, id), t = cuatroCorta_(agrega[id], 300); if (!q || !t || !cuatroVivo_(q) || String(q.objetivo).indexOf(t) >= 0) return;
+    q.objetivo = cuatroCorta_(q.objetivo + ' ' + t, 900);
+    e.cola.forEach(function (c) { if (c.pedido === id && c.rol === 'coordinador') c.objetivo = q.objetivo; });
+    CUATRO_ROLES_.forEach(function (r) { var a = e.agentes[r.rol]; if (a.pedido === id && r.rol === 'coordinador') a.objetivo = q.objetivo; });
+  });
+  e.pedidos.filter(function (p) { return ((p.estado === 'apagado' || p.estado === 'pendiente') && Number(p.creado) >= desde) || (p.estado === 'en_curso' && unir[p.id]); }).forEach(function (p) {
     var queda = unir[p.id] ? cuatroPedido_(e, String(unir[p.id])) : null;
     if (queda && queda !== p) {
-      p.estado = 'unido'; p.unido_a = queda.id; p.tj = 1; delete p.pend; out.unidos.push({ id: p.id, a: queda.id });
+      p.estado = 'unido'; p.unido_a = queda.id; p.tj = 1; delete p.pend; delete p.aparte; out.unidos.push({ id: p.id, a: queda.id });
       e.cola = e.cola.filter(function (c) { return c.pedido !== p.id; });
-      cuatroApagadosDe_(e, p.id).forEach(function (a) { e.agentes[a.rol] = cuatroLibre_(a.rol); });
+      CUATRO_ROLES_.forEach(function (r) { var a = e.agentes[r.rol]; if (a.pedido === p.id && (cuatroActivo_(a) || a.estado === 'apagado')) e.agentes[r.rol] = cuatroLibre_(r.rol); });
       return;
     }
     if (p.estado === 'apagado') { p.estado = 'pendiente'; delete p.tj; p.pend = p.pend || { ts: ahora, motivo: 'Se apagaron con la regla vieja (la hora vencida).', hecho: '' }; }
-    out.pendientes.push(p.id);
+    if (p.estado !== 'en_curso') out.pendientes.push(p.id);
   });
+  /* El Coordinador que quedó libre toma el siguiente de su cola (con el tic que lanza cuatroCon_). */
+  if (!cuatroActivo_(e.agentes.coordinador)) { var sig = cuatroDeLaCola_(e, 'coordinador'); if (sig) cuatroEmpezar_(e, ahora, sig, 'coordinador'); }
   return out;
+}
+/* Destrabar al Coordinador (robot cuatro_reiniciar { rol: 'coordinador' } y el botón «Reiniciar»): vuelve a trabajar con su
+   nota, sin empezar de cero, y cuatroCon_ lanza su turno real. Libre con su cola esperando: toma el siguiente. Decisión 110 (docs/decisiones/110-retomar-lanza-el-turno-real.md). */
+function cuatroCoordRelanzar_(e, ahora) {
+  var a = e.agentes.coordinador;
+  if (!cuatroActivo_(a)) {
+    var sig = cuatroDeLaCola_(e, 'coordinador'); if (!sig) return { ok: true, ya: true, que: 'El Coordinador no tenía nada a medias.' };
+    cuatroEmpezar_(e, ahora, sig, 'coordinador'); return { ok: true, que: 'El Coordinador tomó el siguiente pedido de su cola.' };
+  }
+  a.estado = 'trabajando'; a.espera = null; a.reintento = 0; a.negados = 0; a.ultimo = ahora; a.desde = ahora;
+  a.paso = 'Retoma tras el reinicio';
+  return { ok: true, que: 'El Coordinador retoma con su nota.' };
 }
 
 /* ── La app (acción «cuatro»): solo el administrador principal. {} → la píldora · { detalle } → el panel con los
@@ -963,7 +1011,7 @@ function cuatroRobot_(b) {
     return { ok: true, real: cuatroPanel_(real.estado, real.ahora, real.topes, hl), simulacro: cuatroPildora_(sim.estado, sim.ahora, sim.topes, { encendida: !!sim.estado.hora_loca }), topes: real.topes, fabrica: CUATRO_FABRICA_, informes: infs };
   }
   if (b.action === 'cuatro_pendientes') {   // la migración de la Decisión 104 (no enciende nada: retoman cuando Juan los encienda)
-    var mg = cuatroCon_(CUATRO_PROP_, function (e, ahora) { return { ok: true, m: cuatroPendientesMigrar_(e, ahora, b.dias, b.unir) }; });
+    var mg = cuatroCon_(CUATRO_PROP_, function (e, ahora) { return { ok: true, m: cuatroPendientesMigrar_(e, ahora, b.dias, b.unir, b.agrega) }; });
     return { ok: true, pendientes: mg.m.pendientes, unidos: mg.m.unidos, apagado: cuatroApagadoCabecera_(mg.estado) };
   }
   if (b.action !== 'cuatro_seco') return { ok: false, error: 'accion' };

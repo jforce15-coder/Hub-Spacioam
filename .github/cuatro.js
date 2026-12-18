@@ -163,8 +163,10 @@ const enCaja = (c, fn) => vm.runInContext('(' + fn.toString() + ')', c);
   ok(okp.ok && e2.agentes.coordinador.progreso === 40 && e2.agentes.coordinador.paso === 'Buscar hoteles en Antigua', 'un paso bueno: progreso y paso actual para la barra');
   c.cuatroPaso_(e2, T0 + 2 * MIN, t, 'coordinador', { paso: 'Comparar hoteles de Antigua', porque: 'Ordenar por precio para el sábado', progreso: 20 });
   ok(e2.agentes.coordinador.progreso === 40, 'la barra nunca va para atrás');
-  const inf = c.cuatroAlDia_(e2, T0 + 2 * MIN + 10 * MIN, '2026-12-12');
-  ok(e2.agentes.coordinador.estado === 'trabado' && inf.some(i => i.tipo === 'trabado'), '10 min sin un paso nuevo: trabado');
+  c.cuatroAlDia_(e2, T0 + 2 * MIN + 10 * MIN, '2026-12-12');
+  ok(e2.agentes.coordinador.estado === 'trabajando' && e2.agentes.coordinador.reintento === 1, '10 min sin un paso nuevo: primero se relanza solo (Decisión 110)');
+  const inf = c.cuatroAlDia_(e2, T0 + 2 * MIN + 20 * MIN, '2026-12-12');
+  ok(e2.agentes.coordinador.estado === 'trabado' && e2.agentes.coordinador.espera.que === 'tecnico' && inf.some(i => i.tipo === 'trabado'), 'otros 10 min sin un paso: trabado (técnico, no «Espera algo de ti»)');
 }
 
 /* ── 5. Topes de gasto ── */

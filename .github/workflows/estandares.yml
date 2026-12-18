@@ -376,7 +376,7 @@ jobs:
         run: node .github/aparatos-alma.js apps-script
 
       # Decisión 109 (docs/decisiones/109-antialgoritmo-ideas-fuera-de-la-caja.md)
-      - name: Antialgoritmo · ideas y nombres fuera de la caja llegan al prompt del turno (Decisión 109)
+      - name: Antialgoritmo · ideas y nombres fuera de la caja llegan al prompt del turno (Decisión 110)
         run: node .github/antialgoritmo.js apps-script
 
       - name: El prompt de cada canal llega en JSON válido y sin perder ninguna línea (voz, chat, WhatsApp, calle, redactor)

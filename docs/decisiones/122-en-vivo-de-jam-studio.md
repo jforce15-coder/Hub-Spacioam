@@ -1,4 +1,4 @@
-# 121 · En vivo de Jam Studio: solo cuentas de Alma, lo abre el principal, PeerJS como la Sala y se graba por la reunión
+# 122 · En vivo de Jam Studio: solo cuentas de Alma, lo abre el principal, PeerJS como la Sala y se graba por la reunión
 **Estado:** vigente
 **Fecha:** 18-dic-2026 · **Quién decidió:** Juan (qué) · Claude (técnica: cómo)
 

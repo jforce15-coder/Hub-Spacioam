@@ -1,5 +1,5 @@
 /* ═══ El En vivo de Jam Studio, en el Hub (18-dic-2026) ═══
-   Decisión 121 (docs/decisiones/121-en-vivo-de-jam-studio.md). Jam Studio (alma/musica-estudio.html,
+   Decisión 122 (docs/decisiones/122-en-vivo-de-jam-studio.md). Jam Studio (alma/musica-estudio.html,
    js/jam-vivo.js) abre un En vivo: el video y el audio van de aparato a aparato con PeerJS (como la Sala de Alma); aquí solo
    se guarda quién lo abrió, quién pidió unirse, que aceptó que se graba y si lo dejaron pasar. La grabación usa la reunión
    de la Sala (reunion.js: reunionAbrirApi_ / reunionGrabar / reunionGuardar) al Drive privado de alma@.

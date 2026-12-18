@@ -175,11 +175,22 @@ function musicaControl_(inp) {
 
 /* ── Acciones con sesión: solo el administrador principal (Código.js) ── */
 var MUSICA_SOLO_PRINCIPAL_ = 'La música está conectada a la cuenta de Spotify del administrador principal; solo él la usa.';
-function musicaEstadoApi_(ses, b) { return llavesAdmin_(ses) ? musicaEstado_(!!(b && b.fresco), false) : { ok: false, error: MUSICA_SOLO_PRINCIPAL_ }; }
+/* La sugerida del día para Alma guía: la misma regla que musSugerida de js/alma-tablero.js.
+   Decisión 121 (docs/decisiones/121-alma-guia.md) */
+function musicaSugeridaDia_() {
+  var n = MUSICA_SUGERIDAS_.length, i = ((Math.floor(Date.now() / 864e5) % n) + n) % n, x = MUSICA_SUGERIDAS_[i];
+  return { n: i, titulo: musicaTxt_(x.titulo, 60), artista: musicaTxt_(x.artista, 50) };
+}
+function musicaEstadoApi_(ses, b) {
+  if (!llavesAdmin_(ses)) return { ok: false, error: MUSICA_SOLO_PRINCIPAL_ };
+  var r = musicaEstado_(!!(b && b.fresco), false);
+  if (r && r.ok) r.sugerida = musicaSugeridaDia_();
+  return r;
+}
 function musicaControlApi_(ses, b) {
   if (!llavesAdmin_(ses)) return { ok: false, error: MUSICA_SOLO_PRINCIPAL_ };
   b = b || {};
-  return musicaControl_({ control: b.control, dispositivo: b.dispositivo, playlist: b.playlist });
+  return musicaControl_({ control: b.control, dispositivo: b.dispositivo, playlist: b.playlist, sugerida: b.sugerida });
 }
 function musicaAutorizarApi_(ses) { return llavesAdmin_(ses) ? spotifyAutorizar_() : { ok: false, error: MUSICA_SOLO_PRINCIPAL_ }; }
 

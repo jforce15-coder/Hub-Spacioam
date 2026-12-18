@@ -313,7 +313,7 @@ button.titulo:active { opacity: .6; }
 .est.hor.tel .pboton { width: 96px; height: 96px; }
 .est.hor.tel .pboton .cara big { font-size: 28px; }
 .est.hor.tel .atril { padding-left: 8px; }
-/* ── El En vivo de Jam Studio (Decisión 121; js/jam-vivo.js): el botón rojo «●» (En vivo) junto a Voz (en la tapa no cabe: ahí va la roca), el Escenario del En vivo (forma C, que
+/* ── El En vivo de Jam Studio (Decisión 122; js/jam-vivo.js): el botón rojo «●» (En vivo) junto a Voz (en la tapa no cabe: ahí va la roca), el Escenario del En vivo (forma C, que
    eligió Juan: asientos en arco, quien abrió al centro) en una franja bajo la tapa, la tarjeta Pedir unirse y la tarjeta de
    pedidos fija bajo la isla. Nunca en la app aparte. ── */
 .vivo-abrir { color: var(--rojo); width: 30px; padding: 0; border-radius: 50%; font-size: 14px; flex: none; }
@@ -1209,7 +1209,7 @@ button.titulo:active { opacity: .6; }
 
   /* ── Tempo: más/menos y, presionado, arrastrar (arriba o derecha = más rápido); un clic por BPM y el número grande ── */
   function pintarBpm() { $('bpm').textContent = T.bpm; $('bpm-g').textContent = T.bpm; $('bpm-num').setAttribute('aria-valuenow', T.bpm); }
-  var CANDADO = false;   // En vivo de Jam Studio (Decisión 121): el invitado sigue el tempo y el tono de quien abrió
+  var CANDADO = false;   // En vivo de Jam Studio (Decisión 122): el invitado sigue el tempo y el tono de quien abrió
   function cambiarBpm(b, conClic) { if (CANDADO) { avisoCandado(); return; } if (!ponerBpm(b)) return; pintarBpm(); if (conClic) { if (A.ctx && A.ctx.state === 'running') nota(function () { var t = A.ctx.currentTime, g = gan(A.mezcla), o = osc(t, 'square', 2600, filtro(g, 'highpass', 2000)); caida(g, t, .15, .012, .0005); o.stop(t + .02); }); try { if (navigator.vibrate) navigator.vibrate(4); } catch (e) {} } guardar(); }
   (function () {
     var n = $('bpm-num'), x0 = 0, y0 = 0, b0 = 0, activo = false;
@@ -1762,7 +1762,7 @@ button.titulo:active { opacity: .6; }
 <script src="../js/sa-nav.js?v=2026-12-18-astro"></script>
 <script>if (window.SANav && !document.documentElement.classList.contains('aparte')) SANav.pagina({ posFija: "tr", libre: false });</script>
 <script>
-/* El En vivo de Jam Studio, Decisión 121 (docs/decisiones/121-en-vivo-de-jam-studio.md): solo dentro de
+/* El En vivo de Jam Studio, Decisión 122 (docs/decisiones/122-en-vivo-de-jam-studio.md): solo dentro de
    Alma y en el navegador; en la app aparte no se carga nada (lo revisa .github/jam-aparte.js). Con ?vivo=<código> abre sola la
    tarjeta Pedir unirse. */
 (function () {

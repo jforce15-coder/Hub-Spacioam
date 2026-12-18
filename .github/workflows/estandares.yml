@@ -1000,7 +1000,7 @@ jobs:
         # alma-app JamStudio/JamReglas.swift). Con navegador, a mano: node .github/jam-aparte-navegador.js
         run: node .github/jam-aparte.js
       - name: El En vivo de Jam Studio, 4 asientos como mucho, la isla dice En vivo Grabando, se acepta que se graba antes de entrar y solo el principal lo abre
-        # 18-dic-2026: Juan eligió en el banco «C · Escenario» y que el En vivo se grabe por defecto (Decisión 121; js/jam-vivo.js,
+        # 18-dic-2026: Juan eligió en el banco «C · Escenario» y que el En vivo se grabe por defecto (Decisión 122; js/jam-vivo.js,
         # js/jam-vivo-reglas.js, apps-script/jamvivo.js).
         run: node .github/jam-vivo.js
       - name: Notas de voz, el reintento es solo aunque no se abra la prueba, esperas 10 s 30 s 1 min 10 min y 5 min, y llega a Claudio (dobles)
@@ -1178,6 +1178,10 @@ jobs:
         # 12-dic-2026: Juan «ella me tiene que preguntar qué transporte quiero en la pantalla de inicio… y en todos los tiempos
         # de espera un temporizador alrededor de Alma, igual que en la cocina». Decisión 111 (docs/decisiones/111-mandado-transporte.md)
         run: node .github/transporte.js
+      - name: Alma guía, la frase y los dos botones arriba de la roca (dobles)
+        # 14-dic-2026: Juan eligió la C en el banco «Inicio › Alma guía (predicción y música)»: una frase de Alma según el
+        # contexto del momento y dos botones (la música y el Moment). Decisión 121 (docs/decisiones/121-alma-guia.md)
+        run: node .github/alma-guia.js
       - name: Música sin dispositivo activo, suena en el predeterminado o el teléfono, activa antes del play y reintenta, mensaje claro si no hay ninguno (dobles)
         # 17-nov-2026 (pedido pc1794924234976): «si no hay dispositivo activo de Spotify, reproducir en el actual o el predeterminado, sin error».
         run: node .github/musica-dispositivo.js apps-script

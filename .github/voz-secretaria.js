@@ -53,6 +53,40 @@ const traza = cache => { try { return JSON.parse(cache.voz_traza || '[]'); } cat
   ok(X.vozReservaCorte_() === 4065, '1 · un corte de la llamada le enseña a la reserva');
 }
 
+/* 1 · Parte 2 (guardia 18-dic-2026, 17,2 s con la reserva en el mínimo y un corte de 4,7 s). Decisión 070 (docs/decisiones/070-reserva-del-corte-aprende.md) */
+{ const { X, cache } = caja();
+  delete cache.calle_tras_corte; X.PropertiesService.getScriptProperties().setProperty('CORTE_TRAS_ULT', '[4699]');
+  ok(X.vozReservaCorte_() === 5199, '1 · la reserva vuelve con los cortes guardados aunque la caché venció');
+  cache.calle_tras_corte = '[4699]'; X.PropertiesService.getScriptProperties().setProperty('CORTE_TRAS_ULT', '[]'); X.corteReservaGuardar_();
+  ok(X.PropertiesService.getScriptProperties().getProperty('CORTE_TRAS_ULT') === '[4699]', '1 · vozSeguirPronto copia los cortes a la propiedad (fuera de la llamada)');
+}
+{ const { X, R, cache } = caja();
+  R('VOZ_T0_ = Date.now() - 17158'); R('VOZ_MS_ = { corte: Date.now() - 5530, plazo_fin: 11500 }');
+  X.vozTraza_('secretaria', {}, { ok: true });
+  const l = JSON.parse(cache.calle_tras_corte || '[]');
+  ok(l.some(n => n >= 5658) && X.vozReservaCorte_() === X.CALLE_RESERVA_MAX_, '1 · la reserva aprende lo que de verdad faltó (17158 − 11500), no solo guardar');
+  const d = (traza(cache)[0] || {}).d || {};
+  ok(d.tras_total >= 5530, '1 · voz_traza anota tras_total (todo lo que siguió al corte)');
+}
+{ const { X, cache } = caja();
+  delete cache.calle_tras_corte; X.calleReservaAprender_(4699);
+  const llego = 0, reserva = X.vozReservaCorte_();
+  ok(llego + X.VOZ_PLAZO_DURO_ - reserva + 4699 < 15000, '1 · con un corte de 4,7 s la secretaria contesta en menos de 15 s');
+}
+{ const { X, cache } = caja();
+  let lista = 0, nuevo = 0, anillo = 0;
+  X.ScriptApp = { getProjectTriggers: () => { lista++; return []; }, deleteTrigger() {}, newTrigger: () => { nuevo++; return { timeBased: () => ({ after: () => ({ create() {} }) }) }; } };
+  X.CacheService = { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); }, remove: k => { delete cache[k]; },
+    putAll: o => Object.keys(o).forEach(k => { cache[k] = String(o[k]); }), getAll: ks => { const r = {}; ks.forEach(k => { if (k in cache) r[k] = cache[k]; }); return r; }, removeAll: ks => ks.forEach(k => delete cache[k]) }) };
+  const spReal = X.spEnCurso_;
+  Object.assign(X, { candadoTomar_: () => () => {}, temaActualId_: () => '', orbitaEmpieza_: () => { anillo++; return 'o'; }, orbitaLeer_: () => [], spEnCurso_: () => [] });
+  X.vozSeguirGuardar_({ email: 'juan@x', pedido: 'dato del 1104' });
+  ok(spReal({ email: 'juan@x' }).length === 1, '1 · «¿alguna noticia?» ve el pedido en fila antes del anillo');
+  X.vozSeguirGuardar_({ email: 'juan@x', pedido: 'otro dato del 1105' });
+  ok(spReal({ email: 'juan@x' }).length === 2, '1 · dos cortes seguidos: los dos quedan en fila');
+  ok(anillo === 0 && lista === 0 && nuevo === 1, '1 · el corte no crea el anillo ni lista disparadores; el segundo usa el que ya está (vsp_disp)');
+}
+
 /* 2, 3 y 4 · la rápida pasa → la secretaria no la repite; todo a voz_traza */
 function escena(por) {
   const { X, R, cache } = caja();

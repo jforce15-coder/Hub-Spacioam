@@ -200,9 +200,18 @@ function pedidoParecido_(a, b) {
   return corto.length >= 30 && largo.indexOf(corto) >= 0;
 }
 /* Lo que sigue en segundo plano para él (los anillos, orbita.js): de la voz, en curso y de los últimos 15 min. */
+/* El pedido «en fila»: vozSeguirGuardar_ lo deja aquí y vozSeguirPronto crea su anillo unos segundos después (guardia
+   18-dic-2026, Decisión 070). Una clave por persona, 10 min. */
+function spFilaClave_(email) { return 'sp_fila_' + orbitaClave_(email); }
 function spEnCurso_(adm) {
   var l = []; try { l = orbitaLeer_(adm.email, false); } catch (e) {}
   var ahora = Date.now();
+  try {
+    var f = JSON.parse(CacheService.getScriptCache().get(spFilaClave_(adm.email)) || '[]') || [];
+    (Array.isArray(f) ? f : []).forEach(function (x) {
+      if (x && x.id && ahora - Number(x.desde || 0) < ORBITA_VIVO_MS_ && !l.some(function (y) { return y && y.id === x.id; })) l.push(x);
+    });
+  } catch (e) {}
   return l.filter(function (x) { return x && x.estado === 'en_curso' && (x.fuente || 'segundo_plano') === 'segundo_plano' && ahora - Number(x.desde || 0) < ORBITA_VIVO_MS_; });
 }
 function spEstado_(adm, texto) {

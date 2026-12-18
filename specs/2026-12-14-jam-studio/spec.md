@@ -62,10 +62,10 @@ del redondeo van al participante con la parte más grande (**estimación**: regl
 ## Rebanadas verticales (cada una: pantalla + Apps Script + hoja, y se prueba sola)
 **Fase 1 · Jam Studio + En vivo privado**
 - T1 · Nombre: «Jam Studio» en la página, el menú de Música y el glosario (este PR).
-- T2 · ✅ Hecho (18-dic-2026, specs/2026-12-18-jam-en-vivo; PeerJS como la Sala en vez de Cloudflare: Decisión 121) · En vivo privado: abrir y cerrar una sesión entre cuentas de Alma (Cloudflare Durable Objects + Realtime), la isla con
+- T2 · ✅ Hecho (18-dic-2026, specs/2026-12-18-jam-en-vivo; PeerJS como la Sala en vez de Cloudflare: Decisión 122) · En vivo privado: abrir y cerrar una sesión entre cuentas de Alma (Cloudflare Durable Objects + Realtime), la isla con
   `AlmaIsla.estado` («● En vivo · Grabando»), la hoja de sesiones (id, anfitrión, inicio, fin). Espera la elección del banco
   En vivo (A, B o C) y la respuesta de quién puede entrar.
-- T3 · ✅ Hecho (18-dic-2026, specs/2026-12-18-jam-en-vivo; Decisión 121) · Grabar por defecto y consentimiento: aviso al pedir unirse («esta sesión se graba»), aceptar o no entrar; botón para
+- T3 · ✅ Hecho (18-dic-2026, specs/2026-12-18-jam-en-vivo; Decisión 122) · Grabar por defecto y consentimiento: aviso al pedir unirse («esta sesión se graba»), aceptar o no entrar; botón para
   apagar la cámara (sigue con audio); la grabación a Drive privado; la hoja guarda quién aceptó y cuándo.
 - T4 · (parte 2) Moments de la sesión: recorte automático de los mejores momentos con capturas en cámara lenta; se ven al terminar y se
   guardan en la carpeta privada; la hoja guarda cada Moment con su sesión.

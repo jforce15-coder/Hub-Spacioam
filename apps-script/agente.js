@@ -1074,13 +1074,18 @@ function agEjecutar_(adm, nombre, inp, ctx) {
           return { error: 'No encontré esa propiedad exacta.', opciones: opP };
         }
       }
-      var j = {}; try { j = JSON.parse(String(hitP.info_json || '{}')); } catch (e) {}
+      var j = {}, jMal = false; try { j = JSON.parse(String(hitP.info_json || '{}')); } catch (e) { jMal = true; }
       var plano = {}; (function rec(o, pre) { Object.keys(o || {}).forEach(function (k) { var v = o[k], key = pre ? pre + '.' + k : k; if (v && typeof v === 'object' && !Array.isArray(v)) rec(v, key); else plano[key] = String(Array.isArray(v) ? JSON.stringify(v) : v).slice(0, 300); }); })(j, '');
       if (edifP) tvCandidata_('edificio', function () { return tvEdificio_(edifP); });
       else tvCandidata_('apartamento', function () { return tvApartamento_(hitP.property_name, j, plano); });   // tarjeta de la llamada (tarjeta.js)
       var amP = ''; try { amP = amenBloque_(hitP.property_name); } catch (e) {}   // amenidades.js: lo que está cerrado en el edificio
-      if (amP) return { propiedad: hitP.property_name, campos: plano, amenidades: amP };
-      return { propiedad: hitP.property_name, campos: plano };
+      /* Guardia 18-dic-2026: con la ficha vacía el modelo decía «la ficha no cargó en el sistema». Se dice como es. */
+      var vaciaP = jMal || !Object.keys(plano).length;
+      if (vaciaP) console.error('ver_propiedad: ficha vacía ' + hitP.property_name);
+      var outP = { propiedad: hitP.property_name, campos: plano };
+      if (amP) outP.amenidades = amP;
+      if (vaciaP) outP.aviso = 'La ficha de esta propiedad está vacía en la hoja de Propiedades: dilo así («esa ficha todavía no tiene datos») y ofrece buscarlo en sus reservas o preguntarle al equipo. No digas que el sistema falló.';
+      return outP;
     }
     case 'codigo_acceso': { var rC = codigosAcceso_(inp, ctx.cfg()); (rC.equipo || []).forEach(function (e) { ctx.hechas.push({ tipo: 'consulta', resumen: 'Código · ' + e.propiedad + ': ' + (e.codigo || 'sin código') + (e.tipo ? ' (' + e.tipo + ')' : '') }); }); return rC; }
     case 'cambiar_dato_propiedad': {

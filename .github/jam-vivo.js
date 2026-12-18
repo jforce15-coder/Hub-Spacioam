@@ -1,4 +1,4 @@
-/* EL EN VIVO DE JAM STUDIO (Juan, 14-dic-2026; Decisión 121 (docs/decisiones/121-en-vivo-de-jam-studio.md)).
+/* EL EN VIVO DE JAM STUDIO (Juan, 14-dic-2026; Decisión 122 (docs/decisiones/122-en-vivo-de-jam-studio.md)).
    Lo que Juan eligió y no se puede perder sin que alguien se entere:
    1. El Escenario del En vivo tiene 4 asientos como mucho, con quien abrió al centro (JamVivoReglas.asientos).
    2. La isla dice exactamente «● En vivo · Grabando» y el texto sale de UNA sola función (JamVivoReglas.textoIsla).

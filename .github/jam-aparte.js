@@ -76,7 +76,7 @@ ok(!/script\.google(usercontent)?\.com|docs\.google\.com|\bfetch\(|XMLHttpReques
 ok(/localStorage\.setItem\(LLAVE/.test(JS), 'lo que se toca se guarda en el aparato (localStorage)');
 ok(/navigator\.audioSession\.type = 'playback'/.test(JS), 'suena con el teléfono en silencio (la sesión de audio en reproducción)');
 
-// 6. El En vivo de Jam Studio (Decisión 121 (docs/decisiones/121-en-vivo-de-jam-studio.md)) es de Alma: nunca en la app aparte (usa la sesión de Alma, Apps Script y PeerJS)
+// 6. El En vivo de Jam Studio (Decisión 122 (docs/decisiones/122-en-vivo-de-jam-studio.md)) es de Alma: nunca en la app aparte (usa la sesión de Alma, Apps Script y PeerJS)
 const iVivo = JS.indexOf("../js/jam-vivo.js"), iReglasV = JS.indexOf("../js/jam-vivo-reglas.js");
 const cargaVivo = JS.slice(Math.max(0, JS.lastIndexOf('<script>', iVivo)), JS.indexOf('</script>', iVivo));
 ok(iVivo > 0 && iReglasV > 0 && /if \(document\.documentElement\.classList\.contains\('aparte'\)\) return;/.test(cargaVivo) && /createElement\('script'\)/.test(cargaVivo),

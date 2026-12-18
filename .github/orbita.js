@@ -131,7 +131,7 @@ function caja() {
   const sp = leer('segundoplano.js'), cierra = (src, nombre) => /orbitaTermina_\(|spSalida_\(/.test(fn(src, nombre));
   ok(/orbitaTermina_\(adm\.email, orbs, r\.fallo, r\)/.test(fn(sp, 'spSalida_')), 'spSalida_ cierra el anillo con lo que respondió');
   ok(/ORBITA_ACTUAL_ = \{/.test(fn(voz, 'vozSecProcesar_')) && cierra(voz, 'vozSecProcesar_'), 'vozSecProcesar_ pone el paso y lo cierra al terminar');
-  ok(/orbitaEmpieza_\(/.test(fn(ret, 'vozSeguirGuardar_')) && cierra(ret, 'vozSeguirPronto'), 'Lo que la llamada o el Modo calle dejan en segundo plano también orbita y se cierra');
+  ok(/o\.orb_pend = 1/.test(fn(ret, 'vozSeguirGuardar_')) && /orbitaEmpieza_\(/.test(fn(ret, 'vozSeguirPronto')) && cierra(ret, 'vozSeguirPronto'), 'Lo que la llamada o el Modo calle dejan en segundo plano también orbita (el anillo lo crea vozSeguirPronto, fuera de la llamada: Decisión 070) y se cierra');
   ok(/orbitaPaso_\(u\.name\)/.test(fn(ag, 'opAgenteBucle_')), 'El bucle del agente pone el paso antes de cada herramienta');
   ok(/case 'pedidosOrbita': return json_\(orbitaApi_\(ses\)\)/.test(cod) && /\bpedidosOrbita\b/.test(cupo), 'La acción pedidosOrbita existe con sesión y cuenta en el canal «inicio»');
 }

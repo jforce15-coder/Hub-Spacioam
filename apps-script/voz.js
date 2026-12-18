@@ -341,6 +341,16 @@ function vozPostCall_(body) {
    Pedido para Claudio (claudiofondo.js): via «claudio» y pc (borr, unir, cola, chat), y «claudio_fondo» con sus partes. */
 var VOZ_T0_ = 0, VOZ_MS_ = null;
 function vozTraza_(herr, b, out) {
+  /* Guardia 18-dic-2026 (llamada del 18-dic 04:23 UTC, 17,2 s con la reserva en el mínimo): la reserva aprende lo que de
+     verdad hizo falta después del plazo: todo lo que sigue al corte hasta contestar (tras_total, no solo guardar) y lo
+     que el agente se pasó del plazo antes de cortar. Decisión 070 (docs/decisiones/070-reserva-del-corte-aprende.md) */
+  if (herr === 'secretaria' && VOZ_MS_ && VOZ_MS_.corte && VOZ_T0_) {
+    try {
+      var tot = Date.now() - VOZ_T0_; VOZ_MS_.tras_total = Math.max(0, Date.now() - VOZ_MS_.corte);
+      var nec = VOZ_MS_.plazo_fin != null ? tot - VOZ_MS_.plazo_fin : VOZ_MS_.tras_total;
+      calleReservaAprender_(Math.max(VOZ_MS_.tras_total, nec));
+    } catch (e) { console.error('vozTraza_ reserva: ' + e); }
+  }
   try {
     var c = CacheService.getScriptCache(), l = []; try { l = JSON.parse(c.get('voz_traza') || '[]'); } catch (x) {}
     l.unshift({ t: new Date().toISOString(), h: herr, tel: fin8_(b.caller_id || b.telefono || '').slice(-4), ok: !!(out && out.ok), found: out && out.found, verified: out && out.verified, ask: out && out.ask_next, metodo: out && out.metodo, tipo: out && out.caller_type, err: out && (out.error || out.motivo) || '',
@@ -1153,7 +1163,6 @@ function vozSecretaria_(b) {   // la envuelve vozSecretariaGuardada_ (vozficha.j
     opGuardar_(adm, 'alma', 'llamada', 'Esto toma un rato: lo sigo trabajando en segundo plano' + (tk ? ' (ticket ' + tk + ')' : '') + ' y te aviso cuando esté.', r.hechas);
     if (!/^ya:/.test(String(r.id || ''))) vozTrabajando_(adm, 1);   // ya: el mismo pedido ya seguía por detrás (segundoplano.js)
     VOZ_MS_.tras_corte = VOZ_MS_.corte ? Math.max(0, Date.now() - VOZ_MS_.corte) : 0; VOZ_MS_.sg_guardar = Date.now() - tSg;   // corte_det: retomar.js
-    if (VOZ_MS_.corte) calleReservaAprender_(VOZ_MS_.tras_corte);   // la llamada también enseña la reserva (Decisión 070)
     /* Guardia 10-dic-2026 (conv_5301m9g85pp1f26bmg0d402cn3s4 y conv_1101m9g1y7fyfq3sbnz1pf9j7x6f): colgó tras una sola pregunta
        mientras Juan empezaba a hablar. Ya no cuelga por tardar: pregunta «¿algo más?». Decisión 027 (docs/decisiones/027-no-colgar-cuando-tarda.md). */
     vozSigueMarcar_(b.conv_id, r.id);   // Decisión 054 (docs/decisiones/054-encargo-en-espera.md): el resultado entra a esta llamada (seccortada.js)

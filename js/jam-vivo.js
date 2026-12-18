@@ -1,5 +1,5 @@
 /* ── El En vivo de Jam Studio: la pantalla (window.JamVivo) ──
-   Decisión 121 (docs/decisiones/121-en-vivo-de-jam-studio.md). Lo carga SOLO alma/musica-estudio.html
+   Decisión 122 (docs/decisiones/122-en-vivo-de-jam-studio.md). Lo carga SOLO alma/musica-estudio.html
    dentro de Alma y en el navegador (nunca en la app aparte: .github/jam-aparte.js). Las reglas puras están en
    js/jam-vivo-reglas.js (JamVivoReglas) y las revisa .github/jam-vivo.js.
    Lo que Juan eligió (14-dic-2026): el En vivo graba por defecto; la isla dice «● En vivo · Grabando»; botón para apagar la

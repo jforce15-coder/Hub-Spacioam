@@ -29,3 +29,17 @@ volver a crear el tema dentro del corte (son ~0,8 s de los 15).
 - `apps-script/voz.js`: vozReservaCorte_, el plazo de la secretaria y el aprendizaje tras cada corte.
 - `apps-script/retomar.js`: vozSeguirGuardar_ (guarda el tema nuevo) y vozSeguirPronto (lo crea).
 - `.github/voz-secretaria.js` y `.github/voz-rapido.js`: las pruebas.
+
+## Parte 2 (18-dic-2026)
+Una llamada del 18-dic (04:23 UTC) contestó en 17,2 s con la reserva en el mínimo (3,5 s): la caché de los cortes (6 h)
+ya había vencido, y el corte tardó 4,7 s (anillo 1,1 s y disparador 1,3 s dentro de la llamada).
+- La reserva aprende del **total real**: lo que pasó después del plazo hasta contestar (`tras_total`, y lo que el agente
+  se pasó del plazo antes de cortar), en `vozTraza_` (voz.js), no solo lo que tardó guardar.
+- Los cortes se copian a la propiedad `CORTE_TRAS_ULT` fuera de la llamada (`corteReservaGuardar_`, en `vozSeguirPronto`)
+  y `corteReservaAprendida_` los vuelve a usar cuando la caché venció.
+- El anillo del inicio se crea en `vozSeguirPronto` (`o.orb_pend`); el disparador ya no lista ni borra los otros dentro
+  de la llamada. Mientras tanto el pedido queda «en fila» (`spFilaClave_`, 10 min) y `spEnCurso_` lo ve: «¿alguna
+  noticia?» y el pedido repetido siguen funcionando.
+- En la voz con plazo, el tema ya no lee la bandeja de respaldo (`temaReservaEnTexto_`); `tema_det` mide sus partes.
+
+No se toca: volver a crear el anillo o a limpiar disparadores dentro del corte, ni olvidar la reserva al vencer la caché.

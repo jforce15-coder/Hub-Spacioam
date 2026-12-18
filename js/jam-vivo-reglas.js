@@ -1,5 +1,5 @@
 /* ── El En vivo de Jam Studio: las reglas (lógica pura, sin DOM) ──
-   Decisión 121 (docs/decisiones/121-en-vivo-de-jam-studio.md). La usan js/jam-vivo.js (la pantalla)
+   Decisión 122 (docs/decisiones/122-en-vivo-de-jam-studio.md). La usan js/jam-vivo.js (la pantalla)
    y la revisión .github/jam-vivo.js (node). Lo que Juan eligió (14-dic-2026): se graba por defecto, la isla dice
    «● En vivo · Grabando», quien pide unirse lee que se graba, y la forma C · Escenario (asientos en arco y la tarjeta de
    pedidos bajo la isla). */

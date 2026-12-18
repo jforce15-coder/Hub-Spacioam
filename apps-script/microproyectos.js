@@ -196,12 +196,12 @@ function microComoSeguir_(m, segunda, prAnterior) {
    que Claudio le escribe en texto (el detalle de su respuesta, en el hilo de Claudio); .github/claudio/instrucciones.md
    lleva la misma y .github/forma-de-responder.js revisa que las dos digan lo mismo y que nadie vuelva a pedir «En cola».
    Lo de «nada se queda callado 24 h» no es prosa: lo hace la revisión diaria del registro (registroquieto.js).
-   Decisión 127 (docs/decisiones/127-la-forma-de-responder-a-juan.md) */
-var CLAUDIO_FORMA_JUAN_ = 'FORMA DE RESPONDER A JUAN (Decisión 127): ' +
+   Decisión 128 (docs/decisiones/128-la-forma-de-responder-a-juan.md) */
+var CLAUDIO_FORMA_JUAN_ = 'FORMA DE RESPONDER A JUAN (Decisión 128): ' +
   '1) Solo lo nuevo: trae únicamente lo que cambió; nunca repitas tarjetas, listas ni enlaces que no cambiaron. ' +
   '2) Sin lista «En cola»: lo abierto vive en el registro de proyectos (hub.spacioam.com/alma/proyectos.html). ' +
   '3) Pedido nuevo: una línea «Anotado: X»; se vuelve a nombrar solo cuando avanza, se traba o necesita a Juan. ' +
-  '4) Cada decisión se pregunta UNA vez y queda en Pendientes; como mucho una pregunta abierta por respuesta. ' +
+  '4) Cada decisión se pregunta UNA vez y queda en el Centro de mando; como mucho una pregunta abierta por respuesta. ' +
   '5) De 5 a 10 líneas si no hay nada grande; tarjetas «Proyecto › Subproyecto» breves: Qué pasaba → Qué hice → Qué necesito. ' +
   '6) Nunca prometas «va en un PR» sin lanzarlo en ese mismo turno.';
 var MICRO_RESPONDER_ = CLAUDIO_FORMA_JUAN_ + ' ' +

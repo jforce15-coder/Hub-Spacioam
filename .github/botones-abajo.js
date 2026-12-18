@@ -7,6 +7,10 @@
    4. mudoUbicar usa mudoLugar con los botones de abajo, la píldora y la roca (no la cuenta vieja «r.left - 70»).
    5. La Carpeta de archivos va en la fila de Ajustes (Juan, 6-dic-2026: «el botón de archivos está mal ubicado»): sin campana
       arriba (Pendientes abajo) toma la altura de Ajustes, no un 14 fijo que en el iPhone la subía a la zona de la hora.
+   6. Conferencia y el Modo calle no se enciman con ningún botón de la fila (Juan, 18-dic-2026, con captura: los dos caían
+      encima de «En silencio», el tercer botón que nació a la derecha de «Iniciar llamada»): chicosLugar usa la fila entera.
+      Con 2, 3 o 4 botones, en 320 a 1180 px, con y sin el Buscador de la computadora, ningún par de botones (fila, Silencio,
+      Compañero, Conferencia, Modo calle) se toca y todos caben en la pantalla.
    node .github/botones-abajo.js [raíz] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const R = process.argv[2] || path.join(__dirname, '..');
@@ -45,6 +49,7 @@ ok(/mudoLugar\(r, fila, innerWidth, obst\)/.test(u) && /\.san-ov-btns \.san-ob/.
   '4 · mudoUbicar pone el Silencio con mudoLugar (botones de abajo, píldora «en curso» y roca)');
 /* 5 · la Carpeta, en la fila de Ajustes (con la zona de la hora del iPhone: Ajustes en top 65) */
 const lu = INICIO.match(/\n  function lugares\(\) \{[\s\S]*?\n  \}\n/);
+const ch = INICIO.match(/\n    function chicosLugar\([\s\S]*?\n    \}\n/);
 ok(!!lu, '5 · lugares está en alma/inicio.html');
 if (lu) {
   const prueba = (W, izq) => {
@@ -52,9 +57,9 @@ if (lu) {
     const c = { W, H: 852, izq, el };
     const doc = {
       querySelector: s => s.includes('chat') ? { k: 'chat' } : s.includes('start') ? { k: 'start' } : null,
-      querySelectorAll: () => ({ forEach: f => izq.forEach(r => f({ k: r })) })
+      querySelectorAll: s => ({ forEach: f => (s.includes('san-pendb') ? izq : []).forEach(r => f({ k: r })) })
     };
-    const cx = { document: doc, innerWidth: W, innerHeight: 852, Math, $: id => id === 'b-ajustes' ? { k: 'aj' } : null,
+    const cx = { document: doc, innerWidth: W, innerHeight: 852, Math, $: id => id === 'b-ajustes' ? { k: 'aj' } : null, getComputedStyle: () => ({ display: 'block', opacity: '1' }),
       AlmaCaja: e => !e ? null : typeof e.k === 'object' ? e.k : e.k === 'chat' ? el.chat : e.k === 'start' ? el.start : e.k === 'aj' ? el.aj : null };
     vm.createContext(cx); vm.runInContext(lu[0] + '\nthis.L = lugares();', cx); return [cx.L, el];
   };
@@ -63,6 +68,32 @@ if (lu) {
   ok(L1 && L1.p['b-arch'][0] === 393 - e1.aj.right, '5 · sin campana: la Carpeta en espejo de Ajustes, en el borde izquierdo');
   const [L2] = prueba(393, [rect(16, 65, 40, 40)]);
   ok(L2 && L2.p['b-arch'][0] === 70 && L2.p['b-arch'][1] === 65, '5 · con campana: la Carpeta a su derecha, en la misma fila');
+}
+/* 6 · Conferencia y el Modo calle con la fila entera (las medidas reales del inicio: botones de 56 px cada 86 px) */
+ok(!!ch, '6 · chicosLugar está en alma/inicio.html');
+ok(!!lu && /\.san-ov-btns \.san-ob/.test(lu[0]) && /chicosLugar\(fila, rc, W/.test(lu[0]) && !/ri\.right \+ 30/.test(lu[0]),
+  '6 · lugares pone Conferencia y el Modo calle con chicosLugar y la fila entera (no la cuenta vieja «Iniciar llamada + 30»)');
+if (ch) {
+  const cx = { Math }; vm.createContext(cx); vm.runInContext(ch[0], cx);
+  const fila = (W, n, top) => { const x0 = (W - (56 + (n - 1) * 86)) / 2; return Array.from({ length: n }, (_, i) => rect(x0 + i * 86, top, 56, 56)); };
+  const casos = [];
+  [320, 375, 390, 393, 430, 744, 820, 1024, 1180].forEach(W => [2, 3, 4].forEach(n => { casos.push([W, n, null]); casos.push([W, n, 'buscador']); }));
+  casos.forEach(([W, n, b]) => {
+    const f = fila(W, n, 600), bu = b ? rect(W / 2 - 170, 600 - 66, Math.min(340, W - 32), 48) : null;
+    const p = cx.chicosLugar(f, f[0], W, bu), chicos = ['b-mudo', 'comp-ind', 'b-conf', 'b-calle'].map(k => [k, rect(p[k][0], p[k][1], 40, 40)]);
+    const todos = f.map((r, i) => ['fila' + i, r]).concat(chicos).concat(bu ? [['buscador', bu]] : []);
+    const choques = [];
+    for (let i = 0; i < todos.length; i++) for (let j = i + 1; j < todos.length; j++) {
+      if (/^fila/.test(todos[i][0]) && /^fila/.test(todos[j][0])) continue;
+      if ((todos[i][0] === 'b-mudo' && /^fila/.test(todos[j][0])) || (todos[j][0] === 'b-mudo' && /^fila/.test(todos[i][0]))) continue;   // el Silencio y la fila: mudoLugar (casos 1 a 4)
+      if (toca(todos[i][1], todos[j][1])) choques.push(todos[i][0] + '×' + todos[j][0]);
+    }
+    const fuera = chicos.filter(([k, r]) => k !== 'b-mudo' && (r.left < 16 || r.right > W - 16));
+    ok(!choques.length && !fuera.length, '6 · ' + W + ' px, ' + n + ' botones' + (b ? ', con el Buscador' : '') + ': Conferencia y el Modo calle no tocan nada' + (choques.length ? ' (choca ' + choques.join(', ') + ')' : '') + (fuera.length ? ' (se sale ' + fuera.map(x => x[0]).join(', ') + ')' : ''));
+  });
+  /* la captura de Juan (390 px, Chat · Iniciar llamada · En silencio): Conferencia a la derecha de «En silencio» */
+  const f = [rect(81, 579, 56, 56), rect(167, 579, 56, 56), rect(253, 579, 56, 56)], p = cx.chicosLugar(f, f[0], 390, null);
+  ok(p['b-conf'][0] >= 309 + 12 && p['b-calle'][1] < p['b-conf'][1], '6 · la captura de Juan: Conferencia a la derecha de «En silencio» y el Modo calle arriba de ella (' + p['b-conf'] + ' · ' + p['b-calle'] + ')');
 }
 if (fallo) process.exit(1);
 console.log('Todo bien.');

@@ -18,7 +18,7 @@
       queda en RUTINA_HORA_HIST para medir la meta.
    3b. Proyectos (Decisión 074): cierra solo lo terminado del Registro de proyectos (registrocierre.js).
    3c. Proyectos (Decisión 078): lo que Juan contestó y ninguna sesión tomó en 12 h se le pasa a Claude (registroseguir.js).
-   3d. Proyectos (Decisión 127): una vez al día, UN aviso con lo que lleva 24 h sin avance (registroquieto.js).
+   3d. Proyectos (Decisión 128): una vez al día, UN aviso con lo que lleva 24 h sin avance (registroquieto.js).
    Cupo: aprender() ya no llega aquí con el cupo de Google en pausa de fondo (cupo.js). */
 var RUTH_META_ = 0.6;
 var RUTH_MAX_RESP_ = 4;            // respuestas automáticas por hora (cada una llama una vez al modelo)
@@ -77,7 +77,7 @@ function rutinaHora_(o) {
      lo que contestó y ninguna sesión tomó en 12 h se le pasa a Claude (1 por hora, 6 por día) y lo que Claude unió cierra su proyecto. */
   if (typeof regSeguirSolos_ === 'function' && Date.now() < hasta - 20000) { try { var rs = regSeguirSolos_({ ahora: ahora }); out.proyectos_seguidos = rs.pasados.length; out.proyectos_construidos = rs.cerrados.length; } catch (e) { console.error('rutinaHora_ seguir: ' + e); } }
 
-  /* 3d. Nada se queda callado 24 h (registroquieto.js; Decisión 127 (docs/decisiones/127-la-forma-de-responder-a-juan.md)): una vez al día, UN
+  /* 3d. Nada se queda callado 24 h (registroquieto.js; Decisión 128 (docs/decisiones/128-la-forma-de-responder-a-juan.md)): una vez al día, UN
      aviso con lo que alguien estaba haciendo y lleva 24 h sin avance (Ver · Reintentar · Cerrar), sin repetir lo ya avisado. */
   if (typeof regQuietoRevisar_ === 'function' && Date.now() < hasta - 15000) { try { var rq = regQuietoRevisar_({ ahora: ahora }); out.proyectos_quietos = rq.quietos || 0; } catch (e) { console.error('rutinaHora_ quietos: ' + e); } }
 

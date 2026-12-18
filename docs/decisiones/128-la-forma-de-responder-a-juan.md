@@ -1,4 +1,4 @@
-# 127 · La forma de responder a Juan: solo lo nuevo, y nada se queda callado 24 h
+# 128 · La forma de responder a Juan: solo lo nuevo, y nada se queda callado 24 h
 **Estado:** vigente
 **Fecha:** 18-dic-2026 · **Quién decidió:** Juan (qué) · Claude (técnica: cómo)
 
@@ -14,7 +14,7 @@ que Juan preguntaba. Ese día aprobó la nueva forma de responder.
 - **Sin lista «En cola»**: lo abierto vive en el registro de proyectos (hub.spacioam.com/alma/proyectos.html).
 - **Pedido nuevo** → una línea «Anotado: X» y su `proyecto_upsert`; se vuelve a nombrar solo cuando avanza, se traba o
   necesita a Juan.
-- **Cada decisión se pregunta UNA vez** y queda en Pendientes; como mucho una pregunta abierta por respuesta.
+- **Cada decisión se pregunta UNA vez** y queda en el Centro de mando; como mucho una pregunta abierta por respuesta.
 - **Corto**: de 5 a 10 líneas si no hay nada grande; tarjetas «Proyecto › Subproyecto» breves (Qué pasaba → Qué hice →
   Qué necesito).
 - **Nunca se promete «va en un PR»** sin lanzarlo en ese mismo turno.
@@ -32,7 +32,7 @@ su estado; el chat solo tiene que contar lo nuevo. Y una promesa de avisar no se
 ## Lo que no se toca
 - La isla solo pide algo o muestra el avance (Decisión 117): `proyecto_quieto` es de los que piden algo (MENSAJE_ACCION_)
   y por eso trae respuestas rápidas.
-- Lo que espera a Juan no entra en el aviso de 24 h: ya está en Pendientes y una decisión de más de 24 h baja y calla
+- Lo que espera a Juan no entra en el aviso de 24 h: ya está en el Centro de mando y una decisión de más de 24 h baja y calla
   (La jornada de Alma).
 - El prompt de voz de ElevenLabs (Alma y Claudio) no cambia con esta decisión; su FORMATO CON JUAN de la ficha ya pide
   una decisión a la vez.

@@ -283,7 +283,7 @@ function claudioEscribirApi_(ses, b) {
   var ficha = c.get('claudiochat_' + conv);
   if (!ficha) { ficha = claudioFicha_(adm, String(adm.nombre || '').trim().split(/\s+/)[0] || 'Juan', ''); try { c.put('claudiochat_' + conv, ficha.slice(0, 90000), 1800); } catch (e) {} }
   literalLlamadaPoner_(conv, '', Date.now(), texto);   // un pedido de este turno lleva lo que escribió, tal cual (literal.js)
-  var o = claudioPromptObj_(); delete o.claudio.por_voz; o.claudio.por_escrito = CLAUDIO_CHAT_REGLAS_.concat([CLAUDIO_FORMA_JUAN_]);   // la forma de responder a Juan (microproyectos.js; Decisión 127) o.ficha_de_quien_llama = [ficha];
+  var o = claudioPromptObj_(); delete o.claudio.por_voz; o.claudio.por_escrito = CLAUDIO_CHAT_REGLAS_.concat([CLAUDIO_FORMA_JUAN_]); o.ficha_de_quien_llama = [ficha];   // la forma de responder a Juan (microproyectos.js; Decisión 128)
   var yo = null; try { yo = opGuardar_(adm, 'yo', 'claudio', texto, [], CHAT_DESARROLLO_); } catch (e) { console.error('claudioEscribir yo: ' + e); }
   var t = claudioLocalTurno_(adm, conv, JSON.stringify(o), claudioLocalMensajes_(historial, texto), { texto: true });
   var resp = t.ok ? t.hablar : 'No me llegó bien. ¿Me lo vuelves a escribir?';

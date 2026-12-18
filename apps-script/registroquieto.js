@@ -1,10 +1,10 @@
-/* ═══ NADA SE QUEDA CALLADO 24 H (Juan, 18-dic-2026; Decisión 127 (docs/decisiones/127-la-forma-de-responder-a-juan.md)) ═════
+/* ═══ NADA SE QUEDA CALLADO 24 H (Juan, 18-dic-2026; Decisión 128 (docs/decisiones/128-la-forma-de-responder-a-juan.md)) ═════
    Juan: «algunos se van quedando como en ejecución y nunca tenemos un update». La regla que aprobó: si algo pasa 24 h sin
    avance, se le avisa sin que pregunte. No es prosa en un prompt: lo hace esta revisión, una vez al día, desde la Rutina de
    cada hora (rutinahora.js, paso 3d), sin disparador nuevo.
    1. Elige (regQuietoElegir_, pura; la prueba .github/registro-quieto.js): los proyectos abiertos del registro que alguien
       está haciendo (en trabajo, espera a Claudio, o de Claudio de la app «en trabajo» o «listo para unir») y llevan
-      RQZ_HORAS_ h o más sin una línea nueva ni un cambio. Fuera: lo que espera a Juan (ya está en Pendientes y una
+      RQZ_HORAS_ h o más sin una línea nueva ni un cambio. Fuera: lo que espera a Juan (ya está en el Centro de mando y una
       decisión de más de 24 h calla, La jornada de Alma), por probar, en pausa, bloqueado, espera externa y lo terminado.
    2. Sin duplicar: de cada proyecto se guarda en RQZ_AVISADOS el momento quieto por el que ya se avisó; vuelve a salir solo
       si se movió y después se volvió a quedar quieto otras 24 h.
@@ -32,7 +32,7 @@ function regQuietoElegir_(filas, ahora, avisados, horas) {
     if (!m || !m.id) return;
     var app = m.origen !== 'sesion_claude_code', e = norm(m.estado), q = norm(m.quien_espera);
     if ((app ? activosApp : activosSes).indexOf(e) < 0) return;
-    if (!app && q === 'juan') return;                                  // espera a Juan: ya está en Pendientes
+    if (!app && q === 'juan') return;                                  // espera a Juan: ya está en el Centro de mando
     var ult = Number(m.actualizado) || 0;
     (Array.isArray(m.ajustes) ? m.ajustes : []).forEach(function (a) { ult = Math.max(ult, Number(a && a.ts) || 0); });
     if (!ult || ahora - ult < lim) return;

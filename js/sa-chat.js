@@ -425,6 +425,14 @@
            alTema(info) (el tema de la conversación que trajo la respuesta: temaChat de opEnviar u opHilo; null = sin tema) }. ── */
   /* La vigía del chat (abajo, en unico): lo que dice Alma cuando algo sigue por detrás, y qué mensaje del servidor es esa
      respuesta (de Alma, guardado por el segundo plano en el canal «llamada», después de que empezó a esperar). Puras. */
+  /* El tiempo límite de «Escribiendo…» (Decisión 127): a los 25 s sin respuesta, Alma lo dice y ofrece mandarlo otra vez. */
+  var ESPERA = {
+    AVISO_MS: 25000, REINTENTAR: "Volver a mandarlo", ESPERAR: "Espero",
+    opciones: function () { return "\n\n[[opciones]] " + ESPERA.REINTENTAR + " | " + ESPERA.ESPERAR + " [[/opciones]]"; },
+    texto: function (conReintento) { return "Me estoy tardando más de lo normal. Sigo en eso: si la respuesta llega, aparece aquí sola." + (conReintento ? ESPERA.opciones() : ""); }
+  };
+  /* ¿Es la respuesta de Alma que se esperaba (canal app o hub, después de mandar)? Pura. */
+  var esperaLlega = function (m, desde) { var t = m && typeof m.ts === "number" ? m.ts : Date.parse((m && m.ts) || ""); return !!m && m.de === "alma" && !!m.id && m.canal !== "llamada" && !isNaN(t) && t >= desde; };
   var VIG_SIGUE_RE = /te aviso al terminar|segundo plano y te aviso|te aviso (?:apenas|cuando) est[eé]|sigo en eso, te aviso/i;
   var vigiaSigue = function (m, desde) {
     var t = typeof m.ts === "number" ? m.ts : Date.parse(m.ts || "");
@@ -435,10 +443,14 @@
     var limpio = o.limpio || function (t) { return String(t || "").replace(/\[(?!\[)[^\[\]\n]{1,40}\](?!\])/g, "").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim(); };
     var S, pintando = false, esperando = 0;
     var vista = function (e) { return { esfera: e || "", msgs: [], antes: "", hayMas: true, cargado: false, pidiendo: false }; };
-    var reiniciar = function () { S = { todas: vista(""), v: null, conteo: null, contando: false, historial: false }; S.v = S.todas; esperando = 0; };
+    var reiniciar = function () { S = { todas: vista(""), v: null, conteo: null, contando: false, historial: false, reintento: null }; S.v = S.todas; esperando = 0; };
     reiniciar();
     var pt = pintor(o.hilo, {
-      alElegir: function (t) { if (o.alElegir) o.alElegir(t); else u.enviar(t); },
+      alElegir: function (t) {
+        if (t === ESPERA.REINTENTAR && S.reintento) { var x = S.reintento; S.reintento = null; u.enviar(x); return; }   // «Volver a mandarlo»: lo mismo otra vez
+        if (t === ESPERA.ESPERAR) return;
+        if (o.alElegir) o.alElegir(t); else u.enviar(t);
+      },
       /* La action de una superficie del Hub (A2UI): quien usa el chat decide (sa-nav.js: en una llamada va como texto); si
          no, va al Hub con api.accion; sin api.accion (una página vieja), como texto. */
       alAccion: function (a) { if (o.alAccion) o.alAccion(a); else if (o.api && o.api.accion) u.accion(a); else if (o.alElegir) o.alElegir(a.userMessage); else u.enviar(a.userMessage); },
@@ -575,12 +587,12 @@
     var VIG = { t: 0, hasta: 0, desde: 0, pend: 0 }, VIG_CADA = 12000, VIG_MAX = 8 * 60000;
     var vigiaTick = function () {
       clearTimeout(VIG.t); VIG.t = 0;
-      if (!VIG.pend || Date.now() > VIG.hasta || !o.api || !o.api.hilo) { VIG.pend = 0; return; }
+      if (!VIG.pend || Date.now() > VIG.hasta || !o.api || !o.api.hilo) { VIG.pend = 0; VIG.app = false; return; }
       if (doc.hidden) { VIG.t = setTimeout(vigiaTick, VIG_CADA); return; }
       Promise.resolve(o.api.hilo({ n: 12 })).then(function (r) {
         var ids = {}; S.todas.msgs.forEach(function (m) { if (m.id) ids[m.id] = 1; });
         (r && r.ok ? r.mensajes || [] : []).forEach(function (m) {
-          if (!vigiaSigue(m, VIG.desde) || ids[m.id]) return;
+          if (ids[m.id] || !(vigiaSigue(m, VIG.desde) || (VIG.app && esperaLlega(m, VIG.desde)))) return;
           agregar(m, true); VIG.pend = Math.max(0, VIG.pend - 1);
         });
         if (VIG.pend) VIG.t = setTimeout(vigiaTick, VIG_CADA);
@@ -591,6 +603,9 @@
       VIG.pend++; VIG.hasta = Date.now() + VIG_MAX;
       if (!VIG.t) VIG.t = setTimeout(vigiaTick, VIG_CADA);
     };
+    /* La respuesta de un mensaje que tardó más que el pedido (se cortó a los 60 s, js/alma-client.js): el Hub la guarda igual
+       en el chat (canal app). La vigía la busca un rato y la pinta en cuanto existe. */
+    var vigilarRespuesta = function () { VIG.app = true; vigilar(); };
     doc.addEventListener("visibilitychange", function () { if (!doc.hidden && VIG.pend) { clearTimeout(VIG.t); VIG.t = setTimeout(vigiaTick, 300); } });
     var errorTexto = function (r) {
       var e = (r && r.error) || "";
@@ -630,10 +645,24 @@
          accion: la action de una superficie (va por api.accion; su respuesta tiene la misma forma que la de enviar). */
       mandar: function (m, texto, accion) {
         esperando++; pt.pensando(true); if (o.alEnviar) o.alEnviar();
-        var fin = function () { esperando = Math.max(0, esperando - 1); if (o.alResponder) o.alResponder(); };
+        /* EL TIEMPO LÍMITE DE «ESCRIBIENDO…» (Juan, 18-dic-2026: Alma se quedó escribiendo sin responder). A los ESPERA.AVISO_MS
+           sin respuesta, los tres puntos se van y Alma dice en simple que tarda, con «Volver a mandarlo»; la respuesta que llegue
+           después se pinta igual (la misma promesa, o la vigía si se cortó). Lo revisa .github/chat-fallas.js (esperaTope). */
+        var tarde = false, tope = setTimeout(function () {
+          if (!esperando) return; tarde = true; esperando = Math.max(0, esperando - 1); pt.pensando(false); if (o.alResponder) o.alResponder();
+          if (!accion && texto) S.reintento = texto;
+          agregar({ de: "alma", texto: ESPERA.texto(!accion && !!texto), ts: Date.now(), local: true }, true);
+        }, ESPERA.AVISO_MS);
+        var fin = function () { clearTimeout(tope); if (!tarde) { esperando = Math.max(0, esperando - 1); if (o.alResponder) o.alResponder(); } };
         return Promise.resolve(accion && o.api.accion ? o.api.accion(accion) : o.api.enviar(texto)).then(function (r) {
           fin();
-          if (!(r && r.ok && r.alma)) { pt.pensando(false); agregar({ de: "alma", texto: errorTexto(r), ts: Date.now(), local: true }, true); return r; }
+          if (!(r && r.ok && r.alma)) {
+            pt.pensando(false);
+            if (tarde && r && r.error === "timeout") { vigilarRespuesta(); return r; }   // ya se dijo que tarda: la respuesta, si existe, la trae la vigía
+            if (!accion && texto && r && r.error !== "session") S.reintento = texto;
+            agregar({ de: "alma", texto: errorTexto(r) + (S.reintento && !accion ? ESPERA.opciones() : ""), ts: Date.now(), local: true }, true); return r;
+          }
+          S.reintento = null;
           tema(r);
           if (m && r.yo) { m.id = r.yo.id; m.ts = r.yo.ts || m.ts; m.esfera = r.yo.esfera || ""; m.subcategoria = r.yo.subcategoria || ""; if (m.cid) pt.retocar(m.cid, tiempo(m)); }
           var a = { de: "alma", texto: r.alma.texto, ts: r.alma.ts || Date.now(), id: r.alma.id, esfera: r.alma.esfera || "", subcategoria: r.alma.subcategoria || "", tema_nombre: r.alma.tema_nombre || "", acciones: r.alma.acciones || [], ui: r.alma.ui || null };
@@ -644,7 +673,7 @@
           if (r.sugerida && !esperando && !r.seguira) sugPoner(r.sugerida);   // la Pregunta sugerida (solo internos: lo decide el Hub)
           if (r.seguira) vigilar();   // sigue en segundo plano: su respuesta se pinta aquí en cuanto esté
           return r;
-        }, function () { fin(); pt.pensando(false); agregar({ de: "alma", texto: errorTexto(null), ts: Date.now(), local: true }, true); });
+        }, function () { fin(); pt.pensando(false); if (!accion && texto) S.reintento = texto; agregar({ de: "alma", texto: errorTexto(null) + (S.reintento && !accion ? ESPERA.opciones() : ""), ts: Date.now(), local: true }, true); });
       },
       enviar: function (texto) { var m = u.yo(texto); return m ? u.mandar(m, m.texto) : Promise.resolve(null); },
       /* Tocar una opción de una superficie: se pinta como tu elección (userMessage) y la action va al Hub. */
@@ -684,14 +713,61 @@
        llamada) y se guarda en sa_chat_tema:<correo>. Cambia solo cuando cambia el tema; sin tema claro, no hay barra.
        La «×» lo esconde hasta que la conversación pase a otro tema. Vale 6 h (la conversación activa). */
   var FIJ_AUTO_MS = 6 * 3600000;
+  /* NADA SE FIJA SIN TÍTULO Y MOTIVO (Juan, 18-dic-2026, con la captura del iPhone: «Pedido · No se pudo», «aparecen temas
+     fijados arriba que no tienen nada que ver, a veces con una palabra o una letra sin sentido»). Antes se fijaba lo que
+     viniera entre «» en la pregunta: el título fijo del aviso («No se pudo») pasaba como si fuera el pedido. Ahora:
+     · nombreValido(t): un nombre de verdad: 4 letras o más, con una palabra de 3 letras, y no un título fijo de aviso ni un
+       estado («No se pudo», «Cambio listo», «Pedido», «Listo»…).
+     · valido(v): lo que se puede fijar. Un pedido lleva su título y su motivo en simple (por qué está ahí); un tema, su nombre.
+     · pedidoDe(m): el pedido de un mensaje de Alma (apps-script/mensajes.js): m.pedido { nombre, motivo } o, en los avisos
+       ya guardados, sus datos («Pedido: …», «Qué pasó: …») y lo que va entre «» en el texto. null si no hay nombre y motivo.
+     · poner se niega a guardar lo que no vale, y leer / leerAuto borran lo malo que ya estaba guardado.
+     Lo revisa .github/chat-fallas.js. Decisión 127 (docs/decisiones/127-la-roca-no-tapa-la-caja-del-chat.md) */
+  var FIJ_GENERICO = /^(no se pudo|no pude|cambio listo|cambio unido|necesito tu respuesta|ya tengo la respuesta|te toca a ti|todav[ií]a no est[aá]|ya est[aá] lo que pediste|fall[oó] la publicaci[oó]n|pedido( en curso)?|pedidos?|tema|temas?|chat( con alma)?|alma|listo|en curso|en trabajo|error|atorado|hecho|ok|nada|esto|este mensaje|sin t[ií]tulo)$/i;
+  var FIJ_MOTIVO_HALLAZGO = /^(Qu[eé] pas[oó]|Por qu[eé]|La duda|Motivo|Estado)\s*:\s*(.+)$/i;
+  var fijLimpio = function (t, n) { return String(t == null ? "" : t).replace(/\s+/g, " ").replace(/^[\s«"'“]+|[\s»"'”.…]+$/g, "").trim().slice(0, n || 120); };
   var fijado = {
+    nombreValido: function (t) {
+      t = fijLimpio(t);
+      return t.length >= 4 && /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]{3,}/.test(t) && !FIJ_GENERICO.test(t);
+    },
+    valido: function (v) {
+      if (!v || !fijado.nombreValido(v.texto)) return false;
+      if ((v.tipo || "tema") !== "pedido") return true;
+      var m = fijLimpio(v.motivo, 200); return m.length >= 8 && /[A-Za-zÁÉÍÓÚÜÑáéíóúüñ]{3,}/.test(m) && !FIJ_GENERICO.test(m) && m.toLowerCase() !== fijLimpio(v.texto).toLowerCase();
+    },
+    pedidoDe: function (m) {
+      if (!m) return null;
+      var p = m.pedido || {}, datos = m.datos || [], c = m.contexto || {}, cara = m.cara || {}, nombre = "", motivo = "";
+      if (fijado.nombreValido(p.nombre)) nombre = fijLimpio(p.nombre, 90);
+      datos.some(function (x) { var r = /^Pedido\s*:\s*(.+)$/i.exec(String(x || "")); if (r && !nombre && fijado.nombreValido(r[1])) nombre = fijLimpio(r[1], 90); return !!nombre; });
+      if (!nombre && fijado.nombreValido(cara.titulo)) nombre = fijLimpio(cara.titulo, 90);
+      if (!nombre) { var q = /«([^»]{3,90})»/.exec(String(m.texto || c.pasaba || "")); if (q && fijado.nombreValido(q[1])) nombre = fijLimpio(q[1], 90); }
+      motivo = fijLimpio(p.motivo, 200);
+      if (!motivo) datos.some(function (x) { var r = FIJ_MOTIVO_HALLAZGO.exec(String(x || "")); if (r) motivo = fijLimpio(r[2], 200); return !!motivo; });
+      if (!motivo) motivo = fijLimpio(c.problema || c.pasaba || cara.linea || m.texto, 200);
+      var v = { texto: nombre, motivo: motivo, tipo: "pedido", orbita: String(m.orbita || (m.donde && m.donde.t === "orbita" && m.donde.id) || "").slice(0, 90), mensaje: String(m.id || "").slice(0, 120) };
+      return fijado.valido(v) ? v : null;
+    },
     clave: function (correo) { return "sa_chat_fijado:" + String(correo || "yo").toLowerCase(); },
     claveAuto: function (correo) { return "sa_chat_tema:" + String(correo || "yo").toLowerCase(); },
-    leer: function (correo) { try { var v = JSON.parse(localStorage.getItem(fijado.clave(correo)) || "null"); return v && v.texto ? v : null; } catch (x) { return null; } },
-    poner: function (correo, v) {
-      try { if (v && v.texto) localStorage.setItem(fijado.clave(correo), JSON.stringify({ texto: String(v.texto).slice(0, 120), tipo: v.tipo || "tema", esfera: v.esfera || "", t: Date.now() })); else localStorage.removeItem(fijado.clave(correo)); } catch (x) {}
+    leer: function (correo) {
+      try { var v = JSON.parse(localStorage.getItem(fijado.clave(correo)) || "null"); if (v && fijado.valido(v)) return v; if (v) localStorage.removeItem(fijado.clave(correo)); } catch (x) {}
+      return null;
     },
-    leerAuto: function (correo) { try { var v = JSON.parse(localStorage.getItem(fijado.claveAuto(correo)) || "null"); return v && v.nombre ? v : null; } catch (x) { return null; } },
+    /* Devuelve false (y no guarda nada) si no vale: nunca un fijado sin título y motivo. */
+    poner: function (correo, v) {
+      if (v && !fijado.valido(v)) return false;
+      try {
+        if (v) localStorage.setItem(fijado.clave(correo), JSON.stringify({ texto: fijLimpio(v.texto, 120), motivo: fijLimpio(v.motivo, 200), tipo: v.tipo || "tema", esfera: v.esfera || "", orbita: String(v.orbita || "").slice(0, 90), mensaje: String(v.mensaje || "").slice(0, 120), t: Date.now() }));
+        else localStorage.removeItem(fijado.clave(correo));
+      } catch (x) {}
+      return true;
+    },
+    leerAuto: function (correo) {
+      try { var v = JSON.parse(localStorage.getItem(fijado.claveAuto(correo)) || "null"); if (v && fijado.nombreValido(v.nombre)) return v; if (v) localStorage.removeItem(fijado.claveAuto(correo)); } catch (x) {}
+      return null;
+    },
     /* El tema que trajo la respuesta: info = { id, nombre, esfera } o null (sin tema claro). undefined = la respuesta no
        dice nada (otra acción): no cambia. Devuelve true si la barra tiene que repintarse. */
     auto: function (correo, info, ahora) {
@@ -702,15 +778,15 @@
     },
     /* Lo puro: el tema guardado + el que llegó → lo que se guarda. Mismo tema: conserva si lo escondiste con la «×». */
     mezclar: function (antes, info, ahora) {
-      if (!info || !info.nombre) return null;
+      if (!info || !fijado.nombreValido(info.nombre)) return null;   // una letra o una palabra suelta no es un tema
       var v = { id: String(info.id || ""), nombre: String(info.nombre).slice(0, 80), esfera: String(info.esfera || ""), t: ahora || Date.now() };
       if (antes && antes.oculto && antes.id === v.id) v.oculto = 1;
       return v;
     },
     /* Lo puro: qué muestra la barra. Lo fijado a mano gana; si no, el tema de Alma (fresco y no escondido); si no, nada. */
     elegir: function (mano, auto, ahora) {
-      if (mano && mano.texto) return { texto: mano.texto, tipo: mano.tipo || "tema", esfera: mano.esfera || "", mano: true };
-      if (auto && auto.nombre && !auto.oculto && (ahora || Date.now()) - (Number(auto.t) || 0) < FIJ_AUTO_MS) return { texto: auto.nombre, tipo: "tema", esfera: auto.esfera || "", id: auto.id || "", auto: true };
+      if (mano && fijado.valido(mano)) return { texto: mano.texto, motivo: mano.motivo || "", tipo: mano.tipo || "tema", esfera: mano.esfera || "", orbita: mano.orbita || "", mensaje: mano.mensaje || "", mano: true };
+      if (auto && fijado.nombreValido(auto.nombre) && !auto.oculto && (ahora || Date.now()) - (Number(auto.t) || 0) < FIJ_AUTO_MS) return { texto: auto.nombre, tipo: "tema", esfera: auto.esfera || "", id: auto.id || "", auto: true };
       return null;
     },
     ver: function (correo) { return fijado.elegir(fijado.leer(correo), fijado.leerAuto(correo)); },
@@ -732,9 +808,22 @@
       tx.textContent = ""; var sm = doc.createElement("small");
       sm.textContent = v.auto ? (z ? z.n : "Tema") : v.tipo === "pedido" ? "Pedido" : "Tema"; if (z) sm.style.color = z.c3;
       tx.appendChild(sm); tx.appendChild(doc.createTextNode(v.texto));
+      /* Un pedido dice qué es, por qué no se pudo (o en qué va) en simple y qué puedes hacer: Reintentar · Ver · Quitar.
+         Son span con role=button (la barra ya es un botón); la página decide qué hace cada uno (data-f). */
+      var ped = v.tipo === "pedido" && !v.auto, acc = b.querySelector(".fj-acc");
+      b.classList.toggle("pedido", ped);
+      if (ped) {
+        var mo = doc.createElement("span"); mo.className = "fj-mot"; mo.textContent = v.motivo || ""; tx.appendChild(mo);
+        if (!acc) { acc = doc.createElement("span"); acc.className = "fj-acc"; b.appendChild(acc); }
+        acc.textContent = "";
+        [["reintentar", "Reintentar"], ["ver", "Ver"], ["quitar", "Quitar"]].forEach(function (a) {
+          var x = doc.createElement("span"); x.className = "fj-b fj-" + a[0]; x.setAttribute("role", "button"); x.setAttribute("tabindex", "0"); x.setAttribute("data-f", a[0]);
+          x.setAttribute("aria-label", a[1] + " · " + v.texto); x.textContent = a[1]; acc.appendChild(x);
+        });
+      } else if (acc) acc.remove();
       b.classList.toggle("auto", !!v.auto);
       b.setAttribute("aria-label", (v.auto ? "Tema de la conversación: " + (z ? z.n + " · " : "") : "Fijado: ") + v.texto);
-      b.title = v.auto ? "Alma lo fijó: el tema de esta conversación. Toca para ver solo esa esfera." : "Lo fijaste tú. La × lo quita.";
+      b.title = v.auto ? "Alma lo fijó: el tema de esta conversación. Toca para ver solo esa esfera." : ped ? v.texto + ": " + (v.motivo || "") : "Lo fijaste tú. La × lo quita.";
     },
     /* «Fijar este tema»: la esfera y el tema del último mensaje de Alma (su title «Alma · Esfera · tema»), o la esfera filtrada. */
     deHilo: function (hilo, esferaActual) {
@@ -811,7 +900,7 @@
     return abrir;
   };
 
-  var SAChat = { UI: UI, vigiaSigue: vigiaSigue, VIG_SIGUE_RE: VIG_SIGUE_RE, separador: separador, hora: hora, diaClave: diaClave, zona: zona,
+  var SAChat = { UI: UI, vigiaSigue: vigiaSigue, esperaLlega: esperaLlega, ESPERA: ESPERA, VIG_SIGUE_RE: VIG_SIGUE_RE, separador: separador, hora: hora, diaClave: diaClave, zona: zona,
     repetido: repetido, fundir: fundir, unirMensajes: unirMensajes, claveEco: claveEco, opciones: opciones, enlaces: enlaces, fotos: fotos, iconoOpcion: iconoOpcion, pintor: pintor, unico: unico, filaEsferas: filaEsferas, ESFERAS: ESFERAS, esfera: esfera, ordenTemas: ordenTemas,
     EMOJIS: EMOJIS, DOC_ACCEPT: DOC_ACCEPT, fijado: fijado, tipoAdjunto: tipoAdjunto, leerAdjunto: leerAdjunto, desplegable: desplegable, emojis: emojis };
   if (typeof module !== "undefined" && module.exports) module.exports = SAChat;

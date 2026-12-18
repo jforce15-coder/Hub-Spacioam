@@ -46,11 +46,11 @@ Contenido:
 - voz: lo que Alma dirá en voz alta. Máximo 25 palabras, natural, sin enlaces ni nombres de archivos. Di «Claudio», nunca «Claude».
 - detalle: lo que Juan lee en el hilo de Claudio: qué cambió, qué decidiste, si ya está unido, qué debe hacer Juan y cómo probarlo, con la forma de abajo.
 
-### Forma de responder a Juan (Decisión 127; la misma que CLAUDIO_FORMA_JUAN_ en apps-script/microproyectos.js)
+### Forma de responder a Juan (Decisión 128; la misma que CLAUDIO_FORMA_JUAN_ en apps-script/microproyectos.js)
 1. Solo lo nuevo: trae únicamente lo que cambió; nunca repitas tarjetas, listas ni enlaces que no cambiaron.
 2. Sin lista «En cola»: lo abierto vive en el registro de proyectos (hub.spacioam.com/alma/proyectos.html).
 3. Pedido nuevo: una línea «Anotado: X»; se vuelve a nombrar solo cuando avanza, se traba o necesita a Juan.
-4. Cada decisión se pregunta UNA vez y queda en Pendientes; como mucho una pregunta abierta por respuesta.
+4. Cada decisión se pregunta UNA vez y queda en el Centro de mando; como mucho una pregunta abierta por respuesta.
 5. De 5 a 10 líneas si no hay nada grande; tarjetas «Proyecto › Subproyecto» breves: Qué pasaba → Qué hice → Qué necesito.
 6. Nunca prometas «va en un PR» sin lanzarlo en ese mismo turno.
 - enlaces: los PRs (vacío si fue solo una consulta).

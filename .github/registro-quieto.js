@@ -1,5 +1,5 @@
 /* La forma de responder a Juan y «nada se queda callado 24 h» (Juan, 18-dic-2026: «me estás repitiendo y repitiendo el
-   mismo texto… algunos se van quedando como en ejecución y nunca tenemos un update»; Decisión 127). Que no vuelva:
+   mismo texto… algunos se van quedando como en ejecución y nunca tenemos un update»; Decisión 128). Que no vuelva:
    1. Lo quieto sale de UNA función pura, regQuietoElegir_ (apps-script/registroquieto.js): lo que alguien está haciendo
       (en trabajo, espera a Claudio, o de Claudio de la app en trabajo o listo para unir) y lleva 24 h sin avance; nunca
       lo que espera a Juan, por probar, en pausa, bloqueado, externo ni lo terminado; lo ya avisado no se repite.
@@ -111,12 +111,12 @@ ok(reglas.length === 6, '4 · CLAUDIO_FORMA_JUAN_ tiene las 6 reglas (' + reglas
 const faltan = reglas.filter(r => INS.indexOf(r) < 0);
 ok(!faltan.length, '4 · .github/claudio/instrucciones.md dice lo mismo, palabra por palabra' + (faltan.length ? ': falta «' + faltan[0].slice(0, 60) + '»' : ''));
 ok((MP.match(/var CLAUDIO_FORMA_JUAN_/g) || []).length === 1 && /var MICRO_RESPONDER_ = CLAUDIO_FORMA_JUAN_ \+/.test(MP), '4 · una sola copia en el código, al principio de lo que recibe cada sesión (MICRO_RESPONDER_)');
-ok(/por_escrito = CLAUDIO_CHAT_REGLAS_\.concat\(\[CLAUDIO_FORMA_JUAN_\]\)/.test(CA), '4 · el chat de Claudio por texto la lleva');
+ok(/por_escrito = CLAUDIO_CHAT_REGLAS_\.concat\(\[CLAUDIO_FORMA_JUAN_\]\); o\.ficha_de_quien_llama = \[ficha\];/.test(CA), '4 · el chat de Claudio por texto la lleva');
 /* Nadie vuelve a pedir la lista «En cola» en una respuesta a Juan (el triage de correos es otra cosa: su cola de correos). */
 const pide = [];
 const mirar = (dir, filtro) => { if (!fs.existsSync(dir)) return; fs.readdirSync(dir, { withFileTypes: true }).forEach(e => { const p = path.join(dir, e.name); if (e.isDirectory()) mirar(p, filtro); else if (filtro(p)) { const t = fs.readFileSync(p, 'utf8'); if (/(sigue|queda|va|van|resto|lo dem[aá]s)[^.\n]{0,20}«En cola»/i.test(t)) pide.push(path.relative(R, p)); } }); };
 mirar(path.join(R, '.claude'), p => /\.md$/.test(p)); mirar(path.join(R, '.github', 'claudio'), p => /\.md$/.test(p));
 ['CLAUDE.md', 'ESTANDARES.md'].forEach(f => { const p = path.join(R, f); if (fs.existsSync(p) && /(sigue|queda|resto|lo dem[aá]s)[^.\n]{0,20}«En cola»/i.test(fs.readFileSync(p, 'utf8'))) pide.push(f); });
-ok(!pide.length, '4 · nadie pide «lo demás en cola» al responder a Juan (Decisión 127)' + (pide.length ? ': ' + pide.join(', ') : ''));
+ok(!pide.length, '4 · nadie pide «lo demás en cola» al responder a Juan (Decisión 128)' + (pide.length ? ': ' + pide.join(', ') : ''));
 
 process.exit(fallo);

@@ -5994,6 +5994,10 @@ function opMatch_(txt, lista) {
 /* Un mensaje del administrador (WhatsApp o hub): se guarda, ALMA responde con el contexto real y ejecuta lo que pidió. */
 /* o: { tema } el tema que ya se sabe (la tarjeta de Pendientes, una cita por WhatsApp; temas.js). o.estado (#583): es una
    pregunta de estado (un anillo tocado o «¿cómo va X?»): Alma la contesta con sus datos y el turno no va a Claude. */
+/* La respuesta de Alma sin las marcas internas del historial (Juan, 18-dic-2026: contestó «[por llamada] Es la llamada…»).
+   El historial marca lo dicho por voz con «[por llamada]» (agente.js) y a veces el modelo lo copia al empezar.
+   Decisión 127 (docs/decisiones/127-la-roca-no-tapa-la-caja-del-chat.md) */
+function opSinMarcas_(t) { return String(t == null ? '' : t).replace(/^\s*(\[por llamada\]\s*)+/i, ''); }
 function opProcesar_(adm, texto, canal, fotos, nota, o) {
   texto = String(texto || '').trim(); if (!adm || !texto) return { ok: false, error: 'faltan datos' };
   /* Tocó una opción de una decisión del equipo en la tarjeta del chat: queda elegida y el borrador espera en la conversación (decisiones.js). */
@@ -6051,7 +6055,7 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
     ENVIO_TURNO_ = texto;   // un envío a terceros sale solo con el sí o la orden de ESTE mensaje, sin las notas (envioconfirma.js)
     try { ENVIO_ORDEN_ANTES_ = envioOrdenAntes_(previos, texto); } catch (e) { ENVIO_ORDEN_ANTES_ = ''; console.error('envioOrdenAntes_: ' + e); }   // contesta «¿Qué le digo?»: su orden de antes sigue viva
     try { ENVIO_PREVIO_ = envioPrevio_(previos); } catch (e) { ENVIO_PREVIO_ = ''; }   // lo que lee el juez de envíos (entregable.js)
-    try { ag = opAgente_(adm, pedido, canal, fotos || [], previos); r = { respuesta: ag.respuesta }; hechas = ag.hechas; }
+    try { ag = opAgente_(adm, pedido, canal, fotos || [], previos); r = { respuesta: opSinMarcas_(ag.respuesta) }; hechas = ag.hechas; }
     catch (e) { console.error('opAgente_: ' + (e.stack || e)); r = { respuesta: 'Tuve un problema procesando tu mensaje. Intenta de nuevo.' }; }
     finally { ENVIO_TURNO_ = ''; ENVIO_ORDEN_ANTES_ = ''; ENVIO_PREVIO_ = ''; }
   } else {
@@ -6448,7 +6452,7 @@ function dsBotApi_(body) {
       case 'proyectos_cerrar_solos': return json_(regCierreAuto_({ ensayo: body.ensayo !== false, sin_ia: !!body.sin_ia }));   // { ensayo: true por defecto } → lo que el cierre automático cierra y lo dudoso (registrocierre.js)
       case 'cola_sesion': return json_(colaSesionTomar_({ ensayo: body.ensayo !== false }));   // { ensayo: true por defecto } → los 3 más viejos que esperan a una sesión; sin ensayo se los pasa a Claude ya (colasesion.js, Decisión 098 (docs/decisiones/098-cola-de-sesion-cada-3-horas.md))
       case 'cola_sesion_instalar': return json_({ ok: true, creado: colaSesionAsegurarActivador_(), ultima: colaSesionUltima_(), encendida: colaSesionEncendida_() });
-      case 'proyectos_quietos': return json_(regQuietoRevisar_({ ensayo: body.ensayo !== false, forzar: true }));   // { ensayo: true por defecto } → lo que lleva 24 h sin avance; sin ensayo deja ya el aviso del día (registroquieto.js, Decisión 127 (docs/decisiones/127-la-forma-de-responder-a-juan.md))
+      case 'proyectos_quietos': return json_(regQuietoRevisar_({ ensayo: body.ensayo !== false, forzar: true }));   // { ensayo: true por defecto } → lo que lleva 24 h sin avance; sin ensayo deja ya el aviso del día (registroquieto.js, Decisión 128 (docs/decisiones/128-la-forma-de-responder-a-juan.md))
       case 'proyectos_seguir': return json_(regSeguirSolos_({ ensayo: body.ensayo !== false, ids: body.ids }));   // { ensayo: true por defecto, ids? } → lo que Juan contestó y ninguna sesión tomó en 12 h; sin ensayo se lo pasa a Claude (registroseguir.js, Decisión 078 (docs/decisiones/078-lo-elegido-no-se-queda-quieto.md))
       case 'proyectos_limpiar': return json_(regLimpiar_(body));   // { ensayo: true por defecto, dias } → cuenta (y sin ensayo archiva) lo claramente terminado; lo quieto y lo sin pregunta solo se propone (registro.js)
       case 'esfera_estado': case 'esfera_seco': return json_(esferaRobot_(body));   // La esfera de encargo en seco: leer (lo real y el simulacro) o un paso del simulacro (ESFERA_SECO sobre CUATRO_SECO); nada se lanza ni se gasta (esfera.js)

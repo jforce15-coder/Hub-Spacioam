@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
 <script src="../js/sa-hora.js?v=2026-12-05-12h"></script>
-<script src="../js/sa-microfono.js?v=2026-12-13-esfera"></script>
+<script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>
 <script src="../js/sa-pedal.js?v=2026-12-13-pedal-medio"></script>
 <script src="../js/estudio-escucha.js?v=2026-12-14-escuchar"></script>
 <script src="../js/alma-actividad.js?v=2026-12-14-actividades"></script>
@@ -1759,7 +1759,7 @@ button.titulo:active { opacity: .6; }
 </script>
 <!-- Una sola roca (#1067): Alma fija arriba a la derecha, lejos de donde tocan los pulgares y las manos (el pedal, la kalimba
      y el piano viven abajo y a los lados). -->
-<script src="../js/sa-nav.js?v=2026-12-18-cola-elegir"></script>
+<script src="../js/sa-nav.js?v=2026-12-18-cola-elegir-2"></script>
 <script>if (window.SANav && !document.documentElement.classList.contains('aparte')) SANav.pagina({ posFija: "tr", libre: false });</script>
 <script>
 /* El En vivo de Jam Studio, Decisión 122 (docs/decisiones/122-en-vivo-de-jam-studio.md): solo dentro de
@@ -1768,7 +1768,7 @@ button.titulo:active { opacity: .6; }
 (function () {
   if (document.documentElement.classList.contains('aparte')) return;
   /* la isla de Alma (como la Sala): sin ella el En vivo no puede decir «● En vivo · Grabando» arriba */
-  var l = window.AlmaIsla ? [] : ['../js/alma-isla-reglas.js?v=2026-12-18-ipad-debajo', '../js/alma-isla.js?v=2026-12-17-estado-de'];
+  var l = window.AlmaIsla ? [] : ['../js/alma-isla-reglas.js?v=2026-12-18-ipad-debajo', '../js/alma-isla.js?v=2026-12-18-al-paso'];
   l = l.concat(['../js/jam-vivo-reglas.js?v=2026-12-18-vivo', '../js/jam-vivo.js?v=2026-12-18-vivo']);
   var n = 0, fin = function () { if (++n === l.length && window.JamVivo) JamVivo.iniciar({ boton: 'vivo-abrir', caja: 'vivo' }); };
   l.forEach(function (src) { var s = document.createElement('script'); s.src = src; s.async = false; s.onload = s.onerror = fin; document.body.appendChild(s); });

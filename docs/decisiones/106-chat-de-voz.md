@@ -21,6 +21,7 @@ su nota se cortó y dijo «ejecuta lo que recibiste, ignora cortes».
   subtítulos, Pregúntale a Alma y Terminar) no se ve.
 - Lo que escribes en la píldora entra a la **misma llamada** (vozTexto: la voz de la app o la de la página).
 - Al colgar (Alma, el botón de colgar, tocar la roca o deslizar), el chat de voz se va y Alma vuelve a su lugar con su viaje.
+  **Cambió con la Decisión 135:** el botón de colgar vuelve al chat escrito con la conversación; tocar la roca o deslizar siguen yendo al inicio.
 - Apagado (localStorage sa_chatvoz = "0"), todo vuelve a ser como antes: el tablero, el bento vivo y la roca al centro.
 
 ## Por qué

@@ -79,7 +79,7 @@ ok(!/LockService/.test(COLA), '2 · el candado es el único del Hub (candadoToma
 ok(/paraClaudeCrear_\(adm, \{[^}]*que_quiere: t\.publico[^}]*privado: t\.privado/.test(tomar), '3 · paraClaudeCrear_ (issue + rutina) con que_quiere público y lo de Juan en privado: nada de una segunda forma de disparar');
 const ped = fuente(COLA, 'colaSesionPedido_') || '', pub = (/var publico = ([\s\S]*?);\n/.exec(ped) || [])[1] || '';
 ok(!!pub && !/microHistorialTexto_|pruebaAnotaciones_|eleccion|notas/.test(pub) && /microHistorialTexto_/.test(ped), '3 · el historial, las elecciones y las notas van en privado, no en el texto público del issue');
-ok(/claudioApiTope_\(\)/.test(tomar) && /CLAUDIO_API_RESERVA_ > tope/.test(tomar), '3 · respeta el tope del mes de Claudio');
+ok(/claudioDonde_\(claudioDondeEstado_\('pedido'/.test(tomar) && /donde\.nivel === 'espera'/.test(tomar), '3 · pregunta a claudioDonde_ dónde trabajar (Decisión 129): solo no dispara si ni el plan ni la API pueden');
 ok(/COLA_SESION_ENCENDIDA/.test(COLA) && /nombre: 'COLA_SESION_ENCENDIDA'/.test(LLA), '3 · el interruptor COLA_SESION_ENCENDIDA está en Ajustes › Llaves');
 ok(/avisoPoner_\(adm, 'cola_sesion'/.test(tomar), '3 · el aviso a Juan va por el canal de siempre (avisoPoner_)');
 ok(!/ScriptApp\.newTrigger|routines\/|\/fire'/.test(COLA.replace(fuente(COLA, 'colaSesionAsegurarActivador_') || '', '')), '3 · no dispara rutinas por su cuenta');

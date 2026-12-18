@@ -1,0 +1,95 @@
+/* Cadena de respaldo de Claudio (Juan, 18-dic-2026; apps-script/claudiodonde.js), con dobles: una sola función decide el
+   nivel (plan · api · github · espera), el tope lleno ya no deja un plan en «No se pudo», las reservas viejas se sueltan,
+   el costo que llega tarde reemplaza al estimado, la cola de sesión pregunta a la misma función y el respaldo de GitHub
+   existe y solo manda el id. Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md).
+   node .github/claudio-respaldo.js [carpeta apps-script] */
+const path=require('path'),fs=require('fs'),vm=require('vm');
+const {armar}=require('./prompts-armados.js');
+const dir=process.argv[2]||path.join(__dirname,'..','apps-script');
+const a=armar(dir),ctx=a._ctx,R=c=>vm.runInContext(c,ctx);
+let mem={},cache={},disp=[],fired=[],avisos=[];
+ctx.PropertiesService={getScriptProperties:()=>({getProperty:k=>k in mem?mem[k]:null,setProperty:(k,v)=>{mem[k]=String(v)},deleteProperty:k=>{delete mem[k]}})};
+ctx.CacheService={getScriptCache:()=>({get:k=>k in cache?cache[k]:null,put:(k,v)=>{cache[k]=String(v)},remove:k=>{delete cache[k]}})};
+ctx.Utilities.computeDigest=(a,s)=>[...require('crypto').createHash('sha256').update(s).digest()];ctx.Utilities.formatDate=(d,z,f)=>new Date(d).toISOString().slice(0,f.length);ctx.candadoTomar_=()=>()=>{};
+ctx.paraAlmaGh_=(m,r,b)=>{disp.push(b);return{code:204}};
+ctx.uf_=(u,o)=>{fired.push(JSON.parse(JSON.parse(o.payload).text));return{getResponseCode:()=>200,getContentText:()=>'{"claude_code_session_url":"x"}'}};
+ctx.agPrincipal_=()=>({email:'juan@x'});ctx.avisoPoner_=(adm,tipo,d)=>{avisos.push({tipo,d});return ''};
+const huella=R("paraClaudeHuella_('LL')");
+const fila=Array(19).fill('');fila[0]='pc1234567';fila[12]=huella;
+ctx.ssAlma_=()=>({getSheetByName:()=>({getLastRow:()=>2,getRange:()=>({getValues:()=>[fila]})})});
+let fallo=0;const ok=(c,m)=>{if(c)console.log('✓ '+m);else{console.log('::error::'+m);fallo=1}};
+const D=s=>R('claudioDonde_('+JSON.stringify(s)+')');
+
+/* 1 · la función única */
+ok(D({modo:'hibrido',etapa:'pedido',apiLibre:true,rutinaLlave:true}).forma==='orquestar','1 · hibrido con todo libre: la rutina orquesta y la API ejecuta (el camino de siempre)');
+let d=D({modo:'hibrido',etapa:'pedido',apiLibre:false,rutinaLlave:true});
+ok(d.nivel==='plan'&&d.forma==='completo'&&d.cambio,'1 · tope de la API lleno: la rutina lo hace completo con el plan de Juan');
+d=D({modo:'hibrido',etapa:'pedido',apiLibre:true,planLleno:true,rutinaLlave:true});
+ok(d.nivel==='api'&&d.cambio,'1 · plan lleno: a la API (Decisión 011)');
+d=D({modo:'hibrido',etapa:'pedido',apiLibre:false,planLleno:true,rutinaLlave:true});
+ok(d.nivel==='espera'&&/plan/.test(d.por)&&/tope/.test(d.por),'1 · los dos llenos: en espera, y dice por qué');
+ok(D({modo:'tokens',etapa:'pedido',apiLibre:false,rutinaLlave:true}).nivel==='plan','1 · tokens con el tope lleno: pasa al plan');
+ok(D({modo:'claude_code',etapa:'pedido',apiLibre:false,rutinaLlave:true}).cambio===false,'1 · claude_code: la rutina, sin tocar la API');
+ok(D({modo:'hibrido',etapa:'pedido',apiLibre:true,rutinaLlave:true,fueraDelToken:true}).forma==='completo','1 · app fuera del token: completo en la rutina (Decisión 011)');
+ok(D({etapa:'ejecutar',apiLibre:false}).nivel==='plan'&&D({etapa:'ejecutar',apiLibre:true}).nivel==='api','1 · el plan armado: la API si hay tope; si no, la misma rutina');
+ok(D({etapa:'trabado',apiLibre:true}).nivel==='github'&&D({etapa:'trabado',apiLibre:false}).nivel==='espera','1 · Google sin cupo: GitHub lo lanza (si hay tope); si no, espera');
+
+/* 2 · el pedido con el tope lleno ya no se pierde */
+mem.CLAUDE_RUTINA_TOKEN='t';R("claudioModoFijar_('hibrido')");
+const mes=R('claudioApiMesHoy_()');
+mem.CLAUDIO_API_MES=JSON.stringify({mes,usd:149,corriendo:{}});
+let r=R("paraClaudeDisparar_({id:'pc1234567',llave:'LL',instruccion:'x',titulo:'Arreglo'},'complejo')");
+ok(r.ok&&fired.length===1&&!fired[0].modo&&fired[0].respaldo&&disp.length===0,'2 · tope lleno: el pedido va completo a la rutina (no «orquestar», nada a la API)');
+ok(avisos.some(x=>x.tipo==='claudio_nivel'),'2 · la isla ve el cambio de camino como avance (claudio_nivel)');
+claudioApiGuardar();function claudioApiGuardar(){cache['claudioApi_pc1234567']=JSON.stringify({id:'pc1234567',llave:'LL',nivel:'complejo'});}
+r=R("claudioApiEjecutarPlan_({id:'pc1234567',llave:'LL',plan:'Paso 1: cambia el botón en alma/inicio.html línea 1577.'})");
+ok(!r.ok&&r.ejecutalo_tu&&/Ejecuta tú/.test(r.instruccion)&&disp.length===0,'2 · plan listo con el tope lleno: se le dice a la rutina que lo ejecute ella (antes: «No se pudo»)');
+mem.CLAUDIO_PLAN_LLENO_HASTA=String(Date.now()+3600000);fired=[];avisos=[];
+r=R("paraClaudeDisparar_({id:'pc1234568',llave:'LL'},'complejo')");
+ok(!r.ok&&R('claudioEnEspera_('+JSON.stringify(r.error)+')')&&fired.length===0&&disp.length===0,'2 · plan y tope llenos: en espera, sin lanzar nada');
+ok(avisos.some(x=>x.tipo==='claudio_espera'),'2 · y a Juan le llega un aviso que pide algo (claudio_espera)');
+delete mem.CLAUDIO_PLAN_LLENO_HASTA;
+
+/* 3 · reservas que ya no corren y costos que llegan tarde */
+const viejo='pc'+(Date.now()-50*3600000);
+mem.CLAUDIO_API_MES=JSON.stringify({mes,usd:139.8,corriendo:{[viejo]:3,pc9:{usd:3,t:Date.now()-4*3600000},pc8:{usd:3,t:Date.now()-600000}}});
+let m=R('claudioApiMes_()');
+ok(!m.corriendo[viejo]&&!m.corriendo.pc9&&m.corriendo.pc8&&m.estimados[viejo]===3&&Math.abs(m.usd-145.8)<1e-6,'3 · reservas viejas: se cobran como estimado (lo más que pudo costar) y dejan de correr; la de hace 10 min sigue');
+mem.PARA_ALMA_AVISO_KEY='K';ctx.paraAlmaAvisoLlave_=()=>'K';ctx.paraAlmaLlaveIgual_=(x,y)=>x===y;
+R("claudioApiMesGuardar_(claudioApiMes_())");
+r=R("claudioApiWorkflow_({claudio:'costo',llave:'K',id:'"+viejo+"',usd:0.93})");
+m=JSON.parse(mem.CLAUDIO_API_MES);
+ok(r.ok&&!m.estimados[viejo]&&Math.abs(m.usd-143.73)<1e-6,'3 · el costo real que llega tarde reemplaza al estimado');
+ok(R("claudioApiWorkflow_({claudio:'trabados',llave:'MAL'})").error==='llave incorrecta','3 · trabados: sin la llave compartida se niega');
+
+/* 4 · cola de sesión, reintento y workflow */
+const src=f=>fs.readFileSync(path.join(dir,f),'utf8');
+ok(/claudioDonde_\(claudioDondeEstado_\('pedido'/.test(src('colasesion.js'))&&!/CLAUDIO_API_RESERVA_ > tope/.test(src('colasesion.js')),'4 · la cola de sesión pregunta a claudioDonde_ (el tope lleno ya no la para si el plan está libre)');
+ok(/claudioEnEspera_\(d\.error\)/.test(src('paraclaude.js')),'4 · esperar no gasta intentos del reintento de cada hora');
+const otros=fs.readdirSync(dir).filter(f=>f.endsWith('.js')&&f!=='claudiodonde.js').filter(f=>/function claudioDonde_|nivel:\s*'espera'/.test(src(f)));
+ok(!otros.length,'4 · nadie más elige el nivel'+(otros.length?': '+otros.join(', '):''));
+const wf=fs.readFileSync(path.join(__dirname,'workflows','claudio-respaldo.yml'),'utf8');
+ok(/schedule:/.test(wf)&&/'trabados'/.test(wf)&&/gh workflow run claudio\.yml/.test(wf)&&/actions: write/.test(wf),'4 · workflow «Respaldo de Claudio»: pregunta al Hub por los trabados y lanza a Claudio');
+ok(!/pedido\b.*print|instruccion/.test(wf),'4 · el workflow solo maneja ids (el repo es público)');
+const py=fs.readFileSync(path.join(__dirname,'claudio','claudio.py'),'utf8');
+ok(/def hub_seguro/.test(py)&&/hub_seguro\(\{'claudio': 'costo'/.test(py)&&/hub_seguro\(\{'claudio': 'fallo'/.test(py),'4 · el costo y el fallo se reintentan (del 10 al 13-dic se perdieron 5 costos con el candado ocupado)');
+/* 5 · el respaldo de GitHub toma una sola vez lo trabado (dobles de la hoja) */
+{
+  const CAB=R('PARA_CLAUDE_CAB_'),col=k=>CAB.indexOf(k);
+  const fil=(id,estado,app)=>{const f=Array(CAB.length).fill('');f[col('id')]=id;f[col('estado')]=estado;f[col('titulo')]='T '+id;f[col('detalle')]='Haz algo';f[col('app')]=app||'Hub';f[col('nivel')]='sencillo';return f;};
+  const hace=h=>'pc'+(Date.now()-h*3600000);
+  const filas=[fil(hace(2),'con Claude'),fil(hace(3),'pendiente','Mi'),fil(hace(2),'pendiente'),fil(hace(0.2),'pendiente')];
+  const sh={getLastRow:()=>filas.length+1,getRange:(r,c,n,k)=>(n&&k)?{getValues:()=>filas.slice(r-2,r-2+n).map(x=>x.slice())}:{setValue:v=>{filas[r-2][c-1]=v}}};
+  ctx.paraClaudeHoja_=()=>sh;ctx.cupoAgotado_=()=>false;ctx.bibliotecaParaClaude_=()=>'';ctx.paraClaudeIssue_=()=>'';ctx.microLeer_=()=>null;
+  mem.CLAUDIO_API_MES=JSON.stringify({mes,usd:10,corriendo:{}});
+  let t=R('claudioTrabados_()');
+  ok(t.ok&&t.ids.length===1&&t.ids[0]===filas[2][0]&&filas[2][col('estado')]==='con Claude'&&filas[2][col('llave')],'5 · toma solo el pendiente de más de 1 h de una app que la API puede tocar, y lo marca «con Claude» con su llave');
+  ok(filas[1][col('estado')]==='pendiente'&&filas[3][col('estado')]==='pendiente','5 · no toma Mi (fuera del token) ni el de hace 12 min (el reintento de cada hora va primero)');
+  ok(cache['claudioApi_'+filas[2][0]]&&JSON.parse(mem.CLAUDIO_API_MES).corriendo[filas[2][0]].usd===3,'5 · deja el pedido listo para «Claudio» y aparta su reserva');
+  t=R('claudioTrabados_()');
+  ok(t.ids.length===0,'5 · la segunda pregunta no vuelve a tomarlo (nunca dos veces)');
+  ctx.cupoAgotado_=()=>true;mem.CLAUDIO_API_MES=JSON.stringify({mes,usd:160,corriendo:{}});
+  t=R('claudioTrabados_()');
+  ok(t.ids.length===0&&/tope/.test(t.motivo)&&filas[3][col('estado')]==='pendiente','5 · Google sin cupo y el tope lleno: espera, no toma nada');
+}
+process.exit(fallo);

@@ -144,7 +144,7 @@ function mensajePedido_(m) {
      · '': lo demás (para leer). Se queda en Notificaciones; la isla no lo cuenta ni lo abre.
    Decisión 117 (docs/decisiones/117-la-isla-solo-pide-o-muestra-el-avance.md) */
 var MENSAJE_PROGRESO_ = { claude_listo: 1, claude_unido: 1, escalar_entregado: 1, escalar_no_unido: 1, escalar_no_publico: 1,
-  cola_sesion: 1, cuatro_listo: 1 };
+  cola_sesion: 1, cuatro_listo: 1, claudio_nivel: 1 };
 /* Las respuestas rápidas de lo que pide algo sin traer opciones. ir: abre su conversación o su tarjeta (y queda leído);
    despues: vuelve mañana a las 8 (mensajePosponer_). Las demás son la respuesta de Juan (mensajeResponder_). */
 var MENSAJE_LUEGO_ = { texto: 'Más tarde', despues: true };
@@ -154,6 +154,8 @@ var MENSAJE_ACCION_ = {
   promesa_vencida: [{ texto: 'Ver la conversación', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   claude_pregunta: [{ texto: 'Ver la duda', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   claude_fallo: [{ texto: 'Ver qué pasó', ir: true, recomendada: true }, MENSAJE_LUEGO_],
+  /* Claudio sin dónde trabajar: ni el plan ni la API (claudiodonde.js). Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md) */
+  claudio_espera: [{ texto: 'Ver el gasto', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   cuatro_necesita: [{ texto: 'Ver y decidir', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   correo_autorizacion: [{ texto: 'Ver el correo', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   correo_respuesta: [{ texto: 'Revisar la respuesta', ir: true, recomendada: true }, MENSAJE_LUEGO_],

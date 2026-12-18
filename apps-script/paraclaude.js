@@ -188,11 +188,33 @@ function paraClaudeSinCupo_(e) { return /too many times|Bandwidth quota|urlfetch
    no del pedido: como sin cupo, el reintento para en el primero y no cuenta el intento (antes gastaba los 6 intentos de
    cada pedido en unas horas y los dejaba aunque el acceso volviera), y la nota le dice a Juan la causa y qué hacer. */
 function paraClaudeSinAcceso_(e) { return /repository access check failed|ACCESS_DENIED/i.test(String((e && e.message) || e || '')); }
+/* El pedido completo de una fila de ALMA_PARA_CLAUDE, listo para salir (lo usan el reintento de cada hora y el respaldo de
+   GitHub, claudiodonde.js): su issue si faltaba, el historial del microproyecto, la Biblioteca y una llave nueva de un
+   solo uso. Nada sale de aquí: quien lo manda guarda la huella de la llave en la fila. */
+function paraClaudeArmarFila_(r, C, hubUrl, sh, fila, tok) {
+  if (tok === undefined) { var P = PropertiesService.getScriptProperties(); tok = P.getProperty('GITHUB_TOKEN') || P.getProperty('GITHUB_PRS'); }
+  var id = String(r[C.id]), m = null; try { m = r[C.micro] ? microLeer_(String(r[C.micro])) : null; } catch (e) { m = null; }
+  var cuerpo = String(r[C.detalle]), issue = String(r[C.issue] || (m && m.issue) || ''), ajuste = /^\*\*(Ajuste|Segunda parte) /.test(cuerpo);
+  if (!issue && tok) {
+    issue = paraClaudeIssue_(tok, String(r[C.app]), String(r[C.titulo]), cuerpo, String(r[C.tipo]), String(r[C.prioridad]));
+    if (issue) { sh.getRange(fila, C.issue + 1).setValue(issue); if (m) m.issue = issue; }
+  }
+  var biblio = ''; try { biblio = bibliotecaParaClaude_(hubUrl); } catch (e) {}
+  var instruccion = cuerpo + (m && m.ajustes.length > 1 ? '\n\n### Historial del microproyecto (lo más viejo primero)\n' + microHistorialTexto_(m).slice(-40000) : '') + (biblio ? '\n\n' + biblio : '') + '\n\n' + MICRO_RESPONDER_;
+  var llave = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, ''), lector = biblio ? Utilities.getUuid().replace(/-/g, '') : '';
+  var titulo = String(r[C.titulo]) + (ajuste ? ' · ajuste' : '');
+  var pedido = { id: id, llave: llave, respuesta_url: hubUrl, biblioteca: lector ? { lector: lector } : undefined, quien: String(r[C.quien]),
+    app: String(r[C.app]), tipo: String(r[C.tipo]), prioridad: String(r[C.prioridad]), titulo: titulo, instruccion: instruccion, issue: issue, reenviado: true,
+    micro: m ? microParaClaude_(m, { ajuste: ajuste, segunda: false, como: microComoSeguir_(m, false, ''), sesionAnterior: m.sesion }) : undefined };
+  return { pedido: pedido, llave: llave, lector: lector, m: m };
+}
 function paraClaudeNotaFallo_(disparo, issue) {
   var err = String((disparo && disparo.error) || '');
   if (paraClaudeSinCupo_(err)) return 'Quedó guardado, pero Google se quedó sin cupo de llamadas por hoy y no pude mandárselo a Claudio. Se lo mando solo en cuanto vuelva el cupo.';
   if (paraClaudeSinAcceso_(err)) return 'Quedó guardado en la lista de pedidos, pero Claudio no pudo arrancar: su cuenta de GitHub perdió el acceso a los repositorios. ' +
     'Se lo mando solo en cuanto vuelva el acceso. Para arreglarlo: entra a claude.ai/connect-github y vuelve a conectar GitHub.';
+  /* Ni el plan ni la API pueden ahora (claudiodonde.js): no es un error, es una espera. Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md) */
+  if (/^en espera:/.test(err)) return 'Quedó guardado en la lista de pedidos: ' + err.replace(/^en espera:\s*/, '') + '. Sale solo en cuanto uno vuelva.';
   if (/falta CLAUDE_RUTINA_TOKEN/.test(err)) return 'Quedó guardado en la lista de pedidos, pero no arrancó: falta CLAUDE_RUTINA_TOKEN.';
   return (issue ? 'Quedó pedido en la lista (' : 'Quedó guardado en la lista de pedidos (') + 'el arranque directo falló: ' + err.slice(0, 120) + '). Lo vuelvo a intentar solo en la próxima hora.';
 }
@@ -210,22 +232,12 @@ function paraClaudeReintentar_() {
       var r = v[i], id = String(r[C.id]), t = Number(id.replace(/^pc/, ''));
       if (String(r[C.estado]) !== 'pendiente' || String(r[C.sesion]) || String(r[C.llave]) || !(t > desde)) continue;
       if ((reg[id] || 0) >= PC_REINTENTO_MAX_) { out.dejados.push(id); continue; }
-      var fila = ini + i, m = null; try { m = r[C.micro] ? microLeer_(String(r[C.micro])) : null; } catch (e) { m = null; }
-      var cuerpo = String(r[C.detalle]), issue = String(r[C.issue] || (m && m.issue) || ''), ajuste = /^\*\*(Ajuste|Segunda parte) /.test(cuerpo);
-      if (!issue && tok) {
-        issue = paraClaudeIssue_(tok, String(r[C.app]), String(r[C.titulo]), cuerpo, String(r[C.tipo]), String(r[C.prioridad]));
-        if (issue) { sh.getRange(fila, C.issue + 1).setValue(issue); if (m) m.issue = issue; }
-      }
-      var biblio = ''; try { biblio = bibliotecaParaClaude_(hubUrl); } catch (e) {}
-      var instruccion = cuerpo + (m && m.ajustes.length > 1 ? '\n\n### Historial del microproyecto (lo más viejo primero)\n' + microHistorialTexto_(m).slice(-40000) : '') + (biblio ? '\n\n' + biblio : '') + '\n\n' + MICRO_RESPONDER_;
-      var llave = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, ''), lector = biblio ? Utilities.getUuid().replace(/-/g, '') : '';
-      var titulo = String(r[C.titulo]) + (ajuste ? ' · ajuste' : '');
-      var d = paraClaudeDisparar_({ id: id, llave: llave, respuesta_url: hubUrl, biblioteca: lector ? { lector: lector } : undefined, quien: String(r[C.quien]),
-        app: String(r[C.app]), tipo: String(r[C.tipo]), prioridad: String(r[C.prioridad]), titulo: titulo, instruccion: instruccion, issue: issue, reenviado: true,
-        micro: m ? microParaClaude_(m, { ajuste: ajuste, segunda: false, como: microComoSeguir_(m, false, ''), sesionAnterior: m.sesion }) : undefined }, String(r[C.nivel]));
+      var fila = ini + i, armado = paraClaudeArmarFila_(r, C, hubUrl, sh, fila, tok), m = armado.m, llave = armado.llave, lector = armado.lector;
+      var d = paraClaudeDisparar_(armado.pedido, String(r[C.nivel]));
       if (!d.ok) {
         if (paraClaudeSinCupo_(d.error)) { out.sin_cupo = true; break; }   // sigue sin cupo: no gasta más ni cuenta el intento
         if (paraClaudeSinAcceso_(d.error)) { out.sin_acceso = true; break; }   // la cuenta sigue sin acceso a GitHub: igual
+        if (claudioEnEspera_(d.error)) { out.en_espera = true; break; }   // ni el plan ni la API pueden (claudiodonde.js): esperar no es un intento
         reg[id] = (reg[id] || 0) + 1; continue;
       }
       sh.getRange(fila, C.estado + 1).setValue('con Claude');
@@ -345,13 +357,18 @@ function paraClaudeDisparar_(pedido, nivel) {
   /* Dónde trabaja Claudio (Juan, 6-dic-2026, claudioapi.js): tokens → todo por la API; hibrido → la rutina del plan solo
      piensa (modo «orquestar») y la API ejecuta; claude_code → todo en la rutina.
      Decisión 011 (docs/decisiones/011-claudio-tres-modos.md). */
-  var modoC = typeof claudioModo_ === 'function' ? claudioModo_() : 'claude_code';
-  if (modoC === 'tokens') return claudioApiDisparar_(pedido, nivel);
-  /* Respaldo con tokens (Juan, 6-dic-2026, A): con el plan lleno, a la API sin esperar; si la rutina falla, también. */
+  /* Respaldo con tokens (Juan, 6-dic-2026, A): con el plan lleno, a la API sin esperar; si la rutina falla, también.
+     El nivel lo decide UNA función, claudioDonde_ (claudiodonde.js): con el tope de la API lleno, el pedido lo hace completo
+     la rutina del plan en vez de quedarse en «No se pudo»; con los dos llenos, queda en espera y Juan lo sabe.
+     Una app fuera de CLAUDIO_GH_TOKEN no va en «orquestar»: la ejecución por API no puede escribir en su repo (claudioFueraDelToken_).
+     Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md) */
   var original = pedido, nivel0 = nivel, respaldo = function (motivo) { return claudioRespaldo_(original, nivel0, motivo); };
-  if (claudioPlanLleno_()) return respaldo('el plan está lleno');
-  /* Una app fuera de CLAUDIO_GH_TOKEN no va en «orquestar»: la ejecución por API no puede escribir en su repo (claudioFueraDelToken_). */
-  if (modoC === 'hibrido' && !claudioFueraDelToken_(pedido)) pedido = Object.assign({}, pedido, { modo: 'orquestar' });
+  var donde = claudioDonde_(claudioDondeEstado_('pedido', pedido));
+  claudioNivelAvisar_(pedido, donde);
+  if (donde.nivel === 'espera') return { ok: false, nivel: nivel, error: 'en espera: ' + donde.por };
+  if (donde.nivel === 'api') return donde.cambio ? respaldo(donde.por) : claudioApiDisparar_(pedido, nivel);
+  if (donde.forma === 'orquestar') pedido = Object.assign({}, pedido, { modo: 'orquestar' });
+  else if (donde.cambio) pedido = Object.assign({}, pedido, { respaldo: donde.por });
   try { claudioApiGuardarPedido_(pedido, nivel); } catch (e) { console.error('claudioApiGuardarPedido_: ' + e); }
   if (nivel === 'sencillo') {
     tok = p.getProperty('CLAUDE_RUTINA_TOKEN_SENCILLO'); rutina = p.getProperty('CLAUDE_RUTINA_ID_SENCILLO') || CLAUDE_RUTINA_SENCILLO_DEF_;

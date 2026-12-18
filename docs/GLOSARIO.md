@@ -16,6 +16,7 @@ natural (sin bajarlo), a 24 kHz en la app (no aplanada a 16 kHz como una llamada
 normal. Viene encendido; `CLAUDIO_LOCAL = 0` vuelve al
 agente de ElevenLabs, `CLAUDIO_VOZ_LOCAL` afina la voz (`{"motor":"elevenlabs"}` vuelve a mandar cada frase con su voz de
 ElevenLabs) y `CLAUDIO_LOCAL_TTS_MODELO` cambia el modelo de ese camino. Cada turno queda en voz_traza (`claudio_local`) y su cierre (`claudio_fin`), sin textos (#1543). Evitar: «Claudio offline», «Claudio sin internet» (necesita internet).
+**Cadena de respaldo de Claudio** (18-dic-2026, Decisión 129): el orden de los lugares donde Claudio puede trabajar un pedido: el **plan** (Claude Code), la **API** (GitHub Actions, con tope del mes), **GitHub sin Google** (cuando Google no deja salir al Hub) y **en espera** (ninguno puede; sale solo). Cada pedido está en un **nivel**; lo decide solo `claudioDonde_`. Evitar: «backup de Claudio», «modo offline».
 **Poner una voz** (18-nov-2026, #779): en la llamada con Claudio, Juan pide oír una voz («ponme la de Dora», «todas», «la
 tuya») o un audio por enlace, y suena ahí mismo, por la app (herramienta `poner_voz`). Cada voz dice una frase corta con su
 nombre o la que Juan pidió. Evitar: «reproducir el TTS», «sample».

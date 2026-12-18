@@ -15,7 +15,7 @@
       registroseguir.js lo pasa a «unido» o «cerrado». Si no salió, el proyecto vuelve a como estaba (y espera 6 h).
    4. Un aviso corto a Juan (avisoPoner_, tipo cola_sesion) con lo que tomó. Los resultados llegan por la respuesta de la
       rutina, como cualquier pedido.
-   Con el tope del mes de Claudio lleno (claudioapi.js) no dispara y lo anota en COLA_SESION_ULTIMA.
+   Sin dónde trabajar (ni el plan ni la API, claudioDonde_ en claudiodonde.js) no dispara y lo anota en COLA_SESION_ULTIMA.
    Apagar: COLA_SESION_ENCENDIDA = 0 en Ajustes › Llaves (de fábrica, encendida). Robot: cola_sesion { ensayo: true por
    defecto; ensayo:false corre ya } y cola_sesion_instalar. Lo revisa .github/cola-sesion.js. */
 var COLA_SESION_FN_ = 'colaSesionHora';
@@ -121,11 +121,14 @@ function colaSesionTomar_(o) {
     if (!ensayo) { try { P.setProperty(COLA_SESION_PROP_, JSON.stringify({ ts: ahora, motivo: out.motivo, tomados: out.pasados.map(function (x) { return x.id; }), fallos: out.fallos.map(function (x) { return x.id; }) })); } catch (e) {} }
     return out;
   };
-  /* El tope del mes de Claudio (claudioapi.js): lleno, no se dispara nada. */
+  /* ¿Hay dónde trabajar? Lo decide claudioDonde_ (claudiodonde.js): con el tope de la API lleno, la rutina del plan lo hace
+     completo; solo si ni el plan ni la API pueden, no se dispara nada (el 17-dic el tope lleno la tuvo parada con el plan
+     libre). Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md) */
   try {
-    var mes = claudioApiMes_(), usado = claudioApiUsado_(mes), tope = claudioApiTope_();
-    if (usado + CLAUDIO_API_RESERVA_ > tope) { out.sin_tope = true; out.motivo = 'tope de Claudio lleno (US$' + usado + ' de ' + tope + ')'; if (!ensayo) { console.log('colaSesionTomar_: ' + out.motivo); return anotar(); } }   // el ensayo igual muestra qué tomaría
-  } catch (e) { console.error('colaSesionTomar_ tope: ' + e); }
+    var donde = claudioDonde_(claudioDondeEstado_('pedido', null));
+    out.nivel = donde.nivel;
+    if (donde.nivel === 'espera') { out.sin_tope = true; out.motivo = 'Claudio en espera: ' + donde.por; if (!ensayo) { console.log('colaSesionTomar_: ' + out.motivo); return anotar(); } }   // el ensayo igual muestra qué tomaría
+  } catch (e) { console.error('colaSesionTomar_ donde: ' + e); }
   var prs = []; try { prs = prsAbiertos_() || []; } catch (e) { console.error('colaSesionTomar_ prs: ' + e); }
   var fecha = Utilities.formatDate(new Date(ahora), CFG.TZ, 'd MMM HH:mm'), marcados = [];
   /* Pirámide, escalón 1: elegir y marcar van juntos, con el candado único; otra corrida ve la marca y lo salta. */

@@ -951,6 +951,9 @@ jobs:
       - name: Modos de Claudio, piensa en Claude Code y ejecuta con tokens, la llave del pedido sin gastarla, tres modos y el de fábrica (dobles)
         # 6-dic: Juan quiere pensar en el plan y ejecutar con tokens, y poder cambiarlo en Ajustes (Decisión 011).
         run: node .github/claudio-modos.js apps-script
+      - name: Cadena de respaldo de Claudio, una sola función decide dónde corre cada pedido y nada se queda en No se pudo por el tope (dobles)
+        # 18-dic: Juan quiere que Claudio siempre pueda ejecutar; el tope lleno por reservas perdidas paró 4 planes y la cola de sesión (Decisión 129).
+        run: node .github/claudio-respaldo.js apps-script
       - name: Publicar páginas, el Hub sube a Cloudflare solo lo servido que cambió y su llave no sale del Hub (dobles)
         # 6-dic: lo que unen Claudio por la API o Alma tiene que salir en hub.spacioam.com sin una sesión de Claude Code (Decisión 006).
         run: node .github/publicar-kv.js apps-script

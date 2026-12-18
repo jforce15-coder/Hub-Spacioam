@@ -14,6 +14,7 @@ import os
 import re
 import subprocess
 import sys
+import time
 import urllib.request
 
 DIR = os.path.join(os.environ.get('RUNNER_TEMP', '/tmp'), 'claudio')
@@ -30,6 +31,22 @@ def hub(cuerpo, espera=120):
     req = urllib.request.Request(os.environ['CL_HUB'], data=datos, headers={'Content-Type': 'text/plain'})
     with urllib.request.urlopen(req, timeout=espera) as r:   # el 302 de Apps Script se sigue con GET (así responde)
         return json.loads(r.read().decode('utf-8') or '{}')
+
+
+def hub_seguro(cuerpo, intentos=6, pausa=30):
+    """Como hub(), pero insiste: el Hub a veces tiene el candado ocupado y responde sin ok. Del 10 al 13-dic cinco costos
+    se perdieron así y sus reservas de US$3 llenaron el tope del mes. Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md)"""
+    r = {}
+    for i in range(intentos):
+        try:
+            r = hub(cuerpo)
+        except Exception as e:  # red, 5xx o un JSON roto: se reintenta igual
+            r = {'ok': False, 'error': type(e).__name__}
+        if r.get('ok') or r.get('error') in ('llave', 'llave incorrecta', 'id', 'el pedido ya no está'):
+            return r
+        if i < intentos - 1:
+            time.sleep(pausa)
+    return r
 
 
 def motivo(texto):
@@ -92,7 +109,10 @@ def costo():
             usd = float(f.read().strip() or 0)
     except (ValueError, OSError):
         usd = 0.0
-    r = hub({'claudio': 'costo', 'llave': os.environ['CL_LLAVE'], 'id': os.environ['CL_ID'], 'usd': usd})
+    r = hub_seguro({'claudio': 'costo', 'llave': os.environ['CL_LLAVE'], 'id': os.environ['CL_ID'], 'usd': usd})
+    if not r.get('ok'):
+        print('::warning::El Hub no aceptó el costo (US$%.2f): %s. Su reserva se cobra sola como estimado a las 3 h.' % (usd, str(r.get('error', ''))[:80]))
+        return
     print('Costo reportado: US$%.2f · usado del mes: %s de %s' % (usd, r.get('usado'), r.get('tope')))
 
 
@@ -102,7 +122,7 @@ def fallo():
             texto = f.read().strip()
     except OSError:
         texto = ''
-    r = hub({'claudio': 'fallo', 'llave': os.environ['CL_LLAVE'], 'id': os.environ['CL_ID'],
+    r = hub_seguro({'claudio': 'fallo', 'llave': os.environ['CL_LLAVE'], 'id': os.environ['CL_ID'],
              'motivo': texto or 'el trabajo se cortó antes de terminar'})
     print('Aviso de fallo al Hub: ' + ('dicho a Juan' if r.get('avisado') else 'Claude ya había respondido'))
 

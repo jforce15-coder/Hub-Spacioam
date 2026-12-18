@@ -24,7 +24,7 @@ function caja(filas, disparo, props) {
     Utilities: { getUuid: () => 'a-b' },
     paraClaudeHoja_: () => ({ getLastRow: () => filas.length + 1, getRange: (f, c, nf, nc) => nf ? { getValues: () => filas.map(r => CAB.map(k => r[k] || '')) } : { setValue: v => { celdas[f + ':' + CAB[c - 1]] = v; } } }),
     paraClaudeHuella_: x => 'h' + x.length, paraClaudeIssue_: () => 'https://github.com/x/y/issues/9', claudeNivel_: x => x || 'complejo',
-    microLeer_: () => null, bibliotecaParaClaude_: () => '',
+    microLeer_: () => null, bibliotecaParaClaude_: () => '', claudioEnEspera_: e => /^en espera:/.test(String(e || '')),   // apps-script/claudiodonde.js
     paraClaudeDisparar_: (p) => { disparos.push(p); return disparo(disparos.length); }
   };
   vm.createContext(ctx);
@@ -43,6 +43,7 @@ const SIN = 'Exception: Service invoked too many times for one day: urlfetch.';
 let c = caja(filas(), () => ({ ok: true, url: 'https://sesion', nivel: 'complejo' }));
 ok(/sin cupo/.test(c.ctx.paraClaudeNotaFallo_({ error: SIN }, '')) && !/CLAUDE_RUTINA_TOKEN/.test(c.ctx.paraClaudeNotaFallo_({ error: SIN }, '')), 'sin cupo: la nota dice la causa real');
 ok(/falta CLAUDE_RUTINA_TOKEN/.test(c.ctx.paraClaudeNotaFallo_({ error: 'falta CLAUDE_RUTINA_TOKEN' }, '')), 'sin llave: lo dice como antes');
+ok(/Sale solo/.test(c.ctx.paraClaudeNotaFallo_({ error: 'en espera: el plan está lleno' }, '')) && !/falló/.test(c.ctx.paraClaudeNotaFallo_({ error: 'en espera: el plan está lleno' }, '')), 'en espera: la nota no dice «falló» (Decisión 129)');
 let r = c.ctx.paraClaudeReintentar_();
 ok(r.enviados.length === 2 && c.disparos.map(d => d.instruccion.slice(0, 1)).join('') === 'AB', 'manda los dos recientes, del más viejo al más nuevo; no el de 80 h ni el que ya salió');
 ok(c.celdas['3:estado'] === 'con Claude' && c.celdas['3:sesion'] === 'https://sesion' && c.celdas['3:issue'], 'la fila queda «con Claude», con su sesión y su issue');
@@ -60,6 +61,9 @@ c = caja(filas(), () => ({ ok: false, error: ACC }));
 for (let i = 0; i < 7; i++) r = c.ctx.paraClaudeReintentar_();
 ok(r.sin_acceso && c.disparos.length === 7 && !r.dejados.length && !JSON.parse(c.props.PC_REINTENTOS)[h(3)], 'sin acceso a GitHub: uno por hora, para en el primero, no cuenta el intento ni deja el pedido');
 ok(/perdió el acceso/.test(c.ctx.paraClaudeNotaFallo_({ error: ACC }, '')) && /connect-github/.test(c.ctx.paraClaudeNotaFallo_({ error: ACC }, '')), 'sin acceso a GitHub: la nota dice la causa y qué hacer');
+c = caja(filas(), () => ({ ok: false, error: 'en espera: el plan de Claude Code está lleno y el tope del mes de la API también' }));
+for (let i = 0; i < 7; i++) r = c.ctx.paraClaudeReintentar_();
+ok(r.en_espera && c.disparos.length === 7 && !JSON.parse(c.props.PC_REINTENTOS || '{}')[h(3)], 'en espera (ni el plan ni la API, Decisión 129): para en el primero y no gasta intentos');
 c = caja(filas(), () => ({ ok: true }), { CLAUDE_RUTINA_TOKEN: null });
 ok(c.ctx.paraClaudeReintentar_().enviados.length === 0 && c.disparos.length === 0, 'sin la llave de Claudio no intenta nada');
 process.exit(fallo);

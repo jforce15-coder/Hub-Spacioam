@@ -622,6 +622,16 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   ok(e.agentes.buscador.estado === 'trabajando' && e.agentes.navegador.estado === 'trabajando' && !e.cola.length && p.plan.partes.length === 2, 'el Buscador y el Navegador quedan trabajando en el plan, sin partes repetidas');
   ok(c.cuatroLSinCerrar_('coordinador', ['planear', 'repartir', 'repartir', 'repartir']) === 'Coordinador usó sus 4 llamadas al modelo (planear, repartir, repartir, repartir) sin dejar a su equipo trabajando ni cerrar el pedido.', 'el motivo real en simple (no «No cerró su turno en 4 vueltas»)');
 }
+/* ── 15b. Una entrega vacía no cierra el turno (18-dic-2026: el Buscador entregó sin resultado) ── */
+{
+  const c = caja();
+  c.cuatroLanzarPedido_(PRINCIPAL, 'Buscar en la web abierta ' + OBJ_MUSEO + ', con su fuente', 'chat');
+  const P = estado(c).pedidos[0].id;
+  c.cuatroCon_(c.CUATRO_PROP_, (e, t) => { c.cuatroAsignar_(e, t, 'buscador', 'Buscar en la web ' + OBJ_MUSEO); return {}; });
+  const v = c.cuatroCon_(c.CUATRO_PROP_, (e, t) => c.cuatroLAccion_(e, t, 'buscador', 'entregar', { resultado: '' }, P));
+  const b = estado(c).agentes.buscador;
+  ok(v.ok === false && /resultado vacío/.test(v.error) && b.estado === 'trabajando', 'entregar sin resultado se niega y el Buscador sigue trabajando (Decisión 115)');
+}
 /* ── 16. Una prueba del robot no se retoma; reabrir solo un pedido trabado de Juan ── */
 {
   const c = caja(), x = c._x;

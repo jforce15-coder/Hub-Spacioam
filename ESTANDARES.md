@@ -150,7 +150,7 @@ pirámide de [docs/PIRAMIDE.md](docs/PIRAMIDE.md): diseño → revisión automá
 - Los comentarios explican el porqué, con la densidad del archivo que tocas.
 - ✅ Una decisión que un agente podría deshacer (un rodeo, un límite, algo que parece de más) va a `docs/decisiones/NNN-nombre.md` y el código lleva su comentario más la línea «Decisión NNN (docs/decisiones/…)». Nunca se borran comentarios a ciegas: sin el comentario de un rodeo, el agente lo rompe (Juan, 1-dic-2026; `.github/decisiones.js`).
 - ✅ Ningún comentario justifica un parche («hack», «workaround», «por ahora», «de momento», «TODO:», «la solución real sería…»): el siguiente agente lo toma como permiso. Se arregla la causa; si hay una razón real, se escribe como hecho; lo pendiente va a un issue (Juan, 20-nov-2026, docs/PIRAMIDE.md).
-- ✅ **Cómo se escribe un prompt** (CLAUDE.md, skills, agentes, tareas programadas y prompts de Alma; Juan, 18-dic-2026):
+- ✅ **Cómo se escribe un prompt** (CLAUDE.md, skills, agentes, kits y tareas programadas; Juan, 18-dic-2026):
   1. Lo que es contenido (lo que la gente lee) va aparte de lo que es sistema (skills, tareas, código): cada uno en su lugar.
   2. Cada carpeta, archivo, skill o tarea se llama por lo que guarda o hace, no por la herramienta que lo hizo.
   3. Lo que se va a cambiar (una hora, una dirección, un tope, una ruta) va en una variable o en un solo lugar, no escondido en un párrafo.

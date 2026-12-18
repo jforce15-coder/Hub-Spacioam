@@ -151,7 +151,9 @@ const CORREO_FALSO = /^(tu|dueno|due[nñ]o|otra|otro|juan|ana|ejemplo|prueba|tes
 
 /* ── Las reglas sobre líneas agregadas: { id, aplica(archivo), mira(linea, previa, archivo) → true si falla, mensaje } ── */
 /* Opción borrada (Juan, 18-dic-2026): frases que nombran lo que se quitó de un prompt. */
-const OPCION_BORRADA = /\bya no (usamos|se usa|uses|existe|va)\b|\breplaces? (the )?earlier\b|\breemplaza (a )?(lo|la regla|la forma) anterior\b|\bantes (era|usábamos|se hacía)\b|\bel viejo [`«]/i;
+const OPCION_BORRADA = /\bya no (usamos|se usan?|uses|se manda)\b|\bdejamos de usar\b|\bno longer used\b|\breplaces? (the )?earlier\b|\breemplaza (a )?(lo|la|el)\b.{0,20}\banterior\b|\bel viejo [`«]/i;
+/* La regla que lo prohíbe puede citarlo, solo así: «nunca «ya no usamos X»». */
+const OPCION_CITADA = /\bnunca\s+«[^»]*»(\s+ni\s+«[^»]*»)*/gi;
 
 const REGLAS = [
   { id: 'llave', regla: 'Ninguna llave ni token en el repo (es público)',
@@ -317,8 +319,8 @@ const REGLAS = [
     mensaje: 'Un enlace blob: (URL.createObjectURL) solo vive dentro del navegador que lo creó: en un correo, un WhatsApp o «Compartir» no abre nada. Para que la persona mande el PDF, compártelo como archivo: navigator.share({ files: [new File([blob], nombre, { type: \'application/pdf\' })] }) (como SARegistroPDF en js/sa-registro-pdf.js, con su botón si el toque ya pasó). Si lo manda Alma, que lo adjunte el servidor (GmailApp con attachments, o el documento por WhatsApp como recepcionEnviar_ en apps-script/recepcion.js).' },
   { id: 'opcion-borrada', regla: 'Un prompt no nombra lo que se quitó («ya no usamos X», «reemplaza lo anterior»): se borra (Juan, 18-dic-2026; ESTANDARES.md, Cómo se escribe un prompt)',
     aplica: (f) => /(^|\/)(CLAUDE|AGENTS|ESTANDARES)\.md$|^\.claude\/(agents|skills\/(?!mercadeo\/biblioteca\/))[^]*\.md$|^kits\/.+\.md$/.test(f),
-    mira: (l) => OPCION_BORRADA.test(l) && !/\bnunca\b/i.test(l),   // la regla que lo prohíbe lo cita con «nunca»
-    mensaje: 'Borra la opción vieja en vez de escribir que ya no se usa: nombrarla la vuelve a poner delante del agente (al video de las 12 reglas le pasó dos veces en un mes). Escribe solo la regla de hoy; el porqué del cambio va en docs/decisiones/ o en el mensaje del commit.' },
+    mira: (l) => OPCION_BORRADA.test(l.replace(OPCION_CITADA, '')),
+    mensaje: 'Borra la opción vieja en vez de escribir que ya no se usa: nombrarla la vuelve a poner delante del agente. Escribe solo la regla de hoy; el porqué del cambio va en docs/decisiones/ o en el mensaje del commit.' },
 ];
 
 /* ── Mensajes de commit ── */
@@ -559,6 +561,14 @@ function prueba() {
   ok(cae('opcion-borrada', 'CLAUDE.md', '- Ya no usamos el inicio viejo: ahora es prueba.html.'), 'opcion-borrada · «ya no usamos» en CLAUDE.md cae');
   ok(cae('opcion-borrada', '.claude/skills/kit/SKILL.md', 'Esta forma reemplaza la regla anterior.'), 'opcion-borrada · «reemplaza la regla anterior» en una skill cae');
   ok(!cae('opcion-borrada', '.claude/skills/kit/SKILL.md', 'Lee la regla y aplícala.'), 'opcion-borrada · una regla de hoy pasa');
+  ok(!cae('opcion-borrada', '.claude/skills/kit/SKILL.md', 'Si el archivo ya no existe, créalo.'), 'opcion-borrada · «si ya no existe» (instrucción de hoy) pasa');
+  ok(cae('opcion-borrada', 'CLAUDE.md', 'Ya no usamos el inicio viejo; nunca lo abras.'), 'opcion-borrada · un «nunca» suelto no salva la línea');
+  ok(!cae('opcion-borrada', 'ESTANDARES.md', 'Se borra: nunca «ya no usamos X» ni «reemplaza lo anterior».'), 'opcion-borrada · la regla que lo cita entre comillas pasa');
+  ok(!cae('opcion-borrada', 'CLAUDE.md', 'Si el huésped ya no va a venir, avisa a Recepción.'), 'opcion-borrada · «ya no va a venir» (conducta de hoy) pasa');
+  ok(cae('opcion-borrada', 'CLAUDE.md', 'Dejamos de usar las tarjetas.'), 'opcion-borrada · «dejamos de usar» cae');
+  ok(cae('opcion-borrada', 'CLAUDE.md', 'La regla nueva reemplaza la anterior.'), 'opcion-borrada · «reemplaza la anterior» cae');
+  ok(cae('opcion-borrada', 'CLAUDE.md', 'Reply format (replaces earlier).'), 'opcion-borrada · «replaces earlier» cae');
+  ok(cae('opcion-borrada', 'CLAUDE.md', 'El viejo «Pendientes» lleva aquí.'), 'opcion-borrada · «el viejo «…»» cae');
   ok(!cae('opcion-borrada', 'apps-script/x.js', '// ya no usamos el Hub viejo'), 'opcion-borrada · el código (comentario de rodeo) no se revisa aquí');
   ok(!cae('opcion-borrada', '.claude/skills/mercadeo/biblioteca/x.md', 'Ya no se usa.'), 'opcion-borrada · la biblioteca de terceros pasa');
   ok(cae('aviso-video-visto', 'apps-script/vervideo.js', "  avisoPoner_(adm, 'video_visto', d, null, { nivel: 3 });"), 'aviso-video-visto · volver a poner «Ya vi el video» como aviso cae');

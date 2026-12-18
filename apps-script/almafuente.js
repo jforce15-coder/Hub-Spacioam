@@ -483,6 +483,12 @@ var ALMA_FUENTE_ = {
     ],
     "linea": "Guía de camino."
    },
+   "pedir_transporte": {
+    "canales": [
+     "voz"
+    ],
+    "linea": "Mandado de transporte: «llévame a casa» (opciones en el inicio, Uber listo)."
+   },
    "anillo_estado": {
     "canales": [
      "voz"

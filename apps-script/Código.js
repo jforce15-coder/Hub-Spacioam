@@ -3970,6 +3970,7 @@ function hubApi_(body) {
       case 'vueloVivo': return json_(vueloVivoAccion_(ses));                               // tarjeta del vuelo: puerta, embarque y número al día (vuelovivo.js: AirLabs; FlightAware opcional)
       case 'calleUsoLeer': return json_(calleUsoLeer_(ses, body));                         // modo calle: las últimas salidas para Ajustes → Uso (solo el principal)
       case 'guiaCamino': return json_(guiaCamino_(ses, body));                             // Guía de camino: { destino, modo?, lat, lng } → la ruta paso a paso para el mapa y la voz de la app (guia.js)
+      case 'transporteUber': return json_(transporteUber_(ses, body));                     // Mandado de transporte: { destino, lat, lng, guardar_casa? } → el Uber listo y los minutos del trayecto para la Pantalla del transporte (transporte.js)
       case 'vozHibrida': return json_(vozHibridaApi_(ses, body));                         // voz híbrida: { frases | texto } → la voz de Alma de ElevenLabs por frases (vozhibrida.js, #1012)
       case 'recorridoHoja': return json_(recorridoHoja_(ses, body));                       // Macro de la app: { pedidos } → Mi los escribe en «insumos & gastos» (recorridohoja.js; solo el principal)
       case 'macroGuardada': return json_(macroGuardada_(ses, body));                       // Macro guardada en la app: { forma } → ALMA_MACROS, solo su forma (mejoramacros.js; solo el principal)

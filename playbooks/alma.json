@@ -176,6 +176,7 @@
       "correr_atajo": { "canales": ["voz"], "linea": "En la app: corre uno de sus atajos permitidos de iPhone." },
       "abrir_apple_pay": { "canales": ["voz"], "linea": "En la app: abre Apple Pay." },
       "guiar_camino": { "canales": ["voz"], "linea": "Guía de camino." },
+      "pedir_transporte": { "canales": ["voz"], "linea": "Mandado de transporte: «llévame a casa» (opciones en el inicio, Uber listo)." },
       "anillo_estado": { "canales": ["voz"], "linea": "Anillo." },
       "anillo_medidas": { "canales": ["voz"], "linea": "Anillo." },
       "anillo_medir_ahora": { "canales": ["voz"], "linea": "Anillo." },

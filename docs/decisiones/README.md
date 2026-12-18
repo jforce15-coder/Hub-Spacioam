@@ -151,3 +151,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 108 | [En el iPad, el aviso de la isla va debajo de la hora y nada desenfoca la isla](108-el-aviso-del-ipad-debajo-de-la-hora.md) | vigente |
 | 109 | [Antialgoritmo: las ideas de Alma salen fuera de la caja](109-antialgoritmo-ideas-fuera-de-la-caja.md) | vigente |
 | 110 | [Nadie de Los 4 queda «trabajando» sin su turno real](110-retomar-lanza-el-turno-real.md) | vigente |
+| 111 | [«Llévame a casa»: Alma pregunta el transporte en el inicio y el Uber queda listo](111-mandado-transporte.md) | vigente |

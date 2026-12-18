@@ -518,7 +518,7 @@ function cuatroLTurno_(adm, rol) {
 function cuatroLNoSigue_(rol, motivo) {
   cuatroCon_(CUATRO_PROP_, function (e, ahora) {
     var a = e.agentes[rol]; if (!cuatroActivo_(a)) return {};
-    if (rol === 'coordinador') return cuatroCerrarPedido_(e, ahora, a.pedido, 'trabado', motivo);
+    if (rol === 'coordinador') return cuatroCoordAlEquipo_(e, ahora, motivo) || cuatroCerrarPedido_(e, ahora, a.pedido, 'trabado', motivo);   // con su equipo trabajando, espera (Decisión 110)
     var r = cuatroTerminar_(e, ahora, rol, { tipo: 'trabado', motivo: motivo, pendiente: a.nota || a.objetivo, forzar: true });
     cuatroLDespiertaCoord_(e, ahora, a.pedido);
     return r;
@@ -553,7 +553,7 @@ function cuatroLUsar_(adm, rol, nombre, inp, usd, ctxTok) {
     var p = cuatroPaso_(e, ahora, topes, rol, { paso: inp.paso, porque: inp.porque, progreso: inp.progreso, gasto_usd: 0, contexto_tokens: ctxTok });
     if (p.tope) { var c = cuatroCerrarPedido_(e, ahora, pedidoId, 'tope', p.motivo); p.informes = (p.informes || []).concat(c.informes); return p; }
     if (p.trabado) {   // 3 negados seguidos
-      if (rol === 'coordinador') { var c2 = cuatroCerrarPedido_(e, ahora, pedidoId, 'trabado', p.motivo); p.informes = c2.informes; }
+      if (rol === 'coordinador') { if (!cuatroCoordAlEquipo_(e, ahora, p.motivo)) { var c2 = cuatroCerrarPedido_(e, ahora, pedidoId, 'trabado', p.motivo); p.informes = c2.informes; } }   // con su equipo trabajando, espera (Decisión 110)
       else { var t2 = cuatroTerminar_(e, ahora, rol, { tipo: 'trabado', motivo: p.motivo, pendiente: e.agentes[rol].nota || e.agentes[rol].objetivo, forzar: true }); p.informes = [t2.informe]; cuatroLDespiertaCoord_(e, ahora, pedidoId); }
       return p;
     }

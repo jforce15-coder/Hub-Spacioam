@@ -147,5 +147,19 @@ const ped = (e, id) => c.cuatroPedido_(e, id);
   ok(/function cuatroTrabar_[\s\S]{0,400}que: 'tecnico'/.test(K), '8 · pirámide: cuatroTrabar_ nunca pone «persona» (eso solo lo pone el agente con su pregunta)');
 }
 
+/* 9. El Coordinador que no cierra su turno no mata el pedido si su equipo ya trabaja (18-dic-2026: el pedido se cerró
+   «trabado» y el Buscador y el Navegador se cortaron en «Empezando»). */
+{
+  const e = c.cuatroNuevo_(); c.cuatroAlDia_(e, T0, DIA); c.cuatroEncender_(e, T0, topes, 'Juan');
+  const p = c.cuatroPedir_(e, T0, 'Pedido de trámite: buscar los requisitos, solo leyendo', 'chat').pedido;
+  c.cuatroPlanPoner_(e, T0 + 1, p, { texto: 'Buscador', camino: 'api', partes: [{ rol: 'buscador', objetivo: 'Buscar los requisitos del trámite en la página oficial' }] });
+  const r = c.cuatroCoordAlEquipo_(e, T0 + 2, 'No cerró su turno en 4 vueltas.');
+  ok(r && r.durmio && ped(e, p).estado === 'en_curso' && e.agentes.coordinador.estado === 'durmiendo' && e.agentes.coordinador.espera.que === 'agente' && e.agentes.buscador.estado === 'trabajando', '9 · con su equipo trabajando, el Coordinador espera al equipo: el pedido sigue vivo');
+  const e2 = c.cuatroNuevo_(); c.cuatroAlDia_(e2, T0, DIA); c.cuatroEncender_(e2, T0, topes, 'Juan'); c.cuatroPedir_(e2, T0, 'Pedido de trámite: otro', 'chat');
+  ok(c.cuatroCoordAlEquipo_(e2, T0 + 2, 'x') === null, '9 · sin equipo, se cierra como antes (con su tarjeta)');
+  const L = leer('cuatrolanzar.js');
+  ok((L.match(/cuatroCoordAlEquipo_\(/g) || []).length >= 2, '9 · los dos caminos que cerraban el pedido del Coordinador pasan por cuatroCoordAlEquipo_');
+}
+
 if (fallo) { console.log('::error::Los 4 no se apagan con trabajo: algo no cumple (Decisión 104).'); process.exit(1); }
 console.log('Los 4 no se apagan con trabajo: todo bien.');

@@ -22,7 +22,7 @@
    · Pirámide: .github/generador.js falla si otra parte del código llama directo a un generador de imágenes o videos.
      Robot (dsBotApi_, con la llave del robot):
        { action: 'generar_imagen', texto, aspecto?, tamano?, para, ruta?, devolver? }
-       { action: 'generar_video', texto, para, aspecto?, imagen_url?, segundos?, complejo? }
+       { action: 'generar_video', texto, para, aspecto?, imagen_url?, segundos?, complejo?, ruta? }   (ruta «local»: la IA local en la nube, nubeia.js)
        { action: 'generar_video_estado', tarea }
        { action: 'generacion_anotar', ruta: 'higgsfield', tipo, modelo, creditos, para }
        { action: 'generador_estado', listar? }      (listar: los modelos de imagen y video que Google ofrece a esa llave)
@@ -138,6 +138,7 @@ function generarImagen_(o) {
   if (!para) return { ok: false, error: 'Falta «para»: quién la pide (p. ej. «trips · ciudad»), así el gasto dice en qué se fue.' };
   if (o.ruta === 'higgsfield') return { ok: false, ruta: 'higgsfield', pendiente: true,
     mensaje: 'Lo complejo va por Higgsfield, que no tiene API para el Hub: lo genera una sesión con Higgsfield y lo anota con generacion_anotar.' };
+  if (genRutaLocal_('imagen', o.ruta)) return genLocal_('imagen', o, texto, para);
   var aspecto = GEN_ASPECTOS_.indexOf(o.aspecto) >= 0 ? o.aspecto : '4:3', tamano = GEN_TAMANOS_.indexOf(o.tamano) >= 0 ? o.tamano : '2K';
   var V = genImagenVia_();
   if (V.error) return { ok: false, ruta: 'google', error: V.error };
@@ -204,6 +205,7 @@ function generarVideo_(o) {
   if (!para) return { ok: false, error: 'Falta «para»: quién lo pide (p. ej. «video gratis de usuario»).' };
   if (o.complejo) return { ok: false, ruta: 'higgsfield', pendiente: true,
     mensaje: 'Lo complejo (el chef del día y lo que se revisa cuadro por cuadro) sigue en Higgsfield: lo genera una sesión y lo anota con generacion_anotar.' };
+  if (genRutaLocal_('video', o.ruta)) return genLocal_('video', o, texto, para);
   var llave = llave_('DASHSCOPE_API_KEY');
   if (!llave) { genSinLlave_('falta DASHSCOPE_API_KEY'); return { ok: false, ruta: 'higgsfield', pendiente: true, motivo: 'sin_llave',
     mensaje: 'Falta la llave de Wan (DASHSCOPE_API_KEY, en Ajustes › Llaves): este video va por la ruta de hoy (Higgsfield, desde una sesión) y se anota con generacion_anotar.' }; }
@@ -239,6 +241,7 @@ function genTareasGuardar_(T) {
 /* Trae una tarea de Wan: si terminó, guarda el video en el Drive privado y anota el gasto UNA vez. */
 function generarVideoEstado_(tarea) {
   tarea = String(tarea || '').trim();
+  if (/^nia[a-z0-9]+$/.test(tarea)) return genLocalEstado_(tarea);
   var T = genTareas_(), x = T[tarea];
   if (!x) return { ok: false, error: 'No conozco esa tarea (solo las que pidió el Hub, las últimas 20).' };
   if (x.archivo) return { ok: true, ruta: 'wan', estado: 'listo', modelo: x.modelo, usd: x.usd, archivo: x.archivo };
@@ -257,6 +260,45 @@ function generarVideoEstado_(tarea) {
   T[tarea] = x; genTareasGuardar_(T);
   genAnotar_({ tipo: 'video', ruta: 'wan', modelo: x.modelo, usd: x.usd, ms: Date.now() - x.t, para: x.para, detalle: seg + ' s ' + x.aspecto });
   return { ok: true, ruta: 'wan', estado: 'listo', modelo: x.modelo, usd: x.usd, archivo: x.archivo };
+}
+
+/* ── La IA local en la nube (nubeia.js, Decisión 120 (docs/decisiones/120-ia-local-en-la-nube.md)): la puerta para que lo audiovisual vaya a
+   nuestra máquina con GPU (ComfyUI: FLUX.1 schnell para imágenes, Wan 2.2 5B para video). Va por ahí si quien llama pide
+   ruta «local», o si la propiedad GEN_IMAGEN_RUTA / GEN_VIDEO_RUTA dice «local» (para pasar todo sin tocar código).
+   Es asíncrona como Wan: devuelve la tarea y generarVideoEstado_ la trae (sirve para imágenes y videos locales). ── */
+var GEN_LOCAL_ESPERA_MS_ = 270000;   // 4,5 min: cabe en los 6 min de Apps Script
+function genRutaLocal_(tipo, ruta) {
+  if (ruta === 'local') return true;
+  if (ruta) return false;
+  return String(PropertiesService.getScriptProperties().getProperty(tipo === 'video' ? 'GEN_VIDEO_RUTA' : 'GEN_IMAGEN_RUTA') || '').trim() === 'local';
+}
+function genLocal_(tipo, o, texto, para) {
+  var r = nubePedir_({ tipo: tipo, texto: texto, para: para, aspecto: o.aspecto, segundos: o.segundos }, 'Ruta propia · ' + para);
+  if (!r.ok) return { ok: false, ruta: 'local', error: r.error };
+  /* devolver (el Estudio de motion): una imagen se espera aquí mismo, hasta GEN_LOCAL_ESPERA_MS_ (máquina fría: arranca y carga). */
+  if (o.devolver && tipo === 'imagen') {
+    var fin = Date.now() + GEN_LOCAL_ESPERA_MS_, e = null;
+    while (Date.now() < fin) {
+      Utilities.sleep(5000);
+      e = genLocalEstado_(r.tarea.id);
+      if (e.estado !== 'en_proceso') break;
+    }
+    if (e && e.estado === 'listo' && e.archivo) {
+      var f = DriveApp.getFileById(e.archivo.id), bytes = f.getBlob().getBytes();
+      return { ok: true, ruta: 'local', usd: e.usd, archivo: e.archivo, base64: bytes.length <= GEN_BASE64_MAX_ ? Utilities.base64Encode(bytes) : undefined };
+    }
+    if (e && e.estado === 'fallo') return { ok: false, ruta: 'local', error: e.error };
+    return { ok: false, ruta: 'local', pendiente: true, tarea: r.tarea.id, error: 'La IA local todavía la está haciendo (la máquina estaba apagada): vuelve a pedirla en unos minutos.' };
+  }
+  return { ok: true, ruta: 'local', pendiente: true, tarea: r.tarea.id, maquina: r.maquina, aviso: r.aviso || '',
+    mensaje: 'La IA local lo hace en unos minutos (más si la máquina estaba apagada): pide generar_video_estado con esta tarea.' };
+}
+function genLocalEstado_(tarea) {
+  var r = nubeResultado_(tarea);
+  if (!r.ok) return { ok: false, ruta: 'local', error: r.error };
+  if (r.estado === 'hecha') return { ok: true, ruta: 'local', estado: 'listo', usd: r.usd, archivo: r.archivo, segundos_gpu: r.segundos_gpu };
+  if (r.estado === 'pendiente' || r.estado === 'tomada') return { ok: true, ruta: 'local', estado: 'en_proceso', local: r.estado };
+  return { ok: false, ruta: 'local', estado: 'fallo', error: r.resumen || r.estado };
 }
 
 /* ── Lo que una sesión genera con Higgsfield (lo complejo) también se anota: créditos, sin dólares (ya los paga el plan). ── */
@@ -342,7 +384,7 @@ function genRobot_(b) {
   b = b || {};
   switch (b.action) {
     case 'generar_imagen': return generarImagen_({ texto: b.texto, aspecto: b.aspecto, tamano: b.tamano, para: b.para, ruta: b.ruta, imagenes: b.imagenes, devolver: !!b.devolver });
-    case 'generar_video': return generarVideo_({ texto: b.texto, para: b.para, aspecto: b.aspecto, imagen_url: b.imagen_url, segundos: b.segundos, complejo: !!b.complejo });
+    case 'generar_video': return generarVideo_({ texto: b.texto, para: b.para, aspecto: b.aspecto, imagen_url: b.imagen_url, segundos: b.segundos, complejo: !!b.complejo, ruta: b.ruta });
     case 'generar_video_estado': return generarVideoEstado_(b.tarea);
     case 'generacion_anotar': return genAnotarHiggsfield_(b);
     case 'generador_estado': return genEstado_(!!b.listar);

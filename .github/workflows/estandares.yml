@@ -305,6 +305,10 @@ jobs:
         # 17-dic-2026: Juan pidió dejar listo el kit de la Mac de IA local, con Freefall entre los primeros packs.
         run: node .github/mac-ia-local.js .
 
+      - name: "IA local en la nube: todo fijado, sin puertos, tope de US$30, texto local solo interno, una sola puerta (Decisión 120)"
+        # 18-dic-2026: Juan eligió Google Cloud con una L4 spot y un tope de US$30 al mes para todo lo audiovisual.
+        run: node .github/nube-ia-local.js .
+
       - name: Despedida única por voz (una sola despedida y, sin respuesta, cuelga)
         # 19-nov-2026: Alma se despedía y no colgaba (o se despedía otra vez). Una despedida; sin nada nuevo, end_call.
         run: node .github/despedida-unica.js apps-script

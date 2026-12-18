@@ -160,3 +160,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 117 | [La isla solo pide algo o muestra el avance](117-la-isla-solo-pide-o-muestra-el-avance.md) | vigente |
 | 118 | [Los mapas de la app siguen la Fase del día (versión E)](118-mapas-por-fase-del-dia.md) | vigente |
 | 119 | [Estudio de motion: los videos se hacen con HyperFrames en GitHub, y el arte pasa por una sola puerta](119-estudio-de-motion-hyperframes.md) | vigente |
+| 120 | [IA local en la nube: una L4 spot en nuestro Google Cloud, apagada sin trabajo y con tope de US$30 al mes](120-ia-local-en-la-nube.md) | vigente |

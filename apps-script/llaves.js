@@ -27,6 +27,8 @@ var LLAVES_PERMITIDAS_ = [
   { nombre: 'ESCRITORIO_ENCENDIDO', min: 1, para: 'Puente de escritorio: escribe 1 para encender la cola de la Mac de IA local y 0 para apagarla (de fábrica, apagada)' },   // 17-dic-2026 (escritorio.js)
   { nombre: 'COLA_SESION_ENCENDIDA', min: 1, para: 'Cola de sesión: escribe 0 para que Alma deje de pasarle a Claude, cada 3 horas, los 3 proyectos más viejos que esperan a una sesión, y 1 para volver a encenderla (de fábrica, encendida)' },   // 17-dic-2026 (colasesion.js)
   { nombre: 'TMDB_TOKEN', min: 20, para: 'Buscador de Entretenimiento: el «Token de acceso de lectura de la API» de tu cuenta gratis de TMDB (themoviedb.org → Ajustes → API); con él Alma dice en cuál de Netflix o Disney+ está cada película' },   // 17-dic-2026 (entretenimiento.js)
+  { nombre: 'NUBE_IA_LLAVE', min: 32, para: 'IA local en la nube: la llave que muestra UNA vez docs/infra/nube-ia-setup.sh en Cloud Shell; pégala tal cual (64 letras)' },   // 18-dic-2026 (nubeia.js). Decisión 120 (docs/decisiones/120-ia-local-en-la-nube.md)
+  { nombre: 'NUBE_IA_ENCENDIDO', min: 1, para: 'IA local en la nube: escribe 0 para que el Hub no la prenda nunca y 1 para volver a dejarla (de fábrica, prendida en cuanto está la llave; el tope de US$30 al mes siempre manda)' },   // 18-dic-2026 (nubeia.js)
   { nombre: 'DASHSCOPE_API_KEY', min: 20, para: 'Videos simples con Wan · Alibaba Model Studio' },   // 17-dic-2026 (generador.js)
   { nombre: 'KINDLE_EMAIL', para: 'Lectura de la semana por correo a Amazon (solo con LECTURA_CORREO = si; de fábrica no va): el correo de Send-to-Kindle de tu Kindle (termina en @kindle.com)' }   // T6 (lectura.js)
 ];

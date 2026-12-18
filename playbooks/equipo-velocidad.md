@@ -50,7 +50,8 @@ al volver, y la espera que no se puede quitar, diseñada (ds/velocidad.md).
 - **Fotos rápidas**: la cara en 225 px con previa de 48 px y la miniatura guardada por persona (`js/sa-fotos.js`).
 - **Volver no es cargar** (18-dic-2026): volver de Progreso al inicio cargaba de cero ~750 KB y 42 scripts, con el Portal
   tapando y la roca esperando su «arranque»: 2,7 s hasta el primer pintado en 4G con caché caliente y la apertura otra vez.
-  Ahora el inicio queda vivo y volver es un cuadro. La transición de vuelta es un fundido neutro de 220 ms; el morph de las
+  Ahora el inicio queda vivo y volver es un cuadro. Ojo con los atajos: un `pageshow` falso hace que SAVersion baje la
+  página entera en cada vuelta; una vista nueva nace con `sessionStorage` vacío (hay que pasarle la sesión de pestaña). La transición de vuelta es un fundido neutro de 220 ms; el morph de las
   barras y la roca lo diseñan Physics and Motion y los equipos de las barras sobre el gancho `alma:volver-inicio`.
   Decisión 138 (docs/decisiones/138-el-inicio-queda-vivo.md)
 - **Un parpadeo no se tapa con setTimeout** (ESTANDARES.md): se pinta cuando los datos están o se espera el evento real.

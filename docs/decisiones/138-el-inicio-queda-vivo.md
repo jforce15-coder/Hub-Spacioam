@@ -12,12 +12,20 @@ y el inicio se tiraba. Volver («Volver al inicio» es `href="inicio.html"`, el 
 la apertura de Alma otra vez. Medido con Playwright (caché HTTP caliente): primer pintado 2,7 s en 4G y 3,8 s en 3G.
 
 ## Decisión
-1. **Salir del inicio lo estaciona vivo**: en la pestaña de Alma, una navegación GET del inicio a otra página (Progreso,
-   Pendientes, otra app con su portal) se abre en otra vista encima y el inicio queda detrás con su estado.
+1. **Salir del inicio lo estaciona vivo**: en la pestaña de Alma, una navegación GET del inicio ya cargado (sin `?conv=` ni
+   `?prueba=`) a otra página se abre en otra vista encima y el inicio queda detrás con su estado. La vista nueva hereda la
+   sesión de pestaña del inicio (`sa_nav_app`, `sa_nav_state`, `sa_relogin`) para que sa-nav no la tome por otra app. No se
+   estaciona con una llamada en la página (`AlmaVozAqui`) ni en un aparato con menos de 3 GB de memoria; con un aviso de
+   poca memoria, el estacionado se suelta. Al estacionarse, el inicio recibe `alma:estacionado` (la hora de iOS vuelve y la
+   escucha se apaga, como al irse).
 2. **Volver lo destapa**: ir al inicio a secas (el enlace, el «‹» sin historial, deslizar desde el borde, `irAlInicio`) muestra
-   el estacionado en el mismo cuadro, sin carga, sin Portal y sin repetir la apertura. La página recibe `pageshow` con
-   `persisted` (lo mismo que al volver del bfcache: sa-nav deshace su portal de salida y acomoda la roca).
-3. **Un inicio con encargo** (`?conv=…`, `?prueba=…`) sí se carga, y el estacionado se suelta.
+   el estacionado en el mismo cuadro, sin carga, sin Portal y sin repetir la apertura. La página recibe `alma:volver-inicio`
+   (nunca un `pageshow` falso, que haría a SAVersion bajar el inicio entero en cada vuelta): sa-nav deshace su portal de
+   salida, acomoda la roca, pide Pendientes y Notificaciones ya y revisa la versión con su tope de 3 min; la isla, Los 4 y
+   los fijados se ponen al día.
+3. **Un inicio con encargo** (`?conv=…`, `?prueba=…`, o un `#fragmento` como `#reportes` o `#ajustes`; el de `sa_portal=` no
+   cuenta) sí se carga, y el estacionado se suelta. También uno estacionado hace más de 20 min: se suelta y se carga como
+   antes, tapado por el Portal.
 4. **Una sola regla**: `InicioVivoReglas.decidir` (alma-app) decide estacionar, destapar o soltar; nadie más vuelve a cargar
    el inicio a mano. Lo cuidan su prueba (`Pruebas/InicioVivo/main.swift`) y el paso «Probar el inicio vivo».
 5. **La transición de vuelta**: hoy un fundido neutro de 220 ms (la página de encima se desvanece sobre el inicio, las barras
@@ -38,7 +46,11 @@ la apertura de Alma otra vez. Medido con Playwright (caché HTTP caliente): prim
 ## Dónde vive
 - alma-app, Alma/InicioVivoReglas.swift: decidir (estacionar · revelar · soltar), atrasEsInicio, fundido y jsVolvio.
 - alma-app, Alma/Navegador.swift: estacionarInicio, revelarInicio, soltarInicio, atras e irAlInicio.
-- `js/progreso-isla.js`: tocar la isla lleva a la página de Progreso; en la app el inicio queda vivo detrás.
+- `js/progreso-isla.js`: tocar la isla lleva a la página de Progreso; al volver, los fijados se piden ya.
+- `js/sa-nav.js`: «alma:volver-inicio» deshace el portal de salida, acomoda la roca, pide Pendientes y Notificaciones y
+  revisa la versión con su tope (SAVersion).
+- `js/alma-isla.js`: «alma:estacionado» devuelve la hora de iOS; «alma:volver-inicio» llama a la guardia (vuelve).
+- `alma/inicio.html`: «alma:estacionado» apaga la escucha de la página.
 - playbooks/equipo-velocidad.md: la lección «Volver no es cargar».
 Lo revisan Pruebas/InicioVivo/main.swift de alma-app y el paso «Probar el inicio vivo» de testflight.yml.
 

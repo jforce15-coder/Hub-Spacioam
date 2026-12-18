@@ -66,6 +66,7 @@
   function encender() { if (!S.reloj) { S.reloj = setInterval(vuelta, ROTAR_MS); traer(); } }
   function apagar() { if (S.reloj) { clearInterval(S.reloj); S.reloj = null; } }
   d.addEventListener("visibilitychange", function () { if (d.hidden) apagar(); else encender(); });
+  w.addEventListener("alma:volver-inicio", function () { encender(); traer(); });   // el inicio vivo vuelve: los fijados, ya (Decisión 138)
 
   w.ProgresoIsla = { traer: traer, pintar: pintar, fijados: function () { return vivos().slice(); } };
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", encender); else encender();

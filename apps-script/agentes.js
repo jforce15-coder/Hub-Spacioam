@@ -87,6 +87,10 @@ var AGENTES_SEMILLA_ = [
     mision: 'Que Los 4 se sientan un equipo vivo y entendible: su movimiento, sus estados, su brillo, cómo avisan, cómo piden «Te toca a ti» y cómo entregan, en sintonía con el movimiento de Alma. Lo que gasta o pide permiso solo se propone. Cada ronda, al menos un gesto nuevo.' },
   { id: 'equipo_barra_abajo', nombre: 'Equipo Barra de abajo', rol: 'Subequipo de mejora continua: la barra de navegación de abajo', app: 'Equipo Barra de abajo', horas: '12', dias: '5', presupuesto_usd: 0, tipo: 'claude', herramientas: '', estado: 'pausado',
     mision: 'Que la barra de abajo (el Menú único, su píldora y sus movimientos, la Tabla del menú, el Centro de mando y el Giro) se sienta viva, rápida y clara, en sintonía con el movimiento de Alma. Cada ronda, al menos un efecto nuevo.' },
+  /* Equipo Velocidad (Juan, 18-dic-2026): el departamento permanente de la velocidad; nace en pausa como los equipos del
+     movimiento y se enciende solo con el sí de Juan (playbooks/equipo-velocidad.md). */
+  { id: 'equipo_velocidad', nombre: 'Equipo Velocidad', rol: 'Departamento permanente: que cada página de Alma cargue casi al instante', app: 'Equipo Velocidad', horas: '12', dias: '3', presupuesto_usd: 0, tipo: 'claude', herramientas: '', estado: 'pausado',
+    mision: 'Que cada página de Alma (Hub, web apps y la app) cargue casi al instante: volver a una página ya vista en menos de 300 ms y nunca una pantalla en blanco. Cada ronda mide todos los tipos de página y quita la espera más cara, con la medida antes y después.' },
   { id: 'dev_docs', nombre: 'Desarrollo · Docs', rol: 'Subdepartamento de Docs (contratos y DPI)', app: 'Docs', horas: '15', dias: '4', presupuesto_usd: 0, tipo: 'claude', herramientas: '', mision: 'Que cada contrato salga completo y correcto, y la lectura del DPI no falle.' },
   /* El departamento de Archivo (archivista.js): solo ordena. No propone nada afuera; su trabajo se ve en las áreas y cajones. */
   { id: 'archivo', nombre: 'Archivo', rol: 'Departamento de archivo y orden', horas: '6,21', dias: '1,2,3,4,5,6,7', presupuesto_usd: 0, tipo: 'archivo', herramientas: '',

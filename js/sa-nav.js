@@ -3169,6 +3169,7 @@
     var back = function () { if (!root) return; if (dragging && !downAt) { dragging = false; } onResize(); dockSchedule(); };
     d.addEventListener("visibilitychange", function () { if (d.visibilityState === "visible") back(); });
     w.addEventListener("pageshow", back);
+    w.addEventListener("alma:volver-inicio", back);   // el inicio vivo de la app vuelve sin pageshow (Decisión 138)
     d.addEventListener("input", function () { if (dock.on) dockSchedule(); }, true);   // «Alma» ↔ «Mejorar» cambia al escribir
     d.addEventListener("focusin", function () { setTimeout(dockSchedule, 350); }); d.addEventListener("focusout", function () { setTimeout(back, 350); });
   }
@@ -4417,6 +4418,9 @@
   }
   function pendRapido() { return !!E.ov && E.ov.classList.contains("pend") && (AL.pend || []).some(function (q) { return q.estado === "publicando"; }); }
   d.addEventListener("visibilitychange", function () { if (!d.hidden) sondeoDespierta(30000); });
+  /* Volver al inicio vivo de la app (alma-app InicioVivoReglas): Pendientes y Notificaciones se piden ya, sin esperar sus
+     30 s. Decisión 138 (docs/decisiones/138-el-inicio-queda-vivo.md) */
+  w.addEventListener("alma:volver-inicio", function () { sondeoDespierta(0); });
   ["pointerdown", "keydown"].forEach(function (ev) { d.addEventListener(ev, function () { var antes = SONDEO.tocado; SONDEO.tocado = Date.now(); if (SONDEO.tocado - antes > 60000) sondeoDespierta(60000); }, true); });
   var pendT = 0;
   function pendCargar() {
@@ -8732,6 +8736,7 @@
   d.addEventListener("visibilitychange", function () { if (!d.hidden) setTimeout(function () { portalBarrer(false, 2500); }, 300); });
   /* Volver con «atrás»: el portal de salida se deshace solo (irA); si su animación no terminó, se quita igual. */
   w.addEventListener("pageshow", function (e) { if (e.persisted) setTimeout(function () { portalBarrer(true, 2000); }, 2500); });
+  w.addEventListener("alma:volver-inicio", function () { setTimeout(function () { portalBarrer(true, 2000); }, 2500); });   // el inicio vivo (Decisión 138)
   function irA(url, nueva) {
     var u = String(url || ""); if (!u) return;
     u += (u.indexOf("#") >= 0 ? "&" : "#") + "sa_portal=" + (st.anchor || "bc");
@@ -8739,6 +8744,7 @@
     if (RM) { location.href = u; return; }
     portal("out", { blanco: true, rapido: true }).then(function (deshacer) {
       w.addEventListener("pageshow", function (e) { if (e.persisted) deshacer(); }, { once: true });   // volvió con «atrás»
+      w.addEventListener("alma:volver-inicio", function () { deshacer(); }, { once: true });   // volvió al inicio vivo de la app (Decisión 138)
       location.href = u;
     });
   }
@@ -9640,6 +9646,9 @@
     if (pendiente) intentar();
   });
   if (w.addEventListener) w.addEventListener("pageshow", function (e) { if (e && e.persisted) revisar(true); });   // volvió de la memoria del navegador (bfcache)
+  /* Volver al inicio vivo de la app pasa a cada rato: aquí cuenta el tope de 3 min (revisar sin «ya»); el inicio que lleva más
+     de 20 min estacionado lo recarga la app. Decisión 138 (docs/decisiones/138-el-inicio-queda-vivo.md) */
+  if (w.addEventListener) w.addEventListener("alma:volver-inicio", function () { revisar(); });
   vigilar();
   w.SAVersion = { revisar: revisar, ocupado: ocupado, distinta: distinta };
 })(window, document);

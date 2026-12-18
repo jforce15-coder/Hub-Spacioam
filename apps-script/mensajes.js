@@ -28,7 +28,11 @@ function mensajeContexto_(texto, o) {
   var tipo = typeof notifTipo_ === 'function' ? notifTipo_({ tipo: o.tipo, origen: o.origen, nivel: o.nivel, conferencia: o.conferencia }) : 'pendientes';
   var porque = mensajeLimpio_(c.porque, 200) || MENSAJE_PORQUE_[tipo] || '';
   var opciones = (Array.isArray(c.opciones) ? c.opciones : []).map(function (x) {
-    return typeof x === 'string' ? { texto: mensajeLimpio_(x, 120) } : { texto: mensajeLimpio_(x && x.texto, 120), recomendada: !!(x && x.recomendada) };
+    if (typeof x === 'string') return { texto: mensajeLimpio_(x, 120) };
+    var y = { texto: mensajeLimpio_(x && x.texto, 120), recomendada: !!(x && x.recomendada) };
+    if (x && x.ir) y.ir = true;            // la respuesta rápida que abre (Decisión 117): se conserva al guardar
+    if (x && x.despues) y.despues = true;  // «Más tarde»: la pospone la página
+    return y;
   }).filter(function (x) { return x.texto; }).slice(0, 4);
   /* La recomendada de una decisión (decisionContexto_): marcada en sus opciones y con su porqué en una línea. */
   var rec = c.recomendada && typeof c.recomendada === 'object' ? c.recomendada : null;
@@ -100,6 +104,8 @@ function mensajeVestir_(a, adm, leidos) {
   var s = {}; try { s = vozAvisoSalida_(a, rets, pends, adm.nombre) || {}; } catch (e) {}
   var ctx = mensajeContexto_(a.texto, { contexto: a.ctx || null, origen: a.origen, tipo: a.tipo, nivel: a.nivel });
   var donde = s.abrir && s.abrir.t !== 'noti' ? s.abrir : null;   // el renglón en Notificaciones es este mismo mensaje
+  /* «Ver el estado de cuenta» del Pago de tarjetas abre el correo del banco (tarjetas.js; irDonde 'correo', js/sa-destino.js). */
+  if (/^tarjetas_/.test(String(a.tipo || '')) && typeof tarjDonde_ === 'function') { try { donde = tarjDonde_(a.id) || donde; } catch (e) {} }
   var out = { id: 'av:' + a.id + ':' + a.ts, ts: a.ts, titulo: mensajeLimpio_(a.titulo || s.titulo || '', 80), texto: a.texto, datos: a.datos || s.lineas || [],
     contexto: ctx, donde: donde, orbita: s.orbita || '', leido: (leidos || []).indexOf(String(a.id)) >= 0 };
   /* SOLO UNA DECISIÓN SALE SOLA (Juan, 17-dic-2026: «Ahí están en 1000 notificaciones todo el tiempo»): decide = tiene
@@ -164,7 +170,11 @@ var MENSAJE_ACCION_ = {
   pend_repregunta: [{ texto: 'Contestar', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   /* Un paso de un trámite le toca a Juan (tramitepasos.js): «Ya lo hice» lo marca y Los 4 siguen.
      Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md) */
-  tramite_te_toca: [{ texto: 'Abrir', ir: true, recomendada: true }, MENSAJE_LUEGO_, { texto: 'Ya lo hice' }]
+  tramite_te_toca: [{ texto: 'Abrir', ir: true, recomendada: true }, MENSAJE_LUEGO_, { texto: 'Ya lo hice' }],
+  /* Pago de tarjetas (tarjetas.js): el aviso trae «Ya pagué <banco>» por tarjeta en su contexto; esto es por si llega sin él.
+     Decisión 131 (docs/decisiones/131-tarjetas-sin-ia.md) */
+  tarjetas_pago: [{ texto: 'Ver el estado de cuenta', ir: true, recomendada: true }, { texto: 'Ya pagué todas' }, MENSAJE_LUEGO_],
+  tarjetas_error: [{ texto: 'Ver el estado de cuenta', ir: true, recomendada: true }, MENSAJE_LUEGO_]
 };
 /* Lo que solo se lee (se queda en Notificaciones, la isla no lo cuenta). Un tipo nuevo de avisotexto.js va en una de las tres
    listas: lo revisa .github/notif-ajustes.js (bloque 14). */
@@ -319,6 +329,13 @@ function mensajeResponder_(ses, b) {
     if (!r.ok) return r;
     r.respuesta = r.dice;
   }
+  /* «Ya pagué …» del aviso de tarjetas (tarjetas.js): deja de recordar esa tarjeta hasta el estado de cuenta siguiente. */
+  if (a.tipo === 'tarjetas_pago' && typeof tarjYaPague_ === 'function' && /^\s*ya pagu[eé]/i.test(out.opcion || out.texto)) {
+    if (typeof tarjEsPrincipal_ === 'function' && !tarjEsPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal marca sus tarjetas.' };
+    r = tarjYaPague_(out.opcion || out.texto, a.id, adm);
+    if (!r.ok) return r;   // no se sabe cuál: la pregunta vuelve y el mensaje sigue abierto
+  }
+  var sigue = !!(r && r.sigue);   // «Ya pagué» de una y no se pudo reponer el aviso con las otras: este queda abierto
   if (m.donde && m.donde.t === 'pend' && m.donde.id) {
     var dice = out.opcion || (out.texto + (out.audio ? ' · Nota de voz: ' + out.audio : ''));
     try { r = pendResponderAnotado_(ses, { id: m.donde.id, texto: dice }); } catch (e) { console.error('mensajeResponder_ pend: ' + e); }
@@ -329,7 +346,7 @@ function mensajeResponder_(ses, b) {
   l.push(Object.assign({ titulo: m.titulo }, out)); l = l.slice(-30);
   while (JSON.stringify(l).length > 8500 && l.length > 1) l.shift();
   p.setProperty(k, JSON.stringify(l));
-  mensajeLeidoApi_(ses, { id: q.id });
+  if (!sigue) mensajeLeidoApi_(ses, { id: q.id });
   return { ok: true, opcion: out.opcion, texto: out.texto, audio: out.audio, respuesta: r && r.respuesta || '' };
 }
 /* Lo que Juan respondió desde la ventanita (para Alma, Claudio o una sesión): el más nuevo primero. */

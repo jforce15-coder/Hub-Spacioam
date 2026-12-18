@@ -111,7 +111,11 @@ function pushAppCuerpo_(adm, a, ll) {
   if (isla) datos.isla = isla;
   if (a.rol && /^[a-z]{3,20}$/.test(String(a.rol))) datos.rol = String(a.rol);
   if (a.origen === 'encargo' || datos.rol) datos.los4 = true;
-  if (ver && s.titulo && s.lineas && s.lineas.length) { datos.titulo = String(s.titulo).slice(0, 60); datos.lineas = s.lineas.slice(0, 3); }
+  /* Pago de tarjetas (tarjetas.js): ni montos ni dígitos de la tarjeta en la pantalla bloqueada ni en OneSignal; solo el
+     texto de entrada, sin los 4 dígitos. Los montos se ven dentro de la app. Decisión 131 (docs/decisiones/131-tarjetas-sin-ia.md) */
+  var privado = /^tarjetas_/.test(String(a.tipo || ''));
+  if (privado) texto = texto.replace(/\s*\b\d{4}\b/g, '').replace(/\s+/g, ' ').trim();
+  if (ver && !privado && s.titulo && s.lineas && s.lineas.length) { datos.titulo = String(s.titulo).slice(0, 60); datos.lineas = s.lineas.slice(0, 3); }
   return { tipo: tipo, body: {
     app_id: ll.app, target_channel: 'push', include_aliases: { external_id: [pushAppExterno_(adm)] },
     headings: { en: 'Alma', es: 'Alma' }, contents: { en: texto || NOTIF_GENERICO_, es: texto || NOTIF_GENERICO_ },

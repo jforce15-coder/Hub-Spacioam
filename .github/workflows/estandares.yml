@@ -1339,6 +1339,9 @@ jobs:
       - name: Find by ALMA, la navegación ideal - una sola regla de sitio seguro (los mismos casos que la app), el Plan del trámite limpio y sin claves, el plan aprobado entra al pedido, cancelar una tarea deja seguir a las demás y la pestaña no abre un sitio no seguro sin el sí de Juan (dobles)
         # 17-dic-2026 (specs/2026-12-17-navegacion-ideal; Decisión 095): Juan quiere decir «tengo que hacer el trámite de la nacionalidad» y ver los pasos antes, oficiales primero y nunca un sitio no seguro sin su sí.
         run: node .github/navegacion-ideal.js apps-script
+      - name: Pago de tarjetas - el lector de cada banco saca contado y mínimo en Q y US$ y la fecha límite (textos inventados), avisa al llegar, 3 y 1 día antes y una vez si venció, «Ya pagué» calla esa tarjeta, sin IA y sin mandar nada (dobles)
+        # 18-dic-2026: Juan pidió un aviso con lo que debe de cada tarjeta, sacado de los estados de cuenta del correo. Decisión 131 (docs/decisiones/131-tarjetas-sin-ia.md)
+        run: node .github/tarjetas-pago.js apps-script
       - name: Trámites con paso previo - el previo va primero y arranca ya como su propia parte, el plan del Coordinador se suma sin repetirlo, cada paso dice Los 4 · te toca · listo · atorado, el aviso trae Ya lo hice y el trámite se fija en la isla (dobles)
         # 18-dic-2026: la nacionalidad tardó días y nunca empezó los antecedentes de Guatemala. Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md)
         run: node .github/tramites.js apps-script

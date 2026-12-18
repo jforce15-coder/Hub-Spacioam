@@ -16,6 +16,8 @@ una llamada en el inicio borraba el hilo del chat y el hilo del chat de voz se v
   colgar, y en el chat también el silencio), `hilo`, `burbuja` (su dibujo y su CSS: una sola regla para la burbuja de la
   llamada y la del hilo de SAChat) y `pildora(modo, campo)` (la única fuente de Enviar y del micrófono: en texto dicta, en
   llamada silencia).
+  **Cambió con la Decisión 145:** en el chat escrito, Enviar se ve siempre al final de la píldora, apagado con el cuadro
+  vacío; la roca queda en su lugar junto al cuadro, nunca encima de un botón.
 - La llamada del inicio se arma con esas piezas en modo llamada. El chat escrito de la roca (js/sa-nav.js) se **viste**
   con las mismas piezas en modo texto: su cabecera y su píldora vieja se esconden, el cuadro y el menú «⋯» de sa-nav
   pasan a vivir dentro de las piezas, y sa-nav guarda el motor (SAChat: Cargar historial, «Visto», Escribiendo, tarjetas,

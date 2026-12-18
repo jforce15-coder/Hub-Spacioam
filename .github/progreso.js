@@ -140,7 +140,7 @@ const et = (p, h, t) => c.progresoEtapa_(p, h || {}, t || T0);
 {
   Object.keys(PROPS).forEach(k => delete PROPS[k]); Object.keys(CACHE).forEach(k => delete CACHE[k]);
   LISTA = [P({ id: 'pjA', nombre: 'Colores del calendario', donde: [{ url: 'https://github.com/jforce15-coder/Hub-Spacioam/pull/42' }], actualizado: T0 }),
-    P({ id: 'pjB', nombre: 'Pantalla de pagos ordenada', estado: 'espera a Juan', que_falta: 'Elegir la forma', actualizado: T0 - MIN }),
+    P({ id: 'pjB', nombre: 'Pantalla de pagos ordenada', estado: 'espera a Juan', que_falta: 'Elegir la forma', actualizado: Date.now() - MIN }),   // la lista usa la hora de verdad (Decisión 117: lo de las últimas 24 h)
     P({ id: 'pjZ', nombre: 'Viejo archivado', estado: 'archivado', actualizado: T0 - 9 * H })];
   GH['/repos/jforce15-coder/Hub-Spacioam/pulls/42'] = { state: 'open', draft: false, mergeable_state: 'dirty', head: { sha: 'c3' }, merged_at: null };
   GH['/repos/jforce15-coder/Hub-Spacioam/commits/c3/check-runs?per_page=100'] = { check_runs: [{ name: 'estandares', status: 'completed', conclusion: 'success', completed_at: new Date(T0).toISOString() }] };
@@ -151,10 +151,32 @@ const et = (p, h, t) => c.progresoEtapa_(p, h || {}, t || T0);
   ok(a.etapa.k === 'choco' && a.etapa.quien === 'Revisor' && a.fijado && a.prs[0].endsWith('/pull/42'), 'el pedido con PR: chocó, el Revisor, fijado y su enlace');
   ok(a.log.length === 1 && a.log[0].k === 'choco', 'su historia empieza');
   ok(JSON.parse(PROPS.PEDPROG_pjA).c['jforce15-coder/Hub-Spacioam#42'] === 'c3', 'la memoria del choque queda guardada');
-  ok(r.fijados.length === 1 && r.fijados[0].quitar_en === 0 && r.fijados[0].etapa.k === 'choco', 'los fijados con su etapa y sin hora de quitarse');
+  ok(r.fijados[0].id === 'pjA' && !r.fijados[0].auto && r.fijados[0].quitar_en === 0 && r.fijados[0].etapa.k === 'choco', 'los fijados con su etapa y sin hora de quitarse');
+  ok(r.fijados.length === 2 && r.fijados[1].id === 'pjB' && r.fijados[1].auto && !r.pedidos.find(x => x.id === 'pjB').fijado, 'Decisión 117 · después de los fijados, la isla muestra sola la que espera a Juan (sin contarla como fijada)');
+  const s = c.progresoListaApi_({ ses: 1 }, { solo_fijados: true });
+  ok(s.fijados.length === 2 && s.fijados[1].auto && s.pedidos.length === 1, 'Decisión 117 · con solo_fijados (la isla) también llegan las automáticas');
   ok(r.etapas.length === 12 && r.linea.length === 7 && r.max === 5, 'la tabla de etapas y la línea viajan con la respuesta (nadie la copia)');
   ok(r.pedidos.find(x => x.id === 'pjB').etapa.k === 'decision', 'el otro espera tu decisión');
   ok(!c.progresoListaApi_(null, {}).ok, 'sin sesión: nada');
+}
+
+/* 5c. La isla muestra sola el avance (progresoAuto_, Decisión 117): atoradas primero, lo que se mueve ahora y lo recién
+   llegado a tu app; como mucho 3; lo viejo y quieto no sale. */
+{
+  const E = (k, tono, hecho) => ({ k, tono, hecho: !!hecho });
+  const L = [
+    { id: 'a1', corto: 'Uno', etapa: E('construyendo', 'curso'), actualizado: T0 - 10 * MIN },
+    { id: 'a2', corto: 'Dos', etapa: E('detenido', 'detenido'), actualizado: T0 - 20 * H },
+    { id: 'a3', corto: 'Tres', etapa: E('en_app', 'listo', true), actualizado: T0 - 30 * MIN },
+    { id: 'a4', corto: 'Cuatro', etapa: E('en_app', 'listo', true), actualizado: T0 - 2 * H },
+    { id: 'a5', corto: 'Cinco', etapa: E('probando', 'curso'), actualizado: T0 - 5 * H }];
+  const r = c.progresoAuto_(L, T0);
+  ok(r.length === 3 && r[0].id === 'a2' && r.every(x => x.auto), 'la atorada va primero y como mucho 3');
+  ok(!r.some(x => x.id === 'a4' || x.id === 'a5'), 'lo que llegó a tu app hace más de una hora o no se mueve hace 3 h no sale');
+  const t = r.find(x => x.id === 'a3');
+  ok(t && t.quitar_en === T0 - 30 * MIN + H && r.find(x => x.id === 'a1').quitar_en === 0, 'lo que llegó a tu app se quita solo a la hora (la isla solo compara la hora)');
+  const cand = c.progresoAutoCandidatos_([P({ id: 'b1', actualizado: T0 }), P({ id: 'b2', estado: 'archivado', actualizado: T0 }), P({ id: 'b3', actualizado: T0 - 25 * H }), P({ id: 'b4', actualizado: T0 })], { b4: 1 }, T0);
+  ok(cand.length === 1 && cand[0].id === 'b1', 'candidatas: abiertas, de las últimas 24 h y no fijadas');
 }
 
 /* 5b. En main solo cuenta lo que publica: un «bots» en rojo después de unir no es «falló al publicar»; la app toma su

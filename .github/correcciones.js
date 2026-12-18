@@ -76,6 +76,12 @@ const HORA_24 = [
   /\.toLocale(?:Date)?String\([^)]*\bhour\s*:/, /\bfechaFmt\([^)]*\bhour\s*:/, /\bIntl\.DateTimeFormat\([^)]*\bhour\s*:/,
   /\.getHours\(\)\s*\)?\s*(?:\.slice\([^)]*\)\s*)?\+\s*["']:/, /\bformatDate\([^;]*["']H{1,2}:mm["']/, /\bos\.date\(\s*["']%H:%M["']/
 ];
+/* Un enlace blob: puesto donde sale del navegador (blob-en-mensaje): mailto:, la hoja de compartir con url/text o un texto. */
+const BLOB_EN_MENSAJE = [
+  /mailto:[^\n]*(?:createObjectURL|blob:)/i,
+  /\bshare\(\s*\{[^}]*\b(?:url|text)\s*:\s*[^,}]*(?:createObjectURL|blob:|\b\w*[Uu]rlBlob\b)/,
+  /\b(?:body|cuerpo|texto|htmlBody)\s*[:=+]+[^;]*URL\.createObjectURL\(/
+];
 /* Un enlace a la raíz del Hub con una conversación armado a mano: "/?conv=", "../?conv=" o "https://…/?conv=" en una cadena. */
 const CONV_RAIZ = /["'`](?:https?:\/\/[^"'`\s]*)?(?:\.\.)?\/\?conv=/;
 /* Mapas en estilo clay (mapa-clay, Juan 7-dic-2026; Decisión 042): los colores de un mapa salen de var(--mapa-…); las
@@ -290,6 +296,10 @@ const REGLAS = [
     aplica: (f) => /^(apps-script|js|alma)\/.+\.(js|html)$/.test(f),
     mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return /['"`]video_visto['"`]/.test(x) && !/AVISO_TIPOS_FUERA_\s*=/.test(x); },
     mensaje: 'No pongas un aviso «video_visto»: vozAvisoPoner_ lo niega (AVISO_TIPOS_FUERA_, apps-script/voz.js). Si lo pidió una sesión de Claude, ella lee el resumen con ver_video_estado; si lo pidió Juan desde Alma, va en esa conversación (vvContar_, apps-script/vervideo.js, con opGuardar_ al hilo de Claudio). Solo «video_fallo» avisa, y solo si el pedido vino de Juan.' },
+  { id: 'blob-en-mensaje', regla: 'Un enlace blob: nunca sale en un correo, un mensaje ni la hoja de compartir: se manda el ARCHIVO (18-dic-2026: a una recepción le llegó un correo con solo «blob:https://hub.spacioam.com/…»)',
+    aplica: (f) => /\.(js|html|gs)$/.test(f) && !/^(\.github|docs|specs|kits|pruebas|node_modules)\//.test(f) && !/vendor\//.test(f),
+    mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return BLOB_EN_MENSAJE.some((r) => r.test(x)); },
+    mensaje: 'Un enlace blob: (URL.createObjectURL) solo vive dentro del navegador que lo creó: en un correo, un WhatsApp o «Compartir» no abre nada. Para que la persona mande el PDF, compártelo como archivo: navigator.share({ files: [new File([blob], nombre, { type: \'application/pdf\' })] }) (como SARegistroPDF en js/sa-registro-pdf.js, con su botón si el toque ya pasó). Si lo manda Alma, que lo adjunte el servidor (GmailApp con attachments, o el documento por WhatsApp como recepcionEnviar_ en apps-script/recepcion.js).' },
 ];
 
 /* ── Mensajes de commit ── */
@@ -518,6 +528,11 @@ function prueba() {
   ok(cae('cierre-a-mano', 'alma/proyectos.html', '    <p>Ciérralos tú cuando terminen.</p>'), 'cierre-a-mano · «ciérralos tú» cae');
   ok(!cae('cierre-a-mano', 'apps-script/registrocierre.js', "  var titulo = 'Cerré sola ' + n + ' proyectos terminados';"), 'cierre-a-mano · contar lo que Alma cerró sola pasa');
   ok(!cae('cierre-a-mano', 'apps-script/claudio.js', "  out.x = 'nunca le pidas a Juan cerrar ni pausar proyectos a mano.';"), 'cierre-a-mano · la regla que lo prohíbe pasa');
+  ok(cae('blob-en-mensaje', 'index.html', "      location.href = 'mailto:' + to + '?subject=' + n + '&body=' + encodeURIComponent(URL.createObjectURL(blob));"), 'blob-en-mensaje · un correo con el enlace blob: cae (el registro del 18-dic)');
+  ok(cae('blob-en-mensaje', 'js/x.js', "  navigator.share({ title: nombre, url: URL.createObjectURL(blob) });"), 'blob-en-mensaje · compartir el enlace blob: cae');
+  ok(cae('blob-en-mensaje', 'js/x.js', "  var cuerpo = 'Adjunto el registro: ' + URL.createObjectURL(blob);"), 'blob-en-mensaje · un texto con el enlace blob: cae');
+  ok(!cae('blob-en-mensaje', 'js/sa-registro-pdf.js', "    return navigator.share({ files: [file], title: file.name });"), 'blob-en-mensaje · compartir el ARCHIVO pasa');
+  ok(!cae('blob-en-mensaje', 'js/sa-registro-pdf.js', "    var url = URL.createObjectURL(blob);"), 'blob-en-mensaje · descargar con un blob: en la página pasa');
   ok(cae('aviso-video-visto', 'apps-script/vervideo.js', "  avisoPoner_(adm, 'video_visto', d, null, { nivel: 3 });"), 'aviso-video-visto · volver a poner «Ya vi el video» como aviso cae');
   ok(!cae('aviso-video-visto', 'apps-script/voz.js', "var AVISO_TIPOS_FUERA_ = ['video_visto'];"), 'aviso-video-visto · la lista que lo niega pasa');
   ok(!cae('aviso-video-visto', 'apps-script/vervideo.js', "  if (d && d.fallo) avisoPoner_(adm, 'video_fallo', d, null, { nivel: 3 });"), 'aviso-video-visto · «no pude verlo» pasa');

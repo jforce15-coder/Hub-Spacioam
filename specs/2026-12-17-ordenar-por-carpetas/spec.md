@@ -10,6 +10,8 @@ La pantalla de Fotos de Ordenar el teléfono tiene como meta liberar espacio («
 5. **Liberar espacio** queda como tarjeta secundaria al final. Nada se borra sin el sí del usuario y el de iOS.
 6. **Perfil de la persona y su mapa mundi** (tinta, Juan, 17-dic-2026: «Solo la persona y nosotros como empresa podemos ver todos los perfiles»): cada persona ve el suyo y los administradores de Spacio AM ven todos; nadie más. Antes de armarlo, la persona ve un aviso claro de que la empresa lo puede ver y lo acepta; las fotos y las caras siguen solo en el teléfono y al Hub sube solo el resumen del perfil y los lugares; la persona puede borrar su perfil (T5).
 
+7. **Categoría › año por defecto y Alma divide sola** (tinta, Juan, 18-dic-2026): de fábrica cada categoría se divide por años, con «Sin fecha» dentro; «divide en 3» sin nombres: Alma elige y pone los nombres; con nombres, esos tal cual; al terminar Alma pregunta si quiere cambiar algún nombre; **Recorrer carpetas** muestra el árbol sin fotos para cambiar lo que quiera (T1b).
+
 ## Historias de usuario
 1. Como usuario, abro Fotos y veo la misma Alma del inicio, con el diseño de Lo que pienso.
 2. Como usuario, toco Ordenar y veo a Los 4 armar mis categorías; al terminar las veo como tarjetas con cuántas fotos, sus fechas y el chip Propuesta.
@@ -21,6 +23,10 @@ La pantalla de Fotos de Ordenar el teléfono tiene como meta liberar espacio («
 8. Como usuario, encuentro «Liberar espacio» al final, y nada se borra sin mi sí.
 9. Como usuario, las fotos, las caras y mi voz no salen del teléfono.
 10. Como usuario, antes de que Alma arme mi perfil y mi mapa mundi veo un aviso claro de que Spacio AM lo puede ver y decido si acepto; si acepto, solo yo y los administradores de Spacio AM lo vemos, y lo puedo borrar cuando quiera.
+
+11. Como usuario, al ordenar veo cada categoría dividida por años, y las fotos sin fecha en «Sin fecha» dentro de la misma categoría; si digo «divide por meses» o «no la dividas por años», se hace como digo.
+12. Como usuario, digo «divide Paisajes en 3» y Alma la divide sola, pone los nombres y me pregunta «Así quedó: … ¿Quieres cambiar algún nombre?»; si digo «divídela en 3: trabajo, familia y viajes», usa exactamente esos.
+13. Como usuario, toco «Recorrer carpetas» y veo mis categorías y subcategorías en árbol, sin fotos, con cuántas hay y de cuándo, y desde ahí renombro, divido, muevo o junto.
 
 ## Tickets (rebanadas verticales)
 Ver [tareas.md](tareas.md).

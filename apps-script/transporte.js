@@ -8,7 +8,7 @@
      en el repo). Sirve para el Uber y para la Guía de camino (guia.js guiaCamino_).
    · Con carro, caminando, bici o bus va la Guía de camino de siempre (la app la llama: guiar_camino).
    · Nunca manda WhatsApp ni le escribe a nadie.
-   Decisión 110 (docs/decisiones/110-mandado-transporte.md). Lo nuevo va con el prefijo transporte: viajes.js es de vuelos. */
+   Decisión 111 (docs/decisiones/111-mandado-transporte.md). Lo nuevo va con el prefijo transporte: viajes.js es de vuelos. */
 
 var TRANSPORTE_CASA_RX_ = /^\s*(a\s+|para\s+|hacia\s+)?(la\s+)?(mi\s+)?casa\s*$/i;
 

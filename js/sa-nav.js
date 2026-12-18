@@ -7114,7 +7114,7 @@
   }
   /* Qué se ve con la cocción c a la hora ahora (s): { tipo: "arco" | "marea" | "lleno" | "", p (0…1), s (lo que falta),
      colores, clase ("" | "fin" | "sin"), texto (los minutos) }. Pura (la prueba .github/coccion-elegida.js). */
-  /* c.texto (Mandado de transporte, Decisión 110): lo que dice junto a Alma en vez de los minutos («en Uber»). */
+  /* c.texto (Mandado de transporte, Decisión 111): lo que dice junto a Alma en vez de los minutos («en Uber»). */
   function rocaTjEstado(c, ahora) {
     var x = rocaTjEstadoBase(c, ahora);
     if (c && c.activa && c.texto) x.texto = String(c.texto);
@@ -9179,7 +9179,7 @@
   }
   /* La «cocción» que entiende el halo (rocaTjEstado): cocinando con su fin y su largo exacto, o terminó y late. */
   /* El Mandado de transporte (js/alma-transporte.js) gana sobre los temporizadores: Cocción > Transporte > Temporizador.
-     Decisión 110 (docs/decisiones/110-mandado-transporte.md) */
+     Decisión 111 (docs/decisiones/111-mandado-transporte.md) */
   function halo() {
     var tr = null; try { tr = w.AlmaTransporte && w.AlmaTransporte.halo ? w.AlmaTransporte.halo() : null; } catch (x) {}
     if (tr) return tr;

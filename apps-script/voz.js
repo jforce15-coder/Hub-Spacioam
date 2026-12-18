@@ -597,7 +597,7 @@ function vozDefHerramientas_(base) {
        («¿algo más?») mientras el Hub lo manda por detrás. */
     if (t.name === 'enviar_confirmado') { t.tool_call_sound = null; t.tool_call_sound_behavior = 'auto'; t.execution_mode = 'async'; t.pre_tool_speech = 'off'; }
     return t;
-  }).concat([vozMostrarEnChat_(), vozNivelWeebo_(), vozMostrarGif_(), vozMostrarTarjetaClub_(), vozTemaCocina_(), vozTemporizador_(), vozHablarConClaudio_(), vozPasarAMaricarmen_()], vozManosHerramientas_(), vozAnilloHerramientas_()).concat(vozGuiaHerramientas_(), vozTransporteHerramientas_());   // transporte.js: «llévame a casa» (Decisión 110) · manos.js: Manos de Alma (navegador) y Atajos de iOS · claudio.js: pasar a Claudio · anillo.js: el anillo QRing · guia.js: la Guía de camino
+  }).concat([vozMostrarEnChat_(), vozNivelWeebo_(), vozMostrarGif_(), vozMostrarTarjetaClub_(), vozTemaCocina_(), vozTemporizador_(), vozHablarConClaudio_(), vozPasarAMaricarmen_()], vozManosHerramientas_(), vozAnilloHerramientas_()).concat(vozGuiaHerramientas_(), vozTransporteHerramientas_());   // transporte.js: «llévame a casa» (Decisión 111) · manos.js: Manos de Alma (navegador) y Atajos de iOS · claudio.js: pasar a Claudio · anillo.js: el anillo QRing · guia.js: la Guía de camino
 }
 /* «Mostrar en el chat» (#381): herramienta de CLIENTE (la ejecuta la app, no el Hub; sin URL ni llave). Cuando la respuesta
    trae muchos datos, Alma la pone en pantalla: la app de iPhone abre el chat con ese contenido y la llamada sigue; al

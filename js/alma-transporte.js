@@ -18,7 +18,7 @@
    · La llegada solo la dice la app con el GPS (nunca inventada, guardia #946). La app manda el estado con
      AlmaTransporte.evento(e); la página le habla con {accion:'transporte', que:'llega_en'|'recogido'|'cancelar'|'musica'|'estado'}.
    · Sin la app (la computadora): alma/inicio.html#transporte-demo pasa por las 4 fases en 60 s.
-   Decisión 110 (docs/decisiones/110-mandado-transporte.md). Lo revisa .github/transporte.js.
+   Decisión 111 (docs/decisiones/111-mandado-transporte.md). Lo revisa .github/transporte.js.
    AlmaTransporte.evento(e) · halo() · abrir() · cerrar() · abierta() · estado() · reglas */
 (function (w) {
   'use strict';

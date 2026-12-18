@@ -1,4 +1,4 @@
-/* Mandado de transporte (Juan, 12-dic-2026; registro pjmxkpqg67549, #1871; Decisión 110) sin Google, sin navegador y sin
+/* Mandado de transporte (Juan, 12-dic-2026; registro pjmxkpqg67549, #1871; Decisión 111) sin Google, sin navegador y sin
    la app. Revisa:
    1. las reglas de la Pantalla del transporte (js/alma-transporte.js): el tiempo grande, la fase siguiente, el halo que
       entiende rocaTjEstado y qué animación toca (una por cambio de fase);
@@ -6,7 +6,7 @@
       pide la dirección; transporteUber_ arma el Uber listo con los minutos del trayecto y nunca manda WhatsApp;
    3. los ganchos: la acción del robot, la herramienta pedir_transporte en la voz, guardar_casa en guiar_camino, la página
       que carga la pantalla, el halo con su prioridad (Cocción > Transporte > Temporizador) y una sola lluvia de hojas.
-   Decisión 110 (docs/decisiones/110-mandado-transporte.md)
+   Decisión 111 (docs/decisiones/111-mandado-transporte.md)
    node .github/transporte.js */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const RAIZ = path.join(__dirname, '..');

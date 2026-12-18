@@ -196,8 +196,8 @@
   }
 
   /* ── El Pan de oro ── */
-  /* La lluvia de hojas, compartida (Mandado de transporte, Decisión 110: js/alma-transporte.js la usa al llegar; ninguna
-     copia; Decisión 110 (docs/decisiones/110-mandado-transporte.md)). AlmaOro.hojas(canvas, { hojas: n, … lo de fin_oro }) → { caer(cx, dt) → quedan hojas cayendo }. */
+  /* La lluvia de hojas, compartida (Mandado de transporte, Decisión 111: js/alma-transporte.js la usa al llegar; ninguna
+     copia; Decisión 111 (docs/decisiones/111-mandado-transporte.md)). AlmaOro.hojas(canvas, { hojas: n, … lo de fin_oro }) → { caer(cx, dt) → quedan hojas cayendo }. */
   function azar(a, b) { return a + Math.random() * (b - a); }
   function oro(cv, op) {
     var F = Object.assign({}, tok().fin_oro, op || {}), n = F.hojas, lista = [], P, L = { dpr: Math.min(2, w.devicePixelRatio || 1), w: w.innerWidth, h: w.innerHeight };

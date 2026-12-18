@@ -376,7 +376,7 @@ jobs:
         run: node .github/aparatos-alma.js apps-script
 
       # Decisión 109 (docs/decisiones/109-antialgoritmo-ideas-fuera-de-la-caja.md)
-      - name: Antialgoritmo · ideas y nombres fuera de la caja llegan al prompt del turno (Decisión 109)
+      - name: Antialgoritmo · ideas y nombres fuera de la caja llegan al prompt del turno (Decisión 110)
         run: node .github/antialgoritmo.js apps-script
 
       - name: El prompt de cada canal llega en JSON válido y sin perder ninguna línea (voz, chat, WhatsApp, calle, redactor)
@@ -1150,7 +1150,7 @@ jobs:
         run: node .github/temporizador.js apps-script
       - name: Mandado de transporte (llévame a casa), la Pantalla del transporte, la Casa guardada y el halo (dobles)
         # 12-dic-2026: Juan «ella me tiene que preguntar qué transporte quiero en la pantalla de inicio… y en todos los tiempos
-        # de espera un temporizador alrededor de Alma, igual que en la cocina». Decisión 110 (docs/decisiones/110-mandado-transporte.md)
+        # de espera un temporizador alrededor de Alma, igual que en la cocina». Decisión 111 (docs/decisiones/111-mandado-transporte.md)
         run: node .github/transporte.js
       - name: Música sin dispositivo activo, suena en el predeterminado o el teléfono, activa antes del play y reintenta, mensaje claro si no hay ninguno (dobles)
         # 17-nov-2026 (pedido pc1794924234976): «si no hay dispositivo activo de Spotify, reproducir en el actual o el predeterminado, sin error».

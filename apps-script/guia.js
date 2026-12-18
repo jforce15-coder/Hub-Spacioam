@@ -474,7 +474,7 @@ function guiaCamino_(ses, b) {
   var destino = String(b.destino || '').trim().slice(0, 200), lat = Number(b.lat), lng = Number(b.lng);
   if (!destino) return { ok: false, error: 'Falta a dónde va.' };
   if (!isFinite(lat) || !isFinite(lng) || (!lat && !lng)) return { ok: false, error: 'Sin la ubicación del teléfono.' };
-  /* «A casa»: la Casa guardada (transporte.js; Decisión 110 (docs/decisiones/110-mandado-transporte.md)); sin ella, Alma pregunta la dirección y vuelve con guardar_casa. */
+  /* «A casa»: la Casa guardada (transporte.js; Decisión 111 (docs/decisiones/111-mandado-transporte.md)); sin ella, Alma pregunta la dirección y vuelve con guardar_casa. */
   if (b.guardar_casa) { var gc = transporteCasaGuardar_(adm.email, b.guardar_casa); if (!gc.ok) return gc; }
   if (TRANSPORTE_CASA_RX_.test(destino)) {
     var casa = transporteCasa_(adm.email);

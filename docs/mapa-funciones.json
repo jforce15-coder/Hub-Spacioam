@@ -391,6 +391,15 @@
       "revisiones": [".github/correo-hilo.js", ".github/correo-deslizar.js"]
     },
     {
+      "id": "novedades",
+      "funcion": "Novedades",
+      "app": "Alma",
+      "para_juan": "En Ajustes veo lo último que cambió en Alma: las 7 más nuevas en portadas grandes y el resto por proyecto, con el filtro Todas · Por probar.",
+      "como_verificar": ["Ajustes → Alma: la primera fila es «Novedades» con el número de lo que falta probar.", "Arriba, las 7 más nuevas como portadas.", "Debajo, «Antes» por Proyecto › Subproyecto con Todas · Por probar.", "«Ver 10 más» trae 10 más; tocar una la abre ahí mismo."],
+      "sin_bot": "Novedades es solo del administrador principal y el bot entra sin sesión; el orden, las portadas y el filtro los cuida la revisión con la función pura.",
+      "revisiones": [".github/novedades.js"]
+    },
+    {
       "id": "notificaciones",
       "funcion": "Notificaciones",
       "app": "Alma",

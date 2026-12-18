@@ -35,6 +35,8 @@ p = prueba(true); p.poner([{ hilo: 'h1', accion: 'responder', texto: 'Gracias' }
 ok(p.m1.replies.length === 1 && p.m1.replies[0].op.from === CTA, '3. con «Enviar como» responde al de afuera desde la cuenta');
 p = prueba(true); p.poner([{ hilo: 'h1', accion: 'spam' }, { hilo: 'h1', accion: 'archivar' }]); p.ctx.correoCopiasRevisar_(true);
 ok(p.h.spam === 1 && p.h.arch === 1, '4. Spam y Archivar se hacen en la copia');
+p = prueba(false); const falta = p.ctx.ccopFaltaEnvio_(CTA);
+ok(/Enviar como/.test(falta) && prueba(true).ctx.ccopFaltaEnvio_(CTA) === '' && p.ctx.ccopFaltaEnvio_('otra@ejemplo.test') === '', '5. «Enviar» se niega ya solo para un buzón de copias sin «Enviar como»');
 const src = fs.readFileSync(path.join(DIR, 'correocopias.js'), 'utf8');
 ok(!/sendEmail|replyAll|forward\(/.test(src), 'el puente de copias no manda correos nuevos, no responde a todos ni reenvía');
 process.exit(fallo);

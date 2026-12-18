@@ -164,7 +164,8 @@ function correoHiloAccion_(ses, b) {
   var c = correoCuenta_(h.cuenta); if (!c) return { ok: false, error: 'Esa cuenta ya no está conectada.' };
   if (b.que === 'enviar') {
     var t = String(b.texto || h.borrador || '').trim(); if (!t) return { ok: false, error: 'No hay nada que enviar.' };
-    var sinEnvio = typeof ccopFaltaEnvio_ === 'function' && ccopFaltaEnvio_(h.cuenta); if (sinEnvio) return { ok: false, error: sinEnvio };   // buzón del cPanel sin «Enviar como» (correocopias.js)
+    var sinEnvio = typeof ccopFaltaEnvio_ === 'function' && ccopFaltaEnvio_(h.cuenta);
+    if (sinEnvio) { h.estado = 'borrador'; h.borrador = t; h.actualizado = new Date().toISOString(); agGuardar_(hojaCorreoHilos_(), CORREO_HILOS_CAB_, h); return { ok: false, error: sinEnvio }; }   // el texto queda guardado de verdad   // buzón del cPanel sin «Enviar como» (correocopias.js)
     correoEncolar_(c, [{ hilo: h.hilo, accion: 'responder', texto: t }]);
     h.estado = 'enviado'; h.borrador = t; h.enviados = Number(h.enviados || 0) + 1;
   } else if (b.que === 'descartar') { h.estado = 'descartado'; h.borrador = ''; }
@@ -384,7 +385,8 @@ function correoContestar_(ses, b) {
   var t = String(b.texto || '').trim(); if (!t) return { ok: false, error: 'No hay nada que enviar.' };
   var m = correoFila_(b.id); if (!m || !m.hilo) return { ok: false, error: 'No encontré ese correo.' };
   var c = correoCuenta_(m.cuenta); if (!c) return { ok: false, error: 'Esa cuenta ya no está conectada.' };
-  var sinEnvio = typeof ccopFaltaEnvio_ === 'function' && ccopFaltaEnvio_(m.cuenta); if (sinEnvio) return { ok: false, error: sinEnvio };   // buzón del cPanel sin «Enviar como»: no sale, y se dice ya (correocopias.js)
+  var sinEnvio = typeof ccopFaltaEnvio_ === 'function' && ccopFaltaEnvio_(m.cuenta);
+  if (sinEnvio) { var hb = correoHilo_(m.cuenta, m.hilo) || { hilo: m.hilo, cuenta: m.cuenta, enviados: 0 }; hb.asunto = m.asunto; hb.estado = 'borrador'; hb.borrador = t; hb.actualizado = new Date().toISOString(); agGuardar_(hojaCorreoHilos_(), CORREO_HILOS_CAB_, hb); return { ok: false, error: sinEnvio }; }   // el texto queda en «Alma responde»   // buzón del cPanel sin «Enviar como»: no sale, y se dice ya (correocopias.js)
   var h = correoHilo_(m.cuenta, m.hilo) || { hilo: m.hilo, cuenta: m.cuenta, enviados: 0 };
   h.asunto = m.asunto; h.estado = 'enviado'; h.sola = ''; h.instruccion = ''; h.borrador = t; h.enviados = Number(h.enviados || 0) + 1; h.actualizado = new Date().toISOString();
   agGuardar_(hojaCorreoHilos_(), CORREO_HILOS_CAB_, h);

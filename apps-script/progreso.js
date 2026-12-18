@@ -102,6 +102,12 @@ function progresoEtapa_(p, h, ahora) {
     return { k: tk, t: tt, rol: trol, quien: PROGRESO_ROLES_[trol], n: tv.estado === 'listo' ? 6 : Math.min(5, Math.round(6 * hk / tot)), tono: tv.estado === 'te_toca' ? 'decision' : tv.estado === 'atorado' ? 'detenido' : tv.estado === 'listo' ? 'listo' : 'curso',
       frase: tf, hecho: tv.estado === 'listo', desvio: false, choques: {}, tramite: true };
   }
+  /* Un video del Estudio de motion sin noticias en 45 min (motion.js · motionAtorados_): atorado, con Reintentar en su
+     línea de tiempo. Antes se marcaba «atascado» y no le llegaba nada a nadie (Juan, 18-dic-2026). Decisión 117 */
+  if (h.motion) {
+    return { k: 'detenido', t: 'Atorado', rol: 'revisor', quien: PROGRESO_ROLES_.revisor, n: 3, tono: 'detenido',
+      frase: progresoCorto_('El video «' + (h.motion.titulo || 'sin título') + '» no avanzó en 45 min: reintenta', 80), hecho: false, desvio: false, choques: {}, motion: true };
+  }
   var prs = (h.prs || []).filter(function (x) { return x && x.repo; }), mem = h.choques || {}, choques = {};
   var est = String(p.estado || 'en trabajo'), kit = p.kit || null;
   /* lo que dice el registro solo (sin PR) */
@@ -298,6 +304,15 @@ function progresoLista_(adm, b) {
       etapa: { k: e.k, t: e.t, rol: e.rol, quien: e.quien, n: e.n, tono: e.tono, frase: e.frase, hecho: e.hecho, desvio: false, tramite: true },
       log: [], prs: [], actualizado: Number(v.mov) || 0, tramite: { pasos: v.pasos.map(function (x) { return { t: x.t, estado: x.estado, previo: x.previo, toca: x.toca }; }), te_toca: v.te_toca, estado: v.estado, pedido: v.pedido } });
   });
+  /* Los videos del Estudio de motion atorados: «mo:<id>», la isla los muestra solos y su línea de tiempo trae Reintentar. */
+  var mos = []; try { mos = typeof motionAtorados_ === 'function' ? motionAtorados_(adm, ahora) : []; } catch (xm) { console.error('progreso videos: ' + xm); }
+  mos.forEach(function (m) {
+    var e = progresoEtapa_({}, { motion: m }, ahora), mid = 'mo:' + m.id;
+    if (!ids[mid]) cand[mid] = 1;
+    pedidos.push({ id: mid, nombre: progresoCorto_('Video · ' + m.titulo, 70), corto: typeof tituloEnCuatro_ === 'function' ? tituloEnCuatro_('Video ' + m.titulo) : progresoCorto_(m.titulo, 28), ruta: 'Estudio de motion',
+      etapa: { k: e.k, t: e.t, rol: e.rol, quien: e.quien, n: e.n, tono: e.tono, frase: e.frase, hecho: false, desvio: false, motion: true },
+      log: [], prs: [], actualizado: Number(m.mov) || ahora, motion: { reintentar: true } });
+  });
   pedidos.forEach(function (x) { etapas[x.id] = x.etapa; });
   var v = progresoFijadosVivos_(fij, etapas, ahora);
   if (v.cambio) progresoFijadosGuardar_(v.fijados);
@@ -323,6 +338,14 @@ function progresoFijar_(b) {
   }
   progresoFijadosGuardar_(l);
   return { ok: true, fijados: l.map(function (f) { return f.id; }) };
+}
+/* progreso_reintentar { id: "mo:<id>" } → el Reintentar de un video atorado (motion.js · motionOtraVez_: lo ya hecho no se
+   paga dos veces). Solo el principal. */
+function progresoReintentarApi_(ses, b) {
+  var adm = progresoAdmin_(ses); if (!adm) return { ok: false, error: 'Solo el administrador principal.' };
+  var m = /^mo:([\w-]{3,40})$/.exec(String((b && b.id) || ''));
+  if (!m) return { ok: false, error: 'Solo se reintenta un video atorado.' };
+  return motionOtraVez_(m[1], false);
 }
 /* progreso_visto { id } → Juan tocó un fijado completado en la Isla: se quita (si no está completado, sigue fijado) */
 function progresoVistoApi_(ses, b) {

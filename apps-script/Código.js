@@ -3882,6 +3882,7 @@ function hubApi_(body) {
       case 'vozClaudioPanel': return json_(claudioPanelApi_(ses, body));                    // Panel de Claudio { conv_id }: lista de trabajos o el del que se habla, solo el principal (claudiopanel.js)
       case 'progreso_lista': return json_(progresoListaApi_(ses, body));                   // Progreso de cada pedido { solo_fijados?, build?, cargada? }: la etapa de cada pedido con Los 4 y los fijados en la Isla, solo el principal (progreso.js · alma/progreso.html · la app)
       case 'progreso_fijar': return json_(progresoFijarApi_(ses, body));                   // Fijar en la Isla { id, fijar }: como mucho 5 (progreso.js)
+      case 'progreso_reintentar': return json_(progresoReintentarApi_(ses, body));        // { id: "mo:<id>" } → Reintentar un video del Estudio atorado, solo el principal (progreso.js · motion.js)
       case 'progreso_visto': return json_(progresoVistoApi_(ses, body));                   // { id } → Juan tocó un fijado ya en su app: se quita de la Isla (progreso.js)
       case 'proyectosVer': return json_(regVerApi_(ses, body));                            // Registro de proyectos { todos }: por esfera, área y proyecto, solo el principal (registro.js · alma/proyectos.html)
       case 'claudioHilo': return json_(claudioHiloApi_(ses, body));                         // Hilo de Claudio: chat de Desarrollo, acciones y estado de cada trabajo, solo el principal (claudioacciones.js)

@@ -7496,6 +7496,9 @@ window.SAPulso = {
       b.onclick = function () { e.ritmo = r.k; ordRitmo(); ordPide({ que: "ritmo", ritmo: r.k }); };
       s.appendChild(b);
     });
+    /* «Nunca borra» vale para el orden (de noche, con un aviso o con el botón): solo agrega. Lo único que quita álbumes es
+       «Quitar los álbumes de Alma», que pide el usuario en la app y quita solo lo que Alma armó, nunca una foto.
+       Decisión 126 (docs/decisiones/126-quitar-los-albumes-de-alma.md) */
     var l = e.ritmo === "avisa" ? [["campana", "Alma no ordena sola. Cada 3 días, a las 9:00, te avisa y tú tocas Ordenar."]]
       : [["luna", nombre + ", de noche y con el iPhone cargando, Alma ordena sola en álbumes y carpetas. Nunca borra."],
          ["campana", "iOS decide cuándo la deja trabajar. Si no le dio tiempo, a las 9:00 te avisa con Ordenar · Mañana."]];

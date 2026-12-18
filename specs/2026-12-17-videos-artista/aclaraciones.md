@@ -5,7 +5,7 @@
 | Concepto → narrar escenas | tinta | El artista cuenta la idea y narra cada escena | Juan, 17-dic-2026 |
 | Grabarse o avatar | tinta | Las dos, por escena | Juan, 17-dic-2026 |
 | Editor | tinta | El de Moments y el Modo creador («es una mezcla») | Juan, 17-dic-2026 |
-| Cómo entra el artista | niebla | Banco «Videos de artista»: A · Del perfil al estudio, B · Tablero primero, C · Real ↔ IA. Recomiendo **A**, con la vista real ↔ IA de la C dentro del paso «Mundo» | por elegir en Pruebas |
+| Cómo entra el artista | tinta | **B · Tablero primero** (banco «Videos de artista»): «Crea tu video» abre directo el Tablero de corcho; el concepto y la narración caen en sus paneles. No va A (Del perfil al estudio) ni C (Real ↔ IA) | Juan, 17-dic-2026, en Pruebas (eligió B) |
 | Motor del Mundo con IA | tinta | Wan 2.2 (VACE), intercambiable a IA local | Juan, 17-dic-2026 |
 | Quién paga | tinta | El primer video lo paga Spacio AM; después, los **Créditos** del usuario | Juan, 17-dic-2026 |
 | Cómo se crea el avatar | tinta | De 10 a 15 fotos propias + un video corto de consentimiento | Juan, 17-dic-2026 |

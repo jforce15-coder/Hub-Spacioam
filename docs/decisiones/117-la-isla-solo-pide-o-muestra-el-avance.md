@@ -46,6 +46,9 @@ si se atoró. Con una sola función y tres listas, un tipo de aviso nuevo tiene 
 - `apps-script/mensajes.js`: mensajeIsla_, mensajeRapidas_, MENSAJE_ACCION_, MENSAJE_PROGRESO_, MENSAJE_SOLO_LEER_ y
   mensajesSinLeerApi_.
 - `apps-script/progreso.js`: progresoAutoCandidatos_ y progresoAuto_.
+- `apps-script/motion.js`: motionAtorados_ da los videos del Estudio de motion atorados (18-dic-2026); progresoLista_ los
+  suma como «mo:<id>» con la etapa «Atorado» y su línea de tiempo (alma/progreso.html) trae **Reintentar**
+  (progreso_reintentar → motionOtraVez_: lo ya hecho no se paga dos veces). Lo cuida .github/progreso.js, 5d.
 - `apps-script/pushapp.js`: el campo isla del push.
 - `js/sa-destino.js`: pide, botonesDe, irYa. `js/progreso-isla.js`: las automáticas rotan igual.
 

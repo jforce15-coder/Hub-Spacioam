@@ -1944,6 +1944,28 @@
   .hola.on ~ #tb-hora, html:is(.tbo-on, .tv-on, .tvb-on, .bv-tema-on, [data-roca-lugar]:not([data-roca-lugar="cc"])) #tb-hora,
   html.san-ocupada #tb-hora,
   html:has(.gv.on) #tb-hora, body:is(.orbita-on, .entrando, .vv-arriba) #tb-hora { opacity: 0; visibility: hidden; transition: opacity .8s ease, visibility 0s linear .8s; }
+  /* ── Alma guía (Juan, 14-dic-2026 eligió la C: la frase de Alma con dos botones arriba de la roca; js/alma-guia.js).
+     Decisión 121 (docs/decisiones/121-alma-guia.md). Se esconde con lo mismo que esconde la hora. ── */
+  .alma-guia { position: fixed; left: 50%; top: 0; transform: translateX(-50%) translateY(6px); width: min(340px, calc(100vw - 32px)); z-index: 891; text-align: center;
+    opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .4s ease, transform .4s cubic-bezier(.22,1,.36,1), visibility 0s linear .4s; }
+  .alma-guia.ag-on { opacity: 1; visibility: visible; transform: translateX(-50%); transition: opacity .4s ease, transform .4s cubic-bezier(.22,1,.36,1), visibility 0s; }
+  .alma-guia[hidden] { display: none; }
+  .alma-guia .ag-frase { margin: 0 0 10px; font: 400 22px/1.15 Valky, "Cormorant Garamond", Georgia, serif; color: var(--sa-tinta, #fff); }   /* la tinta la decide SATinta.aplicar (fondo que cambia) */
+  .alma-guia:not([data-sa-sobre="claro"]) .ag-frase { text-shadow: 0 1px 8px rgba(40,30,25,.3); }
+  .alma-guia .ag-fila { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .alma-guia .ag-b { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; min-height: 44px; max-width: 100%; padding: 8px 16px; border: 0; border-radius: 999px;
+    font: 600 14px Montserrat, system-ui, sans-serif; line-height: 1.15; cursor: pointer; pointer-events: auto; transition: transform .15s ease; }
+  .alma-guia .ag-b b { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 230px; }
+  .alma-guia .ag-b small { font-size: 10px; font-weight: 600; }
+  .alma-guia .ag-lleno { background: #E9826A; color: #2F2E2E; box-shadow: 0 6px 16px -8px rgba(80,40,30,.5); }   /* tinta oscura sobre durazno: 5:1 (el blanco daba 2.7:1) */
+  .alma-guia .ag-vidrio { background: var(--sa-tenue-bg, rgba(255,255,255,.22)); color: var(--sa-tinta, #fff); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); box-shadow: inset 0 0 0 1px var(--sa-tenue-borde, rgba(255,255,255,.35)); }
+  .alma-guia .ag-b:active { transform: scale(.97); }
+  .alma-guia .ag-b:disabled { opacity: .6; }
+  .alma-guia .ag-b:focus-visible { outline: 2px solid var(--sa-tinta, #fff); outline-offset: 2px; }
+  .hola.on ~ #alma-guia, html:is(.tbo-on, .tv-on, .tvb-on, .bv-tema-on, [data-roca-lugar]:not([data-roca-lugar="cc"])) #alma-guia,
+  html.san-ocupada #alma-guia,
+  html:has(.gv.on) #alma-guia, body:is(.orbita-on, .entrando, .vv-arriba) #alma-guia { opacity: 0; visibility: hidden; pointer-events: none; }
+  @media (prefers-reduced-motion: reduce) { .alma-guia, .alma-guia.ag-on { transform: translateX(-50%); transition: opacity .4s ease, visibility 0s linear .4s; } .alma-guia .ag-b { transition: none; } }
   /* ── Con el Tablero abierto (html.tbo-on): lo del inicio se aparta; la roca sigue a la vista en su lugar del menú ── */
   html.tbo-on :is(.hola, .vj-vivo, .vj-salas, .aviso, .calle-linea) { opacity: 0 !important; pointer-events: none !important; }
   /* los botones de arriba y la barra se van del todo (visibility: con opacity 0 seguían recibiendo toques) */
@@ -2021,6 +2043,8 @@ window.AlmaLatido = (function () {
 <div class="ini-arriba" id="ini-arriba" data-fisica="menu" data-fisica-grupo="arriba" aria-hidden="true"></div>
 <div class="hola" id="hola" data-fisica="menu" data-fisica-grupo="arriba" aria-live="polite"></div>
 <div id="tb-hora" data-fisica="menu" data-fisica-grupo="arriba" aria-hidden="true"></div>
+<!-- Alma guía: la frase de Alma con la música y el Moment arriba de la roca (js/alma-guia.js). Decisión 121 (docs/decisiones/121-alma-guia.md) -->
+<div class="alma-guia" id="alma-guia" data-fisica="menu" aria-label="Alma guía" hidden></div>
 <button type="button" class="ajustes" id="b-ajustes" data-fisica="bloque" data-material="vidrio" data-fisica-grupo="arriba" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 <!-- Modo compañero (Juan, 5-dic-2026): ya no hay botón; solo este indicador, que no se toca y aparece con el compañero conectado
      (misma red, o el manual de Ajustes › Voz y modos). Lo pinta AlmaCompanero (más abajo). -->
@@ -2483,6 +2507,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-chatvoz.js?v=2026-12-17-chatvoz"></script>
 <script src="../js/alma-coccion.js?v=2026-12-18-transporte"></script>
 <script src="../js/alma-transporte.js?v=2026-12-18-transporte"></script>
+<script src="../js/alma-guia.js?v=2026-12-18-guia"></script>
 <script src="../js/alma-cuatro-colores.js?v=2026-12-17-universo"></script>
 <script src="../js/alma-isla-reglas.js?v=2026-12-18-ipad-debajo"></script>
 <script src="../js/alma-isla.js?v=2026-12-18-pendientes"></script>
@@ -4132,7 +4157,10 @@ window.SAPulso = {
       try { if (window.AlmaGif) AlmaGif.evento(e); } catch (x) {}   // el GIF de la broma: un cuadro del tablero o el chat (js/alma-gif.js)
       try { if (window.AlmaTransporte && e.tipo === "transporte") AlmaTransporte.evento(e); } catch (x) {}   // «llévame a casa»: las opciones y la Pantalla del transporte (js/alma-transporte.js). Decisión 111 (docs/decisiones/111-mandado-transporte.md)
       try { if (window.AlmaCocina) AlmaCocina.evento(e); } catch (x) {}   // de vuelta a la cocina (tema_cocina): la Cocina donde quedó (js/alma-cocina.js)
+      try { if (window.AlmaGuia) AlmaGuia.llamada(e.tipo === "estado" ? (e.estado === "conectando" || e.estado === "hablando") : null); } catch (x) {}   // en una llamada, Alma guía se esconde (js/alma-guia.js, Decisión 121)
       if (e.tipo === "estado") {
+        document.documentElement.toggleAttribute("data-contexto", !!e.contexto);   // la app sabe dar el Contexto del momento (alma-app ContextoMomento.swift)
+        if (e.contexto && window.AlmaGuia) AlmaGuia.pedir();
         /* En una llamada con Alma no salen avisos solos: solo el número en la isla (C · la píldora, Decisión 103) */
         try { if (window.SADestino && SADestino.momento) SADestino.momento({ llamada: e.estado === "conectando" || e.estado === "hablando" }); } catch (x) {}
         $("g-anillo").hidden = false; $("i-anillo").checked = !!e.modoAnillo;

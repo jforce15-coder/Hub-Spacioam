@@ -2925,7 +2925,7 @@
     return !controlDeHoja(p, r);
   }
   /* ── LA ROCA NO TAPA LOS BOTONES DE UNA HOJA (Juan, 18-dic-2026, con la captura de Progreso de cada pedido: la roca encima
-     de «Ver el cambio» y «Cerrar»). Decisión 132 (docs/decisiones/132-la-roca-no-tapa-los-botones-de-una-hoja.md); la
+     de «Ver el cambio» y «Cerrar»). Decisión 140 (docs/decisiones/140-la-roca-no-tapa-los-botones-de-una-hoja.md); la
      misma regla que la Decisión 127 en el chat, para toda hoja. Antes la roca solo se apartaba si una hoja la tapaba a
      ella; una hoja de la página con un z-index más bajo quedaba debajo y la roca encima de sus botones. Una sola pieza:
      controlDeHoja(p, r) da el primer botón, enlace o campo de una hoja (un diálogo: role=dialog o alertdialog,
@@ -3147,7 +3147,7 @@
       tapaBaja();
     }
     var e = tapaDe(c, el); if (e) { tapaEmpieza(e); return; }
-    var ct = controlDeHoja(c, r.width / 2); if (ct) { tapaEmpieza(ct); return; }   // la roca encima de un botón de la hoja: se aparta (Decisión 132)
+    var ct = controlDeHoja(c, r.width / 2); if (ct) { tapaEmpieza(ct); return; }   // la roca encima de un botón de la hoja: se aparta (Decisión 140)
     /* LA VENTANITA DE LOS MENSAJES (Juan, 17-dic-2026: «Alma… se queda arriba… si la toco se va para arriba, se pone en el
        centro de la pantalla tapando el texto»): mientras está abierta, Alma va a su lugar fijo en ella (su hueco en la barra
        de arriba, js/sa-destino.js marco) aunque la ventanita no le tape el centro: nunca queda cruzada con ella ni con la

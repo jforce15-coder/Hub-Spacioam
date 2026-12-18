@@ -239,9 +239,9 @@ const avisoFuera = (page) => page.evaluate(() => {
     await c2.close();
   }
 
-  /* 2b · La roca no tapa los botones de una hoja (Juan, 18-dic-2026, captura de Progreso de cada pedido; Decisión 132):
+  /* 2b · La roca no tapa los botones de una hoja (Juan, 18-dic-2026, captura de Progreso de cada pedido; Decisión 140):
      la hoja de la página queda debajo de la roca (z-index más bajo) y la roca se aparta de sus botones; al cerrarla, vuelve.
-     Decisión 132 (docs/decisiones/132-la-roca-no-tapa-los-botones-de-una-hoja.md) */
+     Decisión 140 (docs/decisiones/140-la-roca-no-tapa-los-botones-de-una-hoja.md) */
   {
     const c5 = await contexto(browser);
     await c5.addInitScript(() => {
@@ -266,7 +266,7 @@ const avisoFuera = (page) => page.evaluate(() => {
     await c5.close();
   }
   /* 2c · Las órbitas sin la roca a la vista (una escena, la apertura): el cuadro sigue y los nombres no se congelan encima
-     de lo que nace después (Juan, 18-dic-2026: «Moment» debajo de «Imagen de cabañas»; Decisión 132). */
+     de lo que nace después (Juan, 18-dic-2026: «Moment» debajo de «Imagen de cabañas»; Decisión 140). */
   {
     const c6 = await contexto(browser), p6 = await c6.newPage(); p6.on('pageerror', (e) => errores.push('órbitas sin roca: ' + e.message));
     await p6.goto(srv.base + 'alma/inicio.html', { waitUntil: 'load' }); await espera(p6, 4500);

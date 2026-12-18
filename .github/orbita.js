@@ -19,7 +19,7 @@
    7. Explicar (Juan, 14-nov-2026, #539): al tocar un anillo o preguntar por él, Alma cuenta qué pasó, qué se hizo y en qué
       estado va (pedidos_en_orbita → orbitaExplicar_). El detalle se queda en el Hub: nunca va en la lista de la app.
    9. Sin la roca a la vista el cuadro de las órbitas no se cae (los nombres se congelaban encima de Alma guía) y Alma guía
-      se mide en cada cuadro: ningún nombre se pone encima de sus botones (Juan, 18-dic-2026; Decisión 132).
+      se mide en cada cuadro: ningún nombre se pone encima de sus botones (Juan, 18-dic-2026; Decisión 140).
    node .github/orbita.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -256,7 +256,7 @@ function caja() {
   ok(!/Antigua|cena|Madrid/.test(JSON.stringify(l.map(x => x.paso))), 'El paso de Los 4 es la fase en palabras, nunca el pedido');
 }
 
-/* 9. Sin roca, el cuadro sigue; Alma guía en cada cuadro. Decisión 132 (docs/decisiones/132-la-roca-no-tapa-los-botones-de-una-hoja.md) */
+/* 9. Sin roca, el cuadro sigue; Alma guía en cada cuadro. Decisión 140 (docs/decisiones/140-la-roca-no-tapa-los-botones-de-una-hoja.md) */
 {
   const ini = fs.readFileSync(path.join(RAIZ, 'alma', 'inicio.html'), 'utf8');
   const i = ini.indexOf('function cuadro(now)'), cu = i >= 0 ? ini.slice(i, ini.indexOf('\n  function nubecita', i)) : '';

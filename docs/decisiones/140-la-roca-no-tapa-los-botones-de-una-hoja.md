@@ -1,4 +1,4 @@
-# 132 · La roca no tapa los botones de una hoja, y los nombres de la órbita no se congelan encima de nada
+# 140 · La roca no tapa los botones de una hoja, y los nombres de la órbita no se congelan encima de nada
 **Estado:** vigente
 **Fecha:** 18-dic-2026 · **Quién decidió:** Juan (qué: con 3 capturas del iPhone) · Claude (técnica: cómo)
 

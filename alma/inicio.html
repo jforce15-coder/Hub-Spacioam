@@ -7126,7 +7126,7 @@ window.SAPulso = {
     return P.obst;
   }
   /* ALMA GUÍA EN CADA CUADRO (Juan, 18-dic-2026, captura del inicio: la píldora «Moment» debajo de «Imagen de cabañas · En
-     desarrollo»). Decisión 132 (docs/decisiones/132-la-roca-no-tapa-los-botones-de-una-hoja.md). La frase y los botones de
+     desarrollo»). Decisión 140 (docs/decisiones/140-la-roca-no-tapa-los-botones-de-una-hoja.md). La frase y los botones de
      Alma guía (js/alma-guia.js) cambian de cantidad y de ancho (la música), siguen a la roca y los empuja la física: con la
      medida cada 600 ms un nombre quedaba encima de una píldora que acababa de nacer o de moverse. Son pocos (la frase y dos
      botones): se miden en cada cuadro, con la caja de sus letras, y ningún nombre de la órbita se pone encima. Lo revisa
@@ -7195,7 +7195,7 @@ window.SAPulso = {
        de su lugar (g.vis). Con el contador, el contador abre la lista. */
     /* sin la roca a la vista (una escena de la siesta, la apertura) no hay órbita (queModo: «nada»), pero el cuadro sigue:
        antes orbitas(null) tiraba un error, el bucle se moría y los nombres quedaban congelados encima de lo que naciera
-       después (captura de Juan, 18-dic-2026: «Moment» debajo de «Imagen de cabañas»). Decisión 132. */
+       después (captura de Juan, 18-dic-2026: «Moment» debajo de «Imagen de cabañas»). Decisión 140. */
     var enCurso = nubeEnCurso(P.s), ol = g ? orbitas(g).largo : null;
     nubecita(modo === "orbita" && enCurso ? { cx: g.cx, cy: g.cy, r: g.R, vis: g.vis, R: ol.ry, rx: ol.rx, W: g.W, H: g.H, capa: $("pob-nube"), carpeta: nubeCarpeta(), evitar: nubeEvitar } : null, enCurso);
     if (modo === "orbita") {

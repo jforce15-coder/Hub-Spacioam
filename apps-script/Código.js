@@ -3983,6 +3983,7 @@ function hubApi_(body) {
       case 'aliceTraducir': return json_(aliceTraducir_(ses, body));                       // Modo Alice: { texto, de?, a } → { texto } (respaldo de la traducción de Apple)
       case 'aliceToken': return json_(aliceToken_(ses));                                   // Modo Alice «Detectar solo»: token de un uso para Scribe Realtime (nunca la llave)
       case 'avisoHablar': return json_(avisoHablar_(ses, body));                           // notificación hablada: { hablar, audio? } de un aviso (calle.js)
+      case 'vozWebPasos': return json_(vozWebAnillo_(ses, body));                          // llamada web del Hub: { pasos } cómo terminó (motivo, micrófono, página oculta) al registro que lee el robot «anillo» (anillo.js, #1877)
       case 'vozCaida': return json_(vozCaida_(ses, body));                                 // la app habló con la voz del iPhone: { donde, motivo, ms } a VOZ_CAIDAS (calle.js, #509)
       case 'vozCaidas': return json_(vozCaidas_(ses, body));                               // por qué no sonó la voz de Alma: las últimas caídas, sin datos personales (solo el principal)
       case 'pruebasInicio': return json_(pruebasInicio_(ses, body));                       // registro de pruebas del Modo inicio: { que: estado | anotar, eventos } (pruebas.js, #764)

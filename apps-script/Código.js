@@ -149,6 +149,7 @@ function doPost(e) {
        pruebas llevaban voz:true, caían aquí y el Hub las rechazaba con «llave»: nunca llegaron). */
     if ((e && e.parameter && e.parameter.voz) || (body.voz && !body.hub)) { cupoCanal_('Voz'); return vozApi_(e, body); }   // ALMA voz (ElevenLabs), sección 15 (voz.js)
     if (body.correoPuente) { cupoCanal_('Otros'); return json_(correoPuente_(body)); }   // el puente de una cuenta de correo manda lo nuevo (llave propia, correo.js)
+    if (body.tecladoAlma && !body.hub) { cupoCanal_('Chat de Alma'); cupoFuncion_('tecladoAlmaApi_'); return json_(tecladoAlmaApi_(body)); }   // la Barrita de Alma del Teclado de Alma: solo con su ficha, nunca la sesión (teclado.js)
     if (body.hub) return hubApi_(body);                       // llamadas del hub (token propio, sección 10)
     if (body.object === 'whatsapp_business_account') { cupoCanal_('WhatsApp'); return waWebhook_(body); }   // WhatsApp Cloud API (sección 11)
     if (body.object === 'instagram' || body.object === 'page') { cupoCanal_('Huéspedes'); cupoFuncion_('redesWebhook_'); return redesWebhook_(body); }   // Instagram y Messenger, la misma app de Meta (redesmeta.js, #888 T5)
@@ -2483,7 +2484,7 @@ const FUNC_IA_ = { clasificar_: 'Clasificar mensajes', routerWA_: 'WhatsApp · d
   fuentesLeerTexto_: 'Respuesta con fuentes · lo escrito', fuentesVer_: 'Respuesta con fuentes · fotos',
   viajeExtraer_: 'Viajes · leer el itinerario', correoAdjuntoVer_: 'Correo · leer adjuntos', jvLectura_: 'Tablero · cómo va el huésped', vvResumir_: 'Ver video · resumen', lecturaResumir_: 'Lectura de la semana · resumen', lecturaSemanaModelo_: 'Lectura de la semana · Nuestra semana',
   ecReescribir_: 'Escritura clara · reescribir', pagGenerar_: 'Página explicativa', ropAnalisis_: 'Reporte de la operación · análisis', vigSolClasificar_: 'Vigilante de solicitudes', momPreguntar_: 'Bandeja · momentos de la conversación', torPreguntar_: 'Temas · reclasificar de noche', kmtAsesorar_: 'Kindle · asesoría de Mi tablero',
-  segundaMirada_: 'Segunda mirada', consejeroPedir_: 'Consejero', poEstiloDisenar_: 'Perfil de oficio · Tu estilo' };
+  tecladoMejorar_: 'Teclado de Alma · Mejora', segundaMirada_: 'Segunda mirada', consejeroPedir_: 'Consejero', poEstiloDisenar_: 'Perfil de oficio · Tu estilo' };
 function funcionIA_() {
   const nombres = String(new Error().stack || '').split('\n').map(l => (l.match(/at ([\w$.]+) /) || [])[1]).filter(n => n && !/^(claude_|funcionIA_|registrarUso_|Error)$/.test(n));
   /* aprender es el disparador de cada hora y corre muchas tareas (memoria, rutina de la hora, agentes…): lo que no tiene
@@ -3817,6 +3818,7 @@ function hubApi_(body) {
       case 'dictar': return json_(compDictar_(ses, body));                                  // el micrófono del cuadro de texto: audio → texto para revisar (compositor.js)
       case 'plantillas': return json_(compPlantillas_(ses, body));                          // las plantillas personales del «+» (compositor.js)
       case 'mejorarCampo': return json_(mejorarCampo_(ses, body));                         // app de Alma: dos toques a Alma con un cuadro de texto activo (campo.js)
+      case 'tecladoFicha': return json_(tecladoFichaApi_(ses, body));                     // app de iPad: la ficha del Teclado de Alma { renovar?, medida? } (solo sirve para mejorar textos); solo el principal (teclado.js)
       case 'agentes': return json_(agAccion_(ses, body));                                    // equipo de agentes detrás de Alma (agentes.js · alma/agentes.html)
       case 'cuatro': return json_(cuatroApi_(ses, body));                                    // Los 4 Fantásticos: la píldora, el panel, encender, una hora más, apagar y Hora loca; solo el principal (cuatro.js)
       case 'esfera': return json_(esferaApi_(ses, body));                                    // La esfera de encargo del inicio: lanzar un pedido a Los 4, en qué va cada una, elegir, seguir y las notas de la mesa; solo el principal (esfera.js)
@@ -6420,6 +6422,7 @@ function dsBotApi_(body) {
       case 'contactos_rellenar': return json_(contactosRellenar_());
       case 'para_claude': return json_(paraClaudeLista_(!!body.todos));
       case 'recargas_listar': return json_(cajaNegraListar_(body));   // Caja negra: por qué se recargó o murió cada página { horas?, causa?, raras? } (cajanegra.js)
+      case 'teclado_medida': return json_(tecladoMedidaRobot_());   // Teclado de Alma: cuántas veces salió la barrita, con o sin teclado físico, y la ficha (teclado.js)
       case 'proyectos_listar': return json_(regListarRobot_(body));   // Registro de proyectos: los de Claudio de la app y los de las sesiones (registro.js)
       case 'proyecto_upsert': return json_(regUpsert_(body));
       case 'progreso_ver': return json_(progresoLista_(agPrincipal_(), { solo_fijados: !!body.solo_fijados, build: body.build, cargada: body.cargada }));   // Progreso de cada pedido, para revisar desde una sesión (progreso.js); no fija nada

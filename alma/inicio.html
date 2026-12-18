@@ -2429,11 +2429,11 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/sa-session.js?v=2026-10-18a"></script>
 <script src="../js/alma-client.js?v=2026-12-08-reintento"></script>
-<script src="../js/alma-voz.js?v=2026-12-13-temporizador"></script>
+<script src="../js/alma-voz.js?v=2026-12-17-solo-texto"></script>
 <script src="../js/alma-cocina.js?v=2026-12-12-libro"></script>
 <script src="../ds/movimiento.js?v=2026-12-12-alice"></script>
 <script src="../js/sa-copia.js?v=2026-12-16-pruebas-secciones"></script>
-<script src="../js/sa-nav.js?v=2026-12-17-una-cara"></script>
+<script src="../js/sa-nav.js?v=2026-12-17-chat-llamada"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
 <script src="../js/sa-destino.js?v=2026-12-18-formas"></script>
 <script src="../js/alma-fisica.js?v=2026-12-15-archivar"></script>
@@ -4035,7 +4035,9 @@ window.SAPulso = {
           chat: function (on) { nativa({ accion: "voz", que: "sinvoz", on: !!on }); if (!on) h.status("Te escucho"); },   // modo chat: la app sigue oyendo, Alma no suena (app nativa, sinvoz)
           /* El motivo de la pausa (qué firma del anillo la puso) va al registro de la app (guardia #1550).
              Decisión 032 (docs/decisiones/032-firma-del-anillo-y-pausa-con-limite.md) */
-          mute: function (on, motivo) { nativa({ accion: "voz", que: "mudo", on: !!on, motivo: String(motivo || "").slice(0, 60) }); }
+          mute: function (on, motivo) { nativa({ accion: "voz", que: "mudo", on: !!on, motivo: String(motivo || "").slice(0, 60) }); },
+          /* Solo texto en la llamada dentro del chat (sa-nav chatLlamada; alma-app SoloTextoReglas): la voz calla y Alma no escucha */
+          soloTexto: function (on) { nativa({ accion: "voz", que: "solotexto", on: !!on }); }
         });
       }
     };

@@ -53,7 +53,7 @@ const COLA_IDS = ['4444aaaa-eeee-4eee-8eee-000000000001', '', '0000000' + 0 + '-
     const x = vm.createContext({ console: { log() {}, error() {} }, JSON, Date: DateF, Math, String, Number, Object, Array, isNaN,
       CFG: { TAB_COLA: 'ALMA_COLA', TAB_LOG: 'ALMA_LOG' }, INBOX_CAB_: INBOX_CAB, CUPO_RESPALDO_ACTIVA_H_: 2,
       s_: v => (v == null || typeof v === 'object' ? '' : String(v)), hojaInbox_: () => inbox, hoja_: t => (t === 'ALMA_COLA' ? cola : logS),
-      cupoIntervalo_: n => ({ CUPO_RESPALDO_MIN: 15, CUPO_RESPALDO_QUIETA_MIN: 60 })[n],
+      cupoIntervalo_: n => ({ CUPO_RESPALDO_MIN: 15, CUPO_RESPALDO_QUIETA_MIN: 60 })[n], cupoRespaldoMin_: () => 15,
       PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); } }) },
       CacheService: { getScriptCache: () => ({ getAll: ks => { const r = {}; ks.forEach(k => { if (k in cache) r[k] = cache[k]; }); return r; }, putAll: m => Object.assign(cache, m) }) },
       repararConsultas() {}, repararHilosConsultas() {} });
@@ -133,7 +133,7 @@ const COLA_IDS = ['4444aaaa-eeee-4eee-8eee-000000000001', '', '0000000' + 0 + '-
       PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); } }) },
       hojaCrear_: (n, cab) => tabs[n] || (tabs[n] = hoja(cab, [])),
       uf_: u => { red.push(u); return { getResponseCode: () => 200, getContentText: () => '{"data":[{"id":"de-internet"}]}', getHeaders: () => ({}) }; },
-      cupoIntervalo_: () => 15, repararConsultas() {}, repararHilosConsultas() {},
+      cupoIntervalo_: () => 15, cupoRespaldoMin_: () => 15, repararConsultas() {}, repararHilosConsultas() {},
       ScriptApp: { getOAuthToken: () => 'tok' },
       hiloConv_: id => { leidas.push(id); return { code: 0 }; } });
     vm.runInContext(JH + '\n' + ['sincronizarInbox_', 'sincronizarInboxLeer_', 'hosp_'].map(f => sacar(COD, f)).join('\n') +

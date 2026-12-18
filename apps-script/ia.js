@@ -101,7 +101,9 @@ function iaRespuesta_(codigo, texto, peldano) {
 }
 function iaErrorCupo_(e) {
   var m = String((e && e.message) || e || '');
-  return (typeof CUPO_RESERVA_ERROR_ !== 'undefined' && m === CUPO_RESERVA_ERROR_) || (typeof CUPO_RESERVA_VOZ_ERROR_ !== 'undefined' && m === CUPO_RESERVA_VOZ_ERROR_);
+  return (typeof CUPO_RESERVA_ERROR_ !== 'undefined' && m === CUPO_RESERVA_ERROR_) || (typeof CUPO_RESERVA_VOZ_ERROR_ !== 'undefined' && m === CUPO_RESERVA_VOZ_ERROR_)
+    || (typeof CUPO_RESERVA_HUESPEDES_ERROR_ !== 'undefined' && m === CUPO_RESERVA_HUESPEDES_ERROR_);   // las tres reservas (cupo.js, cupodonde.js)
+  /* Decisión 133 (docs/decisiones/133-reserva-de-huespedes-y-fondo-en-github.md) */
 }
 
 /* Peldaño 1. → { codigo, texto } (codigo 0 = sin red). La reserva del cupo no es un fallo de Claude: se lanza como antes. */

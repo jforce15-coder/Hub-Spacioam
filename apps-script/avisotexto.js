@@ -185,6 +185,12 @@ function avisoTexto_(tipo, d) {
     case 'tarjetas_error': out = { titulo: 'No pude leer tu tarjeta',
       texto: 'No pude leer el estado de cuenta de ' + avisoCorto_(d.banco, 20) + ' dos veces seguidas; revísalo tú en el correo.',
       datos: [lin('Banco', d.banco), lin('Qué pasó', d.error || 'no encontré los montos'), 'Dónde: en tu correo, con «Ver el estado de cuenta»'] }; break;
+    /* La reserva de cupo para huéspedes en peligro (cupodonde.js, Decisión 133 (docs/decisiones/133-reserva-de-huespedes-y-fondo-en-github.md)):
+       pide algo (mirar qué gasta), una vez al día como mucho. */
+    case 'cupo_huespedes': out = { titulo: 'Cupo de Google',
+      texto: 'El cupo de Google va en ' + (Number(d.pct) || 0) + ' %; cuido lo último para responder a huéspedes.',
+      datos: [lin('Desde', (Number(d.desde) || 94) + ' %: esperan lo de fondo, lo pedido y el Modo inicio; huéspedes, la voz y el chat siguen'),
+        d.hora ? lin('A este ritmo', 'se llega cerca de las ' + d.hora) : (d.dura !== '' && d.dura != null ? lin('A este ritmo', 'la reserva dura ' + d.dura + ' h') : ''), 'Dónde: Centro de mando → Reportes → Cupos de Google e IA'] }; break;
     default: out = { titulo: '', texto: avisoCorto_(d.texto, 400), datos: [] };
   }
   out.texto = avisoSinDatos_(out.texto);

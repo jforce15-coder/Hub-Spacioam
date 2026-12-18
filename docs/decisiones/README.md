@@ -172,3 +172,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 129 | [Cadena de respaldo de Claudio: una sola función decide dónde corre cada pedido](129-cadena-de-respaldo-de-claudio.md) | vigente |
 | 132 | [Alma y su entorno: todo reacciona a su paso](132-alma-y-su-entorno.md) | vigente |
 | 131 | [Pago de tarjetas: un lector fijo por banco, sin IA, y Alma nunca paga](131-tarjetas-sin-ia.md) | vigente |
+| 133 | [Reserva de cupo para huéspedes y lo de fondo por GitHub: una sola función decide](133-reserva-de-huespedes-y-fondo-en-github.md) | vigente |

@@ -28,7 +28,7 @@ var REPREG_VACIAS_ = ('que como cual cuales cuando donde quien quienes cuanto cu
   'favor entonces bueno vale listo claro perfecto okay ok juan alma').split(' ');
 
 /* Lo que dice Alma si aun así repetía la pregunta y no le queda nada más: honesto (no dice «listo» sin haber hecho nada). */
-var REPREG_CIERRE_ = 'Entendido. Todavía no lo hago: queda en el chat para cuando elijas.';
+var REPREG_CIERRE_ = 'Entendido. Lo dejo pendiente; me dices cómo seguimos.';
 /* EL SÍ SUELTO, una sola función (repregunta.js y la opción por voz, uiDeVoz_): solo palabras de asentir («vale, vale»,
    «sí, está bien», «ajá», «ok, dale, gracias»). «Alma», «oye», «por favor», «gracias», «bueno», «listo» y «eso» solo
    acompañan: solos no son un sí (llamarla o dudar no es aceptar). */
@@ -101,11 +101,13 @@ function repregQuitar_(ctxRep, final) {
   var t = String(final || ''), quitadas = 0;
   repregPreguntas_(t).forEach(function (p) {
     var ya = (ctxRep && ctxRep.preguntas || []).some(function (q) { return repregParecida_(p, q); });
-    if (ya) { t = t.replace(p, ' '); quitadas++; }
+    var k = ya ? t.indexOf(p) : -1; if (k < 0) return;
+    /* Sus opciones se van con ella (solo las de justo debajo: viñetas seguidas o su bloque [[opciones]]); sueltas volverían a
+       armar la tarjeta. Otras viñetas de la respuesta (lo que sí hizo) se quedan. */
+    var resto = t.slice(k + p.length);
+    t = t.slice(0, k) + ' ' + (typeof uiSinOpcionesDelante_ === 'function' ? uiSinOpcionesDelante_(resto) : resto); quitadas++;   // ui.js: el único lector de opciones
   });
   if (!quitadas) return String(final || '');
-  /* Sus opciones se van con ella: sin la pregunta, unas viñetas o un bloque [[opciones]] sueltos volverían a armar la tarjeta. */
-  t = t.replace(/\[\[\s*opciones\s*\]\][\s\S]*$/i, ' ').replace(/^\s*(?:[-•·*]|\d+[.)])\s+.*$/gm, ' ');
   t = t.replace(/[ \t]+/g, ' ').replace(/\s+([,.;:!?…])/g, '$1').replace(/^[\s,;:—–-]+|[\s,;:—–-]+$/g, '').trim();
   return repregPalabras_(t).length >= 2 ? t : REPREG_CIERRE_;
 }

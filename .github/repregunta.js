@@ -13,6 +13,8 @@ const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 const caja = {}; vm.createContext(caja); vm.runInContext(fs.readFileSync(path.join(DIR, 'repregunta.js'), 'utf8'), caja);
+{ const u = fs.readFileSync(path.join(DIR, 'ui.js'), 'utf8'), i = u.indexOf('function uiSinOpcionesDelante_('); let d = 0, j = u.indexOf('{', i);
+  for (; j < u.length; j++) { if (u[j] === '{') d++; else if (u[j] === '}' && !--d) break; } vm.runInContext(u.slice(i, j + 1), caja); }   // el lector único de opciones (ui.js)
 const ahora = Date.parse('2026-11-23T13:20:00Z'), hace = m => new Date(ahora - m * 60000).toISOString();
 
 const previos = [
@@ -69,7 +71,9 @@ const conVinetas = caja.repregQuitar_(cl, 'Faltan las respuestas de Gabriel. ¿Q
 ok(!/•/.test(conVinetas) && !/¿Quién/.test(conVinetas), '5. sus viñetas se van con la pregunta: «' + conVinetas + '»');
 const conBloque = caja.repregQuitar_(cl, '¿Quién le manda las preguntas a Gabriel? [[opciones]]\nAlma\nYo');
 ok(!/opciones/.test(conBloque), '5. y su bloque [[opciones]] también: «' + conBloque + '»');
-ok(!/^Listo/.test(caja.REPREG_CIERRE_) && /Todavía no/.test(caja.REPREG_CIERRE_), '5. el cierre es honesto (no dice «listo» sin haber hecho nada)');
+ok(!/^Listo/.test(caja.REPREG_CIERRE_) && /pendiente/.test(caja.REPREG_CIERRE_), '5. el cierre es honesto (no dice «listo» sin haber hecho nada)');
+const hecho = caja.repregQuitar_(cl, 'Ya pagué esto:\n- IVA de octubre\n- ISR\n¿Quién le manda las preguntas a Gabriel?');
+ok(/IVA de octubre/.test(hecho) && /ISR/.test(hecho) && !/¿Quién/.test(hecho), '5. las otras viñetas (lo que sí hizo) se quedan: «' + hecho.replace(/\n/g, ' / ') + '»');
 ok(caja.repregQuitar_(cl, 'Listo. ¿A qué hora te recuerdo la reunión?') === 'Listo. ¿A qué hora te recuerdo la reunión?', '5. una pregunta de otro dato no se quita');
 ok(/final = repregQuitar_\(ctx\.repreg, final\)/.test(ag) && /repregNota_\(rep, ctx\.repreg\.respuesta, ctx\.repreg\.afirma\)/.test(ag), '5. el bucle del agente quita la repetida y pasa el sí a la nota');
 const vf = fs.readFileSync(path.join(DIR, 'vozfluida.js'), 'utf8');

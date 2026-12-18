@@ -69,6 +69,12 @@ function uiLeerOpciones_(texto) {
   return null;
 }
 /* La forma de siempre ({ pregunta, opciones: [títulos] }) para Pendientes, Claudio y el Modo calle. */
+/* El texto sin las opciones que lo abren (su bloque [[opciones]] o las viñetas seguidas de justo al principio). Lo usa
+   repregQuitar_ (repregunta.js) al quitar una pregunta repetida: sus opciones se van con ella, las demás viñetas se quedan. */
+function uiSinOpcionesDelante_(resto) {
+  var r = String(resto || ''), m = r.match(/^\s*\[\[\s*opciones\s*\]\][\s\S]*$/i) || r.match(/^(?:[ \t]*\n[ \t]*(?:[-•·*]|\d+[.)])[ \t]+[^\n]*)+/);
+  return m ? r.slice(m[0].length) : r;
+}
 function chatOpciones_(texto) {
   var o = uiLeerOpciones_(texto);
   return o ? { pregunta: o.pregunta, opciones: o.opciones.map(function (x) { return x.titulo; }) } : null;

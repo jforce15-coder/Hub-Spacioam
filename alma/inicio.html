@@ -1945,7 +1945,7 @@
   html.san-ocupada #tb-hora,
   html:has(.gv.on) #tb-hora, body:is(.orbita-on, .entrando, .vv-arriba) #tb-hora { opacity: 0; visibility: hidden; transition: opacity .8s ease, visibility 0s linear .8s; }
   /* ── Alma guía (Juan, 14-dic-2026 eligió la C: la frase de Alma con dos botones arriba de la roca; js/alma-guia.js).
-     Decisión 122 (docs/decisiones/121-alma-guia.md). Se esconde con lo mismo que esconde la hora. ── */
+     Decisión 121 (docs/decisiones/121-alma-guia.md). Se esconde con lo mismo que esconde la hora. ── */
   .alma-guia { position: fixed; left: 50%; top: 0; transform: translateX(-50%) translateY(6px); width: min(340px, calc(100vw - 32px)); z-index: 891; text-align: center;
     opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .4s ease, transform .4s cubic-bezier(.22,1,.36,1), visibility 0s linear .4s; }
   .alma-guia.ag-on { opacity: 1; visibility: visible; transform: translateX(-50%); transition: opacity .4s ease, transform .4s cubic-bezier(.22,1,.36,1), visibility 0s; }
@@ -2043,7 +2043,7 @@ window.AlmaLatido = (function () {
 <div class="ini-arriba" id="ini-arriba" data-fisica="menu" data-fisica-grupo="arriba" aria-hidden="true"></div>
 <div class="hola" id="hola" data-fisica="menu" data-fisica-grupo="arriba" aria-live="polite"></div>
 <div id="tb-hora" data-fisica="menu" data-fisica-grupo="arriba" aria-hidden="true"></div>
-<!-- Alma guía: la frase de Alma con la música y el Moment arriba de la roca (js/alma-guia.js). Decisión 122 (docs/decisiones/121-alma-guia.md) -->
+<!-- Alma guía: la frase de Alma con la música y el Moment arriba de la roca (js/alma-guia.js). Decisión 121 (docs/decisiones/121-alma-guia.md) -->
 <div class="alma-guia" id="alma-guia" data-fisica="menu" aria-label="Alma guía" hidden></div>
 <button type="button" class="ajustes" id="b-ajustes" data-fisica="bloque" data-material="vidrio" data-fisica-grupo="arriba" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 <!-- Modo compañero (Juan, 5-dic-2026): ya no hay botón; solo este indicador, que no se toca y aparece con el compañero conectado
@@ -4157,7 +4157,7 @@ window.SAPulso = {
       try { if (window.AlmaGif) AlmaGif.evento(e); } catch (x) {}   // el GIF de la broma: un cuadro del tablero o el chat (js/alma-gif.js)
       try { if (window.AlmaTransporte && e.tipo === "transporte") AlmaTransporte.evento(e); } catch (x) {}   // «llévame a casa»: las opciones y la Pantalla del transporte (js/alma-transporte.js). Decisión 111 (docs/decisiones/111-mandado-transporte.md)
       try { if (window.AlmaCocina) AlmaCocina.evento(e); } catch (x) {}   // de vuelta a la cocina (tema_cocina): la Cocina donde quedó (js/alma-cocina.js)
-      try { if (window.AlmaGuia) AlmaGuia.llamada(e.tipo === "estado" ? (e.estado === "conectando" || e.estado === "hablando") : null); } catch (x) {}   // en una llamada, Alma guía se esconde (js/alma-guia.js, Decisión 122)
+      try { if (window.AlmaGuia) AlmaGuia.llamada(e.tipo === "estado" ? (e.estado === "conectando" || e.estado === "hablando") : null); } catch (x) {}   // en una llamada, Alma guía se esconde (js/alma-guia.js, Decisión 121)
       if (e.tipo === "estado") {
         document.documentElement.toggleAttribute("data-contexto", !!e.contexto);   // la app sabe dar el Contexto del momento (alma-app ContextoMomento.swift)
         if (e.contexto && window.AlmaGuia) AlmaGuia.pedir();

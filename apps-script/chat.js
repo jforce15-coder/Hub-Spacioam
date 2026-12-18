@@ -537,7 +537,8 @@ function chatPagina_(filas, b) {
     if (k < 0) { var t = new Date(b.antes).getTime(); if (!isNaN(t)) L = L.filter(function (m) { return new Date(m.ts).getTime() < t; }); else L = []; }
     else L = L.slice(0, k);
   }
-  var pag = L.slice(-n).map(tvConLinea_);   // la tarjeta de la llamada, como una línea junto a esa llamada (tarjeta.js)
+  /* Solo lo que Alma dice, nunca lo que piensa (chatdicho.js; Juan, 18-dic-2026); después, la línea de la tarjeta. */
+  var pag = L.slice(-n).map(chatDicho_).map(tvConLinea_);   // la tarjeta de la llamada, como una línea junto a esa llamada (tarjeta.js)
   return { mensajes: pag, conteo: conteo, hayMas: L.length > pag.length, antes: pag.length ? pag[0].id : '' };
 }
 /* ── Esfera › Tema (#1102 T2) ──
@@ -555,7 +556,7 @@ function chatTemasDe_(filas, nombres) {
     if (!f.tema || !nombres[f.tema]) return;
     var x = m[f.tema]; if (!x) { x = m[f.tema] = { id: f.tema, nombre: nombres[f.tema], esfera: '', n: 0, ult: '', texto: '' }; orden.push(x); }
     x.n++; if (String(f.ts) > x.ult) x.ult = String(f.ts); if (f.esfera) x.esfera = chatEsfera_(f.esfera) || x.esfera;
-    if (f.de === 'alma' && f.texto) x.texto = String(f.texto).replace(/\[\[[^\]]*\]\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 160);
+    if (f.de === 'alma' && f.texto) x.texto = chatDichoTexto_(f.texto, f.de).replace(/\[\[[^\]]*\]\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 160);
   });
   orden.forEach(function (x) { x.esfera = x.esfera || 'Propósito'; x.ruta = proyectoRuta_({ nombre: x.nombre, esfera: x.esfera, resumen: x.texto }); });   // Proyecto › Subproyecto (proyectoruta.js); la esfera queda para el archivo
   return orden;

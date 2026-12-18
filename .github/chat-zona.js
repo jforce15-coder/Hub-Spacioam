@@ -18,6 +18,7 @@ function caja(o) {
     decChatSinOpciones_: m => m, uiConSuperficie_: m => m, chatTemaNombres_: () => ({}), torPorMensaje_: () => ({}), tvConLinea_: m => m, temaParaChat_: () => null,
     calendarioZonaJuan_: () => o.cal || 'Europe/Madrid', opProcesar_: () => ({ ok: true, yo: { id: 'op2' }, alma: { id: 'op3' } }) };
   vm.createContext(ctx);
+  vm.runInContext(leer('chatdicho.js'), ctx, { filename: 'chatdicho.js' });   // lo que se ve en el chat (chatPagina_)
   vm.runInContext(leer('chat.js'), ctx, { filename: 'chat.js' });
   Object.assign(ctx, { chatSesAdm_: () => o.adm || JUAN, esAdminPrincipal_: a => !!(a && a.principal), adminPorEmail_: () => null, chatMigrarDesarrollo_() {} });   // después de chat.js: estos son dobles
   vm.runInContext((leer('jornada.js').match(/^function jornadaClave_[\s\S]*?\n\}\n[\s\S]*?^function jornadaZona_\(adm\) \{[\s\S]*?\n\}/m) || [''])[0], ctx, { filename: 'jornada.js' });

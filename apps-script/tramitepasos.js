@@ -104,12 +104,12 @@ function tramiteGuardar_(tr) {
   if (idx.indexOf(c.id) < 0) { idx.push(c.id); p.setProperty(TRAMITE_PROP_ + 'IDX', JSON.stringify(idx.slice(-40))); }
   return c;
 }
-function tramiteLeer_(id) { try { var x = JSON.parse(PropertiesService.getScriptProperties().getProperty(TRAMITE_PROP_ + id) || 'null'); return x ? tramiteCompacto_(x) : null; } catch (e) { return null; } }
+function tramiteCargar_(id) { try { var x = JSON.parse(PropertiesService.getScriptProperties().getProperty(TRAMITE_PROP_ + id) || 'null'); return x ? tramiteCompacto_(x) : null; } catch (e) { return null; } }
 /* Los trámites guardados, los más nuevos primero; los de más de TRAMITE_GUARDA_DIAS_ días se borran. */
 function tramitesTodos_() {
   var p = PropertiesService.getScriptProperties(), idx = tramiteIndice_(), lim = Date.now() - TRAMITE_GUARDA_DIAS_ * 86400000, out = [], quedan = [];
   idx.forEach(function (id) {
-    var x = tramiteLeer_(id);
+    var x = tramiteCargar_(id);
     if (!x || x.creado < lim) { p.deleteProperty(TRAMITE_PROP_ + id); return; }
     quedan.push(id); out.push(x);
   });
@@ -142,7 +142,7 @@ function tramitesRevisar_() {
    («Listo, sigue»); un paso de Juan del plan queda listo. → { ok, dice } */
 function tramiteYaLoHice_(adm, pedido, i) {
   pedido = String(pedido || ''); i = Number(i);
-  var tr = tramiteLeer_(pedido); if (!tr || !(i >= 0 && i < tr.pasos.length)) return { ok: false, error: 'Ese paso del trámite ya no está.' };
+  var tr = tramiteCargar_(pedido); if (!tr || !(i >= 0 && i < tr.pasos.length)) return { ok: false, error: 'Ese paso del trámite ya no está.' };
   var v = cuatroCon_(CUATRO_PROP_, function () { return {}; }), vista = tramiteVista_(tr, cuatroPedido_(v.estado, pedido), v.estado.agentes), p = vista.pasos[i];
   var dice = [];
   if (p.rol && typeof cuatroListoJuan_ === 'function') { var r = cuatroListoJuan_(adm); if (r && r.dice) dice.push(r.dice); }

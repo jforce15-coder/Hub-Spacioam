@@ -56,7 +56,7 @@ ok(!c.cuatroPlanPoner_(e, T0 + 3000, pa.pedido, { texto: 'otra', partes: [{ rol:
 
 /* 3 · Cada paso con su estado */
 c.tramiteGuardar_({ id: pa.pedido, que: 'Quiero hacer el trámite de la nacionalidad española', pasos: v.pasos, creado: Date.now(), hechos: {} });
-const tr = () => c.tramiteLeer_(pa.pedido);
+const tr = () => c.tramiteCargar_(pa.pedido);
 ok(JSON.parse(props.TRAMITEP_IDX).indexOf(pa.pedido) >= 0 && c.tramitesTodos_().length === 1, 'el trámite queda en su índice (no se leen todas las propiedades en cada vuelta)');
 let vi = c.tramiteVista_(tr(), ped, e.agentes);
 ok(vi.estado === 'los4' && vi.pasos.every(p => p.estado === 'los4') && vi.total === 5 && vi.id === 'tr:' + pa.pedido, 'al empezar: todo lo tienen Los 4');

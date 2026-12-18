@@ -74,6 +74,11 @@
       clase = " " + String(clase || "") + " ";
       return ms > 1500 && (clase.indexOf(" quieta ") >= 0 || clase.indexOf(" on ") < 0);
     },
+    /* ¿El chat escrito está a la vista? la .san-ov en el chat, sin hojas encima (Pendientes, Notificaciones) */
+    chatEscrito: function (clase) {
+      clase = " " + String(clase || "") + " ";
+      return clase.indexOf(" chat ") >= 0 && !/ (pend|noti) /.test(clase);
+    },
     aLaVista: function (clase, llamada) {
       clase = " " + String(clase || "") + " ";
       if (!llamada || clase.indexOf(" on ") < 0) return false;
@@ -157,6 +162,46 @@
       "html.cv-on .tv-pest{visibility:hidden!important}",
       /* Ajustes del inicio va donde está colgar (arriba a la derecha): en el chat de voz no se ve */
       "html.cv-on .ajustes{opacity:0!important;visibility:hidden!important;pointer-events:none!important}",
+      /* ── EL CHAT ESCRITO CON LA PIEL C (Juan, 18-dic-2026: «Vamos a cambiar este chat por el nuevo que tenemos del chat de
+         voz… el nuevo diseño me gusta más»). El chat de la roca (js/sa-nav.js, .san-chat) se queda con sus piezas (Cargar
+         historial, cámara, llamar, «Visto», Escribiendo con tiempo límite, lo fijado) y toma la piel del chat de voz: el velo y
+         las nubes, las burbujas de Escucha lo que pienso, el encabezado en píldora y la píldora del chat con Alma a su
+         derecha (74 px, como en la llamada). El encabezado (data-pieza="chat-cabecera") y la caja (data-pieza="chat-caja")
+         son piezas separadas: las barras del inicio se pueden volver ellas. Se enciende con html.cvt-on (evaluar).
+         Decisión 127 (docs/decisiones/127-la-roca-no-tapa-la-caja-del-chat.md) ── */
+      "html.cvt-on #sa-nav-root .san-chat{background:transparent!important;color:#FFFDFB}",
+      "html.cvt-on #sa-nav-root .san-chat>:not(.cvt-fondo){position:relative;z-index:1}",
+      "html.cvt-on #sa-nav-root .san-chat>.san-menu3{z-index:6}",
+      ".cvt-fondo{position:absolute!important;inset:0;z-index:0!important;overflow:hidden;pointer-events:none}",
+      "#sa-nav-root .san-chat:not(.cvt) .cvt-fondo{display:none}",
+      /* el encabezado: atrás, la píldora de Alma (nombre y estado) al centro, llamar y «⋯» a la derecha, en vidrio oscuro */
+      "html.cvt-on #sa-nav-root .san-chat header{background:transparent!important;border:0!important;min-height:64px;padding:calc(10px) 10px 8px 10px!important;gap:8px!important;justify-content:center!important}",
+      "html.cvt-on #sa-nav-root .san-chat header .asa{display:none}",
+      "html.cvt-on #sa-nav-root .san-chat header .san-atras{position:static;margin:0;flex:none}",
+      "html.cvt-on #sa-nav-root .san-chat header .san-atras,html.cvt-on #sa-nav-root .san-chat .san-cb{width:40px;height:40px;color:#FFFDFB;background:rgba(46,48,48,.8);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18)}",
+      "html.cvt-on #sa-nav-root .san-chat.en-llamada .san-llamar{background:#E5484D;color:#fff}",
+      "html.cvt-on #sa-nav-root .san-chat header .t{flex:0 1 auto;max-width:230px;min-height:40px;margin:0 auto;padding:4px 16px;border-radius:20px;justify-content:center;background:rgba(40,42,42,.86);box-shadow:0 16px 34px -20px rgba(30,20,20,.6)}",
+      "html.cvt-on #sa-nav-root .san-chat header b{color:#FFFDFB;font-size:14px}",
+      "html.cvt-on #sa-nav-root .san-chat .san-estado{color:rgba(255,253,251,.78);font-size:11.5px}",
+      "html.cvt-on #sa-nav-root .san-chat.escribe .san-estado{color:#F3B4A2}",
+      /* lo fijado: una tarjeta de vidrio claro debajo del encabezado */
+      "html.cvt-on #sa-nav-root .san-fijado{width:auto;margin:2px 14px 6px;border:0;border-radius:22px;color:#3E3F3F;" + p.claroLiviano + ";box-shadow:0 18px 40px -26px rgba(40,25,25,.55)}",
+      "html.cvt-on #sa-nav-root .san-chat .sa-chat-esferas{background:transparent;border:0}",
+      /* el hilo: las burbujas de Escucha lo que pienso (vidrio claro las de Alma, oscuras las tuyas) */
+      "html.cvt-on #sa-nav-root .san-msgs{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 18px,#000 calc(100% - 12px),transparent);mask-image:linear-gradient(180deg,transparent 0,#000 18px,#000 calc(100% - 12px),transparent)}",
+      "html.cvt-on #sa-nav-root .sa-chat-hilo--msn .sa-chat-burbuja--otro{" + p.claroLiviano + ";color:#3E3F3F;box-shadow:0 24px 50px -28px rgba(50,30,30,.55),inset 0 0 0 .5px rgba(255,255,255,.7)}",
+      "html.cvt-on #sa-nav-root .sa-chat-hilo--msn .sa-chat-burbuja--mia{" + p.yo + "}",
+      "html.cvt-on #sa-nav-root .sa-chat-sep,html.cvt-on #sa-nav-root .sa-chat-visto,html.cvt-on #sa-nav-root .sa-chat-hora{color:rgba(255,253,251,.82)}",
+      "html.cvt-on #sa-nav-root .sa-chat-puntos{" + p.claroLiviano + "}",
+      "html.cvt-on #sa-nav-root .sa-chat-pildora{color:#FFFDFB;background:rgba(40,42,42,.86)}",
+      "html.cvt-on #sa-nav-root .san-vacio h3{color:#FFFDFB}html.cvt-on #sa-nav-root .san-vacio p{color:rgba(255,253,251,.82)}",
+      /* abajo: la píldora del chat y, a su derecha, el lugar de Alma (la roca de siempre, a 74 px: SANav, rocaChatLugar) */
+      "html.cvt-on #sa-nav-root .san-chat form.san-pie{background:transparent!important;border:0;padding:6px 12px 12px 14px;align-items:center}",
+      "html.cvt-on #sa-nav-root .san-pil{border:0;background:rgba(250,248,246,.94);box-shadow:0 18px 40px -22px rgba(40,25,25,.5),inset 0 0 0 .5px rgba(255,255,255,.8)}",
+      "html.cvt-on #sa-nav-root .san-pil:focus-within{background:#FFFDFB}",
+      "html.cvt-on #sa-nav-root .san-chat form .san-env{background:#3E3F3F}",
+      "html.cvt-on #sa-nav-root .san-chat .san-send{width:var(--cv-r,74px);height:var(--cv-r,74px)}",
+      "@media (prefers-reduced-motion:reduce){.cvt-fondo .cv-nube{animation:none!important}}",
       /* reducir movimiento: sin nubes, entradas ni pulsos; el freno por pedido se apaga */
       "@media (prefers-reduced-motion:reduce){.cv-nube,.cv-entra,.cv-pt.cv-late .cv-pulso,.cv-bt .cv-cur{animation:none!important}.cv-pt,.cv-nuevo,.cv{transition-duration:.01s!important}.cv-hilo{scroll-snap-type:none}}"
     ].join("\n");
@@ -265,8 +310,11 @@
   }
 
   /* ── ¿Se ve? (la pantalla de la llamada, a la vista) ── */
+  var espera = 0;
   function vigilar() {
-    var o = ov(); if (!o || o === S.ov) return o;
+    var o = ov();
+    if (!o) { if (!espera && !S.ov) espera = setTimeout(function () { espera = 0; evaluar(); }, 800); return o; }   // sa-nav aún no armó la pantalla de Alma
+    if (o === S.ov) return o;
     if (S.mo) S.mo.disconnect();
     S.ov = o; S.mo = new MutationObserver(evaluar); S.mo.observe(o, { attributes: true, attributeFilter: ["class"] });
     return o;
@@ -278,6 +326,27 @@
     if (S.llamada && o && REGLAS.colgo(o.className, Date.now() - S.desde)) { S.llamada = false; terminarEscribe(); }
     var vis = !apagado() && !!o && REGLAS.aLaVista(o.className, S.llamada);
     if (vis && !S.on) mostrar(o); else if (!vis && S.on) esconder();
+    texto(o);
+  }
+  /* El chat escrito con la piel C: encendido mientras la .san-ov está en el chat (y el chat de voz no está apagado). */
+  function texto(o) {
+    var on = !apagado() && !!o && REGLAS.chatEscrito(o.className), h = d.documentElement;
+    if (on === h.classList.contains("cvt-on")) return;
+    var c = o && o.querySelector(".san-chat");
+    if (on && c) {
+      if (!d.getElementById("cv-css")) { var st = el("style"); st.id = "cv-css"; st.textContent = estilos(); (d.head || d.documentElement).appendChild(st); }
+      if (!c.querySelector(".cvt-fondo")) {
+        var f = el("div", "cvt-fondo"); f.setAttribute("aria-hidden", "true"); f.innerHTML = '<div class="cv-velo"></div><div class="cv-nubes"></div>';
+        var nb = f.querySelector(".cv-nubes");
+        [["-10%", "10%", 380, 230, "36px", "-14px", 28, 0], ["58%", "52%", 340, 210, "-40px", "16px", 33, -8]].forEach(function (n) {
+          var x = el("i", "cv-nube"); x.style.cssText = "left:" + n[0] + ";top:" + n[1] + ";width:" + n[2] + "px;height:" + n[3] + "px;--dx:" + n[4] + ";--dy:" + n[5] + ";--t:" + n[6] + "s;animation-delay:" + n[7] + "s"; nb.appendChild(x);
+        });
+        c.insertBefore(f, c.firstChild);
+      }
+      c.style.setProperty("--cv-r", tamRoca() + "px");
+    }
+    if (c) c.classList.toggle("cvt", on);
+    h.classList.toggle("cvt-on", on);
   }
   function mostrar(o) {
     var r = construir(), bg = o.querySelector(".san-ov-bg");
@@ -427,7 +496,7 @@
   }
 
   w.AlmaChatVoz = {
-    iniciar: function (cfg) { S.cfg = Object.assign(S.cfg, cfg || {}); vigilar(); return w.AlmaChatVoz; },
+    iniciar: function (cfg) { S.cfg = Object.assign(S.cfg, cfg || {}); vigilar(); evaluar(); return w.AlmaChatVoz; },
     envolver: envolver,
     /* lo de la app (AlmaVoz.evento): la tarjeta del tema llega por aquí; lo demás ya viene por envolver */
     evento: function (e) { if (e && e.tipo === "tarjeta" && e.tarjeta && S.llamada) tarjeta(e.tarjeta); },

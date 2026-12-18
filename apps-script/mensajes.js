@@ -112,8 +112,22 @@ function mensajeVestir_(a, adm, leidos) {
   out.isla = mensajeIsla_(a, ctx);
   var rapidas = !out.decide && out.isla === 'accion' ? mensajeRapidas_(a) : null;
   if (rapidas && ctx) ctx.opciones = rapidas;
+  var ped = mensajePedido_(out); if (ped) out.pedido = ped;
   out.cara = mensajeCara_(out);
   return out;
+}
+/* EL PEDIDO DE UN MENSAJE (Juan, 18-dic-2026: el chat fijó «Pedido · No se pudo», el título fijo del aviso claude_fallo).
+   → { nombre, motivo } o null: el nombre sale de su línea «Pedido: …» (avisotexto.js) y el motivo, en simple, de «Qué pasó»,
+   «Por qué» o «La duda». La app lo usa para preguntar por el pedido y fijarlo arriba (SAChat.fijado.pedidoDe, js/sa-chat.js).
+   Decisión 127 (docs/decisiones/127-la-roca-no-tapa-la-caja-del-chat.md) */
+function mensajePedido_(m) {
+  var nombre = '', motivo = '';
+  (m && m.datos || []).forEach(function (x) {
+    var r = /^Pedido\s*:\s*(.+)$/i.exec(String(x || '')); if (r && !nombre) nombre = mensajeLimpio_(r[1], 90);
+    var q = /^(Qué pasó|Por qué|La duda)\s*:\s*(.+)$/i.exec(String(x || '')); if (q && !motivo) motivo = mensajeLimpio_(q[2], 200);
+  });
+  if (!nombre) return null;
+  return { nombre: nombre, motivo: motivo || mensajeLimpio_(m.texto, 200) };
 }
 
 /* ═══ LA ISLA SOLO PIDE ALGO O MUESTRA EL AVANCE (Juan, 18-dic-2026, con capturas de «Cambio listo» y «Huésped escalado»:
@@ -177,6 +191,8 @@ function mensajeCara_(m) {
   var cita = /«([^»]{3,90})»/.exec(texto), remite = MENSAJE_REMITE_.test(texto);
   var out = { de: dec ? 'Decisión' : mensajeLimpio_(m.titulo, 40) || 'Alma', titulo: mensajeLimpio_(m.titulo, 80), linea: texto };
   if (!dec && remite && util) { out.linea = util; if (cita) out.titulo = cita[1].replace(/…$/, ''); }
+  /* Un aviso con título fijo («No se pudo», «Cambio listo») dice arriba de qué es y, como título, el pedido de verdad. */
+  if (!dec && m.pedido && m.pedido.nombre && out.titulo === mensajeLimpio_(m.titulo, 80)) { out.de = mensajeLimpio_(m.titulo, 40) || 'Alma'; out.titulo = m.pedido.nombre; }
   if (out.titulo === out.de) out.de = dec ? 'Decisión' : 'Alma';
   return out;
 }

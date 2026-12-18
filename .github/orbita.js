@@ -263,7 +263,18 @@ function caja() {
   const sueltas = cu.split('\n').filter(l => /orbitas\(g\)/.test(l) && !/g \? orbitas\(g\)/.test(l) && !/var o = orbitas\(g\)/.test(l));
   ok(cu && !sueltas.length, 'cuadro: orbitas(g) solo con la roca a la vista (g ? … o dentro de modo «orbita»); sin ella no tira error' + (sueltas.length ? ' — ' + sueltas[0].trim().slice(0, 90) : ''));
   ok(/var o = orbitas\(g\)/.test(cu) && cu.indexOf('if (modo === "orbita")') >= 0 && cu.indexOf('if (modo === "orbita")') < cu.indexOf('var o = orbitas(g)'), 'cuadro: la órbita se dibuja solo en modo «orbita» (queModo da «nada» sin roca)');
-  ok(/function cuadro\(now\) \{\s*try \{ cuadroPaso\(now\); \}\s*catch \(e\) \{[^}]*requestAnimationFrame\(cuadro\)/.test(cu), 'cuadro: si un cuadro falla, se pide el siguiente igual (el bucle nunca muere en silencio)');
+  /* la prueba de consola: el cuadro de verdad con un paso que falla siempre, 20 veces: anota una vez, relanza una vez
+     (los bots lo ven como pageerror) y reintenta con 250 ms, nunca en el cuadro siguiente */
+  {
+    const j = ini.indexOf('  function cuadro(now)'), fin = ini.indexOf('\n  function cuadroPaso', j);
+    const log = [], lanza = [], esperas = []; let pendiente = null;
+    const caja = { P: { raf: 0 }, Date, performance: { now: () => 0 }, console: { error: (m) => log.push(m) },
+      cuadroPaso: () => { throw new Error('falla de prueba'); },
+      requestAnimationFrame: () => { esperas.push('raf'); return 1; },
+      setTimeout: (f, ms) => { if (ms === 0) lanza.push(f); else { esperas.push(ms); pendiente = f; } return 7; } };
+    vm.runInNewContext(ini.slice(j, fin) + '\ncuadro(0); for (var k = 0; k < 19; k++) { var f = __p(); if (f) f(); }', Object.assign(caja, { __p: () => { const f = pendiente; pendiente = null; return f; } }));
+    ok(j >= 0 && log.length === 1 && lanza.length === 1 && esperas.length >= 19 && esperas.every(m => m === 250), 'cuadro: si un cuadro falla, se anota una vez, se relanza una vez y se reintenta en 250 ms (el bucle nunca muere en silencio) — ' + log.length + ' anotado(s), ' + esperas.length + ' reintento(s)');
+  }
   /* que ningún nombre caiga encima de Alma guía lo prueba el navegador: .github/roca-siempre-navegador.js (2c) */
 }
 

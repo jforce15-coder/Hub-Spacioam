@@ -11,8 +11,8 @@ pedido en órbita («Imagen de cabañas · En desarrollo»): los textos se pisab
 - **La roca nunca tapa un botón de una hoja** («La roca siempre visible» y libreCheck aplicados a toda hoja, en el espíritu de la Decisión 127 para el chat). Antes
   la roca solo se apartaba si la hoja la tapaba a ella; una hoja de la página con un z-index más bajo quedaba debajo y la
   roca encima de sus botones. Una sola pieza en `js/sa-nav.js`: `controlDeHoja(p, r)` da el botón, enlace o campo de una
-  hoja (un diálogo: `role=dialog` o `alertdialog`, `aria-modal`, `<dialog>`, en una capa fija de al menos el 40 % de la
-  pantalla) que queda bajo la roca. `tapaCheck` aparta la roca como con una hoja encima (a la primera esquina sin botones,
+  hoja (un diálogo: `role=dialog` o `alertdialog`, `aria-modal`, `<dialog open>` o `data-sa-hoja`, en una capa fija de
+  cualquier tamaño: también una confirmación corta) que queda bajo la roca. `tapaCheck` aparta la roca como con una hoja encima (a la primera esquina sin botones,
   `rocaLibreEn`, que también la usa) y, al cerrarse la hoja, vuelve a su lugar. Una hoja que ya le deja su lugar a la roca
   (`data-sa-hueco`, `data-sa-hoja`: Ajustes, la prueba, la ventanita) no entra aquí: la roca va a su hueco como siempre. Toda página que abre una hoja solo tiene
   que marcarla como diálogo. Mientras la hoja sigue abierta la roca se queda apartada (`TP.porControl`), aunque la hoja

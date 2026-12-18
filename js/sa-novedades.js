@@ -104,7 +104,7 @@
     ".nov-pie{display:flex;align-items:center;gap:12px;padding:12px 14px 14px}" +
     ".nov-tx{flex:1;min-width:0}.nov-tx b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:17px;line-height:1.25;color:var(--txt,#2b2623)}" +
     ".nov-tx small{display:block;margin-top:3px;font-size:13px;color:var(--sub,#8a8580);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
-    ".nov-pil{flex:none;padding:6px 14px;border-radius:999px;background:rgba(233,130,106,.14);color:#C9654D;font-weight:700;font-size:14px}" +
+    ".nov-pil{flex:none;padding:6px 14px;border-radius:999px;background:#FBE4DC;color:var(--sa-sobre-claro,#3E3F3F);font-weight:700;font-size:14px}" +
     ".nov-ok{flex:none;display:flex;flex-direction:column;align-items:flex-end;gap:2px;font-size:12px;color:#4E8A5E;font-weight:600}.nov-ok i{font-style:normal;font-size:14px;color:#C9654D;font-weight:700}" +
     ".nov-cab{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 2px 10px}.nov-cab h4{margin:0;font-size:20px;color:var(--txt,#2b2623)}" +
     ".nov-seg{display:inline-flex;padding:2px;border-radius:9px;background:rgba(120,110,100,.14)}" +
@@ -114,7 +114,7 @@
     ".nov-gl{border-radius:14px;overflow:hidden;background:var(--card,#fff)}" +
     ".nov-fila{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;padding:11px 14px;cursor:pointer}" +
     ".nov-fila+.nov-fila{border-top:.5px solid rgba(120,110,100,.22)}.nov-fila .nov-tx b{font-size:15px;-webkit-line-clamp:1}" +
-    ".nov-mas{all:unset;cursor:pointer;display:block;margin:6px auto 18px;padding:9px 18px;border-radius:999px;background:rgba(233,130,106,.14);color:#C9654D;font-weight:700;font-size:15px}" +
+    ".nov-mas{all:unset;cursor:pointer;display:block;margin:6px auto 18px;padding:9px 18px;border-radius:999px;background:#FBE4DC;color:var(--sa-sobre-claro,#3E3F3F);font-weight:700;font-size:15px}" +
     ".nov-ent{animation:nov-ent .2s ease-out}@keyframes nov-ent{from{opacity:0}to{opacity:1}}" +
     "@media (prefers-reduced-motion:reduce){.nov-ent{animation:none}}" +
     "@media (prefers-color-scheme:dark){.nov-tar,.nov-gl{background:var(--card,#232020)}.nov-tx b,.nov-cab h4,.nov-seg button{color:var(--txt,#f2ece6)}.nov-seg button[aria-pressed=true]{background:var(--card,#3a3532)}.nov-ok{color:#8FC49C}}";

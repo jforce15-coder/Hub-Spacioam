@@ -3791,6 +3791,8 @@ function hubApi_(body) {
       case 'creador': return json_(creadorApi_(ses, body));                                   // Modo creador de la Cámara (alma/creador.html): escenas guardadas; solo el principal (creador.js)
       case 'creadorDescribir': return json_(creadorDescribirApi_(ses, body));               // { id?, texto, escena?, material?, foco?, corregir? } → paneles de Claude (o solo lo que cambia)
       case 'creadorGuardar': return json_(creadorGuardarApi_(ses, body));                   // { escena } → Drive privado de alma@
+      case 'creadorFicha': return json_(creadorFichaApi_(ses, body));                       // { id, n, texto, escena } → cambios del movie still por voz
+      case 'creadorPrompts': return json_(creadorPromptsApi_(ses, body));                   // { escena } → prompts del cuadro y del still (estilo único; no genera)
       case 'estudio': return json_(estudioEstadoApi_(ses));                                 // Mini estudio (alma/estudio.html): lo guardado por sesión para retomar; solo el principal y sus invitados (estudio.js)
       case 'estudioSubir': return json_(estudioSubirApi_(ses, body));                       // { sesion, toma, intento, n, total, bytes, data, meta } → un trozo del WAV al Drive privado de alma@
       case 'estudioInvitar': return json_(estudioInvitarApi_(ses, body));                   // { email, quitar? } → quién más puede grabar; solo el principal

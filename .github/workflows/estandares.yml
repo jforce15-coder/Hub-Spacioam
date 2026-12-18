@@ -1454,6 +1454,8 @@ jobs:
       - name: Modo creador, una sola pieza dibuja el storyboard (mismo JSON mismo SVG, lápiz azul, grises y papel), lo malo de Claude se rechaza diciendo qué usar, tope 2:00, tarjeta mixta TU VIDEO o POR GENERAR, cambios por voz primero el storyboard
         # 14-dic-2026 (registro pjmxnc57n8715): Juan quiere describir la escena y ver el storyboard como los story sketch de los 80 y 90.
         run: node .github/creador-lapiz.js
+      - name: Storyboards, el estilo vive en una sola pieza (Disney 80 y 90 y Pixar; sin monigotes) y el Modo creador va Storyboard, Movie still y Creación con notas por voz pegadas al cuadro
+        run: node .github/storyboard-estilo.js
 
       - name: Un solo contrato para las respuestas (A2UI v1.0) - lector, catálogo, acciones, formularios, WhatsApp y voz
         # 27-nov-2026 (#1113): las opciones vivían en cinco formatos y la respuesta volvía como texto que había que adivinar.

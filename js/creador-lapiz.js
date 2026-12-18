@@ -18,7 +18,12 @@
      tope(paneles)               → { paneles, total, avisos }: tomas de 3 a 8 s, los tramos propios con su duración real,
                                    y nunca más de 2:00 (TOPE_S); lo que sobra se recorta y se avisa
      aplicarCambios(e, cambios)  → { escena, paneles: [n que se redibujan, primero], personajes: [id] }
-     normalizar(e)               → la escena con todo lo que falta puesto (lo mismo que dibuja)
+     normalizar(e)               → la escena con todo lo que falta puesto (lo mismo que dibuja), con su fase
+     El proceso (Juan, 18-dic-2026): fase storyboard → still → creacion. puedeFase(e, fase) → { ok, falta };
+     fichaDeStoryboard(p, e) · aplicarFicha(e, n, cambios) (el movie still: personajes, escena, iluminación, escenario,
+     efectos) · agregarNota(e, n, 'escena'|'transicion', texto, voz) · transicionDe(texto) · fichaFalta(p).
+     Este SVG es el boceto rápido y sin costo; el estilo del cuadro terminado (Disney 80-90 y Pixar) y su prompt viven en
+     apps-script/storyboardestilo.js (Decisión 125 (docs/decisiones/125-estilo-de-storyboards-y-proceso-del-creador.md)).
      ESQUEMA                     → las listas que acepta (las lee el prompt de Claude) */
 (function (raiz) {
   'use strict';
@@ -46,7 +51,12 @@
     complexion: ['normal', 'robusto', 'delgado'],
     pelo: ['corto', 'largo', 'calvo', 'chongos', 'coleta', 'rizado'],
     accesorio: ['lentes', 'lentes_aviador', 'sombrero', 'gorra', 'casco', 'bufanda', 'mochila'],
-    atuendo: ['diario', 'chumpa', 'ciclista', 'vestido', 'traje', 'deportivo']
+    atuendo: ['diario', 'chumpa', 'ciclista', 'vestido', 'traje', 'deportivo'],
+    /* El proceso (Juan, 18-dic-2026): Storyboard → Movie still → Creación. */
+    fase: ['storyboard', 'still', 'creacion'],
+    ficha: ['personajes', 'escena', 'iluminacion', 'escenario', 'efectos'],
+    acabado: ['cine', 'animacion_3d'],
+    transicion: ['corte', 'fundido', 'encadenado', 'barrido', 'raccord', 'fundido_negro']
   };
   var GIRO_T = { frente: 0, tres_cuartos: 0.7, perfil: PI / 2, espalda: PI };
 
@@ -621,8 +631,23 @@
           giro: uno(g.giro, ESQUEMA.giro, 'tres_cuartos'), mira: uno(g.mira, ESQUEMA.mira, 'der'), expresion: uno(g.expresion, ESQUEMA.expresion, 'neutro'),
           en: g.en === 'bici' ? 'bici' : '', atuendo: g.atuendo ? String(g.atuendo) : '' };
       }),
-      palabra: String(p.palabra || '').slice(0, 16)
+      palabra: String(p.palabra || '').slice(0, 16),
+      still: normStill(p.still), notas: normNotas(p.notas),
+      transicion: { tipo: uno((p.transicion || {}).tipo, ESQUEMA.transicion, 'corte'), notas: normNotas((p.transicion || {}).notas) }
     };
+  }
+  /* El movie still de la escena (su ficha) y las notas de la Creación: viven pegados al panel. */
+  function normStill(st) {
+    st = st || {}; var o = {};
+    ESQUEMA.ficha.forEach(function (k) { o[k] = String(st[k] == null ? '' : st[k]).replace(/\s+/g, ' ').trim().slice(0, 400); });
+    o.acabado = uno(st.acabado, ESQUEMA.acabado, 'cine');
+    o.imagen = fotoOk(st.imagen) && !/^data:/.test(st.imagen) ? st.imagen : '';
+    return o;
+  }
+  function normNotas(l) {
+    return (Array.isArray(l) ? l : []).filter(function (x) { return x && String(x.texto || '').trim(); }).slice(-20).map(function (x) {
+      return { texto: String(x.texto).replace(/\s+/g, ' ').trim().slice(0, 600), voz: x.voz !== false, ts: num(x.ts, 0, 4102444800000, 0) };
+    });
   }
   /* Lo que Claude manda casi bien se arregla antes de validar (primera prueba real, 14-dic-2026): «encuadre general» o
      «plano medio» → general / medio; una bici con personaje es esa persona en bici; un perro no es personaje. */
@@ -668,7 +693,8 @@
       id: String(e.id || ''), titulo: String(e.titulo || '').slice(0, 80), seq: num(e.seq, 1, 99, 1),
       personajes: (Array.isArray(e.personajes) ? e.personajes : []).map(normPersonaje),
       material: (Array.isArray(e.material) ? e.material : []).map(function (m) { return { id: String(m.id || ''), tipo: m.tipo === 'foto' ? 'foto' : 'video', nombre: String(m.nombre || '').slice(0, 60), dur: num(m.dur, 0, 36000, 0), fotos: Array.isArray(m.fotos) ? m.fotos : [] }; }),
-      paneles: (Array.isArray(e.paneles) ? e.paneles : []).map(normPanel)
+      paneles: (Array.isArray(e.paneles) ? e.paneles : []).map(normPanel),
+      fase: uno(e.fase, ESQUEMA.fase, 'storyboard')
     };
   }
   function lista(l) { return l.join(', '); }
@@ -756,7 +782,7 @@
     e.paneles = (e.paneles || []).filter(function (p) { return quitar.indexOf(Number(p.n)) < 0; });
     (cb.paneles || []).forEach(function (p) {
       var n = Number(p.n), i = e.paneles.map(function (x) { return Number(x.n); }).indexOf(n);
-      if (i >= 0) e.paneles[i] = p; else e.paneles.push(p);
+      if (i >= 0) { var v = e.paneles[i]; e.paneles[i] = Object.assign({ still: v.still, notas: v.notas, transicion: v.transicion }, p); } else e.paneles.push(p);   // el movie still y las notas no se pierden al redibujar
       tocN.push(n);
     });
     e.paneles.sort(function (a, b) { return (Number(a.n) || 0) - (Number(b.n) || 0); });
@@ -765,6 +791,76 @@
     var viejos = e.paneles.map(function (p) { return Number(p.n); });
     e.paneles.forEach(function (p, i) { p.n = i + 1; });
     return { escena: e, paneles: tocN.map(function (n) { return viejos.indexOf(n) + 1; }).filter(function (n) { return n > 0; }), personajes: tocP };
+  }
+
+
+  /* ═════════ El proceso del Modo creador (Juan, 18-dic-2026): Storyboard → Movie still → Creación ═════════
+     «Una vez que tengamos el storyboard, vamos a generar un movie still de la escena. Ahí la persona va a empezar a definir
+     el personaje, las personas que están involucradas, la escena, iluminación, escenario, efectos… Lo define primero en el
+     movie still y ya después nos vamos a la creación… el usuario va poniendo notas sobre cada storyboard, sobre qué le
+     gustaría que pasara en esa escena y cómo le gustaría que fuera la transición entre esa escena y la siguiente. Dirigir
+     prácticamente la escena, pero con la voz.» El orden lo cuida puedeFase: no se salta un paso. */
+  var NOMBRE_FICHA = { personajes: 'personajes', escena: 'escena', iluminacion: 'iluminación', escenario: 'escenario', efectos: 'efectos' };
+  var FICHA_OBLIGA = ['personajes', 'escena', 'iluminacion', 'escenario'];   // los efectos pueden quedar en «ninguno»
+  function fichaFalta(p) {
+    var st = (p && p.still) || {}, conGente = ((p && p.figuras) || []).some(function (g) { return g && g.tipo === 'persona'; });
+    return FICHA_OBLIGA.filter(function (k) { return !(k === 'personajes' && !conGente) && !String(st[k] || '').trim(); });
+  }
+  /* El movie still arranca con lo que ya dice el storyboard (luz, lugar, quién sale y la nota): la persona solo corrige. */
+  var LUZ_TXT = { dia: 'luz de día', atardecer: 'luz cálida de atardecer', noche: 'de noche, luces prácticas' };
+  var LUGAR_TXT = { calle: 'una calle', fachadas: 'una calle con fachadas', interior: 'un interior', campo: 'el campo', playa: 'la playa', ciudad: 'la ciudad', cielo: 'el cielo', liso: '' };
+  function fichaDeStoryboard(p, e) {
+    var st = normStill(p && p.still), quien = [];
+    ((p && p.figuras) || []).forEach(function (g) {
+      if (!g || g.tipo !== 'persona') return;
+      var pj = personajeDe(e, g.personaje), t = pj ? (pj.nombre || pj.id) : 'una persona';
+      if (quien.indexOf(t) < 0) quien.push(t);
+    });
+    if (!st.personajes && quien.length) st.personajes = quien.join(', ');
+    if (!st.escena) st.escena = String((p && p.nota) || '');
+    if (!st.iluminacion && p && p.fondo) st.iluminacion = LUZ_TXT[p.fondo.luz] || '';
+    if (!st.escenario && p && p.fondo) st.escenario = LUGAR_TXT[p.fondo.lugar] || '';
+    return st;
+  }
+  function puedeFase(e, fase) {
+    var falta = [], ps = (e && e.paneles) || [];
+    if (ESQUEMA.fase.indexOf(fase) < 0) return { ok: false, falta: ['Esa fase no existe; usa una de: ' + lista(ESQUEMA.fase) + '.'] };
+    if (fase !== 'storyboard' && !ps.length) falta.push('Primero el storyboard: describe la escena.');
+    if (fase === 'creacion') ps.forEach(function (p) { var f = fichaFalta(p); if (f.length) falta.push('Movie still del panel ' + p.n + ': falta ' + f.map(function (k) { return NOMBRE_FICHA[k]; }).join(', ') + '.'); });
+    return { ok: !falta.length, falta: falta };
+  }
+  /* «Fundido a negro», «que se funda», «corte», «barrido»… → el tipo de transición (sin Claude, sin costo). */
+  function transicionDe(texto) {
+    var t = String(texto || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (/fund\w* (a|en) negro|a negro/.test(t)) return 'fundido_negro';
+    if (/encaden|disuelv|disolv|se mezcl/.test(t)) return 'encadenado';
+    if (/barr(ido|e)|swipe|whip/.test(t)) return 'barrido';
+    if (/raccord|match|misma forma|mismo movimiento/.test(t)) return 'raccord';
+    if (/fund/.test(t)) return 'fundido';
+    if (/corte|corta|cortar|directo/.test(t)) return 'corte';
+    return '';
+  }
+  /* Una nota dictada se pega a su cuadro: donde = 'escena' (qué pasa) o 'transicion' (cómo pasa al siguiente). */
+  function agregarNota(e, n, donde, texto, voz) {
+    e = JSON.parse(JSON.stringify(e || {}));
+    var t = String(texto || '').replace(/\s+/g, ' ').trim(), ps = e.paneles || [], i = ps.map(function (p) { return Number(p.n); }).indexOf(Number(n));
+    if (!t) return { ok: false, error: 'La nota llegó vacía: dila otra vez.' };
+    if (i < 0) return { ok: false, error: 'Toca primero el cuadro de la nota.' };
+    if (donde === 'transicion' && i === ps.length - 1) return { ok: false, error: 'El último cuadro no tiene siguiente: su nota va en la escena.' };
+    var p = ps[i] = normPanel(ps[i], i), nota = { texto: t.slice(0, 600), voz: voz !== false, ts: Date.now() };
+    if (donde === 'transicion') { p.transicion.notas = normNotas(p.transicion.notas.concat([nota])); var tp = transicionDe(t); if (tp) p.transicion.tipo = tp; }
+    else p.notas = normNotas(p.notas.concat([nota]));
+    return { ok: true, escena: e, panel: p.n };
+  }
+  /* Un cambio del movie still (de Claude, por voz): solo los campos de la ficha. */
+  function aplicarFicha(e, n, cambios) {
+    e = JSON.parse(JSON.stringify(e || {}));
+    var ps = e.paneles || [], i = ps.map(function (p) { return Number(p.n); }).indexOf(Number(n));
+    if (i < 0) return { ok: false, error: 'No está el panel ' + n + '.' };
+    var st = fichaDeStoryboard(ps[i], e), c = cambios || {};
+    ESQUEMA.ficha.concat(['acabado']).forEach(function (k) { if (c[k] != null && String(c[k]).trim()) st[k] = c[k]; });
+    ps[i].still = normStill(st);
+    return { ok: true, escena: e, panel: Number(n) };
   }
 
   /* ═════════ El panel: fondo + figuras + cámara (o el cuadro real de Tu material) ═════════ */
@@ -933,6 +1029,7 @@
 
   var API = { panel: panel, tarjeta: tarjeta, hoja: hoja, giroGrande: giroGrande, validarEscena: validarEscena, reparar: reparar, validarPanel: validarPanel, validarPersonaje: validarPersonaje,
     tope: tope, aplicarCambios: aplicarCambios, normalizar: normalizar, normPanel: normPanel, normPersonaje: normPersonaje, mmss: mmss, fotoOk: fotoOk,
-    ESQUEMA: ESQUEMA, TOPE_S: TOPE_S, TOMA_MIN: TOMA_MIN, TOMA_MAX: TOMA_MAX, version: '2026-12-14' };
+    fichaFalta: fichaFalta, fichaDeStoryboard: fichaDeStoryboard, puedeFase: puedeFase, transicionDe: transicionDe, agregarNota: agregarNota, aplicarFicha: aplicarFicha,
+    ESQUEMA: ESQUEMA, TOPE_S: TOPE_S, TOMA_MIN: TOMA_MIN, TOMA_MAX: TOMA_MAX, version: '2026-12-18' };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else raiz.CreadorLapiz = API;
 })(typeof window !== 'undefined' ? window : this);

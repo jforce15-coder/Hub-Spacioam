@@ -71,7 +71,7 @@
     var reloj = setTimeout(function () { if (ctl) ctl.abort(); }, action === 'mapasAjustar' || action === 'pruebaNota' ? 150000 : LENTAS[action] ? 60000 : 25000);
     /* Enviar un mensaje: keepalive hace que el pedido termine de salir aunque se cierre la pestaña o se cambie de app;
        el servidor lo envía igual y avisa a quien lo escribió si no salió (apps-script/envio.js). */
-    var seguir = SALEN[action] === 1;
+    var seguir = SALEN[action] === 1 || COLA_SI[action] === 1;   // lo de la cola sin pérdidas también termina de salir al cerrar
     return fetch(CFG.url, {
       method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, cache: 'no-store', keepalive: seguir, signal: ctl ? ctl.signal : undefined,
       body: JSON.stringify(Object.assign({ hub: 1, action: action, token: CFG.token, session: global.SAAuth && SAAuth.session ? SAAuth.session() : null }, payload || {}))
@@ -89,6 +89,77 @@
       })
       .catch(function (e) { clearTimeout(reloj); return { ok: false, error: e && e.name === 'AbortError' ? 'timeout' : 'red', detail: String(e) }; });
   }
+
+  /* ── COLA SIN PÉRDIDAS (Juan, 18-dic-2026: «al seleccionar ya quisiera salir de esa pantalla… se queda guardando en el
+     background. Si no pudo guardar… seguimos intentando y se queda guardado en el dispositivo. Esa elección nunca la
+     perdemos»). UNA sola función para lo que Juan decide con un toque: colaMandar(action, body, clave) lo guarda PRIMERO en
+     el aparato (localStorage «alma-cola-envios», el mismo origen en el navegador y en la app) y responde en el acto; el
+     envío al Hub va atrás, con reintentos (COLA_ESPERAS y luego cada COLA_CADA), y se borra del aparato solo cuando el Hub
+     dice ok. Cada envío lleva su cid: el Hub no guarda dos veces lo mismo (pruebaElegir_, apps-script/pruebaguiada.js). La
+     misma clave (p. ej. una prueba y su pregunta) se queda solo con lo último: elegir B y deshacer antes de que salga manda
+     solo lo último, en orden. La vacía cualquier página de Alma que cargue este archivo: al cargar, al volver la red
+     (online) y al volver a la app (visibilitychange). Solo acciones que el Hub repite sin duplicar (COLA_SI). Si el Hub la
+     rechaza COLA_RINDE veces (no la red: el Hub mismo, p. ej. «Esa opción no existe»), se suelta y se avisa a quien oye
+     (colaOir) con ok false. Decisión 133 (docs/decisiones/133-elegir-se-guarda-primero-en-el-aparato.md): la elección se guarda primero en el aparato. ── */
+  var COLA_LS = 'alma-cola-envios', COLA_SI = { pruebaElegir: 1 }, COLA_ESPERAS = [2e3, 8e3, 30e3, 60e3], COLA_CADA = 300e3, COLA_RINDE = 5, COLA_MAX = 60;
+  var COLA = { mem: null, yendo: '', timer: 0, oyen: [], tanda: false };
+  var COLA_RED = /^(red|timeout|google_no_cargo|session|sin_sesion)$|^HTTP /;   // fallas de camino: se reintenta sin tope
+  function colaLeer() {
+    try { var l = JSON.parse(global.localStorage.getItem(COLA_LS) || '[]'); if (Array.isArray(l)) { COLA.mem = l; return l.slice(); } } catch (e) {}
+    return (COLA.mem || []).slice();   // sin localStorage (modo privado): vive en memoria mientras la página esté abierta
+  }
+  function colaEscribir(l) { COLA.mem = l.slice(-COLA_MAX); try { global.localStorage.setItem(COLA_LS, JSON.stringify(COLA.mem)); return true; } catch (e) { return false; } }
+  function colaCid() { return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function colaAvisar(x) { COLA.oyen.slice().forEach(function (fn) { try { fn(x); } catch (e) {} }); }
+  function colaMandar(action, body, clave) {
+    if (COLA_SI[action] !== 1) return { ok: false, error: 'Esa acción no va por la cola.' };
+    var o = { cid: colaCid(), action: action, body: Object.assign({}, body || {}), clave: String(clave || ''), creada: Date.now(), intentos: 0, proximo: 0 };
+    o.body.cid = o.cid;
+    var l = colaLeer().filter(function (x) { return !(o.clave && x.clave === o.clave && x.cid !== COLA.yendo); });   // la misma clave: vale lo último
+    l.push(o); var guardada = colaEscribir(l);
+    setTimeout(colaAgenda, 0);
+    return { ok: true, cid: o.cid, en_aparato: guardada };
+  }
+  function colaQuitar(cid) { colaEscribir(colaLeer().filter(function (x) { return x.cid !== cid; })); }
+  function colaAgenda() {
+    clearTimeout(COLA.timer);
+    if (COLA.tanda) return;
+    var l = colaLeer(), ya = Date.now(), prox = Infinity, o = null;
+    l.forEach(function (x) { if (!o && (x.proximo || 0) <= ya) o = x; else if ((x.proximo || 0) > ya) prox = Math.min(prox, x.proximo); });
+    if (!o) { if (prox < Infinity) COLA.timer = setTimeout(colaAgenda, Math.max(1000, prox - ya)); return; }
+    var hay = global.SAAuth && SAAuth.session ? SAAuth.session() : null;
+    if (!hay) { colaFallo(o, 'sin_sesion'); return; }   // sin sesión espera: al entrar, sale
+    if (global.navigator && navigator.onLine === false) { colaFallo(o, 'red'); return; }
+    COLA.tanda = true; COLA.yendo = o.cid;
+    call(o.action, o.body).then(function (r) {
+      COLA.tanda = false; COLA.yendo = '';
+      if (r && r.ok) { colaQuitar(o.cid); colaAvisar({ cid: o.cid, action: o.action, body: o.body, clave: o.clave, ok: true, r: r }); }
+      else colaFallo(o, (r && r.error) || 'red', true);
+      colaAgenda();
+    });
+  }
+  function colaFallo(o, error, hub) {
+    var red = COLA_RED.test(String(error));
+    var l = colaLeer(), x = l.filter(function (y) { return y.cid === o.cid; })[0];
+    if (x) {
+      x.intentos = (x.intentos || 0) + 1; x.rechazos = (x.rechazos || 0) + (red ? 0 : 1); x.ultimo = String(error).slice(0, 160);
+      x.proximo = Date.now() + (COLA_ESPERAS[Math.min(x.intentos, COLA_ESPERAS.length + 1) - 1] || COLA_CADA);
+      if (!red && x.rechazos >= COLA_RINDE) { l = l.filter(function (y) { return y.cid !== x.cid; }); colaAvisar({ cid: x.cid, action: x.action, body: x.body, clave: x.clave, ok: false, error: x.ultimo }); }
+      colaEscribir(l);
+    }
+    if (!hub) { var prox = Infinity; colaLeer().forEach(function (y) { prox = Math.min(prox, y.proximo || 0); }); if (prox < Infinity) COLA.timer = setTimeout(colaAgenda, Math.max(1000, prox - Date.now())); }
+  }
+  function colaPendientes(action) { return colaLeer().filter(function (x) { return !action || x.action === action; }).map(function (x) { return { cid: x.cid, action: x.action, body: x.body, clave: x.clave, creada: x.creada, intentos: x.intentos || 0 }; }); }
+  function colaOir(fn) { COLA.oyen.push(fn); return function () { COLA.oyen = COLA.oyen.filter(function (f) { return f !== fn; }); }; }
+  /* La vacía cualquier página que cargue este archivo: al cargar (sin estorbarle), al volver la red y al volver a la app */
+  if (global.addEventListener) {
+    global.addEventListener('online', function () { colaFallas0(); colaAgenda(); });
+    global.addEventListener('pageshow', function () { setTimeout(colaAgenda, 1500); });
+    if (global.document) document.addEventListener('visibilitychange', function () { if (!document.hidden) { colaFallas0(); colaAgenda(); } });
+    setTimeout(colaAgenda, 1500);
+  }
+  /* Volvió la red o la app: lo que esperaba por la red sale ya (sin esperar sus 5 min) */
+  function colaFallas0() { var l = colaLeer(), cambio = false; l.forEach(function (x) { if (!x.rechazos && x.proximo) { x.proximo = 0; cambio = true; } }); if (cambio) colaEscribir(l); }
 
   global.ALMA = {
     SHEET: CFG.sheetId,
@@ -214,6 +285,9 @@
     /* Pruebas v2 (#1220): la barra de chat de la prueba (texto, foto o nota de voz) y elegir A · B · C ahí mismo → ajustes del proyecto */
     pruebaNota: function (b) { return call('pruebaNota', b || {}); },
     pruebaElegir: function (b) { return call('pruebaElegir', b || {}); },
+    /* La cola sin pérdidas (arriba): mandar(action, body, clave) → { ok, cid } en el acto; pendientes(action?) lo que aún no
+       llega; oir(fn) → fn({ cid, action, body, clave, ok, r | error }) cuando llega o se suelta (devuelve cómo dejar de oír). */
+    cola: { mandar: colaMandar, pendientes: colaPendientes, oir: colaOir, vaciar: function () { colaFallas0(); colaAgenda(); } },
     /* Plataforma de pruebas (4-dic-2026, apps-script/pruebahistorial.js): el historial (nada se borra) y abrir sin probar */
     pruebasHistorial: function (o) { return call('pruebasHistorial', o && o.primeros ? { primeros: o.primeros } : {}); },   // { primeros: 10 }: solo lo de arriba (rápido, 7-dic-2026)
     pruebaDetalle: function (id) { return call('pruebaDetalle', { id: id }); },

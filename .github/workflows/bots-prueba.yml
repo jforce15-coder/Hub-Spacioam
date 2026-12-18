@@ -78,6 +78,11 @@ jobs:
         if: always()
         run: node .github/armazon-prueba-navegador.js
 
+      - name: Elegir sin red en el navegador (se marca al instante, Atrás invita, llega una vez al volver la red)
+        # 18-dic-2026: «si se va la señal, se cierra la aplicación o lo que sea, esa opción ya quedó elegida» (Decisión 133).
+        if: always()
+        run: node .github/elegir-sin-red-navegador.js
+
       - name: Modo instrucción en el navegador (la roca con el micrófono, silencio, la instrucción al Hub y en la app el Modo calle)
         # 5-dic-2026: «Alma se transforma en el botón del micrófono… Tiene que ser silencio». Si falla, el arreglo va en
         # js/sa-nav.js (almaInstruccion, rocaInstruccion) o en AlmaInstruccion de alma/inicio.html.

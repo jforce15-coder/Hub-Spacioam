@@ -36,10 +36,12 @@ var VIVO_ALMA_PIDE_SI_RE_ = /lo env[ií]o|lo mando|se lo (?:mando|env[ií]o)|esp
 var VIVO_VACIAS_ = {}; ('alma que con del los las una uno para por pase paso como esta este eso esto cuentame cuenta estado quedo hizo hiciste ' +
   'escribiste mandaste enviaste respondiste mensaje mensajes huesped huespeda pendiente envio enviar salio salida pedido tema sobre ' +
   'tienes tiene listo lista listos listas habia pedi pediste encargue terminaste terminado acabaste claudio').split(' ').forEach(function (w) { VIVO_VACIAS_[w] = 1; });
-var VIVO_MICRO_GENERICAS_RE_ = /^(?:revis|arregl|cambi|mejor|correg|ajust|error|falla|fallo|problem|guardi|prueb|verific|chequ|pendient|asunto|cosas?$)/;
+var VIVO_MICRO_GENERICAS_RE_ = /^(?:revis|arregl|cambi|mejor|correg|ajust|error|falla|fallo|problem|guardi|prueb|verific|chequ|pendient|asunto|cosas?$|proces|tramit|avanc|progres|gestion|situacion|seguimient|status|estatus|prepar|preparativ|hacer$|hecho$)/;
 /* Un pedido a Claudio se empata por su TEMA, nunca por un verbo común ni por las 4 primeras letras (guardia 10-dic-2026,
    conv_4301m9g13s9veqda6m6bmwppnrkn: «¿qué pasó con la mala calificación…? revísalo» se contestó con el estado de
-   «Revisión de Física»). La palabra tiene que estar entera al inicio de una palabra del texto. */
+   «Revisión de Física»). La palabra tiene que estar entera al inicio de una palabra del texto.
+   Guardia 18-dic-2026 (conv_1201ma4zwbtne3qrpxmvs9fjcy6y): «¿cómo va el proceso de mi trámite?» se contestó con
+   «ya quedó Preparar el proceso de onboarding»: «proceso», «trámite», «avance» y parecidas tampoco son un tema. */
 function vivoMicroCoincide_(w, texto) { return (' ' + vivoNorm_(texto) + ' ').indexOf(' ' + w) >= 0; }
 
 function vivoNorm_(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9ñ\s]/g, ' ').replace(/\s+/g, ' ').trim(); }

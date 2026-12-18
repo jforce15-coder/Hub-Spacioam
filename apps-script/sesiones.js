@@ -80,7 +80,7 @@ var SES_TOLERA_ = 2.5, SES_CALIENTE_S_ = 120, SES_FIJO_MIN_ = 10, SES_PRUEBA_CAC
 /* «Te toca a ti» con el Navegador esperando el Safari (Juan, 13-dic-2026: se quedó dormido esperando el respaldo y Juan no
    sabía qué hacer): pasado este tiempo la app muestra el aviso con «Listo, sigue». */
 var SES_SAFARI_AVISO_MS_ = 90000;
-var SES_MOTIVOS_ = { clave: 'Inicia sesión en', codigo: 'Escribe el código de', tarjeta: 'Escribe la tarjeta en', captcha: 'Demuestra que eres humano en', pago: 'Aprueba el pago en', acceso: 'Da el permiso en' };   // las frases del modo enfoque (alma-app EnfoqueReglas)
+var SES_MOTIVOS_ = { clave: 'Inicia sesión en', codigo: 'Escribe el código de', tarjeta: 'Escribe la tarjeta en', captcha: 'Demuestra que eres humano en', pago: 'Aprueba el pago en', acceso: 'Da el permiso en', llave: 'Guarda tu llave nueva de' };   // las frases del modo enfoque (alma-app EnfoqueReglas)
 var SES_ROLES_ = ['coordinador', 'buscador', 'navegador', 'revisor'];
 /* La cola del carril para las sesiones de Claude Code (sesiones_probar con tarea): cuántas tareas caben y cuánto se
    guarda el lugar de una tarea que no pide paso. */
@@ -345,7 +345,7 @@ function sesFila_(ahora, rol, ap, tipo, paso, res, id) { return { ts: ahora, rol
    llega al agente), privada, permiso, fila } o { ok: false, error }. */
 /* vivos (opcional): los aparatos que laten, para reencolar un paso que la app devolvió con no_disponible. */
 function sesResultado_(s, ap, r, ahora, vivos) {
-  r = r || {};
+  r = typeof cuatroTaparLlaves_ === 'function' ? cuatroTaparLlaves_(r || {}) : (r || {});   // una llave a la vista nunca se guarda ni llega al modelo (Decisión 116 (docs/decisiones/116-los-4-bloquean-el-valor-de-una-llave.md))
   var rol = null, p = null;
   SES_ROLES_.forEach(function (k) { s.roles[k].pasos.forEach(function (q) { if (q.id === String(r.id || '')) { rol = k; p = q; } }); });
   if (!rol) return { ok: false, error: 'Ese paso ya no está (se canceló o venció).' };

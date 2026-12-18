@@ -107,12 +107,28 @@ function cuatroAjustesValidar_(b, actuales) {
   return { ok: true, valores: out };
 }
 
+/* El VALOR de una llave o token (Juan, 17-dic-2026, pedido pc1797550473825): sk-… (DashScope, OpenAI, Anthropic), AIza…
+   (Google), gh?_… (GitHub), xox?-… (Slack) y un JWT. Decisión 116 (docs/decisiones/116-los-4-bloquean-el-valor-de-una-llave.md). */
+var CUATRO_LLAVE_RE_ = /\b(sk-[A-Za-z0-9_-]{20,}|AIza[0-9A-Za-z_-]{30,}|gh[pousr]_[A-Za-z0-9]{30,}|xox[abprs]-[A-Za-z0-9-]{20,}|eyJ[A-Za-z0-9_-]{15,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,})/g;
+function cuatroPareceLlave_(t) { CUATRO_LLAVE_RE_.lastIndex = 0; return CUATRO_LLAVE_RE_.test(String(t || '')); }
+/* Tapa cualquier valor de llave en un texto, lista u objeto (lo que vuelve de una pestaña nunca guarda una llave). */
+function cuatroTaparLlaves_(v) {
+  if (typeof v === 'string') return v.replace(CUATRO_LLAVE_RE_, '«llave tapada»');
+  if (Array.isArray(v)) return v.map(cuatroTaparLlaves_);
+  if (v && typeof v === 'object') { var o = {}; Object.keys(v).forEach(function (k) { o[k] = cuatroTaparLlaves_(v[k]); }); return o; }
+  return v;
+}
 /* Datos de tarjeta, contraseñas, códigos y llaves: nunca pasan por un agente (los escribe Juan: «Te toca a ti»). */
 function cuatroSecreto_(t) {
   t = String(t || '');
   if (/(?:\d[ -]?){13,19}/.test(t.replace(/[^\d -]/g, ' '))) return 'Eso parece un número de tarjeta: el agente nunca ve ni guarda datos de tarjeta.';
+  if (cuatroPareceLlave_(t)) return 'Eso parece una llave o un token: el agente nunca la ve ni la guarda (la copia Juan a Ajustes › Llaves).';
   var n = t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-  if (/\b(cvv|cvc|tarjeta de (credito|debito)|numero de (la )?tarjeta|fecha de vencimiento de la tarjeta|contrasena|password|clave de acceso|codigo de (verificacion|seguridad|acceso|la puerta|puerta)|api ?key|token|llave del? (api|robot|hub))\b/.test(n))
+  if (/\b(cvv|cvc|tarjeta de (credito|debito)|numero de (la )?tarjeta|fecha de vencimiento de la tarjeta|contrasena|password|clave de acceso|codigo de (verificacion|seguridad|acceso|la puerta|puerta)|llave del? (robot|hub))\b/.test(n))
+    return 'Contraseñas, códigos, llaves y tarjetas no pasan por un agente: los escribe Juan («Te toca a ti»).';
+  /* Ir a la página de las llaves y tocar «Create API Key» sí se puede; lo que nunca pasa es el valor ni pedir escribirlo,
+     copiarlo, leerlo o guardarlo. Decisión 116 (docs/decisiones/116-los-4-bloquean-el-valor-de-una-llave.md). */
+  if (/\b(escrib\w*|pega\w*|copi\w*|guard\w*|anot\w*|apunt\w*|dict\w*|dime|dinos|lee\w*|leer|mand\w*|envi\w*|compart\w*|memoriz\w*)\s+(\w+\s+){0,3}(api ?keys?|tokens?|la llave|una llave|las llaves|el secreto)\b/.test(n))
     return 'Contraseñas, códigos, llaves y tarjetas no pasan por un agente: los escribe Juan («Te toca a ti»).';
   return '';
 }
@@ -986,7 +1002,7 @@ function cuatroReabrir_(e, ahora, topes, id) {
   ped.retomas = 0;
   cuatroAPendiente_(e, ahora, ped, 'Se había trabado y se reabrió.', '');
   var r = cuatroEncendido_(e, ahora) ? { ok: true, retomados: cuatroRetomar_(e, ahora) } : cuatroEncender_(e, ahora, topes, 'Hub (reabre un pedido de Juan)');
-  return { ok: true, pedido: ped.id, estado: ped.estado, retomados: r.retomados || 0, que: 'Reabierto: retoma desde donde iba.' };
+  return { ok: true, pedido: ped.id, quedo: ped.estado, retomados: r.retomados || 0, que: 'Reabierto: retoma desde donde iba.' };
 }
 /* Destrabar al Coordinador (robot cuatro_reiniciar { rol: 'coordinador' } y el botón «Reiniciar»): vuelve a trabajar con su
    nota, sin empezar de cero, y cuatroCon_ lanza su turno real. Libre con su cola esperando: toma el siguiente. Decisión 110 (docs/decisiones/110-retomar-lanza-el-turno-real.md). */
@@ -1075,7 +1091,7 @@ function cuatroRobot_(b) {
   }
   if (b.action === 'cuatro_reabrir') {   // reabrir un pedido de Juan que quedó trabado (Decisión 115): no crea ni toca otros
     var ra = cuatroCon_(CUATRO_PROP_, function (e, ahora, topes) { return cuatroReabrir_(e, ahora, topes, b.pedido); });
-    return { ok: ra.ok !== false, error: ra.error || '', que: ra.que || '', pedido: ra.pedido || '', estado: ra.estado || '', retomados: ra.retomados || 0 };
+    return { ok: ra.ok !== false, error: ra.error || '', que: ra.que || '', pedido: ra.pedido || '', quedo: ra.quedo || '', retomados: ra.retomados || 0 };
   }
   if (b.action === 'cuatro_pendientes') {   // la migración de la Decisión 104 (no enciende nada: retoman cuando Juan los encienda)
     var mg = cuatroCon_(CUATRO_PROP_, function (e, ahora) { return { ok: true, m: cuatroPendientesMigrar_(e, ahora, b.dias, b.unir, b.agrega) }; });

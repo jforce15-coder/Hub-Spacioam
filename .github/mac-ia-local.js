@@ -71,6 +71,8 @@ ok(!/<key>(Sockets|inetdCompatibility)<\/key>/.test(plist), 'El agente no abre p
 const ESC = leer('apps-script/escritorio.js'), CUA = leer('apps-script/cuatro.js'), COD = leer('apps-script/Código.js'), LLA = leer('apps-script/llaves.js');
 const ctx = { console };
 vm.createContext(ctx);
+vm.runInContext(CUA.split('\n').filter((l) => /^var CUATRO_LLAVE_RE_/.test(l)).join('\n'), ctx);   // Decisión 116 (docs/decisiones/116-los-4-bloquean-el-valor-de-una-llave.md)
+vm.runInContext(sacar(CUA, 'cuatroPareceLlave_'), ctx);
 vm.runInContext(sacar(CUA, 'cuatroSecreto_'), ctx);
 vm.runInContext(leer('apps-script/secretos.js'), ctx);
 vm.runInContext(ESC.split('\n').filter((l) => /^var ESC_/.test(l)).join('\n'), ctx);
@@ -123,7 +125,8 @@ const f = { console: { log() {}, error() {} }, Date, JSON, Math,
   LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {}, hasLock: () => false }) } };
 vm.createContext(f);
 vm.runInContext(leer('apps-script/candado.js'), f);
-['cuatroSecreto_'].forEach((n) => vm.runInContext(sacar(CUA, n), f));
+vm.runInContext(CUA.split('\n').filter((l) => /^var CUATRO_LLAVE_RE_/.test(l)).join('\n'), f);   // Decisión 116 (docs/decisiones/116-los-4-bloquean-el-valor-de-una-llave.md)
+['cuatroPareceLlave_', 'cuatroSecreto_'].forEach((n) => vm.runInContext(sacar(CUA, n), f));
 vm.runInContext(sacar(leer('apps-script/sesiones.js'), 'sesLlaveIgual_'), f);
 vm.runInContext(sacar(LLA, 'llave_'), f);
 vm.runInContext(leer('apps-script/secretos.js'), f);

@@ -116,6 +116,6 @@ El mercadeo da el **brief**; el diseño lo hacen las skills de diseño de la ses
 - **Los estudios con datos reales del negocio** (reservas, ingresos, reseñas con nombres, conversaciones) quedan en el
   scratchpad o en el Drive privado, nunca en el repo, los PRs ni los issues.
 - **A Juan se le responde en español simple** con el formato de tarjetas (Proyecto › Subproyecto; qué pasaba, qué hice,
-  qué necesito; una decisión a la vez; «Acciones» al final). Las guías están en inglés: lo que se le entrega a Juan va
+  qué necesito; solo lo nuevo; una decisión a la vez; «Acciones» al final; Decisión 127). Las guías están en inglés: lo que se le entrega a Juan va
   en español, y los textos para clientes en el idioma de esos clientes.
 - Las palabras de `docs/GLOSARIO.md` mandan: una palabra, un significado.

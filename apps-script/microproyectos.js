@@ -191,7 +191,21 @@ function microComoSeguir_(m, segunda, prAnterior) {
   if (m.ajustes.length > 1) return 'Claude ya empezó este microproyecto pero todavía no dejó rama ni PR: búscalos por el issue antes de empezar otra rama. No abras otro issue.';
   return 'Es un microproyecto nuevo: trabájalo en una rama nueva con su PR.';
 }
-var MICRO_RESPONDER_ = 'Al responder a Alma (respuesta_url) manda también «rama» (el nombre de tu rama) y el enlace del PR en «enlaces»: ' +
+/* LA FORMA DE RESPONDER A JUAN (Juan, 18-dic-2026: «me estás repitiendo y repitiendo el mismo texto múltiples veces…
+   algunos se van quedando como en ejecución y nunca tenemos un update»). La única copia en el código de la regla para lo
+   que Claudio le escribe en texto (el detalle de su respuesta, en el hilo de Claudio); .github/claudio/instrucciones.md
+   lleva la misma y .github/forma-de-responder.js revisa que las dos digan lo mismo y que nadie vuelva a pedir «En cola».
+   Lo de «nada se queda callado 24 h» no es prosa: lo hace la revisión diaria del registro (registroquieto.js).
+   Decisión 127 (docs/decisiones/127-la-forma-de-responder-a-juan.md) */
+var CLAUDIO_FORMA_JUAN_ = 'FORMA DE RESPONDER A JUAN (Decisión 127): ' +
+  '1) Solo lo nuevo: trae únicamente lo que cambió; nunca repitas tarjetas, listas ni enlaces que no cambiaron. ' +
+  '2) Sin lista «En cola»: lo abierto vive en el registro de proyectos (hub.spacioam.com/alma/proyectos.html). ' +
+  '3) Pedido nuevo: una línea «Anotado: X»; se vuelve a nombrar solo cuando avanza, se traba o necesita a Juan. ' +
+  '4) Cada decisión se pregunta UNA vez y queda en Pendientes; como mucho una pregunta abierta por respuesta. ' +
+  '5) De 5 a 10 líneas si no hay nada grande; tarjetas «Proyecto › Subproyecto» breves: Qué pasaba → Qué hice → Qué necesito. ' +
+  '6) Nunca prometas «va en un PR» sin lanzarlo en ese mismo turno.';
+var MICRO_RESPONDER_ = CLAUDIO_FORMA_JUAN_ + ' ' +
+  'Al responder a Alma (respuesta_url) manda también «rama» (el nombre de tu rama) y el enlace del PR en «enlaces»: ' +
   'así el siguiente ajuste sigue en el mismo PR. Si preguntas algo, pon las opciones como viñetas «• » debajo de la pregunta (2 a 5, cortas): Juan las toca como botones. ' +
   'Si Juan tiene que hacer algo él (abrir una página, copiar o pegar algo, tocar Permitir, ir a una pantalla de la app, elegir entre diseños con capturas, revisar una captura), mándalo en «acciones» (hasta 5, en orden): ' +
   '[{"tipo":"abrir_enlace|copiar_texto|pegar_en|elegir_opcion|aprobar|ver_captura|ir_a_pantalla","titulo":"corto, en imperativo","detalle":"una frase","enlace":"https://…","texto":"lo que copia","opciones":[{"t":"A · …","imagen":"https://…"}],"pantalla":"llaves|ajustes|biblioteca|conexiones|…","espera":true}]. ' +

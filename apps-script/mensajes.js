@@ -146,7 +146,10 @@ var MENSAJE_ACCION_ = {
   pend_repregunta: [{ texto: 'Contestar', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   /* Un paso de un trámite le toca a Juan (tramitepasos.js): «Ya lo hice» lo marca y Los 4 siguen.
      Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md) */
-  tramite_te_toca: [{ texto: 'Abrir', ir: true, recomendada: true }, MENSAJE_LUEGO_, { texto: 'Ya lo hice' }]
+  tramite_te_toca: [{ texto: 'Abrir', ir: true, recomendada: true }, MENSAJE_LUEGO_, { texto: 'Ya lo hice' }],
+  /* Lo que alguien estaba haciendo y lleva 24 h sin avance (registroquieto.js): Reintentar y Cerrar los hace regQuietoResponder_.
+     Decisión 127 (docs/decisiones/127-la-forma-de-responder-a-juan.md) */
+  proyecto_quieto: [{ texto: 'Ver', ir: true, recomendada: true }, { texto: 'Reintentar' }, { texto: 'Cerrar' }]
 };
 /* Lo que solo se lee (se queda en Notificaciones, la isla no lo cuenta). Un tipo nuevo de avisotexto.js va en una de las tres
    listas: lo revisa .github/notif-ajustes.js (bloque 14). */
@@ -299,6 +302,9 @@ function mensajeResponder_(ses, b) {
     if (!r.ok) return r;
     r.respuesta = r.dice;
   }
+  /* «Reintentar» o «Cerrar» del aviso «Sin avance en 24 h» (registroquieto.js; Decisión 127). */
+  var rq = a.tipo === 'proyecto_quieto' && typeof regQuietoResponder_ === 'function' ? regQuietoResponder_(adm, a.id, out.opcion) : null;
+  if (rq) { if (!rq.ok) return rq; r = { respuesta: rq.dice }; }
   if (m.donde && m.donde.t === 'pend' && m.donde.id) {
     var dice = out.opcion || (out.texto + (out.audio ? ' · Nota de voz: ' + out.audio : ''));
     try { r = pendResponderAnotado_(ses, { id: m.donde.id, texto: dice }); } catch (e) { console.error('mensajeResponder_ pend: ' + e); }

@@ -162,6 +162,12 @@ function avisoTexto_(tipo, d) {
       out = { titulo: 'Pedidos retomados',
         texto: 'Retomé ' + q(ns[0] || 'un pedido') + (ns.length > 1 ? ' y ' + (ns.length - 1) + (ns.length === 2 ? ' pedido más' : ' pedidos más') : '') + ' que esperaban; te aviso cuando cada uno quede.',
         datos: [lin('Pedidos', ns.join(' · ')), 'Qué falta: nada de tu parte', 'Dónde: en tu chat con Alma'] }; break; }
+    /* Nada se queda callado 24 h (registroquieto.js; Decisión 127 (docs/decisiones/127-la-forma-de-responder-a-juan.md)): UN aviso al día con lo
+       que alguien estaba haciendo y lleva 24 h sin avance; pide Ver · Reintentar · Cerrar (mensajes.js). */
+    case 'proyecto_quieto': { var nq = (d.nombres || []).map(function (x) { return avisoCorto_(x, 36); }).filter(Boolean), tq = Math.max(Number(d.total) || 0, nq.length), mq = tq - 1;
+      out = { titulo: 'Sin avance en 24 h',
+        texto: 'Sin avance en 24 h: ' + q(nq[0] || 'un trabajo') + (mq > 0 ? ' y ' + mq + ' más' : '') + '. ¿Lo reintento o lo cierro?',
+        datos: [lin('Trabajos', nq.join(' · ')), lin('Quieto', 'el más viejo lleva ' + (d.dias || 1) + (Number(d.dias) > 1 ? ' días' : ' día')), d.enlace ? 'Dónde: ' + d.enlace : ''] }; break; }
     default: out = { titulo: '', texto: avisoCorto_(d.texto, 400), datos: [] };
   }
   out.texto = avisoSinDatos_(out.texto);

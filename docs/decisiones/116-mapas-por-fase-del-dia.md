@@ -1,4 +1,4 @@
-# 113 · Los mapas de la app siguen la Fase del día (versión E)
+# 116 · Los mapas de la app siguen la Fase del día (versión E)
 **Estado:** vigente
 **Fecha:** 18-dic-2026 · **Quién decidió:** Juan (el 14-dic-2026, en la galería «¿Cuál es el bueno?», eligió la versión E
 —clay negro con edificios altos y horizonte blanco— y pidió que los mapas sigan los mismos momentos del día que la Barra de

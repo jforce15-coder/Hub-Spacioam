@@ -7,7 +7,7 @@
    Nunca edites esos bloques a mano.
    En la app de iPhone el clay sigue la Fase del día (cielo, niebla, tinte y luz; su fuente es Alma/EstiloMapaReglas.swift de
    alma-app). Aquí todavía es un solo tono: llevar la fase a los mapas del Hub queda pendiente.
-   Decisión 113 (docs/decisiones/113-mapas-por-fase-del-dia.md)
+   Decisión 116 (docs/decisiones/116-mapas-por-fase-del-dia.md)
      node tools/mapa-generar.js             los reescribe
      node tools/mapa-generar.js --revisar   falla si alguno no está al día (lo usa «Revisar estándares») */
 const fs = require('fs'), path = require('path');

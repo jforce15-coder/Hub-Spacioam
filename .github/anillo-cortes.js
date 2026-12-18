@@ -7,6 +7,7 @@
    3. Solo los últimos 5 cierres (antes 3; guardia 13-dic-2026), por usuario, y la propiedad cabe (~9 KB). El robot los lee con «anillo» (campo cortes).
    4. (guardia 17-dic-2026, #1526) La app vuelve a mandar pasos que ya llegaron: no se guardan otra vez, la misma llamada no
       ocupa tres cierres y los cortes de antes no se borran.
+   5. (guardia 18-dic-2026, #1877) La llamada web del Hub (vozWebPasos) guarda sus pasos con origen «web» y su cierre queda en los cortes.
    node .github/anillo-cortes.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -86,6 +87,13 @@ ok(ctx.anilloPasosGuardar_(null, ['x'], false) === 0, 'sin usuario no se guarda 
   const c4 = cortes().find(x => /13:59:37 Llamada terminada/.test(x.cierre));
   ok(c4 && new Set(c4.pasos).size === c4.pasos.length, '4 · los pasos del cierre no tienen copias');
   ok(ctx.anilloPasosGuardar_(JUAN, ['Paso sin hora', 'Paso sin hora'], false) === 2 && ctx.anilloPasosGuardar_(JUAN, ['Paso sin hora'], false) === 1, '4 · un paso sin hora no se toma por copia');
+}
+
+// 5. Pasos de la llamada web (#1877): origen «web» y su cierre queda en cortes
+{ ctx.anilloPasosGuardar_(JUAN, ['20:54:57 Llamada web conectada', '20:55:57 Llamada terminada (web): colgó ElevenLabs (1002 No user message) · 60 s · micrófono: sin audio (máx 0.00) · oculta 45 s'], false, 'web');
+  ok(app().some(x => x.origen === 'web' && /Llamada web conectada/.test(x.paso)), '5 · la llamada web guarda sus pasos con origen «web»');
+  ok(cortes().some(c => /Llamada terminada \(web\)/.test(c.cierre)), '5 · el cierre de la llamada web queda en los cortes');
+  ok(ctx.anilloPasosGuardar_(JUAN, ['10:00:00 x'], false) >= 0 && app().slice(-1)[0].origen === 'app', '5 · sin origen sigue siendo «app»');
 }
 
 process.exit(fallo);

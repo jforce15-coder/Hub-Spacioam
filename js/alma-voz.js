@@ -347,6 +347,34 @@
     /* Hablar con Claudio: quién habla ahora, si está hablando (para no cortarle la frase) y la serie de la conversación
        vigente (la que se cierra al cambiar de agente no termina la llamada). */
     var agente = "alma", habla = false, callada = 0, serie = 0, cambio = false, mod = null, colgo = false, convClaudio = "";
+    /* Pasos de la llamada web (guardia 18-dic-2026, #1877): una llamada web quedó «failed» en ElevenLabs (1002, no llegó voz de
+       Juan en 60 s) y no se supo si la página se fue a segundo plano o si el micrófono no mandaba audio. Cada llamada web deja
+       sus pasos en el Hub (vozWebPasos → registro del robot «anillo», origen «web»): motivo del cierre, segundos con audio del
+       micrófono (getInputVolume, cada 1 s) y tiempo oculta. Sin texto de la conversación. No cuelga al ocultarse: eso se decide
+       con una llamada real (parte 2). */
+    var wp = { t0: Date.now(), pasos: [], micMax: 0, micS: 0, muestras: 0, oculta: 0, ocultaMs: 0, mandado: false, cada: 0 };
+    function wpHora() { var d = new Date(); return [d.getHours(), d.getMinutes(), d.getSeconds()].map(function (n) { return (n < 10 ? "0" : "") + n; }).join(":"); }
+    function wpPaso(t) { wp.pasos.push(wpHora() + " " + String(t).slice(0, 140)); if (wp.pasos.length > 20) wp.pasos.shift(); }
+    function wpMic() { if (!vivo) return; var v = 0; try { v = vivo.getInputVolume() || 0; } catch (e) {} wp.muestras++; if (v > wp.micMax) wp.micMax = v; if (v > 0.02) wp.micS++; }
+    function wpOculta() { if (document.visibilityState === "hidden") { wp.oculta = Date.now(); wpPaso("Llamada web: la página quedó oculta"); } else if (wp.oculta) { wp.ocultaMs += Date.now() - wp.oculta; wp.oculta = 0; wpPaso("Llamada web: la página volvió a verse"); } }
+    function wpResumen() { var s = Math.round((Date.now() - wp.t0) / 1000), oc = wp.ocultaMs + (wp.oculta ? Date.now() - wp.oculta : 0);
+      return s + " s · micrófono: " + (wp.micS ? "con audio " + wp.micS + " s de " + wp.muestras + " (máx " + wp.micMax.toFixed(2) + ")" : "sin audio (máx " + wp.micMax.toFixed(2) + ")") + (oc ? " · oculta " + Math.round(oc / 1000) + " s" : ""); }
+    function wpQuitar() { wp.mandado = true; clearInterval(wp.cada); document.removeEventListener("visibilitychange", wpOculta); w.removeEventListener("pagehide", wpSale); }
+    function wpMandar(motivo, beacon) {
+      if (wp.mandado) return; wpQuitar();
+      wpPaso("Llamada terminada (web): " + motivo + " · " + wpResumen());
+      var dst = w.ALMA && w.ALMA.destino ? w.ALMA.destino() : null;
+      if (beacon && dst && dst.url && w.navigator && w.navigator.sendBeacon) {
+        try { var ses = w.SAAuth && w.SAAuth.session ? w.SAAuth.session() : null;
+          w.navigator.sendBeacon(dst.url, new Blob([JSON.stringify({ hub: 1, action: "vozWebPasos", token: dst.token, session: ses, pasos: wp.pasos })], { type: "text/plain;charset=utf-8" })); return; } catch (e) {}
+      }
+      hubPost("vozWebPasos", { pasos: wp.pasos });
+    }
+    function wpSale() { if (vivo) wpMandar("la página se cerró con la llamada abierta (pagehide)", true); }
+    function wpMotivo(d) { if (colgo) return "colgó Juan"; d = d || {}; var r = d.reason === "user" ? "colgó la página" : d.reason === "agent" ? "colgó ElevenLabs" : d.reason === "error" ? "error" : "se cerró";
+      var x = [d.closeCode, d.closeReason || d.message].filter(Boolean).join(" ");   // p. ej. «1002 No user message received…»
+      return r + (x ? " (" + String(x).slice(0, 90) + ")" : ""); }
+    document.addEventListener("visibilitychange", wpOculta); w.addEventListener("pagehide", wpSale);
     /* Alma habla de verdad (no solo el tecleo, que también llega como su voz): está sonando y dijo algo hace poco.
        finTexto: cuándo termina lo que dijo (su texto llega al empezar; al callar, ya terminó). */
     var textoAlma = 0, finTexto = 0;
@@ -384,7 +412,7 @@
       var yo = serie, claudio = agente === "claudio";
       var opt = {
         signedUrl: u, connectionType: "websocket", dynamicVariables: claudio ? (f.dynamic_variables || {}) : conCtx(f.dynamic_variables || {}),
-        onConnect: function (x) { if (yo !== serie) return; h.status("Te escucho"); if (!claudio && x && x.conversationId) { tvConv = convAqui = x.conversationId; vincular(x.conversationId, 0); vigilar(); }
+        onConnect: function (x) { if (yo !== serie) return; wpPaso("Llamada web conectada"); clearInterval(wp.cada); wp.cada = setInterval(wpMic, 1000); h.status("Te escucho"); if (!claudio && x && x.conversationId) { tvConv = convAqui = x.conversationId; vincular(x.conversationId, 0); vigilar(); }
           if (claudio && x && x.conversationId) { convClaudio = x.conversationId; avisoClaudio("entra", convClaudio); } },   // Panel de Claudio: la lista al entrar
         onAgentToolRequest: function (r) { if (yo !== serie || !r) return; coro.empieza(r.tool_call_id, String(r.tool_name || "")); },
         onInterruption: function () { if (yo !== serie) return; coro.corta(); },
@@ -393,8 +421,8 @@
           if (!claudio || !convClaudio || !/^claudio_/.test(String(r.tool_name || ""))) return; avisoClaudio("herramienta", convClaudio); },
         onMessage: function (x) { if (!x || yo !== serie) return; if (x.source === "ai") { textoAlma = Date.now(); finTexto = Math.max(finTexto, textoAlma) + coroReglas.duraTexto(x.message); } var t = x.source === "ai" ? limpiar(x.message) : x.message; if (t) { if (!claudio) { if (x.source === "ai") tvTurno(t); else tvYo = String(t); } h.message(x.source, t); if (o.alMensaje) { try { o.alMensaje(x.source, t); } catch (e) {} } } },
         onModeChange: function (x) { if (yo !== serie || !x) return; habla = x.mode === "speaking"; if (!habla) callada = Date.now(); if (!enChat) h.status(habla ? (claudio ? "Claudio habla" : "Alma habla") : "Te escucho"); },
-        onDisconnect: function () { if (yo !== serie) return; terminada(); },
-        onError: function (e) { if (yo !== serie) return; h.error(typeof e === "string" ? e : (e && e.message) || "Se perdió la conexión"); }
+        onDisconnect: function (d) { if (yo !== serie) return; wpMandar(wpMotivo(d)); terminada(); },
+        onError: function (e) { if (yo !== serie) return; wpPaso("Error: " + (typeof e === "string" ? e : (e && e.message) || "conexión")); h.error(typeof e === "string" ? e : (e && e.message) || "Se perdió la conexión"); }
       };
       /* mostrar_en_chat (#381): la app de iPhone la atiende en su voz nativa. Aquí, si la página no trae la suya
          (o.herramientas, p. ej. «Alma aquí»), se contesta enseguida que no se pudo: Alma lo dice por voz y nunca espera. */
@@ -446,7 +474,7 @@
     return Promise.all([ficha().then(function (f) { return firma().then(function (u) { return [f, u]; }); }), loadSdk(), unaVozOtra()]).then(function (r) {
       var f = r[0][0], u = r[0][1], m = r[1]; mod = m;
       if (r[2]) {   // una voz a la vez: la llamada sigue en el iPhone; aquí no se abre otra
-        colgo = true; h.status("La llamada sigue en tu " + r[2]);
+        colgo = true; wpQuitar(); h.status("La llamada sigue en tu " + r[2]);
         return new Promise(function (ok) { setTimeout(function () { coro.permitir(false); w.removeEventListener("sa-claudio-contexto", alContexto); h.ended(); ok(null); }, 1400); });
       }
       return abrir(f, m, u).catch(function (e) {
@@ -455,6 +483,7 @@
         return new Promise(function (ok) { setTimeout(ok, 600); }).then(firma).then(function (u2) { return abrir(f, m, u2); });
       });
     }).catch(function (e) {
+      wpQuitar();
       if (e && (e.name === "NotAllowedError" || e.name === "SecurityError")) throw new Error("Permite el micrófono para hablar con Alma.");
       if (e && e.name === "NotFoundError") throw new Error("No encontré un micrófono.");
       throw e;
@@ -464,7 +493,7 @@
       if (silencio) { try { conv.setVolume({ volume: 0 }); conv.sendContextualUpdate(EN_SILENCIO); } catch (e) {} }   // pedida en silencio: desde el saludo
       /* Todo va a la conversación vigente (la de Alma o la de Claudio). */
       return {
-        end: function () { var c = vivo; colgo = true; vivo = null; coro.permitir(false); saleClaudio(); agenteHalo("alma"); despedida(); try { c && c.endSession(); } catch (e) {} },
+        end: function () { var c = vivo; colgo = true; vivo = null; setTimeout(function () { wpMandar("colgó Juan"); }, 2500); coro.permitir(false); saleClaudio(); agenteHalo("alma"); despedida(); try { c && c.endSession(); } catch (e) {} },
         level: function () { try { return vivo ? vivo.getOutputVolume() : 0; } catch (e) { return 0; } },
         sendText: function (t) { try { vivo.sendUserMessage(t); } catch (e) {} },
         mute: function (on) { try { vivo.setMicMuted(!!on); } catch (e) {} },

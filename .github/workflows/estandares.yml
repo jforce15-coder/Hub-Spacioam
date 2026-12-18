@@ -1174,6 +1174,10 @@ jobs:
         # 12-dic-2026: Juan «ella me tiene que preguntar qué transporte quiero en la pantalla de inicio… y en todos los tiempos
         # de espera un temporizador alrededor de Alma, igual que en la cocina». Decisión 111 (docs/decisiones/111-mandado-transporte.md)
         run: node .github/transporte.js
+      - name: Alma guía, la frase y los dos botones arriba de la roca (dobles)
+        # 14-dic-2026: Juan eligió la C en el banco «Inicio › Alma guía (predicción y música)»: una frase de Alma según el
+        # contexto del momento y dos botones (la música y el Moment). Decisión 121 (docs/decisiones/121-alma-guia.md)
+        run: node .github/alma-guia.js
       - name: Música sin dispositivo activo, suena en el predeterminado o el teléfono, activa antes del play y reintenta, mensaje claro si no hay ninguno (dobles)
         # 17-nov-2026 (pedido pc1794924234976): «si no hay dispositivo activo de Spotify, reproducir en el actual o el predeterminado, sin error».
         run: node .github/musica-dispositivo.js apps-script

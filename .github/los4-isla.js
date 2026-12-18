@@ -21,7 +21,7 @@
       contado, el puente solo en la app, un fundido con reducir movimiento.
    5. El código: la isla deja a Los 4 en su casa al descansar (solo entran con un aviso) y recibe lo que llega; el inicio
       archiva solo lo que el Hub da por listo, con la física de siempre y el gesto de la roca, sin milisegundos sueltos.
-   6. Ninguna pantalla nueva pinta a Los 4 (AlmaCuatroColores) sin pasar por la isla (AlmaIslaReglas o AlmaIsla).
+   6. (Vive en .github/piezas.js, paso 4: Una pieza por cosa, Decisión 136.) Ninguna pantalla nueva pinta a Los 4 sin la isla.
    7. Adentro y afuera, híbrido, nunca 2 y 2 (Juan, 16-dic-2026: «estén en un lado o estén en el otro o estén abajo… no me
       gusta que estén 2 de un lado y 2 del otro. Eso lo quiero eliminar»): en cada aparato y cada lado (izquierda, derecha,
       debajo) los 4 van juntos en fila; adentro de la isla grande, juntos a un lado de la cámara; ladoAfuera nunca repite
@@ -289,26 +289,8 @@ const arch = (ini.match(/function archivarTanda\(\) \{[\s\S]*?function archivoAv
 ok(/AlmaIslaReglas|REG\.archivar\(/.test(arch) && /AlmaFisica\.llevar\(/.test(arch) && /SANav\.rocaGesto\("listo"\)/.test(arch), '5 · el destello: el plan de archivar, la física de siempre (llevar) y el gesto «listo» de la roca');
 ok(!/setTimeout\([^;]*,\s*\d{2,}\s*\)/.test(arch), '5 · sin milisegundos sueltos (todo pasa por rm = SANav.rocaMs)');
 
-/* 6 · ninguna pantalla pinta a Los 4 sin la isla */
-const CONOCIDAS = {
-  'js/alma-cuatro-colores.js': 'su fuente (los colores y la chispa)',
-  'js/alma-organigrama.js': 'Tu equipo: el organigrama dibuja a Los 4 como esferas del mapa, no salen a trabajar',
-  'js/sa-esfera.js': 'la esfera de encargo: solo el color del punto de quien la tiene',
-  'alma/los4.html': 'Sesiones de Los 4: solo el color de la tarjeta de cada uno (no salen a trabajar)',
-  'alma/progreso.html': 'Progreso de cada pedido: Los 4 son los puntos de la línea de tiempo de cada pedido, quietos en su lugar (Decisión 100)'
-};
-const fuera = [];
-(function andar(dir) {
-  for (const n of fs.readdirSync(path.join(R, dir))) {
-    if (/^(node_modules|\.git|\.github)$/.test(n)) continue;
-    const f = path.join(dir, n), st = fs.statSync(path.join(R, f));
-    if (st.isDirectory()) { andar(f); continue; }
-    if (!/\.(html|js)$/.test(n)) continue;
-    const s = fs.readFileSync(path.join(R, f), 'utf8');
-    if (/AlmaCuatroColores/.test(s) && !/AlmaIslaReglas|AlmaIsla\./.test(s) && !CONOCIDAS[f.split(path.sep).join('/')]) fuera.push(f);
-  }
-})('.');
-ok(!fuera.length, '6 · Los 4 salen de la isla: ' + (fuera.length ? fuera.join(', ') + ' los pinta sin AlmaIslaReglas (casa / salir / volver) ni AlmaIsla: ponlos con esa pieza' : 'toda pantalla que los pinta pasa por la isla'));
+/* 6 · ninguna pantalla pinta a Los 4 sin la isla: vive en .github/piezas.js (paso 4, Una pieza por cosa, Decisión 136), con su
+   lista cerrada y la pieza de Los 4 que usan todas las pantallas. */
 
 /* 7 · adentro y afuera, híbrido, nunca 2 y 2 */
 ok(L.debajo_aire === 9 && cerca(L.adentro_ms / 0.6, 30000) && cerca(L.lado_ms / 0.6, 60000) && cerca(L.cerca_ms / 0.6, 20000) && L.adentro_crece === 54 && L.adentro_ipad === 24 && REG.LADOS.join() === 'izquierda,derecha,debajo',

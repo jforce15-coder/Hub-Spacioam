@@ -893,27 +893,35 @@ function notasVozDiag_(n) {
    opcion «otra» = TU VERSIÓN (Juan, 10-dic-2026: «queda guardado en la prueba como que no se eligió ni A, ni B, ni C, sino
    que se eligió una opción alternativa»): con texto (hasta 1500) y/o audio (las mismas reglas, Drive y transcripción que una
    nota: pruebaAdjuntoTexto_), y su cid para que un reintento no la guarde dos veces. Llega por aquí (texto) o por pruebaNota_
-   (audio, por la cola sin pérdidas). pruebaParaSesion_ decide si le avisa a la sesión. */
+   (audio, por la cola sin pérdidas). pruebaParaSesion_ decide si le avisa a la sesión.
+   Toda elección trae su cid (la cola sin pérdidas del aparato, js/alma-client.js; Decisión 137 (docs/decisiones/137-elegir-se-guarda-primero-en-el-aparato.md)): si ya llegó, no se guarda
+   otra vez ni se le avisa dos veces a la sesión (se mira antes y, en el proyecto, otra vez dentro del candado). */
 function pruebaElegir_(adm, b) {
   var pv = !b.proyecto_id && /^pv:/.test(String(b.prueba_id || '')) ? pvId_(String(b.prueba_id).slice(3)) : '';
   var k = String(b.opcion || ''), otra = k === PRUEBA_OTRA_, version = '', adj = null, cid = String(b.cid || '').replace(/[^\w-]/g, '').slice(0, 40);
+  /* creada: cuándo la eligió en el aparato. Si la pregunta ya tiene una elección más nueva, esta llegó tarde (un reintento
+     viejo): ok con vieja, sin guardarla (el orden también se cuida aquí; Decisión 137) */
+  var creada = Math.max(0, Number(b.creada) || 0);
+  var repetida = function (m) { return { ok: true, repetida: true, anotaciones: pv ? { notas: pvNotas_(pv), eleccion: pvEleccion_(pv) } : pruebaAnotaciones_(m || pruebaProyecto_(b.proyecto_id)) }; };
+  if (cid && pruebaNotaPorCid_(b.proyecto_id, pv, cid)) return repetida();
   if (otra) {
-    if (cid && pruebaNotaPorCid_(b.proyecto_id, pv, cid)) return { ok: true, repetida: true, anotaciones: pv ? { notas: pvNotas_(pv), eleccion: pvEleccion_(pv) } : pruebaAnotaciones_(pruebaProyecto_(b.proyecto_id)) };
     version = pruebaTextoLimpio_(b.texto);
     if (!version && !b.audio) return { ok: false, error: 'Escribe o narra tu versión.' };
     var at = pruebaAdjuntoTexto_({ audio: b.audio, audio_mime: b.audio_mime, transcribir: b.transcribir }, version, String(b.proyecto_id || pv || '').replace(/[^\w-]/g, '').slice(0, 40));
     if (at.error) return { ok: false, error: at.error }; adj = at.adj; version = at.texto;
   }
-  if (pv) return pvElegir_(pv, otra ? { grupo: b.grupo, opcion: k, version: version, adjunto: adj, cid: cid } : b);   // un prototipo solo (pruebahistorial.js)
+  if (pv) return pvElegir_(pv, otra ? { grupo: b.grupo, opcion: k, version: version, adjunto: adj, cid: cid, creada: creada } : { grupo: b.grupo, opcion: k, cid: cid, creada: creada });   // un prototipo solo (pruebahistorial.js)
   var soltar = null; try { soltar = candadoTomar_(10000, { lanzar: true }); } catch (e) { return { ok: false, error: String(e.message || e) }; }
   try {
-    var m = pruebaProyecto_(b.proyecto_id); if (!m) return { ok: false, error: 'Ya no encuentro esa prueba.' };
-    var gr = pruebaGrupos_(m).filter(function (x) { return x.grupo === String(b.grupo || ''); })[0]; if (!gr) return { ok: false, error: 'Esa prueba no tiene ese grupo de opciones.' };
-    var op = k && !otra ? gr.opciones.filter(function (o) { return o.k === k; })[0] : null; if (k && !otra && !op) return { ok: false, error: 'Esa opción no existe.' };
+    var m = pruebaProyecto_(b.proyecto_id); if (!m) return { ok: false, definitivo: true, error: 'Ya no encuentro esa prueba.' };   // definitivo: la cola del aparato la suelta (Decisión 137)
+    if (cid && (m.ajustes || []).some(function (x) { return x && x.cid === cid; })) return repetida(m);   // llegó dos veces a la vez
+    var gr = pruebaGrupos_(m).filter(function (x) { return x.grupo === String(b.grupo || ''); })[0]; if (!gr) return { ok: false, definitivo: true, error: 'Esa prueba no tiene ese grupo de opciones.' };
+    var op = k && !otra ? gr.opciones.filter(function (o) { return o.k === k; })[0] : null; if (k && !otra && !op) return { ok: false, definitivo: true, error: 'Esa opción no existe.' };
+    if (creada && (m.ajustes || []).some(function (x) { return x && x.tipo === 'eleccion' && x.grupo === gr.grupo && (Number(x.creada) || 0) > creada; })) return { ok: true, vieja: true, anotaciones: pruebaAnotaciones_(m) };
     var a = otra ? { ts: Date.now(), de: 'juan', tipo: 'eleccion', grupo: gr.grupo, opcion: PRUEBA_OTRA_, version: version, texto: 'Eligió su versión' + (gr.titulo ? ' en ' + gr.titulo : '') + ': ' + (version ? '«' + version.slice(0, 400) + '»' : 'nota de voz sin texto') }
       : op ? { ts: Date.now(), de: 'juan', tipo: 'eleccion', grupo: gr.grupo, opcion: op.k, texto: 'Eligió ' + (gr.titulo ? gr.titulo + ': ' : '') + op.k + (op.t ? ' · ' + op.t : '') }
       : { ts: Date.now(), de: 'juan', tipo: 'eleccion', grupo: gr.grupo, opcion: '', texto: 'Deshizo su elección' + (gr.titulo ? ' en ' + gr.titulo : '') + ': vuelve a estar sin elegir' };
-    if (adj) { a.adjunto = adj; a.voz = true; } if (otra && cid) a.cid = cid;
+    if (adj) { a.adjunto = adj; a.voz = true; } if (cid) a.cid = cid; if (creada) a.creada = creada;
     m.ajustes = m.ajustes || []; m.ajustes.push(a); pruebaParaSesion_(m, a); microGuardar_(m);   // la elección le llega a la sesión
     return { ok: true, texto: a.texto, anotaciones: pruebaAnotaciones_(m) };
   } finally { if (soltar) soltar(); }

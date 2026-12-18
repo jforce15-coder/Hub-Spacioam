@@ -46,6 +46,12 @@ jobs:
           node .github/correcciones.js
           node .github/correcciones.js --prueba
 
+      - name: Sin marcas de choque de git (<<<<<<<, =======, >>>>>>>) en ningún archivo
+        # 18-dic-2026: un choque mal resuelto en docs/GLOSARIO.md llegó a main dentro de una unión con squash.
+        run: |
+          if git grep -nE '^(<<<<<<< |>>>>>>> )' -- . ':!*.png' ':!*.jpg' ; then
+            echo "Hay marcas de choque de git sin resolver. Deja las dos versiones bien unidas y borra las marcas."; exit 1
+          fi
       - name: Registros de decisión completos, con su línea en el código y sin punteros rotos (docs/decisiones)
         # 1-dic-2026 (el video del prompt de Matt Pocock): las decisiones grandes viven en docs/decisiones y el código guarda
         # su comentario y una línea que apunta ahí; si el código se mueve o la línea se borra, falla.
@@ -1033,6 +1039,9 @@ jobs:
         # 5-dic-2026: «está demasiado pequeña la visualización del mock», «en todas las pruebas debemos usar este diseño»,
         # «seleccionar una opción necesita un botón adicional» y «tenemos que tener un micrófono en todos lados».
         run: node .github/armazon-prueba.js
+      - name: Elegir es instantáneo y nunca se pierde, la cola sin pérdidas del aparato y el Hub sin duplicar
+        # 18-dic-2026: «al seleccionar ya quisiera salir de esa pantalla… esa elección nunca la perdemos» (Decisión 137).
+        run: node .github/elegir-instantaneo.js
       - name: Título corto de 4 palabras, Alma con aire en el título, abajo minimizado, blanco hueso y el marco completo
         # 17-dic-2026: «tenemos que asegurarnos que sean títulos que quepan… que esos títulos siempre tengan 4 palabras»,
         # «siempre tiene que estar minimizada… no se muestran las instrucciones hasta que el usuario hace clic» y
@@ -1339,6 +1348,9 @@ jobs:
       - name: Find by ALMA, la navegación ideal - una sola regla de sitio seguro (los mismos casos que la app), el Plan del trámite limpio y sin claves, el plan aprobado entra al pedido, cancelar una tarea deja seguir a las demás y la pestaña no abre un sitio no seguro sin el sí de Juan (dobles)
         # 17-dic-2026 (specs/2026-12-17-navegacion-ideal; Decisión 095): Juan quiere decir «tengo que hacer el trámite de la nacionalidad» y ver los pasos antes, oficiales primero y nunca un sitio no seguro sin su sí.
         run: node .github/navegacion-ideal.js apps-script
+      - name: Pago de tarjetas - el lector de cada banco saca contado y mínimo en Q y US$ y la fecha límite (textos inventados), avisa al llegar, 3 y 1 día antes y una vez si venció, «Ya pagué» calla esa tarjeta, sin IA y sin mandar nada (dobles)
+        # 18-dic-2026: Juan pidió un aviso con lo que debe de cada tarjeta, sacado de los estados de cuenta del correo. Decisión 131 (docs/decisiones/131-tarjetas-sin-ia.md)
+        run: node .github/tarjetas-pago.js apps-script
       - name: Trámites con paso previo - el previo va primero y arranca ya como su propia parte, el plan del Coordinador se suma sin repetirlo, cada paso dice Los 4 · te toca · listo · atorado, el aviso trae Ya lo hice y el trámite se fija en la isla (dobles)
         # 18-dic-2026: la nacionalidad tardó días y nunca empezó los antecedentes de Guatemala. Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md)
         run: node .github/tramites.js apps-script
@@ -1369,6 +1381,9 @@ jobs:
       - name: Los 4 viven en la isla - salen de ella, descansan visibles en ella y vuelven; un pedido resuelto se vuelve destello y Alma lo manda a la isla (como mucho 3 por segundo), nunca dos islas
         # 15-dic-2026 (Decisión 062; Juan: «salen siempre del Island Bar… cuando descansan van y se posicionan en el Island Bar, disponibles» y «pum, se va para allá, como que se convierte en un destello»).
         run: node .github/los4-isla.js
+      - name: Una pieza por cosa - Los 4 se dibujan con una sola pieza en todas las pantallas (SAPiezas.los4, sus 6 estados y la escala común) y la roca entra a la escala sin cambiar su dibujo; nadie copia su punto (dobles)
+        # 18-dic-2026 (Decisión 136): «Los mismos Cuatro Fantásticos que vemos en el navegador, en el área de fotos, en la isla, en el Centro de mando: exactamente los mismos en todas las pantallas».
+        run: node .github/piezas.js
       - name: Progreso de cada pedido - una sola función da la etapa desde el registro y GitHub, Los 4 son los puntos de la línea, Fijar en la Isla rota y se quita solo a la hora de completado (dobles)
         # 17-dic-2026 (Decisión 100; Juan eligió B · Línea de tiempo): «que los reemplacemos por los círculos de Los Cuatro Fantásticos… cada proceso debe tener un botoncito para fijar algo en la Isla».
         run: node .github/progreso.js apps-script

@@ -296,16 +296,18 @@
     ag.forEach(function (a) {
       var toca = /^(persona|pago|aprobacion)$/.test(a.espera || "") || !!a.pausa, col = w.AlmaCuatroColores ? w.AlmaCuatroColores.punto(a.color || a.rol) : "";
       var v = d.createElement("div"); v.className = "esf-v"; v.setAttribute("data-rol", a.rol || ""); v.setAttribute("data-e", toca || a.pide ? "toca" : a.estado === "trabajando" ? "trabaja" : "quieto"); if (col) v.style.setProperty("--c", col);
-      v.innerHTML = '<div class="esf-v-bar"><i></i><span class="esf-v-url"></span></div><button type="button" class="esf-v-pag"><b></b><span></span></button><span class="esf-v-pil"><i></i><span></span></span>';
+      v.innerHTML = '<div class="esf-v-bar"><i></i><span class="esf-v-url"></span></div><button type="button" class="esf-v-pag"><b></b><span></span></button><span class="esf-v-pil"><span class="esf-v-q"></span></span>';
+      /* su punto es la pieza de Los 4 (Una pieza por cosa, Decisión 136): el mismo dibujo de la isla, en su estado */
+      if (w.SAPiezas && w.SAPiezas.los4) v.querySelector(".esf-v-pil").insertBefore(w.SAPiezas.los4(a.color || a.rol, { tam: "pequeno", estado: a.estado === "trabado" ? "trabado" : toca || a.pide ? "te_toca" : a.estado === "trabajando" ? "trabaja" : "descansa", claro: true }), v.querySelector(".esf-v-q"));
       v.querySelector(".esf-v-url").textContent = a.sitio || a.url || "Navegador";
       v.querySelector(".esf-v-pag b").textContent = a.titulo || a.nombre || "";
       v.querySelector(".esf-v-pag span").textContent = toca ? (a.pausa && a.pausa.aviso) || "Te toca a ti en esta pantalla." : a.paso || "";
-      v.querySelector(".esf-v-pil span").textContent = (a.nombre || a.rol) + " · " + (toca || a.pide ? "te toca" : a.estado === "trabajando" ? "trabajando" : a.estado || "");
+      v.querySelector(".esf-v-q").textContent = (a.nombre || a.rol) + " · " + (toca || a.pide ? "te toca" : a.estado === "trabajando" ? "trabajando" : a.estado || "");
       v.querySelector(".esf-v-pag").addEventListener("click", verNavegador);
       /* La cola del carril, B · «Un renglón bajo cada pestaña» (Juan lo eligió en Pruebas; specs/2026-12-13-cola-del-carril,
          T4): el sello sobre la página que te espera y abajo lo que sigue en esa pestaña (sigue, de sesSigueEn_). */
       if (toca || a.pide) {
-        v.querySelector(".esf-v-pil span").textContent = (a.nombre || a.rol) + " · " + (a.estado === "trabado" ? "trabada" : a.pausa ? "te toca" : "espera tu sí");
+        v.querySelector(".esf-v-q").textContent = (a.nombre || a.rol) + " · " + (a.estado === "trabado" ? "trabada" : a.pausa ? "te toca" : "espera tu sí");
         var se = d.createElement("em"); se.className = "esf-v-sello"; se.textContent = a.estado === "trabado" ? "Trabada" : a.pausa ? "Te toca a ti" : "Espera tu sí";
         v.querySelector(".esf-v-pag").appendChild(se);
       }
@@ -505,8 +507,6 @@
     ".esf-v-pag b{font-weight:600;font-size:13px}",
     ".esf-v-pag span{font-size:12px;color:#77716C}",
     ".esf-v-pil{position:absolute;right:6px;bottom:30px;display:inline-flex;align-items:center;gap:5px;max-width:calc(100% - 12px);white-space:nowrap;overflow:hidden;font-size:11px;font-weight:600;padding:3px 8px;border-radius:999px;background:#F3F1EE}",
-    ".esf-v-pil i{width:7px;height:7px;border-radius:50%;background:var(--c,#999);flex:none}",
-    ".esf-v[data-e=trabaja] .esf-v-pil i{animation:esf-late 1.2s ease-in-out infinite}",
     ".esf-v[data-e=toca]{border-color:#B3553E}",
     ".esf-v[data-e=toca] .esf-v-pag span{display:none}",
     /* B · el sello sobre la página que te espera y el renglón de abajo con lo que sigue en esa pestaña */
@@ -541,7 +541,7 @@
     ".esf-m-ped{flex:none;display:flex;align-items:center;justify-content:center;gap:12px;padding:6px 0}",
     ".esf-m-ped .pestado{color:#6B655F;max-width:150px;font-size:12px}",
     "@media (max-width:640px){.esf-mesa{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) minmax(0,1fr)}.esf-m-vs{flex-direction:row;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory}.esf-v{flex:0 0 82%;scroll-snap-align:start}}",
-    "@media (prefers-reduced-motion: reduce){.esf .aro,.esf .mat,.esf-dicho .mic,.esf-v-pil i{animation:none!important}.esf-hoja,.esf-velo,.esf-mesa,.esf-dicho{transition:none!important}}"
+    "@media (prefers-reduced-motion: reduce){.esf .aro,.esf .mat,.esf-dicho .mic{animation:none!important}.esf-hoja,.esf-velo,.esf-mesa,.esf-dicho{transition:none!important}}"
   ].join("\n");
 
   function montar() {

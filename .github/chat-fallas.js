@@ -9,8 +9,8 @@
       sa-nav ya no fija lo que va entre «» y sa-destino no pregunta por el título fijo del aviso.
    3. «Escribiendo…» tiene tiempo límite (ESPERA.AVISO_MS ≤ 30 s, con «Volver a mandarlo») y el Hub quita «[por llamada]»
       de la respuesta. El pedido de un mensaje sale del Hub (mensajePedido_).
-   4. El chat escrito toma la piel C del chat de voz (js/alma-chatvoz.js: html.cvt-on) y la cabecera y la caja son piezas
-      separadas (data-pieza).
+   4. El chat escrito se viste con las piezas del chat de voz (js/alma-chatvoz.js, vestir; Decisión 135), sin capa con
+      !important, y la cabecera y la caja de sa-nav son piezas separadas (data-pieza).
    node .github/chat-fallas.js [raíz] */
 const fs = require('fs'), path = require('path');
 const R = process.argv[2] || path.join(__dirname, '..');
@@ -74,6 +74,7 @@ ok(!!sinM && sinM('[por llamada] Es la llamada fallida.') === 'Es la llamada fal
 ok(/function mensajePedido_\(m\)/.test(MEN) && /out\.pedido = ped/.test(MEN), '3 · el mensaje de Alma trae su pedido (mensajePedido_: nombre y motivo)', 'apps-script/mensajes.js');
 
 /* 4 · la piel C en el chat escrito */
-ok(/chatEscrito: function \(clase\)/.test(CV) && /h\.classList\.toggle\("cvt-on", on\)/.test(CV) && /AlmaPiensa\.piel|p\.claroLiviano/.test(CV), '4 · el chat escrito toma la piel C del chat de voz (html.cvt-on, la misma piel de AlmaPiensa)', 'js/alma-chatvoz.js');
+ok(/chatEscrito: function \(clase\)/.test(CV) && /h\.classList\.toggle\("cvt-on", on && !!CH\.cab\)/.test(CV) && /function vestir\(c\)/.test(CV) && /p\.claroLiviano/.test(CV), '4 · el chat escrito se viste con las piezas del chat de voz (vestir, la misma piel de AlmaPiensa)', 'js/alma-chatvoz.js');
+ok(!/html\.cvt-on[^"]*!important/.test(CV), '4 · sin capa con !important encima del chat escrito (Decisión 135): cambia la pieza', 'js/alma-chatvoz.js');
 ok(/<header data-pieza="chat-cabecera">/.test(NAV) && /data-pieza="chat-caja"/.test(NAV), '4 · la cabecera y la caja del chat son piezas separadas (data-pieza)');
 process.exit(fallo);

@@ -77,7 +77,7 @@ Todas las guías leen antes el contexto de la marca (`product-marketing`). Aquí
 | Slug | Marca |
 |---|---|
 | `spacio-am` | Los alquileres de Spacio AM |
-| `alma` | La app de Alma |
+| `alma` | La app de Alma (ahí vive el **Público de Alma** y su sistema visual con el **Modo calma**: manda en todo texto y página que ven terceros) |
 | `jam-studio` | Jam Studio (módulo de Alma y app aparte; Decisión 065) |
 | (las que nazcan) | Una carpeta nueva con el mismo formato |
 

@@ -155,3 +155,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 112 | [El astro tiene vida propia: su carácter sale del movimiento de la siesta](112-astro-con-vida-propia.md) | vigente |
 | 114 | [Todo trabajo pasa por el Consejo de expertos antes de llegarle a Juan](114-consejo-de-expertos.md) | vigente |
 | 113 | [Reseñas difíciles: análisis el mismo día, respuesta pública a los 10 días con el sí de Juan](113-resenas-dificiles.md) | vigente |
+| 115 | [Lo trabado de Juan se retoma solo: Los 4 no se quedan atorados](115-los-4-retoman-lo-trabado.md) | vigente |

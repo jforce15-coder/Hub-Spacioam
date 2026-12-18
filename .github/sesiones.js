@@ -356,7 +356,7 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   ok(rep.r.ok === false && /repite/.test(rep.r.motivo), 'una parte repetida no pasa: nada se hace dos veces');
   const pl = usar('coordinador', 'planear', { texto: 'Un anuncio por aparato; el Revisor mira la página pública', camino: 'navegador', partes: PARTES });
   const e1 = est(), ped = e1.pedidos[0];
-  ok(pl.r.ok && ped.plan.partes.length === 3 && ['coordinador', 'navegador', 'buscador', 'revisor'].every(k => e1.agentes[k].estado === 'trabajando'), 'con el plan, los 4 trabajan a la vez en el mismo pedido');
+  ok(pl.r.ok && ped.plan.partes.length === 3 && ['navegador', 'buscador', 'revisor'].every(k => e1.agentes[k].estado === 'trabajando') && e1.agentes.coordinador.estado === 'durmiendo' && e1.agentes.coordinador.espera.que === 'agente', 'con el plan, los 3 trabajan a la vez en el mismo pedido y el Coordinador los espera dormido (Decisión 115)');
   ok(e1.agentes.buscador.parte === 'pt2' && e1.agentes.buscador.como === 'navegador' && ped.plan.partes[1].dueno === 'buscador', 'el Buscador ayuda con la segunda parte del Navegador (cada parte con su dueño)');
   ok(e1.agentes.coordinador.paso === 'Plan: Un anuncio por aparato; el Revisor mira la página pública' && c.cuatroPildora_(e1, ahora, c.cuatroTopes_(), null).plan === ped.plan.texto, 'la píldora dice «Plan: …»');
   ok(c.cuatroLEncargo_('buscador', e1.agentes.buscador, ped, {}).pasos.join(' ').indexOf('misma posición') >= 0, 'quien ayuda trabaja con los pasos del rol de la parte (el reemplazo de fotos del Navegador)');

@@ -158,7 +158,36 @@ const ped = (e, id) => c.cuatroPedido_(e, id);
   const e2 = c.cuatroNuevo_(); c.cuatroAlDia_(e2, T0, DIA); c.cuatroEncender_(e2, T0, topes, 'Juan'); c.cuatroPedir_(e2, T0, 'Pedido de trámite: otro', 'chat');
   ok(c.cuatroCoordAlEquipo_(e2, T0 + 2, 'x') === null, '9 · sin equipo, se cierra como antes (con su tarjeta)');
   const L = leer('cuatrolanzar.js');
-  ok((L.match(/cuatroCoordAlEquipo_\(/g) || []).length >= 2, '9 · los dos caminos que cerraban el pedido del Coordinador pasan por cuatroCoordAlEquipo_');
+  ok((L.match(/cuatroCoordNoSigue_\(/g) || []).length >= 2 && !/cuatroCerrarPedido_\([^)]*'trabado'/.test(L), '9 · los dos caminos que cerraban el pedido del Coordinador pasan por cuatroCoordNoSigue_ (equipo → retoma → cierre)');
+}
+
+/* 10. Lo trabado de Juan se retoma solo y se puede reabrir (Decisión 115 (docs/decisiones/115-los-4-retoman-lo-trabado.md); Juan, 18-dic-2026: «se están quedando
+   atorados y ya no avanzan»). */
+{
+  const e = c.cuatroNuevo_(); c.cuatroAlDia_(e, T0, DIA); c.cuatroEncender_(e, T0, topes, 'Juan');
+  const p = c.cuatroPedir_(e, T0, 'Pedido de trámite: buscar los requisitos, solo leyendo', 'chat').pedido;
+  e.agentes.coordinador.paso = 'Plan: buscar requisitos';
+  const r = c.cuatroCoordNoSigue_(e, T0 + 1, 'Coordinador usó sus 4 llamadas al modelo (texto sin herramienta) sin dejar a su equipo trabajando ni cerrar el pedido.');
+  const co = e.agentes.coordinador;
+  ok(r.retoma === 1 && ped(e, p).estado === 'en_curso' && co.estado === 'trabajando' && co.pedido === p && /La vez anterior se trabó: Coordinador usó sus 4 llamadas/.test(co.nota) && /Ya tenía: Plan: buscar requisitos/.test(co.nota) && r.informe.tipo === 'retoma', '10 · sin equipo, el pedido de Juan no muere: se retoma solo con el motivo y lo que ya tenía en la nota');
+  c.cuatroCoordNoSigue_(e, T0 + 2, 'x otra vez');
+  const fin = c.cuatroCoordNoSigue_(e, T0 + 3, 'el modelo no contestó');
+  ok(ped(e, p).estado === 'trabado' && ped(e, p).retomas === 2 && fin.informes.some(i => /^Se trabó 3 veces \(se retomó solo 2\)\. La última: el modelo no contestó/.test(i.motivo)), '10 · con tope: después de 2 retomas se cierra «trabado» y el motivo lo dice');
+  /* El Buscador y el Navegador cortados por el Coordinador ya no heredan su motivo */
+  const e2 = c.cuatroNuevo_(); c.cuatroAlDia_(e2, T0, DIA); c.cuatroEncender_(e2, T0, topes, 'Juan');
+  const q = c.cuatroPedir_(e2, T0, 'Pedido de trámite: buscar los requisitos', 'chat').pedido;
+  c.cuatroPlanPoner_(e2, T0 + 1, q, { texto: 'Buscador', camino: 'api', partes: [{ rol: 'buscador', objetivo: 'Buscar los requisitos del trámite en la página oficial' }] });
+  const cr = c.cuatroCerrarPedido_(e2, T0 + 2, q, 'trabado', 'X.');
+  ok(cr.informes.filter(i => i.rol === 'buscador').every(i => /^Se cortó porque el Coordinador se trabó: X\./.test(i.motivo)) && cr.informes.some(i => i.rol === 'coordinador' && i.motivo === 'X.'), '10 · al cerrar trabado, los demás dicen que se cortaron por el Coordinador (no heredan su motivo)');
+  /* Reabrir: solo un pedido trabado, de Juan, reciente; retoma ya (dormidos, se encienden) */
+  ok(c.cuatroReabrir_(e2, T0 + 3, topes, 'nada').ok === false, '10 · reabrir un pedido que no existe se niega');
+  const vivo = c.cuatroPedir_(e2, T0 + 3, 'Pedido de trámite: otro distinto', 'chat').pedido;
+  ok(/Solo se reabre un pedido trabado/.test(c.cuatroReabrir_(e2, T0 + 4, topes, vivo).error || ''), '10 · reabrir uno en curso se niega (no crea ni toca otros)');
+  e2.encendido = null;
+  const ra = c.cuatroReabrir_(e2, T0 + 5, topes, q);
+  ok(ra.ok && ped(e2, q).estado === 'en_curso' && !ped(e2, q).plan && c.cuatroEncendido_(e2, T0 + 6) && (e2.agentes.coordinador.pedido === q || e2.cola.some(x => x.pedido === q && x.rol === 'coordinador')), '10 · reabrir un trabado de Juan: vuelve en curso, planea otra vez y se encienden');
+  ok(/plazo|más de 3 días/.test(c.cuatroReabrir_(e, T0 + 4 * 24 * H, topes, p).error || ''), '10 · uno de hace más de 3 días no se reabre: que Juan lo pida otra vez');
+  ok(fs.existsSync(path.join(R, 'docs/decisiones/115-los-4-retoman-lo-trabado.md')), '10 · la Decisión 115 existe');
 }
 
 if (fallo) { console.log('::error::Los 4 no se apagan con trabajo: algo no cumple (Decisión 104).'); process.exit(1); }

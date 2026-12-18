@@ -221,8 +221,9 @@ function cuatroRetomar_(e, ahora) {
     });
     if (!en('coordinador') && !p.aparte && !cola(function (c) { return c.rol === 'coordinador'; })) {
       var ya = p.pend && p.pend.hecho ? ' Ya tenía: ' + p.pend.hecho : '';
+      var antes = p.retomas && p.pend && p.pend.motivo ? ' La vez anterior se trabó: ' + p.pend.motivo + ' Esta vez: planear (repartir en el plan, no aparte) y dormir esperando al equipo.' : '';   // Decisión 115
       var r = cuatroEncargar_(e, ahora, { pedido: p.id, rol: 'coordinador', objetivo: p.objetivo, creado: ahora,
-        nota: cuatroCorta_('Retoma un pedido que quedó pendiente (no empieces de cero).' + ya + (p.plan ? ' El plan ya está: junta lo que entreguen.' : ''), CUATRO_NOTA_MAX_) });
+        nota: cuatroCorta_('Retoma un pedido que quedó pendiente (no empieces de cero).' + antes + ya + (p.plan ? ' El plan ya está: junta lo que entreguen.' : ''), CUATRO_NOTA_MAX_) });
       if (!r.ok) { p.estado = 'pendiente'; return; }
     }
     p.estado = 'en_curso'; delete p.pend; delete p.tj; n++;
@@ -569,14 +570,16 @@ function cuatroAlcanza_(e, ahora, topes, rol, estimado) {
    para ese pedido sale como informe, cada agente activo en él entrega lo suyo y el pedido queda con su estado. */
 function cuatroCerrarPedido_(e, ahora, pedidoId, tipo, motivo) {
   var inf = [], ped = cuatroPedido_(e, pedidoId);
+  /* Los demás no se trabaron: se cortaron por el Coordinador (antes heredaban su motivo y parecía que ellos fallaron). */
+  var deOtros = tipo === 'trabado' ? cuatroCorta_('Se cortó porque el Coordinador se trabó: ' + motivo, 200) : motivo;
   e.cola = e.cola.filter(function (c) {
     if (c.pedido !== pedidoId) return true;
-    if (!cuatroVuelve_(e, c)) inf.push(cuatroInforme_(e, ahora, null, tipo, { pedido: c.pedido, rol: c.rol, objetivo: c.objetivo, hecho: 'No empezó: esperaba en la cola.', pendiente: c.objetivo, motivo: motivo }));
+    if (!cuatroVuelve_(e, c)) inf.push(cuatroInforme_(e, ahora, null, tipo, { pedido: c.pedido, rol: c.rol, objetivo: c.objetivo, hecho: 'No empezó: esperaba en la cola.', pendiente: c.objetivo, motivo: c.rol === 'coordinador' ? motivo : deOtros }));
     return false;
   });
   ['buscador', 'navegador', 'revisor', 'coordinador'].forEach(function (rol) {
     var a = e.agentes[rol]; if (a.pedido !== pedidoId || !cuatroActivo_(a)) return;
-    var t = cuatroTerminar_(e, ahora, rol, { tipo: tipo, motivo: motivo, pendiente: a.nota || a.objetivo, forzar: true });
+    var t = cuatroTerminar_(e, ahora, rol, { tipo: tipo, motivo: rol === 'coordinador' ? motivo : deOtros, pendiente: a.nota || a.objetivo, forzar: true });
     if (t.informe) inf.push(t.informe);
   });
   var ia = cuatroAparteCierra_(e, ahora, ped, tipo, motivo); if (ia) inf.push(ia);   // estaba apartado: su Coordinador también entrega
@@ -939,6 +942,52 @@ function cuatroCoordAlEquipo_(e, ahora, motivo) {
   a.paso = 'Espera al equipo';
   return { ok: true, durmio: true };
 }
+/* LO TRABADO DE JUAN SE RETOMA SOLO (Decisión 115 (docs/decisiones/115-los-4-retoman-lo-trabado.md); Juan, 18-dic-2026:
+   «los 4 fantásticos no han hecho nada… se están quedando atorados y ya no avanzan»). Antes: el Coordinador que no cerraba
+   su turno (o que se trababa) sin equipo trabajando cerraba el pedido «trabado» y nadie lo volvía a lanzar; Juan solo veía
+   «No cerró su turno en 4 vueltas». Ahora un pedido de Juan (no una prueba) vuelve a «pendiente» con el motivo en la nota y
+   retoma ya, hasta CUATRO_RETOMAS_MAX_ veces (los topes de gasto del pedido y del día siguen mandando: cuatroAlcanza_).
+   Agotadas las retomas se cierra trabado y la tarjeta dice el motivo real y cuántas veces se intentó.
+   Orden: espera a su equipo (cuatroCoordAlEquipo_) → se retoma → se cierra. */
+var CUATRO_RETOMAS_MAX_ = 2, CUATRO_REABRIR_DIAS_ = 3;
+function cuatroCoordNoSigue_(e, ahora, motivo) {
+  var id = e.agentes.coordinador.pedido;
+  var r = cuatroCoordAlEquipo_(e, ahora, motivo) || cuatroTrabadoRetoma_(e, ahora, id, motivo);
+  if (r) return r;
+  var ped = cuatroPedido_(e, id), n = ped ? Number(ped.retomas) || 0 : 0;
+  return cuatroCerrarPedido_(e, ahora, id, 'trabado', n ? cuatroCorta_('Se trabó ' + (n + 1) + ' veces (se retomó solo ' + n + '). La última: ' + motivo, 200) : motivo);
+}
+function cuatroTrabadoRetoma_(e, ahora, pedidoId, motivo) {
+  var ped = cuatroPedido_(e, pedidoId), a = e.agentes.coordinador;
+  if (!ped || ped.prueba || ped.estado !== 'en_curso' || ped.aparte || (Number(ped.retomas) || 0) >= CUATRO_RETOMAS_MAX_) return null;
+  ped.retomas = (Number(ped.retomas) || 0) + 1;
+  var inf = cuatroInforme_(e, ahora, a, 'retoma', { motivo: motivo, pendiente: 'Se retoma solo (' + ped.retomas + ' de ' + CUATRO_RETOMAS_MAX_ + ').' });
+  cuatroAPendiente_(e, ahora, ped, motivo, a.pedido === pedidoId && a.paso && a.paso !== 'Empezando' ? a.paso : '');
+  cuatroRetomar_(e, ahora);
+  return { ok: true, retoma: ped.retomas, informe: inf };
+}
+/* El pedido vuelve a «pendiente» limpio: su Coordinador libre, sin lo que esperaba en la cola y sin el plan (el Coordinador
+   planea otra vez con la nota y lo que el equipo ya entregó, que se guarda mientras el pedido está vivo). */
+function cuatroAPendiente_(e, ahora, ped, motivo, hecho) {
+  if (ped.plan) { ped.plan_antes = ped.plan; delete ped.plan; }
+  e.cola = e.cola.filter(function (c) { return c.pedido !== ped.id; });
+  CUATRO_ROLES_.forEach(function (r) { var x = e.agentes[r.rol]; if (x.pedido === ped.id && (cuatroActivo_(x) || x.estado === 'apagado')) e.agentes[r.rol] = cuatroLibre_(r.rol); });
+  ped.estado = 'pendiente'; delete ped.tj; ped.pend = { ts: ahora, motivo: cuatroCorta_(motivo, 200), hecho: cuatroCorta_(hecho || '', 200) };
+}
+/* Reabrir un pedido de Juan que ya quedó «trabado» (robot cuatro_reabrir { pedido }): solo uno trabado, de Juan (no una
+   prueba), de los últimos CUATRO_REABRIR_DIAS_ días. No crea pedidos ni toca otros. Retoma ya (si estaban dormidos, se
+   encienden por su hora de siempre, como al llegar el pedido). */
+function cuatroReabrir_(e, ahora, topes, id) {
+  var ped = cuatroPedido_(e, String(id || ''));
+  if (!ped) return { ok: false, error: 'No encontré ese pedido.' };
+  if (ped.estado !== 'trabado') return { ok: false, error: 'Solo se reabre un pedido trabado (este está «' + ped.estado + '»).' };
+  if (ped.prueba) return { ok: false, error: 'Una prueba no se reabre.' };
+  if (ahora - Number(ped.creado || 0) > CUATRO_REABRIR_DIAS_ * 24 * CUATRO_H_) return { ok: false, error: 'Es de hace más de ' + CUATRO_REABRIR_DIAS_ + ' días: que Juan lo pida otra vez.' };
+  ped.retomas = 0;
+  cuatroAPendiente_(e, ahora, ped, 'Se había trabado y se reabrió.', '');
+  var r = cuatroEncendido_(e, ahora) ? { ok: true, retomados: cuatroRetomar_(e, ahora) } : cuatroEncender_(e, ahora, topes, 'Hub (reabre un pedido de Juan)');
+  return { ok: true, pedido: ped.id, estado: ped.estado, retomados: r.retomados || 0, que: 'Reabierto: retoma desde donde iba.' };
+}
 /* Destrabar al Coordinador (robot cuatro_reiniciar { rol: 'coordinador' } y el botón «Reiniciar»): vuelve a trabajar con su
    nota, sin empezar de cero, y cuatroCon_ lanza su turno real. Libre con su cola esperando: toma el siguiente. Decisión 110 (docs/decisiones/110-retomar-lanza-el-turno-real.md). */
 function cuatroCoordRelanzar_(e, ahora) {
@@ -1023,6 +1072,10 @@ function cuatroRobot_(b) {
     var sim = cuatroCon_(CUATRO_SECO_PROP_, function () { return {}; }, true);
     var infs = []; try { infs = cuatroInformesLeer_(10); } catch (x) {}   // T4: lo que dejó la prueba real (y lo de antes)
     return { ok: true, real: cuatroPanel_(real.estado, real.ahora, real.topes, hl), simulacro: cuatroPildora_(sim.estado, sim.ahora, sim.topes, { encendida: !!sim.estado.hora_loca }), topes: real.topes, fabrica: CUATRO_FABRICA_, informes: infs };
+  }
+  if (b.action === 'cuatro_reabrir') {   // reabrir un pedido de Juan que quedó trabado (Decisión 115): no crea ni toca otros
+    var ra = cuatroCon_(CUATRO_PROP_, function (e, ahora, topes) { return cuatroReabrir_(e, ahora, topes, b.pedido); });
+    return { ok: ra.ok !== false, error: ra.error || '', que: ra.que || '', pedido: ra.pedido || '', estado: ra.estado || '', retomados: ra.retomados || 0 };
   }
   if (b.action === 'cuatro_pendientes') {   // la migración de la Decisión 104 (no enciende nada: retoman cuando Juan los encienda)
     var mg = cuatroCon_(CUATRO_PROP_, function (e, ahora) { return { ok: true, m: cuatroPendientesMigrar_(e, ahora, b.dias, b.unir, b.agrega) }; });

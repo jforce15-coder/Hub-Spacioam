@@ -27,7 +27,9 @@
     /* el halo y el anillo de Alma (con los colores del fondo) salen de los tokens de la roca (ds/tokens/roca.json, sa-nav) */
   }
   html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
-  body { background: #B9ABAE url("../assets/alma/atardecer-difuso.jpg") center / cover no-repeat fixed; -webkit-tap-highlight-color: transparent;
+  /* Debajo de la foto, sus mismos colores en degradado (muestreados de arriba abajo): el primer cuadro, antes de que la foto
+     llegue, ya es el cielo y no un gris rosado liso (Consejo de #1936, 18-dic-2026: «el cuadro 1 sale gris rosado»). */
+  body { background: url("../assets/alma/atardecer-difuso.jpg") center / cover no-repeat fixed, linear-gradient(180deg, #7B96BD 0%, #859CBE 15%, #96A7C2 30%, #ADB1BE 45%, #C5B1A7 60%, #C09988 75%, #918384 90%, #827D84 100%) fixed #B9ABAE; -webkit-tap-highlight-color: transparent;
     font-family: Montserrat, system-ui, sans-serif; }
 
   /* Mientras la piedra de la transición vuelve a su lugar, la de la pantalla espera escondida (si no, se ven dos). */

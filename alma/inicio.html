@@ -2484,7 +2484,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-cocina.js?v=2026-12-18-jam"></script>
 <script src="../ds/movimiento.js?v=2026-12-12-alice"></script>
 <script src="../js/sa-copia.js?v=2026-12-16-pruebas-secciones"></script>
-<script src="../js/sa-nav.js?v=2026-12-18-inicio-vivo-3"></script>
+<script src="../js/sa-nav.js?v=2026-12-18-hoja-5"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
 <script src="../js/sa-destino.js?v=2026-12-18-tarjetas2"></script>
 <script src="../js/alma-fisica.js?v=2026-12-18-al-paso"></script>
@@ -7122,16 +7122,40 @@ window.SAPulso = {
     if (document.documentElement.classList.contains("tvb-on") || g.R < 75) return "contador";   // tablero o roca minimizada
     return "orbita";
   }
+  /* La caja que un nombre (o la nube) no debe tapar: la del botón entero, o la de las letras de un texto (no la del renglón
+     entero). Una sola cuenta para obstaculos, guiaCajas y nubeEvitar. Decisión 140 (docs/decisiones/140-la-roca-no-tapa-los-botones-de-una-hoja.md) */
+  function cajaDeLetras(e) {
+    var b = e.getBoundingClientRect();
+    if (e.tagName === "BUTTON" || !(e.textContent || "").trim()) return b;
+    try { var rg = document.createRange(); rg.selectNodeContents(e); var t = rg.getBoundingClientRect(); if (t.width && t.height) return t; } catch (x) {}
+    return b;
+  }
   /* Textos y botones que un nombre no debe tapar (se mide cada 600 ms, no en cada cuadro). */
   function obstaculos(now) {
     if (now - P.obstT < 600) return P.obst;
     P.obstT = now; P.obst = [];
     document.querySelectorAll("button, .hola.on, .aviso, #sa-nav-root .san-ov-st, #sa-nav-root .san-ov-cap, #sa-nav-root .san-ob").forEach(function (e) {
-      var b = e.getBoundingClientRect(); if (!b.width || !b.height || (!/BUTTON/.test(e.tagName) && !e.classList.contains("san-ob") && !(e.textContent || "").trim())) return;
+      if (e.closest("#alma-guia")) return;   // Alma guía se mide en cada cuadro (guiaCajas)
+      var b = e.matches(".aviso, .san-ov-cap") ? e.getBoundingClientRect() : cajaDeLetras(e); if (!b.width || !b.height || (!/BUTTON/.test(e.tagName) && !e.classList.contains("san-ob") && !(e.textContent || "").trim())) return;
       var cs = getComputedStyle(e); if (cs.visibility === "hidden" || +cs.opacity < .15 || e.hidden) return;
-      P.obst.push(e.id === "b-avion" ? { left: b.left, right: b.right, top: b.top, bottom: b.bottom, avion: true } : b);
+      P.obst.push({ left: b.left, right: b.right, top: b.top, bottom: b.bottom, avion: e.id === "b-avion" });
     });
     return P.obst;
+  }
+  /* ALMA GUÍA EN CADA CUADRO (Juan, 18-dic-2026, captura del inicio: la píldora «Moment» debajo de «Imagen de cabañas · En
+     desarrollo»). Decisión 140 (docs/decisiones/140-la-roca-no-tapa-los-botones-de-una-hoja.md). La frase y los botones de
+     Alma guía (js/alma-guia.js) cambian de cantidad y de ancho (la música), siguen a la roca y los empuja la física: con la
+     medida cada 600 ms un nombre quedaba encima de una píldora que acababa de nacer o de moverse. Son pocos (la frase y dos
+     botones): se miden en cada cuadro, con la caja de sus letras, y ningún nombre de la órbita se pone encima. Lo revisa
+     .github/orbita.js (paso 9). */
+  function guiaCajas() {
+    var g = $("alma-guia"), l = [];
+    if (!g || g.hidden || !g.classList.contains("ag-on") || getComputedStyle(g).visibility === "hidden") return l;
+    g.querySelectorAll(".ag-b, .ag-frase").forEach(function (e) {
+      var b = cajaDeLetras(e);
+      if (b.width && b.height) l.push({ left: b.left - 6, right: b.right + 6, top: b.top - 4, bottom: b.bottom + 4 });
+    });
+    return l;
   }
   function choca(r, l) { for (var i = 0; i < l.length; i++) { var b = l[i]; if (r.x < b.right && r.x + r.w > b.left && r.y < b.bottom && r.y + r.h > b.top) return true; } return false; }
   function tocaRoca(r, g) {
@@ -7159,7 +7183,17 @@ window.SAPulso = {
     o.rapido.rx = Math.max(g.R + 17, o.rapido.rx);
     return o;
   }
+  /* El bucle nunca muere en silencio (Decisión 140): si un cuadro falla, se anota una vez por mensaje (o cada 5 s), se
+     relanza esa vez aparte para que los bots lo vean (pageerror) y se reintenta en 250 ms, no 60 veces por segundo. */
   function cuadro(now) {
+    try { cuadroPaso(now); }
+    catch (e) {
+      var m = String(e && e.message || e), t = Date.now();
+      if (m !== P.errMsg || t - (P.errT || 0) > 5000) { P.errMsg = m; P.errT = t; console.error("órbitas: " + m); setTimeout(function () { throw e; }, 0); }
+      if (!P.raf) P.raf = setTimeout(function () { P.raf = 0; cuadro(performance.now()); }, 250);
+    }
+  }
+  function cuadroPaso(now) {
     P.raf = 0;
     if (document.documentElement.classList.contains("conv-dentro")) return;   // con Conversaciones encima nadie lo ve (#aligerar-inicio); sigue al cerrar
     var ids = Object.keys(P.s), av = avion(), c = montar(); if (!c) return;
@@ -7185,10 +7219,14 @@ window.SAPulso = {
     /* la nube «Escucha lo que pienso» (js/alma-piensa.js): en su capa (#pob-nube, a la altura de las órbitas, sin física
        que la baje), pegada a la roca, arriba a la izquierda (la sigue; la Carpeta queda de respaldo); solo con pedidos en curso (nubeEnCurso); ella se va si la roca sale
        de su lugar (g.vis). Con el contador, el contador abre la lista. */
-    var enCurso = nubeEnCurso(P.s), ol = orbitas(g).largo;
+    /* sin la roca a la vista (una escena de la siesta, la apertura) no hay órbita (queModo: «nada»), pero el cuadro sigue:
+       antes orbitas(null) tiraba un error, el bucle se moría y los nombres quedaban congelados encima de lo que naciera
+       después (captura de Juan, 18-dic-2026: «Moment» debajo de «Imagen de cabañas»). Decisión 140. */
+    var guia = modo === "orbita" ? guiaCajas() : [];   // se mide antes de escribir nada en este cuadro (la nube, los anillos)
+    var enCurso = nubeEnCurso(P.s), ol = g ? orbitas(g).largo : null;
     nubecita(modo === "orbita" && enCurso ? { cx: g.cx, cy: g.cy, r: g.R, vis: g.vis, R: ol.ry, rx: ol.rx, W: g.W, H: g.H, capa: $("pob-nube"), carpeta: nubeCarpeta(), evitar: nubeEvitar } : null, enCurso);
     if (modo === "orbita") {
-      var o = orbitas(g), obst = obstaculos(now).filter(function (b) { return !b.avion; }), usadas = { rapido: 0, largo: 0 }, pos = [];
+      var o = orbitas(g), obst = obstaculos(now).filter(function (b) { return !b.avion; }).concat(guia), usadas = { rapido: 0, largo: 0 }, pos = [];
       if (av) {
         /* El avión: en su órbita, deslizándose del borde de la roca (al aparecer) o de la otra órbita (al cambiar). */
         var ob = o[av.tipo], meta = (ob.rx + ob.ry) / 2;
@@ -7255,11 +7293,8 @@ window.SAPulso = {
       if (e.closest("#pob, #pob-nube")) return;
       var suyo = e.id === "tb-hora" || e.id === "hola";   // su lugar, aunque ahora esté en un fundido
       if (!suyo && e.checkVisibility && !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return;
-      var cs = getComputedStyle(e), b = e.getBoundingClientRect(); if (!b.width || !b.height || (!suyo && (cs.visibility === "hidden" || +cs.opacity < .15))) return;
-      if (e.tagName !== "BUTTON") {
-        if (!(e.textContent || "").trim()) return;
-        try { var rg = document.createRange(); rg.selectNodeContents(e); var t = rg.getBoundingClientRect(); if (t.width) b = t; } catch (x) {}
-      }
+      if (e.tagName !== "BUTTON" && !(e.textContent || "").trim()) return;
+      var cs = getComputedStyle(e), b = cajaDeLetras(e); if (!b.width || !b.height || (!suyo && (cs.visibility === "hidden" || +cs.opacity < .15))) return;
       l.push({ left: b.left, top: b.top, right: b.right, bottom: b.bottom });
     });
     return l;

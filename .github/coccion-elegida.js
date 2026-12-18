@@ -44,7 +44,7 @@ ok(/san-tj-mano/.test(NAV) && /prefers-reduced-motion:reduce\)\{[^"]*san-tj/.tes
 /* 2 · Pantalla de cocción y Pan de oro */
 ok(/SANav\.roca\(V\.roca/.test(CC) && /SANav\.hide\(true\)/.test(CC) && /SANav\.hide\(false\)/.test(CC), '2 · la Pantalla de cocción usa la roca de sa-nav y esconde la del botón mientras está (nunca dos rocas)');
 ok(/SANav\.rocaTemporizador\(V\.piedra/.test(CC) && /SANav\.tokens\(\)\.halo\.temporizador/.test(CC), '2 · su halo es el halo temporizador y sus números salen de los tokens');
-ok(/a = g - \(p\.arr \/ p\.masa\) \* p\.vy \* Math\.abs\(p\.vy\)/.test(CC) && /if \(!rm && cx\) hojas\(\)/.test(CC), '2 · Pan de oro: hojas con su peso (la cuenta de AlmaFisica), sin hojas con «reducir movimiento»');
+ok(/a = g - \(p\.arr \/ p\.masa\) \* p\.vy \* Math\.abs\(p\.vy\)/.test(CC) && /!rm && cx \? oro\(cv\)/.test(CC), '2 · Pan de oro: hojas con su peso (la cuenta de AlmaFisica), sin hojas con «reducir movimiento»');
 ok(/accion: 'joule', que: 'parar'/.test(CC) && /accion: 'coccion', que: 'parar'/.test(CC), '2 · Parar (el Joule) y Parar alarma van a la app');
 ok((CC.match(/requestAnimationFrame\(/g) || []).length <= 2 && /prefers-reduced-motion: reduce\) \{[^}]*\.cc-foto img/.test(CO), '2 · un solo bucle de cuadros (solo durante el Pan de oro) y la foto quieta con «reducir movimiento»');
 ok(/cocina\.html#coccion" \+ \(demo \? "-demo" : ""\)/.test(NAV), '2 · la píldora de la hora lleva a la Pantalla de cocción');

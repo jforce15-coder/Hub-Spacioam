@@ -26,7 +26,7 @@
      · al paso de Alma (Juan, 18-dic-2026: la isla líquida, las barras squishy y «que donde vaya pasando Alma, su entorno
        vaya reaccionando»): cada pieza dice su material (data-al-paso="blando|agua|sigue"; los botones, data-material) y
        aquí, y solo aquí, la orilla que toca la roca se hunde (MATERIAL.blando, MATERIAL.agua, TOCA; tocaPaso y tocaPinta).
-       Decisión 130 (docs/decisiones/130-alma-y-su-entorno.md)
+       Decisión 132 (docs/decisiones/132-alma-y-su-entorno.md)
    Usa las propiedades translate, rotate y scale (no transform): se suma a lo que ya mueve la página sin pisarlo.
    Con «reducir movimiento» no corre. AlmaFisica.iniciar({ selector, obstaculo, reposo_s, gravedad }) una vez;
    AlmaFisica.estado() → { cuerpos, empujados, reposo }. Lo que entra por el selector sin data-fisica (p. ej. los
@@ -116,24 +116,31 @@
        la empuja con una campana del ancho de su radio por ancho, hasta hunde_px (en la pantalla de referencia); sigue: lo
        que va dentro o junto a esa orilla (los botones de la barra, el saludo, la hora) baja esa parte del hundimiento.
        · blando (squishy; Juan: «es un sólido, pero cuando lo toca Alma… se presiona un poco»): un hundimiento leve, local,
-         que vuelve con un rebote suave (c / 2√k ≈ 0,65).
-       · agua (la isla; Juan: «el Island Bar va a ser líquido»): más ancha y viva: la onda corre por la orilla y tiembla un
-         poco antes de quedarse quieta (c / 2√k ≈ 0,2). Decisión 130 (docs/decisiones/130-alma-y-su-entorno.md) */
-    blando: { hunde_px: 4, ancho: .55, k: 520, c: 30, tension: 60, sigue: .7 },
-    agua: { hunde_px: 5, ancho: .7, k: 140, c: 5, tension: 2600, sigue: .7 }
+         que vuelve sin temblar (c / 2√k ≈ 0,72: la regla de calma de ds/movimiento.md).
+       · agua (la isla; Juan: «el Island Bar va a ser líquido»): más ancha y viva: una onda corre por la orilla y da un
+         rebote corto antes de quedarse quieta (c / 2√k ≈ 0,38; quieta en menos de 0,9 s).
+       Decisión 132 (docs/decisiones/132-alma-y-su-entorno.md) */
+    blando: { hunde_px: 4, ancho: .55, k: 520, c: 33, tension: 60, sigue: .7 },
+    agua: { hunde_px: 5, ancho: .7, k: 140, c: 9, tension: 2600, sigue: .7 }
   };
-  /* Alma y su entorno (Decisión 130): qué hace cada cosa del inicio cuando la roca pasa. Cada pieza lo dice con data-al-paso
+  /* Alma y su entorno (Decisión 132): qué hace cada cosa del inicio cuando la roca pasa. Cada pieza lo dice con data-al-paso
      (o, en un cuerpo, con data-material); lo que no lo dice toma el de defecto (los avisos, data-sa-aviso: la misma marca
      con que sa-nav los reconoce). La cuenta es una sola, aquí (tocaPaso); nadie más deforma su orilla.
      · rigido: los botones y los bloques (data-fisica con data-material solido o vidrio): se apartan con un leve empuje.
-     · blando: las barras (la de arriba, la del menú de abajo, la guía) y los avisos: se hunden donde los toca.
+     · blando: las barras (la de arriba, la del menú de abajo, la guía), los avisos y los header, nav y role=banner fijos
+       (defecto: [selector, material, solo si es fijo]; nunca el que tiene o está dentro de una pieza que ya lo dice): se
+       hunden donde los toca.
      · agua: la isla (y el aviso bajito que la reemplaza): ondula como una gota.
      · sigue: lo que va junto a una orilla blanda en su grupo (el saludo, la hora): baja con su hundimiento.
      alcance_px: desde cuánto antes de tocarla empieza a hundirse; lleno_px: a esa distancia ya se hunde del todo (el aire
      que deja el líquido duro al apartarse: la barra que se aparta también se hunde). margen_px: lo que el recorte sobra
-     por los otros lados para no cortar su sombra. grueso_max: lo más que se hunde, por su grueso (la isla es delgada:
-     siempre leve). */
-  var TOCA = { materiales: ["rigido", "blando", "agua", "sigue"], defecto: [["[data-sa-aviso]", "blando"]], nodos: 25, alcance_px: 24, lleno_px: 10, margen_px: 30, grueso_max: .16 };
+     por los otros lados además de su sombra (que se mide de su box-shadow en cada escaneo). grueso_max: lo más que se hunde,
+     por su grueso (la isla es delgada: siempre leve). cerca_px: lejos de la roca más que esto (desde su caja de antes) no se
+     vuelve a medir hasta el próximo escaneo. prueba: el paso de prueba (AlmaFisica.pasoPrueba, ?paso=prueba): radio_px de
+     la huella, aire_px entre ella y la pieza, y en segundos espera_s (antes del primero), llega_s, pasa_s y sale_s. */
+  var TOCA = { materiales: ["rigido", "blando", "agua", "sigue"], defecto: [["[data-sa-aviso]", "blando"], ["header", "blando", 1], ["nav", "blando", 1], ["[role=banner]", "blando", 1]],
+    nodos: 25, alcance_px: 24, lleno_px: 10, margen_px: 4, grueso_max: .16, cerca_px: 60,
+    prueba: { radio_px: 42, aire_px: 6, espera_s: 2.5, llega_s: .5, pasa_s: 1.1, sale_s: .6 } };
   var ORBITA = { reposo: 1.3, lento: .7, x: .75, T: 7, T_mas: 4 };
   /* Las otras aperturas (Juan, 7-dic-2026: «hoy tenemos la animación donde los botones caen, pero tenemos que tener 3 o 4
      aperturas alternativas: una donde los botones aparecen con fade, otra donde flotan…»). La caída (CAE) es una; estas son
@@ -446,7 +453,7 @@
     L.forEach(fis);
     F.els.forEach(function (el) { if (L.indexOf(el) < 0) limpiar(el); });
     F.els = L;
-    tocaEscanear();   // lo que se hunde al paso de Alma (Decisión 130)
+    tocaEscanear();   // lo que se hunde al paso de Alma (Decisión 132)
   }
   function limpiar(el) { el.style.translate = el.style.rotate = el.style.scale = ""; el._fiTxt = ""; el._fiOp = ""; if (el._fiVelo) { el._fiVelo = false; el.style.opacity = ""; } }
   function visible(el) { return !!(el.isConnected && el.getClientRects().length && !el.closest("[hidden],[data-fisica-off]")); }   // data-fisica-off: una hoja cerrada, un panel escondido
@@ -535,19 +542,46 @@
       g.bs.forEach(function (b) { b.g = gg; if (m) { if (y) b.oy += sg2 * m; else b.ox += sg2 * m; } });
     });
   }
-  /* ── Al paso de Alma (Decisión 130): la orilla que la roca toca se hunde según su material (MATERIAL.blando o
+  /* ── Al paso de Alma (Decisión 132): la orilla que la roca toca se hunde según su material (MATERIAL.blando o
      MATERIAL.agua). F.toca: lo que tiene data-al-paso (o el material de defecto de TOCA) y se puede hundir. La deformación es
-     un clip-path de su caja (nada se mueve de lugar ni cambia el diseño); con «reducir movimiento» la física no corre. */
+     un clip-path de su caja (nada se mueve de lugar ni cambia el diseño) y una línea de luz que sigue la orilla hundida;
+     con «reducir movimiento» la física no corre. */
   function tocaMat(el) { var m = (el && (el.getAttribute("data-al-paso") || el._tocaDef)) || ""; return m === "blando" || m === "agua" ? m : ""; }
-  function tocaNueva(el) { return { el: el, n: [], v: [], lado: 0, u: 0, largo: 1, eje: "y", quieta: true, grupo: (el && el.getAttribute("data-fisica-grupo")) || "", r: null }; }
+  function tocaNueva(el) { return { el: el, n: [], v: [], lado: 0, u: 0, largo: 1, eje: "y", quieta: true, grupo: (el && el.getAttribute("data-fisica-grupo")) || "", r: null, W: 0, H: 0, rad: 0, S: TOCA.margen_px, luz: "", pos: false, svg: null, txt: "", dl: "" }; }
+  /* lo que solo cambia de vez en cuando (en el escaneo, cada segundo): su caja, su radio, su sombra y su luz */
+  function tocaMedir(t) {
+    var el = t.el, cs = w.getComputedStyle ? w.getComputedStyle(el) : null;
+    t.r = el.getBoundingClientRect(); t.W = el.offsetWidth; t.H = el.offsetHeight;
+    if (!cs) return;
+    t.rad = parseFloat(cs.borderTopLeftRadius) || 0; t.pos = cs.position !== "static";
+    t.luz = /\binset\b/.test(String(cs.boxShadow || "")) ? (cs.getPropertyValue("--vid-luz") || "").trim() : "";   // la luz, solo si la pieza tiene su orilla de luz (el vidrio); la isla negra, no
+    var S = 0; String(cs.boxShadow || "").split(/,(?![^(]*\))/).forEach(function (sh) {
+      if (/\binset\b/.test(sh)) return;
+      var nums = (sh.replace(/rgba?\([^)]*\)|#[0-9a-f]+/gi, "").match(/-?[\d.]+px/g) || []).map(parseFloat);
+      if (nums.length >= 2) S = Math.max(S, Math.abs(nums[0]) + (nums[2] || 0) + Math.max(0, nums[3] || 0), Math.abs(nums[1]) + (nums[2] || 0) + Math.max(0, nums[3] || 0));
+    });
+    t.S = S + TOCA.margen_px;
+  }
   function tocaEscanear() {
-    var L = Array.prototype.slice.call(d.querySelectorAll("[data-al-paso]"));
-    TOCA.defecto.forEach(function (p) { Array.prototype.forEach.call(d.querySelectorAll(p[0]), function (el) { if (L.indexOf(el) < 0) { el._tocaDef = p[1]; L.push(el); } }); });
+    var L = Array.prototype.slice.call(d.querySelectorAll("[data-al-paso]")), dichas = L.slice();
+    TOCA.defecto.forEach(function (p) {
+      Array.prototype.forEach.call(d.querySelectorAll(p[0]), function (el) {
+        if (L.indexOf(el) >= 0 || el.hasAttribute("data-al-paso")) return;
+        if (dichas.some(function (x) { return x.contains(el) || el.contains(x); })) return;   // la pieza de adentro (o de afuera) ya dice su material
+        if (p[2] && !(w.getComputedStyle && w.getComputedStyle(el).position === "fixed")) return;   // solo los fijos
+        el._tocaDef = p[1]; L.push(el);
+      });
+    });
     L = L.filter(tocaMat);
     F.toca.forEach(function (t) { if (L.indexOf(t.el) < 0) tocaSuelta(t); });
-    F.toca = L.map(function (el) { return el._toca || (el._toca = tocaNueva(el)); });
+    F.toca = L.map(function (el) { var t = el._toca || (el._toca = tocaNueva(el)); if (visible(el)) tocaMedir(t); return t; });
   }
-  function tocaSuelta(t) { if (t.el) { t.el.style.clipPath = t.el.style.webkitClipPath = ""; t.el._toca = null; } t.n = []; t.v = []; t.quieta = true; t.lado = 0; }
+  /* quitar el recorte y la luz (la única que los quita) */
+  function tocaSinRecorte(t) { var el = t.el; if (!el) return; if (t.txt) { el.style.clipPath = ""; t.txt = ""; } if (t.svg && t.dl) { t.svg.style.display = "none"; t.dl = ""; } }
+  /* volver a quieta, en su forma de siempre */
+  function tocaReinicia(t) { tocaSinRecorte(t); t.n = []; t.v = []; t.quieta = true; t.lado = 0; }
+  /* soltarla: ya no es de la física (salió del inicio o perdió su material) */
+  function tocaSuelta(t) { tocaReinicia(t); if (t.svg) { t.svg.remove(); t.svg = null; } if (t.el) t.el._toca = null; }
   /* Lo que la roca o le hace a una orilla en la caja r (en px de la pantalla): por qué lado la toca (-1: por arriba o por
      la izquierda; 1: por abajo o por la derecha; el mismo mientras dura), dónde a lo largo (u, px) y con qué fuerza (0 a 1:
      desde TOCA.alcance_px antes de tocarla hasta tocarla de lleno). */
@@ -558,8 +592,8 @@
     return { eje: y ? "y" : "x", lado: lado, u: oc - a0, largo: largo, grueso: n1 - n0, fuerza: Math.max(0, Math.min(1, (o.r + al - dist) / Math.max(1, al - TOCA.lleno_px * e))), r: o.r };
   }
   /* Un cuadro de la cuerda de una orilla (pura: la usan la página y simularToca). M: su material; c: tocaContacto (o
-     fuerza 0: ya no la toca) en px de la caja sin escala (largo); e: la escala de la pantalla. Cada punto vuelve con su
-     resorte y tira de sus vecinos; las dos puntas quedan en su lugar (las esquinas redondas no se deforman). */
+     fuerza 0: ya no la toca) en px del tramo recto de la orilla (largo; u desde donde empieza); e: la escala de la
+     pantalla. Cada punto vuelve con su resorte y tira de sus vecinos; las dos puntas del tramo quedan en su lugar. */
   function tocaPaso(t, M, c, dt, e) {
     var N = TOCA.nodos, n = t.n, v = t.v, i, k, mx = 0;
     if (n.length !== N) { t.n = n = []; t.v = v = []; for (i = 0; i < N; i++) { n.push(0); v.push(0); } }
@@ -576,16 +610,23 @@
     if (t.quieta) { for (i = 0; i < N; i++) n[i] = v[i] = 0; t.lado = 0; }
     return t;
   }
-  /* El cuadro de todas (en la parte de leer del bucle: mide antes de que nadie escriba). */
+  /* El cuadro de todas, en la parte de leer del bucle (mide antes de que nadie escriba). Lo que está lejos de la roca y
+     quieto no se vuelve a medir: basta su caja del último escaneo. */
   function tocaCuadro(o, dt) {
-    var hay = !!(o && o.fuera);
+    var hay = !!(o && o.fuera), e = F.esc;
     F.toca.forEach(function (t) {
-      if (!hay && t.quieta) return;
-      var el = t.el, r = el.getBoundingClientRect(), L0 = r.width >= r.height ? el.offsetWidth : el.offsetHeight;
-      if (!r.width || !r.height || !L0 || !visible(el)) { if (!t.quieta) { tocaSuelta(t); el._toca = t; } return; }
-      t.r = r; var c = hay ? tocaContacto(t, r, o, F.esc) : { fuerza: 0 };
-      if (c.fuerza > 0) { var k = L0 / c.largo; c.u *= k; c.r *= k; c.largo = L0; c.grueso = r.width >= r.height ? el.offsetHeight : el.offsetWidth; }
-      tocaPaso(t, MATERIAL[tocaMat(el)], c, dt, F.esc);
+      if (t.quieta) {
+        if (!hay || !t.r) return;
+        var R0 = t.r, lejos = Math.max(0, R0.left - o.x, o.x - R0.right, R0.top - o.y, o.y - R0.bottom);
+        if (lejos > o.r + (TOCA.alcance_px + TOCA.cerca_px) * e) return;
+      }
+      var el = t.el;
+      if (!visible(el)) { if (!t.quieta) tocaReinicia(t); return; }
+      var r = el.getBoundingClientRect(); t.r = r; t.W = el.offsetWidth; t.H = el.offsetHeight;
+      var y = r.width >= r.height, L0 = y ? t.W : t.H, G0 = y ? t.H : t.W; if (!r.width || !r.height || !L0) { if (!t.quieta) tocaReinicia(t); return; }
+      var rad = Math.min(t.rad, G0 / 2, L0 / 2 - 1), c = hay ? tocaContacto(t, r, o, e) : { fuerza: 0 };
+      if (c.fuerza > 0) { var k = L0 / c.largo; c.u = c.u * k - rad; c.r *= k; c.largo = Math.max(1, L0 - 2 * rad); c.grueso = G0; t.rr = rad; }   // solo el tramo recto: las puntas redondas no se achatan
+      tocaPaso(t, MATERIAL[tocaMat(el)], c, dt, e);
     });
   }
   /* Lo que va junto a una orilla que se hunde (en su grupo, data-al-paso="sigue", o dentro de ella) baja esa parte del
@@ -594,30 +635,65 @@
     var x = 0, y = 0, hay = false;
     F.toca.forEach(function (t) {
       if (t.quieta || !t.r || t.el === b.el || !((t.grupo && b.f.grupo === t.grupo) || t.el.contains(b.el))) return;
-      var M = MATERIAL[tocaMat(t.el)], yy = t.eje === "y", N = t.n.length, a0 = yy ? t.r.left : t.r.top, L = yy ? t.r.width : t.r.height;
-      var p = ((yy ? b.cx + b.f.px : b.cy + b.f.py) - a0) / Math.max(1, L) * (N - 1); if (p < 0 || p > N - 1) return;
+      var M = MATERIAL[tocaMat(t.el)], yy = t.eje === "y", N = t.n.length, L = yy ? t.r.width : t.r.height, k = L / Math.max(1, yy ? t.W : t.H), a0 = (yy ? t.r.left : t.r.top) + (t.rr || 0) * k;
+      var p = ((yy ? b.cx + b.f.px : b.cy + b.f.py) - a0) / Math.max(1, t.largo * k) * (N - 1); if (p < 0 || p > N - 1) return;
       var i = Math.min(N - 2, Math.floor(p)), hd = Math.max(0, t.n[i] + (t.n[i + 1] - t.n[i]) * (p - i)) * M.sigue * -t.lado;
       if (yy) y += hd; else x += hd; hay = true;
     });
     return hay ? { x: x, y: y } : null;
   }
-  /* La pinta: un recorte de su caja (con margen_px de sobra por todos lados, para no cortar su sombra) con un hueco
-     (evenodd) donde se hunde: solo se quita la franja entre su orilla y la cuerda, así su sombra sigue entera. Quieta,
-     sin clip-path. a: a lo largo de la orilla; n: hacia adentro desde la orilla tocada. */
+  /* La pinta (en la parte de escribir, con lo medido en tocaCuadro): un recorte de su caja (con su sombra de sobra por
+     todos lados) con un hueco (evenodd) solo donde se hunde, entre su orilla y la cuerda: su sombra queda entera y nada se
+     corta en recto. Con su luz (--vid-luz), una línea de 1 px que sigue la orilla hundida: se ve apretada, no mordida. Solo
+     se escribe si cambió (en medios px). a: a lo largo de la orilla; n: hacia adentro desde la orilla tocada. */
   function tocaPinta(t) {
     var el = t.el; if (!el) return;
-    if (t.quieta) { if (el.style.clipPath) el.style.clipPath = el.style.webkitClipPath = ""; return; }
-    var W = el.offsetWidth, H = el.offsetHeight, N = t.n.length, S = TOCA.margen_px, yy = t.eje === "y", L = yy ? W : H, G = yy ? H : W, dx = L / (N - 1), i0 = -1, i1 = -1, i;
+    if (t.quieta) { tocaSinRecorte(t); return; }
+    var W = t.W, H = t.H, N = t.n.length, S = t.S, yy = t.eje === "y", L = yy ? W : H, G = yy ? H : W, a0 = t.rr || 0, dx = t.largo / (N - 1), i0 = -1, i1 = -1, i;
     if (!W || !H || !N) return;
     for (i = 0; i < N; i++) if (t.n[i] > .05) { if (i0 < 0) i0 = i; i1 = i; }
-    if (i0 < 0) { if (el.style.clipPath) el.style.clipPath = el.style.webkitClipPath = ""; return; }
+    if (i0 < 0) { tocaSinRecorte(t); return; }
     i0 = Math.max(0, i0 - 1); i1 = Math.min(N - 1, i1 + 1);
-    function pt(a, n) { var m = t.lado < 0 ? n : G - n; return (yy ? a.toFixed(1) + "px " + m.toFixed(1) : m.toFixed(1) + "px " + a.toFixed(1)) + "px"; }
-    var p = [pt(-S, -S), pt(L + S, -S), pt(L + S, G + S), pt(-S, G + S), pt(-S, -S)];
-    for (i = i0; i <= i1; i++) p.push(pt(i * dx, -1));
-    for (i = i1; i >= i0; i--) p.push(pt(i * dx, Math.max(0, t.n[i])));
-    p.push(pt(i0 * dx, -1), pt(-S, -S));
-    el.style.clipPath = el.style.webkitClipPath = "polygon(evenodd," + p.join(",") + ")";
+    function m(x) { return Math.round(x * 2) / 2; }
+    function pt(a, n) { var q = t.lado < 0 ? n : G - n; return yy ? m(a) + "px " + m(q) + "px" : m(q) + "px " + m(a) + "px"; }
+    var p = [pt(-S, -S), pt(L + S, -S), pt(L + S, G + S), pt(-S, G + S), pt(-S, -S)], luz = [], hondo = 0;
+    for (i = i0; i <= i1; i++) p.push(pt(a0 + i * dx, 0));
+    for (i = i1; i >= i0; i--) { var hd = Math.max(0, t.n[i]); hondo = Math.max(hondo, hd); p.push(pt(a0 + i * dx, hd)); luz.push(pt(a0 + i * dx, hd + .5).replace(/px/g, "")); }
+    p.push(pt(a0 + i0 * dx, 0), pt(-S, -S));
+    var txt = "polygon(evenodd," + p.join(",") + ")";
+    if (txt !== t.txt) { el.style.clipPath = txt; t.txt = txt; }
+    if (t.luz && t.pos) {
+      var dl = "M" + luz.join("L"), op = Math.min(1, hondo / 1.5).toFixed(1);   // casi plana, casi sin luz extra
+      if (!t.svg) { t.svg = d.createElementNS("http://www.w3.org/2000/svg", "svg"); t.svg.setAttribute("aria-hidden", "true"); t.svg.setAttribute("class", "al-paso-luz"); t.svg.style.cssText = "position:absolute;left:0;top:0;width:100%;height:100%;overflow:visible;pointer-events:none;display:none"; t.svg.innerHTML = '<path fill="none" stroke-width="1" stroke-linecap="round"/>'; el.appendChild(t.svg); }
+      if (t.svg.parentNode !== el) { el.appendChild(t.svg); t.dl = ""; }   // alguien reescribió su contenido
+      if (dl + op !== t.dl) { var pa = t.svg.firstChild; pa.setAttribute("d", dl); pa.setAttribute("stroke", t.luz); pa.setAttribute("stroke-opacity", op); t.svg.style.display = ""; t.dl = dl + op; }
+    }
+  }
+  /* El paso de prueba (para Juan y los bots, sin esperar la siesta): una huella del tamaño de la roca (un aro punteado, no
+     otra roca) llega a la pieza por su lado abierto, pasa a lo largo y se va. que: «arriba» (la barra de arriba), «abajo»
+     (el menú de abajo), «isla», o un elemento. Sus tiempos y tamaños, en TOCA.prueba. → true si arrancó. */
+  function pruebaPieza(que) {
+    if (que && que.nodeType === 1) return que;
+    return d.querySelector(que === "abajo" ? "#tb-apps" : que === "isla" ? ".i4-f" : "#ini-arriba");
+  }
+  function pruebaEmpieza(que) {
+    var el = pruebaPieza(que); if (!el || !visible(el)) return false;
+    var r = el.getBoundingClientRect(); if (!r.width || !r.height) return false;
+    var P = TOCA.prueba, e = F.esc, R = P.radio_px * e, abajo = r.top + r.height / 2 > w.innerHeight / 2, y0 = abajo ? r.top - R - P.aire_px * e : r.bottom + R + P.aire_px * e;
+    var hu = F.huella || (F.huella = d.createElement("div"));
+    hu.style.cssText = "position:fixed;left:0;top:0;width:" + (2 * R) + "px;height:" + (2 * R) + "px;border-radius:50%;border:2px dashed rgba(233,130,106,.75);box-sizing:border-box;pointer-events:none;z-index:2147483000;opacity:.9";
+    if (!hu.isConnected) d.body.appendChild(hu);
+    F.prueba = { t0: performance.now(), R: R, x0: r.left + r.width * .25, x1: r.left + r.width * .75, y0: y0, yLejos: abajo ? y0 - 200 * e : y0 + 200 * e };
+    return true;
+  }
+  function pruebaRoca(now) {
+    var Q = F.prueba, P = TOCA.prueba, t = (now - Q.t0) / 1000, x, y;
+    if (t > P.llega_s + P.pasa_s + P.sale_s) { F.prueba = null; if (F.huella) F.huella.remove(); return null; }
+    if (t < P.llega_s) { x = Q.x0; y = Q.yLejos + (Q.y0 - Q.yLejos) * (t / P.llega_s); }
+    else if (t < P.llega_s + P.pasa_s) { x = Q.x0 + (Q.x1 - Q.x0) * ((t - P.llega_s) / P.pasa_s); y = Q.y0; }
+    else { x = Q.x1; y = Q.y0 + (Q.yLejos - Q.y0) * ((t - P.llega_s - P.pasa_s) / P.sale_s); }
+    F.huella.style.translate = (x - Q.R).toFixed(1) + "px " + (y - Q.R).toFixed(1) + "px";
+    return { x: x, y: y, r: Q.R, fuera: true, ignora: [] };
   }
   /* A dónde se apartan: lejos de la roca lo que haga falta para no tocarla (con aire), y entre ellos sin encimarse. */
   function apartar(B, o, dt) {
@@ -649,7 +725,8 @@
     /* cuánto levitan y a qué ritmo: los dos cambian suave (al entrar en reposo o con un toque nada salta) */
     var objA = F.quieto ? 0 : F.reposo ? ORBITA.reposo : 1, objL = F.reposo ? ORBITA.lento : 1;
     F.amp += (objA - F.amp) * Math.min(1, dt * 1.2); F.lento += (objL - F.lento) * Math.min(1, dt * 1.2);
-    var o = null; try { o = F.obst ? F.obst() : null; } catch (x) {}
+    if (!F.prueba && F.pruebaCola && F.pruebaCola.length && now - F.t0 > TOCA.prueba.espera_s * 1000) pruebaEmpieza(F.pruebaCola.shift());   // ?paso=prueba: una pieza tras otra
+    var o = null; try { o = F.prueba ? pruebaRoca(now) : F.obst ? F.obst() : null; } catch (x) {}
     /* primero leer (dónde está cada uno sin lo que le sumamos), después escribir: sin forzar el diseño a cada paso */
     var B = [];
     F.els.forEach(function (el) {
@@ -709,6 +786,7 @@
       d.addEventListener("pointerdown", despierta, true); d.addEventListener("keydown", despierta, true); d.addEventListener("pointerdown", toqueVuelo, true);
       ["pointerdown", "pointerup", "pointercancel", "click"].forEach(function (t) { w.addEventListener(t, reenvio, true); });   // lo quieto de una capa bajada (reenvio)
       F.corre = true; F.t0 = F.prev = performance.now(); escanear();
+      try { if (/[?&]paso=prueba\b/.test(w.location.search)) F.pruebaCola = ["arriba", "abajo", "isla"]; } catch (x) {}
       if (o.gravedad) setTimeout(w.AlmaFisica.gravedad, +o.gravedad || 0);
       w.requestAnimationFrame(bucle); return true;
     },
@@ -763,9 +841,12 @@
       } finally { F.gr = guarda[0]; F.ro = guarda[1]; F.rv = guarda[2]; F.esc = guarda[3]; }
       return out;
     },
-    /* Simula una orilla al paso de Alma (Decisión 130) con la misma cuenta (para la revisión y el banco): mat («blando» o
+    /* Simula una orilla al paso de Alma (Decisión 132) con la misma cuenta (para la revisión y el banco): mat («blando» o
        «agua»), rect { l, t, r, b } (quieto) y el camino de la roca, roca(t) → { x, y, r } (o null), cuadro por cuadro a
        fps → [{ t, n: [hundimiento de cada punto, px], lado, fuerza }]. */
+    /* El paso de prueba (Decisión 132): AlmaFisica.pasoPrueba("arriba" | "abajo" | "isla" | un elemento) hace pasar una huella
+       del tamaño de la roca por esa pieza, sin esperar la siesta. Con «reducir movimiento» (la física no corre), false. */
+    pasoPrueba: function (que) { return F.corre ? pruebaEmpieza(que) : false; },
     simularToca: function (mat, rect, roca, op) {
       op = op || {}; var dt = 1 / (op.fps || 60), t = tocaNueva(null), M = MATERIAL[mat], out = [], r = { left: rect.l, top: rect.t, right: rect.r, bottom: rect.b, width: rect.r - rect.l, height: rect.b - rect.t };
       if (!M || !M.hunde_px) return out;

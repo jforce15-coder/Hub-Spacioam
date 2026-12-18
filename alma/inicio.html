@@ -2041,7 +2041,7 @@ window.AlmaLatido = (function () {
      cuando Alma pasea se apartan de ella y vuelven (js/alma-fisica.js, MATERIAL.liquido).
      Decisión 040 (docs/decisiones/040-alma-empuja-los-menus.md)
      Al paso de Alma (data-al-paso): el vidrio de arriba y la píldora de abajo son blandos (se hunden donde ella toca); el
-     saludo y la hora la siguen. Decisión 130 (docs/decisiones/130-alma-y-su-entorno.md) -->
+     saludo y la hora la siguen. Decisión 132 (docs/decisiones/132-alma-y-su-entorno.md) -->
 <div class="ini-arriba" id="ini-arriba" data-fisica="menu" data-fisica-grupo="arriba" data-al-paso="blando" aria-hidden="true"></div>
 <div class="hola" id="hola" data-fisica="menu" data-fisica-grupo="arriba" data-al-paso="sigue" aria-live="polite"></div>
 <div id="tb-hora" data-fisica="menu" data-fisica-grupo="arriba" data-al-paso="sigue" aria-hidden="true"></div>
@@ -2478,18 +2478,18 @@ window.AlmaLatido = (function () {
   <div class="err" id="err" role="alert"></div>
 </div>
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
-<script src="../js/sa-session.js?v=2026-10-18a"></script>
+<script src="../js/sa-session.js?v=2026-10-20a"></script>
 <script src="../js/alma-client.js?v=2026-12-08-reintento"></script>
 <script src="../js/alma-voz.js?v=2026-12-18-pasosweb"></script>
 <script src="../js/alma-cocina.js?v=2026-12-18-jam"></script>
 <script src="../ds/movimiento.js?v=2026-12-12-alice"></script>
 <script src="../js/sa-copia.js?v=2026-12-16-pruebas-secciones"></script>
-<script src="../js/sa-nav.js?v=2026-12-18-chat-c"></script>
+<script src="../js/sa-nav.js?v=2026-12-18-al-paso"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
 <script src="../js/sa-destino.js?v=2026-12-18-al-paso"></script>
 <script src="../js/alma-fisica.js?v=2026-12-18-al-paso"></script>
 <script src="../js/alma-alice.js?v=2026-12-17-tres-correcciones"></script>
-<script src="../js/sa-microfono.js?v=2026-12-13-esfera"></script>
+<script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>
 <script src="../js/sa-prueba.js?v=2026-12-17-armazon-tapa"></script>
 <script src="../js/sa-novedades.js?v=2026-12-18-novedades"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
@@ -6934,7 +6934,8 @@ window.SAPulso = {
   function avisoPagina(plan, texto, alTocar, recibe) {
     var A = window.AlmaIslaReglas.ARCHIVAR;
     setTimeout(function () {
-      var b = document.createElement("button"); b.type = "button"; b.className = "pob-arch"; b.setAttribute("data-al-paso", "agua");   // la isla de la página: ondula al paso de Alma (Decisión 130) b.setAttribute("aria-label", texto + (alTocar ? " Toca para ver qué se hizo" : ""));
+      var b = document.createElement("button"); b.type = "button"; b.className = "pob-arch"; b.setAttribute("aria-label", texto + (alTocar ? " Toca para ver qué se hizo" : ""));
+      b.setAttribute("data-al-paso", "agua");   // la isla de la página: ondula al paso de Alma (Decisión 132)
       var C = window.AlmaCuatroColores && AlmaCuatroColores.roles;
       b.innerHTML = (C ? '<span class="c4">' + ["coordinador", "buscador", "navegador", "revisor"].map(function (r) { return '<i style="--c:' + (C[r] ? C[r][3] : "#fff") + '"></i>'; }).join("") + "</span>" : "") +
         '<span class="pt" style="--c:' + plan.fila[0].tinte + '"></span><em></em><b></b>';

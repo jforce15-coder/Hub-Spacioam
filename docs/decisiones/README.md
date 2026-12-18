@@ -158,3 +158,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 115 | [Lo trabado de Juan se retoma solo: Los 4 no se quedan atorados](115-los-4-retoman-lo-trabado.md) | vigente |
 | 116 | [Los 4 bloquean el valor de una llave, no la palabra](116-los-4-bloquean-el-valor-de-una-llave.md) | vigente |
 | 117 | [La isla solo pide algo o muestra el avance](117-la-isla-solo-pide-o-muestra-el-avance.md) | vigente |
+| 118 | [Los mapas de la app siguen la Fase del día (versión E)](118-mapas-por-fase-del-dia.md) | vigente |

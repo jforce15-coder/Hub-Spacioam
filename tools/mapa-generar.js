@@ -5,6 +5,9 @@
      · el bloque MAPA de docs/plantillas/banco-mapa.html, alma/inicio.html y js/alma-tudia.js,
      · apps-script/mapaclay.js (MAPA_TOKENS_: lo que prueba_visual_subir exige en un banco con mapa).
    Nunca edites esos bloques a mano.
+   En la app de iPhone el clay sigue la Fase del día (cielo, niebla, tinte y luz; su fuente es Alma/EstiloMapaReglas.swift de
+   alma-app). Aquí todavía es un solo tono: llevar la fase a los mapas del Hub queda pendiente.
+   Decisión 118 (docs/decisiones/118-mapas-por-fase-del-dia.md)
      node tools/mapa-generar.js             los reescribe
      node tools/mapa-generar.js --revisar   falla si alguno no está al día (lo usa «Revisar estándares») */
 const fs = require('fs'), path = require('path');

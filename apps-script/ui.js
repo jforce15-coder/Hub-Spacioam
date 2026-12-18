@@ -402,7 +402,6 @@ function uiVozNorm_(t) {
   return String(t || '').replace(/\(nota de la app:[^)]*\)/gi, ' ').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '')
     .replace(/[^a-z0-9ñ\s]/g, ' ').replace(/\s+/g, ' ').trim();
 }
-var UI_VOZ_SI_RE_ = /^(?:(?:si|sip|vale|va|ok|okay|okey|dale|claro|perfecto|listo|bueno|sale|de acuerdo|esta bien|me parece bien|correcto|hazlo|adelante|esa)(?:\s+|$))+$/;
 function uiDeVoz_(frase, s) {
   var l = uiLeer_(s); if (!l || l.resuelto || l.varias) return null;   // elegir varias o escribir: en la pantalla
   var t = uiVozNorm_(frase).replace(/^(oye |alma )+/, '').replace(/ (por favor|porfa|gracias)$/, '').trim();
@@ -412,16 +411,18 @@ function uiDeVoz_(frase, s) {
   if ((m = sin.match(/^([a-e])$/)) && (sin !== t || /^[b-e]$/.test(t))) n = UI_LETRAS_.indexOf(m[1].toUpperCase()) + 1;   // «la B», «opción c»; una «a» suelta no cuenta
   else if (UI_ORDINAL_[sin]) n = UI_ORDINAL_[sin];
   else if (/^ultim[ao]$/.test(sin)) n = l.opciones.length;
-  else if (UI_VOZ_SI_RE_.test(t) || /^(?:la |lo )?(?:que )?recomienda(?:s|da)?$/.test(sin)) {
-    /* «Vale», «sí, está bien» o «la que recomiendas» a una pregunta con una opción marcada «recomendada»: esa (Juan,
-       18-dic-2026, #1948: en conferencia cada «vale» volvía a traer la misma pregunta). Sin una sola marcada, no adivina. */
-    var rec = l.opciones.filter(function (o) { return /recomendad/i.test(o.titulo + ' ' + (o.detalle || '')); });
-    if (rec.length === 1) n = rec[0].n;
-  }
   else {
     var titulo = sin.replace(/^(de|que dice)\s+/, '');
     var iguales = l.opciones.filter(function (o) { return uiVozNorm_(o.titulo) === titulo || uiVozNorm_(o.titulo) === t; });
     if (iguales.length === 1) n = iguales[0].n;
+    /* Si no nombró ninguna: «vale», «sí, está bien» o «la que recomiendas» a una pregunta con una opción marcada «recomendada»
+       es esa (Juan, 18-dic-2026, #1948: en conferencia cada «vale» volvía a traer la misma pregunta). El título va primero
+       («sí» elige la opción «Sí»). Sin una sola marcada, no adivina; solo en las preguntas del chat (chat.elegir: la
+       elección va al agente como respuesta), nunca en una Decisión del equipo. El sí suelto es repregAfirma_ (repregunta.js). */
+    if (!n && ((typeof repregAfirma_ === 'function' && repregAfirma_(frase)) || /^(?:la |lo )?(?:que )?recomienda(?:s|da)?$/.test(sin))) {
+      var rec = l.opciones.filter(function (o) { return o.accion.name === 'chat.elegir' && /recomendad/i.test(o.titulo + ' ' + (o.detalle || '')); });
+      if (rec.length === 1) n = rec[0].n;
+    }
   }
   var op = l.opciones[n - 1]; if (!op || op.campo) return null;
   return { name: op.accion.name, surfaceId: l.surfaceId, sourceComponentId: op.id, timestamp: new Date().toISOString(), context: op.accion.context, userMessage: op.accion.userMessage };

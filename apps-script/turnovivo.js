@@ -180,14 +180,22 @@ function vivoSi_(adm, texto, canal, filas) {
 }
 /* ¿Contesta a lo que Alma acaba de preguntar? (no es otra pregunta ni un sí a un borrador) */
 var VIVO_CIERRE_RE_ = /^(?:y\s+)?(?:algo\s+m[aá]s|necesitas\s+algo(?:\s+m[aá]s)?|te\s+ayudo\s+con\s+algo(?:\s+m[aá]s)?|qu[eé]\s+m[aá]s|en\s+qu[eé]\s+(?:m[aá]s\s+)?te\s+ayudo)/i;
+/* La pregunta con que termina un mensaje de Alma (sin «¿?»; '' si sus opciones no traen pregunta) o null si no pregunta.
+   Una pregunta con opciones debajo (viñetas «• » o [[opciones]], chatOpciones_) también espera respuesta: un «vale» a ella
+   va a la secretaria, no al modelo rápido, que volvía a preguntar (Juan, 18-dic-2026, #1948). */
+function vivoPreguntaDe_(texto) {
+  var t = String(texto || '').replace(/\[\[[^\]]*\]\]/g, '').trim();
+  if (!/\?$/.test(t)) {
+    var op = null; try { op = typeof chatOpciones_ === 'function' ? chatOpciones_(texto) : null; } catch (e) { console.error('vivoPreguntaDe_: ' + e); }
+    if (!op) return null;
+    t = String(op.pregunta || '').trim(); if (!/\?$/.test(t)) return '';
+  }
+  return (t.match(/¿([^¿]*)\?$/) || [])[1] || '';
+}
 function vivoRespondeAlma_(adm, texto) {
   var p = typeof fluidaPedido_ === 'function' ? fluidaPedido_(texto) : String(texto || ''); if (!p || /[¿?]/.test(p)) return false;
   var u = vivoUltimaAlma_(adm); if (!u || Date.now() - u.ts > VIVO_RESPONDE_MIN_ * 60000) return false;
-  var t = u.texto.replace(/\[\[[^\]]*\]\]/g, '').trim();
-  /* Una pregunta con opciones debajo (viñetas «• », chatOpciones_) también espera respuesta: un «vale» a ella va a la
-     secretaria, no al modelo rápido, que volvía a preguntar (Juan, 18-dic-2026, #1948). */
-  if (!/\?$/.test(t)) { var op = null; try { op = typeof chatOpciones_ === 'function' ? chatOpciones_(u.texto) : null; } catch (e) {} if (!op) return false; t = String(op.pregunta || '').trim(); if (!/\?$/.test(t)) return true; }
-  var q = (t.match(/¿([^¿]*)\?$/) || [])[1] || '';
+  var q = vivoPreguntaDe_(u.texto); if (q === null) return false;
   return !VIVO_CIERRE_RE_.test(q.trim());   // «¿Algo más?» no es una pregunta que pida un dato
 }
 

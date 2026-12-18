@@ -27,12 +27,18 @@ var REPREG_VACIAS_ = ('que como cual cuales cuando donde quien quienes cuanto cu
   'quieres quiere quieras puedo puedes debo hago haga hace hacer hacemos dime digas decir confirmas confirma confirmame confirmar ' +
   'favor entonces bueno vale listo claro perfecto okay ok juan alma').split(' ');
 
-var REPREG_CIERRE_ = 'Listo, lo dejo así por ahora. Cuando quieras, me dices cómo seguimos.';
-/* Un sí suelto: solo palabras de asentir («vale, vale», «sí, está bien», «ok, dale»), sin la nota de la app. */
-var REPREG_SI_RE_ = /^(?:(?:si|sip|vale|va|ok|okay|okey|dale|claro|perfecto|listo|bueno|sale|de acuerdo|esta bien|me parece bien|me parece|correcto|exacto|eso|asi es|hazlo|adelante|por favor|porfa|alma)(?:\s+|$))+$/;
+/* Lo que dice Alma si aun así repetía la pregunta y no le queda nada más: honesto (no dice «listo» sin haber hecho nada). */
+var REPREG_CIERRE_ = 'Entendido. Todavía no lo hago: queda en el chat para cuando elijas.';
+/* EL SÍ SUELTO, una sola función (repregunta.js y la opción por voz, uiDeVoz_): solo palabras de asentir («vale, vale»,
+   «sí, está bien», «ajá», «ok, dale, gracias»). «Alma», «oye», «por favor», «gracias», «bueno», «listo» y «eso» solo
+   acompañan: solos no son un sí (llamarla o dudar no es aceptar). */
+var REPREG_SI_RE_ = /^(?:(?:si|sip|vale|va|ok|okay|okey|dale|claro|perfecto|sale|de acuerdo|esta bien|me parece bien|correcto|exacto|asi es|hazlo|adelante|aja|mhm|esa)(?:\s+|$))+$/;
+var REPREG_SI_ACOMPANA_RE_ = /(^| )(alma|oye|por favor|porfa|gracias|bueno|listo|eso)(?= |$)/g;
 function repregAfirma_(t) {
   var s = repregNorm_(String(t || '').replace(/\(nota de la app:[^)]*\)/gi, ' '));
-  return !!s && s.split(' ').length <= 8 && REPREG_SI_RE_.test(s);
+  if (!s || s.split(' ').length > 8) return false;
+  var nucleo = s.replace(REPREG_SI_ACOMPANA_RE_, ' ').replace(/\s+/g, ' ').trim();
+  return !!nucleo && REPREG_SI_RE_.test(nucleo);
 }
 function repregNorm_(t) {
   return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ñ\s]/g, ' ').replace(/\s+/g, ' ').trim();
@@ -86,7 +92,8 @@ function repregNota_(pregunta, respuesta, afirma) {
   return '(Sistema: esa pregunta ya la hiciste («' + String(pregunta).slice(0, 200) + '») y ya te respondió: «' + String(respuesta || '').slice(0, 600) +
     '». Tómala como respuesta: no la repitas ni la pidas con otras palabras. Si suma («X también», «y todo lo de antes»), súmalo a lo anterior; ' +
     'si dice que ya está hecho o pagado, dalo por hecho. ' +
-    (afirma ? 'Solo asintió: es un sí. Si tu pregunta tenía opciones, va la que recomendaste (o la primera): hazla o dila elegida; si era de sí o no, es sí. ' : '') +
+    (afirma ? 'Solo asintió: es un sí. Si era de sí o no, es sí. Si tenía opciones y recomendaste una, es esa: dila elegida y sigue (lo que salga a otra persona pasa por su confirmación de siempre); ' +
+      'si no recomendaste ninguna, no elijas tú: pide la letra en una frase corta («¿La A o la B?»). ' : '') +
     'Avanza con eso y di solo el resultado. Pregunta solo si falta un dato distinto, en una frase.)';
 }
 /* Paso 3: la respuesta sin las preguntas que ya se hicieron; si no queda nada que decir, REPREG_CIERRE_. */
@@ -97,6 +104,8 @@ function repregQuitar_(ctxRep, final) {
     if (ya) { t = t.replace(p, ' '); quitadas++; }
   });
   if (!quitadas) return String(final || '');
+  /* Sus opciones se van con ella: sin la pregunta, unas viñetas o un bloque [[opciones]] sueltos volverían a armar la tarjeta. */
+  t = t.replace(/\[\[\s*opciones\s*\]\][\s\S]*$/i, ' ').replace(/^\s*(?:[-•·*]|\d+[.)])\s+.*$/gm, ' ');
   t = t.replace(/[ \t]+/g, ' ').replace(/\s+([,.;:!?…])/g, '$1').replace(/^[\s,;:—–-]+|[\s,;:—–-]+$/g, '').trim();
   return repregPalabras_(t).length >= 2 ? t : REPREG_CIERRE_;
 }

@@ -263,6 +263,20 @@ const avisoFuera = (page) => page.evaluate(() => {
     await p5.evaluate(() => document.getElementById('det-cerrar').click()); await espera(p5, 2500);
     const desp5 = (await arriba(p5)).t.roca;
     ok(antes5 && desp5 && Math.hypot(antes5.x - desp5.x, antes5.y - desp5.y) < 12, 'progreso · hoja cerrada: la roca vuelve a su lugar');
+    /* Una hoja de abajo (la mitad de la pantalla, sin fondo, como la de health/): la roca se aparta y se QUEDA en su esquina
+       (antes iba y venía cada segundo: la hoja no cubre la esquina); al quitarla, vuelve. */
+    await p5.evaluate(() => {
+      const h = document.createElement('div'); h.id = 'prueba-media'; h.setAttribute('role', 'dialog');
+      h.style.cssText = 'position:fixed;left:0;right:0;bottom:0;height:50vh;z-index:5;background:#fff;border-radius:24px 24px 0 0;padding:20px;display:flex;align-items:flex-end;justify-content:center';
+      h.innerHTML = '<button style="width:220px;height:48px;margin-bottom:40px">Botón de la hoja</button>'; document.body.appendChild(h);
+      const b = h.querySelector('button'), t = window.SANav.tapada().roca; b.style.position = 'fixed'; b.style.left = (t.x - 110) + 'px'; b.style.top = (t.y - 24) + 'px';
+    });
+    await espera(p5, 2500); const m1 = (await arriba(p5)).t.roca; await espera(p5, 2000); const m2 = (await arriba(p5)).t.roca;
+    const lejos = (q) => q && antes5 && Math.hypot(q.x - antes5.x, q.y - antes5.y) > 40;
+    ok(lejos(m1) && lejos(m2) && Math.hypot(m1.x - m2.x, m1.y - m2.y) < 6, 'progreso · hoja de abajo (50 %): la roca se aparta y se queda en la misma esquina (no va y viene)' + (m1 && m2 ? ' (' + Math.round(m1.x) + ',' + Math.round(m1.y) + ' → ' + Math.round(m2.x) + ',' + Math.round(m2.y) + ')' : ''));
+    await p5.evaluate(() => document.getElementById('prueba-media').remove()); await espera(p5, 2500);
+    const m3 = (await arriba(p5)).t.roca;
+    ok(m3 && Math.hypot(antes5.x - m3.x, antes5.y - m3.y) < 12, 'progreso · hoja de abajo quitada: la roca vuelve a su lugar');
     await c5.close();
   }
   /* 2c · Las órbitas sin la roca a la vista (una escena, la apertura): el cuadro sigue y los nombres no se congelan encima
@@ -278,6 +292,37 @@ const avisoFuera = (page) => page.evaluate(() => {
     }));
     ok(sigue, 'inicio · órbitas: sin la roca a la vista un momento, los anillos y sus nombres siguen andando');
     await c6.close();
+    /* Con Alma guía encendida (#guia-demo cambia sus botones cada 4 s): ningún nombre de la órbita se queda encima de su
+       frase o de sus botones más de 0,8 s (lo que tarda el nombre en apartarse), ni cuando un botón nace justo encima. */
+    const c7 = await contexto(browser), p7 = await c7.newPage(); p7.on('pageerror', (e) => errores.push('órbitas y Alma guía: ' + e.message));
+    await p7.goto(srv.base + 'alma/inicio.html#guia-demo', { waitUntil: 'load' }); await espera(p7, 4500);
+    await p7.evaluate(() => window.AlmaOrbita && AlmaOrbita.probar([{ id: 'mp1', nombre: 'Imagen de cabañas', paso: 'En desarrollo', fuente: 'desarrollo', estado: 'en_curso', fase: 'plan', desde: Date.now() },
+      { id: 'ob2', nombre: 'Revisa los pagos', paso: 'Revisando', fuente: 'segundo_plano', estado: 'en_curso', fase: 'procesando', desde: Date.now() }]));
+    await espera(p7, 2000);
+    const choques = await p7.evaluate(() => new Promise((fin) => {
+      const letras = (e) => { if (e.tagName === 'BUTTON') return e.getBoundingClientRect(); const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+      const toca = (a, b) => a.left < b.right && a.right > b.left && a.top < b.bottom && a.bottom > b.top;
+      const desde = {}, malos = [], t0 = performance.now(); let puesto = false;
+      (function paso() {
+        const t = performance.now() - t0, g = document.getElementById('alma-guia');
+        /* a los 6 s, un botón de Alma guía nace justo encima del primer nombre que se vea */
+        if (!puesto && t > 6000 && g && g.classList.contains('ag-on')) {
+          const et = [...document.querySelectorAll('.pob-s .et')].find((e) => +getComputedStyle(e).opacity > .5);
+          if (et) { const a = et.getBoundingClientRect(), G = g.getBoundingClientRect(), b = document.createElement('button'); b.className = 'ag-b ag-vidrio'; b.textContent = 'Moment';
+            b.style.cssText = 'position:absolute;left:' + (a.left - 10 - G.left) + 'px;top:' + (a.top - 6 - G.top) + 'px;width:100px;height:44px'; g.querySelector('.ag-fila').appendChild(b); puesto = true; }
+        }
+        const vis = g && g.classList.contains('ag-on') && getComputedStyle(g).visibility !== 'hidden';
+        document.querySelectorAll('.pob-s .et').forEach((et, i) => {
+          const a = et.getBoundingClientRect(), op = +getComputedStyle(et).opacity;
+          const hay = vis && op > .1 && [...g.querySelectorAll('.ag-b, .ag-frase')].some((x) => toca(a, letras(x)));
+          if (!hay) { delete desde[i]; return; }
+          if (desde[i] == null) desde[i] = t; else if (t - desde[i] > 800 && malos.length < 3) { malos.push(Math.round(t) + ' ms: ' + et.textContent.slice(0, 30)); desde[i] = t; }
+        });
+        if (t < 16000) requestAnimationFrame(paso); else fin({ malos, puesto });
+      })();
+    }));
+    ok(choques.puesto && !choques.malos.length, 'inicio · órbitas y Alma guía: ningún nombre se queda encima de su frase o sus botones' + (choques.puesto ? '' : ' (no se pudo poner el botón encima)') + (choques.malos.length ? ' — ' + choques.malos.join(' · ') : ''));
+    await c7.close();
   }
 
   /* 3 · las páginas que antes no tenían roca */

@@ -172,6 +172,10 @@ const REGLAS = [
     aplica: (f) => CODIGO.test(f) && f !== YO,
     mira: (l, p, f) => { const c = comentario(l, f); return EXCUSA.test(c) || PENDIENTE.test(c); },
     mensaje: 'Este comentario justifica un parche y el siguiente agente lo lee como permiso para repetirlo. Arregla la causa. Si de verdad hay una razón, escríbela como un hecho (qué pasa y por qué se hace así), sin «hack», «por ahora», «de momento» ni «TODO»; lo que falta por hacer va a un issue, no a un comentario. Si es una decisión que otro agente podría deshacer, escríbela en docs/decisiones/ y deja aquí la línea «Decisión NNN (docs/decisiones/NNN-….md)». No borres el comentario que explica un rodeo: reescríbelo.' },
+  { id: 'codigo-tras-comentario', regla: 'Nada de código después de un // en la misma línea: el comentario se lo traga (18-dic-2026, #1921: un setAttribute de aria-label quedó dentro de un comentario)',
+    aplica: (f) => /\.(js|mjs|html)$/.test(f) && !/vendor\//.test(f) && f !== YO,
+    mira: (l, p, f) => { const m = l.match(/(?:^|[^:\\"'])\/\/(.*)$/); if (!m) return false; const q = m[1].match(/(?:^|[\s;])([A-Za-z_$][\w$]*(?:\.[\w$]+)+)\s*\([^()]*(?:\([^()]*\)[^()]*)*\)\s*;/); return !!q && !/\.(js|gs|html|md|json|swift|py|ya?ml|css)$/.test(q[1]); },
+    mensaje: 'Esta línea tiene código después de un comentario «//»: no corre. Pon el comentario al final de la línea (después del último «;») o el código en su propia línea.' },
   { id: 'settimeout-parpadeo', regla: 'Un parpadeo o una carrera no se tapa con setTimeout',
     aplica: (f) => /\.(js|mjs|html)$/.test(f) && !/^(apps-script|\.github)\//.test(f) && !/vendor\//.test(f),
     mira: (l, p, f) => /\bsetTimeout\s*\(/.test(l) && (PARPADEO.test(comentario(l, f)) || PARPADEO.test(comentario(p || '', f))),
@@ -422,6 +426,10 @@ function prueba() {
   ok(!cae('comentario-excusa', 'js/a.js', '/* Ver todo: el último mensaje */'), 'excusa · «todo:» en minúsculas pasa');
   ok(!cae('comentario-excusa', 'js/a.js', '/* Primero se mira TODO lo que pidió */'), 'excusa · «TODO» como «todo» en mayúsculas pasa');
   ok(!cae('comentario-excusa', 'js/a.js', 'var u = "https://x.com/hack"; // la ruta del proveedor'), 'excusa · una URL con «hack» no es comentario');
+  ok(cae('codigo-tras-comentario', 'alma/inicio.html', 'b.className = "x";   // la isla (Decisión 132) b.setAttribute("aria-label", texto + (t ? " a" : ""));'), 'código tras comentario · un setAttribute tragado cae');
+  ok(!cae('codigo-tras-comentario', 'js/a.js', 'f(x);   // lo empuja (Decisión 040; usa SANav.rocaMs)'), 'código tras comentario · un comentario que nombra una función pasa');
+  ok(!cae('codigo-tras-comentario', 'apps-script/a.js', "case 'x': {   // fichasocio.js (#522); al verla"), 'código tras comentario · un archivo nombrado en el comentario pasa');
+  ok(!cae('codigo-tras-comentario', 'js/a.js', 'var u = "https://x.y/z"; g(u);'), 'código tras comentario · una URL no es comentario');
   ok(cae('settimeout-parpadeo', 'js/a.js', 'setTimeout(pintar, 50); // para que no parpadee'), 'parpadeo · setTimeout con «parpadee» cae');
   ok(cae('settimeout-parpadeo', 'alma/inicio.html', 'setTimeout(mostrar, 30);', '/* esperar a que pinte el panel */'), 'parpadeo · el comentario de la línea anterior cuenta');
   ok(!cae('settimeout-parpadeo', 'js/a.js', 'setTimeout(cerrar, 8000);   // tope de espera del servidor'), 'parpadeo · un tope de espera pasa');

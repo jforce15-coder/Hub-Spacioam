@@ -925,6 +925,20 @@ function cuatroPendientesMigrar_(e, ahora, dias, unir, agrega) {
   if (!cuatroActivo_(e.agentes.coordinador)) { var sig = cuatroDeLaCola_(e, 'coordinador'); if (sig) cuatroEmpezar_(e, ahora, sig, 'coordinador'); }
   return out;
 }
+/* El Coordinador no pudo cerrar su turno (no cerró en sus vueltas o 3 pasos negados) pero su equipo ya trabaja en el plan:
+   no se mata el pedido (antes se cerraba «trabado» y el Buscador y el Navegador se cortaban en «Empezando»). Duerme
+   esperando a su equipo con su nota; cuando terminan, despierta (cuatroLDespiertaCoord_) y junta. Sin equipo: null (se
+   cierra como antes, con la tarjeta). Decisión 110 (docs/decisiones/110-retomar-lanza-el-turno-real.md) */
+function cuatroCoordAlEquipo_(e, ahora, motivo) {
+  var a = e.agentes.coordinador, id = a.pedido;
+  if (!id || !cuatroActivo_(a)) return null;
+  var equipo = ['buscador', 'navegador', 'revisor'].some(function (r) { var x = e.agentes[r]; return x.pedido === id && cuatroActivo_(x); }) || e.cola.some(function (c) { return c.pedido === id && c.rol !== 'coordinador'; });
+  if (!equipo) return null;
+  a.estado = 'durmiendo'; a.espera = { que: 'agente', ref: id, desde: ahora }; a.ultimo = ahora; a.negados = 0;
+  a.nota = cuatroCorta_('El plan ya está repartido; espero al equipo y al volver junto lo que entreguen. (' + motivo + ')', CUATRO_NOTA_MAX_);
+  a.paso = 'Espera al equipo';
+  return { ok: true, durmio: true };
+}
 /* Destrabar al Coordinador (robot cuatro_reiniciar { rol: 'coordinador' } y el botón «Reiniciar»): vuelve a trabajar con su
    nota, sin empezar de cero, y cuatroCon_ lanza su turno real. Libre con su cola esperando: toma el siguiente. Decisión 110 (docs/decisiones/110-retomar-lanza-el-turno-real.md). */
 function cuatroCoordRelanzar_(e, ahora) {

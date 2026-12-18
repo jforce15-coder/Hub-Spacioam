@@ -19,6 +19,8 @@ algo de ti». Y `cuatro_reiniciar` no aceptaba al Coordinador: no había forma d
   dormir con su pregunta escrita (`cuatroEsperar_`).
 - **El Coordinador se puede destrabar**: `cuatro_reiniciar { rol: 'coordinador' }` y el botón «Reiniciar» lo relanzan con
   su nota (`cuatroCoordRelanzar_`); libre con su cola esperando, toma el siguiente.
+- **El Coordinador que no cierra su turno no mata el pedido**: si su equipo ya trabaja en el plan, duerme esperándolo
+  (`cuatroCoordAlEquipo_`) y despierta para juntar; sin equipo, se cierra como antes con su tarjeta.
 - **Unir repetidos en curso**: `cuatro_pendientes` con `unir` también une pedidos en curso, y `agrega` suma al que queda lo
   que traían los otros (p. ej. «solo leer»).
 
@@ -31,7 +33,7 @@ Un estado que dice «trabajando» tiene que tener un turno corriendo detrás; si
 - Los 4 nunca pagan, ni llenan formularios ni envían nada por su cuenta.
 
 ## Dónde vive
-- `apps-script/cuatro.js`: cuatroCon_, cuatroFirmaCorre_, cuatroLanzaToca_, cuatroAlDia_, cuatroTrabar_, cuatroCoordRelanzar_ y la unión de repetidos.
+- `apps-script/cuatro.js`: cuatroCon_, cuatroFirmaCorre_, cuatroLanzaToca_, cuatroAlDia_, cuatroTrabar_, cuatroCoordRelanzar_, cuatroCoordAlEquipo_ y la unión de repetidos.
 - `apps-script/cuatrolanzar.js`: la marca del tic y un disparador por ejecución.
 - `apps-script/cuatrobase.js`: reiniciar acepta al Coordinador.
 - `.github/cuatro-pendiente.js` (punto 8).

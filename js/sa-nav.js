@@ -4901,8 +4901,18 @@
      cuenta como pendiente y va a «Ya elegiste» con «guardando». id de la prueba → «B», «tu versión» o "" (deshizo).
      Decisión 137 (docs/decisiones/137-elegir-se-guarda-primero-en-el-aparato.md). */
   function colaElecciones() {
+    var por = {};   // por prueba: lo último de cada pregunta y si con eso quedaban todas elegidas (completa, la regla de invitarVolver)
+    try { (w.ALMA && w.ALMA.cola && w.ALMA.cola.pendientes ? w.ALMA.cola.pendientes("pruebaElegir") : []).forEach(function (x) {
+      var b = x.body || {}, id = b.proyecto_id ? "pr:" + b.proyecto_id : String(b.prueba_id || ""); if (!id || !b.grupo) return;
+      var p = por[id] = por[id] || { g: {}, completa: false, alias: b.proyecto_id ? String(b.proyecto_id) : "" };
+      p.g[b.grupo] = b.opcion === "otra" ? "tu versión" : String(b.opcion || ""); p.completa = !!x.completa;
+    }); } catch (e) {}
     var m = {};
-    try { (w.ALMA && w.ALMA.cola && w.ALMA.cola.pendientes ? w.ALMA.cola.pendientes("pruebaElegir") : []).forEach(function (x) { var b = x.body || {}, id = b.proyecto_id ? "pr:" + b.proyecto_id : String(b.prueba_id || ""); if (id) { m[id] = b.opcion === "otra" ? "tu versión" : String(b.opcion || ""); if (b.proyecto_id) m[String(b.proyecto_id)] = m[id]; } }); } catch (e) {}
+    Object.keys(por).forEach(function (id) {
+      var p = por[id], vs = []; Object.keys(p.g).forEach(function (k) { if (p.g[k] && vs.indexOf(p.g[k]) < 0) vs.push(p.g[k]); });
+      m[id] = p.completa && vs.length ? vs.join(" · ") : "";   // a medias o deshecha: todavía no cuenta como elegida
+      if (p.alias) m[p.alias] = m[id];
+    });
     return m;
   }
   function phEnCola(lista) {

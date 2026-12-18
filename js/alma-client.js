@@ -112,7 +112,7 @@
      va con keepalive: termina de salir aunque se cierre la página.
      Decisión 137 (docs/decisiones/137-elegir-se-guarda-primero-en-el-aparato.md): la elección se guarda primero en el aparato. ── */
   var COLA_LS = 'alma-cola-envios', COLA_NO_LS = 'alma-cola-nollego', COLA_YENDO_LS = 'alma-cola-yendo', COLA_SI = { pruebaElegir: 1 };
-  var COLA_ESPERAS = [2e3, 8e3, 30e3, 60e3], COLA_CADA = 300e3, COLA_MAX = 60, COLA_VENCE = 7 * 864e5, COLA_YENDO_MS = 30e3;
+  var COLA_ESPERAS = [2e3, 8e3, 30e3, 60e3], COLA_CADA = 300e3, COLA_MAX = 60, COLA_VENCE = 7 * 864e5, COLA_YENDO_MS = 30e3, COLA_HORA = 3600e3;
   var COLA = { mem: [], no: [], lsMalo: false, yendo: '', timer: 0, oyen: [], tanda: false };
   var COLA_SOLO_PRINCIPAL = 'Solo el administrador principal.';
   function colaLs(k, def) { if (COLA.lsMalo) return null; try { var v = JSON.parse(global.localStorage.getItem(k) || def); return v; } catch (e) { return null; } }
@@ -141,9 +141,10 @@
     o = typeof o === 'string' ? { clave: o } : (o || {});
     var clave = String(o.clave || ''), l = colaLeer(), mismo = JSON.stringify(body || {});
     var ya = clave ? l.filter(function (x) { return x.clave === clave; }).pop() : null;
-    if (ya && JSON.stringify(Object.assign({}, ya.body, { cid: undefined })) === JSON.stringify(Object.assign({}, JSON.parse(mismo), { cid: undefined }))) return { ok: true, cid: ya.cid, en_aparato: !COLA.lsMalo, repetido: true };   // doble toque
-    var x = { cid: colaCid(), action: action, body: JSON.parse(mismo), clave: clave, titulo: String(o.titulo || '').slice(0, 80), enlace: String(o.enlace || '').slice(0, 200), usuario: colaUsuario(), creada: Date.now(), intentos: 0, proximo: 0 };
-    x.body.cid = x.cid;
+    var sinId = function (b) { return JSON.stringify(Object.assign({}, b, { cid: undefined, creada: undefined })); };
+    if (ya && sinId(ya.body) === sinId(JSON.parse(mismo))) return { ok: true, cid: ya.cid, en_aparato: !COLA.lsMalo, repetido: true };   // doble toque
+    var x = { cid: colaCid(), action: action, body: JSON.parse(mismo), clave: clave, titulo: String(o.titulo || '').slice(0, 80), enlace: String(o.enlace || '').slice(0, 200), completa: !!o.completa, usuario: colaUsuario(), creada: Date.now(), intentos: 0, proximo: 0 };
+    x.body.cid = x.cid; x.body.creada = x.creada;   // el Hub no deja que una vieja pise a una más nueva
     var yendo = COLA.yendo || ((colaLs(COLA_YENDO_LS, 'null') || {}).cid || '');
     l = l.filter(function (y) { return !(clave && y.clave === clave && y.cid !== yendo); });   // lo que no salió se reemplaza
     l.push(x); var guardada = colaEscribir(l);
@@ -169,8 +170,8 @@
       var primero = !x.clave || !visto[x.clave]; if (x.clave) visto[x.clave] = 1;
       if (!primero || r.o) return;
       if (x.usuario && u && x.usuario !== u) return;   // es de otra persona: espera a su sesión
-      if (x.esperaSesion && x.esperaSesion === s) return;   // el Hub dijo que esta sesión no puede: espera una nueva
-      if ((x.proximo || 0) <= ya) r.o = x; else r.prox = Math.min(r.prox, x.proximo);
+      if (x.esperaSesion && x.esperaSesion !== s) { r.o = x; return; }   // el Hub dijo que la sesión de antes no podía: con una nueva, ya
+      if ((x.proximo || 0) <= ya) r.o = x; else r.prox = Math.min(r.prox, x.proximo);   // con la misma sesión, cada hora (colaReintentar)
     });
     return r;
   }
@@ -215,19 +216,21 @@
       colaEscribir(l.filter(function (y) { return y.cid !== x.cid; })); setTimeout(colaAgenda, 0); return;
     }
     x.intentos = (x.intentos || 0) + 1; x.ultimo = String(error).slice(0, 160); x.proximo = Date.now() + colaEspera(x.intentos);
-    if (error === COLA_SOLO_PRINCIPAL) x.esperaSesion = colaSesion();
+    if (error === COLA_SOLO_PRINCIPAL) { x.esperaSesion = colaSesion(); x.proximo = Date.now() + COLA_HORA; } else delete x.esperaSesion;   // con la misma sesión, una vez por hora
     colaEscribir(l);
     COLA.timer = setTimeout(colaAgenda, Math.max(1000, x.proximo - Date.now()));
   }
-  function colaPendientes(action) { return colaLeer().filter(function (x) { return !action || x.action === action; }).map(function (x) { return { cid: x.cid, action: x.action, body: x.body, clave: x.clave, titulo: x.titulo, creada: x.creada, intentos: x.intentos || 0 }; }); }
+  function colaPendientes(action) { return colaLeer().filter(function (x) { return !action || x.action === action; }).map(function (x) { return { cid: x.cid, action: x.action, body: x.body, clave: x.clave, titulo: x.titulo, completa: !!x.completa, creada: x.creada, intentos: x.intentos || 0 }; }); }
   function colaOir(fn) { COLA.oyen.push(fn); return function () { COLA.oyen = COLA.oyen.filter(function (f) { return f !== fn; }); }; }
   /* Volvió la red o la app: lo que esperaba sale ya (sin esperar sus 5 min) */
-  function colaFallas0() { var l = colaLeer(), cambio = false; l.forEach(function (x) { if (x.proximo) { x.proximo = 0; cambio = true; } }); if (cambio) colaEscribir(l); }
+  function colaFallas0() {   // lo que espera otra sesión sigue con su hora (una vez por hora)
+    var l = colaLeer(), cambio = false; l.forEach(function (x) { if (x.proximo && !x.esperaSesion) { x.proximo = 0; cambio = true; } }); if (cambio) colaEscribir(l);
+  }
   if (global.addEventListener) {
     global.addEventListener('online', function () { colaFallas0(); colaAgenda(); });
-    global.addEventListener('pageshow', function () { setTimeout(colaAgenda, 1500); });
+    global.addEventListener('pageshow', function () { setTimeout(function () { colaFallas0(); colaAgenda(); }, 1500); });
     if (global.document) document.addEventListener('visibilitychange', function () { if (!document.hidden) { colaFallas0(); colaAgenda(); } });
-    setTimeout(colaAgenda, 1500);
+    setTimeout(function () { colaFallas0(); colaAgenda(); }, 1500);   // al cargar, lo que esperaba sale ya
   }
 
   global.ALMA = {

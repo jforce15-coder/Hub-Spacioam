@@ -1558,7 +1558,9 @@
         var pv = !!S.prueba && !S.prueba.proyecto_id && gr.auto && /^pv:/.test(String(S.prueba.id || ""));   // un prototipo solo
         if (!S.prueba || !(S.prueba.proyecto_id || pv) || !elegirGuardar(null)) { vuelve(bt); aviso("Esta prueba no guarda elecciones.", 4000); return; }
         var cuerpo = Object.assign(pv ? { prueba_id: S.prueba.id, grupo: g, opcion: k } : { proyecto_id: S.prueba.proyecto_id, grupo: g, opcion: k }, extra);
-        var r = elegirGuardar(cuerpo, (pv ? S.prueba.id : S.prueba.proyecto_id) + "|" + g), cid = r.cid;
+        var futuro = Object.assign({}, S.anot.eleccion); if (k) futuro[g] = { k: k }; else delete futuro[g];
+        var completa = S.ops.every(function (x) { return futuro[x.grupo] && futuro[x.grupo].k; });   // la misma regla que invitarVolver: la lista la marca elegida solo así
+        var r = elegirGuardar(cuerpo, (pv ? S.prueba.id : S.prueba.proyecto_id) + "|" + g, completa), cid = r.cid;
         if (cid) S.previa[cid] = previa;   // si el Hub la rechaza, vuelve lo de antes (con el texto de tu versión)
         if (cid && !r.enAparato) S.esperaOk[cid] = 1;   // el aparato no la pudo guardar: Atrás no invita hasta el ok del Hub
         if (!k) delete S.anot.eleccion[g];
@@ -1570,12 +1572,12 @@
       }
       /* La única salida de una elección: ALMA.cola.mandar (guarda en el aparato y reintenta). Sin ella (una página sin
          js/alma-client.js), api.elegir sin esperarlo. elegirGuardar(null) dice si hay cómo guardar. → { cid, enAparato } */
-      function elegirGuardar(cuerpo, clave) {
+      function elegirGuardar(cuerpo, clave, completa) {
         var cola = w.ALMA && w.ALMA.cola && w.ALMA.cola.mandar ? w.ALMA.cola : null;
         if (!cuerpo) return !!(cola || api.elegir);
         if (cola) {
           var enlace = "prueba.html?id=" + encodeURIComponent(S.prueba.proyecto_id ? "pr:" + S.prueba.proyecto_id : String(S.prueba.id || ""));
-          var r = cola.mandar("pruebaElegir", cuerpo, { clave: clave, titulo: (A.h && A.h.textContent) || p.titulo || "", enlace: enlace }); colaOir();
+          var r = cola.mandar("pruebaElegir", cuerpo, { clave: clave, titulo: (A.h && A.h.textContent) || p.titulo || "", enlace: enlace, completa: !!completa }); colaOir();
           return { cid: (r && r.cid) || "", enAparato: !r || r.en_aparato !== false };
         }
         try { Promise.resolve(api.elegir(cuerpo)).then(function (r) { if (!r || !r.ok) noLlego(cuerpo, (r && r.error) || ""); }, function () { noLlego(cuerpo, ""); }); } catch (e) {}
@@ -2026,7 +2028,8 @@
     var fuera = function () { c.noLlegoVisto(x.cid); a.remove(); };
     ya.onclick = function () { fuera(); setTimeout(noLlegoAvisar, 300); };
     ir.onclick = function () { fuera(); if (x.enlace) location.href = x.enlace; };
-    fila.appendChild(ya); if (x.enlace) fila.appendChild(ir); a.appendChild(fila);
+    var sinPrueba = /Ya no encuentro esa prueba/.test(x.error || "");   // la prueba ya no existe: no hay a dónde volver, solo «Cerrar»
+    fila.appendChild(ya); if (x.enlace && !sinPrueba) fila.appendChild(ir); a.appendChild(fila);
     (d.body || d.documentElement).appendChild(a);
   }
   var NL = { oye: false };

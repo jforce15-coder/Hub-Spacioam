@@ -86,9 +86,11 @@ ok(/enCola\(\)/.test(UI) && /pendientes\("pruebaElegir"\)/.test(cuerpoDe(UI, 'en
   /* SOLO PRINCIPAL: espera una sesión nueva */
   m = mundo({ responde: () => ({ ok: false, error: 'Solo el administrador principal.' }) });
   m.A.cola.mandar('pruebaElegir', P('B'), 'p1|g'); await m.vueltas(4);
-  ok(m.fetches.length === 1 && m.cola().length === 1, '2 · «Solo el administrador principal.»: no insiste con la misma sesión');
+  ok(m.fetches.length === 1 && m.cola().length === 1, '2 · «Solo el administrador principal.»: con la misma sesión no insiste enseguida');
+  m.pasar(3600e3); await m.vueltas(1);
+  ok(m.fetches.length === 2 && m.cola().length === 1, '2 · con la misma sesión lo vuelve a intentar a la hora');
   m.o.ses = ses64('juan@x') + 'nueva'; await m.vueltas(1);
-  ok(m.fetches.length === 2, '2 · con una sesión nueva lo vuelve a intentar');
+  ok(m.fetches.length === 3, '2 · con una sesión nueva lo vuelve a intentar ya');
   /* DE QUIÉN: solo sale con la sesión de su dueño; sin sesión espera */
   m = mundo({ responde: () => ({ ok: true }) });
   m.A.cola.mandar('pruebaElegir', P('B'), 'p1|g'); m.o.ses = ses64('otra@x'); await m.vueltas(2);
@@ -115,13 +117,36 @@ ok(/enCola\(\)/.test(UI) && /pendientes\("pruebaElegir"\)/.test(cuerpoDe(UI, 'en
   const iCid = pe.indexOf('if (cid && pruebaNotaPorCid_('), iOtra = pe.indexOf('if (otra) {');
   ok(iCid > 0 && iCid < iOtra, '3 · pruebaElegir_ mira el cid de TODA elección antes de guardar (no solo «tu versión»)', 'pon el if (cid && pruebaNotaPorCid_(…)) antes de if (otra)');
   ok(/candadoTomar_[\s\S]*\(m\.ajustes \|\| \[\]\)\.some\(function \(x\) \{ return x && x\.cid === cid; \}\)/.test(pe) && /if \(cid\) a\.cid = cid;/.test(pe), '3 · dentro del candado lo vuelve a mirar y guarda el cid con la elección');
-  ok(/opcion: k, cid: cid \}/.test(pe) && /if \(b\.cid\) a\.cid = b\.cid;/.test(cuerpoDe(PH, 'pvElegir_')) && /a\.cid && l\.some\(function \(x\) \{ return x && x\.cid === a\.cid; \}\)/.test(cuerpoDe(PH, 'pvNotaGuardar_')), '3 · un prototipo solo (pv:) también guarda el cid y no lo repite');
+  ok(/opcion: k, cid: cid, creada: creada \}/.test(pe) && /if \(b\.cid\) a\.cid = b\.cid;/.test(cuerpoDe(PH, 'pvElegir_')) && /a\.cid && l\.some\(function \(x\) \{ return x && x\.cid === a\.cid; \}\)/.test(cuerpoDe(PH, 'pvNotaGuardar_')), '3 · un prototipo solo (pv:) también guarda el cid y no lo repite');
   ok(/definitivo: true, error: 'Ya no encuentro esa prueba\.'/.test(pe) && /definitivo: true, error: 'Esa opción no existe\.'/.test(pe) && /definitivo: true, error: 'Esa prueba no tiene ese grupo de opciones\.'/.test(pe) && (pe.match(/definitivo: true/g) || []).length === 3, '3 · el Hub marca definitivo solo la prueba que ya no existe, la opción o la pregunta que no existen');
   /* 4 · Lo que espera en el aparato cuenta como elegido en las listas, y lo soltado se avisa en el inicio */
   const NAV = leer('js/sa-nav.js'), INI = leer('alma/inicio.html');
   ok(/H\.lista = phEnCola\(H\.lista\);/.test(NAV) && /colaElecciones\(\)/.test(cuerpoDe(NAV, 'pvRespondidaIds')), '4 · Pruebas y Pendientes cuentan como elegido lo que espera en el aparato («guardando»)');
   ok(/SAPrueba\.noLlego\(\)/.test(INI) && /Elegir otra vez/.test(cuerpoDe(UI, 'noLlegoAvisar')), '4 · el inicio avisa lo que no llegó, con «Elegir otra vez»');
   ok(/Quédate un momento hasta que se guarde/.test(conf) && /S\.esperaOk/.test(cuerpoDe(UI, 'invitarVolver')) && /S\.previa\[cid\]/.test(conf), '4 · sin aparato, pide esperar y Atrás no invita hasta el ok; un rechazo repinta lo de antes');
+  ok(/pageshow[\s\S]{0,80}colaFallas0\(\); colaAgenda\(\)/.test(CLI) && /setTimeout\(function \(\) \{ colaFallas0\(\); colaAgenda\(\); \}, 1500\);   \/\/ al cargar/.test(CLI), '2 · al cargar y en pageshow, lo que esperaba sale ya (colaFallas0 antes de colaAgenda)');
+  ok(m.fetches.every(f => typeof f.creada === 'number' && f.creada > 0), '2 · cada envío lleva cuándo se eligió (creada) para que el Hub cuide el orden');
+
+  /* 5 · El Hub cuida el orden: una elección más vieja (creada) no pisa a una más nueva de la misma pregunta */
+  {
+    const H = { console, JSON, Math, Date, Object, Array, String, Number, RegExp, Error };
+    vm.createContext(H); vm.runInContext(PG, H); vm.runInContext(PH, H);
+    const M = { ajustes: [] }, guardadas = [];
+    Object.assign(H, { candadoTomar_: () => () => {}, pruebaProyecto_: () => M, pruebaGrupos_: () => [{ grupo: 'g', titulo: 'T', opciones: [{ k: 'A' }, { k: 'B' }] }],
+      pruebaParaSesion_: () => {}, microGuardar_: () => {}, pruebaAnotaciones_: (m) => ({ n: (m.ajustes || []).length }) });
+    const nueva = H.pruebaElegir_({}, { proyecto_id: 'p1', grupo: 'g', opcion: 'B', cid: 'c2', creada: 2000 });
+    const vieja = H.pruebaElegir_({}, { proyecto_id: 'p1', grupo: 'g', opcion: 'A', cid: 'c1', creada: 1000 });
+    const otraVez = H.pruebaElegir_({}, { proyecto_id: 'p1', grupo: 'g', opcion: 'B', cid: 'c2', creada: 2000 });
+    ok(nueva.ok && !nueva.vieja && vieja.ok && vieja.vieja && otraVez.repetida && M.ajustes.length === 1 && M.ajustes[0].opcion === 'B' && M.ajustes[0].creada === 2000, '5 · proyecto: la vieja (A) llega tarde y responde ok con vieja sin guardarse; el mismo cid no se repite (' + JSON.stringify(M.ajustes.map(a => a.opcion)) + ')');
+    const L = [];
+    Object.assign(H, { pvNotasCrudas_: () => L.slice(), pvNotas_: () => [], pvEleccion_: () => ({}), pvAlProyecto_: () => {},
+      PropertiesService: { getScriptProperties: () => ({ setProperty: (k, v) => { L.length = 0; JSON.parse(v).forEach(x => L.push(x)); } }) }, CacheService: { getScriptCache: () => ({ put() {} }) } });
+    const pn = H.pvElegir_('f1', { grupo: 'prototipo', opcion: 'C', cid: 'd2', creada: 2000 }), pv = H.pvElegir_('f1', { grupo: 'prototipo', opcion: 'A', cid: 'd1', creada: 1000 });
+    ok(pn.ok && pv.ok && L.length === 1 && L[0].opcion === 'C' && L[0].creada === 2000, '5 · prototipo solo: la vieja no pisa a la nueva (' + JSON.stringify(L.map(a => a.opcion)) + ')');
+  }
+  /* 6 · La lista marca elegida una prueba solo si con lo que espera quedaban todas sus preguntas elegidas (como invitarVolver) */
+  ok(/p\.completa && vs\.length \? vs\.join\(" · "\) : ""/.test(cuerpoDe(NAV, 'colaElecciones')) && /var completa = S\.ops\.every/.test(conf) && /completa: !!completa/.test(guarda), '6 · colaElecciones agrupa por prueba y pregunta y marca solo lo completo');
+  ok(/Ya no encuentro esa prueba/.test(cuerpoDe(UI, 'noLlegoAvisar')) && /!sinPrueba/.test(cuerpoDe(UI, 'noLlegoAvisar')), '6 · si la prueba ya no existe, el aviso solo dice «Cerrar»');
   if (fallo) process.exit(1);
   console.log('Elegir instantáneo: OK.');
 })().catch(e => { console.log('::error::' + (e && e.stack || e)); process.exit(1); });

@@ -21,8 +21,9 @@ ok(![].concat(a.portadas, a.todo_resto).some(x => x.estado === 'preparando'), 'l
 const f = N.filtrar(a.todo_resto, 'probar');
 ok(f.length > 0 && f.every(x => x.estado !== 'probada' && !x.eligio), '«Por probar» esconde lo probado y lo elegido');
 ok(N.filtrar(a.resto, 'todas').length === a.resto.length, '«Todas» deja todo');
-ok(N.boton({ estado: 'probada', tipo: 'funciona' }) === 'Ver' && N.boton({ estado: 'por probar', tipo: 'funciona' }) === 'Probar'
+ok(N.boton({ estado: 'probada', tipo: 'funciona' }) === 'Ver' && N.boton({ estado: 'por probar', tipo: 'funciona', proyecto_id: 'p1' }) === 'Probar'
   && N.boton({ estado: 'revisa', tipo: 'elegir' }) === 'Elegir' && N.boton({ estado: 'revisa', tipo: 'elegir', eligio: 'B' }) === 'Ver', 'el botón: Probar · Elegir · Ver');
+ok(!N.porProbar({ estado: 'por probar', tipo: 'funciona' }) && N.porProbar({ estado: 'revisa', tipo: 'elegir' }), '«Por probar» es solo lo que espera a Juan: elegir o ver sin abrir (Decisión 075)');
 ok(N.marca({ estado: 'probada' }) === 'Funcionó' && N.marca({ eligio: 'B' }) === 'Elegiste B' && N.marca({ eligio: 'nota' }) === 'Dejaste una nota'
   && N.marca({ estado: 'por probar' }) === '', 'la marca verde: Funcionó · Elegiste B');
 const g = N.grupos(a.resto);

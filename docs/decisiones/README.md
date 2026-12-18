@@ -168,3 +168,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 125 | [Storyboards al estilo Disney 80 y 90 y Pixar en una sola pieza; Storyboard → Movie still → Creación](125-estilo-de-storyboards-y-proceso-del-creador.md) | vigente |
 | 126 | [Ordenar el teléfono puede quitar los álbumes que Alma armó (y solo esos)](126-quitar-los-albumes-de-alma.md) | vigente |
 | 127 | [El chat con Alma: la roca no tapa la caja, nada se fija sin título y motivo, «Escribiendo…» con tiempo límite y la piel C](127-la-roca-no-tapa-la-caja-del-chat.md) | vigente |
+| 128 | [La forma de responder a Juan: solo lo nuevo, y nada se queda callado 24 h](128-la-forma-de-responder-a-juan.md) | vigente |

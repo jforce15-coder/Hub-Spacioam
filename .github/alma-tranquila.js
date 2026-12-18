@@ -110,7 +110,7 @@ if (toque && viaja) {
 const esc = fuente('escena') || '', up = (NAV.match(/function up\(e\) \{[\s\S]*?\n {4}\}/) || [''])[0];
 ok(/if \(rocaColgarViaja\(\{ llamada: AL\.on, desde_ms: colgarDesde\(\)/.test(esc) && /\) piedraViaje\(tn\);/.test(esc), '6 · SANav.escena mueve la roca con piedraViaje en la llamada y al colgar');
 ok(/var qt = rocaColgarToque\(/.test(up) && /if \(qt === "colgar"\) almaEnd\(false\)/.test(up) && /if \(qt === "nada"\) return;/.test(up), '6 · tocar la roca del inicio decide con rocaColgarToque');
-ok(/AL\.finT = Date\.now\(\)/.test(fuente('almaEnd') || ''), '6 · almaEnd anota cuándo colgó');
+ok(/AL\.finT = Date\.now\(\)/.test(fuente('almaEnd') || '') || (/^\s*function almaEnd\(remote\) \{\s*llamadaCierra\(\);/.test(fuente('almaEnd') || '') && /AL\.finT = Date\.now\(\)/.test(fuente('llamadaCierra') || '')), '6 · almaEnd anota cuándo colgó (o su cierre común, llamadaCierra; Decisión 135)');
 const pv = fuente('piedraViaje') || '';
 ok(/rocaViaje\(est, dist, 1, V\.energia, RM, VJ\)/.test(pv) && /V\.anim = \{ t0: rocaAhora\(\)/.test(pv) && /\+\+TP\.gen/.test(pv), '6 · piedraViaje usa el viaje de siempre (rocaViaje, V.anim con rocaTrayecto) y cancela lo que el resorte dejó esperando');
 

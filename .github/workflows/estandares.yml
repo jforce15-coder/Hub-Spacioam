@@ -46,6 +46,12 @@ jobs:
           node .github/correcciones.js
           node .github/correcciones.js --prueba
 
+      - name: Sin marcas de choque de git (<<<<<<<, =======, >>>>>>>) en ningún archivo
+        # 18-dic-2026: un choque mal resuelto en docs/GLOSARIO.md llegó a main dentro de una unión con squash.
+        run: |
+          if git grep -nE '^(<<<<<<< |>>>>>>> )' -- . ':!*.png' ':!*.jpg' ; then
+            echo "Hay marcas de choque de git sin resolver. Deja las dos versiones bien unidas y borra las marcas."; exit 1
+          fi
       - name: Registros de decisión completos, con su línea en el código y sin punteros rotos (docs/decisiones)
         # 1-dic-2026 (el video del prompt de Matt Pocock): las decisiones grandes viven en docs/decisiones y el código guarda
         # su comentario y una línea que apunta ahí; si el código se mueve o la línea se borra, falla.
@@ -1033,6 +1039,9 @@ jobs:
         # 5-dic-2026: «está demasiado pequeña la visualización del mock», «en todas las pruebas debemos usar este diseño»,
         # «seleccionar una opción necesita un botón adicional» y «tenemos que tener un micrófono en todos lados».
         run: node .github/armazon-prueba.js
+      - name: Elegir es instantáneo y nunca se pierde, la cola sin pérdidas del aparato y el Hub sin duplicar
+        # 18-dic-2026: «al seleccionar ya quisiera salir de esa pantalla… esa elección nunca la perdemos» (Decisión 137).
+        run: node .github/elegir-instantaneo.js
       - name: Título corto de 4 palabras, Alma con aire en el título, abajo minimizado, blanco hueso y el marco completo
         # 17-dic-2026: «tenemos que asegurarnos que sean títulos que quepan… que esos títulos siempre tengan 4 palabras»,
         # «siempre tiene que estar minimizada… no se muestran las instrucciones hasta que el usuario hace clic» y

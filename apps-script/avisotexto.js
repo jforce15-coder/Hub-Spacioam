@@ -170,6 +170,21 @@ function avisoTexto_(tipo, d) {
     case 'claudio_espera': out = { titulo: 'Pedidos en espera',
       texto: 'Tus pedidos de desarrollo esperan: ni tu plan ni la API tienen cupo. Salen solos cuando vuelva uno.',
       datos: [lin('Por qué', avisoCorto_(d.por, 90)), 'Qué falta: subir el tope del mes o esperar', 'Dónde: Ajustes → Gasto de Alma'] }; break;
+    /* Pago de tarjetas (tarjetas.js): las que faltan por pagar, la más urgente primero; por tarjeta el contado en Q y en US$
+       (la moneda en 0 no sale), el mínimo y la fecha límite. Si ya venció, lo dice claro. Solo el banco y los últimos 4
+       dígitos. Sin montos en la voz: al oído solo cuántas son y cuál vence primero.
+       Decisión 131 (docs/decisiones/131-tarjetas-sin-ia.md) */
+    case 'tarjetas_pago': { var tj = (d.tarjetas || []).slice(0, 3), t0 = tj[0] || {};
+      var cuando = function (x) { return x.dias < 0 ? 'venció el ' + x.dia : x.dias === 0 ? 'vence hoy' : x.dias === 1 ? 'vence mañana' : 'vence el ' + x.dia; };
+      var par = function (q, u) { return [q ? 'Q ' + q : '', u ? 'US$ ' + u : ''].filter(Boolean).join(' + '); };
+      out = { titulo: tj.some(function (x) { return x.dias < 0; }) ? 'Tarjeta vencida' : 'Pago de tarjetas',
+        texto: t0.dias < 0 ? 'La tarjeta ' + avisoCorto_(t0.nombre, 20) + ' venció el ' + t0.dia + ' y no me has dicho que la pagaste.'
+          : (tj.length > 1 ? 'Tienes ' + tj.length + ' tarjetas por pagar; la ' : 'Tienes que pagar la tarjeta ') + avisoCorto_(t0.nombre, 20) + ' ' + cuando(t0) + '.',
+        datos: tj.map(function (x) { var mn = par(x.minq, x.minusd); return lin(avisoCorto_(x.nombre, 20), 'contado ' + par(x.q, x.usd) + (mn ? ' · mínimo ' + mn : '') + ' · ' + cuando(x)); }) }; break; }
+    /* El estado de cuenta más nuevo de un banco no se pudo leer dos veces seguidas (tarjetas.js): Juan lo revisa él. */
+    case 'tarjetas_error': out = { titulo: 'No pude leer tu tarjeta',
+      texto: 'No pude leer el estado de cuenta de ' + avisoCorto_(d.banco, 20) + ' dos veces seguidas; revísalo tú en el correo.',
+      datos: [lin('Banco', d.banco), lin('Qué pasó', d.error || 'no encontré los montos'), 'Dónde: en tu correo, con «Ver el estado de cuenta»'] }; break;
     /* La reserva de cupo para huéspedes en peligro (cupodonde.js, Decisión 133 (docs/decisiones/133-reserva-de-huespedes-y-fondo-en-github.md)):
        pide algo (mirar qué gasta), una vez al día como mucho. */
     case 'cupo_huespedes': out = { titulo: 'Cupo de Google',
@@ -190,4 +205,11 @@ function avisoPoner_(adm, tipo, d, retId, o) {
   var a = avisoTexto_(tipo, d);
   vozAvisoPoner_(adm, a.texto, retId, Object.assign({}, o || {}, { datos: a.datos, titulo: a.titulo, voz: a.voz, tipo: tipo }));
   return a.texto;
+}
+/* Igual que avisoPoner_, pero dice si el aviso de verdad quedó puesto (vozAvisoPoner_ lo niega sin contexto, por tipo fuera,
+   privado…): quien marca «ya avisé» solo lo marca si quedó. → { texto, puesto } */
+function avisoPonerPuesto_(adm, tipo, d, retId, o) {
+  var a = avisoTexto_(tipo, d);
+  var r = vozAvisoPoner_(adm, a.texto, retId, Object.assign({}, o || {}, { datos: a.datos, titulo: a.titulo, voz: a.voz, tipo: tipo }));
+  return { texto: a.texto, puesto: !!r };
 }

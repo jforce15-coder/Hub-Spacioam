@@ -25,10 +25,10 @@
    10. La Isla simulada (Decisión 069): isla() dice «verdad» o «simulada»; la simulada, arriba al centro en el iPad, el
       iPhone con muesca y acostado; el morph elástico (elastica) termina exacto en la barrita y, con reducir movimiento, va
       directo; la guardia la devuelve. Decisión 069 (docs/decisiones/069-isla-simulada.md)
-   11. O Los 4 o el texto (Decisión 134): queSeVe decide una sola cosa (texto, los4 o nada); js/alma-isla.js la pone en
+   11. O Los 4 o el texto (Decisión 142): queSeVe decide una sola cosa (texto, los4 o nada); js/alma-isla.js la pone en
       data-ve desde una sola función (verQue) y su CSS esconde a Los 4 con «texto» y el texto con todo lo demás; tapada por
       una pantalla de la app, nada. La hora de iOS sale de UNA cuenta (horaVisible) y se vuelve a mandar al volver a la página.
-      Decisión 134 (docs/decisiones/134-o-los-4-o-el-texto.md)
+      Decisión 142 (docs/decisiones/142-o-los-4-o-el-texto.md)
    Uso: node .github/isla-reglas.js */
 const fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..');
@@ -260,11 +260,11 @@ if (fs.existsSync(SW)) {
   ok(num(/static let ms: Double = ([\d.]+)/) === E.ms && num(/static let hz: Double = ([\d.]+)/) === E.hz && num(/static let amort: Double = ([\d.]+)/) === E.amort && num(/static let muesca: CGFloat = ([\d.]+)/) === REG.VIRTUAL.muesca, '10 · alma-app usa los mismos números de la Isla simulada (AlmaEnIslaReglas.Elastica y Simulada)');
 }
 
-/* 11 · o Los 4 o el texto, nunca los dos (Decisión 134) */
+/* 11 · o Los 4 o el texto, nunca los dos (Decisión 142) */
 {
   const combos = [];
   [false, true].forEach((linea) => [false, true].forEach((escucha) => [false, true].forEach((tapada) => combos.push([linea, escucha, tapada, REG.queSeVe({ linea, escucha, tapada })]))));
-  ok(combos.every(([l, e, t, v]) => REG.VE.indexOf(v) >= 0 && (t ? v === 'nada' : l && !e ? v === 'texto' : v === 'los4')), '11 · queSeVe da UNA cosa: con el texto de un aviso el texto, sin aviso o con Alma escuchando (roca y pulso, sin texto) Los 4, tapada por una pantalla de la app nada (Decisión 134)');
+  ok(combos.every(([l, e, t, v]) => REG.VE.indexOf(v) >= 0 && (t ? v === 'nada' : l && !e ? v === 'texto' : v === 'los4')), '11 · queSeVe da UNA cosa: con el texto de un aviso el texto, sin aviso o con Alma escuchando (roca y pulso, sin texto) Los 4, tapada por una pantalla de la app nada (Decisión 142)');
   const av = REG.avisoDe({ quien: 'Cocina', texto: 'El pan está listo' }), oye = REG.avisoDe({ alma: 'escucha' });
   const HV = (o) => REG.horaVisible(Object.assign({ ap: tel }, o));
   ok(!HV({ fila: true }) && HV({}) && !HV({ aviso: av, linea: true }) && HV({ aviso: oye, linea: true }) && !HV({ aviso: oye, linea: true, fila: true }) && !HV({ aviso: av, linea: false, fila: true }) && HV({ fila: true, tapada: true }),

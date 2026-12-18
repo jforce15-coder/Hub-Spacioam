@@ -54,7 +54,7 @@
     rep: { estado: "afuera", lado: "izquierda" }, termino: null, trabajaba: false, cerca: null, toque: null, semilla: Math.floor(Math.random() * 2147483646),
     /* la Isla simulada (Decisión 069): fo, la forma pintada; anim, su morph; gt, la guardia; desde, cuándo salió el aviso; casa, el inicio */
     fo: null, anim: null, gt: 0, desde: 0, casa: false,
-    /* o Los 4 o el texto (Decisión 134): tapada, una pantalla de la app encima del inicio (AlmaIsla.tapada); mira, Los 4
+    /* o Los 4 o el texto (Decisión 142): tapada, una pantalla de la app encima del inicio (AlmaIsla.tapada); mira, Los 4
        miran llegar lo que traen (archivar) antes de que salga la línea */
     tapada: false, mira: false };
 
@@ -224,7 +224,7 @@
     /* lo que se toca no se achica: la zona del toque (AlmaIslaReglas.fila().toque), de 44 pt o más de alto */
     ".isla4 .i4-toque { position: fixed; display: none; z-index: 5; background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent; }",
     ".isla4.fila:not(.avisa) .i4-toque { display: block; }",
-    /* O LOS 4 O EL TEXTO (Decisión 134, docs/decisiones/134-o-los-4-o-el-texto.md): data-ve lo pone verQue con
+    /* O LOS 4 O EL TEXTO (Decisión 142, docs/decisiones/142-o-los-4-o-el-texto.md): data-ve lo pone verQue con
        AlmaIslaReglas.queSeVe. Con un aviso, Los 4 se van al instante (sin su escalón: antes el último seguía a la vista
        cuando ya salía la línea); el texto y la roca solo se ven con «texto». Tapada por una pantalla de la app, nada. */
     /* opacity va con !important porque «.isla4.fila .i4-u:not(.dentro)» la pone en 1 con más peso; lo demás gana solo. La roca
@@ -257,8 +257,8 @@
         paso: function () { return S.ap && S.ap.tipo === "ipad" && S.rep.estado !== "adentro" ? REG.LOS4.ipad_paso : REG.LOS4.oreja_paso; }
       });
     } catch (x) { S.esp = null; }
-    verQue();   // o Los 4 o el texto (Decisión 134)
-    nativa({ accion: "isla", tapada: "?" });   // la página cargó: la app vuelve a decir si una pantalla suya la tapa (Decisión 134)
+    verQue();   // o Los 4 o el texto (Decisión 142)
+    nativa({ accion: "isla", tapada: "?" });   // la página cargó: la app vuelve a decir si una pantalla suya la tapa (Decisión 142)
     var f = e.querySelector(".i4-f");
     f.addEventListener("click", function (ev) { ev.stopPropagation(); tocar(); });
     f.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); tocar(); } });
@@ -268,14 +268,14 @@
     /* al irse: la hora a la vista y nada tapado (si la página vuelve del caché, empieza destapada y a la vista: verQue) */
     w.addEventListener("pagehide", function () { S.tapada = false; verQue(); horaSoltar(); });
     /* El inicio vivo de alma-app (#434, InicioVivoReglas): al dejarlo estacionado detrás de otra página manda «alma:estacionado»
-       (queda tapado) y al destaparlo «alma:volver-inicio» (sin pageshow): la isla vuelve y la hora se manda otra vez. Decisión 134 */
+       (queda tapado) y al destaparlo «alma:volver-inicio» (sin pageshow): la isla vuelve y la hora se manda otra vez. Decisión 142 */
     w.addEventListener("alma:estacionado", function () { AlmaIsla.tapada(true); });
     w.addEventListener("alma:volver-inicio", function () { AlmaIsla.tapada(false); horaPoner(true); });
     /* lo que el usuario toca: su lado cuenta un rato (cerca_ms) para elegir dónde esperan afuera (se decide en pintar) */
     try { d.addEventListener("pointerdown", function (ev) { S.toque = { x: ev.clientX, y: ev.clientY, t: w.performance ? performance.now() : Date.now() }; }, { capture: true, passive: true }); } catch (x) {}
     /* la guardia también al volver a la pantalla; y la casa (el inicio) se vuelve a medir al girar o cambiar de tamaño */
     /* al volver, la hora se manda otra vez (pagehide la dejó a la vista y nadie la repetía: quedaba encima de Los 4;
-       Decisión 134) */
+       Decisión 142) */
     d.addEventListener("visibilitychange", function () { if (!d.hidden) { horaPoner(true); vuelve(); } });
     w.addEventListener("pageshow", function (ev) { if (ev && ev.persisted) nativa({ accion: "isla", tapada: "?" }); horaPoner(true); vuelve(); });   // del caché: la app vuelve a decir si la tapa
     w.addEventListener("resize", function () { if (S.casa) { var era = S.clave; aparato(); if (S.clave !== era && simulada() && !S.v) pintar(null); } });
@@ -314,7 +314,7 @@
 
   /* La forma de reposo: la fila de Los 4 (Decisión 077) o la de siempre (formaReposo). Una sola puerta para todos. */
   /* con Alma escuchando en la isla (no es texto: Los 4 siguen a la vista), la fila se corre a la derecha de su forma
-     (AlmaIslaReglas.filaJunto, Decisión 134) */
+     (AlmaIslaReglas.filaJunto, Decisión 142) */
   function filaAhora() { return S.fila && S.ap ? (S.actual && S.fo && S.el && S.el.getAttribute("data-ve") === "los4" ? REG.filaJunto(S.ap, S.fo) : REG.fila(S.ap)) : null; }
   function reposoForma() { var f = filaAhora(); return f ? f.forma : REG.formaReposo(S.rep.estado, S.ap); }
   /* ── La forma: todo sale de REG.forma ── */
@@ -433,7 +433,7 @@
     var fi = filaAhora();   // Decisiones 077 y 087: con la fila, Los 4 descansan al lado de la isla, a su derecha y a su altura
     var grande = !adentro && !fi && S.rep.estado === "adentro";   // recién terminaron: adentro de la isla grande, juntos
     S.el.classList.toggle("fila", !!fi);
-    var mudos = S.el.getAttribute("data-ve") !== "los4";   // Decisión 134: con el texto (o tapada) Los 4 no se ven
+    var mudos = S.el.getAttribute("data-ve") !== "los4";   // Decisión 142: con el texto (o tapada) Los 4 no se ven
     if (fi) { S.el.style.setProperty("--i4-cara", fi.cara + "px");
       /* el mini universo ocupa UNI.R de UNI.lado de su dibujo (el resto es su resplandor): su nube mide la cara */
       try { var U = w.AlmaCuatroColores.universo; S.el.style.setProperty("--i4-uni", (U.lado / U.R).toFixed(3)); } catch (x) {}
@@ -452,7 +452,7 @@
       u.classList.toggle("dentro", dentro); u.classList.toggle("adentro", grande || !!fi);   // sobre lo negro: el estilo de adentro
     });
     S.el.classList.toggle("crece", grande);
-    horaPoner();   // AlmaIslaReglas.horaVisible (Decisión 134): la fila pasa por donde iOS pone la señal y la batería (Decisión 087)   // la fila no llega a la hora: cuelga hacia abajo   // la isla grande del iPhone llega a la hora de iOS
+    horaPoner();   // AlmaIslaReglas.horaVisible (Decisión 142): la fila pasa por donde iOS pone la señal y la batería (Decisión 087)   // la fila no llega a la hora: cuelga hacia abajo   // la isla grande del iPhone llega a la hora de iOS
     esperar();
   }
   /* la Espera viva: solo los que descansan en su casa (apagados, libres, durmiendo o que terminaron; no adentro de la isla
@@ -480,14 +480,14 @@
     S.hora = visible; nativa({ accion: "isla", hora: visible });
   }
   /* La hora en UNA cuenta (AlmaIslaReglas.horaVisible); forzar la vuelve a mandar aunque no haya cambiado (al volver a la
-     página o al destaparse: la app la pudo cambiar con su pantalla). Decisión 134 */
+     página o al destaparse: la app la pudo cambiar con su pantalla). Decisión 142 */
   function horaPoner(forzar) {
     var e = S.el; if (!e) return;
     if (forzar) S.hora = null;
     hora(REG.horaVisible({ ap: e.hidden ? null : S.ap, aviso: S.actual, linea: e.classList.contains("lleno"), fila: e.classList.contains("fila"), grande: e.classList.contains("crece"), tapada: S.tapada }));
   }
   /* O LOS 4 O EL TEXTO: lo que se ve lo decide solo AlmaIslaReglas.queSeVe (data-ve; el CSS esconde lo otro). Se llama
-     cada vez que cambia S.actual, S.mira o S.tapada. Decisión 134 (docs/decisiones/134-o-los-4-o-el-texto.md) */
+     cada vez que cambia S.actual, S.mira o S.tapada. Decisión 142 (docs/decisiones/142-o-los-4-o-el-texto.md) */
   /* Sin isla o al irse de la página: la hora de iOS a la vista (la única otra puerta a hora, aparte de horaPoner). */
   function horaSoltar() { hora(true); }
   function verQue() {
@@ -501,7 +501,7 @@
   function llenarAlma(a) {
     var ln = $q(".i4-ln"), ap = S.ap, I = ap.isla, A = REG.ALMA, oye = a.alma === "escucha";
     var der = oye ? '<i class="i4-oye" aria-hidden="true"></i>' : '<span class="tx">' + esc(a.texto || a.quien || "Contigo") + "</span>";
-    ln.className = "i4-ln alma" + (oye ? " oye" : ""); ln.style.removeProperty("--c"); ln.style.gap = ""; ln.style.justifyContent = "";   // oye: el pulso sin texto (no cuenta como texto, Decisión 134)
+    ln.className = "i4-ln alma" + (oye ? " oye" : ""); ln.style.removeProperty("--c"); ln.style.gap = ""; ln.style.justifyContent = "";   // oye: el pulso sin texto (no cuenta como texto, Decisión 142)
     var cam = ap.tipo === "iphone" && !ap.virtual;   // con la cámara en medio (la isla de verdad); la virtual y la simulada libre no
     if (cam) {
       ln.innerHTML = '<span class="i4-iz"></span><span class="i4-de"><span>' + der + "</span></span>";
@@ -578,7 +578,7 @@
     S.actual = a; var e = S.el;
     /* recibe (archivar): la isla ya se ve y Los 4 en su casa miran llegar lo que traen; al llegar entran y sale la línea */
     if (a.recibe > 0 && !a.recibido) { a.recibido = true; S.mira = true; verQue(); e.hidden = false; sentar(false, false); despues(function () { if (S.actual === a) mostrar(a); }, a.recibe); return; }
-    S.mira = false; verQue();   // con texto, Los 4 se van ya y la línea sale sola (Decisión 134), Alma escuchando no los apaga
+    S.mira = false; verQue();   // con texto, Los 4 se van ya y la línea sale sola (Decisión 142), Alma escuchando no los apaga
     $all(".i4-u").forEach(function (u) { u.toggleAttribute("data-pide", a.de === "cuatro" && u.getAttribute("data-r") === a.rol && a.tipo === "pide"); });
     sentar(e.getAttribute("data-ve") === "texto", true);   // los 4 entran a la isla (solo con el texto de un aviso)
     despues(function () {
@@ -611,7 +611,7 @@
     }, ms(160));
   }
   function siguiente() {
-    if (S.actual || S.abierta || !S.ap || S.tapada) return;   // tapada: el aviso espera en la cola (Decisión 134)
+    if (S.actual || S.abierta || !S.ap || S.tapada) return;   // tapada: el aviso espera en la cola (Decisión 142)
     var a = S.cola.shift() || S.estado; if (a) { S.el.hidden = false; marcar(); mostrar(a); }
   }
   function encolar(lista) {
@@ -877,7 +877,7 @@
     cual: function () { var ap = aparato(); return ap ? ap.es || "verdad" : ""; },
     /* Una pantalla de la app tapa el inicio (true) o ya se fue (false): la manda alma-app (Puente, IslaTapada en
        FranjaReglas). Tapada, la isla de la página no se ve (nada borroso debajo del vidrio ni detrás de la hora de iOS);
-       al destaparse vuelve tal cual y la hora se manda otra vez. Decisión 134 */
+       al destaparse vuelve tal cual y la hora se manda otra vez. Decisión 142 */
     tapada: function (x) {
       var t = !!x; if (S.tapada === t) return t;
       S.tapada = t; if (!S.el) return t;

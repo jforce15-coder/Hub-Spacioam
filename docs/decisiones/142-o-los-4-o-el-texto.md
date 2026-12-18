@@ -1,4 +1,4 @@
-# 134 · En la isla, o Los 4 o el texto; y una pantalla de la app nunca deja la isla borrosa debajo
+# 142 · En la isla, o Los 4 o el texto; y una pantalla de la app nunca deja la isla borrosa debajo
 **Estado:** vigente
 **Fecha:** 18-dic-2026 · **Quién decidió:** Juan (qué) · Claude (técnica: cómo)
 

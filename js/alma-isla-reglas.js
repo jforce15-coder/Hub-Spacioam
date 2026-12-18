@@ -185,9 +185,9 @@
       toque: { x: I.x, y: Math.max(0, cy - th / 2), w: fin + F.hueco / 2 - I.x, h: th } };
   };
   /* La fila junto a una forma más ancha que la isla (Alma escuchando, Decisión 059: la roca y el pulso a los lados de la
-     cámara): Los 4 siguen a la vista (no es texto, Decisión 134) y se corren a la derecha de esa forma, nunca encima de
+     cámara): Los 4 siguen a la vista (no es texto, Decisión 142) y se corren a la derecha de esa forma, nunca encima de
      ella; la forma de reposo y el alto no cambian. Sin forma o si no es más ancha, la fila de siempre. Si corrida no cabe,
-     la de siempre también (fila da null y Los 4 se quedan en la barra). Decisión 134 (docs/decisiones/134-o-los-4-o-el-texto.md) */
+     la de siempre también (fila da null y Los 4 se quedan en la barra). Decisión 142 (docs/decisiones/142-o-los-4-o-el-texto.md) */
   R.filaJunto = function (ap, fo) {
     var f = R.fila(ap); if (!f || !fo) return f;
     var dx = fo.x + fo.w - (ap.isla.x + ap.isla.w); if (dx <= 0.5) return f;
@@ -362,14 +362,14 @@
          escuchando (Decisión 059: la roca y el pulso, sin texto): eso no es texto y Los 4 no se apagan por ella (presidencia
          del Consejo, 18-dic-2026: Los 4 solo se apagan con el texto de un aviso).
      o: { linea (hay un aviso en la isla), escucha (ese aviso es Alma escuchando), tapada }.
-     Decisión 134 (docs/decisiones/134-o-los-4-o-el-texto.md) */
+     Decisión 142 (docs/decisiones/142-o-los-4-o-el-texto.md) */
   R.VE = ["texto", "los4", "nada"];
   R.queSeVe = function (o) { o = o || {}; return o.tapada ? "nada" : o.linea && !o.escucha ? "texto" : "los4"; };
   /* La hora de iOS, en UNA sola cuenta (antes se mandaba en cinco lugares y al volver a la página nadie la repetía: la
      hora quedaba encima de Los 4). Se esconde solo en el iPhone (isla de verdad o colgada de la muesca), y solo cuando algo
      de la isla llega a ella: la línea de un aviso que la alcanza (escondeHora), la fila de Los 4 (Decisión 087) o la isla
      grande (Decisión 062). Tapada por una pantalla de la app, se ve (es la de esa pantalla).
-     o: { ap, aviso (el que se ve), linea (su línea ya se ve), fila, grande, tapada } → true: la hora se ve. Decisión 134 */
+     o: { ap, aviso (el que se ve), linea (su línea ya se ve), fila, grande, tapada } → true: la hora se ve. Decisión 142 */
   R.horaVisible = function (o) {
     o = o || {}; var ap = o.ap;
     if (!ap || o.tapada || ap.tipo !== "iphone" || (ap.virtual && !ap.muesca)) return true;

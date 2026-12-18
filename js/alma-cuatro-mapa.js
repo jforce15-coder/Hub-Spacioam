@@ -134,16 +134,13 @@
     /* el Coordinador y sus decisiones */
     '.c4m-arriba { position: relative; flex: none; display: flex; justify-content: center; align-items: flex-start; gap: 18px; z-index: 3; margin-top: 10px; }',
     '.c4m-coord { flex: none; display: flex; flex-direction: column; align-items: center; text-align: center; border: 0; background: none; padding: 0; cursor: pointer; font: inherit; color: inherit; }',
-    '.c4m-ancla { position: relative; width: 66px; height: 66px; }',
-    '.c4m-dest { position: absolute; inset: 0; animation: c4m-flota 4.8s ease-in-out infinite; }',
-    '.c4m-brillo { position: absolute; inset: -26px; border-radius: 50%; background: radial-gradient(circle, color-mix(in srgb, var(--cuatro-naranja) 55%, transparent) 0%, color-mix(in srgb, var(--cuatro-naranja) 18%, transparent) 40%, transparent 70%); animation: c4m-respira 3s ease-in-out infinite; }',
-    '.c4m-dest svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }',
-    '.c4m-arriba.piensa .c4m-brillo { animation-duration: 1.4s; }',
-    '.c4m-arriba.quieto .c4m-dest, .c4m-arriba.quieto .c4m-brillo { animation: none; opacity: .55; }',
-    '.c4m-arriba.decide .c4m-brillo { animation: c4m-decide .9s ease-out; }',
+    /* el Coordinador es la pieza de Los 4 en grande (SAPiezas.los4, Decisión 136): el mismo dibujo de la isla, sin estrella propia */
+    '.c4m-ancla { position: relative; width: 44px; height: 44px; }',
+    '.c4m-dest { position: absolute; inset: 0; display: grid; place-items: center; animation: c4m-flota 4.8s ease-in-out infinite; }',
+    '.c4m-arriba.quieto .c4m-dest { animation: none; }',
+    '.c4m-arriba.decide .c4m-dest .sap-los4 { animation: c4m-decide .9s ease-out; }',
     '@keyframes c4m-flota { 0%, 100% { transform: translateY(-4px) rotate(-5deg); } 50% { transform: translateY(4px) rotate(5deg); } }',
-    '@keyframes c4m-respira { 0%, 100% { transform: scale(.94); } 50% { transform: scale(1.06); } }',
-    '@keyframes c4m-decide { 0% { transform: scale(1); } 35% { transform: scale(1.45); } 100% { transform: scale(1); } }',
+    '@keyframes c4m-decide { 0% { transform: scale(1); } 35% { transform: scale(1.2); } 100% { transform: scale(1); } }',
     '.c4m-coord b { margin-top: 4px; font: 600 13px/1.2 Montserrat, -apple-system, sans-serif; color: var(--cuatro-claro-naranja); }',
     '.c4m-coord small { max-width: 210px; font-size: 10.5px; color: var(--tenue, dimgray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
     '.c4m-dec { list-style: none; margin: 8px 0 0; padding: 0; width: min(300px, 40%); display: flex; flex-direction: column; gap: 3px; font-size: 11px; color: var(--suave, dimgray); }',
@@ -175,7 +172,8 @@
     '  transition: transform .38s cubic-bezier(.23,1,.32,1), box-shadow .2s; }',
     '.c4m-mini:active { transform: scale(.97); }',
     '.c4m-mb { flex: none; height: 17px; display: flex; align-items: center; gap: 4px; padding: 0 6px; background: var(--alt, whitesmoke); border-bottom: 1px solid var(--linea, gainsboro); font: 600 9.5px Montserrat, sans-serif; color: var(--suave, dimgray); }',
-    '.c4m-mb i { width: 5px; height: 5px; flex: none; border-radius: 50%; background: var(--marca); }',
+    /* la barra de su ventanita lleva la marca de su color como un filo (no un punto: Los 4 se dibujan solo con su pieza, Decisión 136) */
+    '.c4m-mb { box-shadow: inset 0 2px 0 var(--marca); }',
     '.c4m-mb em { font-style: normal; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }',
     '.c4m-mc { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; padding: 6px; }',
     '.c4m-mi { flex: 1; min-height: 6px; border-radius: 5px; background: color-mix(in srgb, var(--col) 18%, var(--fondo, white)); }',
@@ -183,9 +181,10 @@
     '.c4m-ml.c { width: 62%; }',
     '.c4m-mt { flex: none; padding: 0 6px 6px; font: 600 10.5px/1.25 Montserrat, sans-serif; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }',
     '.c4m-me { position: absolute; top: 22px; right: 5px; }',
-    '.c4m-mini[data-e="trabaja"] .c4m-me { width: 9px; height: 9px; border-radius: 50%; background: var(--marca); }',
-    '.c4m-mini[data-e="trabaja"] .c4m-me::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: var(--marca); animation: c4m-late 1.6s ease-out infinite; }',
-    '@keyframes c4m-late { from { transform: scale(.8); opacity: .8; } to { transform: scale(2.2); opacity: 0; } }',
+    /* trabajando o en cola, su marca es la pieza de Los 4 en pequeño, en ese estado (Decisión 136) */
+    '.c4m-me .sap-los4 { display: none; }',
+    '.c4m-mini:is([data-e="trabaja"], [data-e="cola"]) .c4m-me { top: 19px; right: 2px; }',
+    '.c4m-mini:is([data-e="trabaja"], [data-e="cola"]) .c4m-me .sap-los4 { display: inline-block; }',
     '.c4m-mini[data-e="listo"] .c4m-me { width: 14px; height: 14px; border-radius: 50%; background: var(--ok-f, honeydew); color: var(--ok, seagreen); display: grid; place-items: center; font: 700 9px Montserrat, sans-serif; }',
     '.c4m-mini[data-e="listo"] .c4m-me::before { content: "✓"; }',
     '.c4m-mini[data-e="cola"] .c4m-mc, .c4m-mini[data-e="cola"] .c4m-mt { opacity: .5; }',
@@ -206,7 +205,6 @@
     '.c4m-pop.on::after { animation: c4m-banda 1.8s ease-out infinite; }',
     '@keyframes c4m-banda { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(1.04, 1.25); opacity: 0; } }',
     '.c4m-pchip { display: inline-flex; align-items: center; gap: 7px; font: 600 11.5px Montserrat, sans-serif; color: var(--suave, dimgray); }',
-    '.c4m-pchip i { width: 11px; height: 11px; border-radius: 50%; background: var(--col); box-shadow: inset 0 0 0 1px rgba(0,0,0,.2); }',
     '.c4m-ptxt { margin: 3px 0 0; font: 700 15px/1.3 Montserrat, sans-serif; text-wrap: balance; }',
     '.c4m-pbts { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; gap: 6px; }',
     '.c4m-pbts button { min-height: 38px; padding: 0 16px; border-radius: 999px; font: 700 13px Montserrat, sans-serif; cursor: pointer; }',
@@ -217,7 +215,6 @@
     '  .c4m { padding: 32px 8px 26px; }',
     '  .c4m-ley { left: 8px; top: 8px; gap: 8px; font-size: 9.5px; }',
     '  .c4m-alma { left: auto; right: 8px; transform: none; }',
-    '  .c4m-ancla { width: 50px; height: 50px; }',
     '  .c4m-arriba { flex-direction: column; align-items: center; gap: 0; }',
     '  .c4m-coord b { font-size: 12px; }',
     '  .c4m-dec { width: auto; max-width: 92%; margin-top: 4px; align-items: center; }',
@@ -239,14 +236,11 @@
     '  .c4m-pbts { grid-column: 1; grid-row: auto; flex-direction: row; margin-top: 8px; }',
     '}',
     '@media (prefers-reduced-motion: reduce) {',
-    '  .c4m-dest, .c4m-brillo, .c4m-dec li, .c4m-mini[data-e="trabaja"] .c4m-me::after, .c4m-pop.on::after, .c4m-rol.recibe::after, .c4m-arriba.decide .c4m-brillo, .c4m-alma.recibe-a { animation: none !important; }',
+    '  .c4m-dest, .c4m-dec li, .c4m-pop.on::after, .c4m-rol.recibe::after, .c4m-arriba.decide .c4m-dest .sap-los4, .c4m-alma.recibe-a { animation: none !important; }',
     '  .c4m-mini, .c4m-pop, .c4m-pop.on { transition: none !important; }',
     '}'
   ].join('\n');
-  var ESTRELLA = '<svg viewBox="-50 -50 100 100" aria-hidden="true"><defs><linearGradient id="c4m-gd" x1="0" y1="0" x2="1" y2="1">' +
-    '<stop offset="0" stop-color="var(--cuatro-nucleo-naranja)"/><stop offset=".5" stop-color="var(--cuatro-naranja)"/><stop offset="1" stop-color="var(--cuatro-halo-naranja)"/></linearGradient></defs>' +
-    '<path d="M0,-44 C5,-8 8,-5 44,0 C8,5 5,8 0,44 C-5,8 -8,5 -44,0 C-8,-5 -5,-8 0,-44Z" fill="url(#c4m-gd)"/>' +
-    '<path d="M30,-38 C31.5,-31 32,-30.5 38,-30 C32,-29.5 31.5,-29 30,-22 C28.5,-29 28,-29.5 22,-30 C28,-30.5 28.5,-31 30,-38Z" fill="var(--cuatro-naranja)"/></svg>';
+  var PZ = function (rol, o) { return w.SAPiezas.los4(rol, o); };   // la pieza de Los 4 (js/alma-cuatro-colores.js, Decisión 136)
 
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
   function f(p) { return p.x.toFixed(1) + ',' + p.y.toFixed(1); }
@@ -265,7 +259,7 @@
     var alma = el('span', 'c4m-alma'); alma.appendChild(el('i')); alma.appendChild(document.createTextNode('Alma')); alma.title = 'Lo que Alma les pasa (el correo, lo que Juan sabe)'; lienzo.appendChild(alma);
     /* arriba: el destello y sus decisiones */
     var arriba = el('div', 'c4m-arriba'), coord = el('button', 'c4m-coord'); coord.type = 'button';
-    var ancla = el('span', 'c4m-ancla'), dest = el('span', 'c4m-dest'); dest.appendChild(el('span', 'c4m-brillo')); dest.insertAdjacentHTML('beforeend', ESTRELLA); ancla.appendChild(dest);
+    var ancla = el('span', 'c4m-ancla'), dest = el('span', 'c4m-dest'); var pzc = PZ('coordinador', { tam: 'grande', estado: 'descansa', claro: true }); dest.appendChild(pzc); ancla.appendChild(dest);
     coord.appendChild(ancla); coord.appendChild(el('b', null, 'Coordinador')); var csub = el('small', null, ''); coord.appendChild(csub);
     coord.addEventListener('click', function () { if (opc.abrir) opc.abrir('coordinador', 0, coord); });
     var dec = el('ol', 'c4m-dec'); dec.setAttribute('aria-label', 'Lo que decidió el Coordinador');
@@ -279,11 +273,11 @@
       var ps = el('div', 'c4m-pants'), minis = [];
       for (var i = 0; i < 4; i++) (function (i) {
         var b = el('button', 'c4m-mini'); b.type = 'button'; b.dataset.e = 'vacia';
-        var mb = el('span', 'c4m-mb'); mb.appendChild(el('i')); var em = el('em'); mb.appendChild(em); b.appendChild(mb);
+        var mb = el('span', 'c4m-mb'); var em = el('em'); mb.appendChild(em); b.appendChild(mb);
         var mc = el('span', 'c4m-mc'); mc.appendChild(el('span', 'c4m-mi')); mc.appendChild(el('span', 'c4m-ml')); mc.appendChild(el('span', 'c4m-ml c')); b.appendChild(mc);
-        var mt = el('span', 'c4m-mt'); b.appendChild(mt); b.appendChild(el('span', 'c4m-me'));
+        var mt = el('span', 'c4m-mt'); b.appendChild(mt); var me = el('span', 'c4m-me'), pz = PZ(r, { tam: 'pequeno', estado: 'en_cola', claro: true }); me.appendChild(pz); b.appendChild(me);
         b.addEventListener('click', function () { if (b.dataset.e !== 'vacia' && opc.abrir) opc.abrir(r, i, b); });
-        ps.appendChild(b); minis.push({ b: b, em: em, mt: mt });
+        ps.appendChild(b); minis.push({ b: b, em: em, mt: mt, pz: pz });
       })(i);
       rol.appendChild(ps); roles.appendChild(rol);
       NODOS[r] = { rol: rol, sm: sm, minis: minis };
@@ -293,7 +287,7 @@
     var vacio = el('div', 'c4m-vacio', ''); lienzo.appendChild(vacio);
     /* la banda de arriba */
     var pop = el('div', 'c4m-pop'); pop.setAttribute('role', 'alertdialog'); pop.setAttribute('aria-live', 'assertive'); pop.setAttribute('aria-label', 'Te necesita');
-    var pd = el('div'), pchip = el('span', 'c4m-pchip'); pchip.appendChild(el('i')); var pnom = el('span'); pchip.appendChild(pnom); pd.appendChild(pchip);
+    var pd = el('div'), pchip = el('span', 'c4m-pchip'); var ppz = PZ('coordinador', { tam: 'pequeno', estado: 'te_toca', claro: true }); pchip.appendChild(ppz); var pnom = el('span'); pchip.appendChild(pnom); pd.appendChild(pchip);
     var ptxt = el('p', 'c4m-ptxt'); pd.appendChild(ptxt); pop.appendChild(pd);
     var pbts = el('div', 'c4m-pbts'), ir = el('button', 'c4m-ir', 'Ir a esa pantalla'), luego = el('button', 'c4m-luego', 'Después'); ir.type = luego.type = 'button';
     pbts.appendChild(ir); pbts.appendChild(luego); pop.appendChild(pbts); lienzo.appendChild(pop);
@@ -390,6 +384,7 @@
       var antes = E.v; E.v = v || {};
       var m = E.v.mapa, cd = coordDe(E.v);
       arriba.classList.toggle('piensa', cd.piensa); arriba.classList.toggle('quieto', cd.quieto);
+        var ec = cd.quieto ? 'descansa' : 'trabaja'; if (pzc.getAttribute('data-estado') !== ec) w.SAPiezas.los4.estado(pzc, ec);
       csub.textContent = cd.t;
       /* las decisiones del Coordinador: se dibujan en orden; una nueva enciende el destello */
       var ds = (m && m.decisiones) || [], clave = ds.map(function (d) { return d.t; }).join('|');
@@ -413,7 +408,7 @@
         var a = agente(E.v, r), n = NODOS[r], P = pantallas(E.v, r), nec = necesita(a);
         n.sm.textContent = ahoraDe(a); n.rol.classList.toggle('toca', !!nec);
         P.forEach(function (x, i) {
-          var mi = n.minis[i]; mi.b.dataset.e = x.e; mi.em.textContent = x.sitio; mi.mt.textContent = x.titulo;
+          var mi = n.minis[i]; mi.b.dataset.e = x.e; if (mi.pz.getAttribute('data-estado') !== (x.e === 'cola' ? 'en_cola' : 'trabaja')) w.SAPiezas.los4.estado(mi.pz, x.e === 'cola' ? 'en_cola' : 'trabaja'); mi.em.textContent = x.sitio; mi.mt.textContent = x.titulo;
           mi.b.disabled = x.e === 'vacia';
           mi.b.setAttribute('aria-label', NOMBRE[r] + ', pantalla ' + (i + 1) + ' de 4' + (x.titulo ? ': ' + x.titulo : '') + ({ listo: ', lista', trabaja: ', trabajando', cola: ', en cola', toca: '. Te toca a ti', apagado: ', se apagó sin terminar' }[x.e] || ''));
           if (x.e === 'toca' && !pide) pide = { r: r, i: i, t: nec };
@@ -423,7 +418,7 @@
       /* la banda: cuando necesita a Juan (y no la cerró para esto mismo) */
       E.pide = pide;
       if (pide && pide.r + '|' + pide.t !== E.callado) {
-        pop.style.setProperty('--col', color(pide.r)); pnom.textContent = NOMBRE[pide.r] + ' · pantalla ' + (pide.i + 1) + ' de 4'; ptxt.textContent = pide.t;
+        pop.style.setProperty('--col', color(pide.r)); if (ppz.getAttribute('data-rol') !== pide.r) { var nz = PZ(pide.r, { tam: 'pequeno', estado: 'te_toca', claro: true }); pchip.replaceChild(nz, ppz); ppz = nz; } pnom.textContent = NOMBRE[pide.r] + ' · pantalla ' + (pide.i + 1) + ' de 4'; ptxt.textContent = pide.t;
         pop.classList.add('on');
       } else pop.classList.remove('on');
       w.requestAnimationFrame(function () {

@@ -159,6 +159,8 @@ print(json.dumps(out))
   });
   const HV = leer('.github/motion/hacer_video.py');
   ok(/roca-quieta-grande\.svg/.test(HV) && /ds', 'fonts'/.test(HV), '6 · el proyecto lleva la roca oficial y la Valky del Hub');
+  ok(/modelo\.transcribe\(audio,/.test(HV) && /'-f', 's16le'/.test(HV), '6 · whisper recibe el audio ya decodificado por ffmpeg (su lector PyAV tumbó el primer video real)');
+  ok(/k === 'formato' && t \? "'" \+ t/.test(leer('apps-script/motion.js')), '6 · el formato (9:16) va como texto en la hoja (si no, la hoja lo vuelve hora)');
 }
 
 /* 7 · privado */

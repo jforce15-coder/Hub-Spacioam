@@ -76,6 +76,8 @@ Con el robot del Hub (POST text/plain, `{"dsBot":1,"token":<llave del robot>,…
   repite con `"sin_lanzar":true` y lanza tú el workflow «Hacer video» (workflow_dispatch con `id`).
 - Espera 3 a 10 min y pide `{"action":"hacer_video_estado","id":"mv…"}`: `estado` (pedido, haciendo, listo, error,
   atascado), `paso` (voz, subtitulos, arte, render, subiendo), `usd` y, listo, `enlace` (Drive, privado).
+- Si quedó en `error` o `atascado`: `{"action":"hacer_video","id":"mv…","otra_vez":true}` lo rehace con el mismo id; lo
+  ya hecho (voz, arte) está en su carpeta y no se paga dos veces.
 - `{"action":"hacer_videos"}` → los últimos, con los topes y lo gastado hoy.
 
 Alma lo pide igual con su herramienta `hacer_video` (solo el principal, por escrito) y el enlace le llega a su conversación.

@@ -179,6 +179,23 @@ const et = (p, h, t) => c.progresoEtapa_(p, h || {}, t || T0);
   ok(cand.length === 1 && cand[0].id === 'b1', 'candidatas: abiertas, de las últimas 24 h y no fijadas');
 }
 
+/* 5d. Un video del Estudio de motion atorado (45 min sin noticias) sale solo en la isla como «Atorado», y su Reintentar
+   llama a motionOtraVez_ (Decisión 117; antes se marcaba «atascado» y no le llegaba a nadie). */
+{
+  Object.keys(PROPS).forEach(k => delete PROPS[k]);
+  LISTA = []; let otra = '';
+  c.motionAtorados_ = () => [{ id: 'mv1', titulo: 'Reel de ejemplo', mov: Date.now() - MIN }];
+  c.motionOtraVez_ = (id) => { otra = id; return { ok: true }; };
+  const r = c.progresoListaApi_({ ses: 1 }, { solo_fijados: true });
+  const f = r.fijados.find(x => x.id === 'mo:mv1');
+  ok(f && f.auto && f.etapa.k === 'detenido' && f.etapa.t === 'Atorado' && f.etapa.motion, 'el video atorado sale solo en la isla como «Atorado»');
+  const l = c.progresoListaApi_({ ses: 1 }, {}).pedidos.find(x => x.id === 'mo:mv1');
+  ok(l && l.motion && l.motion.reintentar && /45 min/.test(l.etapa.frase), 'su línea de tiempo dice por qué y trae Reintentar');
+  ok(c.progresoReintentarApi_({ ses: 1 }, { id: 'mo:mv1' }).ok && otra === 'mv1', 'Reintentar vuelve a pedir el mismo video (motionOtraVez_)');
+  ok(!c.progresoReintentarApi_({ ses: 1 }, { id: 'pjA' }).ok && !c.progresoReintentarApi_(null, { id: 'mo:mv1' }).ok, 'solo un video y solo el principal');
+  delete c.motionAtorados_; delete c.motionOtraVez_;
+}
+
 /* 5b. En main solo cuenta lo que publica: un «bots» en rojo después de unir no es «falló al publicar»; la app toma su
    versión de la corrida de TestFlight aunque el trabajo se llame «app». */
 {
@@ -217,7 +234,7 @@ const et = (p, h, t) => c.progresoEtapa_(p, h || {}, t || T0);
   }));
   ok(!copias.length, 'nadie más calcula la etapa (los nombres viven solo en progreso.js): ' + (copias.join(', ') || 'ninguno'));
   const cod = fs.readFileSync(path.join(R, 'apps-script', 'Código.js'), 'utf8');
-  ok(['progreso_lista', 'progreso_fijar', 'progreso_visto', 'progreso_ver'].every(a => cod.includes("case '" + a + "'")), 'las acciones progreso_lista, progreso_fijar, progreso_visto y progreso_ver existen');
+  ok(['progreso_lista', 'progreso_fijar', 'progreso_visto', 'progreso_ver', 'progreso_reintentar'].every(a => cod.includes("case '" + a + "'")), 'las acciones progreso_lista, progreso_fijar, progreso_visto y progreso_ver existen');
   const glo = fs.readFileSync(path.join(R, 'docs', 'GLOSARIO.md'), 'utf8');
   ok(/\| \*\*Progreso de cada pedido\*\* \|/.test(glo) && /\| \*\*Fijar en la Isla\*\* \|/.test(glo), 'el glosario tiene «Progreso de cada pedido» y «Fijar en la Isla»');
   const pag = fs.readFileSync(path.join(R, 'alma', 'progreso.html'), 'utf8'), isla = fs.readFileSync(path.join(R, 'js', 'progreso-isla.js'), 'utf8');

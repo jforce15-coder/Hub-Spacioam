@@ -298,6 +298,16 @@ function motionLeer_(x) {
   if (x.archivo) o.enlace = 'https://drive.google.com/file/d/' + x.archivo + '/view';
   return o;
 }
+/* Los videos atorados del admin (los últimos 24 h) para la isla: progreso.js los muestra como «Atorado» con Reintentar.
+   mov: la hora en que se dio por atorado (creado + 45 min).
+   Decisión 117 (docs/decisiones/117-la-isla-solo-pide-o-muestra-el-avance.md) */
+function motionAtorados_(adm, ahora) {
+  ahora = Number(ahora) || Date.now();
+  var mail = String((adm && adm.email) || '').toLowerCase();
+  return moFilas_().filter(function (x) { return String(x.email || '').toLowerCase() === mail; }).map(function (x) {
+    var o = motionLeer_(x); o.mov = (Date.parse(x.creado) || 0) + MO_ATASCO_MS_; return o;
+  }).filter(function (o) { return o.estado === 'atascado' && o.mov >= ahora - 86400000; }).slice(-3);
+}
 function moBuscar_(id) { return moFilas_().filter(function (x) { return x.id === String(id || ''); })[0] || null; }
 
 /* ── Robot (dsBot): las sesiones de Claude (skill /estudio) ── */

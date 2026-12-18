@@ -1779,7 +1779,7 @@ button.titulo:active { opacity: .6; }
 (function () {
   if (document.documentElement.classList.contains('aparte')) return;
   /* la isla de Alma (como la Sala): sin ella el En vivo no puede decir «● En vivo · Grabando» arriba */
-  var l = window.AlmaIsla ? [] : ['../js/alma-isla-reglas.js?v=2026-12-18-ipad-debajo', '../js/alma-isla.js?v=2026-12-18-al-paso'];
+  var l = window.AlmaIsla ? [] : ['../js/alma-isla-reglas.js?v=2026-12-18-isla-tapada', '../js/alma-isla.js?v=2026-12-18-isla-tapada'];
   l = l.concat(['../js/jam-vivo-reglas.js?v=2026-12-18-director', '../js/jam-vivo.js?v=2026-12-18-director']);
   var n = 0, fin = function () { if (++n === l.length && window.JamVivo) JamVivo.iniciar({ boton: 'vivo-abrir', caja: 'vivo' }); };
   l.forEach(function (src) { var s = document.createElement('script'); s.src = src; s.async = false; s.onload = s.onerror = fin; document.body.appendChild(s); });

@@ -2043,9 +2043,12 @@ window.AlmaLatido = (function () {
      hora y los botones redondos) es UN objeto, data-fisica-grupo="arriba", y la píldora del menú de abajo (#tb-apps) un menú;
      cuando Alma pasea se apartan de ella y vuelven (js/alma-fisica.js, MATERIAL.liquido).
      Decisión 040 (docs/decisiones/040-alma-empuja-los-menus.md)
+     Sus capas (capaVuelo): en la apertura sus botones vuelan en la capa del grupo, delante de su vidrio (data-vidrio); lo que no es
+     suyo pasa siempre detrás; con la roca de paseo el grupo baja entero. En Decidido entran desde arriba.
+     Decisión 141 (docs/decisiones/141-un-grupo-baja-entero.md)
      Al paso de Alma (data-al-paso): el vidrio de arriba y la píldora de abajo son blandos (se hunden donde ella toca); el
      saludo y la hora la siguen. Decisión 132 (docs/decisiones/132-alma-y-su-entorno.md) -->
-<div class="ini-arriba" id="ini-arriba" data-fisica="menu" data-fisica-grupo="arriba" data-al-paso="blando" aria-hidden="true"></div>
+<div class="ini-arriba" id="ini-arriba" data-fisica="menu" data-fisica-grupo="arriba" data-al-paso="blando" data-vidrio aria-hidden="true"></div>
 <div class="hola" id="hola" data-fisica="menu" data-fisica-grupo="arriba" data-al-paso="sigue" data-sa-aviso-cede aria-live="polite"></div>
 <div id="tb-hora" data-fisica="menu" data-fisica-grupo="arriba" data-al-paso="sigue" data-sa-aviso-cede aria-hidden="true"></div>
 <!-- El lugar del aviso: el centro de la Barra de arriba. Un aviso que sale solo (SADestino, js/sa-destino.js) nace aquí dentro

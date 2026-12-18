@@ -46,6 +46,15 @@
       "revisiones": [".github/roca-siempre.js", ".github/roca-siempre-navegador.js"]
     },
     {
+      "id": "aparicion-del-inicio",
+      "funcion": "La aparición del inicio sin cambios de capa",
+      "app": "Alma (inicio)",
+      "para_juan": "Al abrir Alma, los botones de la barra de arriba (Archivos, Navegador, Ajustes) entran nítidos y delante de su vidrio; lo que cae desde arriba pasa detrás de la barra; nada salta de atrás hacia adelante ni queda una mancha blanca en la esquina.",
+      "como_verificar": ["Abre alma/inicio.html?apertura=cae en el teléfono y mira la barra de arriba mientras aparece la pantalla.", "Los tres botones redondos de la barra entran nítidos, nunca borrosos detrás del vidrio, y no saltan al asentarse.", "Abre alma/inicio.html?apertura=decidido: los botones de la barra bajan derecho desde arriba; nada entra por la orilla de la izquierda."],
+      "bot": { "pagina": "alma/inicio.html", "ancho": "telefono", "ver": ["#ini-arriba", "#b-ajustes"], "roca_visible": true },
+      "revisiones": [".github/aparicion-capas-navegador.js", ".github/esquina-limpia-navegador.js", ".github/roca-siempre.js"]
+    },
+    {
       "id": "vida-del-astro",
       "funcion": "Vida del astro",
       "app": "Alma (inicio, en la app de iPhone y en el navegador)",

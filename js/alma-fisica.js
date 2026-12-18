@@ -233,12 +233,14 @@
       var T = c.va || E.min_s, dir = -c.lado, a = .2;
       if (t < T) {   // derecho y rápido: acelera en el primer a del camino y sigue parejo, sin frenar antes de llegar
         var v = t / T, p = v < a ? v * v / (a * (2 - a)) : (2 * v - a) / (2 - a);
-        P.x = c.lado * c.dist * (1 - p); P.rot = dir * E.inclina * Math.min(1, v / a);
+        if (c.lado) { P.x = c.lado * c.dist * (1 - p); P.rot = dir * E.inclina * Math.min(1, v / a); } else P.y = -c.dist * (1 - p);   // lado 0: derecho desde arriba
       } else {   // frena en seco: se aplasta, se pasa un poco, rebota corto y nervioso y se queda
         var tau = t - T, om = 2 * Math.PI * E.hz, wd = om * Math.sqrt(1 - E.amort * E.amort), dec = Math.exp(-E.amort * om * tau) * apaga, sn = Math.sin(wd * tau);
-        P.x = dir * E.pasa_px * (pes ? pes.pasa_x : 1) * e * dec * sn;
-        P.rot = dir * E.inclina * dec * (Math.cos(wd * tau) + 1.2 * sn);
-        P.sx = 1 - E.aplasta * dec * Math.abs(sn); P.sy = 1 + E.aplasta * .6 * dec * Math.abs(sn);
+        if (c.lado) {
+          P.x = dir * E.pasa_px * (pes ? pes.pasa_x : 1) * e * dec * sn;
+          P.rot = dir * E.inclina * dec * (Math.cos(wd * tau) + 1.2 * sn);
+          P.sx = 1 - E.aplasta * dec * Math.abs(sn); P.sy = 1 + E.aplasta * .6 * dec * Math.abs(sn);
+        } else { P.y = E.pasa_px * (pes ? pes.pasa_x : 1) * e * dec * sn; P.sy = 1 - E.aplasta * dec * Math.abs(sn); P.sx = 1 + E.aplasta * .6 * dec * Math.abs(sn); }   // desde arriba: se pasa hacia abajo y se aplasta a lo ancho
       }
     } else if (c.estilo === "globo") {
       var hz = E.hz * (pes ? pes.hz_x : 1), rb = resorte(t, hz, E.amort + (pes ? pes.amort_mas : 0)), ri = resorte(t, E.infla_hz, E.infla_amort), sq = E.aplasta * rb.a * apaga;
@@ -294,8 +296,8 @@
   function planearEstilo(L, op, sem, rnd, e, c) {
     var E = estiloDe(op.estilo), W = +op.ancho || 390, n = L.length;
     var P = L.map(function (b, i) {
-      var lado = Math.abs(b.x - W / 2) < 4 ? (i % 2 ? 1 : -1) : b.x < W / 2 ? -1 : 1, ancho = b.ancho || 0;
-      var dist = lado < 0 ? b.x + ancho / 2 + CAE.margen : W - b.x + ancho / 2 + CAE.margen;
+      var lado = b.arriba ? 0 : Math.abs(b.x - W / 2) < 4 ? (i % 2 ? 1 : -1) : b.x < W / 2 ? -1 : 1, ancho = b.ancho || 0;   // lado 0: entra desde arriba (lugar: arriba)
+      var dist = !lado ? (b.fondo || b.y) + CAE.margen : lado < 0 ? b.x + ancho / 2 + CAE.margen : W - b.x + ancho / 2 + CAE.margen;
       var p = { estilo: op.estilo, solido: !!b.solido, lado: lado, dist: dist, fase: rnd() * 6.2832, azar: (rnd() * 2 - 1) * E.azar_s, alto: 0, deriva: 0,
         clave: CAE.orden === "arriba" ? b.y : Math.hypot(b.x - c.x, b.y - c.y) };
       if (op.estilo === "decidido") { p.va = Math.max(E.min_s, Math.min(E.max_s, dist / (E.px_s * e))); p.dur = p.va + E.frena_s; } else p.dur = E.dur_s;
@@ -334,7 +336,11 @@
     return { semilla: sem, total: total, cuerpos: P.map(function (p) { return { espera: p.espera, alto: p.alto, deriva: p.deriva, fase: p.fase, llega: p.llega }; }) };
   }
   /* Dónde está en su lugar (sin lo que le suma la física), para planear su caída. */
-  function lugar(el) { var c = w.AlmaFisica.caja(el); return { x: c.x, y: c.y, fondo: c.bottom, ancho: c.width, solido: material(el) === MATERIAL.solido }; }
+  /* arriba: es de un grupo con vidrio (data-vidrio: la barra de arriba). En Decidido entra derecho desde ARRIBA, no desde la
+     orilla del lado: por la orilla, la Carpeta cruzaba la esquina de arriba a la izquierda (Juan, 18-dic-2026: «un objeto
+     como blanco por unos momentos»; .github/esquina-limpia-navegador.js). Decisión 141 (docs/decisiones/141-un-grupo-baja-entero.md) */
+  function conVidrio(el) { var g = el.getAttribute("data-fisica-grupo"); return !!(g && d.querySelector('[data-vidrio][data-fisica-grupo="' + g.replace(/["\\]/g, "") + '"]')); }
+  function lugar(el) { var c = w.AlmaFisica.caja(el); return { x: c.x, y: c.y, fondo: c.bottom, ancho: c.width, solido: material(el) === MATERIAL.solido, arriba: conVidrio(el) }; }
   /* Que caiga según el plan: arriba de la pantalla (todo su alto afuera), escondido mientras espera su turno. */
   function lanzar(f, p) { f.y = -p.alto; f.d0 = p.alto; f.v = 0; f.q = f.vq = 0; f.caida = true; f.espera = p.espera; f.dx0 = p.deriva; f.vf = p.fase; f.visto = true; f.rit = true; f.oculto = false;
     f.ent = p.estilo ? { c: p, t: 0, p: entrada(p, 0, F.esc) } : null; if (f.ent) { f.y = f.d0 = 0; f.caida = false; }   // las otras aperturas: en su lugar, con su pose (entrada)
@@ -343,18 +349,24 @@
   function asentar(f) { f.y = 0; f.v = 0; f.caida = false; f.espera = 0; f.d0 = 0; f.cx = f.cr = 0; f.q = f.vq = 0; f.rit = false; f.oculto = false; f.ent = null; }
   /* ── La capa de vuelo ── */
   /* Lo que se apila de un cuerpo: su ancestro fijo más de afuera (o él mismo). null si es de sa-nav (la escena de la roca
-     ordena lo suyo con el DOM) o si no está en una capa fija. */
-  function capaDe(el) {
-    if (el._fiCapa && el._fiCapa.contains(el) && w.getComputedStyle(el._fiCapa).position === "fixed") return el._fiCapa;   // la ya encontrada (si sigue fija)
+     ordena lo suyo con el DOM) o si no está en una capa fija. Se averigua al escanear (la parte de leer, una vez por
+     segundo: capaLeer) y en cada cuadro solo se usa lo guardado: capaVuelo no llama a getComputedStyle después de escribir
+     las poses (Hugo, Consejo del 18-dic-2026). La página puede volver fija una capa después (la barra del tablero): el
+     siguiente escaneo la encuentra. */
+  function capaDe(el) { if (el._fiCapa === undefined) capaLeer(el); return el._fiCapa || null; }
+  function capaLeer(el) {
     var c = null;
     for (var p = el; p && p !== d.body && p !== d.documentElement; p = p.parentElement) {
       if (p.id === "sa-nav-root" || (p.classList && p.classList.contains("san-scope"))) { c = null; break; }
       if (w.getComputedStyle(p).position === "fixed") c = p;
     }
-    return (el._fiCapa = c);   // no se guarda «ninguna»: la página puede volverla fija después (p. ej. la barra del tablero)
+    el._fiCapa = c;
+    if (c && c._fiZb == null) { var zc = parseInt(w.getComputedStyle(c).zIndex, 10); c._fiZ0 = isNaN(zc) ? null : zc; }   // su capa de siempre (nunca la bajada)
   }
-  /* ¿Vuela? Espera su turno o cae (la entrada), va agarrado o llevado, o está lejos de su lugar (vuelve, o se aparta de la roca). */
-  function vuela(f) { var x0 = f.fijo ? f.fijo.x : 0, y0 = f.fijo ? f.fijo.y : 0; return f.espera > 0 || !!f.d0 || !!f.ent || !!f.ag || !!f.lleva || Math.hypot(f.px - x0, f.py - y0) > 3; }
+  /* ¿Vuela? Espera su turno o cae (la entrada), va agarrado o llevado, o está lejos de su lugar (vuelve, o se aparta de la
+     roca). Lejos con histéresis: entra a más de 3 px y sale a menos de 1,5 px (un resorte que tiembla en el borde no sube y
+     baja de capa a cada cuadro). */
+  function vuela(f) { var x0 = f.fijo ? f.fijo.x : 0, y0 = f.fijo ? f.fijo.y : 0, h = Math.hypot(f.px - x0, f.py - y0); f.lejos = f.lejos ? h > 1.5 : h > 3; return f.espera > 0 || !!f.d0 || !!f.ent || !!f.ag || !!f.lleva || f.lejos; }
   /* ¿La roca, de paseo (la siesta: o.fuera), lo tiene en la escena o lo toca? Entonces también va debajo de ella. */
   function conRoca(b, o) {
     if (!o || !o.fuera) return false;
@@ -362,18 +374,44 @@
     if (b.g) return b.g.toca;   // un menú: lo dice su rectángulo (apartar)
     var f = b.f; return Math.hypot(b.cx + f.px + (f.cx || 0) - o.x, b.cy + f.py + f.y - o.y) < o.r + b.r + 12;
   }
-  /* Las capas de lo que vuela (o de lo que la roca de paseo tiene o toca) bajan a la capa de vuelo, debajo de la roca; las
-     demás vuelven a la suya. Nunca sube nada. */
+  /* Las capas de lo que vuela (o de lo que la roca de paseo tiene o toca) bajan debajo de la roca; las demás vuelven a la
+     suya. Nunca sube nada.
+     UNA SOLA REGLA DE CAPAS MIENTRAS ALGO VUELA (Juan, 18-dic-2026: «algunos botones de la barra superior aparecen en el layer
+     de atrás y después se pasan adelante… en la esquina superior izquierda aparece un objeto como blanco por unos
+     momentos»; la regla, de la presidencia del Consejo): un grupo con su vidrio (data-fisica-grupo: la barra de arriba, su
+     vidrio, el saludo, la hora y sus botones; Decisión 040) queda ENCIMA de todo lo que vuela y no es suyo, y lo que no es
+     suyo pasa SIEMPRE detrás de su vidrio. La roca, encima de todo.
+     · Lo de un grupo que solo vuela (la apertura, la vuelta a su lugar) NO baja: va en la capa de su grupo, delante de su
+       vidrio. Antes bajaba solo el botón (a la capa de vuelo, 889) y la barra se quedaba en 891: caía debajo de su propia
+       barra (el desenfoque lo volvía una mancha blanca, la Carpeta arriba a la izquierda) y al aterrizar saltaba adelante.
+       No se puede bajar el grupo entero en la apertura: los botones de la escena de la roca (Pregúntale, la llamada) vuelan
+       en la escena (890, con la roca) y pasarían por delante de la barra; ningún z queda debajo de la roca y encima de su
+       escena. Lo de la barra no cruza la roca al entrar (y si la roca queda tapada, sa-nav la sube: tapaCheck).
+     · Cuando la roca de paseo toca o tiene al grupo (conRoca), el grupo baja ENTERO a la capa de vuelo
+       (SANav.capa().vuelo), debajo de la roca; su vidrio va primero en el DOM, así que queda detrás de sus botones (el
+       orden del saludo y de la Carpeta puede cambiar mientras baja, pero no se tocan). Lo que la roca agarra (f.ag) deja su
+       grupo (Decisión 040) y no lo baja.
+     · Todo lo demás que vuela baja un escalón más (vuelo − 1, encima del velo de la escena): detrás de los vidrios, esté
+       el grupo bajado o en su capa; así nada cambia de lado cuando el grupo aterriza.
+     Decisión 141 (docs/decisiones/141-un-grupo-baja-entero.md). Lo revisa .github/aparicion-capas-navegador.js. */
   function capaVuelo(B, o) {
     var z = null; try { z = w.SANav && w.SANav.capa ? +w.SANav.capa().vuelo : null; } catch (x) {}
-    var bajan = [];
-    if (z) B.forEach(function (b) { var c = vuela(b.f) || conRoca(b, o) ? capaDe(b.el) : null; if (c && bajan.indexOf(c) < 0) bajan.push(c); });
-    F.bajas = F.bajas.filter(function (c) { if (bajan.indexOf(c) >= 0) return true; c.style.zIndex = c._fiZ || ""; c._fiZ = null; return false; });
-    bajan.forEach(function (c) {
-      if (F.bajas.indexOf(c) >= 0) return;
-      var zc = parseInt(w.getComputedStyle(c).zIndex, 10); if (!(zc > z)) return;   // ya va debajo (o sin z-index): se queda como está
-      c._fiZ = c.style.zIndex; c.style.zIndex = String(z); F.bajas.push(c);
+    var bajan = [], grupos = {}, abajo = [];
+    if (z) B.forEach(function (b) {
+      var c = vuela(b.f) || conRoca(b, o) ? capaDe(b.el) : null; if (!c) return;
+      if (b.f.grupo && !b.f.ag) { if (conRoca(b, o)) grupos[b.f.grupo] = 1; return; }   // de un grupo: baja solo con la roca, y entero
+      if (abajo.indexOf(c) < 0) abajo.push(c);
     });
+    if (z) B.forEach(function (b) { var c = b.f.grupo && grupos[b.f.grupo] && !b.f.ag ? capaDe(b.el) : null; if (c && bajan.indexOf(c) < 0) bajan.push(c); });   // el grupo entero
+    abajo = abajo.filter(function (c) { return bajan.indexOf(c) < 0; });
+    F.bajas = F.bajas.filter(function (c) { if (bajan.indexOf(c) >= 0 || abajo.indexOf(c) >= 0) return true; c.style.zIndex = c._fiZ || ""; c._fiZ = c._fiZb = null; return false; });
+    [[bajan, z], [abajo, z - 1]].forEach(function (L) { L[0].forEach(function (c) { bajar(c, L[1]); }); });
+  }
+  function bajar(c, z) {
+    if (c._fiZb === z) return;
+    var zc = c._fiZ0; if (!(zc > z)) return;   // ya va debajo (o sin z-index): se queda como está
+    if (c._fiZb == null) { c._fiZ = c.style.zIndex; F.bajas.push(c); }
+    c._fiZb = z; c.style.zIndex = String(z);
   }
   /* Un toque donde va cayendo un cuerpo lo asienta, aunque otra capa lo tape mientras vuela. */
   function toqueVuelo(e) {
@@ -453,6 +491,7 @@
     L.forEach(fis);
     F.els.forEach(function (el) { if (L.indexOf(el) < 0) limpiar(el); });
     F.els = L;
+    L.forEach(capaLeer);   // la capa de cada uno y su z de siempre: aquí, en la parte de leer (capaVuelo solo compara y escribe)
     tocaEscanear();   // lo que se hunde al paso de Alma (Decisión 132)
   }
   function limpiar(el) { el.style.translate = el.style.rotate = el.style.scale = ""; el._fiTxt = ""; el._fiOp = ""; if (el._fiVelo) { el._fiVelo = false; el.style.opacity = ""; } }
@@ -929,7 +968,7 @@
       if (op.volver !== false) { f.lev = true; setTimeout(function () { f.lev = false; f.caida = true; f.v = 0; }, op.ms || 900); }   // vuelve levitando y al llegar cae
       return true;
     },
-    estado: function () { return { corre: F.corre, cuerpos: F.els.length, empujados: F.empujados, reposo: F.reposo, rm: RM, cae: CAE, material: MATERIAL, orbita: ORBITA, entrada: ENTRADA, estilo: F.estilo || "cae", semilla: F.semilla, plan: F.plan, bajas: F.bajas.length,
+    estado: function () { return { corre: F.corre, cuerpos: F.els.length, empujados: F.empujados, reposo: F.reposo, rm: RM, cae: CAE, material: MATERIAL, orbita: ORBITA, entrada: ENTRADA, estilo: F.estilo || "cae", semilla: F.semilla, plan: F.plan, bajas: F.bajas.length, vuelan: F.els.filter(function (el) { var f = el._fi; return f && (f.espera > 0 || !!f.d0 || !!f.ent || !!f.ag || !!f.lleva || !!f.lejos); }).length,
       toca: F.toca.map(function (t) { return { que: t.el.id || t.el.className, material: tocaMat(t.el), lado: t.lado, quieta: t.quieta, hunde: +Math.max.apply(null, t.n.concat([0])).toFixed(2) }; }), tocaTabla: TOCA,
       menus: Object.keys(F.gr).map(function (k) { var g = F.gr[k]; return { grupo: k, lado: g.sg, aplasta: +g.q.toFixed(4), giro: +g.rot.toFixed(3) }; }) }; }
   };

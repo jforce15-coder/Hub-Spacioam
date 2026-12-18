@@ -106,3 +106,8 @@ jobs:
         # Decisión 144 (docs/decisiones/144-el-aviso-va-en-la-hora.md)
         if: always()
         run: node .github/aviso-en-la-hora-navegador.js
+      - name: La aparición del inicio sin cambios de capa, cada apertura, 390 × 844, 393 × 852 y 820 × 1180, reducir movimiento y de vuelta (ningún botón debajo de su vidrio)
+        # 18-dic-2026: Juan, «algunos botones en la barra superior aparecen en el layer de atrás y después se pasan adelante».
+        # Si falla, el arreglo va en capaVuelo de js/alma-fisica.js: un grupo baja de capa entero (Decisión 141).
+        if: always()
+        run: node .github/aparicion-capas-navegador.js

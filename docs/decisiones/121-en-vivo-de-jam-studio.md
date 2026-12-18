@@ -19,10 +19,11 @@ sin esperar más respuestas (regla «ejecuta y entrega»).
 4. **Tocar juntos:** cada uno manda la salida de su Jam Studio más su micrófono; el tempo y el tono los marca quien abrió y
    a los invitados se les pone candado (`Estudio.candado`). Hasta 4 asientos (`JamVivoReglas.asientos`).
 5. **La grabación** es automática (sin botón) y usa la reunión de la Sala (`reunionAbrirApi_` / `reunionGrabar` /
-   `reunionGuardar`) al Drive privado de alma@, por partes de 10 min y trozos de 2 MiB. La hoja privada `ALMA_JAM_VIVO`
+   `reunionGuardar`) al Drive privado de alma@ (su sala lleva «jam-» delante para no confundirla con una reunión de la Sala), por partes de 10 min y trozos de 2 MiB. La hoja privada `ALMA_JAM_VIVO`
    guarda quién pidió, cuándo aceptó que se graba y si entró.
-6. **Nunca en la App aparte** (Decisión 065): usa la sesión de Alma y Apps Script; `.github/jam-aparte.js` lo revisa.
-7. Los **Moments de la sesión** (T4) y el **libro de la sesión** (T5) van en la parte 2, en otro PR.
+6. **La isla:** Jam Studio no carga la isla por sí sola; el cargador del En vivo trae `js/alma-isla.js` (como la Sala).
+7. **Nunca en la App aparte** (Decisión 065): usa la sesión de Alma y Apps Script; `.github/jam-aparte.js` lo revisa.
+8. Los **Moments de la sesión** (T4) y el **libro de la sesión** (T5) van en la parte 2, en otro PR.
 
 ## Por qué
 Solo cuentas de Alma: así sabemos quién aceptó que se graba y nadie de afuera entra con un enlace reenviado. PeerJS ya

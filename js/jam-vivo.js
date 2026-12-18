@@ -33,6 +33,12 @@
     return guardado('sa_auth') || null;
   }
   function aleatorio(n) { var a = new Uint8Array(n), s = '', L = 'abcdefghijkmnpqrstuvwxyz23456789'; crypto.getRandomValues(a); for (var i = 0; i < n; i++) s += L[a[i] % L.length]; return s; }
+  /* La prueba de quien abrió el En vivo: SHA-256 de «secreto:reto». El secreto es de cada ficha y solo lo tienen el Hub, el
+     invitado y el administrador principal (jamVivoEstado); así nadie que tome el id del anfitrión en PeerJS puede fingirlo. */
+  function prueba(secreto, reto) {
+    if (!secreto || !reto || !(w.crypto && crypto.subtle)) return Promise.resolve('');
+    return crypto.subtle.digest('SHA-256', new TextEncoder().encode(secreto + ':' + reto)).then(function (b) { return Array.prototype.map.call(new Uint8Array(b), function (x) { return ('0' + x.toString(16)).slice(-2); }).join(''); });
+  }
   function cargarScript(src) { return new Promise(function (ok, mal) { if (w.Peer) return ok(); var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = mal; document.head.appendChild(s); }); }
   function hub(action, cuerpo) {
     var s = sesion(); if (!s) return Promise.resolve({ ok: false, error: 'cuenta' });
@@ -179,6 +185,8 @@
     try { if (V.mic) V.mic.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
     try { var e = E(), sal = e && e.salida && e.salida(); if (sal && V.envio) sal.disconnect(V.envio); } catch (x) {}
     try { if (V.micFuente) V.micFuente.disconnect(); } catch (x) {}
+    try { if (V.micGan) V.micGan.disconnect(); } catch (x) {}
+    try { if (V.envio) V.envio.stream.getTracks().forEach(function (t) { t.stop(); }); } catch (x) {}
     V.mic = V.local = V.envio = V.micFuente = V.micGan = null;
   }
   function ponerCam(on) {
@@ -224,7 +232,7 @@
       if (p !== V.peer) return;
       var t = e && e.type;
       if (t === 'unavailable-id') { p.destroy(); V.peer = null; setTimeout(function () { crearYo(id, alAbrir); }, 2000); return; }   // la sesión de antes sigue en el servidor
-      if (t === 'peer-unavailable') { if (V.rol === 'esperando' || V.rol === 'invitado') volverAlServidor(conectarAnfitrion); return; }
+      if (t === 'peer-unavailable') { if (V.rol === 'esperando' || V.rol === 'invitado') { if (!V.sinAnf) V.sinAnf = Date.now(); volverAlServidor(conectarAnfitrion); } return; }
       if (t === 'network' || t === 'server-error' || t === 'socket-error' || t === 'socket-closed' || t === 'disconnected') volverAlServidor(function () { if (p === V.peer && (p.destroyed || p.disconnected)) recrearYo(id, alAbrir); });
     });
   }
@@ -256,7 +264,7 @@
     var L = lazo(pid); if (L.call && L.call !== call) { var v = L.call; L.call = null; try { v.close(); } catch (e) {} }
     call.answer(V.local); prepararLlamada(pid, call);
   }
-  function aceptoLlamada(pid) { return V.rol === 'anfitrion' ? !!V.gente[pid] : V.rol === 'invitado' && (pid === R.idAnfitrion(V.codigo) || !!V.gente[pid]); }
+  function aceptoLlamada(pid) { return V.rol === 'anfitrion' ? !!V.gente[pid] : V.rol === 'invitado' && !!V.verificado && pid !== R.idAnfitrion(V.codigo) && !!V.gente[pid]; }   // nada de cámara ni micrófono antes de un «pasa» comprobado
   function prepararLlamada(pid, call) {
     var L = lazo(pid); L.call = call;
     call.on('stream', function (s) { if (L.call !== call) return; L.flujo = s; ponerAudio(pid, s); pintarEscenario(); });
@@ -273,7 +281,11 @@
     vigilar();
   }
   function miId() { return V.peer && V.peer.id ? V.peer.id : ''; }
-  function soyQuienLlama(pid) { return !!miId() && miId() < pid; }
+  function soyQuienLlama(pid) {   // con quien abrió, llama siempre el invitado (después de comprobar «pasa»); entre invitados, el de id menor
+    if (V.rol === 'anfitrion') return false;
+    if (pid === R.idAnfitrion(V.codigo)) return V.rol === 'invitado' && !!V.verificado;
+    return !!miId() && miId() < pid;
+  }
   function cerrarLazo(pid) {
     var L = V.lazos[pid]; if (!L) return;
     try { if (L.call) L.call.close(); } catch (e) {} try { if (L.conn && V.rol === 'anfitrion') L.conn.close(); } catch (e) {}
@@ -283,21 +295,31 @@
   /* ════════════════ Quien abre el En vivo (el anfitrión) ════════════════ */
   function abrir() {
     if (V.rol) { verEscenario(!V.viendo); return; }
+    if (V.abriendo) return;   // doble toque mientras el Hub contesta
     if (!sesion()) { tarjetaSinCuenta(); return; }
-    despertar(); aviso('Abriendo el En vivo…', 4000);
-    var medios = pedirMedios(true);   // con el toque: iOS pide la cámara y despierta el audio mientras el Hub contesta
+    if (G.partes.some(function (p) { return !p.listo; })) { aviso('Todavía subo la grabación del En vivo anterior…', 3500); return; }   // que no se mezclen dos grabaciones
+    V.abriendo = true; despertar(); aviso('Abriendo el En vivo…', 4000);
+    /* con el toque: iOS pide la cámara y despierta el audio mientras el Hub contesta; sin cámara, sigue solo con audio */
+    var medios = pedirMedios(true).catch(function () { V.medios = 'audio'; return pedirMedios(false); });
     hub('jamVivoAbrir', { id: guardado('jam-vivo-id') || '' }).then(function (r) {
+      V.abriendo = false;
       if (!r || !r.ok) { medios.then(soltarMedios, function () {}); aviso(r && r.error === 'red' ? 'Sin internet: no pude abrir el En vivo.' : (r && r.error) || 'No pude abrir el En vivo.', 4000); return null; }
       V.rol = 'anfitrion'; V.id = r.id; V.codigo = r.codigo; V.reunion = r.reunion; V.enlace = r.enlace; V.nombre = r.nombre || ''; V.entro = Date.now(); V.miColor = COLORES[0];
-      V.medios = 'audio_camara'; V.instrumento = instDe(E() && E().E ? E().E.inst : 'kal')[0]; V.saliendo = false; V.viendo = true;
+      V.medios = V.medios === 'audio' && V.mic && !V.mic.getVideoTracks().length ? 'audio' : 'audio_camara'; V.instrumento = instDe(E() && E().E ? E().E.inst : 'kal')[0]; V.saliendo = false; V.viendo = true;
       guardado('jam-vivo-id', r.id);
       return Promise.all([medios, cargarScript(PEERJS)]).then(function () {
         crearYo(R.idAnfitrion(V.codigo), function () { pintarEscenario(); });
+        if (V.mic && !V.mic.getVideoTracks().length) V.medios = 'audio';
         pintarEscenario(); empezarGrabacion(); pintarIsla();
+        if (!V.reunion) aviso('No pude empezar a grabar: termina y abre el En vivo otra vez.', 6000);
         V.estadoT = setInterval(revisarPedidos, 4000);
-        V.pulsoT = setInterval(function () { mandarPulso(false); }, 1000);
+        V.pulsoN = 0; V.pulsoT = setInterval(function () { mandarPulso(++V.pulsoN % 5 === 0); }, 1000);   // al cambiar y, por si acaso, cada 5 s
       });
-    }).catch(function () { aviso('Necesito la cámara y el micrófono para el En vivo.', 4000); V.rol = ''; soltarMedios(); pintarIsla(); });
+    }).catch(function () {
+      V.abriendo = false; aviso('Necesito el micrófono para el En vivo.', 4000);
+      if (V.rol === 'anfitrion' && V.id) { hub('jamVivoCerrar', { id: V.id }); guardado('jam-vivo-id', ''); }   // que no quede abierto 8 h
+      clearInterval(V.estadoT); clearInterval(V.pulsoT); V.rol = ''; soltarMedios(); pintarIsla();
+    });
   }
   function pulsoAhora() { var e = E(), T = e && e.T; return T ? { t: 'pulso', bpm: T.bpm, tonica: T.tonica, menor: !!T.menor } : null; }
   function mandarPulso(siempre) {
@@ -316,7 +338,8 @@
     if (m.t === 'pido') {
       var f = String(m.ficha || '').replace(/[^a-f0-9]/g, '').slice(0, 24); if (!f) return;
       var p = V.pedidos[f] || (V.pedidos[f] = { ficha: f, aprobado: null, visto: false });
-      p.conn = conn; p.peer = pid; p.nombre = String(m.nombre || '').slice(0, 40); p.medios = R.medioValido(m.medios) || 'audio'; p.instrumento = String(m.instrumento || 'kal').slice(0, 20);
+      p.conn = conn; p.peer = pid; p.reto = String(m.reto || '').replace(/[^a-z0-9]/g, '').slice(0, 32);
+      if (!p.visto) { p.nombre = String(m.nombre || '').slice(0, 40); p.medios = R.medioValido(m.medios) || 'audio'; p.instrumento = String(m.instrumento || 'kal').slice(0, 20); }   // después manda lo del Hub, no lo que dice el canal
       if (p.aprobado === true) dejarPasar(p, true);   // volvió (se cayó la red): ya estaba aprobado
       else revisarPedidos();
       return;
@@ -334,7 +357,7 @@
       if (!r || !r.ok) return;
       (r.personas || []).forEach(function (h) {
         var p = V.pedidos[h.ficha]; if (!p || !h.acepto) return;
-        p.visto = true; p.nombre = h.nombre || p.nombre; p.medios = h.medios || p.medios; p.instrumento = h.instrumento || p.instrumento;
+        p.visto = true; p.secreto = h.secreto || p.secreto; p.nombre = h.nombre || p.nombre; p.medios = h.medios || p.medios; p.instrumento = h.instrumento || p.instrumento;
         if (h.aprobado === true && p.aprobado !== true) dejarPasar(p, true);
         if (h.aprobado === false) p.aprobado = false;
       });
@@ -342,16 +365,17 @@
     });
   }
   function dejarPasar(p, ya) {
+    if (!p.secreto) { revisarPedidos(); return; }   // sin su secreto no puedo probar quién soy: espera al Hub
     if (!ya) hub('jamVivoAprobar', { id: V.id, ficha: p.ficha, si: true });
     p.aprobado = true;
     var g = V.gente[p.peer] || (V.gente[p.peer] = { peer: p.peer, ficha: p.ficha, entro: Date.now(), color: COLORES[(++V.colorN) % COLORES.length] });
     g.nombre = p.nombre; g.medios = p.medios; g.instrumento = p.instrumento; g.cam = p.medios === 'audio_camara'; g.mic = true;
     var L = lazo(p.peer); L.conn = p.conn;
-    enviar(p.conn, { t: 'pasa' }); mandarGente(); mandarPulso(true);
-    if (soyQuienLlama(p.peer)) llamar(p.peer);
+    prueba(p.secreto, p.reto).then(function (pr) { enviar(p.conn, { t: 'pasa', prueba: pr }); mandarGente(); mandarPulso(true); });   // el invitado llama él después de comprobarla
+    reuGuardar(false);
     pintarPedidos(); pintarEscenario();
   }
-  function noPasa(p) { hub('jamVivoAprobar', { id: V.id, ficha: p.ficha, si: false }); p.aprobado = false; enviar(p.conn, { t: 'no' }); pintarPedidos(); }
+  function noPasa(p) { hub('jamVivoAprobar', { id: V.id, ficha: p.ficha, si: false }); p.aprobado = false; prueba(p.secreto, p.reto).then(function (pr) { enviar(p.conn, { t: 'no', prueba: pr }); }); pintarPedidos(); }
   function salioPeer(pid, conn) {
     if (V.rol !== 'anfitrion') return;
     var L = V.lazos[pid]; if (conn && L && L.conn && L.conn !== conn) return;
@@ -365,12 +389,13 @@
   function terminar() {
     V.saliendo = true; clearInterval(V.estadoT); clearInterval(V.pulsoT);
     enviarTodos({ t: 'fin' });
+    Object.keys(V.pedidos).forEach(function (f) { var p = V.pedidos[f]; if (!V.gente[p.peer] && p.secreto) prueba(p.secreto, p.reto).then(function (pr) { enviar(p.conn, { t: 'fin', prueba: pr }); }); });   // también a quien espera
     var hayGrab = !!G.rec;
     pararGrabacion();
     hub('jamVivoCerrar', { id: V.id });
     guardado('jam-vivo-id', '');
     setTimeout(function () { Object.keys(V.lazos).forEach(cerrarLazo); try { if (V.peer) V.peer.destroy(); } catch (e) {} V.peer = null; }, 400);
-    soltarMedios(); V.rol = ''; V.gente = {}; V.pedidos = {}; pintarPedidos(); cerrarCaja(); pintarIsla();
+    soltarMedios(); V.rol = ''; V.gente = {}; V.pedidos = {}; V.sinAnf = 0; pintarPedidos(); cerrarCaja(); pintarIsla();
     aviso(hayGrab && V.reunion ? 'Guardando la grabación…' : 'Terminó el En vivo', 4000);
   }
 
@@ -386,7 +411,7 @@
     var medios = pedirMedios(V.medios === 'audio_camara');
     hub('jamVivoUnirse', { codigo: V.codigo, acepto: true, medios: V.medios, instrumento: instDe(V.instrumento)[0] }).then(function (r) {
       if (!r || !r.ok) { medios.then(soltarMedios, function () {}); if (r && r.error === 'cuenta') tarjetaSinCuenta(); else tarjetaEspera((r && r.texto) || 'No pude pedir entrar. Intenta de nuevo.'); return null; }
-      V.ficha = r.ficha; V.nombre = r.nombre || ''; V.rol = 'esperando'; V.saliendo = false;
+      V.ficha = r.ficha; V.secreto = r.secreto || ''; V.nombre = r.nombre || ''; V.rol = 'esperando'; V.saliendo = false;
       var e = E(); if (e && e.ponerInst && /^(kal|pno|sin|flt|pad|rit)$/.test(V.instrumento)) { try { e.ponerInst(V.instrumento); } catch (x) {} }
       return Promise.all([medios, cargarScript(PEERJS)]).then(function () {
         tarjetaEspera('Esperando a que te dejen pasar…');
@@ -397,18 +422,35 @@
   function conectarAnfitrion() {
     if (!V.peer || V.peer.disconnected || V.saliendo || !(V.rol === 'esperando' || V.rol === 'invitado')) return;
     if (V.anfConn && V.anfConn.open) return;
-    var c = V.peer.connect(R.idAnfitrion(V.codigo), { reliable: true, metadata: { dev: dev } });
-    c.on('open', function () { V.anfConn = c; V.intentos = 0; enviar(c, { t: 'pido', ficha: V.ficha, nombre: V.nombre, medios: V.medios, instrumento: V.instrumento }); });
-    c.on('data', function (m) { recibirInv(m); });
+    if (V.sinAnf && Date.now() - V.sinAnf > 60000) { aviso('Se cortó el En vivo', 4000); salir(); return; }   // 1 min sin quien lo abrió
+    if (!V.sinAnf) V.sinAnf = Date.now();
+    var c = V.peer.connect(R.idAnfitrion(V.codigo), { reliable: true, metadata: { dev: dev } }), reto = aleatorio(24);
+    c.on('open', function () { V.anfConn = c; V.verificado = false; V.cola = []; V.reto = reto; V.intentos = 0; V.sinAnf = 0; enviar(c, { t: 'pido', ficha: V.ficha, reto: reto, nombre: V.nombre, medios: V.medios, instrumento: V.instrumento }); });
+    c.on('data', function (m) { if (c === V.anfConn) recibirInv(m); });
     c.on('close', function () { if (V.anfConn === c) V.anfConn = null; if (!V.saliendo && V.rol) volverAlServidor(conectarAnfitrion); });
     c.on('error', function () {});
   }
+  /* Solo se cree a quien prueba ser quien abrió: «pasa», «no» y «fin» traen su prueba; lo demás, solo después de un «pasa» bueno */
   function recibirInv(m) {
     if (!m || typeof m !== 'object') return;
+    if ((m.t === 'pasa' || m.t === 'no' || m.t === 'fin') && !V.verificado) {
+      var reto = V.reto;
+      prueba(V.secreto, reto).then(function (pr) {
+        if (!(pr && m.prueba === pr && reto === V.reto)) return;
+        if (m.t === 'pasa') V.verificado = true;
+        recibirBueno(m);
+        var cola = V.cola || []; V.cola = []; if (V.verificado) cola.forEach(recibirBueno);   // lo que llegó mientras se comprobaba
+      });
+      return;
+    }
+    if (V.verificado) recibirBueno(m); else if ((V.cola = V.cola || []).length < 20) V.cola.push(m);
+  }
+  function recibirBueno(m) {
     if (m.t === 'pasa' && (V.rol === 'esperando' || V.rol === 'invitado')) {
       var primera = V.rol === 'esperando'; V.rol = 'invitado'; V.entro = V.entro || Date.now(); V.viendo = true;
       var e = E(); if (e && e.candado) e.candado(true);
       if (primera) { var c = caja(); if (c) c.className = 'vivo'; pintarEscenario(); pintarIsla(); aviso('Entraste al En vivo', 2500); }
+      var anf = R.idAnfitrion(V.codigo); if (!lazo(anf).call) llamar(anf);
     } else if (m.t === 'no') { V.saliendo = true; tarjetaEspera('Ahora no te pueden dejar pasar.'); salirLimpio(false); }
     else if (m.t === 'pulso' && V.rol === 'invitado') {
       var p = R.pulso(m), e2 = E(); if (p && e2) { if (e2.bpm) e2.bpm(p.bpm); if (e2.tono) e2.tono(p.tonica, p.menor); }
@@ -434,7 +476,7 @@
   function salir() { V.saliendo = true; salirLimpio(true); cerrarCaja(); }
 
   /* ════════════════ La grabación (solo el anfitrión; de la Sala) ════════════════ */
-  var G = { rec: null, lienzo: null, mezcla: null, fuentes: {}, desde: 0, flujo: null, mime: '', segT: 0, partes: [], parando: false, raf: 0, subiendo: false, espera: 2000 };
+  var G = { nombres: [], reu: null, fallos: 0, rec: null, lienzo: null, mezcla: null, fuentes: {}, desde: 0, flujo: null, mime: '', segT: 0, partes: [], parando: false, raf: 0, subiendo: false, espera: 2000 };
   function grabTipo() {
     var ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     var mp4 = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/mp4'], webm = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
@@ -472,10 +514,10 @@
     c.fillStyle = '#8E2C25'; c.fillRect(W - tw - 36, 18, tw + 24, 30); c.fillStyle = '#fff'; c.fillText(tt, W - tw - 24, 39);
     c.fillStyle = '#EDE8E1'; c.font = '600 18px Georgia, serif'; c.fillText('Jam Studio · En vivo', 24, 40);
   }
-  function bucle() { G.raf = 0; if (!G.rec) return; dibujar(); G.raf = requestAnimationFrame(bucle); }   // el único bucle de animación del En vivo
+  function bucle(ts) { G.raf = 0; if (!G.rec) return; if (!G.ult || ts - G.ult >= 40) { G.ult = ts; dibujar(); } G.raf = requestAnimationFrame(bucle); }   // a 24 cuadros (lo que graba el lienzo), no a 60   // el único bucle de animación del En vivo
   function nuevaParte() {
-    var r = new MediaRecorder(G.flujo, G.mime ? { mimeType: G.mime, videoBitsPerSecond: 2000000 } : undefined);
-    var parte = { n: G.partes.length, trozos: [], bytes: 0, desde: 0, cerrado: false, listo: false, tipo: (r.mimeType || G.mime || 'video/webm').split(';')[0] };
+    var r = new MediaRecorder(G.flujo, G.mime ? { mimeType: G.mime, videoBitsPerSecond: 1200000 } : undefined);
+    var parte = { reu: V.reunion, n: G.partes.length, trozos: [], bytes: 0, desde: 0, cerrado: false, listo: false, tipo: (r.mimeType || G.mime || 'video/webm').split(';')[0] };
     G.partes.push(parte);
     r.ondataavailable = function (e) { if (e.data && e.data.size) { parte.trozos.push(e.data); parte.bytes += e.data.size; subirPaso(); } };
     r.onstop = function () { parte.cerrado = true; subirPaso(); if (G.parando) finGrabacion(); else if (G.rec) G.rec = nuevaParte(); };
@@ -488,7 +530,7 @@
     if (G.rec || !V.reunion || !w.MediaRecorder) { pintarIsla(); return; }
     try {
       var ctx = E() && E().audio(); if (!ctx) throw new Error('sin audio');
-      G.mime = grabTipo(); G.parando = false; G.partes = []; G.fuentes = {};
+      G.mime = grabTipo(); G.parando = false; G.partes = []; G.fuentes = {}; G.nombres = []; G.reu = V.reunion; G.fallos = 0;
       G.lienzo = document.createElement('canvas'); G.lienzo.width = 1280; G.lienzo.height = 720; G.desde = Date.now(); dibujar();
       G.mezcla = ctx.createMediaStreamDestination();
       if (V.envio) { V.micGan.connect(G.mezcla); var sal = E().salida && E().salida(); if (sal) sal.connect(G.mezcla); }
@@ -505,34 +547,37 @@
     G.rec = null; G.parando = false; cancelAnimationFrame(G.raf); G.raf = 0;
     Object.keys(G.fuentes).forEach(function (k) { try { G.fuentes[k].disconnect(); } catch (e) {} }); G.fuentes = {};
     try { var sal = E().salida && E().salida(); if (sal && G.mezcla) sal.disconnect(G.mezcla); } catch (e) {}
-    G.mezcla = null; G.terminada = true; subirPaso();
+    try { if (V.micGan && G.mezcla) V.micGan.disconnect(G.mezcla); } catch (e) {}
+    try { if (G.flujo) G.flujo.getTracks().forEach(function (t) { t.stop(); }); } catch (e) {}
+    G.mezcla = null; G.flujo = null; G.lienzo = null; G.terminada = true; subirPaso();
   }
   function grabEstado() {
     var subidas = G.partes.filter(function (p) { return p.listo; }).length, bytes = G.partes.reduce(function (a, p) { return a + p.bytes; }, 0);
     return { estado: G.rec ? 'grabando' : !G.partes.length ? '' : subidas === G.partes.length ? 'subida' : 'subiendo', partes: G.partes.length, subidas: subidas, bytes: bytes };
   }
-  function reuGuardar(fin) {
-    if (!V.reunion) return Promise.resolve(false);
-    var nombres = Object.keys(V.gente).map(function (k) { return V.gente[k].nombre; }).filter(Boolean);
-    return hub('reunionGuardar', { id: V.reunion.id, llave: V.reunion.llave, eventos: [], participantes: nombres, grabacion: grabEstado(), fin: !!fin });
+  function reuGuardar(fin, reu) {
+    reu = reu || V.reunion; if (!reu) return Promise.resolve(false);
+    Object.keys(V.gente).forEach(function (k) { var n = V.gente[k].nombre; if (n && G.nombres.indexOf(n) < 0) G.nombres.push(n); });   // quién tocó (se suman, nunca se borran)
+    return hub('reunionGuardar', { id: reu.id, llave: reu.llave, eventos: [], participantes: G.nombres.slice(0, 30), grabacion: grabEstado(), fin: !!fin });
   }
   function blobBase64(b) { return new Promise(function (ok, mal) { var r = new FileReader(); r.onload = function () { ok(String(r.result).replace(/^data:[^,]*,/, '')); }; r.onerror = mal; r.readAsDataURL(b); }); }
   /* La subida: la parte más vieja sin terminar de subir, de a 2 MiB (la última, lo que quede) */
   function subirPaso() {
-    if (G.subiendo || !V.reunion) return;
+    if (G.subiendo) return;
     G.partes.forEach(function (x) { if (x.cerrado && !x.bytes) x.listo = true; });
     var p = G.partes.filter(function (x) { return !x.listo; })[0];
-    if (!p) { if (G.terminada) { G.terminada = false; reuGuardar(true).then(function () { aviso('Grabación guardada', 3500); }); } return; }
+    if (!p) { if (G.terminada) { G.terminada = false; reuGuardar(true, G.reu).then(function (r) { aviso(r && r.ok ? 'Grabación guardada' : 'La grabación subió, pero no pude cerrarla en el Hub.', 4000); }); } return; }
     var pend = p.bytes - p.desde; if (!(pend >= SUBIDA || (p.cerrado && pend > 0))) return;
     var len = Math.min(SUBIDA, pend), fin = p.cerrado && p.desde + len === p.bytes;
     G.subiendo = true;
     blobBase64(new Blob(p.trozos).slice(p.desde, p.desde + len)).then(function (data) {
-      return hub('reunionGrabar', { id: V.reunion.id, llave: V.reunion.llave, parte: p.n, desde: p.desde, total: fin ? p.bytes : 0, fin: fin, mime: p.tipo, data: data });
+      return hub('reunionGrabar', { id: p.reu.id, llave: p.reu.llave, parte: p.n, desde: p.desde, total: fin ? p.bytes : 0, fin: fin, mime: p.tipo, data: data });
     }).then(function (r) {
       G.subiendo = false;
-      if (r && r.ok) { p.desde += len; G.espera = 2000; if (r.listo) { p.listo = true; p.trozos = []; } setTimeout(subirPaso, 50); return; }
+      if (r && r.ok) { p.desde += len; G.espera = 2000; G.fallos = 0; if (r.listo) { p.listo = true; p.trozos = []; } setTimeout(subirPaso, 50); return; }
       if (r && r.recibido != null && isFinite(Number(r.recibido))) { p.desde = Math.max(0, Math.min(p.bytes, Number(r.recibido))); setTimeout(subirPaso, 200); return; }
       if (r && r.reiniciar) { p.desde = 0; setTimeout(subirPaso, 500); return; }
+      if (++G.fallos === 6) aviso('No pude subir la grabación: deja esta página abierta y revisa el internet.', 8000);
       G.espera = Math.min(60000, G.espera * 2); setTimeout(subirPaso, G.espera);
     }, function () { G.subiendo = false; G.espera = Math.min(60000, G.espera * 2); setTimeout(subirPaso, G.espera); });
   }

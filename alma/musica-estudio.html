@@ -317,7 +317,7 @@ button.titulo:active { opacity: .6; }
    eligió Juan: asientos en arco, quien abrió al centro) en una franja bajo la tapa, la tarjeta Pedir unirse y la tarjeta de
    pedidos fija bajo la isla. Nunca en la app aparte. ── */
 .vivo-abrir { color: var(--rojo); width: 30px; padding: 0; border-radius: 50%; font-size: 14px; flex: none; }
-.vivo-abrir.on { color: #fff; background: radial-gradient(circle, #C8332A, #5A1E19); box-shadow: 0 0 0 2px var(--rojo), 0 0 10px rgba(255,77,61,.5); }
+.vivo-abrir.on { color: var(--sa-sobre-oscuro, #fff); background: #A52A22; box-shadow: 0 0 0 2px var(--rojo), 0 0 10px rgba(255,77,61,.5); }
 .vivo-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
 .vivo-cab b { font: 600 12px var(--body); color: var(--rojo); letter-spacing: .04em; }
 .aparte .vivo-abrir { display: none; }
@@ -450,7 +450,8 @@ button.titulo:active { opacity: .6; }
   function tPaso(i) { var sw = pc() === 16 && (i - T.p0) % 2 ? est().sw * baseSeg() : 0; return T.inicio + beatDePaso(i) * 60 / T.bpm + sw; }
   function beatEn(t) { return (t - T.inicio) * T.bpm / 60; }
   function beatAhora() { return A.ctx ? beatEn(A.ctx.currentTime) : 0; }
-  function ponerBpm(b) {
+  function ponerBpm(b, pulso) {
+    if (CANDADO && !pulso) return false;   // En vivo de Jam Studio: con candado solo pasa el pulso de quien lo abrió (ni ritmos ni voz lo cambian)
     b = Math.max(50, Math.min(200, Math.round(b))); if (b === T.bpm) return false;
     if (A.ctx && T.corriendo) { var ahora = A.ctx.currentTime, bt = beatEn(ahora); T.bpm = b; T.inicio = ahora - bt * 60 / b; } else T.bpm = b;
     if (A.eco) A.eco.delayTime.setTargetAtTime(Math.min(1.5, 60 / T.bpm * .75), A.ctx.currentTime, .05);
@@ -1752,7 +1753,7 @@ button.titulo:active { opacity: .6; }
   document.addEventListener('pointerdown', function primero() { if (despierto) return; if (!audio()) return; despierto = true; T.pjs.forEach(function (p) { if (!p.bus) p.bus = bus(p.muda ? 0 : 1, .12); }); T.pistas.forEach(function (p) { if (!p.bus) p.bus = bus(p.muda ? 0 : 1, .14); }); }, true);
   pintarPjs(); pintarPistas(); requestAnimationFrame(pintarSup);
   decir(T.pjs.length || T.pistas.length ? 'Tu sesión está como la dejaste. Toca ▶︎ para que suene.' : 'Toca <b>＋</b> para sumar un personaje, elige un ritmo, o graba algo con el pedal.');
-  window.Estudio = { audio: function () { return audio() ? A.ctx : null; }, salida: function () { return A.vol || null; }, bpm: function (b) { if (ponerBpm(b)) pintarBpm(); }, tono: function (t, m) { if (t !== T.tonica || m !== T.menor) ponerTono(t, m); }, candado: ponerCandado, T: T, E: E, GRAB: GRAB, pedal: pedal, comando: comando, meterPj: meterPj, quitarPj: quitarPj, pintarPjs: pintarPjs, salud: function () { return { notas: VIVOS.notas, nodos: VIVOS.nodos, lista: NOTAS.length, vivas: Object.keys(VIVAS).length, atrasos: T.atrasos, cola: VQ.length, reloj: !!RELOJ, bucle: !!BUCLE }; }, elegirEstilo: elegirEstilo, ponerInst: ponerInst, escuchar: function () { return { on: ESC.on, antes: ESC.antes }; }, aplicarEscucha: aplicarEscucha, estado: function () { return { corriendo: T.corriendo, grab: GRAB.estado, pistas: T.pistas.length, pjs: T.pjs.length, bpm: T.bpm, estilo: T.estilo, ctx: A.ctx && A.ctx.state }; } };
+  window.Estudio = { audio: function () { return audio() ? A.ctx : null; }, salida: function () { return A.vol || null; }, bpm: function (b) { if (ponerBpm(b, true)) pintarBpm(); }, tono: function (t, m) { if (t !== T.tonica || m !== T.menor) ponerTono(t, m); }, candado: ponerCandado, T: T, E: E, GRAB: GRAB, pedal: pedal, comando: comando, meterPj: meterPj, quitarPj: quitarPj, pintarPjs: pintarPjs, salud: function () { return { notas: VIVOS.notas, nodos: VIVOS.nodos, lista: NOTAS.length, vivas: Object.keys(VIVAS).length, atrasos: T.atrasos, cola: VQ.length, reloj: !!RELOJ, bucle: !!BUCLE }; }, elegirEstilo: elegirEstilo, ponerInst: ponerInst, escuchar: function () { return { on: ESC.on, antes: ESC.antes }; }, aplicarEscucha: aplicarEscucha, estado: function () { return { corriendo: T.corriendo, grab: GRAB.estado, pistas: T.pistas.length, pjs: T.pjs.length, bpm: T.bpm, estilo: T.estilo, ctx: A.ctx && A.ctx.state }; } };
 
 })();
 </script>
@@ -1766,8 +1767,11 @@ button.titulo:active { opacity: .6; }
    tarjeta Pedir unirse. */
 (function () {
   if (document.documentElement.classList.contains('aparte')) return;
-  var n = 0, fin = function () { if (++n === 2 && window.JamVivo) JamVivo.iniciar({ boton: 'vivo-abrir', caja: 'vivo' }); };
-  ['../js/jam-vivo-reglas.js?v=2026-12-18-vivo', '../js/jam-vivo.js?v=2026-12-18-vivo'].forEach(function (src) { var s = document.createElement('script'); s.src = src; s.async = false; s.onload = fin; document.body.appendChild(s); });
+  /* la isla de Alma (como la Sala): sin ella el En vivo no puede decir «● En vivo · Grabando» arriba */
+  var l = window.AlmaIsla ? [] : ['../js/alma-isla-reglas.js?v=2026-12-18-ipad-debajo', '../js/alma-isla.js?v=2026-12-17-estado-de'];
+  l = l.concat(['../js/jam-vivo-reglas.js?v=2026-12-18-vivo', '../js/jam-vivo.js?v=2026-12-18-vivo']);
+  var n = 0, fin = function () { if (++n === l.length && window.JamVivo) JamVivo.iniciar({ boton: 'vivo-abrir', caja: 'vivo' }); };
+  l.forEach(function (src) { var s = document.createElement('script'); s.src = src; s.async = false; s.onload = s.onerror = fin; document.body.appendChild(s); });
 })();
 </script>
 </body>

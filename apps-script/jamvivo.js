@@ -70,7 +70,9 @@ function jamVivoAbrirApi_(ses, b) {
     }
   } finally { soltar(); }
   /* la grabación va por la reunión de la Sala (reunion.js): su llave cambia cada vez que se abre */
-  var reu = reunionAbrirApi_(ses, { sala: r.codigo, id: r.reunion || '' });
+  /* la sala empieza con «jam» (en reunion_lista se distingue de una reunión de la Sala) y es nueva cada vez que se abre:
+     si quien lo abrió recarga, su grabación empieza en otra reunión y no pisa las partes que ya subió */
+  var reu = reunionAbrirApi_(ses, { sala: 'jam' + Utilities.getUuid().replace(/[^a-f0-9]/g, '').slice(0, 6) + '-' + r.codigo });
   if (reu && reu.ok && reu.id !== r.reunion) {
     var soltar2 = candadoTomar_(10000, { lanzar: true });
     try { var r2 = jamVivoFilas_().filter(function (x) { return String(x.id) === r.id; })[0]; if (r2) { r2.reunion = reu.id; jamVivoEscribir_(r2); } } finally { soltar2(); }
@@ -93,17 +95,19 @@ function jamVivoUnirseApi_(ses, b) {
     var r = jamVivoFilas_().filter(function (x) { return String(x.codigo) === codigo && jamVivoAbierta_(x); })[0];
     if (!r) return { ok: false, error: 'cerrado', texto: 'Ese En vivo ya terminó.' };
     if (r.personas.length >= JAMV_TOPES_.personas) return { ok: false, error: 'lleno', texto: 'Ese En vivo ya no recibe más pedidos.' };
-    var ficha = Utilities.getUuid().replace(/-/g, '').slice(0, 24);
-    r.personas.push({ ficha: ficha, email: email, nombre: nombre, medios: medios, instrumento: instrumento, acepto: new Date().toISOString(), aprobado: null, entro: '', salio: '' });
+    var ya = r.personas.filter(function (p) { return p.email === email && !p.salio && p.aprobado !== false; })[0];
+    if (ya) { ya.medios = medios; ya.instrumento = instrumento; ya.acepto = new Date().toISOString(); jamVivoEscribir_(r); return { ok: true, ficha: ya.ficha, secreto: ya.secreto, nombre: nombre }; }   // recargó o volvió a tocar: la misma ficha
+    var ficha = Utilities.getUuid().replace(/-/g, '').slice(0, 24), secreto = Utilities.getUuid().replace(/-/g, '');
+    r.personas.push({ ficha: ficha, secreto: secreto, email: email, nombre: nombre, medios: medios, instrumento: instrumento, acepto: new Date().toISOString(), aprobado: null, entro: '', salio: '' });
     jamVivoEscribir_(r);
-    return { ok: true, ficha: ficha, nombre: nombre };
+    return { ok: true, ficha: ficha, secreto: secreto, nombre: nombre };   // el secreto: con él quien abrió prueba que es él (js/jam-vivo.js, prueba)
   } finally { soltar(); }
 }
 
 function jamVivoEstadoApi_(ses, b) {
   var a = jamVivoDelAnfitrion_(ses, b); if (a.error) return { ok: false, error: a.error };
   return { ok: true, estado: String(a.r.estado), personas: a.r.personas.map(function (p) {
-    return { ficha: p.ficha, nombre: String(p.nombre || '').replace(/^'/, ''), medios: p.medios, instrumento: String(p.instrumento || '').replace(/^'/, ''), aprobado: p.aprobado, acepto: p.acepto };
+    return { ficha: p.ficha, secreto: p.secreto || '', nombre: String(p.nombre || '').replace(/^'/, ''), medios: p.medios, instrumento: String(p.instrumento || '').replace(/^'/, ''), aprobado: p.aprobado, acepto: p.acepto };
   }) };
 }
 

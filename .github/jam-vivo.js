@@ -65,4 +65,23 @@ ok(R.codigoValido('abc-defg-hij') && !R.codigoValido('abc-defg-hi') && !R.codigo
 const textos = (UI.replace(/\.on\('stream'/g, '').match(/'[^'\n]*'/g) || []).join(' ');
 ok(!/\b(stream|live|host|streaming)\b/i.test(textos.replace(/MediaStream\w*|captureStream|\.stream\b|Stream\(/g, '')), 'los textos del En vivo usan el glosario: nada de «stream», «live» ni «host»');
 
+// La isla tiene que estar en la página: Jam Studio no la carga por sí sola (el cargador del En vivo la trae, como la Sala)
+const PAG = leer('alma/musica-estudio.html');
+ok(/\.\.\/js\/alma-isla-reglas\.js\?v=/.test(PAG) && /\.\.\/js\/alma-isla\.js\?v=/.test(PAG) && PAG.indexOf('../js/alma-isla.js') < PAG.indexOf('../js/jam-vivo.js'),
+  'el cargador del En vivo trae la isla de Alma (alma-isla-reglas.js y alma-isla.js) antes de js/jam-vivo.js: sin ella la isla nunca diría «● En vivo · Grabando»');
+ok(/sala: 'jam' \+ Utilities\.getUuid\(\)/.test(GS), 'la reunión de la grabación empieza con «jam» (no se confunde con una de la Sala) y es nueva al reabrir (una recarga no pisa lo ya subido)');
+
+// Lo técnico que cuida el iPhone y la grabación
+ok(/SUBIDA = 2 \* 1024 \* 1024/.test(UI), 'la grabación sube por trozos de 2 MiB (múltiplo de 256 KiB, lo que pide Drive)');
+ok((UI.match(/requestAnimationFrame\(/g) || []).length === 2, 'un solo bucle de animación en el En vivo (el de la grabación): requestAnimationFrame solo en bucle y empezarGrabacion');
+ok(/function soltarMedios\(\) \{[\s\S]*?t\.stop\(\)/.test(UI), 'al salir o terminar se apagan la cámara y el micrófono (soltarMedios detiene las pistas)');
+ok(/function terminar\(\) \{[\s\S]*?clearInterval\(V\.estadoT\); clearInterval\(V\.pulsoT\)/.test(UI), 'terminar limpia los relojes de pedidos y del pulso');
+ok(/parte = \{ reu: V\.reunion/.test(UI) && /id: p\.reu\.id/.test(UI), 'cada parte de la grabación sube a SU reunión (abrir otro En vivo mientras sube no mezcla grabaciones)');
+ok(/function ponerBpm\(b, pulso\) \{\s*if \(CANDADO && !pulso\) return false;/.test(PAG), 'con candado, nada cambia el tempo del invitado salvo el pulso de quien abrió (ni elegir un ritmo ni la voz): ponerBpm lo revisa');
+
+// Nadie finge ser quien abrió el En vivo (el id de PeerJS sale del código del enlace)
+ok(/function aceptoLlamada\(pid\) \{[^\n]*V\.rol === 'invitado' && !!V\.verificado/.test(UI), 'el invitado no contesta ninguna llamada (ni manda cámara ni micrófono) antes de un «pasa» comprobado');
+ok(/m\.prueba === pr/.test(UI) && /crypto\.subtle\.digest\('SHA-256'/.test(UI), '«pasa», «no» y «fin» se creen solo con la prueba del secreto de la ficha (quien tome el id del anfitrión no la tiene)');
+ok(/secreto = Utilities\.getUuid\(\)/.test(GS), 'el Hub da un secreto por ficha (lo ven solo el invitado y el principal)');
+
 process.exit(fallo);

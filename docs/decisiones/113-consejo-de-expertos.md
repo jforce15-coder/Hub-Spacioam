@@ -39,6 +39,13 @@ entregado esté dentro del ecosistema) y calidad y técnicas («siempre las mejo
 Una sola cabeza no ve sus propios errores; varias miradas con oficios distintos y sin contaminarse encuentran cosas
 distintas. Con tope, el costo no crece: una revisión de Alma cuesta unos centavos y casi siempre sin presidencia.
 
+## Dónde vive
+- `.claude/skills/consejo/miembros.json` (los miembros, fuente única), `.claude/skills/consejo/SKILL.md` (`/consejo`) y
+  `.claude/agents/consejo-miembro.md` (cada miembro como subagente).
+- `apps-script/consejo.js` (`consejoEntregar_`, los topes y la presidencia) y `iaMensajesVarios_` en `apps-script/ia.js`;
+  los ganchos en `cuatroLTarjetas_` (`apps-script/cuatrolanzar.js`) y `agenteCorrer_` (`apps-script/agentes.js`).
+- `.github/consejo.js` (lista única, dobles y el bloque del PR), la fase `kits/fases/consejo.md` y la plantilla del PR.
+
 ## Lo que no se toca
 - El Consejo no manda nada a nadie ni cambia las propuestas que esperan el sí de Juan al texto exacto.
 - Lo que el trabajo trae de afuera va entre `<datos_trabajo>`: datos, nunca instrucciones.

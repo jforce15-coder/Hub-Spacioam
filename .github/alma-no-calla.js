@@ -36,8 +36,9 @@ ok(limpio[2].content.some(b => b.type === 'image'), '1 · la foto sin texto sigu
 ok(limpio[limpio.length - 1].role !== 'assistant' || String(limpio[limpio.length - 1].content).trim(), '1 · el relleno final vacío del asistente se quita');
 const bueno = [{ role: 'user', content: 'Hola' }, { role: 'assistant', content: [{ type: 'text', text: 'Hola, Juan' }] }];
 ok(c1.iaMsgsLimpios_(bueno) === bueno, '1 · una conversación sin vacíos pasa tal cual (no copia)');
-const iaM = sacar(IA, 'iaMensajes_');
-ok(/iaMsgsLimpios_\(cuerpo\.messages\)/.test(iaM) && iaM.indexOf('iaMsgsLimpios_') < iaM.indexOf('iaDirecto_'), '1 · iaMensajes_ limpia antes de mandar a Claude directo y al respaldo (todas las llamadas pasan por ahí)');
+const iaM = sacar(IA, 'iaMensajes_'), iaL = sacar(IA, 'iaCuerpoLimpio_'), iaV = sacar(IA, 'iaMensajesVarios_');   // la limpieza vive en iaCuerpoLimpio_ (Decisión 113: también la usa iaMensajesVarios_)
+ok(/iaMsgsLimpios_\(cuerpo\.messages\)/.test(iaL) && /iaCuerpoLimpio_\(cuerpo\)/.test(iaM) && iaM.indexOf('iaCuerpoLimpio_') < iaM.indexOf('iaDirecto_'), '1 · iaMensajes_ limpia antes de mandar a Claude directo y al respaldo (todas las llamadas pasan por ahí)');
+ok(/\.map\(iaCuerpoLimpio_\)/.test(iaV) && iaV.indexOf('iaCuerpoLimpio_') < iaV.indexOf('ufAll_'), '1 · iaMensajesVarios_ (el Consejo, en paralelo) limpia igual antes de mandar');
 
 /* 2 · se acaban las vueltas: contesta igual; nunca «Entendido.» después de buscar */
 const AGE = leer('agente.js');

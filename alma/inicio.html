@@ -7250,19 +7250,41 @@ window.SAPulso = {
      por ancho (antes, en pantalla ancha, iban en dos rieles de vidrio a media altura). Lo revisa .github/una-disposicion.js.
      Decisión 030 (docs/decisiones/030-una-sola-disposicion-inicio.md) */
   function lugares() {
+    /* Dónde van los botones chicos de la fila de abajo (Juan, 18-dic-2026, con captura: «los botones de Modo conferencia y
+       Modo calle están en una posición equivocada», encimados sobre «En silencio»). La cuenta vieja ponía Conferencia a la
+       derecha de «Iniciar llamada» y el Modo calle en espejo del centro de Chat e Iniciar llamada; cuando nació el botón
+       «En silencio» (sa-nav, almaSilencio) a la derecha de «Iniciar llamada», los dos cayeron encima de él. Ahora la cuenta
+       usa la FILA ENTERA (todos los botones que se ven, nazcan los que nazcan): Conferencia a la derecha del último (si no
+       cabe ni con 12 px de aire, arriba de él) y el Modo calle arriba y afuera de Conferencia, en espejo del Compañero sobre
+       el Silencio. Pura (rects → lugares); check: .github/botones-abajo.js (ningún par de botones se toca, en 375 a 1024 px). */
+    function chicosLugar(fila, rc, W, bu) {
+      var T = 40, M = 16, G = 30, A = 14, fr = rc.right, ult = rc;
+      (fila || []).forEach(function (o) { if (o && o.width && o.right > fr) { fr = o.right; ult = o; } });
+      var y0 = rc.top + rc.height / 2 - T / 2 + 10, mx = Math.max(M, rc.left - 70), xc = Math.max(M, mx - G), p = { "b-mudo": [mx, y0] };
+      var hayBu = !!(bu && bu.width), arriba = function (y) { return (hayBu ? Math.min(bu.top, y) : y) - T - A; };
+      var caja = function (q) { return { left: q[0], right: q[0] + T, top: q[1], bottom: q[1] + T, width: T }; };
+      var obst = (fila || []).concat(hayBu ? [bu] : [], [caja(p["b-mudo"])]);
+      var libre = function (q) { return q[0] >= M && q[0] + T <= W - M && q[1] >= 0 && !obst.some(function (o) { return o && o.width && q[0] - 6 < o.right && q[0] + T + 6 > o.left && q[1] - 6 < o.bottom && q[1] + T + 6 > o.top; }); };
+      /* el primer lugar libre de la lista (o el último, si ninguno lo está); lo elegido ya es obstáculo de los que siguen */
+      var pon = function (id, l) { var q = l.filter(libre)[0] || l[l.length - 1]; p[id] = [Math.round(q[0]), Math.round(q[1])]; obst.push(caja(p[id])); return p[id]; };
+      var xu = Math.max(M, Math.min(W - M - T, ult.left + (ult.width - T) / 2)), xr = Math.max(M, Math.min(W - M - T, rc.left + (rc.width - T) / 2));
+      /* Conferencia: a la derecha del último botón de la fila; si no cabe, arriba de él (y del Buscador, si está) */
+      var k = pon("b-conf", [[Math.min(W - M - T, fr + G), y0], [xu, ult.top - T - A], [xu, arriba(ult.top)]]);
+      /* el Modo calle: arriba y afuera de Conferencia; si no, a su derecha, arriba de ella o arriba del Buscador */
+      pon("b-calle", [[Math.min(W - M - T, k[0] + Math.min(G, mx - xc)), k[1] - 56], [k[0] + T + A, k[1]], [k[0], k[1] - T - A - 2], [k[0], arriba(k[1]) - 2]]);
+      /* el Compañero: arriba y afuera del Silencio (el Buscador de la computadora, solo con ratón, lo corre a su izquierda);
+         si no, arriba de «Chat» o arriba del Buscador */
+      var xb = hayBu && bu.bottom > y0 - 56 && bu.top < y0 - 16 ? Math.max(M, Math.min(xc, bu.left - A - T)) : xc;
+      pon("comp-ind", [[xb, y0 - 56], [xr, rc.top - T - A], [xb, arriba(y0 - 56)], [xr, arriba(rc.top)]]);
+      return p;
+    }
     var q = function (s) { return document.querySelector(s); }, W = innerWidth;
     var c = q('#sa-nav-root .san-ob[data-a="chat"]'), i = q("#sa-nav-root .san-ob.start"), rc = AlmaCaja(c), ri = AlmaCaja(i);
     if (!rc || !rc.width || !ri || !ri.width) return null;
-    var y0 = rc.top + rc.height / 2 - 20 + 10, mx = Math.max(16, rc.left - 70), p = { "b-mudo": [mx, y0] }, L = { p: p };
-    var xc = Math.max(16, mx - 30);
-    /* el Buscador de la computadora (js/alma-escritorio.js, solo con ratón) va en esa fila: el Compañero y el Modo calle se
-       quedan arriba y afuera, pero afuera del Buscador */
-    var bu = AlmaCaja(q("#sa-nav-root .esc-busca")); if (bu && bu.width && bu.bottom > y0 - 56 && bu.top < y0 - 16) xc = Math.max(16, Math.min(xc, bu.left - 14 - 40));
-    /* el Modo calle en espejo del Compañero respecto del centro de la fila (cf): de pie es el centro de la pantalla; con el
-       inicio acostado del teléfono (Decisión 037) la fila va a un lado de Alma y el espejo de la pantalla caía encima de ella */
-    var cf = (rc.left + ri.right) / 2;
-    p["comp-ind"] = [xc, y0 - 56]; p["b-calle"] = [2 * cf - xc - 40, y0 - 56];
-    p["b-conf"] = [Math.min(W - 56, ri.right + 30), y0];
+    /* la fila entera de abajo: Chat, Iniciar llamada, En silencio y los que nazcan (solo los que se ven) */
+    var fila = [ri];
+    document.querySelectorAll("#sa-nav-root .san-ov-btns .san-ob").forEach(function (o) { var r = AlmaCaja(o); if (r && r.width && getComputedStyle(o).display !== "none" && +getComputedStyle(o).opacity >= .5) fila.push(r); });
+    var p = chicosLugar(fila, rc, W, AlmaCaja(q("#sa-nav-root .esc-busca"))), L = { p: p };
     /* la Carpeta: en la fila de Ajustes, a su misma altura y en espejo (Juan, 6-dic-2026: «el botón de archivos está mal
        ubicado en la pantalla de inicio»). Con Pendientes abajo la campana se esconde (las notificaciones van dentro de
        Pendientes) y la Carpeta caía en un 14 fijo: en el iPhone quedaba arriba, en la zona de la hora, más alta que Ajustes

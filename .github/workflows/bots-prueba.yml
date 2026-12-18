@@ -99,3 +99,10 @@ jobs:
         # un objeto blanco». Si falla, el mensaje dice qué elemento y en qué milisegundo: dale su lugar antes de mostrarlo.
         if: always()
         run: node .github/esquina-limpia-navegador.js
+
+      - name: El aviso del inicio va dentro de la Tarjeta de la hora, 390 × 844, 844 × 390, 320 × 568 y 820 × 1180 (botones quietos, la hora vuelve, se muda con la barra)
+        # 18-dic-2026: Juan, «el botón de archivo, settings y browser se quedan fijos… ahí se va a desplegar la notificación… y
+        # después se quita con animación y vuelve». Si falla, el arreglo va en js/sa-destino.js (lugarAviso, montar, revisarLugar).
+        # Decisión 144 (docs/decisiones/144-el-aviso-va-en-la-hora.md)
+        if: always()
+        run: node .github/aviso-en-la-hora-navegador.js

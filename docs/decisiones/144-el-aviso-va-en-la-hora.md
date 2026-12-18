@@ -20,9 +20,17 @@ Navegador, y la roca viajaba a su hueco.
   el centro de la Barra de arriba (el mismo lugar que la hora y el saludo).
 - `lugarAviso()` (js/sa-destino.js) es la única puerta: si el lugar se ve y su vidrio también, el aviso nace como **hijo**
   de ese lugar. No puede pintarse fuera de él ni tapar Carpeta, Navegador o Ajustes, y se mueve con la barra (Decisión 040).
-- Mientras está, lo marcado con `data-sa-aviso-cede` (la hora y el saludo) se funde (`html.sad-en-hora`). El aviso entra
-  desde abajo con un fundido; al irse sube y se desvanece, y la hora vuelve. Con «reducir movimiento», solo el fundido.
+- Mientras está, lo marcado con `data-sa-aviso-cede` (la hora y el saludo) se funde y no se toca, ni sus partes
+  (`html.sad-en-hora`). El aviso baja un poco desde la isla con un fundido (curva `--ease`, sin rebote: contenido que entra
+  solo, ds/movimiento.md); al irse sube hacia la isla y la hora entra a la vez (se cruzan). Con «reducir movimiento», un
+  fundido de 150 ms.
 - Ahí no lleva el hueco de Alma: la roca se queda donde está y nada le pasa por encima. Un punto coral late dos veces.
+- No se estira: su ancho tope es 420 px por la escala del inicio, centrado en el eje de la hora. Si el lugar es angosto
+  (menos de 180 px, como el iPhone chico) o el título no cabe, deja «toca para decidir» (ya lo dicen la flecha y el
+  aria-label) y el título usa dos renglones.
+- **Una sola regla para el lugar** (revisarLugar): cuando cambia si hay lugar (la barra vuelve o se aparta, se gira la
+  pantalla), el aviso se muda a la hora o a la isla. Nunca queda encima de la barra ni escondido con ella. La barra que
+  vuelve cuenta desde que empieza su fundido.
 - Tocarlo hace lo mismo que antes (abre la decisión, la forma A); deslizar hacia arriba lo recoge; se va solo a los
   `BANNER_S` segundos. Uno a la vez: lo nuevo suma al número de la isla.
 - Sin lugar (otras páginas) o con la barra apartada (`html.san-ocupada`, una hoja, el Tablero), cuelga de la isla como antes.
@@ -37,6 +45,6 @@ el mismo banner.
 - El dibujo de Alma y de Los 4; la física de la apertura (`capaVuelo`).
 
 ## Dónde vive
-- `js/sa-destino.js`: lugarAviso, banner, recogerBanner, horaVuelve y su estilo (la clase en-hora).
+- `js/sa-destino.js`: lugarAviso, montar, revisarLugar, salir, banner, recogerBanner y su estilo (la clase en-hora).
 - `alma/inicio.html`: el lugar aviso-hora y data-sa-aviso-cede en el saludo y en tb-hora.
-- `.github/notif-ajustes.js` (bloque 15) y `.github/aviso-en-la-hora-navegador.js`.
+- `.github/notif-ajustes.js` (bloque 15) y `.github/aviso-en-la-hora-navegador.js` (en `.github/workflows/bots-prueba.yml`).

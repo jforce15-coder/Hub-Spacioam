@@ -973,6 +973,9 @@ jobs:
         # 4-dic-2026: Juan eligió la plataforma de prototipos A: todas sus pruebas en un solo lugar, las 5 más recientes arriba y
         # lo demás por tipo; lo que ya abrió baja de tono, como un correo leído.
         run: node .github/pruebas-historial.js apps-script
+      - name: Novedades en Ajustes, las 7 más nuevas en portadas, el resto por proyecto con Todas · Por probar y Ver 10 más (pura)
+        # 12-dic-2026: Juan, «las primeras siete con el estilo B y después el resto con el estilo C… filtrar por todas o por probar».
+        run: node .github/novedades.js
       - name: El micrófono es una sola pieza, la sesión de audio pasa a play-and-record mientras se oye y Música y los bancos oyen por el puente (dobles)
         # 12-dic-2026: Juan, «las pruebas dicen que no tienen acceso al micrófono, y Música tampoco» (js/sa-microfono.js).
         run: node .github/microfono-puente.js

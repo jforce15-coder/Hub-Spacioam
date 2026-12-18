@@ -6,6 +6,8 @@
    3. Cada paso con su estado (tramiteVista_, la única): Los 4 · te toca · listo · atorado; «te toca» se avisa una vez.
    4. La isla: progresoEtapa_ convierte el trámite en su etapa («Te toca a ti» es la espera de Juan) y se fija igual.
    5. Estático: el plan aprobado lanza los previos, el aviso trae Abrir · Más tarde · Ya lo hice, el tic revisa los trámites.
+   6. Un trámite pedido por voz o chat se TRAMITA (18-dic-2026: Los 4 solo buscaron y cerraron «hecho»): va por el mismo
+      flujo que «Empezar», el plan sin Navegador vuelve y, con «necesito», el pedido espera a Juan («Te toca a ti»).
    node .github/tramites.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -21,7 +23,7 @@ const ctx = { console, JSON, String, Number, Object, Array, RegExp, Date, Math, 
   CacheService: { getScriptCache: () => ({ get: () => null, put: () => {}, remove: () => {} }) },
   conCandado_: fn => fn() };
 vm.createContext(ctx);
-['cuatro.js', 'sitioseguro.js', 'tramiteplan.js', 'tramitepasos.js', 'progreso.js', 'avisotexto.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
+['cuatro.js', 'sitioseguro.js', 'tramiteplan.js', 'tramitepasos.js', 'progreso.js', 'avisotexto.js', 'caminos.js', 'cuatrolanzar.js', 'cuatrooido.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
 const c = ctx;
 
 /* 1 · El plan */
@@ -107,11 +109,50 @@ ok(/te toca a ti/.test(at.texto) && at.datos.length === 3 && at.titulo === 'Te t
 
 /* 5 · Estático */
 const CL = leer('cuatrolanzar.js'), MJ = leer('mensajes.js'), PR = leer('progreso.js'), CU = leer('cuatro.js');
-ok(/var previos = tp \? tramitePrevios_\(tp\.pasos\)/.test(CL) && /previos: previos \}\)/.test(CL) && /cuatroPreviosPoner_\(e, ahora, p\.pedido, opc\.previos\)/.test(CL), '«Empezar» con el plan lanza los previos en el mismo candado que el pedido');
+ok(/var previos = tp \? tramitePrevios_\(tp\.pasos\)/.test(CL) && /previos: previos, tramite: true \}\)/.test(CL) && /cuatroTramiteLanzar_\(adm, objetivo, que, tp, .pagina./.test(CL) && /cuatroPreviosPoner_\(e, ahora, p\.pedido, opc\.previos\)/.test(CL), '«Empezar» con el plan lanza los previos en el mismo candado que el pedido');
 ok(/tramiteGuardar_\(\{ id: r\.pedido/.test(CL), 'el trámite guarda sus pasos al empezar');
 ok(/tramite_te_toca: \[\{ texto: 'Abrir', ir: true, recomendada: true \}, MENSAJE_LUEGO_, \{ texto: 'Ya lo hice' \}\]/.test(MJ) && /tramiteYaLoHice_\(adm, tram\.pedido, tram\.paso\)/.test(MJ), 'el aviso trae Abrir · Más tarde · Ya lo hice y «Ya lo hice» pasa por tramiteYaLoHice_');
 ok(/tramitesRevisar_\(\); \} catch \(e2\)/.test(CL), 'cada tic de Los 4 revisa los trámites (el aviso sale aunque nadie mire)');
 ok(/tramitesRevisar_\(\) : \[\]/.test(PR) && /if \(h\.tramite\)/.test(PR), 'progreso_lista incluye los trámites y su etapa sale de progresoEtapa_');
 ok(/!\(ped && ped\.plan && !ped\.plan\.solo_previos\)/.test(CL) && /b\.tramite_ya && typeof tramiteYaApi_/.test(CU) && /out\.tramites = tramitesRevisar_\(\)/.test(CU), 'sin el plan del Coordinador no se reparte; la app pide los trámites y dice «Ya lo hice» por cuatro');
+
+/* 6 · Un trámite por voz o chat se tramita */
+ok(c.caminoEsTramite_('Dile a Los 4 que tramítame los antecedentes policíacos hoy') && c.caminoEsTramite_('saca mi certificado de nacimiento') && c.caminoEsTramite_('Pide los antecedentes penales de Guatemala'), '«tramítame», «saca el certificado» y «pide los antecedentes» son trámites');
+ok(!c.caminoEsTramite_('Busca 3 restaurantes cerca de Mónaco') && !c.caminoEsTramite_('¿Cuáles son los requisitos de los antecedentes penales?'), 'buscar o preguntar requisitos no es un trámite');
+const sg = c.caminoPlan_('tramítame los antecedentes policíacos');
+ok(sg.camino === 'navegador' && sg.tramite === true, 'el camino sugerido de un trámite es el Navegador, no el Buscador');
+const soloBusca = { texto: 'Buscar los requisitos de los antecedentes', camino: 'navegador', partes: [{ rol: 'buscador', objetivo: 'Buscar los requisitos y el costo de los antecedentes' }] };
+ok(!c.caminoRevisar_(soloBusca, {}, sg).ok && /Navegador/.test(c.caminoRevisar_(soloBusca, {}, sg).error), 'un plan de trámite sin parte del Navegador vuelve');
+ok(!c.caminoRevisar_(soloBusca, { tramite: 1 }, c.caminoPlan_('lo de Juan')).ok, 'también si el pedido está marcado como trámite');
+ok(c.caminoRevisar_({ texto: 'Abrir la página oficial de antecedentes', camino: 'navegador', partes: [{ rol: 'navegador', objetivo: 'Abrir la página oficial de antecedentes y llegar hasta el pago' }] }, {}, sg).ok, 'con la parte del Navegador, pasa');
+const lanzados = [], conReal = c.cuatroCon_, lanzarReal = c.cuatroLanzarPedido_;
+c.cuatroCon_ = () => ({ estado: { pedidos: [] } });
+c.cuatroLanzarPedido_ = (adm, obj, origen, opc) => { lanzados.push({ obj, origen, opc: opc || {} }); return { ok: true, pedido: 'c4pvoz-' + lanzados.length }; };
+c.esAdminPrincipal_ = () => true;
+const rv = c.cuatroPedidoYa_({ nombre: 'P' }, 'Dile a los cuatro fantásticos que tramitemos los antecedentes policíacos el día de hoy', 'llamada');
+const lv = lanzados[0] || { opc: {} };
+ok(rv.ok && lv.opc.tramite === true && /TRÁMITE/.test(lv.opc.contexto) && /página oficial/.test(lv.opc.contexto) && /Te toca a ti/.test(rv.dice), 'por voz: sale como trámite (Navegador, página oficial, «Te toca a ti»), no como búsqueda');
+ok(c.tramiteCargar_('c4pvoz-1') && c.tramiteCargar_('c4pvoz-1').pasos.length === 1 && !c.tramiteCargar_('c4pvoz-1').pasos[0].previo, 'por voz: el trámite guarda su paso para la isla (sin previo: el trámite entero empieza ya)');
+const rc = c.cuatroHerramienta_({ nombre: 'P' }, { accion: 'pedir', objetivo: 'Saca mi certificado de antecedentes penales' });
+ok(rc.ok && lanzados[1] && lanzados[1].opc.tramite === true && lanzados[1].origen === 'chat', 'por chat (los_4 pedir): el mismo flujo de trámite');
+c.cuatroHerramienta_({ nombre: 'P' }, { accion: 'pedir', objetivo: 'Busca 3 restaurantes buenos cerca de Mónaco' });
+ok(lanzados[2] && !lanzados[2].opc.tramite, 'lo que no es trámite sale como siempre');
+c.cuatroCon_ = conReal; c.cuatroLanzarPedido_ = lanzarReal;
+/* Con «necesito», el trámite no cierra «hecho» */
+const e6 = c.cuatroNuevo_(); c.cuatroEncender_(e6, T0, topes, 'P');
+const p6 = c.cuatroPedir_(e6, T0, 'Tramitar los antecedentes policíacos', 'llamada', { tramite: true }), ped6 = c.cuatroPedido_(e6, p6.pedido);
+c.tramiteGuardar_({ id: p6.pedido, que: 'Tramitar los antecedentes policíacos', pasos: [{ t: 'Tramitar los antecedentes policíacos' }], creado: Date.now(), hechos: {} });
+const t6 = c.cuatroTerminar_(e6, T0 + 1000, 'coordinador', { hecho: 'Llegué a la página oficial', necesito: 'Entra con tu cuenta y paga la boleta' });
+ok(t6.ok && t6.espera_juan && ped6.estado === 'en_curso' && e6.agentes.coordinador.espera.que === 'persona', 'con «necesito», el pedido de trámite NO cierra «hecho»: el Coordinador espera a Juan');
+const v6 = c.tramiteVista_(c.tramiteCargar_(p6.pedido), ped6, e6.agentes);
+ok(v6.estado === 'te_toca' && v6.te_toca.rol === 'coordinador' && /paga la boleta/.test(v6.te_toca.porque), 'y la isla dice «Te toca a ti» con lo que falta');
+c.cuatroDespertar_(e6, T0 + 2000, { que: 'persona', ref: 'necesito-' + p6.pedido, dato: { listo: true } }, 0);
+const t6b = c.cuatroTerminar_(e6, T0 + 3000, 'coordinador', { hecho: 'Listo', necesito: 'Guarda el PDF' });
+ok(t6b.ok && !t6b.espera_juan && ped6.estado === 'hecho', 'tras «Ya lo hice», al terminar otra vez cierra con su tarjeta (sin vueltas)');
+const e7 = c.cuatroNuevo_(); c.cuatroEncender_(e7, T0, topes, 'P');
+const p7 = c.cuatroPedir_(e7, T0, 'Busca 3 restaurantes', 'chat');
+const t7 = c.cuatroTerminar_(e7, T0 + 1000, 'coordinador', { hecho: 'Tres opciones', necesito: 'Elige una' });
+ok(t7.ok && c.cuatroPedido_(e7, p7.pedido).estado === 'hecho', 'un pedido que no es trámite cierra como siempre (su tarjeta lleva Qué necesito)');
+ok(/necesito: inp\.necesito/.test(CL) && /t\.espera_juan\) return/.test(CL) && /sesDespertar_\('persona', coRef/.test(leer('cuatrooido.js')), 'el Coordinador pasa «necesito» al terminar y «Listo, sigue» / «Ya lo hice» lo despiertan');
 
 process.exit(fallo);

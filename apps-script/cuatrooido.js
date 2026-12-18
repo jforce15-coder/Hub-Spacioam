@@ -43,7 +43,10 @@ function cuatroListoJuan_(adm) {
   var roles = SES_ROLES_.filter(function (rol) {
     return !!((s && s.roles && s.roles[rol]) || {}).pausa || sesEsperaSafari_(ce && ce.agentes ? ce.agentes[rol] : null, ahora, 0);
   });
-  if (!roles.length) {
+  /* El Coordinador de un trámite que duerme esperando lo de Juan («necesito», cuatroTerminar_): también sigue. */
+  var co = ce && ce.agentes ? ce.agentes.coordinador : null;
+  var coRef = co && co.estado === 'durmiendo' && co.espera && co.espera.que === 'persona' && /^necesito-/.test(String(co.espera.ref || '')) ? co.espera.ref : '';
+  if (!roles.length && !coRef) {
     var est = ''; try { est = cuatroLEstadoTexto_(); } catch (e) {}
     return { ok: true, roles: [], dice: 'Ninguno de Los 4 te estaba esperando; siguen solos.' + (est ? ' ' + est : '') };
   }
@@ -52,6 +55,10 @@ function cuatroListoJuan_(adm) {
     var r = sesOp_(adm, { op: 'listo', rol: rol }, '');
     if (r && r.ok) hechos.push(rol); else if (!primerError) primerError = (r && r.error) || 'No pude avisarles.';
   });
+  if (coRef) {
+    var w = sesDespertar_('persona', coRef, { listo: true, nota: 'Juan dice que ya hizo lo que le tocaba: revisa si falta algo y cierra con terminar.' });
+    if (w && w.ok) hechos.push('coordinador'); else if (!primerError) primerError = (w && w.error) || 'No pude avisarle al Coordinador.';
+  }
   if (!hechos.length) return { ok: false, error: primerError };
   var nombres = hechos.map(function (rol) {
     var c = CUATRO_ROLES_.filter(function (x) { return x.rol === rol; })[0];
@@ -115,9 +122,9 @@ function cuatroPedidoYa_(adm, texto, origen) {
   var v = cuatroCon_(CUATRO_PROP_, function () { return {}; }), ped = ((v && v.estado && v.estado.pedidos) || []);
   var ya = ped.filter(function (p) { return ahora - Number(p.creado || 0) < 30 * 60000 && p.estado === 'en_curso' && cuatroMismoPedido_(p.objetivo, obj); })[0];
   if (ya) return { ok: true, pedido: ya.id, ya: true, dice: 'Los 4 ya tienen ese pedido (trabajando); al terminar, el resultado sale en tu pantalla.' };
-  var r = cuatroLanzarPedido_(adm, obj, origen);
+  var tram = typeof caminoEsTramite_ === 'function' && caminoEsTramite_(obj), r = tram ? cuatroTramiteDicho_(adm, obj, origen) : cuatroLanzarPedido_(adm, obj, origen);   // un trámite: el mismo flujo que «Empezar» (Decisión 124)
   if (!r.ok) return { ok: false, error: r.error || 'No pude darles el pedido.' };
-  return { ok: true, pedido: r.pedido, dice: (r.encendio ? 'Encendí a Los 4 y ' : 'Los 4 ') + (r.ya ? 'ya tenían ese pedido: sigue desde donde iba' : r.en_cola ? 'tienen tu pedido en la cola (posición ' + r.posicion + ')' : 'ya salieron a trabajar') + '; al terminar, el resultado sale en tu pantalla.' };
+  return { ok: true, pedido: r.pedido, dice: (r.encendio ? 'Encendí a Los 4 y ' : 'Los 4 ') + (r.ya ? 'ya tenían ese pedido: sigue desde donde iba' : r.en_cola ? 'tienen tu pedido en la cola (posición ' + r.posicion + ')' : 'ya salieron a trabajar') + (tram ? '; el Navegador abre la página oficial y, cuando te toque, te aviso con «Te toca a ti».' : '; al terminar, el resultado sale en tu pantalla.') };
 }
 function cuatroVozPedido_(adm, pedido) {
   var r = cuatroPedidoYa_(adm, pedido, 'llamada');

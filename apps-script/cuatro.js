@@ -544,6 +544,7 @@ function cuatroPedir_(e, ahora, objetivo, origen, opc) {
   if (Number(opc.tope_usd) > 0) p.tope = cuatroUsd_(Math.min(Number(opc.tope_usd), CUATRO_LIMITES_.tope_tarea_usd[1]));
   if (Array.isArray(opc.roles)) p.roles = opc.roles.filter(function (r) { return r !== 'coordinador' && !!cuatroRol_(r); });
   if (opc.prueba) p.prueba = 1;
+  if (opc.tramite) p.tramite = 1;   // un trámite: se hace, no se investiga (caminoEsTramite_, caminos.js; Decisión 124)
   if (cuatroEspDe_(opc.especialista)) p.esp = opc.especialista;   // el que Alma ya eligió (agencia.js): el Coordinador lo ve primero
   var r = cuatroEncargar_(e, ahora, { pedido: p.id, rol: 'coordinador', objetivo: o.texto, creado: ahora });
   if (!r.ok) return r;
@@ -728,6 +729,15 @@ function cuatroTerminar_(e, ahora, rol, t) {
     var faltan = CUATRO_ROLES_.filter(function (r) { var x = e.agentes[r.rol]; return r.rol !== 'coordinador' && x.pedido === a.pedido && cuatroActivo_(x); }).map(function (r) { return r.nombre; });
     var enCola = e.cola.filter(function (c) { return c.pedido === a.pedido; }).length;
     if (faltan.length || enCola) return { ok: false, error: 'Todavía trabajan en el pedido: ' + faltan.concat(enCola ? [enCola + ' en la cola'] : []).join(', ') + '.' };
+  }
+  /* Un trámite NO se cierra «hecho» mientras falte algo de Juan (18-dic-2026: los antecedentes se cerraron como hechos y
+     Juan nunca intervino). Con «necesito», el Coordinador duerme esperándolo (persona: la espera de «Te toca a ti», que
+     tramiteVista_ muestra y tramitesRevisar_ avisa) y despierta con «Ya lo hice» o «Listo, sigue» (cuatroListoJuan_). Una
+     sola vez por pedido: al volver a terminar, cierra con su tarjeta aunque falte algo. Decisión 124 */
+  var necesito = String(t.necesito || '').replace(/\s+/g, ' ').trim(), pn = rol === 'coordinador' && !t.forzar && !t.tipo ? cuatroPedido_(e, a.pedido) : null;
+  if (pn && pn.tramite && necesito && !pn.necesito) {
+    var w = cuatroEsperar_(e, ahora, 'coordinador', { que: 'persona', ref: 'necesito-' + pn.id, nota: cuatroCorta_('Te toca a ti: ' + necesito, CUATRO_NOTA_MAX_) });
+    if (w.ok) { pn.necesito = ahora; a.paso = cuatroCorta_('Te toca a ti: ' + necesito, CUATRO_PASO_MAX_); return { ok: true, espera_juan: true }; }
   }
   var pendiente = String(t.pendiente || '').trim();
   if (!pendiente && t.tipo !== 'tope') a.progreso = 100;

@@ -108,7 +108,7 @@ var CUATRO_L_PASOS_ = {
     'Al despertar, junta lo que entregaron; si falta revisar, reparte al revisor y vuelve a esperar; si no, terminar con Qué hice y Qué necesito de Juan.'],
   buscador: ['Busca en la web abierta con web_search.', 'Si el encargo necesita una página (bajar archivos de una carpeta, leerla entera), usa tu pestaña: ' + CUATRO_L_PESTANA_,
     'Entrega con entregar: lo que encontraste o bajaste, corto, con sus fuentes (enlaces) o los archivos de la bandeja.', 'Si no se puede, trabado con el motivo.'],
-  navegador: ['Primero Hospitable directo (hospitable, solo lectura).', 'Si solo hay que leer información pública (requisitos, pasos, costos, enlaces oficiales): web_search y entregar; la pestaña o el Safari solo si hace falta la página.', 'Si el pedido es bloquear fechas del calendario: bloquear_calendario (no la pestaña); entregas cuántas noches y apartamentos quedaron para el sí de Juan.', CUATRO_L_PESTANA_,
+  navegador: ['Primero Hospitable directo (hospitable, solo lectura).', 'Si el pedido solo pide leer información pública (requisitos, costos, enlaces oficiales): web_search y entregar. Un trámite (tramitar, sacar o solicitar un documento) se hace: abres la página oficial en tu pestaña y avanzas hasta donde le toca a Juan (entrar, pagar, firmar, la cita), y ahí lo esperas («Te toca a ti»).', 'Si el pedido es bloquear fechas del calendario: bloquear_calendario (no la pestaña); entregas cuántas noches y apartamentos quedaron para el sí de Juan.', CUATRO_L_PESTANA_,
     'Solo si la pestaña dice que ninguna app de Alma está abierta: safari con la tarea y una nota (respaldo); duermes hasta que el Safari termine.',
     'Para reemplazar fotos de un anuncio: solo las que el encargo nombra; empareja cada vieja con su corregida por la escena, sube la nueva en la misma posición y con el mismo pie de foto, comprueba con leer que quedó publicada y solo entonces pedir_permiso para borrar esa vieja. Las demás no se tocan. Si una vieja no aparece o dudas cuál es, no reemplaces nada de ese anuncio: entrega o trabado con lo que viste.',
     'Si llegas a un pago, llegue_al_pago (qué, sitio y monto) y duermes: Juan paga en su aparato.', 'Entrega con entregar.'],
@@ -642,8 +642,9 @@ function cuatroLAccion_(e, ahora, rol, nombre, inp, pedidoId) {
       return t.ok ? { r: { ok: true, que: 'Duermes hasta que terminen.' }, fin: true } : { ok: false, seguir: true, error: t.error };
     }
     if (nombre === 'terminar') {
-      t = cuatroTerminar_(e, ahora, 'coordinador', { hecho: inp.hecho, pendiente: inp.pendiente, motivo: inp.necesito ? 'Necesito: ' + inp.necesito : '' });
+      t = cuatroTerminar_(e, ahora, 'coordinador', { hecho: inp.hecho, pendiente: inp.pendiente, necesito: inp.necesito, motivo: inp.necesito ? 'Necesito: ' + inp.necesito : '' });
       if (!t.ok) return { ok: false, seguir: true, error: t.error };
+      if (t.espera_juan) return { r: { ok: true, que: 'Es un trámite y falta lo de Juan: no se cierra. Duermes hasta que diga «Ya lo hice» o «Listo, sigue»; entonces revisa y cierra con terminar.' }, fin: true };
       return { r: { ok: true, que: 'Pedido cerrado.' }, fin: true, informe: t.informe, afuera: { tipo: 'cierre', pedido: pedidoId, hecho: inp.hecho, necesito: inp.necesito, pendiente: inp.pendiente, opciones: inp.opciones } };
     }
     if (nombre === 'mensaje') {
@@ -855,6 +856,7 @@ function cuatroHerramienta_(adm, inp) {
     if (cuatroLPrivado_(inp.objetivo) && ctxA.length < CUATRO_L_CTX_MIN_) return { ok: false, error: 'Los 4 no tienen acceso al correo: búscalo tú primero con leer_correo y vuelve a pedir con contexto (lo que encontraste, sin claves ni tarjetas).' };
     var opP = {}; if (inp.especialista) opP.especialista = inp.especialista;   // la Agencia: el que Alma ya eligió
     if (ctxA) opP.contexto = ctxA;
+    if (typeof caminoEsTramite_ === 'function' && caminoEsTramite_(inp.objetivo)) return cuatroTramiteDicho_(adm, inp.objetivo, 'chat', ctxA);   // un trámite: el mismo flujo que «Empezar» (Decisión 124)
     return cuatroLanzarPedido_(adm, inp.objetivo, 'chat', opP);
   }
   if (acc === 'encender_hora_loca') return { ok: false, error: 'Hora loca se enciende solo con su botón en la app (Centro de mando › Los 4 Fantásticos): así nada de lo que Alma lee la puede encender.' };
@@ -888,6 +890,26 @@ var CUATRO_L_PAGINA_ = {
      que Juan dijo. La app la clasifica (alma-app Alma/Los4ToqueReglas.swift). */
   tarea: { obj: '', pide: true, sinPagina: true, regla: 'Es una tarea de varios pasos que Juan pidió desde la Pregunta de Los 4: el Coordinador la parte en pasos, el Buscador encuentra dónde se hace, el Navegador avanza y el Revisor confirma; nada se envía, se paga ni se borra sin su sí. Si trae el plan que Juan aprobó, síguelo en orden y empieza abriendo la página oficial del paso 1. Donde le toca a Juan (entrar, pagar, firmar, la cita) te detienes («Te toca a ti» o Aprobar pago) y, cuando él termina, sigues con el paso siguiente.' }
 };
+/* EL lanzamiento de un trámite, el mismo desde «Empezar», la voz y el chat: los previos salen ya en el mismo candado
+   (opc.previos), el pedido queda marcado como trámite (el plan sin Navegador vuelve, caminoRevisar_; con «necesito» no
+   se cierra, cuatroTerminar_) y guarda sus pasos para la isla (tramitepasos.js). tp: tramitePasos_ ya validado o null. */
+function cuatroTramiteLanzar_(adm, objetivo, que, tp, origen, opc) {
+  opc = opc || {};
+  var previos = tp ? tramitePrevios_(tp.pasos) : [];
+  var r = cuatroLanzarPedido_(adm, objetivo, origen, { contexto: opc.contexto, titulo_contexto: opc.titulo_contexto, previos: previos, tramite: true });
+  if (r.ok && tp && !r.ya && typeof tramiteGuardar_ === 'function') { try { tramiteGuardar_({ id: r.pedido, que: que, pasos: tp.pasos, creado: Date.now(), hechos: {} }); r.tramite = 'tr:' + r.pedido; } catch (x) { console.error('tramiteGuardar_: ' + x); } }
+  return r;
+}
+/* Un trámite pedido por voz o chat («tramítame los antecedentes»), sin el Plan del trámite: un solo paso, el pedido
+   (sin previo: el trámite entero es lo que se hace ya, no se parte), y la regla de la tarea compuesta. */
+function cuatroTramiteDicho_(adm, texto, origen, ctxAlma) {
+  var que = cuatroCorta_(String(texto || '').replace(/\s+/g, ' ').trim(), 280), por = origen === 'llamada' ? 'voz' : 'chat';
+  var tp = typeof tramitePasos_ === 'function' ? tramitePasos_([{ t: que }]) : null; if (tp && !tp.ok) return tp;
+  if (tp) delete tp.pasos[0].previo;
+  var regla = 'Juan pidió por ' + por + ' un TRÁMITE: hay que hacerlo, no solo investigarlo.\nLo que pidió: ' + que + '\nRegla: ' + CUATRO_L_PAGINA_.tarea.regla;
+  /* Lo que Alma ya trajo (Decisión 080) conserva su título; la regla del trámite va con él. */
+  return cuatroTramiteLanzar_(adm, texto, que, tp, origen, ctxAlma ? { contexto: ctxAlma + '\n' + regla } : { contexto: regla, titulo_contexto: 'Juan pidió un trámite por ' + por });
+}
 function cuatroPaginaPedir_(adm, pg) {
   pg = pg && typeof pg === 'object' ? pg : {};
   var m = CUATRO_L_PAGINA_[String(pg.modo || '')], url = String(pg.url || '').trim(), que = String(pg.que || '').replace(/\s+/g, ' ').trim();
@@ -905,9 +927,7 @@ function cuatroPaginaPedir_(adm, pg) {
   var ctx = m.sinPagina ? 'Juan tocó Los 4 y, en la Pregunta de Los 4 (el Navegador), pidió una tarea de varios pasos.\nLo que pidió: ' + que + plan + '\nRegla: ' + m.regla
     : 'Juan tocó Los 4 en esta página y eligió «' + pg.modo + '».\nPágina: ' + url.split('#')[0] + (titulo ? '\nTítulo: ' + titulo : '') + (que ? '\nLo que pidió: ' + que : '') + '\nRegla: ' + m.regla;
   /* Los pasos previos salen ya como partes propias (Decisión 124) y el trámite guarda sus pasos para la isla (tramitepasos.js). */
-  var previos = tp ? tramitePrevios_(tp.pasos) : [];
-  var r = cuatroLanzarPedido_(adm, objetivo, 'pagina', { contexto: ctx, titulo_contexto: m.sinPagina ? 'Juan lo pidió desde la Pregunta de Los 4' : 'Juan lo pidió desde la página que tenía abierta', previos: previos });
-  if (r.ok && tp && !r.ya && typeof tramiteGuardar_ === 'function') { try { tramiteGuardar_({ id: r.pedido, que: que, pasos: tp.pasos, creado: Date.now(), hechos: {} }); r.tramite = 'tr:' + r.pedido; } catch (x) { console.error('tramiteGuardar_: ' + x); } }
+  var r = cuatroTramiteLanzar_(adm, objetivo, que, tp, 'pagina', { contexto: ctx, titulo_contexto: m.sinPagina ? 'Juan lo pidió desde la Pregunta de Los 4' : 'Juan lo pidió desde la página que tenía abierta' });
   if (r.ok) r.que = (r.previos ? (r.previos === 1 ? 'El paso previo ya empezó. ' : 'Los ' + r.previos + ' pasos previos ya empezaron. ') : '') + (r.en_cola ? 'Los 4 lo tienen en la cola.' : 'Los 4 ya lo tienen.') + ' Lo ves en Los 4; nada se envía ni se paga sin tu sí.';
   return r;
 }

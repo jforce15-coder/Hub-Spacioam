@@ -65,7 +65,7 @@
     },
     {
       "id": "plataforma",
-      "nombre": "El experto en iPhone, iPad y web",
+      "nombre": "El experto en cada aparato",
       "aporte": "Cuida que se vea y funcione bien en el iPhone, el iPad, la computadora y la app.",
       "titulo": "Interfaz por plataforma",
       "profesion": "Ingeniero de interfaz que conoce a fondo Safari de iPhone y iPad, WKWebView, SwiftUI y la web en escritorio.",
@@ -113,7 +113,7 @@
     },
     {
       "id": "memoria",
-      "nombre": "La guardiana de la memoria y lo privado",
+      "nombre": "La guardiana de la memoria",
       "aporte": "Cuida que Alma recuerde lo importante y que lo privado siga privado.",
       "titulo": "Memoria",
       "profesion": "Especialista en memoria y contexto de asistentes: qué se recuerda, dónde vive y quién lo puede ver.",
@@ -145,7 +145,7 @@
     },
     {
       "id": "marketing",
-      "nombre": "La experta en marketing, redes y marca",
+      "nombre": "La experta en marketing y marca",
       "aporte": "Cuida cómo se percibe Spacio AM: el tono, la marca y lo que se promete.",
       "titulo": "Marketing",
       "profesion": "Estratega de marca y crecimiento para hospitalidad boutique (posicionamiento, copy, redes).",

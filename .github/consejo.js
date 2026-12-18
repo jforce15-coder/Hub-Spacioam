@@ -30,7 +30,8 @@ function revisarCuerpo(cuerpo, nombres) {
   const m = /^#{2,4}\s*Consejo\b.*$([\s\S]*?)(?=^#{1,4}\s|(?![\s\S]))/im.exec(t);
   if (!m) return { ok: false, error: 'El PR no trae el bloque «Consejo» (Consejo de expertos, Decisión 114). ' + como };
   const sec = m[1];
-  const viejo = NOMBRES_VIEJOS.find(n => new RegExp('^\\s*(?:[-*]\\s*)?' + escRe(n) + '(?![\\wáéíóúñ])', 'm').test(sec));
+  /* Antes del nombre se tolera viñeta (-, *), negritas (**, __) o número de lista («1.», «2)»). */
+  const viejo = NOMBRES_VIEJOS.find(n => new RegExp('^\\s*(?:[-*]\\s+|\\d+[.)]\\s*)?(?:\\*\\*|__|\\*|_)?\\s*' + escRe(n) + '(?![A-Za-z0-9áéíóúñÁÉÍÓÚÑ])', 'm').test(sec));
   if (viejo) return { ok: false, error: 'El bloque «Consejo» nombra a «' + viejo + '»: los miembros ya no tienen nombre propio, se llaman por su aporte (Decisión 139). Usa el «nombre» de .claude/skills/consejo/miembros.json (p. ej. «La experta en pruebas») o su título. ' + como };
   const sentados = nombres.filter(n => new RegExp('^\\s*(?:[-*]\\s*)?' + escRe(n) + '\\b', 'im').test(sec));
   if (sentados.length < 2) return { ok: false, error: 'El bloque «Consejo» nombra ' + sentados.length + ' miembro(s); van al menos 2, un renglón por miembro con su nombre o su título. ' + como };
@@ -63,6 +64,8 @@ ok(J.miembros.every(m => m.nombre && m.aporte && m.titulo && m.profesion && m.re
 const todos = J.miembros.concat([J.sintetizador]);
 ok(todos.every(m => /^(El|La) \S/.test(m.nombre) && !NOMBRES_VIEJOS.some(v => new RegExp('(^|\\s)' + escRe(v) + '(?![\\wáéíóúñ])').test(m.nombre))),
   'cada miembro y la presidencia se llaman por su aporte («El …» o «La …»), sin nombre propio (Decisión 139)');
+ok(todos.every(m => !/,/.test(m.nombre) && m.nombre.length <= 35),
+  'cada nombre de aporte va sin comas (la línea de Alma los junta con comas) y con 35 letras o menos');
 ok(new Set(todos.map(m => m.nombre.toLowerCase())).size === todos.length && new Set(todos.map(m => m.aporte)).size === todos.length && todos.every(m => m.aporte && m.aporte.length <= 120),
   'un aporte por miembro: nombres y frases de aporte sin repetir, cada frase de 120 letras o menos');
 ok(J.miembros.length === A.length && J.miembros.every((m, i) => A[i] && A[i].id === m.id && A[i].nombre === m.nombre && A[i].aporte === m.aporte && A[i].titulo === m.titulo),
@@ -157,7 +160,9 @@ ok(!revisarCuerpo('### Consejo\nLa experta en pruebas OK\nEl ingeniero de calida
 ok(!revisarCuerpo('### Consejo\nLa experta en pruebas OK\nEl ingeniero de calidad OK\nResultado NO: falta el estado vacío', N).ok, '«Resultado NO»: falla');
 const viejo = revisarCuerpo('### Consejo\nMarta · Funcionalidad OK\nRaúl · Funciones de Alma OK\nMateo · Calidad OK\nResultado OK', N);
 ok(!viejo.ok && /aporte/.test(viejo.error) && /Marta/.test(viejo.error), 'un bloque nuevo con los nombres propios viejos falla y dice que va el nombre de aporte (Decisión 139)');
-ok(revisarCuerpo('### Consejo\nLa experta en marketing, redes y marca · Marketing OK\nEl experto en iPhone, iPad y web OK\nResultado OK', N).ok, 'los nombres de aporte con comas pasan');
+ok(revisarCuerpo('### Consejo\nLa experta en marketing y marca · Marketing OK\nEl experto en cada aparato OK\nResultado OK', N).ok, 'los nombres de aporte de varias palabras pasan');
+['**Marta** · Funcionalidad OK', '- **Raúl** · Funciones de Alma OK', '* Mateo · Calidad OK', '1. Ofelia · Memoria OK', '2) __Irene__ OK'].forEach(l =>
+  ok(!revisarCuerpo('### Consejo\n' + l + '\nEl arquitecto de Alma OK\nEl ingeniero de calidad OK\nResultado OK', N).ok, 'un nombre viejo con negritas, viñeta o número («' + l + '») también falla'));
 ok(revisarCuerpo('## Evidencia\nConsejo: no aplica: solo cambia un número en un comentario', N).ok, '«Consejo: no aplica: <por qué>» pasa');
 ok(!revisarCuerpo('Consejo: no aplica:', N).ok, '«no aplica» sin porqué: falla');
 ok(revisarCuerpo('### Consejo\n- UI/UX OK\n- Calidad y técnicas OK\n- Resultado OK', N).ok, 'vale el título del miembro en lugar del nombre, y con viñetas');

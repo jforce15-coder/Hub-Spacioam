@@ -24,12 +24,12 @@ por qué está en el consejo. Así se le nombran a Juan y así van en el bloque.
 | La experta en facilidad de uso | UI/UX | Que Juan entienda y use todo sin pensar: un toque y palabras claras. |
 | El guardián del estilo de Alma | Diseño y sistema de estilo de Alma | Que todo se vea de la familia de Alma: colores, vidrio, la roca y el movimiento. |
 | La experta en fotos y video | Imágenes | Que fotos, íconos y videos se vean nítidos, de la marca y sin datos de huéspedes. |
-| El experto en iPhone, iPad y web | Interfaz por plataforma | Que se vea y funcione bien en el iPhone, el iPad, la computadora y la app. |
+| El experto en cada aparato | Interfaz por plataforma | Que se vea y funcione bien en el iPhone, el iPad, la computadora y la app. |
 | La experta en pruebas | Funcionalidad | Que haga exactamente lo pedido, completo, y que aguante los casos raros. |
 | El arquitecto de Alma | Funciones de Alma y ecosistema | Que encaje con lo que Alma ya hace, sin duplicar ni contradecir lo que Juan decidió. |
-| La guardiana de la memoria y lo privado | Memoria | Que Alma recuerde lo importante y que lo privado siga privado. |
+| La guardiana de la memoria | Memoria | Que Alma recuerde lo importante y que lo privado siga privado. |
 | El experto en velocidad y costo | Rendimiento | Que nada se trabe ni gaste tiempo o dinero de más. |
-| La experta en marketing, redes y marca | Marketing | Cómo se percibe Spacio AM: el tono, la marca y lo que se promete. |
+| La experta en marketing y marca | Marketing | Cómo se percibe Spacio AM: el tono, la marca y lo que se promete. |
 | El ingeniero de calidad | Calidad y técnicas | Que la técnica sea la mejor y el acabado profesional, sin parches. |
 | La presidencia | Presidencia del consejo | Junta lo que encontraron todos y decide qué se arregla antes de entregar. |
 

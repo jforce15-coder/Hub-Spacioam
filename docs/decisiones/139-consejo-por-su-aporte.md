@@ -12,9 +12,11 @@ Sara, Mateo y la presidencia Irene. Juan los leía en los PR y en las tarjetas d
 
 ## Decisión
 - Cada miembro se llama por su **aporte**, con el artículo según su género: la experta en facilidad de uso (UI/UX), el
-  guardián del estilo de Alma, la experta en fotos y video, el experto en iPhone, iPad y web, la experta en pruebas, el
-  arquitecto de Alma, la guardiana de la memoria y lo privado, el experto en velocidad y costo, la experta en marketing,
-  redes y marca, el ingeniero de calidad y **la presidencia**.
+  guardián del estilo de Alma, la experta en fotos y video, el experto en cada aparato, la experta en pruebas, el
+  arquitecto de Alma, la guardiana de la memoria, el experto en velocidad y costo, la experta en marketing y
+  marca, el ingeniero de calidad y **la presidencia**.
+- El nombre va sin comas y con 35 letras o menos: la línea de Alma junta los nombres con comas («Consejo de expertos
+  (la experta en pruebas, el arquitecto de Alma, …)») y una coma dentro de un nombre lo partiría en dos.
 - Cada uno tiene además una frase `aporte` que dice qué cuida. Un aporte por miembro, sin repetir.
 - Así se le nombran a Juan (la línea «Consejo de expertos (la experta en pruebas, …)» de Alma) y así van en el bloque
   «Consejo» de la Evidencia del PR (o por su título de área).
@@ -26,7 +28,7 @@ Un nombre que es su función tampoco se puede repetir: dos miembros con el mismo
 
 ## Lo que no se toca
 - Ningún miembro vuelve a tener nombre propio: `.github/consejo.js` exige que cada `nombre` empiece con «El» o «La», que
-  no sea un nombre viejo y que nombres y aportes no se repitan; Alma (`apps-script/consejo.js`) lleva los mismos.
+  no sea un nombre viejo, que no lleve comas, que tenga 35 letras o menos y que nombres y aportes no se repitan; Alma (`apps-script/consejo.js`) lleva los mismos.
 - Un bloque «Consejo» nuevo con «Marta · …» u otro nombre viejo falla la revisión del PR. Los PR ya unidos no se
   vuelven a revisar (solo se lee el cuerpo del PR actual) y los registros viejos de specs/ se quedan como están.
 - Los `id` (ux, diseno, funcionalidad…) no cambian: los usan los tipos, «siempre» y Alma.

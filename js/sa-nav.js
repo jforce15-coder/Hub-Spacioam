@@ -2534,8 +2534,9 @@
   }
   /* ¿Esta carga es ABRIR la app? Sí al llegar de fuera (sin referencia, de otro dominio o de otra app en esta pestaña);
      no al recargar, al volver con «atrás» ni al pasar a otra página de la misma app (p. ej. Docs). */
-  function saNavAbre(tipo, ref, origen, previa, app) {
+  function saNavAbre(tipo, ref, origen, previa, app, desdeInicio) {
     if (tipo === "reload" || tipo === "back_forward") return false;
+    if (desdeInicio && previa === app) return false;   // la vista de encima del inicio vivo de la app (Decisión 138): puede llegar sin Referer
     var mismo = false; try { mismo = !!ref && new URL(ref).origin === origen; } catch (e) {}
     return !mismo || previa !== app;
   }
@@ -3113,7 +3114,7 @@
     var cp = capaDe(e), rr = cp.el.getBoundingClientRect();
     TP.on = true; TP.porControl = false; TP.el = cp.el; TP.vuelve = 0; TP.entro = false;
     /* data-sa-hoja: la ventanita de mensajes cuelga de la isla y es hoja aunque sea chica. Decisión 092 (docs/decisiones/092-la-ventanita-cuelga-de-la-isla.md) */
-    TP.hoja = cp.fija && (!!porControl || rr.width * rr.height >= TP_HOJA * VW() * VH() || cp.el.hasAttribute("data-sa-hoja"));   // apartada por un botón: hoja aunque sea chica (Decisión 140)
+    TP.hoja = cp.fija && rr.width * rr.height >= TP_HOJA * VW() * VH() || (cp.fija && (!!porControl || cp.el.hasAttribute("data-sa-hoja")));   // apartada por un botón: hoja aunque sea chica (Decisión 140)
     if (TP.hoja && AL.vis && E.stone && !huecoDe(TP.el)) { var ch = hojaConHueco(); if (ch) TP.el = ch; }   // el velo no le gana a la hoja que entra
     root.classList.add("san-encima");
     if (dock.on) setDocked(false); else if (hosted) hostOut();   // del hueco de la página a su capa
@@ -3230,6 +3231,7 @@
     var back = function () { if (!root) return; if (dragging && !downAt) { dragging = false; } onResize(); dockSchedule(); };
     d.addEventListener("visibilitychange", function () { if (d.visibilityState === "visible") back(); });
     w.addEventListener("pageshow", back);
+    w.addEventListener("alma:volver-inicio", back);   // el inicio vivo de la app vuelve sin pageshow (Decisión 138)
     d.addEventListener("input", function () { if (dock.on) dockSchedule(); }, true);   // «Alma» ↔ «Mejorar» cambia al escribir
     d.addEventListener("focusin", function () { setTimeout(dockSchedule, 350); }); d.addEventListener("focusout", function () { setTimeout(back, 350); });
   }
@@ -4518,7 +4520,12 @@
     });
   }
   function pendRapido() { return !!E.ov && E.ov.classList.contains("pend") && (AL.pend || []).some(function (q) { return q.estado === "publicando"; }); }
-  d.addEventListener("visibilitychange", function () { if (!d.hidden) sondeoDespierta(30000); });
+  /* Volver al inicio vivo de la app (alma-app InicioVivoReglas): Pendientes y Notificaciones se piden ya, sin esperar sus
+     30 s. Si el aviso llega con la página todavía escondida (la vista vuelve a la ventana un instante después), queda la
+     marca y el próximo «visible» pide todo con edad 0. Decisión 138 (docs/decisiones/138-el-inicio-queda-vivo.md) */
+  var volvioEscondida = false;
+  d.addEventListener("visibilitychange", function () { if (!d.hidden) { sondeoDespierta(volvioEscondida ? 0 : 30000); volvioEscondida = false; } });
+  w.addEventListener("alma:volver-inicio", function () { if (d.hidden) volvioEscondida = true; else sondeoDespierta(0); });
   ["pointerdown", "keydown"].forEach(function (ev) { d.addEventListener(ev, function () { var antes = SONDEO.tocado; SONDEO.tocado = Date.now(); if (SONDEO.tocado - antes > 60000) sondeoDespierta(60000); }, true); });
   var pendT = 0;
   function pendCargar() {
@@ -8874,6 +8881,7 @@
   d.addEventListener("visibilitychange", function () { if (!d.hidden) setTimeout(function () { portalBarrer(false, 2500); }, 300); });
   /* Volver con «atrás»: el portal de salida se deshace solo (irA); si su animación no terminó, se quita igual. */
   w.addEventListener("pageshow", function (e) { if (e.persisted) setTimeout(function () { portalBarrer(true, 2000); }, 2500); });
+  w.addEventListener("alma:volver-inicio", function () { setTimeout(function () { portalBarrer(true, 2000); }, 2500); });   // el inicio vivo (Decisión 138)
   function irA(url, nueva) {
     var u = String(url || ""); if (!u) return;
     u += (u.indexOf("#") >= 0 ? "&" : "#") + "sa_portal=" + (st.anchor || "bc");
@@ -8881,6 +8889,7 @@
     if (RM) { location.href = u; return; }
     portal("out", { blanco: true, rapido: true }).then(function (deshacer) {
       w.addEventListener("pageshow", function (e) { if (e.persisted) deshacer(); }, { once: true });   // volvió con «atrás»
+      w.addEventListener("alma:volver-inicio", function () { deshacer(); }, { once: true });   // volvió al inicio vivo de la app (Decisión 138)
       location.href = u;
     });
   }
@@ -9057,7 +9066,8 @@
          Si la persona la mueve, se respeta mientras siga en esta app (la cookie ya dice «bc» para sus otras páginas). */
       var nav0 = null; try { nav0 = performance.getEntriesByType("navigation")[0]; } catch (e) {}
       var previa = null; try { previa = sessionStorage.getItem("sa_nav_app"); sessionStorage.setItem("sa_nav_app", cfg.app); } catch (e) {}
-      entrada = spacio() && saNavAbre(nav0 && nav0.type, d.referrer, location.origin, previa, cfg.app);
+      var desdeInicio = false; try { desdeInicio = sessionStorage.getItem("sa_nav_desde_inicio") === "1"; } catch (e) {}
+      entrada = spacio() && saNavAbre(nav0 && nav0.type, d.referrer, location.origin, previa, cfg.app, desdeInicio);
       if (entrada && !(cfg.posFija && ANCH.indexOf(cfg.posFija) >= 0)) { st.anchor = "bc"; setCk("sa_nav_pos", "bc"); }
       try { var ss = JSON.parse(sessionStorage.getItem("sa_nav_state") || "null"); if (ss && ss.S === 2 && Date.now() - ss.t < IDLE_MS) st.S = 2; } catch (e) {}
       var p0 = anchorPt(st.anchor); px = S(p0.x, true); py = S(p0.y, true); arm = [S(0, true), S(0, true)]; barS = S(1); zoom = S(K()); pullS = S(0, true);
@@ -9800,6 +9810,9 @@
     if (pendiente) intentar();
   });
   if (w.addEventListener) w.addEventListener("pageshow", function (e) { if (e && e.persisted) revisar(true); });   // volvió de la memoria del navegador (bfcache)
+  /* Volver al inicio vivo de la app pasa a cada rato: aquí cuenta el tope de 3 min (revisar sin «ya»); el inicio que lleva más
+     de 20 min estacionado lo recarga la app. Decisión 138 (docs/decisiones/138-el-inicio-queda-vivo.md) */
+  if (w.addEventListener) w.addEventListener("alma:volver-inicio", function () { revisar(); });
   vigilar();
   w.SAVersion = { revisar: revisar, ocupado: ocupado, distinta: distinta };
 })(window, document);

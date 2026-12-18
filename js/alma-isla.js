@@ -268,7 +268,8 @@
     /* al irse: la hora a la vista y nada tapado (si la página vuelve del caché, empieza destapada y a la vista: verQue) */
     w.addEventListener("pagehide", function () { S.tapada = false; verQue(); horaSoltar(); });
     /* El inicio vivo de alma-app (#434, InicioVivoReglas): al dejarlo estacionado detrás de otra página manda «alma:estacionado»
-       (queda tapado) y al destaparlo «alma:volver-inicio» (sin pageshow): la isla vuelve y la hora se manda otra vez. Decisión 142 */
+       (queda tapado) y al destaparlo «alma:volver-inicio» (sin pageshow): la isla vuelve y la hora se manda otra vez. Decisión 142;
+       el inicio vivo: Decisión 138 (docs/decisiones/138-el-inicio-queda-vivo.md) */
     w.addEventListener("alma:estacionado", function () { AlmaIsla.tapada(true); });
     w.addEventListener("alma:volver-inicio", function () { AlmaIsla.tapada(false); horaPoner(true); });
     /* lo que el usuario toca: su lado cuenta un rato (cerca_ms) para elegir dónde esperan afuera (se decide en pintar) */

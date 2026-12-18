@@ -18,3 +18,7 @@ navegación, cada uno dueño de una parte de lo que se mueve alrededor de Alma: 
 vista) y `equipo-barra-abajo.md` (la barra de abajo). Usan las piezas de Physics and Motion, se mueven en sintonía con Alma
 y en cada ronda buscan un efecto nuevo. Su agente de sesión está en `.claude/agents/equipo-*.md`; en el Hub nacieron en pausa
 y Juan encendió su revisión semanal el 14-dic-2026 (isla lunes, menú de arriba martes, Los 4 jueves, barra de abajo viernes, 12 h).
+
+**El Equipo Velocidad** (Juan, 18-dic-2026; `equipo-velocidad.md`) es el departamento permanente de la velocidad: que cada
+página de Alma (Hub, web apps y alma-app) cargue casi al instante. Mide todos los tipos de página contra su presupuesto y en
+cada ronda quita la espera más cara. Su agente de sesión es `.claude/agents/equipo-velocidad.md`.

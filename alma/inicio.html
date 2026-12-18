@@ -2484,7 +2484,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-cocina.js?v=2026-12-18-jam"></script>
 <script src="../ds/movimiento.js?v=2026-12-12-alice"></script>
 <script src="../js/sa-copia.js?v=2026-12-16-pruebas-secciones"></script>
-<script src="../js/sa-nav.js?v=2026-12-18-hoja-4"></script>
+<script src="../js/sa-nav.js?v=2026-12-18-hoja-5"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
 <script src="../js/sa-destino.js?v=2026-12-18-tarjetas2"></script>
 <script src="../js/alma-fisica.js?v=2026-12-18-al-paso"></script>
@@ -2512,9 +2512,9 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-guia.js?v=2026-12-18-guia"></script>
 <script src="../js/alma-cuatro-colores.js?v=2026-12-18-piezas2"></script>
 <script src="../js/alma-isla-reglas.js?v=2026-12-18-isla-tapada"></script>
-<script src="../js/alma-isla.js?v=2026-12-18-isla-tapada"></script>
+<script src="../js/alma-isla.js?v=2026-12-18-inicio-vivo-3"></script>
 <!-- Fijar en la Isla (Decisión 100): los pedidos fijados rotan en la isla; la etapa la manda el Hub (apps-script/progreso.js) -->
-<script src="../js/progreso-isla.js?v=2026-12-18-solo-pide"></script>
+<script src="../js/progreso-isla.js?v=2026-12-18-inicio-vivo-3"></script>
 <!-- La esfera de encargo y la mesa de trabajo (specs/2026-12-13-esfera-pestana): nace de Alma con el gesto de sa-nav (alDeslizar) -->
 <script src="../js/sa-pedal.js?v=2026-12-13-pedal-medio"></script>
 <script src="../js/sa-esfera.js?v=2026-12-18-piezas2"></script>
@@ -4617,6 +4617,10 @@ window.SAPulso = {
   if (NATIVA) {
     setTimeout(function () { nativa({ accion: "escucha", que: "estado" }); escUbicar(); }, 1200); AlmaLatido(escUbicar, 700); document.addEventListener("alma-conv", escUbicar);
     document.addEventListener("visibilitychange", escUbicar); addEventListener("pagehide", function () { nativa({ accion: "escucha", que: "pagina", on: false }); });
+    /* Estacionado detrás de otra página (el inicio vivo de la app, Decisión 138): la escucha se apaga como al irse; al
+       volver, escUbicar la enciende de nuevo si el inicio sigue quieto. Decisión 138 (docs/decisiones/138-el-inicio-queda-vivo.md) */
+    addEventListener("alma:estacionado", function () { ESC.quieto = false; nativa({ accion: "escucha", que: "pagina", on: false }); });
+    addEventListener("alma:volver-inicio", escUbicar);
   }
   $("i-anillo").onchange = function () { vozConfig(); nativa({ accion: "voz", que: "anillo", on: this.checked }); };
   /* Probar con la app abierta: si aquí funciona y bloqueado no, el problema es del segundo plano */

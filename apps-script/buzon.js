@@ -42,7 +42,8 @@ function buzonAutentico_(m, dir) {
 }
 /* ¿Va dirigido a la cuenta del Hub (o a uno de sus alias)? Solo «Para»: si Juan copia a Alma en un correo a otro, no. */
 function buzonParaHub_(m) {
-  var propias = correoPropias_(), para = String(m.getTo() || '').toLowerCase();
+  var copias = typeof ccopCfg_ === 'function' ? ccopCfg_() : [];   // los buzones del cPanel (correocopias.js) son de afuera, no de Alma
+  var propias = correoPropias_().filter(function (p) { return copias.indexOf(String(p).toLowerCase()) < 0; }), para = String(m.getTo() || '').toLowerCase();
   return propias.some(function (p) { return p && para.indexOf(p) >= 0; });
 }
 

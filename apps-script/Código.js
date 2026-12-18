@@ -920,11 +920,11 @@ function procesarCola() {
   cupoFuncion_('pubSoloRevisar_'); try { pubSoloRevisar_(false); } catch (e) { console.error('pubSoloRevisar_: ' + e); }   // unir = publicar: cada 30 min (CUPO_PUBLICAR_MIN) y en una sola llamada, si cambió el código de una app en main, pide el Traslado (publicarsolo.js); no se pausa
   cupoFuncion_('pagProcesar_'); try { pagProcesar_(); } catch (e) { console.error('pagProcesar_: ' + e); }   // páginas explicativas pendientes (respaldo del disparador; solo lee una propiedad si no hay; paginaexplicativa.js)
   cupoFuncion_('buzonRevisar_'); try { buzonRevisar_(false); } catch (e) { console.error('buzonRevisar_: ' + e); }   // correo a Claudio: cada 5 min, lo que Juan manda a alma@ entra a la Biblioteca de Claudio (buzon.js); sin IA
-  cupoFuncion_('correoCopiasRevisar_'); try { correoCopiasRevisar_(false); } catch (e) { console.error('correoCopiasRevisar_: ' + e); }   // buzones del cPanel: sus copias en alma@ entran a Correos cada 10 min; sin cuentas solo lee una propiedad (correocopias.js)
   cupoFuncion_('ctriProgramado_'); try { ctriProgramado_(); } catch (e) { console.error('ctriProgramado_: ' + e); }   // Correo con Alma: el triage de todas las cuentas, una vez al día en Pendientes (correotriage.js); solo lee
   /* Lo de fondo (sincronizaciones y mejoras): se pausa con el cupo de Google en 60 % o más (cupo.js). */
   if (cupoPermite_('fondo')) {
     cupoCanal_('Mejoras y fondo');
+    cupoFuncion_('correoCopiasRevisar_'); try { correoCopiasRevisar_(false); } catch (e) { console.error('correoCopiasRevisar_: ' + e); }   // buzones del cPanel: sus copias en alma@ entran a Correos cada 10 min; clasifica con la IA, por eso va con lo de fondo (correocopias.js)
     cupoFuncion_('vozRecoger_'); try { vozRecoger_(false); } catch (e) { console.error('vozRecoger_: ' + e); }
     cupoFuncion_('archivoSiToca_'); try { archivoSiToca_(); } catch (e) { console.error('archivoSiToca_: ' + e); }
     cupoFuncion_('bandejaCodigosReparar_'); try { bandejaCodigosReparar_(); } catch (e) { console.error('bandejaCodigosReparar_: ' + e); }   // una sola vez: filas de reserva sin código (bandejareserva.js)

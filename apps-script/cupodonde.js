@@ -59,7 +59,7 @@ var CUPO_TAREAS_ = {
   paraAlmaRevisar_: ['pedido', ''], pagProcesar_: ['pedido', ''],
   pendLimpiar_: ['fondo', '', 'pregunta en pendContexto_'], promesasRevisar_: ['fondo', ''], vigProcesar_: ['fondo', ''], pubSoloRevisar_: ['fondo', ''],
   lecturaRespaldo_: ['fondo', ''], temasMigrar_: ['fondo', '', 'sin red'], temasRenombrar_: ['fondo', '', 'sin red'],
-  buzonRevisar_: ['fondo', '', 'sin red'], ctriProgramado_: ['fondo', '', 'sin red'], correoCopiasRevisar_: ['fondo', '', 'sin red'],
+  buzonRevisar_: ['fondo', '', 'sin red'], ctriProgramado_: ['fondo', '', 'sin red'], correoCopiasRevisar_: ['fondo', ''],
   /* procesarCola, dentro de la pausa del 60 % */
   vozRecoger_: ['fondo', ''], archivoSiToca_: ['fondo', ''], bandejaCodigosReparar_: ['fondo', ''], vozSyncSiToca_: ['fondo', ''],
   contactosProcesar_: ['fondo', ''], contactosConocidosSiToca_: ['fondo', ''], usoMensualSiToca_: ['fondo', ''], microRevisar_: ['fondo', ''],

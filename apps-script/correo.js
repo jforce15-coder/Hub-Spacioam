@@ -148,7 +148,7 @@ function correoRedactar_(c, h) {
   if (!t) return [];
   t = t.replace(/\n+(saludos|atentamente|un abrazo)[^\n]*\n+alma[\s\S]*$/i, '') + firma;
   row.actualizado = new Date().toISOString();
-  if (row.sola === 'si' && correoSolaHoy_(c.cuenta) < CORREO_SOLA_MAX_DIA_) {
+  if (row.sola === 'si' && correoSolaHoy_(c.cuenta) < CORREO_SOLA_MAX_DIA_ && !(typeof ccopFaltaEnvio_ === 'function' && ccopFaltaEnvio_(c.cuenta))) {   // buzón del cPanel sin «Enviar como»: queda de borrador
     correoSolaHoy_(c.cuenta, true);
     row.estado = 'enviado'; row.borrador = t; row.enviados = Number(row.enviados || 0) + 1; agGuardar_(hojaCorreoHilos_(), CORREO_HILOS_CAB_, row);
     return [{ hilo: row.hilo, accion: 'responder', texto: t }];
@@ -164,6 +164,7 @@ function correoHiloAccion_(ses, b) {
   var c = correoCuenta_(h.cuenta); if (!c) return { ok: false, error: 'Esa cuenta ya no está conectada.' };
   if (b.que === 'enviar') {
     var t = String(b.texto || h.borrador || '').trim(); if (!t) return { ok: false, error: 'No hay nada que enviar.' };
+    var sinEnvio = typeof ccopFaltaEnvio_ === 'function' && ccopFaltaEnvio_(h.cuenta); if (sinEnvio) return { ok: false, error: sinEnvio };   // buzón del cPanel sin «Enviar como» (correocopias.js)
     correoEncolar_(c, [{ hilo: h.hilo, accion: 'responder', texto: t }]);
     h.estado = 'enviado'; h.borrador = t; h.enviados = Number(h.enviados || 0) + 1;
   } else if (b.que === 'descartar') { h.estado = 'descartado'; h.borrador = ''; }
@@ -383,6 +384,7 @@ function correoContestar_(ses, b) {
   var t = String(b.texto || '').trim(); if (!t) return { ok: false, error: 'No hay nada que enviar.' };
   var m = correoFila_(b.id); if (!m || !m.hilo) return { ok: false, error: 'No encontré ese correo.' };
   var c = correoCuenta_(m.cuenta); if (!c) return { ok: false, error: 'Esa cuenta ya no está conectada.' };
+  var sinEnvio = typeof ccopFaltaEnvio_ === 'function' && ccopFaltaEnvio_(m.cuenta); if (sinEnvio) return { ok: false, error: sinEnvio };   // buzón del cPanel sin «Enviar como»: no sale, y se dice ya (correocopias.js)
   var h = correoHilo_(m.cuenta, m.hilo) || { hilo: m.hilo, cuenta: m.cuenta, enviados: 0 };
   h.asunto = m.asunto; h.estado = 'enviado'; h.sola = ''; h.instruccion = ''; h.borrador = t; h.enviados = Number(h.enviados || 0) + 1; h.actualizado = new Date().toISOString();
   agGuardar_(hojaCorreoHilos_(), CORREO_HILOS_CAB_, h);

@@ -155,7 +155,7 @@ function ctriLeerPuente_(dias) {
 /* El enlace al hilo en Gmail, armado con los datos (nunca con lo que diga el modelo). Una copia se abre en la cuenta de
    origen buscando su Message-ID; lo de la bandeja del Hub o de un puente, por su hilo. */
 function ctriEnlace_(it, propias) {
-  var base = 'https://mail.google.com/mail/u/?authuser=' + encodeURIComponent(it.cuenta || correoCuentaHub_());
+  var base = 'https://mail.google.com/mail/u/?authuser=' + encodeURIComponent(ccopEsCopia_(it.cuenta) ? correoCuentaHub_() : (it.cuenta || correoCuentaHub_()));   // la copia de un buzón del cPanel vive en alma@
   if (it.fuente === 'hub' && it.mid && (propias || []).indexOf(String(it.cuenta).toLowerCase()) < 0) return base + '#search/' + encodeURIComponent('rfc822msgid:' + it.mid);
   if (it.fuente === 'hub') return 'https://mail.google.com/mail/u/?authuser=' + encodeURIComponent(correoCuentaHub_()) + '#all/' + encodeURIComponent(it.hilo);
   return base + '#all/' + encodeURIComponent(it.hilo);

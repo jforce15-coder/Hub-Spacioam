@@ -157,14 +157,10 @@ function tarjPuedeAvisar_(adm, ms) {
 }
 
 /* ── Leer el correo ─────────────────────────────────────────────────────────────────────────────────────────────── */
-/* El PDF a texto sin IA: Drive lo convierte a un documento temporal, se exporta en texto y se borra (DriveApp: sin
-   gastar otra llamada a internet). Antes, borra los temporales de más de 1 h que un corte haya dejado. */
+/* El PDF a texto sin IA: Drive lo convierte a un documento temporal, se exporta en texto y se borra de verdad (no a la
+   papelera: el estado de cuenta no se queda 30 días en el Drive). Los que una vuelta cortada dejó los borra
+   tarjBorrarTemporal_ al empezar cada vuelta (tarjetasRutina_). */
 function tarjPdfTexto_(blob) {
-  try {
-    var lim0 = new Date(Date.now() - 3600000).toISOString().slice(0, 19), it = DriveApp.searchFiles("title contains 'estado-temporal-' and modifiedDate < '" + lim0 + "' and trashed = false");
-    while (it.hasNext()) { try { it.next().setTrashed(true); } catch (x) {} }
-  } catch (e) { console.error('tarjPdfTexto_ limpiar: ' + e); }
-  tarjBorrarTemporal_('');   // los que quedaron de una vuelta anterior
   var tok = ScriptApp.getOAuthToken(), lim = '-------tarj' + Date.now(), meta = JSON.stringify({ name: 'estado-temporal-' + Date.now(), mimeType: 'application/vnd.google-apps.document' });
   var cuerpo = Utilities.newBlob('--' + lim + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + meta + '\r\n--' + lim + '\r\nContent-Type: application/pdf\r\n\r\n').getBytes()
     .concat(blob.getBytes()).concat(Utilities.newBlob('\r\n--' + lim + '--').getBytes());
@@ -178,17 +174,33 @@ function tarjPdfTexto_(blob) {
   } finally { tarjBorrarTemporal_(id); }
   return texto;
 }
-/* Borra un documento temporal; si no se pudo, queda en TARJ_PENDIENTES_BORRAR y se reintenta en la vuelta siguiente. */
+/* Borra de verdad (DELETE de Drive, esencial: ni la reserva del cupo lo frena) un documento temporal y los que quedaron
+   pendientes; con id '' también busca los «estado-temporal-*» de más de 1 h que una vuelta cortada dejó. Lo que no se pudo
+   borrar queda en TARJ_PENDIENTES_BORRAR y se reintenta en la vuelta siguiente. */
 var TARJ_BORRAR_PROP_ = 'TARJ_PENDIENTES_BORRAR';
 function tarjBorrarTemporal_(id) {
   var P = PropertiesService.getScriptProperties(), l = [];
   try { l = JSON.parse(P.getProperty(TARJ_BORRAR_PROP_) || '[]') || []; } catch (e) {}
   if (id && l.indexOf(id) < 0) l.push(id);
+  if (!id) try {
+    var lim0 = new Date(Date.now() - 3600000).toISOString().slice(0, 19), it = DriveApp.searchFiles("title contains 'estado-temporal-' and modifiedDate < '" + lim0 + "' and trashed = false");
+    while (it.hasNext() && l.length < 20) { var x0 = it.next().getId(); if (l.indexOf(x0) < 0) l.push(x0); }
+  } catch (e) { console.error('tarjBorrarTemporal_ buscar: ' + e); }
+  if (!l.length) return;
+  var tok = ScriptApp.getOAuthToken();
   var quedan = l.filter(function (x) {
-    try { DriveApp.getFileById(x).setTrashed(true); return false; }
-    catch (e) { return !/not found|no se encontr|no existe/i.test(String(e && e.message || e)); }   // ya no existe = bien
+    try {
+      var c = uf_('https://www.googleapis.com/drive/v3/files/' + encodeURIComponent(x), { method: 'delete', muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + tok } }, TARJ_CANAL_, true).getResponseCode();
+      return !(c < 300 || c === 404);   // 404: ya no existe = bien
+    } catch (e) { return true; }
   }).slice(-20);
-  if (quedan.length) P.setProperty(TARJ_BORRAR_PROP_, JSON.stringify(quedan)); else if (l.length) P.deleteProperty(TARJ_BORRAR_PROP_);
+  if (quedan.length) P.setProperty(TARJ_BORRAR_PROP_, JSON.stringify(quedan)); else P.deleteProperty(TARJ_BORRAR_PROP_);
+}
+/* ¿El fallo es solo que el cupo de Google no deja (reserva o agotado)? Entonces es «espera», no un fallo del correo. */
+function tarjEsCupo_(e) {
+  var m = String((e && e.message) || e || '');
+  return (typeof iaErrorCupo_ === 'function' && iaErrorCupo_(e)) || (typeof cupoSinGoogle_ === 'function' && cupoSinGoogle_(e))
+    || (typeof CUPO_RESERVA_ERROR_ !== 'undefined' && m === CUPO_RESERVA_ERROR_) || /^Cupo de Google/i.test(m);
 }
 /* ¿Se vuelve a intentar un correo que falló? A la hora la primera vez; después, al día. */
 function tarjReintenta_(v, ahora) {
@@ -198,7 +210,7 @@ function tarjReintenta_(v, ahora) {
 /* El último estado de cuenta de cada tarjeta de cada banco. s: el estado guardado (sus tarjetas y vistos: { idDelCorreo:
    { ts, clave } leído · { ts, fallo, veces } no se pudo }; sin montos: los montos viven en s.tarjetas). Si el correo más nuevo
    de un banco no se puede leer, los anteriores de ese banco no se usan. Como mucho 1 PDF por vuelta y solo con el cupo de
-   «pedido» libre (cupo.js); si no, «espera» (no es un error).
+   «pedido» libre (cupo.js); si no, o si el cupo lo frenó a medias, «espera» (no es un error). o.sinPdf: no convierte (ensayo).
    → { tarjetas: [ { clave, banco, nombre, ultimos, …, correo, hilo } ], errores: [], fallos: { banco: { error, hilo, correo } }, vistos } */
 function tarjLeerCorreo_(s, o) {
   s = s || {}; o = o || {};
@@ -221,7 +233,7 @@ function tarjLeerCorreo_(s, o) {
         return;
       }
       if (v && v.fallo && !tarjReintenta_(v, ahora)) fallo = v.fallo;
-      else if (b.fuente === 'pdf' && (pdfs >= 1 || (typeof cupoPermite_ === 'function' && !cupoPermite_('pedido')))) { out.espera.push(b.nombre); parar = true; return; }
+      else if (b.fuente === 'pdf' && (o.sinPdf || pdfs >= 1 || (typeof cupoPermite_ === 'function' && !cupoPermite_('pedido')))) { out.espera.push(b.nombre); parar = true; return; }
       else {
         try {
           var texto = '';
@@ -232,7 +244,10 @@ function tarjLeerCorreo_(s, o) {
           } else texto = m.getPlainBody() || '';
           r = tarjLector_(b)(texto);
           if (!r) fallo = 'no encontré los montos en el estado de cuenta';
-        } catch (e) { fallo = String(e && e.message || e).slice(0, 120); }
+        } catch (e) {
+          if (tarjEsCupo_(e)) { out.espera.push(b.nombre); parar = true; return; }   // el cupo, no el correo: ni fallo ni aviso
+          fallo = String(e && e.message || e).slice(0, 120);
+        }
         if (fallo) out.vistos[id] = { ts: ahora, fallo: fallo, veces: ((v && v.veces) || 0) + 1 };
       }
       if (fallo) {   // el más nuevo no se pudo: no se usan los anteriores de este banco
@@ -253,7 +268,9 @@ function tarjLeerCorreo_(s, o) {
 /* ── Estado guardado y aviso ───────────────────────────────────────────────────────────────────────────────────── */
 function tarjEstado_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(TARJ_PROP_) || '{}') || {}; } catch (e) { return {}; } }
 function tarjGuardar_(s) {
-  var ks = Object.keys(s.avisos || {}); if (ks.length > 20) ks.sort().slice(0, ks.length - 20).forEach(function (k) { delete s.avisos[k]; });
+  /* los 20 avisos guardados más nuevos (por la hora en que se guardaron, no por su nombre) */
+  var av = s.avisos || {}, ks = Object.keys(av);
+  if (ks.length > 20) ks.sort(function (x, y) { return ((av[x] && av[x].ts) || 0) - ((av[y] && av[y].ts) || 0); }).slice(0, ks.length - 20).forEach(function (k) { delete av[k]; });
   PropertiesService.getScriptProperties().setProperty(TARJ_PROP_, JSON.stringify(s));
 }
 /* Junta lo leído con lo guardado: solo un estado de cuenta MÁS NUEVO (corte posterior; sin corte, fecha límite posterior)
@@ -288,7 +305,8 @@ function tarjEsPrincipal_(adm) { return !!adm && !!(adm.principal || (typeof esA
 function tarjAvisar_(adm, s, hoy, motivo) {
   var faltan = Object.keys(s.tarjetas || {}).map(function (k) { return s.tarjetas[k]; }).filter(function (c) { return !c.pagada && tarjDebe_(c); });
   if (!faltan.length || !tarjEsPrincipal_(adm)) return '';
-  var d = { tarjetas: tarjParaAviso_(faltan, hoy) }, id = 'tj:' + hoy.replace(/-/g, '') + ':' + (motivo || 'x');
+  /* el id lleva las tarjetas que avisa (cortito, sin sus dígitos): una que llega más tarde el mismo día tiene su aviso */
+  var d = { tarjetas: tarjParaAviso_(faltan, hoy) }, id = 'tj:' + hoy.replace(/-/g, '') + ':' + (motivo || 'x') + ':' + tarjCorto_(faltan.map(function (c) { return c.clave; }).sort().join('|'));
   var pagos = d.tarjetas.length > 2 ? [{ texto: 'Ya pagué todas' }] : d.tarjetas.map(function (x) { return { texto: 'Ya pagué ' + x.nombre }; });
   var ops = [{ texto: 'Ver el estado de cuenta', ir: true, recomendada: true }].concat(pagos, [{ texto: 'Más tarde', despues: true }]);
   var urg = faltan.slice().sort(function (a, b) { return tarjDias_(a.limite, hoy) - tarjDias_(b.limite, hoy); })[0];
@@ -297,9 +315,11 @@ function tarjAvisar_(adm, s, hoy, motivo) {
     necesito: 'Que pagues a tiempo; cuando lo hagas, dime «Ya pagué» para dejar de recordártelo. Yo no pago nada.',
     opciones: ops } });
   if (!r.puesto) return '';   // no quedó: no se marca como avisado y vuelve a intentarlo
-  s.avisos = s.avisos || {}; s.avisos[id] = { claves: faltan.map(function (c) { return c.clave; }), hilo: urg.hilo || '' };
+  s.avisos = s.avisos || {}; s.avisos[id] = { ts: Date.now(), claves: faltan.map(function (c) { return c.clave; }), hilo: urg.hilo || '' };
   return r.texto;
 }
+/* Un nombre corto y fijo para un texto (6 letras en base 36). */
+function tarjCorto_(t) { var h = 5381; t = String(t || ''); for (var i = 0; i < t.length; i++) h = ((h * 33) ^ t.charCodeAt(i)) >>> 0; return ('00000' + h.toString(36)).slice(-6); }
 /* Un banco cuyo estado de cuenta más nuevo falló 2 veces seguidas: una vez por correo, con el enlace a ese correo. */
 function tarjAvisarFallo_(adm, s, banco, f, hoy) {
   if (!tarjEsPrincipal_(adm) || !f || f.veces < 2) return '';
@@ -312,7 +332,7 @@ function tarjAvisarFallo_(adm, s, banco, f, hoy) {
   if (!r.puesto) return '';
   var texto = r.texto;
   s.fallos_avisados[f.correo] = Date.now();
-  s.avisos = s.avisos || {}; s.avisos[id] = { claves: [], hilo: f.hilo || '' };
+  s.avisos = s.avisos || {}; s.avisos[id] = { ts: Date.now(), claves: [], hilo: f.hilo || '' };
   return texto;
 }
 /* A dónde lleva «Ver el estado de cuenta» de un aviso: el correo del banco (js/sa-destino.js, irDonde 'correo'). */
@@ -328,6 +348,7 @@ function tarjDonde_(avisoId) {
 function tarjetasRutina_(o) {
   o = o || {};
   var ms = o.ahora || Date.now(), ahora = new Date(ms), hoy = Utilities.formatDate(ahora, TARJ_TZ_, 'yyyy-MM-dd');
+  try { tarjBorrarTemporal_(''); } catch (e) { console.error('tarjBorrarTemporal_: ' + e); }   // lo que una vuelta cortada dejó
   var l = tarjLeerCorreo_(tarjEstado_(), { ahora: ms });
   var soltar = candadoTomar_(10000); if (!soltar) return { tarjetas: 0, avisado: false, errores: ['candado ocupado: a la vuelta siguiente'], espera: l.espera };
   var avisado = '';
@@ -349,8 +370,10 @@ function tarjetasRutina_(o) {
 
 /* «Ya pagué BAC 9876», «Ya pagué BAC», «Ya pagué 9876», «Ya pagué todas» o «ya pagué» suelto. avisoId: el aviso que
    respondió. Por 4 dígitos; si no, por banco (si hay una sola de ese banco); todas solo con «todas» o si el aviso trae una
-   sola. Si no se sabe cuál, pregunta. → { ok, respuesta } o { ok: false, error: la pregunta } */
-function tarjYaPague_(texto, avisoId) {
+   sola. Si no se sabe cuál, pregunta. Si quedan otras por pagar, pone otro aviso solo con esas (el que respondió se cierra);
+   si ese no quedó, sigue: true y el que respondió queda abierto (mensajeResponder_).
+   → { ok, respuesta, sigue? } o { ok: false, error: la pregunta } */
+function tarjYaPague_(texto, avisoId, adm) {
   var soltar = candadoTomar_(10000); if (!soltar) return { ok: false, error: 'Estoy guardando otra cosa; dímelo otra vez en un momento.' };
   try {
     var s = tarjEstado_(), av = (s.avisos || {})[String(avisoId || '')];
@@ -370,17 +393,23 @@ function tarjYaPague_(texto, avisoId) {
     if (!marcar) return { ok: false, error: '¿Cuál pagaste? ' + claves.map(function (k) { return s.tarjetas[k].nombre + (s.tarjetas[k].ultimos ? ' ' + s.tarjetas[k].ultimos : ''); }).join(', ') + ' o todas.' };
     var nombres = [];
     marcar.forEach(function (k) { var c = s.tarjetas[k]; c.pagada = Date.now(); nombres.push(c.nombre + (c.ultimos ? ' ' + c.ultimos : '')); });
+    var resp = 'Listo, ya no te recuerdo ' + nombres.join(' ni ') + ' hasta el próximo estado de cuenta.', sigue = false;
+    if (claves.some(function (k) { return marcar.indexOf(k) < 0; })) {   // quedan otras: su aviso, solo con esas
+      var hoy = Utilities.formatDate(new Date(), TARJ_TZ_, 'yyyy-MM-dd'), quien = adm || (typeof agPrincipal_ === 'function' ? agPrincipal_() : null), puesto = '';
+      try { puesto = tarjAvisar_(quien, s, hoy, 'resto'); } catch (e) { console.error('tarjYaPague_ resto: ' + e); }
+      if (puesto) resp += ' Te dejé otro aviso con la que falta.'; else sigue = true;
+    }
     tarjGuardar_(s);
-    return { ok: true, respuesta: 'Listo, ya no te recuerdo ' + nombres.join(' ni ') + ' hasta el próximo estado de cuenta.' };
+    return { ok: true, respuesta: resp, sigue: sigue };
   } finally { soltar(); }
 }
 
-/* Robot { action: "tarjetas_pago", ensayo?, avisar? }. ensayo: lee con lo ya guardado (sin volver a convertir lo leído) y
-   devuelve, sin guardar ni avisar; trae también los errores de la última vuelta. */
+/* Robot { action: "tarjetas_pago", ensayo?, avisar? }. ensayo: lee con lo ya guardado y devuelve, sin guardar ni avisar ni
+   convertir un PDF nuevo (ese banco sale en «espera»); trae también los errores de la última vuelta. */
 function tarjRobot_(b) {
   b = b || {};
   if (b.ensayo) {
-    var s = tarjEstado_(), l = tarjLeerCorreo_(s, {}), hoy = Utilities.formatDate(new Date(), TARJ_TZ_, 'yyyy-MM-dd');
+    var s = tarjEstado_(), l = tarjLeerCorreo_(s, { sinPdf: true }), hoy = Utilities.formatDate(new Date(), TARJ_TZ_, 'yyyy-MM-dd');
     return { ok: true, ensayo: true, hoy: hoy, tarjetas: l.tarjetas.map(function (t) { return { banco: t.nombre, ultimos: t.ultimos, qtz: t.qtz, usd: t.usd, corte: t.corte, limite: t.limite, dias: tarjDias_(t.limite, hoy), pagada: !!(s.tarjetas && s.tarjetas[t.clave] && s.tarjetas[t.clave].pagada) }; }),
       aviso: l.tarjetas.length ? avisoTexto_('tarjetas_pago', { tarjetas: tarjParaAviso_(l.tarjetas, hoy) }) : null, errores: l.errores, espera: l.espera, ultima_vuelta: s.errores || null };
   }

@@ -13,8 +13,9 @@ Alma no contesta a los huéspedes).
 1. Cada banco tiene su fila en `TARJ_BANCOS_` (remitente, asunto, si los montos van en el cuerpo o en el PDF) y su
    **lector puro** con expresiones fijas (`tarjLeerBac_`, `tarjLeerPromerica_`). Sumar un banco = una fila y un lector con
    su prueba en `.github/tarjetas-pago.js` (textos inventados).
-2. El PDF pasa a texto con la conversión de Drive (un documento temporal que se exporta en texto y se borra en seguida),
-   por `uf_`, una sola vez por correo (`vistos`): nunca con el modelo.
+2. El PDF pasa a texto con la conversión de Drive (un documento temporal que se exporta en texto y se borra en seguida,
+   de verdad y no a la papelera), por `uf_`, una sola vez por correo (`vistos`): nunca con el modelo. Si lo que lo frena es
+   el cupo de Google, es «espera»: no cuenta como fallo.
 3. Si al lector le falta un pago de contado o la fecha límite, no devuelve nada: no se avisa con datos a medias.
 4. Alma solo **lee y avisa**: nada de pagos, transferencias ni mensajes al banco; «Ya pagué» lo dice Juan.
 5. Corre desde `aprender()` (`Código.js`) **antes** de la compuerta del cupo de fondo: buscar en Gmail no gasta llamadas a
@@ -23,6 +24,8 @@ Alma no contesta a los huéspedes).
    se usan (un monto viejo como si fuera el de este mes es peor que nada) y a la segunda falla seguida Juan recibe un aviso.
 6. Solo el banco y los últimos 4 dígitos de la tarjeta salen en el aviso; los montos viven en las Propiedades del script
    (`TARJETAS_PAGO`), nunca en el repo, los issues ni los registros públicos.
+7. La notificación push (`pushapp.js`) solo lleva el texto de entrada, sin montos ni los 4 dígitos: la pantalla bloqueada
+   y OneSignal no ven lo que debe Juan; los montos se ven dentro de la app.
 
 ## Por qué
 Un número de dinero tiene que ser exacto: una expresión fija sobre el texto del banco no se equivoca de cifra y no gasta
@@ -40,4 +43,5 @@ IA; si el banco cambia su formato, el lector devuelve nada y el ensayo del robot
 - `apps-script/avisotexto.js`
 - `apps-script/mensajes.js`
 - `apps-script/Código.js`
+- `apps-script/pushapp.js`
 - `.github/workflows/estandares.yml`

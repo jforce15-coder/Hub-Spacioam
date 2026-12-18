@@ -29,7 +29,7 @@ o CSV) a una carpeta de Drive que Alma lea. Nada de contraseñas.
 
 ## El módulo de Finanzas (niebla: no se construye ahora)
 5. Como administrador principal, veo cuál es el día óptimo para pagar cada tarjeta (corte, fecha límite, días de gracia) para aprovechar la línea de crédito sin pagar intereses. (niebla)
-6. Como administrador principal, Alma me recomienda con qué cuenta pagar (empresa o personal; Banco Industrial, N26, Sabadell, Mercury o Wise) según el disponible y el tipo de cambio. (niebla)
+6. Como administrador principal, Alma me recomienda con cuál de sus otras cuentas (empresa o personal) pagar según el disponible y el tipo de cambio. (niebla)
 7. Como administrador principal, veo mi disponible en todos los bancos en un solo lugar. (niebla: depende de cómo entra cada banco)
 8. Como administrador principal, tengo un área de Finanzas con configuraciones, estrategias fiscales, obligaciones, caja y bancos, y estados de resultados. (niebla)
 9. Como administrador principal, Alma me da consejos de salud financiera para tener siempre un disponible. (niebla)

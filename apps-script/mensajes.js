@@ -330,9 +330,10 @@ function mensajeResponder_(ses, b) {
   /* «Ya pagué …» del aviso de tarjetas (tarjetas.js): deja de recordar esa tarjeta hasta el estado de cuenta siguiente. */
   if (a.tipo === 'tarjetas_pago' && typeof tarjYaPague_ === 'function' && /^\s*ya pagu[eé]/i.test(out.opcion || out.texto)) {
     if (typeof tarjEsPrincipal_ === 'function' && !tarjEsPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal marca sus tarjetas.' };
-    r = tarjYaPague_(out.opcion || out.texto, a.id);
+    r = tarjYaPague_(out.opcion || out.texto, a.id, adm);
     if (!r.ok) return r;   // no se sabe cuál: la pregunta vuelve y el mensaje sigue abierto
   }
+  var sigue = !!(r && r.sigue);   // «Ya pagué» de una y no se pudo reponer el aviso con las otras: este queda abierto
   if (m.donde && m.donde.t === 'pend' && m.donde.id) {
     var dice = out.opcion || (out.texto + (out.audio ? ' · Nota de voz: ' + out.audio : ''));
     try { r = pendResponderAnotado_(ses, { id: m.donde.id, texto: dice }); } catch (e) { console.error('mensajeResponder_ pend: ' + e); }
@@ -343,7 +344,7 @@ function mensajeResponder_(ses, b) {
   l.push(Object.assign({ titulo: m.titulo }, out)); l = l.slice(-30);
   while (JSON.stringify(l).length > 8500 && l.length > 1) l.shift();
   p.setProperty(k, JSON.stringify(l));
-  mensajeLeidoApi_(ses, { id: q.id });
+  if (!sigue) mensajeLeidoApi_(ses, { id: q.id });
   return { ok: true, opcion: out.opcion, texto: out.texto, audio: out.audio, respuesta: r && r.respuesta || '' };
 }
 /* Lo que Juan respondió desde la ventanita (para Alma, Claudio o una sesión): el más nuevo primero. */

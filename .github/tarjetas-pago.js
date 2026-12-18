@@ -30,6 +30,7 @@ vm.createContext(ctx);
 vm.runInContext(leer('candado.js') + '\n' + leer('avisotexto.js') + '\n' + leer('tarjetas.js'), ctx, { filename: 'tarjetas.js' });
 const JUANP = { email: 'juan@x', principal: true };
 const T = ctx;
+const TJ0 = leer('tarjetas.js');
 
 /* ── 1 y 2. Lectores ── */
 const BAC = ' Banco X\n| |\n| *Estimado(a) Cliente: *NOMBRE INVENTADO Adjunto encontrará el estado de cuenta de su tarjeta de crédito VISA PRUEBA IN************9876 . * RESUMEN DE ESTADO DE CUENTA Pago mínimo quetzales: Q.111.00 Pago mínimo dólares: $22.00 Pago de contado quetzales: Q.3,210.45 Pago de contado dólares: $1,234.56 Fecha de corte: 05-ENE-2027 Fecha límite de pago: 28-ENE-2027 * |';
@@ -89,6 +90,13 @@ const v = T.avisoTexto_('tarjetas_pago', { tarjetas: T.tarjParaAviso_(lista, '20
 ok(/venció el 25-ene/.test(v.texto) && v.titulo === 'Tarjeta vencida' && /venció el 25-ene/.test(v.datos[0]), '4 · si ya pasó la fecha lo dice claro: «' + v.texto + '»');
 ok(!/\d{5,}|\*{4}|XXXX/.test(todo + v.texto + v.datos.join('')), '4 · nunca el número entero de la tarjeta');
 
+const MJ0 = leer('mensajes.js');
+{ const sa = T.tarjMezclar_({}, [lista[0]], {}, '2027-01-24'); T.tarjAvisar_(JUANP, sa, '2027-01-24', 'llego'); const ida = puestos[puestos.length - 1].id;
+  T.tarjMezclar_(sa, [lista[1]], {}, '2027-01-24'); T.tarjAvisar_(JUANP, sa, '2027-01-24', 'llego'); const idb = puestos[puestos.length - 1].id;
+  ok(ida !== idb && /^tj:20270124:llego:[0-9a-z]{6}$/.test(idb) && !/9876|4321/.test(ida + idb), '4 · una tarjeta que llega más tarde el mismo día tiene su propio aviso (el id lleva sus tarjetas, sin los dígitos): ' + ida + ' · ' + idb);
+  const sv = { avisos: {} }; for (let i = 0; i < 25; i++) sv.avisos['z' + i] = { ts: 1000 - i }; sv.avisos.a = { ts: 5000 }; T.tarjGuardar_(sv);
+  const av = JSON.parse(props.TARJETAS_PAGO).avisos; delete props.TARJETAS_PAGO;
+  ok(Object.keys(av).length === 20 && av.a && av.z0 && !av.z24, '4 · los avisos guardados se recortan por la hora en que se guardaron, no por su nombre'); }
 const s = T.tarjMezclar_({}, lista.map(x => Object.assign({ correo: 'm' + x.clave }, x)), {}, '2027-01-24');
 ok(T.tarjAvisar_({ email: 'otro@x' }, s, '2027-01-24', 'llego') === '', '4 · solo al administrador principal');
 ponerNiega = true; ok(T.tarjAvisar_(JUANP, s, '2027-01-24', 'llego') === '' && !(s.avisos || {})['tj:20270124:llego'], '4 · si el aviso no quedó puesto, no se marca como avisado'); ponerNiega = false;
@@ -99,8 +107,14 @@ T.tarjGuardar_(s);
 ok(JSON.stringify(T.tarjDonde_(p.id)) === '{"t":"correo","id":"hiloprom1"}', '4 · «Ver el estado de cuenta» abre el correo de la más urgente');
 const r0 = T.tarjYaPague_('ya pagué', p.id);
 ok(!r0.ok && /Cuál pagaste/.test(r0.error), '4 · «ya pagué» suelto con dos tarjetas: pregunta cuál');
-const r1 = T.tarjYaPague_('Ya pagué BAC', p.id), st = JSON.parse(props.TARJETAS_PAGO);
+const n0 = puestos.length, r1 = T.tarjYaPague_('Ya pagué BAC', p.id, JUANP), st = JSON.parse(props.TARJETAS_PAGO), p1 = puestos[puestos.length - 1];
 ok(r1.ok && st.tarjetas['bac:9876'].pagada && !st.tarjetas['promerica:4321'].pagada, '4 · «Ya pagué BAC» (sin dígitos, una sola de BAC) marca solo esa: ' + r1.respuesta);
+ok(puestos.length === n0 + 1 && !r1.sigue && p1.id !== p.id && p1.o.contexto.opciones.map(o => o.texto).join('|') === 'Ver el estado de cuenta|Ya pagué Promerica 4321|Más tarde' && st.avisos[p1.id].claves.join() === 'promerica:4321',
+  '4 · «Ya pagué» de una no deja sin aviso a la otra: sale otro aviso solo con la que falta');
+{ const g = props.TARJETAS_PAGO, sx = JSON.parse(g); sx.tarjetas['bac:9876'].pagada = 0; T.tarjGuardar_(sx); ponerNiega = true;
+  const rs = T.tarjYaPague_('Ya pagué BAC', p.id, JUANP); ponerNiega = false; props.TARJETAS_PAGO = g;
+  ok(rs.ok && rs.sigue, '4 · si el aviso con las que faltan no quedó puesto, el que respondió sigue abierto (sigue)'); }
+ok(/var sigue = !!\(r && r\.sigue\)/.test(MJ0) && /if \(!sigue\) mensajeLeidoApi_\(/.test(MJ0), '4 · mensajes.js no cierra el aviso si quedan tarjetas sin otro aviso');
 const r2 = T.tarjYaPague_('ya pagué', p.id), st2 = JSON.parse(props.TARJETAS_PAGO);
 ok(r2.ok && st2.tarjetas['promerica:4321'].pagada, '4 · «ya pagué» suelto con una sola pendiente: esa');
 { const s2 = T.tarjMezclar_({}, [lista[0], Object.assign({}, lista[0], { clave: 'bac:1111', ultimos: '1111' })], {}, '2027-01-24'); T.tarjGuardar_(s2);
@@ -130,7 +144,33 @@ ok(s5.tarjetas['bac:9876'].corte === '2027-02-05', '4 · uno más viejo no reemp
   ok(l4.tarjetas.length === 1 && l4.vistos.nuevo2.clave === 'bac:9876' && !l4.vistos.nuevo2.r, '5 · leído: queda la marca con su tarjeta');
   const l5 = T.tarjLeerCorreo_({ vistos: l4.vistos, tarjetas: { 'bac:9876': l4.tarjetas[0] } }, { ahora: 2000 });
   ok(l5.tarjetas.length === 1 && l5.tarjetas[0].correo === 'nuevo2', '5 · ya leído: usa lo guardado sin volver a leerlo');
+  /* el cupo frena el PDF a medias: es «espera», no un fallo (ni vistos ni aviso de error) */
+  const DP = T.TARJ_BANCOS_[1].de, pdfMsj = Object.assign(msj('pdf1', '2027-02-06', ''), { getAttachments: () => [{ getContentType: () => 'application/pdf', getName: () => 'e.pdf' }] });
+  gmail = { [DP]: [pdfMsj] }; const orig = T.tarjPdfTexto_; let convertidos = 0;
+  T.CUPO_RESERVA_ERROR_ = 'Cupo de Google en reserva (para entrar): esto vuelve cuando baje el uso.';
+  T.tarjPdfTexto_ = () => { convertidos++; throw new Error(T.CUPO_RESERVA_ERROR_); };
+  const l6 = T.tarjLeerCorreo_({}, { ahora: 1000 });
+  ok(l6.espera.join() === 'Promerica' && !l6.vistos.pdf1 && !l6.fallos.promerica && !l6.errores.length, '5 · si lo que frenó el PDF es el cupo: espera, sin fallo en vistos ni aviso de error');
+  convertidos = 0; const en = T.tarjRobot_({ ensayo: true });
+  ok(convertidos === 0 && en.espera.join() === 'Promerica', '5 · el ensayo del robot no convierte un PDF (ese banco sale en «espera»)');
+  T.tarjPdfTexto_ = orig; delete T.CUPO_RESERVA_ERROR_;
   gmail = {};
+}
+ok(/method: 'delete'/.test(TJ0) && /TARJ_CANAL_, true\)/.test(TJ0) && !/setTrashed/.test(TJ0) && /function tarjetasRutina_[\s\S]{0,400}tarjBorrarTemporal_\(''\)/.test(TJ0),
+  '5 · el documento temporal se borra de verdad (DELETE esencial, no a la papelera) y cada vuelta empieza borrando lo pendiente');
+
+/* La notificación push (pushapp.js): sin montos ni dígitos de la tarjeta en la pantalla bloqueada ni en OneSignal */
+{
+  const PS = leer('pushapp.js'), sacar = (src, nombre) => { const i = src.indexOf('function ' + nombre + '('); let d = 0, j = src.indexOf('{', i); for (; j < src.length; j++) { if (src[j] === '{') d++; else if (src[j] === '}') { d--; if (!d) break; } } return src.slice(i, j + 1); };
+  const at = T.avisoTexto_('tarjetas_pago', { tarjetas: T.tarjParaAviso_(lista, '2027-01-24') });
+  const px = { String, JSON, Number, retLeer_: () => [], pendFilas_: () => [], vozAvisoSalida_: () => ({ texto: at.texto, titulo: at.titulo, lineas: at.datos, nivel: 2 }),
+    notifTipo_: () => 'avisos', notifAjustesDe_: () => ({ avisos: { vista: 'siempre' } }), notifLlega_: () => true, mensajeIsla_: () => 'accion',
+    pushAppExterno_: () => 'x', pushAppUuid_: () => 'u', pushAppClave_: () => 'k', PUSH_APP_TTL_: 60, NOTIF_GENERICO_: 'Alma' };
+  vm.createContext(px); vm.runInContext(sacar(PS, 'pushAppCuerpo_'), px);
+  ['tarjetas_pago', 'tarjetas_error'].forEach(tp => {
+    const cu = px.pushAppCuerpo_({ email: 'j', nombre: 'J' }, { id: 'tj:1', tipo: tp }, { app: 'a' }), js = JSON.stringify(cu.body);
+    ok(!cu.body.data.alma.lineas && !/\d\.\d\d|9876|4321/.test(js) && /Tienes 2 tarjetas por pagar; la Promerica vence mañana/.test(cu.body.contents.es), '4 · push de ' + tp + ': solo el texto de entrada, sin montos ni los 4 dígitos: «' + cu.body.contents.es + '»');
+  });
 }
 
 /* ── 6. Enganches ── */
@@ -150,13 +190,24 @@ ok(!/sendEmail|GmailApp\.send|createDraft|\.reply\(|\.forward\(/.test(TJ), '6 ·
   const archivos = [['apps-script/tarjetas.js', TJ], ['apps-script/avisotexto.js (tarjetas)', AT.slice(AT.indexOf("case 'tarjetas_pago'"), AT.indexOf("default: out ="))], ['.github/tarjetas-pago.js', fs.readFileSync(__filename, 'utf8')]];
   const sp = path.join(RAIZ, 'specs', '2026-12-18-pago-de-tarjetas'); if (fs.existsSync(sp)) fs.readdirSync(sp).forEach(f => archivos.push(['specs/2026-12-18-pago-de-tarjetas/' + f, fs.readFileSync(path.join(sp, f), 'utf8')]));
   const dec = path.join(RAIZ, 'docs', 'decisiones'); fs.readdirSync(dec).filter(f => /tarjetas/.test(f)).forEach(f => archivos.push(['docs/decisiones/' + f, fs.readFileSync(path.join(dec, f), 'utf8')]));
+  /* y todo archivo del repo que hable de esto («tarjetas_pago» o «Ya pagué»): las líneas cerca de esas palabras */
+  const ya = new Set(archivos.map(x => x[0].split(' ')[0])), recorrer = d => fs.readdirSync(d, { withFileTypes: true }).forEach(e => {
+    const f = path.join(d, e.name); if (e.isDirectory()) { if (!/^(\.git|node_modules|__pycache__)$/.test(e.name)) recorrer(f); return; }
+    if (!/\.(js|md|json|ya?ml|html|txt|gs)$/.test(e.name)) return;
+    const rel = path.relative(RAIZ, f).split(path.sep).join('/'); if (ya.has(rel)) return;
+    const t = fs.readFileSync(f, 'utf8'); if (!/tarjetas_pago|Ya pagu[eé]/i.test(t)) return;
+    const ls = t.split('\n'), cerca = []; ls.forEach((l, i) => { if (/tarjetas_|ya pagu|tarjeta|estado de cuenta/i.test(l)) for (let k = Math.max(0, i - 3); k <= Math.min(ls.length - 1, i + 3); k++) cerca[k] = ls[k]; });
+    archivos.push([rel, cerca.filter(x => x != null).join('\n'), 'estricto']);
+  });
+  recorrer(RAIZ);
   const MONTOS = ['3,210.45', '1,234.56', '111.00', '22.00', '1,111.11', '22.22', '150.00', '15.00', '2,000.00', '3.00', '9.00', '0.00', '99,000.00', '9,000.00', '1.00', '120.00', '-5.00', '5.00', '100.00', '9,999.00', '8.00', '7.00', '1.234', '1.23', '2.00'];
   const DIGITOS = ['9876', '4321', '1111'];
   const malos = [];
-  archivos.forEach(([n, t]) => {
+  /* estricto (los archivos de otras piezas): solo un monto con Q o $ y los dígitos tras XXXX, **** o «termina en» */
+  archivos.forEach(([n, t, estricto]) => {
     const bien = MONTOS.map(x => Number(x.replace(/,/g, '')));
-    (t.match(/(?<![\d,])-?\d[\d,]*\.\d{2}(?!\d)/g) || []).forEach(m => { if (bien.indexOf(Number(m.replace(/,/g, ''))) < 0) malos.push(n + ': monto ' + m); });
-    (t.match(/(?:[*Xx]{4}[\s*Xx]*|termina(?:da)? en |\b[A-Za-z]+ )(\d{4})\b/g) || []).forEach(m => { const d4 = m.slice(-4); if (!/^(19|20)\d\d$/.test(d4) && DIGITOS.indexOf(d4) < 0) malos.push(n + ': 4 dígitos ' + m.trim()); });
+    (t.match(estricto ? /(?:Q\.?|US\$|\$)\s?-?\d[\d,]*\.\d{2}(?!\d)/g : /(?<![\d,])-?\d[\d,]*\.\d{2}(?!\d)/g) || []).map(m => m.replace(/^(?:Q\.?|US\$|\$)\s?/, '')).forEach(m => { if (bien.indexOf(Number(m.replace(/,/g, ''))) < 0) malos.push(n + ': monto ' + m); });
+    (t.match(estricto ? /(?:[*Xx]{4}[\s*Xx]*|termina(?:da)? en )(\d{4})\b/g : /(?:[*Xx]{4}[\s*Xx]*|termina(?:da)? en |\b[A-Za-z]+ )(\d{4})\b/g) || []).forEach(m => { const d4 = m.slice(-4); if (!/^(19|20)\d\d$/.test(d4) && DIGITOS.indexOf(d4) < 0) malos.push(n + ': 4 dígitos ' + m.trim()); });
   });
   ok(!malos.length, '7 · ningún monto ni 4 dígitos que no sean los inventados (el repo es público; Decisión 131): ' + (malos.slice(0, 6).join(' · ') || 'limpio'));
 }

@@ -235,7 +235,10 @@
      CAPA.base es la capa de siempre de la roca (su --san-z): la escena de la roca (.san-ov) va en base + 10. Justo debajo,
      la capa de vuelo (base + 9, SANav.capa().vuelo): lo que cae en la apertura, lo que la roca lleva en la siesta y lo que
      vuelve a su lugar pasa por ahí (js/alma-fisica.js), debajo de la roca y nunca por delante (Juan, 4-dic-2026: «el botón
-     roca siempre está visible»). Más abajo (base + 8) el velo de la escena: así lo que vuela no se oscurece al pasar. */
+     roca siempre está visible»). Un escalón más abajo (base + 8) va lo que vuela y no es de un grupo: un grupo que vuela
+     (la barra de arriba con su vidrio) queda encima de lo demás que vuela (Decisión 141, capaVuelo de js/alma-fisica.js).
+     Más abajo (base + 7) el velo de la escena: así lo que vuela no se oscurece al pasar.
+     Decisión 141 (docs/decisiones/141-un-grupo-baja-entero.md) */
   var CAPA = { tope: 2147483600, z: 2147483620, base: 880 };
   var CSS = [
     ".san-scope{--san-ink:#9C928A;--san-spark:#C9C1B8;--san-z:" + CAPA.base + ";font-family:Montserrat,system-ui,-apple-system,sans-serif}",
@@ -322,10 +325,10 @@
     "#sa-nav-root.san-isla-app .san-core{visibility:hidden!important;pointer-events:none!important}",
     /* escena (inicio de la app de Alma): solo la piedra con sus botones sobre el fondo de la página */
     ".san-scope.san-escena>:not(.san-ov):not(.san-ph):not(.san-rueda):not(.san-velo){display:none!important}",   // la rueda (T6) también se ve sobre la piedra del inicio
-    /* el velo de la escena (la sombra suave alrededor de la piedra) va afuera de la escena, en su propia capa (CAPA.base + 8):
+    /* el velo de la escena (la sombra suave alrededor de la piedra) va afuera de la escena, en su propia capa (CAPA.base + 7):
        debajo de la capa de vuelo, para que lo que cae detrás de la roca no se oscurezca al pasar ni cambie de color al llegar */
     ".san-scope .san-ov.escena .san-ov-bg{background:none}",
-    ".san-scope .san-velo{position:fixed;inset:0;z-index:" + (CAPA.base + 8) + ";pointer-events:none;opacity:0;transition:opacity .7s cubic-bezier(.45,0,.55,1);background:radial-gradient(circle at 50% 62%,rgba(40,30,32,.2) 0px,rgba(40,30,32,.08) 260px,rgba(40,30,32,0) 520px)}",
+    ".san-scope .san-velo{position:fixed;inset:0;z-index:" + (CAPA.base + 7) + ";pointer-events:none;opacity:0;transition:opacity .7s cubic-bezier(.45,0,.55,1);background:radial-gradient(circle at 50% 62%,rgba(40,30,32,.2) 0px,rgba(40,30,32,.08) 260px,rgba(40,30,32,0) 520px)}",
     ".san-scope .san-ov.escena.on~.san-velo{opacity:1}.san-scope .san-ov.escena.min~.san-velo{opacity:.22}",
     ".san-scope .san-ov.escena .san-ov-tip{display:none}.san-scope .san-ov.quieta .san-ob.end{display:none}.san-scope .san-ob.start,.san-scope .san-ob.silencio{display:none}.san-scope .san-ov.escena.quieta .san-ob.start,.san-scope .san-ov.escena.quieta .san-ob.silencio{display:grid}.san-scope .san-ob.start svg{color:#2E9E6B}",
     "@property --halo{syntax:'<number>';inherits:true;initial-value:.5}",

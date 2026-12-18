@@ -118,9 +118,9 @@ function revisar(R) {
     const ov = num(/"\.san-scope \.san-ov\{position:fixed;inset:0;z-index:calc\(var\(--san-z\) \+ (\d+)\)/);
     const vuelo = num(/capa: function \(\) \{ return \{ tope: CAPA\.tope, roca: CAPA\.z \+ 3, vuelo: CAPA\.base \+ (\d+) \}; \}/);
     const velo = num(/"\.san-scope \.san-velo\{position:fixed;inset:0;z-index:" \+ \(CAPA\.base \+ (\d+)\)/);
-    ok(/"\.san-scope\{[^"]*--san-z:" \+ CAPA\.base \+ "/.test(NAV) && velo < vuelo && vuelo < ov && BASE + ov < TOPE,
-      '5 · las capas en orden: el velo de la escena (base + ' + velo + ') < la capa de vuelo (base + ' + vuelo + ', SANav.capa().vuelo) < la escena de la roca (base + ' + ov + ')' +
-      (velo < vuelo && vuelo < ov ? '' : ' — lo que cae tiene que ir debajo de la escena de la roca y encima de su velo'));
+    ok(/"\.san-scope\{[^"]*--san-z:" \+ CAPA\.base \+ "/.test(NAV) && velo < vuelo - 1 && vuelo < ov && BASE + ov < TOPE,
+      '5 · las capas en orden: el velo de la escena (base + ' + velo + ') < lo que vuela sin grupo (vuelo − 1) < la capa de vuelo de un grupo (base + ' + vuelo + ', SANav.capa().vuelo; Decisión 141) < la escena de la roca (base + ' + ov + ')' +
+      (velo < vuelo - 1 && vuelo < ov ? '' : ' — lo que cae tiene que ir debajo de la escena de la roca y encima de su velo, con un escalón libre entre los dos'));
     ok(/"\.san-scope \.san-ov\.escena \.san-ov-bg\{background:none\}"/.test(NAV) && /"\.san-scope\.san-escena>:not\(\.san-ov\)[^"{]*:not\(\.san-velo\)[^"{]*\{display:none/.test(NAV) &&
       /velo\.className = "san-velo"; [^\n]*root\.appendChild\(velo\)/.test(NAV),
       '5 · el velo de la escena va en su capa (afuera de la escena): lo que cae detrás de la roca no se oscurece al pasar ni cambia de color al llegar');

@@ -27,7 +27,9 @@
     /* el halo y el anillo de Alma (con los colores del fondo) salen de los tokens de la roca (ds/tokens/roca.json, sa-nav) */
   }
   html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; }
-  body { background: #B9ABAE url("../assets/alma/atardecer-difuso.jpg") center / cover no-repeat fixed; -webkit-tap-highlight-color: transparent;
+  /* Debajo de la foto, sus mismos colores en degradado (muestreados de arriba abajo): el primer cuadro, antes de que la foto
+     llegue, ya es el cielo y no un gris rosado liso (Consejo de #1936, 18-dic-2026: «el cuadro 1 sale gris rosado»). */
+  body { background: url("../assets/alma/atardecer-difuso.jpg") center / cover no-repeat fixed, linear-gradient(180deg, #7B96BD 0%, #859CBE 15%, #96A7C2 30%, #ADB1BE 45%, #C5B1A7 60%, #C09988 75%, #918384 90%, #827D84 100%) fixed #B9ABAE; -webkit-tap-highlight-color: transparent;
     font-family: Montserrat, system-ui, sans-serif; }
 
   /* Mientras la piedra de la transición vuelve a su lugar, la de la pantalla espera escondida (si no, se ven dos). */
@@ -2033,7 +2035,11 @@ window.AlmaLatido = (function () {
     luego: function (fn, ms) { if (!hecho) { fn(); return; } setTimeout(fn, ms); },
     antes: function (fn) { if (hecho) fn(); else antes.push(fn); },
     /* mientras abre todo está escondido (visibility): eso no cuenta como «escondido» para ubicar los botones */
-    escondido: function (el) { return getComputedStyle(el).visibility === "hidden" && !b.classList.contains("abriendo"); } };
+    escondido: function (el) { return getComputedStyle(el).visibility === "hidden" && !b.classList.contains("abriendo"); },
+    /* ¿Se ve este botón de la escena? Por su opacidad, pero lo que el velo del vidrio esconde un momento mientras cruza la
+       barra (AlmaFisica.velado) sigue en escena: si no, la Carpeta, el Navegador, el Silencio y Conferencia se esconden
+       detrás de él. Una sola función para todos los que miran la escena. Decisión 141 (docs/decisiones/141-un-grupo-baja-entero.md) */
+    seVe: function (el) { return +getComputedStyle(el).opacity >= .5 || !!(window.AlmaFisica && AlmaFisica.velado && AlmaFisica.velado(el)); } };
   /* Dónde está un botón en su lugar, sin lo que le suma la física (flotar, caer): ubicar un botón junto a otro midiendo el
      que flota lo hacía saltar cada 1,2 s (Juan, 4-dic-2026: «la levitación está haciendo glitch»). */
   window.AlmaCaja = function (el) { return !el ? null : window.AlmaFisica && AlmaFisica.caja ? AlmaFisica.caja(el) : el.getBoundingClientRect(); };
@@ -2043,9 +2049,12 @@ window.AlmaLatido = (function () {
      hora y los botones redondos) es UN objeto, data-fisica-grupo="arriba", y la píldora del menú de abajo (#tb-apps) un menú;
      cuando Alma pasea se apartan de ella y vuelven (js/alma-fisica.js, MATERIAL.liquido).
      Decisión 040 (docs/decisiones/040-alma-empuja-los-menus.md)
+     Sus capas (capaVuelo): en la apertura sus botones vuelan en la capa del grupo, delante de su vidrio (data-vidrio); lo que no es
+     suyo pasa siempre detrás; con la roca de paseo el grupo baja entero. En Decidido entran desde arriba.
+     Decisión 141 (docs/decisiones/141-un-grupo-baja-entero.md)
      Al paso de Alma (data-al-paso): el vidrio de arriba y la píldora de abajo son blandos (se hunden donde ella toca); el
      saludo y la hora la siguen. Decisión 132 (docs/decisiones/132-alma-y-su-entorno.md) -->
-<div class="ini-arriba" id="ini-arriba" data-fisica="menu" data-fisica-grupo="arriba" data-al-paso="blando" aria-hidden="true"></div>
+<div class="ini-arriba" id="ini-arriba" data-fisica="menu" data-fisica-grupo="arriba" data-al-paso="blando" data-vidrio aria-hidden="true"></div>
 <div class="hola" id="hola" data-fisica="menu" data-fisica-grupo="arriba" data-al-paso="sigue" data-sa-aviso-cede aria-live="polite"></div>
 <div id="tb-hora" data-fisica="menu" data-fisica-grupo="arriba" data-al-paso="sigue" data-sa-aviso-cede aria-hidden="true"></div>
 <!-- El lugar del aviso: el centro de la Barra de arriba. Un aviso que sale solo (SADestino, js/sa-destino.js) nace aquí dentro
@@ -2490,10 +2499,10 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-cocina.js?v=2026-12-18-jam"></script>
 <script src="../ds/movimiento.js?v=2026-12-12-alice"></script>
 <script src="../js/sa-copia.js?v=2026-12-18-progreso"></script>
-<script src="../js/sa-nav.js?v=2026-12-18-roca-chat-2"></script>
+<script src="../js/sa-nav.js?v=2026-12-18-capas141b"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
 <script src="../js/sa-destino.js?v=2026-12-18-aviso-hora-2"></script>
-<script src="../js/alma-fisica.js?v=2026-12-18-al-paso"></script>
+<script src="../js/alma-fisica.js?v=2026-12-18-capas141b"></script>
 <script src="../js/alma-alice.js?v=2026-12-17-tres-correcciones"></script>
 <script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>
 <script src="../js/sa-prueba.js?v=2026-12-18-armazon-cola"></script>
@@ -4252,7 +4261,7 @@ window.SAPulso = {
   function confUbicar() {
     var b = $("b-conf"), c = document.querySelector(".san-ob.start"), r = AlmaCaja(c);
     /* va con los botones de abajo: si ellos se esconden (chat, llamada), él también */
-    var se = !r || !r.width || +getComputedStyle(c).opacity < .5 || AlmaApertura.escondido(c);
+    var se = !r || !r.width || !AlmaApertura.seVe(c) || AlmaApertura.escondido(c);
     var k = $("b-calle"); b.style.visibility = k.style.visibility = se ? "hidden" : ""; if (se) { calleLinea(); return; }
     /* dónde van: lugares() (a la derecha de «Iniciar llamada» y el Modo calle arriba y afuera, en todos los tamaños) */
     var L = window.AlmaLugares ? AlmaLugares() : null; if (L) [b, k].forEach(function (e) { var x = L.p[e.id]; if (x) { e.style.left = x[0] + "px"; e.style.top = x[1] + "px"; } });
@@ -4295,7 +4304,7 @@ window.SAPulso = {
   window.AlmaMudoUbicar = function () { mudoUbicar(); };
   function mudoUbicar() {
     var b = $("b-mudo"), c = document.querySelector('.san-ob[data-a="chat"]'), r = AlmaCaja(c);
-    var se = !(CONF.activa || ESC.escuchando || MUDO.on) || !r || !r.width || +getComputedStyle(c).opacity < .5 || AlmaApertura.escondido(c);
+    var se = !(CONF.activa || ESC.escuchando || MUDO.on) || !r || !r.width || !AlmaApertura.seVe(c) || AlmaApertura.escondido(c);
     b.style.visibility = se ? "hidden" : ""; if (se) return;
     var fila = [], obst = [];
     document.querySelectorAll("#sa-nav-root .san-ov-btns .san-ob").forEach(function (o) { var q = AlmaCaja(o); if (q.width && getComputedStyle(o).display !== "none") fila.push(q); });
@@ -7372,7 +7381,7 @@ window.SAPulso = {
   }
 
   /* ── Los botones de abajo ── */
-  function visible(c) { var r = AlmaCaja(c); return r && r.width && +getComputedStyle(c).opacity >= .5 && !AlmaApertura.escondido(c) ? r : null; }
+  function visible(c) { var r = AlmaCaja(c); return r && r.width && AlmaApertura.seVe(c) && !AlmaApertura.escondido(c) ? r : null; }
   /* Dónde va cada botón chico (Juan, 18-nov-2026: «los siento muy apretados todos»): el Silencio a la izquierda de «Chat»
      y Conferencia a la derecha de «Iniciar llamada», como siempre; el indicador del Compañero arriba y afuera del Silencio y
      el Modo calle en espejo; la Carpeta arriba a la izquierda, en la fila de Ajustes; el Navegador arriba a la derecha, junto
@@ -7415,7 +7424,7 @@ window.SAPulso = {
     if (!rc || !rc.width || !ri || !ri.width) return null;
     /* la fila entera de abajo: Chat, Iniciar llamada, En silencio y los que nazcan (solo los que se ven) */
     var fila = [ri];
-    document.querySelectorAll("#sa-nav-root .san-ov-btns .san-ob").forEach(function (o) { var r = AlmaCaja(o); if (r && r.width && getComputedStyle(o).display !== "none" && +getComputedStyle(o).opacity >= .5) fila.push(r); });
+    document.querySelectorAll("#sa-nav-root .san-ov-btns .san-ob").forEach(function (o) { var r = AlmaCaja(o); if (r && r.width && getComputedStyle(o).display !== "none" && AlmaApertura.seVe(o)) fila.push(r); });
     var p = chicosLugar(fila, rc, W, AlmaCaja(q("#sa-nav-root .esc-busca"))), L = { p: p };
     /* la Carpeta: en la fila de Ajustes, a su misma altura y en espejo (Juan, 6-dic-2026: «el botón de archivos está mal
        ubicado en la pantalla de inicio»). Con Pendientes abajo la campana se esconde (las notificaciones van dentro de

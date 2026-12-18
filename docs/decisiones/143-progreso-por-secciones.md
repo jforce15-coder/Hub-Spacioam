@@ -51,3 +51,6 @@ la página o la app decidieran la sección, el Hub y la app dirían cosas distin
 - `apps-script/colasesion.js` (colaSesionOrden_) y `apps-script/registro.js` (regAccionDe_)
 - `.github/progreso.js` (la revisión, secciones 7 y 6) y `.github/elegir-instantaneo.js` (1b)
 - En alma-app (otro repo): Alma/ProgresoReglas.swift y Alma/ProgresoVista.swift
+
+## Cómo se revisó
+Consejo de expertos en dos rondas (7 en la primera, 5 en la segunda); todos los ALTO arreglados antes de unir.

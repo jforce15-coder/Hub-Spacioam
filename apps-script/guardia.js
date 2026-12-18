@@ -11,7 +11,7 @@
 
 /* Comprometerse a hacer algo después (no «le mandé», eso lo revisa prometer.js). Las frases de espera («Déjame revisar»,
    «Dame un segundo») no cuentan: no prometen nada para después de colgar. */
-var GUARDIA_DICHO_RE_ = /\b(me encargo|yo me encargo|(ya |ahorita |ahora )?(lo|la|los|las) (hago|busco|pido|preparo|anoto|guardo|paso)\b|(se )?(lo|la|los|las) paso\b|te (lo |la |los |las )?(mando|env[íi]o|paso|busco|preparo|consigo|aviso|escribo|confirmo)\b|voy a (buscar|mandar|enviar|preparar|pedir|pasar|anotar|guardar|escribir|averiguar|conseguir)|queda(n)? (anotad|pedid|guardad)[oa]s?|me pongo en modo conferencia|escucho en silencio|(tomo|llevo) (las |tus )?notas)/i;   // las tres últimas: guardia 18-dic-2026 (#1941)
+var GUARDIA_DICHO_RE_ = /\b(me encargo|yo me encargo|(ya |ahorita |ahora )?(lo|la|los|las) (hago|busco|pido|preparo|anoto|guardo|paso)\b|(se )?(lo|la|los|las) paso\b|te (lo |la |los |las )?(mando|env[íi]o|paso|busco|preparo|consigo|aviso|escribo|confirmo)\b|voy a (buscar|mandar|enviar|preparar|pedir|pasar|anotar|guardar|escribir|averiguar|conseguir)|queda(n)? (anotad|pedid|guardad)[oa]s?|me pongo en modo conferencia)/i;   // la última: guardia 18-dic-2026 (#1941); lo demás en vivo, GUARDIA_VIVO_VOZ_RE_
 /* Lo que respalda el compromiso: la voz de verdad lo pidió a su sistema y volvió un resultado sin error. */
 var GUARDIA_HERR_ = { secretaria: 1, enviar_confirmado: 1 };
 var GUARDIA_MAX_ = 8000;   // el dictado completo (el pedido grande va por caché: vozSecEncolar_)
@@ -167,7 +167,7 @@ function guardiaSinPedir_(transcript) {
   var pedidos = guardiaPedidosOk_(tr), guia = -1;
   for (var gi = 0; gi < tr.length; gi++) if (guardiaEsGuia_(tr[gi])) { guia = gi; break; }   // desde aquí va una Guía de camino
   var esJuan = guardiaEsJuan_, respaldados = [];   // «...» (sin letras) no es un turno de Juan
-  var esDicho = function (m) { return m && m.role === 'agent' && GUARDIA_DICHO_RE_.test(String(m.message || '').trim()); };
+  var esDicho = function (m) { var t = m && m.role === 'agent' ? String(m.message || '').trim() : ''; return !!t && (GUARDIA_DICHO_RE_.test(t) || GUARDIA_VIVO_VOZ_RE_.test(t)); };   // también prometer escuchar en vivo (#1941)
   tr.forEach(function (m, i) {
     if (!esDicho(m)) return;
     var respalda = function () { respaldados.push(i); };
@@ -244,29 +244,34 @@ function guardiaJuez_(tr, g) {
    resumen al final») o si Juan pidió escuchar, anotar o resumir con una señal de ahora («en silencio», «al final», «esta
    reunión»…). «Apunta que mañana tengo reunión» o «escúchame, agenda la junta» no cuentan (Consejo, ronda 1). En una
    llamada abierta desde el modo conferencia (vozconf_), las notas sí se toman: no se avisa. */
-var GUARDIA_VIVO_VOZ_RE_ = /modo conferencia|esc[uú]ch[a-záéíóúñ]*\s+(?:en\s+silencio|callad[ao])|\b(?:tomo|tomar[eé]|llevo|anoto)\s+(?:las\s+|tus\s+)?notas|\bte\s+(?:hago|doy|mando|paso)\s+(?:el|un)\s+resumen\s+(?:al\s+final|al\s+terminar|cuando\s+termine)/i;
+var GUARDIA_FIN_ = '(?:al\\s+final|al\\s+terminar|cuando\\s+termine)(?!\\s+(?:de|del|el|la)\\b)';   // «al final» de lo que pasa ahora, no «al final del día»
+var GUARDIA_VIVO_VOZ_RE_ = new RegExp('modo conferencia|esc[uú]ch[a-záéíóúñ]*\\s+(?:en\\s+silencio|callad[ao])|\\b(?:tomo|tomar[eé]|llevo)\\s+(?:las\\s+|tus\\s+)?notas\\s+de\\s+(?:la|esta|tu)\\s+(?:reuni[oó]n|junta)|\\bte\\s+(?:hago|doy)\\s+(?:el|un)\\s+resumen\\s+' + GUARDIA_FIN_, 'i');
 var GUARDIA_VIVO_ACCION_RE_ = /esc[uú]ch|\bnotas?\b|apunt|resum|acuerdos|minuta|\bgrab/i;
-var GUARDIA_VIVO_AHORA_RE_ = /en\s+silencio|callad[ao]|al\s+final|al\s+terminar|cuando\s+termine|\best[ae]\s+(?:reuni[oó]n|junta|llamada|clase|pl[aá]tica)|ahora\s+(?:mismo\s+)?(?:en|tengo)\s+(?:una\s+)?(?:reuni[oó]n|junta)|\bestoy\s+en\s+(?:una\s+|la\s+)?(?:reuni[oó]n|junta|clase)|modo conferencia|ponte\s+en\s+conferencia/i;
+var GUARDIA_VIVO_EVENTO_RE_ = /\b(?:reuni[oó]n|junta|clase|pl[aá]tica|conferencia)(?![a-záéíóúñ])/i;
+var GUARDIA_VIVO_AHORA_RE_ = new RegExp('en\\s+silencio|callad[ao]|' + GUARDIA_FIN_ + '|\\best[ae]\\s+(?:reuni[oó]n|junta|clase|pl[aá]tica)(?![a-záéíóúñ])(?!\\s+(?:de\\s+ayer|pasada|anterior))|\\bestoy\\s+(?:en|entrando\\s+a)\\s+(?:una\\s+|la\\s+)?(?:reuni[oó]n|junta|clase)|ponte\\s+en\\s+(?:modo\\s+)?conferencia', 'i');
 var GUARDIA_VIVO_AVISO_ = 'No tomé las notas de tu reunión: desde una llamada no puedo escuchar en silencio, y una reunión no se puede escuchar después. ' +
   'Para la próxima, cuelga y toca el botón del modo conferencia, junto a «Iniciar llamada»: escucho callada, sin contestar, y al terminar te dejo el resumen y los acuerdos en el Centro de mando.';
 function guardiaVivo_(tr, d) {
   if (GUARDIA_VIVO_VOZ_RE_.test(d.dicho)) return true;
   var juan = (d.turnos || []).map(function (x) { return String(tr[x].message || ''); }).join('\n');
-  return GUARDIA_VIVO_ACCION_RE_.test(juan) && GUARDIA_VIVO_AHORA_RE_.test(juan);
+  return GUARDIA_VIVO_ACCION_RE_.test(juan) && GUARDIA_VIVO_EVENTO_RE_.test(juan) && GUARDIA_VIVO_AHORA_RE_.test(juan);
+}
+/* Las palabras de Juan de unos compromisos (sus turnos), en orden y tal cual. */
+function guardiaPalabrasDe_(tr, dichos) {
+  var ts = {}; dichos.forEach(function (d) { (d.turnos || []).forEach(function (x) { ts[x] = 1; }); });
+  var p = Object.keys(ts).map(Number).sort(function (a, b) { return a - b; }).map(function (x) { return String(tr[x].message).replace(/\s+/g, ' ').trim(); }).join('\n');
+  return p.length > GUARDIA_MAX_ ? p.slice(0, GUARDIA_MAX_) + '…' : p;
 }
 /* Separa los compromisos en vivo de los demás: { vivo: [dichos], resto: g con solo los demás (o null) }. */
 function guardiaSepararVivo_(tr, g) {
   var vivo = [], otros = [];
   g.dichos.forEach(function (d) { (guardiaVivo_(tr, d) ? vivo : otros).push(d); });
   if (!vivo.length) return { vivo: vivo, resto: g };
-  var ts = {}; otros.forEach(function (d) { (d.turnos || []).forEach(function (x) { ts[x] = 1; }); });
-  var palabras = Object.keys(ts).map(Number).sort(function (a, b) { return a - b; }).map(function (x) { return String(tr[x].message).replace(/\s+/g, ' ').trim(); }).join('\n');
-  if (palabras.length > GUARDIA_MAX_) palabras = palabras.slice(0, GUARDIA_MAX_) + '…';
+  var palabras = guardiaPalabrasDe_(tr, otros);
   return { vivo: vivo, resto: otros.length && palabras ? { dichos: otros, palabras: palabras } : null };
 }
 function guardiaAvisarVivo_(adm, tr, vivo, convId) {
-  var ts = {}; vivo.forEach(function (d) { (d.turnos || []).forEach(function (x) { ts[x] = 1; }); });
-  var palabras = Object.keys(ts).map(Number).sort(function (a, b) { return a - b; }).map(function (x) { return String(tr[x].message).replace(/\s+/g, ' ').trim(); }).join('\n');
+  var palabras = guardiaPalabrasDe_(tr, vivo);
   var aviso = false;
   try { aviso = !!pendAvisar_(adm, GUARDIA_VIVO_AVISO_ + '\n\nTe dije «' + vivo[0].dicho + '» y no era cierto.' + (palabras ? ' Lo que dijiste:\n«' + palabras + '»' : ''), { origen: 'segundo_plano', tipo: 'atencion', pedido: 'llamada ' + String(convId || ''), fallo: 'escuchar en vivo desde la llamada' }); } catch (e) { console.error('guardiaAvisarVivo_: ' + e); }
   console.log('guardiaAlColgar_: ' + convId + ' · prometió escuchar en vivo (' + vivo.length + '): no se pide · ' + (aviso ? 'avisado' : 'sin aviso'));

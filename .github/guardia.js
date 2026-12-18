@@ -327,10 +327,18 @@ const LLAMADA = [
   const s = caja(); s.X.guardiaAlColgar_(ADM, '50255550100', [U(3, 'Estoy en una junta, apunta lo que digan.'), A(4, 'Copiado. Me pongo en modo conferencia.')], 'c17s');
   ok(!s.cola.length && s.pend.length === 1, '17 · «Me pongo en modo conferencia.» solo también cuenta como compromiso en vivo');
   for (const f of ['Anota que mañana compro leche.', 'Apunta que mañana tengo reunión con el banco a las 10.', 'Escúchame, agenda la junta con Lucky el martes.',
-    'Toma nota: la clase de Sofía es el martes.', 'Manda las notas de la reunión de ayer a Pedro.']) {
+    'Toma nota: la clase de Sofía es el martes.', 'Manda las notas de la reunión de ayer a Pedro.', 'Hazme un resumen de esta llamada y mándalo a Lucky.',
+    'Apunta al final de la lista comprar leche.', 'Mándame las notas de ventas al final del día.', 'Al terminar el mes mándame el resumen de gastos.',
+    'Resume esta junta de ayer para Pedro.', 'Graba un recordatorio para cuando termine la clase.', 'Al final del día mándale las notas a Pedro.']) {
     const n = caja();
     ok(n.X.guardiaAlColgar_(ADM, '50255550100', [U(3, f), A(4, 'Me encargo, te aviso.')], 'c17n') === true && n.cola.length === 1 && !/No tomé/.test((n.pend[0] || {}).t || ''), '17 · «' + f + '» no es en vivo → se pide como siempre');
   }
+  for (const v of ['Listo, te mando el resumen al final del día.', 'Va, anoto notas y te las paso.']) {
+    const n = caja(); n.X.guardiaAlColgar_(ADM, '50255550100', [U(3, 'Mándame lo de ventas.'), A(4, v)], 'c17v');
+    ok(n.cola.length === 1 && !n.pend.some(p => /^No tomé/.test(p.t)), '17 · la voz dijo «' + v + '» → no es en vivo, se pide');
+  }
+  const r = caja(); r.X.guardiaAlColgar_(ADM, '50255550100', [U(3, 'Estoy en una reunión, al final me das el resumen.'), A(4, 'Claro, te hago el resumen al terminar.')], 'c17r');
+  ok(!r.cola.length && r.pend.length === 1, '17 · «te hago el resumen al terminar» (sin «me encargo») también cuenta como compromiso en vivo');
   const m = caja(), tm = [U(3, 'Mándale el PDF del contrato a Lucky.'), A(4, 'Me encargo.'), U(10, 'Y ahora estoy en una reunión: escucha en silencio y al final me das los acuerdos.'), A(11, 'Copiado, te aviso al terminar.')];
   ok(m.X.guardiaAlColgar_(ADM, '50255550100', tm, 'c17m') === true && m.cola.length === 1 && /contrato a Lucky/.test(m.cola[0].pedido) && !/escucha en silencio/.test(m.cola[0].pedido), '17 · con otro pedido en la llamada: lo otro se pide y lo de la reunión no');
   ok(m.pend.some(p => /^No tomé las notas/.test(p.t)), '17 · y llega el aviso de la reunión');

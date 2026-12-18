@@ -2922,7 +2922,35 @@
       var x = p.x + pts[i][0] * r, y = p.y + pts[i][1] * r, L = d.elementsFromPoint ? d.elementsFromPoint(x, y) : [];
       for (var j = 0; j < L.length; j++) { var e = L[j]; if (deLaRoca(e)) continue; if (e.closest && e.closest(LIBRE_SEL)) return false; break; }
     }
-    return true;
+    return !controlDeHoja(p, r);
+  }
+  /* ── LA ROCA NO TAPA LOS BOTONES DE UNA HOJA (Juan, 18-dic-2026, con la captura de Progreso de cada pedido: la roca encima
+     de «Ver el cambio» y «Cerrar»). Decisión 132 (docs/decisiones/132-la-roca-no-tapa-los-botones-de-una-hoja.md); la
+     misma regla que la Decisión 127 en el chat, para toda hoja. Antes la roca solo se apartaba si una hoja la tapaba a
+     ella; una hoja de la página con un z-index más bajo quedaba debajo y la roca encima de sus botones. Una sola pieza:
+     controlDeHoja(p, r) da el primer botón, enlace o campo de una hoja (un diálogo: role=dialog o alertdialog,
+     aria-modal o <dialog>, dentro de una capa fija de al menos el 40 % de la pantalla) que toca el círculo de radio r en
+     p (más HOJA_AIRE) y que se ve (nada encima en su centro); null si ninguno. rocaLibreEn la usa (ninguna esquina con un control de la hoja debajo) y tapaCheck
+     aparta la roca como con una hoja encima (tapaEmpieza): al cerrarse la hoja, vuelve a su lugar. Lo revisa
+     .github/roca-siempre-navegador.js (Progreso de cada pedido). ── */
+  var HOJA_SEL = "[role=dialog],[role=alertdialog],[aria-modal=true],dialog", HOJA_AIRE = 8;   // aire entre la roca (con su halo) y el botón
+  function controlDeHoja(p, r) {
+    var H = d.querySelectorAll(HOJA_SEL), area = TP_HOJA * VW() * VH();
+    for (var k = 0; k < H.length; k++) {
+      var h = H[k]; if (root && root.contains(h)) continue;
+      var hb = h.getBoundingClientRect(); if (!hb.width || !hb.height) continue;   // escondida: nada que mirar (lo barato primero)
+      var cp = capaDe(h), rr = cp.el.getBoundingClientRect(); if (!cp.fija || rr.width * rr.height < area) continue;
+      var L = h.querySelectorAll(LIBRE_SEL);
+      for (var i = 0; i < L.length; i++) {
+        var e = L[i], b = e.getBoundingClientRect(); if (b.width < 2 || b.height < 2) continue;
+        var x = clamp(p.x, b.left + 1, b.right - 1), y = clamp(p.y, b.top + 1, b.bottom - 1);   // su punto más cercano a la roca
+        if (Math.hypot(x - p.x, y - p.y) > r + HOJA_AIRE) continue;
+        var E2 = d.elementsFromPoint ? d.elementsFromPoint(b.left + b.width / 2, b.top + b.height / 2) : [], ve = false;   // se ve: arriba en su centro (sus esquinas redondas no cuentan)
+        for (var j = 0; j < E2.length; j++) { if (deLaRoca(E2[j])) continue; ve = E2[j] === e || e.contains(E2[j]); break; }
+        if (ve) return e;
+      }
+    }
+    return null;
   }
   /* Espera a que la roca quede quieta (un resorte en reposo) y sigue; otro movimiento de la roca cancela la espera. */
   function cuandoQuieta(listo, fn, g) { var t0 = Date.now(); (function paso() { if (g !== TP.gen) return; if (listo() || Date.now() - t0 > 1600) { fn(); return; } requestAnimationFrame(paso); })(); }
@@ -3119,6 +3147,7 @@
       tapaBaja();
     }
     var e = tapaDe(c, el); if (e) { tapaEmpieza(e); return; }
+    var ct = controlDeHoja(c, r.width / 2); if (ct) { tapaEmpieza(ct); return; }   // la roca encima de un botón de la hoja: se aparta (Decisión 132)
     /* LA VENTANITA DE LOS MENSAJES (Juan, 17-dic-2026: «Alma… se queda arriba… si la toco se va para arriba, se pone en el
        centro de la pantalla tapando el texto»): mientras está abierta, Alma va a su lugar fijo en ella (su hueco en la barra
        de arriba, js/sa-destino.js marco) aunque la ventanita no le tape el centro: nunca queda cruzada con ella ni con la

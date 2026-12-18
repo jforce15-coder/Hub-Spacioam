@@ -2482,7 +2482,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-cocina.js?v=2026-12-18-jam"></script>
 <script src="../ds/movimiento.js?v=2026-12-12-alice"></script>
 <script src="../js/sa-copia.js?v=2026-12-16-pruebas-secciones"></script>
-<script src="../js/sa-nav.js?v=2026-12-18-chat-c"></script>
+<script src="../js/sa-nav.js?v=2026-12-18-hoja"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
 <script src="../js/sa-destino.js?v=2026-12-18-chat-c"></script>
 <script src="../js/alma-fisica.js?v=2026-12-15-archivar"></script>
@@ -7118,11 +7118,28 @@ window.SAPulso = {
     if (now - P.obstT < 600) return P.obst;
     P.obstT = now; P.obst = [];
     document.querySelectorAll("button, .hola.on, .aviso, #sa-nav-root .san-ov-st, #sa-nav-root .san-ov-cap, #sa-nav-root .san-ob").forEach(function (e) {
+      if (e.closest("#alma-guia")) return;   // Alma guía se mide en cada cuadro (guiaCajas)
       var b = e.getBoundingClientRect(); if (!b.width || !b.height || (!/BUTTON/.test(e.tagName) && !e.classList.contains("san-ob") && !(e.textContent || "").trim())) return;
       var cs = getComputedStyle(e); if (cs.visibility === "hidden" || +cs.opacity < .15 || e.hidden) return;
       P.obst.push(e.id === "b-avion" ? { left: b.left, right: b.right, top: b.top, bottom: b.bottom, avion: true } : b);
     });
     return P.obst;
+  }
+  /* ALMA GUÍA EN CADA CUADRO (Juan, 18-dic-2026, captura del inicio: la píldora «Moment» debajo de «Imagen de cabañas · En
+     desarrollo»). Decisión 132 (docs/decisiones/132-la-roca-no-tapa-los-botones-de-una-hoja.md). La frase y los botones de
+     Alma guía (js/alma-guia.js) cambian de cantidad y de ancho (la música), siguen a la roca y los empuja la física: con la
+     medida cada 600 ms un nombre quedaba encima de una píldora que acababa de nacer o de moverse. Son pocos (la frase y dos
+     botones): se miden en cada cuadro, con la caja de sus letras, y ningún nombre de la órbita se pone encima. Lo revisa
+     .github/orbita.js (paso 9). */
+  function guiaCajas() {
+    var g = $("alma-guia"), l = [];
+    if (!g || g.hidden || !g.classList.contains("ag-on") || getComputedStyle(g).visibility === "hidden") return l;
+    g.querySelectorAll(".ag-b, .ag-frase").forEach(function (e) {
+      var b = e.getBoundingClientRect();
+      if (e.tagName !== "BUTTON") { try { var rg = document.createRange(); rg.selectNodeContents(e); var t = rg.getBoundingClientRect(); if (t.width) b = t; } catch (x) {} }
+      if (b.width && b.height) l.push({ left: b.left - 6, right: b.right + 6, top: b.top - 4, bottom: b.bottom + 4 });
+    });
+    return l;
   }
   function choca(r, l) { for (var i = 0; i < l.length; i++) { var b = l[i]; if (r.x < b.right && r.x + r.w > b.left && r.y < b.bottom && r.y + r.h > b.top) return true; } return false; }
   function tocaRoca(r, g) {
@@ -7176,10 +7193,13 @@ window.SAPulso = {
     /* la nube «Escucha lo que pienso» (js/alma-piensa.js): en su capa (#pob-nube, a la altura de las órbitas, sin física
        que la baje), pegada a la roca, arriba a la izquierda (la sigue; la Carpeta queda de respaldo); solo con pedidos en curso (nubeEnCurso); ella se va si la roca sale
        de su lugar (g.vis). Con el contador, el contador abre la lista. */
-    var enCurso = nubeEnCurso(P.s), ol = orbitas(g).largo;
+    /* sin la roca a la vista (una escena de la siesta, la apertura) no hay órbita (queModo: «nada»), pero el cuadro sigue:
+       antes orbitas(null) tiraba un error, el bucle se moría y los nombres quedaban congelados encima de lo que naciera
+       después (captura de Juan, 18-dic-2026: «Moment» debajo de «Imagen de cabañas»). Decisión 132. */
+    var enCurso = nubeEnCurso(P.s), ol = g ? orbitas(g).largo : null;
     nubecita(modo === "orbita" && enCurso ? { cx: g.cx, cy: g.cy, r: g.R, vis: g.vis, R: ol.ry, rx: ol.rx, W: g.W, H: g.H, capa: $("pob-nube"), carpeta: nubeCarpeta(), evitar: nubeEvitar } : null, enCurso);
     if (modo === "orbita") {
-      var o = orbitas(g), obst = obstaculos(now).filter(function (b) { return !b.avion; }), usadas = { rapido: 0, largo: 0 }, pos = [];
+      var o = orbitas(g), obst = obstaculos(now).filter(function (b) { return !b.avion; }).concat(guiaCajas()), usadas = { rapido: 0, largo: 0 }, pos = [];
       if (av) {
         /* El avión: en su órbita, deslizándose del borde de la roca (al aparecer) o de la otra órbita (al cambiar). */
         var ob = o[av.tipo], meta = (ob.rx + ob.ry) / 2;

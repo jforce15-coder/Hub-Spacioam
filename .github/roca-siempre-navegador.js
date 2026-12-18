@@ -239,6 +239,47 @@ const avisoFuera = (page) => page.evaluate(() => {
     await c2.close();
   }
 
+  /* 2b · La roca no tapa los botones de una hoja (Juan, 18-dic-2026, captura de Progreso de cada pedido; Decisión 132):
+     la hoja de la página queda debajo de la roca (z-index más bajo) y la roca se aparta de sus botones; al cerrarla, vuelve.
+     Decisión 132 (docs/decisiones/132-la-roca-no-tapa-los-botones-de-una-hoja.md) */
+  {
+    const c5 = await contexto(browser);
+    await c5.addInitScript(() => {
+      window.ALMA_PROGRESO = (a) => a !== 'progreso_lista' ? { ok: true } : { ok: true, max: 5, fijados: [], linea: ['recibido', 'analizando', 'construyendo', 'probando', 'unido', 'publicado', 'en_app'], etapas: [], roles: {},
+        pedidos: [{ id: 'p1', nombre: 'Pedido de prueba', etapa: { n: 6, t: 'En tu app', quien: 'Navegador', rol: 'navegador', frase: 'Ya está en tu app', tono: 'listo', hecho: true },
+          log: [{ k: 'recibido', t: 'Recibido', frase: 'Lo recibí', ts: Date.now() - 3e6 }, { k: 'en_app', t: 'En tu app', frase: 'Ya está', ts: Date.now() - 1e6 }], prs: ['https://github.com/o/r/pull/1'] }] };
+    });
+    const p5 = await c5.newPage(); p5.on('pageerror', (e) => errores.push('progreso: ' + e.message));
+    await p5.goto(srv.base + 'alma/progreso.html', { waitUntil: 'load' }); await espera(p5, 2500);
+    const antes5 = (await arriba(p5)).t.roca;
+    await p5.evaluate(() => document.querySelector('.ped .abrir').click()); await espera(p5, 2500);
+    const bajo = await p5.evaluate(() => {
+      const t = window.SANav.tapada(); if (!t.roca) return ['sin roca'];
+      const r = t.roca.d / 2;
+      return [...document.querySelectorAll('#det-bot .boton')].filter((b) => { const q = b.getBoundingClientRect(), x = Math.max(q.left, Math.min(t.roca.x, q.right)), y = Math.max(q.top, Math.min(t.roca.y, q.bottom)); return Math.hypot(x - t.roca.x, y - t.roca.y) < r; }).map((b) => b.textContent);
+    });
+    ok(!bajo.length, 'progreso · hoja con botones: la roca no tapa ninguno' + (bajo.length ? ' (tapa: ' + bajo.join(', ') + ')' : ''));
+    await foto(p5, '5b-progreso-hoja');
+    await p5.evaluate(() => document.getElementById('det-cerrar').click()); await espera(p5, 2500);
+    const desp5 = (await arriba(p5)).t.roca;
+    ok(antes5 && desp5 && Math.hypot(antes5.x - desp5.x, antes5.y - desp5.y) < 12, 'progreso · hoja cerrada: la roca vuelve a su lugar');
+    await c5.close();
+  }
+  /* 2c · Las órbitas sin la roca a la vista (una escena, la apertura): el cuadro sigue y los nombres no se congelan encima
+     de lo que nace después (Juan, 18-dic-2026: «Moment» debajo de «Imagen de cabañas»; Decisión 132). */
+  {
+    const c6 = await contexto(browser), p6 = await c6.newPage(); p6.on('pageerror', (e) => errores.push('órbitas sin roca: ' + e.message));
+    await p6.goto(srv.base + 'alma/inicio.html', { waitUntil: 'load' }); await espera(p6, 4500);
+    await p6.evaluate(() => window.AlmaOrbita && AlmaOrbita.probar([{ id: 'mp1', nombre: 'Pedido de prueba', paso: 'En desarrollo', fuente: 'desarrollo', estado: 'en_curso', fase: 'plan', desde: Date.now() }]));
+    await espera(p6, 2500);
+    const sigue = await p6.evaluate(() => new Promise((fin) => {
+      const st = document.createElement('style'); st.textContent = '#sa-nav-root .san-rock { visibility: hidden !important; }'; document.head.appendChild(st);
+      setTimeout(() => { st.remove(); const s = document.querySelector('.pob-s'), t1 = s && s.style.transform; setTimeout(() => fin(!!s && s.style.transform !== t1), 1500); }, 800);
+    }));
+    ok(sigue, 'inicio · órbitas: sin la roca a la vista un momento, los anillos y sus nombres siguen andando');
+    await c6.close();
+  }
+
   /* 3 · las páginas que antes no tenían roca */
   for (const pag of ['404.html', 'privacidad.html', 'diagnostico.html', 'design-system.html', 'alma/instalar.html', 'anillo/index.html', 'alma/creator-prueba.html']) {
     if (EXCEPCIONES[pag]) continue;

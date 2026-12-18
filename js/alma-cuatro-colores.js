@@ -13,24 +13,24 @@
      saturados y luminosos (el tubo) y borde, el mismo tono más hondo (el resplandor alrededor, que lo hace legible en claro).
      Coordinador peach orange, Buscador verde, Navegador azul y Revisor amarillo (antes blanco, que no se veía en claro).
      Los mismos en alma-app (SesionesReglas.Rol: colorHex, nucleoHex, haloHex). Decisión 062 (docs/decisiones/062-los-4-viven-en-la-isla.md) */
-  var ROLES = {
-    coordinador: ['#FFF2EA', '#FFA675', '#FF7A45', '#FF9A62'], buscador: ['#EDFFF4', '#4DF59A', '#0FBF5C', '#22DD77'],
-    navegador: ['#EEF5FF', '#5EA4FF', '#1F6BFF', '#3D8BFF'], revisor: ['#FFFBE3', '#FFDD3C', '#EA9600', '#FFC800']
-  };
+  /* Los números salen de ds/tokens/piezas.json (Una pieza por cosa, Decisión 136): tools/piezas-generar.js escribe este
+     bloque; no los cambies aquí a mano. */
+  /* PIEZAS: GENERADO por tools/piezas-generar.js desde ds/tokens/piezas.json; no lo edites a mano. */
+  var PIEZAS = {"version":1,"los4":{"orden":["coordinador","buscador","navegador","revisor"],"roles":{"coordinador":["#FFF2EA","#FFA675","#FF7A45","#FF9A62"],"buscador":["#EDFFF4","#4DF59A","#0FBF5C","#22DD77"],"navegador":["#EEF5FF","#5EA4FF","#1F6BFF","#3D8BFF"],"revisor":["#FFFBE3","#FFDD3C","#EA9600","#FFC800"]},"claro":{"coordinador":"#D54E00","buscador":"#008C40","navegador":"#1271FF","revisor":"#A87000"},"universo":{"lado":4.4,"R":2.1,"semilla":20261216,"nube":32,"nucleo":0.9,"punta":0.42,"valle":0.2,"aro":0.78,"aroAncho":0.44,"grupos":[{"k":0.45,"phi":28,"s":11,"dir":1},{"k":0.8,"phi":-52,"s":8,"dir":1},{"k":0.3,"phi":109,"s":15,"dir":-1}],"titila":[1.6,2.2,2.9,1.9,2.5,3.3],"borde":{"n":14,"s":50}}},"escala":{"pequeno":16,"mediano":24,"grande":44,"pildora_alto":36,"toque":44},"estados":{"aro":{"diametro":0.82,"ancho":0.1,"ancho_min":1.2,"crece":1.25},"descansa":{"escala":0.85,"opacidad":1,"borde":false,"aro":null,"punteado":false,"late":0},"en_cola":{"escala":0.7,"opacidad":0.55,"borde":false,"aro":"propio","punteado":true,"late":0},"trabaja":{"escala":1,"opacidad":1,"borde":true,"aro":"propio","punteado":false,"late":0},"te_toca":{"escala":1,"opacidad":1,"borde":false,"aro":"#E9826A","punteado":false,"late":1.4},"listo":{"escala":0.85,"opacidad":1,"borde":false,"aro":"#3F9E6E","punteado":false,"late":0},"trabado":{"escala":0.85,"opacidad":1,"borde":false,"aro":"#E3A008","punteado":false,"late":0}},"roca":{"escala":{"pequeno":{"chat":38},"mediano":{"bandeja":46,"boton":74},"grande":{"llamada":180}}}};
+  /* fin PIEZAS */
+  var ROLES = PIEZAS.los4.roles;
   /* Su borde en claro (Juan, 16-dic-2026: lo que pedía era que se vieran en claro, y el neón tiene que leerse en los dos
      temas): el mismo tono, más saturado y hondo, para el contorno del punto cuando lo de atrás es claro (la oreja con el
      tema claro, la barra de día). Llega a 3:1 contra la barra de día (#E2DAD9) y contra el blanco; el oscuro no cambia.
      Los mismos en alma-app (SesionesReglas.Rol.claroHex). Decisión 062 */
-  var CLARO = { coordinador: '#D54E00', buscador: '#008C40', navegador: '#1271FF', revisor: '#A87000' };
+  var CLARO = PIEZAS.los4.claro;
   /* El mini universo B (Juan, 16-dic-2026), en unidades de su caja (de -lado a lado, la de la chispa): R, el radio de su nube;
      tres órbitas inclinadas (k: cuánto se aplasta; phi: hacia dónde se inclina, en grados; s: segundos por vuelta; dir:
      sentido); titila: los segundos de ida de cada titileo (de 1 a 0,35 y vuelta: menos de 1 vez por segundo); su borde
      (grande: 14 partículas, una vuelta en 50 s); núcleo, punta y valle de la estrella y su aro en claro (en R y en la punta).
      Los mismos en alma-app (LosCuatroIslaReglas.Chispa; lo revisan .github/los4-isla.js y Pruebas/LosCuatroIsla). */
-  var ROLE_ORDEN = ['coordinador', 'buscador', 'navegador', 'revisor'];
-  var UNI = { lado: 4.4, R: 2.1, semilla: 20261216, nube: 32, nucleo: 0.9, punta: 0.42, valle: 0.2, aro: 0.78, aroAncho: 0.44,
-    grupos: [{ k: 0.45, phi: 28, s: 11, dir: 1 }, { k: 0.8, phi: -52, s: 8, dir: 1 }, { k: 0.3, phi: 109, s: 15, dir: -1 }],
-    titila: [1.6, 2.2, 2.9, 1.9, 2.5, 3.3], borde: { n: 14, s: 50 } };
+  var ROLE_ORDEN = PIEZAS.los4.orden;
+  var UNI = PIEZAS.los4.universo;
   /* el azar con semilla (mulberry32, el mismo de la app: LosCuatroIslaReglas.Azar) */
   function azar(s) { var a = s >>> 0; return function () { a = (a + 0x6D2B79F5) >>> 0; var t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
   /* las partículas de uno (k: 0 Coordinador … 3 Revisor): su nube (órbita g, radio r, ángulo th, tamaño rad, titileo ti) y su borde */
@@ -108,5 +108,54 @@
       (w.document.head || w.document.documentElement).appendChild(st);
     }
   } catch (e) {}
+
+  /* LA PIEZA DE LOS 4 (Una pieza por cosa, Decisión 136; Juan, 18-dic-2026: «Los mismos Cuatro Fantásticos que vemos en el
+     navegador, en el área de fotos, en la isla, en Pendientes: exactamente los mismos en todas las pantallas. Cada uno con su
+     personalidad, características y color, pero unificar diseño»). SAPiezas.los4(rol, { tam, estado, claro }) → un <span>
+     con SU dibujo de siempre (la chispa de arriba, el mini universo B) del tamaño de la escala común (tam: «pequeno» 16,
+     «mediano» 24, «grande» 44 o un número) y su estado (descansa, en_cola, trabaja, te_toca, listo, trabado: cómo se ve cada
+     uno sale de PIEZAS.estados). claro: lo de atrás es claro (su borde en su tono hondo). SAPiezas.los4.estado(el, e) cambia
+     el estado sin volver a dibujarlo. Ninguna pantalla pinta a Los 4 con un punto propio: lo revisa .github/piezas.js. Se
+     mueve solo con las animaciones del navegador (sin relojes propios) y con reducir movimiento queda quieta.
+     Decisión 136 (docs/decisiones/136-una-pieza-por-cosa.md) */
+  var nPieza = 0;
+  var ALIAS = { trabajando: 'trabaja', toca: 'te_toca', teToca: 'te_toca', permiso: 'te_toca', pide: 'te_toca', cola: 'en_cola', espera: 'en_cola', quieto: 'descansa', libre: 'descansa', trabada: 'trabado', apagado: 'trabado', hecho: 'listo' };
+  function estadoDe(e) { e = String(e || 'descansa').replace(/-/g, '_'); e = ALIAS[e] || e; return PIEZAS.estados[e] && e !== 'aro' ? e : 'descansa'; }
+  function tamDe(t) { var E = PIEZAS.escala; return typeof t === 'number' && t > 0 ? t : E[t] || E.pequeno; }
+  function ponEstado(el, e) {
+    var rol = el.getAttribute('data-rol'), est = estadoDe(e), E = PIEZAS.estados[est], A = PIEZAS.estados.aro, t = +el.getAttribute('data-tam') || PIEZAS.escala.pequeno;
+    var aro = E.aro === 'propio' ? (el.classList.contains('claro') ? CLARO[rol] : ROLES[rol][3]) : E.aro;
+    el.setAttribute('data-estado', est);
+    var s = el.style; s.setProperty('--sap-k', E.escala); s.setProperty('--sap-o', E.opacidad); s.setProperty('--sap-aro', aro || 'transparent');
+    s.setProperty('--sap-late', (E.late || 0) + 's'); s.setProperty('--sap-crece', A.crece);
+    var b = el.querySelector('.sap-aro'); if (b) b.className = 'sap-aro' + (aro ? '' : ' no') + (E.punteado ? ' pt' : '') + (E.late ? ' late' : '');
+    return el;
+  }
+  var CSS_PIEZA = '.sap-los4{position:relative;display:inline-block;flex:none;width:var(--sap-t);height:var(--sap-t);vertical-align:middle;line-height:0}' +
+    '.sap-los4 .sap-u{display:block;width:100%;height:100%;transform:scale(var(--sap-k,1));opacity:var(--sap-o,1);transition:transform .35s cubic-bezier(.23,1,.32,1),opacity .35s}' +
+    '.sap-los4 svg{display:block;width:100%;height:100%;overflow:visible}.sap-los4 :is(.c4-gi,.c4-ti),.sap-los4 .sap-aro.late{animation-delay:var(--sap-fase,0s)}.sap-los4[data-estado=trabaja] .c4-rim{opacity:1}' +
+    '.sap-los4.claro .c4-bo{opacity:1}.sap-los4.claro .c4-pt{fill:var(--c4-ptc)}' +
+    '.sap-los4 .sap-aro{position:absolute;left:50%;top:50%;width:var(--sap-aro-d);height:var(--sap-aro-d);margin:calc(var(--sap-aro-d) / -2) 0 0 calc(var(--sap-aro-d) / -2);box-sizing:border-box;border-radius:50%;border:var(--sap-aro-w) solid var(--sap-aro);pointer-events:none}' +
+    '.sap-los4 .sap-aro.no{display:none}.sap-los4 .sap-aro.pt{border-style:dashed}.sap-los4 .sap-aro.late{animation:sap-late var(--sap-late) ease-out infinite}' +
+    '@keyframes sap-late{from{transform:scale(1);opacity:1}to{transform:scale(var(--sap-crece));opacity:0}}' +
+    '@media (prefers-reduced-motion: reduce){.sap-los4 .sap-aro.late{animation:none}.sap-los4 .sap-u{transition:none}}';
+  function los4(x, o) {
+    o = o || {};
+    var doc = w.document, rol = rolDe(x) || 'coordinador', t = tamDe(o.tam), A = PIEZAS.estados.aro;
+    if (doc.getElementById && !doc.getElementById('sap-los4-css') && doc.createElement) { var st = doc.createElement('style'); st.id = 'sap-los4-css'; st.textContent = CSS_PIEZA; (doc.head || doc.documentElement).appendChild(st); }
+    var el = doc.createElement('span');
+    el.className = 'sap-los4' + (o.claro ? ' claro' : '');
+    el.setAttribute('data-rol', rol); el.setAttribute('data-tam', t); el.setAttribute('aria-hidden', 'true');
+    el.style.setProperty('--sap-t', t + 'px'); el.style.setProperty('--sap-aro-d', Math.round(A.diametro * t * 10) / 10 + 'px'); el.style.setProperty('--sap-aro-w', Math.max(A.ancho_min, Math.round(A.ancho * t * 10) / 10) + 'px');
+    /* la fase sale del reloj de pared: una pantalla que se vuelve a pintar no hace saltar su giro ni su latido */
+    el.style.setProperty('--sap-fase', '-' + (Date.now() % 3600000) + 'ms');
+    el.innerHTML = '<i class="sap-u">' + C.chispa(rol, 'sap' + (++nPieza) + '-') + '</i><b class="sap-aro no"></b>';
+    return ponEstado(el, o.estado);
+  }
+  los4.estado = ponEstado;
+  los4.estados = function () { return Object.keys(PIEZAS.estados).filter(function (k) { return k !== '_' && k !== 'aro'; }); };
+  var P = w.SAPiezas = w.SAPiezas || {};
+  P.tokens = PIEZAS; P.escala = PIEZAS.escala; P.los4 = los4; P.colores = C;
+  /* AlmaCuatroColores es el mismo objeto de siempre (alias de SAPiezas.colores): las pantallas que ya lo leen no cambian. */
   w.AlmaCuatroColores = C;
 })(window);

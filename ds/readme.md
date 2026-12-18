@@ -204,6 +204,23 @@ el **loader canónico**, donde el logo rebota (`sa-bounce`) sobre una sombra el�
 **Sin anillo giratorio**: un spinner es vocabulario de dashboard genérico y no pertenece a esta marca.
 Todo respeta `prefers-reduced-motion`.
 
+### Piezas compartidas (Decisión 136)
+**Una pieza por cosa.** Los 4 se ven igual en el navegador, Ordenar, la isla, Pendientes y donde aparezcan: se dibujan
+solo con su pieza (`SAPiezas.los4(rol, { tam, estado, claro })`; en la app `PiezaLos4`), nunca con un punto de color propio.
+La roca, con `SAPiezas.roca(el, { tam })` (la misma piedra). Los números salen de `ds/tokens/piezas.json` (los escribe
+`tools/piezas-generar.js`):
+
+| Escala | Lado | Roca |
+|---|---|---|
+| pequeño | 16 | chat 38 |
+| mediano | 24 | bandeja 46 · botón 74 |
+| grande | 44 | llamada 180 |
+| píldora | 36 de alto (44 de toque) | |
+
+Estados de la pieza de Los 4: **descansa**, **en cola** (más chica, tenue, aro punteado: espera su turno, no está
+parada), **trabaja** (entera, con su borde de partículas y su aro), **te toca** (aro durazno que late), **listo** (aro
+verde) y **trabado** (aro ámbar). Con reducir movimiento, quieta.
+
 ### Estados de interacción
 - **Hover:** cards suben 3px y pasan a `--shadow-md`; botones se oscurecen un pelo (brightness .94) y ganan `--shadow-sm`; links bajan a opacidad .6; filas de tabla se tiñen de `--bg-alt`.
 - **Press:** `scale(0.98)`. Sin cambio de color.

@@ -91,7 +91,7 @@ const colores = fs.readFileSync(path.join(R, 'js/alma-cuatro-colores.js'), 'utf8
 ok(/<span class="i4-a">' \+ chispa\(r\) \+ '<\/span>/.test(isla) && /if \(!u\.querySelector\("svg"\)\) u\.querySelector\("\.i4-a"\)\.innerHTML = chispa\(r\);/.test(isla), 'cada uno de la fila lleva su chispa (AlmaCuatroColores.chispa: su mini universo de partículas): ' + DIBUJO);
 ok(!/\.i4-a svg \{[^"]*display:\s*none|\.i4-u svg \{[^"]*display:\s*none|\.i4-[auk] \{[^"]*background:\s*var\(--c\)/.test(filaCss), 'en la fila nada esconde su dibujo ni lo cambia por un círculo de color: ' + DIBUJO);
 ok(/--i4-uni/.test(filaCss) && /S\.el\.style\.setProperty\("--i4-uni", \(U\.lado \/ U\.R\)/.test(isla), 'su nube de partículas mide la cara de la fila (--i4-uni = UNI.lado / UNI.R): el tamaño cambia, el dibujo no');
-ok(/class="c4-pt"/.test(colores) && /c4-gira/.test(colores) && /<polygon points=/.test(colores) && /nube: 32/.test(colores), 'el mini universo (AlmaCuatroColores.chispa) sigue con su nube de 32 partículas que giran y su estrella: ' + DIBUJO);
+ok(/class="c4-pt"/.test(colores) && /c4-gira/.test(colores) && /<polygon points=/.test(colores) && /"?nube"?: ?32\b/.test(colores), 'el mini universo (AlmaCuatroColores.chispa) sigue con su nube de 32 partículas que giran y su estrella: ' + DIBUJO);
 const marca = (isla.match(/'<div class="i4-u[^;]*;/) || [''])[0];
 ok(marca && !/i4-es|<span class="i4-(?!a|k)|textContent/.test(marca) && !/\.i4-es\b/.test(isla), 'solo las 4 esferas: nada de texto debajo de cada una (Juan, 17-dic-2026: «No me gusta que tenga el texto de libre abajo»)');
 ok(/\.isla4\.fila \.i4-u:not\(\.dentro\) \{ opacity: 1; \}/.test(isla), 'encendidos se ven encendidos: opacidad 1 en la fila (Juan, 17-dic-2026: «están como apagados»)');

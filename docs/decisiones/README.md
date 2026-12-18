@@ -173,3 +173,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 132 | [Alma y su entorno: todo reacciona a su paso](132-alma-y-su-entorno.md) | vigente |
 | 131 | [Pago de tarjetas: un lector fijo por banco, sin IA, y Alma nunca paga](131-tarjetas-sin-ia.md) | vigente |
 | 133 | [Reserva de cupo para huéspedes y lo de fondo por GitHub: una sola función decide](133-reserva-de-huespedes-y-fondo-en-github.md) | vigente |
+| 136 | [Una pieza por cosa: Los 4 con una sola pieza en todas las pantallas y la roca en la escala común](136-una-pieza-por-cosa.md) | vigente |

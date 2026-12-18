@@ -1,0 +1,40 @@
+{
+  "_": "Una pieza por cosa (Juan, 18-dic-2026: «Los mismos Cuatro Fantásticos que vemos en el navegador, en el área de fotos, en la isla, en Pendientes: exactamente los mismos en todas las pantallas»). Única fuente de las piezas compartidas: Los 4 (sus colores en neón, su borde en claro y su mini universo con la chispa, Decisión 062), la escala común (pequeño, mediano, grande y la píldora), los estados de la pieza de Los 4 y la escala de la roca (cada tamaño es uno de ds/tokens/roca.json › tamanos: la roca no cambia su dibujo). No se copian a mano: node tools/piezas-generar.js escribe el bloque PIEZAS de js/alma-cuatro-colores.js y de js/sa-nav.js, y Alma/Piezas/PiezasTokens.swift (alma-app). Lo revisa .github/piezas.js. Decisión 136 (docs/decisiones/136-una-pieza-por-cosa.md).",
+  "version": 1,
+  "los4": {
+    "_": "[centro, luz, borde, punto] de cada uno en neón; claro: su borde en claro (3:1 contra la barra de día y el blanco); universo: el mini universo B en unidades de su caja (Decisión 062). Los mismos de alma-app (SesionesReglas.Rol y LosCuatroIslaReglas.Chispa).",
+    "orden": ["coordinador", "buscador", "navegador", "revisor"],
+    "roles": {
+      "coordinador": ["#FFF2EA", "#FFA675", "#FF7A45", "#FF9A62"],
+      "buscador": ["#EDFFF4", "#4DF59A", "#0FBF5C", "#22DD77"],
+      "navegador": ["#EEF5FF", "#5EA4FF", "#1F6BFF", "#3D8BFF"],
+      "revisor": ["#FFFBE3", "#FFDD3C", "#EA9600", "#FFC800"]
+    },
+    "claro": { "coordinador": "#D54E00", "buscador": "#008C40", "navegador": "#1271FF", "revisor": "#A87000" },
+    "universo": { "lado": 4.4, "R": 2.1, "semilla": 20261216, "nube": 32, "nucleo": 0.9, "punta": 0.42, "valle": 0.2, "aro": 0.78, "aroAncho": 0.44,
+      "grupos": [{ "k": 0.45, "phi": 28, "s": 11, "dir": 1 }, { "k": 0.8, "phi": -52, "s": 8, "dir": 1 }, { "k": 0.3, "phi": 109, "s": 15, "dir": -1 }],
+      "titila": [1.6, 2.2, 2.9, 1.9, 2.5, 3.3], "borde": { "n": 14, "s": 50 } }
+  },
+  "escala": {
+    "_": "El lado de la caja de una pieza (px de la web = puntos del iPhone; su resplandor llena la caja). pildora_alto: el alto de la píldora (la de Los 4 en el navegador: los 4 en pequeño y «Los 4»). Toda pieza tocable vive en 44 o más de toque.",
+    "pequeno": 16, "mediano": 24, "grande": 44, "pildora_alto": 36, "toque": 44
+  },
+  "estados": {
+    "_": "Cómo se ve la pieza de Los 4 en cada estado. escala: cuánto de su caja (1 entera); opacidad; borde: su borde de partículas encendido (solo grande y trabajando); aro: el anillo alrededor (null: sin aro; «propio»: de su color; o un color); punteado: el aro en guiones (en cola: espera su turno); late: s por latido del aro (0: quieto; con reducir movimiento, quieto siempre). El aro va a aro.diametro de la caja y mide aro.ancho de ella (mínimo aro.ancho_min px); al latir crece hasta aro.crece y se apaga (LosCuatroIslaReglas.Aro de la app: late 1,4 s, crece 1,25). descansa y en_cola nunca giran más rápido que trabaja: en cola se ve más chico, tenue y con su aro punteado, para que no parezca parado (Juan, 18-dic-2026: «pareciera que hay muchas paradas, pero seguramente muchas de esas que están paradas es porque están en cola»).",
+    "aro": { "diametro": 0.82, "ancho": 0.1, "ancho_min": 1.2, "crece": 1.25 },
+    "descansa": { "escala": 0.85, "opacidad": 1, "borde": false, "aro": null, "punteado": false, "late": 0 },
+    "en_cola": { "escala": 0.7, "opacidad": 0.55, "borde": false, "aro": "propio", "punteado": true, "late": 0 },
+    "trabaja": { "escala": 1, "opacidad": 1, "borde": true, "aro": "propio", "punteado": false, "late": 0 },
+    "te_toca": { "escala": 1, "opacidad": 1, "borde": false, "aro": "#E9826A", "punteado": false, "late": 1.4 },
+    "listo": { "escala": 0.85, "opacidad": 1, "borde": false, "aro": "#3F9E6E", "punteado": false, "late": 0 },
+    "trabado": { "escala": 0.85, "opacidad": 1, "borde": false, "aro": "#E3A008", "punteado": false, "late": 0 }
+  },
+  "roca": {
+    "_": "La roca entra a la escala común sin cambiar su dibujo: cada tamaño de la escala nombra sus usos, y cada uso es un tamaño de ds/tokens/roca.json › tamanos (lo revisa .github/piezas.js). SAPiezas.roca(el, { tam: \"mediano\" }) → el primero de su lista; { tam: \"boton\" } → ese uso.",
+    "escala": {
+      "pequeno": { "chat": 38 },
+      "mediano": { "bandeja": 46, "boton": 74 },
+      "grande": { "llamada": 180 }
+    }
+  }
+}

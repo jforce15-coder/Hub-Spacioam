@@ -87,31 +87,46 @@ ok(/secreto = Utilities\.getUuid\(\)/.test(GS), 'el Hub da un secreto por ficha 
 
 // 6. El Director automático (Juan, 14-dic-2026, banco «Varias cámaras»: B; Decisión 134 (docs/decisiones/134-director-automatico-del-en-vivo.md))
 const cam = (id, nivel, video) => ({ id, nombre: id.toUpperCase() + ' Apellido', nivel, video: video !== false });
-ok(R.CORTE_COMPASES === 2 && R.corteMs(120) === 4000 && R.corteMs(60) === 8000 && R.corteMs(999) === R.corteMs(96),
-  'el director corta cada 2 compases de 4 tiempos del tempo de quien abrió (a 120 bpm, cada 4 s); un tempo raro cuenta como 96');
+ok(R.CORTE_COMPASES === 2 && R.corteMs(120) === 4000 && R.corteMs(60) === 8000 && R.corteMs(999) === R.corteMs(96) && R.corteMs(120, 2, 3) === 3000,
+  'sin la música andando, el director corta cada 2 compases por tiempo (a 120 bpm: 4 s en 4/4, 3 s en vals)');
+let c = R.cortar({ corriendo: true, beat: 7.9, bpb: 4, marca: 0 });
+ok(!c.corta && c.marca === 0 && R.cortar({ corriendo: true, beat: 8.05, bpb: 4, marca: 0 }).corta, 'con la música andando, corta justo al cruzar cada bloque de 2 compases del reloj de Jam Studio (4/4: en el tiempo 8)');
+ok(!R.cortar({ corriendo: true, beat: 5.9, bpb: 3, marca: 0 }).corta && R.cortar({ corriendo: true, beat: 6.02, bpb: 3, marca: 0 }).corta, 'en vals (3 tiempos) corta en el tiempo 6, no en el 8');
+ok(!R.cortar({ corriendo: true, beat: 40, bpb: 4, marca: null }).corta, 'el primer vistazo al reloj solo toma la marca: no corta a mitad de bloque');
+ok(R.accion(0, 0, 1000) === 0 && R.accion(0, 4, 1000) > R.UMBRAL && R.accion(0.05, 0, 1000) === 0.05,
+  'la acción es el micrófono + las notas tocadas en vivo (JamVivoReglas.accion), no la salida con el loop');
 let d = R.director({ camaras: [cam('yo', 0.01), cam('ana', 0.3), cam('beto', 0.05)], actual: 'todos' });
-ok(d.pantalla === 'ana' && /^ANA suena más$/.test(d.porque), 'sale en pantalla la cámara donde hay acción (la que más suena) y dice por qué: ' + JSON.stringify(d));
+ok(d.pantalla === 'ana' && d.motivo === 'mas' && d.nombre === 'ANA', 'sale en pantalla la cámara donde hay acción: ' + JSON.stringify(d));
 d = R.director({ camaras: [cam('yo', 0.21), cam('ana', 0.24), cam('beto', 0)], actual: 'yo' });
-ok(d.pantalla === 'todos' && /juntos/.test(d.porque), 'si dos tocan parejo, se ven todos («Tocan juntos»)');
+ok(d.pantalla === 'todos' && d.motivo === 'juntos', 'si dos tocan parejo, se ven todos («Tocan juntos»)');
 d = R.director({ camaras: [cam('yo', 0.18), cam('ana', 0.15), cam('beto', 0)], actual: 'ana' });
-ok(d.pantalla === 'ana' && /sigue tocando/.test(d.porque), 'no le corta a quien está en pantalla y sigue tocando si el otro no suena 30 % más');
+ok(d.pantalla === 'ana' && d.motivo === 'sigue', 'no le corta a quien está en pantalla y sigue tocando si el otro no toca 30 % más');
 d = R.director({ camaras: [cam('yo', 0.4), cam('ana', 0.15)], actual: 'ana' });
-ok(d.pantalla === 'yo', 'sí corta cuando otro suena claramente más');
+ok(d.pantalla === 'yo', 'sí corta cuando otro toca claramente más');
 d = R.director({ camaras: [cam('yo', 0.4), cam('ana', 0.3, false)], actual: 'todos' });
-ok(d.pantalla === 'yo' && /única cámara/.test(d.porque), 'una cámara apagada nunca sale en pantalla');
+ok(d.pantalla === 'yo' && d.motivo === 'unica', 'una cámara apagada nunca sale en pantalla');
 d = R.director({ camaras: [cam('yo', 0.4, false), cam('ana', 0.3, false)] });
-ok(d.pantalla === 'todos' && /cámara/.test(d.porque), 'sin cámaras prendidas se ven todos');
+ok(d.pantalla === 'todos' && d.motivo === 'sincam', 'sin cámaras prendidas se ven todos');
 d = R.director({ camaras: [cam('yo', 0), cam('ana', 0.001)], actual: 'ana' });
-ok(d.pantalla === 'todos' && /Silencio/.test(d.porque), 'en silencio se ven todos');
+ok(d.pantalla === 'todos' && d.motivo === 'silencio', 'en silencio se ven todos');
 d = R.director({ camaras: [cam('yo', 0.5), cam('ana', 0), cam('beto', 0)], actual: 'yo', fija: 'beto' });
-ok(d.pantalla === 'beto' && /^Fijaste a BETO$/.test(d.porque), 'una cámara fijada se queda en pantalla aunque no toque');
+ok(d.pantalla === 'beto' && d.motivo === 'fija', 'una cámara fijada se queda en pantalla aunque no toque');
 d = R.director({ camaras: [cam('yo', 0.5), cam('ana', 0, false)], fija: 'ana' });
 ok(d.pantalla === 'yo', 'si la cámara fijada se apaga, vuelve a decidir el director');
-ok(R.textoDirector({ porque: 'ANA suena más' }) === 'Director · ANA suena más', 'la línea del Escenario dice «Director · <por qué>»');
-ok(/R\.director\(\{ camaras: camaras\(\)/.test(UI) && !/porque: '[^']/.test(UI.replace(/m\.porque/g, '')),
-  'js/jam-vivo.js no decide ni escribe el por qué a mano: todo sale de JamVivoReglas.director');
-ok(/D\.t = setInterval\(medir, 200\)/.test(UI) && /function pararDirector\(\) \{\s*clearInterval\(D\.t\)/.test(UI) &&
-  (UI.match(/pararDirector\(\)/g) || []).length >= 4, 'el director mide cada 200 ms sin bucle de animación y se apaga al terminar, al salir y si falla abrir');
+const T = (m, n, v) => R.textoDirector({ motivo: m, nombre: n }, v);
+ok(T('mas', 'Ana', {}) === 'Director · Ana toca más' && T('mas', 'Juan', { yo: true }) === 'Director · Tú tocas más', 'la línea dice el por qué, y «Tú» cuando la cámara en pantalla es la de quien lee');
+ok(T('fija', 'Beto', { anfitrion: true, fijable: true }) === 'Director · Fijaste a Beto · toca otra vez para soltar' && T('fija', 'Beto', { quien: 'Juan Pérez' }) === 'Director · Juan fijó a Beto',
+  '«Fijaste» solo lo lee quien fijó; el invitado lee «<quien abrió> fijó a …»');
+ok(/toca una cámara para fijarla$/.test(T('mas', 'Ana', { anfitrion: true, fijable: true })) && !/fijar/.test(T('mas', 'Ana', { fijable: true })), 'quien abrió lee cómo fijar; el invitado no');
+ok(R.MOTIVOS.every((m) => T(m, 'Ana', {}).indexOf('Director · ') === 0) && T('otro', 'x', {}) === '', 'cada motivo tiene su frase; uno desconocido no pinta nada');
+ok(/R\.director\(\{ camaras: camaras\(\)/.test(UI) && /R\.textoDirector\(/.test(UI) && !/Director · |suena más|toca más/.test(UI),
+  'js/jam-vivo.js no decide ni escribe el por qué a mano: todo sale de JamVivoReglas.director y textoDirector');
+ok(/function miAnalizador\(\) \{[\s\S]*?V\.micGan\.connect\(a\)/.test(UI) && !/function miAnalizador\(\) \{[\s\S]{0,400}?salida\(\)/.test(UI) && /R\.accion\(/.test(UI),
+  'cada aparato mide SU micrófono (no la salida de Jam Studio) más sus notas en vivo');
+ok(/D\.t = setInterval\(escuchar, 100\)/.test(UI) && /if \(!ctxListo\(\)\)[^\n]*return; \}/.test(UI), 'el director escucha con un reloj de 100 ms y con el audio suspendido no suma ni corta');
+ok(/function terminar\(\) \{[\s\S]*?pararDirector\(\)/.test(UI) && /function salirLimpio\(avisar\) \{[\s\S]*?pararDirector\(\)/.test(UI) && /\.catch\(function \(\) \{\s*V\.abriendo = false;[\s\S]*?pararDirector\(\)/.test(UI),
+  'el director se apaga al terminar, al salir y si falla abrir (cada sitio por separado)');
 ok(/D\.pantalla !== 'todos'[^\n]*classList\.contains\('pantalla'\)/.test(UI), 'lo que el director tiene en pantalla es lo que se graba (dibujar)');
+ok(/if \(circ && V\.rol === 'anfitrion' && prendida\)/.test(UI), 'solo se puede fijar un asiento con la cámara prendida');
 
 process.exit(fallo);

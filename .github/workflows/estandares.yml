@@ -545,7 +545,7 @@ jobs:
         # 18-dic-2026 (Decisión 113): todo trabajo pasa por el Consejo antes de llegarle a Juan, en las sesiones (/consejo) y en Alma.
         run: node .github/consejo.js
 
-      - name: El PR trae el bloque «Consejo» en su Evidencia (o «Consejo: no aplica: <por qué>»)
+      - name: El PR trae el bloque «Consejo» en su Evidencia (o «Consejo no aplica» con su porqué)
         run: CUERPO="$CUERPO" node .github/consejo.js --pr
 
       - name: El PR trae evidencia (aviso)

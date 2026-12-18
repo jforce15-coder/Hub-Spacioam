@@ -46,6 +46,12 @@ jobs:
           node .github/correcciones.js
           node .github/correcciones.js --prueba
 
+      - name: Sin marcas de choque de git (<<<<<<<, =======, >>>>>>>) en ningún archivo
+        # 18-dic-2026: un choque mal resuelto en docs/GLOSARIO.md llegó a main dentro de una unión con squash.
+        run: |
+          if git grep -nE '^(<<<<<<< |>>>>>>> )' -- . ':!*.png' ':!*.jpg' ; then
+            echo "Hay marcas de choque de git sin resolver. Deja las dos versiones bien unidas y borra las marcas."; exit 1
+          fi
       - name: Registros de decisión completos, con su línea en el código y sin punteros rotos (docs/decisiones)
         # 1-dic-2026 (el video del prompt de Matt Pocock): las decisiones grandes viven en docs/decisiones y el código guarda
         # su comentario y una línea que apunta ahí; si el código se mueve o la línea se borra, falla.

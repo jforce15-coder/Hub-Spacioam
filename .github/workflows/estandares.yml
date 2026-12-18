@@ -917,6 +917,9 @@ jobs:
       - name: Salida al huésped, el razonamiento interno de Alma se recorta o no sale, por Hospitable, WhatsApp y redes (dobles)
         # 18-nov-2026: un huésped de una consulta recibió el análisis interno de Alma antes de la respuesta (caso anonimizado).
         run: node .github/salida-huesped.js apps-script
+      - name: Chat conversacional, el acta de la llamada, el pedido de Claude y el preámbulo interno no se ven en ningún camino a la pantalla (dobles)
+        # 18-dic-2026: Juan leía en el chat el acta de ElevenLabs y el pedido de Claude a Alma; el chat es 100 % conversacional.
+        run: node .github/chat-dicho.js apps-script
       - name: Cola en error, cola_errores y cola_reprocesar buscan en toda la hoja por bloques y un 400 de Hospitable trae su motivo (dobles)
         # 21-nov-2026: solo se miraban las últimas 500 filas y las del 16-17 nov no se podían ver ni reprocesar.
         run: node .github/cola-reproceso.js apps-script

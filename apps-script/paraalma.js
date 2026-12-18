@@ -266,7 +266,9 @@ function paraAlmaEjecutar_(adm, inst) {
     if (tt && Number(tt.creado) >= t0 && !tt.espera) temaCerrar_(tt, 'Instrucción de Claude respondida: ' + (resp || 'Listo.').replace(/\s+/g, ' ').slice(0, 140));
   } catch (e) { console.error('paraAlma tema: ' + e); }
   try { resp = formatearMensaje_(resp); } catch (e) {}
-  try { opGuardar_(adm, 'alma', PARA_ALMA_CANAL_, 'Claude me pidió (de tu parte): «' + inst.instruccion.slice(0, 400) + '»\n\n' + (resp || 'Listo.'), hechas); } catch (e) { console.error('paraAlma chat: ' + e); }
+  /* El chat es 100 % conversacional (Juan, 18-dic-2026): en el texto solo la respuesta de Alma; la instrucción de Claude va
+     aparte, como acción interna (no se ve en el chat ni cuenta como «hecho» en el historial del agente: no tiene resumen). */
+  try { opGuardar_(adm, 'alma', PARA_ALMA_CANAL_, resp || 'Listo.', hechas.concat([{ tipo: 'pedido_claude', interno: true, instruccion: inst.instruccion.slice(0, 400) }])); } catch (e) { console.error('paraAlma chat: ' + e); }
   var fallidas = hechas.filter(function (h) { return h && h.error; });
   /* Público: cada acción con datos fijos (sin su resumen ni el texto enviado) y todo pasa por el limpiador con los nombres
      de este turno. El detalle completo queda en el chat de Juan (opGuardar_ de arriba). */
@@ -275,7 +277,7 @@ function paraAlmaEjecutar_(adm, inst) {
     '\n\n**Lo que respondí**\n' + paraAlmaSinEnvios_(resp || 'Listo.', hechas).split('\n').map(function (l) { return '> ' + l; }).join('\n');
   var nombres = paraAlmaNombresDe_(hechas);
   texto = paraAlmaPublico_(texto, nombres);
-  return { ok: !fallidas.length, texto: texto, error: fallidas.map(function (h) { return (h.resumen || h.tipo) + ': ' + h.error; }).join('; '), hechas: hechas };   // el error, solo para el WhatsApp a Juan
+  return { ok: !fallidas.length, texto: texto, resp: resp || 'Listo.', error: fallidas.map(function (h) { return (h.resumen || h.tipo) + ': ' + h.error; }).join('; '), hechas: hechas };   // el error, solo para el WhatsApp a Juan
 }
 
 /* La pasada (procesarCola, cada 2 min). inicio: cuándo empezó la pasada, para el tope de tiempo. Una instrucción por pasada. */
@@ -320,8 +322,9 @@ function paraAlmaUno_(i, est, inicio, yaHubo) {
     catch (e) { res = { ok: false, texto: 'Falló: ' + String((e && e.message) || e).slice(0, 300) + '. No lo reintento sola: si hace falta, abre otro issue.', error: String((e && e.message) || e).slice(0, 200) }; }
     if (!res.texto) res.texto = 'Falló: ' + res.error + '. No lo reintento sola: si hace falta, abre otro issue.';
     if (inst.responder_a === 'whatsapp' && (adm.tels || []).length) {
-      var corto = inst.instruccion.replace(/\s+/g, ' ').slice(0, 140) + (inst.instruccion.length > 140 ? '…' : '');
-      try { waEnviar_(adm.wa || adm.tels[0], 'Claude me pidió de tu parte: «' + corto + '»; ' + (res.ok ? 'ya quedó.' : 'no se pudo: ' + String(res.error).slice(0, 200) + '.'), { conversa: true }); } catch (e) { console.error('paraAlma WhatsApp: ' + e); }
+      /* En voz de Alma, solo el resultado (Juan, 18-dic-2026: nada de «Claude me pidió…», el pedido entre agentes es interno). */
+      var dicho = String(res.resp || '').replace(/\s+/g, ' ').trim(), corto = dicho.slice(0, 300) + (dicho.length > 300 ? '…' : '');
+      try { waEnviar_(adm.wa || adm.tels[0], res.ok ? 'Listo, ya quedó' + (corto ? ': ' + corto : '.') : 'No pude terminarlo: ' + String(res.error).slice(0, 200) + '.', { conversa: true }); } catch (e) { console.error('paraAlma WhatsApp: ' + e); }
     }
     paraAlmaTerminar_(num, res.ok ? { texto: res.texto, cerrar: 'completed' } : { texto: res.texto, etiqueta: PARA_ALMA_ERROR_ });
     return 1;

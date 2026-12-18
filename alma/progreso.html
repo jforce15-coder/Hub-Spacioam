@@ -27,102 +27,118 @@
      manda el Hub (progreso.js: progresoGrupo_, progresoOrdenar_, progresoAccion_): aquí solo se pinta.
      Nada de GitHub a la vista (Juan: «es un registro interno… al usuario no le beneficia»): los cambios con su número se
      ven solo en ?cambios=1, el reporte «Cambios por pedido» de Centro de mando › Reportes. Decisión 143 (docs/decisiones/143-progreso-por-secciones.md). -->
+<link rel="stylesheet" href="../ds/tokens/colors.css">
+<link rel="stylesheet" href="../ds/tokens/radius-shadow.css">
+<link rel="stylesheet" href="../ds/esqueleto.css">
 <style>
   :root { color-scheme: light; --fondo: #FFFFFF; --alt: #F7F6F4; --tinta: #222222; --suave: #6F6867; --linea: #EEEEEE;
     --acento: #B3553E; --acento-f: #F7ECE7; --ok: #3D6B52; --ok-f: #E8F2ED; --desv: #9A6A0C; --desv-c: #D9A21E; --desv-f: #FBF1DA;
-    --lila: #5E4B8B; --lila-f: #EFEBF6; --lila-l: #D9D2F0; --mal: #B03A2E; --mal-f: #F7E7E4; --gris: #CFC9C3;
-    --ease: cubic-bezier(.23,1,.32,1); --ancho: 880px; --cab: 112px; }
+    --lila: #5E4B8B; --lila-f: #EFEBF6; --mal: #B03A2E; --mal-f: #F7E7E4; --gris: #CFC9C3;
+    --ease: cubic-bezier(.23,1,.32,1); --ancho: 880px; --cab: 112px; --abajo: calc(120px + env(safe-area-inset-bottom)); }
   * { box-sizing: border-box; }
   html, body { margin: 0; background: var(--fondo); }
   body { color: var(--tinta); font: 15px/1.45 Montserrat, "Helvetica Neue", Arial, sans-serif; -webkit-tap-highlight-color: transparent; overflow-x: hidden; }
+  body.quieto { overflow: hidden; }
   [hidden] { display: none !important; }
   button { font: inherit; color: inherit; cursor: pointer; }
   :focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; }
-  .cab { position: sticky; top: 0; z-index: 5; background: #FFFFFF; border-bottom: 1px solid var(--linea);
+  .cab { position: sticky; top: 0; z-index: 5; background: var(--fondo); border-bottom: 1px solid var(--linea);
     padding: max(10px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) 0 max(16px, env(safe-area-inset-left)); }
   .cab-in { max-width: var(--ancho); margin: 0 auto; display: flex; align-items: center; gap: 12px; }
   .redondo { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 0; background: var(--alt); display: grid; place-items: center; color: var(--tinta); text-decoration: none; transition: transform 140ms var(--ease); }
   .redondo:active { transform: scale(.94); }
   .redondo svg { width: 20px; height: 20px; }
+  .redondo.gira svg { animation: gira 1s linear infinite; }
+  @keyframes gira { to { transform: rotate(360deg); } }
   .tit { flex: 1; min-width: 0; }
   .tit b { display: block; font: 400 1.25rem/1.15 Valky, Georgia, serif; }
   .tit small { display: block; color: var(--suave); font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tit small strong { color: var(--tinta); font-weight: 600; }
-  /* Los filtros: filtran de verdad (uno a la vez) */
-  .filtros { max-width: var(--ancho); margin: 0 auto; display: flex; gap: 6px; overflow-x: auto; padding: 10px 0 10px; scrollbar-width: none; }
+  .tit small .lila { color: var(--lila); font-weight: 700; }
+  /* Los filtros: filtran de verdad (uno a la vez), sin repintar: main[data-filtro] y CSS */
+  .filtros { max-width: var(--ancho); margin: 0 auto; display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; scrollbar-width: none; }
   .filtros::-webkit-scrollbar { display: none; }
-  .fil { flex: none; min-height: 36px; border: 1px solid var(--linea); background: var(--fondo); border-radius: 999px; padding: 0 12px; font-size: .78rem; font-weight: 600; color: var(--suave); display: inline-flex; align-items: center; gap: 6px; }
+  .fil { flex: none; min-height: 44px; border: 1px solid var(--linea); background: var(--fondo); border-radius: var(--r-pill); padding: 0 14px; font-size: .8rem; font-weight: 600; color: var(--suave); display: inline-flex; align-items: center; gap: 6px; }
   .fil i { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
   .fil b { color: var(--tinta); }
   .fil[data-g="decision"] { color: var(--lila); } .fil[data-g="frenada"] { color: var(--mal); } .fil[data-g="lista"] { color: var(--ok); } .fil[data-g="trabajando"] { color: var(--acento); }
-  .fil[aria-pressed="true"] { background: #1C1C1E; border-color: #1C1C1E; color: #FFFFFF; }
+  .fil[aria-pressed="true"] { background: var(--color-ink); border-color: var(--color-ink); color: #FFFFFF; }
   .fil[aria-pressed="true"] b { color: #FFFFFF; }
-  main { max-width: var(--ancho); margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+  main { max-width: var(--ancho); margin: 0 auto; padding: 0 max(16px, env(safe-area-inset-right)) var(--abajo) max(16px, env(safe-area-inset-left)); }
+  main:not([data-filtro="todas"]) .sec:not(.on) { display: none; }
+  main[data-filtro="todas"] .sec.vacia:not([data-g="trabajando"]) { display: none; }
 
   /* Cada sección con su cabecera que se queda arriba */
-  .sec-h { position: sticky; top: var(--cab); z-index: 3; background: var(--fondo); display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 14px 2px 8px; font-size: .68rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--suave); }
+  .sec-h { position: sticky; top: var(--cab); z-index: 3; background: var(--fondo); display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin: 0; padding: 14px 2px 8px; font-size: .68rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--suave); }
   .sec-h em { font-style: normal; letter-spacing: 0; text-transform: none; font-weight: 500; font-size: .74rem; }
-  .sec-h[data-g="trabajando"] { color: var(--tinta); } .sec-h[data-g="decision"] { color: var(--lila); } .sec-h[data-g="frenada"] { color: var(--mal); } .sec-h[data-g="lista"] { color: var(--ok); }
-  .fila { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--fondo); border: 1px solid var(--linea); border-radius: 16px; padding: 10px 12px; margin: 0 0 8px; min-height: 60px; transition: transform 140ms var(--ease); }
+  .sec[data-g="trabajando"] .sec-h { color: var(--tinta); } .sec[data-g="decision"] .sec-h { color: var(--lila); } .sec[data-g="frenada"] .sec-h { color: var(--mal); } .sec[data-g="lista"] .sec-h { color: var(--ok); }
+  .fila { position: relative; display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; background: var(--fondo); border: 1px solid var(--linea); border-radius: var(--r-lg); padding: 10px 12px; margin: 0 0 8px; min-height: 60px; transition: transform 140ms var(--ease); }
   .fila:active { transform: scale(.985); }
   .fila .tx { flex: 1; min-width: 0; }
   .fila .t { display: block; font-weight: 600; font-size: .9rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .fila .s { display: block; font-size: .76rem; color: var(--suave); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .fila .acc { flex: none; font-size: .72rem; font-weight: 700; border-radius: 999px; padding: 6px 10px; background: var(--alt); color: var(--suave); }
+  .fila .acc { flex: none; font-size: .72rem; font-weight: 700; border-radius: var(--r-pill); padding: 6px 10px; background: var(--alt); color: var(--suave); }
   .fila .ch { flex: none; width: 26px; height: 26px; }
   .fila .ch svg, .hoja .ch svg, .pista .nodo svg { display: block; width: 100%; height: 100%; overflow: visible; }
   .fila .ch .c4-bo { opacity: 1; }
-  .fila:not(.visible) .c4-gi, .fila:not(.visible) .c4-ti { animation-play-state: paused; }
-  .fila[data-g="decision"] { background: var(--lila-f); border-color: var(--lila-l); }
+  .fila:not(.visible) .c4-gi, .fila:not(.visible) .c4-ti, .fila[data-g="trabajando"] > .ch .c4-gi, .fila[data-g="trabajando"] > .ch .c4-ti { animation-play-state: paused; }
+  .fila[data-g="decision"] { background: var(--lila-f); border-color: transparent; }
   .fila[data-g="decision"] .acc { background: var(--lila); color: #FFFFFF; }
   .fila[data-g="frenada"] .acc { background: var(--mal-f); color: var(--mal); }
   .fila[data-g="lista"] .acc { background: var(--ok-f); color: var(--ok); }
+  .fila.copia .raya { display: block; height: 12px; width: 70%; border-radius: 6px; background: var(--alt); margin: 4px 0; }
+  .fila.copia .raya.corta { width: 45%; height: 10px; }
   .turno { flex: none; width: 26px; height: 26px; border-radius: 50%; background: var(--alt); color: var(--suave); font-size: .76rem; font-weight: 700; display: grid; place-items: center; }
-  .libre { border: 1px dashed var(--gris); border-radius: 16px; padding: 12px; margin: 0 0 8px; color: var(--suave); font-size: .8rem; text-align: center; }
+  .libre { border: 1px dashed var(--gris); border-radius: var(--r-lg); padding: 12px; margin: 0 0 8px; color: var(--suave); font-size: .8rem; text-align: center; }
   .vacio { text-align: center; color: var(--suave); padding: 36px 12px; }
   .vacio b { display: block; font: 400 1.2rem Valky, Georgia, serif; color: var(--tinta); margin-bottom: 4px; }
+  .vacio .boton { margin-top: 12px; }
+  .sa-esq { margin-top: 16px; }
 
-  /* La línea de 7 de los que trabajan (más chica que antes) */
+  /* La línea de 7 de los que trabajan (chica) */
   .pista { position: relative; display: block; height: 30px; margin: 4px 10px 0; }
   .pista .base, .pista .ya { position: absolute; left: 0; right: 0; top: 14px; height: 2px; border-radius: 1px; background: var(--linea); }
-  .pista .ya { right: auto; width: calc(var(--x) * 100% / 6); background: var(--c, var(--acento)); opacity: .5; }
+  .pista .ya { right: auto; width: calc(var(--x) * 100% / 6); background: var(--acento); opacity: .5; }
   .pista .nodo { position: absolute; top: 15px; left: calc(var(--x) * 100% / 6); width: 16px; height: 16px; margin: -8px 0 0 -8px; }
   .pista .nodo .c4-bo { opacity: 1; }
   .pista .nodo .c4-pt { fill: var(--c4-ptc); }
   .pista .nodo.hecho .c4-gi, .pista .nodo.hecho .c4-ti { animation-play-state: paused; }
   .pista .nodo.futuro { width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; border: 1.5px solid var(--rc, var(--gris)); opacity: .5; background: var(--fondo); }
   .pista .nodo.ahora { width: 30px; height: 30px; margin: -15px 0 0 -15px; z-index: 2; }
-  .aviso { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); max-width: calc(100% - 32px); background: #1C1C1E; color: #FFF; border-radius: 14px; padding: 10px 14px; font-size: .84rem; opacity: 0; visibility: hidden; transition: opacity .25s, transform .3s var(--ease), visibility 0s .3s; z-index: 20; }
+  .aviso { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom)); transform: translate(-50%, 20px); max-width: calc(100% - 32px); background: var(--color-ink); color: #FFF; border-radius: var(--r-md); padding: 10px 14px; font-size: .84rem; opacity: 0; visibility: hidden; transition: opacity .25s, transform .3s var(--ease), visibility 0s .3s; z-index: 20; }
   .aviso.on { opacity: 1; visibility: visible; transform: translate(-50%, 0); transition: opacity .25s, transform .3s var(--ease); }
 
   /* La hoja: aquí mismo se actúa */
-  .det { position: fixed; inset: 0; z-index: 10; display: flex; align-items: flex-end; justify-content: center; background: rgba(20, 16, 14, .28); opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; }
+  .det { position: fixed; inset: 0; z-index: 10; display: flex; align-items: flex-end; justify-content: center; background: var(--overlay); opacity: 0; visibility: hidden; transition: opacity .25s, visibility 0s .25s; overscroll-behavior: contain; }
   .det.on { opacity: 1; visibility: visible; transition: opacity .25s; }
-  .hoja { width: 100%; max-width: 560px; max-height: 86vh; display: flex; flex-direction: column; background: var(--fondo); border-radius: 24px 24px 0 0; transform: translateY(30px); transition: transform .35s var(--ease); }
+  .hoja { width: 100%; max-width: 560px; max-height: 86vh; max-height: 86dvh; display: flex; flex-direction: column; background: var(--fondo); border-radius: var(--r-card-top); transform: translateY(30px); transition: transform .35s var(--ease); }
   .det.on .hoja { transform: none; }
-  .hoja .hc { flex: 1; min-height: 0; overflow-y: auto; padding: 16px max(18px, env(safe-area-inset-right)) 8px max(18px, env(safe-area-inset-left)); }
+  .hoja .hc { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 16px max(18px, env(safe-area-inset-right)) 8px max(18px, env(safe-area-inset-left)); }
   /* Los botones van en su propio pie, con lugar abajo para Alma (la roca de la app no los tapa) */
-  .hoja .hp { flex: none; display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--linea); padding: 10px max(18px, env(safe-area-inset-right)) calc(96px + env(safe-area-inset-bottom)) max(18px, env(safe-area-inset-left)); }
+  .hoja .hp { flex: none; display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--linea); padding: 10px max(18px, env(safe-area-inset-right)) var(--abajo) max(18px, env(safe-area-inset-left)); }
+  /* Acostado (iPhone en horizontal): la hoja flota encima del lugar de Alma, así la roca nunca tapa sus botones */
+  @media (max-height: 500px) { .det { padding: 8px 0 var(--abajo); } .hoja { max-height: 100%; border-radius: var(--r-xl); } .hoja .hp { padding-bottom: 10px; } }
   .hoja .ruta { color: var(--suave); font-size: .74rem; }
   .hoja h2 { margin: 2px 0 6px; font: 400 1.2rem/1.2 Valky, Georgia, serif; }
-  .estado { display: inline-flex; align-items: center; gap: 6px; font-size: .74rem; font-weight: 700; border-radius: 999px; padding: 3px 10px 3px 6px; background: var(--alt); color: var(--suave); }
+  .estado { display: inline-flex; align-items: center; gap: 6px; font-size: .74rem; font-weight: 700; border-radius: var(--r-pill); padding: 3px 10px 3px 6px; background: var(--alt); color: var(--suave); }
   .estado .ch { width: 20px; height: 20px; }
   .estado[data-g="decision"] { background: var(--lila-f); color: var(--lila); } .estado[data-g="frenada"] { background: var(--mal-f); color: var(--mal); } .estado[data-g="lista"] { background: var(--ok-f); color: var(--ok); } .estado[data-g="trabajando"] { background: var(--acento-f); color: var(--acento); }
   .pide { font-size: 1rem; font-weight: 600; margin: 12px 0 4px; }
   .porque { font-size: .84rem; color: var(--suave); margin: 0 0 10px; }
   .ops { display: grid; gap: 8px; margin: 6px 0 4px; }
   .ops h3 { margin: 6px 0 0; font-size: .7rem; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--suave); }
-  .opc { text-align: left; border: 1.5px solid var(--linea); background: var(--fondo); border-radius: 14px; padding: 10px 12px; min-height: 48px; display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: .88rem; }
+  .opc { text-align: left; border: 1.5px solid var(--linea); background: var(--fondo); border-radius: var(--r-md); padding: 10px 12px; min-height: 48px; display: flex; align-items: center; gap: 10px; font-weight: 600; font-size: .88rem; }
   .opc .l { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--alt); display: grid; place-items: center; font-weight: 700; font-size: .8rem; }
   .opc small { display: block; font-weight: 500; font-size: .74rem; color: var(--suave); }
-  .opc.rec { border-color: var(--lila-l); }
+  .opc.rec { border-color: var(--lila-f); }
   .opc[aria-pressed="true"] { border-color: var(--lila); background: var(--lila-f); }
   .opc[aria-pressed="true"] .l { background: var(--lila); color: #FFFFFF; }
   .opc[disabled] { opacity: .55; cursor: default; }
   .opc[aria-pressed="true"][disabled] { opacity: 1; }
-  textarea { width: 100%; min-height: 76px; border: 1.5px solid var(--linea); border-radius: 14px; padding: 10px 12px; font: inherit; font-size: .9rem; resize: vertical; }
+  textarea { width: 100%; min-height: 76px; border: 1.5px solid var(--linea); border-radius: var(--r-md); padding: 10px 12px; font: inherit; font-size: .9rem; resize: vertical; }
   .pasos { margin: 6px 0 8px; padding-left: 20px; font-size: .86rem; }
-  .hoja .avance { margin: 10px 0 2px; padding: 10px 12px; border-radius: 14px; background: var(--ok-f); color: var(--ok); font-size: .84rem; font-weight: 600; }
+  .hoja .avance { margin: 10px 0 2px; padding: 10px 12px; border-radius: var(--r-md); background: var(--ok-f); color: var(--ok); font-size: .84rem; font-weight: 600; }
+  .hoja .avance.mal { background: var(--mal-f); color: var(--mal); }
   .dato { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 4px 10px; font-size: .84rem; margin: 12px 0 4px; }
   .dato dt { color: var(--suave); } .dato dd { margin: 0; }
   .hist { list-style: none; margin: 12px 0 4px; padding: 0; }
@@ -133,8 +149,8 @@
   .hist li b { font-weight: 600; }
   .hist li small { display: block; color: var(--suave); }
   .hist li time { color: var(--suave); font-size: .74rem; white-space: nowrap; }
-  .boton { min-height: 44px; border-radius: 999px; border: 1px solid var(--linea); background: var(--alt); padding: 0 16px; font-weight: 600; font-size: .86rem; display: inline-flex; align-items: center; text-decoration: none; color: var(--tinta); }
-  .boton.prin { background: #1C1C1E; border-color: #1C1C1E; color: #FFF; }
+  .boton { min-height: 44px; border-radius: var(--r-pill); border: 1px solid var(--linea); background: var(--alt); padding: 0 16px; font-weight: 600; font-size: .86rem; display: inline-flex; align-items: center; text-decoration: none; color: var(--tinta); }
+  .boton.prin { background: var(--color-ink); border-color: var(--color-ink); color: #FFF; }
   .boton.lila { background: var(--lila); border-color: var(--lila); color: #FFF; }
   .boton[disabled] { opacity: .5; }
   /* La vista interna (?cambios=1): el reporte «Cambios por pedido» */
@@ -142,7 +158,7 @@
   .cambio b { display: block; font-size: .9rem; }
   .cambio small { display: block; color: var(--suave); font-size: .76rem; }
   .cambio a { display: inline-block; margin: 6px 8px 0 0; font-size: .8rem; font-weight: 600; color: var(--acento); }
-  @media (prefers-reduced-motion: reduce) { .det, .hoja, .aviso, .fila { transition: none; } .c4-gi, .c4-ti { animation: none !important; } }
+  @media (prefers-reduced-motion: reduce) { .det, .hoja, .aviso, .fila { transition: none; } .c4-gi, .c4-ti, .redondo.gira svg { animation: none !important; } }
 </style>
 </head>
 <body>
@@ -154,8 +170,8 @@
   </div>
   <div class="filtros" id="filtros" role="group" aria-label="Filtros"></div>
 </header>
-<main id="main" aria-busy="true">
-  <div id="lista"></div>
+<main id="main" aria-busy="true" data-filtro="todas">
+  <div id="lista"><div class="sa-esq" aria-label="Cargando el progreso"><i class="corta"></i><i class="c"></i><i class="c"></i><i class="c"></i></div></div>
 </main>
 <div class="det" id="det" role="dialog" aria-modal="true" aria-labelledby="det-t">
   <div class="hoja">
@@ -165,6 +181,9 @@
 </div>
 <div class="aviso" id="aviso" role="status"></div>
 <script src="../js/alma-cuatro-colores.js?v=2026-12-18-piezas2"></script>
+<script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
+<script src="../js/alma-client.js?v=2026-12-18-elegir3"></script>
+<script src="../js/sa-copia.js?v=2026-12-18-progreso"></script>
 <script>
 (function () {
   "use strict";
@@ -174,14 +193,22 @@
   var C4 = window.AlmaCuatroColores;
   /* ?cambios=1: el reporte «Cambios por pedido» (lo interno de GitHub, que no va en la pantalla de siempre). */
   var CAMBIOS = /[?&]cambios=1\b/.test(location.search);
+  /* La copia de la última vez (SACopia.progreso, la lista cerrada de js/sa-copia.js): solo la forma (secciones, lugares,
+     turnos, etapas); los nombres salen como rayas y sin botón hasta que llegue lo fresco. */
+  function copiaClave() {
+    try { var s = window.SAAuth && SAAuth.session ? SAAuth.session() : null; if (!s) return "";
+      var c = s.slice(0, s.lastIndexOf(".")).replace(/-/g, "+").replace(/_/g, "/"), yo = JSON.parse(decodeURIComponent(escape(atob(c + "===".slice((c.length + 3) % 4))))) || {};
+      var e = (yo.p && yo.p.email) || yo.e || ""; return e ? "sa_foto:alma:2:progreso:" + e : "";
+    } catch (e) { return ""; }
+  }
   /* La isla abre «progreso.html#<id>»: ese pedido se abre solo al llegar. */
-  var D = null, abierto = null, filtro = "todas", reloj = null;
+  var D = null, abierto = null, filtro = "todas", reloj = null, ultimo = "", yendo = null, siguiente = false;
   try { abierto = decodeURIComponent((location.hash || "").slice(1)) || null; } catch (e) { abierto = null; }
   /* Los nombres de las secciones (cuál va en cuál lo decide el Hub: progresoGrupo_) */
+  var GRUPOS = ["trabajando", "cola", "decision", "frenada", "lista"];
   var SEC = { trabajando: "Trabajando ahora", cola: "En cola", decision: "Te espera", frenada: "Frenadas", lista: "Listas" };
   var FIL = { todas: "Todas", trabajando: "Trabajando", cola: "En cola", decision: "Te espera", frenada: "Frenadas", lista: "Listas" };
   var VACIO = { trabajando: "Nadie trabaja ahora", cola: "No hay nada en cola", decision: "Nada te espera: todo sigue solo", frenada: "Nada frenado", lista: "Nada listo todavía" };
-  var PIN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z"/><path d="M12 14v6"/></svg>';
 
   function pedir(accion, extra) {
     if (window.ALMA_PROGRESO) return Promise.resolve(window.ALMA_PROGRESO(accion, extra || {}));   // para probar la página con datos de ejemplo
@@ -196,8 +223,10 @@
   function avisar(t) { var a = $("aviso"); a.textContent = t; a.classList.add("on"); clearTimeout(avisar.t); avisar.t = setTimeout(function () { a.classList.remove("on"); }, 3200); }
   function hora(ts) { var d = new Date(ts), hoy = new Date().toDateString() === d.toDateString(); return (hoy ? "" : SAHora.fecha(d) + " · ") + SAHora.texto(d); }
   function etapaDe(k) { return (D.etapas || []).filter(function (x) { return x.k === k; })[0] || { rol: "coordinador", t: k }; }
-  function grupos() { return D.grupos || ["trabajando", "cola", "decision", "frenada", "lista"]; }
-  function de(g) { return D.pedidos.filter(function (p) { return p.grupo === g; }); }
+  function grupos() { return D.grupos || GRUPOS; }
+  /* Un Hub viejo (sin «grupo»): la sección sale del tono de la etapa, como en la app (respaldo hasta que todos lo manden) */
+  function grupoDe(p) { if (p.grupo) return p.grupo; var t = p.etapa.tono; return t === "decision" ? "decision" : t === "detenido" ? "frenada" : p.etapa.hecho ? "lista" : "trabajando"; }
+  function de(g) { return D.pedidos.filter(function (p) { return grupoDe(p) === g; }); }
 
   /* La línea de 7 (chica): solo en los que trabajan */
   function pista(p) {
@@ -211,56 +240,67 @@
     return h;
   }
   function sub(p) {
-    var e = p.etapa;
-    if (p.grupo === "trabajando") return e.quien + " · " + e.t + (e.frase ? " · " + e.frase : "");
-    if (p.grupo === "cola") return "Turno " + p.turno + (p.turno === 1 ? " · entra al siguiente lugar libre" : "");
-    if (p.grupo === "decision") return (p.accion && p.accion.pregunta) || e.frase;
-    if (p.grupo === "frenada") return p.motivo || e.frase;
+    var e = p.etapa, g = grupoDe(p);
+    if (g === "trabajando") return e.quien + " · " + (e.frase || e.t);
+    if (g === "cola") return p.turno === 1 ? "Entra al siguiente lugar libre" : "Después del turno " + (p.turno - 1);
+    if (g === "decision") return (p.accion && p.accion.pregunta) || e.frase;
+    if (g === "frenada") return p.motivo || e.frase;
     return e.frase;
   }
   function boton(p) {
-    if (p.grupo === "decision") return p.accion && p.accion.tipo === "esfera" ? "Ver" : "Decidir";
-    if (p.grupo === "frenada") return p.accion && p.accion.tipo === "reintentar" ? "Reintentar" : p.accion && p.accion.tipo === "hecho" ? "Destrabar" : "Ver por qué";
-    if (p.grupo === "cola") return "Turno " + p.turno;
-    if (p.grupo === "lista") return "Listo";
+    var g = grupoDe(p), t = p.accion && p.accion.tipo;
+    if (g === "decision") return t === "esfera" ? "Ver" : "Decidir";
+    if (g === "frenada") return t === "reintentar" ? "Reintentar" : t === "hecho" ? "Te toca" : "Ver por qué";
+    if (g === "lista") return "Listo";
     return "";
   }
   function fila(p, i) {
-    var izq = p.grupo === "cola" ? '<span class="turno">' + esc(p.turno) + "</span>" : '<span class="ch">' + chispa(p.etapa.rol) + "</span>";
-    return '<button type="button" class="fila" data-i="' + i + '" data-g="' + esc(p.grupo) + '" aria-label="' + esc(p.nombre + ". " + SEC[p.grupo] + ". " + sub(p)) + '">' + izq +
+    if (p.copia) return '<div class="fila copia" data-g="' + esc(p.grupo) + '" aria-hidden="true">' + (p.grupo === "cola" ? '<span class="turno">' + esc(p.turno || "·") + "</span>" : '<span class="ch">' + chispa(p.etapa.rol) + "</span>") + '<span class="tx"><i class="raya"></i><i class="raya corta"></i></span></div>';
+    var g = grupoDe(p), izq = g === "cola" ? '<span class="turno">' + esc(p.turno || "·") + "</span>" : '<span class="ch">' + chispa(p.etapa.rol) + "</span>";
+    return '<button type="button" class="fila" data-i="' + i + '" data-g="' + esc(g) + '" aria-label="' + esc(p.nombre + ". " + SEC[g] + (g === "cola" ? ", turno " + p.turno : "") + ". " + sub(p)) + '">' + izq +
       '<span class="tx"><span class="t">' + esc(p.nombre) + '</span><span class="s">' + esc(sub(p)) + "</span>" +
-      (p.grupo === "trabajando" ? '<span class="pista" aria-hidden="true">' + pista(p) + "</span>" : "") + "</span>" +
+      (g === "trabajando" ? '<span class="pista" aria-hidden="true">' + pista(p) + "</span>" : "") + "</span>" +
       (boton(p) ? '<span class="acc">' + esc(boton(p)) + "</span>" : "") + "</button>";
   }
+  function lugaresUsados() { return de("trabajando").filter(function (p) { return p.lugar > 0; }).length; }
   function pintarFiltros() {
     var n = {}; grupos().forEach(function (g) { n[g] = de(g).length; });
     $("filtros").innerHTML = ["todas"].concat(grupos()).map(function (g) {
       return '<button type="button" class="fil" data-g="' + g + '" aria-pressed="' + (filtro === g) + '">' + (g === "todas" ? "" : "<i></i>") + esc(FIL[g] || g) + " <b>" + (g === "todas" ? D.pedidos.length : n[g]) + "</b></button>";
     }).join("");
-    var lug = D.lugares || 3;
-    $("sub").innerHTML = "<strong>" + n.trabajando + (n.trabajando <= lug ? " de " + lug + " lugares" : "") + " trabajando</strong> · " + n.cola + " en cola" + (n.decision ? " · " + n.decision + (n.decision === 1 ? " te espera" : " te esperan") : "");
-    document.documentElement.style.setProperty("--cab", $("cab").offsetHeight + "px");
+    var lug = D.lugares || 3, u = lugaresUsados();
+    /* Primero lo que te espera (Paula, Consejo): es lo único que pide algo de ti */
+    $("sub").innerHTML = (n.decision ? '<span class="lila">' + n.decision + (n.decision === 1 ? " te espera" : " te esperan") + "</span> · " : "") +
+      "<strong>" + u + " de " + lug + " lugares</strong> · " + n.cola + " en cola";
+  }
+  function marcarFiltro() {
+    $("main").setAttribute("data-filtro", filtro);
+    Array.prototype.forEach.call(document.querySelectorAll(".fil"), function (b) { b.setAttribute("aria-pressed", String(b.dataset.g === filtro)); });
+    Array.prototype.forEach.call(document.querySelectorAll(".sec"), function (s) { s.classList.toggle("on", s.dataset.g === filtro); });
   }
   function pintar() {
     $("main").setAttribute("aria-busy", "false");
     var lista = $("lista");
-    if (!D || !D.ok) { lista.innerHTML = '<div class="vacio"><b>No pude traer el progreso</b>' + esc((D && D.error) || "Intenta de nuevo.") + "</div>"; return; }
+    if (!D || !D.ok) {
+      lista.innerHTML = '<div class="vacio"><b>No pude traer el progreso</b>' + esc((D && D.error) || "Intenta de nuevo.") + '<br><button type="button" class="boton prin" id="b-otra">Intentar de nuevo</button></div>';
+      $("b-otra").onclick = function () { cargar(); }; return;
+    }
     if (CAMBIOS) return pintarCambios();
     pintarFiltros();
     if (!D.pedidos.length) { lista.innerHTML = '<div class="vacio"><b>Nada en curso</b>Cuando me pidas algo, aquí ves en qué va.</div>'; return; }
-    var h = "", lug = D.lugares || 3;
+    var h = "", lug = D.lugares || 3, u = lugaresUsados(), nCola = de("cola").length;
     grupos().forEach(function (g) {
-      if (filtro !== "todas" && filtro !== g) return;
       var l = de(g);
-      if (!l.length && filtro === "todas" && g !== "trabajando") return;
-      h += '<h2 class="sec-h" data-g="' + g + '">' + esc(SEC[g]) + "<em>" + (g === "trabajando" ? l.length + (l.length <= lug ? " de " + lug + " lugares" : "") : l.length) + "</em></h2>";
+      h += '<section class="sec' + (l.length ? "" : " vacia") + '" data-g="' + g + '"><h2 class="sec-h">' + esc(SEC[g]) + "<em>" + (g === "trabajando" ? u + " de " + lug + " lugares" : l.length) + "</em></h2>";
       if (!l.length) h += '<div class="libre">' + esc(VACIO[g]) + "</div>";
       l.forEach(function (p) { h += fila(p, D.pedidos.indexOf(p)); });
-      if (g === "trabajando") for (var k = l.length; k < lug; k++) h += '<div class="libre">Lugar ' + (k + 1) + " libre" + (de("cola").length ? ": entra el turno 1 de la cola" : "") + "</div>";
+      if (g === "trabajando") for (var k = u; k < lug; k++) h += '<div class="libre">Lugar ' + (k + 1) + " libre" + (nCola ? ": entra el turno 1 de la cola" : "") + "</div>";
+      h += "</section>";
     });
     lista.innerHTML = h;
+    marcarFiltro();
     vigilar();
-    if (abierto) { var q = D.pedidos.filter(function (x) { return x.id === abierto; })[0]; if (q) detalle(q); else abierto = null; }
+    if (abierto && !D.copia && !$("det").classList.contains("on")) { var q = D.pedidos.filter(function (x) { return x.id === abierto; })[0]; if (q) detalle(q); else abierto = null; }
   }
   /* El reporte interno: cada pedido con sus cambios de GitHub (solo aquí) */
   function pintarCambios() {
@@ -282,23 +322,31 @@
   }
 
   /* ── La hoja: lo que se necesita de ti y la acción, ahí mismo ── */
-  var ESTADO = { trabajando: function (p) { return "Trabajando · lugar " + p.lugar; }, cola: function (p) { return "En cola · turno " + p.turno; },
+  var ESTADO = { trabajando: function (p) { return "Trabajando" + (p.lugar ? " · lugar " + p.lugar : ""); }, cola: function (p) { return "En cola · turno " + p.turno; },
     decision: function () { return "Te espera"; }, frenada: function () { return "Frenada"; }, lista: function () { return "Lista"; } };
+  /* Lo que ya elegiste y espera en el aparato a salir (ALMA.cola, Decisión 137): cuenta como elegido */
+  function enCola(id) {
+    var c = window.ALMA && ALMA.cola && ALMA.cola.pendientes ? ALMA.cola.pendientes("pruebaElegir") : [], r = {};
+    c.forEach(function (x) { if (x.body && x.body.proyecto_id === id) r[x.body.grupo] = x.body.opcion; });
+    return r;
+  }
   function detalle(p) {
     abierto = p.id;
-    var e = p.etapa, a = p.accion || null, h = "", bot = "";
+    var e = p.etapa, a = p.accion || null, g = grupoDe(p), h = "", bot = "";
     h += '<div class="ruta">' + esc(p.ruta || "") + '</div><h2 id="det-t">' + esc(p.nombre) + "</h2>";
-    h += '<span class="estado" data-g="' + esc(p.grupo) + '"><span class="ch">' + chispa(e.rol) + "</span>" + esc((ESTADO[p.grupo] || ESTADO.lista)(p)) + "</span>";
-    if (p.grupo === "decision" && a) {
+    h += '<span class="estado" data-g="' + esc(g) + '"><span class="ch">' + chispa(e.rol) + "</span>" + esc((ESTADO[g] || ESTADO.lista)(p)) + "</span>";
+    if (g === "decision" && a) {
       h += '<p class="pide">' + esc(a.pregunta) + "</p>" + (a.porque ? '<p class="porque">' + esc(a.porque) + "</p>" : "");
       if (a.tipo === "elegir") {
-        h += (a.grupos || []).map(function (g, gi) {
-          return '<div class="ops" data-grupo="' + esc(g.grupo) + '">' + ((a.grupos.length > 1 || gi) && g.titulo ? "<h3>" + esc(g.titulo) + "</h3>" : "") +
-            g.opciones.map(function (o) { return '<button type="button" class="opc" data-elegir="' + esc(o.k) + '" aria-pressed="false"><span class="l">' + esc(o.k) + "</span><span>" + esc(o.t) + "</span></button>"; }).join("") + "</div>";
+        var ya = enCola(p.id);
+        h += (a.grupos || []).map(function (gr, gi) {
+          return '<div class="ops" data-grupo="' + esc(gr.grupo) + '">' + ((a.grupos.length > 1 || gi) && gr.titulo ? "<h3>" + esc(gr.titulo) + "</h3>" : "") +
+            gr.opciones.map(function (o) { var si = ya[gr.grupo] === o.k; return '<button type="button" class="opc" data-elegir="' + esc(o.k) + '" aria-pressed="' + si + '"' + (ya[gr.grupo] ? " disabled" : "") + '><span class="l">' + esc(o.k) + "</span><span>" + esc(o.t) + "</span></button>"; }).join("") + "</div>";
         }).join("");
         bot += '<a class="boton" href="prueba.html?id=' + encodeURIComponent(a.prueba) + '">Ver la prueba completa</a>';
       } else if (a.tipo === "opciones") {
         h += '<div class="ops">' + a.opciones.map(function (o, oi) { return '<button type="button" class="opc' + (o === a.recomendada ? " rec" : "") + '" data-op="' + oi + '" aria-pressed="false"><span>' + esc(o) + (o === a.recomendada ? "<small>La que te recomiendo</small>" : "") + "</span></button>"; }).join("") + "</div>";
+        if (a.quedan > 1) h += '<p class="porque">Pregunta 1 de ' + a.quedan + ": al contestar sale la siguiente.</p>";
         if (a.url) bot += '<a class="boton" href="' + esc(a.url) + '" target="_blank" rel="noopener">Abrir para revisar</a>';
       } else if (a.tipo === "hecho") {
         h += pasosDe(a);
@@ -309,60 +357,68 @@
         h += '<textarea id="det-texto" placeholder="Escribe tu respuesta" aria-label="Tu respuesta"></textarea>';
         bot += '<button type="button" class="boton lila" id="det-responder">Responder</button>';
       }
-      h += '<div class="avance" id="det-listo" hidden></div>';
-    } else if (p.grupo === "frenada") {
+      h += '<div class="avance" id="det-listo" role="status" hidden></div>';
+    } else if (g === "frenada") {
       h += '<dl class="dato"><dt>Por qué</dt><dd>' + esc(p.motivo || e.frase) + "</dd><dt>Quién lo ve</dt><dd>" + esc(e.quien) + "</dd></dl>";
       if (a && a.tipo === "hecho") { h += '<p class="pide">' + esc(a.pregunta) + "</p>" + pasosDe(a); bot += '<button type="button" class="boton prin" id="det-hecho">Ya lo hice</button>'; }
       else if (a && a.tipo === "reintentar") bot += '<button type="button" class="boton prin" id="det-otra">Reintentar</button>';
       else h += '<p class="porque">No necesitas hacer nada: ' + esc(e.quien) + " lo está viendo.</p>";
-      h += '<div class="avance" id="det-listo" hidden></div>';
-    } else if (p.grupo === "cola") {
-      h += '<dl class="dato"><dt>Su turno</dt><dd>' + esc(p.turno) + " de " + de("cola").length + "</dd><dt>Cuándo entra</dt><dd>" + (p.turno === 1 ? "Al siguiente lugar libre" : "Después del turno " + (p.turno - 1)) + "</dd><dt>Lugares</dt><dd>" + de("trabajando").length + " trabajando</dd></dl>";
-    } else if (p.grupo === "trabajando") {
+      h += '<div class="avance" id="det-listo" role="status" hidden></div>';
+    } else if (g === "cola") {
+      h += '<dl class="dato"><dt>Su turno</dt><dd>' + esc(p.turno) + " de " + de("cola").length + "</dd><dt>Cuándo entra</dt><dd>" + (p.turno === 1 ? "Al siguiente lugar libre" : "Después del turno " + (p.turno - 1)) + "</dd><dt>Lugares</dt><dd>" + lugaresUsados() + " de " + (D.lugares || 3) + " ocupados</dd></dl>";
+    } else if (g === "trabajando") {
       h += '<p class="porque" style="margin-top:10px">' + esc(e.quien + " · " + e.t + (e.frase ? ": " + e.frase : "")) + "</p>" + '<span class="pista" aria-hidden="true">' + pista(p) + "</span>";
     }
     var log = (p.log || []).slice().reverse();
     if (log.length) h += '<ul class="hist">' + log.map(function (x) {
       return '<li><span class="ch">' + chispa(etapaDe(x.k).rol) + "</span><span><b>" + esc(x.t) + "</b><small>" + esc(x.frase) + "</small></span><time>" + esc(hora(x.ts)) + "</time></li>";
     }).join("") + "</ul>";
-    if (p.grupo !== "decision" || !a || a.tipo !== "elegir") bot += '<button type="button" class="boton' + (bot ? "" : " prin") + '" id="det-fijar">' + (p.fijado ? "Soltar de la Isla" : "Fijar en la Isla") + "</button>";
+    if (g !== "decision" || !a || a.tipo !== "elegir") bot += '<button type="button" class="boton' + (bot ? "" : " prin") + '" id="det-fijar">' + (p.fijado ? "Soltar de la Isla" : "Fijar en la Isla") + "</button>";
     bot += '<button type="button" class="boton" id="det-cerrar">Cerrar</button>';
     $("det-c").innerHTML = h; $("det-bot").innerHTML = bot; $("det-c").scrollTop = 0;
     if ($("det-fijar")) $("det-fijar").onclick = function () { fijar(p); };
     if ($("det-otra")) $("det-otra").onclick = function () { reintentar(p, this); };
-    if ($("det-hecho")) $("det-hecho").onclick = function () { actuar(p, "pendienteResolver", { id: a.id }, "Anotado: lo hiciste. Sigo solo.", this); };
+    if ($("det-hecho")) $("det-hecho").onclick = function () { actuar("pendienteResolver", { id: a.id }, "Anotado: lo hiciste. Sigo solo."); };
     if ($("det-responder")) $("det-responder").onclick = function () {
       var t = $("det-texto").value.trim(); if (!t) { $("det-texto").focus(); return; }
-      actuar(p, "pendienteResponder", { id: a.id, texto: t, canal: "hub" }, "Respondiste: «" + t.slice(0, 120) + "». Sigo con eso.", this);
+      actuar("pendienteResponder", { id: a.id, texto: t, canal: "hub" }, "Respondiste: «" + t.slice(0, 120) + "». Sigo con eso.");
     };
     Array.prototype.forEach.call($("det-c").querySelectorAll("[data-op]"), function (b) {
-      b.onclick = function () { marcar(b); actuar(p, "pendienteResponder", { id: a.id, texto: a.opciones[+b.dataset.op], canal: "hub" }, "Elegiste «" + a.opciones[+b.dataset.op] + "». Sigo con eso.", b); };
+      b.onclick = function () { marcar(b); actuar("pendienteResponder", { id: a.id, texto: a.opciones[+b.dataset.op], canal: "hub" }, "Elegiste «" + a.opciones[+b.dataset.op] + "». Sigo con eso.", a.quedan > 1); };
     });
-    Array.prototype.forEach.call($("det-c").querySelectorAll("[data-elegir]"), function (b) {
-      b.onclick = function () {
-        var g = b.closest("[data-grupo]").dataset.grupo; marcar(b);
-        actuar(p, "pruebaElegir", { proyecto_id: a.proyecto_id, grupo: g, opcion: b.dataset.elegir }, "Elegiste la " + b.dataset.elegir + ". Entra a la cola para construirla.", b);
-      };
-    });
+    Array.prototype.forEach.call($("det-c").querySelectorAll("[data-elegir]"), function (b) { b.onclick = function () { elegir(p, a, b); }; });
     $("det-cerrar").onclick = cerrar;
-    $("det").classList.add("on");
+    $("det").classList.add("on"); document.body.classList.add("quieto");
   }
   function pasosDe(a) { return (a.pasos || []).length ? '<ol class="pasos">' + a.pasos.map(function (x) { return "<li>" + esc(x) + "</li>"; }).join("") + "</ol>" + (a.url ? '<p><a class="boton" href="' + esc(a.url) + '" target="_blank" rel="noopener">Ir a hacerlo</a></p>' : "") : ""; }
-  /* La elección se marca al instante; si el Hub no la guarda, se desmarca y lo dice */
   function marcar(b) { Array.prototype.forEach.call(b.parentNode.querySelectorAll(".opc"), function (x) { x.setAttribute("aria-pressed", String(x === b)); }); }
-  function actuar(p, accion, extra, listo, b) {
-    var todos = $("det").querySelectorAll(".opc, #det-responder, #det-hecho");
+  /* Elegir A · B · C (Decisión 137): se marca en el acto y sale por la cola sin pérdidas (ALMA.cola: primero en el aparato,
+     reintenta sola, con su cid). No se espera al Hub y no se desmarca nunca; solo ese grupo queda contestado. */
+  function elegir(p, a, b) {
+    var caja = b.closest("[data-grupo]"), g = caja.dataset.grupo, k = b.dataset.elegir;
+    marcar(b); Array.prototype.forEach.call(caja.querySelectorAll(".opc"), function (x) { x.disabled = true; });
+    var cuerpo = { proyecto_id: a.proyecto_id, grupo: g, opcion: k };
+    if (window.ALMA && ALMA.cola && ALMA.cola.mandar) ALMA.cola.mandar("pruebaElegir", cuerpo, { clave: a.proyecto_id + "|" + g, titulo: p.nombre, enlace: "prueba.html?id=" + encodeURIComponent(a.prueba) });
+    else pedir("pruebaElegir", cuerpo);
+    var faltan = $("det-c").querySelectorAll(".ops[data-grupo] .opc:not([disabled])").length;
+    var l = $("det-listo"); l.className = "avance"; l.hidden = false;
+    l.textContent = faltan ? "Elegiste la " + k + ". Falta la otra pregunta." : "Elegiste la " + k + ". Queda guardada aunque salgas; entra a la cola para construirla.";
+  }
+  function actuar(accion, extra, listo, otra) {
+    var todos = $("det").querySelectorAll(".opc, #det-responder, #det-hecho"), l = $("det-listo");
     Array.prototype.forEach.call(todos, function (x) { x.disabled = true; });
     pedir(accion, extra).then(function (r) {
       if (!r || !r.ok) {
         Array.prototype.forEach.call(todos, function (x) { x.disabled = false; if (x.classList.contains("opc")) x.setAttribute("aria-pressed", "false"); });
-        avisar((r && r.error) || "No pude guardarlo. Intenta de nuevo."); return;
+        if (l) { l.className = "avance mal"; l.textContent = (r && r.error) || "No pude guardarlo. Intenta de nuevo."; l.hidden = false; }
+        return;
       }
-      var l = $("det-listo"); if (l) { l.textContent = (r.respuesta && r.quedan ? r.respuesta : listo); l.hidden = false; l.scrollIntoView({ block: "nearest" }); }
-      setTimeout(cargar, 900);
+      if (l) { l.className = "avance"; l.textContent = (r.respuesta && r.quedan ? r.respuesta : listo); l.hidden = false; l.scrollIntoView({ block: "nearest" }); }
+      siguiente = !!otra;   // con varias preguntas, al llegar la lista se repinta la hoja con la siguiente
+      setTimeout(cargar, 700);
     });
   }
-  function cerrar() { abierto = null; $("det").classList.remove("on"); }
+  function cerrar() { abierto = null; siguiente = false; $("det").classList.remove("on"); document.body.classList.remove("quieto"); }
   function reintentar(p, b) {
     b.disabled = true;
     pedir("progreso_reintentar", { id: p.id }).then(function (r) {
@@ -378,26 +434,42 @@
       avisar(quiere ? "Fijado: lo ves en la Isla aunque cierres la app." : "Lo solté de la Isla.");
     });
   }
+  /* Un solo pedido al Hub a la vez; si nada cambió, no se repinta */
   function cargar() {
-    return pedir("progreso_lista", CAMBIOS ? { cargada: CARGADA, cambios: true } : { cargada: CARGADA }).then(function (j) {
-      D = j || { ok: false };
-      if (abierto && $("det").classList.contains("on")) { pintarSinHoja(); return; }   // con la hoja abierta no se repinta la hoja (no se pierde lo que escribes)
+    if (yendo) return yendo;
+    $("b-recargar").classList.add("gira");
+    yendo = pedir("progreso_lista", CAMBIOS ? { cargada: CARGADA, cambios: true } : { cargada: CARGADA }).then(function (j) {
+      yendo = null; $("b-recargar").classList.remove("gira");
+      j = j || { ok: false };
+      if (!j.ok && D && D.ok) { avisar(j.error || "No pude actualizar."); return; }   // con algo ya pintado, se queda y avisa
+      var txt = JSON.stringify(j.pedidos || j.error || "") + (j.lugares || "");
+      var abierta = $("det").classList.contains("on");
+      D = j;
+      var ck = j.ok && !CAMBIOS && window.SACopia ? copiaClave() : ""; if (ck) SACopia.guardar(ck, "progreso", j);
+      if (txt === ultimo && !siguiente) return;
+      ultimo = txt;
+      if (abierta && siguiente && abierto) { var q = D.pedidos.filter(function (x) { return x.id === abierto; })[0]; siguiente = false; pintar(); if (q && grupoDe(q) === "decision") detalle(q); return; }
+      if (abierta) { var a = abierto; abierto = null; pintar(); abierto = a; return; }   // con la hoja abierta no se toca la hoja (no se pierde lo que escribes)
       pintar();
     });
+    return yendo;
   }
-  function pintarSinHoja() { var a = abierto; abierto = null; pintar(); abierto = a; }
   $("lista").addEventListener("click", function (ev) { var b = ev.target.closest("[data-i]"); if (b) detalle(D.pedidos[+b.dataset.i]); });
   $("filtros").addEventListener("click", function (ev) {
     var b = ev.target.closest("[data-g]"); if (!b) return;
-    filtro = b.dataset.g === filtro ? "todas" : b.dataset.g; pintar(); window.scrollTo(0, 0);
+    filtro = b.dataset.g === filtro ? "todas" : b.dataset.g; marcarFiltro(); window.scrollTo(0, 0);
   });
   $("det").addEventListener("click", function (ev) { if (ev.target === $("det")) cerrar(); });
   document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") cerrar(); });
   $("b-recargar").onclick = cargar;
+  /* La altura de la cabecera (con sus filtros) para que las cabeceras de sección se queden justo debajo, también al girar */
+  if ("ResizeObserver" in window) new ResizeObserver(function () { document.documentElement.style.setProperty("--cab", $("cab").offsetHeight + "px"); }).observe($("cab"));
+  else document.documentElement.style.setProperty("--cab", $("cab").offsetHeight + "px");
   /* Un solo reloj: cada minuto mientras se ve; se para si la página no se ve */
   function encender() { if (!reloj) reloj = setInterval(cargar, 60000); }
   function apagar() { if (reloj) { clearInterval(reloj); reloj = null; } }
   document.addEventListener("visibilitychange", function () { if (document.hidden) apagar(); else { cargar(); encender(); } });
+  if (!CAMBIOS && !window.ALMA_PROGRESO && window.SACopia) { var ck = copiaClave(), f = ck ? SACopia.leer(ck) : null; if (f && f.datos && f.datos.pedidos.length) { D = f.datos; pintar(); } }
   cargar(); encender();
 })();
 </script>

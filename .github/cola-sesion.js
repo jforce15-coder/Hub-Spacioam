@@ -22,7 +22,8 @@ function fuente(T, nombre) {
 
 /* 1 · la función pura, con dobles */
 const fe = fuente(COLA, 'colaSesionElegir_'), fm = fuente(COLA, 'colaSesionMarcar_');
-const elegir = fe ? new Function(fe + '; return colaSesionElegir_;')() : null, marcar = fm ? new Function(fm + '; return colaSesionMarcar_;')() : null;
+const fo = fuente(COLA, 'colaSesionOrden_');
+const elegir = fe && fo ? new Function(fo + fe + '; return colaSesionElegir_;')() : null, marcar = fm ? new Function(fm + '; return colaSesionMarcar_;')() : null;
 ok(!!elegir && !!marcar, '1 · una sola colaSesionElegir_ y una sola colaSesionMarcar_');
 if (elegir && marcar) {
   const H = 3600000, ahora = 1000 * H;

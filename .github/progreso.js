@@ -32,6 +32,10 @@ const ctx = { console, JSON, String, Number, Object, Array, RegExp, Date, Math, 
   vozWebAdmin_: () => ({ email: 'principal@ejemplo.test', principal: true }), esAdminPrincipal_: a => !!a && a.principal };
 vm.createContext(ctx);
 vm.runInContext(leer('progreso.js'), ctx, { filename: 'progreso.js' });
+/* La cola de sesión (colasesion.js: colaSesionOrden_ y sus constantes) y regAccionDe_ (registro.js), las de verdad */
+vm.runInContext(leer('colasesion.js'), ctx, { filename: 'colasesion.js' });
+{ const R = leer('registro.js'), i = R.indexOf('function regAccionDe_('); let n = 0, k = R.indexOf('{', i); for (; k < R.length; k++) { if (R[k] === '{') n++; else if (R[k] === '}' && --n === 0) break; }
+  vm.runInContext(R.slice(i, k + 1), ctx, { filename: 'registro.js' }); }
 const c = ctx;
 
 /* Un proyecto del registro (regVista_), sin datos reales */
@@ -229,29 +233,47 @@ const et = (p, h, t) => c.progresoEtapa_(p, h || {}, t || T0);
 
 /* 7. Las secciones (Decisión 143 (docs/decisiones/143-progreso-por-secciones.md)): trabajando · cola · decision · frenada · lista, con lugar, turno y la acción */
 {
-  const g = (p, h, t) => c.progresoGrupo_(p, et(p, h, t), t || T0);
-  ok(g(P()).g === 'cola', 'recibido sin que nadie lo tome: en cola (antes se veía parado)');
+  const g = (p, h, cola) => c.progresoGrupo_(p, et(p, h), cola);
+  /* La cola sale de colaSesionOrden_ (la misma de la cola de sesión) */
+  const F = (id, o) => Object.assign({ id, nombre: 'P ' + id, origen: 'sesion_claude_code', estado: 'en trabajo', quien_espera: 'sesión', sesion: '', donde: '', que_falta: 'Hacer algo bastante largo que no es un pedido chico para nada, con varias pantallas y su evidencia completa en el PR y en el banco de prueba para que Juan lo vea sin abrir nada más', actualizado: T0 - 50 * H, ajustes: [{ de: 'sesion', ts: T0 - H, texto: 'Creado.' }] }, o);
+  const cola = c.progresoCola_([F('viejo', { actualizado: T0 - 90 * H }), F('chico', { que_falta: 'Quitar un texto' }), F('nuevo', { actualizado: T0 - 10 * H }),
+    F('tocado', { ajustes: [{ de: 'sesion', ts: T0 - H, texto: 'Empecé el banco' }] }), F('pago', { que_falta: 'Falta el pago de la tarjeta' }), F('mp', { sesion: 'mp:x1' })], T0);
+  ok(cola.chico.turno === 1 && cola.viejo.turno === 2 && cola.nuevo.turno === 3, 'la cola en el orden de la cola de sesión: chicos primero y luego el más viejo; «Creado.» no cuenta como tocarlo');
+  ok(cola.tocado.c === 'tomado' && cola.mp.c === 'tomado' && cola.pago.c === 'saltado' && /pide algo de Juan/.test(cola.pago.por), 'lo que alguien tiene está tomado; lo que la cola salta por otra razón, con su motivo');
+  ok(g(P(), {}, cola.chico).g === 'cola' && g(P(), {}, cola.chico).turno === 1, 'recibido y elegible: en cola con su turno');
+  ok(g(P(), {}, cola.tocado).g === 'trabajando' && g(P(), {}, cola.tocado).ocupa, 'recibido y tomado: trabajando, ocupa un lugar');
+  const fs = g(P(), {}, cola.pago);
+  ok(fs.g === 'frenada' && /La cola lo salta/.test(fs.motivo), 'lo que la cola salta: frenada con su motivo (no «entra al siguiente lugar libre»)');
   ok(g(P({ quien_espera: 'Claudio' })).g === 'trabajando', 'recibido y espera a Claudio: trabajando');
-  ok(g(P({ ultimo: { de: 'sesion', ts: T0 - H } })).g === 'trabajando' && g(P({ ultimo: { de: 'sesion', ts: T0 - 7 * H } })).g === 'cola', 'una sesión lo tocó hace menos de 6 h: trabajando; hace más: en cola');
-  ok(g(P({ kit: { id: 'construir', fase: 'construir' } })).g === 'trabajando', 'construyendo: trabajando');
+  ok(g(P({ quien_espera: '' })).g === 'frenada', 'recibido y sin nadie: frenada (nadie lo tiene)');
+  ok(g(P({ kit: { id: 'construir', fase: 'construir' } })).ocupa && !g(P(), { prs: [PR({ checks: ck(5, 2, 3, 0) })] }).ocupa, 'construyendo ocupa un lugar; las revisiones (robots) no');
+  ok(et(P(), { prs: [], sinVer: 1 }).k === 'construyendo', 'un PR que GitHub no contestó: construyendo, nunca «Recibido» ni la cola');
   ok(g(P({ estado: 'espera a Juan', que_falta: 'Elegir' })).g === 'decision', 'espera tu decisión: te espera');
-  const fr = c.progresoGrupo_(P({ estado: 'bloqueado', que_falta: 'Falta la llave' }), et(P({ estado: 'bloqueado', que_falta: 'Falta la llave' })), T0);
+  const fr = g(P({ estado: 'bloqueado', que_falta: 'Falta la llave' }));
   ok(fr.g === 'frenada' && /Falta la llave/.test(fr.motivo), 'bloqueado: frenada, con su motivo');
   ok(g(P({ estado: 'listo' })).g === 'lista', 'en tu app: lista');
   const L = c.progresoOrdenar_([
-    { id: 'l', grupo: 'lista', actualizado: 9 }, { id: 'c1', grupo: 'cola', actualizado: 5, chico: false }, { id: 'c2', grupo: 'cola', actualizado: 8, chico: true },
-    { id: 'c3', grupo: 'cola', actualizado: 2, chico: false }, { id: 't1', grupo: 'trabajando', actualizado: 3 }, { id: 't2', grupo: 'trabajando', actualizado: 7 }, { id: 'd', grupo: 'decision', actualizado: 1 }]);
-  ok(L.map(x => x.id).join() === 't2,t1,c2,c3,c1,d,l', 'el orden: trabajando, la cola (chicos primero y luego el más viejo, como la cola de sesión), te espera y listas');
-  ok(L[0].lugar === 1 && L[1].lugar === 2 && L[2].turno === 1 && L[4].turno === 3 && !('chico' in L[2]), 'cada uno con su lugar o su turno');
+    { id: 'l', grupo: 'lista', actualizado: 9 }, { id: 'c1', grupo: 'cola', turno: 2 }, { id: 'c2', grupo: 'cola', turno: 1 },
+    { id: 't1', grupo: 'trabajando', ocupa: true, actualizado: 3 }, { id: 't2', grupo: 'trabajando', ocupa: true, actualizado: 7 }, { id: 'tr', grupo: 'trabajando', ocupa: false, actualizado: 9 }, { id: 'd', grupo: 'decision', actualizado: 1 }]);
+  ok(L.map(x => x.id).join() === 't2,t1,tr,c2,c1,d,l', 'el orden: lo que ocupa un lugar, lo demás que trabaja, la cola por turno, te espera y listas');
+  ok(L[0].lugar === 1 && L[1].lugar === 2 && L[2].lugar === 0 && L[3].turno === 1 && !('ocupa' in L[0]), 'lugar solo para lo que ocupa uno de verdad; la cola con su turno');
   const ac = (p) => c.progresoAccion_(p, et(p));
-  const el = ac(P({ estado: 'por probar', guion: { titulo: 'Botón', opciones: [{ grupo: 'forma', titulo: 'Cómo se ve', opciones: [{ k: 'A', t: 'Uno' }, { k: 'B', t: 'Dos' }] }] } }));
-  ok(el && el.tipo === 'elegir' && el.grupos[0].opciones.length === 2 && el.proyecto_id === 'pj1' && el.prueba === 'pr:pj1', 'una prueba de elegir: A · B · C ahí mismo (pruebaElegir)');
-  const op = ac(P({ estado: 'espera a Juan', accion: { preguntas: [{ k: 'q1', p: '¿Cuál?', o: ['Uno', 'Dos'], r: 1 }, { k: 'q2', p: '¿Y?', o: ['Sí', 'No'] }] } }));
+  const op1 = { grupo: 'forma', titulo: 'Cómo se ve', opciones: [{ k: 'A', t: 'Uno' }, { k: 'B', t: 'Dos' }] }, op2 = { grupo: 'color', titulo: 'Color', opciones: [{ k: 'A', t: 'Rojo' }] };
+  const el = ac(P({ estado: 'por probar', guion: { titulo: 'Botón', opciones: [op1, op2] } }));
+  ok(el && el.tipo === 'elegir' && el.grupos.length === 2 && el.proyecto_id === 'pj1' && el.prueba === 'pr:pj1', 'una prueba de elegir: A · B · C ahí mismo (pruebaElegir)');
+  const medio = P({ estado: 'por probar', guion: { opciones: [op1, op2] }, anotaciones: { eleccion: { forma: { k: 'B' } } } });
+  ok(et(medio).k === 'decision' && ac(medio).grupos.map(x => x.grupo).join() === 'color', 'con un grupo elegido y otro no, sigue esperando y solo pregunta el que falta');
+  const qs = { preguntas: [{ k: 'q1', p: '¿Cuál?', o: ['Uno', 'Dos'], r: 1 }, { k: 'q2', p: '¿Y?', o: ['Sí', 'No'] }] };
+  const op = ac(P({ estado: 'espera a Juan', accion: qs }));
   ok(op.tipo === 'opciones' && op.id === 'pj:pj1~q1' && op.recomendada === 'Dos' && op.quedan === 2, 'una pregunta con opciones: un botón por opción (pendienteResponder pj:id~q)');
+  const tj = c.regAccionDe_(P({ accion: qs }));
+  ok(tj.preguntas[0].id === op.id && tj.preguntas[0].o.join() === op.opciones.join(), 'los mismos ids y opciones que las tarjetas del Centro de mando (regAccionDe_)');
   ok(ac(P({ origen: 'app_claudio', estado: 'espera a Juan' })).id === 'mp:pj1', 'lo de Claudio de la app se contesta con mp:');
   const hb = ac(P({ estado: 'bloqueado', tipo: 'desbloquear', que_falta: 'Pega la llave', accion: { pasos: ['Abre Ajustes'] } }));
   ok(hb.tipo === 'hecho' && hb.pasos[0] === 'Abre Ajustes', 'frenada que solo tú destrabas: sus pasos y «Ya lo hice»');
   ok(ac(P()) === null, 'lo que no te espera no trae acción');
+  const mo = c.progresoEtapa_({}, { motion: { titulo: 'Intro' } }, T0);
+  ok(c.progresoGrupo_({}, mo).g === 'frenada' && c.progresoAccion_({ id: 'mo:1' }, mo, { motion: {} }).tipo === 'reintentar', 'un video atorado pasa por las mismas funciones: frenada y Reintentar');
 }
 
 /* 6. Estático */

@@ -29,8 +29,16 @@ var COLA_SESION_PROP_ = 'COLA_SESION_ULTIMA';
 /* Puro (lo prueba .github/cola-sesion.js con dobles). filas: las del registro (microFilasTodas_); prs: los PR abiertos
    ({ url, titulo }); o: { max, repetirH, chico }. → { elegidos: [filas], saltados: [{ id, nombre, por }] } */
 function colaSesionElegir_(filas, ahora, prs, o) {
+  var r = colaSesionOrden_(filas, ahora, prs, o);
+  return { elegidos: r.elegibles.slice(0, Number((o || {}).max) || 3), saltados: r.saltados };
+}
+/* LA cola entera, en su orden (pura): la usan la corrida (colaSesionElegir_) y el Progreso de cada pedido (progreso.js:
+   el turno de «En cola» y el motivo de lo que la cola salta; Decisión 143 (docs/decisiones/143-progreso-por-secciones.md)).
+   o.noTocado: los textos de ajustes de una sesión que no cuentan como «la tocó» (el Progreso no cuenta «Creado.» ni
+   «Archivado»). → { elegibles: [filas, cada una con cola_chico], saltados: [{ id, nombre, por }] } */
+function colaSesionOrden_(filas, ahora, prs, o) {
   o = o || {};
-  var H = 3600000, max = Number(o.max) || 3, repetir = (Number(o.repetirH) || 6) * H, chico = Number(o.chico) || 140;
+  var H = 3600000, repetir = (Number(o.repetirH) || 6) * H, chico = Number(o.chico) || 140, noTocado = o.noTocado || null;
   var norm = function (t) { return String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/\s+/g, ' ').trim(); };
   var quietos = ['en pausa', 'bloqueado', 'espera externa', 'espera a claudio', 'espera a juan', 'listo', 'unido', 'cerrado', 'archivado'];
   /* Lo que pide algo de Juan: un pago, una contraseña o una llave, o mandarle algo a alguien de fuera. */
@@ -46,7 +54,7 @@ function colaSesionElegir_(filas, ahora, prs, o) {
     var cola = /^cola:(\d+)/.exec(String(m.sesion || ''));
     var marca = aj.some(function (a) { return a && ahora - (Number(a.ts) || 0) < repetir && String(a.texto || '').indexOf('Lo tomó la sesión automática') === 0; });
     if ((cola && ahora - Number(cola[1]) < repetir) || marca) return salta('otra corrida lo tomó hace menos de ' + (repetir / H) + ' h');
-    var ultSes = aj.filter(function (a) { return a && a.de === 'sesion'; }).slice(-1)[0];
+    var ultSes = aj.filter(function (a) { return a && a.de === 'sesion' && !(noTocado && noTocado.test(String(a.texto || ''))); }).slice(-1)[0];
     if (ultSes && ahora - (Number(ultSes.ts) || 0) < repetir) return salta('una sesión lo tocó hace menos de ' + (repetir / H) + ' h');
     var donde = String(m.donde || ''), id = norm(m.id);
     var pr = abiertos.filter(function (p) { return donde.indexOf(p.url) >= 0 || (id && p.titulo.indexOf(id) >= 0); })[0];
@@ -59,7 +67,7 @@ function colaSesionElegir_(filas, ahora, prs, o) {
     elegibles.push(m);
   });
   elegibles.sort(function (a, b) { return (b.cola_chico ? 1 : 0) - (a.cola_chico ? 1 : 0) || (Number(a.actualizado) || 0) - (Number(b.actualizado) || 0); });
-  return { elegidos: elegibles.slice(0, max), saltados: saltados };
+  return { elegibles: elegibles, saltados: saltados };
 }
 
 /* Puro: la marca de «tomado». Devuelve lo que había antes, para volverlo atrás si no salió. */

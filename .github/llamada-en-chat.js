@@ -25,6 +25,7 @@ ok(/silencio: function \(on\) \{ silencio = !!on;[^\n]*setVolume\(\{ volume: sil
 ok(/volume: silencio \? 0 : v/.test(voz), 'voz web: el coro no le devuelve el volumen a Alma en silencio');
 ok(/silencio: function \(on\) \{ nativa\(\{ accion: "voz", que: "silencio", on: !!on \}\); \}/.test(ini) && /if \(sil\) ph\.silencio = true/.test(ini), 'voz nativa: silencio y la llamada que empieza en silencio van a la app');
 
+ok(/setTimeout\(function \(\) \{ if \(viva\(\) && \(AL\.on \|\| AL\.min\) && !AL\.chat\) almaEnd\(true\); \}, 2600\)/.test(nav), 'un error de la llamada no cierra el chat a los 2,6 s (viva, en llamada y fuera del chat; Decisión 135)');
 ok(/function falla\(r, porOmision\)/.test(ban), 'la Bandeja tiene falla(r, …)');
 const banSin = ban.replace(/function falla\(r, porOmision\) \{[\s\S]*?\n  \}/, '');
 ok(!/r\.error\) \|\|/.test(banSin) && !/r\.error \|\|/.test(banSin), 'la Bandeja no muestra r.error crudo (usa falla)');

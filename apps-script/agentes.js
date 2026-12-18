@@ -78,14 +78,17 @@ var AGENTES_SEMILLA_ = [
      cada uno con su playbook (playbooks/equipo-*.md) y su agente de sesión (.claude/agents/equipo-*.md). Usan las piezas de
      Physics and Motion y se mueven en sintonía con Alma (el invitado del mes). Nacen en pausa: su revisión semanal abre una
      sesión de Claude y gasta, así que se encienden solo con el sí de Juan (agentes.html o pedir «enciende al Equipo Isla»).
-     Un pedido directo de Juan (pedir_a_agente) sí corre aunque estén en pausa. */
-  { id: 'equipo_isla', nombre: 'Equipo Isla', rol: 'Subequipo de mejora continua: la experiencia de la isla de arriba', app: 'Equipo Isla', horas: '12', dias: '1', presupuesto_usd: 0, tipo: 'claude', herramientas: '', estado: 'pausado',
+     Un pedido directo de Juan (pedir_a_agente) sí corre aunque estén en pausa.
+     Juan dijo «Sí» (14-dic-2026, Registro pjmxnqkobx282): la revisión semanal de los 4 queda encendida (unos US$0,03 por
+     equipo a la semana). hojaAg_ los pasa a activo una sola vez (AG_EQUIPOS_ENCENDIDOS); si Juan pausa uno después en
+     agentes.html, se queda en pausa. */
+  { id: 'equipo_isla', nombre: 'Equipo Isla', rol: 'Subequipo de mejora continua: la experiencia de la isla de arriba', app: 'Equipo Isla', horas: '12', dias: '1', presupuesto_usd: 0, tipo: 'claude', herramientas: '', estado: 'activo',
     mision: 'Que la isla de Alma se sienta viva y clara, en sintonía con el movimiento de Alma: cómo se mueve y crece, cómo se adapta a Mapas y a Música, cómo orienta, sugiere y pregunta, cómo se anima con Los 4 y cómo llegan los avisos y pedidos. Cada ronda, al menos un efecto nuevo.' },
-  { id: 'equipo_menu_arriba', nombre: 'Equipo Menú de arriba', rol: 'Subequipo de mejora continua: el menú de navegación de arriba', app: 'Equipo Menú de arriba', horas: '12', dias: '2', presupuesto_usd: 0, tipo: 'claude', herramientas: '', estado: 'pausado',
+  { id: 'equipo_menu_arriba', nombre: 'Equipo Menú de arriba', rol: 'Subequipo de mejora continua: el menú de navegación de arriba', app: 'Equipo Menú de arriba', horas: '12', dias: '2', presupuesto_usd: 0, tipo: 'claude', herramientas: '', estado: 'activo',
     mision: 'Que la barra de arriba del inicio (el saludo, la Tarjeta de la hora, Archivos, Navegador y Ajustes) y las pestañas de arriba del Centro de mando se sientan vivas y claras, en sintonía con el movimiento de Alma. Cada ronda, al menos un efecto nuevo.' },
-  { id: 'equipo_los4', nombre: 'Equipo Los 4', rol: 'Subequipo de mejora continua: Los 4 Fantásticos y su comportamiento a la vista', app: 'Equipo Los 4', horas: '12', dias: '4', presupuesto_usd: 0, tipo: 'claude', herramientas: '', estado: 'pausado',
+  { id: 'equipo_los4', nombre: 'Equipo Los 4', rol: 'Subequipo de mejora continua: Los 4 Fantásticos y su comportamiento a la vista', app: 'Equipo Los 4', horas: '12', dias: '4', presupuesto_usd: 0, tipo: 'claude', herramientas: '', estado: 'activo',
     mision: 'Que Los 4 se sientan un equipo vivo y entendible: su movimiento, sus estados, su brillo, cómo avisan, cómo piden «Te toca a ti» y cómo entregan, en sintonía con el movimiento de Alma. Lo que gasta o pide permiso solo se propone. Cada ronda, al menos un gesto nuevo.' },
-  { id: 'equipo_barra_abajo', nombre: 'Equipo Barra de abajo', rol: 'Subequipo de mejora continua: la barra de navegación de abajo', app: 'Equipo Barra de abajo', horas: '12', dias: '5', presupuesto_usd: 0, tipo: 'claude', herramientas: '', estado: 'pausado',
+  { id: 'equipo_barra_abajo', nombre: 'Equipo Barra de abajo', rol: 'Subequipo de mejora continua: la barra de navegación de abajo', app: 'Equipo Barra de abajo', horas: '12', dias: '5', presupuesto_usd: 0, tipo: 'claude', herramientas: '', estado: 'activo',
     mision: 'Que la barra de abajo (el Menú único, su píldora y sus movimientos, la Tabla del menú, el Centro de mando y el Giro) se sienta viva, rápida y clara, en sintonía con el movimiento de Alma. Cada ronda, al menos un efecto nuevo.' },
   { id: 'dev_docs', nombre: 'Desarrollo · Docs', rol: 'Subdepartamento de Docs (contratos y DPI)', app: 'Docs', horas: '15', dias: '4', presupuesto_usd: 0, tipo: 'claude', herramientas: '', mision: 'Que cada contrato salga completo y correcto, y la lectura del DPI no falle.' },
   /* El departamento de Archivo (archivista.js): solo ordena. No propone nada afuera; su trabajo se ve en las áreas y cajones. */
@@ -104,6 +107,8 @@ var AG_PLAYBOOK_ = {
   archivo: { pasos: '1. Clasificar lo nuevo · 2. Revisar lo sin clasificar con contexto · 3. Tipo y guardado · 4. Archivos de Drive · 5. Avisar ideas', listo: 'Nada queda sin lugar · lo manual no se toca · cada idea nueva avisada una vez' },
   desarrollo: { pasos: '1. Coordina a los subdepartamentos (uno por app) · 2. Cada dos semanas, la retro: lo que se repitió se vuelve regla o check', listo: 'Cada regla nueva tiene su línea en ESTANDARES.md o su check · un solo PR por retro' }
 };
+
+var AG_EQUIPOS_MOVIMIENTO_ = ['equipo_isla', 'equipo_menu_arriba', 'equipo_los4', 'equipo_barra_abajo'];
 
 /* La hoja de agentes: los que faltan de la semilla se agregan solos (lo que editaste en la hoja no se toca). */
 function hojaAg_() {
@@ -129,6 +134,14 @@ function hojaAg_() {
         if (String(row[li]).indexOf('Cada llegada de hoy y mañana tiene limpieza asignada') === 0) { row[li] = pb.listo; cambio = true; }
       }
     });
+    /* Equipos del movimiento (Juan, 14-dic-2026: «Sí»): nacieron en pausa; se encienden una sola vez. Lo que Juan pause
+       después en agentes.html no se toca (la marca AG_EQUIPOS_ENCENDIDOS queda puesta). */
+    var pr = PropertiesService.getScriptProperties();
+    if (pr.getProperty('AG_EQUIPOS_ENCENDIDOS') !== '1') {
+      var ei = AG_CAB_.indexOf('estado');
+      v.forEach(function (row) { if (AG_EQUIPOS_MOVIMIENTO_.indexOf(String(row[0])) >= 0 && String(row[ei]) === 'pausado') { row[ei] = 'activo'; cambio = true; } });
+      pr.setProperty('AG_EQUIPOS_ENCENDIDOS', '1');
+    }
     if (cambio) sh.getRange(2, 1, n - 1, AG_CAB_.length).setValues(v);
   }
   return sh;

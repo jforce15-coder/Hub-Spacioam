@@ -148,3 +148,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 105 | [El arranque de la app aterriza en la roca del inicio](105-arranque-aterriza-en-la-roca.md) | vigente |
 | 106 | [La llamada del inicio es un chat de voz; el tablero de la llamada se vuelve burbujas ricas](106-chat-de-voz.md) | vigente |
 | 107 | [La ventanita y el banner empiezan debajo de la isla y del área segura](107-la-ventanita-debajo-de-la-isla.md) | vigente |
+| 108 | [En el iPad, el aviso de la isla va debajo de la hora y nada desenfoca la isla](108-el-aviso-del-ipad-debajo-de-la-hora.md) | vigente |

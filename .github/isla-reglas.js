@@ -62,8 +62,10 @@ const lineasIpad = [{ linea: 60 }, { linea: 260 }, { linea: 5000 }, {}];
 [padV, padH, pad20].forEach((ap) => {
   const n = 'iPad ' + ap.ancho + ' (barra ' + ap.arriba + ')';
   const fs1 = lineasIpad.map((m) => REG.forma(AV(), ap, m));
-  ok(fs1.every((f) => f.h === ap.isla.h && f.y >= 0 && f.y + f.h <= ap.arriba), '2 · ' + n + ': un aviso de texto cabe en la franja de la barra de estado sin pasarse');
-  ok(fs1.every((f) => f.x >= REG.IPAD.izq - 0.01 && f.x + f.w <= ap.ancho - REG.IPAD.der + 0.01), '2 · ' + n + ': crece hacia los lados sin tapar la hora ni la batería de iOS');
+  /* Decisión 108 (docs/decisiones/108-el-aviso-del-ipad-debajo-de-la-hora.md): con un aviso, la forma baja debajo de la
+     barra de estado, pegada a la isla; así nunca tapa la hora (ni «◀ TestFlight», la fecha o la batería) */
+  ok(fs1.every((f) => f.h === ap.isla.h && f.y >= ap.arriba + 1 && f.y <= ap.arriba + REG.IPAD.bajo + 0.01), '2 · ' + n + ': un aviso de texto va debajo de la barra de estado, pegado a la isla (nunca en la franja de la hora)');
+  ok(fs1.every((f) => f.x >= REG.IPAD.izq - 0.01 && f.x + f.w <= ap.ancho - REG.IPAD.der + 0.01) && REG.forma(null, ap).y === ap.isla.y, '2 · ' + n + ': crece hacia los lados sin llegar al título ni a los botones de la página; plegada sigue en la franja (Decisión 087, Decisión 108)');
   ok(REG.forma(AV({ adjunto: IMG }), ap, lineasIpad[0]).h === ap.isla.h + REG.ALTO_ADJUNTO.ipad && REG.forma(AV({ adjunto: ARCH }), ap, lineasIpad[0]).h === ap.isla.h + REG.ALTO_ADJUNTO.ipad, '2 · ' + n + ': con imagen o archivo, alta');
 });
 /* nada más que un adjunto válido hace alto un aviso */
@@ -238,7 +240,7 @@ ok(REG.banda(iMue) === 0 && REG.banda(iSE) === 0 && REG.banda(iAco) === REG.VIRT
   ok(igual(ult(ida), a) && igual(ult(vuelta), b) && igual(ult(suave), a), '10 · ' + n + ': el morph termina EXACTO en su forma: nunca se queda deformada, siempre vuelve a la barrita');
   const maxW = Math.max(...ida.cuadros.map((c) => c.w)), minW = Math.min(...vuelta.cuadros.map((c) => c.w)), pasaAlto = Math.max(...ida.cuadros.map((c) => Math.abs(c.h - a.h)));
   ok(maxW > a.w + 4 && maxW <= a.w + REG.ELASTICA.pasa + REG.ELASTICA.vibra + 0.01 && minW < b.w - 4, '10 · ' + n + ': súper elástica: al crecer se pasa (hasta ' + (maxW - a.w).toFixed(1) + ' px, con tope) y al volver se encoge de más (' + (b.w - minW).toFixed(1) + ' px) antes de la barrita');
-  ok(pasaAlto > 0.5 && ida.cuadros.every((c) => c.h > 0 && c.w >= c.h && c.r <= c.h / 2 + 1e-9 && c.y === ap.isla.y), '10 · ' + n + ': gelatina (lo que se estira a lo ancho lo pierde a lo alto), siempre píldora y pegada arriba');
+  ok(pasaAlto > 0.5 && ida.cuadros.every((c) => c.h > 0 && c.w >= c.h && c.r <= c.h / 2 + 1e-9 && c.y >= Math.min(b.y, a.y) - 1e-9 && c.y <= Math.max(b.y, a.y) + 1e-9), '10 · ' + n + ': gelatina (lo que se estira a lo ancho lo pierde a lo alto), siempre píldora y entre la barrita y su aviso (en el iPad el aviso baja debajo de la hora, Decisión 108)');
   ok(suave.cuadros.every((c, i, L) => i === 0 || c.w >= L[i - 1].w - 1e-9) && Math.max(...suave.cuadros.map((c) => c.w)) <= a.w + 1e-9 && suave.ms === REG.ELASTICA.suave_ms, '10 · ' + n + ': con reducir movimiento, directo y suave: nunca se pasa ni tiembla');
 });
 const E = REG.ELASTICA, G = ROCA.gelatina;

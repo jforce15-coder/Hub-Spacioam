@@ -23,7 +23,7 @@
   R.AIRE = 14;                              // aire del texto a la orilla de la forma
   R.PEGADO = 8;                             // del texto a la isla de verdad (no se dibuja encima de ella)
   R.ALTO_ADJUNTO = { iphone: 54, ipad: 46 };// lo ÚNICO que hace un aviso más alto: la fila de la imagen o del archivo
-  R.IPAD = { base: 64, izq: 210, der: 100, max: 460, min: 150 };   // la isla propia del iPad: sin aviso, 64 pt; la franja libre
+  R.IPAD = { base: 64, izq: 210, der: 100, max: 460, min: 150, bajo: 6 };   // bajo: el aire entre la barra de estado y un aviso (Decisión 108)   // la isla propia del iPad: sin aviso, 64 pt; la franja libre
   /* Alma en la isla (Decisión 059, docs/decisiones/059-alma-vive-en-la-isla.md; Juan, 14-dic-2026: «cuando Alma está
      minimizada, que solo está escuchando, Alma debería vivir en el Island… cuando estamos revisando páginas web… tal vez un
      Island más grande… el island no crece tanto»). Tres tamaños, todos de una línea (el alto de la isla), sin números sueltos:
@@ -169,7 +169,10 @@
   R.SEMAFORO = { punto: 12, hueco: 8 };
   R.BARRA_ESTADO = 24;                      // la barra de estado de Apple en el iPad (y la isla plegada sin barra visible)
   R.FILA4 = { cara: R.SEMAFORO.punto, hueco: R.SEMAFORO.hueco, toque: 44 };
-  R.CAPA = { los4: 2147482600 };
+  /* Por encima también de las hojas de sa-nav cuando la roca va encima de ellas (CAPA.z de js/sa-nav.js, 2147483620): el
+     Centro de mando en vidrio quedaba encima de la isla y la desenfocaba (Juan, 18-dic-2026: «el Island Bar se mira borroso
+     en la parte de arriba»). La isla es la barra de estado de Alma: nada se pinta encima de ella. Decisión 108. */
+  R.CAPA = { los4: 2147483640 };
   R.fila = function (ap) {
     if (!ap || !ap.isla) return null;
     var F = R.FILA4, I = ap.isla, c = F.cara, paso = c + F.hueco;
@@ -285,11 +288,18 @@
       h = I.h + (adj ? R.ALTO_ADJUNTO.iphone : 0);
       return { x: x, y: I.y, w: w, h: h, r: adj ? 26 : I.h / 2, adjunto: adj };
     }
+    /* EL AVISO DEL iPAD VA DEBAJO DE LA BARRA DE ESTADO, PEGADO A LA ISLA (Juan, 18-dic-2026, con captura del Centro de
+       mando: «cuando hay algunas notificaciones tapan la hora y se miran extrañas… deberían de ir debajo de esa barra
+       superior en donde está la hora»). Plegada, la isla sigue viviendo en la franja (Decisión 087); con un aviso, la forma
+       baja a IPAD.bajo debajo de la barra de estado (como la ventanita del iPhone, Decisión 107) y ahí crece hacia los
+       lados: nunca tapa la hora, la fecha, «◀ TestFlight» ni la batería, digan lo que digan. El ancho sigue dejando libres
+       los lados (IPAD.izq y der): ahí, debajo de la hora, van el título de la página y sus botones.
+       Decisión 108 (docs/decisiones/108-el-aviso-del-ipad-debajo-de-la-hora.md) */
     var maxW = Math.max(R.IPAD.min, Math.min(R.IPAD.max, 2 * (ap.ancho / 2 - R.IPAD.izq) - 10));
     w = !aviso ? I.w : Math.max(R.IPAD.min, Math.min(maxW, texto(m.linea) + 2 * R.AIRE, adj ? maxW : Infinity));
     if (adj) w = Math.max(w, Math.min(maxW, 300));
     h = I.h + (adj ? R.ALTO_ADJUNTO.ipad : 0);
-    return { x: ap.ancho / 2 - w / 2, y: I.y, w: w, h: h, r: adj ? 14 : I.h / 2, adjunto: adj };
+    return { x: ap.ancho / 2 - w / 2, y: aviso ? I.y + I.h + R.IPAD.bajo : I.y, w: w, h: h, r: adj ? 14 : I.h / 2, adjunto: adj };
   };
 
   /* El tamaño de Alma en la isla de un aviso: «escucha», «acompana» o "" (un aviso de los de siempre). */

@@ -218,6 +218,17 @@
     ".sa-destino-mensaje .hecho{margin-top:12px;font-weight:600}.sa-destino-mensaje .hecho small{display:block;margin-top:4px;font-weight:400;opacity:.75}.sa-destino-mensaje .pista{margin-top:10px;font-size:12px;opacity:.6;text-align:center}" +
     ".sa-destino-banner{position:fixed;z-index:2147483000;display:flex;align-items:center;gap:10px;box-sizing:border-box;padding:0 14px 0 9px;border:0;border-radius:999px;font:600 14px/1.25 -apple-system,system-ui,sans-serif;text-align:left;cursor:pointer;touch-action:none;box-shadow:0 10px 24px -10px rgba(0,0,0,.6)}" +
     ".sa-destino-banner .bt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sa-destino-banner .bt small{display:block;font-size:12px;font-weight:500;opacity:.62;overflow:hidden;text-overflow:ellipsis}.sa-destino-banner .chev{flex:none;font-size:18px;opacity:.5}" +
+    /* En la Tarjeta de la hora (Decisión 144): ocupa el centro de la barra, en su vidrio y con su letra; la hora le cede. */
+    ".sa-destino-banner .ti{display:block;overflow:hidden;text-overflow:ellipsis}" +
+    ".sa-destino-banner.en-hora{position:absolute;left:0;right:0;top:0;width:auto;max-width:calc(420px * var(--ini-k,1));height:100%;min-height:44px;margin:0 auto;z-index:1;gap:8px;padding:0 10px 0 14px;font-family:inherit;font-size:calc(13px * var(--ini-k,1));background:var(--vid-tono,rgba(255,255,255,.4));color:var(--vid-tx,#2F2E2E);box-shadow:inset 0 0 0 1px var(--vid-luz,rgba(255,255,255,.5));pointer-events:auto;-webkit-tap-highlight-color:transparent}" +
+    ".sa-destino-banner.en-hora .bt small{font-size:calc(11px * var(--ini-k,1));opacity:.72}.sa-destino-banner.en-hora .chev{opacity:.6}" +
+    ".sa-destino-banner.en-hora.angosto{gap:6px;padding:0 8px 0 10px}.sa-destino-banner.en-hora.angosto .bt small{display:none}" +
+    ".sa-destino-banner.en-hora.angosto .ti{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:calc(12px * var(--ini-k,1));line-height:1.15}" +
+    ".sa-destino-banner.en-hora .pt{flex:none;width:8px;height:8px;border-radius:50%;background:var(--color-peach,#E9826A);animation:sad-late 1.6s ease-out 2}" +
+    "@keyframes sad-late{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--color-peach,#E9826A) 60%,transparent)}100%{box-shadow:0 0 0 8px color-mix(in srgb,var(--color-peach,#E9826A) 0%,transparent)}}" +
+    "html.sad-en-hora [data-sa-aviso-cede]{opacity:0!important;filter:blur(4px);transition:opacity .25s ease,filter .25s ease!important}" +
+    "html.sad-en-hora [data-sa-aviso-cede],html.sad-en-hora [data-sa-aviso-cede] *{pointer-events:none!important}" +
+    "@media (prefers-reduced-motion:reduce){.sa-destino-banner.en-hora .pt{animation:none}html.sad-en-hora [data-sa-aviso-cede]{filter:none}}" +
     ".sa-destino-chip{position:fixed;z-index:2147483000;display:flex;align-items:center;gap:6px;min-height:32px;min-width:44px;padding:0 12px;border:0;border-radius:999px;background:#111;color:#fff;font:600 13px -apple-system,system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}.sa-destino-chip i{width:8px;height:8px;border-radius:50%;background:#E9826A}";
   function estilo() { if (d.getElementById("sa-destino-css")) return; var st = d.createElement("style"); st.id = "sa-destino-css"; st.textContent = CSS; (d.head || d.documentElement).appendChild(st); }
   /* La forma de salir y volver a la isla: la ventanita encogida al ancho y al alto de la isla, en su lugar. */
@@ -239,6 +250,96 @@
     a.style.setProperty("translate", "none", "important");
   }
 
+  /* EL AVISO DEL INICIO VA DENTRO DE LA TARJETA DE LA HORA (Juan, 18-dic-2026, con la captura del iPhone: el banner
+     «toca para decidir» colgaba de la isla y quedaba encima de la Barra de arriba, tapando la hora, Carpeta y Navegador: «el
+     botón de archivo, settings y browser se quedan fijos, y toda la parte de la hora, el día y todo que está en el centro,
+     cuando entra una notificación, eso se va a cambiar y ahí se va a desplegar la notificación… y después se quita con
+     animación y vuelve a la versión anterior»). Una página que tiene lugar para el aviso lo marca con
+     data-sa-aviso-lugar="<id del vidrio que lo lleva>" (el inicio: #aviso-hora, el centro de la Barra de arriba). lugarAviso()
+     es la única puerta: si ese lugar se ve (y su vidrio también), el banner nace DENTRO de él (es su hijo: no puede pintarse
+     fuera ni tapar los botones redondos, y se mueve con la barra), mide lo que mide el centro y lo de [data-sa-aviso-cede]
+     (la hora y el saludo) se funde mientras está (html.sad-en-hora). Sin lugar, o con la barra apartada, cuelga de la isla
+     como antes (Decisión 092). Ahí no lleva el hueco de Alma: la roca se queda donde está y nada le pasa por encima.
+     Decisión 144 (docs/decisiones/144-el-aviso-va-en-la-hora.md) */
+  var LUGAR_MIN = 120, ANGOSTO = 180;
+  /* Se ve, o está entrando: con la barra que vuelve, su fundido apenas empieza y el aviso ya se muda (nunca un cuadro
+     encima de los botones). */
+  function visible(e) {
+    try {
+      var cs = w.getComputedStyle(e); if (cs.display === "none" || cs.visibility === "hidden") return false;
+      if (parseFloat(cs.opacity || "1") >= 0.5) return true;
+      return !!(e.getAnimations && e.getAnimations().some(function (a) { return a.transitionProperty === "opacity"; }));
+    } catch (x) { return false; }
+  }
+  function lugarAviso() {
+    var l = d.querySelector("[data-sa-aviso-lugar]"); if (!l || !visible(l)) return null;
+    var r = l.getBoundingClientRect(); if (r.width < LUGAR_MIN || r.height < 30) return null;
+    var g = d.getElementById(l.getAttribute("data-sa-aviso-lugar") || ""); if (g && !visible(g)) return null;
+    return l;
+  }
+  function enHora(b) { return !!(b && b.classList.contains("en-hora")); }
+  var CURVA = "cubic-bezier(.22,1,.36,1)";   // --ease de ds/movimiento.md: contenido que entra solo, sin rebote
+  /* La entrada y la salida en la hora: baja un poco desde la isla y se va subiendo hacia ella. Con «reducir movimiento»,
+     un fundido corto. */
+  function animarHora(b, entra, fin) {
+    var q = quieto(), fuera = q ? { opacity: 0 } : { transform: "translateY(-40%) scale(.94)", opacity: 0, filter: "blur(4px)" }, dentro = q ? { opacity: 1 } : { transform: "none", opacity: 1, filter: "blur(0)" };
+    if (!b.animate) { if (fin) fin(); return; }
+    try { var an = b.animate(entra ? [fuera, dentro] : [dentro, fuera], { duration: q ? 150 : ms(entra ? 420 : 300), easing: entra ? CURVA : "cubic-bezier(.4,0,1,1)", fill: "both" }); if (fin) an.onfinish = fin; } catch (e) { if (fin) fin(); }
+  }
+  /* Pone el banner en su lugar: dentro de la Tarjeta de la hora (lugar) o colgando de la isla (sin lugar). La forma (el
+     punto o el hueco de Alma, hoja o no) sale de ahí; es la misma para nacer y para mudarse. */
+  function montar(b, lugar) {
+    var marca = b.querySelector(".pt,.alma"); if (marca) { marca.removeAttribute("data-sa-hueco"); marca.remove(); }
+    var hu = d.createElement("span"); hu.setAttribute("aria-hidden", "true");
+    if (lugar) {   // en la Tarjeta de la hora: sin hueco de Alma (la roca no viaja), un punto coral en su lugar (Decisión 144)
+      [].slice.call(lugar.querySelectorAll(".sa-destino-banner")).forEach(function (v) { if (v !== b) v.remove(); });   // el que todavía se iba, fuera ya
+      b.classList.add("en-hora"); b.removeAttribute("data-sa-hoja"); b.removeAttribute("data-al-paso");   // sigue a la barra, que ya es su objeto (Decisión 040)
+      b.style.cssText = ""; hu.className = "pt"; hu.style.animationDuration = ms(1600) + "ms";
+      b.insertBefore(hu, b.firstChild); lugar.appendChild(b); d.documentElement.classList.add("sad-en-hora");
+      var r = lugar.getBoundingClientRect(), ti = b.querySelector(".ti");
+      b.classList.toggle("angosto", r.width < ANGOSTO || !!(ti && ti.scrollWidth > ti.clientWidth + 1));   // se lee entero: sin «toca para decidir», el título en dos renglones
+      animarHora(b, true);
+    } else {
+      b.classList.remove("en-hora", "angosto"); b.setAttribute("data-sa-hoja", ""); b.setAttribute("data-al-paso", "blando");
+      hu.className = "alma"; hu.setAttribute("data-sa-hueco", ALMA_HUECO);
+      b.insertBefore(hu, b.firstChild); (d.body || d.documentElement).appendChild(b); colocarBanner(b);
+      d.documentElement.classList.remove("sad-en-hora");
+      animar(b, desdeIsla(b), { transform: "none", opacity: 1 }, 380);
+    }
+  }
+  /* UNA SOLA REGLA PARA EL LUGAR (Consejo, 18-dic-2026): cuando cambia si hay lugar (la barra vuelve o se aparta, se gira la
+     pantalla), el banner se muda: a la hora si ahora hay lugar, a la isla si ya no. Nunca queda encima de la barra ni
+     escondido con ella. */
+  function revisarLugar() {
+    var b = M.banner; if (!b) return;
+    var l = lugarAviso();
+    if (l ? b.parentNode === l : !enHora(b)) { if (!l) colocarBanner(b); return; }
+    montar(b, l);
+  }
+  var revisarT = [];
+  function revisarPronto() {
+    if (!M.banner) return;
+    revisarT.forEach(clearTimeout); revisarLugar();
+    revisarT = [450, 950].map(function (t) { return setTimeout(revisarLugar, t); });   // lo que la barra tarda en irse o volver (su fundido)
+  }
+  try {
+    if (w.MutationObserver) {
+      var mo = new MutationObserver(revisarPronto);
+      mo.observe(d.documentElement, { attributes: true, attributeFilter: ["class"] });
+      var obsBody = function () { if (d.body) mo.observe(d.body, { attributes: true, attributeFilter: ["class"] }); };
+      if (d.body) obsBody(); else d.addEventListener("DOMContentLoaded", obsBody);
+    }
+  } catch (e) {}
+  /* Se va: en la hora, sube hacia la isla y la hora entra a la vez (se cruzan, como al entrar); en la isla, se encoge a ella. */
+  function salir(b, luego) {
+    var hu = b.querySelector("[data-sa-hueco]"); if (hu) hu.removeAttribute("data-sa-hueco");   // Alma vuelve a su lugar ya
+    if (enHora(b)) {
+      b.classList.add("sale"); b.style.pointerEvents = "none";
+      if (!enHora(M.banner)) d.documentElement.classList.remove("sad-en-hora");
+      animarHora(b, false, function () { b.remove(); if (luego) luego(); });
+    } else animar(b, { transform: "none", opacity: 1 }, desdeIsla(b), 260, function () { b.remove(); if (luego) luego(); });
+  }
+
   /* ── B · el banner angosto que cuelga de la isla ── */
   function colocarBanner(b) {
     var k = marcoBanner(ancla(), w.innerWidth, { arriba: arribaSeguro() });
@@ -255,31 +356,30 @@
     b.setAttribute("data-sa-hoja", "");
     var tit = cara.titulo || m.titulo || "Alma te pregunta algo", de = cara.de || "Decisión";
     b.setAttribute("aria-label", de + ": " + tit + ". Toca para decidir");
-    var hu = d.createElement("span"); hu.className = "alma"; hu.setAttribute("data-sa-hueco", ALMA_HUECO); hu.setAttribute("aria-hidden", "true");
-    var bt = d.createElement("span"); bt.className = "bt"; bt.appendChild(d.createTextNode(tit));
+    var bt = d.createElement("span"); bt.className = "bt";
+    var ti = d.createElement("span"); ti.className = "ti"; ti.textContent = tit; bt.appendChild(ti);
     var sm = d.createElement("small"); sm.textContent = de.length > 16 ? de : de + " · toca para decidir"; bt.appendChild(sm);
     var ch = d.createElement("span"); ch.className = "chev"; ch.setAttribute("aria-hidden", "true"); ch.textContent = "›";
-    b.appendChild(hu); b.appendChild(bt); b.appendChild(ch);
+    b.appendChild(bt); b.appendChild(ch);
     b.addEventListener("sa-roca", function (e) { if (e && e.stopPropagation) e.stopPropagation(); });   // tocar a Alma en su hueco es tocar el banner
     var y0 = null;
     b.addEventListener("pointerdown", function (e) { y0 = e.clientY; });
     b.addEventListener("pointerup", function (e) { var dy = y0 == null ? 0 : e.clientY - y0; y0 = null; if (dy < -24) { b.dataset.subio = "1"; recogerBanner(true); } });
-    b.onclick = function () { if (b.dataset.subio) return; quitarBanner(); M.min = false; chip(); pintar(true); };   // A: la isla crece
-    (d.body || d.documentElement).appendChild(b); M.banner = b; colocarBanner(b);
-    animar(b, desdeIsla(b), { transform: "none", opacity: 1 }, 380);
+    b.onclick = function () { if (b.dataset.subio || M.banner !== b) return; clearTimeout(M.bannerT); M.banner = null; salir(b); M.min = false; chip(); pintar(true); };   // A: la isla crece; el banner se va con su salida
+    M.banner = b; montar(b, lugarAviso());
     clearTimeout(M.bannerT); M.bannerT = setTimeout(function () { if (M.banner === b) recogerBanner(false); }, ms(BANNER_S * 1000));
   }
   function quitarBanner() {
     clearTimeout(M.bannerT); var b = M.banner; M.banner = null; if (!b) return;
     var hu = b.querySelector("[data-sa-hueco]"); if (hu) hu.removeAttribute("data-sa-hueco"); b.remove();
+    d.documentElement.classList.remove("sad-en-hora");
   }
   /* El banner vuelve a la isla y queda el número. calla: Juan lo apartó (tocar fuera, hacia arriba): nada sale solo un rato. */
   function recogerBanner(calla) {
     var b = M.banner; if (!b) return;
     clearTimeout(M.bannerT); M.banner = null; M.min = true;
     if (calla) guardar(K_CALLA, Date.now() + CALLA_MIN * 60000);
-    var hu = b.querySelector("[data-sa-hueco]"); if (hu) hu.removeAttribute("data-sa-hueco");   // Alma vuelve a su lugar ya
-    animar(b, { transform: "none", opacity: 1 }, desdeIsla(b), 260, function () { b.remove(); });
+    salir(b);   // en la hora: sube hacia la isla y vuelve la hora; en la isla: se encoge a ella
     senal(); chip();
   }
 
@@ -528,7 +628,7 @@
       poner(r.mensajes || [], false);
     });
   }
-  w.addEventListener("resize", function () { if (M.el) colocar(M.el); if (M.banner) colocarBanner(M.banner); if (M.chip) chip(); });
+  w.addEventListener("resize", function () { if (M.el) colocar(M.el); if (M.banner) revisarPronto(); if (M.chip) chip(); });
 
 
   /* t: "pend" | "noti"; id: el de la tarjeta o "" para la lista. */

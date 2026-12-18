@@ -1924,7 +1924,10 @@
   html.isla-libre { --arr-top: calc(max(14px, calc(env(safe-area-inset-top) + 6px)) + var(--isla-banda, 0px)); }
   html.isla-libre .ajustes, html.isla-libre .san-scope .san-pendb { top: calc(max(14px, calc(env(safe-area-inset-top) + 6px)) + var(--isla-banda, 0px)); }
   html.arriba-crece .ini-arriba { height: var(--arr-alto-abierta); border-radius: calc(var(--arr-alto) / 2); }
-  html.tbo-on .ini-arriba, html:is(.tv-on, .tvb-on, .san-ocupada) .ini-arriba, body:is(.entrando, .vv-arriba, .san-hoja) .ini-arriba { opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s linear .3s; }
+  /* El lugar del aviso (Decisión 144): el mismo centro de la barra que la hora; vacío no se ve ni se toca, y se aparta con la barra. */
+  #aviso-hora { position: fixed; left: var(--arr-izq); right: var(--arr-der); top: calc(var(--arr-centro) - 22px * var(--ini-k)); height: calc(44px * var(--ini-k)); z-index: 893; pointer-events: none;
+    font-family: Montserrat, system-ui, sans-serif; -webkit-font-smoothing: antialiased; transition: opacity .3s ease; }
+  html.tbo-on :is(.ini-arriba, #aviso-hora), html:is(.tv-on, .tvb-on, .san-ocupada) :is(.ini-arriba, #aviso-hora), body:is(.entrando, .vv-arriba, .san-hoja) :is(.ini-arriba, #aviso-hora) { opacity: 0; visibility: hidden; transition: opacity .3s ease, visibility 0s linear .3s; }
   /* los botones redondos, dentro del vidrio: sin vidrio propio (vidrio solo en la barra), en el tono de la barra */
   :is(#b-arch, #b-nav, #b-ajustes) { background: var(--vid-tono); -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: inset 0 0 0 1px var(--vid-luz); color: var(--vid-tx); width: var(--arr-boton); height: var(--arr-boton); }
   :is(#b-arch, #b-nav, #b-ajustes) svg { width: calc(20px * var(--ini-k)); height: calc(20px * var(--ini-k)); }
@@ -2043,8 +2046,11 @@ window.AlmaLatido = (function () {
      Al paso de Alma (data-al-paso): el vidrio de arriba y la píldora de abajo son blandos (se hunden donde ella toca); el
      saludo y la hora la siguen. Decisión 132 (docs/decisiones/132-alma-y-su-entorno.md) -->
 <div class="ini-arriba" id="ini-arriba" data-fisica="menu" data-fisica-grupo="arriba" data-al-paso="blando" aria-hidden="true"></div>
-<div class="hola" id="hola" data-fisica="menu" data-fisica-grupo="arriba" data-al-paso="sigue" aria-live="polite"></div>
-<div id="tb-hora" data-fisica="menu" data-fisica-grupo="arriba" data-al-paso="sigue" aria-hidden="true"></div>
+<div class="hola" id="hola" data-fisica="menu" data-fisica-grupo="arriba" data-al-paso="sigue" data-sa-aviso-cede aria-live="polite"></div>
+<div id="tb-hora" data-fisica="menu" data-fisica-grupo="arriba" data-al-paso="sigue" data-sa-aviso-cede aria-hidden="true"></div>
+<!-- El lugar del aviso: el centro de la Barra de arriba. Un aviso que sale solo (SADestino, js/sa-destino.js) nace aquí dentro
+     y la hora y el saludo le ceden su lugar; Carpeta, Navegador y Ajustes no se mueven. Decisión 144 (docs/decisiones/144-el-aviso-va-en-la-hora.md) -->
+<div id="aviso-hora" data-sa-aviso-lugar="ini-arriba" data-fisica="menu" data-fisica-grupo="arriba" data-al-paso="sigue" role="status" aria-live="polite"></div>
 <!-- Alma guía: la frase de Alma con la música y el Moment arriba de la roca (js/alma-guia.js). Decisión 121 (docs/decisiones/121-alma-guia.md) -->
 <div class="alma-guia" id="alma-guia" data-fisica="menu" data-al-paso="blando" aria-label="Alma guía" hidden></div>
 <button type="button" class="ajustes" id="b-ajustes" data-fisica="bloque" data-material="vidrio" data-fisica-grupo="arriba" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
@@ -2486,7 +2492,7 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-copia.js?v=2026-12-18-progreso"></script>
 <script src="../js/sa-nav.js?v=2026-12-18-hoja-5"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
-<script src="../js/sa-destino.js?v=2026-12-18-tarjetas2"></script>
+<script src="../js/sa-destino.js?v=2026-12-18-aviso-hora-2"></script>
 <script src="../js/alma-fisica.js?v=2026-12-18-al-paso"></script>
 <script src="../js/alma-alice.js?v=2026-12-17-tres-correcciones"></script>
 <script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>

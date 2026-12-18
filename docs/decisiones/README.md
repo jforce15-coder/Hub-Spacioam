@@ -177,6 +177,7 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 138 | [El inicio queda vivo: volver al inicio nunca lo carga de cero](138-el-inicio-queda-vivo.md) | vigente |
 | 136 | [Una pieza por cosa: Los 4 con una sola pieza en todas las pantallas y la roca en la escala común](136-una-pieza-por-cosa.md) | vigente |
 | 142 | [En la isla, o Los 4 o el texto; una pantalla de la app nunca la deja borrosa debajo](142-o-los-4-o-el-texto.md) | vigente |
+| 144 | [El aviso del inicio va dentro de la Tarjeta de la hora: Carpeta, Navegador y Ajustes no se mueven](144-el-aviso-va-en-la-hora.md) | vigente |
 | 137 | [Elegir en una prueba es instantáneo: se guarda primero en el aparato y nunca se pierde](137-elegir-se-guarda-primero-en-el-aparato.md) | vigente |
 | 134 | [Director automático del En vivo de Jam Studio: corta al compás a donde hay acción, dice por qué y se puede fijar](134-director-automatico-del-en-vivo.md) | vigente |
 | 140 | [La roca no tapa los botones de una hoja, y los nombres de la órbita no se congelan encima de nada](140-la-roca-no-tapa-los-botones-de-una-hoja.md) | vigente |

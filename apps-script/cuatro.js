@@ -1002,7 +1002,7 @@ function cuatroReabrir_(e, ahora, topes, id) {
   ped.retomas = 0;
   cuatroAPendiente_(e, ahora, ped, 'Se había trabado y se reabrió.', '');
   var r = cuatroEncendido_(e, ahora) ? { ok: true, retomados: cuatroRetomar_(e, ahora) } : cuatroEncender_(e, ahora, topes, 'Hub (reabre un pedido de Juan)');
-  return { ok: true, pedido: ped.id, estado: ped.estado, retomados: r.retomados || 0, que: 'Reabierto: retoma desde donde iba.' };
+  return { ok: true, pedido: ped.id, quedo: ped.estado, retomados: r.retomados || 0, que: 'Reabierto: retoma desde donde iba.' };
 }
 /* Destrabar al Coordinador (robot cuatro_reiniciar { rol: 'coordinador' } y el botón «Reiniciar»): vuelve a trabajar con su
    nota, sin empezar de cero, y cuatroCon_ lanza su turno real. Libre con su cola esperando: toma el siguiente. Decisión 110 (docs/decisiones/110-retomar-lanza-el-turno-real.md). */
@@ -1091,7 +1091,7 @@ function cuatroRobot_(b) {
   }
   if (b.action === 'cuatro_reabrir') {   // reabrir un pedido de Juan que quedó trabado (Decisión 115): no crea ni toca otros
     var ra = cuatroCon_(CUATRO_PROP_, function (e, ahora, topes) { return cuatroReabrir_(e, ahora, topes, b.pedido); });
-    return { ok: ra.ok !== false, error: ra.error || '', que: ra.que || '', pedido: ra.pedido || '', estado: ra.estado || '', retomados: ra.retomados || 0 };
+    return { ok: ra.ok !== false, error: ra.error || '', que: ra.que || '', pedido: ra.pedido || '', quedo: ra.quedo || '', retomados: ra.retomados || 0 };
   }
   if (b.action === 'cuatro_pendientes') {   // la migración de la Decisión 104 (no enciende nada: retoman cuando Juan los encienda)
     var mg = cuatroCon_(CUATRO_PROP_, function (e, ahora) { return { ok: true, m: cuatroPendientesMigrar_(e, ahora, b.dias, b.unir, b.agrega) }; });

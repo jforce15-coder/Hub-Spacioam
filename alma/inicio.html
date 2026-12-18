@@ -2482,9 +2482,9 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-cocina.js?v=2026-12-18-jam"></script>
 <script src="../ds/movimiento.js?v=2026-12-12-alice"></script>
 <script src="../js/sa-copia.js?v=2026-12-16-pruebas-secciones"></script>
-<script src="../js/sa-nav.js?v=2026-12-18-astro"></script>
+<script src="../js/sa-nav.js?v=2026-12-18-chat-c"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
-<script src="../js/sa-destino.js?v=2026-12-18-solo-pide"></script>
+<script src="../js/sa-destino.js?v=2026-12-18-chat-c"></script>
 <script src="../js/alma-fisica.js?v=2026-12-15-archivar"></script>
 <script src="../js/alma-alice.js?v=2026-12-17-tres-correcciones"></script>
 <script src="../js/sa-microfono.js?v=2026-12-13-esfera"></script>
@@ -2504,7 +2504,7 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-gestos.js?v=2026-12-12-gestos"></script>
 <script src="../js/sa-pregunta.js?v=2026-12-08-pregunta"></script>
 <script src="../js/alma-piensa.js?v=2026-12-17-chatvoz"></script>
-<script src="../js/alma-chatvoz.js?v=2026-12-17-chatvoz"></script>
+<script src="../js/alma-chatvoz.js?v=2026-12-18-chat-c"></script>
 <script src="../js/alma-coccion.js?v=2026-12-18-transporte"></script>
 <script src="../js/alma-transporte.js?v=2026-12-18-transporte"></script>
 <script src="../js/alma-guia.js?v=2026-12-18-guia"></script>
@@ -6815,7 +6815,9 @@ window.SAPulso = {
     if (x && x.archivo) { try { if (window.SANav && SANav.chat) SANav.chat({ texto: pregunta(x) }); } catch (e) {} return; }
     if (x && x.saleT && x.estado !== "en_curso") { clearTimeout(x.saleT); x.saleT = setTimeout(function () { quitar(x); }, SALE_MS); }   // no se va mientras lo miras
     if (window.AlmaPiensa) { try { if (x) AlmaPiensa.abrir(datoDe(x)); else AlmaPiensa.lista(); return; } catch (e) {} }
-    try { if (window.SANav && SANav.chat) SANav.chat({ texto: pregunta(x), orbita: x ? x.id : "" }); } catch (e) {}   // con su id: va a su tema con el estado ya cargado (#583 T1)
+    /* mensaje: el pedido con su nombre y su motivo, para fijarlo arriba solo si los dos valen (SAChat.fijado.pedidoDe, Decisión 127) */
+    var dt = x ? datoDe(x) : null, ped = dt ? { orbita: x.id, pedido: { nombre: dt.nombre, motivo: (x.p && (x.p.motivo || x.p.resultado)) || "" } } : null;
+    try { if (window.SANav && SANav.chat) SANav.chat({ texto: pregunta(x), orbita: x ? x.id : "", mensaje: ped }); } catch (e) {}   // con su id: va a su tema con el estado ya cargado (#583 T1)
   }
   /* El ángulo actual de un anillo (radianes): conforme a las agujas del reloj (Juan, 13-nov-2026; en pantalla la «y» crece
      hacia abajo, así que el ángulo sube), muy despacio; quieto con menos movimiento. */

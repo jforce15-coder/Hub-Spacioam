@@ -180,3 +180,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 144 | [El aviso del inicio va dentro de la Tarjeta de la hora: Carpeta, Navegador y Ajustes no se mueven](144-el-aviso-va-en-la-hora.md) | vigente |
 | 137 | [Elegir en una prueba es instantáneo: se guarda primero en el aparato y nunca se pierde](137-elegir-se-guarda-primero-en-el-aparato.md) | vigente |
 | 134 | [Director automático del En vivo de Jam Studio: corta al compás a donde hay acción, dice por qué y se puede fijar](134-director-automatico-del-en-vivo.md) | vigente |
+| 140 | [La roca no tapa los botones de una hoja, y los nombres de la órbita no se congelan encima de nada](140-la-roca-no-tapa-los-botones-de-una-hoja.md) | vigente |

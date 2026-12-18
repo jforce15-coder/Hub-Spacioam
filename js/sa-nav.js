@@ -2838,8 +2838,10 @@
      el lugar guardado). Si la persona la mueve, ya no se aparta sola; si ninguna está libre, se queda donde estaba. */
   var libreHasta = 0, LIBRE_SEL = "button,a[href],[role=button],input:not([type=hidden]),select,textarea";
   var LIBRE_ORDEN = ["bc", "br", "bl", "mr", "ml", "tr", "tl", "tc"];
-  function tapaAlgo(a, els) {
-    var p = anchorPt(a, true), rr = RT.boton * K() / 2 + 8;
+  /* Botón bajo el círculo: el primer botón, enlace o campo de els (fuera de la roca) que toca el círculo de radio rr en p y
+     que se ve (checkVisibility, sin aria-hidden ni inert); con arriba, además, que nada lo tape en su centro (sus esquinas
+     redondas no cuentan). null si ninguno. La usan libreCheck (tapaAlgo) y controlDeHoja: una sola cuenta. */
+  function botonBajo(p, rr, els, arriba) {
     for (var i = 0; i < els.length; i++) {
       var e = els[i]; if (root.contains(e)) continue;
       var r = e.getBoundingClientRect(); if (r.width <= 0 || r.height <= 0) continue;
@@ -2847,10 +2849,16 @@
       if (Math.hypot(cx - p.x, cy - p.y) >= rr) continue;
       if (e.checkVisibility && !e.checkVisibility({ opacityProperty: true, visibilityProperty: true })) continue;
       if (e.closest("[aria-hidden='true'],[inert]")) continue;
-      return true;
+      if (arriba) {
+        var E2 = d.elementsFromPoint ? d.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2) : [], ve = false;
+        for (var j = 0; j < E2.length; j++) { if (deLaRoca(E2[j])) continue; ve = E2[j] === e || e.contains(E2[j]); break; }
+        if (!ve) continue;
+      }
+      return e;
     }
-    return false;
+    return null;
   }
+  function tapaAlgo(a, els) { return !!botonBajo(anchorPt(a, true), RT.boton * K() / 2 + 8, els, false); }
   function libreCheck() {
     if (!libreHasta || Date.now() > libreHasta) { libreHasta = 0; return; }
     if (dragging || pulling || dock.on || hosted || AL.on || root.hidden || st.S !== 1 || TP.on) return;
@@ -2876,7 +2884,7 @@
      · Al irse lo que la tapaba, vuelve a su lugar y se queda encima un momento (mientras la hoja se desvanece); luego baja
        a su capa de siempre y se revisa en el mismo cuadro por si otra cosa la tapa.
      SANav.capa() da los números; SANav.tapada() el estado (lo usan .github/roca-siempre-navegador.js y los bots). ── */
-  var TP = { on: false, el: null, hoja: false, a: null, antes: null, pt: null, vuelve: 0, gen: 0, hueco: null, entro: false }, TP_HOJA = .4, TP_GRACIA = 750;
+  var TP = { on: false, porControl: false, el: null, hoja: false, a: null, antes: null, pt: null, vuelve: 0, gen: 0, hueco: null, entro: false }, TP_HOJA = .4, TP_GRACIA = 750;
   var HOJAS_NAV = ".san-pend,.san-noti", AVISO_SEL = "[data-sa-aviso],[role=status],[role=alert]";
   /* La roca que se ve: la piedra (inicio, llamada) o el botón. En el chat la roca es la del pie del chat: ahí no se revisa. */
   function rocaEl() {
@@ -2929,7 +2937,36 @@
       var x = p.x + pts[i][0] * r, y = p.y + pts[i][1] * r, L = d.elementsFromPoint ? d.elementsFromPoint(x, y) : [];
       for (var j = 0; j < L.length; j++) { var e = L[j]; if (deLaRoca(e)) continue; if (e.closest && e.closest(LIBRE_SEL)) return false; break; }
     }
-    return true;
+    return !controlDeHoja(p, r);
+  }
+  /* ── LA ROCA NO TAPA LOS BOTONES DE UNA HOJA (Juan, 18-dic-2026, con la captura de Progreso de cada pedido: la roca encima
+     de «Ver el cambio» y «Cerrar»). Decisión 140 (docs/decisiones/140-la-roca-no-tapa-los-botones-de-una-hoja.md): lo de
+     «La roca siempre visible» y libreCheck, en el espíritu de la Decisión 127 (el chat), para toda hoja. Antes la roca solo se apartaba si una hoja la tapaba a
+     ella; una hoja de la página con un z-index más bajo quedaba debajo y la roca encima de sus botones. Una sola pieza:
+     controlDeHoja(p, r) da el primer botón, enlace o campo de una hoja (un diálogo: role=dialog o alertdialog,
+     aria-modal, <dialog open> o data-sa-hoja, en una capa fija de cualquier tamaño: también una confirmación corta) que toca el círculo de radio r en
+     p (más HOJA_AIRE) y que se ve (nada encima en su centro); null si ninguno. rocaLibreEn la usa (ninguna esquina con un control de la hoja debajo) y tapaCheck
+     aparta la roca como con una hoja encima (tapaEmpieza, con TP.porControl): se queda apartada mientras la hoja siga
+     abierta y su lugar tenga un botón debajo (aunque la hoja no cubra la esquina: no va y viene), y vuelve al cerrarse la
+     hoja o al quedar libre su lugar (tapaPorControl). Lo revisa
+     .github/roca-siempre-navegador.js (Progreso de cada pedido). ── */
+  var HOJA_SEL = "[role=dialog],[role=alertdialog],[aria-modal=true],dialog[open],[data-sa-hoja]", HOJA_AIRE = 8;   // aire entre la roca (con su halo) y el botón
+  function controlDeHoja(p, r) {
+    var H = d.querySelectorAll(HOJA_SEL);
+    for (var k = 0; k < H.length; k++) {
+      var h = H[k]; if ((root && root.contains(h)) || (h.querySelector && h.querySelector("[data-sa-hueco]"))) continue;   // la hoja con hueco ya le da su lugar a la roca (huecoSigue)
+      if (!hojaAbierta(h)) continue;   // escondida, transparente o sin toques: nada que mirar (lo barato primero)
+      if (!capaDe(h).fija) continue;   // una hoja de cualquier tamaño, pero fija (lo que corre con la página no es hoja)
+      var b = botonBajo(p, r + HOJA_AIRE, h.querySelectorAll(LIBRE_SEL), true); if (b) return b;
+    }
+    return null;
+  }
+  /* Una hoja abierta: con tamaño, a la vista (ni transparente ni escondida) y recibiendo toques. */
+  function hojaAbierta(h) {
+    if (!h || !h.isConnected) return false;
+    var b = h.getBoundingClientRect(); if (!b.width || !b.height) return false;
+    if (h.checkVisibility && !h.checkVisibility({ opacityProperty: true, visibilityProperty: true })) return false;
+    return getComputedStyle(h).pointerEvents !== "none";
   }
   /* Espera a que la roca quede quieta (un resorte en reposo) y sigue; otro movimiento de la roca cancela la espera. */
   function cuandoQuieta(listo, fn, g) { var t0 = Date.now(); (function paso() { if (g !== TP.gen) return; if (listo() || Date.now() - t0 > 1600) { fn(); return; } requestAnimationFrame(paso); })(); }
@@ -3073,11 +3110,11 @@
     return null;
   }
   function huecoToque() { var h = TP.el; try { if (h) h.dispatchEvent(new CustomEvent("sa-roca", { detail: { que: "toque" } })); } catch (x) {} }
-  function tapaEmpieza(e) {
+  function tapaEmpieza(e, porControl) {
     var cp = capaDe(e), rr = cp.el.getBoundingClientRect();
-    TP.on = true; TP.el = cp.el; TP.vuelve = 0; TP.entro = false;
+    TP.on = true; TP.porControl = false; TP.el = cp.el; TP.vuelve = 0; TP.entro = false;
     /* data-sa-hoja: la ventanita de mensajes cuelga de la isla y es hoja aunque sea chica. Decisión 092 (docs/decisiones/092-la-ventanita-cuelga-de-la-isla.md) */
-    TP.hoja = cp.fija && rr.width * rr.height >= TP_HOJA * VW() * VH() || (cp.fija && cp.el.hasAttribute("data-sa-hoja"));
+    TP.hoja = cp.fija && rr.width * rr.height >= TP_HOJA * VW() * VH() || (cp.fija && (!!porControl || cp.el.hasAttribute("data-sa-hoja")));   // apartada por un botón: hoja aunque sea chica (Decisión 140)
     if (TP.hoja && AL.vis && E.stone && !huecoDe(TP.el)) { var ch = hojaConHueco(); if (ch) TP.el = ch; }   // el velo no le gana a la hoja que entra
     root.classList.add("san-encima");
     if (dock.on) setDocked(false); else if (hosted) hostOut();   // del hueco de la página a su capa
@@ -3111,6 +3148,7 @@
     if (!r || !r.width) { if (TP.on && !el && !dragging && !stoneDrag && !pulling) { tapaVuelve(); tapaBaja(); } return; }
     var c = { x: r.left + r.width / 2, y: r.top + r.height / 2 };
     if (c.x < 0 || c.y < 0 || c.x > VW() || c.y > VH()) return;
+    if (TP.on && TP.porControl) { tapaPorControl(r, c, el); return; }
     if (TP.on) {
       /* La hoja con hueco que todavía sube aún no llega al punto de la roca: sigue siendo la que la tapa (no se va y vuelve). */
       var tapa = TP.el && TP.el.isConnected && enPunto(c, TP.el); if (tapa) TP.entro = true;
@@ -3126,13 +3164,30 @@
       tapaBaja();
     }
     var e = tapaDe(c, el); if (e) { tapaEmpieza(e); return; }
+    var ct = controlDeHoja(c, r.width / 2); if (ct) { tapaEmpieza(ct, true); TP.porControl = TP.on && TP.hoja; return; }   // la roca encima de un botón de la hoja: se aparta (Decisión 140)
     /* LA VENTANITA DE LOS MENSAJES (Juan, 17-dic-2026: «Alma… se queda arriba… si la toco se va para arriba, se pone en el
        centro de la pantalla tapando el texto»): mientras está abierta, Alma va a su lugar fijo en ella (su hueco en la barra
        de arriba, js/sa-destino.js marco) aunque la ventanita no le tape el centro: nunca queda cruzada con ella ni con la
        barra de abajo, y tocarla es de la ventanita (no la manda al centro). Decisión 099 (docs/decisiones/099-la-ventanita-solo-sale-con-una-decision.md) */
     if (AL.vis && E.stone && d.querySelector("[data-sa-hoja] [data-sa-hueco]")) { var hv = hojaConHueco(); if (hv && hv.hasAttribute("data-sa-hoja")) tapaEmpieza(hv); }
   }
-  function tapaBaja() { TP.on = false; TP.el = null; TP.hoja = false; TP.vuelve = 0; TP.pt = null; TP.a = null; TP.hueco = null; root.classList.remove("san-encima", "san-hueco"); }
+  /* Apartada por un botón de una hoja (TP.porControl): no mira enPunto (una hoja de abajo no cubre la esquina y la roca iba y
+     venía cada segundo); se queda mientras la hoja siga abierta y su lugar de siempre tenga un botón de la hoja debajo. Si
+     donde quedó también hay algo (otra hoja encima, otro botón), se vuelve a apartar (como mucho una vez por segundo). */
+  function tapaPorControl(r, c, el) {
+    if (dragging || stoneDrag || pulling) return;
+    var casa = null, rc = r.width / 2;
+    if (AL.vis && E.stone) { var q = stoneTarget(); casa = { x: q.x, y: q.y }; rc = Math.max(rc, q.s / 2); }
+    else casa = anchorPt(TP.antes || st.anchor, true);
+    if (hojaAbierta(TP.el) && controlDeHoja(casa, rc)) {
+      var t = Date.now(); if (t - (TP.reap || 0) < 1000) return;
+      var otra = tapaDe(c, el), ct = otra ? null : controlDeHoja(c, r.width / 2);
+      if (otra || ct) { TP.reap = t; tapaEmpieza(otra || ct, !otra); TP.porControl = !otra && TP.on && TP.hoja; }
+      return;
+    }
+    TP.porControl = false; tapaVuelve(); tapaBaja();   // vuelve a su lugar y suelta la hoja de una vez (sin la gracia que la haría volver a apartarse)
+  }
+  function tapaBaja() { TP.porControl = false; TP.on = false; TP.el = null; TP.hoja = false; TP.vuelve = 0; TP.pt = null; TP.a = null; TP.hueco = null; root.classList.remove("san-encima", "san-hueco"); }
   /* Los avisos nunca tapan la roca: si uno cae sobre ella, se corre hacia arriba o hacia abajo (lo que sea menos) con
      translate (no toca el transform de la página) y vuelve a su lugar cuando ya no choca. */
   function enCapaFija(e) { for (var p = e; p && p !== d.body; p = p.parentElement) { var ps = getComputedStyle(p).position; if (ps === "fixed" || ps === "sticky") return true; } return false; }

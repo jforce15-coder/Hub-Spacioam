@@ -18,6 +18,8 @@
       prefers-reduced-motion (sin giro, sin pulso, anillos quietos).
    7. Explicar (Juan, 14-nov-2026, #539): al tocar un anillo o preguntar por él, Alma cuenta qué pasó, qué se hizo y en qué
       estado va (pedidos_en_orbita → orbitaExplicar_). El detalle se queda en el Hub: nunca va en la lista de la app.
+   9. Sin la roca a la vista el cuadro de las órbitas no se cae (los nombres se congelaban encima de Alma guía) y, si un
+      cuadro falla, el bucle sigue (Juan, 18-dic-2026; Decisión 140). Lo de Alma guía lo prueba roca-siempre-navegador (2c).
    node .github/orbita.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -252,6 +254,28 @@ function caja() {
   ok(!por('c4pd').id, 'Un pedido de Los 4 de hace más de 24 h no orbita');
   ok(!ctx.orbitaLista_(GABY).some(x => /^c4p/.test(x.id)), 'Los pedidos de Los 4 solo los ve el principal');
   ok(!/Antigua|cena|Madrid/.test(JSON.stringify(l.map(x => x.paso))), 'El paso de Los 4 es la fase en palabras, nunca el pedido');
+}
+
+/* 9. Sin roca, el cuadro sigue; Alma guía en cada cuadro. Decisión 140 (docs/decisiones/140-la-roca-no-tapa-los-botones-de-una-hoja.md) */
+{
+  const ini = fs.readFileSync(path.join(RAIZ, 'alma', 'inicio.html'), 'utf8');
+  const i = ini.indexOf('function cuadro(now)'), cu = i >= 0 ? ini.slice(i, ini.indexOf('\n  function nubecita', i)) : '';
+  const sueltas = cu.split('\n').filter(l => /orbitas\(g\)/.test(l) && !/g \? orbitas\(g\)/.test(l) && !/var o = orbitas\(g\)/.test(l));
+  ok(cu && !sueltas.length, 'cuadro: orbitas(g) solo con la roca a la vista (g ? … o dentro de modo «orbita»); sin ella no tira error' + (sueltas.length ? ' — ' + sueltas[0].trim().slice(0, 90) : ''));
+  ok(/var o = orbitas\(g\)/.test(cu) && cu.indexOf('if (modo === "orbita")') >= 0 && cu.indexOf('if (modo === "orbita")') < cu.indexOf('var o = orbitas(g)'), 'cuadro: la órbita se dibuja solo en modo «orbita» (queModo da «nada» sin roca)');
+  /* la prueba de consola: el cuadro de verdad con un paso que falla siempre, 20 veces: anota una vez, relanza una vez
+     (los bots lo ven como pageerror) y reintenta con 250 ms, nunca en el cuadro siguiente */
+  {
+    const j = ini.indexOf('  function cuadro(now)'), fin = ini.indexOf('\n  function cuadroPaso', j);
+    const log = [], lanza = [], esperas = []; let pendiente = null;
+    const caja = { P: { raf: 0 }, Date, performance: { now: () => 0 }, console: { error: (m) => log.push(m) },
+      cuadroPaso: () => { throw new Error('falla de prueba'); },
+      requestAnimationFrame: () => { esperas.push('raf'); return 1; },
+      setTimeout: (f, ms) => { if (ms === 0) lanza.push(f); else { esperas.push(ms); pendiente = f; } return 7; } };
+    vm.runInNewContext(ini.slice(j, fin) + '\ncuadro(0); for (var k = 0; k < 19; k++) { var f = __p(); if (f) f(); }', Object.assign(caja, { __p: () => { const f = pendiente; pendiente = null; return f; } }));
+    ok(j >= 0 && log.length === 1 && lanza.length === 1 && esperas.length >= 19 && esperas.every(m => m === 250), 'cuadro: si un cuadro falla, se anota una vez, se relanza una vez y se reintenta en 250 ms (el bucle nunca muere en silencio) — ' + log.length + ' anotado(s), ' + esperas.length + ' reintento(s)');
+  }
+  /* que ningún nombre caiga encima de Alma guía lo prueba el navegador: .github/roca-siempre-navegador.js (2c) */
 }
 
 process.exit(fallo);

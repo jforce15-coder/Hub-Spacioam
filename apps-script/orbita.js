@@ -37,7 +37,7 @@ var ORBITA_TIPO_ = { segundo_plano: 'rapido', desarrollo: 'largo' };
        saca de la órbita con la entrega (alma/inicio.html, entregar) y desde ahí lo muestran Los 4 en la isla.
    Lo que la app ve pasar muy rápido (la parte se toma en el mismo turno en que nace el plan) lo recorre igual, fase por
    fase y con su pausa mínima, para que el camino se vea; nunca inventa una fase que no pasó.
-   Decisión 127 (docs/decisiones/127-camino-del-pedido-en-las-orbitas.md) */
+   Decisión 128 (docs/decisiones/128-camino-del-pedido-en-las-orbitas.md) */
 var ORBITA_FASES_ = ['procesando', 'plan', 'los4'];
 var ORBITA_FASE_TIPO_ = { procesando: 'rapido', plan: 'largo', los4: 'largo' };
 var ORBITA_FASE_PASO_ = { procesando: 'Armando el plan', plan: 'Plan listo', los4: 'Con Los 4' };

@@ -1654,6 +1654,22 @@
     if (e.llamada) return e.chat ? "chat" : e.tocar ? "pagina" : "colgar";
     return +e.desde_ms >= 0 && +e.desde_ms < (+C.gracia_ms || 0) ? "nada" : null;
   }
+  /* LA ROCA NUNCA TAPA LA CAJA DEL CHAT (Juan, 18-dic-2026, con la captura del iPhone: «alma se hace así gigante y se queda así
+     gigante»). Al cerrar la ventanita del mensaje, la roca volvía al centro del inicio en dos tiempos (viaja chica, después
+     crece a 251 px). Si en medio se abría el chat, el segundo tiempo guardado crecía igual y la roca quedaba encima de la
+     píldora del chat. Dos piezas puras (las revisa .github/chat-fallas.js):
+       · rocaDestinoSigue(t, q): si el destino que se guardó (t) sigue siendo el de ahora (q = stoneTarget()). El segundo tiempo
+         de piedraDosTiempos solo termina lo suyo si sigue; si no, va al destino de ahora.
+       · rocaTamChat(D, chat, lugar): en el chat la roca nunca pasa de 1,25 veces su lugar junto a la píldora (late, pero no crece).
+     Decisión 127 (docs/decisiones/127-la-roca-no-tapa-la-caja-del-chat.md) */
+  function rocaDestinoSigue(t, q) {
+    if (!t || !q) return false;
+    return Math.hypot((+q.x || 0) - (+t.x || 0), (+q.y || 0) - (+t.y || 0)) <= 2 && Math.abs((+q.s || 0) - (+t.s || 0)) <= .5;
+  }
+  function rocaTamChat(D, chat, lugar) {
+    D = +D || 0; if (!chat || !(+lugar > 0)) return D;
+    return Math.min(D, +lugar * 1.25);
+  }
   function rocaColgarViaja(e, C) {
     e = e || {}; C = C || {};
     if (e.rm || e.arrastre || !C.estilo) return false;
@@ -2915,8 +2931,9 @@
     var g = ++TP.gen, R = RS.inicio, P = RS.pegarse;   // el tamaño, con el resorte sin rebote (pegarse): quieta, sin pasarse
     var lejos = Math.hypot(aX.x - t.x, aY.x - t.y) > 2 || Math.hypot(aX.t - t.x, aY.t - t.y) > 2, cambia = Math.abs(aS.x - t.s) > .5 || Math.abs(aS.t - t.s) > .5;
     if (!lejos || !cambia) { piedraPorLinea(t, R, R[2]); return; }
-    if (t.s < aS.x) { aX.t = aX.x; aY.t = aY.x; aX.v = aY.v = 0; aS.to(t.s, P[0], P[1]); cuandoQuieta(function () { return aS.rest(.3); }, function () { aS.x = aS.t; aS.v = 0; piedraPorLinea(t, R, R[2]); }, g); }
-    else { aS.x = aS.t = aS.x; aS.v = 0; piedraPorLinea({ x: t.x, y: t.y, s: aS.x }, R, R[2]); cuandoQuieta(function () { return aX.rest(.5) && aY.rest(.5); }, function () { aX.x = aX.t; aY.x = aY.t; aX.v = aY.v = 0; aS.to(t.s, P[0], P[1]); }, g); }
+    /* el segundo tiempo: solo si el destino sigue siendo t; si cambió (p. ej. se abrió el chat), va al de ahora (rocaDestinoSigue) */
+    if (t.s < aS.x) { aX.t = aX.x; aY.t = aY.x; aX.v = aY.v = 0; aS.to(t.s, P[0], P[1]); cuandoQuieta(function () { return aS.rest(.3); }, function () { aS.x = aS.t; aS.v = 0; var q = stoneTarget(); piedraPorLinea(rocaDestinoSigue(t, q) ? t : q, R, R[2]); }, g); }
+    else { aS.x = aS.t = aS.x; aS.v = 0; piedraPorLinea({ x: t.x, y: t.y, s: aS.x }, R, R[2]); cuandoQuieta(function () { return aX.rest(.5) && aY.rest(.5); }, function () { var q = stoneTarget(); if (!rocaDestinoSigue(t, q)) { piedraPorLinea(q, R, R[2]); return; } aX.x = aX.t; aY.x = aY.t; aX.v = aY.v = 0; aS.to(t.s, P[0], P[1]); }, g); }
   }
   /* Al colgar (ROCA.viajes.colgar, rocaColgarViaja): la piedra va a t con su viaje de siempre (rocaViaje y rocaTrayecto, el
      tamaño quieto aparte como en ROCA.viajes.plano), nunca con el resorte rápido: sin saltos entre un cuadro y otro. */
@@ -3860,7 +3877,7 @@
       /* Cabecera estilo messenger (Juan, 21-nov-2026): el punto verde, «Alma» con su insignia y debajo el estado («En línea»
          o «Escribiendo…»); a la derecha, llamar y «⋯». Debajo, la barra de lo fijado (un tema o un pedido). Sin piedra: la
          única roca del chat es la del pie, junto al cuadro (Una sola roca, Juan 26-nov-2026, mini piedras → A). */
-      '<div class="san-chat"><header><div class="asa"></div><button type="button" class="san-atras" aria-label="Cerrar el chat">' + svg('<path d="M19 12H5M11 6l-6 6 6 6"/>', 22) + '</button>' +
+      '<div class="san-chat"><header data-pieza="chat-cabecera"><div class="asa"></div><button type="button" class="san-atras" aria-label="Cerrar el chat">' + svg('<path d="M19 12H5M11 6l-6 6 6 6"/>', 22) + '</button>' +
       '<div class="t"><b><i class="san-enlinea" aria-hidden="true"></i>Alma<svg class="san-insignia" viewBox="0 0 24 24" aria-label="Alma, de Spacio AM" role="img"><path fill="currentColor" d="M12 1.8l2.6 1.9 3.2-.1 1 3 2.6 1.9-1 3 1 3-2.6 1.9-1 3-3.2-.1L12 22.2l-2.6-1.9-3.2.1-1-3-2.6-1.9 1-3-1-3 2.6-1.9 1-3 3.2.1z"/><path d="M8 12.3l2.7 2.6L16.2 9.4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><i class="sa-chat-total" hidden></i></b>' +
       '<small class="san-estado" aria-live="polite">En línea</small></div>' +
       '<button type="button" class="san-cb san-silencio" aria-label="En silencio: Alma te oye y contesta escrito" aria-pressed="false">' + svg(P_VOZ_SI, 22) + '</button>' +
@@ -3876,7 +3893,7 @@
       '<div class="san-adj" hidden aria-live="polite"></div>' +
       /* La caja en píldora (estilo messenger): cámara a la izquierda; micrófono, emoji e imagen a la derecha (la imagen abre lo que
          antes abría el «+»: foto, archivo y plantillas). Con texto, enviar toma el lugar del micrófono y la imagen. La roca sigue afuera. */
-      '<form class="sa-chat-pie san-pie" data-lleno="0"><div class="san-pil">' +
+      '<form class="sa-chat-pie san-pie" data-lleno="0" data-pieza="chat-caja"><div class="san-pil">' +
       '<button type="button" class="san-pb san-cam" aria-label="Mandar una foto">' + svg('<path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.7l1.3-2h5l1.3 2h1.7A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/>', 22) + '</button>' +
       '<textarea class="san-in" rows="1" placeholder="Mensaje…" autocomplete="off" aria-label="Mensaje para Alma" enterkeyhint="enter"></textarea>' +
       '<button type="button" class="san-pb san-mic" aria-label="Dictar: toca y habla">' + svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', 22) + '</button>' +
@@ -4047,10 +4064,12 @@
     var fj = ov.querySelector(".san-fijado");
     fj.onclick = function (e) {
       var v = fijLeer(); if (!v) return;
+      var fa = e.target.closest && e.target.closest("[data-f]"); if (fa) { e.stopPropagation(); fijAccion(fa.getAttribute("data-f"), v); return; }
       if (e.target.closest && e.target.closest(".x")) { e.stopPropagation(); fijPoner(null); return; }
       if (v.tipo === "pedido") { var t2 = "¿Cómo va «" + v.texto + "»?"; i.value = t2; crecer(); try { i.focus(); } catch (x) {} return; }
       if (v.esfera) chatPintar(function () { if (E.u) E.u.filtro(v.esfera, true); });
     };
+    fj.addEventListener("keydown", function (e) { var fa = e.target.closest && e.target.closest("[data-f]"); if (fa && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); e.stopPropagation(); var v = fijLeer(); if (v) fijAccion(fa.getAttribute("data-f"), v); } });
     fj.querySelector(".x").addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); e.stopPropagation(); fijPoner(null); } });
     fijPintar();
     var camf = ov.querySelector(".san-camf");
@@ -4078,7 +4097,7 @@
   }
   /* Las piezas del chat estilo A (ds/chat.css y js/sa-chat.js) se cargan la primera vez que se abre Alma, junto a este
      archivo (las páginas que ya las tienen no las vuelven a pedir). Sin ellas el chat pinta texto simple. */
-  var CHAT_V = "2026-12-12-sugerida", chatCb = [], chatCargando = false, chatSin = false;
+  var CHAT_V = "2026-12-18-chat-c", chatCb = [], chatCargando = false, chatSin = false;
   function conChat(cb) {
     if (w.SAChat && w.SAChat.pintor) { cb(true); return; }
     if (chatSin) { cb(false); return; }
@@ -4211,8 +4230,18 @@
   function fijPoner(v) {
     var F = fijF();
     if (!v && F) F.quitar(fijCorreo());   // la «×»: quita lo tuyo (vuelve el de Alma) o esconde el de Alma hasta que cambie el tema
-    else { try { if (v && v.texto) localStorage.setItem(fijClave(), JSON.stringify({ texto: String(v.texto).slice(0, 120), tipo: v.tipo || "tema", esfera: v.esfera || "", t: Date.now() })); else localStorage.removeItem(fijClave()); } catch (x) {} }
+    else if (F) F.poner(fijCorreo(), v);   // se niega si no tiene título y motivo (SAChat.fijado.valido)
+    else if (!v) { try { localStorage.removeItem(fijClave()); } catch (x) {} }   // sin SAChat no se fija nada: no se puede revisar
     fijPintar();
+  }
+  /* Las acciones del pedido fijado (SAChat.fijado.pintar, Decisión 127): Reintentar se lo pide a Alma otra vez; Ver le pregunta qué
+     pasó (con el id de su órbita, así Alma ya trae su estado); Quitar lo quita. */
+  function fijAccion(q, v) {
+    if (!v) return;
+    if (q === "quitar") { fijPoner(null); return; }
+    var t = q === "reintentar" ? "Vuelve a intentar «" + v.texto + "»." : "¿Qué pasó con «" + v.texto + "»? Cuéntame qué se hizo y en qué estado quedó.";
+    if (v.orbita) E.orb = { id: String(v.orbita).slice(0, 90), texto: t, t: Date.now() };
+    chatEnviar(t);
   }
   /* El tema que trajo la respuesta del chat (opEnviar u opHilo): la barra cambia sola si cambió. */
   function fijTema(info) { var F = fijF(); if (F && F.auto(fijCorreo(), info)) fijPintar(); }
@@ -6252,8 +6281,11 @@
     var c = rocaCasa(); piedraPorLinea({ x: c.x, y: c.y, s: aS.x }, R, R[2]);
     alReposo([aX, aY], function () { if (!rocaEnHoja()) aS.to(rocaCasa().s, R[0], R[2]); }, 2400);
   }
+  /* El tamaño de la roca en el chat: el «chat» (38 px) o, con la piel del chat de voz (C, js/alma-chatvoz.js: html.cvt-on), el
+     del botón (74 px), como en la llamada. Una sola fuente para stoneTarget y rocaTamChat. */
+  function rocaChatLugar() { return d.documentElement.classList.contains("cvt-on") ? RT.boton : RT.chat; }
   function stoneTarget() { if (TP.hueco && TP.pt) return TP.pt;   // en el hueco de una hoja (la prueba), aunque Pendientes siga abierta debajo
-    var rh = rocaHojaPt(); if (rh) return rh; if (AL.chat) { var sb = E.ov && E.ov.querySelector(".san-send"), rb = sb && sb.getBoundingClientRect(); if (rb && rb.width) return { x: rb.left + rb.width / 2, y: rb.top + rb.height / 2, s: RT.chat }; return { x: VW() - 40, y: VH() - 44, s: RT.chat }; }   // el tamaño «chat» + su anillo = la roca encajada del Hub en un botón de 46
+    var rh = rocaHojaPt(); if (rh) return rh; if (AL.chat) { var sb = E.ov && E.ov.querySelector(".san-send"), rb = sb && sb.getBoundingClientRect(); if (rb && rb.width) return { x: rb.left + rb.width / 2, y: rb.top + rb.height / 2, s: rocaChatLugar() }; return { x: VW() - 40, y: VH() - 44, s: rocaChatLugar() }; }   // el tamaño «chat» + su anillo = la roca encajada del Hub en un botón de 46
     if (TP.pt) return TP.pt;   // una hoja encima: su esquina libre, al tamaño botón (tapaEmpieza)
     var vj = viajePt(); if (vj) return vj;   // de viaje por la línea (rocaSiguiente): su lugar, al tamaño botón
     return stoneCasa(); }
@@ -6294,6 +6326,7 @@
        gelatina de la llamada (J.v crece, J.w bambolea), encima de su respiración. */
     var vf = quieta && vozFueraSigue() ? 1 : 0;
     var D = Math.max(0, aS.x * (1 - .035 * aSq.x) * (AL.on ? 1 + ROCA.pulso.llamada * J.p + J.v : quieta ? 1 + ROCA.pulso.quieta * J.p * sk + vf * J.v : 1));
+    D = rocaTamChat(D, AL.chat && !stoneDrag && !TP.pt && !rocaEnHoja(), rocaChatLugar());   // en el chat nunca crece encima de la caja (Decisión 127)
     /* Tamaño: mientras crece o se encoge se cambia el tamaño real (anillo y halo quedan exactos); quieta, la respiración
        va por transform (sin recalcular el diseño ni repintar las máscaras en cada cuadro). */
     var s = E.stone.style, Ds = E.stone._D || 0;
@@ -8751,9 +8784,18 @@
     if (E.ov.classList.contains("pend")) pendAbrir(false);
     if (E.ov.classList.contains("noti")) notiAbrir(false);
     if (!AL.on) escActivar(true); else if (!AL.chat) almaChat(true);
-    E.orb = o.texto && o.orbita ? { id: String(o.orbita).slice(0, 90), texto: String(o.texto).trim(), t: Date.now() } : null;   // con su id (#583 T1)
-    if (o.orbita && o.texto) { var mq = String(o.texto).match(/«([^»]{2,120})»/); if (mq) fijPoner({ texto: mq[1], tipo: "pedido" }); }   // el pedido en órbita queda fijado arriba
-    chatPintar(function () { if (E.u) E.u.filtro(e, true); if (o.texto) chatEnviar(o.texto); });   // o.texto: lo pregunta ya (un anillo en órbita del inicio)
+    E.orb = (o.texto || o.mensaje) && o.orbita ? { id: String(o.orbita).slice(0, 90), texto: String(o.texto || "").trim(), t: Date.now() } : null;   // con su id (#583 T1)
+    /* El pedido queda fijado arriba solo con su título y su motivo (Decisión 127): o.mensaje es el mensaje de Alma (SADestino) y
+       SAChat.fijado.pedidoDe saca de él el pedido de verdad (nunca el título fijo del aviso, «No se pudo»). Sin eso, no se fija
+       nada y la pregunta no cita un nombre que no es. */
+    chatPintar(function () {
+      var F = fijF(), ped = o.mensaje && F && F.pedidoDe ? F.pedidoDe(o.mensaje) : null;
+      if (o.mensaje) {
+        if (!o.texto) { o.texto = ped ? "¿Qué pasó con «" + ped.texto + "»? Cuéntame qué se hizo y en qué estado quedó." : "¿Qué pasó con esto? Cuéntame qué se hizo y en qué estado quedó."; if (E.orb) E.orb.texto = o.texto; }
+        if (ped) fijPoner(ped);
+      }
+      if (E.u) E.u.filtro(e, true); if (o.texto) chatEnviar(o.texto);
+    });   // o.texto: lo pregunta ya (un anillo en órbita del inicio)
     return true;
   }
   /* La app de iPhone manda aquí el nivel de la voz de Alma cuando dice un aviso fuera de la llamada (alma-app Puente →

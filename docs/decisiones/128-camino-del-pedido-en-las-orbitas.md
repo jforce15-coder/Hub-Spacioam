@@ -1,4 +1,4 @@
-# 127 · El camino del pedido en las órbitas: procesando → plan → Los 4
+# 128 · El camino del pedido en las órbitas: procesando → plan → Los 4
 **Estado:** vigente
 **Fecha:** 18-dic-2026 · **Quién decidió:** Juan (qué: por voz, con captura) · Claude (técnica: cómo)
 

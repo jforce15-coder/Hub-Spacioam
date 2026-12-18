@@ -11,7 +11,7 @@
 
 /* Comprometerse a hacer algo después (no «le mandé», eso lo revisa prometer.js). Las frases de espera («Déjame revisar»,
    «Dame un segundo») no cuentan: no prometen nada para después de colgar. */
-var GUARDIA_DICHO_RE_ = /\b(me encargo|yo me encargo|(ya |ahorita |ahora )?(lo|la|los|las) (hago|busco|pido|preparo|anoto|guardo|paso)\b|(se )?(lo|la|los|las) paso\b|te (lo |la |los |las )?(mando|env[íi]o|paso|busco|preparo|consigo|aviso|escribo|confirmo)\b|voy a (buscar|mandar|enviar|preparar|pedir|pasar|anotar|guardar|escribir|averiguar|conseguir)|queda(n)? (anotad|pedid|guardad)[oa]s?)/i;
+var GUARDIA_DICHO_RE_ = /\b(me encargo|yo me encargo|(ya |ahorita |ahora )?(lo|la|los|las) (hago|busco|pido|preparo|anoto|guardo|paso)\b|(se )?(lo|la|los|las) paso\b|te (lo |la |los |las )?(mando|env[íi]o|paso|busco|preparo|consigo|aviso|escribo|confirmo)\b|voy a (buscar|mandar|enviar|preparar|pedir|pasar|anotar|guardar|escribir|averiguar|conseguir)|queda(n)? (anotad|pedid|guardad)[oa]s?|me pongo en modo conferencia|escucho en silencio|(tomo|llevo) (las |tus )?notas)/i;   // las tres últimas: guardia 18-dic-2026 (#1941)
 /* Lo que respalda el compromiso: la voz de verdad lo pidió a su sistema y volvió un resultado sin error. */
 var GUARDIA_HERR_ = { secretaria: 1, enviar_confirmado: 1 };
 var GUARDIA_MAX_ = 8000;   // el dictado completo (el pedido grande va por caché: vozSecEncolar_)
@@ -194,7 +194,7 @@ function guardiaSinPedir_(transcript) {
     var juan = guardiaPalabras_(mios.map(function (x) { return tr[x].message; }).join(' '));
     if (pedidos.some(function (p) { return p.i > usuario && guardiaMismoTema_(juan, p.args); })) return respalda();   // b) lo pidió más tarde
     mios.forEach(function (x) { turnos[x] = 1; });
-    dichos.push({ i: i, seg: Number(m.time_in_call_secs || 0), dicho: String(m.message).trim().replace(/\s+/g, ' ').slice(0, 160) });
+    dichos.push({ i: i, seg: Number(m.time_in_call_secs || 0), dicho: String(m.message).trim().replace(/\s+/g, ' ').slice(0, 160), turnos: mios });
   });
   if (!dichos.length) return null;
   var palabras = Object.keys(turnos).map(Number).sort(function (a, b) { return a - b; })
@@ -237,18 +237,40 @@ function guardiaJuez_(tr, g) {
    15:07 UTC: Juan pidió en una llamada «toma nota de la reunión, escucha en silencio y al final me haces un resumen»; la voz
    dijo «Copiado. Me pongo en modo conferencia y te aviso al terminar» sin herramienta (desde la llamada no hay cómo) y luego
    contestó a lo que se decía en la reunión. Al colgar la guardia lo pidió en segundo plano y volvió «Listo, quedó pedido»,
-   pero una reunión no se puede escuchar después: Juan se quedó sin notas y creyendo que estaban pedidas. Ahora, si lo que no
-   salió era escuchar algo en vivo (una reunión, una junta, «escucha en silencio», el modo conferencia), no se pide: le llega
-   a Pendientes que NO se hizo y cómo hacerlo la próxima vez (el botón Conferencia del inicio: conferencia.js). */
-var GUARDIA_EN_VIVO_V_ = '(?:t[oó]ma(?:me|r|s)?\\s+(?:nota|notas|apuntes|minuta)|apunt(?:a|ame|es|ar)|an[oó]ta(?:me|r)?\\s+lo\\s+que|esc[uú]ch(?:a|ame|es|ar|ala|alo))(?![a-záéíóúñ])';   // escuchar o anotar ahora
-var GUARDIA_EN_VIVO_N_ = '(?:reuni[oó]n|junta|conferencia|pl[aá]tica|clase|presentaci[oó]n)(?![a-záéíóúñ])';   // algo que pasa en vivo
-var GUARDIA_EN_VIVO_RE_ = new RegExp('\\b' + GUARDIA_EN_VIVO_V_ + '[^\\n]{0,120}\\b' + GUARDIA_EN_VIVO_N_ + '|\\b' + GUARDIA_EN_VIVO_N_ + '[^\\n]{0,120}\\b' + GUARDIA_EN_VIVO_V_ +
-  '|esc[uú]ch[a-záéíóúñ]*\\s+(?:en\\s+silencio|callad[ao])|modo conferencia', 'i');
-var GUARDIA_EN_VIVO_AVISO_ = 'No tomé las notas de tu reunión: desde una llamada no puedo escuchar en silencio, y una reunión no se puede escuchar después. ' +
-  'Para la próxima, cuelga y toca Conferencia en el inicio: escucho callada, sin contestar, y al terminar te dejo el resumen y los acuerdos aquí en Pendientes.';
-function guardiaEnVivo_(g) {
-  if (!g) return false;
-  return GUARDIA_EN_VIVO_RE_.test(g.palabras) || g.dichos.some(function (d) { return /modo conferencia|esc[uú]ch[a-záéíóúñ]* (en silencio|callad)/i.test(d.dicho); });
+   pero una reunión no se puede escuchar después: Juan se quedó sin notas y creyendo que estaban pedidas. Ahora, por cada
+   compromiso sin respaldo: si era escuchar algo en vivo, no se pide; le llega al Centro de mando que NO se hizo y cómo
+   hacerlo la próxima vez (el modo conferencia: conferencia.js). Los demás compromisos de la llamada se piden como siempre.
+   Cuenta como en vivo si la VOZ prometió escuchar («modo conferencia», «escucho en silencio», «tomo notas», «te hago el
+   resumen al final») o si Juan pidió escuchar, anotar o resumir con una señal de ahora («en silencio», «al final», «esta
+   reunión»…). «Apunta que mañana tengo reunión» o «escúchame, agenda la junta» no cuentan (Consejo, ronda 1). En una
+   llamada abierta desde el modo conferencia (vozconf_), las notas sí se toman: no se avisa. */
+var GUARDIA_VIVO_VOZ_RE_ = /modo conferencia|esc[uú]ch[a-záéíóúñ]*\s+(?:en\s+silencio|callad[ao])|\b(?:tomo|tomar[eé]|llevo|anoto)\s+(?:las\s+|tus\s+)?notas|\bte\s+(?:hago|doy|mando|paso)\s+(?:el|un)\s+resumen\s+(?:al\s+final|al\s+terminar|cuando\s+termine)/i;
+var GUARDIA_VIVO_ACCION_RE_ = /esc[uú]ch|\bnotas?\b|apunt|resum|acuerdos|minuta|\bgrab/i;
+var GUARDIA_VIVO_AHORA_RE_ = /en\s+silencio|callad[ao]|al\s+final|al\s+terminar|cuando\s+termine|\best[ae]\s+(?:reuni[oó]n|junta|llamada|clase|pl[aá]tica)|ahora\s+(?:mismo\s+)?(?:en|tengo)\s+(?:una\s+)?(?:reuni[oó]n|junta)|\bestoy\s+en\s+(?:una\s+|la\s+)?(?:reuni[oó]n|junta|clase)|modo conferencia|ponte\s+en\s+conferencia/i;
+var GUARDIA_VIVO_AVISO_ = 'No tomé las notas de tu reunión: desde una llamada no puedo escuchar en silencio, y una reunión no se puede escuchar después. ' +
+  'Para la próxima, cuelga y toca el botón del modo conferencia, junto a «Iniciar llamada»: escucho callada, sin contestar, y al terminar te dejo el resumen y los acuerdos en el Centro de mando.';
+function guardiaVivo_(tr, d) {
+  if (GUARDIA_VIVO_VOZ_RE_.test(d.dicho)) return true;
+  var juan = (d.turnos || []).map(function (x) { return String(tr[x].message || ''); }).join('\n');
+  return GUARDIA_VIVO_ACCION_RE_.test(juan) && GUARDIA_VIVO_AHORA_RE_.test(juan);
+}
+/* Separa los compromisos en vivo de los demás: { vivo: [dichos], resto: g con solo los demás (o null) }. */
+function guardiaSepararVivo_(tr, g) {
+  var vivo = [], otros = [];
+  g.dichos.forEach(function (d) { (guardiaVivo_(tr, d) ? vivo : otros).push(d); });
+  if (!vivo.length) return { vivo: vivo, resto: g };
+  var ts = {}; otros.forEach(function (d) { (d.turnos || []).forEach(function (x) { ts[x] = 1; }); });
+  var palabras = Object.keys(ts).map(Number).sort(function (a, b) { return a - b; }).map(function (x) { return String(tr[x].message).replace(/\s+/g, ' ').trim(); }).join('\n');
+  if (palabras.length > GUARDIA_MAX_) palabras = palabras.slice(0, GUARDIA_MAX_) + '…';
+  return { vivo: vivo, resto: otros.length && palabras ? { dichos: otros, palabras: palabras } : null };
+}
+function guardiaAvisarVivo_(adm, tr, vivo, convId) {
+  var ts = {}; vivo.forEach(function (d) { (d.turnos || []).forEach(function (x) { ts[x] = 1; }); });
+  var palabras = Object.keys(ts).map(Number).sort(function (a, b) { return a - b; }).map(function (x) { return String(tr[x].message).replace(/\s+/g, ' ').trim(); }).join('\n');
+  var aviso = false;
+  try { aviso = !!pendAvisar_(adm, GUARDIA_VIVO_AVISO_ + '\n\nTe dije «' + vivo[0].dicho + '» y no era cierto.' + (palabras ? ' Lo que dijiste:\n«' + palabras + '»' : ''), { origen: 'segundo_plano', tipo: 'atencion', pedido: 'llamada ' + String(convId || ''), fallo: 'escuchar en vivo desde la llamada' }); } catch (e) { console.error('guardiaAvisarVivo_: ' + e); }
+  console.log('guardiaAlColgar_: ' + convId + ' · prometió escuchar en vivo (' + vivo.length + '): no se pide · ' + (aviso ? 'avisado' : 'sin aviso'));
+  return aviso;
 }
 
 /* Al colgar (voz.js, vozPostCall_), con un administrador: pide lo que la voz dijo que haría y no pidió, y avisa a Juan. */
@@ -257,10 +279,11 @@ function guardiaAlColgar_(adm, tel, transcript, convId) {
   var tr = Array.isArray(transcript) && transcript.length ? transcript : (typeof envioLlamadaLeer_ === 'function' ? envioLlamadaLeer_(convId) : null);
   if (!tr) return false;   // sin la llamada no hay compromiso que leer ni sí que buscar
   var g = guardiaSinPedir_(tr); if (!g) return false;
-  if (guardiaEnVivo_(g)) {   // escuchar en vivo ya no se puede hacer después: se dice la verdad, no se pide
-    try { pendAvisar_(adm, GUARDIA_EN_VIVO_AVISO_ + '\n\nTe dije «' + g.dichos[0].dicho + '» y no era cierto. Lo que dijiste:\n«' + g.palabras + '»', { origen: 'segundo_plano', tipo: 'atencion', pedido: 'llamada ' + String(convId || ''), fallo: 'escuchar en vivo desde la llamada' }); } catch (e) { console.error('guardiaAlColgar_ en vivo: ' + e); }
-    console.log('guardiaAlColgar_: ' + convId + ' · prometió escuchar en vivo (reunión): no se pide, se avisa que no se hizo');
-    return false;
+  var enConf = false; try { enConf = typeof vozEsConferencia_ === 'function' && vozEsConferencia_(convId); } catch (e) {}
+  if (!enConf) {   // escuchar en vivo ya no se puede hacer después: se dice la verdad y solo se pide lo demás
+    var sep = guardiaSepararVivo_(tr, g);
+    if (sep.vivo.length) guardiaAvisarVivo_(adm, tr, sep.vivo, convId);
+    g = sep.resto; if (!g) return false;
   }
   var juez = guardiaJuez_(tr, g);
   var pedido = 'Pedido de una llamada que no había salido (al colgar vi que te dije que lo hacía y no lo pedí a mi sistema). ' +

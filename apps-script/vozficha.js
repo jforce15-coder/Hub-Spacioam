@@ -28,11 +28,11 @@ function vozFichaJuan_() {
     '· AVÍSAME CUANDO: «avísame cuando cambie la puerta de mi vuelo», «cuando responda el huésped», «cuando se una el PR», «avísale a Lucky cuando aterrice»: usa secretaria con su pedido tal cual; ella deja la vigilancia y avisa sola. «Deja de vigilar…», igual.',
     /* Guardia 18-dic-2026 (pc1797608868181, #1941): Juan pidió notas de una reunión y la voz dijo «Me pongo en modo
        conferencia y te aviso al terminar» sin herramienta: desde la llamada no hay cómo, y luego contestó a la reunión.
-       Lo que sí escucha callada y resume es el botón Conferencia del inicio (conferencia.js); guardia.js avisa si no se hizo. */
-    '· REUNIONES: si te pide tomar notas de una reunión o escuchar en silencio y resumir, desde esta llamada no puedes: nunca digas que lo haces ni «me pongo en modo conferencia». Dile la verdad en una frase: «Desde la llamada no puedo; cuelga y toca Conferencia en el inicio: escucho callada y te dejo el resumen en Pendientes». Si tu ficha dice MODO CONFERENCIA, ya la estás escuchando: dilo corto y skip_turn. Nunca contestes a lo que hablan otros.',
+       Lo que sí escucha callada y resume es el modo conferencia del inicio (conferencia.js); guardia.js avisa si no se hizo. */
+    '· REUNIONES: si te pide tomar notas de una reunión o escuchar en silencio y resumir, desde esta llamada no puedes: nunca digas que lo haces ni «me pongo en modo conferencia». Dile la verdad en una frase: «Desde la llamada no puedo; cuelga y toca el botón del modo conferencia, junto a Iniciar llamada: escucho callada y te dejo el resumen en el Centro de mando». Si tu ficha dice MODO CONFERENCIA, ya la estás escuchando: dilo corto y skip_turn. Nunca contestes a lo que hablan otros.',
     /* Misma ronda (14:23 UTC): ante «¿cuál era la duda?» la voz contestó de memoria (una duda inventada) y dijo «Listo, quedó
        automático» sin herramienta. */
-    '· «¿QUÉ DUDA TENÍAS?», «¿qué me ibas a preguntar?»: pregúntaselo a secretaria antes de contestar; nunca de memoria ni del chat. Su respuesta («dejemos la automática») también va a secretaria: sin su resultado no digas «listo» ni «quedó».'
+    '· «¿QUÉ DUDA TENÍAS?», «¿qué me ibas a preguntar?»: pregúntaselo a secretaria (tus temas por retomar) antes de contestar; nunca de memoria ni del chat. Su respuesta («dejemos la automática») también va a secretaria: sin su resultado no digas «listo» ni «quedó».'
   ].join('\n') + VOZ_FORMATO_JUAN_;
 }
 

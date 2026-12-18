@@ -323,9 +323,20 @@ const LLAMADA = [
   const t = [A(0, 'Dime, Juan.'), U(3, 'Alma, toma nota de esta reunión, escucha en silencio y al final me haces un resumen.'),
     A(4, 'Copiado. Me pongo en modo conferencia y te aviso al terminar.'), U(12, 'Hola, ¿cómo están todos?'), A(13, 'Bien, gracias. Quedo en espera.')];
   ok(X.guardiaAlColgar_(ADM, '50255550100', t, 'c17') === false && !cola.length, '17 · prometió tomar notas de la reunión → no se pide en segundo plano');
-  ok(pend.length === 1 && /^No tomé las notas de tu reunión/.test(pend[0].t) && /Conferencia/.test(pend[0].t) && pend[0].x.tipo === 'atencion', '17 · a Pendientes: que NO se hizo y cómo hacerlo con Conferencia');
-  const n = caja(), t2 = [U(3, 'Anota que mañana compro leche.'), A(4, 'Me encargo, lo anoto.')];
-  ok(n.X.guardiaAlColgar_(ADM, '50255550100', t2, 'c17b') === true && n.cola.length === 1, '17 · «anota que…» sin reunión → se pide como siempre');
+  ok(pend.length === 1 && /^No tomé las notas de tu reunión/.test(pend[0].t) && /modo conferencia/.test(pend[0].t) && /Centro de mando/.test(pend[0].t) && pend[0].x.tipo === 'atencion', '17 · al Centro de mando: que NO se hizo y cómo hacerlo con el modo conferencia');
+  const s = caja(); s.X.guardiaAlColgar_(ADM, '50255550100', [U(3, 'Estoy en una junta, apunta lo que digan.'), A(4, 'Copiado. Me pongo en modo conferencia.')], 'c17s');
+  ok(!s.cola.length && s.pend.length === 1, '17 · «Me pongo en modo conferencia.» solo también cuenta como compromiso en vivo');
+  for (const f of ['Anota que mañana compro leche.', 'Apunta que mañana tengo reunión con el banco a las 10.', 'Escúchame, agenda la junta con Lucky el martes.',
+    'Toma nota: la clase de Sofía es el martes.', 'Manda las notas de la reunión de ayer a Pedro.']) {
+    const n = caja();
+    ok(n.X.guardiaAlColgar_(ADM, '50255550100', [U(3, f), A(4, 'Me encargo, te aviso.')], 'c17n') === true && n.cola.length === 1 && !/No tomé/.test((n.pend[0] || {}).t || ''), '17 · «' + f + '» no es en vivo → se pide como siempre');
+  }
+  const m = caja(), tm = [U(3, 'Mándale el PDF del contrato a Lucky.'), A(4, 'Me encargo.'), U(10, 'Y ahora estoy en una reunión: escucha en silencio y al final me das los acuerdos.'), A(11, 'Copiado, te aviso al terminar.')];
+  ok(m.X.guardiaAlColgar_(ADM, '50255550100', tm, 'c17m') === true && m.cola.length === 1 && /contrato a Lucky/.test(m.cola[0].pedido) && !/escucha en silencio/.test(m.cola[0].pedido), '17 · con otro pedido en la llamada: lo otro se pide y lo de la reunión no');
+  ok(m.pend.some(p => /^No tomé las notas/.test(p.t)), '17 · y llega el aviso de la reunión');
+  const c = caja(); c.X.vozEsConferencia_ = () => true;
+  c.X.guardiaAlColgar_(ADM, '50255550100', t, 'c17c');
+  ok(!c.pend.some(p => /^No tomé las notas/.test(p.t)), '17 · llamada abierta desde el modo conferencia: las notas sí se toman, no se avisa que no');
 }
 
 if (fallo) { console.log('::error::La guardia del «me encargo» no pasa (apps-script/guardia.js)'); process.exit(1); }

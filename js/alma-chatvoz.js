@@ -18,7 +18,7 @@
    · Se ve solo con la llamada a la vista (la .san-ov encendida, sin chat escrito, minimizada ni hojas). Con Alma
      minimizada, en el chat escrito o en una hoja, se esconde y vuelve igual al regresar.
    · Apagarlo (el tablero de antes): localStorage sa_chatvoz = "0".
-   Decisión 104 (docs/decisiones/104-chat-de-voz.md)
+   Decisión 106 (docs/decisiones/106-chat-de-voz.md)
    API: AlmaChatVoz.iniciar(cfg) (cfg se suma: { texto(t) → bool, mudo(on), cuadro(c, t), claudio(t) }) · envolver(h)
         (los avisos de la llamada: status, message, ended, error) · evento(e) (AlmaVoz.evento de la app) · tarjeta(t) → bool
         (true: el chat de voz la pinta) · manda() · activo() · reglas (las puras, para .github/chat-voz.js) · estilos() */

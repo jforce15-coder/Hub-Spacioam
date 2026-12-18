@@ -67,6 +67,7 @@ function caja(props) {
   vm.runInContext(SRC, ctx, { filename: 'cuatrolanzar.js' });
   vm.runInContext(CAMINOS, ctx, { filename: 'caminos.js' });
   vm.runInContext(TAREAS, ctx, { filename: 'cuatrotareas.js' });   // Tareas anteriores (la Pregunta de Los 4)
+  vm.runInContext(leer('cuatrooido.js'), ctx, { filename: 'cuatrooido.js' });   // cuatroMismoPedido_: el mismo pedido no se duplica (Decisión 104)
   ctx._x = x; ctx._props = props; ctx._hojas = hojas;
   return ctx;
 }
@@ -287,7 +288,12 @@ const OBJ_MUSEO = 'el horario y el precio de entrada del Museo Nacional de Arque
   const ap = c.cuatroHerramienta_(PRINCIPAL, { accion: 'apagar' });
   ok(ap.ok && /Apagados/.test(ap.estado) && x.disparadores.length === nd + 1, '«apaga a los 4»: se apagan y un tic saca la tarjeta con lo pendiente');
   c.cuatroTicCorrer_();
-  ok(x.tarjetas.length === 1 && /Los apagaste/.test(x.tarjetas[0].o.detalle), 'la tarjeta del pedido apagado dice qué quedó pendiente');
+  const ePend = estado(c).pedidos.filter(q => q.id === p.pedido)[0];
+  ok(x.tarjetas.length === 0 && ePend.estado === 'pendiente', 'el pedido apagado queda pendiente: no sale tarjeta de cerrado, retoma al encender (Decisión 104)');
+  const en2 = c.cuatroHerramienta_(PRINCIPAL, { accion: 'encender' });
+  ok(en2.ok && /Retoman 1 pedido pendiente/.test(en2.que) && estado(c).pedidos.filter(q => q.id === p.pedido)[0].estado === 'en_curso' && estado(c).agentes.coordinador.pedido === p.pedido, 'al encender, el pedido pendiente retoma solo (su Coordinador vuelve a lo suyo)');
+  const dup = c.cuatroHerramienta_(PRINCIPAL, { accion: 'pedir', objetivo: 'Buscar hoteles en Antigua para el sábado' });
+  ok(dup.ok && dup.pedido === p.pedido && dup.ya, 'el mismo pedido otra vez no se duplica: sigue el que ya tenían');
   c.envioGuardiaAplica_ = () => false;
   ok(c.cuatroHerramienta_(PRINCIPAL, { accion: 'pedir', objetivo: 'Buscar hoteles en Antigua para el sábado' }).ok === false && c.cuatroHerramienta_(PRINCIPAL, { accion: 'encender' }).ok === false && c.cuatroHerramienta_(PRINCIPAL, { accion: 'estado' }).ok, 'fuera del canal de Juan (otro agente, un texto que Alma leyó) no se pide ni se enciende; el estado sí');
   delete c.envioGuardiaAplica_;

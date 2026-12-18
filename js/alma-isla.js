@@ -453,7 +453,7 @@
     if (S.hora === visible) return;
     S.hora = visible; nativa({ accion: "isla", hora: visible });
   }
-  function claseDe(a) { if (a.de !== "cuatro") return "otro"; return a.tipo === "pide" ? "pide" : a.tipo === "termino" ? "ok" : a.tipo === "trabado" ? "mal" : ""; }
+  function claseDe(a) { if (a.de !== "cuatro") return "otro"; return a.tipo === "pide" || a.tipo === "apagados" ? "pide" : a.tipo === "termino" ? "ok" : a.tipo === "trabado" ? "mal" : ""; }
   /* Alma misma en la isla (Decisión 059): su roca donde dice REG.rocaEn, y a la derecha el pulso (escucha) o su línea
      (acompaña). El ancho y el alto, de REG.forma, como todo aviso. */
   function llenarAlma(a) {
@@ -768,7 +768,8 @@
     Object.keys(S.respondido).forEach(function (r) { if (!REG.pide(agente(r))) delete S.respondido[r]; });
     /* lo que esperaba a Juan y ya no espera: la isla se recoge sola */
     if (S.actual && S.actual.de === "cuatro" && S.actual.fijo && !REG.pide(agente(S.actual.rol))) { S.actual.fijo = false; if (!S.abierta) recoger(S.actual); }
-    if (!on()) { S.cola = S.cola.filter(function (x) { return x.de !== "cuatro"; }); if (S.actual && S.actual.de === "cuatro" && !S.abierta) recoger(S.actual); }
+    if (!on()) { S.cola = S.cola.filter(function (x) { return x.de !== "cuatro" || x.tipo === "apagados"; }); if (S.actual && S.actual.de === "cuatro" && S.actual.tipo !== "apagados" && !S.abierta) recoger(S.actual); }   // «apagados con pendientes» se queda; Decisión 104 (docs/decisiones/104-los-4-no-se-apagan-con-trabajo.md)
+    else { S.cola = S.cola.filter(function (x) { return x.tipo !== "apagados"; }); if (S.actual && S.actual.tipo === "apagados" && !S.abierta) { S.actual.fijo = false; recoger(S.actual); } }   // encendidos: ya retoman, el aviso se va
     if (!S.actual) { ponerForma(reposoForma()); sentar(false, !antes); var f = $q(".i4-f"); f.tabIndex = ap.tipo === "ipad" ? 0 : -1; f.setAttribute("aria-label", "Los 4 Fantásticos"); }
     encolar(REG.avisosDe(antes, v).map(function (a) { a.de = "cuatro"; a.quien = NOMBRE[a.rol]; return a; }));
     return true;

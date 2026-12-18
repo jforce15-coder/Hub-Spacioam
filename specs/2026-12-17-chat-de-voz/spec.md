@@ -2,7 +2,7 @@
 **Problema:** en la llamada, lo que se dice y los datos del tema van en pantallas distintas (el tablero bento, el chat, Lo
 que pienso); se pierde el hilo y la roca tapa el centro.
 
-**Solución (forma C, Decisión 104):** una capa `.cv` sobre el fondo de la llamada con el velo y las burbujas de Lo que
+**Solución (forma C, Decisión 106):** una capa `.cv` sobre el fondo de la llamada con el velo y las burbujas de Lo que
 pienso (una sola piel: `AlmaPiensa.piel`), un solo hilo con scroll-snap por pedido, la píldora para escribir junto a la roca
 abajo a la derecha, y la tarjeta del tema convertida en burbujas ricas con las piezas de `AlmaBento.piezas`.
 

@@ -1,4 +1,4 @@
-# 104 · La llamada del inicio es un chat de voz; el tablero de la llamada se vuelve burbujas ricas
+# 106 · La llamada del inicio es un chat de voz; el tablero de la llamada se vuelve burbujas ricas
 **Estado:** vigente
 **Fecha:** 17-dic-2026 · **Quién decidió:** Juan (qué: la forma C) · Claude (técnica: cómo)
 

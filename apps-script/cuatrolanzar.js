@@ -422,7 +422,7 @@ function cuatroTicCorrer_() {
 /* Lo que ya no corre se olvida: lo entregado de pedidos cerrados y los despertares de quien ya no trabaja. */
 function cuatroLLimpiar_(e) {
   var t = cuatroLTrabajo_(), vivos = {};
-  e.pedidos.forEach(function (p) { if (p.estado === 'en_curso') vivos[p.id] = 1; });
+  e.pedidos.forEach(function (p) { if (cuatroVivo_(p)) vivos[p.id] = 1; });   // lo de un pendiente se guarda: retoma con lo que ya trajo
   ['res', 'nec'].forEach(function (k) { Object.keys(t[k]).forEach(function (id) { if (!vivos[id]) delete t[k][id]; }); });
   Object.keys(t.desp).forEach(function (r) { if (!e.agentes[r] || e.agentes[r].estado !== 'trabajando') delete t.desp[r]; });
   cuatroLTrabajoGuardar_(t);
@@ -762,7 +762,7 @@ function cuatroLAfuera_(adm, rol, af, inp) {
 /* Las tarjetas de los pedidos que se cerraron (una vez cada uno: marca tj en el pedido). */
 function cuatroLTarjetas_(adm) {
   var lista = cuatroCon_(CUATRO_PROP_, function (e) {
-    var L = e.pedidos.filter(function (p) { return p.estado !== 'en_curso' && !p.tj; }); L.forEach(function (p) { p.tj = 1; });
+    var L = e.pedidos.filter(function (p) { return !cuatroVivo_(p) && !p.tj; }); L.forEach(function (p) { p.tj = 1; });   // uno pendiente no está cerrado: retoma al encender (Decisión 104)
     return { lista: JSON.parse(JSON.stringify(L)) };
   }).lista || [];
   if (!lista.length) return 0;
@@ -783,6 +783,11 @@ function cuatroLanzarPedido_(adm, objetivo, origen, opc) {
   var o = cuatroObjetivo_(objetivo); if (!o.ok) return o;
   var r = cuatroCon_(CUATRO_PROP_, function (e, ahora, topes) {
     var en = cuatroEncendido_(e, ahora) ? null : cuatroEncender_(e, ahora, topes, origen === 'robot' ? 'robot (prueba real)' : (adm.nombre || 'principal'), opc.horas);
+    /* El mismo pedido ya vivo (también uno pendiente, que al encender retoma): no se duplica (Decisión 104; 18-dic-2026 el
+       pedido de trámite entró dos veces y las dos murieron).
+       Decisión 104 (docs/decisiones/104-los-4-no-se-apagan-con-trabajo.md) */
+    var ya = typeof cuatroMismoPedido_ === 'function' ? e.pedidos.filter(function (q) { return cuatroVivo_(q) && ahora - Number(q.creado || 0) < (q.estado === 'pendiente' ? 48 * CUATRO_H_ : 30 * CUATRO_MIN_) && cuatroMismoPedido_(q.objetivo, o.texto); })[0] : null;
+    if (ya) return { ok: true, pedido: ya.id, ya: true, encendio: en ? en.que : '' };
     var p = cuatroPedir_(e, ahora, o.texto, origen, opc); if (en) p.encendio = en.que;
     return p;
   });
@@ -790,8 +795,8 @@ function cuatroLanzarPedido_(adm, objetivo, origen, opc) {
   /* Lo que Alma ya trajo (Decisión 080) entra antes de que el Coordinador despierte. */
   if (opc.contexto) cuatroLContextoSumar_(r.pedido, opc.titulo_contexto || 'Alma les pasó lo que ya sabe', cuatroCorta_(opc.contexto, CUATRO_L_CTX_MAX_ - 200));
   var err = cuatroTicProgramar_(CUATRO_L_YA_MS_);
-  return { ok: true, pedido: r.pedido, en_cola: !!r.en_cola, posicion: r.posicion || 0, encendio: r.encendio || '', aviso: err ? 'No pude programar el disparador: ' + err : '',
-    que: (r.encendio ? r.encendio + ' ' : '') + (r.en_cola ? 'El pedido espera en la cola (posición ' + r.posicion + ').' : 'El Coordinador ya lo tiene.') + ' Al terminar sale una tarjeta en el Centro de mando.' };
+  return { ok: true, pedido: r.pedido, ya: !!r.ya, en_cola: !!r.en_cola, posicion: r.posicion || 0, encendio: r.encendio || '', aviso: err ? 'No pude programar el disparador: ' + err : '',
+    que: (r.encendio ? r.encendio + ' ' : '') + (r.ya ? 'Ese pedido ya lo tenían: sigue desde donde iba.' : r.en_cola ? 'El pedido espera en la cola (posición ' + r.posicion + ').' : 'El Coordinador ya lo tiene.') + ' Al terminar sale una tarjeta en el Centro de mando.' };
 }
 
 /* ── La herramienta de Alma en el chat (los_4): solo el principal. «pon a los 4 a …» (pedir), «apaga a los 4», «¿cómo van

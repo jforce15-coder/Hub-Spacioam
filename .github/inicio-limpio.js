@@ -29,6 +29,13 @@ ok(/function abrir\(\) \{[\s\S]{0,900}AlmaFisica\.gravedad\(\)[\s\S]{0,200}reque
   '1 · la caída se arma antes de mostrar (los botones ya están arriba cuando se quita abriendo)');
 ok(/AlmaApertura\.marca\("fisica"\)/.test(INI) && !/AlmaFisica\.iniciar\(\{[^}]*gravedad:/.test(INI), '1 · el drop ya no sale solo a los 900 ms: lo da la apertura');
 ok(!/SANav\.portal\("in"/.test(INI), '1 · sin el portal gigante de la roca al entrar al inicio');
+/* El arranque de la app (Decisión 105 (docs/decisiones/105-arranque-aterriza-en-la-roca.md)): el portal nativo aterriza en la roca del inicio. La página le dice dónde quedó su
+   roca (centro y diámetro de la piedra, SANav.aterriza: la misma medida que SANav.tapada) en el mismo cuadro en que empieza
+   su fundido, y en la app la roca no hace su propia entrada (si no, se verían dos rocas). Los tiempos son ROCA.arranque. */
+ok(/b\.classList\.add\("abre"\); aterriza\(\);/.test(INI) && /var r = SANav\.aterriza && SANav\.aterriza\(\); if \(r\) webkit\.messageHandlers\.alma\.postMessage\(\{ accion: "arranque", que: "listo", roca: r \}\)/.test(INI) &&
+  /SANav\.apertura\(APP \? \{ aterriza: true \} : null\)/.test(INI) && /AF\.entradaRoca && !op\.aterriza \? es : null/.test(NAV) &&
+  /aterriza: function \(\) \{ return rocaAterriza\(\); \}/.test(NAV) && /RMq \? A\.quieto_ms : A\.aterriza_ms/.test(NAV) && /transition:opacity " \+ ROCA\.arranque\.cruce_ms \+ "ms/.test(NAV),
+  '1 · en la app el portal aterriza en la roca del inicio: la página dice dónde quedó (centro y diámetro) al empezar su fundido y la roca no hace su propia entrada (Decisión 105)');
 ok(/body:is\(\.abriendo, \.abre\) #sa-nav-root \.san-ov-ui, body:is\(\.abriendo, \.abre\) \.ajustes \{ transition: none !important; \}/.test(INI), '1 · «Pregúntale a Alma», «Iniciar llamada» y los redondos de vidrio no hacen su propio fundido tarde: entran con todo');
 ok(/@media \(prefers-reduced-motion: reduce\) \{ body\.abre > \*:not\(script\) \{ animation-duration: \.25s; \} \}/.test(INI), '1 · con reducir movimiento, solo un fundido corto');
 
@@ -79,7 +86,7 @@ const LUG = (INI.match(/function lugares\(\) \{[\s\S]*?\n  \}\n/) || [''])[0], C
 ok(/caja: function \(el\)/.test(FIS) && /window\.AlmaCaja = function \(el\)/.test(INI) && LUG && CONFU && MUDOU &&
   !/\b(c|i|b|aj)\s*&&\s*\w+\.getBoundingClientRect\(\)|var r = b\.getBoundingClientRect\(\)/.test(LUG) && /AlmaCaja\(c\)/.test(CONFU) && /AlmaCaja\(c\)/.test(MUDOU) && /function visible\(c\) \{ var r = AlmaCaja\(c\);/.test(INI),
   '2 · los botones que se ubican junto a otros (Compañero, Carpeta, Navegador, Conferencia, Modo calle, Silencio) miden su lugar sin la física: no saltan');
-ok(/antes\.forEach\(function \(fn\) \{ try \{ fn\(\); \} catch \(e\) \{\} \}\);\s*(\/\*[\s\S]{0,600}?\*\/\s*)?try \{ if \(!\(window\.SANav && SANav\.apertura && SANav\.apertura\(\)\)\) \{ if \(window\.AlmaFisica\) AlmaFisica\.gravedad\(\); \}/.test(INI) && /AlmaApertura\.antes\(colUbicar\)/.test(INI) && /AlmaApertura\.antes\(confUbicar\)/.test(INI),
+ok(/antes\.forEach\(function \(fn\) \{ try \{ fn\(\); \} catch \(e\) \{\} \}\);\s*(\/\*[\s\S]{0,600}?\*\/\s*)?try \{ if \(!\(window\.SANav && SANav\.apertura && SANav\.apertura\((APP \? \{ aterriza: true \} : null)?\)\)\) \{ if \(window\.AlmaFisica\) AlmaFisica\.gravedad\(\); \}/.test(INI) && /AlmaApertura\.antes\(colUbicar\)/.test(INI) && /AlmaApertura\.antes\(confUbicar\)/.test(INI),
   '2 · antes de caer, cada botón ya está en su lugar (nunca cae en la esquina y salta después)');
 ok(/if \(RM \|\| F\.corre\) return !RM;/.test(FIS), '2 · con reducir movimiento la física no corre: sin caída, rebote ni levitación');
 /* Juan, 7-dic-2026: en su lugar del inicio la roca se queda quieta, lista para usarse (antes levitaba con cfg.flota).

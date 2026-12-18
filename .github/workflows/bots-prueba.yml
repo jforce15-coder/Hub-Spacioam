@@ -85,6 +85,6 @@ jobs:
         run: node .github/modo-instruccion-navegador.js
 
       - name: Chat de voz en el navegador, 390 × 844 y 820 × 1180 (Alma abajo a la derecha, burbujas, freno por pedido y colgar sin salto)
-        # 17-dic-2026: forma C del chat de voz (Decisión 104). Si falla, el arreglo va en js/alma-chatvoz.js.
+        # 17-dic-2026: forma C del chat de voz (Decisión 106). Si falla, el arreglo va en js/alma-chatvoz.js.
         if: always()
         run: node .github/chat-voz-navegador.js

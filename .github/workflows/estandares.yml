@@ -100,7 +100,7 @@ jobs:
         run: node .github/lo-que-pienso.js .
 
       - name: Chat de voz - la llamada en el inicio con el diseño de Lo que pienso, Alma abajo a la derecha, burbujas ricas y freno por pedido
-        # 17-dic-2026: Juan eligió la forma C (Píldora y burbujas) en la prueba del chat de voz. Decisión 104.
+        # 17-dic-2026: Juan eligió la forma C (Píldora y burbujas) en la prueba del chat de voz. Decisión 106.
         # La parte del navegador (iPhone 390 x 844 e iPad 820 x 1180, la voz simulada) es .github/chat-voz-navegador.js: se corre a mano y la prueban los bots al unir.
         run: node .github/chat-voz.js
 
@@ -1274,6 +1274,10 @@ jobs:
       - name: La Base de Los 4 - una sola regla de trabado (prohibido, repetido, modal, errores, sin avance; nunca cuando le toca a Juan), el reinicio guarda lo que tenía, reintenta una vez o entrega parcial y libera el carril, la pestaña va a la Base y safari y pestana no abren el correo (dobles)
         # 17-dic-2026 (Decisión 083): el Buscador repitió «Abro Safari para el correo» de las 2:03 a las 2:50 p. m. y el carril quedó tomado.
         run: node .github/cuatro-base.js apps-script
+      - name: Los 4 no se apagan con trabajo - la hora vencida con un pedido vivo los deja encendidos, sin nada duermen; apagar deja pendiente y al encender retoman desde donde iban; solo Cancelar cierra; la isla dice toca Encender (dobles)
+        # 18-dic-2026: 4 pedidos del trámite murieron al vencer la hora; Juan: «si yo les mandé algo, deberían quedarse encendidos».
+        # Decisión 104 (docs/decisiones/104-los-4-no-se-apagan-con-trabajo.md)
+        run: node .github/cuatro-pendiente.js apps-script
       - name: Find by ALMA, la navegación ideal - una sola regla de sitio seguro (los mismos casos que la app), el Plan del trámite limpio y sin claves, el plan aprobado entra al pedido, cancelar una tarea deja seguir a las demás y la pestaña no abre un sitio no seguro sin el sí de Juan (dobles)
         # 17-dic-2026 (specs/2026-12-17-navegacion-ideal; Decisión 095): Juan quiere decir «tengo que hacer el trámite de la nacionalidad» y ver los pasos antes, oficiales primero y nunca un sitio no seguro sin su sí.
         run: node .github/navegacion-ideal.js apps-script

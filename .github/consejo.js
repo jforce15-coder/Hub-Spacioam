@@ -99,11 +99,13 @@ function recorrido(o) {
     Utilities: { formatDate: () => '2026-12-18' },
     precioIA_: m => (m === 'chico' ? [1, 5] : [3, 15]), costoIA_: (m, u) => ((u.input_tokens || 0) * (m === 'chico' ? 1 : 3) + (u.output_tokens || 0) * (m === 'chico' ? 5 : 15)) / 1e6,
     registrarUso_: x => usos.push(x),
-    iaMensajesVarios_: (cs) => { llamadas.varios++; llamadas.cuerpos = cs; return cs.map((c, i) => r(o.respuestas[i] || '{"hallazgos":[]}')); },
+    iaMensajesVarios_: (cs) => { llamadas.varios++; llamadas.cuerpos = cs; return cs.map((c, i) => o.caidos && o.caidos.indexOf(i) >= 0 ? { getResponseCode: () => 529, getContentText: () => '{}' } : r(o.respuestas[i] || '{"hallazgos":[]}')); },
     iaMensajes_: () => { llamadas.uno++; return r(o.presidencia || '{}'); }
   });
   vm.createContext(k); vm.runInContext(fuente, k);
-  return { res: k.consejoEntregar_({ pedido: o.pedido || 'Busca hoteles en Antigua', resultado: o.resultado || orig, origen: 'Los 4 Fantásticos' }), usos, llamadas, props };
+  const pedir = () => k.consejoEntregar_({ pedido: o.pedido || 'Busca hoteles en Antigua', resultado: o.resultado || orig, origen: 'Los 4 Fantásticos' });
+  const res = pedir(), mas = o.veces ? Array.from({ length: o.veces - 1 }, pedir) : [];
+  return { res, mas, usos, llamadas, props };
 }
 let x = recorrido({ respuestas: ['{"hallazgos":[]}', '{"hallazgos":[]}', '{"hallazgos":[]}'] });
 ok(x.llamadas.varios === 1 && x.llamadas.cuerpos.length === 3 && x.llamadas.uno === 0 && /todo bien/.test(x.res.linea) && x.res.texto === orig,
@@ -115,6 +117,12 @@ ok(x.llamadas.uno === 1 && x.res.cambio && /^Dos hoteles/.test(x.res.texto) && /
   'con un hallazgo: la presidencia arregla el texto y deja su observación');
 x = recorrido({ props: { CONSEJO_DIA: JSON.stringify({ dia: '2026-12-18', usd: 1.49, n: 50 }) }, respuestas: [] });
 ok(x.llamadas.varios === 0 && x.res.texto === orig && /no revisó/.test(x.res.linea), 'sin presupuesto del día: no llama y el trabajo sale como estaba');
+x = recorrido({ respuestas: [], caidos: [0, 1] });
+ok(/no revisó \(la IA no contestó\)/.test(x.res.linea) && x.res.texto === orig, 'si casi nadie contestó, no dice «todo bien»: dice que no revisó');
+x = recorrido({ respuestas: [], caidos: [2] });
+ok(/\(Marta, Raúl\): todo bien/.test(x.res.linea), 'la línea nombra solo a los que contestaron');
+x = recorrido({ respuestas: [], veces: 5 });
+ok(x.llamadas.varios === 3 && /muchos trabajos a la vez/.test(x.mas[3].linea), 'como mucho 3 revisiones por ejecución (los 6 min de Apps Script)');
 x = recorrido({ props: { CONSEJO: '0' }, respuestas: [] });
 ok(x.llamadas.varios === 0 && /no revisó \(apagado\)/.test(x.res.linea), 'CONSEJO = 0 lo apaga');
 

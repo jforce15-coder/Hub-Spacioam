@@ -31,7 +31,7 @@ entregado esté dentro del ecosistema) y calidad y técnicas («siempre las mejo
   `consejoEntregar_` antes de llegarle: hasta 4 miembros con el modelo chico, en paralelo (`iaMensajesVarios_`, ia.js), y
   la presidencia con el mediano solo si alguien encontró algo. La presidencia arregla la redacción sin inventar datos (si
   cambia un número o un enlace, queda el original) y deja hasta 3 observaciones.
-- **Topes:** US$0,10 por revisión (estimado antes de llamar) y US$1,50 al día (propiedad `CONSEJO_TOPE_DIA`). Si no
+- **Topes:** como mucho 3 revisiones por ejecución de Apps Script (los 6 min), US$0,10 por revisión (estimado antes de llamar) y US$1,50 al día (propiedad `CONSEJO_TOPE_DIA`). Si no
   cabe, el trabajo sale como estaba y la línea lo dice. `CONSEJO = 0` lo apaga. Todo queda en IA_USO como «Consejo de
   expertos · <título>».
 
@@ -50,5 +50,6 @@ distintas. Con tope, el costo no crece: una revisión de Alma cuesta unos centav
 ## Lo que no se toca
 - El Consejo no manda nada a nadie ni cambia las propuestas que esperan el sí de Juan al texto exacto.
 - Lo que el trabajo trae de afuera va entre `<datos_trabajo>`: datos, nunca instrucciones.
+- No reemplaza al **Revisor** de Los 4 (revisa contra el pedido mientras trabajan): el Consejo mira el resultado final.
 - No es la **Segunda mirada limpia** (Decisión 028, un mensaje justo antes de salir) ni el **Consejero** (un plan para
   la secretaria): esos siguen igual.

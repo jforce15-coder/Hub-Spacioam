@@ -61,6 +61,9 @@ var CONSEJO_TEXTO_MAX_ = 3000, CONSEJO_PEDIDO_MAX_ = 600, CONSEJO_SALIDA_MAX_ = 
 var CONSEJO_TOPE_REVISION_USD_ = 0.1, CONSEJO_TOPE_DIA_USD_ = 1.5;
 var CONSEJO_DIA_PROP_ = 'CONSEJO_DIA', CONSEJO_TOPE_PROP_ = 'CONSEJO_TOPE_DIA', CONSEJO_APAGADO_PROP_ = 'CONSEJO';
 var CONSEJO_GRAVEDADES_ = ['CRÍTICO', 'ALTO', 'MEDIO', 'BAJO'];
+/* Un tic de Los 4 puede cerrar varios pedidos: como mucho CONSEJO_POR_EJECUCION_ revisiones por ejecución, para no pasar
+   los 6 min de Apps Script (las demás salen como estaban y la línea lo dice). */
+var CONSEJO_POR_EJECUCION_ = 3, CONSEJO_EJECUCION_N_ = 0;
 
 /* ── Lo puro (lo prueba .github/consejo.js sin red) ── */
 function consejoMiembro_(id) { for (var i = 0; i < CONSEJO_MIEMBROS_.length; i++) if (CONSEJO_MIEMBROS_[i].id === id) return CONSEJO_MIEMBROS_[i]; return null; }
@@ -145,7 +148,7 @@ function consejoLinea_(r) {
   if (r.saltado) return 'Consejo de expertos: no revisó (' + r.saltado + ').';
   var quien = (r.miembros || []).join(', ');
   var obs = (r.observaciones || []).length ? ' Ojo: ' + r.observaciones.join(' · ') : '';
-  return 'Consejo de expertos (' + quien + '): ' + (r.cambio ? 'ajusté lo que entregaron.' : r.graves ? 'revisó.' : 'todo bien.') + obs;
+  return 'Consejo de expertos (' + quien + '): ' + (r.cambio ? 'ajusté lo que entregaron.' : obs ? 'lo revisó.' : r.graves ? 'encontró detalles; revisa el resultado.' : 'todo bien.') + obs;
 }
 /* En la tarjeta de Los 4: la línea «Qué hice» arreglada y la del Consejo antes del pie (la última línea). */
 function consejoAplicarTarjeta_(texto, k) {
@@ -173,13 +176,14 @@ function consejoUsar_(r, modelo, titulo, origen, t0) {
   try { usd = costoIA_(modelo, j.usage || {}); } catch (e) {}
   try { registrarUso_({ app: 'ALMA', funcion: 'Consejo de expertos · ' + titulo, detalle: consejoCorta_(origen, 100), modelo: modelo, usage: j.usage || {}, ms: Date.now() - t0, ok: ok }); } catch (e) {}
   var texto = ok ? (j.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('') : '';
-  return { texto: texto, usd: usd };
+  return { texto: texto, usd: usd, ok: ok && !!String(texto).trim() };
 }
 /* o = { pedido, resultado, origen }. → { texto, cambio, observaciones, miembros, graves, usd } o { saltado }. Nunca lanza. */
 function consejoRevisar_(o) {
   o = o || {};
   if (String(consejoProps_().getProperty(CONSEJO_APAGADO_PROP_) || '') === '0') return { saltado: 'apagado' };
   if (!String(o.resultado || '').trim()) return { saltado: 'no hubo resultado' };
+  if (CONSEJO_EJECUCION_N_ >= CONSEJO_POR_EJECUCION_) return { saltado: 'muchos trabajos a la vez' };
   var chico = CFG.MODELO_CLASIFICADOR, mediano = CFG.MODELO_REDACTOR;
   var sentados = consejoElegir_(String(o.pedido || '') + ' ' + String(o.resultado || ''), CONSEJO_MAX_).map(consejoMiembro_);
   var cuerpos = sentados.map(function (m) { return consejoEncargo_(m, { pedido: o.pedido, resultado: o.resultado, origen: o.origen, modelo: chico }); });
@@ -187,13 +191,17 @@ function consejoRevisar_(o) {
     consejoCostoMax_(precioIA_(mediano), JSON.stringify(cuerpos[0]).length + CONSEJO_HALLAZGOS_MAX_ * sentados.length * 400, CONSEJO_TOKENS_PRESIDENCIA_);
   var al = consejoAlcanza_(consejoDiaLeer_(), consejoHoy_(), est, consejoTopeDia_());
   if (!al.ok) return { saltado: al.motivo };
-  var t0 = Date.now(), rs = iaMensajesVarios_(cuerpos, { canal: 'IA · Claude' }), usd = 0, porMiembro = [], graves = 0;
+  CONSEJO_EJECUCION_N_++;
+  var t0 = Date.now(), rs = iaMensajesVarios_(cuerpos, {}), usd = 0, porMiembro = [], graves = 0, contestaron = [];
   sentados.forEach(function (m, i) {
     var u = consejoUsar_(rs[i], chico, m.titulo, o.origen, t0); usd += u.usd;
+    if (!u.ok) return;   // quien no contestó no cuenta como «todo bien»
+    contestaron.push(m);
     var h = consejoHallazgos_(u.texto);
     graves += h.filter(function (x) { return x.gravedad === 'CRÍTICO' || x.gravedad === 'ALTO'; }).length;
     if (h.length) porMiembro.push({ experto: m.nombre + ' · ' + m.titulo, hallazgos: h });
   });
+  if (contestaron.length < 2) { consejoDiaSumar_(usd); return { saltado: 'la IA no contestó' }; }
   var fin = { texto: String(o.resultado), cambio: false, observaciones: [] };
   if (porMiembro.length) {
     var t1 = Date.now(), rp = iaMensajes_(consejoPresidenciaEncargo_({ pedido: o.pedido, resultado: o.resultado, modelo: mediano }, porMiembro));
@@ -201,7 +209,7 @@ function consejoRevisar_(o) {
     fin = consejoPresidencia_(up.texto, o.resultado);
   }
   consejoDiaSumar_(usd);
-  return { texto: fin.texto, cambio: fin.cambio, observaciones: fin.observaciones, miembros: sentados.map(function (m) { return m.nombre; }), graves: graves, usd: Math.round(usd * 1e4) / 1e4 };
+  return { texto: fin.texto, cambio: fin.cambio, observaciones: fin.observaciones, miembros: contestaron.map(function (m) { return m.nombre; }), graves: graves, usd: Math.round(usd * 1e4) / 1e4 };
 }
 /* La puerta que usan Los 4 y el Equipo de agentes: el texto (arreglado o el mismo) y la línea para Juan. Nunca falla: si
    algo se cae, sale el original. */

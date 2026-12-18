@@ -1,0 +1,19 @@
+{
+  "kit": "construir",
+  "nombre": "chat-de-voz",
+  "abierto": "2026-12-17",
+  "fase": "cierre",
+  "hechas": {
+    "recibir": "2026-12-17",
+    "especificar": "2026-12-17",
+    "aclarar": "2026-12-17",
+    "planear": "2026-12-17",
+    "tareas": "2026-12-17",
+    "construir": "2026-12-17",
+    "converger": "2026-12-17",
+    "cierre": "2026-12-17"
+  },
+  "veredicto": "unido",
+  "prs": [],
+  "registro": "pjmxs2ugpw668"
+}

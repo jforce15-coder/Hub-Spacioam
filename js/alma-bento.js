@@ -21,7 +21,8 @@
    · Solo en pantalla ancha: el teléfono no cambia.
    · Se esconde con las esferas y sus niveles (#831), las hojas, el chat, Pendientes y Notificaciones.
    API: AlmaBento.iniciar({ hacer }) · ancho() · tema(t, { cuadro, claudio }) · reposo() (quita el tema)
-        · gifTema(t) (el tema del GIF en el teléfono) · gifCuadro() (para la broma) · el() · enTema() · geo() (pruebas) */
+        · gifTema(t) (el tema del GIF en el teléfono) · gifCuadro() (para la broma) · el() · enTema() · geo() (pruebas)
+        · piezas(t, r) (las piezas sueltas, para las burbujas ricas del chat de voz: js/alma-chatvoz.js) */
 (function (w, d) {
   "use strict";
   if (w.AlmaBento) return;
@@ -410,6 +411,9 @@
     /* Para las pruebas y las capturas: dónde está la ventana (null si no sale) */
     ventana: function () { ventana(); var b = V.el && V.el.classList.contains("on") ? V.el.getBoundingClientRect() : null; return b ? { x: b.left, y: b.top, w: b.width, h: b.height } : null; },
     /* Para las pruebas: el tema del loop de una tarjeta */
-    temaGif: temaGif
+    temaGif: temaGif,
+    /* Las piezas de un tema, sueltas (la imagen y la información, en orden): el chat de voz de la llamada las pone una por
+       una como burbujas ricas (js/alma-chatvoz.js). r = { cuadro(c), claudio }: lo mismo que tema(). */
+    piezas: function (t, r) { return t ? piezasTema(t, r || {}) : null; }
   };
 })(window, document);

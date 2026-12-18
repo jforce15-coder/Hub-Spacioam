@@ -1,0 +1,75 @@
+/* Chat de voz (Juan eligió C · Píldora y burbujas, 17-dic-2026; prueba pjmxs2ugpw668). Sin navegador:
+   1. Las reglas (js/alma-chatvoz.js, AlmaChatVoz.reglas): lo que llega de la llamada se limpia (sin [marcas] ni «…»), el
+      tema sale de la tarjeta, la píldora dice conectando/pausa, el tema o el estado, el eco de lo que escribiste no se
+      pinta dos veces, el último turno llena la pantalla, Alma va abajo a la derecha (encima del teclado) y el chat de voz se
+      ve solo con la llamada a la vista (no con el chat escrito, minimizada ni hojas).
+   2. El freno por pedido (el scroll de Shorts): el hilo con scroll-snap-type y mandatory, cada turno con scroll-snap-align
+      start y scroll-snap-stop always; con «reducir movimiento», sin freno.
+   3. Una sola fuente para la piel: las burbujas, el velo y las nubes salen de AlmaPiensa.piel (js/alma-piensa.js); el chat
+      de voz no copia sus colores. Y una sola roca: no dibuja otra (usa SANav.escena).
+   4. alma/inicio.html lo carga después de Escucha lo que pienso y del bento, le pasa los avisos de la llamada
+      (AlmaChatVoz.envolver en vozNativa().start) y, mientras manda, la tarjeta del tema va a sus burbujas ricas y no al
+      tablero ni al bento vivo.
+   node .github/chat-voz.js [raíz] */
+const fs = require('fs'), path = require('path'), vm = require('vm');
+const R = process.argv[2] || path.join(__dirname, '..');
+let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
+const leer = (f) => fs.readFileSync(path.join(R, f), 'utf8');
+const CV = leer('js/alma-chatvoz.js'), PIENSA = leer('js/alma-piensa.js'), INICIO = leer('alma/inicio.html');
+
+/* el módulo en una caja: sin DOM (solo se cargan sus reglas y sus estilos) */
+const MARCA = { velo: 'VELO_X', burbuja: 'BURBUJA_X', claro: 'CLARO_X', claroLiviano: 'LIVIANO_X', yo: 'YO_X', cabeza: 'CABEZA_X', punto: 'PUNTO_X', texto: 'TEXTO_X', cursor: 'CURSOR_X', nube: 'NUBE_X' };
+const ctx = { window: { matchMedia: () => ({ matches: false }), addEventListener() {}, AlmaPiensa: { piel: MARCA } }, document: {}, setTimeout, clearTimeout, Date, Math, JSON, String, Number, Object, Array, RegExp };
+ctx.window.window = ctx.window; vm.createContext(ctx); vm.runInContext(CV, ctx);
+const A = ctx.window.AlmaChatVoz, G = A && A.reglas;
+ok(!!(A && G), '0 · js/alma-chatvoz.js carga y da AlmaChatVoz.reglas');
+if (!G) process.exit(1);
+
+/* 1 · las reglas */
+ok(G.limpio('[risa] Claro,  aquí está.') === 'Claro, aquí está.' && G.limpio('…') === '' && G.limpio(' . . ') === '' && G.limpio(null) === '', '1 · lo que llega de la llamada se limpia: sin [marcas] ni la señal de silencio «…»');
+const t = G.tema({ tipo: 'reserva', titulo: 'Lucía F.', sub: 'Casa Olivo 2B · jue 18 a dom 21' });
+ok(t && t.titulo === 'Lucía F.' && t.corto === 'Reserva · Lucía F.' && t.sub.indexOf('Casa Olivo') === 0 && G.tema(null) === null && G.tema({}) === null, '1 · el tema sale de la tarjeta: título, línea y «Reserva · Lucía F.» para la píldora');
+ok(G.pildora('Conectando…', t) === 'Conectando…' && G.pildora('En pausa', t) === 'En pausa' && G.pildora('Alma habla', t) === 'Reserva · Lucía F.' && G.pildora('Te escucho', null) === 'Te escucho' && G.pildora('', null) === 'En llamada',
+  '1 · la píldora chica: conectando y en pausa mandan; si no, el tema; sin tema, lo que pasa');
+ok(G.late('Alma habla') && G.late('Claudio habla') && G.late('Conectando…') && !G.late('Te escucho'), '1 · el pulso late cuando Alma o Claudio hablan o se conecta');
+const ahora = 1e12, es = [{ texto: 'Pídele a Rosa que empiece a las ocho.', ts: ahora - 3000 }];
+ok(G.eco(es, 'pídele a Rosa que empiece a las ocho', ahora) === 0 && G.eco(es, 'otra cosa', ahora) === -1 && G.eco([{ texto: 'hola', ts: ahora - 30000 }], 'hola', ahora) === -1,
+  '1 · lo que escribiste y vuelve como «lo que dijiste» no se pinta dos veces (20 s); otra cosa sí');
+ok(G.alto(700) === 636 && G.alto(100) === 200, '1 · el último turno llena el hilo (menos un respiro): lo viejo sube y se esconde');
+ok(G.duracion('') === 1400 && G.duracion('x'.repeat(50)) === 3100 && G.duracion('x'.repeat(900)) === 12000, '1 · Alma se escribe al ritmo de su voz (62 ms por letra, de 1,4 a 12 s)');
+const g = G.roca(390, 844, 74, 34, 12), gt = G.roca(390, 844, 74, 34 + 300, 12);
+ok(Math.abs(g.x * 390 - (390 - 12 - 37)) < .5 && Math.abs(g.y * 844 - (844 - 34 - 12 - 37)) < .5 && gt.y < g.y && g.s === 74, '1 · Alma va abajo a la derecha, entera dentro del área segura, y sube con el teclado');
+ok(G.aLaVista('san-ov on escena', true) && !G.aLaVista('san-ov on escena', false) && !G.aLaVista('san-ov on escena chat', true) && !G.aLaVista('san-ov on escena min', true) &&
+  !G.aLaVista('san-ov on pend', true) && !G.aLaVista('san-ov escena', true) && !G.aLaVista('san-ov on escena quieta', true),
+  '1 · se ve solo con la llamada a la vista: no con el chat escrito, minimizada, Pendientes ni sin llamada');
+
+ok(G.colgo('san-ov on escena quieta', 4000) && G.colgo('san-ov escena', 4000) && !G.colgo('san-ov on escena quieta', 600) && !G.colgo('san-ov on escena', 4000) && !G.colgo('san-ov on escena min', 4000),
+  '1 · si la página cuelga (la roca quieta en su escena), el chat de voz termina; no en el arranque ni minimizada');
+
+/* 2 · el freno por pedido */
+const css = A.estilos();
+const regla = (sel) => { const m = css.match(new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\{([^}]*)\\}')); return m ? m[1] : ''; };
+ok(/scroll-snap-type:y mandatory/.test(regla('.cv-hilo')), '2 · el hilo frena por pedido: scroll-snap-type y mandatory');
+ok(/scroll-snap-align:start/.test(regla('.cv-turno')) && /scroll-snap-stop:always/.test(regla('.cv-turno')), '2 · cada turno (cada pedido) se detiene: scroll-snap-align start y scroll-snap-stop always');
+ok(/@media \(prefers-reduced-motion:reduce\)\{[^\n]*\.cv-hilo\{scroll-snap-type:none\}/.test(css), '2 · con «reducir movimiento», sin freno ni animaciones');
+ok(/min-height:var\(--cv-alto/.test(regla('.cv-turno.ultimo')), '2 · el último turno ocupa la pantalla del hilo');
+
+/* 3 · una sola fuente para la piel, una sola roca */
+ok(['VELO_X', 'BURBUJA_X', 'LIVIANO_X', 'YO_X', 'CABEZA_X', 'PUNTO_X', 'TEXTO_X', 'CURSOR_X', 'NUBE_X'].every((k) => css.indexOf(k) >= 0), '3 · las burbujas, el velo y las nubes salen de AlmaPiensa.piel (js/alma-piensa.js)');
+const COPIAS = ['rgba(250,248,246,.8)', 'rgba(250,248,246,.9)', 'rgba(62,63,63,.82)', 'rgba(60,42,44,.28)', 'rgba(255,250,246,.55)'];
+ok(COPIAS.every((c) => CV.indexOf(c) < 0), '3 · el chat de voz no copia los colores de Escucha lo que pienso');
+ok(/var PIEL = \{/.test(PIENSA) && /piel: PIEL/.test(PIENSA) && /"\.ap-b\{[^"]*" \+ PIEL\.burbuja/.test(PIENSA) && /"\.ap-velo\{position:absolute;inset:0;" \+ PIEL\.velo/.test(PIENSA),
+  '3 · Escucha lo que pienso usa su misma piel (PIEL) y la da (AlmaPiensa.piel)');
+ok(!/piedraHTML|data-roca-quieta|class=\\?"san-rock|<svg[^>]*roca/i.test(CV) && /SANav\.escena\(/.test(CV), '3 · una sola roca: el chat de voz no dibuja otra; pone la de siempre con SANav.escena');
+
+/* 4 · alma/inicio.html */
+const iP = INICIO.indexOf('js/alma-piensa.js'), iB = INICIO.indexOf('js/alma-bento.js'), iC = INICIO.indexOf('js/alma-chatvoz.js');
+ok(iC > 0 && iC > iP && iC > iB, '4 · el inicio carga js/alma-chatvoz.js después de Escucha lo que pienso y del bento');
+ok(/start: function \(h\) \{[\s\S]{0,400}if \(window\.AlmaChatVoz\) h = AlmaChatVoz\.envolver\(h\);[\s\S]{0,80}if \(!VN\.soporta\) return web\.start\(h\);/.test(INICIO),
+  '4 · los avisos de la llamada (la de la app y la de la página) llegan al chat de voz: AlmaChatVoz.envolver en vozNativa().start');
+ok(/AlmaChatVoz\.iniciar\(\{[\s\S]{0,120}texto: function \(t\) \{ return vozTexto\(/.test(INICIO), '4 · lo que escribes en la píldora entra a la misma llamada (vozTexto)');
+ok(/if \(e\.tipo !== "tarjeta"\) return;[\s\S]{0,200}if \(chatVoz\(e\.tarjeta\)\) return;/.test(INICIO) && /function chatVoz\(t\) \{ return !!\(t && window\.AlmaChatVoz && AlmaChatVoz\.manda\(\) && AlmaChatVoz\.tarjeta\(t\)\); \}/.test(INICIO),
+  '4 · mientras el chat de voz manda, la tarjeta del tema va a sus burbujas ricas y no al tablero');
+ok(/addEventListener\("sa-voz-tarjeta"[\s\S]{0,300}AlmaChatVoz\.manda\(\)\) return;/.test(INICIO), '4 · tampoco el bento vivo de la llamada de la página (sa-voz-tarjeta)');
+ok(/AlmaBento\.piezas\(t, r\)/.test(CV) && /piezas: function \(t, r\) \{ return t \? piezasTema\(t, r \|\| \{\}\) : null; \}/.test(leer('js/alma-bento.js')), '4 · las burbujas ricas son las piezas del bento (AlmaBento.piezas), una por una');
+process.exit(fallo);

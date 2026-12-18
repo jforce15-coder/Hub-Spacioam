@@ -35,6 +35,7 @@ async function pagina(browser, base, W, H) {
   const ses = Buffer.from(JSON.stringify({ e: PERFIL.email, n: PERFIL.nombre, p: PERFIL, exp: Date.now() + 864e5 })).toString('base64url') + '.firma-de-prueba';
   await ctx.addInitScript((s) => {
     try { localStorage.setItem('sa_auth', s); } catch (e) {}
+    try { localStorage.setItem('sa_chatvoz', '0'); } catch (e) {}   // la caja del karaoke y la roca de antes (el chat de voz lo mide .github/chat-voz-navegador.js)
     window.webkit = { messageHandlers: { alma: { postMessage: () => {} } } };   // la app de iPhone: la voz nativa la simulamos aquí
   }, ses);
   await ctx.route('**/*', (route) => {

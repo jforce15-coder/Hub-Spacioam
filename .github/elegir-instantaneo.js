@@ -25,6 +25,17 @@ ok(/ALMA\.cola\.mandar|cola\.mandar\("pruebaElegir"/.test(guarda) && /cola\.mand
 ok(/\.sap-atras\.invita/.test(UI) && /prefers-reduced-motion:reduce\)\{\.sap-atras\.invita::after\{animation:none/.test(UI), '1 · Atrás se ilumina (.invita) y con «reducir movimiento» no pulsa');
 ok(/enCola\(\)/.test(UI) && /pendientes\("pruebaElegir"\)/.test(cuerpoDe(UI, 'enCola')), '1 · al abrir, lo que espera en el aparato ya cuenta como elegido (enCola)');
 
+/* 1b · Progreso de cada pedido (alma/progreso.html) también elige así: por la cola, sin esperar y sin desmarcar
+   (Decisión 143 (docs/decisiones/143-progreso-por-secciones.md)) */
+const PG = leer('alma/progreso.html'), pgE = cuerpoDe(PG, 'elegir');
+ok(/<script src="\.\.\/js\/alma-client\.js\?v=/.test(PG) && /<script src="\.\.\/js\/sa-auth-client\.js\?v=/.test(PG), '1b · progreso.html carga alma-client.js (y su sesión) para la cola sin pérdidas',
+  'agrega <script src="../js/sa-auth-client.js?v=…"> y <script src="../js/alma-client.js?v=…"> como en las otras páginas');
+ok(pgE && /ALMA\.cola\.mandar\("pruebaElegir", cuerpo, \{ clave: /.test(pgE) && !/\.then\(|Guardando|aria-pressed", "false"|setAttribute\("aria-pressed", String\(false/.test(pgE),
+  '1b · progreso.html elige por ALMA.cola.mandar con su clave, marca en el acto y no espera ni desmarca',
+  'en elegir(): marcar(b) y ALMA.cola.mandar("pruebaElegir", cuerpo, { clave: proyecto|grupo, … }); nada de .then ni de volver a desmarcar');
+ok(/pendientes\("pruebaElegir"\)/.test(cuerpoDe(PG, 'enCola')), '1b · progreso.html cuenta lo que espera en el aparato como ya elegido (enCola)');
+ok(!/pedir\("pruebaElegir"/.test(PG.replace(/else pedir\("pruebaElegir", cuerpo\);/, '')), '1b · progreso.html no manda pruebaElegir por fuera de la cola (solo de respaldo si no cargó alma-client.js)');
+
 /* 2 · La cola, corrida de verdad con un fetch de mentira (y un reloj de mentira) */
 (async () => {
   const CLI = leer('js/alma-client.js');

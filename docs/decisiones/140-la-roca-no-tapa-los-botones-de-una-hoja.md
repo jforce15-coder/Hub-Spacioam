@@ -36,3 +36,7 @@ mira los botones de cualquier hoja) evita parchar página por página.
 - `js/sa-nav.js` (controlDeHoja, hojaAbierta, botonBajo, tapaPorControl, HOJA_SEL, rocaLibreEn, tapaCheck)
 - `alma/inicio.html` (cuadro, cuadroPaso, guiaCajas, cajaDeLetras, obstaculos; bloque «Pedidos en órbita»)
 - Checks: `.github/roca-siempre-navegador.js` (2b · Progreso de cada pedido y hoja de abajo; 2c · órbitas sin roca y con Alma guía) y `.github/orbita.js` (paso 9)
+
+## Cómo se revisó
+El Consejo de expertos (Funcionalidad, Funciones de Alma, Calidad) en 2 rondas: la roca que iba y venía con una hoja de
+abajo, las hojas cortas y el error del cuadro que no llegaba a los bots se arreglaron antes de unir.

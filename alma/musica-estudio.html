@@ -289,7 +289,7 @@ button.titulo:active { opacity: .6; }
 .est.vert.tel .pedal { padding: 6px 10px; }
 .est.vert.tel .centro { grid-column: 1; }
 .est.vert.tel .alma { grid-column: 1 / -1; flex-direction: row; align-items: center; padding: 8px 10px; }
-.est.vert.tel .alma .matriz { flex: 1; height: 34px; }
+.est.vert.tel .alma .matriz { flex: 1; height: 34px; min-width: 0; }
 .est.vert.tel .alma .dice { display: none; }
 .est.vert.tel .alma .fila-a { gap: 6px; }
 /* Alma (la roca) vive arriba a la derecha: nada que se toque queda debajo de ella */
@@ -313,6 +313,48 @@ button.titulo:active { opacity: .6; }
 .est.hor.tel .pboton { width: 96px; height: 96px; }
 .est.hor.tel .pboton .cara big { font-size: 28px; }
 .est.hor.tel .atril { padding-left: 8px; }
+/* ── El En vivo de Jam Studio (Decisión 121; js/jam-vivo.js): el botón rojo «●» (En vivo) junto a Voz (en la tapa no cabe: ahí va la roca), el Escenario del En vivo (forma C, que
+   eligió Juan: asientos en arco, quien abrió al centro) en una franja bajo la tapa, la tarjeta Pedir unirse y la tarjeta de
+   pedidos fija bajo la isla. Nunca en la app aparte. ── */
+.vivo-abrir { color: var(--rojo); width: 30px; padding: 0; border-radius: 50%; font-size: 14px; flex: none; }
+.vivo-abrir.on { color: #fff; background: radial-gradient(circle, #C8332A, #5A1E19); box-shadow: 0 0 0 2px var(--rojo), 0 0 10px rgba(255,77,61,.5); }
+.vivo-cab { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+.vivo-cab b { font: 600 12px var(--body); color: var(--rojo); letter-spacing: .04em; }
+.aparte .vivo-abrir { display: none; }
+.vivo { position: fixed; left: 8px; right: 8px; top: calc(env(safe-area-inset-top) + 62px); z-index: 55; background: rgba(14,14,13,.96); border: 1px solid var(--borde2); border-radius: 16px; padding: 10px; box-shadow: 0 10px 30px rgba(0,0,0,.6); }
+.vivo[hidden] { display: none; }
+.vivo-tarjeta { max-width: 460px; margin: 0 auto; display: grid; gap: 10px; }
+.vivo-t { font: 600 13px var(--body); color: var(--rojo); letter-spacing: .04em; }
+.vivo-tarjeta p { margin: 0; color: var(--tinta); font-size: 13px; line-height: 1.45; }
+.vivo-aviso { padding: 10px 12px; border-radius: 10px; background: var(--hundido); border: 1px solid var(--borde); }
+.vivo-fila { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.vivo-fila .tecla[aria-pressed="true"] { color: var(--ambar); }
+.vivo-si { color: var(--negro); background: linear-gradient(180deg, #F6C27A, var(--ambar)); }
+.vivo-fin { color: var(--rojo); }
+.vivo-esc { display: grid; grid-template-columns: 1fr 1.35fr 1fr; grid-template-rows: auto auto; gap: 4px 8px; justify-items: center; align-items: end; }
+.asiento { display: grid; justify-items: center; gap: 4px; --c: var(--ambar); }
+.asiento.centro { grid-column: 2; grid-row: 1 / 3; align-self: start; }
+.asiento:nth-child(2) { grid-column: 1; grid-row: 1; margin-top: 18px; }
+.asiento:nth-child(3) { grid-column: 3; grid-row: 1; margin-top: 18px; }
+.asiento:nth-child(4) { grid-column: 1 / -1; grid-row: 3; }
+.asiento .circ { position: relative; width: 62px; height: 62px; border-radius: 50%; overflow: hidden; background: var(--mate); box-shadow: 0 0 0 2px var(--c), 0 0 0 4px #000; display: grid; place-items: center; }
+.asiento.centro .circ { width: 96px; height: 96px; }
+.asiento.libre .circ { box-shadow: none; border: 1.5px dashed var(--tenue); background: none; }
+.asiento.libre .ini { font: 600 10px var(--body); color: var(--tenue); letter-spacing: .08em; }
+.asiento video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; }
+.asiento.yo video { transform: scaleX(-1); }
+.asiento.convideo video { opacity: 1; }
+.asiento .ini { font: 28px var(--display); color: var(--c); }
+.asiento.convideo .ini { visibility: hidden; }
+.asiento .nom { display: flex; align-items: center; gap: 4px; font-size: 10.5px; font-weight: 600; color: var(--c); max-width: 110px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.asiento .led { --c: var(--verde); }
+.vivo-ctrl { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.vivo-pedidos { position: fixed; left: 50%; transform: translateX(-50%); top: calc(env(safe-area-inset-top) + 44px); z-index: 70; width: min(440px, calc(100vw - 16px)); background: #0A0A09; border: 1px solid var(--borde2); border-radius: 14px; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; box-shadow: 0 8px 24px rgba(0,0,0,.7); }
+.vivo-pedidos .pl { display: grid; gap: 2px; min-width: 0; }
+.vivo-pedidos .pl span, .vivo-pedidos .lleno { color: var(--gris); font-size: 11px; }
+.candado { opacity: .45; pointer-events: none; }
+.tempo.candado::after { content: "🔒"; font-size: 11px; margin-left: 2px; }
+@media (prefers-reduced-motion: reduce) { .vivo, .vivo-pedidos { transition: none; animation: none; } }
 @media (prefers-reduced-motion: reduce) { .puaz.vibra { animation: none; } .pj .fig { transition: none; } .escuchar.vivo .oreja .punto { animation: none; } }
 
 /* ── En su app aparte (html.aparte, ver arriba): sin «Volver a Música» ni «Voz», y sin el lugar que se le guarda a la roca
@@ -345,7 +387,7 @@ button.titulo:active { opacity: .6; }
     <div class="caja alma" id="alma">
       <div class="fila-a"><span class="t">Alma</span><span class="etq">sigue</span><button type="button" class="interruptor" id="sigue" role="switch" aria-checked="false" aria-label="Alma sigue"></button></div>
       <div class="matriz" id="matriz" aria-hidden="true"></div>
-      <div class="fila-a"><button type="button" class="tecla chica" id="sugiere">Sugiere</button><button type="button" class="tecla chica" id="canta">Canta</button><button type="button" class="tecla chica" id="voz" aria-pressed="false"><span class="led" id="voz-led" style="--c: var(--rojo)"></span>Voz</button></div>
+      <div class="fila-a"><button type="button" class="tecla chica" id="sugiere">Sugiere</button><button type="button" class="tecla chica" id="canta">Canta</button><button type="button" class="tecla chica" id="voz" aria-pressed="false"><span class="led" id="voz-led" style="--c: var(--rojo)"></span>Voz</button><button type="button" class="tecla chica vivo-abrir" id="vivo-abrir" aria-label="En vivo de Jam Studio" aria-pressed="false" title="En vivo">●</button></div>
       <div class="dice" id="dice">Toca <b>＋</b> para sumar un personaje, o graba algo con el pedal.</div>
     </div>
     <div class="consola" id="consola">
@@ -381,6 +423,7 @@ button.titulo:active { opacity: .6; }
 </main>
 <div class="bpm-grande" id="bpm-grande" aria-hidden="true"><span id="bpm-g">96</span><small>BPM</small></div>
 <div class="hoja" id="hoja" role="dialog" aria-modal="true"><div class="dentro" id="hoja-in"></div></div>
+<div class="vivo" id="vivo" hidden></div>
 <div class="aviso" id="aviso" role="status"></div>
 <script>
 (function () {
@@ -1165,7 +1208,8 @@ button.titulo:active { opacity: .6; }
 
   /* ── Tempo: más/menos y, presionado, arrastrar (arriba o derecha = más rápido); un clic por BPM y el número grande ── */
   function pintarBpm() { $('bpm').textContent = T.bpm; $('bpm-g').textContent = T.bpm; $('bpm-num').setAttribute('aria-valuenow', T.bpm); }
-  function cambiarBpm(b, conClic) { if (!ponerBpm(b)) return; pintarBpm(); if (conClic) { if (A.ctx && A.ctx.state === 'running') nota(function () { var t = A.ctx.currentTime, g = gan(A.mezcla), o = osc(t, 'square', 2600, filtro(g, 'highpass', 2000)); caida(g, t, .15, .012, .0005); o.stop(t + .02); }); try { if (navigator.vibrate) navigator.vibrate(4); } catch (e) {} } guardar(); }
+  var CANDADO = false;   // En vivo de Jam Studio (Decisión 121): el invitado sigue el tempo y el tono de quien abrió
+  function cambiarBpm(b, conClic) { if (CANDADO) { avisoCandado(); return; } if (!ponerBpm(b)) return; pintarBpm(); if (conClic) { if (A.ctx && A.ctx.state === 'running') nota(function () { var t = A.ctx.currentTime, g = gan(A.mezcla), o = osc(t, 'square', 2600, filtro(g, 'highpass', 2000)); caida(g, t, .15, .012, .0005); o.stop(t + .02); }); try { if (navigator.vibrate) navigator.vibrate(4); } catch (e) {} } guardar(); }
   (function () {
     var n = $('bpm-num'), x0 = 0, y0 = 0, b0 = 0, activo = false;
     n.addEventListener('pointerdown', function (ev) { audio(); activo = true; x0 = ev.clientX; y0 = ev.clientY; b0 = T.bpm; try { n.setPointerCapture(ev.pointerId); } catch (e) {} $('bpm-grande').classList.add('on'); ev.preventDefault(); });
@@ -1191,8 +1235,14 @@ button.titulo:active { opacity: .6; }
   function ponerTono(tonica, menor) {
     T.tonica = tonica; T.menor = menor; T.pistas.forEach(function (p) { if (!p.grabando) transportarPista(p); }); pintarTono(); if (E.inst === 'kal' || E.inst === 'flt' || E.inst === 'sin') pintarSup(); guardar();
   }
-  perilla($('tono'), function () { return T.tonica - 60; }, function (v, tap) { var i = ((Math.round(v) % 12) + 12) % 12; if (60 + i !== T.tonica) ponerTono(60 + i, T.menor); });
-  $('modo').addEventListener('click', function () { ponerTono(T.tonica, !T.menor); });
+  perilla($('tono'), function () { return T.tonica - 60; }, function (v, tap) { if (CANDADO) { avisoCandado(); return; } var i = ((Math.round(v) % 12) + 12) % 12; if (60 + i !== T.tonica) ponerTono(60 + i, T.menor); });
+  $('modo').addEventListener('click', function () { if (CANDADO) { avisoCandado(); return; } ponerTono(T.tonica, !T.menor); });
+  function avisoCandado() { aviso('🔒 Lo marca quien abrió el En vivo'); }
+  function ponerCandado(on) {
+    CANDADO = !!on;
+    ['bpm-menos', 'bpm-mas', 'bpm-num', 'tono', 'modo', 'escuchar'].forEach(function (id) { var el = $(id); if (el) { el.setAttribute('aria-disabled', String(CANDADO)); el.classList.toggle('candado', CANDADO); if (CANDADO) el.title = 'Lo marca quien abrió el En vivo'; else el.removeAttribute('title'); } });
+    var tp = document.querySelector('.tapa .tempo'); if (tp) tp.classList.toggle('candado', CANDADO);
+  }
   var VOLV = .85;
   perilla($('vol'), function () { return VOLV * 10; }, function (v, tap) { if (tap) return; VOLV = Math.max(0, Math.min(1, v / 10)); if (A.vol) A.vol.gain.setTargetAtTime(VOLV, A.ctx.currentTime, .03); $('vol').querySelector('i').style.transform = 'rotate(' + (VOLV * 270 - 135) + 'deg)'; });
   $('vol').querySelector('i').style.transform = 'rotate(' + (VOLV * 270 - 135) + 'deg)';
@@ -1212,6 +1262,7 @@ button.titulo:active { opacity: .6; }
     if (on) aviso(ESC.corta ? 'Escuchando un poco más para entenderla…' : 'Escuchando · ' + falta + ' s · toca Escuchar para terminar', 20000);
   }
   function escucharAbrir() {
+    if (CANDADO) { avisoCandado(); return; }
     if (!EE) { aviso('Aquí no puedo escuchar'); return; }
     if (GRAB.estado !== 'vacio') { aviso('Termina la grabación antes de escuchar'); return; }
     var c = audio(), md = navigator.mediaDevices, opc = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
@@ -1701,7 +1752,7 @@ button.titulo:active { opacity: .6; }
   document.addEventListener('pointerdown', function primero() { if (despierto) return; if (!audio()) return; despierto = true; T.pjs.forEach(function (p) { if (!p.bus) p.bus = bus(p.muda ? 0 : 1, .12); }); T.pistas.forEach(function (p) { if (!p.bus) p.bus = bus(p.muda ? 0 : 1, .14); }); }, true);
   pintarPjs(); pintarPistas(); requestAnimationFrame(pintarSup);
   decir(T.pjs.length || T.pistas.length ? 'Tu sesión está como la dejaste. Toca ▶︎ para que suene.' : 'Toca <b>＋</b> para sumar un personaje, elige un ritmo, o graba algo con el pedal.');
-  window.Estudio = { T: T, E: E, GRAB: GRAB, pedal: pedal, comando: comando, meterPj: meterPj, quitarPj: quitarPj, pintarPjs: pintarPjs, salud: function () { return { notas: VIVOS.notas, nodos: VIVOS.nodos, lista: NOTAS.length, vivas: Object.keys(VIVAS).length, atrasos: T.atrasos, cola: VQ.length, reloj: !!RELOJ, bucle: !!BUCLE }; }, elegirEstilo: elegirEstilo, ponerInst: ponerInst, escuchar: function () { return { on: ESC.on, antes: ESC.antes }; }, aplicarEscucha: aplicarEscucha, estado: function () { return { corriendo: T.corriendo, grab: GRAB.estado, pistas: T.pistas.length, pjs: T.pjs.length, bpm: T.bpm, estilo: T.estilo, ctx: A.ctx && A.ctx.state }; } };
+  window.Estudio = { audio: function () { return audio() ? A.ctx : null; }, salida: function () { return A.vol || null; }, bpm: function (b) { if (ponerBpm(b)) pintarBpm(); }, tono: function (t, m) { if (t !== T.tonica || m !== T.menor) ponerTono(t, m); }, candado: ponerCandado, T: T, E: E, GRAB: GRAB, pedal: pedal, comando: comando, meterPj: meterPj, quitarPj: quitarPj, pintarPjs: pintarPjs, salud: function () { return { notas: VIVOS.notas, nodos: VIVOS.nodos, lista: NOTAS.length, vivas: Object.keys(VIVAS).length, atrasos: T.atrasos, cola: VQ.length, reloj: !!RELOJ, bucle: !!BUCLE }; }, elegirEstilo: elegirEstilo, ponerInst: ponerInst, escuchar: function () { return { on: ESC.on, antes: ESC.antes }; }, aplicarEscucha: aplicarEscucha, estado: function () { return { corriendo: T.corriendo, grab: GRAB.estado, pistas: T.pistas.length, pjs: T.pjs.length, bpm: T.bpm, estilo: T.estilo, ctx: A.ctx && A.ctx.state }; } };
 
 })();
 </script>
@@ -1709,5 +1760,15 @@ button.titulo:active { opacity: .6; }
      y el piano viven abajo y a los lados). -->
 <script src="../js/sa-nav.js?v=2026-12-18-astro"></script>
 <script>if (window.SANav && !document.documentElement.classList.contains('aparte')) SANav.pagina({ posFija: "tr", libre: false });</script>
+<script>
+/* El En vivo de Jam Studio, Decisión 121 (docs/decisiones/121-en-vivo-de-jam-studio.md): solo dentro de
+   Alma y en el navegador; en la app aparte no se carga nada (lo revisa .github/jam-aparte.js). Con ?vivo=<código> abre sola la
+   tarjeta Pedir unirse. */
+(function () {
+  if (document.documentElement.classList.contains('aparte')) return;
+  var n = 0, fin = function () { if (++n === 2 && window.JamVivo) JamVivo.iniciar({ boton: 'vivo-abrir', caja: 'vivo' }); };
+  ['../js/jam-vivo-reglas.js?v=2026-12-18-vivo', '../js/jam-vivo.js?v=2026-12-18-vivo'].forEach(function (src) { var s = document.createElement('script'); s.src = src; s.async = false; s.onload = fin; document.body.appendChild(s); });
+})();
+</script>
 </body>
 </html>

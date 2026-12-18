@@ -341,6 +341,7 @@ const HUESPEDES = ['Mariana', 'Quetzal', 'Rodrigo', 'Tzunun', 'Ximena', 'Batz', 
     /* La lista blanca: clave (tal como se escribe en el código) → [cuántos lugares la escriben, motivo]. «deuda» = guarda
        texto que puede traer a un huésped; ya va por correo, vence y se borra al salir, pero le falta su lista cerrada. */
     const BLANCA = {
+      'js/jam-vivo.js': { 'k': [1, 'propio: el id de este aparato para el En vivo de Jam Studio y el id del En vivo abierto (para volver a él si la página recarga); nunca nombres ni datos de nadie (Decisión 121)'] },
       'js/sa-destino.js': { 'k': [1, 'preferencia: hasta cuándo están calladas las ventanitas de los mensajes y los ids (av:…) de las que ya salieron solas; solo ids, nunca el texto (Decisión 099)'] },
       'sala/index.html': { 'k': [1, 'preferencia y propio: el nombre que escribiste, el id de este aparato, tu color y si eres el escenario de cada sala; en el escenario, las notas de la reunión y la cola que falta mandar al Hub con la llave de esa reunión (se vacía al llegar; nunca datos de huéspedes)'] },
       'js/alma-cocina-mia.js': { "'cm_tipos'": [2, 'propio y genérico: solo los tipos de herramienta de la persona (air fryer, microondas…), sin nombres ni fotos, para que el Diseñador de cocina sin red filtre igual'] },

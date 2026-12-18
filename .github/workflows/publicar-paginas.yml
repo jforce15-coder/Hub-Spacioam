@@ -1,11 +1,14 @@
 # Publicar páginas (Juan, 6-dic-2026): hub.spacioam.com se sirve desde Cloudflare KV (Decisión 006). Cada vez que algo
 # se une en main (Juan, Claudio por la API, Alma), este workflow le pasa al Hub el cambio y el Hub sube a KV los archivos
-# servidos que cambiaron, con su llave de Cloudflare (CLOUDFLARE_KV_TOKEN, Ajustes → Llaves): la llave no sale del Hub.
-# Aquí solo viaja la llave compartida con el Hub (PARA_ALMA_AVISO_KEY, ya existe) y el sha.
+# servidos que cambiaron, con su llave de Cloudflare (CLOUDFLARE_KV_TOKEN, Ajustes → Llaves). Al Hub viajan la llave
+# compartida (PARA_ALMA_AVISO_KEY, ya existe) y el sha.
 # Sin huecos (11-dic-2026): el Hub sube lo que cambió desde el último commit publicado ENTERO (no desde event.before),
 # así una corrida fallida no deja archivos viejos; si el Hub tarda, se reintenta una vez. Cada día (y a mano con
 # «comprobar») se compara byte a byte lo servido con main y se sube lo que difiera. Todo en .github/publicar-paginas.py.
-# Decisión 006 (docs/decisiones/006-hub-desde-kv.md).
+# Cupo de Google (18-dic-2026): con el cupo alto, sube GitHub mismo con el secreto CLOUDFLARE_KV_TOKEN (la misma llave vive
+# también en el Hub: dos lugares) y el Hub solo anota el commit (.github/cupo_kv.py); sin ese secreto, sube el Hub como
+# siempre. Esa llave va solo en el paso que la usa, y ese paso corre el script de main con un commit que ya está en main.
+# Decisión 006 (docs/decisiones/006-hub-desde-kv.md) · Decisión 133 (docs/decisiones/133-reserva-de-huespedes-y-fondo-en-github.md).
 name: Publicar páginas
 
 on:
@@ -54,8 +57,15 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          sparse-checkout: .github
+          ref: main            # el script de main; los archivos se leen del commit (git show) y se compara con el último publicado
+          fetch-depth: 0
+          filter: blob:none
+      - name: El commit a publicar ya está en main (si no, nada corre con la llave de Cloudflare)
+        run: |
+          git merge-base --is-ancestor "$SHA" origin/main || { echo "::error::$SHA no está en main: no se publica."; exit 1; }
       - name: El Hub sube a Cloudflare lo que cambió desde el último publicado entero
+        env:
+          CLOUDFLARE_KV_TOKEN: ${{ secrets.CLOUDFLARE_KV_TOKEN }}
         run: python3 .github/publicar-paginas.py publicar
 
   comprobar:
@@ -67,4 +77,6 @@ jobs:
         with:
           ref: main
       - name: Comparar lo servido en hub.spacioam.com con main y subir lo que difiera
+        env:
+          CLOUDFLARE_KV_TOKEN: ${{ secrets.CLOUDFLARE_KV_TOKEN }}
         run: python3 .github/publicar-paginas.py comprobar

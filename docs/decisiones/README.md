@@ -171,3 +171,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 128 | [El camino del pedido en las órbitas: procesando → plan → Los 4](128-camino-del-pedido-en-las-orbitas.md) | vigente |
 | 129 | [Cadena de respaldo de Claudio: una sola función decide dónde corre cada pedido](129-cadena-de-respaldo-de-claudio.md) | vigente |
 | 132 | [Alma y su entorno: todo reacciona a su paso](132-alma-y-su-entorno.md) | vigente |
+| 133 | [Reserva de cupo para huéspedes y lo de fondo por GitHub: una sola función decide](133-reserva-de-huespedes-y-fondo-en-github.md) | vigente |

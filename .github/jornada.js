@@ -40,7 +40,7 @@ function caja(o) {
     calendarioZonaJuan_: () => 'Europe/Madrid', calendarioZona_: z => z, calendarioZonaNombre_: z => ({ 'Europe/Madrid': 'hora de España' })[z] || z,
     adminsOp_: () => [JUAN, ANA], adminPorEmail_: e => [JUAN, ANA].filter(a => a.email === e)[0] || null, chatPrincipal_: () => JUAN, esAdminPrincipal_: a => !!(a && a.principal),
     bandejaPersonas_: () => ({ personas: o.personas || [] }), pendFilas_: () => o.pends || [], pendVivo_: x => String(x.estado) === 'abierto', vigFiltrar_: (f, l) => l,
-    CALLE_ORIGEN_URGENTE_: ['rojo', 'escalado', 'promesa'], cupoNivel_: () => ({ nivel: o.cupo || 'verde' }), cupoFuncion_() {},
+    CALLE_ORIGEN_URGENTE_: ['rojo', 'escalado', 'promesa'], cupoNivel_: () => ({ nivel: o.cupo || 'verde' }), cupoEsAgotado_: n => !!n && n.nivel === 'agotado', cupoFuncion_() {},
     opFilas_: email => (o.filas || []).filter(m => !email || m.usuario === email),
     temaFilas_: () => o.temas || [], temaNombre_: t => t.titulo, chatNorm_: s => String(s || '').toLowerCase(),
     claude_: (m, max, sys, usr) => { modelo.push(usr); return '· Hablaron de la limpieza del 1104 y quedó pedir la factura.'; },

@@ -90,7 +90,7 @@ function mensajeContextoGuardar_(o) {
 function mensajeLeidosK_(adm) { return MENSAJE_LEIDOS_ + retClave_(adm).slice(8); }
 function mensajeLeidos_(adm) { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(mensajeLeidosK_(adm)) || '[]') || []; } catch (e) { return []; } }
 function mensajeHistorial_(adm) {
-  try { return (JSON.parse(PropertiesService.getScriptProperties().getProperty('VOZ_AVISOS_H_' + retClave_(adm).slice(8)) || '[]') || []).filter(function (a) { return Date.now() - a.ts < 3 * 86400000; }); } catch (e) { return []; }
+  try { return (JSON.parse(PropertiesService.getScriptProperties().getProperty('VOZ_AVISOS_H_' + retClave_(adm).slice(8)) || '[]') || []).filter(function (a) { return Date.now() - a.ts < 3 * 86400000 && !avisoTipoFuera_(a); }); } catch (e) { return []; }   // sin los tipos que ya no existen (voz.js)
 }
 /* Lo que ve la ventanita: el aviso con su contexto y a dónde lleva «Ir a decidir» (el mismo destino de su notificación). */
 function mensajeVestir_(a, adm, leidos) {

@@ -73,9 +73,9 @@
        las que siguen: NUNCA sale la siguiente sola. Tocar el número de la isla la vuelve a abrir.
      · botonesDe: lo informativo trae un único «Entendido»; una decisión, sus opciones A · B · C del mismo tamaño y peso (la
        recomendada marcada) y, discretos, «Contestar con voz» y «Ver todo».
-     · marco: dónde va la ventanita (la isla que crece: desde la isla, nunca más de un tercio de la pantalla ni hasta la
-       barra de abajo) y el lugar fijo de Alma en ella: su hueco en la barra de arriba (data-sa-hueco), a un lado de la isla
-       (de la cámara), como el icono de una notificación. La roca de sa-nav se sienta ahí (js/sa-nav.js, hojaConHueco) y
+     · marco: dónde va la ventanita (la isla que crece: empieza debajo de la isla y del área segura, nunca más de un tercio
+       de la pantalla ni hasta la barra de abajo; Decisión 107) y el lugar fijo de Alma en ella: su hueco en la barra de
+       arriba (data-sa-hueco), a la izquierda, como el icono de una notificación. La roca de sa-nav se sienta ahí (js/sa-nav.js, hojaConHueco) y
        tocarla no la mueve: el toque es de la ventanita.
      LAS TRES FORMAS, SEGÚN EL MOMENTO (Juan, 17-dic-2026, en el banco «Avisos desde la isla»: «Serían todas las opciones,
      dependiendo del uso o el momento»). Una sola regla, forma(m, o), decide cómo sale un mensaje (la misma tabla que
@@ -142,23 +142,30 @@
     return "pildora";
   }
   /* Dónde va A (la isla que crece). i: la isla { x, top, bottom, w }; vw, vh: la pantalla; o: { abajo } lo que ocupa la
-     barra de abajo. → { left, top, width, maxH, alma: { x, y, s } } (alma: el centro y el tamaño del hueco de Alma en la
-     barra de arriba, a la izquierda de la isla: la cámara queda en el medio de la barra, sin nada debajo). */
-  var MARCO = { aire: 8, crece: 4, lado: 16, ancho: 440, padTop: 8, padLado: 16, barra: 48, tercio: 1 / 3, minH: 160, abajo: 112,
+     barra de abajo, { arriba } el área segura de arriba (env(safe-area-inset-top)). → { left, top, width, maxH, alma: { x, y, s } }
+     (alma: el centro y el tamaño del hueco de Alma en la barra de arriba, a la izquierda).
+     EMPIEZA DEBAJO DE LA ISLA Y DEL ÁREA SEGURA (Juan, 18-dic-2026, con captura del iPhone: «La notificación no baja hasta
+     la posición que tiene que bajar y Alma no se posiciona en el lugar donde se tiene que posicionar»). Antes nacía encima
+     de la isla (top = isla − 4): en el aparato la Dynamic Island tapaba «1 de 2 ›» y el título, y el hueco de Alma quedaba
+     dentro de la barra de estado, donde la roca no puede ir (rocaEncaje la deja entera dentro del área segura, js/sa-nav.js):
+     se quedaba más abajo, encima del texto. Con top ≥ área segura + aire, el hueco siempre está donde la roca sí cabe.
+     Decisión 107 (docs/decisiones/107-la-ventanita-debajo-de-la-isla.md) */
+  var MARCO = { aire: 8, lado: 16, ancho: 440, padTop: 8, padLado: 16, barra: 48, tercio: 1 / 3, minH: 160, abajo: 112,
     banner: 56, bannerAncho: 340, bannerLado: 44, bannerPad: 9 };
   function marco(i, vw, vh, o) {
     o = o || {};
     var ancho = Math.min(MARCO.ancho, vw - 2 * MARCO.lado), left = Math.max(MARCO.lado, Math.min(i.x - ancho / 2, vw - ancho - MARCO.lado));
-    var top = Math.max(0, i.top - MARCO.crece), abajo = o.abajo != null ? o.abajo : MARCO.abajo;
+    var top = Math.max(i.bottom || 0, o.arriba || 0) + MARCO.aire, abajo = o.abajo != null ? o.abajo : MARCO.abajo;
     var maxH = Math.max(MARCO.minH, Math.min(Math.round(vh * MARCO.tercio), vh - top - abajo));
     return { left: left, top: top, width: ancho, maxH: maxH,
       alma: { x: left + MARCO.padLado + ALMA_TAM / 2, y: top + MARCO.padTop + MARCO.barra / 2, s: ALMA_TAM } };
   }
   /* Dónde va B (el banner angosto que cuelga de la isla): debajo de la isla, centrado en ella, con Alma en su hueco a la
      izquierda. → { left, top, width, height, alma: { x, y, s } }. */
-  function marcoBanner(i, vw) {
+  function marcoBanner(i, vw, o) {
+    o = o || {};
     var ancho = Math.min(MARCO.bannerAncho, vw - 2 * MARCO.bannerLado), left = Math.max(MARCO.lado, Math.min(i.x - ancho / 2, vw - ancho - MARCO.lado));
-    var top = i.bottom + MARCO.aire;
+    var top = Math.max(i.bottom || 0, o.arriba || 0) + MARCO.aire;   // como A: debajo de la isla y del área segura (Decisión 107)
     return { left: left, top: top, width: ancho, height: MARCO.banner,
       alma: { x: left + MARCO.bannerPad + ALMA_TAM / 2, y: top + MARCO.banner / 2, s: ALMA_TAM } };
   }
@@ -218,7 +225,7 @@
      que se aparta de la roca (sin data-sa-aviso; data-sa-hoja) y nada le puede poner un translate.
      Decisión 092 (docs/decisiones/092-la-ventanita-cuelga-de-la-isla.md) */
   function colocar(a) {
-    var i = ancla(), k = marco(i, w.innerWidth, w.innerHeight, { abajo: abajoOcupa() });
+    var i = ancla(), k = marco(i, w.innerWidth, w.innerHeight, { abajo: abajoOcupa(), arriba: arribaSeguro() });
     a.style.left = k.left + "px"; a.style.top = k.top + "px"; a.style.width = k.width + "px"; a.style.maxHeight = k.maxH + "px";
     a.style.transformOrigin = (i.x - k.left).toFixed(0) + "px 0px";
     a.style.setProperty("translate", "none", "important");
@@ -226,7 +233,7 @@
 
   /* ── B · el banner angosto que cuelga de la isla ── */
   function colocarBanner(b) {
-    var k = marcoBanner(ancla(), w.innerWidth);
+    var k = marcoBanner(ancla(), w.innerWidth, { arriba: arribaSeguro() });
     b.style.left = k.left + "px"; b.style.top = k.top + "px"; b.style.width = k.width + "px"; b.style.height = k.height + "px";
     b.style.setProperty("translate", "none", "important");
   }
@@ -419,7 +426,7 @@
     var asa = d.createElement("div"); asa.className = "asa";
     /* El lugar fijo de Alma: la roca de sa-nav se sienta aquí (hojaConHueco) y no tapa nada de la ventanita. */
     var hu = d.createElement("div"); hu.className = "alma"; hu.setAttribute("data-sa-hueco", ALMA_HUECO); hu.setAttribute("aria-hidden", "true");
-    var cab = d.createElement("div"); cab.className = "cab";   // el medio de la barra es de la isla (la cámara): nada debajo
+    var cab = d.createElement("div"); cab.className = "cab";   // empuja «1 de 2 ›» y Minimizar a la derecha
     var mn = boton("Minimizar", "min", function () { cerrar(); }); mn.setAttribute("aria-label", "Minimizar a la isla");
     asa.appendChild(hu); asa.appendChild(cab);
     if (M.lista.length > 1) { var pg = boton("1 de " + M.lista.length + " ›", "pag", siguiente); pg.setAttribute("aria-label", "Una de " + M.lista.length + ". Toca para ver la siguiente"); asa.appendChild(pg); }

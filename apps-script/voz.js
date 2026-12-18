@@ -1942,9 +1942,15 @@ function opLlamadaGuardar_(adm, d, t0, dur, canal, motivo, resumen) {
    o.historial = false: no entra al historial de Notificaciones (lo que ya se ve ahí como tarjeta, p. ej. un «Para leer»).
    La cola guarda hasta VOZ_AVISOS_MAX_; si se llena, sale primero lo de nivel 3 más viejo. El mismo id no entra dos veces. */
 var VOZ_AVISOS_MAX_ = 10;
+/* Tipos de aviso que no existen más: no se ponen, y los que quedaron en la cola o en el historial no se entregan ni se
+   muestran. «video_visto» (Juan, 18-dic-2026: «Notificaciones donde me dices que ya viste el video. No tiene ningún
+   sentido. No me mandes ese tipo de notificaciones»): el resumen es de quien pidió el video (vvContar_, vervideo.js). */
+var AVISO_TIPOS_FUERA_ = ['video_visto'];
+function avisoTipoFuera_(a) { return !!a && AVISO_TIPOS_FUERA_.indexOf(String(a.tipo || '')) >= 0; }
 function vozAvisoPoner_(adm, texto, retId, o) {
   o = o || {};
   if (!adm || !adm.email || !String(texto || '').trim()) return;
+  if (avisoTipoFuera_(o)) return;
   /* Lo privado (privado.js): el aviso de una conversación privada solo lo recibe el principal (o con quien él la compartió). */
   if (o.conv && !privadoPuedeVer_(adm, o.conv)) return;
   /* Todo mensaje lleva su contexto (mensajes.js; Juan, 17-dic-2026): sin qué pasó, no hay mensaje.
@@ -2007,7 +2013,7 @@ function vozAvisoPoner_(adm, texto, retId, o) {
 function vozNotificaciones_(ses) {
   var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'usuario' };
   var h = []; try { h = JSON.parse(PropertiesService.getScriptProperties().getProperty('VOZ_AVISOS_H_' + retClave_(adm).slice(8)) || '[]'); } catch (e) {}
-  return { ok: true, lista: h.filter(function (a) { return Date.now() - a.ts < 3 * 86400000; }).reverse() };
+  return { ok: true, lista: h.filter(function (a) { return Date.now() - a.ts < 3 * 86400000 && !avisoTipoFuera_(a); }).reverse() };
 }
 /* Lo que Alma dirá: una o dos frases, sin enlaces. */
 function vozAvisoCorto_(texto) {
@@ -2058,6 +2064,7 @@ function vozAvisosTomar_(adm, b) {
     var t = {}; try { t = JSON.parse(p.getProperty('VOZ_AVISOS') || '{}'); } catch (e) {}
     mios = (t[adm.email] || []).filter(function (a) { return Date.now() - a.ts < 6 * 3600000; });
     if (mios.length) { delete t[adm.email]; p.setProperty('VOZ_AVISOS', JSON.stringify(t)); }
+    mios = mios.filter(function (a) { return !avisoTipoFuera_(a); });   // los «video_visto» que quedaron en la cola se van sin decirse
     try { mios = spPorDecir_(p, adm, mios, b); } catch (e) { console.error('spPorDecir_: ' + e); }
   } finally { soltar(); }
   return mios;

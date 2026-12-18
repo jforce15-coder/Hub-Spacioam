@@ -2,6 +2,8 @@
 **Estado:** vigente
 **Fecha:** 17-dic-2026 · **Quién decidió:** Juan (qué) · Claude (técnica: cómo)
 
+> La Decisión 107 cambia dónde empieza A: debajo de la isla y del área segura, no encima de la isla.
+
 ## Contexto
 En el banco «Avisos desde la isla» (registro, Alma App › Isla) había tres maneras de que un mensaje de Alma saliera de
 la isla: A · la isla crece (como una Actividad en vivo, a lo mucho un tercio de la pantalla), B · un banner angosto que

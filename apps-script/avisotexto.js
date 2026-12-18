@@ -62,10 +62,8 @@ function avisoTexto_(tipo, d) {
     case 'claude_consulta': out = { titulo: 'Ya tengo la respuesta',
       texto: 'Ya tengo la respuesta a lo que preguntaste de ' + q(d.titulo) + '.',
       datos: [lin('Pedido', d.titulo), lin('Respuesta', det), 'Dónde: en tu chat con Alma'], voz: det ? 'En corto: ' + det : '' }; break;
-    /* Ver video (vervideo.js): ya se vio el video que Juan pasó, o no se pudo (sin «Claudio», como los de arriba). */
-    case 'video_visto': out = { titulo: 'Ya vi el video',
-      texto: 'Ya vi el video ' + q(d.titulo) + '; el resumen está en el hilo de desarrollo.',
-      datos: [lin('Resumen', det), 'Dónde: en el hilo de desarrollo'], voz: det ? 'En corto: ' + det : '' }; break;
+    /* Ver video (vervideo.js): «Ya vi el video» no es una notificación (Juan, 18-dic-2026; AVISO_TIPOS_FUERA_, voz.js).
+       Solo existe «no pude verlo» cuando lo pidió Juan. */
     /* «Avísame 10 min antes» de Tu día (tudia.js): sale 10 min antes de la hora de salir (o de empezar, sin trayecto). */
     case 'agenda_salir': out = { titulo: d.salir ? 'Hora de salir' : 'Ya casi empieza',
       texto: d.salir ? 'En 10 minutos es hora de salir para ' + q(d.titulo) + '; empieza a las ' + avisoCorto_(d.hora, 8) + '.' : 'En 10 minutos empieza ' + q(d.titulo) + '.',

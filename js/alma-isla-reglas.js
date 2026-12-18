@@ -340,6 +340,30 @@
      esconde mientras dura el aviso. */
   R.escondeHora = function (a, ap) { return !!ap && ((!ap.virtual && ap.tipo === "iphone") || !!ap.muesca) && R.tamanoDe(a) !== "escucha"; };
 
+  /* O LOS 4 O EL TEXTO, nunca los dos (Juan, 18-dic-2026: «a veces salía una notificación, salía el texto y encima
+     aparecían Los 4, encima del texto. Eso no puede pasar: o aparecen Los 4 o aparece el texto, no los dos al mismo
+     tiempo»). Lo que se ve en la isla lo decide SOLO queSeVe (js/alma-isla.js lo pone en data-ve y el CSS esconde lo otro
+     al instante, sin el escalón de Los 4):
+       · «nada»: una pantalla de la app tapa el inicio (una hoja, Sesiones de Los 4, Progreso): la isla de la página no se
+         queda borrosa debajo del vidrio ni detrás de la hora de iOS (AlmaIsla.tapada; Juan, 18-dic-2026: «la isla se puso
+         borrosa… Los 4 pasaron como a un layer atrás… quedaban atrás de la hora»).
+       · «texto»: hay un aviso en la isla (desde que empieza a entrar hasta que se recoge): Los 4 no se ven.
+       · «los4»: sin aviso, Los 4 en su fila (o adentro de la isla grande, Decisión 062) y ningún texto.
+     o: { linea (hay un aviso en la isla), tapada }. Decisión 134 (docs/decisiones/134-o-los-4-o-el-texto.md) */
+  R.VE = ["texto", "los4", "nada"];
+  R.queSeVe = function (o) { o = o || {}; return o.tapada ? "nada" : o.linea ? "texto" : "los4"; };
+  /* La hora de iOS, en UNA sola cuenta (antes se mandaba en cinco lugares y al volver a la página nadie la repetía: la
+     hora quedaba encima de Los 4). Se esconde solo en el iPhone (isla de verdad o colgada de la muesca), y solo cuando algo
+     de la isla llega a ella: la línea de un aviso que la alcanza (escondeHora), la fila de Los 4 (Decisión 087) o la isla
+     grande (Decisión 062). Tapada por una pantalla de la app, se ve (es la de esa pantalla).
+     o: { ap, aviso (el que se ve), linea (su línea ya se ve), fila, grande, tapada } → true: la hora se ve. Decisión 134 */
+  R.horaVisible = function (o) {
+    o = o || {}; var ap = o.ap;
+    if (!ap || o.tapada || ap.tipo !== "iphone" || (ap.virtual && !ap.muesca)) return true;
+    if (o.aviso && o.linea) return !R.escondeHora(o.aviso, ap);
+    return !(o.fila || o.grande);   // entrando o saliendo un aviso, la de reposo: la hora no parpadea entre uno y otro
+  };
+
   /* Dónde se sientan los 4 (el centro de cada chispa): su casa (casa, abajo: UNA sola función). Dentro de la isla
      (durante un aviso): su centro. */
   R.asientos = function (ap) {

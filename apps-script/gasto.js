@@ -55,10 +55,13 @@ var GASTO_CLASES_QUE_ = { desarrollo: 'Lo que cuesta construir Alma. Un usuario 
    «Claude · tokens» y la ponen en su proveedor (las imágenes de Google en Google; Wan en Otros de Alma). Higgsfield va con
    usd 0 (ya lo paga su plan) y sus créditos en el detalle: solo cuenta para la comparación de los 30 días. */
 var GASTO_GEN_ = 'Generación · ';
-var GASTO_GEN_PROV_ = { google: 'google', wan: 'otros' };
-var GASTO_GEN_LINEA_ = { google: 'Ruta propia · imágenes (Google directo)', wan: 'Ruta propia · videos simples (Wan)' };
-function gastoGenFuncion_(tipo, ruta) { return GASTO_GEN_ + (tipo === 'video' ? 'video' : 'imagen') + ' · ' + String(ruta || 'google'); }
-function gastoGen_(funcion) { var m = /^Generación · (imagen|video) · ([a-z_]+)/.exec(String(funcion || '')); return m ? { tipo: m[1], ruta: m[2] } : null; }
+/* La IA local en la nube (nubeia.js, Decisión 120 (docs/decisiones/120-ia-local-en-la-nube.md)) es la ruta «local»: la paga Google Cloud.
+   Además de imagen y video anota «texto» (Ollama) y «maquina» (lo que la máquina estuvo encendida sin trabajo). */
+var GASTO_GEN_PROV_ = { google: 'google', wan: 'otros', local: 'google' };
+var GASTO_GEN_LINEA_ = { google: 'Ruta propia · imágenes (Google directo)', wan: 'Ruta propia · videos simples (Wan)', local: 'Ruta propia · IA local en la nube (GPU L4)' };
+var GASTO_GEN_TIPOS_ = ['imagen', 'video', 'texto', 'maquina'];
+function gastoGenFuncion_(tipo, ruta) { return GASTO_GEN_ + (GASTO_GEN_TIPOS_.indexOf(tipo) > 0 ? tipo : 'imagen') + ' · ' + String(ruta || 'google'); }
+function gastoGen_(funcion) { var m = /^Generación · (imagen|video|texto|maquina) · ([a-z_]+)/.exec(String(funcion || '')); return m ? { tipo: m[1], ruta: m[2] } : null; }
 /* Las líneas de la Ruta propia de un proveedor: gen = { google: usd, wan: usd }. */
 function gastoGenLineas_(prov, gen, campo) {
   return Object.keys(GASTO_GEN_PROV_).filter(function (r) { return GASTO_GEN_PROV_[r] === prov && (Number((gen || {})[r]) || 0) > 0; })

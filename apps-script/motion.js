@@ -217,11 +217,11 @@ function motionVoz_(x, g, i) {
 
 /* motionArte_: la ÚNICA puerta del arte generativo del Estudio (Decisión 119). Hoy pasa por la Ruta propia
    (generarImagen_, generador.js, Decisión 102); cuando exista la IA local en la nube (ComfyUI en la máquina GPU, Decisión
-   085), ESTUDIO_ARTE_MOTOR = «local» la manda allá sin tocar nada más. o = { texto, formato, para } → { ok, base64, mime, usd } */
+   085), ESTUDIO_ARTE_MOTOR = «local» la manda allá sin tocar nada más. o = { texto, formato, para } → { ok, base64, mime, usd }
+   «local» = la IA local en la nube (Decisión 120 (docs/decisiones/120-ia-local-en-la-nube.md)): la misma generarImagen_ con ruta «local», que espera la imagen. */
 function motionArte_(o) {
   var motor = moProp_('ESTUDIO_ARTE_MOTOR') || 'generador';
-  if (motor === 'local') return { ok: false, motor: 'local', error: 'La IA local todavía no existe: deja ESTUDIO_ARTE_MOTOR vacío (o «generador»).' };
-  var r = generarImagen_({ texto: String(o.texto || '') + MO_ESTILO_ARTE_, aspecto: o.formato || '9:16', tamano: '2K', para: o.para || 'estudio', devolver: true });
+  var r = generarImagen_({ texto: String(o.texto || '') + MO_ESTILO_ARTE_, aspecto: o.formato || '9:16', tamano: '2K', para: o.para || 'estudio', devolver: true, ruta: motor === 'local' ? 'local' : undefined });
   if (!r.ok) return { ok: false, motor: motor, error: r.error };
   if (!r.base64) return { ok: false, motor: motor, error: 'la imagen pesa demasiado para devolverla' };
   return { ok: true, motor: motor, base64: r.base64, mime: (r.archivo && r.archivo.mime) || 'image/png', usd: Number(r.usd) || 0, archivo: r.archivo && r.archivo.id };

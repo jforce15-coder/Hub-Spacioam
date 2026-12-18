@@ -1,0 +1,88 @@
+{
+  "kit": "Kit de la IA local en la nube",
+  "decision": "120",
+  "maquina": {
+    "tipo": "g2-standard-4 (4 vCPU, 16 GB) con 1 GPU NVIDIA L4 de 24 GB",
+    "aprovisionamiento": "SPOT (si Google la necesita, la para; los discos quedan)",
+    "sistema": "Ubuntu 24.04 LTS",
+    "disco_arranque_gb": 30,
+    "disco_datos_gb": 70,
+    "disco_datos_monta_en": "/mnt/ia",
+    "nota": "Todo lo pesado (programas de Python, ComfyUI, modelos) vive en el disco de datos: no se baja otra vez al volver a crear la máquina."
+  },
+  "packs": [
+    {
+      "id": "01",
+      "nombre": "Base con drivers NVIDIA",
+      "script": "packs/01-base.sh",
+      "estado": "listo",
+      "que_hace": "Paquetes del sistema (Python, git, ffmpeg, zstd) y el driver NVIDIA recomendado por Ubuntu para cómputo (580 o más nuevo, el que pide CUDA 13). Si el driver pide reiniciar, el arranque reinicia una vez y sigue."
+    },
+    {
+      "id": "02",
+      "nombre": "ComfyUI",
+      "script": "packs/02-comfyui.sh",
+      "estado": "listo",
+      "que_hace": "Un entorno de Python en el disco de datos con PyTorch fijado y ComfyUI fijado a su tag y su commit. Escucha solo en 127.0.0.1.",
+      "version": {
+        "repo": "comfyanonymous/ComfyUI",
+        "licencia": "GPL-3.0 (lo usamos como programa; no lo repartimos)",
+        "tag": "v0.49.2",
+        "commit": "7eab59be245c66aeed421b7999020c748e44399a"
+      },
+      "python": { "torch": "2.16.0", "torchvision": "0.29.2" }
+    },
+    {
+      "id": "03",
+      "nombre": "Modelos de imagen y video",
+      "script": "packs/03-modelos.sh",
+      "estado": "listo",
+      "que_hace": "Baja Wan 2.2 TI2V 5B (video) y FLUX.1 schnell (imagen), los dos Apache-2.0, fijados al commit de Hugging Face y revisados con su huella SHA-256.",
+      "modelos": [
+        { "nombre": "Wan 2.2 TI2V 5B", "licencia": "apache-2.0", "repo": "Comfy-Org/Wan-2.2", "commit": "5df3a4a3ed0628002308022198249dbbbd045d09", "ruta": "split_files/diffusion_models/wan2.2_ti2v_5B_fp16.safetensors", "carpeta": "diffusion_models", "bytes": 9999658848, "sha256": "456f901338bd9eadbded3828b819109a9b68e8a525ca5cf8d0049a69fcfeca1e" },
+        { "nombre": "Wan 2.2 VAE", "licencia": "apache-2.0", "repo": "Comfy-Org/Wan-2.2", "commit": "5df3a4a3ed0628002308022198249dbbbd045d09", "ruta": "split_files/vae/wan2.2_vae.safetensors", "carpeta": "vae", "bytes": 1409400960, "sha256": "e40321bd36b9709991dae2530eb4ac303dd168276980d3e9bc4b6e2b75fed156" },
+        { "nombre": "UMT5 XXL (textos de Wan)", "licencia": "apache-2.0", "repo": "Comfy-Org/Wan-2.1", "commit": "d6258323e18f14c60d37899da97ca555f3118259", "ruta": "split_files/text_encoders/umt5_xxl_fp8_e4m3fn_scaled.safetensors", "carpeta": "text_encoders", "bytes": 6735906897, "sha256": "c3355d30191f1f066b26d93fba017ae9809dce6c627dda5f6a66eaa651204f68" },
+        { "nombre": "FLUX.1 schnell fp8", "licencia": "apache-2.0", "repo": "Comfy-Org/Flux-1-Schnell", "commit": "d31e04067066d92c55ece2b01748dcc337725d7a", "ruta": "flux1-schnell-fp8.safetensors", "carpeta": "checkpoints", "bytes": 17236328572, "sha256": "ead426278b49030e9da5df862994f25ce94ab2ee4df38b556ddddb3db093bf72" }
+      ]
+    },
+    {
+      "id": "04",
+      "nombre": "Whisper",
+      "script": "packs/04-whisper.sh",
+      "estado": "listo",
+      "que_hace": "faster-whisper fijado y el modelo large-v3-turbo (MIT) en el disco de datos, para transcribir audio sin mandarlo afuera.",
+      "version": { "paquete": "faster-whisper==1.2.1", "modelo": "deepdml/faster-whisper-large-v3-turbo-ct2", "commit": "4df90f75321148c3a29a9e2351b7ddf8f5b115a8", "licencia": "mit" }
+    },
+    {
+      "id": "05",
+      "nombre": "Ollama con un modelo chico",
+      "script": "packs/05-ollama.sh",
+      "estado": "listo",
+      "que_hace": "Ollama fijado (tag y huella SHA-256 del archivo oficial), escuchando solo en 127.0.0.1, con los modelos en el disco de datos, y Qwen3 4B (Apache-2.0) para textos cortos.",
+      "version": { "repo": "ollama/ollama", "licencia": "MIT", "tag": "v0.40.23", "archivo": "ollama-linux-amd64.tar.zst", "sha256": "fbf188459b018a528cfac8b6b0c084bf090999a4d68e7508d74cc714b30b5963" },
+      "modelo": { "nombre": "qwen3:4b", "licencia": "apache-2.0" }
+    },
+    {
+      "id": "06",
+      "nombre": "Puente con el Hub",
+      "script": "packs/06-puente.sh",
+      "estado": "listo",
+      "que_hace": "Los servicios de la máquina (ComfyUI, Ollama, el puente que le pregunta al Hub por trabajos y la vigía que la apaga a los 15 min sin trabajo). Sin puertos abiertos: solo salidas HTTPS."
+    },
+    {
+      "id": "90",
+      "nombre": "Modelo creativo con uai (opcional)",
+      "script": "packs/90-uai.sh",
+      "estado": "opcional",
+      "que_hace": "Usa uai (51bodila/all-uncensored-ai, MIT) clonado y fijado a su commit para elegir el mejor modelo de pocas negativas que cabe en la L4 (24 GB), solo si su licencia permite uso comercial, y lo crea en Ollama como alma-creativo con su contexto y su prueba de velocidad. Solo para trabajo interno creativo y audiovisual (Decisión 120).",
+      "version": {
+        "repo": "51bodila/all-uncensored-ai",
+        "licencia": "MIT",
+        "commit": "1203fbffc318db62834376631d0d18c61e3f0021",
+        "sha256_uai_py": "e557d3fc5ab95224b4e4b3aae15123ae766d965741508d7693550020e5646f49",
+        "sha256_install_sh": "d3fe958fd4d22dcc8f159ecadbeecea2ca49bf21e0c4b75ff330252d9c8f56b8"
+      },
+      "licencias_permitidas": ["apache-2.0", "mit", "bsd-2-clause", "bsd-3-clause", "cc-by-4.0", "cc0-1.0"]
+    }
+  ]
+}

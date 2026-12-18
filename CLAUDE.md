@@ -102,11 +102,14 @@ la llave nunca va en el repo):
 Nada de transcripciones, fotos ni resúmenes en el repo, los PRs o los issues: el repo es público.
 
 ## Reglas fijas del repo
-- Todo cambio va por PR; nunca a `main` directo. Juan une: en GitHub, diciendo «une» en el chat de Claude (y Claude lo une),
-  con el botón «Unir» del Centro de mando en la app de Alma o pidiéndoselo a Alma (`unir_cambio`). Nadie une sin que él lo pida.
-  Excepción (Juan, 12-nov-2026): «Alma une sola únicamente cuando el usuario administrador principal hace un pedido y es
+- Todo cambio va por PR; nunca a `main` directo. En la sesión de Claude con Juan, Claude une sus propios PRs cuando las
+  revisiones están en verde (squash con su sha), publica y se lo cuenta (Juan, 1-dic-2026), salvo que el encargo diga «No
+  unas» (ahí une Alma, `apps-script/escalar.js`, o Juan) y salvo un PR toca-datos o uno que borra o apaga una revisión
+  (Decisión 014): esos esperan el «une» de Juan. Juan también une en GitHub, con el botón «Unir» del Centro de mando en la
+  app de Alma o pidiéndoselo a Alma (`unir_cambio`).
+  También une sola Alma (Juan, 12-nov-2026): «Alma une sola únicamente cuando el usuario administrador principal hace un pedido y es
   necesaria alguna mejora o cambio para poder entregar el resultado solicitado» (con las revisiones del PR en verde; si
-  fallan o chocan, no une y le avisa con el enlace; `apps-script/escalar.js`). Excepción (Juan, 21-nov-2026): un PR del
+  fallan o chocan, no une y le avisa con el enlace; `apps-script/escalar.js`). También une solo el Hub (Juan, 21-nov-2026): un PR del
   **equipo de ahorro** (Pareto 80/20) que pasa la compuerta de calidad, con revisiones en verde, el Hub lo une solo; si
   toca el prompt de voz o ElevenLabs, espera a Juan (`apps-script/gasto.js`). Español en commits, PRs y textos.
 - Commits terminan con las líneas de atribución que indique la sesión. Ningún identificador de modelo en commits ni PRs.

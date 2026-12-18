@@ -39,7 +39,7 @@ node .claude/skills/checkpoint/robot.js proyecto_upsert '{"nombre":"<proyecto>",
   y usa su `id` (así no se duplica). Lee también `{"quien_espera":"sesión"}`: ahí están las respuestas de Juan.
 - Estados: en trabajo · espera a Juan · por probar · espera a Claudio · espera externa · bloqueado · en pausa · listo · unido ·
   cerrado. Ruta: «Proyecto › Subproyecto» (Alma App, Spacio AM, The Gentle Stoic Parent o Personal; el subproyecto puede
-  ser nuevo; `apps-script/proyectoruta.js`). La esfera ya no se manda: es solo para archivos (Decisión 018).
+  ser nuevo; `apps-script/proyectoruta.js`). La esfera es solo para archivos (Decisión 018).
 - Si lo único que falta es que Juan lo pruebe: estado «por probar» con su `guion` (`banco`: el id del banco de prueba, de
   `docs/plantillas/banco-prueba.html`; 2 a 6 pasos: haces, deberia, donde app|pagina|ipad, senal; necesita, minutos, build),
   nunca «espera a Juan» ni «listo» (el robot se niega; `apps-script/pruebaguiada.js`).

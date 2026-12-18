@@ -219,7 +219,7 @@ if (typeof A.entradaRoca === 'function') {
     '8 · en sintonía con los botones: decidido rápida, globo lenta; cae y globo bajan desde arriba, flota sube desde abajo');
 }
 const ET = (NAVc.match(/function entradaTf\(\) \{[\s\S]*?\n  \}/) || [''])[0];
-ok(/AF\.entradaRoca\(ER\.estilo, \(rocaAhora\(\) - ER\.t0\) \/ 1000\)/.test(ET) && /\+ entradaTf\(\) \+ viajeTf\(\)/.test(NAVc) && /ER\.estilo = !RM && !B && AF && AF\.entradaRoca \? es : null; ER\.t0 = rocaAhora\(\);/.test(NAVc) && !/opacity/.test(ET),
-  '8 · conectado: aperturaEmpieza le da a la roca el mismo estilo (no en la juguetona ni con reducir movimiento) y stoneRender la dibuja con el reloj de la roca (entradaTf), sin esconderla nunca');
+ok(/AF\.entradaRoca\(ER\.estilo, \(rocaAhora\(\) - ER\.t0\) \/ 1000\)/.test(ET) && /\+ entradaTf\(\) \+ viajeTf\(\)/.test(NAVc) && /ER\.estilo = !RM && !B && AF && AF\.entradaRoca && !op\.aterriza \? es : null; ER\.t0 = rocaAhora\(\);/.test(NAVc) && !/opacity/.test(ET),
+  '8 · conectado: aperturaEmpieza le da a la roca el mismo estilo (no en la juguetona, con reducir movimiento ni cuando el portal de la app aterriza en ella: op.aterriza, Decisión 105) y stoneRender la dibuja con el reloj de la roca (entradaTf), sin esconderla nunca');
 
 process.exit(fallo);

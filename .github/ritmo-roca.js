@@ -177,7 +177,7 @@ ok(/R\.s = s0;/.test(fuente('esVa') || ''), '7 · al viajar, su tamaño queda fi
 ok(/E\.ov\.insertBefore\(c, E\.stone\)/.test(fuente('esCapa') || ''), '7 · nada la tapa: las marcas de la escena van detrás de la roca');
 ok(/addEventListener\("pointerdown", function \(e\) \{ if \(ES\.on\) escenaFin\(e\.target\); \}, true\)/.test(fuente('escenaOir') || ''), '7 · un toque salta al final (y el botón tocado queda en su lugar, usable)');
 ok(/now - ES\.t0 > \(AP\.tope_ms \+ AP\.fin_ms\)/.test(fuente('escenaPaso') || '') && AP.tope_ms <= 6000, '7 · el tope: ninguna escena pasa de ' + AP.tope_ms + ' ms de su reloj');
-ok(/SANav\.apertura && SANav\.apertura\(\)/.test(INI) && /AlmaFisica\.gravedad\(\)/.test(INI), '7 · el inicio llama SANav.apertura() al aparecer (y si no hay escena, la caída de siempre)');
+ok(/SANav\.apertura && SANav\.apertura\((APP \? \{ aterriza: true \} : null)?\)/.test(INI) && /AlmaFisica\.gravedad\(\)/.test(INI), '7 · el inicio llama SANav.apertura() al aparecer (y si no hay escena, la caída de siempre)');
 ok(/apertura: function \(op\) \{ return aperturaEmpieza\(op \|\| \{\}\); \}/.test(NAV), '7 · SANav.apertura(op) es aperturaEmpieza');
 
 process.exit(fallo);

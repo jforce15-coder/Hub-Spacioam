@@ -1969,15 +1969,28 @@ window.AlmaLatido = (function () {
    página sigue escondida se hace ya (nadie lo ve) y entra con todo lo demás. */
 (function () {
   var b = document.body, falta = { fuentes: 1, fondo: 1, nav: 1, datos: 1, fisica: 1 }, hecho = false, TOPE = 2500, antes = [];
+  /* El arranque en la app (Juan, 17-dic-2026: «ese círculo no está alineado: debería estar alineado con la posición de Alma
+     en la pantalla de inicio, para que al momento de esa animación esté conectado»;
+     Decisión 105 (docs/decisiones/105-arranque-aterriza-en-la-roca.md)). En la app, el portal tapa la carga con la roca oficial en su
+     lugar y, al abrirse la página, se encoge hasta ser la roca y se desvanece (ArranqueReglas.swift). Por eso aquí la roca
+     no hace su propia entrada (aterriza: true) y, en el mismo cuadro en que empieza el fundido, la página le dice a la app
+     dónde quedó: su centro y el diámetro de su piedra (SANav.tapada, la misma medida que usa todo lo demás). */
+  var APP = !!(window.webkit && webkit.messageHandlers && webkit.messageHandlers.alma);
+  function aterriza() {
+    if (!APP) return;
+    /* sa-nav esconde la roca mientras el portal aterriza y la deja entrar con su halo (ROCA.arranque, los mismos tiempos que
+       ArranqueReglas.swift) */
+    try { var r = SANav.aterriza && SANav.aterriza(); if (r) webkit.messageHandlers.alma.postMessage({ accion: "arranque", que: "listo", roca: r }); } catch (e) {}
+  }
   function abrir() {
     if (hecho) return; hecho = true;
     /* antes de caer, cada botón va a su lugar (los que ubica colUbicar o confUbicar): nunca cae en la esquina y salta después */
     antes.forEach(function (fn) { try { fn(); } catch (e) {} });
     /* el drop: cada botón arriba de la pantalla (todavía escondido) y cae. Lo decide sa-nav (SANav.apertura, ROCA.apertura):
        4 aperturas normales y la 5.ª juguetona (Atorado → Perdido → Pelea), con el Ritmo de Alma. Sin sa-nav, la caída normal. */
-    try { if (!(window.SANav && SANav.apertura && SANav.apertura())) { if (window.AlmaFisica) AlmaFisica.gravedad(); } } catch (e) { try { AlmaFisica.gravedad(); } catch (e2) {} }
+    try { if (!(window.SANav && SANav.apertura && SANav.apertura(APP ? { aterriza: true } : null))) { if (window.AlmaFisica) AlmaFisica.gravedad(); } } catch (e) { try { AlmaFisica.gravedad(); } catch (e2) {} }
     requestAnimationFrame(function () { requestAnimationFrame(function () {
-      b.classList.remove("abriendo", "llegando"); b.classList.add("abre");
+      b.classList.remove("abriendo", "llegando"); b.classList.add("abre"); aterriza();
       setTimeout(function () { b.classList.remove("abre"); }, 700);
     }); });
   }
@@ -2433,7 +2446,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-cocina.js?v=2026-12-12-libro"></script>
 <script src="../ds/movimiento.js?v=2026-12-12-alice"></script>
 <script src="../js/sa-copia.js?v=2026-12-16-pruebas-secciones"></script>
-<script src="../js/sa-nav.js?v=2026-12-17-chat-llamada"></script>
+<script src="../js/sa-nav.js?v=2026-12-18-arranque"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
 <script src="../js/sa-destino.js?v=2026-12-18-formas"></script>
 <script src="../js/alma-fisica.js?v=2026-12-15-archivar"></script>

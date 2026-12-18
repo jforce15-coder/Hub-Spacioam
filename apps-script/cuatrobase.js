@@ -172,8 +172,9 @@ function cuatroBaseRevisar_(adm) {
 function cuatroBaseReiniciar_(adm, o) {
   o = o || {};
   var rol = String(o.rol || ''), pedido = String(o.pedido || '');
-  if (!rol && !pedido) return { ok: false, error: 'Falta rol (buscador, navegador, revisor) o pedido.' };
+  if (!rol && !pedido) return { ok: false, error: 'Falta rol (coordinador, buscador, navegador, revisor) o pedido.' };
   var r = cuatroCon_(CUATRO_PROP_, function (e, ahora) {
+    if (rol === 'coordinador') return cuatroCoordRelanzar_(e, ahora);   // no navega: retoma con su nota (Decisión 110 (docs/decisiones/110-retomar-lanza-el-turno-real.md))
     if (rol) { var x = cuatroReiniciar_(e, ahora, rol, 'manual'); return x.ok ? { ok: true, hechos: [x], informe: x.informe } : x; }
     var ped = cuatroPedido_(e, pedido); if (!ped) return { ok: false, error: 'Ese pedido no está.' };
     if ((ped.estado === 'apagado' || ped.estado === 'pendiente') && cuatroApagadosDe_(e, pedido).length) { cuatroApagadoHecha_(e, ahora, pedido); ped.estado = 'resuelto'; return { ok: true, hechos: [], que: 'Estaba apagado a medias: quedó resuelto (sin relanzarlo).' }; }

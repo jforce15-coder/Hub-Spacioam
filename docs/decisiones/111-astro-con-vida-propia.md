@@ -1,4 +1,4 @@
-# 110 · El astro tiene vida propia: su carácter sale del movimiento de la siesta y tiene tres escenas con Alma
+# 111 · El astro tiene vida propia: su carácter sale del movimiento de la siesta y tiene tres escenas con Alma
 **Estado:** vigente
 **Fecha:** 18-dic-2026 · **Quién decidió:** Juan (12-dic-2026: el astro tiene personalidad propia, torpe y tierno, nunca
 habla, solo sonidos; se quedan las tres escenas de siesta; 12-dic-2026, en la prueba: «la personalidad va a depender del

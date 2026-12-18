@@ -1,4 +1,4 @@
-/* El astro con vida propia (Juan, 12 y 17-dic-2026; Decisión 110): torpe y tierno, nunca habla, solo sonidos propios; su
+/* El astro con vida propia (Juan, 12 y 17-dic-2026; Decisión 111): torpe y tierno, nunca habla, solo sonidos propios; su
    carácter sale del invitado de la siesta y tiene tres escenas con Alma (El pleito, Empujones, El salto). Revisa, sin navegador:
    0. roca.json → astro.vida: una personalidad para cada invitado y las tres escenas.
    1. Cada escena con cada personalidad, con espejo y con el astro a las 12, 3, 6 y 9: empieza y termina en su lugar, sin

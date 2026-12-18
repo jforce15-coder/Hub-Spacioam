@@ -155,9 +155,9 @@ ok(TODOS.every((k) => !/<image|href=|url\(|\.png|\.jpg|\.gif|\.mp3|\.wav/i.test(
 const viajeBloque = NAV.slice(NAV.indexOf('── EL VIAJE DE LA ROCA'), NAV.indexOf('function almaLoop('));
 ok(viajeBloque.length > 1000 && /function invPista\(\)/.test(viajeBloque) && !/AudioContext|new Audio\(|\.play\(\)|oscillator|speechSynthesis|vibrate/i.test(viajeBloque + (fuente('rocaTrayecto') || '') + (fuente('rocaInvitadoSale') || '')),
   '6 · en la conversación el invitado no suena (ni cascabel ni acorde) ni vibra');
-/* 18-dic-2026 (Decisión 110): el astro también suena (solo sonidos, nunca habla), por su propia función (astroAudioDesbloquea / astroSonido). */
+/* 18-dic-2026 (Decisión 111): el astro también suena (solo sonidos, nunca habla), por su propia función (astroAudioDesbloquea / astroSonido). */
 const aud = NAV.match(/AudioContext/g) || [], cas = fuente('probarCascabel') || '', ast = fuente('astroAudioDesbloquea') || '';
-ok(aud.length === 4 && (cas.match(/AudioContext/g) || []).length === 2 && (ast.match(/AudioContext/g) || []).length === 2, '6 · los únicos sonidos de la roca son el cascabel de «Probar la roca» (probarCascabel) y los del astro (astroAudioDesbloquea, Decisión 110)');
+ok(aud.length === 4 && (cas.match(/AudioContext/g) || []).length === 2 && (ast.match(/AudioContext/g) || []).length === 2, '6 · los únicos sonidos de la roca son el cascabel de «Probar la roca» (probarCascabel) y los del astro (astroAudioDesbloquea, Decisión 111)');
 const pp = fuente('probarPaso') || '';
 ok(/if \(m\.completo && m\.k === "noel" && !m\.son && u >= \.94\) \{ m\.son = true; probarCascabel\(\); \}/.test(pp) && NAV.split('probarCascabel()').length === 3,
   '6 · el cascabel suena solo con Noel completo, una vez, al llegar');

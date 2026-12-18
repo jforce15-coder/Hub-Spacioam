@@ -375,6 +375,10 @@ jobs:
       - name: Aparatos de la app (Joule) en la voz y la secretaria
         run: node .github/aparatos-alma.js apps-script
 
+      # Decisión 109 (docs/decisiones/109-antialgoritmo-ideas-fuera-de-la-caja.md)
+      - name: Antialgoritmo · ideas y nombres fuera de la caja llegan al prompt del turno (Decisión 109)
+        run: node .github/antialgoritmo.js apps-script
+
       - name: El prompt de cada canal llega en JSON válido y sin perder ninguna línea (voz, chat, WhatsApp, calle, redactor)
         # 12-nov: Juan decidió que Alma reciba su prompt en JSON por secciones, con el mismo contenido (#498 T2).
         run: node .github/prompts-json.js apps-script

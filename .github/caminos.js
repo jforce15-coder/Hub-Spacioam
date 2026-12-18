@@ -46,7 +46,7 @@ ok(!R({ texto: 'Un anuncio por aparato', camino: 'navegador', partes: [parte('na
 
 /* 3. Estático */
 const L = leer('cuatrolanzar.js');
-ok(/nombre === 'repartir' && !\(ped && ped\.plan\)\) return \{ ok: false, seguir: true, error: 'Primero el plan/.test(L), 'repartir se niega sin plan (cuatrolanzar.js)');
+ok(/nombre === 'repartir' && !\(ped && ped\.plan && !ped\.plan\.solo_previos\)\) return \{ ok: false, seguir: true, error: 'Primero el plan/.test(L), 'repartir se niega sin plan (cuatrolanzar.js)');
 ok(/caminoRevisar_\(inp, ped, caminoPlan_\(/.test(L) && L.indexOf("T('planear'") >= 0 && L.indexOf("T('planear'") < L.indexOf("T('repartir'"), 'planear pasa por caminoRevisar_ y va antes de repartir');
 ok(/cuatroLHerramientas_\(como, arr\.ped, base\)/.test(L), 'quien ayuda con una parte usa las herramientas del rol de esa parte');
 

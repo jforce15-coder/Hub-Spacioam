@@ -143,7 +143,10 @@ var MENSAJE_ACCION_ = {
   cuatro_necesita: [{ texto: 'Ver y decidir', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   correo_autorizacion: [{ texto: 'Ver el correo', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   correo_respuesta: [{ texto: 'Revisar la respuesta', ir: true, recomendada: true }, MENSAJE_LUEGO_],
-  pend_repregunta: [{ texto: 'Contestar', ir: true, recomendada: true }, MENSAJE_LUEGO_]
+  pend_repregunta: [{ texto: 'Contestar', ir: true, recomendada: true }, MENSAJE_LUEGO_],
+  /* Un paso de un trámite le toca a Juan (tramitepasos.js): «Ya lo hice» lo marca y Los 4 siguen.
+     Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md) */
+  tramite_te_toca: [{ texto: 'Abrir', ir: true, recomendada: true }, MENSAJE_LUEGO_, { texto: 'Ya lo hice' }]
 };
 /* Lo que solo se lee (se queda en Notificaciones, la isla no lo cuenta). Un tipo nuevo de avisotexto.js va en una de las tres
    listas: lo revisa .github/notif-ajustes.js (bloque 14). */
@@ -289,6 +292,13 @@ function mensajeResponder_(ses, b) {
   var oe = i >= 0 && i < ops.length ? ops[i] : null;
   if (oe && (oe.ir || oe.despues)) return { ok: false, error: oe.ir ? 'Esa opción abre su conversación.' : 'Esa opción lo deja para después.' };
   var r = null;
+  /* «Ya lo hice» de un paso de un trámite (Decisión 124): queda listo y, si un agente lo esperaba, sigue. */
+  var tram = a.tipo === 'tramite_te_toca' && typeof tramiteDeAviso_ === 'function' ? tramiteDeAviso_(a.id) : null;
+  if (tram && out.opcion === 'Ya lo hice') {
+    r = tramiteYaLoHice_(adm, tram.pedido, tram.paso);
+    if (!r.ok) return r;
+    r.respuesta = r.dice;
+  }
   if (m.donde && m.donde.t === 'pend' && m.donde.id) {
     var dice = out.opcion || (out.texto + (out.audio ? ' · Nota de voz: ' + out.audio : ''));
     try { r = pendResponderAnotado_(ses, { id: m.donde.id, texto: dice }); } catch (e) { console.error('mensajeResponder_ pend: ' + e); }

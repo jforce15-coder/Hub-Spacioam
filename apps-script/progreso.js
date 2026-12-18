@@ -90,6 +90,18 @@ function progresoDelPr_(pr, choco, cliente, ahora) {
    { build, cargada } }. Devuelve { k, t, rol, quien, n, tono, frase, hecho, desvio, choques }. */
 function progresoEtapa_(p, h, ahora) {
   p = p || {}; h = h || {}; ahora = Number(ahora) || Date.now();
+  /* Un trámite de Los 4 (tramitepasos.js, Decisión 124): su etapa sale de la vista de sus pasos (tramiteVista_). «Te toca a
+     ti» es la espera de Juan, atorado es detenido y la línea avanza con los pasos listos.
+     Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md) */
+  if (h.tramite) {
+    var tv = h.tramite, tot = Math.max(1, Number(tv.total) || 0), hk = Number(tv.hechos) || 0, pa = (tv.pasos || [])[Number(tv.ahora) || 0] || {};
+    var tk = tv.estado === 'te_toca' ? 'decision' : tv.estado === 'atorado' ? 'detenido' : tv.estado === 'listo' ? 'en_app' : hk ? 'construyendo' : 'analizando';
+    var te = progresoEtapaDe_(tk), trol = tv.estado === 'te_toca' || tv.estado === 'atorado' ? 'coordinador' : 'navegador';
+    var tt = tv.estado === 'te_toca' ? 'Te toca a ti' : tv.estado === 'atorado' ? 'Atorado' : tv.estado === 'listo' ? 'Listo' : 'Paso ' + Math.min(tot, (Number(tv.ahora) || 0) + 1) + ' de ' + tot;
+    var tf = progresoCorto_(tv.estado === 'te_toca' && tv.te_toca ? tv.te_toca.t + ' · ' + tv.te_toca.porque : (pa.t || tv.que), 80);
+    return { k: tk, t: tt, rol: trol, quien: PROGRESO_ROLES_[trol], n: tv.estado === 'listo' ? 6 : Math.min(5, Math.round(6 * hk / tot)), tono: tv.estado === 'te_toca' ? 'decision' : tv.estado === 'atorado' ? 'detenido' : tv.estado === 'listo' ? 'listo' : 'curso',
+      frase: tf, hecho: tv.estado === 'listo', desvio: false, choques: {}, tramite: true };
+  }
   var prs = (h.prs || []).filter(function (x) { return x && x.repo; }), mem = h.choques || {}, choques = {};
   var est = String(p.estado || 'en trabajo'), kit = p.kit || null;
   /* lo que dice el registro solo (sin PR) */
@@ -277,6 +289,15 @@ function progresoLista_(adm, b) {
     return p.tipo !== 'hecho' || (Number(p.actualizado) || 0) > dia;
   }).sort(function (x, y) { return (Number(y.actualizado) || 0) - (Number(x.actualizado) || 0); }).slice(0, PROGRESO_LISTA_MAX_);
   var pedidos = l.map(function (p) { return progresoDe_(p, cliente, ahora); }), etapas = {};
+  /* Los trámites de Los 4 (Decisión 124): un pedido «tr:<pedido>» más, que se fija igual y la isla muestra solo. */
+  var trs = []; try { trs = typeof tramitesRevisar_ === 'function' ? tramitesRevisar_() : []; } catch (xt) { console.error('progreso trámites: ' + xt); }
+  trs.forEach(function (v) {
+    var e = progresoEtapa_({}, { tramite: v }, ahora);
+    if (!ids[v.id]) cand[v.id] = 1;
+    pedidos.push({ id: v.id, nombre: progresoCorto_(v.que, 70), corto: typeof tituloEnCuatro_ === 'function' ? tituloEnCuatro_(v.que) : progresoCorto_(v.que, 28), ruta: 'Los 4 › Trámite',
+      etapa: { k: e.k, t: e.t, rol: e.rol, quien: e.quien, n: e.n, tono: e.tono, frase: e.frase, hecho: e.hecho, desvio: false, tramite: true },
+      log: [], prs: [], actualizado: Number(v.mov) || 0, tramite: { pasos: v.pasos.map(function (x) { return { t: x.t, estado: x.estado, previo: x.previo, toca: x.toca }; }), te_toca: v.te_toca, estado: v.estado, pedido: v.pedido } });
+  });
   pedidos.forEach(function (x) { etapas[x.id] = x.etapa; });
   var v = progresoFijadosVivos_(fij, etapas, ahora);
   if (v.cambio) progresoFijadosGuardar_(v.fijados);

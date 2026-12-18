@@ -3783,6 +3783,11 @@ function hubApi_(body) {
       case 'reunionAbrir': return json_(reunionAbrirApi_(ses, body));                     // Sala de Alma: { sala, id? } → { id, llave } de la reunión; solo el principal con sesión (reunion.js · sala/index.html)
       case 'reunionGuardar': return json_(reunionGuardarApi_(ses, body));                 // { id, llave, eventos, participantes, grabacion, fin } → notas, diapositivas y quién estuvo, en lotes
       case 'reunionGrabar': return json_(reunionGrabarApi_(ses, body));                   // { id, llave, parte, desde, total, fin, mime, data } → la grabación por trozos al Drive privado
+      case 'jamVivoAbrir': return json_(jamVivoAbrirApi_(ses, body));                     // En vivo de Jam Studio (Decisión 122; jamvivo.js · js/jam-vivo.js): { id? } → { id, codigo, reunion, enlace }; solo el principal
+      case 'jamVivoUnirse': return json_(jamVivoUnirseApi_(ses, body));                   // { codigo, acepto:true, medios, instrumento } → { ficha, nombre }; una cuenta de Alma que aceptó que se graba
+      case 'jamVivoEstado': return json_(jamVivoEstadoApi_(ses, body));                   // { id } → quién pidió unirse (sin correos); solo el principal
+      case 'jamVivoAprobar': return json_(jamVivoAprobarApi_(ses, body));                 // { id, ficha, si } → dejar pasar o no; solo el principal
+      case 'jamVivoCerrar': return json_(jamVivoCerrarApi_(ses, body));                   // { id } → terminado; solo el principal
       case 'creador': return json_(creadorApi_(ses, body));                                   // Modo creador de la Cámara (alma/creador.html): escenas guardadas; solo el principal (creador.js)
       case 'creadorDescribir': return json_(creadorDescribirApi_(ses, body));               // { id?, texto, escena?, material?, foco?, corregir? } → paneles de Claude (o solo lo que cambia)
       case 'creadorGuardar': return json_(creadorGuardarApi_(ses, body));                   // { escena } → Drive privado de alma@
@@ -3901,7 +3906,7 @@ function hubApi_(body) {
       case 'vivoTelefono': return json_(vivoTelefonoApi_(ses, body));                     // una voz a la vez: el iPhone avisa que está activo (vivo.js)
       case 'temporizador': return json_(tempoApi_(ses, body));                              // Temporizadores con Alma: ver · poner · cancelar (temporizador.js)
       case 'vivoColgar': return json_(vivoColgarApi_(ses, body));                         // modo compañero: «Terminar» en el compañero cuelga la llamada del otro dispositivo { conv } (vivo.js)
-      case 'jamCocinaAbrir': return json_(jczAbrirApi_(ses, body));                     // Jam session en la Cocina: el anfitrión la abre { receta, paso } (jamcocina.js, Decisión 122)
+      case 'jamCocinaAbrir': return json_(jczAbrirApi_(ses, body));                     // Jam session en la Cocina: el anfitrión la abre { receta, paso } (jamcocina.js, Decisión 123)
       case 'jamCocinaEntrar': return json_(jczEntrarApi_(ses, body));                   // Jam session: entrar solo con acepto:true (se graba) { codigo, acepto }
       case 'jamCocinaLatido': return json_(jczLatidoApi_(ses, body));                   // Jam session: cada 2 s con la página a la vista { codigo }
       case 'jamCocinaPaso': return json_(jczPasoApi_(ses, body));                       // Jam session: el anfitrión marca el paso { codigo, paso }
@@ -6474,6 +6479,7 @@ function dsBotApi_(body) {
       case 'ver_video': case 'ver_video_estado': case 'ver_videos': case 'carpeta_nuevo': case 'drive_archivo': return json_(vvRobot_(body));   // Ver video (vervideo.js)
       case 'hacer_video': case 'hacer_video_estado': case 'hacer_videos': case 'hacer_video_costo': return json_(motionRobot_(body));   // Estudio de motion (motion.js)
       case 'reunion_lista': case 'reunion_ver': return json_(reunionRobot_(body));   // Sala de Alma: { dias?, limite? } o { id } → reuniones con notas, personas, diapositivas y enlace de la grabación (reunion.js)
+      case 'jam_vivo_lista': return json_(jamVivoRobot_(body));   // En vivo de Jam Studio: { dias? } → sesiones con código, fechas, estado y cuántos pidieron y entraron, sin nombres (jamvivo.js; Decisión 122)
       case 'creator_leer': case 'creator_prueba': case 'creator_abrir': case 'creator_deshacer': return json_(creatorRobot_(body));   // Modo Creator (creator.js)
       case 'para_alma_estado': return json_(paraAlmaDiag_());   // instrucciones «para-alma»: estado del aviso y código de GitHub, sin textos (paraalma.js)
       case 'para_claude_marcar': return json_(paraClaudeMarcar_(body.id, body.estado, body.nota));

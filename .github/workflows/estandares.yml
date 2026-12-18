@@ -1003,6 +1003,10 @@ jobs:
         # 16-dic-2026: Juan, «Sí, empieza con Jam Studio como primera app aparte» (Decisión 065; alma/musica-estudio.html y
         # alma-app JamStudio/JamReglas.swift). Con navegador, a mano: node .github/jam-aparte-navegador.js
         run: node .github/jam-aparte.js
+      - name: El En vivo de Jam Studio, 4 asientos como mucho, la isla dice En vivo Grabando, se acepta que se graba antes de entrar y solo el principal lo abre
+        # 18-dic-2026: Juan eligió en el banco «C · Escenario» y que el En vivo se grabe por defecto (Decisión 122; js/jam-vivo.js,
+        # js/jam-vivo-reglas.js, apps-script/jamvivo.js).
+        run: node .github/jam-vivo.js
       - name: Notas de voz, el reintento es solo aunque no se abra la prueba, esperas 10 s 30 s 1 min 10 min y 5 min, y llega a Claudio (dobles)
         # 7-dic-2026: «Que el reintento sea automático y que se haga inclusive cuando la persona esté fuera de esa pantalla…
         # y automáticamente debe mandársele a Claudio para que Claudio lo resuelva».

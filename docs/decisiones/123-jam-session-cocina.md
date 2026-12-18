@@ -1,4 +1,4 @@
-# 122 · La Jam session en la Cocina nace en la isla y la marca el anfitrión
+# 123 · La Jam session en la Cocina nace en la isla y la marca el anfitrión
 **Estado:** vigente
 **Fecha:** 18-dic-2026 · **Quién decidió:** Juan (14-dic-2026, en el banco «Jam session › Cocina y Cámara» eligió la
 opción C: la Jam nace en la isla por contexto, con las escenas de la Cocina por dentro; en vivo, grabada por defecto y

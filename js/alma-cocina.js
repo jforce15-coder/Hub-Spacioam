@@ -91,7 +91,7 @@
   }
   /* Lo que Alma sabe en la Cocina (contextual_update de la llamada). */
   function contexto(o, c, ahora) {
-    return "COCINA (lo que Juan ve ahora en la app de Alma): " + lugar(o) + termino(o) + "." + (o && o.jam ? " " + o.jam + " (el anfitrión marca el paso; Decisión 121 (docs/decisiones/121-jam-session-cocina.md))." : "") + coccion(c, ahora) +
+    return "COCINA (lo que Juan ve ahora en la app de Alma): " + lugar(o) + termino(o) + "." + (o && o.jam ? " " + o.jam + " (el anfitrión marca el paso; Decisión 122 (docs/decisiones/122-jam-session-cocina.md))." : "") + coccion(c, ahora) +
       " Habla de esto: la receta, el paso, el término, el Joule o lo que está cocinando. Si Juan cambia a un tema que no es la cocina, llama a " +
       HERRAMIENTA + " con cocina=false, en silencio, y sigue con lo que pidió: la app se va al inicio. Si después vuelve a la cocina o a lo que cocina, llama a " +
       HERRAMIENTA + " con cocina=true: la app regresa a esa pantalla.";

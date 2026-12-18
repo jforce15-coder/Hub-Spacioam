@@ -3901,7 +3901,7 @@ function hubApi_(body) {
       case 'vivoTelefono': return json_(vivoTelefonoApi_(ses, body));                     // una voz a la vez: el iPhone avisa que está activo (vivo.js)
       case 'temporizador': return json_(tempoApi_(ses, body));                              // Temporizadores con Alma: ver · poner · cancelar (temporizador.js)
       case 'vivoColgar': return json_(vivoColgarApi_(ses, body));                         // modo compañero: «Terminar» en el compañero cuelga la llamada del otro dispositivo { conv } (vivo.js)
-      case 'jamCocinaAbrir': return json_(jczAbrirApi_(ses, body));                     // Jam session en la Cocina: el anfitrión la abre { receta, paso } (jamcocina.js, Decisión 121)
+      case 'jamCocinaAbrir': return json_(jczAbrirApi_(ses, body));                     // Jam session en la Cocina: el anfitrión la abre { receta, paso } (jamcocina.js, Decisión 122)
       case 'jamCocinaEntrar': return json_(jczEntrarApi_(ses, body));                   // Jam session: entrar solo con acepto:true (se graba) { codigo, acepto }
       case 'jamCocinaLatido': return json_(jczLatidoApi_(ses, body));                   // Jam session: cada 2 s con la página a la vista { codigo }
       case 'jamCocinaPaso': return json_(jczPasoApi_(ses, body));                       // Jam session: el anfitrión marca el paso { codigo, paso }

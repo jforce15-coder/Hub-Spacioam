@@ -1,4 +1,4 @@
-/* Prueba de la Jam session en la Cocina (Decisión 121 (docs/decisiones/121-jam-session-cocina.md); js/alma-cocina-jam.js y apps-script/jamcocina.js) con dobles:
+/* Prueba de la Jam session en la Cocina (Decisión 122 (docs/decisiones/122-jam-session-cocina.md); js/alma-cocina-jam.js y apps-script/jamcocina.js) con dobles:
    sin Google ni navegador.
    1. Reglas de la página: código, enlace, cuándo la isla la ofrece, el temporizador, la línea de la isla y la canción de
       Jam Studio para el Moment del plato.

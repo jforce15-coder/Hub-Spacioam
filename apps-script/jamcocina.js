@@ -10,7 +10,7 @@
      audio ni video. Al terminar queda UNA fila en la hoja. Aquí no hay dinero: el reparto vive en otro proyecto.
    Acciones (con sesión): jamCocinaAbrir · jamCocinaEntrar · jamCocinaLatido · jamCocinaPaso · jamCocinaTemporizador ·
    jamCocinaMoment · jamCocinaTerminar. Nombres con jcz (Apps Script junta todos los archivos).
-   Decisión 121 (docs/decisiones/121-jam-session-cocina.md)
+   Decisión 122 (docs/decisiones/122-jam-session-cocina.md)
    Check con dobles: .github/cocina-jam.js. */
 var JCZ_MAX_ = 6, JCZ_VENCE_S_ = 1200, JCZ_CACHE_S_ = 21600, JCZ_FIN_S_ = 600, JCZ_FUERA_S_ = 60, JCZ_LIBRO_MAX_ = 200;
 var JCZ_HOJA_ = 'ALMA_JAM_COCINA';

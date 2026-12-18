@@ -8,7 +8,7 @@ lo que pasa no queda guardado ni termina en un Moment.
 Una **Jam session** en la Cocina que nace en la isla al empezar una receta. El anfitrión comparte el enlace él mismo; quien
 lo abre lee que se graba y entra solo si acepta. El anfitrión marca el paso y el temporizador para todos. Al terminar, la
 isla ofrece el Moment del plato (con una canción de Jam Studio si hay) y queda el **Libro de la Jam**. Estado en la caché
-del script con latido de 2 s solo a la vista (Decisión 121).
+del script con latido de 2 s solo a la vista (Decisión 122).
 
 ## Historias de usuario
 1. Como administrador principal, al empezar una receta la isla me ofrece abrir una Jam.

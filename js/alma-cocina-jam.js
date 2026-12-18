@@ -11,7 +11,7 @@
      sugiere con ella (Juan, 14-dic-2026). «Grabar Moment» abre la Cámara de Alma en Moments (solo dentro de la app).
    · Latido cada 2 s solo con la página a la vista (apps-script/jamcocina.js, caché del script; sin servidores nuevos).
    La Cocina todavía no carga la isla (js/alma-isla.js, solo en el inicio): ahí sale el panel propio, arriba, en su lugar.
-   Decisión 121 (docs/decisiones/121-jam-session-cocina.md)
+   Decisión 122 (docs/decisiones/122-jam-session-cocina.md)
    Check con dobles: .github/cocina-jam.js. */
 (function (w, d) {
   "use strict";

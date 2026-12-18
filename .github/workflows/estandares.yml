@@ -1106,6 +1106,9 @@ jobs:
       - name: Bandeja unificada, una persona por fila con todas sus redes, Instagram y Messenger con su ventana y lo delicado al equipo (dobles)
         # 19-nov-2026 (#888): Juan eligió A en iPad y computadora y C en el iPhone; conexión propia con las APIs de Meta, apagada sin su llave.
         run: node .github/bandeja-unica.js apps-script
+      - name: Llamada dentro del chat, llamar se queda en el chat con Solo texto, y la Bandeja no muestra códigos como red
+        # 17-dic-2026: Juan llamaba desde el chat y la app lo llevaba al inicio con Alma grande; la Bandeja decía «red».
+        run: node .github/llamada-en-chat.js
       - name: Modo calle en un solo control, un toque escucha, un toque largo enciende o apaga y no hay interruptor en Ajustes
         # 16-nov: Juan quiere un solo botón del caminante en la pantalla principal; «Probar» queda en la línea y en Ajustes.
         run: node .github/calle-boton.js

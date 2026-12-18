@@ -25,6 +25,43 @@
    (orbitaEstadoPregunta_). */
 
 var ORBITA_TIPO_ = { segundo_plano: 'rapido', desarrollo: 'largo' };
+/* ── El camino de un pedido en las órbitas (Juan, 18-dic-2026: «la órbita debería de pasar en la primera órbita mientras
+   está procesando, luego pasa a la segunda órbita y ya cuando ya se está ejecutando debería de pasar con los 4
+   fantásticos… se mira cómo los 4 fantásticos lo reciben y se ponen a trabajar»). Cada pedido trae su FASE, sacada de su
+   estado real (nunca de un reloj):
+     · procesando → órbita 1 (la cercana): Alma lo trabaja en segundo plano, o el Coordinador de Los 4 todavía lo lee y
+       arma el plan (el pedido sin plan, o con un plan sin partes);
+     · plan → órbita 2 (la lejana): el plan ya está y sus partes esperan a que alguien las tome (cuatroPlanPoner_); un
+       pedido a Claude en desarrollo también va aquí (ya tiene su plan y su PR);
+     · los4 → se entrega a Los 4: alguna parte del plan ya está tomada o hecha (el pedido está en ejecución). La app lo
+       saca de la órbita con la entrega (alma/inicio.html, entregar) y desde ahí lo muestran Los 4 en la isla.
+   Lo que la app ve pasar muy rápido (la parte se toma en el mismo turno en que nace el plan) lo recorre igual, fase por
+   fase y con su pausa mínima, para que el camino se vea; nunca inventa una fase que no pasó.
+   Decisión 127 (docs/decisiones/127-camino-del-pedido-en-las-orbitas.md) */
+var ORBITA_FASES_ = ['procesando', 'plan', 'los4'];
+var ORBITA_FASE_TIPO_ = { procesando: 'rapido', plan: 'largo', los4: 'largo' };
+var ORBITA_FASE_PASO_ = { procesando: 'Armando el plan', plan: 'Plan listo', los4: 'Con Los 4' };
+var ORBITA_CUATRO_MS_ = 24 * 3600000;
+/* La fase de un pedido de Los 4 (cuatro.js: estado, plan y sus partes). '' si ya no está en curso o lo apartaron. */
+function orbitaFaseCuatro_(p) {
+  if (!p || p.estado !== 'en_curso' || p.aparte) return '';
+  var partes = p.plan && Array.isArray(p.plan.partes) ? p.plan.partes : [];
+  if (partes.some(function (x) { return x && (x.estado === 'tomada' || x.estado === 'hecha' || x.estado === 'trabada'); })) return 'los4';
+  return partes.length ? 'plan' : 'procesando';
+}
+/* Los pedidos de Los 4 en curso del administrador principal (Los 4 son solo suyos), con su fase. Solo lee: sin candado. */
+function orbitaCuatro_(adm) {
+  if (!adm || typeof cuatroLeer_ !== 'function' || typeof esAdminPrincipal_ !== 'function' || !esAdminPrincipal_(adm)) return [];
+  var e = null; try { e = cuatroLeer_(CUATRO_PROP_); } catch (x) { return []; }
+  var ahora = Date.now(), out = [];
+  (e && e.pedidos || []).forEach(function (p) {
+    var f = orbitaFaseCuatro_(p); if (!f || ahora - (Number(p.creado) || 0) > ORBITA_CUATRO_MS_) return;
+    out.push({ id: String(p.id), nombre: '', texto: String(p.objetivo || ''), paso: ORBITA_FASE_PASO_[f], fuente: 'cuatro', fase: f, estado: 'en_curso', desde: Number(p.creado) || 0 });
+  });
+  return out;
+}
+/* La fase de cualquier pedido de la lista: la suya (Los 4) o la de su fuente (segundo plano procesa; desarrollo ya planeó). */
+function orbitaFase_(x) { return x.fase || (x.fuente === 'desarrollo' ? 'plan' : 'procesando'); }
 var ORBITA_FIN_MS_ = 10 * 60000;
 /* Una ejecución de Apps Script se corta a los 6 min: un segundo plano «en curso» de hace más de 15 min ya no corre. */
 var ORBITA_VIVO_MS_ = 15 * 60000;
@@ -273,13 +310,14 @@ function orbitaExplicar_(adm, buscar) {
 /* ── La lista para la app ── */
 function orbitaLista_(adm) {
   if (!adm || !adm.email) return [];
-  var l = orbitaLeer_(adm.email).concat(orbitaDesarrollo_(adm));
+  var l = orbitaLeer_(adm.email).concat(orbitaDesarrollo_(adm), orbitaCuatro_(adm));
   var orden = { en_curso: 0, fallo: 1, listo: 2 }, presupuesto = { n: ORBITA_TITULO_MAX_ };
   return l.sort(function (a, b) { return (orden[a.estado] - orden[b.estado]) || (b.desde - a.desde); }).slice(0, ORBITA_MAX_).map(function (x) {
     var info = {}, nombre = orbitaLimpio_(orbitaTitulo_(x.texto, x.nombre, presupuesto, info)).slice(0, 32) || 'Pedido en curso';
     if (info.modelo && (x.mid || x.tema)) orbitaNombreGuardar_(adm, x, nombre);   // un solo nombre: el del anillo (#583)
+    var fase = orbitaFase_(x);
     var o = { id: String(x.id), nombre: nombre, paso: orbitaLimpio_(x.paso).slice(0, 24),
-      tipo: ORBITA_TIPO_[x.fuente] || 'rapido', estado: x.estado, desde: Number(x.desde) || 0 };
+      tipo: ORBITA_FASE_TIPO_[fase] || ORBITA_TIPO_[x.fuente] || 'rapido', fase: fase, estado: x.estado, desde: Number(x.desde) || 0 };
     if (x.estado !== 'en_curso') o.fin = Number(x.fin) || 0;
     return o;
   });

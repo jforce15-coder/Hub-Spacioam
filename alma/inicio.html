@@ -2455,7 +2455,7 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-prueba.js?v=2026-12-17-armazon-tapa"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-loops.js?v=2026-12-11-loops"></script>
-<script src="../js/alma-bento.js?v=2026-12-13-editorial"></script>
+<script src="../js/alma-bento.js?v=2026-12-17-chatvoz"></script>
 <script src="../js/alma-actividad.js?v=2026-12-14-actividades"></script>
 <script src="../js/alma-tablero.js?v=2026-12-17-entretenimiento-buscador"></script>
 <script src="../js/alma-tudia.js?v=2026-12-13-editorial"></script>
@@ -2466,7 +2466,8 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-gestos-reglas.js?v=2026-12-12-gestos"></script>
 <script src="../js/sa-gestos.js?v=2026-12-12-gestos"></script>
 <script src="../js/sa-pregunta.js?v=2026-12-08-pregunta"></script>
-<script src="../js/alma-piensa.js?v=2026-12-08-piensa-v3-nube-v3-narrar-roca-libre"></script>
+<script src="../js/alma-piensa.js?v=2026-12-17-chatvoz"></script>
+<script src="../js/alma-chatvoz.js?v=2026-12-17-chatvoz"></script>
 <script src="../js/alma-cuatro-colores.js?v=2026-12-17-universo"></script>
 <script src="../js/alma-isla-reglas.js?v=2026-12-18-pendientes"></script>
 <script src="../js/alma-isla.js?v=2026-12-18-pendientes"></script>
@@ -4011,12 +4012,20 @@ window.SAPulso = {
   }
   /* Las Sugerencias de Alma del reposo dicen su frase en la llamada abierta (Juan, 12-dic-2026; Decisión 055). */
   window.addEventListener("sa-alma-decir", function (e) { var t = e && e.detail && e.detail.texto; if (t) vozTexto(String(t).slice(0, 200)); });
+  /* El chat de voz: lo que escribes en su píldora entra a esta misma llamada; su micrófono silencia la de la app. */
+  if (window.AlmaChatVoz) AlmaChatVoz.iniciar({
+    texto: function (t) { return vozTexto(String(t).slice(0, 600)); },
+    mudo: function (on) { if (NATIVA && VN.soporta && VN.activa) nativa({ accion: "voz", que: "mudo", on: !!on, motivo: "chat de voz" }); }
+  });
   function vozNativa() {
     var web = window.SAAlmaVoz;
     return {
       prepare: function () { if (!VN.soporta && web && web.prepare) web.prepare(); },
       setContexto: function (c) { if (web && web.setContexto) web.setContexto(c); },
       start: function (h, op) {
+        /* El chat de voz (js/alma-chatvoz.js; Juan eligió C, 17-dic-2026) ve lo mismo que la roca: lo que dices, lo que dice
+           Alma y el estado. Una sola fuente: los mismos avisos de la llamada, envueltos. */
+        if (window.AlmaChatVoz) h = AlmaChatVoz.envolver(h);
         if (!VN.soporta) return web.start(h, op);
         var sil = !!(op && op.silencio);
         VN.h = h; VN.nivel = 0; VN.dice = "";
@@ -6246,11 +6255,13 @@ window.SAPulso = {
         var en = e.estado === "hablando" || e.estado === "conectando";
         if (!en) { soltar(); return; }
         if (e.tarjeta && window.AlmaEquipo && AlmaEquipo.tarjeta(e.tarjeta)) return;   // tu equipo: esferas, no tablero (#990)
+        if (e.tarjeta && chatVoz(e.tarjeta)) return;   // el chat de voz la pinta como burbujas ricas
         if (e.tarjeta && e.tarjetaVista && (!TV.t || TV.t.id !== e.tarjeta.id || TV.vista !== e.tarjetaVista)) { seguir(); TV.t = e.tarjeta; TV.vista = e.tarjetaVista; pintar(); }   // la página se abrió a media llamada
         return;
       }
       if (e.tipo !== "tarjeta") return;
       if (e.tarjeta && window.AlmaEquipo && AlmaEquipo.tarjeta(e.tarjeta)) return;   // tu equipo: esferas alrededor de la roca (#990)
+      if (chatVoz(e.tarjeta)) return;   // el chat de voz: la tarjeta va como burbujas ricas (js/alma-chatvoz.js)
       if (!e.tarjeta || (e.vista || "nada") === "nada") { if (!TV.local) soltar(); return; }
       seguir(); TV.local = false; TV.t = e.tarjeta; TV.vista = e.vista; pintar();
     },
@@ -6264,6 +6275,12 @@ window.SAPulso = {
   /* Bento vivo: tocar una tarjeta mantiene la tarjeta (como tocar el tablero); al girar el iPad a una pantalla angosta
      vuelve el tablero de siempre. */
   if (window.AlmaBento) AlmaBento.iniciar({ hacer: function (h) { if (TV.t) hacer(h); } });
+  /* El chat de voz (Juan eligió C, 17-dic-2026; js/alma-chatvoz.js): en la llamada, el bento se vuelve burbujas ricas,
+     las mismas piezas (los cuadros de la tarjeta, AlmaBento.piezas) una por una en el hilo. Mientras manda, el tablero de la
+     llamada y el bento vivo no se pintan. Apagado (localStorage sa_chatvoz = "0"), todo como antes.
+     Decisión 106 (docs/decisiones/106-chat-de-voz.md) */
+  function chatVoz(t) { return !!(t && window.AlmaChatVoz && AlmaChatVoz.manda() && AlmaChatVoz.tarjeta(t)); }
+  if (window.AlmaChatVoz) AlmaChatVoz.iniciar({ cuadro: function (c, t) { return cuadro(c, t); }, claudio: function (t) { return esClaudio(t) ? pintarClaudio(t) : null; } });
   /* La llamada web de la computadora (js/alma-voz.js) también trae la tarjeta del tema para el Bento vivo. */
   /* El chat escrito (js/alma-bento.js, opEnviar con bento: 1): la tarjeta del tema llega en la respuesta y se pinta igual.
      Es local (no hay llamada en la app): se queda mientras el chat esté abierto o hasta otra tarjeta, y al cerrar el chat
@@ -6278,6 +6295,7 @@ window.SAPulso = {
     var x = (e && e.detail) || {};
     if (x.fin) { soltar(); return; }
     if (x.tarjeta && window.AlmaEquipo && AlmaEquipo.tarjeta(x.tarjeta)) return;   // tu equipo (#990)
+    if (x.tarjeta && window.AlmaChatVoz && AlmaChatVoz.manda()) return;   // el chat de voz la pinta (escucha sa-voz-tarjeta él mismo)
     if (x.tarjeta && x.tarjeta.id) { seguir(); TV.local = false; TV.t = x.tarjeta; TV.vista = "abierta"; pintar(); }
   });
   window.addEventListener("resize", function () { if (TV.t && TV.bv !== vivoUsar(TV.t)) pintar(); });

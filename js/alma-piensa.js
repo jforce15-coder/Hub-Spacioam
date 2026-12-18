@@ -31,11 +31,27 @@
   function hace(ts) { if (!ts) return ""; var m = Math.max(0, Math.round((Date.now() - ts) / 60000)); return m < 1 ? "ahora" : m < 60 ? "hace " + m + " min" : m < 1440 ? "hace " + Math.round(m / 60) + " h" : "hace " + Math.round(m / 1440) + " d"; }
   function nombre(q) { return q === "claudio" ? "Claudio" : "Alma"; }
 
+  /* La piel de Escucha lo que pienso, una sola fuente (Hub, chat de voz, 17-dic-2026): el velo sobre el atardecer, la
+     burbuja de vidrio claro de Alma, la oscura tuya, su cabecera, su texto y las nubes. El chat de voz de la llamada
+     (js/alma-chatvoz.js) arma sus burbujas con esto mismo (AlmaPiensa.piel): nadie copia los colores. */
+  var PIEL = {
+    velo: "background:linear-gradient(180deg,rgba(60,42,44,.28),rgba(60,42,44,.12) 40%,rgba(60,42,44,.34));-webkit-backdrop-filter:blur(26px) saturate(1.25);backdrop-filter:blur(26px) saturate(1.25)",
+    burbuja: "box-sizing:border-box;padding:14px 16px 15px;border-radius:22px;color:#3E3F3F;box-shadow:0 24px 50px -28px rgba(50,30,30,.55),inset 0 0 0 .5px rgba(255,255,255,.7)",
+    claro: "background:rgba(250,248,246,.8);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4)",
+    /* sin vidrio (un hilo largo de burbujas no aguanta un blur en cada una en el iPhone): el mismo tono, más tupido */
+    claroLiviano: "background:rgba(250,248,246,.9)",
+    yo: "background:rgba(62,63,63,.82);color:#FFFDFB",
+    cabeza: "display:flex;align-items:center;gap:8px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867",
+    punto: "width:14px;height:14px;border-radius:50%;flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.8)",
+    texto: "margin:6px 0 0;font:500 15px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F;min-height:1.5em",
+    cursor: "display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:#B3553E",
+    nube: "position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.95),rgba(255,250,246,.55) 45%,rgba(255,250,246,0) 100%);will-change:transform"
+  };
   var CSS = [
     ".ap{position:fixed;inset:0;z-index:2147483100;color:#FFFDFB;font-family:Montserrat,system-ui,sans-serif;-webkit-font-smoothing:antialiased;opacity:0;pointer-events:none;transition:opacity .5s ease;overflow:hidden}",
     ".ap.on{opacity:1;pointer-events:auto}",
     /* el fondo es el del inicio (detrás), más velado: estamos dentro de su cabeza */
-    ".ap-velo{position:absolute;inset:0;background:linear-gradient(180deg,rgba(60,42,44,.28),rgba(60,42,44,.12) 40%,rgba(60,42,44,.34));-webkit-backdrop-filter:blur(26px) saturate(1.25);backdrop-filter:blur(26px) saturate(1.25)}",
+    ".ap-velo{position:absolute;inset:0;" + PIEL.velo + "}",
     ".ap-x{position:absolute;left:max(16px,env(safe-area-inset-left));top:max(14px,calc(env(safe-area-inset-top) + 6px));z-index:6;width:40px;height:40px;border:0;padding:0;border-radius:50%;display:grid;place-items:center;cursor:pointer;color:#FFFDFB;background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(14px) saturate(1.3);backdrop-filter:blur(14px) saturate(1.3);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.35)}",
     ".ap-x::after{content:'';position:absolute;inset:-2px;border-radius:50%}",
     ".ap-parar{position:absolute;right:max(16px,env(safe-area-inset-right));top:max(14px,calc(env(safe-area-inset-top) + 6px));z-index:6;height:40px;border:0;border-radius:20px;padding:0 16px;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#FFFDFB;background:rgba(255,255,255,.18);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.35);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .4s}",
@@ -56,7 +72,7 @@
     ".ap-nubes{position:absolute;inset:-20%;pointer-events:none;opacity:0;transition:opacity 1.6s ease}",
     ".ap.oye .ap-nubes{opacity:1}",
     ".ap-nubes.atras{z-index:2}.ap-nubes.medio{z-index:3}.ap-nubes.delante{z-index:5}",
-    ".ap-nube{position:absolute;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.95),rgba(255,250,246,.55) 45%,rgba(255,250,246,0) 100%);will-change:transform}",
+    ".ap-nube{" + PIEL.nube + "}",
     ".ap-nubes.atras .ap-nube{filter:blur(18px);opacity:.55}.ap-nubes.medio .ap-nube{filter:blur(10px);opacity:.42}.ap-nubes.delante .ap-nube{filter:blur(30px);opacity:.5}",
     "@keyframes ap-deriva{0%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(var(--dx),var(--dy),0) scale(var(--ds))}100%{transform:translate3d(0,0,0) scale(1)}}",
     ".ap.oye .ap-nube{animation:ap-deriva var(--t) ease-in-out infinite}",
@@ -66,7 +82,7 @@
     /* las burbujas: una pila como las notificaciones del iPhone */
     ".ap-pila{position:absolute;left:0;right:0;z-index:4;top:calc(max(14px,env(safe-area-inset-top)) + 96px);bottom:calc(env(safe-area-inset-bottom) + 24px);padding:0 16px;pointer-events:none}",
     ".ap.abierta .ap-pila{overflow:auto;pointer-events:auto;-webkit-overflow-scrolling:touch}",
-    ".ap-b{position:absolute;left:16px;right:16px;bottom:34%;max-width:520px;margin:0 auto;box-sizing:border-box;padding:14px 16px 15px;border-radius:22px;color:#3E3F3F;background:rgba(250,248,246,.8);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);box-shadow:0 24px 50px -28px rgba(50,30,30,.55),inset 0 0 0 .5px rgba(255,255,255,.7);transform-origin:50% 100%;",
+    ".ap-b{position:absolute;left:16px;right:16px;bottom:34%;max-width:520px;margin:0 auto;" + PIEL.burbuja + ";" + PIEL.claro + ";transform-origin:50% 100%;",
     "transition:transform .75s cubic-bezier(.3,1.2,.5,1),opacity .6s ease,filter .6s ease;opacity:0;transform:translateY(46px) scale(.94);filter:blur(6px)}",
     ".ap-b.k0{opacity:1;transform:none;filter:none}",
     /* como las notificaciones del iPhone: las anteriores se pliegan detrás, del alto de la nueva, y asoman abajo */
@@ -76,10 +92,10 @@
     /* abierta (acordeón): todas en lista, de la primera a la última */
     ".ap.abierta .ap-b{position:relative;left:auto;right:auto;bottom:auto;margin:0 auto 10px;opacity:1;transform:none;filter:none;height:auto!important}",
     ".ap.abierta .ap-b .ap-bx{visibility:visible}",
-    ".ap-bh{display:flex;align-items:center;gap:8px;font:600 10px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#938B8A}",
-    ".ap-bh i{width:14px;height:14px;border-radius:50%;flex:none;background:var(--ap-halo);box-shadow:0 0 0 2px rgba(255,255,255,.8)}",
-    ".ap-bt{margin:6px 0 0;font:500 15px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F;min-height:1.5em}",
-    ".ap-bt .cur{display:inline-block;width:2px;height:1em;margin-left:2px;vertical-align:-2px;background:#B3553E;animation:ap-cur 1s steps(2) infinite}",
+    ".ap-bh{" + PIEL.cabeza + "}",
+    ".ap-bh i{" + PIEL.punto + ";background:var(--ap-halo)}",
+    ".ap-bt{" + PIEL.texto + "}",
+    ".ap-bt .cur{" + PIEL.cursor + ";animation:ap-cur 1s steps(2) infinite}",
     "@keyframes ap-cur{50%{opacity:0}}",
     ".ap-esc{display:inline-flex;gap:5px;padding:8px 2px 2px}.ap-esc i{width:7px;height:7px;border-radius:50%;background:#B9B0A8;animation:ap-esc 1.2s ease-in-out infinite}.ap-esc i:nth-child(2){animation-delay:.18s}.ap-esc i:nth-child(3){animation-delay:.36s}",
     "@keyframes ap-esc{0%,60%,100%{transform:translateY(0);opacity:.5}30%{transform:translateY(-4px);opacity:1}}",
@@ -92,7 +108,7 @@
     ".ap.habla .ap-pila{overflow:auto;pointer-events:auto;bottom:calc(env(safe-area-inset-bottom) + 130px);-webkit-overflow-scrolling:touch}",
     ".ap.habla .ap-b{position:relative;left:auto;right:auto;bottom:auto;margin:0 auto 10px;opacity:1;transform:none;filter:none;height:auto!important}",
     ".ap.habla .ap-b .ap-bx{visibility:visible}",
-    ".ap-b.yo{margin-right:0!important;margin-left:18%!important;width:auto;background:rgba(62,63,63,.82);color:#FFFDFB}.ap-b.yo .ap-bt{color:#FFFDFB}.ap-b.yo .ap-bh{color:rgba(255,253,251,.7);justify-content:flex-end}.ap-b.yo .ap-bh i{display:none}",
+    ".ap-b.yo{margin-right:0!important;margin-left:18%!important;width:auto;" + PIEL.yo + "}.ap-b.yo .ap-bt{color:#FFFDFB}.ap-b.yo .ap-bh{color:rgba(255,253,251,.7);justify-content:flex-end}.ap-b.yo .ap-bh i{display:none}",
     ".ap.habla .ap-tu{display:flex}",
     ".ap-tu{display:none;position:absolute;left:0;right:0;bottom:0;z-index:6;flex-direction:column;align-items:center;padding:12px 16px calc(env(safe-area-inset-bottom) + 18px)}",
     "@media (prefers-reduced-motion:reduce){.ap-b,.ap-roca,.ap-est,.ap-img{transition-duration:.01s!important}.ap.oye .ap-nube{animation:none}}"
@@ -716,5 +732,7 @@
     nubeVer: nubeVer, nubeEstilo: nubeEstilo, nubeRocaQuieta: nubeRocaQuieta, nubePresente: nubePresente,
     abierto: function () { return !!(A.root && A.root.classList.contains("on")); },
     /* las reglas de la pantalla, para la revisión sin navegador (.github/lo-que-pienso.js) */
-    estilos: function () { return CSS + "\n" + NUEVO_CSS.join("\n"); } };
+    estilos: function () { return CSS + "\n" + NUEVO_CSS.join("\n"); },
+    /* la piel (velo, burbujas, nubes) para el chat de voz de la llamada (js/alma-chatvoz.js): una sola fuente */
+    piel: PIEL };
 })(window, document);

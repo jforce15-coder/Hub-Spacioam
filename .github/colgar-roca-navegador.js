@@ -35,6 +35,7 @@ async function pagina(browser, base, W, H) {
   const ses = Buffer.from(JSON.stringify({ e: PERFIL.email, n: PERFIL.nombre, p: PERFIL, exp: Date.now() + 864e5 })).toString('base64url') + '.firma-de-prueba';
   await ctx.addInitScript((s) => {
     try { localStorage.setItem('sa_auth', s); } catch (e) {}
+    try { localStorage.setItem('sa_chatvoz', '0'); } catch (e) {}   // el tablero y la roca de antes (el chat de voz lo mide .github/chat-voz-navegador.js)
     window.__nativa = []; window.webkit = { messageHandlers: { alma: { postMessage: (m) => { try { window.__nativa.push(typeof m === 'string' ? JSON.parse(m) : m); } catch (e) {} } } } };   // la app de iPhone: la voz nativa la simulamos aquí (y anotamos lo que la página le pide)
   }, ses);
   await ctx.route('**/*', (route) => {

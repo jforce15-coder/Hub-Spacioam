@@ -1,0 +1,132 @@
+/* CHAT DE VOZ · la parte con navegador (Juan eligió C · Píldora y burbujas, 17-dic-2026; prueba pjmxs2ugpw668). La parte
+   sin navegador es .github/chat-voz.js y corre en cada PR; esta abre el inicio de Alma de verdad y tarda (~1 min), así que
+   no frena el PR (CLAUDE.md §6): se corre a mano y la repiten los bots después de unir (docs/mapa-funciones.json,
+   «chat-de-voz»). En un iPhone de 390×844 y un iPad de 820×1180 empieza una llamada como la de la app (AlmaVoz.evento, la
+   voz nativa simulada: nada sale a internet) y revisa:
+   1. Se ve el chat de voz: el velo, la píldora del tema arriba, la píldora del chat abajo y Alma (la roca de siempre)
+      abajo a la derecha; el estado, los subtítulos y los botones de la llamada de siempre no se ven.
+   2. Lo que dices empieza un turno (burbuja oscura); Alma contesta en su burbuja clara; la tarjeta del tema entra como
+      burbujas ricas, una por pieza, y el tablero de la llamada no se pinta.
+   3. El hilo frena por pedido (scroll-snap-type y mandatory) y lo viejo sube: el último pedido queda arriba del hilo.
+   4. Lo que escribes en la píldora va a la misma llamada (la app recibe «texto») y su eco no se pinta dos veces.
+   5. El botón de colgar cuelga (la app recibe «colgar»); el chat de voz se va y Alma vuelve al centro con su viaje: nunca
+      más de ROCA.viajes.colgar.max_px_cuadro px por cuadro.
+   Uso:  node .github/chat-voz-navegador.js
+   Necesita playwright (npm i playwright; npx playwright install chromium). */
+const fs = require('fs'), path = require('path'), http = require('http');
+let chromium;
+try { ({ chromium } = require('playwright')); } catch (e) { try { ({ chromium } = require(path.join(__dirname, '..', 'pruebas', 'node_modules', 'playwright'))); } catch (e2) { console.log('::error::Falta playwright: npm i playwright && npx playwright install chromium'); process.exit(1); } }
+const R = path.join(__dirname, '..');
+const T = JSON.parse(fs.readFileSync(path.join(R, 'ds/tokens/roca.json'), 'utf8'));
+let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
+const TIPOS = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.otf': 'font/otf', '.woff2': 'font/woff2', '.mp4': 'video/mp4' };
+function servir() {
+  return new Promise((listo) => {
+    const s = http.createServer((q, r) => {
+      let f = path.join(R, decodeURIComponent(q.url.split('?')[0]));
+      if (!f.startsWith(R)) { r.writeHead(403); return r.end(); }
+      if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
+      if (!fs.existsSync(f)) { r.writeHead(404); return r.end('no existe'); }
+      r.writeHead(200, { 'Content-Type': TIPOS[path.extname(f)] || 'application/octet-stream' }); fs.createReadStream(f).pipe(r);
+    });
+    s.listen(0, '127.0.0.1', () => listo({ s, base: 'http://127.0.0.1:' + s.address().port + '/' }));
+  });
+}
+const PERFIL = { email: 'bot@prueba.spacioam.com', nombre: 'Bot de Prueba', primer_nombre: 'Bot', apps: { hub: 'admin_principal', alma: 'admin_principal' }, rol: 'admin_principal' };
+async function pagina(browser, base, W, H) {
+  const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'es-GT', timezoneId: 'America/Guatemala', serviceWorkers: 'block' });
+  const ses = Buffer.from(JSON.stringify({ e: PERFIL.email, n: PERFIL.nombre, p: PERFIL, exp: Date.now() + 864e5 })).toString('base64url') + '.firma-de-prueba';
+  await ctx.addInitScript((s) => {
+    try { localStorage.setItem('sa_auth', s); } catch (e) {}
+    window.__nativa = []; window.webkit = { messageHandlers: { alma: { postMessage: (m) => { try { window.__nativa.push(typeof m === 'string' ? JSON.parse(m) : m); } catch (e) {} } } } };   // la app de iPhone: la voz nativa la simulamos aquí (y anotamos lo que la página le pide)
+  }, ses);
+  await ctx.route('**/*', (route) => {
+    const q = route.request(), u = q.url(), m = q.method();
+    if (/script\.google(usercontent)?\.com/.test(u)) {
+      let b = {}; try { b = JSON.parse(q.postData() || '{}'); } catch (e) {}
+      return route.fulfill({ status: 200, contentType: 'application/json', headers: { 'Access-Control-Allow-Origin': '*' }, body: JSON.stringify(b.action === 'verify' ? { ok: true, profile: PERFIL } : { ok: true, prueba: true }) });
+    }
+    if (/^https:\/\/hub\.spacioam\.com\//.test(u)) {
+      let f = path.join(R, decodeURIComponent(new URL(u).pathname));
+      if (fs.existsSync(f) && fs.statSync(f).isDirectory()) f = path.join(f, 'index.html');
+      if (!f.startsWith(R) || !fs.existsSync(f)) return route.fulfill({ status: 404, body: 'no existe' });
+      return route.fulfill({ status: 200, contentType: TIPOS[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) });
+    }
+    if (m !== 'GET' && m !== 'HEAD' && m !== 'OPTIONS') return route.fulfill({ status: 200, contentType: 'application/json', body: '{"ok":true,"prueba":true}' });
+    if (/onesignal|firebase|googletagmanager|google-analytics|elevenlabs/.test(u)) return route.abort();
+    return route.continue();
+  });
+  const p = await ctx.newPage(); p._errores = []; p.on('pageerror', (e) => p._errores.push(e.message));
+  await p.goto(base + 'alma/inicio.html', { waitUntil: 'load' });
+  await p.waitForTimeout(4000);
+  return { p, ctx };
+}
+const MAX = T.viajes.colgar.max_px_cuadro;
+const llamar = (p) => p.evaluate(() => { AlmaVoz.evento({ tipo: 'estado', estado: 'conectando', pausada: false, karaoke: true }); setTimeout(() => AlmaVoz.evento({ tipo: 'estado', estado: 'hablando', pausada: false, karaoke: true }), 300); });
+const ev = (p, e) => p.evaluate((e) => AlmaVoz.evento(e), e);
+const TARJETA = { id: 'prueba-1', tipo: 'reserva', titulo: 'Huésped de Prueba', sub: 'Apartamento de prueba · jue 18 a dom 21', cuadros: [
+  { id: 'foto', tipo: 'foto', tam: 'm', prioridad: 1, iniciales: 'HP' },
+  { id: 'llega', tipo: 'dato', tam: 's', prioridad: 2, k: 'Llega', v: 'Jue 18', d: '15:00' },
+  { id: 'sale', tipo: 'dato', tam: 's', prioridad: 3, k: 'Sale', v: 'Dom 21', d: '11:00' },
+  { id: 'pend', tipo: 'lista', prioridad: 5, k: 'Lo que pidió', items: [{ t: 'Cuna', v: 'Lista en la bodega' }] }
+] };
+const grabar = (p, ms) => p.evaluate((ms) => new Promise((fin) => { const r = document.querySelector('#sa-nav-root .san-ov .san-rock'), out = [], t0 = performance.now();
+  (function paso() { const b = r.getBoundingClientRect(); out.push([performance.now() - t0, b.left + b.width / 2, b.top + b.height / 2]); if (performance.now() - t0 < ms) requestAnimationFrame(paso); else fin(out); })(); }), ms);
+function salto(f) {
+  let peor = 0;
+  for (let i = 0, j = 1; j < f.length; i++) { while (j < f.length && f[j][0] - f[i][0] < 33) j++; if (j >= f.length) break; peor = Math.max(peor, Math.hypot(f[j][1] - f[i][1], f[j][2] - f[i][2]) * 16.7 / (f[j][0] - f[i][0])); }
+  return { peor: Math.round(peor * 10) / 10, total: Math.round(Math.hypot(f[f.length - 1][1] - f[0][1], f[f.length - 1][2] - f[0][2])) };
+}
+(async () => {
+  const { s, base } = await servir(); const b = await chromium.launch();
+  try {
+    for (const [W, H, n] of [[390, 844, 'iPhone'], [820, 1180, 'iPad']]) {
+      const { p, ctx } = await pagina(b, base, W, H);
+      await llamar(p); await p.waitForTimeout(1500);
+      /* la roca baja a su esquina con su viaje (sin saltos): se espera a que llegue */
+      await p.waitForFunction(([W, H]) => { const r = document.querySelector('#sa-nav-root .san-ov .san-rock').getBoundingClientRect(); return r.left + r.width / 2 > W - 70 && r.top + r.height / 2 > H - 110; }, [W, H], { timeout: 8000 }).catch(() => {});
+      /* 1 */
+      const v = await p.evaluate(() => { const r = document.querySelector('#sa-nav-root .san-ov .san-rock').getBoundingClientRect(), cv = document.querySelector('.cv'), ui = document.querySelector('#sa-nav-root .san-ov-ui');
+        return { on: !!(cv && cv.classList.contains('on')), x: r.left + r.width / 2, y: r.top + r.height / 2, d: r.width, ui: ui ? +getComputedStyle(ui).opacity : 1, pil: !!document.querySelector('.cv-pil input'), cab: !!document.querySelector('.cv-pt') }; });
+      ok(v.on && v.pil && v.cab, `${n} 1 · en la llamada se ve el chat de voz: la píldora del tema arriba y la del chat abajo`);
+      ok(v.x > W - 70 && v.y > H - 110 && v.x + v.d / 2 <= W && v.y + v.d / 2 <= H, `${n} 1 · Alma (la roca de siempre) está abajo a la derecha y entera (${Math.round(v.x)}, ${Math.round(v.y)})`);
+      ok(v.ui < .05, `${n} 1 · el estado, los subtítulos y los botones de la llamada de siempre no se ven`);
+      /* 2 */
+      await ev(p, { tipo: 'alma', texto: 'Hola. Te escucho: ¿en qué te ayudo?' }); await p.waitForTimeout(400);
+      await ev(p, { tipo: 'yo', texto: 'Dame la reserva de mañana.' }); await p.waitForTimeout(300);
+      await ev(p, { tipo: 'alma', texto: 'Claro. Aquí tienes todo.' });
+      await ev(p, { tipo: 'tarjeta', tarjeta: TARJETA, vista: 'abierta' }); await p.waitForTimeout(2500);
+      const h = await p.evaluate(() => { const ts = document.querySelectorAll('.cv-turno'), ult = ts[ts.length - 1];
+        return { turnos: ts.length, yo: ult ? ult.querySelectorAll('.cv-yo').length : 0, alma: ult ? ult.querySelectorAll('.cv-b:not(.cv-yo)').length : 0, ricas: ult ? ult.querySelectorAll('.cv-rica').length : 0,
+          tablero: /(^|\s)(tv-on|tvb-on|bv-on)(\s|$)/.test(document.documentElement.className), pt: document.querySelector('.cv-pt .cv-c').textContent }; });
+      ok(h.turnos === 2 && h.yo === 1 && h.alma >= 1, `${n} 2 · lo que dices empieza un turno y Alma contesta en él (${h.turnos} turnos)`);
+      ok(h.ricas >= 3 && !h.tablero, `${n} 2 · la tarjeta entra como burbujas ricas (${h.ricas}) y el tablero de la llamada no se pinta`);
+      ok(/Reserva · Huésped de Prueba/.test(h.pt) || /Huésped de Prueba/.test(await p.evaluate(() => document.querySelector('.cv-g b').textContent)), `${n} 2 · el encabezado dice el tema`);
+      /* 3 */
+      await ev(p, { tipo: 'yo', texto: '¿Qué necesita la huésped?' }); await p.waitForTimeout(300);
+      await ev(p, { tipo: 'alma', texto: 'Una cuna. Ya está lista.' }); await p.waitForTimeout(2600);
+      const sc = await p.evaluate(() => { const hi = document.querySelector('.cv-hilo'), ts = document.querySelectorAll('.cv-turno'), u = ts[ts.length - 1];
+        return { snap: getComputedStyle(hi).scrollSnapType, stop: getComputedStyle(u).scrollSnapStop, top: Math.round(u.getBoundingClientRect().top - hi.getBoundingClientRect().top), arriba: hi.scrollTop > 0 }; });
+      ok(/y mandatory/.test(sc.snap) && sc.stop === 'always', `${n} 3 · el hilo frena por pedido (${sc.snap}; cada turno: ${sc.stop})`);
+      ok(sc.arriba && sc.top < 120, `${n} 3 · lo viejo sube y se esconde: el último pedido queda arriba del hilo (${sc.top} px)`);
+      /* 4 */
+      await p.fill('.cv-pil input', 'Escrito de prueba.'); await p.click('.cv-env'); await p.waitForTimeout(500);
+      await ev(p, { tipo: 'yo', texto: 'Escrito de prueba.' }); await p.waitForTimeout(300);
+      const es = await p.evaluate(() => ({ texto: window.__nativa.filter((m) => m && m.accion === 'voz' && m.que === 'texto' && m.texto === 'Escrito de prueba.').length, burbujas: [...document.querySelectorAll('.cv-yo .cv-bt')].filter((x) => x.textContent === 'Escrito de prueba.').length }));
+      ok(es.texto === 1 && es.burbujas === 1, `${n} 4 · lo escrito va a la misma llamada (la app recibe «texto»: ${es.texto}) y su eco no se repite (${es.burbujas} burbuja)`);
+      /* 5 */
+      const g = grabar(p, 4000); await p.waitForTimeout(50);
+      await p.click('.cv-colgar'); await p.waitForTimeout(150);
+      const colgo = await p.evaluate(() => window.__nativa.filter((m) => m && m.accion === 'voz' && m.que === 'colgar').length);
+      ok(colgo === 1, `${n} 5 · el botón de colgar cuelga la llamada (la app recibe «colgar»: ${colgo})`);
+      await ev(p, { tipo: 'estado', estado: 'lista', pausada: false });
+      const r = salto(await g);
+      const fin = await p.evaluate(() => ({ on: document.querySelector('.cv').classList.contains('on'), cvon: document.documentElement.classList.contains('cv-on') }));
+      ok(!fin.on && !fin.cvon, `${n} 5 · al colgar, el chat de voz se va`);
+      ok(r.total > 150 && r.peor <= MAX, `${n} 5 · y Alma vuelve al centro con su viaje (${r.total} px; el peor cuadro ${r.peor} px, máximo ${MAX})`);
+      ok(!p._errores.length, `${n} · sin errores en la página` + (p._errores.length ? ': ' + p._errores[0] : ''));
+      await ctx.close();
+    }
+  } finally { await b.close(); s.close(); }
+  process.exit(fallo);
+})().catch((e) => { console.log('::error::' + (e && e.message || e)); process.exit(1); });

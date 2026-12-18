@@ -99,6 +99,11 @@ jobs:
         # 8-dic-2026: Juan perdió «Narrar», pidió la librería de las órbitas y la barra «Pregúntame» en otras pantallas; «Descartar» no cerraba nada.
         run: node .github/lo-que-pienso.js .
 
+      - name: Chat de voz - la llamada en el inicio con el diseño de Lo que pienso, Alma abajo a la derecha, burbujas ricas y freno por pedido
+        # 17-dic-2026: Juan eligió la forma C (Píldora y burbujas) en la prueba del chat de voz. Decisión 106.
+        # La parte del navegador (iPhone 390 x 844 e iPad 820 x 1180, la voz simulada) es .github/chat-voz-navegador.js: se corre a mano y la prueban los bots al unir.
+        run: node .github/chat-voz.js
+
       - name: Chat con Alma - un mensaje se pinta una sola vez y cada burbuja lleva su hora
         # 2-dic-2026: Juan veía sus mensajes dos veces (el eco de la llamada) y pidió horas tipo WhatsApp.
         run: node .github/chat-una-vez.js .

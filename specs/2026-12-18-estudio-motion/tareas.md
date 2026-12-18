@@ -4,4 +4,4 @@
 - [x] T3 [H1] El workflow «Hacer video» · prueba: corrida real después de unir.
 - [x] T4 [H2] La herramienta hacer_video de Alma (agente.js), solo el principal y por escrito · prueba: .github/motion.js 3.
 - [x] T5 [H1] Skill /estudio, glosario, mapa de funciones, Decisión 119.
-- [ ] T6 [H1] Video de ejemplo de verdad («Alma te ayuda a ordenar tu teléfono», 15 s, 9:16) en el Drive (después de unir y publicar).
+- [x] T6 [H1] Video de ejemplo de verdad («Alma te ayuda a ordenar tu teléfono», 15 s, 9:16) en el Drive (después de unir y publicar).

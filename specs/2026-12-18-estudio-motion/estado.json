@@ -11,9 +11,13 @@
     "tareas": "2026-12-18",
     "construir": "2026-12-18",
     "converger": "2026-12-18",
-    "consejo": "2026-12-18"
+    "consejo": "2026-12-18",
+    "cierre": "2026-12-18"
   },
-  "veredicto": null,
-  "prs": [],
-  "registro": null
+  "veredicto": "unido",
+  "prs": [
+    1891,
+    1893
+  ],
+  "registro": "pjmxsja9o5778"
 }

@@ -156,3 +156,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 114 | [Todo trabajo pasa por el Consejo de expertos antes de llegarle a Juan](114-consejo-de-expertos.md) | vigente |
 | 113 | [Reseñas difíciles: análisis el mismo día, respuesta pública a los 10 días con el sí de Juan](113-resenas-dificiles.md) | vigente |
 | 115 | [Lo trabado de Juan se retoma solo: Los 4 no se quedan atorados](115-los-4-retoman-lo-trabado.md) | vigente |
+| 116 | [Los 4 bloquean el valor de una llave, no la palabra](116-los-4-bloquean-el-valor-de-una-llave.md) | vigente |

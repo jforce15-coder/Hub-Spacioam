@@ -55,6 +55,15 @@
       "revisiones": [".github/astro-vida.js"]
     },
     {
+      "id": "aviso-en-la-hora",
+      "funcion": "El aviso del inicio va dentro de la Tarjeta de la hora",
+      "app": "Alma (inicio, en la app de iPhone y en el navegador)",
+      "para_juan": "Cuando Alma tiene algo que decidir y sale el aviso solo, ya no tapa la barra de arriba: el centro (la hora y el día) se transforma en el aviso, la Carpeta, el Navegador y Ajustes se quedan quietos, y al rato el aviso se va hacia arriba y vuelve la hora.",
+      "como_verificar": ["Abre alma/inicio.html en el teléfono con una decisión sin ver: el aviso sale en el centro de la barra de arriba, no encima.", "Carpeta, Navegador y Ajustes no se mueven ni quedan tapados.", "Tócalo: se abre la decisión como antes.", "Déjalo: a los pocos segundos se va hacia arriba y vuelve la hora."],
+      "sin_bot": "El bot genérico no puede hacer llegar una decisión; .github/aviso-en-la-hora-navegador.js la simula (mensajes_sin_leer de ejemplo) y mide el aviso, los botones y la hora.",
+      "revisiones": [".github/notif-ajustes.js", ".github/aviso-en-la-hora-navegador.js"]
+    },
+    {
       "id": "alma-tranquila",
       "funcion": "Alma tranquila: Microexpresiones en reposo, Expresiones solo en la conversación y la roca quieta al colgar",
       "app": "Alma (inicio, en la app de iPhone y en el navegador)",

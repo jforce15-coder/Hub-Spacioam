@@ -520,5 +520,18 @@ function caja(o) {
   ok(/mensajeIsla_/.test(MJ) && /m\.isla === 'accion'/.test(MJ), '14 · mensajes_sin_leer solo devuelve lo que pide algo');
 }
 
+/* ── 15. El aviso del inicio va dentro de la Tarjeta de la hora (Juan, 18-dic-2026, con la captura del iPhone: el aviso
+   encima de la Barra de arriba tapaba la hora, Carpeta y Navegador). La parte con navegador es
+   .github/aviso-en-la-hora-navegador.js. Decisión 144 (docs/decisiones/144-el-aviso-va-en-la-hora.md) ── */
+{
+  const SD = fs.readFileSync(path.join(RAIZ, 'js', 'sa-destino.js'), 'utf8'), INI = fs.readFileSync(path.join(RAIZ, 'alma', 'inicio.html'), 'utf8');
+  const ban = (SD.match(/function banner\(m\) \{[\s\S]*?\n  \}/) || [''])[0];
+  ok(/var lugar = lugarAviso\(\);/.test(ban) && /lugar\.appendChild\(b\)/.test(ban) && /if \(lugar\) \{/.test(ban), '15 · el banner pregunta a lugarAviso() y, si hay lugar, nace dentro de él (su hijo: no puede pintarse fuera)');
+  ok((SD.match(/data-sa-aviso-lugar/g) || []).length >= 1 && /function lugarAviso\(\)/.test(SD) && (SD.match(/= lugarAviso\(\)/g) || []).length === 1, '15 · una sola puerta: lugarAviso() se declara una vez y solo banner() la usa');
+  ok(/id="aviso-hora" data-sa-aviso-lugar="ini-arriba"/.test(INI) && /id="tb-hora"[^>]*data-sa-aviso-cede/.test(INI) && /class="hola"[^>]*data-sa-aviso-cede/.test(INI), '15 · el inicio marca su lugar (#aviso-hora, el centro de la Barra de arriba) y lo que le cede (la hora y el saludo)');
+  ok(/:is\(\.ini-arriba, #aviso-hora\)/.test(INI), '15 · el lugar del aviso se aparta con la barra (san-ocupada, hoja, Tablero)');
+  ok(/if \(M\.banner && !enHora\(M\.banner\)\) colocarBanner/.test(SD) && /horaVuelve\(\)/.test(SD), '15 · en la hora nadie lo recoloca en fixed, y al irse la hora vuelve');
+}
+
 if (fallo) process.exit(1);
 console.log('Todo bien.');

@@ -218,6 +218,13 @@
     ".sa-destino-mensaje .hecho{margin-top:12px;font-weight:600}.sa-destino-mensaje .hecho small{display:block;margin-top:4px;font-weight:400;opacity:.75}.sa-destino-mensaje .pista{margin-top:10px;font-size:12px;opacity:.6;text-align:center}" +
     ".sa-destino-banner{position:fixed;z-index:2147483000;display:flex;align-items:center;gap:10px;box-sizing:border-box;padding:0 14px 0 9px;border:0;border-radius:999px;font:600 14px/1.25 -apple-system,system-ui,sans-serif;text-align:left;cursor:pointer;touch-action:none;box-shadow:0 10px 24px -10px rgba(0,0,0,.6)}" +
     ".sa-destino-banner .bt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sa-destino-banner .bt small{display:block;font-size:12px;font-weight:500;opacity:.62;overflow:hidden;text-overflow:ellipsis}.sa-destino-banner .chev{flex:none;font-size:18px;opacity:.5}" +
+    /* En la Tarjeta de la hora (Decisión 144): ocupa el centro de la barra, en su vidrio y con su letra; la hora le cede. */
+    ".sa-destino-banner.en-hora{position:absolute;left:0;right:0;top:0;width:auto;height:100%;min-height:44px;z-index:1;gap:8px;padding:0 10px 0 14px;font-family:inherit;font-size:calc(13px * var(--ini-k,1));background:var(--vid-tono,rgba(255,255,255,.4));color:var(--vid-tx,#2F2E2E);box-shadow:inset 0 0 0 1px var(--vid-luz,rgba(255,255,255,.5));pointer-events:auto;-webkit-tap-highlight-color:transparent}" +
+    ".sa-destino-banner.en-hora .bt small{font-size:calc(11px * var(--ini-k,1));opacity:.72}.sa-destino-banner.en-hora .chev{opacity:.6}" +
+    ".sa-destino-banner.en-hora .pt{flex:none;width:8px;height:8px;border-radius:50%;background:#E9826A;animation:sad-late 1.6s ease-out 2}" +
+    "@keyframes sad-late{0%{box-shadow:0 0 0 0 rgba(233,130,106,.6)}100%{box-shadow:0 0 0 8px rgba(233,130,106,0)}}" +
+    "html.sad-en-hora [data-sa-aviso-cede]{opacity:0!important;filter:blur(4px);pointer-events:none!important;transition:opacity .25s ease,filter .25s ease!important}" +
+    "@media (prefers-reduced-motion:reduce){.sa-destino-banner.en-hora .pt{animation:none}html.sad-en-hora [data-sa-aviso-cede]{filter:none}}" +
     ".sa-destino-chip{position:fixed;z-index:2147483000;display:flex;align-items:center;gap:6px;min-height:32px;min-width:44px;padding:0 12px;border:0;border-radius:999px;background:#111;color:#fff;font:600 13px -apple-system,system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.25)}.sa-destino-chip i{width:8px;height:8px;border-radius:50%;background:#E9826A}";
   function estilo() { if (d.getElementById("sa-destino-css")) return; var st = d.createElement("style"); st.id = "sa-destino-css"; st.textContent = CSS; (d.head || d.documentElement).appendChild(st); }
   /* La forma de salir y volver a la isla: la ventanita encogida al ancho y al alto de la isla, en su lugar. */
@@ -239,6 +246,29 @@
     a.style.setProperty("translate", "none", "important");
   }
 
+  /* EL AVISO DEL INICIO VA DENTRO DE LA TARJETA DE LA HORA (Juan, 18-dic-2026, con la captura del iPhone: el banner
+     «toca para decidir» colgaba de la isla y quedaba encima de la Barra de arriba, tapando la hora, Carpeta y Navegador: «el
+     botón de archivo, settings y browser se quedan fijos, y toda la parte de la hora, el día y todo que está en el centro,
+     cuando entra una notificación, eso se va a cambiar y ahí se va a desplegar la notificación… y después se quita con
+     animación y vuelve a la versión anterior»). Una página que tiene lugar para el aviso lo marca con
+     data-sa-aviso-lugar="<id del vidrio que lo lleva>" (el inicio: #aviso-hora, el centro de la Barra de arriba). lugarAviso()
+     es la única puerta: si ese lugar se ve (y su vidrio también), el banner nace DENTRO de él (es su hijo: no puede pintarse
+     fuera ni tapar los botones redondos, y se mueve con la barra), mide lo que mide el centro y lo de [data-sa-aviso-cede]
+     (la hora y el saludo) se funde mientras está (html.sad-en-hora). Sin lugar, o con la barra apartada, cuelga de la isla
+     como antes (Decisión 092). Ahí no lleva el hueco de Alma: la roca se queda donde está y nada le pasa por encima.
+     Decisión 144 (docs/decisiones/144-el-aviso-va-en-la-hora.md) */
+  var LUGAR_MIN = 120;
+  function visible(e) { try { var cs = w.getComputedStyle(e); return cs.display !== "none" && cs.visibility !== "hidden" && parseFloat(cs.opacity || "1") >= 0.5; } catch (x) { return false; } }
+  function lugarAviso() {
+    var l = d.querySelector("[data-sa-aviso-lugar]"); if (!l || !visible(l)) return null;
+    var r = l.getBoundingClientRect(); if (r.width < LUGAR_MIN || r.height < 30) return null;
+    var g = d.getElementById(l.getAttribute("data-sa-aviso-lugar") || ""); if (g && !visible(g)) return null;
+    return l;
+  }
+  function enHora(b) { return !!(b && b.classList.contains("en-hora")); }
+  /* La hora vuelve cuando ya no queda ningún aviso en su lugar. */
+  function horaVuelve() { if (!enHora(M.banner)) d.documentElement.classList.remove("sad-en-hora"); }
+
   /* ── B · el banner angosto que cuelga de la isla ── */
   function colocarBanner(b) {
     var k = marcoBanner(ancla(), w.innerWidth, { arriba: arribaSeguro() });
@@ -259,19 +289,29 @@
     var bt = d.createElement("span"); bt.className = "bt"; bt.appendChild(d.createTextNode(tit));
     var sm = d.createElement("small"); sm.textContent = de.length > 16 ? de : de + " · toca para decidir"; bt.appendChild(sm);
     var ch = d.createElement("span"); ch.className = "chev"; ch.setAttribute("aria-hidden", "true"); ch.textContent = "›";
+    var lugar = lugarAviso();
+    if (lugar) {   // en la Tarjeta de la hora: sin hueco de Alma (la roca no viaja), un punto coral en su lugar (Decisión 144)
+      b.classList.add("en-hora"); b.removeAttribute("data-sa-hoja"); b.removeAttribute("data-al-paso");   // sigue a la barra, que ya es su objeto (Decisión 040)
+      hu = d.createElement("span"); hu.className = "pt"; hu.setAttribute("aria-hidden", "true"); hu.style.animationDuration = ms(1600) + "ms";
+    }
     b.appendChild(hu); b.appendChild(bt); b.appendChild(ch);
     b.addEventListener("sa-roca", function (e) { if (e && e.stopPropagation) e.stopPropagation(); });   // tocar a Alma en su hueco es tocar el banner
     var y0 = null;
     b.addEventListener("pointerdown", function (e) { y0 = e.clientY; });
     b.addEventListener("pointerup", function (e) { var dy = y0 == null ? 0 : e.clientY - y0; y0 = null; if (dy < -24) { b.dataset.subio = "1"; recogerBanner(true); } });
     b.onclick = function () { if (b.dataset.subio) return; quitarBanner(); M.min = false; chip(); pintar(true); };   // A: la isla crece
-    (d.body || d.documentElement).appendChild(b); M.banner = b; colocarBanner(b);
-    animar(b, desdeIsla(b), { transform: "none", opacity: 1 }, 380);
+    if (lugar) {
+      lugar.appendChild(b); M.banner = b; d.documentElement.classList.add("sad-en-hora");
+      animar(b, { transform: "translateY(60%) scale(.92)", opacity: 0, filter: "blur(4px)" }, { transform: "none", opacity: 1, filter: "blur(0)" }, 420);
+    } else {
+      (d.body || d.documentElement).appendChild(b); M.banner = b; colocarBanner(b);
+      animar(b, desdeIsla(b), { transform: "none", opacity: 1 }, 380);
+    }
     clearTimeout(M.bannerT); M.bannerT = setTimeout(function () { if (M.banner === b) recogerBanner(false); }, ms(BANNER_S * 1000));
   }
   function quitarBanner() {
     clearTimeout(M.bannerT); var b = M.banner; M.banner = null; if (!b) return;
-    var hu = b.querySelector("[data-sa-hueco]"); if (hu) hu.removeAttribute("data-sa-hueco"); b.remove();
+    var hu = b.querySelector("[data-sa-hueco]"); if (hu) hu.removeAttribute("data-sa-hueco"); b.remove(); horaVuelve();
   }
   /* El banner vuelve a la isla y queda el número. calla: Juan lo apartó (tocar fuera, hacia arriba): nada sale solo un rato. */
   function recogerBanner(calla) {
@@ -279,7 +319,8 @@
     clearTimeout(M.bannerT); M.banner = null; M.min = true;
     if (calla) guardar(K_CALLA, Date.now() + CALLA_MIN * 60000);
     var hu = b.querySelector("[data-sa-hueco]"); if (hu) hu.removeAttribute("data-sa-hueco");   // Alma vuelve a su lugar ya
-    animar(b, { transform: "none", opacity: 1 }, desdeIsla(b), 260, function () { b.remove(); });
+    if (enHora(b)) animar(b, { transform: "none", opacity: 1, filter: "blur(0)" }, { transform: "translateY(-55%) scale(.92)", opacity: 0, filter: "blur(4px)" }, 300, function () { b.remove(); horaVuelve(); });   // se va hacia arriba y vuelve la hora
+    else animar(b, { transform: "none", opacity: 1 }, desdeIsla(b), 260, function () { b.remove(); });
     senal(); chip();
   }
 
@@ -528,7 +569,7 @@
       poner(r.mensajes || [], false);
     });
   }
-  w.addEventListener("resize", function () { if (M.el) colocar(M.el); if (M.banner) colocarBanner(M.banner); if (M.chip) chip(); });
+  w.addEventListener("resize", function () { if (M.el) colocar(M.el); if (M.banner && !enHora(M.banner)) colocarBanner(M.banner); if (M.chip) chip(); });
 
 
   /* t: "pend" | "noti"; id: el de la tarjeta o "" para la lista. */

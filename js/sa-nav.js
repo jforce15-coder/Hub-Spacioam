@@ -2937,7 +2937,7 @@
   function controlDeHoja(p, r) {
     var H = d.querySelectorAll(HOJA_SEL), area = TP_HOJA * VW() * VH();
     for (var k = 0; k < H.length; k++) {
-      var h = H[k]; if (root && root.contains(h)) continue;
+      var h = H[k]; if ((root && root.contains(h)) || h.hasAttribute("data-sa-hoja") || (h.querySelector && h.querySelector("[data-sa-hueco]"))) continue;   // la hoja con hueco ya le da su lugar a la roca (huecoSigue)
       var hb = h.getBoundingClientRect(); if (!hb.width || !hb.height) continue;   // escondida: nada que mirar (lo barato primero)
       var cp = capaDe(h), rr = cp.el.getBoundingClientRect(); if (!cp.fija || rr.width * rr.height < area) continue;
       var L = h.querySelectorAll(LIBRE_SEL);

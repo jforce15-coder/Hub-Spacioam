@@ -29,7 +29,7 @@ var PROGRESO_ETAPAS_ = [
   { k: 'reintentando', t: 'Reintentando', rol: 'revisor', n: 3, desvio: true },
   { k: 'decision', t: 'Espera tu decisión', rol: 'coordinador', espera: true },
   { k: 'detenido', t: 'Detenido', rol: 'revisor', espera: true },
-  { k: 'unido', t: 'Unido', rol: 'navegador', n: 4 },
+  { k: 'unido', t: 'Casi listo', rol: 'navegador', n: 4 },   // «Unido» es de GitHub: Juan ve «Casi listo» (18-dic-2026)
   { k: 'publicado', t: 'Publicado', rol: 'navegador', n: 5 },
   { k: 'en_app', t: 'En tu app', rol: 'navegador', n: 6 }
 ];
@@ -61,12 +61,12 @@ function progresoCorto_(s, n) { s = String(s || '').replace(/\s+/g, ' ').trim();
 function progresoDelPr_(pr, choco, cliente, ahora) {
   var ck = pr.checks || null, pub = pr.pub || null, app = /alma-app$/i.test(pr.repo || '');
   var cuenta = function (c) { return c && c.total ? c.ok + ' de ' + c.total : ''; };
-  if (pr.estado === 'cerrado') return { k: 'detenido', frase: 'Se cerró sin unir', choco: '', rol: 'revisor' };
+  if (pr.estado === 'cerrado') return { k: 'detenido', frase: 'El cambio se canceló', choco: '', rol: 'revisor' };
   if (pr.estado === 'unido') {
     if (pub && pub.fallas) return { k: 'detenido', frase: progresoCorto_('Falló al publicar: «' + (pub.falla || 'una revisión') + '»', 80), choco: '', rol: 'revisor' };
     var desde = Number(pr.unido_ts) || 0;
     var corriendo = !pub || pub.corriendo || (!pub.total && ahora - desde < 300000);
-    if (corriendo) return { k: 'unido', frase: pub && pub.total ? 'Unido; publicándose (' + cuenta(pub) + ')' : 'Unido; empieza a publicarse', choco: '' };
+    if (corriendo) return { k: 'unido', frase: pub && pub.total ? 'Publicándose (' + cuenta(pub) + ')' : 'Empieza a publicarse', choco: '' };
     if (app) {
       var b = Number(pr.build) || 0, mio = Number(cliente && cliente.build) || 0;
       if (b && mio >= b) return { k: 'en_app', frase: 'Ya está en tu app (versión ' + b + ')', choco: '' };
@@ -83,7 +83,7 @@ function progresoDelPr_(pr, choco, cliente, ahora) {
   if (ck.fallas) return { k: 'detenido', frase: progresoCorto_('Falló la revisión «' + (ck.falla || 'una revisión') + '»', 80), choco: choco || '', rol: 'revisor' };
   if (!ck.total) return { k: vieneDeChoque ? 'adaptando' : 'construyendo', frase: vieneDeChoque ? 'Adaptando el cambio al otro' : 'Ya está el cambio; empiezan las revisiones', choco: choco || '' };
   if (ck.corriendo) return { k: vieneDeChoque ? 'reintentando' : 'probando', frase: (vieneDeChoque ? 'Revisando otra vez: ' : 'Revisando: ') + cuenta(ck) + ' listas', choco: choco || '' };
-  return { k: 'probando', frase: 'Pasó las ' + ck.total + ' revisiones; falta unirlo', choco: '' };
+  return { k: 'probando', frase: 'Pasó las ' + ck.total + ' revisiones; falta publicarlo', choco: '' };
 }
 
 /* LA FUNCIÓN ÚNICA. p: el proyecto del registro (regVista_). h: { prs: [pr…], choques: { "repo#n": sha }, cliente:
@@ -112,7 +112,7 @@ function progresoEtapa_(p, h, ahora) {
   var est = String(p.estado || 'en trabajo'), kit = p.kit || null;
   /* lo que dice el registro solo (sin PR) */
   var base;
-  if (est === 'unido') base = { k: 'unido', frase: 'Unido' };
+  if (est === 'unido') base = { k: 'unido', frase: 'Casi listo' };
   else if (est === 'listo' || est === 'cerrado' || est === 'archivado') base = { k: 'en_app', frase: 'Ya está' };
   else if (kit && /^(construir|converger|cierre)$/.test(kit.fase || '')) base = { k: 'construyendo', frase: 'Haciendo el cambio' };
   else if (kit && kit.fase) base = { k: 'analizando', frase: progresoCorto_('Armando el plan (fase ' + kit.fase + ')', 60) };
@@ -263,12 +263,88 @@ function progresoFijadosLeer_() { try { return JSON.parse(PropertiesService.getS
 function progresoFijadosGuardar_(l) { PropertiesService.getScriptProperties().setProperty('PROGRESO_FIJADOS', JSON.stringify(l || [])); }
 
 /* Un pedido del registro con su etapa (y la memoria al día). */
+/* ═══ LAS SECCIONES (Juan, 18-dic-2026; eligió B · Secciones en el banco pv:1u3ec78XrrteNLnx4LZgAcIB1_cah5h3J): «que se viera
+   primero cuáles están trabajando y cuáles están en cola… que los tags realmente sean filtros… y ahí mismo poder tomar la
+   decisión». Y: «quitar la parte de ver la unión de GitHub y el número… es un registro interno». Decisión 143 (docs/decisiones/143-progreso-por-secciones.md).
+   · progresoGrupo_ (pura) pone cada pedido en UNA sección: trabajando · cola · decision · frenada · lista. «Recibido» ya no
+     es una etapa parada: si nadie lo tomó, está en cola (antes se veía como «parado»). Lo toma alguien cuando espera a
+     Claudio o a Alma, o cuando una sesión lo tocó hace menos de PROGRESO_TOMADO_MS_ (la misma ventana que la cola de sesión).
+   · progresoOrdenar_ (pura): los que trabajan llevan su lugar (1, 2, 3…; PROGRESO_LUGARES_ son los de la cola de sesión) y
+     la cola su turno, en el MISMO orden que toma la cola de sesión (colasesion.js: primero los chicos —con una elección de
+     Juan o un que_falta corto— y dentro de cada grupo el más viejo).
+   · progresoAccion_ (pura): lo que Juan puede hacer ahí mismo, por los caminos que ya existen (nada nuevo que contestar):
+     elegir A · B · C (pruebaElegir), tocar una opción o escribir (pendienteResponder con pj: o mp:), «Ya lo hice»
+     (pendienteResolver) y reintentar un video (progreso_reintentar).
+   · Los cambios de GitHub (prs) ya no viajan a la pantalla: solo con { cambios: true }, para el reporte «Cambios por pedido»
+     (Centro de mando › Reportes, reportes.js). */
+var PROGRESO_GRUPOS_ = ['trabajando', 'cola', 'decision', 'frenada', 'lista'];
+var PROGRESO_LUGARES_ = 3;                    // los de la cola de sesión (COLA_SESION_MAX_): 3 a la vez
+var PROGRESO_TOMADO_MS_ = 6 * 3600000;       // una sesión que lo tocó hace menos de 6 h lo está haciendo (COLA_SESION_REPETIR_H_)
+var PROGRESO_CHICO_ = 140;                   // un que_falta de hasta 140 letras es un pedido chico (COLA_SESION_CHICO_)
+
+/* p: regVista_ (o {} en un trámite o un video). e: la etapa de progresoEtapa_. → { g, motivo } */
+function progresoGrupo_(p, e, ahora) {
+  p = p || {}; e = e || {}; ahora = Number(ahora) || Date.now();
+  if (e.tono === 'decision') return { g: 'decision', motivo: '' };
+  if (e.tono === 'detenido') return { g: 'frenada', motivo: e.frase || '' };
+  if (e.hecho) return { g: 'lista', motivo: '' };
+  if (e.k !== 'recibido') return { g: 'trabajando', motivo: '' };
+  var q = String(p.quien_espera || '').toLowerCase(), u = p.ultimo || null;
+  var tomado = /^(claudio|claude|alma)/.test(q) || !!(u && u.de === 'sesion' && ahora - (Number(u.ts) || 0) < PROGRESO_TOMADO_MS_);
+  return { g: tomado ? 'trabajando' : 'cola', motivo: '' };
+}
+/* Un pedido chico (entra primero a la cola): con una elección de Juan en su prueba o con un que_falta corto. */
+function progresoChico_(p) {
+  var el = p && p.anotaciones && p.anotaciones.eleccion, falta = String((p && p.que_falta) || '').replace(/\s+/g, ' ').trim();
+  return !!(el && Object.keys(el).length) || (falta.length > 0 && falta.length <= PROGRESO_CHICO_);
+}
+/* Lo que Juan puede hacer ahí mismo (decidir, responder, «Ya lo hice», reintentar), o null. id: el de Pendientes (pj: o mp:). */
+function progresoAccion_(p, e) {
+  p = p || {}; e = e || {};
+  if (e.tono !== 'decision' && e.tono !== 'detenido') return null;
+  var a = p.accion || {}, g = p.guion || {}, el = (p.anotaciones && p.anotaciones.eleccion) || {};
+  var rid = (p.origen === 'sesion_claude_code' ? 'pj:' : 'mp:') + p.id, corto = function (t, n) { return progresoCorto_(t, n || 240); };
+  if (e.tono === 'detenido') {
+    if (p.tipo === 'desbloquear') return { tipo: 'hecho', pregunta: corto(p.que_falta || 'Hay algo que solo tú puedes hacer'), porque: corto(a.pasa || ''), pasos: (a.pasos || []).slice(0, 6).map(function (x) { return corto(x, 160); }), url: a.url || '', id: rid };
+    return null;
+  }
+  var grupos = (g.opciones || []).filter(function (x) { return x && x.grupo && (x.opciones || []).length && !el[x.grupo]; }).slice(0, 3).map(function (x) {
+    return { grupo: String(x.grupo), titulo: corto(x.titulo || '', 120), opciones: x.opciones.slice(0, 6).map(function (o) { return { k: String(o.k || ''), t: corto(o.t || '', 80) }; }) };
+  });
+  if (p.estado === 'por probar' && grupos.length) return { tipo: 'elegir', pregunta: grupos[0].titulo || corto(g.titulo || 'Elige tu opción'), porque: corto(g.intro || ''), grupos: grupos, proyecto_id: p.id, prueba: 'pr:' + p.id };
+  var qs = a.preguntas || [];
+  if (qs.length) {
+    var q = qs[0], o = (q.o || []).slice(0, 5);
+    return { tipo: 'opciones', pregunta: corto(q.p || p.que_falta || 'Te toca decidir'), porque: corto(a.pasa || ''), opciones: o, recomendada: o[Number(q.r) || 0] || '', id: rid + (qs.length > 1 ? '~' + q.k : ''), quedan: qs.length };
+  }
+  if (p.tipo === 'revisar') return { tipo: 'opciones', pregunta: corto(p.que_falta || 'Revísalo y dime si sale así'), porque: corto(a.pasa || ''), opciones: ['Aprobado, sale así', 'Necesita cambios'], recomendada: '', url: a.revisar || '', id: rid, quedan: 1 };
+  if (p.tipo === 'desbloquear') return { tipo: 'hecho', pregunta: corto(p.que_falta || 'Hay algo que solo tú puedes hacer'), porque: corto(a.pasa || ''), pasos: (a.pasos || []).slice(0, 6).map(function (x) { return corto(x, 160); }), url: a.url || '', id: rid };
+  return { tipo: 'texto', pregunta: corto(p.que_falta || 'Te toca decidir'), porque: corto(a.pasa || ''), id: rid };
+}
+/* Puro: el orden de la pantalla (las secciones en PROGRESO_GRUPOS_), el lugar de los que trabajan y el turno de la cola. */
+function progresoOrdenar_(pedidos) {
+  var pos = function (x) { var i = PROGRESO_GRUPOS_.indexOf(x.grupo); return i < 0 ? 9 : i; };
+  var act = function (x) { return Number(x.actualizado) || 0; };
+  var l = (pedidos || []).slice().sort(function (a, b) {
+    return pos(a) - pos(b) || (a.grupo === 'cola' ? ((b.chico ? 1 : 0) - (a.chico ? 1 : 0) || act(a) - act(b)) : act(b) - act(a));
+  });
+  var n = { trabajando: 0, cola: 0 };
+  l.forEach(function (x) {
+    if (x.grupo === 'trabajando') x.lugar = ++n.trabajando;
+    if (x.grupo === 'cola') x.turno = ++n.cola;
+    delete x.chico;
+  });
+  return l;
+}
+
 function progresoDe_(p, cliente, ahora) {
   var mem = progresoMemLeer_(p.id), prs = progresoPrsDe_(p).map(function (x) { try { return progresoPr_(x.repo, x.numero); } catch (e) { return null; } }).filter(Boolean);
   var e = progresoEtapa_(p, { prs: prs, choques: mem.c || {}, cliente: cliente }, ahora);
   var log = progresoLog_(mem.l, e, ahora);
   if (JSON.stringify(log) !== JSON.stringify(mem.l) || JSON.stringify(e.choques) !== JSON.stringify(mem.c || {})) progresoMemGuardar_(p.id, { c: e.choques, l: log });
+  var gr = progresoGrupo_(p, e, ahora);
   return { id: p.id, nombre: progresoCorto_(p.nombre, 70), corto: tituloEnCuatro_(p.nombre), ruta: p.ruta && p.ruta.texto || '', etapa: { k: e.k, t: e.t, rol: e.rol, quien: e.quien, n: e.n, tono: e.tono, frase: e.frase, hecho: e.hecho, desvio: e.desvio },
+    grupo: gr.g, motivo: gr.motivo, accion: progresoAccion_(p, e), chico: gr.g === 'cola' && progresoChico_(p),
     log: log.map(function (x) { return { k: x[0], t: progresoEtapaDe_(x[0]).t, ts: x[1], frase: x[2] }; }), prs: prs.map(function (x) { return 'https://github.com/' + x.repo + '/pull/' + x.numero; }), actualizado: p.actualizado || 0 };
 }
 
@@ -302,6 +378,8 @@ function progresoLista_(adm, b) {
     if (!ids[v.id]) cand[v.id] = 1;
     pedidos.push({ id: v.id, nombre: progresoCorto_(v.que, 70), corto: typeof tituloEnCuatro_ === 'function' ? tituloEnCuatro_(v.que) : progresoCorto_(v.que, 28), ruta: 'Los 4 › Trámite',
       etapa: { k: e.k, t: e.t, rol: e.rol, quien: e.quien, n: e.n, tono: e.tono, frase: e.frase, hecho: e.hecho, desvio: false, tramite: true },
+      grupo: progresoGrupo_({}, e, ahora).g, motivo: e.tono === 'detenido' ? e.frase : '',
+      accion: v.estado === 'te_toca' && v.te_toca ? { tipo: 'esfera', pregunta: progresoCorto_(v.te_toca.t, 240), porque: progresoCorto_(v.te_toca.porque || '', 240) } : null,
       log: [], prs: [], actualizado: Number(v.mov) || 0, tramite: { pasos: v.pasos.map(function (x) { return { t: x.t, estado: x.estado, previo: x.previo, toca: x.toca }; }), te_toca: v.te_toca, estado: v.estado, pedido: v.pedido } });
   });
   /* Los videos del Estudio de motion atorados: «mo:<id>», la isla los muestra solos y su línea de tiempo trae Reintentar. */
@@ -311,8 +389,12 @@ function progresoLista_(adm, b) {
     if (!ids[mid]) cand[mid] = 1;
     pedidos.push({ id: mid, nombre: progresoCorto_('Video · ' + m.titulo, 70), corto: typeof tituloEnCuatro_ === 'function' ? tituloEnCuatro_('Video ' + m.titulo) : progresoCorto_(m.titulo, 28), ruta: 'Estudio de motion',
       etapa: { k: e.k, t: e.t, rol: e.rol, quien: e.quien, n: e.n, tono: e.tono, frase: e.frase, hecho: false, desvio: false, motion: true },
+      grupo: 'frenada', motivo: e.frase, accion: { tipo: 'reintentar', pregunta: e.frase },
       log: [], prs: [], actualizado: Number(m.mov) || ahora, motion: { reintentar: true } });
   });
+  pedidos = progresoOrdenar_(pedidos);
+  /* Los cambios de GitHub son registro interno (Juan, 18-dic-2026): solo para el reporte «Cambios por pedido». */
+  if (!b.cambios) pedidos.forEach(function (x) { delete x.prs; });
   pedidos.forEach(function (x) { etapas[x.id] = x.etapa; });
   var v = progresoFijadosVivos_(fij, etapas, ahora);
   if (v.cambio) progresoFijadosGuardar_(v.fijados);
@@ -322,7 +404,7 @@ function progresoLista_(adm, b) {
   pedidos.forEach(function (x) { x.fijado = !!fijados.some(function (f) { return f.id === x.id; }); });
   /* Después de los fijados, las que la isla muestra sola (no cuentan como fijadas: el botón Fijar sigue igual). */
   fijados = fijados.concat(progresoAuto_(pedidos.filter(function (x) { return cand[x.id] && !x.fijado; }), ahora)).slice(0, PROGRESO_FIJADOS_MAX_);
-  return { ok: true, ahora: ahora, etapas: PROGRESO_ETAPAS_, linea: PROGRESO_LINEA_, roles: PROGRESO_ROLES_, pedidos: b.solo_fijados ? pedidos.filter(function (x) { return x.fijado; }) : pedidos, fijados: fijados, max: PROGRESO_FIJADOS_MAX_, queda_ms: PROGRESO_QUEDA_MS_ };
+  return { ok: true, ahora: ahora, etapas: PROGRESO_ETAPAS_, linea: PROGRESO_LINEA_, roles: PROGRESO_ROLES_, pedidos: b.solo_fijados ? pedidos.filter(function (x) { return x.fijado; }) : pedidos, fijados: fijados, max: PROGRESO_FIJADOS_MAX_, queda_ms: PROGRESO_QUEDA_MS_, grupos: PROGRESO_GRUPOS_, lugares: PROGRESO_LUGARES_ };
 }
 /* progreso_fijar { id, fijar } → fija o suelta un pedido en la Isla */
 function progresoFijarApi_(ses, b) {

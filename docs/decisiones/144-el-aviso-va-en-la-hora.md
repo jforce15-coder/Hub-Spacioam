@@ -48,3 +48,6 @@ el mismo banner.
 - `js/sa-destino.js`: lugarAviso, montar, revisarLugar, salir, banner, recogerBanner y su estilo (la clase en-hora).
 - `alma/inicio.html`: el lugar aviso-hora y data-sa-aviso-cede en el saludo y en tb-hora.
 - `.github/notif-ajustes.js` (bloque 15) y `.github/aviso-en-la-hora-navegador.js` (en `.github/workflows/bots-prueba.yml`).
+
+## Cómo se revisó
+Consejo de expertos en dos rondas (Marta, Raúl, Mateo, Bruno y Tomás; Mateo en la segunda); el ALTO y los MEDIO quedaron arreglados antes de unir.

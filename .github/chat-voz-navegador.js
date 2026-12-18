@@ -13,6 +13,7 @@
       chat de voz se va, el chat escrito se ve vestido con las mismas piezas (cabeza en modo texto, la píldora) y su hilo
       tiene lo que se dijo en la llamada; la roca va a su lugar del chat sin saltos (ROCA.viajes.colgar.max_px_cuadro).
    6. En el chat, llamar cambia la cabeza a modo llamada en la misma pantalla; colgar la vuelve a texto y el hilo sigue igual.
+   7. Atrás vuelve al inicio, y una llamada nueva empieza con los últimos turnos del chat (un solo hilo).
    Uso:  node .github/chat-voz-navegador.js
    Necesita playwright (npm i playwright; npx playwright install chromium). */
 const fs = require('fs'), path = require('path'), http = require('http');
@@ -139,6 +140,13 @@ function salto(f) {
       await p.evaluate(() => document.querySelector('#sa-nav-root .san-chat .cv-colgar').click()); await p.waitForTimeout(600);
       const tx = await p.evaluate(() => ({ modo: document.querySelector('#sa-nav-root .san-chat .cv-arriba').getAttribute('data-modo'), chat: document.querySelector('#sa-nav-root .san-ov').classList.contains('chat'), n: document.querySelectorAll('#sa-nav-root .san-msgs .sa-chat-burbuja').length }));
       ok(tx.modo === 'texto' && tx.chat && tx.n >= n0, `${n} 6 · colgar vuelve la cabeza a texto y el hilo sigue (${tx.n} burbujas)`);
+      /* 7 */
+      await p.evaluate(() => document.querySelector('#sa-nav-root .san-chat .cv-atras').click()); await p.waitForTimeout(900);
+      const ini = await p.evaluate(() => !document.querySelector('#sa-nav-root .san-ov').classList.contains('chat'));
+      ok(ini, `${n} 7 · atrás vuelve al inicio`);
+      await p.waitForTimeout(1500); await p.evaluate(() => SANav.alma()); await llamar(p); await p.waitForTimeout(1500);
+      const sem = await p.evaluate(() => ({ on: document.querySelector('.cv').classList.contains('on'), cuna: /Una cuna\. Ya está lista\./.test(document.querySelector('.cv-in').textContent) }));
+      ok(sem.on && sem.cuna, `${n} 7 · un solo hilo: la llamada nueva empieza con los últimos turnos del chat`);
       ok(!p._errores.length, `${n} · sin errores en la página` + (p._errores.length ? ': ' + p._errores[0] : ''));
       await ctx.close();
     }

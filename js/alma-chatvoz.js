@@ -109,6 +109,9 @@
     if (x) for (var k in P) if (x[k]) P[k] = x[k];
     return P;
   }
+  /* Los tonos de las piezas (un solo lugar): el durazno de la marca (ds/tokens/colors.css, --color-peach) y su versión clara
+     para lo activo sobre vidrio oscuro (el silencio encendido, «Escribiendo»). */
+  var TONO = { acento: "var(--color-peach,#E9826A)", acentoClaro: "var(--color-peach-claro,#F3B4A2)", resorte: "cubic-bezier(.3,1.4,.5,1)" };
   /* La burbuja es UNA: la de la llamada (.cv-b) y la del hilo del chat escrito (SAChat) comparten la misma regla. */
   var B = { alma: "#sa-nav-root .san-chat.cvt .sa-chat-burbuja", yo: "#sa-nav-root .san-chat.cvt .sa-chat-burbuja--mia", cab: "#sa-nav-root .san-chat.cvt .sa-chat-burbuja::before" };
   function estilos() {
@@ -130,7 +133,7 @@
       ".cv-cab{min-width:0;display:flex;justify-content:center}",
       ".cv-pt{position:relative;max-width:210px;min-height:36px;border:0;border-radius:18px;display:flex;align-items:center;gap:9px;padding:0 15px;overflow:hidden;cursor:pointer;color:#FFFDFB;background:rgba(40,42,42,.86);box-shadow:0 16px 34px -20px rgba(30,20,20,.6);font:inherit;" +
         "transition:max-width .6s cubic-bezier(.3,1.15,.5,1),min-height .6s cubic-bezier(.3,1.15,.5,1),border-radius .6s ease,padding .6s ease}",
-      ".cv-pulso{flex:none;width:9px;height:9px;border-radius:50%;background:#E9826A}",
+      ".cv-pulso{flex:none;width:9px;height:9px;border-radius:50%;background:" + TONO.acento + "}",
       ".cv-pt.cv-late .cv-pulso{animation:cv-ahora 1.6s ease-out infinite}",
       "@keyframes cv-ahora{0%{box-shadow:0 0 0 0 rgba(233,130,106,.6)}100%{box-shadow:0 0 0 9px rgba(233,130,106,0)}}",
       ".cv-c{min-width:0;font:600 12.5px Montserrat,system-ui,sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
@@ -140,10 +143,10 @@
       ".cv-pt.cv-crece{max-width:330px;min-height:70px;border-radius:28px;padding:0 20px}",
       ".cv-pt.cv-crece .cv-c{display:none}.cv-pt.cv-crece .cv-g{display:block;animation:cv-linea .5s ease both .15s}",
       "@keyframes cv-linea{from{opacity:0;transform:translateY(9px)}}",
-      ".cv-redondo{flex:none;width:40px;height:40px;border:0;padding:0;border-radius:50%;display:none;place-items:center;cursor:pointer;color:#FFFDFB;background:rgba(46,48,48,.8);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18)}",
-      ".cv-redondo:active{transform:scale(.92)}.cv-redondo svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}",
-      ".cv-colgar{color:#E9826A}.cv-colgar svg{width:19px;height:19px;fill:currentColor;stroke:none;transform:rotate(135deg)}.cv-llamar svg{fill:currentColor;stroke:none}",
-      ".cv-silencio[aria-pressed='true']{color:#F3B4A2}",
+      ".cv-redondo{flex:none;width:44px;height:44px;transition:transform .35s " + TONO.resorte + ";border:0;padding:0;border-radius:50%;display:none;place-items:center;cursor:pointer;color:#FFFDFB;background:rgba(46,48,48,.8);box-shadow:inset 0 0 0 .5px rgba(255,255,255,.18)}",
+      ".cv-redondo:active{transform:scale(.92);transition-duration:.08s}.cv-redondo svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}",
+      ".cv-colgar{color:" + TONO.acento + "}.cv-colgar svg{width:19px;height:19px;fill:currentColor;stroke:none;transform:rotate(135deg)}.cv-llamar svg{fill:currentColor;stroke:none}",
+      ".cv-silencio[aria-pressed='true']{color:" + TONO.acentoClaro + "}",
       /* qué se ve en cada modo (texto o llamada) y en cada lugar (la llamada del inicio o el chat) */
       ".cv-arriba[data-lugar='chat'] .cv-atras,.cv-arriba[data-modo='texto'] .cv-llamar,.cv-arriba[data-modo='texto'] .cv-mas3,.cv-arriba[data-modo='llamada'] .cv-colgar,.cv-arriba[data-lugar='chat'][data-modo='llamada'] .cv-silencio{display:grid}",
       /* el hilo: un solo scroll; lo viejo sube y se esconde debajo del encabezado */
@@ -176,10 +179,14 @@
       ".cv-pil{position:relative;flex:1;min-width:0;max-width:600px;display:flex;align-items:flex-end;min-height:52px;padding:4px 5px;box-sizing:border-box;border-radius:26px;pointer-events:auto;background:rgba(250,248,246,.94);box-shadow:0 18px 40px -22px rgba(40,25,25,.5),inset 0 0 0 .5px rgba(255,255,255,.8)}",
       ".cv-pil .cv-campo,#sa-nav-root .cv-pil .cv-campo{flex:1;min-width:0;height:42px;min-height:42px;margin:0;border:0;outline:0;box-shadow:none;border-radius:0;background:none;padding:11px 6px;box-sizing:border-box;resize:none;font:500 16px/20px Montserrat,system-ui,sans-serif;color:#3E3F3F;-webkit-appearance:none;appearance:none}",
       ".cv-pil .cv-campo::placeholder{color:#8D8784}",
-      ".cv-pb{flex:none;width:38px;height:42px;border:0;padding:0;border-radius:50%;display:grid;place-items:center;background:none;color:#4A4746;cursor:pointer}",
+      ".cv-pb{position:relative;flex:none;width:38px;height:42px;border:0;padding:0;border-radius:50%;display:grid;place-items:center;background:none;color:#4A4746;cursor:pointer}",
       ".cv-pb svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}",
-      ".cv-pb:active{transform:scale(.9)}.cv-pb.cv-mic{color:#E9826A}.cv-pb.cv-mic.cv-mudo{color:#B8B2AD}",
-      ".cv-env{display:none;flex:none;width:40px;height:40px;border:0;padding:0;border-radius:50%;place-items:center;cursor:pointer;background:#3E3F3F;color:#FFFDFB}",
+      /* la zona de toque llega a 44 px sin cambiar el dibujo */
+      ".cv-pb::after,.cv-env::after{content:'';position:absolute;inset:-1px -3px}.cv-env::after{inset:-2px}",
+      ".cv-pb:active{transform:scale(.9)}.cv-pb.cv-mic{color:" + TONO.acento + "}.cv-pb.cv-mic.cv-mudo{color:#B8B2AD}",
+      /* en llamada el micrófono es otro: relleno (está abierto) y tachado en silencio */
+      ".cv-mic .cv-tacha{display:none}.cv-pil[data-modo='llamada'] .cv-mic rect{fill:currentColor}.cv-pb.cv-mic.cv-mudo .cv-tacha{display:inline}.cv-pb.cv-mic.cv-mudo rect{fill:none}",
+      ".cv-env{position:relative;display:none;flex:none;width:40px;height:40px;border:0;padding:0;border-radius:50%;place-items:center;cursor:pointer;background:#3E3F3F;color:#FFFDFB}",
       ".cv-env svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}",
       /* con texto, Enviar toma el lugar del micrófono y la imagen (en el chat lo marca el formulario de sa-nav: form.lleno) */
       ".cv-pil.cv-lleno .cv-env,form.lleno>.cv-pil .cv-env{display:grid}.cv-pil.cv-lleno .cv-mic,.cv-pil.cv-lleno .cv-img,form.lleno>.cv-pil .cv-mic,form.lleno>.cv-pil .cv-img{display:none}",
@@ -204,7 +211,8 @@
       "#sa-nav-root .san-chat.cvt>.cv-arriba{position:relative;z-index:6;flex:none;padding:10px 12px 8px}",
       "#sa-nav-root .san-chat.cvt>form.san-pie{background:transparent;border:0;padding:6px 12px 12px 14px;align-items:flex-end}",
       "#sa-nav-root .san-chat.cvt .san-send{width:var(--cv-r,74px);height:var(--cv-r,74px)}",
-      "#sa-nav-root .san-chat.cvt>form.san-pie>.cv-pil{max-width:none}",
+      /* sin .cvt (Notificaciones o Pendientes encima, o el chat cerrado) las piezas no se ven ni se animan: no salen dobles */
+      "#sa-nav-root .san-chat:not(.cvt)>.cv-fondo,#sa-nav-root .san-chat:not(.cvt)>.cv-arriba,#sa-nav-root .san-chat:not(.cvt)>form>.cv-pil{display:none}",
       "#sa-nav-root .san-chat.cvt .san-fijado{width:auto;margin:2px 14px 6px;border:0;border-radius:22px;color:#3E3F3F;" + p.claroLiviano + ";box-shadow:0 18px 40px -26px rgba(40,25,25,.55)}",
       "#sa-nav-root .san-chat.cvt .sa-chat-esferas{background:transparent;border:0}",
       "#sa-nav-root .san-chat.cvt .san-msgs{-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 18px,#000 calc(100% - 12px),transparent);mask-image:linear-gradient(180deg,transparent 0,#000 18px,#000 calc(100% - 12px),transparent)}",
@@ -230,7 +238,7 @@
   var IC = {
     colgar: '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/></svg>',
     cam: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.7l1.3-2h5l1.3 2h1.7A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/></svg>',
-    mic: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>',
+    mic: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/><path class="cv-tacha" d="M4 4l16 16"/></svg>',
     emo: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2a4.2 4.2 0 0 0 7 0"/><circle cx="9.3" cy="10" r=".9" fill="currentColor"/><circle cx="14.7" cy="10" r=".9" fill="currentColor"/></svg>',
     img: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.7"/><path d="M20.5 15.5l-5-5-9 9"/></svg>',
     env: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>',
@@ -562,9 +570,19 @@
   function empieza() {
     if (S.llamada) return;
     S.llamada = true; S.desde = Date.now(); S.tema = null; S.temaNuevo = false; S.tarjetaId = ""; S.escritos = []; S.manual = false; S.mudo = false;
-    /* el hilo no se borra entre llamadas (Decisión 135: una sola conversación); solo la primera vez dice «En llamada» */
-    terminarEscribe(); construir(); if (!S.inn.querySelector(".cv-turno")) vacio();
+    /* Un solo hilo (Decisión 135, la presidencia del Consejo): la llamada empieza con los últimos turnos del chat (SAChat,
+       SANav.chatUltimos), no con un hilo propio que se separa; lo que se diga entra a los dos con los mismos avisos. */
+    terminarEscribe(); construir(); vacio(); sembrar();
     var m = S.root.querySelector(".cv-mic"); m.classList.remove("cv-mudo"); m.setAttribute("aria-pressed", "true"); S.root.querySelector(".cv-pil .cv-campo").placeholder = "Mensaje…";
+  }
+  function sembrar() {
+    var L = []; try { L = w.SANav && w.SANav.chatUltimos ? w.SANav.chatUltimos(6) || [] : []; } catch (e) { L = []; }
+    L.forEach(function (m) {
+      var t = REGLAS.limpio(m && m.texto); if (!t) return;
+      if (m.de === "yo" || !S.turno) nuevoTurno();
+      var x = burbujaPieza(m.de === "yo", (m.de === "yo" ? "Tú" : "Alma") + (m.hora ? " · " + m.hora : "")); x.p.textContent = t; S.turno.appendChild(x.b);
+    });
+    if (S.turno) { var v = S.inn.querySelector(".cv-vacio"); if (v) v.remove(); }
   }
   function termina() { if (!S.llamada) return; S.llamada = false; terminarEscribe(); evaluar(); }
   function status(x) {

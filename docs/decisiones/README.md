@@ -170,4 +170,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 127 | [El chat con Alma: la roca no tapa la caja, nada se fija sin título y motivo, «Escribiendo…» con tiempo límite y la piel C](127-la-roca-no-tapa-la-caja-del-chat.md) | vigente |
 | 128 | [El camino del pedido en las órbitas: procesando → plan → Los 4](128-camino-del-pedido-en-las-orbitas.md) | vigente |
 | 129 | [Cadena de respaldo de Claudio: una sola función decide dónde corre cada pedido](129-cadena-de-respaldo-de-claudio.md) | vigente |
-| 135 | [El chat escrito es una réplica del chat de voz; colgar vuelve al chat con la conversación](135-el-chat-escrito-es-replica-del-chat-de-voz.md) | vigente |
+| 135 | [El chat escrito es una réplica del chat de voz; colgar vuelve al chat con la conversación (cambia en parte la 106 y la 127)](135-el-chat-escrito-es-replica-del-chat-de-voz.md) | vigente |

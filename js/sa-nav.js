@@ -4087,20 +4087,20 @@
     /* Lo que el chat sabe hacer, por nombre (SANav.chatAccion): así el chat vestido con las piezas del chat de voz
        (js/alma-chatvoz.js, Decisión 135) usa estos mismos caminos y no copia ninguno. */
     E.acc = {
-      atras: function () { almaEnd(false); },
-      llamar: function () { if (AL.chat) chatLlamada(); else if (AL.esc && !AL.on) escActivar(false); },
-      colgar: function () { if (AL.chat) { if (AL.sesTok) chatColgar(); return true; } return colgarAlChat(); },
-      silencio: function () { vozAlternar(); },
+      atras: function () { almaEnd(false); return true; },
+      llamar: function () { if (AL.chat) { chatLlamada(); return true; } if (AL.esc && !AL.on) { escActivar(false); return true; } return false; },
+      colgar: function () { if (AL.chat) { if (!AL.sesTok) return false; chatColgar(); return true; } return colgarAlChat(); },
+      silencio: function () { if (!AL.sesTok) return false; vozAlternar(); return true; },
       /* el micrófono de la píldora: en texto dicta; en una llamada dentro del chat, silencia tu micrófono */
       mic: function () {
-        if (!(AL.chat && AL.sesTok)) { mic.onclick(); return; }
+        if (!(AL.chat && AL.sesTok)) { mic.onclick(); return true; }
         AL.mudo = !AL.mudo; try { if (AL.ses && AL.ses.mute) AL.ses.mute(AL.mudo, "chat"); } catch (x) {}
-        chatLlamadaPinta();
+        chatLlamadaPinta(); return true;
       },
-      cam: function () { ov.querySelector(".san-cam").onclick(); },
-      mas: function (ancla) { abrirMas(ancla); },
-      menu: function () { menu3(m3.hidden); },
-      emo: function () { emoAbrir(emo.hidden); }
+      cam: function () { ov.querySelector(".san-cam").onclick(); return true; },
+      mas: function (ancla) { abrirMas(ancla); return true; },
+      menu: function () { menu3(m3.hidden); return true; },
+      emo: function () { emoAbrir(emo.hidden); return true; }
     };
     emo.onclick = function (e) {
       var x = e.target.closest && e.target.closest("button"); if (!x) return; e.stopPropagation();
@@ -4191,8 +4191,7 @@
      Decisión 135 (docs/decisiones/135-el-chat-escrito-es-replica-del-chat-de-voz.md) */
   function colgarAlChat() {
     if (!E.ov || AL.chat || !AL.on || !AL.sesTok || !chatServidor()) return false;
-    islaCalla(); clearTimeout(RING.pausaT); RING.pausaT = null; V.dicho = false;
-    chatColgar(); AL.escO = null; AL.escPos = null;
+    llamadaCierra(); chatColgar(); AL.escO = null; AL.escPos = null;
     almaChat(true);
     return true;
   }
@@ -8098,7 +8097,16 @@
       m.textContent = t; E.msgs.appendChild(m); E.msgs.scrollTop = E.msgs.scrollHeight;
     });
   }
-  function chatVaciar() { clearTimeout(pensT); E.dichos = []; if (E.u) E.u.vaciar(); else if (E.pt) E.pt.vaciar(); else E.msgs.innerHTML = ""; }
+  /* Lo común al empezar una llamada en los tres caminos a la voz (almaOpen, almaMini y escActivar): los subtítulos se
+     limpian; el hilo del chat NO (Decisión 135: una sola conversación; lo que se diga entra a él con addMsg). */
+  function empezarLlamada() { capQuitar(); E.cap.textContent = ""; }
+  /* Los últimos turnos del hilo del chat (SAChat), para que la llamada del inicio empiece con ellos: un solo hilo. */
+  function chatUltimos(n) {
+    if (!E.msgs) return [];
+    var bs = E.msgs.querySelectorAll(".sa-chat-burbuja--mia,.sa-chat-burbuja--otro"), out = [];
+    for (var k = Math.max(0, bs.length - (n || 6)); k < bs.length; k++) out.push({ de: bs[k].classList.contains("sa-chat-burbuja--mia") ? "yo" : "alma", texto: bs[k].textContent, hora: bs[k].getAttribute("data-hora") || "" });
+    return out;
+  }
 
   /* Modo instrucción (SANav.modoVoz): despertar a Alma no abre la conversación; la página escucha la instrucción (cfg.instruccion:
      en la app, el Modo calle de una vez; en el navegador, la grabadora de alma/inicio.html). Los tres caminos a la voz (almaOpen,
@@ -8126,7 +8134,7 @@
     if (deIsla) alReposo([aX, aY, aS], function () { AL.aIsla = false; });   // ya en el área segura: vuelve el encaje de siempre
     E.scrim.style.opacity = "0"; clearTimeout(idleT);
     if (resume) { status("Te escucho"); return; }
-    status("Conectando…"); capQuitar(); E.cap.textContent = ""; chatVaciar();
+    status("Conectando…"); empezarLlamada();
     almaSesion();
   }
   /* Conversación de voz (la misma para la piedra al centro y para el modo en el botón). */
@@ -8143,7 +8151,7 @@
         if (src === "ai") { x = String(x).replace(/\[(?!\[)[^\[\]\n]{1,40}\](?!\])/g, "").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim(); if (!x) return; if (AL.silencio && AL.min && !AL.chat) islaDice(x); else if (!AL.chat && !(op && op.sinSub)) caption(x); addMsg(x, "a"); viajeOye(x); gestoOye(x, "ai"); } else { V.quieta = false; if (rocaUrgenteDicho(x, ROCA.ritmo)) V.dicho = true; if (viajeTemaDe(x) && AL.on) viajeTema(); addMsg(x, "u"); gestoOye(x, "persona"); } },
       karaoke: function (e) { if (AL.on || AL.min) karaoke(e); },
       ended: function () { if (!viva()) return; if (AL.chat && chatServidor()) { AL.ses = null; AL.sesTok = 0; AL.silencio = false; chatLlamadaPinta(); return; } if (AL.on || AL.min) almaEnd(true); },
-      error: function (m) { if (!viva()) return; if (AL.chat && chatServidor()) { AL.ses = null; AL.sesTok = 0; AL.silencio = false; chatLlamadaPinta(); return; } status("No pude conectar con Alma"); capQuitar(); E.cap.textContent = m || ""; if (AL.min && !AL.on) phMini(m || "No pude conectar con Alma"); setTimeout(function () { if (AL.on || AL.min) almaEnd(true); }, 2600); }
+      error: function (m) { if (!viva()) return; if (AL.chat && chatServidor()) { AL.ses = null; AL.sesTok = 0; AL.silencio = false; chatLlamadaPinta(); return; } status("No pude conectar con Alma"); capQuitar(); E.cap.textContent = m || ""; if (AL.min && !AL.on) phMini(m || "No pude conectar con Alma"); setTimeout(function () { if (viva() && (AL.on || AL.min) && !AL.chat) almaEnd(true); }, 2600); }
     };
     almaSesion.dicho = 0;
     AL.ses = null;
@@ -8168,7 +8176,7 @@
     if (AL.on || AL.min || !almaOk()) return;
     if (almaInstruccion()) return;
     almaBuild(); setS(1); clearTimeout(idleT);
-    AL.min = true; AL.on = false; AL.chat = false; capQuitar(); E.cap.textContent = ""; chatVaciar();
+    AL.min = true; AL.on = false; AL.chat = false; empezarLlamada();
     E.core.classList.add("alma-live"); almaLoopOn(); surge();
     if (navigator.vibrate) try { navigator.vibrate([6, 30, 6]); } catch (x) {}
     phMini("Conectando con Alma…"); islaAlma();   // con isla, Alma minimizada vive en ella (Decisión 059)
@@ -8177,11 +8185,16 @@
   }
   /* Cuánto hace que colgó (ms; Infinity si no ha colgado): cuándo, no cuánto dura un movimiento (rocaColgarToque, rocaColgarViaja). */
   function colgarDesde() { return AL.finT ? Date.now() - AL.finT : Infinity; }
-  function almaEnd(remote) {
+  /* Lo común al terminar una llamada (almaEnd y colgarAlChat, Decisión 135): un solo cierre. */
+  function llamadaCierra() {
     islaCalla(); AL.silencio = false; setTimeout(vozBoton, 0);   // la llamada en silencio termina con la llamada (vozAlternar)
     clearTimeout(RING.pausaT); RING.pausaT = null;
     AL.finT = Date.now();   // al colgar (ROCA.viajes.colgar): la roca no salta y un toque enseguida no abre nada
     V.dicho = false;   // «esto es urgente»: al colgar ya se atendió (vuelve el ritmo de siempre)
+    jReset(); capQuitar(); if (E.cap) E.cap.textContent = "";   // la gelatina y los subtítulos de esta llamada
+  }
+  function almaEnd(remote) {
+    llamadaCierra();
     var deIsla = AL.enIsla && AL.min ? islaLugar() : null;   // colgó con Alma en la isla (Decisión 059): la roca sale de ahí
     if (deIsla) { aX.x = aX.t = deIsla.x; aY.x = aY.t = deIsla.y; aS.x = aS.t = deIsla.d; AL.aIsla = true; alReposo([aX, aY, aS], function () { AL.aIsla = false; }, 2500); }
     if (AL.esc && E.ov) {
@@ -8294,7 +8307,7 @@
     if (navigator.vibrate) try { navigator.vibrate(8); } catch (x) {}
     /* Una sola conversación (Decisión 135): el hilo del chat no se borra al abrir el chat ni al llamar; lo de la llamada
        entra a él y, al colgar, el chat sigue con todo. Con el chat único el Hub lo guarda; sin él, queda en esta página. */
-    capQuitar(); E.cap.textContent = "";
+    empezarLlamada();
     /* Chat único (#334): el chat va por el Hub, sin llamada; la llamada empieza al pasar a la voz. */
     if (chat && chatServidor()) { status(""); almaChat(true); return; }
     status("Conectando…"); almaSesion(); if (chat) almaChat(true);
@@ -8852,8 +8865,9 @@
        órbita o su notificación en la app de iPhone; orbita: su id, para que vaya a su tema con el estado ya cargado, #583). */
     chat: function (o) { return root ? chatEn(o) : false; },
     /* El chat por nombre (Decisión 135): atras · llamar · colgar · silencio · mic · cam · mas(ancla) · menu · emo. */
-    chatAccion: function (n, ancla) { var f = E.acc && E.acc[n]; if (!f) return false; var r = f(ancla); return r === undefined ? true : !!r; },
+    chatAccion: function (n, ancla) { var f = E.acc && E.acc[n]; return f ? f(ancla) === true : false; },
     chatEstado: function () { return chatEstado(); },
+    chatUltimos: function (n) { return chatUltimos(n); },
     /* Un archivo para Alma (Juan, 18-nov-2026): abre el chat y lo deja cargado hasta el próximo mensaje. archivo: un File
        (soltarlo, elegirlo) o { nombre, mime, data } en base64 (la app: «Compartir» o «Abrir en Alma»). Con { texto, archivo }
        (la Carpeta de archivos: ya leído) solo lo deja cargado. */

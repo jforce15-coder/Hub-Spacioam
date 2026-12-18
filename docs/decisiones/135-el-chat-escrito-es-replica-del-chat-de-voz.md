@@ -1,6 +1,6 @@
 # 135 · El chat escrito es una réplica del chat de voz; colgar vuelve al chat con la conversación
 **Estado:** vigente
-**Cambia en parte:** la Decisión 106 (qué pasa al colgar)
+**Cambia en parte:** la Decisión 106 (qué pasa al colgar) y la 127 (la piel C se reemplaza por las piezas)
 **Fecha:** 18-dic-2026 · **Quién decidió:** Juan (qué) · Claude (técnica: cómo)
 
 ## Contexto
@@ -24,6 +24,10 @@ una llamada en el inicio borraba el hilo del chat y el hilo del chat de voz se v
 - **Una sola conversación**: el hilo del chat no se borra al abrir el chat ni al llamar (escActivar ya no llama a
   chatVaciar); lo que se dice en la llamada entra al hilo de SAChat (addMsg). El hilo del chat de voz tampoco se vacía
   entre llamadas.
+- **Un solo hilo** (la presidencia del Consejo, 18-dic-2026): al empezar, la llamada del inicio pinta los últimos turnos
+  del chat (SANav.chatUltimos, de SAChat), no un hilo propio que se separa. Los tres caminos a la voz (almaOpen, almaMini
+  y escActivar) usan una sola función, empezarLlamada, que solo limpia los subtítulos; chatVaciar ya no existe.
+- Al terminar, almaEnd y colgarAlChat usan el mismo cierre (llamadaCierra). Un error de la llamada no cierra el chat.
 - Llamar desde el chat cambia la cabeza a **modo llamada en la misma pantalla** (chatLlamada, como antes, ahora con la
   pieza).
 - **Colgar vuelve al chat escrito** con el hilo intacto: en el chat, chatColgar; en la llamada del inicio,
@@ -39,8 +43,9 @@ micrófono (el otro trabajo en curso) se hace en un solo lugar: la píldora.
 ## Lo que no se toca
 - No vuelvas a poner una piel con !important encima del chat: cambia la pieza (AlmaChatVoz.piezas).
 - No copies la burbuja, la cabeza ni la píldora en otro archivo: la llamada y el chat usan las mismas.
-- No vuelvas a vaciar el hilo al llamar o al colgar (chatVaciar en escActivar, vacio() en empieza()).
-- Lo revisan .github/chat-voz.js y .github/chat-fallas.js.
+- No vuelvas a vaciar el hilo del chat al llamar o al colgar (empezarLlamada solo limpia los subtítulos) ni le des a la
+  llamada un hilo propio: empieza con los últimos turnos del chat (sembrar).
+- Lo revisan .github/chat-voz.js, .github/chat-fallas.js, .github/llamada-en-chat.js y .github/chat-voz-navegador.js.
 
 ## Dónde vive
 - `js/alma-chatvoz.js` (piezas, vestir, colgar)

@@ -51,8 +51,9 @@ function revisar(nav, inicio, decir) {
   if (/AL\.mudo = !AL\.mudo/.test(acc) || !/anilloPausa\(/.test(acc)) err.push('js/sa-nav.js: anilloAccion() pausa el micrófono solo con anilloPausa(…), nunca con «AL.mudo = !AL.mudo» (sin límite, la pausa queda pegada)');
   const pau = cuerpo(nav, 'anilloPausa');
   if (!/setTimeout/.test(pau) || !/RING_PAUSA_MS/.test(pau)) err.push('js/sa-nav.js: anilloPausa() debe abrir el micrófono sola con setTimeout(…, RING_PAUSA_MS)');
-  const fin = /\n  function almaEnd\(remote\) \{\n[\s\S]{0,400}/.exec(nav);
-  if (!fin || !/clearTimeout\(RING\.pausaT\)/.test(fin[0])) err.push('js/sa-nav.js: almaEnd() debe empezar limpiando la pausa del anillo («clearTimeout(RING.pausaT)»): un temporizador viejo no toca otra llamada');
+  const fin = /\n  function almaEnd\(remote\) \{\n[\s\S]{0,400}/.exec(nav), cierra = /\n  function llamadaCierra\(\) \{\n[\s\S]{0,300}/.exec(nav);   // el cierre común (Decisión 135)
+  const limpia = fin && (/clearTimeout\(RING\.pausaT\)/.test(fin[0]) || (/^\n  function almaEnd\(remote\) \{\n    llamadaCierra\(\);/.test(fin[0]) && cierra && /clearTimeout\(RING\.pausaT\)/.test(cierra[0])));
+  if (!limpia) err.push('js/sa-nav.js: almaEnd() debe empezar limpiando la pausa del anillo («clearTimeout(RING.pausaT)»): un temporizador viejo no toca otra llamada');
   if (!/anilloFirma\(e, anilloPunto\(\)\)/.test(nav)) err.push('js/sa-nav.js: el pointerdown del anillo decide con «anilloFirma(e, anilloPunto())» (una sola firma)');
   if (/function anilloInicio/.test(nav)) err.push('js/sa-nav.js: anilloInicio volvió; el punto aprendido vive en anilloFirma (solo sin ancho de dedo)');
   if (!/mute: function \(on, motivo\) \{[^\n]*motivo:/.test(inicio)) err.push('alma/inicio.html: el adaptador mute de la voz nativa debe mandar «motivo» a la app (el registro dice qué puso la pausa)');

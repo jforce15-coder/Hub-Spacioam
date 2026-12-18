@@ -3,10 +3,13 @@
    1. El lector de cada banco saca contado y mínimo en Q y en US$, el corte, la fecha límite y solo los últimos 4 dígitos.
       Promerica: el texto del PDF puede venir con la etiqueta antes o después de sus números, y las dos fechas juntas.
    2. Sin los montos o la fecha, el lector no devuelve medias (no se avisa con datos a medias).
-   3. Cuándo avisa: al llegar, 3 días y 1 día antes, una vez si venció; nada si «Ya pagué»; cada uno una sola vez.
+   3. Cuándo avisa: al llegar, 3 días y 1 día antes, el día límite, una vez si venció; nada si «Ya pagué» o sin nada que
+      pagar; cada uno una sola vez; nunca en el Descanso de Juan.
    4. El aviso: la más urgente primero, contado en Q y US$, mínimo y fecha; «venció el …» si ya pasó; nunca el número
       entero de la tarjeta; «Ya pagué <banco>» como opción; «Ya pagué» marca solo esa tarjeta.
-   5. Está enganchado: la rutina de cada hora, el robot, mensajes.js y sin IA (no llama al modelo).
+   5. El correo: si el más nuevo de un banco no se lee, no usa los anteriores; guarda el fallo y avisa a la segunda.
+   6. Está enganchado: aprender() antes de la compuerta del cupo, el robot, mensajes.js, sa-destino.js y sin IA.
+   7. Ningún monto ni 4 dígitos reales en el repo: solo los inventados de esta prueba.
    node .github/tarjetas-pago.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -14,11 +17,18 @@ let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { con
 const leer = f => fs.readFileSync(path.join(DIR, f), 'utf8');
 
 const props = {}, puestos = [];
+let ponerNiega = false, gmail = {};
+const msj = (id, fecha, cuerpo) => ({ getId: () => id, getDate: () => new Date(fecha), getSubject: () => 'Estado de cuenta', getPlainBody: () => cuerpo, getThread: () => ({ getId: () => 'hilo' + id }), getAttachments: () => [] });
 const ctx = { console: { log() {}, warn() {}, error() {} }, JSON, Date, Math, String, Number, Object, Array, RegExp, Error,
-  PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; } }) },
-  vozAvisoPoner_: (adm, t, id, o) => puestos.push({ t, id, o }) };
+  PropertiesService: { getScriptProperties: () => ({ getProperty: k => props[k] || null, setProperty: (k, v) => { props[k] = v; }, deleteProperty: k => { delete props[k]; } }) },
+  LockService: { getScriptLock: () => ({ tryLock: () => true, hasLock: () => false, releaseLock() {} }) },
+  GmailApp: { search: q => (gmail[(/from:(\S+)/.exec(q) || [])[1]] || []).map(m => ({ getMessages: () => [m] })) },
+  Utilities: { formatDate: (d, tz, f) => f === 'H' ? '10' : d.toISOString().slice(0, 10) },
+  agPrincipal_: () => ({ email: 'juan@x', principal: true }), cupoPermite_: () => true,
+  vozAvisoPoner_: (adm, t, id, o) => { if (ponerNiega) return undefined; const n = { t, id, o }; puestos.push(n); return n; } };
 vm.createContext(ctx);
 vm.runInContext(leer('candado.js') + '\n' + leer('avisotexto.js') + '\n' + leer('tarjetas.js'), ctx, { filename: 'tarjetas.js' });
+const JUANP = { email: 'juan@x', principal: true };
 const T = ctx;
 
 /* ── 1 y 2. Lectores ── */
@@ -41,49 +51,115 @@ ok(T.tarjLeerPromerica_('FECHA DE PAGO 25/01/2027 Pago Mínimo * 150.00 15.00') 
 ok(T.tarjFecha_('28-ENE-2027') === '2027-01-28' && T.tarjFecha_('3/2/2027') === '2027-02-03' && T.tarjFecha_('x') === '', '1 · fechas de los dos bancos');
 ok(T.TARJ_BANCOS_.every(x => typeof T[x.leer] === 'function' && x.de && x.asunto && /^(cuerpo|pdf)$/.test(x.fuente)), '1 · cada banco de la tabla tiene su lector, su remitente y su fuente');
 
+/* Montos dudosos o que no cuadran: null (mejor nada que un aviso equivocado). */
+ok(T.tarjNumero_('Q.100.00-') === null && T.tarjNumero_('(Q.100.00)') === null && T.tarjNumero_('$100.00 CR') === null && T.tarjNumero_('Q.1.234,56') === null && T.tarjNumero_('Q.-5.00') === -5,
+  '2 · «-» al final, paréntesis, CR o formato europeo: null; «-5.00» es saldo a favor');
+ok(T.tarjLeerBac_(BAC.replace('Pago mínimo quetzales: Q.111.00', 'Pago mínimo quetzales: Q.9,999.00')) === null, '2 · un mínimo mayor que su contado no cuadra: null');
+const fav = T.tarjLeerBac_(BAC.replace('Pago de contado quetzales: Q.3,210.45', 'Pago de contado quetzales: Q.-5.00').replace('Pago mínimo quetzales: Q.111.00', 'Pago mínimo quetzales: Q.0.00'));
+ok(fav && fav.qtz.contado === 0 && T.tarjParaAviso_([Object.assign({ nombre: 'BAC', ultimos: '9876' }, fav)], '2027-01-06')[0].q === '', '2 · saldo a favor: esa moneda no se cobra (no sale en el aviso)');
+ok(T.tarjLeerPromerica_('XXXX XXXX XXXX 4321 FECHA DE CORTE 02/01/2027 FECHA DE PAGO 25/01/2027 Compras 9.00 8.00 Cargos 7.00 Pago al Contado Pago Mínimo * 150.00 15.00') === null,
+  '2 · Promerica con la fila de contado vacía: no toma montos de otra fila');
+ok(T.tarjFecha_('28 de enero de 2027') === '2027-01-28' && T.tarjFecha_('28 JAN 2027') === '2027-01-28' && T.tarjFecha_('28-DEC-2027') === '2027-12-28', '1 · fechas con «de», espacios y meses en inglés');
+
 /* ── 3. Cuándo avisa ── */
-const c = (lim, av, pag) => ({ limite: lim, avisos: av || {}, pagada: pag || 0 });
+const c = (lim, av, pag) => ({ limite: lim, avisos: av || {}, pagada: pag || 0, qtz: { contado: 10 }, usd: { contado: 0 } });
 ok(T.tarjToca_(c('2027-01-28'), '2027-01-06') === 'llego', '3 · al llegar el estado de cuenta');
 ok(T.tarjToca_(c('2027-01-28', { llego: 1 }), '2027-01-20') === '', '3 · entre medio, nada');
 ok(T.tarjToca_(c('2027-01-28', { llego: 1 }), '2027-01-25') === 'd3' && T.tarjToca_(c('2027-01-28', { llego: 1, d3: 1 }), '2027-01-26') === '', '3 · 3 días antes, una sola vez');
-ok(T.tarjToca_(c('2027-01-28', { llego: 1, d3: 1 }), '2027-01-27') === 'd1' && T.tarjToca_(c('2027-01-28', { llego: 1, d3: 1, d1: 1 }), '2027-01-28') === '', '3 · 1 día antes, una sola vez');
+ok(T.tarjToca_(c('2027-01-28', { llego: 1, d3: 1 }), '2027-01-27') === 'd1' && T.tarjToca_(c('2027-01-28', { llego: 1, d3: 1, d1: 1 }), '2027-01-27') === '', '3 · 1 día antes, una sola vez');
+ok(T.tarjToca_(c('2027-01-28', { llego: 1, d3: 1, d1: 1 }), '2027-01-28') === 'd0' && T.tarjToca_(c('2027-01-28', { llego: 1, d3: 1, d1: 1, d0: 1 }), '2027-01-28') === '', '3 · el mismo día límite, una vez');
 ok(T.tarjToca_(c('2027-01-28', { llego: 1, llego_dias: 20, d3: 1, d1: 1 }), '2027-01-29') === 'vencio' && T.tarjToca_(c('2027-01-28', { llego: 1, d1: 1, vencio: 1 }), '2027-01-30') === '', '3 · venció: una vez');
 ok(T.tarjToca_(c('2027-01-28', { llego: 1, llego_dias: -2 }), '2027-01-31') === '', '3 · si el primer aviso ya dijo que venció, no repite');
-ok(T.tarjToca_(c('2027-01-28', {}, 123), '2027-01-27') === '', '3 · «Ya pagué»: nada');
+ok(T.tarjToca_(c('2027-01-28', {}, 123), '2027-01-27') === '' && T.tarjToca_(Object.assign(c('2027-01-28'), { qtz: { contado: 0 } }), '2027-01-27') === '', '3 · «Ya pagué» o nada que pagar: nada');
+{ const x = c('2027-01-28'); T.tarjMarcar_(x, 'llego', '2027-01-27', 5);
+  ok(x.avisos.d3 === 5 && x.avisos.d1 === 5 && !x.avisos.d0 && T.tarjToca_(x, '2027-01-27') === '', '3 · si el estado de cuenta llega a 1 día, el aviso de llegada cubre el de 3 y el de 1 día'); }
+ok(/jornadaFase_\(adm, ms\)\.fase !== 'descanso'/.test(leer('tarjetas.js')) && !/TARJ_HORAS_/.test(leer('tarjetas.js')), '3 · la ventana es la de La jornada de Alma (nunca en el Descanso de Juan, en su zona)');
 
 /* ── 4. El aviso ── */
 const lista = [
-  { clave: 'bac:9876', nombre: 'BAC', ultimos: '9876', qtz: { contado: 3210.45, minimo: 111 }, usd: { contado: 1234.56, minimo: 22 }, corte: '2027-01-05', limite: '2027-01-28' },
-  { clave: 'promerica:4321', nombre: 'Promerica', ultimos: '4321', qtz: { contado: 1111.11, minimo: 150 }, usd: { contado: 22.22, minimo: 15 }, corte: '2027-01-02', limite: '2027-01-25' }
+  { clave: 'bac:9876', nombre: 'BAC', ultimos: '9876', qtz: { contado: 3210.45, minimo: 111 }, usd: { contado: 1234.56, minimo: 22 }, corte: '2027-01-05', limite: '2027-01-28', hilo: 'hilobac1' },
+  { clave: 'promerica:4321', nombre: 'Promerica', ultimos: '4321', qtz: { contado: 1111.11, minimo: 150 }, usd: { contado: 22.22, minimo: 15 }, corte: '2027-01-02', limite: '2027-01-25', hilo: 'hiloprom1' }
 ];
 const a = T.avisoTexto_('tarjetas_pago', { tarjetas: T.tarjParaAviso_(lista, '2027-01-24') }), todo = a.texto + '\n' + a.datos.join('\n');
-ok(/^Tienes 2 tarjetas por pagar; Promerica 4321 vence mañana\.$/.test(a.texto) && a.texto.length <= 120, '4 · la entrada nombra la más urgente: «' + a.texto + '»');
-ok(a.datos.length === 2 && /^Promerica 4321: Q 1,111\.11 y US\$ 22\.22 de contado \(mín\. Q 150\.00 y US\$ 15\.00\), vence mañana$/.test(a.datos[0]) && /^BAC 9876: Q 3,210\.45 y US\$ 1,234\.56 .*vence el 28-ene$/.test(a.datos[1]) && a.datos.every(l => l.length <= 110),
+ok(/^Tienes 2 tarjetas por pagar; la Promerica 4321 vence mañana\.$/.test(a.texto) && a.texto.length <= 120, '4 · la entrada nombra la más urgente: «' + a.texto + '»');
+ok(a.datos.length === 2 && a.datos[0] === 'Promerica 4321: contado Q 1,111.11 + US$ 22.22 · mínimo Q 150.00 + US$ 15.00 · vence mañana' && /^BAC 9876: contado Q 3,210\.45 \+ US\$ 1,234\.56 · mínimo .* · vence el 28-ene$/.test(a.datos[1]) && a.datos.every(l => l.length <= 110),
   '4 · una línea por tarjeta, la más urgente primero, con contado, mínimo y fecha: ' + JSON.stringify(a.datos));
+ok(!a.voz && !/\d\.\d\d/.test(a.texto), '4 · al oído sin montos: solo cuántas son y cuál vence');
 const v = T.avisoTexto_('tarjetas_pago', { tarjetas: T.tarjParaAviso_(lista, '2027-01-26') });
 ok(/venció el 25-ene/.test(v.texto) && v.titulo === 'Tarjeta vencida' && /venció el 25-ene/.test(v.datos[0]), '4 · si ya pasó la fecha lo dice claro: «' + v.texto + '»');
 ok(!/\d{5,}|\*{4}|XXXX/.test(todo + v.texto + v.datos.join('')), '4 · nunca el número entero de la tarjeta');
 
-T.tarjMezclar_(JSON.parse(JSON.stringify({})), [], {}, '2027-01-24');
 const s = T.tarjMezclar_({}, lista.map(x => Object.assign({ correo: 'm' + x.clave }, x)), {}, '2027-01-24');
-const txt = T.tarjAvisar_({ email: 'juan@x' }, s, '2027-01-24', 'llego'), p = puestos[puestos.length - 1];
-ok(txt && p.t === txt && p.o.tipo === 'tarjetas_pago' && p.o.contexto.opciones.map(o => o.texto).join('|') === 'Ya pagué todas|Ya pagué Promerica 4321|Ya pagué BAC 9876' && /^tj:20270124:/.test(p.id),
-  '4 · el aviso lleva «Ya pagué» por tarjeta y un id por día: ' + JSON.stringify(p.o.contexto.opciones));
+ok(T.tarjAvisar_({ email: 'otro@x' }, s, '2027-01-24', 'llego') === '', '4 · solo al administrador principal');
+ponerNiega = true; ok(T.tarjAvisar_(JUANP, s, '2027-01-24', 'llego') === '' && !(s.avisos || {})['tj:20270124:llego'], '4 · si el aviso no quedó puesto, no se marca como avisado'); ponerNiega = false;
+const txt = T.tarjAvisar_(JUANP, s, '2027-01-24', 'llego'), p = puestos[puestos.length - 1], ops = p.o.contexto.opciones;
+ok(txt && p.o.tipo === 'tarjetas_pago' && ops.map(o => o.texto).join('|') === 'Ver el estado de cuenta|Ya pagué Promerica 4321|Ya pagué BAC 9876|Más tarde' && ops[0].ir && ops[0].recomendada && ops[3].despues && /^tj:20270124:/.test(p.id),
+  '4 · respuestas rápidas: ver el estado de cuenta (abre), «Ya pagué» por tarjeta y «Más tarde»: ' + JSON.stringify(ops));
 T.tarjGuardar_(s);
-const r1 = T.tarjYaPague_('Ya pagué BAC 9876', p.id), st = JSON.parse(props.TARJETAS_PAGO);
-ok(r1.ok && st.tarjetas['bac:9876'].pagada && !st.tarjetas['promerica:4321'].pagada && /BAC/.test(r1.respuesta), '4 · «Ya pagué BAC» marca solo esa: ' + r1.respuesta);
-const r2 = T.tarjYaPague_('Ya pagué todas', p.id), st2 = JSON.parse(props.TARJETAS_PAGO);
-ok(r2.ok && st2.tarjetas['promerica:4321'].pagada, '4 · «Ya pagué todas» marca las del aviso');
+ok(JSON.stringify(T.tarjDonde_(p.id)) === '{"t":"correo","id":"hiloprom1"}', '4 · «Ver el estado de cuenta» abre el correo de la más urgente');
+const r0 = T.tarjYaPague_('ya pagué', p.id);
+ok(!r0.ok && /Cuál pagaste/.test(r0.error), '4 · «ya pagué» suelto con dos tarjetas: pregunta cuál');
+const r1 = T.tarjYaPague_('Ya pagué BAC', p.id), st = JSON.parse(props.TARJETAS_PAGO);
+ok(r1.ok && st.tarjetas['bac:9876'].pagada && !st.tarjetas['promerica:4321'].pagada, '4 · «Ya pagué BAC» (sin dígitos, una sola de BAC) marca solo esa: ' + r1.respuesta);
+const r2 = T.tarjYaPague_('ya pagué', p.id), st2 = JSON.parse(props.TARJETAS_PAGO);
+ok(r2.ok && st2.tarjetas['promerica:4321'].pagada, '4 · «ya pagué» suelto con una sola pendiente: esa');
+{ const s2 = T.tarjMezclar_({}, [lista[0], Object.assign({}, lista[0], { clave: 'bac:1111', ultimos: '1111' })], {}, '2027-01-24'); T.tarjGuardar_(s2);
+  const rr = T.tarjYaPague_('Ya pagué BAC', 'nada'), r4 = T.tarjYaPague_('ya pagué la 1111', 'nada'), s4 = JSON.parse(props.TARJETAS_PAGO);
+  ok(!rr.ok && /9876 o 1111/.test(rr.error) && r4.ok && s4.tarjetas['bac:1111'].pagada && !s4.tarjetas['bac:9876'].pagada, '4 · dos de BAC: pregunta cuál; con los 4 dígitos marca esa'); }
 const s3 = T.tarjMezclar_(st2, [Object.assign({ correo: 'nuevo' }, lista[0], { corte: '2027-02-05', limite: '2027-02-28' })], {}, '2027-02-06');
 ok(!s3.tarjetas['bac:9876'].pagada && !Object.keys(s3.tarjetas['bac:9876'].avisos).length, '4 · el estado de cuenta siguiente empieza de nuevo (sin «Ya pagué» ni avisos)');
+const s5 = T.tarjMezclar_(s3, [Object.assign({ correo: 'viejo' }, lista[0])], {}, '2027-02-06');
+ok(s5.tarjetas['bac:9876'].corte === '2027-02-05', '4 · uno más viejo no reemplaza al más nuevo');
 
-/* ── 5. Enganches ── */
-const TJ = leer('tarjetas.js'), MJ = leer('mensajes.js'), RH = leer('rutinahora.js'), CO = leer('Código.js');
-ok(/tarjetasRutina_\(/.test(RH), '5 · corre en la Rutina de cada hora (sin disparador nuevo)');
-ok(/case 'tarjetas_pago': return json_\(tarjRobot_\(body\)\)/.test(CO), '5 · robot tarjetas_pago');
-ok(/tarjetas_pago:/.test(MJ) && /tarjYaPague_\(/.test(MJ), '5 · mensajes.js: tiene sus respuestas y «Ya pagué» llega a tarjYaPague_');
-ok(!/claude_\(|correoAdjuntoVer_|gemini/i.test(TJ), '5 · sin IA: ni el modelo ni el lector de adjuntos con visión (Decisión 130)');
-ok(!/sendEmail|GmailApp\.send|createDraft|\.reply\(|\.forward\(/.test(TJ), '5 · solo lee y avisa: no manda nada');
+/* ── 5. El correo: el más nuevo que falla no deja pasar a los anteriores; el fallo se guarda y no se reintenta en seguida ── */
+{
+  const DE = T.TARJ_BANCOS_[0].de, MALO = 'Estado de cuenta sin montos';
+  gmail = { [DE]: [msj('nuevo1', '2027-02-06', MALO), msj('viejo1', '2027-01-06', BAC)] };
+  const l1 = T.tarjLeerCorreo_({}, { ahora: 1000 });
+  ok(!l1.tarjetas.length && l1.fallos.bac && l1.fallos.bac.hilo === 'hilonuevo1' && l1.vistos.nuevo1.fallo && !l1.vistos.viejo1, '5 · el más nuevo no se pudo leer: no usa el anterior y guarda el fallo');
+  const l2 = T.tarjLeerCorreo_({ vistos: l1.vistos }, { ahora: 1000 + 600000 });
+  ok(l2.fallos.bac && l2.vistos.nuevo1.veces === 1, '5 · antes de 1 h no lo vuelve a intentar');
+  const l3 = T.tarjLeerCorreo_({ vistos: l1.vistos }, { ahora: 1000 + 3700000 });
+  ok(l3.vistos.nuevo1.veces === 2 && l3.fallos.bac.veces === 2, '5 · a la hora lo intenta otra vez (segundo fallo)');
+  ok(!JSON.stringify(l3.vistos).match(/3210|contado/), '5 · en vistos solo la marca de leído o el fallo, sin montos');
+  const sf = {}; const t1 = T.tarjAvisarFallo_(JUANP, sf, 'bac', l3.fallos.bac, '2027-02-06'), t2 = T.tarjAvisarFallo_(JUANP, sf, 'bac', l3.fallos.bac, '2027-02-06');
+  ok(t1 && !t2 && puestos[puestos.length - 1].o.tipo === 'tarjetas_error' && JSON.stringify(T.tarjDonde_ ? sf.avisos[puestos[puestos.length - 1].id] : '').indexOf('hilonuevo1') >= 0,
+    '5 · a la segunda falla seguida, un aviso a Juan con el enlace a ese correo (una vez)');
+  gmail = { [DE]: [msj('nuevo2', '2027-02-06', BAC.replace('05-ENE-2027', '05-FEB-2027').replace('28-ENE-2027', '28-FEB-2027'))] };
+  const l4 = T.tarjLeerCorreo_({}, { ahora: 1000 });
+  ok(l4.tarjetas.length === 1 && l4.vistos.nuevo2.clave === 'bac:9876' && !l4.vistos.nuevo2.r, '5 · leído: queda la marca con su tarjeta');
+  const l5 = T.tarjLeerCorreo_({ vistos: l4.vistos, tarjetas: { 'bac:9876': l4.tarjetas[0] } }, { ahora: 2000 });
+  ok(l5.tarjetas.length === 1 && l5.tarjetas[0].correo === 'nuevo2', '5 · ya leído: usa lo guardado sin volver a leerlo');
+  gmail = {};
+}
+
+/* ── 6. Enganches ── */
+const TJ = leer('tarjetas.js'), MJ = leer('mensajes.js'), CO = leer('Código.js');
+const ap = CO.slice(CO.indexOf('function aprender()')), iT = ap.indexOf('tarjetasRutina_('), iC = ap.indexOf("if (!cupoPermite_('fondo'))");
+ok(iT > 0 && iC > 0 && iT < iC, '6 · corre cada hora en aprender(), ANTES de la compuerta del cupo de fondo');
+ok(/cupoPermite_\('pedido'\)/.test(TJ) && /pdfs >= 1/.test(TJ), '6 · el PDF: solo con el cupo de «pedido» y 1 por vuelta');
+ok(/case 'tarjetas_pago': return json_\(tarjRobot_\(body\)\)/.test(CO), '6 · robot tarjetas_pago');
+ok(/tarjetas_pago:/.test(MJ) && /tarjYaPague_\(/.test(MJ) && /if \(!r\.ok\) return r;/.test(MJ), '6 · mensajes.js: sus respuestas; «Ya pagué» llega a tarjYaPague_ y, si no se sabe cuál, vuelve la pregunta');
+ok(/dd\.t === "correo"/.test(fs.readFileSync(path.join(DIR, '..', 'js', 'sa-destino.js'), 'utf8')), '6 · la ventanita abre el correo del banco');
+ok(!/claude_\(|correoAdjuntoVer_|gemini/i.test(TJ), '6 · sin IA: ni el modelo ni el lector de adjuntos con visión (Decisión 131)');
+ok(!/sendEmail|GmailApp\.send|createDraft|\.reply\(|\.forward\(/.test(TJ), '6 · solo lee y avisa: no manda nada');
+
+/* ── 7. Ningún dato real en el repo (público): solo los montos y los 4 dígitos inventados de esta prueba ── */
+{
+  const RAIZ = path.join(DIR, '..'), AT = leer('avisotexto.js');
+  const archivos = [['apps-script/tarjetas.js', TJ], ['apps-script/avisotexto.js (tarjetas)', AT.slice(AT.indexOf("case 'tarjetas_pago'"), AT.indexOf("default: out ="))], ['.github/tarjetas-pago.js', fs.readFileSync(__filename, 'utf8')]];
+  const sp = path.join(RAIZ, 'specs', '2026-12-18-pago-de-tarjetas'); if (fs.existsSync(sp)) fs.readdirSync(sp).forEach(f => archivos.push(['specs/2026-12-18-pago-de-tarjetas/' + f, fs.readFileSync(path.join(sp, f), 'utf8')]));
+  const dec = path.join(RAIZ, 'docs', 'decisiones'); fs.readdirSync(dec).filter(f => /tarjetas/.test(f)).forEach(f => archivos.push(['docs/decisiones/' + f, fs.readFileSync(path.join(dec, f), 'utf8')]));
+  const MONTOS = ['3,210.45', '1,234.56', '111.00', '22.00', '1,111.11', '22.22', '150.00', '15.00', '2,000.00', '3.00', '9.00', '0.00', '99,000.00', '9,000.00', '1.00', '120.00', '-5.00', '5.00', '100.00', '9,999.00', '8.00', '7.00', '1.234', '1.23', '2.00'];
+  const DIGITOS = ['9876', '4321', '1111'];
+  const malos = [];
+  archivos.forEach(([n, t]) => {
+    const bien = MONTOS.map(x => Number(x.replace(/,/g, '')));
+    (t.match(/(?<![\d,])-?\d[\d,]*\.\d{2}(?!\d)/g) || []).forEach(m => { if (bien.indexOf(Number(m.replace(/,/g, ''))) < 0) malos.push(n + ': monto ' + m); });
+    (t.match(/(?:[*Xx]{4}[\s*Xx]*|termina(?:da)? en |\b[A-Za-z]+ )(\d{4})\b/g) || []).forEach(m => { const d4 = m.slice(-4); if (!/^(19|20)\d\d$/.test(d4) && DIGITOS.indexOf(d4) < 0) malos.push(n + ': 4 dígitos ' + m.trim()); });
+  });
+  ok(!malos.length, '7 · ningún monto ni 4 dígitos que no sean los inventados (el repo es público; Decisión 131): ' + (malos.slice(0, 6).join(' · ') || 'limpio'));
+}
 
 if (fallo) { console.log('::error::Pago de tarjetas: hay fallos'); process.exit(1); }
 console.log('OK pago de tarjetas');

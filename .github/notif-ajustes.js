@@ -481,6 +481,10 @@ function caja(o) {
   const ses = { email: JUAN.email };
   ok(ctx.mensajeIsla_({ tipo: 'claude_listo' }, null) === 'progreso' && ctx.mensajeIsla_({ tipo: 'claude_unido' }, null) === 'progreso' && ctx.mensajeIsla_({ tipo: 'cola_sesion' }, null) === 'progreso', '14 · cambio listo, unido y retomado son avance (van en la línea de tiempo, no como aviso)');
   ok(ctx.mensajeIsla_({ tipo: 'huesped_espera' }, null) === 'accion' && ctx.mensajeIsla_({ tipo: 'vuelo_aterrizo' }, null) === '' && ctx.mensajeIsla_({ tipo: 'otro' }, { opciones: [{ texto: 'Sí' }] }) === 'accion', '14 · pide algo: una decisión o un tipo con respuestas rápidas; lo demás se queda en Notificaciones');
+  /* Pago de tarjetas (Decisión 131): sus opciones propias conservan ir y despues al guardar y la primera abre el correo. */
+  const ctj = ctx.mensajeContexto_('x', { contexto: { opciones: [{ texto: 'Ver el estado de cuenta', ir: true, recomendada: true }, { texto: 'Ya pagué BAC 9876' }, { texto: 'Más tarde', despues: true }] } });
+  ok(ctj.opciones[0].ir && ctj.opciones[0].recomendada && ctj.opciones[2].despues && !ctj.opciones[1].ir && ctx.MENSAJE_ACCION_.tarjetas_pago[0].ir && ctx.MENSAJE_ACCION_.tarjetas_error[0].ir && ctx.mensajeIsla_({ tipo: 'tarjetas_pago' }, null) === 'accion',
+    '14 · Pago de tarjetas: respuestas rápidas con «Ver el estado de cuenta» (abre), «Ya pagué …» y «Más tarde» (pospone)');
   ctx.avisoPoner_(JUAN, 'claude_listo', { titulo: 'Mandados: llévame' }, 'p1', { nivel: 3 });
   ctx.avisoPoner_(JUAN, 'huesped_espera', { propiedad: 'Edificio de ejemplo 101', escalado: true }, 'h1', { nivel: 1, conv: 'res-ejemplo-1' });
   let sl = ctx.mensajesSinLeerApi_(ses);

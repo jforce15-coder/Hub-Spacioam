@@ -305,6 +305,8 @@
   function irDonde(m) {
     var dd = m.donde || null;
     if (dd && dd.t === "pend") { abrir("pend", dd.id); return; }
+    /* El correo del banco del Pago de tarjetas (apps-script/tarjetas.js, tarjDonde_): se abre en Gmail, aparte. */
+    if (dd && dd.t === "correo" && /^[A-Za-z0-9]{6,40}$/.test(dd.id)) { try { w.open("https://mail.google.com/mail/u/0/#all/" + dd.id, "_blank"); } catch (e) {} return; }
     if (dd && dd.t === "conv") {
       try { if (w.AlmaConv && AlmaConv.abrir && AlmaConv.abrir("/alma/bandeja.html?p=" + encodeURIComponent(dd.id))) return; } catch (e) {}
       location.href = "/alma/inicio.html?conv=" + encodeURIComponent(dd.id); return;

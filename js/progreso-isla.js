@@ -50,6 +50,8 @@
       pedir("progreso_visto", { id: f.id });
       return;
     }
+    /* Ir a la página (no abrir una hoja encima): en la app el inicio queda vivo detrás y «Volver al inicio» lo destapa en
+       el mismo cuadro, sin cargarlo de cero (alma-app InicioVivoReglas). Decisión 138 (docs/decisiones/138-el-inicio-queda-vivo.md) */
     w.location.href = "progreso.html#" + encodeURIComponent(f.id);
   }
   function traer() {
@@ -64,6 +66,7 @@
   function encender() { if (!S.reloj) { S.reloj = setInterval(vuelta, ROTAR_MS); traer(); } }
   function apagar() { if (S.reloj) { clearInterval(S.reloj); S.reloj = null; } }
   d.addEventListener("visibilitychange", function () { if (d.hidden) apagar(); else encender(); });
+  w.addEventListener("alma:volver-inicio", function () { if (S.reloj) traer(); else encender(); });   // el inicio vivo vuelve: los fijados, ya (Decisión 138)
 
   w.ProgresoIsla = { traer: traer, pintar: pintar, fijados: function () { return vivos().slice(); } };
   if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", encender); else encender();

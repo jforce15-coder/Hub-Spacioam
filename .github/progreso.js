@@ -34,8 +34,9 @@ vm.createContext(ctx);
 vm.runInContext(leer('progreso.js'), ctx, { filename: 'progreso.js' });
 /* La cola de sesión (colasesion.js: colaSesionOrden_ y sus constantes) y regAccionDe_ (registro.js), las de verdad */
 vm.runInContext(leer('colasesion.js'), ctx, { filename: 'colasesion.js' });
-{ const R = leer('registro.js'), i = R.indexOf('function regAccionDe_('); let n = 0, k = R.indexOf('{', i); for (; k < R.length; k++) { if (R[k] === '{') n++; else if (R[k] === '}' && --n === 0) break; }
-  vm.runInContext(R.slice(i, k + 1), ctx, { filename: 'registro.js' }); }
+{ const R = leer('registro.js'), fn = (nombre) => { const i = R.indexOf('function ' + nombre + '('); let n = 0, k = R.indexOf('{', i); for (; k < R.length; k++) { if (R[k] === '{') n++; else if (R[k] === '}' && --n === 0) break; } return R.slice(i, k + 1); };
+  const linea = (re) => (re.exec(R) || [''])[0];
+  vm.runInContext([linea(/^var REG_ORIGEN_APP_[^\n]*/m), linea(/^var REG_SI_SUELTO_[^\n]*/m), 'var RSEG_HORAS_ = 12;', fn('regAccionDe_'), fn('regIdParte_'), fn('regNorm_'), fn('regResponder_')].join('\n'), ctx, { filename: 'registro.js' }); }
 const c = ctx;
 
 /* Un proyecto del registro (regVista_), sin datos reales */
@@ -235,10 +236,14 @@ const et = (p, h, t) => c.progresoEtapa_(p, h || {}, t || T0);
 {
   const g = (p, h, cola) => c.progresoGrupo_(p, et(p, h), cola);
   /* La cola sale de colaSesionOrden_ (la misma de la cola de sesión) */
-  const F = (id, o) => Object.assign({ id, nombre: 'P ' + id, origen: 'sesion_claude_code', estado: 'en trabajo', quien_espera: 'sesión', sesion: '', donde: '', que_falta: 'Hacer algo bastante largo que no es un pedido chico para nada, con varias pantallas y su evidencia completa en el PR y en el banco de prueba para que Juan lo vea sin abrir nada más', actualizado: T0 - 50 * H, ajustes: [{ de: 'sesion', ts: T0 - H, texto: 'Creado.' }] }, o);
+  const F = (id, o) => Object.assign({ id, nombre: 'P ' + id, origen: 'sesion_claude_code', estado: 'en trabajo', quien_espera: 'sesión', sesion: '', donde: '', que_falta: 'Hacer algo bastante largo que no es un pedido chico para nada, con varias pantallas y su evidencia completa en el PR y en el banco de prueba para que Juan lo vea sin abrir nada más', actualizado: T0 - 50 * H, ajustes: [{ de: 'sesion', ts: T0 - 30 * H, texto: 'Creado.' }] }, o);
   const cola = c.progresoCola_([F('viejo', { actualizado: T0 - 90 * H }), F('chico', { que_falta: 'Quitar un texto' }), F('nuevo', { actualizado: T0 - 10 * H }),
     F('tocado', { ajustes: [{ de: 'sesion', ts: T0 - H, texto: 'Empecé el banco' }] }), F('pago', { que_falta: 'Falta el pago de la tarjeta' }), F('mp', { sesion: 'mp:x1' })], T0);
-  ok(cola.chico.turno === 1 && cola.viejo.turno === 2 && cola.nuevo.turno === 3, 'la cola en el orden de la cola de sesión: chicos primero y luego el más viejo; «Creado.» no cuenta como tocarlo');
+  ok(cola.chico.turno === 1 && cola.viejo.turno === 2 && cola.nuevo.turno === 3, 'la cola en el orden de la cola de sesión: chicos primero y luego el más viejo');
+  const cr2 = c.progresoCola_([F('recien', { ajustes: [{ de: 'sesion', ts: T0, texto: 'Creado.' }] })], T0 + H);
+  ok(cr2.recien.c === 'tomado', 'lo que una sesión creó hace menos de 6 h está tomado, igual que en la cola de verdad (sin reglas propias)');
+  const cpr = c.progresoCola_([F('conpr', { donde: 'https://github.com/x/y/pull/7' })], T0, [{ url: 'https://github.com/x/y/pull/7', titulo: 'Algo' }]);
+  ok(cpr.conpr.c === 'tomado', 'con los PR abiertos: el que tiene uno está tomado (se leen los códigos, no la frase)');
   ok(cola.tocado.c === 'tomado' && cola.mp.c === 'tomado' && cola.pago.c === 'saltado' && /pide algo de Juan/.test(cola.pago.por), 'lo que alguien tiene está tomado; lo que la cola salta por otra razón, con su motivo');
   ok(g(P(), {}, cola.chico).g === 'cola' && g(P(), {}, cola.chico).turno === 1, 'recibido y elegible: en cola con su turno');
   ok(g(P(), {}, cola.tocado).g === 'trabajando' && g(P(), {}, cola.tocado).ocupa, 'recibido y tomado: trabajando, ocupa un lugar');
@@ -256,7 +261,26 @@ const et = (p, h, t) => c.progresoEtapa_(p, h || {}, t || T0);
     { id: 'l', grupo: 'lista', actualizado: 9 }, { id: 'c1', grupo: 'cola', turno: 2 }, { id: 'c2', grupo: 'cola', turno: 1 },
     { id: 't1', grupo: 'trabajando', ocupa: true, actualizado: 3 }, { id: 't2', grupo: 'trabajando', ocupa: true, actualizado: 7 }, { id: 'tr', grupo: 'trabajando', ocupa: false, actualizado: 9 }, { id: 'd', grupo: 'decision', actualizado: 1 }]);
   ok(L.map(x => x.id).join() === 't2,t1,tr,c2,c1,d,l', 'el orden: lo que ocupa un lugar, lo demás que trabaja, la cola por turno, te espera y listas');
-  ok(L[0].lugar === 1 && L[1].lugar === 2 && L[2].lugar === 0 && L[3].turno === 1 && !('ocupa' in L[0]), 'lugar solo para lo que ocupa uno de verdad; la cola con su turno');
+  ok(L[0].lugar === 1 && L[1].lugar === 2 && L[2].lugar === 0 && L[3].turno === 1 && L[4].turno === 2 && !('ocupa' in L[0]), 'lugar solo para lo que ocupa uno de verdad; la cola con su turno');
+  const L2 = c.progresoOrdenar_([{ id: 'a', grupo: 'cola', turno: 7 }, { id: 'b', grupo: 'cola', turno: 3 }, { id: 'x', grupo: 'trabajando', ocupa: true }]);
+  ok(L2.filter(x => x.grupo === 'cola').map(x => x.id + x.turno).join() === 'b1,a2' && c.progresoUsados_(L2) === 1, 'la cola se numera desde 1 sin huecos en su orden real; usados cuenta solo lo que tiene lugar');
+  /* Contestar una pregunta que ya no existe (otra pantalla o una carga vieja): «Esa ya la contestaste», nunca respuesta suelta */
+  { let guardado = null; const M = { id: 'pjR', origen: 'sesion_claude_code', nombre: 'R', accion: { preguntas: [{ k: 'q2', p: '¿Otra?', o: ['Sí', 'No'] }] }, ajustes: [] };
+    c.microFilasTodas_ = () => [M]; c.microGuardar_ = (m) => { guardado = m; };
+    const r = c.regResponder_({}, 'pjR~q1', 'Sí', {});
+    ok(r.ok === false && /ya la contestaste/.test(r.error) && !guardado && M.accion.preguntas.length === 1, 'regResponder_: una ~q que ya no existe se niega y no pierde las que faltan');
+    const r2 = c.regResponder_({}, 'pjR~q2', 'No', {});
+    ok(r2.ok && guardado === M, 'regResponder_: la que sí existe se guarda'); }
+  /* Más de 30 pedidos: la cola entra completa (los turnos 1, 2, 3 nunca se pierden al cortar a los más nuevos) */
+  { const ahora = Date.now(), viejos = [1, 2, 3].map(i => F('cola' + i, { actualizado: ahora - (100 + i) * H, que_falta: 'Corto ' + i }));
+    const nuevos = Array.from({ length: 35 }, (_, i) => P({ id: 'pjN' + i, quien_espera: 'Claudio', kit: { id: 'construir', fase: 'construir' }, actualizado: ahora - i * MIN }));
+    LISTA = nuevos.concat(viejos.map(v => P({ id: v.id, actualizado: v.actualizado })));
+    c.microFilasTodas_ = () => JSON.parse(JSON.stringify(viejos));
+    const r = c.progresoLista_({ email: 'principal@ejemplo.test' }, {});
+    const cl = r.pedidos.filter(x => x.grupo === 'cola');
+    ok(cl.length === 3 && cl.map(x => x.turno).join() === '1,2,3' && r.pedidos.length <= 33, 'con más de 30 pedidos la cola entra completa y numerada desde 1 (' + cl.map(x => x.id + ':' + x.turno).join(' ') + ')');
+    ok(r.usados === r.pedidos.filter(x => x.lugar > 0).length && r.usados > 0, 'progreso_lista manda usados (la página y la app solo lo leen)');
+    delete c.microFilasTodas_; delete c.microGuardar_; }
   const ac = (p) => c.progresoAccion_(p, et(p));
   const op1 = { grupo: 'forma', titulo: 'Cómo se ve', opciones: [{ k: 'A', t: 'Uno' }, { k: 'B', t: 'Dos' }] }, op2 = { grupo: 'color', titulo: 'Color', opciones: [{ k: 'A', t: 'Rojo' }] };
   const el = ac(P({ estado: 'por probar', guion: { titulo: 'Botón', opciones: [op1, op2] } }));

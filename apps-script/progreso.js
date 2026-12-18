@@ -272,7 +272,8 @@ function progresoFijadosGuardar_(l) { PropertiesService.getScriptProperties().se
    · La cola sale de LA MISMA función que usa la cola de sesión: colaSesionOrden_ (colasesion.js), con sus constantes
      COLA_SESION_*. progresoCola_ la lee: lo elegible es «En cola» con su turno; lo que la cola salta porque alguien lo
      tiene (otra corrida, una sesión que lo tocó, ya pasado a Claude, un PR abierto) está trabajando; lo que salta por otra
-     razón está frenado, con su motivo. El ajuste «Creado.» o «Archivado» de una sesión no cuenta como tocarlo.
+     razón está frenado, con su motivo. Se lee el código (k) de colaSesionOrden_, nunca la frase. Un pedido que una sesión
+     creó hace menos de 6 h está tomado, igual que en la cola de verdad (el Progreso dice lo mismo que la cola).
    · progresoGrupo_ (pura) pone cada pedido en UNA sección: trabajando · cola · decision · frenada · lista, y dice si
      ocupa un lugar de verdad (lo que una sesión construye; las revisiones y la publicación las hacen los robots).
    · progresoOrdenar_ (pura): el orden de la pantalla, el lugar de lo que ocupa uno y el turno de la cola.
@@ -281,16 +282,16 @@ function progresoFijadosGuardar_(l) { PropertiesService.getScriptProperties().se
    · Los cambios de GitHub (prs) no viajan a la pantalla: solo con { cambios: true }, para el reporte «Cambios por pedido»
      (Centro de mando › Reportes, reportes.js). */
 var PROGRESO_GRUPOS_ = ['trabajando', 'cola', 'decision', 'frenada', 'lista'];
-var PROGRESO_NO_TOCADO_ = /^(Creado|Archivado)\b/;   // los ajustes de una sesión que no son trabajo
-var PROGRESO_TOMADO_ = /espera a claudio|ya se lo pasaron|otra corrida|una sesi[oó]n lo toc[oó]|PR abierto/i;
+var PROGRESO_TOMADO_ = { tomado: 1, pasado: 1, pr: 1 };   // los códigos de colaSesionOrden_ que dicen «alguien lo tiene»
 var PROGRESO_OCUPA_ = { recibido: 1, analizando: 1, construyendo: 1, choco: 1, adaptando: 1, reintentando: 1 };
 function progresoLugares_() { return typeof COLA_SESION_MAX_ === 'number' ? COLA_SESION_MAX_ : 3; }
 
-/* Puro: la cola de sesión vista desde el Progreso. filas: las del registro (microFilasTodas_). → { id: { c: cola|tomado|saltado, turno, por } } */
-function progresoCola_(filas, ahora) {
-  var r = colaSesionOrden_(filas || [], ahora, [], { repetirH: COLA_SESION_REPETIR_H_, chico: COLA_SESION_CHICO_, noTocado: PROGRESO_NO_TOCADO_ }), out = {};
+/* Puro: la cola de sesión vista desde el Progreso. filas: las del registro (microFilasTodas_); prs: los PR abiertos
+   (prsAbiertos_, los mismos que mira la cola). → { id: { c: cola|tomado|saltado, turno, por } } */
+function progresoCola_(filas, ahora, prs) {
+  var r = colaSesionOrden_(filas || [], ahora, prs || [], { repetirH: COLA_SESION_REPETIR_H_, chico: COLA_SESION_CHICO_ }), out = {};
   r.elegibles.forEach(function (m, i) { out[m.id] = { c: 'cola', turno: i + 1 }; });
-  r.saltados.forEach(function (x) { out[x.id] = PROGRESO_TOMADO_.test(x.por) ? { c: 'tomado' } : { c: 'saltado', por: x.por }; });
+  r.saltados.forEach(function (x) { out[x.id] = PROGRESO_TOMADO_[x.k] ? { c: 'tomado' } : { c: 'saltado', por: x.por }; });
   return out;
 }
 /* Puro. p: regVista_ (o {} en un trámite o un video). e: la etapa de progresoEtapa_. cola: lo de progresoCola_ para p.id.
@@ -338,8 +339,9 @@ function progresoOrdenar_(pedidos) {
   var l = (pedidos || []).slice().sort(function (a, b) {
     return pos(a) - pos(b) || (a.grupo === 'cola' ? (a.turno || 0) - (b.turno || 0) : a.grupo === 'trabajando' ? (b.ocupa ? 1 : 0) - (a.ocupa ? 1 : 0) || act(b) - act(a) : act(b) - act(a));
   });
-  var n = 0;
-  l.forEach(function (x) { x.lugar = x.grupo === 'trabajando' && x.ocupa ? ++n : 0; if (x.grupo !== 'cola') x.turno = 0; delete x.ocupa; });
+  /* Lugares y turnos seguidos, desde 1 y sin huecos, en el orden real (la cola completa siempre viene en la lista). */
+  var n = 0, t = 0;
+  l.forEach(function (x) { x.lugar = x.grupo === 'trabajando' && x.ocupa ? ++n : 0; x.turno = x.grupo === 'cola' ? ++t : 0; delete x.ocupa; });
   return l;
 }
 
@@ -372,13 +374,17 @@ function progresoLista_(adm, b) {
   var todos = regLista_({ email: adm && adm.email, abiertos: false });
   var dia = ahora - 86400000, cand = {};
   progresoAutoCandidatos_(todos, ids, ahora).forEach(function (p) { cand[p.id] = 1; });   // la isla muestra sola el avance (Decisión 117)
+  /* La cola primero: lo que está en cola entra siempre a la lista (si no, al cortar a los más nuevos se perdían los turnos 1, 2…). */
+  var prsA = []; try { prsA = typeof prsAbiertos_ === 'function' ? prsAbiertos_() || [] : []; } catch (xp) { console.error('progreso prs: ' + xp); }
+  var cola = {}; try { cola = progresoCola_(typeof microFilasTodas_ === 'function' ? microFilasTodas_() : [], ahora, prsA); } catch (xc) { console.error('progreso cola: ' + xc); }
+  var enCola = function (p) { return !b.solo_fijados && cola[p.id] && cola[p.id].c === 'cola'; };
   var l = todos.filter(function (p) {
-    if (ids[p.id] || cand[p.id]) return true;
+    if (ids[p.id] || cand[p.id] || enCola(p)) return true;
     if (b.solo_fijados) return false;
     if (p.estado === 'archivado' || p.estado === 'cerrado') return false;
     return p.tipo !== 'hecho' || (Number(p.actualizado) || 0) > dia;
-  }).sort(function (x, y) { return (Number(y.actualizado) || 0) - (Number(x.actualizado) || 0); }).slice(0, PROGRESO_LISTA_MAX_);
-  var cola = {}; try { cola = progresoCola_(typeof microFilasTodas_ === 'function' ? microFilasTodas_() : [], ahora); } catch (xc) { console.error('progreso cola: ' + xc); }
+  }).sort(function (x, y) { return (enCola(y) ? 1 : 0) - (enCola(x) ? 1 : 0) || (Number(y.actualizado) || 0) - (Number(x.actualizado) || 0); });
+  l = l.filter(enCola).concat(l.filter(function (p) { return !enCola(p); }).slice(0, Math.max(0, PROGRESO_LISTA_MAX_ - l.filter(enCola).length)));
   var pedidos = l.map(function (p) { return progresoDe_(p, cliente, ahora, cola[p.id]); }), etapas = {};
   /* Los trámites de Los 4 (Decisión 124): un pedido «tr:<pedido>» más, que se fija igual y la isla muestra solo. */
   var trs = []; try { trs = typeof tramitesRevisar_ === 'function' ? tramitesRevisar_() : []; } catch (xt) { console.error('progreso trámites: ' + xt); }
@@ -412,7 +418,11 @@ function progresoLista_(adm, b) {
   pedidos.forEach(function (x) { x.fijado = !!fijados.some(function (f) { return f.id === x.id; }); });
   /* Después de los fijados, las que la isla muestra sola (no cuentan como fijadas: el botón Fijar sigue igual). */
   fijados = fijados.concat(progresoAuto_(pedidos.filter(function (x) { return cand[x.id] && !x.fijado; }), ahora)).slice(0, PROGRESO_FIJADOS_MAX_);
-  return { ok: true, ahora: ahora, etapas: PROGRESO_ETAPAS_, linea: PROGRESO_LINEA_, roles: PROGRESO_ROLES_, pedidos: b.solo_fijados ? pedidos.filter(function (x) { return x.fijado; }) : pedidos, fijados: fijados, max: PROGRESO_FIJADOS_MAX_, queda_ms: PROGRESO_QUEDA_MS_, grupos: PROGRESO_GRUPOS_, lugares: progresoLugares_() };
+  return { ok: true, ahora: ahora, etapas: PROGRESO_ETAPAS_, linea: PROGRESO_LINEA_, roles: PROGRESO_ROLES_, pedidos: b.solo_fijados ? pedidos.filter(function (x) { return x.fijado; }) : pedidos, fijados: fijados, max: PROGRESO_FIJADOS_MAX_, queda_ms: PROGRESO_QUEDA_MS_, grupos: PROGRESO_GRUPOS_, lugares: progresoLugares_(), usados: progresoUsados_(pedidos) };
+}
+/* Puro: cuántos lugares están ocupados (los que tienen lugar). La página y la app solo lo leen (Decisión 143). */
+function progresoUsados_(pedidos) {
+  return (pedidos || []).filter(function (x) { return x.lugar > 0; }).length;
 }
 /* progreso_fijar { id, fijar } → fija o suelta un pedido en la Isla */
 function progresoFijarApi_(ses, b) {

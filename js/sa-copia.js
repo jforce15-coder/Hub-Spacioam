@@ -166,7 +166,7 @@
     if (!r || !r.ok || !Array.isArray(r.pedidos)) return null;
     var et = [].concat(r.etapas || []).slice(0, 20).filter(function (e) { return e && clave(e.k); }).map(function (e) { return { k: e.k, t: txt(e.t).slice(0, 40), rol: PG_ROLES[e.rol] ? e.rol : "coordinador", n: num(e.n) }; });
     var tEt = {}; et.forEach(function (e) { tEt[e.k] = e; });
-    return { ok: true, copia: true, lugares: num(r.lugares), etapas: et, linea: [].concat(r.linea || []).slice(0, 7).filter(function (k) { return tEt[k]; }),
+    return { ok: true, copia: true, lugares: num(r.lugares), usados: num(r.usados), etapas: et, linea: [].concat(r.linea || []).slice(0, 7).filter(function (k) { return tEt[k]; }),
       grupos: [].concat(r.grupos || []).filter(function (g) { return PG_GRUPOS[g]; }),
       pedidos: r.pedidos.slice(0, 80).map(function (x) {
         x = x || {}; var e = x.etapa || {}, f = tEt[e.k] || { k: "", t: "", rol: "coordinador" };

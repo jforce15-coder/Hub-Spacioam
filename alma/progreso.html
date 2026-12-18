@@ -54,7 +54,9 @@
   .tit b { display: block; font: 400 1.25rem/1.15 Valky, Georgia, serif; }
   .tit small { display: block; color: var(--suave); font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .tit small strong { color: var(--tinta); font-weight: 600; }
-  .tit small .lila { color: var(--lila); font-weight: 700; }
+  .tit small .lila { color: var(--lila); font-weight: 700; border: 0; background: none; padding: 0; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+  /* «Todas» siempre a la vista: se queda a la izquierda al deslizar los filtros */
+  .fil[data-g="todas"] { position: sticky; left: 0; z-index: 1; box-shadow: 8px 0 8px -4px var(--fondo); }
   /* Los filtros: filtran de verdad (uno a la vez), sin repintar: main[data-filtro] y CSS */
   .filtros { max-width: var(--ancho); margin: 0 auto; display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; scrollbar-width: none; }
   .filtros::-webkit-scrollbar { display: none; }
@@ -117,7 +119,12 @@
   /* Los botones van en su propio pie, con lugar abajo para Alma (la roca de la app no los tapa) */
   .hoja .hp { flex: none; display: flex; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--linea); padding: 10px max(18px, env(safe-area-inset-right)) var(--abajo) max(18px, env(safe-area-inset-left)); }
   /* Acostado (iPhone en horizontal): la hoja flota encima del lugar de Alma, así la roca nunca tapa sus botones */
-  @media (max-height: 500px) { .det { padding: 8px 0 var(--abajo); } .hoja { max-height: 100%; border-radius: var(--r-xl); } .hoja .hp { padding-bottom: 10px; } }
+  @media (max-height: 500px) { .det { padding: 8px 0 var(--abajo); } .hoja { max-height: 100%; border-radius: var(--r-xl); } .hoja .hp { padding-bottom: 10px; }
+    .hoja .hc { padding-top: 10px; } .hoja h2 { font-size: 1.05rem; margin: 0 0 4px; } .hoja .ruta { display: none; }
+    /* Acostado: título y resumen en una línea, para que la lista tenga lugar */
+    .cab-in { gap: 10px; } .tit { display: flex; align-items: baseline; gap: 10px; } .tit b { font-size: 1.05rem; white-space: nowrap; } .redondo { width: 40px; height: 40px; } .filtros { padding: 4px 0; } }
+  /* Lo que avisa al elegir nunca queda debajo del pie de la hoja */
+  .hoja .hc { scroll-padding-bottom: 16px; }
   .hoja .ruta { color: var(--suave); font-size: .74rem; }
   .hoja h2 { margin: 2px 0 6px; font: 400 1.2rem/1.2 Valky, Georgia, serif; }
   .estado { display: inline-flex; align-items: center; gap: 6px; font-size: .74rem; font-weight: 700; border-radius: var(--r-pill); padding: 3px 10px 3px 6px; background: var(--alt); color: var(--suave); }
@@ -135,7 +142,8 @@
   .opc[aria-pressed="true"] .l { background: var(--lila); color: #FFFFFF; }
   .opc[disabled] { opacity: .55; cursor: default; }
   .opc[aria-pressed="true"][disabled] { opacity: 1; }
-  textarea { width: 100%; min-height: 76px; border: 1.5px solid var(--linea); border-radius: var(--r-md); padding: 10px 12px; font: inherit; font-size: .9rem; resize: vertical; }
+  textarea { width: 100%; min-height: 76px; border: 1.5px solid var(--linea); border-radius: var(--r-md); padding: 10px 12px; font: inherit; font-size: max(16px, 1rem); resize: vertical; }   /* 16 px o más: el iPhone no hace zoom al tocarla */
+  input, select { font-size: max(16px, 1rem); }
   .pasos { margin: 6px 0 8px; padding-left: 20px; font-size: .86rem; }
   .hoja .avance { margin: 10px 0 2px; padding: 10px 12px; border-radius: var(--r-md); background: var(--ok-f); color: var(--ok); font-size: .84rem; font-weight: 600; }
   .hoja .avance.mal { background: var(--mal-f); color: var(--mal); }
@@ -203,6 +211,9 @@
   }
   /* La isla abre «progreso.html#<id>»: ese pedido se abre solo al llegar. */
   var D = null, abierto = null, filtro = "todas", reloj = null, ultimo = "", yendo = null, siguiente = false;
+  /* Cada carga lleva su número: después de contestar, solo una carga que salió DESPUÉS reabre la hoja (una vieja traería la
+     pregunta ya contestada). otraVez: hace falta una carga fresca al terminar la que va en camino. */
+  var nCarga = 0, fresca = 0, otraVez = false;
   try { abierto = decodeURIComponent((location.hash || "").slice(1)) || null; } catch (e) { abierto = null; }
   /* Los nombres de las secciones (cuál va en cuál lo decide el Hub: progresoGrupo_) */
   var GRUPOS = ["trabajando", "cola", "decision", "frenada", "lista"];
@@ -250,7 +261,7 @@
   function boton(p) {
     var g = grupoDe(p), t = p.accion && p.accion.tipo;
     if (g === "decision") return t === "esfera" ? "Ver" : "Decidir";
-    if (g === "frenada") return t === "reintentar" ? "Reintentar" : t === "hecho" ? "Te toca" : "Ver por qué";
+    if (g === "frenada") return t === "reintentar" ? "Reintentar" : t === "hecho" ? "Destrabar" : "Ver por qué";
     if (g === "lista") return "Listo";
     return "";
   }
@@ -262,7 +273,8 @@
       (g === "trabajando" ? '<span class="pista" aria-hidden="true">' + pista(p) + "</span>" : "") + "</span>" +
       (boton(p) ? '<span class="acc">' + esc(boton(p)) + "</span>" : "") + "</button>";
   }
-  function lugaresUsados() { return de("trabajando").filter(function (p) { return p.lugar > 0; }).length; }
+  /* Los lugares ocupados los cuenta el Hub (usados; Decisión 143): aquí solo se leen (con un Hub viejo, los que tienen lugar) */
+  function lugaresUsados() { return typeof D.usados === "number" ? D.usados : de("trabajando").filter(function (p) { return p.lugar > 0; }).length; }
   function pintarFiltros() {
     var n = {}; grupos().forEach(function (g) { n[g] = de(g).length; });
     $("filtros").innerHTML = ["todas"].concat(grupos()).map(function (g) {
@@ -270,7 +282,7 @@
     }).join("");
     var lug = D.lugares || 3, u = lugaresUsados();
     /* Primero lo que te espera (Paula, Consejo): es lo único que pide algo de ti */
-    $("sub").innerHTML = (n.decision ? '<span class="lila">' + n.decision + (n.decision === 1 ? " te espera" : " te esperan") + "</span> · " : "") +
+    $("sub").innerHTML = (n.decision ? '<button type="button" class="lila" id="b-teesperan" aria-label="Ver lo que te espera">' + n.decision + (n.decision === 1 ? " te espera" : " te esperan") + "</button> · " : "") +
       "<strong>" + u + " de " + lug + " lugares</strong> · " + n.cola + " en cola";
   }
   function marcarFiltro() {
@@ -403,6 +415,7 @@
     var faltan = $("det-c").querySelectorAll(".ops[data-grupo] .opc:not([disabled])").length;
     var l = $("det-listo"); l.className = "avance"; l.hidden = false;
     l.textContent = faltan ? "Elegiste la " + k + ". Falta la otra pregunta." : "Elegiste la " + k + ". Queda guardada aunque salgas; entra a la cola para construirla.";
+    l.scrollIntoView({ block: "end" });
   }
   function actuar(accion, extra, listo, otra) {
     var todos = $("det").querySelectorAll(".opc, #det-responder, #det-hecho"), l = $("det-listo");
@@ -415,7 +428,8 @@
       }
       if (l) { l.className = "avance"; l.textContent = (r.respuesta && r.quedan ? r.respuesta : listo); l.hidden = false; l.scrollIntoView({ block: "nearest" }); }
       siguiente = !!otra;   // con varias preguntas, al llegar la lista se repinta la hoja con la siguiente
-      setTimeout(cargar, 700);
+      fresca = nCarga + 1;   // solo cuenta una carga que salga desde ahora
+      setTimeout(function () { cargar(true); }, 700);
     });
   }
   function cerrar() { abierto = null; siguiente = false; $("det").classList.remove("on"); document.body.classList.remove("quieto"); }
@@ -435,20 +449,23 @@
     });
   }
   /* Un solo pedido al Hub a la vez; si nada cambió, no se repinta */
-  function cargar() {
-    if (yendo) return yendo;
+  function cargar(nueva) {
+    if (yendo) { if (nueva === true) otraVez = true; return yendo; }   // la que va en camino es vieja: al terminar sale otra
     $("b-recargar").classList.add("gira");
+    var mio = ++nCarga;
     yendo = pedir("progreso_lista", CAMBIOS ? { cargada: CARGADA, cambios: true } : { cargada: CARGADA }).then(function (j) {
       yendo = null; $("b-recargar").classList.remove("gira");
+      if (otraVez) { otraVez = false; setTimeout(function () { cargar(true); }, 0); }
+      var vieja = mio < fresca;   // salió antes de que contestaras: no reabre la pregunta
       j = j || { ok: false };
       if (!j.ok && D && D.ok) { avisar(j.error || "No pude actualizar."); return; }   // con algo ya pintado, se queda y avisa
       var txt = JSON.stringify(j.pedidos || j.error || "") + (j.lugares || "");
       var abierta = $("det").classList.contains("on");
       D = j;
       var ck = j.ok && !CAMBIOS && window.SACopia ? copiaClave() : ""; if (ck) SACopia.guardar(ck, "progreso", j);
-      if (txt === ultimo && !siguiente) return;
+      if (txt === ultimo && (!siguiente || vieja)) return;
       ultimo = txt;
-      if (abierta && siguiente && abierto) { var q = D.pedidos.filter(function (x) { return x.id === abierto; })[0]; siguiente = false; pintar(); if (q && grupoDe(q) === "decision") detalle(q); return; }
+      if (abierta && siguiente && abierto && !vieja) { var q = D.pedidos.filter(function (x) { return x.id === abierto; })[0]; siguiente = false; pintar(); if (q && grupoDe(q) === "decision") detalle(q); return; }
       if (abierta) { var a = abierto; abierto = null; pintar(); abierto = a; return; }   // con la hoja abierta no se toca la hoja (no se pierde lo que escribes)
       pintar();
     });
@@ -461,7 +478,16 @@
   });
   $("det").addEventListener("click", function (ev) { if (ev.target === $("det")) cerrar(); });
   document.addEventListener("keydown", function (ev) { if (ev.key === "Escape") cerrar(); });
-  $("b-recargar").onclick = cargar;
+  $("b-recargar").onclick = function () { cargar(); };
+  /* «N te esperan» abre el filtro Te espera */
+  $("sub").addEventListener("click", function (ev) { if (ev.target.closest("#b-teesperan")) { filtro = "decision"; marcarFiltro(); window.scrollTo(0, 0); } });
+  /* Con el teclado (sobre todo acostado), el pie de la hoja sube sobre él y lo que escribes se queda a la vista */
+  if (window.visualViewport) {
+    var teclado = function () { var vv = window.visualViewport, abajo = Math.max(0, window.innerHeight - vv.height - vv.offsetTop); $("det").style.paddingBottom = abajo ? abajo + "px" : ""; var a = document.activeElement; if (abajo && a && a.id === "det-texto") a.scrollIntoView({ block: "nearest" }); };
+    window.visualViewport.addEventListener("resize", teclado);
+    $("det").addEventListener("focusin", function (ev) { if (ev.target.id === "det-texto") { ev.target.scrollIntoView({ block: "nearest" }); setTimeout(teclado, 300); } });
+    $("det").addEventListener("focusout", function () { setTimeout(teclado, 300); });
+  }
   /* La altura de la cabecera (con sus filtros) para que las cabeceras de sección se queden justo debajo, también al girar */
   if ("ResizeObserver" in window) new ResizeObserver(function () { document.documentElement.style.setProperty("--cab", $("cab").offsetHeight + "px"); }).observe($("cab"));
   else document.documentElement.style.setProperty("--cab", $("cab").offsetHeight + "px");

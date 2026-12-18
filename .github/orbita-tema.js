@@ -108,7 +108,7 @@ const AJUSTES = [{ ts: AHORA0 - 2 * H, de: 'juan', texto: PIDIO }, { ts: AHORA0 
   const l = X.orbitaLista_(JUAN), a = l.find(x => x.id === 'mpmpcupos1');
   ok(a && a.nombre === 'Cupos Google', '3 · el anillo se llama «' + (a && a.nombre) + '»');
   ok(X.microFilas_()[0].nombre === 'Cupos Google' && c.tema(tm).titulo === 'Cupos Google', '3 · el microproyecto y su tema toman ese mismo nombre');
-  ok(!('mid' in a) && !('tema' in a) && Object.keys(a).sort().join() === 'desde,estado,id,nombre,paso,tipo', '3 · a la app solo van id, nombre, paso, tipo, estado y desde');
+  ok(!('mid' in a) && !('tema' in a) && Object.keys(a).sort().join() === 'desde,estado,fase,id,nombre,paso,tipo', '3 · a la app solo van id, nombre, paso, tipo, fase, estado y desde');
   const n = c.d.modelo.length; Object.keys(c.cache).filter(k => /_d$/.test(k)).forEach(k => delete c.cache[k]);
   X.orbitaLista_(JUAN); ok(c.d.modelo.length === n, '3 · el título se pide una vez');
   const sinModelo = caja(); delete sinModelo.X.claude_;

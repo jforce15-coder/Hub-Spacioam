@@ -127,7 +127,7 @@ function contado(c, n) { const hora = c.ctx.cupoHora_(Date.now() === 0 ? 0 : AHO
   ok(r2.ok === true, '6 · aunque «voz» esté en CUPO_RESERVA_PAUSA, la URL firmada pasa (esencial)');
   x2.cupoCanal_('Voz');
   ok(lanza(() => x2.uf_('https://api.elevenlabs.io/v1/convai/conversations', {})) === x2.CUPO_RESERVA_ERROR_, '6 · lo demás de la voz sí respeta CUPO_RESERVA_PAUSA');
-  const c3 = caja({ props: { CUPO_RESERVA_VOZ_PCT: '0', CUPO_RESERVA_HUESPEDES_PCT: '0' } }), x3 = c3.ctx; c3.volver();   // sin la de huéspedes (Decisión 130): esta prueba mira solo la de la voz
+  const c3 = caja({ props: { CUPO_RESERVA_VOZ_PCT: '0', CUPO_RESERVA_HUESPEDES_PCT: '0' } }), x3 = c3.ctx; c3.volver();   // sin la de huéspedes (Decisión 133): esta prueba mira solo la de la voz
   c3.cache.cupo_nivel = JSON.stringify({ pct: 98, nivel: 'critico' }); x3.cupoCanal_('Otros');
   ok(lanza(() => x3.uf_('https://otra.example/x', {})) === '', '6 · CUPO_RESERVA_VOZ_PCT = 0 la apaga');
 }

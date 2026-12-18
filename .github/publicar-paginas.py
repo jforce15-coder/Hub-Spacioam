@@ -10,7 +10,7 @@
 # Cupo de Google (Juan, 18-dic-2026): antes de pedirle al Hub, le pregunta quién sube (cupoDonde_). Con el cupo alto y la
 # llave de Cloudflare en los secretos de GitHub (CLOUDFLARE_KV_TOKEN), sube GitHub con los archivos que ya tiene
 # (.github/cupo_kv.py) y el Hub solo anota el commit: sin una llamada de Google por archivo. Si algo falla, sube el Hub.
-# Decisión 006 (docs/decisiones/006-hub-desde-kv.md) · Decisión 130 (docs/decisiones/130-reserva-de-huespedes-y-fondo-en-github.md).
+# Decisión 006 (docs/decisiones/006-hub-desde-kv.md) · Decisión 133 (docs/decisiones/133-reserva-de-huespedes-y-fondo-en-github.md).
 import json, os, re, subprocess, sys, time, urllib.error, urllib.parse, urllib.request
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cupo_kv
@@ -71,12 +71,13 @@ def leer_en(sha):
 
 def subir_github(d, sha, lista):
     """GitHub sube `lista` (rutas servidas, tal como están en `sha`) y el Hub anota `sha`. True si todo quedó."""
-    n, err = cupo_kv.subir(d['kv'], d.get('prefijo') or 'h1', lista, leer_en(sha), d.get('tipos') or {})
+    n, err, sin_llave = cupo_kv.subir(d['kv'], d.get('prefijo') or 'h1', lista, leer_en(sha), d.get('tipos') or {})
     print('GitHub subió %d de %d a hub.spacioam.com' % (n, len(lista)))
     for f in lista[:60]:
         print('  ' + f)
     if err:
         print('::warning::GitHub no pudo subir %s; los manda el Hub.' % ', '.join(err)[:300])
+        hub({'fallo_github': 1, 'sin_llave': sin_llave}, intentos=1)   # el Hub vuelve a subir y, a los 2 seguidos, avisa a Juan
         return False
     m = hub({'sha': sha, 'marcar_github': 1})
     if not m.get('ok') or not m.get('marcado'):

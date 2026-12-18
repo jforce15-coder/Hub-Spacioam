@@ -4,11 +4,12 @@
 # GitHub) más la de Cloudflare. Aquí los archivos ya están: este módulo los sube directo con la llave de Cloudflare de los
 # secretos de GitHub (CLOUDFLARE_KV_TOKEN) y el Hub solo anota el commit (una llamada).
 # Quién sube lo decide el Hub (cupoDonde_, apps-script/cupodonde.js): la pregunta entra por doPost y no gasta ese cupo.
-# Sin la llave, o si el Hub dice «google», todo sigue como antes: sube el Hub.
+# Sin la llave, o si el Hub dice «google», todo sigue como antes: sube el Hub. Si una subida falla (o Cloudflare no acepta la
+# llave: 401/403), se lo dice al Hub y el Hub vuelve a subir; GitHub solo cuenta como listo tras una subida que salió bien.
 #   python3 .github/cupo_kv.py web     → las web apps (lo corre .github/workflows/publicar-web.yml)
 #   python3 .github/cupo_kv.py probar  → los filtros, iguales a los del Hub (lo corre .github/cupo-donde.js)
 # Lo usa también .github/publicar-paginas.py para las páginas del Hub.
-# Decisión 130 (docs/decisiones/130-reserva-de-huespedes-y-fondo-en-github.md)
+# Decisión 133 (docs/decisiones/133-reserva-de-huespedes-y-fondo-en-github.md)
 import base64, json, os, re, subprocess, sys, tempfile, time, urllib.error, urllib.request
 
 LOTE_MAX = 20000000   # ~20 MB por subida, como el Hub (publicarKvLote_)
@@ -58,14 +59,30 @@ def llave_cf():
     return (os.environ.get('CLOUDFLARE_KV_TOKEN') or '').strip()
 
 
+def kv_url(kv, resto):
+    return 'https://api.cloudflare.com/client/v4/accounts/%s/storage/kv/namespaces/%s/%s' % (kv['cuenta'], kv['espacio'], resto)
+
+
+def llave_sirve(kv):
+    """¿Cloudflare acepta la llave para este espacio de KV? True · False (401/403) · None (no se pudo saber)."""
+    req = urllib.request.Request(kv_url(kv, 'keys?limit=10'), headers={'Authorization': 'Bearer ' + llave_cf()})
+    try:
+        with urllib.request.urlopen(req, timeout=60) as r:
+            return bool(json.loads(r.read().decode() or '{}').get('success'))
+    except urllib.error.HTTPError as e:
+        return False if e.code in (401, 403) else None
+    except Exception:
+        return None
+
+
 def subir(kv, prefijo, archivos, leer, tipos):
     """Sube [ruta] a KV con la clave «prefijo:/ruta», en base64 y con su tipo. leer(ruta) → bytes.
-    → (subidos, errores). La llave de Cloudflare va solo a Cloudflare."""
-    url = 'https://api.cloudflare.com/client/v4/accounts/%s/storage/kv/namespaces/%s/bulk' % (kv['cuenta'], kv['espacio'])
-    subidos, errores, lote, tam = 0, [], [], 0
+    → (subidos, errores, sin_llave). sin_llave: Cloudflare dijo 401/403. La llave de Cloudflare va solo a Cloudflare."""
+    url = kv_url(kv, 'bulk')
+    subidos, errores, lote, tam, sin_llave = 0, [], [], 0, False
 
     def enviar():
-        nonlocal subidos, lote, tam
+        nonlocal subidos, lote, tam, sin_llave
         if not lote:
             return
         req = urllib.request.Request(url, data=json.dumps(lote).encode(), method='PUT',
@@ -78,6 +95,9 @@ def subir(kv, prefijo, archivos, leer, tipos):
                 break
             except urllib.error.HTTPError as e:
                 print('::warning::Cloudflare respondió %s' % e.code)
+                if e.code in (401, 403):
+                    sin_llave = True
+                    break
             except Exception as e:
                 print('::warning::Cloudflare no respondió (%s)' % type(e).__name__)
             time.sleep(5)
@@ -98,7 +118,7 @@ def subir(kv, prefijo, archivos, leer, tipos):
         lote.append({'key': prefijo + ':/' + f, 'value': v, 'base64': True, 'metadata': {'ct': tipo(f, tipos)}})
         tam += len(v)
     enviar()
-    return subidos, errores
+    return subidos, errores, sin_llave
 
 
 def git(*a, cwd=None):
@@ -117,7 +137,9 @@ def cambiados(desde, hasta, cwd=None):
 
 def web():
     """Las web apps (Hola, Epi, Mi, Grow, Docs): si el Hub dice «github», mira el main de cada una (gratis), sube lo servido
-    que cambió desde lo último publicado y le pide al Hub que lo anote. Si no, no hace nada: sube el Hub."""
+    que cambió desde lo último publicado y le pide al Hub que lo anote. Si no, no hace nada: sube el Hub.
+    Si algo falla, se lo dice al Hub ({fallo, sin_llave}) para que vuelva a subir él; si todo salió bien (o no había cambios
+    y Cloudflare acepta la llave), el Hub anota que GitHub está listo."""
     d = hub({'publicar': 'web', 'donde': 1, 'tiene_llave': bool(llave_cf())})
     if not d.get('ok'):
         print('::warning::%s' % d.get('error', 'el Hub no contestó'))
@@ -128,7 +150,7 @@ def web():
     if not llave_cf():
         print('::warning::Falta el secreto CLOUDFLARE_KV_TOKEN: sube el Hub.')
         return True
-    ok, tipos = True, d.get('tipos') or {}
+    ok, sin_llave, subio, tipos = True, False, False, d.get('tipos') or {}
     for k, app in sorted((d.get('apps') or {}).items()):
         repo = '%s/%s' % (d.get('dueno'), app['repo'])
         url = 'https://github.com/%s.git' % repo
@@ -141,23 +163,40 @@ def web():
         if sha == app.get('sha'):
             print('%s: sin cambios' % k)
             continue
-        with tempfile.TemporaryDirectory() as tmp:
-            dirr = os.path.join(tmp, k)
-            subprocess.check_call(['git', 'clone', '-q', '--filter=blob:none', '--no-checkout', url, dirr])
-            lista = cambiados(app.get('sha'), sha, cwd=dirr)
-            if lista is None:   # la primera vez, o un commit que ya no existe: todo el árbol
-                lista = [x for x in git('ls-tree', '-r', '--name-only', sha, cwd=dirr).splitlines() if x]
-            lista = [f for f in lista if servido_web(f, tipos)]
-            n, err = subir(d['kv'], app['v'], lista, lambda f: subprocess.check_output(['git', 'show', sha + ':' + f], cwd=dirr), tipos)
+        try:
+            with tempfile.TemporaryDirectory() as tmp:
+                dirr = os.path.join(tmp, k)
+                subprocess.check_call(['git', 'clone', '-q', '--filter=blob:none', '--no-checkout', url, dirr])
+                lista = cambiados(app.get('sha'), sha, cwd=dirr)
+                if lista is None:   # la primera vez, o un commit que ya no existe: todo el árbol
+                    lista = [x for x in git('ls-tree', '-r', '--name-only', sha, cwd=dirr).splitlines() if x]
+                lista = [f for f in lista if servido_web(f, tipos)]
+                n, err, sl = subir(d['kv'], app['v'], lista, lambda f: subprocess.check_output(['git', 'show', sha + ':' + f], cwd=dirr), tipos)
+        except Exception as e:
+            print('::warning::%s: no se pudo leer su repo (%s)' % (k, type(e).__name__))
+            ok = False
+            continue
         print('%s: %d de %d subidos' % (k, n, len(lista)))
+        sin_llave = sin_llave or sl
         if err:
             ok = False
             print('::error::%s: no subieron %s' % (k, ', '.join(err)[:300]))
             continue
-        m = hub({'publicar': 'web', 'marcar': {k: sha}})
+        subio = subio or n > 0
+        m = hub({'publicar': 'web', 'marcar': {k: sha}, 'ok': 1})
         if not m.get('ok'):
             ok = False
             print('::error::%s: el Hub no anotó %s (%s)' % (k, sha[:7], m.get('error', '')))
+    if not ok:
+        hub({'publicar': 'web', 'fallo': 1, 'sin_llave': sin_llave})   # el Hub vuelve a subir y, a los 2 seguidos, avisa
+    elif not subio:
+        # Sin nada que subir: que el Hub sepa que la llave sigue sirviendo (si no, a la 1 h vuelve a subir él).
+        sirve = llave_sirve(d['kv'])
+        if sirve:
+            hub({'publicar': 'web', 'marcar': {}, 'ok': 1})
+        elif sirve is False:
+            print('::warning::Cloudflare no acepta CLOUDFLARE_KV_TOKEN: sube el Hub.')
+            hub({'publicar': 'web', 'fallo': 1, 'sin_llave': True})
     return ok
 
 

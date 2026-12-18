@@ -5,8 +5,9 @@
 # con el secreto CLOUDFLARE_KV_TOKEN y el Hub solo anota el commit (doPost: no gasta ese cupo). Con el cupo bien, o sin
 # ese secreto, termina sin hacer nada y sube el Hub como siempre.
 # Corre cada 30 min (lo que el Hub miraba cada 30) y al instante cuando el Hub lo pide al recibir el aviso de una app.
-# Secretos: PARA_ALMA_AVISO_KEY (ya existe) y CLOUDFLARE_KV_TOKEN (la misma llave de Ajustes → Llaves).
-# Decisión 130 (docs/decisiones/130-reserva-de-huespedes-y-fondo-en-github.md)
+# Secretos: PARA_ALMA_AVISO_KEY (ya existe) y CLOUDFLARE_KV_TOKEN (la misma llave de Ajustes → Llaves: vive en dos lugares),
+# esta solo en el paso que la usa, que corre el script de main.
+# Decisión 133 (docs/decisiones/133-reserva-de-huespedes-y-fondo-en-github.md)
 name: Publicar web apps
 
 on:
@@ -29,11 +30,13 @@ jobs:
     timeout-minutes: 20
     env:
       CL_LLAVE: ${{ secrets.PARA_ALMA_AVISO_KEY }}
-      CLOUDFLARE_KV_TOKEN: ${{ secrets.CLOUDFLARE_KV_TOKEN }}
       CL_HUB: https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec
     steps:
       - uses: actions/checkout@v4
         with:
+          ref: main
           sparse-checkout: .github
       - name: Si el Hub dice «github», subir lo que cambió en cada web app
+        env:
+          CLOUDFLARE_KV_TOKEN: ${{ secrets.CLOUDFLARE_KV_TOKEN }}
         run: python3 -I .github/cupo_kv.py web

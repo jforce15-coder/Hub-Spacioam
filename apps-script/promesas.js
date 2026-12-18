@@ -452,7 +452,7 @@ function promesasRepasar_(o) {
    La primera vez limpia el historial acumulado en tandas (PROM_LIMPIEZA_V1), sin esperar a nadie. */
 function promesasRevisar_() {
   /* Cada parte con su nombre en «Uso» (cupoFuncion_): el 18-dic «promesasRevisar_» era lo que más gastaba del cupo de Google
-     (2 880 llamadas al día) y no se sabía qué parte. Decisión 130 (docs/decisiones/130-reserva-de-huespedes-y-fondo-en-github.md) */
+     (2 880 llamadas al día) y no se sabía qué parte. Decisión 133 (docs/decisiones/133-reserva-de-huespedes-y-fondo-en-github.md) */
   var parte = function (n) { if (typeof cupoFuncion_ === 'function') cupoFuncion_(n); };
   /* Lo nuevo (promesadueno.js): cada promesa con dueño que venció sube a Juan como urgencia, y si nadie responde Alma resuelve
      con las reglas de la casa. Va antes de la espera de 10 min del repaso: un plazo de 15 min no puede esperar 10 más. */

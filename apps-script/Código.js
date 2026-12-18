@@ -134,7 +134,7 @@ function doPost(e) {
     if (body.action === 'enlace' && !body.hub) { cupoCanal_('Otros'); return json_(enlacePublico_(body.codigo)); }   // enlace corto (pública: solo devuelve el enlace largo; la usa 404.html, enlaces.js)
     if (body.usoIA) return ok_(usoExterno_(body));                // consumo de IA que reportan EPI, Hola y las demás apps
     if (body.gspPase) return json_(familiaPase_(body));          // The Gentle Stoic Parent: usuario unificado → firma del Hub (familia.js)
-    if (body.publicar === 'web' && !body.hub) { cupoCanal_('Otros'); cupoFuncion_('pubWebApi_'); return json_(pubWebApi_(body)); }   // el workflow «Publicar web apps»: ¿quién sube? y anotar lo que GitHub ya subió (llave compartida, publicarkv.js). Decisión 130 (docs/decisiones/130-reserva-de-huespedes-y-fondo-en-github.md)
+    if (body.publicar === 'web' && !body.hub) { cupoCanal_('Otros'); cupoFuncion_('pubWebApi_'); return json_(pubWebApi_(body)); }   // el workflow «Publicar web apps»: ¿quién sube? y anotar lo que GitHub ya subió (llave compartida, publicarkv.js). Decisión 133 (docs/decisiones/133-reserva-de-huespedes-y-fondo-en-github.md)
     if (body.publicar === 'kv' && !body.hub) { cupoCanal_('Otros'); cupoFuncion_('publicarKv_'); return json_(publicarKv_(body)); }   // el workflow «Publicar páginas» al unir en main: el Hub sube a Cloudflare lo servido que cambió (llave compartida, publicarkv.js)
     if (body.claudio && !body.hub) { cupoCanal_('Chat de Alma'); cupoFuncion_('claudioApiWorkflow_'); return json_(claudioApiWorkflow_(body)); }   // el workflow «Claudio» pide el pedido, reporta el costo o el fallo (llave compartida, claudioapi.js)
     if (body.verVideo && !body.hub) { cupoCanal_('Chat de Alma'); cupoFuncion_('vvApi_'); return json_(vvApi_(body)); }   // el workflow «Ver video» entrega o pide un trozo (llave compartida, vervideo.js)
@@ -659,7 +659,7 @@ function sincronizarInbox_() {
   let job = null; try { job = typeof jobHospPasada_ === 'function' ? jobHospPasada_(props) : null; } catch (e) { console.error('jobHospPasada_: ' + e); job = null; }
   if (job && job.esperar) return;
   if (!job) {
-    if (Date.now() - Number(props.getProperty('INBOX_SYNC') || 0) < cupoIntervalo_('CUPO_RESPALDO_MIN') * 60000) return;
+    if (Date.now() - Number(props.getProperty('INBOX_SYNC') || 0) < cupoRespaldoMin_() * 60000) return;   // en la reserva de cupo para huéspedes, el doble (cupodonde.js)
     props.setProperty('INBOX_SYNC', String(Date.now()));
   }
   if (Date.now() - Number(props.getProperty('INQ_FIX') || 0) > 10 * 60000) { props.setProperty('INQ_FIX', String(Date.now())); try { repararConsultas(8); } catch (e) { console.error('repararConsultas: ' + e); } try { repararHilosConsultas(6); } catch (e) { console.error('repararHilosConsultas: ' + e); } }

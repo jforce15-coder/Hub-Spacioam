@@ -66,7 +66,7 @@ const CASOS = [
   ['cola_sesion', { nombres: ['Los 4 · Carril', 'Botón de facturas', 'Mapa del huésped'] }, ['Los 4 · Carril', 'Botón de facturas', 'nada de tu parte']],
   ['claudio_nivel', { titulo: 'Guardia: dos cortes de conexión', nivel: 'Claude Code (tu plan)', por: 'el tope del mes de la API está lleno: lo hace completo Claude Code con tu plan' }, ['Guardia', 'Claude Code', 'tope del mes', 'nada de tu parte']],
   ['claudio_espera', { titulo: 'Llamada fallida navegador', nivel: 'en espera', por: 'el plan de Claude Code está lleno y el tope del mes de la API también' }, ['esperan', 'plan de Claude Code', 'Salen solos', 'Gasto de Alma']],
-  ['cupo_huespedes', { pct: 91, desde: 94, hora: '20:11' }, ['91 %', '94 %', 'huéspedes', '20:11', 'GitHub']],
+  ['cupo_huespedes', { pct: 91, desde: 94, hora: '20:11' }, ['91 %', '94 %', 'huéspedes', '20:11', 'fondo']],
   ['pend_repregunta', { titulo: 'Tarifa de limpieza', pregunta: '¿La cobramos por noche o por estadía?', opciones: ['Por noche', 'Por estadía'] }, ['Tarifa de limpieza', 'por noche', 'Centro de mando']]
 ];
 const tipos = new Set();

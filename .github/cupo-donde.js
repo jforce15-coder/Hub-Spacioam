@@ -1,18 +1,22 @@
-/* Dónde corre lo de fondo y la reserva de huéspedes (Juan, 18-dic-2026; apps-script/cupodonde.js), con dobles y sin Google:
-   1. la función única cupoDonde_: huéspedes siempre en Google; lo que tiene camino en GitHub se va a GitHub desde el 40 %
-      (solo si su workflow dijo que tiene la llave); lo de fondo espera desde el 60 %; lo pedido, desde el 85 %; en el
-      último 6 % solo huéspedes; CUPO_PAUSAR = 0 solo cuenta;
-   2. cupoPermite_ le pregunta a ella (y nadie más decide con CUPO_PAUSAS_);
-   3. la reserva de huéspedes en uf_: en el último 6 % solo salen huéspedes, WhatsApp y entrar, nada de una tarea de fondo
-      aunque corra en el canal «Huéspedes», y la URL firmada de la voz sigue pasando;
+/* Dónde corre lo de fondo y la reserva de cupo para huéspedes (Juan, 18-dic-2026; apps-script/cupodonde.js), con dobles y sin Google:
+   1. la función única cupoDonde_: huéspedes, la voz y el chat siempre en Google; lo que tiene camino en GitHub se va a GitHub
+      desde el 40 % (solo si GitHub está listo); lo de fondo espera desde el 60 %; lo pedido, desde el 85 %; desde el 94 %
+      (reserva de cupo para huéspedes) esperan lo de fondo y lo pedido; CUPO_PAUSAR = 0 solo cuenta;
+   2. cupoPermite_ siempre le pregunta a ella (y nadie más decide con CUPO_PAUSAS_, el nivel suelto ni la cuenta de la
+      reserva); iaErrorCupo_ reconoce las tres reservas;
+   3. la reserva de cupo para huéspedes en uf_: desde el 94 % se paran lo de fondo, lo pedido y el Modo inicio (también una tarea de
+      fondo en el canal «Huéspedes»); huéspedes, WhatsApp, entrar, la voz, el chat, Epi, Hola y las otras apps siguen; la
+      propiedad va de 0 a 20; el respaldo de la bandeja corre la mitad de seguido;
    4. cada paso de procesarCola tiene su clase en CUPO_TAREAS_; uno de fondo o pedido fuera de la pausa pregunta adentro
       (cupoPermite_ o cupoDondeHoy_, en su cuerpo o en lo que llama directo) o dice «sin red»: una función de fondo nueva
       no se salta la función que decide;
-   5. subir a KV por GitHub: el Hub dice «github» solo con la llave y el cupo alto, anota sin subir nada, y los filtros de
-      .github/cupo_kv.py son los mismos del Hub;
-   6. el aviso a Juan (isla) sale solo con la reserva en peligro y una vez al día.
+   5. subir a KV por GitHub: al workflow se le deja probar con la llave y el cupo alto; el Hub le deja el trabajo solo tras una
+      subida buena; los fallos vuelven a Google y, a los 2 seguidos, avisan; la llave de Cloudflare solo en el paso que la usa;
+      los filtros de .github/cupo_kv.py son los mismos del Hub;
+   6. el aviso a Juan (isla, nivel 2) sale desde cupoAvisarSiToca_, solo con la reserva en peligro, una vez al día y se marca
+      solo si salió.
    node .github/cupo-donde.js [carpeta apps-script]
-   Decisión 130 (docs/decisiones/130-reserva-de-huespedes-y-fondo-en-github.md) */
+   Decisión 133 (docs/decisiones/133-reserva-de-huespedes-y-fondo-en-github.md) */
 const fs = require('fs'), path = require('path'), vm = require('vm'), { spawnSync } = require('child_process');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
@@ -33,6 +37,7 @@ function caja(o) {
     Utilities: { formatDate: d => new Date(d).toISOString().slice(0, 10) },
     UrlFetchApp: { fetch: (u) => { fetches.push(u); return { getResponseCode: () => 200, getContentText: () => '{}' }; }, fetchAll: l => l.map(() => ({ getResponseCode: () => 200 })) },
     agPrincipal_: () => ({ email: 'juan@x' }), avisoPoner_: (adm, tipo, d, id, op) => { avisos.push({ tipo, d, op }); return ''; },
+    pendAvisar_: (adm, texto) => { avisos.push({ tipo: 'notificacion', texto }); }, pushA_: () => {},
     paraAlmaAvisoLlave_: () => 'COMPARTIDA', paraAlmaLlaveIgual_: (a, b) => a === b, paraAlmaGh_: (m, r, b) => { gh.push({ m, r, b }); return { code: r.indexOf('/compare/') >= 0 ? 200 : 204, json: { status: 'ahead' } }; },
     UNIR_DUENO_: 'dueno', PARA_ALMA_REPO_: 'dueno/Hub-Spacioam', ssAlma_: () => ({ getSheetByName: () => null }), hojaCrear_: () => null
   };
@@ -51,12 +56,12 @@ ok(D({ clase: 'fondo', pct: 45, nivel: 'verde', github: true }).donde === 'githu
 ok(D({ clase: 'fondo', pct: 39, nivel: 'verde', github: true }).donde === 'google', '1 · por debajo del 40 %, aunque tenga camino, en Google');
 ok(D({ clase: 'pedido', pct: 70, nivel: 'fondo', github: false }).donde === 'google' && D({ clase: 'pedido', pct: 86, nivel: 'critico' }).donde === 'espera', '1 · lo que Juan pidió: sigue en el 70 %, espera en crítico (Decisión 049)');
 ok(D({ clase: 'pedido', pct: 86, nivel: 'critico', github: true }).donde === 'github', '1 · lo pedido con camino en GitHub no espera: va por GitHub');
-ok(D({ clase: 'alma', pct: 88, nivel: 'critico' }).donde === 'google', '1 · la voz y el chat no se pausan antes de la reserva (Juan, 1-nov)');
-let d = D({ clase: 'alma', pct: 95, nivel: 'critico' });
-ok(d.donde === 'espera' && d.reserva && /huéspedes/.test(d.por), '1 · en el último 6 % solo huéspedes: lo demás espera y dice por qué');
+ok(D({ clase: 'alma', pct: 88, nivel: 'critico' }).donde === 'google' && D({ clase: 'alma', pct: 95, nivel: 'critico' }).donde === 'google', '1 · la voz y el chat no se pausan, tampoco en la reserva de cupo para huéspedes (Juan, 1-nov)');
+let d = D({ clase: 'pedido', pct: 95, nivel: 'critico' });
+ok(d.donde === 'espera' && d.reserva && /huéspedes/.test(d.por) && D({ clase: 'fondo', pct: 95, nivel: 'critico' }).donde === 'espera', '1 · desde el 94 % lo de fondo y lo pedido esperan y dicen por qué');
 ok(D({ clase: 'fondo', pct: 100, nivel: 'agotado', github: true }).donde === 'github', '1 · Google sin cupo: lo que tiene camino se va a GitHub');
 ok(D({ clase: 'fondo', pct: 95, nivel: 'critico', pausar: false }).donde === 'google', '1 · CUPO_PAUSAR = 0: solo cuenta, nada se mueve');
-ok(D({ clase: 'fondo', pct: 50, nivel: 'verde', github: true, umbralGithub: 60 }).donde === 'google' && D({ clase: 'alma', pct: 97, nivel: 'critico', reservaHuespedes: 0 }).donde === 'google', '1 · los umbrales se ajustan sin PR (CUPO_GITHUB_PCT, CUPO_RESERVA_HUESPEDES_PCT = 0 la apaga)');
+ok(D({ clase: 'fondo', pct: 50, nivel: 'verde', github: true, umbralGithub: 60 }).donde === 'google' && D({ clase: 'pedido', pct: 95, nivel: 'fondo', reservaHuespedes: 0 }).donde === 'google', '1 · los umbrales se ajustan sin PR (CUPO_GITHUB_PCT, CUPO_RESERVA_HUESPEDES_PCT = 0 la apaga)');
 ok(D({ clase: 'nada', pct: 62, nivel: 'fondo' }).donde === 'espera', '1 · una clase desconocida cuenta como fondo (nunca como huéspedes)');
 
 /* ── 2 · cupoPermite_ le pregunta a la función única ── */
@@ -64,32 +69,59 @@ const CUPO = leer('cupo.js'), DONDE = leer('cupodonde.js');
 ok(/cupoDonde_\(/.test(cuerpo(CUPO, 'cupoPermite_')), '2 · cupoPermite_ le pregunta a cupoDonde_');
 const otros = TODO.filter(x => x.f !== 'cupo.js' && x.f !== 'cupodonde.js' && /CUPO_PAUSAS_/.test(x.s)).map(x => x.f);
 ok(!otros.length, '2 · nadie más decide con la tabla de pausas (CUPO_PAUSAS_)' + (otros.length ? ': ' + otros.join(', ') : ''));
-const nivelSuelto = TODO.filter(x => x.f !== 'cupo.js' && x.f !== 'cupodonde.js' && /cupoNivel_\(\)\.nivel\s*[!=]==?\s*'(fondo|critico|verde)'/.test(x.s)).map(x => x.f);
-ok(!nivelSuelto.length, '2 · nadie decide con el nivel suelto (cupoNivel_().nivel === …): se pregunta a cupoPermite_ o cupoDondeHoy_' + (nivelSuelto.length ? ': ' + nivelSuelto.join(', ') : ''));
+const nivelSuelto = TODO.filter(x => x.f !== 'cupo.js' && x.f !== 'cupodonde.js' && /\.nivel\s*[!=]==?\s*'(fondo|critico|agotado|verde)'/.test(x.s)).map(x => x.f);
+ok(!nivelSuelto.length, '2 · nadie decide con el nivel suelto (x.nivel === \'fondo\'…) fuera de cupo.js y cupodonde.js' + (nivelSuelto.length ? ': ' + nivelSuelto.join(', ') + ' → pregúntale a cupoPermite_, cupoDondeHoy_ o cupoEsAgotado_' : ''));
+const sinDesde = s => s.replace(cuerpo(s, 'cupoReservaHuespedesDesde_'), '');
+const cuentaSuelta = TODO.filter(x => /\b100\s*-\s*(res|resH|pctH|cupoReservaHuespedesPct_\(\))\b/.test(x.f === 'cupodonde.js' ? sinDesde(x.s) : x.s)).map(x => x.f);
+ok(!cuentaSuelta.length, '2 · la cuenta de la reserva de cupo para huéspedes (100 - …) vive solo en cupoReservaHuespedesDesde_' + (cuentaSuelta.length ? ': ' + cuentaSuelta.join(', ') + ' → usa cupoEnReservaHuespedes_(pct) o cupoReservaHuespedesDesde_(res)' : ''));
+ok(!/CUPO_PAUSAS_\[que\]/.test(cuerpo(CUPO, 'cupoPermite_')), '2 · cupoPermite_ siempre le pregunta a cupoDonde_ (sin atajos antes)');
 {
   const c = caja({ cache: { cupo_nivel: JSON.stringify({ pct: 62, nivel: 'fondo' }) } });
   ok(!c.R("cupoPermite_('fondo')") && c.R("cupoPermite_('pedido')") && c.R("cupoPermite_('huespedes')") && c.R("cupoPermite_('alma')"), '2 · en el 62 %: lo de fondo para, lo pedido, huéspedes y Alma siguen');
   const c2 = caja({ cache: { cupo_nivel: JSON.stringify({ pct: 95, nivel: 'critico' }) } });
-  ok(!c2.R("cupoPermite_('pedido')") && c2.R("cupoPermite_('huespedes')") && c2.R("cupoPermite_('limpieza')"), '2 · en la reserva de huéspedes: lo pedido espera; huéspedes (y lo de CUPO_NUNCA_ al preguntar) sigue');
+  ok(!c2.R("cupoPermite_('fondo')") && !c2.R("cupoPermite_('pedido')") && c2.R("cupoPermite_('alma')") && c2.R("cupoPermite_('huespedes')") && c2.R("cupoPermite_('limpieza')") && c2.R("cupoPermite_('voz')"),
+    '2 · en el 95 %: lo de fondo y lo pedido esperan; Alma, huéspedes, limpieza y lo que no es una clase siguen');
+  const IA = TODO.find(x => x.f === 'ia.js'); c2.R(cuerpo(IA ? IA.s : '', 'iaErrorCupo_'));
+  ok(IA && ['CUPO_RESERVA_ERROR_', 'CUPO_RESERVA_VOZ_ERROR_', 'CUPO_RESERVA_HUESPEDES_ERROR_'].every(k => c2.R('iaErrorCupo_(new Error(' + k + '))')) && !c2.R("iaErrorCupo_(new Error('otra cosa'))"),
+    '2 · iaErrorCupo_ (ia.js) reconoce las tres reservas: la de entrar, la de la voz y la de huéspedes');
 }
 
-/* ── 3 · la reserva de huéspedes en uf_ ── */
+/* ── 3 · la reserva de cupo para huéspedes en uf_ ── */
 {
   const c = caja({ cache: { cupo_nivel: JSON.stringify({ pct: 95, nivel: 'critico' }) } });
   const sale = (canal, fn, esencial) => { c.R("CUPO_RESERVA_MEMO_ = null; cupoFuncion_('" + fn + "')"); try { c.R("uf_('https://x', {}, '" + canal + "', " + !!esencial + ")"); return true; } catch (e) { return /reserva/.test(e.message) ? false : 'otro: ' + e.message; } };
-  ok(sale('Huéspedes', 'procesarColaNucleo_') === true && sale('Huéspedes', 'webhook Hospitable') === true && sale('WhatsApp', 'doPost') === true && sale('Login', 'doPost') === true,
-    '3 · en el 95 %: responder a huéspedes (la cola, el webhook, WhatsApp) y entrar salen');
-  ok(sale('Voz', 'hub · vozWeb') === false && sale('Chat de Alma', 'opEnviar') === false && sale('Mejoras y fondo', 'microRevisar_') === false && sale('Epi', 'epiSnapSiToca_') === false,
-    '3 · en el 95 %: la voz, el chat, lo de fondo y Epi esperan (el último 6 % es de huéspedes)');
-  ok(sale('Huéspedes', 'promesasEscalar_') === false && sale('Huéspedes', 'promesasRevisar_') === false, '3 · una tarea de fondo no se cuela por el canal «Huéspedes»');
+  ok(sale('Huéspedes', 'procesarColaNucleo_') === true && sale('Huéspedes', 'webhook Hospitable') === true && sale('WhatsApp', 'doPost') === true && sale('Login', 'doPost') === true && sale('Huéspedes', 'promesasEscalar_') === true,
+    '3 · en el 95 %: responder a huéspedes (la cola, el webhook, WhatsApp, escalar promesas) y entrar salen');
+  ok(sale('Voz', 'hub · vozWeb') === true && sale('Chat de Alma', 'opEnviar') === true && sale('Epi', 'epi') === true && sale('Hola', 'hub · hola') === true && sale('Otras apps', 'cupoApps_') === true && sale('Huéspedes', 'limpiezas') === true,
+    '3 · en el 95 %: la voz, el chat, Epi, Hola, la lectura de las otras apps y la limpieza siguen (1-nov, CUPO_NUNCA_, #836)');
+  ok(sale('Mejoras y fondo', 'microRevisar_') === false && sale('Modo inicio', 'hub · pendientes') === false && sale('Huéspedes', 'promesasRevisar_') === false && sale('Chat de Alma', 'paraAlmaRevisar_') === false,
+    '3 · en el 95 %: lo de fondo, el Modo inicio y lo pedido esperan, también una tarea de fondo en el canal «Huéspedes»');
   ok(sale('Voz', 'vozUrlFirmada_', true) === true, '3 · la URL firmada de la voz pasa siempre (esencial, #737)');
+  const DEJA = c.R('CUPO_HUESPEDES_DEJA_'), PARA = c.R('CUPO_HUESPEDES_PARA_'), falta = c.R('CUPO_VOZ_DEJA_.concat(CUPO_NUNCA_)').filter(x => DEJA.indexOf(x) < 0);
+  ok(!falta.length && !PARA.some(x => DEJA.indexOf(x) >= 0), '3 · CUPO_HUESPEDES_DEJA_ tiene todo CUPO_VOZ_DEJA_ y CUPO_NUNCA_, y nada de lo que se para' + (falta.length ? ': falta ' + falta.join(', ') : ''));
+  const c98 = caja({ cache: { cupo_nivel: JSON.stringify({ pct: 98, nivel: 'critico' }) } });
+  const sale98 = (canal, fn) => { c98.R("CUPO_RESERVA_MEMO_ = null; cupoFuncion_('" + fn + "')"); try { c98.R("uf_('https://x', {}, '" + canal + "')"); return true; } catch (e) { return false; } };
+  ok(sale98('Voz', 'hub · vozWeb') && sale98('Huéspedes', 'procesarColaNucleo_') && !sale98('Huéspedes', 'sincronizarInbox_'), '3 · en el 98 % (reserva de la voz) la voz y huéspedes siguen y el respaldo de la bandeja se para');
   const c2 = caja({ cache: { cupo_nivel: JSON.stringify({ pct: 91, nivel: 'critico' }) } });
-  let paso = true; try { c2.R("cupoFuncion_('hub · vozWeb'); uf_('https://x', {}, 'Voz')"); } catch (e) { paso = false; }
-  ok(paso, '3 · en el 91 % la voz todavía sale (la reserva de huéspedes empieza en el 94 %)');
+  let paso = true; try { c2.R("cupoFuncion_('paraAlmaRevisar_'); uf_('https://x', {}, 'Chat de Alma')"); } catch (e) { paso = false; }
+  ok(paso, '3 · en el 91 % lo pedido todavía sale (la reserva de cupo para huéspedes empieza en el 94 %)');
   const c3 = caja({ cache: { cupo_nivel: JSON.stringify({ pct: 95, nivel: 'critico' }) }, props: { CUPO_RESERVA_HUESPEDES_PCT: '0' } });
-  paso = true; try { c3.R("cupoFuncion_('microRevisar_'); uf_('https://x', {}, 'Voz')"); } catch (e) { paso = !/huéspedes/.test(e.message); }
+  paso = true; try { c3.R("cupoFuncion_('paraAlmaRevisar_'); uf_('https://x', {}, 'Chat de Alma')"); } catch (e) { paso = !/huéspedes/.test(e.message); }
   ok(paso, '3 · CUPO_RESERVA_HUESPEDES_PCT = 0 la apaga');
-  ok(/reservaHuespedes/.test(cuerpo(CUPO, 'cupoCalcular_')) && /reserva_huespedes_pct/.test(cuerpo(CUPO, 'cupoRobot_')), '3 · «Uso» y el robot cupo_top dicen si estamos en la reserva de huéspedes');
+  const pctCon = v => caja({ props: { CUPO_RESERVA_HUESPEDES_PCT: v } }).R('cupoReservaHuespedesPct_()');
+  ok(pctCon('10') === 10 && pctCon('20') === 20 && pctCon('50') === 6 && pctCon('-3') === 6 && pctCon('x') === 6 && pctCon('0') === 0, '3 · CUPO_RESERVA_HUESPEDES_PCT va de 0 a 20; fuera de eso, el 6 de fábrica');
+  ok(c.R("CUPO_RESERVA_MEMO_ = null; cupoRespaldoMin_()") === 2 * c.R("cupoIntervalo_('CUPO_RESPALDO_MIN')") && caja().R('cupoRespaldoMin_()') === caja().R("cupoIntervalo_('CUPO_RESPALDO_MIN')")
+    && /cupoRespaldoMin_\(\)/.test(cuerpo(leer('Código.js'), 'sincronizarInbox_')), '3 · en la reserva de cupo para huéspedes el respaldo de la bandeja corre la mitad de seguido (sincronizarInbox_)');
+  ok(/reservaHuespedes/.test(cuerpo(CUPO, 'cupoCalcular_')) && /reserva_huespedes_pct/.test(cuerpo(CUPO, 'cupoRobot_')), '3 · «Uso» y el robot cupo_top dicen si estamos en la reserva de cupo para huéspedes');
+  ok(/reservaDuraH/.test(cuerpo(CUPO, 'cupoCalcular_')) && /la reserva[^']*dura/.test(cuerpo(CUPO, 'cupoUso_')) && /la reserva dura/.test(cuerpo(CUPO, 'cupoRobot_')), '3 · «Uso» y cupo_top dicen «a este ritmo la reserva dura X h»');
+  /* cupoApps_: si una app no contesta, su última lectura buena; y cada app recibe el nivel del Hub. */
+  const ca = caja({ cache: { cupo_apps_bueno: JSON.stringify({ porApp: { hola: { '1700000000000': 40 } } }), cupo_nivel_ult: JSON.stringify({ nivel: 'critico', pct: 95, reserva_huespedes: true }) } });
+  let cargas = [];
+  Object.assign(ca.ctx, { llaveRobot_: () => 'R', ACCESOS_APPS_: { hola: () => 'h', epi: () => 'e', grow: () => 'g', docs: () => 'd', mi: () => 'm' } });
+  ca.ctx.UrlFetchApp.fetchAll = l => { cargas = l.map(x => JSON.parse(x.payload)); return l.map(() => ({ getResponseCode: () => 500, getContentText: () => '' })); };
+  const A = ca.R('cupoApps_()');
+  ok(A.horas['1700000000000'] && A.horas['1700000000000']['App Hola'] === 40 && A.sinDatos.length === 5 && cargas[0].hub && cargas[0].hub.reserva_huespedes === true && cargas[0].hub.nivel === 'critico',
+    '3 · si una app no contesta se usa su última lectura buena (no un nivel vacío 60 min), y cada app recibe { nivel, reserva_huespedes } del Hub');
 }
 
 /* ── 4 · cada paso de procesarCola tiene su clase y nadie se salta la función que decide ── */
@@ -118,14 +150,28 @@ ok(!nivelSuelto.length, '2 · nadie decide con el nivel suelto (cupoNivel_().niv
 {
   const mas = ['publicarkv.js', 'publicarweb.js', 'publicarsolo.js'];
   const c = caja({ mas, cache: { cupo_nivel: JSON.stringify({ pct: 69, nivel: 'fondo' }) }, props: { PUBLICAR_KV_SHA: 'b'.repeat(40) } });
+  const hoy = () => { c.R('CUPO_PROPS_ = null'); return c.R("cupoDondeHoy_('pubWebRevisar_')").donde; };
   let r = c.R("publicarKv_({ llave: 'COMPARTIDA', donde: 1, tiene_llave: false })");
   ok(r.ok && r.donde !== 'github', '5 · sin la llave de Cloudflare en GitHub, sube el Hub (aunque el cupo esté alto)');
   r = c.R("publicarKv_({ llave: 'COMPARTIDA', donde: 1, tiene_llave: true })");
-  ok(r.ok && r.donde === 'github' && r.bueno === 'b'.repeat(40) && r.kv.cuenta && r.kv.espacio && r.tipos.html && !JSON.stringify(r).match(/CF|Bearer/), '5 · con la llave y el cupo en 69 %: sube GitHub; el Hub le da lo último publicado, la cuenta y los tipos (nunca una llave)');
+  ok(r.ok && r.donde === 'github' && r.bueno === 'b'.repeat(40) && r.kv.cuenta && r.kv.espacio && r.tipos.html && !JSON.stringify(r).match(/CF|Bearer/), '5 · con la llave y el cupo en 69 %: el workflow prueba; el Hub le da lo último publicado, la cuenta y los tipos (nunca una llave)');
+  ok(hoy() !== 'github', '5 · tener la llave no basta: el Hub no le deja el trabajo a GitHub hasta una subida que salió bien');
   ok(c.R("publicarKv_({ llave: 'MAL', donde: 1, tiene_llave: true })").error === 'llave incorrecta', '5 · sin la llave compartida no contesta');
   c.gh.length = 0; c.fetches.length = 0;
   r = c.R("publicarKv_({ llave: 'COMPARTIDA', sha: '" + 'c'.repeat(40) + "', marcar_github: 1 })");
   ok(r.ok && r.marcado && c.props.PUBLICAR_KV_SHA === 'c'.repeat(40) && c.gh.length === 1 && !c.fetches.length, '5 · «GitHub ya subió»: el Hub solo anota el commit (una llamada, la comparación), sin subir nada');
+  ok(hoy() === 'github', '5 · tras una subida buena, GitHub cuenta como listo (2 h)');
+  const est = JSON.parse(c.props.CUPO_GITHUB_KV); est.ok_t = Date.now() - 3 * 3600000; c.props.CUPO_GITHUB_KV = JSON.stringify(est);
+  ok(hoy() !== 'github', '5 · sin una subida buena en 2 h, el Hub ya no le deja el trabajo');
+  ok(/cupoGithubListo_\('kv', PUB_WEB_GITHUB_VIGENTE_MS_\)/.test(leer('publicarsolo.js')) && caja({ mas }).R('PUB_WEB_GITHUB_VIGENTE_MS_') === 3600000, '5 · pubSoloRevisar_ vuelve a subir desde Google si la última subida buena de GitHub tiene más de 1 h');
+  const cf = caja({ mas, cache: { cupo_nivel: JSON.stringify({ pct: 69, nivel: 'fondo' }) } });
+  cf.R("pubWebApi_({ llave: 'COMPARTIDA', donde: 1, tiene_llave: true })");
+  cf.R("pubWebApi_({ llave: 'COMPARTIDA', fallo: 1, sin_llave: false })");
+  const tras1 = cf.R("pubWebApi_({ llave: 'COMPARTIDA', donde: 1, tiene_llave: true })").donde;
+  cf.R("publicarKv_({ llave: 'COMPARTIDA', fallo_github: 1, sin_llave: true })");
+  const tras2 = cf.R("pubWebApi_({ llave: 'COMPARTIDA', donde: 1, tiene_llave: true })").donde;
+  ok(tras1 === 'github' && tras2 !== 'github' && cf.avisos.some(a => a.tipo === 'notificacion' && /GitHub no pudo subir/.test(a.texto)) && cf.props.CUPO_GITHUB_AVISO_KV,
+    '5 · si GitHub falla, se lo dice al Hub; a los 2 seguidos el Hub deja de probar, vuelve a subir él y avisa a Juan');
   const cb = caja({ mas, cache: { cupo_nivel: JSON.stringify({ pct: 30, nivel: 'verde' }) } });
   ok(cb.R("publicarKv_({ llave: 'COMPARTIDA', donde: 1, tiene_llave: true })").donde === 'google', '5 · con el cupo bajo (30 %), sube el Hub como siempre');
   r = c.R("pubWebApi_({ llave: 'COMPARTIDA', donde: 1, tiene_llave: true })");
@@ -145,22 +191,31 @@ ok(!nivelSuelto.length, '2 · nadie decide con el nivel suelto (cupoNivel_().niv
   ok(py.status === 0 && filas.length === RUTAS.length && !distintos.length, '5 · .github/cupo_kv.py sube lo mismo que el Hub (publicarKvServido_ y pubWebServido_)' + (distintos.length ? ': distintos ' + distintos.join(', ') : '') + (py.stderr ? ' ' + py.stderr.slice(0, 200) : ''));
   const W = fs.readFileSync(path.join(__dirname, 'workflows', 'publicar-web.yml'), 'utf8'), P = fs.readFileSync(path.join(__dirname, 'workflows', 'publicar-paginas.yml'), 'utf8');
   ok(/cupo_kv\.py web/.test(W) && /publicar-web/.test(W) && /secrets\.CLOUDFLARE_KV_TOKEN/.test(W) && /secrets\.CLOUDFLARE_KV_TOKEN/.test(P), '5 · los workflows existen y la llave de Cloudflare viene de los secretos de GitHub');
+  const arriba = [W, P].some(y => y.split('\n').some(l => /CLOUDFLARE_KV_TOKEN:/.test(l) && l.search(/\S/) < 10));
+  ok(!arriba, '5 · CLOUDFLARE_KV_TOKEN va solo en el env del paso que la usa, nunca del workflow ni del job');
+  ok(/merge-base --is-ancestor "\$SHA" origin\/main/.test(P) && !/ref: \$\{\{ env\.SHA \}\}/.test(P) && /ref: main/.test(W), '5 · con la llave corre el script de main y solo un commit que ya está en main');
+  const PY = fs.readFileSync(path.join(__dirname, 'cupo_kv.py'), 'utf8');
+  ok(/'fallo': 1/.test(PY) && /'ok': 1/.test(PY) && /except Exception as e:\n\s+print\('::warning::%s: no se pudo leer su repo/.test(PY), '5 · cupo_kv.py: si clonar falla sigue con la siguiente app, y le dice al Hub el fallo o la subida buena');
   ok(!/[0-9a-f]{20,}/i.test(fs.readFileSync(path.join(__dirname, 'cupo_kv.py'), 'utf8')), '5 · cupo_kv.py no trae cuentas ni llaves escritas (las da el Hub o los secretos)');
 }
 
 /* ── 6 · el aviso a Juan (isla) ── */
 {
   const c = caja();
-  const av = o => c.R('cupoHuespedesAvisar_(' + JSON.stringify(o) + ')');
-  ok(!av({ pct: 69, nivel: 'fondo', alcanza: true, proyeccion: 50 }) && !c.avisos.length, '6 · con el cupo en 69 % y alcanzando, no hay aviso');
-  ok(av({ pct: 90, nivel: 'critico', alcanza: true, proyeccion: 60 }) && c.avisos.length === 1 && c.avisos[0].tipo === 'cupo_huespedes' && c.avisos[0].op.nivel === 1, '6 · a 4 puntos de la reserva: un aviso que pide algo (cupo_huespedes)');
-  ok(!av({ pct: 96, nivel: 'critico', alcanza: false, proyeccion: 120 }) && c.avisos.length === 1, '6 · uno al día como mucho');
-  const c2 = caja();
-  ok(c2.R("cupoHuespedesAvisar_({ pct: 70, nivel: 'fondo', alcanza: false, proyeccion: 96, horaAgotado: '20:11' })") && c2.avisos[0].d.hora === '20:11', '6 · si a este ritmo se llega hoy, también avisa, con la hora');
-  ok(!caja().R("cupoHuespedesAvisar_({ pct: 100, nivel: 'agotado' })"), '6 · con Google ya cortado no repite (ese aviso ya lo da cupoAgotadoMarcar_)');
+  const toca = o => { c.R('CUPO_EN_AVISO_ = false'); c.R('cupoAvisarSiToca_(' + JSON.stringify(Object.assign({ nivel: 'verde', proyeccion: 10, alcanza: true }, o)) + ')'); return c.avisos.filter(a => a.tipo === 'cupo_huespedes').length; };
+  ok(toca({ pct: 30 }) === 0, '6 · con el cupo en 30 % y alcanzando, no hay aviso');
+  ok(toca({ pct: 90, nivel: 'critico', proyeccion: 60 }) === 1 && c.avisos.find(a => a.tipo === 'cupo_huespedes').op.nivel === 2, '6 · a 4 puntos de la reserva: un aviso en la isla, nivel 2 (cupo_huespedes)');
+  ok(toca({ pct: 96, nivel: 'critico', alcanza: false, proyeccion: 120 }) === 1, '6 · uno al día como mucho');
+  const c2 = caja(); c2.ctx.avisoPoner_ = () => { throw new Error('sin red'); };
+  c2.R("cupoAvisarSiToca_({ pct: 92, nivel: 'critico', proyeccion: 60, alcanza: true })");
+  ok(!/huespedes/.test(c2.props.CUPO_ESTADO || ''), '6 · si el aviso no salió, no se marca: se intenta otra vez');
+  const c3 = caja();
+  ok(c3.R("cupoHuespedesAvisar_({ pct: 70, nivel: 'fondo', alcanza: false, proyeccion: 96, horaAgotado: '20:11' }, 6)") && c3.avisos[0].d.hora === '20:11' && !c3.R('CUPO_EN_AVISO_'), '6 · si a este ritmo se llega hoy, también avisa, con la hora (y suelta CUPO_EN_AVISO_)');
+  ok(!caja().R("cupoHuespedesPeligro_({ pct: 100, nivel: 'agotado' }, 6)"), '6 · con Google ya cortado no repite (ese aviso ya lo da cupoAgotadoMarcar_)');
   const M = leer('mensajes.js');
   ok(/cupo_huespedes:\s*\[/.test(M), '6 · cupo_huespedes pide algo en la isla (MENSAJE_ACCION_, Decisión 117)');
-  ok(/cupoHuespedesAvisar_\(o\)/.test(cuerpo(CUPO, 'cupoNivel_')), '6 · cupoNivel_ lo revisa al recalcular el nivel');
+  const llaman = TODO.filter(x => /cupoHuespedesAvisar_\(/.test(x.s.replace(cuerpo(x.s, 'cupoHuespedesAvisar_'), '').replace(/function cupoHuespedesAvisar_/, ''))).map(x => x.f);
+  ok(llaman.join() === 'cupo.js' && /cupoHuespedesAvisar_\(/.test(cuerpo(CUPO, 'cupoAvisarSiToca_')), '6 · el aviso sale de un solo lugar: cupoAvisarSiToca_');
 }
-ok(/Decisión 130 \(docs\/decisiones\/130-/.test(DONDE), 'la decisión queda en el código (Decisión 130)');
+ok(/Decisión 133 \(docs\/decisiones\/133-/.test(DONDE), 'la decisión queda en el código (Decisión 133)');
 process.exit(fallo);

@@ -58,6 +58,7 @@ function pubSoloHuellasJuntas_(dueno, proy) {
   return out;
 }
 
+var PUB_WEB_GITHUB_VIGENTE_MS_ = 3600000;   // GitHub sin subida buena en 1 h: las web apps las vuelve a subir Google (Decisión 133)
 /* Mira las huellas y, si cambió alguna, pide la publicación. forzar: sin esperar (el aviso de una app). */
 function pubSoloRevisar_(forzar) {
   var p = PropertiesService.getScriptProperties(), ahora = Date.now(), pronto = Number(p.getProperty('PUBLICAR_PRONTO') || 0);
@@ -66,10 +67,12 @@ function pubSoloRevisar_(forzar) {
   if (!forzar && pronto > 0) p.setProperty('PUBLICAR_PRONTO', String(pronto - 1));
   /* Las páginas de las web apps, a KV, en la misma vuelta (publicarweb.js; Juan, 9-dic-2026: «se publica solo cada vez que se une algo»). Decisión 023 (docs/decisiones/023-web-apps-desde-kv.md). */
   /* Quién las sube lo decide cupoDonde_ (cupodonde.js): con el cupo de Google alto y GitHub listo, GitHub (publicar-web.yml);
-     el aviso de una app al unir se lo pide al instante. Decisión 130 (docs/decisiones/130-reserva-de-huespedes-y-fondo-en-github.md) */
+     el aviso de una app al unir se lo pide al instante. Decisión 133 (docs/decisiones/133-reserva-de-huespedes-y-fondo-en-github.md) */
   var dw = { donde: 'google' }; try { dw = cupoDondeHoy_('pubWebRevisar_'); } catch (e) { console.error('cupoDondeHoy_: ' + e); }
-  if (dw.donde === 'github') { if (forzar) { try { pubWebDespachar_(); } catch (e) { console.error('pubWebDespachar_: ' + e); } } }
-  else if (dw.donde === 'google') { try { var web = pubWebRevisar_(); if (web && web.apps && Object.keys(web.apps).length) console.log('pubWebRevisar_: ' + JSON.stringify(web.apps).slice(0, 300)); } catch (e) { console.error('pubWebRevisar_: ' + e); } }
+  /* GitHub solo se queda con el trabajo si su última subida buena tiene menos de 1 h; si no, sube Google (como antes). */
+  var ghViejo = false; try { ghViejo = dw.donde === 'github' && !cupoGithubListo_('kv', PUB_WEB_GITHUB_VIGENTE_MS_); } catch (e) { ghViejo = true; }
+  if (dw.donde === 'github' && !ghViejo) { if (forzar) { try { pubWebDespachar_(); } catch (e) { console.error('pubWebDespachar_: ' + e); } } }
+  else if (dw.donde === 'google' || ghViejo) { try { var web = pubWebRevisar_(); if (web && web.apps && Object.keys(web.apps).length) console.log('pubWebRevisar_: ' + JSON.stringify(web.apps).slice(0, 300)); } catch (e) { console.error('pubWebRevisar_: ' + e); } }
   /* La versión nueva del Kindle, firmada por kindle-firma (publicarkindle.js; Juan, 9-dic-2026). Decisión 004 (docs/decisiones/004-kindle-ota-firmada.md). */
   try { var kin = pubKindleRevisar_(); if (kin) console.log('pubKindleRevisar_: ' + JSON.stringify(kin)); } catch (e) { console.error('pubKindleRevisar_: ' + e); }
   var dueno = pubSoloDueno_(), proy = pubSoloProyectos_(dueno), ahoraH = null;

@@ -1551,9 +1551,9 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
         var rep = ''; try { rep = repregRepetida_(ctx.repreg, final); } catch (e) { console.error('repregRepetida_: ' + e); }
         if (rep && !ctx.repregOtra && vuelta < 7 && !vencido(Math.max(AGENTE_MARGEN_VUELTA_, iaUltimaMs))) {
           ctx.repregOtra = true; console.log('repregunta: otra vuelta por «' + rep.slice(0, 80) + '»');
-          msgs.push({ role: 'user', content: [{ type: 'text', text: repregNota_(rep, ctx.repreg.respuesta) }] }); final = ''; continue;
+          msgs.push({ role: 'user', content: [{ type: 'text', text: repregNota_(rep, ctx.repreg.respuesta, ctx.repreg.afirma) }] }); final = ''; continue;
         }
-        if (rep) console.log('repregunta: salió repetida «' + rep.slice(0, 80) + '»');
+        if (rep) { console.log('repregunta: otra vez repetida, sale sin ella «' + rep.slice(0, 80) + '»'); final = repregQuitar_(ctx.repreg, final); }   // nunca la misma pregunta otra vez (#1948)
         /* Juan dio la orden de enviar y el modelo contestó con un borrador y «¿Lo envío?» sin llamar la herramienta: una
            vuelta más para que la llame (envioconfirma.js, 2-dic-2026). La herramienta decide si sale o queda el borrador. */
         var sinEnv = false; try { sinEnv = !ctx.ordenOtra && typeof envioOrdenSinEnviar_ === 'function' && envioOrdenSinEnviar_(adm, final, msgs); } catch (e) { console.error('envioOrdenSinEnviar_: ' + e); }

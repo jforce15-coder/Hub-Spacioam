@@ -86,7 +86,7 @@ function redesEntrante_(canal, ev, cuentaId) {
   try { pushNuevo_(convId, nombre, redesNombreCanal_(canal), texto); } catch (e) { console.error('redes pushNuevo_: ' + e); }
   /* Apagado sin su llave: se guarda y se ve, pero Alma no lo contesta (no podría enviar). */
   if (!redesActivo_(canal)) return;
-  hoja_(CFG.TAB_COLA).appendRow([new Date().toISOString(), s_(msg.mid), convId, '', nombre, texto.slice(0, 2000), 'pendiente', 0, '', '',
+  hoja_(CFG.TAB_COLA).appendRow([new Date().toISOString(), s_(msg.mid), convId, '', celdaTexto_(nombre), celdaTexto_(texto.slice(0, 2000)), 'pendiente', 0, '', '',
     JSON.stringify({ canal: canal, red: persona, categoria: 'reserva', actor: 'externo', huesped: nombre, propiedad: 'Sin reserva', fotos: media })]);
   var props = PropertiesService.getScriptProperties();
   props.setProperty('ALMA_ACTIVO', '1'); props.setProperty('ULTIMO_POST', String(Date.now()));

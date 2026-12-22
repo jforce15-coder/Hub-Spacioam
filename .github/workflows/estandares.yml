@@ -1035,6 +1035,10 @@ jobs:
         # 18-dic-2026: Juan eligió en el banco «C · Escenario» y que el En vivo se grabe por defecto (Decisión 122; js/jam-vivo.js,
         # js/jam-vivo-reglas.js, apps-script/jamvivo.js).
         run: node .github/jam-vivo.js
+      - name: El reparto de Jam Studio, Alma 20 por ciento de lo neto, quien abrio 25 por ciento fijo y siempre lo mas, 40 tiempo y 60 reacciones sin propias ni bots, piso 5 por ciento y todos aceptan antes de publicar
+        # 14-dic-2026: Juan eligio las reglas del reparto (registro «Jam Studio › Monetización»; Decisión 152 (docs/decisiones/152-reparto-de-jam-studio.md);
+        # js/jam-reparto-reglas.js).
+        run: node .github/jam-reparto.js
       - name: Notas de voz, el reintento es solo aunque no se abra la prueba, esperas 10 s 30 s 1 min 10 min y 5 min, y llega a Claudio (dobles)
         # 7-dic-2026: «Que el reintento sea automático y que se haga inclusive cuando la persona esté fuera de esa pantalla…
         # y automáticamente debe mandársele a Claudio para que Claudio lo resuelva».

@@ -135,4 +135,7 @@ c = caja(siete, () => ({ ok: true }), yaEmpezo());
 c.ctx.paraClaudeTandas_({ pausar: true });
 ok(c.ctx.paraClaudeTandaSiToca_().nada === 'pausado' && !Object.keys(c.celdas).length, 'tandas: en pausa no hace nada');
 ok(c.ctx.paraClaudeTandas_({ seguir: true }).pausado === false && c.ctx.paraClaudeTandaSiToca_().tanda === 1, 'tandas: al seguir, sale la tanda');
+c = caja(siete, () => ({ ok: true }), yaEmpezo(), { paraClaudeHoja_: () => { throw new Error('sin hoja'); } });
+r = c.ctx.paraClaudeTandaSiToca_();
+ok(r.ok === false && /sin hoja/.test(r.error), 'tandas: un error no tumba aprender(); lo dice y sigue');
 process.exit(fallo);

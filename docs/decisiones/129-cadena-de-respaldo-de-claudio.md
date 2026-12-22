@@ -26,6 +26,8 @@ cupo de llamadas fue el 18-nov). Lo que paró a Claudio:
    Lo mismo si la rutina no dio señal en 12 min y el tope está lleno: el pedido vuelve a la espera (`paraClaudeAEspera_`), no
    queda en «fallo». La espera dura hasta 10 días (`PC_REINTENTO_H_`), porque el límite del plan es semanal. Del 18 al 22-dic
    60 pedidos quedaron en «fallo» por esto; el robot `para_claude_relanzar` los devuelve a la espera por sus ids.
+   Tras el plan lleno sale un solo pedido de prueba (`claudioPlanEnDuda_`); con su «empecé» vuelve la tanda de 3. Al reenviar
+   vuelve también la parte privada del Registro (`paraClaudePrivado_`), solo en la instrucción.
 3. **Reservas con su hora**: una reserva de más de 3 h (el workflow dura 2 h como mucho) se cobra como estimado (los US$3
    apartados, lo más que pudo costar) y deja de contar como «corriendo»; si el costo real llega tarde, lo reemplaza. Las de
    antes (solo el número) se miden por la hora del pedido, a las 48 h. El workflow reintenta el costo y el fallo 6 veces.

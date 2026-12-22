@@ -186,34 +186,64 @@ var PC_REINTENTO_H_ = 240, PC_REINTENTO_MAX_ = 6, PC_REINTENTO_TANDA_ = 3;
    tarde, no responde dos veces), y sale solo con el reintento de cada hora. Del 18 al 22-dic-2026, con el plan y el tope de
    la API llenos a la vez, 60 pedidos quedaron en «fallo» y nada los volvía a mandar. La ventana PC_REINTENTO_H_ cubre un
    límite semanal entero. solo(estado, fila): si no se cumple, no se toca. Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md) */
-function paraClaudeAEspera_(ids, solo, ensayo) {
-  var out = { ok: true, en_espera: [], dejados: [] }, pedir = {}; (ids || []).forEach(function (id) { pedir[String(id)] = 1; });
-  var soltar = candadoTomar_(20000); if (!soltar) return { ok: false, error: 'candado ocupado', en_espera: [], dejados: [] };
+function paraClaudeAEspera_(ids, solo, o) {
+  o = o || {}; solo = solo || function (estado) { return estado === 'con Claude'; };   // de fábrica: nunca toca lo respondido ni lo cerrado
+  var out = { ok: false, en_espera: [], dejados: [], no_encontrados: [] };
+  var soltar = candadoTomar_(20000); if (!soltar) { out.error = 'candado ocupado'; return out; }
   try {
-    var sh = paraClaudeHoja_(), n = sh.getLastRow(); if (n < 2) return out;
-    var C = {}; PARA_CLAUDE_CAB_.forEach(function (k, i) { C[k] = i; });
-    var ini = Math.max(2, n - 300), v = sh.getRange(ini, 1, n - ini + 1, PARA_CLAUDE_CAB_.length).getValues();
+    var sh = paraClaudeHoja_(), n = sh.getLastRow(), C = {}; PARA_CLAUDE_CAB_.forEach(function (k, i) { C[k] = i; });
+    var ini = Math.max(2, n - 300), v = n < 2 ? [] : sh.getRange(ini, 1, n - ini + 1, PARA_CLAUDE_CAB_.length).getValues(), vistos = {};
+    var desde = Date.now() - PC_REINTENTO_H_ * 3600000;
     v.forEach(function (r, i) {
-      var id = String(r[C.id]); if (!pedir[id]) return;
-      if (solo && !solo(String(r[C.estado]), r, C)) { out.dejados.push(id); return; }
-      out.en_espera.push(id); if (ensayo) return;
+      var id = String(r[C.id]); if (ids.indexOf(id) < 0) return; vistos[id] = true;
+      if (!(Number(id.replace(/^pc/, '')) > desde) || !solo(String(r[C.estado]), r, C, v)) { out.dejados.push(id); return; }   // más viejo que la ventana: el reintento no lo tomaría nunca
+      out.en_espera.push(id); if (o.ensayo) return;
       ['sesion', 'llave', 'respuesta'].forEach(function (k) { sh.getRange(ini + i, C[k] + 1).setValue(''); });
       sh.getRange(ini + i, C.estado + 1).setValue('pendiente');
+      paraClaudeMicroEnEspera_(String(r[C.micro] || ''));
     });
-    if (ensayo) { out.ensayo = true; return out; }
+    out.no_encontrados = ids.filter(function (id) { return !vistos[id]; }); out.ok = true; out.ensayo = !!o.ensayo;
+    if (o.ensayo || !o.de_cero || !out.en_espera.length) return out;
     var p = PropertiesService.getScriptProperties(), reg = {}; try { reg = JSON.parse(p.getProperty('PC_REINTENTOS') || '{}') || {}; } catch (e) { reg = {}; }
     out.en_espera.forEach(function (id) { delete reg[id]; }); p.setProperty('PC_REINTENTOS', JSON.stringify(reg));
   } finally { soltar(); }
   try { pcSucio_(true); } catch (e) {}
   return out;
 }
+/* El microproyecto no le pide a Juan que responda un «Claudio no pudo» de un pedido que volvió a la espera. */
+function paraClaudeMicroEnEspera_(id) {
+  try {
+    var m = id ? microLeer_(id) : null;
+    if (!m || m.estado !== MICRO_ESTADOS_.pregunta || !/^Claudio no pudo/.test(String(m.ultima_pregunta || ''))) return;
+    m.estado = MICRO_ESTADOS_.trabajo; m.ultima_pregunta = ''; m.opciones = []; microGuardar_(m);
+  } catch (e) { console.error('paraClaudeMicroEnEspera_: ' + e); }
+}
 /* Robot para_claude_relanzar { ids, ensayo: true por defecto }: los que quedaron en «fallo», o «con Claude» hace más de 24 h sin
-   respuesta, vuelven a la espera. Lo que ya respondió, tiene PR o está en marcha no se toca. */
+   respuesta, vuelven a la espera. No se toca lo respondido, lo que está en marcha, un microproyecto ya listo, unido o cerrado,
+   ni el que ya tiene un pedido más nuevo vivo (saldría dos veces). */
 function paraClaudeRelanzar_(b) {
   var ids = (Array.isArray(b && b.ids) ? b.ids : []).map(String).filter(function (id) { return /^pc\d{6,20}$/.test(id); }).slice(0, 20), ahora = Date.now();
   if (!ids.length) return { ok: false, error: 'faltan los ids' };
-  var sirve = function (estado, r, C) { return /^fallo/.test(estado) || (estado === 'con Claude' && !String(r[C.respuesta]) && ahora - Number(String(r[C.id]).replace(/^pc/, '')) > 24 * 3600000); };
-  return paraClaudeAEspera_(ids, sirve, b.ensayo !== false);
+  var num = function (x) { return Number(String(x).replace(/^pc/, '')); };
+  var sirve = function (estado, r, C, v) {
+    if (!/^fallo/.test(estado) && !(estado === 'con Claude' && !String(r[C.respuesta]) && ahora - num(r[C.id]) > 24 * 3600000)) return false;
+    var mid = String(r[C.micro] || ''); if (!mid) return true;
+    if (v.some(function (x) { return String(x[C.micro]) === mid && num(x[C.id]) > num(r[C.id]) && !/^fallo/.test(String(x[C.estado])); })) return false;
+    var m = null; try { m = microLeer_(mid); } catch (e) {}
+    return !m || [MICRO_ESTADOS_.listo, MICRO_ESTADOS_.unido, MICRO_ESTADOS_.cerrado].indexOf(m.estado) < 0;
+  };
+  return paraClaudeAEspera_(ids, sirve, { ensayo: b.ensayo !== false, de_cero: true });
+}
+/* Al reenviar un pedido que nació del Registro, vuelve su parte privada (lo que Juan eligió, sus notas, el historial y «no le
+   escribas a nadie de fuera»): la fila solo guarda el texto público. Va solo en la instrucción, nunca en el issue. */
+function paraClaudePrivado_(microId, publico) {
+  try {
+    if (!microId) return '';
+    var m = microFilasTodas_().filter(function (x) { return x.origen === REG_ORIGEN_SESION_ && x.sesion === 'mp:' + microId; })[0]; if (!m) return '';
+    var falta = /Lo que falta: ([\s\S]*?)\. Constrúyelo con el método/.exec(publico);
+    m = Object.assign({}, m, { que_falta: falta ? falta[1] : '' });
+    return (/^Proyecto del Registro que esperaba/.test(publico) ? colaSesionPedido_(m) : regSeguirPedido_(m)).privado;
+  } catch (e) { console.error('paraClaudePrivado_: ' + e); return ''; }
 }
 function paraClaudeSinCupo_(e) { return /too many times|Bandwidth quota|urlfetch/i.test(String((e && e.message) || e || '')); }
 /* Sin acceso a GitHub (28-nov-2026, pc1795924113707): desde el 28-nov la rutina de Claudio responde 400 «GitHub repository
@@ -233,7 +263,8 @@ function paraClaudeArmarFila_(r, C, hubUrl, sh, fila, tok) {
     if (issue) { sh.getRange(fila, C.issue + 1).setValue(issue); if (m) m.issue = issue; }
   }
   var biblio = ''; try { biblio = bibliotecaParaClaude_(hubUrl); } catch (e) {}
-  var instruccion = cuerpo + (m && m.ajustes.length > 1 ? '\n\n### Historial del microproyecto (lo más viejo primero)\n' + microHistorialTexto_(m).slice(-40000) : '') + (biblio ? '\n\n' + biblio : '') + '\n\n' + MICRO_RESPONDER_;
+  var privado = paraClaudePrivado_(String(r[C.micro] || ''), cuerpo);
+  var instruccion = cuerpo + (privado ? '\n\n' + privado : '') + (m && m.ajustes.length > 1 ? '\n\n### Historial del microproyecto (lo más viejo primero)\n' + microHistorialTexto_(m).slice(-40000) : '') + (biblio ? '\n\n' + biblio : '') + '\n\n' + MICRO_RESPONDER_;
   var llave = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, ''), lector = biblio ? Utilities.getUuid().replace(/-/g, '') : '';
   var titulo = String(r[C.titulo]) + (ajuste ? ' · ajuste' : '');
   var pedido = { id: id, llave: llave, respuesta_url: hubUrl, biblioteca: lector ? { lector: lector } : undefined, quien: String(r[C.quien]),
@@ -261,7 +292,8 @@ function paraClaudeReintentar_() {
     var ini = Math.max(2, n - 300), v = sh.getRange(ini, 1, n - ini + 1, PARA_CLAUDE_CAB_.length).getValues();
     var reg = {}; try { reg = JSON.parse(p.getProperty('PC_REINTENTOS') || '{}') || {}; } catch (e) { reg = {}; }
     var desde = Date.now() - PC_REINTENTO_H_ * 3600000, tok = p.getProperty('GITHUB_TOKEN') || p.getProperty('GITHUB_PRS'), hubUrl = p.getProperty('HUB_URL') || HUB_EXEC_DEF_;
-    for (var i = 0; i < v.length && out.enviados.length < PC_REINTENTO_TANDA_; i++) {
+    var tanda = claudioPlanEnDuda_() ? 1 : PC_REINTENTO_TANDA_;   // tras el plan lleno, uno de prueba; con su «empecé» vuelve la tanda
+    for (var i = 0; i < v.length && out.enviados.length < tanda; i++) {
       var r = v[i], id = String(r[C.id]), t = Number(id.replace(/^pc/, ''));
       if (String(r[C.estado]) !== 'pendiente' || String(r[C.sesion]) || String(r[C.llave]) || !(t > desde)) continue;
       if ((reg[id] || 0) >= PC_REINTENTO_MAX_) { out.dejados.push(id); continue; }
@@ -395,7 +427,11 @@ function paraClaudeDisparar_(pedido, nivel) {
      la rutina del plan en vez de quedarse en «No se pudo»; con los dos llenos, queda en espera y Juan lo sabe.
      Una app fuera de CLAUDIO_GH_TOKEN no va en «orquestar»: la ejecución por API no puede escribir en su repo (claudioFueraDelToken_).
      Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md) */
-  var original = pedido, nivel0 = nivel, respaldo = function (motivo) { return claudioRespaldo_(original, nivel0, motivo); };
+  var original = pedido, nivel0 = nivel, respaldo = function (motivo) {
+    var r = claudioRespaldo_(original, nivel0, motivo); if (r && r.ok) return r;
+    var d = claudioDonde_(claudioDondeEstado_('pedido', original));   // la rutina dijo 429 y el tope está lleno: es una espera, no gasta intentos
+    return d.nivel === 'espera' ? { ok: false, nivel: nivel0, error: 'en espera: ' + d.por } : r;
+  };
   var donde = claudioDonde_(claudioDondeEstado_('pedido', pedido));
   claudioNivelAvisar_(pedido, donde);
   if (donde.nivel === 'espera') return { ok: false, nivel: nivel, error: 'en espera: ' + donde.por };

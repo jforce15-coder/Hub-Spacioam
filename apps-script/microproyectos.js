@@ -191,7 +191,8 @@ function microComoSeguir_(m, segunda, prAnterior) {
   if (m.ajustes.length > 1) return 'Claude ya empezó este microproyecto pero todavía no dejó rama ni PR: búscalos por el issue antes de empezar otra rama. No abras otro issue.';
   return 'Es un microproyecto nuevo: trabájalo en una rama nueva con su PR.';
 }
-var MICRO_RESPONDER_ = 'Al responder a Alma (respuesta_url) manda también «rama» (el nombre de tu rama) y el enlace del PR en «enlaces»: ' +
+var MICRO_RESPONDER_ = 'Si al avisar «empecé» Alma responde que la llave no vale, para sin cambiar nada: otra sesión ya tomó este pedido. ' +
+  'Al responder a Alma (respuesta_url) manda también «rama» (el nombre de tu rama) y el enlace del PR en «enlaces»: ' +
   'así el siguiente ajuste sigue en el mismo PR. Si preguntas algo, pon las opciones como viñetas «• » debajo de la pregunta (2 a 5, cortas): Juan las toca como botones. ' +
   'Si Juan tiene que hacer algo él (abrir una página, copiar o pegar algo, tocar Permitir, ir a una pantalla de la app, elegir entre diseños con capturas, revisar una captura), mándalo en «acciones» (hasta 5, en orden): ' +
   '[{"tipo":"abrir_enlace|copiar_texto|pegar_en|elegir_opcion|aprobar|ver_captura|ir_a_pantalla","titulo":"corto, en imperativo","detalle":"una frase","enlace":"https://…","texto":"lo que copia","opciones":[{"t":"A · …","imagen":"https://…"}],"pantalla":"llaves|ajustes|biblioteca|conexiones|…","espera":true}]. ' +

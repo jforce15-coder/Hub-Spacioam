@@ -14,12 +14,12 @@ const sacar = n => { const m = new RegExp('\\nfunction ' + n + '\\([^)]*\\) \\{[
 const varDe = n => { const m = new RegExp('\\nvar ' + n + '[^\\n]*').exec(src); if (!m) throw new Error('no encontré ' + n); return m[0]; };
 const CAB = ['id', 'fecha', 'quien', 'app', 'tipo', 'prioridad', 'titulo', 'detalle', 'estado', 'issue', 'sesion', 'respuesta', 'llave', 'simple', 'chat', 'micro', 'nivel', 'lector', 'fecha_lector'];
 
-function caja(filas, disparo, props) {
+function caja(filas, disparo, props, mas) {
   props = Object.assign({ CLAUDE_RUTINA_TOKEN: 't', GITHUB_TOKEN: 'g' }, props || {});
   const disparos = [], celdas = {};
   const ctx = {
     console: { log() {}, error() {}, warn() {} }, JSON, Date, Number, String, Object, Math,
-    PARA_CLAUDE_CAB_: CAB, HUB_EXEC_DEF_: 'https://hub', MICRO_RESPONDER_: 'responde', MICRO_ESTADOS_: { trabajo: 'en trabajo' },
+    PARA_CLAUDE_CAB_: CAB, HUB_EXEC_DEF_: 'https://hub', MICRO_RESPONDER_: 'responde', MICRO_ESTADOS_: { trabajo: 'en trabajo', pregunta: 'Claude pregunta', listo: 'listo para unir', unido: 'unido', cerrado: 'cerrado' },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); } }) },
     LockService: { getScriptLock: () => ({ tryLock: () => true, releaseLock() {} }) },
     Utilities: { getUuid: () => 'a-b' },
@@ -28,8 +28,10 @@ function caja(filas, disparo, props) {
     microLeer_: () => null, bibliotecaParaClaude_: () => '', claudioEnEspera_: e => /^en espera:/.test(String(e || '')),   // apps-script/claudiodonde.js
     paraClaudeDisparar_: (p) => { disparos.push(p); return disparo(disparos.length); }
   };
+  Object.assign(ctx, { claudioPlanEnDuda_: () => false, microGuardar_: m => { celdas['micro:' + m.id] = m.estado; }, microFilasTodas_: () => [], REG_ORIGEN_SESION_: 'reg',
+    microHistorialTexto_: () => '', microParaClaude_: () => ({}), microComoSeguir_: () => '' }, mas || {});
   vm.createContext(ctx);
-  vm.runInContext(CANDADO_ + [varDe('PC_REINTENTO_H_'), sacar('paraClaudeSinCupo_'), sacar('paraClaudeNotaFallo_'), sacar('paraClaudeReintentar_'), sacar('paraClaudeAEspera_'), sacar('paraClaudeRelanzar_')].join('\n'), ctx);
+  vm.runInContext(CANDADO_ + [varDe('PC_REINTENTO_H_'), sacar('paraClaudeSinCupo_'), sacar('paraClaudeNotaFallo_'), sacar('paraClaudeReintentar_'), sacar('paraClaudeAEspera_'), sacar('paraClaudeMicroEnEspera_'), sacar('paraClaudePrivado_'), sacar('paraClaudeArmarFila_'), sacar('paraClaudeRelanzar_')].join('\n'), ctx);
   return { ctx, disparos, celdas, props };
 }
 const ahora = Date.now(), h = x => 'pc' + (ahora - x * 3600000);
@@ -83,5 +85,22 @@ ok(r.en_espera.join() === [ids[0], ids[2]].join() && r.dejados.join() === [ids[1
 ok(c.celdas['2:estado'] === 'pendiente' && c.celdas['2:sesion'] === '' && c.celdas['2:llave'] === '' && c.celdas['2:respuesta'] === '' && !c.celdas['3:estado'] && !c.celdas['5:estado'], 'relanzar: queda «pendiente», sin sesión ni llave vieja');
 c = caja([{ id: h(90), estado: 'pendiente', detalle: 'C' }], () => ({ ok: true }));
 ok(c.ctx.paraClaudeReintentar_().enviados.length === 1, 'un pedido de hace casi 4 días que esperó el límite semanal sale solo');
+c = caja([{ id: h(300), estado: 'fallo', detalle: 'V' }], () => ({ ok: true }));
+r = c.ctx.paraClaudeRelanzar_({ ids: [h(300), 'pc1234567'], ensayo: false });
+ok(r.dejados.length === 1 && r.no_encontrados[0] === 'pc1234567' && !Object.keys(c.celdas).length, 'relanzar: el de más de 10 días se deja y el que no está se dice');
+const micros = { a: { id: 'a', estado: 'Claude pregunta', ultima_pregunta: 'Claudio no pudo: lleno', ajustes: [] }, b: { id: 'b', estado: 'unido', ajustes: [] }, c: { id: 'c', estado: 'en trabajo', ajustes: [] } };
+const conMicro = [{ id: h(50), estado: 'fallo', micro: 'a' }, { id: h(49), estado: 'fallo', micro: 'b' }, { id: h(48), estado: 'fallo', micro: 'c' }, { id: h(1), estado: 'con Claude', sesion: 's', llave: 'x', micro: 'c' }];
+c = caja(conMicro, () => ({ ok: true }), {}, { microLeer_: id => micros[id] || null });
+r = c.ctx.paraClaudeRelanzar_({ ids: conMicro.map(f => f.id), ensayo: false });
+ok(r.en_espera.join() === conMicro[0].id && c.celdas['micro:a'] === 'en trabajo', 'relanzar: el micro deja de preguntar; ni el ya unido ni el que tiene un pedido más nuevo vivo');
+r = caja(caidas(), () => ({ ok: true })); const q = r.ctx.paraClaudeAEspera_(caidas().map(f => f.id));
+ok(q.en_espera.length === 2 && q.dejados.length === 2 && !r.celdas['3:estado'], 'a la espera, de fábrica: solo «con Claude»; una respuesta que llegó en medio no se borra');
+c = caja([1, 2, 3, 4].map(x => ({ id: h(x), estado: 'pendiente', detalle: 'x' })), () => ({ ok: true }), {}, { claudioPlanEnDuda_: () => true });
+ok(c.ctx.paraClaudeReintentar_().enviados.length === 1, 'tras el plan lleno sale uno de prueba, no la tanda');
+const reg = { origen: 'reg', sesion: 'mp:z', que_falta: 'Lo tiene Claudio' };
+c = caja([{ id: h(1), estado: 'pendiente', micro: 'z', detalle: 'Proyecto del Registro que esperaba a una sesión: «X». Lo que falta: pintar el botón. Constrúyelo con el método de CLAUDE.md' }], () => ({ ok: true }), {},
+  { microFilasTodas_: () => [reg], colaSesionPedido_: m => ({ privado: 'PRIVADO ' + m.que_falta }) });
+c.ctx.paraClaudeReintentar_();
+ok(/PRIVADO pintar el botón/.test(c.disparos[0].instruccion), 'al reenviar vuelve lo que Juan eligió (solo en la instrucción)');
 ok(c.ctx.paraClaudeRelanzar_({}).ok === false, 'relanzar sin ids se niega');
 process.exit(fallo);

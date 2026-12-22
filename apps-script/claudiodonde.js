@@ -91,8 +91,10 @@ function claudioNivelAvisar_(pedido, donde) {
   if (!donde || !donde.cambio) return;
   try {
     var c = CacheService.getScriptCache(), id = String((pedido && pedido.id) || ''), dia = Utilities.formatDate(new Date(), 'America/Guatemala', 'yyyy-MM-dd');
-    var clave = donde.nivel === 'espera' ? 'claudio_espera_' + dia : 'claudio_nivel_' + id + '_' + donde.nivel;
-    if (c.get(clave)) return; c.put(clave, '1', 21600);
+    var clave = 'claudio_nivel_' + id + '_' + donde.nivel;
+    if (donde.nivel === 'espera') {   // la caché dura 6 h como mucho: el día se guarda en una propiedad
+      var P = PropertiesService.getScriptProperties(); if (P.getProperty('CLAUDIO_ESPERA_AVISO') === dia) return; P.setProperty('CLAUDIO_ESPERA_AVISO', dia);
+    } else { if (c.get(clave)) return; c.put(clave, '1', 21600); }
     var adm = agPrincipal_(); if (!adm) return;
     var titulo = String((pedido && (pedido.titulo || (pedido.micro && pedido.micro.nombre))) || 'un pedido');
     avisoPoner_(adm, donde.nivel === 'espera' ? 'claudio_espera' : 'claudio_nivel', { titulo: titulo, nivel: CLAUDIO_NIVEL_NOMBRE_[donde.nivel] || donde.nivel, por: donde.por }, null, { nivel: 3 });

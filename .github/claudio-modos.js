@@ -62,4 +62,17 @@ ok(esp.join()==='pc2000006' && !resp.length && avisos.join()==='espera','los dos
 delete mem.CLAUDIO_PLAN_LLENO_HASTA; ctx.claudioApiLibre_=()=>true;
 R("paraClaudeDisparar_({id:'pc2000007',llave:'LL'},'complejo')"); vence('pc2000007'); ctx.claudioApiDisparar_=()=>({ok:false,error:'GitHub respondió 500'}); R('claudioRespaldoRevisar_()');
 ok(resp.length===1 && resp[0].estado==='fallo','otro error con tope libre sí se dice');
+// si ya respondió no se toca ni se dice «fallo»; con el candado ocupado (o sin caché) vuelve a la lista de espera
+ctx.claudioApiLibre_=()=>false; ctx.claudioApiDisparar_=()=>({ok:false,error:'se llenó el tope'}); resp.length=0;
+delete mem.CLAUDIO_PLAN_LLENO_HASTA; ctx.paraClaudeAEspera_=()=>({ok:true,en_espera:[],dejados:['pc2000008']});
+R("paraClaudeDisparar_({id:'pc2000008',llave:'LL'},'complejo')"); vence('pc2000008'); R('claudioRespaldoRevisar_()');
+ok(!resp.length && !JSON.parse(mem.CLAUDIO_RUTINA_ESPERA||'{}').pc2000008,'si ya respondió, no se pisa su respuesta');
+mem.CLAUDIO_RUTINA_ESPERA=JSON.stringify({pc2000009:{t:Date.now()-13*60000,nivel:'complejo'}}); ctx.paraClaudeAEspera_=()=>({ok:false,en_espera:[]}); R('claudioRespaldoRevisar_()');
+ok(!!JSON.parse(mem.CLAUDIO_RUTINA_ESPERA||'{}').pc2000009,'candado ocupado y sin caché: queda anotado para el próximo intento');
+// la rutina responde 429 con el tope lleno: es espera, no gasta intentos
+delete mem.CLAUDIO_PLAN_LLENO_HASTA; ctx.uf_=()=>({getResponseCode:()=>429,getContentText:()=>'{}'});
+const l429=R("paraClaudeDisparar_({id:'pc2000010',llave:'LL'},'complejo')");
+ok(!l429.ok && /^en espera:/.test(l429.error),'429 y tope lleno: en espera, sin gastar intentos');
+mem.CLAUDIO_PLAN_LLENO_HASTA=String(Date.now()-1000); ok(R('claudioPlanEnDuda_()')===true,'el plan recién lleno queda en duda');
+R("claudioRutinaViva_('pc2000009')"); ok(R('claudioPlanEnDuda_()')===false,'con una señal de la rutina, la duda se quita');
 process.exit(fallo);

@@ -1433,7 +1433,7 @@ function vozSecProcesar_() {
       var previos = opFilas_(adm.email, 20);
       var yoF = opGuardar_(adm, 'yo', 'llamada', pedido + ' (en segundo plano)');
       AGENTE_CONF_ = grupo.some(function (x) { return x.conf; });
-      if (fondo) envioFondoPoner_(fondo);
+      if (fondo) { envioFondoPoner_(fondo); VOZID_FONDO_VOZ_ = true; }   // viene de la llamada: Voice ID mira (vozid.js). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
       try { r = opAgente_(adm, pedido, 'segundo_plano', [], previos); } finally { AGENTE_CONF_ = false; if (fondo) envioFondoCerrar_(r); }   // sin su sí: «¿Lo envío?» en su chat y su aviso
       var turno = chatTurnoCerrar_(adm, [yoF.id], pedido, r); r.respuesta = turno.texto || r.respuesta;
       opGuardar_(adm, 'alma', 'llamada', r.respuesta, r.hechas, turno.clas, '', r.ui || null);

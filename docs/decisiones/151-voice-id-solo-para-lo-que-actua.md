@@ -17,7 +17,8 @@ enviar, pagar, abrir puertas**. Alma sigue platicando y consultando con quien se
   no se manda.
 - **Frena el código, no la IA** (`apps-script/vozid.js`, al principio de `agEjecutar_` y en `enviar_confirmado`). En un
   turno de voz (la llamada con Alma, o lo que la voz dejó en segundo plano), lo que envía, paga o da el código de una puerta
-  se frena si el último veredicto es `otra` (vale 2 minutos; en segundo plano, 10, porque corre más tarde). Lo que tiene
+  se frena si el último veredicto es `otra` (vale 2 minutos). Lo que la llamada dejó en segundo plano corre más tarde: se
+  frena si hubo un `otra` en los últimos 10 minutos, aunque después hablara Juan (lo de la cola de la IA o de la app, escrito, no). Lo que tiene
   borrador queda como borrador: corre sin actuar (VOZID_SIN_ACTUAR_ apaga el envío directo y prende el freno de envíos). Lo
   demás no se hace. En los dos casos Alma dice qué no hizo y pide que se lo escriban en el chat.
 - **Se juzga el turno entero** (todo lo que la persona dice hasta que Alma vuelve a hablar), con un juicio en cada pausa

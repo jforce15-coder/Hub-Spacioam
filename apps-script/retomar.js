@@ -285,6 +285,7 @@ function vozSeguirPronto() {
     /* La guardia de envíos (envioconfirma.js): con las palabras de Juan del turno que se cortó (guardadas al cortar). Un
        pedido guardado antes de este cambio: el de la app con su texto (como antes); el de la llamada, sin sí. */
     envioFondoPoner_([o.juan !== undefined ? o.juan : o.app ? String(o.pedido || '') : '']);
+    VOZID_FONDO_VOZ_ = !o.app;   // el turno cortado de la llamada (no el de la app): Voice ID mira (vozid.js). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
     try {
       AGENTE_APP_ = !!o.app;
       var tools = vozSeguirHerr_(o);   // las mismas del turno cortado: la caché de la llamada sirve (ahorro, #1701)

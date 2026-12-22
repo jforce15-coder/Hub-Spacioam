@@ -78,6 +78,15 @@ cache[S.vozIdClave_(JUAN.email)] = JSON.stringify({ estado: 'tuya', ts: Date.now
 ok(S.vozIdFreno_(JUAN, 'enviar_correo', {}, {}) === null && dormido === S.VOZID_ESPERA_MS_, 'en la llamada, con un veredicto viejo se espera una vez el de la frase que pidió la acción');
 cache[S.vozIdClave_(JUAN.email)] = JSON.stringify({ estado: 'otra', ts: Date.now() - 1000 });
 ok(/No reconocí tu voz/.test(S.vozIdFrenoLlamada_(JUAN)) && S.vozIdFrenoLlamada_(OTRO) === '', 'enviar_confirmado en la llamada: frena con «otra» de Juan');
+/* Segundo plano: solo el de la llamada, y con el último «otra» aunque Juan haya hablado después. */
+S.AGENTE_CANAL_ = 'segundo_plano'; S.ENVIO_FONDO_ = true;
+S.vozIdGuardar_('ses-juan', { voz: { estado: 'otra', orden: 5000 } }); S.vozIdGuardar_('ses-juan', { voz: { estado: 'tuya', orden: 6000 } });
+S.VOZID_FONDO_VOZ_ = true; ok(S.vozIdFreno_(JUAN, 'enviar_correo', {}, {}) !== null, 'lo que la llamada dejó en segundo plano: frena con el último «otra» aunque después Juan hablara');
+S.VOZID_FONDO_VOZ_ = false; ok(S.vozIdFreno_(JUAN, 'enviar_correo', {}, {}) === null, 'el segundo plano de lo escrito (cola de la IA, la app): no frena');
+S.ENVIO_FONDO_ = false; S.AGENTE_CANAL_ = 'llamada';
+S.vozIdGuardar_('ses-juan', { voz: { estado: 'borrada' } }); ok(!cache[S.vozIdClave_(JUAN.email) + '_otra'], '«borrada» quita también el último «otra»');
+const vzr = leer('voz.js'), rt = leer('retomar.js');
+ok(/envioFondoPoner_\(fondo\); VOZID_FONDO_VOZ_ = true;/.test(vzr) && /VOZID_FONDO_VOZ_ = !o\.app;/.test(rt), 'el segundo plano de la llamada se marca (voz.js y el turno cortado de retomar.js)');
 delete cache[S.vozIdClave_(JUAN.email)];
 ok(S.vozIdFreno_(JUAN, 'enviar_correo', {}, {}) === null && S.vozIdFrenoLlamada_(JUAN) === '', 'sin veredicto: todo como antes');
 

@@ -15,6 +15,7 @@
 var VOZID_VIGENCIA_MS_ = 2 * 60 * 1000;   // un veredicto vale 2 min (la app manda uno nuevo al cambiar o cada 20 s)
 var VOZID_VIGENCIA_FONDO_MS_ = 10 * 60 * 1000;   // lo que la voz dejó en segundo plano corre más tarde: el «otra» de cuando se pidió sigue valiendo
 var VOZID_ESPERA_MS_ = 1500;   // en la llamada, si el último veredicto es viejo, se espera una vez el de la frase que pidió la acción
+var VOZID_FONDO_VOZ_ = false;   // el segundo plano viene de la llamada (voz.js, retomar.js); la cola de la IA y lo de la app, no
 var VOZID_SIN_ACTUAR_ = false;   // true mientras una herramienta frenada corre como borrador: envioDirecto_ no sale y envioFreno_ deja el borrador
 var VOZID_ESTADOS_ = { tuya: 1, dudosa: 1, otra: 1 };
 /* Las herramientas que actúan. Con «si» tienen borrador: frenan salvo que pidan solo el borrador (borrador: true), porque
@@ -42,10 +43,11 @@ function vozIdGuardar_(ses, body) {
   var v = vozIdLimpio_(body && body.voz, Date.now());
   if (!v) return { ok: false, error: 'veredicto' };
   var c = CacheService.getScriptCache(), k = vozIdClave_(adm.email);
-  if (v.estado === 'borrada') { c.remove(k); return { ok: true, borrada: true }; }
+  if (v.estado === 'borrada') { c.remove(k); c.remove(k + '_otra'); return { ok: true, borrada: true }; }
   /* Un reintento viejo no pisa uno nuevo: manda el orden de la app (su hora al juzgar). */
   try { var antes = JSON.parse(c.get(k) || 'null'); if (antes && v.orden && antes.orden && v.orden < antes.orden) return { ok: true, viejo: true }; } catch (e) {}
   c.put(k, JSON.stringify(v), 600);
+  if (v.estado === 'otra') c.put(k + '_otra', JSON.stringify(v), 600);   // el segundo plano mira el último «otra» aunque después hable Juan
   return { ok: true, estado: v.estado };
 }
 
@@ -79,6 +81,12 @@ function vozIdUltimo_(adm) {
   if (!adm || !adm.email) return null;
   try { var t = CacheService.getScriptCache().get(vozIdClave_(adm.email)); return t ? JSON.parse(t) : null; } catch (e) { return null; }
 }
+/* El último «otra» (aunque después haya hablado Juan): lo que la llamada dejó en segundo plano corre más tarde y pudo
+   pedirlo otra persona antes de que Juan volviera a hablar. Lo seguro: si hubo un «otra» en esos 10 min, queda el borrador. */
+function vozIdUltimaOtra_(adm) {
+  if (!adm || !adm.email) return null;
+  try { var t = CacheService.getScriptCache().get(vozIdClave_(adm.email) + '_otra'); return t ? JSON.parse(t) : null; } catch (e) { return null; }
+}
 /* En la llamada, la herramienta puede llegar antes que el veredicto de la frase que la pidió: si el último (que no frena)
    tiene más de 4 s, se espera una vez VOZID_ESPERA_MS_ y se vuelve a leer. Solo si hay veredictos (la huella existe). */
 function vozIdUltimoEnLlamada_(adm) {
@@ -97,9 +105,9 @@ function vozIdFreno_(adm, nombre, inp, ctx) {
   if (typeof ENVIO_ESPERA_ACTIVA_ !== 'undefined' && ENVIO_ESPERA_ACTIVA_) return null;   // ya pasó el freno al pedirse; ahora solo sale
   if (!adm || !esAdminPrincipal_(adm)) return null;   // la huella es la de Juan
   var canal = typeof AGENTE_CANAL_ === 'undefined' ? '' : AGENTE_CANAL_;
-  var fondo = typeof ENVIO_FONDO_ !== 'undefined' && !!ENVIO_FONDO_;
+  var fondo = typeof ENVIO_FONDO_ !== 'undefined' && !!ENVIO_FONDO_ && VOZID_FONDO_VOZ_;   // solo lo que dejó la llamada
   if (!fondo && !VOZID_CANALES_[String(canal || '')]) return null;   // lo escrito: ni se lee la caché
-  var por = vozIdDecide_(nombre, inp, canal, fondo, fondo ? vozIdUltimo_(adm) : vozIdUltimoEnLlamada_(adm), Date.now());
+  var por = vozIdDecide_(nombre, inp, canal, fondo, fondo ? vozIdUltimaOtra_(adm) : vozIdUltimoEnLlamada_(adm), Date.now());
   if (!por) return null;
   try { console.log('vozid: frenó ' + nombre + ' (' + canal + (fondo ? ', segundo plano' : '') + ')'); } catch (e) {}
   if (VOZID_ACTUAN_[nombre] === 'si') {

@@ -59,7 +59,7 @@ function promesasEscalar_(o) {
   o = o || {}; var ahora = o.ahora || Date.now();
   if (!o.forzar) { var cc = CacheService.getScriptCache(); if (cc.get('prom_esc')) return null; cc.put('prom_esc', '1', 110); }
   var d = promFilas_(), out = { subidas: 0, gestionadas: 0, cerradas: 0, tarjetas_cerradas: 0, sin_hilo: 0 };
-  try { out.tarjetas_cerradas = promdCerrarTarjetas_(d.filas); } catch (e) { console.error('promdCerrarTarjetas_: ' + e); }
+  try { out.tarjetas_cerradas = promdCerrarTarjetas_(d.filas, ahora); } catch (e) { console.error('promdCerrarTarjetas_: ' + e); }
   var porConv = {};
   d.filas.forEach(function (f) { if (promViva_(f) && f.dueno) (porConv[f.conv_id] = porConv[f.conv_id] || []).push(f); });
   var act = {}; try { act = promActividad_(); } catch (e) {}
@@ -235,7 +235,7 @@ function promdGestionar_(conv, venc, prop, d, ahora, pres) {
   try {
     var x = pendFilas_().filter(function (r) { return String(r.id) === String(esc.pd); })[0];
     if (x && String(x.estado) === 'abierto') {
-      if (prop.falta) promdTarjetaCambiar_(x, { propuesta: '', falta: prop.falta, solo_dato: true }, 'Alma ya le contestó lo que sabía:\n«' + prop.mensaje + '»\n\nFalta un dato: ' + prop.falta + ' Contéstalo en una línea y lo guardo en la ficha.');
+      if (prop.falta) promdTarjetaCambiar_(x, { propuesta: '', falta: prop.falta, solo_dato: true, dato_ts: Date.now() }, 'Alma ya le contestó lo que sabía:\n«' + prop.mensaje + '»\n\nFalta un dato: ' + prop.falta + ' Contéstalo en una línea y lo guardo en la ficha.');
       else pendCerrarCon_(x, 'resuelto', 'Alma le respondió con las reglas de la casa');
     }
   } catch (e) { console.error('promdGestionar_ tarjeta: ' + e); }
@@ -243,14 +243,20 @@ function promdGestionar_(conv, venc, prop, d, ahora, pres) {
   return true;
 }
 
-/* Las tarjetas de promesas cuyas promesas ya no están vivas se cierran solas (salvo la que solo pide el dato que falta). */
-function promdCerrarTarjetas_(filasProm) {
-  var vivas = {}; (filasProm || []).forEach(function (f) { if (promViva_(f)) vivas[f.id] = 1; });
+/* Una tarjeta de promesa sigue abierta solo si una promesa viva la sostiene: por sus ids o porque la promesa apunta a ella.
+   Antes se quedaban para siempre las que solo piden un dato y las que no se podían leer: Juan vio 31 promesas vencidas de
+   casos ya terminados (22-dic-2026). La que solo pide un dato se queda PROMD_DATO_H_ horas y se cierra. */
+var PROMD_DATO_H_ = 48;
+function promdCerrarTarjetas_(filasProm, ahora) {
+  var vivas = {}, apuntadas = {}; ahora = ahora || Date.now();
+  (filasProm || []).forEach(function (f) { if (!promViva_(f)) return; vivas[f.id] = 1; var es = promdEsc_(f); if (es && es.pd) apuntadas[es.pd] = 1; });
   var n = 0;
   pendFilas_().forEach(function (x) {
     if (String(x.estado) !== 'abierto' || String(x.origen) !== 'promesa') return;
-    var e = promdEnvioDe_(x); if (!e || e.solo_dato || !(e.ids || []).length) return;
-    if ((e.ids || []).some(function (id) { return vivas[id]; })) return;
+    var e = promdEnvioDe_(x);
+    if (e && !(e.ids || []).length) return;                                  // no nació de una promesa de la hoja
+    if (apuntadas[x.id] || (e && e.ids.some(function (id) { return vivas[id]; }))) return;
+    if (e && e.solo_dato && ahora - Number(e.dato_ts || x.ts) < PROMD_DATO_H_ * 3600000) return;
     pendCerrarCon_(x, 'resuelto', 'la promesa ya se cumplió o ya no aplica'); n++;
   });
   return n;
@@ -261,7 +267,7 @@ function promdTarjetaCambiar_(x, cambios, detalle) {
   tj.envio = Object.assign({}, tj.envio || {}, cambios);
   tj.opciones = tj.envio.propuesta ? [PROMD_SI_, PROMD_YO_] : [PROMD_YO_, 'Ya está'];
   var sh = hojaPend_();
-  x.tarjeta = JSON.stringify(tj).slice(0, 1500);
+  x.tarjeta = JSON.stringify(tj);   // entera: cortada no se puede leer y la tarjeta se quedaba abierta (22-dic-2026)
   sh.getRange(x.fila, PEND_CAB_.indexOf('tarjeta') + 1).setValue(x.tarjeta);
   if (detalle) { x.detalle = String(detalle).slice(0, 4000); sh.getRange(x.fila, PEND_CAB_.indexOf('detalle') + 1).setValue(x.detalle); }
   try { pcSucio_(); } catch (e) {}

@@ -201,3 +201,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 162 | [En todo chat, junto a Enviar, siempre Nota de voz y Mejorar](162-trio-junto-a-enviar.md) (cambia en parte la 145, la 106 y la 135) | vigente |
 | 164 | [Red de dispositivos: solo nuestros equipos, cifrada desde ya, y lista para abrirse por etapas](164-red-de-dispositivos.md) (amplía la 085) | vigente |
 | 165 | [Publicar el Hub sin versiones: una Entrada fija publicada una vez y el Código vivo en modo desarrollo](165-publicar-sin-versiones.md) (el corte espera el sí de Juan) | vigente |
+| 168 | [Las reseñas difíciles se responden solas: agradecen, dicen que ya tomamos medidas y nunca se disculpan](168-resenas-dificiles-se-responden-solas.md) (cambia en parte la 113) | vigente |

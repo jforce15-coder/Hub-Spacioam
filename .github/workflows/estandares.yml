@@ -769,6 +769,9 @@ jobs:
       - name: Reporte del mes, la ocupación y el neto salen de la hoja de Mi, nunca de un cálculo, y un mes que no está no se estima (dobles)
         # 7-nov: Alma dijo 26 % de ocupación de Rue 301 en octubre (eran 26 noches; la real, 83.9 %).
         run: node .github/reporte-mes.js apps-script
+      - name: Probar pedidos de factura, cada uno con su reserva y una sola vez (dobles)
+        # 22-dic: 42 filas de la hoja de Hola quedaron sin reserva y repetidas.
+        run: node .github/facturas-pedidas.js apps-script
       - name: Probar reseñas negativas, Alma las lee de Epi, da el reporte con la apelación y avisa a Juan una sola vez (dobles)
         # 10-dic: la reseña negativa de Bonadiez 1001 nunca le llegó a Juan (#1524).
         run: node .github/resenas.js apps-script

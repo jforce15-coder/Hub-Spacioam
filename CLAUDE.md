@@ -1,4 +1,9 @@
-# Cómo trabajamos en Spacio AM (Claude, léelo antes de empezar)
+@claudio/CLAUDIO.md
+
+# Cómo trabajamos en Spacio AM: el método en detalle
+
+Arriba, `claudio/CLAUDIO.md`: quién es Claudio y cómo trabaja, igual en todo cerebro (Decisión 149). Si algo de aquí lo contradice, manda
+ese archivo y se corrige este. Cómo entra y sale el trabajo de una sesión: `claudio/puertas/sesion.md`.
 
 Juan decide; Claude ejecuta. Los **hechos** son trabajo de Claude (investígalos en el código, las hojas, el historial);
 las **decisiones** son de Juan. Este método viene de las lecciones de Matt Pocock (skills v1.3) aplicadas a este repo.

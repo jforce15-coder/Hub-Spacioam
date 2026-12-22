@@ -146,6 +146,7 @@ function doPost(e) {
     if (body.dsBot) return dsBotApi_(body);                    // revisión automática del design system (token propio)
     if (body.mejora && body.action === 'biblioteca') { cupoCanal_('Otros'); cupoFuncion_('bibliotecaClaude_'); return json_(bibliotecaClaude_(body)); }   // Claudio lee la Biblioteca de Claudio con el lector de su pedido (biblioteca.js)
     if (body.mejora && body.action === 'ejecutar') { cupoCanal_('Otros'); cupoFuncion_('claudioApiEjecutarPlan_'); return json_(claudioApiEjecutarPlan_(body)); }   // modo hibrido: la rutina del plan pasa su plan a la API (llave del pedido, sin gastarla; claudioapi.js)
+    if (body.mejora && body.action === 'relevo') { cupoCanal_('Otros'); cupoFuncion_('claudioRelevoPedido_'); return json_(claudioRelevoPedido_(body)); }   // Claudio anota por dónde va, con la llave de su pedido (claudiorelevo.js)
     if (body.mejora && body.action === 'empece') { cupoCanal_('Otros'); cupoFuncion_('claudioRutinaEmpece_'); return json_(claudioRutinaEmpece_(body)); }   // la rutina del plan dice «empecé»: sin esto en 12 min, el pedido sale con tokens (claudioapi.js)
     if (body.mejora && body.action === 'respuesta') { var rRes = paraClaudeRespuesta_(body); if (rRes && rRes.ok) { try { claudioRutinaViva_(String(body.id)); } catch (e) {} } return json_(rRes); }   // Claude responde un pedido de Alma (llave de un solo uso, paraclaude.js)
     /* Lo de la app lleva hub:1 y nunca es la voz de ElevenLabs, aunque traiga «voz» (Juan, 7-dic-2026: sus notas de voz de las
@@ -881,6 +882,7 @@ function procesarCola() {
   cupoFuncion_('recibosVolcar_'); try { recibosVolcar_(); } catch (e) { console.error('recibosVolcar_: ' + e); }   // los recibos de cada pedido a la secretaria, a la hoja (recibos.js)
   cupoFuncion_('opWaProcesar_'); try { opWaProcesar_(); } catch (e) { console.error('opWaProcesar_: ' + e); }   // respaldo si el disparador de 20 s no corrió
   cupoFuncion_('claudioRespaldoRevisar_'); try { claudioRespaldoRevisar_(); } catch (e) { console.error('claudioRespaldoRevisar_: ' + e); }   // pedidos que la rutina del plan no empezó en 12 min: salen con tokens (claudioapi.js)
+  cupoFuncion_('claudioRelevoRevisar_'); try { claudioRelevoRevisar_(); } catch (e) { console.error('claudioRelevoRevisar_: ' + e); }   // lo que se cortó a medias lo sigue otro cerebro (claudiorelevo.js)
   cupoFuncion_('nrRevisar_'); try { nrRevisar_(); } catch (e) { console.error('nrRevisar_: ' + e); }   // nota de voz en el respaldo de GitHub sin texto en 10 min: entra como «no se pudo transcribir» (notarespaldo.js); solo una propiedad si no hay
   cupoFuncion_('recepcionProcesar_'); try { recepcionProcesar_(); } catch (e) { console.error('recepcionProcesar_: ' + e); }
   cupoFuncion_('progProcesar_'); try { progProcesar_(); } catch (e) { console.error('progProcesar_: ' + e); }
@@ -6496,6 +6498,8 @@ function dsBotApi_(body) {
       case 'lectura_armar': case 'lectura_enviar': case 'lectura_cfg': case 'lectura_fuente': case 'lectura_tema': case 'lectura_instalar': case 'lectura_correo': case 'lectura_archivo': case 'lectura_buscar': case 'lectura_mapa': case 'lectura_temas_favoritos': case 'lectura_probar': case 'lectura_armado': case 'lectura_seguir': return json_(lecturaRobot_(body));   // Lectura de la semana al Kindle (lectura.js, T6)
       case 'mi_reservas': return json_(miReservasRobot_(body));   // { op: sincronizar|estado }: Mi trae ya las reservas de Hospitable a su hoja (mireservas.js)
       case 'claudio_api': return json_(claudioApiEstado_());
+      case 'relevo': return json_(claudioRelevoRobot_(body));   // { que: ver|tomar|anotar|soltar, proyecto, quien, … }: por dónde va un trabajo y qué cerebro lo tiene (claudiorelevo.js)
+      case 'claudio_memoria': return json_(claudioMemoria_(body));   // sin texto la lee; con texto la reemplaza (claudiorelevo.js)
       case 'claudio_modo': return json_(claudioModoFijar_(body.modo));   // { modo: claude_code|hibrido|tokens|fabrica } (claudioapi.js)   // Claudio por API: lo usado del mes y el tope (claudioapi.js)
       case 'generar_imagen': case 'generar_video': case 'generar_video_estado': case 'generacion_anotar': case 'generador_estado': case 'generacion_comparar': return json_(genRobot_(body));   // Ruta propia: imágenes por Google, videos simples por Wan, el gasto por ruta (generador.js)
       case 'tarjetas_pago': return json_(tarjRobot_(body));   // { ensayo } lo que leyó de los estados de cuenta, con los errores de la última vuelta (sin guardar ni avisar) · { avisar } pone el aviso ya (tarjetas.js)

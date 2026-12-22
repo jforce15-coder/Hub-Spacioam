@@ -279,6 +279,7 @@ function paraClaudeNotaFallo_(disparo, issue) {
     'Se lo mando solo en cuanto vuelva el acceso. Para arreglarlo: entra a claude.ai/connect-github y vuelve a conectar GitHub.';
   /* Ni el plan ni la API pueden ahora (claudiodonde.js): no es un error, es una espera. Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md) */
   if (/^en espera:/.test(err)) return 'Quedó guardado en la lista de pedidos: ' + err.replace(/^en espera:\s*/, '') + '. Sale solo en cuanto uno vuelva.';
+  if (/^ocupado:/.test(err)) return 'Quedó guardado: Claudio sigue con lo anterior de este mismo trabajo y toma esto en cuanto termine.';
   if (/falta CLAUDE_RUTINA_TOKEN/.test(err)) return 'Quedó guardado en la lista de pedidos, pero no arrancó: falta CLAUDE_RUTINA_TOKEN.';
   return (issue ? 'Quedó pedido en la lista (' : 'Quedó guardado en la lista de pedidos (') + 'el arranque directo falló: ' + err.slice(0, 120) + '). Lo vuelvo a intentar solo en la próxima hora.';
 }
@@ -302,6 +303,7 @@ function paraClaudeReintentar_() {
       if (!d.ok) {
         if (paraClaudeSinCupo_(d.error)) { out.sin_cupo = true; break; }   // sigue sin cupo: no gasta más ni cuenta el intento
         if (paraClaudeSinAcceso_(d.error)) { out.sin_acceso = true; break; }   // la cuenta sigue sin acceso a GitHub: igual
+        if (/^ocupado:/.test(String(d.error || ''))) continue;   // lo tiene otro cerebro: no es un intento, y los demás pedidos siguen
         if (claudioEnEspera_(d.error)) { out.en_espera = true; break; }   // ni el plan ni la API pueden (claudiodonde.js): esperar no es un intento
         reg[id] = (reg[id] || 0) + 1; continue;
       }
@@ -432,6 +434,8 @@ function paraClaudeDisparar_(pedido, nivel) {
     var d = claudioDonde_(claudioDondeEstado_('pedido', original));   // la rutina dijo 429 y el tope está lleno: es una espera, no gasta intentos
     return d.nivel === 'espera' ? { ok: false, nivel: nivel0, error: 'en espera: ' + d.por } : r;
   };
+  /* Un trabajo, un solo cerebro a la vez: si otro lo tiene vivo, este pedido espera (claudiorelevo.js). Decisión 149 (docs/decisiones/149-un-solo-claudio.md) */
+  if (claudioRelevoOcupado_(pedido)) return { ok: false, nivel: nivel, error: 'ocupado: Claudio sigue con lo anterior de este mismo trabajo' };
   var donde = claudioDonde_(claudioDondeEstado_('pedido', pedido));
   claudioNivelAvisar_(pedido, donde);
   if (donde.nivel === 'espera') return { ok: false, nivel: nivel, error: 'en espera: ' + donde.por };

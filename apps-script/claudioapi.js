@@ -121,6 +121,8 @@ function claudioApiWorkflow_(b) {
   if (b.claudio === 'fallo') {
     if (!crudo) return { ok: false, error: 'el pedido ya no está' };
     var ped = JSON.parse(crudo), motivo = String(b.motivo || 'el trabajo se cortó').replace(/\s+/g, ' ').slice(0, 300);
+    /* Se cortó a medias: con su relevo, lo sigue otro cerebro en vez de un «No se pudo» (claudiorelevo.js). Decisión 149 (docs/decisiones/149-un-solo-claudio.md) */
+    try { if (ped.micro && claudioRelevoRetomar_(String(ped.micro.id), id)) return { ok: true, avisado: false, retomado: true }; } catch (e) { console.error('claudioRelevoRetomar_: ' + e); }
     /* Con la llave de un solo uso del pedido: si Claude ya respondió, la llave ya no sirve y no se dice nada dos veces. */
     var r = paraClaudeRespuesta_({ id: id, llave: ped.llave, estado: 'fallo', voz: 'Claudio no pudo terminar este pedido. Te dejo el motivo en el chat.',
       detalle: 'Claudio (por la API) no pudo terminar: ' + motivo + '.\nEl pedido sigue guardado: dímelo otra vez y lo vuelve a intentar.' });
@@ -177,7 +179,11 @@ function claudioRutinaEmpece_(b) {
   b = b || {};
   if (!claudioLlaveVale_(b.id, b.llave)) return { ok: false, error: 'llave' };
   claudioRutinaViva_(String(b.id));
-  return { ok: true };
+  /* Toma el trabajo y devuelve por dónde iba el cerebro anterior. Si otro lo tiene vivo, este pedido espera su turno.
+     Decisión 149 (docs/decisiones/149-un-solo-claudio.md) */
+  var r = null; try { r = claudioRelevoPedido_({ id: b.id, llave: b.llave, cerebro: b.cerebro }, 'tomar'); } catch (e) { console.error('claudioRutinaEmpece_ relevo: ' + e); }
+  if (r && r.ocupado) { try { paraClaudeAEspera_([String(b.id)]); } catch (e) { console.error('claudioRutinaEmpece_ espera: ' + e); } return { ok: false, ocupado: true, error: 'ocupado' }; }
+  return { ok: true, relevo: (r && r.relevo) || null };
 }
 /* El pedido sale por la API completo (sin «orquestar»), con el aviso para Juan. */
 function claudioRespaldo_(pedido, nivel, motivo) {

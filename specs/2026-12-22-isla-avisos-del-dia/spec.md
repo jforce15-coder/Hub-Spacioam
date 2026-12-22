@@ -7,7 +7,7 @@ en vivo. En el banco «El ritmo de los avisos del día» (issue #1960) Juan elig
 
 ## Solución
 Decisión 154. A las 8 y a las 18 de su zona, el Hub arma sin IA un resumen de como mucho 4 renglones (lo que pasó · lo
-que espera · lo que viene · una sugerencia), lo guarda y lo avisa callado (push `passive`, `isla: "resumen"`). Con la app
+por atender · lo que viene · una sugerencia), lo guarda y lo avisa callado (push `passive`, `isla: "resumen"`). Con la app
 abierta sale como estado de la isla del inicio y cede ante lo que pide algo y ante el avance. Lo urgente no lo espera.
 
 ## Historias de usuario

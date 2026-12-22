@@ -148,6 +148,7 @@ function mensajePedido_(m) {
        rápidas (mensajeRapidas_). Nunca sale con solo «Entendido».
      · 'progreso': es un avance de una solicitud (MENSAJE_PROGRESO_: cambio listo, unido, retomado, entregado…). No es aviso:
        el avance va en la línea de tiempo de esa solicitud (apps-script/progreso.js), que la isla muestra sola (progresoAuto_).
+     · 'resumen': el Resumen de la isla (MENSAJE_RESUMEN_, resumenisla.js), dos veces al día y callado.
      · '': lo demás (para leer). Se queda en Notificaciones; la isla no lo cuenta ni lo abre.
    Decisión 117 (docs/decisiones/117-la-isla-solo-pide-o-muestra-el-avance.md) */
 var MENSAJE_PROGRESO_ = { claude_listo: 1, claude_unido: 1, escalar_entregado: 1, escalar_no_unido: 1, escalar_no_publico: 1,
@@ -242,7 +243,15 @@ function mensajeVerApi_(ses, b) {
 /* SADestino al abrir Alma: los mensajes sin leer de las últimas horas, el más reciente primero. */
 function mensajesSinLeerApi_(ses) {
   var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'usuario' };
-  var leidos = mensajeLeidos_(adm), lim = Date.now() - MENSAJE_VENTANA_H_ * 3600000, desp = mensajeDespues_(adm), ahora = Date.now();
+  var leidos = mensajeLeidos_(adm), desp = mensajeDespues_(adm), l = mensajesPorAtender_(adm, leidos, desp);
+  var vs = l.slice(0, 5).map(function (a) { return mensajeVestir_(a, adm, leidos); }).filter(function (m) { return m.isla === 'accion'; });
+  return { ok: true, total: l.length, para_despues: mensajeParaDespues_(adm, leidos, desp), mensajes: vs };
+}
+/* LO QUE ESPERA A JUAN, la única cuenta: lo que pide algo, sin leer, de las últimas horas (o pospuesto que ya llegó a su hora),
+   sin lo ya atendido (vigencia). La usan la isla (mensajesSinLeerApi_) y el Resumen de la isla (resumenisla.js). */
+function mensajesPorAtender_(adm, leidos, desp) {
+  leidos = leidos || mensajeLeidos_(adm); desp = desp || mensajeDespues_(adm);
+  var lim = Date.now() - MENSAJE_VENTANA_H_ * 3600000, ahora = Date.now();
   /* lo pospuesto no sale hasta su hora; al llegar, vuelve aunque ya no sea de las últimas horas (Decisión 093) */
   var l = mensajeHistorial_(adm).filter(function (a) {
     var h = desp[String(a.id)]; if (a.prueba || leidos.indexOf(String(a.id)) >= 0 || h > ahora) return false;
@@ -251,8 +260,7 @@ function mensajesSinLeerApi_(ses) {
   /* Lo ya atendido se cierra solo (vigencia.js, vigAvisos_): el caso del huésped que alguien respondió, la tarjeta que se
      cerró, el tema que ya no está. Y a la isla solo llega lo que pide algo (mensajeIsla_, Decisión 117). */
   if (typeof vigFiltrar_ === 'function' && l.length) { try { var vr = [], vp = []; try { vr = retLeer_(adm); } catch (e) {} try { vp = pendFilas_(); } catch (e) {} l = vigFiltrar_('aviso', l, { rets: vr, pends: vp }); } catch (e) { console.error('mensajesSinLeer vigencia: ' + e); } }
-  var vs = l.slice(0, 5).map(function (a) { return mensajeVestir_(a, adm, leidos); }).filter(function (m) { return m.isla === 'accion'; });
-  return { ok: true, total: l.length, para_despues: mensajeParaDespues_(adm, leidos, desp), mensajes: vs };
+  return l;
 }
 /* «Entendido» o «Ir a decidir»: queda leído (solo su id). */
 function mensajeLeidoApi_(ses, b) {

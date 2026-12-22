@@ -52,15 +52,19 @@ ok(cu2 && cu2.body.ios_interruption_level === 'active', '2 · los demás avisos 
 /* 3. La ronda */
 let fase = { fase: 'manana', h: 8.2, dia: '2026-12-22' };
 c.jornadaFase_ = () => fase;
-c.mensajeHistorial_ = () => [{ id: 'a1', ts: Date.now() - 3600000, tipo: 'vuelo_aterrizo', titulo: 'Vuelo de ejemplo aterrizó', texto: 'x' }];
+c.mensajeHistorial_ = () => [{ id: 'a1', ts: Date.now() - 3600000, tipo: 'vuelo_aterrizo', titulo: 'Vuelo de ejemplo aterrizó', texto: 'x' }, { id: 'p1', ts: Date.now() - 1800000, tipo: 'claude_listo', titulo: 'Cambio listo', texto: 'x' }, { id: 'h1', ts: Date.now() - 600000, tipo: 'huesped_espera', titulo: 'Huésped escalado', texto: 'x' }];
 c.diaAgenda_ = () => null;
+c.mensajeLeidos_ = () => []; c.mensajeDespues_ = () => ({});
 c.avisoPoner_ = (adm, tipo, d, id, o) => { AVISOS.push({ tipo, d, id, o, guardado: Object.keys(PROPS).some(k => /^RESUMEN_ISLA_/.test(k)) }); return d.texto; };
 let r = c.resumenIslaRonda_();
-ok(r && AVISOS.length === 1 && AVISOS[0].tipo === 'resumen_isla' && AVISOS[0].guardado, '3 · a las 8 de su zona sale el resumen, guardado antes de avisar');
+ok(r && AVISOS.length === 1 && AVISOS[0].tipo === 'resumen_isla' && AVISOS[0].guardado && AVISOS[0].o.privado && AVISOS[0].o.sinVoz, '3 · a las 8 de su zona sale el resumen, guardado antes de avisar, privado (el push solo lleva la frase) y sin voz');
+ok(r && /^Pasó: «Vuelo/.test(r.renglones[0].texto) && r.renglones[1].que === 'atender' && /^1 cosa/.test(r.renglones[1].texto) && AVISOS[0].d.n === 2 && AVISOS[0].d.lineas.length === 2, '3 · lo que pasó no cuenta el avance (Cambio listo) ni lo que pide algo; eso va en «por atender»; la sugerencia no cuenta como cosa');
 c.resumenIslaRonda_();
 ok(AVISOS.length === 1, '3 · no se repite el mismo día y franja');
 fase = { fase: 'manana', h: 9.1, dia: '2026-12-22' }; c.resumenIslaRonda_();
-ok(AVISOS.length === 1, '3 · a otra hora no sale');
+ok(AVISOS.length === 1, '3 · si el disparador vuelve dentro del margen, no se repite');
+fase = { fase: 'manana', h: 11.2, dia: '2026-12-22' }; c.resumenIslaRonda_();
+ok(AVISOS.length === 1 && c.resumenIslaFranja_(11.2) === '' && c.resumenIslaFranja_(9.6) === 'manana' && c.resumenIslaFranja_(19.9) === 'tarde', '3 · margen de 2 horas por si el disparador se salta una (8 a 10 y 18 a 20); fuera de él no sale');
 fase = { fase: 'descanso', h: 3, dia: '2026-12-23' }; c.resumenIslaRonda_();
 ok(AVISOS.length === 1, '3 · en Descanso (3 a. m.) no sale nada');
 fase = { fase: 'noche', h: 18.05, dia: '2026-12-22' };
@@ -70,7 +74,9 @@ ok(AVISOS.length === 1, '3 · lo que ya contó el resumen anterior no vuelve a c
 PROPS[Object.keys(PROPS).find(k => /^RESUMEN_ISLA_/.test(k))] = JSON.stringify({ clave: '20261222_manana', ts: Date.now() - 7200000, resumen: null });
 c.resumenIslaRonda_();
 ok(AVISOS.length === 2 && /tarde$/.test(AVISOS[1].id), '3 · a las 18 sale el de la tarde');
-ok(c.resumenIslaApi_({}, {}).resumen && c.resumenIslaApi_({}, { visto: true }).resumen === null && c.resumenIslaApi_({}, {}).resumen === null, '3 · la página lo pide vigente y, al verlo, ya no vuelve');
+const idR = c.resumenIslaApi_({}, {}).resumen.id;
+ok(c.resumenIslaApi_(null, {}).ok === false && c.resumenIslaApi_({}, {}).resumen && c.resumenIslaApi_({}, { visto: true }).resumen === null && c.resumenIslaApi_({}, {}).resumen === null, '3 · la página lo pide vigente y, al verlo, ya no vuelve');
+ok(c.resumenIslaApi_({}, { id: idR }).resumen && c.resumenIslaApi_({}, { id: 'resumen-otro' }).resumen === null, '3 · al tocar su notificación, abre ese resumen aunque ya lo vio');
 c.mensajeHistorial_ = () => [{ id: 'a2', ts: Date.now() + 1000, tipo: 'vuelo_aterrizo', titulo: 'Nuevo', texto: 'x' }];
 const antes = JSON.stringify(PROPS), f = c.resumenIslaRonda_({ forzar: 'manana' });
 ok(f && f.renglones.length === 2 && AVISOS.length === 2 && JSON.stringify(PROPS) === antes, '3 · el robot (forzar) lo arma sin avisar ni guardar');

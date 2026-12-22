@@ -19,10 +19,12 @@ var RESUMEN_ISLA_MAX_ = 4, RESUMEN_ISLA_VIVE_MIN_ = 120, RESUMEN_ISLA_P_ = 'RESU
 var RESUMEN_ISLA_TITULO_ = { manana: 'Resumen de la mañana', tarde: 'Resumen de la tarde' };
 var RESUMEN_ISLA_ORDEN_ = ['paso', 'atender', 'viene', 'sugerencia'];
 
-/* La franja de una hora local entera: 'manana' a las 8, 'tarde' a las 18; '' en cualquier otra. */
+/* La franja de una hora local (con decimales): 'manana' de 8 a 10, 'tarde' de 18 a 20; '' en cualquier otra. Dos horas de
+   margen: el disparador de cada hora se corre de minuto o se salta una; la clave del día impide que salga dos veces. */
+var RESUMEN_ISLA_MARGEN_H_ = 2;
 function resumenIslaFranja_(h) {
-  h = Math.floor(Number(h));
-  for (var k in RESUMEN_ISLA_HORAS_) if (RESUMEN_ISLA_HORAS_[k] === h) return k;
+  h = Number(h);
+  for (var k in RESUMEN_ISLA_HORAS_) if (h >= RESUMEN_ISLA_HORAS_[k] && h < RESUMEN_ISLA_HORAS_[k] + RESUMEN_ISLA_MARGEN_H_) return k;
   return '';
 }
 function resumenIslaLimpio_(s, n) { return typeof avisoCorto_ === 'function' ? avisoCorto_(s, n) : String(s == null ? '' : s).replace(/\s+/g, ' ').trim().slice(0, n); }
@@ -57,8 +59,11 @@ function resumenIslaArmar_(franja, d) {
 
 /* Lo que dice el aviso (avisotexto.js, «resumen_isla»): la frase la arma avisoTexto_ y, debajo, sus renglones «Qué: valor». */
 var RESUMEN_ISLA_ETIQUETA_ = { paso: 'Lo que pasó', atender: 'Por atender', viene: 'Lo que viene', sugerencia: 'Sugerencia' };
+/* Las cosas del resumen: sus renglones sin la sugerencia (como mucho 3; la sugerencia no es una cosa que pasó). */
+function resumenIslaCosas_(r) { return r.renglones.filter(function (x) { return x.que !== 'sugerencia'; }); }
 function resumenIslaAviso_(r) {
-  return { franja: r.franja, n: r.renglones.length, lineas: r.renglones.slice(0, 3).map(function (x) { return { k: RESUMEN_ISLA_ETIQUETA_[x.que], v: x.texto }; }) };
+  var c = resumenIslaCosas_(r);
+  return { franja: r.franja, n: c.length, lineas: c.map(function (x) { return { k: RESUMEN_ISLA_ETIQUETA_[x.que], v: x.texto }; }) };
 }
 
 function resumenIslaK_(adm) { return RESUMEN_ISLA_P_ + retClave_(adm).slice(8); }
@@ -68,12 +73,12 @@ function resumenIslaUltimo_(adm) { try { return JSON.parse(PropertiesService.get
 /* Los datos del resumen, ya leídos de lo que el Hub tiene (el historial de avisos y la agenda en caché). */
 function resumenIslaDatos_(adm, ahora) {
   ahora = ahora || Date.now();
-  var ult = resumenIslaUltimo_(adm), desde = Math.max(ahora - MENSAJE_VENTANA_H_ * 3600000, (ult && ult.ts) || 0);
-  var leidos = mensajeLeidos_(adm), desp = mensajeDespues_(adm), avisos = [], atender = 0;
+  var ult = resumenIslaUltimo_(adm), desde = Math.max(ahora - 16 * 3600000, (ult && ult.ts) || 0);   // desde el resumen anterior (de 18 a 8 son 14 h)
+  var avisos = [], atender = 0;
+  try { atender = mensajesPorAtender_(adm).length; } catch (e) { console.error('resumenIsla atender: ' + e); }
+  /* Lo que pasó: solo lo que se lee (ni lo que pide algo, ni el avance, que va en su línea de tiempo: Decisión 117). */
   mensajeHistorial_(adm).forEach(function (a) {
-    if (a.prueba || a.tipo === 'resumen_isla') return;
-    var pide = !!a.decide || mensajeIsla_(a, a.ctx) === 'accion';
-    if (pide) { if (leidos.indexOf(String(a.id)) < 0 && !(desp[String(a.id)] > ahora) && a.ts >= ahora - MENSAJE_VENTANA_H_ * 3600000) atender++; return; }
+    if (a.prueba || a.decide || mensajeIsla_(a, a.ctx) !== '') return;
     if (a.ts > desde) avisos.push({ titulo: a.titulo || a.texto, ts: a.ts });
   });
   return { avisos: avisos, atender: atender, evento: resumenIslaEvento_(adm, ahora) };
@@ -105,22 +110,31 @@ function resumenIslaRonda_(o) {
   /* Se guarda ANTES de avisar: si otro disparo llega mientras tanto, ve la clave y no lo repite. */
   PropertiesService.getScriptProperties().setProperty(resumenIslaK_(adm), JSON.stringify({ clave: clave, ts: ahora, resumen: r, visto: false }));
   if (!r) return null;
-  avisoPoner_(adm, 'resumen_isla', resumenIslaAviso_(r), 'resumen-' + clave, { nivel: 3 });
+  /* privado: el push (OneSignal y la pantalla bloqueada) lleva solo la frase con la cuenta; los renglones se leen en la app. */
+  avisoPoner_(adm, 'resumen_isla', resumenIslaAviso_(r), 'resumen-' + clave, { nivel: 3, privado: true, sinVoz: true });   // sinVoz: callado, Alma no lo dice en voz alta
   return r;
 }
 
 /* La página (hub, con sesión): { resumen } vigente y sin ver, o null. { visto: true } lo marca visto. Solo el principal. */
 function resumenIslaApi_(ses, b) {
+  if (!ses) return { ok: false, error: 'sesion' };   // nunca con la llave vieja del Hub: solo con la sesión
   var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'usuario' };
   if (!esAdminPrincipal_(adm)) return { ok: true, resumen: null };
   var u = resumenIslaUltimo_(adm), vivo = !!(u && u.resumen && !u.visto && Date.now() - Number(u.ts || 0) < RESUMEN_ISLA_VIVE_MIN_ * 60000);
   if (b && b.visto && u && u.resumen) { u.visto = true; PropertiesService.getScriptProperties().setProperty(resumenIslaK_(adm), JSON.stringify(u)); return { ok: true, resumen: null }; }
+  /* Tocó su notificación (id «resumen-<clave>»): ese resumen, aunque ya pasó su hora o lo vio. */
+  if (b && b.id && u && u.resumen && String(b.id) === 'resumen-' + u.clave) return { ok: true, resumen: Object.assign({ id: 'resumen-' + u.clave }, u.resumen) };
   return { ok: true, resumen: vivo ? Object.assign({ id: 'resumen-' + u.clave }, u.resumen) : null };
 }
-/* Robot resumen_isla { forzar: 'manana'|'tarde' }: cómo saldría ahora, sin guardarlo ni avisar. Sin forzar: el último guardado. */
+/* Robot resumen_isla { forzar: 'manana'|'tarde', guardar? }: cómo saldría ahora, sin avisar (con guardar, queda vigente para probarlo). Sin forzar: el último guardado. */
 function resumenIslaRobot_(b) {
   var f = b && RESUMEN_ISLA_TITULO_[b.forzar] ? b.forzar : '';
-  if (f) return { ok: true, forzado: true, resumen: resumenIslaRonda_({ forzar: f }) };
+  if (f) {
+    var r = resumenIslaRonda_({ forzar: f }), adm0 = chatPrincipal_();
+    /* guardar: lo deja vigente (sin avisar a nadie) para probarlo en la isla del inicio */
+    if (b.guardar && r && adm0) PropertiesService.getScriptProperties().setProperty(resumenIslaK_(adm0), JSON.stringify({ clave: 'prueba_' + f, ts: Date.now(), resumen: r, visto: false }));
+    return { ok: true, forzado: true, guardado: !!(b.guardar && r), resumen: r };
+  }
   var adm = chatPrincipal_(), u = adm ? resumenIslaUltimo_(adm) : null;
   return { ok: true, ultimo: u ? { clave: u.clave, ts: u.ts, visto: !!u.visto, resumen: u.resumen } : null };
 }

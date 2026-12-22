@@ -15,10 +15,10 @@ notificación sin sonido, y con la app abierta, en la isla del inicio.
   acepta la franja si la hora local es la suya. Una vez por día y franja: se guarda antes de avisar.
 - **Qué lleva** (`resumenIslaArmar_`, `apps-script/resumenisla.js`, la única): como mucho 4 renglones, sin IA, en este
   orden y solo si hay algo: lo que pasó (avisos para leer desde el resumen anterior, con el más reciente) → Notificaciones;
-  lo que espera (cuántos avisos piden algo, sin repetirlos) → la ventanita; lo que viene (el próximo evento de hoy o mañana
+  lo que hay por atender (cuántos avisos piden algo, sin repetirlos; la misma cuenta de la isla, mensajesPorAtender_) → la ventanita; lo que viene (el próximo evento de hoy o mañana
   con su hora) → el camino si trae lugar; y una sugerencia (mañana un Moment, tarde la Música). La sugerencia sola no es un
   resumen: sin lo demás no sale nada.
-- **Cómo sale:** callado. El push va con `ios_interruption_level: passive` y `isla: "resumen"` (`pushAppCuerpo_`); la app no
+- **Cómo sale:** callado (sin voz de Alma ni sonido) y privado: el push solo lleva la frase con la cuenta. El push va con `ios_interruption_level: passive` y `isla: "resumen"` (`pushAppCuerpo_`); la app no
   enciende la Actividad en vivo para él. Con la app abierta, `js/resumen-isla.js` lo pone como estado de la isla
   («Resumen · 3 cosas de la mañana»); tocarlo abre la tarjeta oscura con sus renglones y su botón, y queda visto. Vive
   2 horas; después se queda en Notificaciones.

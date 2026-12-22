@@ -680,7 +680,9 @@
     /* Enviar siempre a la vista, al final del cuadro (Juan, 18-dic-2026: «Alma tapa el botón de Send»): con el cuadro vacío se ve
        apagado y no se toca (a propósito: tocarlo no hace nada); con texto se enciende y el micrófono se va. Así nadie lo busca
        debajo de la roca. Decisión 145. */
-    ".san-scope .san-chat form .san-env{display:grid}.san-scope .san-chat form:not(.lleno) .san-env{opacity:.35;pointer-events:none}.san-scope .san-chat form.lleno .san-mic{display:none}",
+    ".san-scope .san-chat form .san-env{display:grid}.san-scope .san-chat form:not(.lleno) .san-env{opacity:.35;pointer-events:none}",
+    /* Nota de voz y Mejorar siempre se ven (Decisión 153): Mejorar con el cuadro vacío, apagado. */
+    ".san-scope .san-chat form .san-mejorar[aria-disabled='true']{opacity:.35;pointer-events:none}.san-scope .san-chat form .san-mejorar[aria-busy='true']{opacity:.6;pointer-events:none}",
     ".san-scope .san-chat form .san-tips{right:auto;left:0;bottom:0;width:0;height:0;position:absolute}.san-scope .san-chat form.lleno:focus-within .san-tips span{opacity:1;transform:none}",
     /* ── Chat con Alma estilo messenger (Juan, 21-nov-2026): colores claros de Alma, estructura de un chat moderno. La cabecera en
        una fila (atrás · roca con punto verde · Alma con insignia y su estado · llamar · ⋯), la barra de lo fijado, el hilo con
@@ -1669,7 +1671,7 @@
   /* Enviar, apagado o listo (Decisión 145): los dos botones Enviar del cuadro (el de sa-nav, que nace apagado en su HTML, y el
      de la píldora de las piezas) dicen si se pueden tocar. Con el cuadro vacío se ven apagados (CSS) y el lector de pantalla
      lo sabe. */
-  function envListo(f, y) { Array.prototype.forEach.call(f.querySelectorAll(".san-env, .cv-env"), function (b) { b.setAttribute("aria-disabled", y ? "false" : "true"); }); }
+  function envListo(f, y) { Array.prototype.forEach.call(f.querySelectorAll(".san-env, .cv-env, .san-mejorar, .cv-mejorar"), function (b) { b.setAttribute("aria-disabled", y ? "false" : "true"); }); }
   /* ¿Un círculo (centro p, radio rr) toca un rectángulo (q: left, top, right, bottom, como getBoundingClientRect)? Pura: la
      usan botonBajo (la roca sobre un botón de una hoja, Decisión 140) y rocaChatSitio (Decisión 145). */
   function circuloToca(p, rr, q) {
@@ -3988,18 +3990,20 @@
       '<button type="button" role="menuitem" data-m="desfijar" hidden>Quitar lo fijado</button><button type="button" role="menuitem" data-m="cerrar">Cerrar el chat</button></div></header>' +
       '<button type="button" class="san-fijado" hidden><span class="pin" aria-hidden="true">' + svg('<path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z"/><path d="M12 14v6"/>', 16) + '</span><span class="tx"></span><span class="x" role="button" tabindex="0" aria-label="Quitar lo fijado">' + svg('<path d="M6 6l12 12M18 6L6 18"/>', 14) + '</span></button>' +
       '<div class="sa-chat-esferas san-esferas" hidden></div><div class="san-msgs"></div>' +
-      '<div class="san-vacio"><h3>¿En qué te ayudo?</h3><p>Escríbeme o díctame con el micrófono. Con la cámara me mandas una foto; con la imagen, una foto, un archivo o tus plantillas.</p><div class="san-sug">' +
+      '<div class="san-vacio"><h3>¿En qué te ayudo?</h3><p>Escríbeme o mándame una nota de voz. Con la cámara me mandas una foto; con la imagen, una foto, un archivo o tus plantillas.</p><div class="san-sug">' +
       '<button type="button" data-s="¿Qué hay hoy?" data-y="1">¿Qué hay hoy?</button><button type="button" data-s="Crea una tarea para ">Crea una tarea</button>' +
       '<button type="button" data-s="Escríbele a ">Escríbele a alguien</button><button type="button" data-s="Dile a Claudio que ">Mejorar el sistema</button></div></div>' +
       '<div class="san-adj" hidden aria-live="polite"></div>' +
-      /* La caja en píldora (estilo messenger): cámara a la izquierda; micrófono, emoji e imagen a la derecha (la imagen abre lo que
-         antes abría el «+»: foto, archivo y plantillas). Con texto, enviar toma el lugar del micrófono y la imagen. La roca sigue afuera. */
+      /* La caja en píldora (estilo messenger): cámara a la izquierda; emoji e imagen a la derecha (la imagen abre lo que antes
+         abría el «+»: foto, archivo y plantillas) y, junto a Enviar, siempre Nota de voz y Mejorar (Decisión 153). La roca sigue afuera. */
       '<form class="sa-chat-pie san-pie" data-lleno="0" data-pieza="chat-caja"><div class="san-pil">' +
       '<button type="button" class="san-pb san-cam" aria-label="Mandar una foto">' + svg('<path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.7l1.3-2h5l1.3 2h1.7A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/>', 22) + '</button>' +
       '<textarea class="san-in" rows="1" placeholder="Mensaje…" autocomplete="off" aria-label="Mensaje para Alma" enterkeyhint="enter"></textarea>' +
-      '<button type="button" class="san-pb san-mic" aria-label="Dictar: toca y habla">' + svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', 22) + '</button>' +
       '<button type="button" class="san-pb san-emo" aria-label="Emoji" aria-haspopup="true" aria-expanded="false">' + svg('<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2a4.2 4.2 0 0 0 7 0"/><circle cx="9.3" cy="10" r=".9" fill="currentColor"/><circle cx="14.7" cy="10" r=".9" fill="currentColor"/>', 22) + '</button>' +
       '<button type="button" class="san-pb san-mas" aria-label="Foto, archivo y plantillas">' + svg('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.7"/><path d="M20.5 15.5l-5-5-9 9"/>', 22) + '</button>' +
+      /* El trío junto a Enviar (Decisión 153): Nota de voz y Mejorar, siempre a la vista (Mejorar, vacío, apagado). */
+      '<button type="button" class="san-pb san-nota" aria-label="Nota de voz" title="Nota de voz">' + svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', 22) + '</button>' +
+      '<button type="button" class="san-pb san-mejorar" aria-label="Mejorar tu texto" title="Mejorar" aria-disabled="true">' + svg('<path d="M10 4.5l1.6 4.4 4.4 1.6-4.4 1.6L10 16.5l-1.6-4.4-4.4-1.6 4.4-1.6z"/><path d="M17.5 3v4M15.5 5h4M18 15.5v3M16.5 17h3"/>', 22) + '</button>' +
       '<button type="submit" class="san-env" aria-label="Enviar" aria-disabled="true">' + svg('<path d="M12 19V5M6 11l6-6 6 6"/>', 20) + '</button>' +
       '<div class="san-emojis" role="dialog" aria-label="Emojis" hidden></div></div>' +
       '<button type="button" class="san-send sa-chat-roca" aria-label="Alma · un toque mejora tu texto, dos toques para hablar"></button>' +
@@ -4080,7 +4084,7 @@
   }
   function chatBind(ov) {
     var f = ov.querySelector("form"), i = ov.querySelector(".san-in"), b = ov.querySelector(".san-send"), tips = ov.querySelector(".san-tips"), file = ov.querySelector(".san-file"),
-      masB = ov.querySelector(".san-mas"), mic = ov.querySelector(".san-mic");
+      masB = ov.querySelector(".san-mas"), mic = ov.querySelector(".san-nota"), mejB = ov.querySelector(".san-mejorar");
     var fotoOk = !!(w.ALMA && w.ALMA.almaFoto), docOk = !!(w.ALMA && w.ALMA.almaArchivo), doc = ov.querySelector(".san-doc");
     var alto = function () { i.style.height = "44px"; var h = i.scrollHeight + 2; i.style.height = Math.min(124, h) + "px"; i.style.overflowY = h > 124 ? "auto" : "hidden"; };   // hasta 5 líneas, como WhatsApp
     /* Con texto sale el «+» (ds/chat.css, 180 ms): el cuadro se angosta, así que se vuelve a medir al terminar. */
@@ -4108,16 +4112,17 @@
       x.onclick = function () { var t = x.getAttribute("data-s"); if (x.getAttribute("data-y")) { chatEnviar(t); return; } i.value = t; crecer(); try { i.focus(); i.setSelectionRange(t.length, t.length); } catch (e) {} };
     });
     /* La roca: 1 toque mejora tu texto (ALMA.mejorarTexto) · 2 toques, hablar con Alma. Sin texto, 1 toque no hace nada. */
-    var toques = 0, toqT = 0, mejorando = false;
+    /* Mejorar (el botón junto a Enviar y el 1 toque de la roca): una sola lógica, SAComp.mejorar (Decisión 153). Nunca envía. */
+    var toques = 0, toqT = 0;
     var mejorar = function () {
-      var t = i.value.trim(); if (!t || mejorando) { nope(); return; }
-      if (!(w.ALMA && w.ALMA.mejorarTexto)) { nope(); return; }
-      mejorando = true; hace("mejorando", true); f.classList.add("mejorando"); i.readOnly = true; var antes = i.value;
-      w.ALMA.mejorarTexto(t, { pagina: "Chat con Alma", etiqueta: "Mensaje para Alma" }).then(function (r) {
-        mejorando = false; hace("mejorando", false); f.classList.remove("mejorando"); i.readOnly = false;
-        if (r && r.ok && r.texto && i.value === antes) { i.value = r.texto; crecer(); try { i.focus(); } catch (x) {} } else if (!(r && r.ok)) nope();
-      }, function () { mejorando = false; hace("mejorando", false); f.classList.remove("mejorando"); i.readOnly = false; nope(); });
+      if (!i.value.trim() || f.classList.contains("mejorando")) { nope(); return; }
+      conComp(function () {
+        w.SAComp.mejorar({ campo: i, caja: f, donde: { pagina: "Chat con Alma", etiqueta: "Mensaje para Alma" }, nope: nope,
+          poner: function (t) { i.value = t; crecer(); try { i.focus(); } catch (x) {} },
+          marca: function (on) { hace("mejorando", on); f.classList.toggle("mejorando", on); if (mejB) mejB.setAttribute("aria-busy", on ? "true" : "false"); } });
+      });
     };
+    if (mejB) mejB.onclick = mejorar;
     b.addEventListener("pointerdown", function (e) { e.preventDefault(); aSq.to(1, .22, 1); });
     b.addEventListener("pointerup", function (e) {
       e.preventDefault(); aSq.to(0, .5, .55);
@@ -4126,8 +4131,9 @@
     });
     b.addEventListener("pointercancel", function () { aSq.to(0, .5, .55); });
     b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-    /* El micrófono: dicta al cuadro (js/sa-compositor.js); lo dicho queda escrito para revisarlo antes de enviar. */
-    mic.onclick = function () { conComp(function () { w.SAComp.dictar({ caja: f, onTexto: function (t) { i.value = (i.value.replace(/\s+$/, "") ? i.value.replace(/\s+$/, "") + " " : "") + t; crecer(); try { i.focus(); } catch (x) {} } }); }); };
+    /* Nota de voz (Decisión 153; antes el micrófono dictaba al cuadro): grabas, ✓ y sale como tu mensaje «🎤 …»; Alma
+       contesta escrito. El grabador es el de siempre (SAComp.nota → dictar), lo que esté escrito en el cuadro se queda. */
+    mic.onclick = function () { conComp(function () { w.SAComp.nota({ caja: f, modo: "enviar", enviar: function (t) { chatEnviar("🎤 " + t); } }); }); };
     /* El «+»: mis plantillas, guardar este texto como plantilla y, aquí, mandarle una foto a Alma. ancla: el botón que lo
        abrió (el de aquí o el de la píldora de las piezas, chatAccion «mas»). */
     var abrirMas = function (ancla) {
@@ -4192,12 +4198,13 @@
       llamar: function () { if (AL.chat) { chatLlamada(); return true; } if (AL.esc && !AL.on) { escActivar(false); return true; } return false; },
       colgar: function () { if (AL.chat) { if (!AL.sesTok) return false; chatColgar(); return true; } return colgarAlChat(); },
       silencio: function () { if (!AL.sesTok) return false; vozAlternar(); return true; },
-      /* el micrófono de la píldora: en texto dicta; en una llamada dentro del chat, silencia tu micrófono */
+      /* el micrófono de la píldora: en texto es Nota de voz (Decisión 153); en una llamada dentro del chat, silencia tu micrófono */
       mic: function () {
         if (!(AL.chat && AL.sesTok)) { mic.onclick(); return true; }
         AL.mudo = !AL.mudo; try { if (AL.ses && AL.ses.mute) AL.ses.mute(AL.mudo, "chat"); } catch (x) {}
         chatLlamadaPinta(); return true;
       },
+      mejorar: function () { mejorar(); return true; },
       cam: function () { ov.querySelector(".san-cam").onclick(); return true; },
       mas: function (ancla) { abrirMas(ancla); return true; },
       menu: function () { menu3(m3.hidden); return true; },
@@ -4214,7 +4221,7 @@
   function conComp(cb) {
     if (w.SAComp) { cb(); return; }
     var yo = d.querySelector('script[src*="sa-nav.js"]'), base = yo ? yo.src.replace(/sa-nav\.js.*$/, "") : "js/";
-    var s = d.createElement("script"); s.src = base + "sa-compositor.js?v=2026-12-17-guardar"; s.onload = function () { if (w.SAComp) cb(); }; d.head.appendChild(s);
+    var s = d.createElement("script"); s.src = base + "sa-compositor.js?v=2026-12-22-trio"; s.onload = function () { if (w.SAComp) cb(); }; d.head.appendChild(s);
   }
   /* Las piezas del chat estilo A (ds/chat.css y js/sa-chat.js) se cargan la primera vez que se abre Alma, junto a este
      archivo (las páginas que ya las tienen no las vuelven a pedir). Sin ellas el chat pinta texto simple. */
@@ -9022,6 +9029,7 @@
        órbita o su notificación en la app de iPhone; orbita: su id, para que vaya a su tema con el estado ya cargado, #583). */
     chat: function (o) { return root ? chatEn(o) : false; },
     /* El chat por nombre (Decisión 135): atras · llamar · colgar · silencio · mic · cam · mas(ancla) · menu · emo. */
+    comp: conComp,   // el compositor compartido (js/sa-compositor.js), cargado una vez (alma-chatvoz: Mejorar en la llamada)
     chatAccion: function (n, ancla) { var f = E.acc && E.acc[n]; return f ? f(ancla) === true : false; },
     chatEstado: function () { return chatEstado(); },
     chatUltimos: function (n) { return chatUltimos(n); },

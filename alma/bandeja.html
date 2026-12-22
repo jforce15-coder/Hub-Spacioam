@@ -244,6 +244,7 @@
 <script src="../js/sa-copia.js?v=2026-12-18-progreso"></script>
 <script src="../js/sa-nav.js?v=2026-12-22-pasos"></script>
 <script src="../js/alma-client.js?v=2026-12-22-notas"></script>
+<script src="../js/sa-compositor.js?v=2026-12-22-trio"></script>
 <script src="../js/sa-busca.js?v=2026-11-27-conv"></script>
 <script src="../js/sa-fotos.js?v=2026-11-27-fotos-alma"></script>
 <script>
@@ -567,6 +568,14 @@
     var ta = el("textarea"); ta.rows = 1; ta.placeholder = notaModo ? "Nota para el equipo…" : "Escribe…"; ta.setAttribute("aria-label", notaModo ? "Nota interna" : "Mensaje");
     ta.oninput = function () { ta.style.height = "auto"; ta.style.height = Math.min(160, ta.scrollHeight) + "px"; env.disabled = !ta.value.trim(); };
     cu.appendChild(ta);
+    /* Junto a Enviar, siempre Nota de voz y Mejorar (Decisión 153, docs/decisiones/153-trio-junto-a-enviar.md). Aquí la nota de
+       voz queda ESCRITA en el cuadro (modo «cuadro»): va a un huésped o al equipo, y Airbnb y Booking no aceptan audio; nada
+       sale sin que lo revises y toques Enviar. Mejorar nunca envía. */
+    if (window.SAComp && SAComp.trio) {
+      var tr = SAComp.trio({ campo: ta, caja: cu, modo: "cuadro", donde: { pagina: "Bandeja", etiqueta: notaModo ? "Nota interna" : "Respuesta en la Bandeja" },
+        poner: function (t) { ta.value = t; ta.oninput(); try { ta.focus(); } catch (e) {} } });
+      cu.appendChild(tr.el);
+    }
     var env = el("button", "enviar", "➤"); env.type = "button"; env.disabled = true; env.setAttribute("aria-label", notaModo ? "Guardar nota" : "Enviar");
     env.onclick = function () { mandar(ta, env); };
     cu.appendChild(env); pie.appendChild(cu);

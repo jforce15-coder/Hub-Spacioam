@@ -10,6 +10,9 @@
                                                 (ALMA.dictar) y onTexto(texto) lo pone en el cuadro. × cancela.
      SAComp.mas({ ancla, texto, poner, extras }) → el menú del «+»: plantillas personales (ALMA.plantillas), «Guardar
                                                 este texto como plantilla» y lo que la pantalla agregue (p. ej. Foto).
+     SAComp.trio({ ... })                    → los dos botones que van SIEMPRE junto a Enviar en todo chat: Nota de voz y
+                                                Mejorar (Decisión 153). Su lógica vive aquí una vez: SAComp.mejorar y
+                                                SAComp.nota; trio solo pinta los dos botones y los conecta.
    Necesita js/alma-client.js (window.ALMA). */
 (function (w, d) {
   "use strict";
@@ -41,7 +44,15 @@
     ".sac-mas .bo{flex-shrink:0;width:36px;height:36px;border:none;border-radius:50%;background:transparent;color:#938B8A;cursor:pointer;display:grid;place-items:center}",
     ".sac-mas .bo:hover{background:#F5F3F0;color:#B54D36}",
     ".sac-mas .nota{margin:6px 10px 8px;font-size:12px;line-height:1.45;color:#6F6867}",
-    ".sac-mas hr{border:none;height:1px;background:#EEEAE5;margin:4px 6px}"
+    ".sac-mas hr{border:none;height:1px;background:#EEEAE5;margin:4px 6px}",
+    /* El trío junto a Enviar (Decisión 153): Nota de voz · Mejorar, siempre a la vista. Mejorar con el cuadro vacío se apaga
+       (tenue y sin tocar), no se va, igual que Enviar (Decisión 145). La zona de toque llega a 44 px con ::after. */
+    ".sac-trio{display:inline-flex;align-items:flex-end;flex:none;gap:0}",
+    ".sac-trio button{position:relative;flex:none;width:38px;height:42px;border:0;padding:0;border-radius:50%;display:grid;place-items:center;background:none;color:#4A4746;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .18s,transform .1s}",
+    ".sac-trio button::after{content:'';position:absolute;inset:-1px -3px}",
+    ".sac-trio button:active{transform:scale(.9)}",
+    ".sac-trio button[aria-disabled='true']{opacity:.35;pointer-events:none}",
+    ".sac-trio button[aria-busy='true']{animation:sac-lat 1.1s ease-in-out infinite;pointer-events:none}"
   ].join("");
   function estilos() { if (d.getElementById("sac-css")) return; var s = d.createElement("style"); s.id = "sac-css"; s.textContent = CSS; d.head.appendChild(s); }
 
@@ -53,6 +64,7 @@
     borrar: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>'
   };
   SVG.mic = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+  SVG.mejorar = '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M10 4.5l1.6 4.4 4.4 1.6-4.4 1.6L10 16.5l-1.6-4.4-4.4-1.6 4.4-1.6z"/><path d="M17.5 3v4M15.5 5h4M18 15.5v3M16.5 17h3"/></svg>';
   SVG.mas = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>';
 
   /* ── El micrófono ───────────────────────────────────────────────────────────────────────────────────────────── */
@@ -202,9 +214,64 @@
     return { cerrar: cerrar };
   }
 
+  /* ── El trío junto a Enviar (Decisión 153, docs/decisiones/153-trio-junto-a-enviar.md) ───────────
+     Juan eligió que en todo chat, junto a Enviar, estén SIEMPRE Mejorar y Nota de voz. Una sola lógica para todas las
+     pantallas (sa-nav, la píldora C de alma-chatvoz, la Bandeja, Conversaciones y «Alma aquí»):
+     SAComp.mejorar({ campo, donde, poner, marca, nope }) → mejora lo escrito con Alma (ALMA.mejorarTexto) y lo deja en el
+        cuadro. NUNCA envía. Mientras: el cuadro queda de solo lectura; el texto vuelve solo si nadie lo cambió.
+     SAComp.nota({ caja, campo, modo, enviar, poner }) → graba (el mismo grabador de dictar). modo «enviar» (el chat con Alma):
+        lo dicho se manda solo como nota de voz. modo «cuadro» (la Bandeja: va a un huésped o al equipo): lo dicho queda
+        escrito en el cuadro para revisarlo y mandarlo con Enviar; a un tercero nunca sale nada sin que lo veas.
+     SAComp.trio(o) → { el, nota, mejorar, refrescar() }: los dos botones, ya conectados; refrescar() apaga Mejorar si el
+        cuadro está vacío (lo llama la pantalla al escribir). */
+  function mejorar(o) {
+    o = o || {}; var c = o.campo; if (!c) return false;
+    var t = String(c.value || "").trim(), no = function () { try { o.nope && o.nope(); } catch (e) {} };
+    if (!t || c.getAttribute("data-mejorando") === "1") { no(); return false; }
+    if (!(w.ALMA && w.ALMA.mejorarTexto) || (w.ALMA.hasApi && !w.ALMA.hasApi())) { if (o.caja) aviso(o.caja, "Aquí no puedo mejorarlo."); no(); return false; }
+    var antes = c.value, ro = c.readOnly, marca = function (on) { if (on) c.setAttribute("data-mejorando", "1"); else c.removeAttribute("data-mejorando"); c.readOnly = on ? true : ro; try { o.marca && o.marca(on); } catch (e) {} };
+    marca(true);
+    Promise.resolve(w.ALMA.mejorarTexto(t, o.donde || {})).then(function (r) {
+      marca(false);
+      if (r && r.ok && r.texto && c.value === antes) { if (o.poner) o.poner(r.texto); else c.value = r.texto; }
+      else if (!(r && r.ok)) { if (o.caja) aviso(o.caja, (r && r.error) || "No se pudo mejorar. ¿Otra vez?"); no(); }
+    }, function () { marca(false); if (o.caja) aviso(o.caja, "No se pudo mejorar. Revisa la conexión."); no(); });
+    return true;
+  }
+  function sumar(c, t, poner) {
+    var v = String(c.value || "").replace(/\s+$/, ""), n = (v ? v + " " : "") + t;
+    if (poner) poner(n); else c.value = n;
+  }
+  function nota(o) {
+    o = o || {};
+    return dictar({ caja: o.caja, onFin: o.onFin, onTexto: function (t) {
+      t = String(t || "").trim(); if (!t) return;
+      if (o.modo === "enviar" && typeof o.enviar === "function") o.enviar(t);
+      else if (o.campo) sumar(o.campo, t, o.poner);
+    } });
+  }
+  function trio(o) {
+    estilos(); o = o || {};
+    var el = d.createElement("span"); el.className = "sac-trio" + (o.clase ? " " + o.clase : "");
+    var bn = d.createElement("button"); bn.type = "button"; bn.className = "sac-nota"; bn.innerHTML = SVG.mic;
+    bn.setAttribute("aria-label", o.modo === "enviar" ? "Nota de voz" : "Nota de voz: lo que digas queda escrito"); bn.title = "Nota de voz";
+    var bm = d.createElement("button"); bm.type = "button"; bm.className = "sac-mejorar"; bm.innerHTML = SVG.mejorar;
+    bm.setAttribute("aria-label", "Mejorar tu texto"); bm.title = "Mejorar";
+    el.appendChild(bn); el.appendChild(bm);
+    function refrescar() { var y = !!(o.campo && String(o.campo.value || "").trim()); bm.setAttribute("aria-disabled", y ? "false" : "true"); }
+    bn.onclick = function () { nota(o); };
+    bm.onclick = function () {
+      mejorar({ campo: o.campo, caja: o.caja, donde: o.donde, poner: o.poner, nope: o.nope,
+        marca: function (on) { bm.setAttribute("aria-busy", on ? "true" : "false"); } });
+    };
+    if (o.campo) o.campo.addEventListener("input", refrescar);
+    refrescar();
+    return { el: el, nota: bn, mejorar: bm, refrescar: refrescar };
+  }
+
   /* Cancelar el dictado en curso (si hay): suelta el micrófono y cierra la onda. Lo usa la llamada con Alma antes de
      abrir el suyo, y la página al irse (en iPhone el micrófono quedaba tomado por una pestaña que ya no se veía). */
   function cancelar() { if (actual) { try { actual.cancelar(); } catch (e) {} } }
   w.addEventListener("pagehide", cancelar);
-  w.SAComp = { dictar: dictar, mas: mas, cancelar: cancelar, SVG: SVG, guarda: true };   // guarda: dictar acepta o.guardar (Decisión 093)
+  w.SAComp = { dictar: dictar, mas: mas, cancelar: cancelar, mejorar: mejorar, nota: nota, trio: trio, SVG: SVG, guarda: true };   // guarda: dictar acepta o.guardar (Decisión 093)
 })(window, document);

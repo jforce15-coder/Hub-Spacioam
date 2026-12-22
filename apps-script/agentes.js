@@ -623,7 +623,7 @@ function agDesarrolloRonda_(a, adm, origen, pedido) {
     a.ultima = new Date().toISOString(); agGuardar_(hojaAg_(), AG_CAB_, a);
     agGuardar_(hojaAgT_(), AGT_CAB_, { id: 'agt' + Date.now(), agente: a.id, creado: a.ultima, origen: origen, pedido: pedido, estado: re.ok ? 'con Claudio' : 'error',
       informe: re.ok ? 'Pedido enviado a Claudio en JSON.' : 'No se pudo enviar: ' + (re.texto || ''), costo_usd: 0, terminado: a.ultima });
-    return { ok: !!re.ok, agente: a.nombre, informe: re.ok ? 'Quedó pedido. Dile solo: «' + re.texto + '»' : re.texto, propuestas: [], costo_usd: 0 };
+    return { ok: !!re.ok, agente: a.nombre, informe: re.ok ? 'Quedó pedido. Dile solo: «' + re.texto + '»' : re.texto, claude: re.claude, propuestas: [], costo_usd: 0 };
   }
   var pb = obj ? AG_DEV_PLAYBOOK_[obj.app] : '';
   var donde = obj ? obj.app : 'lo que pidió Juan';

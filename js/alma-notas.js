@@ -73,10 +73,11 @@
     }).catch(function (e) { console.warn("AlmaNotas voz", e); avisar("No pude guardar tu nota de voz. Escríbela, por favor."); });
   }
   function cambiar(ids, cambio, aviso) {
-    var c = cola();
+    var c = cola(), solas = {}; (vista().g[POR] || []).forEach(function (x) { solas[x.id] = 1; });
+    if (cambio.estado) { ids.forEach(function (id) { c.pedidos.forEach(function (p) { if (mia(p)) p.ids = p.ids.filter(function (k) { return k !== id; }); }); }); c.pedidos = c.pedidos.filter(function (p) { return p.ids.length; }); }   // lo que se deshace o se quita ya no sale a implementar
     ids.forEach(function (id) {
       var x = c.cambios.filter(function (y) { return y.id === id && mia(y); })[0];
-      if (!x) c.cambios.push(x = { id: id, de: yo() }); Object.assign(x, cambio, { v: nuevoId("v") });
+      if (!x) c.cambios.push(x = { id: id, de: yo() }); Object.assign(x, cambio, { v: nuevoId("v") }); if (solas[id]) x.entera = 1;
     });
     var bien = colaPoner(c); pintar(); if (!bien) avisar(SIN_LUGAR); else if (aviso) avisar(aviso); pronto();
   }
@@ -136,14 +137,14 @@
       return vozLeer(x.id).then(function (buf) { return buf ? { id: x.id, audio: base64(buf), mime: x.mime, origen: "voz", creada: x.creada } : { id: x.id, perdida: 1 }; });
     })).then(function (av) {
       var subir = escritas.map(function (x) { return { id: x.id, texto: x.texto, origen: x.origen, creada: x.creada }; }).concat(av.filter(function (x) { return !x.perdida; }));
-      return ALMA.notas({ op: "sincronizar", subir: subir, cambios: cambios.map(function (x) { return { id: x.id, tema: x.tema, estado: x.estado, texto: x.texto }; }) }).then(function (r) {
+      return ALMA.notas({ op: "sincronizar", subir: subir, cambios: cambios.map(function (x) { return { id: x.id, tema: x.tema, estado: x.estado, texto: x.texto, entera: x.entera }; }) }).then(function (r) {
         if (!r || !r.ok) throw new Error((r && r.error) || "red");
         var malas = {}; av.forEach(function (x) { if (x.perdida) malas[x.id] = "inaudible"; }); (r.malas || []).forEach(function (m) { malas[m.id] = m.por; });
         var salio = {}, eran = {}; subir.forEach(function (x) { if (!malas[x.id]) { salio[x.id] = 1; eran[x.id] = x.texto; } });
         var c2 = cola(), v = {}; cambios.forEach(function (x) { v[x.v] = 1; });
         c2.notas = c2.notas.filter(function (x) {
           if (malas[x.id] === "inaudible") x.sorda = 1; else if (malas[x.id]) { x.fallos = (x.fallos || 0) + 1; if (x.fallos >= FALLOS_MAX) x.agotada = 1; }
-          if (salio[x.id] && !x.voz && x.texto !== eran[x.id]) c2.cambios.push({ id: x.id, texto: x.texto, de: x.de, v: nuevoId("v") });   // la corrigió mientras viajaba
+          if (salio[x.id] && !x.voz && x.texto !== eran[x.id]) c2.cambios.push({ id: x.id, texto: x.texto, entera: 1, de: x.de, v: nuevoId("v") });   // la corrigió mientras viajaba
           return !salio[x.id];
         });
         c2.cambios = c2.cambios.filter(function (x) { return !v[x.v]; });   // lo que cambió mientras viajaba se queda y sale después
@@ -260,8 +261,8 @@
   function cuadro(x) {
     var a = el("article", "anx-c " + x.estado), p = el("p", "", x.texto || "Nota de voz · " + dur(x.dur)); a.appendChild(p);
     if (x.estado === "por_ordenar") {
-      a.appendChild(el("small", "", x.sorda ? "No se entendió. Escúchala o quítala." : x.agotada ? "No pude pasarla a texto." : x.voz ? "Por transcribir" : "Por ordenar"));
-      if (x.voz) { var f = el("div", "anx-bts"); f.appendChild(boton("anx-b", "", "Escuchar", "", function () { oir(x.id); })); if (x.agotada) f.appendChild(boton("anx-b", "", "Intentar otra vez", "", function () { var c = cola(); c.notas.forEach(function (y) { if (y.id === x.id) { y.agotada = 0; y.fallos = 0; } }); colaPoner(c); N.intento = 0; pintar(); pronto(); })); f.appendChild(boton("anx-b", "", "Quitar", "", function () { quitarLocal(x); })); a.appendChild(f); }
+      a.appendChild(el("small", "", x.sorda ? "No se entendió." : x.agotada ? "No pude pasarla a texto." : x.voz ? "Por transcribir" : "Por ordenar"));
+      if (x.voz) { var f = el("div", "anx-bts"); f.style.flexWrap = "wrap"; f.appendChild(boton("anx-b", "", "Escuchar", "", function () { oir(x.id); })); if (x.agotada || x.sorda) f.appendChild(boton("anx-b", "", "Intentar otra vez", "", function () { var c = cola(); c.notas.forEach(function (y) { if (y.id === x.id) { y.agotada = 0; y.sorda = 0; y.fallos = 0; } }); colaPoner(c); N.intento = 0; pintar(); pronto(); })); f.appendChild(boton("anx-b", "", "Quitar", "", function () { quitarLocal(x); })); a.appendChild(f); }
       else a.appendChild(copiarYMas(x));
       return a;
     }
@@ -275,9 +276,9 @@
   }
   function copiarYMas(x) { var b = el("div", "anx-bts"); b.appendChild(boton("anx-r", "copiar", "", "Copiar", function () { copiar(x.texto); })); b.appendChild(boton("anx-r", "mas", "", "Más opciones", function () { hojaMas(x); })); return b; }
   function oir(id) { vozLeer(id).then(function (buf) { var c = cola().notas.filter(function (x) { return x.id === id; })[0]; if (!buf || !c) return; var u = URL.createObjectURL(new Blob([buf], { type: c.mime })), a = new Audio(u); a.onended = function () { URL.revokeObjectURL(u); }; return a.play(); }).catch(function () { avisar("No pude reproducirla."); }); }
-  function quitar(x) { hoja("¿Quitar esta nota?", "Se borra del todo.", function (h) { pie(h, "Quitar", function () { if (x.local) quitarYa(x); cambiar([x.id], { estado: "quitada" }, "Quitada"); }); }); }
+  function quitar(x) { hoja("¿Quitar esta nota?", "Se borra del todo.", function (h) { pie(h, "Quitar", function () { if (x.local) quitarYa(x); cambiar([x.id], { estado: "quitada", entera: x.estado === "por_ordenar" ? 1 : undefined }, "Quitada"); }); }); }
   function quitarYa(x) { var c = cola(); c.notas = c.notas.filter(function (y) { return y.id !== x.id; }); colaPoner(c); if (x.voz) vozBorrar(x.id); }
-  function quitarLocal(x) { hoja("¿Quitar esta nota de voz?", "Todavía no está escrita: se borra del todo.", function (h) { pie(h, "Quitar", function () { quitarYa(x); cambiar([x.id], { estado: "quitada" }, "Quitada"); }); }); }
+  function quitarLocal(x) { hoja("¿Quitar esta nota de voz?", "Todavía no está escrita: se borra del todo.", function (h) { pie(h, "Quitar", function () { quitarYa(x); cambiar([x.id], { estado: "quitada", entera: x.estado === "por_ordenar" ? 1 : undefined }, "Quitada"); }); }); }
   function copiar(t) {
     var bien = function () { avisar("Copiado"); }, viejo = function () { var a = el("textarea"); a.value = t; a.style.cssText = "position:fixed;opacity:0"; d.body.appendChild(a); a.select(); var k = false; try { k = d.execCommand("copy"); } catch (e) {} a.remove(); avisar(k ? "Copiado" : "No pude copiarlo."); };
     if (w.navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(bien, viejo); else viejo();
@@ -369,7 +370,7 @@
     if (!d.getElementById("anx-css")) { var s = el("style"); s.id = "anx-css"; s.textContent = CSS; d.head.appendChild(s); }
     if (N.usuario !== yo()) { N.usuario = yo(); N.notas = []; N.mias = {}; if (N.el) { var ta = $(".anx-escribe textarea"); ta.value = leer(BORR_K + yo(), "") || ""; alto(ta); } }
     if (!N.notas.length) { var f = leer(FOTO_K + yo(), null); if (f && Array.isArray(f.notas)) N.notas = f.notas; }
-    sec.classList.add("anx"); if (N.el !== sec) armar(sec); pintar(); pintarMic(); N.intento = 0; pronto();
+    sec.classList.add("anx"); if (N.el !== sec) armar(sec); pintar(); pintarMic(); N.intento = 0; pronto(); compartidas();
   }
   function volvio() { N.intento = 0; pintarEstado(); if (N.el || quedaPorMandar()) pronto(); }
   w.addEventListener("online", volvio); w.addEventListener("offline", pintar);
@@ -379,6 +380,6 @@
   /* Lo que se compartió desde otra app del iPhone (CompartirReglas.swift): se pide al abrir y al volver; la app contesta con
      recibir(texto, id). Una app de antes no conoce la acción y no contesta. */
   function compartidas() { try { if (!d.hidden && yo()) w.webkit.messageHandlers.alma.postMessage({ accion: "notasCompartidas" }); } catch (e) {} }
-  setTimeout(compartidas, 1500); d.addEventListener("visibilitychange", compartidas);
+  setTimeout(compartidas, 1500); d.addEventListener("visibilitychange", compartidas); w.addEventListener("focus", compartidas);
   w.AlmaNotas = { montar: montar, recibir: function (t, id) { return guardar(t, "iphone", /^n[a-z0-9]{6,30}$/.test(id || "") ? id : ""); }, sincronizar: sincronizar, _: { vista: vista, cola: cola, N: N, pedir: pedir, cambiar: cambiar, guardarVoz: guardarVoz } };
 })(window, document);

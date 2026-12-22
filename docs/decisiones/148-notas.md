@@ -24,7 +24,9 @@ de A, tipo cuadros. Además… alguna opción como para ver un índice.»
   permiso. No hay un segundo camino. La nota dice lo que pasó de verdad (Alma está en eso, quedó con Juan, te contestó, no
   salió), y lo que se cortó a la mitad no se da por hecho ni se manda otra vez a ciegas.
 - **Una nota nunca es una orden de enviar.** Puede ser vieja o copiada de otra persona: si dice «escríbele a…», queda el
-  borrador y Alma pregunta (`envioEsNota_`, en `apps-script/envioconfirma.js`).
+  borrador y Alma pregunta. El freno (`envioNotaFreno_`, en `apps-script/envioconfirma.js`) corre en `agEjecutar_`, antes de cualquier
+  herramienta, y vale también en segundo plano, en la cola sin IA y en la entrega de un cambio.
+- **Lo que llega por «Compartir» del iPhone** espera en ese teléfono y queda a nombre de quien abra Alma ahí: el teléfono es de una persona.
 - **Quitar borra lo que decía**, también en la hoja. La voz nunca va a ElevenLabs (Decisión 093).
 - **Lo implementado se tacha y sigue a la vista.** Solo, cuando el cambio de ese pedido quedó unido; o con un toque.
 - **El Navegador se abre desde un solo lugar**: Navegación, en el menú de abajo. Arriba, su botón ahora es Notas, y Notas no

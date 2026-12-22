@@ -133,18 +133,26 @@ function notasSubir_(email, subir) {
   return { ok: true, malas: malas };
 }
 /* Mover de tema, corregir el texto, marcar implementada, deshacerlo o quitarla. Al quitarla se borra lo que decía, también de
-   la nota de la que salió: queda solo el id, para que no vuelva a aparecer. */
+   la nota de la que salió: queda solo el id, para que no vuelva a aparecer.
+   entera: la persona la tocó cuando todavía era una sola («Por ordenar»); el cambio vale también para lo que salió de ella. */
+function notasBorrar_(x) { x.estado = 'quitada'; x.texto = x.original = x.ajuste = x.respuesta = x.pedido = ''; }
 function notasCambiar_(email, cambios) {
   cambios = (Array.isArray(cambios) ? cambios : []).slice(0, 80); if (!cambios.length) return { ok: true };
   return notasConHoja_(email, function (sh, mias) {
     var por = {}, temas = notasTemas_(mias); mias.forEach(function (x) { por[x.id] = x; });
     cambios.forEach(function (c) {
       var x = por[String((c || {}).id || '')]; if (!x) return;
+      var hijas = c.entera ? mias.filter(function (y) { return y.id.indexOf(x.id + '-') === 0 || y.id.indexOf(x.id + '.') === 0; }) : [];
       if (c.tema) { x.tema = notasTemaDe_(c.tema, temas); if (x.estado === 'por_ordenar') x.estado = 'lista'; }
       if (String(c.texto || '').trim()) x.texto = String(c.texto).trim().slice(0, 20000);
+      if (hijas.length && x.texto && c.texto && !c.tema) { x.original = x.texto; x.estado = 'por_ordenar'; x.pedido = ''; }   // corregida entera: se ordena otra vez
+      hijas.forEach(function (y) {
+        if (c.texto || c.estado === 'quitada') notasBorrar_(y); else { if (c.tema) y.tema = x.tema; if (y.estado === 'por_ordenar' && c.tema) y.estado = 'lista'; if (NOTAS_PONER_[c.estado]) y.estado = c.estado; }
+        notasEscribir_(sh, y);
+      });
       if (NOTAS_PONER_[c.estado]) { x.estado = c.estado; if (c.estado === 'lista') { x.pedido = ''; x.respuesta = ''; } }
       if (c.estado === 'quitada') {
-        x.texto = x.original = x.ajuste = x.respuesta = x.pedido = ''; var ma = por[x.id.replace(/-\d+$/, '')];
+        notasBorrar_(x); var ma = por[x.id.replace(/-\d+$/, '')];
         if (ma && ma !== x && ma.original) { ma.original = ''; notasEscribir_(sh, ma); }
       }
       notasEscribir_(sh, x);
@@ -240,7 +248,7 @@ function notasImplementar_(ses, email, b) {
   var cl = (c && c.claude) || {}, bien = !!(c && c.ok && !c.fallo && cl.ok !== false), dijo = c && c.alma ? String(c.alma.texto || '').slice(0, 600) : '';
   if (!bien) dijo = c && !c.fallo && dijo ? dijo : 'Alma no pudo con esto ahora. Tu nota sigue aquí: toca Implementar otra vez.';
   /* Qué pasó, para decir la verdad en la nota: sigue (alguien trabaja en ella) · juan (él decide) · dijo (Alma contestó en el chat). */
-  var como = c && c.paraJuan ? 'juan' : cl.micro || (c && c.seguira) ? 'sigue' : 'dijo';
+  var como = c && c.paraJuan ? 'juan' : cl.ok || cl.micro || (c && c.seguira) ? 'sigue' : 'dijo';
   var anotar = function () {
     return notasConHoja_(email, function (sh, mias) {
       mias.forEach(function (x) {

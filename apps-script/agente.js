@@ -739,6 +739,7 @@ function agRutaTrabajos_(cfg, fd, persona) {
 function agEjecutar_(adm, nombre, inp, ctx) {
   /* Ventana para deshacer (envioespera.js): lo que sale por orden de Juan espera 2 min antes de salir. Decisión 013 (docs/decisiones/013-ventana-para-deshacer.md). */
   if (typeof envioEsperaAplica_ === 'function' && !ENVIO_ESPERA_ACTIVA_ && envioEsperaAplica_(nombre)) return envioEsperaEnvolver_(adm, nombre, inp, ctx);
+  if (typeof envioNotaFreno_ === 'function') { var frenoN = envioNotaFreno_(nombre, inp); if (frenoN) return frenoN; }   // lo que viene de Notas no le escribe a nadie sin preguntar (Decisión 148, envioconfirma.js)
   inp = typeof identidadEntrada_ === 'function' ? identidadEntrada_(inp || {}) : (inp || {});   // lo que sale a otra persona va en nombre de Alma, nunca de Maricarmen (identidad.js)
   if (AGENTE_PERMITIDAS_ && AGENTE_PERMITIDAS_.indexOf(nombre) < 0) return { error: 'Esa herramienta no está disponible para esta persona.' };
   if (!AGENTE_PERMITIDAS_ && typeof amanoHerramienta_ === 'function') amanoHerramienta_(adm, nombre, inp);   // A la mano (amano.js): la herramienta acerca su tema
@@ -1219,7 +1220,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'musica': { var mu = musica_(adm, inp); if (mu.ok && inp.accion === 'poner') ctx.hechas.push({ tipo: 'musica', resumen: 'Música · ' + (mu.sonando || '') + ' en ' + mu.en }); return mu; }
     case 'pedir_a_agente': { if (!esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal trabaja con los agentes.' }; var ag = agente_(inp.agente); if (!ag) return { ok: false, error: 'No tengo ese agente. Tengo: ' + agentes_().map(function (a) { return a.id; }).join(', ') }; var rAg = agenteCorrer_(ag, 'pedido', String(inp.pedido || ''));
       /* A Desarrollo (Claude): ya salió en este turno; el cierre no lo vuelve a pedir (chat.js) y Alma no lo promete. */
-      if (ag.tipo === 'claude' && rAg && rAg.ok) ctx.hechas.push({ tipo: 'pedido_desarrollo', resumen: 'Pedido a ' + ag.nombre + ' · ' + String(inp.pedido || '').slice(0, 70) });
+      if (ag.tipo === 'claude' && rAg && rAg.ok) ctx.hechas.push({ tipo: 'pedido_desarrollo', resumen: 'Pedido a ' + ag.nombre + ' · ' + String(inp.pedido || '').slice(0, 70), claude: rAg.claude });
       return rAg; }
     case 'leer_playbook': return leerPlaybookTool_(inp.nombre);
     case 'buscar_en_cerebro': return cerebroHerramienta_(adm, inp);   // la audiencia sale de adm, nunca del modelo (cerebro.js)

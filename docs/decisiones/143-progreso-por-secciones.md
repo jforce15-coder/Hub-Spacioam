@@ -18,7 +18,7 @@ revisar, como algún reporte». Lo que pasaba: un pedido que nadie había tomado
   la misma función pura que usa la cola de sesión, con sus constantes `COLA_SESION_*` (nada de copias). Lo que la cola
   salta va a **Frenadas** con su motivo («La cola lo salta: …»). Para «tomado» no cuentan los ajustes «Creado.» ni
   «Archivado» (opción `noTocado`, solo en el Progreso: la cola de sesión sigue igual).
-- **Lugar y turno**: `progresoOrdenar_` numera lugares solo de lo que de verdad ocupa uno (las etapas de construir, hasta
+- **Lugar y turno** (qué ocupa un lugar cambió con la 153): `progresoOrdenar_` numera lugares solo de lo que de verdad ocupa uno (las etapas de construir, hasta
   `COLA_SESION_MAX_`) y el turno de la cola en el orden de `colaSesionOrden_` (primero los chicos, luego el más viejo).
 - **Un pedido con cambio nunca vuelve a la cola**: si GitHub no contestó por su cambio, la etapa base es «Construyendo ·
   Ya está el cambio», no «Recibido».

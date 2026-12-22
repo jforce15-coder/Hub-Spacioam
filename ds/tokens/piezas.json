@@ -36,5 +36,10 @@
       "mediano": { "bandeja": 46, "boton": 74 },
       "grande": { "llamada": 180 }
     }
+  },
+  "record": {
+    "_": "El Botón Record único (js/sa-record.js; Decisión 154). Juan eligió el banco A · Consola (la tecla física con LED del área de música) y la quiso redonda: chico, mediano y grande son círculos; la píldora es una píldora completa con ícono + «Record». Lado de cada círculo y alto de la píldora en px (= puntos del iPhone); toque: el mínimo para tocar (el chico lo alcanza con un área invisible); led: el lado del LED (6 en el chico); led_margen: lo que lo separa del borde del círculo, en la diagonal; halo_led: su resplandor encendido; aro_alfa: el aro de luz de 1 px que la separa de un fondo oscuro; baja_px: cuánto baja al apretar (1, como la .tecla). Tiene sus propios tamaños, no los de la escala común: es un botón para tocar (36 a 72 y la píldora de 44), no un ícono de 16 a 44. colores: el cuerpo mate con la misma luz de arriba a abajo de la .tecla (cuerpo_luz → cuerpo), su borde, la tinta del ícono y el LED apagado, grabando (rojo) y pendiente (ámbar: guardada en el teléfono, sin llegar al Hub).",
+    "chico": 40, "mediano": 48, "grande": 72, "pildora_alto": 44, "toque": 44, "led": 8, "led_margen": 3, "halo_led": 6, "aro_alfa": 0.14, "baja_px": 1,
+    "colores": { "cuerpo_luz": "#2A2927", "cuerpo": "#1C1B1A", "borde": "#000000", "tinta": "#EDE8E1", "led_apagado": "#2A2826", "led_graba": "#FF4D3D", "led_pendiente": "#F0A64A" }
   }
 }

@@ -88,7 +88,7 @@ function arnes() {
 <script>window.SANav={roca:function(el){el.innerHTML='<div style="width:100%;height:100%;border-radius:50%;background:#ddd"></div>'},
 gelatina:function(){return{paso:function(t,n){var b=1+Math.min(1,n*2.6)*.15;return{sx:b,sy:b,voz:n}}}}};</script>
 <link rel="stylesheet" href="file://${path.join(RAIZ, 'ds', 'movimiento.css')}"><script src="file://${path.join(RAIZ, 'ds', 'movimiento.js')}"></script>
-<script src="file://${path.join(RAIZ, 'js', 'sa-prueba.js')}"></script><script>
+<script src="file://${path.join(RAIZ, 'js', 'sa-record.js')}"></script><script src="file://${path.join(RAIZ, 'js', 'sa-prueba.js')}"></script><script>
 var D={proto:${JSON.stringify(PROTO).replace(/<\//g, '<\\/')},banco:${JSON.stringify(BANCO).replace(/<\//g, '<\\/')},plano:${JSON.stringify(PLANO).replace(/<\//g, '<\\/')},suelto:${JSON.stringify(SUELTO).replace(/<\//g, '<\\/')},opc:${JSON.stringify(OPCIONES).replace(/<\//g, '<\\/')}},G=${JSON.stringify(GUION)},GS=${JSON.stringify(GUION_SUELTO)},GO=${JSON.stringify(GUION_OPC)},q=new URLSearchParams(location.search),k=q.get('k'),LOG=window.LOG=[];
 var el=q.get('ya')?{estilo:{k:q.get('ya')}}:{};function an(){return{notas:[],eleccion:JSON.parse(JSON.stringify(el))}}
 var api={empezar:function(){return Promise.resolve({ok:true,decir:'',prueba:{id:'t1',proyecto_id:'p1',nombre:'Prueba inventada',paso:0,banco:k==='nada'?'':'b1',pasos:G.pasos.map(function(p){return{haces:p.haces,deberia:p.deberia}}),opciones:k==='suelto'?GS.opciones:k==='opc'?GO.opciones:G.opciones,anotaciones:an()}})},

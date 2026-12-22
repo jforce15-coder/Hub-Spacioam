@@ -1403,6 +1403,14 @@ jobs:
       - name: Una pieza por cosa - Los 4 se dibujan con una sola pieza en todas las pantallas (SAPiezas.los4, sus 6 estados y la escala común) y la roca entra a la escala sin cambiar su dibujo; nadie copia su punto (dobles)
         # 18-dic-2026 (Decisión 136): «Los mismos Cuatro Fantásticos que vemos en el navegador, en el área de fotos, en la isla, en el Centro de mando: exactamente los mismos en todas las pantallas».
         run: node .github/piezas.js
+      - name: Botón Record único - una sola pieza redonda (círculos y píldora completa) con su LED, que se mueve con la voz con la gelatina de la roca; nadie dibuja otro micrófono (dobles)
+        # Decisión 154: Juan eligió el banco A · Consola y lo quiso redondo, igual en todas las pantallas (js/sa-record.js).
+        run: node .github/record-unico.js
+      - name: Sin node_modules en el repo - las dependencias se instalan en cada corrida, nunca se versionan
+        # 22-dic-2026: un PR subió 1849 archivos de .github/qr-arte/node_modules sin querer (el .gitignore ya los tapa).
+        run: |
+          if git ls-files | grep -q '/node_modules/\|^node_modules/'; then echo "::error::hay archivos de node_modules en el repo: sácalos con git rm -r --cached <carpeta> (el .gitignore ya los tapa)"; git ls-files | grep 'node_modules/' | head -5; exit 1; fi
+          echo "✓ sin node_modules en el repo"
       - name: Progreso de cada pedido - una sola función da la etapa desde el registro y GitHub, Los 4 son los puntos de la línea, Fijar en la Isla rota y se quita solo a la hora de completado (dobles)
         # 17-dic-2026 (Decisión 100; Juan eligió B · Línea de tiempo): «que los reemplacemos por los círculos de Los Cuatro Fantásticos… cada proceso debe tener un botoncito para fijar algo en la Isla».
         run: node .github/progreso.js apps-script

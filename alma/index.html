@@ -122,8 +122,9 @@
 </footer>
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/alma-client.js?v=2026-12-22-notas"></script>
-<script src="../js/sa-compositor.js?v=2026-12-17-guardar"></script>
-<script src="../js/sa-nav.js?v=2026-12-22-pasostec"></script>
+<script src="../js/sa-record.js?v=2026-12-22-record"></script>
+<script src="../js/sa-compositor.js?v=2026-12-22-record"></script>
+<script src="../js/sa-nav.js?v=2026-12-22-record"></script>
 <script src="../js/alma-voz.js?v=2026-12-22-pasosweb"></script>
 <script src="../js/sa-ui.js?v=2026-12-22-pasostec"></script>
 <script src="../js/sa-pasos.js?v=2026-12-22-pasostec"></script>
@@ -278,9 +279,11 @@
   function poner(t) { var x = $("txt"); x.value = t; crecer(); try { x.focus(); x.setSelectionRange(t.length, t.length); } catch (e) {} }
   $("txt").addEventListener("input", crecer);
   /* El micrófono: dicta al cuadro (js/sa-compositor.js); lo dicho queda escrito para revisarlo antes de enviar. */
+  /* el Botón Record único (js/sa-record.js), Decisión 154 (docs/decisiones/154-boton-record-unico.md): redondo, con su LED, se mueve con la voz */
+  if (window.SARecord) SARecord.vestir($("mic"), "chico");
   $("mic").onclick = function () {
     if (!window.SAComp) return;
-    SAComp.dictar({ caja: $("caja"), onTexto: function (t) { var p = $("txt").value.replace(/\s+$/, ""); poner(p ? p + " " + t : t); } });
+    SAComp.dictar({ caja: $("caja"), boton: $("mic"), onTexto: function (t) { var p = $("txt").value.replace(/\s+$/, ""); poner(p ? p + " " + t : t); } });
   };
   /* La imagen (lo que antes abría el «+»): una foto, un archivo y mis plantillas (tocar una la pone en el cuadro, no la envía). */
   var fotoOk = !!ALMA.almaFoto, docOk = !!ALMA.almaArchivo, ICO = function (d) { return '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + d + '</svg>'; };

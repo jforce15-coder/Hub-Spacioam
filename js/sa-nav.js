@@ -479,7 +479,7 @@
     ".san-scope .san-pc .pq{margin:0 0 16px;padding:12px 14px;border-radius:16px;background:#EEF1F7;color:#3E4A66;font:500 14px/1.5 Montserrat,system-ui,sans-serif}",
     /* «Responder» en la tarjeta: escribes o mandas una nota de voz (la ves en texto antes de enviarla) */
     ".san-scope .san-rp{padding:0 18px 16px}.san-scope .san-rp[hidden]{display:none}.san-scope .san-rp textarea{width:100%;box-sizing:border-box;min-height:84px;resize:none;border:1px solid #E6E1DB;border-radius:18px;padding:12px 14px;font:500 14.5px/1.5 Montserrat,system-ui,sans-serif;color:#3E3F3F;background:#FBFAF8;outline:none}.san-scope .san-rp textarea:focus{border-color:#E9826A;background:#fff}",
-    ".san-scope .san-rp .cj{position:relative;border-radius:18px}.san-scope .san-rp .mas{flex:none;width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;background:transparent;color:#3E3F3F}.san-scope .san-rp .mas[hidden]{display:none}.san-scope .san-rp .fi{display:flex;align-items:center;gap:10px;margin-top:10px}.san-scope .san-rp .st{flex:1;min-width:0;font:500 12.5px/1.4 Montserrat,system-ui,sans-serif;color:#8A8580}.san-scope .san-rp .mic{flex:none;width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;background:#F3EFEA;color:#3E3F3F}.san-scope .san-rp .mic.on{background:#E9826A;color:#fff;animation:sanLate 1.2s ease-in-out infinite}",
+    ".san-scope .san-rp .cj{position:relative;border-radius:18px}.san-scope .san-rp .mas{flex:none;width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;background:transparent;color:#3E3F3F}.san-scope .san-rp .mas[hidden]{display:none}.san-scope .san-rp .fi{display:flex;align-items:center;gap:10px;margin-top:10px}.san-scope .san-rp .st{flex:1;min-width:0;font:500 12.5px/1.4 Montserrat,system-ui,sans-serif;color:#8A8580}.san-scope .san-rp .mic{flex:none;width:44px;height:44px;border-radius:50%;border:0;cursor:pointer;display:grid;place-items:center;background:#F3EFEA;color:#3E3F3F}.san-scope .san-rp .mic:not(.sar).on{background:#E9826A;color:#fff;animation:sanLate 1.2s ease-in-out infinite}",
     ".san-scope .san-rp .ev{flex:none;border:0;cursor:pointer;padding:12px 18px;border-radius:999px;background:#3E3F3F;color:#FAF8F6;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase}.san-scope .san-rp .ev:disabled{opacity:.45}.san-scope .san-rp .ok{margin:0;padding:12px 14px;border-radius:16px;background:#E6F2EA;color:#2F6B47;font:500 14px/1.5 Montserrat,system-ui,sans-serif}",
     ".san-scope .san-pc .og .md{margin-top:10px;font-size:13px;line-height:1.45;color:#5C5650;overflow-wrap:anywhere}.san-scope .san-pc .og .md p{margin:0 0 8px}.san-scope .san-pc .og .md h4{margin:10px 0 6px;font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:#8A8580}.san-scope .san-pc .og .md ul,.san-scope .san-pc .og .md ol{margin:0 0 8px;padding-left:18px}.san-scope .san-pc .og .md li{margin:2px 0}.san-scope .san-pc .og .md .md-tabla{overflow-x:auto;margin:0 0 8px}.san-scope .san-pc .og .md table{border-collapse:collapse;font-size:12px}.san-scope .san-pc .og .md td,.san-scope .san-pc .og .md th{padding:4px 8px;border-bottom:1px solid #ECE6DF;text-align:left}" +
     ".san-scope .san-pc .og{margin-top:12px}.san-scope .san-pc .og summary{cursor:pointer;font:600 10.5px Montserrat,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#A39B93;list-style:none}.san-scope .san-pc .og p{margin:10px 0 0;font-size:12.5px;color:#8A8580}",
@@ -4127,7 +4127,8 @@
     b.addEventListener("pointercancel", function () { aSq.to(0, .5, .55); });
     b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
     /* El micrófono: dicta al cuadro (js/sa-compositor.js); lo dicho queda escrito para revisarlo antes de enviar. */
-    mic.onclick = function () { conComp(function () { w.SAComp.dictar({ caja: f, onTexto: function (t) { i.value = (i.value.replace(/\s+$/, "") ? i.value.replace(/\s+$/, "") + " " : "") + t; crecer(); try { i.focus(); } catch (x) {} } }); }); };
+    conRecord(function () { w.SARecord.vestir(mic, "chico"); });
+    mic.onclick = function () { conComp(function () { w.SAComp.dictar({ caja: f, boton: mic, onTexto: function (t) { i.value = (i.value.replace(/\s+$/, "") ? i.value.replace(/\s+$/, "") + " " : "") + t; crecer(); try { i.focus(); } catch (x) {} } }); }); };
     /* El «+»: mis plantillas, guardar este texto como plantilla y, aquí, mandarle una foto a Alma. ancla: el botón que lo
        abrió (el de aquí o el de la píldora de las piezas, chatAccion «mas»). */
     var abrirMas = function (ancla) {
@@ -4214,8 +4215,22 @@
   function conComp(cb) {
     if (w.SAComp) { cb(); return; }
     var yo = d.querySelector('script[src*="sa-nav.js"]'), base = yo ? yo.src.replace(/sa-nav\.js.*$/, "") : "js/";
-    var s = d.createElement("script"); s.src = base + "sa-compositor.js?v=2026-12-17-guardar"; s.onload = function () { if (w.SAComp) cb(); }; d.head.appendChild(s);
+    var s = d.createElement("script"); s.src = base + "sa-compositor.js?v=2026-12-22-record"; s.onload = function () { if (w.SAComp) cb(); }; d.head.appendChild(s);
   }
+  /* El Botón Record único (js/sa-record.js), Decisión 154 (docs/decisiones/154-boton-record-unico.md): se carga junto a este archivo la primera vez que hace falta y
+     viste el micrófono del chat (redondo, con su LED, se mueve con la voz). Sin él, queda el dibujo de antes. */
+  var recCb = [];
+  function conRecord(cb) {
+    if (w.SARecord) { cb(); return; }
+    recCb.push(cb); if (recCb.length > 1) return;
+    var yo = d.querySelector('script[src*="sa-nav.js"]'), base = yo ? yo.src.replace(/sa-nav\.js.*$/, "") : "js/";
+    var s = d.createElement("script"); s.src = base + "sa-record.js?v=2026-12-22-record";
+    s.onload = function () { var l = recCb; recCb = []; if (w.SARecord) l.forEach(function (f) { try { f(); } catch (e) {} }); };
+    s.onerror = function () { recCb = []; s.remove(); };   // sin red: queda el dibujo de antes y se puede pedir otra vez
+    d.head.appendChild(s);
+  }
+  /* Se pide temprano, con la página libre, para que el micrófono nazca ya como Record (sin salto de tamaño). */
+  (w.requestIdleCallback || function (f) { setTimeout(f, 300); })(function () { conRecord(function () {}); });
   /* Las piezas del chat estilo A (ds/chat.css y js/sa-chat.js) se cargan la primera vez que se abre Alma, junto a este
      archivo (las páginas que ya las tienen no las vuelven a pedir). Sin ellas el chat pinta texto simple. */
   var CHAT_V = "2026-12-22-pasostec", chatCb = [], chatCargando = false, chatSin = false;
@@ -6000,6 +6015,7 @@
     mas.innerHTML = svg('<path d="M12 5v14M5 12h14"/>', 22); mas.hidden = !(w.ALMA && w.ALMA.plantillas);
     var mic = d.createElement("button"); mic.type = "button"; mic.className = "mic"; mic.setAttribute("aria-label", "Dictar: toca y habla");
     mic.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg>';
+    conRecord(function () { w.SARecord.vestir(mic, "chico"); });
     var st = d.createElement("span"); st.className = "st"; st.textContent = "Escribe o dicta con el micrófono.";
     var ev = d.createElement("button"); ev.type = "button"; ev.className = "ev"; ev.textContent = "Enviar";
     fi.appendChild(mas); fi.appendChild(mic); fi.appendChild(st); fi.appendChild(ev); rp.appendChild(cj); rp.appendChild(fi);
@@ -6009,7 +6025,7 @@
     var dictaApi = function () { return !!(w.ALMA && w.ALMA.dictar && (!w.ALMA.hasApi || w.ALMA.hasApi())); };
     var rec = null, partes = [];
     mic.onclick = function () {
-      if (!rec && dictaApi()) { conComp(function () { w.SAComp.dictar({ caja: cj, onTexto: sumar }); }); return; }
+      if (!rec && dictaApi()) { conComp(function () { w.SAComp.dictar({ caja: cj, boton: mic, onTexto: sumar }); }); return; }
       if (rec) { rec.stop(); return; }
       if (!navigator.mediaDevices || !w.MediaRecorder || !cfg.pendientes.nota) { st.textContent = "Aquí no puedo grabar; escríbelo."; return; }
       navigator.mediaDevices.getUserMedia({ audio: true }).then(function (flujo) {
@@ -6017,7 +6033,7 @@
         partes = []; rec = new MediaRecorder(flujo, tipo ? { mimeType: tipo } : undefined);
         rec.ondataavailable = function (e) { if (e.data && e.data.size) partes.push(e.data); };
         rec.onstop = function () {
-          flujo.getTracks().forEach(function (t) { t.stop(); }); var mime = rec.mimeType || tipo || "audio/mp4"; rec = null; mic.classList.remove("on");
+          flujo.getTracks().forEach(function (t) { t.stop(); }); var mime = rec.mimeType || tipo || "audio/mp4"; rec = null; if (w.SARecord) w.SARecord.estado(mic, "quieto"); else mic.classList.remove("on");
           if (!partes.length) { st.textContent = "No se grabó nada."; return; }
           st.textContent = "Pasándola a texto…"; ev.disabled = true;
           var fr = new FileReader();
@@ -6030,7 +6046,8 @@
           };
           fr.readAsDataURL(new Blob(partes, { type: mime }));
         };
-        rec.start(); mic.classList.add("on"); st.textContent = "Te escucho… toca para terminar.";
+        rec.start(); st.textContent = "Te escucho… toca para terminar.";
+        if (w.SARecord) { w.SARecord.estado(mic, "graba"); mic.classList.add("sar-para"); } else mic.classList.add("on");
       }, function () { st.textContent = "Sin permiso del micrófono; escríbelo."; });
     };
     ev.onclick = function () {

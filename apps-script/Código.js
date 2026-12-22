@@ -3525,6 +3525,7 @@ function aprender() {
   /* Voz híbrida (vozhibrida.js, #1012): una vez al día cierra ayer por modelo (agente y híbrida) y el 7-dic deja el reporte. Ligero: no es fondo. */
   try { vozCreditosSiToca_(); } catch (e) { console.error('vozCreditosSiToca_: ' + e); }
   try { casaVidaSiToca_(); } catch (e) { console.error('casaVidaSiToca_: ' + e); }   // Casa: la llave de la casa, los lunes (casa.js, #1132)
+  paraClaudeTandaSiToca_();   // tandas de relanzar (paraclaude.js)
   try { resenasNegativasAvisar_(); } catch (e) { console.error('resenasNegativasAvisar_: ' + e); }   // reseña de 3 ★ o menos → reporte a Juan (resenas.js; Juan, 10-dic-2026)
   /* Todo lo de aquí es de fondo y se pausa con el cupo en 60 % o más, salvo el agente de Operaciones (rutas y limpiezas: CUPO_NUNCA_). */
   if (!cupoPermite_('fondo')) {
@@ -6524,6 +6525,7 @@ function dsBotApi_(body) {
       case 'para_alma_estado': return json_(paraAlmaDiag_());   // instrucciones «para-alma»: estado del aviso y código de GitHub, sin textos (paraalma.js)
       case 'para_claude_marcar': return json_(paraClaudeMarcar_(body.id, body.estado, body.nota));
       case 'para_claude_relanzar': return json_(paraClaudeRelanzar_(body));   // { ids, ensayo: true por defecto } → los que quedaron en «fallo» vuelven a la espera y salen con el reintento (paraclaude.js)
+      case 'para_claude_tandas': return json_(paraClaudeTandas_(body));   // { pausar | seguir } → cómo van las tandas de relanzar y los 5 que saldrían (paraclaude.js)
       case 'para_claude_reintentar': return json_(paraClaudeReintentar_());   // los pedidos que no salieron, ya (paraclaude.js)
       case 'para_claude_crear': { const admP = agPrincipal_(); return json_(paraClaudeCrear_(admP, { titulo: String(body.titulo || ''), que_quiere: String(body.que_quiere || ''), literal: String(body.literal || ''), app: body.app || 'Otro', tipo: body.tipo || 'mejora', nivel: body.nivel || '', canal: 'robot', unificar: true, sinChat: true })); }   // un pedido de Juan que se perdió (sin datos personales)
       case 'contacto_clasificar': return json_({ ok: true, ficha: contactoClasificar_(String(body.tel || ''), String(body.contexto || ''), true) });

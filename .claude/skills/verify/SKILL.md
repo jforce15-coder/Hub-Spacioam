@@ -40,7 +40,7 @@ Trabaja en la raíz de tu worktree (`git rev-parse --show-toplevel`), nunca en e
    - **Glosario:** las palabras nuevas de la app y del PR están en `docs/GLOSARIO.md`; ninguna de su columna «Evitar».
      Si hay un concepto nuevo, el agente `actualizador-docs` lo agrega en este mismo PR.
    - **Repo público:** nada de llaves, tokens, la llave del robot, teléfonos, correos ni datos de huéspedes. Si el cambio
-     toca envíos, sesiones, roles o llaves, corre el agente `revisor-seguridad`.
+     toca envíos, sesiones, roles o llaves, corre el agente `revisor-seguridad` (si no se sentó ya en el Consejo).
    - **Archivos con dueño:** si tocaste `js/sa-nav.js` o `js/alma-client.js`, su `?v=` subió (lo revisa el paso 3). No toques
      lo que otra sesión está trabajando.
    - **Una corrección de Juan** en este cambio: ¿ya tiene su escalón de la pirámide? Si no, corre `/learn`.

@@ -53,7 +53,7 @@ function renglon(sec, nombres) {
   const m = new RegExp('^\\s*(?:[-*]\\s*)?\\**(?:' + nombres.map(esc).join('|') + ')(?![\\wáéíóúñ])\\**[ \\t:·|]*(.*)$', 'im').exec(sec);
   return m ? m[1].replace(/\*\*/g, '').trim() : null;
 }
-const nada = t => /^(nada|ning[uú]n[oa]?|no)\b/i.test(t || '');
+const nada = t => /^(nada|ning[uú]n[oa]?|no)\b/i.test(t || '') && !/\b(salvo|excepto|menos|pero|solo)\b/i.test(t);
 function seguridadBien(sec, J) {
   const s = renglon(sec, [J.seguridad.titulo, J.seguridad.agente]);
   return !!s && !VACIO.test(s) && !/\bNO\b/.test(s) && /\bOK\b|arreglad|resuelt/i.test(s);
@@ -285,7 +285,7 @@ ok(!pr(bloque({}, { tipo: 'cosas' })) && !pr(bloque({}, { tipo: ' ' })) && !pr(b
 ok(pr(bloque({ Rendimiento: 'una sola lectura de la hoja, medida con dobles' }, { tipo: 'documento y backend' })), 'guías: dos tipos con todas sus guías, pasa');
 ok(!pr(bloque({}, { toca: null })) && !pr(bloque({}, { toca: 'un poco de todo' })), 'guías: sin «Toca», o con uno que no dice qué, falla');
 ok(!pr(bloque({}, { res: null })) && !pr(bloque({}, { res: 'NO: falta el iPad' })) && !pr(bloque({}, { res: 'en curso' })), 'guías: sin Resultado, con NO o en curso, falla');
-ok(!pr(bloque({}, { toca: 'envíos y roles' })) && !pr(bloque({}, { toca: 'envíos', seg: 'pendiente' })) && !pr(bloque({}, { toca: 'envíos', seg: 'NO: sale sin el sí' })) && pr(bloque({}, { toca: 'envíos', seg: 'OK: pasa por envioFreno_' })), 'Seguridad: si el PR dice que toca un caso, exige su renglón terminado');
+ok(!pr(bloque({}, { toca: 'envíos y roles' })) && !pr(bloque({}, { toca: 'envíos', seg: 'pendiente' })) && !pr(bloque({}, { toca: 'nada delicado, salvo envíos' })) && !pr(bloque({}, { toca: 'envíos', seg: 'NO: sale sin el sí' })) && pr(bloque({}, { toca: 'envíos', seg: 'OK: pasa por envioFreno_' })), 'Seguridad: si el PR dice que toca un caso, exige su renglón terminado');
 ok(!pr(bloque(), ['apps-script/llaves.js']) && !pr('Consejo: no aplica: solo cambia un número', ['apps-script/envioconfirma.js']) && pr(bloque({}, { seg: 'OK: solo un comentario' }), ['apps-script/llaves.js']) && pr(bloque(), ['js/sa-nav.js']), 'Seguridad: también la exigen los archivos, aunque el PR diga que no toca nada o que «no aplica»');
 const EXP = '### Consejo\nMarta · Funcionalidad OK\nPaula · UI/UX OK\nResultado OK, listo';
 ok(pr(EXP) && !pr(EXP.replace('Resultado', 'Toca  dinero\nResultado')) && pr(EXP.replace('Resultado', 'Toca  dinero\nSeguridad OK\nResultado')), 'el bloque de los expertos sigue valiendo, y con «Toca» también exige Seguridad');

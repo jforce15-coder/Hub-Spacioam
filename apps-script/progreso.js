@@ -101,7 +101,7 @@ function progresoDeClaudio_(cl) {
    resto: lo pendiente; falta: true si el texto mismo lo dice («Falta», «Sigue», «Pendiente», «Queda»). */
 var PROGRESO_REF_ = '(?:(?:alma-app|app|hub)\\s*)?(?:PR\\s*#?|#|decisi[oó]n\\s+)\\s*\\d{1,6}(?!\\d)';
 var PROGRESO_MARCA_ = /(?:^|[\s(])(faltan?|siguen?|pendientes?|quedan?)(?![a-záéíóúñ])\s*:?\s*(.*)$/i;
-function progresoNadaFalta_(c) { return /^(y\s+)?((ya\s+)?no\s+(falta|queda)\s+nada|(falta|queda|pendiente)\s*:?\s*nada|nada)(\s+(m[aá]s|pendiente))?$/i.test(c); }
+function progresoNadaFalta_(c) { return /^(y\s+)?((ya\s+)?no\s+(falta|queda)\s+nada|(falta|queda|pendiente)\s*:?\s*nada|nada|(no\s+hay\s+)?nada\s+pendiente|(todo\s+)?(listo|comprobad[oa]|probad[oa]))(\s+(m[aá]s|pendiente))?$/i.test(String(c).replace(/^listo\s*,\s*/i, '')); }
 /* Solo mirarlo o probarlo: el verbo, dónde o con qué, y nada más (ni otra acción, ni una pregunta, ni una condición) */
 function progresoSoloVer_(c) {
   var m = /^(?:y\s+)?(?:solo\s+)?(?:(?:falta|queda|pendiente)\s*:?\s+)?(?:solo\s+)?(?:(?:ver|mirar|probar|revisar|comprobar)l[oa]s?|ver|mirar|probar|que\s+(?:juan\s+)?l[oa]s?\s+(?:vea|mire|pruebe|revise))(?![a-záéíóúñ])\s*(.*)$/i.exec(c);
@@ -117,7 +117,10 @@ function progresoPublicado_(p) {
   var mt = PROGRESO_MARCA_.exec(t), antes = mt ? t.slice(0, mt.index) : t, prs = [], x, re = /(alma-app|app|hub)?\s*(?:PR\s*#?|#)\s*(\d{1,6})(?!\d)/gi;
   while ((x = re.exec(antes)) && prs.length < 3) prs.push({ repo: 'jforce15-coder/' + (/app/i.test(x[1] || '') ? 'alma-app' : 'Hub-Spacioam'), numero: Number(x[2]) });
   var refs = PROGRESO_REF_ + '(?:(?:\\s*,\\s*|\\s+y\\s+|\\s+)(?:' + PROGRESO_REF_ + '|\\d{1,6}(?!\\d)))*';
-  var tras = t.slice(ini[0].length).replace(new RegExp('^\\s*(?:\\(\\s*' + refs + '\\s*\\)|' + refs + ')', 'i'), '').trim(), dos = /^:/.test(tras);
+  /* «y comprobado», la fecha y el lugar pegado a su PR («en TestFlight (app #438)») no son trabajo que falte */
+  var cola = t.slice(ini[0].length).replace(/^\s+y\s+(com)?probad[oa]s?(?![a-záéíóúñ])/i, '').replace(/^\s+el\s+\d{1,2}[-\s](de\s+)?[a-z]{3,10}([-\s](de\s+)?\d{4})?(?![\wáéíóúñ])/i, '')
+    .replace(new RegExp('^\\s+en\\s+(?:testflight|el\\s+hub|la\\s+app|alma\\s+app)(?=\\s*\\(\\s*' + refs + '\\s*\\))', 'i'), '');
+  var tras = cola.replace(new RegExp('^\\s*(?:\\(\\s*' + refs + '\\s*\\)|' + refs + ')', 'i'), '').trim(), dos = /^:/.test(tras);
   var partes = tras.replace(/^[:,.;\s–-]+/, '').split(/[.;](?:\s+|$)/).map(function (c) { return c.trim(); }).filter(Boolean);
   var bien = function (c) { return progresoNadaFalta_(c) || progresoSoloVer_(c); };
   /* «Publicado (PR 2017): la tarjeta. Falta verlo»: lo que va tras los dos puntos cuenta qué se publicó, si después se dice qué queda */

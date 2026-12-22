@@ -123,12 +123,12 @@ function pendCrear_(adm, c, o) {
      toda decisión se revisa contra la lista de su tipo antes de entregarse. Decisión 095 (docs/decisiones/095-el-contexto-que-aprende.md) */
   if (ctx && o && o.origen === 'promesa' && c.tipo === 'atencion' && !/^promesa/.test(ctx.tipo || '')) { console.error('pendCrear_: una decisión de promesa sin lo que pidió, lo que prometimos, la regla y su lista (promContextoCompleto_) · ' + String(c.titulo || '').slice(0, 60)); return null; }
   if (ctx && typeof contextoAntesDeEntregar_ === 'function') { try { ctx = decisionContexto_(contextoAntesDeEntregar_(ctx, { origen: o && o.origen, resumen: c.resumen, detalle: o && o.detalle, conv: c.tarjeta && c.tarjeta.envio && c.tarjeta.envio.conv })) || ctx; } catch (e) { console.error('pendCrear_ lista: ' + e); } }
-  /* Lo que pide algo y llega sin contexto se arma aquí, una vez (decisionpieza.js). Si el texto no pide decidir nada, nace como
-     aviso y va a Notificaciones: una decisión sin opciones no se crea. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
+  /* Lo que pide algo y llega sin contexto se arma aquí, una vez (decisionpieza.js). Si el modelo dice
+     que no pide decidir nada, queda la marca sin_decision y sale en Notificaciones, pero sigue siendo «atencion»: como aviso
+     se borraría en una hora, y el modelo se puede equivocar con algo serio. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
   var marca = null;
   if (!ctx && c.tipo === 'atencion' && typeof decisionOrigen_ === 'function') {
     var dor = decisionOrigen_(c, o || {}); ctx = dor.ctx; marca = dor.marca;
-    if (dor.no) c = Object.assign({}, c, { tipo: 'aviso' });
   }
   if (ctx) { o = Object.assign({}, o || {}); o.aviso = Object.assign({ contexto: ctx }, o.aviso || {}); }
   var it = null, av = null;   // av: el aviso que quedó para la app (fila._aviso: spTarjeta_ sabe si hace falta la red)
@@ -524,13 +524,16 @@ function pendResponder_(ses, b) {
         '\nAtiende su respuesta como siguiente paso de ese tema.';
     nota += notaUi;
     /* Las opciones que armó el modelo dicen qué hacer, no aprueban un texto. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
-    if (/"armada":1/.test(String(x.contexto || ''))) nota += '\nOJO: esta opción no es su sí a ningún mensaje ni pago. Si hay que escribirle a un huésped, socio, proveedor o al equipo, muéstrale primero el texto exacto y espera su sí.';
+    var cxR = null; try { cxR = JSON.parse(String(x.contexto || 'null')); } catch (e) {}
+    var armada = typeof decisionEsArmada_ === 'function' && decisionEsArmada_(cxR, texto);
+    if (armada) nota = ENVIO_ARMADA_FRASE_ + ' Haz lo que dice, pero no es su sí a ningún mensaje, pago ni borrado: si hay que escribirle a alguien, muéstrale primero el texto exacto y espera su sí.\n' + nota;
     if (x.tema_id) { try { nota += temaNotaTarjeta_(String(x.tema_id)); } catch (e) {} }   // un pedido de socio: escribirle y cerrar al resolverse (temas.js)
     /* La respuesta de Juan a un socio queda en su tema («espera: alma») antes del turno: si Alma no le escribe, la tarjeta
        vuelve (socioresponde.js). Decisión 017 (docs/decisiones/017-socios-siempre-respuesta.md). */
     if (x.tema_id) { try { socioJuanRespondio_(String(x.tema_id), texto); } catch (e) { console.error('socioJuanRespondio_: ' + e); } }
     /* Pendientes vive en la app de Alma: su respuesta entra a su Chat con Alma con canal «app» (el Hub puede mandar «hub»). */
-    var r = opProcesar_(adm, texto, canal, [], nota, x.tema_id ? { tema: String(x.tema_id), por: 'tarjeta' } : null);
+    var r; if (armada) ENVIO_ARMADA_TURNO_ = true;   // el freno de envíos lo mira (envioArmadaTurno_, envioconfirma.js)
+    try { r = opProcesar_(adm, texto, canal, [], nota, x.tema_id ? { tema: String(x.tema_id), por: 'tarjeta' } : null); } finally { ENVIO_ARMADA_TURNO_ = false; }
     if (!r.ok) return r;
     try { pendResolver_(ses, id, { sinTema: true }); } catch (e) {}
     var out = { ok: true, a: 'alma', respuesta: r.alma && r.alma.texto || '' };

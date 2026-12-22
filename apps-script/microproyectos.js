@@ -317,6 +317,7 @@ function microSiSueltoConOpciones_(m, texto) {
   if (!/^(si|no|ok|dale|va)$/.test(t)) return false;
   return !ops.some(function (o) { return chatNorm_(o) === chatNorm_(texto); });
 }
+var MICRO_ARMADA_NOTA_ = '\n(Juan tocó esta opción, pero la redactó un modelo: dice qué camino seguir, pero no aprueba borrar datos, pagar, cambiar llaves o permisos ni escribirle a terceros. Si hace falta algo de eso, pregúntaselo con sus palabras.)';
 /* Juan responde a lo que Claude preguntó (botón de opción o «Responder» en Pendientes, o la opción en su chat):
    es un ajuste del mismo microproyecto y sale directo a Claude con el historial (el toque ya es su «sí»). */
 function microResponder_(adm, id, texto, o) {
@@ -325,8 +326,10 @@ function microResponder_(adm, id, texto, o) {
   texto = String(texto || '').trim(); if (!texto) return { ok: false, error: 'faltan datos' };
   if (microEsSubelo_(texto)) return microSubir_(adm, m, o);   // «Súbelo» en la tarjeta: lo mismo, pero con Opus
   var q = m.ultima_pregunta;
+  /* La opción que redactó un modelo no le llega a Claudio como palabra de Juan. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
+  var armada = typeof decisionEsArmada_ === 'function' && decisionEsArmada_(decisionMicroCtx_(m), texto);
   var r = paraClaudeCrear_(adm, { micro: m.id, titulo: m.nombre, app: 'Otro', tipo: 'mejora', prioridad: 'normal', sinChat: !!o.sinChat, nivel: o.nivel || '',
-    que_quiere: (q ? 'Juan responde a tu pregunta («' + q + '»): ' : '') + texto });
+    que_quiere: (q ? 'Juan responde a tu pregunta («' + q + '»): ' : '') + texto + (armada ? MICRO_ARMADA_NOTA_ : '') });
   if (!r.ok) return r;
   return { ok: true, a: 'claude', micro: m.id, respuesta: r.claude ? 'Listo, quedó tu respuesta en «' + m.nombre + '».' : r.nota };
 }

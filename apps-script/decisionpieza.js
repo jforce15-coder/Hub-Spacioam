@@ -41,9 +41,9 @@ function decisionGrupo_(x) {
   return DECISION_ADMIN_.test(decisionNorm_(String(x.titulo || '') + ' ' + String(x.resumen || ''))) ? 'administrativas' : 'operativas';
 }
 /* Puro: «Claudio no pudo…» por algo técnico (un tope, una revisión en rojo, un error). Si lo que falta solo lo da Juan (una
-   llave, un permiso, un pago), sí es suyo. */
+   llave, un permiso, un pago) o si trae una pregunta, sí es suyo: nadie más la contesta. */
 function decisionFalloTecnico_(texto) {
-  var t = String(texto || ''); return /^\s*claudio no pudo/i.test(t) && !DECISION_SOLO_JUAN_.test(t);
+  var t = String(texto || ''); return /^\s*claudio no pudo/i.test(t) && !/[¿?]/.test(t) && !DECISION_SOLO_JUAN_.test(t);
 }
 /* Puro: las opciones que de verdad se pueden tocar en la tarjeta (sin callejones ni repetidas). */
 function decisionLimpias_(l) {
@@ -64,7 +64,8 @@ function decisionPieza_(it) {
   var pasa = decisionPlano_(c.pasaba, 360) || (c.pidio && c.pidio.resumen ? decisionPlano_(c.pidio.resumen + (c.prometimos ? ' Le prometimos: ' + c.prometimos : ''), 360) : '') || dijo || decisionPlano_(it.resumen, 280);
   var nec = decisionPlano_(c.necesito || it.pregunta || (ops.length ? it.resumen : ''), 240);
   if (it.tipo_tarjeta === 'desbloquear' && !rec) rc = { texto: rec = DECISION_TAREA_[0], porque: 'En cuanto lo hagas, el trabajo sigue solo.' };
-  var texto = it.tarjeta && it.tarjeta.envio ? decisionPlano_(it.tarjeta.envio.propuesta, 1200) : '';   // el mensaje exacto que saldría con su sí
+  /* El mensaje exacto que saldría con su sí: tal cual, sin limpiar ni cortar (una reseña lo guarda en «texto»). */
+  var en = it.tarjeta && it.tarjeta.envio, texto = en ? String(en.propuesta || en.texto || '') : '';
   return { grupo: decisionGrupo_(it), texto: texto, pasa: pasa, necesito: nec === pasa ? '' : nec, opciones: ops.map(function (t) { return { texto: t, rec: t === rec }; }), porque: ops.indexOf(rec) >= 0 ? decisionPlano_(rc.porque, 200) : '' };
 }
 /* Puro: ¿se puede decidir ahí mismo? Una prueba o un vuelo también traen sus opciones; sin ellas no entra a Decidir. */
@@ -87,6 +88,12 @@ function decisionRepartir_(items) {
 /* ── Armar lo que llegó sin opciones ── */
 /* Puro: una opción armada nunca manda nada a nadie: pide preparar el texto, y Juan aprueba ese texto exacto. */
 function decisionOpcionSegura_(t) { return DECISION_MANDA_.test(t) ? 'Prepárame el mensaje y lo apruebo' : t; }
+/* Puro: ¿lo que contestó es, tal cual, una opción que escribió el modelo? Entonces no es su sí a escribirle a alguien, pagar ni
+   borrar (envioArmadaTurno_ en envioconfirma.js y microResponder_). Su propia versión sí son sus palabras. */
+function decisionEsArmada_(ctx, texto) {
+  var t = decisionNorm_(texto).replace(/^[a-e]\s*[·.)]\s*/, '');
+  return !!(t && ctx && ctx.armada && (ctx.opciones || []).some(function (o) { return decisionNorm_(o) === t; }));
+}
 function decisionPrompt_(fijas) {
   return JSON.stringify({ rol: 'Ordenas las decisiones de Juan, dueño de Spacio AM (apartamentos de estadía corta).',
     tarea: 'Con el texto de una tarjeta, dile qué pasa y dale opciones para decidir ahí mismo, sin abrir nada más.',
@@ -118,14 +125,15 @@ function decisionFalta_(c) { return !c || (!c.recomendada && !c.sin_decision && 
 /* Lo que se guarda después de un intento. */
 function decisionMarca_(r, antes) { return r && r.ctx ? r.ctx : r && r.no ? { sin_decision: 1 } : { intentos: (Number(antes && antes.intentos) || 0) + 1 }; }
 
-/* El origen (pendCrear_): una tarjeta que pide algo y llega sin contexto se arma aquí, antes de existir. */
+/* El origen (pendCrear_): una tarjeta que pide algo y llega sin contexto se arma aquí, antes de existir. Si el modelo dice que no
+   pide nada, solo queda la marca sin_decision: la tarjeta sigue viva (Notificaciones), porque el modelo se puede equivocar. */
 function decisionOrigen_(c, o) {
   var tj = c.tarjeta && typeof c.tarjeta === 'object' ? c.tarjeta : {}, fijas = tj.tipo === 'pregunta' ? tj.opciones || [] : [];
   if (!tj.tipo) { try { fijas = (chatOpciones_(String(o && o.detalle || '')) || {}).opciones || []; } catch (e) {} }
   /* Ya trae opciones y nadie espera su aviso (el chat, una amenidad): entra ya y la recomendada la pone la limpieza. */
-  if (decisionLimpias_(fijas).length >= 2 && !(o && o.push)) return { ctx: null, no: false, marca: null };
+  if (decisionLimpias_(fijas).length >= 2 && !(o && o.push)) return { ctx: null, marca: null };
   var r = decisionArmar_({ titulo: c.titulo, dijo: [c.resumen, o && o.detalle].filter(Boolean).join('\n'), fijas: fijas });
-  return { ctx: r && r.ctx || null, no: !!(r && r.no) && decisionLimpias_(fijas).length < 2, marca: decisionMarca_(r, null) };
+  return { ctx: r && r.ctx || null, marca: decisionMarca_(r, null) };
 }
 /* La pregunta de Claudio (un microproyecto): sus opciones y su contexto quedan en la misma fila, atados a esa pregunta. */
 function decisionMicroCtx_(m) {
@@ -136,23 +144,46 @@ function decisionMicroArmar_(m) {
   if (!decisionMicroPide_(m)) return null;
   var antes = decisionMicroCtx_(m); if (!decisionFalta_(antes)) return antes.recomendada ? antes : null;
   var dijo = (m.ajustes || []).filter(function (a) { return a.de === 'claude'; }).pop() || {};
-  var c = decisionMarca_(decisionArmar_({ titulo: m.nombre, dijo: m.ultima_pregunta + '\n' + (dijo.texto || ''), fijas: m.opciones }), antes);
-  m.accion = { de: String(m.ultima_pregunta).slice(0, 80), contexto: c };
-  if (c.recomendada && (m.opciones || []).length < 2) m.opciones = c.opciones.slice();
-  microGuardar_(m);
-  return c.recomendada ? c : null;
+  var de = String(m.ultima_pregunta), c = decisionMarca_(decisionArmar_({ titulo: m.nombre, dijo: m.ultima_pregunta + '\n' + (dijo.texto || ''), fijas: m.opciones }), antes);
+  return decisionMicroEscribir_(m, de, c) && c.recomendada ? c : null;
+}
+/* Mientras la IA pensaba, Juan pudo contestar: con el candado se relee la fila y, si sigue en la misma pregunta, se escriben
+   SOLO accion y opciones. Guardar la fila entera (microGuardar_) borraría su respuesta. m.ya_no_pide: la pregunta ya no espera. */
+function decisionMicroEscribir_(m, de, c) {
+  var soltar = candadoTomar_(10000); if (!soltar) return false;   // lo vuelve a intentar la limpieza de cada 15 minutos
+  try {
+    microHoja_(); var f = microLeer_(m.id);   // microHoja_ olvida la lectura de antes: esta es fresca
+    if (!decisionMicroPide_(f) || String(f.ultima_pregunta).slice(0, 3000).trim() !== de.slice(0, 3000).trim()) { m.ya_no_pide = true; return false; }
+    m.accion = { de: de.slice(0, 80), contexto: c };
+    if (c.recomendada && (f.opciones || []).length < 2) m.opciones = c.opciones.slice(); else m.opciones = f.opciones || [];
+    var sh = microHoja_();
+    sh.getRange(f.fila, MICRO_CAB_.indexOf('accion') + 1).setValue(JSON.stringify(m.accion));
+    sh.getRange(f.fila, MICRO_CAB_.indexOf('opciones') + 1).setValue(JSON.stringify(m.opciones.slice(0, 5)));
+    try { pcSucio_(true); } catch (e) {}
+    return true;
+  } finally { soltar(); }
+}
+/* Lo mismo con una tarjeta de ALMA_PENDIENTES: solo si la fila sigue siendo esa y sigue abierta. */
+function decisionPendEscribir_(x, c) {
+  var soltar = candadoTomar_(10000); if (!soltar) return false;
+  try {
+    var sh = hojaPend_(), v = sh.getRange(x.fila, 1, 1, PEND_CAB_.length).getValues()[0];
+    if (String(v[PEND_CAB_.indexOf('id')]) !== String(x.id) || String(v[PEND_CAB_.indexOf('estado')]) !== 'abierto') return false;
+    sh.getRange(x.fila, PEND_CAB_.indexOf('contexto') + 1).setValue(JSON.stringify(c));
+    return true;
+  } finally { soltar(); }
 }
 /* Lo viejo: con la limpieza de Pendientes (cada 15 min), pocas por vuelta y cada una una sola vez. */
 function decisionArmarPendientes_() {
   try { if (typeof cupoPermite_ === 'function' && !cupoPermite_('fondo')) return 0; } catch (e) {}
-  var n = 0, ahora = Date.now(), sh = null, col = PEND_CAB_.indexOf('contexto') + 1;
+  var n = 0, ahora = Date.now();
   pendFilas_().forEach(function (x) {
     if (n >= DECISION_POR_PASADA_ || x.tipo !== 'atencion' || !pendVivo_(x, ahora) || pendEncargoSoloAvisa_(x)) return;
     var c = null; try { c = x.contexto ? JSON.parse(x.contexto) : null; } catch (e) {}
     if (!decisionFalta_(c) || (c && c.pasaba)) return;
-    n++; sh = sh || hojaPend_();
+    n++;
     var r = decisionArmar_({ titulo: x.titulo, dijo: [x.resumen, x.detalle].filter(Boolean).join('\n'), fijas: pendOpcionesDe_(x) });
-    sh.getRange(x.fila, col).setValue(JSON.stringify(decisionMarca_(r, c)));
+    decisionPendEscribir_(x, decisionMarca_(r, c));
   });
   microFilas_().forEach(function (m) { if (n >= DECISION_POR_PASADA_ || !decisionMicroPide_(m) || !decisionFalta_(decisionMicroCtx_(m))) return; n++; decisionMicroArmar_(m); });
   if (n) { try { pcSucio_(true); } catch (e) {} }

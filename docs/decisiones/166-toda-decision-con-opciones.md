@@ -15,10 +15,11 @@ la duda» (que abría el mismo aviso) y Decidir solo «Sí · No · Nota» con �
   (A · B · C) con la recomendada y su porqué, y **Tu propia versión**, escrita o dictada, por el camino de siempre.
 - **Una sola puerta a Decidir** (`decisionRepartir_`): sin qué pasa o sin 2 opciones, la tarjeta va a Notificaciones.
 - **En el origen**, lo que pide algo y llega sin opciones se arma UNA vez con el modelo barato y se guarda (`decisionOrigen_`,
-  `decisionMicroArmar_`). Lo viejo lo arma la limpieza de cada 15 minutos, 8 por pasada y 3 intentos como mucho. Si el texto no
-  pide decidir nada, queda anotado y no se vuelve a intentar.
+  `decisionMicroArmar_`). Lo viejo lo arma la limpieza de cada 15 minutos, 8 por pasada y 3 intentos como mucho. Si el modelo
+  dice que no pide decidir nada, queda anotado (`sin_decision`), no se vuelve a intentar y **sigue viva en Notificaciones**: nunca
+  se vuelve un aviso de una hora, porque el modelo se puede equivocar. La red de salidas trae sus opciones fijas en el código.
 - **Un fallo técnico de Claudio no es de Juan** (`decisionFalloTecnico_`): sale de Decidir. Si lo que falta solo lo da él (una
-  llave, un permiso, un pago), sigue siendo suyo.
+  llave, un permiso, un pago) o trae una pregunta, sigue siendo suyo.
 - **Tres clases**: Desarrollo · Operativas · Administrativas (`decisionGrupo_`), en ese orden; la que trae algo urgente sube.
 - Lo que solo Juan puede hacer lleva también opciones: «Ya lo hice», «Hazlo tú si se puede», «Ya no hace falta».
 
@@ -28,7 +29,13 @@ la duda» (que abría el mismo aviso) y Decidir solo «Sí · No · Nota» con �
 
 ## Lo que no se toca
 - **Las opciones que arma el modelo nunca son el sí a un texto** para un huésped, socio, proveedor o el equipo: «envíale…» se
-  cambia por «Prepárame el mensaje y lo apruebo» (`decisionOpcionSegura_`), y `pendResponder_` se lo recuerda a quien la recibe.
+  cambia por «Prepárame el mensaje y lo apruebo» (`decisionOpcionSegura_`). Y si se escapa otra («Aceptar y avisarle al huésped»), el
+  freno no la toma como su sí: `pendResponder_` marca el turno y `envioFreno_`, `envioFrenoPregunta_`, `envioNotaFreno_` y
+  `envioDirecto_` responden «opción armada, no es su sí», también en segundo plano. A Claudio le llega dicho que la redactó un modelo.
+  Su propia versión sí son sus palabras.
+- **El texto exacto es el que sale**: `decisionPieza_` no lo limpia ni lo corta.
+- Después de la IA se relee la fila con el candado y se escriben solo `accion` y `opciones` (`decisionMicroEscribir_`): guardar la
+  fila entera borraría lo que Juan contestó mientras tanto.
 - El modelo no corre con el candado tomado (`paraClaudeRespuesta_` avisa después de soltarlo).
 - Las opciones que ya venían no se cambian ni una letra: algunas son la acción exacta («Sí, mándalo»).
 - Ninguna opción manda a otro lado («háblalo con…», «ver la duda»): `DECISION_CALLEJON_`.
@@ -36,7 +43,9 @@ la duda» (que abría el mismo aviso) y Decidir solo «Sí · No · Nota» con �
 ## Dónde vive
 - `apps-script/decisionpieza.js` (la pieza, la puerta, las clases y el armado)
 - `apps-script/pendientes.js` (pendCrear_ y pendItems_)
-- `apps-script/microproyectos.js` (microTarjetas_)
+- `apps-script/envioconfirma.js` (envioArmadaTurno_ y envioAjenoTurno_)
+- `apps-script/redsalidas.js` (redSalidasTarjeta_)
+- `apps-script/microproyectos.js` (microTarjetas_ y microResponder_)
 - `apps-script/paraclaude.js` (paraClaudeRespuesta_)
 - `apps-script/mensajes.js` (MENSAJE_SOLO_LEER_)
 - `js/sa-nav.js` (pvDecide, pvClase, pvParaTi y pendOpciones)

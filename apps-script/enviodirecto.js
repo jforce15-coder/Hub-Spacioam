@@ -47,6 +47,7 @@ function envioDirecto_(adm) {
   if (canal === (typeof PARA_ALMA_CANAL_ === 'undefined' ? 'instruccion' : PARA_ALMA_CANAL_)) return false;   // una sesión de Claude (paraalma.js)
   try { if (String(PropertiesService.getScriptProperties().getProperty('ENVIO_DIRECTO') || '').trim() === '0') return false; } catch (e) {}
   var t = envioDirectoTexto_(canal);
+  if (typeof envioArmadaTurno_ === 'function' && envioArmadaTurno_()) return false;   // la opción la escribió un modelo. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md)
   if (typeof envioEsNota_ === 'function' && envioEsNota_(t)) return false;   // lo de Notas nunca sale directo (Decisión 148)
   /* El modelo razona el entregable sobre la conversación (entregable.js, Decisión 012): si es el envío y no gasta ni se
      deshace, sale directo. Las reglas de abajo son solo la red si el modelo no contesta. */

@@ -28,9 +28,10 @@ la apertura de Alma otra vez. Medido con Playwright (caché HTTP caliente): prim
    antes, tapado por el Portal.
 4. **Una sola regla**: `InicioVivoReglas.decidir` (alma-app) decide estacionar, destapar o soltar; nadie más vuelve a cargar
    el inicio a mano. Lo cuidan su prueba (`Pruebas/InicioVivo/main.swift`) y el paso «Probar el inicio vivo».
-5. **La transición de vuelta**: hoy un fundido neutro de 220 ms (la página de encima se desvanece sobre el inicio, las barras
-   quietas). Juan pidió un morph orgánico de las barras y la roca: lo diseñan Physics and Motion y los equipos de las barras
-   sobre el gancho `alma:volver-inicio` (detail: `desde`, `roca`, `ms`) y se decide en banco A/B/C antes de construirse.
+5. **La transición de vuelta**: el fundido neutro de 220 ms sigue para la página de encima (se desvanece sobre el inicio,
+   las barras quietas). En el banco A/B/C del 18-dic Juan eligió B «Quietas, cae»: las barras quietas y la roca cae a su
+   lugar con la entrada «cae» de la apertura, sobre el gancho `alma:volver-inicio` (detail: `desde`, `roca`, `ms`, `cae`).
+   Decisión 155 (docs/decisiones/155-volver-quietas-cae.md).
 
 ## Por qué
 - Volver es lo que más se hace en la app y no hay nada que cargar: la página ya estaba. Cargarla de cero es pagar 2,7 s

@@ -191,3 +191,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 150 | [El aviso dice qué pasó, al tocarlo sale ya, y nadie habla encima mientras se revisa](150-el-aviso-dice-lo-que-paso.md) (cambia en parte la 090 y la 117) | vigente |
 | 152 | [El reparto de Jam Studio: 20 % neto para Alma y el 80 % por algoritmo entre quienes tocaron](152-reparto-de-jam-studio.md) | vigente |
 | 153 | [El Sistema del público: una sola pieza, hecha con el sistema del inicio, para las páginas que ven terceros](153-sistema-del-publico.md) | vigente |
+| 155 | [Volver al inicio: las barras quietas y la roca cae a su lugar](155-volver-quietas-cae.md) (completa el punto 5 de la 138) | vigente |

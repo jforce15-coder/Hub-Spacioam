@@ -522,7 +522,7 @@ function pendResponder_(ses, b) {
       ? 'Juan responde desde el Centro de mando a la pregunta que le dejaste en este chat: «' + String(x.detalle || x.titulo).slice(0, 1500) + '»\nAtiende su respuesta como respuesta a esa pregunta.'
       : 'Juan responde desde el Centro de mando a esta tarjeta tuya: «' + x.titulo + '». ' + (x.resumen || '') + (x.detalle ? '\nLo que habías dicho: ' + String(x.detalle).slice(0, 1500) : '') +
         '\nAtiende su respuesta como siguiente paso de ese tema.';
-    nota += notaUi;
+    nota += notaUi; nota = envioSinMarca_(nota);
     /* Las opciones que armó el modelo dicen qué hacer, no aprueban un texto. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
     var cxR = null; try { cxR = JSON.parse(String(x.contexto || 'null')); } catch (e) {}
     var armada = typeof decisionEsArmada_ === 'function' && decisionEsArmada_(cxR, texto);
@@ -532,7 +532,7 @@ function pendResponder_(ses, b) {
        vuelve (socioresponde.js). Decisión 017 (docs/decisiones/017-socios-siempre-respuesta.md). */
     if (x.tema_id) { try { socioJuanRespondio_(String(x.tema_id), texto); } catch (e) { console.error('socioJuanRespondio_: ' + e); } }
     /* Pendientes vive en la app de Alma: su respuesta entra a su Chat con Alma con canal «app» (el Hub puede mandar «hub»). */
-    var r; if (armada) ENVIO_ARMADA_TURNO_ = true;   // el freno de envíos lo mira (envioArmadaTurno_, envioconfirma.js)
+    var r; if (armada) { ENVIO_ARMADA_TURNO_ = true; envioArmadaRecordar_(texto); }   // el freno de envíos lo mira (envioArmadaTurno_, envioconfirma.js)
     try { r = opProcesar_(adm, texto, canal, [], nota, x.tema_id ? { tema: String(x.tema_id), por: 'tarjeta' } : null); } finally { ENVIO_ARMADA_TURNO_ = false; }
     if (!r.ok) return r;
     try { pendResolver_(ses, id, { sinTema: true }); } catch (e) {}

@@ -70,7 +70,7 @@ ok(/\["desarrollo", "Desarrollo"\], \["operativas", "Operativas"\], \["administr
 
 /* 6. Una opción armada nunca es su sí a un envío, un pago ni un borrado; lo que él escribe, sí */
 { const ARM = ['Aceptar y avisarle al huésped', 'Escribirle que aceptamos', 'Sí, aceptar la salida tarde', 'Dale el descuento'], juan = { email: 'juan@x.test', principal: true }, turnos = [], cola = {};
-  const e = { console: { log() {}, error() {} }, AGENTE_TEXTO_: '', AGENTE_CANAL_: 'app', AGENTE_APP_: false, AGENTE_PERMITIDAS_: null, CONSULTA_APROBADA_: false, IA_COLA_MAX_: 9, IA_COLA_ESPERA_MIN_: 1, iaHoy_() {}, iaColaProgramar_() {},
+  const e = { CacheService: { getScriptCache: () => ({ get: k => cola['c_' + k] || null, put: (k, v) => { cola['c_' + k] = v; } }) }, console: { log() {}, error() {} }, AGENTE_TEXTO_: '', AGENTE_CANAL_: 'app', AGENTE_APP_: false, AGENTE_PERMITIDAS_: null, CONSULTA_APROBADA_: false, IA_COLA_MAX_: 9, IA_COLA_ESPERA_MIN_: 1, iaHoy_() {}, iaColaProgramar_() {},
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => cola[k] || null, setProperty: (k, v) => { cola[k] = v; } }) }, candadoTomar_: () => () => {},
     paraClaudePrincipalSes_: () => juan, uiNotaPendiente_: () => '', pendResolver_() {}, x: null, pendFilas_: () => [e.x], falla: false,
     opProcesar_: (adm, t, canal, f, nota) => { e.AGENTE_TEXTO_ = nota + '\n\n' + t; e.ENVIO_TURNO_ = t; turnos.push({ freno: e.envioFreno_(juan), preg: e.envioFrenoPregunta_(), directo: e.envioDirecto_(juan), otra: e.envioNotaFreno_('pagar_algo', { confirmado: true }), guarda: e.envioPalabrasTurno_(), cola: e.iaColaPoner_(juan, t, 'app') }); e.AGENTE_TEXTO_ = ''; e.ENVIO_TURNO_ = ''; if (e.falla) throw new Error('se cayó'); return { ok: true, alma: { texto: 'ok' } }; } };
@@ -83,6 +83,11 @@ ok(/\["desarrollo", "Desarrollo"\], \["operativas", "Operativas"\], \["administr
   ok(!!toca('A · ' + ARM[0].toUpperCase(), true).freno, '6 · con su letra o en mayúsculas sigue siendo la opción armada');
   ok(!e.ENVIO_ARMADA_TURNO_ && !toca('Sí, mándale que aceptamos', true).freno, '6 · su propia versión sí son sus palabras');
   ok(!toca('Sí, aceptar la salida tarde', false).freno, '6 · una opción que no armó el modelo sigue como siempre');
+  /* un turno después: «¿Qué le digo?» y su respuesta no convierten la opción armada en su orden de enviar */
+  const antes = o => e.envioOrdenAntes_([{ de: 'yo', texto: o }, { de: 'alma', texto: '¿Qué le digo?', ts: new Date().toISOString() }], 'Que lo esperamos a las tres');
+  cola.c_envio_armadas = null; ok(antes(ARM[0]) === ARM[0], '6 · (control) escrita por él sí es su orden de enviar');
+  toca(ARM[0], true); ok(antes(ARM[0]) === '' && antes('Respóndele al huésped') === 'Respóndele al huésped', '6 · la opción armada tampoco es su orden un turno después; lo que él pidió, sí', 'envioArmadaRecordar_ en pendResponder_ y envioArmadaReciente_ en envioOrdenAntes_');
+  e.x = { id: 'pd1', origen: 'chat', tipo: 'aviso', titulo: 'T', detalle: e.ENVIO_ARMADA_FRASE_ + ' Aceptar', contexto: '{}' }; e.pendResponder_({}, { id: 'pd1', texto: 'Sí, mándalo' }); ok(!turnos.pop().freno, '6 · una marca vieja en el detalle de la tarjeta no frena su sí de verdad');
   e.falla = true; try { toca(ARM[0], true); } catch (x) {} ok(e.ENVIO_ARMADA_TURNO_ === false, '6 · la marca se apaga aunque el turno se caiga'); }
 
 /* 7. pendCrear_ de verdad: lo que el modelo no ve como decisión no se borra en una hora; la red de salidas no depende de él */

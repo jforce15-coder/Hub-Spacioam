@@ -64,6 +64,7 @@ function envioOrdenAntes_(filas, texto, ahora) {
   var ts = new Date(a.ts).getTime(); if (!(ts > 0) || (ahora || Date.now()) - ts > ENVIO_ORDEN_ANTES_MIN_ * 60000) return '';
   if (!ENVIO_PIDE_TEXTO_RE_.test(String(a.texto || '').replace(/\[\[[^\]]*\]\]/g, ''))) return '';
   var o = String(j.texto || '').replace(/\n?\(Nota de la app:[\s\S]*$/, '').trim();
+  if (envioArmadaReciente_(o)) return '';   // tocó una opción que escribió el modelo: no es su orden de enviar, tampoco un turno después
   return !envioEsNota_(o) && envioTurnoConfirma_(o).por === 'orden de enviar' ? o : '';
 }
 
@@ -174,6 +175,19 @@ function envioEsNotaTurno_() {
 /* La opción que escribió un modelo (decisionpieza.js) dice qué hacer, pero no es el sí de Juan a un envío, un pago ni un borrado:
    «Aceptar y avisarle al huésped» no son sus palabras. pendResponder_ prende la marca en ese turno; la frase viaja con el pedido
    a lo que se termina por detrás (otra ejecución, sin la marca). Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
+/* La opción armada que tocó, recordada media hora: en el chat queda como un mensaje suyo, sin la marca, y «¿Qué le digo?» la
+   leería como su orden de enviar (envioOrdenAntes_). Si la memoria corta falla, cuenta como armada: queda el borrador.
+   Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
+function envioArmadaClave_(t) { return String(t || '').toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 300); }
+function envioArmadaRecordar_(t) {
+  try { var c = CacheService.getScriptCache(), l = JSON.parse(c.get('envio_armadas') || '[]'); l.push(envioArmadaClave_(t)); c.put('envio_armadas', JSON.stringify(l.slice(-20)), 1800); } catch (e) { console.error('envioArmadaRecordar_: ' + e); }
+}
+function envioArmadaReciente_(t) {
+  if (typeof CacheService === 'undefined') return false;   // las pruebas puras
+  try { return JSON.parse(CacheService.getScriptCache().get('envio_armadas') || '[]').indexOf(envioArmadaClave_(t)) >= 0; } catch (e) { return true; }
+}
+/* La marca es para el código: nunca se le muestra a Juan ni vuelve a entrar por el texto de una tarjeta. */
+function envioSinMarca_(t) { return String(t || '').split(ENVIO_ARMADA_FRASE_).join('').trim(); }
 var ENVIO_ARMADA_TURNO_ = false, ENVIO_ARMADA_FRASE_ = '[Opción armada por un modelo: no son las palabras de Juan.]';
 var ENVIO_POR_ARMADA_ = 'opción armada, no es su sí';
 function envioArmadaTurno_() {

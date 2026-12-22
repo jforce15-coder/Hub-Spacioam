@@ -40,7 +40,7 @@ Cómo está hoy (hechos del 16-dic-2026):
 - **Cada módulo en su carpeta.** En alma-app, un módulo vive en una carpeta propia con sus reglas (`<Algo>Reglas.swift`, con
   su prueba) y sus vistas. Lo que nace desde hoy (Body Skills, Clubs) nace así; lo que ya existe se muda cuando se toca.
 - **El Núcleo común y la ventanilla.** Lo que comparten Alma y las apps aparte vive en el **Núcleo común**: el tema
-  insignia (TemaReglas y Tema), la roca y sus tokens, los avisos de las páginas, las piezas visuales (tintas, letras,
+  insignia (TemaReglas y Tema), la roca y sus tokens, los avisos de las páginas, la página completa de las Cáscaras (PaginaCompleta), las piezas visuales (tintas, letras,
   vidrio), los gestos y quién tiene el audio. Un módulo solo depende del Núcleo común. Lo que necesita de la app donde
   está (¿hay una llamada?, ¿puedo sonar?, que Los 4 salgan a ayudar, un aviso en la isla) lo pide por una interfaz chica,
   la **Ventanilla**: una lista corta de preguntas y pedidos. Dentro de Alma, la contesta Alma con todo lo suyo; en la app
@@ -109,8 +109,11 @@ Cómo está hoy (hechos del 16-dic-2026):
 - No conviertas una app aparte en otra Alma: la app completa es Alma; la app aparte es solo su módulo.
 
 ## Cómo se cuida
-Un check en testflight.yml de alma-app, «Probar que un módulo no importa a otro» (todavía no existe; nace con el primer
-módulo que se mude, no antes). Lo que revisará:
+Un check en testflight.yml de alma-app, «Probar que un módulo no importa a otro» (existe desde el 22-dic-2026:
+.github/ecosistema.py de alma-app). Lee **Ecosistema.json** (alma-app), la única lista del Ecosistema: el Núcleo común con nombre,
+cada módulo con su carpeta, su prefijo, lo que usa del Núcleo común y su app aparte, y los que todavía no tienen carpeta. Un módulo o una app
+aparte nueva se declara ahí primero: un target de app, o una carpeta de código dentro de Alma, que no está ahí, el check
+lo niega. Lo que revisa:
 1. Cada módulo tiene su carpeta y cada app aparte su target en project.yml; el target de una app aparte solo nombra la
    carpeta de su módulo y la del Núcleo común (como hoy se revisa que el Clip solo lleva la Sala).
 2. **La prueba de verdad es compilar**: cada módulo se compila solo con el Núcleo común (`swiftc` con esas dos carpetas y
@@ -119,12 +122,17 @@ módulo que se mude, no antes). Lo que revisará:
 3. Un módulo no trae nada social propio: lo social solo se alcanza por la Puerta a Clubs (cuando exista).
 4. La app aparte no trae paquetes de Alma que su módulo no usa, ni llaves, ni el puente de la app (se mira lo que quedó
    adentro, como hoy con el Clip).
-Mientras ese check no exista, la regla se cuida a mano en la revisión de cada PR que toque un módulo.
+Del punto 4, el check general niega paquetes, SDK y permisos de Apple (entitlements) en toda app aparte; las llaves y el
+puente con la página los revisa el paso propio de cada app aparte («Probar Jam Studio»). El punto 3 (nada social propio)
+todavía se cuida a mano en la revisión de cada PR que toque un módulo, y en «Probar Clubs» para lo de Clubs. El check
+general también revisa que la lista del Núcleo común de «Probar Clubs» y los «paths» del robot de cada app aparte digan lo
+mismo que Ecosistema.json.
 
 ## Dónde vive
 - `alma/musica-estudio.html` (Jam Studio, el primer módulo que es página del Hub)
-- En alma-app (otro repo), cuando se construya: project.yml (un target por app aparte), las carpetas de cada módulo y del
-  Núcleo común, y el paso «Probar que un módulo no importa a otro» de testflight.yml. El primer módulo con carpeta propia
+- En alma-app (otro repo): Ecosistema.json (la lista del Ecosistema y del Núcleo común), project.yml (un target por
+  app aparte), las carpetas de cada módulo y el paso «Probar que un módulo no importa a otro» de testflight.yml
+  (.github/ecosistema.py). El primer módulo con carpeta propia
   es Clubs (la carpeta Clubs/ de alma-app, Decisión 067), cuidado por su paso «Probar Clubs»; la Cáscara de Jam Studio es
   el target JamStudio.
 - Las palabras: Ecosistema de Alma, Módulo, App aparte, Núcleo común, Ventanilla, Cáscara, Clubs, Puerta a Clubs y

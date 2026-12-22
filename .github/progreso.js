@@ -206,6 +206,28 @@ const et = (p, h, t) => c.progresoEtapa_(p, h || {}, t || T0);
   delete c.motionAtorados_; delete c.motionOtraVez_;
 }
 
+/* 5e. Un trámite de Los 4 en la isla (Decisión 124; Juan, 18-dic-2026: la píldora A con su línea al estilo de Progreso):
+   su fijado lleva sus pasos (como mucho 8, una letra por estado) y sus hechos y total reales; un pedido normal no. */
+{
+  Object.keys(PROPS).forEach(k => delete PROPS[k]);
+  LISTA = [P({ id: 'pjN', nombre: 'Un pedido normal', actualizado: Date.now() - MIN })];
+  const pasos = ['Antecedentes', 'Partida', 'Cita', 'Pagar tasa', 'Entregar'].map((t, i) => ({ i, t, estado: i < 2 ? 'listo' : i === 2 ? 'atorado' : 'los4', rol: i ? 'navegador' : 'buscador', porque: i === 2 ? 'La página de citas no abre' : '' }));
+  c.tramitesRevisar_ = () => [{ id: 'tr:c4x', pedido: 'c4x', que: 'Trámite de ejemplo', pasos, estado: 'atorado', ahora: 2, hechos: 2, total: 5, te_toca: null, mov: Date.now() - MIN }];
+  c.progresoFijar_({ id: 'pjN', fijar: true });
+  const r = c.progresoListaApi_({ ses: 1 }, { solo_fijados: true });
+  const ft = r.fijados.find(x => x.id === 'tr:c4x'), fn = r.fijados.find(x => x.id === 'pjN');
+  ok(ft && ft.pasos.length === 5 && ft.pasos.map(p => p.e).join('') === 'lla44' && ft.hechos === 2 && ft.total === 5, 'el trámite en la isla lleva su línea: un punto por paso (l listo · a atorado · 4 Los 4 que espera) y sus hechos reales');
+  ok(fn && !('pasos' in fn), 'un pedido normal no cambia: su línea de 7 sale de la etapa');
+  const lt = c.progresoListaApi_({ ses: 1 }, {}).pedidos.find(x => x.id === 'tr:c4x');
+  ok(lt && lt.tramite.pasos[2].porque === 'La página de citas no abre' && lt.tramite.pasos[1].rol === 'navegador' && lt.tramite.ahora === 2 && !lt.tramite.pasos.some(p => p.trabaja), 'la hoja del trámite trae cada paso con su rol y, el atorado, su porqué (tras él nadie trabaja)');
+  /* La página y la píldora solo dibujan (alma/progreso.html, js/progreso-isla.js) */
+  const PG = fs.readFileSync(path.join(__dirname, '..', 'alma', 'progreso.html'), 'utf8'), PI = fs.readFileSync(path.join(__dirname, '..', 'js', 'progreso-isla.js'), 'utf8');
+  ok(/x\.trabaja\) return \{ c: "ahora"/.test(PG) && !/"los4"\) prim = /.test(PG), 'la página dibuja el que trabaja con lo que manda el Hub (no lo calcula)');
+  ok(/tramite_ya: \{ pedido: p\.tramite\.pedido, paso: p\.tramite\.te_toca\.i \}/.test(PG) && /#det-tramite-ya/.test(PG), '«Ya lo hice» del trámite va por cuatro · tramite_ya y vuelve a encenderse si el Hub falla');
+  ok(/e\.tramite && e\.tono === "detenido" \? ROJO/.test(PI), 'la píldora de un trámite atorado sale roja');
+  delete c.tramitesRevisar_;
+}
+
 /* 5b. En main solo cuenta lo que publica: un «bots» en rojo después de unir no es «falló al publicar»; la app toma su
    versión de la corrida de TestFlight aunque el trabajo se llame «app». */
 {
@@ -319,6 +341,10 @@ const et = (p, h, t) => c.progresoEtapa_(p, h || {}, t || T0);
   const visible = (pag + isla).replace(/<style[\s\S]*?<\/style>/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
   ok(!/barra de progreso|porcentaje/i.test(visible) && !/["'][^"'\n]*\d\s*%[^"'\n]*["']/.test(visible), 'la página y la isla no hablan de porcentajes ni de «barra de progreso» (Pedido en órbita)');
   ok(/data-una-pantalla|viewport/.test(pag) && /AlmaCuatroColores\.chispa/.test(pag), 'la página dibuja los puntos con el mini universo de Los 4 (AlmaCuatroColores.chispa)');
+  /* Hub #1856: una respuesta «ok» sin la lista (el servidor a medias) rompía la página con un error de JavaScript. */
+  const guarda = (pag.match(/^ *(if \(j\.ok && !Array\.isArray\(j\.pedidos\)\) j = .*?;)(?: *\/\/.*)?$/m) || [])[1];
+  const pasa = j => new Function('j', guarda + ' return j;')(j);
+  ok(guarda && pasa({ ok: true }).ok === false && pasa({ ok: true }).error && pasa({ ok: true, pedidos: [] }).ok === true && pag.indexOf(guarda) < pag.indexOf('D = j;'), 'la página aguanta una respuesta sin la lista: dice que intentes de nuevo y no se rompe (Hub #1856)');
   const sinCambios = pag.replace(/function pintarCambios[\s\S]*?\n  \}\n/, '');
   ok(/function pintarCambios/.test(pag) && !/prs|github|Ver el cambio/i.test(sinCambios.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '')), 'Decisión 143 · nada de GitHub en la pantalla: los cambios solo en el reporte (?cambios=1)');
   ok(/data-g="' \+ g/.test(pag) && /pruebaElegir/.test(pag) && /pendienteResponder/.test(pag) && /pendienteResolver/.test(pag), 'Decisión 143 · filtros que filtran y la decisión ahí mismo (los caminos de Pruebas y Pendientes)');

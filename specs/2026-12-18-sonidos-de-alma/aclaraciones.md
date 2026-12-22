@@ -9,4 +9,4 @@
 | Cómo suenan en la app | tinta (pedido por Alma, elige Claude) | Los de barra como sonido del sistema: respetan el silencio del iPhone y no tocan la llamada; el volumen va en el WAV | Decisión 154, 22-dic-2026 |
 | Cuándo callan | tinta (pedido por Alma, elige Claude) | En la llamada viva, Modo conferencia, la Sala, Solo texto, Modo calma, a menos de 0,8 s de la campana; inicio y fin como antes | Decisión 154, 22-dic-2026 |
 | Qué es el botón clave | tinta (pedido por Alma, elige Claude) | Elegir en una prueba, el sí de la Esfera, el «Sí» de la tarjeta de la isla y Unir; suena al confirmar | Decisión 154, 22-dic-2026 |
-| Modo calma | tinta (pedido por Alma, elige Claude) | Aún no existe en el código: la puerta lee html.sa-calma o data-calma; no se construye aquí | Decisión 154, 22-dic-2026 |
+| Modo calma | tinta (pedido por Alma, elige Claude) | La puerta lee html[data-calma] (el Modo calma de SAPublico, js/sa-publico.js) o html.sa-calma: con él, la isla y las barras callan | Decisión 154, 22-dic-2026 |

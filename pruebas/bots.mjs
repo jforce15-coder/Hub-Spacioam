@@ -311,15 +311,29 @@ async function probar(browser, base, pag, bot) {
 }
 
 /* ── El mapa de funciones: cada función que Juan usa, comprobada en su página ── */
-const MAPA_DISP = { telefono: { id: 'mapa', nombre: 'Mapa · iPhone', disp: devices['iPhone 13'], estilo: 'normal' }, computadora: { id: 'mapa', nombre: 'Mapa · computadora', disp: { viewport: { width: 1280, height: 800 } }, estilo: 'normal' } };
+const MAPA_DISP = { telefono: { id: 'mapa', nombre: 'Mapa · iPhone', disp: devices['iPhone 13'], estilo: 'normal' }, computadora: { id: 'mapa', nombre: 'Mapa · computadora', disp: { viewport: { width: 1280, height: 800 } }, estilo: 'normal' },
+  /* app: el iPhone 13 a pantalla completa, como la vista web de la app de Alma (sin las barras de Safari). Lo que solo vive en la
+     app y se esconde si no cabe (Alma guía, arriba de la roca) se mide aquí (Hub #1856). */
+  app: { id: 'mapa', nombre: 'Mapa · app de iPhone', disp: { ...devices['iPhone 13'], viewport: { width: 390, height: 844 } }, estilo: 'normal' } };
 async function recorrerFuncion(browser, base, f) {
   const b = f.bot, bot = MAPA_DISP[b.ancho || 'telefono'], falta = [];
   const ctx = await contexto(browser, bot, !b.sin_sesion);
   const page = await ctx.newPage();
   const verse = async (sel) => { try { await page.locator(sel).first().waitFor({ state: 'visible', timeout: 5000 }); return true; } catch (e) { return false; } };
+  /* llamar: abre lo que no tiene un botón fijo con una función de la página, por su nombre (p. ej. «AlmaAlice.abrir»); nada
+     de código suelto: solo un nombre con puntos que lleve a una función de window. Después mira lo de «luego». */
+  const llamar = async () => {
+    const r = await page.evaluate((n) => { if (!/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/.test(n)) return 'nombre raro'; const fn = n.split('.').reduce((o, k) => o && o[k], window); if (typeof fn !== 'function') return 'no existe'; fn(); return ''; }, b.llamar).catch((e) => 'falló (' + String(e.message || e).slice(0, 60) + ')');
+    if (r) { falta.push('no se puede llamar ' + b.llamar + ': ' + r); return; }
+    await page.waitForTimeout(2500);
+    if (!b.tocar) for (const s of b.luego || []) if (!(await verse(s))) falta.push('al llamar ' + b.llamar + ' no aparece ' + s);
+  };
   try {
     await abrir(page, (VIVO ? 'https://hub.spacioam.com/' : base) + b.pagina);
     await page.waitForTimeout(1200);
+    /* Sin botón que tocar, lo que se abre con «llamar» se llama ANTES de mirar «ver» y «texto»: son de lo que abre (Hub #1856:
+       «Alma guía» y «Mandado de transporte» se miraban antes de llamar su demo y salían «no se ve» siempre). */
+    if (b.llamar && !b.tocar) await llamar();
     for (const s of b.ver || []) if (!(await verse(s))) falta.push('no se ve ' + s);
     if (b.texto) { const t = await page.evaluate(() => document.body ? document.body.innerText : '').catch(() => ''); if (t.toLowerCase().indexOf(b.texto.toLowerCase()) < 0) falta.push('no dice «' + b.texto + '»'); }
     if (b.tocar && !falta.length) {
@@ -336,12 +350,8 @@ async function recorrerFuncion(browser, base, f) {
         }); await page.waitForTimeout(600); for (const s of b.luego || []) if (!(await verse(s))) falta.push('al tocar ' + b.tocar + ' no aparece ' + s); }
       catch (e) { falta.push('no se puede tocar ' + b.tocar); }
     }
-    /* llamar: abre lo que no tiene un botón fijo con una función de la página, por su nombre (p. ej. «AlmaAlice.abrir»); nada
-       de código suelto: solo un nombre con puntos que lleve a una función de window */
-    if (b.llamar && !falta.length) {
-      const r = await page.evaluate((n) => { if (!/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/.test(n)) return 'nombre raro'; const fn = n.split('.').reduce((o, k) => o && o[k], window); if (typeof fn !== 'function') return 'no existe'; fn(); return ''; }, b.llamar).catch((e) => 'falló (' + String(e.message || e).slice(0, 60) + ')');
-      if (r) falta.push('no se puede llamar ' + b.llamar + ': ' + r); else await page.waitForTimeout(2500);
-    }
+    /* con botón que tocar, «llamar» va después de tocarlo (la función llamar, arriba) */
+    if (b.llamar && b.tocar && !falta.length) await llamar();
     /* Sin textos fuera de sus botones (Juan, 17-dic-2026, Modo Alice: «hay textos que aparecen por encima de los bordes de los
        botones»): cada elemento a la vista de sin_desborde guarda su texto adentro (nada se sale de su caja por más de 1,5 px; si
        no cabe, se corta con «…»: text-overflow ellipsis) y el botón entero cabe en la pantalla. */

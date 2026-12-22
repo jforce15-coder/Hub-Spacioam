@@ -21,7 +21,7 @@ for (const f of mapa.funciones || []) {
   conBot++;
   const pag = path.join(R, f.bot.pagina || '');
   if (!f.bot.pagina || !fs.existsSync(pag)) { mal('«' + f.id + '»: la página ' + f.bot.pagina + ' no existe. Si la moviste, corrige el mapa.'); continue; }
-  if (!/^(telefono|computadora)$/.test(f.bot.ancho || 'telefono')) mal('«' + f.id + '»: ancho es «telefono» o «computadora».');
+  if (!/^(telefono|computadora|app)$/.test(f.bot.ancho || 'telefono')) mal('«' + f.id + '»: ancho es «telefono», «computadora» o «app» (el iPhone a pantalla completa, como en la app).');
   const html = fs.readFileSync(pag, 'utf8');
   if (f.bot.llamar && !/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/.test(f.bot.llamar)) mal('«' + f.id + '»: llamar es el nombre de una función de la página (p. ej. «AlmaAlice.abrir»), sin código.');
   if (f.bot.sin_desborde && !([].concat(f.bot.sin_desborde).every((x) => typeof x === 'string' && x))) mal('«' + f.id + '»: sin_desborde es una lista de selectores (los botones cuyo texto no puede salirse).');

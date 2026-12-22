@@ -458,6 +458,7 @@
       if (otraVez) { otraVez = false; setTimeout(function () { cargar(true); }, 0); }
       var vieja = mio < fresca;   // salió antes de que contestaras: no reabre la pregunta
       j = j || { ok: false };
+      if (j.ok && !Array.isArray(j.pedidos)) j.pedidos = [];   // un «ok» sin lista se pinta como «Nada en curso», no se cae (bots, #1856)
       if (!j.ok && D && D.ok) { avisar(j.error || "No pude actualizar."); return; }   // con algo ya pintado, se queda y avisa
       var txt = JSON.stringify(j.pedidos || j.error || "") + (j.lugares || "");
       var abierta = $("det").classList.contains("on");
@@ -495,7 +496,7 @@
   function encender() { if (!reloj) reloj = setInterval(cargar, 60000); }
   function apagar() { if (reloj) { clearInterval(reloj); reloj = null; } }
   document.addEventListener("visibilitychange", function () { if (document.hidden) apagar(); else { cargar(); encender(); } });
-  if (!CAMBIOS && !window.ALMA_PROGRESO && window.SACopia) { var ck = copiaClave(), f = ck ? SACopia.leer(ck) : null; if (f && f.datos && f.datos.pedidos.length) { D = f.datos; pintar(); } }
+  if (!CAMBIOS && !window.ALMA_PROGRESO && window.SACopia) { var ck = copiaClave(), f = ck ? SACopia.leer(ck) : null; if (f && f.datos && Array.isArray(f.datos.pedidos) && f.datos.pedidos.length) { D = f.datos; pintar(); } }
   cargar(); encender();
 })();
 </script>

@@ -138,7 +138,7 @@ function pendCrear_(adm, c, o) {
   }
   var fila = { id: 'pd' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), ts: Date.now(), email: adm.email, tipo: c.tipo, area: c.area, proyecto: String(c.proyecto || '').slice(0, 60),
     titulo: tituloCorto_(c.titulo, 100), resumen: String(c.resumen || '').slice(0, 300), detalle: String(o.detalle || '').slice(0, 4000),
-    tarjeta: c.tarjeta ? JSON.stringify(c.tarjeta).slice(0, 1500) : '', acciones: JSON.stringify(c.acciones || []), estado: 'abierto', origen: o.origen || '', ret_id: it ? it.id : '', importancia: c.importancia || 2, tema_id: o.tema || '', motivo: '', repregunta: '', contexto: ctx || marca ? JSON.stringify(ctx || marca) : '' };
+    tarjeta: c.tarjeta ? JSON.stringify(c.tarjeta) : '', acciones: JSON.stringify(c.acciones || []), estado: 'abierto', origen: o.origen || '', ret_id: it ? it.id : '', importancia: c.importancia || 2, tema_id: o.tema || '', motivo: '', repregunta: '', contexto: ctx || marca ? JSON.stringify(ctx || marca) : '' };
   /* Lo que espera a Juan es un tema (temas.js): el del turno o uno propio que se cierra cuando la tarjeta se resuelve. */
   if (c.tipo === 'atencion' && !fila.tema_id) { try { fila.tema_id = temaCrear_(adm, { tipo: 'pendiente', titulo: fila.titulo, origen: 'pendiente', origen_id: fila.id, ultimo_paso: fila.resumen.slice(0, 200), espera: 'juan' }).id; } catch (e) { console.error('pendCrear_ tema: ' + e); } }
   /* Si la hoja no se puede escribir (candado ocupado), la notificación igual sale (25-nov-2026: antes se perdía todo). */
@@ -509,6 +509,9 @@ function pendResponder_(ses, b) {
       var rPm = (typeof amenTarjetaRespondida_ === 'function' ? amenTarjetaRespondida_(ses, adm, x, texto) : null) || promTarjetaRespondida_(ses, adm, x, texto);
       if (rPm) return rPm;
     }
+    /* La respuesta pública de una reseña difícil: publicar, otra versión, no responder, o la suya (resenas.js).
+       Decisión 168 (docs/decisiones/168-resenas-dificiles-se-responden-solas.md) */
+    if (x.origen === 'resenas' && typeof resenaTarjetaRespondida_ === 'function') { var rRs = resenaTarjetaRespondida_(ses, adm, x, texto); if (rRs) return rRs; }
     /* Un borrador para Claude sin enviar (chat.js): «Mándalo», «Agregar algo» o «No lo envíes» desde la tarjeta. */
     if (x.origen === 'claude_borrador') {
       var rb = chatBorradorTurno_(adm, null, texto, canal, { desdeTarjeta: true });

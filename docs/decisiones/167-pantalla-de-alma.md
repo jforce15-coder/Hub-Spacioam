@@ -32,9 +32,10 @@ Lo técnico que eligió Claude (pedido por Alma; cambiable):
 - **La nube queda de respaldo:** si `js/alma-pantalla.js` no cargó, la nube de siempre sale con todas sus reglas (Decisión 056
   sigue revisada por `.github/nube-piensa.js`). Con la Pantalla, «Escucha lo que pienso» es su widget y abre la misma lista.
   «O la nube o el GIF» sigue igual: `nubePresente()` cuenta también cuando el widget está.
-- **Por hacer (siguiente paso del mismo proyecto):** el widget «lo que te toca» (avisos de la isla que piden algo, con 2
-  respuestas rápidas), el widget «avance» en lugar de las órbitas, el widget que se vuelve la primera burbuja del chat y los
-  tamaños de la barra de arriba.
+- **Widgets con lo tuyo** (`js/alma-widgets.js`, 22-dic-2026): «lo que te toca» (la decisión que más urge; «Decidir» la abre con sus
+  opciones) y «avance» (un pedido que se mueve; «Ver» abre su línea de tiempo), que calla si la Isla ya lo muestra. Leen lo que la
+  página ya trajo: sin reloj ni pedidos propios.
+- **Por hacer:** el widget que se vuelve la primera burbuja del chat, el dibujito y los tamaños de la barra de arriba.
 
 ## Por qué
 - Una sola cosa a la vez arriba de Alma: el público de Alma se distrae fácil y lo suelto se pierde.
@@ -48,5 +49,5 @@ Lo técnico que eligió Claude (pedido por Alma; cambiable):
 - `AlmaGuia.reglas` se queda intacto (lo usa `.github/alma-guia.js`).
 
 ## Dónde vive
-`js/alma-pantalla.js`, `js/alma-guia.js` (pintar), `js/alma-piensa.js` (nube()), `js/alma-chatvoz.js` (mostrar/esconder),
+`js/alma-pantalla.js`, `js/alma-widgets.js`, `js/alma-guia.js` (pintar), `js/alma-piensa.js` (nube()), `js/alma-chatvoz.js` (mostrar/esconder),
 `alma/inicio.html`, `.github/pantalla-alma.js`. Cada uno lleva la línea «Decisión 167 (…)».

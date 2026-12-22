@@ -114,6 +114,7 @@
       var mo = L.filter(function (b) { return b.id === 'moment'; }), conFrase = mo.length || (V.msg && !msgMu) || mu || P.ocupada('piensa');
       P.poner('guia', conFrase ? { texto: msgMu ? frase(ctx, V.m) : f, botones: mo, ocupado: V.ocupado, toca: function (b) { if (b) tocar(b); } } : null);
       P.poner('musica', mu ? { musica: mu, ocupado: V.ocupado, toca: function (b) { if (b) tocar(b); } } : null);
+      if (w.AlmaWidgets && !V.demo) AlmaWidgets.poner(P);   // «lo que te toca» y el avance de un pedido (js/alma-widgets.js)
       g.setAttribute('data-contexto', ctx);
       var r = P.pintar(g);
       if (r.cambio) g._alto = 0;

@@ -60,6 +60,7 @@ function decisionContexto_(x) {
   var r = typeof x.recomendada === 'string' ? { texto: x.recomendada } : (x.recomendada || {});
   var out = { pasaba: L(x.pasaba, 360), problema: L(x.problema, 240), necesito: L(x.necesito, 240), opciones: ops, recomendada: { texto: L(r.texto, 100), porque: L(r.porque, 200) } };
   if (!out.pasaba || !out.problema || !out.necesito || !ops.length || !out.recomendada.texto || !out.recomendada.porque || ops.indexOf(out.recomendada.texto) < 0) return null;
+  if (x.armada) out.armada = 1;   // la armó el modelo barato (decisionpieza.js)
   if (x.si) out.si = L(x.si, 200);
   if (x.no) out.no = L(x.no, 200);
   /* El contexto completo y lo que siempre debe traer (contextoaprende.js; Juan, 17-dic-2026: «el huésped, ¿qué es lo que
@@ -160,8 +161,6 @@ var MENSAJE_ACCION_ = {
   huesped_espera: [{ texto: 'Abrir la conversación', ir: true, recomendada: true }, { texto: 'Ya lo atiendo yo' }, { texto: 'Que lo vea el equipo' }],
   promesa_sube: [{ texto: 'Ver la conversación', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   promesa_vencida: [{ texto: 'Ver la conversación', ir: true, recomendada: true }, MENSAJE_LUEGO_],
-  claude_pregunta: [{ texto: 'Ver la duda', ir: true, recomendada: true }, MENSAJE_LUEGO_],
-  claude_fallo: [{ texto: 'Ver qué pasó', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   /* Claudio sin dónde trabajar: ni el plan ni la API (claudiodonde.js). Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md) */
   claudio_espera: [{ texto: 'Ver el gasto', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   /* La reserva de cupo para huéspedes del cupo de Google en peligro (cupodonde.js). Decisión 133 (docs/decisiones/133-reserva-de-huespedes-y-fondo-en-github.md) */
@@ -180,7 +179,9 @@ var MENSAJE_ACCION_ = {
 };
 /* Lo que solo se lee (se queda en Notificaciones, la isla no lo cuenta). Un tipo nuevo de avisotexto.js va en una de las cuatro
    listas (MENSAJE_ACCION_, MENSAJE_PROGRESO_, MENSAJE_RESUMEN_ o esta): lo revisa .github/notif-ajustes.js (bloque 14). */
-var MENSAJE_SOLO_LEER_ = ['claude_consulta', 'agenda_salir', 'video_fallo', 'vigilancia_paso', 'vigilancia_error', 'vigilancia_vencio',
+/* claude_pregunta solo sale en la isla con sus opciones de verdad (contexto, decisionpieza.js); sin ellas se lee en
+   Notificaciones. claude_fallo es técnico: nunca le pide nada a Juan. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
+var MENSAJE_SOLO_LEER_ = ['claude_pregunta', 'claude_fallo', 'claude_consulta', 'agenda_salir', 'video_fallo', 'vigilancia_paso', 'vigilancia_error', 'vigilancia_vencio',
   'vuelo_sin_hora', 'vuelo_cancelado', 'vuelo_aterrizo', 'vuelo_fallo', 'voz_uso_80', 'voz_local', 'voz_iphone', 'voz_hibrida_reporte', 'kindle_nuevo'];
 /* El Resumen de la isla (resumenisla.js): una cuarta clase, 'resumen'. No pide algo ni es avance: sale dos veces al día,
    callado, y trae sus propios botones (los pide la página con «resumen_isla»). Va ANTES de 'accion'.

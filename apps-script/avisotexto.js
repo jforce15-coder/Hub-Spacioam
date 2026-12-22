@@ -61,14 +61,14 @@ function avisoTexto_(tipo, d) {
     /* Lo que respondió el desarrollo (paraclaude.js). Sin «Claudio»: lo dice Alma, como trabajo suyo. */
     case 'claude_pregunta': out = { titulo: 'Necesito tu respuesta',
       texto: 'Revisé lo que me pediste de ' + q(d.titulo) + ' y tengo una duda antes de seguir; necesito tu respuesta.',
-      datos: [lin('Pedido', d.titulo), lin('La duda', det), 'Dónde: en el Centro de mando, con las opciones'], voz: det }; break;
+      datos: [lin('Pedido', d.titulo), lin('La duda', det), d.opciones ? 'Dónde: aquí mismo, elige una' : 'Dónde: en el Centro de mando, con las opciones'], voz: det }; break;
     /* Claudio une y publica solo (Juan, 17-nov-2026, pc1794936657400): no se le pide a Juan que lo una. */
     case 'claude_listo': out = { titulo: 'Cambio listo',
       texto: 'Ya quedó el cambio para ' + q(d.titulo) + '; se publica solo en cuanto pasa sus revisiones.',
       datos: [lin('Pedido', d.titulo), 'Qué falta: nada de tu parte', 'Dónde: en tu chat con Alma'] }; break;
     case 'claude_fallo': out = { titulo: 'No se pudo',
-      texto: 'Intenté ' + q(d.titulo) + ', pero no se pudo terminar; necesito que lo revises para ver cómo seguimos.',
-      datos: [lin('Pedido', d.titulo), lin('Qué pasó', det || 'no quedó terminado'), 'Qué falta: que me digas cómo seguir'], voz: det ? 'El motivo: ' + det : '' }; break;
+      texto: 'Intenté ' + q(d.titulo) + ', pero no se pudo terminar. No tienes nada que decidir.',
+      datos: [lin('Pedido', d.titulo), lin('Qué pasó', det || 'no quedó terminado'), 'Qué falta: nada que decidir'], voz: det ? 'El motivo: ' + det : '' }; break;
     /* Un paso de un trámite de Los 4 le toca a Juan (tramitepasos.js): qué paso, qué hace él y dónde.
        Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md) */
     case 'tramite_te_toca': out = { titulo: 'Te toca a ti',

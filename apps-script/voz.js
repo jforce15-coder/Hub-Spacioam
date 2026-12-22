@@ -2125,6 +2125,7 @@ function avisoAbrir_(a, pd, orb) {
   if (a.prueba) return null;
   return (a.conv && de('conv', a.conv))
     || (pd && pd.tipo === 'atencion' && de('pend', pd.id))
+    || (a.tipo === 'claude_pregunta' && a.decide && (a.pedidos || [])[0] && de('pend', 'mp:' + a.pedidos[0]))   // su respuesta va al mismo trabajo (pendResponder_)
     || (a.lista || a.sin_historial ? null : de('noti', 'av:' + a.id + ':' + a.ts))
     || (pd && de('noti', pd.id))
     || (orb && de('orbita', orb));

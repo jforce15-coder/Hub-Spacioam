@@ -576,10 +576,10 @@
     },
     {
       "id": "pendientes-temas", "funcion": "Centro de mando · Todo por temas", "app": "Alma",
-      "para_juan": "Abro el Centro de mando y veo todo por temas, en el vidrio del tablero del iPad: arriba cuántas cosas hay por decidir, probar, leer y en curso; cada esfera es una tarjeta con sus proyectos. Al tocar algo por decidir veo qué pasaba, qué necesita de mí y qué me proponen, contesto Sí · No · Nota o lo hablo con quien lo pide (Claudio o Alma). La roca de Alma sigue a la vista arriba.",
-      "como_verificar": ["En la app, toca el Centro de mando: ves Temas · Tareas, las cuentas y las esferas en tarjetas de vidrio sobre el atardecer.", "La roca de Alma queda arriba, junto a cerrar; tocarla cierra el Centro de mando.", "Toca una esfera y luego algo por decidir: ves Qué pasaba, Qué necesito de ti, Sí · No · Nota y «Háblalo con»."],
+      "para_juan": "Abro el Centro de mando y veo todo por temas, en el vidrio del tablero del iPad: arriba cuántas cosas hay por decidir, probar, leer y en curso; cada esfera es una tarjeta con sus proyectos. Al tocar algo por decidir veo qué pasaba, qué necesita de mí y qué me proponen, elijo A · B · C (con la recomendada marcada) o pongo mi propia versión; en Para ti van en Desarrollo, Operativas y Administrativas, y lo que no pide decidir nada queda en Notificaciones. La roca de Alma sigue a la vista arriba.",
+      "como_verificar": ["En la app, toca el Centro de mando: ves Temas · Tareas, las cuentas y las esferas en tarjetas de vidrio sobre el atardecer.", "La roca de Alma queda arriba, junto a cerrar; tocarla cierra el Centro de mando.", "Toca una esfera y luego algo por decidir: ves Qué pasaba, Qué necesito de ti, las opciones A · B · C y «Tu propia versión»."],
       "bot": null, "sin_bot": "Necesita la sesión del administrador principal con pendientes reales; la forma y las funciones puras las cuida la revisión.",
-      "revisiones": [".github/pendientes-temas.js"]
+      "revisiones": [".github/pendientes-temas.js", ".github/decision-con-opciones.js"]
     },
     {
       "id": "pruebas-guiadas", "funcion": "Pruebas guiadas", "app": "Alma",

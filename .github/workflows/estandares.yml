@@ -760,6 +760,9 @@ jobs:
       - name: El contexto que aprende, la decisión de una promesa trae lo que pidió, lo prometido, la regla y si es viable, y «me falta X» lo agrega a su tipo (dobles)
         # 17-dic: a Juan le llegó una promesa de huésped adicional sin qué pidió, sin la regla ni la capacidad. Decisión 095.
         run: node .github/contexto-aprende.js apps-script
+      - name: Toda decisión trae qué pasa, sus opciones y «Tu propia versión»; lo que no se puede decidir va a Notificaciones; tres clases (dobles)
+        # 22-dic: la isla decía «Ver la duda» y Decidir, «Háblalo con Claudio»; ninguna traía opciones. Decisión 166.
+        run: node .github/decision-con-opciones.js apps-script
       - name: La tarjeta de decisión tiene un solo scroll y nada tapa su texto (sin sticky, sin scroll anidado, touchmove pasivo)
         # 17-dic: en el Centro de mando el pie con A · B · C tapaba «Si dices sí» y el scroll se quedaba atorado. Decisión 095.
         run: node .github/decision-un-scroll.js

@@ -40,5 +40,6 @@ Algo que Juan decidió y es privado: `{"mejora":1,"action":"memoria","id":"<id>"
 `{"mejora":1,"action":"respuesta","id":"<id>","llave":"<llave>","estado":"listo|pregunta|fallo","voz":"…","detalle":"…","enlaces":["<PR>"],"rama":"…"}`
 - `voz`: lo que Alma dice; máximo 25 palabras, sin enlaces ni archivos. Di «Claudio», nunca «Claude».
 - `detalle`: lo que Juan lee, con la forma de la sección 5 de CLAUDIO.md.
+- Toda `pregunta` lleva 2 a 4 opciones con «• » y la mejor con «(recomendada)»: Juan decide ahí mismo (Decisión 166). Algo técnico que falla es `fallo`, no `pregunta`.
 - `micro.como_responder` explica acciones, opciones y guion. «llave» después de un primer intento = ya llegó; no lo repitas.
 Termina con una línea: qué hiciste y el número del PR.

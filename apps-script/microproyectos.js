@@ -262,7 +262,8 @@ function microRespuesta_(id, b, texto) {
     var cuerpo = String(b.detalle || '').trim(), op = chatOpciones_(cuerpo) || chatOpciones_(String(b.voz || '') + '\n' + cuerpo);
     m.estado = MICRO_ESTADOS_.pregunta;
     m.ultima_pregunta = (estado === 'fallo' ? 'Claudio no pudo: ' : '') + (op && op.pregunta ? op.pregunta : String(b.voz || cuerpo).trim()).slice(0, 600);
-    m.opciones = op && estado === 'pregunta' ? op.opciones.slice(0, 5) : [];
+    m.opciones = op && op.opciones.length >= 2 ? op.opciones.slice(0, 5) : [];
+    if (m.opciones.length >= 2) m.ultima_pregunta = m.ultima_pregunta.replace(/^Claudio no pudo: /, '');   // trae opciones: es una pregunta, no un fallo. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md)
   } else {
     m.ultima_pregunta = ''; m.opciones = [];
     m.estado = m.pr && !microPrTermino_(m) ? MICRO_ESTADOS_.listo : m.pr ? MICRO_ESTADOS_.unido : MICRO_ESTADOS_.cerrado;
@@ -387,7 +388,12 @@ function microTarjetas_(adm) {
         pasos: est === 'publicado' ? ['Pruébalo.'] : est === 'fallo_pub' ? ['Escríbele a Alma en tu chat: «falló la publicación de ' + m.nombre + '».'] : [], enlaces: est === 'fallo_pub' ? [m.pr] : [] }));
       return;
     }
+    /* «Claudio no pudo» por algo técnico no es una decisión de Juan. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
+    if (m.estado === MICRO_ESTADOS_.pregunta && typeof decisionFalloTecnico_ === 'function' && decisionFalloTecnico_(m.ultima_pregunta)) {
+      out.push(Object.assign(base, { estado: 'fallo', resumen: m.ultima_pregunta, enlaces: m.pr ? [m.pr] : [] })); return;
+    }
     if (m.estado === MICRO_ESTADOS_.pregunta) {
+      var cxM = typeof decisionMicroCtx_ === 'function' ? decisionMicroCtx_(m) : null; if (cxM && cxM.recomendada) base.contexto = cxM;
       out.push(Object.assign(base, { estado: 'pregunta', resumen: m.ultima_pregunta || 'Claudio te pregunta algo.', responder: true,
         tarjeta: (m.opciones || []).length >= 2 ? { tipo: 'pregunta', esfera: 'Propósito', subcategoria: 'Desarrollo', opciones: m.opciones } : null,
         pregunta: (m.opciones || []).length >= 2 ? '' : m.ultima_pregunta, enlaces: m.pr ? [m.pr] : [] }));

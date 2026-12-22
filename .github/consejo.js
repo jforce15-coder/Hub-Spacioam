@@ -387,5 +387,11 @@ const conSeg = s => pr(bloque({}, { toca: 'envíos', seg: s }));
 ok(['ALTO arreglado: sin turno de Juan no sale', '(revisor-seguridad) MEDIO arreglado: nunca sigue al camino de voz', 'Sin crítico ni alto; la puerta se cierra antes', 'OK. El aviso va con texto fijo'].every(conSeg) && ['OK', 'OK: bien', 'lo miré y está arreglado', 'ALTO: sale sin el sí, arreglado después', 'MEDIO arreglado: el texto; ALTO anotado: sale sin el sí', 'todo OK con los envíos de este PR'].every(s => !conSeg(s)), 'Seguridad: empieza por «OK:» o «<GRAVEDAD> arreglado:» y dice qué miró');
 ok(tiposQueFaltan(['documento'], ['apps-script/x.js', 'alma/x.html', 'Alma/X.swift', 'docs/x.html']).join() === 'app,backend,pagina' && !tiposQueFaltan(['backend', 'pagina'], ['apps-script/x.js', 'js/x.js', 'CLAUDE.md']).length, 'tipo: avisa si los archivos son de otro tipo, y calla si cuadra');
 
+/* En todos los repos (enmienda del 22-dic-2026): alma-app y las satélites llaman a esta misma revisión; el login de una satélite pide Seguridad. */
+const reusable = existe('.github/workflows/consejo-pr.yml') ? leer('.github/workflows/consejo-pr.yml') : '';
+ok(/^\s*workflow_call:/m.test(reusable) && /consejo\.js\b[^\n]*--pr\b/.test(reusable) && /CUERPO:\s*\$\{\{\s*inputs\.cuerpo\s*\}\}/.test(reusable) && reusable.split('\n').filter(l => l.includes('${{')).every(l => /^\s+[A-Z_]+:\s*\$\{\{\s*inputs\.\w+\s*\}\}\s*$/.test(l)),
+  'consejo-pr.yml: la revisión que llaman los otros repos (workflow_call) corre consejo.js --pr y el cuerpo entra solo por env');
+ok(!pr(bloque(), ['sa-auth-client.js']) && !pr(bloque(), ['sa-sso.js']) && pr(bloque({}, { seg: SEG }), ['sa-sso.js']), 'Seguridad: el login de las apps satélite (sa-auth-client.js, sa-sso.js) la pide');
+
 console.log(fallo ? 'Consejo de expertos: hay que arreglar lo de arriba.' : 'Consejo de expertos: todo bien.');
 process.exit(fallo);

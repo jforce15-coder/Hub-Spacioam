@@ -1,0 +1,55 @@
+# Consejo de expertos en todos los repos (Decisión 114 › enmienda «En todos los repos», 22-dic-2026).
+# Una sola revisión: alma-app, Hola, Epi, Mi, Grow, Docs y The Gentle Stoic Parent la llaman desde su .github/workflows/consejo.yml
+# (uses: jforce15-coder/Hub-Spacioam/.github/workflows/consejo-pr.yml@main). Corre la misma `.github/consejo.js --pr` del Hub
+# contra el PR del repo que llama: el bloque «Consejo» en el cuerpo y Seguridad si toca sus casos.
+# El cuerpo del PR entra solo por env (nunca interpolado en run) y el trabajo solo lee: quien lo llama, sin `secrets: inherit`
+# y con `permissions: contents: read`.
+name: Consejo (revisión reutilizable)
+
+on:
+  workflow_call:
+    inputs:
+      cuerpo:
+        description: Cuerpo del PR
+        type: string
+        required: false
+        default: ""
+      base:
+        description: Rama base del PR
+        type: string
+        required: false
+        default: main
+
+permissions:
+  contents: read
+
+jobs:
+  consejo:
+    name: El PR trae el bloque «Consejo»
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: repo
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: jforce15-coder/Hub-Spacioam
+          ref: main
+          path: hub
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            .github/consejo.js
+            .claude/skills/consejo
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.23.5"
+      - name: El bloque «Consejo» (guías usadas y qué se comprobó, o «no aplica» con su porqué) y Seguridad si toca sus casos
+        working-directory: repo
+        env:
+          CUERPO: ${{ inputs.cuerpo }}
+          BASE: ${{ inputs.base }}
+        run: node ../hub/.github/consejo.js ../hub --pr

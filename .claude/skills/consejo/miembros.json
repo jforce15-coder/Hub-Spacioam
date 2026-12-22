@@ -7,7 +7,7 @@
   "seguridad": { "agente": "revisor-seguridad", "titulo": "Seguridad", "solo_si": ["llaves", "dinero", "envíos", "datos privados", "sesiones", "roles"],
     "palabras": "llave|contrasena|token|diner|\\bpag(o|a|ar|os)\\b|cobr|\\benvi|\\bdatos? (privad|personal)|sesion|\\brol(es)?\\b|permiso",
     "lineas": { "envíos": "\\b(?:GmailApp|MailApp)\\.(?:sendEmail|createDraft)|\\.(?:replyAll|reply|forward)\\(|\\b\\w*[eE]nviar\\w*_\\s*\\(|\\benvioFreno_", "llaves": "(?:get|set|delete)Property\\([^)]*(?:KEY|TOKEN|SECRET|LLAVE|PASS)|\\bAuthorization\\b", "sesiones o roles": "\\b\\w*[pP]rincipal\\w*_\\s*\\(|\\b(?:audienciaDe|esAdmin\\w*|sesionLogin\\w*|accesosPorRol)_\\s*\\(" },
-    "archivos": ["^apps-script/(llaves|envio\\w*|salidahuesped|audiencia|privado|vozacceso|holaacceso|pagosepi|correo|programados|sesiones|escalar|contacto|recepcion)\\.js$", "^(login|pagar)/", "^usuarios\\.html$", "^js/sa-(auth-client|session)\\.js$", "^Alma/(\\w*Llavero|SesionAgente|SesionGuardadaReglas)\\.swift$"] },
+    "archivos": ["^apps-script/(llaves|envio\\w*|salidahuesped|audiencia|privado|vozacceso|holaacceso|pagosepi|correo|programados|sesiones|escalar|contacto|recepcion)\\.js$", "^(login|pagar)/", "^usuarios\\.html$", "^js/sa-(auth-client|session)\\.js$", "^sa-(auth-client|sso)\\.js$", "^Alma/(\\w*Llavero|SesionAgente|SesionGuardadaReglas)\\.swift$"] },
   "gravedades": ["CRÍTICO", "ALTO", "MEDIO", "BAJO"],
   "tipos": {
     "pagina": { "nombre": "Página o pantalla web del Hub", "suma": ["ux"], "cubre": ["diseno", "plataforma", "rendimiento"] },

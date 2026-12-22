@@ -4825,7 +4825,7 @@
     var bt = d.createElement("div"); bt.className = "bt";
     if (p.pr) { var vr = d.createElement("button"); vr.type = "button"; vr.className = "sec"; vr.textContent = "Ver arreglo"; vr.onclick = function () { w.open(p.pr, "_blank", "noopener"); }; bt.appendChild(vr); }
     if (p.estado === "arreglo" && p.pr && cfg.pendientes && cfg.pendientes.unir) { var un = d.createElement("button"); un.type = "button"; un.textContent = "Unir";
-      un.onclick = function () { tocado(un); un.disabled = true; un.textContent = "Uniendo…"; Promise.resolve(cfg.pendientes.unir(p.pr)).then(function (r) { un.textContent = r && r.ok ? "Unido" : "No se pudo"; if (!(r && r.ok)) un.disabled = false; pendCargar(); }, function () { un.textContent = "No se pudo"; un.disabled = false; }); }; bt.appendChild(un); }
+      un.onclick = function () { tocado(un); un.disabled = true; un.textContent = "Uniendo…"; Promise.resolve(cfg.pendientes.unir(p.pr)).then(function (r) { un.textContent = r && r.ok ? "Unido" : "No se pudo"; if (r && r.ok) sonidoAlma("clave"); if (!(r && r.ok)) un.disabled = false; pendCargar(); }, function () { un.textContent = "No se pudo"; un.disabled = false; }); }; bt.appendChild(un); }
     if (p.estado === "revisado") { var ot = d.createElement("button"); ot.type = "button"; ot.textContent = "Probar otra vez"; ot.onclick = function () { tocado(ot); pruebaAbrir(p); }; bt.appendChild(ot); }
     if (bt.children.length) cu.appendChild(bt);
     fila.appendChild(cu);
@@ -6056,7 +6056,7 @@
       x.onclick = function () { x.disabled = true; x.textContent = "Uniendo…";
         Promise.resolve(cfg.pendientes.unir(u)).then(function (r) {
           var no = r && r.no_unidos && r.no_unidos[0];
-          if (r && r.ok) { p.estado = "publicando"; p.resumen = "Ya lo uniste. GitHub lo está publicando."; p.unir = []; pendLista(); setTimeout(pendCargar, 4000); }
+          if (r && r.ok) { sonidoAlma("clave"); p.estado = "publicando"; p.resumen = "Ya lo uniste. GitHub lo está publicando."; p.unir = []; pendLista(); setTimeout(pendCargar, 4000); }
           else { x.disabled = false; x.textContent = "Unir"; var er = d.createElement("p"); er.className = "pq"; er.style.margin = "0 18px 12px"; er.textContent = (no && no.error) || (r && r.error) || "No se pudo unir."; bt.parentNode.insertBefore(er, bt); }
         }, function () { x.disabled = false; x.textContent = "Unir"; }); };
       bt.appendChild(x); });
@@ -6417,7 +6417,7 @@
         x.onclick = function () { x.disabled = true; x.textContent = "Uniendo…";
           Promise.resolve(cfg.pendientes.unir(u)).then(function (r) {
             var no = r && r.no_unidos && r.no_unidos[0];
-            if (r && r.ok) { p.estado = "publicando"; p.resumen = "Ya lo uniste. GitHub lo está publicando."; p.unir = []; pendLista(); setTimeout(pendCargar, 4000); }
+            if (r && r.ok) { sonidoAlma("clave"); p.estado = "publicando"; p.resumen = "Ya lo uniste. GitHub lo está publicando."; p.unir = []; pendLista(); setTimeout(pendCargar, 4000); }
             else { x.disabled = false; x.textContent = "Unir"; var er = d.createElement("p"); er.className = "pq"; er.textContent = (no && no.error) || (r && r.error) || "No se pudo unir."; cu.insertBefore(er, bt); }
           }, function () { x.disabled = false; x.textContent = "Unir"; }); };
         bt.appendChild(x); });
@@ -8426,7 +8426,59 @@
     if (!AL.escBtn && !E.ov.classList.contains("on")) { showStone(true); stoneRender(); hideCore(true); root.classList.add("san-escena"); E.ov.classList.add("on"); }
     escena(AL.escO); escQuieta();
   }
-  function libreMarca() { var o = !libre(), h = d.documentElement; if (h.classList.contains("san-ocupada") !== o) h.classList.toggle("san-ocupada", o); }
+  function libreMarca() { var o = !libre(), h = d.documentElement; if (h.classList.contains("san-ocupada") === o) return; h.classList.toggle("san-ocupada", o);
+    /* La barra de abajo se aparta o vuelve: vidrio cálido. Solo donde la barra está (el inicio, html[data-tb="b"]); con la
+       llamada, al levantar la roca o mientras Alma se acomoda calla (no es un momento importante). */
+    if (!AL.on && !AL.min && !stoneDrag && h.getAttribute("data-tb") === "b" && d.querySelector(".tb-barra")) sonidoAlma(o ? "abajo-cierra" : "abajo-abre");
+  }
+  /* Sonidos de Alma: una sola puerta (spec R-01; Hub specs/2026-12-18-sonidos-de-alma, familia C · Madera tibia que eligió
+     Juan el 18-dic-2026); nadie toca un sonido suelto. SANav.sonido(momento): isla-abre, isla-cierra, arriba-crece,
+     arriba-encoge, abajo-abre, abajo-cierra, clave. El inicio y el fin de la llamada siguen en js/alma-voz.js (sonido()).
+     Decisión 154 (docs/decisiones/154-sonidos-de-alma.md): callan con la página al fondo, con
+     una llamada en la página, en Modo calma, si el mismo sonó hace menos de 2,5 s o si otro de barra sonó hace menos de
+     0,25 s. Dentro de la app decide la app (SonidosReglas: conferencia, Solo texto, la campana, el modo silencio). */
+  var SND = { m: ["isla-abre", "isla-cierra", "arriba-crece", "arriba-encoge", "abajo-abre", "abajo-cierra", "clave"], ult: {}, uno: 0,
+    campana: 0, vuelve: 0, buf: {}, ctx: null, url: "https://hub.spacioam.com/assets/alma/sonidos/alma-" };
+  /* Fuera de la app suena por Web Audio (un solo contexto de audio, los 7 ya decodificados en memoria): un <audio> nuevo no
+     respeta el silencio del iPhone, corta la música de otra app y Safari lo bloquea sin un toque. El contexto se abre en el
+     primer toque de la página, con la sesión de audio «ambient» (mezcla con la música y calla en silencio); en un Safari
+     de iPhone o iPad sin esa sesión (antes de iOS 17) no se abre y la puerta calla: mejor callar que cortar la música.
+     El volumen va horneado en cada WAV (el pico del mapa): no se ajusta aquí. */
+  function sndAbrir() {
+    try {
+      if (SND.ctx) return;
+      var AC = w.AudioContext || w.webkitAudioContext, nav = w.navigator || {};
+      var ios = /iP(hone|ad|od)/.test(nav.userAgent || "") || (/Mac/.test(nav.platform || "") && nav.maxTouchPoints > 1);
+      if (!AC || (ios && !nav.audioSession)) return;
+      if (nav.audioSession) nav.audioSession.type = "ambient";
+      var c = SND.ctx = new AC(); if (c.resume) c.resume();
+      SND.m.forEach(function (m) {
+        fetch(SND.url + m + ".wav").then(function (r) { return r.arrayBuffer(); })
+          .then(function (b) { c.decodeAudioData(b, function (x) { SND.buf[m] = x; }, function () {}); }).catch(function () {});
+      });
+    } catch (x) {}
+  }
+  if (!(w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma) && d.addEventListener) d.addEventListener("pointerdown", sndAbrir, { capture: true, passive: true, once: true });
+  if (d.addEventListener) d.addEventListener("visibilitychange", function () { if (!d.hidden) SND.vuelve = Date.now(); });   // al volver del fondo, la tanda de avisos que espera no suena
+  function sonidoAlma(m) {
+    try {
+      if (SND.m.indexOf(m) < 0) return false;
+      var h = d.documentElement, ahora = Date.now();
+      if (d.hidden || AL.on || AL.min || AL.sesTok) return false;   // la página al fondo o una llamada viva (también la del chat)
+      if (h.classList.contains("sa-calma") || h.hasAttribute("data-calma")) return false;
+      if (ahora - SND.campana < 800) return false;   // junto a la campana de inicio o fin (SANav.campana, js/alma-voz.js)
+      if (ahora - (SND.ult[m] || 0) < 2500 || ahora - SND.uno < 250) return false;
+      if (m === "isla-abre" && ahora - (SND.ult["isla-cierra"] || 0) < 2500) return false;   // avisos en tanda: solo el primero suena
+      if ((w.performance && performance.now ? performance.now() : 9000) < 4000 || ahora - SND.vuelve < 3000) return false;   // el inicio recién abre o vuelve del fondo: nada suena
+      var app = w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma;
+      if (app) { SND.ult[m] = SND.uno = ahora; app.postMessage({ accion: "voz", que: "sonido", n: "alma-" + m }); return true; }
+      var c = SND.ctx, b = SND.buf[m]; if (!c || !b) return false;
+      if (c.state === "suspended" && c.resume) c.resume();
+      var f = c.createBufferSource(); f.buffer = b; f.connect(c.destination); f.start(0);
+      SND.ult[m] = SND.uno = ahora;
+      return true;
+    } catch (x) { return false; }
+  }
   /* Un toque al Tablero nunca muere en silencio: si Alma ya colgó pero no volvió a su reposo, la devuelve (y queda libre);
      si de verdad está ocupada, lo dice en una línea junto al dedo (p: [x, y]) y devuelve false. */
   function liberar(p) {
@@ -9328,6 +9380,10 @@
     rocaRitmo: function () { var r = rocaRitmoAhora(); return { k: r.k, nivel: r.nivel, estilo: r.estilo }; },
     /* el reloj de la roca para quien mueve algo con ella (una duración de ms pasa por el ritmo de Alma) */
     rocaMs: function (ms) { rocaRitmoAhora(); return rocaMs(ms); },
+    /* Sonidos de Alma: la única puerta para la isla, las barras y el botón clave (sonidoAlma). Devuelve si sonó. */
+    sonido: function (m) { return sonidoAlma(m); },
+    /* la campana de inicio o fin acaba de sonar (js/alma-voz.js): la isla y las barras callan 0,8 s */
+    campana: function () { SND.campana = Date.now(); },
     /* el halo de un modo de la pantalla (ROCA.halo.modos; el Modo Alice en el inicio): SANav.haloModo("alice", k) o (null) */
     haloModo: function (nombre, k) { haloModo(nombre, k); },
     /* El halo temporizador del Joule en una roca (el = null: las de sa-nav). c = la cocción (AlmaCoccion.estado()). */

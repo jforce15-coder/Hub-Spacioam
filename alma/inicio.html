@@ -2061,7 +2061,9 @@ window.AlmaLatido = (function () {
 <!-- El lugar del aviso: el centro de la Barra de arriba. Un aviso que sale solo (SADestino, js/sa-destino.js) nace aquí dentro
      y la hora y el saludo le ceden su lugar; Carpeta, Notas y Ajustes no se mueven. Decisión 144 (docs/decisiones/144-el-aviso-va-en-la-hora.md) -->
 <div id="aviso-hora" data-sa-aviso-lugar="ini-arriba" data-fisica="menu" data-fisica-grupo="arriba" data-al-paso="sigue" role="status" aria-live="polite"></div>
-<!-- Alma guía: la frase de Alma con la música y el Moment arriba de la roca (js/alma-guia.js). Decisión 121 (docs/decisiones/121-alma-guia.md) -->
+<!-- Alma guía: la frase de Alma con la música y el Moment arriba de la roca (js/alma-guia.js). Decisión 121 (docs/decisiones/121-alma-guia.md)
+     Es también la Pantalla de Alma: un widget a la vez, píldoras y la música combinada (js/alma-pantalla.js).
+     Decisión 154 (docs/decisiones/154-pantalla-de-alma.md) -->
 <div class="alma-guia" id="alma-guia" data-fisica="menu" data-al-paso="blando" aria-label="Alma guía" hidden></div>
 <button type="button" class="ajustes" id="b-ajustes" data-fisica="bloque" data-material="vidrio" data-fisica-grupo="arriba" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 <!-- Modo compañero (Juan, 5-dic-2026): ya no hay botón; solo este indicador, que no se toca y aparece con el compañero conectado
@@ -2523,11 +2525,12 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-gestos.js?v=2026-12-12-gestos"></script>
 <script src="../js/sa-pregunta.js?v=2026-12-08-pregunta"></script>
 <script src="../js/sa-pasos.js?v=2026-12-22-pasos"></script>
-<script src="../js/alma-piensa.js?v=2026-12-22-pasos"></script>
-<script src="../js/alma-chatvoz.js?v=2026-12-18-roca-chat-2"></script>
+<script src="../js/alma-pantalla.js?v=2026-12-22-pantalla"></script>
+<script src="../js/alma-piensa.js?v=2026-12-22-pantalla"></script>
+<script src="../js/alma-chatvoz.js?v=2026-12-22-pantalla"></script>
 <script src="../js/alma-coccion.js?v=2026-12-18-transporte"></script>
 <script src="../js/alma-transporte.js?v=2026-12-18-transporte"></script>
-<script src="../js/alma-guia.js?v=2026-12-18-guia"></script>
+<script src="../js/alma-guia.js?v=2026-12-22-pantalla"></script>
 <script src="../js/alma-cuatro-colores.js?v=2026-12-18-piezas2"></script>
 <script src="../js/alma-isla-reglas.js?v=2026-12-18-isla-tapada"></script>
 <script src="../js/alma-isla.js?v=2026-12-18-inicio-vivo-3"></script>

@@ -462,15 +462,37 @@
     if (c) c.classList.toggle("cvt", on && !!CH.cab);
     h.classList.toggle("cvt-on", on && !!CH.cab);
   }
+  /* LAS BARRAS QUE NO SE VAN (Juan eligió A en el banco «Inicio con widgets», #1970). Decisión 154 (docs/decisiones/154-pantalla-de-alma.md): al entrar al chat de
+     voz, la barra de arriba del inicio (.ini-arriba) se vuelve el encabezado C (.cv-pt) y la de abajo (.tb-barra) la píldora
+     del chat (.cv-pil) en su mismo sitio: cada pieza nueva nace con la caja de la vieja y viaja a la suya (FLIP, 420 ms);
+     al colgar, el viaje inverso. Con reducir movimiento, solo el fundido de siempre. Sin las barras (otra página), nada. */
+  function caja(sel, raiz) { var e = (raiz || d).querySelector(sel), b = e && e.getBoundingClientRect(); return b && b.width && b.height ? { e: e, b: b } : null; }
+  function viaja(e, de) {
+    if (RM || !e || !de) return;
+    var a = e.getBoundingClientRect(); if (!a.width || !a.height) return;
+    var dx = (de.left + de.width / 2) - (a.left + a.width / 2), dy = (de.top + de.height / 2) - (a.top + a.height / 2);
+    e.style.transition = "none"; e.style.transformOrigin = "50% 50%";
+    e.style.transform = "translate(" + Math.round(dx) + "px," + Math.round(dy) + "px) scale(" + (de.width / a.width).toFixed(3) + "," + (de.height / a.height).toFixed(3) + ")";
+    void e.offsetWidth;
+    e.style.transition = "transform .42s cubic-bezier(.22,1,.36,1)"; e.style.transform = "";
+    setTimeout(function () { e.style.transition = e.style.transformOrigin = ""; }, 460);
+  }
   function mostrar(o) {
     var r = construir(), bg = o.querySelector(".san-ov-bg");
+    var de = S.on ? null : { a: caja(".ini-arriba"), b: caja(".tb-barra") };   // las barras del inicio, antes de apartarse
     if (r.parentNode !== o) o.insertBefore(r, bg ? bg.nextSibling : o.firstChild);
     S.on = true; d.documentElement.classList.add("cv-on");
-    requestAnimationFrame(function () { if (S.on) r.classList.add("on"); });
+    requestAnimationFrame(function () {
+      if (!S.on) return;
+      r.classList.add("on");
+      if (de) { viaja(r.querySelector(".cv-pt"), de.a && de.a.b); viaja(r.querySelector(".cv-pil"), de.b && de.b.b); }
+    });
     roca(true); ajustaAlto(); pintaCab(false); seguir(true);
   }
   function esconder() {
+    var de = S.on && S.root ? { a: caja(".cv-pt", S.root), b: caja(".cv-pil", S.root) } : null;   // el encabezado y la píldora, antes de irse
     S.on = false; d.documentElement.classList.remove("cv-on");
+    if (de) requestAnimationFrame(function () { if (S.on) return; var a = caja(".ini-arriba"), b = caja(".tb-barra"); viaja(a && a.e, de.a && de.a.b); viaja(b && b.e, de.b && de.b.b); });
     if (S.root) S.root.classList.remove("on");
     if (!S.llamada) roca(false);   // con Alma minimizada o en el chat escrito, la roca la pone sa-nav; al colgar, vuelve con su viaje
   }

@@ -691,8 +691,17 @@
 
   function nube(g, n) {
     var on = !!(A.nube && A.nube.classList.contains("on"));
-    if (!g || !n || !g.capa) { A.nubeEsta = false; if (on) A.nube.classList.remove("on", "fuera"); return null; }
+    var Pa = w.AlmaPantalla && w.AlmaPantalla.poner ? w.AlmaPantalla : null;
+    if (!g || !n || !g.capa) { A.nubeEsta = false; if (on) A.nube.classList.remove("on", "fuera"); if (Pa) Pa.quitar("piensa"); return null; }
     A.nubeEsta = true;
+    /* La Pantalla de Alma (js/alma-pantalla.js; Decisión 154 (docs/decisiones/154-pantalla-de-alma.md)): en el inicio «Escucha lo que pienso» es su widget (una
+       píldora arriba de la roca) y abre la misma lista; se va mientras la roca está fuera de su lugar. La nube de abajo
+       queda solo de respaldo, si la Pantalla no cargó. */
+    if (Pa) {
+      if (on) A.nube.classList.remove("on", "fuera");
+      Pa.poner("piensa", nubeRocaQuieta(g) ? { texto: "Escucha lo que pienso", toca: function () { lista(); } } : null);
+      return null;
+    }
     var tm = nubeTiempos();
     if (!A.nube) {
       if (!d.getElementById("ap-css")) { var s = el("style"); s.id = "ap-css"; s.textContent = CSS + "\n" + NUEVO_CSS.join("\n"); d.head.appendChild(s); }

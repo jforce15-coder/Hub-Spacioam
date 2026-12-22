@@ -140,7 +140,7 @@
     /* la Entrega a Los 4 (forma C, Decisión 128): el Coordinador sube con el destello colgando, la misma pieza del destello
        del anillo (centro claro y su tinte, ARCHIVAR.punto; nada de brillo nuevo, Decisión 062), sin bucles; al llegar se apaga */
     ".isla4 .i4-u.lleva::after { content: \"\"; position: absolute; left: 50%; top: 100%; width: calc(var(--i4-punto, 7px) * 2); height: calc(var(--i4-punto, 7px) * 2); margin: calc(var(--i4-punto, 7px) * -.6) 0 0 calc(var(--i4-punto, 7px) * -1); border-radius: 50%; background: radial-gradient(circle, #FFFDFB 0%, var(--i4-lleva, #fff) 34%, transparent 70%); }",
-    ".isla4 .i4-u.lleva.suelta::after { opacity: 0; transition: opacity var(--i4-suelta, .2s) ease-in; }",
+    ".isla4 .i4-u.lleva.suelta::after { opacity: 0; transition: opacity calc(var(--i4-t) * .45) ease-in; }",
     /* adentro (recién terminaron, Decisión 062): la isla grande se ve también en el iPhone y Los 4 van encima de lo negro,
        juntos, con su borde de partículas encendido (grandes); en claro, dentro de lo negro, sin su borde hondo */
     ".isla4[data-ap=\"iphone\"].crece .i4-f { opacity: 1; pointer-events: auto; } .isla4 .i4-u.adentro { z-index: 2; } .isla4 .i4-u.adentro .c4-rim { opacity: 1; }",
@@ -917,7 +917,7 @@
           if (S.busca) casa();
           if (!ok) { u.classList.remove("lleva", "suelta"); listo(false); return; }
           /* llegó: el destello se apaga en su mano (Los 4 lo reciben, recibe_ms) */
-          u.style.setProperty("--i4-suelta", (ms(A.recibe_ms) / 1000).toFixed(3) + "s"); u.classList.add("suelta");
+          u.classList.add("suelta");   // se apaga con el reloj de la isla (--i4-t × .45 = ms(ARCHIVAR.recibe_ms))
           setTimeout(function () { u.classList.remove("lleva", "suelta"); }, ms(A.recibe_ms));
           listo(true);
         };

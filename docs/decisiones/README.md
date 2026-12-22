@@ -192,3 +192,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 152 | [El reparto de Jam Studio: 20 % neto para Alma y el 80 % por algoritmo entre quienes tocaron](152-reparto-de-jam-studio.md) | vigente |
 | 153 | [El Sistema del público: una sola pieza, hecha con el sistema del inicio, para las páginas que ven terceros](153-sistema-del-publico.md) | vigente |
 | 154 | [Sonidos de Alma: una puerta, sonido del sistema en la app y callan en la llamada](154-sonidos-de-alma.md) | vigente |
+| 155 | [El progreso dice lo que de verdad pasa: un lugar es de Claudio, la etapa sale de lo que hay y la roca vive en el encabezado](155-el-progreso-dice-la-verdad.md) (cambia en parte la 143) | vigente |

@@ -39,7 +39,8 @@ lo mismo que el de la página, así las dos rocas se cruzan al mismo paso.
 ## Lo que no se toca
 - Volver a encoger el portal hacia un punto calculado en la app (o con un número suelto) en vez del que manda la página.
 - Devolverle a la roca del inicio su entrada propia dentro de la app: se verían dos rocas (la del portal quieta y la de la
-  página bajando o subiendo).
+  página bajando o subiendo). La caída de vuelta (Decisión 156) no es esto: al volver no hay portal y la app ya tapó la roca
+  de la página de encima.
 - Quitar `aterriza()` de `AlmaApertura`: la app esperaría su tope (3 s) y el círculo no sabría dónde aterrizar.
 - El dibujo de Alma: el portal usa la roca oficial (`RocaAlma`), nunca otra cara.
 

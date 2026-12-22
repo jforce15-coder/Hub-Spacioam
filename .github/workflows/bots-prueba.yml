@@ -78,6 +78,11 @@ jobs:
         if: always()
         run: node .github/armazon-prueba-navegador.js
 
+      - name: La caída de vuelta en el navegador, 390 × 844 y 820 × 1180 (volver al inicio vivo; la roca cae y queda exacta)
+        # 22-dic-2026: Juan eligió B «Quietas, cae» (Decisión 156). Si falla, el arreglo va en js/sa-nav.js (rocaVuelveCae).
+        if: always()
+        run: node .github/volver-cae-navegador.js
+
       - name: Elegir sin red en el navegador (se marca al instante, Atrás invita, llega una vez al volver la red)
         # 18-dic-2026: «si se va la señal, se cierra la aplicación o lo que sea, esa opción ya quedó elegida» (Decisión 137).
         if: always()

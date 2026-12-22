@@ -3,7 +3,7 @@
 
 Hub specs/2026-12-18-sonidos-de-alma (Juan, 18-dic-2026; familia C · Madera tibia, elegida en su banco).
 Todo se sintetiza aquí (spec R-04): nada sale de un video ni de ElevenLabs.
-Decisión 154 (docs/decisiones/154-sonidos-de-alma.md).
+Decisión 158 (docs/decisiones/158-sonidos-de-alma.md).
 Solo biblioteca estándar y semilla fija: el mismo resultado siempre.
 
 Uso:

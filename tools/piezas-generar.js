@@ -1,17 +1,17 @@
 /* Una pieza por cosa. Decisión 136 (docs/decisiones/136-una-pieza-por-cosa.md). ds/tokens/piezas.json es la única fuente de
    las piezas compartidas (Los 4, la escala común, los estados de la pieza de Los 4 y la escala de la roca). La pieza de Los 4
    vive en js/alma-cuatro-colores.js (liviano: lo cargan también Pagar y la Base de Los 4, que no cargan sa-nav) y la de la
-   roca en js/sa-nav.js; ninguno puede leer un JSON al vuelo y Swift no lee JSON del Hub: este script escribe, tal cual, el
+   roca y Enviar en js/sa-nav.js, y Grabar (el pedal) en js/sa-pedal.js; ninguno puede leer un JSON al vuelo y Swift no lee JSON del Hub: este script escribe, tal cual, el
    bloque PIEZAS de los dos archivos y Alma/Piezas/PiezasTokens.swift de la app (el patrón de tools/roca-generar.js).
    Nunca los edites a mano.
-     node tools/piezas-generar.js                         reescribe el bloque PIEZAS de los dos archivos
+     node tools/piezas-generar.js                         reescribe el bloque PIEZAS de los tres archivos
      node tools/piezas-generar.js --swift <archivo>        escribe PiezasTokens.swift (p. ej. ../alma-app/Alma/Piezas/PiezasTokens.swift)
      node tools/piezas-generar.js --revisar [--swift <f>]  falla si un bloque (o el Swift) no está al día (lo usan los checks) */
 const fs = require('fs'), path = require('path');
 const raiz = path.join(__dirname, '..');
 const INI = '/* PIEZAS: GENERADO por tools/piezas-generar.js desde ds/tokens/piezas.json; no lo edites a mano. */';
 const FIN = '/* fin PIEZAS */';
-const ARCHIVOS = ['js/alma-cuatro-colores.js', 'js/sa-nav.js'];
+const ARCHIVOS = ['js/alma-cuatro-colores.js', 'js/sa-nav.js', 'js/sa-pedal.js'];
 
 function tokens(f) { return JSON.parse(fs.readFileSync(f || path.join(raiz, 'ds', 'tokens', 'piezas.json'), 'utf8')); }
 
@@ -21,9 +21,14 @@ function limpio(o) {
   if (o && typeof o === 'object') { const r = {}; Object.keys(o).forEach((k) => { if (k !== '_') r[k] = limpio(o[k]); }); return r; }
   return o;
 }
-/* sa-nav lleva solo lo de la roca y la escala (los colores de Los 4 viven en un solo archivo de la web: los revisan
-   .github/los4-isla.js y .github/organigrama.js); alma-cuatro-colores.js lleva todo. */
-function parte(t, nombre) { const o = limpio(t); if (/sa-nav\.js$/.test(String(nombre || ''))) delete o.los4; return o; }
+/* sa-nav lleva la escala, la roca y Enviar (los colores de Los 4 viven en un solo archivo de la web: los revisan
+   .github/los4-isla.js y .github/organigrama.js); sa-pedal.js lleva solo Grabar (el pedal); alma-cuatro-colores.js lleva todo. */
+function parte(t, nombre) {
+  const o = limpio(t), n = String(nombre || '');
+  if (/sa-pedal\.js$/.test(n)) return { version: o.version, grabar: o.grabar };
+  if (/sa-nav\.js$/.test(n)) { delete o.los4; delete o.grabar; }
+  return o;
+}
 function bloqueJS(t, nombre) { return INI + '\n  var PIEZAS = ' + JSON.stringify(parte(t, nombre)) + ';\n  ' + FIN; }
 function conBloque(src, t, nombre) {
   const a = src.indexOf(INI), b = src.indexOf(FIN);
@@ -36,7 +41,7 @@ const hex = (h) => '0x' + h.replace('#', '').toUpperCase();
 const nombreSwift = (k) => k.replace(/_([a-z])/g, (m, c) => c.toUpperCase());
 
 function swift(t) {
-  const L = t.los4, E = t.escala, ES = t.estados, RO = t.roca.escala;
+  const L = t.los4, E = t.escala, ES = t.estados, RO = t.roca.escala, EN = t.enviar, G = t.grabar;
   const roles = L.orden.map((r) => '        [' + L.roles[r].map(hex).join(', ') + ']').join(',\n');
   const estado = (k) => {
     const e = ES[k];
@@ -72,7 +77,18 @@ function swift(t) {
     '        static let todos: [String: Estado] = [' + nombres.map((k) => '"' + k + '": ' + nombreSwift(k)).join(', ') + ']\n' +
     '    }\n\n' +
     '    /// La roca en la escala común: cada tamaño nombra sus usos y cada uso es un tamaño de RocaTokens.Tam (roca.json).\n' +
-    '    enum Roca {\n' + roca + '\n    }\n' +
+    '    enum Roca {\n' + roca + '\n    }\n\n' +
+    '    /// Enviar: el círculo gris con la flecha clara; apagado (sin texto) baja a esa opacidad y no se esconde (Hub Decisión 145).\n' +
+    '    enum Enviar {\n' +
+    '        static let lado: CGFloat = ' + f(EN.lado) + ', toque: CGFloat = ' + f(EN.toque) + '\n' +
+    '        static let fondo: UInt32 = ' + hex(EN.fondo) + ', flecha: UInt32 = ' + hex(EN.flecha) + '\n' +
+    '        static let apagado = ' + f(EN.apagado) + '\n' +
+    '    }\n\n' +
+    '    /// Grabar (Record): el pedal Consola del Estudio. El lado de cada tamaño y el color de cada estado.\n' +
+    '    enum Grabar {\n' +
+    '        static let pequeno: CGFloat = ' + f(G.escala.pequeno) + ', mediano: CGFloat = ' + f(G.escala.mediano) + ', grande: CGFloat = ' + f(G.escala.grande) + '\n' +
+    '        static let rojo: UInt32 = ' + hex(G.colores.rojo) + ', verde: UInt32 = ' + hex(G.colores.verde) + ', ambar: UInt32 = ' + hex(G.colores.ambar) + ', gris: UInt32 = ' + hex(G.colores.gris) + '\n' +
+    '    }\n' +
     '}\n';
 }
 

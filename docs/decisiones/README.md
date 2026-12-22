@@ -190,4 +190,6 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 149 | [Un solo Claudio: las mismas instrucciones en todo cerebro, y un relevo para seguir donde quedó el otro](149-un-solo-claudio.md) | vigente |
 | 150 | [El aviso dice qué pasó, al tocarlo sale ya, y nadie habla encima mientras se revisa](150-el-aviso-dice-lo-que-paso.md) (cambia en parte la 090 y la 117) | vigente |
 | 152 | [El reparto de Jam Studio: 20 % neto para Alma y el 80 % por algoritmo entre quienes tocaron](152-reparto-de-jam-studio.md) | vigente |
-| 153 | [En todo chat, junto a Enviar, siempre Nota de voz y Mejorar](153-trio-junto-a-enviar.md) (cambia en parte la 145, la 106 y la 135) | vigente |
+| 153 | [El Sistema del público: una sola pieza, hecha con el sistema del inicio, para las páginas que ven terceros](153-sistema-del-publico.md) | vigente |
+| 155 | [El progreso dice lo que de verdad pasa: un lugar es de Claudio, la etapa sale de lo que hay y la roca vive en el encabezado](155-el-progreso-dice-la-verdad.md) (cambia en parte la 143) | vigente |
+| 158 | [En todo chat, junto a Enviar, siempre Nota de voz y Mejorar](158-trio-junto-a-enviar.md) (cambia en parte la 145, la 106 y la 135) | vigente |

@@ -30,7 +30,14 @@ HILO.push({ id: 'op200', de: 'yo', texto: 'Pídele a Limpieza que deje listo el 
   { id: 'op201', de: 'alma', texto: 'Limpieza ya terminó y Recepción lo sabe.', ts: ahora - 5 * min, tema: 'tm1', pasos: { de: 'alma', estado: 'cerrado', seguir: 'tm1', pasos: PASOS } });
 const PIENSA = { ok: true, id: 'mpx', quien: 'claudio', nombre: 'Botón del menú', resumen: '', paso: 'En desarrollo', desde: ahora - 52 * min, en_curso: true, estado: 'en curso', pidio: 'Que el botón se vea arriba', falta: 'Nada', pensamientos: [], linea: { de: 'claudio', estado: 'en_curso', seguir: 'mpx', pasos: PASOS } };
 
-async function pagina(browser, base) {
+/* Una Tarjeta de datos al final del hilo, con su campo para escribir (js/sa-ui.js, pide; Decisión 146): el mismo teclado. */
+const DATOS = { version: '1.0', createSurface: { surfaceId: 'chat:op201', catalogId: require(path.join(R, 'js', 'sa-ui.js')).CATALOGO, dataModel: { texto: 'Aquí están.' }, components: [
+  { id: 'root', component: 'TarjetaDatos', titulo: 'Tarjeta de ejemplo', children: ['g1'] },
+  { id: 'g1', component: 'GrupoDatos', titulo: 'Grupo', children: ['f1', 'f2'], pide: { texto: 'Escribe el dato que falta', boton: 'Guardar', fuente: 'x', grupo: 'g', campos: [{ id: 'q', etiqueta: 'Uno' }, { id: 'd', etiqueta: 'Dos' }] } },
+  { id: 'f1', component: 'FilaDato', etiqueta: 'A', valor: '1' }, { id: 'f2', component: 'FilaDato', etiqueta: 'B', valor: '2' }] } };
+const HILO_DATOS = HILO.slice(0, -1).concat({ id: 'op201', de: 'alma', texto: 'Aquí están.', ts: ahora - 5 * min, ui: DATOS });
+
+async function pagina(browser, base, hilo) {
   const ctx = await browser.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: 'es-GT', timezoneId: 'America/Guatemala', serviceWorkers: 'block' });
   const ses = Buffer.from(JSON.stringify({ e: PERFIL.email, n: PERFIL.nombre, p: PERFIL, exp: Date.now() + 864e5 })).toString('base64url') + '.firma-de-prueba';
   await ctx.addInitScript((s) => {
@@ -47,7 +54,7 @@ async function pagina(browser, base) {
     if (u.startsWith(base) && q.method() === 'GET') return route.continue();
     let b = {}; try { b = JSON.parse(q.postData() || '{}'); } catch (e) {}
     if (b.action === 'verify') return json({ ok: true, profile: PERFIL });
-    if (b.action === 'opHilo') return json({ ok: true, hayMas: false, conteo: {}, mensajes: HILO });
+    if (b.action === 'opHilo') return json({ ok: true, hayMas: false, conteo: {}, mensajes: hilo || HILO });
     if (b.action) return json(/piensa|pensam/i.test(b.action) ? PIENSA : { ok: true, prueba: true });
     if (/^https:\/\/hub\.spacioam\.com\//.test(u)) { const f = archivo(new URL(u).pathname); return f ? route.fulfill({ status: 200, contentType: TIPOS[path.extname(f)] || 'application/octet-stream', body: fs.readFileSync(f) }) : route.fulfill({ status: 404, body: '' }); }
     return route.abort();   // nada sale a internet
@@ -95,6 +102,19 @@ const bien = (v) => v.campo.dentro && v.enviar.dentro && v.campo.libre && v.envi
       ok(!(await t.locator('.sa-pasos-f').isVisible()) && await t.locator('.sa-pasos-seg').isVisible(), n + ': al cerrarlo, el campo se va y vuelve «Seguir»');
       ok(!p._errores.length, n + ': sin errores en la página' + (p._errores.length ? ': ' + p._errores.join(' | ') : ''));
     } catch (e) { await foto('error').catch(() => {}); ok(false, n + ': ' + String(e.message || e).split('\n')[0]); }
+    await ctx.close();
+  }
+  for (const modo of ['app', 'Safari']) {
+    const { p, ctx } = await pagina(browser, base, HILO_DATOS), n = 'Tarjeta de datos, ' + modo;
+    try {
+      await p.locator('#sa-nav-root [data-a=chat]').first().click({ timeout: 8000 }); await p.locator('.sa-chat-ya').first().click({ timeout: 8000 }); await p.waitForSelector('.san-msgs .sa-ui-pide-abre', { timeout: 15000 }); await p.waitForTimeout(1500);
+      await p.locator('.sa-ui-pide-abre').click(); if (modo === 'app') await p.setViewportSize({ width: W, height: TEC }); else await p.evaluate((a) => window.__visor(a, 0), TEC); await p.waitForTimeout(700);
+      await p.keyboard.type('123'); if (FOTOS) await p.screenshot({ path: path.join(FOTOS, 'datos-' + modo + '.png') });
+      const v = await p.evaluate(() => { const vv = window.visualViewport, a = vv.offsetTop, z = a + vv.height, mira = (e) => { const r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.height > 0 && r.top >= a - .5 && r.bottom <= z + .5 && !!t && (t === e || e.contains(t)); };
+        const c = document.querySelector('.sa-ui-pide'), i = c.querySelector('input'); return { campo: mira(i), guardar: mira(c.querySelector('.sa-ui-btn')), foco: document.activeElement === i, texto: i.value }; });
+      ok(v.campo && v.guardar && v.foco && v.texto === '123', n + ': con el teclado, el campo y «Guardar» quedan a la vista ' + JSON.stringify(v));
+      ok(!p._errores.length, n + ': sin errores en la página ' + p._errores.join(' | '));
+    } catch (e) { ok(false, n + ': ' + String(e.message || e).split('\n')[0]); }
     await ctx.close();
   }
   await browser.close(); s.close();

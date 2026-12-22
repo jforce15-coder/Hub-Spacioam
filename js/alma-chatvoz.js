@@ -3,7 +3,7 @@
    · El fondo es el del inicio, velado (el velo y las nubes de js/alma-piensa.js); las burbujas son las suyas: vidrio claro
      las de Alma, oscuras las tuyas. Una sola fuente: AlmaPiensa.piel (nadie copia los colores).
    · Alma (la roca de siempre, la de SANav: una sola roca) baja a la esquina de abajo a la derecha con SANav.escena y, a su
-     lado, la píldora del chat: cámara, Mensaje…, emoji, imagen y, junto a Enviar, micrófono y Mejorar (Decisión 153). Lo que escribes entra a la
+     lado, la píldora del chat: cámara, Mensaje…, emoji, imagen y, junto a Enviar, micrófono y Mejorar (Decisión 158). Lo que escribes entra a la
      misma llamada (sa-alma-decir → la voz de la app o de la página) y Alma contesta ahí mismo, sin colgar.
    · Un solo hilo con scroll. Cada pedido (lo que dices o escribes) empieza un turno; el último ocupa la pantalla, así lo
      viejo sube y se esconde debajo del encabezado. Con el dedo vuelves a verlo; «Lo nuevo» te regresa.
@@ -23,7 +23,7 @@
      réplica: uno tiene voz y el otro no; en el chat de voz podemos colgar y regresar al chat normal»). Las piezas de esta
      pantalla viven UNA vez, en AlmaChatVoz.piezas: fondo (velo y nubes), cabeza(modo) («texto» o «llamada»), hilo,
      burbuja (el dibujo y su CSS, una sola regla para las dos pantallas) y pildora(modo) (la única fuente de Enviar y del
-     micrófono: en texto es Nota de voz, en llamada silencia; Decisión 153). El chat escrito de la roca (js/sa-nav.js) se viste con ellas
+     micrófono: en texto es Nota de voz, en llamada silencia; Decisión 158). El chat escrito de la roca (js/sa-nav.js) se viste con ellas
      (vestir): sus controles llaman a SANav.chatAccion y su estado llega por el aviso «sa-chat-estado». Llamar desde el chat
      cambia la cabeza a modo llamada en la misma pantalla; colgar (aquí o allá) vuelve al chat escrito con el hilo intacto;
      «atrás» es el que vuelve al inicio. Nada de capas con !important encima del chat.
@@ -190,7 +190,7 @@
       ".cv-env svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}",
       /* con texto, Enviar se enciende y la imagen se va para hacer lugar (en el chat lo marca el formulario de sa-nav: form.lleno).
          El micrófono (Nota de voz) y Mejorar se quedan SIEMPRE junto a Enviar; Mejorar, vacío, apagado.
-         Decisión 153 (docs/decisiones/153-trio-junto-a-enviar.md) */
+         Decisión 158 (docs/decisiones/158-trio-junto-a-enviar.md) */
       ".cv-pil.cv-lleno .cv-env,form.lleno>.cv-pil .cv-env{display:grid}.cv-pil.cv-lleno .cv-img,form.lleno>.cv-pil .cv-img{display:none}",
       ".cv-pb.cv-mejorar[aria-disabled='true']{opacity:.35;pointer-events:none}.cv-pb.cv-mejorar[aria-busy='true']{opacity:.6;pointer-events:none}",
       ".cv-nuevo{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + var(--cv-tecl) + 84px);z-index:6;transform:translate(-50%,10px);opacity:0;visibility:hidden;border:0;border-radius:18px;padding:8px 14px;cursor:pointer;font:600 12px Montserrat,system-ui,sans-serif;color:#FFFDFB;background:rgba(40,42,42,.86);" +
@@ -216,13 +216,13 @@
       "#sa-nav-root .san-chat.cvt .san-send{width:var(--cv-r,74px);height:var(--cv-r,74px)}",
       /* Enviar siempre a la vista al final de la píldora del chat escrito (Juan, 18-dic-2026: «Alma tapa el botón de Send»): con
          el cuadro vacío, apagado y sin tocar (a propósito: tocarlo no hace nada); con texto se enciende y la imagen se va (el
-         micrófono, ahora Nota de voz, y Mejorar se quedan junto a Enviar: Decisión 153). La píldora sigue siendo la C (cámara · Mensaje… · micrófono · emoji · imagen, Decisión 106): para
+         micrófono, ahora Nota de voz, y Mejorar se quedan junto a Enviar: Decisión 158). La píldora sigue siendo la C (cámara · Mensaje… · micrófono · emoji · imagen, Decisión 106): para
          que Enviar quepa, en el teléfono sus botones se angostan un poco (la zona de toque sigue en 44 px con ::after) y
          «Mensaje…» va siempre en un renglón (si no cabe entero, se corta con «…», nunca baja de renglón). La roca queda en su
          lugar junto al cuadro, nunca encima. Decisión 145 (docs/decisiones/145-enviar-siempre-a-la-vista-y-la-roca-en-su-lugar.md) */
       "#sa-nav-root .san-chat.cvt>form>.cv-pil .cv-env{display:grid}#sa-nav-root .san-chat.cvt>form:not(.lleno)>.cv-pil .cv-env{opacity:.35;pointer-events:none}",
       "#sa-nav-root .san-chat.cvt>form:not(.lleno)>.cv-pil .cv-campo{white-space:nowrap;overflow:hidden}#sa-nav-root .san-chat.cvt>form:not(.lleno)>.cv-pil .cv-campo::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-      /* con Mejorar junto a Enviar (Decisión 153) hay un botón más: en el teléfono van a 28 px (toque de 44 con ::after) y, en
+      /* con Mejorar junto a Enviar (Decisión 158) hay un botón más: en el teléfono van a 28 px (toque de 44 con ::after) y, en
          el más angosto (hasta 340 px), la cámara se aparta: la foto sigue en la imagen (su menú trae Foto, y el iPhone ofrece la cámara) */
       "@media (max-width:430px){#sa-nav-root .san-chat.cvt>form>.cv-pil .cv-pb{width:28px}#sa-nav-root .san-chat.cvt>form>.cv-pil .cv-pb::after{inset:-1px -8px}#sa-nav-root .san-chat.cvt>form>.cv-pil .cv-env{width:36px;height:36px;margin:2px 0}}",
       "@media (max-width:340px){#sa-nav-root .san-chat.cvt>form>.cv-pil .cv-cam{display:none}}",
@@ -311,7 +311,7 @@
     var p = el("p", "cv-bt"); b.appendChild(p);
     return { b: b, p: p };
   }
-  /* la píldora: cámara, el campo, emoji, imagen y, junto a Enviar, el micrófono (Nota de voz) y Mejorar (Decisión 153; la
+  /* la píldora: cámara, el campo, emoji, imagen y, junto a Enviar, el micrófono (Nota de voz) y Mejorar (Decisión 158; la
      única fuente de Enviar y del micrófono del chat).
      campo: el de la página si ya tiene uno (el cuadro de sa-nav, con su dictado y su alto); si no, uno propio. */
   function pildora(modo, campo) {
@@ -355,7 +355,7 @@
     var pil = r.querySelector(".cv-pil"), campo = pil.querySelector(".cv-campo"), arch = r.querySelector(".cv-arch"), hilo = S.hilo;
     var mej = pil.querySelector(".cv-mejorar"), lleno = function () { var y = !!campo.value.trim(); pil.classList.toggle("cv-lleno", y); mej.setAttribute("aria-disabled", y ? "false" : "true"); };
     campo.addEventListener("input", lleno);
-    /* Mejorar en la llamada: lo escrito se mejora con Alma y queda en el campo, sin enviarse (SAComp.mejorar, Decisión 153) */
+    /* Mejorar en la llamada: lo escrito se mejora con Alma y queda en el campo, sin enviarse (SAComp.mejorar, Decisión 158) */
     mej.addEventListener("click", function () {
       comp(function () { w.SAComp.mejorar({ campo: campo, caja: pil, donde: { pagina: "Llamada con Alma", etiqueta: "Mensaje para Alma" }, poner: function (t) { campo.value = t; lleno(); },
         marca: function (on) { mej.setAttribute("aria-busy", on ? "true" : "false"); } }); });
@@ -457,7 +457,7 @@
     var pil = CH.pil = pildora("texto", campo); f.insertBefore(pil, send || f.firstChild);
     var emo = f.querySelector(".san-emojis"); if (emo) pil.appendChild(emo);
     var en = pil.querySelector(".cv-env"); if (en) en.setAttribute("aria-disabled", f.classList.contains("lleno") ? "false" : "true");   // Enviar siempre se ve; sin texto, apagado (Decisión 145)
-    var mj = pil.querySelector(".cv-mejorar"); if (mj) mj.setAttribute("aria-disabled", f.classList.contains("lleno") ? "false" : "true");   // Mejorar también (Decisión 153)
+    var mj = pil.querySelector(".cv-mejorar"); if (mj) mj.setAttribute("aria-disabled", f.classList.contains("lleno") ? "false" : "true");   // Mejorar también (Decisión 158)
     var b = function (sel, n) { var x = cab.querySelector(sel) || pil.querySelector(sel); if (x) x.addEventListener("click", function (e) { e.stopPropagation(); accion(n, x); }); };
     b(".cv-atras", "atras"); b(".cv-llamar", "llamar"); b(".cv-colgar", "colgar"); b(".cv-silencio", "silencio"); b(".cv-mas3", "menu");
     b(".cv-cam", "cam"); b(".cv-mic", "mic"); b(".cv-mejorar", "mejorar"); b(".cv-emo", "emo"); b(".cv-img", "mas");

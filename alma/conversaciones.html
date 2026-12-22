@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
 <link rel="stylesheet" href="../ds/tokens/fonts.css">
 <link rel="stylesheet" href="../ds/esqueleto.css">
-<link rel="stylesheet" href="../ds/chat.css?v=2026-12-22-pasostec">
+<link rel="stylesheet" href="../ds/chat.css?v=2026-12-22-limite2">
 <!-- Conversaciones (#1102; Juan, 27-nov-2026). M = C: un buscador arriba y dos pestañas: «Ahora» (la bandeja agrupada por
      momentos de la conversación, apps-script/momentos.js) y «Por tema» (la fila de esferas con sus temas como chips y el
      hilo de ese tema con Alma, apps-script/chat.js). ?vista=todas es la vista B (R = A, «Todas las conversaciones →» del
@@ -142,9 +142,9 @@
 <script src="../js/sa-compositor.js?v=2026-12-22-trio"></script>
 <script src="../js/sa-busca.js?v=2026-11-27-conv"></script>
 <script src="../js/sa-fotos.js?v=2026-11-27-fotos-alma"></script>
-<script src="../js/sa-ui.js?v=2026-12-22-pasostec"></script>
-<script src="../js/sa-pasos.js?v=2026-12-22-pasostec"></script>
-<script src="../js/sa-chat.js?v=2026-12-22-pasostec"></script>
+<script src="../js/sa-ui.js?v=2026-12-22-limite2"></script>
+<script src="../js/sa-pasos.js?v=2026-12-22-limite2"></script>
+<script src="../js/sa-chat.js?v=2026-12-22-limite2"></script>
 <script>
 (function () {
   "use strict";
@@ -383,7 +383,7 @@
     ta.onkeydown = function (e) { if (e.key === "Enter" && !e.shiftKey && !esTel()) { e.preventDefault(); enviar(ta, en); } };
     en.onclick = function () { enviar(ta, en); };
     cu.appendChild(ta);
-    /* Junto a Enviar, siempre Nota de voz y Mejorar (Decisión 153 (docs/decisiones/153-trio-junto-a-enviar.md)). Aquí se habla con
+    /* Junto a Enviar, siempre Nota de voz y Mejorar (Decisión 158 (docs/decisiones/158-trio-junto-a-enviar.md)). Aquí se habla con
        Alma: la nota de voz se manda como tu mensaje «🎤 …» (lo escrito en el cuadro se queda). Mejorar nunca envía. */
     if (window.SAComp && SAComp.trio) {
       var tr = SAComp.trio({ campo: ta, caja: cu, modo: "enviar", donde: { pagina: "Conversaciones", etiqueta: "Mensaje para Alma en este tema" },

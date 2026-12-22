@@ -681,7 +681,7 @@
        apagado y no se toca (a propósito: tocarlo no hace nada); con texto se enciende y el micrófono se va. Así nadie lo busca
        debajo de la roca. Decisión 145. */
     ".san-scope .san-chat form .san-env{display:grid}.san-scope .san-chat form:not(.lleno) .san-env{opacity:.35;pointer-events:none}",
-    /* Nota de voz y Mejorar siempre se ven (Decisión 153): Mejorar con el cuadro vacío, apagado. Con el botón Mejorar a la
+    /* Nota de voz y Mejorar siempre se ven (Decisión 158): Mejorar con el cuadro vacío, apagado. Con el botón Mejorar a la
        vista, el globo «Mejorar» de la roca ya no sale (eran dos «Mejorar» juntos); la roca conserva su toque. */
     ".san-scope .san-chat form .san-mejorar[aria-disabled='true']{opacity:.35;pointer-events:none}.san-scope .san-chat form .san-mejorar[aria-busy='true']{opacity:.6;pointer-events:none}.san-scope .san-chat form .san-tips{display:none}",
     ".san-scope .san-chat form .san-tips{right:auto;left:0;bottom:0;width:0;height:0;position:absolute}.san-scope .san-chat form.lleno:focus-within .san-tips span{opacity:1;transform:none}",
@@ -3996,13 +3996,13 @@
       '<button type="button" data-s="Escríbele a ">Escríbele a alguien</button><button type="button" data-s="Dile a Claudio que ">Mejorar el sistema</button></div></div>' +
       '<div class="san-adj" hidden aria-live="polite"></div>' +
       /* La caja en píldora (estilo messenger): cámara a la izquierda; emoji e imagen a la derecha (la imagen abre lo que antes
-         abría el «+»: foto, archivo y plantillas) y, junto a Enviar, siempre Nota de voz y Mejorar (Decisión 153). La roca sigue afuera. */
+         abría el «+»: foto, archivo y plantillas) y, junto a Enviar, siempre Nota de voz y Mejorar (Decisión 158). La roca sigue afuera. */
       '<form class="sa-chat-pie san-pie" data-lleno="0" data-pieza="chat-caja"><div class="san-pil">' +
       '<button type="button" class="san-pb san-cam" aria-label="Mandar una foto">' + svg('<path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.7l1.3-2h5l1.3 2h1.7A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/>', 22) + '</button>' +
       '<textarea class="san-in" rows="1" placeholder="Mensaje…" autocomplete="off" aria-label="Mensaje para Alma" enterkeyhint="enter"></textarea>' +
       '<button type="button" class="san-pb san-emo" aria-label="Emoji" aria-haspopup="true" aria-expanded="false">' + svg('<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2a4.2 4.2 0 0 0 7 0"/><circle cx="9.3" cy="10" r=".9" fill="currentColor"/><circle cx="14.7" cy="10" r=".9" fill="currentColor"/>', 22) + '</button>' +
       '<button type="button" class="san-pb san-mas" aria-label="Foto, archivo y plantillas">' + svg('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.7"/><path d="M20.5 15.5l-5-5-9 9"/>', 22) + '</button>' +
-      /* El trío junto a Enviar (Decisión 153): Nota de voz y Mejorar, siempre a la vista (Mejorar, vacío, apagado). */
+      /* El trío junto a Enviar (Decisión 158): Nota de voz y Mejorar, siempre a la vista (Mejorar, vacío, apagado). */
       '<button type="button" class="san-pb san-mic san-nota" aria-label="Nota de voz" title="Nota de voz">' + svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', 22) + '</button>' +
       '<button type="button" class="san-pb san-mejorar" aria-label="Mejorar tu texto" title="Mejorar" aria-disabled="true">' + svg('<path d="M10 4.5l1.6 4.4 4.4 1.6-4.4 1.6L10 16.5l-1.6-4.4-4.4-1.6 4.4-1.6z"/><path d="M17.5 3v4M15.5 5h4M18 15.5v3M16.5 17h3"/>', 22) + '</button>' +
       '<button type="submit" class="san-env" aria-label="Enviar" aria-disabled="true">' + svg('<path d="M12 19V5M6 11l6-6 6 6"/>', 20) + '</button>' +
@@ -4114,7 +4114,7 @@
     });
     /* La roca: 1 toque mejora tu texto (ALMA.mejorarTexto) · 2 toques, hablar con Alma. Sin texto, 1 toque no hace nada. */
     /* Mejorar (el botón junto a Enviar y el 1 toque de la roca): una sola lógica, SAComp.mejorar. Nunca envía.
-       Decisión 153 (docs/decisiones/153-trio-junto-a-enviar.md) */
+       Decisión 158 (docs/decisiones/158-trio-junto-a-enviar.md) */
     var toques = 0, toqT = 0;
     var mejorar = function () {
       if (!i.value.trim() || f.classList.contains("mejorando")) { nope(); return; }
@@ -4133,7 +4133,7 @@
     });
     b.addEventListener("pointercancel", function () { aSq.to(0, .5, .55); });
     b.addEventListener("contextmenu", function (e) { e.preventDefault(); });
-    /* Nota de voz (Decisión 153; antes el micrófono dictaba al cuadro): grabas, ✓ y sale como tu mensaje «🎤 …»; Alma
+    /* Nota de voz (Decisión 158; antes el micrófono dictaba al cuadro): grabas, ✓ y sale como tu mensaje «🎤 …»; Alma
        contesta escrito. El grabador es el de siempre (SAComp.nota → dictar), lo que esté escrito en el cuadro se queda. */
     mic.onclick = function () { conComp(function () { w.SAComp.nota({ caja: f, modo: "enviar", enviar: function (t) { chatEnviar("🎤 " + t); } }); }); };
     /* El «+»: mis plantillas, guardar este texto como plantilla y, aquí, mandarle una foto a Alma. ancla: el botón que lo
@@ -4200,7 +4200,7 @@
       llamar: function () { if (AL.chat) { chatLlamada(); return true; } if (AL.esc && !AL.on) { escActivar(false); return true; } return false; },
       colgar: function () { if (AL.chat) { if (!AL.sesTok) return false; chatColgar(); return true; } return colgarAlChat(); },
       silencio: function () { if (!AL.sesTok) return false; vozAlternar(); return true; },
-      /* el micrófono de la píldora: en texto es Nota de voz (Decisión 153); en una llamada dentro del chat, silencia tu micrófono */
+      /* el micrófono de la píldora: en texto es Nota de voz (Decisión 158); en una llamada dentro del chat, silencia tu micrófono */
       mic: function () {
         if (!(AL.chat && AL.sesTok)) { mic.onclick(); return true; }
         AL.mudo = !AL.mudo; try { if (AL.ses && AL.ses.mute) AL.ses.mute(AL.mudo, "chat"); } catch (x) {}
@@ -4227,7 +4227,7 @@
   }
   /* Las piezas del chat estilo A (ds/chat.css y js/sa-chat.js) se cargan la primera vez que se abre Alma, junto a este
      archivo (las páginas que ya las tienen no las vuelven a pedir). Sin ellas el chat pinta texto simple. */
-  var CHAT_V = "2026-12-22-pasostec", chatCb = [], chatCargando = false, chatSin = false;
+  var CHAT_V = "2026-12-22-limite2", chatCb = [], chatCargando = false, chatSin = false;
   function conChat(cb) {
     if (w.SAChat && w.SAChat.pintor) { cb(true); return; }
     if (chatSin) { cb(false); return; }

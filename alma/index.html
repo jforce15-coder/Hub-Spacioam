@@ -10,7 +10,7 @@
 <link rel="stylesheet" href="../ds/tokens/fonts.css">
 <link rel="stylesheet" href="../ds/tokens/colors.css">
 <link rel="stylesheet" href="../ds/tokens/typography.css">
-<link rel="stylesheet" href="../ds/chat.css?v=2026-12-22-pasostec">
+<link rel="stylesheet" href="../ds/chat.css?v=2026-12-22-limite2">
 <!-- «Alma aquí»: Alma sola, abierta desde cualquier página con el atajo de Compartir o el marcador
      (instalar.html). Recibe qué estaba viendo la persona (?t=título&sel=texto&desde=<url>, desde al final)
      y se lo pasa a Alma como contexto, en el chat y en la voz. -->
@@ -107,7 +107,7 @@
 <div class="sa-chat-adj" id="adj" hidden aria-live="polite"></div>
 <footer id="pie" class="sa-chat-pie" data-lleno="0">
   <!-- La caja en píldora del chat del inicio (#952): cámara a la izquierda; emoji e imagen a la derecha (la imagen abre foto,
-       archivo y plantillas, lo que antes abría el «+»). Junto a Enviar, siempre Nota de voz y Mejorar (Decisión 153: los pone
+       archivo y plantillas, lo que antes abría el «+»). Junto a Enviar, siempre Nota de voz y Mejorar (Decisión 158: los pone
        SAComp.trio); con texto, la imagen se va para hacer lugar. -->
   <div class="caja sa-chat-pil" id="caja">
     <button id="cam" class="sa-chat-pb" type="button" aria-label="Mandar una foto"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h1.7l1.3-2h5l1.3 2h1.7A2.5 2.5 0 0 1 20 8.5v8a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 16.5z"/><circle cx="12" cy="12.5" r="3.4"/></svg></button>
@@ -125,9 +125,9 @@
 <script src="../js/sa-compositor.js?v=2026-12-22-trio"></script>
 <script src="../js/sa-nav.js?v=2026-12-22-trio"></script>
 <script src="../js/alma-voz.js?v=2026-12-22-pasosweb"></script>
-<script src="../js/sa-ui.js?v=2026-12-22-pasostec"></script>
-<script src="../js/sa-pasos.js?v=2026-12-22-pasostec"></script>
-<script src="../js/sa-chat.js?v=2026-12-22-pasostec"></script>
+<script src="../js/sa-ui.js?v=2026-12-22-limite2"></script>
+<script src="../js/sa-pasos.js?v=2026-12-22-limite2"></script>
+<script src="../js/sa-chat.js?v=2026-12-22-limite2"></script>
 <script>
 (function () {
   "use strict";
@@ -278,7 +278,7 @@
   }
   function poner(t) { var x = $("txt"); x.value = t; crecer(); try { x.focus(); x.setSelectionRange(t.length, t.length); } catch (e) {} }
   $("txt").addEventListener("input", crecer);
-  /* Junto a Enviar, siempre Nota de voz y Mejorar (Decisión 153 (docs/decisiones/153-trio-junto-a-enviar.md); antes el micrófono
+  /* Junto a Enviar, siempre Nota de voz y Mejorar (Decisión 158 (docs/decisiones/158-trio-junto-a-enviar.md); antes el micrófono
      dictaba al cuadro). La nota de voz se manda como tu mensaje «🎤 …» (lo escrito en el cuadro se queda); Mejorar deja el
      texto mejorado en el cuadro y nunca envía. */
   var trio = null;
@@ -381,7 +381,7 @@
   /* La roca oficial (sa-nav, con su halo) se encaja en #roca y le pasa los toques a la página (alToques):
      1 toque mejora el texto (ALMA.mejorarTexto) · 2 toques, hablar con Alma (o colgar). Con la llamada abierta, 1 toque cuelga.
      Si sa-nav no cargó, el botón cuenta los toques él mismo. */
-  /* Mejorar (la roca y el botón del trío): una sola lógica, SAComp.mejorar. Decisión 153 (docs/decisiones/153-trio-junto-a-enviar.md) */
+  /* Mejorar (la roca y el botón del trío): una sola lógica, SAComp.mejorar. Decisión 158 (docs/decisiones/158-trio-junto-a-enviar.md) */
   function mejorar() {
     if (!window.SAComp || !$("txt").value.trim()) return;
     SAComp.mejorar({ campo: $("txt"), caja: $("caja"), poner: poner, donde: { pagina: "Alma aquí" + (titulo ? " · " + titulo : ""), etiqueta: "Mensaje para Alma", url: desde },

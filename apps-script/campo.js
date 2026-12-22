@@ -8,7 +8,7 @@
 
 function mejorarCampo_(ses, b) {
   var adm = null; try { adm = vozWebAdmin_(ses); } catch (e) {}
-  /* solo mejorar (el Trío de Enviar, Decisión 153): basta ser administrador con sesión (los mismos que entran a la Bandeja,
+  /* solo mejorar (el Trío de Enviar, Decisión 158): basta ser administrador con sesión (los mismos que entran a la Bandeja,
      bandejaQuien_), aunque no tenga teléfono para la voz: aquí no hay voz ni hilo. */
   if (!adm && b.solo) { try { var bq = bandejaQuien_(ses); if (bq) adm = bq.adm; } catch (e) {} }
   if (!adm) return { ok: false, error: 'usuario' };
@@ -50,7 +50,7 @@ function mejorarCampo_(ses, b) {
   return { ok: true, texto: campo, decir: decir, audio: audio };
 }
 
-/* solo: el botón Mejorar junto a Enviar (Decisión 153, docs/decisiones/153-trio-junto-a-enviar.md): solo mejora lo escrito y
+/* solo: el botón Mejorar junto a Enviar (Decisión 158, docs/decisiones/158-trio-junto-a-enviar.md): solo mejora lo escrito y
    lo devuelve para el cuadro. Sin «decir», sin voz (no gasta ElevenLabs), sin leer la captura y sin guardarlo en el hilo con
    Alma: el borrador puede ser para un huésped y no es una conversación con Alma. */
 function campoSoloMejorar_(b) {

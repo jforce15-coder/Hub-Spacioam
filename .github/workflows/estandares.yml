@@ -23,6 +23,11 @@ jobs:
         with:
           fetch-depth: 0
 
+      # La misma versión con que publica traslado.yml (el acortado usa el acorn de Node; Decisión 021).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.23.5"
+
       - name: Si cambió sa-nav.js o alma-client.js, su versión subió en las páginas
         run: |
           git fetch -q origin "$BASE"
@@ -223,6 +228,10 @@ jobs:
       - name: Mi cocina, sin marcas en el repo, Desayunos rápidos a 800 W con la seguridad de los niños, un solo vocabulario de tipos, el Diseñador con una más sana y los Logros en el Núcleo común (dobles)
         # 17-dic-2026: Juan pidió Herramientas, Ficha, Comidas del día con el Diseñador de cocina, Logros y desayunos rápidos (Decisión 086).
         run: node .github/cocina-mia.js
+
+      - name: Sistema del público, las páginas que ven terceros usan la pieza del inicio (ds/publico.css y js/sa-publico.js) con Modo calma y sin paleta propia
+        # 22-dic-2026: Juan pidió unificar Cocina y Jam Studio con el sistema del inicio (Decisión 153).
+        run: node .github/sistema-publico.js
 
       - name: Jam session en la Cocina, entra solo quien acepta que se graba, el anfitrión marca el paso y el temporizador, ningún correo sale a los demás (dobles)
         # 18-dic-2026: Juan pidió la Jam session en Cocina (nace en la isla, banco C).

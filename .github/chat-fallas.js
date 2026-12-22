@@ -12,7 +12,7 @@
    4. El chat escrito se viste con las piezas del chat de voz (js/alma-chatvoz.js, vestir; Decisión 135), sin capa con
       !important, y la cabecera y la caja de sa-nav son piezas separadas (data-pieza).
    5. Enviar siempre a la vista y la roca en su lugar (Decisión 145).
-   6. Junto a Enviar, siempre Nota de voz y Mejorar en todo chat; Mejorar nunca envía (Decisión 153).
+   6. Junto a Enviar, siempre Nota de voz y Mejorar en todo chat; Mejorar nunca envía (Decisión 158).
    node .github/chat-fallas.js [raíz] */
 const fs = require('fs'), path = require('path');
 const R = process.argv[2] || path.join(__dirname, '..');
@@ -104,7 +104,7 @@ ok(!/form:not\(\.lleno\)>\.cv-pil \.cv-emo\{display:none\}/.test(CV) && !/form:n
 ok(/aria-disabled", f\.classList\.contains\("lleno"\)/.test(CV) && /envListo\(f, y\)/.test(NAV), '5 · Enviar de la píldora nace con su estado y, al escribir o borrar, dice si se puede tocar (envListo)');
 
 /* 6 · El trío junto a Enviar: en todo chat, siempre Nota de voz y Mejorar (Juan, banco «Cómo se ven los chats», 17-dic-2026).
-   Decisión 153 (docs/decisiones/153-trio-junto-a-enviar.md) */
+   Decisión 158 (docs/decisiones/158-trio-junto-a-enviar.md) */
 const COMP = leer('js/sa-compositor.js'), BAN = leer('alma/bandeja.html'), CONV = leer('alma/conversaciones.html'), AQUI = leer('alma/index.html');
 ok(/w\.SAComp = \{[^}]*mejorar: mejorar, nota: nota, trio: trio/.test(COMP) && (COMP.match(/function mejorar\(o\)/g) || []).length === 1 && (COMP.match(/function trio\(o\)/g) || []).length === 1,
   '6 · sa-compositor.js tiene una sola mejorar, nota y trio, y las exporta (SAComp)', 'js/sa-compositor.js');

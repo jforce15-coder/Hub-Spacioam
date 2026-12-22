@@ -11,7 +11,7 @@
      SAComp.mas({ ancla, texto, poner, extras }) → el menú del «+»: plantillas personales (ALMA.plantillas), «Guardar
                                                 este texto como plantilla» y lo que la pantalla agregue (p. ej. Foto).
      SAComp.trio({ ... })                    → los dos botones que van SIEMPRE junto a Enviar en todo chat: Nota de voz y
-                                                Mejorar (Decisión 153). Su lógica vive aquí una vez: SAComp.mejorar y
+                                                Mejorar (Decisión 158). Su lógica vive aquí una vez: SAComp.mejorar y
                                                 SAComp.nota; trio solo pinta los dos botones y los conecta.
    Necesita js/alma-client.js (window.ALMA). */
 (function (w, d) {
@@ -45,7 +45,7 @@
     ".sac-mas .bo:hover{background:#F5F3F0;color:#B54D36}",
     ".sac-mas .nota{margin:6px 10px 8px;font-size:12px;line-height:1.45;color:#6F6867}",
     ".sac-mas hr{border:none;height:1px;background:#EEEAE5;margin:4px 6px}",
-    /* El trío junto a Enviar (Decisión 153): Nota de voz · Mejorar, siempre a la vista. Mejorar con el cuadro vacío se apaga
+    /* El trío junto a Enviar (Decisión 158): Nota de voz · Mejorar, siempre a la vista. Mejorar con el cuadro vacío se apaga
        (tenue y sin tocar), no se va, igual que Enviar (Decisión 145). La zona de toque llega a 44 px con ::after. */
     ".sac-trio{display:inline-flex;align-items:flex-end;flex:none;gap:0}",
     ".sac-trio button{position:relative;flex:none;width:38px;height:42px;border:0;padding:0;border-radius:50%;display:grid;place-items:center;background:none;color:#4A4746;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .18s,transform .1s}",
@@ -214,7 +214,7 @@
     return { cerrar: cerrar };
   }
 
-  /* ── El trío junto a Enviar (Decisión 153 (docs/decisiones/153-trio-junto-a-enviar.md)) ───────────
+  /* ── El trío junto a Enviar (Decisión 158 (docs/decisiones/158-trio-junto-a-enviar.md)) ───────────
      Juan eligió que en todo chat, junto a Enviar, estén SIEMPRE Mejorar y Nota de voz. Una sola lógica para todas las
      pantallas (sa-nav, la píldora C de alma-chatvoz, la Bandeja, Conversaciones y «Alma aquí»):
      SAComp.mejorar({ campo, donde, poner, marca, nope }) → mejora lo escrito con Alma (ALMA.mejorarTexto) y lo deja en el

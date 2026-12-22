@@ -279,7 +279,7 @@ function notasCumplidas_(email) {
 /* Traer notas que ya existían (el documento de ideas de Juan) a las Notas del principal, sin pasar por la IA. Solo por el robot.
    Repetirlo no duplica (por id); nunca pisa ni borra. Devuelve cuentas y temas, nunca el texto. */
 function notasImportarRobot_(b) {
-  var p = agPrincipal_(); if (!p || !p.email) return { ok: false, error: 'sin principal' };
+  var p = chatPrincipal_(); if (!p || !p.email) return { ok: false, error: 'sin principal' };
   var email = String(p.email).toLowerCase();
   return notasConHoja_(email, function (sh, mias) {
     var hay = {}, temas = notasTemas_(mias), nuevas = []; mias.forEach(function (x) { hay[x.id] = 1; });
@@ -290,7 +290,7 @@ function notasImportarRobot_(b) {
       nuevas.push({ id: id, email: email, creada: Number(n.creada) || Date.now(), texto: texto, original: texto, tema: tema, estado: n.estado === 'hecha' ? 'hecha' : 'lista', origen: 'escrita' });
     });
     notasAgregar_(sh, nuevas);
-    return { ok: true, agregadas: nuevas.length, total: mias.filter(function (x) { return x.estado !== 'quitada'; }).length + nuevas.length, temas: temas };
+    return { ok: true, recibidas: (b.notas || []).length, agregadas: nuevas.length, total: mias.filter(function (x) { return x.estado !== 'quitada'; }).length + nuevas.length, temas: temas };
   });
 }
 function notasApi_(ses, b) {

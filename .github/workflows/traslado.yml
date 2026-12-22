@@ -83,7 +83,9 @@ jobs:
 
       - name: Revisar el código antes de subir
         if: steps.app.outputs.repo != ''
-        run: for f in ${{ steps.app.outputs.carpeta }}/*.js; do cp "$f" /tmp/x.js; node --check /tmp/x.js; done
+        run: |
+          for f in ${{ steps.app.outputs.carpeta }}/*.js; do cp "$f" /tmp/x.js; node --check /tmp/x.js; done
+          if [ "${{ steps.app.outputs.repo }}" = "Hub-Spacioam" ]; then python3 .github/nombres-repetidos.py "${{ steps.app.outputs.carpeta }}"; fi
 
       - name: Mandar al Mudador
         env:
@@ -124,6 +126,8 @@ jobs:
                 if [ "$REPO" = "Hub-Spacioam" ]; then AUTH=(-c "http.https://github.com/.extraheader=AUTHORIZATION: basic $(printf 'x-access-token:%s' "$GH_LECTURA" | base64 -w0)"); else AUTH=(); fi
                 git "${AUTH[@]}" clone -q --depth 1 "https://github.com/jforce15-coder/$REPO" "$RUNNER_TEMP/s" || { echo "::error::No pude bajar $REPO"; FALLO=1; continue; }
                 for f in "$RUNNER_TEMP/s/$DIR"/*.js; do cp "$f" /tmp/x.js; node --check /tmp/x.js || { FALLO=1; continue 2; }; done
+                # El Hub no se publica con un nombre declarado dos veces (este es el paso que publica de verdad).
+                if [ "$P" = "hub" ]; then python3 .github/nombres-repetidos.py "$RUNNER_TEMP/s/$DIR" || { FALLO=1; continue; }; fi
                 SHA=$(git -C "$RUNNER_TEMP/s" rev-parse "HEAD:$DIR")   # huella de la carpeta: sin cambios en ella, sin versión nueva
                 CREA=$(node -e "console.log(require('./traslado/proyectos.json')[process.argv[1]].crear === true)" "$P")   # crear: true = proyecto sin viejo (voz-chico, vigia-correo); el Mudador no duplica
                 MENSAJE="$(git -C "$RUNNER_TEMP/s" log -1 --format='%h %s' | cut -c1-80)" node traslado/empacar.js publicar "$P" "$RUNNER_TEMP/s/$DIR" "$SHA" "$PEDIDO" "$CREA"

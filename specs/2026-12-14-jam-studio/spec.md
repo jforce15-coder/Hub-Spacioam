@@ -37,7 +37,7 @@ Tres fases, cada una se prueba sola:
 | Streaming de la sesión | Anuncios y suscripciones del canal (YouTube 55 % de anuncios; Twitch 55 % anuncios y 50 % suscripciones), a una sola cuenta. | Si el canal es de Alma, Alma guarda 20 % y paga el 80 % (Stripe Connect, fase 3). |
 | Publicaciones en redes | Pago por vistas de la cuenta que publica (Shorts 45 % de un fondo; TikTok y Facebook con mínimos altos). | Igual que el streaming. |
 
-Regla del reparto (la que se programa en `Alma/…Reglas` o en el Apps Script, nunca a mano): por cada ingreso neto de una
+Regla del reparto (ya programada en `js/jam-reparto-reglas.js`, Decisión 152; lo de abajo era la propuesta inicial: Juan eligió el reparto por algoritmo) (la que se programa en `Alma/…Reglas` o en el Apps Script, nunca a mano): por cada ingreso neto de una
 sesión, 20 % Alma y 80 % entre los participantes según las partes aceptadas; las partes suman 100 %; los céntimos que sobran
 del redondeo van al participante con la parte más grande (**estimación**: regla simple y auditable; la confirma Juan).
 
@@ -79,7 +79,7 @@ del redondeo van al participante con la parte más grande (**estimación**: regl
 
 **Fase 3 · Dinero**
 - T9 · Canción con reparto del distribuidor: Alma 20 % como colaboradora y el 80 % según el libro (sin pagos propios).
-- T10 · Libro de ingresos: cada ingreso por sesión y vía, con su reparto 80/20 calculado por una sola función con su prueba.
+- T10 · ✅ Regla lista (22-dic-2026, Decisión 152: `js/jam-reparto-reglas.js` con lo que Juan eligió; falta el libro de la sesión de T5 y la hoja) · Libro de ingresos: cada ingreso por sesión y vía, con su reparto 80/20 calculado por una sola función con su prueba.
 - T11 · Pagos a creadores (Stripe Connect) cuando streaming y redes dejen lo bastante para justificarlo; primero verificar
   países (Guatemala sin confirmar) y el asesor de impuestos.
 - T12 · «Lo que ganaste»: cada participante ve sus sesiones, lo que entró por vía, su parte y lo cobrado.

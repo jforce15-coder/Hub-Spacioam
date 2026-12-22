@@ -1,7 +1,8 @@
 /* Arma el pedido para el Mudador (lo usa .github/workflows/traslado.yml). Lee la llave de MUDADOR_LLAVE (secreto) y la
    pone en el archivo de salida; nunca la imprime.
      node traslado/empacar.js publicar <proyecto> <carpeta con el código> <sha> <salida.json> [crear]
-       (con FORZAR=true el Mudador publica aunque la huella sea la misma)
+       (con FORZAR=true el Mudador publica aunque la huella sea la misma; un proyecto con «biblioteca»: true va como
+        «subir»: solo el código, sin versión; Decisión 165 (docs/decisiones/165-publicar-sin-versiones.md))
      node traslado/empacar.js mudador  <sha> <salida.json>          (el Mudador se sube a sí mismo: traslado/)
      node traslado/empacar.js estado   <salida.json>
    Al publicar, el código va compactado (compactar.js: sin comentarios ni sangría, con los saltos de línea en su lugar).
@@ -51,7 +52,8 @@ function armar(argv, env) {
     const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'proyectos.json'), 'utf8'))[proyecto];
     if (!cfg || proyecto.startsWith('_')) throw new Error('Proyecto desconocido: ' + proyecto);
     const c = compactarArchivos(archivos(dir), { acortar: cfg.acortar === true });
-    return { salida, detalle: c.detalle, cuerpo: { llave, accion: 'publicar', proyecto, titulo: cfg.titulo, viejo: cfg.viejo, copiar: cfg.copiar,
+    /* biblioteca: true (el Código vivo del Hub) = «subir»: solo el código, sin versión ni app web. Decisión 165. */
+    return { salida, detalle: c.detalle, cuerpo: { llave, accion: cfg.biblioteca === true ? 'subir' : 'publicar', proyecto, titulo: cfg.titulo, viejo: cfg.viejo, copiar: cfg.copiar,
       excluir: cfg.excluir, al_traer: cfg.al_traer, sha: huella(sha, cfg, c.detalle), forzar: env.FORZAR === 'true', mensaje: env.MENSAJE || '', crear: crear === 'true', archivos: c.archivos } };
   }
   throw new Error('Acción desconocida: ' + accion);

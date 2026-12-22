@@ -551,6 +551,10 @@ jobs:
         # 17-nov-2026: traslado a alma@spacioam.com sin computadora (Juan solo usa iPad): el Mudador reemplaza a clasp.
         run: node .github/traslado.js
 
+      - name: Entrada fija del Hub al día, cada activador tiene su función y ninguna es privada (dobles)
+        # 22-dic-2026, Decisión 165 (Publicar sin versiones): la Entrada fija se publica una vez y reenvía al Código vivo.
+        run: node .github/entrada-fija.js
+
       - name: Vigía de ALMA en Cloudflare, un aviso por caída y uno al volver, correo desde un script aparte con llave y tope, WhatsApp solo si sigue siendo cierto (dobles)
         # 30-nov-2026, Juan eligió «A: correo + WhatsApp»: GitHub no corre sus horarios y el Vigía de GitHub dejó de vigilar.
         run: node .github/vigia-alma.js

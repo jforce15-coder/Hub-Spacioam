@@ -3,9 +3,10 @@
    corre en cada PR; esta abre el inicio de Alma de verdad y tarda (~30 s), así que no frena el PR (CLAUDE.md §6): se corre a
    mano y la repiten los bots después de unir (docs/mapa-funciones.json, «volver-cae»).
    En un iPhone (390×844) y un iPad (820×1180) abre el inicio, espera la apertura y manda «alma:volver-inicio» como la app
-   (InicioVivoReglas.jsVolvio, con cae: true). Mide la roca cuadro a cuadro: baja desde arriba, termina en su lugar exacto y
-   en menos de 1,5 s, nunca hay dos rocas y lo que no es la roca (las barras) no se mueve. Sin cae, o con reducir movimiento,
-   nada se mueve.
+   (InicioVivoReglas.jsVolvio, con cae: true). Mide la roca cuadro a cuadro: la caída de verdad empieza, baja desde arriba,
+   termina en su lugar exacto y en menos de 1,5 s, y un segundo aviso mientras cae no la vuelve a empezar. Sin cae, o con
+   reducir movimiento, nada se mueve. Las barras quietas son las nativas de la app: nadie las anima (alma-app Navegador,
+   destapar); la foto sin la roca de encima solo se ve en el iPhone (alma-app Pruebas/InicioVivo prueba el hueco).
    Uso:  node .github/volver-cae-navegador.js [--capturas <carpeta>]
    Necesita playwright (npm i playwright; npx playwright install chromium). */
 const fs = require('fs'), path = require('path');
@@ -40,41 +41,44 @@ async function pagina(browser, W, H, rm) {
   });
   const p = await ctx.newPage(); p._errores = []; p.on('pageerror', (e) => p._errores.push(e.message));
   await p.goto('https://hub.spacioam.com/alma/inicio.html', { waitUntil: 'load' });
-  await p.waitForTimeout(5000);   // la apertura termina
+  await p.waitForFunction(() => window.SANav && SANav.entradaRoca && !SANav.entradaRoca() && document.querySelector('.san-ov .san-rock'), null, { timeout: 20000 }).catch(() => {});
+  await p.waitForTimeout(1500);   // la apertura terminó: la roca quieta en su casa
   return { p, ctx };
 }
 
 /* Manda la vuelta como la app y mide cada cuadro: la roca (centro y cuántas se ven) y lo demás que está fijo arriba y abajo. */
-function medir(p, det) {
-  return p.evaluate((det) => new Promise((listo) => {
+function medir(p, det, otra) {
+  return p.evaluate(([det, otra]) => new Promise((listo) => {
     const roca = () => { const L = [...document.querySelectorAll('.san-rock')].filter((e) => { const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 4 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > .05; }); return { n: L.length, r: L[0] ? L[0].getBoundingClientRect().toJSON() : null }; };
-    const barras = () => [...document.querySelectorAll('.tb-barra, .pp-barra, .aj-barra, [class*="barra"]')].filter((e) => !e.closest('#sa-nav-root, .san-ov')).slice(0, 12).map((e) => { const r = e.getBoundingClientRect(); return [r.x, r.y, r.width, r.height].map((v) => Math.round(v)).join(','); }).join('|');
-    const casa = roca(), b0 = barras(), C = [];
+    const casa = roca(), C = [];
     window.dispatchEvent(new CustomEvent('alma:volver-inicio', { detail: det }));
-    const t0 = performance.now();
+    const t0 = performance.now(); let mandada = false;
     (function paso() {
       const t = performance.now() - t0, q = roca();
+      if (otra && !mandada && t > 250) { mandada = true; window.dispatchEvent(new CustomEvent('alma:volver-inicio', { detail: det })); }
       C.push({ t, n: q.n, y: q.r ? q.r.y + q.r.height / 2 - (casa.r.y + casa.r.height / 2) : null, x: q.r ? q.r.x + q.r.width / 2 - (casa.r.x + casa.r.width / 2) : null, va: window.SANav && SANav.entradaRoca ? SANav.entradaRoca() : null });
-      if (t < 1600) requestAnimationFrame(paso); else listo({ C, casa: casa.r, igual: barras() === b0, nb: b0.split('|').filter(Boolean).length });
+      if (t < 1600) requestAnimationFrame(paso); else listo({ C, casa: casa.r });
     })();
-  }), det);
+  }), [det, !!otra]);
 }
 
 (async () => {
   const browser = await chromium.launch();
   for (const [W, H, nom] of [[390, 844, 'iPhone'], [820, 1180, 'iPad']]) {
     const { p, ctx } = await pagina(browser, W, H, false);
-    const listo = await p.evaluate(() => !!(window.SANav && SANav.volverCae && document.querySelector('.san-rock')));
-    ok(listo, nom + ' · el inicio abre con la roca y SANav.volverCae');
+    const listo = await p.evaluate(() => !!(window.SANav && SANav.entradaRoca && !SANav.entradaRoca() && document.querySelector('.san-ov .san-rock')));
+    ok(listo, nom + ' · el inicio abre y la roca queda quieta en su casa');
     if (!listo) { await ctx.close(); continue; }
     const m = await medir(p, { desde: 'https://hub.spacioam.com/alma/progreso.html', ms: 220, cae: true });
     const ys = m.C.filter((c) => c.y !== null).map((c) => c.y), arriba = Math.min.apply(null, ys), fin = m.C[m.C.length - 1];
     const quieta = m.C.find((c, i) => i > 2 && !c.va), dur = quieta ? quieta.t : 99999;
+    ok(m.C[0].va === 'cae', nom + ' · con cae: la caída de vuelta empieza (' + m.C[0].va + ')');
     ok(arriba < -40, nom + ' · con cae: la roca baja desde arriba (' + Math.round(arriba) + ' px)');
     ok(Math.abs(fin.y) < .5 && Math.abs(fin.x) < .5, nom + ' · termina en su lugar exacto (' + fin.x.toFixed(2) + ', ' + fin.y.toFixed(2) + ' px)');
     ok(dur < 1500, nom + ' · la caída dura menos de 1,5 s (' + Math.round(dur) + ' ms)');
     ok(m.C.every((c) => c.n <= 1), nom + ' · nunca se ven dos rocas');
-    ok(m.igual, nom + ' · las barras no se mueven (' + m.nb + ' medidas)');
+    const dos = await medir(p, { desde: '', ms: 220, cae: true }, true), d1 = dos.C.findIndex((c, i) => i > 2 && !c.va);
+    ok(d1 > 0 && dos.C[d1].t < 1500 && dos.C.slice(0, d1).every((c, i, L) => !i || !(c.t > 260 && c.y < L[i - 1].y - 40)), nom + ' · un segundo aviso mientras cae no la vuelve a subir');
     if (FOTOS) { fs.mkdirSync(FOTOS, { recursive: true }); }
     const sin = await medir(p, { desde: '', ms: 220 });
     ok(sin.C.every((c) => c.y === null || Math.abs(c.y) < .5), nom + ' · sin cae (una app vieja), la roca no se mueve');
@@ -87,7 +91,7 @@ function medir(p, det) {
   }
   const { p, ctx } = await pagina(browser, 390, 844, true);
   const rm = await medir(p, { desde: '', ms: 220, cae: true });
-  ok(rm.C.every((c) => c.y === null || Math.abs(c.y) < .5) && rm.igual, 'iPhone · con reducir movimiento, nada se mueve');
+  ok(rm.C.every((c) => c.y === null || Math.abs(c.y) < .5), 'iPhone · con reducir movimiento, nada se mueve');
   await ctx.close(); await browser.close();
   process.exit(fallo);
 })().catch((e) => { console.log('::error::' + e.message); process.exit(1); });

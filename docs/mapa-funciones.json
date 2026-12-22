@@ -459,7 +459,7 @@
       "funcion": "Tu equipo (agentes)",
       "app": "Alma",
       "para_juan": "Veo a mis agentes y lo que esperan mi sí.",
-      "como_verificar": ["Ajustes → Tu equipo.", "Arriba, «Esperan tu sí».", "Aprueba o rechaza una propuesta."],
+      "como_verificar": ["Ajustes → Tu equipo.", "Con algo esperando, «Esperan tu sí» sale arriba, debajo del título, sin bajar; sin nada, una línea al final.", "Aprueba o rechaza una propuesta."],
       "bot": { "pagina": "alma/agentes.html", "ancho": "telefono", "ver": ["#sec-p"] },
       "revisiones": [".github/equipos.js"]
     },

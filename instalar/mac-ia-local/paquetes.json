@@ -39,6 +39,14 @@
       "necesita_a_juan": ["Pegar la llave del puente en la app de Alma: Ajustes › Llaves › ESCRITORIO_LLAVE", "Encender la cola: ESCRITORIO_ENCENDIDO = 1"]
     },
     {
+      "id": "04",
+      "nombre": "Red de dispositivos (cifrada)",
+      "script": "packs/04-red.sh",
+      "estado": "mas_adelante",
+      "que_hace": "Une esta Mac a la Red de dispositivos de Alma: llave propia en el Llavero, alta con una huella de 6 letras que Juan aprueba, y desde ahí cada mensaje con el Hub va firmado y cifrado. Solo recibe tareas conectada a la corriente. Queda «más adelante» hasta que la app tenga la pantalla para aprobar equipos.",
+      "necesita_a_juan": ["Encender la Red: RED_DISPOSITIVOS_ENCENDIDA = 1 en Ajustes › Llaves", "Aprobar la Mac en la app con la huella de 6 letras"]
+    },
+    {
       "id": "90",
       "nombre": "Ollama (peldaño local de la Escalera de la IA)",
       "script": "packs/90-ollama.sh",

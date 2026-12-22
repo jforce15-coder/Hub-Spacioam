@@ -213,10 +213,24 @@ function mensajeCara_(m) {
 }
 function mensajeIdDe_(id) { var m = /^av:(.+):(\d+)$/.exec(String(id || '')); return m ? { id: m[1], ts: Number(m[2]) } : { id: String(id || ''), ts: 0 }; }
 
-/* SADestino: un mensaje por su id (av:<id>:<ts> o el id del aviso). */
+/* Lo que terminó en segundo plano no va al historial (su tarjeta ya está en Notificaciones): se lee desde la tarjeta, con la misma
+   ventanita. Solo la suya. null si no es una tarjeta para leer. Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md) */
+function mensajeDeTarjeta_(adm, id) {
+  if (!/^pd/.test(id)) return null;
+  var x = pendFilas_().filter(function (r) { return String(r.id) === id && String(r.email).toLowerCase() === String(adm.email).toLowerCase(); })[0];
+  if (!x || x.tipo === 'atencion') return null;
+  var texto = String(x.resumen || x.titulo || ''), det = String(x.detalle || '');
+  var m = { id: id, ts: Number(x.ts) || 0, titulo: mensajeLimpio_(x.titulo, 80), texto: texto, datos: det && det !== texto ? avisoLineas_(det, 3) : [], contexto: { pasaba: texto },
+    donde: { t: 'noti', id: id }, orbita: '', leido: false, decide: false, urgente: false, isla: '' };
+  m.cara = mensajeCara_(m);
+  return m;
+}
+/* SADestino: un mensaje por su id (av:<id>:<ts>, el id del aviso o el de una tarjeta para leer). */
 function mensajeVerApi_(ses, b) {
   var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'usuario' };
   var q = mensajeIdDe_(b && b.id), a = mensajeHistorial_(adm).filter(function (x) { return String(x.id) === q.id && (!q.ts || Number(x.ts) === q.ts); })[0];
+  if (!a && !q.ts) { var tj = mensajeDeTarjeta_(adm, q.id); if (tj) return { ok: true, estado: 'ok', mensaje: tj }; }
+  if (!a) a = mensajeHistorial_(adm).filter(function (x) { return String(x.id) === q.id; }).slice(-1)[0];   // se repitió después: el de ahora
   if (!a) return { ok: true, estado: 'no_existe' };
   return { ok: true, estado: 'ok', mensaje: mensajeVestir_(a, adm, mensajeLeidos_(adm)) };
 }

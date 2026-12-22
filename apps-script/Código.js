@@ -3037,7 +3037,7 @@ function hubPushLog_(horas) {
 function hubProbarPush_(email) {
   email = String(email || '').trim().toLowerCase();
   if (!email) return { ok: false, error: 'Sin correo de sesión' };
-  return pushA_([email], 'Prueba de ALMA', 'Si ves esto, las notificaciones funcionan en este dispositivo.', CFG.HUB_URL + '/?ver=noti') || { ok: false, error: 'sin respuesta' };   // sin conv: la prueba del dispositivo
+  return pushA_([email], 'Prueba de ALMA', 'Si ves esto, las notificaciones funcionan en este dispositivo.', '', { ver: 'noti' }) || { ok: false, error: 'sin respuesta' };   // sin conv: la prueba del dispositivo
 }
 
 function hubSetEscalamiento_(lista) {

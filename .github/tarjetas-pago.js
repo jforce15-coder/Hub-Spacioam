@@ -166,7 +166,7 @@ ok(/method: 'delete'/.test(TJ0) && /TARJ_CANAL_, true\)/.test(TJ0) && !/setTrash
   const px = { String, JSON, Number, retLeer_: () => [], pendFilas_: () => [], vozAvisoSalida_: () => ({ texto: at.texto, titulo: at.titulo, lineas: at.datos, nivel: 2 }),
     notifTipo_: () => 'avisos', notifAjustesDe_: () => ({ avisos: { vista: 'siempre' } }), notifLlega_: () => true, mensajeIsla_: () => 'accion',
     pushAppExterno_: () => 'x', pushAppUuid_: () => 'u', pushAppClave_: () => 'k', PUSH_APP_TTL_: 60, NOTIF_GENERICO_: 'Alma', notifGenerico_: () => 'Alma', notifVeTexto_: (a) => a.vista !== 'nunca' };
-  vm.createContext(px); vm.runInContext(sacar(PS, 'pushAppCuerpo_'), px);
+  vm.createContext(px); vm.runInContext(['avisoSinDatos_', 'avisoFuera_'].map(f => sacar(leer('avisotexto.js'), f)).join('\n') + sacar(PS, 'pushAppCuerpo_'), px);
   ['tarjetas_pago', 'tarjetas_error'].forEach(tp => {
     const cu = px.pushAppCuerpo_({ email: 'j', nombre: 'J' }, { id: 'tj:1', tipo: tp }, { app: 'a' }), js = JSON.stringify(cu.body);
     ok(!cu.body.data.alma.lineas && !/\d\.\d\d|9876|4321/.test(js) && /Tienes 2 tarjetas por pagar; la Promerica vence mañana/.test(cu.body.contents.es), '4 · push de ' + tp + ': solo el texto de entrada, sin montos ni los 4 dígitos: «' + cu.body.contents.es + '»');

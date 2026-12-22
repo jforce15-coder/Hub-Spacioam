@@ -335,7 +335,7 @@ function caja(o) {
   const colB = (SD.match(/function colocarBanner\(b\) \{[\s\S]*?\n  \}/) || [''])[0], marB = (SD.match(/function marcoBanner\(i, vw, o\) \{[\s\S]*?\n  \}/) || [''])[0];
   ok(/marco\(i, /.test(col) && /arriba: arribaSeguro\(\)/.test(col) && /top = Math\.max\(i\.bottom \|\| 0, o\.arriba \|\| 0\) \+ MARCO\.aire/.test(mar) && /setProperty\("translate", "none", "important"\)/.test(col), '11 · A nace de la isla y empieza debajo de ella y del área segura real (marco, Decisión 107); nada le puede poner un translate');
   ok(/marcoBanner\(ancla\(\), w\.innerWidth, \{ arriba: arribaSeguro\(\) \}\)/.test(colB) && /top = Math\.max\(i\.bottom \|\| 0, o\.arriba \|\| 0\) \+ MARCO\.aire/.test(marB) && /setProperty\("translate", "none", "important"\)/.test(colB) && /b\.setAttribute\("data-sa-hoja", ""\)/.test(SD), '11 · B cuelga debajo de la isla (marcoBanner), es hoja para la roca y nada le puede poner un translate');
-  ok(!/bottom\s*:/.test((SD.match(/var CSS = [\s\S]*?;\n/) || [''])[0].replace(/inset|padding-bottom|margin-bottom/g, '')), '11 · el estilo de la ventanita no la pega abajo (nada de bottom:)');
+  ok(!/bottom\s*:/.test((SD.match(/var CSS = [\s\S]*?;\n/) || [''])[0].replace(/inset|padding-bottom|margin-bottom|position:sticky;bottom/g, '')), '11 · el estilo de la ventanita no la pega abajo (nada de bottom:)');
   const chip = (SD.match(/function chip\(\) \{[\s\S]*?\n  \}/) || [''])[0];
   ok(/if \(islaAvisa\(\)\) return;/.test(chip), '11 · si la isla ya dice cuántos mensajes hay, no se pone otra señal encima de ella');
   ok(/n \+ " por atender"/.test(SD) && /AlmaIsla\.estado\(\{ id: "mensajes-alma"/.test(SD), '11 · el número va dentro del texto de la isla («2 por atender»: solo lo que pide algo, Decisión 117) y se queda fijo');
@@ -519,10 +519,10 @@ function caja(o) {
   ok(!R.pide({ id: 'a', contexto: { pasaba: 'Cambio listo' }, decide: false }) && R.pide({ id: 'b', contexto: { pasaba: 'x', opciones: rap }, isla: 'accion', decide: false }) && !R.pide({ id: 'c', contexto: { pasaba: 'x' }, isla: 'accion' }), '14 · pide(): solo lo que pide algo y trae respuestas');
   const bt = R.botonesDe({ id: 'b', contexto: { pasaba: 'x', opciones: rap }, isla: 'accion', decide: false, donde: { t: 'conv', id: 'c' } });
   ok(bt.opciones.length === 2 && bt.opciones[0].ir && bt.secundarios.join() === 'voz', '14 · sus respuestas rápidas en fila (la que abre, primero) y sin «Ver todo» repetido');
-  ok(/if \(pide\(x\) && !ya\[x\.id\]\)/.test(SD) && /if \(sigue\) ponerTocado\(r\.mensaje\); else if \(pide\(r\.mensaje\)\) poner/.test(SD) && /if \(o\.ir\) irYa\(m\); else if \(o\.despues\) posponer\(m\);/.test(SD), '14 · poner y mensaje() pasan por pide(); ir abre su conversación y «Más tarde» pospone');
+  ok(/if \(pide\(x\) && !ya\[x\.id\]\)/.test(SD) && /else if \(pide\(x\)\) poner\(\[x\], false\)/.test(SD) && /if \(o\.ir\) irYa\(m\); else if \(o\.despues\) posponer\(m\);/.test(SD), '14 · poner y mensaje() pasan por pide(); ir abre su conversación y «Más tarde» pospone');
   /* mientras se revisa un aviso tocado, la app calla sus avisos hablados (Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md)) */
-  ok(R.rvSigue({ abierto: true, visto: true, ms: 60000 }) && R.rvSigue({ abierto: false, visto: false, ms: 5000 }) && !R.rvSigue({ abierto: false, visto: true, ms: 5000 })
-    && !R.rvSigue({ abierto: false, visto: false, ms: 21000 }) && !R.rvSigue({ abierto: true, visto: true, ms: 600000 }), '14 · revisando: mientras esté abierto; se acaba al cerrarlo, si en 20 s no abrió nada o a los 10 min');
+  ok(R.rvSigue({ abierto: true, visto: true, ms: 60000 }) && R.rvSigue({ abierto: false, visto: false, ms: 5000 }) && R.rvSigue({ abierto: false, visto: true, ms: 5000, nada: 900 }) && !R.rvSigue({ abierto: false, visto: true, ms: 5000, nada: 2600 })
+    && !R.rvSigue({ abierto: false, visto: false, ms: 21000 }) && !R.rvSigue({ abierto: true, visto: true, ms: 600000 }), '14 · revisando: mientras esté abierto y en el salto de la ventanita a «Ver todo»; se acaba al cerrarlo, si en 20 s no abrió nada o a los 10 min');
   /* todo tipo de aviso dice qué es para la isla: pide algo, avance o para leer */
   const AT = leer('avisotexto.js'), MJ = leer('mensajes.js');
   const tipos = (AT.match(/case '([a-z_0-9]+)'/g) || []).map(x => x.slice(6, -1));

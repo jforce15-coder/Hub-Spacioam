@@ -14,7 +14,7 @@
       está viva (vivoPublicar); queda en la cola y la app lo toma al colgar. Colgada, sale como siempre.
       Tampoco el respaldo por WhatsApp (Juan, 3-dic-2026): en plena llamada no sale ni se marca; colgada, sale en la siguiente vuelta.
    10. Al tocarla (Juan, 27-nov-2026: «nos debe llevar directamente a la conversación o al ítem»): cada aviso dice a dónde
-      lleva (avisoAbrir_): la conversación del huésped, la tarjeta que necesita su sí, el chat del pedido o su renglón en
+      lleva (avisoAbrir_): la conversación del huésped, la tarjeta que necesita su sí, el aviso mismo en
       Notificaciones; igual en la local (vozAvisos) y en la push (data.alma.abrir). Ids raros, nunca.
    node .github/push-app.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -261,12 +261,22 @@ function lista(c) { c.ctx.vozAvisos_(SES, { push: { listo: true } }); c.ctx.vozA
   const A = c.ctx.avisoAbrir_;
   ok(JSON.stringify(A({ id: 'r1', ts: 5 }, { id: 'p9', tipo: 'atencion' }, 'mpabc1')) === JSON.stringify({ t: 'pend', id: 'p9' }), '10 · lo que necesita su sí abre su tarjeta en Pendientes (antes que el chat)');
   ok(JSON.stringify(A({ id: 'r1', ts: 5, resultado: true }, { id: 'p9', tipo: 'aviso' }, 'mpabc1')) === JSON.stringify({ t: 'noti', id: 'av:r1:5' }), '10 · el resultado de un pedido abre el aviso mismo, no una pregunta en el chat');
-  ok(JSON.stringify(A({ id: 'r1', ts: 5, sin_historial: true }, null, 'mpabc1')) === JSON.stringify({ t: 'orbita', id: 'mpabc1' }), '10 · si el aviso no se guardó, el chat de su pedido');
+  ok(JSON.stringify(A({ id: 'r1', ts: 5, sin_historial: true }, null, 'mpabc1')) === JSON.stringify({ t: 'orbita', id: 'mpabc1' }), '10 · si el aviso no se guardó y no tiene tarjeta, el chat de su pedido');
+  ok(JSON.stringify(A({ id: 'pd9', ts: 5, sin_historial: true }, { id: 'pd9', tipo: 'aviso' }, 'mpabc1')) === JSON.stringify({ t: 'noti', id: 'pd9' }), '10 · con su tarjeta para leer, la tarjeta en la ventanita (no el chat)');
   ok(JSON.stringify(A({ id: 'r1', ts: 5, sin_historial: true }, { id: 'p9', tipo: 'leer' }, '')) === JSON.stringify({ t: 'noti', id: 'p9' }), '10 · una tarjeta para leer (sin aviso guardado) abre su renglón en Notificaciones');
   ok(JSON.stringify(A({ id: 'av7', ts: 123 }, null, '')) === JSON.stringify({ t: 'noti', id: 'av:av7:123' }), '10 · un aviso suelto abre su renglón en Notificaciones (el mismo id que la lista)');
   ok(A({ id: 'x', ts: 1, conv: 'a"><script>' }, null, '').t === 'noti' && A({ id: 'x', ts: 1, prueba: true }, null, '') === null, '10 · un id raro nunca va a la página; la prueba de Siri no abre nada');
   const v = c.ctx.vozAvisos_(SES, {}), h1 = v.avisos.filter(a => a.id === 'h1')[0] || {};
   ok(h1.abrir && h1.abrir.t === 'conv' && h1.abrir.id === 'HM4X2B9', '10 · la notificación local lleva lo mismo (vozAvisos)');
+}
+
+/* 10b · Nada sensible sale en la notificación, ni push ni local (avisoFuera_, avisotexto.js) */
+{
+  const c = caja({ props: LLAVES });
+  const o = c.ctx.avisoFuera_({ texto: 'Entra con el código 4821# y escribe a ana@ejemplo.com', titulo: 'Puerta', lineas: ['PIN: 0912'] }, { tipo: 'x' });
+  ok(!/4821|0912|ejemplo/.test(JSON.stringify(o)), '10b · sin códigos, PIN ni correos en texto, título y líneas');
+  const p = c.ctx.avisoFuera_({ texto: 'Vence la tarjeta 4321', titulo: 'Tarjetas', lineas: ['Saldo 9876'] }, { tipo: 'tarjetas_pago' });
+  ok(!p.titulo && !p.lineas && !/4321|9876/.test(p.texto), '10b · lo de tarjetas, además, sin título, líneas ni dígitos');
 }
 
 /* 11 · Lo privado (tarjetas pedidas en una llamada que siguió por detrás): a OneSignal, sin título, líneas ni dígitos */

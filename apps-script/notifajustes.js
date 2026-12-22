@@ -125,13 +125,18 @@ function notifGenerico_(tipo) {
 }
 function notifWebModo_(aj) { return !notifLlega_(aj) ? 'no' : notifVeTexto_(aj) ? 'si' : 'oculto'; }
 /* Robot «notif_vistas»: qué vista previa tiene cada tipo del principal (para saber por qué un aviso sale sin texto), sin
-   textos ni correos. sincroniza: deja al día sus etiquetas de OneSignal con la regla de hoy. */
+   textos ni correos. sincroniza: deja al día las etiquetas de OneSignal con la regla de hoy, las
+   suyas y las de todo el que cambió un ajuste (web: cuántas quedaron de cuántas). */
 function notifVistasRobot_(b) {
   var adm = (typeof adminsOp_ === 'function' ? adminsOp_() : []).filter(function (a) { return a.principal; })[0];
   if (!adm || !adm.email) return { ok: false, error: 'principal' };
   var aj = notifAjustesDe_(adm.email), v = {}; NOTIF_TIPOS_.forEach(function (t) { v[t.k] = notifLlega_(aj[t.k]) ? aj[t.k].vista : 'apagado'; });
   var out = { ok: true, vistas: v };
-  if (b && b.sincroniza) { try { out.web = notifOSEtiquetas_(adm.email, aj); } catch (e) { out.web = false; } }
+  if (b && b.sincroniza) {
+    var todos = notifTodos_(), quien = {}; quien[String(adm.email).toLowerCase()] = 1; Object.keys(todos).forEach(function (e) { quien[e] = 1; });
+    var l = Object.keys(quien), n = 0; l.forEach(function (e) { try { if (notifOSEtiquetas_(e, notifAjustesDe_(e, todos))) n++; } catch (x) {} });
+    out.web = n + ' de ' + l.length;
+  }
   return out;
 }
 /* Las etiquetas del usuario en OneSignal (todas sus suscripciones): n_<tipo> = si · oculto · no. true si quedaron. */

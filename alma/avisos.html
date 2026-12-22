@@ -254,10 +254,15 @@
     g2.appendChild(selector("vista", "Vista previa", VISTAS, a.vista, cambia("vista")));
     g2.appendChild(selector("agrupar", "Agrupar", AGRUPAR, a.agrupar, cambia("agrupar")));
     C.appendChild(g2);
-    C.appendChild(el("p", "nota-g", "Con «Solo desbloqueado», tu iPhone tapa el texto mientras está bloqueado, si en Ajustes › Notificaciones › Mostrar previsualizaciones dice «Si está desbloqueado». Con «Nunca», el aviso solo dice de qué tipo es. Agrupar por tipo junta en el centro las de este tipo; «No» las deja separadas."));
+    var nVista = el("p", "nota-g", ""); nVista.id = "n-vista"; C.appendChild(nVista);
+    C.appendChild(el("p", "nota-g", "Agrupar por tipo junta en el centro las de este tipo; «No» las deja separadas."));
     apagado();
   }
-  function apagado() { var t = tipoDe(abierto), n = $("n-apagado"); if (t && n) n.hidden = !!(t.ajuste.bloqueada || t.ajuste.centro || t.ajuste.banner); }
+  /* Solo la nota de lo que está elegido. */
+  var NOTA_VISTA = { siempre: "El aviso dice qué pasó, también con el teléfono bloqueado si tu iPhone lo permite.",
+    desbloqueado: "Con el teléfono bloqueado no se lee. Lo decide también tu iPhone: Ajustes del iPhone › Notificaciones › Mostrar previsualizaciones.",
+    nunca: "El aviso solo dice de qué tipo es. Al tocarlo, lo lees en Alma." };
+  function apagado() { var t = tipoDe(abierto), n = $("n-apagado"), v = $("n-vista"); if (t && v) v.textContent = NOTA_VISTA[t.ajuste.vista] || NOTA_VISTA.siempre; if (t && n) n.hidden = !!(t.ajuste.bloqueada || t.ajuste.centro || t.ajuste.banner); }
   function estado(txt, mal) { var e = $("estado"); if (!e) return; e.textContent = txt || ""; e.className = "estado" + (mal ? " mal" : ""); }
   /* Cada cambio se guarda solo (un momento después del último toque). */
   function guardar(k) {

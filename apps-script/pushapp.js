@@ -91,16 +91,17 @@ function pushAppCuerpo_(adm, a, ll) {
   var rets = [], pends = [];
   try { rets = retLeer_(adm); } catch (e) {}
   try { pends = pendFilas_(); } catch (e) {}
-  var s = vozAvisoSalida_(a, rets, pends, adm.nombre);   // lo mismo que la app recibiría en vozAvisos
+  var s = avisoFuera_(vozAvisoSalida_(a, rets, pends, adm.nombre), a);   // lo mismo que la app recibiría en vozAvisos
   var tipo = notifTipo_({ tipo: a.tipo, origen: a.origen, nivel: s.nivel, conferencia: a.conferencia });
   var aj = notifAjustesDe_(adm.email)[tipo];
   if (!a.prueba && !notifLlega_(aj)) return { tipo: tipo, apagado: true };
-  /* «Solo desbloqueado»: va con su texto y con vista «siempre»; con el teléfono bloqueado lo tapa el iPhone. Así también se lee
-     en las versiones de la app que lo cambiaban por el genérico. Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md) */
+  /* «Solo desbloqueado»: va con su texto y con vista «siempre» (las versiones viejas de la app lo cambiaban por el genérico);
+     vista_real le dice a la nueva lo elegido: si el iPhone muestra las previsualizaciones siempre, la tapa ella. Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md) */
   var ver = !!a.prueba || notifVeTexto_(aj);
-  if (ver && aj.vista !== 'siempre') aj = Object.assign({}, aj, { vista: 'siempre' });
+  var real = aj && aj.vista; if (ver && real !== 'siempre') aj = Object.assign({}, aj, { vista: 'siempre' });
   var texto = ver ? String(s.texto || '').replace(/\s+/g, ' ').trim().slice(0, 700) : notifGenerico_(tipo);
   var datos = { id: String(a.id), tipo: tipo, aj: aj };
+  if (real === 'desbloqueado') datos.vista_real = real;
   if (a.prueba) datos.prueba = true;
   if (s.orbita) datos.orbita = s.orbita;   // al tocarla, la app abre el chat con ese id (#583 T1.3, lo mismo que un anillo)
   if (s.abrir) datos.abrir = s.abrir;      // al tocarla, la conversación, la tarjeta o el renglón exacto (avisoAbrir_, voz.js)
@@ -114,11 +115,9 @@ function pushAppCuerpo_(adm, a, ll) {
   if (isla) datos.isla = isla;
   if (a.rol && /^[a-z]{3,20}$/.test(String(a.rol))) datos.rol = String(a.rol);
   if (a.origen === 'encargo' || datos.rol) datos.los4 = true;
-  /* Pago de tarjetas (tarjetas.js): ni montos ni dígitos de la tarjeta en la pantalla bloqueada ni en OneSignal; solo el
-     texto de entrada, sin los 4 dígitos. Los montos se ven dentro de la app. Decisión 131 (docs/decisiones/131-tarjetas-sin-ia.md) */
-  var privado = !!a.privado || /^tarjetas_/.test(String(a.tipo || ''));
-  if (privado) texto = texto.replace(/\s*\b\d{4}\b/g, '').replace(/\s+/g, ' ').trim();
-  if (ver && !privado && s.titulo && s.lineas && s.lineas.length) { datos.titulo = String(s.titulo).slice(0, 60); datos.lineas = s.lineas.slice(0, 3); }
+  /* Pago de tarjetas (tarjetas.js): avisoFuera_ ya quitó título, líneas y dígitos: ni montos ni dígitos de la tarjeta en la
+     pantalla bloqueada ni en OneSignal. Los montos se ven dentro de la app. Decisión 131 (docs/decisiones/131-tarjetas-sin-ia.md) */
+  if (ver && s.titulo && s.lineas && s.lineas.length) { datos.titulo = String(s.titulo).slice(0, 60); datos.lineas = s.lineas.slice(0, 3); }
   return { tipo: tipo, body: {
     app_id: ll.app, target_channel: 'push', include_aliases: { external_id: [pushAppExterno_(adm)] },
     headings: { en: 'Alma', es: 'Alma' }, contents: { en: texto || NOTIF_GENERICO_, es: texto || NOTIF_GENERICO_ },

@@ -37,7 +37,7 @@ se desbalancea con cualquier salida rara; mirar qué pruebas siguen abiertas no.
 
 ## Lo que no se toca
 - En la pantalla bloqueada sigue lo que dicen los ajustes (sin vista previa: «Alma te dejó un mensaje»): nada de datos
-  de huéspedes; el contexto completo vive dentro de la app.
+  de huéspedes; el contexto completo vive dentro de la app. (Cambiada en parte por la 150: con vista previa va el texto, limpio.)
 - En la dirección de la notificación solo viaja el id del aviso.
 - La ventanita no decide sola: «Ir a decidir» lleva al lugar donde se decide.
 

@@ -2007,12 +2007,12 @@ function vozAvisoPoner_(adm, texto, retId, o) {
       /* Historial (botón «Notificaciones» de la app): la cola de arriba se vacía al entregarse; esta se queda 3 días. */
       var hk = 'VOZ_AVISOS_H_' + retClave_(adm).slice(8), h = []; try { h = JSON.parse(p.getProperty(hk) || '[]'); } catch (e) {}
       h = h.filter(function (a) { return Date.now() - a.ts < 3 * 86400000; });
-      if (!h.some(function (a) { return retId && String(a.id) === String(retId); })) {
-        h.push(ctxG ? Object.assign({}, nuevo, { ctx: ctxG }) : nuevo); h = h.slice(-30);
-        /* Cada valor de las Propiedades llega hasta 9 KB: primero se suelta el contexto de los más viejos, luego los más viejos. */
-        while (h.length > 1 && JSON.stringify(h).length > 8500) { var vj = -1; h.forEach(function (a, i) { if (vj < 0 && a.ctx && i < h.length - 1) vj = i; }); if (vj >= 0) delete h[vj].ctx; else h.shift(); }
-        p.setProperty(hk, JSON.stringify(h)); try { pcSucio_(); } catch (e) {}
-      }   // Notificaciones lo muestra en su próxima consulta (pendcache.js)
+      /* El mismo aviso otra vez (un tema por retomar que se repite): queda el nuevo; con el viejo, tocar la notificación no lo encontraba. */
+      if (retId) h = h.filter(function (a) { return String(a.id) !== String(retId); });
+      h.push(ctxG ? Object.assign({}, nuevo, { ctx: ctxG }) : nuevo); h = h.slice(-30);
+      /* Cada valor de las Propiedades llega hasta 9 KB: primero se suelta el contexto de los más viejos, luego los más viejos. */
+      while (h.length > 1 && JSON.stringify(h).length > 8500) { var vj = -1; h.forEach(function (a, i) { if (vj < 0 && a.ctx && i < h.length - 1) vj = i; }); if (vj >= 0) delete h[vj].ctx; else h.shift(); }
+      p.setProperty(hk, JSON.stringify(h)); try { pcSucio_(); } catch (e) {}   // Notificaciones lo muestra en su próxima consulta (pendcache.js)
     }
   } finally { soltar(); }
   /* La voz lista antes (#509 T1, calle.js): su audio se arma en segundo plano, sin hacer esperar a quien la creó. */
@@ -2062,6 +2062,8 @@ function vozAvisos_(ses, b) {
   try { pushAppAlPreguntar_(adm, b, resp); } catch (e) { console.error('pushAppAlPreguntar_: ' + e); }
   /* Ajustes por tipo (#551, notifajustes.js): el tipo de cada aviso, los ajustes de quien pregunta y el número del ícono. */
   try { notifAvisos_(adm, mios, salida, rets, resp); } catch (e) { console.error('notifAvisos_: ' + e); }
+  var deId = {}; mios.forEach(function (a) { deId[String(a.id)] = a; });
+  resp.avisos = (resp.avisos || []).map(function (o) { return avisoFuera_(o, deId[String(o.id)]); });   // la notificación local, tan limpia como la push
   /* Diagnóstico del anillo (anillo.js): los pasos nuevos de la voz de la app, ya sin datos personales. */
   if (b && Array.isArray(b.pasos) && b.pasos.length) { try { anilloPasosGuardar_(adm, b.pasos, b.anillo); } catch (e) { console.error('anilloPasosGuardar_: ' + e); } }
   return resp;
@@ -2111,7 +2113,8 @@ function vozAvisoSalida_(a, rets, pends, nombre, op) {
        su pedido o a su tarjeta. Antes el resultado de un pedido abría el chat y le preguntaba a Alma qué había pasado: se
        esperaba una respuesta para leer lo que el aviso ya decía (Juan, 22-dic-2026).
        Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md)
-     · orbita o la tarjeta para leer: solo si el aviso no se guardó.
+     · si el aviso no se guardó (lo que terminó en segundo plano), su tarjeta para leer, también en la ventanita
+       (mensajeDeTarjeta_); sin tarjeta, el chat de su pedido.
    Solo ids con letras, números y «:_.-» (nunca llegan a la página otra cosa). → { t, id } o null. */
 var AVISO_ABRIR_ID_RE_ = /^[A-Za-z0-9:_.\-]{1,120}$/;
 function avisoAbrir_(a, pd, orb) {
@@ -2121,8 +2124,8 @@ function avisoAbrir_(a, pd, orb) {
   return (a.conv && de('conv', a.conv))
     || (pd && pd.tipo === 'atencion' && de('pend', pd.id))
     || (a.lista || a.sin_historial ? null : de('noti', 'av:' + a.id + ':' + a.ts))
-    || (orb && de('orbita', orb))
-    || (pd && de('noti', pd.id));
+    || (pd && de('noti', pd.id))
+    || (orb && de('orbita', orb));
 }
 /* Cuántas cosas está trabajando Alma en segundo plano para él (delta +1 al empezar, −1 al terminar; 0 solo consulta).
    Cada una caduca a los 30 min por si algo se cayó a medio camino. */

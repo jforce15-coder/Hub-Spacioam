@@ -24,7 +24,7 @@ se había atendido. Juan, 18-dic-2026:
   - `''`: lo demás (`MENSAJE_SOLO_LEER_`). Se queda en Notificaciones; la isla no lo cuenta ni lo abre.
 - **La isla del inicio** (js/sa-destino.js) tiene una sola puerta, `pide(m)`: la ventanita, el banner y el número
   («2 por atender») solo llevan lo que pide algo y trae respuestas. Nunca un «Entendido» solo. Tocar la notificación de
-  algo que no pide nada abre su renglón en Notificaciones.
+  algo que no pide nada abre su renglón en Notificaciones. (Cambiada en parte por la 150: se lee en la ventanita.)
 - **Se cierra solo cuando el caso ya se atendió**: `mensajes_sin_leer` pasa por la Vigencia (`vigFiltrar_('aviso')`): el
   caso del huésped cuya decisión ya no está abierta, la tarjeta cerrada o el tema que ya no está, no vuelven a salir.
 - **El avance lo muestra la isla sola**: `progresoAuto_` (apps-script/progreso.js) elige, además de los fijados, hasta 3

@@ -1,7 +1,7 @@
 # 150 · El aviso dice qué pasó, al tocarlo sale ya, y nadie habla encima mientras se revisa
 **Estado:** vigente
 **Fecha:** 22-dic-2026 · **Quién decidió:** Juan (qué) · Claude (técnica: cómo)
-**Cambia en parte:** la 090 (a dónde lleva el resultado de un pedido) y la 117 (lo informativo se lee en la ventanita si Juan tocó su notificación).
+**Cambia en parte:** la 090 (a dónde lleva el resultado de un pedido y el texto genérico) y la 117 (lo informativo se lee en la ventanita si Juan tocó su notificación).
 
 ## Contexto
 Juan, 22-dic-2026:
@@ -21,16 +21,25 @@ Causas:
 ## Decisión
 - **Contenido:** `notifVeTexto_` (apps-script/notifajustes.js) es la única que decide. «Siempre» y «solo desbloqueado» van
   con su texto; con el teléfono bloqueado lo tapa el iPhone (Mostrar previsualizaciones). «Nunca» dice solo el tipo
-  (`notifGenerico_`), sin nombres ni datos. Lo de tarjetas sigue sin montos ni dígitos (Decisión 131).
+  (`notifGenerico_`), sin nombres ni datos. Nada sale sin limpiar (`avisoFuera_`, apps-script/avisotexto.js): ni códigos,
+  correos o teléfonos; lo de tarjetas, sin montos ni dígitos (Decisión 131). Si el iPhone muestra las previsualizaciones
+  «siempre» y Juan eligió «solo desbloqueado», la app la tapa ella.
 - **Destino:** `pushDestino_` va directo a `/alma/inicio.html?ver=…`. `avisoAbrir_` lleva al aviso mismo (`av:<id>:<hora>`)
-  salvo una conversación de huésped o una tarjeta que pide un sí. El chat del pedido queda en «Ver todo».
+  salvo una conversación de huésped o una tarjeta que pide un sí. Lo que terminó en segundo plano se lee desde su tarjeta,
+  en la misma ventanita. El chat del pedido queda en «Ver todo». La push de una conversación (`?conv=`) sigue por la raíz:
+  en la computadora la raíz es su lugar.
 - **Al tocar:** `SADestino.abrir(t, id, previo)` pinta la ventanita en ese momento con lo que decía la notificación (la app
-  lo manda en `previo`); la web, sin el texto, dice «Abriendo tu aviso…». El Hub la completa después.
+  lo manda en `previo`); la web, sin el texto, dibuja el lugar donde va. Sale aunque el inicio esté abriendo. El Hub la
+  completa después; mientras carga no se marca leído.
 - **Voz:** `SADestino.revisar()` le dice a la app cada 8 s que Juan sigue ahí. Los avisos hablados esperan en su fila; no se
   pierden. El que tocó no se dice. Se acaba al cerrar, al salir de Alma, si la página muere o a los 10 minutos.
 
 ## Por qué
 La dirección de una notificación sigue llevando solo ids (Decisión 089): el texto va en el push, nunca en la dirección.
+
+## Lo que cuesta
+Con «solo desbloqueado», el texto del aviso ahora viaja por OneSignal (antes salía el genérico). Vale para todos los
+administradores; en la web y Android cada teléfono decide qué muestra bloqueado.
 
 ## Qué se descartó
 - Abrir con «focus» en vez de «navigate» en la web: si iOS durmió la página, el toque se pierde (Decisión 089).

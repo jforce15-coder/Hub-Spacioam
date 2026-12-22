@@ -227,6 +227,16 @@
       "revisiones": [".github/menu-unico.js"]
     },
     {
+      "id": "moments-guia-toma",
+      "funcion": "Guía de la toma en Moments",
+      "app": "Alma",
+      "para_juan": "En Moments, Alma encuentra una simetría, un reflejo o capas en la imagen y una flecha me dice hacia dónde mover el teléfono; alineada, la línea se pone ámbar y dice LISTA.",
+      "como_verificar": ["Abre la Cámara en Moments frente a algo simétrico (una puerta): debería salir una línea de arriba abajo, la meta punteada y una flecha.", "Mueve el teléfono hacia la flecha: la línea debería ponerse ámbar, decir LISTA y dar un toquecito.", "Apunta a un horizonte: debería decir CAPAS y llevar la línea a un tercio.", "En el botón de las Guías de cámara apaga «Guía de la toma»: debería irse."],
+      "bot": null,
+      "sin_bot": "Necesita la cámara del iPhone; la lógica la prueba Pruebas/GuiaToma en el check TestFlight de alma-app.",
+      "revisiones": []
+    },
+    {
       "id": "una-disposicion-inicio",
       "funcion": "Una sola disposición del inicio",
       "app": "Alma",

@@ -52,7 +52,8 @@ const sec = [];
 codigo.forEach((x) => x.t.split('\n').forEach((l, i, ls) => {
   if (!/add-generic-password/.test(l)) return;
   const seguido = l + (/\\$/.test(l) ? ls[i + 1] || '' : '');
-  if (!/-w\s*\\?$/.test(l.trim()) && !/\|\s*security -i/.test(seguido + (ls[i + 1] || ''))) sec.push(x.f + ':' + (i + 1));
+  const pyStdin = /\["\/usr\/bin\/security", "-i"\], input=/.test(ls[i + 1] || '');   // Python: la orden va por la entrada de security -i (alma_red.py)
+  if (!/-w\s*\\?$/.test(l.trim()) && !/\|\s*security -i/.test(seguido + (ls[i + 1] || '')) && !pyStdin) sec.push(x.f + ':' + (i + 1));
 }));
 ok(!sec.length, 'Las llaves van al Llavero sin pasar por la lista de procesos (-w al final o security -i)' + (sec.length ? ': ' + sec.join(', ') : ''));
 

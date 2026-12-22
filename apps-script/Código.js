@@ -6486,6 +6486,8 @@ function dsBotApi_(body) {
       case 'teclado_medida': return json_(tecladoMedidaRobot_());   // Teclado de Alma: cuántas veces salió la barrita, con o sin teclado físico, y la ficha (teclado.js)
       case 'proyectos_listar': return json_(regListarRobot_(body));   // Registro de proyectos: los de Claudio de la app y los de las sesiones (registro.js)
       case 'proyecto_upsert': return json_(regUpsert_(body));
+      case 'epi_trabajo_hora': return json_(epiTrabajoHora_(body));   // { id, hora } → cambia la hora de un trabajo de Epi (epiajustes.js)
+      case 'epi_codigo_permanente': return json_(epiCodigoPermanente_(body));   // { propiedad, codigo } → sin devolver el código (epiajustes.js)
       case 'progreso_ver': return json_(progresoLista_(agPrincipal_(), { solo_fijados: !!body.solo_fijados, build: body.build, cargada: body.cargada }));   // Progreso de cada pedido, para revisar desde una sesión (progreso.js); no fija nada
       case 'proyectos_cerrar_solos': return json_(regCierreAuto_({ ensayo: body.ensayo !== false, sin_ia: !!body.sin_ia }));   // { ensayo: true por defecto } → lo que el cierre automático cierra y lo dudoso (registrocierre.js)
       case 'cola_sesion': return json_(colaSesionTomar_({ ensayo: body.ensayo !== false }));   // { ensayo: true por defecto } → los 3 más viejos que esperan a una sesión; sin ensayo se los pasa a Claude ya (colasesion.js, Decisión 098 (docs/decisiones/098-cola-de-sesion-cada-3-horas.md))

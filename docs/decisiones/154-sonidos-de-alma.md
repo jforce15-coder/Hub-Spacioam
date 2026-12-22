@@ -18,11 +18,29 @@ momentos y las reglas de calma están en `specs/2026-12-18-sonidos-de-alma/spec.
   página al fondo, si el mismo sonó hace menos de 2,5 s, si otro de barra sonó hace menos de 0,25 s y si caen a menos de
   0,8 s de la campana de inicio o fin (la barra de abajo se aparta justo cuando empieza la llamada). Inicio y fin siguen
   como antes, también en conferencia.
-- **Botón clave** = solo confirmaciones que no se deshacen: Elegir en una prueba, el sí de la Esfera, el «Sí» de la
+- **Botón clave** = solo las confirmaciones importantes: Elegir en una prueba (aunque se pueda deshacer, está en el mapa), el sí de la Esfera, el «Sí» de la
   tarjeta de la isla que pide permiso y Unir en el Centro de mando; suena al confirmar, no al tocar.
+- **Fuera de la app, Web Audio.** Un solo AudioContext que se abre en el primer toque, con la sesión de audio «ambient»
+  (mezcla con la música de otra app y calla en silencio) y los 7 sonidos ya decodificados en memoria. En un Safari de
+  iPhone o iPad sin esa sesión (antes de iOS 17) la puerta calla: mejor callar que cortar la música.
+- **En el Hub también** callan con la llamada del chat, a 0,8 s de la campana (SANav.campana, que llama js/alma-voz.js),
+  los primeros 4 s del inicio y cuando los avisos llegan en tanda (la isla no vuelve a abrir a menos de 2,5 s de cerrar).
+  La barra de abajo suena solo donde está (el inicio) y nunca al levantar la roca.
 - **Los archivos** los hace `tools/sonidos-de-alma.py` (solo biblioteca estándar, semilla fija); nada sale de un video ni de
   ElevenLabs (spec R-04).
 
-## Qué no se hace
+## Por qué
+- Una puerta: así las reglas de calma viven en un solo lugar y nadie suma un sonido que Juan no pidió.
+- Sonido del sistema en la app: respeta el interruptor de silencio sin que tengamos que leerlo, y no interrumpe ni
+  cambia el audio de la llamada con Alma.
+- Callar en la llamada y cerca de la campana: el pedido es «no intrusivos»; dos sonidos encimados ya son ruido.
+
+## Lo que no se toca
 - Sonar al cambiar de pestaña, al desplazar, con cada botón común, el Gesto de la roca o el Aviso del halo.
 - Tocar `alma-trabaja.wav` ni la música de espera.
+
+## Dónde vive
+- `js/sa-nav.js` (la puerta: sonidoAlma, SANav.sonido) y quienes la llaman: `js/alma-isla.js`, `js/alma-tablero.js`,
+  `js/sa-esfera.js`, `js/sa-prueba.js`.
+- `tools/sonidos-de-alma.py` (los archivos, en assets/alma/sonidos) y la revisión `.github/sonidos-alma.js`.
+- En alma-app: Alma/SonidosReglas.swift, Alma/VozNativa.swift (sonar) y Pruebas/Sonidos/main.swift.

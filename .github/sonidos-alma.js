@@ -39,36 +39,54 @@ for (const f of fs.readdirSync(path.join(raiz, 'js'))) {
 
 // 3 · las reglas, con dobles
 const nav = fs.readFileSync(path.join(raiz, 'js/sa-nav.js'), 'utf8');
-const ini = nav.indexOf('  var SND = {'), fin = nav.indexOf('    } catch (x) { return false; }\n  }\n', ini);
-if (ini < 0 || fin < 0) falla('js/sa-nav.js: no encuentro la puerta sonidoAlma (var SND … function sonidoAlma): es la única puerta de los Sonidos de Alma');
-else {
-  const codigo = nav.slice(ini, fin + '    } catch (x) { return false; }\n  }\n'.length) + '\nreturn sonidoAlma;';
+const CIERRE = '    } catch (x) { return false; }\n  }\n';
+const ini = nav.indexOf('  var SND = {'), fin = nav.indexOf(CIERRE, nav.indexOf('function sonidoAlma(', ini));
+async function reglas() {
+  if (ini < 0 || fin < 0) { falla('js/sa-nav.js: no encuentro la puerta sonidoAlma (var SND … function sonidoAlma): es la única puerta de los Sonidos de Alma'); return; }
+  const codigo = nav.slice(ini, fin + CIERRE.length) + '\nreturn { sonar: sonidoAlma, campana: function () { SND.campana = Date.now(); } };';
   const probar = (nombre, ok) => { if (!ok) falla('regla de la puerta: ' + nombre); };
-  const armar = (enApp) => {
-    const T = { ahora: 100000, mandados: [], tocados: [] };
+  const armar = (enApp, ua) => {
+    const T = { ahora: 100000, mandados: [], tocados: [], toque: null };
     const clases = new Set();
-    const d = { hidden: false, documentElement: { classList: { contains: (c) => clases.has(c) }, hasAttribute: () => false } };
-    const w = { performance: { now: () => 5000 } };
+    const d = { hidden: false, documentElement: { classList: { contains: (c) => clases.has(c) }, hasAttribute: () => false },
+      addEventListener: (ev, f) => { if (ev === 'pointerdown') T.toque = f; } };
+    function AudioContext() { this.state = 'running'; this.destination = {};
+      this.decodeAudioData = (b, ok) => ok({ m: b.m });
+      this.createBufferSource = () => ({ connect() {}, start() { T.tocados.push(this.buffer.m); } }); }
+    const w = { performance: { now: () => 5000 }, AudioContext, navigator: { userAgent: ua || 'Mozilla/5.0 (Macintosh)', platform: 'MacIntel', maxTouchPoints: 0 } };
     if (enApp) w.webkit = { messageHandlers: { alma: { postMessage: (m) => T.mandados.push(m) } } };
-    const AL = { on: false, min: false };
-    function Audio(u) { this.play = () => { T.tocados.push(u); return Promise.resolve(); }; }
+    const fetch = (u) => Promise.resolve({ arrayBuffer: () => ({ m: u.replace(/^.*alma-|\.wav$/g, '') }) });
+    const AL = { on: false, min: false, sesTok: '' };
     const DateD = { now: () => T.ahora };
-    const fn = new Function('w', 'd', 'AL', 'Audio', 'Date', 'performance', codigo)(w, d, AL, Audio, DateD, w.performance);
-    return { fn, T, d, AL, clases };
+    const p = new Function('w', 'd', 'AL', 'Date', 'performance', 'fetch', codigo)(w, d, AL, DateD, w.performance, fetch);
+    return { fn: p.sonar, campana: p.campana, T, d, AL, clases };
   };
+  const espera = () => new Promise((r) => setImmediate(r));
   let x = armar(false);
-  probar('el primero suena', x.fn('isla-abre') === true && x.T.tocados.length === 1 && /alma-isla-abre\.wav$/.test(x.T.tocados[0]));
+  probar('fuera de la app, antes del primer toque, calla (Safari no deja sonar sin un toque)', x.fn('isla-abre') === false);
+  probar('fuera de la app escucha el primer toque', typeof x.T.toque === 'function');
+  x.T.toque(); await espera(); await espera();
+  probar('el primero suena', x.fn('isla-abre') === true && x.T.tocados.join() === 'isla-abre');
   x.T.ahora += 1000; probar('el mismo en menos de 2,5 s calla', x.fn('isla-abre') === false);
-  x.T.ahora += 100; probar('otro de barra en menos de 0,25 s calla', x.fn('isla-abre') === false && x.fn('clave') === true && x.fn('arriba-crece') === false);
-  x.T.ahora += 3000; probar('pasado el tiempo vuelve a sonar', x.fn('isla-abre') === true);
+  x.T.ahora += 100; probar('otro de barra en menos de 0,25 s calla', x.fn('clave') === true && x.fn('arriba-crece') === false);
+  x.T.ahora += 3000; probar('pasado el tiempo vuelve a sonar', x.fn('arriba-crece') === true);
+  x.T.ahora += 3000; x.fn('isla-cierra'); x.T.ahora += 600; probar('avisos en tanda: la isla no vuelve a abrir enseguida', x.fn('isla-abre') === false);
   x.T.ahora += 3000; x.AL.on = true; probar('con la llamada calla', x.fn('abajo-abre') === false);
-  x.AL.on = false; x.d.hidden = true; probar('con la página al fondo calla', x.fn('abajo-abre') === false);
+  x.AL.on = false; x.AL.sesTok = 't'; probar('con la llamada del chat calla', x.fn('abajo-abre') === false);
+  x.AL.sesTok = ''; x.campana(); x.T.ahora += 500; probar('junto a la campana de inicio o fin calla', x.fn('abajo-abre') === false);
+  x.T.ahora += 3000; x.d.hidden = true; probar('con la página al fondo calla', x.fn('abajo-abre') === false);
   x.d.hidden = false; x.clases.add('sa-calma'); probar('en Modo calma calla', x.fn('abajo-abre') === false);
   x.clases.delete('sa-calma'); probar('un momento desconocido no suena', x.fn('inicio') === false && x.fn('cualquiera') === false);
+  probar('y después sí suena', x.fn('abajo-abre') === true);
+  x = armar(false, 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0)');
+  x.T.toque(); await espera(); await espera();
+  probar('en un Safari de iPhone sin sesión de audio «ambient» calla (no corta la música de otra app)', x.fn('clave') === false);
   x = armar(true);
-  probar('dentro de la app se lo pasa a la app', x.fn('clave') === true && x.T.tocados.length === 0 &&
+  probar('dentro de la app se lo pasa a la app', x.fn('clave') === true && x.T.tocados.length === 0 && x.T.toque === null &&
     x.T.mandados.length === 1 && x.T.mandados[0].accion === 'voz' && x.T.mandados[0].que === 'sonido' && x.T.mandados[0].n === 'alma-clave');
 }
 
+reglas().then(() => {
 if (fallas.length) { for (const f of fallas) console.log('::error::Sonidos de Alma: ' + f); process.exit(1); }
 console.log('✓ Sonidos de Alma: 9 sonidos, una sola puerta y sus reglas de calma');
+});

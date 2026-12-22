@@ -896,7 +896,8 @@
   function thCompacta() { return d.documentElement.getAttribute("data-arriba") === "compacta"; }
   function thCrece() { return d.documentElement.classList.contains("arriba-crece"); }
   /* Sonidos de Alma (Hub specs/2026-12-18-sonidos-de-alma): la barra de arriba abierta = TH.abierto o arriba-crece; al pasar
-     de cerrada a abierta suena la gota que sube y al revés la que baja, por la única puerta (SANav.sonido). */
+     de cerrada a abierta suena la gota que sube y al revés la que baja, por la única puerta (SANav.sonido).
+     Decisión 154 (docs/decisiones/154-sonidos-de-alma.md) */
   function thAbiertaYa() { return !!TH.abierto || thCrece(); }
   function thSonar(antes) { var ahora = thAbiertaYa(); if (ahora === antes) return; try { if (w.SANav && SANav.sonido) SANav.sonido(ahora ? "arriba-crece" : "arriba-encoge"); } catch (e) {} }
   function thCrecer(si) { var antes = thAbiertaYa(); d.documentElement.classList.toggle("arriba-crece", !!si); thSonar(antes); var v = TH.el && TH.el.querySelector('[data-th="valencia"]'); if (v) v.setAttribute("aria-expanded", String(!!si || TH.abierto === "valencia")); }

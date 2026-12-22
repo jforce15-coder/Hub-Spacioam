@@ -111,7 +111,7 @@ const n0 = puestos.length, r1 = T.tarjYaPague_('Ya pagué BAC', p.id, JUANP), st
 ok(r1.ok && st.tarjetas['bac:9876'].pagada && !st.tarjetas['promerica:4321'].pagada, '4 · «Ya pagué BAC» (sin dígitos, una sola de BAC) marca solo esa: ' + r1.respuesta);
 ok(puestos.length === n0 + 1 && !r1.sigue && p1.id !== p.id && p1.o.contexto.opciones.map(o => o.texto).join('|') === 'Ver el estado de cuenta|Ya pagué Promerica 4321|Más tarde' && st.avisos[p1.id].claves.join() === 'promerica:4321',
   '4 · «Ya pagué» de una no deja sin aviso a la otra: sale otro aviso solo con la que falta');
-{ const g = props.TARJETAS_PAGO, sx = JSON.parse(g); sx.tarjetas['bac:9876'].pagada = 0; T.tarjGuardar_(sx); ponerNiega = true;
+{ const g = props.TARJETAS_PAGO, sx = JSON.parse(g); sx.tarjetas['bac:9876'].pagada = 0; delete sx.tarjetas['bac:9876'].pagadas; T.tarjGuardar_(sx); ponerNiega = true;
   const rs = T.tarjYaPague_('Ya pagué BAC', p.id, JUANP); ponerNiega = false; props.TARJETAS_PAGO = g;
   ok(rs.ok && rs.sigue, '4 · si el aviso con las que faltan no quedó puesto, el que respondió sigue abierto (sigue)'); }
 ok(/var sigue = !!\(r && r\.sigue\)/.test(MJ0) && /if \(!sigue\) mensajeLeidoApi_\(/.test(MJ0), '4 · mensajes.js no cierra el aviso si quedan tarjetas sin otro aviso');

@@ -91,13 +91,14 @@ function paraAlmaMarcar_(num, nuevo, desde) {
   } finally { soltar(); }
 }
 
-/* Lo que sale a un issue público: sin correos, teléfonos, códigos ni nombres de personas. nombres: los que ya se saben
+/* Lo que sale a un issue público: sin correos, teléfonos, montos (Q o US$), códigos ni nombres de personas. nombres: los que ya se saben
    (los de las acciones de este turno); además, los huéspedes de la bandeja. Los nombres de propiedades no se tocan
    («Ignacio 1104» es un edificio, no una persona). */
 function paraAlmaPublico_(t, nombres) {
   t = String(t || '')
     .replace(/[^\s@<>()"'«»,;:]+@[^\s@<>()"'«»,;:]+\.[a-z]{2,}/gi, '[correo]')
-    .replace(/\+\s?\d[\d\s().\-\u2011]{6,}\d|\b\d{4}[\s\-\u2011]?\d{4}\b|\b\d{10,15}\b/g, '[número]');
+    .replace(/\+\s?\d[\d\s().\-\u2011]{6,}\d|\b\d{4}[\s\-\u2011]?\d{4}\b|\b\d{10,15}\b/g, '[número]')
+    .replace(/(?:\bUS\s?\$|\bUSD|\bGTQ|\bQ\.?|\$)\s?\d[\d,.]*\d|(?:\bUS\s?\$|\bUSD|\bGTQ|\bQ\.?|\$)\s?\d|\b\d[\d,.]*\s?(?:quetzal(?:es)?|d[oó]lar(?:es)?|USD|GTQ)(?![\wáéíóú])/gi, '[monto]');
   try { t = cerLimpiarSensible_(t); } catch (e) {}   // DPI, tarjetas, códigos y claves (cerebro_fuentes.js)
   var c = paraAlmaConocidos_();
   return paraAlmaSinNombres_(t, (nombres || []).concat(c.nombres), c.propiedades);
@@ -255,7 +256,7 @@ function paraAlmaEjecutar_(adm, inst) {
   var pedido = PARA_ALMA_NOTA_ + inst.instruccion;
   /* Como la entrega de escalar.js: el pedido no se guarda como si Juan lo hubiera escrito. Sin escalar ni Desarrollo. */
   var t0 = Date.now();
-  var ag = opAgente_(adm, pedido, PARA_ALMA_CANAL_, [], opFilas_(adm.email, 20));
+  var ag = opAgente_(adm, pedido, PARA_ALMA_CANAL_, [], historialSinPrivado_(opFilas_(adm.email, 20)));   // el issue es público: sin los mensajes de sus tarjetas (tarjetadatos.js)
   var turno = chatTurnoCerrar_(adm, [], pedido, ag, { canal: PARA_ALMA_CANAL_, sinEscalar: true, sinDesarrollo: true });
   var resp = String((turno && turno.texto) || (ag && ag.respuesta) || '').trim(), hechas = (ag && ag.hechas) || [];
   /* Una instrucción que solo se respondió no deja un tema abierto en el chat de Juan: el 16-nov una prueba del canal dejó el

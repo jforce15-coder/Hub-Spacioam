@@ -39,7 +39,7 @@ function vozSecretariaCerrar_(s) {
     ms.diferido = 1;
     TV_CANDIDATA_ = null; TV_TOCADA_ = false;   // la tarjeta llegaría tarde: queda la que ya estaba
     t = Date.now(); try { r.respuesta = variarVoz_(r.respuesta, variarRecientes_(s.previos)); } catch (e) { console.error('variarVoz_: ' + e); } paso('variar', t);
-    t = Date.now(); var almaF = null; try { almaF = opGuardar_(adm, 'alma', 'llamada', r.respuesta, r.hechas); } catch (e) { console.error('vozSecretariaCerrar_ guardar: ' + e); } paso('guardar', t);
+    t = Date.now(); var almaF = null; try { almaF = opGuardar_(adm, 'alma', 'llamada', r.respuesta, r.hechas, null, '', r.ui || null); } catch (e) { console.error('vozSecretariaCerrar_ guardar: ' + e); } paso('guardar', t);
     t = Date.now(); var guardado = vozCierreEncolar_(adm, s, r, almaF); paso('cola', t);
     if (guardado) TEMA_ACT_ = null;
     else {   // no se pudo dejar para después: se cierra aquí, como antes
@@ -57,7 +57,7 @@ function vozSecretariaCerrar_(s) {
     /* Sin frases repetidas en lo que dirá la voz (Juan, 19-nov-2026, pc1795089818616; variar.js, variarVoz_): ni dentro de la
        respuesta, ni lo ya dicho en las dos anteriores, ni la misma muletilla seguida. */
     t = Date.now(); try { r.respuesta = variarVoz_(r.respuesta, variarRecientes_(s.previos)); } catch (e) { console.error('variarVoz_: ' + e); } paso('variar', t);
-    t = Date.now(); opGuardar_(adm, 'alma', 'llamada', r.respuesta, r.hechas, turno.clas, tv ? tv.celda : ''); paso('guardar', t);
+    t = Date.now(); opGuardar_(adm, 'alma', 'llamada', r.respuesta, r.hechas, turno.clas, tv ? tv.celda : '', r.ui || null); paso('guardar', t);
   }
   /* Si tardó tanto que la llamada ya dejó de esperar (ElevenLabs corta a los VOZ_SECRETARIA_TIMEOUT_S_), el resultado también va por WhatsApp. */
   if (Date.now() - s.t0 > (VOZ_SECRETARIA_TIMEOUT_S_ - 5) * 1000) { try { vozSecAvisar_(s.tel, adm, r, s.pedido); } catch (e) { console.error('vozSecAvisar_: ' + e); } }

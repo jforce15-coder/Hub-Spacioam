@@ -10,12 +10,13 @@ Lo común a A y B (técnica, lo elige Claudio):
 - **Servidor:** un Worker de Cloudflare (`clubs.spacioam.com`), un Durable Object por grupo (quién está, el orden de las notas,
   los votos) y R2 para los archivos ya cifrados. Es el único lugar que toca `ClubsServidorNube`. Las cuentas de Alma entran con
   el `pase` que la Ventanilla ya tiene.
-- **Cifrado (P7, y las notas por extensión):** MLS (RFC 9420, el estándar de grupos cifrados): una llave por aparato (iPhone y
+- **Cifrado (P7, y las notas por extensión):** MLS (RFC 9420, el estándar de grupos cifrados; CryptoKit no lo trae, así que va
+  con una biblioteca de MLS abierta y revisada): una llave por aparato (iPhone y
   iPad cuentan aparte), cada nota firmada por quien la manda (nadie se hace pasar por otro), la llave del grupo cambia al
   entrar o salir alguien o sumar un aparato, y los cambios de quién está los firman los miembros, no el servidor (así el
   servidor no puede colar a nadie). Un código para comparar en persona, como en WhatsApp. El servidor guarda solo lo cifrado.
 - **Teléfono nuevo o perdido:** la llave de la persona se respalda en el Llavero de iCloud; si no hay respaldo, otro miembro
-  conectado la vuelve a sumar y ve desde ese día. Lo viejo del grupo sigue cifrado en R2 y se abre si la llave volvió.
+  conectado la vuelve a sumar y ve desde ese día. Lo viejo del grupo solo se abre con un respaldo aparte del historial, cifrado en el Llavero de iCloud; sin él, se ve desde ese día.
 - **Sacar por votación (P4 y P5):** sale en cuanto los votos de «Sacar» pasan de la mitad del peso de todo el grupo; si a las
   48 h no pasaron, se queda y la votación se cierra. Justo la mitad no alcanza. El servidor sabe quién ya votó (para que nadie
   vote dos veces) pero nunca lo muestra; la barra se ve por tramos («lejos», «cerca», «más de la mitad») mientras dura, para que

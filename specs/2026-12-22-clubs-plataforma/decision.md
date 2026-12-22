@@ -24,7 +24,7 @@ es el resumen y T15 el aviso a todo el grupo en el código de alma-app; lo nuevo
 | Ticket | Qué | Toca |
 |---|---|---|
 | T7 | El servidor: Worker + Durable Object por grupo + R2 con su tope propio, y el pase del Hub para cuentas de Alma | Cloudflare, Hub, `ClubsServidorNube` |
-| T19 | Cifrado de punta a punta con MLS: llave por aparato, firma por nota, cambio de llave, respaldo en el Llavero | `Clubs/` (CryptoKit), prueba Swift, `ITSAppUsesNonExemptEncryption` |
+| T19 | Cifrado de punta a punta con MLS: llave por aparato, firma por nota, cambio de llave, respaldo en el Llavero | `Clubs/` (biblioteca de MLS sobre CryptoKit), prueba Swift, revisar la respuesta de exportación con esa biblioteca |
 | T8 / T9 | Invitación al grupo con enlace; entrar y salir | `Clubs/`, Worker |
 | T10 | El Resumen del grupo en el teléfono (P7), con la búsqueda de la Reunión del grupo | `Clubs/` |
 | T20 | Sacar por votación con voto secreto (P4 y P5), con su banco | Worker, `Clubs/`, `ClubsServidor` (votar) |

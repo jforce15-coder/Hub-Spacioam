@@ -39,7 +39,8 @@ cómo avisa el teléfono de lo nuevo.
 - **Fase 2 (espera las tres respuestas): el servidor de verdad** (`ClubsServidorNube`, el único archivo de Clubs con red),
   los grupos reales con invitación, los avisos y el Resumen del grupo (desde el 17-dic-2026 lo arma cada teléfono, P7: ver la
   enmienda). La
-  pantalla no cambia: se cambia el servidor de ejemplo por el real.
+  pantalla no cambia en lo que ya se ve: se cambia el servidor de ejemplo por el real y se suman las pantallas de votar,
+  Reportar, Bloquear y Borrar cuenta (specs/2026-12-22-clubs-plataforma).
 - **La entrada:** «Clubs» en el menú de Alma (tabla única, Decisión 047), que solo sale si la app avisa `clubs` en su
   estado; en el teléfono va después de Navegación (Música y Navegación primero, Juan, 12-dic-2026) y en el iPad y la
   computadora, al final. También alma://clubs.

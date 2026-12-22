@@ -103,6 +103,22 @@
     var ctx = contexto(V.c, document.documentElement.getAttribute('data-aparato'));
     var L = botones(ctx, V.m, puedeMoment());
     var f = V.msg || frase(ctx, V.m);
+    /* La Pantalla de Alma (js/alma-pantalla.js; Decisión 167 (docs/decisiones/167-pantalla-de-alma.md)): la frase con su Moment es el widget «guia» (píldora) y la
+       música el widget «musica» (combinado: el círculo y la píldora que lo abraza). Aquí solo el lugar y el escondite. */
+    var P = w.AlmaPantalla, vacio, top = null;
+    if (P && P.pintar) {
+      var mu = P.reglas.musica(V.m, reglas), msgMu = V.msg && V.msgEn === 'musica';
+      if (mu && msgMu) mu.pildora = { id: mu.pildora.id, t: V.msg, sub: '', fuente: '', n: mu.pildora.n };
+      /* la frase sale con algo que tocar (el Moment), con un mensaje, o junto a otro widget; sola y sin nada que tocar no
+         sale (como antes: equipo, asociado o la web sin Spotify) */
+      var mo = L.filter(function (b) { return b.id === 'moment'; }), conFrase = mo.length || (V.msg && !msgMu) || mu || P.ocupada('piensa');
+      P.poner('guia', conFrase ? { texto: msgMu ? frase(ctx, V.m) : f, botones: mo, ocupado: V.ocupado, toca: function (b) { if (b) tocar(b); } } : null);
+      P.poner('musica', mu ? { musica: mu, ocupado: V.ocupado, toca: function (b) { if (b) tocar(b); } } : null);
+      g.setAttribute('data-contexto', ctx);
+      var r = P.pintar(g);
+      if (r.cambio) g._alto = 0;
+      vacio = !r.hay;
+    } else {
     // La frase vive en un <p> fijo con aria-live (el lector la anuncia al cambiar); solo la fila de botones se rearma.
     var fr = g.querySelector('.ag-frase'), fila = g.querySelector('.ag-fila');
     if (!fr) { g.innerHTML = '<p class="ag-frase" role="status" aria-live="polite"></p><div class="ag-fila"></div>'; fr = g.firstChild; fila = g.lastChild; }
@@ -115,7 +131,8 @@
       Array.prototype.forEach.call(fila.querySelectorAll('.ag-b'), function (b) { b.addEventListener('click', function (e) { e.stopPropagation(); tocar(b); }); });
     }
     g.setAttribute('data-contexto', ctx);
-    var vacio = !L.length, top = null;
+    vacio = !L.length;
+    }
     if (!vacio && !oculta()) {
       g.hidden = false;
       var roca = w.SANav && SANav.tapada ? (SANav.tapada() || {}).roca : null;
@@ -130,7 +147,7 @@
     }
     g.classList.add('ag-on');
   }
-  function decir(t) { V.msg = t; clearTimeout(V.tMsg); pintar(); V.tMsg = setTimeout(function () { V.msg = ''; pintar(); }, 3000); }
+  function decir(t) { V.msg = t; V.msgEn = w.AlmaPantalla ? AlmaPantalla.actual() : ''; clearTimeout(V.tMsg); pintar(); V.tMsg = setTimeout(function () { V.msg = ''; pintar(); }, 3000); }
   function tocar(b) {
     var id = b.getAttribute('data-id');
     if (id === 'moment') {

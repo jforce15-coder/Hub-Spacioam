@@ -2,11 +2,12 @@
   "kit": "construir",
   "nombre": "inicio-widgets",
   "abierto": "2026-12-18",
-  "fase": "aclarar",
+  "fase": "construir",
   "hechas": {
     "recibir": "2026-12-18",
-    "especificar": "2026-12-18"
+    "especificar": "2026-12-18",
+    "aclarar": "2026-12-22"
   },
-  "espera": "Juan elige A, B o C en el banco «Inicio con widgets»",
-  "registro": "pjmxsukras783"
+  "registro": "pjmxsukras783",
+  "eligio": "A · Una pieza, con píldoras y formas combinadas"
 }

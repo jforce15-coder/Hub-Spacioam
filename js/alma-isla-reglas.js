@@ -611,6 +611,23 @@
      nombre en el aviso), cada_ms (entre dos tandas: nunca más de max destellos en un segundo), aviso_ms (lo que dura el aviso
      bajito de la página, el mismo de la isla), tinte (el del check: su color si el pedido no trae otro). */
   R.ARCHIVAR = { max: 3, encoge_ms: 150, vuela_ms: 400, recibe_ms: 200, fila_ms: 90, pausa_ms: 420, arco: 70, lado: 46, punto: 7, corto: 22, cada_ms: 1000, aviso_ms: 3200, tinte: "#93B78E" };
+  /* LA ENTREGA A LOS 4 (Juan, 18-dic-2026, eligió C en su prueba: «El Coordinador baja a buscarlo»). Cuando un pedido en
+     órbita pasa a ejecución, el Coordinador baja de la isla hasta el anillo, lo recoge (el anillo se vuelve destello en su
+     mano) y sube con él a su casa. Solo si Los 4 se ven (puede = AlmaIsla.puedeBuscar()); sin isla a la vista (navegador
+     del iPhone, Los 4 tapados o adentro con un aviso) sale la entrega de siempre (el destello vuela solo, Decisión 062) y
+     con «reducir movimiento», el fundido. ENTREGA: forma («busca» o «destello»), agarra_ms (lo que tarda el anillo en
+     volverse destello en su mano, = ARCHIVAR.encoge_ms). o: { plan (el de R.archivar), puede (Los 4 a la vista), reducir } → «busca» |
+     «destello» | «fundido» | "" (sin plan).
+     Precisión del 18-dic-2026: la forma C.
+     Decisión 128 (docs/decisiones/128-camino-del-pedido-en-las-orbitas.md) */
+  R.ENTREGA = { forma: "busca", agarra_ms: 150 };
+  R.entregaForma = function (o) {
+    o = o || {}; var p = o.plan;
+    if (!p) return "";
+    if (p.fundido || o.reducir) return "fundido";
+    if (R.ENTREGA.forma === "busca" && o.puede) return "busca";   // puede ya dice que Los 4 se ven (el plan del inicio va sin puente: en la app del iPhone su modo es «arriba»)
+    return "destello";
+  };
   R.cortoDe = function (n) {
     var t = linea(n, 120) || "Pedido";
     return t.length > R.ARCHIVAR.corto ? t.slice(0, R.ARCHIVAR.corto - 1).replace(/\s+$/, "") + "…" : t;

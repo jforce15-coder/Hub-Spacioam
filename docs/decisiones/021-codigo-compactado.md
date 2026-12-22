@@ -26,6 +26,17 @@ y sumaba una lectura de red a cada uso; funciones que nadie nombra, 8 KB. El Hub
 función, funciones sin nombre pasadas como argumento a flecha, `true` y `false` a `!0` y `!1`, y el `;` que sobra. Bajó a
 4,53 MB. Se decide con ámbitos reales sobre el árbol de acorn, y cada publicación revisa que el árbol de antes y el de después
 sean el mismo programa (nodo por nodo, línea por línea, cada nombre a su misma variable); si no, ese archivo sube solo compactado.
+La huella que recibe el Mudador lleva la marca del acortador (`huella` en `traslado/empacar.js`): poner, quitar o cambiar el
+acortado publica una vez, aunque `apps-script/` no cambie. Las otras apps mandan la huella de su carpeta, como siempre.
+
+### Si el Hub acortado falla en Google: cómo volver atrás
+1. En `traslado/proyectos.json`, pon `"acortar": false` en `hub` y une ese cambio. El check avisa (no se pone rojo) y la huella
+   cambia: «Traslado a Workspace» publica solo el Hub sin acortar. No hace falta tocar nada más.
+2. Mira en esa corrida que `hub` diga «version» y no «sin_cambios». Si dice «sin_cambios», corre «Traslado a Workspace» a mano
+   con `proyecto` = `hub` y `forzar` marcado (con `sincronizar` no se puede forzar: gastaría una versión de cada app).
+3. El tope de 5 MB no cambia. Sin acortar, el Hub pesa unos 450 KB más: si pasa de 5 MB, el check sale rojo. Entonces, antes de
+   unir, saca o revierte lo último que sumó peso.
+4. Para volver a acortar: arregla `traslado/acortar.js` con el caso que falló en `.github/tamano-apps-script.js` y pon `true`.
 
 ## Por qué
 Es el primer escalón de la pirámide: lo que se carga en cada ejecución pesa un 27 % menos sin tocar el repo, y el tope
@@ -47,4 +58,5 @@ se borran a ciegas); solo la copia que corre en Google va sin ellos.
 - `traslado/compactar.js`
 - `traslado/acortar.js`
 - `traslado/empacar.js`
+- `.github/workflows/traslado.yml`
 - `.github/tamano-apps-script.js`

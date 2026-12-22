@@ -1,4 +1,4 @@
-# 154 · Sonidos de Alma: una puerta, sonido del sistema en la app y callan en la llamada
+# 158 · Sonidos de Alma: una puerta, sonido del sistema en la app y callan en la llamada
 **Estado:** vigente
 **Fecha:** 22-dic-2026 · **Quién decidió:** Juan (qué: la familia C · Madera tibia, más grave, elegida en su banco el 18-dic-2026) · Claude (técnica: cómo; pedido por Alma)
 

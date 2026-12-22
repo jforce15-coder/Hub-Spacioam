@@ -75,6 +75,17 @@ const dificil = [
   '}',
   'function elegir(caso) { switch (caso) { case true: let nombre = "si"; return nombre; default: return typeof nombreGlobal; } }',
   'function sinDeclarar(valor) { creada = valor; return typeof a + typeof b + creada; }',
+  'function K(C) { return new C(4); }',
+  'function H(C) { C.prototype.z = 1; return new C().z; }',
+  'function constructores() { return [K(function (v) { return { v: v }; }), H(function () {})]; }',
+  'function nombresStack(si) {',
+  '  var quien = function () { return new Error().stack.split("\\n")[2].replace(/evalmachine.*|\\(.*/, ""); }, caja = {}, otraCaja = {};',
+  '  var elegida = si ? function () { return quien(); } : null, oTal = si && function () { return quien(); }, sino = null || function () { return quien(); };',
+  '  var ultima = (1, function () { return quien(); }), enLista = [function () { return quien(); }], yaCorrida = (function () { return quien(); })();',
+  '  caja.toma = si ? function () { return quien(); } : null; otraCaja.a = { b: function () { return quien(); } };',
+  '  var primera, segunda = primera = si && function () { return quien(); }, honda = { lista: [function () { return quien(); }] };',
+  '  return [primera(), segunda(), honda.lista[0](), elegida(), oTal(), sino(), ultima(), enLista[0](), yaCorrida, (0, caja.toma)(), (0, otraCaja.a.b)(), [1].map(function (cada) { return quien(cada); })[0]];',
+  '}',
   'function quienFalla(dato) {',
   '  var otroDato = dato;',
   '  // línea de comentario',
@@ -85,21 +96,28 @@ const dificil = [
 const da = compactarArchivos([{ name: 'd', type: 'SERVER_JS', source: dificil }], { acortar: true }), d1 = da.archivos[0].source;
 ok(da.detalle.acortados === 1 && !da.detalle.sin_acortar.length, '1b · los casos difíciles se acortan' + (da.detalle.sin_acortar.join('') && ': ' + da.detalle.sin_acortar.join('')));
 const correrD = src => { const ctx = {}; vm.runInNewContext(src + '\n;this.r = [sumar(1, 2), tapa(3), catcher(), atajo(1, 2), bloques(), conEval(4), porDefecto(5), conArgs(6), conThis(), ' +
-  'enBloque(true), enBloque(false), porNombre(1), objeto(), etiqueta(3), lineas("x"), elegir(true), elegir(1), sinDeclarar("z"), Object.keys(this).join()];' +
+  'enBloque(true), enBloque(false), porNombre(1), objeto(), etiqueta(3), lineas("x"), elegir(true), elegir(1), sinDeclarar("z"), constructores(), nombresStack(true), Object.keys(this).join()];' +
   'try { quienFalla({}); } catch (e) { this.r.push(e.stack.match(/evalmachine[^:]*:\\d+/)[0]); }', ctx); return JSON.stringify(ctx.r); };
 ok(correrD(d1) === correrD(dificil), '1b · el código acortado da lo mismo que el original (y el error, en la misma línea)');
 ok(!/primero|segundo|otroDato/.test(d1.split('\n')[1]) && /function sumar\(a,b\)\{/.test(d1) && /function conEval\(secreto\)/.test(d1) && /tareaLocal=function/.test(d1),
   '1b · se acortan parámetros y variables de adentro; no los nombres de función, los globales ni lo que lee un eval');
 /* La revisión de acortar.js tiene que atrapar un cambio malo: un nombre corto que pisa a otro, un global, una línea movida. */
-const probarRevision = (antes, despues) => { const r = require('child_process').spawnSync(process.execPath, ['--expose-internals', '-e',
+const probarRevision = (antes, despues, flechas) => { const r = require('child_process').spawnSync(process.execPath, ['--expose-internals', '-e',
   "const a=require('internal/deps/acorn/acorn/dist/acorn'),x=require(process.argv[1]),l=s=>a.parse(s,{ecmaVersion:'latest',locations:true});" +
-  "const t=l(process.argv[2]);try{x.mismoPrograma_(t,x.ligar_(t).usos,new Set(),l(process.argv[3]));console.log('igual')}catch(e){console.log('distinto')}",
-  path.join(RAIZ, 'traslado', 'acortar.js'), antes, despues], { encoding: 'utf8' }); return (r.stdout || r.stderr).trim(); };
+  "const t=l(process.argv[2]);try{const F=new Set();if(process.argv[4])JSON.stringify(t,(k,v)=>{if(v&&v.type==='FunctionExpression')F.add(v);return v});x.mismoPrograma_(t,x.ligar_(t).usos,F,l(process.argv[3]));console.log('igual')}catch(e){console.log('distinto')}",
+  path.join(RAIZ, 'traslado', 'acortar.js'), antes, despues, flechas ? '1' : ''], { encoding: 'utf8' }); return (r.stdout || r.stderr).trim(); };
 const base = 'function f(uno){var dos=g;return function(tres){return uno+dos+tres}}';
 ok(probarRevision(base, 'function f(a){var b=g;return function(c){return a+b+c}}') === 'igual' &&
   ['function f(a){var b=g;return function(a){return a+b+a}}', 'function f(a){var g=g;return function(c){return a+g+c}}', 'function f(a){var b=h;return function(c){return a+b+c}}',
     'function f(a){var b=g;return function(c){return b+a+c}}', 'function f(a){var b=g;\nreturn function(c){return a+b+c}}', 'function k(a){var b=g;return function(c){return a+b+c}}',
     'function f(a){var b=g;return c=>a+b+c}'].every(m => probarRevision(base, m) === 'distinto'), '1b · la revisión de acortar.js atrapa un nombre pisado, uno global, un orden, una línea o una flecha que no toca');
+
+ok(probarRevision('var r=[1].map(function(v){return v})', 'var r=[1].map(v=>v)', true) === 'igual' &&
+  ['K(function(v){return v})>K(v=>v)', 'o.armar(function(v){return v})>o.armar(v=>v)', 'var f=function(v){return v}>var f=v=>v', 'new K(function(v){return v})>new K(v=>v)']
+    .every(m => { const i = m.indexOf('>'); return probarRevision(m.slice(0, i), m.slice(i + 1), true) === 'distinto'; }), '1b · flechas solo en la lista cerrada (map, filter, sort…): en cualquier otro lado la revisión las rechaza');
+const lee = src => compactarArchivos([{ name: 'l', type: 'SERVER_JS', source: src }], { acortar: true }).detalle.leen_texto.length;
+ok(["function f(){}var t=f.toString()", "function f(){}var t=''+f", 'function f(){}var t=`${f}`', "function g(){var h=function(){};return String(h)}", "function g(){var t='';function h(){}t+=h}"].every(x => lee(x) === 1) &&
+  lee("function f(){return 1}function g(n){return ''+f()+n.toString()+String(n)}") === 0, '1b · se ve quién lee el texto de una función: toString, String, + y plantillas, también con las de adentro');
 
 /* 2. empacar.js compacta al publicar. */
 const emp = fs.readFileSync(path.join(RAIZ, 'traslado', 'empacar.js'), 'utf8');
@@ -130,10 +148,8 @@ ok(!h.detalle.tal_cual.length, '3 · todos los archivos se compactan' + (h.detal
 if (h.detalle.sin_acortar.length) console.log('::warning::3 · suben sin acortar (compactados sí): ' + h.detalle.sin_acortar.join(', '));
 const nombresFn = l => l.map(a => (a.source.match(/\bfunction\*? ?[\w$]+/g) || []).join()).join('|');
 ok(nombresFn(h.archivos) === nombresFn(compactarArchivos(lista).archivos), '3 · ninguna función cambia de nombre (activadores, robot y google.script.run llaman por nombre)');
-/* Leer el texto de una función daría el nombre corto: ni fn.toString() ni Function.prototype.toString. */
-const funciones = new Set(lista.flatMap(a => [...a.source.matchAll(/^(?:async )?function\*? ([\w$]+)/gm)].map(m => m[1])));
-const leeTexto = lista.filter(a => /Function\.prototype\.toString/.test(a.source) || [...a.source.matchAll(/([\w$]+)\.toString\(\)|\bString\(([\w$]+)\)/g)].some(m => funciones.has(m[1] || m[2])));
-ok(!leeTexto.length, '3 · nadie lee el texto de una función' + (leeTexto.length ? ' (el Hub sube acortado: guarda ese texto aparte): ' + leeTexto.map(a => a.name).join(', ') : ''));
+/* Leer el texto de una función daría los nombres cortos (lo mira acortar.js con el árbol, funciones de adentro incluidas). */
+ok(!h.detalle.leen_texto.length, '3 · nadie lee el texto de una función' + (h.detalle.leen_texto.length ? ' (el Hub sube acortado: guarda ese texto aparte): ' + h.detalle.leen_texto.join(', ') : ''));
 const QUE_HACER_ = 'Saca datos grandes (como kindle/letras.json o agencia/: servidos de hub.spacioam.com) a Drive o a un Apps Script ' +
   'aparte como voz-chico, o borra código que ya nadie llama; no subas el tope.';
 ok(sub <= TOPE_, '3 · el Hub sube ' + (sub / 1e6).toFixed(2) + ' MB (repo ' + (repo / 1e6).toFixed(2) + ' MB, tope ' + TOPE_ / 1e6 + ' MB)' +

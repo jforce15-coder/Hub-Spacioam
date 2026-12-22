@@ -74,11 +74,13 @@ function leer_(acorn) {
 /* En este proceso (con --expose-internals): [{name,type,source}] → misma lista compactada, más el detalle. */
 function compactarAqui_(lista, op) {
   const acorn = acorn_();
-  const detalle = { compactados: 0, tal_cual: [], acortados: 0, sin_acortar: [] };
+  const detalle = { compactados: 0, tal_cual: [], acortados: 0, sin_acortar: [], leen_texto: [] };
+  const globales = new Set(op && op.acortar ? lista.flatMap(a => [...a.source.matchAll(/^(?:async )?function\*? ([\w$]+)/gm)].map(m => m[1])) : []);
   const archivos = lista.map(a => {
     if (a.type !== 'SERVER_JS' || !acorn) { if (a.type === 'SERVER_JS') detalle.tal_cual.push(a.name + ' (sin acorn)'); return a; }
     if (op && op.acortar) {
-      try { const s = compactar(acorn, acortar(leer_(acorn), a.source)); detalle.compactados++; detalle.acortados++; return Object.assign({}, a, { source: s }); }
+      const lee = [];
+      try { const s = compactar(acorn, acortar(leer_(acorn), a.source, { globales, lee })); lee.forEach(l => detalle.leen_texto.push(a.name + ':' + l)); detalle.compactados++; detalle.acortados++; return Object.assign({}, a, { source: s }); }
       catch (e) { detalle.sin_acortar.push(a.name + ' (' + String(e.message || e).slice(0, 80) + ')'); }
     }
     try { const s = compactar(acorn, a.source); detalle.compactados++; return Object.assign({}, a, { source: s }); }
@@ -97,7 +99,7 @@ function compactarArchivos(lista, op) {
     if (!Array.isArray(o.archivos) || o.archivos.length !== lista.length) throw new Error('lista distinta');
     return o;
   } catch (e) {
-    return { archivos: lista, detalle: { compactados: 0, acortados: 0, sin_acortar: [], tal_cual: ['todo (' + String(e.message || e).slice(0, 120) + ')'] } };
+    return { archivos: lista, detalle: { compactados: 0, acortados: 0, sin_acortar: [], leen_texto: [], tal_cual: ['todo (' + String(e.message || e).slice(0, 120) + ')'] } };
   }
 }
 

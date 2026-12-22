@@ -6,8 +6,9 @@
         (activadores, robot, google.script.run y los textos llaman por nombre), una propiedad, un texto, el nombre de una
         función ni el de una variable que recibe una función sin nombre: salen en new Error().stack, y funcionIA_ lo lee para
         saber qué tarea gastó.
-     2. Una función sin nombre que se pasa como argumento sube como flecha: «function(x){return x.id}» → «x=>x.id», solo si
-        adentro no dice this, arguments, super ni new.target (ahí una flecha daría otra cosa).
+     2. Una función sin nombre que recibe un método de lista o de texto (METODOS_: map, filter, sort…) sube como flecha:
+        «function(x){return x.id}» → «x=>x.id», solo si adentro no dice this, arguments, super ni new.target. Ninguna otra: el que la
+        recibe podría usarla con new o con su prototype, y una flecha no tiene.
      3. «true» y «false» suben «!0» y «!1», y se va el «;» que el idioma ya pone solo (antes de «}» o de una línea nueva que
         empieza con una palabra).
    Una función con algo que no se puede seguir con certeza (eval, with, una clase, un parámetro con valor por defecto, una
@@ -32,11 +33,12 @@ function ligar_(ast) {
     ambitos.push(a); if (padre) padre.hijos.push(a);
     return a;
   }
-  function declarar(a, nombre, fija) {
+  function declarar(a, nombre, fija, esFuncion) {
     if (!a) return;
     let v = a.vars.get(nombre);
     if (!v) { v = { nombre, ambito: a, fija: false, usos: [] }; a.vars.set(nombre, v); }
     if (fija) v.fija = true;
+    if (esFuncion) v.esFuncion = true;
   }
   function delPatron(p, ver) {   // los nombres que declara un patrón
     if (!p) return;
@@ -47,6 +49,12 @@ function ligar_(ast) {
     else if (p.type === 'RestElement') delPatron(p.argument, ver);
   }
   const funcionDe = a => { while (a && !a.esFuncion) a = a.padre; return a; };
+  /* La función sin nombre puede venir de «c ? a : function…», «a || function…» o «(x, function…)», o de una lista: V8
+     también le pone el nombre. */
+  const daAnonima = n => !!n && (anonima(n) || (n.type === 'ConditionalExpression' && (daAnonima(n.consequent) || daAnonima(n.alternate))) ||
+    (n.type === 'LogicalExpression' && (daAnonima(n.left) || daAnonima(n.right))) || (n.type === 'SequenceExpression' && daAnonima(n.expressions[n.expressions.length - 1])) ||
+    (n.type === 'AssignmentExpression' && daAnonima(n.right)) || (n.type === 'ArrayExpression' && n.elements.some(daAnonima)) ||
+    (n.type === 'ObjectExpression' && n.properties.some(p => p.value && !anonima(p.value) && daAnonima(p.value))));
   const anonima = n => !!n && ((FUNCION_[n.type] && !n.id) || (n.type === 'ClassExpression' && !n.id));
 
   /* 1ª pasada de cada bloque: lo que declara, antes de leer sus usos (var y función suben al inicio). */
@@ -54,7 +62,7 @@ function ligar_(ast) {
     cuerpo.forEach(s => {
       if (s.type === 'VariableDeclaration' && s.kind !== 'var') s.declarations.forEach(d => delPatron(d.id, i => declarar(a, i.name)));
       else if (s.type === 'ClassDeclaration') { declarar(a, s.id.name, true); }
-      else if (s.type === 'FunctionDeclaration') { declarar(a, s.id.name, true); if (!enFuncion) raro(); }
+      else if (s.type === 'FunctionDeclaration') { declarar(a, s.id.name, true, true); if (!enFuncion) raro(); }
     });
   }
   function declararVars(n, a) {   // los «var» de una función, sin entrar a las de adentro
@@ -68,7 +76,7 @@ function ligar_(ast) {
 
   function funcion(n, a) {
     let f = a;
-    if (n.type === 'FunctionExpression' && n.id) { f = ambito(a, false); declarar(f, n.id.name, true); usar(n.id, f); }
+    if (n.type === 'FunctionExpression' && n.id) { f = ambito(a, false); declarar(f, n.id.name, true, true); usar(n.id, f); }
     f = ambito(f, true);
     n.params.forEach(p => { if (/"AssignmentPattern"/.test(p.type === 'Identifier' ? '' : JSON.stringify(p))) raro(); delPatron(p, i => declarar(f, i.name)); });
     if (n.body.type === 'BlockStatement') { declararVars(n.body.body, f); declararLexicas(n.body.body, f, true); }
@@ -76,9 +84,9 @@ function ligar_(ast) {
     if (n.body.type === 'BlockStatement') n.body.body.forEach(s => ver(s, f)); else ver(n.body, f);
   }
   function fijarSiFuncion(id, valor, a) {   // «var f = function () {}»: f es el nombre que se ve en el stack
-    if (!anonima(valor)) return;   // en «o.f = function () {}» el stack dice «o.f»: tampoco cambia «o»
-    while (id && id.type === 'MemberExpression') id = id.object;
-    if (id && id.type === 'Identifier') a.refs.push({ fijar: id.name });
+    if (!daAnonima(valor)) return;   // en «o.f = function () {}» el stack dice «o.f»: tampoco cambia «o»
+    const destino = id; while (id && id.type === 'MemberExpression') id = id.object;
+    if (id && id.type === 'Identifier') a.refs.push({ fijar: id.name, esFuncion: id === destino && anonima(valor) });
   }
   function ver(n, a) {
     if (!n || typeof n !== 'object') return;
@@ -134,7 +142,7 @@ function ligar_(ast) {
     let x = a; const nombre = r.fijar || r.name;
     while (x && !x.vars.has(nombre)) x = x.padre;
     const v = x ? x.vars.get(nombre) : null;
-    if (r.fijar) { if (v) v.fija = true; } else { usos.set(r, v); if (v) v.usos.push(r); }
+    if (r.fijar) { if (v) { v.fija = true; if (r.esFuncion) v.esFuncion = true; } } else { usos.set(r, v); if (v) v.usos.push(r); }
   }));
   return { usos, ambitos, raros, global };
 }
@@ -180,18 +188,41 @@ function recorrer_(n, padre, llave, ver) {
   for (const k in n) if (k !== 'loc' && k !== '_ambito' && n[k] && typeof n[k] === 'object') recorrer_(n[k], n, k, ver);
 }
 
-/* ¿Esta función puede ser flecha? Solo un argumento sin nombre que no mira this ni arguments, con parámetros simples. */
+/* Los métodos que solo llaman a la función que reciben: nunca le hacen new ni miran su prototype. Lista cerrada. */
+const METODOS_ = new Set(['map', 'filter', 'forEach', 'some', 'every', 'sort', 'reduce', 'replace', 'find', 'findIndex']);
+const aMetodo_ = n => n.type === 'CallExpression' && n.callee.type === 'MemberExpression' && !n.callee.computed && METODOS_.has(n.callee.property.name);
+
+/* ¿Esta función puede ser flecha? Solo un argumento de METODOS_, sin nombre, que no mira this ni arguments, con parámetros simples. */
 function flechable_(n, padre, llave, src) {
-  return n.type === 'FunctionExpression' && !n.id && !n.async && !n.generator && llave === 'arguments' && padre.type === 'CallExpression' &&
+  return n.type === 'FunctionExpression' && !n.id && !n.async && !n.generator && llave === 'arguments' && aMetodo_(padre) &&
     n.params.every((p, i) => p.type === 'Identifier' && n.params.findIndex(q => q.name === p.name) === i) &&
     !/\b(?:this|arguments|eval|super|new\s*\.\s*target)\b/.test(src.slice(n.start, n.end));
 }
 const soloDevuelve_ = n => n.body.body.length === 1 && n.body.body[0].type === 'ReturnStatement' && !!n.body.body[0].argument;
 const TERMINA_ = { VariableDeclaration: 1, ExpressionStatement: 1, ReturnStatement: 1, ThrowStatement: 1, BreakStatement: 1, ContinueStatement: 1, DoWhileStatement: 1 };
 
-/* leer(src, piezas) → el árbol de acorn, y en piezas sus tokens. Devuelve el código acortado. */
-function acortar(leer, src) {
+/* Dónde se lee el texto de una función (daría los nombres cortos): f.toString(), String(f), f + '' y `${f}`. Devuelve las líneas. */
+function leenTexto_(ast, usos, globales) {
+  const out = [], es = n => n && n.type === 'Identifier' && (usos.get(n) ? !!usos.get(n).esFuncion : usos.has(n) && globales.has(n.name));
+  const fn = n => es(n) || (!!n && !!FUNCION_[n.type]);
+  recorrer_(ast, null, '', n => {
+    const c = n.type === 'CallExpression' ? n.callee : null;
+    if ((c && c.type === 'MemberExpression' && !c.computed && c.property.name === 'toString' && fn(c.object)) ||
+      (c && c.type === 'Identifier' && c.name === 'String' && fn(n.arguments[0])) ||
+      (n.type === 'BinaryExpression' && n.operator === '+' && (fn(n.left) || fn(n.right))) ||
+      (n.type === 'AssignmentExpression' && n.operator === '+=' && fn(n.right)) ||
+      (n.type === 'TemplateLiteral' && n.expressions.some(fn)) ||
+      (n.type === 'MemberExpression' && !n.computed && n.property.name === 'toString' && n.object.type === 'MemberExpression' &&
+        n.object.object.type === 'Identifier' && n.object.object.name === 'Function')) out.push(n.loc.start.line);
+  });
+  return out;
+}
+
+/* leer(src, piezas) → el árbol de acorn, y en piezas sus tokens. Devuelve el código acortado.
+   op.globales: los nombres de función de todo el proyecto; op.lee (lista) recibe las líneas donde se lee el texto de una. */
+function acortar(leer, src, op) {
   const toks = [], ast = leer(src, toks), lig = ligar_(ast), flechas = new Set();
+  if (op && op.lee) op.lee.push(...leenTexto_(ast, lig.usos, op.globales || new Set()));
   nombrar_(lig);
   const en = new Map(), hasta = new Map(); toks.forEach((t, i) => { en.set(t.start, i); if (t.end > t.start) hasta.set(t.end, i); });
   const txt = toks.map(t => src.slice(t.start, t.end)), pre = {}, nuevo = {}, post = {};
@@ -240,6 +271,7 @@ function mismoPrograma_(a, usosA, flechas, b) {
       return;
     }
     if (flechas.has(x) && y.type === 'ArrowFunctionExpression' && !y.async) {
+      if (!padre || !aMetodo_(padre) || !padre.arguments.includes(x)) mal(x, 'flecha fuera de la lista');
       comparar(x.params, y.params, x);
       if (y.expression) { if (!soloDevuelve_(x)) mal(x, 'flecha'); comparar(x.body.body[0].argument, y.body, x); } else comparar(x.body, y.body, x);
       return;

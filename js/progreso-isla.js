@@ -17,7 +17,7 @@
   "use strict";
   if (w.ProgresoIsla) return;
   var HUB = "https://script.google.com/macros/s/AKfycbycTV0MsPWym02-ZcbpBBtwg9-WLw8dK9SAEDBslPd_9mgmizPQJS4-B_Q4uEkTWFqQ/exec";
-  var ID = "progreso", ROTAR_MS = 6000, CADA_TICS = 10, CARGADA = Date.now();
+  var ID = "progreso", ROJO = "#B03A2E", ROTAR_MS = 6000, CADA_TICS = 10, CARGADA = Date.now();
   var S = { fijados: [], tic: 0, reloj: null, puesto: "", pidiendo: false };
 
   function pedir(accion, extra) {
@@ -41,7 +41,10 @@
     var texto = (e.quien ? e.quien + " · " : "") + (e.t || "") + (l.length > 1 ? "  " + (l.indexOf(f) + 1) + "/" + l.length : "");
     var clave = f.id + "|" + texto + "|" + (e.tono || "");
     if (clave === S.puesto) return;
-    var r = I.estado({ id: ID, quien: f.corto || "Pedido", texto: texto, color: (C4 && C4.punto(e.rol)) || "", tocar: function () { tocar(f); } });
+    /* Un trámite atorado se ve rojo en la píldora (Juan, 18-dic-2026: «que nos dé visualmente esa indicación»); tocarla abre
+       su hoja con todos los pasos. El estado lo manda el Hub (tramiteVista_ → progresoEtapa_). Decisión 124 */
+    var color = e.tramite && e.tono === "detenido" ? ROJO : (C4 && C4.punto(e.rol)) || "";
+    var r = I.estado({ id: ID, quien: f.corto || "Pedido", texto: texto, color: color, tocar: function () { tocar(f); } });
     S.puesto = r ? clave : "";
   }
   function tocar(f) {

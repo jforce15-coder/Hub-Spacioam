@@ -16,6 +16,8 @@ import hashlib
 import hmac
 import json
 import os
+import re
+import socket
 import subprocess
 import sys
 import time
@@ -45,6 +47,11 @@ def _xor(cifra, nonce, datos):
     return bytes(out)
 
 
+def _partes(sentido, disp, t, n, op, c, re_n=""):
+    """Las partes firmadas, en el mismo orden que rdisPartes_ del Hub. re_n = el nonce de la pregunta que se contesta."""
+    return ["v1", sentido, disp, t, n, op, c, re_n or ""]
+
+
 def _firma(firma, partes):
     return _hmac(firma, "|".join(str(p) for p in partes).encode()).hex()
 
@@ -54,25 +61,32 @@ def huella(llave_hex):
     return "".join(HUELLA_ABC[h[i] % len(HUELLA_ABC)] for i in range(6))
 
 
-def sellar(llave_hex, sentido, disp, op, objeto, t=None, n=None):
+def sellar(llave_hex, sentido, disp, op, objeto, t=None, n=None, re_n=""):
     k = llaves(llave_hex)
     t = int(t or time.time() * 1000)
     n = n or os.urandom(16).hex()
     plano = json.dumps(objeto if objeto is not None else {}, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
     c = base64.b64encode(_xor(k["cifra"], n, plano)).decode()
-    return {"v": VERSION, "disp": disp, "t": t, "n": n, "op": op, "c": c, "m": _firma(k["firma"], ["v1", sentido, disp, t, n, op, c])}
+    return {"v": VERSION, "disp": disp, "t": t, "n": n, "op": op, "c": c, "m": _firma(k["firma"], _partes(sentido, disp, t, n, op, c, re_n))}
 
 
-def abrir(llave_hex, sentido, sobre, ahora=None):
-    """Revisa versión, hora y firma ANTES de descifrar. Lanza ValueError si algo no cuadra."""
-    if int(sobre.get("v", 0)) != VERSION:
+def abrir(llave_hex, sentido, sobre, ahora=None, re_n=""):
+    """Revisa versión, forma, hora y firma ANTES de descifrar. Lanza ValueError si algo no cuadra."""
+    if sobre.get("v") != VERSION:
         raise ValueError("versión del protocolo")
-    t, n, c = int(sobre.get("t", 0)), str(sobre.get("n", "")), str(sobre.get("c", ""))
+    t, n, c = sobre.get("t"), str(sobre.get("n", "")), str(sobre.get("c", ""))
+    disp, op = str(sobre.get("disp", "")), str(sobre.get("op", ""))
+    if not re.fullmatch(r"[0-9a-f]{32}", n):
+        raise ValueError("nonce")
+    if not (re.fullmatch(r"[a-z]{1,20}", op) and re.fullmatch(r"[0-9a-z]{1,40}", disp) and re.fullmatch(r"[A-Za-z0-9+/=]{0,24000}", c)):
+        raise ValueError("forma")
+    if not isinstance(t, int) or isinstance(t, bool):
+        raise ValueError("hora: el reloj está a más de 5 min")
     ahora = ahora if ahora is not None else time.time() * 1000
     if abs(ahora - t) > RELOJ_S * 1000:
         raise ValueError("hora: el reloj está a más de 5 min")
     k = llaves(llave_hex)
-    esperada = _firma(k["firma"], ["v1", sentido, sobre.get("disp", ""), t, n, sobre.get("op", ""), c])
+    esperada = _firma(k["firma"], _partes(sentido, disp, t, n, op, c, re_n))
     if not hmac.compare_digest(esperada, str(sobre.get("m", ""))):
         raise ValueError("firma")
     return json.loads(_xor(k["cifra"], n, base64.b64decode(c)).decode("utf-8") or "{}")
@@ -118,19 +132,36 @@ def estado_equipo(version):
 CONFIG = os.path.expanduser("~/Library/Application Support/Alma/puente.json")
 
 
+class SinRed(Exception):
+    """Sin red o el Hub no contestó JSON: el puente reintenta (no es un error de la tarea)."""
+
+
 def _post(hub, cuerpo, timeout=40):
+    import urllib.error
     import urllib.request
     req = urllib.request.Request(hub, data=json.dumps(cuerpo).encode("utf-8"), headers={"Content-Type": "text/plain;charset=utf-8"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        return json.loads(r.read().decode("utf-8", "replace"))
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            texto = r.read().decode("utf-8", "replace")
+    except (urllib.error.URLError, socket.timeout, ConnectionError, TimeoutError) as e:
+        raise SinRed(str(getattr(e, "reason", e))[:200])
+    try:
+        return json.loads(texto)
+    except ValueError:
+        raise SinRed("el Hub no respondió con JSON (¿está publicando?)")
 
 
 def pedir(hub, llave_hex, disp, op, objeto, timeout=40):
     """Un mensaje sellado al Hub y su respuesta abierta. Lanza ValueError si el Hub no responde sellado."""
-    r = _post(hub, dict(sellar(llave_hex, "pide", disp, op, objeto), redDispositivos=1), timeout)
+    pregunta = sellar(llave_hex, "pide", disp, op, objeto)
+    r = _post(hub, dict(pregunta, redDispositivos=1), timeout)
     if not r.get("ok"):
-        return {"ok": False, "error": str(r.get("error", ""))[:200], "apagado": bool(r.get("apagado")), "pendiente": bool(r.get("pendiente"))}
-    return abrir(llave_hex, "responde", r.get("sobre") or {})
+        # Sin sello: solo un aviso para el registro y para cuánto esperar; nunca trae una tarea.
+        return {"ok": False, "sin_sello": True, "error": str(r.get("error", ""))[:200], "apagado": bool(r.get("apagado")), "pendiente": bool(r.get("pendiente"))}
+    sobre = r.get("sobre") or {}
+    if sobre.get("disp") != disp or sobre.get("op") != op:
+        raise ValueError("la respuesta no es de esta pregunta")
+    return abrir(llave_hex, "responde", sobre, re_n=pregunta["n"])   # atada al nonce de ESTA pregunta
 
 
 def _leer_config():
@@ -140,11 +171,17 @@ def _leer_config():
 
 def _cli_alta(argv):
     cfg = _leer_config()
+    disp, llave = (cfg.get("red") or {}).get("disp", ""), leer_llave()
+    if disp and llave and "--nueva" not in argv:
+        r = pedir(cfg["hub"], llave, disp, "latido", estado_equipo(VERSION))
+        if r.get("ok"):
+            print("Esta Mac ya está aprobada en la red. (Para empezar de cero: alma_red.py alta --nueva)")
+            return 0
+    argv = [a for a in argv if a != "--nueva"]
     nombre = (argv[0] if argv else cfg.get("mac", "Mac"))[:40]
-    llave = leer_llave()
-    if not llave:
-        llave = os.urandom(32).hex()
-        guardar_llave(llave)
+    # Cada alta, una llave nueva: si Juan quitó el equipo, la de antes no vuelve a entrar ni viaja otra vez.
+    llave = os.urandom(32).hex()
+    guardar_llave(llave)
     res = _post(cfg["hub"], {"redDispositivos": 1, "op": "solicitar", "v": VERSION, "nombre": nombre, "tipo": "computadora", "llave": llave})
     del llave
     if not res.get("ok"):
@@ -169,7 +206,7 @@ def _cli_estado():
     if not r.get("ok"):
         print("El Hub dijo: %s" % r.get("error", ""))
         return 1
-    print("Aprobado. Anillo abierto: %s. %s" % (r.get("anillo_abierto"), "Recibe tareas." if r.get("trabaja") else r.get("por_que", "")))
+    print("Aprobado. Etapa abierto: %s. %s" % (r.get("etapa_abierta"), "Recibe tareas." if r.get("trabaja") else r.get("por_que", "")))
     return 0
 
 
@@ -177,10 +214,10 @@ def main(argv):
     if argv and argv[0] in ("sellar", "abrir"):          # para la revisión del repo: JSON por la entrada
         d = json.load(sys.stdin)
         if argv[0] == "sellar":
-            print(json.dumps(sellar(d["llave"], d["sentido"], d["disp"], d["op"], d["objeto"], d.get("t"), d.get("n"))))
+            print(json.dumps(sellar(d["llave"], d["sentido"], d["disp"], d["op"], d["objeto"], d.get("t"), d.get("n"), d.get("re", ""))))
         else:
             try:
-                print(json.dumps({"ok": True, "objeto": abrir(d["llave"], d["sentido"], d["sobre"], d.get("ahora"))}, ensure_ascii=False))
+                print(json.dumps({"ok": True, "objeto": abrir(d["llave"], d["sentido"], d["sobre"], d.get("ahora"), d.get("re", ""))}, ensure_ascii=False))
             except ValueError as e:
                 print(json.dumps({"ok": False, "error": str(e)}))
         return 0

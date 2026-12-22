@@ -243,6 +243,8 @@ def canal(cfg):
         def por_red(op, datos):
             try:
                 r = alma_red.pedir(cfg["hub"], llave_red, disp, op, dict(datos, **alma_red.estado_equipo(VERSION)))
+            except alma_red.SinRed as e:     # sin red: el bucle reintenta igual que en el camino de siempre
+                raise SinRed(str(e))
             except ValueError as e:      # una respuesta sin sello válido: no se le cree
                 return {"ok": False, "error": "La respuesta del Hub no venía sellada bien (%s)." % e}
             if r.get("pendiente"):
@@ -269,7 +271,7 @@ def una_vuelta(cfg):
     if not r.get("ok"):
         err = str(r.get("error", ""))
         if r.get("apagado"):
-            log.info("La cola de escritorio está apagada en el Hub (ESCRITORIO_ENCENDIDO).")
+            log.info("El Hub dice que está apagado: %s", err[:200] or "ESCRITORIO_ENCENDIDO")
             return ESPERA_APAGADO
         log.warning("El Hub dijo: %s", err[:200])
         return ESPERA_LLAVE if "llave" in err.lower() else ESPERA_APAGADO

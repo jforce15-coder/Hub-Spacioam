@@ -10,15 +10,15 @@ rehacerla.
 
 ## Solución
 Una lista de equipos con alta por huella, llave propia por equipo, protocolo v1 firmado y cifrado, la regla «solo
-computadoras enchufadas» y anillos de despliegue con el público cerrado en el código. Detrás, la misma cola (085).
+computadoras enchufadas» y etapas de despliegue con el público cerrado en el código. Detrás, la misma cola (085).
 
 ## Historias
 1. Como Juan, apruebo un equipo nuevo escribiendo las 6 letras que muestra; sin eso, no entra.
 2. Como Juan, sé que lo que va y viene de mis equipos está cifrado y que la llave no viaja.
 3. Como Juan, un celular o una portátil con batería no recibe tareas.
-4. Como Juan, abro la red por anillos con una propiedad; el público solo con un PR que yo uno.
+4. Como Juan, abro la red por etapas con una propiedad; el público solo con un PR que yo uno.
 5. Como Juan, quito un equipo y su llave deja de servir al momento.
-6. Como Claude, veo la lista y el anillo abierto (robot `red_dispositivos_estado`), nunca las llaves.
+6. Como Claude, veo la lista y el etapa abierto (robot `red_dispositivos_estado`), nunca las llaves.
 
 ## Tickets (una rama, un PR)
 - T1 Hub: `apps-script/reddispositivos.js`, rutas (doPost, Hub, robot) y llaves.
@@ -26,4 +26,5 @@ computadoras enchufadas» y anillos de despliegue con el público cerrado en el 
 - T3 Revisión: `.github/red-dispositivos.js` en `estandares.yml`, glosario y Decisión 151.
 
 ## Lo que sigue (otro PR)
-- La pantalla en la app de Alma para aprobar y quitar equipos (hoy: acción `redDispositivos` del Hub).
+- La pantalla en la app de Alma para aprobar y quitar equipos (hoy: acción `redDispositivos` del Hub), con el patrón de
+  «Emparejar el tablero» del Kindle, en Ajustes → Dispositivos. Hasta entonces el pack 04 queda «más adelante».

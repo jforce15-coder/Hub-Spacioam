@@ -50,9 +50,17 @@ espera a que termine la investigación, se pierden días. Con el previo primero 
 el plan termina. Con un estado por paso, Juan ve dónde va y solo lo interrumpen cuando le toca; fijarlo es la forma de
 tenerlo siempre a la vista sin abrir la app.
 
-## Lo que no se decide aquí
-- **Cómo se ve** la pantalla minimizada, la Actividad en vivo del trámite y el botón de fijar: va al banco A · B · C
-  «Trámite en la isla» para que Juan elija mirando.
+## Cómo se ve (Juan, 18-dic-2026, banco «Trámite en la isla»)
+- **A · píldora**: el trámite fijo en la isla es la píldora de siempre (el mini universo del que trabaja y su anillo de
+  pasos). Si se atoró, se ve roja.
+- **Tocarla muestra más**: abre la hoja de ese trámite con **todos sus pasos** (Progreso en el Hub, la hoja del pedido en
+  la app): cada paso con su estado, «Paso previo» si lo es y, en «Te toca a ti» o «Atorado», el porqué.
+- **La línea del trámite** usa el mismo estilo de la línea de Progreso (Decisión 100): un punto por paso (no los 7 de un
+  pedido), cada punto es el mini universo del de Los 4 que lo hace (`tramitePasoRol_`), el que trabaja grande y moviéndose,
+  lila = te toca a ti, rojo con aro = atorado, aro tenue = por venir. Tras un «te toca» o un atorado nadie trabaja: lo que
+  sigue espera.
+- El Hub decide todo (`tramiteVista_` el estado, `tramitePasoRol_` el rol, `progresoPasosIsla_` la línea corta para la isla y
+  la Actividad en vivo: como mucho 8 puntos, una letra por estado). La página y la app solo dibujan.
 
 ## Lo que no se toca
 - Los 4 nunca manejan contraseñas ni tarjetas, nunca pagan, envían ni firman sin el sí de Juan: «ejecutar» es investigar,

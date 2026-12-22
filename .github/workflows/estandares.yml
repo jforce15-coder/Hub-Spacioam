@@ -1421,6 +1421,9 @@ jobs:
       - name: A un socio siempre se le contesta; lo que depende de Juan va a su tarjeta antes de salir y Alma vuelve con la respuesta (dobles)
         # 8-dic-2026 (Decisión 017): un socio pidió subir precios, Alma dijo «lo reviso con Juan» y Juan no se enteró.
         run: node .github/socios-respuesta.js apps-script
+      - name: A un socio no se le contacta por lo operativo (ni mensajes, ni tareas, ni propuestas de los agentes) salvo que Juan lo pida; si el socio escribió, se le contesta (dobles)
+        # 18-dic-2026 (Decisión 151; #1957): «nunca tienes que comunicarte con los socios ni sugerir comunicarte con ellos».
+        run: node .github/socios-no-operativo.js apps-script
       - name: Idioma de la respuesta al huésped, el de lo que escribió (palabras o sus letras) y no el de la reserva; la contención sale en ese idioma (dobles)
         # 2-dic-2026: «buenos días, toda vía no va agua caliente» recibió la contención en inglés (la reserva decía zh).
         run: node .github/idioma-huesped.js apps-script

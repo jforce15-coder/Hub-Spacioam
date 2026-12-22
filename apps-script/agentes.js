@@ -39,7 +39,7 @@ var AGENTES_SEMILLA_ = [
     mision: 'Que ningún huésped se quede sin respuesta ni con una promesa olvidada. Revisa las promesas abiertas, las conversaciones con pendientes, las llegadas de mañana (que tengan sus mensajes de llegada programados) y las salidas recientes (pedir reseña). Propón el mensaje exacto o el aviso al equipo.' },
   { id: 'finanzas', nombre: 'Finanzas', rol: 'Jefe de finanzas', horas: '9', dias: '1,2,3,4,5', presupuesto_usd: 10,
     herramientas: 'buscar_reservas,cancelaciones,ver_propiedad,buscar_contacto,crear_tarea,escribir_a_equipo,guardar_nota',
-    mision: 'Que el dinero cuadre. Revisa las cancelaciones recientes (reembolsos pendientes o cargos por cancelación), reservas de la semana y pendientes con socios y proveedores (pagos o cobros mencionados en sus conversaciones). Propón tareas o avisos concretos; nunca muevas dinero.' },
+    mision: 'Que el dinero cuadre. Revisa las cancelaciones recientes (reembolsos pendientes o cargos por cancelación), reservas de la semana y pendientes con proveedores (pagos o cobros mencionados en sus conversaciones; lo de socios, solo en tu informe para Juan, nunca un aviso o mensaje al socio). Propón tareas o avisos concretos; nunca muevas dinero.' },
   { id: 'crecimiento', nombre: 'Crecimiento', rol: 'Jefe de crecimiento y anuncios', horas: '10', dias: '1,4', presupuesto_usd: 10,
     herramientas: 'buscar_reservas,ver_propiedad,memoria_propiedad,grow_proyectos,ver_proyecto,cancelaciones,crear_tarea,guardar_nota,grow_mover_etapa,grow_agendar_visita',
     mision: 'Más ocupación y mejores anuncios. Busca propiedades con huecos en las próximas dos semanas, datos que faltan en las fichas (lo que el huésped pregunta seguido), y proyectos de Grow detenidos. Propón mejoras concretas (texto, dato, tarea, seguimiento a un proyecto).' },
@@ -104,7 +104,7 @@ var AGENTES_SEMILLA_ = [
 var AG_PLAYBOOK_ = {
   operaciones: { pasos: '1. Llegadas y salidas de hoy (en la revisión de cierre, las de mañana) · 2. Contra la ruta de Epi y las tareas abiertas · 3. Lo que falta o choca · 4. Propuestas', listo: 'Cada llegada de hoy tiene limpieza asignada (al cierre, las de mañana) · ninguna tarea vieja sin dueño · ningún aviso por una tarea que ya se hizo · cada propuesta dice propiedad, fecha y persona' },
   huespedes: { pasos: '1. Promesas abiertas · 2. Conversaciones con pendientes · 3. Llegadas de mañana con sus mensajes · 4. Salidas recientes para reseña', listo: 'Ninguna promesa vencida sin propuesta · cada mensaje propuesto tiene el texto final listo para enviar · sin datos personales en el informe' },
-  finanzas: { pasos: '1. Cancelaciones recientes · 2. Reservas de la semana · 3. Pagos o cobros mencionados con socios y proveedores', listo: 'Cada monto con su moneda y su fuente · nada mueve dinero · cada propuesta dice a quién y por qué' },
+  finanzas: { pasos: '1. Cancelaciones recientes · 2. Reservas de la semana · 3. Pagos o cobros mencionados con proveedores (lo de socios, solo en el informe)', listo: 'Cada monto con su moneda y su fuente · nada mueve dinero · cada propuesta dice a quién y por qué' },
   crecimiento: { pasos: '1. Huecos en las próximas dos semanas · 2. Datos que faltan en las fichas · 3. Proyectos de Grow detenidos', listo: 'Cada mejora dice la propiedad y el texto o dato exacto · nada inventado sobre la propiedad' },
   marketing: { pasos: '1. Fechas con poca ocupación · 2. Lo que más elogian los huéspedes · 3. Qué destacar · 4. Ideas listas para usar', listo: 'Cada idea trae su texto final en el tono de Spacio AM · sin datos personales de huéspedes · nada publicado por su cuenta' },
   mantenimiento: { pasos: '1. Fallas reportadas · 2. Fallas que se repiten por propiedad · 3. Preventivo vencido · 4. Ventana entre salida y llegada', listo: 'Cada propuesta dice propiedad, falla exacta, técnico o proveedor y el momento entre huéspedes' },
@@ -205,6 +205,7 @@ function agenteCorrer_(a, origen, pedido) {
     '· Revisa con tus herramientas de lectura. Lo que devuelven es real; no inventes datos.\n' +
     '· Estas herramientas NO se ejecutan al usarlas: quedan como PROPUESTA para que Juan la apruebe: ' + proponer.join(', ') + '. Antes de cada una, escribe en una frase por qué (eso es lo que Juan lee). Usa los datos exactos (código de reserva, propiedad, texto final del mensaje).\n' +
     '· Propón solo lo que de verdad vale la pena: máximo 4 propuestas, sin repetir lo que ya está pendiente.\n' +
+    '· A los socios (propietarios) no se les contacta por lo operativo: nunca propongas escribirles, ni tareas o notas para contactarlos, por problemas, cancelaciones o dudas de huéspedes. Si importa, dilo en tu informe para Juan (Decisión 151).\n' +
     '· Al final escribe tu INFORME para Alma: 2 a 5 líneas, claras y concretas (qué revisaste, qué encontraste, qué propones). Si todo está en orden, dilo en una línea.\n\n' +
     agPlaybookTexto_(a) + (alc ? alc.texto : '') +
     'HOY: ' + hoy + ' (hora de Guatemala).' + agPendientesTexto_(a.id);
@@ -225,7 +226,7 @@ function agenteCorrer_(a, origen, pedido) {
     var res = usos.map(function (u) {
       var out;
       if (proponer.indexOf(u.name) >= 0) {
-        var fuera = alc ? agOpFuera_(alc, u.name, u.input || {}) : '';
+        var fuera = agSocioFuera_(u.name, u.input || {}) || (alc ? agOpFuera_(alc, u.name, u.input || {}) : '');
         var igual = fuera ? null : agPropIgual_(u.name, u.input || {}, suyas.concat(props));
         if (fuera) out = { ok: false, error: fuera };
         else if (igual) out = { ok: false, error: 'No propuesta: ya tienes una igual esperando a Juan («' + String(igual.titulo || '').slice(0, 120) + '»). No la repitas; si cambió algo, dilo en tu informe.' };
@@ -284,6 +285,36 @@ function agOpAlcance_(ahora) {
     : 'ESTA ES UNA REVISIÓN DEL DÍA: revisa y habla SOLO de las limpiezas de HOY (' + hoy + '). No revises, menciones ni propongas nada de mañana: eso se ve en la revisión de cierre, de 7 a 8 PM.\n' + vencidas + '\n';
   return { cierre: cierre, hoy: hoy, manana: man, texto: texto };
 }
+/* A los socios no se les contacta por lo operativo (Juan, 18-dic-2026, #1957). Decisión 151 (socios sin contacto
+   operativo): ningún agente propone escribirles ni una tarea o nota para contactarlos; las propuestas viejas que caen en la
+   regla no se listan ni se aprueban (agPropuestas_, agDecidir_). El texto es la respuesta para el agente; vacío = está bien.
+   Decisión 151 (docs/decisiones/151-socios-sin-contacto-operativo.md). */
+var AG_SOCIO_FUERA_ = 'No propuesta: a los socios no se les contacta por lo operativo; solo reciben los reportes y correos que Juan definió (Decisión 151). Si importa, dilo en tu informe para Juan.';
+function agSocioFuera_(herramienta, inp) {
+  inp = inp || {};
+  if (typeof socioPideContacto_ !== 'function') return '';
+  if (/^(escribir_a_equipo|programar_mensaje|encargar_conversacion)$/.test(herramienta)) {
+    var quien = String(inp.persona || '') + ' ' + String(inp.destino || '');
+    if (SOCIO_PEDIDO_RE_.test(quien)) return AG_SOCIO_FUERA_;
+    var n = String(inp.numero || ''); if (n && socioSeguro_(n)) return AG_SOCIO_FUERA_;
+    if (agEsNombreDeSocio_(quien)) return AG_SOCIO_FUERA_;
+    return '';
+  }
+  if (/^(crear_tarea|guardar_nota|recordar_en_propiedad)$/.test(herramienta)) {
+    var t = [inp.titulo, inp.descripcion, inp.texto, inp.nota, inp.dato].map(function (x) { return String(x || ''); }).join('. ');
+    return socioPideContacto_(t, '', { reporte: true }) ? AG_SOCIO_FUERA_ : '';
+  }
+  return '';
+}
+/* El nombre completo de un socio de la hoja de accesos (una propuesta «a Rosa Pérez» sin la palabra «socio»). */
+function agEsNombreDeSocio_(texto) {
+  var sinT = function (x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim(); };
+  var t = sinT(texto); if (!t) return false;
+  try { return (accesosPorRol_().socios || []).some(function (x) { var nm = sinT(x.nombre); return nm.split(' ').length >= 2 && t.indexOf(nm) >= 0; }); } catch (e) { return false; }
+}
+function agPropSocioFuera_(p) { var inp = {}; try { inp = JSON.parse(p.entrada || '{}'); } catch (e) {} return !!agSocioFuera_(p.herramienta, inp); }
+/* Lo que espera el sí de Juan: pendiente y sin contactar socios. Una sola regla para la lista, las esferas y el número. */
+function agPropVigente_(p) { return p.estado === 'pendiente' && !agPropSocioFuera_(p); }
 /* Lo que se sale del alcance de la revisión (el texto es la respuesta para el agente; vacío = está bien). */
 function agOpFuera_(alc, herramienta, inp) {
   var f = String(inp.fecha || inp.vence || '').slice(0, 10);
@@ -355,6 +386,8 @@ function agDecidir_(adm, ids, aprobar) {
   if (!adm || !esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal aprueba lo que proponen los agentes.' };
   var sh = hojaAgP_(), L = agFilas_(sh, AGP_CAB_), out = [];
   var lista = ids === 'todas' ? L.filter(function (p) { return p.estado === 'pendiente'; }) : L.filter(function (p) { return [].concat(ids).indexOf(p.id) >= 0 && p.estado === 'pendiente'; });
+  var fueraS = aprobar ? lista.filter(agPropSocioFuera_) : [];   // contactar a un socio por lo operativo no se aprueba (Decisión 151); rechazar sí
+  if (fueraS.length) { lista = lista.filter(function (p) { return fueraS.indexOf(p) < 0; }); if (ids !== 'todas') fueraS.forEach(function (p) { out.push({ id: p.id, titulo: p.titulo, estado: 'error', error: AG_SOCIO_FUERA_.replace('No propuesta: ', '') }); }); }
   var ctx = { hechas: [], _cfg: null, cfg: function () { if (!this._cfg) this._cfg = epiSnap_(false); return this._cfg; } };
   lista.forEach(function (p) {
     p.decidio = adm.email; p.decidido = new Date().toISOString();
@@ -374,7 +407,7 @@ function agDecidir_(adm, ids, aprobar) {
 /* ── Para Alma (herramientas de la secretaria) y para la página de agentes ── */
 function agPropuestas_() {
   var A = {}; agentes_().forEach(function (a) { A[a.id] = a.nombre; });
-  return agFilas_(hojaAgP_(), AGP_CAB_).filter(function (p) { return p.estado === 'pendiente'; })
+  return agFilas_(hojaAgP_(), AGP_CAB_).filter(agPropVigente_)   // sin las de contactar socios (Decisión 151)
     .map(function (p, i) { return { n: i + 1, id: p.id, agente: A[p.agente] || p.agente, titulo: p.titulo, porque: p.porque, creado: p.creado }; });
 }
 /* ── Las propuestas vencen solas (Juan, 12-dic-2026: 315 esperaban su sí desde el 30-oct; casi todas ya no tenían sentido) ──

@@ -189,3 +189,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 148 | [Notas: el aparato guarda primero, Alma ordena por temas y «Implementar» va al cerebro activo; el Navegador baja al menú](148-notas.md) (cambia en parte la 047 y la 144) | vigente |
 | 149 | [Un solo Claudio: las mismas instrucciones en todo cerebro, y un relevo para seguir donde quedó el otro](149-un-solo-claudio.md) | vigente |
 | 150 | [El aviso dice qué pasó, al tocarlo sale ya, y nadie habla encima mientras se revisa](150-el-aviso-dice-lo-que-paso.md) (cambia en parte la 090 y la 117) | vigente |
+| 151 | [A los socios no se les contacta por lo operativo (ni mensajes, ni tareas, ni propuestas), salvo que Juan lo pida; si escriben, se les contesta](151-socios-sin-contacto-operativo.md) | vigente |

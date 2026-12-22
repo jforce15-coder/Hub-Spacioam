@@ -55,7 +55,7 @@ function colaSesionOrden_(filas, ahora, prs, o) {
     var cola = /^cola:(\d+)/.exec(String(m.sesion || ''));
     var marca = aj.some(function (a) { return a && ahora - (Number(a.ts) || 0) < repetir && String(a.texto || '').indexOf('Lo tomó la sesión automática') === 0; });
     if ((cola && ahora - Number(cola[1]) < repetir) || marca) return salta('tomado', 'otra corrida lo tomó hace menos de ' + (repetir / H) + ' h');
-    if (m.relevo && claudioRelevoVivo_(m.relevo, ahora)) return salta('tomado', 'lo tiene otro cerebro de Claudio ahora');   // un trabajo, un cerebro a la vez. Decisión 149 (docs/decisiones/149-un-solo-claudio.md)
+    if (m.relevo && claudioRelevoDueno_(filas, m, ahora)) return salta('tomado', 'lo tiene otro cerebro de Claudio ahora');   // un trabajo, un cerebro a la vez. Decisión 149 (docs/decisiones/149-un-solo-claudio.md)
     var ultSes = aj.filter(function (a) { return a && a.de === 'sesion'; }).slice(-1)[0];
     if (ultSes && ahora - (Number(ultSes.ts) || 0) < repetir) return salta('tomado', 'una sesión lo tocó hace menos de ' + (repetir / H) + ' h');
     var donde = String(m.donde || ''), id = norm(m.id);

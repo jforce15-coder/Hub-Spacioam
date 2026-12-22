@@ -84,12 +84,16 @@ function microGuardar_(m) {
   var v = MICRO_CAB_.map(function (k) {
     if (k === 'ajustes') return microAjustesJson_(m.ajustes);
     if (k === 'opciones') return JSON.stringify((m.opciones || []).slice(0, 5));
+    if (k === 'relevo') return '';
     if (k === 'ultima_pregunta') return String(m.ultima_pregunta || '').slice(0, 3000);
-    if (k === 'guion' || k === 'prueba' || k === 'accion' || k === 'relevo') return m[k] ? JSON.stringify(m[k]).slice(0, 45000) : '';
+    if (k === 'guion' || k === 'prueba' || k === 'accion') return m[k] ? JSON.stringify(m[k]).slice(0, 45000) : '';
     return m[k] == null ? '' : m[k];
   });
   var sh = microHoja_();
-  if (m.fila) sh.getRange(m.fila, 1, 1, MICRO_CAB_.length).setValues([v]);
+  /* «relevo» es la última columna y aquí no se toca: esta fila pudo leerse antes de que otro cerebro anotara por dónde va. La escribe
+     solo claudioRelevoEscribir_ (claudiorelevo.js). Decisión 149 (docs/decisiones/149-un-solo-claudio.md) */
+  var sinRelevo = MICRO_CAB_.indexOf('relevo');
+  if (m.fila) sh.getRange(m.fila, 1, 1, sinRelevo).setValues([v.slice(0, sinRelevo)]);
   else { sh.appendRow(v); m.fila = sh.getLastRow(); }
   try { pcSucio_(true); } catch (e) {}   // Pendientes y Notificaciones lo ven en su próxima consulta (pendcache.js)
   /* Unido (o cerrado) es su resultado: su tema se cierra con eso (temas.js). */
@@ -212,7 +216,7 @@ var MICRO_RESPONDER_ = 'Si al avisar «empecé» Alma responde que la llave no v
   'Si dejas algo que Juan tiene que probar, manda «guion» (le sale como prueba guiada, con la voz de Alma): {"pasos":[{"haces":"qué hace Juan","deberia":"lo que debería pasar","donde":"app|pagina|ipad" (todo se prueba ahí mismo, en la pantalla: nada de llamadas ni de salir a la calle),"senal":"lo que lo confirma en las trazas"}] (2 a 6 pasos), "necesita":"AirPods, iPad…","minutos":3,"build":"la build mínima"}.';
 function microParaClaude_(m, o) {
   return { id: m.id, nombre: m.nombre, parte: m.parte, ajuste: !!o.ajuste, segunda_parte: !!o.segunda, issue: m.issue, pr: m.pr, rama: m.rama,
-    sesion_anterior: o.sesionAnterior || '', como_seguir: o.como, como_responder: MICRO_RESPONDER_, relevo: m.relevo ? claudioRelevoVer_(m) : undefined,
+    sesion_anterior: o.sesionAnterior || '', como_seguir: o.como, como_responder: MICRO_RESPONDER_,
     historial: m.ajustes.slice(-30).map(function (a) { return { ts: new Date(Number(a.ts)).toISOString(), de: a.de, texto: String(a.texto).slice(0, 1500) }; }) };
 }
 /* Comentario en el issue del microproyecto (no otro issue). true si quedó. */
@@ -235,6 +239,15 @@ function microPrTermino_(m) {
   return !!(i && (i.estado === 'unido' || i.estado === 'cerrado'));
 }
 
+/* Su PR ya se unió: lo nuevo es la «segunda parte», con rama y PR nuevos. Lo usan el pedido recién hecho y el que esperó su turno
+   (paraClaudeArmarFila_). Devuelve el PR anterior, o null si no toca. */
+function microSegundaParte_(m, id) {
+  if (!microPrTermino_(m)) return null;
+  var pr = m.pr; m.parte = (Number(m.parte) || 1) + 1; m.pr = ''; m.rama = ''; m.unido = ''; m.estado = MICRO_ESTADOS_.trabajo;
+  try { claudioRelevoNuevaParte_(m.id, id); } catch (e) { console.error('claudioRelevoNuevaParte_: ' + e); }
+  return { pr: pr };
+}
+
 /* ── Claude respondió (paraClaudeRespuesta_): su respuesta entra al historial y cambia el estado ── */
 function microRespuesta_(id, b, texto) {
   var m = microLeer_(id); if (!m) return null;
@@ -243,7 +256,6 @@ function microRespuesta_(id, b, texto) {
   if (pr) m.pr = pr;
   if (/^[\w.\/-]{1,120}$/.test(String(b.rama || ''))) m.rama = String(b.rama);
   if (b.sesion) m.sesion = String(b.sesion).slice(0, 300);
-  if (m.relevo) { m.relevo.libre = Date.now(); m.relevo.veces = 0; }   // respondió: suelta el trabajo (claudiorelevo.js)
   if (b.guion) { try { pruebaGuionDeClaudio_(m, b.guion); } catch (e) { console.error('pruebaGuionDeClaudio_: ' + e); } }   // lo que Juan tiene que probar (pruebaguiada.js)
   m.ajustes.push({ ts: Date.now(), de: 'claude', texto: String(texto || '').slice(0, 1500) });
   if (estado === 'pregunta' || estado === 'fallo') {

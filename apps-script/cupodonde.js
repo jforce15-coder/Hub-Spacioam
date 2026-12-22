@@ -55,7 +55,7 @@ var CUPO_TAREAS_ = {
   confAudioProcesar_: ['alma', ''], confCerrarViejas_: ['alma', ''], fotoProcesar_: ['alma', ''], socioDeudasRevisar_: ['alma', ''],
   avlProcesar_: ['alma', ''], avisoWaRespaldo_: ['alma', ''], epiSnapSiToca_: ['alma', ''], amlsSiToca_: ['alma', ''],
   amanoPrepararSiToca_: ['alma', ''], vozChicoSiToca_: ['alma', ''],
-  claudioRespaldoRevisar_: ['pedido', ''], claudioRelevoRevisar_: ['pedido', ''], claudioRelevoPedido_: ['pedido', ''], paraClaudeVozProcesar_: ['pedido', ''], escalarRevisar_: ['pedido', ''],
+  claudioRespaldoRevisar_: ['pedido', ''], claudioRelevoRevisar_: ['pedido', ''], claudioRelevoPedido_: ['pedido', ''], claudioMemoriaPedido_: ['pedido', ''], paraClaudeVozProcesar_: ['pedido', ''], escalarRevisar_: ['pedido', ''],
   paraAlmaRevisar_: ['pedido', ''], pagProcesar_: ['pedido', ''],
   pendLimpiar_: ['fondo', '', 'pregunta en pendContexto_'], promesasRevisar_: ['fondo', ''], vigProcesar_: ['fondo', ''], pubSoloRevisar_: ['fondo', ''],
   lecturaRespaldo_: ['fondo', ''], temasMigrar_: ['fondo', '', 'sin red'], temasRenombrar_: ['fondo', '', 'sin red'],

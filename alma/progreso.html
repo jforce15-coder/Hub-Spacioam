@@ -458,6 +458,7 @@
       if (otraVez) { otraVez = false; setTimeout(function () { cargar(true); }, 0); }
       var vieja = mio < fresca;   // salió antes de que contestaras: no reabre la pregunta
       j = j || { ok: false };
+      if (j.ok && !Array.isArray(j.pedidos)) j = { ok: false, error: "El Hub contestó sin la lista. Intenta de nuevo." };   // una respuesta a medias no rompe la página (Hub #1856)
       if (!j.ok && D && D.ok) { avisar(j.error || "No pude actualizar."); return; }   // con algo ya pintado, se queda y avisa
       var txt = JSON.stringify(j.pedidos || j.error || "") + (j.lugares || "");
       var abierta = $("det").classList.contains("on");
@@ -499,7 +500,7 @@
   cargar(); encender();
 })();
 </script>
-<script src="../js/sa-nav.js?v=2026-12-22-pasos"></script>
+<script src="../js/sa-nav.js?v=2026-12-22-pasostec"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

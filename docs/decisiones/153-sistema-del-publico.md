@@ -21,7 +21,21 @@ cronómetro como botón de iniciar (un botón que se explica solo). Los principi
 4. **Modo calma** se recuerda en el aparato (`localStorage` «sa-calma») y esconde `[data-calma-oculta]` (sin mover nada)
    o quita `[data-calma-quita]`; queda lo esencial y la roca.
 5. **Primer alcance:** las Historias (el paso a paso) y Ajustes del Joule en Cocina, y la tapa, las teclas y Modo calma en
-   Jam Studio. Lo cinematográfico del Recetario y del Libro sigue igual; el Navegador viene en otro paso.
+   Jam Studio. Lo cinematográfico del Recetario y del Libro sigue igual (también su anillo de la cocción del Joule, `.rc .anillo`, que pasa a `SAPublico.aro` cuando se haga ese paso); el Navegador viene en otro paso.
+
+## Por qué
+Una página que copia los colores y los botones del inicio se separa sola con el tiempo; una pieza compartida no puede
+separarse (escalón 1 de la pirámide: que el error no se pueda escribir). El Público de Alma se distrae fácil y quiere ver
+su progreso y, a ratos, no ver nada: la cabecera con segmentos, el aro que se explica solo y el Modo calma responden a eso.
+
+## Lo que no se toca
+- La lógica de cada página: el temporizador sigue avisando y vibrando igual, el Joule, el audio, el pedal y el oficio no cambian.
+- Lo cinematográfico del Recetario y del Libro (portadas, documental) en este primer alcance.
+- El durazno nunca carga texto; el botón lleno es tinta (o crema de noche).
+
+## Dónde vive
+`ds/publico.css` (la vista), `js/sa-publico.js` (`SAPublico`: cabecera, segmentos, aro, Modo calma), `js/alma-cocina-mia.js`
+(las Historias), `alma/cocina.html` y `alma/musica-estudio.html` (las que la usan) y `.github/sistema-publico.js` (la revisión).
 
 ## Cómo se cuida
 `.github/sistema-publico.js` (en `estandares.yml`): cada página de su lista carga la pieza y los colores del inicio, tiene

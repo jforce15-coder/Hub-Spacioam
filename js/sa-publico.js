@@ -5,7 +5,8 @@
      · SAPublico.cabeza({ volver, etiqueta, n, total, extra, calma }) → HTML de la cabecera: volver redondo de vidrio, la
        etiqueta corta («Paso 3 de 6», o la que digas), extra (lo de la página, antes del botón), el botón de Modo calma y,
        si hay total, los segmentos. volver = { attrs, label }.
-     · SAPublico.aroHTML(segundos, attrs) → HTML del Aro cronómetro en reposo (▶, el tiempo y «Iniciar»).
+     · SAPublico.aroHTML(segundos, attrs) → HTML del Aro cronómetro en reposo (▶, el tiempo y «Iniciar») y, como hermana del
+       botón, su región viva (role=timer): dentro de un botón VoiceOver no la anuncia.
      · SAPublico.aro(el, { segundos, alIniciar, alPausar, alTerminar, sinToque }) → el control del aro (tocar · parar ·
        estado). Un solo setInterval de 1 s mientras corre; el aro se vacía con stroke-dashoffset. Al terminar llama
        alTerminar(): ahí cada página pone lo suyo (aviso, vibración, voz). Con sinToque, el toque lo maneja la página.
@@ -33,7 +34,8 @@
     for (var i = 0; i < total; i++) h += '<i class="' + (i < n ? 'ya' : i === n ? 'on' : '') + '"></i>';
     return '<div class="sp-segs" aria-hidden="true">' + h + '</div>';
   }
-  var OJO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg>';
+  /* el ícono de Modo calma: un ojo cerrado (no una luna: se confundía con «modo noche»). Un botón [data-calma-toggle] vacío lo recibe al cargar. */
+  var OJO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 10c2.4 3 5.4 4.5 9 4.5s6.6-1.5 9-4.5M7 13.2 5.5 16M12 14.5V17.5M17 13.2l1.5 2.8"/></svg>';
   function botonCalma() {
     var on = calma.activo();
     return '<button type="button" class="sp-redondo" data-calma-toggle aria-pressed="' + on + '" aria-label="Modo calma">' + OJO + '</button>';
@@ -53,7 +55,7 @@
     return '<button type="button" class="sp-aro" data-estado="listo-para" data-seg="' + (seg | 0) + '" aria-label="Iniciar ' + esc(hablado(seg)) + '" ' + (attrs || '') + '>' +
       '<svg class="sp-anillo" viewBox="0 0 100 100" aria-hidden="true"><circle class="sp-pista" cx="50" cy="50" r="' + R + '"/>' +
       '<circle class="sp-avance" cx="50" cy="50" r="' + R + '" stroke-dasharray="' + LARGO.toFixed(2) + '" stroke-dashoffset="0"/></svg>' +
-      '<span class="sp-centro">' + PLAY + PAUSA + '<span class="sp-t">' + reloj(seg) + '</span><span class="sp-qu">Iniciar</span></span><span class="sp-oculto" role="timer" aria-live="polite"></span></button>';
+      '<span class="sp-centro">' + PLAY + PAUSA + '<span class="sp-t">' + reloj(seg) + '</span><span class="sp-qu">Iniciar</span></span></button><span class="sp-oculto" role="timer" aria-live="polite"></span>';
   }
   function aro(el, o) {
     if (!el) return null;
@@ -61,19 +63,19 @@
     o = o || {};
     if (!el.querySelector('.sp-avance')) { var t = d.createElement('div'); t.innerHTML = aroHTML(o.segundos || 0); var n = t.firstChild; el.className += ' sp-aro'; el.innerHTML = n.innerHTML; }
     var total = Math.max(1, o.segundos || +el.getAttribute('data-seg') || 1), queda = total, fin = 0, iv = 0, ultimoMin = -1;
-    var av = el.querySelector('.sp-avance'), tt = el.querySelector('.sp-t'), qu = el.querySelector('.sp-qu'), vivo = el.querySelector('.sp-oculto');
+    var av = el.querySelector('.sp-avance'), tt = el.querySelector('.sp-t'), qu = el.querySelector('.sp-qu'), vivo = el.nextElementSibling && el.nextElementSibling.classList.contains('sp-oculto') ? el.nextElementSibling : null;
     function dice(t) { el.setAttribute('aria-label', t); if (vivo) vivo.textContent = t; }
     function pinta() {
       av.style.strokeDashoffset = (LARGO * (1 - queda / total)).toFixed(2);
       tt.textContent = reloj(queda);
       var m = Math.ceil(queda / 60);
-      if (m !== ultimoMin) { ultimoMin = m; dice((iv ? 'Quedan ' : 'En pausa, quedan ') + hablado(queda)); }
+      if (m !== ultimoMin && queda > 0) { ultimoMin = m; dice((iv ? 'Pausar · quedan ' : 'Seguir · quedan ') + hablado(queda)); }
     }
     function tic() {
       queda = Math.max(0, (fin - Date.now()) / 1000); pinta();
       if (queda <= 0) {
-        clearInterval(iv); iv = 0; el.setAttribute('data-estado', 'listo'); qu.textContent = 'Listo'; tt.textContent = '0:00';
-        av.style.strokeDashoffset = '0'; dice('Listo: se terminó el tiempo');
+        clearInterval(iv); iv = 0; el.setAttribute('data-estado', 'listo'); qu.textContent = 'Listo · otra vez'; tt.textContent = '0:00';
+        av.style.strokeDashoffset = '0'; dice('Listo, se terminó el tiempo · tocar para empezar otra vez');
         if (o.alTerminar) try { o.alTerminar(); } catch (e) {}
       }
     }
@@ -112,7 +114,11 @@
     if (!b) return;
     ev.preventDefault(); pop(b); calma.alternar();
   });
-  function alListo() { calma.poner(calma.activo()); }
+  function alListo() {
+    var bs = d.querySelectorAll('[data-calma-toggle]');
+    for (var i = 0; i < bs.length; i++) if (!bs[i].firstElementChild) bs[i].innerHTML = OJO;
+    calma.poner(calma.activo());
+  }
   if (d.readyState === 'loading') d.addEventListener('DOMContentLoaded', alListo); else alListo();
 
   w.SAPublico = { segmentos: segmentos, cabeza: cabeza, aroHTML: aroHTML, aro: aro, calma: calma, reloj: reloj };

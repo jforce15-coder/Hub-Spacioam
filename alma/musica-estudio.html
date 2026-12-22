@@ -11,7 +11,7 @@
 <script src="../js/sa-logros.js?v=2026-12-17-c-luego-a"></script>
 <script src="../js/sa-perfil-oficio.js?v=2026-12-17-tu-estilo"></script>
 <script src="../js/jam-oficio.js?v=2026-12-17-tu-estilo"></script>
-<script src="../ds/movimiento.js"></script>
+<script src="../ds/movimiento.js?v=2026-12-12-alice" defer></script>
 <script src="../js/sa-publico.js?v=2026-12-22-publico"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E0E0D">
@@ -20,7 +20,7 @@
 <link rel="stylesheet" href="../ds/tokens/fonts.css">
 <link rel="stylesheet" href="../ds/tokens/colors.css">
 <link rel="stylesheet" href="../ds/tokens/radius-shadow.css">
-<link rel="stylesheet" href="../ds/movimiento.css">
+<link rel="stylesheet" href="../ds/movimiento.css?v=2026-12-10-crece">
 <link rel="stylesheet" href="../ds/publico.css?v=2026-12-22-publico">
 <!--
   JAM STUDIO, LA SECCIÓN DE MÚSICA DE ALMA (Juan, 12-dic-2026; specs/2026-12-13-estudio-loops). Se llama Jam Studio desde el
@@ -107,16 +107,17 @@ button.titulo:active { opacity: .6; }
 .bpm-grande { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); font: 700 120px/1 var(--mono); color: var(--ambar); text-shadow: 0 0 30px rgba(240,166,74,.35); pointer-events: none; z-index: 50; visibility: hidden; opacity: 0; transition: opacity .12s, visibility 0s linear .12s; }
 .bpm-grande.on { visibility: visible; opacity: 1; transition: opacity .12s; }
 .bpm-grande small { display: block; text-align: center; font: 600 14px var(--body); letter-spacing: .3em; color: var(--gris); }
-.fav-boton { font-size: 18px; color: var(--ambar) !important; }
+:root .fav-boton.sp-redondo { font-size: 18px; color: var(--ambar); }
 /* Modo calma (js/sa-publico.js): queda lo que se toca y se graba (el pedal y el instrumento) y la roca */
 html[data-calma="1"] .est .tempo { visibility: hidden; }
-.tapa .sp-redondo { width: 40px; height: 40px; }
-/* En el teléfono parado la tapa no tiene lugar (la roca ocupa la esquina): Modo calma va junto al pedal, que nunca se esconde */
-.pacc [data-calma-toggle] { display: none; width: 36px; height: 36px; }
-.pacc [data-calma-toggle] svg { width: 17px; height: 17px; }
+/* En el teléfono parado la tapa no tiene lugar (la roca ocupa la esquina): Modo calma va en el pedal, que nunca se esconde,
+   arriba a la derecha y el estado del pedal abajo, sin taparse */
+.pedal .pcalma { display: none; }
 .est.vert.tel .tapa [data-calma-toggle] { display: none; }
-.est.vert.tel .pedal { position: relative; }
-.est.vert.tel .pacc [data-calma-toggle] { display: grid; position: absolute; top: 8px; right: 8px; }
+.est.vert.tel .pedal .pcalma { display: grid; grid-column: 3; grid-row: 1; justify-self: end; align-self: start; }
+.est.vert.tel .pedal .pestado { align-self: end; }
+/* Modo calma quita la caja de Alma y la consola (no deja hueco) */
+html[data-calma="1"] .mesa > #alma, html[data-calma="1"] .mesa > #consola { display: none; }
 
 /* ── La mesa: pedal, pistas y personajes, Alma ── */
 .mesa { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 10px; padding: 0 12px 8px; }
@@ -405,7 +406,7 @@ html[data-calma="1"] .est .tempo { visibility: hidden; }
       <button type="button" class="tecla" id="bpm-mas" aria-label="Más rápido">+</button>
     </div>
     <button type="button" class="fav-boton sp-redondo" id="fav-abrir" aria-label="Favoritos">★</button>
-    <button type="button" class="sp-redondo" data-calma-toggle aria-pressed="false" aria-label="Modo calma"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <button type="button" class="sp-redondo" data-calma-toggle aria-pressed="false" aria-label="Modo calma"></button>
   </header>
 
   <section class="mesa" id="mesa">
@@ -413,13 +414,13 @@ html[data-calma="1"] .est .tempo { visibility: hidden; }
       <div class="fila" id="pistas" aria-label="Pistas grabadas"></div>
       <div class="fila pjs" id="pjs" aria-label="Personajes"></div>
     </div>
-    <div class="caja alma" id="alma" data-calma-oculta>
+    <div class="caja alma" id="alma" data-calma-quita>
       <div class="fila-a"><span class="t">Alma</span><span class="etq">sigue</span><button type="button" class="interruptor" id="sigue" role="switch" aria-checked="false" aria-label="Alma sigue"></button></div>
       <div class="matriz" id="matriz" aria-hidden="true"></div>
       <div class="fila-a"><button type="button" class="tecla chica" id="sugiere">Sugiere</button><button type="button" class="tecla chica" id="canta">Canta</button><button type="button" class="tecla chica" id="voz" aria-pressed="false"><span class="led" id="voz-led" style="--c: var(--rojo)"></span>Voz</button><button type="button" class="tecla chica vivo-abrir" id="vivo-abrir" aria-label="En vivo de Jam Studio" aria-pressed="false" title="En vivo">●</button></div>
       <div class="dice" id="dice">Toca <b>＋</b> para sumar un personaje, o graba algo con el pedal.</div>
     </div>
-    <div class="consola" id="consola" data-calma-oculta>
+    <div class="consola" id="consola" data-calma-quita>
       <div class="grupo g-escuchar"><button type="button" class="tecla chica escuchar" id="escuchar" aria-pressed="false" aria-label="Escuchar la música de alrededor y poner tono, tempo y ritmo"><svg class="oreja" viewBox="0 0 20 20" aria-hidden="true"><circle class="fondo" cx="10" cy="10" r="8"/><circle class="avance" cx="10" cy="10" r="8"/><circle class="punto" cx="10" cy="10" r="3"/></svg><span id="escuchar-t">Escuchar</span></button><button type="button" class="tecla chica" id="escuchar-deshacer" hidden aria-label="Deshacer: volver al tono, tempo y ritmo de antes de escuchar">↶</button></div>
       <span class="sep"></span>
       <div class="grupo"><span class="etq">Tono</span><div class="perilla" id="tono" role="slider" aria-label="Tonalidad" tabindex="0"><i></i></div><span class="lcd" id="tono-lcd">Do mayor</span></div>
@@ -440,8 +441,8 @@ html[data-calma="1"] .est .tempo { visibility: hidden; }
       <div class="pacc">
         <button type="button" class="tecla chica" id="transporte" aria-label="Parar o seguir">▶︎</button>
         <button type="button" class="tecla chica" id="deshacer">Deshacer</button>
-        <button type="button" class="sp-redondo" data-calma-toggle aria-pressed="false" aria-label="Modo calma"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
       </div>
+      <button type="button" class="sp-redondo pcalma" data-calma-toggle aria-pressed="false" aria-label="Modo calma"></button>
       <!-- el estado escrito y el botón: SAPedal.montar (js/sa-pedal.js), la misma pieza de la mesa de trabajo de Los 4 -->
     </div>
   </section>

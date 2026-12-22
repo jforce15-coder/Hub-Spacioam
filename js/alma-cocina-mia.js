@@ -323,7 +323,7 @@
     pantalla(cab + media +
       '<div class="hi-txt">' + (P ? '' : '<span class="cap">Paso ' + (n + 1) + ' de ' + N + '</span>') + '<h2 data-esencial>' + esc(p.t) + '</h2><p data-esencial>' + esc(p.d) + '</p>' +
       (chips ? '<div class="hi-chips" data-calma-oculta>' + chips + '</div>' : '') +
-      (timerViejo || joule ? '<div class="hi-acc" data-calma-oculta>' + timerViejo + joule + '</div>' : '') +
+      (timerViejo || joule ? '<div class="hi-acc"' + (P ? ' data-esencial' : ' data-calma-oculta') + '>' + timerViejo + joule + '</div>' : '') +
       (n === 0 && r.seguridad && r.ninos ? '<p class="hi-seg">' + esc(r.seguridad) + '</p>' : '') + '</div>' +
       '<nav class="hi-nav"><button type="button" class="' + (P ? 'sp-redondo hi-ant' : 'btn borde') + '" data-cm="ir" data-v="' + (n - 1) + '"' + (n ? '' : ' disabled') + ' aria-label="Paso anterior">‹</button><button type="button" class="' + lleno + ' ' + (P ? 'sp-ancho' : 'ancho') + '" data-cm="ir" data-v="' + (n + 1) + '" data-foco>' + (n === N - 1 ? 'Terminar' : 'Siguiente') + '</button></nav>', 'noche');
   }

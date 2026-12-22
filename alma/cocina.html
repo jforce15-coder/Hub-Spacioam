@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="../ds/tokens/fonts.css">
 <link rel="stylesheet" href="../ds/tokens/colors.css">
 <link rel="stylesheet" href="../ds/tokens/radius-shadow.css">
-<link rel="stylesheet" href="../ds/movimiento.css">
+<link rel="stylesheet" href="../ds/movimiento.css?v=2026-12-10-crece">
 <link rel="stylesheet" href="../ds/publico.css?v=2026-12-22-publico">
 <!-- Cocina (Juan, 12-dic-2026): arriba el Recetario de Alma (js/alma-recetario.js: horizontal A, vertical B, el Chef del día y el documental C al
      cocinar; specs/2026-12-12-recetario) y, con el botón «Joule», Ajustes del Joule (lo de abajo; cocina.html#joule abre directo).
@@ -627,6 +627,9 @@
     .fi-foto { aspect-ratio: 16 / 7; }
     .hi-media { flex-direction: row; min-height: 0; }
     .hi-dib { width: 22vh; }
+    .hi-media { padding-top: 8px; }
+    .hi-media .sp-aro { width: min(120px, 28vh); height: min(120px, 28vh); }
+    .hi-media .sp-aro .sp-t { font-size: 22px; }
   }
   @media (orientation: landscape) and (min-width: 900px) { .fi-foto { aspect-ratio: 16 / 7; } .lb .lb-foto.lb-blanco img { left: 70%; top: 42%; width: min(36vw, 52vh); height: min(36vw, 52vh); } }
   @media (prefers-reduced-motion: reduce) { .cm.on, .cm-mic.on, .cm-pensando i { animation: none; } }
@@ -681,7 +684,7 @@
   <header class="sp-cabeza">
     <button type="button" class="sp-redondo" id="k-volver" aria-label="Volver al Recetario"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
     <span class="sp-et">Cocina · El Joule</span>
-    <button type="button" class="sp-redondo" data-calma-toggle aria-pressed="false" aria-label="Modo calma"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg></button>
+    <button type="button" class="sp-redondo" data-calma-toggle aria-pressed="false" aria-label="Modo calma"></button>
   </header>
   <div class="k-receta" id="k-receta" aria-live="polite"><small>Estamos cocinando</small><b id="k-rec-nombre">Cocción libre</b><span id="k-rec-detalle">Elige la temperatura y el tiempo abajo.</span><button type="button" id="k-rec-volver" hidden>Volver a la receta</button></div>
   <div class="k-portada" data-calma-quita>
@@ -737,7 +740,7 @@
     <p class="estado" id="k-reg-msg" role="status" aria-live="polite"></p></div>
   </div>
 </main>
-<script src="../ds/movimiento.js"></script>
+<script src="../ds/movimiento.js?v=2026-12-12-alice" defer></script>
 <script src="../js/sa-publico.js?v=2026-12-22-publico"></script>
 <script src="../js/alma-recetario.js?v=2026-12-12-libro"></script>
 <script src="../js/alma-cocina.js?v=2026-12-18-jam"></script>
@@ -748,7 +751,7 @@
 <script src="../js/sa-logros.js?v=2026-12-17-c-luego-a"></script>
 <script src="../js/alma-cocina-recetas.js?v=2026-12-17-cocina"></script>
 <script src="../js/sa-perfil-oficio.js?v=2026-12-17-tu-estilo"></script>
-<script src="../js/alma-cocina-mia.js?v=2026-12-17-tu-estilo"></script>
+<script src="../js/alma-cocina-mia.js?v=2026-12-22-publico"></script>
 <script src="../js/alma-cocina-jam.js?v=2026-12-18-jam"></script>
 <script>
 /* El Recetario arriba; «Joule» abre Ajustes del Joule y su flecha vuelve. Las favoritas van al Hub con la sesión. */

@@ -22,10 +22,10 @@ PUBLICO.forEach((f) => {
   ok(/href="\.\.\/ds\/publico\.css\?v=/.test(h) && /src="\.\.\/js\/sa-publico\.js\?v=/.test(h), f + ' carga el Sistema del público (ds/publico.css y js/sa-publico.js, con su ?v=)');
   const usa = [];
   ['alma-cocina-mia.js'].forEach((j) => { if (h.indexOf('js/' + j) >= 0) usa.push(leer('js/' + j)); });
-  ok(/data-calma-toggle/.test(h) || usa.some((t) => /SAPublico\.cabeza\(/.test(t)), f + ' tiene el botón de Modo calma (data-calma-toggle)');
+  ok(/<[^>]*\sdata-calma-toggle[\s>]/.test(h) || usa.some((t) => /SAPublico\.cabeza\(/.test(t)), f + ' tiene el botón de Modo calma (data-calma-toggle)');
   const raices = h.match(/:root\s*\{[^}]*\}/g) || [];
   const malos = [];
-  raices.forEach((r) => { (r.match(/--(tinta|durazno|crema|papel|negro|panel)\s*:\s*#[0-9a-f]{3,8}/gi) || []).forEach((m) => malos.push(m)); });
+  raices.forEach((r) => { (r.match(/--(tinta|durazno|crema|papel|negro|panel|fondo)\s*:\s*(#[0-9a-f]{3,8}|rgba?\()/gi) || []).forEach((m) => malos.push(m)); });
   ok(!malos.length, f + ' no pinta su propia paleta en :root' + (malos.length ? ' (' + malos.join(', ') + '): usa los tokens de ds/tokens/colors.css vía ds/publico.css' : ''));
 });
 
@@ -33,6 +33,6 @@ ok(/function cabeza\(/.test(JS) && /function segmentos\(/.test(JS) && /function 
 ok((JS.match(/setInterval\(/g) || []).length === 1 && !/requestAnimationFrame/.test(JS), 'el Aro cronómetro corre con un solo setInterval y sin bucle de animación');
 ok(/localStorage/.test(JS) && /try\s*\{[^}]*localStorage/.test(JS), 'Modo calma se recuerda en el aparato, dentro de try (si no se puede, solo no se recuerda)');
 ok(/prefers-reduced-motion:\s*reduce/.test(CSS), 'ds/publico.css respeta «reducir movimiento»');
-ok(!/#[0-9a-f]{6}\b(?![^;]*var\()/i.test(CSS.replace(/^\[data-sp-tono="noche"\]\s*\{[^}]*\}/m, '').replace(/var\([^)]*\)/g, '')), 'ds/publico.css toma sus colores de los tokens (solo el tono de la noche lleva los del vidrio de la noche)');
+ok(!/#[0-9a-f]{3,8}\b/i.test(CSS.replace(/^\[data-sp-tono="noche"\]\s*\{[^}]*\}/m, '').replace(/var\([^)]*\)/g, '')), 'ds/publico.css toma sus colores de los tokens (solo el tono de la noche lleva los del vidrio de la noche)');
 ok(PUBLICO.every((f) => CSS.indexOf(f) >= 0), 'ds/publico.css nombra las mismas páginas que esta revisión');
 process.exit(fallo);

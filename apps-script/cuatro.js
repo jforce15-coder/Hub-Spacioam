@@ -134,9 +134,14 @@ function cuatroTaparLlaves_(v) {
   return v;
 }
 /* Datos de tarjeta, contraseñas, códigos y llaves: nunca pasan por un agente (los escribe Juan: «Te toca a ti»). */
-function cuatroSecreto_(t) {
+/* 13 a 19 dígitos seguidos (con espacios o guiones): forma de tarjeta. */
+function cuatroPareceTarjeta_(t) { return /(?:\d[ -]?){13,19}/.test(String(t || '').replace(/[^\d -]/g, ' ')); }
+/* op.sin_tarjeta: solo la Ficha de mis datos, para un documento de menos de 15 dígitos (un DPI tiene 13); los demás
+   detectores corren siempre (fichaMiaValidar_).
+   Decisión 151 (docs/decisiones/151-ficha-de-mis-datos.md) */
+function cuatroSecreto_(t, op) {
   t = String(t || '');
-  if (/(?:\d[ -]?){13,19}/.test(t.replace(/[^\d -]/g, ' '))) return 'Eso parece un número de tarjeta: el agente nunca ve ni guarda datos de tarjeta.';
+  if (!(op && op.sin_tarjeta) && cuatroPareceTarjeta_(t)) return 'Eso parece un número de tarjeta: el agente nunca ve ni guarda datos de tarjeta.';
   if (cuatroPareceLlave_(t)) return 'Eso parece una llave o un token: el agente nunca la ve ni la guarda (la copia Juan a Ajustes › Llaves).';
   var n = t.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
   if (/\b(cvv|cvc|tarjeta de (credito|debito)|numero de (la )?tarjeta|fecha de vencimiento de la tarjeta|contrasena|password|clave de acceso|codigo de (verificacion|seguridad|acceso|la puerta|puerta)|llave del? (robot|hub))\b/.test(n))

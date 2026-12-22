@@ -11,7 +11,8 @@
 <link rel="stylesheet" href="../ds/tokens/fonts.css">
 <!-- Ajustes → Mis datos: la Ficha de mis datos (Juan, 20-dic-2026; apps-script/fichamia.js, acción «fichaMia»). Alma la arma
      sola desde tu usuario y tu correo; lo que corriges aquí manda, y si otra fuente lo tiene distinto te pregunta
-     «¿Lo corregimos o lo dejamos como está?». Los 4 la usan en «Rellenar mis datos». Solo el administrador principal. -->
+     «¿Lo corregimos o lo dejamos como está?». Los 4 la usan en «Rellenar mis datos». Solo el administrador principal.
+     Decisión 151 (docs/decisiones/151-ficha-de-mis-datos.md) -->
 <style>
   :root { color-scheme: light; --tinta: #3E3F3F; --suave: #8A8580; --tenue: #A39B93; --linea: rgba(62,63,63,.12); --crema: #FAF8F6; --papel: #fff;
     --durazno: #E9826A; --durazno-t: #B5624E; --arena: #F3EFEA; --rojo: #B54D36; --ease: cubic-bezier(.22,.61,.36,1); }
@@ -51,7 +52,10 @@
   button:focus-visible, a:focus-visible { outline: 2px solid var(--durazno); outline-offset: 2px; }
 
   .item.campo { grid-template-columns: 1fr auto; }
-  .item .q small { display: block; font: 600 10px Montserrat, sans-serif; letter-spacing: .14em; text-transform: uppercase; color: var(--tenue); margin-bottom: 2px; }
+  .item .q small { display: block; font: 600 11.5px Montserrat, sans-serif; letter-spacing: .08em; text-transform: uppercase; color: var(--suave); margin-bottom: 2px; }
+  .item button { font-size: 12px !important; }
+  .item .bts-c { grid-column: 2; grid-row: 1 / span 2; display: flex; flex-direction: column; gap: 6px; }
+  .item .bts-c button { grid-column: auto; grid-row: auto; }
   .item .vacio-v { color: var(--tenue); font-weight: 500; }
   .item.sug { grid-template-columns: 1fr; }
   .item.sug .bts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
@@ -88,61 +92,83 @@
       .then(function (r) { return r.json(); })
       .catch(function () { return { ok: false, error: "No pude conectar con el Hub. Revisa tu internet e intenta de nuevo." }; });
   }
-  var aviso = null;   // lo que dijo el Hub después de la última acción: { que, enlace }
+  var aviso = null;   // lo que dijo el Hub después de la última acción: { que, enlace, k } (k: la tarjeta tocada)
+  /* teclado y autocompletar de cada campo (Los 4 copian estos valores a formularios) */
+  var TECLA = { nombre: { ac: "name" }, documento: { ac: "off" }, nacimiento: { ac: "bday", ph: "Ej.: 15/03/1985" }, nacionalidad: { ac: "off" }, direccion: { ac: "street-address" }, telefono: { ac: "tel", tipo: "tel" }, correo: { ac: "email", tipo: "email" } };
   function seccion(C, titulo, nota) { var s = el("div", "sec"); s.appendChild(el("h2", "", titulo)); if (nota) s.appendChild(el("p", "", nota)); C.appendChild(s); }
-  function hacer(extra, boton) {
+  function hacer(extra, boton, k) {
     if (boton) boton.disabled = true;
     pedir(extra).then(function (r) {
       if (!r || !r.ok) { if (boton) { boton.disabled = false; var a = el("p", "aviso", (r && r.error) || "No se pudo. Intenta de nuevo."); boton.closest(".item").appendChild(a); setTimeout(function () { a.remove(); }, 4000); } return; }
-      aviso = r.que ? { que: r.que, enlace: r.enlace || "" } : null;
+      aviso = r.que ? { que: r.que, enlace: r.enlace || "", k: r.donde ? "c:" + r.donde : k } : null;
       pintar(r);
     });
   }
+  function boton(texto, clase, a, fn) { var b = el("button", clase, texto); b.type = "button"; b.setAttribute("data-a", a); b.onclick = function () { fn(b); }; return b; }
   function pintarSugerencias(C, S) {
     if (!S.length) return;
-    seccion(C, "Para ordenar", "Encontré tus datos distintos en otro lado. Tú decides: lo corregimos o lo dejamos como está.");
+    seccion(C, "Para ordenar", "Encontré tus datos distintos en otro lado. Tú decides.");
     var caja = el("div", "lista");
     S.forEach(function (s) {
-      var f = el("div", "item sug"); f.appendChild(el("div", "q", s.texto));
-      var bts = el("div", "bts");
-      if (s.se_corrige) { var b1 = el("button", "si", "Corregir"); b1.type = "button"; b1.setAttribute("data-a", "corregir"); b1.onclick = function () { hacer({ decidir: { clave: s.clave, que: "corregir" } }, b1); }; bts.appendChild(b1); }
-      var b2 = el("button", "", "Dejarlo así"); b2.type = "button"; b2.setAttribute("data-a", "dejar"); b2.onclick = function () { hacer({ decidir: { clave: s.clave, que: "dejar" } }, b2); };
-      bts.appendChild(b2); f.appendChild(bts); caja.appendChild(f);
+      var f = el("div", "item sug"), k = "s:" + s.clave; f.setAttribute("data-k", k); f.appendChild(el("div", "q", s.texto));
+      var bts = el("div", "bts"), A = s.acciones || ["dejar"];
+      if (A.indexOf("usar") >= 0) bts.appendChild(boton("Usar «" + (s.tiene.length > 24 ? s.tiene.slice(0, 23) + "…" : s.tiene) + "»", "si", "usar", function (b) { hacer({ guardar: { campo: s.campo, v: s.tiene } }, b, k); }));
+      if (A.indexOf("alla") >= 0) bts.appendChild(boton("Cambiarlo allá", A.indexOf("usar") >= 0 ? "" : "si", "alla", function (b) { hacer({ decidir: { clave: s.clave, que: "alla" } }, b, k); }));
+      bts.appendChild(boton("Dejarlo así", "", "dejar", function (b) { hacer({ decidir: { clave: s.clave, que: "dejar" } }, b, k); }));
+      f.appendChild(bts); caja.appendChild(f);
     });
     C.appendChild(caja);
   }
   function pintarCampo(caja, c) {
-    var f = el("div", "item campo"), q = el("div", "q");
+    var f = el("div", "item campo"), q = el("div", "q"); f.setAttribute("data-k", "c:" + c.id);
     q.appendChild(el("small", "", c.t));
     if (c.v) q.appendChild(document.createTextNode(c.v)); else q.appendChild(el("span", "vacio-v", "Sin dato todavía"));
     f.appendChild(q);
     f.appendChild(el("div", "d", c.v ? (c.confirmado ? "Lo confirmaste tú" : "Sale de " + c.fuente_t) : "Escríbelo una vez y Los 4 lo usan"));
-    var b = el("button", "", c.v ? "Cambiar" : "Escribir"); b.type = "button"; b.setAttribute("data-a", "cambiar"); b.setAttribute("aria-label", (c.v ? "Cambiar " : "Escribir ") + c.t);
+    var tx = c.v ? "Cambiar" : "Escribir", bc = el("div", "bts-c");
+    var b = el("button", "", tx); b.type = "button"; b.setAttribute("data-a", "cambiar"); b.setAttribute("aria-label", tx + " " + c.t);
     b.onclick = function () {
-      if (f.querySelector(".editar")) return;
-      var e = el("div", "editar"), i = el("input"); i.value = c.v || ""; i.setAttribute("aria-label", c.t); i.autocomplete = "off";
+      var abierto = f.querySelector(".editar");
+      if (abierto) { abierto.remove(); b.textContent = tx; return; }   // «Cancelar» cierra sin guardar
+      var e = el("div", "editar"), i = el("input"), T = TECLA[c.id] || {}; i.value = c.v || ""; i.setAttribute("aria-label", c.t);
+      i.autocomplete = T.ac || "off"; if (T.tipo) i.type = T.tipo; if (T.ph) i.placeholder = T.ph;
       var g = el("button", "", "Guardar"); g.type = "button"; g.setAttribute("data-a", "guardar");
-      g.onclick = function () { hacer({ guardar: { campo: c.id, v: i.value } }, g); };
+      g.onclick = function () {
+        if (!i.value.trim() && c.v && !confirm("¿Lo quito de tu ficha?")) return;
+        hacer({ guardar: { campo: c.id, v: i.value } }, g);
+      };
       i.onkeydown = function (ev) { if (ev.key === "Enter") g.click(); };
-      e.appendChild(i); e.appendChild(g); f.appendChild(e); i.focus();
+      e.appendChild(i); e.appendChild(g); f.appendChild(e); b.textContent = "Cancelar"; i.focus();
     };
-    f.appendChild(b); caja.appendChild(f);
+    bc.appendChild(b);
+    if (c.de_app) bc.appendChild(boton("No es mío", "", "olvidar", function (x) { hacer({ olvidar: c.id }, x); }));
+    f.appendChild(bc); caja.appendChild(f);
   }
   function pintar(r) {
     var C = $("cuerpo"); C.innerHTML = "";
     var pt = el("div", "portada"); pt.appendChild(el("small", "", "Ajustes"));
     pt.appendChild(el("h1", "", "Mis datos"));
-    pt.appendChild(el("p", "", "Alma junta tus datos de tu usuario y tu correo. Los 4 los usan para rellenar formularios. Contraseñas, códigos y tarjetas nunca: esos los escribes tú."));
+    pt.appendChild(el("p", "", "Alma junta tus datos de Control de usuarios y tu correo. Los 4 los usan para rellenar formularios. Contraseñas, códigos y tarjetas nunca: esos los escribes tú."));
     C.appendChild(pt);
-    if (aviso) { var h = el("p", "hecho", aviso.que + " "); if (aviso.enlace) { var a = el("a", "", "Abrir dónde se cambia"); a.href = aviso.enlace; a.target = "_blank"; a.rel = "noopener"; h.appendChild(a); } C.appendChild(h); }
     pintarSugerencias(C, r.sugerencias || []);
     seccion(C, "Tu ficha", "Si algo está mal, cámbialo: lo que escribes tú manda sobre todo lo demás.");
     var caja = el("div", "lista"); (r.campos || []).forEach(function (c) { pintarCampo(caja, c); }); C.appendChild(caja);
+    /* el aviso sale en la tarjeta que tocaste (si ya no está, arriba de la ficha) */
+    if (aviso) {
+      var h = el("p", "hecho", aviso.que + " "); if (aviso.enlace) { var a = el("a", "", "Abrir dónde se cambia"); a.href = aviso.enlace; a.target = "_blank"; a.rel = "noopener"; h.appendChild(a); }
+      var dest = aviso.k && C.querySelector('[data-k="' + aviso.k.replace(/["\\]/g, "") + '"]');
+      if (dest) dest.appendChild(h); else caja.before(h);
+      if (dest && dest.scrollIntoView) dest.scrollIntoView({ block: "nearest" });
+    }
   }
+  var ESQ = $("cuerpo").innerHTML;
   function cargar() {
-    aviso = null;
+    aviso = null; $("cuerpo").innerHTML = ESQ;
     pedir({}).then(function (r) {
-      if (!r || !r.ok) { var C = $("cuerpo"); C.innerHTML = ""; var v = el("div", "portada"); v.appendChild(el("h1", "", "No pude cargarlo.")); v.appendChild(el("p", "", (r && r.error) || "Intenta de nuevo en un momento.")); C.appendChild(v); return; }
+      if (!r || !r.ok) {
+        var C = $("cuerpo"); C.innerHTML = ""; var v = el("div", "portada"); v.appendChild(el("h1", "", "No pude cargarlo.")); v.appendChild(el("p", "", (r && r.error) || "Intenta de nuevo en un momento."));
+        var o = el("div", "item sug"), bt = el("div", "bts"); bt.appendChild(boton("Intentar de nuevo", "si", "reintentar", cargar)); o.appendChild(bt); v.appendChild(o); C.appendChild(v); return;
+      }
       pintar(r);
     });
   }

@@ -77,6 +77,13 @@ const FICHA = {
       nodos: [{ k: 'juan', n: 'Juan', tipo: 'persona', c: '#E8ECF9', padre: '', pr: 'Lo que pide Juan' }, { k: 'cuatro', n: 'Los 4', tipo: 'cuatro', c: '#9EABD9', ico: 'cuatro', padre: '', pr: 'Los 4 Fantásticos' },
         { k: 'operaciones', n: 'Operaciones', tipo: 'area', c: '#BCC6E8', ico: 'vuelta', padre: '', pr: 'Equipo de agentes › Operaciones' }, { k: 'claudio', n: 'Claudio', tipo: 'claudio', c: '#FF9A3C', ico: 'codigo', padre: '', pr: 'Desarrollo (Claudio)' }],
       tareas: [{ id: 't1', en: 'operaciones', e: 'curso', n: 'Tarea de prueba', pidio: 'su horario', porque: 'Prueba', destraba: '', viaje: '', desde: Date.now(), pr: '' }] } },
+  /* El progreso de cada pedido (apps-script/progreso.js, progresoLista_), uno por sección. Sin esta ficha la página recibía
+     una respuesta sin «pedidos» y se rompía (Hub #1856); esa defensa la cuida .github/progreso.js. */
+  progreso_lista: { ok: true, linea: ['recibido', 'analizando', 'construyendo', 'probando', 'unido', 'publicado', 'en_app'], etapas: [], roles: {}, fijados: [], lugares: 3, usados: 1,
+    grupos: ['trabajando', 'cola', 'decision', 'frenada', 'lista'],
+    pedidos: [['decision', 'Espera tu decisión', 'decision', { tipo: 'opciones', id: 'pr1', pregunta: '¿Cuál prefieres?', opciones: ['Sí', 'No'], recomendada: 'Sí' }], ['trabajando', 'Construyendo', ''], ['cola', 'Recibido', ''],
+      ['frenada', 'Detenido', 'detenido', { tipo: 'reintentar', id: 'pr4', pregunta: 'Falló la prueba' }], ['lista', 'En tu app', '']].map(([g, t, tono, accion], i) => ({ id: 'pr' + (i + 1), nombre: 'Pedido de prueba ' + (i + 1), corto: 'Prueba', grupo: g, motivo: '', turno: 1, lugar: 1,
+      etapa: { k: 'construyendo', t, rol: 'buscador', quien: 'Buscador', n: 2, tono, frase: 'Va bien', hecho: g === 'lista' }, accion: accion || null, log: [{ k: 'recibido', t: 'Recibido', frase: 'Lo pediste', ts: Date.now() }] })) },
   correos: { ok: true, resumen: { responder: 1, autorizacion: 1, leer: 1, fyi: 1, seguimiento: 1 },
     hilos: [{ hilo: 'h1', cuenta: 'bot@prueba.spacioam.com', asunto: 'Reserva de diciembre', estado: 'borrador', borrador: 'Hola Ana, gracias por escribir.\n\nAlma\nSpacio AM', actualizado: AHORA },
       { hilo: 'h2', cuenta: 'bot@prueba.spacioam.com', asunto: 'Cotización de limpieza', estado: 'enviado', borrador: '', actualizado: AHORA, seguimiento: true }], cuentas: [{ cuenta: 'bot@prueba.spacioam.com', proyecto: 'Spacio AM', ultima: AHORA, entrega: {} }],
@@ -155,6 +162,8 @@ async function revisar(page, tapados) {
     const nombre = (e) => (e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + (e.textContent ? ' «' + e.textContent.trim().replace(/\s+/g, ' ').slice(0, 30) + '»' : ''));
     if (document.documentElement.scrollWidth > W + 2)
       [...document.body.querySelectorAll('*')].filter((e) => visible(e) && e.getBoundingClientRect().right > W + 2 && getComputedStyle(e).position !== 'fixed').slice(0, 4).forEach((e) => out.desborde.push(nombre(e)));
+    /* Lo que tapa a e en (x, y), o null si el toque le llega. */
+    const quienTapa = (e, r, x, y) => { const t = document.elementFromPoint(x, y); return t && t !== e && !e.contains(t) && !t.contains(e) && getComputedStyle(t).pointerEvents !== 'none' && !seDescubre(e, r, t) ? t : null; };
     const quizas = [];
     for (const e of document.querySelectorAll('button, a[href], [role=button], input:not([type=hidden]), select, textarea')) {
       if (!visible(e)) continue;
@@ -164,8 +173,8 @@ async function revisar(page, tapados) {
       /* Solo cuenta la parte que se ve dentro de sus contenedores con scroll: un botón que queda fuera de una franja que se
          desliza (las apps del inicio, #tb-apps) no está tapado, se ve al deslizar (Hub #1539). Si no se ve nada, no se mira. */
       const v = aLaVista(e, r); if (!v) continue;
-      const x = Math.min(W - 1, Math.max(0, (v.left + v.right) / 2)), y = Math.min(H - 1, Math.max(0, (v.top + v.bottom) / 2)), t = document.elementFromPoint(x, y);
-      if (tapados && t && t !== e && !e.contains(t) && !t.contains(e) && getComputedStyle(t).pointerEvents !== 'none' && !seDescubre(e, r, t)) quizas.push({ e, r, que: nombre(e) + ' (lo tapa ' + nombre(t) + ')' });
+      const x = Math.min(W - 1, Math.max(0, (v.left + v.right) / 2)), y = Math.min(H - 1, Math.max(0, (v.top + v.bottom) / 2)), t = quienTapa(e, r, x, y);
+      if (tapados && t) quizas.push({ e, r, x, y, que: nombre(e) + ' (lo tapa ' + nombre(t) + ')' });
     }
     for (const i of document.images) if (i.complete && i.naturalWidth === 0 && visible(i) && i.src) out.imagenes.push(i.src);
     for (const e of document.querySelectorAll('button, h1, h2, h3, h4, .btn')) {
@@ -174,8 +183,17 @@ async function revisar(page, tapados) {
     }
     /* Lo que está en órbita (las lunas del organigrama vivo, js/alma-organigrama.js) pasa por detrás de su planeta a
        propósito y sale en un momento: lo que se movió un tercio de segundo después no está tapado (Hub #1653). */
-    if (quizas.length) await new Promise((ok) => setTimeout(ok, 350));
-    for (const q of quizas) { const n = q.e.getBoundingClientRect(); if (Math.abs(n.left - q.r.left) < 1 && Math.abs(n.top - q.r.top) < 1) out.tapados.push(q.que); }
+    const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
+    if (quizas.length) await espera(350);
+    let siguen = quizas.filter((q) => { const n = q.e.getBoundingClientRect(); return Math.abs(n.left - q.r.left) < 1 && Math.abs(n.top - q.r.top) < 1; });
+    /* Mientras algo vuela, la física tiene su capa debajo de la escena de la roca a propósito (capaVuelo). En una máquina
+       lenta eso pasa de los 8 s de asentada() y salía «lo tapa .san-ov-bg», cada vez con otro botón (Hub #1856). Si hay una
+       capa bajada, se vuelve a mirar hasta que suba (15 s como mucho). Lo demás se mira 3 s más: las esferas que se están
+       desvaneciendo (Comunidad, Esencia) ya no se tocan y en un momento no se ven. Lo que sigue tapado, sí cuenta. */
+    const vuelan = () => { try { return !!window.AlmaFisica && window.AlmaFisica.estado().bajas > 0; } catch (e) { return false; } };
+    const tapado = (q) => { if (!visible(q.e)) return false; const n = q.e.getBoundingClientRect(); return quienTapa(q.e, n, q.x + n.left - q.r.left, q.y + n.top - q.r.top); };
+    for (let i = 0; ; i++) { siguen = siguen.filter(tapado); if (!siguen.length || i >= 30 || (i >= 6 && !vuelan())) break; await espera(500); }
+    out.tapados = siguen.map((q) => q.que);
     out.vacia = !document.body || (document.body.innerText.trim().length < 2 && !document.querySelector('canvas, svg, img, video'));
     out.tapados = out.tapados.slice(0, 6); out.chicos = out.chicos.slice(0, 6); out.cortados = out.cortados.slice(0, 6);
     return out;
@@ -313,15 +331,19 @@ async function probar(browser, base, pag, bot) {
 /* ── El mapa de funciones: cada función que Juan usa, comprobada en su página ── */
 const MAPA_DISP = { telefono: { id: 'mapa', nombre: 'Mapa · iPhone', disp: devices['iPhone 13'], estilo: 'normal' }, computadora: { id: 'mapa', nombre: 'Mapa · computadora', disp: { viewport: { width: 1280, height: 800 } }, estilo: 'normal' } };
 async function recorrerFuncion(browser, base, f) {
-  const b = f.bot, bot = MAPA_DISP[b.ancho || 'telefono'], falta = [];
+  const b = f.bot, falta = []; let bot = MAPA_DISP[b.ancho || 'telefono'];
+  /* pantalla_app: la app de Alma ocupa el iPhone entero (390 × 844). El iPhone 13 del navegador mide 390 × 664 (Safari con
+     sus barras) y ahí Alma guía no cabe arriba de la roca y no sale a propósito (js/alma-guia.js, lugar; Hub #1856). */
+  if (b.pantalla_app) bot = { ...bot, disp: { ...bot.disp, viewport: { width: 390, height: 844 } } };
   const ctx = await contexto(browser, bot, !b.sin_sesion);
   const page = await ctx.newPage();
   const verse = async (sel) => { try { await page.locator(sel).first().waitFor({ state: 'visible', timeout: 5000 }); return true; } catch (e) { return false; } };
+  const dice = async (tx) => (await page.evaluate(() => document.body ? document.body.innerText : '').catch(() => '')).toLowerCase().indexOf(tx.toLowerCase()) >= 0;
   try {
     await abrir(page, (VIVO ? 'https://hub.spacioam.com/' : base) + b.pagina);
     await page.waitForTimeout(1200);
     for (const s of b.ver || []) if (!(await verse(s))) falta.push('no se ve ' + s);
-    if (b.texto) { const t = await page.evaluate(() => document.body ? document.body.innerText : '').catch(() => ''); if (t.toLowerCase().indexOf(b.texto.toLowerCase()) < 0) falta.push('no dice «' + b.texto + '»'); }
+    if (b.texto && !(await dice(b.texto))) falta.push('no dice «' + b.texto + '»');
     if (b.tocar && !falta.length) {
       try {
         await asentada(page);
@@ -340,7 +362,14 @@ async function recorrerFuncion(browser, base, f) {
        de código suelto: solo un nombre con puntos que lleve a una función de window */
     if (b.llamar && !falta.length) {
       const r = await page.evaluate((n) => { if (!/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/.test(n)) return 'nombre raro'; const fn = n.split('.').reduce((o, k) => o && o[k], window); if (typeof fn !== 'function') return 'no existe'; fn(); return ''; }, b.llamar).catch((e) => 'falló (' + String(e.message || e).slice(0, 60) + ')');
-      if (r) falta.push('no se puede llamar ' + b.llamar + ': ' + r); else await page.waitForTimeout(2500);
+      if (r) falta.push('no se puede llamar ' + b.llamar + ': ' + r);
+      else {
+        /* Lo que abre la función se busca DESPUÉS de llamarla (luego, luego_texto). Antes se buscaba al abrir la página y Alma
+           guía y el Mandado de transporte salían como «no se ve» estando bien (Hub #1856). */
+        for (const s of b.luego || []) if (!(await verse(s))) falta.push('al llamar ' + b.llamar + ' no aparece ' + s);
+        if (b.luego_texto && !(await dice(b.luego_texto))) falta.push('al llamar ' + b.llamar + ' no dice «' + b.luego_texto + '»');
+        await page.waitForTimeout(2500);
+      }
     }
     /* Sin textos fuera de sus botones (Juan, 17-dic-2026, Modo Alice: «hay textos que aparecen por encima de los bordes de los
        botones»): cada elemento a la vista de sin_desborde guarda su texto adentro (nada se sale de su caja por más de 1,5 px; si

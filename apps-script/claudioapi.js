@@ -121,6 +121,12 @@ function claudioApiWorkflow_(b) {
   if (b.claudio === 'fallo') {
     if (!crudo) return { ok: false, error: 'el pedido ya no está' };
     var ped = JSON.parse(crudo), motivo = String(b.motivo || 'el trabajo se cortó').replace(/\s+/g, ' ').slice(0, 300);
+    /* Se cortó a medias: con su relevo, lo sigue otro cerebro en vez de un «No se pudo» (claudiorelevo.js). Decisión 149 (docs/decisiones/149-un-solo-claudio.md) */
+    try {
+      var q = ped.micro ? claudioRelevoRetomar_(String(ped.micro.id), id) : 'no';
+      if (q === 'retomado') return { ok: true, avisado: false, retomado: true };
+      if (q === 'reintenta') return { ok: false, error: 'reintenta' };   // claudio.py insiste; si no, lo ve claudioRelevoRevisar_
+    } catch (e) { console.error('claudioRelevoRetomar_: ' + e); }
     /* Con la llave de un solo uso del pedido: si Claude ya respondió, la llave ya no sirve y no se dice nada dos veces. */
     var r = paraClaudeRespuesta_({ id: id, llave: ped.llave, estado: 'fallo', voz: 'Claudio no pudo terminar este pedido. Te dejo el motivo en el chat.',
       detalle: 'Claudio (por la API) no pudo terminar: ' + motivo + '.\nEl pedido sigue guardado: dímelo otra vez y lo vuelve a intentar.' });
@@ -172,12 +178,25 @@ function claudioRutinaViva_(id) {
   var soltar = candadoTomar_(20000, { lanzar: true });
   try { e = claudioEspera_(); delete e[id]; claudioEsperaGuardar_(e); } finally { soltar(); }
 }
-/* { mejora:1, action:'empece', id, llave }: lo primero que hace la rutina. */
+/* { mejora:1, action:'empece', id, llave, cerebro }: lo primero que hace un pedido. Toma el trabajo y devuelve por dónde iba el cerebro
+   anterior. Solo dice ok si de verdad lo tomó: «ocupado» = otro lo tiene y este pedido ya quedó en la espera; «reintenta» = no se pudo
+   ni una cosa ni la otra, y el respaldo de los 12 min sigue armado. Todo bajo un solo candado.
+   Decisión 149 (docs/decisiones/149-un-solo-claudio.md) */
 function claudioRutinaEmpece_(b) {
   b = b || {};
   if (!claudioLlaveVale_(b.id, b.llave)) return { ok: false, error: 'llave' };
-  claudioRutinaViva_(String(b.id));
-  return { ok: true };
+  var id = String(b.id), otra = { ok: false, reintenta: true, error: 'reintenta' }, soltar = null;
+  try { soltar = candadoTomar_(20000, { lanzar: true }); } catch (e) { return otra; }
+  try {
+    var r = claudioRelevoPedido_({ id: id, llave: b.llave, cerebro: b.cerebro }, 'tomar');
+    if (r.ocupado) {
+      if (!paraClaudeAEspera_([id]).ok) return otra;
+      claudioRutinaViva_(id); return { ok: false, ocupado: true, error: 'ocupado' };
+    }
+    if (!r.ok) return r.error === 'llave' ? r : otra;
+    claudioRutinaViva_(id);
+    return { ok: true, relevo: r.relevo || null, memoria: claudioMemoriaHay_() };
+  } catch (e) { console.error('claudioRutinaEmpece_: ' + e); return otra; } finally { soltar(); }
 }
 /* El pedido sale por la API completo (sin «orquestar»), con el aviso para Juan. */
 function claudioRespaldo_(pedido, nivel, motivo) {
@@ -225,6 +244,9 @@ function claudioApiEjecutarPlan_(b) {
   claudioRutinaViva_(id);
   var crudo = CacheService.getScriptCache().get('claudioApi_' + id); if (!crudo) return { ok: false, error: 'el pedido ya no está (más de 6 h)' };
   var ped = JSON.parse(crudo); ped.plan = plan.slice(0, 20000); ped.modo = 'ejecutar';
+  /* El plan queda con el trabajo antes de lanzarlo: si la API se cae, no se vuelve a pensar, y es lo que la deja tomarlo (claudiorelevo.js). */
+  var gp = claudioRelevoPlan_(ped.micro && ped.micro.id, id, ped.plan);
+  if (!gp.ok && !gp.no_existe) return { ok: false, reintenta: !!gp.reintenta, error: gp.error };
   /* Con el tope de la API lleno, el plan no se pierde en un «No se pudo»: lo ejecuta la misma rutina que lo armó, con el
      plan de Juan (claudioDonde_, etapa ejecutar). Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md) */
   var donde = claudioDonde_(claudioDondeEstado_('ejecutar', ped));

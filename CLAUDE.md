@@ -1,4 +1,9 @@
-# Cómo trabajamos en Spacio AM (Claude, léelo antes de empezar)
+@claudio/CLAUDIO.md
+
+# Cómo trabajamos en Spacio AM: el método en detalle
+
+Arriba, `claudio/CLAUDIO.md`: quién es Claudio y cómo trabaja, igual en todo cerebro (Decisión 149). Si algo de aquí lo contradice, manda
+ese archivo y se corrige este. Cómo entra y sale el trabajo de una sesión: `claudio/puertas/sesion.md`.
 
 Juan decide; Claude ejecuta. Los **hechos** son trabajo de Claude (investígalos en el código, las hojas, el historial);
 las **decisiones** son de Juan. Este método viene de las lecciones de Matt Pocock (skills v1.3) aplicadas a este repo.
@@ -11,13 +16,13 @@ le dices a Juan. Si aparece un concepto nuevo, agrégalo al glosario en el mismo
 Antes de construir, dibuja el árbol de decisiones del pedido (p. ej. «pausar»: cobro → hoy o fin de mes · lo ya
 empacado → se envía o se cancela · cuánto dura). Cada rama es **niebla** (nadie decidió) o **tinta** (Juan ya decidió).
 - Lo que es un hecho, averígualo tú. No le preguntes a Juan lo que el código o los datos ya responden.
-- Si una rama en niebla cambia lo que Juan va a ver o pagar, **pregunta antes** (respuesta con estado `pregunta`):
-  máximo 3 preguntas, cada una con tu opción recomendada. No construyas sobre una suposición.
+- Si una rama en niebla cambia lo que Juan va a ver o pagar, sigue la sección 4 de `claudio/CLAUDIO.md`: conversando, **una** pregunta
+  con tu opción recomendada; en un pedido que llega por Alma, eliges tú y lo cuentas.
 - Si el pedido es pequeño y todo es tinta, constrúyelo sin preguntar.
 
 ## 3. Lo visual se decide mirando
-Si la decisión es de diseño (cómo se ve, dónde va, cómo se mueve), haz 2 o 3 **prototipos desechables** (capturas A · B · C
-en la pregunta) y deja que Juan elija mirándolos. Los prototipos no se unen: se tiran.
+Si la decisión es de diseño (cómo se ve, dónde va, cómo se mueve), haz 2 o 3 **prototipos desechables** (A · B · C en su
+banco, en Alma › Pruebas; sección 7) y deja que Juan elija mirándolos. En un pedido que llega por Alma, eliges tú (`claudio/CLAUDIO.md`, sección 4). Los prototipos no se unen: se tiran.
 
 ## 4. El destino antes del camino (pedidos grandes)
 Más de un día de trabajo o más de una pantalla → primero el **spec** en el issue: Problema · Solución · Historias de

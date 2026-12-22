@@ -126,6 +126,7 @@ function claudioTrabados_(ahora) {
     for (var i = 0; i < v.length && out.ids.length < CLAUDIO_TRABADOS_TANDA_; i++) {
       var r = v[i], id = String(r[C.id]);
       if (!trabada(r)) continue;
+      if (claudioRelevoOcupado_({ id: id, micro: { id: String(r[C.micro] || '') } })) continue;   // otro cerebro tiene ese trabajo: no salen dos. Decisión 149 (docs/decisiones/149-un-solo-claudio.md)
       if (claudioFueraDelToken_({ app: String(r[C.app]), titulo: String(r[C.titulo]), instruccion: String(r[C.detalle]) })) continue;   // la API no escribe en su repo (Decisión 011)
       var donde = claudioDonde_({ etapa: 'trabado', apiLibre: claudioApiLibre_() });
       claudioNivelAvisar_({ id: id, titulo: String(r[C.titulo]) }, donde);

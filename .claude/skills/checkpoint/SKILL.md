@@ -35,6 +35,8 @@ imprime:
 node .claude/skills/checkpoint/robot.js proyecto_upsert '{"nombre":"<proyecto>","ruta":"<Proyecto › Subproyecto, p. ej. Alma App › Voz>","estado":"en trabajo","que_falta":"<qué falta>","quien_espera":"sesión","donde":"Hub #<pr o issue>","nota":"Punto de control · rama <rama> · <commit corto> · <N sin commit>"}'
 ```
 
+- **El relevo** (`claudio/puertas/sesion.md`): en el mismo punto de control anota lo hecho, lo comprobado con su commit y lo que
+  sigue, con la rama ya subida, para que otro cerebro de Claudio siga desde ahí.
 - Busca primero si ya existe: `node .claude/skills/checkpoint/robot.js proyectos_listar '{"abiertos":true,"origen":"sesion_claude_code"}'`
   y usa su `id` (así no se duplica). Lee también `{"quien_espera":"sesión"}`: ahí están las respuestas de Juan.
 - Estados: en trabajo · espera a Juan · por probar · espera a Claudio · espera externa · bloqueado · en pausa · listo · unido ·

@@ -124,7 +124,7 @@ def fallo():
         texto = ''
     r = hub_seguro({'claudio': 'fallo', 'llave': os.environ['CL_LLAVE'], 'id': os.environ['CL_ID'],
              'motivo': texto or 'el trabajo se cortó antes de terminar'})
-    print('Aviso de fallo al Hub: ' + ('dicho a Juan' if r.get('avisado') else 'Claude ya había respondido'))
+    print('Aviso de fallo al Hub: ' + ('lo sigue otro cerebro' if r.get('retomado') else 'dicho a Juan' if r.get('avisado') else 'Claude ya había respondido'))
 
 
 if __name__ == '__main__':

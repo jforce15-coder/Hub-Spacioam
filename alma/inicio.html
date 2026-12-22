@@ -40,9 +40,10 @@
      sa-nav, los datos del inicio y la física, con un tope de 2,5 s) y entonces aparece UNA vez: un fundido y el drop con
      peso de los botones (AlmaFisica.gravedad). Sin el portal de la roca que se achicaba. Con reducir movimiento, solo el
      fundido. Check: .github/inicio-limpio.js. */
-  body.abriendo > *, body.abriendo > * * { visibility: hidden !important; }
-  body.abriendo > * { pointer-events: none !important; }
-  body.abre > *:not(script) { animation: apEntra .5s cubic-bezier(.22,.61,.36,1) both; }
+  /* El aviso que Juan tocó no espera a la apertura: sale encima del atardecer. Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md) */
+  body.abriendo > *:not(.sa-destino-mensaje), body.abriendo > *:not(.sa-destino-mensaje) * { visibility: hidden !important; }
+  body.abriendo > *:not(.sa-destino-mensaje) { pointer-events: none !important; }
+  body.abre > *:not(script):not(.sa-destino-mensaje) { animation: apEntra .5s cubic-bezier(.22,.61,.36,1) both; }
   /* La roca siempre visible: el fundido de sa-nav va en sus capas (la escena de la roca, su velo), no en #sa-nav-root. Un
      fundido en la raíz la vuelve una capa sola de z-index 0 mientras dura, y todo lo de la página (Ajustes, la barra, los
      satélites, lo que cae) pasaba por delante de la piedra (.github/roca-siempre.js, paso 5). */
@@ -51,7 +52,7 @@
   /* una sola entrada: lo de debajo de la roca no hace su propio fundido tarde (cae con los demás) */
   body:is(.abriendo, .abre) #sa-nav-root .san-ov-ui, body:is(.abriendo, .abre) .ajustes { transition: none !important; }
   @keyframes apEntra { from { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { body.abre > *:not(script) { animation-duration: .25s; } }
+  @media (prefers-reduced-motion: reduce) { body.abre > *:not(script):not(.sa-destino-mensaje) { animation-duration: .25s; } }
   @media (prefers-reduced-motion: reduce) { body.abre > #sa-nav-root > * { animation-duration: .25s; } }
   /* Saludo arriba: «Hola, Juan» */
   .hola { position: fixed; left: 0; right: 0; top: max(64px, calc(env(safe-area-inset-top) + 34px)); z-index: 2147482000; text-align: center; pointer-events: none;
@@ -2501,7 +2502,7 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-copia.js?v=2026-12-18-progreso"></script>
 <script src="../js/sa-nav.js?v=2026-12-22-pasos"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
-<script src="../js/sa-destino.js?v=2026-12-18-aviso-hora-2"></script>
+<script src="../js/sa-destino.js?v=2026-12-22-aviso-ya2"></script>
 <script src="../js/alma-fisica.js?v=2026-12-18-capas141b"></script>
 <script src="../js/alma-alice.js?v=2026-12-22-notas"></script>
 <script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>

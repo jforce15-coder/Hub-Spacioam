@@ -20,9 +20,22 @@ function avisoSinDatos_(s) {
   return String(s == null ? '' : s)
     .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '')                                   // correos
     .replace(/(^|[^\w/=.-])(?!\d{4}-\d{2}-\d{2}\b)\+?\d(?:[\s().-]?\d){7,}(?![\w/])/g, '$1')   // teléfonos y números largos (no fechas ni enlaces)
-    .replace(/\b(c[oó]digo|pin|clave|contrase[nñ]a)(\s+de acceso)?\s*:?\s*(?=[A-Za-z#*-]*\d)[A-Za-z0-9#*-]{3,}/gi, '$1$2')   // «código 4821#», «PIN: 0912»
+    .replace(/(^|[^\wáéíóúñ])(c[oó]digos?|code|pin|clave|contrase[nñ]a|password|wifi)((?:\s+(?:de|del|la|el|al|para|acceso|puerta|caja|wifi|edificio|port[oó]n|entrada|nuevo|temporal|es|son|is|the|door|for|to))*)\s*[:=]?\s*(?=[A-Za-z#*-]*\d)[A-Za-z0-9#*-]{3,}/gi, '$1$2$3')   // «código 4821#», «el código de la puerta es 4821»
+    .replace(/(^|[^\w])\d{3,8}#(?!\w)/g, '$1')                                   // «entra con 4821#»
     .replace(/\b(sk|xi|key|ghp|github_pat)[-_][A-Za-z0-9_-]{8,}/gi, '')
     .replace(/\(\s*\)/g, '').replace(/\s+([,.;:])/g, '$1').replace(/\s{2,}/g, ' ').trim();
+}
+/* LO QUE SALE DE ALMA en una notificación, local (vozAvisos) o push (pushAppCuerpo_): la única limpieza. s: vozAvisoSalida_; a: el
+   aviso. Sin correos, teléfonos ni códigos; lo de tarjetas (Decisión 131), además, sin título, líneas ni los 4 dígitos. Lo completo
+   se lee en la ventanita (mensajeVestir_). Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md) */
+function avisoFuera_(s, a) {
+  var priv = !!(a && a.privado) || /^tarjetas_/.test(String((a && a.tipo) || ''));
+  var l = function (x) { x = avisoSinDatos_(x); return priv ? x.replace(/\s*\b\d{4}\b/g, '').replace(/\s+/g, ' ').trim() : x; };
+  var o = Object.assign({}, s, { texto: l(s.texto) || 'Alma te dejó un mensaje' });
+  if (priv) { delete o.titulo; delete o.lineas; return o; }
+  if (s.titulo) o.titulo = l(s.titulo);
+  if (s.lineas) o.lineas = s.lineas.map(l).filter(Boolean);
+  return o;
 }
 /* Lo que el usuario o un sistema escribió, cortado en una línea limpia. */
 function avisoCorto_(s, n) {

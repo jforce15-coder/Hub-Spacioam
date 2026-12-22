@@ -165,8 +165,14 @@ ok(/method: 'delete'/.test(TJ0) && /TARJ_CANAL_, true\)/.test(TJ0) && !/setTrash
   const at = T.avisoTexto_('tarjetas_pago', { tarjetas: T.tarjParaAviso_(lista, '2027-01-24') });
   const px = { String, JSON, Number, retLeer_: () => [], pendFilas_: () => [], vozAvisoSalida_: () => ({ texto: at.texto, titulo: at.titulo, lineas: at.datos, nivel: 2 }),
     notifTipo_: () => 'avisos', notifAjustesDe_: () => ({ avisos: { vista: 'siempre' } }), notifLlega_: () => true, mensajeIsla_: () => 'accion',
-    pushAppExterno_: () => 'x', pushAppUuid_: () => 'u', pushAppClave_: () => 'k', PUSH_APP_TTL_: 60, NOTIF_GENERICO_: 'Alma' };
-  vm.createContext(px); vm.runInContext(sacar(PS, 'pushAppCuerpo_'), px);
+    pushAppExterno_: () => 'x', pushAppUuid_: () => 'u', pushAppClave_: () => 'k', PUSH_APP_TTL_: 60, NOTIF_GENERICO_: 'Alma', notifGenerico_: () => 'Alma', notifVeTexto_: (a) => a.vista !== 'nunca' };
+  vm.createContext(px); vm.runInContext(['avisoSinDatos_', 'avisoFuera_'].map(f => sacar(leer('avisotexto.js'), f)).join('\n') + sacar(PS, 'pushAppCuerpo_'), px);
+  /* Decisión 150: ni códigos, teléfonos ni correos en lo que sale, aunque vengan con palabras en medio; el número de un apartamento se queda. */
+  [['El código de la puerta es 9876#', /9876/], ['El código es 9876', /9876/], ['código de la puerta: 9876', /9876/], ['The door code is 9876', /9876/],
+    ['PIN de la caja 4321', /4321/], ['La clave del wifi es casa9876', /casa9876/], ['Entra con 9876#', /9876/], ['Escribe al +502 5555 0142 o a ana@prueba.test', /5555|ana@/]
+  ].forEach(([t, malo]) => ok(!malo.test(px.avisoSinDatos_(t)), '4 · sale limpio: «' + t + '» → «' + px.avisoSinDatos_(t) + '»'));
+  ok(px.avisoSinDatos_('Falta el código de la extensión · Edificio 4321') === 'Falta el código de la extensión · Edificio 4321', '4 · el número del apartamento se queda');
+  ['function pushA_', 'function pushNuevo_'].forEach(f => { const C = leer('Código.js'), i = C.indexOf(f); ok(/avisoSinDatos_/.test(C.slice(i, C.indexOf('\n}', i))), '4 · la push web también limpia (' + f.slice(9) + ')'); });
   ['tarjetas_pago', 'tarjetas_error'].forEach(tp => {
     const cu = px.pushAppCuerpo_({ email: 'j', nombre: 'J' }, { id: 'tj:1', tipo: tp }, { app: 'a' }), js = JSON.stringify(cu.body);
     ok(!cu.body.data.alma.lineas && !/\d\.\d\d|9876|4321/.test(js) && /Tienes 2 tarjetas por pagar; la Promerica vence mañana/.test(cu.body.contents.es), '4 · push de ' + tp + ': solo el texto de entrada, sin montos ni los 4 dígitos: «' + cu.body.contents.es + '»');

@@ -106,6 +106,12 @@ jobs:
         # Decisión 144 (docs/decisiones/144-el-aviso-va-en-la-hora.md)
         if: always()
         run: node .github/aviso-en-la-hora-navegador.js
+      - name: Tocar una notificación enseña ese aviso en el momento (inicio de verdad, Hub lento)
+        # 22-dic-2026: Juan, «si hacemos tap en esa notificación, realmente nada pasa… se tarda demasiado en cargar».
+        # Si falla, el arreglo va en js/sa-destino.js (mensaje, ponerTocado, deUrl).
+        # Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md)
+        if: always()
+        run: node .github/aviso-al-tocar-navegador.js
       - name: La aparición del inicio sin cambios de capa, cada apertura, 390 × 844, 393 × 852 y 820 × 1180, reducir movimiento y de vuelta (ningún botón debajo de su vidrio)
         # 18-dic-2026: Juan, «algunos botones en la barra superior aparecen en el layer de atrás y después se pasan adelante».
         # Si falla, el arreglo va en capaVuelo de js/alma-fisica.js: un grupo baja de capa entero (Decisión 141).

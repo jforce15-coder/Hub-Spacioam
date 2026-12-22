@@ -2941,11 +2941,11 @@ function pushA_(emails, titulo, cuerpo, url, de) {
   const convP = String((de && de.conv) || ''), privadoP = !(emails && emails.length && !convP) && !privadoAbierto_(convP);
   if (privadoP) { emails = privadoDestinos_(convP, emails); if (!emails || !emails.length) { logPush_(['(privado)'], titulo, 0, '', 0, 'privado: sin destinatario'); return { ok: true, privado: true }; } }
   /* Ajustes por tipo (#551, notifajustes.js): de = { origen, nivel } ubica el aviso en su tipo. Quien lo apagó no lo recibe y
-     quien eligió vista previa «nunca» o «solo desbloqueado» lo recibe sin el texto. Sin de, como siempre (p. ej. la prueba). */
+     quien eligió vista previa «nunca» lo recibe sin el texto (solo de qué tipo es). Sin de, como siempre (p. ej. la prueba). */
   if (de && emails && emails.length) {
     try {
       const w = notifWebPara_(emails, de);
-      if (w.oculto.length) pushA_(w.oculto, 'Alma', NOTIF_GENERICO_, url);   // sin conv: el texto genérico, a la lista ya filtrada
+      if (w.oculto.length) pushA_(w.oculto, 'Alma', notifGenerico_(w.tipo), url);   // sin conv: el texto genérico, a la lista ya filtrada
       if (!w.si.length) { if (!w.oculto.length) logPush_(emails, titulo, 0, '', 0, 'apagado en sus ajustes (' + w.tipo + ')'); return { ok: true, ajustes: w.tipo }; }
       emails = w.si;
     } catch (e) { console.error('pushA_ ajustes: ' + e); }
@@ -2953,7 +2953,8 @@ function pushA_(emails, titulo, cuerpo, url, de) {
   try {
     const p = PropertiesService.getScriptProperties(), app = p.getProperty('ONESIGNAL_APP_ID'), key = p.getProperty('ONESIGNAL_KEY');
     if (!app || !key) { logPush_(emails, titulo, 0, '', 0, 'Faltan ONESIGNAL_APP_ID u ONESIGNAL_KEY en Propiedades del script'); return { ok: false, error: 'Faltan ONESIGNAL_APP_ID u ONESIGNAL_KEY en el Apps Script' }; }
-    const t = sinEmoji_(titulo).slice(0, 120), b = String(cuerpo || '').replace(/\s+/g, ' ').slice(0, 700) || t;
+    /* La misma limpieza que en la app (avisoFuera_): sin códigos, teléfonos ni correos. Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md) */
+    const t = avisoSinDatos_(sinEmoji_(titulo)).slice(0, 120) || 'Alma', b = avisoSinDatos_(String(cuerpo || '').replace(/\s+/g, ' ')).slice(0, 700) || t;
     const body = { app_id: app, target_channel: 'push', headings: { en: t, es: t }, contents: { en: b, es: b }, url: url || CFG.HUB_URL,
       chrome_web_icon: CFG.HUB_URL + '/assets/icons/icon-192.png', ttl: 3600 };
     if (emails && emails.length) body.include_aliases = { external_id: emails.map(e => String(e).toLowerCase()) };
@@ -2975,7 +2976,7 @@ function pushA_(emails, titulo, cuerpo, url, de) {
       /* Alguien cambió este tipo (notifajustes.js): el completo a quien lo tiene igual, el genérico a quien lo ocultó y nada a quien lo apagó. */
       envios.forEach(ev => {
         const b3 = Object.assign({}, body, { filters: ev.filtros }); delete b3.include_aliases;
-        if (ev.generico) { b3.headings = { en: 'Alma', es: 'Alma' }; b3.contents = { en: NOTIF_GENERICO_, es: NOTIF_GENERICO_ }; }
+        if (ev.generico) { b3.headings = { en: 'Alma', es: 'Alma' }; const g3 = ev.texto || NOTIF_GENERICO_; b3.contents = { en: g3, es: g3 }; }
         const r3 = enviar(b3); if (!ev.generico || !r) r = r3;
       });
     } else if (alTodos) {
@@ -3004,8 +3005,8 @@ function pushNuevo_(convId, quien, propiedad, texto, de) {
     if (c.get(k)) return; c.put(k, '1', 60);
     const p = PropertiesService.getScriptProperties(), app = p.getProperty('ONESIGNAL_APP_ID'), key = p.getProperty('ONESIGNAL_KEY');
     if (!app || !key) return;
-    const t = sinEmoji_((quien || 'Huésped') + (propiedad ? ' · ' + propiedad : '')).slice(0, 120);
-    const b = String(texto || '').replace(/\s+/g, ' ').slice(0, 240) || 'Mensaje nuevo';
+    const t = sinEmoji_((avisoSinDatos_(quien) || 'Huésped') + (propiedad ? ' · ' + propiedad : '')).slice(0, 120);   // sin teléfono de título (Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md))
+    const b = avisoSinDatos_(String(texto || '').replace(/\s+/g, ' ')).slice(0, 240) || 'Mensaje nuevo';
     /* Lo privado (privado.js): de una conversación privada, el aviso va solo al principal (por su correo), no a todos los dispositivos. */
     if (!privadoAbierto_(convId)) { pushA_(null, t, b, '', Object.assign({ origen: 'mensaje' }, de || {}, { conv: convId })); return; }
     /* Mensajes nuevos: activado por defecto, solo se excluye a quien lo apagó. Y los ajustes por tipo (#551, notifajustes.js):
@@ -3013,7 +3014,7 @@ function pushNuevo_(convId, quien, propiedad, texto, de) {
     const base = [[{ field: 'tag', key: 'nuevos', relation: '!=', value: '0' }], [{ field: 'tag', key: 'nuevos', relation: 'not_exists' }]];
     let envios; try { envios = notifWebTodos_(de || { origen: 'mensaje' }, base); } catch (e) { envios = [{ generico: false, filtros: [base[0][0], { operator: 'OR' }, base[1][0]] }]; }
     envios.forEach(ev => {
-      const tt = ev.generico ? 'Alma' : t, bb = ev.generico ? NOTIF_GENERICO_ : b;
+      const tt = ev.generico ? 'Alma' : t, bb = ev.generico ? (ev.texto || NOTIF_GENERICO_) : b;
       const body = { app_id: app, target_channel: 'push', headings: { en: tt, es: tt }, contents: { en: bb, es: bb },
         url: pushDestino_('', { conv: convId }).url, chrome_web_icon: CFG.HUB_URL + '/assets/icons/icon-192.png', ttl: 1800,
         web_push_topic: 'conv-' + String(convId).replace(/[^\w-]/g, '').slice(0, 60), filters: ev.filtros };
@@ -3040,7 +3041,7 @@ function hubPushLog_(horas) {
 function hubProbarPush_(email) {
   email = String(email || '').trim().toLowerCase();
   if (!email) return { ok: false, error: 'Sin correo de sesión' };
-  return pushA_([email], 'Prueba de ALMA', 'Si ves esto, las notificaciones funcionan en este dispositivo.', CFG.HUB_URL + '/?ver=noti') || { ok: false, error: 'sin respuesta' };   // sin conv: la prueba del dispositivo
+  return pushA_([email], 'Prueba de ALMA', 'Si ves esto, las notificaciones funcionan en este dispositivo.', '', { ver: 'noti' }) || { ok: false, error: 'sin respuesta' };   // sin conv: la prueba del dispositivo
 }
 
 function hubSetEscalamiento_(lista) {
@@ -6336,6 +6337,7 @@ function dsBotApi_(body) {
       case 'guardar_robot': PropertiesService.getScriptProperties().setProperty('ROBOT_TOKEN', String(body.token)); return json_({ ok: true });
       case 'recepcion_estado': return json_(recepcionEstado_());
       case 'recepcion_numero': return json_(recepcionNumeroCambiar_(body));   // WhatsApp nuevo de una recepción en Hola (recepcionnumero.js)
+      case 'notif_vistas': return json_(notifVistasRobot_(body));   // la vista previa de cada tipo del principal, sin textos ni correos { sincroniza } (notifajustes.js)
       case 'anillo': return json_(anilloLeer_(body.n));
       case 'pago_enlace': return json_(pagoEnlaceCrear_({ concepto: body.concepto, monto: body.monto, moneda: body.moneda }));   // Enlace de pago de Pagar a Spacio AM (pagar.js)
       case 'cocina_herramientas_sembrar': return json_(cocinaHerrSembrarRobot_(body));   // { herramientas: [{ nombre, tipo, permite, foto? }] } → al inventario privado del principal (cocinamia.js)

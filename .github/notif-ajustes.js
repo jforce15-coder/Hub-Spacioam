@@ -153,12 +153,12 @@ function caja(o) {
   /* Con ajustes: Ana apagó Huéspedes; Juan lo tiene sin vista previa */
   v = caja({ props: { ONESIGNAL_APP_ID: 'app1', ONESIGNAL_KEY: 'os_v2_prueba' } });
   v.ctx.notifAjustesGuardarApi_({ email: ANA.email }, { tipo: 'huespedes', ajuste: { bloqueada: false, centro: false, banner: false } });
-  v.ctx.notifAjustesGuardarApi_({ email: JUAN.email }, { tipo: 'huespedes', ajuste: { vista: 'desbloqueado' } });
+  v.ctx.notifAjustesGuardarApi_({ email: JUAN.email }, { tipo: 'huespedes', ajuste: { vista: 'nunca' } });
   v.llamadas.length = 0;
   v.ctx.pushA_([JUAN.email, ANA.email, 'otro@x.com'], 'Cambio en reserva · Ana Pérez', 'Cambio de fechas: 3 – 5 dic', '', { origen: 'reserva' });
   let n = v.llamadas.filter(x => /notifications$/.test(x.url)), para = x => JSON.stringify((x.body.include_aliases || {}).external_id || []);
-  const gen = n.filter(x => x.body.contents.es === 'Alma te dejó un mensaje'), comp = n.filter(x => /Cambio de fechas/.test(x.body.contents.es));
-  ok(gen.length === 1 && para(gen[0]) === '["juan@x.com"]' && gen[0].body.headings.es === 'Alma', '4 · a quien lo ocultó (solo desbloqueado = nunca en la web): «Alma te dejó un mensaje», sin el texto');
+  const gen = n.filter(x => x.body.contents.es === 'Novedad de un huésped. Tócalo para verlo.'), comp = n.filter(x => /Cambio de fechas/.test(x.body.contents.es));
+  ok(gen.length === 1 && para(gen[0]) === '["juan@x.com"]' && gen[0].body.headings.es === 'Alma', '4 · a quien puso «nunca»: solo de qué tipo es, sin el texto ni el nombre');
   ok(comp.length === 1 && para(comp[0]) === '["otro@x.com"]', '4 · el completo solo a quien no lo cambió; a quien lo apagó, nada');
   v.llamadas.length = 0; v.logs.length = 0;
   const rr = v.ctx.pushA_([ANA.email], 'Cambio en reserva', 'x', '', { origen: 'reserva' });
@@ -169,14 +169,23 @@ function caja(o) {
   const f0 = JSON.stringify(n[0] && n[0].body.filters), f1 = JSON.stringify(n[1] && n[1].body.filters);
   ok(n.length === 2 && !n[0].body.included_segments && f0 === JSON.stringify([{ field: 'tag', key: 'n_huespedes', relation: 'not_exists' }, { operator: 'OR' }, { field: 'tag', key: 'n_huespedes', relation: '=', value: 'si' }]),
     '4 · aviso a todos: el completo a quien no lo cambió o lo tiene igual (n_huespedes)');
-  ok(f1 === JSON.stringify([{ field: 'tag', key: 'n_huespedes', relation: '=', value: 'oculto' }]) && n[1].body.contents.es === 'Alma te dejó un mensaje', '4 · y el genérico a quien lo ocultó; a quien lo apagó (no), nada');
+  ok(f1 === JSON.stringify([{ field: 'tag', key: 'n_huespedes', relation: '=', value: 'oculto' }]) && n[1].body.contents.es === 'Novedad de un huésped. Tócalo para verlo.', '4 · y el genérico a quien lo ocultó; a quien lo apagó (no), nada');
   v.llamadas.length = 0;
   v.ctx.pushNuevo_('c2', 'Ana Pérez', 'Brunelo 1808', 'Hola');
   n = v.llamadas.filter(x => /notifications$/.test(x.url));
   const fn = n[0] && n[0].body.filters || [];
   ok(n.length === 2 && fn.filter(x => x.operator === 'OR').length === 3 && fn.filter(x => x.key === 'nuevos').length === 4 && fn.filter(x => x.key === 'n_huespedes').length === 4,
     '4 · un mensaje nuevo: «Mensajes nuevos» y Huéspedes juntos (4 grupos) y el genérico aparte');
-  ok(n[1] && n[1].body.contents.es === 'Alma te dejó un mensaje' && n[1].body.headings.es === 'Alma' && JSON.stringify(n[1].body).indexOf('Hola') < 0, '4 · el genérico no lleva el nombre ni el texto del huésped');
+  ok(n[1] && n[1].body.contents.es === 'Novedad de un huésped. Tócalo para verlo.' && n[1].body.headings.es === 'Alma' && JSON.stringify(n[1].body).indexOf('Hola') < 0, '4 · el genérico no lleva el nombre ni el texto del huésped');
+  /* «Solo desbloqueado» va con su texto: lo tapa el iPhone (Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md)) */
+  v.ctx.notifAjustesGuardarApi_({ email: JUAN.email }, { tipo: 'huespedes', ajuste: { vista: 'desbloqueado' } });
+  v.llamadas.length = 0;
+  v.ctx.pushA_([JUAN.email], 'Cambio en reserva · Ana Pérez', 'Cambio de fechas: 3 – 5 dic', '', { origen: 'reserva' });
+  n = v.llamadas.filter(x => /notifications$/.test(x.url));
+  ok(n.length === 1 && n[0].body.contents.es === 'Cambio de fechas: 3 – 5 dic' && n[0].body.headings.es === 'Cambio en reserva · Ana Pérez', '4 · «solo desbloqueado»: dice lo que pasó (antes, siempre el genérico)');
+  v.ctx.adminsOp_ = () => [{ principal: true, email: JUAN.email }];
+  const nv = v.ctx.notifVistasRobot_({});
+  ok(nv.ok && nv.vistas.huespedes === 'desbloqueado' && nv.vistas.equipo === 'siempre' && JSON.stringify(nv).indexOf('@') < 0, '4 · el robot dice la vista previa de cada tipo, sin correos ni textos');
   v.llamadas.length = 0;
   v.ctx.pushNuevo_('c3', 'Recepción', 'WhatsApp de ALMA', 'Llegó un paquete', { origen: 'recepcion' });
   n = v.llamadas.filter(x => /notifications$/.test(x.url));
@@ -186,10 +195,10 @@ function caja(o) {
   ok(v.llamadas.filter(x => /notifications$/.test(x.url)).length === 1, '4 · sin tipo (la prueba del Hub) sale como siempre');
   /* Al tocarla (Decisión 089 (docs/decisiones/089-toda-notificacion-lleva-a-su-decision.md), pushdestino.js): la tarjeta, la conversación o la lista; nunca la raíz vacía, nunca un código. */
   const urlDe = (de, u) => { v.llamadas.length = 0; v.ctx.pushA_([JUAN.email], 'Código para una extensión', 'x', u || '', de); const m = v.llamadas.filter(x => /notifications$/.test(x.url)); return m.length ? m[m.length - 1].body.url : ''; };
-  ok(urlDe({ origen: 'escalado', conv: 'c-77', pend: 'pdabc12' }) === 'https://hub.x/?ver=pend%3Apdabc12', '4 · con su tarjeta, al tocarla abre la tarjeta de la decisión (?ver=pend:<id>)');
+  ok(urlDe({ origen: 'escalado', conv: 'c-77', pend: 'pdabc12' }) === 'https://hub.x/alma/inicio.html?ver=pend%3Apdabc12', '4 · con su tarjeta, al tocarla abre la tarjeta de la decisión (?ver=pend:<id>)');
   ok(urlDe({ origen: 'escalado', conv: 'c-77' }) === 'https://hub.x/?conv=c-77', '4 · con la conversación y url vacía, abre la conversación (antes, la raíz vacía)');
-  ok(urlDe({ origen: 'escalado' }) === 'https://hub.x/?ver=pend', '4 · sin nada, la lista de lo que espera tu decisión, no la raíz');
-  ok(urlDe({ origen: 'escalado', conv: '"><script>' }) === 'https://hub.x/?ver=pend', '4 · un id raro no llega a la dirección');
+  ok(urlDe({ origen: 'escalado' }) === 'https://hub.x/alma/inicio.html?ver=pend', '4 · sin nada, la lista de lo que espera tu decisión, no la raíz');
+  ok(urlDe({ origen: 'escalado', conv: '"><script>' }) === 'https://hub.x/alma/inicio.html?ver=pend', '4 · un id raro no llega a la dirección');
   ok(urlDe({ origen: 'cupo' }, 'https://hub.spacioam.com/alma/uso.html') === 'https://hub.spacioam.com/alma/uso.html', '4 · la página que trae el que avisa se respeta');
 }
 
@@ -326,7 +335,7 @@ function caja(o) {
   const colB = (SD.match(/function colocarBanner\(b\) \{[\s\S]*?\n  \}/) || [''])[0], marB = (SD.match(/function marcoBanner\(i, vw, o\) \{[\s\S]*?\n  \}/) || [''])[0];
   ok(/marco\(i, /.test(col) && /arriba: arribaSeguro\(\)/.test(col) && /top = Math\.max\(i\.bottom \|\| 0, o\.arriba \|\| 0\) \+ MARCO\.aire/.test(mar) && /setProperty\("translate", "none", "important"\)/.test(col), '11 · A nace de la isla y empieza debajo de ella y del área segura real (marco, Decisión 107); nada le puede poner un translate');
   ok(/marcoBanner\(ancla\(\), w\.innerWidth, \{ arriba: arribaSeguro\(\) \}\)/.test(colB) && /top = Math\.max\(i\.bottom \|\| 0, o\.arriba \|\| 0\) \+ MARCO\.aire/.test(marB) && /setProperty\("translate", "none", "important"\)/.test(colB) && /b\.setAttribute\("data-sa-hoja", ""\)/.test(SD), '11 · B cuelga debajo de la isla (marcoBanner), es hoja para la roca y nada le puede poner un translate');
-  ok(!/bottom\s*:/.test((SD.match(/var CSS = [\s\S]*?;\n/) || [''])[0].replace(/inset|padding-bottom|margin-bottom/g, '')), '11 · el estilo de la ventanita no la pega abajo (nada de bottom:)');
+  ok(!/bottom\s*:/.test((SD.match(/var CSS = [\s\S]*?;\n/) || [''])[0].replace(/inset|padding-bottom|margin-bottom|position:sticky;bottom/g, '')), '11 · el estilo de la ventanita no la pega abajo (nada de bottom:)');
   const chip = (SD.match(/function chip\(\) \{[\s\S]*?\n  \}/) || [''])[0];
   ok(/if \(islaAvisa\(\)\) return;/.test(chip), '11 · si la isla ya dice cuántos mensajes hay, no se pone otra señal encima de ella');
   ok(/n \+ " por atender"/.test(SD) && /AlmaIsla\.estado\(\{ id: "mensajes-alma"/.test(SD), '11 · el número va dentro del texto de la isla («2 por atender»: solo lo que pide algo, Decisión 117) y se queda fijo');
@@ -510,7 +519,10 @@ function caja(o) {
   ok(!R.pide({ id: 'a', contexto: { pasaba: 'Cambio listo' }, decide: false }) && R.pide({ id: 'b', contexto: { pasaba: 'x', opciones: rap }, isla: 'accion', decide: false }) && !R.pide({ id: 'c', contexto: { pasaba: 'x' }, isla: 'accion' }), '14 · pide(): solo lo que pide algo y trae respuestas');
   const bt = R.botonesDe({ id: 'b', contexto: { pasaba: 'x', opciones: rap }, isla: 'accion', decide: false, donde: { t: 'conv', id: 'c' } });
   ok(bt.opciones.length === 2 && bt.opciones[0].ir && bt.secundarios.join() === 'voz', '14 · sus respuestas rápidas en fila (la que abre, primero) y sin «Ver todo» repetido');
-  ok(/if \(pide\(x\) && !ya\[x\.id\]\)/.test(SD) && /!pide\(r\.mensaje\)\) \{ ver\("noti", id\)/.test(SD) && /if \(o\.ir\) irYa\(m\); else if \(o\.despues\) posponer\(m\);/.test(SD), '14 · poner y mensaje() pasan por pide(); ir abre su conversación y «Más tarde» pospone');
+  ok(/if \(pide\(x\) && !ya\[x\.id\]\)/.test(SD) && /else if \(pide\(x\)\) poner\(\[x\], false\)/.test(SD) && /if \(o\.ir\) irYa\(m\); else if \(o\.despues\) posponer\(m\);/.test(SD), '14 · poner y mensaje() pasan por pide(); ir abre su conversación y «Más tarde» pospone');
+  /* mientras se revisa un aviso tocado, la app calla sus avisos hablados (Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md)) */
+  ok(R.rvSigue({ abierto: true, visto: true, ms: 60000 }) && R.rvSigue({ abierto: false, visto: false, ms: 5000 }) && R.rvSigue({ abierto: false, visto: true, ms: 5000, nada: 900 }) && !R.rvSigue({ abierto: false, visto: true, ms: 5000, nada: 2600 })
+    && !R.rvSigue({ abierto: false, visto: false, ms: 21000 }) && !R.rvSigue({ abierto: true, visto: true, ms: 600000 }), '14 · revisando: mientras esté abierto y en el salto de la ventanita a «Ver todo»; se acaba al cerrarlo, si en 20 s no abrió nada o a los 10 min');
   /* todo tipo de aviso dice qué es para la isla: pide algo, avance o para leer */
   const AT = leer('avisotexto.js'), MJ = leer('mensajes.js');
   const tipos = (AT.match(/case '([a-z_0-9]+)'/g) || []).map(x => x.slice(6, -1));

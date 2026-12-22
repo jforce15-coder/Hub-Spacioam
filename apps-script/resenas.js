@@ -204,7 +204,7 @@ function resenasNegativasAvisar_() {
     var plan = null; try { plan = resenaPlan_(v, apel); } catch (e) { console.warn('resenaPlan_: ' + e); }
     var texto = resenaReporteTexto_(v, apel, plan), titulo = 'Reseña de ' + v.estrellas + ' ★ · ' + v.propiedad, salio = false;
     salio = pendAvisar_(adm, texto, { origen: 'resenas', push: false, clasif: { tipo: 'aviso', area: 'proposito', proyecto: 'Spacio AM', titulo: titulo, resumen: texto, aviso: texto, importancia: 3, tarjeta: null, acciones: [] } }) === true;
-    try { if (adm.email) { pushA_([adm.email], titulo, texto, CFG.HUB_URL + '/', { origen: 'resenas' }); salio = true; } } catch (e) { console.warn('resenas push: ' + e); }   // sin conv: el aviso de una reseña al principal
+    try { if (adm.email) { pushA_([adm.email], titulo, texto, '', { origen: 'resenas', ver: 'noti' }); salio = true; } } catch (e) { console.warn('resenas push: ' + e); }   // sin conv: el aviso de una reseña al principal
     if (adm.tels && adm.tels[0]) { try { waEnviar_(adm.tels[0], 'Alma · ' + titulo + '. Te dejé el reporte en el chat; pídeme el mensaje para Airbnb si quieres apelarla.'); } catch (e) { console.warn('resenas WhatsApp: ' + e); } }
     if (salio) { avisadas.push(String(r.id)); cambio = true; }
   });
@@ -251,7 +251,7 @@ function resenasRespuestaProponer_() {
     var texto = 'Ya pasaron ' + RESENAS_RESP_DIAS_ + ' días de la reseña de ' + v.estrellas + ' ★ en ' + v.propiedad + '. Te propongo esta respuesta pública (tono general):\n\n«' + b.texto + '»\n\nDime «publícala» y la publico; o dime qué cambiar.';
     var titulo = 'Responder reseña · ' + v.propiedad, salio = false;
     salio = pendAvisar_(adm, texto, { origen: 'resenas', push: false, clasif: { tipo: 'aviso', area: 'proposito', proyecto: 'Spacio AM', titulo: titulo, resumen: texto, aviso: texto, importancia: 2, tarjeta: null, acciones: [] } }) === true;
-    try { if (adm.email) { pushA_([adm.email], titulo, texto, CFG.HUB_URL + '/', { origen: 'resenas' }); salio = true; } } catch (e) { console.warn('resenas push: ' + e); }   // sin conv: el borrador de la respuesta al principal
+    try { if (adm.email) { pushA_([adm.email], titulo, texto, '', { origen: 'resenas', ver: 'noti' }); salio = true; } } catch (e) { console.warn('resenas push: ' + e); }   // sin conv: el borrador de la respuesta al principal
     if (salio) { resenaBorradorGuardar_(String(v.id), b.texto); hechas.push(String(v.id)); cambio = true; }
   });
   if (cambio) props.setProperty('RESENAS_RESP_PROPUESTAS', JSON.stringify(hechas.slice(-400)));

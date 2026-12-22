@@ -4,7 +4,7 @@
    2. Con llaves: la app recibe app_id y su external_id (alma_ + la clave, nunca el correo) y dice si su push está listo.
    3. Con la app dormida y el push listo, el aviso sale por push al external_id, con el id del aviso (collapse_id, data y
       una llave de idempotencia), queda marcado y la app no lo vuelve a mostrar; con la app despierta, no sale.
-   4. Ajustes por tipo: el tipo apagado no sale; sin vista previa, «Alma te dejó un mensaje» sin el texto ni los datos;
+   4. Ajustes por tipo: el tipo apagado no sale; sin vista previa, solo de qué tipo es, sin el texto ni los datos;
       el ajuste (Siri) viaja con el push.
    5. Si OneSignal no lo entrega, se quita la marca (la app lo muestra al despertar) y no se insiste hasta que la app diga
       que está lista; sin llave no falla nada.
@@ -14,7 +14,7 @@
       está viva (vivoPublicar); queda en la cola y la app lo toma al colgar. Colgada, sale como siempre.
       Tampoco el respaldo por WhatsApp (Juan, 3-dic-2026): en plena llamada no sale ni se marca; colgada, sale en la siguiente vuelta.
    10. Al tocarla (Juan, 27-nov-2026: «nos debe llevar directamente a la conversación o al ítem»): cada aviso dice a dónde
-      lleva (avisoAbrir_): la conversación del huésped, la tarjeta que necesita su sí, el chat del pedido o su renglón en
+      lleva (avisoAbrir_): la conversación del huésped, la tarjeta que necesita su sí, el aviso mismo en
       Notificaciones; igual en la local (vozAvisos) y en la push (data.alma.abrir). Ids raros, nunca.
    node .github/push-app.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -130,12 +130,13 @@ function lista(c) { c.ctx.vozAvisos_(SES, { push: { listo: true } }); c.ctx.vozA
   ok(!os(c).length && c.logs.some(l => /apagado en sus ajustes \(equipo\)/.test(l[5])), '4 · el tipo apagado (Equipo) no sale por push y queda en el registro por qué');
   c.ctx.vozAvisoPoner_(JUAN, 'Un socio pide revisar su estado de cuenta de octubre.', 's1', { origen: 'socio', titulo: 'Estado de cuenta', datos: ['Socio: Brunelo 1808'] });
   const b = (os(c)[0] || {}).body || {};
-  ok(b.contents && b.contents.es === 'Alma te dejó un mensaje' && JSON.stringify(b).indexOf('octubre') < 0 && JSON.stringify(b).indexOf('Brunelo') < 0 && !b.data.alma.titulo && !b.data.alma.lineas,
-    '4 · vista previa «nunca»: «Alma te dejó un mensaje», sin el texto ni los datos');
+  ok(b.contents && b.contents.es === 'Novedad de un socio. Tócalo para verlo.' && JSON.stringify(b).indexOf('octubre') < 0 && JSON.stringify(b).indexOf('Brunelo') < 0 && !b.data.alma.titulo && !b.data.alma.lineas,
+    '4 · vista previa «nunca»: solo de qué tipo es, sin el texto ni los datos');
   ok(b.data.alma.tipo === 'socios' && b.data.alma.aj && b.data.alma.aj.siri === true && b.data.alma.aj.vista === 'nunca', '4 · el ajuste del tipo viaja con el push (Siri encendido para Socios)');
+  /* Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md) */
   c.ctx.vozAvisoPoner_(JUAN, 'Ya está el cambio del botón de facturas.', 'p1', { origen: 'segundo_plano' });
   const b2 = (os(c)[1] || {}).body || {};
-  ok(b2.contents && b2.contents.es === 'Alma te dejó un mensaje', '4 · «solo desbloqueado» sale genérico (la extensión no sabe si está bloqueado)');
+  ok(b2.contents && /cambio del botón de facturas/.test(b2.contents.es) && b2.data.alma.aj.vista === 'siempre', '4 · «solo desbloqueado» va con su texto (lo tapa el iPhone) y la app no lo cambia por el genérico');
   c.ctx.notifAjustesGuardarApi_(SES, { tipo: 'pendientes', ajuste: { vista: 'siempre' } });
   c.ctx.vozAvisoPoner_(JUAN, 'Ya está el cambio.', 'p2', { origen: 'segundo_plano', titulo: 'Facturas', datos: ['Pedido: botón', 'Qué falta: unir'] });
   const b3 = (os(c)[2] || {}).body || {};
@@ -259,12 +260,23 @@ function lista(c) { c.ctx.vozAvisos_(SES, { push: { listo: true } }); c.ctx.vozA
   ok(JSON.stringify(b.data && b.data.alma && b.data.alma.abrir) === JSON.stringify({ t: 'conv', id: 'HM4X2B9' }), '10 · el push de un huésped que espera lleva a su conversación (data.alma.abrir)');
   const A = c.ctx.avisoAbrir_;
   ok(JSON.stringify(A({ id: 'r1', ts: 5 }, { id: 'p9', tipo: 'atencion' }, 'mpabc1')) === JSON.stringify({ t: 'pend', id: 'p9' }), '10 · lo que necesita su sí abre su tarjeta en Pendientes (antes que el chat)');
-  ok(JSON.stringify(A({ id: 'r1', ts: 5, resultado: true }, { id: 'p9', tipo: 'aviso' }, 'mpabc1')) === JSON.stringify({ t: 'orbita', id: 'mpabc1' }), '10 · el resultado de un pedido abre el chat de ese pedido');
-  ok(JSON.stringify(A({ id: 'r1', ts: 5 }, { id: 'p9', tipo: 'leer' }, '')) === JSON.stringify({ t: 'noti', id: 'p9' }), '10 · una tarjeta para leer abre su renglón en Notificaciones');
+  ok(JSON.stringify(A({ id: 'r1', ts: 5, resultado: true }, { id: 'p9', tipo: 'aviso' }, 'mpabc1')) === JSON.stringify({ t: 'noti', id: 'av:r1:5' }), '10 · el resultado de un pedido abre el aviso mismo, no una pregunta en el chat');
+  ok(JSON.stringify(A({ id: 'r1', ts: 5, sin_historial: true }, null, 'mpabc1')) === JSON.stringify({ t: 'orbita', id: 'mpabc1' }), '10 · si el aviso no se guardó y no tiene tarjeta, el chat de su pedido');
+  ok(JSON.stringify(A({ id: 'pd9', ts: 5, sin_historial: true }, { id: 'pd9', tipo: 'aviso' }, 'mpabc1')) === JSON.stringify({ t: 'noti', id: 'pd9' }), '10 · con su tarjeta para leer, la tarjeta en la ventanita (no el chat)');
+  ok(JSON.stringify(A({ id: 'r1', ts: 5, sin_historial: true }, { id: 'p9', tipo: 'leer' }, '')) === JSON.stringify({ t: 'noti', id: 'p9' }), '10 · una tarjeta para leer (sin aviso guardado) abre su renglón en Notificaciones');
   ok(JSON.stringify(A({ id: 'av7', ts: 123 }, null, '')) === JSON.stringify({ t: 'noti', id: 'av:av7:123' }), '10 · un aviso suelto abre su renglón en Notificaciones (el mismo id que la lista)');
   ok(A({ id: 'x', ts: 1, conv: 'a"><script>' }, null, '').t === 'noti' && A({ id: 'x', ts: 1, prueba: true }, null, '') === null, '10 · un id raro nunca va a la página; la prueba de Siri no abre nada');
   const v = c.ctx.vozAvisos_(SES, {}), h1 = v.avisos.filter(a => a.id === 'h1')[0] || {};
   ok(h1.abrir && h1.abrir.t === 'conv' && h1.abrir.id === 'HM4X2B9', '10 · la notificación local lleva lo mismo (vozAvisos)');
+}
+
+/* 10b · Nada sensible sale en la notificación, ni push ni local (avisoFuera_, avisotexto.js) */
+{
+  const c = caja({ props: LLAVES });
+  const o = c.ctx.avisoFuera_({ texto: 'Entra con el código 4821# y escribe a ana@ejemplo.com', titulo: 'Puerta', lineas: ['PIN: 0912'] }, { tipo: 'x' });
+  ok(!/4821|0912|ejemplo/.test(JSON.stringify(o)), '10b · sin códigos, PIN ni correos en texto, título y líneas');
+  const p = c.ctx.avisoFuera_({ texto: 'Vence la tarjeta 4321', titulo: 'Tarjetas', lineas: ['Saldo 9876'] }, { tipo: 'tarjetas_pago' });
+  ok(!p.titulo && !p.lineas && !/4321|9876/.test(p.texto), '10b · lo de tarjetas, además, sin título, líneas ni dígitos');
 }
 
 /* 11 · Lo privado (tarjetas pedidas en una llamada que siguió por detrás): a OneSignal, sin título, líneas ni dígitos */

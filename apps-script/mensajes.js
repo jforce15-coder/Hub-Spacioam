@@ -5,7 +5,7 @@
    · Cada aviso (vozAvisoPoner_, voz.js, la única puerta) guarda su contexto con mensajeContexto_: qué pasó, por qué te llega,
      las opciones (la recomendada marcada) y dónde se decide. Sin qué pasó, vozAvisoPoner_ no lo guarda. El por qué sale
      del tipo del aviso (notifTipo_) si quien avisa no lo dio; quien pide una decisión pasa sus opciones en o.contexto.
-   · En la pantalla bloqueada sigue saliendo lo que dicen los ajustes (sin vista previa, «Alma te dejó un mensaje»): el
+   · En la pantalla bloqueada sigue saliendo lo que dicen los ajustes (sin vista previa, solo de qué tipo es): el
      contexto completo vive DENTRO de la app.
    · Al tocar la notificación, la app abre ese mensaje (SADestino, js/sa-destino.js: ?ver=noti:av:<id>:<ts>) y al abrir
      Alma con mensajes sin leer de las últimas MENSAJE_VENTANA_H_ horas aparece el más reciente en una ventanita hasta que
@@ -104,6 +104,7 @@ function mensajeVestir_(a, adm, leidos) {
   var s = {}; try { s = vozAvisoSalida_(a, rets, pends, adm.nombre) || {}; } catch (e) {}
   var ctx = mensajeContexto_(a.texto, { contexto: a.ctx || null, origen: a.origen, tipo: a.tipo, nivel: a.nivel });
   var donde = s.abrir && s.abrir.t !== 'noti' ? s.abrir : null;   // el renglón en Notificaciones es este mismo mensaje
+  if (!donde && !s.orbita && s.pendiente) donde = { t: 'noti', id: String(s.pendiente) };   // su tarjeta para leer, con el detalle completo
   /* «Ver el estado de cuenta» del Pago de tarjetas abre el correo del banco (tarjetas.js; irDonde 'correo', js/sa-destino.js). */
   if (/^tarjetas_/.test(String(a.tipo || '')) && typeof tarjDonde_ === 'function') { try { donde = tarjDonde_(a.id) || donde; } catch (e) {} }
   var out = { id: 'av:' + a.id + ':' + a.ts, ts: a.ts, titulo: mensajeLimpio_(a.titulo || s.titulo || '', 80), texto: a.texto, datos: a.datos || s.lineas || [],
@@ -212,10 +213,24 @@ function mensajeCara_(m) {
 }
 function mensajeIdDe_(id) { var m = /^av:(.+):(\d+)$/.exec(String(id || '')); return m ? { id: m[1], ts: Number(m[2]) } : { id: String(id || ''), ts: 0 }; }
 
-/* SADestino: un mensaje por su id (av:<id>:<ts> o el id del aviso). */
+/* Lo que terminó en segundo plano no va al historial (su tarjeta ya está en Notificaciones): se lee desde la tarjeta, con la misma
+   ventanita. Solo la suya. null si no es una tarjeta para leer. Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md) */
+function mensajeDeTarjeta_(adm, id) {
+  if (!/^pd/.test(id)) return null;
+  var x = pendFilas_().filter(function (r) { return String(r.id) === id && String(r.email).toLowerCase() === String(adm.email).toLowerCase(); })[0];
+  if (!x || x.tipo === 'atencion') return null;
+  var texto = String(x.resumen || x.titulo || ''), det = String(x.detalle || '');
+  var m = { id: id, ts: Number(x.ts) || 0, titulo: mensajeLimpio_(x.titulo, 80), texto: texto, datos: det && det !== texto ? avisoLineas_(det, 3) : [], contexto: { pasaba: texto },
+    donde: { t: 'noti', id: id }, orbita: '', leido: false, decide: false, urgente: false, isla: '' };
+  m.cara = mensajeCara_(m);
+  return m;
+}
+/* SADestino: un mensaje por su id (av:<id>:<ts>, el id del aviso o el de una tarjeta para leer). */
 function mensajeVerApi_(ses, b) {
   var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'usuario' };
   var q = mensajeIdDe_(b && b.id), a = mensajeHistorial_(adm).filter(function (x) { return String(x.id) === q.id && (!q.ts || Number(x.ts) === q.ts); })[0];
+  if (!a && !q.ts) { var tj = mensajeDeTarjeta_(adm, q.id); if (tj) return { ok: true, estado: 'ok', mensaje: tj }; }
+  if (!a) a = mensajeHistorial_(adm).filter(function (x) { return String(x.id) === q.id; }).slice(-1)[0];   // se repitió después: el de ahora
   if (!a) return { ok: true, estado: 'no_existe' };
   return { ok: true, estado: 'ok', mensaje: mensajeVestir_(a, adm, mensajeLeidos_(adm)) };
 }

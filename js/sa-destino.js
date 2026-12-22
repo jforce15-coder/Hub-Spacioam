@@ -4,7 +4,7 @@
    El Hub arma el destino de toda push con pushDestino_ (apps-script/pushdestino.js): ?ver=pend:<id> (la tarjeta de su
    decisión en el Centro de mando), ?ver=noti:<id> (su renglón en Notificaciones) o ?ver=pend | ?ver=noti (la lista). Esta
    página lo lee al abrir (con la app cerrada, la notificación abre aquí; con la app abierta, OneSignal la lleva aquí:
-   js/push.js, navigate) y la app de iPhone llama SADestino.abrir(t, id) (alma-app NotifPush.verJS).
+   js/push.js, navigate) y la app de iPhone llama SADestino.abrir(t, id, previo) (alma-app NotifPush.verJS).
    Si la tarjeta ya se resolvió, no queda una hoja vacía: un aviso dice «Ya está resuelto» y por quién (el motivo que dejó
    quien la cerró), y se abre el Centro de mando. Solo ids en la dirección: nunca un código ni datos del huésped.
    Decisión 089 (docs/decisiones/089-toda-notificacion-lleva-a-su-decision.md).
@@ -16,17 +16,19 @@
   var TIPOS = { pend: 1, noti: 1 };
   function ses() { try { return w.SAAuth && SAAuth.session ? SAAuth.session() : null; } catch (e) { return null; } }
   /* El Hub, con la misma sesión y destino que usa ALMA (alma-client.js). */
-  function hub(accion, extra) {
+  function hub(accion, extra, n) {
     var dd = w.ALMA && ALMA.destino ? ALMA.destino() : null;
+    /* Una notificación abre esto antes de que la página termine de cargar: se espera al cliente, no se pierde el pedido. */
+    if ((!dd || !dd.url) && d.readyState !== "complete" && (n || 0) < 100) return new Promise(function (ok) { setTimeout(function () { ok(hub(accion, extra, (n || 0) + 1)); }, 100); });
     if (!dd || !dd.url || !w.fetch) return Promise.resolve({ ok: false, error: "no_url" });
     return fetch(dd.url, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, cache: "no-store",
       body: JSON.stringify(Object.assign({ hub: 1, action: accion, token: dd.token, session: ses() }, extra || {})) })
       .then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: "red" }; });
   }
-  /* Abre la hoja en cuanto SANav existe (así pide sus datos) y otra vez cuando ya los tiene, para ir a la tarjeta: cada
-     medio segundo, hasta 15 s (lo mismo que hace la app, NotifPush.verJS). */
+  /* Abre la hoja en cuanto SANav existe (así pide sus datos) y otra vez cuando ya los tiene, para ir a la tarjeta: seis
+     veces por segundo, hasta 15 s. */
   function ver(t, id) {
-    var n = 30, ya = false;
+    var n = 100, ya = false;
     (function f() {
       try {
         if (w.SANav && SANav.ver) {
@@ -35,7 +37,7 @@
           if (!ya) { ya = true; SANav.ver(t, id); }
         }
       } catch (e) {}
-      if (--n > 0) setTimeout(f, 500);
+      if (--n > 0) setTimeout(f, 150);
     })();
   }
   function aviso(titulo, texto) {
@@ -206,7 +208,7 @@
     ".sa-destino-mensaje .min{min-width:44px;min-height:44px;margin-right:-8px;padding:0 8px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:14px;opacity:.75;cursor:pointer}" +
     ".sa-destino-mensaje .de{margin:2px 0 0;font-size:12px;font-weight:600;opacity:.62;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
     ".sa-destino-mensaje h3{margin:2px 0 0;font-size:17px;line-height:1.3;font-weight:650;letter-spacing:-.01em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}" +
-    ".sa-destino-mensaje .linea{margin:3px 0 0;font-size:14px;opacity:.78;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.sa-destino-mensaje .prob{margin:4px 0 0;font-size:13px;opacity:.7;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}" +
+    ".sa-destino-mensaje .linea{margin:3px 0 0;font-size:14px;opacity:.78;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.sa-destino-mensaje .linea.entera{-webkit-line-clamp:none;font-size:15px;opacity:.92}.sa-destino-mensaje .datos{margin:8px 0 0;padding:0 0 0 18px;font-size:14px;opacity:.78}.sa-destino-mensaje .prob{margin:4px 0 0;font-size:13px;opacity:.7;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}" +
     ".sa-destino-mensaje .abc{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:8px;margin-top:12px}.sa-destino-mensaje .abc button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;padding:6px 6px;border-radius:16px;border:0;background:rgba(255,255,255,.12);color:inherit;font:inherit;font-size:14px;font-weight:600;line-height:1.2;text-align:center;cursor:pointer}" +
     ".sa-destino-mensaje .abc button b{font-size:12px;font-weight:600;opacity:.7}.sa-destino-mensaje .abc button span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}" +
     ".sa-destino-mensaje .abc button.rec{background:rgba(233,130,106,.24);box-shadow:inset 0 0 0 1.5px #E9826A}" +
@@ -215,6 +217,9 @@
     ".sa-destino-mensaje .sec{display:flex;justify-content:center;gap:6px;margin-top:4px}.sa-destino-mensaje .sec button{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:14px;opacity:.72;cursor:pointer}" +
     ".sa-destino-mensaje .sec .vz i{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.55}.sa-destino-mensaje .sec .vz.on{opacity:1}.sa-destino-mensaje .sec .vz.on i{background:#E5484D;opacity:1;animation:sad-pt 1s infinite}.sa-destino-mensaje .vzc{position:relative;min-height:0;border-radius:14px}.sa-destino-mensaje .vzc .ok{display:none}" +
     "@keyframes sad-pt{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.sa-destino-mensaje .sec .vz.on i{animation:none}}" +
+    ".sa-destino-mensaje.lee .resp{position:sticky;bottom:0;margin-bottom:-14px;padding-bottom:10px;background:#0E0F12}.sa-destino-mensaje .sad-voz{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}" +
+    ".sa-destino-mensaje .hueso{display:grid;gap:10px;margin:8px 0 6px}.sa-destino-mensaje .hueso i{height:14px;border-radius:7px;background:rgba(255,255,255,.16);animation:sad-hueso 1.4s ease-in-out infinite}.sa-destino-mensaje .hueso i:first-child{width:56%;height:18px}.sa-destino-mensaje .hueso i:last-child{width:78%}" +
+    "@keyframes sad-hueso{50%{opacity:.45}}@media (prefers-reduced-motion:reduce){.sa-destino-mensaje .hueso i{animation:none}}" +
     ".sa-destino-mensaje .hecho{margin-top:12px;font-weight:600}.sa-destino-mensaje .hecho small{display:block;margin-top:4px;font-weight:400;opacity:.75}.sa-destino-mensaje .pista{margin-top:10px;font-size:12px;opacity:.6;text-align:center}" +
     ".sa-destino-banner{position:fixed;z-index:2147483000;display:flex;align-items:center;gap:10px;box-sizing:border-box;padding:0 14px 0 9px;border:0;border-radius:999px;font:600 14px/1.25 -apple-system,system-ui,sans-serif;text-align:left;cursor:pointer;touch-action:none;box-shadow:0 10px 24px -10px rgba(0,0,0,.6)}" +
     ".sa-destino-banner .bt{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.sa-destino-banner .bt small{display:block;font-size:12px;font-weight:500;opacity:.62;overflow:hidden;text-overflow:ellipsis}.sa-destino-banner .chev{flex:none;font-size:18px;opacity:.5}" +
@@ -245,7 +250,9 @@
      Decisión 092 (docs/decisiones/092-la-ventanita-cuelga-de-la-isla.md) */
   function colocar(a) {
     var i = ancla(), k = marco(i, w.innerWidth, w.innerHeight, { abajo: abajoOcupa(), arriba: arribaSeguro() });
-    a.style.left = k.left + "px"; a.style.top = k.top + "px"; a.style.width = k.width + "px"; a.style.maxHeight = k.maxH + "px";
+    a.style.left = k.left + "px"; a.style.top = k.top + "px"; a.style.width = k.width + "px"; 
+    /* Lo que solo se lee crece hasta donde empieza la barra de abajo; sus botones quedan fijos al pie (.lee .resp). */
+    a.style.maxHeight = (a.classList.contains("lee") ? Math.max(k.maxH, w.innerHeight - k.top - abajoOcupa()) : k.maxH) + "px";
     a.style.transformOrigin = (i.x - k.left).toFixed(0) + "px 0px";
     a.style.setProperty("translate", "none", "important");
   }
@@ -404,6 +411,7 @@
   }
   function irDonde(m) {
     var dd = m.donde || null;
+    if (dd && dd.t === "noti") { ver("noti", dd.id); return; }
     if (dd && dd.t === "pend") { abrir("pend", dd.id); return; }
     /* El correo del banco del Pago de tarjetas (apps-script/tarjetas.js, tarjDonde_): se abre en Gmail, aparte. */
     if (dd && dd.t === "correo" && /^[A-Za-z0-9]{6,40}$/.test(dd.id)) { try { w.open("https://mail.google.com/mail/u/0/#all/" + dd.id, "_blank"); } catch (e) {} return; }
@@ -418,7 +426,7 @@
     ver("noti", m.id);
   }
   function islaAvisa() { try { return !!(w.AlmaIsla && AlmaIsla.activa && AlmaIsla.activa()); } catch (e) { return false; } }
-  function reabre() { if (!M.lista.length) return; quitarBanner(); M.min = false; senalFuera(); chip(); M.lista = orden(M.lista); pintar(true); }
+  function reabre() { if (!M.lista.length) return; revisar(); quitarBanner(); M.min = false; senalFuera(); chip(); M.lista = orden(M.lista); pintar(true); }
   /* La señal en la isla misma: un estado fijo «N mensajes por leer» (el número va dentro del texto; tocarlo la reabre). */
   function senal() {
     if (!islaAvisa()) return;
@@ -453,6 +461,9 @@
   /* La única que cierra (responder, deslizar, Minimizar, hacia arriba, tocar fuera): se recoge a la isla, queda
      el número y nada sale solo durante CALLA_MIN minutos (salvo urgente). Nunca pinta la siguiente. */
   function cerrar(luego) {
+    /* Lo informativo que Juan abrió al tocar su notificación ya se leyó: no suma al número de la isla (Decisión 117). */
+    /* Mientras carga no se sabe si pide algo: no se marca leído hasta que el Hub lo diga (mensaje, abajo). */
+    M.lista = M.lista.filter(function (x) { if (!x.tocado || pide(x)) return true; if (!x.fallo && !x.cargando) hub("mensaje_leido", { id: x.id }); return false; });
     guardar(K_CALLA, Date.now() + CALLA_MIN * 60000);
     recoger(M.lista.length > 0, luego);
   }
@@ -520,16 +531,19 @@
       a.style.transition = "transform .28s ease, opacity .28s";
       if (k === "listo" || k === "despues") {
         a.style.transform = "translateX(" + (k === "listo" ? 120 : -120) + "%)"; a.style.opacity = "0";
-        setTimeout(function () { a.style.transition = ""; a.style.transform = ""; a.style.opacity = ""; var m = cual(); if (!m) return; if (k === "listo") leido(m); else posponer(m); }, 260);
+        setTimeout(function () { a.style.transition = ""; a.style.transform = ""; a.style.opacity = ""; var m = cual(); if (!m) return; if (soloLee(m)) cerrar(); else if (k === "listo") leido(m); else posponer(m); }, 260);
       } else { a.style.transform = ""; a.style.opacity = ""; }
     };
     a.addEventListener("pointerup", fin); a.addEventListener("pointercancel", function () { va = false; a.style.transform = ""; a.style.opacity = ""; });
   }
+  /* Juan tocó su notificación y no pide nada (o todavía no se sabe): se lee entera aquí mismo y solo se cierra. */
+  function soloLee(m) { return !!(m && m.tocado && !pide(m)); }
   /* Pinta el primero de la lista. nace: sale de la isla (si no, cambia el contenido en su lugar).
      Jerarquía: la barra (Alma en su hueco · de qué es · Minimizar) → el título → UNA línea con lo que importa → (decisión)
      el problema, las opciones y por qué la recomendada → lo secundario. Sin rótulos en mayúsculas ni «Por qué te llega» genérico. */
   function pintar(nace) {
     var m = M.lista[0]; if (!m || !m.contexto) return;
+    var lee = soloLee(m), hueso = m.cargando && !m.dice;   // hueso: la web no trae el texto; se ve su lugar mientras llega
     if (M.graba) { try { M.graba.cancelar(); } catch (e) {} M.graba = null; }
     estilo(); senalFuera();
     var vistos = guardado(K_VISTOS, []); if (vistos.indexOf(m.id) < 0) { vistos.push(m.id); guardar(K_VISTOS, vistos.slice(-80)); }
@@ -544,7 +558,8 @@
     var mn = boton("Minimizar", "min", function () { cerrar(); }); mn.setAttribute("aria-label", "Minimizar a la isla");
     asa.appendChild(hu); asa.appendChild(cab);
     if (M.lista.length > 1) { var pg = boton("1 de " + M.lista.length + " ›", "pag", siguiente); pg.setAttribute("aria-label", "Una de " + M.lista.length + ". Toca para ver la siguiente"); asa.appendChild(pg); }
-    asa.appendChild(mn); a.appendChild(asa);
+    if (!lee) asa.appendChild(mn);   // lo que solo se lee se cierra con «Listo», abajo
+    a.appendChild(asa); a.classList.toggle("lee", lee);
     var de = d.createElement("p"); de.className = "de"; de.textContent = cabecera(m); a.appendChild(de);
     /* deslizar hacia arriba desde la barra de arriba la recoge (como una hoja que vuelve a su lugar) */
     var y0 = null;
@@ -553,7 +568,10 @@
     var suelta = function (e) { if (y0 == null) return; var dy = e.clientY - y0; y0 = null; a.style.transform = ""; if (dy < -36) cerrar(); };
     asa.addEventListener("pointerup", suelta); asa.addEventListener("pointercancel", function () { y0 = null; a.style.transform = ""; });
     var tit = cara.titulo || m.titulo; if (tit) { var t = d.createElement("h3"); t.textContent = tit; a.appendChild(t); }
-    var li = d.createElement("p"); li.className = "linea"; li.textContent = cara.linea || c.pasaba; a.appendChild(li);
+    var li = d.createElement("p"); li.className = "linea" + (lee ? " entera" : ""); li.textContent = (lee && m.texto) || cara.linea || c.pasaba; if (hueso) li.className = "sad-voz"; a.appendChild(li);
+    if (hueso) { var hs = d.createElement("div"); hs.className = "hueso"; hs.setAttribute("aria-hidden", "true"); for (var hi = 0; hi < 3; hi++) hs.appendChild(d.createElement("i")); a.appendChild(hs); }
+    if (lee && m.datos && m.datos.length) { var dl = d.createElement("ul"); dl.className = "datos"; m.datos.slice(0, 3).forEach(function (x) { var y = d.createElement("li"); y.textContent = x; dl.appendChild(y); }); a.appendChild(dl); }
+    if (m.cargando) a.setAttribute("aria-busy", "true"); else a.removeAttribute("aria-busy");
     if (c.problema) { var pr = d.createElement("p"); pr.className = "prob"; pr.textContent = c.problema; a.appendChild(pr); }
     if (c.porque && c.porque !== c.pasaba) { var pq = d.createElement("p"); pq.className = "prob"; pq.textContent = c.porque; a.appendChild(pq); }
     var zr = d.createElement("div"); zr.className = "resp"; a.appendChild(zr);
@@ -575,7 +593,15 @@
       if (bt.secundarios.indexOf("ver") >= 0) sec.appendChild(boton("Ver todo", "ver", function () { cerrar(function () { irDonde(m); }); }));
       zr.appendChild(sec); zr.appendChild(vc);
     }
-    a.setAttribute("aria-description", "Desliza a la derecha: listo. A la izquierda: para después.");
+    if (lee) {
+      if (m.fallo && m.dice) { var nf = d.createElement("p"); nf.className = "pista"; nf.textContent = m.fallo; zr.appendChild(nf); }
+      var sl = d.createElement("div"); sl.className = "sec";
+      if (m.fallo) sl.appendChild(boton("Intentar de nuevo", "ver", function () { mensaje(m.id, m.previo); }));
+      else if (!m.cargando && (m.donde || m.orbita)) sl.appendChild(boton("Ver todo", "ver", function () { cerrar(function () { irDonde(m); }); }));
+      sl.appendChild(boton("Listo", "ver", function () { cerrar(); }));
+      zr.appendChild(sl);
+    }
+    a.setAttribute("aria-description", lee ? "Desliza a un lado para cerrarlo." : "Desliza a la derecha: listo. A la izquierda: para después.");
     if (nuevo) {
       (d.body || d.documentElement).appendChild(a); deslizar(a, function () { return M.lista[0]; });
       a.addEventListener("sa-roca", function (e) { if (e && e.stopPropagation) e.stopPropagation(); });   // tocar a Alma en su hueco: se queda ahí (no va al centro)
@@ -598,7 +624,7 @@
   function poner(lista, abre) {
     var ya = {}; M.lista.forEach(function (x) { ya[x.id] = 1; });
     (lista || []).forEach(function (x) { if (pide(x) && !ya[x.id]) { M.lista.push(x); ya[x.id] = 1; } });
-    M.lista = orden(M.lista);
+    M.lista = M.el && M.lista.length ? [M.lista[0]].concat(orden(M.lista.slice(1))) : orden(M.lista);   // la que Juan está leyendo no se mueve
     if (!M.lista.length) { senalFuera(); chip(); return; }
     if (M.el) { senalFuera(); return; }   // una ventanita a la vez: la abierta se queda
     if (M.banner && !abre) return;          // el banner que está fuera se queda; lo nuevo suma al número cuando se recoja
@@ -611,12 +637,75 @@
     if (f === "banner") { banner(sola); return; }
     quitarBanner(); pintar(true);
   }
-  function mensaje(id) {
+  /* TOCAR UN AVISO LO ENSEÑA YA (Juan, 22-dic-2026: «si hacemos tap en esa notificación, realmente nada pasa… se tarda
+     demasiado en cargar, no carga en automático lo que deberíamos de ver, que es la notificación»). La ventanita sale en el
+     mismo toque: con lo que ya decía la notificación (previo: { titulo, texto, lineas }, lo manda la app) o, sin eso, con
+     el lugar del texto ya dibujado; el Hub la completa después (opciones, «Ver todo»). Si no pide nada, se lee aquí entera: tocar su
+     notificación es pedirla, así que la regla de la isla (Decisión 117) no la esconde.
+     Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md) */
+  function ponerTocado(m) {
+    M.lista = M.lista.filter(function (x) { return x.id !== m.id; }); M.lista.unshift(m);
+    quitarBanner(); M.min = false; chip(); pintar(!M.el);
+  }
+  function mensaje(id, previo) {
+    var p = previo && typeof previo === "object" ? previo : {}, tx = String(p.texto || "").slice(0, 1000), ti = String(p.titulo || "").slice(0, 80);
+    var m = { id: id, tocado: true, cargando: true, dice: !!tx, previo: previo, texto: tx || "Abriendo tu aviso…", contexto: { pasaba: tx || "Abriendo tu aviso…" }, cara: { de: "Alma", titulo: ti },
+      datos: (Array.isArray(p.lineas) ? p.lineas : []).slice(0, 3).map(String) };
+    ponerTocado(m);
     hub("mensaje_ver", { id: id }).then(function (r) {
-      if (!(r && r.ok && r.mensaje) || !pide(r.mensaje)) { ver("noti", id); return; }   // lo que no pide nada: su renglón en Notificaciones
-      M.lista = M.lista.filter(function (x) { return x.id !== r.mensaje.id; }); M.lista.unshift(r.mensaje);
-      if (M.el) { M.min = false; chip(); pintar(false); } else { M.min = false; chip(); pintar(true); }
+      /* Puede no ser ya la primera (tocó dos seguidas) ni estar (la cerró): se completa donde esté y se pinta solo si es la de encima. */
+      var i = M.lista.indexOf(m), encima = i === 0 && !!M.el, x = r && r.ok && r.mensaje;
+      m.cargando = false;
+      if (x) {
+        x.tocado = true; x.dice = true;
+        if (i >= 0) { M.lista[i] = x; M.lista = M.lista.filter(function (y) { return y === x || y.id !== x.id; }); if (encima) pintar(false); }
+        else if (pide(x)) poner([x], false);              // la cerró antes de ver que pedía algo: queda en el número
+        else if (tx) hub("mensaje_leido", { id: x.id });   // sin el texto en pantalla, no lo vio: no se marca leído
+        return;
+      }
+      if (i < 0) return;
+      if (r && r.ok) {                                    // ya no está guardado
+        if (tx) { if (encima) pintar(false); return; }    // lo que decía la notificación basta
+        M.lista.splice(i, 1); if (encima) recoger(M.lista.length > 0, function () { ver("noti", id); });
+        return;
+      }
+      if (!ses() || /^(usuario|sesi[oó]n|session)$/i.test(String((r && r.error) || ""))) { M.lista.splice(i, 1); if (encima) recoger(M.lista.length > 0); alEntrar("noti", id, previo); return; }
+      m.fallo = r && r.error === "red" ? "Sin conexión. Revisa tu internet e intenta de nuevo." : "No pude traer este aviso completo. Intenta de nuevo en un momento.";
+      if (!tx) m.texto = m.fallo;
+      m.dice = true; if (encima) pintar(false);
     });
+  }
+  /* Sin sesión no hay aviso que traer: se le dice y se abre solo en cuanto entre (hasta 10 min). */
+  function alEntrar(t, id, previo) {
+    var antes = JSON.stringify(ses() || ""), n = 600;
+    aviso("Entra otra vez para ver tu aviso", "Se abre solo en cuanto entres.");
+    clearInterval(M.entra);
+    M.entra = setInterval(function () {
+      var s = ses(); if (s && JSON.stringify(s) !== antes) { clearInterval(M.entra); abrir(t, id, previo); return; }
+      if (--n < 0) clearInterval(M.entra);
+    }, 1000);
+  }
+
+  /* MIENTRAS JUAN REVISA UN AVISO, NADIE LE HABLA ENCIMA (Juan, 22-dic-2026: «deberíamos ponerle mute a las notificaciones de
+     voz mientras la persona está revisando esa notificación»). La página sabe si sigue ahí: la ventanita, una hoja o el chat
+     (body.san-hoja; html.san-ocupada no sirve: también es una llamada minimizada) o Conversaciones (html.conv-dentro). Se lo dice a la app cada 8 s y al terminar; los avisos hablados
+     esperan en su fila (alma-app, MomentoAviso.revisando). Si la página muere, la app deja de oírla y sigue sola.
+     Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md) */
+  var RV = { t: 0, desde: 0, visto: 0, ult: 0, sigue: false }, RV_LATE = 8000, RV_ABRE = 20000, RV_TOPE = 600000, RV_NADA = 2500;
+  function rvApp(on) { try { w.webkit.messageHandlers.alma.postMessage({ accion: "aviso", que: "revisando", on: on }); } catch (e) {} }
+  function rvAbierto() { var c = d.documentElement.classList; return !!M.el || c.contains("conv-dentro") || !!(d.body && d.body.classList.contains("san-hoja")); }
+  /* ¿Sigue revisando? o: { abierto, visto, ms, nada }: ms desde el toque; nada, los ms que lleva sin nada abierto («Ver todo» cierra
+     la ventanita un momento antes de que salga su hoja: eso no es terminar). Pura: la prueba .github/notif-ajustes.js. */
+  function rvSigue(o) { return o.ms < RV_TOPE && (o.abierto || (o.visto ? o.nada < RV_NADA : o.ms < RV_ABRE)); }
+  function revisar() {
+    clearInterval(RV.t); RV.desde = RV.ult = Date.now(); RV.visto = 0; RV.sigue = true; rvApp(true);
+    RV.t = setInterval(function () {
+      var a = Date.now(), ab = !d.hidden && rvAbierto();
+      if (!rvSigue({ abierto: ab, visto: !!RV.visto, ms: a - RV.desde, nada: a - RV.visto })) { clearInterval(RV.t); RV.sigue = d.hidden; rvApp(false); return; }   // RV.sigue: salió de Alma a medio leer
+      if (ab) RV.visto = a;
+      if (a - RV.ult >= RV_LATE) { RV.ult = a; rvApp(true); }
+    }, 500);
+    return true;
   }
   function sinLeer() {
     hub("mensajes_sin_leer").then(function (r) {
@@ -631,18 +720,17 @@
   w.addEventListener("resize", function () { if (M.el) colocar(M.el); if (M.banner) revisarPronto(); if (M.chip) chip(); });
 
 
-  /* t: "pend" | "noti"; id: el de la tarjeta o "" para la lista. */
-  function abrir(t, id) {
+  /* t: "pend" | "noti"; id: el de la tarjeta o "" para la lista; previo: lo que decía la notificación (mensaje). */
+  function abrir(t, id, previo) {
     if (!TIPOS[t]) return false;
     id = RE.test(String(id || "")) ? String(id) : "";
-    inicio();
-    if (t === "noti" && /^av:/.test(id)) { mensaje(id); return true; }
-    if (t !== "pend" || !id) { ver(t, id); return true; }
+    inicio(); revisar();
+    if (t === "noti" && /^(av:|pd)/.test(id)) { mensaje(id, previo); return true; }
+    ver(t, id);   // la tarjeta sale ya; si resultó resuelta, se dice encima (antes se esperaba al Hub para abrir)
+    if (t !== "pend" || !id) return true;
     hub("pendiente_estado", { id: id }).then(function (r) {
-      if (r && r.ok && r.estado && r.estado !== "abierto") {
+      if (r && r.ok && r.estado && r.estado !== "abierto")
         aviso("Ya está resuelto", r.estado === "no_existe" ? "Esa tarjeta ya no está en el Centro de mando." : (r.motivo || (r.estado === "vencido" ? "Venció sin respuesta." : "Alguien ya la resolvió.")));
-        ver("pend", "");
-      } else ver("pend", id);
     });
     return true;
   }
@@ -661,7 +749,10 @@
     if (!fue) setTimeout(sinLeer, 2500);
   }
   /* Al volver a la app (estaba en segundo plano): otra vez, por si llegó uno mientras tanto. */
-  d.addEventListener("visibilitychange", function () { if (!d.hidden) setTimeout(sinLeer, 1200); });
-  w.SADestino = { abrir: abrir, inicio: inicio, mensaje: mensaje, sinLeer: sinLeer, momento: momento, reglas: { abreSola: abreSola, botonesDe: botonesDe, pide: pide, marco: marco, marcoBanner: marcoBanner, forma: forma, noMolestar: noMolestar, orden: orden, CALLA_MIN: CALLA_MIN, ALMA_TAM: ALMA_TAM } };
-  if (d.readyState === "complete") setTimeout(deUrl, 0); else w.addEventListener("load", deUrl);
+  d.addEventListener("visibilitychange", function () { if (d.hidden) return; if (RV.sigue && rvAbierto()) revisar(); setTimeout(sinLeer, 1200); });
+  w.SADestino = { abrir: abrir, inicio: inicio, mensaje: mensaje, revisar: revisar, sinLeer: sinLeer, momento: momento, reglas: { abreSola: abreSola, botonesDe: botonesDe, pide: pide, marco: marco, marcoBanner: marcoBanner, forma: forma, noMolestar: noMolestar, orden: orden, rvSigue: rvSigue, CALLA_MIN: CALLA_MIN, ALMA_TAM: ALMA_TAM } };
+  /* Con destino en la dirección no se espera a que termine de cargar la página: el aviso sale lo primero. */
+  if (d.readyState === "complete") setTimeout(deUrl, 0);
+  else if (d.body && /[?&]ver=/.test(w.location ? w.location.search : "")) deUrl();
+  else w.addEventListener("load", deUrl);
 })(window, document);

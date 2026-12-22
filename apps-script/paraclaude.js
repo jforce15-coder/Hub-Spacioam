@@ -181,7 +181,40 @@ function paraClaudeIssue_(tok, app, titulo, cuerpo, tipo, prioridad) {
      sin cupo, para en el primero (no gasta más) y no cuenta como intento; otro error cuenta, y a los PC_REINTENTO_MAX_
      intentos se deja (queda en la lista, como antes). No es «fondo»: es un pedido de Juan, corre aunque el cupo esté en
      pausa. Un pedido que ya salió no se toca. */
-var PC_REINTENTO_H_ = 48, PC_REINTENTO_MAX_ = 6, PC_REINTENTO_TANDA_ = 3;
+var PC_REINTENTO_H_ = 240, PC_REINTENTO_MAX_ = 6, PC_REINTENTO_TANDA_ = 3;
+/* De vuelta a la espera: el pedido queda «pendiente», sin sesión ni llave (la que salió deja de valer: si esa rutina despierta
+   tarde, no responde dos veces), y sale solo con el reintento de cada hora. Del 18 al 22-dic-2026, con el plan y el tope de
+   la API llenos a la vez, 60 pedidos quedaron en «fallo» y nada los volvía a mandar. La ventana PC_REINTENTO_H_ cubre un
+   límite semanal entero. solo(estado, fila): si no se cumple, no se toca. Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md) */
+function paraClaudeAEspera_(ids, solo, ensayo) {
+  var out = { ok: true, en_espera: [], dejados: [] }, pedir = {}; (ids || []).forEach(function (id) { pedir[String(id)] = 1; });
+  var soltar = candadoTomar_(20000); if (!soltar) return { ok: false, error: 'candado ocupado', en_espera: [], dejados: [] };
+  try {
+    var sh = paraClaudeHoja_(), n = sh.getLastRow(); if (n < 2) return out;
+    var C = {}; PARA_CLAUDE_CAB_.forEach(function (k, i) { C[k] = i; });
+    var ini = Math.max(2, n - 300), v = sh.getRange(ini, 1, n - ini + 1, PARA_CLAUDE_CAB_.length).getValues();
+    v.forEach(function (r, i) {
+      var id = String(r[C.id]); if (!pedir[id]) return;
+      if (solo && !solo(String(r[C.estado]), r, C)) { out.dejados.push(id); return; }
+      out.en_espera.push(id); if (ensayo) return;
+      ['sesion', 'llave', 'respuesta'].forEach(function (k) { sh.getRange(ini + i, C[k] + 1).setValue(''); });
+      sh.getRange(ini + i, C.estado + 1).setValue('pendiente');
+    });
+    if (ensayo) { out.ensayo = true; return out; }
+    var p = PropertiesService.getScriptProperties(), reg = {}; try { reg = JSON.parse(p.getProperty('PC_REINTENTOS') || '{}') || {}; } catch (e) { reg = {}; }
+    out.en_espera.forEach(function (id) { delete reg[id]; }); p.setProperty('PC_REINTENTOS', JSON.stringify(reg));
+  } finally { soltar(); }
+  try { pcSucio_(true); } catch (e) {}
+  return out;
+}
+/* Robot para_claude_relanzar { ids, ensayo: true por defecto }: los que quedaron en «fallo», o «con Claude» hace más de 24 h sin
+   respuesta, vuelven a la espera. Lo que ya respondió, tiene PR o está en marcha no se toca. */
+function paraClaudeRelanzar_(b) {
+  var ids = (Array.isArray(b && b.ids) ? b.ids : []).map(String).filter(function (id) { return /^pc\d{6,20}$/.test(id); }).slice(0, 20), ahora = Date.now();
+  if (!ids.length) return { ok: false, error: 'faltan los ids' };
+  var sirve = function (estado, r, C) { return /^fallo/.test(estado) || (estado === 'con Claude' && !String(r[C.respuesta]) && ahora - Number(String(r[C.id]).replace(/^pc/, '')) > 24 * 3600000); };
+  return paraClaudeAEspera_(ids, sirve, b.ensayo !== false);
+}
 function paraClaudeSinCupo_(e) { return /too many times|Bandwidth quota|urlfetch/i.test(String((e && e.message) || e || '')); }
 /* Sin acceso a GitHub (28-nov-2026, pc1795924113707): desde el 28-nov la rutina de Claudio responde 400 «GitHub repository
    access check failed» (la corrida queda ACCESS_DENIED): la cuenta de GitHub de Claude perdió el acceso. Es de la cuenta,

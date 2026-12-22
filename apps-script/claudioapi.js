@@ -193,8 +193,12 @@ function claudioRespaldoRevisar_() {
     if (vencidos.length) { claudioEsperaGuardar_(e); claudioPlanLlenoMarcar_(); }
   } finally { soltar(); }
   vencidos.forEach(function (x) {
-    var crudo = CacheService.getScriptCache().get('claudioApi_' + x.id); if (!crudo) return;
+    var crudo = CacheService.getScriptCache().get('claudioApi_' + x.id);
+    if (!crudo) { paraClaudeAEspera_([x.id], function (estado) { return estado === 'con Claude'; }); return; }   // sin su copia en la caché no hay respaldo: vuelve a la espera
     var r = claudioRespaldo_(JSON.parse(crudo), x.nivel, 'la rutina del plan no empezó en 12 min (plan lleno)');
+    /* El plan y el tope de la API llenos a la vez: es una espera, no un fallo; sale solo cuando uno vuelva. Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md) */
+    var donde = !r || !r.ok ? claudioDonde_(claudioDondeEstado_('pedido', JSON.parse(crudo))) : null;
+    if (donde && donde.nivel === 'espera' && paraClaudeAEspera_([x.id]).en_espera.length) { claudioNivelAvisar_(JSON.parse(crudo), donde); return; }
     if (!r || !r.ok) {   // ni el plan ni los tokens: Juan se entera, nunca silencio
       var ped = JSON.parse(crudo);
       try { paraClaudeRespuesta_({ id: x.id, llave: ped.llave, estado: 'fallo', voz: 'Claudio no pudo empezar este pedido. Te dejo el motivo en el chat.',

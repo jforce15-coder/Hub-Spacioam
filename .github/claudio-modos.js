@@ -51,4 +51,15 @@ const r4=R("paraClaudeDisparar_({id:'pc2000004',llave:'LL'},'complejo')");
 ok(r4.ok && disp.length===1 && R('claudioPlanLleno_()'), 'respaldo: si la rutina dice 429 sale con tokens en el acto');
 delete mem.CLAUDIO_PLAN_LLENO_HASTA; delete mem.CLAUDE_RUTINA_TOKEN; disp=[];
 ok(R("paraClaudeDisparar_({id:'pc2000005',llave:'LL'},'complejo')").ok && disp.length===1, 'respaldo: sin llave de la rutina, sale con tokens');
+// El plan y el tope llenos a la vez: espera, nunca «fallo» (22-dic-2026)
+mem.CLAUDE_RUTINA_TOKEN='t'; delete mem.CLAUDIO_PLAN_LLENO_HASTA; delete mem.CLAUDIO_RUTINA_ESPERA;
+ctx.uf_=(u,o)=>({getResponseCode:()=>200,getContentText:()=>'{"claude_code_session_url":"x"}'});
+const resp=[],esp=[],avisos=[]; ctx.paraClaudeRespuesta_=b=>{resp.push(b);return{ok:true}}; ctx.paraClaudeAEspera_=i=>{esp.push(...i);return{ok:true,en_espera:i}}; ctx.claudioNivelAvisar_=(p,d)=>avisos.push(d.nivel);
+const vence=id=>{const e=JSON.parse(mem.CLAUDIO_RUTINA_ESPERA);e[id].t-=13*60000;mem.CLAUDIO_RUTINA_ESPERA=JSON.stringify(e)};
+R("paraClaudeDisparar_({id:'pc2000006',llave:'LL'},'complejo')"); vence('pc2000006');
+avisos.length=0; ctx.claudioApiLibre_=()=>false; ctx.claudioApiDisparar_=()=>({ok:false,error:'se llenó el tope'}); R('claudioRespaldoRevisar_()');
+ok(esp.join()==='pc2000006' && !resp.length && avisos.join()==='espera','los dos llenos: el pedido vuelve a la espera y avisa, no dice «No se pudo»');
+delete mem.CLAUDIO_PLAN_LLENO_HASTA; ctx.claudioApiLibre_=()=>true;
+R("paraClaudeDisparar_({id:'pc2000007',llave:'LL'},'complejo')"); vence('pc2000007'); ctx.claudioApiDisparar_=()=>({ok:false,error:'GitHub respondió 500'}); R('claudioRespaldoRevisar_()');
+ok(resp.length===1 && resp[0].estado==='fallo','otro error con tope libre sí se dice');
 process.exit(fallo);

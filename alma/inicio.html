@@ -1596,6 +1596,7 @@
   .pob-s.destello .arco, .pob-s.destello .marca { opacity: 0 !important; transition: opacity var(--pob-encoge, .25s) ease; }
   .pob-s.destello .pie { transform: scale(var(--pob-punto, .3)); background: var(--pob-tinte, #93B78E); box-shadow: none; transition: transform var(--pob-encoge, .25s) cubic-bezier(.4,0,.2,1), background var(--pob-encoge, .25s) ease; }
   .pob-s.destello .halo { inset: -18%; opacity: .95; filter: blur(2px); background: radial-gradient(circle, #FFFDFB 0%, var(--pob-tinte, #93B78E) 34%, transparent 70%); transition: inset var(--pob-encoge, .25s) ease, opacity var(--pob-encoge, .25s) ease; }
+  .pob-s.busca .et { opacity: 0 !important; transition: opacity .25s ease; }   /* la Entrega a Los 4 (forma C): el Coordinador viene por él */
   .pob-s.destello.llega .an { opacity: 0 !important; transition: opacity var(--pob-llega, .2s) ease-in; }
   /* El aviso bajito de la página (el navegador del iPhone: la isla de verdad no se puede tocar; nunca dos islas): arriba al
      centro, debajo de la zona segura, una línea del alto de un aviso de la isla. */
@@ -2529,7 +2530,7 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-transporte.js?v=2026-12-18-transporte"></script>
 <script src="../js/alma-guia.js?v=2026-12-18-guia"></script>
 <script src="../js/alma-cuatro-colores.js?v=2026-12-18-piezas2"></script>
-<script src="../js/alma-isla-reglas.js?v=2026-12-18-isla-tapada"></script>
+<script src="../js/alma-isla-reglas.js?v=2026-12-22-entrega-c"></script>
 <script src="../js/alma-isla.js?v=2026-12-22-sonidos"></script>
 <!-- Fijar en la Isla (Decisión 100): los pedidos fijados rotan en la isla; la etapa la manda el Hub (apps-script/progreso.js) -->
 <script src="../js/progreso-isla.js?v=2026-12-22-tramite"></script>
@@ -6923,14 +6924,19 @@ window.SAPulso = {
   }
   function nativa(m) { try { if (NATIVA) webkit.messageHandlers.alma.postMessage(m); } catch (e) {} }
   function fuera(x) { if (x.el.parentNode) x.el.parentNode.removeChild(x.el); if (P.s[x.id] === x) delete P.s[x.id]; voz(); }
-  function destello(x, plan, f) {
+  /* el anillo se vuelve destello (su tinte, del tamaño de ARCHIVAR.punto): encoge y llega, en ms del reloj de la roca */
+  function encoger(x, f, encoge, llega) {
     var A = window.AlmaIslaReglas.ARCHIVAR, d = x.tipo === "largo" ? 30 : 34;
     x.sale = true;
     x.el.style.setProperty("--pob-tinte", f.tinte);
     x.el.style.setProperty("--pob-punto", (A.punto / Math.max(8, d - 10)).toFixed(3));
-    x.el.style.setProperty("--pob-encoge", (rm(A.encoge_ms) / 1000).toFixed(3) + "s");
-    x.el.style.setProperty("--pob-llega", (rm(A.recibe_ms) / 1000).toFixed(3) + "s");
+    x.el.style.setProperty("--pob-encoge", (rm(encoge) / 1000).toFixed(3) + "s");
+    x.el.style.setProperty("--pob-llega", (rm(llega) / 1000).toFixed(3) + "s");
     x.el.classList.add("destello");
+  }
+  function destello(x, plan, f) {
+    var A = window.AlmaIslaReglas.ARCHIVAR;
+    encoger(x, f, A.encoge_ms, A.recibe_ms);
     if (plan.fundido) { x.el.classList.add("llega"); setTimeout(function () { fuera(x); }, rm(A.recibe_ms + A.fila_ms)); return; }
     setTimeout(function () {
       var a = x.an.getBoundingClientRect(), cx = a.left + a.width / 2, dx = plan.destino.x - cx;
@@ -6978,9 +6984,12 @@ window.SAPulso = {
      lejana); los4 → se entrega a Los 4. Aquí solo se mueve:
        1. de la órbita 1 a la 2 el anillo se desliza de un radio al otro (desliza_ms, sin rebote) y sigue girando desde
           donde iba, a la velocidad de su órbita nueva;
-       2. al pasar a los4, Alma hace su gesto, el anillo se encoge a destello y vuela en curva a donde viven Los 4 (la
-          misma pieza del archivar, AlmaIslaReglas.archivar: Los 4 miran llegar y entran a recibirlo; Decisión 062); la isla
-          dice «Para Los 4» y Los 4 se piden al Hub ya, para que se vean trabajando;
+       2. al pasar a los4, Alma hace su gesto, el Coordinador baja de la isla hasta el anillo, lo recoge (el anillo se
+          encoge a destello en su mano) y sube con él a su casa (Juan, 18-dic-2026, eligió C en su prueba: «El Coordinador
+          baja a buscarlo»; AlmaIslaReglas.entregaForma y AlmaIsla.buscar); la isla dice «Para Los 4» y Los 4 se piden al
+          Hub ya, para que se vean trabajando. Varios a la vez: el Coordinador busca el primero y los otros suben como
+          destellos detrás de él. Si la isla no se ve (navegador del iPhone, Los 4 tapados o adentro con un aviso), la
+          entrega de siempre: el destello vuela solo (AlmaIslaReglas.archivar, Decisión 062). Con reducir movimiento: fundido;
        3. una fase que el Hub ya pasó y la app no vio (el plan se puso y se tomó en el mismo turno) se recorre igual, una
           por una, con su pausa mínima (pausa_ms): el camino se ve entero; nunca se inventa una fase que no pasó.
      Todos los tiempos pasan por SANav.rocaMs (rocaRitmo). Con «reducir movimiento»: sin deslizar ni volar
@@ -7022,9 +7031,14 @@ window.SAPulso = {
     var plan = REG.archivar({ ancho: innerWidth, alto: innerHeight, arriba: arribaSeguro(), app: false, pantalla: { ancho: screen.width, alto: screen.height }, barra: rb && rb.height > 0 && rb.bottom < innerHeight / 3 ? rb.bottom : 0, reducir: RM || !fis || P.modo !== "orbita",
       tareas: lista.map(function (x) { return { id: x.id, nombre: nombreDe(x), tinte: tinte }; }) });
     if (!plan) { lista.forEach(quitar); despues(); return; }
+    var forma = REG.entregaForma ? REG.entregaForma({ plan: plan, reducir: RM, puede: !!(window.AlmaIsla && AlmaIsla.puedeBuscar && AlmaIsla.puedeBuscar()) }) : "destello";
     P.archUlt = Date.now();
-    var n = lista.length, llega = plan.fundido ? 0 : rm(A.encoge_ms + A.vuela_ms);
-    if (!plan.fundido) { try { if (window.SANav && SANav.rocaGesto) SANav.rocaGesto("listo"); } catch (e) {} }   // Alma lo mira y se lo pasa
+    if (forma === "busca") { buscarTanda(lista, plan, despues); return; }
+    entregarDestello(lista, plan, despues);
+  }
+  /* «Para Los 4» en la isla (o bajito en la página si aquí no hay isla), la voz y despues(); a los «recibe» ms */
+  function entregaAviso(lista, plan, despues, recibe) {
+    var A = window.AlmaIslaReglas.ARCHIVAR, n = lista.length;
     var texto = "Alma le pasó a Los 4 " + (n === 1 ? "«" + plan.fila[0].nombre + "»" : n + " pedidos") + ": ya tienen el plan y se ponen a trabajar.";
     setTimeout(function () {
       var hecho = plan.aviso === "isla" && window.AlmaIsla && AlmaIsla.avisar({ id: "entrega-" + Date.now(), quien: n === 1 ? "Para Los 4" : n + " para Los 4", texto: plan.texto, color: plan.fila[0].tinte,
@@ -7032,8 +7046,39 @@ window.SAPulso = {
       var v = $("pob-voz"); if (v) v.textContent = texto;
       if (!hecho) avisoPagina({ fila: plan.fila, quien: n === 1 ? "Para Los 4" : n + " para Los 4", texto: plan.texto }, texto, null, 0);
       despues();
-    }, plan.fundido ? 0 : Math.max(0, llega - 2 * rm(A.recibe_ms)));
+    }, recibe);
+  }
+  /* La entrega de siempre (forma A, Decisión 062): cada anillo se vuelve destello y vuela solo a la isla; o el fundido */
+  function entregarDestello(lista, plan, despues) {
+    var A = window.AlmaIslaReglas.ARCHIVAR, llega = plan.fundido ? 0 : rm(A.encoge_ms + A.vuela_ms);
+    if (!plan.fundido) { try { if (window.SANav && SANav.rocaGesto) SANav.rocaGesto("listo"); } catch (e) {} }   // Alma lo mira y se lo pasa
+    entregaAviso(lista, plan, despues, plan.fundido ? 0 : Math.max(0, llega - 2 * rm(A.recibe_ms)));
     plan.fila.forEach(function (f, i) { setTimeout(function () { destello(lista[i], plan, f); }, rm(f.espera_ms)); });
+    lista.slice(plan.fila.length).forEach(quitar);
+  }
+  /* La forma C (Juan, 18-dic-2026): el Coordinador baja hasta el primer anillo, lo recoge y sube con él (AlmaIsla.buscar);
+     los demás suben como destellos detrás de él. Si la isla se tapa en medio, el Coordinador vuelve a su casa y sale la A. */
+  function buscarTanda(lista, plan, despues) {
+    var REG = window.AlmaIslaReglas, A = REG.ARCHIVAR, L = REG.LOS4, E = REG.ENTREGA, x0 = lista[0], f0 = plan.fila[0], recogido = false;
+    try { if (window.SANav && SANav.rocaGesto) SANav.rocaGesto("listo"); } catch (e) {}   // Alma lo mira y se lo pasa
+    var a = x0.an.getBoundingClientRect(), now = performance.now();
+    x0.a0 = angulo(x0, now); x0.t0 = now; x0.per = Infinity;   // se queda quieto: el Coordinador va a su lugar
+    x0.sale = true; x0.el.classList.add("busca");   // su nombre se va: ya vienen por él
+    plan.fila.slice(1).forEach(function (f, i) { lista[i + 1].sale = true; });   // los que suben detrás ya no se tocan (ni se archivan)
+    AlmaIsla.buscar({ x: a.left + a.width / 2, y: a.top + a.height / 2 - A.punto - 2, tinte: f0.tinte, recoge: function () {   // el destello le cuelga justo sobre el anillo
+      recogido = true;
+      encoger(x0, f0, E.agarra_ms, E.agarra_ms); x0.el.classList.add("llega");   // se encoge y se apaga: ya va en su mano
+      setTimeout(function () { fuera(x0); }, rm(E.agarra_ms + A.recibe_ms));
+    } }).then(function (ok) {
+      if (ok) { entregaAviso(lista, Object.assign({}, plan, { aviso: "isla" }), despues, 0); return; }   // la isla se vio: el aviso va en ella
+      if (recogido) { entregaAviso(lista, plan, despues, 0); return; }
+      x0.el.classList.remove("busca"); x0.per = perDe(x0);   // no se pudo (la isla se tapó en medio): la A, el destello vuela solo
+      destello(x0, plan, f0);
+      entregaAviso(lista, plan, despues, Math.max(0, rm(A.encoge_ms + A.vuela_ms) - 2 * rm(A.recibe_ms)));
+    });
+    /* suben detrás de él: llegan a la isla justo después del Coordinador (baja, agarra y sube = 2 vuelos + agarra_ms) */
+    var tras = Math.max(0, 2 * L.sale_ms + E.agarra_ms - A.encoge_ms - A.vuela_ms);
+    plan.fila.slice(1).forEach(function (f, i) { setTimeout(function () { destello(lista[i + 1], plan, f); }, rm(tras) + rm(f.espera_ms)); });
     lista.slice(plan.fila.length).forEach(quitar);
   }
   function quitar(x) {

@@ -23,6 +23,11 @@ jobs:
         with:
           fetch-depth: 0
 
+      # La misma versión con que publica traslado.yml (el acortado usa el acorn de Node; Decisión 021).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.23.5"
+
       - name: Si cambió sa-nav.js o alma-client.js, su versión subió en las páginas
         run: |
           git fetch -q origin "$BASE"

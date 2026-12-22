@@ -3,6 +3,7 @@
 **Fecha:** 12-dic-2026 · **Quién decidió:** Juan (el pedido: «Alma pasa por encima o por detrás de los menús de navegación
 y se ve raro. Alma siempre debe empujarlos, como ya empuja los botones… se ven rígidos pero son blandos, como un líquido
 duro: ceden, se aplastan un poco, se apartan y vuelven con un rebote amortiguado»); cómo se hace, Claude (técnica)
+**Nota (22-dic-2026):** donde dice «Navegador» en la Barra de arriba, ahora es Notas (Decisión 148).
 
 ## Contexto
 En la siesta Alma pasea por toda la pantalla (el área de `siestaGeo` es la pantalla entera). Los botones sueltos del inicio

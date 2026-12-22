@@ -157,10 +157,18 @@ function envioGuardiaAplica_() {
   if (canal === 'app' || canal === 'hub' || canal === 'calle' || canal === 'whatsapp' || canal === 'llamada') return true;
   return canal === 'segundo_plano' && typeof AGENTE_APP_ !== 'undefined' && !!AGENTE_APP_;
 }
+/* Lo que viene de «Implementar» en Notas no es una orden de Juan en este turno: la nota pudo ser vieja o copiada de otra
+   persona y traer «escríbele a…» o «mándalo». Nunca envía: queda el borrador y Alma pregunta «¿Lo envío?». Se reconoce por
+   cómo empieza el pedido (notasPedido_, notasalma.js), así vale también si pasa a segundo plano o a la cola sin IA.
+   Decisión 148 (docs/decisiones/148-notas.md) */
+var ENVIO_NOTA_RE_ = /^\s*Implementa est(?:a idea|as ideas) de mis notas\b/;
+var ENVIO_POR_NOTA_ = 'el pedido viene de una nota guardada, no de una orden de Juan en este momento';
+function envioEsNota_(t) { return ENVIO_NOTA_RE_.test(String(t || '')); }
 /* El freno de las herramientas que envían: '' = puede salir; si no, el porqué (para la nota a Alma). adm: quien habla. */
 function envioFreno_(adm, pregunta) {
   if (typeof CONSULTA_APROBADA_ !== 'undefined' && CONSULTA_APROBADA_) return '';   // aprobada en Pendientes: es su sí (agentes.js)
   var aj = typeof borradorSiAjeno_ === 'function' ? borradorSiAjeno_(adm, envioTurnoTexto_(), pregunta) : ''; if (aj) return aj;   // un «sí» desde «Seguir» no vale para otra solicitud (pasosresumen.js, Decisión 147)
+  if (envioEsNota_(envioTurnoTexto_())) { if (ENVIO_FONDO_) ENVIO_FONDO_FRENOS_.push(ENVIO_POR_NOTA_); return ENVIO_POR_NOTA_; }
   if (!envioGuardiaAplica_()) return '';
   var t = envioTurnoTexto_(), c = typeof envioJuzgar_ === 'function' ? envioJuzgar_(t, '', envioConversacionTurno_(t)) : envioTurnoConfirma_(t);   // el modelo razona; las reglas, solo de red (entregable.js)
   if (!c.ok && ENVIO_FONDO_) ENVIO_FONDO_FRENOS_.push(c.por);
@@ -171,6 +179,7 @@ function envioFreno_(adm, pregunta) {
 function envioFrenoPregunta_() {
   if (ENVIO_FONDO_) return envioFreno_(null);
   var aj = typeof borradorSiAjeno_ === 'function' ? borradorSiAjeno_(null, envioTurnoTexto_(), true) : ''; if (aj) return aj;   // Decisión 147
+  if (envioEsNota_(envioTurnoTexto_())) return ENVIO_POR_NOTA_;
   if (!envioGuardiaAplica_()) return '';
   return envioEsPregunta_(envioTurnoTexto_()) ? 'el mensaje de Juan es una pregunta, no un pedido de enviar' : '';
 }
@@ -350,7 +359,7 @@ function envioJuanCorto_(t) {
   return t.length > ENVIO_JUAN_MAX_ ? t.slice(-ENVIO_JUAN_MAX_) : t;
 }
 /* Al encolar desde un turno con Juan delante (chat, calle, app, llamada): sus palabras de este turno. */
-function envioPalabrasTurno_() { try { return envioJuanCorto_(envioTurnoTexto_()); } catch (e) { console.error('envioPalabrasTurno_: ' + e); return ''; } }
+function envioPalabrasTurno_() { try { var t = envioTurnoTexto_(); return envioEsNota_(t) ? '' : envioJuanCorto_(t); } catch (e) { console.error('envioPalabrasTurno_: ' + e); return ''; } }
 /* Al encolar desde la llamada (secretaria con modo segundo_plano): lo que dijo antes de esta secretaria. */
 function envioPalabrasLlamada_(conv, pedido) { try { return envioJuanCorto_(envioLlamadaPalabras_(conv, pedido)); } catch (e) { console.error('envioPalabrasLlamada_: ' + e); return ''; } }
 /* Al ejecutar: palabras (una por pedido del grupo) → ENVIO_TURNO_ y la guardia prendida. */

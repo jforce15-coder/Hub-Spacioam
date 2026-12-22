@@ -147,7 +147,7 @@ function lugaresEn(fn, W, H) {
   vm.createContext(cx); vm.runInContext(fn + '\nthis.L = lugares();', cx);
   const L = cx.L; if (!L || !L.p) return { L, rel: null };
   const p = new Proxy(L.p, { get: (o, k) => o[k] || [NaN, NaN] }), c = el.chat, s = el.start, a = el.aj, r = (v) => (isNaN(v) ? 'falta' : Math.round(v));
-  /* cada botón respecto de su ancla: la Carpeta en espejo de Ajustes, el Navegador junto a Ajustes, el Silencio y el Compañero
+  /* cada botón respecto de su ancla: la Carpeta en espejo de Ajustes, Notas junto a Ajustes, el Silencio y el Compañero
      junto a «Pregúntale a Alma», Conferencia y Modo calle junto a «Iniciar llamada» */
   const rel = { 'b-arch': [r(p['b-arch'][0] - (W - a.right)), r(p['b-arch'][1] - a.top)], 'b-notas': [r(p['b-notas'][0] - a.left), r(p['b-notas'][1] - a.top)],
     'b-mudo': [r(p['b-mudo'][0] - c.left), r(p['b-mudo'][1] - c.top)], 'comp-ind': [r(p['comp-ind'][0] - c.left), r(p['comp-ind'][1] - c.top)],

@@ -6064,7 +6064,7 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
     try { ENVIO_ORDEN_ANTES_ = envioOrdenAntes_(previos, texto); } catch (e) { ENVIO_ORDEN_ANTES_ = ''; console.error('envioOrdenAntes_: ' + e); }   // contesta «¿Qué le digo?»: su orden de antes sigue viva
     try { ENVIO_PREVIO_ = envioPrevio_(previos); } catch (e) { ENVIO_PREVIO_ = ''; }   // lo que lee el juez de envíos (entregable.js)
     try { ag = opAgente_(adm, pedido, canal, fotos || [], previos); r = { respuesta: opSinMarcas_(ag.respuesta) }; hechas = ag.hechas; }
-    catch (e) { console.error('opAgente_: ' + (e.stack || e)); r = { respuesta: 'Tuve un problema procesando tu mensaje. Intenta de nuevo.' }; }
+    catch (e) { console.error('opAgente_: ' + (e.stack || e)); r = { respuesta: 'Tuve un problema procesando tu mensaje. Intenta de nuevo.', fallo: true }; }
     finally { ENVIO_TURNO_ = ''; ENVIO_ORDEN_ANTES_ = ''; ENVIO_PREVIO_ = ''; }
   } else {
     const raw = claude_(CFG.MODELO_REDACTOR, 900, prompt_('OPERATIVO'), user, 0.2, fotos || []);
@@ -6108,6 +6108,8 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
   if (out.temaChat && alma) alma.tema_nombre = out.temaChat.nombre;   // «Finanzas · Cupos de Google» en el mensaje de Alma (#1102 T2)
   if (turno.borrador) out.borrador = turno.borrador;
   if (turno.paraJuan) out.paraJuan = true;
+  if (turno.claude) out.claude = turno.claude;   // qué pasó con el pedido a Desarrollo: Notas lo sigue hasta que se une (notasalma.js)
+  if (r.fallo) out.fallo = true;   // la respuesta es la disculpa, no un resultado
   if (conversar) out.conversar = true;
   if (EQ_MOSTRAR_ && (canal === 'app' || canal === 'hub')) out.equipo = EQ_MOSTRAR_;   // la página abre las esferas del equipo (js/alma-equipo.js)
   try { const sug = sugeridaDelTurno_(adm, canal, ag, turno); if (sug) out.sugerida = sug; } catch (e) { console.error('sugeridaDelTurno_: ' + e); }   // la Pregunta sugerida: solo internos, chat de texto (sugerida.js)

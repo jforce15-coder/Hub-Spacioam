@@ -1,6 +1,7 @@
 # 144 · El aviso del inicio va dentro de la Tarjeta de la hora
 **Estado:** vigente
 **Fecha:** 18-dic-2026 · **Quién decidió:** Juan (qué) · Claude (técnica: cómo)
+**Nota (22-dic-2026):** donde dice «Navegador» en la Barra de arriba, ahora es Notas (Decisión 148).
 
 ## Contexto
 Juan, 18-dic-2026, con la captura del iPhone en la app (el aviso «toca para decidir» encima de la Barra de arriba):

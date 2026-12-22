@@ -82,7 +82,7 @@
   .ajustes.col { right: auto; top: 0; left: 0; z-index: 891; }
   body:has(.san-ov.suelta) .ajustes.col { opacity: 0 !important; pointer-events: none !important; }
   /* Dónde va cada botón chico (Juan, 18-nov-2026: «los siento muy apretados todos»; los ubica lugares()): la Carpeta arriba
-     a la izquierda, en la fila de Ajustes; el Navegador arriba a la derecha, junto a Ajustes (quieto); el indicador del
+     a la izquierda, en la fila de Ajustes; Notas arriba a la derecha, junto a Ajustes (quieto); el indicador del
      Compañero arriba y afuera del Silencio, y el Modo calle en espejo, arriba y afuera de Conferencia. El Silencio, junto a Chat.
      Una sola disposición del inicio (Juan, 11-dic-2026): en el iPad y la computadora van en el mismo lugar que en el
      teléfono; los rieles de vidrio de los bordes se retiraron. Decisión 030 (docs/decisiones/030-una-sola-disposicion-inicio.md) */
@@ -2058,7 +2058,7 @@ window.AlmaLatido = (function () {
 <div class="hola" id="hola" data-fisica="menu" data-fisica-grupo="arriba" data-al-paso="sigue" data-sa-aviso-cede aria-live="polite"></div>
 <div id="tb-hora" data-fisica="menu" data-fisica-grupo="arriba" data-al-paso="sigue" data-sa-aviso-cede aria-hidden="true"></div>
 <!-- El lugar del aviso: el centro de la Barra de arriba. Un aviso que sale solo (SADestino, js/sa-destino.js) nace aquí dentro
-     y la hora y el saludo le ceden su lugar; Carpeta, Navegador y Ajustes no se mueven. Decisión 144 (docs/decisiones/144-el-aviso-va-en-la-hora.md) -->
+     y la hora y el saludo le ceden su lugar; Carpeta, Notas y Ajustes no se mueven. Decisión 144 (docs/decisiones/144-el-aviso-va-en-la-hora.md) -->
 <div id="aviso-hora" data-sa-aviso-lugar="ini-arriba" data-fisica="menu" data-fisica-grupo="arriba" data-al-paso="sigue" role="status" aria-live="polite"></div>
 <!-- Alma guía: la frase de Alma con la música y el Moment arriba de la roca (js/alma-guia.js). Decisión 121 (docs/decisiones/121-alma-guia.md) -->
 <div class="alma-guia" id="alma-guia" data-fisica="menu" data-al-paso="blando" aria-label="Alma guía" hidden></div>
@@ -7386,7 +7386,7 @@ window.SAPulso = {
   function visible(c) { var r = AlmaCaja(c); return r && r.width && AlmaApertura.seVe(c) && !AlmaApertura.escondido(c) ? r : null; }
   /* Dónde va cada botón chico (Juan, 18-nov-2026: «los siento muy apretados todos»): el Silencio a la izquierda de «Chat»
      y Conferencia a la derecha de «Iniciar llamada», como siempre; el indicador del Compañero arriba y afuera del Silencio y
-     el Modo calle en espejo; la Carpeta arriba a la izquierda, en la fila de Ajustes; el Navegador arriba a la derecha, junto
+     el Modo calle en espejo; la Carpeta arriba a la izquierda, en la fila de Ajustes; Notas arriba a la derecha, junto
      a Ajustes, quieto y lejos de las órbitas.
      Una sola disposición del inicio (Juan, 11-dic-2026: «en el iPad la posición de todo… debe ser exactamente igual que la
      versión móvil… la carpeta… en la misma posición»): la misma cuenta en el teléfono, el iPad y la computadora, sin rama
@@ -7436,7 +7436,7 @@ window.SAPulso = {
     var xa = hayAj ? Math.max(16, W - ra.right) : 16, ya = hayAj ? ra.top : 14;
     document.querySelectorAll("#sa-nav-root .san-pendb").forEach(function (b) { var r = AlmaCaja(b); if (r.width && r.left < W / 2) { xa = Math.max(xa, r.right + 14); ya = r.top; } });
     p["b-arch"] = [Math.round(xa), Math.round(ya)];
-    /* el Navegador: arriba, en la fila de la campana y Ajustes, a la izquierda de Ajustes (en espejo de la Carpeta). Quieto:
+    /* Notas: arriba, en la fila de la campana y Ajustes, a la izquierda de Ajustes (en espejo de la Carpeta). Quieto:
        no depende del tamaño de la roca (que respira y crece con la voz) ni del saludo, y queda lejos de las órbitas de los
        pedidos y de las esferas (Juan, 19-nov-2026: «está muy cerca de las órbitas… debería estar estático»). */
     p["b-notas"] = [Math.round((hayAj ? ra.left - 8 - ra.width : W - 56 - 14 - 40)), Math.round(hayAj ? ra.top : ya)];   // dentro de la barra de arriba, a 8 de Ajustes (T8)

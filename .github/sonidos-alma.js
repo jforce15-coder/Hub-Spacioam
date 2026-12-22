@@ -28,13 +28,32 @@ for (const n of ['inicio', 'fin'].concat(BARRA)) {
 }
 try { cp.execFileSync('python3', [path.join(raiz, 'tools/sonidos-de-alma.py'), '--revisar'], { stdio: 'pipe' }); }
 catch (e) { falla('tools/sonidos-de-alma.py --revisar falló:\n' + String(e.stdout || e.message)); }
+// los archivos del repo son, byte a byte, los que hace hoy el generador (si cambias el .py, vuelve a generarlos)
+try {
+  const tmp = fs.mkdtempSync(path.join(require('os').tmpdir(), 'sonidos-'));
+  cp.execFileSync('python3', [path.join(raiz, 'tools/sonidos-de-alma.py'), '--solo', tmp], { stdio: 'pipe' });
+  for (const f of fs.readdirSync(tmp)) {
+    const repo = path.join(raiz, 'assets/alma/sonidos', f);
+    if (!fs.existsSync(repo) || !fs.readFileSync(repo).equals(fs.readFileSync(path.join(tmp, f))))
+      falla(`assets/alma/sonidos/${f} no es el que hace tools/sonidos-de-alma.py: corre python3 tools/sonidos-de-alma.py (y --app ../alma-app para la app)`);
+  }
+} catch (e) { falla('no pude correr tools/sonidos-de-alma.py: ' + e.message); }
 
 // 2 · una sola puerta
-const re = new RegExp('alma-(' + BARRA.join('|') + ')\\b');
-for (const f of fs.readdirSync(path.join(raiz, 'js'))) {
-  if (!/\.js$/.test(f) || f === 'sa-nav.js') continue;
-  const s = fs.readFileSync(path.join(raiz, 'js', f), 'utf8');
-  if (re.test(s)) falla(`js/${f} nombra un sonido de barra («${s.match(re)[0]}»): usa SANav.sonido("${s.match(re)[1]}"), la única puerta`);
+const re = new RegExp('alma-(' + BARRA.join('|') + ')\\.(wav|m4a|mp3)');
+const mirar = [];
+for (const dir of ['js', 'alma', 'ds']) {
+  const abs = path.join(raiz, dir); if (!fs.existsSync(abs)) continue;
+  (function rec(a, rel) { for (const e of fs.readdirSync(a, { withFileTypes: true })) {
+    if (e.name === 'node_modules') continue;
+    if (e.isDirectory()) rec(path.join(a, e.name), rel + '/' + e.name);
+    else if (/\.(js|html)$/.test(e.name)) mirar.push(rel + '/' + e.name);
+  } })(abs, dir);
+}
+for (const f of mirar) {
+  if (f === 'js/sa-nav.js') continue;
+  const s = fs.readFileSync(path.join(raiz, f), 'utf8');
+  if (re.test(s)) falla(`${f} toca un sonido de barra («${s.match(re)[0]}»): usa SANav.sonido("${s.match(re)[1]}"), la única puerta`);
 }
 
 // 2b · la isla no suena con un paso de Los 4 (Marta, Consejo 22-dic-2026: unas 3 veces por minuto no es «importante»)
@@ -53,18 +72,20 @@ async function reglas() {
   const armar = (enApp, ua) => {
     const T = { ahora: 100000, mandados: [], tocados: [], toque: null };
     const clases = new Set();
-    const d = { hidden: false, documentElement: { classList: { contains: (c) => clases.has(c) }, hasAttribute: () => false },
-      addEventListener: (ev, f) => { if (ev === 'pointerdown') T.toque = f; } };
+    const attrs = new Set();
+    const d = { hidden: false, documentElement: { classList: { contains: (c) => clases.has(c) }, hasAttribute: (a) => attrs.has(a) },
+      addEventListener: (ev, f) => { if (ev === 'pointerdown') T.toque = f; if (ev === 'visibilitychange') T.vuelve = f; } };
     function AudioContext() { this.state = 'running'; this.destination = {};
       this.decodeAudioData = (b, ok) => ok({ m: b.m });
       this.createBufferSource = () => ({ connect() {}, start() { T.tocados.push(this.buffer.m); } }); }
-    const w = { performance: { now: () => 5000 }, AudioContext, navigator: { userAgent: ua || 'Mozilla/5.0 (Macintosh)', platform: 'MacIntel', maxTouchPoints: 0 } };
+    T.reloj = 5000;
+    const w = { performance: { now: () => T.reloj }, AudioContext, navigator: { userAgent: ua || 'Mozilla/5.0 (Macintosh)', platform: 'MacIntel', maxTouchPoints: 0 } };
     if (enApp) w.webkit = { messageHandlers: { alma: { postMessage: (m) => T.mandados.push(m) } } };
     const fetch = (u) => Promise.resolve({ arrayBuffer: () => ({ m: u.replace(/^.*alma-|\.wav$/g, '') }) });
     const AL = { on: false, min: false, sesTok: '' };
     const DateD = { now: () => T.ahora };
     const p = new Function('w', 'd', 'AL', 'Date', 'performance', 'fetch', codigo)(w, d, AL, DateD, w.performance, fetch);
-    return { fn: p.sonar, campana: p.campana, T, d, AL, clases };
+    return { fn: p.sonar, campana: p.campana, T, d, AL, clases, attrs };
   };
   const espera = () => new Promise((r) => setImmediate(r));
   let x = armar(false);
@@ -81,8 +102,12 @@ async function reglas() {
   x.AL.sesTok = ''; x.campana(); x.T.ahora += 500; probar('junto a la campana de inicio o fin calla', x.fn('abajo-abre') === false);
   x.T.ahora += 3000; x.d.hidden = true; probar('con la página al fondo calla', x.fn('abajo-abre') === false);
   x.d.hidden = false; x.clases.add('sa-calma'); probar('en Modo calma calla', x.fn('abajo-abre') === false);
-  x.clases.delete('sa-calma'); probar('un momento desconocido no suena', x.fn('inicio') === false && x.fn('cualquiera') === false);
+  x.clases.delete('sa-calma'); x.attrs.add('data-calma'); probar('con data-calma calla', x.fn('abajo-abre') === false);
+  x.attrs.delete('data-calma'); x.T.vuelve(); x.T.ahora += 1000; probar('al volver del fondo calla un momento', x.fn('abajo-abre') === false);
+  x.T.ahora += 3000; probar('un momento desconocido no suena', x.fn('inicio') === false && x.fn('cualquiera') === false);
   probar('y después sí suena', x.fn('abajo-abre') === true);
+  x = armar(false); x.T.reloj = 1000; x.T.toque(); await espera(); await espera();
+  probar('el inicio recién abre: nada suena', x.fn('clave') === false);
   x = armar(false, 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_0)');
   x.T.toque(); await espera(); await espera();
   probar('en un Safari de iPhone sin sesión de audio «ambient» calla (no corta la música de otra app)', x.fn('clave') === false);

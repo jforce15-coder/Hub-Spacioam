@@ -21,7 +21,8 @@ import wave
 SR = 48000
 AQUI = os.path.dirname(os.path.abspath(__file__))
 DESTINO = os.path.join(AQUI, "..", "assets", "alma", "sonidos")
-BARRA_MAX = 0.30  # spec R-02: los sonidos de barra duran menos de 0,3 s
+BARRA_MAX = 0.30
+GOLPE_MAZO = 10 ** (-20 / 20) * 3  # el ruido del mazo, unos −20 dB bajo el parcial 1 (el ruido filtrado sale ~3 veces más bajo)  # spec R-02: los sonidos de barra duran menos de 0,3 s
 
 G3, D4, E4, A4 = 196.0, 293.66, 329.63, 440.0
 
@@ -76,7 +77,7 @@ def nota(buf, t0, frec, dur, razones=(1, 3.93, 9.24), amps=(1, 0.30, 0.08),
     if mazo and rnd is not None:
         m = int(0.004 * SR)
         ruido = paso_bajo([rnd.uniform(-1, 1) for _ in range(m)], 2200)
-        g = 10 ** (-20 / 20) * 3
+        g = GOLPE_MAZO
         for i in range(m):
             if n0 + i < len(buf):
                 buf[n0 + i] += ruido[i] * g * (1 - i / m)
@@ -107,10 +108,6 @@ def tembleque(base, hz=9.0, cents=15.0, apaga=0.15):
     return f
 
 
-def barrido_y_nota(f0, f1, ts):
-    return lambda t: f0 * (f1 / f0) ** min(1.0, t / ts)
-
-
 def generar():
     rnd = random.Random(7)
     s = {}
@@ -134,10 +131,10 @@ def generar():
     s["alma-isla-cierra"] = (terminar(b, -22), -22, True)
     # Arriba (gota): barrido rápido y nota de madera.
     b = ceros(0.18)
-    nota(b, 0.0, barrido_y_nota(300, 520, 0.035), 0.18, escala_tau=0.18 / 0.9, rnd=rnd)
+    nota(b, 0.0, exp_curva(300, 520, 0.035), 0.18, escala_tau=0.18 / 0.9, rnd=rnd)
     s["alma-arriba-crece"] = (terminar(b, -25), -25, True)
     b = ceros(0.16)
-    nota(b, 0.0, barrido_y_nota(520, 290, 0.035), 0.16, escala_tau=0.16 / 0.9, rnd=rnd)
+    nota(b, 0.0, exp_curva(520, 290, 0.035), 0.16, escala_tau=0.16 / 0.9, rnd=rnd)
     s["alma-arriba-encoge"] = (terminar(b, -27), -27, True)
     # Abajo (vidrio cálido): dos golpecitos.
     vidrio = dict(razones=(1, 2.76, 5.40), amps=(1, 0.30, 0.08), taus=(0.07, 0.04, 0.02))
@@ -183,7 +180,11 @@ def main(args):
         print(f"OK: {len(sonidos)} sonidos")
         return
     destinos = [DESTINO]
+    if "--solo" in args:   # --solo <carpeta>: escribe solo ahí (lo usa .github/sonidos-alma.js para comparar)
+        destinos = [args[args.index("--solo") + 1]]
     if "--app" in args:
+        if args.index("--app") + 1 >= len(args):
+            sys.exit("--app necesita la carpeta de alma-app (p. ej. --app ../alma-app)")
         destinos.append(os.path.join(args[args.index("--app") + 1], "Alma", "Recursos", "Sonidos"))
     for d in destinos:
         os.makedirs(d, exist_ok=True)

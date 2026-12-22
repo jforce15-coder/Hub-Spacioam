@@ -362,7 +362,7 @@
        suelta (devuelve cómo dejar de oír); noLlego() lo soltado, para avisarlo; noLlegoVisto(cid) ya se avisó. */
     cola: { mandar: colaMandar, pendientes: colaPendientes, oir: colaOir, noLlego: colaNoLlego, noLlegoVisto: colaNoLlegoVisto, enAparato: function () { return !COLA.lsMalo; }, vaciar: function () { colaFallas0(); colaAgenda(); } },
     /* Plataforma de pruebas (4-dic-2026, apps-script/pruebahistorial.js): el historial (nada se borra) y abrir sin probar */
-    pruebasHistorial: function (o) { return call('pruebasHistorial', o && o.primeros ? { primeros: o.primeros } : {}); },   // { primeros: 10 }: solo lo de arriba (rápido, 7-dic-2026)
+    pruebasHistorial: function (o) { return call('pruebasHistorial', o && o.todo ? { todo: 1 } : o && o.primeros ? { primeros: o.primeros } : {}); },   // solo las de elegir; { primeros: 10 }: solo lo de arriba (rápido, 7-dic-2026); { todo: 1 }: el Historial entero (Novedades)
     pruebaDetalle: function (id) { return call('pruebaDetalle', { id: id }); },
     /* Mapas en Alma (6-dic-2026, apps-script/mapas.js · alma/mapas.html): los borradores, rehacer el mapa e Implementar */
     mapasBorradores: function () { return call('mapasBorradores', {}); },

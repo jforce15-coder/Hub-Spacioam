@@ -283,7 +283,8 @@
     ".sap.mat .sap-resp .si,.sap.mat .sap-fin button,.sap.mat .sap-nota button{background:var(--negro);color:var(--sobre-negro)}",
     ".sap.mat .sap-aviso{background:var(--negro)}.sap.mat .sap-menu button svg{color:var(--naranja)}",
     ".sap.mat .sap-lente .sap-no{overflow-wrap:normal;word-break:normal;hyphens:none}",   // nunca partir una palabra a la mitad
-    "@media (min-width:700px){.sap.mat .sap-lente .sap-op,.sap.mat .sap-lente .sap-op.on{flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:64px;padding:6px 8px}}",   // en el iPad la columna es angosta y sobra alto: la letra arriba, el nombre debajo
+    "@media (max-width:389px){.sap.mat .sap-lente{gap:6px}.sap.mat .sap-lente .sap-op:not(.sap-otra){padding:5px 3px;gap:4px}}",   // en el iPhone angosto cada opción se lee entera
+    "@media (min-width:700px){.sap.mat .sap-lente .sap-op:not(.sap-otra){flex-direction:column;align-items:flex-start;justify-content:center;gap:4px;min-height:64px;padding:6px 8px}.sap.mat .sap-lente .sap-otra{align-self:stretch}}",   // en el iPad la columna es angosta y sobra alto: la letra arriba, el nombre debajo
     /* La distribución de Pruebas v2 (Juan, 16-dic-2026): arriba el prototipo; JUSTO debajo, pegadas, las decisiones (.sap-dec);
        abajo Instrucciones o Ajustes con PROTO.ajustes del alto. Tocar el prototipo lo agranda y minimiza los Ajustes (.grande);
        tocarlos los abre. Un resorte suave, una sola pantalla sin bajar (la lista de Ajustes se desliza por dentro). */

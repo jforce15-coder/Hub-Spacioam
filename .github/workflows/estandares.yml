@@ -842,6 +842,8 @@ jobs:
       - name: Limpieza de mañana sin código del equipo, nunca urgente; la limpieza que falta sí (dobles)
         # 5-dic: Juan (#1329): «una limpieza sin códigos del día de mañana nunca debe ser considerada como urgente… La limpieza, sí.»
         run: node .github/limpieza-sin-codigo.js apps-script
+      - name: Ajustes de Epi por el robot, la hora de un solo trabajo y el código permanente sin mostrarlo ni pisar los demás (dobles)
+        run: node .github/epi-ajustes.js
       - name: Pedidos en órbita, rápido cerca y largo lejos, check que se va, sin porcentajes ni datos sensibles y sin movimiento si se pide (dobles)
         # 13-nov: Juan quiere ver en el inicio lo que Alma sigue trabajando en segundo plano (#509 T3, prototipo «C · Órbita»).
         run: node .github/orbita.js apps-script

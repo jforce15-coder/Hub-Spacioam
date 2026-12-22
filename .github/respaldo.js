@@ -119,6 +119,7 @@ const BASE = {
   ok(!JSON.stringify(r).includes('huella'), '5. no devuelve el valor');
   const igual = c.rspRestaurar_({ fecha: '2026-12-02', clave: 'KINDLE_PANTALLAS' });
   ok(igual.ok && igual.cambio === false, '5. si ya está igual, no cambia nada');
+  ok(/Ajustes/.test(c.rspRestaurar_({ fecha: '2026-12-02', clave: 'CLAUDIO_API_TOPE_JUAN' }).error), '5. el tope de gasto de Claudio no se restaura: es de Juan');
   ok(!c.rspRestaurar_({ fecha: '2026-12-02', clave: 'ANTHROPIC_KEY' }).ok, '5. una llave no se restaura');
   ok(!c.rspRestaurar_({ fecha: '2026-12-02', clave: 'GIPHY_KEY' }).ok, '5. una llave de Ajustes tampoco');
   ok(!c.rspRestaurar_({ fecha: '2026-11-01', clave: 'KINDLE_PANTALLAS' }).ok, '5. sin respaldo de esa fecha: no');

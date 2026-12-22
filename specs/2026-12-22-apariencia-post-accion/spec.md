@@ -16,7 +16,7 @@ El video se vio el 22-dic-2026 (fotos clave, nada de él queda en el repo). De a
 5. **Asentar**: al terminar, todo vuelve quieto; nada se queda prendido.
 
 ## Solución: tres formas para elegir (banco)
-`banco.html` (escena oscura con la Isla y Los 4; acción de ejemplo «Archivar»). Los 4 son la pieza de siempre
+`banco.html.txt` (es el HTML del banco; va con .txt para que no se tome como pantalla del Hub. Escena oscura con la Isla y Los 4; acción de ejemplo «Archivar»). Los 4 son la pieza de siempre
 (`SAPiezas.los4`, copiada tal cual; Decisión 136) con sus estados (trabaja, en cola, listo). Un solo bucle de animación
 que se apaga al terminar; sin vidrio; con «reducir movimiento», los pasos cambian sin viaje.
 - **A · Relevo**: en la isla, cada uno se enciende por turno (crece y pasa a «trabaja») y le pasa el trabajo al

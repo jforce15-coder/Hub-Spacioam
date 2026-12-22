@@ -23,7 +23,7 @@ fallar) cuando quedan menos de 150 KB para el tope.
 **22-dic-2026:** el Hub llegó a 4,98 MB. Se midió antes de elegir: sacar los textos y tablas más grandes daba menos de 100 KB
 y sumaba una lectura de red a cada uso; funciones que nadie nombra, 8 KB. El Hub pasa además por `traslado/acortar.js`
 (`"acortar": true` en `traslado/proyectos.json`; los otros proyectos no): nombres de parámetros y variables de adentro de cada
-función, funciones sin nombre pasadas como argumento a flecha, `true` y `false` a `!0` y `!1`, y el `;` que sobra. Bajó a
+función, funciones sin nombre que recibe un método de lista o de texto (lista cerrada: `map`, `filter`, `sort`…) a flecha, `true` y `false` a `!0` y `!1`, y el `;` que sobra. Bajó a
 4,53 MB. Se decide con ámbitos reales sobre el árbol de acorn, y cada publicación revisa que el árbol de antes y el de después
 sean el mismo programa (nodo por nodo, línea por línea, cada nombre a su misma variable); si no, ese archivo sube solo compactado.
 La huella que recibe el Mudador lleva la marca del acortador (`huella` en `traslado/empacar.js`): poner, quitar o cambiar el
@@ -50,6 +50,7 @@ se borran a ciegas); solo la copia que corre en Google va sin ellos.
 - No borres comentarios del repo para achicar: ya no cuentan en lo que se sube.
 - No acortes nombres globales, propiedades ni nombres de función: activadores, el robot y `google.script.run` llaman por nombre, y
   `funcionIA_` lee el nombre de la función en `new Error().stack` para saber qué tarea gastó.
+- No hagas flecha una función que recibe otra cosa que esos métodos: quien la recibe podría usarla con `new` o con su `prototype`.
 - No leas el texto de una función del Hub (`fn.toString()`): lo publicado tiene los nombres cortos (hay un check).
 - Un error de Google puede decir «a is not a function»: `a` es el nombre corto; la línea es la misma del repo, míralo ahí.
 - No reemplaces acorn por una expresión regular: confunde el «//» de una URL o de una regex con un comentario.

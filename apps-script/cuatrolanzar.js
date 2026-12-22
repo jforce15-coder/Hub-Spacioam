@@ -784,6 +784,8 @@ function cuatroLAfuera_(adm, rol, af, inp) {
   }
   if (af.tipo === 'propuesta' || af.tipo === 'guardia') {
     var h = CUATRO_L_ENVIA_[inp.para], entrada = inp.para === 'huesped' ? { codigo: String(inp.a), texto: String(inp.texto) } : { persona: String(inp.a), texto: String(inp.texto) };
+    var fueraS = typeof agSocioFuera_ === 'function' ? agSocioFuera_(h, entrada) : '';   // Decisión 160 (docs/decisiones/160-socios-sin-contacto-operativo.md)
+    if (fueraS) return { r: { ok: false, error: fueraS } };
     var tr = cuatroLTrabajo_(), n2 = tr.nec[af.pedido] || {};
     if (af.tipo === 'propuesta') {
       var pid = '';

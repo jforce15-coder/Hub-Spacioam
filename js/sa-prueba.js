@@ -1568,7 +1568,7 @@
         S.ver[g] = k ? "" : antes || ""; if (k === OTRA) S.otraTx[g] = "";
         var todas = k && S.ops.every(function (x) { return S.anot.eleccion[x.grupo] && S.anot.eleccion[x.grupo].k; });
         aviso(cid && !r.enAparato ? "Quédate un momento hasta que se guarde." : k ? (k === OTRA ? "Elegiste tu versión." : "Elegiste " + k + ".") + (todas ? " Ya puedes volver ‹" : " ↺ lo deshace.") : "Volvieron todas las opciones de " + (gr.titulo || "la pregunta") + ".", cid && !r.enAparato ? 0 : 4600);
-        if (k) try { if (w.SANav && SANav.sonido) SANav.sonido("clave"); } catch (e) {}   // Elegir confirma (es instantáneo: Decisión 137): botón clave; deshacer no suena (Decisión 154 (docs/decisiones/154-sonidos-de-alma.md))
+        if (k) try { if (w.SANav && SANav.sonido) SANav.sonido("clave"); } catch (e) {}   // Elegir confirma (es instantáneo: Decisión 137): botón clave; deshacer no suena (Decisión 158 (docs/decisiones/158-sonidos-de-alma.md))
         herramientas(); invitarVolver();
       }
       /* La única salida de una elección: ALMA.cola.mandar (guarda en el aparato y reintenta). Sin ella (una página sin

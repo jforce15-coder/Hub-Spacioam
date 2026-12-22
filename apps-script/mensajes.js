@@ -5,7 +5,7 @@
    · Cada aviso (vozAvisoPoner_, voz.js, la única puerta) guarda su contexto con mensajeContexto_: qué pasó, por qué te llega,
      las opciones (la recomendada marcada) y dónde se decide. Sin qué pasó, vozAvisoPoner_ no lo guarda. El por qué sale
      del tipo del aviso (notifTipo_) si quien avisa no lo dio; quien pide una decisión pasa sus opciones en o.contexto.
-   · En la pantalla bloqueada sigue saliendo lo que dicen los ajustes (sin vista previa, «Alma te dejó un mensaje»): el
+   · En la pantalla bloqueada sigue saliendo lo que dicen los ajustes (sin vista previa, solo de qué tipo es): el
      contexto completo vive DENTRO de la app.
    · Al tocar la notificación, la app abre ese mensaje (SADestino, js/sa-destino.js: ?ver=noti:av:<id>:<ts>) y al abrir
      Alma con mensajes sin leer de las últimas MENSAJE_VENTANA_H_ horas aparece el más reciente en una ventanita hasta que
@@ -104,6 +104,7 @@ function mensajeVestir_(a, adm, leidos) {
   var s = {}; try { s = vozAvisoSalida_(a, rets, pends, adm.nombre) || {}; } catch (e) {}
   var ctx = mensajeContexto_(a.texto, { contexto: a.ctx || null, origen: a.origen, tipo: a.tipo, nivel: a.nivel });
   var donde = s.abrir && s.abrir.t !== 'noti' ? s.abrir : null;   // el renglón en Notificaciones es este mismo mensaje
+  if (!donde && !s.orbita && s.pendiente) donde = { t: 'noti', id: String(s.pendiente) };   // su tarjeta para leer, con el detalle completo
   /* «Ver el estado de cuenta» del Pago de tarjetas abre el correo del banco (tarjetas.js; irDonde 'correo', js/sa-destino.js). */
   if (/^tarjetas_/.test(String(a.tipo || '')) && typeof tarjDonde_ === 'function') { try { donde = tarjDonde_(a.id) || donde; } catch (e) {} }
   var out = { id: 'av:' + a.id + ':' + a.ts, ts: a.ts, titulo: mensajeLimpio_(a.titulo || s.titulo || '', 80), texto: a.texto, datos: a.datos || s.lineas || [],

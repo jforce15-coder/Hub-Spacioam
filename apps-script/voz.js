@@ -1990,6 +1990,7 @@ function vozAvisoPoner_(adm, texto, retId, o) {
        la cola (VOZ_AVISOS, de todos los administradores) no lo lleva. Decisión 091 (docs/decisiones/091-la-decision-con-su-recomendada.md) */
     var ctxG = null; try { ctxG = typeof mensajeContextoGuardar_ === 'function' ? mensajeContextoGuardar_(o) : null; } catch (e) {}
     if (ctxG && ctxG.opciones && ctxG.opciones.length) nuevo.decide = true;   // espera una decisión: lo único que sale solo (Decisión 099)
+    if (o.historial === false) nuevo.sin_historial = true;   // no se guarda: al tocarlo abre su tarjeta, no su ventanita (avisoAbrir_)
     if (o.privado) nuevo.privado = true;   // lo de sus tarjetas: el push va sin título, líneas ni dígitos (pushAppCuerpo_)
     if (o.prueba) nuevo.prueba = true;   // «Probar con Siri» desde el Hub web (notifPruebaApi_): la app la arma con Siri y no la dice
     try { var ped = abrePedidosDe_(adm, o); if (ped.length) nuevo.pedidos = ped; } catch (e) {}
@@ -2106,8 +2107,11 @@ function vozAvisoSalida_(a, rets, pends, nombre, op) {
    (vozAvisos) y la push (pushapp.js), y la app solo la sigue (alma-app NotifPush.destino):
      · conv: un huésped (su conversación en el Hub, ?conv=<reserva o conversación>);
      · pend: una tarjeta que necesita su sí (Pendientes, abierta en esa tarjeta);
-     · orbita: el resultado de un pedido o un tema (el chat de la roca con ese id, #583);
-     · noti: lo demás, en Notificaciones, abierto en su renglón (la tarjeta para leer o el aviso).
+     · noti: lo demás, el aviso mismo en su ventanita, con lo que pasó (av:<id>:<hora>); desde ahí, «Ver todo» lleva al chat de
+       su pedido o a su tarjeta. Antes el resultado de un pedido abría el chat y le preguntaba a Alma qué había pasado: se
+       esperaba una respuesta para leer lo que el aviso ya decía (Juan, 22-dic-2026).
+       Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md)
+     · orbita o la tarjeta para leer: solo si el aviso no se guardó.
    Solo ids con letras, números y «:_.-» (nunca llegan a la página otra cosa). → { t, id } o null. */
 var AVISO_ABRIR_ID_RE_ = /^[A-Za-z0-9:_.\-]{1,120}$/;
 function avisoAbrir_(a, pd, orb) {
@@ -2116,9 +2120,9 @@ function avisoAbrir_(a, pd, orb) {
   if (a.prueba) return null;
   return (a.conv && de('conv', a.conv))
     || (pd && pd.tipo === 'atencion' && de('pend', pd.id))
+    || (a.lista || a.sin_historial ? null : de('noti', 'av:' + a.id + ':' + a.ts))
     || (orb && de('orbita', orb))
-    || (pd && de('noti', pd.id))
-    || (a.lista ? null : de('noti', 'av:' + a.id + ':' + a.ts));
+    || (pd && de('noti', pd.id));
 }
 /* Cuántas cosas está trabajando Alma en segundo plano para él (delta +1 al empezar, −1 al terminar; 0 solo consulta).
    Cada una caduca a los 30 min por si algo se cayó a medio camino. */

@@ -15,11 +15,11 @@
        (si · oculto · no) para los avisos que van a todos.
    Check con dobles: .github/notif-ajustes.js. */
 var NOTIF_TIPOS_ = [
-  { k: 'urgentes', n: 'Urgentes', d: 'Lo que no puede esperar: un huésped esperando al equipo, una promesa vencida o lo que vigilas.' },
-  { k: 'huespedes', n: 'Huéspedes', d: 'Mensajes, casos y cambios de reserva de los huéspedes.' },
-  { k: 'equipo', n: 'Equipo', d: 'Lo que te pide o te cuenta el equipo, y los encargos que cumplen.' },
-  { k: 'socios', n: 'Socios', d: 'Lo que te piden los socios.' },
-  { k: 'pendientes', n: 'Pendientes de Alma', d: 'Lo que Alma terminó o necesita de ti: cambios, correos, vuelos, vigilancias.' }
+  { k: 'urgentes', n: 'Urgentes', g: 'Algo urgente te espera', d: 'Lo que no puede esperar: un huésped esperando al equipo, una promesa vencida o lo que vigilas.' },
+  { k: 'huespedes', n: 'Huéspedes', g: 'Novedad de un huésped', d: 'Mensajes, casos y cambios de reserva de los huéspedes.' },
+  { k: 'equipo', n: 'Equipo', g: 'Novedad del equipo', d: 'Lo que te pide o te cuenta el equipo, y los encargos que cumplen.' },
+  { k: 'socios', n: 'Socios', g: 'Novedad de un socio', d: 'Lo que te piden los socios.' },
+  { k: 'pendientes', n: 'Pendientes de Alma', g: 'Novedad de tus pendientes', d: 'Lo que Alma terminó o necesita de ti: cambios, correos, vuelos, vigilancias.' }
 ];
 var NOTIF_VISTAS_ = ['siempre', 'desbloqueado', 'nunca'];
 var NOTIF_AGRUPAR_ = ['auto', 'tipo', 'no'];
@@ -112,10 +112,28 @@ function notifPruebaApi_(ses) {
 }
 
 /* ── Hub web (OneSignal) ──────────────────────────────────────────────────────────────────────────────────────────
-   Lo que la web puede cumplir: si llega y si se ve lo que dice. La web no sabe si el teléfono está bloqueado: «solo
-   desbloqueado» se trata como «nunca» (texto genérico), para no mostrar de más. */
+   Lo que la web puede cumplir: si llega y si se ve lo que dice. «Solo desbloqueado» viaja con su texto: quien lo tapa con
+   el teléfono bloqueado es el iPhone (Ajustes › Notificaciones › Mostrar previsualizaciones), no el Hub. Antes salía
+   siempre como «nunca» y ningún aviso decía qué pasó (Juan, 22-dic-2026). «Nunca» dice solo de qué tipo es.
+   Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md) */
 var NOTIF_GENERICO_ = 'Alma te dejó un mensaje';
-function notifWebModo_(aj) { return !notifLlega_(aj) ? 'no' : aj.vista === 'siempre' ? 'si' : 'oculto'; }
+function notifVeTexto_(aj) { return !!aj && aj.vista !== 'nunca'; }
+/* Lo que dice un aviso sin vista previa: solo de qué tipo es, nunca de quién ni qué. */
+function notifGenerico_(tipo) {
+  var t = NOTIF_TIPOS_.filter(function (x) { return x.k === tipo; })[0];
+  return t ? t.g + '. Tócalo para verlo.' : NOTIF_GENERICO_;
+}
+function notifWebModo_(aj) { return !notifLlega_(aj) ? 'no' : notifVeTexto_(aj) ? 'si' : 'oculto'; }
+/* Robot «notif_vistas»: qué vista previa tiene cada tipo del principal (para saber por qué un aviso sale sin texto), sin
+   textos ni correos. sincroniza: deja al día sus etiquetas de OneSignal con la regla de hoy. */
+function notifVistasRobot_(b) {
+  var adm = (typeof adminsOp_ === 'function' ? adminsOp_() : []).filter(function (a) { return a.principal; })[0];
+  if (!adm || !adm.email) return { ok: false, error: 'principal' };
+  var aj = notifAjustesDe_(adm.email), v = {}; NOTIF_TIPOS_.forEach(function (t) { v[t.k] = notifLlega_(aj[t.k]) ? aj[t.k].vista : 'apagado'; });
+  var out = { ok: true, vistas: v };
+  if (b && b.sincroniza) { try { out.web = notifOSEtiquetas_(adm.email, aj); } catch (e) { out.web = false; } }
+  return out;
+}
 /* Las etiquetas del usuario en OneSignal (todas sus suscripciones): n_<tipo> = si · oculto · no. true si quedaron. */
 function notifOSEtiquetas_(email, aj) {
   var p = PropertiesService.getScriptProperties(), app = p.getProperty('ONESIGNAL_APP_ID'), key = p.getProperty('ONESIGNAL_KEY');
@@ -141,7 +159,7 @@ function notifWebTodos_(de, base) {
   Object.keys(todos).forEach(function (e) { var m = notifWebModo_(notifAjustesDe_(e, todos)[k]); if (m !== 'si') hay[m] = true; });
   if (!hay.oculto && !hay.no) return [{ generico: false, filtros: notifOSUnir_(base || [], null) }];
   var tag = 'n_' + k, envios = [{ generico: false, filtros: notifOSUnir_(base || [], [[{ field: 'tag', key: tag, relation: 'not_exists' }], [{ field: 'tag', key: tag, relation: '=', value: 'si' }]]) }];
-  if (hay.oculto) envios.push({ generico: true, filtros: notifOSUnir_(base || [], [[{ field: 'tag', key: tag, relation: '=', value: 'oculto' }]]) });
+  if (hay.oculto) envios.push({ generico: true, texto: notifGenerico_(k), filtros: notifOSUnir_(base || [], [[{ field: 'tag', key: tag, relation: '=', value: 'oculto' }]]) });
   return envios;
 }
 /* (A1 o A2 …) y (B1 o B2 …) → A1B1 o A1B2 o A2B1 …, en la forma de OneSignal (grupos separados por { operator: 'OR' }).

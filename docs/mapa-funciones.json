@@ -73,6 +73,15 @@
       "revisiones": [".github/notif-ajustes.js", ".github/aviso-en-la-hora-navegador.js"]
     },
     {
+      "id": "aviso-al-tocar",
+      "funcion": "Tocar una notificación enseña ese aviso en el momento",
+      "app": "Alma (inicio, en la app de iPhone y en el navegador)",
+      "para_juan": "La notificación dice qué pasó. Al tocarla, el aviso sale en el momento con su texto; lo que no pide nada se lee ahí mismo. Mientras lo revisas, Alma no dice otros avisos en voz alta; al cerrarlo, sigue.",
+      "como_verificar": ["Toca una notificación de Alma: el aviso sale arriba en el momento, con su título y su texto.", "Si no pide nada, toca «Listo»: se cierra y no queda en el número de la isla.", "Si la tarjeta ya se resolvió, un aviso dice «Ya está resuelto»."],
+      "sin_bot": "El bot genérico no puede tocar una notificación; .github/aviso-al-tocar-navegador.js la simula con un Hub lento y mide cuándo sale.",
+      "revisiones": [".github/notif-ajustes.js", ".github/push-app.js", ".github/aviso-al-tocar-navegador.js"]
+    },
+    {
       "id": "alma-tranquila",
       "funcion": "Alma tranquila: Microexpresiones en reposo, Expresiones solo en la conversación y la roca quieta al colgar",
       "app": "Alma (inicio, en la app de iPhone y en el navegador)",

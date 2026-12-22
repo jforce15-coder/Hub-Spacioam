@@ -165,7 +165,7 @@ ok(/method: 'delete'/.test(TJ0) && /TARJ_CANAL_, true\)/.test(TJ0) && !/setTrash
   const at = T.avisoTexto_('tarjetas_pago', { tarjetas: T.tarjParaAviso_(lista, '2027-01-24') });
   const px = { String, JSON, Number, retLeer_: () => [], pendFilas_: () => [], vozAvisoSalida_: () => ({ texto: at.texto, titulo: at.titulo, lineas: at.datos, nivel: 2 }),
     notifTipo_: () => 'avisos', notifAjustesDe_: () => ({ avisos: { vista: 'siempre' } }), notifLlega_: () => true, mensajeIsla_: () => 'accion',
-    pushAppExterno_: () => 'x', pushAppUuid_: () => 'u', pushAppClave_: () => 'k', PUSH_APP_TTL_: 60, NOTIF_GENERICO_: 'Alma' };
+    pushAppExterno_: () => 'x', pushAppUuid_: () => 'u', pushAppClave_: () => 'k', PUSH_APP_TTL_: 60, NOTIF_GENERICO_: 'Alma', notifGenerico_: () => 'Alma', notifVeTexto_: (a) => a.vista !== 'nunca' };
   vm.createContext(px); vm.runInContext(sacar(PS, 'pushAppCuerpo_'), px);
   ['tarjetas_pago', 'tarjetas_error'].forEach(tp => {
     const cu = px.pushAppCuerpo_({ email: 'j', nombre: 'J' }, { id: 'tj:1', tipo: tp }, { app: 'a' }), js = JSON.stringify(cu.body);

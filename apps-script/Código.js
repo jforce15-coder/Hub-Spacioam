@@ -2938,11 +2938,11 @@ function pushA_(emails, titulo, cuerpo, url, de) {
   const convP = String((de && de.conv) || ''), privadoP = !(emails && emails.length && !convP) && !privadoAbierto_(convP);
   if (privadoP) { emails = privadoDestinos_(convP, emails); if (!emails || !emails.length) { logPush_(['(privado)'], titulo, 0, '', 0, 'privado: sin destinatario'); return { ok: true, privado: true }; } }
   /* Ajustes por tipo (#551, notifajustes.js): de = { origen, nivel } ubica el aviso en su tipo. Quien lo apagó no lo recibe y
-     quien eligió vista previa «nunca» o «solo desbloqueado» lo recibe sin el texto. Sin de, como siempre (p. ej. la prueba). */
+     quien eligió vista previa «nunca» lo recibe sin el texto (solo de qué tipo es). Sin de, como siempre (p. ej. la prueba). */
   if (de && emails && emails.length) {
     try {
       const w = notifWebPara_(emails, de);
-      if (w.oculto.length) pushA_(w.oculto, 'Alma', NOTIF_GENERICO_, url);   // sin conv: el texto genérico, a la lista ya filtrada
+      if (w.oculto.length) pushA_(w.oculto, 'Alma', notifGenerico_(w.tipo), url);   // sin conv: el texto genérico, a la lista ya filtrada
       if (!w.si.length) { if (!w.oculto.length) logPush_(emails, titulo, 0, '', 0, 'apagado en sus ajustes (' + w.tipo + ')'); return { ok: true, ajustes: w.tipo }; }
       emails = w.si;
     } catch (e) { console.error('pushA_ ajustes: ' + e); }
@@ -2972,7 +2972,7 @@ function pushA_(emails, titulo, cuerpo, url, de) {
       /* Alguien cambió este tipo (notifajustes.js): el completo a quien lo tiene igual, el genérico a quien lo ocultó y nada a quien lo apagó. */
       envios.forEach(ev => {
         const b3 = Object.assign({}, body, { filters: ev.filtros }); delete b3.include_aliases;
-        if (ev.generico) { b3.headings = { en: 'Alma', es: 'Alma' }; b3.contents = { en: NOTIF_GENERICO_, es: NOTIF_GENERICO_ }; }
+        if (ev.generico) { b3.headings = { en: 'Alma', es: 'Alma' }; const g3 = ev.texto || NOTIF_GENERICO_; b3.contents = { en: g3, es: g3 }; }
         const r3 = enviar(b3); if (!ev.generico || !r) r = r3;
       });
     } else if (alTodos) {
@@ -3010,7 +3010,7 @@ function pushNuevo_(convId, quien, propiedad, texto, de) {
     const base = [[{ field: 'tag', key: 'nuevos', relation: '!=', value: '0' }], [{ field: 'tag', key: 'nuevos', relation: 'not_exists' }]];
     let envios; try { envios = notifWebTodos_(de || { origen: 'mensaje' }, base); } catch (e) { envios = [{ generico: false, filtros: [base[0][0], { operator: 'OR' }, base[1][0]] }]; }
     envios.forEach(ev => {
-      const tt = ev.generico ? 'Alma' : t, bb = ev.generico ? NOTIF_GENERICO_ : b;
+      const tt = ev.generico ? 'Alma' : t, bb = ev.generico ? (ev.texto || NOTIF_GENERICO_) : b;
       const body = { app_id: app, target_channel: 'push', headings: { en: tt, es: tt }, contents: { en: bb, es: bb },
         url: pushDestino_('', { conv: convId }).url, chrome_web_icon: CFG.HUB_URL + '/assets/icons/icon-192.png', ttl: 1800,
         web_push_topic: 'conv-' + String(convId).replace(/[^\w-]/g, '').slice(0, 60), filters: ev.filtros };
@@ -6333,6 +6333,7 @@ function dsBotApi_(body) {
       case 'guardar_robot': PropertiesService.getScriptProperties().setProperty('ROBOT_TOKEN', String(body.token)); return json_({ ok: true });
       case 'recepcion_estado': return json_(recepcionEstado_());
       case 'recepcion_numero': return json_(recepcionNumeroCambiar_(body));   // WhatsApp nuevo de una recepción en Hola (recepcionnumero.js)
+      case 'notif_vistas': return json_(notifVistasRobot_(body));   // la vista previa de cada tipo del principal, sin textos ni correos { sincroniza } (notifajustes.js)
       case 'anillo': return json_(anilloLeer_(body.n));
       case 'pago_enlace': return json_(pagoEnlaceCrear_({ concepto: body.concepto, monto: body.monto, moneda: body.moneda }));   // Enlace de pago de Pagar a Spacio AM (pagar.js)
       case 'cocina_herramientas_sembrar': return json_(cocinaHerrSembrarRobot_(body));   // { herramientas: [{ nombre, tipo, permite, foto? }] } → al inventario privado del principal (cocinamia.js)

@@ -15,8 +15,8 @@
      · Sin duplicados: el aviso queda marcado (push: true) en la cola y la app, al leerlo en vozAvisos, no arma otra
        notificación; push y local usan el mismo identificador (collapse_id = id del aviso): una reemplaza a la otra. Si el
        envío falla, la marca se quita y todo sigue como antes (la app lo muestra al despertar; el respaldo por WhatsApp).
-     · Ajustes por tipo (notifajustes.js): el tipo apagado no sale; con vista previa «nunca» o «solo desbloqueado» sale
-       «Alma te dejó un mensaje» (la extensión no sabe si el teléfono está bloqueado, como la web). El ajuste del tipo
+     · Ajustes por tipo (notifajustes.js): el tipo apagado no sale; con vista previa «nunca» dice solo de qué
+       tipo es (notifGenerico_); «solo desbloqueado» va con su texto y lo tapa el iPhone (Decisión 150). El ajuste del tipo
        viaja con el push y la extensión lo aplica (Siri, sonido, hilo, urgente) con la misma lógica de la app.
      · Registro (ALMA_PUSH): solo «app», el tipo, el id del aviso y lo que respondió OneSignal; nunca el texto.
      · En una llamada, nunca (pushAppEnLlamada_, Juan 27-nov-2026): espera a que cuelgue, así no corta la llamada.
@@ -95,8 +95,11 @@ function pushAppCuerpo_(adm, a, ll) {
   var tipo = notifTipo_({ tipo: a.tipo, origen: a.origen, nivel: s.nivel, conferencia: a.conferencia });
   var aj = notifAjustesDe_(adm.email)[tipo];
   if (!a.prueba && !notifLlega_(aj)) return { tipo: tipo, apagado: true };
-  var ver = !!a.prueba || aj.vista === 'siempre';
-  var texto = ver ? String(s.texto || '').replace(/\s+/g, ' ').trim().slice(0, 700) : NOTIF_GENERICO_;
+  /* «Solo desbloqueado»: va con su texto y con vista «siempre»; con el teléfono bloqueado lo tapa el iPhone. Así también se lee
+     en las versiones de la app que lo cambiaban por el genérico. Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md) */
+  var ver = !!a.prueba || notifVeTexto_(aj);
+  if (ver && aj.vista !== 'siempre') aj = Object.assign({}, aj, { vista: 'siempre' });
+  var texto = ver ? String(s.texto || '').replace(/\s+/g, ' ').trim().slice(0, 700) : notifGenerico_(tipo);
   var datos = { id: String(a.id), tipo: tipo, aj: aj };
   if (a.prueba) datos.prueba = true;
   if (s.orbita) datos.orbita = s.orbita;   // al tocarla, la app abre el chat con ese id (#583 T1.3, lo mismo que un anillo)

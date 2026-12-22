@@ -25,13 +25,16 @@ function pushDestino_(url, de) {
   var limpio = function (x) { x = String(x == null ? '' : x).trim(); return PUSH_DESTINO_ID_RE_.test(x) ? x : ''; };
   var pend = limpio(de.pend), noti = limpio(de.noti), conv = limpio(de.conv), prueba = limpio(de.prueba);
   var u = String(url || '').trim(), propia = /^https:\/\//.test(u);
-  if (pend) return { url: hub + '/?ver=' + encodeURIComponent('pend:' + pend), tipo: 'pend', id: pend, propio: true };
-  if (noti) return { url: hub + '/?ver=' + encodeURIComponent('noti:' + noti), tipo: 'noti', id: noti, propio: true };
+  /* Directo al inicio de Alma: por la raíz el teléfono bajaba primero una página de más de 1 MB solo para saltar aquí.
+     Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md) */
+  var ini = hub + '/alma/inicio.html?ver=';
+  if (pend) return { url: ini + encodeURIComponent('pend:' + pend), tipo: 'pend', id: pend, propio: true };
+  if (noti) return { url: ini + encodeURIComponent('noti:' + noti), tipo: 'noti', id: noti, propio: true };
   if (propia) return { url: u, tipo: 'url', id: '', propio: true };
   if (conv) return { url: hub + '/?conv=' + encodeURIComponent(conv), tipo: 'conv', id: conv, propio: true };
   if (prueba) return { url: hub + '/alma/prueba.html?id=' + encodeURIComponent(prueba), tipo: 'prueba', id: prueba, propio: true };
   var lista = de.ver === 'noti' ? 'noti' : 'pend';
-  return { url: hub + '/?ver=' + lista, tipo: lista, id: '', propio: de.ver === 'pend' || de.ver === 'noti' };
+  return { url: ini + lista, tipo: lista, id: '', propio: de.ver === 'pend' || de.ver === 'noti' };
 }
 
 /* ¿Sigue abierta la tarjeta que abre una notificación? (SADestino, al tocarla): si ya se resolvió, quién y cuándo. Solo el

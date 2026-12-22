@@ -1,5 +1,5 @@
 /* VOLVER AL INICIO: LAS BARRAS QUIETAS Y LA ROCA CAE · la parte con navegador (Juan, 18-dic-2026, banco A/B/C: B «Quietas,
-   cae»; Decisión 155 (docs/decisiones/155-volver-quietas-cae.md)). La parte sin navegador va en .github/caida-con-peso.js y
+   cae»; Decisión 156 (docs/decisiones/156-volver-quietas-cae.md)). La parte sin navegador va en .github/caida-con-peso.js y
    corre en cada PR; esta abre el inicio de Alma de verdad y tarda (~30 s), así que no frena el PR (CLAUDE.md §6): se corre a
    mano y la repiten los bots después de unir (docs/mapa-funciones.json, «volver-cae»).
    En un iPhone (390×844) y un iPad (820×1180) abre el inicio, espera la apertura y manda «alma:volver-inicio» como la app

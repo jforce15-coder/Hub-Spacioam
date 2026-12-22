@@ -570,6 +570,7 @@
     var pintar = function (quieto) {
       var h0 = o.hilo.scrollHeight, t0 = o.hilo.scrollTop;
       if (raiz.SAPasos) pt.tarjetas().forEach(function (x) { S.tarjetas[x.id] = raiz.SAPasos.estado(x.t); });
+      var enCampo = UI().foco(doc);   // escribías en una Tarjeta de datos (su texto vive en la superficie)
       pintando = true; pt.vaciar();
       var p = pildora(); if (p) o.hilo.appendChild(p);
       var v = S.v;
@@ -587,6 +588,7 @@
       /* Página anterior: lo que leías se queda en su lugar. Primera carga (no había nada que leer): al final. */
       if (quieto && h0 > o.hilo.clientHeight + 4) o.hilo.scrollTop = Math.max(0, o.hilo.scrollHeight - h0 + t0); else { o.hilo.scrollTop = o.hilo.scrollHeight; abajo = true; }
       if (raiz.SAPasos) pt.tarjetas().forEach(function (x) { if (S.tarjetas[x.id]) raiz.SAPasos.poner(x.t, S.tarjetas[x.id]); });   // al final: si escribías en una, vuelve el foco y queda a la vista
+      UI().enfocar(o.hilo, enCampo);
     };
     /* Un mensaje nuevo (tuyo, de Alma o de la voz): a todas y, si es de la esfera filtrada (o es tuyo), a la vista.
        Si ya está (repetido: su id, el eco de lo que escribiste en la llamada o su copia del Hub), no se pinta otra vez:

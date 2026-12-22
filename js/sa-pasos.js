@@ -197,12 +197,12 @@
   };
   var pide = function (que) { return function (r, v) { return r && r._sa ? r._sa[que](v) : null; }; };
   /* ¿Se está escribiendo en una tarjeta? Entonces el chat no baja al final. */
-  var escribiendo = function (doc) { var a = doc.activeElement; return !!(a && a.tagName === "INPUT" && a.closest && a.closest(".sa-pasos")); };
+  var escribiendo = function (doc) { var a = doc.activeElement; return !!(a && a.tagName === "INPUT" && a.closest && a.closest(".sa-pasos, .sa-ui-pide")); };   // .sa-ui-pide: el campo de una Tarjeta de datos (js/sa-ui.js)
 
   /* El contenedor cambió de alto (subió el teclado): el campo en el que escribes sigue a la vista. */
-  var acercar = function (doc) { if (escribiendo(doc)) aLaVista(doc.activeElement.closest(".sa-pasos-f")); };
+  var acercar = function (doc) { if (escribiendo(doc)) aLaVista(doc.activeElement.closest(".sa-pasos-f, .sa-ui-pide")); };
 
-  var SAPasos = { pintar: pintar, apagar: pide("apagar"), suena: pide("suena"), encoger: pide("encoger"), estado: pide("estado"), poner: pide("poner"), escribiendo: escribiendo, acercar: acercar, cuando: cuando, linea: linea, titulo: titulo, valido: valido, estilos: function () { return CSS; } };
+  var SAPasos = { pintar: pintar, apagar: pide("apagar"), suena: pide("suena"), encoger: pide("encoger"), estado: pide("estado"), poner: pide("poner"), escribiendo: escribiendo, acercar: acercar, teclado: conTeclado, cuando: cuando, linea: linea, titulo: titulo, valido: valido, estilos: function () { return CSS; } };
   if (typeof module !== "undefined" && module.exports) module.exports = SAPasos;
   raiz.SAPasos = SAPasos;
 })(typeof window !== "undefined" ? window : globalThis);

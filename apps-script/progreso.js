@@ -141,7 +141,7 @@ function progresoEtapa_(p, h, ahora) {
   if (h.tramite) {
     var tv = h.tramite, tot = Math.max(1, Number(tv.total) || 0), hk = Number(tv.hechos) || 0, pa = (tv.pasos || [])[Number(tv.ahora) || 0] || {};
     var tk = tv.estado === 'te_toca' ? 'decision' : tv.estado === 'atorado' ? 'detenido' : tv.estado === 'listo' ? 'en_app' : hk ? 'construyendo' : 'analizando';
-    var te = progresoEtapaDe_(tk), trol = tv.estado === 'te_toca' || tv.estado === 'atorado' ? 'coordinador' : 'navegador';
+    var te = progresoEtapaDe_(tk), trol = tv.estado === 'te_toca' || tv.estado === 'atorado' ? 'coordinador' : PROGRESO_ROLES_[pa.rol] ? pa.rol : 'navegador';   // en curso: el de Los 4 que hace el paso de ahora (el mismo punto grande de la línea)
     var tt = tv.estado === 'te_toca' ? 'Te toca a ti' : tv.estado === 'atorado' ? 'Atorado' : tv.estado === 'listo' ? 'Listo' : 'Paso ' + Math.min(tot, (Number(tv.ahora) || 0) + 1) + ' de ' + tot;
     var tf = progresoCorto_(tv.estado === 'te_toca' && tv.te_toca ? tv.te_toca.t + ' · ' + tv.te_toca.porque : (pa.t || tv.que), 80);
     return { k: tk, t: tt, rol: trol, quien: PROGRESO_ROLES_[trol], n: tv.estado === 'listo' ? 6 : Math.min(5, Math.round(6 * hk / tot)), tono: tv.estado === 'te_toca' ? 'decision' : tv.estado === 'atorado' ? 'detenido' : tv.estado === 'listo' ? 'listo' : 'curso',
@@ -512,7 +512,8 @@ function progresoLista_(adm, b) {
     pedidos.push({ id: v.id, nombre: progresoCorto_(v.que, 70), corto: typeof tituloEnCuatro_ === 'function' ? tituloEnCuatro_(v.que) : progresoCorto_(v.que, 28), ruta: 'Los 4 › Trámite',
       etapa: { k: e.k, t: e.t, rol: e.rol, quien: e.quien, n: e.n, tono: e.tono, frase: e.frase, hecho: e.hecho, desvio: false, tramite: true },
       grupo: progresoGrupo_({}, e).g, motivo: progresoGrupo_({}, e).motivo, accion: progresoAccion_({ id: v.id }, e, { tramite: v }),
-      log: [], prs: [], actualizado: Number(v.mov) || 0, tramite: { pasos: v.pasos.map(function (x) { return { t: x.t, estado: x.estado, previo: x.previo, toca: x.toca }; }), te_toca: v.te_toca, estado: v.estado, pedido: v.pedido } });
+      log: [], prs: [], actualizado: Number(v.mov) || 0, tramite: { pasos: v.pasos.map(function (x, i, l) { return { t: x.t, estado: x.estado, previo: x.previo, toca: x.toca, rol: x.rol || '', porque: progresoCorto_(x.porque, 140), trabaja: i === progresoTramiteTrabaja_(l) }; }), te_toca: v.te_toca, estado: v.estado, pedido: v.pedido, ahora: Number(v.ahora) || 0,
+        isla: progresoPasosIsla_(v), hechos: Number(v.hechos) || 0, total: Number(v.total) || 0 } });
   });
   /* Los videos del Estudio de motion atorados: «mo:<id>», la isla los muestra solos y su línea de tiempo trae Reintentar. */
   var mos = []; try { mos = typeof motionAtorados_ === 'function' ? motionAtorados_(adm, ahora) : []; } catch (xm) { console.error('progreso videos: ' + xm); }
@@ -536,11 +537,37 @@ function progresoLista_(adm, b) {
   pedidos.forEach(function (x) { x.fijado = !!fijados.some(function (f) { return f.id === x.id; }); });
   /* Después de los fijados, las que la isla muestra sola (no cuentan como fijadas: el botón Fijar sigue igual). */
   fijados = fijados.concat(progresoAuto_(pedidos.filter(function (x) { return cand[x.id] && !x.fijado; }), ahora)).slice(0, PROGRESO_FIJADOS_MAX_);
+  /* Un trámite fijo lleva su línea (pasos, hechos y total reales): así la isla y la Actividad en vivo la dibujan con la app
+     cerrada. Los pedidos normales no cambian (su línea de 7 sale de la etapa). Decisión 124 */
+  fijados.forEach(function (f) { var x = porId[f.id]; if (x && x.tramite) { f.pasos = x.tramite.isla; f.hechos = x.tramite.hechos; f.total = x.tramite.total; } });
   return { ok: true, ahora: ahora, etapas: PROGRESO_ETAPAS_, linea: PROGRESO_LINEA_, roles: PROGRESO_ROLES_, pedidos: b.solo_fijados ? pedidos.filter(function (x) { return x.fijado; }) : pedidos, fijados: fijados, max: PROGRESO_FIJADOS_MAX_, queda_ms: PROGRESO_QUEDA_MS_, grupos: PROGRESO_GRUPOS_, lugares: progresoLugares_(), usados: progresoUsados_(pedidos), espera: b.solo_fijados ? '' : progresoEspera_() };
 }
 /* Por qué lo nuevo no empieza, en una línea, o '' (claudioEsperaLinea_, claudiodonde.js). */
 function progresoEspera_() {
   try { return typeof claudioEsperaLinea_ === 'function' ? claudioEsperaLinea_(claudioDondeEstado_('pedido', null), claudioPlanEnDuda_()) : ''; } catch (e) { console.error('progresoEspera_: ' + e); return ''; }
+}
+/* Puro. La línea del trámite para la isla y la Actividad en vivo (Juan, 18-dic-2026: la píldora A con los pasos al estilo
+   de Progreso). v: la vista de tramiteVista_ (la única que decide el estado de cada paso). → [{ e, r }] como mucho
+   PROGRESO_PASOS_ISLA_MAX_: e es el estado en una letra (l listo · w trabaja ahora · 4 Los 4 por venir · t te toca ·
+   a atorado) y r el rol de Los 4. Con más pasos, los que rodean al de ahora. Sin texto: la Actividad en vivo pesa poco.
+   Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md) */
+var PROGRESO_PASOS_ISLA_MAX_ = 8, PROGRESO_PASOS_ISLA_LETRA_ = { listo: 'l', los4: '4', te_toca: 't', atorado: 'a' };
+/* Puro y ÚNICO: cuál paso trabaja ahora (el punto grande que se mueve). El primero que tienen Los 4, salvo que antes haya
+   un «te toca» o un atorado: entonces nadie trabaja y lo que sigue espera. -1 si nadie. La página y la app solo lo dibujan. */
+function progresoTramiteTrabaja_(pasos) {
+  for (var i = 0; i < (pasos || []).length; i++) {
+    var e = pasos[i].estado;
+    if (e === 'te_toca' || e === 'atorado') return -1;
+    if (e === 'los4') return i;
+  }
+  return -1;
+}
+function progresoPasosIsla_(v) {
+  var l = (v && v.pasos) || [], n = l.length, max = PROGRESO_PASOS_ISLA_MAX_, w = progresoTramiteTrabaja_(l);
+  var desde = n > max ? Math.max(0, Math.min(n - max, (Number(v.ahora) || 0) - Math.floor(max / 2) + 1)) : 0;
+  return l.slice(desde, desde + max).map(function (p, k) {
+    return { e: desde + k === w ? 'w' : PROGRESO_PASOS_ISLA_LETRA_[p.estado] || '4', r: PROGRESO_ROLES_[p.rol] ? p.rol : 'coordinador' };
+  });
 }
 /* Puro: cuántos lugares están ocupados (los que tienen lugar). La página y la app solo lo leen (Decisión 143). */
 function progresoUsados_(pedidos) {

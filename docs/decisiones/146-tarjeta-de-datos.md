@@ -25,8 +25,8 @@ las dos monedas se pagan aparte, y cada estado de cuenta nuevo borraba lo anteri
   fijo (Decisión 131); la llamada de la familia y el issue público reciben el historial sin esos mensajes (`historialSinPrivado_`).
 - **La franja de uso** (22-dic-2026) sale solo con un límite de crédito conocido: el que trae el estado de cuenta (Promerica) o el
   que Juan escribe una vez en la tarjeta o le dice a Alma (BAC no lo manda), guardado en la propiedad privada `TARJETAS_LIMITES`.
-  Manda el más nuevo de los dos. Buen uso: hasta 30 %; ámbar hasta 70 %; más, rojo. Es el uso **al corte**, no el de hoy. Si el
-  límite en quetzales y el de dólares son el mismo al cambio, lo usado se suma; si no, manda la moneda más usada. Si falta el límite
+  Manda el más nuevo de los dos; el escrito se corrige con «Cambiar límite» y un 0 lo borra. Si un mes no se puede leer, sigue el último. Buen uso: hasta 30 %; ámbar hasta 70 %; más, rojo. Es el uso **al corte**, no el de hoy. Si el
+  límite en quetzales y el de dólares son el mismo al cambio, lo usado se suma; si no, manda la moneda más usada y todo el texto va en ella. Con todo «Pagado», la franja dice que era el uso al corte. Si falta el límite
   de una moneda en la que se debe, el texto dice de cuál es el uso. El campo es general: `pide` en el grupo y la acción `dato.escribir`.
 - **El récord** es una propiedad privada del script (`TARJETAS_RECORD`, los 40 estados de cuenta más nuevos), escrita en el mismo
   lugar que guarda el estado (`tarjGuardar_`); un estado de cuenta que no entró al récord no se reemplaza. No va a una hoja: los montos siguen sin salir de las Propiedades (Decisión 131).

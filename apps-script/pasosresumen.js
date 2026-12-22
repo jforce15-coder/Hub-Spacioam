@@ -100,7 +100,7 @@ var PASOS_FRASES_ = {
   calendario: ['Actualicé tu calendario', 'Quise actualizar tu calendario'],
   uber: ['Dejé listo el Uber', 'Quise dejar listo el Uber'],
   tarjetas: ['Anoté el pago de tus tarjetas', 'Quise anotar el pago de tus tarjetas'],   // sin montos ni dígitos (Decisión 131)
-  'tarjetas:limite': ['Guardé el límite de tu tarjeta', 'Quise guardar el límite de tu tarjeta'],
+  'tarjetas:limite': ['Actualicé el límite de tu tarjeta', 'Quise actualizar el límite de tu tarjeta'],
   grow: ['Actualicé un proyecto de Grow', 'Quise actualizar un proyecto de Grow'],
   proyecto: ['Actualicé un proyecto', 'Quise actualizar un proyecto'],
   lectura: ['Actualicé tu Lectura de la semana', 'Quise actualizar tu Lectura de la semana'],
@@ -179,7 +179,7 @@ function pasoDeHecha_(h, tsMsg) {
     case 'cambio': case 'hecha': case 'libro': case 'pagina': case 'video': d = cola; break;
     case 'consulta': v = /^Código/.test(r) ? 'codigo' : /^Pagos/.test(r) ? 'pagos' : ''; break;
     case 'memoria': if (/^Olvidado/.test(r)) v = 'olvido'; break;
-    case 'tarjetas': if (/guardé el límite/.test(r)) v = 'limite'; break;
+    case 'tarjetas': if (/(guardé|borré) el límite/.test(r)) v = 'limite'; break;
     case 'resuelta': if (/reabierta/.test(r)) v = 'reabrio'; break;
     case 'vigilancia': v = /^Dejé de vigilar/.test(r) ? 'quito' : /^Sin aviso/.test(r) ? 'sinvuelo' : /^Aviso de aterrizaje/.test(r) ? 'vuelo' : ''; d = cola; break;
     case 'temporizador': if (/quitado/.test(r)) v = 'quito'; break;

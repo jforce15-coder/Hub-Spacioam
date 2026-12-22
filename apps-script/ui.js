@@ -259,8 +259,8 @@ function uiValidar_(s) {
 var UI_USO_ = { niveles: ['bien', 'medio', 'alto'], meses: ['bien', 'tarde', 'sin'] };
 function uiUsoOk_(u, txt) {
   if (u == null) return true;
-  return typeof u === 'object' && Object.keys(u).every(function (k) { return ['pct', 'nivel', 'texto', 'detalle', 'meses'].indexOf(k) >= 0; }) && typeof u.pct === 'number' && u.pct >= 0 && u.pct <= 999 &&
-    UI_USO_.niveles.indexOf(u.nivel) >= 0 && txt(u.texto, UI_LIM_.valor, true) && txt(u.detalle, UI_LIM_.detalle) && (u.meses == null || (Array.isArray(u.meses) && u.meses.length <= 3 && u.meses.every(function (m) { return UI_USO_.meses.indexOf(m) >= 0; })));
+  return typeof u === 'object' && Object.keys(u).every(function (k) { return ['pct', 'nivel', 'texto', 'detalle', 'hecho', 'meses'].indexOf(k) >= 0; }) && typeof u.pct === 'number' && u.pct >= 0 && u.pct <= 999 &&
+    UI_USO_.niveles.indexOf(u.nivel) >= 0 && txt(u.texto, UI_LIM_.valor, true) && txt(u.detalle, UI_LIM_.detalle) && txt(u.hecho, UI_LIM_.detalle) && (u.meses == null || (Array.isArray(u.meses) && u.meses.length <= 3 && u.meses.every(function (m) { return UI_USO_.meses.indexOf(m) >= 0; })));
 }
 function uiPideOk_(p, txt) {
   if (p == null) return true;

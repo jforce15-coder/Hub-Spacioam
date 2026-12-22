@@ -373,8 +373,9 @@ input.sa-ui-area{ min-height:44px; }
 .sa-ui-uso{ padding:4px 0 8px; --uso:var(--chat-listo); --uso-barra:var(--chat-listo-borde); }
 .sa-ui-uso--medio{ --uso:var(--chat-medio); --uso-barra:#C98A1B; }
 .sa-ui-uso--alto{ --uso:var(--chat-urgente); --uso-barra:var(--chat-urgente); }
+.sa-ui-uso--hecho{ --uso:var(--chat-tenue); --uso-barra:#BDBAB7; }
 .sa-ui-uso-fila{ display:flex; align-items:center; gap:8px; font-size:12px; color:var(--chat-tenue); }
-.sa-ui-uso-fila b{ flex:none; font-weight:600; color:var(--uso); font-variant-numeric:tabular-nums; }
+.sa-ui-uso-fila b{ flex:0 1 auto; font-weight:600; color:var(--uso); font-variant-numeric:tabular-nums; }
 .sa-ui-uso-barra{ position:relative; flex:1; min-width:40px; height:6px; border-radius:3px; background:var(--chat-otro-bg); }
 .sa-ui-uso-barra i{ display:block; height:100%; border-radius:3px; background:var(--uso-barra); }
 .sa-ui-uso-barra::after{ content:""; position:absolute; left:30%; top:-3px; width:1.5px; height:12px; background:var(--chat-tinta); }   /* hasta aquí, buen uso: TARJ_USO_.bueno (tarjetalimite.js) */

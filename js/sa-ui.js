@@ -168,14 +168,22 @@
     var nombre = function (f) { var x = vistas.filter(function (v) { return v.f === f; })[0]; return [x.g.seccion, x.g.titulo.replace(/^Tarjeta /, ""), f.etiqueta].filter(Boolean).join(" "); };
     /* El pie de un grupo: la franja (uso), o el botón que abre los campos de un dato que falta (pide). */
     var pieDe = function (g, pie) {
-      pie.textContent = ""; pie.className = "";
-      if (g.uso) { pie.className = "sa-ui-uso sa-ui-uso--" + g.uso.nivel; franja(g.uso, pie); return; }
+      pie.textContent = ""; g._uso = null;
+      if (g.uso) { g._uso = el("div", "sa-ui-uso sa-ui-uso--" + g.uso.nivel); franja(g.uso, g._uso); pie.appendChild(g._uso); }
       if (!g.pide || !mandar) return;
       var P = g.pide, abre = el("button", "sa-ui-pide-abre", P.texto); abre.type = "button"; abre.setAttribute("aria-expanded", "false"); if (P.nombre) abre.setAttribute("aria-label", P.nombre + ": " + P.texto); pie.appendChild(abre);
       var caja = el("div", "sa-ui-pide"), campos = el("div", "sa-ui-pide-campos"), aviso = el("div", "sa-ui-pide-nota"), b = el("button", "sa-ui-btn", P.boton); aviso.setAttribute("role", "status"); b.type = "button";
       var xs = P.campos.map(function (c) { var lb = el("label"), i = el("input", "sa-ui-area"); i.type = "text"; i.inputMode = "decimal"; i.autocomplete = "off"; i.maxLength = 16; lb.appendChild(el("span", "", c.etiqueta)); lb.appendChild(i); campos.appendChild(lb); return { id: c.id, i: i }; });
-      caja.appendChild(campos); caja.appendChild(b); caja.appendChild(aviso); caja.hidden = true; pie.appendChild(caja);
-      abre.onclick = function () { caja.hidden = !caja.hidden; abre.setAttribute("aria-expanded", caja.hidden ? "false" : "true"); if (!caja.hidden && xs[0].i.focus) xs[0].i.focus(); };
+      caja.appendChild(campos); caja.appendChild(b); caja.appendChild(aviso); caja.setAttribute("data-grupo", P.grupo); caja.hidden = true; pie.appendChild(caja);
+      /* Lo que se está escribiendo vive en la superficie: si el chat se repinta, vuelve; mientras haya foco o texto, no se
+         cambia por otra lectura (sigueIgual). */
+      var apuntar = function (foco) {
+        var v = {}; xs.forEach(function (x) { v[x.id] = String(x.i.value || ""); }); var hay = foco || xs.some(function (x) { return v[x.id].trim(); });
+        s._borrador = s._borrador || {}; if (hay && !caja.hidden) s._borrador[P.grupo] = v; else delete s._borrador[P.grupo];
+      };
+      xs.forEach(function (x) { x.i.setAttribute("data-campo", x.id); x.i.oninput = x.i.onfocus = function () { apuntar(true); }; x.i.onblur = function () { apuntar(false); }; if (raiz.SAPasos && raiz.SAPasos.teclado) raiz.SAPasos.teclado(doc, x.i, caja); });
+      var antes = (s._borrador || {})[P.grupo]; if (antes) { xs.forEach(function (x) { x.i.value = antes[x.id] || ""; }); caja.hidden = false; abre.setAttribute("aria-expanded", "true"); }
+      abre.onclick = function () { caja.hidden = !caja.hidden; abre.setAttribute("aria-expanded", caja.hidden ? "false" : "true"); if (caja.hidden) apuntar(false); else if (xs[0].i.focus) xs[0].i.focus(); };
       var enviar = function () {
         if (b.disabled) return;
         if (!xs.some(function (x) { return String(x.i.value || "").trim(); })) { aviso.textContent = "Escribe al menos uno."; return; }
@@ -184,7 +192,7 @@
         var fin = function (r) {
           b.disabled = false; s._ocupada = Math.max(0, (s._ocupada || 0) - 1); s._fin = Date.now(); tj.removeAttribute("aria-busy");
           if (!(r && r.ok && r.grupo)) { aviso.textContent = (r && r.error && !/^(session|timeout|usuario)$/.test(r.error) && r.error) || "No se guardó. Tócalo otra vez."; return; }
-          g.uso = r.grupo.uso || null; g.pide = r.grupo.pide || null; pieDe(g, pie);
+          caja.hidden = true; apuntar(false); g.uso = r.grupo.uso || null; g.pide = r.grupo.pide || null; pieDe(g, pie); ver();
           s.createSurface.components.forEach(function (c) { if (c.component === "GrupoDatos" && c.pide && c.pide.grupo === P.grupo) ["uso", "pide"].forEach(function (k) { if (g[k]) c[k] = g[k]; else delete c[k]; }); });   // si se repinta, sale igual
         };
         try { Promise.resolve(mandar({ name: "dato.escribir", surfaceId: l.surfaceId, sourceComponentId: "root", timestamp: new Date().toISOString(), userMessage: P.boton, context: cx })).then(fin, function () { fin(null); }); } catch (e) { fin(null); }
@@ -200,7 +208,7 @@
         var n = u.meses.length, m = el("span", "sa-ui-uso-meses", n === 1 ? "1 mes" : n + " meses"), dice = "Pagos de los últimos " + n + ": " + u.meses.map(function (x) { return MES[x]; }).join(", "); m.setAttribute("role", "img"); m.setAttribute("aria-label", dice); m.title = dice;
         u.meses.forEach(function (x) { m.appendChild(el("i", "sa-ui-mes sa-ui-mes--" + x)); }); f.appendChild(m);
       }
-      pie.appendChild(f); if (u.detalle) pie.appendChild(el("small", "", u.detalle));
+      pie.appendChild(f); if (u.detalle || u.hecho) pie.appendChild(el("small", "", u.detalle));
     };
     var sec = "";
     T.grupos.forEach(function (g) {
@@ -232,6 +240,8 @@
         if (on && f.hecho !== "1") x.b.querySelector("span").appendChild(el("small", "", f.hecho));
         x.b.setAttribute("aria-pressed", on ? "true" : "false"); x.b.setAttribute("aria-label", f.boton + (on && f.hecho !== "1" ? " " + f.hecho : "") + ": " + [x.g.seccion, x.g.titulo, f.etiqueta, f.valor].filter(Boolean).join(" "));
       });
+      /* Con todo marcado, la franja queda en gris y dice que era lo del corte: el pago sí contó. */
+      T.grupos.forEach(function (g) { if (!g._uso || !g.uso.hecho) return; var b = g.filas.filter(function (f) { return f.boton; }), ya = b.length > 0 && b.every(function (f) { return f.hecho; }); g._uso.classList.toggle("sa-ui-uso--hecho", ya); g._uso.querySelector("small").textContent = ya ? g.uso.hecho : g.uso.detalle || ""; });
       if (mas) mas.hidden = !marcables().length || marcables().some(function (f) { return !f.hecho; });   // con todo pagado
       if (bt) { var falta = marcables().some(function (f) { return !f.hecho; }); bt.disabled = !falta; bt.classList.toggle("sa-ui-datos-listo", !falta); bt.innerHTML = falta ? "" : svgIcono("check", 15) + " "; bt.appendChild(doc.createTextNode(falta ? T.todo : T.todoHecho || T.todo)); }
     };
@@ -267,8 +277,16 @@
      guardando un toque o si acaba de guardarlo (esa lectura pudo salir antes): nunca se repinta a medio guardar. */
   var sigueIgual = function (vieja, nueva) {
     if (vieja === nueva) return true; if (!vieja || !nueva) return false;
+    if (Object.keys(vieja._borrador || {}).length) return true;   // escribe en ella (o dejó algo a medias): no se le cambia
     if (vieja._ocupada || (vieja._fin && Date.now() - vieja._fin < 5000)) return true;
     var a = leer(vieja), b = leer(nueva); return !!a && !!b && a.texto === b.texto && JSON.stringify([a.surfaceId, a.tabla]) === JSON.stringify([b.surfaceId, b.tabla]);
+  };
+
+  /* El campo de una Tarjeta de datos en el que se escribe, para devolverle el foco tras repintar el chat. */
+  var foco = function (doc) { var a = doc.activeElement, c = a && a.tagName === "INPUT" && a.closest && a.closest(".sa-ui-pide"); return c ? { t: c.closest("[data-superficie]").getAttribute("data-superficie"), g: c.getAttribute("data-grupo"), c: a.getAttribute("data-campo"), ini: a.selectionStart, fin: a.selectionEnd } : null; };
+  var enfocar = function (caja, f) {
+    if (!f) return; var i = Array.prototype.filter.call(caja.querySelectorAll(".sa-ui-pide input"), function (x) { return x.getAttribute("data-campo") === f.c && x.closest(".sa-ui-pide").getAttribute("data-grupo") === f.g && x.closest("[data-superficie]").getAttribute("data-superficie") === f.t; })[0];
+    if (i) { i.focus({ preventScroll: true }); try { i.setSelectionRange(f.ini, f.fin); } catch (e) {} }
   };
 
   /* Pinta la superficie. Devuelve la tarjeta (o la línea resuelta) con ._sa = { apagar(), resolver(texto, detalle) }. */
@@ -352,7 +370,7 @@
     return tj;
   };
 
-  var SAUi = { CATALOGO: CATALOGO, ICONOS: ICONOS, svgIcono: svgIcono, iconoOpcion: iconoOpcion, leer: leer, pintar: pintar, sigueIgual: sigueIgual, fila: fila, deOpciones: deOpciones, checar: checar, accion: accion, lineaResuelta: lineaResuelta };
+  var SAUi = { CATALOGO: CATALOGO, ICONOS: ICONOS, svgIcono: svgIcono, iconoOpcion: iconoOpcion, leer: leer, pintar: pintar, sigueIgual: sigueIgual, foco: foco, enfocar: enfocar, fila: fila, deOpciones: deOpciones, checar: checar, accion: accion, lineaResuelta: lineaResuelta };
   if (typeof module !== "undefined" && module.exports) module.exports = SAUi;
   raiz.SAUi = SAUi;
 })(typeof window !== "undefined" ? window : globalThis);

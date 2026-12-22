@@ -19,7 +19,7 @@ function datoFuente_(id) {
 
 /* Un objeto → la superficie validada, o null. o = { titulo, detalle, totales: [{ etiqueta, unidad }], todo, todoHecho,
    grupos: [{ seccion, titulo, detalle, urgente, filas: [{ etiqueta, valor, detalle, unidad, cantidad, marca: { boton, fuente,
-   fila, nombre }, hecho, fija }], uso: { pct, nivel: bien | medio | alto, texto, detalle, meses: [bien | tarde | sin] } (la franja),
+   fila, nombre }, hecho, fija }], uso: { pct, nivel: bien | medio | alto, texto, detalle, hecho, meses: [bien | tarde | sin] } (la franja),
    pide: { texto, boton, fuente, grupo, campos: [{ id, etiqueta }] } (un dato que falta y se escribe ahí mismo) }] }. */
 function datosSuperficie_(o) {
   o = o || {};
@@ -118,12 +118,14 @@ function datosAlDia_(mensajes) {
 
 /* El historial del chat de Juan sin lo de sus tarjetas, para quien NO es Juan: la llamada de su familia (vozFamilia_, voz.js) y
    el issue público (paraAlmaEjecutar_, paraalma.js). Se va el mensaje con Tarjeta de datos, el que marcó tarjetas y el que
-   habla de una tarjeta o de un estado de cuenta con un monto. */
+   habla de una tarjeta o de un estado de cuenta con un monto. El límite de una tarjeta se va siempre, con número o en palabras
+   («40k», «cuarenta mil»). */
 function historialSinPrivado_(filas) {
   return (filas || []).filter(function (f) {
     var c = f && f.ui && f.ui.createSurface && f.ui.createSurface.components, t = String(f && f.texto || '');
     if (c && c[0] && c[0].component === 'TarjetaDatos') return false;
     if ((Array.isArray(f && f.acciones) ? f.acciones : []).some(function (a) { return a && a.tipo === 'tarjetas'; })) return false;
+    if (/l[ií]mite/i.test(t) && /tarjeta|\bbac\b|prom[eé]rica/i.test(t)) return false;
     return !(/tarjeta|estado de cuenta|contado|m[ií]nimo|l[ií]mite|\bbac\b|promerica/i.test(t) && /\d[\d,]*\.\d{2}|\b\d{4,}\b|\d[.,]\d{3}\b|\d\s*mil\b|(?:\bQ|\$)\s?\d|\d\s*(?:quetzal|d[oó]lar)/i.test(t));
   });
 }

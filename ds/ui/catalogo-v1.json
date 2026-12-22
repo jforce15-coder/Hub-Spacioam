@@ -130,7 +130,7 @@
         },
         "etiqueta": {
           "type": "string",
-          "maxLength": 40
+          "maxLength": 60
         },
         "placeholder": {
           "type": "string",
@@ -162,7 +162,7 @@
         },
         "etiqueta": {
           "type": "string",
-          "maxLength": 40
+          "maxLength": 60
         },
         "valor": {
           "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/DataBinding"
@@ -197,7 +197,7 @@
             "properties": {
               "valor": {
                 "type": "string",
-                "maxLength": 40
+                "maxLength": 60
               },
               "titulo": {
                 "type": "string",
@@ -408,6 +408,11 @@
                 ]
               },
               "description": "Del más viejo al más nuevo."
+            },
+            "hecho": {
+              "type": "string",
+              "maxLength": 140,
+              "description": "En lugar del detalle cuando todas las filas del grupo están marcadas."
             }
           },
           "required": [
@@ -419,7 +424,7 @@
         },
         "pide": {
           "type": "object",
-          "description": "Un dato que falta y se escribe ahí mismo (dato.escribir).",
+          "description": "Un dato que falta, o uno que se puede cambiar, y se escribe ahí mismo (dato.escribir).",
           "properties": {
             "texto": {
               "type": "string",

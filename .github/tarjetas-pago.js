@@ -171,6 +171,15 @@ ok(s5.tarjetas['bac:9876'].corte === '2027-02-05', '4 · uno más viejo no reemp
   texto = new Error('x'); const r2 = vuelta(g0), r3 = vuelta(g0, { lim: 2 });
   ok(r2.vistos.pdf1.lim === 1 && r2.tarjetas[0].credito === undefined && r3.tarjetas[0].credito === null && !r2.fallos.promerica && !r2.errores.length, '5 · si falla, 3 intentos y ya: nunca es un aviso de error');
   T.cupoPermite_ = () => false; lecturas = 0; const r4 = vuelta(g0); ok(lecturas === 0 && r4.tarjetas[0] && !r4.espera.length, '5 · sin cupo no se lee y la tarjeta sigue como estaba'); T.cupoPermite_ = () => true;
+  /* dos Promerica por releer: un solo PDF por vuelta (cada uno tarda y gasta cupo) */
+  lecturas = 0; texto = P_FILA; gmail = { [DP]: [pdfMsj, Object.assign({}, pdfMsj, { getId: () => 'pdf2' })] };
+  const dos = T.tarjLeerCorreo_({ vistos: { pdf1: { ts: 1, clave: 'promerica:4321' }, pdf2: { ts: 1, clave: 'promerica:9876' } }, tarjetas: { 'promerica:4321': g0, 'promerica:9876': Object.assign({}, g0, { clave: 'promerica:9876', correo: 'pdf2' }) } }, { ahora: 2000 });
+  ok(dos.tarjetas.length === 2 && lecturas === 1 && dos.tarjetas.filter(x => x.credito).length === 1, '5 · con dos por releer, un solo PDF por vuelta: ' + lecturas);
+  /* un mes sin poder leer el límite */
+  const mes = (n, x) => Object.assign({ clave: 'promerica:4321', corte: '2027-0' + n + '-02', limite: '2027-0' + n + '-25', correo: 'c' + n, recibido: n * 1000, qtz: { contado: 7 }, usd: { contado: 0 } }, x);
+  let sm = T.tarjMezclar_({}, [mes(1, { credito: { qtz: 99000, usd: 9000 } })], {}); sm = T.tarjMezclar_(sm, [mes(2, { credito: null })], {}); const cm = sm.tarjetas['promerica:4321'];
+  ok(cm.corte === '2027-02-02' && cm.credito.qtz === 99000 && T.tarjLimiteDe_(cm, {}).qtz === 99000 && T.tarjLimiteDe_(cm, { 'promerica:4321': { q: 9000, d: 0, ts: 1500 } }).qtz === 9000, '5 · si un mes no se puede leer el límite, sigue el último leído, y no le gana a uno escrito después');
+  ok(T.tarjMezclar_(sm, [mes(3, { credito: { qtz: 9000, usd: 0 } })], {}).tarjetas['promerica:4321'].credito.qtz === 9000, '5 · y al leerse uno nuevo, manda ese');
   T.tarjPdfTexto_ = orig; gmail = {};
 }
 ok(/method: 'delete'/.test(TJ0) && /TARJ_CANAL_, true\)/.test(TJ0) && !/setTrashed/.test(TJ0) && /function tarjetasRutina_[\s\S]{0,400}tarjBorrarTemporal_\(''\)/.test(TJ0),

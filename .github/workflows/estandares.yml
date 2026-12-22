@@ -1369,6 +1369,9 @@ jobs:
       - name: Trámites con paso previo - el previo va primero y arranca ya como su propia parte, el plan del Coordinador se suma sin repetirlo, cada paso dice Los 4 · te toca · listo · atorado, el aviso trae Ya lo hice y el trámite se fija en la isla (dobles)
         # 18-dic-2026: la nacionalidad tardó días y nunca empezó los antecedentes de Guatemala. Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md)
         run: node .github/tramites.js apps-script
+      - name: Ficha de mis datos - se arma sola desde tu usuario y tu correo, lo que corriges manda, sugiere corregir o dejar lo que otra fuente tiene distinto, nunca claves ni tarjetas, y Rellenar mis datos de Los 4 la usa (dobles)
+        # 20-dic-2026: Juan pidió una ficha ordenada desde las conexiones que ya tenemos y que le sugiera corregir lo que está mal en otro lado.
+        run: node .github/ficha-mia.js apps-script
       - name: El Mapa del Coordinador - las 4 pantallas de cada fila, los destellos de quién le manda a quién, la banda cuando necesita a Juan, el arranque rápido y sin colores escritos
         # 17-dic-2026 (Decisión 079; Juan eligió «C · Carril» el 14-dic en pjmxmayhmb134): el Coordinador arriba como destello y 3 filas de 4 pantallas.
         run: node .github/cuatro-mapa.js

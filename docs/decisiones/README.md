@@ -196,8 +196,6 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 155 | [El progreso dice lo que de verdad pasa: un lugar es de Claudio, la etapa sale de lo que hay y la roca vive en el encabezado](155-el-progreso-dice-la-verdad.md) (cambia en parte la 143) | vigente |
 | 156 | [La caída de vuelta: al volver al inicio, las barras quietas y la roca cae a su lugar](156-volver-quietas-cae.md) (completa el punto 5 de la 138) | vigente |
 | 158 | [Sonidos de Alma: una puerta, sonido del sistema en la app y callan en la llamada](158-sonidos-de-alma.md) | vigente |
-<<<<<<< HEAD
-| 164 | [Red de dispositivos: solo nuestros equipos, cifrada desde ya, y lista para abrirse por etapas](164-red-de-dispositivos.md) (amplía la 085) | vigente |
-=======
 | 160 | [A los socios no se les contacta por lo operativo (ni mensajes, ni tareas, ni propuestas), salvo que Juan lo pida; si escriben, se les contesta](160-socios-sin-contacto-operativo.md) | vigente |
->>>>>>> 61fdc6ac
+| 161 | [La Ficha de mis datos: Alma la arma sola, lo que tú corriges manda y el correo solo sugiere](161-ficha-de-mis-datos.md) | vigente |
+| 164 | [Red de dispositivos: solo nuestros equipos, cifrada desde ya, y lista para abrirse por etapas](164-red-de-dispositivos.md) (amplía la 085) | vigente |

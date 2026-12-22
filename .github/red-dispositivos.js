@@ -33,7 +33,7 @@ vm.createContext(f);
 const CUA = leer('apps-script/cuatro.js'), RDD = leer('apps-script/reddispositivos.js'), COD = leer('apps-script/Código.js'), LLA = leer('apps-script/llaves.js');
 vm.runInContext(leer('apps-script/candado.js'), f);
 vm.runInContext(CUA.split('\n').filter((l) => /^var CUATRO_LLAVE_RE_/.test(l)).join('\n'), f);   // Decisión 116 (docs/decisiones/116-los-4-bloquean-el-valor-de-una-llave.md)
-['cuatroPareceLlave_', 'cuatroSecreto_'].forEach((n) => vm.runInContext(sacar(CUA, n), f));
+['cuatroPareceLlave_', 'cuatroPareceTarjeta_', 'cuatroSecreto_'].forEach((n) => vm.runInContext(sacar(CUA, n), f));
 vm.runInContext(sacar(leer('apps-script/sesiones.js'), 'sesLlaveIgual_'), f);
 vm.runInContext(sacar(LLA, 'llave_'), f);
 vm.runInContext(leer('apps-script/secretos.js'), f);

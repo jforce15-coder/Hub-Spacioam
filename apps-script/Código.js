@@ -3839,6 +3839,7 @@ function hubApi_(body) {
       case 'mejorarCampo': return json_(mejorarCampo_(ses, body));                         // app de Alma: dos toques a Alma con un cuadro de texto activo (campo.js)
       case 'tecladoFicha': return json_(tecladoFichaApi_(ses, body));                     // app de iPad: la ficha del Teclado de Alma { renovar?, medida? } (solo sirve para mejorar textos); solo el principal (teclado.js)
       case 'agentes': return json_(agAccion_(ses, body));                                    // equipo de agentes detrás de Alma (agentes.js · alma/agentes.html)
+      case 'fichaMia': return json_(fichaMiaApi_(ses, body));                             // Ficha de mis datos: la arma Alma desde tu usuario y tu correo, con sugerencias; «Rellenar mis datos» la usa; solo el principal (fichamia.js · alma/mis-datos.html)
       case 'cuatro': return json_(cuatroApi_(ses, body));                                    // Los 4 Fantásticos: la píldora, el panel, encender, una hora más, apagar y Hora loca; solo el principal (cuatro.js)
       case 'esfera': return json_(esferaApi_(ses, body));                                    // La esfera de encargo del inicio: lanzar un pedido a Los 4, en qué va cada una, elegir, seguir y las notas de la mesa; solo el principal (esfera.js)
       case 'sesiones': return json_(sesionesApi_(ses, body));                                // Sesiones de los 4: el latido de la app (turno iPad > iPhone y los pasos de cada pestaña de agente), el resultado, «Listo» y el sí de Juan; solo el principal (sesiones.js)

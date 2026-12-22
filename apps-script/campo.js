@@ -12,6 +12,7 @@ function mejorarCampo_(ses, b) {
      bandejaQuien_), aunque no tenga teléfono para la voz: aquí no hay voz ni hilo. */
   if (!adm && b.solo) { try { var bq = bandejaQuien_(ses); if (bq) adm = bq.adm; } catch (e) {} }
   if (!adm) return { ok: false, error: 'usuario' };
+  if (b.solo) return campoSoloMejorar_(b);   // con solo, nunca sigue al camino de voz, hilo o captura
   if (b.que === 'saludo') {
     var c = CacheService.getScriptCache(), hit = c.get('campo_saludo');
     if (hit) return { ok: true, audio: hit };
@@ -27,17 +28,6 @@ function mejorarCampo_(ses, b) {
   if (b.captura) { try { var f = almaFoto_(ses, b.captura, true); vista = f && f.ok ? f.texto : ''; } catch (e) { console.error('campo captura: ' + e); } }
   var donde = [b.pagina ? 'Página: ' + String(b.pagina).slice(0, 200) : '', url ? 'Dirección: ' + url : '', b.etiqueta ? 'Cuadro: ' + String(b.etiqueta).slice(0, 120) : '',
     vista ? 'Lo que se ve en la pantalla: ' + vista : ''].filter(String).join('\n');
- /* solo: el botón Mejorar junto a Enviar (Decisión 153, docs/decisiones/153-trio-junto-a-enviar.md): solo mejora lo escrito y
-     lo devuelve para el cuadro. Sin «decir», sin voz (no gasta ElevenLabs) y sin guardarlo en el hilo con Alma: el borrador
-     puede ser para un huésped y no es una conversación con Alma. */
-  if (b.solo && texto.trim()) {
-    var sysM = 'Mejoras un mensaje que alguien de Spacio AM escribió o dictó en un chat' + (b.pagina ? ' (' + String(b.pagina).slice(0, 80) + ')' : '') + '. ' +
-      'Devuelve SOLO el texto mejorado: ortografía, gramática y claridad, el mismo idioma, tono, sentido e intención, sin alargarlo. ' +
-      'No inventes datos (precios, fechas, horas, direcciones, códigos) ni promesas nuevas. No saludes ni expliques.';
-    var rm = ''; try { rm = String(claude_(CFG.MODELO_REDACTOR, 900, sysM, texto, 0.3, []) || '').trim(); } catch (e) { console.error('campo mejorar: ' + e); }
-    rm = rm.replace(/^["«“]|["»”]$/g, '');
-    return rm ? { ok: true, texto: rm } : { ok: false, error: 'No pude mejorarlo ahora.' };
-  }
   var nombre = String(adm.nombre || 'Juan').split(' ')[0];
   var sys = almaIdentidad_() + ' Hablas con ' + nombre + '. Está en una página web, con un cuadro de texto activo, y te pidió ayuda tocándote dos veces. ' +
     'Tienes la página, la dirección, lo que se ve en la pantalla y el texto del cuadro. Decide qué necesita:\n' +
@@ -58,4 +48,18 @@ function mejorarCampo_(ses, b) {
   } catch (e) { console.error('campo op: ' + e); }
   var audio = ''; if (decir) { try { audio = vozTts_(decir); } catch (e) {} }
   return { ok: true, texto: campo, decir: decir, audio: audio };
+}
+
+/* solo: el botón Mejorar junto a Enviar (Decisión 153, docs/decisiones/153-trio-junto-a-enviar.md): solo mejora lo escrito y
+   lo devuelve para el cuadro. Sin «decir», sin voz (no gasta ElevenLabs), sin leer la captura y sin guardarlo en el hilo con
+   Alma: el borrador puede ser para un huésped y no es una conversación con Alma. */
+function campoSoloMejorar_(b) {
+  var texto = String(b.texto || '').slice(0, 6000);
+  if (!texto.trim()) return { ok: false, error: 'vacio' };
+  var sysM = 'Mejoras un mensaje que alguien de Spacio AM escribió o dictó en un chat' + (b.pagina ? ' (' + String(b.pagina).slice(0, 80) + ')' : '') + '. ' +
+    'Devuelve SOLO el texto mejorado: ortografía, gramática y claridad, el mismo idioma, tono, sentido e intención, sin alargarlo. ' +
+    'No inventes datos (precios, fechas, horas, direcciones, códigos) ni promesas nuevas. No saludes ni expliques.';
+  var rm = ''; try { rm = String(claude_(CFG.MODELO_REDACTOR, 900, sysM, texto, 0.3, []) || '').trim(); } catch (e) { console.error('campo mejorar: ' + e); }
+  rm = rm.replace(/^["«“]|["»”]$/g, '');
+  return rm ? { ok: true, texto: rm } : { ok: false, error: 'No pude mejorarlo ahora.' };
 }

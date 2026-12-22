@@ -1,6 +1,6 @@
 #!/bin/bash
 # Pack 04 · Red de dispositivos (cifrada).
-# Decisión 151 (docs/decisiones/151-red-de-dispositivos.md)
+# Decisión 164 (docs/decisiones/164-red-de-dispositivos.md)
 # Une esta Mac a la Red de dispositivos de Alma: crea la llave del equipo en el Llavero (nunca se muestra), pide el alta al
 # Hub una sola vez y muestra una huella de 6 letras que Juan escribe en la app para aprobarla. Desde ahí, el puente habla
 # con el Hub firmado y cifrado, y la llave ya no viaja. Hoy solo equipos propios (etapa «propios»).

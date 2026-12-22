@@ -280,6 +280,7 @@
     ".ap-pie{display:none;position:absolute;left:0;right:0;bottom:calc(env(safe-area-inset-bottom) + 24px);z-index:5;margin:0 auto;padding:0 28px;box-sizing:border-box;max-width:416px;transition:opacity .6s ease}",
     ".ap.pedido .ap-pie{display:flex}.ap.oye .ap-pie{opacity:0;pointer-events:none}",
     ".ap.pedido .ap-est{bottom:max(calc(env(safe-area-inset-bottom) + 92px),calc(var(--sa-teclado,0px) + 8px));padding-bottom:16px;-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent)}",
+    ".ap.pedido .sa-pasos .sa-pasos-f{scroll-margin-bottom:28px}",   // el campo de «Seguir» queda arriba del borde que se desvanece (22 px)
     ".ap-dos .ap-oir{font-size:15px;gap:8px;white-space:nowrap;padding:0 12px}"
   ];
   /* La nube de pensamiento (Juan, 8-dic-2026: la de las tiras cómicas, con lóbulos redondos y borde fino): un trazo de

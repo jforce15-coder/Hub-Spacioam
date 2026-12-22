@@ -247,7 +247,7 @@ function creadorFichaApi_(ses, b) {
   var texto = String(b.texto || '').trim(); if (!texto) return { ok: false, error: 'Di qué cambia en el movie still.' };
   var e = b.escena && typeof b.escena === 'object' ? b.escena : (creadorLeerEscena_(String(b.id || '')) || {});
   var n = Number(b.n) || 0, p = (e.paneles || []).filter(function (x) { return Number(x.n) === n; })[0];
-  if (!p) return { ok: false, error: 'Toca primero el cuadro del movie still.' };
+  if (!p) return { ok: false, error: 'Toca primero el panel del movie still.' };
   var modelo = creadorModelo_(), t0 = Date.now();
   var cuerpo = { model: modelo, max_tokens: 1200, system: [{ type: 'text', text: JSON.stringify(creadorFichaPrompt_()), cache_control: { type: 'ephemeral' } }],
     messages: [{ role: 'user', content: [{ type: 'text', text: '<panel>' + JSON.stringify({ n: n, nota: p.nota, encuadre: p.encuadre, dialogo: p.dialogo }) + '</panel>\n<ficha_actual>' + JSON.stringify(p.still || {}) + '</ficha_actual>\nLo que pide: «' + texto.slice(0, 1500) + '»' }] }], output_config: { effort: 'low' } };

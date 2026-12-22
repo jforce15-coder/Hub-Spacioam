@@ -1,7 +1,7 @@
 # Spec: red-de-dispositivos
 **Pedido (Juan, 22-dic-2026, por Alma):** implementar su nota «Red de dispositivos de Alma» con su veredicto: no abrirla al
 público todavía, empezar con nuestros equipos (computadoras enchufadas, casi nada con celulares), el cifrado ya, y la
-infraestructura lista para un rollout. Decisión 151.
+infraestructura lista para un rollout. Decisión 164.
 
 ## Problema
 Hoy solo hay un equipo posible (la Mac del Puente de escritorio) con una llave compartida que viaja en cada mensaje y un
@@ -23,7 +23,7 @@ computadoras enchufadas» y etapas de despliegue con el público cerrado en el c
 ## Tickets (una rama, un PR)
 - T1 Hub: `apps-script/reddispositivos.js`, rutas (doPost, Hub, robot) y llaves.
 - T2 Equipo: `instalar/mac-ia-local/puente/alma_red.py`, el puente habla por la Red y el pack 04.
-- T3 Revisión: `.github/red-dispositivos.js` en `estandares.yml`, glosario y Decisión 151.
+- T3 Revisión: `.github/red-dispositivos.js` en `estandares.yml`, glosario y Decisión 164.
 
 ## Lo que sigue (otro PR)
 - La pantalla en la app de Alma para aprobar y quitar equipos (hoy: acción `redDispositivos` del Hub), con el patrón de

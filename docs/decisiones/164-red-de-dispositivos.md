@@ -1,4 +1,4 @@
-# 151 · Red de dispositivos: solo nuestros equipos, cifrada desde ya, y lista para abrirse por etapas
+# 164 · Red de dispositivos: solo nuestros equipos, cifrada desde ya, y lista para abrirse por etapas
 **Estado:** vigente
 **Fecha:** 22-dic-2026 · **Quién decidió:** Juan (qué) · Claude (técnica: cómo)
 **Se apoya en:** la 085 (Puente de escritorio: la cola que los equipos toman y entregan).

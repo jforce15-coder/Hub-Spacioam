@@ -1,0 +1,101 @@
+/* El Sistema del público (Decisión 153 (docs/decisiones/153-sistema-del-publico.md)): la pieza única para las páginas que
+   ve el Público de Alma, hecha SOLO con lo del inicio: los tokens de ds/tokens/colors.css y radius-shadow.css, el Vidrio
+   del momento (--vid-*, los pone js/sa-nav.js), el resorte de ds/movimiento.css (--resorte, .sa-pop) y el hundirse al
+   apretar de los botones del inicio. Nadie dibuja otra cabecera, otro botón ni otro cronómetro: usa estas.
+   La mezcla: de A, la estructura limpia, los botones con relleno y las líneas de 1 px; de B, la cabecera con el paso y su
+   progreso en segmentos, y el Aro cronómetro como botón de iniciar.
+   Páginas que la usan (la misma lista que .github/sistema-publico.js): alma/cocina.html y alma/musica-estudio.html.
+   Va después de ds/tokens/colors.css, ds/tokens/radius-shadow.css y ds/movimiento.css; con js/sa-publico.js.
+   Las reglas van con «:root .sp-…» (0,2,0) para ganarle al reset de botones de cada página (p. ej. «.rc button» de Cocina,
+   0,1,1) sin tocar esos resets; Decisión 153.
+   Tono: claro por defecto; dentro de [data-sp-tono="noche"] (Cocina de noche, Jam Studio) toma el vidrio de la noche. */
+:root, [data-sp-tono="dia"] {
+  --sp-fondo: var(--bg, #FAFAFA); --sp-panel: var(--surface, #FFFFFF);
+  --sp-fg: var(--fg, #3E3F3F); --sp-fg2: var(--fg-muted, #6F6867); --sp-linea: var(--divider, #D8D4CE);
+  --sp-lleno: var(--fg, #3E3F3F); --sp-lleno-tx: var(--fg-inverse, #FAFAFA); --sp-acento: var(--accent, #E9826A);
+  --sp-vidrio: var(--vid-tono, rgba(255,255,255,.5)); --sp-vidrio-tx: var(--vid-tx, #3E3F3F); --sp-vidrio-on: var(--vid-pil, #FFFFFF); --sp-ico-on: var(--vid-ico-on, #E9826A);
+  --sp-luz: var(--vid-luz, rgba(255,255,255,.9)); --sp-filtro: var(--vid-filtro, blur(12px) saturate(1.5));
+  --sp-sombra: var(--shadow-sm, 0 4px 16px rgba(62,63,63,.05));
+  --sp-curva: var(--ease, cubic-bezier(.22,.61,.36,1));
+}
+[data-sp-tono="noche"] {
+  /* el vidrio de la noche del inicio, copiado de js/sa-nav.js (:root[data-vidrio=noche]: --vid-tono, --vid-pil, --vid-tx, --vid-luz,
+     --vid-filtro, --vid-sombra, --vid-ico-on); el fondo y el panel, los de Jam Studio; el texto, el crema de la Cocina (#F3EEE7). */
+  --sp-fondo: #0E0E0D; --sp-panel: #1A1A19;
+  --sp-fg: #F3EEE7; --sp-fg2: rgba(243,238,231,.66); --sp-linea: rgba(243,238,231,.16);
+  --sp-lleno: #F3EEE7; --sp-lleno-tx: #0B0A09; --sp-acento: var(--accent, #E9826A);
+  --sp-vidrio: rgba(255,255,255,.1); --sp-vidrio-tx: #EEF0FA; --sp-vidrio-on: rgba(230,233,247,.2); --sp-ico-on: #F2A089;
+  --sp-luz: rgba(255,255,255,.3); --sp-filtro: blur(12px) saturate(1.3);
+  --sp-sombra: 0 16px 34px -18px rgba(0,0,0,.7);
+}
+
+/* ── Cabecera: volver · la etiqueta corta · Modo calma; abajo, el progreso en segmentos ── */
+:root .sp-cabeza { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; color: var(--sp-fg); }
+:root .sp-cabeza .sp-et { flex: 1; min-width: 0; font: 600 11px/1.2 Montserrat, system-ui, sans-serif; letter-spacing: .14em; text-transform: uppercase;
+  color: var(--sp-fg2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+:root .sp-cabeza .sp-et b { color: var(--sp-fg); font-weight: 600; }
+:root .sp-cabeza .sp-segs { flex: 0 0 100%; }
+:root .sp-segs { display: flex; gap: 4px; height: 3px; }
+:root .sp-segs i { position: relative; flex: 1; border-radius: 3px; background: var(--sp-linea); overflow: hidden; }
+:root .sp-segs i::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: var(--sp-fg); transform: scaleX(0); transform-origin: 0 50%;
+  transition: transform 300ms var(--sp-curva); }
+:root .sp-segs i.ya::after { transform: none; }
+:root .sp-segs i.on::after { transform: none; background: var(--sp-acento); }
+
+/* ── Botones: redondo de vidrio (volver, Modo calma), píldora llena, píldora de vidrio y de texto ──
+   Se hunden al apretar con el resorte del inicio (scale, no transform: no pisa lo que ya mueve la página). */
+:root .sp-redondo, :root .sp-btn { -webkit-tap-highlight-color: transparent; cursor: pointer; border: 0; font-family: Montserrat, system-ui, sans-serif;
+  transition: scale var(--resorte-d, 420ms) var(--resorte, var(--sp-curva)), background-color 200ms ease, color 200ms ease, opacity 200ms ease; }
+:root .sp-redondo:active, :root .sp-btn:active { scale: .95; transition-duration: 90ms; }
+:root .sp-redondo { flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: var(--r-pill, 999px);
+  background: var(--sp-vidrio); -webkit-backdrop-filter: var(--sp-filtro); backdrop-filter: var(--sp-filtro);
+  box-shadow: inset 0 0 0 1px var(--sp-luz), var(--sp-sombra); color: var(--sp-vidrio-tx); text-decoration: none; font-size: 22px; line-height: 1; }
+:root .sp-redondo svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+:root .sp-redondo[aria-pressed="true"] { background: var(--sp-vidrio-on); color: var(--sp-ico-on); }
+:root .sp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 56px; padding: 0 24px; border-radius: var(--r-pill, 999px);
+  background: var(--sp-lleno); color: var(--sp-lleno-tx); font-weight: 600; font-size: 14px; letter-spacing: -.01em; text-decoration: none; }
+:root .sp-btn.sp-vidrio { background: var(--sp-vidrio); color: var(--sp-vidrio-tx); box-shadow: inset 0 0 0 1px var(--sp-luz); }
+:root .sp-btn.sp-vidrio:active { background: var(--sp-vidrio-on); }
+:root .sp-btn.sp-texto { background: none; color: var(--sp-fg2); min-height: 44px; padding: 0 12px; }
+:root .sp-btn.sp-chico { min-height: 44px; padding: 0 18px; font-size: 13px; }
+:root .sp-btn.sp-ancho { flex: 1; width: 100%; }
+:root .sp-btn[disabled], :root .sp-redondo[disabled] { opacity: .4; cursor: default; scale: 1; }
+:root .sp-redondo:focus-visible, :root .sp-btn:focus-visible, :root .sp-aro:focus-visible { outline: 2px solid var(--sp-acento); outline-offset: 2px; }
+
+/* ── Líneas: filas separadas por 1 px, sin tarjetas con sombra ── */
+:root .sp-lista { margin: 0; padding: 0; list-style: none; }
+:root .sp-lista > * { padding: 14px 0; border-top: 1px solid var(--sp-linea); }
+:root .sp-lista > *:last-child { border-bottom: 1px solid var(--sp-linea); }
+:root .sp-linea { height: 1px; border: 0; margin: 0; background: var(--sp-linea); }
+
+/* ── Aro cronómetro: el botón circular que se autodescribe (▶ + el tiempo + «Iniciar»); al tocarlo empieza a correr y el
+   aro se vacía; tocar otra vez pausa. Lo arma SAPublico.aro (js/sa-publico.js). ── */
+:root .sp-aro { position: relative; display: grid; place-items: center; width: 168px; height: 168px; flex: none; padding: 0; border: 0; border-radius: 50%;
+  background: none; color: var(--sp-fg); cursor: pointer; -webkit-tap-highlight-color: transparent;
+  transition: scale var(--resorte-d, 420ms) var(--resorte, var(--sp-curva)); }
+:root .sp-aro:active { scale: .96; transition-duration: 90ms; }
+@media (min-width: 700px) { :root .sp-aro { width: 200px; height: 200px; } }
+:root .sp-aro .sp-anillo { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); pointer-events: none; }
+:root .sp-aro circle { fill: none; stroke-width: 6; }
+:root .sp-aro .sp-pista { stroke: var(--sp-linea); }
+:root .sp-aro .sp-avance { stroke: var(--sp-acento); stroke-linecap: round; transition: stroke-dashoffset 1s linear; }
+:root .sp-aro .sp-centro { position: relative; display: grid; justify-items: center; gap: 2px; }
+:root .sp-aro .sp-ico { width: 18px; height: 18px; fill: currentColor; opacity: .9; }
+:root .sp-aro .sp-ico.sp-pausa { display: none; }
+:root .sp-aro[data-estado="corre"] .sp-ico.sp-play { display: none; }
+:root .sp-aro[data-estado="corre"] .sp-ico.sp-pausa { display: block; }
+:root .sp-aro[data-estado="listo"] .sp-ico.sp-pausa { display: none; }
+:root .sp-aro .sp-t { font: 400 28px/1 Valky, Georgia, serif; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+:root .sp-aro .sp-qu { font: 600 12px/1.2 Montserrat, system-ui, sans-serif; color: var(--sp-fg2); }
+:root .sp-aro[data-estado="listo"] .sp-qu { color: var(--sp-fg); }
+:root .sp-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ── Modo calma: un toque esconde todo menos lo esencial ([data-esencial]) y la roca; se recuerda en el aparato ── */
+[data-calma-oculta] { transition: opacity 240ms var(--sp-curva); }
+html[data-calma="1"] [data-calma-oculta] { opacity: 0; visibility: hidden; pointer-events: none; }
+html[data-calma="1"] [data-calma-quita] { display: none !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root .sp-redondo, :root .sp-btn, :root .sp-aro, :root .sp-segs i::after, :root .sp-aro .sp-avance, :root [data-calma-oculta] { transition: none; }
+  :root .sp-redondo:active, :root .sp-btn:active, :root .sp-aro:active { scale: 1; }
+}

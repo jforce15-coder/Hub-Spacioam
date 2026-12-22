@@ -44,4 +44,4 @@ la Mac no escucha a nadie, solo pregunta; la llave nunca se ve; lo riesgoso pide
 - `.github/mac-ia-local.js` (la revisión, con dobles)
 - specs/2026-12-17-mac-ia-local/spec.md
 
-**Ampliada por la Decisión 151** (Red de dispositivos): la Mac puede hablar con el Hub por la Red de dispositivos (pack 04), firmada y cifrada, con su llave propia.
+**Ampliada por la Decisión 164** (Red de dispositivos): la Mac puede hablar con el Hub por la Red de dispositivos (pack 04), firmada y cifrada, con su llave propia.

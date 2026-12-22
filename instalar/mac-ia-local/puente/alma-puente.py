@@ -8,7 +8,7 @@ Solo hace salidas HTTPS (al Hub): no abre ningún puerto. Lo arranca launchd (co
     alma-puente.py --una-vez    pregunta una sola vez y termina (para revisar)
     alma-puente.py --probar T   corre «T» en Freefall en Dry-run, sin el Hub (lo usa el pack 02)
 
-Con «red» en puente.json (lo deja «alma_red.py alta»), habla por la Red de dispositivos (Decisión 151): firmado y cifrado.
+Con «red» en puente.json (lo deja «alma_red.py alta»), habla por la Red de dispositivos (Decisión 164): firmado y cifrado.
 
 Reglas que este archivo no rompe:
   · La llave del puente vive solo en el Llavero (servicio com.spacioam.alma.puente); nunca va a un archivo ni al registro.
@@ -230,7 +230,7 @@ def salida_de(estado):
 def canal(cfg):
     """Cómo habla esta vuelta con el Hub: enviar(op, datos) -> respuesta. None si falta la llave.
     Con «red» en puente.json (alma_red.py alta), por la Red de dispositivos: cada mensaje firmado y cifrado y la llave
-    nunca viaja. Decisión 151 (docs/decisiones/151-red-de-dispositivos.md). Sin eso, el camino de siempre con ESCRITORIO_LLAVE (Decisión 085)."""
+    nunca viaja. Decisión 164 (docs/decisiones/164-red-de-dispositivos.md). Sin eso, el camino de siempre con ESCRITORIO_LLAVE (Decisión 085)."""
     disp = str((cfg.get("red") or {}).get("disp", ""))
     if disp:
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # con -I Python no mira la carpeta del script

@@ -2,7 +2,8 @@
    con dobles, las funciones de verdad y montos INVENTADOS (el repo es público; los mismos de tarjetas-pago.js).
    1. General: cualquier dato con filas (también solo de leer) sale como superficie válida; fuera del contrato, rechazo; el
       Hub y el cliente la leen igual; cuándo amerita; en voz no se lee; en WhatsApp va en texto; las opciones siguen igual.
-   2. Tus tarjetas: un bloque por banco, una fila por moneda con lo que se debe, la fecha más cercana en rojo, sin franja de uso.
+   2. Tus tarjetas: un bloque por banco, una fila por moneda con lo que se debe, la fecha más cercana en rojo; la franja de uso solo si
+      se sabe su límite, y si no, el campo para escribirlo (sección 10).
    3. El camino completo: herramienta → superficie → guardar → pintar → tocar → uiAccion_ → guardado → el aviso se calla.
    4. Por moneda: pagar quetzales deja avisando los dólares; desmarcar los vuelve a recordar; «Pagué todo»; la marca vieja.
    5. Un estado de cuenta nuevo: la tarjeta vieja del chat queda fija con lo que se pagó y no toca el nuevo; el récord queda.
@@ -35,7 +36,7 @@ const ctx = { console: { log() {}, warn() {}, error(m) { ctx._err = String(m); }
   opFilas_: email => filas.filter(r => r[1] === email).map(r => ({ ts: r[0], de: r[3], canal: r[4], texto: r[5], id: r[7], ui: r[12] ? ctx.uiParse_(r[12]) : null })),
   vozAvisoPoner_: (adm, t, id, o) => { const n = { t, id, o }; puestos.push(n); return n; }, vigResueltosLeer_: () => [], callePendDeAviso_: () => null, vigConvRevisable_: () => false };
 vm.createContext(ctx);
-['candado.js', 'horapantalla.js', 'avisotexto.js', 'ui.js', 'tarjetadatos.js', 'tarjetas.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
+['candado.js', 'horapantalla.js', 'avisotexto.js', 'ui.js', 'tarjetadatos.js', 'tarjetalimite.js', 'tarjetas.js'].forEach(f => vm.runInContext(leer(f), ctx, { filename: f }));
 const MJ = leer('mensajes.js'), CO = leer('Código.js');
 vm.runInContext([sacar(MJ, 'mensajeLeidosK_'), sacar(MJ, 'mensajeLeidos_'), sacar(MJ, 'mensajeLeidoPoner_'), sacar(CO, 'opGuardar_'), sacar(leer('vigencia.js'), 'vigAvisos_')].join('\n'), ctx);
 const T = ctx, estado = () => JSON.parse(props.TARJETAS_PAGO), leidos = () => JSON.parse(props['LEIDOS_' + 'RETOMAR_juan@x'.slice(8)] || '[]');
@@ -63,7 +64,7 @@ const turno = (adm, inp) => { const c = { hechas: [] }; const r = T.tarjHerramie
 let t0 = turno(JUANP), tb = T.uiLeer_(t0.c.ui).tabla;
 ok(t0.r.ok && t0.r.en_tarjeta && tb.grupos.map(g => g.seccion).join() === 'Promerica,BAC' && tb.grupos.every(g => g.filas.map(f => f.etiqueta + ' ' + f.boton).join() === 'Q Pagado,US$ Pagado'), '2 · un bloque por banco (el que vence antes, primero), Q y US$ aparte, cada una con «Pagado»');
 ok(tb.grupos[0].detalle === 'Vence mañana' && tb.grupos[0].urgente && tb.grupos[1].detalle === 'Vence el 28 ene' && !tb.grupos[1].urgente && tb.detalle === 'Estados de cuenta de enero' && tb.grupos[1].filas[0].detalle === 'Contado · mínimo 111.00', '2 · la fecha más cercana resalta; cada fila dice contado y mínimo');
-ok(!/uso|l[ií]mite de cr/i.test(JSON.stringify(t0.c.ui)), '2 · sin franja de uso: no hay un límite de crédito leído y no se inventa');
+ok(tb.grupos.every(g => !g.uso) && tb.grupos[1].pide.grupo === 'bac:9876' && !tb.grupos[0].pide, '2 · sin un límite de crédito leído ni escrito no hay franja: a BAC se le escribe; Promerica lo trae y no lo pide mientras falte leerlo');
 ok(/UNA frase/.test(t0.r.nota) && t0.r.tarjetas.map(x => x.dolares.contado).join() === '1,234.56,22.22', '2 · Alma recibe los datos para contestar y la nota de no repetir la lista');
 { nuevo([Object.assign({}, BAC, { usd: { contado: 0, minimo: 0 } })]); const u = T.uiLeer_(turno(JUANP).c.ui).tabla; ok(u.grupos[0].filas.length === 1 && u.totales.length === 1, '2 · la moneda en la que no se debe nada no sale'); }
 { delete props.TARJETAS_PAGO; const v = turno(JUANP); ok(v.r.ok && !v.c.ui && /Aún no hay/.test(v.r.nota), '2 · sin estados de cuenta: lo dice, sin tarjeta'); }
@@ -134,7 +135,7 @@ const cls = (e, c) => e.todos(x => x.className.split(' ').includes(c)), esperar 
     ok(!x.r.ok && !x.c.ui && !/3,210|9876/.test(JSON.stringify(x.r)) && !y.ok && !y.estado && T.tarjFaltan_(estado().tarjetas['bac:9876']).length === 2, '6 · otra persona no las ve ni las marca, ni con el botón');
     ok(T.uiAccion_(null, { accion: acciones[0] }).error === 'session', '6 · sin sesión, nada');
     ctx.AGENTE_CANAL_ = 'instruccion'; const z = turno(JUANP); ctx.AGENTE_CANAL_ = 'hub'; ok(!z.r.ok && !z.c.ui, '6 · nunca en la respuesta de un issue público'); }
-  const TD = leer('tarjetadatos.js') + leer('tarjetas.js'); ok(!/claude_\(|claudeTools_|sendEmail|waEnviar_|createDraft/.test(TD), '6 · ni la tarjeta ni el botón llaman al modelo, mandan algo o pagan');
+  const TD = leer('tarjetadatos.js') + leer('tarjetalimite.js') + leer('tarjetas.js'); ok(!/claude_\(|claudeTools_|sendEmail|waEnviar_|createDraft/.test(TD), '6 · ni la tarjeta ni el botón llaman al modelo, mandan algo o pagan');
 
   /* ── 7. Cuando no se guarda ── */
   { const c = turno(JUANP).c.ui, casos = [[() => Promise.resolve({ ok: false, error: 'timeout' }), /No se guardó/], [() => Promise.reject(new Error('red')), /No se guardó/], [a => { candado = false; const r = T.uiAccion_(ses, { accion: plano(a) }); candado = true; return Promise.resolve(r); }, /otra vez en un momento/]];
@@ -205,6 +206,55 @@ const cls = (e, c) => e.todos(x => x.className.split(' ').includes(c)), esperar 
   const guardan = [['Código.js', /'alma', canal, resp, hechas, turno\.clas, '', uiT\)/], ['vozcierre.js', /r\.hechas, null, '', r\.ui \|\| null\)[\s\S]*tv\.celda : '', r\.ui \|\| null\)/], ['retomar.js', /'', r\.ui \|\| null\)/], ['voz.js', /turno\.clas, '', r\.ui \|\| null\)/]];
   ok(guardan.every(([f, re]) => re.test(leer(f))), '9 · chat, llamada, segundo plano y WhatsApp guardan el mensaje con su tarjeta');
   ok(/alDato:/.test(pag('js/sa-chat.js')) && /m\.datosRef/.test(pag('index.html')) && /it\.datosRef = /.test(pag('index.html')) && /lu\.tabla \? lu\.texto/.test(pag('alma/conversaciones.html')), '9 · la pintan la app (sa-chat.js), el Hub y Conversaciones');
+
+  /* ── 10. El límite y la franja de uso (tarjetalimite.js) ── */
+  { const c = (q, d) => ({ clave: 'x:1', corte: '2027-01-05', qtz: { contado: q }, usd: { contado: d } }), uso = (q, d, lq, ld) => { const u = T.tarjUso_(c(q, d), { qtz: lq, usd: ld }); return u && u.pct + ' ' + u.nivel; };
+    ok([uso(3000, 0, 10000, 0), uso(3100, 0, 10000, 0), uso(7000, 0, 10000, 0), uso(7100, 0, 10000, 0)].join() === '30 bien,31 medio,70 medio,71 alto', '10 · hasta 30 % es buen uso, hasta 70 % en ámbar y más en rojo');
+    ok(uso(2000, 200, 8000, 1000) === '45 medio' && uso(2000, 200, 99000, 1000) === '20 bien', '10 · un límite en dos monedas (al cambio) suma lo usado; dos límites distintos: manda la más usada');
+    ok(uso(0, 0, 10000, 0) === '0 bien' && uso(-50, 0, 10000, 0) === '0 bien' && uso(15000, 0, 10000, 0) === '150 alto' && T.tarjUso_(c(1, 1), null) === null && T.tarjUso_(c(1, 1), { qtz: 0, usd: 0 }) === null, '10 · nada que pagar 0 %, pasada del límite se dice, y sin límite no hay franja');
+    const s1 = T.tarjUso_(c(3000, 50), { qtz: 10000, usd: 0 }); ok(s1.texto === 'Uso en Q 30 % al corte' && s1.detalle === 'Límite Q 10,000 · buen uso: hasta Q 3,000', '10 · si falta el límite de una moneda en la que se debe, dice de cuál es el uso: ' + s1.texto + ' · ' + s1.detalle);
+    const s2 = T.tarjUso_(c(2000, 900), { qtz: 99000, usd: 1000 }), s3 = T.tarjUso_(c(90000, 10), { qtz: 99000, usd: 1000 }); ok(s2.texto === 'Uso en US$ 90 % al corte' && s2.detalle === 'Muy usada: lo ideal es hasta US$ 300 · límite US$ 1,000' && s3.texto === 'Uso en Q 91 % al corte' && /límite Q 99,000/.test(s3.detalle), '10 · con dos límites distintos, el texto, el límite y el buen uso van en la moneda más usada: ' + s2.texto + ' · ' + s2.detalle);
+    ok(['50,000', 'Q 50,000', '50.000', '50000', 50000, 'GTQ 50 000'].every(v => T.tarjLimiteNum_(v) === 50000) && T.tarjLimiteNum_('') === undefined && T.tarjLimiteNum_('0') === 0 && ['-5', 'mil', '50', '1,2,3', '99999999999', '5e6', 'NaN'].every(v => T.tarjLimiteNum_(v) === null), '10 · el monto escrito se entiende como venga; lo que no es un límite, no'); }
+  { nuevo([BAC, PRO]); delete props.TARJETAS_LIMITES; delete props.TARJETAS_RECORD; const ui = turno(JUANP).c.ui, mandadas = [], el = SAUi.pintar(ui, { doc, alDato: a => { mandadas.push(a); return Promise.resolve(plano(T.uiAccion_(ses, { accion: plano(a), canal: 'app' }))); } });
+    const abre = cls(el, 'sa-ui-pide-abre')[0], caja = cls(el, 'sa-ui-pide')[0], campos = caja.todos(x => x.tag === 'input'), b = cls(caja, 'sa-ui-btn')[0], nota = cls(caja, 'sa-ui-pide-nota')[0];
+    ok(caja.hidden && campos.length === 2 && cls(el, 'sa-ui-pide-abre').length === 1, '10 · el campo sale cerrado, solo en la tarjeta sin límite'); abre.onclick(); ok(!caja.hidden && abre.at['aria-expanded'] === 'true', '10 · se abre ahí mismo');
+    b.onclick(); ok(!mandadas.length && /al menos uno/.test(nota.textContent), '10 · vacío no manda nada');
+    campos[0].value = 'poco'; b.onclick(); await esperar(); ok(/solo el monto/.test(nota.textContent) && !b.disabled && !props.TARJETAS_LIMITES, '10 · mal escrito: lo dice y no guarda');
+    campos[0].value = '16,000'; campos[1].value = '2,000'; candado = false; b.onclick(); await esperar(); candado = true; ok(/otra vez en un momento/.test(nota.textContent) && campos[0].value === '16,000', '10 · si no se pudo guardar, lo escrito se queda');
+    campos[0].onkeydown({ key: 'Enter', preventDefault() {} }); await esperar();
+    ok(JSON.parse(props.TARJETAS_LIMITES)['bac:9876'].q === 16000 && !ctx._agente && cls(el, 'sa-ui-pide').length === 1 && cls(el, 'sa-ui-pide')[0].hidden && cls(el, 'sa-ui-pide-abre')[0].textContent === 'Cambiar límite' && cls(el, 'sa-ui-uso-fila')[0].textContent === 'Uso 82 % al corte', '10 · con Enter se guarda en el Hub, sin el modelo, y sale la franja: ' + cls(el, 'sa-ui-uso-fila')[0].textContent);
+    const limpia = plano(ui); delete limpia._ocupada; delete limpia._fin; delete limpia._borrador; ok(T.uiValidar_(limpia) === '' && JSON.stringify(plano(T.uiLeer_(limpia).tabla)) === JSON.stringify(plano(SAUi.leer(ui).tabla)) && SAUi.leer(ui).tabla.grupos[1].uso.nivel === 'alto', '10 · al repintar sigue la franja, y el Hub y el cliente la leen igual');
+    const u2 = T.uiLeer_(turno(JUANP).c.ui).tabla.grupos[1]; ok(u2.uso.pct === 82 && u2.pide.texto === 'Cambiar límite' && /\nUso 82 % al corte · Muy usada/.test(T.datosTexto_(turno(JUANP).c.ui)), '10 · la próxima vez sale sola, también en WhatsApp');
+    const feb = Object.assign(plano(BAC), { corte: '2027-02-05', limite: '2027-02-28', correo: 'm3', qtz: { contado: 1600, minimo: 1 }, usd: { contado: 0, minimo: 0 } }); T.tarjGuardar_(T.tarjMezclar_(estado(), [feb], {}, '2027-02-06'));
+    const u3 = T.uiLeer_(turno(JUANP).c.ui).tabla.grupos.filter(g => g.seccion === 'BAC')[0].uso; ok(u3.pct === 10 && u3.meses.join() === 'sin', '10 · el mes siguiente el límite sigue y el mes pasado cuenta como «sin marcar»');
+    ok(!T.uiAccion_({ email: 'otra@x' }, { accion: Object.assign({}, mandadas[1], { context: Object.assign({}, mandadas[1].context, { q: '5000' }) }) }).ok && JSON.parse(props.TARJETAS_LIMITES)['bac:9876'].q === 16000 && !T.uiAccion_(ses, { accion: Object.assign({}, mandadas[1], { context: { fuente: 'tarjetas', grupo: '__proto__', q: '5000' } }) }).ok && Object.keys(JSON.parse(props.TARJETAS_LIMITES)).join() === 'bac:9876', '10 · solo el dueño, y solo en una tarjeta que existe'); }
+  /* cambiar, borrar, a medio escribir y ya pagada */
+  { nuevo([BAC]); props.TARJETAS_LIMITES = JSON.stringify({ 'bac:9876': { q: 16000, d: 2000, ts: 1 } }); const ui = turno(JUANP).c.ui, hub = a => Promise.resolve(plano(T.uiAccion_(ses, { accion: plano(a) }))), pinta10 = u => { const el = SAUi.pintar(u, { doc, alDato: hub }), caja = cls(el, 'sa-ui-pide')[0]; return { el, abre: cls(el, 'sa-ui-pide-abre')[0], caja, i: caja.todos(x => x.tag === 'input'), b: cls(caja, 'sa-ui-btn')[0], uso: () => cls(el, 'sa-ui-uso')[0], L: () => T.tarjLimitesLeer_()['bac:9876'] }; };
+    let v = pinta10(ui); v.abre.onclick(); v.i[0].value = '32,000'; v.i[0].oninput();
+    const otra = plano(ui); otra.createSurface.components.filter(x => x.component === 'GrupoDatos')[0].detalle = 'Otra cosa'; delete otra._borrador;
+    ok(SAUi.sigueIgual(ui, otra), '10 · con algo a medio escribir, otra lectura no cambia la tarjeta');
+    v = pinta10(ui); ok(!v.caja.hidden && v.i[0].value === '32,000', '10 · si el chat se repinta, el campo sigue abierto con lo escrito');
+    v.abre.onclick(); ok(v.caja.hidden && !SAUi.sigueIgual(ui, otra), '10 · al cerrarlo, vuelve a tomar lo que diga el Hub'); v.abre.onclick(); v.i[0].onfocus(); v.i[0].value = ''; ok(SAUi.sigueIgual(ui, otra), '10 · con el foco puesto tampoco se cambia'); v.i[0].onblur(); ok(!SAUi.sigueIgual(ui, otra), '10 · sin foco ni texto, sí');
+    v.i[1].value = '0'; v.b.onclick(); await esperar(); ok(v.L().q === 16000 && v.L().d === 0 && !Object.keys(ui._borrador).length, '10 · un 0 borra el límite de esa moneda y deja el otro');
+    v = pinta10(ui); v.abre.onclick(); v.i[0].value = '32,000'; v.b.onclick(); await esperar(); ok(v.L().q === 32000 && /^Uso en Q 10 % al corte/.test(v.uso().textContent), '10 · «Cambiar límite» corrige lo escrito');
+    cls(v.el, 'sa-ui-datos-todo')[0].onclick(); await esperar(); ok(/sa-ui-uso--hecho/.test(v.uso().className) && /Pago anotado: este era el uso al corte/.test(v.uso().textContent), '10 · con todo pagado, la franja dice que era lo del corte'); cls(v.el, 'sa-ui-dato-btn')[0].onclick(); await esperar(); ok(!/--hecho/.test(v.uso().className) && /buen uso/.test(v.uso().textContent), '10 · y al desmarcar, vuelve');
+    v = pinta10(ui); v.abre.onclick(); v.i[0].value = '0'; v.b.onclick(); await esperar(); ok(!v.L() && !v.uso() && cls(v.el, 'sa-ui-pide-abre')[0].textContent === 'Escribe su límite y ves cuánto usas', '10 · sin ninguno, la franja se va y se puede volver a escribir'); }
+  { const di = x => { nuevo([BAC, PRO]); delete props.TARJETAS_LIMITES; return turno(JUANP, x); };
+    let x = di({ pagado: 'BAC', limite: { tarjeta: '1234', quetzales: 40000 } }); ok(x.r.ok && /BAC/.test(x.r.hecho) && /De cuál tarjeta/.test(x.r.limite_sin_guardar) && /El pago sí quedó/.test(x.r.nota) && x.c.hechas.length === 1 && !T.tarjFaltan_(estado().tarjetas['bac:9876']).length, '10 · si el límite falla después de anotar un pago, se dicen las dos cosas');
+    ok([['BAC 1234', 0], ['1234', 0], ['BAC 4321', 0], ['BAC Visa', 1], ['BAC 9876', 1], ['la 4321', 1]].every(([t, si]) => di({ limite: { tarjeta: t, quetzales: 40000 } }).r.ok === !!si), '10 · unos dígitos que no son de esa tarjeta: pregunta; «BAC Visa» sí se entiende');
+    di({}); const lim = l => { turno(JUANP, { limite: Object.assign({ tarjeta: 'BAC' }, l) }); const v = T.tarjLimitesLeer_()['bac:9876']; return v ? v.q + '/' + v.d : ''; };
+    ok(lim({ quetzales: 30000, dolares: 2000 }) === '30000/2000' && lim({ quetzales: 40000, dolares: 0 }) === '40000/2000' && lim({ dolares: 0 }) === '40000/0', '10 · con un monto en una moneda, el 0 de la otra no la borra; un 0 solo, sí');
+    ctx.AGENTE_CANAL_ = 'whatsapp'; const wa = JSON.stringify(di({}).r.tarjetas); ctx.AGENTE_CANAL_ = 'hub'; const ch = JSON.stringify(di({}).r.tarjetas); ok(/puede decírtelo\./.test(wa) && !/en la tarjeta/.test(wa) && /puede decírtelo o escribirlo en la tarjeta/.test(ch), '10 · fuera del chat no manda a escribirlo en la tarjeta');
+    ok(T.historialSinPrivado_([{ texto: 'El límite de la tarjeta es 40k' }, { texto: 'el limite de BAC es cuarenta mil' }, { texto: 'Promérica me subió el límite' }, { texto: 'La hora límite es a las 11' }]).map(x => x.texto).join() === 'La hora límite es a las 11', '10 · el límite de una tarjeta nunca llega a la familia ni a un issue, tampoco en palabras'); }
+  { const rec = { 'x:1|2026-09-05': { l: '2026-09-28', q: [5, 1, Date.parse('2026-09-28T23:00:00-06:00')], d: [0, 0, 0] }, 'x:1|2026-10-05': { l: '2026-10-28', q: [5, 1, Date.parse('2026-10-29T08:00:00-06:00')], d: [0, 0, 0] }, 'x:1|2026-11-05': { l: '2026-11-28', q: [5, 1, 1], d: [5, 1, 0] }, 'x:1|2026-08-05': { l: '2026-08-28', q: [5, 1, 1] }, 'x:12|2026-12-05': { l: '2026-12-28', q: [5, 1, 1] } };
+    ok(T.tarjMeses_({ clave: 'x:1', corte: '2027-01-05' }, rec).join() === 'bien,tarde,sin', '10 · los 3 meses anteriores: a tiempo con la hora de Guatemala, tarde y sin marcar'); }
+  { nuevo([BAC, Object.assign({}, PRO, { credito: { qtz: 99000, usd: 9000 }, recibido: ahora - 5000 })]); delete props.TARJETAS_LIMITES; const di = l => turno(JUANP, { limite: l });
+    let x = di({ tarjeta: 'BAC', quetzales: 40000 }); ok(x.r.ok && !/40,?000/.test(x.r.respuesta || x.c.hechas[0].resumen) && x.c.hechas[0].tipo === 'tarjetas' && T.tarjLimitesLeer_()['bac:9876'].q === 40000 && /Uso en Q 8 %/.test(JSON.stringify(x.r.tarjetas)), '10 · dicho a Alma también queda, sin montos en lo hecho');
+    di({ tarjeta: '9876', dolares: 5000 }); ok(T.tarjLimitesLeer_()['bac:9876'].q === 40000 && T.tarjLimitesLeer_()['bac:9876'].d === 5000, '10 · el de dólares no borra el de quetzales');
+    ok(!di({ tarjeta: 'otro banco', quetzales: 40000 }).r.ok && /De cuál tarjeta/.test(di({ tarjeta: '', quetzales: 40000 }).r.error), '10 · si no se sabe cuál tarjeta es, pregunta');
+    di({ tarjeta: 'Promerica', quetzales: 50000 }); const p1 = estado().tarjetas['promerica:4321'], L = T.tarjLimitesLeer_(); ok(T.tarjLimiteDe_(p1, L).qtz === 50000 && T.tarjLimiteDe_(Object.assign({}, p1, { recibido: ahora + 5000 }), L).qtz === 99000, '10 · lo escrito manda hasta que llegue un estado de cuenta más nuevo con su límite'); }
+  { const ui = turno(JUANP).c.ui, mal = (f, m) => { const s = plano(ui), g = s.createSurface.components.filter(x => x.component === 'GrupoDatos')[0]; f(g); ok(T.uiValidar_(s) !== '', '10 · rechaza: ' + m); };
+    mal(g => { g.uso.pct = '50'; }, 'un uso que no es número'); mal(g => { g.uso.nivel = 'x'; }, 'un nivel que no existe'); mal(g => { g.uso.meses = ['bien', 'bien', 'bien', 'bien']; }, 'cuatro meses'); mal(g => { g.pide = { texto: 'x', boton: 'y', fuente: 'a', grupo: 'b', campos: [{ id: 'fuente', etiqueta: 'z' }] }; }, 'un campo que pisa la fuente'); }
 
   if (fallo) { console.log('::error::Tus tarjetas: hay fallos'); process.exit(1); }
   console.log('OK tus tarjetas');

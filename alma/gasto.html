@@ -44,6 +44,9 @@
   .modo { text-align: left; width: 100%; border: 1.5px solid transparent; background: var(--papel); border-radius: 18px; padding: 14px 16px; font: inherit; color: inherit; cursor: pointer; box-shadow: 0 18px 40px -30px rgba(70,50,40,.38); }
   .modo b { display: block; font: 600 14px Montserrat, sans-serif; } .modo span { display: block; margin-top: 4px; font: 500 12.5px/1.45 Montserrat, sans-serif; color: var(--suave); }
   .modo[aria-pressed="true"] { border-color: var(--durazno); } .modo[aria-pressed="true"] b::after { content: " · elegido"; color: var(--durazno-t); font-weight: 500; }
+  .tope { display: grid; gap: 8px; margin-top: 18px; max-width: 420px; }
+  .tope .btn { justify-self: start; } .tope label { font: 600 14px Montserrat, sans-serif; }
+  .tope input { font: 500 16px Montserrat, sans-serif; padding: 11px 12px; border-radius: 12px; border: 1px solid var(--linea); background: var(--papel); color: var(--tinta); min-width: 0; }
   .modo:focus-visible { outline: 2px solid var(--durazno); outline-offset: 2px; }
   .tile .sube { color: var(--rojo); } .tile .baja { color: var(--verde); }
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 14px 0 0; }
@@ -268,12 +271,34 @@
       l.appendChild(b);
     });
     caja.appendChild(l);
+    caja.appendChild(claudioTope(K));
     if (K.plan_lleno_hasta) caja.appendChild(el("p", "nota", "Tu plan de Claude está lleno: hasta las " + SAHora.texto(K.plan_lleno_hasta) + " todo sale con tokens, dentro del tope."));
     var nt = el("p", "nota", (K.elegido ? "Lo elegiste tú. El de fábrica es «Piensa en Claude Code, ejecuta con tokens»." :
       "Sin elegir: va el de fábrica" + (K.fabrica === "claude_code" ? ". Hasta el 6 de diciembre todo en Claude Code; desde el 7, piensa en Claude Code y ejecuta con tokens." : ".")) +
       " Si el plan se llena, Claudio sigue solo con tokens y te avisa.");
     caja.appendChild(nt);
     return caja;
+  }
+
+  /* El tope del Hub: lo escribe Juan aquí. El límite de su cuenta de Claude es otro (Decisión 129). */
+  function claudioTope(K) {
+    var f = el("form", "tope"), l = el("label", "", "Máximo al mes, en dólares"), i = el("input"), b = el("button", "btn", "Guardar"), av = el("p", "nota");
+    i.id = "topeClaudio"; l.htmlFor = i.id; i.inputMode = "numeric"; i.autocomplete = "off"; i.value = String(K.tope); b.type = "submit";
+    av.setAttribute("role", "status");
+    av.textContent = (K.tope_lleno ? "Lleno: los pedidos solo salen con tu plan. Sube el máximo para que sigan con tokens. " : "") +
+      "Este es el máximo del Hub. El límite de tu cuenta de Claude es aparte: tiene que ser igual o mayor.";
+    f.onsubmit = function (e) {
+      e.preventDefault(); if (b.disabled) return;
+      var t = i.value.trim(); if (t === String(K.tope)) { av.textContent = "Ya está en " + usd(K.tope) + "."; return; }
+      b.disabled = true; av.textContent = "Guardando…";
+      pedir("claudioModo", { tope: t }).then(function (r) {
+        b.disabled = false;
+        if (!r || !r.ok) { av.textContent = (r && r.error) || "No se pudo guardar. Prueba otra vez."; return; }
+        R.claudio = r; pintar();
+      }, function () { b.disabled = false; av.textContent = "No se pudo guardar. Prueba otra vez."; });
+    };
+    f.appendChild(l); f.appendChild(i); f.appendChild(b); f.appendChild(av);
+    return f;
   }
 
   function proveedor(P, top, negocio) {
@@ -428,7 +453,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-22-pasos"></script>
+<script src="../js/sa-nav.js?v=2026-12-22-volvercae"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

@@ -142,7 +142,7 @@ function doPost(e) {
     if (body.vozChico && !body.hub) { cupoCanal_('Voz'); cupoFuncion_('vozChicoApi_'); return json_(vozChicoApi_(body)); }   // el Hub chico de la voz se enlaza con un token de identidad de alma@ (vozchico.js)
     if (body.sesionesSafari && !body.hub) { cupoCanal_('Otros'); cupoFuncion_('sesSafariApi_'); return json_(sesSafariApi_(body)); }   // las pestañas de Safari de Los 4 (llave propia, sesiones.js R3)
     if (body.escritorioPuente && !body.hub) { cupoCanal_('Otros'); cupoFuncion_('escPuenteApi_'); return json_(escPuenteApi_(body)); }   // la Mac de IA local: tomar y entregar tareas de escritorio (llave propia, escritorio.js). Decisión 085 (docs/decisiones/085-kit-mac-ia-local.md)
-    if (body.redDispositivos && !body.hub) { cupoCanal_('Otros'); cupoFuncion_('rdisPuenteApi_'); return json_(rdisPuenteApi_(body)); }   // Red de dispositivos: alta y mensajes sellados (firmados y cifrados) de cada equipo (reddispositivos.js). Decisión 151 (docs/decisiones/151-red-de-dispositivos.md)
+    if (body.redDispositivos && !body.hub) { cupoCanal_('Otros'); cupoFuncion_('rdisPuenteApi_'); return json_(rdisPuenteApi_(body)); }   // Red de dispositivos: alta y mensajes sellados (firmados y cifrados) de cada equipo (reddispositivos.js). Decisión 164 (docs/decisiones/164-red-de-dispositivos.md)
     if (body.nubeIa && !body.hub) { cupoCanal_('Otros'); cupoFuncion_('nubePuenteApi_'); return json_(nubePuenteApi_(body)); }   // la IA local en la nube: la máquina toma y entrega trabajos (llave propia, nubeia.js). Decisión 120 (docs/decisiones/120-ia-local-en-la-nube.md)
     if (body.dsBot) return dsBotApi_(body);                    // revisión automática del design system (token propio)
     if (body.mejora && body.action === 'biblioteca') { cupoCanal_('Otros'); cupoFuncion_('bibliotecaClaude_'); return json_(bibliotecaClaude_(body)); }   // Claudio lee la Biblioteca de Claudio con el lector de su pedido (biblioteca.js)
@@ -3520,6 +3520,7 @@ function aprender() {
   try { paraClaudeReintentar_(); } catch (e) { console.error('paraClaudeReintentar_: ' + e); }
   try { vigiaDestinatarioSiToca_(); } catch (e) { console.error('vigia: ' + e); }   // Vigía · correo: el principal, 1 vez al día (vigia.js)
   try { rspSiToca_(); } catch (e) { console.error('rspSiToca_: ' + e); }   // Respaldo diario de las Propiedades del script, sin llaves (respaldo.js)
+  try { resumenIslaRonda_(); } catch (e) { console.error('resumenIsla: ' + e); }   // 8 y 18 h (resumenisla.js)
   try { tarjetasRutina_(); } catch (e) { console.error('tarjetasRutina_: ' + e); }   // Pago de tarjetas, sin cupo de fondo: Decisión 131 (docs/decisiones/131-tarjetas-sin-ia.md)
   /* Voz híbrida (vozhibrida.js, #1012): una vez al día cierra ayer por modelo (agente y híbrida) y el 7-dic deja el reporte. Ligero: no es fondo. */
   try { vozCreditosSiToca_(); } catch (e) { console.error('vozCreditosSiToca_: ' + e); }
@@ -3742,7 +3743,7 @@ function hubApi_(body) {
       case 'reportes': return json_(reportesApi_(ses, 'lista', body));                      // Centro de mando › Reportes: por proyecto › tema, solo el principal (reportes.js)
       case 'reporteRecurrente': return json_(reportesApi_(ses, 'recurrente', body));        // { id, frecuencia: diaria · semanal · mensual · '' } (reportes.js)
       case 'paginaVer': return json_(pagVerApi_(ses, body));                               // página explicativa: solo administradores, hasta que venza (paginaexplicativa.js · alma/pagina.html)
-      case 'redDispositivos': return json_(rdisHubApi_(ses, body));   // Red de dispositivos: lista, aprobar con la huella o quitar un equipo; solo el principal (reddispositivos.js · Decisión 151)
+      case 'redDispositivos': return json_(rdisHubApi_(ses, body));   // Red de dispositivos: lista, aprobar con la huella o quitar un equipo; solo el principal (reddispositivos.js · Decisión 164)
       case 'escritorioPedir': case 'escritorioEstado': return json_(escHubApi_(ses, body));   // Puente de escritorio: la cola de la Mac de IA local, solo el principal (escritorio.js · Decisión 085)
       case 'gasto': return json_(gastoApi_(ses, body));                                    // Centro de mando › Reportes → Gasto de Alma: el mes, los proveedores y el equipo de ahorro, solo el principal (gasto.js · alma/gasto.html)
       case 'claudioModo': return json_(claudioModoApi_(ses, body));   // Ajustes → Gasto de Alma: dónde trabaja Claudio (claude_code · hibrido · tokens), solo el principal (claudioapi.js)
@@ -3893,6 +3894,7 @@ function hubApi_(body) {
       case 'progreso_fijar': return json_(progresoFijarApi_(ses, body));                   // Fijar en la Isla { id, fijar }: como mucho 5 (progreso.js)
       case 'progreso_reintentar': return json_(progresoReintentarApi_(ses, body));        // { id: "mo:<id>" } → Reintentar un video del Estudio atorado, solo el principal (progreso.js · motion.js)
       case 'progreso_visto': return json_(progresoVistoApi_(ses, body));                   // { id } → Juan tocó un fijado ya en su app: se quita de la Isla (progreso.js)
+      case 'resumen_isla': return json_(resumenIslaApi_(ses, body));                      // El Resumen de la isla { visto? }: el vigente (8 y 18 h, callado) o null, solo el principal (resumenisla.js, Decisión 154)
       case 'proyectosVer': return json_(regVerApi_(ses, body));                            // Registro de proyectos { todos }: por esfera, área y proyecto, solo el principal (registro.js · alma/proyectos.html)
       case 'claudioHilo': return json_(claudioHiloApi_(ses, body));                         // Hilo de Claudio: chat de Desarrollo, acciones y estado de cada trabajo, solo el principal (claudioacciones.js)
       case 'claudioEscribir': return json_(claudioEscribirApi_(ses, body));                 // Hilo de Claudio { texto }: un turno de Claudio por escrito (claudioacciones.js)
@@ -6342,6 +6344,7 @@ function dsBotApi_(body) {
       case 'notas_importar': return json_(notasImportarRobot_(body));   // { notas: [{ id, tema, texto, estado, creada }] } → las Notas del principal; devuelve solo cuentas (notasalma.js)
       case 'notas_juntar': return json_(notasJuntarRobot_(body));   // { grupos: [[id, id…]], ver? } → pedazos de una misma idea en una sola nota; devuelve ids y estados (notasalma.js)
       case 'notif_vistas': return json_(notifVistasRobot_(body));   // la vista previa de cada tipo del principal, sin textos ni correos { sincroniza } (notifajustes.js)
+      case 'resumen_isla': return json_(resumenIslaRobot_(body));   // { forzar: manana|tarde }: cómo saldría ahora el Resumen de la isla, sin guardar ni avisar (resumenisla.js)
       case 'anillo': return json_(anilloLeer_(body.n));
       case 'pago_enlace': return json_(pagoEnlaceCrear_({ concepto: body.concepto, monto: body.monto, moneda: body.moneda }));   // Enlace de pago de Pagar a Spacio AM (pagar.js)
       case 'cocina_herramientas_sembrar': return json_(cocinaHerrSembrarRobot_(body));   // { herramientas: [{ nombre, tipo, permite, foto? }] } → al inventario privado del principal (cocinamia.js)

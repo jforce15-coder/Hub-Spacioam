@@ -895,7 +895,12 @@
   /* La barra de arriba (alma/inicio.html, .ini-arriba): compacta o en una línea (html[data-arriba], de arribaForma) */
   function thCompacta() { return d.documentElement.getAttribute("data-arriba") === "compacta"; }
   function thCrece() { return d.documentElement.classList.contains("arriba-crece"); }
-  function thCrecer(si) { d.documentElement.classList.toggle("arriba-crece", !!si); var v = TH.el && TH.el.querySelector('[data-th="valencia"]'); if (v) v.setAttribute("aria-expanded", String(!!si || TH.abierto === "valencia")); }
+  /* Sonidos de Alma (Hub specs/2026-12-18-sonidos-de-alma): la barra de arriba abierta = TH.abierto o arriba-crece; al pasar
+     de cerrada a abierta suena la gota que sube y al revés la que baja, por la única puerta (SANav.sonido).
+     Decisión 158 (docs/decisiones/158-sonidos-de-alma.md) */
+  function thAbiertaYa() { return !!TH.abierto || thCrece(); }
+  function thSonar(antes) { var ahora = thAbiertaYa(); if (ahora === antes) return; try { if (w.SANav && SANav.sonido) SANav.sonido(ahora ? "arriba-crece" : "arriba-encoge"); } catch (e) {} }
+  function thCrecer(si) { var antes = thAbiertaYa(); d.documentElement.classList.toggle("arriba-crece", !!si); thSonar(antes); var v = TH.el && TH.el.querySelector('[data-th="valencia"]'); if (v) v.setAttribute("aria-expanded", String(!!si || TH.abierto === "valencia")); }
   function thPintar(ahora, v, g, forzar) {
     var ar = thArmar(); if (!ar) return;
     var H = hora(), q = function (s) { return ar.querySelector(s); }, pon = function (el, t) { if (el && el.textContent !== t) el.textContent = t; };
@@ -926,7 +931,7 @@
   function cieloDe(c) { return CIELO[c.icono === "sol" && c.dia === 0 ? "luna" : c.icono] || CIELO.nube; }
   function thAbrir(k) {
     var ar = TH.el; if (!ar) return;
-    TH.abierto = k || "";
+    var antes = thAbiertaYa(); TH.abierto = k || ""; thSonar(antes);
     [].forEach.call(ar.querySelectorAll("[data-th]"), function (b) { var a = b.getAttribute("data-th"); b.setAttribute("aria-expanded", String(!!k && a === k)); });
     ar.classList.toggle("th-abierta", !!k);
     thDetalle();

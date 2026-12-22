@@ -1,4 +1,4 @@
-/* Red de dispositivos de Alma. Decisión 151 (docs/decisiones/151-red-de-dispositivos.md); 22-dic-2026.
+/* Red de dispositivos de Alma. Decisión 164 (docs/decisiones/164-red-de-dispositivos.md); 22-dic-2026.
    Juan: «empezar con nuestros propios equipos… el cifrado, hagámoslo mientras tanto con nuestros equipos, pero preparemos
    la infraestructura para un rollout, eventualmente». Esta revisión cuida, con dobles de Apps Script:
    1. El cifrado v1: lo que sella el Hub lo abre Python (alma_red.py) y al revés; una letra cambiada, otra llave, otro

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Red de dispositivos de Alma · el lado del equipo. Decisión 151 (docs/decisiones/151-red-de-dispositivos.md).
+"""Red de dispositivos de Alma · el lado del equipo. Decisión 164 (docs/decisiones/164-red-de-dispositivos.md).
 
 El mismo protocolo v1 que apps-script/reddispositivos.js: cada mensaje va firmado (HMAC-SHA256) y su contenido cifrado
 (flujo HMAC-SHA256 en modo contador, con una llave derivada solo para cifrar). La llave del equipo nunca viaja después

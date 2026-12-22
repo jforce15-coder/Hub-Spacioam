@@ -1,4 +1,4 @@
-/* ═══ RED DE DISPOSITIVOS DE ALMA Decisión 151 (docs/decisiones/151-red-de-dispositivos.md) ══════════════════════════
+/* ═══ RED DE DISPOSITIVOS DE ALMA Decisión 164 (docs/decisiones/164-red-de-dispositivos.md) ══════════════════════════
    Juan, 22-dic-2026 (nota «Red de dispositivos de Alma», veredicto): «La idea es buena, pero no para abrirla al público
    todavía. Funciona con computadoras conectadas a la corriente, y casi nada con celulares. Conviene empezar con nuestros
    propios equipos.» Ajuste: «El tema del cifrado es importante, y sí hagámoslo mientras tanto con nuestros equipos, pero
@@ -31,7 +31,7 @@ var RDIS_ETAPA_PROP_ = 'RED_DISPOSITIVOS_ETAPA';
 var RDIS_EQUIPOS_PROP_ = 'RDIS_EQUIPOS';             // la lista (sin llaves); cada llave en RDIS_LLAVE_<id>
 var RDIS_LLAVE_PROP_ = 'RDIS_LLAVE_';
 var RDIS_ETAPAS_ = ['propios', 'equipo', 'asociados', 'publico'];
-var RDIS_PUBLICO_LISTO_ = false;                    // Decisión 151: el público solo se abre con un PR que Juan une
+var RDIS_PUBLICO_LISTO_ = false;                    // Decisión 164: el público solo se abre con un PR que Juan une
 var RDIS_TIPOS_ = ['computadora', 'servidor', 'telefono', 'tableta'];
 var RDIS_TIPOS_TRABAJAN_ = ['computadora', 'servidor'];   // Juan: «casi nada con celulares»
 var RDIS_MAX_PENDIENTES_ = 3;

@@ -1554,3 +1554,10 @@ jobs:
           if [ -z "$GITHUB_ACTIONS" ]; then echo "Contraste: solo en GitHub (a mano: node .github/contraste.js)"; exit 0; fi
           (cd pruebas && npm install --no-audit --no-fund && npx playwright install --with-deps chromium)
           node .github/contraste.js
+
+      - name: Los bots avisan de un botón tapado y solo esperan a lo que vuela o se desvanece (página de ejemplo)
+        # 22-dic-2026: la espera de pruebas/revisar.mjs (Hub #1856) no puede dejar pasar un botón tapado por algo opaco.
+        # Solo en GitHub: usa el navegador del paso anterior; en local se corre a mano con node .github/bots-tapados.js.
+        run: |
+          if [ -z "$GITHUB_ACTIONS" ]; then echo "Botones tapados: solo en GitHub (a mano: node .github/bots-tapados.js)"; exit 0; fi
+          node .github/bots-tapados.js

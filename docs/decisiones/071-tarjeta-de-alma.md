@@ -44,7 +44,11 @@ agente. Hasta hoy los agentes se detenían en «Aprobar pago» y Juan pagaba en 
 Juan, 22-dic-2026: «El proceso de agregar una tarjeta no debería ser complicado como agregar una llave. Debe ser una seccion en
 settings en donde tengamos una tarjeta y podamos subirla tomándole fotos o de una forma sencilla.» El sitio donde vive y los
 frenos de abajo, Claude (técnica).
-- **Se agrega con la cámara o a mano** en Ajustes › Los 4 Fantásticos › Tarjeta de Alma (pantalla de la app). La cámara lee en el
+- **El aspecto lo eligió Juan** en el banco A · B · C («Elegí c pero quiero que al ingresar la interfaz para ingresar la tarjeta sea
+  como A»): la fila «Tarjeta» en Ajustes › Tú y la hoja con los montos son de la C; dentro de la hoja, el recorrido para agregarla
+  (hueco, foto, «¿Está bien el número?», el giro para el código y la cara) es de la A. Los montos salen del Hub, sin valor
+  inventado: sin nada puesto, al día pregunta siempre y al mes dice que todavía no paga.
+- **Se agrega con la cámara o a mano** en esa hoja (pantalla de la app). La cámara lee en el
   aparato el número y el vencimiento; no se toma, guarda ni sube ninguna imagen. El código de seguridad se escribe.
 - **Vive solo en el llavero de ese aparato**: sin iCloud ni respaldo, con Face ID en **cada** lectura (el código de bloqueo no
   alcanza) y se invalida si cambia la cara registrada. En cada aparato se agrega la suya.
@@ -74,5 +78,5 @@ garantía de fondo: aunque una página engañara al agente sobre el monto, el ba
 - `apps-script/tarjetaalma.js` (tjaDecidir_, tjaTarea_, tjaAlPago_, tjaCompra_, tjaEntrega_, tjaMercury_, tjaGastar_, tjaAjustes_)
 - `apps-script/cuatrolanzar.js` (llegue_al_pago), `apps-script/cuatro.js` (cuatroEsperar_, cuatroApi_), `apps-script/sesiones.js`
   (paso tarjeta, op compra, entrega y resultado), `apps-script/llaves.js` (MERCURY_TOKEN), `alma/inicio.html` (Ajustes)
-- En alma-app (otro repo): Alma/TarjetaTelefono.swift, TarjetaTelefonoReglas.swift y TarjetaTelefonoVista.swift (con
+- En alma-app (otro repo): Alma/TarjetaTelefono.swift, TarjetaTelefonoReglas.swift y TarjetaTelefonoVista.swift, TarjetaMontos.swift (con
   Pruebas/TarjetaTelefono), Alma/TarjetaReglas.swift, Alma/SesionAgente.swift, Alma/TeToca.swift y Pruebas/Tarjeta/main.swift

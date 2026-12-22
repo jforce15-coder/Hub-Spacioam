@@ -244,6 +244,10 @@ jobs:
         # 5-dic-2026: Juan aprobó el iPad («Así está perfecto») y eligió B para el teléfono (docs/specs/tablero-oficial.md, T1 y T2).
         run: node .github/tablero.js
 
+      - name: "Notas: el aparato guarda primero, el tema que pides manda, la IA no pierde ideas y «Implementar» va una sola vez (Decisión 148) (dobles)"
+        # 22-dic-2026: Juan pidió Notas en el lugar del Navegador, con internet y sin internet, con cerebro y sin cerebro.
+        run: node .github/notas-alma.js
+
       - name: "La Tarjeta de la hora: una fila de botones que cambia de día a noche sin depender del ancho"
         # 11-dic-2026: Juan eligió B «Una fila» (versión día de día y noche de noche; todo se puede tocar y abre su información).
         run: node .github/tarjeta-hora.js

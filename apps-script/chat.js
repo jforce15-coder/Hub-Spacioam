@@ -106,7 +106,8 @@ function chatTurnoCerrar_(adm, yoIds, texto, ag, o) {
   else { try { opMarcar_(yoIds, clas); } catch (e) { console.error('opMarcar_: ' + e); } }
   var hechas = (ag && ag.hechas) || [], hizoBorrador = hechas.some(function (h) { return h && h.tipo === 'borrador_claude'; });
   /* pedir_a_agente a Desarrollo ya lo pidió en este turno: no sale otra vez (11-nov salieron dos sesiones de Claude). */
-  var yaPidio = hechas.some(function (h) { return h && h.tipo === 'pedido_desarrollo'; });
+  var pedidoD = hechas.filter(function (h) { return h && h.tipo === 'pedido_desarrollo'; })[0], yaPidio = !!pedidoD;
+  if (yaPidio) out.claude = pedidoD.claude || { ok: true };   // con su microproyecto, Notas lo sigue hasta que se une (notasalma.js)
   /* Hub #705: «comunícame con Maricarmen» o «que Maricarmen me llame» ya existe (la llamada de la app): Alma dice cómo y no
      escala a Desarrollo (identidad.js). Si la herramienta ya dejó un borrador para Claude, se tira. */
   if (!yaPidio && typeof identidadPideAlter_ === 'function' && identidadPideAlter_(adm, texto)) {

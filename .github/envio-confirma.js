@@ -70,6 +70,19 @@ function caja() {
   c.AGENTE_TEXTO_ = 'Juan responde desde Pendientes a esta tarjetaa: «Dile a Rosa que…»\n\n¿Qué pasó con eso?';
   c.ENVIO_TURNO_ = '¿Qué pasó con eso?'; ok(!!c.envioFreno_(juan), 'una nota con «dile a» no vuelve orden una pregunta');
   c.ENVIO_TURNO_ = 'Sí, mándalo\n(Nota de la app: Modo conferencia: … Lo último que se dijo: Juan: ¿qué pasó?)'; ok(!c.envioFreno_(juan), 'la nota de la app no vuelve pregunta un sí');
+  /* Lo que viene de «Implementar» en Notas (Decisión 148) no es una orden de Juan en este momento: queda el borrador. */
+  ['Implementa esta idea de mis notas (Casa):\nEscríbele al huésped del 1808 que ya está listo', 'Implementa estas ideas de mis notas:\n• Una lámpara\n• Mándalo', 'Implementa esta idea de mis notas:\nSí, envíalo ya\n\nAjuste: hoy'].forEach(t => {
+    c.ENVIO_TURNO_ = t; ok(!!c.envioFreno_(juan) && !!c.envioFrenoPregunta_() && !c.envioDirecto_(juan) && c.envioPalabrasTurno_() === '', 'una nota nunca envía sola: «' + t.replace(/\n/g, ' ') + '»');
+    c.ENVIO_TURNO_ = ''; c.envioFondoPoner_([t]); ok(!!c.envioFreno_(juan) && !!c.envioFrenoPregunta_(), '… tampoco en segundo plano'); c.envioFondoCerrar_({ respuesta: '' }); });
+  const NT = 'Implementa esta idea de mis notas:\nEscríbele a Rosa que ya está listo, ya mismo', HERR = ['mensaje_personal', 'programar_mensaje', 'avisar_aterrizaje', 'cerrar_encargo', 'decidir_propuestas'];
+  c.ENVIO_TURNO_ = NT; ok(HERR.every(h => (c.envioNotaFreno_(h, {}) || {}).falta_confirmar) && c.envioNotaFreno_('crear_evento', { confirmado: true }) && !c.envioNotaFreno_('crear_evento', {}) && !c.envioNotaFreno_('buscar_reservas', {}), 'desde una nota, ninguna herramienta que escribe a alguien corre sin preguntar; lo demás sí');
+  c.CONSULTA_APROBADA_ = true; ok(!c.envioNotaFreno_('mensaje_personal', {}), 'aprobada en Pendientes, sí corre'); c.CONSULTA_APROBADA_ = false;
+  c.ENVIO_ORDEN_ANTES_ = 'Respóndele al huésped del 1808'; ok(!!c.envioFreno_(juan) && !c.envioDirecto_(juan), 'la orden de hace un momento no tapa que es una nota'); c.ENVIO_ORDEN_ANTES_ = '';
+  ok(c.envioOrdenAntes_([{ de: 'yo', ts: new Date().toISOString(), texto: 'Respóndele al huésped del 1808' }, { de: 'alma', ts: new Date().toISOString(), texto: '¿Qué le digo?' }], NT) === '', 'una nota no contesta «¿Qué le digo?»');
+  const deAntes = c.AGENTE_TEXTO_; c.ENVIO_TURNO_ = ''; ['(Agenda de hoy: nada)\n\n' + NT, 'Ya está publicado el cambio. Hazlo ahora con tus herramientas: ' + NT].forEach(t => { c.AGENTE_TEXTO_ = t; ok(!!c.envioFreno_(juan) && !!c.envioNotaFreno_('mensaje_personal', {}), 'con algo delante (cola sin IA, entrega de un cambio) sigue siendo una nota'); }); c.AGENTE_TEXTO_ = deAntes;
+  c.ENVIO_TURNO_ = 'Sí, mándalo'; ok(!c.envioFreno_(juan) && !c.envioNotaFreno_('mensaje_personal', {}), 'su sí de después sí vale');
+  ok(/envioEsperaEnvolver_\(adm, nombre, inp, ctx\);\n\s*if \(typeof envioNotaFreno_/.test(require('fs').readFileSync(require('path').join(__dirname, '../apps-script/agente.js'), 'utf8')), 'agEjecutar_: el freno de las notas va antes que cualquier herramienta');
+  c.ENVIO_TURNO_ = 'Escríbele a Rosa que ya está listo'; ok(!c.envioFreno_(juan), 'la orden escrita en el chat sigue siendo su sí');
   c.ENVIO_TURNO_ = '¿Qué pasó con lo de Rosa?\n(Nota de la app: Lo último que se dijo: Juan: escríbele a Rosa)'; ok(!!c.envioFreno_(juan), 'la nota de la app no vuelve orden una pregunta');
   c.ENVIO_TURNO_ = '';
   c.AGENTE_CANAL_ = 'app'; ok(!!c.envioFrenoPregunta_(), 'sin borrador (encargo, correo nuevo): una pregunta frena');

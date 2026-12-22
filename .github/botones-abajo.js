@@ -64,7 +64,7 @@ if (lu) {
     vm.createContext(cx); vm.runInContext(lu[0] + '\nthis.L = lugares();', cx); return [cx.L, el];
   };
   const [L1, e1] = prueba(393, []);
-  ok(L1 && L1.p['b-arch'][1] === e1.aj.top && L1.p['b-nav'][1] === e1.aj.top, '5 · sin campana: la Carpeta y el Navegador a la altura de Ajustes (' + (L1 && L1.p['b-arch']) + ')');
+  ok(L1 && L1.p['b-arch'][1] === e1.aj.top && L1.p['b-notas'][1] === e1.aj.top, '5 · sin campana: la Carpeta y Notas a la altura de Ajustes (' + (L1 && L1.p['b-arch']) + ')');
   ok(L1 && L1.p['b-arch'][0] === 393 - e1.aj.right, '5 · sin campana: la Carpeta en espejo de Ajustes, en el borde izquierdo');
   const [L2] = prueba(393, [rect(16, 65, 40, 40)]);
   ok(L2 && L2.p['b-arch'][0] === 70 && L2.p['b-arch'][1] === 65, '5 · con campana: la Carpeta a su derecha, en la misma fila');

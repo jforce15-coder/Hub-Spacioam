@@ -85,7 +85,7 @@ var AGENTES_SEMILLA_ = [
   { id: 'equipo_isla', nombre: 'Equipo Isla', rol: 'Subequipo de mejora continua: la experiencia de la isla de arriba', app: 'Equipo Isla', horas: '12', dias: '1', presupuesto_usd: 0, tipo: 'claude', herramientas: '', estado: 'activo',
     mision: 'Que la isla de Alma se sienta viva y clara, en sintonía con el movimiento de Alma: cómo se mueve y crece, cómo se adapta a Mapas y a Música, cómo orienta, sugiere y pregunta, cómo se anima con Los 4 y cómo llegan los avisos y pedidos. Cada ronda, al menos un efecto nuevo.' },
   { id: 'equipo_menu_arriba', nombre: 'Equipo Menú de arriba', rol: 'Subequipo de mejora continua: el menú de navegación de arriba', app: 'Equipo Menú de arriba', horas: '12', dias: '2', presupuesto_usd: 0, tipo: 'claude', herramientas: '', estado: 'activo',
-    mision: 'Que la barra de arriba del inicio (el saludo, la Tarjeta de la hora, Archivos, Navegador y Ajustes) y las pestañas de arriba del Centro de mando se sientan vivas y claras, en sintonía con el movimiento de Alma. Cada ronda, al menos un efecto nuevo.' },
+    mision: 'Que la barra de arriba del inicio (el saludo, la Tarjeta de la hora, Archivos, Notas y Ajustes) y las pestañas de arriba del Centro de mando se sientan vivas y claras, en sintonía con el movimiento de Alma. Cada ronda, al menos un efecto nuevo.' },
   { id: 'equipo_los4', nombre: 'Equipo Los 4', rol: 'Subequipo de mejora continua: Los 4 Fantásticos y su comportamiento a la vista', app: 'Equipo Los 4', horas: '12', dias: '4', presupuesto_usd: 0, tipo: 'claude', herramientas: '', estado: 'activo',
     mision: 'Que Los 4 se sientan un equipo vivo y entendible: su movimiento, sus estados, su brillo, cómo avisan, cómo piden «Te toca a ti» y cómo entregan, en sintonía con el movimiento de Alma. Lo que gasta o pide permiso solo se propone. Cada ronda, al menos un gesto nuevo.' },
   { id: 'equipo_barra_abajo', nombre: 'Equipo Barra de abajo', rol: 'Subequipo de mejora continua: la barra de navegación de abajo', app: 'Equipo Barra de abajo', horas: '12', dias: '5', presupuesto_usd: 0, tipo: 'claude', herramientas: '', estado: 'activo',
@@ -623,7 +623,7 @@ function agDesarrolloRonda_(a, adm, origen, pedido) {
     a.ultima = new Date().toISOString(); agGuardar_(hojaAg_(), AG_CAB_, a);
     agGuardar_(hojaAgT_(), AGT_CAB_, { id: 'agt' + Date.now(), agente: a.id, creado: a.ultima, origen: origen, pedido: pedido, estado: re.ok ? 'con Claudio' : 'error',
       informe: re.ok ? 'Pedido enviado a Claudio en JSON.' : 'No se pudo enviar: ' + (re.texto || ''), costo_usd: 0, terminado: a.ultima });
-    return { ok: !!re.ok, agente: a.nombre, informe: re.ok ? 'Quedó pedido. Dile solo: «' + re.texto + '»' : re.texto, propuestas: [], costo_usd: 0 };
+    return { ok: !!re.ok, agente: a.nombre, informe: re.ok ? 'Quedó pedido. Dile solo: «' + re.texto + '»' : re.texto, claude: re.claude, propuestas: [], costo_usd: 0 };
   }
   var pb = obj ? AG_DEV_PLAYBOOK_[obj.app] : '';
   var donde = obj ? obj.app : 'lo que pidió Juan';

@@ -18,15 +18,15 @@
      con NUESTRO material («TU VIDEO · 0:12–0:18», con el cuadro real) y paneles a lápiz que quedan por generar. Un personaje
      descrito tiene su Hoja (giro, expresiones, atuendos; se gira arrastrando); un cambio por voz se aplica a la hoja y el
      storyboard se redibuja primero. La escena dura como máximo 2:00, en tomas de 3 a 8 s.
-     El proceso (Juan, 18-dic-2026): Storyboard → Movie still → Creación (Video dice «pronto»). En Movie still, cada cuadro
+     El proceso (Juan, 18-dic-2026): Storyboard → Movie still → Creación (Video dice «pronto»). En Movie still, cada panel
      tiene su ficha (personajes, escena, iluminación, escenario, efectos) que arranca con lo del storyboard y se cambia por
-     voz (creadorFicha). En Creación, la persona dirige con la voz: notas de qué pasa en el cuadro y de la transición al
-     siguiente, pegadas a ese cuadro (L.agregarNota). No se salta un paso (L.puedeFase). Cómo se ve la ficha y las notas lo
-     elige Juan en el banco «Movie still y notas»; esto es lo mínimo que funciona. Decisión 125 (docs/decisiones/125-estilo-de-storyboards-y-proceso-del-creador.md). -->
+     voz (creadorFicha). En Creación, la persona dirige con la voz: notas de qué pasa en el panel y de la transición al
+     siguiente, pegadas a ese panel (L.agregarNota). No se salta un paso (L.puedeFase). Juan eligió A · Ficha abajo en el banco «Movie still y notas»
+     (18-dic-2026): ficha anclada abajo, sin tapar el panel (en iPad, columna a la derecha). Decisión 125 (docs/decisiones/125-estilo-de-storyboards-y-proceso-del-creador.md). -->
 <style>
   :root { color-scheme: dark;
     --negro: #121211; --cuerpo: #2E2D2C; --boton: #3A3937; --papel: #F3E7D0; --ambar: #F0A64A; --tinta: #EDE8E1;
-    --gris: #A39E96; --grafito: #34302C; --azul: #7FA2DE; --corcho: #6b4a30;
+    --gris: #A39E96; --grafito: #34302C; --azul: #7FA2DE; --corcho: #6b4a30; --postit: #f6e7a6; --falta: #b5432f; --rotulo: #8a5a2b; --listo: #3f6b3a; --tenue: #6b645b;
     --display: "Cormorant Garamond", Cormorant, Garamond, Georgia, serif;
     --body: Montserrat, -apple-system, system-ui, "Segoe UI", sans-serif;
     --mano: "Bradley Hand", Noteworthy, "Marker Felt", "Segoe Print", Georgia, serif;
@@ -49,7 +49,7 @@
   .chico { flex: none; border: 1px solid #3f3d3a; background: var(--cuerpo); border-radius: 999px; padding: 6px 11px; font-size: .72rem; font-weight: 600; color: var(--gris); white-space: nowrap; }
   .pasos { flex: none; display: flex; gap: 6px; overflow-x: auto; padding: 2px 14px 8px 88px; scrollbar-width: none; }
   .pasos::-webkit-scrollbar { display: none; }
-  .paso { flex: none; display: inline-flex; align-items: center; gap: 6px; border: 1px solid #3a3937; background: var(--cuerpo); color: #bdb6ac; border-radius: 999px; padding: 4px 10px 4px 4px; font-size: .72rem; font-weight: 600; white-space: nowrap; }
+  .paso { flex: none; display: inline-flex; align-items: center; gap: 6px; border: 1px solid #3a3937; background: var(--cuerpo); color: #bdb6ac; border-radius: 999px; padding: 4px 10px 4px 4px; min-height: 32px; font-size: .72rem; font-weight: 600; white-space: nowrap; }
   .paso i { font-style: normal; width: 18px; height: 18px; border-radius: 50%; background: var(--boton); display: inline-grid; place-items: center; font-size: .6rem; color: var(--tinta); }
   .paso small { font-weight: 500; color: #7d776f; }
   .paso[aria-pressed="true"] { background: var(--tinta); color: var(--negro); border-color: var(--tinta); }
@@ -124,7 +124,7 @@
   @keyframes late { 50% { box-shadow: 0 0 0 6px rgba(240,166,74,.3); } }
   .describir svg.ic { width: 17px; height: 17px; }
   .texto { flex: 1; min-width: 0; display: flex; }
-  .texto input { flex: 1; min-width: 0; border: 0; border-radius: 999px; padding: 11px 14px; background: var(--boton); color: var(--tinta); font: 500 .9rem var(--body); }
+  .texto input { flex: 1; min-width: 0; border: 0; border-radius: 999px; padding: 11px 14px; background: var(--boton); color: var(--tinta); font: 500 1rem var(--body); }   /* 16 px: el iPhone no agranda la página al escribir */
   .texto input::placeholder { color: #8f8981; }
   .personaje { flex: none; border: 1px solid #5a5650; background: transparent; border-radius: 999px; padding: 10px 13px; font-weight: 600; font-size: .82rem; }
   .aviso { position: absolute; left: 50%; bottom: 12px; z-index: 5; transform: translateX(-50%); max-width: 92%; padding: 8px 14px; border-radius: 12px; background: rgba(18,18,17,.92); border: 1px solid #3a3937; color: var(--tinta); font-size: .8rem; text-align: center; }
@@ -134,20 +134,52 @@
   .ocupado[hidden] { display: none; }
   .lapizA { width: 46px; height: 6px; border-radius: 3px; background: linear-gradient(90deg, var(--ambar) 0 78%, var(--papel) 78% 92%, var(--grafito) 92%); animation: escribe 1s ease-in-out infinite alternate; }
   @keyframes escribe { from { transform: translateX(-16px) rotate(-8deg); } to { transform: translateX(16px) rotate(8deg); } }
-  /* la ficha del cuadro (Movie still) y sus notas (Creación) */
-  .ficha { position: absolute; left: 8px; right: 8px; bottom: 8px; z-index: 3; max-height: 58%; overflow-y: auto; padding: 10px 12px 12px; border-radius: 4px; color: var(--grafito); background: var(--papel); box-shadow: 0 14px 30px -12px rgba(0,0,0,.85); animation: entra .3s var(--ease); }
-  .ficha h3 { margin: 0 0 6px; font: 700 .7rem var(--body); letter-spacing: .14em; text-transform: uppercase; color: #8a5a2b; display: flex; align-items: center; gap: 8px; }
-  .ficha h3 button { margin-left: auto; width: 28px; height: 28px; border: 0; border-radius: 50%; background: rgba(52,48,44,.1); color: var(--grafito); }
-  .ficha dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 3px 10px; font-size: .8rem; }
-  .ficha dt { font-weight: 700; color: #6b645b; }
-  .ficha dd { margin: 0; font: 600 .86rem/1.25 var(--mano); }
-  .ficha dd.falta { color: #b5432f; }
-  .ficha ul { margin: 4px 0 8px; padding-left: 18px; font: 600 .86rem/1.3 var(--mano); }
-  .ficha .vacia { color: #8f8981; font-size: .78rem; margin: 2px 0 8px; }
+  /* La Ficha del movie still, abajo (Juan eligió A · Ficha abajo, 18-dic-2026; Decisión 125): anclada al borde de
+     abajo del centro, nunca flotando sobre el corcho. Baja (38 %) o alta (70 %) con el asa; el corcho deja su alto libre
+     (--ficha-h) para que el panel en foco siga a la vista. En iPad, columna de 360 px a la derecha. */
+  .ficha { position: absolute; left: 0; right: 0; bottom: 0; z-index: 3; height: var(--ficha-h, 38%); display: flex; flex-direction: column; border-radius: 14px 14px 0 0; color: var(--grafito); background: var(--papel); box-shadow: 0 -10px 26px -12px rgba(0,0,0,.85); animation: sube .32s var(--ease); transition: height .32s var(--ease); touch-action: pan-y; }
+  @keyframes sube { from { transform: translateY(100%); } }
+  .ficha .asa { flex: none; display: grid; place-items: center; height: 30px; margin-bottom: -4px; width: 100%; border: 0; padding: 0; background: none; touch-action: none; }
+  .ficha .asa::before { content: ""; width: 40px; height: 5px; border-radius: 3px; background: rgba(52,48,44,.28); }
+  .ficha .cab { flex: none; display: flex; align-items: center; gap: 8px; padding: 0 10px 8px; touch-action: none; }
+  .ficha .cab button { flex: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: rgba(52,48,44,.1) content-box; padding: 5px; color: var(--grafito); font-size: 1.15rem; line-height: 1; }
+  .ficha .cab button:disabled { opacity: .3; cursor: default; }
+  .ficha .mini { flex: none; width: 46px; height: 34px; display: grid; place-items: center; overflow: hidden; border-radius: 3px; background: #e6d7bb; font: 700 .8rem var(--body); }
+  .ficha .mini svg { width: 100%; height: auto; display: block; }
+  .ficha .tit { flex: 1; min-width: 0; min-height: 44px; display: flex; flex-direction: column; justify-content: center; line-height: 1.15; cursor: pointer; }
+  .ficha .tit b { display: block; font: 700 .9rem var(--body); }
+  .ficha .tit small { font: 700 .68rem var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--rotulo); }
+  .ficha .cuerpo { flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px 12px; -webkit-overflow-scrolling: touch; }
+  .ficha .estado { margin: 0 0 6px; font: 600 .74rem var(--body); color: var(--tenue); }
+  .ficha .estado.ok { color: var(--listo); }
+  .ficha .fila { display: grid; grid-template-columns: 96px 1fr; min-height: 44px; gap: 8px; width: 100%; align-items: baseline; border: 0; border-top: 1px solid rgba(52,48,44,.12); padding: 7px 4px; background: none; text-align: left; color: var(--grafito); }
+  .ficha .fila small { font: 700 .68rem var(--body); letter-spacing: .08em; text-transform: uppercase; color: var(--tenue); }
+  .ficha .fila span { font: 600 .9rem/1.25 var(--mano); }
+  .ficha .fila.falta span { color: var(--falta); }
+  .ficha .fila[aria-pressed="true"] { background: rgba(240,166,74,.22); border-radius: 6px; }
+  .ficha .resumen { width: 100%; border: 0; border-radius: 8px; padding: 7px 10px; margin: 0 0 8px; background: rgba(52,48,44,.08); text-align: left; font: 600 .78rem var(--body); color: var(--listo); min-height: 44px; }
+  .ficha .resumen.falta { color: var(--falta); }
+  .ficha h4 { margin: 4px 0 6px; font: 700 .68rem var(--body); letter-spacing: .12em; text-transform: uppercase; color: var(--rotulo); }
+  .ficha .papeles { display: flex; flex-direction: column; gap: 6px; width: 100%; border: 0; padding: 2px; background: none; text-align: left; border-radius: 6px; }
+  .ficha .papeles[aria-pressed="true"] { outline: 2px solid var(--ambar); outline-offset: 2px; }
+  .ficha .postit { display: block; padding: 7px 10px; background: var(--postit); color: var(--grafito); font: 600 .9rem/1.25 var(--mano); box-shadow: 0 3px 6px -3px rgba(0,0,0,.4); transform: rotate(var(--r, -1deg)); }
+  .ficha .postit.vacio { background: rgba(246,231,166,.45); color: var(--tenue); }
+  .ficha .mas { font: 600 .74rem var(--body); color: var(--tenue); padding-left: 4px; }
+  .ficha .pildora { display: block; width: 100%; margin-top: 10px; border: 1.5px solid rgba(52,48,44,.3); border-radius: 999px; padding: 8px 14px; min-height: 44px; background: none; text-align: left; font: 700 .78rem var(--body); color: var(--grafito); }
+  .ficha .pildora[aria-pressed="true"] { background: var(--grafito); color: var(--papel); border-color: var(--grafito); }
+  .ficha .pildora em { display: block; font: 600 .84rem/1.25 var(--mano); font-style: normal; opacity: .85; }
+  .centro.con-ficha .corcho { padding-bottom: calc(var(--ficha-h, 38%) + 18px); scroll-padding-bottom: calc(var(--ficha-h, 38%) + 8px); }
+  .centro.con-ficha .aviso { bottom: calc(var(--ficha-h, 38%) + 10px); }
   .destino { flex: none; border: 1px solid #5a5650; background: transparent; border-radius: 999px; padding: 10px 13px; font-weight: 600; font-size: .82rem; }
   .destino[aria-pressed="true"] { background: var(--tinta); color: var(--negro); }
   @media (min-width: 900px) { .rejilla { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 22px 18px; } .lamina { inset: 16px 18%; } }
-  @media (prefers-reduced-motion: reduce) { .tj.dibuja, .tj.dibuja svg [class], .lamina, .lapizA, .describir[aria-pressed="true"] { animation: none; } }
+  /* La ficha en columna a la derecha: iPad y computadora, y el iPhone de lado (el centro es muy bajo para tenerla abajo). */
+  @media (min-width: 900px), (orientation: landscape) and (max-height: 500px) {
+    .ficha { left: auto; top: 0; width: min(360px, 45%); height: auto; border-radius: 14px 0 0 14px; box-shadow: -10px 0 26px -12px rgba(0,0,0,.85); }
+    .ficha .asa { display: none; }
+    .centro.con-ficha .corcho { padding-bottom: 18px; scroll-padding-bottom: 0; padding-right: calc(min(360px, 45%) + 12px); }
+    .centro.con-ficha .aviso { bottom: 12px; left: calc(50% - min(180px, 22.5%)); } }
+  @media (prefers-reduced-motion: reduce) { .tj.dibuja, .tj.dibuja svg [class], .lamina, .ficha, .lapizA, .describir[aria-pressed="true"] { animation: none; } .ficha { transition: none; } }
 </style>
 </head>
 <body>
@@ -183,7 +215,7 @@
       <div class="lienzo" id="lienzo"></div>
       <p class="pista">Arrastra la figura para girarla · di «me parece bien, pero con lentes de aviador»</p>
     </div>
-    <section class="ficha" id="ficha" hidden aria-label="Ficha del cuadro"></section>
+    <section class="ficha" id="ficha" hidden aria-label="Ficha del movie still"></section>
     <div class="ocupado" id="ocupado" hidden><div class="lapizA"></div><span id="ocupado-t">Dibujando…</span></div>
     <div class="aviso" id="aviso" hidden></div>
   </div>
@@ -213,7 +245,8 @@
   var EN_APP = /[?&]app=1\b/.test(location.search);
   var QUIETO = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var LADO = 384, CALIDAD = 0.6, MAX_CUADROS = 6, MAX_MAT = 8;
-  var S = { escena: { id: "", titulo: "", seq: 1, fase: "storyboard", personajes: [], material: [], paneles: [] }, cuadros: {}, foco: 0, ocupado: false, oyendo: null, pj: "", giro: 0.7, desdeApp: false, destino: "escena" };
+  var S = { escena: { id: "", titulo: "", seq: 1, fase: "storyboard", personajes: [], material: [], paneles: [] }, cuadros: {}, foco: 0, ocupado: false, oyendo: null, pj: "", giro: 0.7, desdeApp: false, destino: "escena",
+    fichaAlta: false, fichaCerrada: false, campo: "", stillAbierto: false };   // la Ficha del movie still: alta o baja, cerrada con ×, el campo que se dicta y si el resumen está abierto
   function $(id) { return document.getElementById(id); }
   function el(t, c, x) { var e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; }
   document.documentElement.classList.toggle("en-app", EN_APP);   // en la app la cierra su X; fuera, la roca (doble toque: atrás)
@@ -237,9 +270,13 @@
     Array.prototype.forEach.call($("pasos").children, function (b) { b.setAttribute("aria-pressed", b.dataset.fase === f ? "true" : "false"); });
     $("b-describir").lastChild.textContent = ROTULO[f];
     $("b-destino").hidden = f !== "creacion"; $("b-personaje").hidden = f !== "storyboard";
-    $("i-texto").placeholder = f === "still" ? "Di cómo es: luz, lugar, quién, efectos…" : f === "creacion" ? (S.destino === "transicion" ? "Cómo pasa al siguiente cuadro…" : "Qué pasa en este cuadro…") : "Escribe aquí…";
+    pintarPista();
     if (f !== "storyboard" && !S.foco && S.escena.paneles.length) S.foco = 1;
     pintarFicha();
+  }
+  function pintarPista() {
+    var f = S.escena.fase || "storyboard";
+    $("i-texto").placeholder = f === "still" ? (S.campo ? PISTA[S.campo] : "Di cómo es: luz, lugar, quién, efectos…") : f === "creacion" ? (S.destino === "transicion" ? "Cómo pasa al siguiente panel…" : "Qué pasa en este panel…") : "Escribe aquí…";
   }
   $("pasos").addEventListener("click", function (ev) {
     var b = ev.target.closest(".paso"); if (!b) return;
@@ -248,29 +285,112 @@
     var pf = L.puedeFase(S.escena, f);
     if (!pf.ok) { aviso(pf.falta.slice(0, 2).join(" "), true, 6000); return; }
     if (f === "still") S.escena.paneles.forEach(function (p) { p.still = L.fichaDeStoryboard(p, S.escena); });   // arranca con lo que dice el storyboard
-    S.escena.fase = f; pintarFase(); pintarTablero([]); guardar();
+    S.escena.fase = f; S.campo = ""; S.fichaAlta = false; S.fichaCerrada = false; pintarFase(); pintarTablero([]); guardar();
   });
-  $("b-destino").onclick = function () { S.destino = S.destino === "transicion" ? "escena" : "transicion"; this.setAttribute("aria-pressed", S.destino === "transicion" ? "true" : "false"); pintarFase(); };
-  /* La ficha del cuadro en foco: su movie still y, en Creación, sus notas y su transición. */
+  function ponerDestino(d) { S.destino = d === "transicion" ? "transicion" : "escena"; $("b-destino").setAttribute("aria-pressed", S.destino === "transicion" ? "true" : "false"); pintarFase(); }
+  $("b-destino").onclick = function () { ponerDestino(S.destino === "transicion" ? "escena" : "transicion"); };
+  /* La Ficha del movie still del panel en foco (Juan eligió A · Ficha abajo, 18-dic-2026; Decisión 125): una hoja abajo
+     con «‹ Panel N de M ›» y su miniatura; en Movie still, los 5 campos como filas tocables (tocar una y dictar cambia solo
+     ese campo); en Creación, el resumen del movie still en una línea, las notas como papelitos y la transición en una píldora. */
   var NOMBRES = { personajes: "Personajes", escena: "Escena", iluminacion: "Iluminación", escenario: "Escenario", efectos: "Efectos" };
+  var PISTA = { personajes: "Di quién sale y cómo se ve…", escena: "Di qué pasa en la escena…", iluminacion: "Di cómo es la iluminación…", escenario: "Di cómo es el escenario…", efectos: "Di qué efectos lleva…" };
   var TRANS = { corte: "corte", fundido: "fundido", encadenado: "encadenado", barrido: "barrido", raccord: "raccord", fundido_negro: "fundido a negro" };
-  function pintarFicha() {
-    var f = S.escena.fase || "storyboard", box = $("ficha"), p = S.escena.paneles.filter(function (x) { return x.n === S.foco; })[0];
-    box.hidden = f === "storyboard" || !p; if (box.hidden) return;
-    box.textContent = "";
-    var h = el("h3", "", (f === "still" ? "Movie still · cuadro " : "Creación · cuadro ") + p.n), x = el("button", "", "×");
-    x.type = "button"; x.setAttribute("aria-label", "Cerrar la ficha"); x.onclick = function () { box.hidden = true; }; h.appendChild(x); box.appendChild(h);
-    var st = p.still || {}, falta = L.fichaFalta(p), dl = el("dl");
-    L.ESQUEMA.ficha.forEach(function (k) { dl.appendChild(el("dt", "", NOMBRES[k])); dl.appendChild(el("dd", falta.indexOf(k) >= 0 ? "falta" : "", st[k] || (falta.indexOf(k) >= 0 ? "falta" : "—"))); });
-    box.appendChild(dl);
-    if (f !== "creacion") return;
-    box.appendChild(el("h3", "", "Qué pasa"));
-    if (p.notas.length) { var ul = el("ul"); p.notas.forEach(function (n) { ul.appendChild(el("li", "", n.texto)); }); box.appendChild(ul); } else box.appendChild(el("p", "vacia", "Toca Nota y dilo."));
-    if (p.n < S.escena.paneles.length) {
-      box.appendChild(el("h3", "", "Transición al " + (p.n + 1) + " · " + TRANS[p.transicion.tipo]));
-      if (p.transicion.notas.length) { var ut = el("ul"); p.transicion.notas.forEach(function (n) { ut.appendChild(el("li", "", n.texto)); }); box.appendChild(ut); } else box.appendChild(el("p", "vacia", "Toca Transición y di cómo pasa al siguiente."));
-    }
+  var ANCHO = window.matchMedia ? matchMedia("(min-width: 900px), (orientation: landscape) and (max-height: 500px)") : { matches: false };   // la misma condición que la columna del CSS
+  var altoFicha = "";
+  /* Primero lee el alto del centro y después escribe, solo si cambió (así no se recalcula todo el corcho en cada toque). */
+  function medirFicha() {
+    var c = $("centro"), abierta = !$("ficha").hidden;
+    var h = abierta && !ANCHO.matches ? Math.round(c.clientHeight * (S.fichaAlta ? 0.7 : 0.38)) + "px" : "";
+    if (c.classList.contains("con-ficha") !== abierta) c.classList.toggle("con-ficha", abierta);
+    if (h === altoFicha) return;
+    altoFicha = h;
+    if (h) c.style.setProperty("--ficha-h", h); else c.style.removeProperty("--ficha-h");
   }
+  function cerrarFicha() { $("ficha").hidden = true; S.fichaAlta = false; S.fichaCerrada = true; S.campo = ""; pintarPista(); medirFicha(); }
+  function alVista() { var t = S.foco && tarjetaDe(S.foco); if (t && t.scrollIntoView) t.scrollIntoView({ block: "nearest", behavior: QUIETO ? "auto" : "smooth" }); }
+  function ponerAlta(si) { S.fichaAlta = si; pintarFicha(); setTimeout(alVista, QUIETO ? 0 : 340); }   // al subir, el panel en foco sigue a la vista
+  function tarjetaDe(n) { return $("rejilla").querySelector('.tj[data-n="' + n + '"]'); }
+  /* Cambia el panel en foco (al tocar una tarjeta o con ‹ ›) y lo lleva a la vista, encima de la ficha. */
+  function enfocar(n) {
+    S.foco = n; S.campo = ""; S.fichaCerrada = false;
+    if (n && n >= S.escena.paneles.length && S.destino === "transicion") { ponerDestino("escena"); }   // el último panel no tiene transición
+    Array.prototype.forEach.call($("rejilla").children, function (c) { c.setAttribute("aria-pressed", Number(c.dataset.n) === S.foco ? "true" : "false"); });
+    pintarCuenta(); pintarPista(); pintarFicha(); alVista();
+  }
+  function fila(k, st, falta) {
+    var b = el("button", "fila" + (falta.indexOf(k) >= 0 ? " falta" : "")); b.type = "button"; b.dataset.campo = k;
+    b.setAttribute("aria-pressed", S.campo === k ? "true" : "false");
+    b.appendChild(el("small", "", NOMBRES[k])); b.appendChild(el("span", "", st[k] || (falta.indexOf(k) >= 0 ? "falta · tócalo y dilo" : "—")));
+    b.onclick = function () { S.campo = S.campo === k ? "" : k; pintarPista(); pintarFicha(); };   // sin abrir el teclado: se dicta con Ficha
+    return b;
+  }
+  function pintarFicha() {
+    var f = S.escena.fase || "storyboard", box = $("ficha"), ps = S.escena.paneles, p = ps.filter(function (x) { return x.n === S.foco; })[0];
+    box.hidden = f === "storyboard" || !p || S.fichaCerrada; if (box.hidden) { medirFicha(); return; }
+    var viejo = box.querySelector(".cuerpo"), arriba = viejo && box.dataset.n === String(p.n) && box.dataset.f === f ? viejo.scrollTop : 0;   // repintar no pierde dónde ibas
+    var miniVieja = box.dataset.n === String(p.n) && box.querySelector(".mini");
+    box.dataset.n = p.n; box.dataset.f = f;
+    box.textContent = "";
+    var asa = el("button", "asa"); asa.type = "button"; asa.setAttribute("aria-label", S.fichaAlta ? "Bajar la ficha" : "Subir la ficha"); asa.setAttribute("aria-expanded", S.fichaAlta ? "true" : "false");
+    asa.onclick = function () { ponerAlta(!S.fichaAlta); };
+    box.appendChild(asa);
+    var cab = el("div", "cab"), ant = el("button", "", "‹"), sig = el("button", "", "›"), x = el("button", "", "×"), mini = el("div", "mini"), tit = el("div", "tit");
+    ant.type = sig.type = x.type = "button";
+    ant.setAttribute("aria-label", "Panel anterior"); sig.setAttribute("aria-label", "Panel siguiente"); x.setAttribute("aria-label", "Cerrar la ficha");
+    ant.disabled = p.n <= 1; sig.disabled = p.n >= ps.length;
+    ant.onclick = function () { if (p.n > 1) enfocar(p.n - 1); }; sig.onclick = function () { if (p.n < ps.length) enfocar(p.n + 1); }; x.onclick = cerrarFicha;
+    if (miniVieja) mini = miniVieja;   // la miniatura se clona una vez por panel
+    else { var svg = tarjetaDe(p.n) && tarjetaDe(p.n).querySelector("svg"); if (svg) mini.appendChild(svg.cloneNode(true)); else mini.textContent = p.n; mini.setAttribute("aria-hidden", "true"); }
+    tit.onclick = function () { if (!ANCHO.matches) ponerAlta(!S.fichaAlta); };
+    tit.appendChild(el("small", "", f === "still" ? "Movie still" : "Creación")); tit.appendChild(el("b", "", "Panel " + p.n + " de " + ps.length));
+    [ant, mini, tit, sig, x].forEach(function (e) { cab.appendChild(e); });
+    box.appendChild(cab);
+    var cu = el("div", "cuerpo"), st = p.still || {}, falta = L.fichaFalta(p), total = L.ESQUEMA.ficha.length, listos = total - falta.length;
+    if (f === "still") {
+      cu.appendChild(el("p", "estado" + (falta.length ? "" : " ok"), listos + " de " + total + " listos" + (falta.length ? "" : " ✓")));
+      L.ESQUEMA.ficha.forEach(function (k) { cu.appendChild(fila(k, st, falta)); });
+    } else {
+      var rs = el("button", "resumen" + (falta.length ? " falta" : ""), falta.length ? "Movie still: " + listos + " de " + total + " listos ▾" : "Movie still listo ✓ ▾");
+      rs.type = "button"; rs.setAttribute("aria-expanded", S.stillAbierto ? "true" : "false"); rs.onclick = function () { S.stillAbierto = !S.stillAbierto; pintarFicha(); };
+      cu.appendChild(rs);
+      if (S.stillAbierto) L.ESQUEMA.ficha.forEach(function (k) { var r = fila(k, st, falta); r.disabled = true; cu.appendChild(r); });
+      cu.appendChild(el("h4", "", "Qué pasa"));
+      var pp = el("button", "papeles"); pp.type = "button"; pp.setAttribute("aria-pressed", S.destino === "escena" ? "true" : "false"); pp.setAttribute("aria-label", "Notas del panel " + p.n + ": dicta aquí");
+      if (p.notas.length) {
+        p.notas.slice(-2).forEach(function (n, i) { var t = el("span", "postit", n.texto); t.style.setProperty("--r", (i % 2 ? 1 : -1) + "deg"); pp.appendChild(t); });
+        if (p.notas.length > 2) pp.appendChild(el("span", "mas", "y " + (p.notas.length - 2) + " más"));
+      } else pp.appendChild(el("span", "postit vacio", "Toca Nota y dilo."));
+      pp.onclick = function () { ponerDestino("escena"); };
+      cu.appendChild(pp);
+      if (p.n < ps.length) {
+        var pl = el("button", "pildora", "→ al " + (p.n + 1) + " · " + (TRANS[p.transicion.tipo] || p.transicion.tipo)); pl.type = "button";
+        pl.setAttribute("aria-pressed", S.destino === "transicion" ? "true" : "false");
+        var tn = p.transicion.notas; pl.appendChild(el("em", "", tn.length ? tn[tn.length - 1].texto + (tn.length > 1 ? " (y " + (tn.length - 1) + " más)" : "") : "Tócala y di cómo pasa al siguiente."));
+        pl.onclick = function () { ponerDestino("transicion"); };
+        cu.appendChild(pl);
+      }
+    }
+    box.appendChild(cu); cu.scrollTop = arriba;
+    medirFicha();
+  }
+  /* Deslizar sobre la ficha: arriba la sube, abajo la baja (y otra vez la cierra); a los lados pasa de panel. */
+  (function () {
+    var box = $("ficha"), x0 = null, y0 = 0, movio = false;
+    box.addEventListener("pointerdown", function (e) { x0 = e.clientX; y0 = e.clientY; movio = false; });
+    box.addEventListener("pointerup", function (e) {
+      if (x0 == null) return; var dx = e.clientX - x0, dy = e.clientY - y0; x0 = null;
+      var enCab = e.target.closest && e.target.closest(".asa, .cab");
+      if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+        movio = true; var n = S.foco + (dx < 0 ? 1 : -1); if (n >= 1 && n <= S.escena.paneles.length) enfocar(n);
+      } else if (enCab && Math.abs(dy) > 30 && !ANCHO.matches) {
+        movio = true;
+        if (dy < 0) ponerAlta(true); else if (S.fichaAlta) ponerAlta(false); else cerrarFicha();
+      }
+    });
+    box.addEventListener("pointercancel", function () { x0 = null; });
+    box.addEventListener("click", function (e) { if (movio) { movio = false; e.stopPropagation(); e.preventDefault(); } }, true);   // un deslizamiento no es un toque
+    var pend = 0; window.addEventListener("resize", function () { if (!pend) pend = requestAnimationFrame(function () { pend = 0; medirFicha(); }); });
+  })();
 
   /* ═════════ Tu material: cuadros clave con su segundo (el video se queda en el teléfono) ═════════ */
   /* Los segundos de los cuadros: uno cada ~4 s, de 1 a 6, al centro de cada tramo (igual que CreadorCamaraReglas en la app). */
@@ -390,9 +510,7 @@
   function firma(p, ini) { return JSON.stringify(p).length + ":" + ini + ":" + (p.fuente && p.fuente.tipo); }
   $("rejilla").addEventListener("click", function (ev) {
     var b = ev.target.closest(".tj"); if (!b) return;
-    var n = Number(b.dataset.n); S.foco = S.foco === n ? 0 : n;
-    Array.prototype.forEach.call($("rejilla").children, function (c) { c.setAttribute("aria-pressed", Number(c.dataset.n) === S.foco ? "true" : "false"); });
-    pintarCuenta(); pintarFicha();
+    var n = Number(b.dataset.n); enfocar(S.foco === n && !S.fichaCerrada ? 0 : n);   // con la ficha cerrada, tocar su panel la abre otra vez
     if (S.foco && (S.escena.fase || "storyboard") === "storyboard") aviso("Panel " + n + ": di «este…» y lo cambio.", false, 2600);
   });
   function pintarCuenta() {
@@ -460,7 +578,7 @@
     return L.aplicarCambios(base, salida);
   }
   /* Lo que se dice va a la fase en la que está: storyboard (Claude redibuja), movie still (Claude cambia la ficha) o
-     creación (la nota se pega al cuadro, sin Claude). */
+     creación (la nota se pega al panel, sin Claude). */
   function decir(texto) {
     var f = S.escena.fase || "storyboard";
     if (f === "still") return fichaPorVoz(texto);
@@ -478,14 +596,19 @@
   }
   function fichaPorVoz(texto) {
     texto = String(texto || "").trim(); if (!texto || S.ocupado) return;
-    if (!S.foco) { aviso("Toca primero el cuadro.", true); return; }
-    oido("Movie still del " + S.foco, texto); ocupado("Cambiando el movie still…");
+    if (!S.foco) { aviso("Toca primero el panel.", true); return; }
+    var campo = S.campo;
+    oido((campo ? NOMBRES[campo] : "Movie still") + " del " + S.foco, texto); ocupado("Cambiando el movie still…");
     var n = S.foco;
-    pedir("creadorFicha", { id: S.escena.id, n: n, texto: texto, escena: escenaParaHub() }).then(function (r) {
+    /* Con una fila tocada, Claude cambia solo ese campo (va como «iluminación: …»). */
+    pedir("creadorFicha", { id: S.escena.id, n: n, texto: campo ? NOMBRES[campo].toLowerCase() + ": " + texto : texto, escena: escenaParaHub() }).then(function (r) {
       ocupado("");
       if (!r || !r.ok) { aviso((r && r.error) || "No salió.", true, 6000); return; }
-      var a = L.aplicarFicha(S.escena, n, r.cambios); if (!a.ok) { aviso(a.error, true); return; }
-      S.escena.paneles = a.escena.paneles; pintarFicha(); aviso(r.resumen || "Listo.", false, 4000); guardar();
+      var cambios = r.cambios || {};
+      if (campo) { var solo = {}; if (cambios[campo] != null) solo[campo] = cambios[campo]; cambios = solo;
+        if (cambios[campo] == null) { aviso("No cambió " + NOMBRES[campo].toLowerCase() + ". Dilo de otra forma.", true, 5000); return; } }   // con una fila tocada, cambia solo ese campo
+      var a = L.aplicarFicha(S.escena, n, cambios); if (!a.ok) { aviso(a.error, true); return; }
+      S.escena.paneles = a.escena.paneles; if (S.campo === campo) S.campo = ""; pintarFase(); aviso(campo ? "Cambié " + NOMBRES[campo].toLowerCase() + "." : r.resumen || "Listo.", false, 4000); guardar();
     });
   }
   function describir(texto) {

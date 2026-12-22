@@ -1,6 +1,6 @@
 # Auditorías del Consejo
 
-Una fila por auditoría (`playbooks/auditoria-consejo.md`). La próxima empieza donde dice la última. Sin datos personales.
+Una fila por auditoría (`playbooks/auditoria-consejo.md`), con cuántos cambios miró y con cuántos revisores. La próxima empieza donde dice la última. Sin datos personales.
 
 | Fecha | Hasta (Hub · app) | Miró | Qué se repetía | Qué cambió |
 |---|---|---|---|---|

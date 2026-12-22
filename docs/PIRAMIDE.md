@@ -76,7 +76,7 @@ repetidas de los PR de noviembre. ✅ = revisión automática · 🤖 = verifica
 | Nada de `node_modules`, `.pyc` ni `.DS_Store` en el repo (22-dic-2026, 10 de 75 PR) | ✅ nuevo | paso «Nada de dependencias ni cachés» de `estandares.yml` |
 | Todo campo de texto en 16 px o más (22-dic-2026, dos PR) | ✅ nuevo | regla `campo-16px` de `correcciones.js` |
 | Un `js/` que cambia sube su `?v=` donde se carga (22-dic-2026) | ✅ ampliado | `misma-version.js` (antes, solo sa-nav y alma-client) |
-| Con llaves, dinero, envíos, sesiones o roles, `revisor-seguridad` siempre (22-dic-2026) | ✅ nuevo | `consejo.js --pr` por «Toca» y por archivos (`seguridad.archivos` de miembros.json) |
+| Con llaves, dinero, envíos, sesiones o roles, `revisor-seguridad` siempre (22-dic-2026) | ✅ nuevo | `consejo.js --pr` por «Toca», por archivos y por líneas (`seguridad` de miembros.json) |
 | En la isla, o Los 4 o el texto (nunca los dos); una pantalla de la app no deja la isla borrosa ni detrás de la hora (18-dic-2026) | ◇ + ✅ nuevo | `queSeVe` y `horaVisible` (`js/alma-isla-reglas.js`) + `verQue`/`horaPoner`/`AlmaIsla.tapada` (`js/alma-isla.js`) + `isla-reglas.js` bloque 11 (Decisión 134) |
 
 ## Copias viejas que se anotaron en vez de limpiarlas

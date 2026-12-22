@@ -44,7 +44,7 @@ y un repaso propio contra el pedido y [ESTANDARES.md](ESTANDARES.md). **Después
 los bots de prueba prueban la versión publicada y, si encuentran algo, abren el aviso y Claude manda el arreglo en un PR
 corto. Nada lento (bots, navegadores) va como requisito antes de unir; la única revisión de subagentes antes del PR es la de seguridad, en sus casos.
 **Guías del Consejo de expertos** (Juan, 22-dic-2026; Decisión 114): cada experto escribió su guía. Al empezar, `/consejo` carga las de
-ese tipo de trabajo (`node .github/consejo.js --guias=<tipo>`; el encargo de un subagente que construye se las manda leer); al terminar
+ese tipo de trabajo (desde el `main` recién traído; el encargo de un subagente que construye se las manda leer); al terminar
 las compruebas tú y su bloque va en la Evidencia del PR (hay un check). Con llaves, dinero, envíos, datos privados, sesiones o roles revisa además
 `revisor-seguridad`, siempre. Los expertos revisan lo ya unido en la **Auditoría del Consejo**, y lo que encuentran corrige las guías.
 Antes de subir, corre `node .github/revisar-local.js` (~6 s; dice «OK» o solo lo que falla); el hook lo corre solo en cada `git push`.

@@ -12,6 +12,9 @@ Que un mismo error no pase dos veces. Cada hallazgo real termina en **su arreglo
 8 cambios de muestra · 4 revisores · 1 ronda · 6 hallazgos por revisor · 5 arreglos en el PR (lo demás, al registro de proyectos).
 Si desde la última se unieron menos de 5 cambios, no se hace: se anota una línea y ya.
 
+**Este tope lo cumple quien audita; el código no lo frena.** Lo que sí frena el código es el día y la hora del agente, que nazca en
+pausa y, por la API, el tope de Claudio del mes. Por eso la fila de la bitácora dice cuántos cambios se miraron y cuántos revisores hubo.
+
 ## Pasos
 1. **Desde dónde.** La última fila de `docs/auditorias-consejo.md` dice el commit de cada repo. Lo nuevo:
    `git log --first-parent --format='%h %s' <commit>..origin/main` en Hub-Spacioam y en alma-app.

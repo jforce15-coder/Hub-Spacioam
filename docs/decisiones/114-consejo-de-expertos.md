@@ -49,9 +49,13 @@ entregado esté dentro del ecosistema) y calidad y técnicas («siempre las mejo
   renglón por guía con qué se comprobó. Los expertos revisan un trabajo antes del PR solo si Juan lo pide (2 personas, 1 ronda); ese
   bloque también vale.
 - **Seguridad no espera a la auditoría:** con llaves, dinero, envíos, datos privados, sesiones o roles, `revisor-seguridad` revisa en el
-  momento. La revisión del PR lo exige por lo que dice «Toca» o por los archivos que cambian.
+  momento. La revisión del PR lo exige por lo que dice «Toca», por los archivos que cambian y, en el resto de apps-script, por las
+  líneas de envíos, llaves, sesiones o roles que se agregan o quitan.
 - **Auditoría del Consejo:** cada semana, 4 revisores miran 8 cambios ya unidos; cada hallazgo termina en su arreglo y en un cambio de
   guía o un check (`playbooks/auditoria-consejo.md`). Es un agente del Hub que nace en pausa; lo enciende Juan.
+- **Un CRÍTICO o ALTO** pasa solo si «arreglado» o «resuelto» va justo después de la gravedad, en los dos formatos.
+- **Las guías se leen del main recién traído:** una copia vieja del Hub no conoce `--guias` y contesta «todo bien» sin mostrarlas.
+- **El tope de la auditoría** (cambios y revisores) está en su playbook; el código no lo frena.
 - **Orientan, no frenan:** ninguna guía ni auditoría quita una función; lo que la limitaría es una pregunta para Juan.
 - Lo que Alma entrega (`apps-script/consejo.js`) sigue igual: una sola tanda en paralelo, de segundos.
 
@@ -73,7 +77,7 @@ una revisión cuesta unos centavos y casi siempre sin presidencia.
 - `.github/consejo.js`: la lista única, las guías (forma y piezas que existen), el recorrido con dobles y el bloque del PR.
 
 ## Lo que no se toca
-- Seguridad en el momento: no la muevas a la auditoría ni quites `seguridad.archivos` de miembros.json.
+- Seguridad en el momento: no la muevas a la auditoría ni quites `seguridad.archivos` o `seguridad.lineas` de miembros.json.
 - Las reglas de un experto viven solo en su guía: no las copies a miembros.json, a un skill ni a alma-app.
 - No enciendas la auditoría ni subas su tope sin Juan.
 - El Consejo no manda nada a nadie ni cambia las propuestas que esperan el sí de Juan al texto exacto.

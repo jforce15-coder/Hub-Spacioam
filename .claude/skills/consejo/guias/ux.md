@@ -6,7 +6,7 @@ Que Juan entienda y use lo entregado sin pensar.
    Pieza: `ds/readme.md`.
 2. **Todo lo que se toca mide 44 px o más**, aunque el dibujo sea chico: crece la zona, no el ícono.
    Bien: botón de 30 px con zona de 44. Mal: «Ver 10 más» de 28 px de alto.
-   Pieza: `pruebas/bots.mjs` lo mide después de unir. Visto en: #1887, #1924, #2044.
+   Pieza: mídelo tú con getBoundingClientRect; `pruebas/bots.mjs` solo avisa de menos de 30. Visto en: #1887, #1924, #2044.
 3. **Repintar no le quita nada a la persona.** Se quedan su scroll, su foco, lo que escribía y la pestaña en que estaba.
    Bien: cambiar solo el renglón que cambió. Mal: rehacer los botones cada segundo o volver la lista arriba.
    Pieza: `SAMov.quitar` (`ds/movimiento.js`). Visto en: #1904, #2016, #2018, #2044.

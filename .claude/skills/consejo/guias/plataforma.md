@@ -10,9 +10,9 @@ Que se vea y funcione bien en iPhone, iPad, computadora y la app nativa.
 3. **Campos de texto de 16 px o más.** Con menos, el iPhone agranda la página al tocarlos.
    Bien: font-size: 16px. Mal: font: 500 14px en un textarea.
    Pieza: regla campo-16px de `.github/correcciones.js`; la barra `js/sa-pregunta.js`. Visto en: #1935, #2044.
-4. **Nada tapa a nada.** Mide contra la isla, las barras, la roca, los avisos y la hoja abierta, con el texto más largo y en 320 px.
+4. **Nada tapa a nada.** Mide tú los rectángulos contra la isla, las barras, la roca, los avisos y la hoja abierta, con el texto más largo y en 320 px.
    Bien: buscar un lugar libre y tener uno de respaldo. Mal: una etiqueta debajo del chip.
-   Pieza: `env(safe-area-inset-*)`, `SANav.tapada` y `var(--sa-capa-tope)` (`js/sa-nav.js`). Visto en: #1912, #1921, #1927, #2021, #2048.
+   Pieza: getBoundingClientRect, `env(safe-area-inset-*)` y `var(--sa-capa-tope)`; `SANav.tapada` (`js/sa-nav.js`) solo dice dónde está la roca. Visto en: #1912, #1921, #1927, #2021, #2048.
 5. **Una sola disposición.** Lo que cambia en el teléfono cambia igual en el iPad y la computadora; en grande solo cambia la escala.
    Bien: --ini-k. Mal: un @media que mueve botones.
    Pieza: `docs/decisiones/030-una-sola-disposicion-inicio.md`.

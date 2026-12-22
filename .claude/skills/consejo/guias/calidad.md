@@ -17,5 +17,5 @@ La mejor técnica, sin parches y probada.
    Bien: la fecha límite con la hora de Guatemala. Mal: toISOString().slice(0, 10) como «hoy».
    Pieza: `ahora_` y `CFG.TZ` (`apps-script/Código.js`), `horaParaAlma_` (`apps-script/horaalma.js`). Visto en: #2016.
 6. **Nombres claros y módulos chicos.** El comentario dice por qué; lo pendiente va al registro, no al código.
-   Bien: tramiteEspera_. Mal: tmp2, «por ahora».
+   Bien: tramiteToca_. Mal: tmp2, «por ahora».
    Pieza: `ESTANDARES.md` (Escritura).

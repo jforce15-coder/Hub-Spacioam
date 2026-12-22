@@ -117,10 +117,20 @@ const GRIS_ILEGIBLE = /(?<![-\w])color\s*:\s*(?:#8A8A8A|#8A847F|#8A8580|#8F8883|
 const FONDO_VARIABLE = /backdrop-filter\s*:\s*(?!none)|(?<![-\w])background(?:-image)?\s*:[^;}"]*(?:url\(|gradient\(|rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*0?\.[0-5]\d*\s*\))/i;
 const TINTA_LITERAL = /(?<![-\w])color\s*:\s*(?!var\(|inherit|currentcolor|transparent)(?:#[0-9a-f]{3,8}\b|rgba?\(|white\b|black\b)/i;
 const COLOR_LITERAL = /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(|\b0x[0-9a-f]{6}\b|\b(?:beige|white|black|gray|grey|wheat|tan|linen)\b/i;
-/* Un campo donde se escribe con letra de menos de 16 px, en su style o en su regla de CSS (casillas y botones no cuentan). */
+/* Un campo donde se escribe con letra de menos de 16 px, en su style o en su regla de CSS. En CSS cuenta solo si el campo es lo último
+   del selector (en «.x input + label» la letra es del label); en HTML se lee la etiqueta entera, porque type puede ir después de style. */
 function CAMPO_CHICO(x) {
-  const re = /(?:<(?:input|textarea|select)\b[^>]*?style="[^"]*?|(?:^|[\s,}>.])(?:input|textarea|select)(?![-\w])[^{}<>"'`]*\{[^}]*?)(?<![-\w])font(?:-size)?\s*:\s*(?:[^;}"]*?[\s])?(\d+(?:\.\d+)?)px/g;
-  let m; while ((m = re.exec(x))) if (+m[1] < 16 && !/type="?(?:checkbox|radio|range|button|submit|file|hidden|color)|::/.test(m[0])) return true;
+  const chico = s => { const m = [...String(s).matchAll(/(?<![-\w])font(?:-size)?\s*:\s*(?:[^;}"']*?\s)?(\d+(?:\.\d+)?)px/g)].pop(); return !!m && +m[1] < 16; };   // manda la última
+  const NO_ESCRIBE = /type\s*=\s*\\?["']?(?:checkbox|radio|range|button|submit|reset|file|hidden|color|image)\b/i;
+  for (const m of x.matchAll(/<(?:input|textarea|select)\b(?:"[^"]*"|'[^']*'|[^>"'])*>?/gi)) {
+    const st = /\sstyle\s*=\s*\\?(?:"([^"]*)"?|'([^']*)'?)/i.exec(m[0]);
+    if (st && chico(st[1] || st[2]) && !NO_ESCRIBE.test(m[0])) return true;
+  }
+  for (const m of x.matchAll(/([^{}<>`]*)\{([^{}]*)/g)) {
+    if (!chico(m[2])) continue;
+    const ultimos = m[1].replace(/\([^()]*\)/g, p => p.replace(/[\s,>+~]/g, '_')).split(',').map(s => s.trim().replace(/\[[^\]]*\]/g, a => a.replace(/[\s>+~]/g, '')).split(/[\s>+~]+/).pop());
+    if (ultimos.some(u => /^["']?(?:input|textarea|select)(?![-\w])/.test(u) && !/::/.test(u) && !NO_ESCRIBE.test(u))) return true;
+  }
   return false;
 }
 /* Movimiento de los equipos de mejora continua (Juan, 14-dic-2026: «todas las animaciones de la isla y los menús en sintonía
@@ -416,6 +426,8 @@ function prueba() {
   ok(!cae('llave-de-respaldo', 'apps-script/x.js', "const m = p.getProperty('VOZ_TTS_MODELO') || 'eleven_multilingual_v2';"), 'llave-de-respaldo · un modelo de fábrica no es llave');
   ok(!cae('llave-de-respaldo', '.github/x.js', "props.setProperty('WA_TOKEN', 'T');"), 'llave-de-respaldo · los dobles de las pruebas pasan');
   ok(cae('campo-16px', 'alma/x.html', '.caja textarea { width: 100%; font: 500 14px var(--f); }') && cae('campo-16px', 'js/x.js', '<input type="text" style="font-size:13.5px">'), 'campo-16px · un campo de texto de menos de 16 px cae');
+  ok(['.caja input + label { font-size: 13px }', 'textarea ~ .nota { font: 500 12px var(--f); }', '.x select > option { font-size: 13px }', '<input style="font-size:12px" type="checkbox">', "<input style='font-size:12px' type=range>"].every(l => !cae('campo-16px', 'alma/x.html', l)), 'campo-16px · si el campo no es lo último del selector, o el type va después del style, no cae');
+  ok(['.nota, .caja input { font-size: 13px }', '.x > input[type=text]:focus { font-size: 14px }', '<input style="font-size:12px" type="text">', 'label + textarea.grande { font: 500 15px var(--f) }'].every(l => cae('campo-16px', 'alma/x.html', l)), 'campo-16px · el campo al final del selector, o con el type de texto después, cae');
   ok(!cae('campo-16px', 'alma/x.html', '.caja textarea { font: 500 16px var(--f); }') && !cae('campo-16px', 'alma/x.html', '<input type="range" style="font-size:12px">') && !cae('campo-16px', 'alma/x.html', '.caja input::placeholder { font-size: 13px }') && !cae('campo-16px', 'alma/x.html', '.input-nota { font-size: 13px }'), 'campo-16px · 16 px, una barra, el texto de ejemplo y otra clase pasan');
   ok(cae('push-sin-destino', 'apps-script/x.js', "try { pushA_(null, 'Hola', txt, '', { origen: 'huesped' }); } catch (x) {}"), 'push-sin-destino · url vacía y sin destino cae');
   ok(cae('push-sin-destino', 'apps-script/x.js', "return pushA_([email], 'Prueba', 'Si ves esto, funciona.') || {};"), 'push-sin-destino · sin url ni destino cae');

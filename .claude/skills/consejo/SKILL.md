@@ -15,11 +15,19 @@ hecha. Es su única lista. Quién es cada uno y qué guías lee cada tipo: `miem
 
 ## 1. Al empezar: carga tus guías
 
-`node .github/consejo.js --guias=<tipo>` imprime solo las de ese trabajo (dos tipos: `--guias=pagina,backend`). Tipos: pagina, app,
-backend, voz, imagen, marketing, documento. Léelas antes de diseñar: ahorran el arreglo.
+Siempre desde el `main` recién traído (tu copia puede ser vieja). Esto no cambia ningún archivo de la copia compartida:
+
+```
+H=<carpeta de Hub-Spacioam>; T=<scratchpad>/guias-main; mkdir -p "$T"
+git -C "$H" fetch -q origin main && git -C "$H" archive origin/main .github/consejo.js .claude/skills/consejo | tar -x -C "$T" && node "$T/.github/consejo.js" --guias=<tipo>
+```
+
+**Si no ves «# Guía · Funcionalidad», no cargó:** no sigas como si las hubieras leído. Salen solo las de ese trabajo (dos tipos:
+`--guias=pagina,backend`). Tipos: pagina, app, backend, voz, imagen, marketing, documento. Léelas antes de diseñar: ahorran el arreglo.
 
 - **A un subagente que construye**, su encargo se las manda leer: en `pasos`, primero
-  «Corre node .github/consejo.js --guias=<tipo> en la raíz del Hub y trabaja con ellas»; y en `formato_de_respuesta`, sus renglones
+  «Carga tus guías con el comando del paso 1 de /consejo (pégaselo con su tipo y su carpeta), confirma que ves «# Guía · Funcionalidad» y
+  trabaja con ellas»; y en `formato_de_respuesta`, sus renglones
   del bloque.
 - **Las guías orientan, no frenan.** Ninguna quita una función. Si seguir una empeora el resultado, haz lo mejor, dilo en su renglón
   y la auditoría corrige la guía. Lo que limite algo que Juan ve o usa se le pregunta a él.
@@ -31,12 +39,13 @@ entregar.
 
 **Seguridad revisa siempre en el momento.** Si tocas llaves, dinero, envíos, datos privados, sesiones o roles, lanza el agente
 `revisor-seguridad`, aunque el cambio sea chico o «no aplique». La revisión del PR también lo pide por los archivos que cambias
-(`seguridad.archivos` de `miembros.json`).
+y, en el resto de `apps-script/`, por las líneas de envíos,
+llaves, sesiones o roles que agregas o quitas (`seguridad` de `miembros.json`).
 
 ## 3. El bloque «Consejo» de la Evidencia
 
 Un renglón por guía de tu tipo, con lo que comprobaste y cómo. Lo exige `node .github/consejo.js --pr`; un renglón vacío, copiado o con
-solo «OK» no pasa.
+solo «OK» no pasa. Un CRÍTICO o ALTO pasa solo como «ALTO arreglado: <qué>»; «ALTO: …» o «ALTO anotado: …» no.
 
 ```
 ### Consejo
@@ -47,7 +56,7 @@ Calidad             <la prueba, y que falla sin el arreglo>
 Memoria             <qué se guarda y quién lo ve | no aplica: por qué>
 Rendimiento         <qué mediste o contaste>
 Toca                nada delicado | envíos, roles…
-Seguridad           OK: <qué miró revisor-seguridad> (solo si toca algo)
+Seguridad           OK: <qué miró revisor-seguridad> | ALTO arreglado: <qué> (solo si toca algo)
 Resultado           OK, listo para entregar | NO: <qué falta>
 ```
 

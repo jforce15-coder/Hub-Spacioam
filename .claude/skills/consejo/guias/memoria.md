@@ -1,9 +1,9 @@
 # Guía · Memoria
 Que no se pierda contexto y que lo privado siga privado.
 
-1. **En la pantalla bloqueada, nada delicado.** Ni montos, ni códigos, ni nombres con su apartamento.
-   Bien: «Tienes un pago por revisar». Mal: el saldo o el código de la puerta en la notificación.
-   Pieza: el contexto completo va dentro de la app (`apps-script/mensajes.js`). Visto en: #1920, #2021.
+1. **El aviso dice qué pasó, con su texto limpio.** Sale por avisoFuera_: sin códigos, correos ni teléfonos, y lo de tarjetas sin montos ni dígitos; cada quien elige en sus ajustes si se ve bloqueado.
+   Bien: «El recibo de luz ya está pagado». Mal: «Alma te dejó un mensaje», o el código de la puerta.
+   Pieza: `avisoFuera_` (`apps-script/avisotexto.js`) y `notifVeTexto_` (`apps-script/notifajustes.js`), Decisión 150. Visto en: #1920, #2021.
 2. **El repo, los PR, los issues y los registros de GitHub son públicos.** Tampoco frases privadas de Juan ni el motivo de un error con datos.
    Bien: el detalle va solo al Hub. Mal: imprimir el error completo en el workflow.
    Pieza: `.github/correcciones.js` (dato-personal, llave). Visto en: #1891, #2034.

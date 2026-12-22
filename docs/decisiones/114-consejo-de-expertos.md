@@ -59,6 +59,13 @@ entregado esté dentro del ecosistema) y calidad y técnicas («siempre las mejo
 - **Orientan, no frenan:** ninguna guía ni auditoría quita una función; lo que la limitaría es una pregunta para Juan.
 - Lo que Alma entrega (`apps-script/consejo.js`) sigue igual: una sola tanda en paralelo, de segundos.
 
+## Enmienda (22-dic-2026): en todos los repos
+«Todo lo que hagamos pase siempre por ese council» (Juan, 18-dic) vale también fuera del Hub. alma-app, Hola, Epi, Mi, Grow,
+Docs y The Gentle Stoic Parent exigen el mismo bloque «Consejo» en cada PR con **una sola revisión**: `.github/workflows/consejo-pr.yml`
+del Hub (`workflow_call`), que cada repo llama desde su propio workflow «Consejo». Corre el mismo `.github/consejo.js --pr` con
+los mismos `miembros.json` del `main` del Hub: nada se copia. El login de las satélites (`sa-auth-client.js`, `sa-sso.js` en su raíz)
+pide Seguridad igual que el del Hub. Cada repo trae un `CLAUDE.md` corto que manda a `claudio/CLAUDIO.md` y a `/consejo` del Hub.
+
 ## Por qué
 Una sola cabeza no ve sus propios errores; varias miradas con oficios distintos y sin contaminarse encuentran cosas
 distintas. Pero en las sesiones cada PR esperaba y pagaba esa ronda, y los hallazgos se repetían de un PR a otro: 10 de 75
@@ -75,6 +82,7 @@ una revisión cuesta unos centavos y casi siempre sin presidencia.
 - `apps-script/ia.js`: iaMensajesVarios_ (en paralelo) e iaCuerpoLimpio_ (la misma limpieza para las dos puertas).
 - `apps-script/cuatrolanzar.js` (cuatroLTarjetas_) y `apps-script/agentes.js` (agenteCorrer_): entregan por el Consejo.
 - `.github/consejo.js`: la lista única, las guías (forma y piezas que existen), el recorrido con dobles y el bloque del PR.
+- `.github/workflows/consejo-pr.yml`: la misma revisión del bloque para los otros repos (cada repo la llama desde su propio workflow «Consejo»).
 
 ## Lo que no se toca
 - Seguridad en el momento: no la muevas a la auditoría ni quites `seguridad.archivos` o `seguridad.lineas` de miembros.json.

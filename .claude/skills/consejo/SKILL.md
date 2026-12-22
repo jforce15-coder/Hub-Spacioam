@@ -62,6 +62,9 @@ Resultado           OK, listo para entregar | NO: <qué falta>
 
 Un cambio chico donde todo es tinta (una palabra, un número, un enlace): `Consejo: no aplica: <por qué>`.
 
+En los otros repos (alma-app, Hola, Epi, Mi, Grow, Docs, The Gentle Stoic Parent) es el mismo bloque: lo revisa el mismo
+`.github/workflows/consejo-pr.yml` del Hub, que cada uno llama desde su `.github/workflows/consejo.yml`.
+
 ## /consejo auditoria
 
 Los expertos revisan en paralelo una muestra de lo ya unido; cada hallazgo termina en su arreglo y en un cambio de guía o un check.

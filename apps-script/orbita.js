@@ -127,13 +127,15 @@ function orbitaPaso_(herramienta) {
     orbitaLineaSacar_(x);
     x.paso = paso; x.pasos = (x.pasos || []).filter(function (p) { return p !== paso; }).concat([paso]).slice(-6);   // para explicar qué hizo
   }); return true; });
-  if (ok) a.linea = [];
+  if (ok) orbitaLineaSuelta_(a.ids);
 }
 /* Lo que acaba de hacer, con su hora y a quién (pasosAnota_, pasosresumen.js): la línea de tiempo de Lo que pienso. Se junta en
-   ORBITA_ACTUAL_ y se guarda en la escritura que ya hacen orbitaPaso_ (la herramienta que sigue) y orbitaTermina_: ni un candado
+   ORBITA_LINEA_, por pedido (ORBITA_ACTUAL_ ya es null cuando orbitaTermina_ corre: voz.js, retomar.js), y se guarda en la escritura que ya hacen orbitaPaso_ (la herramienta que sigue) y orbitaTermina_: ni un candado
    más por herramienta. Decisión 147 (docs/decisiones/147-el-resumen-de-pasos.md) */
-function orbitaLinea_(pasos) { var a = ORBITA_ACTUAL_; if (a) a.linea = (a.linea || []).concat(pasos).slice(-6); }
-function orbitaLineaSacar_(x) { var a = ORBITA_ACTUAL_; if (a && (a.linea || []).length && (a.ids || []).indexOf(x.id) >= 0) x.linea = (x.linea || []).concat(a.linea).slice(-6); }
+var ORBITA_LINEA_ = {};
+function orbitaLinea_(pasos) { var a = ORBITA_ACTUAL_; if (a) (a.ids || []).forEach(function (id) { ORBITA_LINEA_[id] = (ORBITA_LINEA_[id] || []).concat(pasos).slice(-6); }); }
+function orbitaLineaSacar_(x) { var l = ORBITA_LINEA_[x.id]; if (l && l.length) x.linea = (x.linea || []).concat(l).slice(-6); }
+function orbitaLineaSuelta_(ids) { ids.forEach(function (id) { delete ORBITA_LINEA_[id]; }); }
 /* Terminó (con o sin falla). r: lo que respondió el agente ({ respuesta, hechas }) para poder explicarlo después. */
 function orbitaTermina_(email, ids, fallo, r) {
   ids = (ids || []).filter(Boolean); if (!ids.length) return;
@@ -149,6 +151,7 @@ function orbitaTermina_(email, ids, fallo, r) {
       if (fallo) x.motivo = String(fallo).slice(0, 200);
     });
   });
+  orbitaLineaSuelta_(ids);
 }
 
 /* ── Nombre corto, sin datos sensibles ── */

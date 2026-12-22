@@ -140,11 +140,12 @@ ok(cla({ estado: 'fallo', fin: T0 }).estado === 'error', '4 · uno que falló');
 const adm = { email: 'j@p' }, id = H.orbitaEmpieza_(adm.email, 'Avisa a Limpieza', 'segundo_plano', '', 'ob1234', 'tm1');
 H.ORBITA_ACTUAL_ = { email: adm.email, ids: [id] };
 const c2 = { hechas: [] }; H.pasosAnota_(c2, 'ver_agenda', 0, {}); c2.hechas.push(msj('Limpieza', 1)); H.pasosAnota_(c2, 'escribir_a_equipo', 0, {});
-ok(H.ORBITA_ACTUAL_.linea.length === 2 && !H.orbitaLeer_(adm.email, true)[0].linea, '4 · los pasos se juntan sin un candado más por herramienta');
+ok(H.ORBITA_LINEA_[id].length === 2 && !H.orbitaLeer_(adm.email, true)[0].linea, '4 · los pasos se juntan sin un candado más por herramienta');
 H.orbitaPaso_('leer_correo');   // la herramienta que sigue los guarda en su misma escritura
 let a = H.pasosDePedido_(H.orbitaLeer_(adm.email, true)[0]);
 ok(a.estado === 'en_curso' && ts(a) === 'Recibí tu pedido|Revisé tu agenda|Le escribí por WhatsApp|Revisando', '4 · Alma en segundo plano: los pasos salen mientras trabaja', a);
-H.pasosAnota_(c2, 'leer_correo', 0, {}); H.orbitaTermina_(adm.email, [id], '', { respuesta: 'Listo', hechas: c2.hechas }); H.ORBITA_ACTUAL_ = null;
+H.pasosAnota_(c2, 'leer_correo', 0, {}); H.ORBITA_ACTUAL_ = null; H.orbitaTermina_(adm.email, [id], '', { respuesta: 'Listo', hechas: c2.hechas });   // el orden real: voz.js y retomar.js sueltan ORBITA_ACTUAL_ antes de spSalida_
+ok(!H.ORBITA_LINEA_[id], '4 · al terminar no queda nada pendiente de ese pedido');
 a = H.pasosDePedido_(H.orbitaLeer_(adm.email, true)[0]);
 ok(a.estado === 'cerrado' && a.pasos[a.pasos.length - 1].t === 'Te respondí' && a.pasos.length === 5 && a.pasos[2].a === 'Limpieza' && !/otro/.test(ts(a)), '4 · y al terminar, con lo último que hizo y sin repetir', a);
 ok(H.pasosDePedido_({ id: 'ob1', fuente: 'segundo_plano', estado: 'en_curso' }).pasos.length === 1 && H.pasosArmar_({ pasos: [] }).estado === 'vacio', '4 · sin pasos guardados');

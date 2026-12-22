@@ -45,7 +45,24 @@ copias con dobles; absorbe el paso 6 de `.github/los4-isla.js`) y, en la app, `p
 - El movimiento de la pieza es el del navegador (las animaciones de la chispa, con su fase del reloj de pared para que una
   pantalla que se repinta no salte) y, en la app, el reloj de quien la dibuja; con reducir movimiento, quieta.
 
+## Parte 2 (22-dic-2026): Enviar y Grabar
+Lo que faltaba de la lista de Juan («Record, Send»). Pedido por Alma: eligió Claudio y lo contó.
+- **Enviar** es el círculo de la píldora C del chat: 40 px (44 de toque), gris `#3E3F3F` con la flecha clara hacia arriba,
+  igual en claro y en oscuro (`piezas.json › enviar`). Antes era azul en el chat del Hub y en Conversaciones, gris en el
+  chat de voz, tinta en Mapas, oscuro en Bandeja y con degradado en Claudio. Sin texto se apaga (opacidad 0,35,
+  `aria-disabled` o `disabled`) y en el chat escrito nunca se esconde (Decisión 145). Web: `SAPiezas.enviar(boton, { listo,
+  etiqueta })` y `SAPiezas.enviarHTML(clase, listo)` en `js/sa-nav.js`; la pantalla solo decide cuándo se ve y dónde va.
+- **Grabar** (Record) es el pedal «Consola» del Estudio (`js/sa-pedal.js`): cara oscura con textura, anillo de progreso y el
+  punto rojo que late. `SAPiezas.grabar = SAPedal.montar`, con tres tamaños (`pequeno` 40 para una barra, `mediano` 88 la
+  mesa de trabajo, `grande` 132 el Estudio) y sus colores en `piezas.json › grabar`. Un micrófono de dictado dentro del
+  cuadro del chat (`.san-mic`, `.cv-mic`) no es Grabar; el obturador de la cámara tampoco.
+- La roca: `SAPiezas.roca` ya tiene quien la use (la roca grande de Cocción y de Transporte).
+- En Sesiones de Los 4 la pieza sale una vez en la tarjeta trabajando (arriba), no también en «Ahora».
+- `.github/piezas.js` pasos 6 y 7: nadie pinta su propio Enviar ni su propio botón de grabar con punto rojo, con dobles.
+  Lista cerrada de los que faltan pasar al pedal: el Mini estudio de la voz oficial y la Sala (cada uno en su PR).
+
 ## Dónde vive
 - `tools/piezas-generar.js` (desde ds/tokens/piezas.json), `.github/piezas.js`
-- `js/alma-cuatro-colores.js` (SAPiezas.los4), `js/sa-nav.js` (SAPiezas.roca)
-En alma-app: PiezasTokens, PiezasReglas y PiezaLos4 (carpeta Alma/Piezas) y su prueba «Probar las piezas».
+- `js/alma-cuatro-colores.js` (SAPiezas.los4), `js/sa-nav.js` (SAPiezas.roca, SAPiezas.enviar), `js/sa-pedal.js` (SAPiezas.grabar)
+En alma-app: PiezasTokens (con Enviar y Grabar desde la parte 2), PiezasReglas y PiezaLos4 (carpeta Alma/Piezas) y su
+prueba «Probar las piezas»; PiezaEnviar y PiezaGrabar van en el PR de la app que sigue.

@@ -136,11 +136,8 @@
   .pie-in { max-width: var(--ancho); margin: 0 auto; display: flex; align-items: flex-end; gap: 8px; padding: 6px 6px 6px 16px; border-radius: 26px; }
   .pie textarea { flex: 1; min-height: 44px; max-height: 160px; resize: none; border: 0; background: transparent; padding: 11px 0; font: 500 15px/1.45 Montserrat, sans-serif; color: var(--tinta); outline: none; }
   .pie textarea::placeholder { color: rgba(62,63,63,.5); }
-  .enviar { width: 44px; height: 44px; flex: none; border-radius: 50%; border: 0; display: grid; place-items: center; color: #fff; cursor: pointer;
-    background: linear-gradient(160deg, var(--c1), var(--c2)); transition: transform 140ms var(--ease), opacity 200ms ease; }
-  .enviar:active { transform: scale(.94); }
-  .enviar:disabled { opacity: .4; cursor: default; }
-  .enviar svg { width: 20px; height: 20px; }
+  /* Enviar es la pieza única (SAPiezas.enviar de js/sa-nav.js, Decisión 136 parte 2): aquí solo dónde va. */
+  .enviar { display: grid; margin: 2px; }
   .pie-av { max-width: var(--ancho); margin: 0 auto 6px; padding: 0 6px; font-size: 12px; color: var(--mal); }
   /* Muestras de voz (muestrasvoz.js): una fila por voz con su botón ▶ para oírla aquí, sin llamada */
   .voces { margin-left: 38px; padding: 14px; border-radius: 22px; }
@@ -170,7 +167,7 @@
   <p class="pie-av" id="pie-av" role="alert" hidden></p>
   <form class="pie-in vidrio" id="forma" autocomplete="off">
     <textarea id="texto" rows="1" placeholder="Escríbele a Claudio" aria-label="Mensaje para Claudio" enterkeyhint="send"></textarea>
-    <button type="submit" class="enviar" id="enviar" aria-label="Enviar" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg></button>
+    <button type="submit" class="enviar sa-env" id="enviar" aria-label="Enviar" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M6 11l6-6 6 6"/></svg></button>
   </form>
 </footer>
 <script>
@@ -431,7 +428,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-22-pasostec"></script>
+<script src="../js/sa-nav.js?v=2026-12-22-piezas3"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

@@ -19,6 +19,8 @@
       las mismas muestras que la app (LosCuatroIslaReglas.espera); animaciones del navegador sin relojes propios.
    4. Archivar en la isla (archivar): el plan de cada lugar, como mucho 3 destellos y nunca más de 3 por segundo, el resto
       contado, el puente solo en la app, un fundido con reducir movimiento.
+   4b. La Entrega a Los 4, forma C (Juan, 18-dic-2026: «El Coordinador baja a buscarlo»; Decisión 128): entregaForma, el
+      inicio con buscarTanda y la isla con AlmaIsla.buscar (el Coordinador nunca se queda abajo).
    5. El código: la isla deja a Los 4 en su casa al descansar (solo entran con un aviso) y recibe lo que llega; el inicio
       archiva solo lo que el Hub da por listo, con la física de siempre y el gesto de la roca, sin milisegundos sueltos.
    6. (Vive en .github/piezas.js, paso 4: Una pieza por cosa, Decisión 136.) Ninguna pantalla nueva pinta a Los 4 sin la isla.
@@ -277,6 +279,24 @@ const tel = REG.archivar({ ancho: 390, alto: 844, arriba: 0, tareas: T(1) });
 ok(tel.modo === 'arriba' && tel.aviso === 'pagina' && tel.destino.y < 0 && cerca(tel.destino.x, 195), '4 · el navegador del iPhone: sube bajo la isla de verdad y el aviso sale en la página');
 ok(REG.archivar({ ancho: 390, tareas: [{ nombre: 'x', tinte: 'url(javascript:1)' }] }).fila[0].tinte === REG.ARCHIVAR.tinte && REG.archivar({ ancho: 390, tareas: [{ nombre: 'x', tinte: '#abc' }] }).fila[0].tinte === '#abc', '4 · el tinte solo es un color (#rgb o #rrggbb)');
 ok(REG.archivar({ ancho: 390, reducir: true, tareas: T(2) }).fundido === true, '4 · con reducir movimiento: un fundido');
+
+/* 4b · la Entrega a Los 4: la forma C (Juan, 18-dic-2026, eligió C en su prueba: «El Coordinador baja a buscarlo»;
+   Decisión 128). Con Los 4 a la vista, el Coordinador baja a buscar el anillo; sin isla, Los 4 tapados o adentro, el
+   destello de siempre; con reducir movimiento, el fundido. Nunca se queda abajo. */
+const ef = REG.entregaForma;
+ok(REG.ENTREGA && REG.ENTREGA.forma === 'busca' && REG.ENTREGA.agarra_ms === REG.ARCHIVAR.encoge_ms, '4b · la forma elegida es C (busca) y el anillo se vuelve destello en lo que tarda en encogerse');
+ok(ef({ plan: u1, puede: true }) === 'busca' && ef({ plan: u1, puede: false }) === 'destello' && ef({ plan: tel, puede: false }) === 'destello' && ef({ plan: tel, puede: true }) === 'busca',
+  '4b · el Coordinador baja solo si Los 4 se ven; sin isla a la vista (navegador del iPhone) o tapados, el destello de siempre');
+ok(ef({ plan: u1, puede: true, reducir: true }) === 'fundido' && ef({ plan: REG.archivar({ ancho: 393, alto: 852, arriba: 59, app: true, reducir: true, tareas: T(1) }), puede: true }) === 'fundido' && ef({ puede: true }) === '' && ef(null) === '',
+  '4b · con reducir movimiento, el fundido; sin plan, nada');
+const entT = (ini.match(/function entregarTanda\(\) \{[\s\S]*?\n  \}/) || [''])[0], busT = (ini.match(/function buscarTanda\([^)]*\) \{[\s\S]*?\n  \}/) || [''])[0];
+ok(/REG\.entregaForma\(/.test(entT) && /AlmaIsla\.puedeBuscar/.test(entT) && /buscarTanda\(/.test(entT) && /entregarDestello\(/.test(entT),
+  '4b · el inicio elige la forma con entregaForma y AlmaIsla.puedeBuscar (C o, de respaldo, el destello)');
+ok(/AlmaIsla\.buscar\(/.test(busT) && /SANav\.rocaGesto\("listo"\)/.test(busT) && /destello\(x0, plan, f0\)/.test(busT) && /encoger\(x0, f0/.test(busT) && !/setTimeout\([^;]*,\s*\d{2,}\s*\)/.test(busT),
+  '4b · buscarTanda: el gesto de la roca, el Coordinador lo busca y, si la isla se tapa, sale el destello; sin milisegundos sueltos');
+const buscI = (isla.match(/buscar: function \(o\) \{[\s\S]*?\n    \},/) || [''])[0];
+ok(/puedeBuscar: puedeBuscar/.test(isla) && /S\.busca && r === "coordinador"/.test(isla) && /data-ve"\) !== "los4"/.test(buscI) && /S\.busca = null; try \{ sentar\(/.test(buscI) && /tope = setTimeout/.test(buscI) && /ms\(L\.sale_ms\)/.test(buscI),
+  '4b · la isla: el Coordinador baja con el vuelo de siempre, pintar no lo devuelve a medio camino y siempre vuelve a su casa (también si se tapa)');
 
 /* 5 · el código */
 const reg = fs.readFileSync(path.join(R, 'js/alma-isla-reglas.js'), 'utf8');

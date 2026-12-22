@@ -6005,7 +6005,9 @@ function opSinMarcas_(t) { return String(t == null ? '' : t).replace(/^\s*(\[por
 function opProcesar_(adm, texto, canal, fotos, nota, o) {
   texto = String(texto || '').trim(); if (!adm || !texto) return { ok: false, error: 'faltan datos' };
   /* Tocó una opción de una decisión del equipo en la tarjeta del chat: queda elegida y el borrador espera en la conversación (decisiones.js). */
-  if (canal === 'hub' || canal === 'app') { try { const dc = decisionDesdeChat_(adm, texto); if (dc) return dc; } catch (e) { console.error('decisionDesdeChat_: ' + e); } }
+  /* Desde «Seguir», un «sí» y una opción son solo de esa solicitud (pasosresumen.js, Decisión 147). */
+  const desdeT = Date.now(); SEGUIR_TURNO_ = o && o.seguir ? { tema: String(o.tema || ''), email: adm.email } : null;
+  if (!SEGUIR_TURNO_ && (canal === 'hub' || canal === 'app')) { try { const dc = decisionDesdeChat_(adm, texto); if (dc) return dc; } catch (e) { console.error('decisionDesdeChat_: ' + e); } }
   /* Con plazo (Modo calle y voz de respaldo, calle.js): el cronómetro de prep empieza aquí y cada paso queda en ms.prep_det;
      lo opcional se salta si no cabe (agPrep_, agente.js; guardia 24-nov-2026). Sin plazo, agPrep_ solo corre el paso. */
   if (canal === 'calle' && AG_MS_ && AGENTE_PLAZO_) agPrepEmpezar_(canal, true);
@@ -6083,6 +6085,7 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
      Si ya pasó el plazo de la calle, la esfera se marca después para no hacerlo esperar más. */
   const medirPost = typeof vrPost_ === 'function' ? vrPost_ : (p, f) => f();   // lo de después del agente, medido en d.post_det (vozlocaltope.js)
   const turno = medirPost('cerrar', () => chatTurnoCerrar_(adm, [yo.id], texto, { respuesta: s_(r.respuesta), hechas: hechas, esfera: ag ? ag.esfera : chatEsfera_(r.esfera), subcategoria: ag ? ag.subcategoria : s_(r.subcategoria), micro: ag ? ag.micro : '', nivel: ag ? ag.nivel : '' }, { canal: canal, diferir: canal === 'calle' || !!(AGENTE_PLAZO_ && Date.now() > AGENTE_PLAZO_), sinDesarrollo: !!(o && o.estado) }));   // calle: la esfera se marca en la próxima pasada, Juan no la espera
+  try { if (typeof borradorSellar_ === 'function') borradorSellar_(adm, turno.clas.tema, desdeT); } catch (e) { console.error('borradorSellar_: ' + e); }   // sus borradores ya saben de qué solicitud son (pasosresumen.js)
   yo.esfera = turno.clas.esfera; yo.subcategoria = turno.clas.esfera ? turno.clas.subcategoria : '';
   /* Modo calle: la etiqueta [[conversar]] (hace falta hablarlo) sale del texto antes de guardarlo. */
   let conversar = false;

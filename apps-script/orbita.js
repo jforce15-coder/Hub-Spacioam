@@ -122,19 +122,18 @@ function orbitaPaso_(herramienta) {
   for (var i = 0; i < ORBITA_PASOS_.length; i++) if (ORBITA_PASOS_[i][0].test(n)) { paso = ORBITA_PASOS_[i][1]; break; }
   if (a.paso === paso) return;
   a.paso = paso;
-  orbitaCambiar_(a.email, function (l) { l.forEach(function (x) {
+  var ok = orbitaCambiar_(a.email, function (l) { l.forEach(function (x) {
     if (a.ids.indexOf(x.id) < 0 || x.estado !== 'en_curso') return;
+    orbitaLineaSacar_(x);
     x.paso = paso; x.pasos = (x.pasos || []).filter(function (p) { return p !== paso; }).concat([paso]).slice(-6);   // para explicar qué hizo
-  }); });
+  }); return true; });
+  if (ok) a.linea = [];
 }
-/* Lo que acaba de hacer, con su hora y a quién (pasosAnota_, pasosresumen.js): la línea de tiempo de Lo que pienso.
-   Decisión 147 (docs/decisiones/147-el-resumen-de-pasos.md) */
-function orbitaLinea_(pasos) {
-  var a = ORBITA_ACTUAL_; if (!a || !a.email || !(a.ids || []).length) return;
-  orbitaCambiar_(a.email, function (l) { l.forEach(function (x) {
-    if (a.ids.indexOf(x.id) >= 0 && x.estado === 'en_curso') x.linea = (x.linea || []).concat(pasos).slice(-6);
-  }); });
-}
+/* Lo que acaba de hacer, con su hora y a quién (pasosAnota_, pasosresumen.js): la línea de tiempo de Lo que pienso. Se junta en
+   ORBITA_ACTUAL_ y se guarda en la escritura que ya hacen orbitaPaso_ (la herramienta que sigue) y orbitaTermina_: ni un candado
+   más por herramienta. Decisión 147 (docs/decisiones/147-el-resumen-de-pasos.md) */
+function orbitaLinea_(pasos) { var a = ORBITA_ACTUAL_; if (a) a.linea = (a.linea || []).concat(pasos).slice(-6); }
+function orbitaLineaSacar_(x) { var a = ORBITA_ACTUAL_; if (a && (a.linea || []).length && (a.ids || []).indexOf(x.id) >= 0) x.linea = (x.linea || []).concat(a.linea).slice(-6); }
 /* Terminó (con o sin falla). r: lo que respondió el agente ({ respuesta, hechas }) para poder explicarlo después. */
 function orbitaTermina_(email, ids, fallo, r) {
   ids = (ids || []).filter(Boolean); if (!ids.length) return;
@@ -143,6 +142,7 @@ function orbitaTermina_(email, ids, fallo, r) {
   orbitaCambiar_(email, function (l) {
     l.forEach(function (x) {
       if (ids.indexOf(x.id) < 0) return;
+      orbitaLineaSacar_(x);
       x.estado = fallo ? 'fallo' : 'listo'; x.fin = Date.now(); x.paso = fallo ? 'No se pudo' : 'Listo';
       if (r.respuesta) x.resultado = String(r.respuesta).slice(0, 700);
       if (hechas.length) x.hechas = hechas;

@@ -207,7 +207,7 @@ function vivoTurno_(adm, yo, texto, canal) {
   var filas = null; try { filas = opFilas_(adm.email, 80).filter(function (m) { return !yo || m.id !== yo.id; }); } catch (e) {}
   var v = vivoSi_(adm, texto, canal, filas) || vivoEstado_(adm, texto, { filas: filas });
   if (!v) return null;
-  var alma = opGuardar_(adm, 'alma', canal, canal === 'calle' ? v.hablar : v.texto, v.hechas || []);
+  var alma = opGuardar_(adm, 'alma', canal, canal === 'calle' ? v.hablar : v.texto, v.hechas || [], typeof SEGUIR_TURNO_ !== 'undefined' && SEGUIR_TURNO_ && SEGUIR_TURNO_.tema ? { tema: SEGUIR_TURNO_.tema } : null);
   return { ok: true, yo: yo, alma: alma, hablar: v.hablar, vivo: v.por };
 }
 /* La respuesta rápida (calleRapida): el estado se dice ya; el sí y la respuesta a Alma pasan sin intentar el modelo rápido.

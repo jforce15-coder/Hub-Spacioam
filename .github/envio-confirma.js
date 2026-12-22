@@ -86,7 +86,7 @@ function caja() {
   const eq = tramo("case 'escribir_a_equipo':", "case 'ruta_del_dia':");
   ok(/siE = !frenoEq && equipoBorradorEsSi_/.test(eq) && /if \(frenoEq && inp\.borrador !== true\) inp\.borrador = true;/.test(eq) && eq.indexOf('frenoEq && inp.borrador') < eq.indexOf('waEnviarAlguien_('), 'equipo: sin su sí, borrador');
   ok(/frenoC = envioFrenoPregunta_\(\)/.test(tramo("case 'encargar_conversacion':", "case 'cerrar_encargo':")), 'encargo: una pregunta no lo lanza');
-  ok(/frenoR = envioFreno_\(adm\)/.test(tramo("case 'responder_correo':", "case 'enviar_correo':")), 'correo: sin su sí, borrador');
+  ok(/frenoR = envioFreno_\(adm(?:, true)?\)/.test(tramo("case 'responder_correo':", "case 'enviar_correo':")), 'correo: sin su sí, borrador');
   ok(/frenoM = envioFrenoPregunta_\(\)/.test(tramo("case 'enviar_correo':", "case 'guardar_familia':")), 'correo nuevo: una pregunta no lo manda');
   ok(/ENVIO_TURNO_ = texto;[\s\S]{0,700}opAgente_\(adm, pedido[\s\S]{0,300}finally \{ ENVIO_TURNO_ = '';/.test(cod), 'opProcesar_: la guardia ve las palabras de Juan, sin notas');
 }

@@ -55,71 +55,146 @@ function pasosCorto_(t, n) {
 }
 function pasosMs_(t) { var n = typeof t === 'number' ? t : new Date(t || 0).getTime(); return isNaN(n) ? 0 : n; }
 
-/* Una acción de Alma ({ tipo, resumen, nombre?, error? … }) → su paso, o null si no se cuenta. El resumen guardado es «Qué ·
-   a quién · texto»: aquí se dice con las palabras de Juan. Los códigos y los valores de una propiedad no se repiten. */
+/* LA TABLA de lo que Alma hace: por tipo de acción (y su variante, «tipo:variante»), [lo que hizo, lo que quiso hacer]. Es lo
+   único que se dice de una acción: su resumen interno nunca se copia tal cual. Un tipo nuevo en ctx.hechas lleva su fila aquí
+   (lo exige .github/resumen-pasos.js); uno viejo que no la tenga sale con el texto general, «otro». */
+var PASOS_FRASES_ = {
+  otro: ['Hice algo más de tu pedido', 'Quise hacer algo más de tu pedido'],
+  mensaje: ['Le escribí', 'Quise escribirle'],
+  'mensaje:wa': ['Le escribí por WhatsApp', 'Quise escribirle por WhatsApp'],
+  'mensaje:espera': ['Preparé un mensaje', 'Quise preparar un mensaje'],
+  'mensaje:salio': ['Salió tu mensaje', 'Quise mandar tu mensaje'],
+  deshecho: ['Detuve un mensaje antes de que saliera', 'Quise detener un mensaje'],
+  encargo: ['Le hice tu encargo', 'Quise hacerle tu encargo'],
+  'encargo:espera': ['Quedé esperando su respuesta', 'Quise quedar pendiente de su respuesta'],
+  'encargo:respondio': ['Me respondió', 'Quise cerrar el encargo'],
+  'encargo:cerrado': ['Cerré el encargo', 'Quise cerrar el encargo'],
+  programado: ['Programé un mensaje', 'Quise programar un mensaje'],
+  'programado:salio': ['Salió el mensaje programado', 'Quise mandar el mensaje programado'],
+  'programado:quito': ['Cancelé lo programado', 'Quise cancelar lo programado'],
+  correo: ['Mandé un correo', 'Quise mandar un correo'],
+  'correo:responde': ['Respondí el correo', 'Quise responder el correo'],
+  tarea: ['Creé una tarea', 'Quise crear una tarea'],
+  hecha: ['Cerré una tarea', 'Quise cerrar una tarea'],
+  comentario: ['Comenté una tarea', 'Quise comentar una tarea'],
+  epi: ['Lo agendé en Epi', 'Quise agendarlo en Epi'],
+  nota: ['Guardé una nota', 'Quise guardar una nota'],
+  cuatro: ['Se lo pasé a Los 4', 'Quise pasárselo a Los 4'],
+  pedido_desarrollo: ['Le pasé tu pedido', 'Quise pasarle tu pedido'],
+  borrador_claude: ['Dejé el borrador para Claudio', 'Quise dejar el borrador para Claudio'],
+  cambio: ['Dejé casi listo un cambio', 'Quise terminar un cambio'],   // «Unido» es de GitHub y no se ve (Decisión 143)
+  archivo: ['Mandé un archivo', 'Quise mandar un archivo'],
+  consulta: ['Revisé un dato', 'Quise revisar un dato'],
+  'consulta:codigo': ['Revisé el código de la puerta', 'Quise revisar el código de la puerta'],
+  'consulta:pagos': ['Revisé los pagos', 'Quise revisar los pagos'],
+  dato: ['Actualicé un dato de la propiedad', 'Quise actualizar un dato de la propiedad'],
+  memoria: ['Lo guardé en mi memoria', 'Quise guardarlo en mi memoria'],
+  'memoria:olvido': ['Lo olvidé, como pediste', 'Quise olvidarlo'],
+  resuelta: ['Marqué la conversación como resuelta', 'Quise marcar la conversación como resuelta'],
+  'resuelta:reabrio': ['Reabrí la conversación', 'Quise reabrir la conversación'],
+  vigilancia: ['Quedé vigilando', 'Quise quedar vigilando'],
+  'vigilancia:quito': ['Dejé de vigilar', 'Quise dejar de vigilar'],
+  'vigilancia:vuelo': ['Puse el aviso de aterrizaje', 'Quise poner el aviso de aterrizaje'],
+  'vigilancia:sinvuelo': ['Quité el aviso de aterrizaje', 'Quise quitar el aviso de aterrizaje'],
+  acceso: ['Di un acceso', 'Quise dar un acceso'],
+  calendario: ['Actualicé tu calendario', 'Quise actualizar tu calendario'],
+  uber: ['Dejé listo el Uber', 'Quise dejar listo el Uber'],
+  grow: ['Actualicé un proyecto de Grow', 'Quise actualizar un proyecto de Grow'],
+  proyecto: ['Actualicé un proyecto', 'Quise actualizar un proyecto'],
+  lectura: ['Actualicé tu Lectura de la semana', 'Quise actualizar tu Lectura de la semana'],
+  navegacion: ['Hice una gestión en una página web', 'Quise hacer una gestión en una página web'],
+  temporizador: ['Puse un temporizador', 'Quise poner un temporizador'],
+  'temporizador:quito': ['Quité un temporizador', 'Quise quitar un temporizador'],
+  casa: ['Moví algo de la casa', 'Quise mover algo de la casa'],
+  musica: ['Puse música', 'Quise poner música'],
+  agente: ['Ajusté cómo trabaja un agente', 'Quise ajustar cómo trabaja un agente'],
+  familia: ['Guardé a alguien como familia', 'Quise guardar a alguien como familia'],
+  personalidad: ['Cambié mi forma de hablar', 'Quise cambiar mi forma de hablar'],
+  kit: ['Avancé un trabajo de varios pasos', 'Quise avanzar un trabajo de varios pasos'],
+  video: ['Pedí un video', 'Quise pedir un video'],
+  pagina: ['Preparé una página', 'Quise preparar una página'],
+  libro: ['Anoté un libro', 'Quise anotar un libro'],
+  biblioteca: ['Le pasé tu correo', 'Quise pasarle tu correo']
+};
+/* Un detalle para la pantalla: nunca los datos de acceso ni los montos. Pura. */
+var PASOS_ACCESO_RX_ = /c[oó]digo|\bclave|contrase[ñn]a|\bpins?\b|wi-?\s?fi|password|\d\s*#|#\s*\d/i;
+var PASOS_MONTO_RX_ = /[$€£]\s*\d|\bQ\s*\.?\s*\d|\d[\d.,]*\s*(?:[$€£]|(?:quetzales|d[oó]lares|euros|pesos|usd|gtq|eur|mil|millones)\b|Q\b)/i;
+/* trabajo: el detalle es un pedido a Claudio; ahí «código» suele ser el de un programa: tampoco se copia, pero no se dice que
+   lleva datos de acceso. */
+function pasosDetalle_(t, trabajo) {
+  t = String(t || ''); if (PASOS_ACCESO_RX_.test(t)) return trabajo ? '' : 'Con los datos de acceso';
+  return PASOS_MONTO_RX_.test(t) ? '' : pasosCorto_(t, 90);
+}
+/* Por qué no se pudo, en simple. El error técnico nunca se copia: sin una razón conocida, ''. Pura. */
+var PASOS_MOTIVOS_ = [
+  [/sin_numero|(falta|no hay|sin).{0,20}n[uú]mero/i, 'falta su número'],
+  [/24 ?h|ventana de/i, 'hace más de 24 horas que no escribe'],
+  [/propiedad no reconocida/i, 'no reconocí la propiedad'],
+  [/falta la fecha|fecha y hora/i, 'falta la fecha'],
+  [/revisi[oó]n|check/i, 'no pasó una revisión'],
+  [/conexi[oó]n|http|timeout|tiempo|fetch|network|\bred\b|address unavailable/i, 'falló la conexión'],
+  [/permis|autoriz|denied/i, 'falta un permiso'],
+  [/plantilla|meta\b|undeliver|no entregad/i, 'WhatsApp no lo entregó']
+];
+function pasosMotivo_(e) { var m = PASOS_MOTIVOS_.filter(function (x) { return x[0].test(String(e || '')); })[0]; return m ? m[1] : ''; }
+
+/* Una acción de Alma ({ tipo, resumen, nombre?, error? … }) → su paso, o null si no se cuenta. De su resumen solo salen la
+   persona y, en los tipos que lo permiten, un detalle ya limpio (pasosDetalle_). */
 function pasoDeHecha_(h, tsMsg) {
-  if (!h || h.interno) return null;
+  if (!h || h.interno || h.tipo === 'pasos') return null;
   var r = String(h.resumen || h.texto || '').replace(/^⏳\s*Sale en \d+ min\s*·\s*/, ''), p = r.split(/\s+·\s+/), cola = p.slice(1).join(' · ');
   if (!r.trim()) return null;
-  var t = '', a = h.nombre || h.huesped || '', d = '', m;
+  var v = '', a = h.nombre || h.huesped || '', d = '', m;
   switch (h.tipo) {
     case 'mensaje':
-      if (/^(No entregado|No enviado|No salió)/.test(r)) { t = 'Le escribí'; a = a || p[1] || ''; }
-      else if (/^Salió ya/.test(r)) { t = 'Salió tu mensaje'; a = a || p[1] || ''; }
-      else if (h.canal || /^(WhatsApp a|Mensaje al|Personal)/.test(r)) {
-        t = h.en_espera ? 'Preparé un mensaje' : 'Le escribí' + (h.canal === 'plataforma' ? '' : ' por WhatsApp');
-        a = a || (h.rol === 'huésped' ? 'Huésped' : ((m = /^WhatsApp a ([^·]+)/.exec(r)) ? m[1] : p[1] || ''));
-        d = h.en_espera ? 'Sale en unos minutos' : p.length > 2 ? p[p.length - 1] : '';
-      } else t = r;
+      if (/^Salió ya/.test(r)) { v = 'salio'; a = a || p[1] || ''; }
+      else if (h.en_espera) { v = 'espera'; a = a || p[1] || ''; d = 'Sale en unos minutos'; }
+      else {
+        v = h.canal === 'whatsapp' || h.canal === 'personal' || /^(WhatsApp a|Personal)/.test(r) ? 'wa' : '';
+        a = a || (h.rol === 'huésped' ? 'Huésped' : (m = /^WhatsApp a ([^·]+)/.exec(r)) ? m[1] : p[1] || '');
+        if (p.length > 2) d = p[p.length - 1];
+      }
       break;
+    case 'deshecho': a = p[1] || ''; break;
     case 'encargo':
-      if (/cumplido/.test(r)) { t = 'Me respondió'; if (/^.{1,40}$/.test(cola) && !a) a = cola; else d = cola; }
-      else if (/esperar respuesta/.test(r)) { t = 'Quedé esperando su respuesta'; a = a || r.replace(/^.*respuesta de\s+/, ''); }
-      else if (/^Encargo · /.test(r)) { t = 'Le hice tu encargo'; d = p.slice(2).join(' · '); a = a || p[1] || ''; }
-      else t = r;
+      if (/cumplido/.test(r)) { v = a ? 'respondio' : 'cerrado'; d = a && cola !== a ? cola : ''; }
+      else if (/esperar respuesta/.test(r)) { v = 'espera'; a = a || r.replace(/^.*respuesta de\s+/, ''); }
+      else { d = p.slice(2).join(' · '); a = a || p[1] || ''; }
       break;
     case 'programado':
-      if (/^Programado (enviado|falló)/.test(r)) { t = 'Salió el mensaje programado'; a = a || cola; }
-      else if (/^Cancelad/.test(r)) { t = 'Cancelé lo programado'; }
-      else { t = 'Programé un mensaje'; a = a || p[1] || ''; d = h.cuando || p[2] || ''; }
+      if (/^Programado (enviado|falló)/.test(r)) { v = 'salio'; a = a || cola; }
+      else if (/^Cancelad/.test(r)) v = 'quito';
+      else { a = a || p[1] || ''; d = h.cuando || p[2] || ''; }
       break;
-    case 'correo': t = /^Respuesta/.test(r) ? 'Respondí el correo' : 'Mandé un correo'; d = cola; m = / a ([^·@<]+)(?: ·|<|$)/.exec(r); if (m) a = a || m[1]; break;
-    case 'tarea': t = 'Creé una tarea'; d = cola; a = a || 'Equipo'; break;
-    case 'hecha': t = 'Cerré una tarea'; d = cola; break;
-    case 'comentario': t = 'Comenté una tarea'; d = cola; a = a || 'Equipo'; break;
-    case 'epi': t = /^Agendar/.test(r) ? 'Agendar en Epi' : 'Agendé en Epi: ' + p[0]; d = p.slice(1, 3).join(' · '); a = a || p[3] || 'Equipo'; break;
-    case 'nota': t = 'Guardé una nota'; d = cola || h.texto; break;
-    case 'cuatro': t = 'Se lo pasé a Los 4'; d = cola; a = 'Los 4'; break;
-    case 'pedido_desarrollo': t = 'Le pasé tu pedido'; m = /^Pedido a ([^·]+)/.exec(r); a = m ? m[1].trim() : 'Claudio'; if (/^claude$/i.test(a)) a = 'Claudio'; d = cola; break;
-    case 'borrador_claude': t = 'Dejé el borrador para Claudio'; d = cola; a = 'Tú'; break;
-    case 'cambio': t = 'Dejé casi listo un cambio'; d = p.slice(1).join(' · '); break;   // «Unido» es de GitHub y no se ve (Decisión 143)
-    case 'archivo': t = 'Mandé un archivo'; break;
-    case 'consulta': t = /^Código/.test(r) ? 'Revisé el código de la puerta' : p[0] === 'Pagos de Epi' ? 'Revisé los pagos' : r.split(':')[0]; break;
-    case 'dato': t = 'Actualicé un dato de la propiedad'; break;
-    case 'memoria': t = 'Lo guardé en mi memoria'; break;
-    case 'resuelta': t = /reabierta/.test(r) ? 'Reabrí la conversación' : 'Marqué la conversación como resuelta'; break;
-    case 'vigilancia': t = 'Quedé vigilando'; d = cola; break;
-    case 'acceso': t = 'Di un acceso'; break;
-    case 'pasos': return null;
-    default: t = r;   // calendario, temporizador, casa, música, video…: su resumen ya dice qué se hizo
+    case 'correo': if (/^Respuesta/.test(r)) v = 'responde'; d = cola; m = / a ([^·@<]+)(?: ·|<|$)/.exec(r); if (m) a = a || m[1]; break;
+    case 'tarea': case 'comentario': d = cola; a = a || 'Equipo'; break;
+    case 'epi': if (p.length > 1) d = p.slice(0, 2).join(' · '); a = a || p[3] || 'Equipo'; break;
+    case 'nota': d = cola || h.texto; break;
+    case 'cuatro': d = cola; a = 'Los 4'; break;
+    case 'biblioteca': d = cola; a = 'Claudio'; break;
+    case 'pedido_desarrollo': m = /^Pedido a ([^·]+)/.exec(r); a = m ? m[1].trim() : 'Claudio'; if (/^claude$/i.test(a)) a = 'Claudio'; d = cola; break;
+    case 'borrador_claude': d = cola; a = 'Tú'; break;
+    case 'cambio': case 'hecha': case 'libro': case 'pagina': case 'video': d = cola; break;
+    case 'consulta': v = /^Código/.test(r) ? 'codigo' : /^Pagos/.test(r) ? 'pagos' : ''; break;
+    case 'memoria': if (/^Olvidado/.test(r)) v = 'olvido'; break;
+    case 'resuelta': if (/reabierta/.test(r)) v = 'reabrio'; break;
+    case 'vigilancia': v = /^Dejé de vigilar/.test(r) ? 'quito' : /^Sin aviso/.test(r) ? 'sinvuelo' : /^Aviso de aterrizaje/.test(r) ? 'vuelo' : ''; d = cola; break;
+    case 'temporizador': if (/quitado/.test(r)) v = 'quito'; break;
   }
-  var o = { t: pasosCorto_(t, 64) || 'Lo hice', a: pasosCorto_(a, 24), ts: pasosMs_(h.ts) || pasosMs_(tsMsg) };
-  d = pasosCorto_(d, 90); if (d) o.d = d;
-  if (h.error) { o.error = true; o.t = pasosQuise_(o.t); o.d = pasosCorto_('No se pudo: ' + h.error, 90); }
+  var f = (Object.prototype.hasOwnProperty.call(PASOS_FRASES_, h.tipo) && PASOS_FRASES_[v ? h.tipo + ':' + v : h.tipo]) || PASOS_FRASES_.otro;
+  var o = { t: f[h.error ? 1 : 0], a: pasosCorto_(a, 24), ts: pasosMs_(h.ts) || pasosMs_(tsMsg) };
+  if (PASOS_ACCESO_RX_.test(o.a)) o.a = '';
+  if (h.error) { m = pasosMotivo_(h.error); o.error = true; o.d = 'No se pudo' + (m ? ': ' + m : ''); }
+  else {
+    if (d && PASOS_ACCESO_RX_.test(r)) d = r;   // el resto del texto habla de un acceso: su última parte sola podría ser la clave
+    d = pasosDetalle_(d, /^(pedido_desarrollo|borrador_claude|cambio)$/.test(h.tipo)); if (d) o.d = d;
+  }
   return o;
-}
-
-/* Lo que no se pudo no se cuenta como hecho: «Le escribí» → «Quise escribirle». Pura. */
-var PASOS_QUISE_ = { 'Le escribí': 'escribirle', 'Le hice': 'hacerle', 'Le pasé': 'pasarle', 'Se lo pasé': 'pasárselo', 'Salió tu': 'mandar tu', 'Salió el': 'mandar el', 'Preparé': 'preparar', 'Programé': 'programar', 'Cancelé': 'cancelar', 'Mandé': 'mandar', 'Respondí': 'responder', 'Creé': 'crear', 'Cerré': 'cerrar',
-  'Comenté': 'comentar', 'Agendé': 'agendar', 'Guardé': 'guardar', 'Lo guardé': 'guardarlo', 'Actualicé': 'actualizar', 'Reabrí': 'reabrir', 'Marqué': 'marcar', 'Revisé': 'revisar', 'Di': 'dar' };
-function pasosQuise_(t) {
-  var k = Object.keys(PASOS_QUISE_).filter(function (x) { return t === x || t.indexOf(x + ' ') === 0; })[0];
-  return k ? 'Quise ' + PASOS_QUISE_[k] + t.slice(k.length) : t;
 }
 
 /* ── El turno que corre ──
    pasosAnota_, desde el bucle del agente, después de cada herramienta: la hora de lo que acaba de hacer o lo que revisó. n0:
-   cuántas hechas había antes. En segundo plano, también a su anillo (orbitaLinea_), para verlo mientras trabaja. */
+   cuántas hechas había antes. En segundo plano, también a su anillo (orbitaLinea_). */
 function pasosAnota_(ctx, herramienta, n0, res) {
   if (!ctx || !Array.isArray(ctx.hechas)) return;
   if (!PASOS_TURNO_ || PASOS_TURNO_.h !== ctx.hechas) PASOS_TURNO_ = { h: ctx.hechas, l: [] };
@@ -173,10 +248,23 @@ function pasosEnVivo_(r) {
   return r;
 }
 function pasosDeMensaje_(m, antes, enCurso) {
+  var hecho = pasosArmado_(m); if (hecho) return hecho;
   var l = pasosOrden_((antes || []).concat(pasosDeFila_(m)));
   if (!l.length && !enCurso) return null;
   if (enCurso) l.push({ t: 'Sigo trabajando en esto', a: '', ts: pasosMs_(m.ts) });
   return pasosArmar_({ de: 'alma', pasos: l, enCurso: enCurso, seguir: m.tema });
+}
+/* El mensaje con que Claudio devuelve un pedido (paraClaudeRespuesta_) guarda el resumen de ESE pedido ya armado, el mismo de
+   Lo que pienso, en una acción interna; aquí solo se lee. */
+function pasosArmado_(m) {
+  var a = (Array.isArray(m && m.acciones) ? m.acciones : []).filter(function (x) { return x && x.tipo === 'pasos' && x.armado && Array.isArray(x.armado.pasos); })[0];
+  return a ? a.armado : null;
+}
+function pasosDeClaudio_(adm, micro, estado) {
+  var x = micro ? orbitaDesarrollo_(adm, true).filter(function (y) { return y.mid === String(micro); })[0] : null; if (!x) return [];
+  var y = {}; Object.keys(x).forEach(function (k) { y[k] = x[k]; });
+  y.estado = estado === 'fallo' ? 'fallo' : 'listo'; y.fin = Date.now(); y.id = 'mp' + String(micro).replace(/\W/g, '');   // respondió: en este mensaje ya no está en curso
+  return [{ tipo: 'pasos', interno: true, armado: pasosDePedido_(y) }];
 }
 /* Una página del chat (chatPagina_): cada mensaje de Alma con sus pasos. filas: todo el chat, en orden; pag: lo que se ve.
    Cuando Alma habla sola (lo de antes no es tuyo, o es de otro tema) está cerrando una solicitud anterior: el resumen trae
@@ -189,6 +277,7 @@ function pasosDePagina_(filas, pag, ahora) {
   return pag.map(function (m) {
     if (!m || m.de !== 'alma' || lugar[m.id] == null) return m;
     var i = lugar[m.id], ant = filas[i - 1], suyos = m.tema ? porTema[m.tema] : [], ts = pasosMs_(m.ts);
+    if (pasosArmado_(m)) { var ca = {}; Object.keys(m).forEach(function (q) { ca[q] = m[q]; }); ca.pasos = pasosArmado_(m); return ca; }
     var propia = !ant || (ant.de === 'yo' && (!m.tema || !ant.tema || ant.tema === m.tema));
     var sigue = PASOS_SIGUE_RX_.test(String(m.texto || '')) && ahora - ts < ORBITA_VIVO_MS_ && !suyos.some(function (k) { return k > i && filas[k].de === 'alma'; });
     var antes = [], cierra = pasosDeFila_(m).length > 0;   // un aviso suelto, sin nada hecho, no lleva resumen
@@ -224,25 +313,67 @@ function pasosDePedido_(x) {
       if (kk) l.push({ t: kk[curso ? 1 : 0], a: kk[2] || '', ts: 0 });
     }
     if (curso && l.length && /^(Te respondí|Sumé lo que agregaste)$/.test(l[l.length - 1].t)) l.push({ t: 'Sigo trabajando en esto', a: '', ts: 0 });
-    if (!curso && mi.pregunta) l.push({ t: 'Te hice una pregunta', d: pasosCorto_(mi.pregunta, 90), a: 'Tú', ts: Number(x.fin) || 0 });
+    if (!curso && mi.pregunta) l.push({ t: 'Te hice una pregunta', d: pasosDetalle_(mi.pregunta, true), a: 'Tú', ts: Number(x.fin) || 0 });
   } else {
     l = l.concat(x.linea || (x.hechas || []).map(function (h) { return pasoDeHecha_({ resumen: h }, x.fin); }).filter(Boolean));
     if (curso) l.push({ t: x.paso && !/^actualizando$/i.test(x.paso) ? pasosCorto_(x.paso, 64) : 'Sigo trabajando en esto', a: '', ts: 0 });
     else if (!fallo) l.push({ t: 'Te respondí', a: 'Tú', ts: Number(x.fin) || 0 });
   }
-  if (fallo) l.push({ t: 'No pude terminar', d: pasosCorto_(x.motivo || '', 90), a: '', ts: Number(x.fin) || 0, error: true });
+  var mot = fallo ? pasosMotivo_(x.motivo) : '';
+  if (fallo) l.push({ t: 'No pude terminar', d: mot ? mot.charAt(0).toUpperCase() + mot.slice(1) : '', a: '', ts: Number(x.fin) || 0, error: true });
   return pasosArmar_({ de: claudio ? 'claudio' : 'alma', pasos: l, enCurso: curso, fallo: fallo, seguir: x.id });
 }
 
 /* ── «Seguir» (chatEnviar_, b.seguir) ── id: el tema del mensaje o el pedido de Lo que pienso. El mensaje va a esa misma
    solicitud y es un pedido de verdad: a diferencia de tocar un anillo (orbitaTurno_), no es una pregunta de estado y puede
-   llegar a Claudio. Solo lo de quien escribe (orbitaTema_ y orbitaExplicar_ lo revisan). null si no es suyo. */
+   llegar a Claudio. Solo lo de quien escribe (orbitaTema_ y orbitaExplicar_ lo revisan): si no es suyo o ya no está, el mensaje
+   sigue sin tema, pero o.seguir queda siempre: es lo que cuida los borradores (abajo). */
 function pasosSeguir_(adm, id) {
-  id = String(id || '').trim().slice(0, 90); if (!adm || !adm.email || !ORBITA_ID_RE_.test(id)) return null;
-  var tema = '', ctx = null;
-  try { tema = orbitaTema_(adm, id); } catch (e) { console.error('pasosSeguir_ tema: ' + e); }
-  try { ctx = orbitaContexto_(adm, id); } catch (e) { console.error('pasosSeguir_: ' + e); }
-  if (!tema && !ctx) return null;
-  return { o: tema ? { tema: tema, por: 'tarjeta' } : null,
+  id = String(id || '').trim().slice(0, 90);
+  var tema = '', ctx = null, vale = !!(adm && adm.email) && ORBITA_ID_RE_.test(id);
+  if (vale) {
+    try { tema = orbitaTema_(adm, id); } catch (e) { console.error('pasosSeguir_ tema: ' + e); }
+    try { ctx = orbitaContexto_(adm, id); } catch (e) { console.error('pasosSeguir_: ' + e); }
+  }
+  return { o: { tema: tema || '', por: 'tarjeta', seguir: true },
     nota: ctx ? 'SIGUE CON ESTA SOLICITUD («' + ctx.nombre + '»), no es una nueva: haz lo que te pide sobre ella.\nCÓMO VA: ' + JSON.stringify(ctx) : '' };
+}
+
+/* ── UN «SÍ» DESDE «SEGUIR» ES SOLO DE ESA SOLICITUD ── Con un borrador de otra solicitud esperando, «sí, envíalo» en la tarjeta
+   de esta lo habría mandado a otra persona. Cada borrador guarda su tema (borradorSellar_, al cerrar el turno, o el del turno
+   al guardarse) y, en un turno de «Seguir», solo existe si es del mismo tema: ni la respuesta directa (vivoTurno_), ni la
+   herramienta, ni el borrador para Claudio lo ven. Sin tema conocido, tampoco. Y un «sí» sin borrador suyo no autoriza ningún
+   envío (envioFreno_): queda como borrador a la vista. Fuera de «Seguir», todo igual.
+   Decisión 147 (docs/decisiones/147-el-resumen-de-pasos.md) */
+var SEGUIR_TURNO_ = null;   // { tema }: este turno viene de «Seguir» (opProcesar_ lo pone y lo quita)
+function borradorTemaTurno_(adm) { var s = typeof TEMA_ACT_ !== 'undefined' ? TEMA_ACT_ : null; return s && s.id && adm && s.email === adm.email ? String(s.id) : ''; }
+function borradorVale_(b) { return !SEGUIR_TURNO_ || !!(b && b.tema && b.tema === SEGUIR_TURNO_.tema); }
+/* ¿Es un «sí» suelto («sí, envíalo», «listo, mándalo»), que no dice qué ni a quién? Pura. */
+function borradorSiSuelto_(t) {
+  t = String(t || '').trim(); if (envioEsSi_(t)) return true;
+  var corto = t.split(/\s+/).length <= 6;
+  return corto && (envioTurnoConfirma_(t).por === 'sí' || /(?:^|[^a-záéíóúñ])(?:m[aá]nda|env[ií]a|manden|respond[ea]|contesta)(?:se)?l[oa]s?(?![a-záéíóúñ])/i.test(t));
+}
+/* pregunta: para lo que no guarda borrador (un correo, un encargo): vale si lo último que Alma dijo en esa solicitud fue
+   preguntarle si lo mandaba. */
+function borradorSiAjeno_(adm, texto, pregunta) {
+  if (!SEGUIR_TURNO_ || !borradorSiSuelto_(texto)) return '';
+  adm = adm || { email: SEGUIR_TURNO_.email };
+  if (reservaBorradorPendiente_(adm) || consultaPendiente_(adm) || equipoBorradorPendiente_(adm)) return '';
+  if (pregunta && SEGUIR_TURNO_.tema) {
+    var u = null; try { u = opFilas_(adm.email, 60).filter(function (m) { return m.de === 'alma' && m.tema === SEGUIR_TURNO_.tema; }).pop(); } catch (e) { console.error('borradorSiAjeno_: ' + e); }
+    if (u && /¿[^?]*(?:env[ií]|mand|escrib|encarg|respond|contest)[^?]*\?/i.test(String(u.texto || ''))) return '';
+  }
+  return 'su «sí» es de esta solicitud, y aquí no hay ningún mensaje esperándolo';
+}
+/* Al cerrar el turno ya se sabe su tema: lo llevan los borradores que nacieron en él (desde: cuándo empezó). */
+function borradorSellar_(adm, tema, desde) {
+  if (!adm || !adm.email || !tema) return;
+  var c = CacheService.getScriptCache(), em = String(adm.email).toLowerCase();
+  [['RESERVA_BORR_', RESERVA_BORRADOR_SEG_], ['EQUIPO_BORR_', EQUIPO_BORRADOR_SEG_], ['CONSULTA_BORR_', CONSULTA_BORRADOR_SEG_]].forEach(function (k) {
+    var b = null; try { b = JSON.parse(c.get(k[0] + em) || 'null'); } catch (e) {}
+    if (b && Number(b.t || b.ts || 0) >= desde && b.tema !== tema) { b.tema = tema; c.put(k[0] + em, JSON.stringify(b), k[1]); }
+  });
+  var bc = claudeBorradorLeer_(adm.email);
+  if (bc && Number(bc.t || 0) >= desde && bc.tema !== tema) { bc.tema = tema; claudeBorradorGuardar_(adm.email, bc); }
 }

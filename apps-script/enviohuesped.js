@@ -120,11 +120,11 @@ function huespedEnviadoAnotar_(rid, texto) {
 /* ── Borrador de reserva: el «sí» va a la reserva exacta del borrador ── */
 function reservaBorradorClave_(adm) { return 'RESERVA_BORR_' + String((adm && adm.email) || '').toLowerCase(); }
 function reservaBorradorPendiente_(adm) {
-  try { return JSON.parse(CacheService.getScriptCache().get(reservaBorradorClave_(adm)) || 'null'); } catch (e) { return null; }
+  try { var b = JSON.parse(CacheService.getScriptCache().get(reservaBorradorClave_(adm)) || 'null'); return typeof borradorVale_ !== 'function' || borradorVale_(b) ? b : null; } catch (e) { return null; }   // desde «Seguir», solo el de esa solicitud (pasosresumen.js, Decisión 147)
 }
 function reservaBorradorGuardar_(adm, ficha, texto, canal, adjuntos) {   // adjuntos: [{ id, nombre }] del chat con Alma (adjuntos.js)
   var turno = String(typeof AGENTE_TEXTO_ === 'undefined' ? '' : AGENTE_TEXTO_ || '');
-  var b = { conv_id: ficha.conv_id, codigo: ficha.codigo || '', huesped: ficha.huesped || '', propiedad: ficha.propiedad || '', texto: texto, canal: canal || 'plataforma', turno: turno, t: Date.now() };   // t: cuándo quedó (un «sí» después de otro envío a esa reserva no sale, #1140)
+  var b = { conv_id: ficha.conv_id, codigo: ficha.codigo || '', huesped: ficha.huesped || '', propiedad: ficha.propiedad || '', texto: texto, canal: canal || 'plataforma', turno: turno, t: Date.now(), tema: typeof borradorTemaTurno_ === 'function' ? borradorTemaTurno_(adm) : '' };   // t: cuándo quedó (un «sí» después de otro envío a esa reserva no sale, #1140)
   if (adjuntos && adjuntos.length) b.adjuntos = adjuntos;
   var c = CacheService.getScriptCache();
   c.put(reservaBorradorClave_(adm), JSON.stringify(b), RESERVA_BORRADOR_SEG_);

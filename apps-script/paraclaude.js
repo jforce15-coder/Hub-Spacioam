@@ -431,7 +431,9 @@ function paraClaudeRespuesta_(b) {
     if (v[i][17]) sh.getRange(i + 2, 18).setValue('');                         // ni el lector de la biblioteca
     /* En el chat con Alma de quien lo pidió (o del principal, para los pedidos viejos); cada mensaje empieza con la fecha. */
     var dest = (v[i][14] && adminPorEmail_(String(v[i][14]))) || chatPrincipal_() || DESARROLLO_;
-    opGuardar_(dest, 'alma', 'claude', paraClaudeFecha_() + ' · ' + texto, [], CHAT_DESARROLLO_);
+    /* El resumen de pasos de ese pedido va con el mensaje, con su «Seguir» (pasosresumen.js, Decisión 147). */
+    var pasosC = []; try { if (typeof pasosDeClaudio_ === 'function') pasosC = pasosDeClaudio_(dest, String(v[i][15] || ''), estado); } catch (e) { console.error('pasosDeClaudio_: ' + e); }
+    opGuardar_(dest, 'alma', 'claude', paraClaudeFecha_() + ' · ' + texto, pasosC, CHAT_DESARROLLO_);
     if (esc !== 'unir') paraClaudeAvisar_(titulo, voz || cuerpoR.slice(0, 200), estado === 'listo' && !conPr ? 'consulta' : estado, String(v[i][15] || ''));
     return { ok: true };
   } finally { soltar(); eqDesarrolloSuave_(); }   // el estado de Desarrollo, al día (equipos.js)

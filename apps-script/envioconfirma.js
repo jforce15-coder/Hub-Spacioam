@@ -56,7 +56,9 @@ var ENVIO_PIDE_TEXTO_RE_ = /¿\s*(?:y\s+)?(?:qu[eé]\s+(?:le|les)\s+(?:digo|escr
 function envioOrdenAntes_(filas, texto, ahora) {
   var t = String(texto || '').replace(/\n?\(Nota de la app:[\s\S]*$/, '').trim();
   if (!t || envioEsPregunta_(t) || envioTurnoConfirma_(t).por === 'Juan pide esperar o cambiar algo') return '';
-  var l = filas || [], i = l.length - 1; if (i < 1) return '';
+  var l = filas || [];
+  if (typeof SEGUIR_TURNO_ !== 'undefined' && SEGUIR_TURNO_) l = l.filter(function (m) { return SEGUIR_TURNO_.tema && m.tema === SEGUIR_TURNO_.tema; });   // desde «Seguir», solo la orden de esa solicitud (Decisión 147)
+  var i = l.length - 1; if (i < 1) return '';
   var a = l[i], j = l[i - 1];
   if (!a || a.de !== 'alma' || !j || j.de !== 'yo') return '';
   var ts = new Date(a.ts).getTime(); if (!(ts > 0) || (ahora || Date.now()) - ts > ENVIO_ORDEN_ANTES_MIN_ * 60000) return '';
@@ -156,8 +158,9 @@ function envioGuardiaAplica_() {
   return canal === 'segundo_plano' && typeof AGENTE_APP_ !== 'undefined' && !!AGENTE_APP_;
 }
 /* El freno de las herramientas que envían: '' = puede salir; si no, el porqué (para la nota a Alma). adm: quien habla. */
-function envioFreno_(adm) {
+function envioFreno_(adm, pregunta) {
   if (typeof CONSULTA_APROBADA_ !== 'undefined' && CONSULTA_APROBADA_) return '';   // aprobada en Pendientes: es su sí (agentes.js)
+  var aj = typeof borradorSiAjeno_ === 'function' ? borradorSiAjeno_(adm, envioTurnoTexto_(), pregunta) : ''; if (aj) return aj;   // un «sí» desde «Seguir» no vale para otra solicitud (pasosresumen.js, Decisión 147)
   if (!envioGuardiaAplica_()) return '';
   var t = envioTurnoTexto_(), c = typeof envioJuzgar_ === 'function' ? envioJuzgar_(t, '', envioConversacionTurno_(t)) : envioTurnoConfirma_(t);   // el modelo razona; las reglas, solo de red (entregable.js)
   if (!c.ok && ENVIO_FONDO_) ENVIO_FONDO_FRENOS_.push(c.por);
@@ -167,6 +170,7 @@ function envioFreno_(adm) {
    no está para ver lo que sale: ahí también piden su sí o su orden (el juez completo). */
 function envioFrenoPregunta_() {
   if (ENVIO_FONDO_) return envioFreno_(null);
+  var aj = typeof borradorSiAjeno_ === 'function' ? borradorSiAjeno_(null, envioTurnoTexto_(), true) : ''; if (aj) return aj;   // Decisión 147
   if (!envioGuardiaAplica_()) return '';
   return envioEsPregunta_(envioTurnoTexto_()) ? 'el mensaje de Juan es una pregunta, no un pedido de enviar' : '';
 }

@@ -325,12 +325,15 @@
       var s = el("span", "sa-chat-hora"); s.textContent = h; mm.appendChild(s);
     };
     /* El resumen de pasos bajo lo que dijo Alma (js/sa-pasos.js; el Hub lo manda en m.pasos). «Seguir» manda lo que escribes
-       a esa misma solicitud (o.alSeguir(texto, id)). Al llegar otro de la misma, el de antes deja de latir.
+       a esa misma solicitud (o.alSeguir(texto, id)). Al llegar otro de la misma, el de antes deja de latir. Solo el más
+       reciente sale completo; los de antes quedan en una línea que se amplía al tocar (en un repintado, api.lote).
        Decisión 147 (docs/decisiones/147-el-resumen-de-pasos.md) */
+    var lote = false, tarjetas = function () { return Array.prototype.slice.call(cont.querySelectorAll(".sa-pasos")); };
     var resumen = function (cuerpo, x) {
       var P = raiz.SAPasos; if (!P || !x) return;
-      var t = P.pintar(x, { doc: doc, alSeguir: x.seguir && o.alSeguir ? function (texto) { o.alSeguir(texto, x.seguir); } : null }); if (!t) return;
+      var t = P.pintar(x, { doc: doc, alSeguir: x.seguir && o.alSeguir ? function (texto) { o.alSeguir(texto, x.seguir); } : null, corto: lote }); if (!t) return;
       Array.prototype.forEach.call(cont.querySelectorAll(".sa-pasos.en_curso"), function (y) { if (y._pasos && x.seguir && y._pasos.seguir === x.seguir) P.apagar(y); });
+      if (!lote) tarjetas().forEach(function (y) { P.encoger(y, true); });
       cuerpo.appendChild(t);
     };
     var filaOpcion = function (op, tag) { return UI().fila(doc, op, tag); };
@@ -419,6 +422,12 @@
         pens.setAttribute("role", "status"); pens.setAttribute("aria-label", msn ? "Alma está escribiendo" : "Alma está pensando");
         cont.appendChild(pens); listo(); if (o.alPensando) o.alPensando(true);
       },
+      /* Un repintado: on antes de los mensajes (salen todos en una línea); al final, la última tarjeta completa. */
+      lote: function (on) { lote = on; var t = on ? null : tarjetas().pop(); if (t) raiz.SAPasos.encoger(t, false); },
+      /* Lo que tenías abierto o a medio escribir, por la llave del mensaje, para devolverlo tras repintar. */
+      tarjetas: function () { return tarjetas().map(function (t) { var m = t.closest(".sa-chat-msg"); return { id: m && m.getAttribute("data-mid"), t: t }; }).filter(function (x) { return x.id; }); },
+      /* Ya no sigue por detrás (llegó la respuesta o venció la espera): nada late. tema: solo esa solicitud. */
+      apagar: function (tema) { tarjetas().forEach(function (t) { if (!tema || (t._pasos && t._pasos.seguir === tema)) raiz.SAPasos.apagar(t); }); },
       vaciar: function () { cont.innerHTML = ""; ult = null; pens = null; sepDia = ""; pintados = {}; }
     };
     return api;
@@ -455,8 +464,9 @@
     var limpio = o.limpio || function (t) { return String(t || "").replace(/\[(?!\[)[^\[\]\n]{1,40}\](?!\])/g, "").replace(/[ \t]{2,}/g, " ").replace(/\n{3,}/g, "\n\n").trim(); };
     var S, pintando = false, esperando = 0;
     var vista = function (e) { return { esfera: e || "", msgs: [], antes: "", hayMas: true, cargado: false, pidiendo: false }; };
-    var reiniciar = function () { S = { todas: vista(""), v: null, conteo: null, contando: false, historial: false, reintento: null, sigue: "" }; S.v = S.todas; esperando = 0; };
+    var reiniciar = function () { S = { todas: vista(""), v: null, conteo: null, contando: false, historial: false, reintento: null, sigue: "", tarjetas: {} }; S.v = S.todas; esperando = 0; };
     reiniciar();
+    var escribe = function () { return !!raiz.SAPasos && raiz.SAPasos.escribiendo(doc); };   // con el foco en «Seguir», el hilo no baja solo
     var pt = pintor(o.hilo, {
       alElegir: function (t) {
         if (t === ESPERA.REINTENTAR && S.reintento) { var x = S.reintento; S.reintento = null; if (S.sigue) u.seguir(x, S.sigue); else u.enviar(x); return; }   // «Volver a mandarlo»: lo mismo otra vez
@@ -468,12 +478,12 @@
       alAccion: function (a) { if (o.alAccion) o.alAccion(a); else if (o.api && o.api.accion) u.accion(a); else if (o.alElegir) o.alElegir(a.userMessage); else u.enviar(a.userMessage); },
       alSeguir: o.seguir === false ? null : function (t, id) { u.seguir(t, id); },   // «Seguir» en el resumen de pasos (Decisión 147)
       alAbrir: o.alAbrir, estilo: o.estilo, alPensando: o.alPensando,
-      alPintar: function () { if (!pintando) { o.hilo.scrollTop = o.hilo.scrollHeight; abajo = true; } }
+      alPintar: function () { if (!pintando && !escribe()) { o.hilo.scrollTop = o.hilo.scrollHeight; abajo = true; } }
     });
     /* Si estabas al final y el hilo cambia de alto (el encabezado se agranda al soltar el teclado), sigues al final. */
     var abajo = true;
     o.hilo.addEventListener("scroll", function () { if (!pintando) abajo = o.hilo.scrollHeight - o.hilo.scrollTop - o.hilo.clientHeight < 48; }, { passive: true });
-    if (window.ResizeObserver) new ResizeObserver(function () { if (abajo) o.hilo.scrollTop = o.hilo.scrollHeight; }).observe(o.hilo);
+    if (window.ResizeObserver) new ResizeObserver(function () { if (escribe()) raiz.SAPasos.acercar(doc); else if (abajo) o.hilo.scrollTop = o.hilo.scrollHeight; }).observe(o.hilo);
     /* La respuesta del Hub puede traer la zona del administrador («zona»): desde ahí las horas salen en esa zona. */
     var tema = function (r) {
       if (r && r.ok && r.zona) zona(r.zona);
@@ -538,7 +548,7 @@
         for (var i = 0; i < rs.length; i++) w = Math.max(w, rs[i].width);
         if (rs.length > 1 && w > 0) { var cs = getComputedStyle(b); b.style.width = Math.ceil(w + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + parseFloat(cs.borderLeftWidth) + parseFloat(cs.borderRightWidth) + 1) + "px"; }
       } catch (x) {}
-      if (abajo) o.hilo.scrollTop = o.hilo.scrollHeight;
+      if (abajo && !escribe()) o.hilo.scrollTop = o.hilo.scrollHeight;
     };
     var sugPoner = function (t) { t = String(t || "").replace(/\s+/g, " ").trim(); sugQuitar(); if (!t || t.length > 80) return; sug.texto = t; sugPintar(); };
     /* Escribir en el cuadro (cualquier campo de texto de la página) la quita: ya estás preguntando otra cosa. */
@@ -549,6 +559,7 @@
     /* Repinta la vista (al cargar una página o al cambiar de filtro). quieto: deja a la vista lo que estabas leyendo. */
     var pintar = function (quieto) {
       var h0 = o.hilo.scrollHeight, t0 = o.hilo.scrollTop;
+      if (raiz.SAPasos) pt.tarjetas().forEach(function (x) { S.tarjetas[x.id] = raiz.SAPasos.estado(x.t); });
       pintando = true; pt.vaciar();
       var p = pildora(); if (p) o.hilo.appendChild(p);
       var v = S.v;
@@ -556,7 +567,7 @@
         if (v.esfera && v.cargado) pt.nota("Aún no hay mensajes de " + v.esfera + ".");
         else if (!v.esfera && o.saludo) pt.nota(o.saludo);
       }
-      v.msgs.forEach(pintaUno);
+      pt.lote(true); v.msgs.forEach(pintaUno); pt.lote(false);
       Array.prototype.forEach.call(o.hilo.children, function (c) { c.classList.add("sa-chat-ya"); });   // repintar no anima de nuevo lo que ya estaba
       if (esperando) pt.pensando(true);
       else sugPintar();   // la Pregunta sugerida sigue al final
@@ -565,6 +576,7 @@
       fila();   // antes de bajar: la fila de esferas que aparece le quita alto al hilo
       /* Página anterior: lo que leías se queda en su lugar. Primera carga (no había nada que leer): al final. */
       if (quieto && h0 > o.hilo.clientHeight + 4) o.hilo.scrollTop = Math.max(0, o.hilo.scrollHeight - h0 + t0); else { o.hilo.scrollTop = o.hilo.scrollHeight; abajo = true; }
+      if (raiz.SAPasos) pt.tarjetas().forEach(function (x) { if (S.tarjetas[x.id]) raiz.SAPasos.poner(x.t, S.tarjetas[x.id]); });   // al final: si escribías en una, vuelve el foco y queda a la vista
     };
     /* Un mensaje nuevo (tuyo, de Alma o de la voz): a todas y, si es de la esfera filtrada (o es tuyo), a la vista.
        Si ya está (repetido: su id, el eco de lo que escribiste en la llamada o su copia del Hub), no se pinta otra vez:
@@ -601,15 +613,15 @@
     var VIG = { t: 0, hasta: 0, desde: 0, pend: 0 }, VIG_CADA = 12000, VIG_MAX = 8 * 60000;
     var vigiaTick = function () {
       clearTimeout(VIG.t); VIG.t = 0;
-      if (!VIG.pend || Date.now() > VIG.hasta || !o.api || !o.api.hilo) { VIG.pend = 0; VIG.app = false; return; }
+      if (!VIG.pend || Date.now() > VIG.hasta || !o.api || !o.api.hilo) { VIG.pend = 0; VIG.app = false; pt.apagar(); return; }
       if (doc.hidden) { VIG.t = setTimeout(vigiaTick, VIG_CADA); return; }
       Promise.resolve(o.api.hilo({ n: 12 })).then(function (r) {
         var ids = {}; S.todas.msgs.forEach(function (m) { if (m.id) ids[m.id] = 1; });
         (r && r.ok ? r.mensajes || [] : []).forEach(function (m) {
           if (ids[m.id] || !(vigiaSigue(m, VIG.desde) || (VIG.app && esperaLlega(m, VIG.desde)))) return;
-          agregar(m, true); VIG.pend = Math.max(0, VIG.pend - 1);
+          agregar(m, true); if (m.tema) pt.apagar(m.tema); VIG.pend = Math.max(0, VIG.pend - 1);
         });
-        if (VIG.pend) VIG.t = setTimeout(vigiaTick, VIG_CADA);
+        if (VIG.pend) VIG.t = setTimeout(vigiaTick, VIG_CADA); else pt.apagar();
       }, function () { VIG.t = setTimeout(vigiaTick, VIG_CADA); });
     };
     var vigilar = function () {

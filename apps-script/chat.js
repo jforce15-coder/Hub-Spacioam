@@ -248,6 +248,8 @@ function claudeBorradorPoner_(adm, texto, o) {
     else { if (el && el.nombre) b.nombreNuevo = el.nombre; b.ult = chatUltimaDeClaude_(adm.email).slice(0, 1500); }
     if (o.nuevoJuan) { b.micro = ''; b.microDuda = ''; b.nuevo = true; }   // Juan dijo que es otro trabajo: no se une a nada (unificar.js)
   }
+  /* Lo que pides desde «Seguir» se suma al borrador abierto y se muestra entero: desde ahí es de esa solicitud (Decisión 147). */
+  if (typeof SEGUIR_TURNO_ !== 'undefined' && SEGUIR_TURNO_ && SEGUIR_TURNO_.tema) b.tema = SEGUIR_TURNO_.tema;
   claudeBorradorNivel_(b, texto, o.nivel);
   if (texto && b.partes.indexOf(texto) < 0) b.partes.push(texto);
   claudeBorradorLiteral_(b, o.literal !== undefined ? o.literal : literalDeJuan_(texto));
@@ -341,7 +343,7 @@ function claudeBorradorAgregado_(texto) {
 function claudeBorradorResponder_(adm, texto, o) {
   o = o || {};
   if (!adm || !esAdminPrincipal_(adm)) return null;
-  var b = claudeBorradorLeer_(adm.email); if (!b) return null;
+  var b = claudeBorradorLeer_(adm.email); if (!b || (typeof borradorVale_ === 'function' && !borradorVale_(b))) return null;   // desde «Seguir», solo el de esa solicitud (Decisión 147)
   var tras = !!(o.desdeTarjeta || o.explicito), ultAlma = '';
   /* Sin nada que ver con el borrador (ni con la pregunta de Alma, que solo agrega intenciones): sin leer el chat (guardia
      2-dic-2026, prep «borrador» en voz_traza; vozlocaltope.js parte 4). Con b.espera cualquier frase puede ser lo que agrega. */
@@ -408,10 +410,11 @@ function claudeBorradorResponder_(adm, texto, o) {
    en el mismo chat como Propósito · Desarrollo y no llama a la IA. yo: su fila ya guardada (o null para guardarla aquí). */
 function chatBorradorTurno_(adm, yo, texto, canal, o) {
   var rb = claudeBorradorResponder_(adm, texto, Object.assign({ canal: canal }, o || {}));
-  if (!rb) rb = claudeSubirResponder_(adm, texto);
+  if (!rb && !(typeof SEGUIR_TURNO_ !== 'undefined' && SEGUIR_TURNO_)) rb = claudeSubirResponder_(adm, texto);   // «súbelo» es del último pedido, no del que se sigue
   if (!rb) {
     /* Tocó en el chat una opción de lo que Claude preguntó (#374): va directo a ese microproyecto, sin IA ni borrador. */
     var mo = null; try { mo = microOpcionChat_(adm, texto); } catch (e) {}
+    if (mo && typeof borradorVale_ === 'function' && !borradorVale_({ tema: mo.tema_id })) mo = null;
     if (!mo) return null;
     var rm = microResponder_(adm, mo.id, texto, { sinChat: true });
     rb = { accion: 'responder_claude', texto: rm.ok ? rm.respuesta : 'No se pudo: ' + (rm.error || 'error') + '.' };

@@ -172,6 +172,7 @@ function vozSeguirGuardar_(o) {
   try { var ya = spEnCurso_({ email: o.email }).filter(function (x) { return spMismoPedido_(x.pedido || x.texto || '', o.pedido); })[0]; if (ya) return 'ya:' + ya.id; } catch (e) { console.error('vozSeguirGuardar_ repetido: ' + e); }
   paso('ya');
   o.t_guardado = Date.now();   // cuánto tarda el disparador en empezarlo (la traza de spSalida_)
+  if (typeof SEGUIR_TURNO_ !== 'undefined' && SEGUIR_TURNO_) o.seguir = SEGUIR_TURNO_;   // viene de «Seguir»: también por detrás, su «sí» es solo de esa solicitud (pasosresumen.js, Decisión 147)
   try { o.orb = orbitaId_(); } catch (e) {}   // su anillo en el inicio (orbita.js): se anota cuando ya quedó en la cola
   /* Su tema (#583 T2.4): el del turno que se corta. Al terminar se le suma lo que salió. Un tema que el turno abría
      (TEMA_ACT_.nuevo, sin id) se crea en vozSeguirPronto, ya fuera de la llamada: crearlo aquí costaba ~0,8 s de los 15
@@ -279,6 +280,7 @@ function vozSeguirPronto() {
        Pendientes, y al principal vozSecAvisar_ no le avisa por otro lado: lo que la llamada pasó a segundo plano terminaba
        sin tarjeta, sin notificación y sin la notificación hablada del modo conferencia (Juan, 3-nov-2026). */
     AGENTE_CANAL_ = 'segundo_plano'; AGENTE_TEXTO_ = String(o.pedido || ''); AGENTE_PEDIDO_ = String(o.pedido || ''); AGENTE_CONF_ = !!o.conf;
+    SEGUIR_TURNO_ = o.seguir || null;
     ORBITA_ACTUAL_ = o.orb ? { email: adm.email, ids: [o.orb] } : null;   // el paso de cada herramienta va a su anillo (orbita.js)
     /* La guardia de envíos (envioconfirma.js): con las palabras de Juan del turno que se cortó (guardadas al cortar). Un
        pedido guardado antes de este cambio: el de la app con su texto (como antes); el de la llamada, sin sí. */

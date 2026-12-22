@@ -64,6 +64,6 @@ const JUAN = { email: 'juan@x.test', principal: true }, GABI = { email: 'gabi@x.
   ok(/className = "sa-chat-sugerida"/.test(SC) && /b\.textContent = sug\.texto/.test(SC) && !/innerHTML = sug/.test(SC), '4 · una sola ficha, con la pregunta como texto (nunca HTML)');
   ok(/o\.alElegir\(t\); else u\.enviar\(t\)/.test(SC), '4 · tocarla la manda como si la hubieras escrito');
   ok(/\.sa-chat-sugerida\{[^}]*align-self:flex-end/.test(CSS) && /\.sa-chat-sugerida\{[^}]*border:1px solid var\(--chat-borde-cuadro\)/.test(CSS) && /prefers-reduced-motion: reduce\)\{ \.sa-chat-sugerida\{ animation:none/.test(CSS), '4 · ds/chat.css: a la derecha, borde fino, sin movimiento si se pide menos');
-  ok(/var CHAT_V = "2026-12-1[2-9]/.test(NAV) || /var CHAT_V = "202[7-9]/.test(NAV), '4 · sa-nav.js pide la versión nueva de sa-chat.js y chat.css'); }
+  ok(/var CHAT_V = "2026-12-(?:1[2-9]|[23]\d)/.test(NAV) || /var CHAT_V = "202[7-9]/.test(NAV), '4 · sa-nav.js pide la versión nueva de sa-chat.js y chat.css'); }
 
 process.exit(fallo);

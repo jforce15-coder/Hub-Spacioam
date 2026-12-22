@@ -18,5 +18,6 @@ k = caja(C()); r = k.c.epiCodigoPermanente_({ propiedad: 'Z1 - Casa - 1', codigo
 ok(r.ok && k.cfg.codigos.__cfg['z1 casa 1'].permCode === 'abc123' && k.cfg.codigos.__cfg.otra.mode === 'none' && k.cfg.codigos['2026-01-05'].otra === 'q1', 'guarda el código de esa propiedad y conserva los demás');
 ok(!/abc123/.test(JSON.stringify(r)), 'el código no sale en la respuesta');
 k = caja(Object.assign(C(), { codigos: null })); ok(!k.c.epiCodigoPermanente_({ propiedad: 'Z1 - Casa - 1', codigo: 'abc123' }).ok && !k.g.length, 'sin la tabla de códigos no escribe nada');
+k = caja(Object.assign(C(), { codigos: '9876 dañada' })); r = k.c.epiCodigoPermanente_({ propiedad: 'Z1 - Casa - 1', codigo: 'abc123' }); ok(!r.ok && !k.g.length && !/9876/.test(JSON.stringify(r)), 'una tabla dañada no se escribe ni se muestra');
 k = caja(C()); ok(!k.c.epiCodigoPermanente_({ propiedad: 'Casa', codigo: 'abc123' }).ok && !k.g.length, 'sin el nombre exacto no adivina');
 process.exit(fallo);

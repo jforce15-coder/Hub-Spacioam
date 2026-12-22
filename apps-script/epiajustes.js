@@ -19,7 +19,7 @@ function epiTrabajoHora_(p) {
 function epiCodigoPermanente_(p) {
   var cod = String((p && p.codigo) || '').trim(), pedida = cdNorm_(p && p.propiedad);
   if (!pedida || !/^[0-9A-Za-z#*]{3,12}$/.test(cod)) return { ok: false, error: 'Falta la propiedad o el código (3 a 12 letras o números).' };
-  var lee = function () { var j = epiPost_('getConfig', {}), d = j.data || j, c = d.codigos; if (typeof c === 'string') c = JSON.parse(c); return { props: lista_(d.props), codigos: c }; };
+  var lee = function () { var j = epiPost_('getConfig', {}), d = j.data || j, c = d.codigos; if (typeof c === 'string') { try { c = JSON.parse(c); } catch (er) { c = null; } }   /* dañada: sin mostrar su texto */ return { props: lista_(d.props), codigos: c }; };
   var e = lee(), prop = e.props.map(propNombre_).filter(function (n) { return cdNorm_(n) === pedida; });
   if (prop.length !== 1) return { ok: false, error: 'No encontré esa propiedad con su nombre exacto en Epi.' };
   /* Sin la tabla actual no se guarda: escribir una nueva borraría los códigos de las demás propiedades. */

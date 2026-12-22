@@ -34,8 +34,8 @@ Para cada fase del kit, en orden:
 
    Al parar, pregunta una sola cosa, con la opción recomendada (y su banco en Alma › Pruebas si es visual). Anota el trabajo como `quien_espera: juan` en el registro.
 
-Antes de cerrar, construir y arreglar pasan por la fase **consejo** (`/consejo`, Decisión 114): nada se entrega sin el
-Consejo de expertos. Las fases marcadas `"opcional": true` se saltan si no aportan. Las que dicen `"repite_hasta"` (converger) vuelven a
+En construir y arreglar se trabaja con las guías del Consejo (`/consejo`, Decisión 114): se leen al empezar la fase
+**construir** y se comprueban en la fase **consejo**; nada se entrega sin su bloque. Las fases marcadas `"opcional": true` se saltan si no aportan. Las que dicen `"repite_hasta"` (converger) vuelven a
 construir hasta que salga ese veredicto.
 
 `/kit seguir <nombre>` retoma la fase de `estado.json` en `specs/*-<nombre>/`. `/kit lista` corre

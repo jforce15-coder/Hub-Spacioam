@@ -41,6 +41,7 @@ function envioDirectoOrden_(texto) {
 /* ¿Lo que se va a enviar en este turno sale directo? adm: quien habla. Lee el turno del agente (AGENTE_TEXTO_, AGENTE_CANAL_). */
 function envioDirecto_(adm) {
   if (!adm || !adm.principal) return false;
+  if (typeof VOZID_SIN_ACTUAR_ !== 'undefined' && VOZID_SIN_ACTUAR_) return false;   // Voice ID frenó: queda el borrador (vozid.js). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
   if (typeof AGENTE_PERMITIDAS_ !== 'undefined' && AGENTE_PERMITIDAS_) return false;   // la familia (voz.js): herramientas limitadas
   var canal = String(typeof AGENTE_CANAL_ === 'undefined' ? '' : AGENTE_CANAL_ || '');
   if (canal === (typeof PARA_ALMA_CANAL_ === 'undefined' ? 'instruccion' : PARA_ALMA_CANAL_)) return false;   // una sesión de Claude (paraalma.js)

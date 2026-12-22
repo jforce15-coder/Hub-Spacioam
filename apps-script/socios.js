@@ -61,6 +61,54 @@ function socioSoloPrincipal_(adm, tel) {
   return ok ? '' : 'Solo el administrador principal puede escribirle a un socio. Si hace falta, se lo paso a Juan.';
 }
 
+/* A un socio no se le contacta por lo operativo (problemas, cancelaciones, dudas de huéspedes): solo recibe los reportes y
+   correos que Juan definió, salvo que Juan lo pida directamente (Juan, 18-dic-2026, #1957). La herramienta se niega, no
+   solo el prompt. Decisión 160 (docs/decisiones/160-socios-sin-contacto-operativo.md). '' si puede salir; si no, el motivo.
+   o = { turno: lo que Juan dijo en este turno, si: true si es el «sí» a un borrador que ya vio }.
+   Sale si: es el «sí» a un borrador; el turno de Juan pide contactarlo (socioPideContacto_); o el socio escribió primero
+   y su tema sigue abierto (Decisión 017: siempre se le contesta). El apartamento solo no basta. */
+var SOCIO_PEDIDO_RE_ = /\b(socio|socia|socios|socias|propietari[oa]s?|due[ñn][oa]s?|owners?)\b/i;
+var SOCIO_CONTACTO_RE_ = /\b(escrib|avis|mand|contact|notific|llam|comunic|consult|cobr|env[ií]|dile\b|diles\b|decirle|pregunt(a|ar|ale|arle|ales|arles)\b)/i;
+var SOCIO_REPORTE_RE_ = /\b(reportes?|informes?|estados? de cuenta)\b/i;   // el canal que Juan definió
+/* ¿El texto pide contactar a un socio? En una misma frase: «socio» (o su nombre) y un verbo de contacto, sin un «no» pegado
+   al verbo. «Hubo una cancelación en 101» no; «no le digas nada al socio» no; «si no contesta recepción, avísale al socio»
+   sí. Con o.reporte, una frase sobre el reporte o el informe del socio no cuenta (es el canal que Juan definió). */
+function socioPideContacto_(texto, nombre, o) {
+  o = o || {};
+  var sinT = function (x) { return String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase(); };
+  var nom = sinT(String(nombre || '').trim().split(/\s+/)[0]).replace(/[^a-z0-9]/g, '');
+  return sinT(texto).split(/[.;!?\n]+/).some(function (f) {
+    var quien = SOCIO_PEDIDO_RE_.test(f) || (nom.length >= 3 && new RegExp('\\b' + nom + '\\b').test(f)); if (!quien) return false;
+    var v = SOCIO_CONTACTO_RE_.exec(f); if (!v) return false;
+    if (/\b(no|nunca|ni)\s+(\S+\s+)?$/.test(f.slice(0, v.index))) return false;
+    return !(o.reporte && SOCIO_REPORTE_RE_.test(f));
+  });
+}
+/* Juan pidió contactar a un socio: vale 30 min, para el pedido en dos turnos («escríbele al socio» → «¿qué le digo?» →
+   «que la llave está en recepción»). Se anota con cada turno de Juan (agente.js). */
+function socioPedidoAnotar_(turno) {
+  if (!socioPideContacto_(turno)) return;
+  try { CacheService.getScriptCache().put('SOCIO_PIDE_CONTACTO', '1', 1800); } catch (e) {}
+}
+function socioPedidoGastar_() { try { CacheService.getScriptCache().remove('SOCIO_PIDE_CONTACTO'); } catch (e) {} }
+function socioPedidoReciente_() { try { return CacheService.getScriptCache().get('SOCIO_PIDE_CONTACTO') === '1'; } catch (e) { return false; } }
+function socioContactoPermitido_(dest, o) {
+  o = o || {}; dest = dest || {};
+  var tel = dest.tel || dest.wa || '';
+  var esSocio = dest.rol === 'socio' || !!socioSeguro_(tel); if (!esSocio) return '';
+  if (o.si) return '';
+  if (socioPideContacto_(o.turno, dest.nombre)) return '';   // sin turno de Juan (Los 4, una propuesta aprobada) no sale
+  if (String(o.turno || '').trim() && socioPedidoReciente_()) { socioPedidoGastar_(); return ''; }   // lo pidió hace un momento: vale para un envío
+  if (socioTemaAbierto_(tel)) return '';
+  return 'NO SE ENVIÓ: a los socios no se les escribe por temas operativos (problemas, cancelaciones, dudas de huéspedes); solo reciben los reportes y correos que Juan definió. Sale solo si Juan lo pide directamente (Decisión 160). No le propongas escribirle.';
+}
+/* El socio escribió y su tema sigue abierto (socioresponde.js): ahí sí se le contesta. */
+function socioTemaAbierto_(tel) {
+  var k = fin8_(tel); if (!k) return false;
+  try { return temaFilas_().some(function (t) { return t.tipo === 'socio' && t.estado === 'abierto' && (t.personas || []).some(function (p) { return fin8_(p.t) === k; }); }); }
+  catch (e) { return false; }
+}
+
 /* Meta no acepta parámetros vacíos, con saltos de línea ni con 4 espacios seguidos. */
 function socioParam_(v, n) { return String(v || '').replace(/[\r\n\t]+/g, ' ').replace(/\s{2,}/g, ' ').trim().slice(0, n || 60); }
 

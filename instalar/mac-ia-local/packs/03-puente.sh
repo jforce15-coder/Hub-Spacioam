@@ -59,6 +59,7 @@ fi
 # ── 3. El agente de launchd ───────────────────────────────────────────────────────────────────────────────────────────
 paso "Agente del puente (arranca solo al prender la Mac)"
 install -m 700 "$KIT_DIR/puente/alma-puente.py" "$KIT_DATOS/alma-puente.py"
+install -m 600 "$KIT_DIR/puente/alma_red.py" "$KIT_DATOS/alma_red.py"   # la Red de dispositivos (pack 04, Decisión 164)
 mkdir -p "$HOME/Library/LaunchAgents"
 sed -e "s#__PYTHON__#$PY#g" -e "s#__HOME__#$HOME#g" "$KIT_DIR/puente/$ETIQUETA.plist" > "$PLIST.nuevo"
 plutil -lint -s "$PLIST.nuevo" || falla "La plantilla del agente salió mal."

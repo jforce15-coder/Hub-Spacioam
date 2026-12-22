@@ -141,6 +141,19 @@ const msg = (tipo, horasAntes, texto, auto) => ({ tipo, texto, created: iso(AHOR
   ok(est(c, a).estado === 'cumplida' && /respondió/.test(est(c, a).motivo), 'respuesta del equipo en Hospitable sobre el tema → cumplida');
   ok(est(c, b).estado === 'vencida', 'un mensaje que solo vuelve a prometer no la cumple (quedó ' + est(c, b).estado + ')');
 }
+/* 7b. «AC» contesta «aire acondicionado»; una respuesta de otro tema no; el acceso «al confirmar la reserva» no es promesa. */
+{ const que = 'Confirmar con el equipo si las unidades disponibles tienen aire acondicionado';
+  const c = caja({ detectado: { promesa: true, que: 'Enviar detalles de acceso a la propiedad una vez confirmada la reserva', canal: 'plataforma', horas: 2 }, hilos: { 'res-1': [{ tipo: 'host', created: iso(AHORA - 20 * H), texto: 'Fíjate que ninguno tiene AC' }], 'res-2': [{ tipo: 'host', created: iso(AHORA - 20 * H), texto: 'Internet: RED_PRUEBA, contraseña abcd' }] } });
+  const a = fila(c, { que }), b = fila(c, { conv_id: 'res-2', que: 'Confirmar con el equipo si hay batas disponibles' });
+  const d = fila(c, { conv_id: 'res-3', que: 'Enviar detalles de acceso una vez confirmada la reserva' }), e = fila(c, { conv_id: 'res-4', que: 'Enviar el código de acceso al huésped' });
+  repasar(c);
+  ok(est(c, a).estado === 'cumplida', '«ninguno tiene AC» contesta la del aire acondicionado');
+  ok(est(c, b).estado === 'vencida', 'mandar el WiFi no contesta la de las batas');
+  ok(est(c, d).estado === 'ya no aplica', 'el acceso «al confirmar la reserva» no queda debiendo');
+  ok(est(c, e).estado === 'vencida', 'el código que sí se debe sigue contando');
+  const n = c.ctx.promFilas_().filas.length, t = 'Una vez que confirmes la reserva, te enviamos los detalles de acceso por aquí mismo.', r = c.ctx.promesaAsegurar_({ resId: 'inq:x9' }, t);
+  ok(r.ok && r.texto === t && c.ctx.promFilas_().filas.length === n, 'la frase sale igual y no se anota una promesa');
+}
 /* 8. Conversación interna del equipo y consulta de una fecha pasada → ya no aplica; lo interno ni se registra. */
 { const c = caja({ reservas: { 'inq:q1': { checkin: '2026-11-02', checkout: '2026-11-05', status: 'inquiry', tipo: 'consulta' } } });
   const a = fila(c, { conv_id: 'wa:50255550100', huesped: 'Equipo · Juan', propiedad: 'Llamada del equipo', que: 'Avisar cuando llegue la respuesta' });

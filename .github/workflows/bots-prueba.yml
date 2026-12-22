@@ -94,6 +94,11 @@ jobs:
         if: always()
         run: node .github/chat-voz-navegador.js
 
+      - name: El resumen de pasos con el teclado abierto, 390 × 844, en la app y en Safari (el campo y Enviar a la vista, sin la roca encima)
+        # Decisión 147. Si falla, el arreglo va en js/sa-pasos.js (aLaVista, conTeclado) o en js/alma-piensa.js.
+        if: always()
+        run: node .github/resumen-pasos-navegador.js
+
       - name: La esquina limpia al cargar el inicio, 390 × 844 y 820 × 1180, en la app y en el navegador (nada en (0, 0), ninguna mancha blanca de un momento)
         # 18-dic-2026: Juan, «en la esquina de arriba a la izquierda, al cargar la pantalla de inicio, aparece por un momento
         # un objeto blanco». Si falla, el mensaje dice qué elemento y en qué milisegundo: dale su lugar antes de mostrarlo.

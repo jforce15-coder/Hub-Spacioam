@@ -9,7 +9,10 @@
    · Número, vencimiento y CVC: el Hub los pide a Mercury (Vault API) solo al entregar el paso «tarjeta» a la pestaña de
      la app, y van solo en esa entrega. Nunca pasan por el modelo, el estado, la bitácora, ALMA_LOG ni el registro.
    · Una autorización = una compra (un sitio, un monto, 15 min); al llenar se cuenta (día y mes) y se anota en el Libro.
-   · Sin MERCURY_TOKEN o sin el id de la tarjeta: modo seco (decide, autoriza y cuenta; no pide la tarjeta ni llena). ═══ */
+   · La tarjeta del dueño en su iPhone (Juan, 22-dic-2026): si el aparato dice en su latido que tiene una, la entrega lleva
+     solo { local: true } y la compra autorizada (sitio, monto, segundos); la app usa la suya después de Face ID. El Hub
+     nunca la recibe ni la guarda, y no le pide nada a Mercury.
+   · Sin tarjeta en el aparato y sin MERCURY_TOKEN o sin el id de la tarjeta: modo seco (decide, autoriza y cuenta; no pide la tarjeta ni llena). ═══ */
 var TJA_PROP_ = 'TARJETA_ALMA', TJA_GASTO_ = 'TARJETA_ALMA_GASTO', TJA_AUT_MS_ = 15 * 60000, TJA_TOPE_ = 5000;
 var TJA_COMPRA_ = /(^|[^a-z])(compr|pid|pedir|pag|reserv|orden|encarg|consig)/, TJA_NO_COMPRA_ = /(sin|no) (pag|compr)/;
 function tjaProps_() { return PropertiesService.getScriptProperties(); }
@@ -18,7 +21,8 @@ function tjaCfg_() { var c = tjaLee_(TJA_PROP_); return { dia: Number(c.dia) || 
 function tjaSeco_(c) { var t = ''; try { t = String(tjaProps_().getProperty('MERCURY_TOKEN') || ''); } catch (e) {} return !t || !c.tarjeta; }
 function tjaR2_(n) { return Math.round((Number(n) || 0) * 100) / 100; }
 function tjaSitio_(s) { return String(s || '').trim().toLowerCase().replace(/^https?:\/\//, '').split(/[\/?#:]/)[0].replace(/^www\./, ''); }
-function tjaEnSitio_(url, sitio) { var h = tjaSitio_(url); return !!sitio && (h === sitio || h.slice(-sitio.length - 1) === '.' + sitio); }
+/* Una terminación que comparten todos (com.gt, co.uk) no es un sitio. */
+function tjaEnSitio_(url, sitio) { var h = tjaSitio_(url); return !!sitio && !/^(com|co|org|net|gob|gov|edu|ac)\.[a-z]{2}$/.test(sitio) && (h === sitio || h.slice(-sitio.length - 1) === '.' + sitio); }
 /* Lo que se paga en dólares (la tarjeta es en dólares): el monto si es USD, si no monto_usd. 0 = no se puede contar. */
 function tjaUsd_(p) { p = p || {}; var m = Number(!p.moneda || p.moneda === 'USD' ? p.monto : p.monto_usd); return m > 0 && m <= TJA_TOPE_ ? tjaR2_(m) : 0; }
 /* El gasto de hoy y del mes (zona del Hub; al cambiar vuelve a 0) y res: lo autorizado que todavía no se llenó. */
@@ -78,15 +82,18 @@ function tjaCompra_(rol, si) {
   return { ok: true, si: !!si, despierto: !!(w && w.ok) };
 }
 /* Al entregar un paso «tarjeta» (sesOp_ latido, fuera del candado): con la autorización vigente de ese rol y su pestaña
-   en el sitio autorizado, la tarjeta de Mercury va SOLO en esta copia del paso. Si no, va sin tarjeta y con el motivo (la
-   app contesta que no, sin tocar la página). */
-function tjaEntrega_(o, url, safari) {
+   en el sitio autorizado, esta copia del paso lleva la compra (sitio, monto y los segundos que le quedan: la app los vuelve
+   a mirar antes de escribir) y { local: true } si el aparato tiene su tarjeta (local); si no, la de Mercury, SOLO aquí. Si
+   no se puede, va con el motivo (la app contesta que no, sin tocar la página). */
+function tjaEntrega_(o, url, safari, local) {
   if (o.accion !== 'tarjeta') return o;
-  var c = JSON.parse(JSON.stringify(o)), au = tjaGasto_(Date.now()).aut[o.rol], cfg = tjaCfg_();
+  var c = JSON.parse(JSON.stringify(o)), ahora = Date.now(), au = tjaGasto_(ahora).aut[o.rol], cfg = tjaCfg_();
   c.datos = { pagar: (o.datos || {}).pagar === true };
   var no = safari ? 'El Safari no llena tarjetas: solo la pestaña de la app.' : !au ? 'No hay una compra autorizada vigente: vuelve a llegue_al_pago.'
-    : !tjaEnSitio_(url, au.sitio) ? 'La pestaña no está en ' + au.sitio + ': la tarjeta solo se llena ahí.' : tjaSeco_(cfg) ? 'Modo seco: falta MERCURY_TOKEN o el id de la Tarjeta de Alma. Esta vez paga Juan.' : '';
-  if (!no) { var t = tjaMercury_(cfg); if (t.ok) c.datos.tarjeta = t.tarjeta; else no = t.error; }
+    : !tjaEnSitio_(url, au.sitio) ? 'La pestaña no está en ' + au.sitio + ': la tarjeta solo se llena ahí.' : !local && tjaSeco_(cfg) ? 'Modo seco: falta agregar la tarjeta en este aparato (Ajustes › Los 4 Fantásticos › Tarjeta de Alma). Esta vez paga Juan.' : '';
+  if (!no) { c.datos.sitio = au.sitio; c.datos.usd = au.usd; c.datos.segundos = Math.floor((Number(au.hasta) - ahora) / 1000); }
+  if (!no && local) c.datos.local = true;
+  else if (!no) { var t = tjaMercury_(cfg); if (t.ok) c.datos.tarjeta = t.tarjeta; else no = t.error; }
   if (no) c.datos.no = no;
   return c;
 }

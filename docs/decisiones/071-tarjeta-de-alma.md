@@ -40,6 +40,23 @@ agente. Hasta hoy los agentes se detenían en «Aprobar pago» y Juan pagaba en 
 - **Modo seco**: sin `MERCURY_TOKEN` o sin el id de la tarjeta, decide, autoriza y cuenta, pero no pide la tarjeta ni llena
   (el paso vuelve con «Modo seco: esta vez paga Juan»).
 
+## Enmienda (22-dic-2026): tu tarjeta, en tu iPhone
+Juan, 22-dic-2026: «El proceso de agregar una tarjeta no debería ser complicado como agregar una llave. Debe ser una seccion en
+settings en donde tengamos una tarjeta y podamos subirla tomándole fotos o de una forma sencilla.» El sitio donde vive y los
+frenos de abajo, Claude (técnica).
+- **Se agrega con la cámara o a mano** en Ajustes › Los 4 Fantásticos › Tarjeta de Alma (pantalla de la app). La cámara lee en el
+  aparato el número y el vencimiento; no se toma, guarda ni sube ninguna imagen. El código de seguridad se escribe.
+- **Vive solo en el llavero de ese aparato**: sin iCloud ni respaldo, con Face ID en **cada** lectura (el código de bloqueo no
+  alcanza) y se invalida si cambia la cara registrada. En cada aparato se agrega la suya.
+- **El Hub nunca la recibe.** El latido dice solo `tarjeta_local: true`; la entrega del paso lleva `{ local: true }` y la compra
+  autorizada: sitio, monto y segundos que le quedan. Con tarjeta en el aparato no se llama a Mercury; sin ella, sigue Mercury, y
+  sin ninguna, el modo seco.
+- **El Hub sigue decidiendo**: `tjaDecidir_`, los montos, la tarea del dueño, el máximo mensual y el contador no cambian.
+- **La app vuelve a mirar** antes de empezar y justo antes de escribir (también después de Face ID): https, el sitio autorizado y el
+  tiempo. Un «no» del Hub manda aunque haya tarjeta. Face ID dice cuánto y dónde, con lo que autorizó el Hub.
+- **«Sin preguntar» también pide Face ID** con esta tarjeta: no hay «Aprobar compra», pero la cara sí. Una tarjeta personal no
+  tiene detrás el tope de la tarjeta de agente de Mercury, y el monto lo dice el agente: la cara de Juan es ese freno.
+
 ## Por qué
 La regla en una sola función, la tarjeta solo en la entrega y la autorización de una sola compra hacen imposible que el
 agente vea la tarjeta, que gaste sin una tarea del dueño o que pase el máximo mensual. El tope de la tarjeta en Mercury es la
@@ -49,6 +66,7 @@ garantía de fondo: aunque una página engañara al agente sobre el monto, el ba
 - No le des al agente una herramienta que devuelva datos de la tarjeta, ni la guardes en una propiedad, la caché o una hoja.
 - No cuentes la tarea con las palabras del Coordinador ni de la página: solo con las del pedido del dueño.
 - No dejes que el sí del dueño pase el máximo mensual.
+- No mandes al Hub la tarjeta del aparato ni sus últimos 4, no la guardes fuera del llavero y no quites Face ID de cada compra.
 - No dejes llenar desde el Safari de respaldo ni desde sesiones_probar.
 - Lo revisan `.github/tarjeta-alma.js` y, en alma-app, `Pruebas/Tarjeta` y el paso «Probar la Tarjeta de Alma».
 
@@ -56,4 +74,5 @@ garantía de fondo: aunque una página engañara al agente sobre el monto, el ba
 - `apps-script/tarjetaalma.js` (tjaDecidir_, tjaTarea_, tjaAlPago_, tjaCompra_, tjaEntrega_, tjaMercury_, tjaGastar_, tjaAjustes_)
 - `apps-script/cuatrolanzar.js` (llegue_al_pago), `apps-script/cuatro.js` (cuatroEsperar_, cuatroApi_), `apps-script/sesiones.js`
   (paso tarjeta, op compra, entrega y resultado), `apps-script/llaves.js` (MERCURY_TOKEN), `alma/inicio.html` (Ajustes)
-- En alma-app (otro repo): Alma/TarjetaReglas.swift, Alma/SesionAgente.swift, Alma/TeToca.swift y Pruebas/Tarjeta/main.swift
+- En alma-app (otro repo): Alma/TarjetaTelefono.swift, TarjetaTelefonoReglas.swift y TarjetaTelefonoVista.swift (con
+  Pruebas/TarjetaTelefono), Alma/TarjetaReglas.swift, Alma/SesionAgente.swift, Alma/TeToca.swift y Pruebas/Tarjeta/main.swift

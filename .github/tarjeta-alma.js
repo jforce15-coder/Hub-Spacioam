@@ -8,6 +8,7 @@
       «tarjeta» se niega sin autorización y al Buscador; en el latido la tarjeta va SOLO en la entrega (nunca en el estado,
       la bitácora ni el paso guardado); seco sin llave; Safari, otro sitio o autorización vencida → sin tarjeta; al llenar
       se cuenta una vez y va al Libro.
+      Con tarjeta en el aparato (latido tarjeta_local: true): van la compra y local, nunca una tarjeta, y Mercury ni se toca.
    4. Estático: ningún monto de Juan en el código, la llave en llaves.js, nada de la respuesta de Mercury al registro.
    node .github/tarjeta-alma.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -99,6 +100,25 @@ const en = (c, src) => vm.runInContext(src, c);
   const sub = c.tjaEntrega_({ id: 'x', rol: 'navegador', accion: 'tarjeta', datos: {} }, 'https://pagos.campero.com/', false);
   const nadie = c.tjaEntrega_({ id: 'x', rol: 'buscador', accion: 'tarjeta', datos: {} }, 'https://www.campero.com/', false);
   ok(!saf.datos.tarjeta && !otro.datos.tarjeta && !nadie.datos.tarjeta && sub.datos.tarjeta, 'Safari, otro sitio o sin autorización: sin tarjeta; un subdominio del sitio sí');
+  // La tarjeta en el iPhone (Juan, 22-dic-2026): el Hub manda la compra, nunca una tarjeta
+  {
+    const antes = c._x.fetch.length, rearma = "var _s = sesLeer_(); _s.roles.navegador.pasos.forEach(function (p) { p.a = ''; p.te = 0; }); sesGuardar_(_s);";
+    en(c, rearma);
+    const loc = en(c, "sesOp_(agPrincipal_(), { op: 'latido', aparato: 'iphone', tarjeta_local: true }, '')").pasos.filter(p => p.accion === 'tarjeta')[0].datos;
+    ok(loc.local === true && !loc.tarjeta && !loc.no && loc.sitio === 'campero.com' && loc.usd === 14 && loc.segundos > 0 && loc.segundos <= 900 && loc.pagar === true, 'Con tarjeta en el aparato: van local, el sitio, el monto y los segundos que quedan; ninguna tarjeta');
+    ok(c._x.fetch.length === antes, 'Con tarjeta en el aparato no se le pide nada a Mercury, ni con la llave puesta');
+    en(c, rearma); delete P.MERCURY_TOKEN;
+    const sin = en(c, "sesOp_(agPrincipal_(), { op: 'latido', aparato: 'iphone', tarjeta_local: true }, '')").pasos.filter(p => p.accion === 'tarjeta')[0].datos;
+    ok(sin.local === true && !sin.no, 'Con tarjeta en el aparato y sin Mercury: no es modo seco');
+    en(c, rearma);
+    const raro = en(c, "sesOp_(agPrincipal_(), { op: 'latido', aparato: 'iphone', tarjeta_local: '4242424242424242' }, '')").pasos.filter(p => p.accion === 'tarjeta')[0].datos;
+    ok(!raro.local && /Modo seco/.test(raro.no) && (JSON.stringify(P) + JSON.stringify(c._cache) + JSON.stringify(c._hojas)).indexOf('4242424242424242') < 0, 'El latido solo dice que hay una (true): otra cosa no vale ni se guarda');
+    P.MERCURY_TOKEN = 'llave-de-prueba';
+    const paso = { id: 'x', rol: 'navegador', accion: 'tarjeta', datos: {} };
+    const nov = [c.tjaEntrega_(paso, 'https://www.campero.com/', true, true), c.tjaEntrega_(paso, 'https://campero.com.evil.test/', false, true), c.tjaEntrega_(Object.assign({}, paso, { rol: 'buscador' }), 'https://www.campero.com/', false, true)];
+    ok(nov.every(x => x.datos.no && !x.datos.local && !x.datos.sitio), 'También con tarjeta en el aparato: Safari, otro sitio o sin autorización, no');
+    ok(!c.tjaEnSitio_('https://cualquiera.com.gt/', 'com.gt') && c.tjaEnSitio_('https://pagos.tienda.com.gt/', 'tienda.com.gt'), 'Una terminación compartida (com.gt) no es un sitio');
+  }
   // El resultado: se cuenta una vez y va al Libro
   const id = pt.id;
   en(c, "sesOp_(agPrincipal_(), { op: 'resultado', aparato: 'iphone', id: '" + id + "', ok: true }, '')");

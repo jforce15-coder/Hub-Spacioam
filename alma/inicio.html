@@ -2449,9 +2449,11 @@ window.AlmaLatido = (function () {
     <!-- Tarjeta de Alma (Decisión 071 (docs/decisiones/071-tarjeta-de-alma.md), apps-script/tarjetaalma.js): los montos viven en el Hub, nunca en esta página -->
     <p class="tit-g" data-auto>Tarjeta de Alma</p>
     <div class="grupo" id="g-c4-tja" hidden>
+      <!-- La tarjeta vive solo en el llavero del aparato: su pantalla es de la app (alma-app TarjetaTelefonoVista.swift); aquí llega su nombre corto (AlmaTuTarjeta.evento) -->
+      <div class="fila boton" id="b-tja-tel" role="button" tabindex="0" hidden>Agregar tu tarjeta</div>
       <div class="fila"><span class="et n" id="et-tja-dia">Monto sin preguntar al día (US$)</span><input type="number" class="nuevo c4-num tja-in" id="i-tja-dia" inputmode="decimal" min="0" max="5000" step="1" aria-labelledby="et-tja-dia"></div>
       <div class="fila"><span class="et n" id="et-tja-mes">Máximo al mes (US$)</span><input type="number" class="nuevo c4-num tja-in" id="i-tja-mes" inputmode="decimal" min="0" max="5000" step="1" aria-labelledby="et-tja-mes"></div>
-      <div class="fila"><span class="et n" id="et-tja-id">Tarjeta de agente (id de Mercury)</span><input type="text" class="nuevo tja-in" id="i-tja-id" autocomplete="off" autocapitalize="off" spellcheck="false" aria-labelledby="et-tja-id"></div>
+      <div class="fila" id="f-tja-id"><span class="et n" id="et-tja-id">Tarjeta de agente (id de Mercury)</span><input type="text" class="nuevo tja-in" id="i-tja-id" autocomplete="off" autocapitalize="off" spellcheck="false" aria-labelledby="et-tja-id"></div>
       <div class="fila boton" id="b-tja-guardar" role="button" tabindex="0">Guardar</div>
       <p class="nota-g" id="n-tja">Alma paga sola solo lo que le pediste y cabe en el monto sin preguntar; lo demás te lo pregunta. El máximo al mes nunca se pasa.</p>
     </div>
@@ -5621,9 +5623,14 @@ window.SAPulso = {
   $("b-ajustes").addEventListener("click", function () { cargar(true); });
   /* Tarjeta de Alma: el Hub valida y guarda (tjaAjustes_); el id vuelve solo con sus últimos 4 y el campo vacío no lo cambia. */
   function tjaPintar(t) {
+    C4.tjaT = t;
+    /* Con la app que guarda la tarjeta en el aparato, el id de Mercury solo sale si ya había uno. */
+    var L = C4.tjaL; $("b-tja-tel").hidden = !L; $("f-tja-id").hidden = !!L && !t.tarjeta;
+    if (L) $("b-tja-tel").textContent = L.hay ? "Tu tarjeta: " + L.nombre + (L.vencida ? " (vencida)" : "") : "Agregar tu tarjeta";
+    var lista = !!(L && L.hay && !L.vencida), falta = !lista && t.seco ? (L ? " · falta agregar tu tarjeta." : " · en seco: agrega tu tarjeta desde Alma App.") : lista && !(t.mes > 0) ? " · falta tu máximo al mes." : ".";
     if (!C4.tja) { $("i-tja-dia").value = t.dia; $("i-tja-mes").value = t.mes; $("i-tja-id").value = ""; $("i-tja-id").placeholder = t.tarjeta || "sin tarjeta"; }
     var n = $("n-tja");
-    n.textContent = t.error ? t.error : (t.guardado ? "Guardado. " : "") + "Hoy: " + t.gasto_dia + " US$ · este mes: " + t.gasto_mes + " US$" + (t.seco ? " · en seco: falta la llave MERCURY_TOKEN (Ajustes › Llaves) o la tarjeta." : ".");
+    n.textContent = t.error ? t.error : (t.guardado ? "Guardado. " : "") + "Hoy: " + t.gasto_dia + " US$ · este mes: " + t.gasto_mes + " US$" + falta;
     n.classList.toggle("error", !!t.error);
   }
   function tjaGuardar() {
@@ -5631,6 +5638,11 @@ window.SAPulso = {
     C4.tja = false; hacer({ tarjeta: { guardar: g } }, "Guardando la Tarjeta de Alma…");
   }
   toque($("b-tja-guardar"), tjaGuardar);
+  /* La app contesta con { hay, nombre, vence, vencida } (nunca el número) al abrir Ajustes y cada vez que cambia; sin la app no contesta y la fila no sale. */
+  function tjaApp(que) { try { webkit.messageHandlers.alma.postMessage({ accion: "tarjetaAlma", que: que }); } catch (e) {} }
+  window.AlmaTuTarjeta = { evento: function (e) { if (e && e.tipo === "estado") { C4.tjaL = e; if (C4.tjaT) tjaPintar(C4.tjaT); } } };
+  toque($("b-tja-tel"), function () { tjaApp("abrir"); });
+  $("b-ajustes").addEventListener("click", function () { tjaApp("estado"); });
   ["i-tja-dia", "i-tja-mes", "i-tja-id"].forEach(function (id) { $(id).oninput = function () { C4.tja = true; }; });
 
   /* ── T3 · Los 4 en la barra de arriba (el CSS «Los 4 Fantásticos en la barra de arriba» dice cómo se ve; banco

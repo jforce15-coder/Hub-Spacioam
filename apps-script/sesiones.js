@@ -29,7 +29,7 @@
    agente pide permiso (pedir_permiso: qué anuncio, cuántas se borran y cuántas nuevas ya quedaron) y duerme esperando
    «aprobacion». Solo el «Sí» de Juan en la app (op permiso) lo abre, para ese anuncio y por SES_PERMISO_MIN_ minutos; el
    confirmado lo pone el Hub, nunca el agente. Los pagos se detienen en «Aprobar pago», salvo la Tarjeta de Alma
-   (Decisión 071 (docs/decisiones/071-tarjeta-de-alma.md), tarjetaalma.js): el paso «tarjeta» lleva la tarjeta de Mercury solo en su entrega a la app.
+   (Decisión 071 (docs/decisiones/071-tarjeta-de-alma.md), tarjetaalma.js): el paso «tarjeta» lleva solo en su entrega la compra autorizada y, si el aparato no tiene la suya, la tarjeta de Mercury.
    Seguridad (revisor-seguridad): solo el administrador principal (cuatroPrincipal_); ninguna cookie, contraseña ni código
    pasa por aquí, y la tarjeta nunca se guarda; la bitácora guarda el sitio (no la dirección completa) y nunca texto de páginas ni lo escrito.
    Check con dobles: .github/sesiones.js.
@@ -808,7 +808,7 @@ function sesOp_(adm, b, rolSafari) {
     }
     sesBitacora_(filas);
     /* La Tarjeta de Alma va solo en esta entrega (nunca en el estado ni en la bitácora; Decisión 071, tarjetaalma.js). */
-    if (typeof tjaEntrega_ === 'function') pasos = pasos.map(function (p) { return p.accion === 'tarjeta' ? tjaEntrega_(p, sesUrlDe_(s.roles[p.rol], ap), !!rolSafari) : p; });
+    if (typeof tjaEntrega_ === 'function') pasos = pasos.map(function (p) { return p.accion === 'tarjeta' ? tjaEntrega_(p, sesUrlDe_(s.roles[p.rol], ap), !!rolSafari, !rolSafari && b.tarjeta_local === true) : p; });
     /* Carriles: cada app viva trabaja lo suyo (tuyo: la app no deja dormir la pantalla mientras hay pedido, alma-app #316);
        el Safari, solo sin ninguna app o con pasos que ya eran suyos. con_parte: los roles que trabajan en este aparato. */
     var vivos = sesVivos_(lat, Date.now()), tuyo = ap === 'safari' ? !vivos.length || pasos.length > 0 : vivos.indexOf(ap) >= 0;

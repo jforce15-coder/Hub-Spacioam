@@ -22,9 +22,9 @@ let temas = [], cache = {};
 const ctx = { console, JSON, String, RegExp, Array, Object,
   fin8_: fin8, accesosPorRol_: () => ({ socios: [{ nombre: 'Rosa Prueba', tel: SOCIO }] }),
   socioSeguro_: w => fin8(w) === fin8(SOCIO) ? { wa: SOCIO, nombre: 'Rosa Prueba', propiedad: 'Z9 - Prueba - 101' } : null,
-  temaFilas_: () => temas, CacheService: { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = v; } }) } };
+  temaFilas_: () => temas, CacheService: { getScriptCache: () => ({ get: k => cache[k] || null, put: (k, v) => { cache[k] = v; }, remove: k => { delete cache[k]; } }) } };
 vm.createContext(ctx);
-vm.runInContext([varDe(SOC, 'SOCIO_PEDIDO_RE_'), varDe(SOC, 'SOCIO_CONTACTO_RE_'), varDe(SOC, 'SOCIO_REPORTE_RE_'), sacar(SOC, 'socioPedidoReciente_'), sacar(SOC, 'socioPideContacto_'),
+vm.runInContext([varDe(SOC, 'SOCIO_PEDIDO_RE_'), varDe(SOC, 'SOCIO_CONTACTO_RE_'), varDe(SOC, 'SOCIO_REPORTE_RE_'), sacar(SOC, 'socioPedidoReciente_'), sacar(SOC, 'socioPedidoGastar_'), sacar(SOC, 'socioPideContacto_'),
   sacar(SOC, 'socioContactoPermitido_'), sacar(SOC, 'socioTemaAbierto_'), varDe(AGS, 'AG_SOCIO_FUERA_'), sacar(AGS, 'agSocioFuera_'),
   sacar(AGS, 'agEsNombreDeSocio_'), sacar(AGS, 'agPropSocioFuera_'), sacar(AGS, 'agPropVigente_'), 'var AGENTE_TEXTO_ = "";', sacar(AGE, 'agSocioTarea_')].join('\n'), ctx);
 const P = (d, o) => ctx.socioContactoPermitido_(d, o);
@@ -46,7 +46,7 @@ ok(/NO SE ENVIÓ/.test(P(socio, { turno: '¿Qué pasó con el socio de 101?' }))
 ok(/NO SE ENVIÓ/.test(P(socio, { turno: 'Rosa, la huésped, canceló' })), 'un huésped con el mismo nombre no abre la puerta');
 ok(P(socio, { turno: 'Si no contesta recepción, avísale al socio' }) === '', 'un «no» lejos del verbo no anula el pedido');
 ok(!ctx.socioPideContacto_('El socio preguntó por el pago') && !ctx.socioPideContacto_('Revisar la cuenta del socio'), 'lo que el socio hizo o su cuenta no es pedir contactarlo');
-cache.SOCIO_PIDE_CONTACTO = '1'; ok(P(socio, { turno: 'que la llave está en recepción' }) === '', 'el pedido en dos turnos: lo pidió hace un momento, sale'); ok(/NO SE ENVIÓ/.test(P(socio, { turno: '' })), 'aun así, sin turno de Juan no sale'); cache = {};
+cache.SOCIO_PIDE_CONTACTO = '1'; ok(P(socio, { turno: 'que la llave está en recepción' }) === '', 'el pedido en dos turnos: lo pidió hace un momento, sale'); ok(/NO SE ENVIÓ/.test(P(socio, { turno: 'y avísale lo de la cancelación de 202' })), 'el permiso vale para un solo envío, no para otro socio después'); ok(/NO SE ENVIÓ/.test(P(socio, { turno: '' })), 'aun así, sin turno de Juan no sale'); cache = {};
 ok(P({ tel: OTRO, nombre: 'Recepción Prueba', rol: 'equipo' }, { turno: 'hubo una cancelación' }) === '', 'a quien no es socio no le cambia nada');
 
 // 2. los agentes
@@ -61,7 +61,8 @@ ok(!!F('crear_tarea', { texto: 'Avisar al socio de la cancelación. Revisar el r
 ok(!!F('escribir_a_equipo', { persona: 'Rosa Prueba', texto: 'Se canceló la reserva' }), 'ni escribirle por su nombre completo, sin la palabra «socio»');
 ok(!ctx.agPropVigente_({ estado: 'pendiente', herramienta: 'crear_tarea', entrada: '{"texto":"Avisar al socio de la cancelación"}' }) && ctx.agPropVigente_({ estado: 'pendiente', herramienta: 'crear_tarea', entrada: '{"texto":"Cambiar el foco"}' }), 'agPropVigente_ deja fuera lo de contactar socios');
 ok(!!ctx.agSocioTarea_('Avisar al socio de la cancelación') && ctx.agSocioTarea_('Cambiar el foco de la sala') === '', 'Alma tampoco crea una tarea o nota para contactar al socio (agente.js)');
-ctx.AGENTE_TEXTO_ = 'Crea una tarea para avisarle al socio de 101'; ok(ctx.agSocioTarea_('Avisar al socio de la cancelación') === '', 'si Juan lo pide, la tarea sí'); ctx.AGENTE_TEXTO_ = '';
+ctx.AGENTE_TEXTO_ = 'Crea una tarea para avisarle al socio de 101'; ok(ctx.agSocioTarea_('Avisar al socio de la cancelación') === '', 'si Juan lo pide, la tarea sí');
+ctx.AGENTE_TEXTO_ = 'mañana'; cache.SOCIO_PIDE_CONTACTO = '1'; ok(ctx.agSocioTarea_('Avisar al socio de la cancelación') === '', 'la tarea pedida en dos turnos sí'); ctx.AGENTE_TEXTO_ = ''; cache = {};
 ok(F('escribir_a_equipo', { persona: 'Recepción Prueba', texto: 'Llega un huésped' }) === '', 'escribirle a recepción sí');
 ok(ctx.agPropSocioFuera_({ herramienta: 'escribir_a_equipo', entrada: JSON.stringify({ persona: 'la socia', texto: 'x' }) }), 'una propuesta vieja guardada también cae');
 

@@ -743,6 +743,7 @@ function agRutaTrabajos_(cfg, fd, persona) {
 /* Una tarea o nota para contactar a un socio, sin que Juan lo pida en este turno: no (socios.js). '' = está bien. */
 function agSocioTarea_(texto) {
   if (typeof socioPideContacto_ !== 'function' || !socioPideContacto_(texto, '', { reporte: true }) || socioPideContacto_(String(AGENTE_TEXTO_ || ''))) return '';
+  if (String(AGENTE_TEXTO_ || '').trim() && socioPedidoReciente_()) { socioPedidoGastar_(); return ''; }   // lo pidió en el turno anterior
   return 'NO SE GUARDÓ: a los socios no se les contacta por lo operativo, ni con una tarea o nota para hacerlo; solo reciben los reportes y correos que Juan definió. Si Juan lo pide directamente, sí (Decisión 151).';
 }
 function agSocioOp_(dest, si) { return typeof socioContactoPermitido_ !== 'function' ? '' : socioContactoPermitido_(dest, { turno: String(AGENTE_TEXTO_ || ''), si: !!si }); }

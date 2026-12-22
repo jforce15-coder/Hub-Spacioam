@@ -90,6 +90,7 @@ function socioPedidoAnotar_(turno) {
   if (!socioPideContacto_(turno)) return;
   try { CacheService.getScriptCache().put('SOCIO_PIDE_CONTACTO', '1', 1800); } catch (e) {}
 }
+function socioPedidoGastar_() { try { CacheService.getScriptCache().remove('SOCIO_PIDE_CONTACTO'); } catch (e) {} }
 function socioPedidoReciente_() { try { return CacheService.getScriptCache().get('SOCIO_PIDE_CONTACTO') === '1'; } catch (e) { return false; } }
 function socioContactoPermitido_(dest, o) {
   o = o || {}; dest = dest || {};
@@ -97,7 +98,7 @@ function socioContactoPermitido_(dest, o) {
   var esSocio = dest.rol === 'socio' || !!socioSeguro_(tel); if (!esSocio) return '';
   if (o.si) return '';
   if (socioPideContacto_(o.turno, dest.nombre)) return '';   // sin turno de Juan (Los 4, una propuesta aprobada) no sale
-  if (String(o.turno || '').trim() && socioPedidoReciente_()) return '';   // lo pidió hace un momento, en otro turno
+  if (String(o.turno || '').trim() && socioPedidoReciente_()) { socioPedidoGastar_(); return ''; }   // lo pidió hace un momento: vale para un envío
   if (socioTemaAbierto_(tel)) return '';
   return 'NO SE ENVIÓ: a los socios no se les escribe por temas operativos (problemas, cancelaciones, dudas de huéspedes); solo reciben los reportes y correos que Juan definió. Sale solo si Juan lo pide directamente (Decisión 151). No le propongas escribirle.';
 }

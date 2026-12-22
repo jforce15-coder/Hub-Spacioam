@@ -44,9 +44,9 @@ y un repaso propio contra el pedido y [ESTANDARES.md](ESTANDARES.md). **Después
 los bots de prueba prueban la versión publicada y, si encuentran algo, abren el aviso y Claude manda el arreglo en un PR
 corto. Nada lento (bots, navegadores) va como requisito antes de unir; la única revisión de subagentes antes del PR es el Consejo.
 **Consejo de expertos** (Juan, 18-dic-2026; Decisión 114): todo trabajo, antes del PR y antes de decirle «listo» a Juan,
-pasa por `/consejo`: varias personas con su profesión (UI/UX, diseño y sistema de estilo de Alma, imágenes, interfaz por
-plataforma, funcionalidad, funciones de Alma, memoria, rendimiento, marketing, calidad) que revisan en paralelo con contexto
-limpio, y una presidencia que dice qué arreglar. Su bloque va en la Evidencia del PR (hay un check).
+pasa por `/consejo`: 2 personas con su profesión y 1 ronda, en paralelo y con contexto limpio, que entre las dos cubren las áreas
+del trabajo (una tercera, de seguridad, solo con llaves, dinero, envíos, datos privados, sesiones o roles; Juan, 22-dic-2026: más rápido), y una
+presidencia que dice qué arreglar. Su bloque va en la Evidencia del PR (hay un check).
 Antes de subir, corre `node .github/revisar-local.js` (~6 s; dice «OK» o solo lo que falla); el hook lo corre solo en cada `git push`.
 **Herramientas de la sesión** (`.claude/`): `/kit` para elegir el proceso del pedido (y `/kit-nuevo` si falta uno); `/checkpoint` al empezar, antes de un cambio grande y al terminar (estado al registro de
 proyectos); el agente `planificador` antes de construir algo con niebla o grande; `revisor-seguridad` si tocas llaves, envíos, sesiones o

@@ -10,7 +10,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
 <link rel="stylesheet" href="../ds/tokens/fonts.css">
 <link rel="stylesheet" href="../ds/esqueleto.css">
-<link rel="stylesheet" href="../ds/chat.css?v=2026-12-22-limite2">
+<link rel="stylesheet" href="../ds/chat.css?v=2026-12-22-piezas3">
 <!-- Conversaciones (#1102; Juan, 27-nov-2026). M = C: un buscador arriba y dos pestañas: «Ahora» (la bandeja agrupada por
      momentos de la conversación, apps-script/momentos.js) y «Por tema» (la fila de esferas con sus temas como chips y el
      hilo de ese tema con Alma, apps-script/chat.js). ?vista=todas es la vista B (R = A, «Todas las conversaciones →» del
@@ -90,8 +90,8 @@
   .pie { padding: 10px 16px max(14px, env(safe-area-inset-bottom)); flex: none; }
   .cuadro { display: flex; align-items: flex-end; gap: 8px; background: #fff; border: 1px solid #E5DFD8; border-radius: 26px; padding: 5px 5px 5px 16px; }
   .cuadro textarea { flex: 1; min-width: 0; border: 0; resize: none; background: transparent; font: 500 15px/1.45 Montserrat, sans-serif; color: var(--tinta); outline: none; padding: 10px 0; max-height: 140px; min-height: 44px; }
-  .enviar { width: 44px; height: 44px; border-radius: 50%; border: 0; background: #2F6BD9; color: #fff; display: grid; place-items: center; cursor: pointer; flex: none; font-size: 20px; }
-  .enviar:disabled { opacity: .45; }
+  /* Enviar es la pieza única (SAPiezas.enviar de js/sa-nav.js, Decisión 136 parte 2): aquí solo dónde va. */
+  .enviar { display: grid; margin: 2px; }
   /* Panel derecho: una persona (solo leer; responder en la Bandeja) */
   .pcab { display: flex; align-items: center; gap: 14px; padding: max(18px, env(safe-area-inset-top)) 24px 16px; background: #fff; border-bottom: 1px solid var(--linea); }
   .pcab .q { min-width: 0; flex: 1; } .pcab .q b { display: block; font-size: 17px; } .pcab .q span { color: var(--tenue); font-size: 13px; }
@@ -378,7 +378,8 @@
     if (pie.querySelector("textarea")) return;
     pie.innerHTML = ""; var cu = el("div", "cuadro"), ta = el("textarea"); ta.rows = 1; ta.placeholder = "Mensaje para Alma…"; ta.setAttribute("aria-label", "Mensaje para Alma en este tema");
     var en = el("button", "enviar", "→"); en.type = "button"; en.setAttribute("aria-label", "Enviar");
-    ta.oninput = function () { ta.style.height = "auto"; ta.style.height = Math.min(140, ta.scrollHeight) + "px"; };
+    var pz = window.SAPiezas && SAPiezas.enviar ? SAPiezas.enviar(en, { listo: false }) : null;   // sin texto, apagado
+    ta.oninput = function () { ta.style.height = "auto"; ta.style.height = Math.min(140, ta.scrollHeight) + "px"; if (pz) pz.listo(!!ta.value.trim()); };
     ta.onkeydown = function (e) { if (e.key === "Enter" && !e.shiftKey && !esTel()) { e.preventDefault(); enviar(ta, en); } };
     en.onclick = function () { enviar(ta, en); };
     cu.appendChild(ta); cu.appendChild(en); pie.appendChild(cu);
@@ -387,7 +388,7 @@
   function enviar(ta, en) {
     var t = String(ta.value || "").trim(); if (!t || S.enviando || !S.tema || !A) return;
     S.enviando = true; en.disabled = true;
-    var yo = { de: "yo", texto: t, ts: new Date(Date.now()).toISOString() }; (S.H = S.H || { mensajes: [] }).mensajes.push(yo); ta.value = ""; pintarHilo();
+    var yo = { de: "yo", texto: t, ts: new Date(Date.now()).toISOString() }; (S.H = S.H || { mensajes: [] }).mensajes.push(yo); ta.value = ""; en.setAttribute("aria-disabled", "true"); pintarHilo();
     A.opEnviar({ texto: t, canal: "hub", orbita: S.tema }).then(function (r) {
       S.enviando = false; en.disabled = false;
       if (!r || !r.ok) { aviso((r && r.error) || "No se pudo enviar."); return; }

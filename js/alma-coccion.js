@@ -149,7 +149,7 @@
     d.documentElement.classList.add('cc-abierta');
     try { w.SANav.hide(true); } catch (x) {}   // nunca dos rocas: la del botón se esconde mientras esta está
     V.roca = $('.cc-salto');
-    V.piedra = w.SANav.roca(V.roca, { tam: ipad() ? 'alice' : 'llamada' });
+    V.piedra = w.SAPiezas.roca(V.roca, { tam: ipad() ? 'alice' : 'grande' });   // la roca en la escala común (Decisión 136): grande = la de la llamada
     reiniciar();
     pintar(); seguir();
     if (w.CocinaCambio) w.CocinaCambio();

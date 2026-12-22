@@ -20,7 +20,7 @@
    · El audio no se guarda aquí: vive en el aparato hasta que vuelve su texto.
    · Cada persona ve solo sus notas (la persona sale de la sesión). Prueba: .github/notas-alma.js */
 var NOTAS_HOJA_ = 'ALMA_CUADERNO';
-var NOTAS_CAB_ = ['id', 'email', 'creada', 'texto', 'original', 'tema', 'estado', 'origen', 'pedido', 'ajuste', 'respuesta', 'actualizada'];
+var NOTAS_ALMA_CAB_ = ['id', 'email', 'creada', 'texto', 'original', 'tema', 'estado', 'origen', 'pedido', 'ajuste', 'respuesta', 'actualizada'];
 var NOTAS_SUELTAS_ = 'Ideas sueltas';
 var NOTAS_TROZO_ = 7000;        // una nota más larga se parte por párrafos antes de ordenarla
 var NOTAS_TANDA_ = 6;           // cuántas ordena por llamada: el resto, en la siguiente
@@ -60,21 +60,21 @@ function notasPideTema_(texto, temas) {
 
 /* ── La hoja ── */
 function notasHojaLeer_() {
-  var sh = hojaCrear_(NOTAS_HOJA_, NOTAS_CAB_), n = sh.getLastRow();
-  return { sh: sh, filas: n < 2 ? [] : sh.getRange(2, 1, n - 1, NOTAS_CAB_.length).getValues().map(function (r, i) {
-    var x = { fila: i + 2 }; NOTAS_CAB_.forEach(function (k, j) { x[k] = r[j]; });
+  var sh = hojaCrear_(NOTAS_HOJA_, NOTAS_ALMA_CAB_), n = sh.getLastRow();
+  return { sh: sh, filas: n < 2 ? [] : sh.getRange(2, 1, n - 1, NOTAS_ALMA_CAB_.length).getValues().map(function (r, i) {
+    var x = { fila: i + 2 }; NOTAS_ALMA_CAB_.forEach(function (k, j) { x[k] = r[j]; });
     x.id = String(x.id); x.email = String(x.email).toLowerCase(); x.creada = Number(x.creada) || 0; return x;
   }) };
 }
 /* Una fórmula («=…»), una fecha («12/3») o un número escritos en una nota siguen siendo texto: con apóstrofo, que Sheets no
    muestra ni devuelve. */
 function notasCelda_(v) { return typeof v === 'string' && /^['=+\-@]|^[\d\s\/:.,%$€-]+$|^\d|^(true|false|verdadero|falso)$/i.test(v) ? "'" + v : v; }
-function notasFila_(x) { return NOTAS_CAB_.map(function (k) { return notasCelda_(x[k] == null ? '' : x[k]); }); }
-function notasEscribir_(sh, x) { x.actualizada = Date.now(); sh.getRange(x.fila, 1, 1, NOTAS_CAB_.length).setValues([notasFila_(x)]); }
+function notasFila_(x) { return NOTAS_ALMA_CAB_.map(function (k) { return notasCelda_(x[k] == null ? '' : x[k]); }); }
+function notasEscribir_(sh, x) { x.actualizada = Date.now(); sh.getRange(x.fila, 1, 1, NOTAS_ALMA_CAB_.length).setValues([notasFila_(x)]); }
 function notasAgregar_(sh, l) {
   if (!l.length) return;
   l.forEach(function (x) { x.actualizada = Date.now(); });
-  sh.getRange(sh.getLastRow() + 1, 1, l.length, NOTAS_CAB_.length).setValues(l.map(notasFila_));
+  sh.getRange(sh.getLastRow() + 1, 1, l.length, NOTAS_ALMA_CAB_.length).setValues(l.map(notasFila_));
 }
 /* Con el candado y la hoja recién leída: nadie escribe sobre filas viejas. fn(sh, mías, todas). */
 function notasConHoja_(email, fn) {
@@ -276,6 +276,23 @@ function notasCumplidas_(email) {
   if (listas.length) notasCambiar_(email, listas.map(function (id) { return { id: id, estado: 'hecha' }; }));
 }
 
+/* Traer notas que ya existían (el documento de ideas de Juan) a las Notas del principal, sin pasar por la IA. Solo por el robot.
+   Repetirlo no duplica (por id); nunca pisa ni borra. Devuelve cuentas y temas, nunca el texto. */
+function notasImportarRobot_(b) {
+  var p = agPrincipal_(); if (!p || !p.email) return { ok: false, error: 'sin principal' };
+  var email = String(p.email).toLowerCase();
+  return notasConHoja_(email, function (sh, mias) {
+    var hay = {}, temas = notasTemas_(mias), nuevas = []; mias.forEach(function (x) { hay[x.id] = 1; });
+    (Array.isArray(b.notas) ? b.notas : []).slice(0, 200).forEach(function (n) {
+      var id = String((n || {}).id || ''), texto = String((n || {}).texto || '').trim().slice(0, 20000);
+      if (!/^n[a-z0-9]{6,30}$/.test(id) || hay[id] || !texto) return; hay[id] = 1;
+      var tema = notasTemaDe_(n.tema, temas) || NOTAS_SUELTAS_; if (temas.indexOf(tema) < 0) temas.push(tema);
+      nuevas.push({ id: id, email: email, creada: Number(n.creada) || Date.now(), texto: texto, original: texto, tema: tema, estado: n.estado === 'hecha' ? 'hecha' : 'lista', origen: 'escrita' });
+    });
+    notasAgregar_(sh, nuevas);
+    return { ok: true, agregadas: nuevas.length, total: mias.filter(function (x) { return x.estado !== 'quitada'; }).length + nuevas.length, temas: temas };
+  });
+}
 function notasApi_(ses, b) {
   b = b || {}; NOTAS_MIAS_ = null; var adm = chatSesAdm_(ses); if (!adm) return { ok: false, error: 'session' };
   if (!esAdminOp_(adm)) return { ok: false, error: 'Solo administradores.' };

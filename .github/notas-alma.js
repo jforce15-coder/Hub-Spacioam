@@ -21,7 +21,7 @@ function servidor() {
   const sin = (v) => (typeof v === 'string' && v[0] === "'" ? v.slice(1) : v);
   const sh = { getLastRow: () => filas.length, getRange: (f, c, n, m) => ({ getValues: () => filas.slice(f - 1, f - 1 + n).map((r) => r.slice(c - 1, c - 1 + m)), setValues: (v) => v.forEach((r, i) => { filas[f - 1 + i] = r.map(sin); }) }) };
   const g = { console: { error() {}, log() {} }, CFG: { MODELO_CLASIFICADOR: 'x' }, MICRO_ESTADOS_: { unido: 'unido' }, hojaCrear_: () => sh, candadoTomar_: () => (T.candado ? () => {} : null), esAdminOp_: (a) => !/^externo/.test(a.email),
-    chatSesAdm_: (s) => (s && s.email ? { email: s.email } : null), chatPrincipal_: () => ({ email: 'a@x' }), regLista_: () => [{ ruta: { proyecto: 'Alma App', subproyecto: 'Clubs' } }],
+    chatSesAdm_: (s) => (s && s.email ? { email: s.email } : null), chatPrincipal_: () => ({ email: 'a@x' }), agPrincipal_: () => ({ email: 'a@x' }), regLista_: () => [{ ruta: { proyecto: 'Alma App', subproyecto: 'Clubs' } }],
     claude_: (...a) => { T.iaVeces++; T.enHoja = filas.length; return T.ia(...a); }, chatEnviar_: (s, b) => { T.chat.push(b.texto); return T.chatDice; }, microFilasTodas_: () => T.micros,
     transcribirDiag_: (b, o) => { T.voces++; T.sinEleven = o.sinEleven; return { texto: T.voz || '', intentos: T.intentos || [] }; }, Utilities: { newBlob: () => ({}), base64Decode: () => [] } };
   vm.createContext(g); vm.runInContext(leer('apps-script/notasalma.js'), g);
@@ -157,4 +157,8 @@ async function navegador(salida) {
   }
   ok(!errs.length, 'sin errores en la página ' + errs.join(' | ')); await nav.close(); srv.close();
 }
+/* Traer las notas que ya existían (robot «notas_importar»): sin IA, sin duplicar, y la respuesta sin el texto. */
+{ const s = servidor(), l = [{ id: 'nimp000001', tema: 'Clubs', texto: 'Un ranking', creada: 1 }, { id: 'nimp000002', tema: 'clubs', texto: '12/3', estado: 'hecha' }, { id: 'mal', texto: 'x' }];
+  let r = s.g.notasImportarRobot_({ notas: l }); ok(r.ok && r.agregadas === 2 && r.total === 2 && r.temas.join() === 'Clubs' && s.T.iaVeces === 0 && !/ranking/.test(JSON.stringify(r)), '10 · importar: entran sin IA, un tema no se repite y la respuesta no trae el texto');
+  r = s.g.notasImportarRobot_({ notas: l }); const v = s.api({ op: 'sincronizar' }).notas; ok(r.agregadas === 0 && v.length === 2 && v.find((x) => x.id === 'nimp000002').estado === 'hecha' && v.find((x) => x.id === 'nimp000002').texto === '12/3', '10 · repetir no duplica; la implementada llega tachada y «12/3» sigue siendo texto'); }
 (async () => { await aparato(); if (process.argv.includes('--navegador')) await navegador(process.argv[process.argv.indexOf('--navegador') + 1]); process.exit(fallo); })();

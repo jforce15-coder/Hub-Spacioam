@@ -195,7 +195,9 @@ function claudioRespaldoRevisar_() {
     Object.keys(e).forEach(function (id) { if (ahora - (Number(e[id].t) || 0) >= CLAUDIO_ESPERA_MS_) { vencidos.push({ id: id, nivel: e[id].nivel }); delete e[id]; } });
     if (vencidos.length) { claudioEsperaGuardar_(e); claudioPlanLlenoMarcar_(); }
   } finally { soltar(); }
-  vencidos.forEach(function (x) {
+  vencidos.forEach(function (x) { try { claudioRespaldoUno_(x); } catch (err) { console.error('claudioRespaldoUno_ ' + x.id + ': ' + err); } });   // uno que falla no deja mudos a los demás
+}
+function claudioRespaldoUno_(x) {
     var crudo = CacheService.getScriptCache().get('claudioApi_' + x.id);
     var aEspera = function () {   // con el candado ocupado se prueba otra vez en 12 min: nunca queda mudo
       var q = paraClaudeAEspera_([x.id]); if (!q.ok) claudioRutinaEsperar_(x.id, x.nivel); return q.en_espera.length > 0;
@@ -210,7 +212,6 @@ function claudioRespaldoRevisar_() {
       try { paraClaudeRespuesta_({ id: x.id, llave: ped.llave, estado: 'fallo', voz: 'Claudio no pudo empezar este pedido. Te dejo el motivo en el chat.',
         detalle: 'Tu plan de Claude está lleno y tampoco salió con tokens: ' + ((r && r.error) || 'sin respuesta') + '.\nDímelo otra vez cuando quieras y lo vuelvo a intentar.' }); } catch (err) { console.error('claudioRespaldoRevisar_: ' + err); }
     }
-  });
 }
 
 /* La rutina del plan (modo hibrido) terminó de pensar: { mejora:1, action:'ejecutar', id, llave, plan, nivel }.

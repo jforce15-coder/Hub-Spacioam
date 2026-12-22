@@ -184,7 +184,7 @@
     d.documentElement.classList.add('tr-abierta');
     try { w.SANav.hide(true); } catch (x) {}   // nunca dos rocas
     V.roca = $('.tr-salto');
-    V.piedra = w.SANav.roca(V.roca, { tam: ipad() ? 'alice' : 'llamada' });
+    V.piedra = w.SAPiezas.roca(V.roca, { tam: ipad() ? 'alice' : 'grande' });   // la roca en la escala común (Decisión 136): grande = la de la llamada
     pintar(); reloj();
   }
   function cerrar() {

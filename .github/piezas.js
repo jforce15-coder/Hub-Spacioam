@@ -61,7 +61,7 @@ const maxDe = (k) => Math.max(...Object.values(T.roca.escala[k])), minDe = (k) =
 ok(maxDe('pequeno') < minDe('mediano') && maxDe('mediano') < minDe('grande'), '2 · la roca crece con la escala (pequeño < mediano < grande)');
 const nav = leer('js/sa-nav.js');
 ok(/SAP\.roca = function \(el, o\) \{ return w\.SANav\.roca\(el,/.test(nav) && /function piezaRocaTam\(t\)/.test(nav), '2 · SAPiezas.roca pone la misma piedra de SANav.roca, con un tamaño de la escala');
-const rocaUsos = ['js/alma-coccion.js', 'js/alma-transporte.js'].filter((f) => /SAPiezas\.roca\(/.test(leer(f)));
+const rocaUsos = ['js/alma-coccion.js', 'js/alma-transporte.js'].filter((f) => /SAPiezas\.roca\(V\.roca, \{ tam:/.test(leer(f)));
 ok(rocaUsos.length === 2, '2 · SAPiezas.roca tiene quien la use: la roca grande de Cocción y de Transporte' + (rocaUsos.length === 2 ? '' : ': vuelve a usar SAPiezas.roca(el, { tam }) ahí'));
 
 /* 3 · la pieza de Los 4 */
@@ -141,21 +141,24 @@ function reglas(s) { const L = []; let m; REGLA.lastIndex = 0; while ((m = REGLA
 const conFondo = (b) => /(?:^|;|\s)background(?:-color)?\s*:\s*(?!transparent|none|inherit)/.test(b);
 function copiasEnviar(nombre, s) {
   return reglas(s).filter(([sel, b]) => /border-radius\s*:\s*50%/.test(b) && /(?:^|[\s.#,>-])(?:[\w-]*env(?:iar)?|[\w-]*send)(?![\w-])/i.test(sel) && conFondo(b) &&
-    !(nombre === 'js/sa-nav.js' && /^button\.sa-env$/.test(sel.replace(/^.*["+]\s*/, '')))).map(([sel]) => sel.slice(-50));
+    !(nombre === 'js/sa-nav.js' && /^"?button\.sa-env$/.test(sel.replace(/^.*"\s*\+\s*"/, '')))).map(([sel]) => sel.slice(-50));
 }
 const EN = T.enviar || {};
 ok(EN.lado >= 36 && EN.toque === 44 && EN.toque >= EN.lado && /^#[0-9A-F]{6}$/i.test(EN.fondo) && /^#[0-9A-F]{6}$/i.test(EN.flecha) && EN.apagado > 0 && EN.apagado < 1,
   '6 · Enviar en piezas.json: círculo de ' + EN.lado + ', toque de ' + EN.toque + ', fondo ' + EN.fondo + ', flecha ' + EN.flecha + ', apagado ' + EN.apagado);
 ok(/SAP\.enviar = function \(b, o\)/.test(nav) && /SAP\.enviarHTML = piezaEnviarHTML/.test(nav) && /piezaEnviarHTML\("san-env", false\)/.test(nav) && /var ENV = PIEZAS\.enviar/.test(nav),
   '6 · la pieza Enviar vive en js/sa-nav.js (SAPiezas.enviar y enviarHTML), toma sus números de PIEZAS.enviar y el chat del Hub la usa');
-const USAN_ENV = { 'js/alma-chatvoz.js': /enviarHTML\("cv-env"/, 'alma/mapas.html': /class="redondo sa-env"/, 'alma/claudio.html': /class="enviar sa-env"/, 'alma/index.html': /class="sa-chat-env sa-env"/, 'alma/bandeja.html': /SAPiezas\.enviar\(env/, 'alma/conversaciones.html': /SAPiezas\.enviar\(en\)/ };
+const USAN_ENV = { 'js/alma-chatvoz.js': /enviarHTML\("cv-env"/, 'alma/mapas.html': /class="redondo sa-env"/, 'alma/claudio.html': /class="enviar sa-env"/, 'alma/index.html': /class="sa-chat-env sa-env"/, 'alma/bandeja.html': /SAPiezas\.enviar\(env/, 'alma/conversaciones.html': /SAPiezas\.enviar\(en, \{ listo: false \}\)/ };
 const noUsan = Object.keys(USAN_ENV).filter((f) => !USAN_ENV[f].test(leer(f)));
 ok(!noUsan.length, '6 · el chat de voz, Mapas, Claudio, el chat del Hub, Bandeja y Conversaciones usan la pieza Enviar' + (noUsan.length ? ': no la usan ' + noUsan.join(', ') : ''));
 const DOBLES_ENV = [
   ['alma/x.html', '<style>.enviar { width: 44px; height: 44px; border-radius: 50%; background: #2F6BD9; color: #fff; }</style>', 1],
   ['js/x.js', "'.cv-env{width:40px;height:40px;border-radius:50%;background:#3E3F3F}'", 1],
   ['alma/y.html', '<style>.enviar { display: grid; margin: 2px; }</style><button class="enviar sa-env">', 0],
-  ['alma/z.html', '<style>.redondo{width:44px;height:44px;border-radius:50%;background:transparent}</style>', 0]
+  ['alma/z.html', '<style>.redondo{width:44px;height:44px;border-radius:50%;background:transparent}</style>', 0],
+  ['alma/w.html', '<style>button.sa-env{width:40px;border-radius:50%;background:#3E3F3F}</style>', 1],
+  ['js/sa-nav.js', 'st.textContent = "button.sa-env{position:relative;border-radius:50%;background:" + ENV.fondo + "}"', 0],
+  ['js/sa-nav.js', '".x + .mi-env{border-radius:50%;background:#2F6BD9}"', 1]
 ];
 const malDE = DOBLES_ENV.filter(([n, s, esp]) => (copiasEnviar(n, s).length > 0) !== !!esp);
 ok(!malDE.length, '6 · dobles de Enviar: una copia de mentira falla y la pieza pasa' + (malDE.length ? ' (no: ' + malDE.map((x) => x[0]).join(', ') + ')' : ''));
@@ -167,13 +170,14 @@ ok(!hallE.length, '6 · nadie pinta su propio Enviar: ' + (hallE.length ? hallE.
 const G = T.grabar || {}, ped = leer('js/sa-pedal.js');
 ok(G.escala && G.escala.pequeno < G.escala.mediano && G.escala.mediano < G.escala.grande && G.escala.pequeno >= 40 && ['rojo', 'verde', 'ambar', 'gris'].every((k) => /^#[0-9A-F]{6}$/i.test((G.colores || {})[k])),
   '7 · Grabar en piezas.json: pequeño ' + (G.escala || {}).pequeno + ' < mediano ' + (G.escala || {}).mediano + ' < grande ' + (G.escala || {}).grande + ', con sus 4 colores');
-ok(/var G = PIEZAS\.grabar, T = G\.escala, K = G\.colores/.test(ped) && /SAP\.grabar = montar/.test(ped) && !/#FF4D3D|#7FD6A2|#F0A64A|#8E8983|width:88px|width:132px/.test(ped.replace(ped.slice(ped.indexOf(GEN.INI), ped.indexOf(GEN.FIN)), '')),
+ok(/var G = PIEZAS\.grabar, T = G\.escala, K = G\.colores/.test(ped) && /SAP\.grabar = montar/.test(ped) && !/#FF4D3D|#7FD6A2|#F0A64A|#8E8983|width:88px|width:132px/i.test(ped.replace(ped.slice(ped.indexOf(GEN.INI), ped.indexOf(GEN.FIN)), '')),
   '7 · el pedal es la pieza Grabar (SAPiezas.grabar) y sus lados y colores salen de PIEZAS.grabar, sin números a mano');
 const GRABAR_PENDIENTES = {
   'alma/estudio.html': 'el Mini estudio de la voz oficial (PCM crudo, ESTANDARES): su botón pasa al pedal en su propio PR, sin tocar la grabación',
-  'sala/index.html': 'la Sala: su botón de grabar pasa al pedal en su propio PR'
+  'sala/index.html': 'la Sala: su botón de grabar pasa al pedal en su propio PR',
+  'js/sa-compositor.js': 'la barra de nota de voz del cuadro de escribir: su punto de grabando pasa al pedal pequeño en su propio PR'
 };
-const ROJO = /#FF4D3D|#ff3b30|#e5484d|#d93025|#e53935|#f44336|#ef4444|--rojo|(?:^|[\s:,])red(?:[\s;,)]|$)/i;
+const ROJO = /#FF4D3D|#E9826A|--sa-rojo|#ff3b30|#e5484d|#d93025|#e53935|#f44336|#ef4444|--rojo|(?:^|[\s:,])red(?:[\s;,)]|$)/i;
 function copiasGrabar(nombre, s) {
   if (nombre === 'js/sa-pedal.js' || GRABAR_PENDIENTES[nombre]) return [];
   return reglas(s).filter(([sel, b]) => /border-radius\s*:\s*50%/.test(b) && /rec|grab|record/i.test(sel) && !/\.(?:san|cv)-mic/.test(sel) && ROJO.test(b)).map(([sel]) => sel.slice(-50));

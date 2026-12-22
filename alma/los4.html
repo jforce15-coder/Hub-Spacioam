@@ -88,7 +88,7 @@
   .ahora .pa::before { content: ""; width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; border: 1.2px solid var(--tenue); }
   .ahora[data-t="trabaja"] { background: #fff; border-color: color-mix(in srgb, var(--col) 55%, #fff); }
   /* trabajando, la pieza sale una vez, arriba en su tarjeta (Decisión 136, parte 2): «Ahora» queda solo como texto. */
-  .ahora[data-t="trabaja"] .pa { display: none; }
+  .ahora[data-t="trabaja"] .pa { visibility: hidden; }
   .ahora[data-t="permiso"], .ahora[data-t="toca"] { background: var(--acento-f); border: 1.5px solid var(--acento); color: var(--acento-t); }
   .ahora[data-t="permiso"] .pa::before, .ahora[data-t="toca"] .pa::before { border: 0; width: 10px; height: 10px; background: var(--acento); }
   .ahora[data-t="libre"] { font-weight: 400; color: var(--suave); }

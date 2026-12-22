@@ -96,7 +96,8 @@ if (sitio) {
 ok(/if \(AL\.chat\) return rocaChatPt\(\);/.test(fuente('stoneTarget') || '') && /rocaChatSitio\(/.test(fuente('rocaChatPt') || '') && /rocaRadioVisible\(s \/ 2\)/.test(fuente('rocaChatPt') || ''),
   '5 · stoneTarget pone la roca del chat con rocaChatPt, que pasa por rocaChatSitio con su borde visible');
 ok(/\.san-chat form \.san-env\{display:grid\}/.test(NAV) && !/\.san-chat form \.san-env\{display:none\}/.test(NAV), '5 · Enviar del cuadro de sa-nav se ve siempre (vacío, apagado)');
-ok(/class="san-env" aria-label="Enviar" aria-disabled="true"/.test(NAV), '5 · Enviar de sa-nav nace apagado (aria-disabled="true" en su HTML)');
+/* Enviar es la pieza única (Decisión 136, parte 2): sa-nav la arma con piezaEnviarHTML("san-env", false) = apagada. */
+ok(/piezaEnviarHTML\("san-env", false\)/.test(NAV) && /aria-label="Enviar" aria-disabled="' \+ \(listo \? "false" : "true"\)/.test(NAV), '5 · Enviar de sa-nav nace apagado (aria-disabled="true" en su HTML)');
 ok(/\.san-chat\.cvt>form>\.cv-pil \.cv-env\{display:grid\}/.test(CV) && /form:not\(\.lleno\)>\.cv-pil \.cv-env\{opacity:[^}]*pointer-events:none\}/.test(CV), '5 · Enviar de la píldora del chat escrito se ve siempre; vacío, apagado y sin tocar', 'js/alma-chatvoz.js');
 ok(!/form:not\(\.lleno\)>\.cv-pil \.cv-emo\{display:none\}/.test(CV) && !/form:not\(\.lleno\) \.san-emo\{display:none\}/.test(NAV), '5 · la píldora sigue siendo la C (Decisión 106): el emoji no se esconde con el cuadro vacío', 'js/alma-chatvoz.js');
 ok(/aria-disabled", f\.classList\.contains\("lleno"\)/.test(CV) && /envListo\(f, y\)/.test(NAV), '5 · Enviar de la píldora nace con su estado y, al escribir o borrar, dice si se puede tocar (envListo)');

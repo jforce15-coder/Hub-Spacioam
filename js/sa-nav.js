@@ -103,7 +103,7 @@
      salen de ds/tokens/piezas.json (tools/piezas-generar.js escribe este bloque; los colores de Los 4 viven solo en
      js/alma-cuatro-colores.js). Nunca cambies un número aquí a mano. */
   /* PIEZAS: GENERADO por tools/piezas-generar.js desde ds/tokens/piezas.json; no lo edites a mano. */
-  var PIEZAS = {"version":2,"escala":{"pequeno":16,"mediano":24,"grande":44,"pildora_alto":36,"toque":44},"estados":{"aro":{"diametro":0.82,"ancho":0.1,"ancho_min":1.2,"crece":1.25},"descansa":{"escala":0.85,"opacidad":1,"borde":false,"aro":null,"punteado":false,"late":0},"en_cola":{"escala":0.7,"opacidad":0.55,"borde":false,"aro":"propio","punteado":true,"late":0},"trabaja":{"escala":1,"opacidad":1,"borde":true,"aro":"propio","punteado":false,"late":0},"te_toca":{"escala":1,"opacidad":1,"borde":false,"aro":"#E9826A","punteado":false,"late":1.4},"listo":{"escala":0.85,"opacidad":1,"borde":false,"aro":"#3F9E6E","punteado":false,"late":0},"trabado":{"escala":0.85,"opacidad":1,"borde":false,"aro":"#E3A008","punteado":false,"late":0}},"roca":{"escala":{"pequeno":{"chat":38},"mediano":{"bandeja":46,"boton":74},"grande":{"llamada":180}}},"enviar":{"lado":40,"toque":44,"fondo":"#3E3F3F","flecha":"#FFFDFB","apagado":0.35}};
+  var PIEZAS = {"version":2,"escala":{"pequeno":16,"mediano":24,"grande":44,"pildora_alto":36,"toque":44},"estados":{"aro":{"diametro":0.82,"ancho":0.1,"ancho_min":1.2,"crece":1.25},"descansa":{"escala":0.85,"opacidad":1,"borde":false,"aro":null,"punteado":false,"late":0},"en_cola":{"escala":0.7,"opacidad":0.55,"borde":false,"aro":"propio","punteado":true,"late":0},"trabaja":{"escala":1,"opacidad":1,"borde":true,"aro":"propio","punteado":false,"late":0},"te_toca":{"escala":1,"opacidad":1,"borde":false,"aro":"#E9826A","punteado":false,"late":1.4},"listo":{"escala":0.85,"opacidad":1,"borde":false,"aro":"#3F9E6E","punteado":false,"late":0},"trabado":{"escala":0.85,"opacidad":1,"borde":false,"aro":"#E3A008","punteado":false,"late":0}},"roca":{"escala":{"pequeno":{"chat":38},"mediano":{"bandeja":46,"boton":74},"grande":{"llamada":180}}},"enviar":{"lado":40,"toque":44,"fondo":"#3E3F3F","flecha":"#FFFDFB","apagado":0.35,"oscuro":{"fondo":"#EFEAE5","flecha":"#3E3F3F"}}};
   /* fin PIEZAS */
   var RS = ROCA.resortes, RT = ROCA.tamanos;
   function degr(ps) { return "linear-gradient(180deg," + ps.map(function (p) { return p[0] + " " + Math.round(p[1] * 100) + "%"; }).join(",") + ")"; }
@@ -9025,8 +9025,9 @@
   function piezaEnviarCss() {
     if (d.getElementById("sap-enviar-css")) return;
     var ENV = PIEZAS.enviar, st = d.createElement("style"); st.id = "sap-enviar-css";
-    st.textContent = "button.sa-env{position:relative;width:" + ENV.lado + "px;height:" + ENV.lado + "px;flex:none;border:0;padding:0;border-radius:50%;place-items:center;cursor:pointer;background:" + ENV.fondo + ";color:" + ENV.flecha + ";-webkit-tap-highlight-color:transparent;transition:opacity .18s ease,transform .12s ease}" +
-      "button.sa-env::before{content:'';position:absolute;inset:" + (-(ENV.toque - ENV.lado) / 2) + "px}" +
+    st.textContent = "button.sa-env{position:relative;width:" + ENV.lado + "px;height:" + ENV.lado + "px;flex:none;border:0;padding:0;border-radius:50%;place-items:center;cursor:pointer;background:" + ENV.fondo + ";color:" + ENV.flecha + ";background:light-dark(" + ENV.fondo + "," + ENV.oscuro.fondo + ");color:light-dark(" + ENV.flecha + "," + ENV.oscuro.flecha + ");-webkit-tap-highlight-color:transparent;transition:opacity .18s cubic-bezier(.22,.61,.36,1),transform .12s cubic-bezier(.22,.61,.36,1)}" +
+      /* el toque siempre mide «toque», aunque una pantalla achique el círculo */
+      "button.sa-env::before{content:'';position:absolute;left:50%;top:50%;width:" + ENV.toque + "px;height:" + ENV.toque + "px;transform:translate(-50%,-50%)}" +
       "button.sa-env svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}" +
       "button.sa-env:active{transform:scale(.92)}" +
       "button.sa-env[aria-disabled=true],button.sa-env:disabled{opacity:" + ENV.apagado + ";pointer-events:none;cursor:default}" +
@@ -9039,7 +9040,8 @@
     piezaEnviarCss(); if (!b) return null;
     b.classList.add("sa-env"); b.setAttribute("aria-label", (o && o.etiqueta) || "Enviar");
     if (!b.querySelector("svg")) b.innerHTML = piezaEnviarSvg();
-    function listo(v) { if (b.tagName === "BUTTON" && b.hasAttribute("disabled")) b.disabled = !v; b.setAttribute("aria-disabled", v ? "false" : "true"); }
+    var usaDis = b.hasAttribute("disabled");   // si la pantalla lo apaga con disabled, se sigue apagando así
+    function listo(v) { if (usaDis) b.disabled = !v; b.setAttribute("aria-disabled", v ? "false" : "true"); }
     if (o && "listo" in o) listo(!!o.listo);
     return { boton: b, listo: listo };
   };

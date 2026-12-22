@@ -378,8 +378,8 @@
     if (pie.querySelector("textarea")) return;
     pie.innerHTML = ""; var cu = el("div", "cuadro"), ta = el("textarea"); ta.rows = 1; ta.placeholder = "Mensaje para Alma…"; ta.setAttribute("aria-label", "Mensaje para Alma en este tema");
     var en = el("button", "enviar", "→"); en.type = "button"; en.setAttribute("aria-label", "Enviar");
-    if (window.SAPiezas && SAPiezas.enviar) SAPiezas.enviar(en);
-    ta.oninput = function () { ta.style.height = "auto"; ta.style.height = Math.min(140, ta.scrollHeight) + "px"; };
+    var pz = window.SAPiezas && SAPiezas.enviar ? SAPiezas.enviar(en, { listo: false }) : null;   // sin texto, apagado
+    ta.oninput = function () { ta.style.height = "auto"; ta.style.height = Math.min(140, ta.scrollHeight) + "px"; if (pz) pz.listo(!!ta.value.trim()); };
     ta.onkeydown = function (e) { if (e.key === "Enter" && !e.shiftKey && !esTel()) { e.preventDefault(); enviar(ta, en); } };
     en.onclick = function () { enviar(ta, en); };
     cu.appendChild(ta); cu.appendChild(en); pie.appendChild(cu);
@@ -388,7 +388,7 @@
   function enviar(ta, en) {
     var t = String(ta.value || "").trim(); if (!t || S.enviando || !S.tema || !A) return;
     S.enviando = true; en.disabled = true;
-    var yo = { de: "yo", texto: t, ts: new Date(Date.now()).toISOString() }; (S.H = S.H || { mensajes: [] }).mensajes.push(yo); ta.value = ""; pintarHilo();
+    var yo = { de: "yo", texto: t, ts: new Date(Date.now()).toISOString() }; (S.H = S.H || { mensajes: [] }).mensajes.push(yo); ta.value = ""; en.setAttribute("aria-disabled", "true"); pintarHilo();
     A.opEnviar({ texto: t, canal: "hub", orbita: S.tema }).then(function (r) {
       S.enviando = false; en.disabled = false;
       if (!r || !r.ok) { aviso((r && r.error) || "No se pudo enviar."); return; }

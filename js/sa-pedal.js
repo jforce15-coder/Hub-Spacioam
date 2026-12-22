@@ -81,7 +81,8 @@
     if (o.progreso != null) p.prog.setAttribute("stroke-dasharray", (Math.max(0, Math.min(1, +o.progreso || 0)) * ARCO).toFixed(1) + " 999");
   }
   w.SAPedal = { montar: montar, pintar: pintar, ARCO: ARCO, escala: T, colores: K };
-  /* La misma familia de piezas (Decisión 136): SAPiezas.grabar es el pedal. */
+  /* La misma familia de piezas: SAPiezas.grabar es el pedal.
+     Decisión 136 (docs/decisiones/136-una-pieza-por-cosa.md) */
   var SAP = w.SAPiezas = w.SAPiezas || {};
   SAP.grabar = montar; SAP.grabarPintar = pintar;
 })(window, document);

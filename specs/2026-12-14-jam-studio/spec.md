@@ -22,8 +22,8 @@ Tres fases, cada una se prueba sola:
 4. Como quien toca, apago mi cámara y sigo en la sesión con audio. (Fase 1)
 5. Como administrador principal, al terminar veo los Moments que salieron de la sesión, con capturas en cámara lenta, y los
    guardo. (Fase 1)
-6. Como quien toca, al unirme a una sesión que se puede publicar veo mi parte del reparto (por defecto la recomendada en
-   decision.md) y la acepto; si alguien la cambia, todos la vuelven a aceptar. (Fase 2)
+6. Como quien toca, al unirme a una sesión que se puede publicar veo mi parte del reparto (por defecto la propuesta de
+   `JamRepartoReglas`, Decisión 152) y la acepto; si alguien la cambia, todos la vuelven a aceptar. (Fase 2)
 7. Como administrador principal, elijo qué se publica (la sesión, la canción o los Moments) y dónde, y nada sale sin mi sí.
    (Fase 2)
 8. Como quien toca, veo cuánto ganó cada sesión por vía y cuánto me toca, con el 20 % de Alma a la vista. (Fase 3)
@@ -37,9 +37,9 @@ Tres fases, cada una se prueba sola:
 | Streaming de la sesión | Anuncios y suscripciones del canal (YouTube 55 % de anuncios; Twitch 55 % anuncios y 50 % suscripciones), a una sola cuenta. | Si el canal es de Alma, Alma guarda 20 % y paga el 80 % (Stripe Connect, fase 3). |
 | Publicaciones en redes | Pago por vistas de la cuenta que publica (Shorts 45 % de un fondo; TikTok y Facebook con mínimos altos). | Igual que el streaming. |
 
-Regla del reparto (ya programada en `js/jam-reparto-reglas.js`, Decisión 152; lo de abajo era la propuesta inicial: Juan eligió el reparto por algoritmo) (la que se programa en `Alma/…Reglas` o en el Apps Script, nunca a mano): por cada ingreso neto de una
-sesión, 20 % Alma y 80 % entre los participantes según las partes aceptadas; las partes suman 100 %; los céntimos que sobran
-del redondeo van al participante con la parte más grande (**estimación**: regla simple y auditable; la confirma Juan).
+Regla del reparto: vive en `JamRepartoReglas` (`js/jam-reparto-reglas.js`, Decisión 152), con lo que Juan eligió el 14-dic-2026:
+por cada ingreso neto, 20 % Alma y 80 % entre quienes tocaron 5 min o más (quien abrió 25 % fijo y siempre lo más; el resto
+40 % tiempo + 60 % reacciones; piso 5 %); las partes suman 100 % y valen igual para la composición y la grabación.
 
 ## Riesgos
 - **Poco dinero al inicio:** los mínimos de Spotify, YouTube, TikTok y Facebook hacen que las primeras jams ganen céntimos.
@@ -54,10 +54,11 @@ del redondeo van al participante con la parte más grande (**estimación**: regl
 - **Compras en el iPhone:** si el fan paga dentro de la app (propinas, entrar a ver), Apple se queda su parte antes del reparto.
 - **Lo público se modera:** nada se publica sin el sí de Juan (historia 7); hace falta poder reportar y bajar algo.
 
-## Lo que falta decidir (máximo 3 preguntas, en decision.md con su recomendación)
-1. De qué cuentas entra el dinero.
-2. Sobre qué se calcula el 20 %.
-3. Cómo se reparte el 80 % por defecto.
+## Lo que falta decidir (resuelto por Juan el 14-dic-2026; Decisión 152)
+1. ✅ De qué cuentas entra el dinero: de cuentas de Alma, primero la canción.
+2. ✅ Sobre qué se calcula el 20 %: sobre lo neto.
+3. ✅ Cómo se reparte el 80 %: por algoritmo (Decisión 152).
+Siguen esperando a Juan: su sí para abrir la cuenta del distribuidor (costo anual) y la alternativa al 20 % con cuenta propia.
 
 ## Rebanadas verticales (cada una: pantalla + Apps Script + hoja, y se prueba sola)
 **Fase 1 · Jam Studio + En vivo privado**

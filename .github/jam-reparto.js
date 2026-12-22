@@ -61,16 +61,54 @@ ok(r.partes.every((p) => p.bp >= 500) && suma(r.partes) === 10000, 'nadie que en
 let s = 7; const rnd = () => (s = (s * 1103515245 + 12345) % 2147483648) / 2147483648;
 let bien = true;
 for (let k = 0; k < 400; k++) {
-  const n = 1 + Math.floor(rnd() * 8), ps = [];
-  for (let i = 0; i < n; i++) ps.push({ id: 'p' + i, anfitrion: i === 0, segundos: Math.floor(rnd() * 4000) });
+  const n = 1 + Math.floor(rnd() * 30), ps = [];
+  for (let i = 0; i < n; i++) ps.push({ id: 'p' + i, anfitrion: i === 0, segundos: i === 0 ? 300 + Math.floor(rnd() * 4000) : Math.floor(rnd() * 4000) });
   const evs = []; const m = Math.floor(rnd() * 60);
   for (let j = 0; j < m; j++) evs.push({ a: 'p' + Math.floor(rnd() * n), de: 'f' + j, tipo: R.TIPOS[Math.floor(rnd() * 3)], bot: rnd() < 0.2 });
   const x = R.propuesta(ps, evs);
   const acep = {}; x.partes.forEach((p) => { acep[p.id] = R.huella(x.partes); });
   const val = R.validarPartes(x.partes, acep);
-  if (!x.ok || suma(x.partes) !== 10000 || !val.ok) { bien = false; console.log(JSON.stringify({ ps, x, val })); break; }
+  const h = x.partes.find((p) => p.anfitrion) || { bp: 0 };
+  if (!x.ok || suma(x.partes) !== 10000 || !val.ok || x.partes.some((p) => p.bp > h.bp) || (x.partes.length > 1 && h.bp < 2500)) { bien = false; console.log(JSON.stringify({ ps, x, val })); break; }
 }
-ok(bien, '400 sesiones al azar: siempre suma 100 %, con piso, quien abrió primero y la propuesta pasa su propia validación');
+ok(bien, '400 sesiones al azar de 1 a 30 personas: siempre suma 100 %, con piso, quien abrió primero y con su 25 % entero, y la propuesta pasa su propia validación');
+
+// Más tiempo o más reacciones nunca dan menos parte (aunque pase a quien abrió: entonces empatan)
+let mono = true, antes = -1;
+for (let sb = 300; sb <= 20000; sb += 300) {
+  const x = R.propuesta([{ id: 'h', anfitrion: true, segundos: 600 }, { id: 'b', segundos: sb }, { id: 'c', segundos: 900 }], []);
+  const b = de(x.partes, 'b').bp; if (b < antes) mono = false; antes = b;
+}
+antes = -1;
+for (let k = 0; k <= 40; k++) {
+  const evs = []; for (let j = 0; j < k; j++) evs.push({ a: 'b', de: 'f' + j, tipo: 'reaccion', bot: false });
+  evs.push({ a: 'c', de: 'g', tipo: 'reaccion', bot: false });
+  const x = R.propuesta([{ id: 'h', anfitrion: true, segundos: 600 }, { id: 'b', segundos: 600 }, { id: 'c', segundos: 600 }], evs);
+  const b = de(x.partes, 'b').bp; if (b < antes) mono = false; antes = b;
+}
+ok(mono, 'más tiempo o más reacciones nunca dan menos parte (si alguien pasa a quien abrió, quedan empatados)');
+r = R.propuesta([{ id: 'h', anfitrion: true, segundos: 600 }, { id: 'b', segundos: 7200 }], ev);
+ok(de(r.partes, 'h').bp === de(r.partes, 'b').bp, 'quien toca mucho más que quien abrió queda empatado con él, no por debajo');
+
+// Con mucha gente el 25 % de quien abrió no se toca: el piso baja
+for (const n of [16, 17, 26]) {
+  const ps = [{ id: 'h', anfitrion: true, segundos: 300 }]; for (let i = 1; i < n; i++) ps.push({ id: 'p' + i, segundos: 300 });
+  const x = R.propuesta(ps, []);
+  ok(x.ok && de(x.partes, 'h').bp >= 2500 && x.partes.every((p) => p.bp >= R.pisoPara(n)) && suma(x.partes) === 10000,
+    'con ' + n + ' personas quien abrió conserva su 25 % y los demás tienen el piso que cabe (' + R.textoParte(R.pisoPara(n)) + ')');
+}
+
+// Datos malos: error claro, nunca en silencio
+ok(R.propuesta([], []).error === 'vacio', 'sin nadie: error «vacio»');
+ok(R.propuesta([{ id: 1, anfitrion: true, segundos: 900 }, { id: '1', segundos: 900 }], []).error === 'ids', 'ids repetidos (1 y «1»): error «ids», nadie desaparece');
+ok(R.propuesta([{ id: 'h', anfitrion: true, segundos: 900 }, { id: 'b', segundos: Infinity }], []).error === 'segundos' &&
+  R.propuesta([{ id: 'h', anfitrion: true, segundos: 900 }, { id: 'b', segundos: '600' }], []).error === 'segundos', 'segundos que no son un entero: error «segundos»');
+ok(R.propuesta([{ id: 'h', anfitrion: true, segundos: 10 }, { id: 'b', segundos: 3600 }], []).error === 'anfitrion_corto', 'los 5 min valen también para quien abrió: con menos, error «anfitrion_corto»');
+
+// Una persona cuenta una vez; quienes tocaron no se reaccionan entre ellos
+const inflar = []; for (let i = 0; i < 1000; i++) inflar.push({ a: 'b', de: 'fan', tipo: 'comentario', bot: false });
+ok(R.reaccionesValidas(inflar, [{ id: 'b' }]).b.comentario === 1, 'mil comentarios de la misma persona cuentan como uno');
+ok(R.reaccionesValidas([{ a: 'b', de: 'c', tipo: 'reaccion', bot: false }], [{ id: 'b' }, { id: 'c' }]).b.reaccion === 0, 'quienes tocaron en la sesión no suman reacciones entre ellos');
 
 // Aceptar antes de publicar; si cambian, todos de nuevo
 const partes = [{ id: 'h', anfitrion: true, bp: 6000 }, { id: 'a', bp: 4000 }];
@@ -86,12 +124,13 @@ ok(R.validarPartes([{ id: 'h', anfitrion: true, bp: 6000 }, { id: 'a', bp: 3999 
 let d = R.repartir(10001, [{ id: 'h', anfitrion: true, bp: 6250 }, { id: 'a', bp: 3750 }]);
 ok(d.ok && d.alma === 2000 && d.participantes[0].centavos + d.participantes[1].centavos === 8001, 'Alma 20 % hacia abajo (2000 de 10 001 céntimos) y el resto completo a quienes tocaron');
 ok(d.participantes[1].centavos === 3000 && d.participantes[0].centavos === 5001, 'el céntimo que sobra del redondeo va a la parte más grande');
-ok(!R.repartir(10.5, partes).ok && !R.repartir(-1, partes).ok, 'el neto va en céntimos enteros y nunca negativo');
+ok([10.5, -1, null, '100', 1e20].every((n) => !R.repartir(n, partes).ok), 'el neto va en céntimos enteros, nunca negativo, vacío, en texto ni fuera de los enteros seguros');
 ok(!R.repartir(100, [{ id: 'h', anfitrion: true, bp: 9000 }]).ok, 'no se reparte con partes que no suman 100 %');
 
 // La cuenta
 ok(R.aplicaVeinte('cancion', 'propia') && R.aplicaVeinte('cancion', 'alma'), 'la canción siempre paga el 20 % (la registra Alma con el distribuidor)');
 ok(R.aplicaVeinte('redes', 'alma') && !R.aplicaVeinte('redes', 'propia') && !R.aplicaVeinte('streaming', 'propia'), 'con su propia cuenta, las vistas son de quien publica');
+ok(R.aplicaVeinte('otra', 'alma') === null, 'una vía que no existe no dice «no cobra»: devuelve null');
 ok(R.REDES_PRIMERO.join() === 'youtube,tiktok', 'las redes primero: YouTube y TikTok');
 
 // Nadie más hace la cuenta: el 20 % y el 80 % solo viven en js/jam-reparto-reglas.js

@@ -37,6 +37,11 @@ for (const f of fs.readdirSync(path.join(raiz, 'js'))) {
   if (re.test(s)) falla(`js/${f} nombra un sonido de barra («${s.match(re)[0]}»): usa SANav.sonido("${s.match(re)[1]}"), la única puerta`);
 }
 
+// 2b · la isla no suena con un paso de Los 4 (Marta, Consejo 22-dic-2026: unas 3 veces por minuto no es «importante»)
+const isla = fs.readFileSync(path.join(raiz, 'js/alma-isla.js'), 'utf8');
+if (!/S\.sono = a\.tipo !== "paso"; if \(S\.sono\) sonar\("isla-abre"\)/.test(isla) || !/if \(S\.sono\) sonar\("isla-cierra"\)/.test(isla))
+  falla('js/alma-isla.js: la isla suena solo con un aviso que importa (no con tipo «paso») y cierra solo si abrió con sonido (S.sono)');
+
 // 3 · las reglas, con dobles
 const nav = fs.readFileSync(path.join(raiz, 'js/sa-nav.js'), 'utf8');
 const CIERRE = '    } catch (x) { return false; }\n  }\n';

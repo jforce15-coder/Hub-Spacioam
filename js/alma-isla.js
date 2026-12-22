@@ -585,7 +585,7 @@
     despues(function () {
       if (S.actual !== a || !S.ap) return;
       e.classList.add("avisa");
-      ponerForma(llenarLinea(a)); sonar("isla-abre");    // la isla crece (forma; en la simulada, el morph elástico) y suena a goma
+      ponerForma(llenarLinea(a)); S.sono = a.tipo !== "paso"; if (S.sono) sonar("isla-abre");    // la isla crece (forma; en la simulada, el morph elástico); suena a goma salvo un paso de Los 4 (no es un momento importante)
       e.classList.add("lleno");
       horaPoner();
       if (e.getAttribute("data-ve") !== "texto") sentar(false, false);   // Alma escuchando: Los 4 se corren junto a su forma   // en el iPhone la línea llega a la hora; Alma escuchando no (Decisión 059)
@@ -602,7 +602,7 @@
     despues(function () {
       S.actual = null; S.medida = null; S.desde = 0; verQue();
       e.classList.remove("avisa");
-      ponerForma(reposoForma()); pulso(null, "vuelve"); sonar("isla-cierra");
+      ponerForma(reposoForma()); pulso(null, "vuelve"); if (S.sono) sonar("isla-cierra"); S.sono = false;
       var f = $q(".i4-f"); f.tabIndex = S.ap && S.ap.tipo === "ipad" ? 0 : -1; f.setAttribute("aria-label", S.v ? "Los 4 Fantásticos" : "Avisos de Alma");
       despues(function () {
         sentar(false, true); if (!hayAlgo() && !simulada()) { e.hidden = true; marcar(); horaPoner(); }

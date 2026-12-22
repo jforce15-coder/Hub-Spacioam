@@ -8438,8 +8438,8 @@
      una llamada en la página, en Modo calma, si el mismo sonó hace menos de 2,5 s o si otro de barra sonó hace menos de
      0,25 s. Dentro de la app decide la app (SonidosReglas: conferencia, Solo texto, la campana, el modo silencio). */
   var SND = { m: ["isla-abre", "isla-cierra", "arriba-crece", "arriba-encoge", "abajo-abre", "abajo-cierra", "clave"], ult: {}, uno: 0,
-    campana: 0, buf: {}, ctx: null, url: "https://hub.spacioam.com/assets/alma/sonidos/alma-" };
-  /* Fuera de la app suena por Web Audio (un solo AudioContext, los 7 ya decodificados en memoria): un <audio> nuevo no
+    campana: 0, vuelve: 0, buf: {}, ctx: null, url: "https://hub.spacioam.com/assets/alma/sonidos/alma-" };
+  /* Fuera de la app suena por Web Audio (un solo contexto de audio, los 7 ya decodificados en memoria): un <audio> nuevo no
      respeta el silencio del iPhone, corta la música de otra app y Safari lo bloquea sin un toque. El contexto se abre en el
      primer toque de la página, con la sesión de audio «ambient» (mezcla con la música y calla en silencio); en un Safari
      de iPhone o iPad sin esa sesión (antes de iOS 17) no se abre y la puerta calla: mejor callar que cortar la música.
@@ -8459,6 +8459,7 @@
     } catch (x) {}
   }
   if (!(w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma) && d.addEventListener) d.addEventListener("pointerdown", sndAbrir, { capture: true, passive: true, once: true });
+  if (d.addEventListener) d.addEventListener("visibilitychange", function () { if (!d.hidden) SND.vuelve = Date.now(); });   // al volver del fondo, la tanda de avisos que espera no suena
   function sonidoAlma(m) {
     try {
       if (SND.m.indexOf(m) < 0) return false;
@@ -8468,7 +8469,7 @@
       if (ahora - SND.campana < 800) return false;   // junto a la campana de inicio o fin (SANav.campana, js/alma-voz.js)
       if (ahora - (SND.ult[m] || 0) < 2500 || ahora - SND.uno < 250) return false;
       if (m === "isla-abre" && ahora - (SND.ult["isla-cierra"] || 0) < 2500) return false;   // avisos en tanda: solo el primero suena
-      if ((w.performance && performance.now ? performance.now() : 9000) < 4000) return false;   // el inicio recién abre: nada suena
+      if ((w.performance && performance.now ? performance.now() : 9000) < 4000 || ahora - SND.vuelve < 3000) return false;   // el inicio recién abre o vuelve del fondo: nada suena
       var app = w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma;
       if (app) { SND.ult[m] = SND.uno = ahora; app.postMessage({ accion: "voz", que: "sonido", n: "alma-" + m }); return true; }
       var c = SND.ctx, b = SND.buf[m]; if (!c || !b) return false;

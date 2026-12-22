@@ -156,8 +156,9 @@ const viajeBloque = NAV.slice(NAV.indexOf('── EL VIAJE DE LA ROCA'), NAV.ind
 ok(viajeBloque.length > 1000 && /function invPista\(\)/.test(viajeBloque) && !/AudioContext|new Audio\(|\.play\(\)|oscillator|speechSynthesis|vibrate/i.test(viajeBloque + (fuente('rocaTrayecto') || '') + (fuente('rocaInvitadoSale') || '')),
   '6 · en la conversación el invitado no suena (ni cascabel ni acorde) ni vibra');
 /* 18-dic-2026 (Decisión 112): el astro también suena (solo sonidos, nunca habla), por su propia función (astroAudioDesbloquea / astroSonido). */
-const aud = NAV.match(/AudioContext/g) || [], cas = fuente('probarCascabel') || '', ast = fuente('astroAudioDesbloquea') || '';
-ok(aud.length === 4 && (cas.match(/AudioContext/g) || []).length === 2 && (ast.match(/AudioContext/g) || []).length === 2, '6 · los únicos sonidos de la roca son el cascabel de «Probar la roca» (probarCascabel) y los del astro (astroAudioDesbloquea, Decisión 112)');
+/* 22-dic-2026 (Decisión 154): los Sonidos de Alma de la isla y las barras (no de la roca) abren su contexto en sndAbrir; lo cuida .github/sonidos-alma.js. */
+const aud = NAV.match(/AudioContext/g) || [], cas = fuente('probarCascabel') || '', ast = fuente('astroAudioDesbloquea') || '', snd = fuente('sndAbrir') || '';
+ok(aud.length === 6 && (cas.match(/AudioContext/g) || []).length === 2 && (ast.match(/AudioContext/g) || []).length === 2 && (snd.match(/AudioContext/g) || []).length === 2, '6 · los únicos sonidos de la roca son el cascabel de «Probar la roca» (probarCascabel) y los del astro (astroAudioDesbloquea, Decisión 112); los Sonidos de Alma, en sndAbrir (Decisión 154)');
 const pp = fuente('probarPaso') || '';
 ok(/if \(m\.completo && m\.k === "noel" && !m\.son && u >= \.94\) \{ m\.son = true; probarCascabel\(\); \}/.test(pp) && NAV.split('probarCascabel()').length === 3,
   '6 · el cascabel suena solo con Noel completo, una vez, al llegar');

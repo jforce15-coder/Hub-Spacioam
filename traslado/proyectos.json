@@ -1,5 +1,5 @@
 {
-  "_nota": "Qué publica el Mudador en alma@ (workflow traslado.yml). sincronizar: true = ya cortado; el workflow lo publica solo desde main cada 10 min (reemplaza a clasp). viejo = /exec del script viejo (de ahí se traen las Propiedades). copiar: \"todas\" o lista (un * al final = prefijo); excluir se aplica después. al_traer: funciones del proyecto que corren cuando Juan corre trasladoTraer (activadores). El viejo necesita apps-script/traslado.js (copia de entregar.js) publicado antes de traer. crear: true = proyecto nuevo sin viejo (voz-chico, el Hub chico de la voz; vigia-correo, el correo del Vigía de ALMA): sincronizar lo crea la primera vez (el Mudador no crea otro si ya existe).",
+  "_nota": "Qué publica el Mudador en alma@ (workflow traslado.yml). sincronizar: true = ya cortado; el workflow lo publica solo desde main cada 10 min (reemplaza a clasp). viejo = /exec del script viejo (de ahí se traen las Propiedades). copiar: \"todas\" o lista (un * al final = prefijo); excluir se aplica después. al_traer: funciones del proyecto que corren cuando Juan corre trasladoTraer (activadores). El viejo necesita apps-script/traslado.js (copia de entregar.js) publicado antes de traer. crear: true = proyecto nuevo sin viejo (voz-chico, el Hub chico de la voz; vigia-correo, el correo del Vigía de ALMA): sincronizar lo crea la primera vez (el Mudador no crea otro si ya existe). acortar: true = además de compactar, los nombres de adentro de cada función suben cortos (traslado/acortar.js, Decisión 021); solo para un proyecto que no lea el texto de sus funciones con toString().",
   "docs": {
     "repo": "Docs-spacioam", "carpeta": "apps-script", "titulo": "Docs · Spacio AM",
     "viejo": "https://script.google.com/macros/s/AKfycbz2_KDtQ5Wm8LRiyEwCXxsHx_DtE4pe2b_aJlLFrN0zu7UvLrnh2PM-6VzbEf00oekW_Q/exec",
@@ -8,7 +8,7 @@
   "hub": {
     "repo": "Hub-Spacioam", "carpeta": "apps-script", "titulo": "ALMA · Hub · Spacio AM",
     "viejo": "https://script.google.com/macros/s/AKfycbzTdkEpRPgnwaUIHWbQmrysPEqGYqTqDKYwMaQlnun-OT7B2hIa6KdSNS-aedWN-I0cZQ/exec",
-    "copiar": "todas", "excluir": ["CUPO_*", "TRASLADO_APAGADO"], "al_traer": [], "sincronizar": true
+    "copiar": "todas", "excluir": ["CUPO_*", "TRASLADO_APAGADO"], "al_traer": [], "sincronizar": true, "acortar": true
   },
   "login": {
     "repo": "Hub-Spacioam", "carpeta": "login/apps-script", "titulo": "Login · Spacio AM",

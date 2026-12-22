@@ -1,7 +1,7 @@
 /* EL REPARTO DE JAM STUDIO (Juan, 14-dic-2026; Decisión 152 (docs/decisiones/152-reparto-de-jam-studio.md)).
    Lo que Juan eligió y no se puede perder sin que alguien se entere:
    1. Alma se queda el 20 % de lo neto; el 80 % va a quienes tocaron.
-   2. Entran al reparto quienes tocaron 5 min o más (quien abrió, siempre).
+   2. Entran al reparto quienes tocaron 5 min o más (también quien abrió; si tocó sola o solo, se lleva todo).
    3. Quien abrió (el anfitrión) tiene 25 % fijo del 80 % y siempre se lleva lo más.
    4. El resto por puntos: 40 % tiempo + 60 % reacciones en sus momentos; sin reacciones propias ni de bots.
    5. Piso de 5 % para quien entra; las partes suman 100 % y todos aceptan las mismas partes antes de publicar.
@@ -100,6 +100,9 @@ for (const n of [16, 17, 26]) {
 
 // Datos malos: error claro, nunca en silencio
 ok(R.propuesta([], []).error === 'vacio', 'sin nadie: error «vacio»');
+ok(R.propuesta([{ id: 'h', anfitrion: true, segundos: 900 }, null], []).error === 'ids', 'algo que no es una persona en la lista: error «ids», no se descarta en silencio');
+const mil = [{ id: 'h', anfitrion: true, segundos: 900 }]; for (let i = 0; i < 7600; i++) mil.push({ id: 'm' + i, segundos: 900 });
+ok(R.propuesta(mil, []).error === 'muchos', 'con tanta gente que no cabe un punto básico para cada una: error «muchos»');
 ok(R.propuesta([{ id: 1, anfitrion: true, segundos: 900 }, { id: '1', segundos: 900 }], []).error === 'ids', 'ids repetidos (1 y «1»): error «ids», nadie desaparece');
 ok(R.propuesta([{ id: 'h', anfitrion: true, segundos: 900 }, { id: 'b', segundos: Infinity }], []).error === 'segundos' &&
   R.propuesta([{ id: 'h', anfitrion: true, segundos: 900 }, { id: 'b', segundos: '600' }], []).error === 'segundos', 'segundos que no son un entero: error «segundos»');
@@ -109,6 +112,10 @@ ok(R.propuesta([{ id: 'h', anfitrion: true, segundos: 10 }, { id: 'b', segundos:
 const inflar = []; for (let i = 0; i < 1000; i++) inflar.push({ a: 'b', de: 'fan', tipo: 'comentario', bot: false });
 ok(R.reaccionesValidas(inflar, [{ id: 'b' }]).b.comentario === 1, 'mil comentarios de la misma persona cuentan como uno');
 ok(R.reaccionesValidas([{ a: 'b', de: 'c', tipo: 'reaccion', bot: false }], [{ id: 'b' }, { id: 'c' }]).b.reaccion === 0, 'quienes tocaron en la sesión no suman reacciones entre ellos');
+
+const corto = [{ id: 'h', anfitrion: true, segundos: 600 }, { id: 'a', segundos: 600 }, { id: 'c', segundos: 600 }, { id: 'x', segundos: 200 }];
+ok(JSON.stringify(R.propuesta(corto, [{ a: 'a', de: 'x', tipo: 'comentario', bot: false }]).partes) === JSON.stringify(R.propuesta(corto, []).partes),
+  'quien tocó menos de 5 min tampoco suma reacciones a los demás');
 
 // Aceptar antes de publicar; si cambian, todos de nuevo
 const partes = [{ id: 'h', anfitrion: true, bp: 6000 }, { id: 'a', bp: 4000 }];

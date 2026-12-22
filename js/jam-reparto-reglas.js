@@ -33,12 +33,14 @@
      (JamVivoReglas.director, Decisión 134): `a` es quien estaba en pantalla; con «Tocan juntos» o «Silencio» (se ven todos)
      la reacción no es de nadie en particular y no se anota. No cuentan: las de bots (sin `bot: false`, no cuenta), las de
      quienes tocaron en la sesión (ni la propia ni entre ellos) y las repetidas: una por persona, tipo y quien estaba.
-     eventos = [{ a, de, tipo: 'vista'|'reaccion'|'comentario', bot: false }] → { <id>: { vista, reaccion, comentario } }. */
-  R.reaccionesValidas = function (eventos, participantes) {
+     eventos = [{ a, de, tipo: 'vista'|'reaccion'|'comentario', bot: false }] → { <id>: { vista, reaccion, comentario } }.
+     sesion (opcional): todos los que tocaron, también los de menos de 5 min; sus reacciones tampoco cuentan. */
+  R.reaccionesValidas = function (eventos, participantes, sesion) {
     var out = {}, deLaSesion = {}, vistas = {};
     (Array.isArray(participantes) ? participantes : []).forEach(function (p) {
       var id = idDe(p); if (id) { out[id] = { vista: 0, reaccion: 0, comentario: 0 }; deLaSesion[id] = 1; }
     });
+    (Array.isArray(sesion) ? sesion : []).forEach(function (p) { var id = idDe(p); if (id) deLaSesion[id] = 1; });
     (Array.isArray(eventos) ? eventos : []).forEach(function (e) {
       if (!e || typeof e !== 'object' || e.bot !== false) return;
       var a = String(e.a == null ? '' : e.a), de = String(e.de == null ? '' : e.de);
@@ -82,11 +84,12 @@
   /* La propuesta de reparto del 80 % (lo que cada uno ve y acepta antes de publicar).
      participantes = [{ id, anfitrion: true|false, segundos: entero >= 0 }]; eventos como en R.reaccionesValidas.
      → { ok, partes: [{ id, anfitrion, bp, segundos }], fuera: [ids con menos de 5 min] } con bp que suman 10 000,
-       o { ok: false, error: 'vacio'|'ids'|'segundos'|'anfitrion'|'anfitrion_corto' } */
+       o { ok: false, error: 'vacio'|'ids'|'segundos'|'anfitrion'|'anfitrion_corto'|'muchos' } */
   R.propuesta = function (participantes, eventos) {
     var no = function (error, extra) { var r = { ok: false, error: error, partes: [], fuera: [] }; if (extra) r.ids = extra; return r; };
-    var l = Array.isArray(participantes) ? participantes.filter(function (p) { return p && typeof p === 'object'; }) : [];
+    var l = Array.isArray(participantes) ? participantes : [];
     if (!l.length) return no('vacio');
+    if (l.some(function (p) { return !p || typeof p !== 'object'; })) return no('ids');
     var todos = l.map(idDe);
     if (todos.some(function (id, i) { return !id || todos.indexOf(id) !== i; })) return no('ids');
     var malos = l.filter(function (p) { return !segValidos(p.segundos); }).map(idDe);
@@ -100,6 +103,7 @@
     var dentro = l.filter(function (p) { return p.segundos >= R.MIN_SEGUNDOS; });
     var fuera = l.filter(function (p) { return dentro.indexOf(p) < 0; }).map(idDe);
     var ids = dentro.map(idDe), n = dentro.length, ia = dentro.indexOf(anf);
+    if (R.pisoPara(n) < 1) return no('muchos');    // más de 7 501 personas: no cabe ni un punto básico para cada una
     if (n === 1) return { ok: true, partes: [{ id: ids[0], anfitrion: true, bp: R.TOTAL, segundos: anf.segundos }], fuera: fuera };
 
     // Los puntos (suman 1): 40 % por tiempo, 60 % por reacción. La reacción es el promedio de la parte de cada tipo que tuvo
@@ -107,7 +111,7 @@
     var seg = dentro.map(function (p) { return p.segundos; });
     var sumaSeg = seg.reduce(function (s, v) { return s + v; }, 0);
     var tiempo = seg.map(function (v) { return v / sumaSeg; });
-    var reac = R.reaccionesValidas(eventos, dentro);
+    var reac = R.reaccionesValidas(eventos, dentro, l);
     var tipos = R.TIPOS.filter(function (t) { return ids.some(function (id) { return reac[id][t] > 0; }); });
     var puntos = ids.map(function (id, i) {
       if (!tipos.length) return tiempo[i];

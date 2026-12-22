@@ -64,7 +64,8 @@ El paso «Probar Clubs» de testflight.yml de alma-app: que Clubs no nombre las 
 roca), que la red esté solo en `ClubsServidorNube`, una sola sesión de cámara y nada a Fotos, el micrófono por TapSeguro, el
 tope solo en `ClubsGrabarReglas.tope`, la entrada desde Alma, cada regla con su prueba (`Pruebas/Clubs<Algo>/main.swift`) y
 la prueba de verdad: la carpeta `Clubs/` se compila solo con el Núcleo común y una Ventanilla de prueba. La prueba del
-modelo revisa que el ejemplo no tenga correos, teléfonos ni nombres fuera de la lista inventada. En el Hub,
+modelo revisa que el ejemplo no tenga correos, teléfonos ni nombres fuera de la lista inventada. La lista del Núcleo común de
+Clubs es la de Ecosistema.json (alma-app): «Probar que un módulo no importa a otro» revisa que coincidan. En el Hub,
 `.github/menu-unico.js` cuida la tabla única del menú.
 
 ## Dónde vive

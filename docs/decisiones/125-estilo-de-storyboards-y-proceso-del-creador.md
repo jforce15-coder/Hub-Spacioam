@@ -34,6 +34,10 @@ cada cuadro (qué pasa) y sobre la transición al siguiente: «dirigir práctica
    oficial se pone encima después.
 5. **Generar imágenes cuesta:** ningún paso del Modo creador genera por su cuenta; `creadorPrompts` solo arma los prompts.
    Generar espera el sí de Juan al costo.
+6. **Cómo se ve: Ficha abajo** (Juan eligió A en el banco «Movie still y notas», 18-dic-2026): la **Ficha del movie
+   still** va anclada abajo del Tablero de corcho (en iPad, una columna a la derecha), con «‹ Panel N de M ›»,
+   los campos como filas tocables, las notas como papelitos y la transición en una píldora. El corcho le deja su alto
+   libre (`--ficha-h`) para que el panel en foco siga a la vista. Lo revisa `.github/storyboard-estilo.js`.
 
 ## Por qué
 Pirámide (docs/PIRAMIDE.md): el error era poder escribir un estilo propio; ahora hay una sola función que lo arma y un
@@ -49,3 +53,4 @@ check que rechaza lo demás.
 - No escribas otro prompt de storyboard o de movie still: usa `storyboardPromptCuadro_` o `storyboardPromptStill_`.
 - No pongas nombres de estudios en los prompts de imagen ni dibujes a Alma: pantalla en blanco y la roca oficial encima.
 - No quites el orden de las fases ni dejes que redibujar borre las notas.
+- No vuelvas a poner la ficha flotando sobre el corcho.

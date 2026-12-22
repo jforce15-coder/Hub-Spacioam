@@ -22,9 +22,10 @@ entregado esté dentro del ecosistema) y calidad y técnicas («siempre las mejo
   ecosistema), Ofelia (memoria), Hugo (rendimiento), Sara (marketing) y Mateo (calidad y técnicas); Irene es la
   presidencia que junta y decide. Fuente única: `.claude/skills/consejo/miembros.json`; Alma lleva los mismos en
   `apps-script/consejo.js` (lo revisa `.github/consejo.js`).
-- **No todos revisan todo:** siempre Funcionalidad, Funciones de Alma y Calidad; los demás según el tipo de trabajo.
+- **No todos revisan todo:** en las sesiones, 2 personas (enmienda del 22-dic-2026, abajo); en Alma, siempre Funcionalidad,
+  Funciones de Alma y Calidad, y una más según el tema.
 - **Contexto limpio y en paralelo:** cada miembro ve solo el pedido y el trabajo, nunca a los otros.
-- **Sesiones de Claude:** `/consejo` (subagentes `consejo-miembro` a la vez), como mucho 7 miembros y 2 rondas; lo
+- **Sesiones de Claude:** `/consejo` (subagentes `consejo-miembro` a la vez), 2 personas y 1 ronda; lo
   CRÍTICO y ALTO se arregla antes de entregar. Su bloque va en la Evidencia del PR y `.github/consejo.js --pr` lo exige
   (o «Consejo: no aplica: <por qué>» en un cambio chico). Es la única revisión con subagentes antes del PR (CLAUDE.md §6).
 - **Alma:** lo que Los 4 terminan bien y lo que un agente del Equipo de agentes termina para Juan pasa por
@@ -34,6 +35,18 @@ entregado esté dentro del ecosistema) y calidad y técnicas («siempre las mejo
 - **Topes:** como mucho 3 revisiones por ejecución de Apps Script (los 6 min), US$0,10 por revisión (estimado antes de llamar) y US$1,50 al día (propiedad `CONSEJO_TOPE_DIA`). Si no
   cabe, el trabajo sale como estaba y la línea lo dice. `CONSEJO = 0` lo apaga. Todo queda en IA_USO como «Consejo de
   expertos · <título>».
+
+## Enmienda (22-dic-2026, Juan): más rápido, 2 personas y 1 ronda
+> «En lugar de una revisión, ahora está pasando como por 7. Eso tenemos que hacerlo más rápido. Si no, el consejo pierde sentido.»
+
+- En las sesiones se sientan **2 personas**: Funcionalidad (que lleva también las listas de Funciones de Alma y Calidad) y la del
+  tipo de trabajo (que lleva las de las otras áreas de ese tipo). Todas las áreas de antes siguen cubiertas: `.github/consejo.js`
+  lo revisa tipo por tipo.
+- **Tercera, solo** con llaves, dinero, envíos, datos privados, sesiones o roles: el agente `revisor-seguridad`.
+- **1 ronda, una vez por trabajo.** Los arreglos los comprueba la presidencia con una prueba, sin volver a sentar a nadie. Un
+  CRÍTICO o ALTO sin comprobar es «Resultado NO» y el PR no pasa.
+- La revisión del PR sigue pidiendo al menos 2 miembros y su «Resultado»; si se sentaron más o hubo otra ronda, avisa.
+- Lo que Alma entrega (`apps-script/consejo.js`) no cambia: ya era una sola tanda en paralelo, de segundos.
 
 ## Por qué
 Una sola cabeza no ve sus propios errores; varias miradas con oficios distintos y sin contaminarse encuentran cosas

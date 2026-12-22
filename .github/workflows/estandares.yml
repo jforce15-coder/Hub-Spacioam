@@ -23,6 +23,11 @@ jobs:
         with:
           fetch-depth: 0
 
+      # La misma versión con que publica traslado.yml (el acortado usa el acorn de Node; Decisión 021).
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.23.5"
+
       - name: Si cambió sa-nav.js o alma-client.js, su versión subió en las páginas
         run: |
           git fetch -q origin "$BASE"
@@ -223,6 +228,10 @@ jobs:
       - name: Mi cocina, sin marcas en el repo, Desayunos rápidos a 800 W con la seguridad de los niños, un solo vocabulario de tipos, el Diseñador con una más sana y los Logros en el Núcleo común (dobles)
         # 17-dic-2026: Juan pidió Herramientas, Ficha, Comidas del día con el Diseñador de cocina, Logros y desayunos rápidos (Decisión 086).
         run: node .github/cocina-mia.js
+
+      - name: Sistema del público, las páginas que ven terceros usan la pieza del inicio (ds/publico.css y js/sa-publico.js) con Modo calma y sin paleta propia
+        # 22-dic-2026: Juan pidió unificar Cocina y Jam Studio con el sistema del inicio (Decisión 153).
+        run: node .github/sistema-publico.js
 
       - name: Jam session en la Cocina, entra solo quien acepta que se graba, el anfitrión marca el paso y el temporizador, ningún correo sale a los demás (dobles)
         # 18-dic-2026: Juan pidió la Jam session en Cocina (nace en la isla, banco C).
@@ -1035,6 +1044,10 @@ jobs:
         # 18-dic-2026: Juan eligió en el banco «C · Escenario» y que el En vivo se grabe por defecto (Decisión 122; js/jam-vivo.js,
         # js/jam-vivo-reglas.js, apps-script/jamvivo.js).
         run: node .github/jam-vivo.js
+      - name: El reparto de Jam Studio, Alma 20 por ciento de lo neto, quien abrio 25 por ciento fijo y siempre lo mas, 40 tiempo y 60 reacciones sin propias ni bots, piso 5 por ciento y todos aceptan antes de publicar
+        # 14-dic-2026: Juan eligio las reglas del reparto (registro «Jam Studio › Monetización»; Decisión 152 (docs/decisiones/152-reparto-de-jam-studio.md);
+        # js/jam-reparto-reglas.js).
+        run: node .github/jam-reparto.js
       - name: Notas de voz, el reintento es solo aunque no se abra la prueba, esperas 10 s 30 s 1 min 10 min y 5 min, y llega a Claudio (dobles)
         # 7-dic-2026: «Que el reintento sea automático y que se haga inclusive cuando la persona esté fuera de esa pantalla…
         # y automáticamente debe mandársele a Claudio para que Claudio lo resuelva».
@@ -1051,6 +1064,9 @@ jobs:
         # 5-dic-2026: «está demasiado pequeña la visualización del mock», «en todas las pruebas debemos usar este diseño»,
         # «seleccionar una opción necesita un botón adicional» y «tenemos que tener un micrófono en todos lados».
         run: node .github/armazon-prueba.js
+      - name: Sonidos de Alma, una sola puerta, sus reglas de calma y los 9 sonidos de Madera tibia
+        # 18-dic-2026: «minimalistas, no intrusivos, sutiles… sólo para algunos momentos importantes» (Decisión 158).
+        run: node .github/sonidos-alma.js
       - name: Elegir es instantáneo y nunca se pierde, la cola sin pérdidas del aparato y el Hub sin duplicar
         # 18-dic-2026: «al seleccionar ya quisiera salir de esa pantalla… esa elección nunca la perdemos» (Decisión 137).
         run: node .github/elegir-instantaneo.js
@@ -1405,6 +1421,9 @@ jobs:
       - name: Progreso de cada pedido - una sola función da la etapa desde el registro y GitHub, Los 4 son los puntos de la línea, Fijar en la Isla rota y se quita solo a la hora de completado (dobles)
         # 17-dic-2026 (Decisión 100; Juan eligió B · Línea de tiempo): «que los reemplacemos por los círculos de Los Cuatro Fantásticos… cada proceso debe tener un botoncito para fijar algo en la Isla».
         run: node .github/progreso.js apps-script
+      - name: Resumen de la isla - dos veces al dia (8 y 18 de su zona), callado, como mucho 4 renglones con su boton, nunca vacio ni en Descanso, y lo urgente no lo espera (dobles)
+        # 22-dic-2026 (Decisión 154; Juan eligió la C · Resumen en el banco «El ritmo de los avisos del día»).
+        run: node .github/resumen-isla.js apps-script
       - name: Los 4 grandes y a la vista en la isla - adentro de lo negro, de al menos 32 pt en el iPhone y 40 en el iPad, con su estado, una sola capa por encima de toda barra y tocarlos abre sus pestañas
         # 17-dic-2026 (Decisión 077; Juan): «no se mira porque el fondo se mira borroso… me los estás poniendo atrás de la barra de navegación» y «tienen que ser un poco más grandes… apenas si se miran».
         run: node .github/los4-fila.js
@@ -1553,3 +1572,10 @@ jobs:
           if [ -z "$GITHUB_ACTIONS" ]; then echo "Contraste: solo en GitHub (a mano: node .github/contraste.js)"; exit 0; fi
           (cd pruebas && npm install --no-audit --no-fund && npx playwright install --with-deps chromium)
           node .github/contraste.js
+
+      - name: Los bots avisan de un botón tapado y solo esperan a lo que vuela o se desvanece (página de ejemplo)
+        # 22-dic-2026: la espera de pruebas/revisar.mjs (Hub #1856) no puede dejar pasar un botón tapado por algo opaco.
+        # Solo en GitHub: usa el navegador del paso anterior; en local se corre a mano con node .github/bots-tapados.js.
+        run: |
+          if [ -z "$GITHUB_ACTIONS" ]; then echo "Botones tapados: solo en GitHub (a mano: node .github/bots-tapados.js)"; exit 0; fi
+          node .github/bots-tapados.js

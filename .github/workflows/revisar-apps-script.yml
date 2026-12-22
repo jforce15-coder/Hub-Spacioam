@@ -13,6 +13,7 @@ on:
       - "login/apps-script/**"
       - "login/.clasp.json"
       - ".github/lector-hoja-mi.js"
+      - ".github/nombres-repetidos.py"
 
 jobs:
   revisar:
@@ -49,6 +50,10 @@ jobs:
             ' "$c" && echo "✓ $c" || { echo "::error file=$c::Revisa scriptId y rootDir"; fallo=1; }
           done < <(find . -path ./.git -prune -o -path '*/archivo/*' -prune -o -name .clasp.json -print0)
           exit $fallo
+
+      # El mismo chequeo que corre al publicar, para que un PR no se pueda unir y romper la publicación (22-dic-2026: NOTAS_CAB_).
+      - name: Ningún nombre del Hub declarado dos veces
+        run: python3 .github/nombres-repetidos.py
 
       # Apps Script junta todos los archivos de un proyecto en uno: dos funciones con el mismo
       # nombre no dan error, la que carga al final pisa a la otra. Falla solo si el PR agrega una;

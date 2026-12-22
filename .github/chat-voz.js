@@ -82,7 +82,7 @@ const P = A.piezas || {};
 ok(['fondo', 'cabeza', 'hilo', 'burbuja', 'pildora', 'modo'].every((k) => typeof P[k] === 'function'), '5 · AlmaChatVoz.piezas da fondo, cabeza, hilo, burbuja, píldora y modo');
 const una = (re) => (CV.match(re) || []).length === 1;
 ok(una(/function fondo\(/g) && una(/function cabeza\(/g) && una(/function hilo\(/g) && una(/function burbujaPieza\(/g) && una(/function pildora\(/g), '5 · cada pieza se define una sola vez');
-ok(una(/class="cv-env"/g) && una(/class="cv-pb cv-mic"/g) && una(/class="cv-redondo cv-colgar"/g) && una(/class="cv-pt"/g), '5 · Enviar, el micrófono, colgar y la píldora de la cabeza están en un solo lugar (la píldora y la cabeza)');
+ok(una(/enviarHTML\("cv-env"/g) && una(/class="cv-pb cv-mic"/g) && una(/class="cv-redondo cv-colgar"/g) && una(/class="cv-pt"/g), '5 · Enviar, el micrófono, colgar y la píldora de la cabeza están en un solo lugar (la píldora y la cabeza)');
 ok(/r\.appendChild\(fondo\(\)\); r\.appendChild\(cabeza\("llamada", "voz"\)\); r\.appendChild\(hilo\(\)\)/.test(CV) && /pildora\("llamada"\)/.test(CV), '5 · la llamada del inicio se arma con las piezas en modo llamada');
 ok(/cabeza\("texto", "chat"\)/.test(CV) && /pildora\("texto", campo\)/.test(CV) && /fondo\(\), c\.firstChild/.test(CV), '5 · el chat escrito se viste con las mismas piezas en modo texto (vestir)');
 ok(/"\.cv-b," \+ B\.alma \+ "\{" \+ p\.burbuja/.test(CV) && /"\.cv-b\.cv-yo," \+ B\.yo/.test(CV), '5 · la burbuja de la llamada y la del hilo de SAChat son una sola regla');

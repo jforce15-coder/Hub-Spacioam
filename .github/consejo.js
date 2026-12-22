@@ -5,7 +5,7 @@
       tarjeta) y el recorrido entero con dobles de la IA (iaMensajesVarios_, iaMensajes_).
    3. Los 4 (cuatrolanzar.js) y el Equipo de agentes (agentes.js) entregan por consejoEntregar_.
    4. Con --pr: el cuerpo del PR (CUERPO) trae el bloque «Consejo» con al menos 2 miembros y su «Resultado», o
-      «Consejo: no aplica: <por qué>». Lo exige estandares.yml; /verify lo corre antes del PR.
+      «Consejo: no aplica: <por qué>». Lo exige estandares.yml; /verify lo corre antes del PR. Más de 2 personas o de 1 ronda: avisa.
      node .github/consejo.js [carpeta raíz]      1 a 3
      CUERPO="…" node .github/consejo.js --pr     4 */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -17,8 +17,8 @@ const JSON_MIEMBROS = '.claude/skills/consejo/miembros.json';
 function revisarCuerpo(cuerpo, nombres) {
   const t = String(cuerpo || '').replace(/\r/g, '').replace(/<!--[\s\S]*?-->/g, '');
   const como = 'Pasa el trabajo por /consejo (.claude/skills/consejo/SKILL.md) y pega su bloque en la Evidencia:\n' +
-    '### Consejo\nConsejo · <tipo> · <N> expertos · <R> ronda(s)\nMarta · Funcionalidad  OK\nRaúl · Funciones de Alma  ALTO arreglado: …\n' +
-    'Mateo · Calidad y técnicas  OK\nResultado  OK, listo para entregar\nSi el cambio es chico y todo es tinta: «Consejo: no aplica: <por qué>».';
+    '### Consejo\nConsejo · <tipo> · 2 expertos · 1 ronda\nMarta · Funcionalidad  OK\nPaula · UI/UX  ALTO arreglado: …\n' +
+    'Resultado  OK, listo para entregar\nSi el cambio es chico y todo es tinta: «Consejo: no aplica: <por qué>».';
   if (/^\s*(?:#{2,4}\s*)?Consejo\s*:\s*no aplica\s*:\s*\S.{5,}/im.test(t)) return { ok: true, noAplica: true };
   const m = /^#{2,4}\s*Consejo\b.*$([\s\S]*?)(?=^#{1,4}\s|(?![\s\S]))/im.exec(t);
   if (!m) return { ok: false, error: 'El PR no trae el bloque «Consejo» (Consejo de expertos, Decisión 114). ' + como };
@@ -26,8 +26,18 @@ function revisarCuerpo(cuerpo, nombres) {
   const sentados = nombres.filter(n => new RegExp('^\\s*(?:[-*]\\s*)?' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'im').test(sec));
   if (sentados.length < 2) return { ok: false, error: 'El bloque «Consejo» nombra ' + sentados.length + ' miembro(s); van al menos 2, un renglón por miembro con su nombre o su título. ' + como };
   if (!/^\s*(?:[-*]\s*)?Resultado\b.*\S/im.test(sec)) return { ok: false, error: 'Al bloque «Consejo» le falta su renglón «Resultado» (OK, listo para entregar | NO: qué falta). ' + como };
-  if (/^\s*(?:[-*]\s*)?Resultado\b.*\bNO\b/m.test(sec)) return { ok: false, error: 'El Consejo dijo «NO»: arregla lo que falta (CRÍTICO y ALTO) y vuelve a pasarlo antes de unir.' };
-  return { ok: true, miembros: sentados.length };
+  if (/^\s*(?:[-*]\s*)?Resultado\b.*\bNO\b/m.test(sec)) return { ok: false, error: 'El Consejo dijo «NO»: arregla lo que falta (CRÍTICO y ALTO), compruébalo con una prueba (sin otra ronda) y pon el Resultado en OK antes de unir.' };
+  if (!/^\s*(?:[-*]\s*)?Resultado\b[\s:*|·]*OK\b/im.test(sec)) return { ok: false, error: 'El «Resultado» del Consejo tiene que empezar por OK («en curso» o «pendiente» no es un resultado). ' + como };
+  return { ok: true, miembros: sentados.length, sec: sec };
+}
+/* 2 personas y 1 ronda (Juan, 22-dic-2026; enmienda de la Decisión 114): si se sentaron más o hubo otra ronda, lo que se dice. */
+function pasaTope(sec, J) {
+  const L = String(sec || '').split('\n').map(l => l.replace(/^\s*(?:[-*]\s*)?/, '').toLowerCase());
+  const n = J.miembros.filter(m => [m.nombre, m.titulo].some(x => L.some(l => l.startsWith(x.toLowerCase())))).length;
+  const r = Number((/(\d+)\s*rondas?\b/i.exec(sec) || [])[1]) || 1, dice = [];
+  if (n > J.max_miembros) dice.push('se sentaron ' + n + ' personas y van ' + J.max_miembros + ' (más Seguridad solo con ' + J.seguridad.solo_si.join(', ') + ')');
+  if (r > J.max_rondas) dice.push('hubo ' + r + ' rondas y va ' + J.max_rondas + ': los arreglos los comprueba la presidencia');
+  return dice.join('; ');
 }
 
 function nombresDe(J) { return J.miembros.reduce((a, m) => a.concat([m.nombre, m.titulo]), []).concat([J.sintetizador.nombre]); }
@@ -36,6 +46,8 @@ if (process.argv.includes('--pr')) {
   const J = JSON.parse(leer(JSON_MIEMBROS));
   const r = revisarCuerpo(process.env.CUERPO || '', nombresDe(J));
   if (!r.ok) { console.log('::error::' + r.error.replace(/\n/g, '%0A')); process.exit(1); }
+  const tope = r.noAplica ? '' : pasaTope(r.sec, J);
+  if (tope) console.log('::warning::Consejo más lento de lo que pidió Juan (22-dic-2026): ' + tope + '. Ver .claude/skills/consejo/SKILL.md.');
   console.log(r.noAplica ? 'Consejo: no aplica (con su porqué).' : 'Consejo: OK (' + r.miembros + ' miembros).');
   process.exit(0);
 }
@@ -53,10 +65,19 @@ ok(J.miembros.every(m => m.nombre && m.titulo && m.profesion && m.revisa && Arra
   'cada miembro dice quién es, su profesión, qué revisa, qué lee y su lista de chequeo');
 ok(J.miembros.length === A.length && J.miembros.every((m, i) => A[i] && A[i].id === m.id && A[i].nombre === m.nombre && A[i].titulo === m.titulo),
   'apps-script/consejo.js tiene los mismos miembros, en el mismo orden, con el mismo nombre y título que miembros.json');
-ok(JSON.stringify(J.siempre) === JSON.stringify(caja.CONSEJO_SIEMPRE_) && J.siempre.every(id => J.miembros.some(m => m.id === id)), 'los de «siempre» son los mismos en las dos partes');
+ok(JSON.stringify(J.en_alma.siempre) === JSON.stringify(caja.CONSEJO_SIEMPRE_) && J.en_alma.siempre.concat(J.siempre).every(id => J.miembros.some(m => m.id === id)), 'los de «siempre» en Alma son los mismos en las dos partes');
 ok(caja.CONSEJO_PRESIDENCIA_.nombre === J.sintetizador.nombre, 'la presidencia es la misma persona');
-ok(Object.values(J.tipos).every(t => t.suma.every(id => J.miembros.some(m => m.id === id))) && J.siempre.length + Math.max(...Object.values(J.tipos).map(t => t.suma.length)) <= J.max_miembros,
-  'cada tipo suma miembros que existen y nunca pasa el tope de miembros');
+/* Menos personas, las mismas áreas (enmienda del 22-dic-2026): cada tipo se sienta con 2 y entre las dos cubren todo lo que revisaban antes. */
+const AREAS = { pagina: ['ux', 'diseno', 'plataforma', 'rendimiento'], app: ['ux', 'diseno', 'plataforma', 'rendimiento'], backend: ['memoria', 'rendimiento'],
+  voz: ['memoria', 'ux'], imagen: ['imagenes', 'diseno', 'marketing'], marketing: ['marketing', 'ux', 'imagenes'], documento: ['memoria'] };
+ok(J.max_miembros === 2 && J.max_rondas === 1, 'el tope es de 2 personas y 1 ronda');
+Object.keys(AREAS).forEach(k => {
+  const t = J.tipos[k] || { suma: [], cubre: [] }, sientan = J.siempre.concat(t.suma), cubren = sientan.concat(J.siempre_cubre, t.cubre);
+  ok(new Set(sientan).size === J.max_miembros && ['funcionalidad', 'alma', 'calidad'].concat(AREAS[k]).every(id => cubren.includes(id)) && cubren.every(id => J.miembros.some(m => m.id === id)),
+    'tipo «' + k + '»: se sientan 2 y entre las dos cubren todas sus áreas');
+});
+ok(Object.keys(J.tipos).every(k => AREAS[k]), 'cada tipo tiene sus áreas en esta revisión (un tipo nuevo se agrega en AREAS)');
+ok(fs.existsSync(path.join(RAIZ, '.claude/agents/' + J.seguridad.agente + '.md')) && ['llaves', 'dinero', 'envíos', 'datos privados', 'sesiones', 'roles'].every(x => J.seguridad.solo_si.includes(x)), 'la tercera persona es de seguridad y dice cuándo se sienta');
 ok(fs.existsSync(path.join(RAIZ, '.claude/agents/consejo-miembro.md')), 'existe el agente consejo-miembro que lanza /consejo');
 
 /* 2. Lo puro. */
@@ -140,9 +161,14 @@ ok(revisarCuerpo('## Evidencia\n### Consejo\nConsejo · backend · 3 expertos ·
 ok(!revisarCuerpo('### Consejo\nMarta · Funcionalidad OK\nResultado OK', N).ok, 'un solo miembro: falla');
 ok(!revisarCuerpo('### Consejo\nMarta OK\nMateo OK\n', N).ok, 'sin «Resultado»: falla');
 ok(!revisarCuerpo('### Consejo\nMarta OK\nMateo OK\nResultado NO: falta el estado vacío', N).ok, '«Resultado NO»: falla');
+ok(['En curso', 'pendiente', 'por revisar'].every(x => !revisarCuerpo('### Consejo\nMarta En curso\nPaula En curso\nResultado ' + x, N).ok), '«Resultado En curso» o «pendiente»: falla');
+ok(revisarCuerpo('### Consejo\nMarta OK\nPaula OK\n- Resultado: **OK**, listo', N).ok, '«Resultado: **OK**» pasa');
 ok(revisarCuerpo('## Evidencia\nConsejo: no aplica: solo cambia un número en un comentario', N).ok, '«Consejo: no aplica: <por qué>» pasa');
 ok(!revisarCuerpo('Consejo: no aplica:', N).ok, '«no aplica» sin porqué: falla');
 ok(revisarCuerpo('### Consejo\n- UI/UX OK\n- Calidad y técnicas OK\n- Resultado OK', N).ok, 'vale el título del miembro en lugar del nombre, y con viñetas');
+
+ok(!pasaTope('Consejo · pagina · 2 expertos · 1 ronda\nMarta · Funcionalidad OK\nPaula · UI/UX OK\nSeguridad OK\nResultado OK', J), 'tope: 2 personas, 1 ronda y Seguridad no avisa');
+ok(/3 personas/.test(pasaTope('Marta OK\nPaula OK\n- Calidad y técnicas OK', J)) && /2 rondas/.test(pasaTope('Consejo · app · 2 expertos · 2 rondas\nMarta OK', J)), 'tope: 3 personas o 2 rondas avisan');
 
 console.log(fallo ? 'Consejo de expertos: hay que arreglar lo de arriba.' : 'Consejo de expertos: todo bien.');
 process.exit(fallo);

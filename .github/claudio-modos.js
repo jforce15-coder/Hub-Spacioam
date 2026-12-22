@@ -75,4 +75,11 @@ const l429=R("paraClaudeDisparar_({id:'pc2000010',llave:'LL'},'complejo')");
 ok(!l429.ok && /^en espera:/.test(l429.error),'429 y tope lleno: en espera, sin gastar intentos');
 mem.CLAUDIO_PLAN_LLENO_HASTA=String(Date.now()-1000); ok(R('claudioPlanEnDuda_()')===true,'el plan recién lleno queda en duda');
 R("claudioRutinaViva_('pc2000009')"); ok(R('claudioPlanEnDuda_()')===false,'con una señal de la rutina, la duda se quita');
+// El tope de Juan (22-dic-2026): lo que escribe en Ajustes gana sobre el del mes, y solo él lo cambia
+delete mem.CLAUDIO_API_TOPE_JUAN; R("CLAUDIO_API_TOPE_MES_={'2099-01':150}; claudioApiMesHoy_=()=>'2099-01'");
+ok(R('claudioApiTope_()')===150,'sin tope de Juan: el del mes');
+ctx.paraClaudePrincipalSes_=s=>s&&s.principal; ctx.S1={principal:true}; ctx.S2={};
+ok(R("claudioModoApi_(S2,{tope:400})").ok===false && !mem.CLAUDIO_API_TOPE_JUAN,'otra persona no cambia el tope');
+const t4=R("claudioModoApi_(S1,{tope:'400'})"); ok(t4.ok && t4.tope===400 && t4.tope_de_juan && R('claudioApiTope_()')===400,'el tope de Juan gana sobre el del mes');
+for(const x of ["''","0","-5","'1e9'","99999","12.5","null","[300]"]) ok(R("claudioModoApi_(S1,{tope:"+x+"})").ok===false && R('claudioApiTope_()')===400,'tope '+x+' se niega y queda el anterior');
 process.exit(fallo);

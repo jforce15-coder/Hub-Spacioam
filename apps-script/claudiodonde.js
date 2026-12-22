@@ -67,6 +67,15 @@ function claudioDondeEstado_(etapa, pedido) {
 function claudioApiLibre_() {
   try { var m = claudioApiMes_(); return claudioApiUsado_(m) + CLAUDIO_API_RESERVA_ <= claudioApiTope_(); } catch (e) { return false; }
 }
+/* Pura: por qué los pedidos nuevos no empiezan, en una línea para el Progreso de cada pedido; '' si pueden empezar.
+   s: claudioDondeEstado_; enDuda: el plan estuvo lleno en las últimas 24 h y sale uno de prueba por vez (claudioPlanEnDuda_).
+   Decisión 155 (docs/decisiones/155-el-progreso-dice-la-verdad.md) */
+function claudioEsperaLinea_(s, enDuda) {
+  s = s || {};
+  if (claudioDonde_(s).nivel === 'espera') return (s.planLleno ? '' : 'A la rutina de Claudio le falta su llave. ') + 'Claudio llegó a su límite de uso. Lo nuevo espera en cola y sale solo cuando haya cupo.';
+  if (enDuda && !s.apiLibre) return 'Claudio llegó hace poco a su límite de uso. Lo nuevo sale de uno en uno.';
+  return '';
+}
 function claudioEnEspera_(err) { return /^en espera:/.test(String(err || '')); }
 
 /* Reservas que ya no corren (puro): el workflow terminó, pero su costo nunca llegó al Hub. Se cobra lo apartado (lo más

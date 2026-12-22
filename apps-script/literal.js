@@ -15,6 +15,7 @@
 
 var LITERAL_LLAMADA_ = null;   // { conv, copia, hasta, texto? } mientras se atiende un pedido de una llamada
 var LITERAL_MAX_ = 3000, LITERAL_TURNOS_ = 4;
+var LITERAL_NOTA_MAX_ = 40000;   // lo que viene de Notas va entero: la idea está al principio y no se puede perder (Juan, 22-dic-2026)
 
 /* Al empezar un pedido de una llamada: el id de la conversación, lo que copió la voz y el momento del pedido. dicho: lo que
    ya se sabe que dijo, tal cual (Claudio local: el dictado del iPhone de este turno); con él no se lee ElevenLabs. Si ya
@@ -32,6 +33,7 @@ var LITERAL_AVISO_RE_ = /\(Aviso de la app, no lo dije yo[\s\S]*?(?:sigue escuch
 function literalSinAviso_(t) { return String(t || '').replace(LITERAL_AVISO_RE_, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n'); }
 function literalCortar_(t) {
   t = literalSinAviso_(t).replace(/\r/g, '').replace(/[ \t]+/g, ' ').trim();
+  if (typeof ENVIO_NOTA_RE_ !== 'undefined' && ENVIO_NOTA_RE_.test(t)) return t.slice(0, LITERAL_NOTA_MAX_);
   return t.length > LITERAL_MAX_ ? '…' + t.slice(-(LITERAL_MAX_ - 1)) : t;   // lo último que dijo es lo que pide
 }
 function literalNorm_(t) { return String(t || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9ñ]+/g, ' ').trim(); }

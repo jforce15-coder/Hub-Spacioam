@@ -11,7 +11,8 @@
     "decision.elegir": "Eligió A, B o C en una Decisión del equipo. context: { id, letra }",
     "decision.otra": "Escribió «Otra respuesta…» en una Decisión del equipo; queda como borrador. context: { id, texto }",
     "pendiente.responder": "Contestó una pregunta del Centro de mando con una opción. context: { id, opcion (1 a 5), titulo }",
-    "dato.marcar": "Marcó o desmarcó filas de una Tarjeta de datos. En la fila: { fuente, fila }. Al volver: { fuente, filas: [fila…], marcar: 1 | 0 }. Va a la fuente que armó la tarjeta, sin pasar por el agente ni dejar un mensaje."
+    "dato.marcar": "Marcó o desmarcó filas de una Tarjeta de datos. En la fila: { fuente, fila }. Al volver: { fuente, filas: [fila…], marcar: 1 | 0 }. Va a la fuente que armó la tarjeta, sin pasar por el agente ni dejar un mensaje.",
+    "dato.escribir": "Escribió en una Tarjeta de datos un dato que faltaba (el límite de una tarjeta). context: { fuente, grupo, …lo escrito en cada campo }. Va a la fuente que armó la tarjeta, sin pasar por el agente ni dejar un mensaje."
   },
   "limites": {
     "opcionesMin": 2,
@@ -369,6 +370,114 @@
             "type": "string"
           },
           "description": "Los id de sus FilaDato."
+        },
+        "uso": {
+          "type": "object",
+          "description": "La franja del grupo: cuánto usa de su límite y cómo pagó los últimos estados de cuenta. Sin el límite, no va.",
+          "properties": {
+            "pct": {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 999
+            },
+            "nivel": {
+              "type": "string",
+              "enum": [
+                "bien",
+                "medio",
+                "alto"
+              ]
+            },
+            "texto": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "detalle": {
+              "type": "string",
+              "maxLength": 140
+            },
+            "meses": {
+              "type": "array",
+              "maxItems": 3,
+              "items": {
+                "type": "string",
+                "enum": [
+                  "bien",
+                  "tarde",
+                  "sin"
+                ]
+              },
+              "description": "Del más viejo al más nuevo."
+            },
+            "hecho": {
+              "type": "string",
+              "maxLength": 140,
+              "description": "En lugar del detalle cuando todas las filas del grupo están marcadas."
+            }
+          },
+          "required": [
+            "pct",
+            "nivel",
+            "texto"
+          ],
+          "additionalProperties": false
+        },
+        "pide": {
+          "type": "object",
+          "description": "Un dato que falta, o uno que se puede cambiar, y se escribe ahí mismo (dato.escribir).",
+          "properties": {
+            "texto": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "boton": {
+              "type": "string",
+              "maxLength": 20
+            },
+            "fuente": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "grupo": {
+              "type": "string",
+              "maxLength": 200
+            },
+            "nombre": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "campos": {
+              "type": "array",
+              "minItems": 1,
+              "maxItems": 2,
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^[a-z]{1,12}$"
+                  },
+                  "etiqueta": {
+                    "type": "string",
+                    "maxLength": 40
+                  }
+                },
+                "required": [
+                  "id",
+                  "etiqueta"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "texto",
+            "boton",
+            "fuente",
+            "grupo",
+            "campos"
+          ],
+          "additionalProperties": false
         }
       },
       "required": [

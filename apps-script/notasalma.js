@@ -314,8 +314,13 @@ function notasImportarRobot_(b) {
     return { ok: true, recibidas: (b.notas || []).length, agregadas: nuevas.length, sueltas: sueltas, total: mias.filter(function (x) { return x.estado !== 'quitada'; }).length + nuevas.length, temas: temas };
   });
 }
+/* A cuántos trabajos distintos fueron las notas ya pedidas: varios pedazos de una idea pueden haber caído en el mismo (mpm…). */
+function notasTrabajos_(van) {
+  var t = {}; van.forEach(function (x) { var m = String(x.pedido || '').match(/\bmpm\w+/); t[m ? m[0] : x.id] = 1; });
+  return Object.keys(t).length;
+}
 /* Juntar notas que son pedazos de la misma idea. grupos: [[id, id…]]; todo queda en la primera, en ese orden y con lo que la
-   persona haya corregido. Un grupo se salta entero, y se dice por qué, si le falta una nota, si una ya está hecha o si una ya
+   persona haya corregido. Un grupo se salta entero, y se dice por qué, si le falta una nota, si una ya está hecha, si se pidieron en trabajos distintos o si una ya
    se pidió (con_pedida: true la junta igual: úsalo solo si a quien la trabaja ya le llegó la idea completa). ver: true no cambia nada. Devuelve ids y estados, nunca el texto. Solo por el robot. */
 function notasJuntarRobot_(b) {
   var p = chatPrincipal_(); if (!p || !p.email) return { ok: false, error: 'sin principal' };
@@ -325,7 +330,7 @@ function notasJuntarRobot_(b) {
       var ids = (Array.isArray(g) ? g : []).map(String), l = ids.map(function (id) { return por[id]; }).filter(function (x) { return x && x.estado !== 'quitada'; });
       var van = l.filter(function (x) { return x.estado === 'va'; }), largo = l.reduce(function (n, x) { return n + Math.max(String(x.texto).length, String(x.original).length) + 2; }, 0);
       var no = ids.length < 2 || l.length !== ids.length || ids.some(function (id, i) { return usadas[id] || ids.indexOf(id) !== i; }) ? 'falta o se repite una nota'
-        : l.some(function (x) { return x.estado === 'hecha' || x.estado === 'por_ordenar'; }) ? 'una está hecha o por ordenar' : van.length > 1 ? 'dos ya se pidieron' : van.length && !b.con_pedida ? 'una ya se pidió' : largo > 20000 ? 'queda muy larga' : '';
+        : l.some(function (x) { return x.estado === 'hecha' || x.estado === 'por_ordenar'; }) ? 'una está hecha o por ordenar' : notasTrabajos_(van) > 1 ? 'dos ya se pidieron por separado' : van.length && !b.con_pedida ? 'una ya se pidió' : largo > 20000 ? 'queda muy larga' : '';
       if (no) { saltadas.push({ id: ids[0] || '', por: no }); return; }
       ids.forEach(function (id) { usadas[id] = 1; }); juntas.push(ids[0]); if (b.ver) return;
       var a = l[0]; a.texto = l.map(function (x) { return x.texto; }).join('\n\n'); a.original = l.map(function (x) { return x.original || x.texto; }).join('\n\n');

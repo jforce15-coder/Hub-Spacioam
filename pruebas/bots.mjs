@@ -291,8 +291,13 @@ async function recorrerFuncion(browser, base, f) {
       else {
         /* Lo que abre la función se busca DESPUÉS de llamarla (luego, luego_texto). Antes se buscaba al abrir la página y Alma
            guía y el Mandado de transporte salían como «no se ve» estando bien (Hub #1856). */
+        /* Primero el texto, y se mira seguido hasta 5 s como lo demás: la frase de Alma guía cambia cada 4 s y, si se esperaba
+           antes a que se vieran los botones, en una máquina lenta ya iba por la siguiente. */
+        if (b.luego_texto) {
+          let dicho = false; for (const fin = Date.now() + 5000; !(dicho = await dice(b.luego_texto)) && Date.now() < fin;) await page.waitForTimeout(100);
+          if (!dicho) falta.push('al llamar ' + b.llamar + ' no dice «' + b.luego_texto + '»');
+        }
         for (const s of b.luego || []) if (!(await verse(s))) falta.push('al llamar ' + b.llamar + ' no aparece ' + s);
-        if (b.luego_texto && !(await dice(b.luego_texto))) falta.push('al llamar ' + b.llamar + ' no dice «' + b.luego_texto + '»');
         await page.waitForTimeout(2500);
       }
     }

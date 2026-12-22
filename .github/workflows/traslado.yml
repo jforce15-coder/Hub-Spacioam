@@ -83,6 +83,7 @@ jobs:
         if: env.FORZAR == 'true'
         run: |
           case "$PROYECTO" in estado|mudador|sincronizar) echo "::error::«forzar» necesita un proyecto (por ejemplo hub), no «$PROYECTO»."; exit 1;; esac
+          [ "$REF" = main ] && [ "$GITHUB_REF_NAME" = main ] || { echo "::error::«forzar» publica solo lo que está en main."; exit 1; }
 
       - name: Elegir el repo de la app
         id: app
@@ -105,7 +106,7 @@ jobs:
         if: steps.app.outputs.repo != ''
         run: |
           for f in ${{ steps.app.outputs.carpeta }}/*.js; do cp "$f" /tmp/x.js; node --check /tmp/x.js; done
-          if [ "${{ steps.app.outputs.repo }}" = "Hub-Spacioam" ]; then python3 .github/nombres-repetidos.py "${{ steps.app.outputs.carpeta }}"; fi
+          if [ "$PROYECTO" = "hub" ]; then python3 .github/nombres-repetidos.py "${{ steps.app.outputs.carpeta }}"; fi
 
       - name: Mandar al Mudador
         env:

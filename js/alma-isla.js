@@ -699,7 +699,7 @@
   }
   /* Sonidos de Alma (Hub specs/2026-12-18-sonidos-de-alma): la isla suena a goma por la única puerta, SANav.sonido; las
      reglas de calma (repetido en 2,5 s, encimado, llamada, conferencia) viven allí y en la app, no aquí.
-     Decisión 154 (docs/decisiones/154-sonidos-de-alma.md) */
+     Decisión 159 (docs/decisiones/159-sonidos-de-alma.md) */
   function sonar(m) { try { if (w.SANav && SANav.sonido) SANav.sonido(m); } catch (e) {} }
   function ponerTarjeta(t, etiqueta) {
     /* debajo de la barra de la app; el pico apunta a la isla */

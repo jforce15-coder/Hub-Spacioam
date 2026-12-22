@@ -8434,7 +8434,7 @@
   /* Sonidos de Alma: una sola puerta (spec R-01; Hub specs/2026-12-18-sonidos-de-alma, familia C · Madera tibia que eligió
      Juan el 18-dic-2026); nadie toca un sonido suelto. SANav.sonido(momento): isla-abre, isla-cierra, arriba-crece,
      arriba-encoge, abajo-abre, abajo-cierra, clave. El inicio y el fin de la llamada siguen en js/alma-voz.js (sonido()).
-     Decisión 154 (docs/decisiones/154-sonidos-de-alma.md): callan con la página al fondo, con
+     Decisión 159 (docs/decisiones/159-sonidos-de-alma.md): callan con la página al fondo, con
      una llamada en la página, en Modo calma, si el mismo sonó hace menos de 2,5 s o si otro de barra sonó hace menos de
      0,25 s. Dentro de la app decide la app (SonidosReglas: conferencia, Solo texto, la campana, el modo silencio). */
   var SND = { m: ["isla-abre", "isla-cierra", "arriba-crece", "arriba-encoge", "abajo-abre", "abajo-cierra", "clave"], ult: {}, uno: 0,

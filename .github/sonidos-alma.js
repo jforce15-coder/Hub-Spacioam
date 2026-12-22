@@ -1,5 +1,5 @@
 /* Sonidos de Alma (Hub specs/2026-12-18-sonidos-de-alma; familia C · Madera tibia, elegida por Juan el 18-dic-2026).
-   Decisión 154 (docs/decisiones/154-sonidos-de-alma.md). Revisa, sin red:
+   Decisión 159 (docs/decisiones/159-sonidos-de-alma.md). Revisa, sin red:
    1. Los 9 WAV de assets/alma/sonidos/ son los que hace tools/sonidos-de-alma.py: 48 kHz mono 16 bits, los de barra
       duran menos de 0,3 s (spec R-02) y el generador pasa su --revisar.
    2. Una sola puerta (spec R-01): ningún archivo de js/ fuera de js/sa-nav.js nombra un sonido de barra; todos llaman a

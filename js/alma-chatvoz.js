@@ -462,7 +462,7 @@
     if (c) c.classList.toggle("cvt", on && !!CH.cab);
     h.classList.toggle("cvt-on", on && !!CH.cab);
   }
-  /* LAS BARRAS QUE NO SE VAN (Juan eligió A en el banco «Inicio con widgets», #1970). Decisión 154 (docs/decisiones/154-pantalla-de-alma.md): al entrar al chat de
+  /* LAS BARRAS QUE NO SE VAN (Juan eligió A en el banco «Inicio con widgets», #1970). Decisión 158 (docs/decisiones/158-pantalla-de-alma.md): al entrar al chat de
      voz, la barra de arriba del inicio (.ini-arriba) se vuelve el encabezado C (.cv-pt) y la de abajo (.tb-barra) la píldora
      del chat (.cv-pil) en su mismo sitio: cada pieza nueva nace con la caja de la vieja y viaja a la suya (FLIP, 420 ms, Web Animations);
      al colgar, el viaje inverso. Con reducir movimiento, solo el fundido de siempre. Sin las barras (otra página), nada. */

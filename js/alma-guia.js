@@ -103,7 +103,7 @@
     var ctx = contexto(V.c, document.documentElement.getAttribute('data-aparato'));
     var L = botones(ctx, V.m, puedeMoment());
     var f = V.msg || frase(ctx, V.m);
-    /* La Pantalla de Alma (js/alma-pantalla.js; Decisión 154 (docs/decisiones/154-pantalla-de-alma.md)): la frase con su Moment es el widget «guia» (píldora) y la
+    /* La Pantalla de Alma (js/alma-pantalla.js; Decisión 158 (docs/decisiones/158-pantalla-de-alma.md)): la frase con su Moment es el widget «guia» (píldora) y la
        música el widget «musica» (combinado: el círculo y la píldora que lo abraza). Aquí solo el lugar y el escondite. */
     var P = w.AlmaPantalla, vacio, top = null;
     if (P && P.pintar) {

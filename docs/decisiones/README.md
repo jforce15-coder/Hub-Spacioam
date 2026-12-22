@@ -191,5 +191,6 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 150 | [El aviso dice qué pasó, al tocarlo sale ya, y nadie habla encima mientras se revisa](150-el-aviso-dice-lo-que-paso.md) (cambia en parte la 090 y la 117) | vigente |
 | 152 | [El reparto de Jam Studio: 20 % neto para Alma y el 80 % por algoritmo entre quienes tocaron](152-reparto-de-jam-studio.md) | vigente |
 | 153 | [El Sistema del público: una sola pieza, hecha con el sistema del inicio, para las páginas que ven terceros](153-sistema-del-publico.md) | vigente |
-| 154 | [La Pantalla de Alma: una pieza, con píldoras y formas combinadas, y las barras que no se van](154-pantalla-de-alma.md) (cambia en parte la 056 y la 121) | vigente |
+| 154 | [El Resumen de la isla: dos veces al día, callado, y lo urgente sigue al momento](154-el-resumen-de-la-isla.md) (cambia en parte la 117) | vigente |
+| 158 | [La Pantalla de Alma: una pieza, con píldoras y formas combinadas, y las barras que no se van](158-pantalla-de-alma.md) (cambia en parte la 056 y la 121) | vigente |
 | 155 | [El progreso dice lo que de verdad pasa: un lugar es de Claudio, la etapa sale de lo que hay y la roca vive en el encabezado](155-el-progreso-dice-la-verdad.md) (cambia en parte la 143) | vigente |

@@ -695,7 +695,7 @@
     var Pa = w.AlmaPantalla && w.AlmaPantalla.poner ? w.AlmaPantalla : null;
     if (!g || !n || !g.capa) { A.nubeEsta = false; if (on) A.nube.classList.remove("on", "fuera"); if (Pa) Pa.quitar("piensa"); return null; }
     A.nubeEsta = true;
-    /* La Pantalla de Alma (js/alma-pantalla.js; Decisión 154 (docs/decisiones/154-pantalla-de-alma.md)): en el inicio «Escucha lo que pienso» es su widget (una
+    /* La Pantalla de Alma (js/alma-pantalla.js; Decisión 158 (docs/decisiones/158-pantalla-de-alma.md)): en el inicio «Escucha lo que pienso» es su widget (una
        píldora arriba de la roca) y abre la misma lista; se va mientras la roca está fuera de su lugar. La nube de abajo
        queda solo de respaldo, si la Pantalla no cargó. */
     if (Pa) {

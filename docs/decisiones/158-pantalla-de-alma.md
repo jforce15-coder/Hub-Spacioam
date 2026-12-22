@@ -1,4 +1,4 @@
-# 154 · La Pantalla de Alma: una pieza, con píldoras y formas combinadas, y las barras que no se van
+# 158 · La Pantalla de Alma: una pieza, con píldoras y formas combinadas, y las barras que no se van
 **Estado:** vigente
 **Fecha:** 22-dic-2026 (lo eligió Juan el 18-dic-2026 en el banco «Inicio con widgets», registro pjmxsukras783, #1970) ·
 **Quién decidió:** Juan (qué) · Claude (técnica: cómo)
@@ -49,4 +49,4 @@ Lo técnico que eligió Claude (pedido por Alma; cambiable):
 
 ## Dónde vive
 `js/alma-pantalla.js`, `js/alma-guia.js` (pintar), `js/alma-piensa.js` (nube()), `js/alma-chatvoz.js` (mostrar/esconder),
-`alma/inicio.html`, `.github/pantalla-alma.js`. Cada uno lleva la línea «Decisión 154 (…)».
+`alma/inicio.html`, `.github/pantalla-alma.js`. Cada uno lleva la línea «Decisión 158 (…)».

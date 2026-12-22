@@ -8,7 +8,7 @@
    · Orden: lo que te toca → Escucha lo que pienso → la música → el avance de un pedido → la frase de Alma guía.
    El lugar, el escondite (llamada, Tablero, órbita…) y la física los sigue poniendo js/alma-guia.js sobre #alma-guia: la
    Pantalla solo pinta lo de adentro. La música REUSA AlmaGuia.reglas.botones (una sola fuente; nunca copies esa lógica).
-   Decisión 154 (docs/decisiones/154-pantalla-de-alma.md). Lo revisa .github/pantalla-alma.js.
+   Decisión 158 (docs/decisiones/158-pantalla-de-alma.md). Lo revisa .github/pantalla-alma.js.
    AlmaPantalla = { poner, quitar, pausar, pintar, ocupada, actual, reglas } */
 (function (w) {
   'use strict';

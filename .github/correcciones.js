@@ -117,6 +117,22 @@ const GRIS_ILEGIBLE = /(?<![-\w])color\s*:\s*(?:#8A8A8A|#8A847F|#8A8580|#8F8883|
 const FONDO_VARIABLE = /backdrop-filter\s*:\s*(?!none)|(?<![-\w])background(?:-image)?\s*:[^;}"]*(?:url\(|gradient\(|rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*0?\.[0-5]\d*\s*\))/i;
 const TINTA_LITERAL = /(?<![-\w])color\s*:\s*(?!var\(|inherit|currentcolor|transparent)(?:#[0-9a-f]{3,8}\b|rgba?\(|white\b|black\b)/i;
 const COLOR_LITERAL = /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(|\b0x[0-9a-f]{6}\b|\b(?:beige|white|black|gray|grey|wheat|tan|linen)\b/i;
+/* Un campo donde se escribe con letra de menos de 16 px, en su style o en su regla de CSS. En CSS cuenta solo si el campo es lo último
+   del selector (en «.x input + label» la letra es del label); en HTML se lee la etiqueta entera, porque type puede ir después de style. */
+function CAMPO_CHICO(x) {
+  const chico = s => { const m = [...String(s).matchAll(/(?<![-\w])font(?:-size)?\s*:\s*(?:[^;}"']*?\s)?(\d+(?:\.\d+)?)px/g)].pop(); return !!m && +m[1] < 16; };   // manda la última
+  const NO_ESCRIBE = /type\s*=\s*\\?["']?(?:checkbox|radio|range|button|submit|reset|file|hidden|color|image)\b/i;
+  for (const m of x.matchAll(/<(?:input|textarea|select)\b(?:"[^"]*"|'[^']*'|[^>"'])*>?/gi)) {
+    const st = /\sstyle\s*=\s*\\?(?:"([^"]*)"?|'([^']*)'?)/i.exec(m[0]);
+    if (st && chico(st[1] || st[2]) && !NO_ESCRIBE.test(m[0])) return true;
+  }
+  for (const m of x.matchAll(/([^{}<>`]*)\{([^{}]*)/g)) {
+    if (!chico(m[2])) continue;
+    const ultimos = m[1].replace(/\([^()]*\)/g, p => p.replace(/[\s,>+~]/g, '_')).split(',').map(s => s.trim().replace(/\[[^\]]*\]/g, a => a.replace(/[\s>+~]/g, '')).split(/[\s>+~]+/).pop());
+    if (ultimos.some(u => /^["']?(?:input|textarea|select)(?![-\w])/.test(u) && !/::/.test(u) && !NO_ESCRIBE.test(u))) return true;
+  }
+  return false;
+}
 /* Movimiento de los equipos de mejora continua (Juan, 14-dic-2026: «todas las animaciones de la isla y los menús en sintonía
    con el movimiento de Alma»): en los archivos de la isla, toda espera y toda transición pasa por el reloj de Alma
    (ms() → SANav.rocaMs, var(--i4-t), calc(… * var(--c4-r))); nada de milisegundos sueltos ni bucles propios. La lista
@@ -317,6 +333,10 @@ const REGLAS = [
     aplica: (f) => /\.(js|html|gs)$/.test(f) && !/^(\.github|docs|specs|kits|pruebas|node_modules)\//.test(f) && !/vendor\//.test(f),
     mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return BLOB_EN_MENSAJE.some((r) => r.test(x)); },
     mensaje: 'Un enlace blob: (URL.createObjectURL) solo vive dentro del navegador que lo creó: en un correo, un WhatsApp o «Compartir» no abre nada. Para que la persona mande el PDF, compártelo como archivo: navigator.share({ files: [new File([blob], nombre, { type: \'application/pdf\' })] }) (como SARegistroPDF en js/sa-registro-pdf.js, con su botón si el toque ya pasó). Si lo manda Alma, que lo adjunte el servidor (GmailApp con attachments, o el documento por WhatsApp como recepcionEnviar_ en apps-script/recepcion.js).' },
+  { id: 'campo-16px', regla: 'Todo campo de texto va en 16 px o más (22-dic-2026, auditoría de los hallazgos del Consejo: #1935, #2044)',
+    aplica: (f) => TEMA_ARCHIVOS(f) && !/^(ds|kindle)\//.test(f),
+    mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return CAMPO_CHICO(x); },
+    mensaje: 'Con menos de 16 px, el iPhone agranda la página al tocar el campo. Pon font-size: 16px en ese input, textarea o select (si se ve grande, baja el alto o el relleno, no la letra) o usa la barra Pregúntame (js/sa-pregunta.js).' },
   { id: 'opcion-borrada', regla: 'Un prompt no nombra lo que se quitó («ya no usamos X», «reemplaza lo anterior»): se borra (Juan, 18-dic-2026; ESTANDARES.md, Cómo se escribe un prompt)',
     aplica: (f) => /(^|\/)(CLAUDE|AGENTS|ESTANDARES)\.md$|^\.claude\/(agents|skills\/(?!mercadeo\/biblioteca\/))[^]*\.md$|^kits\/.+\.md$/.test(f),
     mira: (l) => OPCION_BORRADA.test(l.replace(OPCION_CITADA, '')),
@@ -405,6 +425,10 @@ function prueba() {
   ok(!cae('llave-de-respaldo', 'apps-script/x.js', "g = JSON.parse(p.getProperty('GOOGLE_LLAVES') || '{}');"), 'llave-de-respaldo · un JSON vacío de respaldo pasa');
   ok(!cae('llave-de-respaldo', 'apps-script/x.js', "const m = p.getProperty('VOZ_TTS_MODELO') || 'eleven_multilingual_v2';"), 'llave-de-respaldo · un modelo de fábrica no es llave');
   ok(!cae('llave-de-respaldo', '.github/x.js', "props.setProperty('WA_TOKEN', 'T');"), 'llave-de-respaldo · los dobles de las pruebas pasan');
+  ok(cae('campo-16px', 'alma/x.html', '.caja textarea { width: 100%; font: 500 14px var(--f); }') && cae('campo-16px', 'js/x.js', '<input type="text" style="font-size:13.5px">'), 'campo-16px · un campo de texto de menos de 16 px cae');
+  ok(['.caja input + label { font-size: 13px }', 'textarea ~ .nota { font: 500 12px var(--f); }', '.x select > option { font-size: 13px }', '<input style="font-size:12px" type="checkbox">', "<input style='font-size:12px' type=range>"].every(l => !cae('campo-16px', 'alma/x.html', l)), 'campo-16px · si el campo no es lo último del selector, o el type va después del style, no cae');
+  ok(['.nota, .caja input { font-size: 13px }', '.x > input[type=text]:focus { font-size: 14px }', '<input style="font-size:12px" type="text">', 'label + textarea.grande { font: 500 15px var(--f) }'].every(l => cae('campo-16px', 'alma/x.html', l)), 'campo-16px · el campo al final del selector, o con el type de texto después, cae');
+  ok(!cae('campo-16px', 'alma/x.html', '.caja textarea { font: 500 16px var(--f); }') && !cae('campo-16px', 'alma/x.html', '<input type="range" style="font-size:12px">') && !cae('campo-16px', 'alma/x.html', '.caja input::placeholder { font-size: 13px }') && !cae('campo-16px', 'alma/x.html', '.input-nota { font-size: 13px }'), 'campo-16px · 16 px, una barra, el texto de ejemplo y otra clase pasan');
   ok(cae('push-sin-destino', 'apps-script/x.js', "try { pushA_(null, 'Hola', txt, '', { origen: 'huesped' }); } catch (x) {}"), 'push-sin-destino · url vacía y sin destino cae');
   ok(cae('push-sin-destino', 'apps-script/x.js', "return pushA_([email], 'Prueba', 'Si ves esto, funciona.') || {};"), 'push-sin-destino · sin url ni destino cae');
   ok(!cae('push-sin-destino', 'apps-script/x.js', "pushA_(null, t, b, '', { origen: 'huesped', conv: e.resId, pend: e.pend });"), 'push-sin-destino · con la conversación o la tarjeta pasa');

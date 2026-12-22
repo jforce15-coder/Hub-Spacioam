@@ -7,8 +7,8 @@ argument-hint: "[número del PR | archivo con el borrador del cuerpo]"
 # /verify · la revisión de segundos antes del PR
 
 Es el «antes del PR» de CLAUDE.md §6: solo lo que tarda segundos. Nada lento es requisito (bots, navegadores): eso corre
-después de unir. La única revisión con subagentes antes del PR es el Consejo de expertos (`/consejo`, Decisión 114): córrelo
-antes de este skill y pega su bloque en la Evidencia. Idea tomada del verification-loop de everything-claude-code (ver `.claude/NOTICE.md`),
+después de unir. Antes de este skill, comprueba tu trabajo con las guías del Consejo (`/consejo`, Decisión 114) y pega
+su bloque en la Evidencia; la única revisión con subagentes es la de seguridad, en sus casos. Idea tomada del verification-loop de everything-claude-code (ver `.claude/NOTICE.md`),
 reescrita para este repo.
 
 ## Pasos
@@ -30,7 +30,8 @@ Trabaja en la raíz de tu worktree (`git rev-parse --show-toplevel`), nunca en e
      Peligros al unir (`.github/pull_request_template.md`).
    - `CUERPO="$(cat <scratchpad>/pr-cuerpo.md)" TITULO="<título>" node .github/correcciones.js --pr`: ningún modelo nombrado.
    - `CUERPO="$(cat <scratchpad>/pr-cuerpo.md)" node .github/consejo.js --pr`: la Evidencia trae el bloque «Consejo» de
-     `/consejo` (al menos 2 miembros y su «Resultado» OK) o «Consejo: no aplica: <por qué>» en un cambio chico.
+     `/consejo` (un renglón por guía, qué toca y su «Resultado» OK) o «Consejo: no aplica: <por qué>» en un cambio chico; y el
+     renglón «Seguridad» si toca sus casos.
    - El cuerpo termina con las líneas de atribución que da la sesión.
 5. **Repaso propio del diff** (`git diff origin/main...HEAD`), sin herramientas lentas:
    - **Contra el pedido:** cada cosa que se pidió, hecha o no (di cuál falta). Nada de más que nadie pidió.
@@ -40,7 +41,7 @@ Trabaja en la raíz de tu worktree (`git rev-parse --show-toplevel`), nunca en e
    - **Glosario:** las palabras nuevas de la app y del PR están en `docs/GLOSARIO.md`; ninguna de su columna «Evitar».
      Si hay un concepto nuevo, el agente `actualizador-docs` lo agrega en este mismo PR.
    - **Repo público:** nada de llaves, tokens, la llave del robot, teléfonos, correos ni datos de huéspedes. Si el cambio
-     toca envíos, sesiones, roles o llaves, corre el agente `revisor-seguridad` (si no se sentó ya en el Consejo).
+     toca llaves, dinero, envíos, datos privados, sesiones o roles, corre el agente `revisor-seguridad` (si no revisó ya).
    - **Archivos con dueño:** si tocaste `js/sa-nav.js` o `js/alma-client.js`, su `?v=` subió (lo revisa el paso 3). No toques
      lo que otra sesión está trabajando.
    - **Una corrección de Juan** en este cambio: ¿ya tiene su escalón de la pirámide? Si no, corre `/learn`.
@@ -55,7 +56,7 @@ Un bloque corto, listo para pegar en la Evidencia del PR:
 Sintaxis         OK (N archivos)          | FALLA: <archivo>: <error>
 Revisiones       OK (N revisiones)         | FALLA: <revisión>: <primera línea>
 Cuerpo del PR    OK                        | FALLA: <lo que falta>
-Consejo          OK (N expertos)           | NO: <qué dijo> | falta correr /consejo
+Consejo          OK (guías)                | NO: <qué falta> | falta /consejo
 Contra el pedido OK                        | Falta: <qué>
 Estándares       OK                        | <regla>: <archivo:línea>
 Resultado        OK, listo para el PR      | NO: arregla lo de arriba

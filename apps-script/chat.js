@@ -28,7 +28,7 @@ function chatNorm_(x) { return String(x || '').toLowerCase().normalize('NFD').re
 
 /* La regla que se suma al prompt de la secretaria (agente.js): pide la etiqueta al final de cada respuesta. */
 function chatClasificarRegla_() {
-  return '\n\nCLASIFICACIÓN (regla fija, código): termina SIEMPRE tu respuesta con una última línea aparte, exactamente así: [[esfera: <esfera> · <subcategoría>]]. Nadie la ve: el sistema la quita.' +
+  return '\n\nCLASIFICACIÓN (regla fija, código): termina SIEMPRE tu respuesta con una última línea aparte, exactamente así: [[esfera: <esfera> · <subcategoría>]]. El sistema la quita.' +
     '\nEsferas: Propósito (su trabajo: Spacio AM, apartamentos, huéspedes, equipo, proveedores, las apps), Relaciones (familia, pareja, amigos), Finanzas (dinero, pagos, facturas, impuestos), ' +
     'Health (salud, ejercicio, sueño, comida), Comunidad (ayudar a otros, grupos), Esencia (vida interior, calma, fe, charla con Alma).' +
     '\nSubcategorías sugeridas: ' + Object.keys(CHAT_SUBCATS_).map(function (e) { return e + ': ' + CHAT_SUBCATS_[e].join(', '); }).join(' · ') + '.' +

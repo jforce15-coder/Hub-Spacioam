@@ -99,6 +99,7 @@ var PASOS_FRASES_ = {
   acceso: ['Di un acceso', 'Quise dar un acceso'],
   calendario: ['Actualicé tu calendario', 'Quise actualizar tu calendario'],
   uber: ['Dejé listo el Uber', 'Quise dejar listo el Uber'],
+  tarjetas: ['Anoté el pago de tus tarjetas', 'Quise anotar el pago de tus tarjetas'],   // sin montos ni dígitos (Decisión 131)
   grow: ['Actualicé un proyecto de Grow', 'Quise actualizar un proyecto de Grow'],
   proyecto: ['Actualicé un proyecto', 'Quise actualizar un proyecto'],
   lectura: ['Actualicé tu Lectura de la semana', 'Quise actualizar tu Lectura de la semana'],

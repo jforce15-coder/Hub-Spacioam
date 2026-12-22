@@ -141,7 +141,7 @@
 <script src="../js/alma-client.js?v=2026-12-22-pasos"></script>
 <script src="../js/sa-busca.js?v=2026-11-27-conv"></script>
 <script src="../js/sa-fotos.js?v=2026-11-27-fotos-alma"></script>
-<script src="../js/sa-ui.js?v=2026-12-02-horas"></script>
+<script src="../js/sa-ui.js?v=2026-12-22-datos"></script>
 <script src="../js/sa-pasos.js?v=2026-12-22-pasos"></script>
 <script src="../js/sa-chat.js?v=2026-12-22-pasos"></script>
 <script>
@@ -363,7 +363,8 @@
     if (!S.H.mensajes.length && !S.H.error) pt.nota("Aún no hay mensajes en este tema.");
     S.H.mensajes.forEach(function (m) {
       var t = aMs(m.ts) || Date.now();
-      if (m.de === "yo") pt.yo(m.texto, t); else pt.alma(String(m.texto || "").replace(/\[\[[^\]]*\]\]/g, "").trim(), t, m);
+      if (m.de === "yo") pt.yo(m.texto, t);
+      else { var lu = m.ui && window.SAUi ? SAUi.leer(m.ui) : null; pt.alma(String((lu && lu.tabla ? lu.texto : m.texto) || "").replace(/\[\[[^\]]*\]\]/g, "").trim(), t, m); }
       if (m.movido) {
         var mv = el("div", "movido"); mv.appendChild(el("span", "", m.movido.texto));
         var dz = el("button", "", "Deshacer"); dz.type = "button";

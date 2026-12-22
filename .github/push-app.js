@@ -267,5 +267,13 @@ function lista(c) { c.ctx.vozAvisos_(SES, { push: { listo: true } }); c.ctx.vozA
   ok(h1.abrir && h1.abrir.t === 'conv' && h1.abrir.id === 'HM4X2B9', '10 · la notificación local lleva lo mismo (vozAvisos)');
 }
 
+/* 11 · Lo privado (tarjetas pedidas en una llamada que siguió por detrás): a OneSignal, sin título, líneas ni dígitos */
+{
+  const c = caja({ props: { ONESIGNAL_APP_ID: 'app', ONESIGNAL_API_KEY: 'os_v2_x' } });
+  const n = c.ctx.vozAvisoPoner_(JUAN, 'Ya tengo lo de la 9876', 'pv1', { resultado: true, origen: 'segundo_plano', privado: true, titulo: 'BAC 9876', datos: ['Q 3,210.45'], historial: false });
+  const b = c.ctx.pushAppCuerpo_(JUAN, n, { app: 'app', key: 'k' });
+  ok(n.privado === true && b.body && !/9876|3,210/.test(JSON.stringify(b.body)), '11 · un aviso privado sale sin montos ni 4 dígitos');
+}
+
 if (fallo) process.exit(1);
 console.log('Todo bien.');

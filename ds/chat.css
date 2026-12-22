@@ -12,6 +12,12 @@
   --chat-mia-bg:#1F1F1F;
   --chat-mia-tinta:#FFFFFF;
   --chat-pelo:#EFEFEF;
+  /* La Tarjeta de datos: el coral del prototipo A en cada banco, el rojo solo en lo urgente y los errores, el verde de lo marcado. */
+  --chat-acento:#B3553E;
+  --chat-urgente:#B3261E;
+  --chat-listo:#3B6339;
+  --chat-listo-bg:#E8F1E7;
+  --chat-listo-borde:#5F8A5E;
   --chat-borde-cuadro:#DDDDDD;
   --chat-sombra-tarjeta:0 2px 6px rgba(0,0,0,.04),0 10px 32px rgba(0,0,0,.09);
   --chat-sans:"Montserrat","Helvetica Neue",Arial,sans-serif;
@@ -331,3 +337,44 @@ input.sa-ui-area{ min-height:44px; }
 .sa-ui-resuelto small:empty{ display:none; }
 .sa-ui-ok{ width:30px; height:30px; border-radius:50%; background:#E8F1E7; color:#5F8A5E; display:grid; place-items:center; flex:none; }
 @media (prefers-reduced-motion: reduce){ .sa-ui-btn, .sa-ui-marca{ transition:none; } }
+
+/* ── La Tarjeta de datos (js/sa-ui.js, pintarDatos; Decisión 146): datos con filas que se marcan ahí mismo. ── */
+.sa-ui-datos{ width:360px; max-width:100%; padding:14px 14px 12px; font-family:var(--chat-sans); color:var(--chat-tinta); }
+.sa-ui-datos-lugar{ width:360px; max-width:100%; }
+.sa-ui-datos-cab{ display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap; gap:2px 10px; margin-bottom:10px; }
+.sa-ui-datos-cab h3{ margin:0; font:600 16px/1.2 var(--chat-sans); }
+.sa-ui-datos-cab span{ font-size:11.5px; color:var(--chat-tenue); }
+.sa-ui-datos-totales{ display:flex; gap:8px; margin-bottom:4px; }
+.sa-ui-datos-totales[hidden]{ display:none; }
+.sa-ui-datos-totales > div{ flex:1; min-width:0; background:var(--chat-otro-bg); border-radius:14px; padding:8px 11px; }
+.sa-ui-datos-totales small{ display:block; font-size:11px; color:var(--chat-tenue); }
+.sa-ui-datos-totales strong{ font-size:15px; font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.sa-ui-datos-seccion{ margin:14px 0 0; font:700 11px/1.3 var(--chat-sans); letter-spacing:.12em; text-transform:uppercase; color:var(--chat-acento); }
+.sa-ui-datos-grupo{ padding:8px 0 4px; }
+.sa-ui-datos-grupo + .sa-ui-datos-grupo{ border-top:1px solid var(--chat-pelo); }
+.sa-ui-datos-gcab{ display:flex; align-items:baseline; justify-content:space-between; gap:8px; font-size:13px; }
+.sa-ui-datos-gcab b{ font-weight:600; }
+.sa-ui-datos-gcab span{ font-size:12px; color:var(--chat-tenue); white-space:nowrap; }
+.sa-ui-datos-gcab .sa-ui-datos-urgente{ color:var(--chat-urgente); font-weight:600; }
+.sa-ui-dato{ display:grid; grid-template-columns:32px minmax(0,1fr) auto; align-items:center; gap:8px; min-height:52px; }
+.sa-ui-dato--ancha{ grid-template-columns:72px minmax(0,1fr) auto; }
+.sa-ui-dato-etiqueta{ font-size:12px; font-weight:600; color:var(--chat-tenue); }
+.sa-ui-dato-valor b{ display:block; font-size:14.5px; font-weight:600; font-variant-numeric:tabular-nums; }
+.sa-ui-dato-valor small{ display:block; font-size:11.5px; line-height:1.3; color:var(--chat-tenue); }
+.sa-ui-dato--hecha .sa-ui-dato-valor b{ color:var(--chat-tenue); text-decoration:line-through; }
+.sa-ui-dato-btn{ box-sizing:border-box; display:inline-flex; align-items:center; justify-content:center; gap:5px; min-width:102px; min-height:44px; padding:0 12px; border:1px solid var(--chat-tinta); border-radius:999px; background:var(--chat-fondo); color:var(--chat-tinta); font:600 13px/1.15 var(--chat-sans); cursor:pointer; -webkit-tap-highlight-color:transparent; transition:background .18s cubic-bezier(.22,.61,.36,1), transform .1s; }
+.sa-ui-dato-btn[hidden]{ display:none; }
+.sa-ui-dato-btn small{ display:block; font-size:10.5px; font-weight:500; white-space:nowrap; }
+.sa-ui-dato-btn[aria-pressed="true"]{ background:var(--chat-listo-bg); border-color:var(--chat-listo-borde); color:var(--chat-listo); }
+.sa-ui-dato-btn:active{ transform:scale(.97); }
+.sa-ui-dato-btn:disabled{ cursor:default; transform:none; }
+.sa-ui-dato-btn:focus-visible{ outline:2px solid var(--chat-tinta); outline-offset:2px; }
+.sa-ui-datos-todo{ gap:6px; margin-top:8px; }
+.sa-ui-datos-todo.sa-ui-datos-listo{ background:var(--chat-listo-bg); color:var(--chat-listo); }
+.sa-ui-datos-nota{ margin-top:8px; font-size:12px; color:var(--chat-urgente); }
+.sa-ui-datos-falta{ margin:8px 0 0; font-size:12px; line-height:1.35; color:var(--chat-urgente); }
+.sa-ui-datos-mas{ display:block; min-height:44px; margin:4px auto -8px; padding:0 14px; border:none; background:transparent; font:500 12.5px/1.2 var(--chat-sans); color:var(--chat-tenue); text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.sa-ui-datos-mas[hidden]{ display:none; }
+.sa-ui-datos-mas:focus-visible{ outline:2px solid var(--chat-tinta); outline-offset:-4px; }
+.sa-ui-datos-nota:empty{ display:none; }
+@media (prefers-reduced-motion: reduce){ .sa-ui-dato-btn{ transition:none; } }

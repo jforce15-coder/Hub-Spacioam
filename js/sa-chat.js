@@ -248,6 +248,7 @@
     if (!x || !m || x === m) return x;
     if (m.id && !x.id) { x.id = m.id; if (m.ts) x.ts = m.ts; }
     ["esfera", "subcategoria", "tema_nombre", "tema", "ui", "canal", "pasos"].forEach(function (c) { if (m[c] && !x[c]) x[c] = m[c]; });
+    if (m.ui && x.ui && x.ui !== m.ui) { var l = UI().leer(m.ui); if (l && l.tabla && !UI().sigueIgual(x.ui, m.ui)) x.ui = m.ui; }   // la Tarjeta de datos: lo último que dice el Hub
     return x;
   };
   /* Juntar una página del historial con lo que ya está (sin repetir) y en orden de hora. */
@@ -370,7 +371,7 @@
         if (sup) {
           /* Tocar: la action vuelve al Hub (o.alAccion); en una superficie local (mensaje viejo), como siempre, el título. */
           var local = /^chat:local/.test(sup.createSurface.surfaceId);
-          var tj = UI().pintar(sup, { doc: doc, alAccion: function (a) {
+          var tj = UI().pintar(sup, { doc: doc, alDato: o.alDato, alPedir: o.alElegir ? function (t) { o.alElegir(t); } : null, alAccion: function (a) {
             if (!local && o.alAccion) o.alAccion(a); else if (o.alElegir) o.alElegir(a.userMessage);
           } });
           if (tj) cuerpo.appendChild(tj);
@@ -428,6 +429,13 @@
       tarjetas: function () { return tarjetas().map(function (t) { var m = t.closest(".sa-chat-msg"); return { id: m && m.getAttribute("data-mid"), t: t }; }).filter(function (x) { return x.id; }); },
       /* Ya no sigue por detrás (llegó la respuesta o venció la espera): nada late. tema: solo esa solicitud. */
       apagar: function (tema) { tarjetas().forEach(function (t) { if (!tema || (t._pasos && t._pasos.seguir === tema)) raiz.SAPasos.apagar(t); }); },
+      /* La Tarjeta de datos ya pintada, con lo que se marcó en otro aparato: se cambia solo si dice otra cosa y nunca mientras
+         guarda un toque (SAUi.sigueIgual). Decisión 146 (docs/decisiones/146-tarjeta-de-datos.md) */
+      refrescar: function (id, ui) {
+        var m = pintados[String(id)], v = m && m.querySelector(".sa-ui-datos"); if (!v || !ui || UI().sigueIgual(v._s, ui)) return false;
+        var n = UI().pintar(ui, { doc: doc, alDato: o.alDato, alPedir: o.alElegir ? function (t) { o.alElegir(t); } : null }); if (!n) return false;
+        v.parentNode.replaceChild(n, v); return true;
+      },
       vaciar: function () { cont.innerHTML = ""; ult = null; pens = null; sepDia = ""; pintados = {}; }
     };
     return api;
@@ -477,6 +485,8 @@
          no, va al Hub con api.accion; sin api.accion (una página vieja), como texto. */
       alAccion: function (a) { if (o.alAccion) o.alAccion(a); else if (o.api && o.api.accion) u.accion(a); else if (o.alElegir) o.alElegir(a.userMessage); else u.enviar(a.userMessage); },
       alSeguir: o.seguir === false ? null : function (t, id) { u.seguir(t, id); },   // «Seguir» en el resumen de pasos (Decisión 147)
+      /* Marcar en una Tarjeta de datos («Pagado»): directo al Hub, sin mensaje tuyo ni «escribiendo», también en una llamada. */
+      alDato: o.api && o.api.accion ? function (a) { return o.api.accion(a); } : null,
       alAbrir: o.alAbrir, estilo: o.estilo, alPensando: o.alPensando,
       alPintar: function () { if (!pintando && !escribe()) { o.hilo.scrollTop = o.hilo.scrollHeight; abajo = true; } }
     });
@@ -587,6 +597,7 @@
         var t0 = tiempo(ya); fundir(ya, m);
         if (tiempo(ya) !== t0 && ya.cid) pt.retocar(ya.cid, tiempo(ya));
         if (m.pasos && ya.cid) pt.pasos(ya.cid, m.pasos);
+        if (ya.cid && ya.ui) pt.refrescar(ya.cid, ya.ui);
         return ya;
       }
       llave(m);
@@ -611,12 +622,17 @@
        trae seguira), el hilo pregunta cada VIG_CADA ms por lo nuevo y pinta esa respuesta en cuanto existe, hasta VIG_MAX ms o
        hasta que llegan las que se esperaban. Con la página oculta no pregunta (vuelve al verse). vigiaSigue() es pura. */
     var VIG = { t: 0, hasta: 0, desde: 0, pend: 0 }, VIG_CADA = 12000, VIG_MAX = 8 * 60000;
+    /* Las Tarjetas de datos a la vista se ponen al día con cada lectura del hilo y al volver a la página. */
+    var datosAlDia = function (r) { (r && r.ok ? r.mensajes || [] : []).forEach(function (m) { if (!m.id || !m.ui) return; var x = S.todas.msgs.filter(function (y) { return String(y.id) === String(m.id); })[0]; if (x) { fundir(x, m); if (x.cid) pt.refrescar(x.cid, x.ui); } }); };
+    var datosVolver = function () { if (!doc.hidden && !VIG.pend && o.api && o.api.hilo && o.hilo.querySelector(".sa-ui-datos")) Promise.resolve(o.api.hilo({ n: 40 })).then(datosAlDia, function () {}); };
+    doc.addEventListener("visibilitychange", datosVolver);
     var vigiaTick = function () {
       clearTimeout(VIG.t); VIG.t = 0;
       if (!VIG.pend || Date.now() > VIG.hasta || !o.api || !o.api.hilo) { VIG.pend = 0; VIG.app = false; pt.apagar(); return; }
       if (doc.hidden) { VIG.t = setTimeout(vigiaTick, VIG_CADA); return; }
       Promise.resolve(o.api.hilo({ n: 12 })).then(function (r) {
         var ids = {}; S.todas.msgs.forEach(function (m) { if (m.id) ids[m.id] = 1; });
+        datosAlDia(r);
         (r && r.ok ? r.mensajes || [] : []).forEach(function (m) {
           if (ids[m.id] || !(vigiaSigue(m, VIG.desde) || (VIG.app && esperaLlega(m, VIG.desde)))) return;
           agregar(m, true); if (m.tema) pt.apagar(m.tema); VIG.pend = Math.max(0, VIG.pend - 1);

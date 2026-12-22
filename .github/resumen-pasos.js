@@ -40,6 +40,7 @@ p = de({ tipo: 'encargo', nombre: 'Limpieza', resumen: 'Encargo cumplido · Limp
 ok(p.t === 'Me respondió' && p.a === 'Limpieza', '1 · y cuando se cumple, quién respondió', p);
 p = de({ tipo: 'encargo', resumen: 'Encargo cumplido · Ya quedó limpio' }); ok(p.t === 'Cerré el encargo' && !p.a && !/limpio/.test(p.t), '1 · sin saber quién: «Cerré el encargo», nunca el resultado como persona', p);
 p = de({ tipo: 'epi', resumen: 'Limpieza · Torre 5 · 2026-12-20 10:00 · Equipo A' });
+ok((x => x.t === 'Anoté el pago de tus tarjetas' && !x.d && !/9876|1,234/.test(JSON.stringify(x)))(D.pasoDeHecha_({ tipo: 'tarjetas', resumen: 'Listo, ya no te recuerdo BAC 9876 · Q 1,234' }, T0)), '1 · el pago de una tarjeta, sin banco, dígitos ni monto');
 ok(p.t === 'Lo agendé en Epi' && /Limpieza/.test(p.d) && p.a === 'Equipo A' && /Torre 5/.test(p.d), '1 · lo que asignó en Epi, a quién', p);
 p = de({ tipo: 'pedido_desarrollo', resumen: 'Pedido a Claude · Cambiar el botón' });
 ok(p.a === 'Claudio' && !/claude/i.test(JSON.stringify(p)), '1 · lo que le pasó a Claudio', p);

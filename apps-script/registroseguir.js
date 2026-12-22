@@ -94,7 +94,7 @@ function regSeguirSolos_(o) {
     /* Con el candado y la fila fresca: si una sesión lo tomó mientras tanto, solo queda anotado el pedido. */
     regSeguirGuardar_([{ id: m.id, cambiar: function (f) {
       var u = (f.ajustes || []).slice(-1)[0], sigue = !!u && Number(u.ts) === ultimo && /^ses/i.test(String(f.quien_espera || ''));
-      if (sigue) { f.estado = 'espera a Claudio'; f.quien_espera = 'Claudio'; f.sesion = 'mp:' + r.micro.id; f.que_falta = 'Claude lo está construyendo (lo tomó solo tras ' + RSEG_HORAS_ + ' h)'; }
+      if (sigue) { f.estado = 'espera a Claudio'; f.quien_espera = 'Claudio'; f.sesion = 'mp:' + r.micro.id; f.que_falta = 'Lo tiene Claudio (lo tomó solo tras ' + RSEG_HORAS_ + ' h)'; }
       if (r.issue && String(f.donde || '').indexOf(r.issue) < 0) f.donde = [f.donde, r.issue].filter(Boolean).join(', ');
       f.ajustes = (f.ajustes || []).concat([{ ts: Date.now(), de: 'sesion', texto: 'Ninguna sesión lo tomó en ' + RSEG_HORAS_ + ' h: Alma se lo pasó a Claude' + (r.issue ? ' (' + r.issue + ')' : '') + '.' }]);
       return true;

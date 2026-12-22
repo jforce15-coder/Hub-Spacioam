@@ -277,6 +277,7 @@ function vigAvisos_(lista, o) {
   var pends = o.pends || [], rets = o.rets || [], decs = null, resueltos = vigResueltosLeer_(), ahora = o.ahora || Date.now();   // o.ahora: para las pruebas (si no, el caso vence a los VIG_RESUELTO_DIAS_ días)
   return lista.filter(function (a) {
     if (!a) return false;
+    if (a.tipo === 'tarjetas_pago' && typeof tarjAvisoPagado_ === 'function') { try { if (tarjAvisoPagado_(a.id)) return false; } catch (e) { console.error('tarjAvisoPagado_: ' + e); } }   // ya marcó «Pagado» en la tarjeta del chat
     if (resueltos.length && vigResueltoDe_(String(a.texto || '') + ' ' + String(a.titulo || '') + ' ' + [].concat(a.datos || []).join(' '), a.ts, ahora, resueltos, /^(segundo_plano|llamada|chat)$/.test(String(a.origen || '')) || !a.conv ? VIG_RESUELTO_GRACIA_MS_ : 0)) return false;   // Juan ya lo dio por resuelto (Decisión 026)
     var pd = callePendDeAviso_(pends, a.id);
     if (pd && pd.tipo === 'atencion' && String(pd.estado) !== 'abierto') return false;

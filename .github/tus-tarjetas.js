@@ -146,6 +146,9 @@ const cls = (e, c) => e.todos(x => x.className.split(' ').includes(c)), esperar 
     const proPagada = s => { ['qtz', 'usd'].forEach(m => T.tarjPagar_(s.tarjetas['promerica:4321'], m, 5)); }, LAS2 = 'qtz,usd';
     let x = paga('ya pagué Promerica', proPagada); ok(x.r.ok && /ya estaba marcada/.test(x.r.respuesta) && x.bac === LAS2, '8 · repetir «Promerica» ya pagada: lo dice y no marca BAC');
     x = paga('ya pagué la 4321', proPagada); ok(/ya estaba marcada/.test(x.r.respuesta) && x.bac === LAS2, '8 · lo mismo por sus 4 dígitos');
+    for (const t of ['BAC en quetzales y Promerica en dólares', 'ya pagué los quetzales de BAC y Promerica']) { x = paga(t); ok(!x.r.ok && /una en una/.test(x.r.error) && x.bac === LAS2, '8 · «' + t + '»: pide una por una y no marca nada'); }
+    x = paga('ya pagué BAC y Promerica'); ok(x.r.ok && x.bac === '', '8 · «BAC y Promerica», sin moneda: marca las dos');
+    x = paga('ya pagué BAC en quetzales y dólares'); ok(x.r.ok && x.bac === '', '8 · una sola tarjeta con las dos monedas: vale para las dos');
     for (const t of ['ya pagué la Visa de Industrial', 'ya pagué la 1111', 'ya pagué todas menos BAC', 'ya pagué el agua']) { x = paga(t, proPagada); ok(!x.r.ok && /¿Cuál pagaste\?/.test(x.r.error) && x.bac === LAS2, '8 · «' + t + '»: pregunta y no marca la única que falta'); }
     for (const t of ['ya pagué', 'ya la pagué', 'ya pagué la tarjeta', 'ya pagué todo']) { x = paga(t, proPagada); ok(x.r.ok && x.bac === '', '8 · «' + t + '» con una sola pendiente: esa'); }
     x = paga('ya pagué en dólares', proPagada); ok(x.r.ok && x.bac === 'qtz', '8 · solo la moneda: los dólares de la única que falta');

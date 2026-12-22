@@ -157,7 +157,7 @@
      filas y su botón, y al final el botón de todas. Se marca al instante; si el Hub no lo guardó, vuelve a como estaba y lo
      dice. Lo marcado se escribe también en la superficie (s): si la pantalla se repinta, sale igual. */
   var pintarDatos = function (s, l, o, doc) {
-    var T = l.tabla, dm = s.createSurface.dataModel = s.createSurface.dataModel || {}, vistas = [], cola = [];
+    var T = l.tabla, dm = s.createSurface.dataModel = s.createSurface.dataModel || {}, vistas = [], cola = [], corre = false;   // cada tarjeta pintada manda su cola; s._ocupada cuenta cuántas guardan
     var mandar = o.alDato || (raiz.ALMA && raiz.ALMA.uiAccion ? function (a) { return raiz.ALMA.uiAccion(a, { canal: "app" }); } : null);
     var el = function (tag, cls, txt) { var e = doc.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
     var tj = el("section", "sa-chat-tarjeta sa-ui-datos"); tj.setAttribute("aria-label", T.titulo); tj.setAttribute("data-superficie", l.surfaceId);
@@ -204,11 +204,11 @@
     var tocar = function (filas, si) {
       if (!filas.length || !mandar) return;
       nota.textContent = ""; filas.forEach(function (f) { f.hecho = si ? "1" : ""; });   // «1»: marcada; la hora la pone el Hub
-      cola.push({ filas: filas, si: si }); ver(); if (!s._ocupada) seguir();
+      cola.push({ filas: filas, si: si }); ver(); if (!corre) { corre = true; s._ocupada = (s._ocupada || 0) + 1; seguir(); }
     };
     var seguir = function () {
-      var x = cola[0]; if (!x) { s._ocupada = false; s._fin = Date.now(); tj.removeAttribute("aria-busy"); guardar(); return; }
-      s._ocupada = true; tj.setAttribute("aria-busy", "true");
+      var x = cola[0]; if (!x) { corre = false; s._ocupada = Math.max(0, (s._ocupada || 0) - 1); s._fin = Date.now(); tj.removeAttribute("aria-busy"); guardar(); return; }
+      tj.setAttribute("aria-busy", "true");
       var fin = function (r) {
         cola.shift(); var est = (r && r.estado) || {}, bien = !!(r && r.ok);
         x.filas.forEach(function (f) {

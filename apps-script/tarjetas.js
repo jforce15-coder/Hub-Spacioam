@@ -412,7 +412,7 @@ var TARJ_SOBRAN_RE_ = /\b(ya|si|he|pague|pagado|pagada|pagadas|pagados|pago|paga
    raro (nombra algo que no es una tarjeta que conozco) }. Pura. */
 function tarjEntiende_(texto, tarjetas) {
   var t = ' ' + String(texto || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '') + ' ', ks = Object.keys(tarjetas || {});
-  var enQ = /\bquetzal|\bq(?=[\s\d.])/.test(t), enD = /\bdolar|\busd\b|\$/.test(t), out = { monedas: enQ === enD ? ['qtz', 'usd'] : enQ ? ['qtz'] : ['usd'], montos: [], cards: [], bancos: [], raro: false };
+  var enQ = /\bquetzal|\bq(?=[\s\d.])/.test(t), enD = /\bdolar|\busd\b|\$/.test(t), out = { monedas: enQ === enD ? ['qtz', 'usd'] : enQ ? ['qtz'] : ['usd'], montos: [], cards: [], bancos: [], raro: false, moneda: enQ || enD, dosMonedas: enQ && enD };
   out.no = /\b(menos|excepto|salvo|no|falta|faltan|todavia)\b/.test(t); out.todas = /\b(todas|todo|ambas|las dos)\b/.test(t);
   out.parte = /\b(minimo|parte|parcial|mitad|cuotas?|abon\w*)\b/.test(t);
   t = t.replace(/(\bq\.?\s*|\bus\s*\$\s*|\$\s*|\busd\s*)?(\d[\d,]*(?:\.\d+)?)(\s*(?:quetzal\w*|dolar\w*|usd\b|q\b))?/g, function (x, antes, n, des) {
@@ -446,6 +446,8 @@ function tarjYaPague_(texto, avisoId, adm, o) {
       marcar = marcar.concat(suyos);
     }
     if (d.raro) return abiertas.length ? cual(abiertas) : { ok: false, error: 'No conozco esa tarjeta: solo leo los estados de cuenta de ' + TARJ_BANCOS_.map(function (x) { return x.nombre; }).join(' y ') + '.' };
+    /* «BAC en quetzales y Promerica en dólares»: la moneda es de cada una y no se adivina cuál va con cuál. */
+    if (marcar.length > 1 && d.moneda && (d.dosMonedas || !d.todas)) return { ok: false, error: 'Dímelas de una en una, para no equivocarme de moneda. ¿Qué pagaste primero?' };
     if (!marcar.length) {
       if (!suyas.length) return yaEsta();
       if (!d.todas && suyas.length > 1) return cual(suyas);

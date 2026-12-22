@@ -353,7 +353,7 @@
 
   function enlazar(r) {
     var pil = r.querySelector(".cv-pil"), campo = pil.querySelector(".cv-campo"), arch = r.querySelector(".cv-arch"), hilo = S.hilo;
-    var mej = pil.querySelector(".cv-mejorar"), lleno = function () { var y = !!campo.value.trim(); pil.classList.toggle("cv-lleno", y); mej.setAttribute("aria-disabled", y ? "false" : "true"); };
+    var mej = pil.querySelector(".cv-mejorar"), env = pil.querySelector(".cv-env"), lleno = function () { var y = !!campo.value.trim(); pil.classList.toggle("cv-lleno", y); mej.setAttribute("aria-disabled", y ? "false" : "true"); if (env) env.setAttribute("aria-disabled", y ? "false" : "true"); };
     campo.addEventListener("input", lleno);
     /* Mejorar en la llamada: lo escrito se mejora con Alma y queda en el campo, sin enviarse (SAComp.mejorar, Decisión 158) */
     mej.addEventListener("click", function () {

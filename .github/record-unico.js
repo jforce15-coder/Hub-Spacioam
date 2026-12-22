@@ -1,4 +1,4 @@
-/* EL BOTÓN RECORD ÚNICO. Decisión 154 (docs/decisiones/154-boton-record-unico.md). Juan eligió el banco A · Consola (la tecla
+/* EL BOTÓN RECORD ÚNICO. Decisión 159 (docs/decisiones/159-boton-record-unico.md). Juan eligió el banco A · Consola (la tecla
    física con LED del área de música) y lo quiso redondo: chico, mediano y grande son círculos y la píldora es una píldora
    completa con ícono + «Record»; mientras graba se mueve con la voz (la gelatina de la roca). Una sola pieza en todas las
    pantallas: js/sa-record.js. Esta revisión cuida:
@@ -91,7 +91,7 @@ const TOPE = {
   'alma/inicio.html': 2, 'js/alma-chatvoz.js': 1,
   /* su dibujo viejo hasta que carga la pieza (sa-record.js lo viste) */
   'js/sa-prueba.js': 1, 'js/sa-nav.js': 4, 'alma/index.html': 1,
-  /* esperan pasar a la pieza (siguiente micro de la Decisión 154) */
+  /* esperan pasar a la pieza (siguiente micro de la Decisión 159) */
   'index.html': 1, 'js/alma-notas.js': 1, 'js/sa-perfil-oficio.js': 1, 'alma/creador.html': 1, 'alma/mapas.html': 2, 'sala/index.html': 2,
 };
 /* el tope es exacto: si un archivo dibuja de más, falla; si ya dibuja menos, hay que bajar su tope (la lista solo baja) */

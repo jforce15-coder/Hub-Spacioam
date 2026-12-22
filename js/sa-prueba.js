@@ -326,7 +326,7 @@
   ].join("");
   function svg(p, sz) { return '<svg viewBox="0 0 24 24" width="' + (sz || 22) + '" height="' + (sz || 22) + '" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + '</svg>'; }
   /* El ícono del micrófono: el micrófono y, encima, el cuadrado de detener (se ve mientras graba: .sap-para). */
-  /* El Botón Record único (js/sa-record.js), Decisión 154 (docs/decisiones/154-boton-record-unico.md): el mismo ícono y el mismo cuerpo redondo con su LED en todas las
+  /* El Botón Record único (js/sa-record.js), Decisión 159 (docs/decisiones/159-boton-record-unico.md): el mismo ícono y el mismo cuerpo redondo con su LED en todas las
      pantallas. recCls da las clases de la pieza; sin sa-record.js en la página queda el dibujo de antes. */
   function recCls(tam) { return w.SARecord ? " " + w.SARecord.clase(tam) : ""; }
   function micIco(sz) { if (w.SARecord) return w.SARecord.icono(sz); return '<span class="sap-mi sap-mi-m">' + svg(ICO.mic, sz) + '</span><span class="sap-mi sap-mi-p">' + svg(ICO.parar, sz) + '</span>'; }
@@ -826,7 +826,7 @@
     }).then(function () { nvLed(); });
   }
   function nvBorrar(cid) { delete NV.mem[cid]; return nvDb().then(function (db) { if (db) { try { db.transaction("n", "readwrite").objectStore("n").delete(cid); } catch (e) {} } }).then(function () { nvLed(); }); }
-  /* El LED del Botón Record (Decisión 154): ámbar fijo mientras quede una nota guardada en el teléfono sin llegar al Hub;
+  /* El LED del Botón Record (Decisión 159): ámbar fijo mientras quede una nota guardada en el teléfono sin llegar al Hub;
      se apaga cuando llega. El rojo de grabando manda (lo pone la clase on). */
   function nvLed(l) {
     /* cuenta solo las llaves (nunca lee el audio); con la lista que ya trae nvAgenda, ni eso */

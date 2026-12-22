@@ -107,8 +107,9 @@ nadie.
 
 ## Sistema visual para el Público de Alma
 Aplica a las páginas que ven terceros y al material de mercadeo. Base: el estilo actual de Alma (crema, tinta, durazno;
-Valky y Montserrat; la roca oficial de `docs/plantillas/roca-quieta.svg`). Cómo se ve al final lo elige Juan mirando
-(prueba «Sistema visual para creativos», A · B · C).
+Valky y Montserrat; la roca oficial de `docs/plantillas/roca-quieta.svg`). Se eligió una mezcla de la prueba «Sistema
+visual para creativos»: la estructura, los botones llenos y las líneas de A con la cabecera de progreso y el Aro cronómetro
+de B, todo con el sistema del inicio. Vive en el **Sistema del público** (`ds/publico.css` + `js/sa-publico.js`, Decisión 153).
 
 **Principios:**
 1. **Una meta por pantalla.** Lo que se hace ahora va grande y arriba; lo demás, fuera o a un toque. (W3C COGA, objetivo

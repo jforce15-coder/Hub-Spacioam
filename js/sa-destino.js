@@ -504,7 +504,7 @@
     var yo = d.querySelector('script[src*="sa-destino.js"]'), base = yo ? yo.src.replace(/sa-destino\.js.*$/, "") : "/js/";
     var s = d.createElement("script"); s.src = base + "sa-compositor.js?v=2026-12-22-record"; s.onload = function () { if (w.SAComp) cb(); }; (d.head || d.documentElement).appendChild(s);
   }
-  /* «Contestar con voz» es el Botón Record en píldora (js/sa-record.js), Decisión 154 (docs/decisiones/154-boton-record-unico.md): ícono + «Record», con su LED. Se
+  /* «Contestar con voz» es el Botón Record en píldora (js/sa-record.js), Decisión 159 (docs/decisiones/159-boton-record-unico.md): ícono + «Record», con su LED. Se
      carga junto a este archivo la primera vez; sin él queda el botón discreto de antes. */
   var recCb = [];
   function conRecord(cb) {
@@ -741,6 +741,8 @@
     if (!TIPOS[t]) return false;
     id = RE.test(String(id || "")) ? String(id) : "";
     inicio(); revisar();
+    /* La notificación del Resumen de la isla abre su tarjeta, con sus renglones y botones (js/resumen-isla.js). Decisión 154 (docs/decisiones/154-el-resumen-de-la-isla.md) */
+    if (t === "noti" && /^av:resumen-/.test(id)) { w.SAResumenPedido = id; if (w.ResumenIsla) ResumenIsla.deAviso(id); return true; }
     if (t === "noti" && /^(av:|pd)/.test(id)) { mensaje(id, previo); return true; }
     ver(t, id);   // la tarjeta sale ya; si resultó resuelta, se dice encima (antes se esperaba al Hub para abrir)
     if (t !== "pend" || !id) return true;

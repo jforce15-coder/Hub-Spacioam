@@ -7,7 +7,7 @@
 #
 # Unir = publicar (18-nov-2026). «sincronizar» publica desde main todas las apps ya cortadas («sincronizar»: true en
 # proyectos.json). Corre solo:
-#   - al unir en el Hub un cambio de apps-script/, login/apps-script/ o proyectos.json (push);
+#   - al unir en el Hub un cambio de apps-script/, login/apps-script/, proyectos.json o el empaque (acortar, compactar, empacar) (push);
 #   - cuando el Hub (Apps Script) ve que cambió la carpeta apps-script de Docs, Hola, Epi o Mi en main: el «Publicar Apps
 #     Script» de cada app le avisa al unir y además el Hub mira cada 5 min (repository_dispatch «publicar»,
 #     apps-script/publicarsolo.js). Así no hace falta ningún secreto en los otros repos;
@@ -15,7 +15,8 @@
 #     18-nov pasaron 12 h sin una sola corrida de las de cada 10 min).
 # Cada corrida sincroniza todas desde el main de ese momento: si GitHub descarta una corrida en espera (concurrency),
 # la siguiente publica lo mismo. La huella es la de la carpeta (árbol de git), no la del commit: una app sin cambios en
-# su carpeta responde sin_cambios y no gasta versiones.
+# su carpeta responde sin_cambios y no gasta versiones. En un proyecto con «acortar» la huella lleva además la marca del
+# acortador (traslado/empacar.js). Salida de emergencia: a mano, con un proyecto y «forzar», publica aunque no haya cambios.
 
 name: Traslado a Workspace
 
@@ -26,6 +27,9 @@ on:
       - "apps-script/**"
       - "login/apps-script/**"
       - "traslado/proyectos.json"
+      - "traslado/acortar.js"
+      - "traslado/compactar.js"
+      - "traslado/empacar.js"
       - "voz-chico/**"
       - "vigia-correo/**"
   repository_dispatch:
@@ -45,6 +49,10 @@ on:
       ref:
         description: "Rama o commit del repo de la app"
         default: main
+      forzar:
+        description: "Emergencia: publicar este proyecto aunque el Mudador diga «sin cambios» (gasta una versión)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -61,8 +69,21 @@ jobs:
       PROYECTO: ${{ inputs.proyecto || 'sincronizar' }}
       CREAR: ${{ inputs.crear || false }}
       REF: ${{ inputs.ref || 'main' }}
+      FORZAR: ${{ inputs.forzar || false }}
     steps:
       - uses: actions/checkout@v4
+
+      # Versión exacta: el acortado usa el acorn que trae Node. La misma que en estandares.yml.
+      # Decisión 021 (docs/decisiones/021-codigo-compactado.md)
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.23.5"
+
+      - name: Forzar es para un solo proyecto
+        if: env.FORZAR == 'true'
+        run: |
+          case "$PROYECTO" in estado|mudador|sincronizar) echo "::error::«forzar» necesita un proyecto (por ejemplo hub), no «$PROYECTO»."; exit 1;; esac
+          [ "$REF" = main ] && [ "$GITHUB_REF_NAME" = main ] || { echo "::error::«forzar» publica solo lo que está en main."; exit 1; }
 
       - name: Elegir el repo de la app
         id: app
@@ -85,7 +106,7 @@ jobs:
         if: steps.app.outputs.repo != ''
         run: |
           for f in ${{ steps.app.outputs.carpeta }}/*.js; do cp "$f" /tmp/x.js; node --check /tmp/x.js; done
-          if [ "${{ steps.app.outputs.repo }}" = "Hub-Spacioam" ]; then python3 .github/nombres-repetidos.py "${{ steps.app.outputs.carpeta }}"; fi
+          if [ "$PROYECTO" = "hub" ]; then python3 .github/nombres-repetidos.py "${{ steps.app.outputs.carpeta }}"; fi
 
       - name: Mandar al Mudador
         env:

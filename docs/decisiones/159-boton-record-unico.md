@@ -1,4 +1,4 @@
-# 154 · El Botón Record único: redondo, con su LED, se mueve con la voz y es el mismo en todas las pantallas
+# 159 · El Botón Record único: redondo, con su LED, se mueve con la voz y es el mismo en todas las pantallas
 **Estado:** vigente
 **Fecha:** 22-dic-2026 (lo eligió Juan el 18-dic-2026) · **Quién decidió:** Juan (qué) · Claude (técnica: cómo)
 
@@ -23,6 +23,9 @@ también las páginas sin sa-nav.
   el LED. Al grabar el ícono pasa al cuadrado de detener.
 - **Dónde está hoy:** las pruebas (barra píldora y pantalla completa), los dos micrófonos del chat (sa-nav), el chat de Alma
   (`alma/index.html`), el dictado (`SAComp.dictar` con `boton`) y «Contestar con voz» (píldora «Record»).
+- **Junto al pedal del Estudio:** la pieza Grabar (el pedal, SAPiezas.grabar, Decisión 136 parte 2) sigue siendo el botón grande
+  del Estudio y de la mesa de trabajo de Los 4, con su anillo y su cuenta. El Botón Record es el de las notas de voz y el
+  dictado en el chat, las pruebas y los avisos. Juntar los dos en una sola pieza es el siguiente micro.
 - **Lo que hace cada uno** (dictar o nota de voz) lo decide su lugar; el botón es uno. Tocarlo otra vez mientras graba
   siempre para y guarda (nunca tira lo dicho).
 - **Sus propios tamaños**, no los de la escala común de la Decisión 136 (16 · 24 · 44 y píldora de 36): Record es un botón

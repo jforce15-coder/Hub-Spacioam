@@ -1,4 +1,4 @@
-/* EL BOTÓN RECORD ÚNICO. Decisión 154 (docs/decisiones/154-boton-record-unico.md).
+/* EL BOTÓN RECORD ÚNICO. Decisión 159 (docs/decisiones/159-boton-record-unico.md).
    Juan eligió el banco A · Consola (el botón físico con su LED, como las teclas del área de música) y lo corrigió: el mismo
    estilo, todo igual, pero REDONDO. Chico, mediano y grande son círculos; la píldora es una píldora completa (ícono + «Record»),
    nunca un cuadrado de esquinas redondeadas. Y reacciona con la voz: mientras graba se agranda y se achica con lo que dice la

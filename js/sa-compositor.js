@@ -80,7 +80,7 @@
     for (var i = 0; i < N; i++) { var b = d.createElement("i"); onda.appendChild(b); barras.push(b); }
 
     var flujo = null, rec = null, partes = [], t0 = 0, reloj = 0, raf = 0, ctx = null, an = null, cancelado = false, fin = false;
-    /* o.boton: el Botón Record que lo abrió (js/sa-record.js), Decisión 154 (docs/decisiones/154-boton-record-unico.md): mientras graba prende su LED rojo, pasa al
+    /* o.boton: el Botón Record que lo abrió (js/sa-record.js), Decisión 159 (docs/decisiones/159-boton-record-unico.md): mientras graba prende su LED rojo, pasa al
        cuadrado y se mueve con la voz (la gelatina de la roca); al terminar vuelve a quieto. */
     var REC = w.SARecord && o.boton ? w.SARecord : null, vivo = REC ? REC.vivo(o.boton) : null;
     function limpiar() {

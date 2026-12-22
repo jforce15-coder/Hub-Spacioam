@@ -124,8 +124,8 @@
   .por .menu button { width: 100%; background: transparent; justify-content: flex-start; border-radius: 10px; min-height: 44px; text-align: left; white-space: normal; }
   .por .menu button:hover, .por .menu button.on { background: #F6F3F0; }
   .por .menu small { display: block; color: var(--tenue); font-weight: 500; font-size: 11px; }
-  .enviar { width: 42px; height: 42px; border-radius: 50%; border: 0; background: #1F1F1F; color: #fff; display: grid; place-items: center; cursor: pointer; flex: none; }
-  .enviar:disabled { opacity: .4; }
+  /* Enviar es la pieza única (SAPiezas.enviar de js/sa-nav.js, Decisión 136 parte 2): aquí solo dónde va. */
+  .enviar { display: grid; margin: 1px; }
   .ventana { font-size: 11.5px; color: var(--tenue); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
   .ventana button { border: 0; background: transparent; color: var(--durazno-t); font-weight: 600; font-size: 11.5px; cursor: pointer; padding: 6px 0; min-height: 32px; }
   .perfil { background: #fff; border-left: 1px solid var(--linea); padding: max(22px, env(safe-area-inset-top)) 18px 22px; display: flex; flex-direction: column; gap: 16px; overflow-y: auto; }
@@ -568,6 +568,7 @@
     ta.oninput = function () { ta.style.height = "auto"; ta.style.height = Math.min(160, ta.scrollHeight) + "px"; env.disabled = !ta.value.trim(); };
     cu.appendChild(ta);
     var env = el("button", "enviar", "➤"); env.type = "button"; env.disabled = true; env.setAttribute("aria-label", notaModo ? "Guardar nota" : "Enviar");
+    if (window.SAPiezas && SAPiezas.enviar) SAPiezas.enviar(env, { etiqueta: notaModo ? "Guardar nota" : "Enviar" });
     env.onclick = function () { mandar(ta, env); };
     cu.appendChild(env); pie.appendChild(cu);
     var v = el("div", "ventana");

@@ -87,4 +87,13 @@ ok(/<script src="\.\.\/js\/resumen-isla\.js\?v=[^"]+"><\/script>/.test(INI), '4 
 ok(/de === "resumen"/.test(PI), '4 · el avance (js/progreso-isla.js) le quita el lugar al resumen');
 ok(/case 'resumen_isla': return json_\(resumenIslaApi_/.test(leer('Código.js')) && /resumenIslaRonda_\(\)/.test(leer('Código.js')), '4 · la acción resumen_isla existe y aprender() corre la ronda');
 
+/* 5. El de prueba del robot (guardar) no pisa al real: la ronda no lo repite y la página lo muestra */
+{
+  const realAntes = PROPS[c.resumenIslaK_(JUAN)];
+  fase = { fase: 'manana', h: 8.5, dia: '2026-12-24' };
+  c.resumenIslaRonda_(); const n0 = AVISOS.length;
+  const g = c.resumenIslaRobot_({ forzar: 'manana', guardar: true });
+  c.resumenIslaRonda_();
+  ok(g.guardado && AVISOS.length === n0 && JSON.parse(PROPS[c.resumenIslaK_(JUAN)]).clave === '20261224_manana' && c.resumenIslaApi_({}, {}).resumen.id === 'resumen-prueba_manana', '5 · el de prueba (robot con guardar) va aparte: no pisa al real ni lo hace repetir, y la isla lo muestra');
+}
 if (fallo) process.exit(1); else console.log('Todo bien.');

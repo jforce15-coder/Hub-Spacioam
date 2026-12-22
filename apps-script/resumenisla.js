@@ -120,6 +120,12 @@ function resumenIslaApi_(ses, b) {
   if (!ses) return { ok: false, error: 'sesion' };   // nunca con la llave vieja del Hub: solo con la sesión
   var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'usuario' };
   if (!esAdminPrincipal_(adm)) return { ok: true, resumen: null };
+  /* el de prueba del robot (guardar), si está vigente, va primero; se guarda aparte */
+  var kp = resumenIslaK_(adm) + '_P', up = null; try { up = JSON.parse(PropertiesService.getScriptProperties().getProperty(kp) || 'null'); } catch (e) {}
+  if (up && up.resumen && !up.visto && Date.now() - Number(up.ts || 0) < RESUMEN_ISLA_VIVE_MIN_ * 60000) {
+    if (b && b.visto) { up.visto = true; PropertiesService.getScriptProperties().setProperty(kp, JSON.stringify(up)); return { ok: true, resumen: null }; }
+    return { ok: true, resumen: Object.assign({ id: 'resumen-' + up.clave }, up.resumen) };
+  }
   var u = resumenIslaUltimo_(adm), vivo = !!(u && u.resumen && !u.visto && Date.now() - Number(u.ts || 0) < RESUMEN_ISLA_VIVE_MIN_ * 60000);
   if (b && b.visto && u && u.resumen) { u.visto = true; PropertiesService.getScriptProperties().setProperty(resumenIslaK_(adm), JSON.stringify(u)); return { ok: true, resumen: null }; }
   /* Tocó su notificación (id «resumen-<clave>»): ese resumen, aunque ya pasó su hora o lo vio. */
@@ -132,7 +138,8 @@ function resumenIslaRobot_(b) {
   if (f) {
     var r = resumenIslaRonda_({ forzar: f }), adm0 = chatPrincipal_();
     /* guardar: lo deja vigente (sin avisar a nadie) para probarlo en la isla del inicio */
-    if (b.guardar && r && adm0) PropertiesService.getScriptProperties().setProperty(resumenIslaK_(adm0), JSON.stringify({ clave: 'prueba_' + f, ts: Date.now(), resumen: r, visto: false }));
+    /* aparte del real (su clave y su hora no se tocan: la ronda no lo repite y «lo que pasó» sigue contando desde el real) */
+    if (b.guardar && r && adm0) PropertiesService.getScriptProperties().setProperty(resumenIslaK_(adm0) + '_P', JSON.stringify({ clave: 'prueba_' + f, ts: Date.now(), resumen: r, visto: false }));
     return { ok: true, forzado: true, guardado: !!(b.guardar && r), resumen: r };
   }
   var adm = chatPrincipal_(), u = adm ? resumenIslaUltimo_(adm) : null;

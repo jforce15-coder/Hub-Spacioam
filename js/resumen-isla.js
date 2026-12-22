@@ -117,7 +117,10 @@
   function deAviso(id) {
     var m = /^av:(resumen-[A-Za-z0-9_]+)/.exec(String(id || "")); if (!m) return;
     w.SAResumenPedido = "";
-    pedir("resumen_isla", { id: m[1] }).then(function (j) { if (j && j.ok && j.resumen) { S.r = j.resumen; abrir(); } });
+    pedir("resumen_isla", { id: m[1] }).then(function (j) {
+      if (j && j.ok && j.resumen) { S.r = j.resumen; abrir(); return; }
+      if (w.SADestino && SADestino.mensaje) SADestino.mensaje(id);   // ya hubo otro resumen: se lee como cualquier aviso
+    });
   }
   w.ResumenIsla = { traer: traer, pintar: pintar, abrir: abrir, deAviso: deAviso, reglas: { texto: texto, libre: libre } };
   if (w.SAResumenPedido) deAviso(w.SAResumenPedido);

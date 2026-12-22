@@ -42,15 +42,15 @@ pasos, restricciones y formato_de_respuesta. Es lenguaje interno: a Juan se le r
 Juan no espera para unir. **Antes del PR** solo lo que tarda segundos: `node --check`, los checks de `estandares.yml`
 y un repaso propio contra el pedido y [ESTANDARES.md](ESTANDARES.md). **Después de unir**, atrás y sin que Juan espere:
 los bots de prueba prueban la versión publicada y, si encuentran algo, abren el aviso y Claude manda el arreglo en un PR
-corto. Nada lento (bots, navegadores) va como requisito antes de unir; la única revisión de subagentes antes del PR es el Consejo.
-**Consejo de expertos** (Juan, 18-dic-2026; Decisión 114): todo trabajo, antes del PR y antes de decirle «listo» a Juan,
-pasa por `/consejo`: varias personas con su profesión (UI/UX, diseño y sistema de estilo de Alma, imágenes, interfaz por
-plataforma, funcionalidad, funciones de Alma, memoria, rendimiento, marketing, calidad) que revisan en paralelo con contexto
-limpio, y una presidencia que dice qué arreglar. Su bloque va en la Evidencia del PR (hay un check).
+corto. Nada lento (bots, navegadores) va como requisito antes de unir; la única revisión de subagentes antes del PR es la de seguridad, en sus casos.
+**Guías del Consejo de expertos** (Juan, 22-dic-2026; Decisión 114): cada experto escribió su guía. Al empezar, `/consejo` carga las de
+ese tipo de trabajo (desde el `main` recién traído; el encargo de un subagente que construye se las manda leer); al terminar
+las compruebas tú y su bloque va en la Evidencia del PR (hay un check). Con llaves, dinero, envíos, datos privados, sesiones o roles revisa además
+`revisor-seguridad`, siempre. Los expertos revisan lo ya unido en la **Auditoría del Consejo**, y lo que encuentran corrige las guías.
 Antes de subir, corre `node .github/revisar-local.js` (~6 s; dice «OK» o solo lo que falla); el hook lo corre solo en cada `git push`.
 **Herramientas de la sesión** (`.claude/`): `/kit` para elegir el proceso del pedido (y `/kit-nuevo` si falta uno); `/checkpoint` al empezar, antes de un cambio grande y al terminar (estado al registro de
 proyectos); el agente `planificador` antes de construir algo con niebla o grande; `revisor-seguridad` si tocas llaves, envíos, sesiones o
-roles; `physics-motion` si cambia cómo se mueve algo de Alma (roca, caída, escenas, ritmo); los equipos del movimiento (`equipo-isla`, `equipo-menu-arriba`, `equipo-los-4`, `equipo-barra-abajo`) si cambia la isla, los menús o Los 4; `equipo-velocidad` si algo tarda en abrir, en volver o en cambiar de pantalla, o antes de sumar algo pesado a una página (que cargue casi al instante: playbooks/equipo-velocidad.md); `actualizador-docs` si cambia una función o un concepto; `/consejo` antes de entregar (pega su bloque en la Evidencia); `/verify` antes de abrir el PR (pega su bloque en la Evidencia);
+roles; `physics-motion` si cambia cómo se mueve algo de Alma (roca, caída, escenas, ritmo); los equipos del movimiento (`equipo-isla`, `equipo-menu-arriba`, `equipo-los-4`, `equipo-barra-abajo`) si cambia la isla, los menús o Los 4; `equipo-velocidad` si algo tarda en abrir, en volver o en cambiar de pantalla, o antes de sumar algo pesado a una página (que cargue casi al instante: playbooks/equipo-velocidad.md); `actualizador-docs` si cambia una función o un concepto; `/consejo` al empezar (tus guías) y antes de entregar (su bloque en la Evidencia); `/verify` antes de abrir el PR (pega su bloque en la Evidencia);
 `/learn` al cerrar una corrección de Juan; `/mercadeo` para estudios de mercado, SEO, textos de venta, lanzamientos o el brief de marca antes de un logo; `/estudio` para videos animados, motions y gráficos en movimiento (Estudio de motion, Decisión 119).
 
 ## 7. El PR es la imagen más chica posible, con prueba
@@ -119,6 +119,6 @@ Nada de transcripciones, fotos ni resúmenes en el repo, los PRs o los issues: e
   toca el prompt de voz o ElevenLabs, espera a Juan (`apps-script/gasto.js`). Español en commits, PRs y textos.
 - Commits terminan con las líneas de atribución que indique la sesión. Ningún identificador de modelo en commits ni PRs.
 - Apps Script junta todos los archivos: un nombre declarado dos veces lo tumba (hay un check).
-- Si cambias `js/sa-nav.js` o `js/alma-client.js`, sube su `?v=` en todas las páginas que lo cargan (hay un check).
+- Si cambias un `js/` que se carga con `?v=`, sube su `?v=` en todas las páginas que lo cargan (hay un check).
 - Nunca pidas ni escribas llaves en el chat ni en el código: van a las Propiedades del script o a los secretos de GitHub.
 - Alma habla simple, «como explicándole a un niño», y trata distinto a cada audiencia (principal, equipo, asociado, externo).

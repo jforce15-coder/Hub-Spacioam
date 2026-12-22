@@ -249,6 +249,7 @@
     if (bt) bt.disabled = true;
     esfera(op, Object.assign({ id: b.id }, extra)).then(function (r) {
       if (!r || !r.ok) { if (bt) bt.disabled = false; decir((r && r.error) || "No pude guardar la decisión."); return; }
+      if (op === "elegir" || (extra && extra.si === true)) try { if (w.SANav && SANav.sonido) SANav.sonido("clave"); } catch (e) {}   // la decisión ya llegó al Hub: botón clave (Sonidos de Alma; Decisión 158 (docs/decisiones/158-sonidos-de-alma.md))
       cerrarHoja(); if (r.dice) decir(r.dice); recibir(r.esferas);
     });
   }

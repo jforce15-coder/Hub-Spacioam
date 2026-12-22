@@ -153,7 +153,7 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 110 | [Nadie de Los 4 queda «trabajando» sin su turno real](110-retomar-lanza-el-turno-real.md) | vigente |
 | 111 | [«Llévame a casa»: Alma pregunta el transporte en el inicio y el Uber queda listo](111-mandado-transporte.md) | vigente |
 | 112 | [El astro tiene vida propia: su carácter sale del movimiento de la siesta](112-astro-con-vida-propia.md) | vigente |
-| 114 | [Todo trabajo pasa por el Consejo de expertos antes de llegarle a Juan](114-consejo-de-expertos.md) | vigente |
+| 114 | [Todo trabajo lleva el criterio del Consejo de expertos: sus guías al trabajar y su auditoría después](114-consejo-de-expertos.md) | vigente |
 | 113 | [Reseñas difíciles: análisis el mismo día, respuesta pública a los 10 días con el sí de Juan](113-resenas-dificiles.md) | vigente |
 | 115 | [Lo trabado de Juan se retoma solo: Los 4 no se quedan atorados](115-los-4-retoman-lo-trabado.md) | vigente |
 | 116 | [Los 4 bloquean el valor de una llave, no la palabra](116-los-4-bloquean-el-valor-de-una-llave.md) | vigente |
@@ -189,8 +189,16 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 148 | [Notas: el aparato guarda primero, Alma ordena por temas y «Implementar» va al cerebro activo; el Navegador baja al menú](148-notas.md) (cambia en parte la 047 y la 144) | vigente |
 | 149 | [Un solo Claudio: las mismas instrucciones en todo cerebro, y un relevo para seguir donde quedó el otro](149-un-solo-claudio.md) | vigente |
 | 150 | [El aviso dice qué pasó, al tocarlo sale ya, y nadie habla encima mientras se revisa](150-el-aviso-dice-lo-que-paso.md) (cambia en parte la 090 y la 117) | vigente |
+| 151 | [Voice ID: Alma reconoce la voz de Juan solo para lo que actúa](151-voice-id-solo-para-lo-que-actua.md) | vigente |
 | 152 | [El reparto de Jam Studio: 20 % neto para Alma y el 80 % por algoritmo entre quienes tocaron](152-reparto-de-jam-studio.md) | vigente |
 | 153 | [El Sistema del público: una sola pieza, hecha con el sistema del inicio, para las páginas que ven terceros](153-sistema-del-publico.md) | vigente |
 | 154 | [El Resumen de la isla: dos veces al día, callado, y lo urgente sigue al momento](154-el-resumen-de-la-isla.md) (cambia en parte la 117) | vigente |
-| 158 | [La Pantalla de Alma: una pieza, con píldoras y formas combinadas, y las barras que no se van](158-pantalla-de-alma.md) (cambia en parte la 056 y la 121) | vigente |
+| 167 | [La Pantalla de Alma: una pieza, con píldoras y formas combinadas, y las barras que no se van](167-pantalla-de-alma.md) (cambia en parte la 056 y la 121) | vigente |
 | 155 | [El progreso dice lo que de verdad pasa: un lugar es de Claudio, la etapa sale de lo que hay y la roca vive en el encabezado](155-el-progreso-dice-la-verdad.md) (cambia en parte la 143) | vigente |
+| 156 | [La caída de vuelta: al volver al inicio, las barras quietas y la roca cae a su lugar](156-volver-quietas-cae.md) (completa el punto 5 de la 138) | vigente |
+| 158 | [Sonidos de Alma: una puerta, sonido del sistema en la app y callan en la llamada](158-sonidos-de-alma.md) | vigente |
+| 160 | [A los socios no se les contacta por lo operativo (ni mensajes, ni tareas, ni propuestas), salvo que Juan lo pida; si escriben, se les contesta](160-socios-sin-contacto-operativo.md) | vigente |
+| 161 | [La Ficha de mis datos: Alma la arma sola, lo que tú corriges manda y el correo solo sugiere](161-ficha-de-mis-datos.md) | vigente |
+| 162 | [En todo chat, junto a Enviar, siempre Nota de voz y Mejorar](162-trio-junto-a-enviar.md) (cambia en parte la 145, la 106 y la 135) | vigente |
+| 164 | [Red de dispositivos: solo nuestros equipos, cifrada desde ya, y lista para abrirse por etapas](164-red-de-dispositivos.md) (amplía la 085) | vigente |
+| 165 | [Publicar el Hub sin versiones: una Entrada fija publicada una vez y el Código vivo en modo desarrollo](165-publicar-sin-versiones.md) (el corte espera el sí de Juan) | vigente |

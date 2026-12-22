@@ -94,8 +94,9 @@ ok(/\.sa-chat-hilo--msn \.sa-chat-burbuja--mia\{[^}]*background:var\(--msn-tuya\
 const pan = leer('alma/index.html');
 ok(/id="llamar"[^>]*aria-label="Llamar a Alma"/.test(pan) && /id="mas3"[^>]*aria-haspopup="menu"/.test(pan), 'Panel: cabecera con llamar y «⋯»');
 ok(['historial', 'fijar', 'desfijar', 'cerrar'].every((m) => new RegExp('data-m="' + m + '"').test(pan)) && />Cargar historial</.test(pan) && />Fijar este tema</.test(pan) && />Quitar lo fijado</.test(pan) && />Cerrar</.test(pan), 'Panel: «⋯» con Cargar historial, Fijar este tema, Quitar lo fijado y Cerrar');
-const pil = (pan.match(/<div class="caja sa-chat-pil"[\s\S]*?<\/div>\s*<\/div>/) || [''])[0], orden = ['id="cam"', 'id="txt"', 'id="mic"', 'id="emo"', 'id="mas"'].map((x) => pil.indexOf(x));
-ok(orden.every((n) => n > 0) && orden.every((n, k) => !k || n > orden[k - 1]), 'Panel: píldora con la cámara a la izquierda y micrófono, emoji e imagen a la derecha');
+const pil = (pan.match(/<div class="caja sa-chat-pil"[\s\S]*?<\/div>\s*<\/div>/) || [''])[0], orden = ['id="cam"', 'id="txt"', 'id="emo"', 'id="mas"', 'id="enviar"'].map((x) => pil.indexOf(x));
+/* El micrófono es Nota de voz y va junto a Enviar con Mejorar (el trío, SAComp.trio, antes de #enviar). Decisión 162 (docs/decisiones/162-trio-junto-a-enviar.md) */
+ok(orden.every((n) => n > 0) && orden.every((n, k) => !k || n > orden[k - 1]) && /SAComp\.trio\(/.test(pan) && /insertBefore\(trio\.el, \$\("enviar"\)\)/.test(pan), 'Panel: píldora con la cámara a la izquierda, emoji e imagen a la derecha y, junto a Enviar, Nota de voz y Mejorar');
 ok(/id="mas"[^>]*aria-label="Foto, archivo y plantillas"/.test(pan) && /SAComp\.mas\(\{[\s\S]*?txt: "Foto"[\s\S]*?txt: "Archivo"/.test(pan), 'Panel: la imagen abre foto, archivo y plantillas (lo que abría el «+»)');
 ok(/SAChat\.emojis\(/.test(pan) && /SAChat\.desplegable\(/.test(pan) && /SAChat\.fijado\.(leer|poner)/.test(pan) && /SAChat\.leerAdjunto\(/.test(pan) && /id="fijado"/.test(pan), 'Panel: emojis, «⋯», lo fijado y los adjuntos con las piezas de js/sa-chat.js');
 ok(JSON.stringify(S.EMOJIS) === JSON.stringify(['👍', '🙏', '😊', '😂', '❤️', '🙌', '👌', '✅', '🎉', '🔥', '🤔', '😅', '👀', '💪', '🏠', '🧹', '🔑', '📅']) && /sa_chat_fijado:/.test(nav) && S.fijado.clave('Juan@Ejemplo.com') === 'sa_chat_fijado:juan@ejemplo.com', 'Lo fijado se guarda con la misma clave que el chat del inicio');

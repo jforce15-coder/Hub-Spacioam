@@ -6,4 +6,4 @@
 - [ ] T2b El widget visible se vuelve la primera burbuja del chat
 - [ ] T3 [H5] Tamaños de la barra de arriba (chica · normal · grande) con el asa y el arrastre · siguiente microproyecto
 - [x] T4 [H1-H6] alma-app · no aplica: el inicio lo pinta la página
-- [x] T5 Documentos: Decisión 158, glosario (Widget combinado), docs/mapa-funciones.json (pantalla-de-alma) y .github/pantalla-alma.js (nube-piensa.js sigue: la nube queda de respaldo)
+- [x] T5 Documentos: Decisión 167, glosario (Widget combinado), docs/mapa-funciones.json (pantalla-de-alma) y .github/pantalla-alma.js (nube-piensa.js sigue: la nube queda de respaldo)

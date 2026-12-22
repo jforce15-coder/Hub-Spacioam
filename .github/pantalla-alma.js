@@ -1,5 +1,5 @@
 /* LA PANTALLA DE ALMA (Juan, 18-dic-2026: eligió A · Una pieza, con píldoras y formas combinadas; registro pjmxsukras783,
-   #1970). Decisión 158 (docs/decisiones/158-pantalla-de-alma.md). Sin navegador y en segundos revisa:
+   #1970). Decisión 167 (docs/decisiones/167-pantalla-de-alma.md). Sin navegador y en segundos revisa:
    1. las reglas puras (AlmaPantalla.reglas): el orden (lo que te toca → pienso → música → avance → frase), la forma (la
       música es combinada), la vuelta (12 s, ‖ la para, tocar la para 60 s, calma = uno quieto) y la música combinada, que
       sale de AlmaGuia.reglas.botones (una sola fuente: aquí nada de copiar la lógica de la música);
@@ -83,7 +83,7 @@ if (!/function viaja\(pares\) \{\s*if \(RM\) return;/.test(cv)) mal('js/alma-cha
 if (/style\.transition\s*=/.test((cv.match(/function viaja\(pares\) \{[\s\S]*?\n  \}\n/) || [''])[0])) mal('js/alma-chatvoz.js, viaja(): con la Web Animations API (e.animate), sin pisar style.transition (las barras guardan su fundido y la física su «none»).');
 
 /* Decisión */
-['js/alma-pantalla.js', 'js/alma-guia.js', 'js/alma-piensa.js', 'js/alma-chatvoz.js'].forEach((f) => { if (!/Decisión 158/.test(leer(f))) mal(f + ': falta la línea «Decisión 158 (docs/decisiones/158-pantalla-de-alma.md)».'); });
+['js/alma-pantalla.js', 'js/alma-guia.js', 'js/alma-piensa.js', 'js/alma-chatvoz.js'].forEach((f) => { if (!/Decisión 167/.test(leer(f))) mal(f + ': falta la línea «Decisión 167 (docs/decisiones/167-pantalla-de-alma.md)».'); });
 
 if (fallas.length) { fallas.forEach((f) => console.log('::error::' + f)); process.exit(1); }
 console.log('✓ La Pantalla de Alma: una pieza (orden, 12 s, ‖, calma), la música combinada desde AlmaGuia.reglas, vidrio líquido, un solo lugar y un solo latido, «Escucha lo que pienso» como widget y las barras que viajan al chat de voz.');

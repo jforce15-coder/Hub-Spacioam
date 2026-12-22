@@ -180,6 +180,7 @@ function envioNotaFreno_(nombre, inp) {
 }
 /* El freno de las herramientas que envían: '' = puede salir; si no, el porqué (para la nota a Alma). adm: quien habla. */
 function envioFreno_(adm, pregunta) {
+  if (typeof VOZID_SIN_ACTUAR_ !== 'undefined' && VOZID_SIN_ACTUAR_) return VOZID_NO_ES_;   // Voice ID frenó: queda el borrador (vozid.js). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
   if (typeof CONSULTA_APROBADA_ !== 'undefined' && CONSULTA_APROBADA_) return '';   // aprobada en Pendientes: es su sí (agentes.js)
   var aj = typeof borradorSiAjeno_ === 'function' ? borradorSiAjeno_(adm, envioTurnoTexto_(), pregunta) : ''; if (aj) return aj;   // un «sí» desde «Seguir» no vale para otra solicitud (pasosresumen.js, Decisión 147)
   if (envioEsNotaTurno_()) { if (ENVIO_FONDO_) ENVIO_FONDO_FRENOS_.push(ENVIO_POR_NOTA_); return ENVIO_POR_NOTA_; }
@@ -381,12 +382,14 @@ function envioFondoPoner_(palabras) {
   var l = (palabras || []).map(function (t) { return String(t == null ? '' : t).trim(); });
   var no = l.filter(function (t) { return !(typeof envioJuzgar_ === 'function' ? envioJuzgar_(t, '', t ? 'Juan: ' + t : '') : envioTurnoConfirma_(t)).ok; });
   ENVIO_FONDO_ = true; ENVIO_FONDO_FRENOS_ = [];
+  if (typeof VOZID_FONDO_VOZ_ !== 'undefined') VOZID_FONDO_VOZ_ = false;   // lo prende solo quien viene de la llamada (vozid.js). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
   ENVIO_TURNO_ = l.length && !no.length ? l.join('\n') : (no[0] || '');
   return true;
 }
 /* Al terminar (también si se cayó): apaga la guardia y, si algo quedó como borrador, «¿Lo envío?» en el chat y el aviso. */
 function envioFondoCerrar_(r) {
   var f = ENVIO_FONDO_FRENOS_ || []; ENVIO_FONDO_ = false; ENVIO_TURNO_ = ''; ENVIO_FONDO_FRENOS_ = [];
+  if (typeof VOZID_FONDO_VOZ_ !== 'undefined') VOZID_FONDO_VOZ_ = false;
   if (!f.length || !r) return r;
   r.sin_si = f[0];
   var cola = 'Todavía no salió nada: faltó tu sí (' + f[0] + '). Quedó como borrador. ¿Lo envío?';

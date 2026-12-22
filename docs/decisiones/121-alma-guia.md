@@ -1,7 +1,7 @@
 # 121 · Alma guía: la frase de Alma con la música y el Moment arriba de la roca
 **Estado:** vigente
 **Fecha:** 18-dic-2026 · **Quién decidió:** Juan (qué: eligió la C) · Claude (técnica: cómo)
-  **Cambió con la Decisión 158:** la frase y la música ya no van sueltas: son widgets de la Pantalla de Alma (la frase con
+  **Cambió con la Decisión 167:** la frase y la música ya no van sueltas: son widgets de la Pantalla de Alma (la frase con
   su Moment en una píldora; la música en el widget combinado, el círculo y la píldora que lo abraza). El lugar y el
   escondite siguen aquí, en #alma-guia.
 

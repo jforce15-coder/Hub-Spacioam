@@ -142,6 +142,7 @@ function doPost(e) {
     if (body.vozChico && !body.hub) { cupoCanal_('Voz'); cupoFuncion_('vozChicoApi_'); return json_(vozChicoApi_(body)); }   // el Hub chico de la voz se enlaza con un token de identidad de alma@ (vozchico.js)
     if (body.sesionesSafari && !body.hub) { cupoCanal_('Otros'); cupoFuncion_('sesSafariApi_'); return json_(sesSafariApi_(body)); }   // las pestañas de Safari de Los 4 (llave propia, sesiones.js R3)
     if (body.escritorioPuente && !body.hub) { cupoCanal_('Otros'); cupoFuncion_('escPuenteApi_'); return json_(escPuenteApi_(body)); }   // la Mac de IA local: tomar y entregar tareas de escritorio (llave propia, escritorio.js). Decisión 085 (docs/decisiones/085-kit-mac-ia-local.md)
+    if (body.redDispositivos && !body.hub) { cupoCanal_('Otros'); cupoFuncion_('rdisPuenteApi_'); return json_(rdisPuenteApi_(body)); }   // Red de dispositivos: alta y mensajes sellados (firmados y cifrados) de cada equipo (reddispositivos.js). Decisión 164 (docs/decisiones/164-red-de-dispositivos.md)
     if (body.nubeIa && !body.hub) { cupoCanal_('Otros'); cupoFuncion_('nubePuenteApi_'); return json_(nubePuenteApi_(body)); }   // la IA local en la nube: la máquina toma y entrega trabajos (llave propia, nubeia.js). Decisión 120 (docs/decisiones/120-ia-local-en-la-nube.md)
     if (body.dsBot) return dsBotApi_(body);                    // revisión automática del design system (token propio)
     if (body.mejora && body.action === 'biblioteca') { cupoCanal_('Otros'); cupoFuncion_('bibliotecaClaude_'); return json_(bibliotecaClaude_(body)); }   // Claudio lee la Biblioteca de Claudio con el lector de su pedido (biblioteca.js)
@@ -3524,6 +3525,7 @@ function aprender() {
   /* Voz híbrida (vozhibrida.js, #1012): una vez al día cierra ayer por modelo (agente y híbrida) y el 7-dic deja el reporte. Ligero: no es fondo. */
   try { vozCreditosSiToca_(); } catch (e) { console.error('vozCreditosSiToca_: ' + e); }
   try { casaVidaSiToca_(); } catch (e) { console.error('casaVidaSiToca_: ' + e); }   // Casa: la llave de la casa, los lunes (casa.js, #1132)
+  paraClaudeTandaSiToca_();   // tandas de relanzar (paraclaude.js)
   try { resenasNegativasAvisar_(); } catch (e) { console.error('resenasNegativasAvisar_: ' + e); }   // reseña de 3 ★ o menos → reporte a Juan (resenas.js; Juan, 10-dic-2026)
   /* Todo lo de aquí es de fondo y se pausa con el cupo en 60 % o más, salvo el agente de Operaciones (rutas y limpiezas: CUPO_NUNCA_). */
   if (!cupoPermite_('fondo')) {
@@ -3742,6 +3744,7 @@ function hubApi_(body) {
       case 'reportes': return json_(reportesApi_(ses, 'lista', body));                      // Centro de mando › Reportes: por proyecto › tema, solo el principal (reportes.js)
       case 'reporteRecurrente': return json_(reportesApi_(ses, 'recurrente', body));        // { id, frecuencia: diaria · semanal · mensual · '' } (reportes.js)
       case 'paginaVer': return json_(pagVerApi_(ses, body));                               // página explicativa: solo administradores, hasta que venza (paginaexplicativa.js · alma/pagina.html)
+      case 'redDispositivos': return json_(rdisHubApi_(ses, body));   // Red de dispositivos: lista, aprobar con la huella o quitar un equipo; solo el principal (reddispositivos.js · Decisión 164)
       case 'escritorioPedir': case 'escritorioEstado': return json_(escHubApi_(ses, body));   // Puente de escritorio: la cola de la Mac de IA local, solo el principal (escritorio.js · Decisión 085)
       case 'gasto': return json_(gastoApi_(ses, body));                                    // Centro de mando › Reportes → Gasto de Alma: el mes, los proveedores y el equipo de ahorro, solo el principal (gasto.js · alma/gasto.html)
       case 'claudioModo': return json_(claudioModoApi_(ses, body));   // Ajustes → Gasto de Alma: dónde trabaja Claudio (claude_code · hibrido · tokens), solo el principal (claudioapi.js)
@@ -3837,6 +3840,7 @@ function hubApi_(body) {
       case 'mejorarCampo': return json_(mejorarCampo_(ses, body));                         // app de Alma: dos toques a Alma con un cuadro de texto activo (campo.js)
       case 'tecladoFicha': return json_(tecladoFichaApi_(ses, body));                     // app de iPad: la ficha del Teclado de Alma { renovar?, medida? } (solo sirve para mejorar textos); solo el principal (teclado.js)
       case 'agentes': return json_(agAccion_(ses, body));                                    // equipo de agentes detrás de Alma (agentes.js · alma/agentes.html)
+      case 'fichaMia': return json_(fichaMiaApi_(ses, body));                             // Ficha de mis datos: la arma Alma desde tu usuario y tu correo, con sugerencias; «Rellenar mis datos» la usa; solo el principal (fichamia.js · alma/mis-datos.html)
       case 'cuatro': return json_(cuatroApi_(ses, body));                                    // Los 4 Fantásticos: la píldora, el panel, encender, una hora más, apagar y Hora loca; solo el principal (cuatro.js)
       case 'esfera': return json_(esferaApi_(ses, body));                                    // La esfera de encargo del inicio: lanzar un pedido a Los 4, en qué va cada una, elegir, seguir y las notas de la mesa; solo el principal (esfera.js)
       case 'sesiones': return json_(sesionesApi_(ses, body));                                // Sesiones de los 4: el latido de la app (turno iPad > iPhone y los pasos de cada pestaña de agente), el resultado, «Listo» y el sí de Juan; solo el principal (sesiones.js)
@@ -3873,6 +3877,7 @@ function hubApi_(body) {
       case 'vozAvisos': return json_(vozAvisos_(ses, body));                              // app de iPhone: avisos para decir al oído, con la voz de Alma (calle.js)
       case 'anilloBle': return json_(anilloBleGuardar_(ses, body));                       // app de iPhone: el Diagnóstico del anillo (Bluetooth) { diagnostico } (anillo.js)
       case 'estabilizadorBle': return json_(estabBleGuardar_(ses, body));                 // app de iPhone: el Explorador del estabilizador (DJI Osmo Mobile 3) { diagnostico }; solo el principal (anillo.js)
+      case 'vozId': return json_(vozIdGuardar_(ses, body));                                 // app de iPhone/iPad: el veredicto de Voice ID de la última frase { voz: { estado } }; solo el principal, sin la huella (vozid.js). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
       case 'jouleRegistro': return json_(jouleRegistroGuardar_(ses, body));               // app de iPhone/iPad: el registro del Joule para Claude { registro }; solo el principal, hoja privada (joule.js)
       case 'jouleLatido': return json_(jouleLatido_(ses, body));                          // un Joule, dos aparatos: el dueño late { id, aparato, estado, respuestas, soltar } → sus órdenes (joule.js)
       case 'jouleEstado': return json_(jouleEstadoApi_(ses, body));                       // { id, orden? } → quién tiene el Joule, su estado y la respuesta de la orden (joule.js)
@@ -6482,6 +6487,7 @@ function dsBotApi_(body) {
       case 'esfera_estado': case 'esfera_seco': return json_(esferaRobot_(body));   // La esfera de encargo en seco: leer (lo real y el simulacro) o un paso del simulacro (ESFERA_SECO sobre CUATRO_SECO); nada se lanza ni se gasta (esfera.js)
       case 'calendario_bloqueo_seco': return json_(bcalPreparar_(String(body.edificio || ''), String(body.desde || '')));   // Bloqueo de calendario en seco: solo lee cuántas noches libres se bloquearían por apartamento (bloqueocal.js); desde vacío = hoy
       case 'nube_ia_estado': case 'nube_ia_pedir': case 'nube_ia_resultado': case 'nube_ia_encender': case 'nube_ia_apagar': case 'nube_ia_preparar': return json_(nubeRobot_(body));   // IA local en la nube: estado y gasto del mes, pedir imagen/video/texto interno, prender, apagar, crear la máquina (nubeia.js, Decisión 120 (docs/decisiones/120-ia-local-en-la-nube.md))
+      case 'red_dispositivos_estado': return json_(rdisEstado_());   // Red de dispositivos: solo leer la lista y la etapa abierta, sin llaves (reddispositivos.js)
       case 'escritorio_estado': case 'escritorio_pedir': return json_(escRobot_(body));   // Puente de escritorio: ver la cola o pedir una tarea «prueba» (Dry-run); «actuar» solo Juan (escritorio.js)
       case 'cuatro_estado': case 'cuatro_seco': case 'cuatro_pendientes': case 'cuatro_reabrir': return json_(cuatroRobot_(body));   // Los 4 Fantásticos en seco: leer o un paso del simulacro (CUATRO_SECO); nada se lanza ni se gasta (cuatro.js); cuatro_reabrir { pedido } retoma un pedido de Juan que quedó trabado (Decisión 115 (docs/decisiones/115-los-4-retoman-lo-trabado.md))
       case 'sesiones_estado': case 'sesiones_probar': return json_(sesionesRobot_(body));   // Sesiones de los 4: el estado y la bitácora, o un paso de verdad en la pestaña de un rol (sin agente; con tarea, espera su lugar en la cola del carril) (sesiones.js)
@@ -6519,6 +6525,7 @@ function dsBotApi_(body) {
       case 'para_alma_estado': return json_(paraAlmaDiag_());   // instrucciones «para-alma»: estado del aviso y código de GitHub, sin textos (paraalma.js)
       case 'para_claude_marcar': return json_(paraClaudeMarcar_(body.id, body.estado, body.nota));
       case 'para_claude_relanzar': return json_(paraClaudeRelanzar_(body));   // { ids, ensayo: true por defecto } → los que quedaron en «fallo» vuelven a la espera y salen con el reintento (paraclaude.js)
+      case 'para_claude_tandas': return json_(paraClaudeTandas_(body));   // { pausar | seguir } → cómo van las tandas de relanzar y los 5 que saldrían (paraclaude.js)
       case 'para_claude_reintentar': return json_(paraClaudeReintentar_());   // los pedidos que no salieron, ya (paraclaude.js)
       case 'para_claude_crear': { const admP = agPrincipal_(); return json_(paraClaudeCrear_(admP, { titulo: String(body.titulo || ''), que_quiere: String(body.que_quiere || ''), literal: String(body.literal || ''), app: body.app || 'Otro', tipo: body.tipo || 'mejora', nivel: body.nivel || '', canal: 'robot', unificar: true, sinChat: true })); }   // un pedido de Juan que se perdió (sin datos personales)
       case 'contacto_clasificar': return json_({ ok: true, ficha: contactoClasificar_(String(body.tel || ''), String(body.contexto || ''), true) });

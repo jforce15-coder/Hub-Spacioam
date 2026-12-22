@@ -4,6 +4,7 @@
    3. Si Google sigue sin cupo, para en el primero y no cuenta el intento; otro error cuenta y a los 6 se deja.
    4. (28-nov) Sin acceso a GitHub (400 «repository access check failed»): igual que sin cupo, y la nota dice qué hacer.
    5. (22-dic) paraClaudeRelanzar_ devuelve a la espera los que quedaron en «fallo»; nunca lo respondido ni lo que está en marcha.
+   6. (22-dic, #2061) Las tandas de relanzar: 5 cada 3 h, errores primero; esperan si la anterior no salió y terminan solas.
    node .github/pedidos-reintento.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -31,7 +32,8 @@ function caja(filas, disparo, props, mas) {
   Object.assign(ctx, { claudioPlanEnDuda_: () => false, microGuardar_: m => { celdas['micro:' + m.id] = m.estado; }, microFilasTodas_: () => [], REG_ORIGEN_SESION_: 'reg',
     microHistorialTexto_: () => '', microParaClaude_: () => ({}), microComoSeguir_: () => '' }, mas || {});
   vm.createContext(ctx);
-  vm.runInContext(CANDADO_ + [varDe('PC_REINTENTO_H_'), sacar('paraClaudeSinCupo_'), sacar('paraClaudeNotaFallo_'), sacar('paraClaudeReintentar_'), sacar('paraClaudeAEspera_'), sacar('paraClaudeMicroEnEspera_'), sacar('paraClaudePrivado_'), sacar('paraClaudeArmarFila_'), sacar('paraClaudeRelanzar_')].join('\n'), ctx);
+  vm.runInContext(CANDADO_ + [varDe('PC_REINTENTO_H_'), sacar('paraClaudeSinCupo_'), sacar('paraClaudeNotaFallo_'), sacar('paraClaudeReintentar_'), sacar('paraClaudeAEspera_'), sacar('paraClaudeMicroEnEspera_'), sacar('paraClaudePrivado_'), sacar('paraClaudeArmarFila_'), sacar('paraClaudeRelanzar_'), sacar('paraClaudeSirveRelanzar_'), varDe('PC_TANDAS_FABRICA_'), sacar('paraClaudeTandasEstado_'), sacar('paraClaudeTandasGuardar_'),
+    sacar('paraClaudeTandaFilas_'), sacar('paraClaudeTandaCandidatos_'), sacar('paraClaudePendientesSinSalir_'), sacar('paraClaudeTandaSiToca_'), sacar('paraClaudeTandaCorrer_'), sacar('paraClaudeTandas_')].join('\n'), ctx);
   return { ctx, disparos, celdas, props };
 }
 const ahora = Date.now(), h = x => 'pc' + (ahora - x * 3600000);
@@ -103,4 +105,37 @@ c = caja([{ id: h(1), estado: 'pendiente', micro: 'z', detalle: 'Proyecto del Re
 c.ctx.paraClaudeReintentar_();
 ok(/PRIVADO pintar el botón/.test(c.disparos[0].instruccion), 'al reenviar vuelve lo que Juan eligió (solo en la instrucción)');
 ok(c.ctx.paraClaudeRelanzar_({}).ok === false, 'relanzar sin ids se niega');
+/* 6. Tandas de relanzar (#2061): solas, 5 cada 3 h, errores primero. */
+const yaEmpezo = () => ({ PC_RELANZAR_TANDAS: JSON.stringify({ desde: ahora - 3600000 }) });
+c = caja(caidas(), () => ({ ok: true }));
+r = c.ctx.paraClaudeTandaSiToca_(Date.UTC(2026, 11, 22, 23, 0));
+ok(r.nada === 'todavía no' && r.proxima === '2026-12-23T00:10:00.000Z' && !Object.keys(c.celdas).length, 'tandas: antes del 23-dic 00:10 UTC no hace nada');
+const siete = [
+  { id: h(70), estado: 'fallo', tipo: 'mejora' }, { id: h(60), estado: 'fallo', tipo: 'mejora' }, { id: h(50), estado: 'fallo', tipo: 'error' },
+  { id: h(40), estado: 'fallo', tipo: 'mejora', prioridad: 'alta' }, { id: h(30), estado: 'fallo', tipo: 'mejora' }, { id: h(20), estado: 'fallo', tipo: 'error' },
+  { id: h(10), estado: 'fallo', tipo: 'mejora' }, { id: h(5), estado: 'PR listo', respuesta: 'Listo', tipo: 'error' }, { id: h(3), estado: 'con Claude', sesion: 's', llave: 'x', tipo: 'error' }
+];
+c = caja(siete, () => ({ ok: true }), yaEmpezo());
+ok(c.ctx.paraClaudeTandas_({}).candidatos.join() === [siete[2].id, siete[5].id, siete[3].id, siete[0].id, siete[1].id].join() && !Object.keys(c.celdas).length, 'tandas: el robot muestra los 5 que salen primero (errores, alta, el más viejo) sin escribir');
+r = c.ctx.paraClaudeTandaSiToca_();
+const est = () => JSON.parse(c.props.PC_RELANZAR_TANDAS);
+ok(r.tanda === 1 && r.en_espera.length === 5 && [2, 5, 3].every(i => r.en_espera.includes(siete[i].id)) && est().hechas === 1, 'tandas: salen exactamente 5, los errores y el de prioridad alta entre ellos');
+ok(Object.keys(c.celdas).filter(k => /:estado$/.test(k)).length === 5 && !c.celdas['9:estado'] && !c.celdas['10:estado'], 'tandas: nunca toca «PR listo» ni lo que está «con Claude» hace menos de 24 h');
+ok(c.ctx.paraClaudeTandaSiToca_().nada === 'todavía no' && est().hechas === 1, 'tandas: la siguiente espera 3 h');
+const cinco = [1, 2, 3, 4, 5].map(x => ({ id: h(x), estado: 'pendiente' })).concat([{ id: h(50), estado: 'fallo', tipo: 'error' }]);
+c = caja(cinco, () => ({ ok: true }), yaEmpezo());
+r = c.ctx.paraClaudeTandaSiToca_();
+ok(r.nada === 'quedan pendientes de la anterior' && !JSON.parse(c.props.PC_RELANZAR_TANDAS).hechas && !Object.keys(c.celdas).length, 'tandas: si la anterior no salió, espera sin contar');
+c = caja([{ id: h(5), estado: 'PR listo', respuesta: 'Listo' }], () => ({ ok: true }), yaEmpezo());
+r = c.ctx.paraClaudeTandaSiToca_();
+ok(r.terminado && JSON.parse(c.props.PC_RELANZAR_TANDAS).terminado && c.ctx.paraClaudeTandaSiToca_().nada === 'terminado', 'tandas: sin trabados, el programa termina');
+c = caja(siete, () => ({ ok: true }), { PC_RELANZAR_TANDAS: JSON.stringify({ desde: ahora - 100 * 3600000, hechas: 10 }) });
+ok(c.ctx.paraClaudeTandaSiToca_().nada === 'terminado' && !Object.keys(c.celdas).length, 'tandas: después de las 10 no hace nada');
+c = caja(siete, () => ({ ok: true }), yaEmpezo());
+c.ctx.paraClaudeTandas_({ pausar: true });
+ok(c.ctx.paraClaudeTandaSiToca_().nada === 'pausado' && !Object.keys(c.celdas).length, 'tandas: en pausa no hace nada');
+ok(c.ctx.paraClaudeTandas_({ seguir: true }).pausado === false && c.ctx.paraClaudeTandaSiToca_().tanda === 1, 'tandas: al seguir, sale la tanda');
+c = caja(siete, () => ({ ok: true }), yaEmpezo(), { paraClaudeHoja_: () => { throw new Error('sin hoja'); } });
+r = c.ctx.paraClaudeTandaSiToca_();
+ok(r.ok === false && /sin hoja/.test(r.error), 'tandas: un error no tumba aprender(); lo dice y sigue');
 process.exit(fallo);

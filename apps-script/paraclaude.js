@@ -222,17 +222,79 @@ function paraClaudeMicroEnEspera_(id) {
    respuesta, vuelven a la espera. No se toca lo respondido, lo que está en marcha, un microproyecto ya listo, unido o cerrado,
    ni el que ya tiene un pedido más nuevo vivo (saldría dos veces). */
 function paraClaudeRelanzar_(b) {
-  var ids = (Array.isArray(b && b.ids) ? b.ids : []).map(String).filter(function (id) { return /^pc\d{6,20}$/.test(id); }).slice(0, 20), ahora = Date.now();
+  var ids = (Array.isArray(b && b.ids) ? b.ids : []).map(String).filter(function (id) { return /^pc\d{6,20}$/.test(id); }).slice(0, 20);
   if (!ids.length) return { ok: false, error: 'faltan los ids' };
+  return paraClaudeAEspera_(ids, paraClaudeSirveRelanzar_(Date.now()), { ensayo: b.ensayo !== false, de_cero: true });
+}
+/* La regla de «trabado», una sola vez: la usan el robot de relanzar y las tandas. (estado, fila, C, filas) → sí o no. */
+function paraClaudeSirveRelanzar_(ahora) {
   var num = function (x) { return Number(String(x).replace(/^pc/, '')); };
-  var sirve = function (estado, r, C, v) {
+  return function (estado, r, C, v) {
     if (!/^fallo/.test(estado) && !(estado === 'con Claude' && !String(r[C.respuesta]) && ahora - num(r[C.id]) > 24 * 3600000)) return false;
     var mid = String(r[C.micro] || ''); if (!mid) return true;
     if (v.some(function (x) { return String(x[C.micro]) === mid && num(x[C.id]) > num(r[C.id]) && !/^fallo/.test(String(x[C.estado])); })) return false;
     var m = null; try { m = microLeer_(mid); } catch (e) {}
     return !m || [MICRO_ESTADOS_.listo, MICRO_ESTADOS_.unido, MICRO_ESTADOS_.cerrado].indexOf(m.estado) < 0;
   };
-  return paraClaudeAEspera_(ids, sirve, { ensayo: b.ensayo !== false, de_cero: true });
+}
+/* Tandas de relanzar (22-dic-2026, Hub #2061): los pedidos trabados del 18 al 22-dic vuelven solos, de 5 en 5 cada 3 h desde el
+   23-dic 00:10 UTC, errores primero (tipo «error», luego prioridad alta o urgente, luego el más viejo), para no llenar otra vez
+   el plan. Corre con aprender() (cada hora, aunque el cupo esté en pausa): la tanda queda «pendiente» y sale con el reintento
+   de la hora siguiente (3 por hora como mucho). Nunca lanza un error: aprender() sigue.
+   Una tanda espera, sin contar, si todavía quedan 5 «pendiente» sin salir; sin trabados, el programa termina. Su avance vive en
+   la Propiedad PC_RELANZAR_TANDAS; el robot para_claude_tandas lo muestra o lo pausa. Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md) */
+var PC_TANDAS_FABRICA_ = { desde: Date.UTC(2026, 11, 23, 0, 10), cada_h: 3, tanda: 5, tandas: 10 };
+function paraClaudeTandasEstado_() {
+  var e = {}; try { e = JSON.parse(PropertiesService.getScriptProperties().getProperty('PC_RELANZAR_TANDAS') || '{}') || {}; } catch (x) { e = {}; }
+  return Object.assign({}, PC_TANDAS_FABRICA_, { hechas: 0, ultima: 0, ids: [], terminado: false, pausado: false }, e);
+}
+function paraClaudeTandasGuardar_(e) {
+  PropertiesService.getScriptProperties().setProperty('PC_RELANZAR_TANDAS', JSON.stringify(Object.assign({}, e, { ids: (e.ids || []).slice(-60) })));
+}
+/* Las últimas 300 filas de la hoja (como el reintento), sin escribir nada. */
+function paraClaudeTandaFilas_() {
+  var sh = paraClaudeHoja_(), n = sh.getLastRow(), C = {}; PARA_CLAUDE_CAB_.forEach(function (k, i) { C[k] = i; });
+  var ini = Math.max(2, n - 300);
+  return { C: C, v: n < 2 ? [] : sh.getRange(ini, 1, n - ini + 1, PARA_CLAUDE_CAB_.length).getValues() };
+}
+/* Los n trabados que salen primero: dentro de la ventana del reintento, con la misma regla del robot, errores primero. */
+function paraClaudeTandaCandidatos_(n) {
+  var t = paraClaudeTandaFilas_(), C = t.C, v = t.v, ahora = Date.now(), sirve = paraClaudeSirveRelanzar_(ahora), desde = ahora - PC_REINTENTO_H_ * 3600000;
+  var num = function (r) { return Number(String(r[C.id]).replace(/^pc/, '')); };
+  var peso = function (r) { return (String(r[C.tipo]) === 'error' ? 0 : 2) + (/^(alta|urgente)$/i.test(String(r[C.prioridad])) ? 0 : 1); };
+  return v.filter(function (r) { return /^pc\d{6,20}$/.test(String(r[C.id])) && num(r) > desde && sirve(String(r[C.estado]), r, C, v); })
+    .sort(function (a, b) { return peso(a) - peso(b) || num(a) - num(b); })
+    .slice(0, n).map(function (r) { return String(r[C.id]); });
+}
+/* Cuántos «pendiente» esperan todavía su salida (sin sesión ni llave, dentro de la ventana), con el criterio del reintento. */
+function paraClaudePendientesSinSalir_() {
+  var t = paraClaudeTandaFilas_(), C = t.C, desde = Date.now() - PC_REINTENTO_H_ * 3600000;
+  return t.v.filter(function (r) { return String(r[C.estado]) === 'pendiente' && !String(r[C.sesion]) && !String(r[C.llave]) && Number(String(r[C.id]).replace(/^pc/, '')) > desde; }).length;
+}
+function paraClaudeTandaSiToca_(ahoraMs) {
+  try { return paraClaudeTandaCorrer_(ahoraMs); } catch (x) { console.error('paraClaudeTandaSiToca_: ' + x); return { ok: false, error: String(x) }; }
+}
+function paraClaudeTandaCorrer_(ahoraMs) {
+  var ahora = ahoraMs || Date.now(), e = paraClaudeTandasEstado_();
+  if (e.terminado || e.pausado || e.hechas >= e.tandas) return { ok: true, nada: e.pausado ? 'pausado' : 'terminado' };
+  var toca = e.desde + e.hechas * e.cada_h * 3600000;
+  if (ahora < toca) return { ok: true, nada: 'todavía no', proxima: new Date(toca).toISOString() };
+  if (paraClaudePendientesSinSalir_() >= e.tanda) return { ok: true, nada: 'quedan pendientes de la anterior' };
+  var ids = paraClaudeTandaCandidatos_(e.tanda);
+  if (!ids.length) { e.terminado = true; paraClaudeTandasGuardar_(e); return { ok: true, nada: 'sin trabados', terminado: true }; }
+  var r = paraClaudeRelanzar_({ ids: ids, ensayo: false });
+  if (!r.ok) return r;   // candado ocupado: a la hora siguiente, no cuenta
+  e.hechas++; e.ultima = ahora; e.ids = (e.ids || []).concat(r.en_espera); paraClaudeTandasGuardar_(e);
+  console.log('Tanda ' + e.hechas + '/' + e.tandas + ': ' + r.en_espera.join(', '));
+  return { ok: true, tanda: e.hechas, en_espera: r.en_espera, dejados: r.dejados };
+}
+/* Robot para_claude_tandas { pausar | seguir }: cómo van las tandas y los 5 que saldrían en la próxima. */
+function paraClaudeTandas_(b) {
+  b = b || {}; var e = paraClaudeTandasEstado_();
+  if (b.pausar || b.seguir) { e.pausado = !!b.pausar; paraClaudeTandasGuardar_(e); }
+  var fin = e.terminado || e.hechas >= e.tandas;
+  return { ok: true, hechas: e.hechas, tandas: e.tandas, pausado: !!e.pausado, terminado: !!fin, ids: e.ids || [],
+    proxima: fin ? '' : new Date(e.desde + e.hechas * e.cada_h * 3600000).toISOString(), candidatos: fin ? [] : paraClaudeTandaCandidatos_(e.tanda) };
 }
 /* Al reenviar un pedido que nació del Registro, vuelve su parte privada (lo que Juan eligió, sus notas, el historial y «no le
    escribas a nadie de fuera»): la fila solo guarda el texto público. Va solo en la instrucción, nunca en el issue. */

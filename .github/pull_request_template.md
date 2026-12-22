@@ -7,13 +7,16 @@
 - **Después:**
 
 ### Consejo
-<!-- El bloque de /consejo (Consejo de expertos, Decisión 114): un renglón por miembro que se sentó y su «Resultado».
-     Lo revisa .github/consejo.js --pr. Si el cambio es chico y todo es tinta: «Consejo: no aplica: <por qué>». -->
-Consejo · <tipo> · <N> expertos · <R> ronda(s)
-Marta · Funcionalidad         OK
-Raúl · Funciones de Alma      OK
-Mateo · Calidad y técnicas    OK
-Resultado                     OK, listo para entregar
+<!-- Las guías del Consejo (/consejo, Decisión 114): un renglón por guía de tu tipo (node .github/consejo.js --guias=<tipo>) con qué
+     comprobaste y cómo. «Seguridad» solo si toca llaves, dinero, envíos, datos privados, sesiones o roles. Lo revisa
+     .github/consejo.js --pr. Si el cambio es chico y todo es tinta: «Consejo: no aplica: <por qué>». -->
+Guías · <tipo>
+Funcionalidad        <qué comprobaste y cómo>
+Funciones de Alma    <…>
+Calidad              <…>
+<las de tu tipo>     <…>
+Toca                 <nada delicado | qué toca>
+Resultado            <OK, listo para entregar>
 
 ## Peligros al unir
 <!-- Qué puede romperse, qué hay que unir antes, qué hay que volver a copiar o configurar. «Ninguno» si es así. -->

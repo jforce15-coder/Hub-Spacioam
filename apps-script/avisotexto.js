@@ -204,6 +204,10 @@ function avisoTexto_(tipo, d) {
       texto: 'El cupo de Google va en ' + (Number(d.pct) || 0) + ' %; cuido lo último para responder a huéspedes.',
       datos: [lin('Desde', (Number(d.desde) || 94) + ' %: esperan lo de fondo, lo pedido y el Modo inicio; huéspedes, la voz y el chat siguen'),
         d.hora ? lin('A este ritmo', 'se llega cerca de las ' + d.hora) : (d.dura !== '' && d.dura != null ? lin('A este ritmo', 'la reserva dura ' + d.dura + ' h') : ''), 'Dónde: Centro de mando → Reportes → Cupos de Google e IA'] }; break;
+    /* El Resumen de la isla (resumenisla.js): dos veces al día, callado; la frase y sus renglones. Decisión 154 (docs/decisiones/154-el-resumen-de-la-isla.md) */
+    case 'resumen_isla': out = { titulo: d.franja === 'tarde' ? 'Resumen de la tarde' : 'Resumen de la mañana',
+      texto: 'Tu resumen de la ' + (d.franja === 'tarde' ? 'tarde' : 'mañana') + ': ' + (Number(d.n) === 1 ? '1 cosa.' : (Number(d.n) || 0) + ' cosas.'),
+      datos: (d.lineas || []).map(function (x) { return lin(x && x.k, x && x.v); }) }; break;
     default: out = { titulo: '', texto: avisoCorto_(d.texto, 400), datos: [] };
   }
   out.texto = avisoSinDatos_(out.texto);

@@ -199,7 +199,7 @@ function doPost(e) {
     const datos0 = Object.assign({}, pre, fotos.length ? { fotos: fotos } : {});
     const sh = hoja_(CFG.TAB_COLA);
     sh.appendRow([new Date().toISOString(), msgId, convId, s_(d.conversation_id),
-      s_(d.sender && d.sender.first_name) || s_(pre.huesped), texto.slice(0, 2000), 'pendiente', 0, '', '',
+      celdaTexto_(s_(d.sender && d.sender.first_name) || s_(pre.huesped)), celdaTexto_(texto.slice(0, 2000)), 'pendiente', 0, '', '',
       Object.keys(datos0).length ? JSON.stringify(datos0) : '']);
 
     props.setProperty('ALMA_ACTIVO', '1');
@@ -4809,7 +4809,7 @@ function hubResponder_(resId, texto, quien, canal, adj) {
   if (!resId || (!texto && !items.length)) return { ok: false, error: 'faltan datos' };
   if (items.length && String(resId).indexOf('op:') === 0) return { ok: false, error: 'Aquí no se mandan archivos: usa la foto del chat de la roca.' };
   /* Chat operativo: el administrador escribe a ALMA desde la misma interfaz de conversaciones. */
-  if (String(resId).indexOf('op:') === 0) { const adm = adminPorEmail_(String(resId).slice(3)); const r = opProcesar_(adm, texto, 'hub', []); return r.ok ? { ok: true, alma: r.alma } : r; }
+  if (String(resId).indexOf('op:') === 0) { const adm = adminPorEmail_(String(resId).slice(3)); const r = opProcesar_(adm, texto, 'hub', []); return r.ok ? chatRespVista_({ ok: true, alma: r.alma }) : r; }
   /* Instagram y Messenger (redesmeta.js, #888 T5): por la red donde escribió, con su ventana de 24 h (7 días con la etiqueta de agente humano). */
   if (/^(ig|fb):/.test(String(resId))) {
     if (items.length) return { ok: false, error: 'Por ' + (String(resId).indexOf('ig:') === 0 ? 'Instagram' : 'Messenger') + ' todavía solo sale texto.' };
@@ -5244,7 +5244,7 @@ function waEntrante_(m, nombre, o) {
     tipo: res ? (pre.tipo || 'reserva') : cat, checkin: pre.checkin, checkout: pre.checkout, canal: pre.canal || 'whatsapp', wa: wa, ultimo_canal: 'whatsapp',
     ultimo_texto: (m.type === 'audio' ? texto : texto.replace(/\[envió una foto[^\]]*\]/, '[foto]')).slice(0, 300), ultimo_de: 'guest', ultimo_ts: ts, ultimo_guest_ts: ts });
   pushNuevo_(convId, pre.huesped || nombre || '+' + wa, pre.propiedad || 'WhatsApp', (m.type === 'audio' ? 'Nota de voz: ' : '') + texto.replace(/\[envió una foto[^\]]*\]/, 'Envió una foto'));
-  hoja_(CFG.TAB_COLA).appendRow([new Date().toISOString(), s_(m.id), convId, '', pre.huesped || nombre, texto.slice(0, 2000), 'pendiente', 0, '', '',
+  hoja_(CFG.TAB_COLA).appendRow([new Date().toISOString(), s_(m.id), convId, '', celdaTexto_(pre.huesped || nombre), celdaTexto_(texto.slice(0, 2000)), 'pendiente', 0, '', '',
     JSON.stringify(Object.assign({}, pre, { canal: 'whatsapp', wa: wa, categoria: cat, actor: actor }, media.filter(u => /thumbnail/.test(u)).length ? { fotos: media.filter(u => /thumbnail/.test(u)) } : {}))]);
   const props = PropertiesService.getScriptProperties();
   props.setProperty('ALMA_ACTIVO', '1'); props.setProperty('ULTIMO_POST', String(Date.now()));
@@ -6229,6 +6229,7 @@ function opHiloHub_(email, filtro) {
   let filas = opFilas_(String(email || '').toLowerCase(), 3000).filter(m => (!fe || (m.esfera || 'Propósito') === fe) && (!fs || m.subcategoria === fs)).slice(-300);
   try { filas = decChatSinOpciones_(filas); } catch (e) { console.error('decChatSinOpciones_: ' + e); }   // casos ya cerrados: sin sus opciones (decisiones.js)
   try { filas = uiConSuperficie_(filas); } catch (e) { console.error('uiConSuperficie_: ' + e); }   // los de antes de la columna «ui», con su superficie (ui.js)
+  filas = filas.map(chatDicho_);   // solo lo que Alma dice, nunca lo que piensa (chatdicho.js; Juan, 18-dic-2026)
   const ICON = { tarea: 'Tarea creada', hecha: 'Tarea cerrada', comentario: 'Comentario', epi: 'Agendado en Epi', nota: 'Nota guardada' };
   const extra = m => (m.tarjeta && tvLineaChat_(m.tarjeta) ? '\n\n' + tvLineaChat_(m.tarjeta) : '') + ((m.acciones || []).length ? '\n\n' + m.acciones.map(a => '· ' + (a.error ? 'No se pudo · ' : (ICON[a.tipo] || 'Hecho') + ' · ') + a.resumen + (a.error ? ' (' + a.error + ')' : '')).join('\n') : '');
   /* Con superficie, lo de abajo (la tarjeta de la llamada, lo que hizo) va también en su texto (el Hub pinta ese texto). */

@@ -166,7 +166,7 @@ function listaFuentes_(adm, o) {
       var c = {}; try { c = JSON.parse(f.contexto || '{}') || {}; } catch (e) {}
       var t = listaMs_(f.creado), urg = /rojo|escal|urgen|emergen/i.test(String(f.origen || '') + ' ' + String(f.motivo || ''));
       /* El motivo a veces es una clave interna («urgente_sin_solucion»): entonces, lo que pasó en palabras. */
-      var mot = /^[a-z0-9_]+$/.test(String(f.motivo || '')) ? String(c.texto || '').replace(/\s+/g, ' ').slice(0, 80) || 'un caso de huésped' : String(f.motivo || 'un caso de huésped');
+      var mot = decMotivoLegible_(f, c).slice(0, 80) || 'un caso de huésped';
       var it = { id: 'dc:' + f.id, fuente: 'decision', fid: String(f.id), titulo: 'Decidir: ' + mot.slice(0, 100), detalle: String(c.texto || '').slice(0, 240),
         nivel: urg && !(ahora - t > LISTA_DEC_VIEJA_H_ * 3600000) ? 1 : 2, callada: ahora - t > LISTA_DEC_VIEJA_H_ * 3600000, creado: t, espera: t, actividad: t, conv: String(f.resId || ''), url: decEnlace_(f.resId), tipo: 'decision', huesped: jornadaPilaL_(c.huesped), propiedad: String(c.propiedad || '').slice(0, 30) };
       porConv[it.conv] = it; out.push(it);

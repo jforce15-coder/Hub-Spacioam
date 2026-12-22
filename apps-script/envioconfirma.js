@@ -180,6 +180,7 @@ function envioNotaFreno_(nombre, inp) {
 }
 /* El freno de las herramientas que envían: '' = puede salir; si no, el porqué (para la nota a Alma). adm: quien habla. */
 function envioFreno_(adm, pregunta) {
+  if (typeof VOZID_SIN_ACTUAR_ !== 'undefined' && VOZID_SIN_ACTUAR_) return VOZID_NO_ES_;   // Voice ID frenó: queda el borrador (vozid.js). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
   if (typeof CONSULTA_APROBADA_ !== 'undefined' && CONSULTA_APROBADA_) return '';   // aprobada en Pendientes: es su sí (agentes.js)
   var aj = typeof borradorSiAjeno_ === 'function' ? borradorSiAjeno_(adm, envioTurnoTexto_(), pregunta) : ''; if (aj) return aj;   // un «sí» desde «Seguir» no vale para otra solicitud (pasosresumen.js, Decisión 147)
   if (envioEsNotaTurno_()) { if (ENVIO_FONDO_) ENVIO_FONDO_FRENOS_.push(ENVIO_POR_NOTA_); return ENVIO_POR_NOTA_; }

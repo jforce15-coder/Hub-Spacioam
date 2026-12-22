@@ -38,7 +38,7 @@
     }
   },
   "enviar": {
-    "_": "La pieza Enviar (SAPiezas.enviar en js/sa-nav.js; PiezaEnviar en la app): el círculo de la píldora C del chat, gris con la flecha clara hacia arriba. oscuro: en una pantalla de noche (color-scheme oscuro, como Mapas) el círculo se vuelve claro con la flecha gris, para no perderse en el fondo. lado: el círculo; toque: su área para el dedo; apagado: su opacidad sin texto (se apaga, nunca se esconde en el chat escrito: Decisión 145).",
+    "_": "La pieza Enviar (SAPiezas.enviar en js/sa-nav.js; PiezaEnviar en la app): el círculo de la píldora C del chat, gris con la flecha clara hacia arriba. oscuro: donde su fondo sigue la noche de la página (la barra de Mapas, clase sa-env-tema) el círculo se vuelve claro con la flecha gris; los chats son siempre de día y ahí no cambia. lado: el círculo; toque: su área para el dedo; apagado: su opacidad sin texto (se apaga, nunca se esconde en el chat escrito: Decisión 145).",
     "lado": 40, "toque": 44, "fondo": "#3E3F3F", "flecha": "#FFFDFB", "apagado": 0.35,
     "oscuro": { "fondo": "#EFEAE5", "flecha": "#3E3F3F" }
   },

@@ -9025,9 +9025,12 @@
   function piezaEnviarCss() {
     if (d.getElementById("sap-enviar-css")) return;
     var ENV = PIEZAS.enviar, st = d.createElement("style"); st.id = "sap-enviar-css";
-    st.textContent = "button.sa-env{position:relative;width:" + ENV.lado + "px;height:" + ENV.lado + "px;flex:none;border:0;padding:0;border-radius:50%;place-items:center;cursor:pointer;background:" + ENV.fondo + ";color:" + ENV.flecha + ";background:light-dark(" + ENV.fondo + "," + ENV.oscuro.fondo + ");color:light-dark(" + ENV.flecha + "," + ENV.oscuro.flecha + ");-webkit-tap-highlight-color:transparent;transition:opacity .18s cubic-bezier(.22,.61,.36,1),transform .12s cubic-bezier(.22,.61,.36,1)}" +
+    st.textContent = "button.sa-env{position:relative;width:" + ENV.lado + "px;height:" + ENV.lado + "px;flex:none;border:0;padding:0;border-radius:50%;place-items:center;cursor:pointer;background:" + ENV.fondo + ";color:" + ENV.flecha + ";-webkit-tap-highlight-color:transparent;transition:opacity .18s cubic-bezier(.22,.61,.36,1),transform .12s cubic-bezier(.22,.61,.36,1)}" +
       /* el toque siempre mide «toque», aunque una pantalla achique el círculo */
       "button.sa-env::before{content:'';position:absolute;left:50%;top:50%;width:" + ENV.toque + "px;height:" + ENV.toque + "px;transform:translate(-50%,-50%)}" +
+      /* .sa-env-tema: solo donde el fondo de Enviar sigue el día y la noche de la página (la barra de Mapas); los chats son
+         siempre de día y ahí la pieza no cambia */
+      "button.sa-env.sa-env-tema{background:light-dark(" + ENV.fondo + "," + ENV.oscuro.fondo + ");color:light-dark(" + ENV.flecha + "," + ENV.oscuro.flecha + ")}" +
       "button.sa-env svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}" +
       "button.sa-env:active{transform:scale(.92)}" +
       "button.sa-env[aria-disabled=true],button.sa-env:disabled{opacity:" + ENV.apagado + ";pointer-events:none;cursor:default}" +

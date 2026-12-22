@@ -148,7 +148,7 @@ ok(EN.lado >= 36 && EN.toque === 44 && EN.toque >= EN.lado && /^#[0-9A-F]{6}$/i.
   '6 · Enviar en piezas.json: círculo de ' + EN.lado + ', toque de ' + EN.toque + ', fondo ' + EN.fondo + ', flecha ' + EN.flecha + ', apagado ' + EN.apagado);
 ok(/SAP\.enviar = function \(b, o\)/.test(nav) && /SAP\.enviarHTML = piezaEnviarHTML/.test(nav) && /piezaEnviarHTML\("san-env", false\)/.test(nav) && /var ENV = PIEZAS\.enviar/.test(nav),
   '6 · la pieza Enviar vive en js/sa-nav.js (SAPiezas.enviar y enviarHTML), toma sus números de PIEZAS.enviar y el chat del Hub la usa');
-const USAN_ENV = { 'js/alma-chatvoz.js': /enviarHTML\("cv-env"/, 'alma/mapas.html': /class="redondo sa-env"/, 'alma/claudio.html': /class="enviar sa-env"/, 'alma/index.html': /class="sa-chat-env sa-env"/, 'alma/bandeja.html': /SAPiezas\.enviar\(env/, 'alma/conversaciones.html': /SAPiezas\.enviar\(en, \{ listo: false \}\)/ };
+const USAN_ENV = { 'js/alma-chatvoz.js': /enviarHTML\("cv-env"/, 'alma/mapas.html': /class="redondo sa-env sa-env-tema"/, 'alma/claudio.html': /class="enviar sa-env"/, 'alma/index.html': /class="sa-chat-env sa-env"/, 'alma/bandeja.html': /SAPiezas\.enviar\(env/, 'alma/conversaciones.html': /SAPiezas\.enviar\(en, \{ listo: false \}\)/ };
 const noUsan = Object.keys(USAN_ENV).filter((f) => !USAN_ENV[f].test(leer(f)));
 ok(!noUsan.length, '6 · el chat de voz, Mapas, Claudio, el chat del Hub, Bandeja y Conversaciones usan la pieza Enviar' + (noUsan.length ? ': no la usan ' + noUsan.join(', ') : ''));
 const DOBLES_ENV = [

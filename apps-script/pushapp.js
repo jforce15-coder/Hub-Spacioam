@@ -113,7 +113,7 @@ function pushAppCuerpo_(adm, a, ll) {
   if (a.origen === 'encargo' || datos.rol) datos.los4 = true;
   /* Pago de tarjetas (tarjetas.js): ni montos ni dígitos de la tarjeta en la pantalla bloqueada ni en OneSignal; solo el
      texto de entrada, sin los 4 dígitos. Los montos se ven dentro de la app. Decisión 131 (docs/decisiones/131-tarjetas-sin-ia.md) */
-  var privado = /^tarjetas_/.test(String(a.tipo || ''));
+  var privado = !!a.privado || /^tarjetas_/.test(String(a.tipo || ''));
   if (privado) texto = texto.replace(/\s*\b\d{4}\b/g, '').replace(/\s+/g, ' ').trim();
   if (ver && !privado && s.titulo && s.lineas && s.lineas.length) { datos.titulo = String(s.titulo).slice(0, 60); datos.lineas = s.lineas.slice(0, 3); }
   return { tipo: tipo, body: {

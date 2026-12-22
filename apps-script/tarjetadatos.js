@@ -10,7 +10,7 @@
    Decisión 146 (docs/decisiones/146-tarjeta-de-datos.md). Revisión: .github/tus-tarjetas.js. */
 
 /* Las fuentes que se marcan desde una tarjeta: { marcar(adm, filas, si), estado(filas) }. marcar → { ok, respuesta | error,
-   estado }; estado → { fila: { hecho: cuándo o '', fija: ya no se toca } }. Cerrado: una fuente que no está aquí no existe. */
+   estado }; estado → { fila: { hecho: cuándo o '', fija: ya no se toca, detalle y urgente: los de su grupo hoy (opcionales) } }. Cerrado: una fuente que no está aquí no existe. */
 function datoFuente_(id) {
   if (id === 'tarjetas') return { marcar: tarjMarcarFilas_, estado: tarjEstadoFilas_ };   // tarjetas.js
   return null;
@@ -41,6 +41,7 @@ function datosSuperficie_(o) {
   });
   var root = { id: 'root', component: 'TarjetaDatos', titulo: uiCorta_(o.titulo, UI_LIM_.titulo), children: grupos.map(function (g) { return g.id; }) };
   poner(root, 'detalle', uiCorta_(o.detalle, UI_LIM_.detalle)); if (o.totales && o.totales.length) root.totales = o.totales;
+  poner(root, 'nota', uiCorta_(o.nota, UI_LIM_.detalle)); if (o.mas) root.mas = o.mas;
   poner(root, 'todo', o.todo); poner(root, 'todoHecho', o.todoHecho);
   var s = { version: UI_VERSION_, createSurface: { surfaceId: 'chat:nuevo', catalogId: UI_CATALOGO_, components: [root].concat(grupos, filas), dataModel: { texto: '', hechos: hechos, fijas: fijas } } };
   var mal = uiValidar_(s); if (mal) console.error('datosSuperficie_: ' + mal);
@@ -67,7 +68,7 @@ function datosTexto_(s) {
   return l.tabla.grupos.map(function (g) {
     var cab = (g.seccion && g.seccion !== sec ? '*' + g.seccion + '*\n' : '') + [g.titulo, g.detalle].filter(Boolean).join(' · '); sec = g.seccion;
     return cab + g.filas.map(function (f) { return '\n• ' + f.etiqueta + ' ' + f.valor + (f.hecho ? ' · ' + (f.boton || 'Listo') + ' ' + f.hecho : f.detalle ? ' · ' + f.detalle : ''); }).join('');
-  }).join('\n\n');
+  }).concat(l.tabla.nota ? [l.tabla.nota] : []).join('\n\n');
 }
 
 /* Tocó un botón de la tarjeta: context { fuente, filas (o fila), marcar: 1 | 0 } → { ok, estado: { fila: { hecho, fija } },
@@ -94,6 +95,24 @@ function datosAlDia_(mensajes) {
     if (!leidos[i] || !leidos[i].length) return m;
     var dm = m.ui.createSurface.dataModel || {}, hechos = Object.assign({}, dm.hechos), fijas = Object.assign({}, dm.fijas);
     leidos[i].forEach(function (f) { var e = est[f.fuente][f.fila]; if (!e) return; if (e.hecho) hechos[f.id] = e.hecho; else delete hechos[f.id]; if (e.fija) fijas[f.id] = 1; else delete fijas[f.id]; });
-    return Object.assign({}, m, { ui: uiActualizar_(m.ui, { hechos: hechos, fijas: fijas }) || m.ui });
+    var n = uiActualizar_(m.ui, { hechos: hechos, fijas: fijas }); if (!n) return m;
+    n.createSurface.components.forEach(function (g) {   // el texto del grupo («Vence hoy») y si va resaltado, los de hoy
+      if (g.component !== 'GrupoDatos') return;
+      var f = leidos[i].filter(function (x) { return g.children.indexOf(x.id) >= 0; })[0], e = f && est[f.fuente][f.fila]; if (!e || e.detalle == null) return;
+      g.detalle = uiCorta_(e.detalle, UI_LIM_.detalle); if (e.urgente) g.urgente = true; else delete g.urgente;
+    });
+    return Object.assign({}, m, { ui: n });
+  });
+}
+
+/* El historial del chat de Juan sin lo de sus tarjetas, para quien NO es Juan: la llamada de su familia (vozFamilia_, voz.js) y
+   el issue público (paraAlmaEjecutar_, paraalma.js). Se va el mensaje con Tarjeta de datos, el que marcó tarjetas y el que
+   habla de una tarjeta o de un estado de cuenta con un monto. */
+function historialSinPrivado_(filas) {
+  return (filas || []).filter(function (f) {
+    var c = f && f.ui && f.ui.createSurface && f.ui.createSurface.components, t = String(f && f.texto || '');
+    if (c && c[0] && c[0].component === 'TarjetaDatos') return false;
+    if ((Array.isArray(f && f.acciones) ? f.acciones : []).some(function (a) { return a && a.tipo === 'tarjetas'; })) return false;
+    return !(/tarjeta|estado de cuenta|contado|m[ií]nimo|\bbac\b|promerica/i.test(t) && /\d[\d,]*\.\d{2}|\b\d{4}\b|(?:\bQ|\$)\s?\d|\d\s*(?:quetzal|d[oó]lar)/i.test(t));
   });
 }

@@ -7846,9 +7846,9 @@ class Component extends DCLogic {
           var opcA = supA && !supA.resuelto && supA.opciones.length ? supA : null;
           if (supA && supA.tabla) {
             it.hayDatos = true;
-            it.datosRef = function (el) {   // el mismo mensaje no se vuelve a pintar: lo marcado y el foco se quedan
-              if (!el || el._ui === m.ui) return; el._ui = m.ui; el.textContent = "";
-              var tD = SAUi.pintar(m.ui, { doc: document, alDato: function (a) { return self.hubApi("uiAccion", { accion: a, canal: "hub" }); } }); if (tD) el.appendChild(tD);
+            it.datosRef = function (el) {   // el sondeo de 20 s trae otra copia del mismo mensaje: se repinta solo si dice otra cosa y nunca a medio guardar
+              if (!el || SAUi.sigueIgual(el._ui, m.ui)) return; el._ui = m.ui; el.textContent = "";
+              var tD = SAUi.pintar(m.ui, { doc: document, alDato: function (a) { return self.hubApi("uiAccion", { accion: a, canal: "hub" }); }, alPedir: function (t) { self.chatElegir(resIdN, t, null); } }); if (tD) el.appendChild(tD);
             };
           }
           if (supA && supA.resuelto) { it.hayResuelto = true; it.resueltoTxt = supA.resuelto; }

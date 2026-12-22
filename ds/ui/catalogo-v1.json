@@ -307,6 +307,29 @@
           "type": "string",
           "maxLength": 40,
           "description": "Lo que dice ese botón cuando no falta ninguna."
+        },
+        "nota": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "Una línea bajo el título con lo que falta por saber («Promerica: aún no pude leer su estado de cuenta»)."
+        },
+        "mas": {
+          "type": "object",
+          "properties": {
+            "texto": {
+              "type": "string",
+              "maxLength": 40
+            },
+            "pide": {
+              "type": "string",
+              "maxLength": 90
+            }
+          },
+          "required": [
+            "texto",
+            "pide"
+          ],
+          "description": "Un enlace discreto al final, solo con todo marcado; tocarlo manda «pide» al chat."
         }
       },
       "required": [

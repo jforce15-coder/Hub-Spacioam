@@ -87,7 +87,7 @@
     });
     if (!bien) return null;
     return { surfaceId: c.surfaceId, pregunta: "", variante: "datos", texto: String(dm.texto || ""), resuelto: "", datos: dm, opciones: [], varias: null,
-      tabla: { titulo: r.titulo, detalle: r.detalle || "", totales: r.totales || [], todo: r.todo || "", todoHecho: r.todoHecho || "", grupos: grupos } };
+      tabla: { titulo: r.titulo, detalle: r.detalle || "", totales: r.totales || [], todo: r.todo || "", todoHecho: r.todoHecho || "", nota: r.nota || "", mas: r.mas || null, grupos: grupos } };
   };
 
   /* Un mensaje viejo (sin superficie): sus opciones leídas del texto, como superficie local «chat:local…». */
@@ -157,13 +157,15 @@
      filas y su botón, y al final el botón de todas. Se marca al instante; si el Hub no lo guardó, vuelve a como estaba y lo
      dice. Lo marcado se escribe también en la superficie (s): si la pantalla se repinta, sale igual. */
   var pintarDatos = function (s, l, o, doc) {
-    var T = l.tabla, dm = s.createSurface.dataModel = s.createSurface.dataModel || {}, vistas = [], ocupada = false;
+    var T = l.tabla, dm = s.createSurface.dataModel = s.createSurface.dataModel || {}, vistas = [], cola = [];
     var mandar = o.alDato || (raiz.ALMA && raiz.ALMA.uiAccion ? function (a) { return raiz.ALMA.uiAccion(a, { canal: "app" }); } : null);
     var el = function (tag, cls, txt) { var e = doc.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
     var tj = el("section", "sa-chat-tarjeta sa-ui-datos"); tj.setAttribute("aria-label", T.titulo); tj.setAttribute("data-superficie", l.surfaceId);
     var cab = el("div", "sa-ui-datos-cab"); cab.appendChild(el("h3", "", T.titulo)); if (T.detalle) cab.appendChild(el("span", "", T.detalle)); tj.appendChild(cab);
     var tot = el("div", "sa-ui-datos-totales"), totales = T.totales.map(function (x) { var c = el("div"), v = el("strong"); c.appendChild(el("small", "", x.etiqueta)); c.appendChild(v); tot.appendChild(c); return { unidad: x.unidad, v: v }; });
     if (totales.length) tj.appendChild(tot);
+    if (T.nota) tj.appendChild(el("p", "sa-ui-datos-falta", T.nota));
+    var nombre = function (f) { var x = vistas.filter(function (v) { return v.f === f; })[0]; return [x.g.seccion, x.g.titulo.replace(/^Tarjeta /, ""), f.etiqueta].filter(Boolean).join(" "); };
     var sec = "";
     T.grupos.forEach(function (g) {
       if (g.seccion && g.seccion !== sec) tj.appendChild(el("h4", "sa-ui-datos-seccion", g.seccion)); sec = g.seccion;
@@ -181,6 +183,7 @@
     var marcables = function () { return vistas.filter(function (x) { return x.b && !x.f.fija; }).map(function (x) { return x.f; }); };
     var bt = null; if (T.todo && mandar && marcables().length) { bt = el("button", "sa-ui-btn sa-ui-btn--ancho sa-ui-datos-todo"); bt.type = "button"; bt.onclick = function () { tocar(marcables().filter(function (f) { return !f.hecho; }), true); }; tj.appendChild(bt); }
     var nota = el("div", "sa-ui-datos-nota"); nota.setAttribute("role", "status"); tj.appendChild(nota);
+    var mas = null; if (T.mas && o.alPedir) { mas = el("button", "sa-ui-datos-mas", T.mas.texto); mas.type = "button"; mas.onclick = function () { o.alPedir(T.mas.pide); }; tj.appendChild(mas); }
     var ver = function () {
       totales.forEach(function (t) { t.v.textContent = t.unidad + " " + monto(vistas.reduce(function (n, x) { return n + (x.f.unidad === t.unidad && !x.f.hecho && !x.f.fija ? Number(x.f.cantidad) || 0 : 0); }, 0)); });
       tot.hidden = !marcables().length && vistas.some(function (x) { return x.f.fija; });   // un estado de cuenta que ya cerró no «falta»
@@ -192,25 +195,43 @@
         if (on && f.hecho !== "1") x.b.querySelector("span").appendChild(el("small", "", f.hecho));
         x.b.setAttribute("aria-pressed", on ? "true" : "false"); x.b.setAttribute("aria-label", f.boton + (on && f.hecho !== "1" ? " " + f.hecho : "") + ": " + [x.g.seccion, x.g.titulo, f.etiqueta, f.valor].filter(Boolean).join(" "));
       });
+      if (mas) mas.hidden = !marcables().length || marcables().some(function (f) { return !f.hecho; });   // con todo pagado
       if (bt) { var falta = marcables().some(function (f) { return !f.hecho; }); bt.disabled = !falta; bt.classList.toggle("sa-ui-datos-listo", !falta); bt.innerHTML = falta ? "" : svgIcono("check", 15) + " "; bt.appendChild(doc.createTextNode(falta ? T.todo : T.todoHecho || T.todo)); }
     };
     var guardar = function () { dm.hechos = {}; dm.fijas = {}; vistas.forEach(function (x) { if (x.f.hecho) dm.hechos[x.f.id] = x.f.hecho; if (x.f.fija) dm.fijas[x.f.id] = 1; }); };
+    /* Cada toque se pinta al instante y espera su turno: se mandan uno por uno, en orden. f.real: cómo está en el Hub. */
+    vistas.forEach(function (x) { x.f.real = x.f.hecho; });
     var tocar = function (filas, si) {
-      if (ocupada || !filas.length || !mandar) return;
-      ocupada = true; nota.textContent = ""; tj.setAttribute("aria-busy", "true");
-      var antes = filas.map(function (f) { return f.hecho; }); filas.forEach(function (f) { f.hecho = si ? "1" : ""; }); ver();   // «1»: marcada; la hora la pone el Hub
+      if (!filas.length || !mandar) return;
+      nota.textContent = ""; filas.forEach(function (f) { f.hecho = si ? "1" : ""; });   // «1»: marcada; la hora la pone el Hub
+      cola.push({ filas: filas, si: si }); ver(); if (!s._ocupada) seguir();
+    };
+    var seguir = function () {
+      var x = cola[0]; if (!x) { s._ocupada = false; s._fin = Date.now(); tj.removeAttribute("aria-busy"); guardar(); return; }
+      s._ocupada = true; tj.setAttribute("aria-busy", "true");
       var fin = function (r) {
-        ocupada = false; tj.removeAttribute("aria-busy"); var est = (r && r.estado) || {}, bien = !!(r && r.ok);
-        filas.forEach(function (f, i) { var e = est[f.fila]; if (e) { f.hecho = e.hecho || ""; f.fija = !!e.fija; } else if (!bien) f.hecho = antes[i]; });
-        if (!bien) nota.textContent = (r && r.error && !/^(session|timeout|usuario)$/.test(r.error) && r.error) || "No se guardó. Tócalo otra vez.";
-        guardar(); ver();
+        cola.shift(); var est = (r && r.estado) || {}, bien = !!(r && r.ok);
+        x.filas.forEach(function (f) {
+          var e = est[f.fila]; if (e) { f.real = e.hecho || ""; f.fija = !!e.fija; } else if (bien) f.real = x.si ? "1" : "";
+          if (!cola.some(function (y) { return y.filas.indexOf(f) >= 0; })) f.hecho = f.real;   // si la volvió a tocar, manda su último toque
+        });
+        if (!bien) nota.textContent = (x.filas.length === 1 && vistas.length > 1 ? nombre(x.filas[0]) + ": " : "") + ((r && r.error && !/^(session|timeout|usuario)$/.test(r.error) && r.error) || "No se guardó. Tócalo otra vez.");
+        ver(); seguir();
       };
-      var a = { name: "dato.marcar", surfaceId: l.surfaceId, sourceComponentId: filas.length === 1 ? filas[0].id : "root", timestamp: new Date().toISOString(), userMessage: filas.length === 1 ? filas[0].boton : T.todo || filas[0].boton,
-        context: { fuente: filas[0].fuente, filas: filas.map(function (f) { return f.fila; }), marcar: si ? 1 : 0 } };
+      var a = { name: "dato.marcar", surfaceId: l.surfaceId, sourceComponentId: x.filas.length === 1 ? x.filas[0].id : "root", timestamp: new Date().toISOString(), userMessage: x.filas.length === 1 ? x.filas[0].boton : T.todo || x.filas[0].boton,
+        context: { fuente: x.filas[0].fuente, filas: x.filas.map(function (f) { return f.fila; }), marcar: x.si ? 1 : 0 } };
       try { Promise.resolve(mandar(a)).then(fin, function () { fin(null); }); } catch (e) { fin(null); }
     };
-    ver(); tj._sa = { apagar: function () {}, resolver: function () {} };
+    ver(); tj._s = s; tj._sa = { apagar: function () {}, resolver: function () {} };
     return tj;
+  };
+
+  /* ¿La Tarjeta de datos pintada (vieja) puede quedarse al llegar otra lectura del mismo mensaje? Sí si dice lo mismo, si está
+     guardando un toque o si acaba de guardarlo (esa lectura pudo salir antes): nunca se repinta a medio guardar. */
+  var sigueIgual = function (vieja, nueva) {
+    if (vieja === nueva) return true; if (!vieja || !nueva) return false;
+    if (vieja._ocupada || (vieja._fin && Date.now() - vieja._fin < 5000)) return true;
+    var a = leer(vieja), b = leer(nueva); return !!a && !!b && a.texto === b.texto && JSON.stringify([a.surfaceId, a.tabla]) === JSON.stringify([b.surfaceId, b.tabla]);
   };
 
   /* Pinta la superficie. Devuelve la tarjeta (o la línea resuelta) con ._sa = { apagar(), resolver(texto, detalle) }. */
@@ -294,7 +315,7 @@
     return tj;
   };
 
-  var SAUi = { CATALOGO: CATALOGO, ICONOS: ICONOS, svgIcono: svgIcono, iconoOpcion: iconoOpcion, leer: leer, pintar: pintar, fila: fila, deOpciones: deOpciones, checar: checar, accion: accion, lineaResuelta: lineaResuelta };
+  var SAUi = { CATALOGO: CATALOGO, ICONOS: ICONOS, svgIcono: svgIcono, iconoOpcion: iconoOpcion, leer: leer, pintar: pintar, sigueIgual: sigueIgual, fila: fila, deOpciones: deOpciones, checar: checar, accion: accion, lineaResuelta: lineaResuelta };
   if (typeof module !== "undefined" && module.exports) module.exports = SAUi;
   raiz.SAUi = SAUi;
 })(typeof window !== "undefined" ? window : globalThis);

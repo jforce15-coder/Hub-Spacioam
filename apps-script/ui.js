@@ -138,7 +138,7 @@ var UI_PROPS_ = {
   Campo: { id: 1, component: 1, etiqueta: 1, placeholder: 1, valor: 1, '@checks': 1 },
   Fecha: { id: 1, component: 1, etiqueta: 1, valor: 1, '@checks': 1 },
   ElegirVarias: { id: 1, component: 1, opciones: 1, valor: 1, otro: 1, otroTitulo: 1, boton: 1, action: 1, '@checks': 1 },
-  TarjetaDatos: { id: 1, component: 1, titulo: 1, detalle: 1, totales: 1, children: 1, todo: 1, todoHecho: 1 },
+  TarjetaDatos: { id: 1, component: 1, titulo: 1, detalle: 1, totales: 1, children: 1, todo: 1, todoHecho: 1, nota: 1, mas: 1 },
   GrupoDatos: { id: 1, component: 1, seccion: 1, titulo: 1, detalle: 1, urgente: 1, children: 1 },
   FilaDato: { id: 1, component: 1, etiqueta: 1, valor: 1, detalle: 1, unidad: 1, cantidad: 1, boton: 1, action: 1 }
 };
@@ -259,7 +259,8 @@ function uiValidar_(s) {
 function uiValidarDatos_(L, por, dm) {
   var r = por.root, usados = { root: 1 }, filas = 0;
   var txt = function (v, max, falta) { return v == null ? !falta : typeof v === 'string' && v.length <= max && (!falta || !!v.trim()); };
-  if (!txt(r.titulo, UI_LIM_.titulo, true) || !txt(r.detalle, UI_LIM_.detalle) || !txt(r.todo, UI_LIM_.valor) || !txt(r.todoHecho, UI_LIM_.valor)) return 'título de la tarjeta de datos';
+  if (!txt(r.titulo, UI_LIM_.titulo, true) || !txt(r.detalle, UI_LIM_.detalle) || !txt(r.todo, UI_LIM_.valor) || !txt(r.todoHecho, UI_LIM_.valor) || !txt(r.nota, UI_LIM_.detalle)) return 'título de la tarjeta de datos';
+  if (r.mas != null && !(typeof r.mas === 'object' && Object.keys(r.mas).length === 2 && txt(r.mas.texto, UI_LIM_.valor, true) && txt(r.mas.pide, UI_LIM_.titulo, true))) return 'el enlace del final (mas)';
   if (r.totales != null && !(Array.isArray(r.totales) && r.totales.length <= 3 && r.totales.every(function (x) { return x && Object.keys(x).length === 2 && txt(x.etiqueta, UI_LIM_.valor, true) && txt(x.unidad, 8, true); }))) return 'totales';
   if (!Array.isArray(r.children) || !r.children.length || r.children.length > UI_LIM_.grupos) return 'de 1 a ' + UI_LIM_.grupos + ' grupos';
   for (var i = 0; i < r.children.length; i++) {
@@ -316,7 +317,7 @@ function uiLeer_(s) {
    detalle, unidad, cantidad, boton, fuente, fila, hecho (cuándo se marcó o ''), fija }] }] }. La misma forma en js/sa-ui.js. */
 function uiLeerDatos_(por, dm) {
   var r = por.root, hechos = dm.hechos || {}, fijas = dm.fijas || {};
-  return { titulo: r.titulo, detalle: r.detalle || '', totales: r.totales || [], todo: r.todo || '', todoHecho: r.todoHecho || '',
+  return { titulo: r.titulo, detalle: r.detalle || '', totales: r.totales || [], todo: r.todo || '', todoHecho: r.todoHecho || '', nota: r.nota || '', mas: r.mas || null,
     grupos: r.children.map(function (id) { var g = por[id]; return { seccion: g.seccion || '', titulo: g.titulo || '', detalle: g.detalle || '', urgente: !!g.urgente,
       filas: g.children.map(function (k) { var f = por[k], cx = f.action ? f.action.event.context : {}; return { id: f.id, etiqueta: f.etiqueta, valor: f.valor, detalle: f.detalle || '', unidad: f.unidad || '', cantidad: f.cantidad == null ? null : f.cantidad,
         boton: f.boton || '', fuente: cx.fuente || '', fila: cx.fila || '', hecho: String(hechos[f.id] || ''), fija: !!fijas[f.id] }; }) }; }) };

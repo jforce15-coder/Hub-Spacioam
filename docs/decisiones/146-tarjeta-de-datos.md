@@ -18,8 +18,13 @@ las dos monedas se pagan aparte, y cada estado de cuenta nuevo borraba lo anteri
   pagada, el recordatorio sigue solo con la otra; con todo pagado, se calla y el aviso queda leído.
 - **El periodo va en el id de la fila** (tarjeta, corte y moneda): una tarjeta vieja del chat queda fija y no marca el estado de
   cuenta siguiente.
+- **«Ya pagué» marca solo lo que se entiende** (`tarjEntiende_`): lo nombrado se busca entre todas las tarjetas, pagadas o no; el
+  mínimo, una parte u otro monto no son «pagado»: Alma pregunta. Al desmarcar, el recordatorio de ese día vuelve a salir.
+- **Un banco que no se pudo leer se dice** en la tarjeta, y entonces nunca queda «Todo pagado».
+- **Fuera del chat de Juan, sin montos ni dígitos**: el turno queda `privado` y, si sigue en segundo plano, su aviso es un texto
+  fijo (Decisión 131); la llamada de la familia y el issue público reciben el historial sin esos mensajes (`historialSinPrivado_`).
 - **El récord** es una propiedad privada del script (`TARJETAS_RECORD`, los 40 estados de cuenta más nuevos), escrita en el mismo
-  lugar que guarda el estado (`tarjGuardar_`). No va a una hoja: los montos siguen sin salir de las Propiedades (Decisión 131).
+  lugar que guarda el estado (`tarjGuardar_`); un estado de cuenta que no entró al récord no se reemplaza. No va a una hoja: los montos siguen sin salir de las Propiedades (Decisión 131).
 
 ## Por qué
 Si el modelo escribiera la tabla, un monto mal copiado se vería como dato. Con la herramienta armando la tarjeta, lo que se ve es
@@ -27,6 +32,7 @@ lo que dijo el banco. Y con la fuente guardando su propia marca, el aviso, la vo
 
 ## Lo que no se toca
 - Alma solo lee y marca lo que Juan dice que pagó: nunca paga ni mueve dinero.
+- No quites la marca `privado` ni pases el historial entero a la familia o al issue: ahí van montos.
 - Solo el administrador principal: lo revisan la herramienta y la fuente, y nunca sale en la respuesta de un issue (el repo es público).
 - La franja de uso del límite no sale: los lectores no traen el límite de crédito y no se inventa. Sale el día que se lea de verdad.
 - No devuelvas «Pagado» a una sola marca por tarjeta, ni mandes el toque como mensaje del chat.

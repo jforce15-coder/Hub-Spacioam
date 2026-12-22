@@ -1189,7 +1189,7 @@ function vozFamilia_(tel, q, b) {
     'Si pide que se lo mandes, mándaselo a su WhatsApp (' + wa + ') con mensaje_personal, como Alma, la asistente de Juan, ' +
     (est ? 'en su estilo de habla (' + est.nombre + ', con estilo = "' + est.id + '"). ' + est.regla : 'en el idioma en que habla.') +
     ' Responde en una o dos frases para decírselo por voz' + (est ? ', en ' + est.nombre : '') + '.\n\n' + pedido;
-  var previos = opFilas_(jefe.email, 30);
+  var previos = historialSinPrivado_(opFilas_(jefe.email, 30));   // nunca los montos de sus tarjetas (tarjetadatos.js)
   var yoF = opGuardar_(jefe, 'yo', 'llamada', q.nombre + ' (por llamada): ' + pedido);
   AGENTE_PERMITIDAS_ = FAMILIA_HERR_;
   var r; try { r = opAgente_(jefe, texto, 'llamada', [], previos); } finally { AGENTE_PERMITIDAS_ = null; }
@@ -1990,6 +1990,7 @@ function vozAvisoPoner_(adm, texto, retId, o) {
        la cola (VOZ_AVISOS, de todos los administradores) no lo lleva. Decisión 091 (docs/decisiones/091-la-decision-con-su-recomendada.md) */
     var ctxG = null; try { ctxG = typeof mensajeContextoGuardar_ === 'function' ? mensajeContextoGuardar_(o) : null; } catch (e) {}
     if (ctxG && ctxG.opciones && ctxG.opciones.length) nuevo.decide = true;   // espera una decisión: lo único que sale solo (Decisión 099)
+    if (o.privado) nuevo.privado = true;   // lo de sus tarjetas: el push va sin título, líneas ni dígitos (pushAppCuerpo_)
     if (o.prueba) nuevo.prueba = true;   // «Probar con Siri» desde el Hub web (notifPruebaApi_): la app la arma con Siri y no la dice
     try { var ped = abrePedidosDe_(adm, o); if (ped.length) nuevo.pedidos = ped; } catch (e) {}
     /* Notificación push (pushapp.js): con la app dormida y su push listo, sale también por OneSignal; la marca hace que la

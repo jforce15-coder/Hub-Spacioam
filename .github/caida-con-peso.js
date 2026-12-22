@@ -222,4 +222,13 @@ const ET = (NAVc.match(/function entradaTf\(\) \{[\s\S]*?\n  \}/) || [''])[0];
 ok(/AF\.entradaRoca\(ER\.estilo, \(rocaAhora\(\) - ER\.t0\) \/ 1000\)/.test(ET) && /\+ entradaTf\(\) \+ viajeTf\(\)/.test(NAVc) && /ER\.estilo = !RM && !B && AF && AF\.entradaRoca && !op\.aterriza \? es : null; ER\.t0 = rocaAhora\(\);/.test(NAVc) && !/opacity/.test(ET),
   '8 · conectado: aperturaEmpieza le da a la roca el mismo estilo (no en la juguetona, con reducir movimiento ni cuando el portal de la app aterriza en ella: op.aterriza, Decisión 105) y stoneRender la dibuja con el reloj de la roca (entradaTf), sin esconderla nunca');
 
+/* Volver al inicio vivo (Juan, 18-dic-2026, banco A/B/C: B «Quietas, cae»; Decisión 156): la roca cae con la misma entrada,
+   solo si la app lo pide (detail.cae) y nunca con reducir movimiento; primero en su casa exacta (sin resorte) y nada más se
+   mueve. La parte con navegador es .github/volver-cae-navegador.js (la corren los bots al unir).
+   Decisión 156 (docs/decisiones/156-volver-quietas-cae.md) */
+const VC = (NAVc.match(/function rocaVuelveCae\(det\) \{[\s\S]*?\n  \}/) || [''])[0];
+ok(RT.volver && RT.volver.estilo === 'cae' && ROC.cae && /det\.cae !== true \|\| RM/.test(VC) && /aX\.x = aX\.t = tc\.x; aY\.x = aY\.t = tc\.y; aS\.x = aS\.t = tc\.s;/.test(VC)
+  && /ER\.estilo = V0\.estilo \|\| "cae"; ER\.t0 = rocaAhora\(\);/.test(VC) && /"alma:volver-inicio", function \(ev\) \{ rocaVuelveCae\(ev && ev\.detail\); \}/.test(NAVc),
+  '9 · al volver al inicio vivo la roca cae con la entrada «cae» (ROCA.volver), solo con detail.cae y sin reducir movimiento, desde su casa exacta (Decisión 156)', 'js/sa-nav.js');
+
 process.exit(fallo);

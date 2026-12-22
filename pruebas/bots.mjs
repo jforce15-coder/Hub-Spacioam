@@ -23,6 +23,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import http from 'node:http';
 import { fileURLToPath } from 'node:url';
+import { revisar } from './revisar.mjs';
 
 const RAIZ = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SALIDA = path.join(RAIZ, 'pruebas', 'salida');
@@ -122,82 +123,6 @@ function servir() {
     });
     s.listen(0, '127.0.0.1', () => ok({ s, base: 'http://127.0.0.1:' + s.address().port + '/' }));
   });
-}
-
-/* ── Lo que se revisa en cada pantalla ── */
-async function revisar(page, tapados) {
-  return page.evaluate(async (tapados) => {
-    const W = innerWidth, H = innerHeight, out = { desborde: [], tapados: [], chicos: [], imagenes: [], cortados: [], vacia: false };
-    /* visible de verdad: ni él ni ningún contenedor está oculto, transparente o marcado como escondido (paneles cerrados) */
-    const visible = (e) => {
-      const r = e.getBoundingClientRect(); if (r.width <= 0 || r.height <= 0) return false;
-      for (let x = e; x && x.nodeType === 1; x = x.parentElement) {
-        const s = getComputedStyle(x);
-        if (s.visibility === 'hidden' || s.display === 'none' || +s.opacity <= .05 || x.getAttribute('aria-hidden') === 'true' || x.hidden || x.inert) return false;
-      }
-      return true;
-    };
-    /* Una barra fija (arriba o abajo) que tapa algo que se descubre al bajar o subir la página no lo tapa de verdad: es
-       la lista que pasa por debajo del pie (alma/mapas.html, Hub #1264). Una capa que cubre la pantalla entera sí cuenta. */
-    const fijo = (t) => { for (let x = t; x && x.nodeType === 1; x = x.parentElement) if (getComputedStyle(x).position === 'fixed') return x; return null; };
-    const seDescubre = (e, r, t) => {
-      const f = fijo(t); if (!f || f.contains(e) || fijo(e)) return false;
-      const fr = f.getBoundingClientRect(), se = document.scrollingElement || document.documentElement, c = r.top + r.height / 2;
-      if (fr.top > H / 2) return c - Math.max(0, se.scrollHeight - H - scrollY) < fr.top;   // pie: bajando la página sale de debajo
-      if (fr.bottom < H / 2) return c + scrollY > fr.bottom;                                // cabecera: subiendo sale de debajo
-      return false;
-    };
-    /* El rectángulo de e recortado por cada contenedor que no deja ver lo que se sale (overflow distinto de visible);
-       null si queda fuera del todo. */
-    const aLaVista = (e, r) => {
-      let v = { left: r.left, right: r.right, top: r.top, bottom: r.bottom };
-      for (let x = e.parentElement; x && x !== document.body && x !== document.documentElement; x = x.parentElement) {
-        const s = getComputedStyle(x); if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
-        const c = x.getBoundingClientRect();
-        v = { left: Math.max(v.left, c.left), right: Math.min(v.right, c.right), top: Math.max(v.top, c.top), bottom: Math.min(v.bottom, c.bottom) };
-        if (v.right - v.left < 1 || v.bottom - v.top < 1) return null;
-      }
-      return v;
-    };
-    const nombre = (e) => (e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + (e.textContent ? ' «' + e.textContent.trim().replace(/\s+/g, ' ').slice(0, 30) + '»' : ''));
-    if (document.documentElement.scrollWidth > W + 2)
-      [...document.body.querySelectorAll('*')].filter((e) => visible(e) && e.getBoundingClientRect().right > W + 2 && getComputedStyle(e).position !== 'fixed').slice(0, 4).forEach((e) => out.desborde.push(nombre(e)));
-    /* Lo que tapa a e en (x, y), o null si el toque le llega. */
-    const quienTapa = (e, r, x, y) => { const t = document.elementFromPoint(x, y); return t && t !== e && !e.contains(t) && !t.contains(e) && getComputedStyle(t).pointerEvents !== 'none' && !seDescubre(e, r, t) ? t : null; };
-    const quizas = [];
-    for (const e of document.querySelectorAll('button, a[href], [role=button], input:not([type=hidden]), select, textarea')) {
-      if (!visible(e)) continue;
-      const r = e.getBoundingClientRect(); if (r.bottom < 0 || r.top > H || r.right < 0 || r.left > W) continue;
-      const enTexto = e.tagName === 'A' && e.closest('p, li, small, span') && !e.closest('nav');
-      if (!enTexto && (r.width < 30 || r.height < 30)) out.chicos.push(nombre(e) + ' ' + Math.round(r.width) + '×' + Math.round(r.height));
-      /* Solo cuenta la parte que se ve dentro de sus contenedores con scroll: un botón que queda fuera de una franja que se
-         desliza (las apps del inicio, #tb-apps) no está tapado, se ve al deslizar (Hub #1539). Si no se ve nada, no se mira. */
-      const v = aLaVista(e, r); if (!v) continue;
-      const x = Math.min(W - 1, Math.max(0, (v.left + v.right) / 2)), y = Math.min(H - 1, Math.max(0, (v.top + v.bottom) / 2)), t = quienTapa(e, r, x, y);
-      if (tapados && t) quizas.push({ e, r, x, y, que: nombre(e) + ' (lo tapa ' + nombre(t) + ')' });
-    }
-    for (const i of document.images) if (i.complete && i.naturalWidth === 0 && visible(i) && i.src) out.imagenes.push(i.src);
-    for (const e of document.querySelectorAll('button, h1, h2, h3, h4, .btn')) {
-      if (!visible(e)) continue; const s = getComputedStyle(e);
-      if (e.scrollWidth > e.clientWidth + 2 && s.overflow !== 'visible' && s.textOverflow !== 'ellipsis' && !s.webkitLineClamp) out.cortados.push(nombre(e));
-    }
-    /* Lo que está en órbita (las lunas del organigrama vivo, js/alma-organigrama.js) pasa por detrás de su planeta a
-       propósito y sale en un momento: lo que se movió un tercio de segundo después no está tapado (Hub #1653). */
-    const espera = (ms) => new Promise((ok) => setTimeout(ok, ms));
-    if (quizas.length) await espera(350);
-    let siguen = quizas.filter((q) => { const n = q.e.getBoundingClientRect(); return Math.abs(n.left - q.r.left) < 1 && Math.abs(n.top - q.r.top) < 1; });
-    /* Mientras algo vuela, la física tiene su capa debajo de la escena de la roca a propósito (capaVuelo). En una máquina
-       lenta eso pasa de los 8 s de asentada() y salía «lo tapa .san-ov-bg», cada vez con otro botón (Hub #1856). Si hay una
-       capa bajada, se vuelve a mirar hasta que suba (15 s como mucho). Lo demás se mira 3 s más: las esferas que se están
-       desvaneciendo (Comunidad, Esencia) ya no se tocan y en un momento no se ven. Lo que sigue tapado, sí cuenta. */
-    const vuelan = () => { try { return !!window.AlmaFisica && window.AlmaFisica.estado().bajas > 0; } catch (e) { return false; } };
-    const tapado = (q) => { if (!visible(q.e)) return false; const n = q.e.getBoundingClientRect(); return quienTapa(q.e, n, q.x + n.left - q.r.left, q.y + n.top - q.r.top); };
-    for (let i = 0; ; i++) { siguen = siguen.filter(tapado); if (!siguen.length || i >= 30 || (i >= 6 && !vuelan())) break; await espera(500); }
-    out.tapados = siguen.map((q) => q.que);
-    out.vacia = !document.body || (document.body.innerText.trim().length < 2 && !document.querySelector('canvas, svg, img, video'));
-    out.tapados = out.tapados.slice(0, 6); out.chicos = out.chicos.slice(0, 6); out.cortados = out.cortados.slice(0, 6);
-    return out;
-  }, tapados);
 }
 
 /* La entrada de Alma: los botones caen con peso y, mientras vuelan, su capa baja debajo de la roca a propósito

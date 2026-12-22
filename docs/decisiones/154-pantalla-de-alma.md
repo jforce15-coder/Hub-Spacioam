@@ -15,18 +15,19 @@ píldora que lo abraza, con dos opciones).
 - **Dónde y cuándo se ve** lo sigue decidiendo `#alma-guia` con `js/alma-guia.js` (su lugar arriba de la roca, el techo, lo
   que la esconde: llamada, Tablero, órbita, la roca de paseo, y la física). La Pantalla solo pinta lo de adentro.
 - **Orden:** lo que te toca → Escucha lo que pienso (solo con pedidos en curso) → la música (solo el principal) → el avance
-  de un pedido → la frase de Alma guía (siempre: sin nada más, queda ella).
+  de un pedido → la frase de Alma guía. La frase sale con algo que tocar (su Moment), con un mensaje o junto a otro widget; sola
+  y sin nada que tocar no sale (como antes).
 - **Formas:** píldora (frase + Moment; «Escucha lo que pienso») y **Widget combinado** para la música: el círculo hace la
   acción de la música (Pausar · Seguir · la Sugerida) y la píldora que lo abraza la segunda opción (Siguiente · Música
   sugerida). Las opciones salen de `AlmaGuia.reglas.botones` con el contexto «ruta» (solo música): nadie copia esa lógica.
 - **Vidrio líquido** con los tokens `--vid-*` (un solo backdrop-filter por widget), su respaldo sin vidrio y con reducir
   transparencia. Sin borde oscuro.
 - **Las barras que no se van:** al entrar al chat de voz, `.ini-arriba` se vuelve el encabezado C (`.cv-pt`) y `.tb-barra`
-  la píldora del chat (`.cv-pil`) en su mismo sitio (FLIP de 420 ms en `js/alma-chatvoz.js`); al colgar, el viaje inverso.
+  la píldora del chat (`.cv-pil`) en su mismo sitio (FLIP de 420 ms con Web Animations en `js/alma-chatvoz.js`: no pisa el fundido de CSS de las barras); al colgar, el viaje inverso.
 
 Lo técnico que eligió Claude (pedido por Alma; cambiable):
-- **Rotación:** 12 s por widget, fundido de 450 ms y la píldora estira su ancho (morph). ‖ (44 px) la para hasta volver a
-  tocarlo; tocar un widget la para 60 s. Con reducir movimiento o Modo calma (`html.calma`): uno solo, quieto, el primero.
+- **Rotación:** 12 s por widget, fundido de 450 ms y la pieza estira su ancho del viejo al nuevo (morph con Web Animations). El botón de la vuelta
+  (flechas en círculo, 44 px; distinto del ‖ de la música) la para hasta volver a tocarlo; tocar un widget la para 60 s. Con reducir movimiento o Modo calma (`html.calma`): uno solo, quieto, el primero.
 - **Un solo bucle:** la Pantalla no tiene reloj propio; se pinta en el latido de Alma guía (800 ms).
 - **La nube queda de respaldo:** si `js/alma-pantalla.js` no cargó, la nube de siempre sale con todas sus reglas (Decisión 056
   sigue revisada por `.github/nube-piensa.js`). Con la Pantalla, «Escucha lo que pienso» es su widget y abre la misma lista.

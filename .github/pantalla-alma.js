@@ -54,6 +54,9 @@ if (/suena\s*\?|s\.suena|sonando\.suena/.test(pan)) mal('js/alma-pantalla.js: no
 
 /* 2. Un solo lugar, un solo latido */
 if (/position:fixed/.test(pan)) mal('js/alma-pantalla.js: sin capa propia (position:fixed): el lugar y la altura los pone #alma-guia en alma/inicio.html.');
+if (!/if \(P\.pausa !== Infinity\) pausar\(\)/.test(pan)) mal('js/alma-pantalla.js: tocar un widget no pisa la pausa de ‖ (if (P.pausa !== Infinity) pausar()).');
+if (!/b\.closest\('\.apa-w'\)/.test(pan)) mal('js/alma-pantalla.js: el toque va al widget del botón (b.closest(\'.apa-w\')), aunque esté saliendo.');
+if (/min-height:(?:[0-3]\d|4[0-3])px/.test(pan)) mal('js/alma-pantalla.js: los botones miden 44 px o más.');
 if (/setInterval|requestAnimationFrame|AlmaLatido/.test(pan)) mal('js/alma-pantalla.js: sin reloj propio (setInterval, requestAnimationFrame o AlmaLatido): se pinta en el latido de Alma guía.');
 
 /* 3. Vidrio y movimiento */
@@ -75,8 +78,9 @@ if (!/if \(!g \|\| !n \|\| !g\.capa\) \{[^\n]*Pa\.quitar\("piensa"\)/.test(fn)) 
 
 /* 5. Las barras que no se van */
 if (!/caja\("\.ini-arriba"\)/.test(cv) || !/caja\("\.tb-barra"\)/.test(cv)) mal('js/alma-chatvoz.js, mostrar(): mide .ini-arriba y .tb-barra antes de encender el chat de voz.');
-if (!/viaja\(r\.querySelector\("\.cv-pt"\)/.test(cv) || !/viaja\(r\.querySelector\("\.cv-pil"\)/.test(cv)) mal('js/alma-chatvoz.js: el encabezado (.cv-pt) y la píldora (.cv-pil) nacen con la caja de las barras y viajan a la suya.');
-if (!/function viaja\(e, de\) \{\s*if \(RM/.test(cv)) mal('js/alma-chatvoz.js, viaja(): con reducir movimiento no viaja (solo el fundido).');
+if (!/viaja\(\[\[r\.querySelector\("\.cv-pt"\)[^\n]*\[r\.querySelector\("\.cv-pil"\)/.test(cv)) mal('js/alma-chatvoz.js: el encabezado (.cv-pt) y la píldora (.cv-pil) nacen con la caja de las barras y viajan a la suya.');
+if (!/function viaja\(pares\) \{\s*if \(RM\) return;/.test(cv)) mal('js/alma-chatvoz.js, viaja(): con reducir movimiento no viaja (solo el fundido).');
+if (/style\.transition\s*=/.test((cv.match(/function viaja\(pares\) \{[\s\S]*?\n  \}\n/) || [''])[0])) mal('js/alma-chatvoz.js, viaja(): con la Web Animations API (e.animate), sin pisar style.transition (las barras guardan su fundido y la física su «none»).');
 
 /* Decisión */
 ['js/alma-pantalla.js', 'js/alma-guia.js', 'js/alma-piensa.js', 'js/alma-chatvoz.js'].forEach((f) => { if (!/Decisión 154/.test(leer(f))) mal(f + ': falta la línea «Decisión 154 (docs/decisiones/154-pantalla-de-alma.md)».'); });

@@ -109,7 +109,10 @@
     if (P && P.pintar) {
       var mu = P.reglas.musica(V.m, reglas), msgMu = V.msg && V.msgEn === 'musica';
       if (mu && msgMu) mu.pildora = { id: mu.pildora.id, t: V.msg, sub: '', fuente: '', n: mu.pildora.n };
-      P.poner('guia', { texto: msgMu ? frase(ctx, V.m) : f, botones: L.filter(function (b) { return b.id === 'moment'; }), ocupado: V.ocupado, toca: function (b) { if (b) tocar(b); } });
+      /* la frase sale con algo que tocar (el Moment), con un mensaje, o junto a otro widget; sola y sin nada que tocar no
+         sale (como antes: equipo, asociado o la web sin Spotify) */
+      var mo = L.filter(function (b) { return b.id === 'moment'; }), conFrase = mo.length || (V.msg && !msgMu) || mu || P.ocupada('piensa');
+      P.poner('guia', conFrase ? { texto: msgMu ? frase(ctx, V.m) : f, botones: mo, ocupado: V.ocupado, toca: function (b) { if (b) tocar(b); } } : null);
       P.poner('musica', mu ? { musica: mu, ocupado: V.ocupado, toca: function (b) { if (b) tocar(b); } } : null);
       g.setAttribute('data-contexto', ctx);
       var r = P.pintar(g);

@@ -113,6 +113,8 @@ const VE = () => { const e = document.querySelector('.sa-destino-mensaje'); retu
     const r = await p.evaluate(() => ({ v: !!document.querySelector('.sa-destino-mensaje'), n: !!document.querySelector('.sa-destino-chip') || /1 decisión/.test(document.body.innerText) }));
     ok(!(ctx._acciones || []).some((a) => a === 'mensaje_leido ' + DECISION.id), '7 · una decisión cerrada mientras carga no se marca leída');
     ok(!r.v && r.n, '7 · y queda en el número de la isla');
+    await p.evaluate((a) => SADestino.abrir('noti', a.id), AVISO); await p.waitForTimeout(500); await boton(p, 'Listo'); await p.waitForTimeout(3000);
+    ok(!(ctx._acciones || []).some((a) => a === 'mensaje_leido ' + AVISO.id), '7 · cerrado sin haber visto el texto no se marca leído');
     await p.evaluate(([a, d]) => { SADestino.abrir('noti', a.id); SADestino.abrir('noti', d.id); }, [AVISO, DECISION]); await p.waitForTimeout(3200);
     ok(/Qué color/.test(await p.evaluate(VE)) && /Blanco/.test(await p.evaluate(VE)), '8 · dos toques seguidos: el segundo sale completo'); await foto(p, 'dos-1');
     await p.evaluate(() => document.querySelector('.sa-destino-mensaje .pag').click()); await p.waitForTimeout(400);

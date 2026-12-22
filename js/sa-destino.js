@@ -660,7 +660,7 @@
         x.tocado = true; x.dice = true;
         if (i >= 0) { M.lista[i] = x; M.lista = M.lista.filter(function (y) { return y === x || y.id !== x.id; }); if (encima) pintar(false); }
         else if (pide(x)) poner([x], false);              // la cerró antes de ver que pedía algo: queda en el número
-        else hub("mensaje_leido", { id: x.id });
+        else if (tx) hub("mensaje_leido", { id: x.id });   // sin el texto en pantalla, no lo vio: no se marca leído
         return;
       }
       if (i < 0) return;

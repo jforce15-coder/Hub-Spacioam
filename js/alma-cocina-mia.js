@@ -82,7 +82,7 @@
     cacao: ['cacao', 'chocolate'], polvo: ['polvo de hornear', 'levadura'], tomate: ['tomate', 'tomates'] };
 
   var o = {}, raiz = null, cm = null, E = { vista: '', comida: '', herr: null, nivel: null, logros: [], opciones: null, nota: '', origen: '', receta: null, modo: 'ficha', paso: 0, pensando: false, antojo: '', oido: null, editar: null, foto: '' };
-  var timer = { iv: 0, fin: 0, el: null };
+  var timer = { iv: 0, fin: 0, el: null, aro: null };
 
   function R() { return w.CocinaRecetas || { RECETAS: [], CON_FOTO: [], ING: {} }; }
   function esc(t) { return String(t == null ? '' : t).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
@@ -135,6 +135,7 @@
     pararTimer();
     if (E.oido) { try { E.oido.parar(); } catch (e) {} E.oido = null; }
     cm.className = 'cm on ' + (cls || '');
+    cm.setAttribute('data-sp-tono', cls === 'papel' ? 'dia' : 'noche');   // el tono del Sistema del público (ds/publico.css)
     cm.innerHTML = html;
     cm.removeAttribute('aria-hidden'); cm.removeAttribute('inert');
     var f = cm.querySelector('[data-foco]') || cm.querySelector('.cm-atras'); if (f) { try { f.focus({ preventScroll: true }); } catch (e) {} }
@@ -295,34 +296,50 @@
     return s;
   }
   function mmss(s) { s = Math.max(0, Math.round(s)); var m = Math.floor(s / 60); return (m >= 60 ? Math.floor(m / 60) + ':' + ('0' + m % 60).slice(-2) : m) + ':' + ('0' + s % 60).slice(-2); }
+  /* Las Historias con el Sistema del público (Decisión 153 (docs/decisiones/153-sistema-del-publico.md); js/sa-publico.js):
+     arriba la cabecera con «Paso N de M» y sus segmentos, el paso grande (una meta por pantalla) y, si el paso tiene tiempo,
+     el Aro cronómetro: al tocarlo empieza a correr y se vacía; otro toque pausa. Modo calma deja solo el paso y el aro
+     ([data-calma-oculta] esconde las fotos, las etiquetas y el cambio de vista). Sin SAPublico (no cargó), lo de antes. */
   function historia(n) {
-    var r = E.receta, N = r.pasos.length; E.vista = 'historia'; E.modo = 'historia'; E.paso = n = Math.max(0, Math.min(N, n));
-    var barras = '<div class="hi-barras" aria-hidden="true">' + r.pasos.map(function (p, i) { return '<i class="' + (i < n ? 'ya' : i === n ? 'on' : '') + '"></i>'; }).join('') + '</div>';
-    var arriba = '<header class="hi-top"><button type="button" class="cm-atras" data-cm="volverReceta" aria-label="Volver">‹</button>' + cambiaModo() + '</header>';
+    var r = E.receta, N = r.pasos.length, P = window.SAPublico; E.vista = 'historia'; E.modo = 'historia'; E.paso = n = Math.max(0, Math.min(N, n));
+    var volver = { attrs: 'data-cm="volverReceta"', label: 'Volver a la receta' }, modo = cambiaModo();
+    var cab = P ? '<div class="hi-cab">' + P.cabeza({ volver: volver, n: n, total: N, etiqueta: n === N ? 'Listo' : null, extra: modo ? '<span data-calma-oculta>' + modo + '</span>' : '' }) + '</div>'
+      : '<div class="hi-barras" aria-hidden="true">' + r.pasos.map(function (p, i) { return '<i class="' + (i < n ? 'ya' : i === n ? 'on' : '') + '"></i>'; }).join('') + '</div>' +
+        '<header class="hi-top"><button type="button" class="cm-atras" data-cm="volverReceta" aria-label="Volver">‹</button>' + modo + '</header>';
+    var lleno = P ? 'sp-btn' : 'btn', vidrio = P ? 'sp-btn sp-vidrio' : 'btn borde';
     if (n === N) {
-      pantalla(barras + arriba + '<div class="hi-fin">' + (r.foto ? '<img alt="" src="../assets/cocina/' + esc(r.foto) + '.jpg">' : '<span class="hi-dib">' + ico('servir') + '</span>') +
+      pantalla(cab + '<div class="hi-fin">' + (r.foto ? '<img alt="" src="../assets/cocina/' + esc(r.foto) + '.jpg" data-calma-oculta>' : '<span class="hi-dib" data-calma-oculta>' + ico('servir') + '</span>') +
         '<span class="cap">Listo</span><h2>' + esc(r.nombre) + '</h2><p>¡Buen provecho!</p>' +
-        '<button type="button" class="btn ambar" data-cm="hecho" data-foco>¡Lo cociné!</button><button type="button" class="cm-link" data-cm="ir" data-v="' + (N - 1) + '">Ver el último paso</button></div>', 'noche');
+        '<button type="button" class="' + lleno + '" data-cm="hecho" data-foco>¡Lo cociné!</button><button type="button" class="' + (P ? 'sp-btn sp-texto' : 'cm-link') + '" data-cm="ir" data-v="' + (N - 1) + '">Ver el último paso</button></div>', 'noche');
       return;
     }
-    var p = r.pasos[n], s = segundos(p.tiempo), ings = (p.ing || []);
-    var media = '<div class="hi-media">' + (p.acc || p.herr ? '<span class="hi-dib">' + ico(p.acc || p.herr) + '</span>' : '') +
-      (ings.length ? '<div class="hi-ings">' + ings.map(function (x) { return '<span><i>' + ingFoto(x[0], R().ING[x[0]]) + '</i><small>' + esc(x[1]) + '</small></span>'; }).join('') + '</div>' : '') + '</div>';
+    var p = r.pasos[n], s = segundos(p.tiempo), ings = (p.ing || []), conAro = P && s;
+    var media = '<div class="hi-media">' + (conAro ? P.aroHTML(s, 'data-cm="timer" data-v="' + s + '" data-esencial') :
+      (p.acc || p.herr ? '<span class="hi-dib" data-calma-oculta>' + ico(p.acc || p.herr) + '</span>' : '')) +
+      (ings.length ? '<div class="hi-ings" data-calma-oculta>' + ings.map(function (x) { return '<span><i>' + ingFoto(x[0], R().ING[x[0]]) + '</i><small>' + esc(x[1]) + '</small></span>'; }).join('') + '</div>' : '') + '</div>';
     var chips = (p.herr ? '<span class="fi-chip">' + ico(p.herr) + esc(TIPOS[p.herr] || '') + '</span>' : '') + (p.pot ? '<span class="fi-chip">' + ico('rayo') + esc(p.pot) + '</span>' : '');
-    var joule = p.herr === 'sous-vide' && r.joule ? '<button type="button" class="btn borde" data-cm="joule">Abrir el Joule · ' + r.joule.temp + ' °C</button>' : '';
-    pantalla(barras + arriba + media +
-      '<div class="hi-txt"><span class="cap">Paso ' + (n + 1) + ' de ' + N + '</span><h2>' + esc(p.t) + '</h2><p>' + esc(p.d) + '</p><div class="hi-chips">' + chips + '</div>' +
-      '<div class="hi-acc">' + (s ? '<button type="button" class="btn borde hi-timer" data-cm="timer" data-v="' + s + '">' + ico('reloj') + 'Empezar ' + esc(p.tiempo) + '</button>' : '') + joule + '</div>' +
+    var joule = p.herr === 'sous-vide' && r.joule ? '<button type="button" class="' + vidrio + (P ? ' sp-chico' : '') + '" data-cm="joule">Abrir el Joule · ' + r.joule.temp + ' °C</button>' : '';
+    var timerViejo = !P && s ? '<button type="button" class="btn borde hi-timer" data-cm="timer" data-v="' + s + '">' + ico('reloj') + 'Empezar ' + esc(p.tiempo) + '</button>' : '';
+    pantalla(cab + media +
+      '<div class="hi-txt">' + (P ? '' : '<span class="cap">Paso ' + (n + 1) + ' de ' + N + '</span>') + '<h2 data-esencial>' + esc(p.t) + '</h2><p data-esencial>' + esc(p.d) + '</p>' +
+      (chips ? '<div class="hi-chips" data-calma-oculta>' + chips + '</div>' : '') +
+      (timerViejo || joule ? '<div class="hi-acc" data-calma-oculta>' + timerViejo + joule + '</div>' : '') +
       (n === 0 && r.seguridad && r.ninos ? '<p class="hi-seg">' + esc(r.seguridad) + '</p>' : '') + '</div>' +
-      '<nav class="hi-nav"><button type="button" class="btn borde" data-cm="ir" data-v="' + (n - 1) + '"' + (n ? '' : ' disabled') + ' aria-label="Paso anterior">‹</button><button type="button" class="btn ancho" data-cm="ir" data-v="' + (n + 1) + '" data-foco>' + (n === N - 1 ? 'Terminar' : 'Siguiente') + '</button></nav>', 'noche');
+      '<nav class="hi-nav"><button type="button" class="' + (P ? 'sp-redondo hi-ant' : 'btn borde') + '" data-cm="ir" data-v="' + (n - 1) + '"' + (n ? '' : ' disabled') + ' aria-label="Paso anterior">‹</button><button type="button" class="' + lleno + ' ' + (P ? 'sp-ancho' : 'ancho') + '" data-cm="ir" data-v="' + (n + 1) + '" data-foco>' + (n === N - 1 ? 'Terminar' : 'Siguiente') + '</button></nav>', 'noche');
   }
-  function pararTimer() { if (timer.iv) { clearInterval(timer.iv); timer.iv = 0; } timer.el = null; }
+  function pararTimer() { if (timer.aro) { timer.aro.parar(); timer.aro = null; } if (timer.iv) { clearInterval(timer.iv); timer.iv = 0; } timer.el = null; }
+  function tiempoListo() { try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {} aviso('¡Tiempo! Sigue con el próximo paso.'); }
   function correrTimer(b, s) {
+    /* El Aro cronómetro (SAPublico.aro): el mismo toque inicia, pausa y sigue; al terminar, el aviso y la vibración de siempre. */
+    if (window.SAPublico && b.classList.contains('sp-aro')) {
+      timer.el = b; timer.aro = window.SAPublico.aro(b, { segundos: s, sinToque: true, alTerminar: tiempoListo });
+      timer.aro.tocar(); return;
+    }
     if (timer.iv) { pararTimer(); b.lastChild.textContent = 'Empezar otra vez'; return; }
     timer.fin = Date.now() + s * 1000; timer.el = b; b.classList.add('on');
     var tic = function () {
       var q = (timer.fin - Date.now()) / 1000;
-      if (q <= 0) { pararTimer(); b.classList.remove('on'); b.lastChild.textContent = '¡Tiempo!'; try { if (navigator.vibrate) navigator.vibrate([200, 100, 200]); } catch (e) {} aviso('¡Tiempo! Sigue con el próximo paso.'); return; }
+      if (q <= 0) { pararTimer(); b.classList.remove('on'); b.lastChild.textContent = '¡Tiempo!'; tiempoListo(); return; }
       b.lastChild.textContent = mmss(q) + ' · toca para parar';
     };
     tic(); timer.iv = setInterval(tic, 500);

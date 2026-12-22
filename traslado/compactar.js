@@ -6,15 +6,18 @@
    (vozchico.js). Cada ejecución lee el proyecto entero: a más bytes, más lenta y más expuesta a ese corte.
    Lo que se sube ya no lleva comentarios ni sangría (casi un tercio de los bytes): el repo los conserva todos. Desde el
    17-dic-2026 tampoco los espacios entre tokens que no hacen falta («a = b» sube «a=b»; ~485 KB menos).
+   Desde el 22-dic-2026 el Hub además sube con los nombres de adentro de cada función acortados (acortar.js; ~450 KB menos):
+   solo el proyecto que lo pide en proyectos.json ("acortar": true). Un archivo que no se pueda acortar sube solo compactado.
      · Se usa el analizador de JavaScript que trae Node (acorn, con --expose-internals): nunca una expresión regular que
        confunda un «//» de una URL o de una regex con un comentario.
      · Cada salto de línea se queda donde estaba: el número de línea de un error en Apps Script es el mismo del repo.
      · Se revisa solo: los tokens de lo compactado (tipo, valor y línea) tienen que ser idénticos a los del original; si
        algo no cuadra, o no hay acorn, ese archivo sube tal cual (nunca frena una publicación).
-     node traslado/compactar.js <carpeta>     dice cuánto pesa lo que se subiría (lo usa .github/tamano-apps-script.js)
+     node traslado/compactar.js <carpeta> [acortar]     dice cuánto pesa lo que se subiría (lo usa .github/tamano-apps-script.js)
    Decisión 021 (docs/decisiones/021-codigo-compactado.md).
-   Como módulo: compactarArchivos([{ name, type, source }]) devuelve la misma lista, con source compactado en SERVER_JS. */
+   Como módulo: compactarArchivos([{ name, type, source }], { acortar }) devuelve la misma lista, con source compactado en SERVER_JS. */
 const cp = require('child_process'), fs = require('fs'), path = require('path');
+const { acortar } = require('./acortar.js');
 
 function acorn_() {
   try { return require('internal/deps/acorn/acorn/dist/acorn'); } catch (e) { return null; }
@@ -46,14 +49,14 @@ function pegan_(a, b) {
 /* Rearma el archivo con sus tokens: entre dos tokens solo quedan los saltos de línea que había (o un espacio, si hace falta). */
 function compactar(acorn, src) {
   const toks = tokens_(acorn, src);
-  let out = '', fin = 0;
+  let out = '', fin = 0, antes = '';
   for (const t of toks) {
     if (t.type.label === 'eof') break;
     const hueco = src.slice(fin, t.start), saltos = (hueco.match(/\n/g) || []).length;
     const txt = src.slice(t.start, t.end);
-    out += saltos ? '\n'.repeat(saltos) : (hueco && out && pegan_(out, txt) ? ' ' : '');
+    out += saltos ? '\n'.repeat(saltos) : (hueco && antes && pegan_(antes, txt) ? ' ' : '');
     out += txt;
-    fin = t.end;
+    fin = t.end; antes = txt;
   }
   const resto = (src.slice(fin).match(/\n/g) || []).length;
   out += '\n'.repeat(Math.min(resto, 1));
@@ -62,12 +65,24 @@ function compactar(acorn, src) {
   return out;
 }
 
+/* El árbol de un archivo para acortar.js; en piezas quedan sus tokens. */
+function leer_(acorn) {
+  return (src, piezas) => acorn.parse(src, { ecmaVersion: 'latest', sourceType: 'script', locations: true, allowHashBang: true,
+    onToken: t => { if (piezas && t.type.label !== 'eof') piezas.push(t); } });
+}
+
 /* En este proceso (con --expose-internals): [{name,type,source}] → misma lista compactada, más el detalle. */
-function compactarAqui_(lista) {
+function compactarAqui_(lista, op) {
   const acorn = acorn_();
-  const detalle = { compactados: 0, tal_cual: [] };
+  const detalle = { compactados: 0, tal_cual: [], acortados: 0, sin_acortar: [], leen_texto: [] };
+  const globales = new Set(op && op.acortar ? lista.flatMap(a => [...a.source.matchAll(/^(?:async )?function\*? ([\w$]+)/gm)].map(m => m[1])) : []);
   const archivos = lista.map(a => {
     if (a.type !== 'SERVER_JS' || !acorn) { if (a.type === 'SERVER_JS') detalle.tal_cual.push(a.name + ' (sin acorn)'); return a; }
+    if (op && op.acortar) {
+      const lee = [];
+      try { const s = compactar(acorn, acortar(leer_(acorn), a.source, { globales, lee })); lee.forEach(l => detalle.leen_texto.push(a.name + ':' + l)); detalle.compactados++; detalle.acortados++; return Object.assign({}, a, { source: s }); }
+      catch (e) { detalle.sin_acortar.push(a.name + ' (' + String(e.message || e).slice(0, 80) + ')'); }
+    }
     try { const s = compactar(acorn, a.source); detalle.compactados++; return Object.assign({}, a, { source: s }); }
     catch (e) { detalle.tal_cual.push(a.name + ' (' + String(e.message || e).slice(0, 80) + ')'); return a; }
   });
@@ -75,16 +90,16 @@ function compactarAqui_(lista) {
 }
 
 /* Desde cualquier proceso: lo hace un Node hijo con --expose-internals. Si falla, la lista sube tal cual. */
-function compactarArchivos(lista) {
+function compactarArchivos(lista, op) {
   try {
     const r = cp.spawnSync(process.execPath, ['--expose-internals', __filename, '--stdin'],
-      { input: JSON.stringify(lista), maxBuffer: 256 * 1024 * 1024, encoding: 'utf8' });
+      { input: JSON.stringify({ lista, op: op || {} }), maxBuffer: 256 * 1024 * 1024, encoding: 'utf8' });
     if (r.status !== 0) throw new Error((r.stderr || '').slice(0, 200) || 'salida ' + r.status);
     const o = JSON.parse(r.stdout);
     if (!Array.isArray(o.archivos) || o.archivos.length !== lista.length) throw new Error('lista distinta');
     return o;
   } catch (e) {
-    return { archivos: lista, detalle: { compactados: 0, tal_cual: ['todo (' + String(e.message || e).slice(0, 120) + ')'] } };
+    return { archivos: lista, detalle: { compactados: 0, acortados: 0, sin_acortar: [], leen_texto: [], tal_cual: ['todo (' + String(e.message || e).slice(0, 120) + ')'] } };
   }
 }
 
@@ -92,13 +107,13 @@ function bytes_(lista) { return lista.reduce((s, a) => s + Buffer.byteLength(a.s
 
 if (require.main === module) {
   if (process.argv[2] === '--stdin') {
-    const lista = JSON.parse(fs.readFileSync(0, 'utf8'));
-    process.stdout.write(JSON.stringify(compactarAqui_(lista)));
+    const o = JSON.parse(fs.readFileSync(0, 'utf8'));
+    process.stdout.write(JSON.stringify(compactarAqui_(o.lista, o.op)));
   } else {
     const dir = process.argv[2] || 'apps-script';
     const lista = fs.readdirSync(dir).filter(f => /\.(js|gs)$/.test(f)).sort()
       .map(f => ({ name: path.basename(f, path.extname(f)), type: 'SERVER_JS', source: fs.readFileSync(path.join(dir, f), 'utf8') }));
-    const r = compactarArchivos(lista);
+    const r = compactarArchivos(lista, { acortar: process.argv[3] === 'acortar' });
     console.log(JSON.stringify({ archivos: lista.length, bytes_repo: bytes_(lista), bytes_subidos: bytes_(r.archivos), detalle: r.detalle }));
   }
 }

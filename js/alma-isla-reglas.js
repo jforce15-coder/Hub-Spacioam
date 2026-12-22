@@ -374,11 +374,11 @@
     o = o || {}; var ap = o.ap;
     if (!ap || o.tapada || ap.tipo !== "iphone" || (ap.virtual && !ap.muesca)) return true;
     if (o.aviso && o.linea && R.escondeHora(o.aviso, ap)) return false;   // la línea llega a la hora (Alma escuchando no)
-    if (o.aparato && !ap.virtual) return false;   // la isla ancha ya muestra la señal y la batería (Decisión 155)
+    if (o.aparato && !ap.virtual) return false;   // la isla ancha ya muestra la señal y la batería (Decisión 157)
     return !(o.fila || o.grande);   // entrando o saliendo un aviso, la de reposo: la hora no parpadea entre uno y otro
   };
 
-  /* ── LA ISLA CON SEÑAL Y BATERÍA (Decisión 155, docs/decisiones/155-isla-con-bateria-y-senal.md; Juan eligió el
+  /* ── LA ISLA CON SEÑAL Y BATERÍA (Decisión 157, docs/decisiones/157-isla-con-bateria-y-senal.md; Juan eligió el
      18-dic-2026 en el banco de prueba «¿Cómo van la batería y la señal?»: «A · Isla ancha: todo adentro, en blanco»). En el
      inicio del iPhone con Dynamic Island, Los 4 van a la derecha de la isla y la app esconde la barra de estado de iOS: Juan
      se quedaba sin batería ni señal. La isla se ensancha y las muestra ADENTRO de lo negro, en blanco, sin la hora.
@@ -391,7 +391,7 @@
        se van mientras dura: dos cosas a cada lado de la cámara no caben. Vuelven al recogerse.
      · Solo el iPhone con Dynamic Island de pie (la isla de verdad), en la casa (el inicio) y con los datos de la app. Sin
        datos (aún no llegan, o es Safari), null: todo queda como antes. Muesca, iPad y navegador, igual que antes.
-     Decisión 155 (docs/decisiones/155-isla-con-bateria-y-senal.md) */
+     Decisión 157 (docs/decisiones/157-isla-con-bateria-y-senal.md) */
   /* izq y der: lo que crece la isla de cada lado (pt); aire: de la orilla de la isla a la señal y a la pila; bajo: desde
      cuánto la pila es roja; los colores, los de siempre de Apple (rojo baja, verde cargando). */
   R.APARATO = { izq: 36, der: 44, aire: 8, bajo: 20, baja: "#FF453A", carga: "#30D158" };
@@ -663,6 +663,23 @@
      nombre en el aviso), cada_ms (entre dos tandas: nunca más de max destellos en un segundo), aviso_ms (lo que dura el aviso
      bajito de la página, el mismo de la isla), tinte (el del check: su color si el pedido no trae otro). */
   R.ARCHIVAR = { max: 3, encoge_ms: 150, vuela_ms: 400, recibe_ms: 200, fila_ms: 90, pausa_ms: 420, arco: 70, lado: 46, punto: 7, corto: 22, cada_ms: 1000, aviso_ms: 3200, tinte: "#93B78E" };
+  /* LA ENTREGA A LOS 4 (Juan, 18-dic-2026, eligió C en su prueba: «El Coordinador baja a buscarlo»). Cuando un pedido en
+     órbita pasa a ejecución, el Coordinador baja de la isla hasta el anillo, lo recoge (el anillo se vuelve destello en su
+     mano) y sube con él a su casa. Solo si Los 4 se ven (puede = AlmaIsla.puedeBuscar()); sin isla a la vista (navegador
+     del iPhone, Los 4 tapados o adentro con un aviso) sale la entrega de siempre (el destello vuela solo, Decisión 062) y
+     con «reducir movimiento», el fundido. ENTREGA: forma («busca» o «destello»), agarra_ms (lo que tarda el anillo en
+     volverse destello en su mano, = ARCHIVAR.encoge_ms). o: { plan (el de R.archivar), puede (Los 4 a la vista), reducir } → «busca» |
+     «destello» | «fundido» | "" (sin plan).
+     Precisión del 18-dic-2026: la forma C.
+     Decisión 128 (docs/decisiones/128-camino-del-pedido-en-las-orbitas.md) */
+  R.ENTREGA = { forma: "busca", agarra_ms: R.ARCHIVAR.encoge_ms };
+  R.entregaForma = function (o) {
+    o = o || {}; var p = o.plan;
+    if (!p) return "";
+    if (p.fundido || o.reducir) return "fundido";
+    if (R.ENTREGA.forma === "busca" && o.puede) return "busca";   // puede ya dice que Los 4 se ven (el plan del inicio va sin puente: en la app del iPhone su modo es «arriba»)
+    return "destello";
+  };
   R.cortoDe = function (n) {
     var t = linea(n, 120) || "Pedido";
     return t.length > R.ARCHIVAR.corto ? t.slice(0, R.ARCHIVAR.corto - 1).replace(/\s+$/, "") + "…" : t;

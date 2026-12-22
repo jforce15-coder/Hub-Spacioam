@@ -2,7 +2,7 @@
 **Estado:** vigente
 **Enmienda:** 22-dic-2026: tinta de Juan del 17-dic-2026 para la fase 2: P4 **Sacar por votación** (los votos de «Sacar» pasan
 de la mitad del peso de todo el grupo, con 48 h para votar), P5 voto secreto (se ve el peso de cada persona y la barra del total,
-nunca qué votó cada uno) y P7 cifrado de punta a punta en el grupo y su Carpeta (el Resumen del grupo lo arma cada teléfono). La
+nunca qué votó cada uno) y P7 cifrado de punta a punta en el grupo y su Carpeta (el Resumen del grupo lo arma cada teléfono). Desde #379 de alma-app el tope de una nota es 30 s (antes 10 s). La
 evaluación de la plataforma (servidor, cuentas, moderación, Apple y costo) está en specs/2026-12-22-clubs-plataforma.
 **Fecha:** 16-dic-2026 · **Quién decidió:** Juan (construir ya; el Grupo privado como el banco v2 con sus cambios; tope de
 10 s; «el tema de costos lo vemos después»); el cómo (módulo nativo, Ventanilla, interfaz del servidor, fases), Claude (técnica)
@@ -37,7 +37,8 @@ cómo avisa el teléfono de lo nuevo.
   teléfono, fuera de iCloud, y se borra al salir. Con él se construye todo lo que se ve y se siente: el centro con la roca, las
   órbitas, grabar, escuchar, los Moments y la tarjeta de la reunión.
 - **Fase 2 (espera las tres respuestas): el servidor de verdad** (`ClubsServidorNube`, el único archivo de Clubs con red),
-  los grupos reales con invitación, los avisos y el Resumen del grupo hecho por Alma solo con los textos de las notas. La
+  los grupos reales con invitación, los avisos y el Resumen del grupo (desde el 17-dic-2026 lo arma cada teléfono, P7: ver la
+  enmienda). La
   pantalla no cambia: se cambia el servidor de ejemplo por el real.
 - **La entrada:** «Clubs» en el menú de Alma (tabla única, Decisión 047), que solo sale si la app avisa `clubs` en su
   estado; en el teléfono va después de Navegación (Música y Navegación primero, Juan, 12-dic-2026) y en el iPad y la

@@ -182,12 +182,12 @@
       ".cv-pb{position:relative;flex:none;width:38px;height:42px;border:0;padding:0;border-radius:50%;display:grid;place-items:center;background:none;color:#4A4746;cursor:pointer}",
       ".cv-pb svg{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}",
       /* la zona de toque llega a 44 px sin cambiar el dibujo */
-      ".cv-pb::after,.cv-env::after{content:'';position:absolute;inset:-1px -3px}.cv-env::after{inset:-2px}",
+      ".cv-pb::after{content:'';position:absolute;inset:-1px -3px}",
       ".cv-pb:active{transform:scale(.9)}.cv-pb.cv-mic{color:" + TONO.acento + "}.cv-pb.cv-mic.cv-mudo{color:#B8B2AD}",
       /* en llamada el micrófono es otro: relleno (está abierto) y tachado en silencio */
       ".cv-mic .cv-tacha{display:none}.cv-pil[data-modo='llamada'] .cv-mic rect{fill:currentColor}.cv-pb.cv-mic.cv-mudo .cv-tacha{display:inline}.cv-pb.cv-mic.cv-mudo rect{fill:none}",
-      ".cv-env{position:relative;display:none;flex:none;width:40px;height:40px;border:0;padding:0;border-radius:50%;place-items:center;cursor:pointer;background:#3E3F3F;color:#FFFDFB}",
-      ".cv-env svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}",
+      /* Enviar es la pieza única (SAPiezas.enviar de js/sa-nav.js, Decisión 136 parte 2): aquí solo cuándo se ve. */
+      ".cv-env{display:none}",
       /* con texto, Enviar se enciende y la imagen se va para hacer lugar (en el chat lo marca el formulario de sa-nav: form.lleno).
          El micrófono (Nota de voz) y Mejorar se quedan SIEMPRE junto a Enviar; Mejorar, vacío, apagado.
          Decisión 158 (docs/decisiones/158-trio-junto-a-enviar.md) */
@@ -321,7 +321,7 @@
       '<button type="button" class="cv-pb cv-img" aria-label="Foto o archivo para Alma">' + IC.img + '</button>' +
       '<button type="button" class="cv-pb cv-mic" aria-pressed="true">' + IC.mic + '</button>' +
       '<button type="button" class="cv-pb cv-mejorar" aria-label="Mejorar tu texto" title="Mejorar" aria-disabled="true">' + IC.mejorar + '</button>' +
-      '<button type="submit" class="cv-env" aria-label="Enviar">' + IC.env + '</button>';
+      (w.SAPiezas && w.SAPiezas.enviarHTML ? w.SAPiezas.enviarHTML("cv-env", false) : '<button type="submit" class="sa-env cv-env" aria-label="Enviar" aria-disabled="true">' + IC.env + '</button>');
     if (!campo) { campo = el("input"); campo.type = "text"; campo.placeholder = "Mensaje…"; campo.setAttribute("aria-label", "Mensaje para Alma"); campo.setAttribute("enterkeyhint", "send"); }
     campo.classList.add("cv-campo"); p.insertBefore(campo, p.querySelector(".cv-emo"));
     ponModo(p, modo); return p;

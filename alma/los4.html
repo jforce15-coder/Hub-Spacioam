@@ -87,8 +87,8 @@
   .ahora .pa { position: relative; width: 16px; height: 16px; flex: none; display: grid; place-items: center; }
   .ahora .pa::before { content: ""; width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; border: 1.2px solid var(--tenue); }
   .ahora[data-t="trabaja"] { background: #fff; border-color: color-mix(in srgb, var(--col) 55%, #fff); }
-  /* trabajando, el punto de «Ahora» es él mismo: la pieza de Los 4 (SAPiezas.los4, Decisión 136) */
-  .ahora[data-t="trabaja"] .pa::before { display: none; }
+  /* trabajando, la pieza sale una vez, arriba en su tarjeta (Decisión 136, parte 2): «Ahora» queda solo como texto. */
+  .ahora[data-t="trabaja"] .pa { visibility: hidden; }
   .ahora[data-t="permiso"], .ahora[data-t="toca"] { background: var(--acento-f); border: 1.5px solid var(--acento); color: var(--acento-t); }
   .ahora[data-t="permiso"] .pa::before, .ahora[data-t="toca"] .pa::before { border: 0; width: 10px; height: 10px; background: var(--acento); }
   .ahora[data-t="libre"] { font-weight: 400; color: var(--suave); }
@@ -167,7 +167,7 @@
     <div class="puntos" id="puntos" aria-hidden="true"></div>
   </div>
 </section>
-<script src="../js/alma-cuatro-colores.js?v=2026-12-18-piezas2"></script>
+<script src="../js/alma-cuatro-colores.js?v=2026-12-22-piezas3"></script>
 <script src="../js/alma-cuatro-mapa.js?v=2026-12-18-piezas2"></script>
 <script>
 (function () {
@@ -272,8 +272,7 @@
     fa.dataset.t = ah[0];
     c.setAttribute("aria-label", a.nombre + ". " + ah[1]);   // lo que pasa ahora se lee primero, con el nombre
     var pa = el("i", "pa"); pa.setAttribute("aria-hidden", "true");
-    /* La página se vuelve a pintar cada 3 s: la pieza toma su fase del reloj y no salta en cada repintada. */
-    if (ah[0] === "trabaja") pa.appendChild(window.SAPiezas.los4(a.rol, { tam: "pequeno", estado: "trabaja", claro: true }));
+    /* Trabajando, su pieza ya está arriba en la tarjeta: aquí no se repite (Decisión 136, parte 2; antes salía dos veces). */
     fa.appendChild(pa); fa.appendChild(el("span", null, ah[1])); c.appendChild(fa);
     c.appendChild(el("div", "hist-t", "Lo que hizo"));
     var h = el("ol", "hist"); h.setAttribute("aria-label", "Lo que hizo, del más nuevo al más viejo");
@@ -372,7 +371,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-22-trio"></script>
+<script src="../js/sa-nav.js?v=2026-12-22-trio3"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

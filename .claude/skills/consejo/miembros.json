@@ -1,19 +1,21 @@
 {
   "_": "Consejo de expertos (Juan, 18-dic-2026; Decisión 114). Fuente única de los miembros: el skill /consejo los lee de aquí y apps-script/consejo.js lleva los mismos id y nombre (lo revisa .github/consejo.js). Es UN solo modelo (Claude) que encarna a cada persona por separado, con contexto limpio.",
-  "siempre": ["funcionalidad", "alma", "calidad"],
-  "max_miembros": 7,
-  "max_rondas": 2,
+  "siempre": ["funcionalidad"],
+  "siempre_cubre": ["alma", "calidad"],
+  "max_miembros": 2,
+  "max_rondas": 1,
+  "seguridad": { "agente": "revisor-seguridad", "titulo": "Seguridad", "solo_si": ["llaves", "dinero", "envíos", "datos privados", "sesiones", "roles"] },
   "gravedades": ["CRÍTICO", "ALTO", "MEDIO", "BAJO"],
   "tipos": {
-    "pagina": { "nombre": "Página o pantalla web del Hub", "suma": ["ux", "diseno", "plataforma", "rendimiento"] },
-    "app": { "nombre": "App de iPhone o iPad (alma-app)", "suma": ["ux", "diseno", "plataforma", "rendimiento"] },
-    "backend": { "nombre": "Apps Script, robot o herramienta de Alma", "suma": ["memoria", "rendimiento"] },
-    "voz": { "nombre": "Voz, prompt o forma de hablar de Alma", "suma": ["memoria", "ux"] },
-    "imagen": { "nombre": "Imágenes, video, arte o movimiento", "suma": ["imagenes", "diseno", "marketing"] },
-    "marketing": { "nombre": "Marca, textos de venta, lanzamiento o redes", "suma": ["marketing", "ux", "imagenes"] },
-    "documento": { "nombre": "Proceso, skill, documento o regla", "suma": ["memoria"] },
-    "alma": { "nombre": "Trabajo que Alma (Los 4 o un agente) le entrega a Juan", "suma": ["memoria"] }
+    "pagina": { "nombre": "Página o pantalla web del Hub", "suma": ["ux"], "cubre": ["diseno", "plataforma", "rendimiento"] },
+    "app": { "nombre": "App de iPhone o iPad (alma-app)", "suma": ["plataforma"], "cubre": ["ux", "diseno", "rendimiento"] },
+    "backend": { "nombre": "Apps Script, robot o herramienta de Alma", "suma": ["rendimiento"], "cubre": ["memoria"] },
+    "voz": { "nombre": "Voz, prompt o forma de hablar de Alma", "suma": ["memoria"], "cubre": ["ux"] },
+    "imagen": { "nombre": "Imágenes, video, arte o movimiento", "suma": ["diseno"], "cubre": ["imagenes", "marketing"] },
+    "marketing": { "nombre": "Marca, textos de venta, lanzamiento o redes", "suma": ["marketing"], "cubre": ["ux", "imagenes"] },
+    "documento": { "nombre": "Proceso, skill, documento o regla", "suma": ["memoria"], "cubre": [] }
   },
+  "en_alma": { "nombre": "Trabajo que Alma (Los 4 o un agente) le entrega a Juan: apps-script/consejo.js", "siempre": ["funcionalidad", "alma", "calidad"] },
   "miembros": [
     {
       "id": "ux",

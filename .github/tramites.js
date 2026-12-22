@@ -75,6 +75,7 @@ ok(vi.pasos[0].estado === 'listo', 'parte terminada y sin nada de Juan: el previ
 c.cuatroTrabar_(e, T0 + 6000, 'buscador', 'La página de la partida no abre', '');
 vi = c.tramiteVista_(tr(), ped, e.agentes);
 ok(vi.pasos[1].estado === 'atorado' && vi.estado === 'atorado', 'el Buscador se trabó en la partida: ese previo está atorado');
+ok(/no abre/.test(vi.pasos[1].porque), 'el paso atorado dice por qué (la nota del agente trabado)');
 const t2 = tr(); t2.hechos[1] = T0; c.tramiteGuardar_(t2);
 vi = c.tramiteVista_(tr(), ped, e.agentes);
 ok(vi.pasos[1].estado === 'listo', '«Ya lo hice» deja listo el paso');
@@ -85,6 +86,7 @@ const sinPrevio = JSON.parse(JSON.stringify(tr())); sinPrevio.hechos = {};
 ok(c.tramiteVista_(sinPrevio, cerrado, {}).pasos[3].estado !== 'te_toca', 'con un previo sin terminar, el pago no le toca todavía');
 const trabado = JSON.parse(JSON.stringify(ped)); trabado.estado = 'trabado';
 ok(c.tramiteVista_(tr(), trabado, {}).estado === 'atorado', 'el pedido se cerró trabado: el trámite está atorado');
+ok(c.tramiteVista_(tr(), trabado, {}).pasos.filter(p => p.estado === 'atorado').every(p => p.porque === 'Se detuvo: Los 4 lo retoman'), 'atorado sin nota del agente: «Se detuvo: Los 4 lo retoman»');
 const cancel = JSON.parse(JSON.stringify(ped)); cancel.estado = 'cancelado';
 ok(c.tramiteVista_(tr(), cancel, {}).cancelado === true, 'cancelado: el trámite ya no sale');
 ok(c.tramiteDeAviso_('tr:' + pa.pedido + ':3').paso === 3 && c.tramiteDeAviso_('av123') === null, 'el aviso lleva su trámite y su paso en el id');
@@ -102,6 +104,19 @@ const et = c.progresoEtapa_({}, { tramite: vt }, T0);
 ok(et.tono === 'decision' && et.t === 'Te toca a ti' && et.k === 'decision' && /Pagar la tasa/.test(et.frase), 'la etapa del trámite: «Te toca a ti» es la espera de Juan (la Actividad en vivo alerta)');
 const ea = c.progresoEtapa_({}, { tramite: { estado: 'los4', total: 5, hechos: 2, ahora: 2, pasos: v.pasos, que: 'x' } }, T0);
 ok(ea.tono === 'curso' && ea.t === 'Paso 3 de 5' && ea.n === 2, 'en curso: «Paso 3 de 5» y la línea avanza con los pasos listos');
+/* 4b · La línea del trámite (Juan, 18-dic-2026: la píldora A con los pasos al estilo de Progreso) */
+const R4 = ['coordinador', 'buscador', 'navegador', 'revisor'];
+ok(vt.pasos.every(p => R4.indexOf(p.rol) >= 0), 'todo paso de tramiteVista_ trae su rol de Los 4 (la línea dibuja su mini universo)');
+ok(c.tramitePasoRol_({ previo: true, sitio: 'x.gob.gt', i: 9 }, null) === 'navegador' && c.tramitePasoRol_({ previo: true, i: 9 }, null) === 'buscador'
+  && c.tramitePasoRol_({ ag: 'revisor', previo: true }, null) === 'revisor' && c.tramitePasoRol_({ t: 'Pensar' }, null) === 'coordinador'
+  && c.tramitePasoRol_({ previo: true, i: 1 }, { plan: { partes: [{ previo: 1, rol: 'revisor' }] } }) === 'revisor', 'el rol: el agente que espera · su parte del plan · página oficial → Navegador · previo sin página → Buscador');
+ok(vt.te_toca.rol === '' && vt.pasos.every(p => p.ag === ''), 'te_toca.rol (y ag) sigue siendo solo el del agente que espera (la clave del aviso no cambia)');
+const pi = c.progresoPasosIsla_(vt);
+ok(pi.length === 5 && pi[3].e === 't' && pi[0].e === 'l' && pi.every(p => R4.indexOf(p.r) >= 0 && !('t' in p) && 'lw4ta'.indexOf(p.e) >= 0), 'la línea para la isla: una letra por estado y su rol (sin texto: la Actividad pesa poco)');
+ok(c.progresoTramiteTrabaja_([{ estado: 'listo' }, { estado: 'los4' }, { estado: 'los4' }]) === 1 && c.progresoTramiteTrabaja_([{ estado: 'listo' }, { estado: 'atorado' }, { estado: 'los4' }]) === -1 && c.progresoTramiteTrabaja_([{ estado: 'te_toca' }, { estado: 'los4' }]) === -1, 'el que trabaja: el primero de Los 4; tras un «te toca» o un atorado, nadie (lo decide el Hub)');
+const doce = { ahora: 11, pasos: Array.from({ length: 12 }, (_, i) => ({ t: 'Paso ' + i, estado: i < 11 ? 'listo' : 'los4', rol: 'navegador' })) };
+const pi12 = c.progresoPasosIsla_(doce);
+ok(pi12.length === 8 && pi12[7].e === 'w' && pi12.slice(0, 7).every(p => p.e === 'l'), 'con 12 pasos van 8, los que rodean al de ahora (el que trabaja, al final)');
 ok(c.progresoFijar_({ id: 'tr:' + pa.pedido }).ok && JSON.parse(props.PROGRESO_FIJADOS)[0].id === 'tr:' + pa.pedido, 'un trámite se fija en la isla con el mismo botón (progreso_fijar)');
 ok(c.progresoFijar_({ id: 'tr:' + pa.pedido, fijar: false }).ok && JSON.parse(props.PROGRESO_FIJADOS).length === 0, 'y se quita igual');
 const at = c.avisoTexto_('tramite_te_toca', { titulo: 'Nacionalidad española', paso: 'Pagar la tasa 790', que: 'Paga tú: Los 4 nunca pagan', sitio: 'sede.agenciatributaria.gob.es' });

@@ -1,4 +1,4 @@
-# 153 · El progreso dice lo que de verdad pasa: un lugar es de Claudio, la etapa sale de lo que hay y la roca vive en el encabezado
+# 155 · El progreso dice lo que de verdad pasa: un lugar es de Claudio, la etapa sale de lo que hay y la roca vive en el encabezado
 **Estado:** vigente
 **Fecha:** 22-dic-2026 · **Quién decidió:** Juan (qué: lo que se veía mal) · Claude (técnica: cómo)
 

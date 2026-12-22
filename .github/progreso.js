@@ -273,7 +273,7 @@ const et = (p, h, t) => c.progresoEtapa_(p, h || {}, t || T0);
   ok(L2.filter(x => x.grupo === 'cola').map(x => x.id + x.turno).join() === 'b1,a2' && c.progresoUsados_(L2) === 1, 'la cola se numera desde 1 sin huecos en su orden real; usados cuenta solo lo que tiene lugar');
   const L5 = c.progresoOrdenar_([1, 2, 3, 4, 5].map(i => ({ id: 'x' + i, grupo: 'trabajando', ocupa: true, actualizado: i })));
   ok(c.progresoUsados_(L5) === 3 && L5.map(x => x.lugar).join() === '1,2,3,0,0', 'nunca más ocupados que lugares: 5 corriendo son 3 de 3');
-  /* Lo que de verdad pasa con cada pedido a Claudio (Decisión 153 (docs/decisiones/153-el-progreso-dice-la-verdad.md)): de ALMA_PARA_CLAUDE y del relevo */
+  /* Lo que de verdad pasa con cada pedido a Claudio (Decisión 155 (docs/decisiones/155-el-progreso-dice-la-verdad.md)): de ALMA_PARA_CLAUDE y del relevo */
   const pcs = [
     { id: 'pc' + (T0 - 9 * H), estado: 'pendiente', micro: 'mpEspera2' }, { id: 'pc' + (T0 - 10 * H), estado: 'pendiente', micro: 'mpEspera1' },
     { id: 'pc' + (T0 - 10 * MIN), estado: 'con Claude', micro: 'mpSalio' }, { id: 'pc' + (T0 - 5 * MIN), estado: 'pendiente', micro: 'mpSalio' },
@@ -384,6 +384,10 @@ const et = (p, h, t) => c.progresoEtapa_(p, h || {}, t || T0);
   const visible = (pag + isla).replace(/<style[\s\S]*?<\/style>/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
   ok(!/barra de progreso|porcentaje/i.test(visible) && !/["'][^"'\n]*\d\s*%[^"'\n]*["']/.test(visible), 'la página y la isla no hablan de porcentajes ni de «barra de progreso» (Pedido en órbita)');
   ok(/data-una-pantalla|viewport/.test(pag) && /AlmaCuatroColores\.chispa/.test(pag), 'la página dibuja los puntos con el mini universo de Los 4 (AlmaCuatroColores.chispa)');
+  /* Hub #1856: una respuesta «ok» sin la lista (el servidor a medias) rompía la página con un error de JavaScript. */
+  const guarda = (pag.match(/^ *(if \(j\.ok && !Array\.isArray\(j\.pedidos\)\) j = .*?;)(?: *\/\/.*)?$/m) || [])[1];
+  const pasa = j => new Function('j', guarda + ' return j;')(j);
+  ok(guarda && pasa({ ok: true }).ok === false && pasa({ ok: true }).error && pasa({ ok: true, pedidos: [] }).ok === true && pag.indexOf(guarda) < pag.indexOf('D = j;'), 'la página aguanta una respuesta sin la lista: dice que intentes de nuevo y no se rompe (Hub #1856)');
   const sinCambios = pag.replace(/function pintarCambios[\s\S]*?\n  \}\n/, '');
   ok(/function pintarCambios/.test(pag) && !/prs|github|Ver el cambio/i.test(sinCambios.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '')), 'Decisión 143 · nada de GitHub en la pantalla: los cambios solo en el reporte (?cambios=1)');
   ok((pag.match(/Claudio: " \+ u/g) || []).length === 2 && /Claudio tiene /.test(pag) && !/>Lugar '/.test(pag), 'Decisión 153 · la página dice de quién son los lugares y junta los libres en una línea');

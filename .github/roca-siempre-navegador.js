@@ -256,7 +256,7 @@ const avisoFuera = (page) => page.evaluate(() => {
     await p5.goto(srv.base + 'alma/progreso.html', { waitUntil: 'load' }); await espera(p5, 2500);
     const antes5 = (await arriba(p5)).t.roca;
     /* La lista llena el ancho: la roca vive en su ranura del encabezado y, bajando, nunca queda sobre una tarjeta a la vista
-       (Juan, 22-dic-2026, foto del Progreso; Decisión 153 (docs/decisiones/153-el-progreso-dice-la-verdad.md)). */
+       (Juan, 22-dic-2026, foto del Progreso; Decisión 155 (docs/decisiones/155-el-progreso-dice-la-verdad.md)). */
     await p5.evaluate(() => { const f = document.querySelector('button.fila'); for (let i = 0; i < 24; i++) f.parentNode.appendChild(f.cloneNode(true)).classList.add('de-prueba'); });
     const sobre = [];
     for (const y of [0, 500, 1100, 1e6]) {

@@ -329,7 +329,7 @@ function progresoFijadosGuardar_(l) { PropertiesService.getScriptProperties().se
      razón está frenado, con su motivo. Se lee el código (k) de colaSesionOrden_, nunca la frase. Un pedido que una sesión
      creó hace menos de 6 h está tomado, igual que en la cola de verdad (el Progreso dice lo mismo que la cola).
    · Un lugar es de Claudio de la app (Juan, 22-dic-2026: «9 de 3 lugares»): lo ocupa solo un pedido suyo que de verdad corre
-     (progresoClaudio_), y nunca hay más ocupados que lugares (progresoOrdenar_). Decisión 153 (docs/decisiones/153-el-progreso-dice-la-verdad.md). Lo que lleva una sesión de Claude Code sale
+     (progresoClaudio_), y nunca hay más ocupados que lugares (progresoOrdenar_). Decisión 155 (docs/decisiones/155-el-progreso-dice-la-verdad.md). Lo que lleva una sesión de Claude Code sale
      en «Trabajando ahora» sin lugar. Un proyecto de sesión pasado a Claudio (sesion «mp:<id>») y su pedido son el mismo
      trabajo (Decisión 149): sale una sola tarjeta, la del pedido.
    · progresoGrupo_ (pura) pone cada pedido en UNA sección: trabajando · cola · decision · frenada · lista, y dice si

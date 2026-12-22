@@ -22,7 +22,7 @@ var UI_CATALOGO_ = 'https://hub.spacioam.com/ds/ui/catalogo-v1.json';
 /* Los mismos números de ds/ui/catalogo-v1.json («limites», «iconos», «acciones»): la revisión los compara. */
 var UI_LIM_ = { opcionesMin: 2, opcionesMax: 5, titulo: 90, detalle: 140, pregunta: 240, userMessage: 200, texto: 4000, grupos: 12, filas: 40, valor: 40 };
 var UI_ICONOS_ = ['chat', 'x', 'calendar', 'check', 'pencil', 'file', 'clock', 'arrowUpRight'];
-var UI_ACCIONES_ = ['chat.elegir', 'decision.elegir', 'decision.otra', 'pendiente.responder', 'dato.marcar'];
+var UI_ACCIONES_ = ['chat.elegir', 'decision.elegir', 'decision.otra', 'pendiente.responder', 'dato.marcar', 'dato.escribir'];
 var UI_SURFACE_RE_ = /^(chat|dec|pend):[\w.:@-]{1,160}$/;
 var UI_LETRAS_ = ['A', 'B', 'C', 'D', 'E'];
 var UI_VINETA_ = /^\s*(?:[•\-*–]|\d{1,2}[.)])\s+(.+?)\s*$/;
@@ -139,7 +139,7 @@ var UI_PROPS_ = {
   Fecha: { id: 1, component: 1, etiqueta: 1, valor: 1, '@checks': 1 },
   ElegirVarias: { id: 1, component: 1, opciones: 1, valor: 1, otro: 1, otroTitulo: 1, boton: 1, action: 1, '@checks': 1 },
   TarjetaDatos: { id: 1, component: 1, titulo: 1, detalle: 1, totales: 1, children: 1, todo: 1, todoHecho: 1, nota: 1, mas: 1 },
-  GrupoDatos: { id: 1, component: 1, seccion: 1, titulo: 1, detalle: 1, urgente: 1, children: 1 },
+  GrupoDatos: { id: 1, component: 1, seccion: 1, titulo: 1, detalle: 1, urgente: 1, children: 1, uso: 1, pide: 1 },
   FilaDato: { id: 1, component: 1, etiqueta: 1, valor: 1, detalle: 1, unidad: 1, cantidad: 1, boton: 1, action: 1 }
 };
 var UI_CHECKS_ = ['required', 'length', 'and', 'or', 'not'];
@@ -256,6 +256,17 @@ function uiValidar_(s) {
 /* La Tarjeta de datos (T0): raíz TarjetaDatos → GrupoDatos → FilaDato. Una fila solo se lee, o lleva «boton» y su acción
    dato.marcar con { fuente, fila }. El estado vive en los datos: hechos { idDeFila: cuándo } y fijas { idDeFila: 1 } (ya no
    se tocan). '' o el primer problema. */
+var UI_USO_ = { niveles: ['bien', 'medio', 'alto'], meses: ['bien', 'tarde', 'sin'] };
+function uiUsoOk_(u, txt) {
+  if (u == null) return true;
+  return typeof u === 'object' && Object.keys(u).every(function (k) { return ['pct', 'nivel', 'texto', 'detalle', 'hecho', 'meses'].indexOf(k) >= 0; }) && typeof u.pct === 'number' && u.pct >= 0 && u.pct <= 999 &&
+    UI_USO_.niveles.indexOf(u.nivel) >= 0 && txt(u.texto, UI_LIM_.valor, true) && txt(u.detalle, UI_LIM_.detalle) && txt(u.hecho, UI_LIM_.detalle) && (u.meses == null || (Array.isArray(u.meses) && u.meses.length <= 3 && u.meses.every(function (m) { return UI_USO_.meses.indexOf(m) >= 0; })));
+}
+function uiPideOk_(p, txt) {
+  if (p == null) return true;
+  return typeof p === 'object' && Object.keys(p).every(function (k) { return ['texto', 'boton', 'fuente', 'grupo', 'nombre', 'campos'].indexOf(k) >= 0; }) && txt(p.texto, UI_LIM_.valor, true) && txt(p.boton, 20, true) && txt(p.fuente, 40, true) && txt(p.grupo, 200, true) && txt(p.nombre, UI_LIM_.valor) &&
+    Array.isArray(p.campos) && p.campos.length >= 1 && p.campos.length <= 2 && p.campos.every(function (c) { return c && Object.keys(c).length === 2 && /^[a-z]{1,12}$/.test(c.id) && ['fuente', 'grupo'].indexOf(c.id) < 0 && txt(c.etiqueta, UI_LIM_.valor, true); });
+}
 function uiValidarDatos_(L, por, dm) {
   var r = por.root, usados = { root: 1 }, filas = 0;
   var txt = function (v, max, falta) { return v == null ? !falta : typeof v === 'string' && v.length <= max && (!falta || !!v.trim()); };
@@ -267,6 +278,8 @@ function uiValidarDatos_(L, por, dm) {
     var g = por[r.children[i]]; if (!g || g.component !== 'GrupoDatos' || usados[g.id]) return 'grupo ' + (i + 1);
     usados[g.id] = 1;
     if (!txt(g.seccion, UI_LIM_.valor) || !txt(g.titulo, UI_LIM_.titulo) || !txt(g.detalle, UI_LIM_.detalle) || (g.urgente != null && typeof g.urgente !== 'boolean')) return 'textos del grupo ' + (i + 1);
+    if (!uiUsoOk_(g.uso, txt)) return 'la franja (uso) del grupo ' + (i + 1);
+    if (!uiPideOk_(g.pide, txt)) return 'lo que se escribe (pide) del grupo ' + (i + 1);
     if (!Array.isArray(g.children)) return 'filas del grupo ' + (i + 1);
     for (var j = 0; j < g.children.length; j++) {
       var f = por[g.children[j]]; if (!f || f.component !== 'FilaDato' || usados[f.id]) return 'fila ' + (j + 1) + ' del grupo ' + (i + 1);
@@ -318,7 +331,7 @@ function uiLeer_(s) {
 function uiLeerDatos_(por, dm) {
   var r = por.root, hechos = dm.hechos || {}, fijas = dm.fijas || {};
   return { titulo: r.titulo, detalle: r.detalle || '', totales: r.totales || [], todo: r.todo || '', todoHecho: r.todoHecho || '', nota: r.nota || '', mas: r.mas || null,
-    grupos: r.children.map(function (id) { var g = por[id]; return { seccion: g.seccion || '', titulo: g.titulo || '', detalle: g.detalle || '', urgente: !!g.urgente,
+    grupos: r.children.map(function (id) { var g = por[id]; return { seccion: g.seccion || '', titulo: g.titulo || '', detalle: g.detalle || '', urgente: !!g.urgente, uso: g.uso || null, pide: g.pide || null,
       filas: g.children.map(function (k) { var f = por[k], cx = f.action ? f.action.event.context : {}; return { id: f.id, etiqueta: f.etiqueta, valor: f.valor, detalle: f.detalle || '', unidad: f.unidad || '', cantidad: f.cantidad == null ? null : f.cantidad,
         boton: f.boton || '', fuente: cx.fuente || '', fila: cx.fila || '', hecho: String(hechos[f.id] || ''), fija: !!fijas[f.id] }; }) }; }) };
 }
@@ -384,6 +397,7 @@ function uiAccion_(ses, b) {
 /* Lo mismo con la persona ya sabida (la sesión o el Modo calle). */
 function uiAccionDe_(adm, a, canal) {
   if (a.name === 'decision.elegir' || a.name === 'decision.otra') return decisionDesdeAccion_(adm, a, canal);   // decisiones.js
+  if (a.name === 'dato.escribir') return datoEscribir_(adm, a);   // tarjetadatos.js: igual que marcar
   if (a.name === 'dato.marcar') return datoMarcar_(adm, a);   // tarjetadatos.js: no pasa por el agente ni deja un mensaje
   if (a.name !== 'chat.elegir') return { ok: false, error: 'Esa opción ya no se puede usar.' };
   /* La opción exacta: la de la superficie guardada (no la que manda la pantalla); si ya no está, lo que se tocó. */

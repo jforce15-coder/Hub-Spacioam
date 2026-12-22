@@ -57,7 +57,7 @@
   /* Los filtros: filtran de verdad (uno a la vez), sin repintar: main[data-filtro] y CSS */
   /* La roca vive en el encabezado (Juan, 18 y 22-dic-2026: «Alma no tapa botones»): su ranura (data-sa-slot="tr"), como en
      Conversaciones. Las tarjetas llenan el ancho, así que en cualquier esquina de abajo tapaba el texto de alguna. El
-     resumen va en su propia línea, a todo el ancho. Decisión 153 (docs/decisiones/153-el-progreso-dice-la-verdad.md) */
+     resumen va en su propia línea, a todo el ancho. Decisión 155 (docs/decisiones/155-el-progreso-dice-la-verdad.md) */
   .ranura-roca { box-sizing: content-box; width: 9px; height: 64px; flex: none; margin-left: -8px; padding-right: var(--san-slot-w, 78px); }   /* su lugar siempre guardado: con la hoja abierta el título no se corre debajo de ella */
   body:has(#sa-nav-root.san-isla-app) .ranura-roca { padding-right: 0; width: 0; }   /* con Alma en la isla de la app no queda un hueco */
   .resumen { max-width: var(--ancho); margin: 2px auto 0; color: var(--suave); font-size: .78rem; line-height: 1.45; }
@@ -470,6 +470,7 @@
       if (otraVez) { otraVez = false; setTimeout(function () { cargar(true); }, 0); }
       var vieja = mio < fresca;   // salió antes de que contestaras: no reabre la pregunta
       j = j || { ok: false };
+      if (j.ok && !Array.isArray(j.pedidos)) j = { ok: false, error: "El Hub contestó sin la lista. Intenta de nuevo." };   // una respuesta a medias no rompe la página (Hub #1856)
       if (!j.ok && D && D.ok) { avisar(j.error || "No pude actualizar."); return; }   // con algo ya pintado, se queda y avisa
       var txt = JSON.stringify(j.pedidos || j.error || "") + (j.lugares || "") + (j.espera || "");
       var abierta = $("det").classList.contains("on");
@@ -511,7 +512,7 @@
   cargar(); encender();
 })();
 </script>
-<script src="../js/sa-nav.js?v=2026-12-22-pasostec"></script>
+<script src="../js/sa-nav.js?v=2026-12-22-limite2"></script>
 <script>SANav.pagina({ posFija: "tr", libre: false });</script>
 </body>
 </html>

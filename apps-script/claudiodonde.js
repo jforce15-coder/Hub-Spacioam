@@ -69,7 +69,7 @@ function claudioApiLibre_() {
 }
 /* Pura: por qué los pedidos nuevos no empiezan, en una línea para el Progreso de cada pedido; '' si pueden empezar.
    s: claudioDondeEstado_; enDuda: el plan estuvo lleno en las últimas 24 h y sale uno de prueba por vez (claudioPlanEnDuda_).
-   Decisión 153 (docs/decisiones/153-el-progreso-dice-la-verdad.md) */
+   Decisión 155 (docs/decisiones/155-el-progreso-dice-la-verdad.md) */
 function claudioEsperaLinea_(s, enDuda) {
   s = s || {};
   if (claudioDonde_(s).nivel === 'espera') return (s.planLleno ? '' : 'A la rutina de Claudio le falta su llave. ') + 'Claudio llegó a su límite de uso. Lo nuevo espera en cola y sale solo cuando haya cupo.';

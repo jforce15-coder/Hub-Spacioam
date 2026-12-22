@@ -65,6 +65,12 @@ const AHORA = new Date().toISOString();
 const PERFIL = { email: 'bot@prueba.spacioam.com', nombre: 'Bot de Prueba', primer_nombre: 'Bot', apps: { hub: 'admin_principal', alma: 'admin_principal' } };
 const FICHA = {
   verify: { ok: true, profile: PERFIL },
+  /* El progreso de cada pedido con la forma de progresoLista_ (apps-script/progreso.js): uno trabajando y uno en la cola */
+  progreso_lista: { ok: true, lugares: 3, pedidos: [
+    { id: 'pb1', nombre: 'Arreglar un botón de prueba', corto: 'Arreglar botón de prueba', ruta: '', etapa: { k: 'construyendo', t: 'Construyendo', rol: 'coordinador', n: 3, tono: 'trabajando', frase: 'Claudio lo está construyendo.', hecho: false },
+      grupo: 'trabajando', lugar: 1, turno: 0, accion: null, log: [{ k: 'recibido', t: 'Recibido', ts: Date.now() - 6e5, frase: 'Lo recibí.' }], prs: [], actualizado: Date.now() },
+    { id: 'pb2', nombre: 'Una idea de prueba en la cola', corto: 'Idea de prueba', ruta: '', etapa: { k: 'recibido', t: 'Recibido', rol: 'coordinador', n: 1, tono: 'trabajando', frase: 'Espera su turno.', hecho: false },
+      grupo: 'cola', lugar: 0, turno: 1, accion: null, log: [], prs: [], actualizado: Date.now() }] },
   areas: { ok: true, sin_clasificar: 1, archivadas: 0,
     areas: ['proposito', 'relaciones', 'finanzas', 'health', 'comunidad', 'espiritualidad'].map((k, i) => ({ k, n: ['Propósito', 'Relaciones', 'Finanzas', 'Health', 'Comunidad', 'Esencia'][i], d: 'Área de prueba', total: 1,
       proyectos: i ? [] : [{ k: 'spacio', n: 'Spacio AM', d: 'Proyecto de prueba', apps: [{ n: 'Hub', d: 'Centro', url: 'https://hub.spacioam.com' }] }],
@@ -313,7 +319,7 @@ async function probar(browser, base, pag, bot) {
 /* ── El mapa de funciones: cada función que Juan usa, comprobada en su página ── */
 const MAPA_DISP = { telefono: { id: 'mapa', nombre: 'Mapa · iPhone', disp: devices['iPhone 13'], estilo: 'normal' }, computadora: { id: 'mapa', nombre: 'Mapa · computadora', disp: { viewport: { width: 1280, height: 800 } }, estilo: 'normal' },
   /* app: el iPhone 13 a pantalla completa, como la vista web de la app de Alma (sin las barras de Safari). Lo que solo vive en la
-     app y se esconde si no cabe (Alma guía, arriba de la roca) se mide aquí (Hub #1856). */
+     app y se esconde si no cabe (Alma guía, arriba de la roca) se mide aquí (Hub #1856). No simula la muesca (safe-area 0): mide el alto, no el techo exacto del aparato. */
   app: { id: 'mapa', nombre: 'Mapa · app de iPhone', disp: { ...devices['iPhone 13'], viewport: { width: 390, height: 844 } }, estilo: 'normal' } };
 async function recorrerFuncion(browser, base, f) {
   const b = f.bot, bot = MAPA_DISP[b.ancho || 'telefono'], falta = [];
@@ -334,8 +340,9 @@ async function recorrerFuncion(browser, base, f) {
     /* Sin botón que tocar, lo que se abre con «llamar» se llama ANTES de mirar «ver» y «texto»: son de lo que abre (Hub #1856:
        «Alma guía» y «Mandado de transporte» se miraban antes de llamar su demo y salían «no se ve» siempre). */
     if (b.llamar && !b.tocar) await llamar();
-    for (const s of b.ver || []) if (!(await verse(s))) falta.push('no se ve ' + s);
+    /* «texto» antes que «ver»: una demo cambia de frase con el reloj (Alma guía, cada 4 s) y esperar «ver» la dejaba pasar */
     if (b.texto) { const t = await page.evaluate(() => document.body ? document.body.innerText : '').catch(() => ''); if (t.toLowerCase().indexOf(b.texto.toLowerCase()) < 0) falta.push('no dice «' + b.texto + '»'); }
+    for (const s of b.ver || []) if (!(await verse(s))) falta.push('no se ve ' + s);
     if (b.tocar && !falta.length) {
       try {
         await asentada(page);

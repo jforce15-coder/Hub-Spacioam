@@ -12,11 +12,13 @@ pantalla no lo decía.
 ## Decisión
 - **Un lugar es solo de un pedido de Claudio de la app que de verdad corre**, y nunca hay más ocupados que lugares
   (`progresoOrdenar_`). Lo de una sesión sale en Trabajando ahora, sin lugar, y dice quién lo lleva.
-- **Qué corre** lo dice `progresoClaudio_` con dos hechos: la fila en ALMA_PARA_CLAUDE y el relevo (Decisión 149). Salió hace
+- **Qué corre** lo dice `progresoClaudio_` con dos hechos: la fila en ALMA_PARA_CLAUDE y el relevo vivo, suyo o de su
+  pareja (Decisión 149). Si el relevo es de una sesión, lo lleva ella y no ocupa lugar. Salió hace
   menos de 130 minutos o tiene el relevo vivo: corre. «pendiente»: En cola, con su turno. Sin noticias más de 130 minutos,
   o falló: Frenadas, con su motivo.
 - **Lo publicado se lee de lo que anotó la sesión**: un «Publicado…» al inicio de lo que falta (`progresoPublicado_`). Si solo
-  falta verlo, va a Listas; si falta una parte, se dice cuál. Si GitHub dice otra cosa, manda GitHub.
+  falta verlo, va a Listas; si falta una parte, se dice cuál. Todo texto
+  que no se reconoce cuenta como que falta algo. Si GitHub dice otra cosa, manda GitHub.
 - **Si no se sabe, no se inventa**: queda en Recibido con quién lo tiene.
 - **Una sola tarjeta por trabajo**: un proyecto de sesión pasado a Claudio («mp:») no sale además de su pedido.
 - **Por qué no empieza**: `claudioEsperaLinea_` (apps-script/claudiodonde.js), en una línea y solo cuando pasa.

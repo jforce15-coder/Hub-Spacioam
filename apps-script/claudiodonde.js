@@ -72,8 +72,8 @@ function claudioApiLibre_() {
    Decisión 153 (docs/decisiones/153-el-progreso-dice-la-verdad.md) */
 function claudioEsperaLinea_(s, enDuda) {
   s = s || {};
-  if (claudioDonde_(s).nivel === 'espera') return (s.planLleno ? 'Tu plan de Claude y el tope del mes de la API están llenos' : 'La rutina de Claude no tiene su llave y el tope del mes de la API está lleno') + ': los pedidos nuevos esperan en cola y salen solos cuando uno vuelva.';
-  if (enDuda && !s.apiLibre) return 'Tu plan de Claude estuvo lleno y el tope del mes de la API sigue lleno: los pedidos en cola salen de uno en uno.';
+  if (claudioDonde_(s).nivel === 'espera') return (s.planLleno ? '' : 'A la rutina de Claudio le falta su llave. ') + 'Claudio llegó a su límite de uso. Lo nuevo espera en cola y sale solo cuando haya cupo.';
+  if (enDuda && !s.apiLibre) return 'Claudio llegó hace poco a su límite de uso. Lo nuevo sale de uno en uno.';
   return '';
 }
 function claudioEnEspera_(err) { return /^en espera:/.test(String(err || '')); }

@@ -37,8 +37,8 @@ vm.runInContext(leer('colasesion.js'), ctx, { filename: 'colasesion.js' });
 vm.runInContext(leer('claudiorelevo.js'), ctx, { filename: 'claudiorelevo.js' });
 /* La hoja ALMA_PARA_CLAUDE de mentira: PCS son sus filas */
 let PCS = [];
-ctx.PARA_CLAUDE_CAB_ = ['id', 'estado', 'micro', 'fecha_lector'];
-ctx.ssAlma_ = () => ({ getSheetByName: () => ({ getLastRow: () => PCS.length + 1, getRange: (f, co, n) => ({ getValues: () => PCS.slice(f - 2, f - 2 + n).map(x => [x[ctx.PARA_CLAUDE_CAB_[co - 1]] || '']) }) }) });
+ctx.PARA_CLAUDE_CAB_ = ['id', 'estado', 'micro', 'nivel', 'lector', 'fecha_lector'];
+ctx.ssAlma_ = () => ({ getSheetByName: () => ({ getLastRow: () => PCS.length + 1, getRange: (f, co, n, w) => ({ getValues: () => PCS.slice(f - 2, f - 2 + n).map(x => ctx.PARA_CLAUDE_CAB_.slice(co - 1, co - 1 + w).map(k => x[k] || '')) }) }) });
 { const R = leer('registro.js'), fn = (nombre) => { const i = R.indexOf('function ' + nombre + '('); let n = 0, k = R.indexOf('{', i); for (; k < R.length; k++) { if (R[k] === '{') n++; else if (R[k] === '}' && --n === 0) break; } return R.slice(i, k + 1); };
   const linea = (re) => (re.exec(R) || [''])[0];
   vm.runInContext([linea(/^var REG_ORIGEN_APP_[^\n]*/m), linea(/^var REG_SI_SUELTO_[^\n]*/m), 'var RSEG_HORAS_ = 12;', fn('regAccionDe_'), fn('regIdParte_'), fn('regNorm_'), fn('regResponder_')].join('\n'), ctx, { filename: 'registro.js' }); }
@@ -280,7 +280,17 @@ const et = (p, h, t) => c.progresoEtapa_(p, h || {}, t || T0);
     { id: 'pc' + (T0 - 7 * H), estado: 'con Claude', micro: 'mpRelanzado', salio: T0 - 20 * MIN }, { id: 'pc' + (T0 - 7 * H), estado: 'con Claude', micro: 'mpCallado' },
     { id: 'pc' + (T0 - 8 * H), estado: 'con Claude', micro: 'mpVivo' }, { id: 'pc' + (T0 - 8 * H), estado: 'fallo: no salió', micro: 'mpFallo' }, { id: 'pc' + (T0 - 8 * H), estado: 'cerrado', micro: 'mpNada' }];
   const cl = c.progresoClaudio_(pcs, [{ id: 'mpVivo', relevo: { quien: 'pc' + (T0 - 8 * H), ts: T0 - 30 * MIN, rama: 'claude/x' } }, { id: 'mpSuelto', relevo: { quien: 'sesion-1', ts: T0 } }], T0);
-  ok(cl.mpSalio.c === 'corre' && !cl.mpSalio.empezo && cl.mpRelanzado.c === 'corre' && cl.mpVivo.c === 'corre' && cl.mpVivo.rama && !cl.mpSuelto, 'corre: salió hace poco, se relanzó hace poco o su relevo está vivo; el relevo de una sesión no es de Claudio');
+  ok(cl.mpSalio.c === 'corre' && !cl.mpSalio.empezo && cl.mpRelanzado.c === 'corre' && cl.mpVivo.c === 'corre' && cl.mpVivo.rama && cl.mpSuelto.c === 'sesion', 'corre: salió hace poco, se relanzó hace poco o su relevo está vivo; el relevo de una sesión no es de Claudio');
+  /* Una sesión tiene vivo un pedido de la app (Consejo, 22-dic-2026): Trabajando ahora sin lugar, diga lo que diga la fila vieja */
+  { const ses = { quien: 'sesion-1', ts: T0 - 10 * MIN, rama: 'claude/x' }, fila = (estado) => [{ id: 'pc' + (T0 - 9 * H), estado, micro: 'mpS' }], par = { id: 'pjS', origen: 'sesion_claude_code', sesion: 'mp:mpS' };
+    const va = (pcs, micros, p, pareja) => { const m = c.progresoClaudio_(pcs, micros, T0), x = c.progresoClaudioDe_(p, m, pareja || {}); return { x, g: g(p, {}, null, x), f: et(p, { claudio: x }).frase }; };
+    const bien = (r) => r.g.g === 'trabajando' && r.g.ocupa === false && r.f === 'Lo lleva una sesión de Claude Code';
+    ok(bien(va(fila('con Claude'), [{ id: 'mpS', relevo: ses }], APP({ id: 'mpS' }))), 'relevo de sesión vivo con la fila «con Claude» vieja: trabajando, sin lugar');
+    ok(bien(va(fila('pendiente'), [{ id: 'mpS', relevo: ses }], APP({ id: 'mpS' }))), 'relevo de sesión vivo con la fila «pendiente»: trabajando, sin lugar');
+    ok(bien(va(fila('con Claude'), [{ id: 'mpS' }, Object.assign({ relevo: ses }, par)], APP({ id: 'mpS' }))), 'relevo de sesión en la pareja pj: trabajando, sin lugar');
+    ok(bien(va([], [{ id: 'pj1', origen: 'sesion_claude_code', relevo: ses }], P({ quien_espera: 'Claudio' }))) && va([], [], P({ quien_espera: 'Claudio' })).g.g === 'frenada', 'espera a Claudio sin pareja: cuenta su relevo vivo; sin ninguno, frenada');
+    const r = va(fila('con Claude'), [{ id: 'mpS' }, Object.assign({}, par, { relevo: { quien: 'pc' + T0, ts: T0 - MIN } })], APP({ id: 'mpS' }));
+    ok(r.x.c === 'corre' && r.g.ocupa, 'el relevo de Claudio en la pareja: corre y ocupa su lugar'); }
   ok(cl.mpEspera1.turno === 1 && cl.mpEspera2.turno === 2 && cl.mpCallado.c === 'callado' && cl.mpCallado.horas === 7 && cl.mpFallo.c === 'fallo' && cl.mpNada.c === 'nada', 'espera con su turno (el más viejo primero), callado con sus horas, fallo y nada');
   ok(g(APP(), {}, null, cl.mpSalio).ocupa && /Enviado a Claudio/.test(et(APP(), { claudio: cl.mpSalio }).frase) && et(APP(), { claudio: cl.mpVivo }).k === 'construyendo', 'lo que salió ocupa un lugar y dice que salió; con su rama, construyendo');
   ok(g(APP(), {}, null, cl.mpEspera1).g === 'cola' && /Espera a que Claudio/.test(et(APP(), { claudio: cl.mpEspera1 }).frase), 'un pedido que no ha salido va en cola, nunca en «Trabajando ahora»');
@@ -292,6 +302,16 @@ const et = (p, h, t) => c.progresoEtapa_(p, h || {}, t || T0);
   const media = P({ que_falta: 'Publicado (PR 2016). Falta: leer el límite del estado de cuenta' });
   ok(et(media).k === 'publicado' && et(media).parte && /Falta: leer el límite/.test(et(media).frase) && g(media, {}, cola.chico).g === 'cola', 'una parte publicada: dice qué falta y no sale como lista ni como trabajando si nadie lo lleva');
   ok(['Falta publicado', 'Que quede publicado', 'Publicadora de reels', 'Hacer lo publicado antes'].every(t => pb(t).k === 'recibido'), '«publicado» en medio de una frase no cuenta');
+  const aMedias = ['Publicado (PR 2017). Sigue: arreglar el botón de enviar', 'Publicada la fase 1; sigue la fase 2 con la app', 'Publicado (PR 2017). Pendiente: subir TestFlight', 'Publicado (PR 2017). Juan debe elegir A o B',
+    'Publicado. Falta ver por qué no abre en iPad y arreglarlo', 'Publicado (PR 2017). Queda la app', 'Publicado (PR 2017). Falta probarlo y subir TestFlight', 'Publicado (PR 2017). Falta verlo en el iPad, arreglar el botón', 'Publicado (PR 2017). Algo que nadie reconoce',
+    'Publicado (PR 2017; falta la app)', 'Publicado (PR 2017): la fase 1. Falta verlo', 'Publicado (PR 2017): la tarjeta. Sigue el botón. Falta verlo', 'Publicado (PR 2017). Falta verlo cuando Juan elija', 'Publicado (PR 2017). Falta verlo en el iPad y arreglo final', 'Publicado (PR 2017). No falta nada, solo la app', 'Publicado en el Hub; la app no'];
+  const colados = aMedias.filter(t => pb(t).hecho || !pb(t).parte || pb(t).k !== 'publicado');
+  ok(!colados.length, 'publicado con algo pendiente o sin reconocer nunca sale como listo' + (colados.length ? ': ' + colados.join(' | ') : ''));
+  ok(/Falta: arreglar el botón/.test(pb(aMedias[0]).frase) && /Falta: la fase 2/.test(pb(aMedias[1]).frase) && /Anotado: Juan debe elegir/.test(pb(aMedias[3]).frase), 'dice lo que falta; lo que no se reconoce, tal como se anotó');
+  const hechos = ['Publicado', 'Publicado (PR 2017).', 'Unido y publicado (Hub #1935 y app #438)', 'Publicado (PR 2017). No falta nada', 'Publicado (PR 2017), falta: nada', 'Publicado (PR 2017): la tarjeta. No falta nada.'];
+  const vistos = ['Publicado (PR 2017): pasos en el chat, con Seguir. Falta verlo con un pedido real y con el teclado en un iPhone.', 'Publicado. Falta que Juan lo pruebe en TestFlight', 'Publicado (PR 2017). Solo falta probarlo en el celular'];
+  const malos = hechos.filter(t => pb(t).frase !== 'Ya está publicado' || !pb(t).hecho).concat(vistos.filter(t => !/falta verlo$/.test(pb(t).frase) || !pb(t).hecho));
+  ok(!malos.length, 'terminado («no falta nada», «falta: nada») o solo falta mirarlo: listo' + (malos.length ? ': ' + malos.join(' | ') : ''));
   ok(pb('Publicado (PR 9)', { prs: [PR({ checks: ck(5, 2, 3, 0) })] }).k === 'probando', 'si GitHub dice que sigue abierto, manda GitHub');
   const rp = c.progresoPublicado_({ que_falta: 'Publicado (Hub #1920, alma-app #438). Falta: el PR 77' }).prs;
   ok(rp.map(x => x.repo.split('/')[1] + x.numero).join() === 'Hub-Spacioam1920,alma-app438', 'los cambios salen de lo publicado, no de lo que falta');
@@ -321,7 +341,7 @@ const et = (p, h, t) => c.progresoEtapa_(p, h || {}, t || T0);
     ok(rd.espera === '', 'sin motivo para esperar, la línea no sale');
     vm.runInContext(leer('claudiodonde.js'), ctx, { filename: 'claudiodonde.js' });
     const lin = (o, d) => c.claudioEsperaLinea_(Object.assign({ modo: 'hibrido', etapa: 'pedido', rutinaLlave: true, planLleno: false, apiLibre: true }, o), d);
-    ok(/plan de Claude y el tope del mes de la API están llenos/.test(lin({ planLleno: true, apiLibre: false })) && lin({}) === '' && lin({ planLleno: true }) === '' && lin({ apiLibre: false }) === '' && /de uno en uno/.test(lin({ apiLibre: false }, true)), 'la línea sale con el plan y la API llenos, y no si queda uno libre');
+    ok(/^Claudio llegó a su límite de uso\. Lo nuevo espera en cola y sale solo cuando haya cupo\.$/.test(lin({ planLleno: true, apiLibre: false })) && lin({}) === '' && lin({ planLleno: true }) === '' && lin({ apiLibre: false }) === '' && /de uno en uno/.test(lin({ apiLibre: false }, true)), 'la línea sale con el plan y la API llenos, y no si queda uno libre');
     PCS = [];
     delete c.microFilasTodas_; delete c.microGuardar_; }
   const ac = (p) => c.progresoAccion_(p, et(p));
@@ -364,6 +384,7 @@ const et = (p, h, t) => c.progresoEtapa_(p, h || {}, t || T0);
   ok(/data-una-pantalla|viewport/.test(pag) && /AlmaCuatroColores\.chispa/.test(pag), 'la página dibuja los puntos con el mini universo de Los 4 (AlmaCuatroColores.chispa)');
   const sinCambios = pag.replace(/function pintarCambios[\s\S]*?\n  \}\n/, '');
   ok(/function pintarCambios/.test(pag) && !/prs|github|Ver el cambio/i.test(sinCambios.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '')), 'Decisión 143 · nada de GitHub en la pantalla: los cambios solo en el reporte (?cambios=1)');
+  ok((pag.match(/Claudio: " \+ u/g) || []).length === 2 && /Claudio tiene /.test(pag) && !/>Lugar '/.test(pag), 'Decisión 153 · la página dice de quién son los lugares y junta los libres en una línea');
   ok(/data-sa-slot="tr"/.test(pag) && /SANav\.pagina\(\{ posFija: "tr", libre: false \}\)/.test(pag) && /D\.espera/.test(pag), 'Decisión 153 · la roca vive en su ranura del encabezado (nunca sobre una tarjeta) y la página pinta por qué se espera');
   ok(/data-g="' \+ g/.test(pag) && /pruebaElegir/.test(pag) && /pendienteResponder/.test(pag) && /pendienteResolver/.test(pag), 'Decisión 143 · filtros que filtran y la decisión ahí mismo (los caminos de Pruebas y Pendientes)');
   ok(/AlmaIsla\.estado/.test(isla) && /quitar_en/.test(isla) && !/PROGRESO_QUEDA|3600000/.test(isla), 'la isla rota con AlmaIsla.estado y solo compara quitar_en (la hora la decide el Hub)');

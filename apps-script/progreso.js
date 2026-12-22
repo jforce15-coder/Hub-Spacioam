@@ -90,19 +90,42 @@ function progresoDelPr_(pr, choco, cliente, ahora) {
    «Lo recibí y lo anoté»). La etapa sale de lo que hay: el pedido a Claudio (h.claudio, progresoClaudio_), quién lo lleva
    (h.sesion) y lo que anotó la sesión (progresoPublicado_). Lo que no se sabe, no se inventa: queda en «Recibido» con quién lo tiene. */
 var PROGRESO_CLAUDIO_FRASE_ = { corre: 'Enviado a Claudio; aún no avisa', espera: 'Espera a que Claudio pueda empezarlo',
-  callado: 'Claudio no ha dado noticias', fallo: 'Claudio no pudo terminarlo', nada: 'Claudio no lo tiene en marcha ahora' };
+  callado: 'Claudio no ha dado noticias', fallo: 'Claudio no pudo terminarlo', sesion: 'Lo lleva una sesión de Claude Code', nada: 'Claudio no lo tiene en marcha ahora' };
 function progresoDeClaudio_(cl) {
   if (cl.c === 'corre' && cl.empezo) return cl.rama ? { k: 'construyendo', frase: 'Claudio está haciendo el cambio' } : { k: 'analizando', frase: 'Claudio ya empezó' };
   return { k: 'recibido', frase: PROGRESO_CLAUDIO_FRASE_[cl.c] || PROGRESO_CLAUDIO_FRASE_.nada };
 }
 /* Puro: «Publicado (PR 2017): … Falta verlo» en que_falta. null si no empieza diciendo que se publicó. → { prs: [{ repo, numero }],
-   resto: lo que falta (sin «falta»), ver: true si lo único que falta es verlo o probarlo }. */
+   resto, ver, falta }. ver: true solo si después de «Publicado (PR N)» no queda nada o lo que queda es solo mirarlo o probarlo;
+   todo texto que no se reconoce cuenta como pendiente (Consejo, 22-dic-2026: nunca decir «Ya está publicado» de algo a medias).
+   resto: lo pendiente; falta: true si el texto mismo lo dice («Falta», «Sigue», «Pendiente», «Queda»). */
+var PROGRESO_REF_ = '(?:(?:alma-app|app|hub)\\s*)?(?:PR\\s*#?|#|decisi[oó]n\\s+)\\s*\\d{1,6}(?!\\d)';
+var PROGRESO_MARCA_ = /(?:^|[\s(])(faltan?|siguen?|pendientes?|quedan?)(?![a-záéíóúñ])\s*:?\s*(.*)$/i;
+function progresoNadaFalta_(c) { return /^(y\s+)?((ya\s+)?no\s+(falta|queda)\s+nada|(falta|queda|pendiente)\s*:?\s*nada|nada)(\s+(m[aá]s|pendiente))?$/i.test(c); }
+/* Solo mirarlo o probarlo: el verbo, dónde o con qué, y nada más (ni otra acción, ni una pregunta, ni una condición) */
+function progresoSoloVer_(c) {
+  var m = /^(?:y\s+)?(?:solo\s+)?(?:(?:falta|queda|pendiente)\s*:?\s+)?(?:solo\s+)?(?:(?:ver|mirar|probar|revisar|comprobar)l[oa]s?|ver|mirar|probar|que\s+(?:juan\s+)?l[oa]s?\s+(?:vea|mire|pruebe|revise))(?![a-záéíóúñ])\s*(.*)$/i.exec(c);
+  if (!m) return false;
+  var cola = m[1].replace(/(^|\s)(celular|lugar)(?![a-záéíóúñ])/gi, '$1x');
+  return !cola || (/^(con|en|desde)\s/i.test(cola) && !/[,:(]/.test(cola) && !/\sy\s+(?!(con|en|desde)\s)/i.test(cola) &&
+    !/(?:^|\s)([a-záéíóúñ]+[aeiíáé]r(l[oa]s?|se)?|que|qu[eé]|si|pero|porque|hasta|cuando|luego|despu[eé]s|antes|para|no|o|e|fase|parte|siguen?|pendientes?|quedan?|deben?|faltan?)(?![a-záéíóúñ])/i.test(cola));
+}
 function progresoPublicado_(p) {
   var t = String((p && p.que_falta) || '').replace(/\s+/g, ' ').trim();
-  if (!/^(ya\s+)?(est[aá]\s+|qued[oó]\s+)?(unid[oa]s?\s+y\s+)?publicad[oa]s?(?![a-záéíóúñ])/i.test(t)) return null;
-  var m = /(?:^|[\s(])(?:solo\s+)?faltan?(?![a-záéíóúñ]):?\s*(.*)$/i.exec(t), antes = m ? t.slice(0, m.index) : t, resto = m ? m[1].trim() : '', prs = [], x, re = /(alma-app|app|hub)?\s*(?:PR\s*#?|#)\s*(\d{1,6})(?!\d)/gi;
+  var ini = /^(ya\s+)?(est[aá]\s+|qued[oó]\s+)?(unid[oa]s?\s+y\s+)?publicad[oa]s?(?![a-záéíóúñ])/i.exec(t);
+  if (!ini) return null;
+  var mt = PROGRESO_MARCA_.exec(t), antes = mt ? t.slice(0, mt.index) : t, prs = [], x, re = /(alma-app|app|hub)?\s*(?:PR\s*#?|#)\s*(\d{1,6})(?!\d)/gi;
   while ((x = re.exec(antes)) && prs.length < 3) prs.push({ repo: 'jforce15-coder/' + (/app/i.test(x[1] || '') ? 'alma-app' : 'Hub-Spacioam'), numero: Number(x[2]) });
-  return { prs: prs, resto: resto, ver: !resto || /^(solo\s+)?(que\s+(juan\s+)?)?(l[oa]s?\s+)?(ver|vea|prob|prueb|revis|mir|confirm|comprob)/i.test(resto) };
+  var refs = PROGRESO_REF_ + '(?:(?:\\s*,\\s*|\\s+y\\s+|\\s+)(?:' + PROGRESO_REF_ + '|\\d{1,6}(?!\\d)))*';
+  var tras = t.slice(ini[0].length).replace(new RegExp('^\\s*(?:\\(\\s*' + refs + '\\s*\\)|' + refs + ')', 'i'), '').trim(), dos = /^:/.test(tras);
+  var partes = tras.replace(/^[:,.;\s–-]+/, '').split(/[.;](?:\s+|$)/).map(function (c) { return c.trim(); }).filter(Boolean);
+  var bien = function (c) { return progresoNadaFalta_(c) || progresoSoloVer_(c); };
+  /* «Publicado (PR 2017): la tarjeta. Falta verlo»: lo que va tras los dos puntos cuenta qué se publicó, si después se dice qué queda */
+  if (dos && partes.length > 1 && !PROGRESO_MARCA_.test(partes[0]) && !/(?:^|\s)(deben?|fase|parte)(?![a-záéíóúñ])/i.test(partes[0]) && partes.slice(1).every(bien)) partes.shift();
+  var mal = partes.filter(function (c) { return !bien(c); });
+  if (!mal.length) return { prs: prs, resto: partes.filter(progresoSoloVer_).join('. '), ver: true, falta: false };
+  for (var i = 0; i < mal.length; i++) { var mm = PROGRESO_MARCA_.exec(mal[i]); if (mm && mm[2]) return { prs: prs, resto: [mm[2]].concat(mal.slice(i + 1)).join('. '), ver: false, falta: true }; }
+  return { prs: prs, resto: mal.join('. '), ver: false, falta: false };
 }
 
 /* LA FUNCIÓN ÚNICA. p: el proyecto del registro (regVista_). h: { prs: [pr…], choques: { "repo#n": sha }, cliente:
@@ -137,7 +160,7 @@ function progresoEtapa_(p, h, ahora) {
   else if (kit && /^(construir|converger|cierre)$/.test(kit.fase || '')) base = { k: 'construyendo', frase: 'Haciendo el cambio' };
   else if (kit && kit.fase) base = { k: 'analizando', frase: progresoCorto_('Armando el plan (fase ' + kit.fase + ')', 60) };
   else if (h.claudio) base = progresoDeClaudio_(h.claudio);
-  else base = { k: 'recibido', frase: h.sesion ? 'Lo lleva una sesión de Claude Code' : 'Lo recibí y lo anoté' };
+  else base = { k: 'recibido', frase: h.sesion ? PROGRESO_CLAUDIO_FRASE_.sesion : 'Lo recibí y lo anoté' };
   if (Number(h.sinVer) > 0 && /^(recibido|analizando)$/.test(base.k)) base = { k: 'construyendo', frase: 'Ya está el cambio' };   // Decisión 143: con PR nunca vuelve a la cola
   /* lo que dice GitHub: el PR menos avanzado manda; uno detenido detiene todo el pedido */
   var porPr = prs.map(function (pr) {
@@ -174,7 +197,7 @@ function progresoEtapa_(p, h, ahora) {
      Mientras GitHub dice otra cosa (abierto, falló, publicándose), manda GitHub. */
   var pub = progresoPublicado_(p), parte = false;
   if (pub && (r === gh ? /^(publicado|en_app)$/.test(gh.k) : r === base && !/^(unido|en_app)$/.test(base.k))) {
-    if (!pub.ver) { parte = true; r = { k: 'publicado', frase: progresoCorto_('Una parte ya está publicada. Falta: ' + pub.resto, 120) }; }
+    if (!pub.ver) { parte = true; r = { k: 'publicado', frase: progresoCorto_((pub.falta ? 'Una parte ya está publicada. Falta: ' : 'Ya hay algo publicado. Anotado: ') + pub.resto, 120) }; }
     else if (r === base) r = { k: 'en_app', frase: 'Ya está publicado' + (pub.resto ? '; falta verlo' : '') };
   }
   var e = progresoEtapaDe_(r.k), rol = r.rol || e.rol, n = e.espera ? lugar : e.n;
@@ -327,14 +350,16 @@ function progresoCola_(filas, ahora, prs) {
   return out;
 }
 /* Puro: qué pasa de verdad con cada microproyecto de Claudio. pcs: las filas de ALMA_PARA_CLAUDE ({ id, estado, micro, salio });
-   micros: microFilasTodas_ (su relevo). → { <micro>: { c: corre|espera|callado|fallo|nada, empezo, rama, turno, horas } }.
+   micros: microFilasTodas_ (su relevo). → { <micro>: { c: corre|sesion|espera|callado|fallo|nada, empezo, rama, turno, horas } }.
    corre: salió hace menos de CLAUDIO_RELEVO_VIVO_MS_ o su relevo está vivo · espera: «pendiente», con su turno (sale primero el
    más viejo) · callado: salió y ya pasó ese tiempo sin una nota · fallo: lo último fue un «No se pudo». */
 function progresoClaudio_(pcs, micros, ahora) {
   var out = {}, num = function (x) { return Number(String(x.id).replace(/^pc/, '')) || 0; }, por = {};
   (pcs || []).forEach(function (x) { if (x.micro) (por[x.micro] = por[x.micro] || []).push(x); });
-  (micros || []).forEach(function (m) {
-    if (m.relevo && /^pc\d+$/.test(String(m.relevo.quien)) && claudioRelevoVivo_(m.relevo, ahora)) out[m.id] = { c: 'corre', empezo: true, rama: !!(m.relevo.rama || m.relevo.pr) };
+  /* Primero, quién lo tiene de verdad: el relevo vivo de la fila o de su pareja (Decisión 149). Un pc… es Claudio de la app; otro, una sesión. */
+  if ((micros || []).some(function (m) { return claudioRelevoVivo_(m.relevo, ahora); })) micros.forEach(function (m) {
+    var d = claudioRelevoDueno_(micros, m, ahora); if (!d) return;
+    out[m.id] = /^pc\d+$/.test(String(d.relevo.quien)) ? { c: 'corre', empezo: true, rama: !!(d.relevo.rama || d.relevo.pr) } : { c: 'sesion' };
   });
   var esperan = [];
   Object.keys(por).forEach(function (id) {
@@ -353,14 +378,15 @@ function progresoClaudio_(pcs, micros, ahora) {
 function progresoClaudioFilas_() {
   try {
     var sh = ssAlma_().getSheetByName('ALMA_PARA_CLAUDE'), n = sh ? sh.getLastRow() : 0; if (n < 2) return [];
-    var C = function (k) { return PARA_CLAUDE_CAB_.indexOf(k) + 1; }, ini = Math.max(2, n - 299), col = function (k) { return sh.getRange(ini, C(k), n - ini + 1, 1).getValues(); };
-    var id = col('id'), est = col('estado'), mic = col('micro'), sal = col('fecha_lector');
-    return id.map(function (r, i) { return { id: String(r[0]), estado: String(est[i][0]), micro: String(mic[i][0]), salio: Number(sal[i][0]) || 0 }; });
+    var C = function (k) { return PARA_CLAUDE_CAB_.indexOf(k) + 1; }, ini = Math.max(2, n - 299), col = function (k, w) { return sh.getRange(ini, C(k), n - ini + 1, w || 1).getValues(); };
+    var id = col('id'), est = col('estado'), a = C('micro'), fin = C('fecha_lector') - a, mic = col('micro', fin + 1);   // de micro a fecha_lector, de una vez
+    return id.map(function (r, i) { return { id: String(r[0]), estado: String(est[i][0]), micro: String(mic[i][0]), salio: Number(mic[i][fin]) || 0 }; });
   } catch (e) { console.error('progreso pedidos: ' + e); return null; }
 }
 /* Puro: el pedido a Claudio de un proyecto (el suyo o el de su pareja «mp:»), o null si no es de Claudio o no se pudo leer. */
 function progresoClaudioDe_(p, claudio, pareja) {
   if (!claudio) return null;
+  var propio = claudio[p.id]; if (propio && /^(corre|sesion)$/.test(propio.c)) return propio;   // alguien lo tiene vivo ahora
   var id = p.origen === 'app_claudio' ? p.id : pareja[p.id];
   if (!id && !/^claud/i.test(String(p.quien_espera || ''))) return null;
   return (id && claudio[id]) || { c: 'nada' };
@@ -375,6 +401,7 @@ function progresoGrupo_(p, e, cola, cl) {
   var app = p.origen === 'app_claudio', corre = app && (!cl || cl.c === 'corre');   // un lugar es solo de lo que Claudio de la app tiene corriendo
   if (e.k !== 'recibido' && !e.parte) return { g: 'trabajando', motivo: '', ocupa: !e.tramite && corre && !!PROGRESO_OCUPA_[e.k] };
   if (cl) {
+    if (cl.c === 'sesion') return { g: 'trabajando', motivo: '', ocupa: false };
     if (cl.c === 'corre') return { g: 'trabajando', motivo: '', ocupa: corre };
     if (cl.c === 'espera') return { g: 'cola', motivo: '', turno: cl.turno };
     if (cl.c !== 'nada' || !cola) return { g: 'frenada', motivo: (PROGRESO_CLAUDIO_FRASE_[cl.c] || PROGRESO_CLAUDIO_FRASE_.nada) + (cl.horas ? ' en ' + (cl.horas < 48 ? cl.horas + ' h' : Math.floor(cl.horas / 24) + ' días') : '') };
@@ -465,7 +492,7 @@ function progresoLista_(adm, b) {
   var abiertos = {}; todos.forEach(function (p) { if (p.origen === 'app_claudio' && p.estado !== 'archivado' && p.estado !== 'cerrado') abiertos[p.id] = 1; });
   todos = todos.filter(function (p) { return ids[p.id] || !abiertos[pareja[p.id]]; });
   var clDe = function (p) { return progresoClaudioDe_(p, claudio, pareja); };
-  var enCola = function (p) { if (b.solo_fijados) return false; var x = clDe(p); return x ? /^(corre|espera)$/.test(x.c) : !!cola[p.id] && cola[p.id].c === 'cola'; };   // lo que corre y lo que espera turno entran siempre
+  var enCola = function (p) { if (b.solo_fijados) return false; var x = clDe(p); return x ? /^(corre|sesion|espera)$/.test(x.c) : !!cola[p.id] && cola[p.id].c === 'cola'; };   // lo que corre y lo que espera turno entran siempre
   var l = todos.filter(function (p) {
     if (ids[p.id] || cand[p.id] || enCola(p)) return true;
     if (b.solo_fijados) return false;
@@ -506,7 +533,7 @@ function progresoLista_(adm, b) {
   pedidos.forEach(function (x) { x.fijado = !!fijados.some(function (f) { return f.id === x.id; }); });
   /* Después de los fijados, las que la isla muestra sola (no cuentan como fijadas: el botón Fijar sigue igual). */
   fijados = fijados.concat(progresoAuto_(pedidos.filter(function (x) { return cand[x.id] && !x.fijado; }), ahora)).slice(0, PROGRESO_FIJADOS_MAX_);
-  return { ok: true, ahora: ahora, etapas: PROGRESO_ETAPAS_, linea: PROGRESO_LINEA_, roles: PROGRESO_ROLES_, pedidos: b.solo_fijados ? pedidos.filter(function (x) { return x.fijado; }) : pedidos, fijados: fijados, max: PROGRESO_FIJADOS_MAX_, queda_ms: PROGRESO_QUEDA_MS_, grupos: PROGRESO_GRUPOS_, lugares: progresoLugares_(), usados: progresoUsados_(pedidos), espera: progresoEspera_() };
+  return { ok: true, ahora: ahora, etapas: PROGRESO_ETAPAS_, linea: PROGRESO_LINEA_, roles: PROGRESO_ROLES_, pedidos: b.solo_fijados ? pedidos.filter(function (x) { return x.fijado; }) : pedidos, fijados: fijados, max: PROGRESO_FIJADOS_MAX_, queda_ms: PROGRESO_QUEDA_MS_, grupos: PROGRESO_GRUPOS_, lugares: progresoLugares_(), usados: progresoUsados_(pedidos), espera: b.solo_fijados ? '' : progresoEspera_() };
 }
 /* Por qué lo nuevo no empieza, en una línea, o '' (claudioEsperaLinea_, claudiodonde.js). */
 function progresoEspera_() {

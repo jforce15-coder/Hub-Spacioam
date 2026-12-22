@@ -293,7 +293,7 @@
     var lug = D.lugares || 3, u = lugaresUsados();
     /* Primero lo que te espera (Paula, Consejo): es lo único que pide algo de ti */
     $("sub").innerHTML = (n.decision ? '<button type="button" class="lila" id="b-teesperan" aria-label="Ver lo que te espera">' + n.decision + (n.decision === 1 ? " te espera" : " te esperan") + "</button> · " : "") +
-      "<strong>" + u + " de " + lug + " lugares</strong> · " + n.cola + " en cola";
+      "<strong>Claudio: " + u + " de " + lug + " lugares</strong> · " + n.cola + " en cola";
     /* Por qué no empieza lo que espera (el plan y el tope del mes llenos a la vez): lo dice el Hub (progresoEspera_) */
     $("por-que-espera").textContent = D.espera || ""; $("por-que-espera").hidden = !D.espera;
   }
@@ -312,13 +312,13 @@
     if (CAMBIOS) return pintarCambios();
     pintarFiltros();
     if (!D.pedidos.length) { lista.innerHTML = '<div class="vacio"><b>Nada en curso</b>Cuando me pidas algo, aquí ves en qué va.</div>'; return; }
-    var h = "", lug = D.lugares || 3, u = lugaresUsados(), nCola = de("cola").length;
+    var h = "", lug = D.lugares || 3, u = lugaresUsados();
     grupos().forEach(function (g) {
       var l = de(g);
-      h += '<section class="sec' + (l.length ? "" : " vacia") + '" data-g="' + g + '"><h2 class="sec-h">' + esc(SEC[g]) + "<em>" + (g === "trabajando" ? u + " de " + lug + " lugares" : l.length) + "</em></h2>";
+      h += '<section class="sec' + (l.length ? "" : " vacia") + '" data-g="' + g + '"><h2 class="sec-h">' + esc(SEC[g]) + "<em>" + (g === "trabajando" ? "Claudio: " + u + " de " + lug + " lugares" : l.length) + "</em></h2>";
       if (!l.length) h += '<div class="libre">' + esc(VACIO[g]) + "</div>";
       l.forEach(function (p) { h += fila(p, D.pedidos.indexOf(p)); });
-      if (g === "trabajando") for (var k = u; k < lug; k++) h += '<div class="libre">Lugar ' + (k + 1) + " libre" + (D.espera ? "" : nCola ? ": entra el turno 1 de la cola" : "") + "</div>";
+      if (g === "trabajando" && u < lug) h += '<div class="libre">Claudio tiene ' + (lug - u) + (lug - u === 1 ? " lugar libre" : " lugares libres") + "</div>";
       h += "</section>";
     });
     lista.innerHTML = h;
@@ -389,7 +389,7 @@
       else h += '<p class="porque">No necesitas hacer nada: ' + esc(e.quien) + " lo está viendo.</p>";
       h += '<div class="avance" id="det-listo" role="status" hidden></div>';
     } else if (g === "cola") {
-      h += '<dl class="dato"><dt>Su turno</dt><dd>' + esc(p.turno) + " de " + de("cola").length + "</dd><dt>Cuándo entra</dt><dd>" + (p.turno === 1 ? "Al siguiente lugar libre" : "Después del turno " + (p.turno - 1)) + "</dd><dt>Lugares</dt><dd>" + lugaresUsados() + " de " + (D.lugares || 3) + " ocupados</dd></dl>";
+      h += '<dl class="dato"><dt>Su turno</dt><dd>' + esc(p.turno) + " de " + de("cola").length + "</dd><dt>Cuándo entra</dt><dd>" + (p.turno === 1 ? "Al siguiente lugar libre" : "Después del turno " + (p.turno - 1)) + "</dd><dt>Lugares de Claudio</dt><dd>" + lugaresUsados() + " de " + (D.lugares || 3) + " ocupados</dd></dl>";
     } else if (g === "trabajando") {
       h += '<p class="porque" style="margin-top:10px">' + esc(e.quien + " · " + e.t + (e.frase ? ": " + e.frase : "")) + "</p>" + '<span class="pista" aria-hidden="true">' + pista(p) + "</span>";
     }

@@ -109,7 +109,8 @@ function pushAppCuerpo_(adm, a, ll) {
      vivo de Alma) como el banner B; necesita saber si es una decisión y si es de un trámite de Los 4.
      Decisión 103 (docs/decisiones/103-las-tres-formas-del-aviso.md) */
   if (s.decide) datos.decide = true;
-  /* Fuera de la app, la isla del iPhone solo lleva lo que pide algo: «accion» o «progreso» (mensajeIsla_, mensajes.js).
+  /* Fuera de la app, la isla del iPhone solo lleva lo que pide algo: «accion» o «progreso» (mensajeIsla_, mensajes.js); «resumen»
+     sale callado y sin Actividad en vivo (Decisión 154).
      Decisión 117 (docs/decisiones/117-la-isla-solo-pide-o-muestra-el-avance.md) */
   var isla = s.decide ? 'accion' : (typeof mensajeIsla_ === 'function' ? mensajeIsla_(a, null) : '');
   if (isla) datos.isla = isla;
@@ -123,7 +124,8 @@ function pushAppCuerpo_(adm, a, ll) {
     headings: { en: 'Alma', es: 'Alma' }, contents: { en: texto || NOTIF_GENERICO_, es: texto || NOTIF_GENERICO_ },
     data: { alma: datos }, mutable_content: true, thread_id: 'alma.retomar',
     content_available: true,   // despierta a la app en segundo plano: pone el aviso en la isla (alma-app, IslaActividades.aviso)
-    ios_interruption_level: tipo === 'urgentes' || a.prueba ? 'time_sensitive' : 'active',
+    /* El Resumen de la isla sale callado: sin sonido ni vibración (Decisión 154 (docs/decisiones/154-el-resumen-de-la-isla.md)) */
+    ios_interruption_level: isla === 'resumen' && !a.prueba ? 'passive' : tipo === 'urgentes' || a.prueba ? 'time_sensitive' : 'active',
     collapse_id: String(a.id).slice(0, 64), idempotency_key: pushAppUuid_(pushAppClave_(adm) + '|' + a.id), ttl: PUSH_APP_TTL_ } };
 }
 

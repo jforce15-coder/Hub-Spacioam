@@ -52,12 +52,19 @@
   @keyframes gira { to { transform: rotate(360deg); } }
   .tit { flex: 1; min-width: 0; }
   .tit b { display: block; font: 400 1.25rem/1.15 Valky, Georgia, serif; }
-  .tit small { display: block; color: var(--suave); font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .tit small strong { color: var(--tinta); font-weight: 600; }
-  .tit small .lila { color: var(--lila); font-weight: 700; border: 0; background: none; padding: 0; font: inherit; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
   /* «Todas» siempre a la vista: se queda a la izquierda al deslizar los filtros */
   .fil[data-g="todas"] { position: sticky; left: 0; z-index: 1; box-shadow: 8px 0 8px -4px var(--fondo); }
   /* Los filtros: filtran de verdad (uno a la vez), sin repintar: main[data-filtro] y CSS */
+  /* La roca vive en el encabezado (Juan, 18 y 22-dic-2026: «Alma no tapa botones»): su ranura (data-sa-slot="tr"), como en
+     Conversaciones. Las tarjetas llenan el ancho, así que en cualquier esquina de abajo tapaba el texto de alguna. El
+     resumen va en su propia línea, a todo el ancho. Decisión 155 (docs/decisiones/155-el-progreso-dice-la-verdad.md) */
+  .ranura-roca { box-sizing: content-box; width: 9px; height: 64px; flex: none; margin-left: -8px; padding-right: var(--san-slot-w, 78px); }   /* su lugar siempre guardado: con la hoja abierta el título no se corre debajo de ella */
+  body:has(#sa-nav-root.san-isla-app) .ranura-roca { padding-right: 0; width: 0; }   /* con Alma en la isla de la app no queda un hueco */
+  .resumen { max-width: var(--ancho); margin: 2px auto 0; color: var(--suave); font-size: .78rem; line-height: 1.45; }
+  .resumen strong { color: var(--tinta); font-weight: 600; }
+  .resumen .lila { position: relative; color: var(--lila); font: inherit; font-weight: 700; border: 0; background: none; padding: 0; text-decoration: underline; text-underline-offset: 2px; text-decoration-thickness: 1px; }
+  .resumen .lila::after { content: ""; position: absolute; inset: -13px -8px; }   /* la zona de toque, 44 px */
+  .por-que-espera { max-width: var(--ancho); margin: 8px auto 0; padding: 8px 12px; border-radius: var(--r-md); background: var(--desv-f); color: var(--tinta); font-size: .78rem; line-height: 1.4; }
   .filtros { max-width: var(--ancho); margin: 0 auto; display: flex; gap: 6px; overflow-x: auto; padding: 8px 0; scrollbar-width: none; }
   .filtros::-webkit-scrollbar { display: none; }
   .fil { flex: none; min-height: 44px; border: 1px solid var(--linea); background: var(--fondo); border-radius: var(--r-pill); padding: 0 14px; font-size: .8rem; font-weight: 600; color: var(--suave); display: inline-flex; align-items: center; gap: 6px; }
@@ -145,8 +152,8 @@
   /* Acostado (iPhone en horizontal): la hoja flota encima del lugar de Alma, así la roca nunca tapa sus botones */
   @media (max-height: 500px) { .det { padding: 8px 0 var(--abajo); } .hoja { max-height: 100%; border-radius: var(--r-xl); } .hoja .hp { padding-bottom: 10px; }
     .hoja .hc { padding-top: 10px; } .hoja h2 { font-size: 1.05rem; margin: 0 0 4px; } .hoja .ruta { display: none; }
-    /* Acostado: título y resumen en una línea, para que la lista tenga lugar */
-    .cab-in { gap: 10px; } .tit { display: flex; align-items: baseline; gap: 10px; } .tit b { font-size: 1.05rem; white-space: nowrap; } .redondo { width: 40px; height: 40px; } .filtros { padding: 4px 0; } }
+    /* Acostado: todo más bajo, para que la lista tenga lugar */
+    .cab-in { gap: 10px; } .tit b { font-size: 1.05rem; white-space: nowrap; } .redondo { width: 40px; height: 40px; } .filtros { padding: 4px 0; } }
   /* Lo que avisa al elegir nunca queda debajo del pie de la hoja */
   .hoja .hc { scroll-padding-bottom: 16px; }
   .hoja .ruta { color: var(--suave); font-size: .74rem; }
@@ -197,9 +204,12 @@
 <header class="cab" id="cab">
   <div class="cab-in">
     <a class="redondo" href="inicio.html" aria-label="Volver al inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg></a>
-    <div class="tit"><b id="titulo">Progreso de cada pedido</b><small id="sub">En qué va cada cosa que pides</small></div>
+    <div class="tit"><b id="titulo">Progreso de cada pedido</b></div>
     <button type="button" class="redondo" id="b-recargar" aria-label="Actualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 5v6h-6"/></svg></button>
+    <span class="ranura-roca" data-sa-slot="tr"></span>
   </div>
+  <div class="resumen" id="sub">En qué va cada cosa que pides</div>
+  <div class="por-que-espera" id="por-que-espera" role="status" hidden></div>
   <div class="filtros" id="filtros" role="group" aria-label="Filtros"></div>
 </header>
 <main id="main" aria-busy="true" data-filtro="todas">
@@ -310,7 +320,7 @@
   function sub(p) {
     var e = p.etapa, g = grupoDe(p);
     if (g === "trabajando") return e.quien + " · " + (e.frase || e.t);
-    if (g === "cola") return p.turno === 1 ? "Entra al siguiente lugar libre" : "Después del turno " + (p.turno - 1);
+    if (g === "cola") return p.turno === 1 && D.espera ? "Es el primero en salir" : p.turno === 1 ? "Entra al siguiente lugar libre" : "Después del turno " + (p.turno - 1);
     if (g === "decision") return (p.accion && p.accion.pregunta) || e.frase;
     if (g === "frenada") return p.motivo || e.frase;
     return e.frase;
@@ -340,7 +350,9 @@
     var lug = D.lugares || 3, u = lugaresUsados();
     /* Primero lo que te espera (Paula, Consejo): es lo único que pide algo de ti */
     $("sub").innerHTML = (n.decision ? '<button type="button" class="lila" id="b-teesperan" aria-label="Ver lo que te espera">' + n.decision + (n.decision === 1 ? " te espera" : " te esperan") + "</button> · " : "") +
-      "<strong>" + u + " de " + lug + " lugares</strong> · " + n.cola + " en cola";
+      "<strong>Claudio: " + u + " de " + lug + " lugares</strong> · " + n.cola + " en cola";
+    /* Por qué no empieza lo que espera (el plan y el tope del mes llenos a la vez): lo dice el Hub (progresoEspera_) */
+    $("por-que-espera").textContent = D.espera || ""; $("por-que-espera").hidden = !D.espera;
   }
   function marcarFiltro() {
     $("main").setAttribute("data-filtro", filtro);
@@ -357,13 +369,13 @@
     if (CAMBIOS) return pintarCambios();
     pintarFiltros();
     if (!D.pedidos.length) { lista.innerHTML = '<div class="vacio"><b>Nada en curso</b>Cuando me pidas algo, aquí ves en qué va.</div>'; return; }
-    var h = "", lug = D.lugares || 3, u = lugaresUsados(), nCola = de("cola").length;
+    var h = "", lug = D.lugares || 3, u = lugaresUsados();
     grupos().forEach(function (g) {
       var l = de(g);
-      h += '<section class="sec' + (l.length ? "" : " vacia") + '" data-g="' + g + '"><h2 class="sec-h">' + esc(SEC[g]) + "<em>" + (g === "trabajando" ? u + " de " + lug + " lugares" : l.length) + "</em></h2>";
+      h += '<section class="sec' + (l.length ? "" : " vacia") + '" data-g="' + g + '"><h2 class="sec-h">' + esc(SEC[g]) + "<em>" + (g === "trabajando" ? "Claudio: " + u + " de " + lug + " lugares" : l.length) + "</em></h2>";
       if (!l.length) h += '<div class="libre">' + esc(VACIO[g]) + "</div>";
       l.forEach(function (p) { h += fila(p, D.pedidos.indexOf(p)); });
-      if (g === "trabajando") for (var k = u; k < lug; k++) h += '<div class="libre">Lugar ' + (k + 1) + " libre" + (nCola ? ": entra el turno 1 de la cola" : "") + "</div>";
+      if (g === "trabajando" && u < lug) h += '<div class="libre">Claudio tiene ' + (lug - u) + (lug - u === 1 ? " lugar libre" : " lugares libres") + "</div>";
       h += "</section>";
     });
     lista.innerHTML = h;
@@ -443,7 +455,7 @@
       else h += '<p class="porque">No necesitas hacer nada: ' + esc(e.quien) + " lo está viendo.</p>";
       h += '<div class="avance" id="det-listo" role="status" hidden></div>';
     } else if (g === "cola") {
-      h += '<dl class="dato"><dt>Su turno</dt><dd>' + esc(p.turno) + " de " + de("cola").length + "</dd><dt>Cuándo entra</dt><dd>" + (p.turno === 1 ? "Al siguiente lugar libre" : "Después del turno " + (p.turno - 1)) + "</dd><dt>Lugares</dt><dd>" + lugaresUsados() + " de " + (D.lugares || 3) + " ocupados</dd></dl>";
+      h += '<dl class="dato"><dt>Su turno</dt><dd>' + esc(p.turno) + " de " + de("cola").length + "</dd><dt>Cuándo entra</dt><dd>" + (p.turno === 1 ? "Al siguiente lugar libre" : "Después del turno " + (p.turno - 1)) + "</dd><dt>Lugares de Claudio</dt><dd>" + lugaresUsados() + " de " + (D.lugares || 3) + " ocupados</dd></dl>";
     } else if (g === "trabajando") {
       h += '<p class="porque" style="margin-top:10px">' + esc(e.quien + " · " + e.t + (e.frase ? ": " + e.frase : "")) + "</p>" + '<span class="pista" aria-hidden="true">' + pista(p) + "</span>";
     }
@@ -527,7 +539,7 @@
       j = j || { ok: false };
       if (j.ok && !Array.isArray(j.pedidos)) j = { ok: false, error: "El Hub contestó sin la lista. Intenta de nuevo." };   // una respuesta a medias no rompe la página (Hub #1856)
       if (!j.ok && D && D.ok) { avisar(j.error || "No pude actualizar."); return; }   // con algo ya pintado, se queda y avisa
-      var txt = JSON.stringify(j.pedidos || j.error || "") + (j.lugares || "");
+      var txt = JSON.stringify(j.pedidos || j.error || "") + (j.lugares || "") + (j.espera || "");
       var abierta = $("det").classList.contains("on");
       D = j;
       var ck = j.ok && !CAMBIOS && window.SACopia ? copiaClave() : ""; if (ck) SACopia.guardar(ck, "progreso", j);
@@ -568,6 +580,6 @@
 })();
 </script>
 <script src="../js/sa-nav.js?v=2026-12-22-piezas3"></script>
-<script>SANav.pagina();</script>
+<script>SANav.pagina({ posFija: "tr", libre: false });</script>
 </body>
 </html>

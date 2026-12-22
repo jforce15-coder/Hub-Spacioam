@@ -15,12 +15,16 @@ reciben y se ponen a trabajar».
   **Los4** → alguna parte tomada, hecha o trabada: el pedido está en ejecución y se entrega a Los 4.
 - La app (alma/inicio.html, `CAMINO`) recorre las fases una por una con una pausa mínima (`pausa_ms`, reloj de la roca):
   un plan que se puso y se tomó en el mismo turno igual se ve pasar por la órbita 2. Nunca inventa una fase.
-- De la órbita 1 a la 2 el anillo se desliza de un radio al otro y sigue girando desde donde iba. La **entrega** usa la
-  misma pieza del archivar (Decisión 062): destello con el color del Coordinador, vuelo en curva a la isla, Los 4 lo
-  reciben y la isla dice «Para Los 4»; después Los 4 se piden al Hub para que se vean trabajando. Un pedido que la app
+- De la órbita 1 a la 2 el anillo se desliza de un radio al otro y sigue girando desde donde iba. La **entrega** es la
+  forma C (Juan, 18-dic-2026, eligió C en su prueba: «El Coordinador baja a buscarlo»): Alma hace su gesto, el
+  Coordinador baja de la isla con el vuelo Weebo hasta el anillo, el anillo se vuelve destello en su mano y sube con él a
+  su casa; la isla dice «Para Los 4» y después Los 4 se piden al Hub para que se vean trabajando. Varios a la vez: el
+  Coordinador busca el primero y los otros suben como destellos detrás de él. La A (destello con el color del
+  Coordinador que vuela solo a la isla, la pieza del archivar, Decisión 062) queda solo de respaldo: sin isla a la vista
+  (navegador del iPhone), con Los 4 tapados o adentro con un aviso, o si la isla se tapa a mitad del camino. Con
+  «reducir movimiento», el fundido. Un pedido que la app
   no vio llegar y ya está con Los 4 no se dibuja (lo muestran Los 4).
 - Lo apartado, pendiente o terminado de Los 4 no orbita. Los pedidos de Los 4 solo los ve el administrador principal.
-- La forma de la entrega se puede cambiar por la que Juan elija en su prueba (A · B · C): la lógica de fases no cambia.
 
 ## Por qué
 Para el público de Alma (TDAH) el movimiento tiene que decir algo: ver en qué parte del camino va un pedido (lo piensa,
@@ -30,8 +34,11 @@ pantalla prometa avances que no pasaron; la pausa mínima deja ver un paso que e
 ## Lo que no se toca
 - El dibujo de Alma, de los anillos y de Los 4; la pieza del archivar (Decisión 062) y sus tiempos.
 - La fase sale del estado real: nada de temporizadores que muevan un anillo sin que el pedido haya cambiado.
+- El Coordinador no se queda abajo: si algo falla, vuelve a su casa (sentar).
 
 ## Dónde vive
 - `apps-script/orbita.js`: ORBITA_FASES_, orbitaFaseCuatro_, orbitaCuatro_, orbitaFase_ y el campo fase de la lista.
-- `alma/inicio.html`: CAMINO, faseDe, caminar, entregarTanda (bloque «Pedidos en órbita»).
-Lo revisan .github/orbita.js (paso 8) y .github/orbita-tema.js.
+- `alma/inicio.html`: CAMINO, faseDe, caminar, entregarTanda, buscarTanda y entregarDestello (bloque «Pedidos en órbita»).
+- `js/alma-isla-reglas.js`: R.ENTREGA y R.entregaForma (qué forma toca). `js/alma-isla.js`: AlmaIsla.puedeBuscar y
+  AlmaIsla.buscar (el Coordinador baja y sube).
+Lo revisan .github/orbita.js (paso 8), .github/orbita-tema.js y .github/los4-isla.js (caso 4b).

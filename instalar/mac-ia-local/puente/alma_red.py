@@ -177,16 +177,19 @@ def _cli_alta(argv):
         if r.get("ok"):
             print("Esta Mac ya está aprobada en la red. (Para empezar de cero: alma_red.py alta --nueva)")
             return 0
+        if not r.get("pendiente"):     # apagada, reloj corrido…: no se cambia la llave buena por un tropiezo
+            print("El Hub dijo: %s. No pido otra alta." % r.get("error", ""))
+            return 1
     argv = [a for a in argv if a != "--nueva"]
     nombre = (argv[0] if argv else cfg.get("mac", "Mac"))[:40]
     # Cada alta, una llave nueva: si Juan quitó el equipo, la de antes no vuelve a entrar ni viaja otra vez.
     llave = os.urandom(32).hex()
-    guardar_llave(llave)
     res = _post(cfg["hub"], {"redDispositivos": 1, "op": "solicitar", "v": VERSION, "nombre": nombre, "tipo": "computadora", "llave": llave})
-    del llave
-    if not res.get("ok"):
+    if not res.get("ok"):              # la llave de antes sigue en el Llavero: nada se pierde
         print("El Hub dijo: %s" % str(res.get("error", ""))[:200])
         return 1
+    guardar_llave(llave)               # solo cuando el Hub ya la aceptó
+    del llave
     cfg["red"] = {"disp": res["id"]}
     with open(CONFIG, "w", encoding="utf-8") as f:
         json.dump(cfg, f, ensure_ascii=False, indent=2)

@@ -37,6 +37,7 @@ ok(D({etapa:'trabado',apiLibre:true}).nivel==='github'&&D({etapa:'trabado',apiLi
 /* 2 · el pedido con el tope lleno ya no se pierde */
 mem.CLAUDE_RUTINA_TOKEN='t';R("claudioModoFijar_('hibrido')");
 const mes=R('claudioApiMesHoy_()');
+mem.CLAUDIO_API_TOPE_JUAN='150';   // el tope de la prueba es fijo: el de verdad lo cambia Juan en Ajustes
 mem.CLAUDIO_API_MES=JSON.stringify({mes,usd:149,corriendo:{}});
 let r=R("paraClaudeDisparar_({id:'pc1234567',llave:'LL',instruccion:'x',titulo:'Arreglo'},'complejo')");
 ok(r.ok&&fired.length===1&&!fired[0].modo&&fired[0].respaldo&&disp.length===0,'2 · tope lleno: el pedido va completo a la rutina (no «orquestar», nada a la API)');

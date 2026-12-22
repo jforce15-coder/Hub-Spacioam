@@ -46,7 +46,8 @@ que es lo que dejó a la cola de sesión parada con el plan libre.
 
 ## Lo que no se toca
 - No elijas el nivel fuera de `claudioDonde_` (la revisión lo busca).
-- No subas el tope por código para «destrabar»: el tope es de Juan (`CLAUDIO_API_TOPE_MES_`); la cadena pasa al plan.
+- No subas el tope por código para «destrabar»: el tope es de Juan y lo escribe él en Ajustes → Gasto de Alma (`claudioTopeFijar_`, solo con
+  su sesión; gana sobre `CLAUDIO_API_TOPE_MES_`). El límite de su cuenta de Claude es otro. Con el tope lleno, la cadena pasa al plan.
 - No le quites la hora a las reservas ni la marca «con Claude» + llave dentro del candado en `claudioTrabados_`: sin eso un
   pedido sale dos veces o el tope se vuelve a llenar con reservas muertas.
 - No mandes el pedido por el workflow de respaldo: solo el id (repo público).

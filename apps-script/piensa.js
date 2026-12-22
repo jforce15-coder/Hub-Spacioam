@@ -11,7 +11,8 @@
    · con id → { ok, id, quien, nombre, resumen, paso, desde, fin, en_curso, pidio, resultado, falta, prs, pensamientos }:
      todo lo que se sabe de ese pedido. `pasos`: los títulos de sus últimos PIENSA_PASOS_ pasos, en orden; el último es el
      que está en curso (Juan, 8-dic-2026: «un resumen de títulos de los background tasks … describe los últimos 5 y se
-     queda en el último que está en proceso»). Los narra la pantalla (narracion en js/alma-piensa.js).
+     queda en el último que está en proceso»). Los narra la pantalla (narracion en js/alma-piensa.js). `linea`: el resumen
+     de sus últimos 5 pasos con a quién y a qué hora, siempre a la vista (pasosDePedido_, pasosresumen.js).
    · con id y pregunta → { ok, respuesta }: «Conversar», hablarlo ahí mismo sin salir de la pantalla. Contesta quien lo
      hace (Alma o Claudio) con el modelo redactor, solo con lo que se sabe de ese pedido; no hace nada ni promete nada.
    · con id y una orden de cerrar (piensaOrdenCerrar_: «Descartar. Ya se resolvió», «ciérralo», «cancélalo») → se hace de
@@ -125,7 +126,8 @@ function piensaDetalle_(adm, x) {
     paso: e.paso || x.paso || '', desde: Number(x.desde) || 0, fin: Number(x.fin) || 0, en_curso: x.estado === 'en_curso',
     estado: e.estado || '', pidio: String(e.que_pidio || '').slice(0, 600), resultado: String(e.lo_que_respondio || cl.claude_respondio || '').slice(0, 1200),
     falta: e.que_falta || '', prs: (e.prs || []).slice(0, 3), pr: cl.pr || '', pensamientos: pasos.slice(-10),
-    pasos: piensaPasos_(x).map(function (t) { return { titulo: t }; }) };
+    pasos: piensaPasos_(x).map(function (t) { return { titulo: t }; }),
+    linea: typeof pasosDePedido_ === 'function' ? pasosDePedido_(x) : null };   // el resumen siempre a la vista (pasosresumen.js, Decisión 147)
 }
 
 /* Los títulos de sus últimos pasos, en orden (para narrarlos). De Alma: los que guardó la órbita (orbitaPaso_). De

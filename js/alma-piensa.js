@@ -234,6 +234,8 @@
     ".ap-pasos li .t{flex:1;min-width:0;font:500 14.5px/1.4 Montserrat,system-ui,sans-serif;overflow-wrap:anywhere}",
     ".ap-pasos li.ahora .t{font-weight:600}.ap-pasos li em{flex:none;font:600 9.5px Montserrat,system-ui,sans-serif;font-style:normal;letter-spacing:.12em;text-transform:uppercase;padding:4px 8px;border-radius:10px;background:#F7E3D4;color:#9A4A22}",
     ".ap.narra .ap-pasos li:not(.suena){opacity:.62}",
+    /* el resumen de pasos (js/sa-pasos.js), siempre a la vista; la lista de la narración, solo mientras narra */
+    ".ap-linea{width:100%;display:flex;justify-content:center;margin:16px 0 0}.ap-linea:empty{display:none}.ap:not(.narra) .ap-pasos{display:none}",
     "@media (prefers-reduced-motion:reduce){.ap-pasos li.ahora>i{animation:none}}",
     /* la nube «Escucha lo que pienso» del inicio (nube(), abajo): dentro de la capa que le da el inicio, sin z-index propio.
        Los fundidos salen de NUBE (nubeTiempos): se va sin pedidos (--ap-n-va), entra suave (--ap-n-entra) y, si la roca sale
@@ -330,7 +332,7 @@
       '<div class="ap-lis"><header><b>Lo que pienso</b><small>Lo que está en proceso y lo que ya tiene resultado</small></header><div class="ap-lis-l"></div>' +
       '<div class="ap-atajos"><button type="button" class="pr">Pruebas</button><button type="button" class="de">Necesita tu decisión</button></div></div>' +
       '<div class="ap-roca"></div>' +
-      '<div class="ap-est"><span class="ap-quien"></span><h2 class="ap-tit"></h2><span class="ap-meta"></span><p class="ap-res"></p><ol class="ap-pasos" aria-label="Sus últimos pasos" aria-live="polite"></ol><div class="ap-info"></div></div>' +
+      '<div class="ap-est"><span class="ap-quien"></span><h2 class="ap-tit"></h2><span class="ap-meta"></span><p class="ap-res"></p><div class="ap-linea"></div><ol class="ap-pasos" aria-label="Sus últimos pasos" aria-live="polite"></ol><div class="ap-info"></div></div>' +
       '<div class="ap-pie"><div class="ap-dos"><button type="button" class="ap-oir narrar">' + ICO.oir + '<span>Narrar</span></button><button type="button" class="ap-oir otro conversar">' + ICO.habla + '<span>Conversar</span></button></div></div>' +
       '<div class="ap-pila" aria-live="polite"></div><div class="ap-nubes delante"></div><div class="ap-niebla"></div>' +
       '<div class="ap-tu"></div>' +
@@ -368,6 +370,21 @@
     if (r.classList.contains("on") && r.classList.contains("pedido")) rc.setAttribute("data-sa-hueco", r.classList.contains("oye") ? "boton" : "portal");
     else rc.removeAttribute("data-sa-hueco");
   }
+  /* El resumen de sus últimos 5 pasos, siempre a la vista, sin tocar Narrar (Juan, 18-dic-2026). Lo arma el Hub (x.linea) y lo
+     pinta SAPasos, la misma pieza del chat. «Seguir» lleva lo que escribes al chat con Alma, dentro de este mismo pedido:
+     ahí queda guardado y se hace de verdad (Conversar solo contesta). Sin chat en la página, se conversa aquí.
+     Decisión 147 (docs/decisiones/147-el-resumen-de-pasos.md) */
+  function pintarLinea(x) {
+    var c = $(".ap-linea", A.root); c.textContent = "";
+    var t = w.SAPasos && x.linea ? SAPasos.pintar(x.linea, { doc: d, vacio: true, alSeguir: x.estado === "cerrado" ? null : seguir }) : null;
+    if (t) c.appendChild(t);
+  }
+  function seguir(texto) {
+    var x = A.dato || {}, ok = false;
+    try { ok = !!(x.id && w.SANav && SANav.chat && SANav.chat({ texto: texto, orbita: x.id, seguir: true })); } catch (e) {}
+    if (ok) { cerrar(); return; }
+    conversar(); preguntar(texto);
+  }
   function pintarEstado(x) {
     var r = A.root, q = x.quien === "claudio" ? "claudio" : "alma", hl = haloDe(q);
     r.style.setProperty("--ap-halo", hl || (q === "claudio" ? "#F5821F" : "#E9826A"));
@@ -377,7 +394,8 @@
     $(".ap-quien", r).textContent = nombre(q) + (x.en_curso === false ? (x.estado === "cerrado" ? " lo cerró" : x.estado === "no se pudo" || x.estado === "fallo" ? " no pudo terminar" : " ya terminó") : " está pensando");
     $(".ap-tit", r).textContent = x.nombre || "Pedido";
     var meta = []; if (x.paso) meta.push(x.paso); if (x.desde) meta.push("empezó " + hace(x.desde)); $(".ap-meta", r).textContent = meta.join(" · ");
-    $(".ap-res", r).textContent = x.resumen || (x.paso ? nombre(q) + " va en «" + String(x.paso).toLowerCase() + "»." : "Todavía no hay pasos guardados.");
+    $(".ap-res", r).textContent = x.resumen || (x.paso ? nombre(q) + " va en «" + String(x.paso).toLowerCase() + "»." : x.linea ? "" : "Todavía no hay pasos guardados.");   // con el resumen de pasos, él lo dice
+    pintarLinea(x);
     var inf = $(".ap-info", r); inf.innerHTML = "";
     [["Lo que pediste", x.pidio], ["Resultado", x.resultado && x.resultado !== x.resumen ? x.resultado : ""], ["Qué falta", x.falta && x.falta !== "Nada" ? x.falta : ""]].forEach(function (k) {
       if (!k[1]) return; var dv = el("div"); dv.appendChild(el("b", "", k[0])); dv.appendChild(el("p", "", k[1])); inf.appendChild(dv);

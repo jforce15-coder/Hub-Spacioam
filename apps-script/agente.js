@@ -1577,8 +1577,9 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
       if (typeof vrSuaveCorta_ === 'function' && vrSuaveCorta_(agHerrTarda_(u.name), u.name)) { var chs = cortar(resultados); if (chs) return chs; }   // el límite suave de la voz local (parte 4)
       if (typeof ORBITA_ACTUAL_ !== 'undefined' && ORBITA_ACTUAL_) { try { orbitaPaso_(u.name); } catch (e) {} }   // el paso del anillo en el inicio (orbita.js)
       ctx.usoHerr = true;   // usó herramientas: si al final no hay texto, no fue un «ok» (agRespuestaVacia_)
-      var res, th = Date.now(); try { res = agEjecutar_(adm, u.name, u.input, ctx); } catch (e) { console.error('agEjecutar_ ' + u.name + ': ' + (e.stack || e)); res = { error: String(e.message || e).slice(0, 200) }; }
+      var nH = (ctx.hechas || []).length, res, th = Date.now(); try { res = agEjecutar_(adm, u.name, u.input, ctx); } catch (e) { console.error('agEjecutar_ ' + u.name + ': ' + (e.stack || e)); res = { error: String(e.message || e).slice(0, 200) }; }
       agMsHerr_(u.name, Date.now() - th, 'c'); if (typeof vrVueltaHerr_ === 'function') vrVueltaHerr_(u.name, Date.now() - th);
+      if (typeof pasosAnota_ === 'function') { try { pasosAnota_(ctx, u.name, nH, res); } catch (e) { console.error('pasosAnota_: ' + e); } }   // su paso, para el resumen (pasosresumen.js, Decisión 147)
       if (res && /^Herramienta desconocida/.test(String(res.error || ''))) (ctx.noPudo = ctx.noPudo || []).push(u.name);   // no tiene cómo: se escala al cerrar (escalar.js)
       if (ctx.llamadas) ctx.llamadas.push({ tool: u.name, input: u.input || {}, ok: !!res && !res.error && res.ok !== false });   // para las recetas (recetas.js)
       if (res && res._imgs && res._imgs.length) {   // ver_imagenes: las fotos viajan como bloques de imagen

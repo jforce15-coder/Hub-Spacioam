@@ -538,7 +538,9 @@ function chatPagina_(filas, b) {
     else L = L.slice(0, k);
   }
   /* Solo lo que Alma dice, nunca lo que piensa (chatdicho.js; Juan, 18-dic-2026); después, la línea de la tarjeta. */
-  var pag = L.slice(-n).map(chatDicho_).map(tvConLinea_);   // la tarjeta de la llamada, como una línea junto a esa llamada (tarjeta.js)
+  var vista = L.slice(-n);
+  if (typeof pasosDePagina_ === 'function') { try { vista = pasosDePagina_(filas, vista); } catch (e) { console.error('pasosDePagina_: ' + (e.stack || e)); } }   // el resumen de pasos, antes de quitar lo interno (pasosresumen.js, Decisión 147)
+  var pag = vista.map(chatDicho_).map(tvConLinea_);   // la tarjeta de la llamada, como una línea junto a esa llamada (tarjeta.js)
   return { mensajes: pag, conteo: conteo, hayMas: L.length > pag.length, antes: pag.length ? pag[0].id : '' };
 }
 /* ── Esfera › Tema (#1102 T2) ──
@@ -572,6 +574,8 @@ function chatEnviar_(ses, b) {
   var adm = chatSesAdm_(ses); if (!adm) return { ok: false, error: 'session' };
   var c = String(b.canal || ''), canal = c === 'app' || c === 'calle' ? c : 'hub';
   var orb = null; if (b.orbita) { try { orb = orbitaTurno_(adm, String(b.orbita).slice(0, 90)); } catch (e) { console.error('orbitaTurno_: ' + (e.stack || e)); } }
+  /* «Seguir» en el resumen de pasos: la misma solicitud, y es un pedido, no una pregunta de estado (pasosresumen.js, Decisión 147). */
+  if (!orb && b.seguir && typeof pasosSeguir_ === 'function') { try { orb = pasosSeguir_(adm, b.seguir); } catch (e) { console.error('pasosSeguir_: ' + (e.stack || e)); } }
   var nota = orb ? orb.nota : '', o = orb ? orb.o : null;
   /* Bento vivo (#810): desde una pantalla ancha (bento: 1), el turno arma la tarjeta del tema y va en la misma respuesta. */
   if (canal !== 'calle' && (b.bento === 1 || b.bento === '1' || b.bento === true) && typeof tvDelChat_ === 'function') {
@@ -593,7 +597,7 @@ function chatZona_(adm) {
   return CFG.TZ;
 }
 /* Toda respuesta en vivo de chatEnviar_ sale por aquí: su mensaje de Alma, ya para la pantalla (chatRespVista_, chatdicho.js). */
-function chatConZona_(r, adm) { if (r && typeof r === 'object' && r.ok) { r.zona = chatZona_(adm); chatRespVista_(r); } return r; }
+function chatConZona_(r, adm) { if (r && typeof r === 'object' && r.ok) { r.zona = chatZona_(adm); if (typeof pasosEnVivo_ === 'function') { try { pasosEnVivo_(r); } catch (e) { console.error('pasosEnVivo_: ' + e); } } chatRespVista_(r); } return r; }
 /* opLista: un chat por persona con su último mensaje (solo el principal). Ya no hay fila «desarrollo». */
 function chatLista_(ses) {
   var yo = chatSesAdm_(ses); if (!yo) return { ok: false, error: 'session' };

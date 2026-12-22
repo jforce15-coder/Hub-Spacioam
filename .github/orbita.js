@@ -225,7 +225,7 @@ function caja() {
   ok(/orbitaTermina_\(adm\.email, orbs, r\.fallo, r\)/.test(leer('segundoplano.js')) && /spSalida_\(adm, \{[^\n]*orbs: orbs/.test(leer('voz.js')) && /spSalida_\(adm, \{[^\n]*orbs: \[o\.orb\]/.test(leer('retomar.js')), 'Al terminar se guarda lo que respondió (para explicarlo)');
   ok(/SANav\.chat\(\{ texto: pregunta\(x\), orbita: x \? x\.id : ""(?:, mensaje: ped)? \}\)/.test(h) && /addEventListener\("click", toca\)/.test(h) && /\.pob\.orbita \.pob-s:not\(\.sale\) \.an/.test(h), 'Tocar un anillo abre el chat y le pregunta a Alma por ese pedido');
   ok(/if \(o\.texto\) chatEnviar\(o\.texto\)/.test(nav), 'SANav.chat({ texto }) manda la pregunta al abrir el chat');
-  ok(/E\.orb = \(o\.texto \|\| o\.mensaje\) && o\.orbita \?/.test(nav) && /w\.ALMA\.opEnviar\(chatConOrbita\(\{ texto: t, canal: chatCanal\(\) \}\)\)/.test(nav) && /q\.orbita = o\.id/.test(nav),
+  ok(/E\.orb = \(o\.texto \|\| o\.mensaje\) && o\.orbita \?/.test(nav) && /w\.ALMA\.opEnviar\(chatConOrbita\(\{ texto: t, canal: chatCanal\(\)(?:, seguir: seguir \|\| "")? \}\)\)/.test(nav) && /q\.orbita = o\.id/.test(nav),
     'SANav.chat({ texto, orbita }) manda el id del anillo con ese texto, una vez (#583 T1)');
   const cli = fs.readFileSync(path.join(RAIZ, 'js', 'alma-client.js'), 'utf8');
   ok(/if \(o\.orbita\) q\.orbita = String\(o\.orbita\)/.test(cli) && /orbitaTurno_\(adm, String\(b\.orbita\)/.test(leer('chat.js')), 'alma-client lo lleva al Hub y chatEnviar_ lo pasa a orbitaTurno_');

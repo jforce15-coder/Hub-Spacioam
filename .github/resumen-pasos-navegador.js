@@ -1,4 +1,4 @@
-/* RESUMEN DE PASOS CON EL TECLADO ABIERTO · la parte con navegador (Decisión 147; Juan, 18-dic-2026: «siempre a la vista»).
+/* RESUMEN DE PASOS CON EL TECLADO ABIERTO · la parte con navegador (Juan, 18-dic-2026: «siempre a la vista»).
    La parte sin navegador es .github/resumen-pasos.js y corre en cada PR; esta abre el inicio de Alma de verdad y tarda
    (~40 s): se corre a mano y la repiten los bots después de unir (docs/mapa-funciones.json, «resumen-de-pasos»).
    En un iPhone de 390 × 844, con datos inventados y sin nada a internet, toca «Seguir» en el chat y en Lo que pienso y sube
@@ -7,6 +7,7 @@
    · Safari: la ventana queda igual y solo se achica lo que se ve (visualViewport 508), y después Safari corre la página.
    En cada una: el campo y «Enviar» quedan enteros dentro de lo que se ve, nada los tapa (ni la roca), al menos un paso sigue
    a la vista, y al ampliar la lista con el teclado abierto el campo no se pierde. Al cerrar el teclado todo vuelve a su lugar.
+   Decisión 147 (docs/decisiones/147-el-resumen-de-pasos.md)
    Uso:  node .github/resumen-pasos-navegador.js [--capturas <carpeta>]
    Necesita playwright (npm i playwright; npx playwright install chromium). */
 const fs = require('fs'), path = require('path'), http = require('http');

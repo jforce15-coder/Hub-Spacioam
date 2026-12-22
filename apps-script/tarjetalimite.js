@@ -88,5 +88,7 @@ function tarjLimiteDicho_(adm, x) {
   var T = tarjEstado_().tarjetas || {}, e = tarjEntiende_(x.tarjeta, T), ks = e.cards.length ? e.cards : Object.keys(T).filter(function (k) { return e.bancos.indexOf(T[k].nombre) >= 0; });
   var otra = (String(x.tarjeta || '').match(/\d{4,}/g) || []).some(function (n) { return !Object.keys(T).some(function (k) { return T[k].ultimos === n; }); });
   if (otra || ks.length !== 1 || (e.cards.length && e.bancos.length)) return { ok: false, error: '¿De cuál tarjeta es ese límite? ' + Object.keys(T).map(function (k) { return tarjNombre_(T[k]); }).join(', ') + '.' };
-  return tarjLimitePoner_(adm, ks[0], x.quetzales, x.dolares);
+  /* Con un monto en una moneda, el 0 de la otra es relleno de la herramienta, no un pedido de borrarla. */
+  var mas = Number(x.quetzales) > 0 || Number(x.dolares) > 0, dicho = function (n) { return mas && Number(n) === 0 ? '' : n; };
+  return tarjLimitePoner_(adm, ks[0], dicho(x.quetzales), dicho(x.dolares));
 }

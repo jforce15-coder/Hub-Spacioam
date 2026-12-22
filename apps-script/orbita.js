@@ -122,11 +122,20 @@ function orbitaPaso_(herramienta) {
   for (var i = 0; i < ORBITA_PASOS_.length; i++) if (ORBITA_PASOS_[i][0].test(n)) { paso = ORBITA_PASOS_[i][1]; break; }
   if (a.paso === paso) return;
   a.paso = paso;
-  orbitaCambiar_(a.email, function (l) { l.forEach(function (x) {
+  var ok = orbitaCambiar_(a.email, function (l) { l.forEach(function (x) {
     if (a.ids.indexOf(x.id) < 0 || x.estado !== 'en_curso') return;
+    orbitaLineaSacar_(x);
     x.paso = paso; x.pasos = (x.pasos || []).filter(function (p) { return p !== paso; }).concat([paso]).slice(-6);   // para explicar qué hizo
-  }); });
+  }); return true; });
+  if (ok) orbitaLineaSuelta_(a.ids);
 }
+/* Lo que acaba de hacer, con su hora y a quién (pasosAnota_, pasosresumen.js): la línea de tiempo de Lo que pienso. Se junta en
+   ORBITA_LINEA_, por pedido (ORBITA_ACTUAL_ ya es null cuando orbitaTermina_ corre: voz.js, retomar.js), y se guarda en la escritura que ya hacen orbitaPaso_ (la herramienta que sigue) y orbitaTermina_: ni un candado
+   más por herramienta. Decisión 147 (docs/decisiones/147-el-resumen-de-pasos.md) */
+var ORBITA_LINEA_ = {};
+function orbitaLinea_(pasos) { var a = ORBITA_ACTUAL_; if (a) (a.ids || []).forEach(function (id) { ORBITA_LINEA_[id] = (ORBITA_LINEA_[id] || []).concat(pasos).slice(-6); }); }
+function orbitaLineaSacar_(x) { var l = ORBITA_LINEA_[x.id]; if (l && l.length) x.linea = (x.linea || []).concat(l).slice(-6); }
+function orbitaLineaSuelta_(ids) { ids.forEach(function (id) { delete ORBITA_LINEA_[id]; }); }
 /* Terminó (con o sin falla). r: lo que respondió el agente ({ respuesta, hechas }) para poder explicarlo después. */
 function orbitaTermina_(email, ids, fallo, r) {
   ids = (ids || []).filter(Boolean); if (!ids.length) return;
@@ -135,12 +144,14 @@ function orbitaTermina_(email, ids, fallo, r) {
   orbitaCambiar_(email, function (l) {
     l.forEach(function (x) {
       if (ids.indexOf(x.id) < 0) return;
+      orbitaLineaSacar_(x);
       x.estado = fallo ? 'fallo' : 'listo'; x.fin = Date.now(); x.paso = fallo ? 'No se pudo' : 'Listo';
       if (r.respuesta) x.resultado = String(r.respuesta).slice(0, 700);
       if (hechas.length) x.hechas = hechas;
       if (fallo) x.motivo = String(fallo).slice(0, 200);
     });
   });
+  orbitaLineaSuelta_(ids);
 }
 
 /* ── Nombre corto, sin datos sensibles ── */
@@ -225,7 +236,7 @@ function orbitaDesarrollo_(adm, largo) {
     var oe = { id: 'es' + String(e.id || e.micro).replace(/\W/g, ''), mid: String(e.micro || ''), nombre: e.nombre, texto: String(e.para_entregar || ''), paso: estado === 'fallo' ? 'No se pudo' : ORBITA_ESCALAR_PASO_[e.estado] || 'En desarrollo',
       fuente: 'desarrollo', estado: estado, desde: Number(e.t || ahora), fin: estado === 'en_curso' ? 0 : fin };
     if (largo) oe.det = { como: 'Alma lo escaló a Claude y lo une y entrega sola', pedido: String(e.para_entregar || '').slice(0, 400), etapa: String(e.estado || ''),
-      prs: (e.prs || []).slice(0, 3), unidos: (e.unidos || []).slice(0, 3), micro: e.micro ? microResumen_(e.micro, micros) : null };
+      prs: (e.prs || []).slice(0, 3), unidos: (e.unidos || []).slice(0, 3), micro: e.micro ? microResumen_(e.micro, micros) : null, hablaron: orbitaHablaron_(e.micro, micros) };
     out.push(oe);
   });
   micros.forEach(function (m) {
@@ -234,7 +245,7 @@ function orbitaDesarrollo_(adm, largo) {
     var act = Number(m.actualizado) || 0, est = String(m.estado || '');
     if (est === MICRO_ESTADOS_.trabajo) {
       if (ahora - act < ORBITA_DESARROLLO_MS_) out.push({ id: 'mp' + String(m.id).replace(/\W/g, ''), mid: String(m.id), nombre: m.nombre, texto: pedido, paso: 'En desarrollo', fuente: 'desarrollo', estado: 'en_curso', desde: Number(m.creado) || act, fin: 0,
-        det: largo ? { como: 'Pedido a Claude', micro: microResumen_(m.id, micros) } : undefined });
+        det: largo ? { como: 'Pedido a Claude', micro: microResumen_(m.id, micros), hablaron: orbitaHablaron_(m.id, micros) } : undefined });
       return;
     }
     /* Recién terminado: lo último es una respuesta de Claude (listo para unir, pregunta o consulta contestada) de los
@@ -244,7 +255,7 @@ function orbitaDesarrollo_(adm, largo) {
     if (!fin || ahora - fin >= VENTANA || (est === MICRO_ESTADOS_.unido && !largo)) return;
     var paso = est === MICRO_ESTADOS_.listo ? 'Listo para unir' : est === MICRO_ESTADOS_.pregunta ? 'Te pregunta algo' : est === MICRO_ESTADOS_.unido ? 'Unido' : 'Listo';
     out.push({ id: 'mp' + String(m.id).replace(/\W/g, ''), mid: String(m.id), nombre: m.nombre, texto: pedido, paso: paso, fuente: 'desarrollo', estado: 'listo', desde: Number(m.creado) || fin, fin: fin,
-      det: largo ? { como: 'Pedido a Claude', micro: microResumen_(m.id, micros) } : undefined });
+      det: largo ? { como: 'Pedido a Claude', micro: microResumen_(m.id, micros), hablaron: orbitaHablaron_(m.id, micros) } : undefined });
   });
   if (!largo) try { c.put(k, JSON.stringify(out), 60); } catch (e) {}
   return out;
@@ -256,6 +267,13 @@ function microResumen_(id, micros) {
   return { estado: String(m.estado || ''), pidio: String((deJuan[0] || {}).texto || '').slice(0, 400), ultimo_ajuste: deJuan.length > 1 ? String(deJuan[deJuan.length - 1].texto || '').slice(0, 300) : '',
     claude_respondio: String((deClaude[deClaude.length - 1] || {}).texto || '').slice(0, 900), pregunta: m.estado === MICRO_ESTADOS_.pregunta ? String(m.ultima_pregunta || '').slice(0, 500) : '',
     pr: String(m.pr || ''), issue: String(m.issue || '') };
+}
+
+/* Quién habló después del pedido y cuándo (sin el texto), para el resumen de pasos (pasosDePedido_, pasosresumen.js). Va en
+   el detalle y no en microResumen_: Alma no lo necesita y le sumaría texto a su herramienta. */
+function orbitaHablaron_(id, micros) {
+  var m = (micros || []).filter(function (x) { return String(x.id) === String(id); })[0];
+  return m ? (m.ajustes || []).slice(1).slice(-8).map(function (a) { return { de: a.de === 'claude' ? 'claude' : 'juan', ts: Number(a.ts) || 0 }; }) : [];
 }
 
 /* ── Explicar un pedido en órbita (herramienta pedidos_en_orbita, agente.js) ──

@@ -11,7 +11,7 @@
       camino para descartar una escalación (escalarDescartar_, apps-script/escalar.js): lo usan microCerrar_, micro_estado
       del robot (regMicroEstado_), piensaCerrar_ y el robot escalar_cerrar; el cierre de cuando Claudio responde no.
    3. js/alma-piensa.js: narracion da una línea por paso (máximo 5), la última «ahora» si sigue en curso; uno terminado cierra
-      con «Listo». En el detalle están Narrar y Conversar, y la nube ya no (vive solo en el inicio).
+      con «quedó listo» y dice qué punto del resumen suena (una sola lista). En el detalle están Narrar y Conversar, y la nube ya no (vive solo en el inicio).
    4. La barra «Pregúntame lo que quieras de esto» es una sola pieza (js/sa-pregunta.js, SAPregunta.montar): Lo que pienso
       la usa y no arma la suya; ninguna otra página copia su texto; el campo va en 16 px o más (con menos, el iPhone agranda
       la página al tocarlo); alma/inicio.html la carga antes de alma-piensa.js.
@@ -43,7 +43,7 @@ const ctx = {
   claude_: () => { llamadas.claude++; return 'Voy bien, todavía no termino.'; }
 };
 vm.createContext(ctx);
-for (const f of ['apps-script/escalar.js', 'apps-script/orbita.js', 'apps-script/piensa.js']) {
+for (const f of ['apps-script/escalar.js', 'apps-script/orbita.js', 'apps-script/pasosresumen.js', 'apps-script/piensa.js']) {
   try { vm.runInContext(leer(f), ctx, { filename: f }); } catch (e) { mal(f + ' no carga con dobles: ' + e.message); }
 }
 const H = ctx;
@@ -69,11 +69,11 @@ if (typeof H.piensaApi_ === 'function') {
   if (!curso.some((p) => p.id === 'obc0') || curso.some((p) => p.id === 'obc6')) mal('apps-script/piensa.js: «En proceso» deja fuera a los más recientes (debe quedarse con los 5 más nuevos).');
   if (!hechos.some((p) => p.id === 'obh0') || hechos.some((p) => p.id === 'obh4')) mal('apps-script/piensa.js: «Con resultado» debe quedarse con los 3 que terminaron de último.');
   /* el detalle: los títulos de sus pasos */
-  const dA = H.piensaApi_({}, { id: 'obc0' }), tA = ((dA && dA.pasos) || []).map((p) => p.titulo);
-  if (!tA.length || tA[tA.length - 1] !== 'Agendando' || tA.length > 5) mal('apps-script/piensa.js: el detalle de Alma trae sus pasos (máximo 5) y termina en el de ahora; trajo ' + JSON.stringify(tA) + '.');
-  const dC = H.piensaApi_({}, { id: 'esz9' }), tC = ((dC && dC.pasos) || []).map((p) => p.titulo);
+  const dA = H.piensaApi_({}, { id: 'obc0' }), tA = ((dA && dA.linea && dA.linea.pasos) || []);
+  if (!tA.length || !tA[tA.length - 1].ahora || tA.length > 5 || (dA && dA.pasos)) mal('apps-script/piensa.js: el detalle trae UNA lista de pasos (linea, máximo 5) que termina en el de ahora; trajo ' + JSON.stringify(tA) + '.');
+  const dC = H.piensaApi_({}, { id: 'esz9' }), tC = ((dC && dC.linea && dC.linea.pasos) || []).map((p) => p.t);
   if (dC && dC.quien !== 'claudio') mal('apps-script/piensa.js: lo escalado lo hace Claudio (quien: claudio).');
-  if (JSON.stringify(tC) !== JSON.stringify(['Leyendo lo que pediste', 'Programando el cambio', 'Uniendo el cambio'])) mal('apps-script/piensa.js: los pasos de Claudio son sus etapas hasta la de ahora; trajo ' + JSON.stringify(tC) + '.');
+  if (tC[0] !== 'Recibí tu pedido' || tC.length < 2) mal('apps-script/piensa.js: los pasos de Claudio van desde tu pedido hasta el de ahora; trajo ' + JSON.stringify(tC) + '.');
   /* 2. Cerrar de verdad */
   const q0 = llamadas.claude;
   const pr = H.piensaApi_({}, { id: 'esz9', pregunta: '¿Por qué no lo has cerrado?' });
@@ -117,15 +117,19 @@ catch (e) { mal('js/alma-piensa.js no carga sin página: ' + e.message); }
 const AP = caja.window.AlmaPiensa;
 if (!AP || typeof AP.narracion !== 'function' || typeof AP.narrar !== 'function') mal('js/alma-piensa.js: faltan AlmaPiensa.narrar y AlmaPiensa.narracion.');
 else {
-  const siete = ['Revisando', 'Buscando', 'Redactando', 'Revisando la agenda', 'Agendando', 'Escribiendo', 'Programando'].map((t) => ({ titulo: t }));
+  const siete = ['Recibí tu pedido', 'Revisé tu agenda', 'Revisé las reservas', 'Le escribí por WhatsApp', 'Quedé esperando su respuesta', 'Me respondió', 'Estoy haciendo el cambio'].map((t) => ({ t, a: /^(Le|Me|Quedé)/.test(t) ? 'Limpieza' : '' }));
   const n1 = AP.narracion(siete, true);
   if (n1.length !== 5) mal('js/alma-piensa.js, narracion: narra los últimos 5 pasos; dio ' + n1.length + '.');
-  if (!n1[4] || !n1[4].ahora || n1[4].titulo !== 'Programando' || n1.slice(0, 4).some((x) => x.ahora)) mal('js/alma-piensa.js, narracion: se queda en el último, el que está en curso (ahora).');
-  if (!/^Y ahora estoy programando\.$/.test((n1[4] || {}).dicho || '')) mal('js/alma-piensa.js, narracion: el de ahora se dice «Y ahora estoy …»; dijo «' + ((n1[4] || {}).dicho) + '».');
-  const n2 = AP.narracion([{ titulo: 'Revisando' }, { titulo: 'Listo' }], false);
-  if (n2.length !== 2 || !n2[1].fin || n2[1].titulo !== 'Listo' || n2.some((x) => x.ahora)) mal('js/alma-piensa.js, narracion: uno terminado no tiene «ahora» y cierra con «Listo».');
+  if (!n1[4] || !n1[4].ahora || n1.slice(0, 4).some((x) => x.ahora) || n1.map((x) => x.punto).join() !== '0,1,2,3,4') mal('js/alma-piensa.js, narracion: cada línea dice qué punto suena y se queda en el último, el de ahora.');
+  const esperado = 'Primero revisé las reservas.|Luego le escribí por WhatsApp a Limpieza.|Luego quedé esperando la respuesta de Limpieza.|Luego me respondió Limpieza.|Y ahora estoy haciendo el cambio.';
+  if (n1.map((x) => x.dicho).join('|') !== esperado) mal('js/alma-piensa.js, narracion: lee los títulos del resumen con a quién; dijo «' + n1.map((x) => x.dicho).join(' ') + '».');
+  const n2 = AP.narracion([{ t: 'Te respondí', a: 'Tú' }], false);
+  if (n2.length !== 2 || !n2[1].fin || n2[1].punto !== -1 || n2.some((x) => x.ahora)) mal('js/alma-piensa.js, narracion: uno terminado no tiene «ahora» y cierra con «quedó listo».');
+  const n4 = AP.narracion([{ t: 'Recibí tu pedido', a: 'Tú' }, { t: 'No pude terminar', error: true }], false, true);
+  if (n4.length !== 2 || n4[1].dicho !== 'Y al final no pude terminar.') mal('js/alma-piensa.js, narracion: si el último paso ya dice que no se pudo, no lo repite.');
+  if (/ap-pasos/.test(piensa)) mal('js/alma-piensa.js: una sola lista de pasos, la del resumen (js/sa-pasos.js); Narrar marca su punto con SAPasos.suena.');
   const n3 = AP.narracion([], true);
-  if (n3.length !== 1 || !n3[0].ahora) mal('js/alma-piensa.js, narracion: sin pasos todavía, una sola línea en curso («Empezando»).');
+  if (n3.length !== 1 || !n3[0].ahora) mal('js/alma-piensa.js, narracion: sin pasos todavía, una sola línea en curso («Apenas estoy empezando»).');
 }
 /* la primera burbuja nunca queda debajo de la roca (Juan, 8-dic-2026): con las reglas como cascada (la última que aplica gana,
    igual que el navegador), escuchando o conversando el hueco de la roca (.ap-roca: su alto, su top y su escala) termina antes

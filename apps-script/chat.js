@@ -248,6 +248,8 @@ function claudeBorradorPoner_(adm, texto, o) {
     else { if (el && el.nombre) b.nombreNuevo = el.nombre; b.ult = chatUltimaDeClaude_(adm.email).slice(0, 1500); }
     if (o.nuevoJuan) { b.micro = ''; b.microDuda = ''; b.nuevo = true; }   // Juan dijo que es otro trabajo: no se une a nada (unificar.js)
   }
+  /* Lo que pides desde «Seguir» se suma al borrador abierto y se muestra entero: desde ahí es de esa solicitud (Decisión 147). */
+  if (typeof SEGUIR_TURNO_ !== 'undefined' && SEGUIR_TURNO_ && SEGUIR_TURNO_.tema) b.tema = SEGUIR_TURNO_.tema;
   claudeBorradorNivel_(b, texto, o.nivel);
   if (texto && b.partes.indexOf(texto) < 0) b.partes.push(texto);
   claudeBorradorLiteral_(b, o.literal !== undefined ? o.literal : literalDeJuan_(texto));
@@ -341,7 +343,7 @@ function claudeBorradorAgregado_(texto) {
 function claudeBorradorResponder_(adm, texto, o) {
   o = o || {};
   if (!adm || !esAdminPrincipal_(adm)) return null;
-  var b = claudeBorradorLeer_(adm.email); if (!b) return null;
+  var b = claudeBorradorLeer_(adm.email); if (!b || (typeof borradorVale_ === 'function' && !borradorVale_(b))) return null;   // desde «Seguir», solo el de esa solicitud (Decisión 147)
   var tras = !!(o.desdeTarjeta || o.explicito), ultAlma = '';
   /* Sin nada que ver con el borrador (ni con la pregunta de Alma, que solo agrega intenciones): sin leer el chat (guardia
      2-dic-2026, prep «borrador» en voz_traza; vozlocaltope.js parte 4). Con b.espera cualquier frase puede ser lo que agrega. */
@@ -408,10 +410,11 @@ function claudeBorradorResponder_(adm, texto, o) {
    en el mismo chat como Propósito · Desarrollo y no llama a la IA. yo: su fila ya guardada (o null para guardarla aquí). */
 function chatBorradorTurno_(adm, yo, texto, canal, o) {
   var rb = claudeBorradorResponder_(adm, texto, Object.assign({ canal: canal }, o || {}));
-  if (!rb) rb = claudeSubirResponder_(adm, texto);
+  if (!rb && !(typeof SEGUIR_TURNO_ !== 'undefined' && SEGUIR_TURNO_)) rb = claudeSubirResponder_(adm, texto);   // «súbelo» es del último pedido, no del que se sigue
   if (!rb) {
     /* Tocó en el chat una opción de lo que Claude preguntó (#374): va directo a ese microproyecto, sin IA ni borrador. */
     var mo = null; try { mo = microOpcionChat_(adm, texto); } catch (e) {}
+    if (mo && typeof borradorVale_ === 'function' && !borradorVale_({ tema: mo.tema_id })) mo = null;
     if (!mo) return null;
     var rm = microResponder_(adm, mo.id, texto, { sinChat: true });
     rb = { accion: 'responder_claude', texto: rm.ok ? rm.respuesta : 'No se pudo: ' + (rm.error || 'error') + '.' };
@@ -538,7 +541,9 @@ function chatPagina_(filas, b) {
     else L = L.slice(0, k);
   }
   /* Solo lo que Alma dice, nunca lo que piensa (chatdicho.js; Juan, 18-dic-2026); después, la línea de la tarjeta. */
-  var pag = L.slice(-n).map(chatDicho_).map(tvConLinea_);   // la tarjeta de la llamada, como una línea junto a esa llamada (tarjeta.js)
+  var vista = L.slice(-n);
+  if (typeof pasosDePagina_ === 'function') { try { vista = pasosDePagina_(filas, vista); } catch (e) { console.error('pasosDePagina_: ' + (e.stack || e)); } }   // el resumen de pasos, antes de quitar lo interno (pasosresumen.js, Decisión 147)
+  var pag = vista.map(chatDicho_).map(tvConLinea_);   // la tarjeta de la llamada, como una línea junto a esa llamada (tarjeta.js)
   return { mensajes: pag, conteo: conteo, hayMas: L.length > pag.length, antes: pag.length ? pag[0].id : '' };
 }
 /* ── Esfera › Tema (#1102 T2) ──
@@ -572,6 +577,8 @@ function chatEnviar_(ses, b) {
   var adm = chatSesAdm_(ses); if (!adm) return { ok: false, error: 'session' };
   var c = String(b.canal || ''), canal = c === 'app' || c === 'calle' ? c : 'hub';
   var orb = null; if (b.orbita) { try { orb = orbitaTurno_(adm, String(b.orbita).slice(0, 90)); } catch (e) { console.error('orbitaTurno_: ' + (e.stack || e)); } }
+  /* «Seguir» en el resumen de pasos: la misma solicitud, y es un pedido, no una pregunta de estado (pasosresumen.js, Decisión 147). */
+  if (!orb && b.seguir && typeof pasosSeguir_ === 'function') { try { orb = pasosSeguir_(adm, b.seguir); } catch (e) { console.error('pasosSeguir_: ' + (e.stack || e)); } }
   var nota = orb ? orb.nota : '', o = orb ? orb.o : null;
   /* Bento vivo (#810): desde una pantalla ancha (bento: 1), el turno arma la tarjeta del tema y va en la misma respuesta. */
   if (canal !== 'calle' && (b.bento === 1 || b.bento === '1' || b.bento === true) && typeof tvDelChat_ === 'function') {
@@ -593,7 +600,7 @@ function chatZona_(adm) {
   return CFG.TZ;
 }
 /* Toda respuesta en vivo de chatEnviar_ sale por aquí: su mensaje de Alma, ya para la pantalla (chatRespVista_, chatdicho.js). */
-function chatConZona_(r, adm) { if (r && typeof r === 'object' && r.ok) { r.zona = chatZona_(adm); chatRespVista_(r); } return r; }
+function chatConZona_(r, adm) { if (r && typeof r === 'object' && r.ok) { r.zona = chatZona_(adm); if (typeof pasosEnVivo_ === 'function') { try { pasosEnVivo_(r); } catch (e) { console.error('pasosEnVivo_: ' + e); } } chatRespVista_(r); } return r; }
 /* opLista: un chat por persona con su último mensaje (solo el principal). Ya no hay fila «desarrollo». */
 function chatLista_(ses) {
   var yo = chatSesAdm_(ses); if (!yo) return { ok: false, error: 'session' };

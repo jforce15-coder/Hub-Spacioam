@@ -1117,7 +1117,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     }
     case 'cerrar_encargo': {
       var rE = encargoCerrar_(String(inp.id), String(inp.resultado || ''), adm);
-      ctx.hechas.push({ tipo: 'encargo', resumen: 'Encargo cumplido · ' + String(inp.resultado || '').slice(0, 80), error: rE.ok ? '' : rE.error });
+      ctx.hechas.push({ tipo: 'encargo', nombre: rE.persona || '', resumen: 'Encargo cumplido · ' + String(inp.resultado || '').slice(0, 80), error: rE.ok ? '' : rE.error });
       return rE;
     }
     case 'pagos_epi': { var rPg = pagosEpi_(adm, inp); if (rPg && rPg.ok) ctx.hechas.push({ tipo: 'consulta', resumen: 'Pagos de Epi · ' + rPg.persona + ': pendiente ' + rPg.pendiente_texto }); return rPg; }   // pagosepi.js
@@ -1247,7 +1247,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'resumen_correos': return ctriHerramienta_(adm, inp, AGENTE_CANAL_);   // correotriage.js: solo lee, nunca envía (.github/correo-triage.js)
     case 'responder_correo': {   // correohilo.js: sin el sí de Juan en un mensaje nuevo, solo devuelve el borrador
       if (!esAdminPrincipal_(adm)) return { error: 'Solo Juan puede pedir que responda correos.' };
-      var frenoR = envioFreno_(adm);   // sin su sí o su orden en este turno, solo el borrador (envioconfirma.js)
+      var frenoR = envioFreno_(adm, true);   // sin su sí o su orden en este turno, solo el borrador (envioconfirma.js)
       var rr = correoResponder_(adm, Object.assign({}, inp, { directo: !frenoR && typeof envioDirecto_ === 'function' && envioDirecto_(adm) }, frenoR ? { confirmado: false } : {}));   // la orden de Juan ya es su sí (enviodirecto.js)
       if (rr.enviado) ctx.hechas.push({ tipo: 'correo', resumen: 'Respuesta en el hilo a ' + rr.enviado_a + ' · ' + String(rr.asunto || '').slice(0, 60) });
       return rr;
@@ -1580,8 +1580,9 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
       if (typeof vrSuaveCorta_ === 'function' && vrSuaveCorta_(agHerrTarda_(u.name), u.name)) { var chs = cortar(resultados); if (chs) return chs; }   // el límite suave de la voz local (parte 4)
       if (typeof ORBITA_ACTUAL_ !== 'undefined' && ORBITA_ACTUAL_) { try { orbitaPaso_(u.name); } catch (e) {} }   // el paso del anillo en el inicio (orbita.js)
       ctx.usoHerr = true;   // usó herramientas: si al final no hay texto, no fue un «ok» (agRespuestaVacia_)
-      var res, th = Date.now(); try { res = agEjecutar_(adm, u.name, u.input, ctx); } catch (e) { console.error('agEjecutar_ ' + u.name + ': ' + (e.stack || e)); res = { error: String(e.message || e).slice(0, 200) }; }
+      var nH = (ctx.hechas || []).length, res, th = Date.now(); try { res = agEjecutar_(adm, u.name, u.input, ctx); } catch (e) { console.error('agEjecutar_ ' + u.name + ': ' + (e.stack || e)); res = { error: String(e.message || e).slice(0, 200) }; }
       agMsHerr_(u.name, Date.now() - th, 'c'); if (typeof vrVueltaHerr_ === 'function') vrVueltaHerr_(u.name, Date.now() - th);
+      if (typeof pasosAnota_ === 'function') { try { pasosAnota_(ctx, u.name, nH, res); } catch (e) { console.error('pasosAnota_: ' + e); } }   // su paso, para el resumen (pasosresumen.js, Decisión 147)
       if (res && /^Herramienta desconocida/.test(String(res.error || ''))) (ctx.noPudo = ctx.noPudo || []).push(u.name);   // no tiene cómo: se escala al cerrar (escalar.js)
       if (ctx.llamadas) ctx.llamadas.push({ tool: u.name, input: u.input || {}, ok: !!res && !res.error && res.ok !== false });   // para las recetas (recetas.js)
       if (res && res._imgs && res._imgs.length) {   // ver_imagenes: las fotos viajan como bloques de imagen
@@ -1883,8 +1884,8 @@ function encargoCerrar_(id, resultado, quien) {
     sh.getRange(i + 2, 8, 1, 3).setValues([['cumplido', String(resultado).slice(0, 2000), new Date().toISOString()]]);
     encargoTemaCerrar_(String(v[i][10] || ''), resultado);
     var adm = adminPorEmail_(String(v[i][2])), txt = 'Encargo cumplido (' + v[i][4] + '): ' + resultado;
-    if (adm && (!quien || adm.email !== quien.email)) { try { opGuardar_(adm, 'alma', 'whatsapp', txt, [{ tipo: 'encargo', resumen: 'Encargo cumplido · ' + v[i][4] }]); } catch (e) {} if (pendAvisar_(adm, txt, { origen: 'encargo', pedido: 'Encargo: ' + v[i][4] })) return { ok: true }; var dest = normTel_(v[i][3]) || adm.tels[0]; if (dest) { try { waEnviar_(dest, txt); } catch (e) {} } }
-    return { ok: true };
+    if (adm && (!quien || adm.email !== quien.email)) { try { opGuardar_(adm, 'alma', 'whatsapp', txt, [{ tipo: 'encargo', nombre: String(v[i][4] || ''), resumen: 'Encargo cumplido · ' + v[i][4] }], v[i][10] ? { tema: String(v[i][10]) } : null); } catch (e) {} if (pendAvisar_(adm, txt, { origen: 'encargo', pedido: 'Encargo: ' + v[i][4] })) return { ok: true, persona: String(v[i][4] || '') }; var dest = normTel_(v[i][3]) || adm.tels[0]; if (dest) { try { waEnviar_(dest, txt); } catch (e) {} } }
+    return { ok: true, persona: String(v[i][4] || '') };
   }
   return { error: 'No encontré ese encargo.' };
 }

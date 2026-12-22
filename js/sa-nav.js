@@ -4066,7 +4066,7 @@
      para que el Hub lo lleve a su tema y le dé a Alma su estado (chatEnviar_, apps-script/chat.js). */
   function chatConOrbita(q) {
     var o = E.orb; E.orb = null;
-    if (o && o.texto === q.texto && Date.now() - o.t < 20000) q.orbita = o.id;
+    if (o && o.texto === q.texto && Date.now() - o.t < 20000) { if (o.seguir) q.seguir = o.id; else q.orbita = o.id; }   // seguir: un pedido más de esa solicitud, no «¿cómo va?» (Decisión 147)
     return q;
   }
   function chatEnviar(v) {
@@ -4218,7 +4218,7 @@
   }
   /* Las piezas del chat estilo A (ds/chat.css y js/sa-chat.js) se cargan la primera vez que se abre Alma, junto a este
      archivo (las páginas que ya las tienen no las vuelven a pedir). Sin ellas el chat pinta texto simple. */
-  var CHAT_V = "2026-12-22-datos", chatCb = [], chatCargando = false, chatSin = false;
+  var CHAT_V = "2026-12-22-pasos", chatCb = [], chatCargando = false, chatSin = false;
   function conChat(cb) {
     if (w.SAChat && w.SAChat.pintor) { cb(true); return; }
     if (chatSin) { cb(false); return; }
@@ -4230,7 +4230,9 @@
     /* Primero el pintor de las superficies (js/sa-ui.js, #1113): sa-chat.js lo usa para la Tarjeta de acción. */
     conUi(function (okUi) {
       if (!okUi) { fin(false); return; }
-      var s = d.createElement("script"); s.src = base + "js/sa-chat.js?v=" + CHAT_V; s.onload = function () { fin(!!(w.SAChat && w.SAChat.pintor)); }; s.onerror = function () { fin(false); }; d.head.appendChild(s);
+      /* El resumen de pasos (js/sa-pasos.js, Decisión 147): si no carga, el chat sigue igual, sin él. */
+      if (!w.SAPasos) { var sp = d.createElement("script"); sp.async = false; sp.src = base + "js/sa-pasos.js?v=" + CHAT_V; d.head.appendChild(sp); }
+      var s = d.createElement("script"); s.async = false; s.src = base + "js/sa-chat.js?v=" + CHAT_V; s.onload = function () { fin(!!(w.SAChat && w.SAChat.pintor)); }; s.onerror = function () { fin(false); }; d.head.appendChild(s);
     });
   }
   /* El pintor de las superficies A2UI (js/sa-ui.js): lo usan el chat y Pendientes. Se carga una vez, la primera vez que hace falta. */
@@ -4249,7 +4251,7 @@
         if (chatServidor()) {
           /* El chat único: «Cargar historial», la fila de esferas y la insignia con el total (js/sa-chat.js). */
           E.u = w.SAChat.unico({ hilo: E.msgs, fila: E.ov.querySelector(".san-esferas"), insignia: E.ov.querySelector(".san-chat .sa-chat-total"),
-            api: { hilo: function (q) { return w.ALMA.opHilo(q); }, enviar: function (t) { return w.ALMA.opEnviar(chatConOrbita({ texto: t, canal: chatCanal() })); },
+            api: { hilo: function (q) { return w.ALMA.opHilo(q); }, enviar: function (t, seguir) { return w.ALMA.opEnviar(chatConOrbita({ texto: t, canal: chatCanal(), seguir: seguir || "" })); },
               accion: function (a) { return w.ALMA.uiAccion(a, { canal: chatCanal() }); } },
             alElegir: function (t) { chatEnviar(t); },
             /* Tocar una opción: la action va al Hub (ui.js); en una llamada abierta o sin uiAccion (página vieja), como texto. */
@@ -8981,6 +8983,7 @@
     if (E.ov.classList.contains("noti")) notiAbrir(false);
     if (!AL.on) escActivar(true); else if (!AL.chat) almaChat(true);
     E.orb = (o.texto || o.mensaje) && o.orbita ? { id: String(o.orbita).slice(0, 90), texto: String(o.texto || "").trim(), t: Date.now() } : null;   // con su id (#583 T1)
+    if (E.orb && o.seguir) E.orb.seguir = true;   // desde «Seguir» en Lo que pienso (Decisión 147)
     /* El pedido queda fijado arriba solo con su título y su motivo (Decisión 127): o.mensaje es el mensaje de Alma (SADestino) y
        SAChat.fijado.pedidoDe saca de él el pedido de verdad (nunca el título fijo del aviso, «No se pudo»). Sin eso, no se fija
        nada y la pregunta no cita un nombre que no es. */

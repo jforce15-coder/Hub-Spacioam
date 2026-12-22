@@ -185,3 +185,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 143 | [El progreso va por secciones, con filtros que filtran y la decisión ahí mismo; GitHub no se ve](143-progreso-por-secciones.md) | vigente |
 | 145 | [En el chat, Enviar siempre se ve al final del cuadro y la roca queda en su lugar junto al cuadro, nunca encima de un botón](145-enviar-siempre-a-la-vista-y-la-roca-en-su-lugar.md) (cambia en parte la 106 y la 135) | vigente |
 | 146 | [Cuando la respuesta son datos que se siguen, Alma pone una Tarjeta de datos; la primera es «Tus tarjetas», por banco y con «Pagado» por moneda](146-tarjeta-de-datos.md) | vigente |
+| 147 | [El resumen de los últimos 5 pasos va siempre a la vista, en el chat y en Lo que pienso, y desde ahí se sigue](147-el-resumen-de-pasos.md) | vigente |

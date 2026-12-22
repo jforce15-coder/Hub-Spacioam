@@ -378,7 +378,8 @@ function uiAccion_(ses, b) {
   var canal = { app: 'app', calle: 'calle' }[String(b.canal || '')] || 'hub';
   if (a.name === 'pendiente.responder') return pendResponderAnotado_(ses, { id: a.context.id, texto: a.userMessage, canal: canal, accion: a });
   var adm = chatSesAdm_(ses); if (!adm) return { ok: false, error: 'session' };
-  return uiAccionDe_(adm, a, canal);
+  var ra = uiAccionDe_(adm, a, canal);
+  return typeof chatConZona_ === 'function' ? chatConZona_(ra, adm) : ra;   // como lo escrito: ya para la pantalla y con su resumen de pasos (Decisión 147)
 }
 /* Lo mismo con la persona ya sabida (la sesión o el Modo calle). */
 function uiAccionDe_(adm, a, canal) {

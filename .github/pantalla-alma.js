@@ -11,6 +11,7 @@
       su lugar (nubeRocaQuieta); sin pedidos en curso, se quita;
    5. las barras que no se van: el chat de voz mide .ini-arriba y .tb-barra antes de encender y viaja (FLIP) hacia .cv-pt y
       .cv-pil; con reducir movimiento, no viaja.
+   6. los widgets con lo tuyo (js/alma-widgets.js): la decisión que más urge y el avance, que no sale si la Isla ya lo muestra.
    node .github/pantalla-alma.js [raíz] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const raiz = path.resolve(process.argv[2] || '.');
@@ -82,8 +83,29 @@ if (!/viaja\(\[\[r\.querySelector\("\.cv-pt"\)[^\n]*\[r\.querySelector\("\.cv-pi
 if (!/function viaja\(pares\) \{\s*if \(RM\) return;/.test(cv)) mal('js/alma-chatvoz.js, viaja(): con reducir movimiento no viaja (solo el fundido).');
 if (/style\.transition\s*=/.test((cv.match(/function viaja\(pares\) \{[\s\S]*?\n  \}\n/) || [''])[0])) mal('js/alma-chatvoz.js, viaja(): con la Web Animations API (e.animate), sin pisar style.transition (las barras guardan su fundido y la física su «none»).');
 
+/* 6. Widgets con lo tuyo (js/alma-widgets.js): «lo que te toca» y «avance» */
+const wid = leer('js/alma-widgets.js'), ww = {};
+vm.runInNewContext(wid, { window: ww, String, Number, Object });
+const W = ww.AlmaWidgets && ww.AlmaWidgets.reglas;
+if (!W) mal('js/alma-widgets.js: AlmaWidgets.reglas no existe sin página.');
+else {
+  const A = [{ id: 1, titulo: 'Vieja', ts: 1 }, { id: 2, titulo: 'Nueva', ts: 9 }, { id: 3, titulo: 'Urge', ts: 2, importancia: 3, area: 'finanzas' }];
+  if ((W.toca(A) || {}).id !== '3' || W.toca(A).area !== 'finanzas') mal('toca(): primero la que urge.');
+  if ((W.toca(A, { 3: 1 }) || {}).id !== '2') mal('toca(): sin la que ya abriste, la más nueva.');
+  if (W.toca([]) !== null || W.toca(null) !== null || W.toca([{ id: 5, titulo: ' ' }]) !== null) mal('toca(): sin nada que decidir, no hay widget.');
+  const largo = W.toca([{ id: 1, titulo: 'Un título larguísimo que nunca cabría entero en dos renglones del teléfono de nadie' }]).texto;
+  if (largo.length > 62 || !/[a-zé]…$/.test(largo)) mal('toca(): un título largo se corta en una palabra entera (salió «' + largo + '»).');
+  const F = [{ id: 'a', corto: 'Isla', etapa: { t: 'Listo', hecho: true } }, { id: 'b', corto: 'Menú', etapa: { t: 'Construyendo' } }];
+  if ((W.avance(F, false) || {}).texto !== 'Menú: Construyendo') mal('avance(): el primer pedido que se mueve, no el ya hecho.');
+  if (W.avance(F, true) !== null) mal('avance(): si la Isla ya lo muestra, no sale dos veces.');
+  if (W.avance([], false) !== null) mal('avance(): sin pedidos, no hay widget.');
+}
+if (/setInterval|setTimeout|requestAnimationFrame|fetch\(|AlmaLatido/.test(wid)) mal('js/alma-widgets.js: sin reloj ni pedidos propios: lee lo que la página ya trajo.');
+if (!/AlmaWidgets\.poner\(P\)/.test(guia) || !/AlmaWidgets\.pend\(r\)/.test(inicio)) mal('Los widgets con lo tuyo se ponen en el latido de Alma guía y reciben la lista del Centro de mando (alma/inicio.html).');
+if (!(inicio.indexOf('js/alma-widgets.js') > iPan && inicio.indexOf('js/alma-widgets.js') < iGu)) mal('alma/inicio.html: carga js/alma-widgets.js entre alma-pantalla.js y alma-guia.js.');
+
 /* Decisión */
-['js/alma-pantalla.js', 'js/alma-guia.js', 'js/alma-piensa.js', 'js/alma-chatvoz.js'].forEach((f) => { if (!/Decisión 167/.test(leer(f))) mal(f + ': falta la línea «Decisión 167 (docs/decisiones/167-pantalla-de-alma.md)».'); });
+['js/alma-pantalla.js', 'js/alma-widgets.js', 'js/alma-guia.js', 'js/alma-piensa.js', 'js/alma-chatvoz.js'].forEach((f) => { if (!/Decisión 167/.test(leer(f))) mal(f + ': falta la línea «Decisión 167 (docs/decisiones/167-pantalla-de-alma.md)».'); });
 
 if (fallas.length) { fallas.forEach((f) => console.log('::error::' + f)); process.exit(1); }
 console.log('✓ La Pantalla de Alma: una pieza (orden, 12 s, ‖, calma), la música combinada desde AlmaGuia.reglas, vidrio líquido, un solo lugar y un solo latido, «Escucha lo que pienso» como widget y las barras que viajan al chat de voz.');

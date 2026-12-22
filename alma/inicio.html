@@ -2537,7 +2537,8 @@ window.AlmaLatido = (function () {
 <script src="../js/alma-chatvoz.js?v=2026-12-22-pantalla4"></script>
 <script src="../js/alma-coccion.js?v=2026-12-22-piezas3"></script>
 <script src="../js/alma-transporte.js?v=2026-12-22-piezas3"></script>
-<script src="../js/alma-guia.js?v=2026-12-22-pantalla4"></script>
+<script src="../js/alma-widgets.js?v=2026-12-22-widgets"></script>
+<script src="../js/alma-guia.js?v=2026-12-22-widgets"></script>
 <script src="../js/alma-cuatro-colores.js?v=2026-12-22-piezas3"></script>
 <script src="../js/alma-isla-reglas.js?v=2026-12-22-entrega-c"></script>
 <script src="../js/alma-isla.js?v=2026-12-22-sonidos"></script>
@@ -2657,7 +2658,7 @@ window.SAPulso = {
           nota: ALMA.pruebaNota ? function (b) { return ALMA.pruebaNota(b); } : null, elegir: ALMA.pruebaElegir ? function (b) { return ALMA.pruebaElegir(b); } : null,
           dictar: function (o) { return ALMA.dictar ? ALMA.dictar(o) : ALMA.pendienteNota(o); } }); } : null;
     if (prAbrirApi) window.AlmaPruebasApi = { abrir: prAbrirApi, ver: prVerApi };
-    if (window.ALMA && ALMA.pendientes) SANav.update({ pendientes: { cargar: function () { return conHuella("pend", ALMA.pendientes); }, foto: fotoConAlgo(fotoLeer("pend")), hecho: function (id) { return ALMA.pendienteHecho(id); },
+    if (window.ALMA && ALMA.pendientes) SANav.update({ pendientes: { cargar: function () { return conHuella("pend", ALMA.pendientes).then(function (r) { return window.AlmaWidgets ? AlmaWidgets.pend(r) : r; }); }, foto: fotoConAlgo(fotoLeer("pend")), hecho: function (id) { return ALMA.pendienteHecho(id); },
       resolver: function (id) { return ALMA.pendienteResolver(id); }, responder: function (id, t) { return ALMA.pendienteResponder(id, t); }, nota: function (o) { return ALMA.pendienteNota(o); }, unir: function (u) { return ALMA.unirPr(u); }, iconos: ICON },
       /* Pruebas guiadas (#1063): la pestaña Pruebas de Pendientes abre la prueba guiada (js/sa-prueba.js) con la voz local de Alma */
       pruebas: prAbrirApi ? { abrir: prAbrirApi,

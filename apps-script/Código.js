@@ -2295,7 +2295,8 @@ function extraerFactura_(txt) {
   return { texto: s.replace(/\n?\s*\[\[FACTURA:[\s\S]*?\]\]\s*/ig, '').trim(), factura: fac };
 }
 /* Registra la solicitud como PENDIENTE en la pestaña Facturas de la hoja de hola.spacioam.com.
-   Las columnas se ubican por su encabezado; no se duplica si la reserva ya tiene ese NIT. */
+   Las columnas se ubican por su encabezado (en Hola van en inglés: at, code, apartment; sin ellas la fila quedaba sin
+   reserva y se repetía en cada mensaje, 22-dic-2026); no se duplica si la reserva ya tiene ese NIT. */
 function registrarFactura_(c) {
   const fac = c && c.factura; if (!fac) return;
   try {
@@ -2310,13 +2311,20 @@ function registrarFactura_(c) {
       const ix = {
         razon: col(/razon|facturar_a|business|empresa/), nit: col(/^nit|tax|nit$/), correo: col(/correo|e?mail/),
         comentario: col(/coment|observ|nota/), estado: col(/^estado|status|estatus/), origen: col(/origen|fuente|canal/),
-        fecha: col(/^fecha|timestamp|creado|solicitud|marca_temporal/), codigo: col(/codigo|reserva|confirm|booking/),
-        propiedad: col(/propiedad|apartamento|unidad|property/), checkout: col(/check.?out|salida/), checkin: col(/check.?in|llegada/)
+        fecha: col(/^at$|^fecha|timestamp|creado|solicitud|marca_temporal/), codigo: col(/^code$|codigo|reserva|confirm|booking/),
+        propiedad: col(/propiedad|apartamento|unidad|property|apartment/), checkout: col(/check.?out|salida/), checkin: col(/check.?in|llegada/)
       };
       ix.huesped = cab.findIndex((h, i) => i !== ix.razon && /huesped|guest|^nombre|cliente/.test(h));
       const nitN = String(fac.nit).replace(/[^0-9a-z]/gi, '').toUpperCase(), cod = String(c.codigo || c.resId || '');
       const datos = lr > 1 ? sh.getRange(2, 1, lr - 1, lc).getDisplayValues() : [];
-      if (ix.codigo >= 0 && ix.nit >= 0 && datos.some(r => String(r[ix.codigo]) === cod && String(r[ix.nit]).replace(/[^0-9a-z]/gi, '').toUpperCase() === nitN)) return;
+      /* Ya está pedida (misma reserva y NIT): no se repite. Si trae una indicación nueva («en dos facturas»), se suma a su fila. */
+      const ya = ix.codigo >= 0 && ix.nit >= 0 && cod ? datos.findIndex(r => String(r[ix.codigo]) === cod && String(r[ix.nit]).replace(/[^0-9a-z]/gi, '').toUpperCase() === nitN) : -1;
+      if (ya >= 0) {
+        const nota = String(fac.comentario || '').trim(), antes = ix.comentario >= 0 ? String(datos[ya][ix.comentario] || '').trim() : '';
+        const emitida = ix.estado >= 0 && /^(lista|enviada|done|emitida)$/i.test(String(datos[ya][ix.estado]).trim());
+        if (nota && ix.comentario >= 0 && !emitida && antes.toLowerCase().indexOf(nota.toLowerCase()) < 0) sh.getRange(ya + 2, ix.comentario + 1).setValue((antes ? antes + ' · ' : '') + nota);
+        return;
+      }
       const pend = (ix.estado >= 0 && datos.map(r => r[ix.estado]).find(v => /^pendiente$/i.test(String(v).trim()))) || 'pendiente';
       const fila = new Array(lc).fill('');
       const put = (k, v) => { if (ix[k] >= 0) fila[ix[k]] = v; };

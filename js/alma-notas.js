@@ -259,7 +259,7 @@
   function ir(t) { N.tema = t; pintar(); var c = $(".anx-cuerpo"); c.scrollTop = 0; }
   function dur(s) { s = Number(s) || 0; return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); }
   function cuadro(x) {
-    var a = el("article", "anx-c " + x.estado), p = el("p", "", x.texto || "Nota de voz · " + dur(x.dur)); a.appendChild(p);
+    var a = el("article", "anx-c " + x.estado), p = el("p", "", x.texto || "Nota de voz · " + dur(x.dur)); a.appendChild(p); recorte(a, p, x);
     if (x.estado === "por_ordenar") {
       a.appendChild(el("small", "", x.sorda ? "No se entendió." : x.agotada ? "No pude pasarla a texto." : x.voz ? "Por transcribir" : "Por ordenar"));
       if (x.voz) { var f = el("div", "anx-bts"); f.style.flexWrap = "wrap"; f.appendChild(boton("anx-b", "", "Escuchar", "", function () { oir(x.id); })); if (x.agotada || x.sorda) f.appendChild(boton("anx-b", "", "Intentar otra vez", "", function () { var c = cola(); c.notas.forEach(function (y) { if (y.id === x.id) { y.agotada = 0; y.sorda = 0; y.fallos = 0; } }); colaPoner(c); N.intento = 0; pintar(); pronto(); })); f.appendChild(boton("anx-b", "", "Quitar", "", function () { quitarLocal(x); })); a.appendChild(f); }
@@ -273,6 +273,13 @@
     if (x.estado === "lista") b.appendChild(boton("anx-b si", "", "Implementar", "", function () { hojaImplementar([x], ""); }));
     if (x.estado === "va" && !x.espera) b.appendChild(boton("anx-b", "", "Ya está", "", function () { cambiar([x.id], { estado: "hecha" }); }));
     a.appendChild(b); return a;
+  }
+  /* Una idea va completa con su análisis: si es larga se ve el comienzo y se abre con «Ver todo». Copiar e Implementar usan el texto entero. */
+  function recorte(a, p, x) {
+    var t = String(x.texto || ""); if (t.length < 420 && t.split("\n").length < 11) return;
+    var ab = N.abiertas || (N.abiertas = {}), b = boton("anx-ver", "", "", "", function () { ab[x.id] = !ab[x.id]; poner(); });
+    var poner = function () { p.classList.toggle("anx-corto", !ab[x.id]); b.textContent = ab[x.id] ? "Ver menos" : "Ver todo"; b.setAttribute("aria-expanded", ab[x.id] ? "true" : "false"); };
+    poner(); a.appendChild(b);
   }
   function copiarYMas(x) { var b = el("div", "anx-bts"); b.appendChild(boton("anx-r", "copiar", "", "Copiar", function () { copiar(x.texto); })); b.appendChild(boton("anx-r", "mas", "", "Más opciones", function () { hojaMas(x); })); return b; }
   function oir(id) { vozLeer(id).then(function (buf) { var c = cola().notas.filter(function (x) { return x.id === id; })[0]; if (!buf || !c) return; var u = URL.createObjectURL(new Blob([buf], { type: c.mime })), a = new Audio(u); a.onended = function () { URL.revokeObjectURL(u); }; return a.play(); }).catch(function () { avisar("No pude reproducirla."); }); }
@@ -296,7 +303,7 @@
   function campo(h, ph, filas) { var t = el("textarea"); t.placeholder = ph; t.rows = filas; t.setAttribute("aria-label", ph); h.appendChild(t); return t; }
   function hojaImplementar(l, tema) {
     hoja(tema ? "Implementar " + tema : "Implementar", tema ? "Quita lo que no quieras todavía." : "", function (h) {
-      var m = l.map(function (x) { if (!tema) { h.appendChild(el("p", "anx-cita", x.texto)); return { checked: true, id: x.id }; } var r = el("label"), i = el("input"); i.type = "checkbox"; i.checked = true; r.appendChild(i); r.appendChild(el("span", "", x.texto)); h.appendChild(r); return { get checked() { return i.checked; }, id: x.id }; });
+      var m = l.map(function (x) { if (!tema) { var ci = el("p", "anx-cita", x.texto); h.appendChild(ci); recorte(h, ci, x); return { checked: true, id: x.id }; } var r = el("label"), i = el("input"); i.type = "checkbox"; i.checked = true; r.appendChild(i); r.appendChild(el("span", "anx-linea", x.texto)); h.appendChild(r); return { get checked() { return i.checked; }, id: x.id }; });
       var t = campo(h, "¿Algún ajuste? Es opcional", 3); if (l.length === 1 && l[0].ajuste) t.value = l[0].ajuste; pie(h, "Enviar a Alma", function () { var ids = m.filter(function (x) { return x.checked; }).map(function (x) { return x.id; }); if (!ids.length) { avisar("Marca al menos una."); return false; } pedir(ids, t.value.trim()); });
     });
   }
@@ -355,6 +362,7 @@
     ".anx-cuerpo{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;position:relative;background:var(--anx-pap);box-shadow:0 -1px 0 var(--anx-lin);padding:12px 14px 18px}",
     ".anx-todo{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.anx-porque{margin:2px 2px 12px;color:var(--anx-sub)}",
     ".anx-cuadros{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px}.anx-c{display:flex;flex-direction:column;min-width:0;padding:14px;border-radius:var(--r-lg,18px);background:var(--anx-fon);box-shadow:0 0 0 1px var(--anx-lin)}.anx-c p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.anx-c small{margin-top:7px;font-size:12px;font-weight:600;color:var(--anx-avi)}",
+    ".anx .anx-ver{align-self:flex-start;min-height:44px;padding:0 4px;background:none;font-weight:600;font-size:13px;color:var(--anx-ac)}.anx-corto,.anx-linea{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:8;overflow:hidden}.anx-linea{-webkit-line-clamp:3;overflow-wrap:anywhere}",
     ".anx-c.hecha>p{text-decoration:line-through;color:var(--anx-sub)}.anx-c.hecha small{color:var(--anx-bien)}.anx-c.va small{color:var(--anx-ac)}.anx-c .anx-dijo{margin-top:6px;padding:9px 12px;border-radius:var(--r-md,14px);background:var(--anx-sua);font-size:13px}.anx-c .anx-bts{margin-top:auto}",
     ".anx-bts{display:flex;gap:8px;padding-top:12px}.anx-nada{max-width:34ch;margin:12vh auto 0;text-align:center}.anx-nada b{display:block;font:400 24px/1.2 Valky,Georgia,serif}.anx-nada p{margin:8px 0 0;color:var(--anx-sub)}",
     ".anx-escribe{flex:none;display:flex;align-items:flex-end;gap:6px;margin:10px 12px 12px;padding:3px;border-radius:27px;background:var(--anx-pap);box-shadow:0 0 0 1px var(--anx-lin)}.anx textarea,.anx-busca{box-sizing:border-box;font:400 16px/1.35 Montserrat,system-ui,sans-serif;color:var(--anx-tx);border:0;outline-offset:-2px;resize:none}.anx-escribe textarea{flex:1;min-width:0;height:44px;padding:11px 6px 11px 15px;background:none;border-radius:22px}.anx .anx-mic.on{background:var(--anx-ac);color:var(--anx-inv)}.anx ::placeholder{color:var(--anx-sub);opacity:1}.anx .anx-pts{stroke-width:3}",

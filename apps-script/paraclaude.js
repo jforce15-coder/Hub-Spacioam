@@ -95,7 +95,7 @@ function paraClaudeCrear_(adm, inp) {
     else if (uni.por === 'reintento' && unifEnCurso_(m)) return unifAnotarReintento_(adm, m, textoUni, canal);
   }
   var ajuste = !!m, segunda = false, prAnterior = '', sesionAnterior = m ? m.sesion : '';
-  if (m && microPrTermino_(m)) { segunda = true; prAnterior = m.pr; m.parte = (Number(m.parte) || 1) + 1; m.pr = ''; m.rama = ''; m.unido = ''; }
+  var sp = m ? microSegundaParte_(m) : null; if (sp) { segunda = true; prAnterior = sp.pr; }
   if (!m) m = microCrear_(adm, inp.nombre || titulo);
   var queQuiere = String(inp.que_quiere).trim();
   /* Pedido entre agentes en JSON (Juan, 12-nov-2026): Claude lo recibe tal cual; en el issue va como bloque json y en el
@@ -262,6 +262,11 @@ function paraClaudeArmarFila_(r, C, hubUrl, sh, fila, tok) {
     issue = paraClaudeIssue_(tok, String(r[C.app]), String(r[C.titulo]), cuerpo, String(r[C.tipo]), String(r[C.prioridad]));
     if (issue) { sh.getRange(fila, C.issue + 1).setValue(issue); if (m) m.issue = issue; }
   }
+  /* Mientras esperaba, el PR pudo unirse o nacer: se dice cómo seguir HOY, no como cuando Juan lo pidió. */
+  var COMO = /(\*\*Microproyecto:\*\* «[^\n]*?» \([^)\n]*\)\. )([^\n]*)/, sp = m ? microSegundaParte_(m, id) : null, viejo = (COMO.exec(cuerpo) || [])[2] || '';
+  var segunda = !!sp || (!!m && !m.pr && !m.rama && /^\*\*Segunda parte /.test(cuerpo));
+  var como = !m ? '' : sp ? microComoSeguir_(m, true, sp.pr) : segunda && viejo ? viejo : microComoSeguir_(m, segunda, '');
+  if (como) cuerpo = cuerpo.replace(COMO, function (_, a) { return a + como; });
   var biblio = ''; try { biblio = bibliotecaParaClaude_(hubUrl); } catch (e) {}
   var privado = paraClaudePrivado_(String(r[C.micro] || ''), cuerpo);
   var instruccion = cuerpo + (privado ? '\n\n' + privado : '') + (m && m.ajustes.length > 1 ? '\n\n### Historial del microproyecto (lo más viejo primero)\n' + microHistorialTexto_(m).slice(-40000) : '') + (biblio ? '\n\n' + biblio : '') + '\n\n' + MICRO_RESPONDER_;
@@ -269,7 +274,8 @@ function paraClaudeArmarFila_(r, C, hubUrl, sh, fila, tok) {
   var titulo = String(r[C.titulo]) + (ajuste ? ' · ajuste' : '');
   var pedido = { id: id, llave: llave, respuesta_url: hubUrl, biblioteca: lector ? { lector: lector } : undefined, quien: String(r[C.quien]),
     app: String(r[C.app]), tipo: String(r[C.tipo]), prioridad: String(r[C.prioridad]), titulo: titulo, instruccion: instruccion, issue: issue, reenviado: true,
-    micro: m ? microParaClaude_(m, { ajuste: ajuste, segunda: false, como: microComoSeguir_(m, false, ''), sesionAnterior: m.sesion }) : undefined };
+    micro: m ? microParaClaude_(m, { ajuste: ajuste, segunda: segunda, como: como, sesionAnterior: m.sesion }) : undefined };
+  if (m && m.relevo && claudioRelevoConPlan_(m, id)) pedido.modo = 'ejecutar';   // ya está pensado: el plan se lo da «empecé» (claudiorelevo.js)
   return { pedido: pedido, llave: llave, lector: lector, m: m };
 }
 function paraClaudeNotaFallo_(disparo, issue) {
@@ -279,13 +285,14 @@ function paraClaudeNotaFallo_(disparo, issue) {
     'Se lo mando solo en cuanto vuelva el acceso. Para arreglarlo: entra a claude.ai/connect-github y vuelve a conectar GitHub.';
   /* Ni el plan ni la API pueden ahora (claudiodonde.js): no es un error, es una espera. Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md) */
   if (/^en espera:/.test(err)) return 'Quedó guardado en la lista de pedidos: ' + err.replace(/^en espera:\s*/, '') + '. Sale solo en cuanto uno vuelva.';
+  if (/^ocupado:/.test(err)) return 'Quedó guardado: Claudio sigue con lo anterior de este mismo trabajo y toma esto en cuanto termine.';
   if (/falta CLAUDE_RUTINA_TOKEN/.test(err)) return 'Quedó guardado en la lista de pedidos, pero no arrancó: falta CLAUDE_RUTINA_TOKEN.';
   return (issue ? 'Quedó pedido en la lista (' : 'Quedó guardado en la lista de pedidos (') + 'el arranque directo falló: ' + err.slice(0, 120) + '). Lo vuelvo a intentar solo en la próxima hora.';
 }
 function paraClaudeReintentar_() {
   var p = PropertiesService.getScriptProperties(), out = { ok: true, enviados: [], sin_cupo: false, sin_acceso: false, dejados: [] };
   if (!p.getProperty('CLAUDE_RUTINA_TOKEN')) return out;
-  var soltar = candadoTomar_(1000); if (!soltar) return out;
+  var soltar = candadoTomar_(1000); if (!soltar) { out.ocupado = true; return out; }
   try {
     var sh = paraClaudeHoja_(), n = sh.getLastRow(); if (n < 2) return out;
     var C = {}; PARA_CLAUDE_CAB_.forEach(function (k, i) { C[k] = i; });
@@ -302,6 +309,7 @@ function paraClaudeReintentar_() {
       if (!d.ok) {
         if (paraClaudeSinCupo_(d.error)) { out.sin_cupo = true; break; }   // sigue sin cupo: no gasta más ni cuenta el intento
         if (paraClaudeSinAcceso_(d.error)) { out.sin_acceso = true; break; }   // la cuenta sigue sin acceso a GitHub: igual
+        if (/^ocupado:/.test(String(d.error || ''))) continue;   // lo tiene otro cerebro: no es un intento, y los demás pedidos siguen
         if (claudioEnEspera_(d.error)) { out.en_espera = true; break; }   // ni el plan ni la API pueden (claudiodonde.js): esperar no es un intento
         reg[id] = (reg[id] || 0) + 1; continue;
       }
@@ -432,7 +440,10 @@ function paraClaudeDisparar_(pedido, nivel) {
     var d = claudioDonde_(claudioDondeEstado_('pedido', original));   // la rutina dijo 429 y el tope está lleno: es una espera, no gasta intentos
     return d.nivel === 'espera' ? { ok: false, nivel: nivel0, error: 'en espera: ' + d.por } : r;
   };
-  var donde = claudioDonde_(claudioDondeEstado_('pedido', pedido));
+  /* Un trabajo, un solo cerebro a la vez: si otro lo tiene vivo, este pedido espera (claudiorelevo.js). Decisión 149 (docs/decisiones/149-un-solo-claudio.md) */
+  if (claudioRelevoOcupado_(pedido)) return { ok: false, nivel: nivel, error: 'ocupado: Claudio sigue con lo anterior de este mismo trabajo' };
+  var pensado = pedido.modo === 'ejecutar';   // su plan ya está en el relevo: con la API libre lo ejecuta ella; sin ella, claudioDonde_ nunca dice «orquestar»
+  var donde = claudioDonde_(claudioDondeEstado_(pensado && claudioApiLibre_() ? 'ejecutar' : 'pedido', pedido));
   claudioNivelAvisar_(pedido, donde);
   if (donde.nivel === 'espera') return { ok: false, nivel: nivel, error: 'en espera: ' + donde.por };
   if (donde.nivel === 'api') return donde.cambio ? respaldo(donde.por) : claudioApiDisparar_(pedido, nivel);
@@ -485,6 +496,7 @@ function paraClaudeRespuesta_(b) {
       if (accs && accs.ok && accs.creadas.length) cuerpoR += '\n\nTe dejé ' + accs.creadas.length + (accs.creadas.length === 1 ? ' acción' : ' acciones') + ' en el hilo de Claudio: hub.spacioam.com/alma/claudio.html';
     }
     var m = null; if (v[i][15]) { try { m = microRespuesta_(String(v[i][15]), { estado: estado, voz: voz, detalle: b.detalle, enlaces: enlaces, rama: b.rama, guion: b.guion }, cuerpoR); } catch (e) { console.error('microRespuesta_: ' + e); } }
+    if (v[i][15]) { try { claudioRelevoResponder_(String(v[i][15]), String(b.id), estado); } catch (e) { console.error('claudioRelevoResponder_: ' + e); } }   // suelta el trabajo
     if (m) titulo = m.nombre;
     var texto = (estado === 'pregunta' ? 'Pregunta · ' : estado === 'fallo' ? 'No se pudo · ' : 'Listo · ') + titulo + '\n\n' +
       cuerpoR + (enlaces.length ? '\n\n' + enlaces.join('\n') : '');

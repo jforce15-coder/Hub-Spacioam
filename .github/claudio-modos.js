@@ -12,7 +12,7 @@ ctx.paraAlmaGh_=(m,r,b)=>{disp.push(b);return{code:204}};
 ctx.uf_=(u,o)=>{fired.push(JSON.parse(JSON.parse(o.payload).text));return{getResponseCode:()=>200,getContentText:()=>'{"claude_code_session_url":"x"}'}};
 const huella=R("paraClaudeHuella_('LL')");
 const fila=Array(19).fill('');fila[0]='pc1234567';fila[12]=huella;
-ctx.ssAlma_=()=>({getSheetByName:()=>({getLastRow:()=>2,getRange:()=>({getValues:()=>[fila]})})});
+ctx.ssAlma_=()=>({getSheetByName:()=>({getLastRow:()=>2,getLastColumn:()=>99,getRange:()=>({getValues:()=>[fila]})})});
 let fallo=0;const ok=(c,m)=>{if(c)console.log('✓ '+m);else{console.log('::error::'+m);fallo=1}};
 const fab=R('claudioModoFabrica_()');ok(['claude_code','hibrido'].includes(fab),'de fábrica: '+fab);
 mem.CLAUDE_RUTINA_TOKEN='t';

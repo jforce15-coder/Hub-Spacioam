@@ -502,7 +502,7 @@
   function conComp(cb) {
     if (w.SAComp && w.SAComp.guarda) { cb(); return; }
     var yo = d.querySelector('script[src*="sa-destino.js"]'), base = yo ? yo.src.replace(/sa-destino\.js.*$/, "") : "/js/";
-    var s = d.createElement("script"); s.src = base + "sa-compositor.js?v=2026-12-17-guardar"; s.onload = function () { if (w.SAComp) cb(); }; (d.head || d.documentElement).appendChild(s);
+    var s = d.createElement("script"); s.src = base + "sa-compositor.js?v=2026-12-22-trio"; s.onload = function () { if (w.SAComp) cb(); }; (d.head || d.documentElement).appendChild(s);
   }
   function voz(m, bt, caja) {
     if (M.graba) { M.graba.parar(); return; }

@@ -267,6 +267,9 @@ busca('js/sa-chat.js', /P\.pintar\(x, \{ doc: doc/, 'el chat lo pinta');
 busca('js/sa-chat.js', /pt\.lote\(true\); v\.msgs\.forEach\(pintaUno\); pt\.lote\(false\)/, 'al repintar, solo la última tarjeta sale completa');
 busca('js/sa-chat.js', /if \(escribe\(\)\) raiz\.SAPasos\.acercar\(doc\); else if \(abajo\)/, 'con el foco en «Seguir», el chat no baja solo');
 busca('js/alma-piensa.js', /--sa-teclado/, 'Lo que pienso deja ver el campo sobre el teclado');
+/* El teclado, medido en la página de verdad: .github/resumen-pasos-navegador.js. Aquí, lo que no puede volver a faltar. */
+ok(/\.sa-pasos \.sa-pasos-f\.sa-pasos-f\{[^}]*border:0;background:none/.test(css) && /\.sa-pasos \.sa-pasos-f\[hidden\]\{display:none\}/.test(css), '8 · el campo no toma el fondo ni el borde del cuadro del chat (.san-chat form) y, cerrado, no se ve');
+ok(/vv\.addEventListener\("scroll", va\)/.test(leer('js/sa-pasos.js')) && /sinHueco\(\); root\.style\.removeProperty/.test(leer('js/sa-pasos.js')), '8 · en Safari el campo sube sobre el teclado y, al cerrarlo, el hilo queda como estaba');
 busca('apps-script/paraclaude.js', /pasosDeClaudio_\(dest/, 'el mensaje de Claudio al terminar lleva su resumen');
 busca('apps-script/retomar.js', /o\.seguir = SEGUIR_TURNO_[\s\S]*SEGUIR_TURNO_ = o\.seguir \|\| null/, 'lo que «Seguir» deja en segundo plano también cuida los borradores');
 ['index.html', 'alma/index.html', 'alma/conversaciones.html'].forEach((h) => { const t = leer(h), i = t.indexOf('js/sa-pasos.js?v='); ok(i > 0 && i < t.indexOf('js/sa-chat.js?v='), '8 · ' + h + ' carga sa-pasos.js antes del chat'); });

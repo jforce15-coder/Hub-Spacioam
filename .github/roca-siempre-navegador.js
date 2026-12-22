@@ -255,7 +255,22 @@ const avisoFuera = (page) => page.evaluate(() => {
     const p5 = await c5.newPage(); p5.on('pageerror', (e) => errores.push('progreso: ' + e.message)); consola(p5, 'progreso: ' + '');
     await p5.goto(srv.base + 'alma/progreso.html', { waitUntil: 'load' }); await espera(p5, 2500);
     const antes5 = (await arriba(p5)).t.roca;
-    await p5.evaluate(() => document.querySelector('.ped .abrir').click()); await espera(p5, 2500);
+    /* La lista llena el ancho: la roca vive en su ranura del encabezado y, bajando, nunca queda sobre una tarjeta a la vista
+       (Juan, 22-dic-2026, foto del Progreso; Decisión 153 (docs/decisiones/153-el-progreso-dice-la-verdad.md)). */
+    await p5.evaluate(() => { const f = document.querySelector('button.fila'); for (let i = 0; i < 24; i++) f.parentNode.appendChild(f.cloneNode(true)).classList.add('de-prueba'); });
+    const sobre = [];
+    for (const y of [0, 500, 1100, 1e6]) {
+      await p5.evaluate((v) => window.scrollTo(0, v), y); await espera(p5, 900);
+      const q = await p5.evaluate(() => { const t = window.SANav.tapada().roca, cab = document.getElementById('cab').getBoundingClientRect().bottom; if (!t) return 'sin roca';
+        const hay = [...document.querySelectorAll('.fila, .fil, .redondo, #titulo, #por-que-espera')].filter((e) => { const b = e.getBoundingClientRect(), arr = e.classList.contains('fila') ? Math.max(b.top, cab) : b.top; if (!b.width || b.bottom <= arr) return false;
+          const x = Math.max(b.left, Math.min(t.x, b.right)), yy = Math.max(arr, Math.min(t.y, b.bottom)); return Math.hypot(x - t.x, yy - t.y) < t.d / 2 - 1; });
+        return hay.length ? hay[0].textContent.slice(0, 40) || hay[0].className : ''; });
+      if (q) sobre.push(y + ': ' + q);
+    }
+    ok(!sobre.length, 'progreso · lista larga, arriba, en medio y al final: la roca no tapa ninguna tarjeta' + (sobre.length ? ' (' + sobre.join(' · ') + ')' : ''));
+    await foto(p5, '5a-progreso-lista');
+    await p5.evaluate(() => { document.querySelectorAll('.de-prueba').forEach((e) => e.remove()); window.scrollTo(0, 0); }); await espera(p5, 900);
+    await p5.evaluate(() => document.querySelector('button.fila').click()); await espera(p5, 2500);
     const bajo = await p5.evaluate(() => {
       const t = window.SANav.tapada(); if (!t.roca) return ['sin roca'];
       const r = t.roca.d / 2;

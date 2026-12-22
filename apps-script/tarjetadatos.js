@@ -10,15 +10,17 @@
    Decisión 146 (docs/decisiones/146-tarjeta-de-datos.md). Revisión: .github/tus-tarjetas.js. */
 
 /* Las fuentes que se marcan desde una tarjeta: { marcar(adm, filas, si), estado(filas) }. marcar → { ok, respuesta | error,
-   estado }; estado → { fila: { hecho: cuándo o '', fija: ya no se toca, detalle y urgente: los de su grupo hoy (opcionales) } }. Cerrado: una fuente que no está aquí no existe. */
+   estado }; estado → { fila: { hecho: cuándo o '', fija: ya no se toca, detalle, urgente, uso y pide: los de su grupo hoy (opcionales) } };
+   escribir(adm, { grupo, …campos }) → { ok, grupo: { uso, pide }, respuesta | error }. Cerrado: una fuente que no está aquí no existe. */
 function datoFuente_(id) {
-  if (id === 'tarjetas') return { marcar: tarjMarcarFilas_, estado: tarjEstadoFilas_ };   // tarjetas.js
+  if (id === 'tarjetas') return { marcar: tarjMarcarFilas_, estado: tarjEstadoFilas_, escribir: tarjEscribir_ };   // tarjetas.js
   return null;
 }
 
 /* Un objeto → la superficie validada, o null. o = { titulo, detalle, totales: [{ etiqueta, unidad }], todo, todoHecho,
    grupos: [{ seccion, titulo, detalle, urgente, filas: [{ etiqueta, valor, detalle, unidad, cantidad, marca: { boton, fuente,
-   fila, nombre }, hecho, fija }] }] }. */
+   fila, nombre }, hecho, fija }], uso: { pct, nivel: bien | medio | alto, texto, detalle, hecho, meses: [bien | tarde | sin] } (la franja),
+   pide: { texto, boton, fuente, grupo, campos: [{ id, etiqueta }] } (un dato que falta y se escribe ahí mismo) }] }. */
 function datosSuperficie_(o) {
   o = o || {};
   var grupos = [], filas = [], hechos = {}, fijas = {}, poner = function (c, k, v) { if (v != null && v !== '') c[k] = v; return c; };
@@ -26,6 +28,7 @@ function datosSuperficie_(o) {
     var c = { id: 'g' + (i + 1), component: 'GrupoDatos' };
     poner(c, 'seccion', uiCorta_(g.seccion, UI_LIM_.valor)); poner(c, 'titulo', uiCorta_(g.titulo, UI_LIM_.titulo)); poner(c, 'detalle', uiCorta_(g.detalle, UI_LIM_.detalle));
     if (g.urgente) c.urgente = true;
+    datosGrupoPoner_(c, g);
     c.children = (g.filas || []).map(function (f) {
       var x = { id: 'f' + (filas.length + 1), component: 'FilaDato', etiqueta: uiCorta_(f.etiqueta, UI_LIM_.titulo), valor: uiCorta_(f.valor, UI_LIM_.valor) };
       poner(x, 'detalle', uiCorta_(f.detalle, UI_LIM_.detalle)); poner(x, 'unidad', f.unidad); if (typeof f.cantidad === 'number') x.cantidad = f.cantidad;
@@ -47,6 +50,8 @@ function datosSuperficie_(o) {
   var mal = uiValidar_(s); if (mal) console.error('datosSuperficie_: ' + mal);
   return mal ? null : s;
 }
+/* La franja y lo que se pide de un grupo (null: se quita). */
+function datosGrupoPoner_(c, g) { ['uso', 'pide'].forEach(function (k) { if (g[k] === undefined) return; if (g[k]) c[k] = g[k]; else delete c[k]; }); }
 /* Cuándo amerita tarjeta: 2 filas o más, o una que se pueda marcar. La deja en el turno (ctx.ui) y devuelve si quedó. */
 function datosPoner_(ctx, o) {
   var filas = (o.grupos || []).reduce(function (l, g) { return l.concat(g.filas || []); }, []);
@@ -67,7 +72,7 @@ function datosTexto_(s) {
   var sec = null;
   return l.tabla.grupos.map(function (g) {
     var cab = (g.seccion && g.seccion !== sec ? '*' + g.seccion + '*\n' : '') + [g.titulo, g.detalle].filter(Boolean).join(' · '); sec = g.seccion;
-    return cab + g.filas.map(function (f) { return '\n• ' + f.etiqueta + ' ' + f.valor + (f.hecho ? ' · ' + (f.boton || 'Listo') + ' ' + f.hecho : f.detalle ? ' · ' + f.detalle : ''); }).join('');
+    return cab + g.filas.map(function (f) { return '\n• ' + f.etiqueta + ' ' + f.valor + (f.hecho ? ' · ' + (f.boton || 'Listo') + ' ' + f.hecho : f.detalle ? ' · ' + f.detalle : ''); }).join('') + (g.uso ? '\n' + g.uso.texto + ' · ' + g.uso.detalle : '');
   }).concat(l.tabla.nota ? [l.tabla.nota] : []).join('\n\n');
 }
 
@@ -77,6 +82,12 @@ function datoMarcar_(adm, a) {
   var f = datoFuente_(String(a.context.fuente || '')), filas = Array.isArray(a.context.filas) ? a.context.filas : a.context.fila ? [String(a.context.fila)] : [];
   if (!f || !filas.length) return { ok: false, error: 'Ese dato ya no se puede marcar.' };
   return f.marcar(adm, filas, Number(a.context.marcar) !== 0);
+}
+/* Escribió en la tarjeta un dato que faltaba (el límite de una tarjeta): context { fuente, grupo, …los campos }. Como marcar: va a
+   su fuente, sin escribir en el chat ni llamar al modelo. */
+function datoEscribir_(adm, a) {
+  var f = datoFuente_(String(a.context.fuente || '')); if (!f || !f.escribir || !a.context.grupo) return { ok: false, error: 'Ese dato ya no se puede escribir.' };
+  return f.escribir(adm, a.context);
 }
 /* Los mensajes del chat con sus Tarjetas de datos al día: lo marcado hasta ahora y lo que ya no se toca, de su fuente (que se
    lee una vez por lectura del chat). Si la fuente no contesta, queda lo guardado. */
@@ -98,7 +109,7 @@ function datosAlDia_(mensajes) {
     var n = uiActualizar_(m.ui, { hechos: hechos, fijas: fijas }); if (!n) return m;
     n.createSurface.components.forEach(function (g) {   // el texto del grupo («Vence hoy») y si va resaltado, los de hoy
       if (g.component !== 'GrupoDatos') return;
-      var f = leidos[i].filter(function (x) { return g.children.indexOf(x.id) >= 0; })[0], e = f && est[f.fuente][f.fila]; if (!e || e.detalle == null) return;
+      var f = leidos[i].filter(function (x) { return g.children.indexOf(x.id) >= 0; })[0], e = f && est[f.fuente][f.fila]; if (!e) return; datosGrupoPoner_(g, e); if (e.detalle == null) return;
       g.detalle = uiCorta_(e.detalle, UI_LIM_.detalle); if (e.urgente) g.urgente = true; else delete g.urgente;
     });
     return Object.assign({}, m, { ui: n });
@@ -107,12 +118,14 @@ function datosAlDia_(mensajes) {
 
 /* El historial del chat de Juan sin lo de sus tarjetas, para quien NO es Juan: la llamada de su familia (vozFamilia_, voz.js) y
    el issue público (paraAlmaEjecutar_, paraalma.js). Se va el mensaje con Tarjeta de datos, el que marcó tarjetas y el que
-   habla de una tarjeta o de un estado de cuenta con un monto. */
+   habla de una tarjeta o de un estado de cuenta con un monto. El límite de una tarjeta se va siempre, con número o en palabras
+   («40k», «cuarenta mil»). */
 function historialSinPrivado_(filas) {
   return (filas || []).filter(function (f) {
     var c = f && f.ui && f.ui.createSurface && f.ui.createSurface.components, t = String(f && f.texto || '');
     if (c && c[0] && c[0].component === 'TarjetaDatos') return false;
     if ((Array.isArray(f && f.acciones) ? f.acciones : []).some(function (a) { return a && a.tipo === 'tarjetas'; })) return false;
-    return !(/tarjeta|estado de cuenta|contado|m[ií]nimo|\bbac\b|promerica/i.test(t) && /\d[\d,]*\.\d{2}|\b\d{4}\b|(?:\bQ|\$)\s?\d|\d\s*(?:quetzal|d[oó]lar)/i.test(t));
+    if (/l[ií]mite/i.test(t) && /tarjeta|\bbac\b|prom[eé]rica/i.test(t)) return false;
+    return !(/tarjeta|estado de cuenta|contado|m[ií]nimo|l[ií]mite|\bbac\b|promerica/i.test(t) && /\d[\d,]*\.\d{2}|\b\d{4,}\b|\d[.,]\d{3}\b|\d\s*mil\b|(?:\bQ|\$)\s?\d|\d\s*(?:quetzal|d[oó]lar)/i.test(t));
   });
 }

@@ -56,7 +56,9 @@
     fo: null, anim: null, gt: 0, desde: 0, casa: false,
     /* o Los 4 o el texto (Decisión 142): tapada, una pantalla de la app encima del inicio (AlmaIsla.tapada); mira, Los 4
        miran llegar lo que traen (archivar) antes de que salga la línea */
-    tapada: false, mira: false };
+    tapada: false, mira: false,
+    /* busca: el Coordinador fue a buscar un pedido a la órbita (AlmaIsla.buscar; Decisión 128): pintar no lo devuelve a casa */
+    busca: null };
 
   function ms(x) { try { var k = w.SANav && SANav.rocaMs ? SANav.rocaMs(1000) / 1000 : 0; return x * (k > 0.2 && k < 6 ? k : 1 / 0.6); } catch (e) { return x / 0.6; } }
   function despues(f, t) { var id = setTimeout(f, t); S.t.push(id); return id; }
@@ -135,6 +137,10 @@
     ".isla4 .i4-u { position: fixed; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; pointer-events: none;",
     "  transition: opacity calc(var(--i4-t) * .8) ease; }",
     ".isla4 .i4-u.dentro { opacity: 0; }",
+    /* la Entrega a Los 4 (forma C, Decisión 128): el Coordinador sube con el destello colgando, la misma pieza del destello
+       del anillo (centro claro y su tinte, ARCHIVAR.punto; nada de brillo nuevo, Decisión 062), sin bucles; al llegar se apaga */
+    ".isla4 .i4-u.lleva::after { content: \"\"; position: absolute; left: 50%; top: 100%; width: calc(var(--i4-punto, 7px) * 2); height: calc(var(--i4-punto, 7px) * 2); margin: calc(var(--i4-punto, 7px) * -.6) 0 0 calc(var(--i4-punto, 7px) * -1); border-radius: 50%; background: radial-gradient(circle, #FFFDFB 0%, var(--i4-lleva, #fff) 34%, transparent 70%); }",
+    ".isla4 .i4-u.lleva.suelta::after { opacity: 0; transition: opacity calc(var(--i4-t) * .45) ease-in; }",
     /* adentro (recién terminaron, Decisión 062): la isla grande se ve también en el iPhone y Los 4 van encima de lo negro,
        juntos, con su borde de partículas encendido (grandes); en claro, dentro de lo negro, sin su borde hondo */
     ".isla4[data-ap=\"iphone\"].crece .i4-f { opacity: 1; pointer-events: auto; } .isla4 .i4-u.adentro { z-index: 2; } .isla4 .i4-u.adentro .c4-rim { opacity: 1; }",
@@ -442,6 +448,7 @@
       fondoFila(tq); }
     ROLES.forEach(function (r, i) {
       var u = $q('.i4-u[data-r="' + r + '"]'); if (!u) return;
+      if (S.busca && r === "coordinador") return;   // fue a buscar un pedido (AlmaIsla.buscar): vuelve solo al recogerlo
       /* Decisión 062 (Los 4 viven en la isla): descansando (apagados o libres) se quedan en su casa, visibles y disponibles;
          solo entran a la isla con un aviso. La primera vez salen de la isla (su centro), nunca de una esquina.
          Decisión 062 (docs/decisiones/062-los-4-viven-en-la-isla.md) */
@@ -462,7 +469,7 @@
   function esperar() {
     if (!S.esp || !S.el) return;
     var ve = !S.el.hidden;
-    S.esp.activos(function (i) { var u = $q('.i4-u[data-r="' + ROLES[i] + '"]'); return ve && !!u && !u.classList.contains("dentro") && !!PASIVO[u.getAttribute("data-e")]; });
+    S.esp.activos(function (i) { var u = $q('.i4-u[data-r="' + ROLES[i] + '"]'); return ve && !!u && !(S.busca && ROLES[i] === "coordinador") && !u.classList.contains("dentro") && !!PASIVO[u.getAttribute("data-e")]; });
   }
   function colocar(sinTransicion) {
     var e = S.el; if (!e) return;
@@ -827,6 +834,12 @@
     if (d.readyState === "loading") d.addEventListener("DOMContentLoaded", casaYa); else casaYa();
   }
 
+  function puedeBuscar() {
+    if (!S.el || S.el.hidden || S.el.getAttribute("data-ve") !== "los4" || !S.ap || quieto() || S.busca || !REG.ENTREGA) return false;
+    var u = $q('.i4-u[data-r="coordinador"]');
+    return !!u && !u.classList.contains("dentro");
+  }
+
   w.AlmaIsla = {
     /* ¿Vive la isla en este aparato? (iPhone con isla o iPad, con la página debajo de la barra de estado) */
     activa: function () { return !!aparato(); },
@@ -886,6 +899,45 @@
       return t;
     },
     vuelve: function () { vuelve(); },
+    /* LA ENTREGA A LOS 4 (Juan, 18-dic-2026, eligió C: «El Coordinador baja a buscarlo»). puedeBuscar: ¿se ve el
+       Coordinador en su casa, listo para bajar? buscar({ x, y, tinte, recoge }): baja con el vuelo Weebo hasta (x, y),
+       llama recoge() (el inicio apaga el anillo), se cuelga el destello de su tinte y sube a su casa. Promise<boolean>:
+       false si no pudo o si la isla se tapó en medio (vuelve a su casa igual: nunca se queda abajo).
+       Decisión 128 (docs/decisiones/128-camino-del-pedido-en-las-orbitas.md) */
+    puedeBuscar: puedeBuscar,
+    buscar: function (o) {
+      return new Promise(function (listo) {
+        o = o || {};
+        if (!puedeBuscar() || !isFinite(o.x) || !isFinite(o.y)) { listo(false); return; }
+        var u = $q('.i4-u[data-r="coordinador"]'), L = REG.LOS4, A = REG.ARCHIVAR, fin = false, tope = 0;
+        /* vuelve a su casa (o adentro, si llegó un aviso con texto: Decisión 142) y la promesa se cierra una sola vez */
+        var casa = function () { S.busca = null; try { sentar(!!S.actual && S.el.getAttribute("data-ve") === "texto", false); } catch (e) {} };
+        var termina = function (ok) {
+          if (fin) return; fin = true; clearTimeout(tope);
+          if (S.busca) casa();
+          if (!ok) { u.classList.remove("lleva", "suelta"); listo(false); return; }
+          /* llegó: el destello se apaga en su mano (Los 4 lo reciben, recibe_ms) */
+          u.classList.add("suelta");   // se apaga con el reloj de la isla (--i4-t × .45 = ms(ARCHIVAR.recibe_ms))
+          setTimeout(function () { u.classList.remove("lleva", "suelta"); }, ms(A.recibe_ms));
+          listo(true);
+        };
+        var paso = function (f) { return function () { if (fin) return; try { f(); } catch (e) { termina(false); } }; };
+        try {
+          S.busca = true; esperar();
+          tope = setTimeout(function () { termina(false); }, ms(3 * L.sale_ms + REG.ENTREGA.agarra_ms));   // nunca se queda abajo
+          volar(u, ROLES.indexOf("coordinador"), { x: o.x, y: o.y }, 1, 0);
+          setTimeout(paso(function () {
+            if (!S.el || S.el.hidden || S.el.getAttribute("data-ve") !== "los4") { termina(false); return; }   // se tapó en medio
+            u.style.setProperty("--i4-lleva", o.tinte || "#fff"); u.style.setProperty("--i4-punto", A.punto + "px"); u.classList.add("lleva");
+            if (o.recoge) o.recoge();
+            setTimeout(paso(function () {
+              casa();   // sube a su casa desde donde está (volar sale de donde va)
+              setTimeout(paso(function () { termina(true); }), ms(L.sale_ms));
+            }), ms(REG.ENTREGA.agarra_ms));
+          }), ms(L.sale_ms));
+        } catch (e) { termina(false); }
+      });
+    },
     cortar: function () {
       var f = $q(".i4-f"); if (!f) return false;
       try { var b = f.getBoundingClientRect(); f.getAnimations().forEach(function (an) { an.cancel(); }); f.style.left = b.left + "px"; f.style.top = b.top + "px"; f.style.width = (b.width * 1.12) + "px"; } catch (e) {}

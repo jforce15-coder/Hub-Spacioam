@@ -172,6 +172,13 @@ const txt = JSON.stringify(est) + JSON.stringify(mud.d.MUD_REGISTRO) + logs.join
 ok(est.ok && est.proyectos.docs && est.proyectos.docs.url && est.proyectos.docs.traido, 'estado dice qué proyecto hay, su URL y si ya trajo');
 ok(!txt.includes('llave-maestra') && !txt.includes(SECRETO) && !txt.includes(K2) && !/kHash/.test(JSON.stringify(est)), 'estado y registro sin llaves ni valores');
 
+/* La huella con la marca del acortador (Decisión 021): cambia → publica una vez; igual → sin cambios; forzar → publica. */
+{
+  const v = x => { const r = pub(x); return r.ok && (r.sin_cambios ? 'igual' : 'publica'); };
+  const pasos = [{ sha: 'arbol' }, { sha: 'arbol' }, { sha: 'arbol-a1' }, { sha: 'arbol-a1' }, { sha: 'arbol-a2' }, { sha: 'arbol-a2', forzar: true }, { sha: 'arbol-a2' }, { sha: 'arbol' }, { sha: 'arbol' }].map(v).join(' ');
+  ok(pasos === 'publica igual publica igual publica publica igual publica igual', 'el Mudador publica al poner, cambiar o quitar el acortado y al forzar, una sola vez cada uno: ' + pasos);
+}
+
 /* El empaque del workflow: la llave va al archivo, nunca a la pantalla */
 const { armar } = require(path.join(RAIZ, 'traslado', 'empacar.js'));
 const a = armar(['publicar', 'docs', path.join(RAIZ, 'traslado'), 'sha1', '/dev/null', 'true'], { MUDADOR_LLAVE: 'x' });

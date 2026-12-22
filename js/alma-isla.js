@@ -255,7 +255,7 @@
     ".isla4 .i4-bat { display: flex; align-items: center; gap: 2px; font: 600 9px/1 var(--i4-sis); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }",
     ".isla4 .i4-bat .cu { position: relative; display: block; width: 25px; height: 12px; box-sizing: border-box; border-radius: 3.5px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.55); overflow: hidden; }",
     ".isla4 .i4-bat .re { position: absolute; left: 1.5px; top: 1.5px; bottom: 1.5px; width: calc((100% - 3px) * var(--b, 1)); border-radius: 2px; background: var(--bc, #fff); overflow: hidden; transition: width calc(var(--i4-t) * .45) ease, background-color calc(var(--i4-t) * .45) ease; }",
-    ".isla4 .i4-bat .n { position: absolute; left: 0; top: 0; width: 25px; height: 12px; display: flex; align-items: center; justify-content: center; gap: .5px; line-height: 12.5px; color: #fff; }",
+    ".isla4 .i4-bat .n { position: absolute; left: 0; top: 0; width: 25px; height: 12px; display: flex; align-items: center; justify-content: center; gap: .5px; box-sizing: border-box; padding-top: 1.5px; line-height: 1; color: #fff; }",
     ".isla4 .i4-bat .n svg { width: 4.5px; height: 7px; flex: none; }",
     ".isla4 .i4-bat .re .n { left: -1.5px; top: -1.5px; color: #000; }",
     ".isla4 .i4-bat .pu { display: block; width: 1.5px; height: 4px; border-radius: 0 1px 1px 0; background: rgba(255,255,255,.55); }",

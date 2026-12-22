@@ -27,7 +27,7 @@ const ctx = { console: { log() {}, warn() {}, error() {} }, JSON, Date, Math, St
   agPrincipal_: () => ({ email: 'juan@x', principal: true }), cupoPermite_: () => true,
   vozAvisoPoner_: (adm, t, id, o) => { if (ponerNiega) return undefined; const n = { t, id, o }; puestos.push(n); return n; } };
 vm.createContext(ctx);
-vm.runInContext(leer('candado.js') + '\n' + leer('avisotexto.js') + '\n' + leer('tarjetas.js'), ctx, { filename: 'tarjetas.js' });
+vm.runInContext(leer('candado.js') + '\n' + leer('avisotexto.js') + '\n' + leer('tarjetalimite.js') + '\n' + leer('tarjetas.js'), ctx, { filename: 'tarjetas.js' });
 const JUANP = { email: 'juan@x', principal: true };
 const T = ctx;
 const TJ0 = leer('tarjetas.js');
@@ -49,6 +49,14 @@ const P_DESPUES = 'XXXX XXXX XXXX 4321\nFECHA DE CORTE 02/01/2027\nFECHA DE PAGO
     '1 · Promerica ' + n + ': ' + JSON.stringify(p));
 });
 ok(T.tarjLeerPromerica_('FECHA DE PAGO 25/01/2027 Pago Mínimo * 150.00 15.00') === null, '2 · Promerica sin el pago de contado: no devuelve medias');
+/* El límite de crédito (tarjLimiteTexto_): la etiqueta también es el título del cuadro, con los montos de otra fila pegados.
+   Decisión 146 (docs/decisiones/146-tarjeta-de-datos.md) */
+{ const lim = t => { const p = T.tarjLeerPromerica_(t); return p && (p.credito ? p.credito.qtz + '/' + p.credito.usd : p.credito); };
+  ok(lim(P_FILA) === '99000/9000' && lim(P_SUELTO) === '99000/9000', '1 · Promerica: el límite de crédito en Q y en US$, sin confundir el mínimo que queda junto al título');
+  ok(lim(P_DESPUES) === null, '2 · sin los dos montos del límite: null, y lo demás se lee igual');
+  ok(lim(P_FILA.replace('99,000.00 9,000.00', '1,111.11 22.22')) === null && lim(P_FILA.replace('99,000.00 9,000.00', '150.00 9,000.00')) === null && lim(P_FILA.replace('99,000.00 9,000.00', '99,000.00')) === null, '2 · un par igual al contado, un límite menor que lo que se debe o un solo monto: null');
+  ok(lim(P_FILA.replace('Límite de crédito 99,000.00 9,000.00', 'Límite de crédito Qtz.(Q) 99,000.00 Dls.($) 9,000.00')) === '99000/9000', '1 · con las monedas entre la etiqueta y los montos');
+  ok(T.tarjLeerBac_(BAC).credito === undefined && T.TARJ_BANCOS_.map(x => !!x.credito).join() === 'false,true', '1 · BAC no trae el límite: ese lo escribe Juan'); }
 ok(T.tarjFecha_('28-ENE-2027') === '2027-01-28' && T.tarjFecha_('3/2/2027') === '2027-02-03' && T.tarjFecha_('x') === '', '1 · fechas de los dos bancos');
 ok(T.TARJ_BANCOS_.every(x => typeof T[x.leer] === 'function' && x.de && x.asunto && /^(cuerpo|pdf)$/.test(x.fuente)), '1 · cada banco de la tabla tiene su lector, su remitente y su fuente');
 
@@ -154,7 +162,16 @@ ok(s5.tarjetas['bac:9876'].corte === '2027-02-05', '4 · uno más viejo no reemp
   convertidos = 0; const en = T.tarjRobot_({ ensayo: true });
   ok(convertidos === 0 && en.espera.join() === 'Promerica', '5 · el ensayo del robot no convierte un PDF (ese banco sale en «espera»)');
   T.tarjPdfTexto_ = orig; delete T.CUPO_RESERVA_ERROR_;
-  gmail = {};
+  /* Los leídos antes de que existiera el lector del límite: se vuelven a leer una vez, solo para eso. */
+  gmail = { [DP]: [pdfMsj] }; let lecturas = 0, texto = P_FILA; T.tarjPdfTexto_ = () => { lecturas++; if (texto instanceof Error) throw texto; return texto; };
+  const g0 = { clave: 'promerica:4321', correo: 'pdf1', qtz: { contado: 7 }, usd: { contado: 0 }, pagadas: { qtz: 5 } }, vuelta = (g, v, o) => T.tarjLeerCorreo_({ vistos: { pdf1: Object.assign({ ts: 1, clave: 'promerica:4321' }, v) }, tarjetas: { 'promerica:4321': g } }, Object.assign({ ahora: 2000 }, o));
+  const r1 = vuelta(g0), g1 = r1.tarjetas[0];
+  ok(lecturas === 1 && g1.credito.qtz === 99000 && g1.qtz.contado === 7 && g1.pagadas.qtz === 5 && !r1.fallos.promerica, '5 · un estado de cuenta leído antes: saca su límite sin tocar montos ni lo pagado');
+  vuelta(g1); vuelta(Object.assign({}, g0, { credito: null })); vuelta(g0, {}, { sinPdf: true }); ok(lecturas === 1, '5 · con el límite leído (o sin él en el PDF), o en un ensayo, no se vuelve a leer');
+  texto = new Error('x'); const r2 = vuelta(g0), r3 = vuelta(g0, { lim: 2 });
+  ok(r2.vistos.pdf1.lim === 1 && r2.tarjetas[0].credito === undefined && r3.tarjetas[0].credito === null && !r2.fallos.promerica && !r2.errores.length, '5 · si falla, 3 intentos y ya: nunca es un aviso de error');
+  T.cupoPermite_ = () => false; lecturas = 0; const r4 = vuelta(g0); ok(lecturas === 0 && r4.tarjetas[0] && !r4.espera.length, '5 · sin cupo no se lee y la tarjeta sigue como estaba'); T.cupoPermite_ = () => true;
+  T.tarjPdfTexto_ = orig; gmail = {};
 }
 ok(/method: 'delete'/.test(TJ0) && /TARJ_CANAL_, true\)/.test(TJ0) && !/setTrashed/.test(TJ0) && /function tarjetasRutina_[\s\S]{0,400}tarjBorrarTemporal_\(''\)/.test(TJ0),
   '5 · el documento temporal se borra de verdad (DELETE esencial, no a la papelera) y cada vuelta empieza borrando lo pendiente');

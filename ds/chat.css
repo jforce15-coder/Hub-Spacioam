@@ -16,6 +16,7 @@
   --chat-acento:#B3553E;
   --chat-urgente:#B3261E;
   --chat-listo:#3B6339;
+  --chat-medio:#8A5A0B;
   --chat-listo-bg:#E8F1E7;
   --chat-listo-borde:#5F8A5E;
   --chat-borde-cuadro:#DDDDDD;
@@ -369,6 +370,29 @@ input.sa-ui-area{ min-height:44px; }
 .sa-ui-dato-btn:active{ transform:scale(.97); }
 .sa-ui-dato-btn:disabled{ cursor:default; transform:none; }
 .sa-ui-dato-btn:focus-visible{ outline:2px solid var(--chat-tinta); outline-offset:2px; }
+.sa-ui-uso{ padding:4px 0 8px; --uso:var(--chat-listo); --uso-barra:var(--chat-listo-borde); }
+.sa-ui-uso--medio{ --uso:var(--chat-medio); --uso-barra:#C98A1B; }
+.sa-ui-uso--alto{ --uso:var(--chat-urgente); --uso-barra:var(--chat-urgente); }
+.sa-ui-uso-fila{ display:flex; align-items:center; gap:8px; font-size:12px; color:var(--chat-tenue); }
+.sa-ui-uso-fila b{ flex:none; font-weight:600; color:var(--uso); font-variant-numeric:tabular-nums; }
+.sa-ui-uso-barra{ position:relative; flex:1; min-width:40px; height:6px; border-radius:3px; background:var(--chat-otro-bg); }
+.sa-ui-uso-barra i{ display:block; height:100%; border-radius:3px; background:var(--uso-barra); }
+.sa-ui-uso-barra::after{ content:""; position:absolute; left:30%; top:-3px; width:1.5px; height:12px; background:var(--chat-tinta); }   /* hasta aquí, buen uso: TARJ_USO_.bueno (tarjetalimite.js) */
+.sa-ui-uso-meses{ flex:none; display:inline-flex; align-items:center; gap:4px; white-space:nowrap; }
+.sa-ui-mes{ box-sizing:border-box; width:8px; height:8px; border-radius:50%; background:var(--chat-listo-borde); }
+.sa-ui-mes--tarde{ background:var(--chat-urgente); border-radius:2px; }
+.sa-ui-mes--sin{ background:transparent; border:1.5px solid var(--chat-tenue); }
+.sa-ui-uso small{ display:block; margin-top:5px; font-size:11.5px; line-height:1.35; color:var(--chat-tenue); }
+.sa-ui-pide-abre{ display:block; min-height:44px; padding:0; border:0; background:transparent; font:500 12.5px/1.3 var(--chat-sans); color:var(--chat-tinta); text-align:left; text-decoration:underline; text-underline-offset:3px; cursor:pointer; }
+.sa-ui-pide-abre:focus-visible{ outline:2px solid var(--chat-tinta); outline-offset:2px; }
+.sa-ui-pide{ display:flex; flex-direction:column; gap:8px; padding-bottom:10px; }
+.sa-ui-pide[hidden]{ display:none; }
+.sa-ui-pide-campos{ display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+.sa-ui-pide label span{ display:block; margin:0 2px 5px; font-size:11.5px; color:var(--chat-tenue); }
+.sa-ui-pide .sa-ui-area{ border-color:var(--chat-pelo); box-shadow:none; }
+.sa-ui-pide .sa-ui-area:focus{ border-color:var(--chat-tinta); box-shadow:0 0 0 3px rgba(233,130,106,.25); }
+.sa-ui-pide-nota{ font-size:12px; color:var(--chat-urgente); }
+.sa-ui-pide-nota:empty{ display:none; }
 .sa-ui-datos-todo{ gap:6px; margin-top:8px; }
 .sa-ui-datos-todo.sa-ui-datos-listo{ background:var(--chat-listo-bg); color:var(--chat-listo); }
 .sa-ui-datos-nota{ margin-top:8px; font-size:12px; color:var(--chat-urgente); }

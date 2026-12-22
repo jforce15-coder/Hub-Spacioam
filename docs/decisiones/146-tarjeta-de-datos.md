@@ -23,6 +23,11 @@ las dos monedas se pagan aparte, y cada estado de cuenta nuevo borraba lo anteri
 - **Un banco que no se pudo leer se dice** en la tarjeta, y entonces nunca queda «Todo pagado».
 - **Fuera del chat de Juan, sin montos ni dígitos**: el turno queda `privado` y, si sigue en segundo plano, su aviso es un texto
   fijo (Decisión 131); la llamada de la familia y el issue público reciben el historial sin esos mensajes (`historialSinPrivado_`).
+- **La franja de uso** (22-dic-2026) sale solo con un límite de crédito conocido: el que trae el estado de cuenta (Promerica) o el
+  que Juan escribe una vez en la tarjeta o le dice a Alma (BAC no lo manda), guardado en la propiedad privada `TARJETAS_LIMITES`.
+  Manda el más nuevo de los dos. Buen uso: hasta 30 %; ámbar hasta 70 %; más, rojo. Es el uso **al corte**, no el de hoy. Si el
+  límite en quetzales y el de dólares son el mismo al cambio, lo usado se suma; si no, manda la moneda más usada. Si falta el límite
+  de una moneda en la que se debe, el texto dice de cuál es el uso. El campo es general: `pide` en el grupo y la acción `dato.escribir`.
 - **El récord** es una propiedad privada del script (`TARJETAS_RECORD`, los 40 estados de cuenta más nuevos), escrita en el mismo
   lugar que guarda el estado (`tarjGuardar_`); un estado de cuenta que no entró al récord no se reemplaza. No va a una hoja: los montos siguen sin salir de las Propiedades (Decisión 131).
 
@@ -34,11 +39,13 @@ lo que dijo el banco. Y con la fuente guardando su propia marca, el aviso, la vo
 - Alma solo lee y marca lo que Juan dice que pagó: nunca paga ni mueve dinero.
 - No quites la marca `privado` ni pases el historial entero a la familia o al issue: ahí van montos.
 - Solo el administrador principal: lo revisan la herramienta y la fuente, y nunca sale en la respuesta de un issue (el repo es público).
-- La franja de uso del límite no sale: los lectores no traen el límite de crédito y no se inventa. Sale el día que se lea de verdad.
+- El límite de crédito no se inventa ni se estima: sin uno leído o escrito, no hay franja. Si el lector duda (el par es el del
+  mínimo, el del contado o no llega a lo que se debe), no lo toma.
 - No devuelvas «Pagado» a una sola marca por tarjeta, ni mandes el toque como mensaje del chat.
 
 ## Dónde vive
 - `apps-script/tarjetadatos.js` (la pieza general) y `apps-script/ui.js` (el contrato y su validación)
 - `apps-script/tarjetas.js` (la marca por moneda, Tus tarjetas y el récord) y `apps-script/agente.js` (la herramienta mis_tarjetas)
+- `apps-script/tarjetalimite.js` (el límite escrito, el uso y los 3 meses)
 - `js/sa-ui.js` (pintarDatos)
-- Check: `.github/tus-tarjetas.js`
+- Check: `.github/tus-tarjetas.js` y, para el lector del límite, `.github/tarjetas-pago.js`

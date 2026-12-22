@@ -79,7 +79,7 @@
     var r = por.root, dm = c.dataModel || {}, hechos = dm.hechos || {}, fijas = dm.fijas || {}, bien = Array.isArray(r.children) && r.children.length > 0;
     var grupos = (r.children || []).map(function (id) {
       var g = por[id]; if (!g || g.component !== "GrupoDatos" || !Array.isArray(g.children)) { bien = false; return null; }
-      return { seccion: g.seccion || "", titulo: g.titulo || "", detalle: g.detalle || "", urgente: !!g.urgente, filas: g.children.map(function (k) {
+      return { seccion: g.seccion || "", titulo: g.titulo || "", detalle: g.detalle || "", urgente: !!g.urgente, uso: g.uso || null, pide: g.pide || null, filas: g.children.map(function (k) {
         var f = por[k]; if (!f || f.component !== "FilaDato") { bien = false; return null; }
         var cx = f.action ? (f.action.event || {}).context || {} : {};
         return { id: f.id, etiqueta: f.etiqueta, valor: f.valor, detalle: f.detalle || "", unidad: f.unidad || "", cantidad: f.cantidad == null ? null : f.cantidad, boton: f.boton || "", fuente: cx.fuente || "", fila: cx.fila || "", hecho: String(hechos[f.id] || ""), fija: !!fijas[f.id] };
@@ -166,6 +166,42 @@
     if (totales.length) tj.appendChild(tot);
     if (T.nota) tj.appendChild(el("p", "sa-ui-datos-falta", T.nota));
     var nombre = function (f) { var x = vistas.filter(function (v) { return v.f === f; })[0]; return [x.g.seccion, x.g.titulo.replace(/^Tarjeta /, ""), f.etiqueta].filter(Boolean).join(" "); };
+    /* El pie de un grupo: la franja (uso), o el botón que abre los campos de un dato que falta (pide). */
+    var pieDe = function (g, pie) {
+      pie.textContent = ""; pie.className = "";
+      if (g.uso) { pie.className = "sa-ui-uso sa-ui-uso--" + g.uso.nivel; franja(g.uso, pie); return; }
+      if (!g.pide || !mandar) return;
+      var P = g.pide, abre = el("button", "sa-ui-pide-abre", P.texto); abre.type = "button"; abre.setAttribute("aria-expanded", "false"); if (P.nombre) abre.setAttribute("aria-label", P.nombre + ": " + P.texto); pie.appendChild(abre);
+      var caja = el("div", "sa-ui-pide"), campos = el("div", "sa-ui-pide-campos"), aviso = el("div", "sa-ui-pide-nota"), b = el("button", "sa-ui-btn", P.boton); aviso.setAttribute("role", "status"); b.type = "button";
+      var xs = P.campos.map(function (c) { var lb = el("label"), i = el("input", "sa-ui-area"); i.type = "text"; i.inputMode = "decimal"; i.autocomplete = "off"; i.maxLength = 16; lb.appendChild(el("span", "", c.etiqueta)); lb.appendChild(i); campos.appendChild(lb); return { id: c.id, i: i }; });
+      caja.appendChild(campos); caja.appendChild(b); caja.appendChild(aviso); caja.hidden = true; pie.appendChild(caja);
+      abre.onclick = function () { caja.hidden = !caja.hidden; abre.setAttribute("aria-expanded", caja.hidden ? "false" : "true"); if (!caja.hidden && xs[0].i.focus) xs[0].i.focus(); };
+      var enviar = function () {
+        if (b.disabled) return;
+        if (!xs.some(function (x) { return String(x.i.value || "").trim(); })) { aviso.textContent = "Escribe al menos uno."; return; }
+        var cx = { fuente: P.fuente, grupo: P.grupo }; xs.forEach(function (x) { cx[x.id] = String(x.i.value || "").trim(); });
+        b.disabled = true; aviso.textContent = ""; s._ocupada = (s._ocupada || 0) + 1; tj.setAttribute("aria-busy", "true");
+        var fin = function (r) {
+          b.disabled = false; s._ocupada = Math.max(0, (s._ocupada || 0) - 1); s._fin = Date.now(); tj.removeAttribute("aria-busy");
+          if (!(r && r.ok && r.grupo)) { aviso.textContent = (r && r.error && !/^(session|timeout|usuario)$/.test(r.error) && r.error) || "No se guardó. Tócalo otra vez."; return; }
+          g.uso = r.grupo.uso || null; g.pide = r.grupo.pide || null; pieDe(g, pie);
+          s.createSurface.components.forEach(function (c) { if (c.component === "GrupoDatos" && c.pide && c.pide.grupo === P.grupo) ["uso", "pide"].forEach(function (k) { if (g[k]) c[k] = g[k]; else delete c[k]; }); });   // si se repinta, sale igual
+        };
+        try { Promise.resolve(mandar({ name: "dato.escribir", surfaceId: l.surfaceId, sourceComponentId: "root", timestamp: new Date().toISOString(), userMessage: P.boton, context: cx })).then(fin, function () { fin(null); }); } catch (e) { fin(null); }
+      };
+      b.onclick = enviar; xs.forEach(function (x) { x.i.onkeydown = function (e) { if (e.key === "Enter") { e.preventDefault(); enviar(); } }; });
+    };
+    /* «Uso 22 %», la barra con su raya de buen uso (30 %) y los últimos estados de cuenta. El color nunca va solo: lo dice el texto. */
+    var MES = { bien: "a tiempo", tarde: "tarde", sin: "sin marcar" };
+    var franja = function (u, pie) {
+      var f = el("div", "sa-ui-uso-fila"), v = el("span", "sa-ui-uso-barra"), r = el("i"); r.style = "width:" + Math.max(u.pct > 0 ? 2 : 0, Math.min(100, u.pct)) + "%"; v.appendChild(r); v.setAttribute("aria-hidden", "true");
+      f.appendChild(el("b", "", u.texto)); f.appendChild(v);
+      if (u.meses && u.meses.length) {
+        var n = u.meses.length, m = el("span", "sa-ui-uso-meses", n === 1 ? "1 mes" : n + " meses"), dice = "Pagos de los últimos " + n + ": " + u.meses.map(function (x) { return MES[x]; }).join(", "); m.setAttribute("role", "img"); m.setAttribute("aria-label", dice); m.title = dice;
+        u.meses.forEach(function (x) { m.appendChild(el("i", "sa-ui-mes sa-ui-mes--" + x)); }); f.appendChild(m);
+      }
+      pie.appendChild(f); if (u.detalle) pie.appendChild(el("small", "", u.detalle));
+    };
     var sec = "";
     T.grupos.forEach(function (g) {
       if (g.seccion && g.seccion !== sec) tj.appendChild(el("h4", "sa-ui-datos-seccion", g.seccion)); sec = g.seccion;
@@ -178,6 +214,7 @@
         if (f.boton) { var b = el("button", "sa-ui-dato-btn"); b.type = "button"; b.onclick = function () { tocar([f], !f.hecho); }; vista.b = b; fl.appendChild(b); }
         vistas.push(vista); caja.appendChild(fl);
       });
+      var pie = el("div"); caja.appendChild(pie); pieDe(g, pie);
       tj.appendChild(caja);
     });
     var marcables = function () { return vistas.filter(function (x) { return x.b && !x.f.fija; }).map(function (x) { return x.f; }); };

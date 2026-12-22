@@ -23,6 +23,17 @@ function lineas(texto) {
 }
 function elegir(caso) { switch (caso) { case true: let nombre = "si"; return nombre; default: return typeof nombreGlobal; } }
 function sinDeclarar(valor) { creada = valor; return typeof a + typeof b + creada; }
+function K(C) { return new C(4); }
+function H(C) { C.prototype.z = 1; return new C().z; }
+function constructores() { return [K(function (v) { return { v: v }; }), H(function () {})]; }
+function nombresStack(si) {
+  var quien = function () { return new Error().stack.split("\n")[2].replace(/\(.*/, ""); }, caja = {}, otraCaja = {};
+  var elegida = si ? function () { return quien(); } : null, oTal = si && function () { return quien(); }, sino = null || function () { return quien(); };
+  var ultima = (1, function () { return quien(); }), enLista = [function () { return quien(); }], yaCorrida = (function () { return quien(); })();
+  caja.toma = si ? function () { return quien(); } : null; otraCaja.a = { b: function () { return quien(); } };
+  var primera, segunda = primera = si && function () { return quien(); }, honda = { lista: [function () { return quien(); }] };
+  return [primera(), segunda(), honda.lista[0](), elegida(), oTal(), sino(), ultima(), enLista[0](), yaCorrida, (0, caja.toma)(), (0, otraCaja.a.b)(), [1].map(function (cada) { return quien(cada); })[0]];
+}
 function quienFalla(dato) {
   var otroDato = dato;
   // línea de comentario

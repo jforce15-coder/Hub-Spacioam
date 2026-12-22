@@ -1,5 +1,9 @@
 # 067 · Clubs › Grupo privado: un módulo nativo en su carpeta, con el servidor detrás de una interfaz y primero un grupo de ejemplo
 **Estado:** vigente
+**Enmienda:** 22-dic-2026: tinta de Juan del 17-dic-2026 para la fase 2: P4 **Sacar por votación** (los votos de «Sacar» pasan
+de la mitad del peso de todo el grupo, con 48 h para votar), P5 voto secreto (se ve el peso de cada persona y la barra del total,
+nunca qué votó cada uno) y P7 cifrado de punta a punta en el grupo y su Carpeta (el Resumen del grupo lo arma cada teléfono). Desde #379 de alma-app el tope de una nota es 30 s (antes 10 s). La
+evaluación de la plataforma (servidor, cuentas, moderación, Apple y costo) está en specs/2026-12-22-clubs-plataforma.
 **Fecha:** 16-dic-2026 · **Quién decidió:** Juan (construir ya; el Grupo privado como el banco v2 con sus cambios; tope de
 10 s; «el tema de costos lo vemos después»); el cómo (módulo nativo, Ventanilla, interfaz del servidor, fases), Claude (técnica)
 
@@ -33,8 +37,10 @@ cómo avisa el teléfono de lo nuevo.
   teléfono, fuera de iCloud, y se borra al salir. Con él se construye todo lo que se ve y se siente: el centro con la roca, las
   órbitas, grabar, escuchar, los Moments y la tarjeta de la reunión.
 - **Fase 2 (espera las tres respuestas): el servidor de verdad** (`ClubsServidorNube`, el único archivo de Clubs con red),
-  los grupos reales con invitación, los avisos y el Resumen del grupo hecho por Alma solo con los textos de las notas. La
-  pantalla no cambia: se cambia el servidor de ejemplo por el real.
+  los grupos reales con invitación, los avisos y el Resumen del grupo (desde el 17-dic-2026 lo arma cada teléfono, P7: ver la
+  enmienda). La
+  pantalla no cambia en lo que ya se ve: se cambia el servidor de ejemplo por el real y se suman las pantallas de votar,
+  Reportar, Bloquear y Borrar cuenta (specs/2026-12-22-clubs-plataforma).
 - **La entrada:** «Clubs» en el menú de Alma (tabla única, Decisión 047), que solo sale si la app avisa `clubs` en su
   estado; en el teléfono va después de Navegación (Música y Navegación primero, Juan, 12-dic-2026) y en el iPad y la
   computadora, al final. También alma://clubs.
@@ -64,7 +70,8 @@ El paso «Probar Clubs» de testflight.yml de alma-app: que Clubs no nombre las 
 roca), que la red esté solo en `ClubsServidorNube`, una sola sesión de cámara y nada a Fotos, el micrófono por TapSeguro, el
 tope solo en `ClubsGrabarReglas.tope`, la entrada desde Alma, cada regla con su prueba (`Pruebas/Clubs<Algo>/main.swift`) y
 la prueba de verdad: la carpeta `Clubs/` se compila solo con el Núcleo común y una Ventanilla de prueba. La prueba del
-modelo revisa que el ejemplo no tenga correos, teléfonos ni nombres fuera de la lista inventada. En el Hub,
+modelo revisa que el ejemplo no tenga correos, teléfonos ni nombres fuera de la lista inventada. La lista del Núcleo común de
+Clubs es la de Ecosistema.json (alma-app): «Probar que un módulo no importa a otro» revisa que coincidan. En el Hub,
 `.github/menu-unico.js` cuida la tabla única del menú.
 
 ## Dónde vive

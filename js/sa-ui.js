@@ -6,6 +6,9 @@
    · SAUi.pintar(s, o): la tarjeta (DOM). o = { doc, alAccion(accion) }. Con datos.resuelto, se encoge a una línea
      «Resuelto por Ana · B» (P3 A). Una Opcion con campo abre su campo dentro de la tarjeta con «Enviar» apagado mientras
      falle una regla (P1 A). ElegirVarias: filas con check y «Listo (N)»; su fila «otro» abre una fecha (P2 A).
+   · La Tarjeta de datos (raíz TarjetaDatos; apps-script/tarjetadatos.js) también la pinta SAUi.pintar: grupos y filas con su
+     botón. Marcar no es responder: no sale un mensaje tuyo ni pasa por el agente; va por o.alDato(accion) → promesa con
+     { ok, estado } (sin él, por ALMA.uiAccion). Decisión 146 (docs/decisiones/146-tarjeta-de-datos.md).
    · SAUi.iconoOpcion(titulo): el ícono de cada opción por lo que dice. Es el único: lo usan sa-chat.js, sa-nav.js e
      index.html.
    · SAUi.deOpciones(op, id): las opciones de un mensaje viejo (SAChat.opciones) como superficie local, para pintarlo igual.
@@ -54,10 +57,11 @@
   var leer = function (s) {
     var c = s && s.version === "1.0" && s.createSurface; if (!c || c.catalogId !== CATALOGO || !Array.isArray(c.components)) return null;
     var por = {}; c.components.forEach(function (x) { if (x && x.id) por[x.id] = x; });
-    var r = por.root; if (!r || r.component !== "TarjetaAccion" || !Array.isArray(r.children) || !r.children.length) return null;
+    var r = por.root; if (r && r.component === "TarjetaDatos") return leerDatos(c, por);
+    if (!r || r.component !== "TarjetaAccion" || !Array.isArray(r.children) || !r.children.length) return null;
     var dm = c.dataModel || {}, val = function (v) { return esRuta(v) ? ruta(dm, v["@path"]) : v; };
     var campo = function (id) { var f = id ? por[id] : null; return f ? { id: f.id, tipo: f.component, etiqueta: f.etiqueta || "", placeholder: f.placeholder || "", ruta: esRuta(f.valor) ? f.valor["@path"] : "/" + f.id, checks: f["@checks"] || [] } : null; };
-    var out = { surfaceId: c.surfaceId, pregunta: r.pregunta || "", variante: r.variante || "lista", texto: String(dm.texto || ""), resuelto: String(val(r.resuelto) || ""), datos: dm, opciones: [], varias: null };
+    var out = { surfaceId: c.surfaceId, pregunta: r.pregunta || "", variante: r.variante || "lista", texto: String(dm.texto || ""), resuelto: String(val(r.resuelto) || ""), datos: dm, opciones: [], varias: null, tabla: null };
     var v0 = r.children.length === 1 && por[r.children[0]] && por[r.children[0]].component === "ElegirVarias" ? por[r.children[0]] : null;
     if (v0) {
       out.varias = { id: v0.id, opciones: v0.opciones || [], ruta: esRuta(v0.valor) ? v0.valor["@path"] : "/elegidas", otro: campo(v0.otro), otroTitulo: v0.otroTitulo || "Otro día…", boton: v0.boton || "Listo", checks: v0["@checks"] || [], evento: (v0.action || {}).event || {} };
@@ -68,6 +72,22 @@
       return { id: id, n: i + 1, titulo: String(o.titulo || ""), detalle: o.detalle || "", letra: o.letra || "", icono: o.icono || iconoOpcion(o.titulo), campo: campo(o.campo), evento: (o.action || {}).event || {} };
     }).filter(Boolean);
     return out.opciones.length ? out : null;
+  };
+
+  /* La Tarjeta de datos, con la misma forma que uiLeerDatos_ del Hub. */
+  var leerDatos = function (c, por) {
+    var r = por.root, dm = c.dataModel || {}, hechos = dm.hechos || {}, fijas = dm.fijas || {}, bien = Array.isArray(r.children) && r.children.length > 0;
+    var grupos = (r.children || []).map(function (id) {
+      var g = por[id]; if (!g || g.component !== "GrupoDatos" || !Array.isArray(g.children)) { bien = false; return null; }
+      return { seccion: g.seccion || "", titulo: g.titulo || "", detalle: g.detalle || "", urgente: !!g.urgente, filas: g.children.map(function (k) {
+        var f = por[k]; if (!f || f.component !== "FilaDato") { bien = false; return null; }
+        var cx = f.action ? (f.action.event || {}).context || {} : {};
+        return { id: f.id, etiqueta: f.etiqueta, valor: f.valor, detalle: f.detalle || "", unidad: f.unidad || "", cantidad: f.cantidad == null ? null : f.cantidad, boton: f.boton || "", fuente: cx.fuente || "", fila: cx.fila || "", hecho: String(hechos[f.id] || ""), fija: !!fijas[f.id] };
+      }) };
+    });
+    if (!bien) return null;
+    return { surfaceId: c.surfaceId, pregunta: "", variante: "datos", texto: String(dm.texto || ""), resuelto: "", datos: dm, opciones: [], varias: null,
+      tabla: { titulo: r.titulo, detalle: r.detalle || "", totales: r.totales || [], todo: r.todo || "", todoHecho: r.todoHecho || "", grupos: grupos } };
   };
 
   /* Un mensaje viejo (sin superficie): sus opciones leídas del texto, como superficie local «chat:local…». */
@@ -131,10 +151,73 @@
     return { el: box, campo: x, revisar: revisar };
   };
 
+  /* «1,234.56» */
+  var monto = function (n) { var p = (Math.round((Number(n) || 0) * 100) / 100).toFixed(2).split("."); return p[0].replace(/\B(?=(\d{3})+(?!\d))/g, ",") + "." + p[1]; };
+  /* La Tarjeta de datos (Juan eligió la A · Por banco, 18-dic-2026): título, lo que falta por unidad, cada grupo con sus
+     filas y su botón, y al final el botón de todas. Se marca al instante; si el Hub no lo guardó, vuelve a como estaba y lo
+     dice. Lo marcado se escribe también en la superficie (s): si la pantalla se repinta, sale igual. */
+  var pintarDatos = function (s, l, o, doc) {
+    var T = l.tabla, dm = s.createSurface.dataModel = s.createSurface.dataModel || {}, vistas = [], ocupada = false;
+    var mandar = o.alDato || (raiz.ALMA && raiz.ALMA.uiAccion ? function (a) { return raiz.ALMA.uiAccion(a, { canal: "app" }); } : null);
+    var el = function (tag, cls, txt) { var e = doc.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
+    var tj = el("section", "sa-chat-tarjeta sa-ui-datos"); tj.setAttribute("aria-label", T.titulo); tj.setAttribute("data-superficie", l.surfaceId);
+    var cab = el("div", "sa-ui-datos-cab"); cab.appendChild(el("h3", "", T.titulo)); if (T.detalle) cab.appendChild(el("span", "", T.detalle)); tj.appendChild(cab);
+    var tot = el("div", "sa-ui-datos-totales"), totales = T.totales.map(function (x) { var c = el("div"), v = el("strong"); c.appendChild(el("small", "", x.etiqueta)); c.appendChild(v); tot.appendChild(c); return { unidad: x.unidad, v: v }; });
+    if (totales.length) tj.appendChild(tot);
+    var sec = "";
+    T.grupos.forEach(function (g) {
+      if (g.seccion && g.seccion !== sec) tj.appendChild(el("h4", "sa-ui-datos-seccion", g.seccion)); sec = g.seccion;
+      var caja = el("div", "sa-ui-datos-grupo"), dg = null;
+      if (g.titulo || g.detalle) { var cg = el("div", "sa-ui-datos-gcab"); cg.appendChild(el("b", "", g.titulo)); if (g.detalle) { dg = el("span", "", g.detalle); cg.appendChild(dg); } caja.appendChild(cg); }
+      g.filas.forEach(function (f) {
+        var fl = el("div", "sa-ui-dato" + (f.etiqueta.length > 4 ? " sa-ui-dato--ancha" : "")), v = el("span", "sa-ui-dato-valor"); fl.appendChild(el("span", "sa-ui-dato-etiqueta", f.etiqueta));
+        v.appendChild(el("b", "", f.valor)); if (f.detalle) v.appendChild(el("small", "", f.detalle)); fl.appendChild(v);
+        var vista = { f: f, el: fl, b: null, g: g, dg: dg };
+        if (f.boton) { var b = el("button", "sa-ui-dato-btn"); b.type = "button"; b.onclick = function () { tocar([f], !f.hecho); }; vista.b = b; fl.appendChild(b); }
+        vistas.push(vista); caja.appendChild(fl);
+      });
+      tj.appendChild(caja);
+    });
+    var marcables = function () { return vistas.filter(function (x) { return x.b && !x.f.fija; }).map(function (x) { return x.f; }); };
+    var bt = null; if (T.todo && mandar && marcables().length) { bt = el("button", "sa-ui-btn sa-ui-btn--ancho sa-ui-datos-todo"); bt.type = "button"; bt.onclick = function () { tocar(marcables().filter(function (f) { return !f.hecho; }), true); }; tj.appendChild(bt); }
+    var nota = el("div", "sa-ui-datos-nota"); nota.setAttribute("role", "status"); tj.appendChild(nota);
+    var ver = function () {
+      totales.forEach(function (t) { t.v.textContent = t.unidad + " " + monto(vistas.reduce(function (n, x) { return n + (x.f.unidad === t.unidad && !x.f.hecho && !x.f.fija ? Number(x.f.cantidad) || 0 : 0); }, 0)); });
+      tot.hidden = !marcables().length && vistas.some(function (x) { return x.f.fija; });   // un estado de cuenta que ya cerró no «falta»
+      vistas.forEach(function (x) {
+        var f = x.f, on = !!f.hecho; x.el.classList.toggle("sa-ui-dato--hecha", on);
+        if (x.dg) x.dg.classList.toggle("sa-ui-datos-urgente", x.g.urgente && x.g.filas.some(function (y) { return y.boton && !y.hecho && !y.fija; }));
+        if (!x.b) return;
+        x.b.hidden = (f.fija || !mandar) && !on; x.b.disabled = f.fija || !mandar; x.b.innerHTML = on ? svgIcono("check", 13) + "<span></span>" : "<span></span>"; x.b.querySelector("span").textContent = f.boton;
+        if (on && f.hecho !== "1") x.b.querySelector("span").appendChild(el("small", "", f.hecho));
+        x.b.setAttribute("aria-pressed", on ? "true" : "false"); x.b.setAttribute("aria-label", f.boton + (on && f.hecho !== "1" ? " " + f.hecho : "") + ": " + [x.g.seccion, x.g.titulo, f.etiqueta, f.valor].filter(Boolean).join(" "));
+      });
+      if (bt) { var falta = marcables().some(function (f) { return !f.hecho; }); bt.disabled = !falta; bt.classList.toggle("sa-ui-datos-listo", !falta); bt.innerHTML = falta ? "" : svgIcono("check", 15) + " "; bt.appendChild(doc.createTextNode(falta ? T.todo : T.todoHecho || T.todo)); }
+    };
+    var guardar = function () { dm.hechos = {}; dm.fijas = {}; vistas.forEach(function (x) { if (x.f.hecho) dm.hechos[x.f.id] = x.f.hecho; if (x.f.fija) dm.fijas[x.f.id] = 1; }); };
+    var tocar = function (filas, si) {
+      if (ocupada || !filas.length || !mandar) return;
+      ocupada = true; nota.textContent = ""; tj.setAttribute("aria-busy", "true");
+      var antes = filas.map(function (f) { return f.hecho; }); filas.forEach(function (f) { f.hecho = si ? "1" : ""; }); ver();   // «1»: marcada; la hora la pone el Hub
+      var fin = function (r) {
+        ocupada = false; tj.removeAttribute("aria-busy"); var est = (r && r.estado) || {}, bien = !!(r && r.ok);
+        filas.forEach(function (f, i) { var e = est[f.fila]; if (e) { f.hecho = e.hecho || ""; f.fija = !!e.fija; } else if (!bien) f.hecho = antes[i]; });
+        if (!bien) nota.textContent = (r && r.error && !/^(session|timeout|usuario)$/.test(r.error) && r.error) || "No se guardó. Tócalo otra vez.";
+        guardar(); ver();
+      };
+      var a = { name: "dato.marcar", surfaceId: l.surfaceId, sourceComponentId: filas.length === 1 ? filas[0].id : "root", timestamp: new Date().toISOString(), userMessage: filas.length === 1 ? filas[0].boton : T.todo || filas[0].boton,
+        context: { fuente: filas[0].fuente, filas: filas.map(function (f) { return f.fila; }), marcar: si ? 1 : 0 } };
+      try { Promise.resolve(mandar(a)).then(fin, function () { fin(null); }); } catch (e) { fin(null); }
+    };
+    ver(); tj._sa = { apagar: function () {}, resolver: function () {} };
+    return tj;
+  };
+
   /* Pinta la superficie. Devuelve la tarjeta (o la línea resuelta) con ._sa = { apagar(), resolver(texto, detalle) }. */
   var pintar = function (s, o) {
     o = o || {};
     var l = leer(s), doc = o.doc || raiz.document; if (!l) return null;
+    if (l.tabla) return pintarDatos(s, l, o, doc);
     var dm = JSON.parse(JSON.stringify(l.datos || {}));
     var elegidaTxt = function () { var x = l.opciones.filter(function (p) { return p.letra && p.letra === dm.opcion; })[0]; return x ? x.titulo : ""; };
     if (l.resuelto) { var lr = lineaResuelta(doc, l.resuelto, elegidaTxt()); lr._sa = { apagar: function () {}, resolver: function () {} }; return lr; }

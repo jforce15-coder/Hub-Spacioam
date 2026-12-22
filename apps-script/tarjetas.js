@@ -129,11 +129,24 @@ function tarjDias_(limite, hoy) {
 }
 /* ¿Hay algo que pagar? Contado 0 o negativo en las dos monedas (saldo a favor) = nada. */
 function tarjDebe_(c) { return !!c && ((Number(c.qtz && c.qtz.contado) || 0) > 0 || (Number(c.usd && c.usd.contado) || 0) > 0); }
+/* «Pagado» va por moneda (Juan, 18-dic-2026: Q y US$ se pagan aparte): c.pagadas = { qtz: cuándo, usd: cuándo }. c.pagada
+   (cuándo) queda puesta solo con todo pagado; en un estado guardado antes de esto es la única marca y vale para las dos.
+   Decisión 146 (docs/decisiones/146-tarjeta-de-datos.md). */
+var TARJ_MONEDAS_ = [{ id: 'qtz', signo: 'Q', nombre: 'quetzales' }, { id: 'usd', signo: 'US$', nombre: 'dólares' }];
+function tarjPagada_(c, m) { return Number((c.pagadas && c.pagadas[m]) || c.pagada) || 0; }
+/* Las monedas que se deben y siguen sin marcar. */
+function tarjFaltan_(c) { return !c ? [] : ['qtz', 'usd'].filter(function (m) { return (Number(c[m] && c[m].contado) || 0) > 0 && !tarjPagada_(c, m); }); }
+/* Marca (ts) o desmarca (0) una moneda. Marcar dos veces deja la hora de la primera. */
+function tarjPagar_(c, m, ts) {
+  c.pagadas = { qtz: tarjPagada_(c, 'qtz'), usd: tarjPagada_(c, 'usd') };
+  c.pagadas[m] = ts ? c.pagadas[m] || ts : 0; c.pagada = 0;
+  if (tarjDebe_(c) && !tarjFaltan_(c).length) c.pagada = Math.max(c.pagadas.qtz, c.pagadas.usd);
+}
 /* El recordatorio que le toca a una tarjeta hoy, o ''. llego: el estado de cuenta es nuevo; d3, d1 y d0: 3 días antes, 1
    día antes y el mismo día; vencio: una vez, el día después o más tarde. Pagada (Ya pagué) o sin nada que pagar → nada.
    Cada uno sale una sola vez por estado de cuenta. */
 function tarjToca_(c, hoy) {
-  if (!c || c.pagada || !tarjDebe_(c)) return '';
+  if (!tarjFaltan_(c).length) return '';
   var av = c.avisos || {}, dias = tarjDias_(c.limite, hoy);
   if (dias < 0) return av.vencio || (av.llego && av.llego_dias < 0) ? '' : (av.llego ? 'vencio' : 'llego');
   if (!av.llego) return 'llego';
@@ -272,6 +285,7 @@ function tarjGuardar_(s) {
   var av = s.avisos || {}, ks = Object.keys(av);
   if (ks.length > 20) ks.sort(function (x, y) { return ((av[x] && av[x].ts) || 0) - ((av[y] && av[y].ts) || 0); }).slice(0, ks.length - 20).forEach(function (k) { delete av[k]; });
   PropertiesService.getScriptProperties().setProperty(TARJ_PROP_, JSON.stringify(s));
+  try { tarjRecordar_(s); } catch (e) { console.error('tarjRecordar_: ' + e); }
 }
 /* Junta lo leído con lo guardado: solo un estado de cuenta MÁS NUEVO (corte posterior; sin corte, fecha límite posterior)
    reemplaza al anterior y empieza sin avisos ni «Ya pagué»; el mismo se queda como estaba; uno más viejo no entra. */
@@ -282,7 +296,7 @@ function tarjMezclar_(s, leidas, vistos, hoy) {
   leidas.forEach(function (t) {
     var prev = s.tarjetas[t.clave], orden = function (x) { return (x.corte || '') + '|' + (x.limite || ''); };
     if (!prev) { s.tarjetas[t.clave] = Object.assign({}, t, { avisos: {}, pagada: 0 }); return; }
-    if (orden(t) === orden(prev)) { s.tarjetas[t.clave] = Object.assign({}, t, { avisos: prev.avisos || {}, pagada: prev.pagada || 0 }); return; }
+    if (orden(t) === orden(prev)) { s.tarjetas[t.clave] = Object.assign({}, t, { avisos: prev.avisos || {}, pagada: prev.pagada || 0 }, prev.pagadas ? { pagadas: prev.pagadas } : {}); return; }
     if (orden(t) > orden(prev)) s.tarjetas[t.clave] = Object.assign({}, t, { avisos: {}, pagada: 0 });
   });
   return s;
@@ -293,17 +307,19 @@ function tarjDia_(f) { var m = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul',
 function tarjMonto_(n) { n = Number(n) || 0; if (n <= 0) return ''; var s = n.toFixed(2).split('.'); return s[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',') + '.' + s[1]; }
 /* Lo que el aviso necesita de cada tarjeta (avisotexto.js, tarjetas_pago): el más urgente primero. */
 function tarjParaAviso_(lista, hoy) {
-  return lista.filter(tarjDebe_).map(function (c) {
-    return { nombre: c.nombre + (c.ultimos ? ' ' + c.ultimos : ''), q: tarjMonto_(c.qtz.contado), usd: tarjMonto_(c.usd.contado),
-      minq: tarjMonto_(c.qtz.minimo), minusd: tarjMonto_(c.usd.minimo), dia: tarjDia_(c.limite), dias: tarjDias_(c.limite, hoy) };
+  return lista.filter(function (c) { return tarjFaltan_(c).length; }).map(function (c) {
+    var va = function (m, k) { return tarjPagada_(c, m) ? '' : tarjMonto_(c[m][k]); };   // la moneda ya pagada no se vuelve a cobrar
+    return { nombre: tarjNombre_(c), q: va('qtz', 'contado'), usd: va('usd', 'contado'),
+      minq: va('qtz', 'minimo'), minusd: va('usd', 'minimo'), dia: tarjDia_(c.limite), dias: tarjDias_(c.limite, hoy) };
   }).sort(function (a, b) { return a.dias - b.dias; });
 }
+function tarjNombre_(c) { return c.nombre + (c.ultimos ? ' ' + c.ultimos : ''); }
 function tarjEsPrincipal_(adm) { return !!adm && !!(adm.principal || (typeof esAdminPrincipal_ === 'function' && esAdminPrincipal_(adm))); }
 /* Pone el aviso con TODAS las que faltan por pagar (aunque solo a una le toque hoy): Juan ve el total en un lugar. Las
    respuestas rápidas (Decisión 117): «Ver el estado de cuenta» (abre el correo, la recomendada) · «Ya pagué <banco> <4>»
    por tarjeta (con 3 o más, «Ya pagué todas») · «Más tarde». Solo al administrador principal. → texto del aviso o ''. */
 function tarjAvisar_(adm, s, hoy, motivo) {
-  var faltan = Object.keys(s.tarjetas || {}).map(function (k) { return s.tarjetas[k]; }).filter(function (c) { return !c.pagada && tarjDebe_(c); });
+  var faltan = Object.keys(s.tarjetas || {}).map(function (k) { return s.tarjetas[k]; }).filter(function (c) { return tarjFaltan_(c).length; });
   if (!faltan.length || !tarjEsPrincipal_(adm)) return '';
   /* el id lleva las tarjetas que avisa (cortito, sin sus dígitos): una que llega más tarde el mismo día tiene su aviso */
   var d = { tarjetas: tarjParaAviso_(faltan, hoy) }, id = 'tj:' + hoy.replace(/-/g, '') + ':' + (motivo || 'x') + ':' + tarjCorto_(faltan.map(function (c) { return c.clave; }).sort().join('|'));
@@ -371,16 +387,19 @@ function tarjetasRutina_(o) {
 /* «Ya pagué BAC 9876», «Ya pagué BAC», «Ya pagué 9876», «Ya pagué todas» o «ya pagué» suelto. avisoId: el aviso que
    respondió. Por 4 dígitos; si no, por banco (si hay una sola de ese banco); todas solo con «todas» o si el aviso trae una
    sola. Si no se sabe cuál, pregunta. Si quedan otras por pagar, pone otro aviso solo con esas (el que respondió se cierra);
-   si ese no quedó, sigue: true y el que respondió queda abierto (mensajeResponder_).
+   si ese no quedó, sigue: true y el que respondió queda abierto (mensajeResponder_). Con «quetzales» o «dólares», solo esa
+   moneda; sin nombrarla, las dos. o.chat: lo dijo en el chat o por voz (herramienta mis_tarjetas), no respondiendo un aviso:
+   no pone otro aviso, solo cierra los que ya no piden nada.
    → { ok, respuesta, sigue? } o { ok: false, error: la pregunta } */
-function tarjYaPague_(texto, avisoId, adm) {
+function tarjYaPague_(texto, avisoId, adm, o) {
   var soltar = candadoTomar_(10000); if (!soltar) return { ok: false, error: 'Estoy guardando otra cosa; dímelo otra vez en un momento.' };
   try {
     var s = tarjEstado_(), av = (s.avisos || {})[String(avisoId || '')];
     var claves = (av && (av.claves || (Array.isArray(av) ? av : null))) || Object.keys(s.tarjetas || {});
-    claves = claves.filter(function (k) { return s.tarjetas && s.tarjetas[k] && !s.tarjetas[k].pagada; });
+    claves = claves.filter(function (k) { return s.tarjetas && s.tarjetas[k] && tarjFaltan_(s.tarjetas[k]).length; });
     if (!claves.length) return { ok: true, respuesta: 'Esa ya estaba marcada como pagada.' };
     var t = ' ' + String(texto || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') + ' ';
+    var enQ = /\bquetzal/.test(t), enD = /\bdolar/.test(t), monedas = enQ === enD ? ['qtz', 'usd'] : enQ ? ['qtz'] : ['usd'];
     var marcar = null;
     if (/\btodas\b|\blas dos\b|\bambas\b/.test(t)) marcar = claves;
     if (!marcar) { var p4 = claves.filter(function (k) { var u = s.tarjetas[k].ultimos; return u && t.indexOf(u) >= 0; }); if (p4.length === 1) marcar = p4; }
@@ -390,11 +409,14 @@ function tarjYaPague_(texto, avisoId, adm) {
       else if (pb.length > 1) return { ok: false, error: '¿Cuál de las ' + s.tarjetas[pb[0]].nombre + ' pagaste? ' + pb.map(function (k) { return s.tarjetas[k].ultimos || '?'; }).join(' o ') + '.' };
     }
     if (!marcar && claves.length === 1) marcar = claves;
-    if (!marcar) return { ok: false, error: '¿Cuál pagaste? ' + claves.map(function (k) { return s.tarjetas[k].nombre + (s.tarjetas[k].ultimos ? ' ' + s.tarjetas[k].ultimos : ''); }).join(', ') + ' o todas.' };
-    var nombres = [];
-    marcar.forEach(function (k) { var c = s.tarjetas[k]; c.pagada = Date.now(); nombres.push(c.nombre + (c.ultimos ? ' ' + c.ultimos : '')); });
-    var resp = 'Listo, ya no te recuerdo ' + nombres.join(' ni ') + ' hasta el próximo estado de cuenta.', sigue = false;
-    if (claves.some(function (k) { return marcar.indexOf(k) < 0; })) {   // quedan otras: su aviso, solo con esas
+    if (!marcar) return { ok: false, error: '¿Cuál pagaste? ' + claves.map(function (k) { return tarjNombre_(s.tarjetas[k]); }).join(', ') + ' o todas.' };
+    var nombres = [], ts = Date.now();
+    marcar.forEach(function (k) { var c = s.tarjetas[k], l = tarjFaltan_(c).filter(function (m) { return monedas.indexOf(m) >= 0; }); if (!l.length) return; l.forEach(function (m) { tarjPagar_(c, m, ts); }); nombres.push(tarjNombre_(c)); });
+    var enSolo = monedas.length === 1 ? TARJ_MONEDAS_[monedas[0] === 'qtz' ? 0 : 1].nombre : '';
+    if (!nombres.length) return { ok: true, respuesta: 'Los ' + enSolo + ' ya estaban marcados o no debes nada en esa moneda.' };
+    var resp = 'Listo, ya no te recuerdo ' + (enSolo ? 'los ' + enSolo + ' de ' : '') + nombres.join(' ni ') + ' hasta el próximo estado de cuenta.', sigue = false;
+    if (o && o.chat) tarjCerrarAvisos_(adm, s);
+    else if (claves.some(function (k) { return tarjFaltan_(s.tarjetas[k]).length; })) {   // quedan otras: su aviso, solo con esas
       var hoy = Utilities.formatDate(new Date(), TARJ_TZ_, 'yyyy-MM-dd'), quien = adm || (typeof agPrincipal_ === 'function' ? agPrincipal_() : null), puesto = '';
       try { puesto = tarjAvisar_(quien, s, hoy, 'resto'); } catch (e) { console.error('tarjYaPague_ resto: ' + e); }
       if (puesto) resp += ' Te dejé otro aviso con la que falta.'; else sigue = true;
@@ -410,9 +432,133 @@ function tarjRobot_(b) {
   b = b || {};
   if (b.ensayo) {
     var s = tarjEstado_(), l = tarjLeerCorreo_(s, { sinPdf: true }), hoy = Utilities.formatDate(new Date(), TARJ_TZ_, 'yyyy-MM-dd');
-    return { ok: true, ensayo: true, hoy: hoy, tarjetas: l.tarjetas.map(function (t) { return { banco: t.nombre, ultimos: t.ultimos, qtz: t.qtz, usd: t.usd, corte: t.corte, limite: t.limite, dias: tarjDias_(t.limite, hoy), pagada: !!(s.tarjetas && s.tarjetas[t.clave] && s.tarjetas[t.clave].pagada) }; }),
+    return { ok: true, ensayo: true, hoy: hoy, tarjetas: l.tarjetas.map(function (t) { return { banco: t.nombre, ultimos: t.ultimos, qtz: t.qtz, usd: t.usd, corte: t.corte, limite: t.limite, dias: tarjDias_(t.limite, hoy), pagada: !!(s.tarjetas && s.tarjetas[t.clave] && s.tarjetas[t.clave].pagada), pagadas: (s.tarjetas && s.tarjetas[t.clave] && s.tarjetas[t.clave].pagadas) || null }; }),
       aviso: l.tarjetas.length ? avisoTexto_('tarjetas_pago', { tarjetas: tarjParaAviso_(l.tarjetas, hoy) }) : null, errores: l.errores, espera: l.espera, ultima_vuelta: s.errores || null };
   }
   var r = tarjetasRutina_({ forzar: !!b.avisar });
   return Object.assign({ ok: true }, r);
 }
+
+/* ═══ TUS TARJETAS EN EL CHAT (T1) Y SU RÉCORD (T2) ════════════════════════════════════════════════════════════════════
+   Juan (18-dic-2026): «mis tarjetas divididas por banco, con el monto en quetzales y en dólares… poner Pagado en cada una y
+   que guarde el récord». La herramienta mis_tarjetas (agente.js) arma la Tarjeta de datos (tarjetadatos.js): un bloque por
+   banco, una fila por moneda con «Pagado» y «Pagué todo». Es el mismo dato del aviso: marcar aquí calla el recordatorio.
+   Decisión 146 (docs/decisiones/146-tarjeta-de-datos.md). Alma solo marca lo que Juan dice que pagó; nunca paga. */
+/* El récord: una entrada por tarjeta y estado de cuenta, { n: banco, u: 4 dígitos, c: corte, l: límite, q y d: [contado,
+   mínimo, cuándo se marcó] }. Vive en su propia propiedad (los montos no salen de las Propiedades del script, Decisión 131) y
+   se actualiza en cada guardado, así que un estado de cuenta nuevo ya no borra lo del anterior. Los 40 más nuevos. */
+var TARJ_RECORD_ = 'TARJETAS_RECORD', TARJ_RECORD_MAX_ = 40;
+function tarjPeriodo_(c) { return c.corte || c.limite || ''; }
+function tarjRecordLeer_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(TARJ_RECORD_) || '{}') || {}; } catch (e) { return {}; } }
+function tarjRecordar_(s) {
+  var r = tarjRecordLeer_(), antes = JSON.stringify(r);
+  Object.keys(s.tarjetas || {}).forEach(function (k) {
+    var c = s.tarjetas[k], de = function (m) { var x = c[m] || {}; return [Number(x.contado) || 0, Number(x.minimo) || 0, (Number(x.contado) || 0) > 0 ? tarjPagada_(c, m) : 0]; };
+    if (tarjPeriodo_(c)) r[k + '|' + tarjPeriodo_(c)] = { n: c.nombre || '', u: c.ultimos || '', c: c.corte || '', l: c.limite || '', q: de('qtz'), d: de('usd') };
+  });
+  var ks = Object.keys(r).sort(function (a, b) { return r[a].l < r[b].l ? -1 : r[a].l > r[b].l ? 1 : 0; });
+  while (ks.length > TARJ_RECORD_MAX_) delete r[ks.shift()];
+  var txt = JSON.stringify(r); while (txt.length > 8500 && ks.length > 1) { delete r[ks.shift()]; txt = JSON.stringify(r); }
+  if (txt !== antes) PropertiesService.getScriptProperties().setProperty(TARJ_RECORD_, txt);
+}
+
+/* La fila de una moneda de un estado de cuenta: «bac:9876|2027-01-05|qtz». El periodo va en el id: una tarjeta vieja del chat
+   nunca marca el estado de cuenta siguiente. */
+function tarjFilaId_(c, m) { return c.clave + '|' + tarjPeriodo_(c) + '|' + m; }
+/* Cuándo se marcó, para la pantalla: la hora si fue hoy («10:42 a. m.»), si no el día («22 dic»). */
+function tarjCuando_(ts, zona) {
+  if (!ts) return '';
+  var z = zona || TARJ_TZ_, dia = function (ms) { return Utilities.formatDate(new Date(ms), z, 'yyyy-MM-dd'); };
+  return dia(ts) === dia(Date.now()) ? horaPantalla_(new Date(ts), z) : tarjDiaTxt_(dia(ts));
+}
+function tarjDiaTxt_(f) { return tarjDia_(f).replace('-', ' '); }
+function tarjMes_(f) { return ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'][+f.slice(5, 7) - 1]; }
+function tarjZona_(adm) { try { return (adm && typeof chatZona_ === 'function' && chatZona_(adm)) || TARJ_TZ_; } catch (e) { return TARJ_TZ_; } }
+/* Cómo están estas filas ahora (datosAlDia_): del estado vivo o, si ya llegó otro estado de cuenta, del récord y fija. */
+function tarjEstadoFilas_(filas, s, zona) {
+  s = s || tarjEstado_(); zona = zona || tarjZona_(typeof agPrincipal_ === 'function' ? agPrincipal_() : null);
+  var rec = null, out = {};
+  (filas || []).forEach(function (id) {
+    var p = String(id).split('|'), c = (s.tarjetas || {})[p[0]], viva = c && tarjPeriodo_(c) === p[1];
+    if (viva) { out[id] = { hecho: tarjCuando_(tarjPagada_(c, p[2]), zona), fija: false }; return; }
+    rec = rec || tarjRecordLeer_(); var r = rec[p[0] + '|' + p[1]];
+    out[id] = { hecho: r ? tarjCuando_((r[p[2] === 'usd' ? 'd' : 'q'] || [])[2], zona) : '', fija: true };
+  });
+  return out;
+}
+/* «Pagado» de una fila, o «Pagué todo» con las que faltan (datoMarcar_). si = false: se equivocó, la desmarca y los
+   recordatorios vuelven. Todo o nada: si una fila ya no es del estado de cuenta actual, no marca ninguna. */
+function tarjMarcarFilas_(adm, filas, si) {
+  if (!tarjEsPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal marca sus tarjetas.' };
+  var soltar = candadoTomar_(10000); if (!soltar) return { ok: false, error: 'Estoy guardando otra cosa; tócalo otra vez en un momento.' };
+  try {
+    var s = tarjEstado_(), ts = Date.now(), zona = tarjZona_(adm);
+    var l = filas.map(function (id) { var p = String(id).split('|'), c = (s.tarjetas || {})[p[0]]; return c && tarjPeriodo_(c) === p[1] && /^(qtz|usd)$/.test(p[2]) ? { c: c, m: p[2] } : null; });
+    if (l.indexOf(null) >= 0) return { ok: false, error: 'Ya llegó un estado de cuenta más nuevo. Pídeme tus tarjetas otra vez.', estado: tarjEstadoFilas_(filas, s, zona) };
+    l.forEach(function (x) { tarjPagar_(x.c, x.m, si ? ts : 0); });
+    if (si) tarjCerrarAvisos_(adm, s);
+    tarjGuardar_(s);
+    return { ok: true, estado: tarjEstadoFilas_(filas, s, zona), respuesta: si ? 'Listo, ya no te lo recuerdo hasta el próximo estado de cuenta.' : 'Listo, te lo sigo recordando.' };
+  } finally { soltar(); }
+}
+/* ¿A este aviso de tarjetas ya no le falta nada por pagar? (vigencia.js: entonces no se dice). */
+function tarjAvisoPagado_(id, s) {
+  s = s || tarjEstado_(); var a = (s.avisos || {})[String(id || '')], ks = (a && a.claves) || [];
+  return ks.length > 0 && ks.every(function (k) { return !tarjFaltan_((s.tarjetas || {})[k]).length; });
+}
+/* Los avisos que ya no piden nada quedan leídos (mensajes.js). */
+function tarjCerrarAvisos_(adm, s) {
+  Object.keys(s.avisos || {}).forEach(function (id) { if (tarjAvisoPagado_(id, s)) { try { mensajeLeidoPoner_(adm, id); } catch (e) { console.error('tarjCerrarAvisos_: ' + e); } } });
+}
+
+/* Lo que se pinta: { titulo, detalle, totales, grupos, todo } para datosPoner_, o null sin nada que mostrar. Los bancos y sus
+   tarjetas, por fecha límite. La franja de uso no sale: los lectores aún no traen el límite de crédito y no se inventa. */
+function tarjDatos_(s, hoy, zona) {
+  var cs = Object.keys(s.tarjetas || {}).map(function (k) { return s.tarjetas[k]; }).filter(tarjDebe_).sort(function (a, b) { return a.limite < b.limite ? -1 : a.limite > b.limite ? 1 : 0; });
+  if (!cs.length) return null;
+  var bancos = []; cs.forEach(function (c) { if (bancos.indexOf(c.nombre) < 0) bancos.push(c.nombre); });
+  var faltan = cs.filter(function (c) { return tarjFaltan_(c).length; }), cerca = faltan.length ? faltan[0].limite : '';
+  var meses = {}; cs.forEach(function (c) { meses[tarjPeriodo_(c).slice(0, 7)] = tarjMes_(tarjPeriodo_(c)); });
+  var ms = Object.keys(meses), monedas = TARJ_MONEDAS_.filter(function (m) { return cs.some(function (c) { return tarjMonto_(c[m.id].contado); }); });
+  return { titulo: 'Tus tarjetas', detalle: ms.length === 1 ? (cs.length > 1 ? 'Estados de cuenta de ' : 'Estado de cuenta de ') + meses[ms[0]] : 'Últimos estados de cuenta',
+    totales: monedas.map(function (m) { return { etiqueta: 'Falta en ' + m.nombre, unidad: m.signo }; }), todo: 'Pagué todo', todoHecho: 'Todo pagado',
+    grupos: [].concat.apply([], bancos.map(function (b) { return cs.filter(function (c) { return c.nombre === b; }).map(function (c) {
+      return { seccion: b, titulo: 'Tarjeta' + (c.ultimos ? ' ···' + c.ultimos : ''), detalle: tarjVence_(c, hoy), urgente: c.limite === cerca || tarjDias_(c.limite, hoy) <= 0,
+        filas: monedas.filter(function (m) { return tarjMonto_(c[m.id].contado); }).map(function (m) { var min = tarjMonto_(c[m.id].minimo);
+          return { etiqueta: m.signo, valor: tarjMonto_(c[m.id].contado), detalle: 'Contado' + (min ? ' · mínimo ' + min : ''), unidad: m.signo, cantidad: c[m.id].contado,
+            marca: { boton: 'Pagado', fuente: 'tarjetas', fila: tarjFilaId_(c, m.id), nombre: tarjNombre_(c) + ' en ' + m.nombre }, hecho: tarjCuando_(tarjPagada_(c, m.id), zona) }; }) };
+    }); })) };
+}
+function tarjVence_(c, hoy) { var d = tarjDias_(c.limite, hoy); return d === 0 ? 'Vence hoy' : d === 1 ? 'Vence mañana' : (d < 0 ? 'Venció' : 'Vence') + ' el ' + tarjDiaTxt_(c.limite); }
+/* El récord como Tarjeta de datos que solo se lee: por tarjeta, cada estado de cuenta (el más nuevo primero), lo que se debió
+   y cuándo lo marcó. Los 4 más nuevos de cada una. */
+function tarjDatosRecord_(r, zona) {
+  var por = {}; Object.keys(r).forEach(function (k) { var x = r[k], t = x.n + '|' + x.u; (por[t] = por[t] || []).push(x); });
+  var pago = function (x, v) { return !v[2] ? 'Sin marcar' : 'Pagado el ' + tarjDiaTxt_(Utilities.formatDate(new Date(v[2]), zona, 'yyyy-MM-dd')) + (Utilities.formatDate(new Date(v[2]), zona, 'yyyy-MM-dd') <= x.l ? ' · a tiempo' : ''); };
+  return { titulo: 'Récord de tus tarjetas', detalle: 'Por estado de cuenta', grupos: Object.keys(por).sort().slice(0, 4).map(function (t) { var l = por[t].sort(function (a, b) { return a.l < b.l ? 1 : -1; }).slice(0, 4), n = l[0].n;
+    return { seccion: n, titulo: 'Tarjeta' + (l[0].u ? ' ···' + l[0].u : ''), filas: [].concat.apply([], l.map(function (x) { return [['q', 'Q'], ['d', 'US$']].filter(function (m) { return tarjMonto_(x[m[0]][0]); }).map(function (m) {
+      return { etiqueta: tarjMes_(x.c || x.l) + ' ' + (x.c || x.l).slice(0, 4), valor: m[1] + ' ' + tarjMonto_(x[m[0]][0]), detalle: pago(x, x[m[0]]) }; }); })) }; }).filter(function (g) { return g.filas.length; }) };
+}
+/* La herramienta mis_tarjetas { pagado?, record? } (chat, WhatsApp, llamada y Modo calle). Pone la tarjeta en el turno y le da
+   a Alma los datos para contestar en una frase. */
+function tarjHerramienta_(adm, inp, ctx) {
+  if (!tarjEsPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal ve sus tarjetas.' };
+  if (typeof PARA_ALMA_CANAL_ !== 'undefined' && typeof AGENTE_CANAL_ !== 'undefined' && AGENTE_CANAL_ === PARA_ALMA_CANAL_) return { ok: false, error: 'Las tarjetas de Juan no salen en un issue público. Que las pida en su chat.' };
+  inp = inp || {}; var hoy = Utilities.formatDate(new Date(), TARJ_TZ_, 'yyyy-MM-dd'), zona = tarjZona_(adm), dice = '';
+  if (inp.record === true || inp.record === 'true') {
+    var dr = tarjDatosRecord_(tarjRecordLeer_(), zona), hay = dr.grupos.length > 0, enT = hay && datosPoner_(ctx, dr);
+    return { ok: true, en_tarjeta: enT, record: dr.grupos.map(function (g) { return { tarjeta: g.seccion + ' ' + g.titulo, estados: g.filas.map(function (f) { return f.etiqueta + ': ' + f.valor + ' · ' + f.detalle; }) }; }),
+      nota: hay ? tarjNota_(enT) : 'Todavía no hay récord: empieza con el próximo estado de cuenta.' };
+  }
+  if (inp.pagado) {
+    var r = tarjYaPague_('ya pagué ' + inp.pagado, '', adm, { chat: true }); if (!r.ok) return r;
+    dice = r.respuesta; ctx.hechas.push({ tipo: 'tarjetas', resumen: dice });
+  }
+  var s = tarjEstado_(), d = tarjDatos_(s, hoy, zona), err = (s.errores && s.errores.lista) || [];
+  if (!d) return { ok: true, tarjetas: [], hecho: dice, nota: Object.keys(s.tarjetas || {}).length ? 'No debe nada en el último estado de cuenta de sus tarjetas.' : 'Aún no hay un estado de cuenta leído de su correo (BAC y Promerica).', errores: err };
+  var puesta = datosPoner_(ctx, d);
+  return { ok: true, en_tarjeta: puesta, hecho: dice, tarjetas: Object.keys(s.tarjetas).map(function (k) { return s.tarjetas[k]; }).filter(tarjDebe_).map(function (c) {
+    var de = function (m) { return tarjMonto_(c[m].contado) ? { contado: tarjMonto_(c[m].contado), minimo: tarjMonto_(c[m].minimo), pagado: tarjCuando_(tarjPagada_(c, m), zona) || 'no' } : 'nada'; };
+    return { tarjeta: tarjNombre_(c), quetzales: de('qtz'), dolares: de('usd'), vence: tarjVence_(c, hoy) }; }), errores: err, nota: tarjNota_(puesta) };
+}
+function tarjNota_(puesta) { return puesta ? 'La tarjeta con todo ya va debajo de tu respuesta: di UNA frase (la fecha más cercana o lo que preguntó), sin repetir la lista. Tú no pagas nada.' : 'Tú no pagas nada.'; }

@@ -287,12 +287,12 @@ function vozSeguirPronto() {
       AGENTE_APP_ = !!o.app;
       var tools = vozSeguirHerr_(o);   // las mismas del turno cortado: la caché de la llamada sirve (ahorro, #1701)
       var n0 = (o.msgs || []).length;
-      r = opAgenteBucle_(adm, o.system + vozSeguirCanal_(), o.msgs, tools, { hechas: o.hechas || [], parcial: o.parcial || null, _cfg: null, cfg: function () { if (!this._cfg) this._cfg = epiSnap_(false); return this._cfg; } }, 0, true);
+      r = opAgenteBucle_(adm, o.system + vozSeguirCanal_(), o.msgs, tools, { hechas: o.hechas || [], ui: o.ui || null, parcial: o.parcial || null, _cfg: null, cfg: function () { if (!this._cfg) this._cfg = epiSnap_(false); return this._cfg; } }, 0, true);
       AGENTE_APP_ = false;
       envioFondoCerrar_(r);   // sin su sí: «¿Lo envío?» en su chat y en su aviso (r.sin_si)
       try { nUsos = (o.msgs || []).slice(n0).reduce(function (n, m) { return n + (m && m.role === 'assistant' && Array.isArray(m.content) ? m.content.filter(function (b) { return b.type === 'tool_use'; }).length : 0); }, 0); } catch (e) {}
       if (typeof spSinMarkdown_ === 'function') r.respuesta = spSinMarkdown_(r.respuesta);   // el chat y la tarjeta sin ** ni --- (25-nov-2026)
-      opGuardar_(adm, 'alma', 'llamada', r.respuesta, r.hechas, { esfera: r.esfera, subcategoria: r.subcategoria, tema: o.tema || '' });   // la esfera del turno (chat.js) y su tema
+      opGuardar_(adm, 'alma', 'llamada', r.respuesta, r.hechas, { esfera: r.esfera, subcategoria: r.subcategoria, tema: o.tema || '' }, '', r.ui || null);   // la esfera del turno (chat.js) y su tema
     } catch (e) { AGENTE_APP_ = false; r = { respuesta: 'No pude terminar lo que me pediste en la llamada: ' + String(e).slice(0, 150) + '. ¿Lo intentamos de nuevo?', hechas: [], fallo: String(e).slice(0, 150) }; }
     finally { AGENTE_CANAL_ = ''; AGENTE_TEXTO_ = ''; AGENTE_PEDIDO_ = ''; AGENTE_CONF_ = false; ORBITA_ACTUAL_ = null; if (ENVIO_FONDO_) envioFondoCerrar_(r); }
     /* Una sola salida (segundoplano.js): anillo, tema, la tarjeta y su notificación, que no se pierde; con su traza. */

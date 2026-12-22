@@ -1,0 +1,38 @@
+# 146 · Cuando la respuesta son datos que se siguen, Alma pone una Tarjeta de datos; la primera es «Tus tarjetas», por banco y con «Pagado» por moneda
+**Estado:** vigente
+**Fecha:** 18-dic-2026 · **Quién decidió:** Juan (qué: la opción A · Por banco, y «Pagado» en cada una con su récord) · Claude (técnica: cómo)
+
+## Contexto
+Juan le pidió a Alma sus tarjetas divididas por banco, en quetzales y en dólares, y recibió texto. Dijo que debería salir una
+tarjeta donde pueda poner «Pagado» en cada una y que guarde el récord, y que se piense «en el modelo completo, no solo en
+tarjetas». El chat solo sabía pintar preguntas (Tarjeta de acción), el aviso de pago tenía una sola marca por tarjeta aunque
+las dos monedas se pagan aparte, y cada estado de cuenta nuevo borraba lo anterior.
+
+## Decisión
+- **Una pieza general.** El catálogo Spacio AM v1 suma `TarjetaDatos`, `GrupoDatos` y `FilaDato` y la acción `dato.marcar`. La
+  arma la herramienta que leyó el dato (`datosPoner_`), nunca el modelo: Alma dice una frase. Sale con 2 filas o más, o con una
+  que se pueda marcar. En WhatsApp va en texto; en una llamada se oye la frase y la tarjeta queda en el chat.
+- **Marcar no es conversar.** El botón vuelve por `uiAccion_` a la fuente del dato (`datoFuente_`, lista cerrada), que revisa
+  el permiso y guarda. Al leer el chat, cada tarjeta toma el estado de su fuente (`datosAlDia_`): una sola verdad.
+- **«Pagado» por moneda** (`pagadas: { qtz, usd }`) y «Pagué todo». La marca vieja (`pagada`) vale para las dos. Con una moneda
+  pagada, el recordatorio sigue solo con la otra; con todo pagado, se calla y el aviso queda leído.
+- **El periodo va en el id de la fila** (tarjeta, corte y moneda): una tarjeta vieja del chat queda fija y no marca el estado de
+  cuenta siguiente.
+- **El récord** es una propiedad privada del script (`TARJETAS_RECORD`, los 40 estados de cuenta más nuevos), escrita en el mismo
+  lugar que guarda el estado (`tarjGuardar_`). No va a una hoja: los montos siguen sin salir de las Propiedades (Decisión 131).
+
+## Por qué
+Si el modelo escribiera la tabla, un monto mal copiado se vería como dato. Con la herramienta armando la tarjeta, lo que se ve es
+lo que dijo el banco. Y con la fuente guardando su propia marca, el aviso, la voz, el iPad y el chat no se contradicen.
+
+## Lo que no se toca
+- Alma solo lee y marca lo que Juan dice que pagó: nunca paga ni mueve dinero.
+- Solo el administrador principal: lo revisan la herramienta y la fuente, y nunca sale en la respuesta de un issue (el repo es público).
+- La franja de uso del límite no sale: los lectores no traen el límite de crédito y no se inventa. Sale el día que se lea de verdad.
+- No devuelvas «Pagado» a una sola marca por tarjeta, ni mandes el toque como mensaje del chat.
+
+## Dónde vive
+- `apps-script/tarjetadatos.js` (la pieza general) y `apps-script/ui.js` (el contrato y su validación)
+- `apps-script/tarjetas.js` (la marca por moneda, Tus tarjetas y el récord) y `apps-script/agente.js` (la herramienta mis_tarjetas)
+- `js/sa-ui.js` (pintarDatos)
+- Check: `.github/tus-tarjetas.js`

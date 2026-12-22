@@ -238,9 +238,12 @@ function mensajesSinLeerApi_(ses) {
 function mensajeLeidoApi_(ses, b) {
   var adm = vozWebAdmin_(ses); if (!adm) return { ok: false, error: 'usuario' };
   var id = mensajeIdDe_(b && b.id).id; if (!/^[A-Za-z0-9:_.-]{1,120}$/.test(id)) return { ok: false, error: 'id' };
+  mensajeLeidoPoner_(adm, id);
+  return { ok: true };
+}
+function mensajeLeidoPoner_(adm, id) {
   var p = PropertiesService.getScriptProperties(), k = mensajeLeidosK_(adm), l = mensajeLeidos_(adm);
   if (l.indexOf(id) < 0) { l.push(id); p.setProperty(k, JSON.stringify(l.slice(-MENSAJE_LEIDOS_MAX_))); }
-  return { ok: true };
 }
 
 /* ═══ PARA DESPUÉS Y RESPONDER DESDE LA VENTANITA (Juan, 17-dic-2026) ════════════════════════════════════════════════

@@ -5953,6 +5953,7 @@ function opGuardar_(adm, de, canal, texto, acciones, clas, tarjeta, ui) {
   if (typeof secretosTachar_ === 'function') { texto = secretosTexto_(String(texto || '')); acciones = secretosDatos_(acciones); }
   const tx = String(texto || '').slice(0, 4000), esf = (clas && clas.esfera) || '', sub = (clas && clas.esfera && clas.subcategoria) || '', tema = (clas && clas.tema) || '';
   let sup = ui || null;
+  if (sup && typeof datosSellar_ === 'function') sup = datosSellar_(sup, id, tx);   // la Tarjeta de datos toma el id del mensaje y su frase (tarjetadatos.js)
   if (!sup && de === 'alma') { try { sup = uiDeTexto_(tx, 'chat:' + id).superficie; } catch (e) { console.error('uiDeTexto_: ' + e); } }
   hojaOp_().appendRow([ts, adm.email, adm.nombre, de, canal, celdaTexto_(tx), acciones && acciones.length ? JSON.stringify(acciones) : '', id, esf, sub, celdaTexto_(String(tarjeta || '')), tema, sup ? JSON.stringify(sup) : '']);
   if (typeof fluidaHistoriaSumar_ === 'function') fluidaHistoriaSumar_(adm.email, { ts: ts, de: de, texto: tx });   // la conversación reciente de la voz rápida, al día (vozfluida.js)
@@ -6090,7 +6091,10 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
   let resp = formatearMensaje_(turno.texto || (hechas.length ? 'Listo.' : 'Entendido.'));
   try { resp = medirPost('variar', () => canal === 'calle' ? variarVoz_(resp, variarRecientes_(previos)) : variarFrase_(resp, variarRecientes_(previos))); } catch (e) { console.error('variarFrase_: ' + e); }   // sin la misma muletilla dos veces seguidas; en la calle (voz), tampoco frases repetidas (variar.js)
   const fallidas = hechas.filter(a => a.error); if (fallidas.length) resp += '\n\n' + fallidas.map(a => 'No se pudo: ' + a.resumen + ' (' + a.error + ')').join('\n');
-  const alma = medirPost('guardar_alma', () => opGuardar_(adm, 'alma', canal, resp, hechas, turno.clas));
+  /* WhatsApp no pinta la Tarjeta de datos: allá sus filas van en el texto; en el Hub y la app el mensaje sigue siendo la frase. */
+  const uiT = (ag && ag.ui) || null;
+  if (uiT && canal === 'whatsapp') { uiT.createSurface.dataModel.texto = uiSinBloque_(resp); resp += '\n\n' + datosTexto_(uiT); }
+  const alma = medirPost('guardar_alma', () => opGuardar_(adm, 'alma', canal, resp, hechas, turno.clas, '', uiT));
   if (canal === 'whatsapp' && adm.tels.length) waEnviar_(adm.wa || adm.tels[0], resp, { tema: turno.clas.tema || '', conversa: true });   // la respuesta a lo que escribió (Decisión 025)
   const out = { ok: true, yo: yo, alma: alma, tema: turno.clas.tema || '' };
   /* El tema de la conversación (#chat recomendado, 23-nov-2026): la barra de lo fijado lo muestra sola (temaParaChat_ en

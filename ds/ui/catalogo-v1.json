@@ -4,13 +4,14 @@
   "protocolVersion": "1.0",
   "catalogId": "https://hub.spacioam.com/ds/ui/catalogo-v1.json",
   "title": "Spacio AM v1",
-  "description": "El catálogo cerrado de las superficies de Alma (A2UI v1.0): la Tarjeta de acción con sus opciones y sus formularios (Campo, Fecha, Elegir varias). Lo valida el Hub (apps-script/ui.js, uiValidar_) y lo pinta js/sa-ui.js con el Estilo A (#317). La revisión .github/ui-contrato.js comprueba que los límites, íconos, acciones, componentes y reglas de ui.js son los de este archivo.",
-  "instructions": "Una superficie = una Tarjeta de acción (id «root») con 2 a 5 Opcion, o con un solo ElegirVarias. Cada Opcion lleva su acción (event.name de la lista «acciones») y su userMessage (lo que se ve como tu mensaje). Una Opcion con «campo» (P1 A de Juan) abre ese Campo o esa Fecha dentro de la misma tarjeta, con «Enviar» apagado mientras falle una regla @checks; su userMessage es lo escrito ({\"@path\": …}). ElegirVarias (P2 A): filas con check y «Listo (N)»; su fila «otro» abre una Fecha dentro de la tarjeta. El texto del mensaje va en dataModel.texto; el estado en dataModel.resuelto («Resuelto por Ana · B»: la tarjeta se encoge a esa línea, P3 A). El ícono, si falta, lo elige el pintor por el título (SAUi.iconoOpcion).",
+  "description": "El catálogo cerrado de las superficies de Alma (A2UI v1.0): la Tarjeta de acción con sus opciones y sus formularios (Campo, Fecha, Elegir varias), y la Tarjeta de datos con sus grupos y filas. Lo valida el Hub (apps-script/ui.js, uiValidar_) y lo pinta js/sa-ui.js con el Estilo A (#317). La revisión .github/ui-contrato.js comprueba que los límites, íconos, acciones, componentes y reglas de ui.js son los de este archivo.",
+  "instructions": "Una superficie = una Tarjeta de acción (id «root») con 2 a 5 Opcion, o con un solo ElegirVarias. Cada Opcion lleva su acción (event.name de la lista «acciones») y su userMessage (lo que se ve como tu mensaje). Una Opcion con «campo» (P1 A de Juan) abre ese Campo o esa Fecha dentro de la misma tarjeta, con «Enviar» apagado mientras falle una regla @checks; su userMessage es lo escrito ({\"@path\": …}). ElegirVarias (P2 A): filas con check y «Listo (N)»; su fila «otro» abre una Fecha dentro de la tarjeta. El texto del mensaje va en dataModel.texto; el estado en dataModel.resuelto («Resuelto por Ana · B»: la tarjeta se encoge a esa línea, P3 A). El ícono, si falta, lo elige el pintor por el título (SAUi.iconoOpcion). Lo que se sigue (filas con su valor, no una pregunta) es una Tarjeta de datos (raíz «root» TarjetaDatos): GrupoDatos con sus FilaDato. La arma una herramienta del Hub, nunca el modelo. Una fila con «boton» se marca y se desmarca con dato.marcar; lo marcado vive en dataModel.hechos ({ id de la fila: cuándo }) y lo que ya no se toca en dataModel.fijas. Los totales los suma el pintor con las filas sin marcar de esa unidad.",
   "acciones": {
     "chat.elegir": "Tocó una opción de una pregunta de Alma en el chat (context: { opcion (1 a 5), titulo }) o marcó varias con «Listo (N)» (context con lo marcado).",
     "decision.elegir": "Eligió A, B o C en una Decisión del equipo. context: { id, letra }",
     "decision.otra": "Escribió «Otra respuesta…» en una Decisión del equipo; queda como borrador. context: { id, texto }",
-    "pendiente.responder": "Contestó una pregunta del Centro de mando con una opción. context: { id, opcion (1 a 5), titulo }"
+    "pendiente.responder": "Contestó una pregunta del Centro de mando con una opción. context: { id, opcion (1 a 5), titulo }",
+    "dato.marcar": "Marcó o desmarcó filas de una Tarjeta de datos. En la fila: { fuente, fila }. Al volver: { fuente, filas: [fila…], marcar: 1 | 0 }. Va a la fuente que armó la tarjeta, sin pasar por el agente ni dejar un mensaje."
   },
   "limites": {
     "opcionesMin": 2,
@@ -19,7 +20,10 @@
     "detalle": 140,
     "pregunta": 240,
     "userMessage": 200,
-    "texto": 4000
+    "texto": 4000,
+    "grupos": 12,
+    "filas": 40,
+    "valor": 40
   },
   "iconos": [
     "chat",
@@ -247,6 +251,149 @@
         "action"
       ],
       "description": "Elegir varias (ChoicePicker múltiple de A2UI): filas con check y «Listo (N)»."
+    },
+    "TarjetaDatos": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "TarjetaDatos"
+        },
+        "titulo": {
+          "type": "string",
+          "maxLength": 90
+        },
+        "detalle": {
+          "type": "string",
+          "maxLength": 140,
+          "description": "A la derecha del título (de cuándo son los datos)."
+        },
+        "totales": {
+          "type": "array",
+          "maxItems": 3,
+          "items": {
+            "type": "object",
+            "properties": {
+              "etiqueta": {
+                "type": "string",
+                "maxLength": 40
+              },
+              "unidad": {
+                "type": "string",
+                "maxLength": 8
+              }
+            },
+            "required": [
+              "etiqueta",
+              "unidad"
+            ]
+          },
+          "description": "Cada uno suma la «cantidad» de las filas sin marcar de esa unidad."
+        },
+        "children": {
+          "type": "array",
+          "minItems": 1,
+          "maxItems": 12,
+          "items": {
+            "type": "string"
+          },
+          "description": "Los id de sus GrupoDatos, en orden."
+        },
+        "todo": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "El botón del final que marca todas las filas que faltan («Pagué todo»)."
+        },
+        "todoHecho": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "Lo que dice ese botón cuando no falta ninguna."
+        }
+      },
+      "required": [
+        "component",
+        "titulo",
+        "children"
+      ],
+      "description": "Datos para dar seguimiento, con su estado (Decisión 146)."
+    },
+    "GrupoDatos": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "GrupoDatos"
+        },
+        "seccion": {
+          "type": "string",
+          "maxLength": 40,
+          "description": "El encabezado de arriba (el banco); sale una vez si varios grupos seguidos lo comparten."
+        },
+        "titulo": {
+          "type": "string",
+          "maxLength": 90
+        },
+        "detalle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "urgente": {
+          "type": "boolean",
+          "description": "El detalle va en rojo mientras falte una fila por marcar."
+        },
+        "children": {
+          "type": "array",
+          "maxItems": 40,
+          "items": {
+            "type": "string"
+          },
+          "description": "Los id de sus FilaDato."
+        }
+      },
+      "required": [
+        "component",
+        "children"
+      ]
+    },
+    "FilaDato": {
+      "type": "object",
+      "properties": {
+        "component": {
+          "const": "FilaDato"
+        },
+        "etiqueta": {
+          "type": "string",
+          "maxLength": 90
+        },
+        "valor": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "detalle": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "unidad": {
+          "type": "string",
+          "maxLength": 8
+        },
+        "cantidad": {
+          "type": "number",
+          "description": "El valor como número, para los totales."
+        },
+        "boton": {
+          "type": "string",
+          "maxLength": 20,
+          "description": "Lo que dice el botón de la fila («Pagado»). Sin botón, la fila solo se lee."
+        },
+        "action": {
+          "$ref": "https://a2ui.org/specification/v1_0/common_types.json#/$defs/Action",
+          "description": "Solo con «boton»: dato.marcar con context { fuente, fila }."
+        }
+      },
+      "required": [
+        "component",
+        "etiqueta",
+        "valor"
+      ]
     }
   },
   "functions": {},
@@ -267,6 +414,15 @@
         },
         {
           "$ref": "#/components/ElegirVarias"
+        },
+        {
+          "$ref": "#/components/TarjetaDatos"
+        },
+        {
+          "$ref": "#/components/GrupoDatos"
+        },
+        {
+          "$ref": "#/components/FilaDato"
         }
       ]
     },

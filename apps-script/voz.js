@@ -1434,7 +1434,7 @@ function vozSecProcesar_() {
       if (fondo) envioFondoPoner_(fondo);
       try { r = opAgente_(adm, pedido, 'segundo_plano', [], previos); } finally { AGENTE_CONF_ = false; if (fondo) envioFondoCerrar_(r); }   // sin su sí: «¿Lo envío?» en su chat y su aviso
       var turno = chatTurnoCerrar_(adm, [yoF.id], pedido, r); r.respuesta = turno.texto || r.respuesta;
-      opGuardar_(adm, 'alma', 'llamada', r.respuesta, r.hechas, turno.clas);
+      opGuardar_(adm, 'alma', 'llamada', r.respuesta, r.hechas, turno.clas, '', r.ui || null);
     } catch (e) { r = { respuesta: 'No pude terminar lo que me pediste en la llamada: ' + String(e).slice(0, 150) + '. ¿Lo intentamos por aquí?', hechas: [], fallo: String(e).slice(0, 150) }; }
     finally { ORBITA_ACTUAL_ = null; }
     try { if (grupo.some(function (x) { return x.envio; })) vozEnvioFallo_(adm, r, pedido, orbs); } catch (e) { console.error('vozEnvioFallo_: ' + e); }

@@ -343,6 +343,8 @@ function agHerramientas_() {
     T('promesas_abiertas', 'Lo que ALMA le prometió a huéspedes o contactos y sigue pendiente.', {}),
     /* Pagos de Epi (pagosepi.js): solo lee; pendiente de depositar = comprobantes sin soporte de transferencia. */
     T('pagos_epi', 'Pagos de Epi de alguien del equipo: comprobantes, si se depositaron, lo pendiente de depositar y adelantos. Repite cifras. Solo el principal.', { persona: s('Nombre o correo') }, ['persona']),
+    /* Tus tarjetas (tarjetas.js; Decisión 146 (docs/decisiones/146-tarjeta-de-datos.md)): lee lo del estado de cuenta y marca lo que él dice que pagó; nunca paga. */
+    T('mis_tarjetas', 'Tarjetas de crédito de Juan por banco: contado y mínimo en Q y US$, fecha límite y si ya pagó. Sale en una tarjeta con «Pagado». Solo el principal.', { pagado: s('Solo si dice que ya pagó: «BAC en dólares», «todas»'), record: { type: 'boolean', description: 'Meses anteriores' } }),
     /* Reporte del mes (reportemes.js): lo lee de la hoja de Mi; Alma repite sus cifras y nunca las calcula. */
     T('consultas_tema', '% de consultas de una propiedad que pidieron un tema (30 y 60 días). Solo Juan.', { propiedad: s('Edificio'), tema: s('Vacío: parqueo') }, ['propiedad']),
     T('reporte_mes', 'Reporte del mes de una propiedad como lo cierra Mi (noches, estadías, ocupación en %, ADR, ingresos, fee, gastos, depósito en USD, mes anterior). Para ocupación, ingresos o depósito: repite sus cifras tal cual; si el mes no está, no lo calcules. Cada estadía cuenta en su mes de entrada. Solo Juan.',
@@ -1119,6 +1121,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       return rE;
     }
     case 'pagos_epi': { var rPg = pagosEpi_(adm, inp); if (rPg && rPg.ok) ctx.hechas.push({ tipo: 'consulta', resumen: 'Pagos de Epi · ' + rPg.persona + ': pendiente ' + rPg.pendiente_texto }); return rPg; }   // pagosepi.js
+    case 'mis_tarjetas': return tarjHerramienta_(adm, inp, ctx);   // tarjetas.js
     case 'precio_por_noche': return precioPorNoche_(adm, inp);   // precionoche.js
     case 'consultas_tema': return consultasTema_(adm, inp);   // consultastema.js
     case 'ver_resenas': return inp && (inp.responder === true || inp.responder === 'true') ? responderResena_(adm, inp) : verResenas_(adm, inp);   // resenas.js
@@ -1516,7 +1519,7 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
     if (AG_MS_) AG_MS_.corte = Date.now();   // Modo calle: cuánto tarda pasar a segundo plano (calleMs_, tras_corte)
     try {
       /* juan: sus palabras de este turno, para que lo que salga en segundo plano pase por el mismo juez (envioconfirma.js). */
-      var id = vozSeguirGuardar_({ email: adm.email, system: system, msgs: msgs, herr: (tools || []).map(function (t) { return t && (t.name || t.type); }).filter(Boolean), hechas: ctx.hechas, app: AGENTE_APP_, pedido: AGENTE_PEDIDO_, parcial: parcial || null, conf: !!AGENTE_CONF_, conv: AGENTE_CONV_ || '', juan: typeof envioPalabrasTurno_ === 'function' ? envioPalabrasTurno_() : '' });
+      var id = vozSeguirGuardar_({ email: adm.email, system: system, msgs: msgs, herr: (tools || []).map(function (t) { return t && (t.name || t.type); }).filter(Boolean), hechas: ctx.hechas, ui: ctx.ui || null, app: AGENTE_APP_, pedido: AGENTE_PEDIDO_, parcial: parcial || null, conf: !!AGENTE_CONF_, conv: AGENTE_CONV_ || '', juan: typeof envioPalabrasTurno_ === 'function' ? envioPalabrasTurno_() : '' });
       return { respuesta: '', hechas: ctx.hechas, seguira: true, id: id };
     } catch (e) { console.error('vozSeguirGuardar_ (sigo en la llamada): ' + (e.stack || e)); AGENTE_PLAZO_ = 0; return null; }
   };
@@ -1637,7 +1640,7 @@ function agCerrarTurno_(adm, final, ctx) {
     else pendEncolar_(adm, AGENTE_TEXTO_ || AGENTE_PEDIDO_, txtSp, AGENTE_CANAL_, { conf: AGENTE_CONF_ });   // a Pendientes (pendientes.js)
   } catch (e) { console.error('agCerrarTurno_ segundo plano: ' + e); }
   if (AG_MS_) AG_MS_.cierre = Date.now() - tCierre;
-  return { respuesta: respFinal, hechas: ctx.hechas, esfera: et.esfera, subcategoria: et.subcategoria, micro: mt.micro, nivel: nv.nivel, noPudo: ctx.noPudo || [], tema: tg.tag, destinos: ctx.destinos || [], sugerida: sg.sugerida };
+  return { respuesta: respFinal, hechas: ctx.hechas, esfera: et.esfera, subcategoria: et.subcategoria, micro: mt.micro, nivel: nv.nivel, noPudo: ctx.noPudo || [], tema: tg.tag, destinos: ctx.destinos || [], sugerida: sg.sugerida, ui: ctx.ui || null };   // ui: la Tarjeta de datos que dejó una herramienta (tarjetadatos.js)
 }
 
 /* Foto liviana de Epi para el agente (Epi tarda 20-35 s en devolver su configuración completa de 1 MB).

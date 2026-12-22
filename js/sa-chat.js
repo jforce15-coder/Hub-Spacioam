@@ -358,7 +358,7 @@
         if (sup) {
           /* Tocar: la action vuelve al Hub (o.alAccion); en una superficie local (mensaje viejo), como siempre, el título. */
           var local = /^chat:local/.test(sup.createSurface.surfaceId);
-          var tj = UI().pintar(sup, { doc: doc, alAccion: function (a) {
+          var tj = UI().pintar(sup, { doc: doc, alDato: o.alDato, alAccion: function (a) {
             if (!local && o.alAccion) o.alAccion(a); else if (o.alElegir) o.alElegir(a.userMessage);
           } });
           if (tj) cuerpo.appendChild(tj);
@@ -454,6 +454,8 @@
       /* La action de una superficie del Hub (A2UI): quien usa el chat decide (sa-nav.js: en una llamada va como texto); si
          no, va al Hub con api.accion; sin api.accion (una página vieja), como texto. */
       alAccion: function (a) { if (o.alAccion) o.alAccion(a); else if (o.api && o.api.accion) u.accion(a); else if (o.alElegir) o.alElegir(a.userMessage); else u.enviar(a.userMessage); },
+      /* Marcar en una Tarjeta de datos («Pagado»): directo al Hub, sin mensaje tuyo ni «escribiendo», también en una llamada. */
+      alDato: o.api && o.api.accion ? function (a) { return o.api.accion(a); } : null,
       alAbrir: o.alAbrir, estilo: o.estilo, alPensando: o.alPensando,
       alPintar: function () { if (!pintando) { o.hilo.scrollTop = o.hilo.scrollHeight; abajo = true; } }
     });

@@ -236,10 +236,10 @@
 <link rel="stylesheet" href="ds/styles.css">
 <link rel="stylesheet" href="ds/esqueleto.css">
 <link rel="stylesheet" href="ds/movimiento.css?v=2026-12-10-crece">
-<link rel="stylesheet" href="ds/chat.css?v=2026-12-18-chat-c">
+<link rel="stylesheet" href="ds/chat.css?v=2026-12-22-datos">
 <script src="ds/bundle.js"></script>
 <script src="ds/movimiento.js?v=2026-12-12-giro-sin-cortes"></script>
-<script src="js/sa-nav.js?v=2026-12-18-capas141b"></script>
+<script src="js/sa-nav.js?v=2026-12-22-datos"></script>
 <script src="js/alma-voz.js?v=2026-12-18-pasosweb"></script>
 <script src="js/sw-reg.js?v=2026-10-18a"></script>
   <script src="js/sa-auth-client.js?v=2026-12-05-sesion"></script>
@@ -247,8 +247,8 @@
 <script src="js/sa-busca.js?v=2026-11-27-conv"></script>
 <script src="js/sa-fotos.js?v=2026-11-27-fotos-alma"></script>
 <script src="js/sa-compositor.js?v=2026-12-17-guardar"></script>
-<script src="js/sa-ui.js?v=2026-12-02-horas"></script>
-<script src="js/sa-chat.js?v=2026-12-18-chat-c"></script>
+<script src="js/sa-ui.js?v=2026-12-22-datos"></script>
+<script src="js/sa-chat.js?v=2026-12-22-datos"></script>
 <script src="js/push.js?v=2026-12-17-destino"></script>
 <script src="js/sched-engine.js?v=2026-10-18a"></script>
 <style>
@@ -2340,6 +2340,8 @@
                               </sc-for>
                             </div>
                           </sc-if>
+                          <!-- La Tarjeta de datos (Decisión 146): la pinta SAUi.pintar aquí dentro, igual que en la app. -->
+                          <sc-if value="{{ m.hayDatos }}" hint-placeholder-val="{{ false }}"><div ref="{{ m.datosRef }}" class="sa-ui-datos-lugar"></div></sc-if>
                           <!-- P3 A (#1113): una tarjeta resuelta se encoge a una línea «Resuelto por Ana · B». -->
                           <sc-if value="{{ m.hayResuelto }}" hint-placeholder-val="{{ false }}">
                             <div class="sa-ui-resuelto" role="status"><span class="sa-ui-ok"><x-import component-from-global-scope="SpacioAMDesignSystem_2c08fe.Icon" name="check" size="16" color="currentColor" hint-size="16px,16px"></x-import></span><span><b>{{ m.resueltoTxt }}</b></span></div>
@@ -7842,6 +7844,13 @@ class Component extends DCLogic {
           var fotA = SAChat.fotos ? SAChat.fotos(it.texto) : null;
           if (fotA) { it.texto = fotA.texto; it.hayTexto = !!fotA.texto; if (fotA.fotos.length) { it.hayFotos = true; it.fotos = fotA.fotos.map(function (f) { return self.fotoVista(f.src); }); } }
           var opcA = supA && !supA.resuelto && supA.opciones.length ? supA : null;
+          if (supA && supA.tabla) {
+            it.hayDatos = true;
+            it.datosRef = function (el) {   // el mismo mensaje no se vuelve a pintar: lo marcado y el foco se quedan
+              if (!el || el._ui === m.ui) return; el._ui = m.ui; el.textContent = "";
+              var tD = SAUi.pintar(m.ui, { doc: document, alDato: function (a) { return self.hubApi("uiAccion", { accion: a, canal: "hub" }); } }); if (tD) el.appendChild(tD);
+            };
+          }
           if (supA && supA.resuelto) { it.hayResuelto = true; it.resueltoTxt = supA.resuelto; }
           if (opcA) {
             it.hayOpciones = true;

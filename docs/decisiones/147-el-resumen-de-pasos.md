@@ -46,9 +46,10 @@ redactara la IA, costarían en cada mensaje y podrían contar algo que no pasó.
 - `apps-script/pasosresumen.js`; lo llaman agente.js y rapido.js (anotar), Código.js (guardar y «Seguir»), chat.js y
   ui.js (chat), paraclaude.js y piensa.js. Los borradores: enviohuesped.js, prometer.js, consultas.js, chat.js y envioconfirma.js.
 - `js/sa-pasos.js`; lo usan js/sa-chat.js y js/alma-piensa.js. «Seguir» pasa por js/alma-client.js y js/sa-nav.js.
-- Check: `.github/resumen-pasos.js`
+- Check: `.github/resumen-pasos.js` y, con navegador, `.github/resumen-pasos-navegador.js` (bots, después de unir)
 
 ## Cómo se revisó
 Con dobles sobre las funciones reales, y con capturas de datos de ejemplo en iPhone (390 px), iPad (1024 y 1366 px) y
-computadora (1440 px): en curso, terminado, con error, sin pasos, ampliado y con el campo abierto. El teclado se probó
-achicando el chat en el navegador; en un iPhone de verdad, todavía no.
+computadora (1440 px): en curso, terminado, con error, sin pasos, ampliado y con el campo abierto. El teclado se mide en
+la página de verdad con `.github/resumen-pasos-navegador.js` (390 × 844; la ventana que se achica, como en la app, y solo el
+visor, como en Safari): el campo, «Enviar» y los pasos a la vista y sin la roca encima. En un iPhone de verdad, todavía no.

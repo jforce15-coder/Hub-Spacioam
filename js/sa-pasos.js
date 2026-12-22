@@ -37,7 +37,9 @@
     ".sa-pasos:not(.abierto) .sa-pasos-l,.sa-pasos.abierto .sa-pasos-det{display:none}.sa-pasos.abierto .sa-pasos-pie{margin-top:0}",
     ".sa-pasos-seg{margin-left:auto}.sa-pasos-seg,.sa-pasos-env{flex:none;min-height:44px;margin-top:0;margin-bottom:0;padding:0 18px;border:0;border-radius:22px;font-weight:600;font-size:13px;color:#fff;background:#3E3F3F}",
     ".sa-pasos-seg:active,.sa-pasos-env:active{scale:.97}.sa-pasos-env:disabled{opacity:.45;cursor:default}",
-    ".sa-pasos-f{display:flex;gap:8px;margin:10px 0 0;scroll-margin:12px}.sa-pasos-f[hidden]{display:none}",
+    ".sa-pasos-f{display:flex;gap:8px;margin:10px 0 0;scroll-margin:12px}.sa-pasos .sa-pasos-f[hidden]{display:none}",
+    /* el chat (.san-chat form, js/sa-nav.js) le pone a todo formulario fondo, borde y aire de su cuadro: aquí no van */
+    ".sa-pasos .sa-pasos-f.sa-pasos-f{margin:10px 0 0;padding:0;border:0;background:none}",
     /* 16 px: con menos, el iPhone agranda la página al tocarlo */
     ".sa-pasos-f input{flex:1;min-width:0;min-height:44px;box-sizing:border-box;margin:0;padding:0 16px;border:1px solid #CFC7C0;border-radius:22px;font:500 16px Montserrat,system-ui,sans-serif;color:#3E3F3F;background:#fff}.sa-pasos-f input:focus{outline:2px solid #B3553E;outline-offset:1px}",
     ".sa-pasos.sigue .sa-pasos-seg{display:none}",
@@ -73,14 +75,24 @@
     var s = doc.createElement("style"); s.id = "sa-pasos-css"; s.textContent = CSS; doc.head.appendChild(s);
   };
   /* Lleva algo a lo que se ve: su contenedor lo acerca y, con el teclado del iPhone encima (visualViewport más bajo que la
-     página), se corre lo que falte. */
+     página), se corre lo que falte. En Safari la página no se achica: si la tarjeta es lo último del hilo ya no queda qué
+     correr, y se le abre al contenedor un hueco abajo mientras escribes (sinHueco lo quita). */
+  var hueco = null;
+  var sinHueco = function () { if (hueco) hueco.e.style.paddingBottom = hueco.antes; hueco = null; };
   var aLaVista = function (e) {
     if (!e || !e.scrollIntoView) return; e.scrollIntoView({ block: "nearest" });
     var vv = raiz.visualViewport; if (!vv) return;
-    var falta = e.getBoundingClientRect().bottom + 12 - (vv.offsetTop + vv.height);
+    /* En el chat de Safari la roca sube con el teclado (su lugar, .san-send, quedó debajo de él): el campo va encima de ella. */
+    var ve = vv.offsetTop + vv.height, ch = e.closest && e.closest(".san-chat"), lr = ch && ch.querySelector(".san-send"), rr = lr && lr.getBoundingClientRect();
+    var falta = e.getBoundingClientRect().bottom + (rr && rr.height && rr.bottom > ve + 1 ? Math.round(rr.height * 1.2) + 16 : 12) - ve;
     for (var p = e.parentElement; falta > 0 && p; p = p.parentElement) {
       if (p.scrollHeight > p.clientHeight + 1 && /auto|scroll/.test(raiz.getComputedStyle(p).overflowY)) { var a = p.scrollTop; p.scrollTop += falta; falta -= p.scrollTop - a; }
     }
+    if (falta <= 0 || !escribiendo(e.ownerDocument)) return;
+    p = e.parentElement; while (p && !/auto|scroll/.test(raiz.getComputedStyle(p).overflowY)) p = p.parentElement;
+    if (!p) return;
+    if (!hueco) hueco = { e: p, antes: p.style.paddingBottom };
+    hueco.e.style.paddingBottom = parseFloat(raiz.getComputedStyle(hueco.e).paddingBottom) + Math.ceil(falta) + "px"; hueco.e.scrollTop = hueco.e.scrollHeight;
   };
   /* Mientras el campo tiene el foco: el alto del teclado queda en --sa-teclado (Lo que pienso lo suma abajo, js/alma-piensa.js)
      y el campo se mantiene a la vista. Al perder el foco, o si repintaron el chat, se quita todo. */
@@ -88,10 +100,11 @@
     var vv = raiz.visualViewport, root = doc.documentElement; if (!vv || !vv.addEventListener) return;
     var va = function () {
       if (!c.isConnected) { fuera(); return; }
-      root.style.setProperty("--sa-teclado", Math.max(0, Math.round(raiz.innerHeight - vv.offsetTop - vv.height)) + "px"); aLaVista(f);
+      root.style.setProperty("--sa-teclado", Math.max(0, Math.round(raiz.innerHeight - vv.offsetTop - vv.height)) + "px"); sinHueco(); aLaVista(f);
     };
-    var fuera = function () { vv.removeEventListener("resize", va); root.style.removeProperty("--sa-teclado"); };
-    c.addEventListener("focus", function () { vv.addEventListener("resize", va); va(); });
+    /* «scroll» también: Safari corre la página después de subir el teclado */
+    var fuera = function () { vv.removeEventListener("resize", va); vv.removeEventListener("scroll", va); sinHueco(); root.style.removeProperty("--sa-teclado"); };
+    c.addEventListener("focus", function () { vv.addEventListener("resize", va); vv.addEventListener("scroll", va); va(); });
     c.addEventListener("blur", fuera);
   };
 
@@ -184,12 +197,12 @@
   };
   var pide = function (que) { return function (r, v) { return r && r._sa ? r._sa[que](v) : null; }; };
   /* ¿Se está escribiendo en una tarjeta? Entonces el chat no baja al final. */
-  var escribiendo = function (doc) { var a = doc.activeElement; return !!(a && a.tagName === "INPUT" && a.closest && a.closest(".sa-pasos")); };
+  var escribiendo = function (doc) { var a = doc.activeElement; return !!(a && a.tagName === "INPUT" && a.closest && a.closest(".sa-pasos, .sa-ui-pide")); };   // .sa-ui-pide: el campo de una Tarjeta de datos (js/sa-ui.js)
 
   /* El contenedor cambió de alto (subió el teclado): el campo en el que escribes sigue a la vista. */
-  var acercar = function (doc) { if (escribiendo(doc)) aLaVista(doc.activeElement.closest(".sa-pasos-f")); };
+  var acercar = function (doc) { if (escribiendo(doc)) aLaVista(doc.activeElement.closest(".sa-pasos-f, .sa-ui-pide")); };
 
-  var SAPasos = { pintar: pintar, apagar: pide("apagar"), suena: pide("suena"), encoger: pide("encoger"), estado: pide("estado"), poner: pide("poner"), escribiendo: escribiendo, acercar: acercar, cuando: cuando, linea: linea, titulo: titulo, valido: valido, estilos: function () { return CSS; } };
+  var SAPasos = { pintar: pintar, apagar: pide("apagar"), suena: pide("suena"), encoger: pide("encoger"), estado: pide("estado"), poner: pide("poner"), escribiendo: escribiendo, acercar: acercar, teclado: conTeclado, cuando: cuando, linea: linea, titulo: titulo, valido: valido, estilos: function () { return CSS; } };
   if (typeof module !== "undefined" && module.exports) module.exports = SAPasos;
   raiz.SAPasos = SAPasos;
 })(typeof window !== "undefined" ? window : globalThis);

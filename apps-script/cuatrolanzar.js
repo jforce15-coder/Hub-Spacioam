@@ -891,7 +891,7 @@ function cuatroHerramienta_(adm, inp) {
    instrucción), explicar (la página en simple) y falta (qué le falta para terminar el trámite). Los 4 abren la misma
    página en su propia pestaña: nunca la sesión ni la pestaña de Juan. Decisión 079. ── */
 var CUATRO_L_PAGINA_ = {
-  rellenar: { obj: 'Rellenar el formulario de ', pide: false, regla: 'Rellena solo lo que Juan dio o lo que Alma pasó en el contexto; lo que falte, y cualquier clave o dato de tarjeta, queda como «Te toca a ti». No envíes ni pagues: déjalo listo y pide su sí.' },
+  rellenar: { obj: 'Rellenar el formulario de ', pide: false, regla: 'Rellena con la Ficha de mis datos de este contexto y con lo que Juan dio; lo que falte, y cualquier clave o dato de tarjeta, queda como «Te toca a ti». No envíes ni pagues: déjalo listo y pide su sí. En tu resumen di qué campos llenaste y de qué fuente, sin repetir los valores: Juan los ve en la página.' },
   navegar: { obj: 'En ', pide: true, regla: 'Encuentra en esa página (o desde ella) lo que Juan busca y déjalo abierto en la pestaña, con un paso que diga dónde está.' },
   trabajar: { obj: 'Desde ', pide: true, regla: 'Trabaja con la instrucción de Juan; nada se envía, se paga ni se borra sin su sí.' },
   explicar: { obj: 'Explicarle a Juan en simple ', pide: false, regla: 'Lee la página y explícala en 3 a 5 líneas simples: qué es, qué pide y qué sigue.' },
@@ -944,9 +944,15 @@ function cuatroPaginaPedir_(adm, pg) {
   if (m.sinPagina && pg.pasos != null) { tp = tramitePasos_(pg.pasos); if (!tp.ok) return tp; plan = '\nPlan que Juan revisó y aprobó (síguelo en orden):\n' + tramitePlanTexto_(tp.pasos); }
   var ctx = m.sinPagina ? 'Juan tocó Los 4 y, en la Pregunta de Los 4 (el Navegador), pidió una tarea de varios pasos.\nLo que pidió: ' + que + plan + '\nRegla: ' + m.regla
     : 'Juan tocó Los 4 en esta página y eligió «' + pg.modo + '».\nPágina: ' + url.split('#')[0] + (titulo ? '\nTítulo: ' + titulo : '') + (que ? '\nLo que pidió: ' + que : '') + '\nRegla: ' + m.regla;
+  /* «Rellenar mis datos» y la tarea de varios pasos (un trámite pide tus datos): la Ficha de mis datos va en el contexto
+     (lo privado lo trae Alma, Decisión 080; Decisión 151, fichamia.js).
+     Decisión 151 (docs/decisiones/151-ficha-de-mis-datos.md) */
+  var ficha = (pg.modo === 'rellenar' || m.sinPagina) && typeof fichaMiaContexto_ === 'function' ? fichaMiaContexto_(adm) : '';
+  if (ficha) ctx += '\n' + ficha;
   /* Los pasos previos salen ya como partes propias (Decisión 124) y el trámite guarda sus pasos para la isla (tramitepasos.js). */
   var r = cuatroTramiteLanzar_(adm, objetivo, que, tp, 'pagina', { contexto: ctx, titulo_contexto: m.sinPagina ? 'Juan lo pidió desde la Pregunta de Los 4' : 'Juan lo pidió desde la página que tenía abierta' });
   if (r.ok) r.que = (r.previos ? (r.previos === 1 ? 'El paso previo ya empezó. ' : 'Los ' + r.previos + ' pasos previos ya empezaron. ') : '') + (r.en_cola ? 'Los 4 lo tienen en la cola.' : 'Los 4 ya lo tienen.') + ' Lo ves en Los 4; nada se envía ni se paga sin tu sí.';
+  if (r.ok && pg.modo === 'rellenar' && typeof FICHA_MIA_PAGINA_ !== 'undefined') { r.ficha = FICHA_MIA_PAGINA_; r.que += ficha ? ' Usan tu ficha: si un dato está mal, corrígelo en Mis datos.' : ficha === null ? ' No pude leer tu ficha: rellenan solo con lo que les diste.' : ' Tu ficha está vacía: llénala en Mis datos y la próxima vez la usan.'; }
   return r;
 }
 /* «¿Cómo van los 4?» en simple, para que Alma lo cuente. */

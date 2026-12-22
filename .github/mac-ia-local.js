@@ -73,7 +73,7 @@ const ctx = { console };
 vm.createContext(ctx);
 vm.runInContext(CUA.split('\n').filter((l) => /^var CUATRO_LLAVE_RE_/.test(l)).join('\n'), ctx);   // Decisión 116 (docs/decisiones/116-los-4-bloquean-el-valor-de-una-llave.md)
 vm.runInContext(sacar(CUA, 'cuatroPareceLlave_'), ctx);
-vm.runInContext(sacar(CUA, 'cuatroSecreto_'), ctx);
+vm.runInContext(sacar(CUA, 'cuatroPareceTarjeta_'), ctx); vm.runInContext(sacar(CUA, 'cuatroSecreto_'), ctx);
 vm.runInContext(leer('apps-script/secretos.js'), ctx);
 vm.runInContext(ESC.split('\n').filter((l) => /^var ESC_/.test(l)).join('\n'), ctx);
 ['escRevisar_', 'escRiesgo_', 'escTachar_', 'escOrdenar_'].forEach((n) => vm.runInContext(sacar(ESC, n), ctx));
@@ -126,7 +126,7 @@ const f = { console: { log() {}, error() {} }, Date, JSON, Math,
 vm.createContext(f);
 vm.runInContext(leer('apps-script/candado.js'), f);
 vm.runInContext(CUA.split('\n').filter((l) => /^var CUATRO_LLAVE_RE_/.test(l)).join('\n'), f);   // Decisión 116 (docs/decisiones/116-los-4-bloquean-el-valor-de-una-llave.md)
-['cuatroPareceLlave_', 'cuatroSecreto_'].forEach((n) => vm.runInContext(sacar(CUA, n), f));
+['cuatroPareceLlave_', 'cuatroPareceTarjeta_', 'cuatroSecreto_'].forEach((n) => vm.runInContext(sacar(CUA, n), f));
 vm.runInContext(sacar(leer('apps-script/sesiones.js'), 'sesLlaveIgual_'), f);
 vm.runInContext(sacar(LLA, 'llave_'), f);
 vm.runInContext(leer('apps-script/secretos.js'), f);

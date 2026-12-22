@@ -1,5 +1,9 @@
 # 067 · Clubs › Grupo privado: un módulo nativo en su carpeta, con el servidor detrás de una interfaz y primero un grupo de ejemplo
 **Estado:** vigente
+**Enmienda:** 22-dic-2026: tinta de Juan del 17-dic-2026 para la fase 2: P4 **Sacar por votación** (los votos de «Sacar» pasan
+de la mitad del peso de todo el grupo, con 48 h para votar), P5 voto secreto (se ve el peso de cada persona y la barra del total,
+nunca qué votó cada uno) y P7 cifrado de punta a punta en el grupo y su Carpeta (el Resumen del grupo lo arma cada teléfono). La
+evaluación de la plataforma (servidor, cuentas, moderación, Apple y costo) está en specs/2026-12-22-clubs-plataforma.
 **Fecha:** 16-dic-2026 · **Quién decidió:** Juan (construir ya; el Grupo privado como el banco v2 con sus cambios; tope de
 10 s; «el tema de costos lo vemos después»); el cómo (módulo nativo, Ventanilla, interfaz del servidor, fases), Claude (técnica)
 

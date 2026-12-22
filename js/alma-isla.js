@@ -585,7 +585,7 @@
     despues(function () {
       if (S.actual !== a || !S.ap) return;
       e.classList.add("avisa");
-      ponerForma(llenarLinea(a));                         // la isla crece (forma; en la simulada, el morph elástico)
+      ponerForma(llenarLinea(a)); sonar("isla-abre");    // la isla crece (forma; en la simulada, el morph elástico) y suena a goma
       e.classList.add("lleno");
       horaPoner();
       if (e.getAttribute("data-ve") !== "texto") sentar(false, false);   // Alma escuchando: Los 4 se corren junto a su forma   // en el iPhone la línea llega a la hora; Alma escuchando no (Decisión 059)
@@ -602,7 +602,7 @@
     despues(function () {
       S.actual = null; S.medida = null; S.desde = 0; verQue();
       e.classList.remove("avisa");
-      ponerForma(reposoForma()); pulso(null, "vuelve");
+      ponerForma(reposoForma()); pulso(null, "vuelve"); sonar("isla-cierra");
       var f = $q(".i4-f"); f.tabIndex = S.ap && S.ap.tipo === "ipad" ? 0 : -1; f.setAttribute("aria-label", S.v ? "Los 4 Fantásticos" : "Avisos de Alma");
       despues(function () {
         sentar(false, true); if (!hayAlgo() && !simulada()) { e.hidden = true; marcar(); horaPoner(); }
@@ -690,6 +690,9 @@
     t.innerHTML = html; t.className = "i4-tar sa-aviso";
     ponerTarjeta(t, (a.quien || "Alma") + (a.etiqueta ? " " + a.etiqueta : ""));
   }
+  /* Sonidos de Alma (Hub specs/2026-12-18-sonidos-de-alma): la isla suena a goma por la única puerta, SANav.sonido; las
+     reglas de calma (repetido en 2,5 s, encimado, llamada, conferencia) viven allí y en la app, no aquí. */
+  function sonar(m) { try { if (w.SANav && SANav.sonido) SANav.sonido(m); } catch (e) {} }
   function ponerTarjeta(t, etiqueta) {
     /* debajo de la barra de la app; el pico apunta a la isla */
     var ap = S.ap, cx = ap.isla.x + ap.isla.w / 2, cw = Math.min(340, ap.ancho - 24), bar = d.getElementById("ini-arriba"), top = ap.arriba + 60;
@@ -697,11 +700,11 @@
     var left = Math.max(12, Math.min(cx - cw / 2, ap.ancho - cw - 12));
     t.style.width = cw + "px"; t.style.left = left + "px"; t.style.top = top + "px"; t.style.setProperty("--pico", Math.max(18, Math.min(cw - 18, cx - left)) + "px");
     t.setAttribute("aria-label", etiqueta);
-    S.el.classList.add("abierta"); void t.offsetWidth; t.classList.add("ve");
+    S.el.classList.add("abierta"); void t.offsetWidth; t.classList.add("ve"); sonar("isla-abre");
   }
   function cerrarTarjeta(sinSeguir) {
     var t = $q(".i4-tar"); if (!S.abierta) return;
-    S.abierta = null; S.abiertaAviso = null; if (t) t.classList.remove("ve"); if (S.el) S.el.classList.remove("abierta");
+    S.abierta = null; S.abiertaAviso = null; if (t) t.classList.remove("ve"); if (S.el) S.el.classList.remove("abierta"); sonar("isla-cierra");
     if (sinSeguir) return;
     if (S.actual && !S.actual.fijo) recoger(S.actual); else despues(siguiente, ms(600));
   }
@@ -715,6 +718,7 @@
       var bs = $all(".i4-tar button"); bs.forEach(function (x) { x.disabled = true; });
       hub("sesiones", { op: "permiso", rol: r, si: q === "si" }).then(function (j) {
         if (j && j.ok) {
+          if (q === "si") sonar("clave");   // el sí que aprueba ya llegó al Hub: botón clave (piedra)
           S.respondido[r] = true;
           if (S.actual && S.actual.rol === r) S.actual.fijo = false;
           cerrarTarjeta();

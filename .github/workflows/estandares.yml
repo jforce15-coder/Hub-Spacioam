@@ -1055,6 +1055,9 @@ jobs:
         # 5-dic-2026: «está demasiado pequeña la visualización del mock», «en todas las pruebas debemos usar este diseño»,
         # «seleccionar una opción necesita un botón adicional» y «tenemos que tener un micrófono en todos lados».
         run: node .github/armazon-prueba.js
+      - name: Sonidos de Alma, una sola puerta, sus reglas de calma y los 9 sonidos de Madera tibia
+        # 18-dic-2026: «minimalistas, no intrusivos, sutiles… sólo para algunos momentos importantes» (Decisión 154).
+        run: node .github/sonidos-alma.js
       - name: Elegir es instantáneo y nunca se pierde, la cola sin pérdidas del aparato y el Hub sin duplicar
         # 18-dic-2026: «al seleccionar ya quisiera salir de esa pantalla… esa elección nunca la perdemos» (Decisión 137).
         run: node .github/elegir-instantaneo.js

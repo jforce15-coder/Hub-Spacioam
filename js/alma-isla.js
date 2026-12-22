@@ -64,6 +64,7 @@
   function despues(f, t) { var id = setTimeout(f, t); S.t.push(id); return id; }
   function limpiarT() { S.t.forEach(clearTimeout); S.t = []; }
   function esc(t) { return String(t == null ? "" : t).replace(/[&<>"]/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]; }); }
+  function pedirAparato() { nativa({ accion: "isla", aparato: "?" }); }   // la batería y la señal de ahora (Decisión 155)
   function nativa(m) { try { if (w.webkit && webkit.messageHandlers && webkit.messageHandlers.alma) webkit.messageHandlers.alma.postMessage(m); } catch (e) {} }
   function col(r) { try { return w.AlmaCuatroColores.roles[r][3]; } catch (e) { return "#E9826A"; } }
   /* la chispa del sol de Alma, la misma de la barra (barraPintar la presta); su degradado con id propio: el de la barra
@@ -238,26 +239,26 @@
     /* LA ISLA CON SEÑAL Y BATERÍA (Decisión 155, docs/decisiones/155-isla-con-bateria-y-senal.md; Juan eligió «A · Isla
        ancha: todo adentro, en blanco»): en el inicio del iPhone la isla se ensancha (AlmaIslaReglas.aparatoAncho) y adentro
        de lo negro van la señal (3 barritas) y la pila con su número, en blanco, sin la hora. Es una capa sin vidrio, sin
-       toques (pasan a la isla) y sin bucles: al cambiar de nivel, una transición corta. El número va en blanco sobre lo
+       toques (pasan a la isla) y sin bucles: al cambiar de nivel, una transición corta con el reloj de Alma (var(--i4-t)). El número va en blanco sobre lo
        negro y en negro sobre el relleno (dos capas, la negra recortada al ancho del relleno): se lee siempre. */
-    ".isla4 .i4-ap { position: fixed; z-index: 3; display: none; pointer-events: none; color: #fff; opacity: 0; transition: opacity .2s ease; }",
-    ".isla4.aparato .i4-ap { display: block; } .isla4.aparato.ve-ap .i4-ap { opacity: 1; transition: opacity .2s ease calc(var(--i4-t) * .5); }",
+    ".isla4 .i4-ap { position: fixed; z-index: 3; display: none; pointer-events: none; color: #fff; opacity: 0; transition: opacity calc(var(--i4-t) * .3) ease; }",
+    ".isla4.aparato .i4-ap { display: block; } .isla4.aparato.ve-ap .i4-ap { opacity: 1; transition: opacity calc(var(--i4-t) * .3) ease calc(var(--i4-t) * .5); }",
     ".isla4[data-ve=\"texto\"] .i4-ap, .isla4[data-ve=\"nada\"] .i4-ap, .isla4.avisa .i4-ap, .isla4.crece .i4-ap { opacity: 0 !important; transition: none; }",
     ".isla4.aparato .i4-f { opacity: 1; pointer-events: auto; }",
-    ".isla4 .i4-ap .lz { position: absolute; top: 0; bottom: 0; display: flex; align-items: center; justify-content: center; gap: 6px; }",
+    ".isla4 .i4-ap .lz { position: absolute; top: 0; bottom: 0; box-sizing: border-box; display: flex; align-items: center; gap: 6px; }",
     ".isla4 .i4-senal { display: flex; align-items: flex-end; gap: 2px; width: 15px; height: 11px; position: relative; }",
-    ".isla4 .i4-senal i { display: block; width: 3.5px; border-radius: 1px; background: #fff; transition: opacity .2s ease; }",
+    ".isla4 .i4-senal i { display: block; width: 3.5px; border-radius: 1px; background: #fff; transition: opacity calc(var(--i4-t) * .3) ease; }",
     ".isla4 .i4-senal i:nth-child(1) { height: 4px; } .isla4 .i4-senal i:nth-child(2) { height: 7.5px; } .isla4 .i4-senal i:nth-child(3) { height: 11px; }",
-    ".isla4 .i4-senal i.off { opacity: .3; }",
+    ".isla4 .i4-senal i.off { opacity: .4; }",
     ".isla4 .i4-senal b { display: none; position: absolute; left: -1px; top: 4.5px; width: 17px; height: 1.6px; border-radius: 1px; background: #fff; transform: rotate(-35deg); }",
     ".isla4 .i4-senal[data-n=\"0\"] b { display: block; }",
     ".isla4 .i4-bat { display: flex; align-items: center; gap: 2px; font: 600 9px/1 var(--i4-sis); font-variant-numeric: tabular-nums; letter-spacing: -.02em; }",
     ".isla4 .i4-bat .cu { position: relative; display: block; width: 25px; height: 12px; box-sizing: border-box; border-radius: 3.5px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.55); overflow: hidden; }",
-    ".isla4 .i4-bat .re { position: absolute; left: 1.5px; top: 1.5px; bottom: 1.5px; width: calc((100% - 3px) * var(--b, 1)); border-radius: 2px; background: var(--bc, #fff); overflow: hidden; transition: width .2s ease, background-color .2s ease; }",
-    ".isla4 .i4-bat .n { position: absolute; left: 0; top: 0; width: 25px; height: 12px; line-height: 12.5px; text-align: center; color: #fff; }",
+    ".isla4 .i4-bat .re { position: absolute; left: 1.5px; top: 1.5px; bottom: 1.5px; width: calc((100% - 3px) * var(--b, 1)); border-radius: 2px; background: var(--bc, #fff); overflow: hidden; transition: width calc(var(--i4-t) * .45) ease, background-color calc(var(--i4-t) * .45) ease; }",
+    ".isla4 .i4-bat .n { position: absolute; left: 0; top: 0; width: 25px; height: 12px; display: flex; align-items: center; justify-content: center; gap: .5px; line-height: 12.5px; color: #fff; }",
+    ".isla4 .i4-bat .n svg { width: 4.5px; height: 7px; flex: none; }",
     ".isla4 .i4-bat .re .n { left: -1.5px; top: -1.5px; color: #000; }",
     ".isla4 .i4-bat .pu { display: block; width: 1.5px; height: 4px; border-radius: 0 1px 1px 0; background: rgba(255,255,255,.55); }",
-    ".isla4 .i4-bat .ra { display: none; width: 6px; height: 9px; } .isla4 .i4-bat[data-carga] .ra { display: block; }",
     "@media (prefers-reduced-motion: reduce) { .isla4 .i4-ap, .isla4 .i4-senal i, .isla4 .i4-bat .re { transition: none !important; } }",
     "@media (prefers-reduced-motion: reduce) { .isla4 .i4-f, .isla4 .i4-u, .isla4 .i4-tar, .isla4 .i4-ln, .isla4 .i4-adj, .isla4 .i4-roca { transition: none !important; } .isla4 .i4-a, .isla4 .aro, .isla4 .pt.vivo, .isla4 .i4-oye { animation: none !important; } }"
   ].join("\n");
@@ -286,7 +287,7 @@
     } catch (x) { S.esp = null; }
     verQue();   // o Los 4 o el texto (Decisión 142)
     nativa({ accion: "isla", tapada: "?" });   // la página cargó: la app vuelve a decir si una pantalla suya la tapa (Decisión 142)
-    nativa({ accion: "isla", aparato: "?" });   // y manda su batería y su señal (Decisión 155)
+    pedirAparato();   // y manda su batería y su señal (Decisión 155)
     var f = e.querySelector(".i4-f");
     f.addEventListener("click", function (ev) { ev.stopPropagation(); tocar(); });
     f.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); tocar(); } });
@@ -300,14 +301,14 @@
        el inicio vivo: Decisión 138 (docs/decisiones/138-el-inicio-queda-vivo.md) */
     w.addEventListener("alma:estacionado", function () { AlmaIsla.tapada(true); });
     w.addEventListener("alma:volver-inicio", function () { AlmaIsla.tapada(false); horaPoner(true); });
-    w.addEventListener("alma:volver-inicio", function () { nativa({ accion: "isla", aparato: "?" }); });   // la batería y la señal de ahora (Decisión 155)
+    w.addEventListener("alma:volver-inicio", pedirAparato);   // la batería y la señal de ahora (Decisión 155)
     /* lo que el usuario toca: su lado cuenta un rato (cerca_ms) para elegir dónde esperan afuera (se decide en pintar) */
     try { d.addEventListener("pointerdown", function (ev) { S.toque = { x: ev.clientX, y: ev.clientY, t: w.performance ? performance.now() : Date.now() }; }, { capture: true, passive: true }); } catch (x) {}
     /* la guardia también al volver a la pantalla; y la casa (el inicio) se vuelve a medir al girar o cambiar de tamaño */
     /* al volver, la hora se manda otra vez (pagehide la dejó a la vista y nadie la repetía: quedaba encima de Los 4;
        Decisión 142) */
-    d.addEventListener("visibilitychange", function () { if (!d.hidden) { horaPoner(true); vuelve(); } });
-    w.addEventListener("pageshow", function (ev) { if (ev && ev.persisted) { nativa({ accion: "isla", tapada: "?" }); nativa({ accion: "isla", aparato: "?" }); } horaPoner(true); vuelve(); });   // del caché: la app vuelve a decir si la tapa
+    d.addEventListener("visibilitychange", function () { if (!d.hidden) { horaPoner(true); vuelve(); pedirAparato(); } });   // en el fondo iOS no avisa la batería
+    w.addEventListener("pageshow", function (ev) { if (ev && ev.persisted) { nativa({ accion: "isla", tapada: "?" }); pedirAparato(); } horaPoner(true); vuelve(); });   // del caché: la app vuelve a decir si la tapa
     w.addEventListener("resize", function () { if (S.casa) { var era = S.clave; aparato(); if (S.clave !== era && simulada() && !S.v) pintar(null); } });
     return e;
   }
@@ -356,25 +357,27 @@
   function reposoForma() { var an = anchaAhora(); if (an) return an.forma; var f = filaAhora(); return f ? f.forma : REG.formaReposo(S.rep.estado, S.ap); }
   /* La señal y la pila, dentro de la isla ancha (Decisión 155). Se pinta al sentarse (sin relojes) y cuando la app manda
      datos nuevos (AlmaIsla.aparato). */
-  var RAYO = '<svg class="ra" viewBox="0 0 6 9" aria-hidden="true"><path d="M3.6 0 0 5h2.4L2 9l4-5.2H3.5z" fill="#fff"/></svg>';
+  var RAYO = '<svg viewBox="0 0 6 9" aria-hidden="true"><path d="M3.6 0 0 5h2.4L2 9l4-5.2H3.5z" fill="currentColor"/></svg>';   // cargando: adentro de la pila, junto al número
   function aparatoPintar() {
     var e = S.el, el = $q(".i4-ap"); if (!e || !el) return null;
     var an = anchaAhora(), ve = !!an && REG.aparatoSeVe({ ve: e.getAttribute("data-ve"), aviso: !!S.actual, tapada: S.tapada, grande: e.classList.contains("crece") });
     e.classList.toggle("aparato", !!an && !S.actual);
     e.classList.toggle("ve-ap", ve);
-    if (!an) { el.removeAttribute("aria-label"); return null; }
+    if (ve) el.removeAttribute("aria-hidden"); else el.setAttribute("aria-hidden", "true");   // lo que no se ve, VoiceOver no lo lee
+    if (!an) { el.removeAttribute("aria-label"); el._clave = ""; return null; }
     var D = REG.aparatoDatos(S.dat), fo = an.forma, P = REG.PEGADO, A = REG.APARATO;
-    var clave = [D.bateria, D.cargando, D.senal, an.juntas, fo.x, fo.w].join("|");
-    el.style.left = fo.x.toFixed(1) + "px"; el.style.top = fo.y.toFixed(1) + "px"; el.style.width = fo.w.toFixed(1) + "px"; el.style.height = fo.h.toFixed(1) + "px";
+    var clave = [D.bateria, D.cargando, D.senal, an.juntas, fo.x, fo.y, fo.w, fo.h].join("|");
     if (el._clave === clave) return an;
     el._clave = clave;
-    var bc = D.cargando ? "#30D158" : D.bateria <= A.bateria.bajo ? "#FF453A" : "#fff";
+    el.style.left = fo.x.toFixed(1) + "px"; el.style.top = fo.y.toFixed(1) + "px"; el.style.width = fo.w.toFixed(1) + "px"; el.style.height = fo.h.toFixed(1) + "px";
+    var bc = REG.bateriaColor(D), rayo = D.cargando ? RAYO : "";
     var senal = '<span class="i4-senal" data-n="' + D.senal + '">' + [1, 2, 3].map(function (k) { return '<i class="' + (k <= D.senal ? "" : "off") + '"></i>'; }).join("") + "<b></b></span>";
-    var bat = '<span class="i4-bat"' + (D.cargando ? " data-carga" : "") + ">" + RAYO + '<span class="cu" style="--b:' + (D.bateria / 100).toFixed(2) + ";--bc:" + bc + '"><span class="n">' + D.bateria +
-      '</span><span class="re"><span class="n">' + D.bateria + '</span></span></span><span class="pu"></span></span>';
-    var iz = an.izq - P, de = an.der - P;
-    el.innerHTML = an.juntas ? '<span class="lz" style="left:0;width:' + iz + 'px">' + senal + bat + "</span>"
-      : '<span class="lz" style="left:0;width:' + iz + 'px">' + senal + '</span><span class="lz" style="right:0;width:' + de + 'px">' + bat + "</span>";
+    var bat = '<span class="i4-bat"' + (D.cargando ? " data-carga" : "") + '><span class="cu" style="--b:' + (D.bateria / 100).toFixed(2) + ";--bc:" + bc + '"><span class="n">' + rayo + D.bateria +
+      '</span><span class="re"><span class="n">' + rayo + D.bateria + '</span></span></span><span class="pu"></span></span>';
+    /* la señal pegada a la orilla izquierda y la pila a la derecha, con el mismo aire (A.aire): nada se corre al cambiar */
+    var iz = an.izq - P, de = an.der - P, izq = "left:0;width:" + iz + "px;padding-left:" + A.aire + "px;justify-content:flex-start";
+    el.innerHTML = an.juntas ? '<span class="lz" style="' + izq + '">' + senal + bat + "</span>"
+      : '<span class="lz" style="' + izq + '">' + senal + '</span><span class="lz" style="right:0;width:' + de + "px;padding-right:" + A.aire + 'px;justify-content:flex-end">' + bat + "</span>";
     el.setAttribute("aria-label", REG.aparatoDice(D));
     return an;
   }
@@ -546,7 +549,7 @@
   function horaPoner(forzar) {
     var e = S.el; if (!e) return;
     if (forzar) S.hora = null;
-    hora(REG.horaVisible({ ap: e.hidden ? null : S.ap, aviso: S.actual, linea: e.classList.contains("lleno"), fila: e.classList.contains("fila"), grande: e.classList.contains("crece"), tapada: S.tapada, aparato: e.classList.contains("aparato") }));
+    hora(REG.horaVisible({ ap: e.hidden ? null : S.ap, aviso: S.actual, linea: e.classList.contains("lleno"), fila: e.classList.contains("fila"), grande: e.classList.contains("crece"), tapada: S.tapada, aparato: !!anchaAhora() }));   // la isla ancha posible: entre un aviso y otro la hora no parpadea
   }
   /* O LOS 4 O EL TEXTO: lo que se ve lo decide solo AlmaIslaReglas.queSeVe (data-ve; el CSS esconde lo otro). Se llama
      cada vez que cambia S.actual, S.mira o S.tapada. Decisión 142 (docs/decisiones/142-o-los-4-o-el-texto.md) */
@@ -951,11 +954,15 @@
        Con ellas, en el inicio del iPhone la isla se ensancha y las muestra adentro, sin la hora de iOS; null las quita y
        todo vuelve a como era. Devuelve si la isla ancha se ve. Decisión 155 (docs/decisiones/155-isla-con-bateria-y-senal.md) */
     aparato: function (x) {
+      var antes = S.casa && S.ap ? anchaAhora() : null;
       S.dat = REG.aparatoDatos(x);
       if (!S.el || !S.ap || !S.casa) return false;   // solo el inicio (la casa) la ensancha; las demás páginas, como antes
-      if (S.el.hidden && anchaAhora()) { S.el.hidden = false; marcar(); }
-      if (!S.actual && !S.abierta) { ponerForma(reposoForma()); sentar(false, false); } else { aparatoPintar(); horaPoner(); }
-      return !!anchaAhora();
+      var an = anchaAhora(), igual = !!an === !!antes && (!an || (an.juntas === antes.juntas && an.forma.w === antes.forma.w));
+      if (S.el.hidden && an) { S.el.hidden = false; marcar(); }
+      /* solo si la isla ancha aparece, se va o cambia de ancho se vuelve a sentar todo; si no, solo su dibujo (al volver al
+         inicio la app lo manda otra vez y Los 4 no se cortan a medio vuelo) */
+      if (!igual && !S.actual && !S.abierta) { ponerForma(reposoForma()); sentar(false, false); } else { aparatoPintar(); horaPoner(); }
+      return !!an;
     },
     cortar: function () {
       var f = $q(".i4-f"); if (!f) return false;

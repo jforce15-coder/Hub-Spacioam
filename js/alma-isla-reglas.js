@@ -382,24 +382,20 @@
      18-dic-2026 en el banco de prueba «¿Cómo van la batería y la señal?»: «A · Isla ancha: todo adentro, en blanco»). En el
      inicio del iPhone con Dynamic Island, Los 4 van a la derecha de la isla y la app esconde la barra de estado de iOS: Juan
      se quedaba sin batería ni señal. La isla se ensancha y las muestra ADENTRO de lo negro, en blanco, sin la hora.
-     · La «señal» es la calidad de la conexión de la app (iOS no le da a una app las barras del celular): senalNivel, de 0 a 3,
-       con los mismos números en alma-app (Alma/IslaAparatoReglas.swift).
+     · La «señal» es la calidad de la conexión de la app (iOS no le da a una app las barras del celular), de 0 a 3. La regla
+       vive SOLO en alma-app (IslaAparatoReglas.senalNivel): la página recibe el nivel hecho y solo lo pinta.
      · Señal a la izquierda de la cámara, la pila con su número a la derecha (como iOS). APARATO.izq y APARATO.der son lo que
        la isla crece de cada lado. Si con la pila a la derecha Los 4 ya no caben en su fila, la pila se pasa a la izquierda,
        junto a la señal: nunca se esconden Los 4 por la batería.
+     · Con Alma escuchando (una llamada minimizada, Decisión 059) la isla es la suya (la roca y el pulso) y la señal y la pila
+       se van mientras dura: dos cosas a cada lado de la cámara no caben. Vuelven al recogerse.
      · Solo el iPhone con Dynamic Island de pie (la isla de verdad), en la casa (el inicio) y con los datos de la app. Sin
        datos (aún no llegan, o es Safari), null: todo queda como antes. Muesca, iPad y navegador, igual que antes.
      Decisión 155 (docs/decisiones/155-isla-con-bateria-y-senal.md) */
-  R.APARATO = { izq: 36, der: 44, senal: { w: 17, h: 11, barras: 4 }, bateria: { w: 25, h: 12, punta: 2, bajo: 20 }, corte_ms: 60000, cambio_ms: 5000 };
-  R.SENAL = ["sin internet", "baja", "regular", "buena"];
-  /* o: { hayRed, conCortes (un corte en el último minuto), limitada (modo de datos bajos, o datos caros sin wifi),
-     recienCambio (cambió de red hace menos de 5 s) } → 0 sin red · 1 con cortes o limitada · 2 recién cambió · 3 buena */
-  R.senalNivel = function (o) {
-    o = o || {};
-    if (!o.hayRed) return 0;
-    if (o.conCortes || o.limitada) return 1;
-    return o.recienCambio ? 2 : 3;
-  };
+  /* izq y der: lo que crece la isla de cada lado (pt); aire: de la orilla de la isla a la señal y a la pila; bajo: desde
+     cuánto la pila es roja; los colores, los de siempre de Apple (rojo baja, verde cargando). */
+  R.APARATO = { izq: 36, der: 44, aire: 8, bajo: 20, baja: "#FF453A", carga: "#30D158" };
+  R.SENAL = ["Sin internet", "Señal baja", "Señal regular", "Señal buena"];
   /* Lo que manda la app, limpio: { bateria 0..100 (entero), cargando, senal 0..3 } o null si falta algo. */
   R.aparatoDatos = function (x) {
     if (!x || typeof x !== "object") return null;
@@ -425,11 +421,13 @@
   /* Señal y batería se ven solo con la isla en reposo con Los 4 (o sin ellos): no con el texto de un aviso, ni tapada,
      ni con la isla grande. */
   R.aparatoSeVe = function (o) { o = o || {}; return !o.tapada && !o.grande && !o.aviso && o.ve !== "texto" && o.ve !== "nada"; };
-  /* Lo que lee VoiceOver: «Batería 84 por ciento, cargando. Señal buena». */
+  /* Lo que lee VoiceOver, en el orden en que se ve: «Señal buena. Batería 84 por ciento, cargando». */
   R.aparatoDice = function (dat) {
     var d = R.aparatoDatos(dat); if (!d) return "";
-    return "Batería " + d.bateria + " por ciento" + (d.cargando ? ", cargando" : "") + ". Señal " + R.SENAL[d.senal];
+    return R.SENAL[d.senal] + ". Batería " + d.bateria + " por ciento" + (d.cargando ? ", cargando" : "");
   };
+  /* El color del relleno de la pila: verde cargando, rojo baja, si no blanco. */
+  R.bateriaColor = function (dat) { var d = R.aparatoDatos(dat); return !d ? "" : d.cargando ? R.APARATO.carga : d.bateria <= R.APARATO.bajo ? R.APARATO.baja : "#fff"; };
 
   /* Dónde se sientan los 4 (el centro de cada chispa): su casa (casa, abajo: UNA sola función). Dentro de la isla
      (durante un aviso): su centro. */

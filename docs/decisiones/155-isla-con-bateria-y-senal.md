@@ -11,10 +11,11 @@ de prueba «¿Cómo van la batería y la señal?» Juan eligió **«A · Isla an
 - La isla del inicio se ensancha un poco y adentro de lo negro muestra, en blanco, la **señal** (3 barritas) a la izquierda
   de la cámara y la **pila con su número** a la derecha, sin la hora. Los 4 se corren a la derecha de la isla ancha.
 - La **señal** es la calidad de la conexión de la app, no las barras del operador: iOS no se las da a ninguna app. Una sola
-  regla, `AlmaIslaReglas.senalNivel` (0 sin internet · 1 con cortes en el último minuto o datos limitados · 2 recién cambió de
-  red · 3 buena), con los mismos números en alma-app (`Alma/IslaAparatoReglas.swift`).
-- Todo sale de `AlmaIslaReglas.aparatoAncho` (la forma ancha), `aparatoSeVe` (cuándo se ve) y `horaVisible` (con la isla
-  ancha, la hora de iOS se esconde). `js/alma-isla.js` solo la pinta; la app manda los datos con `AlmaIsla.aparato`.
+  regla, en alma-app: `IslaAparatoReglas.senalNivel` (0 sin internet · 1 con cortes de la voz en el último minuto o en modo de
+  datos bajos · 2 recién volvió el internet, hasta que está estable: los mismos 20 s de la voz de respaldo,
+  `RespaldoReglas.estable` · 3 buena). Los datos del celular solos no bajan la señal. La página recibe el nivel y lo pinta.
+- La forma sale de `AlmaIslaReglas.aparatoAncho` (la forma ancha), `aparatoSeVe` (cuándo se ve) y `horaVisible` (con la isla
+  ancha, la hora de iOS se esconde, también entre un aviso y otro: no parpadea). `js/alma-isla.js` solo la pinta; la app manda los datos con `AlmaIsla.aparato`.
 - Lo cuida `node .github/isla-reglas.js` (sección 12).
 
 Lo técnico que eligió Claude (pedido por Alma; cambiable, ninguno cambia lo que Juan eligió):
@@ -25,7 +26,31 @@ Lo técnico que eligió Claude (pedido por Alma; cambiable, ninguno cambia lo qu
 - Solo el iPhone con Dynamic Island de pie y en el inicio. Muesca, iPad y navegador quedan como antes. Sin datos de la app
   (aún no llegan, o es Safari) nada cambia: la página nunca dibuja una pila vacía.
 - Con el texto de un aviso, una pantalla de la app encima (tapada) o la isla grande de «adentro», la señal y la pila se
-  esconden al instante (Decisión 142) y vuelven al recogerse.
+  esconden al instante (Decisión 142) y vuelven al recogerse. Con Alma escuchando (la llamada minimizada, Decisión 059) la
+  isla es la suya (la roca y el pulso): no caben dos cosas a cada lado de la cámara, así que la señal y la pila vuelven al
+  colgar. Si hace falta verlas en una llamada, es otra decisión.
+
+## Por qué
+- Juan lo eligió mirando el banco (A). Con Los 4 en la fila la barra de estado de iOS tiene que esconderse, así que la única
+  forma de tener la batería y la señal a la vista en el inicio es dibujarlas nosotros, dentro de la isla.
+- Una sola regla para la forma y otra para la señal (la misma en el Hub y en la app): nadie calcula el ancho ni el nivel a mano.
+
+## Lo que no se toca
+- La medida de Los 4 en la fila (SEMAFORO, Decisión 087) y que nunca se escondan por la batería.
+- O Los 4 o el texto (Decisión 142): con el texto de un aviso, la señal y la pila tampoco se ven.
+- Muesca, iPad, navegador y Safari: igual que antes.
+
+## Dónde vive
+- `js/alma-isla-reglas.js`: APARATO, aparatoDatos, aparatoAncho, aparatoSeVe, aparatoDice, bateriaColor y horaVisible.
+- `js/alma-isla.js`: anchaAhora, aparatoPintar y AlmaIsla.aparato; su prueba, `.github/isla-reglas.js` (sección 12).
+- En alma-app: Alma/IslaAparatoReglas.swift (la regla de la señal), Alma/IslaAparato.swift, Alma/Senal.swift y
+  Alma/Puente.swift (case «isla», aparato: "?"), con su prueba Pruebas/IslaAparato/main.swift (paso «Probar la isla con
+  batería y señal» en testflight.yml).
+
+## Consecuencias
+- La app vigila la batería mientras vive (el Modo calle ya no la apaga al salir).
+- La página pide los datos al cargar, al volver del caché, al volver a la pantalla y al volver al inicio vivo; la app los
+  manda también al volver al frente.
 
 ## Lo que falta (siguiente microproyecto)
 Las otras pantallas (el chat y toda página fuera del inicio): la hora a la izquierda, la pila a la derecha y la señal como

@@ -4,6 +4,8 @@
    · epiTrabajoHora_({ id, hora }): cambia la hora de UN trabajo que ya existe, sin crear otro.
    · epiCodigoPermanente_({ propiedad, codigo }): la misma forma que guarda Epi (withCodeMode de app.jsx).
    Las dos releen Epi justo antes de guardar y lo comprueban después. El código nunca sale en la respuesta ni en un registro.
+   Límite conocido: como al agendar, se guarda la lista entera; un cambio hecho en Epi en esos segundos se perdería.
+   Lo que lo quita es una acción en Epi que cambie solo esa fila, con su candado.
    Prueba: .github/epi-ajustes.js. */
 function epiTrabajoHora_(p) {
   var id = String((p && p.id) || '').trim(), hora = String((p && p.hora) || '').trim();

@@ -34,7 +34,7 @@ su progreso y, a ratos, no ver nada: la cabecera con segmentos, el aro que se ex
 - El durazno nunca carga texto; el botón lleno es tinta (o crema de noche).
 
 ## Dónde vive
-`ds/publico.css` (la vista), `js/sa-publico.js` (`SAPublico`: cabecera, segmentos, aro, Modo calma), `js/alma-cocina-mia.js`
+`ds/publico.css` (la vista), `js/sa-publico.js` (cabecera, segmentos, aro, Modo calma), `js/alma-cocina-mia.js`
 (las Historias), `alma/cocina.html` y `alma/musica-estudio.html` (las que la usan) y `.github/sistema-publico.js` (la revisión).
 
 ## Cómo se cuida

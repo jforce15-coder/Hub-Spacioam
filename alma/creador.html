@@ -608,7 +608,7 @@
       if (campo) { var solo = {}; if (cambios[campo] != null) solo[campo] = cambios[campo]; cambios = solo;
         if (cambios[campo] == null) { aviso("No cambió " + NOMBRES[campo].toLowerCase() + ". Dilo de otra forma.", true, 5000); return; } }   // con una fila tocada, cambia solo ese campo
       var a = L.aplicarFicha(S.escena, n, cambios); if (!a.ok) { aviso(a.error, true); return; }
-      S.escena.paneles = a.escena.paneles; if (S.campo === campo) S.campo = ""; pintarFase(); aviso(r.resumen || "Listo.", false, 4000); guardar();
+      S.escena.paneles = a.escena.paneles; if (S.campo === campo) S.campo = ""; pintarFase(); aviso(campo ? "Cambié " + NOMBRES[campo].toLowerCase() + "." : r.resumen || "Listo.", false, 4000); guardar();
     });
   }
   function describir(texto) {

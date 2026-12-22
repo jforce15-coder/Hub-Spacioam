@@ -526,8 +526,8 @@ function caja(o) {
   /* todo tipo de aviso dice qué es para la isla: pide algo, avance o para leer */
   const AT = leer('avisotexto.js'), MJ = leer('mensajes.js');
   const tipos = (AT.match(/case '([a-z_0-9]+)'/g) || []).map(x => x.slice(6, -1));
-  const sinLugar = tipos.filter(t => !ctx.MENSAJE_ACCION_[t] && !ctx.MENSAJE_PROGRESO_[t] && ctx.MENSAJE_SOLO_LEER_.indexOf(t) < 0);
-  ok(tipos.length > 20 && !sinLugar.length, '14 · cada tipo de aviso dice qué es para la isla (MENSAJE_ACCION_, MENSAJE_PROGRESO_ o MENSAJE_SOLO_LEER_ en mensajes.js): ' + (sinLugar.join(', ') || 'todos'));
+  const sinLugar = tipos.filter(t => !ctx.MENSAJE_ACCION_[t] && !ctx.MENSAJE_PROGRESO_[t] && !(ctx.MENSAJE_RESUMEN_ || {})[t] && ctx.MENSAJE_SOLO_LEER_.indexOf(t) < 0);
+  ok(tipos.length > 20 && !sinLugar.length, '14 · cada tipo de aviso dice qué es para la isla (MENSAJE_ACCION_, MENSAJE_PROGRESO_, MENSAJE_RESUMEN_ o MENSAJE_SOLO_LEER_ en mensajes.js): ' + (sinLugar.join(', ') || 'todos'));
   ok(/datos\.isla = isla/.test(leer('pushapp.js')), '14 · el push le dice a la app qué es para la isla (fuera de la app, la isla del iPhone solo lleva lo que pide algo)');
   ok(/mensajeIsla_/.test(MJ) && /m\.isla === 'accion'/.test(MJ), '14 · mensajes_sin_leer solo devuelve lo que pide algo');
 }

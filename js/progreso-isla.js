@@ -30,7 +30,8 @@
   /* el turno: el mismo para todos los que miran a la misma hora (la app usa la misma cuenta) */
   function turno(n) { return n ? Math.floor(Date.now() / ROTAR_MS) % n : 0; }
   function isla() { return w.AlmaIsla && AlmaIsla.activa && AlmaIsla.activa() ? w.AlmaIsla : null; }
-  function libre(I) { var de = I.estadoDe ? I.estadoDe() : ""; return !de || de === ID; }
+  /* El Resumen de la isla (js/resumen-isla.js) le cede el lugar al avance. Decisión 154 (docs/decisiones/154-el-resumen-de-la-isla.md) */
+  function libre(I) { var de = I.estadoDe ? I.estadoDe() : ""; return !de || de === ID || de === "resumen"; }
   function quitar() { var I = isla(); if (I && S.puesto && I.estadoDe && I.estadoDe() === ID) I.quitar(ID); S.puesto = ""; }
 
   function pintar() {

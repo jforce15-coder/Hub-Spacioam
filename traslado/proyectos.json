@@ -42,5 +42,9 @@
   "vigia-correo": {
     "repo": "Hub-Spacioam", "carpeta": "vigia-correo", "titulo": "Vigía · correo · Spacio AM",
     "copiar": [], "excluir": [], "al_traer": [], "sincronizar": true, "crear": true
+  },
+  "hub-prueba": {
+    "repo": "Hub-Spacioam", "carpeta": "hub-prueba", "titulo": "Prueba del acortado (desechable)",
+    "copiar": [], "excluir": [], "al_traer": [], "sincronizar": false, "acortar": true
   }
 }

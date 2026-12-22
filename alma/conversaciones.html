@@ -137,8 +137,9 @@
 
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/sa-copia.js?v=2026-12-18-progreso"></script>
-<script src="../js/sa-nav.js?v=2026-12-22-volvercae"></script>
-<script src="../js/alma-client.js?v=2026-12-22-notas"></script>
+<script src="../js/sa-nav.js?v=2026-12-22-trio5"></script>
+<script src="../js/alma-client.js?v=2026-12-22-trio5"></script>
+<script src="../js/sa-compositor.js?v=2026-12-22-trio"></script>
 <script src="../js/sa-busca.js?v=2026-11-27-conv"></script>
 <script src="../js/sa-fotos.js?v=2026-11-27-fotos-alma"></script>
 <script src="../js/sa-ui.js?v=2026-12-22-limite2"></script>
@@ -382,7 +383,20 @@
     ta.oninput = function () { ta.style.height = "auto"; ta.style.height = Math.min(140, ta.scrollHeight) + "px"; if (pz) pz.listo(!!ta.value.trim()); };
     ta.onkeydown = function (e) { if (e.key === "Enter" && !e.shiftKey && !esTel()) { e.preventDefault(); enviar(ta, en); } };
     en.onclick = function () { enviar(ta, en); };
-    cu.appendChild(ta); cu.appendChild(en); pie.appendChild(cu);
+    cu.appendChild(ta);
+    /* Junto a Enviar, siempre Nota de voz y Mejorar (Decisión 162 (docs/decisiones/162-trio-junto-a-enviar.md)). Aquí se habla con
+       Alma: la nota de voz se manda como tu mensaje «🎤 …» (lo escrito en el cuadro se queda). Mejorar nunca envía. */
+    if (window.SAComp && SAComp.trio) {
+      var tr = SAComp.trio({ campo: ta, caja: cu, modo: "enviar", donde: { pagina: "Conversaciones", etiqueta: "Mensaje para Alma en este tema" },
+        enviar: function (t) {
+          /* si no se puede mandar ahora (Alma todavía contesta, o no hay tema), lo dicho queda escrito en el cuadro: una nota hablada no se pierde */
+          if (S.enviando || !S.tema || !A) { ta.value = (ta.value.replace(/\s+$/, "") ? ta.value.replace(/\s+$/, "") + " " : "") + t; ta.oninput(); tr.refrescar(); aviso("Quedó escrito en el cuadro: mándalo cuando Alma termine."); return; }
+          var antes = ta.value; ta.value = "🎤 " + t; enviar(ta, en); ta.value = antes; ta.oninput(); tr.refrescar();
+        },
+        poner: function (t) { ta.value = t; ta.oninput(); try { ta.focus(); } catch (e) {} } });
+      cu.appendChild(tr.el);
+    }
+    cu.appendChild(en); pie.appendChild(cu);
   }
   /* Lo que escribes aquí va a ESTE tema (orbita = su id: el Hub no adivina, orbita.js). */
   function enviar(ta, en) {

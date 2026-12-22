@@ -379,7 +379,7 @@
     dictar: function (o) { return call('dictar', { audio: o.audio, mime: o.mime }); },
     plantillas: function (o) { return call('plantillas', o || {}); },
     /* Mejorar cualquier texto (la roca del nuevo chat y los formularios): devuelve { ok, texto }. Es la misma acción del navegador de la app (campo.js). */
-    mejorarTexto: function (texto, donde) { donde = donde || {}; return call('mejorarCampo', { texto: texto, pagina: donde.pagina || '', etiqueta: donde.etiqueta || '', url: donde.url || '' }); },
+    mejorarTexto: function (texto, donde) { donde = donde || {}; return call('mejorarCampo', { texto: texto, pagina: donde.pagina || '', etiqueta: donde.etiqueta || '', url: donde.url || '', solo: donde.solo ? 1 : 0 }); },   // solo: el botón Mejorar del Trío de Enviar (Decisión 162)
     /* opEnviar({ texto, canal: 'app' | 'hub', orbita?, seguir?, bento? }) → { ok, yo, alma, claude?, paraJuan?, tarjeta? }. Forma vieja: opEnviar(correo, texto) = canal hub.
        orbita (#583): el id del anillo o de la notificación que se tocó; el Hub lo lleva a su tema con su estado. */
     /* Notas (js/alma-notas.js): { op: 'sincronizar', subir, cambios } o { op: 'implementar', cid, ids, ajuste } → { ok, notas, temas }. */

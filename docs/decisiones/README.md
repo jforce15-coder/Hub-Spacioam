@@ -198,4 +198,5 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 158 | [Sonidos de Alma: una puerta, sonido del sistema en la app y callan en la llamada](158-sonidos-de-alma.md) | vigente |
 | 160 | [A los socios no se les contacta por lo operativo (ni mensajes, ni tareas, ni propuestas), salvo que Juan lo pida; si escriben, se les contesta](160-socios-sin-contacto-operativo.md) | vigente |
 | 161 | [La Ficha de mis datos: Alma la arma sola, lo que tú corriges manda y el correo solo sugiere](161-ficha-de-mis-datos.md) | vigente |
+| 162 | [En todo chat, junto a Enviar, siempre Nota de voz y Mejorar](162-trio-junto-a-enviar.md) (cambia en parte la 145, la 106 y la 135) | vigente |
 | 164 | [Red de dispositivos: solo nuestros equipos, cifrada desde ya, y lista para abrirse por etapas](164-red-de-dispositivos.md) (amplía la 085) | vigente |

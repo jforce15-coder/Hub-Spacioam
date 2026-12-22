@@ -224,6 +224,10 @@ jobs:
         # 17-dic-2026: Juan pidió Herramientas, Ficha, Comidas del día con el Diseñador de cocina, Logros y desayunos rápidos (Decisión 086).
         run: node .github/cocina-mia.js
 
+      - name: Sistema del público, las páginas que ven terceros usan la pieza del inicio (ds/publico.css y js/sa-publico.js) con Modo calma y sin paleta propia
+        # 22-dic-2026: Juan pidió unificar Cocina y Jam Studio con el sistema del inicio (Decisión 153).
+        run: node .github/sistema-publico.js
+
       - name: Jam session en la Cocina, entra solo quien acepta que se graba, el anfitrión marca el paso y el temporizador, ningún correo sale a los demás (dobles)
         # 18-dic-2026: Juan pidió la Jam session en Cocina (nace en la isla, banco C).
         run: node .github/cocina-jam.js
@@ -1557,3 +1561,10 @@ jobs:
           if [ -z "$GITHUB_ACTIONS" ]; then echo "Contraste: solo en GitHub (a mano: node .github/contraste.js)"; exit 0; fi
           (cd pruebas && npm install --no-audit --no-fund && npx playwright install --with-deps chromium)
           node .github/contraste.js
+
+      - name: Los bots avisan de un botón tapado y solo esperan a lo que vuela o se desvanece (página de ejemplo)
+        # 22-dic-2026: la espera de pruebas/revisar.mjs (Hub #1856) no puede dejar pasar un botón tapado por algo opaco.
+        # Solo en GitHub: usa el navegador del paso anterior; en local se corre a mano con node .github/bots-tapados.js.
+        run: |
+          if [ -z "$GITHUB_ACTIONS" ]; then echo "Botones tapados: solo en GitHub (a mano: node .github/bots-tapados.js)"; exit 0; fi
+          node .github/bots-tapados.js

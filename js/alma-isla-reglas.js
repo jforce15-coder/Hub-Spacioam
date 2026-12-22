@@ -374,7 +374,61 @@
     o = o || {}; var ap = o.ap;
     if (!ap || o.tapada || ap.tipo !== "iphone" || (ap.virtual && !ap.muesca)) return true;
     if (o.aviso && o.linea && R.escondeHora(o.aviso, ap)) return false;   // la línea llega a la hora (Alma escuchando no)
+    if (o.aparato && !ap.virtual) return false;   // la isla ancha ya muestra la señal y la batería (Decisión 155)
     return !(o.fila || o.grande);   // entrando o saliendo un aviso, la de reposo: la hora no parpadea entre uno y otro
+  };
+
+  /* ── LA ISLA CON SEÑAL Y BATERÍA (Decisión 155, docs/decisiones/155-isla-con-bateria-y-senal.md; Juan eligió el
+     18-dic-2026 en el banco de prueba «¿Cómo van la batería y la señal?»: «A · Isla ancha: todo adentro, en blanco»). En el
+     inicio del iPhone con Dynamic Island, Los 4 van a la derecha de la isla y la app esconde la barra de estado de iOS: Juan
+     se quedaba sin batería ni señal. La isla se ensancha y las muestra ADENTRO de lo negro, en blanco, sin la hora.
+     · La «señal» es la calidad de la conexión de la app (iOS no le da a una app las barras del celular): senalNivel, de 0 a 3,
+       con los mismos números en alma-app (Alma/IslaAparatoReglas.swift).
+     · Señal a la izquierda de la cámara, la pila con su número a la derecha (como iOS). APARATO.izq y APARATO.der son lo que
+       la isla crece de cada lado. Si con la pila a la derecha Los 4 ya no caben en su fila, la pila se pasa a la izquierda,
+       junto a la señal: nunca se esconden Los 4 por la batería.
+     · Solo el iPhone con Dynamic Island de pie (la isla de verdad), en la casa (el inicio) y con los datos de la app. Sin
+       datos (aún no llegan, o es Safari), null: todo queda como antes. Muesca, iPad y navegador, igual que antes.
+     Decisión 155 (docs/decisiones/155-isla-con-bateria-y-senal.md) */
+  R.APARATO = { izq: 36, der: 44, senal: { w: 17, h: 11, barras: 4 }, bateria: { w: 25, h: 12, punta: 2, bajo: 20 }, corte_ms: 60000, cambio_ms: 5000 };
+  R.SENAL = ["sin internet", "baja", "regular", "buena"];
+  /* o: { hayRed, conCortes (un corte en el último minuto), limitada (modo de datos bajos, o datos caros sin wifi),
+     recienCambio (cambió de red hace menos de 5 s) } → 0 sin red · 1 con cortes o limitada · 2 recién cambió · 3 buena */
+  R.senalNivel = function (o) {
+    o = o || {};
+    if (!o.hayRed) return 0;
+    if (o.conCortes || o.limitada) return 1;
+    return o.recienCambio ? 2 : 3;
+  };
+  /* Lo que manda la app, limpio: { bateria 0..100 (entero), cargando, senal 0..3 } o null si falta algo. */
+  R.aparatoDatos = function (x) {
+    if (!x || typeof x !== "object") return null;
+    var b = Number(x.bateria), s = Number(x.senal);
+    if (!isFinite(b) || b < 0 || b > 100 || !isFinite(s) || s < 0 || s > 3) return null;
+    return { bateria: Math.round(b), cargando: !!x.cargando, senal: Math.round(s) };
+  };
+  /* La isla ancha de reposo: null, o { forma, izq, der, juntas } (izq y der: lo que crece de cada lado; juntas: la pila se
+     pasó a la izquierda). o: { casa, fila (Los 4 en su fila a la derecha) }. */
+  R.aparatoAncho = function (ap, dat, o) {
+    o = o || {};
+    if (!o.casa || !ap || !ap.isla || ap.tipo !== "iphone" || ap.virtual || !R.aparatoDatos(dat)) return null;
+    var I = ap.isla, A = R.APARATO;
+    function forma(izq, der) { return { x: I.x - izq, y: I.y, w: I.w + izq + der, h: I.h, r: I.h / 2, adjunto: null, aparato: true }; }
+    var fo = forma(A.izq, A.der), juntas = false;
+    if (o.fila && R.fila(ap)) {
+      var fj = R.filaJunto(ap, fo);
+      if (!fj || fj.puntos[0].x - fj.cara / 2 < fo.x + fo.w - 0.01) { juntas = true; fo = forma(A.izq + A.der, 0); }
+    }
+    if (fo.x < R.MARGEN || fo.x + fo.w > num(ap.ancho) - R.MARGEN) return null;
+    return { forma: fo, izq: I.x - fo.x, der: fo.x + fo.w - I.x - I.w, juntas: juntas };
+  };
+  /* Señal y batería se ven solo con la isla en reposo con Los 4 (o sin ellos): no con el texto de un aviso, ni tapada,
+     ni con la isla grande. */
+  R.aparatoSeVe = function (o) { o = o || {}; return !o.tapada && !o.grande && !o.aviso && o.ve !== "texto" && o.ve !== "nada"; };
+  /* Lo que lee VoiceOver: «Batería 84 por ciento, cargando. Señal buena». */
+  R.aparatoDice = function (dat) {
+    var d = R.aparatoDatos(dat); if (!d) return "";
+    return "Batería " + d.bateria + " por ciento" + (d.cargando ? ", cargando" : "") + ". Señal " + R.SENAL[d.senal];
   };
 
   /* Dónde se sientan los 4 (el centro de cada chispa): su casa (casa, abajo: UNA sola función). Dentro de la isla

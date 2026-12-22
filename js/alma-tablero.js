@@ -127,11 +127,11 @@
     entretenimiento: { nombre: "Entretenimiento", abre: { pantalla: "entretenimiento" } }
   };
   var ORDEN_MENU = {
-    casa: ["cocina", "musica", "camara", "lectura", "entretenimiento", "finanzas", "spacio", "libros", "casa", "familia", "enfoque", "ciudades", "alice", "nav", "clubs"],
+    casa: ["cocina", "musica", "camara", "lectura", "nav", "entretenimiento", "finanzas", "spacio", "libros", "casa", "familia", "enfoque", "ciudades", "alice", "clubs"],
     calle: ["musica", "camara", "nav", "clubs", "entretenimiento", "alice", "cocina", "finanzas", "spacio", "casa", "libros", "lectura", "familia", "enfoque", "ciudades"]
   };
   /* Las pantallas del Tablero que ya tienen contenido; las demás dicen qué falta (FALTA_P) y no salen en el menú */
-  var HECHAS = { inicio: 1, ajustes: 1, casa: 1, musica: 1, lectura: 1, entretenimiento: 1 };
+  var HECHAS = { inicio: 1, ajustes: 1, casa: 1, musica: 1, lectura: 1, entretenimiento: 1, notas: 1 };
   var FALTA_P = {};
   /* El papel del aparato: el de alma/inicio.html (papelAparato, en html[data-aparato]); sin él, por el tamaño */
   function papel() { var p = d.documentElement.getAttribute("data-aparato"); return p === "casa" || p === "calle" ? p : cabe() ? "casa" : "calle"; }
@@ -761,6 +761,7 @@
         '<section class="tbo-pantalla tbo-mus tbo-ent" data-p="entretenimiento" aria-label="Entretenimiento"><div class="tbo-mus-in">' +
           '<header class="tbo-mus-cab"><h1>Entretenimiento</h1><span>Busca o toca uno</span></header>' +
           '<div class="tbo-ent-b">' + entBuscador() + ENT.map(entCuadro).join("") + "</div></div></section>" +
+        '<section class="tbo-pantalla" data-p="notas" aria-label="Notas"></section>' +
         '<section class="tbo-pantalla" data-p="otra"><div class="tbo-pan"><div class="tbo-c tbo-otra"><b></b><span></span></div></div></section>' +
       "</div>";
     T.el = r;
@@ -1426,6 +1427,7 @@
     if (id === "musica") { pintarMusica(); traer(); holoVa(); }
     if (id === "lectura") { pintarLectura(); lecCargar(); }
     $$(".tbo-rail [data-p]").forEach(function (b) { var on = b.getAttribute("data-p") === p; b.classList.toggle("tbo-on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+    if (id === "notas" && w.AlmaNotas) AlmaNotas.montar($('.tbo-pantalla[data-p="notas"]'));   // js/alma-notas.js
     /* el menú sigue a lo elegido también desde el API, las tarjetas y Ajustes (con su movimiento al azar si está abierto) */
     if (T.menu && !desdeBarra) T.menu.elegir(idxDe(p), { animar: T.abierto });
     $$(".tbo-pantalla").forEach(function (s) { s.classList.toggle("tbo-on", s.getAttribute("data-p") === id); });
@@ -2133,6 +2135,9 @@
     abrir: abrir, cerrar: cerrar, abierto: abierto, cabe: cabe, disposicion: disposicion,
     acomodo: function (k) { return k ? acomodo(k) : T.aco; },
     ir: ir, pagina: pagina,
+    /* Una pantalla del Tablero que se abre con su propio botón y por eso no va en el menú: Notas (#b-notas, en la Barra de
+       arriba). Decisión 148 (docs/decisiones/148-notas.md) */
+    pantalla: function (p) { if (!T.abierto) abrir(); if (T.abierto) ir(p); },
     menuVer: menuVer,   // la app avisó qué sabe abrir (camara en su estado): el menú se rehace sin esperar
     datos: function () { if (T.abierto) pintar(); },
     areas: function (r) { if (r && r.ok && r.areas) { T.areas = r; if (T.abierto) pintar(); } },

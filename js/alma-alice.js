@@ -26,7 +26,7 @@
   var IDIOMAS = [{ codigo: "es", nombre: "español", nativo: "Español" }, { codigo: "en", nombre: "inglés", nativo: "English" }, { codigo: "fr", nombre: "francés", nativo: "Français" },
     { codigo: "pt", nombre: "portugués", nativo: "Português" }, { codigo: "it", nombre: "italiano", nativo: "Italiano" }, { codigo: "de", nombre: "alemán", nativo: "Deutsch" }];
   /* lo del inicio que se apaga mientras el Modo Alice está: arriba, alrededor de Alma, abajo y lo demás (la roca se queda) */
-  var ARRIBA = "#ini-arriba,#tb-hora,#hola,#b-arch,#b-ajustes,#b-nav,#comp-ind";
+  var ARRIBA = "#ini-arriba,#tb-hora,#hola,#b-arch,#b-ajustes,#b-notas,#comp-ind";
   var ALMA = "#sa-nav-root .san-ov-st,#sa-nav-root .san-ov-btns,#sa-nav-root .san-ov-cap,#sa-nav-root .san-ov-tip,#sa-nav-root .san-hint";
   var ABAJO = "#tb-menu";
   var RESTO = "#orbita,#nivel,.nv-guia,#nv-goo,#nv-miga,#nv-det,#pob,#pob-nube,#pob-voz,#aviso,#b-mudo,#b-conf,#b-calle,#calle-linea,#b-avion,#vj-vivo,#vj-salas";

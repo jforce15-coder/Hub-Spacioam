@@ -196,7 +196,7 @@
     var tope = function (conHola) {
       var t = Math.max(16, s.t + 12), obs = [].slice.call(d.querySelectorAll(".bv-capa.on:not(.sale) .bv-tema:not([hidden])"));
       if (conHola) { var hb = holaRect(); if (hb && hb.bottom <= abajo) t = Math.max(t, hb.bottom + 10); }
-      if (!ancha) [].push.apply(obs, d.querySelectorAll("#sa-nav-root .san-pendb, #b-ajustes, #b-arch, #b-nav"));
+      if (!ancha) [].push.apply(obs, d.querySelectorAll("#sa-nav-root .san-pendb, #b-ajustes, #b-arch, #b-notas"));
       obs.forEach(function (e) { var b = visto(e); if (b && b.bottom <= abajo && b.right > cx - wmax / 2 && b.left < cx + wmax / 2) t = Math.max(t, b.bottom + 10); });
       return t;
     };

@@ -3979,6 +3979,7 @@ function hubApi_(body) {
       case 'votar': return json_(hubVotar_(Number(body.fila), body.voto));
       case 'opHilo': return json_(chatHilo_(ses, body));                                    // chat único con Alma: la persona sale de la sesión, nunca de body.email (chat.js)
       case 'uiAccion': return json_(uiAccion_(ses, body));                                  // { accion (A2UI v1.0), canal }: la respuesta a una Tarjeta de acción, Decisión del equipo o Pendiente (ui.js, #1113)
+      case 'notas': return json_(notasApi_(ses, body));                                    // Notas: { op: 'sincronizar' | 'implementar' } → { ok, notas, temas } (notasalma.js)
       case 'opEnviar': return json_(chatEnviar_(ses, body));                                // { texto, canal: 'hub' | 'app' | 'calle' }
       case 'opLista': return json_(chatLista_(ses));
       case 'calleRapida': return json_(calleRapida_(ses, body));                           // voz local fluida: la respuesta rápida o { pasar, puente } (vozfluida.js)

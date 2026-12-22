@@ -1,0 +1,316 @@
+/* Spacio AM — Notas (Juan, 22-dic-2026): notas escritas o de voz que Alma ordena por temas. Vive en el Tablero como una
+   pantalla más (js/alma-tablero.js, «notas») y se abre con el botón de la Barra de arriba (#b-notas).
+   Eligió: pestañas de cuaderno (una por tema), las notas en cuadros y un Índice para cuando hay muchas pestañas.
+   Decisión 148 (docs/decisiones/148-notas.md)
+   · EL APARATO GUARDA PRIMERO, SIEMPRE. guardar() escribe la nota aquí y solo entonces la pantalla dice «Guardada». Sin
+     internet o sin cerebro queda «por ordenar» o «por transcribir» y sale sola después. Lo que no ha llegado al Hub no se
+     borra nunca: no vence, no tiene tope y no se va al cerrar la sesión (alma-notas:cola; la voz, en IndexedDB «alma-notas»).
+   · La copia de lo que ya está en el Hub (sa_foto:notas:1:<persona>) se va con la sesión, como las de todas las apps.
+   · Un solo camino al Hub: sincronizar(). Una tanda a la vez; repetir no duplica (cada nota y cada pedido llevan su id).
+   · Todo entra como texto, nunca como HTML.
+     AlmaNotas.montar(section)   la pinta en su pantalla y trae lo nuevo
+     AlmaNotas.recibir(texto)    una nota que llega de otra app (Compartir del iPhone): se guarda y se ordena
+   Prueba: .github/notas-alma.js */
+(function (w, d) {
+  "use strict";
+  if (w.AlmaNotas) return;
+  var COLA_K = "alma-notas:cola", FOTO_K = "sa_foto:notas:1:", BORR_K = "alma-notas:borrador:", SUELTAS = "Ideas sueltas", POR = "Por ordenar", VOZ_MAX = 300;
+  var N = { el: null, cola: null, notas: [], tema: "", graba: null, yendo: false, faltaban: 0, reloj: 0, intento: 0, mem: null, usuario: "", hoja: null };
+
+  /* ── Guardar en el aparato ── */
+  function usuario() {
+    var s = null; try { s = w.SAAuth && SAAuth.session ? SAAuth.session() : null; } catch (e) {}
+    if (!s) return ""; if (typeof s === "object") return String(s.e || s.email || "").toLowerCase();
+    try { var j = JSON.parse(w.atob(String(s).split(".")[0].replace(/-/g, "+").replace(/_/g, "/"))); return String(j.e || j.email || "").toLowerCase(); } catch (e) { return ""; }
+  }
+  function leer(k, def) { try { var v = JSON.parse(w.localStorage.getItem(k) || "null"); return v == null ? def : v; } catch (e) { return def; } }
+  function escribir(k, v) { try { w.localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } }
+  /* La cola: { notas: [{ id, texto, voz, mime, dur, origen, creada, de }], cambios: [{ id, tema, estado, de }], pedidos: [{ cid, ids, ajuste, de }] } */
+  function cola() { var c = leer(COLA_K, null) || N.mem || {}; return { notas: c.notas || [], cambios: c.cambios || [], pedidos: c.pedidos || [] }; }
+  function colaPoner(c) { N.mem = c; return escribir(COLA_K, c); }
+  function mia(x) { return !x.de || x.de === usuario(); }
+  function nuevoId(p) { return p + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+
+  var BD = null;
+  function bd() {
+    if (BD) return BD;
+    BD = new Promise(function (ok, mal) {
+      var r = w.indexedDB.open("alma-notas", 1);
+      r.onupgradeneeded = function () { r.result.createObjectStore("voz"); };
+      r.onsuccess = function () { ok(r.result); }; r.onerror = function () { mal(r.error); };
+    });
+    BD.catch(function () { BD = null; }); return BD;
+  }
+  function voz(modo, fn) { return bd().then(function (b) { return new Promise(function (ok, mal) { var t = b.transaction("voz", modo), q = fn(t.objectStore("voz")); t.oncomplete = function () { ok(q && q.result); }; t.onerror = t.onabort = function () { mal(t.error); }; }); }); }
+  function base64(buf) { var b = new Uint8Array(buf), s = "", i; for (i = 0; i < b.length; i += 32768) s += String.fromCharCode.apply(null, b.subarray(i, i + 32768)); return w.btoa(s); }
+
+  /* Guarda una nota escrita. true solo si de verdad quedó en el aparato. */
+  function guardar(texto, origen) {
+    texto = String(texto || "").trim(); if (!texto) return false;
+    var c = cola(); c.notas.push({ id: nuevoId("n"), texto: texto, origen: origen || "escrita", creada: Date.now(), de: usuario() });
+    var bien = colaPoner(c); pintar(); avisar(bien ? "Guardada" : "No pude guardarla en este aparato. No cierres la app: se la mando a Alma.");
+    pronto(); return bien;
+  }
+  function guardarVoz(blob, dur) {
+    var id = nuevoId("n"), mime = String(blob.type || "audio/mp4").split(";")[0];
+    return blob.arrayBuffer().then(function (buf) { return voz("readwrite", function (s) { return s.put(buf, id); }); }).then(function () {
+      var c = cola(); c.notas.push({ id: id, texto: "", voz: 1, mime: mime, dur: dur, origen: "voz", creada: Date.now(), de: usuario() });
+      if (!colaPoner(c)) throw new Error("sin lugar");
+      pintar(); avisar("Guardada"); pronto();
+    }).catch(function (e) { console.warn("AlmaNotas voz", e); avisar("No pude guardar tu nota de voz. Escríbela, por favor."); });
+  }
+  function cambiar(ids, cambio) {
+    var c = cola();
+    ids.forEach(function (id) {
+      var x = c.cambios.filter(function (y) { return y.id === id && y.de === usuario(); })[0];
+      if (!x) c.cambios.push(x = { id: id, de: usuario() }); Object.assign(x, cambio, { v: nuevoId("v") });
+    });
+    colaPoner(c); pintar(); pronto();
+  }
+  function pedir(ids, ajuste) {
+    var c = cola(); c.pedidos.push({ cid: nuevoId("i"), ids: ids, ajuste: ajuste, de: usuario() });
+    colaPoner(c); pintar(); avisar(enRed() ? "Enviada a Alma" : "Sale cuando vuelva internet"); pronto();
+  }
+
+  /* ── Al Hub ── */
+  function enRed() { return !(w.navigator && w.navigator.onLine === false); }
+  function pronto() { clearTimeout(N.reloj); N.reloj = setTimeout(sincronizar, 60); }
+  function luego() { clearTimeout(N.reloj); N.intento++; N.reloj = setTimeout(sincronizar, [4e3, 15e3, 60e3][N.intento - 1] || 300e3); }
+  function llegaron(r) {
+    if (!r || !Array.isArray(r.notas)) return;
+    N.notas = r.notas; escribir(FOTO_K + usuario(), { ts: Date.now(), notas: N.notas });
+  }
+  /* Con navigator.locks solo una pestaña manda a la vez. */
+  function sincronizar() {
+    if (N.yendo || !w.ALMA || !ALMA.notas) return Promise.resolve();
+    if (!usuario() || !enRed()) { pintarEstado(); if (pendientes()) luego(); return Promise.resolve(); }
+    N.yendo = true; pintarEstado();
+    var fin = function (bien) { N.yendo = false; pintar(); var n = faltan(); if (bien && n < N.faltaban) N.intento = 0; N.faltaban = n; if (n) luego(); else N.intento = 0; };   // sin avance, cada vez espera más (hasta 5 min)
+    var va = function () { return tanda().then(fin, function (e) { console.warn("AlmaNotas", e); fin(false); }); };
+    try { if (navigator.locks && navigator.locks.request) return navigator.locks.request("alma-notas", { ifAvailable: true }, function (lk) { return lk ? va() : (fin(false), null); }); } catch (e) {}
+    return va();
+  }
+  function quedaPorMandar() { var c = cola(); return c.notas.concat(c.cambios, c.pedidos).some(function (x) { return mia(x) && !x.sorda; }); }
+  function faltan() { var c = cola(); return c.notas.concat(c.cambios, c.pedidos).filter(function (x) { return mia(x) && !x.sorda; }).length + N.notas.filter(function (x) { return x.estado === "por_ordenar"; }).length; }
+  function pendientes() { return faltan() > 0; }
+  function tanda() {
+    var c = cola(), escritas = c.notas.filter(function (x) { return mia(x) && !x.voz; }).slice(0, 30), habladas = c.notas.filter(function (x) { return mia(x) && x.voz && !x.sorda; }).sort(function (a, b) { return (a.fallos || 0) - (b.fallos || 0); }).slice(0, 1);   // una por viaje; la que falla deja pasar a las demás
+    var cambios = c.cambios.filter(mia).slice(0, 80);
+    return Promise.all(habladas.map(function (x) {
+      return voz("readonly", function (s) { return s.get(x.id); }).then(function (buf) { return buf ? { id: x.id, audio: base64(buf), mime: x.mime, origen: "voz", creada: x.creada } : { id: x.id, perdida: 1 }; });
+    })).then(function (av) {
+      var subir = escritas.map(function (x) { return { id: x.id, texto: x.texto, origen: x.origen, creada: x.creada }; }).concat(av.filter(function (x) { return !x.perdida; }));
+      return ALMA.notas({ op: "sincronizar", subir: subir, cambios: cambios.map(function (x) { return { id: x.id, tema: x.tema, estado: x.estado }; }) }).then(function (r) {
+        if (!r || !r.ok) throw new Error((r && r.error) || "red");
+        var malas = {}; av.forEach(function (x) { if (x.perdida) malas[x.id] = "inaudible"; }); (r.malas || []).forEach(function (m) { malas[m.id] = m.por; });
+        var salio = {}; subir.forEach(function (x) { if (!malas[x.id]) salio[x.id] = 1; });
+        var c2 = cola(), v = {}; cambios.forEach(function (x) { v[x.v] = 1; });
+        c2.notas = c2.notas.filter(function (x) { if (malas[x.id] === "inaudible") x.sorda = 1; else if (malas[x.id]) x.fallos = (x.fallos || 0) + 1; return !salio[x.id]; });
+        c2.cambios = c2.cambios.filter(function (x) { return !v[x.v]; });   // lo que cambió mientras viajaba se queda y sale después
+        llegaron(r); colaPoner(c2);
+        av.forEach(function (x) { if (salio[x.id]) voz("readwrite", function (s) { return s.delete(x.id); }).catch(function () {}); });
+        var p = c2.pedidos.filter(mia)[0]; if (Object.keys(malas).some(function (k) { return malas[k] !== "inaudible"; }) && !p) throw new Error("sin transcribir");
+        if (!p) return null;
+        return ALMA.notas({ op: "implementar", cid: p.cid, ids: p.ids, ajuste: p.ajuste, canal: w.webkit && w.webkit.messageHandlers && w.webkit.messageHandlers.alma ? "app" : "hub" }).then(function (q) {
+          if (!q || (!q.ok && !Array.isArray(q.notas))) throw new Error((q && q.error) || "red");   // no se sabe si llegó: se repite con el mismo cid
+          var c3 = cola(); c3.pedidos = c3.pedidos.filter(function (x) { return x.cid !== p.cid; }); llegaron(q); colaPoner(c3);
+          avisar(q.ok ? "Alma ya la tiene" : q.error);
+        });
+      });
+    });
+  }
+
+  /* ── Lo que se ve: lo del Hub con lo que todavía no ha salido encima ── */
+  function vista() {
+    var c = cola(), l = N.notas.map(function (x) { return Object.assign({}, x); }), por = {}; l.forEach(function (x) { por[x.id] = x; });
+    c.cambios.filter(mia).forEach(function (k) { var x = por[k.id]; if (!x) return; if (k.tema) { x.tema = k.tema; if (x.estado === "por_ordenar") x.estado = "lista"; } if (k.estado) x.estado = k.estado; });
+    c.pedidos.filter(mia).forEach(function (p) { p.ids.forEach(function (id) { if (por[id] && por[id].estado === "lista") { por[id].estado = "va"; por[id].espera = 1; } }); });
+    l = l.filter(function (x) { return x.estado !== "quitada"; });
+    var espera = c.notas.filter(mia).filter(function (x) { return !por[x.id]; }).map(function (x) { return { id: x.id, texto: x.texto, voz: x.voz, dur: x.dur, sorda: x.sorda, creada: x.creada, estado: "por_ordenar", local: 1 }; }).concat(l.filter(function (x) { return x.estado === "por_ordenar"; }));
+    var temas = [], g = {};
+    l.filter(function (x) { return x.estado !== "por_ordenar"; }).sort(function (a, b) { return b.creada - a.creada; }).forEach(function (x) { var t = x.tema || SUELTAS; if (!g[t]) { g[t] = []; temas.push(t); } g[t].push(x); });
+    Object.keys(g).forEach(function (t) { g[t].sort(function (a, b) { return (a.estado === "hecha") - (b.estado === "hecha") || b.creada - a.creada; }); });
+    if (espera.length) { temas.unshift(POR); g[POR] = espera; }
+    return { temas: temas, g: g };
+  }
+
+  /* ── Pantalla ── */
+  function el(tag, cls, txt) { var x = d.createElement(tag); if (cls) x.className = cls; if (txt != null) x.textContent = txt; return x; }
+  var ICO = { copiar: '<rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/>', mas: '<path d="M6 12h.01M12 12h.01M18 12h.01"/>', mic: '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.500V21"/>', ok: '<path d="M5 12.5l4.5 4.5L19 7.5"/>', indice: '<path d="M9 6h11M9 12h11M9 18h11M4.500 6h.01M4.500 12h.01M4.500 18h.01"/>', x: '<path d="M6 6l12 12M18 6L6 18"/>', traer: '<path d="M12 4v11M7.500 10.500L12 15l4.500-4.500M5 19.500h14"/>' };
+  function ico(k) { var s = d.createElementNS("http://www.w3.org/2000/svg", "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); s.innerHTML = ICO[k]; return s; }
+  function boton(cls, icono, texto, aria, fn) { var b = el("button", cls); b.type = "button"; if (icono) b.appendChild(ico(icono)); if (texto) b.appendChild(el("span", "", texto)); if (aria) b.setAttribute("aria-label", aria); b.addEventListener("click", function (e) { e.stopPropagation(); fn(b); }); return b; }
+  var $ = function (q) { return N.el && N.el.querySelector(q); };
+
+  function armar(sec) {
+    sec.textContent = ""; N.el = sec;
+    var cab = el("header", "anx-cab"); cab.appendChild(el("h1", "", "Notas")); cab.appendChild(el("span", "anx-estado")); cab.lastChild.setAttribute("role", "status");
+    cab.appendChild(boton("anx-r", "traer", "", "Traer una nota del iPhone", hojaTraer)); sec.appendChild(cab);
+    var nav = el("div", "anx-nav"); nav.appendChild(boton("anx-r anx-idx", "indice", "", "Índice de temas", function () { hojaIndice(null); })); var t = el("div", "anx-tabs"); t.setAttribute("role", "tablist"); t.setAttribute("aria-label", "Temas"); nav.appendChild(t); sec.appendChild(nav);
+    sec.appendChild(el("div", "anx-cuerpo"));
+    var f = el("form", "anx-escribe"), ta = el("textarea"); ta.rows = 1; ta.placeholder = "Escribe una nota"; ta.setAttribute("aria-label", "Escribe una nota"); ta.value = leer(BORR_K + usuario(), "") || "";
+    ta.addEventListener("input", function () { escribir(BORR_K + usuario(), ta.value); alto(ta); pintarMic(); });
+    ta.addEventListener("keydown", function (e) { if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); enviar(); } });
+    f.addEventListener("submit", function (e) { e.preventDefault(); enviar(); });
+    f.appendChild(ta); f.appendChild(el("div", "anx-oye", "Te escucho")); f.appendChild(boton("anx-r anx-mic", "mic", "", "Dictar una nota", enviar)); sec.appendChild(f);
+    var av = el("div", "anx-aviso"); av.setAttribute("role", "status"); sec.appendChild(av);
+    alto(ta);
+    if (w.visualViewport && !N.vv) { N.vv = 1; visualViewport.addEventListener("resize", teclado); visualViewport.addEventListener("scroll", teclado); }
+  }
+  /* Con el teclado abierto, la pantalla termina donde empieza él: lo que se escribe siempre se ve. */
+  function teclado() {
+    var p = N.el && N.el.parentNode; if (!p || !p.getBoundingClientRect) return;
+    var v = w.visualViewport, tapa = visible() && v.scale < 1.05 ? Math.round(p.getBoundingClientRect().bottom - v.offsetTop - v.height) : 0;
+    N.el.style.bottom = tapa > 60 ? tapa + 6 + "px" : "";
+  }
+  function alto(ta) { ta.style.height = "auto"; ta.style.height = Math.min(132, Math.max(44, ta.scrollHeight)) + "px"; }
+  function enviar() {
+    var ta = $("textarea"); if (N.graba) { N.graba.parar(); return; }
+    if (ta.value.trim()) { var t = ta.value; if (guardar(t)) { ta.value = ""; escribir(BORR_K + usuario(), ""); alto(ta); pintarMic(); } return; }
+    dictar();
+  }
+  function dictar() {
+    if (N.graba || !w.SAMicrofono || !w.MediaRecorder) { if (!N.graba) avisar("Aquí no puedo oírte. Escríbela."); return; }
+    N.graba = { parar: function () {} }; pintarMic();
+    SAMicrofono.pedir({ audio: true }).then(function (st) {
+      var partes = [], t0 = Date.now(), r = new w.MediaRecorder(st), tope;
+      var parar = function () { clearTimeout(tope); if (r.state !== "inactive") r.stop(); };
+      r.ondataavailable = function (e) { if (e.data && e.data.size) partes.push(e.data); };
+      r.onstop = function () {
+        clearTimeout(tope); d.removeEventListener("visibilitychange", oculta); st.getTracks().forEach(function (x) { x.stop(); }); N.graba = null; pintarMic();
+        var b = new Blob(partes, { type: r.mimeType || "audio/mp4" }); if (Date.now() - t0 < 700 || !b.size) { avisar("Muy corta. Toca, habla y vuelve a tocar."); return; }
+        guardarVoz(b, Math.round((Date.now() - t0) / 1000));
+      };
+      var oculta = function () { if (d.hidden) parar(); };   // al salir de la app, lo dicho hasta ahí se guarda
+      d.addEventListener("visibilitychange", oculta); tope = setTimeout(parar, VOZ_MAX * 1000);
+      r.start(1000); N.graba = { parar: parar }; pintarMic();
+    }).catch(function (e) { N.graba = null; pintarMic(); avisar(e && e.razon === "permiso" ? "Falta el permiso del micrófono." : "No pude abrir el micrófono. Escríbela."); });
+  }
+  function pintarMic() {
+    var f = $(".anx-escribe"); if (!f) return; var b = $(".anx-mic"), hay = !!$("textarea").value.trim(), on = hay || !!N.graba;
+    f.classList.toggle("oye", !!N.graba); b.classList.toggle("on", on); b.replaceChild(ico(on ? "ok" : "mic"), b.firstChild); b.setAttribute("aria-label", N.graba ? "Terminar y guardar" : hay ? "Guardar la nota" : "Dictar una nota");
+  }
+  var avReloj; function avisar(t) { var a = $(".anx-aviso"); if (!a) return; a.textContent = t; a.classList.add("on"); clearTimeout(avReloj); avReloj = setTimeout(function () { a.classList.remove("on"); }, 2800); }
+  function pintarEstado() { var e = $(".anx-estado"); if (!e) return; var t = !enRed() ? "Sin internet" : N.yendo && pendientes() ? "Ordenando" : ""; if (e.textContent !== t) e.textContent = t; e.hidden = !t; }
+
+  function pintar() {
+    if (!N.el) return; pintarEstado();
+    var v = vista(), tabs = $(".anx-tabs"), cu = $(".anx-cuerpo"), y = cu.scrollTop, mismo = cu.getAttribute("data-tema");
+    if (v.temas.indexOf(N.tema) < 0) N.tema = v.temas[0] || "";
+    $(".anx-nav").hidden = !v.temas.length;
+    tabs.textContent = "";
+    v.temas.forEach(function (t) { var b = boton("anx-tab", "", t, "", function () { ir(t); }); b.setAttribute("role", "tab"); b.setAttribute("aria-selected", String(t === N.tema)); tabs.appendChild(b); if (t === N.tema) b.id = "anx-tab-on"; });
+    cu.textContent = ""; cu.setAttribute("data-tema", N.tema);
+    if (!v.temas.length) { var z = el("div", "anx-nada"); z.appendChild(el("b", "", "Tu primera nota")); z.appendChild(el("p", "", "Escríbela o díctala abajo. Alma la pone en su tema. Si quieres elegirlo tú, termina con «métela en» y el nombre.")); cu.appendChild(z); return; }
+    var l = v.g[N.tema], abiertas = l.filter(function (x) { return x.estado === "lista"; });
+    if (N.tema === POR) cu.appendChild(el("p", "anx-porque", enRed() ? "Ya están guardadas. Alma las ordena en un momento." : "Ya están guardadas aquí. Alma las ordena cuando vuelva internet."));
+    else { var pie = el("div", "anx-todo"); pie.appendChild(boton("anx-b", "copiar", "Copiar tema", "", function () { copiar(N.tema + "\n" + l.map(function (x) { return "• " + x.texto; }).join("\n")); })); if (abiertas.length > 1) pie.appendChild(boton("anx-b", "", "Implementar tema", "", function () { hojaImplementar(abiertas, N.tema); })); cu.appendChild(pie); }
+    var g = el("div", "anx-cuadros"); l.forEach(function (x) { g.appendChild(cuadro(x)); }); cu.appendChild(g);
+    if (mismo === N.tema) cu.scrollTop = y;
+    var on = d.getElementById("anx-tab-on"); if (on && on.offsetLeft != null) tabs.scrollLeft = Math.max(0, on.offsetLeft - tabs.offsetLeft - 24);
+  }
+  function ir(t) { N.tema = t; pintar(); var c = $(".anx-cuerpo"); c.scrollTop = 0; }
+  function dur(s) { s = Number(s) || 0; return Math.floor(s / 60) + ":" + ("0" + s % 60).slice(-2); }
+  function cuadro(x) {
+    var a = el("article", "anx-c " + x.estado), p = el("p", "", x.texto || "Nota de voz · " + dur(x.dur)); a.appendChild(p);
+    if (x.estado === "por_ordenar") {
+      a.appendChild(el("small", "", x.sorda ? "No se entendió. Escúchala o quítala." : x.voz ? "Por transcribir" : "Por ordenar"));
+      if (x.voz) { var f = el("div", "anx-bts"); f.appendChild(boton("anx-b", "", "Escuchar", "", function () { oir(x.id); })); f.appendChild(boton("anx-b", "", "Quitar", "", function () { quitarLocal(x.id); })); a.appendChild(f); }
+      return a;
+    }
+    if (x.estado === "hecha") a.appendChild(el("small", "", "✓ Implementada · " + new Date(x.actualizada || Date.now()).toLocaleDateString("es", { day: "numeric", month: "short" })));
+    if (x.estado === "va") { a.appendChild(el("small", "", x.espera && !enRed() ? "Sale cuando vuelva internet" : "Alma está en eso")); if (x.respuesta) a.appendChild(el("p", "anx-dijo", x.respuesta)); }
+    var b = el("div", "anx-bts"); b.appendChild(boton("anx-r", "copiar", "", "Copiar", function () { copiar(x.texto); })); b.appendChild(boton("anx-r", "mas", "", "Más opciones", function () { hojaMas(x); }));
+    if (x.estado === "lista") b.appendChild(boton("anx-b si", "", "Implementar", "", function () { hojaImplementar([x], ""); }));
+    if (x.estado === "va" && !x.espera) b.appendChild(boton("anx-b", "", "Ya está", "", function () { cambiar([x.id], { estado: "hecha" }); }));
+    a.appendChild(b); return a;
+  }
+  function oir(id) { voz("readonly", function (s) { return s.get(id); }).then(function (buf) { var c = cola().notas.filter(function (x) { return x.id === id; })[0]; if (!buf || !c) return; var u = URL.createObjectURL(new Blob([buf], { type: c.mime })), a = new Audio(u); a.onended = function () { URL.revokeObjectURL(u); }; return a.play(); }).catch(function () { avisar("No pude reproducirla."); }); }
+  function quitarLocal(id) { hoja("¿Quitar esta nota de voz?", "Todavía no está escrita: se borra de este aparato.", function (h) { pie(h, "Quitar", function () { var c = cola(); c.notas = c.notas.filter(function (x) { return x.id !== id; }); colaPoner(c); voz("readwrite", function (s) { return s.delete(id); }).catch(function () {}); pintar(); }); }); }
+  function copiar(t) {
+    var bien = function () { avisar("Copiado"); }, viejo = function () { var a = el("textarea"); a.value = t; a.style.cssText = "position:fixed;opacity:0"; d.body.appendChild(a); a.select(); var k = false; try { k = d.execCommand("copy"); } catch (e) {} a.remove(); avisar(k ? "Copiado" : "No pude copiarlo."); };
+    if (w.navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(bien, viejo); else viejo();
+  }
+
+  /* ── Las hojas que suben ── */
+  function cerrar() { if (!N.hoja) return; var h = N.hoja; N.hoja = null; h.velo.remove(); if (h.antes && h.antes.focus) try { h.antes.focus({ preventScroll: true }); } catch (e) {} }
+  function hoja(titulo, texto, llenar) {
+    cerrar(); var v = el("div", "anx-velo"), h = el("div", "anx-hoja"); h.setAttribute("role", "dialog"); h.setAttribute("aria-modal", "true"); h.setAttribute("aria-label", titulo);
+    var c = el("header"); c.appendChild(el("h2", "", titulo)); c.appendChild(boton("anx-r", "x", "", "Cerrar", cerrar)); h.appendChild(c); if (texto) h.appendChild(el("p", "", texto));
+    v.appendChild(h); v.addEventListener("click", function (e) { e.stopPropagation(); if (e.target === v) cerrar(); }); v.addEventListener("keydown", function (e) { if (e.key === "Escape") { e.stopPropagation(); cerrar(); } });
+    N.hoja = { velo: v, antes: d.activeElement }; N.el.appendChild(v); llenar(h); c.lastChild.focus({ preventScroll: true });
+  }
+  function pie(h, texto, fn) { var f = el("div", "anx-bts"); f.appendChild(boton("anx-b", "", "Ahora no", "", cerrar)); var b = boton("anx-b si", "", texto, "", function () { if (fn() !== false) cerrar(); }); f.appendChild(b); h.appendChild(f); return b; }
+  function campo(h, ph, filas) { var t = el("textarea"); t.placeholder = ph; t.rows = filas; t.setAttribute("aria-label", ph); h.appendChild(t); return t; }
+  function hojaImplementar(l, tema) {
+    hoja(tema ? "Implementar " + tema : "Implementar", tema ? "Quita lo que no quieras todavía." : "", function (h) {
+      var m = l.map(function (x) { if (!tema) { h.appendChild(el("p", "anx-cita", x.texto)); return { checked: true, id: x.id }; } var r = el("label"), i = el("input"); i.type = "checkbox"; i.checked = true; r.appendChild(i); r.appendChild(el("span", "", x.texto)); h.appendChild(r); return { get checked() { return i.checked; }, id: x.id }; });
+      var t = campo(h, "¿Algún ajuste? Es opcional", 3); pie(h, "Enviar a Alma", function () { var ids = m.filter(function (x) { return x.checked; }).map(function (x) { return x.id; }); if (!ids.length) { avisar("Marca al menos una."); return false; } pedir(ids, t.value.trim()); });
+    });
+  }
+  /* El índice: todos los temas con su cuenta y un buscador que también mira dentro de las notas. mover: la nota que se cambia de tema. */
+  function hojaIndice(mover) {
+    hoja(mover ? "Mover a otro tema" : "Índice", "", function (h) {
+      var q = el("input", "anx-busca"); q.type = "search"; q.placeholder = mover ? "Busca o escribe un tema nuevo" : "Busca un tema o una nota"; q.setAttribute("aria-label", q.placeholder); h.appendChild(q);
+      var l = el("div", "anx-lista"); h.appendChild(l);
+      var llano = function (t) { return String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, ""); };
+      var poner = function () {
+        var v = vista(), b = llano(q.value.trim()), n = 0; l.textContent = "";
+        v.temas.slice().filter(function (t) { return !(mover && (t === POR || t === mover.tema)); }).sort(function (x, y) { return (y === POR) - (x === POR) || x.localeCompare(y, "es"); }).forEach(function (t) {
+          var dentro = b ? v.g[t].filter(function (x) { return llano(x.texto).indexOf(b) >= 0; }).length : 0; if (b && llano(t).indexOf(b) < 0 && (mover || !dentro)) return; n++;
+          var f = boton("anx-fila", "", t, "", function () { cerrar(); if (mover) { cambiar([mover.id], { tema: t }); avisar("Quedó en " + t); } else ir(t); }); f.appendChild(el("small", "", b && dentro ? dentro + (dentro === 1 ? " coincide" : " coinciden") : v.g[t].length + (v.g[t].length === 1 ? " nota" : " notas"))); l.appendChild(f);
+        });
+        var nuevo = q.value.replace(/\s+/g, " ").trim().slice(0, 40);
+        if (mover && nuevo && !v.temas.some(function (t) { return llano(t) === b; })) l.appendChild(boton("anx-fila", "", "Tema nuevo: " + nuevo, "", function () { cerrar(); cambiar([mover.id], { tema: nuevo }); avisar("Quedó en " + nuevo); }));
+        else if (!n) l.appendChild(el("p", "", "No encontré nada con eso."));
+      };
+      q.addEventListener("input", poner); poner();
+    });
+  }
+  function hojaMas(x) {
+    hoja("Esta nota", "", function (h) {
+      h.appendChild(boton("anx-fila", "", "Mover a otro tema", "", function () { hojaIndice(x); }));
+      h.appendChild(boton("anx-fila", "", x.estado === "lista" ? "Marcar como implementada" : "Volver a dejarla pendiente", "", function () { cerrar(); cambiar([x.id], { estado: x.estado === "lista" ? "hecha" : "lista" }); }));
+      h.appendChild(boton("anx-fila", "", "Quitar", "", function () { cerrar(); cambiar([x.id], { estado: "quitada" }); avisar("Quitada"); }));
+    });
+  }
+  function hojaTraer() {
+    hoja("Traer del iPhone", "En la app Notas del iPhone, abre la nota y copia su texto. Pégalo aquí: Alma separa cada idea en su tema.", function (h) { var t = campo(h, "Pega aquí tu nota", 7); pie(h, "Traer y ordenar", function () { if (!t.value.trim()) { t.focus(); return false; } return guardar(t.value, "iphone"); }); });
+  }
+
+  var CSS = [
+    ".tbo[data-pantalla=notas]{--anx-tx:#2E2D2C;--anx-sub:#6F6964;--anx-pap:#FFFFFF;--anx-sua:#F3EFEA;--anx-lin:#E6E0D9;--anx-ac:#B3553E}",
+    ".anx{user-select:text;-webkit-user-select:text;color:var(--anx-tx);background:#FAF8F6;border-radius:26px;overflow:hidden;font:400 14px/1.45 Montserrat,system-ui,sans-serif}.anx.tbo-on{display:flex;flex-direction:column}",
+    ".anx button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;-webkit-tap-highlight-color:transparent}.anx :is(button,textarea,input):focus-visible{outline:2px solid var(--anx-ac);outline-offset:2px}.anx [hidden]{display:none!important}",
+    ".anx svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}",
+    ".anx-cab{flex:none;display:flex;align-items:center;gap:10px;padding:14px 14px 8px 18px}.anx-cab h1{flex:1;margin:0;font:400 28px/1.1 Valky,Georgia,serif}.anx-estado{font-size:12px;font-weight:600;padding:6px 12px;border-radius:99px;background:#F6E9D3;color:#7A5312}",
+    ".anx .anx-r{width:44px;height:44px;flex:none;padding:0;border-radius:50%;display:grid;place-items:center;background:var(--anx-sua)}",
+    ".anx .anx-b{min-height:44px;padding:0 16px;border-radius:22px;display:inline-flex;align-items:center;justify-content:center;gap:7px;background:var(--anx-sua);font-weight:600;font-size:13px}.anx .anx-b.si{background:var(--anx-tx);color:#FAF8F6;flex:1}.anx-c .anx-b.si{background:#F7ECE7;color:#8F3D29}.anx :is(.anx-b,.anx-r):active{transform:scale(.97)}",
+    ".anx-nav{flex:none;display:flex;align-items:flex-end;gap:8px;padding:0 0 0 14px}.anx .anx-idx{margin-bottom:2px}.anx-tabs{flex:1;min-width:0;display:flex;gap:5px;overflow-x:auto;scrollbar-width:none;padding:2px 14px 0 2px;-webkit-overflow-scrolling:touch}.anx-tabs::-webkit-scrollbar{display:none}",
+    ".anx .anx-tab{flex:none;min-height:44px;padding:0 15px;border-radius:15px 15px 0 0;background:var(--anx-sua);color:var(--anx-sub);font-weight:600;font-size:13px;white-space:nowrap}.anx .anx-tab[aria-selected=true]{background:var(--anx-pap);color:var(--anx-tx);box-shadow:0 0 0 1px var(--anx-lin)}",
+    ".anx-cuerpo{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;position:relative;background:var(--anx-pap);box-shadow:0 -1px 0 var(--anx-lin);padding:12px 14px 18px}",
+    ".anx-todo{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.anx-porque{margin:2px 2px 12px;color:var(--anx-sub)}",
+    ".anx-cuadros{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr));gap:10px}.anx-c{display:flex;flex-direction:column;min-width:0;padding:14px;border-radius:18px;background:#FAF8F6;box-shadow:0 0 0 1px var(--anx-lin)}.anx-c p{margin:0;white-space:pre-wrap;overflow-wrap:anywhere}.anx-c small{margin-top:7px;font-size:12px;font-weight:600;color:#7A5312}",
+    ".anx-c.hecha>p{text-decoration:line-through;color:var(--anx-sub)}.anx-c.hecha small{color:#2F7A4D}.anx-c.va small{color:var(--anx-ac)}.anx-c .anx-dijo{margin-top:6px;padding:9px 12px;border-radius:14px;background:var(--anx-sua);font-size:13px}.anx-c .anx-bts{margin-top:auto}",
+    ".anx-bts{display:flex;gap:8px;padding-top:12px}.anx-nada{max-width:34ch;margin:12vh auto 0;text-align:center}.anx-nada b{display:block;font:400 24px/1.2 Valky,Georgia,serif}.anx-nada p{margin:8px 0 0;color:var(--anx-sub)}",
+    ".anx-escribe{flex:none;display:flex;align-items:flex-end;gap:6px;margin:10px 12px 12px;padding:3px;border-radius:27px;background:var(--anx-pap);box-shadow:0 0 0 1px var(--anx-lin)}.anx textarea,.anx-busca{box-sizing:border-box;font:400 16px/1.35 Montserrat,system-ui,sans-serif;color:var(--anx-tx);border:0;outline-offset:-2px;resize:none}.anx-escribe textarea{flex:1;min-width:0;height:44px;padding:11px 6px 11px 15px;background:none;border-radius:22px}.anx .anx-mic.on{background:var(--anx-ac);color:#fff}",
+    ".anx-oye{display:none;flex:1;align-self:center;padding-left:16px;font-weight:600;color:var(--anx-ac);animation:anx-oye 1.1s ease-in-out infinite alternate}.anx-escribe.oye textarea{display:none}.anx-escribe.oye .anx-oye{display:block}@keyframes anx-oye{from{opacity:.45}}",
+    ".anx-aviso{position:absolute;z-index:6;top:14px;left:12px;right:66px;box-sizing:border-box;padding:12px 18px;border-radius:22px;background:var(--anx-tx);color:#FAF8F6;font-weight:600;font-size:13px;text-align:center;opacity:0;transform:translateY(-10px);transition:opacity .22s,transform .22s;pointer-events:none}.anx-aviso.on{opacity:1;transform:none}",
+    ".anx-velo{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-end;justify-content:center;background:rgba(46,42,40,.36)}.anx-hoja{box-sizing:border-box;width:100%;max-width:560px;max-height:94%;overflow-y:auto;padding:14px 16px 16px;border-radius:24px 24px 0 0;background:var(--anx-pap);animation:anx-sube .32s cubic-bezier(.2,1,.4,1)}@keyframes anx-sube{from{transform:translateY(30%)}}",
+    ".anx-hoja header{display:flex;align-items:center;gap:10px}.anx-hoja h2{flex:1;margin:0;font:400 23px/1.2 Valky,Georgia,serif}.anx-hoja>p{margin:4px 0 12px;color:var(--anx-sub)}.anx-hoja .anx-cita{color:var(--anx-tx);white-space:pre-wrap;overflow-wrap:anywhere}.anx-hoja label{display:flex;gap:11px;padding:10px 0;min-height:44px;box-sizing:border-box}.anx-hoja label input{width:22px;height:22px;margin:0;flex:none;accent-color:var(--anx-ac)}.anx-hoja textarea,.anx-busca{width:100%;margin-top:8px;padding:12px 15px;border-radius:17px;background:var(--anx-sua)}",
+    ".anx .anx-fila{width:100%;min-height:50px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 4px;text-align:left;font-weight:600;box-shadow:0 1px 0 var(--anx-sua)}.anx-fila small{flex:none;font-weight:500;font-size:12px;color:var(--anx-sub)}.anx-lista{margin-top:6px}.anx-lista p{color:var(--anx-sub)}",
+    "@media (prefers-reduced-motion:reduce){.anx-oye,.anx-hoja{animation:none}.anx-aviso{transition:none}}"
+  ].join("\n");
+
+  function montar(sec) {
+    if (!d.getElementById("anx-css")) { var s = el("style"); s.id = "anx-css"; s.textContent = CSS; d.head.appendChild(s); }
+    if (N.usuario !== usuario()) { N.usuario = usuario(); N.notas = []; }
+    if (!N.notas.length) { var f = leer(FOTO_K + usuario(), null); if (f && Array.isArray(f.notas)) N.notas = f.notas; }
+    sec.classList.add("anx"); if (N.el !== sec) armar(sec); pintar(); pintarMic(); N.intento = 0; pronto();
+  }
+  function volvio() { N.intento = 0; pintarEstado(); if (N.el || quedaPorMandar()) pronto(); }
+  w.addEventListener("online", volvio); w.addEventListener("offline", pintar);
+  d.addEventListener("visibilitychange", function () { if (!d.hidden && (quedaPorMandar() || visible())) volvio(); });
+  function visible() { return !!(N.el && N.el.classList.contains("tbo-on")); }
+  setTimeout(function () { if (quedaPorMandar()) volvio(); }, 3000);   // lo que se quedó esperando sale al abrir Alma
+  w.AlmaNotas = { montar: montar, recibir: function (t) { return guardar(t, "iphone"); }, sincronizar: sincronizar, _: { vista: vista, cola: cola, N: N } };
+})(window, document);

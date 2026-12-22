@@ -73,7 +73,7 @@ async function pagina(browser, base, W, H) {
   return { p, ctx };
 }
 /* Los botones de la barra: su rectángulo y si lo que hay en su centro son ellos (nadie los tapa). */
-const botones = (p) => p.evaluate(() => ['b-arch', 'b-nav', 'b-ajustes'].map((id) => {
+const botones = (p) => p.evaluate(() => ['b-arch', 'b-notas', 'b-ajustes'].map((id) => {
   const e = document.getElementById(id); if (!e || e.hidden) return null;
   const r = e.getBoundingClientRect(); if (!r.width) return null;
   const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);

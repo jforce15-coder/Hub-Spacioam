@@ -22,3 +22,6 @@ y Juan encendió su revisión semanal el 14-dic-2026 (isla lunes, menú de arrib
 **El Equipo Velocidad** (Juan, 18-dic-2026; `equipo-velocidad.md`) es el departamento permanente de la velocidad: que cada
 página de Alma (Hub, web apps y alma-app) cargue casi al instante. Mide todos los tipos de página contra su presupuesto y en
 cada ronda quita la espera más cara. Su agente de sesión es `.claude/agents/equipo-velocidad.md`.
+
+**La Auditoría del Consejo** (Juan, 22-dic-2026; `auditoria-consejo.md`) revisa cada semana una muestra de lo ya unido con los expertos del
+Consejo y pone al día sus guías. Nace en pausa: la enciende Juan en Tu equipo.

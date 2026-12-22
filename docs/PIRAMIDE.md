@@ -72,6 +72,11 @@ repetidas de los PR de noviembre. ✅ = revisión automática · 🤖 = verifica
 | A Juan no le llega «Ya vi el video» como notificación; el resumen es de quien lo pidió (18-dic-2026) | ◇ + ✅ nuevo | `AVISO_TIPOS_FUERA_` (`apps-script/voz.js`) + `vvContar_` + regla `aviso-video-visto` de `correcciones.js` |
 | La ventanita y el banner de la isla empiezan debajo de la isla y del área segura real; Alma en su hueco (18-dic-2026) | ◇ + ✅ nuevo | `marco`/`marcoBanner` (`js/sa-destino.js`) + `notif-ajustes.js` bloque 13 (Decisión 107) |
 | En el iPad el aviso de la isla va debajo de la hora y la isla nunca queda debajo de una hoja (18-dic-2026) | ◇ + ✅ nuevo | `forma` y `CAPA.los4` (`js/alma-isla-reglas.js`) + `isla-reglas.js` bloque 2 + `los4-fila.js` (Decisión 108) |
+| Lo que los expertos encontraban en cada PR se lee antes de construir y se corrige en la auditoría (22-dic-2026) | ✅ nuevo + ✎ | guías en `.claude/skills/consejo/guias/`; `.github/consejo.js` revisa las guías y el bloque del PR (Decisión 114) |
+| Nada de `node_modules`, `.pyc` ni `.DS_Store` en el repo (22-dic-2026, 10 de 75 PR) | ✅ nuevo | paso «Nada de dependencias ni cachés» de `estandares.yml` |
+| Todo campo de texto en 16 px o más (22-dic-2026, dos PR) | ✅ nuevo | regla `campo-16px` de `correcciones.js` |
+| Un `js/` que cambia sube su `?v=` donde se carga (22-dic-2026) | ✅ ampliado | `misma-version.js` (antes, solo sa-nav y alma-client) |
+| Con llaves, dinero, envíos, sesiones o roles, `revisor-seguridad` siempre (22-dic-2026) | ✅ nuevo | `consejo.js --pr` por «Toca» y por archivos (`seguridad.archivos` de miembros.json) |
 | En la isla, o Los 4 o el texto (nunca los dos); una pantalla de la app no deja la isla borrosa ni detrás de la hora (18-dic-2026) | ◇ + ✅ nuevo | `queSeVe` y `horaVisible` (`js/alma-isla-reglas.js`) + `verQue`/`horaPoner`/`AlmaIsla.tapada` (`js/alma-isla.js`) + `isla-reglas.js` bloque 11 (Decisión 134) |
 
 ## Copias viejas que se anotaron en vez de limpiarlas
@@ -91,6 +96,8 @@ números de ejemplo) salvo esto, que cambia cómo funciona algo y va en su propi
 - **«Eres Alma» escrito a mano** en 5 prompts (`PROMPT_REDACTOR` de Código.js, `contacto.js`, `decisiones.js`,
   `familia.js`, `rutinahora.js`; `voz.js` solo lo quita con un replace). Cambiarlos cambia lo que oyen huéspedes y
   familia: va con la compuerta de calidad (mismos casos antes y después).
+- **Campos de menos de 16 px** (regla `campo-16px`, 22-dic-2026): 88 líneas en las páginas de `alma/` y `js/`
+  (`node .github/correcciones.js --todo` las lista). Subir la letra cambia el alto de cada campo: va página por página, mirándola.
 - **Lectores viejos de opciones** (#1113, regla `opciones-a-mano`): `SAChat.opciones` en `js/sa-chat.js` (lo que se dice
   en una llamada y todavía no llega al Hub) y en `js/sa-nav.js` (Pendientes de una app con la página vieja); en el Hub,
   `calleTieneOpciones_`/`calleEntrada_` de `calle.js` (respuestas sin superficie) y la copia de `voz-chico/hub_copia.js`.

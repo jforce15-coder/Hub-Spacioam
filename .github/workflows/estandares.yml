@@ -57,6 +57,12 @@ jobs:
           if git grep -nE '^(<<<<<<< |>>>>>>> )' -- . ':!*.png' ':!*.jpg' ; then
             echo "Hay marcas de choque de git sin resolver. Deja las dos versiones bien unidas y borra las marcas."; exit 1
           fi
+      - name: Nada de dependencias ni cachés en el repo (node_modules, .pyc, .DS_Store)
+        # 22-dic-2026: en 10 de los últimos 75 PR el Consejo encontró archivos ajenos colados (y dos .pyc ya vivían en main).
+        run: |
+          if git ls-files | grep -E '(^|/)(node_modules|__pycache__)/|\.pyc$|(^|/)\.DS_Store$'; then
+            echo "::error::Esos archivos no van al repo: git rm -r --cached <carpeta> y sube solo los tuyos (git add con sus nombres, nunca git add -A)."; exit 1
+          fi
       - name: Registros de decisión completos, con su línea en el código y sin punteros rotos (docs/decisiones)
         # 1-dic-2026 (el video del prompt de Matt Pocock): las decisiones grandes viven en docs/decisiones y el código guarda
         # su comentario y una línea que apunta ahí; si el código se mueve o la línea se borra, falla.
@@ -572,11 +578,11 @@ jobs:
           node .github/como-probarlo.js --prueba
           CUERPO="$CUERPO" node .github/como-probarlo.js
 
-      - name: Consejo de expertos, una sola lista de miembros y su revisión antes de entregar (dobles de la IA)
-        # 18-dic-2026 (Decisión 114): todo trabajo pasa por el Consejo antes de llegarle a Juan, en las sesiones (/consejo) y en Alma.
+      - name: Consejo de expertos, una sola lista de miembros, sus guías y su revisión en Alma (dobles de la IA)
+        # 18-dic-2026 (Decisión 114): en las sesiones se trabaja con las guías del Consejo (/consejo); lo que Alma entrega, lo revisa el Consejo.
         run: node .github/consejo.js
 
-      - name: El PR trae el bloque «Consejo» en su Evidencia (o «Consejo no aplica» con su porqué)
+      - name: El PR trae el bloque «Consejo» en su Evidencia (guías usadas y qué se comprobó, o «no aplica» con su porqué) y Seguridad si toca sus casos
         run: CUERPO="$CUERPO" node .github/consejo.js --pr
 
       - name: El PR trae evidencia (aviso)

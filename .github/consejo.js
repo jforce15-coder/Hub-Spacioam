@@ -4,31 +4,111 @@
    2. Lo puro de apps-script/consejo.js (elegir, leer hallazgos, presidencia sin inventar datos, topes, la línea y la
       tarjeta) y el recorrido entero con dobles de la IA (iaMensajesVarios_, iaMensajes_).
    3. Los 4 (cuatrolanzar.js) y el Equipo de agentes (agentes.js) entregan por consejoEntregar_.
-   4. Con --pr: el cuerpo del PR (CUERPO) trae el bloque «Consejo» con al menos 2 miembros y su «Resultado», o
-      «Consejo: no aplica: <por qué>». Lo exige estandares.yml; /verify lo corre antes del PR. Más de 2 personas o de 1 ronda: avisa.
-     node .github/consejo.js [carpeta raíz]      1 a 3
-     CUERPO="…" node .github/consejo.js --pr     4 */
-const fs = require('fs'), path = require('path'), vm = require('vm');
+   4. Las guías (.claude/skills/consejo/guias/<id>.md): una por miembro, corta, cada regla con Bien, Mal y Pieza, y cada
+      pieza que nombran existe.
+   5. Con --pr: el cuerpo del PR (CUERPO) trae el bloque «Consejo»: las guías que se usaron, qué se comprobó con cada una, qué
+      toca y su «Resultado»; o el de los expertos (al menos 2 miembros); o «Consejo: no aplica: <por qué>». Si toca un caso de
+      Seguridad (lo dice el PR o lo dicen sus archivos), exige su renglón. Lo exige estandares.yml; /verify lo corre antes del PR.
+     node .github/consejo.js [carpeta raíz]      1 a 4
+     node .github/consejo.js --guias=app         las guías de ese tipo de trabajo (también dos: --guias=pagina,backend)
+     CUERPO="…" node .github/consejo.js --pr     5 */
+const fs = require('fs'), path = require('path'), vm = require('vm'), cp = require('child_process');
 const RAIZ = process.argv.slice(2).find(a => !a.startsWith('--')) || path.join(__dirname, '..');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 const leer = f => fs.readFileSync(path.join(RAIZ, f), 'utf8');
-const JSON_MIEMBROS = '.claude/skills/consejo/miembros.json';
+const JSON_MIEMBROS = '.claude/skills/consejo/miembros.json', GUIAS = '.claude/skills/consejo/guias/';
+const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const guiaDe = id => path.join(RAIZ, GUIAS + id + '.md');
 
-function revisarCuerpo(cuerpo, nombres) {
+/* ── Las guías ── */
+function guiasDe(J, tipos) {
+  const ids = J.siempre.concat(J.siempre_cubre, ...tipos.map(t => J.tipos[t].suma.concat(J.tipos[t].cubre)));
+  return J.miembros.filter(m => ids.includes(m.id));
+}
+/* Lo que le falta a una guía (vacío = bien). existe(ruta) y funcion(nombre): si la pieza está en el repo. */
+function revisarGuia(m, t, existe, funcion) {
+  const mal = [], reglas = String(t || '').split(/^(?=\d+\. )/m).slice(1);
+  if (!t) return ['no existe'];
+  if (!t.startsWith('# Guía · ')) mal.push('empieza con «# Guía · <área>»');
+  if (reglas.length < 3 || reglas.length > 8) mal.push('van de 3 a 8 reglas (tiene ' + reglas.length + '): junta o quita la que menos sirve');
+  if (t.length > 3800) mal.push('pasa de 3800 letras (' + t.length + '): se lee al empezar cada trabajo');
+  reglas.forEach((r, i) => {
+    if (!/^\d+\. \*\*[^*]+\*\*/.test(r)) mal.push('la regla ' + (i + 1) + ' no dice qué hacer en negrita');
+    ['Bien', 'Mal', 'Pieza'].forEach(k => { if (!new RegExp('\\b' + k + ': \\S').test(r)) mal.push('a la regla ' + (i + 1) + ' le falta «' + k + ':»'); });
+    (r.split('Pieza:')[1] || '').replace(/`([^`]+)`/g, (_, p) => {
+      if (/^[\w.-]+(\/[\w.-]*)+$|^[\w-]+\.(md|html)$/.test(p) && !existe(p)) mal.push('la pieza ' + p + ' de la regla ' + (i + 1) + ' no existe');
+      if (/^[a-z]\w*_$/.test(p) && !funcion(p)) mal.push('la función ' + p + ' de la regla ' + (i + 1) + ' no existe en apps-script/');
+      return '';
+    });
+  });
+  return mal;
+}
+
+/* ── El bloque del PR con guías ── */
+const COMO_GUIAS = 'Lee tus guías al empezar (node .github/consejo.js --guias=<tipo>) y pega en la Evidencia:\n### Consejo\nGuías · <tipo>\n' +
+  'Funcionalidad  <qué comprobaste y cómo>\n… (un renglón por guía del tipo)\nToca  nada delicado | llaves, dinero, envíos, datos privados, sesiones o roles\n' +
+  'Seguridad  <lo que dijo revisor-seguridad> (solo si toca algo)\nResultado  OK, listo para entregar';
+const VACIO = /<[^>]*>|\b(en curso|pendiente|por revisar|por comprobar|tbd|todo:)|^\W*(…|\.\.\.)/i;
+function renglon(sec, nombres) {
+  const m = new RegExp('^\\s*(?:[-*]\\s*)?\\**(?:' + nombres.map(esc).join('|') + ')(?![\\wáéíóúñ])\\**[ \\t:·|]*(.*)$', 'im').exec(sec);
+  return m ? m[1].replace(/\*\*/g, '').trim() : null;
+}
+const nada = t => /^(nada|ning[uú]n[oa]?|no)\b/i.test(t || '');
+function seguridadBien(sec, J) {
+  const s = renglon(sec, [J.seguridad.titulo, J.seguridad.agente]);
+  return !!s && !VACIO.test(s) && !/\bNO\b/.test(s) && /\bOK\b|arreglad|resuelt/i.test(s);
+}
+function revisarGuias(sec, J) {
+  const no = e => ({ ok: false, error: e + ' ' + COMO_GUIAS });
+  const tipos = renglon(sec, ['Guías', 'Guias']).toLowerCase().split(/[^a-zñ]+/).filter(x => x && x !== 'y');
+  const raros = tipos.filter(t => !J.tipos[t]);
+  if (!tipos.length || raros.length) return no('El renglón «Guías» dice de qué tipo es el trabajo: ' + Object.keys(J.tipos).join(', ') + (raros.length ? ' («' + raros.join(', ') + '» no existe).' : '.'));
+  const vistos = {}, malos = [], G = guiasDe(J, tipos);
+  G.forEach(m => {
+    const t = renglon(sec, [m.corto, m.titulo]);
+    if (t === null) return malos.push(m.corto + ': falta');
+    const dice = t.replace(/^(OK|bien|listo|comprobado)\b[\s:,.·-]*/i, '');
+    if (VACIO.test(t) || dice.length < 20) malos.push(m.corto + ': di qué comprobaste y cómo');
+    else if (/\bno aplica\b/i.test(t) && J.siempre.concat(J.siempre_cubre).includes(m.id)) malos.push(m.corto + ': esta aplica siempre');
+    else if (/\b(CR[IÍ]TICO|ALTO)\b/.test(t) && !/arreglad|resuelt/i.test(t)) malos.push(m.corto + ': lo CRÍTICO y ALTO se arregla antes de entregar');
+    else if (vistos[dice.toLowerCase()]) malos.push(m.corto + ': repite lo de ' + vistos[dice.toLowerCase()]);
+    vistos[dice.toLowerCase()] = m.corto;
+  });
+  if (malos.length) return no('Al bloque «Consejo» le falta · ' + malos.join(' · ') + '.');
+  const toca = renglon(sec, ['Toca']);
+  if (!toca || VACIO.test(toca)) return no('Falta el renglón «Toca»: «nada delicado» o cuáles de estos toca: ' + J.seguridad.solo_si.join(', ') + '.');
+  if (!nada(toca) && !tocaCasos(toca, J)) return no('«Toca» nombra uno de estos: ' + J.seguridad.solo_si.join(', ') + '; o dice «nada delicado».');
+  return { ok: true, guias: G.length, sec };
+}
+function tocaCasos(toca, J) { return !!toca && !nada(toca) && J.seguridad.solo_si.some(c => new RegExp(esc(c).replace(/s$/, 's?'), 'i').test(toca)); }
+/* Seguridad: por lo que dice el PR («Toca») o por los archivos que cambia. '' = bien. */
+function faltaSeguridad(sec, J, archivos) {
+  if (seguridadBien(sec, J)) return '';
+  const toca = renglon(sec, ['Toca']);
+  if (tocaCasos(toca, J)) return 'El PR dice que toca ' + toca + ': corre el agente ' + J.seguridad.agente + ' y pon su renglón «Seguridad  OK: <qué miró>» en el bloque «Consejo».';
+  const re = J.seguridad.archivos.map(x => new RegExp(x)), f = (archivos || []).filter(a => re.some(r => r.test(a)));
+  return f.length ? 'El PR cambia ' + f.slice(0, 4).join(', ') + ' (llaves, envíos, dinero, sesiones o roles): corre el agente ' + J.seguridad.agente + ' y pon su renglón «Seguridad  OK: <qué miró>» en el bloque «Consejo».' : '';
+}
+function archivosDelPR() {
+  if (process.env.ARCHIVOS != null) return process.env.ARCHIVOS.split(/\s+/).filter(Boolean);
+  try { return cp.execFileSync('git', ['diff', '--name-only', 'origin/' + (process.env.BASE || 'main') + '...HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).split('\n').filter(Boolean); }
+  catch (e) { console.log('::warning::Sin la rama base no puedo ver qué archivos cambia el PR: Seguridad se decide solo por el renglón «Toca».'); return []; }
+}
+
+function revisarCuerpo(cuerpo, nombres, J) {
   const t = String(cuerpo || '').replace(/\r/g, '').replace(/<!--[\s\S]*?-->/g, '');
-  const como = 'Pasa el trabajo por /consejo (.claude/skills/consejo/SKILL.md) y pega su bloque en la Evidencia:\n' +
-    '### Consejo\nConsejo · <tipo> · 2 expertos · 1 ronda\nMarta · Funcionalidad  OK\nPaula · UI/UX  ALTO arreglado: …\n' +
-    'Resultado  OK, listo para entregar\nSi el cambio es chico y todo es tinta: «Consejo: no aplica: <por qué>».';
-  if (/^\s*(?:#{2,4}\s*)?Consejo\s*:\s*no aplica\s*:\s*\S.{5,}/im.test(t)) return { ok: true, noAplica: true };
+  const como = COMO_GUIAS + '\nSi el cambio es chico y todo es tinta: «Consejo: no aplica: <por qué>».';
+  if (/^\s*(?:#{2,4}\s*)?Consejo\s*:\s*no aplica\s*:\s*\S.{5,}/im.test(t)) return { ok: true, noAplica: true, sec: t };
   const m = /^#{2,4}\s*Consejo\b.*$([\s\S]*?)(?=^#{1,4}\s|(?![\s\S]))/im.exec(t);
-  if (!m) return { ok: false, error: 'El PR no trae el bloque «Consejo» (Consejo de expertos, Decisión 114). ' + como };
-  const sec = m[1];
-  const sentados = nombres.filter(n => new RegExp('^\\s*(?:[-*]\\s*)?' + n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\b', 'im').test(sec));
-  if (sentados.length < 2) return { ok: false, error: 'El bloque «Consejo» nombra ' + sentados.length + ' miembro(s); van al menos 2, un renglón por miembro con su nombre o su título. ' + como };
+  if (!m) return { ok: false, error: 'El PR no trae el bloque «Consejo» (las guías del Consejo de expertos, Decisión 114). ' + como };
+  const sec = m[1], conGuias = renglon(sec, ['Guías', 'Guias']) !== null;
+  if (conGuias) { const g = revisarGuias(sec, J); if (!g.ok) return g; }
+  const sentados = nombres.filter(n => new RegExp('^\\s*(?:[-*]\\s*)?' + esc(n) + '\\b', 'im').test(sec));
+  if (!conGuias && sentados.length < 2) return { ok: false, error: 'El bloque «Consejo» nombra ' + sentados.length + ' miembro(s); van al menos 2, un renglón por miembro con su nombre o su título. ' + como };
   if (!/^\s*(?:[-*]\s*)?Resultado\b.*\S/im.test(sec)) return { ok: false, error: 'Al bloque «Consejo» le falta su renglón «Resultado» (OK, listo para entregar | NO: qué falta). ' + como };
-  if (/^\s*(?:[-*]\s*)?Resultado\b.*\bNO\b/m.test(sec)) return { ok: false, error: 'El Consejo dijo «NO»: arregla lo que falta (CRÍTICO y ALTO), compruébalo con una prueba (sin otra ronda) y pon el Resultado en OK antes de unir.' };
+  if (/^\s*(?:[-*]\s*)?Resultado\b.*\bNO\b/m.test(sec)) return { ok: false, error: 'El Consejo dijo «NO»: arregla lo que falta (CRÍTICO y ALTO), compruébalo con una prueba y pon el Resultado en OK antes de unir.' };
   if (!/^\s*(?:[-*]\s*)?Resultado\b[\s:*|·]*OK\b/im.test(sec)) return { ok: false, error: 'El «Resultado» del Consejo tiene que empezar por OK («en curso» o «pendiente» no es un resultado). ' + como };
-  return { ok: true, miembros: sentados.length, sec: sec };
+  return { ok: true, miembros: sentados.length, guias: conGuias, sec: sec };
 }
 /* 2 personas y 1 ronda (Juan, 22-dic-2026; enmienda de la Decisión 114): si se sentaron más o hubo otra ronda, lo que se dice. */
 function pasaTope(sec, J) {
@@ -42,13 +122,27 @@ function pasaTope(sec, J) {
 
 function nombresDe(J) { return J.miembros.reduce((a, m) => a.concat([m.nombre, m.titulo]), []).concat([J.sintetizador.nombre]); }
 
+const pideGuias = process.argv.find(a => /^--guias(=|$)/.test(a));
+if (pideGuias) {
+  const J = JSON.parse(leer(JSON_MIEMBROS)), tipos = (pideGuias.split('=')[1] || '').split(',').filter(Boolean);
+  if (!tipos.length || tipos.some(t => !J.tipos[t])) {
+    console.log('Di el tipo: node .github/consejo.js --guias=<tipo>\n' + Object.keys(J.tipos).map(t => '  ' + t + ' · ' + J.tipos[t].nombre).join('\n')); process.exit(1);
+  }
+  console.log(guiasDe(J, tipos).map(m => fs.readFileSync(guiaDe(m.id), 'utf8').trim() + '\nPara profundizar: ' + m.lee.join(' · ')).join('\n\n') +
+    '\n\nLas guías orientan, no frenan: si una te hace quitar una función o empeorar algo, haz lo mejor y dilo en su renglón.\n' +
+    'Seguridad, siempre en el momento: si tocas ' + J.seguridad.solo_si.join(', ') + ', corre el agente ' + J.seguridad.agente + '.');
+  process.exit(0);
+}
+
 if (process.argv.includes('--pr')) {
   const J = JSON.parse(leer(JSON_MIEMBROS));
-  const r = revisarCuerpo(process.env.CUERPO || '', nombresDe(J));
+  const r = revisarCuerpo(process.env.CUERPO || '', nombresDe(J), J);
   if (!r.ok) { console.log('::error::' + r.error.replace(/\n/g, '%0A')); process.exit(1); }
-  const tope = r.noAplica ? '' : pasaTope(r.sec, J);
+  const seg = faltaSeguridad(r.sec, J, archivosDelPR());
+  if (seg) { console.log('::error::' + seg); process.exit(1); }
+  const tope = r.noAplica || r.guias ? '' : pasaTope(r.sec, J);
   if (tope) console.log('::warning::Consejo más lento de lo que pidió Juan (22-dic-2026): ' + tope + '. Ver .claude/skills/consejo/SKILL.md.');
-  console.log(r.noAplica ? 'Consejo: no aplica (con su porqué).' : 'Consejo: OK (' + r.miembros + ' miembros).');
+  console.log(r.noAplica ? 'Consejo: no aplica (con su porqué).' : 'Consejo: OK (' + (r.guias ? 'guías' : r.miembros + ' miembros') + ').');
   process.exit(0);
 }
 
@@ -61,8 +155,12 @@ const A = caja.CONSEJO_MIEMBROS_;
 ok(Array.isArray(J.miembros) && J.miembros.length >= 10, 'miembros.json trae los 10 miembros mínimos');
 ['ux', 'diseno', 'imagenes', 'plataforma', 'funcionalidad', 'alma', 'memoria', 'rendimiento', 'marketing', 'calidad'].forEach(id =>
   ok(J.miembros.some(m => m.id === id), 'miembros.json tiene a «' + id + '»'));
-ok(J.miembros.every(m => m.nombre && m.titulo && m.profesion && m.revisa && Array.isArray(m.chequeo) && m.chequeo.length >= 2 && Array.isArray(m.lee)),
-  'cada miembro dice quién es, su profesión, qué revisa, qué lee y su lista de chequeo');
+ok(J.miembros.every(m => m.nombre && m.titulo && m.profesion && m.revisa && m.corto && !m.chequeo && Array.isArray(m.lee)),
+  'cada miembro dice quién es, su profesión, qué revisa y qué lee; su lista vive solo en su guía');
+const existe = p => fs.existsSync(path.join(RAIZ, p)), gs = fs.readdirSync(path.join(RAIZ, 'apps-script')).filter(f => f.endsWith('.js')).map(f => leer('apps-script/' + f)).join('\n');
+const funcion = n => gs.includes('function ' + n + '(');
+J.miembros.forEach(m => { const mal = revisarGuia(m, existe(GUIAS + m.id + '.md') ? leer(GUIAS + m.id + '.md') : '', existe, funcion); ok(!mal.length, 'guía ' + GUIAS + m.id + '.md' + (mal.length ? ': ' + mal.join('; ') : ': corta, con Bien, Mal y su pieza')); });
+ok(fs.readdirSync(path.join(RAIZ, GUIAS)).every(f => J.miembros.some(m => m.id + '.md' === f)), 'ninguna guía sin su miembro');
 ok(J.miembros.length === A.length && J.miembros.every((m, i) => A[i] && A[i].id === m.id && A[i].nombre === m.nombre && A[i].titulo === m.titulo),
   'apps-script/consejo.js tiene los mismos miembros, en el mismo orden, con el mismo nombre y título que miembros.json');
 ok(JSON.stringify(J.en_alma.siempre) === JSON.stringify(caja.CONSEJO_SIEMPRE_) && J.en_alma.siempre.concat(J.siempre).every(id => J.miembros.some(m => m.id === id)), 'los de «siempre» en Alma son los mismos en las dos partes');
@@ -154,21 +252,45 @@ ok(/consejoEntregar_\(\{ pedido: pedido/.test(ag.slice(ag.indexOf('function agen
 const ia = leer('apps-script/ia.js');
 ok(/function iaMensajesVarios_[\s\S]*?ufAll_\(/.test(ia) && !/api\.anthropic\.com/.test(fuente), 'en paralelo por ia.js (iaMensajesVarios_ con ufAll_); consejo.js no llama a la API directo');
 
-/* 4. Las pruebas de la revisión del PR. */
+/* 5. Las pruebas de la revisión del PR. */
 const N = nombresDe(J);
-ok(!revisarCuerpo('## Evidencia\nAntes y después', N).ok, 'PR sin bloque «Consejo»: falla');
-ok(revisarCuerpo('## Evidencia\n### Consejo\nConsejo · backend · 3 expertos · 1 ronda\nMarta · Funcionalidad OK\nRaúl · Funciones de Alma ALTO arreglado: x\nMateo · Calidad OK\nResultado OK, listo para entregar\n## Peligros al unir\nNinguno', N).ok, 'PR con el bloque completo: pasa');
-ok(!revisarCuerpo('### Consejo\nMarta · Funcionalidad OK\nResultado OK', N).ok, 'un solo miembro: falla');
-ok(!revisarCuerpo('### Consejo\nMarta OK\nMateo OK\n', N).ok, 'sin «Resultado»: falla');
-ok(!revisarCuerpo('### Consejo\nMarta OK\nMateo OK\nResultado NO: falta el estado vacío', N).ok, '«Resultado NO»: falla');
-ok(['En curso', 'pendiente', 'por revisar'].every(x => !revisarCuerpo('### Consejo\nMarta En curso\nPaula En curso\nResultado ' + x, N).ok), '«Resultado En curso» o «pendiente»: falla');
-ok(revisarCuerpo('### Consejo\nMarta OK\nPaula OK\n- Resultado: **OK**, listo', N).ok, '«Resultado: **OK**» pasa');
-ok(revisarCuerpo('## Evidencia\nConsejo: no aplica: solo cambia un número en un comentario', N).ok, '«Consejo: no aplica: <por qué>» pasa');
-ok(!revisarCuerpo('Consejo: no aplica:', N).ok, '«no aplica» sin porqué: falla');
-ok(revisarCuerpo('### Consejo\n- UI/UX OK\n- Calidad y técnicas OK\n- Resultado OK', N).ok, 'vale el título del miembro en lugar del nombre, y con viñetas');
+ok(!revisarCuerpo('## Evidencia\nAntes y después', N, J).ok, 'PR sin bloque «Consejo»: falla');
+ok(revisarCuerpo('## Evidencia\n### Consejo\nConsejo · backend · 3 expertos · 1 ronda\nMarta · Funcionalidad OK\nRaúl · Funciones de Alma ALTO arreglado: x\nMateo · Calidad OK\nResultado OK, listo para entregar\n## Peligros al unir\nNinguno', N, J).ok, 'PR con el bloque completo: pasa');
+ok(!revisarCuerpo('### Consejo\nMarta · Funcionalidad OK\nResultado OK', N, J).ok, 'un solo miembro: falla');
+ok(!revisarCuerpo('### Consejo\nMarta OK\nMateo OK\n', N, J).ok, 'sin «Resultado»: falla');
+ok(!revisarCuerpo('### Consejo\nMarta OK\nMateo OK\nResultado NO: falta el estado vacío', N, J).ok, '«Resultado NO»: falla');
+ok(['En curso', 'pendiente', 'por revisar'].every(x => !revisarCuerpo('### Consejo\nMarta En curso\nPaula En curso\nResultado ' + x, N, J).ok), '«Resultado En curso» o «pendiente»: falla');
+ok(revisarCuerpo('### Consejo\nMarta OK\nPaula OK\n- Resultado: **OK**, listo', N, J).ok, '«Resultado: **OK**» pasa');
+ok(revisarCuerpo('## Evidencia\nConsejo: no aplica: solo cambia un número en un comentario', N, J).ok, '«Consejo: no aplica: <por qué>» pasa');
+ok(!revisarCuerpo('Consejo: no aplica:', N, J).ok, '«no aplica» sin porqué: falla');
+ok(revisarCuerpo('### Consejo\n- UI/UX OK\n- Calidad y técnicas OK\n- Resultado OK', N, J).ok, 'vale el título del miembro en lugar del nombre, y con viñetas');
 
 ok(!pasaTope('Consejo · pagina · 2 expertos · 1 ronda\nMarta · Funcionalidad OK\nPaula · UI/UX OK\nSeguridad OK\nResultado OK', J), 'tope: 2 personas, 1 ronda y Seguridad no avisa');
 ok(/3 personas/.test(pasaTope('Marta OK\nPaula OK\n- Calidad y técnicas OK', J)) && /2 rondas/.test(pasaTope('Consejo · app · 2 expertos · 2 rondas\nMarta OK', J)), 'tope: 3 personas o 2 rondas avisan');
+
+/* El bloque con guías: completo pasa; vacío, a medias, copiado o sin Seguridad, no. */
+const L = { Funcionalidad: 'las 3 cosas del pedido, y sin red en la prueba nueva', 'Funciones de Alma': 'glosario y mapa al día; ya existía avisoPoner_', Calidad: 'la prueba falla si quito el arreglo',
+  Memoria: 'lo decidido quedó en la Decisión 114' };
+const bloque = (o, x) => { x = x || {}; const l = Object.assign({}, L, o); return '### Consejo\nGuías · ' + (x.tipo || 'documento') + '\n' + Object.keys(l).filter(k => l[k] !== null).map(k => k + '  ' + l[k]).join('\n') +
+  (x.toca === null ? '' : '\nToca  ' + (x.toca || 'nada delicado')) + (x.seg ? '\nSeguridad  ' + x.seg : '') + (x.res === null ? '' : '\nResultado  ' + (x.res || 'OK, listo para entregar')) + '\n## Peligros al unir\nNinguno'; };
+const pr = (c, archivos) => { const q = revisarCuerpo(c, N, J); return q.ok && !faltaSeguridad(q.sec, J, archivos || []); };
+ok(pr(bloque()), 'guías: el bloque completo pasa');
+ok(pr(bloque().replace(/^(Fun|Cal|Mem)/gm, '- $1')) && pr(bloque().replace('Calidad ', '**Calidad y técnicas**: ')), 'guías: con viñetas, negritas o el título largo también');
+ok(!pr(bloque({ Memoria: null })), 'guías: falta una guía del tipo, falla');
+ok(['OK', 'OK, todo bien', '<qué comprobaste y cómo>', 'pendiente de revisar con más calma', ''].every(v => !pr(bloque({ Calidad: v }))), 'guías: un renglón vacío, con solo OK o sin llenar, falla');
+ok(!pr(bloque({ Calidad: L.Funcionalidad })), 'guías: el mismo texto copiado en dos, falla');
+ok(!pr(bloque({ Calidad: 'no aplica porque es un documento' })) && pr(bloque({ Memoria: 'no aplica: no guarda ni lee nada' })), 'guías: «no aplica» vale con su porqué, nunca en las que van siempre');
+ok(!pr(bloque({ Calidad: 'ALTO: la prueba no corre la función' })) && pr(bloque({ Calidad: 'ALTO arreglado: la prueba ya corre la función' })), 'guías: un ALTO sin arreglar, falla');
+ok(!pr(bloque({}, { tipo: 'cosas' })) && !pr(bloque({}, { tipo: ' ' })) && !pr(bloque({}, { tipo: 'documento, backend' })), 'guías: tipo que no existe o vacío, y dos tipos sin las guías de los dos, fallan');
+ok(pr(bloque({ Rendimiento: 'una sola lectura de la hoja, medida con dobles' }, { tipo: 'documento y backend' })), 'guías: dos tipos con todas sus guías, pasa');
+ok(!pr(bloque({}, { toca: null })) && !pr(bloque({}, { toca: 'un poco de todo' })), 'guías: sin «Toca», o con uno que no dice qué, falla');
+ok(!pr(bloque({}, { res: null })) && !pr(bloque({}, { res: 'NO: falta el iPad' })) && !pr(bloque({}, { res: 'en curso' })), 'guías: sin Resultado, con NO o en curso, falla');
+ok(!pr(bloque({}, { toca: 'envíos y roles' })) && !pr(bloque({}, { toca: 'envíos', seg: 'pendiente' })) && !pr(bloque({}, { toca: 'envíos', seg: 'NO: sale sin el sí' })) && pr(bloque({}, { toca: 'envíos', seg: 'OK: pasa por envioFreno_' })), 'Seguridad: si el PR dice que toca un caso, exige su renglón terminado');
+ok(!pr(bloque(), ['apps-script/llaves.js']) && !pr('Consejo: no aplica: solo cambia un número', ['apps-script/envioconfirma.js']) && pr(bloque({}, { seg: 'OK: solo un comentario' }), ['apps-script/llaves.js']) && pr(bloque(), ['js/sa-nav.js']), 'Seguridad: también la exigen los archivos, aunque el PR diga que no toca nada o que «no aplica»');
+const EXP = '### Consejo\nMarta · Funcionalidad OK\nPaula · UI/UX OK\nResultado OK, listo';
+ok(pr(EXP) && !pr(EXP.replace('Resultado', 'Toca  dinero\nResultado')) && pr(EXP.replace('Resultado', 'Toca  dinero\nSeguridad OK\nResultado')), 'el bloque de los expertos sigue valiendo, y con «Toca» también exige Seguridad');
+ok(!revisarCuerpo(fs.readFileSync(path.join(RAIZ, '.github/pull_request_template.md'), 'utf8'), N, J).ok, 'la plantilla sin llenar no pasa');
+ok(revisarGuia({}, '# Guía · X\n1. **Haz.** a\n   Bien: b. Mal: c.\n   Pieza: `no/existe.js`', p => false, n => false).length === 2, 'una guía corta o con una pieza que no existe, falla');
 
 console.log(fallo ? 'Consejo de expertos: hay que arreglar lo de arriba.' : 'Consejo de expertos: todo bien.');
 process.exit(fallo);

@@ -94,6 +94,11 @@ var AGENTES_SEMILLA_ = [
      movimiento y se enciende solo con el sí de Juan (playbooks/equipo-velocidad.md). */
   { id: 'equipo_velocidad', nombre: 'Equipo Velocidad', rol: 'Departamento permanente: que cada página de Alma cargue casi al instante', app: 'Equipo Velocidad', horas: '12', dias: '3', presupuesto_usd: 0, tipo: 'claude', herramientas: '', estado: 'pausado',
     mision: 'Que cada página de Alma (Hub, web apps y la app) cargue casi al instante: volver a una página ya vista en menos de 300 ms y nunca una pantalla en blanco. Cada ronda mide todos los tipos de página y quita la espera más cara, con la medida antes y después.' },
+  /* Auditoría del Consejo (Juan, 22-dic-2026): cada semana los expertos revisan una muestra de lo unido y corrigen sus guías
+     (playbooks/auditoria-consejo.md). Nace en pausa: abre una sesión de Claude y gasta, así que la enciende Juan en
+     alma/agentes.html. Decisión 114 (docs/decisiones/114-consejo-de-expertos.md) */
+  { id: 'auditoria_consejo', nombre: 'Auditoría del Consejo', rol: 'Revisión semanal de lo ya unido: los expertos corrigen y ponen al día sus guías', app: 'Auditoría del Consejo', horas: '14', dias: '6', presupuesto_usd: 0, tipo: 'claude', herramientas: '', estado: 'pausado',
+    mision: 'Que un mismo error no pase dos veces: cada hallazgo en lo ya unido termina en su arreglo y en un cambio de la guía o en una revisión automática, sin quitarle ninguna función a nadie.' },
   { id: 'dev_docs', nombre: 'Desarrollo · Docs', rol: 'Subdepartamento de Docs (contratos y DPI)', app: 'Docs', horas: '15', dias: '4', presupuesto_usd: 0, tipo: 'claude', herramientas: '', mision: 'Que cada contrato salga completo y correcto, y la lectura del DPI no falle.' },
   /* El departamento de Archivo (archivista.js): solo ordena. No propone nada afuera; su trabajo se ve en las áreas y cajones. */
   { id: 'archivo', nombre: 'Archivo', rol: 'Departamento de archivo y orden', horas: '6,21', dias: '1,2,3,4,5,6,7', presupuesto_usd: 0, tipo: 'archivo', herramientas: '',
@@ -579,7 +584,11 @@ var AG_DEV_OBJETIVOS_ = [
   { app: 'Equipo Isla', que: 'la isla de Alma: js/alma-isla.js y js/alma-isla-reglas.js (Decisión 058) y, en alma-app, FranjaReglas.swift; con las piezas de Physics and Motion' },
   { app: 'Equipo Menú de arriba', que: 'la barra de arriba del inicio (alma/inicio.html .ini-arriba, la Tarjeta de la hora en js/alma-tablero.js) y las pestañas de arriba del Centro de mando; con las piezas de Physics and Motion' },
   { app: 'Equipo Los 4', que: 'Los 4 en la barra (alma/inicio.html, window.AlmaCuatro y las animaciones c4-*), js/alma-cuatro-colores.js, js/sa-esfera.js y, en alma-app, TeTocaReglas.swift; con las piezas de Physics and Motion' },
-  { app: 'Equipo Barra de abajo', que: 'la barra de abajo: SAMenu en js/sa-nav.js, la Barra del inicio (alma/inicio.html .tb-barra) y la Tabla del menú en js/alma-tablero.js (Decisión 047); con las piezas de Physics and Motion' }
+  { app: 'Equipo Barra de abajo', que: 'la barra de abajo: SAMenu en js/sa-nav.js, la Barra del inicio (alma/inicio.html .tb-barra) y la Tabla del menú en js/alma-tablero.js (Decisión 047); con las piezas de Physics and Motion' },
+  { app: 'Auditoría del Consejo', que: 'lo unido en Hub-Spacioam y alma-app desde la última auditoría (docs/auditorias-consejo.md) y las guías de .claude/skills/consejo/guias/',
+    pasos: ['Sigue playbooks/auditoria-consejo.md en orden, con su tope: 8 cambios de muestra, 4 revisores y 1 ronda. Si se unieron menos de 5 cambios, termina ahí y dilo.',
+      'Cada hallazgo real termina en su arreglo y en un cambio de la guía de su área o en una revisión automática.'],
+    restricciones: ['Ninguna corrección quita ni limita una función: la que lo haría es una pregunta para Juan, con tu opción recomendada.', 'Un solo PR por repo. No unas: Juan une.'] }
 ];
 function agDesarrolloRetro_(a, adm, origen) {
   var que = [
@@ -604,7 +613,7 @@ function agDesarrolloRetro_(a, adm, origen) {
    agregó en la hoja); el jefe de Desarrollo, en su horario, hace la retro cada dos semanas, y por pedido de Juan hace lo
    que él diga. */
 var AG_DEV_PLAYBOOK_ = { 'Hub': 'hub', 'API': 'api', 'Alma app': 'app-alma', 'Hola': 'hola', 'Epi': 'epi', 'Grow': 'grow', 'Mi': 'mi', 'Docs': 'docs', 'Physics and Motion': 'physics-motion',
-  'Equipo Isla': 'equipo-isla', 'Equipo Menú de arriba': 'equipo-menu-arriba', 'Equipo Los 4': 'equipo-los-4', 'Equipo Barra de abajo': 'equipo-barra-abajo' };
+  'Equipo Isla': 'equipo-isla', 'Equipo Menú de arriba': 'equipo-menu-arriba', 'Equipo Los 4': 'equipo-los-4', 'Equipo Barra de abajo': 'equipo-barra-abajo', 'Auditoría del Consejo': 'auditoria-consejo' };
 function agDesarrolloRonda_(a, adm, origen, pedido) {
   var p = PropertiesService.getScriptProperties();
   if (!a.app && !pedido) {   // el jefe: retro una semana sí y otra no
@@ -634,14 +643,14 @@ function agDesarrolloRonda_(a, adm, origen, pedido) {
     contexto: { app: obj.app + ': ' + obj.que, meta: a.mision || '', playbook: pb ? 'playbooks/' + pb + '.md en jforce15-coder/Hub-Spacioam (meta, pasos, reglas, caja de herramientas y «listo significa»): síguelo en orden.' : '',
       reglas_nuevas_de_juan: a.reglas ? a.reglas + ' (cúmplelas y, en el mismo PR, pásalas a tu playbook)' : '', pedido_por: pedido ? 'Juan (administrador principal), por medio de Alma' : 'rutina',
       palabras_de_juan: lit || undefined },
-    pasos: (lit ? [LITERAL_REGLA_.replace(' contexto.resumen_de_alma', ' La tarea')] : []).concat([
+    pasos: (lit ? [LITERAL_REGLA_.replace(' contexto.resumen_de_alma', ' La tarea')] : []).concat(obj.pasos || [
       'Además de CLAUDE.md: ábrelo de verdad, sírvelo localmente y míralo con Playwright en iPhone SE (375×667), iPhone 15 (390×844), iPhone Pro Max (430×932), iPad (820×1180) y computadora (1280×800). Donde haga falta sesión, usa datos de prueba, nunca datos reales de huéspedes.',
       'Revisa con los skills de diseño: web-design-guidelines, apple-design, emil-design-eng, improve-animations y find-animation-opportunities, design-taste-frontend; para la app, ios-liquid-glass y write-swift. Respeta el sistema de diseño (ds/).',
       'Busca: textos cortados o que se salen, contraste bajo, botones que no se ven o miden menos de 44 px, cosas tapadas por la barra o el teclado, áreas seguras, cargas sin transición, animaciones bruscas, funciones que fallan y textos confusos.',
       'No corras los bots de prueba antes del PR: corren solos después de que Juan une. Mira su último aviso (etiqueta bots-prueba) por si dejaron algo de tu app.',
       'Arregla lo claro y pequeño en UN PR de tu app, con evidencia antes y después.'
     ]),
-    restricciones: ['No toques otras apps: si encuentras algo de otra, anótalo para su subdepartamento.', 'No unas: Juan une.'],
+    restricciones: obj.restricciones || ['No toques otras apps: si encuentras algo de otra, anótalo para su subdepartamento.', 'No unas: Juan une.'],
     formato_de_respuesta: 'Antes de responder, revisa el «listo significa» de tu playbook punto por punto. A Alma: resumen corto con el enlace al PR, la línea «Listo: ✓ …» o «Falta: ✗ …», y lo que encontraste y no tocaste, de mayor a menor importancia.'
   }, null, 2);
   var r = paraClaudeCrear_(adm, { titulo: (obj ? a.nombre + ' · ronda' : 'Desarrollo · ' + String(pedido).slice(0, 60)), app: obj ? obj.app : 'Otro', tipo: 'mejora', prioridad: 'normal', que_quiere: que, literal: lit });

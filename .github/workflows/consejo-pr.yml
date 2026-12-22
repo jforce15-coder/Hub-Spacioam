@@ -1,4 +1,5 @@
-# Consejo de expertos en todos los repos (Decisión 114 › enmienda «En todos los repos», 22-dic-2026).
+# Consejo de expertos en todos los repos (enmienda «En todos los repos», 22-dic-2026).
+# Decisión 114 (docs/decisiones/114-consejo-de-expertos.md)
 # Una sola revisión: alma-app, Hola, Epi, Mi, Grow, Docs y The Gentle Stoic Parent la llaman desde su .github/workflows/consejo.yml
 # (uses: jforce15-coder/Hub-Spacioam/.github/workflows/consejo-pr.yml@main). Corre la misma `.github/consejo.js --pr` del Hub
 # contra el PR del repo que llama: el bloque «Consejo» en el cuerpo y Seguridad si toca sus casos.

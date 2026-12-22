@@ -62,7 +62,7 @@ entregado esté dentro del ecosistema) y calidad y técnicas («siempre las mejo
 ## Enmienda (22-dic-2026): en todos los repos
 «Todo lo que hagamos pase siempre por ese council» (Juan, 18-dic) vale también fuera del Hub. alma-app, Hola, Epi, Mi, Grow,
 Docs y The Gentle Stoic Parent exigen el mismo bloque «Consejo» en cada PR con **una sola revisión**: `.github/workflows/consejo-pr.yml`
-del Hub (`workflow_call`), que cada repo llama desde su `.github/workflows/consejo.yml`. Corre el mismo `.github/consejo.js --pr` con
+del Hub (`workflow_call`), que cada repo llama desde su propio workflow «Consejo». Corre el mismo `.github/consejo.js --pr` con
 los mismos `miembros.json` del `main` del Hub: nada se copia. El login de las satélites (`sa-auth-client.js`, `sa-sso.js` en su raíz)
 pide Seguridad igual que el del Hub. Cada repo trae un `CLAUDE.md` corto que manda a `claudio/CLAUDIO.md` y a `/consejo` del Hub.
 
@@ -82,7 +82,7 @@ una revisión cuesta unos centavos y casi siempre sin presidencia.
 - `apps-script/ia.js`: iaMensajesVarios_ (en paralelo) e iaCuerpoLimpio_ (la misma limpieza para las dos puertas).
 - `apps-script/cuatrolanzar.js` (cuatroLTarjetas_) y `apps-script/agentes.js` (agenteCorrer_): entregan por el Consejo.
 - `.github/consejo.js`: la lista única, las guías (forma y piezas que existen), el recorrido con dobles y el bloque del PR.
-- `.github/workflows/consejo-pr.yml`: la misma revisión del bloque para los otros repos (cada uno la llama desde su `consejo.yml`).
+- `.github/workflows/consejo-pr.yml`: la misma revisión del bloque para los otros repos (cada repo la llama desde su propio workflow «Consejo»).
 
 ## Lo que no se toca
 - Seguridad en el momento: no la muevas a la auditoría ni quites `seguridad.archivos` o `seguridad.lineas` de miembros.json.

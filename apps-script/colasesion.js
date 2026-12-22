@@ -75,7 +75,7 @@ function colaSesionOrden_(filas, ahora, prs, o) {
 function colaSesionMarcar_(m, ahora, fecha) {
   var antes = { estado: m.estado, quien_espera: m.quien_espera, que_falta: m.que_falta, sesion: m.sesion };
   m.estado = 'espera a Claudio'; m.quien_espera = 'Claudio'; m.sesion = 'cola:' + ahora;
-  m.que_falta = 'Claude lo está construyendo (lo tomó la sesión automática ' + fecha + ')';
+  m.que_falta = 'Lo tiene Claudio (lo tomó la sesión automática ' + fecha + ')';
   m.ajustes = (m.ajustes || []).concat([{ ts: ahora, de: 'sesion', texto: 'Lo tomó la sesión automática ' + fecha + ' y se lo pasa a Claude para que lo construya y lo una.' }]);
   return antes;
 }

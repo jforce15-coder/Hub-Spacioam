@@ -36,7 +36,7 @@ mes, los avisos de Notificaciones (ya tienen su sonido de iOS) y todo lo que pas
   2,5 s (como hoy `VozNativa.sonido`).
 - **Modo calma:** solo el inicio y el fin de la llamada, a la mitad del volumen.
 - **Modo conferencia** (y una reunión en la Sala): no suena ninguno de la isla ni de las barras; el inicio y el fin de
-  la llamada siguen como hoy (Decisión 154).
+  la llamada siguen como hoy (Decisión 158).
 - **Modo silencio del iPhone:** los sonidos de la isla y las barras lo respetan (sesión de audio «ambient»); el inicio y el
   fin de la llamada suenan dentro del audio de la llamada, como hoy.
 - **Reducir movimiento** no los apaga (son sonido, no movimiento); **Solo texto** (`SoloTextoReglas`) sí.
@@ -75,7 +75,7 @@ Como administrador principal, oigo un golpecito cuando confirmo algo que no se d
 - **R-03**: Se respetan Modo calma, Modo conferencia, Solo texto y el modo silencio como dice el mapa.
 - **R-04**: Ningún audio sale de un video ni de ElevenLabs: todo se sintetiza aquí.
 - **R-05**: Familia C · Madera tibia (más grave), elegida por Juan en su banco el 18-dic-2026. Los archivos los hace
-  `tools/sonidos-de-alma.py` (Decisión 154).
+  `tools/sonidos-de-alma.py` (Decisión 158).
 
 ## Éxito medible
 - **E-01**: Juan elige una familia en el banco y, en la app, oye los nueve momentos sin que ninguno le parezca molesto.

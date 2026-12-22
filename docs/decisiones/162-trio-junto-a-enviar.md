@@ -1,4 +1,4 @@
-# 158 · En todo chat, junto a Enviar, siempre Nota de voz y Mejorar
+# 162 · En todo chat, junto a Enviar, siempre Nota de voz y Mejorar
 **Estado:** vigente
 **Cambia en parte:** la Decisión 145 (con texto, el micrófono ya no se va: es Nota de voz y se queda junto a Enviar) y la
 106 y la 135 (el micrófono de la píldora C, en el chat escrito, es Nota de voz, no dictado)

@@ -137,8 +137,8 @@
 
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/sa-copia.js?v=2026-12-18-progreso"></script>
-<script src="../js/sa-nav.js?v=2026-12-22-trio4"></script>
-<script src="../js/alma-client.js?v=2026-12-22-trio"></script>
+<script src="../js/sa-nav.js?v=2026-12-22-trio5"></script>
+<script src="../js/alma-client.js?v=2026-12-22-trio5"></script>
 <script src="../js/sa-compositor.js?v=2026-12-22-trio"></script>
 <script src="../js/sa-busca.js?v=2026-11-27-conv"></script>
 <script src="../js/sa-fotos.js?v=2026-11-27-fotos-alma"></script>
@@ -384,7 +384,7 @@
     ta.onkeydown = function (e) { if (e.key === "Enter" && !e.shiftKey && !esTel()) { e.preventDefault(); enviar(ta, en); } };
     en.onclick = function () { enviar(ta, en); };
     cu.appendChild(ta);
-    /* Junto a Enviar, siempre Nota de voz y Mejorar (Decisión 158 (docs/decisiones/158-trio-junto-a-enviar.md)). Aquí se habla con
+    /* Junto a Enviar, siempre Nota de voz y Mejorar (Decisión 162 (docs/decisiones/162-trio-junto-a-enviar.md)). Aquí se habla con
        Alma: la nota de voz se manda como tu mensaje «🎤 …» (lo escrito en el cuadro se queda). Mejorar nunca envía. */
     if (window.SAComp && SAComp.trio) {
       var tr = SAComp.trio({ campo: ta, caja: cu, modo: "enviar", donde: { pagina: "Conversaciones", etiqueta: "Mensaje para Alma en este tema" },

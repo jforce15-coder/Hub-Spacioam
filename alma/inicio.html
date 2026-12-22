@@ -2279,6 +2279,10 @@ window.AlmaLatido = (function () {
       <div class="fila"><span class="et">Inicio con escucha activa</span><label class="interruptor"><input type="checkbox" id="i-escucha" aria-label="Inicio con escucha activa"><span></span></label></div>
       <p class="nota-g">Con Alma abierta en el inicio, te escucha en tu iPhone y despierta cuando dices «Alma». No graba ni guarda nada. El botón de la reunión titila en durazno mientras te escucha; tócalo para que deje de escuchar y otra vez para que vuelva.</p>
     </div>
+    <p class="tit-g" id="t-vozid" hidden>Voice ID</p>
+    <div class="grupo" id="g-vozid" hidden>
+      <div class="fila boton" id="b-vozid" role="button" tabindex="0">Que enviar, pagar y abrir puertas sea solo con tu voz</div>
+    </div>
     <p class="tit-g" id="t-voces" hidden>Voces locales</p>
     <div class="grupo" id="g-voces" hidden>
       <div class="fila boton" id="b-voces" role="button" tabindex="0">Voces de Claudio y Maricarmen</div>
@@ -4188,6 +4192,7 @@ window.SAPulso = {
         $("g-anillo").hidden = false; $("i-anillo").checked = !!e.modoAnillo;
         $("b-dispositivos").hidden = !e.dispositivos;
         $("g-wear").hidden = !e.dispositivos; if (e.dispositivos) AlmaAjustes.wear(e.wearables || null);   // Wearables: una tarjeta por dispositivo (alma-app Wearables.swift)
+        $("t-vozid").hidden = $("g-vozid").hidden = !e.vozId;   // solo una app que sabe grabar la huella de voz (alma-app VozID.swift). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
         $("t-voces").hidden = $("g-voces").hidden = !e.vocesLocales;   // solo una app que sabe abrir Voces locales (alma-app VocesLocalesVista.swift)
         $("t-musica").hidden = $("g-musica").hidden = !e.spotify;   // solo una app que sabe abrir Spotify en la app (alma-app SpotifyVista.swift)
         document.documentElement.toggleAttribute("data-spotify", !!e.spotify);   // la app sabe abrir Spotify (Ajustes → Música); Música del menú abre siempre su pantalla completa del Tablero (Decisión 047)
@@ -4664,6 +4669,8 @@ window.SAPulso = {
   /* Ordenar el teléfono (Juan, 14-dic-2026): fotos y archivos en la app (pantalla nativa); nada pasa por el Hub. */
   $("b-ordenar").onclick = function () { nativa({ accion: "ordenar" }); };
   $("b-camara").onclick = function () { nativa({ accion: "camara" }); };
+  $("b-vozid").onclick = function () { nativa({ accion: "vozId" }); };
+  $("b-vozid").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nativa({ accion: "vozId" }); } };
   $("b-voces").onclick = function () { nativa({ accion: "vocesLocales" }); };
   $("b-spotify").onclick = function () { nativa({ accion: "spotify" }); };   // Spotify en la app (SpotifyAlma.swift)
   $("b-spotify").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nativa({ accion: "spotify" }); } };

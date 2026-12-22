@@ -1255,6 +1255,8 @@ function vozEnviarConfirmado_(b) {
   var tel = normTel_(b.caller_id || b.system__caller_id || ''), adm = tel ? adminPorTel_(tel) : null;
   if (!adm) return { ok: false, error: 'NO SE ENVIÓ NADA: no pude confirmar que hablas con un administrador. Díselo y que lo pida por WhatsApp.' };
   var pedido = String(b.pedido || '').trim(); if (!pedido) return { ok: false, error: 'NO SE ENVIÓ NADA: falta qué enviar y a quién.' };
+  /* Voice ID (vozid.js): si la última frase no fue la voz de Juan, no se pone en la cola. Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md). */
+  var vozNo = typeof vozIdFrenoLlamada_ === 'function' ? vozIdFrenoLlamada_(adm) : ''; if (vozNo) return { ok: false, voz_id: 'otra', error: vozNo };
   /* «El borrador que se preparó» (6-dic 17:37 UTC): sale el borrador guardado, con su texto (vozPedidoBorrador_). El juez
      sigue buscando en la transcripción lo que la voz pasó (pedido); lo que sale y se compara es envio. */
   var envio = pedido; try { envio = vozPedidoBorrador_(pedido, vivoBorradores_(adm)); } catch (e) { console.error('vozPedidoBorrador_: ' + e); }

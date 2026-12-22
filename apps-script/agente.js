@@ -737,7 +737,7 @@ function agRutaTrabajos_(cfg, fd, persona) {
   return { persona: vend ? vendNombre_(vend) : 'todos', trabajos: del.map(function (x) { return { x: x, quien: nomDe(x) }; }) };
 }
 function agEjecutar_(adm, nombre, inp, ctx) {
-  /* Ventana para deshacer (envioespera.js): lo que sale por orden de Juan espera 2 min antes de salir. Decisión 013 (docs/decisiones/013-ventana-para-deshacer.md). */
+  if (typeof vozIdFreno_ === 'function') { var frenoV = vozIdFreno_(adm, nombre, inp, ctx); if (frenoV) return frenoV; }   // Voice ID (vozid.js), antes que la ventana: en un turno de voz, enviar, pagar o dar el código de una puerta se frena si la voz no es la de Juan. Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md). Abajo, la ventana para deshacer (envioespera.js): lo que sale por orden de Juan espera 2 min antes de salir. Decisión 013 (docs/decisiones/013-ventana-para-deshacer.md).
   if (typeof envioEsperaAplica_ === 'function' && !ENVIO_ESPERA_ACTIVA_ && envioEsperaAplica_(nombre)) return envioEsperaEnvolver_(adm, nombre, inp, ctx);
   if (typeof envioNotaFreno_ === 'function') { var frenoN = envioNotaFreno_(nombre, inp); if (frenoN) return frenoN; }   // lo que viene de Notas no le escribe a nadie sin preguntar (Decisión 148, envioconfirma.js)
   inp = typeof identidadEntrada_ === 'function' ? identidadEntrada_(inp || {}) : (inp || {});   // lo que sale a otra persona va en nombre de Alma, nunca de Maricarmen (identidad.js)

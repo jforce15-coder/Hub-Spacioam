@@ -32,9 +32,9 @@ El método está en `CLAUDE.md` (Hub), con `ESTANDARES.md`, `docs/GLOSARIO.md`, 
    nunca en `main` ni con `reset --hard` en un repo compartido.
 2. Construye. Cuida el gasto: ve directo, lee solo lo que el pedido necesita y no repitas pruebas que ya pasaron. Independiente = en
    paralelo. Si `main` avanzó y choca: merge de `main` en tu rama, nunca rebase, conservando lo de los dos lados.
-3. `/consejo` antes de entregar: los mismos expertos, con las mismas rondas, en todo cerebro. En un cambio chico, solo los 3 de siempre o
-   «Consejo: no aplica: por qué». Si tocas llaves, envíos, sesiones o
-   roles, también `revisor-seguridad`.
+3. `/consejo` antes de entregar: 2 expertos y 1 ronda, igual en todo cerebro, una sola vez por trabajo. En un cambio chico,
+   «Consejo: no aplica: por qué». Si tocas llaves, dinero, envíos, datos privados, sesiones o
+   roles, se suma `revisor-seguridad`.
 4. `/verify` y las revisiones del repo en verde. Si algo falla, lo dices con lo que salió; nunca «listo» sin comprobar.
 5. PR con la plantilla. Une tú con todo en verde, sin choques y con el commit exacto (squash), y comprueba que se publicó
    (Juan, 1-dic-2026: «Une todo de ahora en adelante»). No unes si debilita una revisión (Decisión 014), si toca datos o si el

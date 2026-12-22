@@ -1,6 +1,6 @@
 ---
 name: consejo
-description: "Úsalo antes de entregar CUALQUIER trabajo a Juan (antes de abrir el PR, antes de decir «listo» y antes de mandarle un resultado): reúne al Consejo de expertos, varias personas con su profesión (UI/UX, diseño y sistema de estilo de Alma, imágenes, interfaz por plataforma, funcionalidad, funciones de Alma, memoria, rendimiento, marketing, calidad) que revisan en paralelo con contexto limpio, y una presidencia que junta los hallazgos y dice qué arreglar. Deja el bloque «Consejo» para la Evidencia del PR."
+description: "Úsalo antes de entregar CUALQUIER trabajo a Juan (antes de abrir el PR, antes de decir «listo» y antes de mandarle un resultado): reúne al Consejo de expertos: 2 personas con su profesión, en 1 ronda, que entre las dos cubren las áreas del trabajo (UI/UX, diseño y sistema de estilo de Alma, imágenes, interfaz por plataforma, funcionalidad, funciones de Alma, memoria, rendimiento, marketing, calidad) y revisan en paralelo con contexto limpio (una tercera, de seguridad, solo con llaves, dinero, envíos o datos privados); una presidencia junta los hallazgos y dice qué arreglar. Deja el bloque «Consejo» para la Evidencia del PR."
 argument-hint: "[tipo: pagina|app|backend|voz|imagen|marketing|documento] [lo que se entrega]"
 ---
 
@@ -11,7 +11,7 @@ funcionalidad, memoria, performance, diseño, marketing». Decisión 114 (`docs/
 
 Es **un solo modelo** (Claude) que encarna a cada persona por separado: nada de otros proveedores. La idea viene del video
 «Council» (Chase AI): una IA revisa mal su propio trabajo; un revisor con **contexto limpio** encuentra errores distintos.
-De ahí tomamos tres cosas: cada experto revisa **en paralelo y sin ver a los otros**, las rondas tienen **tope** y al final
+De ahí tomamos tres cosas: cada experto revisa **en paralelo y sin ver a los otros**, hay **tope** (2 personas y 1 ronda) y al final
 una **presidencia** compara lo construido contra el pedido.
 
 Los miembros viven en `.claude/skills/consejo/miembros.json` (fuente única; Alma usa los mismos en `apps-script/consejo.js`).
@@ -23,29 +23,34 @@ Los miembros viven en `.claude/skills/consejo/miembros.json` (fuente única; Alm
 - **No aplica** solo si el cambio es chico y todo es tinta (una palabra, un número, un enlace): entonces en la Evidencia va
   `Consejo: no aplica: <por qué>` y la revisión del PR lo acepta.
 
-## 1. Elegir a los miembros (no todos revisan todo)
+## 1. Elegir a los miembros: 2 personas, 1 ronda
+
+Juan, 22-dic-2026: «En lugar de una revisión, ahora está pasando como por 7. Eso tenemos que hacerlo más rápido. Si no, el
+consejo pierde sentido». Menos personas, la misma lista: cada una lleva también el chequeo de las sillas vacías.
 
 1. Elige el **tipo** del trabajo en `miembros.json` → `tipos` (pagina, app, backend, voz, imagen, marketing, documento).
-   Si toca dos (p. ej. una página que genera imágenes), suma los dos.
-2. Siempre van los de `siempre`: **Marta · Funcionalidad**, **Raúl · Funciones de Alma y ecosistema** y **Mateo · Calidad y
-   técnicas**. Luego los `suma` del tipo.
-3. **Tope de costo:** como mucho `max_miembros` (7) por ronda y `max_rondas` (2). Si pasa de 7, quedan los que más tocan
-   el diff. Un cambio de menos de ~40 líneas en un solo archivo: solo los 3 de siempre.
-4. Si el cambio toca llaves, envíos, sesiones o roles, además del consejo corre el agente `revisor-seguridad` (no cuenta
-   en el tope).
+   Si toca dos, manda el que más pesa en el diff y su experto lleva también el `suma` y el `cubre` del otro.
+2. **Primera persona:** la de `siempre` (**Marta · Funcionalidad**), con su lista y las de `siempre_cubre` (Funciones de Alma y
+   Calidad).
+3. **Segunda persona:** la de `suma` del tipo, con su lista y las de su `cubre`.
+4. **Tercera, solo si toca llaves, dinero, envíos, datos privados, sesiones o roles:** el agente `revisor-seguridad`, a la vez que
+   las otras dos. Va en el bloque como «Seguridad».
+5. **Una vez por trabajo:** un arreglo pequeño, un choque con `main` o un texto cambiado después no vuelve a sentar al Consejo.
 
-## 2. Ronda 1: en paralelo, con contexto limpio
+## 2. La ronda: en paralelo, con contexto limpio
 
-En **un solo mensaje**, lanza un subagente `consejo-miembro` por cada miembro elegido (herramienta Agent, todos a la vez).
+En **un solo mensaje**, lanza un subagente `consejo-miembro` por persona (herramienta Agent, todos a la vez) y, mientras
+revisan, corre `node .github/revisar-local.js` (en la app, `python3 -I .github/revisar-local.py`).
 Cada encargo en JSON, con solo lo que ese experto necesita (nunca tu historial ni lo que dijeron los otros):
 
 ```json
 {"rol": "<nombre> · <titulo>: <profesion>",
  "tarea": "Revisa este trabajo con tu lista de chequeo y entrega tus hallazgos con gravedad.",
  "contexto": {"pedido_de_juan": "<tal cual>", "worktree": "<ruta>", "como_ver": "git diff origin/main...HEAD",
-              "revisa": "<revisa>", "lee": ["<lee>"], "chequeo": ["<chequeo>"]},
- "pasos": ["Lee tu ficha", "Mira el trabajo", "Pasa tu lista", "Reporta"],
- "restricciones": ["Solo lees", "Solo tu área", "Máximo 8 hallazgos"],
+              "revisa": "<revisa>", "lee": ["<lee>"], "chequeo": ["<su chequeo>"],
+              "tambien_cubres": {"<título de la silla vacía>": ["<su chequeo>"]}},
+ "pasos": ["Lee tu ficha", "Mira el trabajo", "Pasa tu lista y las que también cubres", "Reporta"],
+ "restricciones": ["Solo lees", "Solo tus áreas", "Máximo 8 hallazgos"],
  "formato_de_respuesta": "<Nombre> · <título>: OK | N hallazgos; luego GRAVEDAD · dónde · qué pasa · qué hacer"}
 ```
 
@@ -59,10 +64,11 @@ Tú haces de presidencia con lo que volvió (sin volver a leer todo el trabajo):
    en un issue. BAJO solo se anota.
 4. Lo que arreglaste lo dice el bloque.
 
-## 4. Ronda 2 (solo si hizo falta)
+## 4. Comprobar los arreglos (sin otra ronda)
 
-Si hubo CRÍTICO o ALTO, después de arreglarlos lanza otra vez **solo a esos miembros**, con el arreglo. Tope: 2 rondas.
-Si en la ronda 2 sigue un CRÍTICO, no se entrega: se le dice a Juan qué falta.
+Lo CRÍTICO y ALTO que arreglaste lo compruebas tú: el diff del arreglo contra el hallazgo y una prueba que lo muestre (un check,
+un doble o la página corriendo). Si un CRÍTICO o ALTO no quedó comprobado, no se entrega: el «Resultado» dice «NO» y a Juan se
+le dice qué falta.
 
 ## Respuesta: el bloque «Consejo»
 
@@ -71,11 +77,10 @@ se le dice a Juan. Un renglón por miembro que se sentó, con su nombre o su tí
 
 ```
 ### Consejo
-Consejo · <tipo> · <N> expertos · <R> ronda(s)
-Marta · Funcionalidad         OK
-Raúl · Funciones de Alma      ALTO arreglado: <qué>
-Mateo · Calidad y técnicas    MEDIO anotado: <qué>
-Paula · UI/UX                 OK
+Consejo · <tipo> · 2 expertos · 1 ronda
+Marta · Funcionalidad         ALTO arreglado: <qué> (comprobado con <qué>)
+<la segunda> · <su título>    OK
+Seguridad                     OK (este renglón, solo si se sentó)
 Resultado                     OK, listo para entregar | NO: <qué falta>
 ```
 

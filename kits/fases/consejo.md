@@ -1,6 +1,6 @@
 # Fase: Consejo
 
-**Qué hace:** Pasar lo construido por el Consejo de expertos (`/consejo`, Decisión 114): los miembros del tipo de trabajo revisan en paralelo con contexto limpio y la presidencia dice qué arreglar; lo CRÍTICO y ALTO se arregla antes de entregar (como mucho 2 rondas).
+**Qué hace:** Pasar lo construido por el Consejo de expertos (`/consejo`, Decisión 114): 2 personas (y seguridad solo con llaves, dinero, envíos o datos privados) revisan en paralelo con contexto limpio y la presidencia dice qué arreglar; lo CRÍTICO y ALTO se arregla y se comprueba antes de entregar, sin otra ronda.
 
 **Hecha cuando:** El «Resultado» del Consejo dice OK, sin CRÍTICO ni ALTO abiertos, y su bloque está en la Evidencia del PR.
 
@@ -8,7 +8,7 @@
 
 ```markdown
 # Consejo: <nombre>
-Consejo · <tipo> · <N> expertos · <R> ronda(s)
+Consejo · <tipo> · 2 expertos · 1 ronda
 <Nombre> · <título>   OK | <GRAVEDAD> arreglado: … | <GRAVEDAD> anotado: …
 Resultado             OK, listo para entregar | NO: …
 ```

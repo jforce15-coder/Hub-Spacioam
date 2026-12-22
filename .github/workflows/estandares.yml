@@ -224,6 +224,10 @@ jobs:
         # 17-dic-2026: Juan pidió Herramientas, Ficha, Comidas del día con el Diseñador de cocina, Logros y desayunos rápidos (Decisión 086).
         run: node .github/cocina-mia.js
 
+      - name: Sistema del público, las páginas que ven terceros usan la pieza del inicio (ds/publico.css y js/sa-publico.js) con Modo calma y sin paleta propia
+        # 22-dic-2026: Juan pidió unificar Cocina y Jam Studio con el sistema del inicio (Decisión 153).
+        run: node .github/sistema-publico.js
+
       - name: Jam session en la Cocina, entra solo quien acepta que se graba, el anfitrión marca el paso y el temporizador, ningún correo sale a los demás (dobles)
         # 18-dic-2026: Juan pidió la Jam session en Cocina (nace en la isla, banco C).
         run: node .github/cocina-jam.js

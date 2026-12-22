@@ -123,7 +123,8 @@ function pushAppCuerpo_(adm, a, ll) {
     headings: { en: 'Alma', es: 'Alma' }, contents: { en: texto || NOTIF_GENERICO_, es: texto || NOTIF_GENERICO_ },
     data: { alma: datos }, mutable_content: true, thread_id: 'alma.retomar',
     content_available: true,   // despierta a la app en segundo plano: pone el aviso en la isla (alma-app, IslaActividades.aviso)
-    ios_interruption_level: tipo === 'urgentes' || a.prueba ? 'time_sensitive' : 'active',
+    /* El Resumen de la isla sale callado: sin sonido ni vibración (Decisión 154 (docs/decisiones/154-el-resumen-de-la-isla.md)) */
+    ios_interruption_level: isla === 'resumen' && !a.prueba ? 'passive' : tipo === 'urgentes' || a.prueba ? 'time_sensitive' : 'active',
     collapse_id: String(a.id).slice(0, 64), idempotency_key: pushAppUuid_(pushAppClave_(adm) + '|' + a.id), ttl: PUSH_APP_TTL_ } };
 }
 

@@ -177,12 +177,17 @@ var MENSAJE_ACCION_ = {
   tarjetas_pago: [{ texto: 'Ver el estado de cuenta', ir: true, recomendada: true }, { texto: 'Ya pagué todas' }, MENSAJE_LUEGO_],
   tarjetas_error: [{ texto: 'Ver el estado de cuenta', ir: true, recomendada: true }, MENSAJE_LUEGO_]
 };
-/* Lo que solo se lee (se queda en Notificaciones, la isla no lo cuenta). Un tipo nuevo de avisotexto.js va en una de las tres
-   listas: lo revisa .github/notif-ajustes.js (bloque 14). */
+/* Lo que solo se lee (se queda en Notificaciones, la isla no lo cuenta). Un tipo nuevo de avisotexto.js va en una de las cuatro
+   listas (MENSAJE_ACCION_, MENSAJE_PROGRESO_, MENSAJE_RESUMEN_ o esta): lo revisa .github/notif-ajustes.js (bloque 14). */
 var MENSAJE_SOLO_LEER_ = ['claude_consulta', 'agenda_salir', 'video_fallo', 'vigilancia_paso', 'vigilancia_error', 'vigilancia_vencio',
   'vuelo_sin_hora', 'vuelo_cancelado', 'vuelo_aterrizo', 'vuelo_fallo', 'voz_uso_80', 'voz_local', 'voz_iphone', 'voz_hibrida_reporte', 'kindle_nuevo'];
+/* El Resumen de la isla (resumenisla.js): una cuarta clase, 'resumen'. No pide algo ni es avance: sale dos veces al día,
+   callado, y trae sus propios botones (los pide la página con «resumen_isla»). Va ANTES de 'accion'.
+   Decisión 154 (docs/decisiones/154-el-resumen-de-la-isla.md) */
+var MENSAJE_RESUMEN_ = { resumen_isla: 1 };
 function mensajeIsla_(a, ctx) {
   var tipo = String((a && a.tipo) || '');
+  if (MENSAJE_RESUMEN_[tipo]) return 'resumen';
   if ((ctx && ctx.opciones && ctx.opciones.length) || MENSAJE_ACCION_[tipo]) return 'accion';
   if (MENSAJE_PROGRESO_[tipo]) return 'progreso';
   return '';

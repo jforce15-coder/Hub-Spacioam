@@ -1406,6 +1406,9 @@ jobs:
       - name: Progreso de cada pedido - una sola función da la etapa desde el registro y GitHub, Los 4 son los puntos de la línea, Fijar en la Isla rota y se quita solo a la hora de completado (dobles)
         # 17-dic-2026 (Decisión 100; Juan eligió B · Línea de tiempo): «que los reemplacemos por los círculos de Los Cuatro Fantásticos… cada proceso debe tener un botoncito para fijar algo en la Isla».
         run: node .github/progreso.js apps-script
+      - name: Resumen de la isla - dos veces al dia (8 y 18 de su zona), callado, como mucho 4 renglones con su boton, nunca vacio ni en Descanso, y lo urgente no lo espera (dobles)
+        # 22-dic-2026 (Decisión 154; Juan eligió la C · Resumen en el banco «El ritmo de los avisos del día»).
+        run: node .github/resumen-isla.js apps-script
       - name: Los 4 grandes y a la vista en la isla - adentro de lo negro, de al menos 32 pt en el iPhone y 40 en el iPad, con su estado, una sola capa por encima de toda barra y tocarlos abre sus pestañas
         # 17-dic-2026 (Decisión 077; Juan): «no se mira porque el fondo se mira borroso… me los estás poniendo atrás de la barra de navegación» y «tienen que ser un poco más grandes… apenas si se miran».
         run: node .github/los4-fila.js

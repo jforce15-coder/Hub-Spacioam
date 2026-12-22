@@ -24,6 +24,7 @@ Enviar esté **siempre** un botón para mejorar lo escrito o dicho, y la opción
   «🎤 …»; Alma contesta escrito. En la **Bandeja** (va a un huésped o al equipo) lo dicho queda **escrito en el cuadro** para
   revisarlo y mandarlo con Enviar: Airbnb y Booking no aceptan audio, el Hub hoy manda solo texto, y a un tercero nunca sale
   nada que no revisaste. Mandar audio de verdad por WhatsApp queda como idea, sin construir.
+- **Con una foto o un archivo cargado**, la nota de voz sale con él, igual que un mensaje escrito (el texto del cuadro se queda).
 - **El globo «Mejorar» de la roca** ya no sale en el chat: el botón Mejorar está a la vista (eran dos juntos). La roca
   conserva su toque.
 - **Alma en la isla:** en la app, la Bandeja y Conversaciones ya la llevan arriba (alma-app #416). Que la roca suba a la isla

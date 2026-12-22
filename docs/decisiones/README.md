@@ -190,3 +190,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 149 | [Un solo Claudio: las mismas instrucciones en todo cerebro, y un relevo para seguir donde quedó el otro](149-un-solo-claudio.md) | vigente |
 | 150 | [El aviso dice qué pasó, al tocarlo sale ya, y nadie habla encima mientras se revisa](150-el-aviso-dice-lo-que-paso.md) (cambia en parte la 090 y la 117) | vigente |
 | 151 | [La Ficha de mis datos: Alma la arma sola, lo que tú corriges manda y el correo solo sugiere](151-ficha-de-mis-datos.md) | vigente |
+| 152 | [El reparto de Jam Studio: 20 % neto para Alma y el 80 % por algoritmo entre quienes tocaron](152-reparto-de-jam-studio.md) | vigente |

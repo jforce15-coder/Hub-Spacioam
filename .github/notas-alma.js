@@ -178,7 +178,10 @@ async function navegador(salida) {
   ok(r.juntas.length === 1 && r.saltadas.length === 1 && v.length === 4 && a.texto === 'La idea\n\nPara qué' && a.estado === 'va' && !/idea/.test(JSON.stringify(r)), '11 · juntar: todo en la primera, con lo que ya se pidió; al grupo incompleto no se le toca nada');
   v = s.api({ op: 'sincronizar', cambios: [{ id: 'njun000002', texto: 'Una corrección tardía', estado: 'lista' }] }).notas; ok(v.length === 4 && /La idea[^]*Una corrección tardía/.test(v.find((x) => x.id === 'njun000001').texto), '11 · lo corregido en un aparato que no sabía de la junta llega a la idea, y el pedazo no revive');
   s.api({ op: 'implementar', cid: 'iaaaaaa2', ids: ['njun000003'] }); s.api({ op: 'implementar', cid: 'iaaaaaa3', ids: ['njun000004'] });
-  ok(s.g.notasJuntarRobot_({ grupos: [['njun000003', 'njun000004']] }).saltadas.length === 1, '11 · dos que ya se pidieron por separado no se juntan solas'); }
+  ok(s.g.notasJuntarRobot_({ grupos: [['njun000003', 'njun000004']] }).saltadas.length === 1, '11 · dos que ya se pidieron por separado no se juntan solas');
+  /* Juan tocó Implementar en cinco pedazos de una idea y los cinco cayeron en el mismo trabajo: sí se juntan (22-dic-2026). */
+  const w = (x) => s.g.notasTrabajos_(x.map((pedido, i) => ({ id: 'n' + i, pedido })));
+  ok(w(['i1 pc1 mpmabc1 9 sigue', 'i2 pc2 mpmabc1 9 sigue']) === 1 && w(['i1 pc1 mpmabc1 9', 'i2 pc2 mpmabc2 9']) === 2 && w(['i1', 'i2']) === 2, '11 · pedazos pedidos en el mismo trabajo cuentan como uno; sin trabajo conocido, cada uno es aparte'); }
 { const s = servidor(), u = (l) => JSON.stringify(s.g.notasUnirPartes_(l.map(([tema, texto]) => ({ tema, texto }))).map((x) => x.texto));
   ok(u([['Red', 'Red'], ['Cocina', 'Reloj'], ['Red', 'Veredicto: sí']]) === JSON.stringify(['Red\n\nVeredicto: sí', 'Reloj']) && u([['Red', 'Red'], ['App', 'Ajustes: modo oscuro']]) === JSON.stringify(['Red', 'Ajustes: modo oscuro']), '11 · cada pedazo vuelve a la idea de su tema');
   s.T.ia = () => JSON.stringify({ ideas: [{ tema: 'A', texto: 'Una cosa.' }, { tema: 'B', texto: 'Otra cosa.' }] }); s.subir(nota('r', 'Una cosa. Otra cosa.'));

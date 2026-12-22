@@ -243,7 +243,7 @@
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/sa-copia.js?v=2026-12-18-progreso"></script>
 <script src="../js/sa-nav.js?v=2026-12-22-pasos"></script>
-<script src="../js/alma-client.js?v=2026-12-22-notas"></script>
+<script src="../js/alma-client.js?v=2026-12-22-trio"></script>
 <script src="../js/sa-compositor.js?v=2026-12-22-trio"></script>
 <script src="../js/sa-busca.js?v=2026-11-27-conv"></script>
 <script src="../js/sa-fotos.js?v=2026-11-27-fotos-alma"></script>
@@ -575,6 +575,7 @@
       var tr = SAComp.trio({ campo: ta, caja: cu, modo: "cuadro", donde: { pagina: "Bandeja", etiqueta: notaModo ? "Nota interna" : "Respuesta en la Bandeja" },
         poner: function (t) { ta.value = t; ta.oninput(); try { ta.focus(); } catch (e) {} } });
       cu.appendChild(tr.el);
+      var oi = ta.oninput; ta.oninput = function () { oi(); tr.refrescar(); };
     }
     var env = el("button", "enviar", "➤"); env.type = "button"; env.disabled = true; env.setAttribute("aria-label", notaModo ? "Guardar nota" : "Enviar");
     env.onclick = function () { mandar(ta, env); };
@@ -589,14 +590,14 @@
     if (notaModo) {
       api({ op: "nota", conv: (sel.convs[0] || {}).conv_id, texto: t }).then(function (r) {
         if (!r || !r.ok) { b.disabled = false; aviso(falla(r, "No se guardó")); return; }
-        ta.value = ""; H.mensajes.push(r.nota); pintarHilo(); pintarDecision(); aviso("Nota guardada");
+        ta.value = ""; if (ta.oninput) ta.oninput(); H.mensajes.push(r.nota); pintarHilo(); pintarDecision(); aviso("Nota guardada");
       }, function () { b.disabled = false; aviso("Sin conexión"); });
       return;
     }
     var o = opcionActual(); if (!o || !o.abierta) { b.disabled = false; aviso("Elige por dónde responder."); return; }
     /* Se ve al instante (y se quita si no sale). */
     var tmp = { conv: o.resId, canal: o.canal, de: "nosotros", texto: t, ts: new Date().toISOString(), fotos: [], autor: D.nombre || "" };
-    H.mensajes.push(tmp); ta.value = ""; pintarHilo(); pintarDecision();
+    H.mensajes.push(tmp); ta.value = ""; if (ta.oninput) ta.oninput(); pintarHilo(); pintarDecision();
     api({ op: "responder", resId: o.resId, via: o.via, wa: o.wa || "", texto: t }).then(function (r) {
       if (!r || !r.ok) { H.mensajes.splice(H.mensajes.indexOf(tmp), 1); ta.value = t; pintarHilo(); pintarDecision(); aviso("No salió: " + (falla(r, "error"))); b.disabled = false; return; }
       aviso(r.plantilla ? "Salió la plantilla para retomar; tu mensaje sale cuando responda." : "Enviado por " + (CANAL[o.canal] || CANAL.directa).n); setTimeout(function () { cargar(true); }, 1500);

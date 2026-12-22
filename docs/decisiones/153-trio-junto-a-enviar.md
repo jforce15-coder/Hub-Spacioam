@@ -12,16 +12,20 @@ Enviar esté **siempre** un botón para mejorar lo escrito o dicho, y la opción
 - **El trío junto a Enviar:** Nota de voz · Mejorar · Enviar, siempre a la vista en todo chat: el chat con Alma (sa-nav y su
   píldora C de `js/alma-chatvoz.js`, también en la llamada), «Alma aquí» (`alma/index.html`), Conversaciones y la Bandeja.
   Mejorar con el cuadro vacío se apaga (tenue, `aria-disabled`), no se va, igual que Enviar. Con texto solo la imagen se va
-  para hacer lugar. En el teléfono (hasta 430 px) los botones de la píldora van a 30 px (la zona de toque sigue en 44 px) y,
+  para hacer lugar. En el teléfono (hasta 430 px) los botones de la píldora van a 28 px (la zona de toque sigue en 44 px) y,
   en el más angosto (hasta 340 px), la cámara se aparta: la foto sigue en la imagen (su menú trae Foto y el iPhone ofrece
   la cámara). Medido: a 375 px «Mensaje…» tiene 71 px vacío y 101 con texto; a 320 px, 46 y 76.
 - **Una sola lógica:** `SAComp.mejorar`, `SAComp.nota` y `SAComp.trio` en `js/sa-compositor.js`. Mejorar usa
   `ALMA.mejorarTexto` (la misma acción de los formularios), deja el texto mejorado en el cuadro y **nunca envía**; el 1 toque
   de la roca pasa por la misma función.
-- **Nota de voz:** en un chat con Alma (chat de la roca, «Alma aquí», Conversaciones) grabas, tocas ✓ y sale como tu mensaje
+- **Mejorar pide solo mejorar** (`solo: 1` en `mejorarCampo_`, `apps-script/campo.js`): sin contestar en voz (no gasta
+  ElevenLabs) y sin guardar el borrador en el hilo con Alma. Solo administradores; a otro rol le dice que es solo para ellos.
+- **Nota de voz:** lo dicho se pasa a texto (el audio no se guarda). En un chat con Alma (chat de la roca, «Alma aquí», Conversaciones) grabas, tocas ✓ («Enviar nota de voz») y sale como tu mensaje
   «🎤 …»; Alma contesta escrito. En la **Bandeja** (va a un huésped o al equipo) lo dicho queda **escrito en el cuadro** para
   revisarlo y mandarlo con Enviar: Airbnb y Booking no aceptan audio, el Hub hoy manda solo texto, y a un tercero nunca sale
   nada que no revisaste. Mandar audio de verdad por WhatsApp queda como idea, sin construir.
+- **El globo «Mejorar» de la roca** ya no sale en el chat: el botón Mejorar está a la vista (eran dos juntos). La roca
+  conserva su toque.
 - **Alma en la isla:** en la app, la Bandeja y Conversaciones ya la llevan arriba (alma-app #416). Que la roca suba a la isla
   también en el chat de la roca (sa-nav) es el paso que sigue: su viaje lo hace el equipo de movimiento (physics-motion),
   porque la revisión del chat de voz (`.github/chat-voz-navegador.js`, paso 5) pide que llegue sin saltos.

@@ -681,8 +681,9 @@
        apagado y no se toca (a propósito: tocarlo no hace nada); con texto se enciende y el micrófono se va. Así nadie lo busca
        debajo de la roca. Decisión 145. */
     ".san-scope .san-chat form .san-env{display:grid}.san-scope .san-chat form:not(.lleno) .san-env{opacity:.35;pointer-events:none}",
-    /* Nota de voz y Mejorar siempre se ven (Decisión 153): Mejorar con el cuadro vacío, apagado. */
-    ".san-scope .san-chat form .san-mejorar[aria-disabled='true']{opacity:.35;pointer-events:none}.san-scope .san-chat form .san-mejorar[aria-busy='true']{opacity:.6;pointer-events:none}",
+    /* Nota de voz y Mejorar siempre se ven (Decisión 153): Mejorar con el cuadro vacío, apagado. Con el botón Mejorar a la
+       vista, el globo «Mejorar» de la roca ya no sale (eran dos «Mejorar» juntos); la roca conserva su toque. */
+    ".san-scope .san-chat form .san-mejorar[aria-disabled='true']{opacity:.35;pointer-events:none}.san-scope .san-chat form .san-mejorar[aria-busy='true']{opacity:.6;pointer-events:none}.san-scope .san-chat form .san-tips{display:none}",
     ".san-scope .san-chat form .san-tips{right:auto;left:0;bottom:0;width:0;height:0;position:absolute}.san-scope .san-chat form.lleno:focus-within .san-tips span{opacity:1;transform:none}",
     /* ── Chat con Alma estilo messenger (Juan, 21-nov-2026): colores claros de Alma, estructura de un chat moderno. La cabecera en
        una fila (atrás · roca con punto verde · Alma con insignia y su estado · llamar · ⋯), la barra de lo fijado, el hilo con

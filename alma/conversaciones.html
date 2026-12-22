@@ -138,7 +138,7 @@
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/sa-copia.js?v=2026-12-18-progreso"></script>
 <script src="../js/sa-nav.js?v=2026-12-22-pasos"></script>
-<script src="../js/alma-client.js?v=2026-12-22-notas"></script>
+<script src="../js/alma-client.js?v=2026-12-22-trio"></script>
 <script src="../js/sa-compositor.js?v=2026-12-22-trio"></script>
 <script src="../js/sa-busca.js?v=2026-11-27-conv"></script>
 <script src="../js/sa-fotos.js?v=2026-11-27-fotos-alma"></script>
@@ -387,8 +387,12 @@
        Alma: la nota de voz se manda como tu mensaje «🎤 …» (lo escrito en el cuadro se queda). Mejorar nunca envía. */
     if (window.SAComp && SAComp.trio) {
       var tr = SAComp.trio({ campo: ta, caja: cu, modo: "enviar", donde: { pagina: "Conversaciones", etiqueta: "Mensaje para Alma en este tema" },
-        enviar: function (t) { if (S.enviando) return; var antes = ta.value; ta.value = "🎤 " + t; enviar(ta, en); if (antes.trim()) { ta.value = antes; ta.oninput(); tr.refrescar(); } },
-        poner: function (t) { ta.value = t; ta.oninput(); tr.refrescar(); try { ta.focus(); } catch (e) {} } });
+        enviar: function (t) {
+          /* si no se puede mandar ahora (Alma todavía contesta, o no hay tema), lo dicho queda escrito en el cuadro: una nota hablada no se pierde */
+          if (S.enviando || !S.tema || !A) { ta.value = (ta.value.replace(/\s+$/, "") ? ta.value.replace(/\s+$/, "") + " " : "") + t; ta.oninput(); tr.refrescar(); aviso("Quedó escrito en el cuadro: mándalo cuando Alma termine."); return; }
+          var antes = ta.value; ta.value = "🎤 " + t; enviar(ta, en); ta.value = antes; ta.oninput(); tr.refrescar();
+        },
+        poner: function (t) { ta.value = t; ta.oninput(); try { ta.focus(); } catch (e) {} } });
       cu.appendChild(tr.el);
     }
     cu.appendChild(en); pie.appendChild(cu);
@@ -397,7 +401,7 @@
   function enviar(ta, en) {
     var t = String(ta.value || "").trim(); if (!t || S.enviando || !S.tema || !A) return;
     S.enviando = true; en.disabled = true;
-    var yo = { de: "yo", texto: t, ts: new Date(Date.now()).toISOString() }; (S.H = S.H || { mensajes: [] }).mensajes.push(yo); ta.value = ""; pintarHilo();
+    var yo = { de: "yo", texto: t, ts: new Date(Date.now()).toISOString() }; (S.H = S.H || { mensajes: [] }).mensajes.push(yo); ta.value = ""; ta.dispatchEvent(new Event("input")); pintarHilo();
     A.opEnviar({ texto: t, canal: "hub", orbita: S.tema }).then(function (r) {
       S.enviando = false; en.disabled = false;
       if (!r || !r.ok) { aviso((r && r.error) || "No se pudo enviar."); return; }

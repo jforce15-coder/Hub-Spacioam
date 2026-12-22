@@ -222,9 +222,9 @@
          lugar junto al cuadro, nunca encima. Decisión 145 (docs/decisiones/145-enviar-siempre-a-la-vista-y-la-roca-en-su-lugar.md) */
       "#sa-nav-root .san-chat.cvt>form>.cv-pil .cv-env{display:grid}#sa-nav-root .san-chat.cvt>form:not(.lleno)>.cv-pil .cv-env{opacity:.35;pointer-events:none}",
       "#sa-nav-root .san-chat.cvt>form:not(.lleno)>.cv-pil .cv-campo{white-space:nowrap;overflow:hidden}#sa-nav-root .san-chat.cvt>form:not(.lleno)>.cv-pil .cv-campo::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-      /* con Mejorar junto a Enviar (Decisión 153) hay un botón más: en el teléfono van a 30 px (toque de 44 con ::after) y, en
+      /* con Mejorar junto a Enviar (Decisión 153) hay un botón más: en el teléfono van a 28 px (toque de 44 con ::after) y, en
          el más angosto (hasta 340 px), la cámara se aparta: la foto sigue en la imagen (su menú trae Foto, y el iPhone ofrece la cámara) */
-      "@media (max-width:430px){#sa-nav-root .san-chat.cvt>form>.cv-pil .cv-pb{width:30px}#sa-nav-root .san-chat.cvt>form>.cv-pil .cv-pb::after{inset:-1px -7px}#sa-nav-root .san-chat.cvt>form>.cv-pil .cv-env{width:36px;height:36px;margin:2px 0}",
+      "@media (max-width:430px){#sa-nav-root .san-chat.cvt>form>.cv-pil .cv-pb{width:28px}#sa-nav-root .san-chat.cvt>form>.cv-pil .cv-pb::after{inset:-1px -8px}#sa-nav-root .san-chat.cvt>form>.cv-pil .cv-env{width:36px;height:36px;margin:2px 0}",
       "@media (max-width:340px){#sa-nav-root .san-chat.cvt>form>.cv-pil .cv-cam{display:none}}",
       "@media (max-width:430px){#sa-nav-root .san-chat.cvt>form>.cv-pil .cv-campo{padding-left:4px;padding-right:4px}}",
       /* sin .cvt (Notificaciones o Pendientes encima, o el chat cerrado) las piezas no se ven ni se animan: no salen dobles */
@@ -355,7 +355,7 @@
     campo.addEventListener("input", lleno);
     /* Mejorar en la llamada: lo escrito se mejora con Alma y queda en el campo, sin enviarse (SAComp.mejorar, Decisión 153) */
     mej.addEventListener("click", function () {
-      comp(function () { w.SAComp.mejorar({ campo: campo, donde: { pagina: "Llamada con Alma", etiqueta: "Mensaje para Alma" }, poner: function (t) { campo.value = t; lleno(); },
+      comp(function () { w.SAComp.mejorar({ campo: campo, caja: pil, donde: { pagina: "Llamada con Alma", etiqueta: "Mensaje para Alma" }, poner: function (t) { campo.value = t; lleno(); },
         marca: function (on) { mej.setAttribute("aria-busy", on ? "true" : "false"); } }); });
     });
     r.querySelector(".cv-pie").addEventListener("submit", function (e) {

@@ -121,7 +121,7 @@
   <div class="rocaw"><span class="tip" aria-hidden="true">Mejorar</span><button id="roca" class="sa-chat-roca" type="button" data-sa-dock="1" aria-label="Alma" title="Un toque: mejorar · dos toques: hablar con Alma"></button></div>
 </footer>
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
-<script src="../js/alma-client.js?v=2026-12-22-notas"></script>
+<script src="../js/alma-client.js?v=2026-12-22-trio"></script>
 <script src="../js/sa-compositor.js?v=2026-12-22-trio"></script>
 <script src="../js/sa-nav.js?v=2026-12-22-pasos"></script>
 <script src="../js/alma-voz.js?v=2026-12-22-pasosweb"></script>
@@ -272,6 +272,7 @@
   function alto() { var t = $("txt"); t.style.height = "42px"; t.style.height = Math.min(124, Math.max(42, t.scrollHeight)) + "px"; t.style.overflowY = t.scrollHeight > 124 ? "auto" : "hidden"; }
   function crecer() {
     alto();
+    if (trio) trio.refrescar();   // Mejorar se enciende o apaga con lo que haya en el cuadro (también lo puesto por código)
     var lleno = !!$("txt").value.trim() || !!adj, pie = $("pie"); $("roca").setAttribute("aria-label", lleno ? "Mejorar" : "Alma");
     if (pie.classList.contains("lleno") !== lleno) { pie.classList.toggle("lleno", lleno); pie.setAttribute("data-lleno", lleno ? "1" : "0"); setTimeout(alto, 0); }   // enviar toma el lugar del micrófono y la imagen: se mide otra vez
   }
@@ -280,8 +281,9 @@
   /* Junto a Enviar, siempre Nota de voz y Mejorar (Decisión 153 (docs/decisiones/153-trio-junto-a-enviar.md); antes el micrófono
      dictaba al cuadro). La nota de voz se manda como tu mensaje «🎤 …» (lo escrito en el cuadro se queda); Mejorar deja el
      texto mejorado en el cuadro y nunca envía. */
+  var trio = null;
   if (window.SAComp && SAComp.trio) {
-    var trio = SAComp.trio({ campo: $("txt"), caja: $("caja"), modo: "enviar", donde: { pagina: "Alma aquí", etiqueta: "Mensaje para Alma" }, poner: poner,
+    trio = SAComp.trio({ campo: $("txt"), caja: $("caja"), modo: "enviar", donde: { pagina: "Alma aquí", etiqueta: "Mensaje para Alma" }, poner: poner,
       enviar: function (t) { var antes = $("txt").value; $("txt").value = "🎤 " + t; enviar(); if (antes.trim()) poner(antes); } });
     $("caja").insertBefore(trio.el, $("enviar"));
   }
@@ -379,14 +381,11 @@
   /* La roca oficial (sa-nav, con su halo) se encaja en #roca y le pasa los toques a la página (alToques):
      1 toque mejora el texto (ALMA.mejorarTexto) · 2 toques, hablar con Alma (o colgar). Con la llamada abierta, 1 toque cuelga.
      Si sa-nav no cargó, el botón cuenta los toques él mismo. */
-  var mejorando = false;
+  /* Mejorar (la roca y el botón del trío): una sola lógica, SAComp.mejorar. Decisión 153 (docs/decisiones/153-trio-junto-a-enviar.md) */
   function mejorar() {
-    var x = $("txt"), t = x.value.trim(); if (!t || mejorando || !ALMA.mejorarTexto) return;
-    mejorando = true; $("roca").style.opacity = ".5"; if (window.SANav && SANav.hace) SANav.hace(true); x.readOnly = true; var antes = x.value;
-    ALMA.mejorarTexto(t, { pagina: "Alma aquí" + (titulo ? " · " + titulo : ""), etiqueta: "Mensaje para Alma", url: desde }).then(function (r) {
-      mejorando = false; $("roca").style.opacity = ""; if (window.SANav && SANav.hace) SANav.hace(false); x.readOnly = false;
-      if (r && r.ok && r.texto && x.value === antes) poner(r.texto);
-    }, function () { mejorando = false; $("roca").style.opacity = ""; if (window.SANav && SANav.hace) SANav.hace(false); x.readOnly = false; });
+    if (!window.SAComp || !$("txt").value.trim()) return;
+    SAComp.mejorar({ campo: $("txt"), caja: $("caja"), poner: poner, donde: { pagina: "Alma aquí" + (titulo ? " · " + titulo : ""), etiqueta: "Mensaje para Alma", url: desde },
+      marca: function (on) { $("roca").style.opacity = on ? ".5" : ""; if (window.SANav && SANav.hace) SANav.hace(on); if (trio) trio.mejorar.setAttribute("aria-busy", on ? "true" : "false"); } });
   }
   function tocar(n) { if (n >= 2 || llamada) hablar(); else mejorar(); }
   var toques = 0, toqT = 0;

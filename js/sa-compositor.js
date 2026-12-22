@@ -50,7 +50,7 @@
     ".sac-trio{display:inline-flex;align-items:flex-end;flex:none;gap:0}",
     ".sac-trio button{position:relative;flex:none;width:38px;height:42px;border:0;padding:0;border-radius:50%;display:grid;place-items:center;background:none;color:#4A4746;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:opacity .18s,transform .1s}",
     ".sac-trio button::after{content:'';position:absolute;inset:-1px -3px}",
-    ".sac-trio button:active{transform:scale(.9)}",
+    ".sac-trio button:active{transform:scale(.9)}.sac-trio button:focus-visible{outline:2px solid #E9826A;outline-offset:1px}",
     ".sac-trio button[aria-disabled='true']{opacity:.35;pointer-events:none}",
     ".sac-trio button[aria-busy='true']{animation:sac-lat 1.1s ease-in-out infinite;pointer-events:none}"
   ].join("");
@@ -79,12 +79,12 @@
     var api = typeof o.guardar === "function" || (w.ALMA && w.ALMA.dictar && (!w.ALMA.hasApi || w.ALMA.hasApi()));
     if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia || !w.MediaRecorder || !api) { aviso(caja, "Aquí no puedo grabar; escríbelo."); return; }
     if (getComputedStyle(caja).position === "static") caja.style.position = "relative";
-    var ui = d.createElement("div"); ui.className = "sac-rec"; ui.setAttribute("role", "group"); ui.setAttribute("aria-label", "Dictado");
+    var ui = d.createElement("div"); ui.className = "sac-rec"; ui.setAttribute("role", "group"); ui.setAttribute("aria-label", o.grupo || "Dictado");
     var bx = d.createElement("button"); bx.type = "button"; bx.className = "x"; bx.innerHTML = SVG.x; bx.setAttribute("aria-label", "Cancelar");
     var pt = d.createElement("span"); pt.className = "pt";
     var tm = d.createElement("span"); tm.className = "tm"; tm.textContent = "0:00";
     var onda = d.createElement("span"); onda.className = "onda"; onda.setAttribute("aria-hidden", "true");
-    var bok = d.createElement("button"); bok.type = "button"; bok.className = "ok"; bok.innerHTML = SVG.ok; bok.setAttribute("aria-label", "Listo: pasar a texto");
+    var bok = d.createElement("button"); bok.type = "button"; bok.className = "ok"; bok.innerHTML = SVG.ok; bok.setAttribute("aria-label", o.listo || "Listo: pasar a texto");
     ui.appendChild(bx); ui.appendChild(pt); ui.appendChild(tm); ui.appendChild(onda); ui.appendChild(bok);
     caja.appendChild(ui);
     var N = Math.max(12, Math.floor((caja.clientWidth - 150) / 5)), barras = [];
@@ -231,10 +231,12 @@
     if (!(w.ALMA && w.ALMA.mejorarTexto) || (w.ALMA.hasApi && !w.ALMA.hasApi())) { if (o.caja) aviso(o.caja, "Aquí no puedo mejorarlo."); no(); return false; }
     var antes = c.value, ro = c.readOnly, marca = function (on) { if (on) c.setAttribute("data-mejorando", "1"); else c.removeAttribute("data-mejorando"); c.readOnly = on ? true : ro; try { o.marca && o.marca(on); } catch (e) {} };
     marca(true);
-    Promise.resolve(w.ALMA.mejorarTexto(t, o.donde || {})).then(function (r) {
+    var donde = {}, k; for (k in (o.donde || {})) donde[k] = o.donde[k]; donde.solo = 1;   // solo mejorar: sin voz y sin guardarlo en el hilo (apps-script/campo.js)
+    Promise.resolve(w.ALMA.mejorarTexto(t, donde)).then(function (r) {
       marca(false);
-      if (r && r.ok && r.texto && c.value === antes) { if (o.poner) o.poner(r.texto); else c.value = r.texto; }
-      else if (!(r && r.ok)) { if (o.caja) aviso(o.caja, (r && r.error) || "No se pudo mejorar. ¿Otra vez?"); no(); }
+      if (r && r.ok && r.texto) { if (c.value === antes) { if (o.poner) o.poner(r.texto); else c.value = r.texto; } return; }
+      var e = r && r.error === "usuario" ? "Mejorar es solo para administradores." : (r && r.ok) ? "No hubo nada que mejorar." : (r && r.error) || "No se pudo mejorar. ¿Otra vez?";
+      if (o.caja) aviso(o.caja, e); no();
     }, function () { marca(false); if (o.caja) aviso(o.caja, "No se pudo mejorar. Revisa la conexión."); no(); });
     return true;
   }
@@ -244,9 +246,10 @@
   }
   function nota(o) {
     o = o || {};
-    return dictar({ caja: o.caja, onFin: o.onFin, onTexto: function (t) {
+    var manda = o.modo === "enviar" && typeof o.enviar === "function";
+    return dictar({ caja: o.caja, onFin: o.onFin, grupo: "Nota de voz", listo: manda ? "Enviar nota de voz" : "Listo: queda escrito en el cuadro", onTexto: function (t) {
       t = String(t || "").trim(); if (!t) return;
-      if (o.modo === "enviar" && typeof o.enviar === "function") o.enviar(t);
+      if (manda) o.enviar(t);
       else if (o.campo) sumar(o.campo, t, o.poner);
     } });
   }
@@ -259,12 +262,14 @@
     bm.setAttribute("aria-label", "Mejorar tu texto"); bm.title = "Mejorar";
     el.appendChild(bn); el.appendChild(bm);
     function refrescar() { var y = !!(o.campo && String(o.campo.value || "").trim()); bm.setAttribute("aria-disabled", y ? "false" : "true"); }
+    /* lo que la pantalla pone en el cuadro por código (la nota escrita, lo mejorado) también enciende o apaga Mejorar */
+    var poner0 = o.poner; o = Object.assign({}, o, { poner: function (t) { if (poner0) poner0(t); else if (o.campo) o.campo.value = t; refrescar(); } });
     bn.onclick = function () { nota(o); };
     bm.onclick = function () {
       mejorar({ campo: o.campo, caja: o.caja, donde: o.donde, poner: o.poner, nope: o.nope,
         marca: function (on) { bm.setAttribute("aria-busy", on ? "true" : "false"); } });
     };
-    if (o.campo) o.campo.addEventListener("input", refrescar);
+    if (o.campo) { o.campo.addEventListener("input", refrescar); o.campo.addEventListener("focus", refrescar); o.campo.addEventListener("blur", refrescar); }
     refrescar();
     return { el: el, nota: bn, mejorar: bm, refrescar: refrescar };
   }

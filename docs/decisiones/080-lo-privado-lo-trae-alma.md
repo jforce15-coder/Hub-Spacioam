@@ -31,5 +31,5 @@ les reparte «revisar el correo», se traban o adivinan. Que Alma lo traiga ante
 - `apps-script/cuatrolanzar.js` (cuatroLPrivado_, CUATRO_L_PRIVADO_NO_, pedir_a_alma, cuatroLAlmaTraer_, cuatroLContextoSumar_,
   cuatroLAlmaDe_, cuatroHerramienta_ pedir con contexto, cuatroLanzarPedido_)
 - `apps-script/agente.js` (la herramienta los_4 con su contexto)
-- `apps-script/fichamia.js` (la Ficha de mis datos que Alma pasa en «Rellenar mis datos»; Decisión 151)
+- `apps-script/fichamia.js` (la Ficha de mis datos que Alma pasa en «Rellenar mis datos»; Decisión 161)
 - `.github/cuatro-lanzar.js` (sección 11)

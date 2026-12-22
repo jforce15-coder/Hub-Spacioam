@@ -945,8 +945,8 @@ function cuatroPaginaPedir_(adm, pg) {
   var ctx = m.sinPagina ? 'Juan tocó Los 4 y, en la Pregunta de Los 4 (el Navegador), pidió una tarea de varios pasos.\nLo que pidió: ' + que + plan + '\nRegla: ' + m.regla
     : 'Juan tocó Los 4 en esta página y eligió «' + pg.modo + '».\nPágina: ' + url.split('#')[0] + (titulo ? '\nTítulo: ' + titulo : '') + (que ? '\nLo que pidió: ' + que : '') + '\nRegla: ' + m.regla;
   /* «Rellenar mis datos» y la tarea de varios pasos (un trámite pide tus datos): la Ficha de mis datos va en el contexto
-     (lo privado lo trae Alma, Decisión 080; Decisión 151, fichamia.js).
-     Decisión 151 (docs/decisiones/151-ficha-de-mis-datos.md) */
+     (lo privado lo trae Alma, Decisión 080; Decisión 161, fichamia.js).
+     Decisión 161 (docs/decisiones/161-ficha-de-mis-datos.md) */
   var ficha = (pg.modo === 'rellenar' || m.sinPagina) && typeof fichaMiaContexto_ === 'function' ? fichaMiaContexto_(adm) : '';
   if (ficha) ctx += '\n' + ficha;
   /* Los pasos previos salen ya como partes propias (Decisión 124) y el trámite guarda sus pasos para la isla (tramitepasos.js). */

@@ -7,7 +7,7 @@
    4. Nunca claves ni tarjetas (tampoco en el documento); la app suma solo documento, fotos o teléfono; tope de tamaño.
    5. «Rellenar mis datos» de Los 4 lleva la ficha entre <datos_ficha>; un DPI de 13 dígitos no va: «Te toca a ti».
    node .github/ficha-mia.js [carpeta apps-script]
-   Decisión 151 (docs/decisiones/151-ficha-de-mis-datos.md) */
+   Decisión 161 (docs/decisiones/161-ficha-de-mis-datos.md) */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };

@@ -138,7 +138,7 @@ function cuatroTaparLlaves_(v) {
 function cuatroPareceTarjeta_(t) { return /(?:\d[ -]?){13,19}/.test(String(t || '').replace(/[^\d -]/g, ' ')); }
 /* op.sin_tarjeta: solo la Ficha de mis datos, para un documento de menos de 15 dígitos (un DPI tiene 13); los demás
    detectores corren siempre (fichaMiaValidar_).
-   Decisión 151 (docs/decisiones/151-ficha-de-mis-datos.md) */
+   Decisión 161 (docs/decisiones/161-ficha-de-mis-datos.md) */
 function cuatroSecreto_(t, op) {
   t = String(t || '');
   if (!(op && op.sin_tarjeta) && cuatroPareceTarjeta_(t)) return 'Eso parece un número de tarjeta: el agente nunca ve ni guarda datos de tarjeta.';

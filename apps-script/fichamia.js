@@ -20,7 +20,7 @@
        cuatroSecreto_: lo que parece tarjeta (un DPI de 13 dígitos también) no va y queda «Te toca a ti». Nunca
        contraseñas, códigos, llaves ni tarjeta. Los 4 dicen qué campo llenaron y de qué fuente, sin repetir el valor.
    Se guarda en las Propiedades del script (FICHA_MIA, con tope de tamaño), nunca en una hoja ni en el repo. Solo el
-   administrador principal. Decisión 151 (docs/decisiones/151-ficha-de-mis-datos.md).
+   administrador principal. Decisión 161 (docs/decisiones/161-ficha-de-mis-datos.md).
    Lo privado lo trae Alma: Decisión 080 (docs/decisiones/080-lo-privado-lo-trae-alma.md)
    Página: alma/mis-datos.html (acción «fichaMia»). Prueba: .github/ficha-mia.js. ══════════════════════════════════════ */
 var FICHA_MIA_PROP_ = 'FICHA_MIA';

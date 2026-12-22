@@ -1,4 +1,4 @@
-# 151 · La Ficha de mis datos: Alma la arma sola, lo que tú corriges manda y el correo solo sugiere
+# 161 · La Ficha de mis datos: Alma la arma sola, lo que tú corriges manda y el correo solo sugiere
 **Estado:** vigente
 **Fecha:** 22-dic-2026 · **Quién decidió:** Juan (qué) · Claude (técnica: cómo)
 **Cambia en parte:** lo que recomendaba `specs/2026-12-17-mapa-del-coordinador/spec.md` («una ficha privada que solo tú editas»): ahora Alma la arma sola y tú la corriges.

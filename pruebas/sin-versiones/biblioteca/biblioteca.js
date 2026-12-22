@@ -17,3 +17,23 @@ function recursos() {
   try { var l = LockService.getScriptLock(); r.lock = l.tryLock(1000); l.releaseLock(); } catch (e) { r.lock = 'error: ' + e.message; }
   return r;
 }
+
+/* Prueba 2: Propiedades, activador de tiempo, getUrl, Gmail avanzado y UrlFetch, vistos desde la biblioteca. */
+function prueba2(que) {
+  var r = { codigo: CODIGO_, que: que || '' }, f = new Date().toISOString();
+  try { var sp = PropertiesService.getScriptProperties(); sp.setProperty('P2', f); r.props_script = sp.getProperty('P2'); r.tic = sp.getProperty('P2_TIC'); } catch (e) { r.props_script = 'error: ' + e.message; }
+  try { var up = PropertiesService.getUserProperties(); up.setProperty('P2U', f); r.props_usuario = up.getProperty('P2U'); } catch (e) { r.props_usuario = 'error: ' + e.message; }
+  try { r.url = ScriptApp.getService().getUrl(); } catch (e) { r.url = 'error: ' + e.message; }
+  try {
+    if (que === 'activador') {
+      ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'prueba2Tic') ScriptApp.deleteTrigger(t); });
+      ScriptApp.newTrigger('prueba2Tic').timeBased().after(60000).create();
+      r.activador_creado = true;
+    }
+    r.activadores_biblioteca = ScriptApp.getProjectTriggers().map(function (t) { return t.getHandlerFunction(); });
+  } catch (e) { r.activador = 'error: ' + e.message; }
+  try { r.gmail = Gmail.Users.getProfile('me').messagesTotal > 0; } catch (e) { r.gmail = 'error: ' + e.message; }
+  try { r.fetch = UrlFetchApp.fetch('https://www.google.com').getResponseCode(); } catch (e) { r.fetch = 'error: ' + e.message; }
+  return r;
+}
+function prueba2Tic() { PropertiesService.getScriptProperties().setProperty('P2_TIC', new Date().toISOString() + ' ' + CODIGO_); }

@@ -152,6 +152,8 @@ var CLAUDIO_LLENO_PROP_ = 'CLAUDIO_PLAN_LLENO_HASTA';
 var CLAUDIO_LLENO_MS_ = 3 * 3600000;
 function claudioPlanLlenoHasta_() { return Number(PropertiesService.getScriptProperties().getProperty(CLAUDIO_LLENO_PROP_) || 0); }
 function claudioPlanLleno_() { return claudioPlanLlenoHasta_() > Date.now(); }
+/* El plan estuvo lleno en las últimas 24 h y ninguna rutina ha dicho «empecé» desde entonces: se manda uno de prueba. */
+function claudioPlanEnDuda_() { var h = claudioPlanLlenoHasta_(); return h > 0 && Date.now() - h < 864e5; }
 function claudioPlanLlenoMarcar_() { PropertiesService.getScriptProperties().setProperty(CLAUDIO_LLENO_PROP_, String(Date.now() + CLAUDIO_LLENO_MS_)); }
 function claudioEspera_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(CLAUDIO_ESPERA_PROP_) || '{}') || {}; } catch (e) { return {}; } }
 function claudioEsperaGuardar_(e) {
@@ -165,6 +167,7 @@ function claudioRutinaEsperar_(id, nivel) {
 }
 /* La rutina dio señal (empecé, el plan o la respuesta): ya no hace falta el respaldo. */
 function claudioRutinaViva_(id) {
+  if (claudioPlanLlenoHasta_() && !claudioPlanLleno_()) PropertiesService.getScriptProperties().deleteProperty(CLAUDIO_LLENO_PROP_);
   var e = claudioEspera_(); if (!e[id]) return;
   var soltar = candadoTomar_(20000, { lanzar: true });
   try { e = claudioEspera_(); delete e[id]; claudioEsperaGuardar_(e); } finally { soltar(); }
@@ -192,15 +195,23 @@ function claudioRespaldoRevisar_() {
     Object.keys(e).forEach(function (id) { if (ahora - (Number(e[id].t) || 0) >= CLAUDIO_ESPERA_MS_) { vencidos.push({ id: id, nivel: e[id].nivel }); delete e[id]; } });
     if (vencidos.length) { claudioEsperaGuardar_(e); claudioPlanLlenoMarcar_(); }
   } finally { soltar(); }
-  vencidos.forEach(function (x) {
-    var crudo = CacheService.getScriptCache().get('claudioApi_' + x.id); if (!crudo) return;
+  vencidos.forEach(function (x) { try { claudioRespaldoUno_(x); } catch (err) { console.error('claudioRespaldoUno_ ' + x.id + ': ' + err); } });   // uno que falla no deja mudos a los demás
+}
+function claudioRespaldoUno_(x) {
+    var crudo = CacheService.getScriptCache().get('claudioApi_' + x.id);
+    var aEspera = function () {   // con el candado ocupado se prueba otra vez en 12 min: nunca queda mudo
+      var q = paraClaudeAEspera_([x.id]); if (!q.ok) claudioRutinaEsperar_(x.id, x.nivel); return q.en_espera.length > 0;
+    };
+    if (!crudo) { aEspera(); return; }   // sin su copia en la caché no hay respaldo: vuelve a la espera
     var r = claudioRespaldo_(JSON.parse(crudo), x.nivel, 'la rutina del plan no empezó en 12 min (plan lleno)');
+    /* El plan y el tope de la API llenos a la vez: es una espera, no un fallo; sale solo cuando uno vuelva. Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md) */
+    var donde = !r || !r.ok ? claudioDonde_(claudioDondeEstado_('pedido', JSON.parse(crudo))) : null;
+    if (donde && donde.nivel === 'espera') { if (aEspera()) claudioNivelAvisar_(JSON.parse(crudo), donde); return; }   // si ya respondió, no se toca
     if (!r || !r.ok) {   // ni el plan ni los tokens: Juan se entera, nunca silencio
       var ped = JSON.parse(crudo);
       try { paraClaudeRespuesta_({ id: x.id, llave: ped.llave, estado: 'fallo', voz: 'Claudio no pudo empezar este pedido. Te dejo el motivo en el chat.',
         detalle: 'Tu plan de Claude está lleno y tampoco salió con tokens: ' + ((r && r.error) || 'sin respuesta') + '.\nDímelo otra vez cuando quieras y lo vuelvo a intentar.' }); } catch (err) { console.error('claudioRespaldoRevisar_: ' + err); }
     }
-  });
 }
 
 /* La rutina del plan (modo hibrido) terminó de pensar: { mejora:1, action:'ejecutar', id, llave, plan, nivel }.

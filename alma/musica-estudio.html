@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-sp-tono="noche">
 <head>
 <meta charset="utf-8">
 <script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
@@ -11,11 +11,17 @@
 <script src="../js/sa-logros.js?v=2026-12-17-c-luego-a"></script>
 <script src="../js/sa-perfil-oficio.js?v=2026-12-17-tu-estilo"></script>
 <script src="../js/jam-oficio.js?v=2026-12-17-tu-estilo"></script>
+<script src="../ds/movimiento.js?v=2026-12-12-alice" defer></script>
+<script src="../js/sa-publico.js?v=2026-12-22-publico"></script>
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0E0E0D">
 <title>Jam Studio · Alma</title>
 <link rel="icon" type="image/png" sizes="32x32" href="../assets/icons/favicon-32.png">
 <link rel="stylesheet" href="../ds/tokens/fonts.css">
+<link rel="stylesheet" href="../ds/tokens/colors.css">
+<link rel="stylesheet" href="../ds/tokens/radius-shadow.css">
+<link rel="stylesheet" href="../ds/movimiento.css?v=2026-12-10-crece">
+<link rel="stylesheet" href="../ds/publico.css?v=2026-12-22-publico">
 <!--
   JAM STUDIO, LA SECCIÓN DE MÚSICA DE ALMA (Juan, 12-dic-2026; specs/2026-12-13-estudio-loops). Se llama Jam Studio desde el
   14-dic-2026 (Juan: «La sección de música se va a llamar Jam Studio»; specs/2026-12-14-jam-studio); el archivo conserva su
@@ -51,8 +57,9 @@
 <script>if (/\bJamStudioApp\b/.test(navigator.userAgent)) document.documentElement.classList.add('aparte');</script>
 <style>
 :root {
-  --negro: #0E0E0D; --mate: #151514; --panel: #1A1A19; --hundido: #0A0A09; --borde: rgba(255, 255, 255, .07); --borde2: rgba(255, 255, 255, .13);
-  --tinta: #EDE8E1; --gris: #8E8983; --tenue: #5C5955;
+  /* el fondo, el panel y la tinta son los de la noche del Sistema del público (ds/publico.css; html[data-sp-tono="noche"]) */
+  --negro: var(--sp-fondo); --mate: #151514; --panel: var(--sp-panel); --hundido: #0A0A09; --borde: rgba(255, 255, 255, .07); --borde2: rgba(255, 255, 255, .13);
+  --tinta: var(--sp-fg); --gris: #8E8983; --tenue: #5C5955;
   --ambar: #F0A64A; --coral: #EE7B62; --verde: #7FD6A2; --hielo: #7EC8E3; --lila: #B79CE8; --rojo: #FF4D3D;
   --display: Valky, Georgia, "Times New Roman", serif; --body: Montserrat, -apple-system, system-ui, "Segoe UI", sans-serif;
   --mono: "SF Mono", ui-monospace, Menlo, monospace;
@@ -70,9 +77,12 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
 /* ── Piezas análogas ── */
 .led { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #2A2826; box-shadow: inset 0 1px 1px rgba(0,0,0,.6); flex: none; }
 .led.on { background: var(--c, var(--verde)); box-shadow: 0 0 6px var(--c, var(--verde)), 0 0 1px #fff inset; }
-.tecla { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 9px; font-size: 11px; font-weight: 600; letter-spacing: .04em; color: var(--tinta);
-  background: linear-gradient(180deg, #2A2927, #1C1B1A); border: 1px solid #000; box-shadow: 0 1px 0 rgba(255,255,255,.08) inset, 0 2px 0 #000, 0 3px 6px rgba(0,0,0,.5); }
-.tecla:active, .tecla.abajo { transform: translateY(1px); box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 1px 0 #000; }
+/* Las teclas son los botones del inicio (Sistema del público, Decisión 153 (docs/decisiones/153-sistema-del-publico.md)): píldora de
+   vidrio de la noche (ds/publico.css, data-sp-tono="noche" en <html>) que se hunde con el resorte al apretarla. */
+.tecla { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: .02em;
+  color: var(--sp-vidrio-tx); background: var(--sp-vidrio); box-shadow: inset 0 0 0 1px var(--sp-luz); transition: scale var(--resorte-d, 420ms) var(--resorte, ease), background-color .2s ease; }
+.tecla:active, .tecla.abajo { scale: .95; background: var(--sp-vidrio-on); transition-duration: 90ms; }
+@media (prefers-reduced-motion: reduce) { .tecla { transition: none; } .tecla:active, .tecla.abajo { scale: 1; } }
 .tecla[aria-pressed="true"] { color: var(--ambar); }
 .tecla.chica { min-height: 30px; padding: 0 9px; font-size: 10.5px; }
 .etq { font-size: 9px; font-weight: 700; letter-spacing: .18em; text-transform: uppercase; color: var(--gris); }
@@ -86,7 +96,6 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
 
 /* ── La tapa (arriba). Alma va fija arriba a la derecha: se le deja su lugar. ── */
 .tapa { display: flex; align-items: center; gap: 10px; padding: 8px 104px 6px 12px; min-height: 58px; }
-.volver { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; color: var(--tinta); background: var(--panel); border: 1px solid var(--borde); flex: none; text-decoration: none; }
 .titulo { font: 400 22px/1 var(--display); letter-spacing: -.01em; flex: none; text-align: left; }
 /* El nombre «Jam Studio» abre Tu perfil de música (js/jam-oficio.js, Decisión 088 (docs/decisiones/088-perfil-de-oficio.md)); también desde ★ Favoritos → Tu perfil */
 button.titulo:active { opacity: .6; }
@@ -98,7 +107,17 @@ button.titulo:active { opacity: .6; }
 .bpm-grande { position: fixed; left: 50%; top: 38%; transform: translate(-50%, -50%); font: 700 120px/1 var(--mono); color: var(--ambar); text-shadow: 0 0 30px rgba(240,166,74,.35); pointer-events: none; z-index: 50; visibility: hidden; opacity: 0; transition: opacity .12s, visibility 0s linear .12s; }
 .bpm-grande.on { visibility: visible; opacity: 1; transition: opacity .12s; }
 .bpm-grande small { display: block; text-align: center; font: 600 14px var(--body); letter-spacing: .3em; color: var(--gris); }
-.fav-boton { width: 38px; height: 38px; border-radius: 50%; font-size: 18px; color: var(--ambar); background: var(--panel); border: 1px solid var(--borde); flex: none; }
+:root .fav-boton.sp-redondo { font-size: 18px; color: var(--ambar); }
+/* Modo calma (js/sa-publico.js): queda lo que se toca y se graba (el pedal y el instrumento) y la roca */
+html[data-calma="1"] .est .tempo { visibility: hidden; }
+/* En el teléfono parado la tapa no tiene lugar (la roca ocupa la esquina): Modo calma va en el pedal, que nunca se esconde,
+   arriba a la derecha y el estado del pedal abajo, sin taparse */
+.pedal .pcalma { display: none; }
+.est.vert.tel .tapa [data-calma-toggle] { display: none; }
+.est.vert.tel .pedal .pcalma { display: grid; grid-column: 3; grid-row: 1; justify-self: end; align-self: start; }
+.est.vert.tel .pedal .pestado { align-self: end; }
+/* Modo calma quita la caja de Alma y la consola (no deja hueco) */
+html[data-calma="1"] .mesa > #alma, html[data-calma="1"] .mesa > #consola { display: none; }
 
 /* ── La mesa: pedal, pistas y personajes, Alma ── */
 .mesa { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 10px; padding: 0 12px 8px; }
@@ -379,14 +398,15 @@ button.titulo:active { opacity: .6; }
 <body>
 <main class="est" id="est" data-pers="A" data-pedal="A">
   <header class="tapa">
-    <a class="volver" id="volver" href="inicio.html#tablero-musica" aria-label="Volver a Música">‹</a>
+    <a class="volver sp-redondo" id="volver" href="inicio.html#tablero-musica" aria-label="Volver a Música"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
     <button type="button" class="titulo" id="perfil-abrir" aria-label="Jam Studio · tu perfil de música">Jam <span class="t2">Studio</span></button>
     <div class="tempo" role="group" aria-label="Tempo">
       <button type="button" class="tecla" id="bpm-menos" aria-label="Más lento">−</button>
       <div class="num" id="bpm-num" role="slider" aria-label="Tempo: deja presionado y arrastra" aria-valuemin="50" aria-valuemax="200" aria-valuenow="96" tabindex="0"><b id="bpm">96</b><small>BPM</small></div>
       <button type="button" class="tecla" id="bpm-mas" aria-label="Más rápido">+</button>
     </div>
-    <button type="button" class="fav-boton" id="fav-abrir" aria-label="Favoritos">★</button>
+    <button type="button" class="fav-boton sp-redondo" id="fav-abrir" aria-label="Favoritos">★</button>
+    <button type="button" class="sp-redondo" data-calma-toggle aria-pressed="false" aria-label="Modo calma"></button>
   </header>
 
   <section class="mesa" id="mesa">
@@ -394,13 +414,13 @@ button.titulo:active { opacity: .6; }
       <div class="fila" id="pistas" aria-label="Pistas grabadas"></div>
       <div class="fila pjs" id="pjs" aria-label="Personajes"></div>
     </div>
-    <div class="caja alma" id="alma">
+    <div class="caja alma" id="alma" data-calma-quita>
       <div class="fila-a"><span class="t">Alma</span><span class="etq">sigue</span><button type="button" class="interruptor" id="sigue" role="switch" aria-checked="false" aria-label="Alma sigue"></button></div>
       <div class="matriz" id="matriz" aria-hidden="true"></div>
       <div class="fila-a"><button type="button" class="tecla chica" id="sugiere">Sugiere</button><button type="button" class="tecla chica" id="canta">Canta</button><button type="button" class="tecla chica" id="voz" aria-pressed="false"><span class="led" id="voz-led" style="--c: var(--rojo)"></span>Voz</button><button type="button" class="tecla chica vivo-abrir" id="vivo-abrir" aria-label="En vivo de Jam Studio" aria-pressed="false" title="En vivo">●</button></div>
       <div class="dice" id="dice">Toca <b>＋</b> para sumar un personaje, o graba algo con el pedal.</div>
     </div>
-    <div class="consola" id="consola">
+    <div class="consola" id="consola" data-calma-quita>
       <div class="grupo g-escuchar"><button type="button" class="tecla chica escuchar" id="escuchar" aria-pressed="false" aria-label="Escuchar la música de alrededor y poner tono, tempo y ritmo"><svg class="oreja" viewBox="0 0 20 20" aria-hidden="true"><circle class="fondo" cx="10" cy="10" r="8"/><circle class="avance" cx="10" cy="10" r="8"/><circle class="punto" cx="10" cy="10" r="3"/></svg><span id="escuchar-t">Escuchar</span></button><button type="button" class="tecla chica" id="escuchar-deshacer" hidden aria-label="Deshacer: volver al tono, tempo y ritmo de antes de escuchar">↶</button></div>
       <span class="sep"></span>
       <div class="grupo"><span class="etq">Tono</span><div class="perilla" id="tono" role="slider" aria-label="Tonalidad" tabindex="0"><i></i></div><span class="lcd" id="tono-lcd">Do mayor</span></div>
@@ -422,6 +442,7 @@ button.titulo:active { opacity: .6; }
         <button type="button" class="tecla chica" id="transporte" aria-label="Parar o seguir">▶︎</button>
         <button type="button" class="tecla chica" id="deshacer">Deshacer</button>
       </div>
+      <button type="button" class="sp-redondo pcalma" data-calma-toggle aria-pressed="false" aria-label="Modo calma"></button>
       <!-- el estado escrito y el botón: SAPedal.montar (js/sa-pedal.js), la misma pieza de la mesa de trabajo de Los 4 -->
     </div>
   </section>
@@ -1770,7 +1791,7 @@ button.titulo:active { opacity: .6; }
 </script>
 <!-- Una sola roca (#1067): Alma fija arriba a la derecha, lejos de donde tocan los pulgares y las manos (el pedal, la kalimba
      y el piano viven abajo y a los lados). -->
-<script src="../js/sa-nav.js?v=2026-12-22-pasostec"></script>
+<script src="../js/sa-nav.js?v=2026-12-22-limite2"></script>
 <script>if (window.SANav && !document.documentElement.classList.contains('aparte')) SANav.pagina({ posFija: "tr", libre: false });</script>
 <script>
 /* El En vivo de Jam Studio, Decisión 122 (docs/decisiones/122-en-vivo-de-jam-studio.md): solo dentro de

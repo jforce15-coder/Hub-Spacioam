@@ -51,3 +51,7 @@ la duda» (que abría el mismo aviso) y Decidir solo «Sí · No · Nota» con �
 - `js/sa-nav.js` (pvDecide, pvClase, pvParaTi y pendOpciones)
 - `js/sa-destino.js` (tuVersion)
 - Revisión: `.github/decision-con-opciones.js`
+
+## Cómo se revisó
+revisor-seguridad leyó la primera versión y encontró 3 fallos altos y 3 medios; cada uno quedó arreglado y con su caso en las
+secciones 2, 3, 4, 6, 7 y 8 de la revisión.

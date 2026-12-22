@@ -6337,6 +6337,7 @@ function dsBotApi_(body) {
       case 'guardar_robot': PropertiesService.getScriptProperties().setProperty('ROBOT_TOKEN', String(body.token)); return json_({ ok: true });
       case 'recepcion_estado': return json_(recepcionEstado_());
       case 'recepcion_numero': return json_(recepcionNumeroCambiar_(body));   // WhatsApp nuevo de una recepción en Hola (recepcionnumero.js)
+      case 'notas_importar': return json_(notasImportarRobot_(body));   // { notas: [{ id, tema, texto, estado, creada }] } → las Notas del principal; devuelve solo cuentas (notasalma.js)
       case 'notif_vistas': return json_(notifVistasRobot_(body));   // la vista previa de cada tipo del principal, sin textos ni correos { sincroniza } (notifajustes.js)
       case 'anillo': return json_(anilloLeer_(body.n));
       case 'pago_enlace': return json_(pagoEnlaceCrear_({ concepto: body.concepto, monto: body.monto, moneda: body.moneda }));   // Enlace de pago de Pagar a Spacio AM (pagar.js)

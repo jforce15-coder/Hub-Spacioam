@@ -2950,7 +2950,8 @@ function pushA_(emails, titulo, cuerpo, url, de) {
   try {
     const p = PropertiesService.getScriptProperties(), app = p.getProperty('ONESIGNAL_APP_ID'), key = p.getProperty('ONESIGNAL_KEY');
     if (!app || !key) { logPush_(emails, titulo, 0, '', 0, 'Faltan ONESIGNAL_APP_ID u ONESIGNAL_KEY en Propiedades del script'); return { ok: false, error: 'Faltan ONESIGNAL_APP_ID u ONESIGNAL_KEY en el Apps Script' }; }
-    const t = sinEmoji_(titulo).slice(0, 120), b = String(cuerpo || '').replace(/\s+/g, ' ').slice(0, 700) || t;
+    /* La misma limpieza que en la app (avisoFuera_): sin códigos, teléfonos ni correos. Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md) */
+    const t = avisoSinDatos_(sinEmoji_(titulo)).slice(0, 120) || 'Alma', b = avisoSinDatos_(String(cuerpo || '').replace(/\s+/g, ' ')).slice(0, 700) || t;
     const body = { app_id: app, target_channel: 'push', headings: { en: t, es: t }, contents: { en: b, es: b }, url: url || CFG.HUB_URL,
       chrome_web_icon: CFG.HUB_URL + '/assets/icons/icon-192.png', ttl: 3600 };
     if (emails && emails.length) body.include_aliases = { external_id: emails.map(e => String(e).toLowerCase()) };
@@ -3001,8 +3002,8 @@ function pushNuevo_(convId, quien, propiedad, texto, de) {
     if (c.get(k)) return; c.put(k, '1', 60);
     const p = PropertiesService.getScriptProperties(), app = p.getProperty('ONESIGNAL_APP_ID'), key = p.getProperty('ONESIGNAL_KEY');
     if (!app || !key) return;
-    const t = sinEmoji_((quien || 'Huésped') + (propiedad ? ' · ' + propiedad : '')).slice(0, 120);
-    const b = String(texto || '').replace(/\s+/g, ' ').slice(0, 240) || 'Mensaje nuevo';
+    const t = sinEmoji_((avisoSinDatos_(quien) || 'Huésped') + (propiedad ? ' · ' + propiedad : '')).slice(0, 120);   // sin teléfono de título (Decisión 150 (docs/decisiones/150-el-aviso-dice-lo-que-paso.md))
+    const b = avisoSinDatos_(String(texto || '').replace(/\s+/g, ' ')).slice(0, 240) || 'Mensaje nuevo';
     /* Lo privado (privado.js): de una conversación privada, el aviso va solo al principal (por su correo), no a todos los dispositivos. */
     if (!privadoAbierto_(convId)) { pushA_(null, t, b, '', Object.assign({ origen: 'mensaje' }, de || {}, { conv: convId })); return; }
     /* Mensajes nuevos: activado por defecto, solo se excluye a quien lo apagó. Y los ajustes por tipo (#551, notifajustes.js):

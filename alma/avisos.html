@@ -260,7 +260,7 @@
   }
   /* Solo la nota de lo que está elegido. */
   var NOTA_VISTA = { siempre: "El aviso dice qué pasó, también con el teléfono bloqueado si tu iPhone lo permite.",
-    desbloqueado: "Con el teléfono bloqueado no se lee. Lo decide también tu iPhone: Ajustes del iPhone › Notificaciones › Mostrar previsualizaciones.",
+    desbloqueado: "En el iPhone no se lee con el teléfono bloqueado. En la web y en Android depende de los ajustes de tu teléfono. En el iPhone lo decide también Ajustes › Notificaciones › Mostrar previsualizaciones.",
     nunca: "El aviso solo dice de qué tipo es. Al tocarlo, lo lees en Alma." };
   function apagado() { var t = tipoDe(abierto), n = $("n-apagado"), v = $("n-vista"); if (t && v) v.textContent = NOTA_VISTA[t.ajuste.vista] || NOTA_VISTA.siempre; if (t && n) n.hidden = !!(t.ajuste.bloqueada || t.ajuste.centro || t.ajuste.banner); }
   function estado(txt, mal) { var e = $("estado"); if (!e) return; e.textContent = txt || ""; e.className = "estado" + (mal ? " mal" : ""); }

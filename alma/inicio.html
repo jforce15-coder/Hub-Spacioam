@@ -1596,6 +1596,7 @@
   .pob-s.destello .arco, .pob-s.destello .marca { opacity: 0 !important; transition: opacity var(--pob-encoge, .25s) ease; }
   .pob-s.destello .pie { transform: scale(var(--pob-punto, .3)); background: var(--pob-tinte, #93B78E); box-shadow: none; transition: transform var(--pob-encoge, .25s) cubic-bezier(.4,0,.2,1), background var(--pob-encoge, .25s) ease; }
   .pob-s.destello .halo { inset: -18%; opacity: .95; filter: blur(2px); background: radial-gradient(circle, #FFFDFB 0%, var(--pob-tinte, #93B78E) 34%, transparent 70%); transition: inset var(--pob-encoge, .25s) ease, opacity var(--pob-encoge, .25s) ease; }
+  .pob-s.busca .et { opacity: 0 !important; transition: opacity .25s ease; }   /* la Entrega a Los 4 (forma C): el Coordinador viene por él */
   .pob-s.destello.llega .an { opacity: 0 !important; transition: opacity var(--pob-llega, .2s) ease-in; }
   /* El aviso bajito de la página (el navegador del iPhone: la isla de verdad no se puede tocar; nunca dos islas): arriba al
      centro, debajo de la zona segura, una línea del alto de un aviso de la isla. */
@@ -6923,14 +6924,19 @@ window.SAPulso = {
   }
   function nativa(m) { try { if (NATIVA) webkit.messageHandlers.alma.postMessage(m); } catch (e) {} }
   function fuera(x) { if (x.el.parentNode) x.el.parentNode.removeChild(x.el); if (P.s[x.id] === x) delete P.s[x.id]; voz(); }
-  function destello(x, plan, f) {
+  /* el anillo se vuelve destello (su tinte, del tamaño de ARCHIVAR.punto): encoge y llega, en ms del reloj de la roca */
+  function encoger(x, f, encoge, llega) {
     var A = window.AlmaIslaReglas.ARCHIVAR, d = x.tipo === "largo" ? 30 : 34;
     x.sale = true;
     x.el.style.setProperty("--pob-tinte", f.tinte);
     x.el.style.setProperty("--pob-punto", (A.punto / Math.max(8, d - 10)).toFixed(3));
-    x.el.style.setProperty("--pob-encoge", (rm(A.encoge_ms) / 1000).toFixed(3) + "s");
-    x.el.style.setProperty("--pob-llega", (rm(A.recibe_ms) / 1000).toFixed(3) + "s");
+    x.el.style.setProperty("--pob-encoge", (rm(encoge) / 1000).toFixed(3) + "s");
+    x.el.style.setProperty("--pob-llega", (rm(llega) / 1000).toFixed(3) + "s");
     x.el.classList.add("destello");
+  }
+  function destello(x, plan, f) {
+    var A = window.AlmaIslaReglas.ARCHIVAR;
+    encoger(x, f, A.encoge_ms, A.recibe_ms);
     if (plan.fundido) { x.el.classList.add("llega"); setTimeout(function () { fuera(x); }, rm(A.recibe_ms + A.fila_ms)); return; }
     setTimeout(function () {
       var a = x.an.getBoundingClientRect(), cx = a.left + a.width / 2, dx = plan.destino.x - cx;
@@ -7053,26 +7059,26 @@ window.SAPulso = {
   /* La forma C (Juan, 18-dic-2026): el Coordinador baja hasta el primer anillo, lo recoge y sube con él (AlmaIsla.buscar);
      los demás suben como destellos detrás de él. Si la isla se tapa en medio, el Coordinador vuelve a su casa y sale la A. */
   function buscarTanda(lista, plan, despues) {
-    var REG = window.AlmaIslaReglas, A = REG.ARCHIVAR, L = REG.LOS4, x0 = lista[0], f0 = plan.fila[0], d = x0.tipo === "largo" ? 30 : 34;
+    var REG = window.AlmaIslaReglas, A = REG.ARCHIVAR, L = REG.LOS4, E = REG.ENTREGA, x0 = lista[0], f0 = plan.fila[0], recogido = false;
     try { if (window.SANav && SANav.rocaGesto) SANav.rocaGesto("listo"); } catch (e) {}   // Alma lo mira y se lo pasa
-    var now = performance.now(); x0.a0 = angulo(x0, now); x0.t0 = now; x0.per = Infinity;   // se queda quieto: el Coordinador va a su lugar
-    x0.sale = true; x0.el.classList.add("busca");
-    var a = x0.an.getBoundingClientRect();
+    var a = x0.an.getBoundingClientRect(), now = performance.now();
+    x0.a0 = angulo(x0, now); x0.t0 = now; x0.per = Infinity;   // se queda quieto: el Coordinador va a su lugar
+    x0.sale = true; x0.el.classList.add("busca");   // su nombre se va: ya vienen por él
+    plan.fila.slice(1).forEach(function (f, i) { lista[i + 1].sale = true; });   // los que suben detrás ya no se tocan (ni se archivan)
     AlmaIsla.buscar({ x: a.left + a.width / 2, y: a.top + a.height / 2 - A.punto - 2, tinte: f0.tinte, recoge: function () {   // el destello le cuelga justo sobre el anillo
-      x0.el.style.setProperty("--pob-tinte", f0.tinte);
-      x0.el.style.setProperty("--pob-punto", (A.punto / Math.max(8, d - 10)).toFixed(3));
-      x0.el.style.setProperty("--pob-encoge", (rm(REG.ENTREGA.agarra_ms) / 1000).toFixed(3) + "s");
-      x0.el.style.setProperty("--pob-llega", (rm(REG.ENTREGA.agarra_ms) / 1000).toFixed(3) + "s");
-      x0.el.classList.add("destello", "llega");   // se encoge y se apaga: ya va en su mano
-      setTimeout(function () { fuera(x0); }, rm(REG.ENTREGA.agarra_ms + A.recibe_ms));
+      recogido = true;
+      encoger(x0, f0, E.agarra_ms, E.agarra_ms); x0.el.classList.add("llega");   // se encoge y se apaga: ya va en su mano
+      setTimeout(function () { fuera(x0); }, rm(E.agarra_ms + A.recibe_ms));
     } }).then(function (ok) {
       if (ok) { entregaAviso(lista, Object.assign({}, plan, { aviso: "isla" }), despues, 0); return; }   // la isla se vio: el aviso va en ella
-      if (P.s[x0.id] !== x0 || x0.el.classList.contains("destello")) { entregaAviso(lista, plan, despues, 0); return; }   // ya lo había recogido
+      if (recogido) { entregaAviso(lista, plan, despues, 0); return; }
       x0.el.classList.remove("busca"); x0.per = perDe(x0);   // no se pudo (la isla se tapó en medio): la A, el destello vuela solo
       destello(x0, plan, f0);
       entregaAviso(lista, plan, despues, Math.max(0, rm(A.encoge_ms + A.vuela_ms) - 2 * rm(A.recibe_ms)));
     });
-    plan.fila.slice(1).forEach(function (f, i) { setTimeout(function () { destello(lista[i + 1], plan, f); }, rm(L.sale_ms) + rm(f.espera_ms)); });   // suben detrás de él
+    /* suben detrás de él: llegan a la isla justo después del Coordinador (baja, agarra y sube = 2 vuelos + agarra_ms) */
+    var tras = Math.max(0, 2 * L.sale_ms + E.agarra_ms - A.encoge_ms - A.vuela_ms);
+    plan.fila.slice(1).forEach(function (f, i) { setTimeout(function () { destello(lista[i + 1], plan, f); }, rm(tras) + rm(f.espera_ms)); });
     lista.slice(plan.fila.length).forEach(quitar);
   }
   function quitar(x) {

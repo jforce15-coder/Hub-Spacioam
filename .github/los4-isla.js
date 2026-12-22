@@ -292,10 +292,10 @@ ok(ef({ plan: u1, puede: true, reducir: true }) === 'fundido' && ef({ plan: REG.
 const entT = (ini.match(/function entregarTanda\(\) \{[\s\S]*?\n  \}/) || [''])[0], busT = (ini.match(/function buscarTanda\([^)]*\) \{[\s\S]*?\n  \}/) || [''])[0];
 ok(/REG\.entregaForma\(/.test(entT) && /AlmaIsla\.puedeBuscar/.test(entT) && /buscarTanda\(/.test(entT) && /entregarDestello\(/.test(entT),
   '4b · el inicio elige la forma con entregaForma y AlmaIsla.puedeBuscar (C o, de respaldo, el destello)');
-ok(/AlmaIsla\.buscar\(/.test(busT) && /SANav\.rocaGesto\("listo"\)/.test(busT) && /destello\(x0, plan, f0\)/.test(busT) && !/setTimeout\([^;]*,\s*\d{2,}\s*\)/.test(busT),
+ok(/AlmaIsla\.buscar\(/.test(busT) && /SANav\.rocaGesto\("listo"\)/.test(busT) && /destello\(x0, plan, f0\)/.test(busT) && /encoger\(x0, f0/.test(busT) && !/setTimeout\([^;]*,\s*\d{2,}\s*\)/.test(busT),
   '4b · buscarTanda: el gesto de la roca, el Coordinador lo busca y, si la isla se tapa, sale el destello; sin milisegundos sueltos');
 const buscI = (isla.match(/buscar: function \(o\) \{[\s\S]*?\n    \},/) || [''])[0];
-ok(/puedeBuscar: puedeBuscar/.test(isla) && /S\.busca && r === "coordinador"/.test(isla) && /data-ve"\) !== "los4"/.test(buscI) && /S\.busca = null; sentar\(false, false\)/.test(buscI) && /ms\(L\.sale_ms\)/.test(buscI),
+ok(/puedeBuscar: puedeBuscar/.test(isla) && /S\.busca && r === "coordinador"/.test(isla) && /data-ve"\) !== "los4"/.test(buscI) && /S\.busca = null; try \{ sentar\(/.test(buscI) && /tope = setTimeout/.test(buscI) && /ms\(L\.sale_ms\)/.test(buscI),
   '4b · la isla: el Coordinador baja con el vuelo de siempre, pintar no lo devuelve a medio camino y siempre vuelve a su casa (también si se tapa)');
 
 /* 5 · el código */

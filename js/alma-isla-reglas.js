@@ -620,7 +620,7 @@
      «destello» | «fundido» | "" (sin plan).
      Precisión del 18-dic-2026: la forma C.
      Decisión 128 (docs/decisiones/128-camino-del-pedido-en-las-orbitas.md) */
-  R.ENTREGA = { forma: "busca", agarra_ms: 150 };
+  R.ENTREGA = { forma: "busca", agarra_ms: R.ARCHIVAR.encoge_ms };
   R.entregaForma = function (o) {
     o = o || {}; var p = o.plan;
     if (!p) return "";

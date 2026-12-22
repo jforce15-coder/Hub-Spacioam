@@ -319,6 +319,10 @@ const et = (p, h, t) => c.progresoEtapa_(p, h || {}, t || T0);
   const visible = (pag + isla).replace(/<style[\s\S]*?<\/style>/g, '').replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
   ok(!/barra de progreso|porcentaje/i.test(visible) && !/["'][^"'\n]*\d\s*%[^"'\n]*["']/.test(visible), 'la página y la isla no hablan de porcentajes ni de «barra de progreso» (Pedido en órbita)');
   ok(/data-una-pantalla|viewport/.test(pag) && /AlmaCuatroColores\.chispa/.test(pag), 'la página dibuja los puntos con el mini universo de Los 4 (AlmaCuatroColores.chispa)');
+  /* Hub #1856: una respuesta «ok» sin la lista (el servidor a medias) rompía la página con un error de JavaScript. */
+  const guarda = (pag.match(/^ *(if \(j\.ok && !Array\.isArray\(j\.pedidos\)\) j = .*?;)(?: *\/\/.*)?$/m) || [])[1];
+  const pasa = j => new Function('j', guarda + ' return j;')(j);
+  ok(guarda && pasa({ ok: true }).ok === false && pasa({ ok: true }).error && pasa({ ok: true, pedidos: [] }).ok === true && pag.indexOf(guarda) < pag.indexOf('D = j;'), 'la página aguanta una respuesta sin la lista: dice que intentes de nuevo y no se rompe (Hub #1856)');
   const sinCambios = pag.replace(/function pintarCambios[\s\S]*?\n  \}\n/, '');
   ok(/function pintarCambios/.test(pag) && !/prs|github|Ver el cambio/i.test(sinCambios.replace(/<!--[\s\S]*?-->/g, '').replace(/\/\*[\s\S]*?\*\//g, '')), 'Decisión 143 · nada de GitHub en la pantalla: los cambios solo en el reporte (?cambios=1)');
   ok(/data-g="' \+ g/.test(pag) && /pruebaElegir/.test(pag) && /pendienteResponder/.test(pag) && /pendienteResolver/.test(pag), 'Decisión 143 · filtros que filtran y la decisión ahí mismo (los caminos de Pruebas y Pendientes)');

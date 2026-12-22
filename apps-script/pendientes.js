@@ -125,10 +125,10 @@ function pendCrear_(adm, c, o) {
   if (ctx && typeof contextoAntesDeEntregar_ === 'function') { try { ctx = decisionContexto_(contextoAntesDeEntregar_(ctx, { origen: o && o.origen, resumen: c.resumen, detalle: o && o.detalle, conv: c.tarjeta && c.tarjeta.envio && c.tarjeta.envio.conv })) || ctx; } catch (e) { console.error('pendCrear_ lista: ' + e); } }
   /* Lo que pide algo y llega sin contexto se arma aquí, una vez (decisionpieza.js). Si el texto no pide decidir nada, nace como
      aviso y va a Notificaciones: una decisión sin opciones no se crea. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
-  var marca = null, bajada = false;
+  var marca = null;
   if (!ctx && c.tipo === 'atencion' && typeof decisionOrigen_ === 'function') {
     var dor = decisionOrigen_(c, o || {}); ctx = dor.ctx; marca = dor.marca;
-    if (dor.no) { c = Object.assign({}, c, { tipo: 'aviso' }); bajada = !!(o && o.push); }
+    if (dor.no) c = Object.assign({}, c, { tipo: 'aviso' });
   }
   if (ctx) { o = Object.assign({}, o || {}); o.aviso = Object.assign({ contexto: ctx }, o.aviso || {}); }
   var it = null, av = null;   // av: el aviso que quedó para la app (fila._aviso: spTarjeta_ sabe si hace falta la red)
@@ -151,7 +151,7 @@ function pendCrear_(adm, c, o) {
      de la tarjeta; no entra al historial porque Notificaciones ya la muestra. */
   /* Solo avisa lo que TERMINÓ (segundo plano); lo demás queda en la tarjeta sin notificación (Juan, 2-nov: nada de «ya se envió»). */
   /* Lo que pidió en una llamada del modo conferencia se dice y suena siempre (nivel 1, salvo «Silencio»; Juan, 3-nov). */
-  if (c.tipo !== 'atencion' && (o.origen === 'segundo_plano' || bajada)) { try { av = vozAvisoPoner_(adm, c.aviso || c.resumen || c.titulo, fila.id, Object.assign(o.conf ? { nivel: 1, historial: false, resultado: true, conferencia: true } : { nivel: 3, historial: false, resultado: true }, { pedidos: o.pedidos || [], origen: o.origen || '' }, o.aviso || {})); } catch (e) { console.error('pendCrear_ aviso 3: ' + e); } }
+  if (c.tipo !== 'atencion' && o.origen === 'segundo_plano') { try { av = vozAvisoPoner_(adm, c.aviso || c.resumen || c.titulo, fila.id, Object.assign(o.conf ? { nivel: 1, historial: false, resultado: true, conferencia: true } : { nivel: 3, historial: false, resultado: true }, { pedidos: o.pedidos || [], origen: o.origen || '' }, o.aviso || {})); } catch (e) { console.error('pendCrear_ aviso 3: ' + e); } }
   if (av) fila._aviso = av;
   return fila;
 }

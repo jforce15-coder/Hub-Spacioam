@@ -129,16 +129,14 @@
     Object.keys(INICIO).forEach(function (k) { var p = r[k]; if (p && cifra(p.v) !== null && num(p.t) > 0) o[k] = { v: cifra(p.v), t: num(p.t) }; });
     return o;
   }
-  /* Pendientes › Pruebas (apps-script/pruebahistorial.js, { primeros }): las Recientes y las primeras de cada tipo, sin id
-     (sin botón) ni texto libre; los tipos (nombres fijos) y cuántas hay de cada uno. */
+  /* Pendientes › Pruebas (apps-script/pruebahistorial.js, { primeros }): lo de elegir y lo primero de Ya elegiste, sin id
+     (sin botón) ni texto libre; los tipos (nombres fijos) y cuántas hay en cada sección. */
   var PR_TIPOS = { elegir: 1, funciona: 1, ver: 1 };
   var PR_ESTADOS = { "por probar": 1, revisa: 1, pregunta: 1, arreglo: 1, revisado: 1, probada: 1, cerrada: 1, preparando: 1, visual: 1 };
   function pruebas(r) {
     if (!r || !r.ok || !Array.isArray(r.lista)) return null;
-    var cu = {};
-    Object.keys(r.cuantos || {}).forEach(function (k) { if (PR_TIPOS[k]) cu[k] = { n: num((r.cuantos[k] || {}).n), nuevas: num((r.cuantos[k] || {}).nuevas) }; });
     var se = {}; ["sin", "abiertas", "elegidas"].forEach(function (k) { var q = (r.secciones || {})[k]; if (q) se[k] = { n: num(q.n), nuevas: num(q.nuevas) }; });
-    return { ok: true, copia: true, recientes: num(r.recientes), parcial: !!r.parcial, total: num(r.total), cuantos: cu, secciones: se,
+    return { ok: true, copia: true, recientes: num(r.recientes), parcial: !!r.parcial, total: num(r.total), secciones: se,
       tipos: [].concat(r.tipos || []).slice(0, 6).filter(function (t) { return t && PR_TIPOS[t.k]; }).map(function (t) { return { k: t.k, n: txt(t.n).slice(0, 40) }; }),
       lista: r.lista.slice(0, 60).map(function (x) {
         x = x || {}; var o = { tipo: PR_TIPOS[x.tipo] ? x.tipo : "ver", ts: num(x.ts), revisado: !!x.revisado, abierta: !!x.abierta, titulo: null, proyecto: null, linea: null, copia: true };

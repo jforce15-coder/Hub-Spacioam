@@ -13,10 +13,12 @@
 
   function fecha(x) { return Number((x && (x.desde || x.ts)) || 0) || 0; }
   function entra(x) { return !!(x && x.id && x.estado !== "preparando" && !x.robot); }
-  /* «Por probar» es lo que espera a Juan: elegir un diseño o ver un prototipo sin abrir. Las pruebas de producto (lo ya en la
+  /* «Por probar» es lo que espera a Juan, y lo dice el Hub (elige: phEsperaEleccion_, el filtro único; Juan, 22-dic-2026). Sin
+     ese campo (un Hub viejo): elegir un diseño o ver un prototipo sin abrir. Las pruebas de producto (lo ya en la
      app, probar que funciona) las prueban los bots después de unir y no suman (Decisión 075); igual salen en la lista. */
   function porProbar(x) {
     if (!x || x.estado === "probada" || x.estado === "cerrada" || x.eligio) return false;   // lo ya probado o elegido, nunca otra vez
+    if (typeof x.elige === "boolean") return x.elige;
     if (x.tipo === "elegir") return true;
     return x.tipo === "ver" && !x.abierta && !x.revisado;
   }

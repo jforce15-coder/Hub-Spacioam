@@ -14,12 +14,12 @@ Enviar esté **siempre** un botón para mejorar lo escrito o dicho, y la opción
   Mejorar con el cuadro vacío se apaga (tenue, `aria-disabled`), no se va, igual que Enviar. Con texto solo la imagen se va
   para hacer lugar. En el teléfono (hasta 430 px) los botones de la píldora van a 28 px (la zona de toque sigue en 44 px) y,
   en el más angosto (hasta 340 px), la cámara se aparta: la foto sigue en la imagen (su menú trae Foto y el iPhone ofrece
-  la cámara). Medido: a 375 px «Mensaje…» tiene 71 px vacío y 101 con texto; a 320 px, 46 y 76.
+  la cámara). Con texto, en el teléfono, la cámara y el emoji también se apartan, como la imagen. Medido: a 375 px el cuadro tiene 81 px vacío y 165 con texto; a 320 px, 54 y 110.
 - **Una sola lógica:** `SAComp.mejorar`, `SAComp.nota` y `SAComp.trio` en `js/sa-compositor.js`. Mejorar usa
   `ALMA.mejorarTexto` (la misma acción de los formularios), deja el texto mejorado en el cuadro y **nunca envía**; el 1 toque
   de la roca pasa por la misma función.
 - **Mejorar pide solo mejorar** (`solo: 1` en `mejorarCampo_`, `apps-script/campo.js`): sin contestar en voz (no gasta
-  ElevenLabs) y sin guardar el borrador en el hilo con Alma. Solo administradores; a otro rol le dice que es solo para ellos.
+  ElevenLabs) y sin guardar el borrador en el hilo con Alma. Basta ser administrador con sesión (los de la Bandeja), aunque no tenga teléfono para la voz; a otro rol le dice que es solo para administradores.
 - **Nota de voz:** lo dicho se pasa a texto (el audio no se guarda). En un chat con Alma (chat de la roca, «Alma aquí», Conversaciones) grabas, tocas ✓ («Enviar nota de voz») y sale como tu mensaje
   «🎤 …»; Alma contesta escrito. En la **Bandeja** (va a un huésped o al equipo) lo dicho queda **escrito en el cuadro** para
   revisarlo y mandarlo con Enviar: Airbnb y Booking no aceptan audio, el Hub hoy manda solo texto, y a un tercero nunca sale

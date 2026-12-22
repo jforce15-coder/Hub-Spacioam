@@ -161,4 +161,18 @@ async function navegador(salida) {
 { const s = servidor(), l = [{ id: 'nimp000001', tema: 'Clubs', texto: 'Un ranking', creada: 1 }, { id: 'nimp000002', tema: 'clubs', texto: '12/3', estado: 'hecha' }, { id: 'mal', texto: 'x' }];
   let r = s.g.notasImportarRobot_({ notas: l }); ok(r.ok && r.agregadas === 2 && r.total === 2 && r.temas.join() === 'Clubs' && s.T.iaVeces === 0 && !/ranking/.test(JSON.stringify(r)), '10 · importar: entran sin IA, un tema no se repite y la respuesta no trae el texto');
   r = s.g.notasImportarRobot_({ notas: l }); const v = s.api({ op: 'sincronizar' }).notas; ok(r.agregadas === 0 && v.length === 2 && v.find((x) => x.id === 'nimp000002').estado === 'hecha' && v.find((x) => x.id === 'nimp000002').texto === '12/3', '10 · repetir no duplica; la implementada llega tachada y «12/3» sigue siendo texto'); }
+/* Una nota es una idea completa: el análisis no se separa de ella (Juan, 22-dic-2026). */
+{ const s = servidor(), t = 'Una red de aparatos. Veredicto: empezar con los nuestros. Un reloj para la cocina, aparte.';
+  s.T.ia = () => JSON.stringify({ ideas: [{ tema: 'Red', texto: 'Una red de aparatos.' }, { tema: 'Red', texto: 'Veredicto: empezar con los nuestros.' }, { tema: 'Cocina', texto: 'Un reloj para la cocina, aparte.' }] });
+  let r = s.subir(nota('u', t)); ok(r.notas.length === 2 && r.notas.some((x) => /red de aparatos[^]*Veredicto/.test(x.texto)), '11 · si la IA separa el veredicto, vuelve a su idea; la idea distinta sí va aparte');
+  ok(['Los tres límites\n\n1. Uno', 'Veredicto (22 de diciembre)\n\nVa', 'Recomendación: probar', 'Por decidir\n¿Cuál?'].every((x) => s.g.notasEsParte_(x)) && !['Ajustes de la cámara: subir la luz', 'Análisis semanal de ventas', 'Propuesta de matrimonio en el jardín', 'Un reloj'].some((x) => s.g.notasEsParte_(x)), '11 · sabe qué es un pedazo y qué es una idea'); }
+{ const s = servidor(), n = (i, x) => ({ id: 'njun00000' + i, tema: 'Red', texto: x, creada: i });
+  s.g.notasImportarRobot_({ notas: [n(1, 'La idea'), n(2, 'Para qué'), n(3, 'Otra cosa'), n(4, 'Más'), n(5, 'Y más')] });
+  ok(s.g.notasImportarRobot_({ notas: [n(6, 'Veredicto: sí')] }).sueltas.length === 1, '11 · un pedazo sin su idea no entra');
+  s.api({ op: 'implementar', cid: 'iaaaaaa1', ids: ['njun000002'], ajuste: 'con cifrado' }); const g = [['njun000001', 'njun000002'], ['njun000003', 'noexiste1']];
+  let r = s.g.notasJuntarRobot_({ grupos: g, ver: true }); ok(r.juntas.length === 1 && r.total === 5, '11 · ver no cambia nada');
+  r = s.g.notasJuntarRobot_({ grupos: g }); let v = s.api({ op: 'sincronizar' }).notas, a = v.find((x) => x.id === 'njun000001');
+  ok(r.juntas.length === 1 && r.saltadas.length === 1 && v.length === 4 && a.texto === 'La idea\n\nPara qué' && a.estado === 'va' && !/idea/.test(JSON.stringify(r)), '11 · juntar: todo en la primera, con lo que ya se pidió; al grupo incompleto no se le toca nada');
+  s.api({ op: 'implementar', cid: 'iaaaaaa2', ids: ['njun000003'] }); s.api({ op: 'implementar', cid: 'iaaaaaa3', ids: ['njun000004'] });
+  ok(s.g.notasJuntarRobot_({ grupos: [['njun000003', 'njun000004']] }).saltadas.length === 1, '11 · dos que ya se pidieron por separado no se juntan solas'); }
 (async () => { await aparato(); if (process.argv.includes('--navegador')) await navegador(process.argv[process.argv.indexOf('--navegador') + 1]); process.exit(fallo); })();

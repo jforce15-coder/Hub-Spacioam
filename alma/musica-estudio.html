@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es">
+<html lang="es" data-sp-tono="noche">
 <head>
 <meta charset="utf-8">
 <script src="https://hub.spacioam.com/js/sa-sesion.js"></script>
@@ -57,8 +57,9 @@
 <script>if (/\bJamStudioApp\b/.test(navigator.userAgent)) document.documentElement.classList.add('aparte');</script>
 <style>
 :root {
-  --negro: #0E0E0D; --mate: #151514; --panel: #1A1A19; --hundido: #0A0A09; --borde: rgba(255, 255, 255, .07); --borde2: rgba(255, 255, 255, .13);
-  --tinta: #EDE8E1; --gris: #8E8983; --tenue: #5C5955;
+  /* el fondo, el panel y la tinta son los de la noche del Sistema del público (ds/publico.css; html[data-sp-tono="noche"]) */
+  --negro: var(--sp-fondo); --mate: #151514; --panel: var(--sp-panel); --hundido: #0A0A09; --borde: rgba(255, 255, 255, .07); --borde2: rgba(255, 255, 255, .13);
+  --tinta: var(--sp-fg); --gris: #8E8983; --tenue: #5C5955;
   --ambar: #F0A64A; --coral: #EE7B62; --verde: #7FD6A2; --hielo: #7EC8E3; --lila: #B79CE8; --rojo: #FF4D3D;
   --display: Valky, Georgia, "Times New Roman", serif; --body: Montserrat, -apple-system, system-ui, "Segoe UI", sans-serif;
   --mono: "SF Mono", ui-monospace, Menlo, monospace;
@@ -77,7 +78,7 @@ button:focus-visible { outline: 2px solid var(--ambar); outline-offset: 2px; }
 .led { display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: #2A2826; box-shadow: inset 0 1px 1px rgba(0,0,0,.6); flex: none; }
 .led.on { background: var(--c, var(--verde)); box-shadow: 0 0 6px var(--c, var(--verde)), 0 0 1px #fff inset; }
 /* Las teclas son los botones del inicio (Sistema del público, Decisión 153 (docs/decisiones/153-sistema-del-publico.md)): píldora de
-   vidrio de la noche (ds/publico.css, data-sp-tono="noche" en .est) que se hunde con el resorte al apretarla. */
+   vidrio de la noche (ds/publico.css, data-sp-tono="noche" en <html>) que se hunde con el resorte al apretarla. */
 .tecla { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: .02em;
   color: var(--sp-vidrio-tx); background: var(--sp-vidrio); box-shadow: inset 0 0 0 1px var(--sp-luz); transition: scale var(--resorte-d, 420ms) var(--resorte, ease), background-color .2s ease; }
 .tecla:active, .tecla.abajo { scale: .95; background: var(--sp-vidrio-on); transition-duration: 90ms; }
@@ -394,7 +395,7 @@ html[data-calma="1"] .est .tempo { visibility: hidden; }
 </style>
 </head>
 <body>
-<main class="est" id="est" data-pers="A" data-pedal="A" data-sp-tono="noche">
+<main class="est" id="est" data-pers="A" data-pedal="A">
   <header class="tapa">
     <a class="volver sp-redondo" id="volver" href="inicio.html#tablero-musica" aria-label="Volver a Música"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></a>
     <button type="button" class="titulo" id="perfil-abrir" aria-label="Jam Studio · tu perfil de música">Jam <span class="t2">Studio</span></button>

@@ -9,6 +9,7 @@
    Las reglas van con «:root .sp-…» para ganarle al reset de botones de cada página (p. ej. «.rc button» de Cocina).
    Tono: claro por defecto; dentro de [data-sp-tono="noche"] (Cocina de noche, Jam Studio) toma el vidrio de la noche. */
 :root, [data-sp-tono="dia"] {
+  --sp-fondo: var(--bg, #FAFAFA); --sp-panel: var(--surface, #FFFFFF);
   --sp-fg: var(--fg, #3E3F3F); --sp-fg2: var(--fg-muted, #6F6867); --sp-linea: var(--divider, #D8D4CE);
   --sp-lleno: var(--fg, #3E3F3F); --sp-lleno-tx: var(--fg-inverse, #FAFAFA); --sp-acento: var(--accent, #E9826A);
   --sp-vidrio: var(--vid-tono, rgba(255,255,255,.5)); --sp-vidrio-tx: var(--vid-tx, #3E3F3F); --sp-vidrio-on: var(--vid-pil, #FFFFFF);
@@ -18,6 +19,7 @@
 }
 [data-sp-tono="noche"] {
   /* el vidrio de la noche del inicio (js/sa-nav.js, :root[data-vidrio=noche]) con el texto claro de la marca */
+  --sp-fondo: #0E0E0D; --sp-panel: #1A1A19;
   --sp-fg: #F3EEE7; --sp-fg2: rgba(243,238,231,.66); --sp-linea: rgba(243,238,231,.16);
   --sp-lleno: #F3EEE7; --sp-lleno-tx: #0B0A09; --sp-acento: var(--accent, #E9826A);
   --sp-vidrio: rgba(255,255,255,.1); --sp-vidrio-tx: #EEF0FA; --sp-vidrio-on: rgba(230,233,247,.2);

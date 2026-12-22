@@ -1,0 +1,17 @@
+{
+  "kit": "construir",
+  "nombre": "sistema-visual-publico",
+  "abierto": "2026-12-22",
+  "fase": "entregar",
+  "hechas": {
+    "recibir": "2026-12-22",
+    "especificar": "2026-12-22",
+    "aclarar": "2026-12-22",
+    "planear": "2026-12-22",
+    "tareas": "2026-12-22",
+    "construir": "2026-12-22"
+  },
+  "veredicto": null,
+  "prs": [],
+  "registro": "pjmxsthvx2591"
+}

@@ -210,12 +210,13 @@
     ".sa-destino-mensaje h3{margin:2px 0 0;font-size:17px;line-height:1.3;font-weight:650;letter-spacing:-.01em;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}" +
     ".sa-destino-mensaje .linea{margin:3px 0 0;font-size:14px;opacity:.78;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}.sa-destino-mensaje .linea.entera{-webkit-line-clamp:none;font-size:15px;opacity:.92}.sa-destino-mensaje .datos{margin:8px 0 0;padding:0 0 0 18px;font-size:14px;opacity:.78}.sa-destino-mensaje .prob{margin:4px 0 0;font-size:13px;opacity:.7;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}" +
     ".sa-destino-mensaje .abc{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:8px;margin-top:12px}.sa-destino-mensaje .abc button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;padding:6px 6px;border-radius:16px;border:0;background:rgba(255,255,255,.12);color:inherit;font:inherit;font-size:14px;font-weight:600;line-height:1.2;text-align:center;cursor:pointer}" +
-    ".sa-destino-mensaje .abc button b{font-size:12px;font-weight:600;opacity:.7}.sa-destino-mensaje .abc button span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}" +
+    ".sa-destino-mensaje .abc button b{font-size:12px;font-weight:600;opacity:.7}.sa-destino-mensaje .abc button span{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:5;overflow:hidden}.sa-destino-mensaje .abc button:last-child:nth-child(odd){grid-column:1/-1}.sa-destino-mensaje .abc button.tuya{background:transparent;box-shadow:inset 0 0 0 1px rgba(255,255,255,.3)}" +
     ".sa-destino-mensaje .abc button.rec{background:rgba(233,130,106,.24);box-shadow:inset 0 0 0 1.5px #E9826A}" +
     ".sa-destino-mensaje .abc em{font-size:10px;font-style:normal;font-weight:600;letter-spacing:.02em;color:#F2A08C}" +
     ".sa-destino-mensaje .porq{margin:8px 2px 0;font-size:12px;opacity:.68}" +
-    ".sa-destino-mensaje .sec{display:flex;justify-content:center;gap:6px;margin-top:4px}.sa-destino-mensaje .sec button{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:14px;opacity:.72;cursor:pointer}" +
+    ".sa-destino-mensaje .sec{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:4px}.sa-destino-mensaje .sec button{display:flex;align-items:center;gap:6px;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:transparent;color:inherit;font:inherit;font-size:14px;opacity:.72;cursor:pointer}" +
     ".sa-destino-mensaje .sec .vz i{width:8px;height:8px;border-radius:50%;background:currentColor;opacity:.55}.sa-destino-mensaje .sec .vz.on{opacity:1}.sa-destino-mensaje .sec .vz.on i{background:#E5484D;opacity:1;animation:sad-pt 1s infinite}.sa-destino-mensaje .vzc{position:relative;min-height:0;border-radius:14px}.sa-destino-mensaje .vzc .ok{display:none}" +
+    ".sa-destino-mensaje .tuv{display:flex;flex-wrap:wrap;align-items:flex-end;gap:8px;margin:6px 0 2px}.sa-destino-mensaje .tuv textarea{flex:1;min-width:0;min-height:52px;padding:10px 12px;border:1px solid rgba(255,255,255,.28);border-radius:14px;background:#26272B;color:inherit;font:inherit;font-size:16px;line-height:1.35;resize:none}.sa-destino-mensaje .tuv textarea::placeholder{color:inherit;opacity:.7}.sa-destino-mensaje .tuv button{min-height:44px;padding:0 16px;border:0;border-radius:14px;background:#FFFFFF;color:var(--sa-sobre-claro,#16171a);font:inherit;font-weight:600;cursor:pointer}.sa-destino-mensaje .tuv button:disabled{opacity:.5}.sa-destino-mensaje .tuv .pista{flex-basis:100%;margin:0}" +
     "@keyframes sad-pt{50%{opacity:.35}}@media (prefers-reduced-motion:reduce){.sa-destino-mensaje .sec .vz.on i{animation:none}}" +
     ".sa-destino-mensaje.lee .resp{position:sticky;bottom:0;margin-bottom:-14px;padding-bottom:10px;background:#0E0F12}.sa-destino-mensaje .sad-voz{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%)}" +
     ".sa-destino-mensaje .hueso{display:grid;gap:10px;margin:8px 0 6px}.sa-destino-mensaje .hueso i{height:14px;border-radius:7px;background:rgba(255,255,255,.16);animation:sad-hueso 1.4s ease-in-out infinite}.sa-destino-mensaje .hueso i:first-child{width:56%;height:18px}.sa-destino-mensaje .hueso i:last-child{width:78%}" +
@@ -504,6 +505,23 @@
     var yo = d.querySelector('script[src*="sa-destino.js"]'), base = yo ? yo.src.replace(/sa-destino\.js.*$/, "") : "/js/";
     var s = d.createElement("script"); s.src = base + "sa-compositor.js?v=2026-12-22-trio"; s.onload = function () { if (w.SAComp) cb(); }; (d.head || d.documentElement).appendChild(s);
   }
+  /* Tu propia versión, escrita: el mismo camino que la voz (mensaje_responder con texto). Un segundo toque la recoge.
+     Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
+  function tuVersion(m, caja) {
+    var ya = caja.querySelector(".tuv"); if (ya) { ya.remove(); return; }
+    var f = d.createElement("form"); f.className = "tuv";
+    var ta = d.createElement("textarea"); ta.rows = 2; ta.maxLength = 600; ta.placeholder = "Escribe tu propia versión…"; ta.setAttribute("aria-label", "Tu propia versión");
+    var ev = d.createElement("button"); ev.type = "submit"; ev.textContent = "Enviar"; f.appendChild(ta); f.appendChild(ev);
+    f.onsubmit = function (e) {
+      e.preventDefault(); var t = ta.value.trim(); if (!t) { ta.focus(); return; }
+      ev.disabled = true;
+      hub("mensaje_responder", { id: m.id, texto: t }).then(function (r) {
+        if (r && r.ok) { hecho(m, r); return; }
+        ev.disabled = false; var er = f.querySelector(".pista") || f.appendChild(d.createElement("p")); er.className = "pista"; er.textContent = (r && r.error) || "No se pudo. ¿Otra vez?";
+      });
+    };
+    caja.insertBefore(f, caja.firstChild); if (M.el) colocar(M.el); try { ta.focus({ preventScroll: true }); f.scrollIntoView({ block: "nearest" }); } catch (e) {}
+  }
   function voz(m, bt, caja) {
     if (M.graba) { M.graba.parar(); return; }
     conComp(function () {
@@ -524,7 +542,7 @@
   function deslizar(a, cual) {
     var x0 = 0, y0 = 0, dx = 0, dy = 0, va = false, G = w.SADeslizar;
     if (!G) return;
-    a.addEventListener("pointerdown", function (e) { if (e.target.closest && e.target.closest("button,.asa,.sac-rec")) return; va = true; x0 = e.clientX; y0 = e.clientY; dx = dy = 0; a.style.transition = "none"; });
+    a.addEventListener("pointerdown", function (e) { if (e.target.closest && e.target.closest("button,textarea,.asa,.sac-rec")) return; va = true; x0 = e.clientX; y0 = e.clientY; dx = dy = 0; a.style.transition = "none"; });
     a.addEventListener("pointermove", function (e) { if (!va) return; dx = e.clientX - x0; dy = e.clientY - y0; if (Math.abs(dx) > Math.abs(dy)) { a.style.transform = "translateX(" + dx + "px) rotate(" + (dx / 40).toFixed(2) + "deg)"; a.style.opacity = String(Math.max(.35, 1 - Math.abs(dx) / 400)); } });
     var fin = function () {
       if (!va) return; va = false; var k = G.decidir(dx, Math.abs(dy) > Math.abs(dx) ? dy : 0);
@@ -578,7 +596,7 @@
     if (bt.opciones.length) {
       /* A · B · C: un grupo, todas del mismo tamaño y peso; la recomendada marcada (Decisión 091). Tocar una es tu respuesta. */
       var abc = d.createElement("div"); abc.className = "abc"; abc.setAttribute("role", "group"); abc.setAttribute("aria-label", "Tu respuesta");
-      abc.style.setProperty("--n", String(bt.opciones.length > 3 ? 2 : bt.opciones.length));   // en fila, todas iguales (4: dos y dos)
+      abc.style.setProperty("--n", "2");   // de dos en dos, con el texto entero; la última es «Tu propia versión» (tuya)
       bt.opciones.forEach(function (o, i) {
         var b = d.createElement("button"); b.type = "button"; if (o.rec) b.className = "rec";
         var l = d.createElement("b"); l.textContent = o.letra; var s = d.createElement("span"); s.textContent = o.texto; b.appendChild(l); b.appendChild(s);
@@ -586,6 +604,7 @@
         b.setAttribute("aria-label", "Opción " + o.letra + ": " + o.texto + (o.rec ? " (recomendada)" : ""));
         b.onclick = function () { if (o.ir) irYa(m); else if (o.despues) posponer(m); else responder(m, i, b); }; abc.appendChild(b);
       });
+      if (bt.secundarios.indexOf("voz") >= 0) abc.appendChild(boton("Tu propia versión", "tuya", function () { tuVersion(m, vc); }));
       zr.appendChild(abc);
       if (c.porque_rec) { var pqr = d.createElement("p"); pqr.className = "porq"; pqr.textContent = "La recomiendo porque " + c.porque_rec.charAt(0).toLowerCase() + c.porque_rec.slice(1); zr.appendChild(pqr); }
       var sec = d.createElement("div"), vc = d.createElement("div"); sec.className = "sec"; vc.className = "vzc";

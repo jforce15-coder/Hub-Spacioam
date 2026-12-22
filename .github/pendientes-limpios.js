@@ -13,7 +13,7 @@
    6. microproyectos: una pregunta de Claudio cuyo PR ya se unió deja de esperar, y un PR muestra una sola tarjeta;
    7. unir ya no es de Juan (17-nov-2026, pc1794936657400): una tarjeta que pide unir o avisa un choque se cierra aunque
       el PR siga abierto; la corrida única PEND_LIMPIEZA_UNIR_V1 da por hechas las acciones «Unir el PR» y quita los temas
-      por retomar de unir; Desarrollo solo entra a Pendientes si Claudio pregunta o no pudo.
+      por retomar de unir; Desarrollo solo entra a Pendientes si Claudio pregunta (un fallo técnico no: Decisión 166).
    node .github/pendientes-limpios.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -250,7 +250,7 @@ const fila = (c, id) => { const cab = c.ctx.PEND_CAB_, f = c.hojas.ALMA_PENDIENT
   c.mover(16 * 60000); const r2 = c.ctx.pendLimpiar_();
   ok(r2 && r2.unir === null, '7 · la corrida única de unir no se repite');
   const S = c.ctx.pendDesarrolloSeccion_;
-  ok(S({ estado: 'pregunta' }) === 'atencion' && S({ estado: 'fallo' }) === 'atencion', '7 · Desarrollo en Pendientes: Claudio pregunta o no pudo');
+  ok(S({ estado: 'pregunta' }) === 'atencion' && S({ estado: 'fallo' }) === 'leer', '7 · Desarrollo en Pendientes: solo lo que Claudio pregunta; un fallo técnico, a Notificaciones (Decisión 166)');
   ok(['listo', 'revisando', 'trabajando', 'publicando', 'fallo_pub'].every(e => S({ estado: e, unir: ['u'] }) === 'leer') && S({ estado: 'fallo', pr: true }) === 'leer' && S({ estado: 'publicado' }) === 'listo',
     '7 · listo para unir, un choque, un PR suelto que falla o una publicación que falló: a Notificaciones, no a Pendientes');
 }

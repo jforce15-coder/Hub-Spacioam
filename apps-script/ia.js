@@ -249,6 +249,7 @@ function iaColaPoner_(adm, pedido, canal) {
   pedido = String(pedido || '').trim();
   if (!adm || !adm.email || !pedido) return false;
   if (typeof envioEsNota_ === 'function' && envioEsNota_(pedido)) pedido = pedido.slice(pedido.search(ENVIO_NOTA_RE_));   // que el recorte no le quite de dónde viene (envioconfirma.js)
+  if (typeof envioArmadaTurno_ === 'function' && envioArmadaTurno_()) pedido = ENVIO_ARMADA_FRASE_ + ' ' + pedido.replace(ENVIO_ARMADA_FRASE_, '').trim();   // ni la opción armada de Pendientes. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md)
   var p = PropertiesService.getScriptProperties(), soltar = candadoTomar_(10000);
   if (!soltar) return false;
   try {
@@ -295,7 +296,7 @@ function iaColaRetomar() {
     AGENTE_CANAL_ = 'segundo_plano'; AGENTE_TEXTO_ = it.pedido; AGENTE_PEDIDO_ = it.pedido;
     envioFondoPoner_([it.pedido]);   // la guardia de envíos, con sus palabras de ese pedido (envioconfirma.js)
     try {
-      r = viejo ? { respuesta: 'Tu pedido «' + it.pedido.slice(0, 120) + '» quedó sin hacer: mi inteligencia estuvo caída más de ' + IA_COLA_HORAS_ + ' horas. ¿Lo hago ahora?', hechas: [], fallo: 'sin IA' }
+      r = viejo ? { respuesta: 'Tu pedido «' + envioSinMarca_(it.pedido).slice(0, 120) + '» quedó sin hacer: mi inteligencia estuvo caída más de ' + IA_COLA_HORAS_ + ' horas. ¿Lo hago ahora?', hechas: [], fallo: 'sin IA' }
         : opAgente_(adm, it.pedido, 'segundo_plano');
       envioFondoCerrar_(r);
     } catch (e) { r = { respuesta: 'No pude terminar lo que me pediste: ' + String(e).slice(0, 150) + '. ¿Lo intentamos de nuevo?', hechas: [], fallo: String(e).slice(0, 150) }; }

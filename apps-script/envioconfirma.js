@@ -64,6 +64,7 @@ function envioOrdenAntes_(filas, texto, ahora) {
   var ts = new Date(a.ts).getTime(); if (!(ts > 0) || (ahora || Date.now()) - ts > ENVIO_ORDEN_ANTES_MIN_ * 60000) return '';
   if (!ENVIO_PIDE_TEXTO_RE_.test(String(a.texto || '').replace(/\[\[[^\]]*\]\]/g, ''))) return '';
   var o = String(j.texto || '').replace(/\n?\(Nota de la app:[\s\S]*$/, '').trim();
+  if (envioArmadaReciente_(o)) return '';   // tocó una opción que escribió el modelo: no es su orden de enviar, tampoco un turno después
   return !envioEsNota_(o) && envioTurnoConfirma_(o).por === 'orden de enviar' ? o : '';
 }
 
@@ -171,16 +172,41 @@ function envioEsNotaTurno_() {
   if (envioEsNota_(ENVIO_TURNO_)) return true;
   return (!ENVIO_TURNO_ || ENVIO_FONDO_) && envioEsNota_(typeof AGENTE_TEXTO_ === 'undefined' ? '' : AGENTE_TEXTO_);
 }
+/* La opción que escribió un modelo (decisionpieza.js) dice qué hacer, pero no es el sí de Juan a un envío, un pago ni un borrado:
+   «Aceptar y avisarle al huésped» no son sus palabras. pendResponder_ prende la marca en ese turno; la frase viaja con el pedido
+   a lo que se termina por detrás (otra ejecución, sin la marca). Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
+/* La opción armada que tocó, recordada media hora: en el chat queda como un mensaje suyo, sin la marca, y «¿Qué le digo?» la
+   leería como su orden de enviar (envioOrdenAntes_). Si la memoria corta falla, cuenta como armada: queda el borrador.
+   Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
+function envioArmadaClave_(t) { return String(t || '').toLowerCase().replace(/\s+/g, ' ').trim().slice(0, 300); }
+function envioArmadaRecordar_(t) {
+  try { var c = CacheService.getScriptCache(), l = JSON.parse(c.get('envio_armadas') || '[]'); l.push(envioArmadaClave_(t)); c.put('envio_armadas', JSON.stringify(l.slice(-20)), 1800); } catch (e) { console.error('envioArmadaRecordar_: ' + e); }
+}
+function envioArmadaReciente_(t) {
+  if (typeof CacheService === 'undefined') return false;   // las pruebas puras
+  try { return JSON.parse(CacheService.getScriptCache().get('envio_armadas') || '[]').indexOf(envioArmadaClave_(t)) >= 0; } catch (e) { return true; }
+}
+/* La marca es para el código: nunca se le muestra a Juan ni vuelve a entrar por el texto de una tarjeta. */
+function envioSinMarca_(t) { return String(t || '').split(ENVIO_ARMADA_FRASE_).join('').trim(); }
+var ENVIO_ARMADA_TURNO_ = false, ENVIO_ARMADA_FRASE_ = '[Opción armada por un modelo: no son las palabras de Juan.]';
+var ENVIO_POR_ARMADA_ = 'opción armada, no es su sí';
+function envioArmadaTurno_() {
+  return ENVIO_ARMADA_TURNO_ || [ENVIO_TURNO_, typeof AGENTE_TEXTO_ === 'undefined' ? '' : AGENTE_TEXTO_].some(function (t) { return String(t || '').indexOf(ENVIO_ARMADA_FRASE_) >= 0; });
+}
+/* El freno del turno que no trae las palabras de Juan: una opción armada o una nota. '' si son sus palabras. */
+function envioAjenoTurno_() { return envioArmadaTurno_() ? ENVIO_POR_ARMADA_ : envioEsNotaTurno_() ? ENVIO_POR_NOTA_ : ''; }
 var ENVIO_NOTA_CON_FRENO_ = { enviar_a_huesped: 1, escribir_a_equipo: 1, responder_correo: 1, enviar_correo: 1, encargar_conversacion: 1 };   // su freno guarda el borrador (envioFreno_, envioFrenoPregunta_)
 var ENVIO_NOTA_ESCRIBEN_ = { mensaje_personal: 1, programar_mensaje: 1, avisar_aterrizaje: 1, cerrar_encargo: 1, grow_agendar_visita: 1, dar_acceso_mi_ayudante: 1, decidir_propuestas: 1, unir_cambio: 1 };   // una herramienta nueva que le escriba a alguien va aquí
 function envioNotaFreno_(nombre, inp) {
   if (typeof CONSULTA_APROBADA_ !== 'undefined' && CONSULTA_APROBADA_) return null;
-  if (ENVIO_NOTA_CON_FRENO_[nombre] || !(ENVIO_NOTA_ESCRIBEN_[nombre] || (inp && (inp.confirmado || inp.aplicar))) || !envioEsNotaTurno_()) return null;
-  return { ok: false, falta_confirmar: true, error: 'Todavía NO se hizo (' + ENVIO_POR_NOTA_ + '). Dile a Juan qué harías, a quién y con qué texto, y pregúntale si lo haces. Nunca digas que ya salió.' };
+  if (ENVIO_NOTA_CON_FRENO_[nombre] || !(ENVIO_NOTA_ESCRIBEN_[nombre] || (inp && (inp.confirmado || inp.aplicar)))) return null;
+  var por = envioAjenoTurno_(); if (!por) return null;
+  return { ok: false, falta_confirmar: true, error: 'Todavía NO se hizo (' + por + '). Dile a Juan qué harías, a quién y con qué texto, y pregúntale si lo haces. Nunca digas que ya salió.' };
 }
 /* El freno de las herramientas que envían: '' = puede salir; si no, el porqué (para la nota a Alma). adm: quien habla. */
 function envioFreno_(adm, pregunta) {
   if (typeof VOZID_SIN_ACTUAR_ !== 'undefined' && VOZID_SIN_ACTUAR_) return VOZID_NO_ES_;   // Voice ID frenó: queda el borrador (vozid.js). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
+  if (envioArmadaTurno_()) { if (ENVIO_FONDO_) ENVIO_FONDO_FRENOS_.push(ENVIO_POR_ARMADA_); return ENVIO_POR_ARMADA_; }   // antes que todo: la escribió un modelo. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md)
   if (typeof CONSULTA_APROBADA_ !== 'undefined' && CONSULTA_APROBADA_) return '';   // aprobada en Pendientes: es su sí (agentes.js)
   var aj = typeof borradorSiAjeno_ === 'function' ? borradorSiAjeno_(adm, envioTurnoTexto_(), pregunta) : ''; if (aj) return aj;   // un «sí» desde «Seguir» no vale para otra solicitud (pasosresumen.js, Decisión 147)
   if (envioEsNotaTurno_()) { if (ENVIO_FONDO_) ENVIO_FONDO_FRENOS_.push(ENVIO_POR_NOTA_); return ENVIO_POR_NOTA_; }
@@ -193,6 +219,7 @@ function envioFreno_(adm, pregunta) {
    no está para ver lo que sale: ahí también piden su sí o su orden (el juez completo). */
 function envioFrenoPregunta_() {
   if (ENVIO_FONDO_) return envioFreno_(null);
+  if (envioArmadaTurno_()) return ENVIO_POR_ARMADA_;
   var aj = typeof borradorSiAjeno_ === 'function' ? borradorSiAjeno_(null, envioTurnoTexto_(), true) : ''; if (aj) return aj;   // Decisión 147
   if (envioEsNotaTurno_()) return ENVIO_POR_NOTA_;
   if (!envioGuardiaAplica_()) return '';
@@ -374,7 +401,7 @@ function envioJuanCorto_(t) {
   return t.length > ENVIO_JUAN_MAX_ ? t.slice(-ENVIO_JUAN_MAX_) : t;
 }
 /* Al encolar desde un turno con Juan delante (chat, calle, app, llamada): sus palabras de este turno. */
-function envioPalabrasTurno_() { try { var t = envioTurnoTexto_(); return envioEsNotaTurno_() ? '' : envioJuanCorto_(t); } catch (e) { console.error('envioPalabrasTurno_: ' + e); return ''; } }
+function envioPalabrasTurno_() { try { var t = envioTurnoTexto_(); return envioArmadaTurno_() ? ENVIO_ARMADA_FRASE_ + ' ' + envioJuanCorto_(t.replace(ENVIO_ARMADA_FRASE_, '')) : envioEsNotaTurno_() ? '' : envioJuanCorto_(t); } catch (e) { console.error('envioPalabrasTurno_: ' + e); return ''; } }
 /* Al encolar desde la llamada (secretaria con modo segundo_plano): lo que dijo antes de esta secretaria. */
 function envioPalabrasLlamada_(conv, pedido) { try { return envioJuanCorto_(envioLlamadaPalabras_(conv, pedido)); } catch (e) { console.error('envioPalabrasLlamada_: ' + e); return ''; } }
 /* Al ejecutar: palabras (una por pedido del grupo) → ENVIO_TURNO_ y la guardia prendida. */

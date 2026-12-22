@@ -116,6 +116,7 @@ function regEnlaceTexto_(u) {
 /* ── Claudio de la app: su estado de microproyecto en palabras del registro ── */
 function regEstadoApp_(m) {
   var E = MICRO_ESTADOS_, q = String(m.ultima_pregunta || '').replace(/\s+/g, ' ').trim();
+  if (m.estado === E.pregunta && typeof decisionFalloTecnico_ === 'function' && decisionFalloTecnico_(q)) return { estado: 'bloqueado', quien: 'Claudio', falta: q.slice(0, 200) };   // técnico: no es de Juan Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md)
   if (m.estado === E.pregunta && /^claudio no pudo/i.test(q)) return { estado: 'bloqueado', quien: 'Juan', falta: q.slice(0, 200) };
   if (m.estado === E.pregunta) return { estado: 'espera a Juan', quien: 'Juan', falta: (q || 'Responder a Claudio').slice(0, 200) };
   if (m.estado === E.listo) return { estado: 'listo', quien: 'Claudio', falta: 'Unir y publicar' };
@@ -178,6 +179,8 @@ function regKit_(k) {
    «que_pasa» (la situación) y «si_no» (qué pasa si no decide). Un tipo por tarjeta. Devuelve { ok, accion } o { ok:false,
    error }; { ok:true, nada:true } si el pedido no trae nada de esto. */
 function regTxt_(t, n) { return String(t == null ? '' : t).replace(/\s+/g, ' ').trim().slice(0, n); }
+/* Un paso puede venir como texto o como { texto | haces | paso | titulo }: siempre queda su texto, nunca «[object Object]». */
+function regPasoDe_(x) { if (!x || typeof x !== 'object') return x; return ['texto', 'haces', 'paso', 'titulo', 'que'].map(function (k) { return typeof x[k] === 'string' ? x[k] : ''; }).filter(Boolean)[0] || ''; }
 function regAccion_(b, antes) {
   b = b || {};
   var hay = ['pregunta', 'preguntas', 'opciones', 'pasos', 'revisar', 'que_pasa', 'si_no', 'url'].some(function (k) { return b[k] != null && b[k] !== ''; });
@@ -202,7 +205,7 @@ function regAccion_(b, antes) {
     a.preguntas = qs; a.pasos = []; a.revisar = '';
   }
   if (b.pasos != null && b.pasos !== '') {
-    var ps = (Array.isArray(b.pasos) ? b.pasos : String(b.pasos).split(/\n+/)).map(function (x) { return regTxt_(x, 200); }).filter(Boolean);
+    var ps = (Array.isArray(b.pasos) ? b.pasos : String(b.pasos).split(/\n+/)).map(function (x) { return regTxt_(regPasoDe_(x), 200); }).filter(Boolean);
     if (!ps.length || ps.length > 8) return { ok: false, error: 'Los pasos para desbloquear van de 1 a 8, cada uno lo que Juan hace («Abre Ajustes › Llaves y pega la llave de…»).' };
     if (lista) return { ok: false, error: 'Una tarjeta, un tipo: preguntas o pasos, no los dos (sepáralos en dos proyectos).' };
     a.pasos = ps; a.preguntas = []; a.revisar = '';
@@ -446,7 +449,7 @@ function regVerApi_(ses, b) {
 function regAccionDe_(p) {
   p = p || {};
   var a = p.accion || {}, rid = (p.origen === REG_ORIGEN_SESION_ ? 'pj:' : 'mp:') + p.id, qs = a.preguntas || [], varias = qs.length > 1;
-  return { tipo: p.tipo || '', rid: rid, pasa: a.pasa || '', si_no: a.si_no || '', pasos: a.pasos || [], url: a.url || '', revisar: a.revisar || '',
+  return { tipo: p.tipo || '', rid: rid, pasa: a.pasa || '', si_no: a.si_no || '', pasos: (a.pasos || []).filter(function (s) { return s !== '[object Object]'; }), url: a.url || '', revisar: a.revisar || '',
     preguntas: qs.map(function (q) { var o = (q.o || []).slice(0, 5); return { k: q.k, id: rid + (varias ? '~' + q.k : ''), p: q.p, o: o, recomendada: o[Number(q.r) || 0] || '' }; }) };
 }
 function regTarjetas_(adm) {
@@ -466,13 +469,13 @@ function regTarjetas_(adm) {
       return;
     }
     if (p.tipo === 'desbloquear') {
-      out.push(Object.assign({}, base, { id: ac.rid, titulo: p.nombre, resumen: p.que_falta || 'Hay algo que solo tú puedes hacer', pasos: a.pasos, responder: false, resolver: true, resolver_texto: 'Ya lo hice',
+      out.push(Object.assign({}, base, { id: ac.rid, titulo: p.nombre, resumen: p.que_falta || 'Hay algo que solo tú puedes hacer', pasos: ac.pasos, responder: true, resolver: true, resolver_texto: 'Ya lo hice',
         contexto: { pasaba: a.pasa || '', necesito: p.que_falta || 'Que hagas estos pasos', no: a.si_no || '' }, acciones: (a.url ? [{ texto: 'Ir a hacerlo', url: a.url }] : []).concat([ver]) }));
       return;
     }
     out.push(Object.assign({}, base, { id: ac.rid, titulo: p.nombre, resumen: p.que_falta || 'Revísalo y dime si sale así', responder: true, resolver: false,
       tarjeta: { tipo: 'pregunta', esfera: 'Propósito', subcategoria: p.ruta.subproyecto, opciones: ['Aprobado, sale así', 'Necesita cambios'] },
-      contexto: { pasaba: a.pasa || '', necesito: 'Que lo revises y lo apruebes', propone: 'Ábrelo antes de contestar', no: a.si_no || '' }, acciones: [{ texto: 'Abrir para revisar', url: a.revisar }, ver] }));
+      contexto: { pasaba: a.pasa || '', necesito: 'Que lo revises y lo apruebes', recomendada: { texto: 'Aprobado, sale así', porque: 'Solo si al abrirlo lo ves bien.' }, propone: 'Ábrelo antes de contestar', no: a.si_no || '' }, acciones: [{ texto: 'Abrir para revisar', url: a.revisar }, ver] }));
   });
   return out;
 }
@@ -486,6 +489,7 @@ function regResponder_(adm, id, texto, b) {
   var m = microFilasTodas_().filter(function (x) { return x.id === ip.id && x.origen === REG_ORIGEN_SESION_; })[0];
   if (!m) return { ok: false, error: 'Ya no encuentro ese proyecto.' };
   texto = String(texto || '').trim().slice(0, 1500); if (!texto) return { ok: false, error: 'faltan datos' };
+  if (regNorm_(texto).replace(/[^a-z ]/g, '').trim() === 'ya lo hice' && regVista_(m).tipo === 'desbloquear') { var ya = regResolver_(adm, id); return ya.ok ? { ok: true, a: 'proyecto', respuesta: 'Listo. La sesión lo confirma y sigue.' } : ya; }   // la opción A de lo que solo él puede hacer Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md)
   var a = m.accion || {}, qs = a.preguntas || [], q = qk ? qs.filter(function (x) { return x.k === qk; })[0] : qs.length === 1 ? qs[0] : null;
   if (ip.q && !q) return { ok: false, error: 'Esa ya la contestaste.' };   // una pregunta vieja (otra pantalla, una carga vieja): nunca como respuesta suelta
   if (q && REG_SI_SUELTO_.test(regNorm_(texto).replace(/[^a-z0-9 ]/g, '').trim()) && !q.o.some(function (o) { return regNorm_(o) === regNorm_(texto); }))

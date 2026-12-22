@@ -538,7 +538,7 @@ function paraClaudeRespuesta_(b) {
   b = b || {};
   var sh = ssAlma_().getSheetByName('ALMA_PARA_CLAUDE'); if (!sh || sh.getLastRow() < 2 || !b.id || !b.llave) return { ok: false, error: 'pedido' };
   sh = paraClaudeHoja_();   // con la columna «chat» (las filas viejas la tienen vacía)
-  var soltar = candadoTomar_(20000, { lanzar: true });
+  var soltar = candadoTomar_(20000, { lanzar: true }), avisar = null;
   try {
     var v = sh.getRange(2, 1, sh.getLastRow() - 1, PARA_CLAUDE_CAB_.length).getValues(), i = -1;
     for (var k = 0; k < v.length; k++) if (String(v[k][0]) === String(b.id)) { i = k; break; }
@@ -576,10 +576,18 @@ function paraClaudeRespuesta_(b) {
     var dest = (v[i][14] && adminPorEmail_(String(v[i][14]))) || chatPrincipal_() || DESARROLLO_;
     /* El resumen de pasos de ese pedido va con el mensaje, con su «Seguir» (pasosresumen.js, Decisión 147). */
     var pasosC = []; try { if (typeof pasosDeClaudio_ === 'function') pasosC = pasosDeClaudio_(dest, String(v[i][15] || ''), estado); } catch (e) { console.error('pasosDeClaudio_: ' + e); }
-    opGuardar_(dest, 'alma', 'claude', paraClaudeFecha_() + ' · ' + texto, pasosC, CHAT_DESARROLLO_);
-    if (esc !== 'unir') paraClaudeAvisar_(titulo, voz || cuerpoR.slice(0, 200), estado === 'listo' && !conPr ? 'consulta' : estado, String(v[i][15] || ''));
+    /* La pregunta llega al chat y a la isla con sus opciones; si Claudio no las trajo, se arman una vez (decisionpieza.js), ya
+       sin el candado: es una llamada a la IA. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
+    avisar = function () {
+      var ctx = null, faltaban = !!m && (m.opciones || []).length < 2;
+      if (m && typeof decisionMicroArmar_ === 'function') { try { ctx = decisionMicroArmar_(m); } catch (e) { console.error('decisionMicroArmar_: ' + e); } }
+      var es = ctx ? 'pregunta' : estado;
+      if (m && m.ya_no_pide && estado === 'pregunta') return;   // Juan ya contestó mientras se armaban las opciones: no se le pregunta otra vez
+      opGuardar_(dest, 'alma', 'claude', paraClaudeFecha_() + ' · ' + texto + (ctx && faltaban ? '\n\n' + ctx.necesito + '\n[[opciones]]\n' + ctx.opciones.join('\n') + '\n[[/opciones]]' : ''), pasosC, CHAT_DESARROLLO_);
+      if (esc !== 'unir') paraClaudeAvisar_(titulo, voz || cuerpoR.slice(0, 200), es === 'listo' && !conPr ? 'consulta' : es, String(v[i][15] || ''), ctx);
+    };
     return { ok: true };
-  } finally { soltar(); eqDesarrolloSuave_(); }   // el estado de Desarrollo, al día (equipos.js)
+  } finally { soltar(); if (avisar) { try { avisar(); } catch (e) { console.error('paraClaudeRespuesta_ avisar: ' + e); } } eqDesarrolloSuave_(); }   // el estado de Desarrollo, al día (equipos.js)
 }
 /* Fecha legible en hora de Guatemala, ej. «28 Oct 2026». */
 function paraClaudeFecha_() {
@@ -606,15 +614,15 @@ function paraClaudeAvisarTexto_(titulo, voz, estado) {
   return a.texto + (mas.length ? ' ' + mas.join('. ') + '.' : '');
 }
 /* micro: su microproyecto, el pedido de la fila del que esto es resultado (Alma abre, almaabre.js). */
-function paraClaudeAvisar_(titulo, voz, estado, micro) {
-  var p = PropertiesService.getScriptProperties(), nov = [], texto = paraClaudeAvisarTexto_(titulo, voz, estado), nivel = /^(pregunta|fallo)$/.test(String(estado)) ? 2 : 3;
+function paraClaudeAvisar_(titulo, voz, estado, micro, ctx) {
+  var p = PropertiesService.getScriptProperties(), nov = [], texto = paraClaudeAvisarTexto_(titulo, voz, estado), nivel = estado === 'pregunta' ? 2 : 3;   // un fallo técnico no le pide nada a Juan (Decisión 166)
   try { nov = JSON.parse(p.getProperty('DESARROLLO_NOVEDADES') || '[]'); } catch (e) {}
   nov.push({ ts: new Date().toISOString(), titulo: titulo, voz: texto, estado: estado });
   p.setProperty('DESARROLLO_NOVEDADES', JSON.stringify(nov.slice(-5)));
   try {
     var jefe = adminsOp_().find(function (a) { return a.principal; });
     /* tema por retomar (solo lo que pide algo de Juan) y notificación en la app de iPhone */
-    try { var it = nivel === 2 ? retPoner_(jefe, { texto: texto, importancia: 2, origen: 'claude', ref: micro ? String(micro) : '' }) : null; avisoPoner_(jefe, paraClaudeAvisoTipo_(estado), { titulo: titulo, detalle: voz }, it && it.id, { nivel: nivel, pedidos: micro ? [String(micro)] : [] }); } catch (e) {}
+    try { var it = nivel === 2 ? retPoner_(jefe, { texto: texto, importancia: 2, origen: 'claude', ref: micro ? String(micro) : '' }) : null; avisoPoner_(jefe, paraClaudeAvisoTipo_(estado), { titulo: titulo, detalle: voz, opciones: !!ctx }, it && it.id, Object.assign({ nivel: nivel, pedidos: micro ? [String(micro)] : [] }, ctx ? { contexto: ctx } : {})); } catch (e) {}
     /* lo de Claude ya aparece en Pendientes (Propósito · Desarrollo): al principal no se le manda por WhatsApp */
     if (jefe && jefe.tels.length && !esAdminPrincipal_(jefe) && nivel === 2) waEnviar_(jefe.wa || jefe.tels[0], texto + '\n\nEl detalle está en tu chat con Alma (Propósito · Desarrollo).');
   } catch (e) { console.error('paraClaudeAvisar_: ' + e); }

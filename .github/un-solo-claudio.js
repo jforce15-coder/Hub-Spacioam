@@ -84,7 +84,7 @@ rel('m1',o=>{o.libre=0});viejo();R('claudioRelevoRevisar_()');viejo();R('claudio
 
 /* 5 · responde de verdad: suelta lo suyo, nunca lo de otro */
 ctx.paraClaudeRespuesta_=respReal;ctx.opGuardar_=(...x)=>{chat.push(x);return{}};let chat=[];ctx.eqDesarrolloSuave_=()=>{};ctx.chatPrincipal_=()=>({email:'x'});ctx.adminPorEmail_=()=>null;
-ctx.escalarAlResponder_=()=>'';ctx.paraClaudeFecha_=()=>'hoy';ctx.pasosDeClaudio_=()=>[];ctx.chatOpciones_=()=>null;ctx.console.error=(...x)=>errores.push(x.join(' '));let errores=[];
+ctx.escalarAlResponder_=()=>'';ctx.paraClaudeFecha_=()=>'hoy';ctx.pasosDeClaudio_=()=>[];ctx.chatOpciones_=()=>null;ctx.claude_=()=>JSON.stringify({decision:true,pasa:"Pasó algo.",problema:"Falta elegir.",necesito:"¿Cuál va?",opciones:["Una","Otra"],recomendada:"Una",porque:"Es la simple."});ctx.console.error=(...x)=>errores.push(x.join(' '));let errores=[];
 const campo=(i,k,v)=>{hoja.find(x=>x[0]===i)[MC.indexOf(k)]=v};
 toma('L5');r=F('paraClaudeRespuesta_',{id:id1,llave:'L5',estado:'pregunta',voz:'¿A o B?'});
 ok(r.ok&&M('m1').relevo.libre>0&&M('m1').relevo.veces===0&&M('m1').relevo.sigue==='Abrir el PR','5 · preguntar suelta el trabajo y conserva lo que sigue');

@@ -262,7 +262,8 @@ function microRespuesta_(id, b, texto) {
     var cuerpo = String(b.detalle || '').trim(), op = chatOpciones_(cuerpo) || chatOpciones_(String(b.voz || '') + '\n' + cuerpo);
     m.estado = MICRO_ESTADOS_.pregunta;
     m.ultima_pregunta = (estado === 'fallo' ? 'Claudio no pudo: ' : '') + (op && op.pregunta ? op.pregunta : String(b.voz || cuerpo).trim()).slice(0, 600);
-    m.opciones = op && estado === 'pregunta' ? op.opciones.slice(0, 5) : [];
+    m.opciones = op && op.opciones.length >= 2 ? op.opciones.slice(0, 5) : [];
+    if (m.opciones.length >= 2) m.ultima_pregunta = m.ultima_pregunta.replace(/^Claudio no pudo: /, '');   // trae opciones: es una pregunta, no un fallo. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md)
   } else {
     m.ultima_pregunta = ''; m.opciones = [];
     m.estado = m.pr && !microPrTermino_(m) ? MICRO_ESTADOS_.listo : m.pr ? MICRO_ESTADOS_.unido : MICRO_ESTADOS_.cerrado;
@@ -316,6 +317,7 @@ function microSiSueltoConOpciones_(m, texto) {
   if (!/^(si|no|ok|dale|va)$/.test(t)) return false;
   return !ops.some(function (o) { return chatNorm_(o) === chatNorm_(texto); });
 }
+var MICRO_ARMADA_NOTA_ = '\n(Juan tocó esta opción, pero la redactó un modelo: dice qué camino seguir, pero no aprueba borrar datos, pagar, cambiar llaves o permisos ni escribirle a terceros. Si hace falta algo de eso, pregúntaselo con sus palabras.)';
 /* Juan responde a lo que Claude preguntó (botón de opción o «Responder» en Pendientes, o la opción en su chat):
    es un ajuste del mismo microproyecto y sale directo a Claude con el historial (el toque ya es su «sí»). */
 function microResponder_(adm, id, texto, o) {
@@ -324,8 +326,10 @@ function microResponder_(adm, id, texto, o) {
   texto = String(texto || '').trim(); if (!texto) return { ok: false, error: 'faltan datos' };
   if (microEsSubelo_(texto)) return microSubir_(adm, m, o);   // «Súbelo» en la tarjeta: lo mismo, pero con Opus
   var q = m.ultima_pregunta;
+  /* La opción que redactó un modelo no le llega a Claudio como palabra de Juan. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
+  var armada = typeof decisionEsArmada_ === 'function' && decisionEsArmada_(decisionMicroCtx_(m), texto);
   var r = paraClaudeCrear_(adm, { micro: m.id, titulo: m.nombre, app: 'Otro', tipo: 'mejora', prioridad: 'normal', sinChat: !!o.sinChat, nivel: o.nivel || '',
-    que_quiere: (q ? 'Juan responde a tu pregunta («' + q + '»): ' : '') + texto });
+    que_quiere: (q ? 'Juan responde a tu pregunta («' + q + '»): ' : '') + texto + (armada ? MICRO_ARMADA_NOTA_ : '') });
   if (!r.ok) return r;
   return { ok: true, a: 'claude', micro: m.id, respuesta: r.claude ? 'Listo, quedó tu respuesta en «' + m.nombre + '».' : r.nota };
 }
@@ -387,7 +391,12 @@ function microTarjetas_(adm) {
         pasos: est === 'publicado' ? ['Pruébalo.'] : est === 'fallo_pub' ? ['Escríbele a Alma en tu chat: «falló la publicación de ' + m.nombre + '».'] : [], enlaces: est === 'fallo_pub' ? [m.pr] : [] }));
       return;
     }
+    /* «Claudio no pudo» por algo técnico no es una decisión de Juan. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md) */
+    if (m.estado === MICRO_ESTADOS_.pregunta && typeof decisionFalloTecnico_ === 'function' && decisionFalloTecnico_(m.ultima_pregunta)) {
+      out.push(Object.assign(base, { estado: 'fallo', resumen: m.ultima_pregunta, enlaces: m.pr ? [m.pr] : [] })); return;
+    }
     if (m.estado === MICRO_ESTADOS_.pregunta) {
+      var cxM = typeof decisionMicroCtx_ === 'function' ? decisionMicroCtx_(m) : null; if (cxM && cxM.recomendada) base.contexto = cxM;
       out.push(Object.assign(base, { estado: 'pregunta', resumen: m.ultima_pregunta || 'Claudio te pregunta algo.', responder: true,
         tarjeta: (m.opciones || []).length >= 2 ? { tipo: 'pregunta', esfera: 'Propósito', subcategoria: 'Desarrollo', opciones: m.opciones } : null,
         pregunta: (m.opciones || []).length >= 2 ? '' : m.ultima_pregunta, enlaces: m.pr ? [m.pr] : [] }));

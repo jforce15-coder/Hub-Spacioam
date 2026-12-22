@@ -36,7 +36,7 @@ function armar(argv, env) {
     const [, proyecto, dir, sha, salida, crear] = argv;
     const cfg = JSON.parse(fs.readFileSync(path.join(__dirname, 'proyectos.json'), 'utf8'))[proyecto];
     if (!cfg || proyecto.startsWith('_')) throw new Error('Proyecto desconocido: ' + proyecto);
-    const c = compactarArchivos(archivos(dir));
+    const c = compactarArchivos(archivos(dir), { acortar: cfg.acortar === true });
     return { salida, detalle: c.detalle, cuerpo: { llave, accion: 'publicar', proyecto, titulo: cfg.titulo, viejo: cfg.viejo, copiar: cfg.copiar,
       excluir: cfg.excluir, al_traer: cfg.al_traer, sha, mensaje: env.MENSAJE || '', crear: crear === 'true', archivos: c.archivos } };
   }
@@ -48,7 +48,8 @@ if (require.main === module) {
     const { salida, cuerpo, detalle } = armar(process.argv.slice(2), process.env);
     fs.writeFileSync(salida, JSON.stringify(cuerpo), { mode: 0o600 });
     console.log('Pedido listo: ' + cuerpo.accion + (cuerpo.archivos ? ' · ' + cuerpo.archivos.length + ' archivos' : '') +
-      (detalle ? ' · ' + detalle.compactados + ' compactados' + (detalle.tal_cual.length ? ' · tal cual: ' + detalle.tal_cual.join(', ') : '') : ''));
+      (detalle ? ' · ' + detalle.compactados + ' compactados' + (detalle.tal_cual.length ? ' · tal cual: ' + detalle.tal_cual.join(', ') : '') +
+        (detalle.sin_acortar && detalle.sin_acortar.length ? ' · sin acortar: ' + detalle.sin_acortar.join(', ') : '') : ''));
   } catch (e) { console.log('::error::' + e.message); process.exit(1); }
 }
 module.exports = { armar, archivos };

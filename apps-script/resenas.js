@@ -335,10 +335,10 @@ function resenaResponderUna_(adm, v) {
 /* La decisión de Juan, con lo que pasa, el texto y sus tres opciones; escribir otra cosa es «tu versión». */
 function resenaPreguntar_(adm, v, texto, porque, idioma) {
   var ops = [RESENA_SI_, RESENA_OTRA_, RESENA_NO_], tit = 'Responder reseña · ' + v.propiedad;
-  var fila = pendCrear_(adm, { tipo: 'atencion', area: 'proposito', proyecto: 'Spacio AM', titulo: tit, resumen: 'Reseña de ' + v.estrellas + ' ★ en ' + v.propiedad + ': ' + porque + '.', importancia: 2,
-    tarjeta: { tipo: 'pregunta', esfera: '', subcategoria: 'Reseñas', opciones: ops, envio: { resena: String(v.id), propiedad: v.propiedad, texto: texto, idioma: idioma || '' } }, acciones: [],
-    contexto: { pasaba: 'Un huésped dejó ' + v.estrellas + ' ★ en ' + v.propiedad + (v.comentario ? ': «' + v.comentario.replace(/\s+/g, ' ').slice(0, 200) + '»' : '') + '.', problema: 'No la respondí sola porque ' + porque + '.',
-      necesito: 'Que elijas qué hacemos con la respuesta pública, o me digas tu versión.', opciones: ops, recomendada: { texto: RESENA_SI_, porque: 'Agradece y dice que ya estamos tomando medidas, sin disculparse ni entrar en detalles.' } } },
+  var cx = { pasaba: 'Un huésped dejó ' + v.estrellas + ' ★ en ' + v.propiedad + (v.comentario ? ': «' + v.comentario.replace(/\s+/g, ' ').slice(0, 200) + '»' : '') + '.', problema: 'No la respondí sola porque ' + porque + '.',
+      necesito: 'Que elijas qué hacemos con la respuesta pública, o me digas tu versión.', opciones: ops, recomendada: { texto: RESENA_SI_, porque: 'Agradece y dice que ya estamos tomando medidas, sin disculparse ni entrar en detalles.' } };
+  var fila = pendCrear_(adm, { tipo: 'atencion', contexto: cx, area: 'proposito', proyecto: 'Spacio AM', titulo: tit, resumen: 'Reseña de ' + v.estrellas + ' ★ en ' + v.propiedad + ': ' + porque + '.', importancia: 2,
+    tarjeta: { tipo: 'pregunta', esfera: '', subcategoria: 'Reseñas', opciones: ops, envio: { resena: String(v.id), propiedad: v.propiedad, texto: texto, idioma: idioma || '' } }, acciones: [] },
     { origen: 'resenas', push: false, detalle: 'La reseña:\n«' + (v.comentario || '(sin comentario)') + '»\n\nRespuesta propuesta:\n«' + texto + '»' });
   if (!fila || fila.sin_hoja) return false;   // no se guardó (Hub ocupado): se reintenta la hora siguiente
   var e = resenasLista_('RESENAS_ESPERAN') || {}; e[String(v.id)] = 1; var ks = Object.keys(e); while (ks.length > 60) delete e[ks.shift()];

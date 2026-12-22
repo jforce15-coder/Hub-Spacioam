@@ -18,6 +18,12 @@ que estar súper claro cuál es el CTA».
   «Revisa y aprueba», «Di une»), qué es, el porqué en corto y el control ahí mismo. La opción recomendada va marcada.
 - Las **pruebas de producto** (lo ya hecho que falta ver funcionar) no van a Juan: las prueban los bots después de unir.
   Ni Pendientes ni `pruebas_para_juan` las traen; `proyecto_upsert` lo avisa al guardarlas.
+- La vista **Pruebas** trae solo pruebas de elegir (Juan, 22-dic-2026: «En pruebas hay muchísimas que no son pruebas ABC, sino
+  solo para ver alguna funcionalidad implementada. Esas las quiero quitar de ahí. Solo quiero ver pruebas ABC o de diferentes
+  opciones múltiples en donde yo pueda escoger»): **Por elegir** (las que esperan su elección; la que abrió sin elegir se queda
+  hasta que elija) y **Ya elegiste**, plegada. Un prototipo suelto entra solo si trae botones A · B · C.
+- Quién entra lo decide **un filtro único** en el Hub, `phEsperaEleccion_`: la pantalla, el número de Novedades y
+  `pruebas_para_juan` lo usan. Lo demás no se borra: queda en el Historial de pruebas (Novedades lo muestra por fecha).
 - El número del botón es lo que de verdad espera a Juan (Decidir + pruebas de elegir); las notificaciones no suman.
 - Pendientes **nunca se abre solo** al entrar a la app, ni cuando algo es urgente (Juan, 17-dic-2026: «No, no me gustaría
   que se abra solo»). Solo cuenta el número del botón; se abre cuando Juan lo toca.
@@ -34,14 +40,14 @@ Una sola puerta con una sola pregunta por tarjeta: Juan entra, ve qué le toca y
 es ruido y hace que lo importante se pierda.
 
 ## Lo que no se toca
-- No vuelvas a meter pruebas de producto en Pendientes ni en `pruebas_para_juan`.
+- No vuelvas a meter pruebas de producto en Pendientes, en la vista Pruebas ni en `pruebas_para_juan`, ni escribas otro filtro: usa `phEsperaEleccion_`.
 - No quites el CTA de la tarjeta ni hagas que Pendientes abra en otra vista.
 - No agregues apertura automática de Pendientes (al entrar, al cargar, con algo urgente).
 - No copies la regla del título: usa tituloValidar_ / tituloEnCuatro_ de `apps-script/pruebaguiada.js`.
-- Lo revisa `.github/pendientes-para-ti.js`.
+- Lo revisan `.github/pendientes-para-ti.js` y `.github/pruebas-historial.js` (punto 10).
 
 ## Dónde vive
 - `js/sa-nav.js` (pvParaTi, pvParaTarjeta, pvParaJuntar, pvCta, pvRecomendada, pendNumero, pvLeida, pvYaRespondiste)
 - `apps-script/pendientes.js` (pendCta_, pendVestir_, pendPruebasDeJuan_, pendParaJuanRobot_, pendRespondidas_, pendResponderAnotado_)
 - `apps-script/pruebaguiada.js` (tituloValidar_, tituloEnCuatro_, pruebaTituloDe_: la única regla del título corto)
-- `apps-script/pruebahistorial.js` (pruebasParaJuan_ · PJ_PRODUCTO_) y `apps-script/registro.js` (aviso en regUpsert_)
+- `apps-script/pruebahistorial.js` (phEsperaEleccion_, pruebaHistorialApi_, pruebasParaJuan_ · PJ_PRODUCTO_) y `apps-script/registro.js` (aviso en regUpsert_)

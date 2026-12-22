@@ -2504,19 +2504,19 @@ window.AlmaLatido = (function () {
 </div>
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/sa-session.js?v=2026-10-20a"></script>
-<script src="../js/alma-client.js?v=2026-12-22-trio5"></script>
+<script src="../js/alma-client.js?v=2026-12-22-elegir"></script>
 <script src="../js/alma-voz.js?v=2026-12-22-sonidos"></script>
 <script src="../js/alma-cocina.js?v=2026-12-18-jam"></script>
 <script src="../ds/movimiento.js?v=2026-12-12-alice"></script>
-<script src="../js/sa-copia.js?v=2026-12-18-progreso"></script>
-<script src="../js/sa-nav.js?v=2026-12-22-trio5"></script>
+<script src="../js/sa-copia.js?v=2026-12-22-elegir"></script>
+<script src="../js/sa-nav.js?v=2026-12-22-elegir"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
 <script src="../js/sa-destino.js?v=2026-12-22-trio"></script>
 <script src="../js/alma-fisica.js?v=2026-12-18-capas141b"></script>
 <script src="../js/alma-alice.js?v=2026-12-22-notas"></script>
 <script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>
-<script src="../js/sa-prueba.js?v=2026-12-22-armazon-sonidos"></script>
-<script src="../js/sa-novedades.js?v=2026-12-18-novedades"></script>
+<script src="../js/sa-prueba.js?v=2026-12-22-armazon-elegir"></script>
+<script src="../js/sa-novedades.js?v=2026-12-22-elegir"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-loops.js?v=2026-12-11-loops"></script>
 <script src="../js/alma-bento.js?v=2026-12-22-notas"></script>
@@ -2665,7 +2665,7 @@ window.SAPulso = {
         /* Plataforma de pruebas (Juan, 4-dic-2026): el historial (Recientes y por tipo) y abrir para ver, elegir y anotar sin probar */
         /* Rápido (7-dic-2026): { primeros: 10 } trae solo lo de arriba; su copia (SACopia.pruebas, sin textos libres) se pinta al
            instante la próxima vez, con «actualizando…» */
-        historial: ALMA.pruebasHistorial ? function (o) { return Promise.resolve(ALMA.pruebasHistorial(o)).then(function (r) { return r && r.ok && r.parcial ? fotoGuardar("pruebas", r) : r; }); } : null,
+        historial: ALMA.pruebasHistorial ? function (o) { return Promise.resolve(ALMA.pruebasHistorial(o)).then(function (r) { return r && r.ok && typeof r.parcial === "boolean" ? fotoGuardar("pruebas", r) : r; }); } : null,
         foto: fotoLeer("pruebas"),
         ver: prVerApi } : null,
       /* Mapas, junto a Pruebas (Juan, 6-dic-2026): la lista sale de alma/mapas.json y de los borradores de Juan (apps-script/mapas.js);
@@ -5408,7 +5408,7 @@ window.SAPulso = {
   /* el principal sale de la misma comprobación de Ajustes (esPrincipalYa); el Hub lo vuelve a comprobar con la sesión.
      Sin la prueba guiada (window.AlmaPruebasApi) la fila no sale: tocar un renglón tiene que abrir algo */
   function listo() { return !!(window.SANovedades && window.ALMA && ALMA.pruebasHistorial && window.AlmaPruebasApi && window.AlmaAjustes && AlmaAjustes.principal && AlmaAjustes.principal()); }
-  function traer() { return Promise.resolve(ALMA.pruebasHistorial({})); }
+  function traer() { return Promise.resolve(ALMA.pruebasHistorial({ todo: 1 })); }
   function numero(r) {
     var n = SANovedades.numero(r), b = $("aj-num-novedades"); if (!b) return;
     b.hidden = !n; b.textContent = n > 99 ? "99+" : String(n);

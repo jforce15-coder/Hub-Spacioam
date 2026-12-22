@@ -549,9 +549,9 @@
     ".san-scope .san-prh-f>div{flex:1;min-width:0}.san-scope .san-prh-f b{display:block;font:500 14px/1.35 Montserrat,system-ui,sans-serif;color:#6F6867;overflow-wrap:anywhere}.san-scope .san-prh-f.nuevo b{font-weight:700;color:#3E3F3F}",
     ".san-scope .san-prh-f em{display:block;margin-top:2px;font:500 11px/1.4 Montserrat,system-ui,sans-serif;font-style:normal;color:#6F6867}.san-scope .san-prh-f small{display:block;margin-top:2px;font:600 10.5px/1.4 Montserrat,system-ui,sans-serif;color:#6F6867}",
     ".san-scope .san-prh-f .pt{flex:none;width:9px;height:9px;border-radius:50%;background:#E9826A;box-shadow:0 0 0 3px rgba(233,130,106,.18)}.san-scope .san-prh-f.rev .pt{background:transparent;box-shadow:inset 0 0 0 1.5px var(--k,#8E8A86);opacity:.55}",
-    ".san-scope .san-prh-ic{flex:none;position:relative;display:grid;place-items:center;width:30px;height:30px;border-radius:10px;color:var(--k);background:var(--kf)}.san-scope .san-prh-f.rev .san-prh-ic{opacity:.62}.san-scope .san-prh-f.nuevo .san-prh-ic::after{content:'';position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#E9826A;box-shadow:0 0 0 2px rgba(255,255,255,.92)}.san-scope .san-prh-val summary .san-prh-ic{width:26px;height:26px;border-radius:9px}",
+    ".san-scope .san-prh-ic{flex:none;position:relative;display:grid;place-items:center;width:30px;height:30px;border-radius:10px;color:var(--k);background:var(--kf)}.san-scope .san-prh-f.rev .san-prh-ic{opacity:.62}.san-scope .san-prh-f.nuevo .san-prh-ic::after{content:'';position:absolute;top:-3px;right:-3px;width:9px;height:9px;border-radius:50%;background:#E9826A;box-shadow:0 0 0 2px rgba(255,255,255,.92)}",
     ".san-scope .san-prh-f .ir{flex:none;font:600 10.5px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#3E3F3F}.san-scope .san-prh-f:active{transform:scale(.99)}.san-scope div.san-prh-f{cursor:default}.san-scope div.san-prh-f:active{transform:none}",
-    ".san-scope .san-prh-g summary{display:flex;align-items:center;gap:8px;min-height:40px;list-style:none;cursor:pointer;color:#3E3F3F}.san-scope .san-prh-g summary::-webkit-details-marker{display:none}.san-scope .san-prh-g summary .san-pv-k{flex:1;font-size:10.5px;color:#3E3F3F}",
+    ".san-scope .san-prh-g summary{display:flex;align-items:center;gap:8px;min-height:44px;list-style:none;cursor:pointer;color:#3E3F3F}.san-scope .san-prh-g summary::-webkit-details-marker{display:none}.san-scope .san-prh-g summary .san-pv-k{flex:1;font-size:10.5px;color:#3E3F3F}",
     ".san-scope .san-prh-g summary .n{flex:none;min-width:22px;height:22px;padding:0 7px;box-sizing:border-box;border-radius:11px;display:grid;place-items:center;font:700 10.5px Montserrat,system-ui,sans-serif;background:rgba(62,63,63,.08)}.san-scope .san-prh-g summary .nv{flex:none;font:600 10.5px Montserrat,system-ui,sans-serif;color:#3E3F3F}.san-scope .san-prh-g summary .nv::before{content:'';display:inline-block;width:7px;height:7px;margin-right:5px;border-radius:50%;background:#E9826A;vertical-align:0}",
     ".san-scope .san-prh-g summary svg{flex:none;transition:transform .25s cubic-bezier(.22,.61,.36,1)}.san-scope .san-prh-g[open] summary svg{transform:rotate(180deg)}.san-scope .san-prh-otra{display:block;margin:14px auto 0;border:0;border-radius:999px;padding:11px 18px;background:#fff;color:#3E3F3F;font:600 12px Montserrat,system-ui,sans-serif;text-shadow:none;cursor:pointer}",
     "@media (max-width:430px){.san-scope .san-pv-seg button{padding:0 13px}}",
@@ -560,10 +560,9 @@
     ".san-scope .san-rep-tema{margin:12px 0 0;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867}.san-scope .san-rep-mas{margin:0 0 4px 20px}.san-scope .san-rep-mas summary{min-height:44px;display:flex;align-items:center;list-style:none;cursor:pointer;font:600 11px Montserrat,system-ui,sans-serif;color:#6F6867}.san-scope .san-rep-mas summary::-webkit-details-marker{display:none}",
     ".san-scope .san-rep-mas button{display:flex;width:100%;min-height:44px;align-items:center;justify-content:space-between;border:0;border-top:1px solid rgba(62,63,63,.06);background:none;padding:0 2px;font:500 12.5px Montserrat,system-ui,sans-serif;color:#3E3F3F;cursor:pointer;text-align:left}",
     ".san-scope .san-rep-rec{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 10px 20px}.san-scope .san-rep-rec button{min-height:40px;border:0;border-radius:999px;padding:0 14px;background:rgba(62,63,63,.07);font:600 11px Montserrat,system-ui,sans-serif;color:#3E3F3F;cursor:pointer}.san-scope .san-rep-rec button.on{background:#3E3F3F;color:#FAF8F6}.san-scope .san-rep-rec em{flex-basis:100%;font:500 11px/1.4 Montserrat,system-ui,sans-serif;font-style:normal;color:#6F6867}",
-    /* El Archivo (al final, plegado) y la marca de la Muestra en la fila */
-    ".san-scope .san-prh-eli{display:inline-flex;align-items:center;gap:5px;margin-top:6px;padding:5px 11px 5px 8px;border-radius:999px;background:#5B3F86;color:#fff;font:700 12.5px/1.2 Montserrat,system-ui,sans-serif;letter-spacing:.01em;box-shadow:0 2px 8px rgba(91,63,134,.22)}.san-scope .san-prh-eli svg{flex:none;stroke:#fff;stroke-width:2.6}.san-scope .san-prh-elegidas .san-prh-f b{color:#3E3F3F}.san-scope .san-prh-g>.san-prh-nota,.san-scope .san-prh-sin>.san-prh-nota{margin:2px 2px 4px;font:500 11.5px/1.45 Montserrat,system-ui,sans-serif;color:#6F6867}",
-    ".san-scope .san-prh-val{opacity:.86}.san-scope .san-prh-val[open]{opacity:1}.san-scope .san-prh-val[open] summary .san-prh-ic svg{transform:none}.san-scope .san-prh-val .san-prh-nota{margin:2px 2px 4px;font:500 11.5px/1.45 Montserrat,system-ui,sans-serif;color:#6F6867}.san-scope .san-prh-sub{display:flex;align-items:baseline;gap:8px;margin:10px 4px 2px}.san-scope .san-prh-sub b{font:600 10.5px Montserrat,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#3E3F3F}.san-scope .san-prh-sub span{font:600 10.5px Montserrat,system-ui,sans-serif;color:#6F6867}",
-    ".san-scope .san-prh-arch .san-prh-nota{margin:2px 2px 4px;font:500 11.5px/1.45 Montserrat,system-ui,sans-serif;color:#6F6867}.san-scope .san-prh-arch .san-prh-f{opacity:.78}.san-scope .san-prh-f .mu{display:flex;align-items:center;gap:4px;margin-top:3px;font:600 10.5px/1.4 Montserrat,system-ui,sans-serif;color:#2F6B47}.san-scope .san-prh-f .mu svg{width:12px;height:12px}",
+    /* Lo que elegiste (el chip) y la marca de la Muestra en la fila */
+    ".san-scope .san-prh-eli{display:inline-flex;align-items:center;gap:5px;margin-top:6px;padding:5px 11px 5px 8px;border-radius:999px;background:#5B3F86;color:#fff;font:700 12.5px/1.2 Montserrat,system-ui,sans-serif;letter-spacing:.01em;box-shadow:0 2px 8px rgba(91,63,134,.22)}.san-scope .san-prh-eli svg{flex:none;stroke:#fff;stroke-width:2.6}.san-scope .san-prh-elegidas .san-prh-f b{color:#3E3F3F}.san-scope .san-prh-g>.san-prh-nota,.san-scope .san-prh-elegir>.san-prh-nota{margin:2px 2px 4px;font:500 11.5px/1.45 Montserrat,system-ui,sans-serif;color:#6F6867}",
+    ".san-scope .san-prh-f .mu{display:flex;align-items:center;gap:4px;margin-top:3px;font:600 10.5px/1.4 Montserrat,system-ui,sans-serif;color:#2F6B47}.san-scope .san-prh-f .mu svg{width:12px;height:12px}",
     ".san-scope .san-pv-fila .cu{padding:0 2px 14px 43px;font:500 13px/1.5 Montserrat,system-ui,sans-serif;color:#55524F}.san-scope .san-pv-fila .cu p{margin:0 0 8px}.san-scope .san-pv-fila .cu .md{font-size:12.5px;color:#6F6867;overflow-wrap:anywhere}.san-scope .san-pv-fila .cu button{border:0;padding:10px 14px;border-radius:999px;font:600 11px Montserrat,system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase;background:#3E3F3F;color:#FAF8F6;cursor:pointer}",
     ".san-scope .san-pc.san-pv-dec{padding:16px 16px 0;overflow:visible;border-radius:22px}.san-scope .san-pv-dq{display:flex;align-items:center;gap:8px;font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#6F6867}.san-scope .san-pv-dq>i{width:10px;height:10px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#F2B08F,#E9826A 60%,#8FA5C8)}.san-scope .san-pv-dq.claudio>i{background:radial-gradient(circle at 35% 35%,#FFB25E,#E66A0E)}.san-scope .san-pv-dq .san-pv-u{margin-left:auto}",
     ".san-scope .san-pv-dt{margin:10px 0 4px;font:400 27px/1.1 Valky,'Cormorant Garamond',Georgia,serif;color:#3E3F3F;overflow-wrap:anywhere}.san-scope .san-pv-dm{font:600 9.5px Montserrat,system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#6F6867}",
@@ -5315,62 +5314,42 @@
       if (cambio && E.ov && E.ov.classList.contains("pend") && !pendOcupado()) pendLista();
     }, function () {});
   }
-  /* ── Plataforma de pruebas (Juan, 4-dic-2026: «Plataforma de prototipos A. En Alma debe abrirse en la sección de pruebas…
-     Siempre tenemos que tener hasta arriba las más recientes… que solo tuviéramos visibles las 5 más recientes y después todas
-     las demás… por tipo»). La vista Pruebas del Centro de mando (Temas · Tareas · Pruebas). Desde el 16-dic-2026 (Juan: «los que ya
-     se eligieron deberían de pasar a otra sección. Ahí deberían de verse primero los que no se han revisado»): arriba «Sin
-     revisar», luego «Abiertas, sin elegir» y «Ya elegiste» (plegadas), luego lo ya hecho (Solo validar) y el Archivo. Nada se
-     borra al terminarse (el Historial de pruebas, apps-script/pruebahistorial.js). Carga perezosa: la lista trae solo título,
-     tipo, proyecto, fecha, estado y revisado; la página se pide al abrirla. «Por probar» abre la prueba guiada
-     (cfg.pruebas.abrir); lo demás se abre para ver, elegir y anotar (cfg.pruebas.ver, js/sa-prueba.js). Enlace directo:
-     alma/inicio.html?prueba=<id> (SANav.prueba). cfg.pruebas.historial() → { tipos, lista (con revisado, abierta, eligio), secciones, cuantos }. */
-  /* Dos clases (Juan, 7-dic-2026): lo ya hecho en la app, para usarlo y decir si funciona, y los prototipos, para decidir */
-  var PH_CLASES = [{ k: "proto", n: "Prototipos", sub: "Para decidir antes de construir" }, { k: "app", n: "Solo validar", sub: "Ya está en la app: úsalo y dime si funciona" }];
-  /* La etiqueta de cada clase es un ícono con su color, sin nombre (Juan, 7-dic-2026: «no le pondría el nombre a la etiqueta.
-     En su lugar… algún icono y algún color distinto para diferenciarlas… que se sepa que uno es prototipo y el otro es prueba
-     de resultados»). El nombre queda para VoiceOver (aria-label) y al dejar el dedo encima (title). */
-  var PH_ICONO = {
-    app: { c: "#2F6B47", f: "rgba(47,107,71,.13)", n: "Prueba de resultados: ya está en la app", d: '<circle cx="12" cy="12" r="8.5"/><path d="M8.4 12.3l2.5 2.5 4.8-5"/>' },
-    proto: { c: "#7E5FA6", f: "rgba(126,95,166,.13)", n: "Prototipo: para decidir antes de construir", d: '<path d="M4.5 19.5l3.8-.9L18.6 8.3a2 2 0 0 0-2.9-2.9L5.4 15.7z"/><path d="M14.2 6.9l2.9 2.9"/>' }
-  };
-  function phIcono(cl) {
-    var k = PH_ICONO[cl] || PH_ICONO.proto, i = pvEl("i", "san-prh-ic");
+  /* ── Plataforma de pruebas (Juan, 4-dic-2026: «Plataforma de prototipos A. En Alma debe abrirse en la sección de pruebas»).
+     La vista Pruebas del Centro de mando trae SOLO pruebas de elegir (Juan, 22-dic-2026: «Solo quiero ver pruebas ABC o de
+     diferentes opciones múltiples en donde yo pueda escoger»): arriba «Por elegir» (las nuevas primero) y, plegada, «Ya
+     elegiste» (Juan, 16-dic-2026). Quién entra lo decide el Hub (phEsperaEleccion_ en apps-script/pruebahistorial.js, el filtro
+     único): aquí no se filtra por otra regla. Decisión 075 (docs/decisiones/075-para-ti-lo-que-necesito-de-ti.md).
+     Carga perezosa: la lista trae solo título, tipo, proyecto, fecha, estado y revisado; la página se pide al abrirla. «Por
+     probar» abre la prueba guiada (cfg.pruebas.abrir); lo demás se abre para ver, elegir y anotar (cfg.pruebas.ver,
+     js/sa-prueba.js). Enlace directo: alma/inicio.html?prueba=<id> (SANav.prueba). cfg.pruebas.historial() → { tipos, lista
+     (con revisado, abierta, eligio), secciones }. */
+  /* La marca de una prueba es un ícono con su color, sin nombre (Juan, 7-dic-2026: «no le pondría el nombre a la etiqueta. En su
+     lugar… algún icono y algún color distinto»). El nombre queda para VoiceOver (aria-label) y al dejar el dedo encima (title). */
+  var PH_ICONO = { c: "#7E5FA6", f: "rgba(126,95,166,.13)", n: "Prototipo: para decidir antes de construir", d: '<path d="M4.5 19.5l3.8-.9L18.6 8.3a2 2 0 0 0-2.9-2.9L5.4 15.7z"/><path d="M14.2 6.9l2.9 2.9"/>' };
+  function phIcono() {
+    var k = PH_ICONO, i = pvEl("i", "san-prh-ic");
     i.style.setProperty("--k", k.c); i.style.setProperty("--kf", k.f); i.setAttribute("role", "img"); i.setAttribute("aria-label", k.n); i.title = k.n; i.innerHTML = svg(k.d, 17);
     return i;
   }
-  function phClase(g, tipos) { var t = (tipos || []).filter(function (z) { return z.k === g.k; })[0]; return (t && t.clase) || (g.k === "app" || g.k === "funciona" ? "app" : "proto"); }
   function phHay() { return !!(cfg && cfg.pruebas && cfg.pruebas.historial && cfg.pruebas.ver); }
-  /* Puro (lo prueba la revisión). Juan, 16-dic-2026: «debería verse claramente los que tienen una elección. Y los que ya se
-     eligieron deberían de pasar a otra sección. Ahí deberían de verse primero los que no se han revisado». Tres secciones de
-     prototipos y, aparte, lo ya hecho por tipo (Juan, 8-dic-2026: abajo, plegado):
-       sinRevisar: los prototipos que no abriste ni contestaste desde su último guion; Elegir diseño antes que Ver en
-                   pantalla, el más nuevo arriba (una prueba que cambió después de elegir vuelve aquí, como nueva);
-       abiertas:   los que abriste pero no contestaste;
-       elegidas:   Ya elegiste: lo que contestaste desde el último guion (x.eligio: «B», «tu versión», «nota»); de lo ya
-                   hecho, solo si elegiste;
-       grupos:     lo ya hecho que queda, por tipo, lo no revisado primero.
-     La misma regla que phSeccion_ (apps-script/pruebahistorial.js). x.abierta la pone el Hub; sin ella, revisado. */
-  function phOrdenar(lista, tipos) {
-    var cl = function (k) { var t = (tipos || []).filter(function (z) { return z.k === k; })[0]; return (t && t.clase) || (k === "app" || k === "funciona" ? "app" : "proto"); };   // como phClase (esta es pura)
-    var ab = function (x) { return "abierta" in x ? !!x.abierta : !!x.revisado; };
-    var sec = function (x) { var p = cl(x.tipo) === "proto"; if (x.eligio && (p || x.eligio !== "nota")) return "elegidas"; if (!p) return ""; return ab(x) ? "abiertas" : "sin"; };
+  /* Puro (lo prueba la revisión): dos secciones (la misma regla que phSeccion_, apps-script/pruebahistorial.js):
+       porElegir: las que esperan tu elección; primero las que no abriste desde su último guion, la más nueva arriba, y
+                  después las que abriste sin elegir (una prueba que cambió después de elegir vuelve aquí, como nueva);
+       elegidas:  Ya elegiste: lo que contestaste desde el último guion (x.eligio: «B», «tu versión», «nota»).
+     x.abierta la pone el Hub; sin ella, revisado. Solo entra tipo «elegir»: la copia vieja del teléfono todavía trae lo demás. */
+  function phOrdenar(lista) {
+    var ab = function (x) { return ("abierta" in x ? x.abierta : x.revisado) ? 1 : 0; };
     var nuevo = function (a, b) { return ((b.ts || 0) - (a.ts || 0)) || String(a.id).localeCompare(String(b.id)); };
-    var S = { sin: [], abiertas: [], elegidas: [] }, resto = [], orden = (tipos || []).map(function (t) { return t.k; });
-    (lista || []).slice().sort(nuevo).forEach(function (x) { var k = sec(x); if (k) S[k].push(x); else resto.push(x); });
-    S.sin.sort(function (a, b) { return ((a.tipo === "elegir" ? 0 : 1) - (b.tipo === "elegir" ? 0 : 1)) || nuevo(a, b); });
-    resto.sort(function (a, b) { return ((a.revisado ? 1 : 0) - (b.revisado ? 1 : 0)) || nuevo(a, b); });
-    resto.forEach(function (x) { if (orden.indexOf(x.tipo) < 0) orden.push(x.tipo); });
-    return { sinRevisar: S.sin, abiertas: S.abiertas, elegidas: S.elegidas, grupos: orden.map(function (k) {
-      var t = (tipos || []).filter(function (z) { return z.k === k; })[0];
-      return { k: k, n: t ? t.n : k, clase: cl(k), items: resto.filter(function (x) { return x.tipo === k; }) };
-    }).filter(function (g) { return g.items.length; }) };
+    var L = (lista || []).filter(function (x) { return x.tipo === "elegir"; }).sort(nuevo);
+    return { porElegir: L.filter(function (x) { return !x.eligio; }).sort(function (a, b) { return (ab(a) - ab(b)) || nuevo(a, b); }),
+      elegidas: L.filter(function (x) { return x.eligio; }) };
   }
   function phRev(x) { return !!x.revisado || revEs(REV.mapa, x.id, x.ts); }
   /* Rápido (Juan, 7-dic-2026: «debería ya estar de hecho precargado. O por lo menos una buena parte precargada, tal vez los
      últimos 10 de cada cosa. Y ya después el resto»): 1) la copia de la última vez (cfg.pruebas.foto, SACopia.pruebas: sin
      textos libres, con rayas y «actualizando…») se pinta al instante; 2) Pruebas y Mapas se piden por detrás al quedar libre
      el inicio y al abrir Pendientes (pvPrecargar), así al tocar la pestaña ya están; 3) la primera llamada trae solo lo de
-     arriba ({ primeros: 10 }: las Recientes y las 10 más nuevas de cada tipo, con cuántas hay) y el resto llega al abrir un
+     arriba ({ primeros: 10 }: las de elegir y las 10 más nuevas de Ya elegiste, con cuántas hay) y el resto llega al abrir un
      grupo que tiene más (phTodo). La más nueva gana: una respuesta vieja que llega tarde no pisa a la nueva. */
   var PH_PRIMEROS = 10;
   function prHistCargar(forzar, todo) {
@@ -5415,80 +5394,31 @@
     /* Lo que abriste aquí mismo (la copia rápida de Revisado) cuenta como abierto desde su último guion */
     (H.lista || []).forEach(function (x) { if (!x.copia && !x.abierta && revEs(REV.mapa, x.id, x.desde || x.ts)) x.abierta = true; });
     H.lista = phEnCola(H.lista);   // lo que espera en el aparato ya cuenta como elegido
-    var O = phOrdenar(H.lista, H.tipos);
-    if (!O.sinRevisar.length && !O.abiertas.length && !O.elegidas.length && !O.grupos.length) { l.appendChild(pvEl("div", "san-pend-v", "Todavía no hay pruebas.")); return; }
+    var O = phOrdenar(H.lista);
     var grid = pvEl("div", "san-pv-g"); grid.setAttribute("data-pv", "pruebas");
     PV.phAb = PV.phAb || {};
     var mas = function (dt) { var m = pvEl("div", "san-prh-f san-prh-mas"); m.setAttribute("aria-hidden", "true"); m.appendChild(textoORaya(pvEl("div"), null, "55%")); dt.appendChild(m); };
-    /* Cuántas tiene una sección (con la lista parcial vienen en secciones) y si faltan por traer. */
-    var enSec = function (k, items) { var cu = H.parcial && H.secciones && H.secciones[k], total = cu ? Math.max(Number(cu.n) || 0, items.length) : items.length; return { total: total, faltan: total > items.length }; };
-    /* 1 · Sin revisar: arriba, abierto siempre; lo de elegir antes que lo de ver. */
-    var qs = enSec("sin", O.sinRevisar), c = pvEl("div", "san-pv-card san-vidrio san-prh san-prh-sin"); c.setAttribute("data-col", "2"); c.setAttribute("data-ph", "sin");
-    pvCabeza(c, "Sin revisar", "#E9826A", qs.total);
-    O.sinRevisar.forEach(function (x) { c.appendChild(phFila(x)); });
-    if (!O.sinRevisar.length) c.appendChild(pvEl("p", "san-prh-nota", "Nada nuevo: ya abriste todos los prototipos."));
-    if (qs.faltan) { mas(c); if (!H.copia) phTodo(true); }
+    /* Cuántas tiene (con la lista parcial vienen en secciones) y si faltan por traer. */
+    var enSec = function (ks, items) { var n = 0; if (H.parcial && !H.copia && H.secciones) ks.forEach(function (k) { n += Number((H.secciones[k] || {}).n) || 0; }); var total = Math.max(n, items.length); return { total: total, faltan: total > items.length }; };
+    /* 1 · Por elegir: arriba, abierto siempre. */
+    var qs = enSec(["sin", "abiertas"], O.porElegir), c = pvEl("div", "san-pv-card san-vidrio san-prh san-prh-elegir"); c.setAttribute("data-col", "2"); c.setAttribute("data-ph", "elegir");
+    pvCabeza(c, "Por elegir", "#E9826A", qs.total);
+    O.porElegir.forEach(function (x) { c.appendChild(phFila(x)); });
+    if (!O.porElegir.length) c.appendChild(pvEl("p", "san-prh-nota", H.copia ? "Buscando si hay algo por elegir…" : "Nada por elegir ahora. Cuando haya opciones para ti, salen aquí."));
+    if (qs.faltan) { mas(c); phTodo(true); }
     grid.appendChild(c);
-    /* 2 y 3 · Abiertas, sin elegir · Ya elegiste: cada una plegada, con su número; se queda como la dejaste (PV.phAb). */
-    [["abiertas", "Abiertas, sin elegir", "#7E5FA6", O.abiertas, "Las abriste, pero todavía no elegiste ni dejaste una nota."],
-     ["elegidas", "Ya elegiste", "#5B3F86", O.elegidas, "Lo que ya contestaste. Si la prueba cambia, vuelve arriba como nueva."]].forEach(function (z) {
-      var k = z[0], q = enSec(k, z[3]); if (!q.total) return;
-      var dt = pvEl("details", "san-pv-card san-vidrio san-prh san-prh-g san-prh-" + k); dt.setAttribute("data-col", "2"); dt.setAttribute("data-ph", k); if (PV.phAb[k]) dt.open = true;
-      var sm = pvEl("summary"); sm.appendChild(pvClave(z[1], z[2])); sm.appendChild(pvEl("span", "n", String(q.total))); sm.insertAdjacentHTML("beforeend", svg('<path d="M6 9l6 6 6-6"/>', 16)); dt.appendChild(sm);
-      dt.appendChild(pvEl("p", "san-prh-nota", z[4]));
-      dt.addEventListener("toggle", function () { PV.phAb[k] = dt.open; if (dt.open && q.faltan && !H.copia) phTodo(); });
-      z[3].forEach(function (x) { dt.appendChild(phFila(x)); });
-      if (q.faltan) { mas(dt); if (dt.open && !H.copia) phTodo(true); }
+    /* 2 · Ya elegiste: plegada, con su número; se queda como la dejaste (PV.phAb). */
+    var q = enSec(["elegidas"], O.elegidas);
+    if (q.total) {
+      var dt = pvEl("details", "san-pv-card san-vidrio san-prh san-prh-g san-prh-elegidas"); dt.setAttribute("data-col", "2"); dt.setAttribute("data-ph", "elegidas"); if (PV.phAb.elegidas) dt.open = true;
+      var sm = pvEl("summary"); sm.appendChild(pvClave("Ya elegiste", "#5B3F86")); sm.appendChild(pvEl("span", "n", String(q.total))); sm.insertAdjacentHTML("beforeend", svg('<path d="M6 9l6 6 6-6"/>', 16)); dt.appendChild(sm);
+      dt.appendChild(pvEl("p", "san-prh-nota", "Lo que ya contestaste. Si la prueba cambia, vuelve arriba como nueva."));
+      dt.addEventListener("toggle", function () { PV.phAb.elegidas = dt.open; if (dt.open && q.faltan) phTodo(); });
+      O.elegidas.forEach(function (x) { dt.appendChild(phFila(x)); });
+      if (q.faltan) { mas(dt); if (dt.open) phTodo(true); }
       grid.appendChild(dt);
-    });
-    /* Cuántas tiene un tipo de lo ya hecho (con la lista parcial vienen en cuantos), cuántas nuevas y si faltan por traer. */
-    var cuenta = function (g) {
-      var cu = H.parcial && H.cuantos && H.cuantos[g.k], total = cu ? Math.max(cu.n, g.items.length) : g.items.length;
-      var nuevas = cu ? Math.max(0, cu.nuevas - g.items.filter(function (x) { return !x.revisado && phRev(x); }).length) : g.items.filter(function (x) { return !phRev(x); }).length;
-      return { total: total, nuevas: nuevas, faltan: total > g.items.length };
-    };
-    var resumen = function (dt, nombre, color, q) {
-      var sm = pvEl("summary"); sm.appendChild(pvClave(nombre, color)); if (q.nuevas) sm.appendChild(pvEl("span", "nv", q.nuevas === 1 ? "1 nueva" : q.nuevas + " nuevas")); sm.appendChild(pvEl("span", "n", String(q.total)));
-      sm.insertAdjacentHTML("beforeend", svg('<path d="M6 9l6 6 6-6"/>', 16)); dt.appendChild(sm);
-    };
-    phValidar(grid, H, O.grupos.filter(function (g) { return g.clase === "app"; }), cuenta, resumen, mas);
-    phArchivo(grid, H);
+    }
     l.appendChild(grid);
-  }
-  /* Ya en la app · solo validar (Juan, 8-dic-2026: «lo que está ya en la plataforma y que solo tenemos que probarlo para
-     validar… que eso pase a segundo plano, tal vez minimizado y que si alguien lo quiere expandir está bien. Pero no quiero
-     que esté como principal»): un solo bloque plegado y apagado debajo de los prototipos, con Ya en la app y Probar que
-     funciona adentro. Se abre con un toque y se queda como lo dejaste (PV.phAb.validar). */
-  function phValidar(grid, H, grupos, cuenta, resumen, mas) {
-    if (!grupos.length) return;
-    var qs = grupos.map(cuenta), q = { total: 0, nuevas: 0, faltan: false };
-    qs.forEach(function (z) { q.total += z.total; q.nuevas += z.nuevas; q.faltan = q.faltan || z.faltan; });
-    var dt = pvEl("details", "san-pv-card san-vidrio san-prh san-prh-g san-prh-val"); dt.setAttribute("data-col", "2"); dt.setAttribute("data-ph", "validar"); if (PV.phAb.validar) dt.open = true;
-    resumen(dt, PH_CLASES[1].n, PH_ICONO.app.c, { total: q.total, nuevas: 0 });   // sin el punto de «nuevas»: que no llame la atención
-    dt.firstChild.insertBefore(phIcono("app"), dt.firstChild.firstChild);   // el mismo ícono verde de las filas
-    dt.appendChild(pvEl("p", "san-prh-nota", PH_CLASES[1].sub + "."));
-    dt.addEventListener("toggle", function () { PV.phAb.validar = dt.open; if (dt.open && q.faltan && !H.copia) phTodo(); });
-    grupos.forEach(function (g, i) {
-      var hd = pvEl("div", "san-prh-sub"); hd.appendChild(pvEl("b", "", g.n)); hd.appendChild(pvEl("span", "", String(qs[i].total))); dt.appendChild(hd);
-      g.items.forEach(function (x) { dt.appendChild(phFila(x)); });
-      if (qs[i].faltan) mas(dt);
-    });
-    if (q.faltan && dt.open && !H.copia) phTodo(true);
-    grid.appendChild(dt);
-  }
-  /* El Archivo (Juan, 7-dic-2026): al final, plegado, lo archivado a mano (pruebas_archivar) y lo «Ya en la app» que ya
-     funcionó o se cerró hace archivo_dias días (el número llega del Hub: vive solo en PH_AUTO_DIAS_). Nada se borra: se
-     abre igual. Si la prueba cambia después, vuelve sola a su grupo. */
-  function phArchivo(grid, H) {
-    var A = H.archivo || [], total = Math.max(Number(H.archivo_n) || 0, A.length); if (!total || H.copia) return;
-    var faltan = total > A.length, dt = pvEl("details", "san-pv-card san-vidrio san-prh san-prh-g san-prh-arch"); dt.setAttribute("data-col", "2"); dt.setAttribute("data-ph", "archivo"); if (PV.phAb.archivo) dt.open = true;
-    var sm = pvEl("summary"); sm.appendChild(pvClave("Archivo", "#8E8A86")); sm.appendChild(pvEl("span", "n", String(total)));
-    sm.insertAdjacentHTML("beforeend", svg('<path d="M6 9l6 6 6-6"/>', 16)); dt.appendChild(sm);
-    dt.appendChild(pvEl("p", "san-prh-nota", "Lo ya en la app que funcionó o se cerró pasa aquí " + (H.archivo_dias ? "a los " + H.archivo_dias + " días" : "solo") + ". Nada se borra."));
-    dt.addEventListener("toggle", function () { PV.phAb.archivo = dt.open; if (dt.open && faltan) phTodo(); });
-    A.slice().sort(function (a, b) { return (b.ts || 0) - (a.ts || 0); }).forEach(function (x) { dt.appendChild(phFila(x)); });
-    if (faltan) { var mas = pvEl("div", "san-prh-f san-prh-mas"); mas.setAttribute("aria-hidden", "true"); mas.appendChild(textoORaya(pvEl("div"), null, "55%")); dt.appendChild(mas); if (dt.open) phTodo(true); }
-    grid.appendChild(dt);
   }
   /* Mapas (Juan, 6-dic-2026: «pongámoslo en Alma junto a Pruebas»): la librería de mapas de cómo funciona cada cosa, por
      esfera, con su borrador si lo tiene. Tocar uno abre alma/mapas.html en ese mapa (cfg.mapas.abrir), a pantalla completa:
@@ -5648,7 +5578,7 @@
   function phFila(x) {
     /* la copia del teléfono (SACopia.pruebas) no es botón: sin id ni textos libres; el título y la línea salen como raya */
     var b = pvEl(x.copia ? "div" : "button", "san-prh-f " + (phRev(x) ? "rev" : "nuevo")); if (!x.copia) { b.type = "button"; b.setAttribute("data-id", x.id); } b.setAttribute("data-tipo", x.tipo);
-    b.appendChild(phIcono(phClase({ k: x.tipo }, AL.prHist && AL.prHist.tipos)));   // la clase va en el ícono, sin su nombre
+    b.appendChild(phIcono());
     var dv = pvEl("div"); dv.appendChild(x.copia ? textoORaya(pvEl("b"), x.titulo, "68%") : pvEl("b", "", x.titulo || "Prueba"));
     dv.appendChild(pvEl("em", "", [x.proyecto, phFecha(x)].filter(Boolean).join(" · ")));
     if (x.muestra === "foto" || x.muestra === "video") { var mu = pvEl("span", "mu"); mu.innerHTML = svg(x.muestra === "video" ? '<rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="M16 10.5l5-3v9l-5-3"/>' : '<rect x="3" y="5" width="18" height="14" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="M21 16l-5.5-5.5L6 19"/>', 12); mu.appendChild(d.createTextNode(x.muestra === "video" ? "Con video" : "Con foto")); dv.appendChild(mu); }   // la Muestra: se ve arriba de los pasos
@@ -5656,7 +5586,7 @@
     if (x.eligio && x.guardando) dv.lastChild.appendChild(d.createTextNode(" · guardando"));   // aún en el aparato (ALMA.cola)
     if (x.linea) dv.appendChild(pvEl("small", "", x.linea)); else if (x.copia) dv.appendChild(textoORaya(pvEl("small"), null, "40%"));
     b.appendChild(dv); if (x.copia) return b;
-    b.appendChild(pvEl("span", "ir", phProbar(x) ? (x.medias ? "Seguir ›" : "Probar ›") : "Ver ›"));
+    b.appendChild(pvEl("span", "ir", x.eligio ? "Ver ›" : "Elegir ›"));
     b.onclick = function () { tocado(b); phAbrir(x, b); };
     return b;
   }
@@ -5672,7 +5602,7 @@
   function phProbar(x) { return !!(x.proyecto_id && (x.estado === "por probar" || x.estado === "revisado") && cfg.pruebas && cfg.pruebas.abrir); }
   /* Abrir = revisada. «Por probar» (o «Claudio la revisó»: probar otra vez), la prueba guiada; lo demás, para ver. */
   function phAbrir(x, el) {
-    revMarcar([x.id], el); x.revisado = true; x.abierta = true;   // pasa a «Abiertas, sin elegir» (o se queda en Ya elegiste)
+    revMarcar([x.id], el); x.revisado = true; x.abierta = true;   // baja en «Por elegir» hasta que elijas (o se queda en Ya elegiste)
     var fin = function () { revMarcar([x.id]); prHistCargar(true); pendCargar(); };
     if (phProbar(x)) { Promise.resolve(cfg.pruebas.abrir({ id: x.id, proyecto_id: x.proyecto_id, titulo: x.titulo })).then(fin, fin); return; }
     Promise.resolve(cfg.pruebas.ver({ id: x.id, titulo: x.titulo })).then(fin, fin);
@@ -5680,7 +5610,7 @@
   /* El enlace directo (?prueba=<id>): cuando llega el historial, abre esa prueba sola (sin abrir el Centro de mando); si no está en la lista, la pide igual. */
   function phIrA() {
     var id = PV.irA; if (!id || !phHay()) return;
-    var L = ((AL.prHist && AL.prHist.ok && AL.prHist.lista) || []).concat((AL.prHist && AL.prHist.archivo) || []);   // también lo del Archivo
+    var L = (AL.prHist && AL.prHist.ok && AL.prHist.lista) || [];
     if (!AL.prHist || AL.prHist.copia) return;   // espera la lista (la fresca: la copia no tiene ids)
     PV.irA = null;
     var x = L.filter(function (z) { return z.id === id || z.id === "pr:" + id || z.id === "pv:" + id || z.proyecto_id === id; })[0];
@@ -6161,7 +6091,7 @@
     var H = o.prHist;
     if (H && H.ok && !H.copia) {
       var tn = {}; (H.tipos || []).forEach(function (z) { tn[z.k] = z.n; });
-      (H.lista || []).concat(H.archivo || []).forEach(function (x) {
+      (H.lista || []).forEach(function (x) {
         if (!x || x.copia || !x.id) return;
         if (pr[x.id]) { pr[x.id].h = x; return; }   // la misma prueba que ya está en Probar: una sola fila
         L.push({ t: "prueba", id: String(x.id), titulo: String(x.titulo || "Prueba"), sub: [x.proyecto, tn[x.tipo]].filter(Boolean).join(" · "), mas: x.linea || "", ts: x.desde || x.ts || 0, en: { pruebas: 1 }, h: x });

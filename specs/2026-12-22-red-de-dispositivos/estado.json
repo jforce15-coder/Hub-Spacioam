@@ -1,0 +1,15 @@
+{
+  "kit": "construir",
+  "nombre": "red-de-dispositivos",
+  "abierto": "2026-12-22",
+  "fase": "consejo",
+  "hechas": {
+    "recibir": "2026-12-22",
+    "especificar": "2026-12-22",
+    "tareas": "2026-12-22",
+    "construir": "2026-12-22"
+  },
+  "veredicto": null,
+  "prs": [],
+  "registro": "mpmxyp6sjw584"
+}

@@ -8,6 +8,8 @@ Solo hace salidas HTTPS (al Hub): no abre ningún puerto. Lo arranca launchd (co
     alma-puente.py --una-vez    pregunta una sola vez y termina (para revisar)
     alma-puente.py --probar T   corre «T» en Freefall en Dry-run, sin el Hub (lo usa el pack 02)
 
+Con «red» en puente.json (lo deja «alma_red.py alta»), habla por la Red de dispositivos (Decisión 151): firmado y cifrado.
+
 Reglas que este archivo no rompe:
   · La llave del puente vive solo en el Llavero (servicio com.spacioam.alma.puente); nunca va a un archivo ni al registro.
   · Solo dos modos: «prueba» = dry-run (piensa, no toca) y «actuar» = background. Nunca «drive».
@@ -224,15 +226,46 @@ def salida_de(estado):
     return "\n".join(p for p in partes if p)[-SALIDA_MAX:]
 
 
-# ── El bucle ────────────────────────────────────────────────────────────────────────────────────────────────────────
-def una_vuelta(cfg):
-    """Pregunta una vez. Devuelve cuántos segundos esperar antes de la próxima."""
+# ── El canal con el Hub ──
+def canal(cfg):
+    """Cómo habla esta vuelta con el Hub: enviar(op, datos) -> respuesta. None si falta la llave.
+    Con «red» en puente.json (alma_red.py alta), por la Red de dispositivos: cada mensaje firmado y cifrado y la llave
+    nunca viaja. Decisión 151 (docs/decisiones/151-red-de-dispositivos.md). Sin eso, el camino de siempre con ESCRITORIO_LLAVE (Decisión 085)."""
+    disp = str((cfg.get("red") or {}).get("disp", ""))
+    if disp:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))   # con -I Python no mira la carpeta del script
+        import alma_red
+        llave_red = alma_red.leer_llave()
+        if not llave_red:
+            log.warning("Este equipo está en la Red pero su llave no está en el Llavero. Corre otra vez «alma_red.py alta».")
+            return None
+
+        def por_red(op, datos):
+            try:
+                r = alma_red.pedir(cfg["hub"], llave_red, disp, op, dict(datos, **alma_red.estado_equipo(VERSION)))
+            except ValueError as e:      # una respuesta sin sello válido: no se le cree
+                return {"ok": False, "error": "La respuesta del Hub no venía sellada bien (%s)." % e}
+            if r.get("pendiente"):
+                log.info("Falta que Juan apruebe este equipo en la app de Alma (con la huella que mostró el alta).")
+            if r.get("por_que"):
+                log.info("La Red dice: %s", str(r.get("por_que"))[:200])
+            return r
+        return por_red
     llave = leer_llave()
     if not llave:
         log.warning("No hay llave del puente en el Llavero. Corre otra vez el pack 03.")
-        return ESPERA_LLAVE
+        return None
     base = {"escritorioPuente": 1, "llave": llave, "mac": cfg["mac"], "version": VERSION}
-    r = hub(cfg, dict(base, op="tomar"))
+    return lambda op, datos: hub(cfg, dict(base, op=op, **datos))
+
+
+# ── El bucle ────────────────────────────────────────────────────────────────────────────────────────────────────────
+def una_vuelta(cfg):
+    """Pregunta una vez. Devuelve cuántos segundos esperar antes de la próxima."""
+    enviar = canal(cfg)
+    if not enviar:
+        return ESPERA_LLAVE
+    r = enviar("tomar", {})
     if not r.get("ok"):
         err = str(r.get("error", ""))
         if r.get("apagado"):
@@ -250,11 +283,11 @@ def una_vuelta(cfg):
     except Exception as e:      # Freefall cerrado, sin permisos, se cayó: se informa, no se esconde
         ok, resumen, salida = False, "No pude correrla: %s" % str(e)[:300], ""
     log.info("Tarea %s: %s", tid, resumen)
-    entrega = dict(base, op="entregar", id=tid, ok=ok, resumen=resumen, salida=salida)
+    entrega = {"id": tid, "ok": ok, "resumen": resumen, "salida": salida}
     espera = 5
     for _ in range(6):          # sin red al entregar: reintenta (unos 5 min); el Hub la da por perdida si no llega
         try:
-            e = hub(cfg, entrega)
+            e = enviar("entregar", entrega)
             if not e.get("ok"):
                 log.warning("El Hub no aceptó la entrega de %s: %s", tid, str(e.get("error", ""))[:200])
             return 1

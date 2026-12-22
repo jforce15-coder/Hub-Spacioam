@@ -323,6 +323,10 @@ jobs:
         # 17-dic-2026: Juan pidió dejar listo el kit de la Mac de IA local, con Freefall entre los primeros packs.
         run: node .github/mac-ia-local.js .
 
+      - name: "Red de dispositivos: cifrado v1 cruzado con Python, solo computadoras enchufadas, anillos con el público cerrado (Decisión 151)"
+        # 22-dic-2026: Juan pidió empezar la Red con nuestros equipos, cifrada, y dejar lista la infraestructura para un rollout. Decisión 151 (docs/decisiones/151-red-de-dispositivos.md)
+        run: node .github/red-dispositivos.js .
+
       - name: "IA local en la nube: todo fijado, sin puertos, tope de US$30, texto local solo interno, una sola puerta (Decisión 120)"
         # 18-dic-2026: Juan eligió Google Cloud con una L4 spot y un tope de US$30 al mes para todo lo audiovisual.
         run: node .github/nube-ia-local.js .

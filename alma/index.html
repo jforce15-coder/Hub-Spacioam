@@ -277,7 +277,7 @@
   }
   function poner(t) { var x = $("txt"); x.value = t; crecer(); try { x.focus(); x.setSelectionRange(t.length, t.length); } catch (e) {} }
   $("txt").addEventListener("input", crecer);
-  /* Junto a Enviar, siempre Nota de voz y Mejorar (Decisión 153, docs/decisiones/153-trio-junto-a-enviar.md; antes el micrófono
+  /* Junto a Enviar, siempre Nota de voz y Mejorar (Decisión 153 (docs/decisiones/153-trio-junto-a-enviar.md); antes el micrófono
      dictaba al cuadro). La nota de voz se manda como tu mensaje «🎤 …» (lo escrito en el cuadro se queda); Mejorar deja el
      texto mejorado en el cuadro y nunca envía. */
   if (window.SAComp && SAComp.trio) {

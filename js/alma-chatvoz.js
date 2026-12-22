@@ -189,7 +189,8 @@
       ".cv-env{position:relative;display:none;flex:none;width:40px;height:40px;border:0;padding:0;border-radius:50%;place-items:center;cursor:pointer;background:#3E3F3F;color:#FFFDFB}",
       ".cv-env svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}",
       /* con texto, Enviar se enciende y la imagen se va para hacer lugar (en el chat lo marca el formulario de sa-nav: form.lleno).
-         El micrófono (Nota de voz) y Mejorar se quedan SIEMPRE junto a Enviar; Mejorar, vacío, apagado. Decisión 153 */
+         El micrófono (Nota de voz) y Mejorar se quedan SIEMPRE junto a Enviar; Mejorar, vacío, apagado.
+         Decisión 153 (docs/decisiones/153-trio-junto-a-enviar.md) */
       ".cv-pil.cv-lleno .cv-env,form.lleno>.cv-pil .cv-env{display:grid}.cv-pil.cv-lleno .cv-img,form.lleno>.cv-pil .cv-img{display:none}",
       ".cv-pb.cv-mejorar[aria-disabled='true']{opacity:.35;pointer-events:none}.cv-pb.cv-mejorar[aria-busy='true']{opacity:.6;pointer-events:none}",
       ".cv-nuevo{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + var(--cv-tecl) + 84px);z-index:6;transform:translate(-50%,10px);opacity:0;visibility:hidden;border:0;border-radius:18px;padding:8px 14px;cursor:pointer;font:600 12px Montserrat,system-ui,sans-serif;color:#FFFDFB;background:rgba(40,42,42,.86);" +
@@ -221,7 +222,11 @@
          lugar junto al cuadro, nunca encima. Decisión 145 (docs/decisiones/145-enviar-siempre-a-la-vista-y-la-roca-en-su-lugar.md) */
       "#sa-nav-root .san-chat.cvt>form>.cv-pil .cv-env{display:grid}#sa-nav-root .san-chat.cvt>form:not(.lleno)>.cv-pil .cv-env{opacity:.35;pointer-events:none}",
       "#sa-nav-root .san-chat.cvt>form:not(.lleno)>.cv-pil .cv-campo{white-space:nowrap;overflow:hidden}#sa-nav-root .san-chat.cvt>form:not(.lleno)>.cv-pil .cv-campo::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}",
-      "@media (max-width:430px){#sa-nav-root .san-chat.cvt>form>.cv-pil .cv-pb{width:33px}#sa-nav-root .san-chat.cvt>form>.cv-pil .cv-pb::after{inset:-1px -6px}#sa-nav-root .san-chat.cvt>form>.cv-pil .cv-env{width:38px;height:38px;margin:1px 0}#sa-nav-root .san-chat.cvt>form>.cv-pil .cv-campo{padding-left:4px;padding-right:4px}}",
+      /* con Mejorar junto a Enviar (Decisión 153) hay un botón más: en el teléfono van a 30 px (toque de 44 con ::after) y, en
+         el más angosto (hasta 340 px), la cámara se aparta: la foto sigue en la imagen (su menú trae Foto, y el iPhone ofrece la cámara) */
+      "@media (max-width:430px){#sa-nav-root .san-chat.cvt>form>.cv-pil .cv-pb{width:30px}#sa-nav-root .san-chat.cvt>form>.cv-pil .cv-pb::after{inset:-1px -7px}#sa-nav-root .san-chat.cvt>form>.cv-pil .cv-env{width:36px;height:36px;margin:2px 0}",
+      "@media (max-width:340px){#sa-nav-root .san-chat.cvt>form>.cv-pil .cv-cam{display:none}}",
+      "@media (max-width:430px){#sa-nav-root .san-chat.cvt>form>.cv-pil .cv-campo{padding-left:4px;padding-right:4px}}",
       /* sin .cvt (Notificaciones o Pendientes encima, o el chat cerrado) las piezas no se ven ni se animan: no salen dobles */
       "#sa-nav-root .san-chat:not(.cvt)>.cv-fondo,#sa-nav-root .san-chat:not(.cvt)>.cv-arriba,#sa-nav-root .san-chat:not(.cvt)>form>.cv-pil{display:none}",
       "#sa-nav-root .san-chat.cvt .san-fijado{width:auto;margin:2px 14px 6px;border:0;border-radius:22px;color:#3E3F3F;" + p.claroLiviano + ";box-shadow:0 18px 40px -26px rgba(40,25,25,.55)}",

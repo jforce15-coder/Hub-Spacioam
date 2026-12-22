@@ -214,7 +214,7 @@
     return { cerrar: cerrar };
   }
 
-  /* ── El trío junto a Enviar (Decisión 153, docs/decisiones/153-trio-junto-a-enviar.md) ───────────
+  /* ── El trío junto a Enviar (Decisión 153 (docs/decisiones/153-trio-junto-a-enviar.md)) ───────────
      Juan eligió que en todo chat, junto a Enviar, estén SIEMPRE Mejorar y Nota de voz. Una sola lógica para todas las
      pantallas (sa-nav, la píldora C de alma-chatvoz, la Bandeja, Conversaciones y «Alma aquí»):
      SAComp.mejorar({ campo, donde, poner, marca, nope }) → mejora lo escrito con Alma (ALMA.mejorarTexto) y lo deja en el

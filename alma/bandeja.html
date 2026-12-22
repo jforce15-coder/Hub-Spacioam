@@ -568,7 +568,7 @@
     var ta = el("textarea"); ta.rows = 1; ta.placeholder = notaModo ? "Nota para el equipo…" : "Escribe…"; ta.setAttribute("aria-label", notaModo ? "Nota interna" : "Mensaje");
     ta.oninput = function () { ta.style.height = "auto"; ta.style.height = Math.min(160, ta.scrollHeight) + "px"; env.disabled = !ta.value.trim(); };
     cu.appendChild(ta);
-    /* Junto a Enviar, siempre Nota de voz y Mejorar (Decisión 153, docs/decisiones/153-trio-junto-a-enviar.md). Aquí la nota de
+    /* Junto a Enviar, siempre Nota de voz y Mejorar (Decisión 153 (docs/decisiones/153-trio-junto-a-enviar.md)). Aquí la nota de
        voz queda ESCRITA en el cuadro (modo «cuadro»): va a un huésped o al equipo, y Airbnb y Booking no aceptan audio; nada
        sale sin que lo revises y toques Enviar. Mejorar nunca envía. */
     if (window.SAComp && SAComp.trio) {

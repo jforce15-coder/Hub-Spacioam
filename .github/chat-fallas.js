@@ -11,6 +11,8 @@
       de la respuesta. El pedido de un mensaje sale del Hub (mensajePedido_).
    4. El chat escrito se viste con las piezas del chat de voz (js/alma-chatvoz.js, vestir; Decisión 135), sin capa con
       !important, y la cabecera y la caja de sa-nav son piezas separadas (data-pieza).
+   5. Enviar siempre a la vista y la roca en su lugar (Decisión 145).
+   6. Junto a Enviar, siempre Nota de voz y Mejorar en todo chat; Mejorar nunca envía (Decisión 153).
    node .github/chat-fallas.js [raíz] */
 const fs = require('fs'), path = require('path');
 const R = process.argv[2] || path.join(__dirname, '..');
@@ -100,4 +102,20 @@ ok(/class="san-env" aria-label="Enviar" aria-disabled="true"/.test(NAV), '5 · E
 ok(/\.san-chat\.cvt>form>\.cv-pil \.cv-env\{display:grid\}/.test(CV) && /form:not\(\.lleno\)>\.cv-pil \.cv-env\{opacity:[^}]*pointer-events:none\}/.test(CV), '5 · Enviar de la píldora del chat escrito se ve siempre; vacío, apagado y sin tocar', 'js/alma-chatvoz.js');
 ok(!/form:not\(\.lleno\)>\.cv-pil \.cv-emo\{display:none\}/.test(CV) && !/form:not\(\.lleno\) \.san-emo\{display:none\}/.test(NAV), '5 · la píldora sigue siendo la C (Decisión 106): el emoji no se esconde con el cuadro vacío', 'js/alma-chatvoz.js');
 ok(/aria-disabled", f\.classList\.contains\("lleno"\)/.test(CV) && /envListo\(f, y\)/.test(NAV), '5 · Enviar de la píldora nace con su estado y, al escribir o borrar, dice si se puede tocar (envListo)');
+
+/* 6 · El trío junto a Enviar: en todo chat, siempre Nota de voz y Mejorar (Juan, banco «Cómo se ven los chats», 17-dic-2026).
+   Decisión 153 (docs/decisiones/153-trio-junto-a-enviar.md) */
+const COMP = leer('js/sa-compositor.js'), BAN = leer('alma/bandeja.html'), CONV = leer('alma/conversaciones.html'), AQUI = leer('alma/index.html');
+ok(/w\.SAComp = \{[^}]*mejorar: mejorar, nota: nota, trio: trio/.test(COMP) && (COMP.match(/function mejorar\(o\)/g) || []).length === 1 && (COMP.match(/function trio\(o\)/g) || []).length === 1,
+  '6 · sa-compositor.js tiene una sola mejorar, nota y trio, y las exporta (SAComp)', 'js/sa-compositor.js');
+const mej = (() => { const i = COMP.indexOf('function mejorar(o)'); return i < 0 ? '' : COMP.slice(i, COMP.indexOf('\n  function sumar', i)); })();
+ok(!!mej && !/enviar|submit|\.click\(\)/i.test(mej), '6 · Mejorar nunca envía: SAComp.mejorar solo pone el texto en el cuadro', 'js/sa-compositor.js');
+ok(/class="san-pb san-mic san-nota" aria-label="Nota de voz"/.test(NAV) && /class="san-pb san-mejorar" aria-label="Mejorar tu texto"[^>]*aria-disabled="true"/.test(NAV) && /SAComp\.mejorar\(/.test(NAV) && /SAComp\.nota\(/.test(NAV),
+  '6 · el cuadro de sa-nav trae Nota de voz y Mejorar (nace apagado) junto a Enviar, con la lógica de SAComp');
+ok(!/san-nota\{display:none|san-mejorar\{display:none|lleno[^"]*\.san-(nota|mejorar)\{display:none/.test(NAV), '6 · ninguna regla de sa-nav esconde Nota de voz o Mejorar');
+ok(/class="cv-pb cv-mejorar"/.test(CV) && /b\("\.cv-mejorar", "mejorar"\)/.test(CV) && !/\.cv-mic,[^"]*\{display:none\}|\.cv-mic\{display:none\}|\.cv-mejorar[^{"]*\{display:none\}/.test(CV),
+  '6 · la píldora C trae Mejorar junto a Enviar y nada esconde el micrófono (Nota de voz) ni Mejorar', 'js/alma-chatvoz.js');
+ok(/SAComp\.trio\(\{[^}]*modo: "cuadro"/.test(BAN) && /sa-compositor\.js\?v=/.test(BAN), '6 · la Bandeja trae el trío y su nota de voz queda escrita en el cuadro (modo «cuadro»: nunca sale sola a un huésped)', 'alma/bandeja.html');
+ok(/SAComp\.trio\(/.test(CONV) && /sa-compositor\.js\?v=/.test(CONV), '6 · Conversaciones trae el trío', 'alma/conversaciones.html');
+ok(/SAComp\.trio\(/.test(AQUI) && !/id="mic"/.test(AQUI), '6 · «Alma aquí» trae el trío (Nota de voz reemplaza al micrófono que dictaba)', 'alma/index.html');
 process.exit(fallo);

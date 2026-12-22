@@ -4002,7 +4002,7 @@
       '<button type="button" class="san-pb san-emo" aria-label="Emoji" aria-haspopup="true" aria-expanded="false">' + svg('<circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2a4.2 4.2 0 0 0 7 0"/><circle cx="9.3" cy="10" r=".9" fill="currentColor"/><circle cx="14.7" cy="10" r=".9" fill="currentColor"/>', 22) + '</button>' +
       '<button type="button" class="san-pb san-mas" aria-label="Foto, archivo y plantillas">' + svg('<rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.7"/><path d="M20.5 15.5l-5-5-9 9"/>', 22) + '</button>' +
       /* El trío junto a Enviar (Decisión 153): Nota de voz y Mejorar, siempre a la vista (Mejorar, vacío, apagado). */
-      '<button type="button" class="san-pb san-nota" aria-label="Nota de voz" title="Nota de voz">' + svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', 22) + '</button>' +
+      '<button type="button" class="san-pb san-mic san-nota" aria-label="Nota de voz" title="Nota de voz">' + svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>', 22) + '</button>' +
       '<button type="button" class="san-pb san-mejorar" aria-label="Mejorar tu texto" title="Mejorar" aria-disabled="true">' + svg('<path d="M10 4.5l1.6 4.4 4.4 1.6-4.4 1.6L10 16.5l-1.6-4.4-4.4-1.6 4.4-1.6z"/><path d="M17.5 3v4M15.5 5h4M18 15.5v3M16.5 17h3"/>', 22) + '</button>' +
       '<button type="submit" class="san-env" aria-label="Enviar" aria-disabled="true">' + svg('<path d="M12 19V5M6 11l6-6 6 6"/>', 20) + '</button>' +
       '<div class="san-emojis" role="dialog" aria-label="Emojis" hidden></div></div>' +
@@ -4112,14 +4112,15 @@
       x.onclick = function () { var t = x.getAttribute("data-s"); if (x.getAttribute("data-y")) { chatEnviar(t); return; } i.value = t; crecer(); try { i.focus(); i.setSelectionRange(t.length, t.length); } catch (e) {} };
     });
     /* La roca: 1 toque mejora tu texto (ALMA.mejorarTexto) · 2 toques, hablar con Alma. Sin texto, 1 toque no hace nada. */
-    /* Mejorar (el botón junto a Enviar y el 1 toque de la roca): una sola lógica, SAComp.mejorar (Decisión 153). Nunca envía. */
+    /* Mejorar (el botón junto a Enviar y el 1 toque de la roca): una sola lógica, SAComp.mejorar. Nunca envía.
+       Decisión 153 (docs/decisiones/153-trio-junto-a-enviar.md) */
     var toques = 0, toqT = 0;
     var mejorar = function () {
       if (!i.value.trim() || f.classList.contains("mejorando")) { nope(); return; }
       conComp(function () {
         w.SAComp.mejorar({ campo: i, caja: f, donde: { pagina: "Chat con Alma", etiqueta: "Mensaje para Alma" }, nope: nope,
           poner: function (t) { i.value = t; crecer(); try { i.focus(); } catch (x) {} },
-          marca: function (on) { hace("mejorando", on); f.classList.toggle("mejorando", on); if (mejB) mejB.setAttribute("aria-busy", on ? "true" : "false"); } });
+          marca: function (on) { if (on) hace("mejorando", true); else hace("mejorando", false); f.classList.toggle("mejorando", on); if (mejB) mejB.setAttribute("aria-busy", on ? "true" : "false"); } });
       });
     };
     if (mejB) mejB.onclick = mejorar;

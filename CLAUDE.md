@@ -45,7 +45,7 @@ los bots de prueba prueban la versión publicada y, si encuentran algo, abren el
 corto. Nada lento (bots, navegadores) va como requisito antes de unir; la única revisión de subagentes antes del PR es el Consejo.
 **Consejo de expertos** (Juan, 18-dic-2026; Decisión 114): todo trabajo, antes del PR y antes de decirle «listo» a Juan,
 pasa por `/consejo`: 2 personas con su profesión y 1 ronda, en paralelo y con contexto limpio, que entre las dos cubren las áreas
-del trabajo (una tercera, de seguridad, solo con llaves, dinero, envíos o datos privados; Juan, 22-dic-2026: más rápido), y una
+del trabajo (una tercera, de seguridad, solo con llaves, dinero, envíos, datos privados, sesiones o roles; Juan, 22-dic-2026: más rápido), y una
 presidencia que dice qué arreglar. Su bloque va en la Evidencia del PR (hay un check).
 Antes de subir, corre `node .github/revisar-local.js` (~6 s; dice «OK» o solo lo que falla); el hook lo corre solo en cada `git push`.
 **Herramientas de la sesión** (`.claude/`): `/kit` para elegir el proceso del pedido (y `/kit-nuevo` si falta uno); `/checkpoint` al empezar, antes de un cambio grande y al terminar (estado al registro de

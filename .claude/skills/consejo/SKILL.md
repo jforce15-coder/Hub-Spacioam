@@ -1,6 +1,6 @@
 ---
 name: consejo
-description: "Úsalo antes de entregar CUALQUIER trabajo a Juan (antes de abrir el PR, antes de decir «listo» y antes de mandarle un resultado): reúne al Consejo de expertos: 2 personas con su profesión, en 1 ronda, que entre las dos cubren las áreas del trabajo (UI/UX, diseño y sistema de estilo de Alma, imágenes, interfaz por plataforma, funcionalidad, funciones de Alma, memoria, rendimiento, marketing, calidad) y revisan en paralelo con contexto limpio (una tercera, de seguridad, solo con llaves, dinero, envíos o datos privados); una presidencia junta los hallazgos y dice qué arreglar. Deja el bloque «Consejo» para la Evidencia del PR."
+description: "Úsalo antes de entregar CUALQUIER trabajo a Juan (antes de abrir el PR, antes de decir «listo» y antes de mandarle un resultado): reúne al Consejo de expertos: 2 personas con su profesión, en 1 ronda, que entre las dos cubren las áreas del trabajo (UI/UX, diseño y sistema de estilo de Alma, imágenes, interfaz por plataforma, funcionalidad, funciones de Alma, memoria, rendimiento, marketing, calidad) y revisan en paralelo con contexto limpio (una tercera, de seguridad, solo con llaves, dinero, envíos, datos privados, sesiones o roles); una presidencia junta los hallazgos y dice qué arreglar. Deja el bloque «Consejo» para la Evidencia del PR."
 argument-hint: "[tipo: pagina|app|backend|voz|imagen|marketing|documento] [lo que se entrega]"
 ---
 
@@ -36,6 +36,7 @@ consejo pierde sentido». Menos personas, la misma lista: cada una lleva tambié
 4. **Tercera, solo si toca llaves, dinero, envíos, datos privados, sesiones o roles:** el agente `revisor-seguridad`, a la vez que
    las otras dos. Va en el bloque como «Seguridad».
 5. **Una vez por trabajo:** un arreglo pequeño, un choque con `main` o un texto cambiado después no vuelve a sentar al Consejo.
+   **Seguridad es la excepción:** si el cambio, o un arreglo posterior, toca uno de sus casos, revisa siempre, aunque sea chico o «no aplique».
 
 ## 2. La ronda: en paralelo, con contexto limpio
 

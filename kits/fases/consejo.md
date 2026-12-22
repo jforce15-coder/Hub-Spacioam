@@ -1,6 +1,6 @@
 # Fase: Consejo
 
-**Qué hace:** Pasar lo construido por el Consejo de expertos (`/consejo`, Decisión 114): 2 personas (y seguridad solo con llaves, dinero, envíos o datos privados) revisan en paralelo con contexto limpio y la presidencia dice qué arreglar; lo CRÍTICO y ALTO se arregla y se comprueba antes de entregar, sin otra ronda.
+**Qué hace:** Pasar lo construido por el Consejo de expertos (`/consejo`, Decisión 114): 2 personas (y seguridad solo con llaves, dinero, envíos, datos privados, sesiones o roles) revisan en paralelo con contexto limpio y la presidencia dice qué arreglar; lo CRÍTICO y ALTO se arregla y se comprueba antes de entregar, sin otra ronda.
 
 **Hecha cuando:** El «Resultado» del Consejo dice OK, sin CRÍTICO ni ALTO abiertos, y su bloque está en la Evidencia del PR.
 

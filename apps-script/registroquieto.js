@@ -78,6 +78,7 @@ function regQuietoRevisar_(o) {
 /* Reintentar o Cerrar desde el aviso (mensajeResponder_, mensajes.js). null si la opción no es de este aviso. */
 function regQuietoResponder_(adm, avisoId, opcion) {
   if (opcion !== 'Reintentar' && opcion !== 'Cerrar') return null;
+  if (typeof esAdminPrincipal_ === 'function' && !esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal atiende este aviso.' };
   var m = /^rq:(q[a-z0-9]{3,20})$/.exec(String(avisoId || '')); if (!m) return null;
   /* Un solo toque: la tanda se toma con el candado y se borra antes de actuar, así dos toques a la vez no reintentan ni cierran
      dos veces. El candado se suelta antes de cerrar (regCierreAplicar_ toma el suyo). */
@@ -94,7 +95,10 @@ function regQuietoResponder_(adm, avisoId, opcion) {
   }
   var hechos = 0;
   MICRO_LEIDAS_ = null;
-  microFilasTodas_().filter(function (f) { return tanda.ids.indexOf(f.id) >= 0; }).forEach(function (f) {
+  /* Solo lo que sigue quieto de verdad: el aviso vive días y en ese rato algo pudo unirse, cerrarse o pasar a esperar a Juan
+     (relanzarlo abriría un PR y un gasto nuevos). Se vuelve a pasar la fila fresca por la misma regla, sin lo ya avisado. */
+  var sigueQuieto = function (f) { return regQuietoElegir_([f], Date.now(), {}, RQZ_HORAS_).length > 0; };
+  microFilasTodas_().filter(function (f) { return tanda.ids.indexOf(f.id) >= 0 && sigueQuieto(f); }).forEach(function (f) {
     var mp = /^mp:(.+)$/.exec(String(f.sesion || '')), micro = f.origen !== REG_ORIGEN_SESION_ ? f.id : mp ? mp[1] : '';
     try {
       if (micro) {
@@ -103,6 +107,7 @@ function regQuietoResponder_(adm, avisoId, opcion) {
         return;
       }
       colaSesionGuardar_(f.id, function (x) {
+        if (!sigueQuieto(x)) return false;   // se movió mientras tanto: no se reabre
         x.estado = 'en trabajo'; x.quien_espera = 'sesión'; x.sesion = '';
         x.ajustes = (x.ajustes || []).concat([{ ts: Date.now(), de: 'juan', texto: RQZ_REINTENTO_ }]);
         return true;

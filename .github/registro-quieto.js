@@ -67,7 +67,7 @@ if (elegir) {
     paraClaudeCrear_: (adm, inp) => { claude.push(inp); return { ok: true }; },
     colaSesionGuardar_: (id, cambiar) => { const f = filas.find(x => x.id === id); if (f && cambiar(f)) f.guardado = true; },
     regCierreAplicar_: (l, tanda, P, o) => { cierre.push({ l, tanda, o }); return l.length; },
-    candadoTomar_: () => () => {}
+    candadoTomar_: () => () => {}, adminsOp_: () => [{ email: 'juan@x', principal: true }]
   });
   const r0 = X('regQuietoRevisar_({ ensayo: true, ahora: ' + ahora + ' })');
   ok(r0.quietos === 3 && !avisos.length && !mem.RQZ_DIA, '2 · el ensayo cuenta 3 y no avisa ni marca el día');
@@ -87,14 +87,18 @@ if (elegir) {
   ok(rap.map(o => o.texto).join(' · ') === 'Ver · Reintentar · Cerrar' && rap[0].ir && rap[0].recomendada, '2 · sus respuestas rápidas: Ver (abre, la recomendada) · Reintentar · Cerrar');
   const id = avisos[0].id;
   ok(X("regQuietoResponder_({}, '" + id + "', 'Ver')") === null, '2 · Ver no es una respuesta: lo hace la página');
-  const re = X("regQuietoResponder_({ email: 'juan@x' }, '" + id + "', 'Reintentar')");
-  ok(re.ok && claude.length === 2 && claude.some(c => c.micro === 'mp9') && claude.some(c => c.micro === 'mp3') && filas[0].guardado && filas[0].quien_espera === 'sesión' && filas[0].sesion === '', '2 · Reintentar: lo de Claude vuelve como ajuste del mismo trabajo; lo de una sesión, a la fila de la sesión automática');
-  const re2 = X("regQuietoResponder_({ email: 'juan@x' }, '" + id + "', 'Cerrar')");
+  ok(!X("regQuietoResponder_({ email: 'otro@x', principal: false }, '" + id + "', 'Reintentar')").ok && !claude.length, '2 · otro administrador no reintenta ni cierra');
+  const mov = filas[2].ajustes; filas[2].ajustes = [{ de: 'claude', ts: Date.now(), texto: 'Avancé' }];   // mp3 se movió después del aviso
+  const re = X("regQuietoResponder_({ email: 'juan@x', principal: true }, '" + id + "', 'Reintentar')");
+  ok(re.ok && claude.length === 1 && !claude.some(c => c.micro === 'mp3'), '2 · Reintentar no relanza lo que se movió después del aviso');
+  filas[2].ajustes = mov;
+  ok(re.ok && claude.some(c => c.micro === 'mp9') && filas[0].guardado && filas[0].quien_espera === 'sesión' && filas[0].sesion === '', '2 · Reintentar: lo de Claude vuelve como ajuste del mismo trabajo; lo de una sesión, a la fila de la sesión automática');
+  const re2 = X("regQuietoResponder_({ email: 'juan@x', principal: true }, '" + id + "', 'Cerrar')");
   ok(!re2.ok && !cierre.length, '2 · un segundo toque no cierra ni reintenta otra vez');
   /* Cerrar en otra tanda */
   filas.forEach(f => { f.actualizado = ahora; });
   X('regQuietoRevisar_({ ahora: ' + (ahora + 50 * H) + ', forzar: true })');
-  const id2 = avisos[avisos.length - 1].id, ce = X("regQuietoResponder_({ email: 'juan@x' }, '" + id2 + "', 'Cerrar')");
+  const id2 = avisos[avisos.length - 1].id, ce = X("regQuietoResponder_({ email: 'juan@x', principal: true }, '" + id2 + "', 'Cerrar')");
   ok(avisos.length === 2 && ce.ok && cierre.length === 1 && cierre[0].o.sinAviso && /Juan/.test(cierre[0].o.texto) && cierre[0].tanda === id2.slice(3), '2 · Cerrar: con la tanda del cierre (Reabrir la deja como estaba), sin otro aviso');
 }
 

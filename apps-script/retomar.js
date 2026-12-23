@@ -169,7 +169,7 @@ function vozColaLock_() { try { var l = LockService.getUserLock(); if (l) return
 /* Las dos mitades de guardar un turno a medias (la llamada que se corta y la IA que se cae, iaRetomaGuardar_ en ia.js):
    seguirEstadoGuardar_ deja el turno en la caché (6 h) y da su id; seguirEncolar_ lo pone en VOZ_SEGUIR con su disparador
    («ya»: hay uno programado, «disp»: lo programó, '': no se pudo) y lanza si el candado está ocupado.
-   Decisión 180 (docs/decisiones/180-retoma-donde-quedo.md) */
+   Decisión 183 (docs/decisiones/183-retoma-donde-quedo.md) */
 function seguirEstadoGuardar_(o) {
   var id = 'sg' + Date.now().toString(36) + Math.floor(Math.random() * 1e4), s = JSON.stringify(o), partes = {}, n = 0;
   for (var i = 0; i < s.length; i += 90000) partes[id + '_' + (n++)] = s.slice(i, i + 90000);
@@ -273,7 +273,7 @@ function vozSeguirPronto() {
       it = cola.shift(); p.setProperty('VOZ_SEGUIR', JSON.stringify(cola));
     } finally { soltar(); }
     if (!it) return;
-    var sigue = iaSigueLeer_().some(function (x) { return x.id === it.id; }); if (sigue) iaSigueEmpieza_(it.id);   // si esta ejecución se corta, se avisa una vez (ia.js). Decisión 180 (docs/decisiones/180-retoma-donde-quedo.md)
+    var sigue = iaSigueLeer_().some(function (x) { return x.id === it.id; }); if (sigue) iaSigueEmpieza_(it.id);   // si esta ejecución se corta, se avisa una vez (ia.js). Decisión 183 (docs/decisiones/183-retoma-donde-quedo.md)
     var o = vozSeguirLeer_(it.id), adm = o && adminsOp_().filter(function (a) { return a.email === o.email; })[0];
     if (!adm) continue;
     if (o.orb_pend && o.orb) {   // el anillo que el corte ya no crea dentro de la llamada (guardia 18-dic-2026, Decisión 070)
@@ -302,7 +302,7 @@ function vozSeguirPronto() {
        pedido guardado antes de este cambio: el de la app con su texto (como antes); el de la llamada, sin sí. */
     envioFondoPoner_([o.juan !== undefined ? o.juan : o.app ? String(o.pedido || '') : '']);
     VOZID_FONDO_VOZ_ = !o.app;   // el turno cortado de la llamada (no el de la app): Voice ID mira (vozid.js). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
-    if (o.retoma) {   // se cayó la IA a media tarea (iaRetomaGuardar_, ia.js): los mismos frenos que tenía ese turno. Decisión 180 (docs/decisiones/180-retoma-donde-quedo.md)
+    if (o.retoma) {   // se cayó la IA a media tarea (iaRetomaGuardar_, ia.js): los mismos frenos que tenía ese turno. Decisión 183 (docs/decisiones/183-retoma-donde-quedo.md)
       VOZID_FONDO_VOZ_ = !!o.voz;
       var dijo = seguirDijoOtra_(adm, o);
       ENVIO_TARDE_ = o.tarde || (Date.now() - o.retoma > IA_COLA_HORAS_ * 3600000 ? ENVIO_POR_TARDE_ : dijo ? ENVIO_POR_DIJO_ : envioConError_(o.msgs) ? ENVIO_POR_ERROR_ : '');   // su sí era para ese momento
@@ -336,7 +336,7 @@ function vozSeguirPronto() {
   try { if (JSON.parse(p.getProperty('VOZ_SEGUIR') || '[]').length) ScriptApp.newTrigger('vozSeguirPronto').timeBased().after(5000).create(); } catch (e) { console.error('vozSeguirPronto sigue: ' + e); }   // lo que falta, en otra ejecución
 }
 /* Lo que la persona escribió en su chat después de este pedido (o de la última vez que se miró), por cualquier canal: ['…'], o null si
-   nada. Si no se puede leer, cuenta como que sí dijo algo. Decisión 180 (docs/decisiones/180-retoma-donde-quedo.md) */
+   nada. Si no se puede leer, cuenta como que sí dijo algo. Decisión 183 (docs/decisiones/183-retoma-donde-quedo.md) */
 function seguirDijoOtra_(adm, o) {
   try {
     var ped = String(o.pedido || '').trim(), es = function (x) { var t = String(x.texto || '').replace(/ \(en segundo plano\)$/, '').trim(); return !!t && ped.slice(-t.length) === t; };
@@ -355,7 +355,7 @@ function seguirRetomaMsgs_(o, dijo) {
     (dijo && dijo.length ? '\n(Mientras tanto, la misma persona escribió esto en su chat; si cambia o cancela este pedido, hazle caso: «' + dijo.join('» · «') + '».)' : '') });
 }
 var SEGUIR_CANAL_MARCA_ = '\n\nCAMBIO DE CANAL: ';
-/* chat: lo que se cayó con la IA (Decisión 180), no una llamada que tardaba. */
+/* chat: lo que se cayó con la IA (Decisión 183), no una llamada que tardaba. */
 function vozSeguirCanal_(chat) {
   return SEGUIR_CANAL_MARCA_ + (chat ? 'sigues por detrás algo que dejaste a medias (tu inteligencia dejó de responder y le dijiste que lo seguías al volver). ' : 'la llamada ya terminó (tardaba demasiado y le dijiste que lo seguías por detrás). ') + 'Termina el pedido y escribe tu respuesta final completa y ordenada (líneas con ·, sin markdown: nada de **, # ni ---): le llega tal cual a él por escrito y su primera frase se le dice al oído. ' +
     'Si te pidió que le mandes información, tu respuesta ES ese envío: no uses herramientas para escribirle. Si algo no se pudo, dilo claro.';

@@ -1,4 +1,4 @@
-# 180 · Si la IA se cae a media tarea, Alma sigue donde quedó
+# 183 · Si la IA se cae a media tarea, Alma sigue donde quedó
 **Estado:** vigente
 **Fecha:** 23-dic-2026 · **Quién decidió:** Juan (que siga donde quedó) · Claude (técnica: cómo)
 

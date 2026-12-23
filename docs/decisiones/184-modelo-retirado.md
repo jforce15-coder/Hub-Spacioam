@@ -1,4 +1,4 @@
-# 181 · Si Claude retira un modelo, Alma sigue con su equivalente y avisa una vez
+# 184 · Si Claude retira un modelo, Alma sigue con su equivalente y avisa una vez
 **Estado:** vigente
 **Fecha:** 23-dic-2026 · **Quién decidió:** Juan (que Alma no se quede muda) · Claude (técnica: cómo)
 

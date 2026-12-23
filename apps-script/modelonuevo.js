@@ -16,7 +16,7 @@ function modeloNuevoLista_() {
 function modeloDe_(funcion, actual) {
   return modeloNuevoLista_().indexOf(funcion) < 0 ? actual : modeloEquivale_(actual) || actual;
 }
-/* El equivalente de un modelo, o ''. Lo usa también la escalera (ia.js) cuando Claude dice que el de siempre ya no existe. Decisión 181 (docs/decisiones/181-modelo-retirado.md) */
+/* El equivalente de un modelo, o ''. Lo usa también la escalera (ia.js) cuando Claude dice que el de siempre ya no existe. Decisión 184 (docs/decisiones/184-modelo-retirado.md) */
 function modeloEquivale_(actual) {
   var m = MODELO_NUEVO_MAPA_.filter(function (x) { return x[0].test(String(actual)); })[0];
   return m ? m[1] : '';

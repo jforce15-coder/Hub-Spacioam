@@ -1,4 +1,4 @@
-/* La IA se cae a media tarea y Alma sigue donde quedó (Decisión 180; ia.js, retomar.js, agente.js), con el código de verdad y dobles
+/* La IA se cae a media tarea y Alma sigue donde quedó (Decisión 183; ia.js, retomar.js, agente.js), con el código de verdad y dobles
    de internet, caché, propiedades y disparadores:
    1. se cae después de una acción y vuelve: la acción corre UNA vez y termina; quitando el paso de la cola, esta prueba cae;
    2. dos caídas seguidas; 3. vuelve por Google Cloud, con y sin razonamiento guardado;

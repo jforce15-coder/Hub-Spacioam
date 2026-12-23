@@ -270,7 +270,7 @@ function iaCuerpoLimpio_(cuerpo) {
 /* ── El modelo de siempre se retiró ── Claude contesta 404 «model: …» y todo lo que lo usa se quedaba mudo. El mismo pedido va con su
    equivalente (MODELO_NUEVO_MAPA_, modelonuevo.js: la única lista) y con el cuerpo que ese acepta, y Juan recibe un solo aviso por
    modelo. Cambia quién escribe, no el proceso: la respuesta a un huésped sigue pasando por verificar_.
-   Decisión 181 (docs/decisiones/181-modelo-retirado.md) */
+   Decisión 184 (docs/decisiones/184-modelo-retirado.md) */
 var IA_RETIRADOS_ = {};   // los que ya dijeron que no en esta ejecución: van directo al equivalente
 function iaRetirado_(codigo, texto, modelo) {
   if (Number(codigo) !== 404 || typeof modeloEquivale_ !== 'function') return '';
@@ -367,7 +367,7 @@ function iaSinCerebro_(adm, ctx, msgs, est) {
   if (AGENTE_PERMITIDAS_) return IA_SIN_CEREBRO_LLENA_;   // un turno con herramientas limitadas: la cola corre con todas
   var canal = AGENTE_CANAL_, fondo = !!ENVIO_FONDO_, voz = !!VOZID_FONDO_VOZ_ || !!VOZID_CANALES_[canal];
   var dicho = !fondo && canal !== 'llamada' && ENVIO_TURNO_ ? ENVIO_TURNO_ : AGENTE_TEXTO_;   // en la voz, el pedido que armó ella
-  var espera = !fondo && canal !== 'segundo_plano' && canal !== PARA_ALMA_CANAL_ && iaColaEsperan_(adm.email).some(function (x) { return x.pedido !== envioSinMarca_(AGENTE_TEXTO_); });   // Decisión 180 (docs/decisiones/180-retoma-donde-quedo.md)
+  var espera = !fondo && canal !== 'segundo_plano' && canal !== PARA_ALMA_CANAL_ && iaColaEsperan_(adm.email).some(function (x) { return x.pedido !== envioSinMarca_(AGENTE_TEXTO_); });   // Decisión 183 (docs/decisiones/183-retoma-donde-quedo.md)
   if (SEGUIR_TURNO_ || AGENTE_TEXTO_.length > IA_PEDIDO_MAX_ || iaTraeAdjunto_(msgs) || iaPedidoSuelto_(dicho, fondo || canal === 'segundo_plano' ? '' : iaUltimaDeAlma_(msgs))) return espera ? IA_ESPERA_SOLO_ : IA_SIN_CEREBRO_SUELTO_;
   if (voz && vozIdUltimaOtra_(adm)) return IA_SIN_CEREBRO_LLENA_;   // pudo pedirlo otra voz, y esa huella dura 10 min. Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
   if (!iaColaPoner_(adm, AGENTE_TEXTO_, canal, { juan: iaJuanTurno_(), voz: voz, privado: !!ctx.privado })) return espera ? IA_ESPERA_SOLO_ : IA_SIN_CEREBRO_LLENA_;
@@ -380,7 +380,7 @@ function iaJuanTurno_() {
 /* ── Se cayó con algo ya hecho: sigue donde quedó ── msgs ya trae el resultado de cada herramienta: se guarda el turno entero en la
    caché (seguirEstadoGuardar_, retomar.js) y en IA_COLA un ítem con sg: su id. Al volver, iaColaRetomar se lo pasa a
    vozSeguirPronto, que lo saca antes de seguir: cada turno guardado se sigue una sola vez. → true si quedó guardado; en la duda, no.
-   IA_RETOMA = 0 en las Propiedades lo apaga. Decisión 180 (docs/decisiones/180-retoma-donde-quedo.md) */
+   IA_RETOMA = 0 en las Propiedades lo apaga. Decisión 183 (docs/decisiones/183-retoma-donde-quedo.md) */
 var IA_RETOMA_MS_ = 5 * 3600000;   // la caché dura 6 h: si la IA vuelve después, no alcanza
 function iaRetomaGuardar_(adm, ctx, msgs, est) {
   try {
@@ -415,7 +415,7 @@ function iaColaEsperan_(email) {
 }
 /* ── Los turnos a medias que ya salieron de la cola ── IA_SIGUE: [{ id, orb, email, pedido, dicho, t, … }], corto. Se anota antes de
    sacarlo de IA_COLA y se borra después de su salida (vozSeguirPronto): si Google corta la ejecución, aquí queda qué se hizo y se
-   avisa una vez, sin repetir nada. ini: ya empezó; t = 0: venció. Decisión 180 (docs/decisiones/180-retoma-donde-quedo.md) */
+   avisa una vez, sin repetir nada. ini: ya empezó; t = 0: venció. Decisión 183 (docs/decisiones/183-retoma-donde-quedo.md) */
 function iaSigueLeer_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('IA_SIGUE') || '[]'); } catch (e) { return []; } }
 /* fn recibe la lista y devuelve la nueva. → false si no se pudo guardar. */
 function iaSigueCambia_(fn) {
@@ -592,7 +592,7 @@ function iaColaRetomar() {
     if (!it) break;
     var adm = adminsOp_().filter(function (a) { return a.email === it.email; })[0];
     if (!adm) { p.deleteProperty('IA_COLA_CURSO'); continue; }
-    if (it.sg) {   // un turno a medias: lo sigue vozSeguirPronto desde sus resultados, nunca opAgente_ desde cero. Decisión 180 (docs/decisiones/180-retoma-donde-quedo.md)
+    if (it.sg) {   // un turno a medias: lo sigue vozSeguirPronto desde sus resultados, nunca opAgente_ desde cero. Decisión 183 (docs/decisiones/183-retoma-donde-quedo.md)
       if (seguirEstadoHay_(it.sg)) try { if (!seguirEncolar_(it.sg, it.email)) yo = true; } catch (e) {   // el candado ocupado: vuelve a la cola; si tampoco se puede, queda en curso y lo devuelve el rescate
         console.error('iaColaRetomar sg: ' + e); if (iaColaDevolver_(it)) { iaSigueQuitar_(it.sg); p.deleteProperty('IA_COLA_CURSO'); iaColaProgramar_(2); } return;
       }   // si acaba de vencer, lo avisa iaSigueRevisar_
@@ -602,7 +602,7 @@ function iaColaRetomar() {
     SP_SALIDA_ = {};
     AGENTE_CANAL_ = 'segundo_plano'; AGENTE_TEXTO_ = it.pedido; AGENTE_PEDIDO_ = it.pedido;
     IA_COLA_ACTUAL_ = 'lee'; envioFondoPoner_([tarde ? '' : it.juan !== undefined ? it.juan : it.pedido], tarde); if (it.voz) VOZID_FONDO_VOZ_ = true;   // vacío = no hay sí; la guardia de envíos, con sus palabras de ese pedido (envioconfirma.js)
-    if (!tarde && typeof seguirDijoOtra_ === 'function' && seguirDijoOtra_(adm, { pedido: it.pedido, t_guardado: it.t })) ENVIO_TARDE_ = ENVIO_POR_DIJO_;   // escribió algo más después de pedirlo, o no se pudo leer su chat (retomar.js). Decisión 180 (docs/decisiones/180-retoma-donde-quedo.md)
+    if (!tarde && typeof seguirDijoOtra_ === 'function' && seguirDijoOtra_(adm, { pedido: it.pedido, t_guardado: it.t })) ENVIO_TARDE_ = ENVIO_POR_DIJO_;   // escribió algo más después de pedirlo, o no se pudo leer su chat (retomar.js). Decisión 183 (docs/decisiones/183-retoma-donde-quedo.md)
     try {
       r = viejo ? { respuesta: 'Tu pedido «' + envioSinMarca_(it.pedido).slice(0, 120) + '» quedó sin hacer: mi inteligencia estuvo caída más de ' + IA_COLA_HORAS_ + ' horas. ¿Lo hago ahora?', hechas: [], fallo: 'sin IA' }
         : opAgente_(adm, (tarde ? '(Este pedido es del ' + iaLimiteFecha_(it.t) + ', hora de Guatemala, y esperó a que volviera la IA. Si ya pasó su momento, no lo hagas: dilo y pregunta.)\n\n' : '') + it.pedido, 'segundo_plano', [], opFilas_(adm.email, 20));   // la nota, antes: lo último es lo que pidió (estadoTurnoEs_)

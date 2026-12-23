@@ -189,7 +189,7 @@ function avisoTexto_(tipo, d) {
     case 'ia_limite': out = { titulo: 'Límite de Claude',
       texto: 'Tu cuenta de Claude llegó a su límite de uso; ' + (d.vuelve ? 'vuelve sola el ' + d.vuelve + ' (hora de Guatemala).' : 'no dice cuándo vuelve.'),
       datos: [lin('Desde', d.desde + ' (cuando lo noté)'), 'Qué falta: esperar (mientras, puedo no contestar) o subir el límite', 'Dónde: platform.claude.com › Settings › Limits'] }; break;
-    /* Claude retiró un modelo que usa Alma (ia.js, iaRetiradoAvisar_): una vez por modelo, sin IA. Decisión 181 (docs/decisiones/181-modelo-retirado.md) */
+    /* Claude retiró un modelo que usa Alma (ia.js, iaRetiradoAvisar_): una vez por modelo, sin IA. Decisión 184 (docs/decisiones/184-modelo-retirado.md) */
     case 'ia_modelo_retirado': out = { titulo: 'Modelo de Claude retirado',
       texto: 'Claude retiró un modelo que uso; ya sigo con su reemplazo y nada se detuvo. Puede cambiar un poco cómo escribo.',
       datos: ['Antes: ' + String(d.viejo).replace(/-\d{8}$/, ''), 'Ahora: ' + d.nuevo, 'Qué falta: nada de tu parte'] }; break;

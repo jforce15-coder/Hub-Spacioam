@@ -7,7 +7,7 @@
    5. en la llamada y el Modo calle, «chat» no cambia el modelo;
    6. si el razonamiento guardado ya no vale (400), repite una sola vez sin él;
    7. si Claude retira el modelo de siempre (404), el mismo pedido va con su equivalente aunque el interruptor esté vacío, con un
-      solo aviso a Juan, y el revisor de las respuestas a huéspedes sigue decidiendo (Decisión 181).
+      solo aviso a Juan, y el revisor de las respuestas a huéspedes sigue decidiendo (Decisión 184).
    node .github/modelo-nuevo.js [carpeta apps-script] */
 const path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');

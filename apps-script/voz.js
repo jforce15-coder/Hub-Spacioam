@@ -270,7 +270,7 @@ function vozPostCall_(body) {
   /* Línea sin confianza (vozlinea.js; Decisión 171): el número que mostró no se cree. La llamada no va al chat ni a la memoria
      de nadie, no busca reserva ni encargo por ese número: queda como una llamada suelta y el número, «sin verificar». */
   var sinConf = false, telMostrado = '';
-  try { sinConf = vozLineaAlColgar_(pc); } catch (x) { console.error('vozLineaAlColgar_: ' + x); }
+  try { sinConf = vozLineaAlColgar_(pc, tel); } catch (x) { console.error('vozLineaAlColgar_: ' + x); }
   if (sinConf) { telMostrado = tel; tel = ''; }
   /* Llamada sin número (prueba desde el navegador o el panel de ElevenLabs): es del administrador principal y va a su conversación. */
   var prueba = false;

@@ -53,11 +53,15 @@ var VOZ_LINEA_FICHA_ = 'Llamada por la línea sin confianza: aquí NADIE queda i
   'Si es huésped, valida su reserva con lookup_reservation dando nombre, apellido y fecha de entrada (una cosa a la vez); mientras no quede validada, no des datos de la reserva ni de la propiedad. ' +
   'Si busca alojamiento o información general, atiéndelo como a cualquier persona nueva.';
 
-/* Al colgar: ¿la llamada fue por una línea sin confianza? pc = metadata.phone_call de ElevenLabs. */
-function vozLineaAlColgar_(pc) {
+/* Al colgar: ¿la llamada fue por una línea sin confianza? pc = metadata.phone_call de ElevenLabs; tel = el número que mostró.
+   Sin la línea en pc, decide la marca del inicio (ante la duda, el lado seguro; revisión de seguridad del PR). */
+function vozLineaAlColgar_(pc, tel) {
   pc = pc || {};
   var lista = vozLineasSinConfianza_(); if (!lista.length) return false;
-  return vozLineaSinConfianza_(pc.agent_number || pc.called_number || '', lista);
+  var linea = pc.agent_number || pc.called_number || '';
+  if (linea) return vozLineaSinConfianza_(linea, lista);
+  var k = fin8_(normTel_(tel || ''));
+  return !!(k && CacheService.getScriptCache().get('vozlinea_' + k));
 }
 
 /* Robot voz_lineas: { agregar?: número, quitar?: número } → las líneas de ElevenLabs (solo sus 4 últimos dígitos), su

@@ -3,16 +3,16 @@
    de conocimiento detrás de NIVEL, HOY y HORA LOCAL, que cambian en cada mensaje: se pagaba completa cada vez.
    Aquí se separan las entradas iguales para todas las propiedades (aplica_a vacío o «*») de las de esta propiedad: las
    generales se mudan al inicio, con la marca de caché, y en el mensaje quedan las demás. No se pierde ni se reescribe nada.
-   El bloque tiene que ser idéntico en TODAS las conversaciones: si unas lo llevaran y otras no, habría dos cachés y se
-   escribiría más de lo que se ahorra. Por eso, si la base entera no cabe en su tope (a alguna propiedad se le podría cortar
-   una entrada general), nadie lo lleva y todo sigue como antes. El robot ia_cache dice si cabe.
+   El bloque es idéntico en todas las conversaciones que lo llevan. Si a una propiedad el tope de la base le cortó una entrada
+   general, solo esa sigue como antes, con todo en el mensaje; las demás ahorran igual.
    Check: .github/cache-prefijo.js. */
 var KB_TOPE_ = 8000;       // letras de la base que recibe un turno (conocimiento_)
 var KB_GENERAL_ = null;    // lo general de la última lectura de la base, en esta ejecución
 var GENERAL_NOTA_ = '(las entradas generales ya están arriba, en «BASE DE CONOCIMIENTO GENERAL»)';
 
 function kbSeccion_(r) { return '## ' + s_(r.tema).trim() + '\n' + s_(r.contenido).trim(); }
-/* filas: las entradas activas de la base, sin parqueo. → { secciones: las generales, en orden, letras, cabe } */
+/* filas: las entradas de la base que le tocan a esta propiedad, sin parqueo. → { secciones: las generales, en orden, letras, cabe }.
+   letras y cabe son solo para el informe del robot ia_cache. */
 function kbGeneral_(filas) {
   var letras = filas.map(kbSeccion_).join('\n\n').length;
   return { letras: letras, cabe: letras <= KB_TOPE_,
@@ -21,11 +21,11 @@ function kbGeneral_(filas) {
 /* kb: la base de este turno (conocimiento_). → { general, propio }; general vacío = como siempre, todo en el mensaje. */
 function cacheGeneral_(kb) {
   var todo = { general: '', propio: kb }, g = KB_GENERAL_;
-  if (!kb || !g || !g.cabe || !g.secciones.length) return todo;
+  if (!kb || !g || !g.secciones.length) return todo;
   var resto = '\n\n' + kb + '\n\n';
   for (var n = 0; n < g.secciones.length; n++) {
     var i = resto.indexOf('\n\n' + g.secciones[n] + '\n\n');
-    if (i < 0) return todo;
+    if (i < 0) return todo;   // no está o quedó cortada
     resto = resto.slice(0, i) + resto.slice(i + 2 + g.secciones[n].length);
   }
   resto = resto.trim();

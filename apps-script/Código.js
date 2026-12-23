@@ -1813,9 +1813,9 @@ function parqueoFicha_(j, t) {
   return partes.filter((v, i, a) => a.indexOf(v) === i).join(' · ');
 }
 function conocimiento_(propiedad) {
-  const filas = kbActivas_().filter(r => !/^parqueo/i.test(s_(r.tema).trim()));   // el parqueo ya viene resuelto en la ficha
+  const filas = kbActivas_().filter(r => !/^parqueo/i.test(s_(r.tema).trim()) && aplicaA_(r.aplica_a, propiedad));   // el parqueo ya viene resuelto en la ficha
   KB_GENERAL_ = kbGeneral_(filas);   // lo general aparte, para la caché (cachegeneral.js), sin leer la hoja otra vez
-  return filas.filter(r => aplicaA_(r.aplica_a, propiedad)).map(kbSeccion_).join('\n\n').slice(0, KB_TOPE_)
+  return filas.map(kbSeccion_).join('\n\n').slice(0, KB_TOPE_)
     + (function () { try { const m = memoriaTexto_(propiedad); return m ? '\n\n' + m : ''; } catch (e) { return ''; } })()
     + (function () { try { const a = typeof amenBloque_ === 'function' ? amenBloque_(propiedad) : ''; return a ? '\n\n' + a : ''; } catch (e) { return ''; } })();   // piscina cerrada, elevador en mantenimiento… (amenidades.js)
 }

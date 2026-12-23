@@ -122,6 +122,10 @@ const base = (o) => Object.assign({ reservas: { 'res-1': activa }, hilos: { 'res
   ok(c2.llamadas.length === 1, 'un mensaje nuevo del huésped → se vuelve a preguntar');
   const mudo = caja(base({ cache: {}, modelo: () => '' })); mudo.fila({ que }); mudo.correr(); mudo.correr();
   ok(mudo.llamadas.length === 2, 'sin respuesta del modelo → no se recuerda y se intenta en la hora siguiente');
+  const ids = ['r1', 'r2', 'r3', 'r4', 'r5'], de5 = f => ids.reduce((o, id) => Object.assign(o, { [id]: f(id) }), {});
+  const c5 = caja(base({ cache: {}, reservas: de5(() => activa), hilos: de5(() => hiloMascotas(MEDIODIA)), modelo: () => '{"responder": false, "por_que": "x"}' }));
+  ids.forEach(id => c5.fila({ que, conv_id: id })); c5.correr(); const n1 = c5.llamadas.length; c5.correr();
+  ok(n1 === 4 && c5.llamadas.length === 5, 'cuatro «no» recordados no ocupan el cupo: en la hora siguiente se mira la quinta promesa (' + n1 + ' y ' + c5.llamadas.length + ')');
   const cn = {}, noche = caja(base({ cache: cn, props: { RUTINA_HORA_RESPONDER: 'no' } })); noche.fila({ que }); noche.correr(); const r2 = noche.correr();
   ok(noche.llamadas.length === 1 && r2.propuestas.length === 1, 'sin enviar, la misma propuesta se reusa');
   const dia = caja(base({ cache: cn })); dia.fila({ que }); dia.correr();

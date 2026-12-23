@@ -21,6 +21,7 @@
    Cupo: aprender() ya no llega aquí con el cupo de Google en pausa de fondo (cupo.js). */
 var RUTH_META_ = 0.6;
 var RUTH_MAX_RESP_ = 4;            // respuestas automáticas por hora (cada una llama una vez al modelo)
+var RUTH_LLAMO_ = false;           // la última llamada a rutHRedactar_ usó el modelo (un «no» recordado no gasta cupo)
 var RUTH_SEGUNDOS_ = 120;          // tope de la rutina dentro de aprender()
 var RUTH_TIPOS_OK_ = { confirmacion: 1, wifi: 1, direccion: 1 };   // lo que se resuelve diciéndolo
 var RUTH_MISMA_PROP_ = { wifi: 1, direccion: 1 };                  // solo con una respuesta de la misma propiedad
@@ -48,14 +49,15 @@ function rutinaHora_(o) {
 
   /* 2. Vencidas sin humano: responder con una respuesta anterior del equipo. */
   var h = +Utilities.formatDate(new Date(ahora), CFG.TZ, 'H'), enviar = P.getProperty('RUTINA_HORA_RESPONDER') !== 'no' && h >= 7 && h < 22;
-  var fuentes = null, hechas = 0, convHechas = {};
+  var fuentes = null, hechas = 0, vistas = 0, convHechas = {};
   vivas.filter(function (f) { return f.estado === 'vencida' && RUTH_TIPOS_OK_[f.tipo || promTipo_(f.que)] && !/^(op|llamada):/.test(f.conv_id) && !promEsInterna_(f); })
     .forEach(function (f) {
-      if (hechas >= RUTH_MAX_RESP_ || Date.now() > hasta || convHechas[f.conv_id]) return;
+      if (hechas >= RUTH_MAX_RESP_ || vistas >= RUTH_MAX_RESP_ * 3 || Date.now() > hasta || convHechas[f.conv_id]) return;
       fuentes = fuentes || rutHFuentes_();
       var cand = rutHParecidas_(f, fuentes); if (!cand.length) return;
-      hechas++;
+      vistas++; RUTH_LLAMO_ = false;   // cada una lee su conversación: a lo mucho 12 por hora
       var r = null; try { r = rutHRedactar_(f, cand, !enviar); } catch (e) { console.error('rutHRedactar_: ' + e); }
+      if (RUTH_LLAMO_ || r) hechas++;
       if (!r) return;
       if (!enviar) { out.propuestas.push({ huesped: f.huesped, propiedad: f.propiedad, que: f.que, mensaje: r.mensaje, conv: f.conv_id }); return; }
       var env = null; try { env = hubResponder_(f.conv_id, r.mensaje, RUTH_QUIEN_); } catch (e) { env = { ok: false, error: String(e && e.message || e) }; }
@@ -146,7 +148,7 @@ function rutHRedactar_(f, cand, propuesta) {
     cache = CacheService.getScriptCache(); var ya = clave ? JSON.parse(cache.get(clave) || 'null') : null;
     if (ya && (ya.no || propuesta)) { cache.put(clave, JSON.stringify(ya), 21600); return ya.no ? null : ya; }   // cada pasada lo renueva
   } catch (e) {}
-  USO_REF_ = s_(f.conv_id);
+  USO_REF_ = s_(f.conv_id); RUTH_LLAMO_ = true;
   var raw = String(claude_(CFG.MODELO_REDACTOR, 700, sys, usr, 0.2) || '');
   var r = rutHValidar_(raw, hilo, cand);
   if (clave && (r ? propuesta : rutHDijoNo_(raw))) { try { cache.put(clave, JSON.stringify(r || { no: 1 }), 21600); } catch (e) {} }

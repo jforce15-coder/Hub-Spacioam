@@ -3,7 +3,7 @@
    1. redactor y control de calidad: las partes con la marca de caché son iguales letra por letra en dos propiedades y por
       WhatsApp; la hora, el nivel y la propiedad van después; nunca más de 4 marcas;
    2. no se pierde nada: cada línea de la base llega una sola vez, y la de otra propiedad no llega nunca;
-   3. si la base entera no cabe en su tope, el pedido queda como siempre, con toda la base en el mensaje;
+   3. si a una propiedad se le corta una entrada general, solo ella queda como siempre; las demás siguen con la caché;
    4. clasificador: con y sin reserva, lo que lleva la marca es lo mismo;
    5. chat: la marca es la de 5 minutos salvo con IA_CHAT_CACHE_1H = 1, y nunca una de 1 h después de una de 5 min.
    node .github/cache-prefijo.js [carpeta apps-script] */
@@ -48,9 +48,10 @@ const W = () => turno('*', { nivel: 'VERDE', horaLocal: '12:00', instrucciones: 
   ok(['Sí emitimos factura.', 'Pide los datos completos.', 'Desde las 15:00; antes, según disponibilidad.', 'En Torre A se aceptan mascotas pequeñas.', 'Dato de Torre A 101', 'Aviso general', 'WiFi: red de Torre A 101', '[HUÉSPED] hola'].every(x => veces(ta, x) >= 1)
     && veces(ta, 'Sí emitimos factura.') === 1 && veces(ta, 'En Torre A se aceptan') === 1, '2 · ' + nom + ': llega todo lo de antes, una sola vez');
   ok(!/NO DEBE LLEGAR|gimnasio de Torre B/.test(ta), '2 · ' + nom + ': lo de otra propiedad, el parqueo y lo apagado no llegan');
-  base = BASE.concat([{ tema: 'Larga · Torre B', contenido: 'x'.repeat(8000), aplica_a: 'Torre B' }]);
-  const ga = pedir(fn, A(), extra), gb = pedir(fn, B(), extra);
-  ok(prefijo(ga) === prefijo(gb) && !/Sí emitimos factura/.test(prefijo(ga)) && veces(todo(ga), 'Sí emitimos factura.') === 1 && todo(ga).indexOf(A().conocimiento) > 0, '3 · ' + nom + ': si la base no cabe entera, toda va en el mensaje, como siempre, para todas las propiedades');
+  base = [{ tema: 'Larga · Torre B', contenido: 'x'.repeat(8000), aplica_a: 'Torre B' }].concat(BASE);
+  const ga = pedir(fn, A(), extra), kbB = B().conocimiento, gb = pedir(fn, B(), extra);
+  ok(prefijo(ga) === p, '3 · ' + nom + ': la base larga de otro edificio no le quita la caché a esta propiedad');
+  ok(!/Sí emitimos factura/.test(prefijo(gb)) && todo(gb).indexOf(kbB) > 0, '3 · ' + nom + ': a la que se le corta la base, toda le va en el mensaje, como siempre');
   base = BASE;
 });
 

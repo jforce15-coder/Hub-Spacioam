@@ -1,8 +1,9 @@
 /* Modelo Alma: el puntaje por función y lo que recomienda (apps-script/modeloalma.js), con dobles y sin red.
    Decisión 182 (docs/decisiones/182-modelo-alma.md)
    1. cuentas: distancia real (0 a 100) entre los modelos en común, el peso de la fuente que falta se reparte, menos de 2 fuentes no puntúa;
-   2. elige el más barato de los que llegan a la calidad mínima, dentro del tope y nunca peor que el de hoy;
-   3. frenos: sin «publico: true» solo Claude, y solo de la lista cerrada aunque otro puntúe más;
+   2. elige igual para todos: cumple la regla de datos, llega al mínimo del grupo y de esos el más barato (por tarea; sin ese dato, su precio por token);
+   3. NEUTRAL: con los nombres de los modelos y de las rutas revueltos, y los mismos números y condiciones, el resultado es el mismo; la
+      regla vieja (una marca pasa siempre) no lo cumple. Una ruta sin comprobar no ve datos personales, sea de quien sea;
    4. una fuente que falla o cambia de formato no pisa el último dato bueno; a los 21 días sale vieja y baja la confianza;
    5. Artificial Analysis: solo con llave, y ni la llave ni su dato salen en el robot, la respuesta al workflow o el registro;
    6. solo recomienda: el archivo no cambia modelos y nadie más lo usa para elegir;
@@ -21,7 +22,7 @@ const ctx = vm.createContext({
   uf_: (u, o) => { pedidosAA.push([u, o]); const [c, j] = aa(u); return { getResponseCode: () => c, getContentText: () => JSON.stringify(j) }; }
 });
 vm.runInContext(SRC, ctx);
-const FUN = ctx.MODELO_ALMA_FUNCIONES_, AL = ctx.MODELO_ALMA_ALIAS_, PER = Object.keys(ctx.MODELO_ALMA_PERMITIDOS_), AHORA = Date.parse('2026-12-23T00:00:00Z');
+const FUN = ctx.MODELO_ALMA_FUNCIONES_, AL = ctx.MODELO_ALMA_ALIAS_, PER = Object.keys(AL).filter(id => AL[id].o), RUTAS = ctx.MODELO_ALMA_RUTAS_, AHORA = Date.parse('2026-12-23T00:00:00Z');
 const fuente = (m, leida) => ({ publicada: '2026-12-20', leida: leida || '2026-12-22T00:00:00Z', m });
 const con = (k, o) => Object.fromEntries(Object.entries(o).map(([id, v]) => [id, { [k]: v }]));
 
@@ -44,24 +45,60 @@ ok(p.a.puntaje === null, '1 · con menos de 5 modelos en común no hay puntaje')
 ok(Object.values(ctx.MODELO_ALMA_FUENTES_).reduce((s, x) => s + x.peso, 0) === 100, '1 · los pesos suman 100');
 ok(Object.values(FUN).every(x => Object.keys(x.senales).length >= 2 && Object.keys(x.senales).every(s => ctx.MODELO_ALMA_FUENTES_[s])), '1 · toda función mira al menos 2 fuentes conocidas');
 
-/* 2 y 3 · todos los permitidos, con el puntaje que diga cada caso */
-const precios = o => fuente(Object.fromEntries(PER.map(id => [id, { entrada: (o[id] || 1), salida: (o[id] || 1) }])));
+/* 2 · la regla de datos, el mínimo y el costo, con modelos inventados */
+const real = { a: Object.assign({}, AL), r: Object.assign({}, RUTAS) };
+const pon = (t, o) => { Object.keys(t).forEach(k => delete t[k]); Object.assign(t, o); };
 const pun = o => Object.fromEntries(Object.entries(o).map(([id, n]) => [id, { puntaje: n, peso: 50, fuentes: ['livebench', 'epoch'] }]));
-const elige = (fn, min, o, pr) => ctx.modeloAlmaElegir_(fn, min, pun(o), { precios: precios(pr || {}) });
-const pub = { publico: true, tope: 6 }, pri = { tope: 6 };
-ok(elige(pri, 50, { 'claude-haiku-5.5': 40, 'claude-sonnet-5.6': 60, 'claude-opus-5.6': 99 }, { 'claude-haiku-5.5': 0.2, 'claude-sonnet-5.6': 4, 'claude-opus-5.6': 5 }) === 'claude-sonnet-5.6', '2 · el más barato de los que llegan, no el de mejor puntaje');
-ok(elige(pri, 50, { 'claude-opus-5.6': 99 }, { 'claude-opus-5.6': 8 }) === null, '2 · por encima del tope no se recomienda');
-ok(elige(pri, 50, { 'claude-haiku-5.5': null }) === null, '2 · sin datos no se recomienda');
-ok(elige(pub, 50, { 'qwen4-max': 90, 'claude-sonnet-5.6': 90 }, { 'claude-sonnet-5.6': 4 }) === 'qwen4-max', '3 · una función pública sí puede recomendar otro modelo');
-ok(elige(pri, 50, { 'qwen4-max': 90, 'claude-sonnet-5.6': 90 }, { 'claude-sonnet-5.6': 4 }) === 'claude-sonnet-5.6', '3 · sin «publico: true», solo Claude aunque otro sea más barato');
-ok(Object.keys(FUN).filter(k => FUN[k].publico).join() === 'programar', '3 · hoy solo «programar» es pública (abrir otra la decide Juan)');
-ok(elige(pub, 50, { 'gpt-6.3-astra': 100, 'nuevo-modelo': 100 }) === null, '3 · fuera de la lista cerrada no se recomienda nada');
-ok(PER.every(id => AL[id] && AL[id].o) && new Set(Object.values(AL).map(x => x.e).filter(Boolean)).size === Object.values(AL).filter(x => x.e).length, '3 · todo permitido tiene su fila de nombres y ningún nombre de Epoch se repite');
+const buena = { nombre: 'buena', conectada: false, precio: 'lista', no_entrena: true, retiene: 0, comparte: false, donde: 'x' };
+const elige = (ve, min, notas, tokens, tareas, rutas) => {
+  pon(RUTAS, Object.assign({ buena }, rutas)); pon(AL, Object.fromEntries(Object.keys(notas).map(id => [id, { o: id, r: { buena: {} } }])));
+  Object.keys(rutas || {}).forEach(k => { AL[k.split('_')[0]].r = { [k]: {} }; });
+  const o = ctx.modeloAlmaElegir_({ ve }, min, pun(notas), { precios: fuente(Object.fromEntries(Object.entries(tokens).map(([id, n]) => [id, { entrada: n, salida: n }]))), arena: fuente(con('costo_tarea', tareas || {})) });
+  pon(AL, real.a); pon(RUTAS, real.r); return o;
+};
+const orden = o => o.pasan.map(x => x.modelo).join();
+let e = elige('huespedes', 50, { a: 40, b: 60, c: 99, d: null, e: 80 }, { a: 1, b: 4, c: 5, d: 1 });
+ok(orden(e) === 'b,c' && e.fuera.length === 3 && /mínimo/.test(e.fuera[0].por) && /2 fuentes/.test(e.fuera[1].por) && e.fuera[2].por === 'sin precio', '2 · el más barato de los que llegan, no el de mejor puntaje, y cada descartado dice por qué');
+const notas = { a: 60, b: 60, c: 60, d: 60, e: 60, f: 60 }, tokens = { a: 1, b: 1, c: 1, d: 1, e: 1, f: 5 };
+e = elige('huespedes', 50, notas, tokens, { a: 9, b: 2, c: 2.5, d: 3, e: 1 });
+ok(orden(e) === 'e,b,c,d,a,f' && e.pasan[0].costo_por === 'tarea, medido' && e.pasan[5].costo === 12.5 && /token/.test(e.pasan[5].costo_por), '2 · decide el costo por tarea; sin ese dato, su precio por token por la relación típica, y dice cuál usó');
+e = elige('huespedes', 50, notas, tokens, { f: 0.1 });
+ok(orden(e).endsWith('f') && e.pasan.every(x => /^token/.test(x.costo_por)), '2 · si casi nadie tiene el costo por tarea, todos se comparan por token');
+const malas = { a_1: { no_entrena: null }, b_1: { retiene: null }, c_1: { comparte: true }, d_1: { no_entrena: false }, e_1: { retiene: 31 }, f_1: { donde: null } };
+Object.keys(malas).forEach(k => { malas[k] = Object.assign({}, buena, malas[k]); });
+ok(orden(elige('huespedes', 50, notas, tokens, {}, malas)) === '' && orden(elige('administradores', 50, notas, tokens, {}, malas)) === '' && elige('sin_personales', 50, notas, tokens, {}, malas).pasan.length === 6, '2 · una ruta sin comprobar, que entrena, comparte o guarda de más no ve datos personales; sin datos personales, sí entra');
+const v = o => Object.fromEntries(o.map((n, i) => ['m' + i, { puntaje: n }]));
+ok(ctx.modeloAlmaMinimo_({ exigencia: 'media' }, v([10, 20, 30, 40, 90, null])) === 30 && ctx.modeloAlmaMinimo_({ exigencia: 'alta' }, v([10, 20, 30, 40, 90, null])) === 40, '2 · el mínimo sale del grupo comparado, no del que se usa hoy');
+ok(Object.values(FUN).every(x => x.ve in ctx.MODELO_ALMA_DATOS_ && ctx.MODELO_ALMA_EXIGENCIA_[x.exigencia] && !('minimo' in x) && !('tope' in x)) && Object.keys(FUN).filter(k => FUN[k].ve === 'sin_personales').join() === 'programar', '2 · toda función dice qué datos ve y cuánto exige; solo «programar» va sin datos personales');
+ok(Object.values(RUTAS).every(r => /^https:/.test(r.enlace) && /^\d{4}-\d\d-\d\d$/.test(r.fecha)), '2 · cada ruta trae el enlace oficial y la fecha de sus condiciones');
+
+/* 3 · neutralidad: los mismos números y condiciones con los nombres revueltos */
+const todos = Object.keys(AL), azar = (i, k) => ((i * 7919 + k * 104729) % 9973) / 100;   // sin empates
+const base = { livebench: ['reasoning', 'coding', 'browser', 'long_agentic', 'data_analysis', 'research'], epoch: ['eci'], arena: ['spanish', 'instruction_following', 'expert', 'coding', 'longer_query', 'agent', 'search', 'costo_tarea'], precios: ['entrada', 'salida', 'zdr_entrada', 'zdr_salida'] };
+const datosN = nombre => Object.fromEntries(Object.entries(base).map(([s, ks], n) => [s, fuente(Object.fromEntries(todos.map((id, i) => [nombre(id), Object.fromEntries(ks.filter((k, j) => (i + j + n) % 6).map((k, j) => [k, 1 + azar(i + 1, n * 10 + j + 1)]))])))]));
+const quita = o => o.map(x => ({ f: x.funcion, min: x.minimo, con: x.recomendado_conectado, p: x.primeros.map(y => [y.modelo, y.puntaje, y.costo, y.costo_por, y.ruta]), d: x.descartados.map(y => y.modelo + y.por).sort() }));
+const igual = () => {
+  const n = quita(ctx.modeloAlmaTabla_(datosN(id => id), AHORA)), al = id => todos[todos.length - 1 - todos.indexOf(id)], ru = k => (/^openrouter/.test(k) ? k : 'otra_' + k);
+  const fila = a => Object.assign({}, a, a.r ? { r: Object.fromEntries(Object.entries(a.r).map(([k, x]) => [ru(k), x])) } : {});
+  pon(RUTAS, Object.fromEntries(Object.entries(real.r).reverse().map(([k, r]) => [ru(k), r]))); pon(AL, Object.fromEntries(todos.map(id => [al(id), fila(real.a[id])]).reverse()));
+  let m; try { m = quita(ctx.modeloAlmaTabla_(datosN(al), AHORA)); } finally { pon(AL, real.a); pon(RUTAS, real.r); }
+  m.forEach(x => { x.con = x.con && al(x.con); x.p.forEach(y => { y[0] = al(y[0]); }); x.d = x.d.map(y => { const id = todos.filter(t => y.startsWith(t)).sort((a, b) => b.length - a.length)[0]; return al(id) + y.slice(id.length); }).sort(); });
+  const orden = x => JSON.stringify(x).replace(/datos: [^"]*/g, 'datos');   // las rutas de un descartado salen en el orden de la tabla
+  return n.some(x => x.p.length === 3) && orden(n) === orden(m);
+};
+ok(igual(), '3 · con los nombres revueltos, el resultado es el mismo');
+vm.runInContext("var pasa_ = modeloAlmaPasa_, rutas_ = modeloAlmaRutasDe_; modeloAlmaRutasDe_ = function (id, d) { return rutas_(id, d).map(function (r) { r.de = id; return r; }); }; modeloAlmaPasa_ = function (ve, r) { return /^claude-/.test(r.de) || ve === 'sin_personales' ? '' : 'solo una marca'; };", ctx);
+ok(!igual(), '3 · la regla vieja (una marca pasa siempre) no pasa esta prueba');
+vm.runInContext('modeloAlmaPasa_ = pasa_; modeloAlmaRutasDe_ = rutas_;', ctx);
+const codigo = SRC.replace(/var MODELO_ALMA_(RUTAS|ALIAS)_ = \{[\s\S]*?\n\};/g, '').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/ .*/g, '');
+ok(!/claude|anthropic|qwen|alibaba|deepseek|gemini|gemma|google|gpt|openai|mistral|glm|kimi|grok/i.test(codigo), '3 · fuera de las tablas, el código no nombra ninguna marca');
+ok(PER.length > 20 && new Set(PER.map(id => AL[id].o.split('/')[0])).size >= 8, '3 · la lista cerrada tiene opciones de muchas marcas');
+ok(PER.every(id => !AL[id].r || Object.keys(AL[id].r).every(k => RUTAS[k])) && new Set(Object.values(AL).map(x => x.e).filter(Boolean)).size === Object.values(AL).filter(x => x.e).length, '3 · toda ruta de un modelo existe y ningún nombre de Epoch se repite');
 
 /* 4 · lo que llega del workflow */
 const ids = Object.keys(AL), filas = (nombre, k) => Object.fromEntries(ids.map((id, i) => [nombre(id), Object.fromEntries(k.map(s => [s, i + 1]))]));
 const LB = ['reasoning', 'coding', 'browser', 'long_agentic', 'data_analysis', 'research'], AR = ['spanish', 'instruction_following', 'expert', 'coding', 'longer_query', 'agent', 'search'];
-const llega = () => ({ livebench: { publicada: '2026-12-16', filas: filas(id => id, LB) }, epoch: { publicada: '2026-12-21', filas: filas(id => AL[id].e || 'nadie', ['eci']) }, arena: { publicada: '2026-12-22', filas: filas(id => AL[id].a[0], AR) }, precios: { publicada: '', filas: filas(id => AL[id].o || 'nadie', ['entrada', 'salida']) } });
+const llega = () => ({ livebench: { publicada: '2026-12-16', filas: filas(id => id, LB) }, epoch: { publicada: '2026-12-21', filas: filas(id => AL[id].e || 'nadie', ['eci']) }, arena: { publicada: '2026-12-22', filas: filas(id => AL[id].a[0] || 'nadie', AR) }, precios: { publicada: '', filas: filas(id => AL[id].o || 'nadie', ['entrada', 'salida', 'zdr_entrada', 'zdr_salida']) } });
 ok(!ctx.modeloAlmaRecibir_({ llave: 'mala', fuentes: llega() }).ok && !Object.keys(props).length, '4 · con otra llave no guarda nada');
 let r = ctx.modeloAlmaRecibir_({ llave: 'buena', fuentes: llega() });
 ok(r.ok && ['livebench', 'epoch', 'arena', 'precios'].every(s => r.fuentes[s] === 'guardada') && Object.values(props).every(v => v.length < 9000), '4 · guarda las 3 abiertas y los precios, y caben en las Propiedades');
@@ -92,11 +129,11 @@ aa = () => [429, {}]; const antesAA = props.MODELO_ALMA_artificialanalysis; r = 
 ok(props.MODELO_ALMA_artificialanalysis === antesAA && r.fuentes.artificialanalysis === 'respondió 429', '5 · si responde mal, queda su último dato bueno');
 
 /* El robot entero */
-ok(robot.funciones.length === 9 && robot.funciones.every(o => o.hoy && (o.recomendado ? o.recomendado.fuentes.length >= 2 && o.recomendado.puntaje >= o.minimo : o.motivo)), '6 · el robot trae las 9 funciones, con el de hoy y su porqué');
-ok(robot.funciones.every(o => typeof o.hoy.puntaje !== 'number' || o.minimo >= o.hoy.puntaje), '2 · nunca se recomienda uno peor que el de hoy');
+ok(robot.funciones.length === 9 && robot.funciones.every(o => o.hoy && (o.recomendado ? o.primeros[0].modelo === o.recomendado && o.primeros.length <= 3 && o.primeros.every(y => y.fuentes.length >= 2 && y.puntaje >= o.minimo && y.costo > 0 && y.costo_por && y.ruta && y.conectado) : o.motivo) && o.descartados.every(y => y.por)), '6 · el robot trae las 9 funciones, con los 3 primeros, su costo, si están conectados y por qué quedó fuera cada descartado');
+ok(robot.funciones.every(o => o.hoy.lugar && (!o.comparado_con_hoy || !o.recomendado || o.puntaje_contra_hoy === o.primeros[0].puntaje - o.hoy.puntaje)), '6 · el de hoy compite como uno más: dice en qué lugar queda y si el recomendado puntúa menos');
 ok(robot.funciones.every(o => o.comparado_con_hoy === (typeof o.hoy.puntaje === 'number')) && ctx.modeloAlmaTabla_({ epoch: ctx.modeloAlmaDatos_().epoch }, AHORA).every(o => o.comparado_con_hoy === false), '6 · dice si se pudo comparar con el de hoy');
-ok(robot.funciones.every(o => !o.recomendado || o.recomendado.fuentes.every(s => s.esfuerzo)) && ctx.modeloAlmaEsfuerzo_('arena', 'claude-opus-5.5', { senales: { arena: { spanish: 1 } } }, { m: { 'claude-opus-5.5': { spanish: 1 } }, de: { 'claude-opus-5.5': { spanish: 1 } } }) === 'high', '6 · muestra el esfuerzo con el que se midió');
-ok(/no están validados/.test(robot.nota) && /no por tarea/.test(robot.nota), '6 · avisa que los mínimos no están validados y que el costo es por token');
+ok(robot.funciones.every(o => o.primeros.every(y => y.fuentes.every(s => s.esfuerzo))) && ctx.modeloAlmaEsfuerzo_('arena', 'claude-opus-5.5', { senales: { arena: { spanish: 1 } } }, { m: { 'claude-opus-5.5': { spanish: 1 } }, de: { 'claude-opus-5.5': { spanish: 1 } } }) === 'high', '6 · muestra el esfuerzo con el que se midió');
+ok(/no está validado/.test(robot.nota) && /no una factura/.test(robot.nota) && robot.regla_de_datos.rutas === RUTAS, '6 · avisa lo que no está validado y muestra las condiciones de datos de cada ruta');
 ok(robot.fuentes.every(s => s.enlace && s.licencia && s.nombre), '6 · cada fuente sale con su crédito y su enlace');
 
 /* 6 */
@@ -111,8 +148,11 @@ def mala(): raise KeyError('x')
 r = {'<html>': ''}
 m.texto = lambda url: {'https://livebench.ai/': '<script src="./static/js/main.0a.js"></script>', 'https://livebench.ai/static/js/main.0a.js': 'x="20991231",Yt=["20261014","20261216"]', 'https://livebench.ai/data/20261216/table.csv': 'model,coding,browser\\na,50.5,n/a\\nb,,900\\n'}[url]
 lb = m.livebench()
-print('SAL' + json.dumps([lb, list(m.juntar({'mala': mala, 'corta': lambda: {'publicada': '', 'filas': {}}, 'rota': lambda: {'publicada': '', 'filas': {str(i): {'x': float('nan')} for i in range(20)}}, 'buena': lambda: {'publicada': '', 'filas': {str(i): {} for i in range(20)}}})), m.num('nan'), m.num('inf')]))`;
-const [lb, juntas, nan, inf] = JSON.parse(cp.execFileSync('python3', ['-I', '-c', py], { encoding: 'utf8' }).split('SAL')[1]);
+m.texto = lambda url: json.dumps({'data': [{'id': 'a/b', 'pricing': {'prompt': '1e-7', 'completion': '1e-6'}}] if url.endswith('/models') else [{'model_id': 'a/b', 'safety_retention': g, 'pricing': {'prompt': str(p * 1e-6), 'completion': '2e-6'}} for g, p in ((False, 1), (False, 2), (False, 9), (True, 50), (None, 60))]})
+pr = m.precios()['filas']['a/b']
+print('SAL' + json.dumps([lb, list(m.juntar({'mala': mala, 'corta': lambda: {'publicada': '', 'filas': {}}, 'rota': lambda: {'publicada': '', 'filas': {str(i): {'x': float('nan')} for i in range(20)}}, 'buena': lambda: {'publicada': '', 'filas': {str(i): {} for i in range(20)}}})), m.num('nan'), m.num('inf'), pr]))`;
+const [lb, juntas, nan, inf, pr] = JSON.parse(cp.execFileSync('python3', ['-I', '-c', py], { encoding: 'utf8' }).split('SAL')[1]);
 ok(lb.publicada === '2026-12-16' && JSON.stringify(lb.filas) === '{"a":{"coding":50.5},"b":{}}', '7 · LiveBench: la edición más nueva, y un hueco o un valor imposible no es un cero');
 ok(juntas.join() === 'buena' && nan === null && inf === null, '7 · una fuente caída, vacía o con un número roto no viaja y no tumba a las demás');
+ok(pr.zdr_entrada === 2 && pr.zdr_salida === 2 && pr.entrada === 0.1, '7 · el precio sin retención es el de en medio y no cuenta a quien se queda una copia por seguridad');
 process.exit(fallo);

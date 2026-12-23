@@ -55,20 +55,22 @@ function secretariaPromptArmar_(aud, canal) {
   var persona = ''; try { persona = almaPrompt_({ whatsapp: 'whatsapp', calle: 'calle', llamada: 'voz' }[canal] || 'chat', aud || 'principal', { sinHerramientas: true }) + '\n\n' + negocioBloque_() + '\n\n═══ TU TRABAJO CON EL EQUIPO ═══\n'; } catch (e) { console.error('persona: ' + e); }
   return persona + SEMILLA_SECRETARIA_ + mej + REGLA_CODIGOS_SECRETARIA_ + REGLAS_FIJAS_SECRETARIA_;
 }
+/* «A socios y propietarios no les escribas…»: la herramienta también se niega (agSocioOp_).
+   Decisión 160 (docs/decisiones/160-socios-sin-contacto-operativo.md). */
 var REGLAS_FIJAS_SECRETARIA_ = '\n\nREGLAS FIJAS (código):' +
   '\n· Si un nombre de propiedad, huésped o persona no coincide exacto, ofrece las 1 a 3 opciones más parecidas que devuelvan tus herramientas, sin preguntar en blanco. Si hay una sola clara, úsala.' +
   '\n· «Marcar como resuelta» = marcar_resuelta. No lo confundas con promesas abiertas.' +
   '\n· Para un mensaje inmediato a alguien del equipo o a un contacto de trabajo (recepción de un edificio, proveedor) usa escribir_a_equipo (acepta numero si no está en el equipo). programar_mensaje es solo para enviar más tarde.' +
   '\n· Para reunir información de alguien por WhatsApp usa escribir_a_equipo con al_responder; encargar_conversacion es solo cuando el administrador quiere que esa persona te LLAME.' +
-  '\n· Socios, propietarios, proveedores y contactos de trabajo son temas de Spacio AM: no preguntes si escribir como Spacio AM o como asistente de Juan.' +
+  '\n· A socios y propietarios no les escribas ni lo sugieras (ni tareas) por problemas, cancelaciones o dudas de huéspedes, salvo que Juan lo pida; si escriben, contesta. Con ellos y proveedores eres Spacio AM, sin preguntar.' +
   '\n· Lo que una herramienta te devolvió en esta conversación es real: no digas después que lo inventaste. Si dudas, vuelve a consultar.' +
-  '\n· Si ver_imagenes existe en tus herramientas, sí puedes ver las fotos de una conversación: úsala.' +
+  '\n· Con ver_imagenes sí ves las fotos de una conversación: úsala.' +
   '\n· Antes de decir que no hay registro de alguien o pedir su número, revisa LO QUE PEDISTE Y SIGUE ABIERTO y usa buscar_contacto («socio de <apto>» trae el número de Mi o el que Juan ya dio). «Listo» solo con entrega enviado, entregado o leído; «¿le llegó?»: buscar_contacto y repite su estado.' +
-  '\n· Cuando le escribas a alguien que no es huésped, en el texto del pedido incluye quién es para la empresa (socio de qué, proveedor de qué): así queda bien clasificado.' +
+  '\n· Cuando le escribas a alguien que no es huésped, en el texto del pedido incluye quién es para la empresa (socio de qué, proveedor de qué).' +
   '\n· Solo pregunta cuando de verdad falta un dato que ninguna herramienta te da, y entonces una sola pregunta concreta.' +
   '\n· No preguntes el canal para un huésped: por defecto se le escribe en la conversación de su reserva (Airbnb, Booking o la plataforma que sea) con enviar_a_huesped. WhatsApp solo si el administrador lo pide o si el huésped te está escribiendo por WhatsApp.' +
-  '\n· No preguntes entre dos nombres parecidos (Gabriel / Gabriela) si tus herramientas devuelven una sola persona que coincide; usa esa.' +
-  '\n· Para la recepción de un edificio, escribir_a_equipo con persona «Recepción <edificio o propiedad>»: ya tienes esos números. No los pidas.' +
+  '\n· Si entre nombres parecidos (Gabriel / Gabriela) tus herramientas devuelven una sola persona, usa esa sin preguntar.' +
+  '\n· Para la recepción de un edificio, escribir_a_equipo con persona «Recepción <edificio o propiedad>»: ya tienes sus números.' +
   '\n· Nunca le pidas al administrador su propio número ni su correo: ya los tienes (es quien te habla). En un pedido en segundo plano, la respuesta va directo a él.' +
   '\n· Nunca digas que no puedes hacer algo si una de tus herramientas lo hace: programar mensajes (programar_mensaje), su calendario (crear_evento), ver fotos (ver_imagenes), códigos (codigo_acceso), contactos (buscar_contacto), proyectos de Grow (grow_*: también ver las fotos de una visita y sacar el presupuesto en PDF).' +
   '\n· Los datos de hecho se anotan con actualizar_dato (sin preguntar; ver confirmaciones).' +
@@ -343,6 +345,9 @@ function agHerramientas_() {
     T('promesas_abiertas', 'Lo que ALMA le prometió a huéspedes o contactos y sigue pendiente.', {}),
     /* Pagos de Epi (pagosepi.js): solo lee; pendiente de depositar = comprobantes sin soporte de transferencia. */
     T('pagos_epi', 'Pagos de Epi de alguien del equipo: comprobantes, si se depositaron, lo pendiente de depositar y adelantos. Repite cifras. Solo el principal.', { persona: s('Nombre o correo') }, ['persona']),
+    /* Tus tarjetas (tarjetas.js; Decisión 146 (docs/decisiones/146-tarjeta-de-datos.md)): lee lo del estado de cuenta y marca lo que él dice que pagó; nunca paga. */
+    T('mis_tarjetas', 'Tarjetas de crédito de Juan por banco: contado y mínimo en Q y US$, fecha límite, si ya pagó y cuánto usa de su límite de crédito. Sale en una tarjeta con «Pagado». Solo el principal.', { pagado: s('Solo si dice que ya pagó: «BAC en dólares», «todas»'), record: { type: 'boolean', description: 'Meses anteriores' },
+      limite: { type: 'object', description: 'Solo si dice el límite de crédito de una tarjeta. 0 solo si pide borrarlo', properties: { tarjeta: s('Banco o 4 dígitos'), quetzales: { type: 'number' }, dolares: { type: 'number' } }, required: ['tarjeta'] } }),
     /* Reporte del mes (reportemes.js): lo lee de la hoja de Mi; Alma repite sus cifras y nunca las calcula. */
     T('consultas_tema', '% de consultas de una propiedad que pidieron un tema (30 y 60 días). Solo Juan.', { propiedad: s('Edificio'), tema: s('Vacío: parqueo') }, ['propiedad']),
     T('reporte_mes', 'Reporte del mes de una propiedad como lo cierra Mi (noches, estadías, ocupación en %, ADR, ingresos, fee, gastos, depósito en USD, mes anterior). Para ocupación, ingresos o depósito: repite sus cifras tal cual; si el mes no está, no lo calcules. Cada estadía cuenta en su mes de entrada. Solo Juan.',
@@ -460,7 +465,7 @@ function agHerramientas_() {
         estilo: s('Estilo de habla: kiwi (inglés de Nueva Zelanda marcado) o ninguno') }, ['nombre']),
     T('dar_acceso_mi_ayudante', 'Da al ayudante de un socio su propio usuario de Mi (su correo y su contraseña) que ve las propiedades del socio. Primero sin aplicar: dile a Juan qué haría y pregunta; con su sí, otra vez con aplicar = true. Solo Juan.',
       { socio: s('Correo del socio'), correo: s('Correo del ayudante'), nombre: s('Nombre del ayudante'), aplicar: { type: 'boolean', description: 'true solo después del sí de Juan' } }, ['socio', 'correo', 'nombre']),
-    T('guardar_nota', 'Guarda algo para recordarlo en conversaciones futuras con este administrador.', { texto: s('Lo que hay que recordar') }, ['texto']),
+    T('guardar_nota', 'Guarda algo en tu memoria para después. No es la pantalla Notas del inicio.', { texto: s('Lo que hay que recordar') }, ['texto']),
     /* Vigilancias (vigilancias.js): la revisión es código, sin IA; tú solo la armas y actúas al final. */
     T('vigilar', '«Avísame cuando…»: vigila sin gastar IA y avisa a Juan cuando pase. que (objetivo): vuelo, cambia puerta, terminal u hora (confirmación o número de ver_vuelos); huesped_responde (código, conv_id o WhatsApp); pr_unido (enlace); reserva_cambia (código) o pagina_dice (https://…, con texto). Solo Juan.',
       { que: { type: 'string', enum: ['vuelo', 'huesped_responde', 'pr_unido', 'reserva_cambia', 'pagina_dice'] }, objetivo: s('Qué vigilar (ver «que»)'), texto: s('Solo pagina_dice: el texto que debe aparecer'),
@@ -734,14 +739,25 @@ function agRutaTrabajos_(cfg, fd, persona) {
   var nomDe = function (x) { var v = cfg.vendors.filter(function (y) { return (x.vendorEmail && String(y.email || '').toLowerCase() === String(x.vendorEmail).toLowerCase()) || (x.vendorId && String(y.id || '') === String(x.vendorId)); })[0]; return v ? vendNombre_(v) : (x.vendorRaw || x.vendorEmail || 'sin asignar'); };
   return { persona: vend ? vendNombre_(vend) : 'todos', trabajos: del.map(function (x) { return { x: x, quien: nomDe(x) }; }) };
 }
+/* A un socio no se le escribe por lo operativo salvo que Juan lo pida en este turno (socios.js). '' = puede salir.
+   Decisión 160 (docs/decisiones/160-socios-sin-contacto-operativo.md). */
+/* Una tarea o nota para contactar a un socio, sin que Juan lo pida en este turno: no (socios.js). '' = está bien. */
+function agSocioTarea_(texto) {
+  if (typeof socioPideContacto_ !== 'function' || !socioPideContacto_(texto, '', { reporte: true }) || socioPideContacto_(String(AGENTE_TEXTO_ || ''))) return '';
+  if (String(AGENTE_TEXTO_ || '').trim() && socioPedidoReciente_()) { socioPedidoGastar_(); return ''; }   // lo pidió en el turno anterior
+  return 'NO SE GUARDÓ: a los socios no se les contacta por lo operativo, ni con una tarea o nota para hacerlo; solo reciben los reportes y correos que Juan definió. Si Juan lo pide directamente, sí (Decisión 160).';
+}
+function agSocioOp_(dest, si) { return typeof socioContactoPermitido_ !== 'function' ? '' : socioContactoPermitido_(dest, { turno: String(AGENTE_TEXTO_ || ''), si: !!si }); }
 function agEjecutar_(adm, nombre, inp, ctx) {
-  /* Ventana para deshacer (envioespera.js): lo que sale por orden de Juan espera 2 min antes de salir. Decisión 013 (docs/decisiones/013-ventana-para-deshacer.md). */
+  if (typeof vozIdFreno_ === 'function') { var frenoV = vozIdFreno_(adm, nombre, inp, ctx); if (frenoV) return frenoV; }   // Voice ID (vozid.js), antes que la ventana: en un turno de voz, enviar, pagar o dar el código de una puerta se frena si la voz no es la de Juan. Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md). Abajo, la ventana para deshacer (envioespera.js): lo que sale por orden de Juan espera 2 min antes de salir. Decisión 013 (docs/decisiones/013-ventana-para-deshacer.md).
   if (typeof envioEsperaAplica_ === 'function' && !ENVIO_ESPERA_ACTIVA_ && envioEsperaAplica_(nombre)) return envioEsperaEnvolver_(adm, nombre, inp, ctx);
+  if (typeof envioNotaFreno_ === 'function') { var frenoN = envioNotaFreno_(nombre, inp); if (frenoN) return frenoN; }   // lo que viene de Notas no le escribe a nadie sin preguntar (Decisión 148, envioconfirma.js)
   inp = typeof identidadEntrada_ === 'function' ? identidadEntrada_(inp || {}) : (inp || {});   // lo que sale a otra persona va en nombre de Alma, nunca de Maricarmen (identidad.js)
   if (AGENTE_PERMITIDAS_ && AGENTE_PERMITIDAS_.indexOf(nombre) < 0) return { error: 'Esa herramienta no está disponible para esta persona.' };
   if (!AGENTE_PERMITIDAS_ && typeof amanoHerramienta_ === 'function') amanoHerramienta_(adm, nombre, inp);   // A la mano (amano.js): la herramienta acerca su tema
   /* Una pregunta de estado (o el texto que arma una notificación) no envía ni confirma nada (estadonoconfirma.js, 25-nov-2026). */
   if (typeof estadoFrenoEnvio_ === 'function') { var frenoE = estadoFrenoEnvio_(adm, nombre, inp, ctx); if (frenoE) return frenoE; }
+  if (typeof iaColaActua_ === 'function') iaColaActua_(nombre, inp);   // un pedido de la cola va a hacer algo: queda anotado antes, para no repetirlo si se corta (ia.js)
   var hoy = Utilities.formatDate(ahora_(), CFG.TZ, 'yyyy-MM-dd'), n = function (x) { return String(x || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); };
   switch (nombre) {
     case 'bloquear_calendario': return bcalEjecutar_(adm, inp, ctx);   // solo por propuesta aprobada (Decisión 057, bloqueocal.js); no está en las herramientas de Alma
@@ -995,7 +1011,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       if (destE.length === 1 && destE[0].rol === 'socio' && !inp.propiedad) inp.propiedad = destE[0].propiedad;   // la plantilla para socios lo usa
       /* Juan dio el número de un socio: queda en su ficha (socio de ese apartamento) aunque el mensaje no salga. */
       if (normTel_(inp.numero || '') && inp.propiedad && SOCIO_MI_PALABRAS_.test(String(inp.persona || '') + ' ' + String(inp.texto || '').slice(0, 200))) { try { socioGuardarFicha_(inp.numero, String(inp.persona || '').replace(SOCIO_MI_PALABRAS_, '').replace(/\b(de|del)\b.*$/i, '').replace(/[,;·\s-]+$/, '').trim(), inp.propiedad, 'lo dio ' + ((adm && adm.nombre) || 'el administrador')); } catch (e) { console.error('socioGuardarFicha_: ' + e); } }
-      for (var iE = 0; iE < destE.length; iE++) { var bS = socioSoloPrincipal_(adm, destE[iE].tel); if (bS) return { error: bS }; }   // a un socio solo le escribe el administrador principal (socios.js)
+      for (var iE = 0; iE < destE.length; iE++) { var bS = socioSoloPrincipal_(adm, destE[iE].tel) || agSocioOp_(destE[iE], siE); if (bS) return { error: bS }; }   // a un socio solo le escribe el administrador principal (socios.js)
       if (inp.borrador === true && !siE && typeof envioDirecto_ === 'function' && envioDirecto_(adm)) inp.borrador = false;   // la orden de Juan ya es su sí (enviodirecto.js)
       if (frenoEq && inp.borrador !== true) inp.borrador = true;   // sin su sí: queda el borrador (envioconfirma.js)
       if (conArchE) {
@@ -1051,6 +1067,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     }
     case 'tareas_abiertas': tvCandidata_('datos', function () { return tdTareas_(ctx.cfg().tareas, hoy); }); return { tareas: ctx.cfg().tareas.filter(function (t) { return t && t.id && !t.hecha; }).slice(0, 40).map(function (t) { return [t.id, t.texto, t.prop || '-', t.quien || '-', 'vence ' + (t.vence || '-')].join(' · '); }) };
     case 'crear_tarea': case 'cerrar_tarea': case 'agendar_en_epi': {
+      var bT = nombre === 'crear_tarea' ? agSocioTarea_(inp.texto) : ''; if (bT) return { error: bT };   // Decisión 160
       var c2 = ctx.cfg(), props = c2.props.map(propNombre_).filter(Boolean);
       var acc = nombre === 'crear_tarea' ? { tipo: 'tarea', texto: inp.texto, prop: inp.propiedad, quien: inp.quien, vence: inp.vence }
         : nombre === 'cerrar_tarea' ? (inp.comentario ? { tipo: 'comentario', id: inp.id, texto: inp.comentario } : { tipo: 'hecha', id: inp.id })
@@ -1103,7 +1120,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       var frenoC = envioFrenoPregunta_(); if (frenoC) return { ok: false, falta_confirmar: true, error: 'NO SALIÓ: ' + frenoC + '. Pregúntale si quiere que le escriba.' };   // envioconfirma.js
       var dC = destinoElegir_({ persona: inp.persona }, ctx, '', { uno: true }); if (dC.error) return dC;   // destino.js (#583 T3): con su fuente
       var pe = dC.destinos[0];
-      var bSE = socioSoloPrincipal_(adm, pe.tel); if (bSE) return { error: bSE };
+      var bSE = socioSoloPrincipal_(adm, pe.tel) || agSocioOp_(pe); if (bSE) return { error: bSE };
       var rwE = waEnviarAlguien_(pe.tel, String(inp.mensaje), { nombre: pe.nombre, de: (adm && adm.nombre) || 'Spacio AM' }), okE = !!rwE.ok;
       var cfE = okE ? waConfirmacion_(rwE, waEntregaEsperar_(pe.tel, rwE.id), pe.nombre) : null;   // confirmación real de Meta (entrega.js)
       if (cfE && cfE.entrega === 'sin confirmación') waVigilarAnotar_(pe.tel, rwE.id, pe.nombre, adm);
@@ -1115,10 +1132,11 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     }
     case 'cerrar_encargo': {
       var rE = encargoCerrar_(String(inp.id), String(inp.resultado || ''), adm);
-      ctx.hechas.push({ tipo: 'encargo', resumen: 'Encargo cumplido · ' + String(inp.resultado || '').slice(0, 80), error: rE.ok ? '' : rE.error });
+      ctx.hechas.push({ tipo: 'encargo', nombre: rE.persona || '', resumen: 'Encargo cumplido · ' + String(inp.resultado || '').slice(0, 80), error: rE.ok ? '' : rE.error });
       return rE;
     }
     case 'pagos_epi': { var rPg = pagosEpi_(adm, inp); if (rPg && rPg.ok) ctx.hechas.push({ tipo: 'consulta', resumen: 'Pagos de Epi · ' + rPg.persona + ': pendiente ' + rPg.pendiente_texto }); return rPg; }   // pagosepi.js
+    case 'mis_tarjetas': return tarjHerramienta_(adm, inp, ctx);   // tarjetas.js
     case 'precio_por_noche': return precioPorNoche_(adm, inp);   // precionoche.js
     case 'consultas_tema': return consultasTema_(adm, inp);   // consultastema.js
     case 'ver_resenas': return inp && (inp.responder === true || inp.responder === 'true') ? responderResena_(adm, inp) : verResenas_(adm, inp);   // resenas.js
@@ -1189,7 +1207,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
       var dP = destinoElegir_(inp, ctx, '', { uno: true }); if (dP.error) return dP;   // destino.js (#583 T3): «al socio de Narama 633», con su fuente
       var pp = dP.destinos[0], telP = normTel_(pp.tel);
       var estPg = estiloHablaExigir_(telP, inp); if (estPg) return estPg;   // la familia con su Estilo de habla (estilohabla.js)
-      var bSP = socioSoloPrincipal_(adm, telP); if (bSP) return { error: bSP };
+      var bSP = socioSoloPrincipal_(adm, telP) || agSocioOp_(pp); if (bSP) return { error: bSP };
       var rpg = progCrear_(adm, { persona: inp.persona || (pp && pp.nombre) || '', tel: telP, texto: inp.texto, cuando: inp.cuando, zona: inp.zona, tipo: inp.tipo });
       if (rpg.ok) ctx.hechas.push({ tipo: 'programado', rol: pp.rol || '', nombre: rpg.para, unidad: pp.propiedad || '', cuando: rpg.cuando, resumen: 'Programado · ' + rpg.para + ' · ' + rpg.cuando, id: rpg.id });   // el id: la instrucción a Alma lo devuelve (paraalma.js)
       return rpg;
@@ -1216,7 +1234,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'musica': { var mu = musica_(adm, inp); if (mu.ok && inp.accion === 'poner') ctx.hechas.push({ tipo: 'musica', resumen: 'Música · ' + (mu.sonando || '') + ' en ' + mu.en }); return mu; }
     case 'pedir_a_agente': { if (!esAdminPrincipal_(adm)) return { ok: false, error: 'Solo el administrador principal trabaja con los agentes.' }; var ag = agente_(inp.agente); if (!ag) return { ok: false, error: 'No tengo ese agente. Tengo: ' + agentes_().map(function (a) { return a.id; }).join(', ') }; var rAg = agenteCorrer_(ag, 'pedido', String(inp.pedido || ''));
       /* A Desarrollo (Claude): ya salió en este turno; el cierre no lo vuelve a pedir (chat.js) y Alma no lo promete. */
-      if (ag.tipo === 'claude' && rAg && rAg.ok) ctx.hechas.push({ tipo: 'pedido_desarrollo', resumen: 'Pedido a ' + ag.nombre + ' · ' + String(inp.pedido || '').slice(0, 70) });
+      if (ag.tipo === 'claude' && rAg && rAg.ok) ctx.hechas.push({ tipo: 'pedido_desarrollo', resumen: 'Pedido a ' + ag.nombre + ' · ' + String(inp.pedido || '').slice(0, 70), claude: rAg.claude });
       return rAg; }
     case 'leer_playbook': return leerPlaybookTool_(inp.nombre);
     case 'buscar_en_cerebro': return cerebroHerramienta_(adm, inp);   // la audiencia sale de adm, nunca del modelo (cerebro.js)
@@ -1244,7 +1262,7 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'resumen_correos': return ctriHerramienta_(adm, inp, AGENTE_CANAL_);   // correotriage.js: solo lee, nunca envía (.github/correo-triage.js)
     case 'responder_correo': {   // correohilo.js: sin el sí de Juan en un mensaje nuevo, solo devuelve el borrador
       if (!esAdminPrincipal_(adm)) return { error: 'Solo Juan puede pedir que responda correos.' };
-      var frenoR = envioFreno_(adm);   // sin su sí o su orden en este turno, solo el borrador (envioconfirma.js)
+      var frenoR = envioFreno_(adm, true);   // sin su sí o su orden en este turno, solo el borrador (envioconfirma.js)
       var rr = correoResponder_(adm, Object.assign({}, inp, { directo: !frenoR && typeof envioDirecto_ === 'function' && envioDirecto_(adm) }, frenoR ? { confirmado: false } : {}));   // la orden de Juan ya es su sí (enviodirecto.js)
       if (rr.enviado) ctx.hechas.push({ tipo: 'correo', resumen: 'Respuesta en el hilo a ' + rr.enviado_a + ' · ' + String(rr.asunto || '').slice(0, 60) });
       return rr;
@@ -1301,7 +1319,8 @@ function agEjecutar_(adm, nombre, inp, ctx) {
     case 'pedidos_en_orbita': { var rOr = orbitaExplicar_(adm, inp.nombre); if (rOr && rOr.ok) tvCandidata_('datos', function () { return tdPedido_(rOr); }); return rOr; }   // orbita.js; cómo va, en pantalla (tablero.js)
     case 'avisar_aterrizaje': { var rav = avlCrear_(adm, inp, ctx); if (rav.ok) ctx.hechas.push({ tipo: 'vigilancia', resumen: (inp.quitar ? 'Sin aviso de aterrizaje · ' : 'Aviso de aterrizaje · ') + (rav.viaje || inp.vuelo) + ' → ' + (rav.avisar_a || []).join(', ') }); return rav; }
     case 'dar_acceso_mi_ayudante': { var rAy = ayudanteMiHerramienta_(adm, inp); if (rAy.aplicado) ctx.hechas.push({ tipo: 'acceso', resumen: 'Acceso a Mi · ' + inp.nombre + ' (ayudante de ' + inp.socio + ')' }); return rAy; }   // ayudantemi.js
-    case 'guardar_nota': ctx.hechas.push({ tipo: 'nota', texto: String(inp.texto).slice(0, 500), resumen: 'Nota · ' + String(inp.texto).slice(0, 80) }); return { ok: true };
+    case 'guardar_nota': var bN = agSocioTarea_(inp.texto); if (bN) return { error: bN };   // Decisión 160
+      ctx.hechas.push({ tipo: 'nota', texto: String(inp.texto).slice(0, 500), resumen: 'Recordado · ' + String(inp.texto).slice(0, 80) }); return { ok: true };
   }
   return { error: 'Herramienta desconocida: ' + nombre };
 }
@@ -1405,11 +1424,12 @@ function opAgente_(adm, texto, canal, fotos, previos) {
      «pásame con Alma» solos se contestan al instante, sin la IA. */
   var mc = null; try { mc = typeof maricarmenTurno_ === 'function' ? agPrep_('mc', function () { return maricarmenTurno_(adm, texto, canal); }) : null; } catch (e) { console.error('maricarmenTurno_: ' + (e.stack || e)); }
   if (mc && mc.salida) return agPrepFin_(mc.salida);
-  AGENTE_TEXTO_ = String(texto || ''); AGENTE_CANAL_ = String(canal || ''); MF_ADM_ = AGENTE_PERMITIDAS_ ? null : adm;   // memoria fresca (memoriafresca.js)
+  AGENTE_TEXTO_ = String(texto || ''); AGENTE_CANAL_ = String(canal || ''); try { if (typeof socioPedidoAnotar_ === 'function' && adm && adm.principal) socioPedidoAnotar_(AGENTE_TEXTO_); } catch (e) {} MF_ADM_ = AGENTE_PERMITIDAS_ ? null : adm;   // memoria fresca (memoriafresca.js)
+  var deCola = typeof IA_COLA_ACTUAL_ !== 'undefined' && !!IA_COLA_ACTUAL_;   // un pedido de la cola (ia.js) llega horas después: sin los atajos que hacen cosas sin pasar por agEjecutar_
   /* Ventana para deshacer (envioespera.js): «no lo mandes», «espera», «cancela» o un botón, solos, con algo esperando: sin IA. */
-  if (!AGENTE_PERMITIDAS_ && typeof envioEsperaAtajo_ === 'function') { var eeA = null; try { eeA = envioEsperaAtajo_(adm, texto, canal); } catch (e) { console.error('envioEsperaAtajo_: ' + (e.stack || e)); } if (eeA) return agPrepFin_(eeA); }
+  if (!deCola && !AGENTE_PERMITIDAS_ && typeof envioEsperaAtajo_ === 'function') { var eeA = null; try { eeA = envioEsperaAtajo_(adm, texto, canal); } catch (e) { console.error('envioEsperaAtajo_: ' + (e.stack || e)); } if (eeA) return agPrepFin_(eeA); }
   /* Un pedido de trabajo para Los 4 se lanza aquí, antes del modelo: lo que Alma promete de Los 4 existe (cuatrooido.js, guardia 16-dic-2026). */
-  if (!AGENTE_PERMITIDAS_ && typeof cuatroChatAtajo_ === 'function') { var c4A = null; try { c4A = cuatroChatAtajo_(adm, texto); } catch (e) { console.error('cuatroChatAtajo_: ' + (e.stack || e)); } if (c4A) return agPrepFin_(c4A); }
+  if (!deCola && !AGENTE_PERMITIDAS_ && typeof cuatroChatAtajo_ === 'function') { var c4A = null; try { c4A = cuatroChatAtajo_(adm, texto); } catch (e) { console.error('cuatroChatAtajo_: ' + (e.stack || e)); } if (c4A) return agPrepFin_(c4A); }
   /* «¿Qué hora es?» o «¿qué día es hoy?» solos: al instante, sin la IA (instantaneo.js). Decisión 081 (docs/decisiones/081-lo-de-ultron.md). */
   if (typeof instantaneoAtajo_ === 'function') { var inA = null; try { inA = instantaneoAtajo_(adm, texto); } catch (e) { console.error('instantaneoAtajo_: ' + (e.stack || e)); } if (inA) return agPrepFin_(inA); }
   /* Temas (temas.js, #526): a qué tema va este mensaje. Alma elige siempre, sin preguntar (Juan, 28-nov-2026); si Juan dice
@@ -1420,7 +1440,7 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   /* Recetas (recetas.js): si Juan ya pidió esto y salió bien, se repite sin IA. Si un paso falla, la receta se olvida y la
      IA sigue en este mismo turno sabiendo lo que ya quedó hecho. */
   var memo = null, textoPedido = texto;
-  if (!(fotos && fotos.length)) { try { memo = agPrep_('receta', function () { return recetaIntentar_(adm, texto, canal); }, true) || null; } catch (e) { console.error('recetaIntentar_: ' + (e.stack || e)); } }
+  if (!deCola && !(fotos && fotos.length)) { try { memo = agPrep_('receta', function () { return recetaIntentar_(adm, texto, canal); }, true) || null; } catch (e) { console.error('recetaIntentar_: ' + (e.stack || e)); } }
   if (memo && memo.ok) return agPrepFin_(memo.salida);
   /* Respuestas instantáneas (instantaneas.js): las 5 preguntas de lectura de siempre (ruta, llegadas y salidas, una
      reserva, un código, tareas) se contestan con el mismo ayudante de lectura y una frase fija, sin IA. Van DESPUÉS de las
@@ -1490,7 +1510,7 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   if (!res) { var yaEspero = res === false; res = tramo('bucle', function () { return opAgenteBucle_(adm, system, msgs, tools, ctx, 0, false, yaEspero); }); }
   AG_USO_FUNCION_ = '';   // el nombre de IA_USO tras el modo búsqueda es solo de este turno (en el chat nadie más lo apaga)
   var tRec = Date.now();
-  try { recetaAprender_(adm, textoPedido, ctx, res); } catch (e) { console.error('recetaAprender_: ' + (e.stack || e)); }
+  try { if (!ctx.sinCerebro) recetaAprender_(adm, textoPedido, ctx, res); } catch (e) { console.error('recetaAprender_: ' + (e.stack || e)); }
   if (AG_MS_) AG_MS_.receta = Date.now() - tRec;   // salió bien y se puede repetir: queda como receta
   if (rcb) rcb.salida = res;
   rcbError = false;
@@ -1516,7 +1536,7 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
     if (AG_MS_) AG_MS_.corte = Date.now();   // Modo calle: cuánto tarda pasar a segundo plano (calleMs_, tras_corte)
     try {
       /* juan: sus palabras de este turno, para que lo que salga en segundo plano pase por el mismo juez (envioconfirma.js). */
-      var id = vozSeguirGuardar_({ email: adm.email, system: system, msgs: msgs, herr: (tools || []).map(function (t) { return t && (t.name || t.type); }).filter(Boolean), hechas: ctx.hechas, app: AGENTE_APP_, pedido: AGENTE_PEDIDO_, parcial: parcial || null, conf: !!AGENTE_CONF_, conv: AGENTE_CONV_ || '', juan: typeof envioPalabrasTurno_ === 'function' ? envioPalabrasTurno_() : '' });
+      var id = vozSeguirGuardar_({ email: adm.email, system: system, msgs: msgs, herr: (tools || []).map(function (t) { return t && (t.name || t.type); }).filter(Boolean), hechas: ctx.hechas, ui: ctx.ui || null, privado: !!ctx.privado, app: AGENTE_APP_, pedido: AGENTE_PEDIDO_, parcial: parcial || null, conf: !!AGENTE_CONF_, conv: AGENTE_CONV_ || '', juan: typeof envioPalabrasTurno_ === 'function' ? envioPalabrasTurno_() : '' });
       return { respuesta: '', hechas: ctx.hechas, seguira: true, id: id };
     } catch (e) { console.error('vozSeguirGuardar_ (sigo en la llamada): ' + (e.stack || e)); AGENTE_PLAZO_ = 0; return null; }
   };
@@ -1536,9 +1556,9 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
       if (vuelta > (desde || 0) && typeof vrSuaveCorta_ === 'function' && vrSuaveCorta_(Math.max(iaUltimaMs, 3000))) { var cs = cortar(); if (cs) return cs; }
       var tIa = Date.now(), j = claudeTools_(CFG.MODELO_REDACTOR, system, msgs, tools, 1600); iaUltimaMs = Date.now() - tIa;
       if (typeof vrVuelta_ === 'function') vrVuelta_(iaUltimaMs, j && j.usage, typeof PETICION_T0_ !== 'undefined' ? PETICION_T0_ : 0);   // cada vuelta en voz_traza (d.vd)
-      /* Peldaño 3 de la escalera (ia.js): ninguna IA contestó. Lo dice, guarda el pedido y lo termina cuando vuelva. */
-      if (!j && !seguir && IA_ULTIMO_ && IA_ULTIMO_.peldano === 3 && AGENTE_CANAL_ !== 'segundo_plano' && iaColaPoner_(adm, AGENTE_TEXTO_, AGENTE_CANAL_)) { final = IA_SIN_CEREBRO_; break; }
-      if (!j) { final = 'No pude procesarlo ahora. Intenta de nuevo en un momento.'; break; }
+      /* Peldaño 3 de la escalera (ia.js): ninguna IA contestó. En todo canal: lo dice y, si no alcanzó a
+         hacer nada, guarda el pedido y lo termina cuando vuelva; con algo hecho nunca lo guarda (se haría dos veces). */
+      if (!j) { final = iaSinCerebro_(adm, ctx, msgs); break; }
       var bloques = j.content || [];
       msgs.push({ role: 'assistant', content: bloques });
       usos = bloques.filter(function (b) { return b.type === 'tool_use'; });
@@ -1551,9 +1571,9 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
         var rep = ''; try { rep = repregRepetida_(ctx.repreg, final); } catch (e) { console.error('repregRepetida_: ' + e); }
         if (rep && !ctx.repregOtra && vuelta < 7 && !vencido(Math.max(AGENTE_MARGEN_VUELTA_, iaUltimaMs))) {
           ctx.repregOtra = true; console.log('repregunta: otra vuelta por «' + rep.slice(0, 80) + '»');
-          msgs.push({ role: 'user', content: [{ type: 'text', text: repregNota_(rep, ctx.repreg.respuesta) }] }); final = ''; continue;
+          msgs.push({ role: 'user', content: [{ type: 'text', text: repregNota_(rep, ctx.repreg.respuesta, ctx.repreg.afirma) }] }); final = ''; continue;
         }
-        if (rep) console.log('repregunta: salió repetida «' + rep.slice(0, 80) + '»');
+        if (rep) { console.log('repregunta: otra vez repetida, sale sin ella «' + rep.slice(0, 80) + '»'); final = repregQuitar_(ctx.repreg, final); }   // nunca la misma pregunta otra vez (#1948)
         /* Juan dio la orden de enviar y el modelo contestó con un borrador y «¿Lo envío?» sin llamar la herramienta: una
            vuelta más para que la llame (envioconfirma.js, 2-dic-2026). La herramienta decide si sale o queda el borrador. */
         var sinEnv = false; try { sinEnv = !ctx.ordenOtra && typeof envioOrdenSinEnviar_ === 'function' && envioOrdenSinEnviar_(adm, final, msgs); } catch (e) { console.error('envioOrdenSinEnviar_: ' + e); }
@@ -1577,8 +1597,9 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
       if (typeof vrSuaveCorta_ === 'function' && vrSuaveCorta_(agHerrTarda_(u.name), u.name)) { var chs = cortar(resultados); if (chs) return chs; }   // el límite suave de la voz local (parte 4)
       if (typeof ORBITA_ACTUAL_ !== 'undefined' && ORBITA_ACTUAL_) { try { orbitaPaso_(u.name); } catch (e) {} }   // el paso del anillo en el inicio (orbita.js)
       ctx.usoHerr = true;   // usó herramientas: si al final no hay texto, no fue un «ok» (agRespuestaVacia_)
-      var res, th = Date.now(); try { res = agEjecutar_(adm, u.name, u.input, ctx); } catch (e) { console.error('agEjecutar_ ' + u.name + ': ' + (e.stack || e)); res = { error: String(e.message || e).slice(0, 200) }; }
+      var nH = (ctx.hechas || []).length, res, th = Date.now(); try { res = agEjecutar_(adm, u.name, u.input, ctx); } catch (e) { console.error('agEjecutar_ ' + u.name + ': ' + (e.stack || e)); res = { error: String(e.message || e).slice(0, 200) }; }
       agMsHerr_(u.name, Date.now() - th, 'c'); if (typeof vrVueltaHerr_ === 'function') vrVueltaHerr_(u.name, Date.now() - th);
+      if (typeof pasosAnota_ === 'function') { try { pasosAnota_(ctx, u.name, nH, res); } catch (e) { console.error('pasosAnota_: ' + e); } }   // su paso, para el resumen (pasosresumen.js, Decisión 147)
       if (res && /^Herramienta desconocida/.test(String(res.error || ''))) (ctx.noPudo = ctx.noPudo || []).push(u.name);   // no tiene cómo: se escala al cerrar (escalar.js)
       if (ctx.llamadas) ctx.llamadas.push({ tool: u.name, input: u.input || {}, ok: !!res && !res.error && res.ok !== false });   // para las recetas (recetas.js)
       if (res && res._imgs && res._imgs.length) {   // ver_imagenes: las fotos viajan como bloques de imagen
@@ -1599,6 +1620,7 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
     if (vencido(Math.max(AGENTE_MARGEN_VUELTA_, iaUltimaMs))) { var cc = cortar(); if (cc) return cc; }
     var jC = claudeTools_(CFG.MODELO_REDACTOR, system, msgs, tools, 1200, { sinHerramientas: true });
     if (jC) { msgs.push({ role: 'assistant', content: jC.content || [] }); final = (jC.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('').trim(); }
+    else final = iaSinCerebro_(adm, ctx, msgs);
   }
   return agCerrarTurno_(adm, final, ctx);
 }
@@ -1632,12 +1654,13 @@ function agCerrarTurno_(adm, final, ctx) {
   /* Lo de la voz (vozSeguirPronto, vozSecProcesar_) sale por una sola salida que no pierde el aviso (SP_SALIDA_,
      segundoplano.js): aquí solo se deja el texto. Lo demás de segundo plano (vigilancias…), por la cola de siempre. */
   if (AGENTE_CANAL_ === 'segundo_plano') try {
-    var txtSp = respFinal + (ctx.hechas.length ? '\n\nHecho: ' + ctx.hechas.map(function (h) { return (h.resumen || h.tipo) + (h.error ? ' (falló: ' + h.error + ')' : ''); }).join('; ') : '');
+    var txtSp = ctx.privado ? SP_PRIVADO_ : respFinal + (ctx.hechas.length ? '\n\nHecho: ' + ctx.hechas.map(function (h) { return (h.resumen || h.tipo) + (h.error ? ' (falló: ' + h.error + ')' : ''); }).join('; ') : '');
     if (typeof SP_SALIDA_ !== 'undefined' && SP_SALIDA_) SP_SALIDA_.texto = txtSp;
-    else pendEncolar_(adm, AGENTE_TEXTO_ || AGENTE_PEDIDO_, txtSp, AGENTE_CANAL_, { conf: AGENTE_CONF_ });   // a Pendientes (pendientes.js)
+    else pendEncolar_(adm, ctx.privado ? SP_PRIVADO_PEDIDO_ : AGENTE_TEXTO_ || AGENTE_PEDIDO_, txtSp, AGENTE_CANAL_, { conf: AGENTE_CONF_ });   // a Pendientes (pendientes.js)
   } catch (e) { console.error('agCerrarTurno_ segundo plano: ' + e); }
   if (AG_MS_) AG_MS_.cierre = Date.now() - tCierre;
-  return { respuesta: respFinal, hechas: ctx.hechas, esfera: et.esfera, subcategoria: et.subcategoria, micro: mt.micro, nivel: nv.nivel, noPudo: ctx.noPudo || [], tema: tg.tag, destinos: ctx.destinos || [], sugerida: sg.sugerida };
+  return { respuesta: respFinal, hechas: ctx.hechas, esfera: et.esfera, subcategoria: et.subcategoria, micro: mt.micro, nivel: nv.nivel, noPudo: ctx.noPudo || [], tema: tg.tag, destinos: ctx.destinos || [], sugerida: sg.sugerida, sin_cerebro: ctx.sinCerebro || '', fallo: AGENTE_CANAL_ === 'segundo_plano' && /^(hecho|nada)$/.test(ctx.sinCerebro || '') ? 'sin IA' : undefined,
+    ui: ctx.ui || null, privado: !!ctx.privado };   // ui: la Tarjeta de datos que dejó una herramienta (tarjetadatos.js)
 }
 
 /* Foto liviana de Epi para el agente (Epi tarda 20-35 s en devolver su configuración completa de 1 MB).
@@ -1880,8 +1903,8 @@ function encargoCerrar_(id, resultado, quien) {
     sh.getRange(i + 2, 8, 1, 3).setValues([['cumplido', String(resultado).slice(0, 2000), new Date().toISOString()]]);
     encargoTemaCerrar_(String(v[i][10] || ''), resultado);
     var adm = adminPorEmail_(String(v[i][2])), txt = 'Encargo cumplido (' + v[i][4] + '): ' + resultado;
-    if (adm && (!quien || adm.email !== quien.email)) { try { opGuardar_(adm, 'alma', 'whatsapp', txt, [{ tipo: 'encargo', resumen: 'Encargo cumplido · ' + v[i][4] }]); } catch (e) {} if (pendAvisar_(adm, txt, { origen: 'encargo', pedido: 'Encargo: ' + v[i][4] })) return { ok: true }; var dest = normTel_(v[i][3]) || adm.tels[0]; if (dest) { try { waEnviar_(dest, txt); } catch (e) {} } }
-    return { ok: true };
+    if (adm && (!quien || adm.email !== quien.email)) { try { opGuardar_(adm, 'alma', 'whatsapp', txt, [{ tipo: 'encargo', nombre: String(v[i][4] || ''), resumen: 'Encargo cumplido · ' + v[i][4] }], v[i][10] ? { tema: String(v[i][10]) } : null); } catch (e) {} if (pendAvisar_(adm, txt, { origen: 'encargo', pedido: 'Encargo: ' + v[i][4] })) return { ok: true, persona: String(v[i][4] || '') }; var dest = normTel_(v[i][3]) || adm.tels[0]; if (dest) { try { waEnviar_(dest, txt); } catch (e) {} } }
+    return { ok: true, persona: String(v[i][4] || '') };
   }
   return { error: 'No encontré ese encargo.' };
 }

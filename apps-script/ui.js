@@ -13,14 +13,16 @@
      punto (uiAccion_): userMessage es lo que se ve como tu mensaje y context es lo que el Hub usa. Va al chat (chat.elegir),
      a la Decisión del equipo (decision.elegir y decision.otra, decisiones.js) o a Pendientes (pendiente.responder).
    · El estado («Resuelto por Ana · opción B») es un dato de la superficie (uiActualizar_), igual en cada pantalla.
+   · Lo que se SIGUE (filas con su valor y su botón, no una pregunta) es la Tarjeta de datos: su raíz es TarjetaDatos, la arma
+     una herramienta del Hub (tarjetadatos.js), nunca el modelo, y su botón vuelve como dato.marcar. Decisión 146 (docs/decisiones/146-tarjeta-de-datos.md).
    Los mensajes viejos (sin «ui») se siguen leyendo con el mismo lector (chatOpciones_, aquí abajo) hasta que se vacíen.
    Revisión: .github/ui-contrato.js (lector igual al del cliente, catálogo, validación, adaptadores y rutas). */
 var UI_VERSION_ = '1.0';
 var UI_CATALOGO_ = 'https://hub.spacioam.com/ds/ui/catalogo-v1.json';
 /* Los mismos números de ds/ui/catalogo-v1.json («limites», «iconos», «acciones»): la revisión los compara. */
-var UI_LIM_ = { opcionesMin: 2, opcionesMax: 5, titulo: 90, detalle: 140, pregunta: 240, userMessage: 200, texto: 4000 };
+var UI_LIM_ = { opcionesMin: 2, opcionesMax: 5, titulo: 90, detalle: 140, pregunta: 240, userMessage: 200, texto: 4000, grupos: 12, filas: 40, valor: 40 };
 var UI_ICONOS_ = ['chat', 'x', 'calendar', 'check', 'pencil', 'file', 'clock', 'arrowUpRight'];
-var UI_ACCIONES_ = ['chat.elegir', 'decision.elegir', 'decision.otra', 'pendiente.responder'];
+var UI_ACCIONES_ = ['chat.elegir', 'decision.elegir', 'decision.otra', 'pendiente.responder', 'dato.marcar', 'dato.escribir'];
 var UI_SURFACE_RE_ = /^(chat|dec|pend):[\w.:@-]{1,160}$/;
 var UI_LETRAS_ = ['A', 'B', 'C', 'D', 'E'];
 var UI_VINETA_ = /^\s*(?:[•\-*–]|\d{1,2}[.)])\s+(.+?)\s*$/;
@@ -69,6 +71,12 @@ function uiLeerOpciones_(texto) {
   return null;
 }
 /* La forma de siempre ({ pregunta, opciones: [títulos] }) para Pendientes, Claudio y el Modo calle. */
+/* El texto sin las opciones que lo abren (su bloque [[opciones]] o las viñetas seguidas de justo al principio). Lo usa
+   repregQuitar_ (repregunta.js) al quitar una pregunta repetida: sus opciones se van con ella, las demás viñetas se quedan. */
+function uiSinOpcionesDelante_(resto) {
+  var r = String(resto || ''), m = r.match(/^\s*\[\[\s*opciones\s*\]\][\s\S]*$/i) || r.match(/^(?:[ \t]*\n[ \t]*(?:[-•·*]|\d+[.)])[ \t]+[^\n]*)+/);
+  return m ? r.slice(m[0].length) : r;
+}
 function chatOpciones_(texto) {
   var o = uiLeerOpciones_(texto);
   return o ? { pregunta: o.pregunta, opciones: o.opciones.map(function (x) { return x.titulo; }) } : null;
@@ -129,7 +137,10 @@ var UI_PROPS_ = {
   Opcion: { id: 1, component: 1, titulo: 1, detalle: 1, letra: 1, icono: 1, campo: 1, action: 1 },
   Campo: { id: 1, component: 1, etiqueta: 1, placeholder: 1, valor: 1, '@checks': 1 },
   Fecha: { id: 1, component: 1, etiqueta: 1, valor: 1, '@checks': 1 },
-  ElegirVarias: { id: 1, component: 1, opciones: 1, valor: 1, otro: 1, otroTitulo: 1, boton: 1, action: 1, '@checks': 1 }
+  ElegirVarias: { id: 1, component: 1, opciones: 1, valor: 1, otro: 1, otroTitulo: 1, boton: 1, action: 1, '@checks': 1 },
+  TarjetaDatos: { id: 1, component: 1, titulo: 1, detalle: 1, totales: 1, children: 1, todo: 1, todoHecho: 1, nota: 1, mas: 1 },
+  GrupoDatos: { id: 1, component: 1, seccion: 1, titulo: 1, detalle: 1, urgente: 1, children: 1, uso: 1, pide: 1 },
+  FilaDato: { id: 1, component: 1, etiqueta: 1, valor: 1, detalle: 1, unidad: 1, cantidad: 1, boton: 1, action: 1 }
 };
 var UI_CHECKS_ = ['required', 'length', 'and', 'or', 'not'];
 function uiEsRuta_(v) { return !!v && typeof v === 'object' && !Array.isArray(v) && typeof v['@path'] === 'string' && Object.keys(v).length === 1 && /^\/[\w/]{1,60}$/.test(v['@path']); }
@@ -194,6 +205,7 @@ function uiValidar_(s) {
     var mal = Object.keys(x).filter(function (k) { return !P[k]; }); if (mal.length) return 'campo fuera del catálogo: ' + x.component + '.' + mal[0];
     por[x.id] = x;
   }
+  if (por.root && por.root.component === 'TarjetaDatos') return uiValidarDatos_(L, por, dm || {});
   var root = por.root; if (!root || root.component !== 'TarjetaAccion') return 'sin raíz TarjetaAccion';
   if (root.pregunta != null && (typeof root.pregunta !== 'string' || root.pregunta.length > UI_LIM_.pregunta)) return 'pregunta';
   if (root.variante != null && ['lista', 'pildoras'].indexOf(root.variante) < 0) return 'variante';
@@ -241,6 +253,50 @@ function uiValidar_(s) {
   if (L.some(function (x) { return !usados[x.id]; })) return 'componente suelto';
   return '';
 }
+/* La Tarjeta de datos (T0): raíz TarjetaDatos → GrupoDatos → FilaDato. Una fila solo se lee, o lleva «boton» y su acción
+   dato.marcar con { fuente, fila }. El estado vive en los datos: hechos { idDeFila: cuándo } y fijas { idDeFila: 1 } (ya no
+   se tocan). '' o el primer problema. */
+var UI_USO_ = { niveles: ['bien', 'medio', 'alto'], meses: ['bien', 'tarde', 'sin'] };
+function uiUsoOk_(u, txt) {
+  if (u == null) return true;
+  return typeof u === 'object' && Object.keys(u).every(function (k) { return ['pct', 'nivel', 'texto', 'detalle', 'hecho', 'meses'].indexOf(k) >= 0; }) && typeof u.pct === 'number' && u.pct >= 0 && u.pct <= 999 &&
+    UI_USO_.niveles.indexOf(u.nivel) >= 0 && txt(u.texto, UI_LIM_.valor, true) && txt(u.detalle, UI_LIM_.detalle) && txt(u.hecho, UI_LIM_.detalle) && (u.meses == null || (Array.isArray(u.meses) && u.meses.length <= 3 && u.meses.every(function (m) { return UI_USO_.meses.indexOf(m) >= 0; })));
+}
+function uiPideOk_(p, txt) {
+  if (p == null) return true;
+  return typeof p === 'object' && Object.keys(p).every(function (k) { return ['texto', 'boton', 'fuente', 'grupo', 'nombre', 'campos'].indexOf(k) >= 0; }) && txt(p.texto, UI_LIM_.valor, true) && txt(p.boton, 20, true) && txt(p.fuente, 40, true) && txt(p.grupo, 200, true) && txt(p.nombre, UI_LIM_.valor) &&
+    Array.isArray(p.campos) && p.campos.length >= 1 && p.campos.length <= 2 && p.campos.every(function (c) { return c && Object.keys(c).length === 2 && /^[a-z]{1,12}$/.test(c.id) && ['fuente', 'grupo'].indexOf(c.id) < 0 && txt(c.etiqueta, UI_LIM_.valor, true); });
+}
+function uiValidarDatos_(L, por, dm) {
+  var r = por.root, usados = { root: 1 }, filas = 0;
+  var txt = function (v, max, falta) { return v == null ? !falta : typeof v === 'string' && v.length <= max && (!falta || !!v.trim()); };
+  if (!txt(r.titulo, UI_LIM_.titulo, true) || !txt(r.detalle, UI_LIM_.detalle) || !txt(r.todo, UI_LIM_.valor) || !txt(r.todoHecho, UI_LIM_.valor) || !txt(r.nota, UI_LIM_.detalle)) return 'título de la tarjeta de datos';
+  if (r.mas != null && !(typeof r.mas === 'object' && Object.keys(r.mas).length === 2 && txt(r.mas.texto, UI_LIM_.valor, true) && txt(r.mas.pide, UI_LIM_.titulo, true))) return 'el enlace del final (mas)';
+  if (r.totales != null && !(Array.isArray(r.totales) && r.totales.length <= 3 && r.totales.every(function (x) { return x && Object.keys(x).length === 2 && txt(x.etiqueta, UI_LIM_.valor, true) && txt(x.unidad, 8, true); }))) return 'totales';
+  if (!Array.isArray(r.children) || !r.children.length || r.children.length > UI_LIM_.grupos) return 'de 1 a ' + UI_LIM_.grupos + ' grupos';
+  for (var i = 0; i < r.children.length; i++) {
+    var g = por[r.children[i]]; if (!g || g.component !== 'GrupoDatos' || usados[g.id]) return 'grupo ' + (i + 1);
+    usados[g.id] = 1;
+    if (!txt(g.seccion, UI_LIM_.valor) || !txt(g.titulo, UI_LIM_.titulo) || !txt(g.detalle, UI_LIM_.detalle) || (g.urgente != null && typeof g.urgente !== 'boolean')) return 'textos del grupo ' + (i + 1);
+    if (!uiUsoOk_(g.uso, txt)) return 'la franja (uso) del grupo ' + (i + 1);
+    if (!uiPideOk_(g.pide, txt)) return 'lo que se escribe (pide) del grupo ' + (i + 1);
+    if (!Array.isArray(g.children)) return 'filas del grupo ' + (i + 1);
+    for (var j = 0; j < g.children.length; j++) {
+      var f = por[g.children[j]]; if (!f || f.component !== 'FilaDato' || usados[f.id]) return 'fila ' + (j + 1) + ' del grupo ' + (i + 1);
+      usados[f.id] = 1; filas++;
+      if (!txt(f.etiqueta, UI_LIM_.titulo, true) || !txt(f.valor, UI_LIM_.valor, true) || !txt(f.detalle, UI_LIM_.detalle) || !txt(f.unidad, 8) || !txt(f.boton, 20)) return 'textos de la fila ' + f.id;
+      if (f.cantidad != null && (typeof f.cantidad !== 'number' || !isFinite(f.cantidad))) return 'cantidad de la fila ' + f.id;
+      if (!f.boton !== !f.action) return 'la fila ' + f.id + ' lleva botón y acción, o ninguno';
+      if (f.action) {
+        var ev = Object.keys(f.action).length === 1 && f.action.event, e = uiEventoOk_(ev, false); if (e) return e + ' (fila ' + f.id + ')';
+        if (ev.name !== 'dato.marcar' || !txt(ev.context.fuente, 40, true) || !txt(ev.context.fila, 200, true)) return 'acción de la fila ' + f.id;
+      }
+    }
+  }
+  if (!filas || filas > UI_LIM_.filas) return 'de 1 a ' + UI_LIM_.filas + ' filas';
+  if (['hechos', 'fijas'].some(function (k) { return dm[k] != null && (typeof dm[k] !== 'object' || Array.isArray(dm[k])); })) return 'estado de las filas';
+  return L.some(function (x) { return !usados[x.id]; }) ? 'componente suelto' : '';
+}
 /* La celda «ui» (texto) → la superficie, o null si no es válida. */
 function uiParse_(celda) {
   if (!celda) return null;
@@ -249,7 +305,7 @@ function uiParse_(celda) {
 }
 /* Lo que hay que saber de una superficie, con los datos ya resueltos: { surfaceId, pregunta, variante, texto, resuelto,
    datos, opciones: [{ id, n, titulo, detalle, letra, icono, campo: { id, tipo, etiqueta, placeholder, ruta, checks } | null,
-   accion: { name, context, userMessage } }], varias: { id, opciones, ruta, otro, otroTitulo, boton, checks, accion } | null }.
+   accion: { name, context, userMessage } }], tabla: { … } | null (la Tarjeta de datos, uiLeerDatos_), varias: { id, opciones, ruta, otro, otroTitulo, boton, checks, accion } | null }.
    null si no es válida. */
 function uiLeer_(s) {
   s = uiParse_(s); if (!s) return null;
@@ -257,8 +313,10 @@ function uiLeer_(s) {
   c.components.forEach(function (x) { por[x.id] = x; });
   var val = function (v) { return uiEsRuta_(v) ? uiRuta_(dm, v['@path']) : v; };
   var campo = function (id) { var f = id ? por[id] : null; return f ? { id: f.id, tipo: f.component, etiqueta: f.etiqueta || '', placeholder: f.placeholder || '', ruta: f.valor['@path'], checks: f['@checks'] || [] } : null; };
-  var r = por.root, v0 = r.children.length === 1 && por[r.children[0]].component === 'ElegirVarias' ? por[r.children[0]] : null;
-  var out = { surfaceId: c.surfaceId, pregunta: r.pregunta || '', variante: r.variante || 'lista', texto: String(dm.texto || ''), resuelto: String(val(r.resuelto) || ''), datos: dm, opciones: [], varias: null };
+  var r = por.root;
+  if (r.component === 'TarjetaDatos') return { surfaceId: c.surfaceId, pregunta: '', variante: 'datos', texto: String(dm.texto || ''), resuelto: '', datos: dm, opciones: [], varias: null, tabla: uiLeerDatos_(por, dm) };
+  var v0 = r.children.length === 1 && por[r.children[0]].component === 'ElegirVarias' ? por[r.children[0]] : null;
+  var out = { surfaceId: c.surfaceId, pregunta: r.pregunta || '', variante: r.variante || 'lista', texto: String(dm.texto || ''), resuelto: String(val(r.resuelto) || ''), datos: dm, opciones: [], varias: null, tabla: null };
   if (v0) {
     out.varias = { id: v0.id, opciones: v0.opciones, ruta: v0.valor['@path'], otro: campo(v0.otro), otroTitulo: v0.otroTitulo || '', boton: v0.boton || 'Listo', checks: v0['@checks'] || [],
       accion: { name: v0.action.event.name, context: v0.action.event.context, userMessage: v0.action.event.userMessage || null } };
@@ -267,6 +325,15 @@ function uiLeer_(s) {
   out.opciones = r.children.map(function (id, i) { var o = por[id], ev = o.action.event;
     return { id: id, n: i + 1, titulo: o.titulo, detalle: o.detalle || '', letra: o.letra || '', icono: o.icono || '', campo: campo(o.campo), accion: { name: ev.name, context: ev.context, userMessage: ev.userMessage } }; });
   return out;
+}
+/* { titulo, detalle, totales, todo, todoHecho, grupos: [{ seccion, titulo, detalle, urgente, filas: [{ id, etiqueta, valor,
+   detalle, unidad, cantidad, boton, fuente, fila, hecho (cuándo se marcó o ''), fija }] }] }. La misma forma en js/sa-ui.js. */
+function uiLeerDatos_(por, dm) {
+  var r = por.root, hechos = dm.hechos || {}, fijas = dm.fijas || {};
+  return { titulo: r.titulo, detalle: r.detalle || '', totales: r.totales || [], todo: r.todo || '', todoHecho: r.todoHecho || '', nota: r.nota || '', mas: r.mas || null,
+    grupos: r.children.map(function (id) { var g = por[id]; return { seccion: g.seccion || '', titulo: g.titulo || '', detalle: g.detalle || '', urgente: !!g.urgente, uso: g.uso || null, pide: g.pide || null,
+      filas: g.children.map(function (k) { var f = por[k], cx = f.action ? f.action.event.context : {}; return { id: f.id, etiqueta: f.etiqueta, valor: f.valor, detalle: f.detalle || '', unidad: f.unidad || '', cantidad: f.cantidad == null ? null : f.cantidad,
+        boton: f.boton || '', fuente: cx.fuente || '', fila: cx.fila || '', hecho: String(hechos[f.id] || ''), fija: !!fijas[f.id] }; }) }; }) };
 }
 function uiRuta_(obj, ruta) {
   var p = String(ruta || '').split('/').filter(Boolean), x = obj;
@@ -310,7 +377,7 @@ function uiAccionLimpia_(a) {
     var v = c0[k]; if (!/^[\w]{1,24}$/.test(k)) return;
     if (typeof v === 'number') ctx[k] = v;
     else if (typeof v === 'string') ctx[k] = v.slice(0, 3000);
-    else if (Array.isArray(v)) ctx[k] = v.filter(function (x) { return typeof x === 'string'; }).slice(0, 10).map(function (x) { return x.slice(0, 200); });
+    else if (Array.isArray(v)) ctx[k] = v.filter(function (x) { return typeof x === 'string'; }).slice(0, UI_LIM_.filas).map(function (x) { return x.slice(0, 200); });
   });
   return { name: name, surfaceId: sid, sourceComponentId: comp, timestamp: String(a.timestamp || new Date().toISOString()).slice(0, 40), context: ctx, userMessage: um };
 }
@@ -324,11 +391,14 @@ function uiAccion_(ses, b) {
   var canal = { app: 'app', calle: 'calle' }[String(b.canal || '')] || 'hub';
   if (a.name === 'pendiente.responder') return pendResponderAnotado_(ses, { id: a.context.id, texto: a.userMessage, canal: canal, accion: a });
   var adm = chatSesAdm_(ses); if (!adm) return { ok: false, error: 'session' };
-  return uiAccionDe_(adm, a, canal);
+  var ra = uiAccionDe_(adm, a, canal);
+  return typeof chatConZona_ === 'function' ? chatConZona_(ra, adm) : ra;   // como lo escrito: ya para la pantalla y con su resumen de pasos (Decisión 147)
 }
 /* Lo mismo con la persona ya sabida (la sesión o el Modo calle). */
 function uiAccionDe_(adm, a, canal) {
   if (a.name === 'decision.elegir' || a.name === 'decision.otra') return decisionDesdeAccion_(adm, a, canal);   // decisiones.js
+  if (a.name === 'dato.escribir') return datoEscribir_(adm, a);   // tarjetadatos.js: igual que marcar
+  if (a.name === 'dato.marcar') return datoMarcar_(adm, a);   // tarjetadatos.js: no pasa por el agente ni deja un mensaje
   if (a.name !== 'chat.elegir') return { ok: false, error: 'Esa opción ya no se puede usar.' };
   /* La opción exacta: la de la superficie guardada (no la que manda la pantalla); si ya no está, lo que se tocó. */
   var l = uiLeer_(uiDelMensaje_(adm.email, a.surfaceId)), op = l ? l.opciones.filter(function (o) { return o.id === a.sourceComponentId; })[0] : null;
@@ -351,6 +421,7 @@ function uiDelMensaje_(email, surfaceId) {
 /* Al leer el chat: los mensajes de Alma de antes de la columna «ui» reciben su superficie aquí, con el mismo conversor. Así
    ninguna pantalla vuelve a leer [[opciones]] ni viñetas (solo lo que se dice en una llamada y aún no llega al Hub). */
 function uiConSuperficie_(mensajes) {
+  if (typeof datosAlDia_ === 'function') { try { mensajes = datosAlDia_(mensajes); } catch (e) { console.error('datosAlDia_: ' + e); } }   // las Tarjetas de datos, con lo marcado hasta ahora en cualquier pantalla (tarjetadatos.js)
   return (mensajes || []).map(function (m) {
     if (!m || m.de !== 'alma' || m.ui || !m.id) return m;
     var s = null; try { s = uiDeTexto_(m.texto, 'chat:' + m.id).superficie; } catch (e) {}
@@ -361,7 +432,7 @@ function uiConSuperficie_(mensajes) {
    antes), del texto. Nunca una Decisión del equipo (tiene su propia tarjeta y la resuelve cualquiera del equipo). */
 function uiPreguntaDe_(m) {
   if (m && m.ui) {
-    var l = uiLeer_(m.ui); if (!l || /^dec:/.test(l.surfaceId)) return null;
+    var l = uiLeer_(m.ui); if (!l || l.tabla || /^dec:/.test(l.surfaceId)) return null;
     return { pregunta: l.pregunta, opciones: l.opciones.map(function (o) { return o.titulo; }) };
   }
   if (!m || uiDecisionVieja_(m.texto)) return null;
@@ -391,7 +462,7 @@ function uiVozLimpia_(t) {
     .replace(/[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{FE0F}\u{200D}]/gu, '').replace(/\s+/g, ' ').trim();
 }
 function uiAVoz_(s) {
-  var l = uiLeer_(s); if (!l || l.resuelto) return '';
+  var l = uiLeer_(s); if (!l || l.resuelto || l.tabla) return '';   // una Tarjeta de datos no se lee en voz alta: se dice la frase de Alma
   var ops = l.varias ? l.varias.opciones.map(function (x) { return { titulo: x.titulo }; }) : l.opciones.filter(function (o) { return !o.campo; });
   var p = uiVozLimpia_(l.pregunta), n = ops.length; if (!n) return p;
   var partes = ops.map(function (o, i) { var t = uiVozLimpia_(o.titulo).replace(/[.!?…]+$/, ''); return (i === n - 1 ? 'O la ' : 'La ') + (o.letra || UI_LETRAS_[i]) + ', ' + t.charAt(0).toLowerCase() + t.slice(1) + '.'; });
@@ -415,6 +486,14 @@ function uiDeVoz_(frase, s) {
     var titulo = sin.replace(/^(de|que dice)\s+/, '');
     var iguales = l.opciones.filter(function (o) { return uiVozNorm_(o.titulo) === titulo || uiVozNorm_(o.titulo) === t; });
     if (iguales.length === 1) n = iguales[0].n;
+    /* Si no nombró ninguna: «vale», «sí, está bien» o «la que recomiendas» a una pregunta con una opción marcada «recomendada»
+       es esa (Juan, 18-dic-2026, #1948: en conferencia cada «vale» volvía a traer la misma pregunta). El título va primero
+       («sí» elige la opción «Sí»). Sin una sola marcada, no adivina; solo en las preguntas del chat (chat.elegir: la
+       elección va al agente como respuesta), nunca en una Decisión del equipo. El sí suelto es repregAfirma_ (repregunta.js). */
+    if (!n && ((typeof repregAfirma_ === 'function' && repregAfirma_(frase)) || /^(?:la |lo )?(?:que )?recomienda(?:s|da)?$/.test(sin))) {
+      var rec = l.opciones.filter(function (o) { return o.accion.name === 'chat.elegir' && /recomendad/i.test(o.titulo + ' ' + (o.detalle || '')); });
+      if (rec.length === 1) n = rec[0].n;
+    }
   }
   var op = l.opciones[n - 1]; if (!op || op.campo) return null;
   return { name: op.accion.name, surfaceId: l.surfaceId, sourceComponentId: op.id, timestamp: new Date().toISOString(), context: op.accion.context, userMessage: op.accion.userMessage };
@@ -462,7 +541,7 @@ function uiDeWhatsApp_(id) {
 }
 function uiAWhatsApp_(s, o) {
   o = o || {};
-  var l = uiLeer_(s); if (!l) return null;
+  var l = uiLeer_(s); if (!l || l.tabla) return null;   // la Tarjeta de datos va en texto (datosTexto_)
   var sin = o.sin || [], ops = l.opciones.filter(function (x) { return !x.campo && sin.indexOf(x.accion.name) < 0; });
   var cuerpo = String(o.cuerpo || [l.texto, l.pregunta && l.texto.indexOf(l.pregunta) < 0 ? l.pregunta : ''].filter(Boolean).join('\n\n')).slice(0, 1024);
   var boton = function (x) { return { id: uiIdWa_(l, x), titulo: uiCorta_(x.titulo, UI_WA_.boton) }; };
@@ -508,4 +587,9 @@ function uiWaEntrante_(m, wa) {
   }
   if (!texto) return false;
   return decAlAgente_(wa, texto, s_(m.id));   // decisiones.js: entra como un pedido normal de su chat por WhatsApp
+}
+
+/* Un mensaje lleva una sola superficie: con Tarjeta de datos, un bloque [[opciones]] del modelo queda como viñetas. */
+function uiSinBloque_(t) {
+  return String(t || '').replace(/\[\[opciones\]\]([\s\S]*?)\[\[\/opciones\]\]/gi, function (_, x) { return x.split(/\||\n/).map(function (o) { return o.trim(); }).filter(Boolean).map(function (o) { return '• ' + o; }).join('\n'); });
 }

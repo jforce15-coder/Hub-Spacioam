@@ -8,7 +8,7 @@ menú de arriba… siempre revisando esos procesos con mejora continua… siempr
 
 | Dónde | Qué es suyo |
 |---|---|
-| Hub | La **Barra de arriba** en `alma/inicio.html` (`.ini-arriba`, `#tb-hora`): el saludo «Hola, <nombre>» que se vuelve la hora, la **Tarjeta de la hora** y su segunda píldora, y los botones Archivos, Navegador y Ajustes |
+| Hub | La **Barra de arriba** en `alma/inicio.html` (`.ini-arriba`, `#tb-hora`): el saludo «Hola, <nombre>» que se vuelve la hora, la **Tarjeta de la hora** y su segunda píldora, y los botones Archivos, Notas y Ajustes |
 | Hub | Los relojes y la Tarjeta de la hora en `js/alma-tablero.js` (`relojes`, `TH`) |
 | Hub | Las pestañas de arriba del **Centro de mando** (Temas · Tareas · Pruebas · Mapas · Reportes), que usan `SAMenu` con eje x |
 | Reglas | `.github/tarjeta-hora.js`, `.github/vidrio-momento.js` |

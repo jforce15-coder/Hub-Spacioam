@@ -60,7 +60,7 @@ function caja() {
     '1 · el cambio listo de un pedido reciente (Claudio lo une solo) abre la conversación: «' + (por('r1').abre || {}).primer_mensaje + '»');
   ok(!por('r2').abre && por('r2').abre_por === 'no_es_resultado', '1 · lo que apenas empieza no abre (' + por('r2').abre_por + ')');
   ok(!por('r3').abre && por('r3').abre_por === 'no_es_resultado', '1 · «ya quedó unido» (lo unió Juan) no es un resultado nuevo: no abre');
-  ok(['claude_pregunta', 'claude_fallo'].every(t => ctx.abreEstado_({ tipo: t }) === 'accion') && ctx.abreEstado_({ tipo: 'claude_listo' }) === 'termino' &&
+  ok(ctx.abreEstado_({ tipo: 'claude_pregunta' }) === 'accion' && ['claude_fallo', 'claude_listo'].every(t => ctx.abreEstado_({ tipo: t }) === 'termino') &&
     ctx.abreEstado_({ tipo: 'escalar_entregado' }) === 'termino' && ctx.abreEstado_({ resultado: true, nivel: 3 }) === 'termino' &&
     ctx.abreEstado_({ resultado: true, nivel: 2 }) === 'accion' && ['huesped_espera', 'vuelo_aterrizo', 'vigilancia_paso', 'correo_respuesta'].every(t => ctx.abreEstado_({ tipo: t, resultado: true }) === ''),
     '1 · terminó o necesita a Juan (lo listo ya no pide unir); un huésped, un vuelo, una vigilancia o un correo no son el resultado de un pedido');

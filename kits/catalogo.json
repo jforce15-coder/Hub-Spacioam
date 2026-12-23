@@ -58,8 +58,8 @@
         "cierre"
       ],
       "estado": "probado",
-      "usos": 65,
-      "abiertos": 56
+      "usos": 75,
+      "abiertos": 66
     },
     {
       "id": "evaluar-idea",
@@ -87,7 +87,7 @@
       ],
       "estado": "probado",
       "usos": 7,
-      "abiertos": 2
+      "abiertos": 1
     },
     {
       "id": "operacion",

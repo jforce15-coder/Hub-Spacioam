@@ -28,44 +28,83 @@ var CLAUDIO_TRABADO_MS_ = 60 * 60000;           // un pedido «pendiente» sin s
 var CLAUDIO_TRABADOS_TANDA_ = 2;                // por pregunta del workflow (cada 20 min)
 
 /* LA FUNCIÓN ÚNICA (pura; la prueba .github/claudio-respaldo.js).
-   s: { modo: claude_code|hibrido|tokens, etapa: 'pedido'|'ejecutar'|'trabado', apiLibre, planLleno, rutinaLlave,
+   s: { modo: claude_code|hibrido|tokens, etapa: 'pedido'|'ejecutar'|'trabado', apiLibre, apiLimite (la cuenta de Claude
+        llegó a su límite de uso: explica por qué la API no está libre), planLleno, rutinaLlave,
         fueraDelToken }
    → { nivel: plan|api|github|espera, forma: orquestar|completo|ejecutar, cambio (no es el camino de siempre), por } */
 function claudioDonde_(s) {
   s = s || {};
   var api = !!s.apiLibre, plan = !s.planLleno && !!s.rutinaLlave, modo = s.modo || 'hibrido';
+  var sinApi = s.apiLimite ? 'la API de Claude llegó a su límite de uso' : 'el tope del mes de la API está lleno';
   var sinPlan = s.planLleno ? 'el plan de Claude Code está lleno' : 'la rutina de Claude Code no tiene su llave';
   var espera = function (por) { return { nivel: 'espera', forma: '', cambio: true, por: por }; };
   /* Google no deja salir al Hub: solo el workflow de GitHub puede lanzarlo, y solo por la API. */
   if (s.etapa === 'trabado') return api ? { nivel: 'github', forma: 'completo', cambio: true, por: 'Google no dejó salir el pedido: lo lanza GitHub' }
-    : espera('Google no deja salir el pedido y el tope del mes de la API está lleno');
+    : espera('Google no deja salir el pedido y ' + sinApi);
   /* La rutina ya armó el plan (hibrido): la API lo ejecuta; si el tope está lleno, lo ejecuta la misma rutina. */
   if (s.etapa === 'ejecutar') return api ? { nivel: 'api', forma: 'ejecutar', cambio: false, por: '' }
-    : { nivel: 'plan', forma: 'ejecutar', cambio: true, por: 'el tope del mes de la API está lleno: lo ejecuta Claude Code con tu plan' };
+    : { nivel: 'plan', forma: 'ejecutar', cambio: true, por: sinApi + ': lo ejecuta Claude Code con tu plan' };
   if (modo === 'tokens') {
     if (api) return { nivel: 'api', forma: 'completo', cambio: false, por: '' };
-    return plan ? { nivel: 'plan', forma: 'completo', cambio: true, por: 'el tope del mes de la API está lleno: lo hace Claude Code con tu plan' }
-      : espera('el tope del mes de la API está lleno y ' + sinPlan);
+    return plan ? { nivel: 'plan', forma: 'completo', cambio: true, por: sinApi + ': lo hace Claude Code con tu plan' }
+      : espera(sinApi + ' y ' + sinPlan);
   }
   if (plan) {
     if (modo === 'claude_code') return { nivel: 'plan', forma: 'completo', cambio: false, por: '' };
     if (s.fueraDelToken) return { nivel: 'plan', forma: 'completo', cambio: false, por: '' };   // Decisión 011: su repo no está en el token
     return api ? { nivel: 'plan', forma: 'orquestar', cambio: false, por: '' }
-      : { nivel: 'plan', forma: 'completo', cambio: true, por: 'el tope del mes de la API está lleno: lo hace completo Claude Code con tu plan' };
+      : { nivel: 'plan', forma: 'completo', cambio: true, por: sinApi + ': lo hace completo Claude Code con tu plan' };
   }
   return api ? { nivel: 'api', forma: 'completo', cambio: true, por: sinPlan }
-    : espera(sinPlan + ' y el tope del mes de la API también');
+    : espera(sinPlan + ' y ' + (s.apiLimite ? sinApi : 'el tope del mes de la API también'));
 }
 
 /* El estado de hoy para claudioDonde_ (lee propiedades; nada de internet). */
 function claudioDondeEstado_(etapa, pedido) {
   var P = PropertiesService.getScriptProperties();
-  return { modo: claudioModo_(), etapa: etapa, apiLibre: claudioApiLibre_(), planLleno: claudioPlanLleno_(),
+  return { modo: claudioModo_(), etapa: etapa, apiLibre: claudioApiLibre_(), apiLimite: !!claudioLimite_(), planLleno: claudioPlanLleno_(),
     rutinaLlave: !!(P.getProperty('CLAUDE_RUTINA_TOKEN') || P.getProperty('CLAUDE_RUTINA_TOKEN_SENCILLO')),
     fueraDelToken: pedido ? claudioFueraDelToken_(pedido) : false };
 }
+/* Libre = cabe en el tope del Hub y la cuenta de Claude no está en su límite de uso. En el límite, y solo sin el plan (con el
+   plan libre no hace falta), sale UNO de prueba cada 3 h: es la forma de saber si la API de Claudio volvió. */
 function claudioApiLibre_() {
+  if (claudioLimite_() && !(claudioPruebaToca_() && claudioSinPlan_())) return false;
+  return claudioApiCabe_();
+}
+function claudioSinPlan_() { var P = PropertiesService.getScriptProperties(); return claudioPlanLleno_() || !(P.getProperty('CLAUDE_RUTINA_TOKEN') || P.getProperty('CLAUDE_RUTINA_TOKEN_SENCILLO')); }
+/* El límite de uso para Claudio. No se sabe si su llave (GitHub) y la del Hub comparten límite, así que cada una tiene su marca:
+   IA_LIMITE (la vio el Hub, ia.js) y CLAUDIO_LIMITE (la vio Claudio). Que el Hub conteste no borra la de Claudio; la del Hub
+   cuenta para Claudio hasta que un pedido suyo salga bien después (fin). */
+var CLAUDIO_PRUEBA_MS_ = 3 * 3600000, CLAUDIO_LIMITE_MAX_MS_ = 40 * 864e5;
+function claudioLimiteMarca_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('CLAUDIO_LIMITE') || 'null'); } catch (e) { return null; } }
+function claudioLimite_() {
+  var c = claudioLimiteMarca_(), h = iaLimiteActivo_();
+  return iaLimiteVivo_(c) ? c : h && !(c && c.fin > h.visto) ? h : null;
+}
+/* vuelve llega del workflow: nunca más de 40 días (un límite de uso es del mes); una fecha pasada o rota cuenta como sin fecha. */
+function claudioLimiteAnotar_(vuelve) {
+  var ahora = Date.now(); vuelve = vuelve > ahora ? Math.min(vuelve, ahora + CLAUDIO_LIMITE_MAX_MS_) : 0;
+  PropertiesService.getScriptProperties().setProperty('CLAUDIO_LIMITE', JSON.stringify({ visto: ahora, vuelve: vuelve })); claudioPruebaAnotar_();
+}
+/* Un pedido de Claudio que salió en t0 gastó en la API: si salió después de ver el límite, la API ya volvió. */
+function claudioLimiteFin_(t0) {
+  var l = claudioLimite_(); if (!l || !(t0 > l.visto)) return;
+  PropertiesService.getScriptProperties().setProperty('CLAUDIO_LIMITE', JSON.stringify({ visto: l.visto, vuelve: l.vuelve, fin: Date.now() }));
+}
+function claudioPruebaToca_() { return Date.now() - (Number(PropertiesService.getScriptProperties().getProperty('CLAUDIO_LIMITE_PRUEBA')) || 0) >= CLAUDIO_PRUEBA_MS_; }
+function claudioPruebaAnotar_() { if (claudioLimite_()) PropertiesService.getScriptProperties().setProperty('CLAUDIO_LIMITE_PRUEBA', String(Date.now())); }
+function claudioApiCabe_() {
   try { var m = claudioApiMes_(); return claudioApiUsado_(m) + CLAUDIO_API_RESERVA_ <= claudioApiTope_(); } catch (e) { return false; }
+}
+/* Pura: por qué los pedidos nuevos no empiezan, en una línea para el Progreso de cada pedido; '' si pueden empezar.
+   s: claudioDondeEstado_; enDuda: el plan estuvo lleno en las últimas 24 h y sale uno de prueba por vez (claudioPlanEnDuda_).
+   Decisión 155 (docs/decisiones/155-el-progreso-dice-la-verdad.md) */
+function claudioEsperaLinea_(s, enDuda) {
+  s = s || {};
+  if (claudioDonde_(s).nivel === 'espera') return (s.planLleno ? '' : 'A la rutina de Claudio le falta su llave. ') + 'Claudio llegó a su límite de uso. Lo nuevo espera en cola y sale solo cuando haya cupo.';
+  if (enDuda && !s.apiLibre) return 'Claudio llegó hace poco a su límite de uso. Lo nuevo sale de uno en uno.';
+  return '';
 }
 function claudioEnEspera_(err) { return /^en espera:/.test(String(err || '')); }
 
@@ -91,8 +130,10 @@ function claudioNivelAvisar_(pedido, donde) {
   if (!donde || !donde.cambio) return;
   try {
     var c = CacheService.getScriptCache(), id = String((pedido && pedido.id) || ''), dia = Utilities.formatDate(new Date(), 'America/Guatemala', 'yyyy-MM-dd');
-    var clave = donde.nivel === 'espera' ? 'claudio_espera_' + dia : 'claudio_nivel_' + id + '_' + donde.nivel;
-    if (c.get(clave)) return; c.put(clave, '1', 21600);
+    var clave = 'claudio_nivel_' + id + '_' + donde.nivel;
+    if (donde.nivel === 'espera') {   // la caché dura 6 h como mucho: el día se guarda en una propiedad
+      var P = PropertiesService.getScriptProperties(); if (P.getProperty('CLAUDIO_ESPERA_AVISO') === dia) return; P.setProperty('CLAUDIO_ESPERA_AVISO', dia);
+    } else { if (c.get(clave)) return; c.put(clave, '1', 21600); }
     var adm = agPrincipal_(); if (!adm) return;
     var titulo = String((pedido && (pedido.titulo || (pedido.micro && pedido.micro.nombre))) || 'un pedido');
     avisoPoner_(adm, donde.nivel === 'espera' ? 'claudio_espera' : 'claudio_nivel', { titulo: titulo, nivel: CLAUDIO_NIVEL_NOMBRE_[donde.nivel] || donde.nivel, por: donde.por }, null, { nivel: 3 });
@@ -124,13 +165,14 @@ function claudioTrabados_(ahora) {
     for (var i = 0; i < v.length && out.ids.length < CLAUDIO_TRABADOS_TANDA_; i++) {
       var r = v[i], id = String(r[C.id]);
       if (!trabada(r)) continue;
+      if (claudioRelevoOcupado_({ id: id, micro: { id: String(r[C.micro] || '') } })) continue;   // otro cerebro tiene ese trabajo: no salen dos. Decisión 149 (docs/decisiones/149-un-solo-claudio.md)
       if (claudioFueraDelToken_({ app: String(r[C.app]), titulo: String(r[C.titulo]), instruccion: String(r[C.detalle]) })) continue;   // la API no escribe en su repo (Decisión 011)
-      var donde = claudioDonde_({ etapa: 'trabado', apiLibre: claudioApiLibre_() });
+      var donde = claudioDonde_({ etapa: 'trabado', apiLibre: claudioApiLibre_(), apiLimite: !!claudioLimite_() });
       claudioNivelAvisar_({ id: id, titulo: String(r[C.titulo]) }, donde);
       if (donde.nivel !== 'github') { out.motivo = donde.por; break; }
       var armado = paraClaudeArmarFila_(r, C, hubUrl, sh, ini + i);
       claudioApiGuardarPedido_(armado.pedido, claudeNivel_(String(r[C.nivel])));
-      var m = claudioApiMes_(); m.corriendo[id] = { usd: CLAUDIO_API_RESERVA_, t: ahora }; claudioApiMesGuardar_(m);
+      var m = claudioApiMes_(); m.corriendo[id] = { usd: CLAUDIO_API_RESERVA_, t: ahora }; claudioApiMesGuardar_(m); claudioPruebaAnotar_();
       var fila = ini + i;
       sh.getRange(fila, C.estado + 1).setValue('con Claude');
       sh.getRange(fila, C.sesion + 1).setValue('https://github.com/' + PARA_ALMA_REPO_ + '/actions/workflows/claudio.yml');   // como claudioApiDisparar_

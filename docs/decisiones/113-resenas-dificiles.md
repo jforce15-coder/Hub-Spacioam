@@ -1,5 +1,6 @@
 # 113 · Reseñas difíciles: análisis el mismo día, respuesta pública a los 10 días con el sí de Juan
 **Estado:** vigente
+**Cambió:** desde el 22-dic-2026 la respuesta pública sale sola (Decisión 168, docs/decisiones/168-resenas-dificiles-se-responden-solas.md); lo demás sigue igual.
 **Fecha:** 18-dic-2026 · **Quién decidió:** Juan (10 y 12-dic-2026: qué es una reseña difícil, cuándo se responde, el tope y
 el reporte al socio) · Claude (técnica: cómo)
 
@@ -26,12 +27,12 @@ Responder en caliente suena a pelea; a los 10 días el equipo ya trabajó en el 
 que sale a terceros (la respuesta pública, el socio, los proveedores) siempre pasa por Juan.
 
 ## Lo que no se toca
-- Ninguna función publica la respuesta pública, le escribe al socio o a un proveedor sin el sí de Juan.
+- Fuera de la respuesta pública (Decisión 168), ninguna función le escribe al socio o a un proveedor sin el sí de Juan.
 - El tope sale de la hoja de Mi; si no está, no se estima.
 - La respuesta pública no es otra herramienta: su nombre pagaría en el prompt de cada turno.
 
 ## Dónde vive
-- `apps-script/resenas.js`: resenaPlan_, resenaTope_, resenaSocioTexto_, resenasRespuestaProponer_ (desde aprender() cada
+- `apps-script/resenas.js`: resenaPlan_, resenaTope_, resenaSocioTexto_, resenasResponder_ (desde aprender() cada
   hora por medio de resenasNegativasAvisar_, máximo 2 por corrida, sin WhatsApp), responderResena_.
 - `apps-script/agente.js`: ver_resenas (la respuesta pública y el reporte para el socio van en sus opciones).
 - Prueba: `.github/resenas.js`.

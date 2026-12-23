@@ -208,18 +208,25 @@ function cupoEnReserva_() {
     if (!CUPO_RESERVA_MEMO_) {
       var o = CUPO_MEMO_; if (!o) { try { o = JSON.parse(CacheService.getScriptCache().get('cupo_nivel') || 'null'); } catch (e) { o = null; } }
       var pct = cupoReservaPct_(), pctVoz = cupoReservaVozPct_();
-      CUPO_RESERVA_MEMO_ = { si: !!(o && pct > 0 && Number(o.pct) >= pct), voz: !!(o && pctVoz > 0 && Number(o.pct) >= pctVoz), pausa: cupoReservaPausa_() };
+      var pctH = cupoReservaHuespedesPct_();   // la reserva de cupo para huéspedes (cupodonde.js, Decisión 133)
+      CUPO_RESERVA_MEMO_ = { si: !!(o && pct > 0 && Number(o.pct) >= pct), voz: !!(o && pctVoz > 0 && Number(o.pct) >= pctVoz), pausa: cupoReservaPausa_(),
+        huespedes: !!(o && cupoEnReservaHuespedes_(o.pct, pctH)) };
     }
     return CUPO_RESERVA_MEMO_;
-  } catch (e) { return { si: false, voz: false, pausa: [] }; }
+  } catch (e) { return { si: false, voz: false, pausa: [], huespedes: false }; }
 }
 /* Lanza un error (sin gastar la llamada) si estamos en la reserva y el canal no es esencial. Nunca frena el aviso del cupo.
-   En la reserva de la voz (97 %) solo pasa lo de CUPO_VOZ_DEJA_, salvo las funciones de CUPO_RESERVA_VOZ_FN_. */
+   En la reserva de la voz (97 %) solo pasa lo de CUPO_VOZ_DEJA_, salvo las funciones de CUPO_RESERVA_VOZ_FN_.
+   Reserva de cupo para huéspedes (Juan, 18-dic-2026; cupodonde.js): desde el 94 % se paran lo de fondo, lo pedido y el Modo
+   inicio, aunque una tarea de fondo corra en el canal «Huéspedes» (promesasRevisar_); la voz, el chat, Epi, Hola y la
+   limpieza siguen (cupoHuespedesFrena_).
+   Decisión 133 (docs/decisiones/133-reserva-de-huespedes-y-fondo-en-github.md) */
 function cupoReservaFrena_(canal) {
   if (CUPO_EN_AVISO_) return;
-  var r = cupoEnReserva_(), id = cupoId_(canal);
+  var r = cupoEnReserva_(), id = cupoId_(canal), clase = cupoTareaClase_(CUPO_FUNC_);
   if (r.voz && (CUPO_VOZ_DEJA_.indexOf(id) < 0 || CUPO_RESERVA_VOZ_FN_.indexOf(CUPO_FUNC_) >= 0)) throw new Error(CUPO_RESERVA_VOZ_ERROR_);
   if (r.si && r.pausa.indexOf(id) >= 0) throw new Error(CUPO_RESERVA_ERROR_);
+  if (r.huespedes && cupoHuespedesFrena_(id, clase)) throw new Error(CUPO_RESERVA_HUESPEDES_ERROR_);
 }
 
 /* ── Cupo agotado (#737) ── Google dijo que no hay más llamadas a internet por hoy. */
@@ -247,6 +254,8 @@ function cupoAgotadoQuitar_() {
 }
 /* ¿Google cortó hace poco? Lo mira la ficha de la voz antes de pedir nada. */
 function cupoAgotado_() { if (CUPO_AGOTADO_VISTO_) return true; try { return !!CacheService.getScriptCache().get('cupo_agotado'); } catch (e) { return false; } }
+/* ¿Este nivel (de cupoNivel_) dice que Google ya cortó? Fuera de cupo.js y cupodonde.js nadie compara .nivel suelto (check). */
+function cupoEsAgotado_(o) { return !!o && o.nivel === 'agotado'; }
 /* El canal de la ejecución: lo ponen doPost, hubApi_ y los activadores. */
 function cupoCanal_(nombre) { CUPO_CTX_ = cupoNombre_(nombre); }
 /* La función que está gastando ahora (un paso de procesarCola, el webhook, una acción del Hub, un activador). */
@@ -416,7 +425,10 @@ function cupoCalcular_(horas) {
   var proyFin = Math.round(usadoHoy + ritmo * Math.max(0, (finDia - ahora) / 3600000));
   var pct = Math.round(1000 * usado24 / limite) / 10, restante = Math.max(0, limite - usado24), agotaMs = ritmo > 0 ? ahora + restante / ritmo * 3600000 : 0;
   var resPct = cupoReservaPct_(), resVoz = cupoReservaVozPct_();
-  return { pct: pct, reserva: resPct > 0 && pct >= resPct, reservaVoz: resVoz > 0 && pct >= resVoz, nivel: pct >= CUPO_CRITICO_PCT_ ? 'critico' : pct >= CUPO_FONDO_PCT_ ? 'fondo' : 'verde', limite: limite, usado24: usado24, restante: restante,
+  var resH = cupoReservaHuespedesPct_(), enResH = cupoEnReservaHuespedes_(pct, resH);
+  /* A este ritmo, cuántas horas dura la reserva de cupo para huéspedes (toda, o lo que queda si ya estamos en ella). */
+  var resLlamadas = enResH ? restante : limite * resH / 100, reservaDuraH = resH > 0 && ritmo > 0 ? Math.round(10 * resLlamadas / ritmo) / 10 : null;
+  return { pct: pct, reserva: resPct > 0 && pct >= resPct, reservaVoz: resVoz > 0 && pct >= resVoz, reservaHuespedes: enResH, reservaDuraH: reservaDuraH, nivel: pct >= CUPO_CRITICO_PCT_ ? 'critico' : pct >= CUPO_FONDO_PCT_ ? 'fondo' : 'verde', limite: limite, usado24: usado24, restante: restante,
     usado: usadoHoy, pctHoy: Math.round(1000 * usadoHoy / limite) / 10, porHora: Math.round(usadoHoy / horasHoy), ritmo: Math.round(ritmo),
     proyeccionFinDia: proyFin, proyeccion: Math.round(1000 * proyFin / limite) / 10,
     horaAgotado: agotaMs && agotaMs < finDia ? Utilities.formatDate(new Date(agotaMs), CFG.TZ, 'HH:mm') : '', alcanza: !(agotaMs && agotaMs < finDia),
@@ -433,20 +445,22 @@ function cupoNivel_() {
   var o = cupoCalcular_(horas);
   if (cupoAgotado_()) o.nivel = 'agotado';   // Google ya cortó: manda sobre lo contado
   CUPO_RESERVA_MEMO_ = null;   // la reserva se vuelve a leer con este nivel
-  try { c.put('cupo_nivel', JSON.stringify(o), 300); } catch (e) {}
+  try { c.put('cupo_nivel', JSON.stringify(o), 300); c.put('cupo_nivel_ult', JSON.stringify({ nivel: o.nivel, pct: o.pct, reserva_huespedes: !!o.reservaHuespedes }), 21600); } catch (e) {}
   CUPO_MEMO_ = o;
-  try { cupoAvisarSiToca_(o); } catch (e) { console.warn('cupoAvisarSiToca_: ' + e); }
+  try { cupoAvisarSiToca_(o); } catch (e) { console.warn('cupoAvisarSiToca_: ' + e); }   // también el de la reserva de cupo para huéspedes (cupodonde.js)
   return o;
 }
-/* ¿Se puede gastar en esto ahora? Lo de CUPO_NUNCA_ siempre; «fondo» solo en verde; «pedido» (lo que Juan pidió directo:
-   Los 4) salvo en crítico; «alma» (voz y chat) no tiene pausa (CUPO_PAUSAS_).
+/* ¿Se puede gastar en esto ahora, en Google? Lo de CUPO_NUNCA_ siempre; «fondo» solo en verde; «pedido» (lo que Juan pidió
+   directo: Los 4) salvo en crítico; «alma» (voz y chat) nunca se pausa. En la reserva de cupo para huéspedes (94 %) esperan lo de
+   fondo y lo pedido. Lo decide siempre cupoDonde_ (cupodonde.js), la función única; esto solo le pregunta.
+   Lo que no es una clase de CUPO_CLASES_ (ni de CUPO_NUNCA_) cuenta como «alma»: no se pausa, como antes.
    Si algo falla al medir, deja pasar: un contador roto no debe apagar a Alma. */
 function cupoPermite_(que) {
   if (CUPO_NUNCA_.indexOf(que) >= 0) return true;
-  var pausa = CUPO_PAUSAS_[que]; if (!pausa) return true;
+  var clase = CUPO_CLASES_.indexOf(que) >= 0 ? que : 'alma';
   try {
-    if (PropertiesService.getScriptProperties().getProperty('CUPO_PAUSAR') === '0') return true;
-    return pausa.indexOf(cupoNivel_().nivel) < 0;
+    var o = cupoNivel_();
+    return cupoDonde_({ clase: clase, pct: o.pct, nivel: o.nivel, pausar: cupoPausar_(), reservaHuespedes: cupoReservaHuespedesPct_() }).donde === 'google';
   } catch (e) { return true; }
 }
 
@@ -482,7 +496,10 @@ function cupoAvisarSiToca_(o) {
     texto = o.horaAgotado ? 'A este ritmo, el cupo de Google de hoy se acaba cerca de las ' + o.horaAgotado + '. Mira qué lo gasta en Centro de mando › Reportes → Cupos de Google e IA.'
       : 'A este ritmo, el cupo de Google de hoy va a pasar el ' + CUPO_PROY_PCT_ + ' %. Mira qué lo gasta en Centro de mando › Reportes → Cupos de Google e IA.';
   }
-  if (!texto && !cambio) return;
+  /* La reserva de cupo para huéspedes en peligro (cupodonde.js): en la isla, nivel 2, una vez al día; se marca solo si salió. */
+  var resH = cupoReservaHuespedesPct_(), huesp = false;
+  if (e.avisados.indexOf('huespedes') < 0 && cupoHuespedesPeligro_(o, resH) && cupoHuespedesAvisar_(o, resH)) { e.avisados.push('huespedes'); huesp = true; }
+  if (!texto && !cambio && !huesp) return;
   p.setProperty('CUPO_ESTADO', JSON.stringify(e));
   if (texto) cupoAvisar_(texto, critico);
 }
@@ -509,15 +526,19 @@ function cupoUso_(ses) {
   for (var t = o.hoyIni; t <= horaIni; t += 3600000) lineaHoy.push({ hora: Utilities.formatDate(new Date(t), CFG.TZ, 'HH'), llamadas: cupoSuma_(horas, t, t + 3600000) });
   return { ok: true, actualizado: new Date(ahora).toISOString(),
     hoy: { usado: o.usado, limite: o.limite, pct: o.pctHoy, restante: Math.max(0, o.limite - o.usado), porHora: o.porHora, ritmo: o.ritmo, proyeccionFinDia: o.proyeccionFinDia,
-      proyeccionPct: o.proyeccion, horaAgotado: o.horaAgotado, alcanza: o.alcanza, nivel: o.nivel, usado24: o.usado24, pct24: o.pct },
+      proyeccionPct: o.proyeccion, horaAgotado: o.horaAgotado, alcanza: o.alcanza, nivel: o.nivel, usado24: o.usado24, pct24: o.pct,
+      reservaHuespedesDuraH: o.reservaDuraH, reservaHuespedesTexto: o.reservaDuraH != null ? 'A este ritmo la reserva de cupo para huéspedes dura ' + o.reservaDuraH + ' h.' : '' },
     porHora: lineaHoy, canales: { hoy: porCanal(o.hoyIni), semana: porCanal(ahora - 7 * 86400000) }, ia: cupoIA_(o.hoyIni), sinDatos: sinDatos,
     funciones: (function () { var F = cupoLeerFunciones_(ahora - 7 * 86400000); return { hoy: cupoTopFunciones_(F, o.hoyIni, 30), semana: cupoTopFunciones_(F, ahora - 7 * 86400000, 30) }; })(),
     niveles: [
       { nivel: 'verde', desde: 0, texto: 'Todo corre normal.' },
       { nivel: 'fondo', desde: CUPO_FONDO_PCT_, texto: 'Se pausa lo de fondo: cerebro, mejoras y sincronizaciones.' },
       { nivel: 'critico', desde: CUPO_CRITICO_PCT_, texto: 'Lo de fondo sigue en pausa; la voz y el chat de Alma siguen.' },
-      { nivel: 'reserva', desde: cupoReservaPct_() || 100, texto: 'Reserva para entrar: solo sale lo esencial (entrar, huéspedes, Epi, la voz y el chat de Alma).' },
+      { nivel: 'reserva', desde: cupoReservaPct_() || 100, texto: 'Reserva para entrar: se paran lo de fondo, el cerebro, viajes, vigilancias y el Modo inicio; entrar, huéspedes, Epi, la voz y el chat de Alma siguen.' },
+      { nivel: 'reserva', desde: cupoReservaHuespedesPct_() ? cupoReservaHuespedesDesde_(cupoReservaHuespedesPct_()) : 100, texto: 'Reserva de cupo para huéspedes: también esperan lo que Juan pidió y las tareas de fondo que corren con huéspedes; huéspedes, WhatsApp, entrar, la voz, el chat, Epi, Hola y limpieza siguen. El respaldo de la bandeja corre la mitad de seguido.'
+        + (o.reservaDuraH != null ? ' A este ritmo la reserva dura ' + o.reservaDuraH + ' h.' : '') },
       { nivel: 'reserva', desde: cupoReservaVozPct_() || 100, texto: 'Reserva de la voz: solo salen la voz, el chat, entrar, huéspedes, WhatsApp, Epi y Hola; el respaldo de la bandeja se para.' },
+      { nivel: 'github', desde: cupoGithubPct_(), texto: 'Lo que tiene camino en GitHub (subir las páginas) lo hace GitHub, que es gratis.' },
       { nivel: 'agotado', desde: 100, texto: 'Google ya no deja llamar a internet: la voz de Alma no conecta hasta que lo reinicie. Lo contado ese día queda como el límite.' }
     ],
     agotado: (function () { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('CUPO_AGOTADO') || 'null'); } catch (e) { return null; } })(),
@@ -553,39 +574,58 @@ function cupoRobot_(n) {
   return { ok: true, proyecto: ScriptApp.getScriptId(), nivel: cupoAgotado_() ? 'agotado' : o.nivel, pct_24h: o.pct, usado_24h: o.usado24, restante: o.restante,
     limite: o.limite, limite_origen: cupoLimiteOrigen_(), cupo_dia: p.getProperty('CUPO_DIA') || '', cupo_dia_visto: p.getProperty('CUPO_DIA_VISTO') || '',
     agotado_ahora: cupoAgotado_(), ultimo_corte: agotado, reserva_pct: cupoReservaPct_(), reserva_voz_pct: cupoReservaVozPct_(),
-    en_reserva: !!o.reserva, en_reserva_voz: !!o.reservaVoz, pausas: p.getProperty('CUPO_PAUSAR') !== '0', ahorro: cupoAhorro_(),
+    en_reserva: !!o.reserva, en_reserva_voz: !!o.reservaVoz, reserva_huespedes_pct: cupoReservaHuespedesPct_(), en_reserva_huespedes: !!o.reservaHuespedes,
+    reserva_huespedes_dura_h: o.reservaDuraH, reserva_huespedes_texto: o.reservaDuraH != null ? 'a este ritmo la reserva dura ' + o.reservaDuraH + ' h' : '',
+    github_pct: cupoGithubPct_(), github_listo: { kv_hub: cupoGithubListo_('kv_hub'), kv_web: cupoGithubListo_('kv_web') }, github_estado: { kv_hub: cupoGithubEstado_('kv_hub'), kv_web: cupoGithubEstado_('kv_web') }, pausas: p.getProperty('CUPO_PAUSAR') !== '0', ahorro: cupoAhorro_(),
     hoy: { usado: o.usado, pct: o.pctHoy, ritmo_por_hora: o.ritmo, proyeccion_fin_dia: o.proyeccionFinDia, se_acaba_cerca_de: o.horaAgotado || '' },
     canales_24h: Object.keys(m).map(function (k) { return { canal: k, llamadas: m[k] }; }).sort(function (a, b) { return b.llamadas - a.llamadas; }),
     funciones_24h: cupoTopFunciones_(cupoLeerFunciones_(desde), cupoInicioHora_(desde), n), por_hora: porHora, sin_datos_de: sinDatos,
     nota: 'Las funciones no suman al total (el total sale de los canales). Lo que gastan otros proyectos de la cuenta sin contador (p. ej. el login) no sale aquí: si Google cortó con mucho menos de cupo_dia contado, es eso o el límite real es menor.' };
 }
 /* ── Las otras apps ── { horas: { inicio_ms: { 'App Hola': n, … } }, sinDatos: ['Grow', …] }. Cada app guarda 48 h.
-   Cacheado CUPO_APPS_MIN (60 min; antes 15), también si alguna no contestó: no se reintenta en cada llamada. */
+   Cacheado CUPO_APPS_MIN (60 min; antes 15), también si alguna no contestó: no se reintenta en cada llamada.
+   Si una app no contesta, se usa su última lectura buena (cupo_apps_bueno, 6 h): sin ella el nivel bajaría de golpe y lo de
+   fondo volvería a gastar justo cuando el cupo está alto. En la misma pregunta (__cupo) cada app recibe el nivel del Hub
+   ({ nivel, pct, reserva_huespedes }) para que pueda frenar lo suyo (Hola: tarea aparte, specs/2026-12-18-cupo-reserva-huespedes). */
 function cupoApps_() {
-  var c = CacheService.getScriptCache(), h = null;
+  var c = CacheService.getScriptCache(), h = null, bueno = null, ult = null;
   try { h = JSON.parse(c.get('cupo_apps') || 'null'); } catch (e) {}
   if (h) return h;
-  var out = { horas: {}, sinDatos: [] }, llave = llaveRobot_(), rs = [], fn0 = CUPO_FUNC_;
+  try { bueno = JSON.parse(c.get('cupo_apps_bueno') || 'null'); } catch (e) {}
+  try { ult = JSON.parse(c.get('cupo_nivel_ult') || 'null'); } catch (e) {}
+  var hub = { nivel: (ult && ult.nivel) || 'verde', pct: ult ? Number(ult.pct) || 0 : 0, reserva_huespedes: !!(ult && ult.reserva_huespedes) };
+  var out = { horas: {}, sinDatos: [], porApp: {} }, llave = llaveRobot_(), rs = [], fn0 = CUPO_FUNC_;
   if (llave) {
     cupoFuncion_('cupoApps_');   // se cuenta como suya, no como el paso de procesarCola que preguntó el nivel
     try {
       rs = ufAll_(CUPO_APPS_.map(function (a) {
-        return { url: ACCESOS_APPS_[a[0]](), method: 'post', contentType: 'text/plain;charset=utf-8', muteHttpExceptions: true, followRedirects: true, payload: JSON.stringify({ action: '__cupo', token: llave }) };
+        return { url: ACCESOS_APPS_[a[0]](), method: 'post', contentType: 'text/plain;charset=utf-8', muteHttpExceptions: true, followRedirects: true, payload: JSON.stringify({ action: '__cupo', token: llave, hub: hub }) };
       }), 'Otras apps');
     } catch (e) { console.warn('cupoApps_: ' + e); rs = []; }
     CUPO_FUNC_ = fn0;
   }
   CUPO_APPS_.forEach(function (a, i) {
-    var j = null;
+    var j = null, horas = null;
     try { j = rs[i] && rs[i].getResponseCode() === 200 ? JSON.parse(rs[i].getContentText() || '{}') : null; } catch (e) { j = null; }
-    if (!j || !j.ok || !j.horas || typeof j.horas !== 'object') { out.sinDatos.push(a[1]); return; }
-    Object.keys(j.horas).forEach(function (k) {
-      var n = Number(j.horas[k]) || 0; if (!(n > 0) || !/^\d{10}$/.test(k)) return;
-      var t; try { t = Utilities.parseDate(k, CFG.TZ, 'yyyyMMddHH').getTime(); } catch (e) { return; }
-      var H = out.horas[t] = out.horas[t] || {}; H[a[2]] = (H[a[2]] || 0) + n;
-    });
+    if (j && j.ok && j.horas && typeof j.horas === 'object') {
+      horas = {};
+      Object.keys(j.horas).forEach(function (k) {
+        var n = Number(j.horas[k]) || 0; if (!(n > 0) || !/^\d{10}$/.test(k)) return;
+        var t; try { t = Utilities.parseDate(k, CFG.TZ, 'yyyyMMddHH').getTime(); } catch (e) { return; }
+        horas[t] = (horas[t] || 0) + n;
+      });
+    } else {
+      out.sinDatos.push(a[1]);
+      horas = (bueno && bueno.porApp && bueno.porApp[a[0]]) || null;   // la última lectura buena de esa app
+    }
+    if (!horas) return;
+    out.porApp[a[0]] = horas;
+    Object.keys(horas).forEach(function (t) { var H = out.horas[t] = out.horas[t] || {}; H[a[2]] = (H[a[2]] || 0) + horas[t]; });
   });
-  try { c.put('cupo_apps', JSON.stringify(out), Math.max(60, Math.min(21600, Math.round(cupoIntervalo_('CUPO_APPS_MIN') * 60)))); } catch (e) {}
+  try {
+    c.put('cupo_apps', JSON.stringify(out), Math.max(60, Math.min(21600, Math.round(cupoIntervalo_('CUPO_APPS_MIN') * 60))));
+    if (out.sinDatos.length < CUPO_APPS_.length) c.put('cupo_apps_bueno', JSON.stringify(out), 21600);
+  } catch (e) {}
   return out;
 }
 /* Suma lo de las otras apps a «horas» (de cupoLeer_) desde «desde» (ms). Devuelve las que no contestaron. */

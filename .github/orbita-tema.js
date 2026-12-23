@@ -146,7 +146,7 @@ const AJUSTES = [{ ts: AHORA0 - 2 * H, de: 'juan', texto: PIDIO }, { ts: AHORA0 
   const s2 = ctx.vozAvisoSalida_({ id: 'pd9', ts: 1, texto: 'Te pregunta algo' }, [], [{ id: 'pd9', titulo: 'x', resumen: 'y', tema_id: 'tm123' }], 'Juan');
   const s3 = ctx.vozAvisoSalida_({ id: 'av2', ts: 1, texto: 'Hola' }, [], [], 'Juan');
   ok(s1.orbita === 'mpmpcupos1' && s2.orbita === 'tm123' && !('orbita' in s3), '6 · el aviso lleva el id del anillo del que es resultado, o el tema de su tarjeta');
-  ok(/if \(s\.orbita\) datos\.orbita = s\.orbita/.test(leer('pushapp.js')) && /var s = vozAvisoSalida_\(a, rets, pends, adm\.nombre\)/.test(sacar(leer('pushapp.js'), 'pushAppCuerpo_')), '6 · el push manda el mismo id en data.alma');
+  ok(/if \(s\.orbita\) datos\.orbita = s\.orbita/.test(leer('pushapp.js')) && /var s = avisoFuera_\(vozAvisoSalida_\(a, rets, pends, adm\.nombre\), a\)/.test(sacar(leer('pushapp.js'), 'pushAppCuerpo_')), '6 · el push manda el mismo id en data.alma');
   const h = fs.readFileSync(path.join(RAIZ, 'alma', 'inicio.html'), 'utf8'), nav = fs.readFileSync(path.join(RAIZ, 'js', 'sa-nav.js'), 'utf8'), cli = fs.readFileSync(path.join(RAIZ, 'js', 'alma-client.js'), 'utf8');
   ok(/SANav\.chat\(\{ texto: pregunta\(x\), orbita: x \? x\.id : ""(?:, mensaje: ped)? \}\)/.test(h) && /q\.orbita = o\.id/.test(nav) && /q\.orbita = String\(o\.orbita\)/.test(cli), '6 · tocar el anillo manda su id con el texto (inicio → sa-nav → alma-client → Hub)');
 }

@@ -362,6 +362,18 @@ function conViejas(n, o) {
   const rn = n.ctx.promUnaSiguiente_({ ahora: Date.parse('2026-12-12T11:00:00Z') }), rd = n.ctx.promUnaSiguiente_({ ahora: Date.parse('2026-12-12T16:00:00Z') });
   ok(!rn.ok && rn.motivo === 'fuera de horario' && rd.ok, '8. de noche (5:00 en Guatemala) no llega; a las 10:00 sí');
 }
+/* ── 9. Una tarjeta de promesa sigue abierta solo si una promesa viva la sostiene (22-dic-2026: 31 «vencidas» de casos terminados) ── */
+{
+  const k = conVencida(), T = (id, envio, ts, cruda) => { const x = { id, ts, tipo: 'atencion', estado: 'abierto', origen: 'promesa', tarjeta: cruda || JSON.stringify({ envio }) }; k.pend.push(x); return x; };
+  const viva = T('t1', { conv: 'res-9', ids: ['p1'] }, AHORA), muerta = T('t2', { conv: 'z', ids: ['ya-no'] }, AHORA), rota = T('t3', null, AHORA, '{"envio":{"conv":"z","ids":["ya'), sosten = T('t4', null, AHORA, '{"envio":{"co'),
+    datoHoy = T('t5', { conv: 'z', ids: ['ya-no'], solo_dato: true }, AHORA - 3 * H), datoNuevo = T('t8', { conv: 'z', ids: ['ya-no'], solo_dato: true, dato_ts: AHORA - H }, AHORA - 90 * H), datoViejo = T('t6', { conv: 'z', ids: ['ya-no'], solo_dato: true }, AHORA - 60 * H), sinIds = T('t7', { conv: 'z' }, AHORA);
+  const F = k.ctx.promFilas_(), p0 = F.filas.find(f => f.id === 'p0'); k.ctx.promdEscGuardar_(F.sh, p0, { pd: 't4', ts: AHORA, gestion: '' });
+  const n = k.ctx.promdCerrarTarjetas_(k.ctx.promFilas_().filas, AHORA);
+  ok(n === 3 && [muerta, rota, datoViejo].every(x => x.estado !== 'abierto'), '9. se cierran la de una promesa terminada, la cortada que nadie sostiene y la que pedía un dato hace más de 48 h');
+  ok([viva, sosten, datoHoy, datoNuevo, sinIds].every(x => x.estado === 'abierto'), '9. siguen la de una promesa viva (una factura también), la que pide un dato de hoy y la que no nació de la hoja');
+  const largo = 'Texto largo. '.repeat(300); k.ctx.promdTarjetaCambiar_(viva, { propuesta: largo });
+  ok(JSON.parse(viva.tarjeta).envio.propuesta === largo && !/tarjeta\)\.slice\(/.test(fs.readFileSync(path.join(DIR, 'pendientes.js'), 'utf8')), '9. la tarjeta se guarda entera: nunca queda cortada');
+}
 /* ── El robot y las piezas en su lugar ── */
 {
   const cod = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8'), pen = fs.readFileSync(path.join(DIR, 'pendientes.js'), 'utf8'), pr = fs.readFileSync(path.join(DIR, 'promesas.js'), 'utf8');

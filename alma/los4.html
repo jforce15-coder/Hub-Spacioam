@@ -53,7 +53,6 @@
   }
   .ag { border-radius: 20px; background: #fff; box-shadow: var(--sombra); overflow: hidden; display: flex; flex-direction: column; min-width: 0; }
   .ag-c { display: flex; align-items: center; gap: 10px; padding: 12px 14px; border-bottom: 1px solid var(--linea); }
-  .pt { width: 12px; height: 12px; border-radius: 50%; flex: none; background: var(--col); box-shadow: inset 0 0 0 1px rgba(0,0,0,.18); }
   .ag-n { flex: 1; min-width: 0; }
   .ag-n b { display: block; font: 600 14.5px/1.25 Montserrat, sans-serif; }
   .ag-n small { display: block; font-size: 11.5px; color: var(--tenue); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -88,9 +87,8 @@
   .ahora .pa { position: relative; width: 16px; height: 16px; flex: none; display: grid; place-items: center; }
   .ahora .pa::before { content: ""; width: 8px; height: 8px; border-radius: 50%; box-sizing: border-box; border: 1.2px solid var(--tenue); }
   .ahora[data-t="trabaja"] { background: #fff; border-color: color-mix(in srgb, var(--col) 55%, #fff); }
-  .ahora[data-t="trabaja"] .pa::before { border: 0; background: var(--col); box-shadow: inset 0 0 0 .5px rgba(0,0,0,.25); }
-  .ahora[data-t="trabaja"] .pa::after { content: ""; position: absolute; inset: 1px; border-radius: 50%; background: var(--col); opacity: .35; animation: late 1.6s ease-out infinite; animation-delay: var(--fase, 0s); }
-  @keyframes late { from { transform: scale(.6); opacity: .9; } to { transform: scale(1.3); opacity: 0; } }
+  /* trabajando, la pieza sale una vez, arriba en su tarjeta (Decisión 136, parte 2): «Ahora» queda solo como texto. */
+  .ahora[data-t="trabaja"] .pa { visibility: hidden; }
   .ahora[data-t="permiso"], .ahora[data-t="toca"] { background: var(--acento-f); border: 1.5px solid var(--acento); color: var(--acento-t); }
   .ahora[data-t="permiso"] .pa::before, .ahora[data-t="toca"] .pa::before { border: 0; width: 10px; height: 10px; background: var(--acento); }
   .ahora[data-t="libre"] { font-weight: 400; color: var(--suave); }
@@ -147,7 +145,7 @@
   .grande .ag { flex: 0 0 min(560px, 86%); scroll-snap-align: center; }
   .grande .puntos { display: flex; }
   @media (prefers-reduced-motion: reduce) { .volver:active { transform: none; } }
-  @media (prefers-reduced-motion: reduce) { .redondo:active, .bot button:active, .abrir:active { transform: none; } .ahora[data-t="trabaja"] .pa::after { animation: none; opacity: .5; transform: none; } }
+  @media (prefers-reduced-motion: reduce) { .redondo:active, .bot button:active, .abrir:active { transform: none; } }
 </style>
 </head>
 <body>
@@ -169,8 +167,8 @@
     <div class="puntos" id="puntos" aria-hidden="true"></div>
   </div>
 </section>
-<script src="../js/alma-cuatro-colores.js?v=2026-12-17-universo"></script>
-<script src="../js/alma-cuatro-mapa.js?v=2026-12-17-apagado"></script>
+<script src="../js/alma-cuatro-colores.js?v=2026-12-22-piezas3"></script>
+<script src="../js/alma-cuatro-mapa.js?v=2026-12-18-piezas2"></script>
 <script>
 (function () {
   "use strict";
@@ -246,7 +244,8 @@
   function tarjeta(a) {
     var e = estadoDe(a), col = colorDe(a);
     var c = el("article", "ag"); c.dataset.rol = a.rol; c.style.setProperty("--col", col);
-    var cab = el("div", "ag-c"); cab.appendChild(el("i", "pt"));
+    /* su punto es la pieza de Los 4 (Una pieza por cosa, Decisión 136): el mismo dibujo de la isla, en su estado */
+    var cab = el("div", "ag-c"); cab.appendChild(window.SAPiezas.los4(a.rol, { tam: "mediano", estado: e[0], claro: true }));
     var n = el("div", "ag-n"); n.appendChild(el("b", null, a.nombre)); n.appendChild(el("small", null, a.safari ? "Su pestaña de Safari está al frente" : a.aparato ? "En el " + (a.aparato === "ipad" ? "iPad" : a.aparato === "iphone" ? "iPhone" : "Safari") : a.pestana ? "Sin pestaña abierta" : "Coordina, no navega"));
     /* La Agencia (Decisión 072): la parte que lleva el sombrero de un especialista lo dice bajo el nombre. */
     if (a.sombrero) n.appendChild(el("small", "somb", "Con el sombrero de " + a.sombrero));
@@ -273,8 +272,7 @@
     fa.dataset.t = ah[0];
     c.setAttribute("aria-label", a.nombre + ". " + ah[1]);   // lo que pasa ahora se lee primero, con el nombre
     var pa = el("i", "pa"); pa.setAttribute("aria-hidden", "true");
-    /* La página se vuelve a pintar cada 3 s: el latido sigue su fase del reloj y no salta en cada repintada. */
-    if (ah[0] === "trabaja") pa.style.setProperty("--fase", "-" + (Date.now() % 1600) + "ms");
+    /* Trabajando, su pieza ya está arriba en la tarjeta: aquí no se repite (Decisión 136, parte 2; antes salía dos veces). */
     fa.appendChild(pa); fa.appendChild(el("span", null, ah[1])); c.appendChild(fa);
     c.appendChild(el("div", "hist-t", "Lo que hizo"));
     var h = el("ol", "hist"); h.setAttribute("aria-label", "Lo que hizo, del más nuevo al más viejo");
@@ -373,7 +371,7 @@
 })();
 </script>
 <!-- Una sola roca (#1067): la roca de siempre también aquí (SANav.pagina, js/sa-nav.js). -->
-<script src="../js/sa-nav.js?v=2026-12-18-chat-c"></script>
+<script src="../js/sa-nav.js?v=2026-12-22-decide2"></script>
 <script>SANav.pagina();</script>
 </body>
 </html>

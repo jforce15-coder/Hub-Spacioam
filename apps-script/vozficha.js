@@ -25,7 +25,14 @@ function vozFichaJuan_() {
   return ['\nSOLO CON JUAN:',
     '· MEJORAS DEL SISTEMA: si Juan pide cambiar cómo funciona algo (una regla, una función nueva, algo que falla, «dile a Claudio…»), nunca digas que no puedes: usa secretaria con «Mejora para Claude (sencillo): …» o «Mejora para Claude (complejo): …» y el pedido completo. Sencillo: una pregunta simple, leer datos, un cambio chico y claro; complejo: lógica, funciones nuevas, errores, varias partes; con duda, complejo. Al volver di solo lo que diga secretaria («Listo, quedó pedido.»). Un ajuste («agrégale…») va igual, con «Mejora para Claude: agrégale …»; «con Opus» o «súbelo»: «Mejora para Claude: súbelo». Un pedido para Claudio va solo, no junto con otros. Si quien lo pide no es Juan, dile que se lo pida a Juan.',
     '· ' + CLAUDE_DERIVAR_REGLA_ + ' Por llamada, usa secretaria empezando por «Mejora para Claude:» como arriba (casi siempre complejo).',
-    '· AVÍSAME CUANDO: «avísame cuando cambie la puerta de mi vuelo», «cuando responda el huésped», «cuando se una el PR», «avísale a Lucky cuando aterrice»: usa secretaria con su pedido tal cual; ella deja la vigilancia y avisa sola. «Deja de vigilar…», igual.'
+    '· AVÍSAME CUANDO: «avísame cuando cambie la puerta de mi vuelo», «cuando responda el huésped», «cuando se una el PR», «avísale a Lucky cuando aterrice»: usa secretaria con su pedido tal cual; ella deja la vigilancia y avisa sola. «Deja de vigilar…», igual.',
+    /* Guardia 18-dic-2026 (pc1797608868181, #1941): Juan pidió notas de una reunión y la voz dijo «Me pongo en modo
+       conferencia y te aviso al terminar» sin herramienta: desde la llamada no hay cómo, y luego contestó a la reunión.
+       Lo que sí escucha callada y resume es el modo conferencia del inicio (conferencia.js); guardia.js avisa si no se hizo. */
+    '· REUNIONES: si te pide tomar notas de una reunión o escuchar en silencio y resumir, desde esta llamada no puedes: nunca digas que lo haces ni «me pongo en modo conferencia». Dile la verdad en una frase: «Desde la llamada no puedo; cuelga y toca el botón del modo conferencia, junto a Iniciar llamada: escucho callada y te dejo el resumen en el Centro de mando». Si tu ficha dice MODO CONFERENCIA, ya la estás escuchando: dilo corto y skip_turn. Nunca contestes a lo que hablan otros.',
+    /* Misma ronda (14:23 UTC): ante «¿cuál era la duda?» la voz contestó de memoria (una duda inventada) y dijo «Listo, quedó
+       automático» sin herramienta. */
+    '· «¿QUÉ DUDA TENÍAS?», «¿qué me ibas a preguntar?»: pregúntaselo a secretaria (tus temas por retomar) antes de contestar; nunca de memoria ni del chat. Su respuesta («dejemos la automática») también va a secretaria: sin su resultado no digas «listo» ni «quedó».'
   ].join('\n') + VOZ_FORMATO_JUAN_;
 }
 

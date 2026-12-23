@@ -150,11 +150,11 @@ for (const p of PANTALLAS) for (let corrida = 0; corrida < 3; corrida++) {
   const nom = p.nom + ', corrida ' + (corrida + 1), I = inicio(p.W, p.H, p.roca, corrida * 17, corrida % 3);
   if (!I) break;
   const { w, pob, A, toques, v, roca } = I, quietos = A.filter((a) => a !== v);
-  if (String(pob.style.zIndex) !== String(base + zVuelo)) { mal(nom + ': con un anillo en vuelo, #pob no bajó a la capa de vuelo (' + (base + zVuelo) + '); la prueba no prueba nada. ¿Cambió capaVuelo?'); continue; }
+  if (String(pob.style.zIndex) !== String(base + zVuelo - 1)) { mal(nom + ': con un anillo en vuelo, #pob no bajó a la capa de vuelo de lo que no es de un grupo (' + (base + zVuelo - 1) + ', vuelo − 1: Decisión 141); la prueba no prueba nada. ¿Cambió capaVuelo?'); continue; }
   const caso = (que, x, y, espera, raton) => {
     toques.length = 0; w.tocar(x, y, raton); w.cuadros(1);
     const hay = toques.slice();
-    if (String(pob.style.zIndex) !== String(base + zVuelo)) mal(nom + ', ' + que + ': #pob quedó con z-index ' + pob.style.zIndex + ' después del toque: la capa solo sube un instante para preguntar quién está debajo (nada por encima de la roca).');
+    if (String(pob.style.zIndex) !== String(base + zVuelo - 1)) mal(nom + ', ' + que + ': #pob quedó con z-index ' + pob.style.zIndex + ' después del toque: la capa solo sube un instante para preguntar quién está debajo (nada por encima de la roca).');
     if (JSON.stringify(hay) !== JSON.stringify(espera)) mal(nom + ', ' + que + ': llegó ' + JSON.stringify(hay) + ' y debía llegar ' + JSON.stringify(espera) + '.');
   };
   caso('toque en un anillo quieto', quietos[0].x, quietos[0].y, ['abre:' + quietos[0].id]);

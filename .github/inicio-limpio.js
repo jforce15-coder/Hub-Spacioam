@@ -21,8 +21,8 @@ const leer = (f) => fs.readFileSync(path.join(R, f), 'utf8');
 const INI = leer('alma/inicio.html'), NAV = leer('js/sa-nav.js'), FIS = leer('js/alma-fisica.js'), BEN = leer('js/alma-bento.js'), TUD = leer('js/alma-tudia.js'), TAB = leer('js/alma-tablero.js');
 
 /* 1 · la apertura */
-ok(/<body class="[^"]*\babriendo\b[^"]*">/.test(INI) && /body\.abriendo > \*, body\.abriendo > \* \* \{ visibility: hidden !important; \}/.test(INI),
-  '1 · la página empieza con solo el fondo (body.abriendo esconde todo lo demás)');
+ok(/<body class="[^"]*\babriendo\b[^"]*">/.test(INI) && /body\.abriendo > \*:not\(\.sa-destino-mensaje\), body\.abriendo > \*:not\(\.sa-destino-mensaje\) \* \{ visibility: hidden !important; \}/.test(INI),
+  '1 · la página empieza con solo el fondo (body.abriendo esconde todo lo demás, menos el aviso que Juan tocó)');
 const tope = +((INI.match(/TOPE = (\d+)/) || [])[1] || 0);
 ok(tope > 0 && tope <= 2500 && /falta = \{ fuentes: 1, fondo: 1, nav: 1, datos: 1, fisica: 1 \}/.test(INI), `1 · se abre cuando están fuentes, fondo, sa-nav, datos y física, o a los ${tope} ms como mucho (≤ 2500)`);
 ok(/function abrir\(\) \{[\s\S]{0,900}AlmaFisica\.gravedad\(\)[\s\S]{0,200}requestAnimationFrame\(function \(\) \{ requestAnimationFrame\(function \(\) \{\s*b\.classList\.remove\("abriendo"/.test(INI),
@@ -37,7 +37,7 @@ ok(/b\.classList\.add\("abre"\); aterriza\(\);/.test(INI) && /var r = SANav\.ate
   /aterriza: function \(\) \{ return rocaAterriza\(\); \}/.test(NAV) && /RMq \? A\.quieto_ms : A\.aterriza_ms/.test(NAV) && /transition:opacity " \+ ROCA\.arranque\.cruce_ms \+ "ms/.test(NAV),
   '1 · en la app el portal aterriza en la roca del inicio: la página dice dónde quedó (centro y diámetro) al empezar su fundido y la roca no hace su propia entrada (Decisión 105)');
 ok(/body:is\(\.abriendo, \.abre\) #sa-nav-root \.san-ov-ui, body:is\(\.abriendo, \.abre\) \.ajustes \{ transition: none !important; \}/.test(INI), '1 · «Pregúntale a Alma», «Iniciar llamada» y los redondos de vidrio no hacen su propio fundido tarde: entran con todo');
-ok(/@media \(prefers-reduced-motion: reduce\) \{ body\.abre > \*:not\(script\) \{ animation-duration: \.25s; \} \}/.test(INI), '1 · con reducir movimiento, solo un fundido corto');
+ok(/@media \(prefers-reduced-motion: reduce\) \{ body\.abre > \*:not\(script\):not\(\.sa-destino-mensaje\) \{ animation-duration: \.25s; \} \}/.test(INI), '1 · con reducir movimiento, solo un fundido corto');
 
 /* 2 · la caída, el aplastón, el rebote y la órbita (Juan, 4-dic-2026: «los objetos no caen desde arriba de la pantalla,
    sino desde el centro […] Los sólidos deben tener peso […] los semitransparentes flotan, ligeramente nada más, y que no

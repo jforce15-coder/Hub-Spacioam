@@ -57,7 +57,7 @@
   }
   /* Cada llamada tiene tiempo máximo: en iPhone una petición cortada al pasar a segundo plano nunca responde
      y dejaba el hub sin actualizar hasta cerrarlo. */
-  var LENTAS = { mapasImplementar: 1, inicio: 1, pruebaTerminar: 1, pruebaNota: 1, bandeja: 1, cola: 1, redactarHub: 1, ajustarBorrador: 1, apelacionReview: 1, respuestaReview: 1, reviewHuesped: 1, guestReview: 1, enviarReview: 1, publicarRespuesta: 1, proponerMejora: 1, responder: 1, hilo: 1, reservaInfo: 1, probarPush: 1, opEnviar: 1, uiAccion: 1, opHilo: 1, opLista: 1, almaFoto: 1, almaArchivo: 1, areas: 1, fotosContacto: 1, agentes: 1, dictar: 1, mejorarCampo: 1, adjunto: 1 };
+  var LENTAS = { notas: 1, mapasImplementar: 1, inicio: 1, pruebaTerminar: 1, pruebaNota: 1, bandeja: 1, cola: 1, redactarHub: 1, ajustarBorrador: 1, apelacionReview: 1, respuestaReview: 1, reviewHuesped: 1, guestReview: 1, enviarReview: 1, publicarRespuesta: 1, proponerMejora: 1, responder: 1, hilo: 1, reservaInfo: 1, probarPush: 1, opEnviar: 1, uiAccion: 1, opHilo: 1, opLista: 1, almaFoto: 1, almaArchivo: 1, areas: 1, fotosContacto: 1, agentes: 1, dictar: 1, mejorarCampo: 1, adjunto: 1 };
   var SALEN = { responder: 1, responderWa: 1 };
   /* Google a veces no logra leer el código del Hub y responde su página de error («reading from storage», DEADLINE_EXCEEDED)
      sin correr nada (8-dic-2026: 1 de cada 6 pedidos). Como el pedido no llegó a correr, se repite una sola vez, también si
@@ -68,10 +68,10 @@
     var ctl = typeof AbortController !== 'undefined' ? new AbortController() : null;
     /* Rehacer un mapa entero (mapasAjustar) escribe todo el mapa de nuevo: puede pasar del minuto. Una nota de voz larga
        (pruebaNota: hasta 10 min de audio) sube, se guarda en Drive y se pasa a texto: también (Juan, 7-dic-2026). */
-    var reloj = setTimeout(function () { if (ctl) ctl.abort(); }, action === 'mapasAjustar' || action === 'pruebaNota' ? 150000 : LENTAS[action] ? 60000 : 25000);
+    var reloj = setTimeout(function () { if (ctl) ctl.abort(); }, action === 'mapasAjustar' || action === 'pruebaNota' || action === 'notas' ? 150000 : LENTAS[action] ? 60000 : 25000);
     /* Enviar un mensaje: keepalive hace que el pedido termine de salir aunque se cierre la pestaña o se cambie de app;
        el servidor lo envía igual y avisa a quien lo escribió si no salió (apps-script/envio.js). */
-    var seguir = SALEN[action] === 1;
+    var seguir = SALEN[action] === 1 || COLA_SI[action] === 1;   // lo de la cola sin pérdidas también termina de salir al cerrar
     return fetch(CFG.url, {
       method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, cache: 'no-store', keepalive: seguir, signal: ctl ? ctl.signal : undefined,
       body: JSON.stringify(Object.assign({ hub: 1, action: action, token: CFG.token, session: global.SAAuth && SAAuth.session ? SAAuth.session() : null }, payload || {}))
@@ -88,6 +88,149 @@
         if (global.SAAuth && SAAuth.checkResponse) SAAuth.checkResponse(j); return j;
       })
       .catch(function (e) { clearTimeout(reloj); return { ok: false, error: e && e.name === 'AbortError' ? 'timeout' : 'red', detail: String(e) }; });
+  }
+
+  /* ── COLA SIN PÉRDIDAS (Juan, 18-dic-2026: «al seleccionar ya quisiera salir de esa pantalla… se queda guardando en el
+     background. Si no pudo guardar… seguimos intentando y se queda guardado en el dispositivo. Esa elección nunca la
+     perdemos»). UNA sola función para lo que la persona decide con un toque: colaMandar(action, body, o) lo guarda PRIMERO
+     en el aparato (localStorage «alma-cola-envios», el mismo origen en el navegador y en la app) y responde en el acto; el
+     envío al Hub va atrás y se borra del aparato solo cuando el Hub dice ok. Cada envío lleva su cid: el Hub no guarda dos
+     veces lo mismo (pruebaElegir_, apps-script/pruebaguiada.js). Solo acciones que el Hub repite sin duplicar (COLA_SI).
+     Las reglas (Consejo de #1922):
+       · ORDEN: la misma clave (una prueba y su pregunta) vale lo último. Lo que no salió se reemplaza; lo que va en camino y
+         falla se suelta si ya hay algo más nuevo de su clave, y nunca sale algo si hay uno más viejo de su clave pendiente.
+       · REINTENTOS: 2 s, 8 s, 30 s, 1 min y luego cada 5 min, SIN TOPE (red, candado ocupado, cuota, respuesta rara…). Solo
+         se suelta lo que el Hub marca definitivo (definitivo: true: la prueba ya no existe, la opción o la pregunta no
+         existen); «Solo el administrador principal.» espera una sesión nueva. Sin sesión, espera.
+       · DE QUIÉN: cada envío guarda el usuario de su sesión y solo sale con esa sesión. Vence a los 7 días (COLA_VENCE).
+       · LO QUE SE SUELTA (definitivo, vencido o sin lugar en COLA_MAX) va a «no llegó» (alma-cola-nollego) y se avisa por
+         colaOir: el inicio lo dice con «Elegir otra vez».
+       · UNA PESTAÑA A LA VEZ: la tanda se toma con navigator.locks («alma-cola», ifAvailable) y, de respaldo, una marca
+         «yendo» con hora en el aparato que vence a los 30 s.
+       · Sin localStorage (lsMalo): vive en memoria y en_aparato es false; la prueba pide esperar al ok.
+     La vacía cualquier página que cargue este archivo: al cargar, al volver la red (online) y al volver a la app. El envío
+     va con keepalive: termina de salir aunque se cierre la página.
+     Decisión 137 (docs/decisiones/137-elegir-se-guarda-primero-en-el-aparato.md): la elección se guarda primero en el aparato. ── */
+  var COLA_LS = 'alma-cola-envios', COLA_NO_LS = 'alma-cola-nollego', COLA_YENDO_LS = 'alma-cola-yendo', COLA_SI = { pruebaElegir: 1 };
+  var COLA_ESPERAS = [2e3, 8e3, 30e3, 60e3], COLA_CADA = 300e3, COLA_MAX = 60, COLA_VENCE = 7 * 864e5, COLA_YENDO_MS = 30e3, COLA_HORA = 3600e3;
+  var COLA = { mem: [], no: [], lsMalo: false, yendo: '', timer: 0, oyen: [], tanda: false };
+  var COLA_SOLO_PRINCIPAL = 'Solo el administrador principal.';
+  function colaLs(k, def) { if (COLA.lsMalo) return null; try { var v = JSON.parse(global.localStorage.getItem(k) || def); return v; } catch (e) { return null; } }
+  function colaLsPoner(k, v) { if (COLA.lsMalo) return false; try { global.localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { COLA.lsMalo = true; return false; } }
+  function colaLeer() { var l = colaLs(COLA_LS, '[]'); if (Array.isArray(l)) { COLA.mem = l; return l.slice(); } return COLA.mem.slice(); }   // sin localStorage: en memoria
+  function colaEscribir(l) {
+    var sobra = l.length > COLA_MAX ? l.slice(0, l.length - COLA_MAX) : [];
+    COLA.mem = l.slice(-COLA_MAX); colaLsPoner(COLA_LS, COLA.mem);
+    sobra.forEach(function (x) { colaSoltar(x, 'No cupo en el aparato (más de ' + COLA_MAX + ' envíos esperando).', true); });   // nada se bota en silencio
+    return !COLA.lsMalo;
+  }
+  function colaCid() { return 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+  function colaAvisar(x) { COLA.oyen.slice().forEach(function (fn) { try { fn(x); } catch (e) {} }); }
+  /* La sesión: el texto (para «espera una sesión nueva») y su usuario (el correo; para que salga solo con su dueño) */
+  function colaSesion() { var s = null; try { s = global.SAAuth && SAAuth.session ? SAAuth.session() : null; } catch (e) {} return s ? (typeof s === 'string' ? s : JSON.stringify(s)) : ''; }
+  function colaUsuario() {
+    var s = null; try { s = global.SAAuth && SAAuth.session ? SAAuth.session() : null; } catch (e) {}
+    if (!s) return '';
+    if (typeof s === 'object') return String(s.e || s.email || '').toLowerCase();
+    try { var b = String(s).split('.')[0].replace(/-/g, '+').replace(/_/g, '/'); var j = JSON.parse(global.atob(b)); return String(j.e || j.email || '').toLowerCase(); } catch (e) {}
+    return String(s).slice(0, 24);
+  }
+  function colaYendoAjeno() { var y = colaLs(COLA_YENDO_LS, 'null'); return !!(y && y.hasta > Date.now() && y.cid !== COLA.yendo); }
+  function colaMandar(action, body, o) {
+    if (COLA_SI[action] !== 1) return { ok: false, error: 'Esa acción no va por la cola.' };
+    o = typeof o === 'string' ? { clave: o } : (o || {});
+    var clave = String(o.clave || ''), l = colaLeer(), mismo = JSON.stringify(body || {});
+    var ya = clave ? l.filter(function (x) { return x.clave === clave; }).pop() : null;
+    var sinId = function (b) { return JSON.stringify(Object.assign({}, b, { cid: undefined, creada: undefined })); };
+    if (ya && sinId(ya.body) === sinId(JSON.parse(mismo))) return { ok: true, cid: ya.cid, en_aparato: !COLA.lsMalo, repetido: true };   // doble toque
+    var x = { cid: colaCid(), action: action, body: JSON.parse(mismo), clave: clave, titulo: String(o.titulo || '').slice(0, 80), enlace: String(o.enlace || '').slice(0, 200), completa: !!o.completa, usuario: colaUsuario(), creada: Date.now(), intentos: 0, proximo: 0 };
+    x.body.cid = x.cid; x.body.creada = x.creada;   // el Hub no deja que una vieja pise a una más nueva
+    var yendo = COLA.yendo || ((colaLs(COLA_YENDO_LS, 'null') || {}).cid || '');
+    l = l.filter(function (y) { return !(clave && y.clave === clave && y.cid !== yendo); });   // lo que no salió se reemplaza
+    l.push(x); var guardada = colaEscribir(l);
+    setTimeout(colaAgenda, 0);
+    return { ok: true, cid: x.cid, en_aparato: guardada };
+  }
+  function colaQuitar(cid) { colaEscribir(colaLeer().filter(function (x) { return x.cid !== cid; })); }
+  /* Se suelta: a «no llegó» (con su prueba y su enlace) y se avisa. reemplazada = había algo más nuevo: sin aviso. */
+  function colaSoltar(x, error, ya) {
+    if (!ya) { COLA.mem = colaLeer().filter(function (y) { return y.cid !== x.cid; }); colaLsPoner(COLA_LS, COLA.mem); }
+    var no = colaNoLlego(); no.push({ cid: x.cid, action: x.action, clave: x.clave, titulo: x.titulo || '', enlace: x.enlace || '', opcion: (x.body || {}).opcion || '', error: String(error || '').slice(0, 160), ts: Date.now() });
+    COLA.no = no.slice(-20); colaLsPoner(COLA_NO_LS, COLA.no);
+    colaAvisar({ cid: x.cid, action: x.action, body: x.body, clave: x.clave, ok: false, error: String(error || '') });
+  }
+  function colaNoLlego() { var l = colaLs(COLA_NO_LS, '[]'); return Array.isArray(l) ? l : COLA.no.slice(); }
+  function colaNoLlegoVisto(cid) { COLA.no = colaNoLlego().filter(function (x) { return x.cid !== cid; }); colaLsPoner(COLA_NO_LS, COLA.no); }
+  function colaEspera(n) { return COLA_ESPERAS[n - 1] || COLA_CADA; }
+  /* El que toca: el primero de su clave (nunca uno más nuevo antes que uno más viejo), ya a tiempo y de esta sesión */
+  function colaQuien(l) {
+    var ya = Date.now(), visto = {}, u = colaUsuario(), s = colaSesion(), r = { o: null, prox: Infinity, vencidas: [] };
+    l.forEach(function (x) {
+      if (ya - (x.creada || ya) > COLA_VENCE) { r.vencidas.push(x); return; }
+      var primero = !x.clave || !visto[x.clave]; if (x.clave) visto[x.clave] = 1;
+      if (!primero || r.o) return;
+      if (x.usuario && u && x.usuario !== u) return;   // es de otra persona: espera a su sesión
+      if (x.esperaSesion && x.esperaSesion !== s) { r.o = x; return; }   // el Hub dijo que la sesión de antes no podía: con una nueva, ya
+      if ((x.proximo || 0) <= ya) r.o = x; else r.prox = Math.min(r.prox, x.proximo);   // con la misma sesión, cada hora (colaReintentar)
+    });
+    return r;
+  }
+  function colaAgenda() {
+    clearTimeout(COLA.timer);
+    if (COLA.tanda) return;
+    var q = colaQuien(colaLeer());
+    q.vencidas.forEach(function (x) { colaSoltar(x, 'Pasaron 7 días sin poder guardarla.'); });
+    if (!q.o) { if (q.prox < Infinity) COLA.timer = setTimeout(colaAgenda, Math.max(1000, q.prox - Date.now())); return; }
+    if (!colaSesion()) { colaReintentar(q.o, 'sin_sesion'); return; }   // sin sesión espera: al entrar, sale
+    if (global.navigator && navigator.onLine === false) { colaReintentar(q.o, 'red'); return; }
+    var o = q.o, correr = function () {
+      if (colaYendoAjeno()) { COLA.timer = setTimeout(colaAgenda, 5000); return Promise.resolve(); }   // otra pestaña la está mandando
+      COLA.tanda = true; COLA.yendo = o.cid; colaLsPoner(COLA_YENDO_LS, { cid: o.cid, hasta: Date.now() + COLA_YENDO_MS });
+      if (!o.usuario) { o.usuario = colaUsuario(); }
+      return call(o.action, o.body).then(function (r) {
+        COLA.tanda = false; COLA.yendo = ''; colaLsPoner(COLA_YENDO_LS, null);
+        if (r && r.ok) { colaQuitar(o.cid); colaAvisar({ cid: o.cid, action: o.action, body: o.body, clave: o.clave, ok: true, r: r }); }
+        else if (r && r.definitivo) colaSoltar(o, r.error || 'El Hub no la aceptó.');
+        else colaReintentar(o, (r && r.error) || 'red');
+        setTimeout(colaAgenda, 0);
+      });
+    };
+    try {
+      if (global.navigator && navigator.locks && navigator.locks.request) {
+        COLA.tanda = true;   // mientras se pide el candado, nadie más en esta pestaña
+        navigator.locks.request('alma-cola', { ifAvailable: true }, function (lk) {
+          COLA.tanda = false;
+          if (!lk) { COLA.timer = setTimeout(colaAgenda, 5000); return null; }   // otra pestaña tiene la tanda
+          return correr();
+        }).catch(function () { COLA.tanda = false; });
+        return;
+      }
+    } catch (e) { COLA.tanda = false; }
+    correr();
+  }
+  function colaReintentar(o, error) {
+    var l = colaLeer(), x = l.filter(function (y) { return y.cid === o.cid; })[0];
+    if (!x) return;
+    var i = l.indexOf(x);
+    if (x.clave && l.slice(i + 1).some(function (y) { return y.clave === x.clave; })) {   // ya hay algo más nuevo: esta se suelta en silencio
+      colaEscribir(l.filter(function (y) { return y.cid !== x.cid; })); setTimeout(colaAgenda, 0); return;
+    }
+    x.intentos = (x.intentos || 0) + 1; x.ultimo = String(error).slice(0, 160); x.proximo = Date.now() + colaEspera(x.intentos);
+    if (error === COLA_SOLO_PRINCIPAL) { x.esperaSesion = colaSesion(); x.proximo = Date.now() + COLA_HORA; } else delete x.esperaSesion;   // con la misma sesión, una vez por hora
+    colaEscribir(l);
+    COLA.timer = setTimeout(colaAgenda, Math.max(1000, x.proximo - Date.now()));
+  }
+  function colaPendientes(action) { return colaLeer().filter(function (x) { return !action || x.action === action; }).map(function (x) { return { cid: x.cid, action: x.action, body: x.body, clave: x.clave, titulo: x.titulo, completa: !!x.completa, creada: x.creada, intentos: x.intentos || 0 }; }); }
+  function colaOir(fn) { COLA.oyen.push(fn); return function () { COLA.oyen = COLA.oyen.filter(function (f) { return f !== fn; }); }; }
+  /* Volvió la red o la app: lo que esperaba sale ya (sin esperar sus 5 min) */
+  function colaFallas0() {   // lo que espera otra sesión sigue con su hora (una vez por hora)
+    var l = colaLeer(), cambio = false; l.forEach(function (x) { if (x.proximo && !x.esperaSesion) { x.proximo = 0; cambio = true; } }); if (cambio) colaEscribir(l);
+  }
+  if (global.addEventListener) {
+    global.addEventListener('online', function () { colaFallas0(); colaAgenda(); });
+    global.addEventListener('pageshow', function () { setTimeout(function () { colaFallas0(); colaAgenda(); }, 1500); });
+    if (global.document) document.addEventListener('visibilitychange', function () { if (!document.hidden) { colaFallas0(); colaAgenda(); } });
+    setTimeout(function () { colaFallas0(); colaAgenda(); }, 1500);   // al cargar, lo que esperaba sale ya
   }
 
   global.ALMA = {
@@ -214,8 +357,12 @@
     /* Pruebas v2 (#1220): la barra de chat de la prueba (texto, foto o nota de voz) y elegir A · B · C ahí mismo → ajustes del proyecto */
     pruebaNota: function (b) { return call('pruebaNota', b || {}); },
     pruebaElegir: function (b) { return call('pruebaElegir', b || {}); },
+    /* La cola sin pérdidas (arriba): mandar(action, body, { clave, titulo, enlace }) → { ok, cid, en_aparato } en el acto;
+       pendientes(action?) lo que aún no llega; oir(fn) → fn({ cid, action, body, clave, ok, r | error }) cuando llega o se
+       suelta (devuelve cómo dejar de oír); noLlego() lo soltado, para avisarlo; noLlegoVisto(cid) ya se avisó. */
+    cola: { mandar: colaMandar, pendientes: colaPendientes, oir: colaOir, noLlego: colaNoLlego, noLlegoVisto: colaNoLlegoVisto, enAparato: function () { return !COLA.lsMalo; }, vaciar: function () { colaFallas0(); colaAgenda(); } },
     /* Plataforma de pruebas (4-dic-2026, apps-script/pruebahistorial.js): el historial (nada se borra) y abrir sin probar */
-    pruebasHistorial: function (o) { return call('pruebasHistorial', o && o.primeros ? { primeros: o.primeros } : {}); },   // { primeros: 10 }: solo lo de arriba (rápido, 7-dic-2026)
+    pruebasHistorial: function (o) { return call('pruebasHistorial', o && o.todo ? { todo: 1 } : o && o.primeros ? { primeros: o.primeros } : {}); },   // solo las de elegir; { primeros: 10 }: solo lo de arriba (rápido, 7-dic-2026); { todo: 1 }: el Historial entero (Novedades)
     pruebaDetalle: function (id) { return call('pruebaDetalle', { id: id }); },
     /* Mapas en Alma (6-dic-2026, apps-script/mapas.js · alma/mapas.html): los borradores, rehacer el mapa e Implementar */
     mapasBorradores: function () { return call('mapasBorradores', {}); },
@@ -232,12 +379,15 @@
     dictar: function (o) { return call('dictar', { audio: o.audio, mime: o.mime }); },
     plantillas: function (o) { return call('plantillas', o || {}); },
     /* Mejorar cualquier texto (la roca del nuevo chat y los formularios): devuelve { ok, texto }. Es la misma acción del navegador de la app (campo.js). */
-    mejorarTexto: function (texto, donde) { donde = donde || {}; return call('mejorarCampo', { texto: texto, pagina: donde.pagina || '', etiqueta: donde.etiqueta || '', url: donde.url || '' }); },
-    /* opEnviar({ texto, canal: 'app' | 'hub', orbita?, bento? }) → { ok, yo, alma, claude?, paraJuan?, tarjeta? }. Forma vieja: opEnviar(correo, texto) = canal hub.
+    mejorarTexto: function (texto, donde) { donde = donde || {}; return call('mejorarCampo', { texto: texto, pagina: donde.pagina || '', etiqueta: donde.etiqueta || '', url: donde.url || '', solo: donde.solo ? 1 : 0 }); },   // solo: el botón Mejorar del Trío de Enviar (Decisión 162)
+    /* opEnviar({ texto, canal: 'app' | 'hub', orbita?, seguir?, bento? }) → { ok, yo, alma, claude?, paraJuan?, tarjeta? }. Forma vieja: opEnviar(correo, texto) = canal hub.
        orbita (#583): el id del anillo o de la notificación que se tocó; el Hub lo lleva a su tema con su estado. */
+    /* Notas (js/alma-notas.js): { op: 'sincronizar', subir, cambios } o { op: 'implementar', cid, ids, ajuste } → { ok, notas, temas }. */
+    notas: function (b) { return call('notas', b); },
     opEnviar: function (a, texto) {
       var o = a && typeof a === 'object' ? a : { texto: texto }, q = { texto: o.texto, canal: o.canal === 'app' ? 'app' : 'hub' };
       if (o.orbita) q.orbita = String(o.orbita).slice(0, 90);
+      if (o.seguir) q.seguir = String(o.seguir).slice(0, 90);   // «Seguir» en el resumen de pasos: la misma solicitud (Decisión 147)
       if (o.bento) q.bento = 1;   // Bento vivo (#810): la respuesta trae la tarjeta del tema (tvDelChat_)
       return call('opEnviar', q);
     },

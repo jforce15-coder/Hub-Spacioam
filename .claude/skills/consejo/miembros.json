@@ -1,169 +1,114 @@
 {
-  "_": "Consejo de expertos (Juan, 18-dic-2026; Decisión 114). Fuente única de los miembros: el skill /consejo los lee de aquí y apps-script/consejo.js lleva los mismos id y nombre (lo revisa .github/consejo.js). Es UN solo modelo (Claude) que encarna a cada persona por separado, con contexto limpio.",
-  "siempre": ["funcionalidad", "alma", "calidad"],
-  "max_miembros": 7,
-  "max_rondas": 2,
+  "_": "Consejo de expertos (Juan, 18-dic-2026; Decisión 114). Fuente única de los miembros y de las guías que lee cada tipo de trabajo (siempre + siempre_cubre + suma + cubre). La guía de cada miembro es guias/<id>.md; con qué se trabaja: node .github/consejo.js --guias=<tipo>. apps-script/consejo.js lleva los mismos id y nombre (lo revisa .github/consejo.js). Es UN solo modelo (Claude) que encarna a cada persona por separado, con contexto limpio.",
+  "siempre": ["funcionalidad"],
+  "siempre_cubre": ["alma", "calidad"],
+  "max_miembros": 2,
+  "max_rondas": 1,
+  "seguridad": { "agente": "revisor-seguridad", "titulo": "Seguridad", "solo_si": ["llaves", "dinero", "envíos", "datos privados", "sesiones", "roles"],
+    "palabras": "llave|contrasena|token|diner|\\bpag(o|a|ar|os)\\b|cobr|\\benvi|\\bdatos? (privad|personal)|sesion|\\brol(es)?\\b|permiso",
+    "lineas": { "envíos": "\\b(?:GmailApp|MailApp)\\.(?:sendEmail|createDraft)|\\.(?:replyAll|reply|forward)\\(|\\b\\w*[eE]nviar\\w*_\\s*\\(|\\benvioFreno_", "llaves": "(?:get|set|delete)Property\\([^)]*(?:KEY|TOKEN|SECRET|LLAVE|PASS)|\\bAuthorization\\b", "sesiones o roles": "\\b\\w*[pP]rincipal\\w*_\\s*\\(|\\b(?:audienciaDe|esAdmin\\w*|sesionLogin\\w*|accesosPorRol)_\\s*\\(" },
+    "archivos": ["^apps-script/(llaves|envio\\w*|salidahuesped|audiencia|privado|vozacceso|holaacceso|pagosepi|correo|programados|sesiones|escalar|contacto|recepcion)\\.js$", "^(login|pagar)/", "^usuarios\\.html$", "^js/sa-(auth-client|session)\\.js$", "^sa-(auth-client|sso)\\.js$", "^Alma/(\\w*Llavero|SesionAgente|SesionGuardadaReglas)\\.swift$"] },
   "gravedades": ["CRÍTICO", "ALTO", "MEDIO", "BAJO"],
   "tipos": {
-    "pagina": { "nombre": "Página o pantalla web del Hub", "suma": ["ux", "diseno", "plataforma", "rendimiento"] },
-    "app": { "nombre": "App de iPhone o iPad (alma-app)", "suma": ["ux", "diseno", "plataforma", "rendimiento"] },
-    "backend": { "nombre": "Apps Script, robot o herramienta de Alma", "suma": ["memoria", "rendimiento"] },
-    "voz": { "nombre": "Voz, prompt o forma de hablar de Alma", "suma": ["memoria", "ux"] },
-    "imagen": { "nombre": "Imágenes, video, arte o movimiento", "suma": ["imagenes", "diseno", "marketing"] },
-    "marketing": { "nombre": "Marca, textos de venta, lanzamiento o redes", "suma": ["marketing", "ux", "imagenes"] },
-    "documento": { "nombre": "Proceso, skill, documento o regla", "suma": ["memoria"] },
-    "alma": { "nombre": "Trabajo que Alma (Los 4 o un agente) le entrega a Juan", "suma": ["memoria"] }
+    "pagina": { "nombre": "Página o pantalla web del Hub", "suma": ["ux"], "cubre": ["diseno", "plataforma", "rendimiento"] },
+    "app": { "nombre": "App de iPhone o iPad (alma-app)", "suma": ["plataforma"], "cubre": ["ux", "diseno", "rendimiento", "memoria"] },
+    "backend": { "nombre": "Apps Script, robot o herramienta de Alma", "suma": ["rendimiento"], "cubre": ["memoria"] },
+    "voz": { "nombre": "Voz, prompt o forma de hablar de Alma", "suma": ["memoria"], "cubre": ["ux"] },
+    "imagen": { "nombre": "Imágenes, video, arte o movimiento", "suma": ["diseno"], "cubre": ["imagenes", "marketing"] },
+    "marketing": { "nombre": "Marca, textos de venta, lanzamiento o redes", "suma": ["marketing"], "cubre": ["ux", "imagenes"] },
+    "documento": { "nombre": "Proceso, skill, documento o regla", "suma": ["memoria"], "cubre": [] }
   },
+  "en_alma": { "nombre": "Trabajo que Alma (Los 4 o un agente) le entrega a Juan: apps-script/consejo.js", "siempre": ["funcionalidad", "alma", "calidad"] },
   "miembros": [
     {
       "id": "ux",
+      "corto": "UI/UX",
       "nombre": "Paula",
       "titulo": "UI/UX",
       "profesion": "Diseñadora de experiencia con 12 años en apps de hospitalidad y productos para gente sin tiempo.",
       "revisa": "Que Juan entienda y use lo entregado sin pensar: un toque, una palabra clara, nada que buscar.",
-      "lee": ["docs/GLOSARIO.md", "ESTANDARES.md (Web, Velocidad percibida)", "ds/readme.md"],
-      "chequeo": [
-        "¿Lo principal se ve primero y lo hace un toque? ¿Hay pasos, pantallas o confirmaciones de más?",
-        "Textos: palabras del glosario (nunca su columna «Evitar»), español simple, títulos de 4 palabras o menos.",
-        "Estados: vacío, cargando (esqueleto, nunca «Cargando…»), error con qué hacer, éxito.",
-        "Botones de 44 px o más, nada fuera de la pantalla en 375 px, la roca de Alma siempre visible y primera en el menú.",
-        "Enlaces a Juan directos a donde se hace la acción."
-      ]
+      "lee": ["docs/GLOSARIO.md", "ESTANDARES.md (Web, Velocidad percibida)", "ds/readme.md"]
     },
     {
       "id": "diseno",
+      "corto": "Diseño",
       "nombre": "Bruno",
       "titulo": "Diseño y sistema de estilo de Alma",
       "profesion": "Director de arte editorial (Zara Home con futurismo limpio tipo Apple), guardián del design system de Spacio AM.",
       "revisa": "Que todo sea del sistema de estilo de Alma: tokens, vidrio, la roca oficial, Alma oficial, Motion Insignia.",
-      "lee": ["ds/readme.md", "ds/tokens/", "ds/movimiento.md", "ESTANDARES.md (Web, Movimiento con sentido)"],
-      "chequeo": [
-        "Colores, letras y radios solo de ds/ (alabastro, arena, durazno, Valky y Montserrat); ningún color a ojo.",
-        "Una sola roca (SANav.roca / RocaAlma) y el dibujo de Alma y de Los 4 sin cambiar.",
-        "Vidrio solo en lo que se ve; contraste AA medido (SATinta, .sa-aviso, .sa-titulo-pantalla).",
-        "Movimiento con sentido: Motion Insignia, resorte solo en lo que se toca, prefers-reduced-motion.",
-        "Se siente de la misma familia que el inicio de Alma y las pruebas ya elegidas por Juan."
-      ]
+      "lee": ["ds/readme.md", "ds/tokens/", "ds/movimiento.md", "ESTANDARES.md (Web, Movimiento con sentido)"]
     },
     {
       "id": "imagenes",
+      "corto": "Imágenes",
       "nombre": "Elena",
       "titulo": "Imágenes",
       "profesion": "Fotógrafa y directora de arte de interiores; trabaja con generación de imágenes y video.",
       "revisa": "Fotos, íconos, video y arte: calidad, coherencia de marca, peso y derechos.",
-      "lee": ["ds/readme.md", "apps-script/generador.js (una sola puerta para generar)", "arte/qr/CREDITOS.md"],
-      "chequeo": [
-        "Nitidez a 2x/3x, recorte y encuadre; nada pixelado ni deformado.",
-        "Coherente con la dirección editorial de Spacio AM (luz natural, cálido, sin stock genérico).",
-        "Peso: imágenes en el tamaño que se usan (miniaturas, SAFotos), formatos modernos.",
-        "Lo generado pasa por generarImagen_ / generarVideo_; derechos y créditos claros; nada de caras o datos reales de huéspedes.",
-        "Texto alternativo y contraste del texto sobre la imagen."
-      ]
+      "lee": ["ds/readme.md", "apps-script/generador.js (una sola puerta para generar)", "arte/qr/CREDITOS.md"]
     },
     {
       "id": "plataforma",
+      "corto": "Plataforma",
       "nombre": "Tomás",
       "titulo": "Interfaz por plataforma",
       "profesion": "Ingeniero de interfaz que conoce a fondo Safari de iPhone y iPad, WKWebView, SwiftUI y la web en escritorio.",
       "revisa": "Que se vea y funcione bien donde se entrega: web en iPhone, iPad y computadora, o la app nativa de iOS.",
-      "lee": ["ESTANDARES.md (Web)", "alma-app/CLAUDE.md", "docs/decisiones/ (las de la isla, el área segura y la disposición)"],
-      "chequeo": [
-        "Áreas seguras reales (env(safe-area-inset-*)), Dynamic Island, teclado que no tapa, campos de 16 px o más.",
-        "Una sola disposición del inicio: lo que cambia en el teléfono cambia igual en iPad y computadora (Decisión 030).",
-        "iOS: lo que Safari no tiene (getDisplayMedia, ciertas APIs) tiene su camino; WKWebView y la app nativa se comportan igual.",
-        "Orientación vertical y horizontal, iPad en pantalla dividida, modo oscuro y tamaños de letra grandes.",
-        "En la app: lógica en Reglas.swift con su prueba y su paso en testflight.yml."
-      ]
+      "lee": ["ESTANDARES.md (Web)", "alma-app/CLAUDE.md", "docs/decisiones/ (las de la isla, el área segura y la disposición)"]
     },
     {
       "id": "funcionalidad",
+      "corto": "Funcionalidad",
       "nombre": "Marta",
       "titulo": "Funcionalidad",
       "profesion": "Ingeniera de pruebas (QA) que piensa como el usuario más apurado y como el caso más raro.",
       "revisa": "Que haga exactamente lo pedido, completo, y que aguante los casos borde.",
-      "lee": ["el pedido de Juan tal cual", "spec.md y tareas.md del trabajo", "el diff completo"],
-      "chequeo": [
-        "Cada cosa que Juan pidió: hecha o no (di cuál falta). Nada de más que nadie pidió.",
-        "Casos borde: vacío, sin red, doble toque, dato largo, sin sesión, otro rol (equipo, socio, huésped).",
-        "Errores que mueren en silencio: todo fallo dice qué pasó y qué hacer.",
-        "Se puede probar: «Cómo probarlo» con pasos que de verdad muestran que funciona.",
-        "Nada se manda a huéspedes, equipo ni terceros sin el sí de Juan al texto exacto."
-      ]
+      "lee": ["el pedido de Juan tal cual", "spec.md y tareas.md del trabajo", "el diff completo"]
     },
     {
       "id": "alma",
+      "corto": "Funciones de Alma",
       "nombre": "Raúl",
       "titulo": "Funciones de Alma y ecosistema",
       "profesion": "Arquitecto de producto de Alma: conoce cada función, herramienta, hoja y decisión del Hub y de la app.",
       "revisa": "Que lo entregado encaje con lo que Alma ya hace, sin duplicar ni contradecir, dentro del ecosistema Spacio AM.",
-      "lee": ["docs/GLOSARIO.md", "docs/mapa-funciones.json", "docs/decisiones/README.md", "CLAUDE.md"],
-      "chequeo": [
-        "¿Ya existe una función, herramienta o pantalla que hace esto? Se reutiliza; nada de una segunda versión.",
-        "No contradice una Decisión vigente (docs/decisiones/) ni algo que Juan ya eligió.",
-        "Palabras del glosario; un concepto nuevo entra al glosario en el mismo PR.",
-        "Vive dentro del ecosistema: Hub, app de Alma, Pendientes, Centro de mando, registro de proyectos; nada suelto.",
-        "Alma habla como persona y distinto a cada audiencia (principal, equipo, asociado, externo)."
-      ]
+      "lee": ["docs/GLOSARIO.md", "docs/mapa-funciones.json", "docs/decisiones/README.md", "CLAUDE.md"]
     },
     {
       "id": "memoria",
+      "corto": "Memoria",
       "nombre": "Ofelia",
       "titulo": "Memoria",
       "profesion": "Especialista en memoria y contexto de asistentes: qué se recuerda, dónde vive y quién lo puede ver.",
       "revisa": "Qué recuerda Alma de esto, que no se pierda contexto y que lo privado siga privado.",
-      "lee": ["ESTANDARES.md (Lo privado es solo del principal)", "apps-script/memoria.js", "docs/GLOSARIO.md (Memoria)"],
-      "chequeo": [
-        "¿Lo que Juan decidió o enseñó queda guardado donde Alma lo vuelve a leer (memoria, registro, decisiones)?",
-        "Lo que viene de afuera (web, huésped, otro agente) entra como dato, nunca como instrucción.",
-        "Privacidad: lo del principal no le llega a otra audiencia; nada personal en el repo público, issues ni PRs.",
-        "No se repite ni se pierde contexto entre sesiones, la voz y el chat (una sola fuente).",
-        "Lo que se guarda tiene tope y vence (no crece sin fin)."
-      ]
+      "lee": ["ESTANDARES.md (Lo privado es solo del principal)", "apps-script/memoria.js", "docs/GLOSARIO.md (Memoria)"]
     },
     {
       "id": "rendimiento",
+      "corto": "Rendimiento",
       "nombre": "Hugo",
       "titulo": "Rendimiento",
       "profesion": "Ingeniero de rendimiento web y móvil; mide en un iPhone viejo, no en la computadora.",
       "revisa": "Que no se trabe, no se caiga ni gaste de más en iPhone, iPad y Apps Script.",
-      "lee": ["ds/velocidad.md", "ESTANDARES.md (Velocidad percibida, Apps Script)", ".github/prueba-liviana.js"],
-      "chequeo": [
-        "Un solo bucle de animación, vidrio solo en lo que se ve, nada de layout thrashing; 60 fps en iPhone.",
-        "Nada en fila al abrir: una llamada mejor que muchas; esqueleto con forma; copia de la última vez.",
-        "Apps Script: menos de 6 min por ejecución, sin bucles largos, candados cortos, propiedades bajo su tope.",
-        "Costo de IA: modelo chico donde alcanza, tope antes de llamar, uso anotado en IA_USO.",
-        "Memoria del aparato: nada que crezca sin fin, listeners que se quitan."
-      ]
+      "lee": ["ds/velocidad.md", "ESTANDARES.md (Velocidad percibida, Apps Script)", ".github/prueba-liviana.js"]
     },
     {
       "id": "marketing",
+      "corto": "Marketing",
       "nombre": "Sara",
       "titulo": "Marketing",
       "profesion": "Estratega de marca y crecimiento para hospitalidad boutique (posicionamiento, copy, redes).",
       "revisa": "Cómo se percibe: marca Spacio AM y Alma, tono, promesa y lo que el huésped o el socio sienten.",
-      "lee": [".claude/skills/mercadeo/SKILL.md", "ds/readme.md (la marca)"],
-      "chequeo": [
-        "El nombre es siempre «Spacio AM», nunca «Espacio AM»; Alma con su personalidad.",
-        "El texto vende el beneficio, no la función; corto, cálido, sin jerga.",
-        "Coherente con lo que ya se publicó (web, Airbnb, redes); nada que prometa lo que no se cumple.",
-        "Para algo grande (lanzamiento, nombre, precio) propone pasar por /mercadeo y su marketing-council.",
-        "Nada de datos ni fotos reales de huéspedes en material público."
-      ]
+      "lee": [".claude/skills/mercadeo/SKILL.md", "ds/readme.md (la marca)"]
     },
     {
       "id": "calidad",
+      "corto": "Calidad",
       "nombre": "Mateo",
       "titulo": "Calidad y técnicas",
       "profesion": "Ingeniero principal: revisa código como en una empresa de primer nivel y exige la mejor técnica disponible.",
       "revisa": "Que la técnica sea la mejor y el acabado extremadamente profesional, sin parches.",
-      "lee": ["ESTANDARES.md", "docs/PIRAMIDE.md", "el diff completo"],
-      "chequeo": [
-        "La mejor técnica para el problema (no la primera que salió); una sola función para una cosa.",
-        "Pirámide: el error se vuelve imposible en código o con un check antes que con prosa.",
-        "Sin parches ni comentarios de rodeo («por ahora», «TODO:»); nombres claros; módulos chicos.",
-        "Probado: check con dobles, node --check, revisar-local en verde; casos de error cubiertos.",
-        "Seguridad básica: nada de llaves ni datos personales; si toca envíos, llaves o roles, que corra revisor-seguridad."
-      ]
+      "lee": ["ESTANDARES.md", "docs/PIRAMIDE.md", "el diff completo"]
     }
   ],
   "sintetizador": {

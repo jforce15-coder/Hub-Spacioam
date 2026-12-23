@@ -38,6 +38,7 @@ con dobles). Los 4 ya son el equipo que Juan conoce: que cada etapa tenga a su d
 - La isla del inicio tiene un solo estado fijo: Fijar en la Isla no le quita el lugar a Alma (escucha o acompaña) ni a
   otro (`AlmaIsla.estadoDe`).
 - La hora de quitarse la decide el Hub (`progresoFijadosVivos_`); no copies la hora en otra parte.
+- Las secciones, el lugar, el turno y lo que se puede hacer ahí mismo: Decisión 143 (docs/decisiones/143-progreso-por-secciones.md).
 
 ## Dónde vive
 - `apps-script/progreso.js` (la función, los fijados y las acciones progreso_lista, progreso_fijar, progreso_visto)

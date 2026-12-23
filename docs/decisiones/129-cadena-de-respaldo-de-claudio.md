@@ -23,6 +23,15 @@ cupo de llamadas fue el 18-nov). Lo que paró a Claudio:
    sale solo y Juan recibe un aviso que pide algo, una vez al día).
 2. **El tope lleno ya no deja nada en «No se pudo»**: el pedido lo hace completo la rutina del plan; un plan ya armado se
    le devuelve a la misma rutina para que lo ejecute ella (`ejecutalo_tu`). La cola de sesión le pregunta a la misma función.
+   Lo mismo si la rutina no dio señal en 12 min y el tope está lleno: el pedido vuelve a la espera (`paraClaudeAEspera_`), no
+   queda en «fallo». La espera dura hasta 10 días (`PC_REINTENTO_H_`), porque el límite del plan es semanal. Del 18 al 22-dic
+   60 pedidos quedaron en «fallo» por esto; el robot `para_claude_relanzar` los devuelve a la espera por sus ids.
+   Tras el plan lleno sale un solo pedido de prueba (`claudioPlanEnDuda_`); con su «empecé» vuelve la tanda de 3. Al reenviar
+   vuelve también la parte privada del Registro (`paraClaudePrivado_`), solo en la instrucción.
+   **El límite de uso de la cuenta de Claude** (22-dic-2026: la API respondió 400 hasta el 1-ene) es otro que el tope del Hub: mientras
+   dura la API no cuenta como libre. Cada llave tiene su marca (`IA_LIMITE`, el Hub; `CLAUDIO_LIMITE`, Claudio), porque no se sabe si
+   comparten límite; con el plan lleno sale un solo pedido de prueba cada 3 h, y un pedido que lo encontró a medias vuelve a la espera,
+   no a «fallo» (claudio.py manda `limite` con la fecha en que vuelve).
 3. **Reservas con su hora**: una reserva de más de 3 h (el workflow dura 2 h como mucho) se cobra como estimado (los US$3
    apartados, lo más que pudo costar) y deja de contar como «corriendo»; si el costo real llega tarde, lo reemplaza. Las de
    antes (solo el número) se miden por la hora del pedido, a las 48 h. El workflow reintenta el costo y el fallo 6 veces.
@@ -41,7 +50,8 @@ que es lo que dejó a la cola de sesión parada con el plan libre.
 
 ## Lo que no se toca
 - No elijas el nivel fuera de `claudioDonde_` (la revisión lo busca).
-- No subas el tope por código para «destrabar»: el tope es de Juan (`CLAUDIO_API_TOPE_MES_`); la cadena pasa al plan.
+- No subas el tope por código para «destrabar»: el tope es de Juan y lo escribe él en Ajustes → Gasto de Alma (`claudioTopeFijar_`, solo con
+  su sesión; gana sobre `CLAUDIO_API_TOPE_MES_`). El límite de su cuenta de Claude es otro. Con el tope lleno, la cadena pasa al plan.
 - No le quites la hora a las reservas ni la marca «con Claude» + llave dentro del candado en `claudioTrabados_`: sin eso un
   pedido sale dos veces o el tope se vuelve a llenar con reservas muertas.
 - No mandes el pedido por el workflow de respaldo: solo el id (repo público).

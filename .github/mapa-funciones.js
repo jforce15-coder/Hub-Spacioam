@@ -24,6 +24,9 @@ for (const f of mapa.funciones || []) {
   if (!/^(telefono|computadora)$/.test(f.bot.ancho || 'telefono')) mal('«' + f.id + '»: ancho es «telefono» o «computadora».');
   const html = fs.readFileSync(pag, 'utf8');
   if (f.bot.llamar && !/^[A-Za-z_$][\w$]*(\.[A-Za-z_$][\w$]*)*$/.test(f.bot.llamar)) mal('«' + f.id + '»: llamar es el nombre de una función de la página (p. ej. «AlmaAlice.abrir»), sin código.');
+  if (f.bot.pantalla_app && (f.bot.ancho || 'telefono') !== 'telefono') mal('«' + f.id + '»: pantalla_app es del teléfono.');
+  if (f.bot.llamar && !(f.bot.luego || []).length) mal('«' + f.id + '»: con llamar, di en luego lo que aparece después (ver y texto se miran al abrir, antes de llamar; Hub #1856).');
+  if (f.bot.luego_texto && !f.bot.llamar) mal('«' + f.id + '»: luego_texto se mira después de llamar; sin llamar, usa texto.');
   if (f.bot.sin_desborde && !([].concat(f.bot.sin_desborde).every((x) => typeof x === 'string' && x))) mal('«' + f.id + '»: sin_desborde es una lista de selectores (los botones cuyo texto no puede salirse).');
   for (const s of [].concat(f.bot.ver || [], f.bot.luego || [], f.bot.tocar ? [f.bot.tocar] : [], f.bot.sin_desborde || [])) {
     const id = (s.match(/#([\w-]+)/) || [])[1];

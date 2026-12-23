@@ -18,7 +18,9 @@
 html, body { margin: 0; height: 100%; background: var(--fondo); color: var(--tinta); font: 16px/1.4 -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif; -webkit-text-size-adjust: 100%; }
 main { min-height: 100%; max-width: 560px; margin: 0 auto; padding: max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 14px; }
 .sello { display: flex; align-items: center; gap: 10px; }
-.punto { width: 12px; height: 12px; border-radius: 50%; background: var(--rol, var(--acento)); box-shadow: 0 0 0 6px color-mix(in srgb, var(--rol, var(--acento)) 18%, transparent); }
+/* quien se trabó es la pieza de Los 4 (SAPiezas.los4, Decisión 136): el mismo dibujo de la isla; sin quién, el punto de Alma */
+.punto { width: 44px; height: 44px; flex: none; display: grid; place-items: center; }
+.punto:empty::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--acento); }
 h1 { font-size: 22px; margin: 0; font-weight: 650; }
 .sub { color: var(--suave); font-size: 14px; margin: 0; }
 /* B · Pista: cada parada es un punto sobre una línea (de dónde viene → la Base → a dónde va). */
@@ -52,11 +54,10 @@ button:disabled { opacity: .5; }
   <p class="aviso" id="aviso"></p>
   <div class="botones"><button id="hecha" type="button">Darla por hecha</button><button id="seguir" class="si" type="button">Seguir</button></div>
 </main>
-<script src="../js/alma-cuatro-colores.js"></script>
+<script src="../js/alma-cuatro-colores.js?v=2026-12-22-piezas3"></script>
 <script>
 (function () {
   var NOMBRE = { buscador: 'el Buscador', navegador: 'el Navegador', revisor: 'el Revisor' };
-  var COLOR = { buscador: 'var(--cuatro-verde)', navegador: 'var(--cuatro-azul)', revisor: 'var(--cuatro-amarillo)' };   // los de js/alma-cuatro-colores.js (una sola fuente)
   var MOTIVO = { prohibido: 'Pidió algo que Los 4 no abren (el correo o una contraseña): eso lo trae Alma.', repetido: 'Repetía el mismo paso sin avanzar.',
     modal: 'Una ventana tapaba la página y no supo cerrarla.', errores: 'La página falló varias veces seguidas.', sin_avance: 'Llevaba varios minutos sin avanzar.',
     manual: 'Lo reiniciaste.', resuelto: 'Ya estaba resuelto.', apagado: 'Se acabó su hora encendida antes de terminar.' };
@@ -66,7 +67,8 @@ button:disabled { opacity: .5; }
   var $ = function (id) { return document.getElementById(id); };
   var corta = function (t, n) { t = String(t || '').replace(/\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
   var quien = NOMBRE[d.r] ? NOMBRE[d.r].charAt(0).toUpperCase() + NOMBRE[d.r].slice(1) : '';
-  if (NOMBRE[d.r]) document.documentElement.style.setProperty('--rol', COLOR[d.r]);
+  var oscuro = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+  if (NOMBRE[d.r]) $('punto').appendChild(window.SAPiezas.los4(d.r, { tam: 'grande', estado: d.q === 'apagado' ? 'trabado' : 'descansa', claro: !oscuro }));
   $('sub').textContent = d.q === 'apagado' ? (quien ? quien + ' se apagó' : 'Se apagaron') + ' antes de terminar: guardó lo que tenía.'
     : (quien ? quien + ' se reinició' : 'Se reinició') + ' y sigue avanzando.';
   $('objetivo').textContent = corta(d.o, 140) || 'Nada a medias.';

@@ -228,9 +228,9 @@ ok(rq.ok && fv2.quien_espera === 'sesión' && fv2.estado === 'en trabajo' && !fv
 let db = U({ nombre: 'Canal de avisos', ruta: 'Alma App › Avisos', estado: 'bloqueado', quien_espera: 'Juan', que_falta: 'Habilitar el permiso de avisos', pasos: ['Abre Ajustes › Notificaciones', 'Activa Alma'], url: 'https://hub.spacioam.com/alma/inicio.html' });
 ok(db.ok && db.proyecto.tipo === 'desbloquear', '11. desbloquear: los pasos que Juan hace');
 let tdb = R("regTarjetas_({ email: 'juan@x', principal: true })").filter(t => t.id === 'pj:' + db.id)[0];
-ok(tdb && tdb.pasos.length === 2 && !tdb.responder && tdb.resolver && tdb.resolver_texto === 'Ya lo hice' && tdb.acciones[0].texto === 'Ir a hacerlo', '11. su tarjeta trae los pasos, «Ir a hacerlo» y «Ya lo hice» (sin Sí · No)');
-ctx.TJ_ = 'pj:' + db.id;
-ok(R("pendResolver_({ email: 'juan@x' }, TJ_)").ok && L({ abiertos: false }).proyectos.filter(p => p.id === db.id).map(p => p.quien_espera === 'sesión' && /Ya lo hice/.test(p.que_falta) && p.estado === 'en trabajo')[0], '11. «Ya lo hice» pasa a la sesión para confirmar');
+ok(tdb && tdb.pasos.length === 2 && tdb.responder && tdb.resolver && tdb.resolver_texto === 'Ya lo hice' && tdb.acciones[0].texto === 'Ir a hacerlo', '11. su tarjeta trae los pasos, «Ir a hacerlo» y «Ya lo hice»; sus opciones (Ya lo hice · Hazlo tú si se puede · Ya no hace falta) las pone decisionpieza.js, nunca Sí · No');
+ctx.TJ_ = db.id;
+ok(R("regResponder_({ email: 'juan@x', principal: true }, TJ_, 'Ya lo hice', {})").ok && L({ abiertos: false }).proyectos.filter(p => p.id === db.id).map(p => p.quien_espera === 'sesión' && /Ya lo hice/.test(p.que_falta) && p.estado === 'en trabajo')[0], '11. «Ya lo hice» pasa a la sesión para confirmar');
 /* revisar */
 let rv = U({ nombre: 'Correo a un proveedor', ruta: 'Spacio AM › Correos', estado: 'espera a Juan', revisar: 'https://mail.google.com/mail/u/0/#drafts' });
 let trv = R("regTarjetas_({ email: 'juan@x', principal: true })").filter(t => t.id === 'pj:' + rv.id)[0];

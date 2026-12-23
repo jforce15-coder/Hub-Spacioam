@@ -117,6 +117,22 @@ const GRIS_ILEGIBLE = /(?<![-\w])color\s*:\s*(?:#8A8A8A|#8A847F|#8A8580|#8F8883|
 const FONDO_VARIABLE = /backdrop-filter\s*:\s*(?!none)|(?<![-\w])background(?:-image)?\s*:[^;}"]*(?:url\(|gradient\(|rgba\(\s*\d+\s*,\s*\d+\s*,\s*\d+\s*,\s*0?\.[0-5]\d*\s*\))/i;
 const TINTA_LITERAL = /(?<![-\w])color\s*:\s*(?!var\(|inherit|currentcolor|transparent)(?:#[0-9a-f]{3,8}\b|rgba?\(|white\b|black\b)/i;
 const COLOR_LITERAL = /#[0-9a-f]{3,8}\b|\brgba?\(|\bhsla?\(|\b0x[0-9a-f]{6}\b|\b(?:beige|white|black|gray|grey|wheat|tan|linen)\b/i;
+/* Un campo donde se escribe con letra de menos de 16 px, en su style o en su regla de CSS. En CSS cuenta solo si el campo es lo último
+   del selector (en «.x input + label» la letra es del label); en HTML se lee la etiqueta entera, porque type puede ir después de style. */
+function CAMPO_CHICO(x) {
+  const chico = s => { const m = [...String(s).matchAll(/(?<![-\w])font(?:-size)?\s*:\s*(?:[^;}"']*?\s)?(\d+(?:\.\d+)?)px/g)].pop(); return !!m && +m[1] < 16; };   // manda la última
+  const NO_ESCRIBE = /type\s*=\s*\\?["']?(?:checkbox|radio|range|button|submit|reset|file|hidden|color|image)\b/i;
+  for (const m of x.matchAll(/<(?:input|textarea|select)\b(?:"[^"]*"|'[^']*'|[^>"'])*>?/gi)) {
+    const st = /\sstyle\s*=\s*\\?(?:"([^"]*)"?|'([^']*)'?)/i.exec(m[0]);
+    if (st && chico(st[1] || st[2]) && !NO_ESCRIBE.test(m[0])) return true;
+  }
+  for (const m of x.matchAll(/([^{}<>`]*)\{([^{}]*)/g)) {
+    if (!chico(m[2])) continue;
+    const ultimos = m[1].replace(/\([^()]*\)/g, p => p.replace(/[\s,>+~]/g, '_')).split(',').map(s => s.trim().replace(/\[[^\]]*\]/g, a => a.replace(/[\s>+~]/g, '')).split(/[\s>+~]+/).pop());
+    if (ultimos.some(u => /^["']?(?:input|textarea|select)(?![-\w])/.test(u) && !/::/.test(u) && !NO_ESCRIBE.test(u))) return true;
+  }
+  return false;
+}
 /* Movimiento de los equipos de mejora continua (Juan, 14-dic-2026: «todas las animaciones de la isla y los menús en sintonía
    con el movimiento de Alma»): en los archivos de la isla, toda espera y toda transición pasa por el reloj de Alma
    (ms() → SANav.rocaMs, var(--i4-t), calc(… * var(--c4-r))); nada de milisegundos sueltos ni bucles propios. La lista
@@ -150,6 +166,11 @@ const NUMEROS_PUBLICOS = ['31280966'];   // la línea de Alma (WhatsApp y llamad
 const CORREO_FALSO = /^(tu|dueno|due[nñ]o|otra|otro|juan|ana|ejemplo|prueba|test|nadie|alguien|correo|usuario|x|a)$/i;
 
 /* ── Las reglas sobre líneas agregadas: { id, aplica(archivo), mira(linea, previa, archivo) → true si falla, mensaje } ── */
+/* Opción borrada (Juan, 18-dic-2026): frases que nombran lo que se quitó de un prompt. */
+const OPCION_BORRADA = /\bya no (usamos|se usan?|uses|se manda)\b|\bdejamos de usar\b|\bno longer used\b|\breplaces? (the )?earlier\b|\breemplaza (a )?(lo|la|el)\b.{0,20}\banterior\b|\bel viejo [`«]/i;
+/* La regla que lo prohíbe puede citarlo, solo así: «nunca «ya no usamos X»». */
+const OPCION_CITADA = /\bnunca\s+«[^»]*»(\s+ni\s+«[^»]*»)*/gi;
+
 const REGLAS = [
   { id: 'llave', regla: 'Ninguna llave ni token en el repo (es público)',
     aplica: (f) => f !== YO,
@@ -172,6 +193,10 @@ const REGLAS = [
     aplica: (f) => CODIGO.test(f) && f !== YO,
     mira: (l, p, f) => { const c = comentario(l, f); return EXCUSA.test(c) || PENDIENTE.test(c); },
     mensaje: 'Este comentario justifica un parche y el siguiente agente lo lee como permiso para repetirlo. Arregla la causa. Si de verdad hay una razón, escríbela como un hecho (qué pasa y por qué se hace así), sin «hack», «por ahora», «de momento» ni «TODO»; lo que falta por hacer va a un issue, no a un comentario. Si es una decisión que otro agente podría deshacer, escríbela en docs/decisiones/ y deja aquí la línea «Decisión NNN (docs/decisiones/NNN-….md)». No borres el comentario que explica un rodeo: reescríbelo.' },
+  { id: 'codigo-tras-comentario', regla: 'Nada de código después de un // en la misma línea: el comentario se lo traga (18-dic-2026, #1921: un setAttribute de aria-label quedó dentro de un comentario)',
+    aplica: (f) => /\.(js|mjs|html)$/.test(f) && !/vendor\//.test(f) && f !== YO,
+    mira: (l, p, f) => { const m = l.match(/(?:^|[^:\\"'])\/\/(.*)$/); if (!m) return false; const q = m[1].match(/(?:^|[\s;])([A-Za-z_$][\w$]*(?:\.[\w$]+)+)\s*\([^()]*(?:\([^()]*\)[^()]*)*\)\s*;/); return !!q && !/\.(js|gs|html|md|json|swift|py|ya?ml|css)$/.test(q[1]); },
+    mensaje: 'Esta línea tiene código después de un comentario «//»: no corre. Pon el comentario al final de la línea (después del último «;») o el código en su propia línea.' },
   { id: 'settimeout-parpadeo', regla: 'Un parpadeo o una carrera no se tapa con setTimeout',
     aplica: (f) => /\.(js|mjs|html)$/.test(f) && !/^(apps-script|\.github)\//.test(f) && !/vendor\//.test(f),
     mira: (l, p, f) => /\bsetTimeout\s*\(/.test(l) && (PARPADEO.test(comentario(l, f)) || PARPADEO.test(comentario(p || '', f))),
@@ -308,6 +333,14 @@ const REGLAS = [
     aplica: (f) => /\.(js|html|gs)$/.test(f) && !/^(\.github|docs|specs|kits|pruebas|node_modules)\//.test(f) && !/vendor\//.test(f),
     mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return BLOB_EN_MENSAJE.some((r) => r.test(x)); },
     mensaje: 'Un enlace blob: (URL.createObjectURL) solo vive dentro del navegador que lo creó: en un correo, un WhatsApp o «Compartir» no abre nada. Para que la persona mande el PDF, compártelo como archivo: navigator.share({ files: [new File([blob], nombre, { type: \'application/pdf\' })] }) (como SARegistroPDF en js/sa-registro-pdf.js, con su botón si el toque ya pasó). Si lo manda Alma, que lo adjunte el servidor (GmailApp con attachments, o el documento por WhatsApp como recepcionEnviar_ en apps-script/recepcion.js).' },
+  { id: 'campo-16px', regla: 'Todo campo de texto va en 16 px o más (22-dic-2026, auditoría de los hallazgos del Consejo: #1935, #2044)',
+    aplica: (f) => TEMA_ARCHIVOS(f) && !/^(ds|kindle)\//.test(f),
+    mira: (l, p, f) => { const c = comentario(l, f), x = c ? l.replace(c, '') : l; return CAMPO_CHICO(x); },
+    mensaje: 'Con menos de 16 px, el iPhone agranda la página al tocar el campo. Pon font-size: 16px en ese input, textarea o select (si se ve grande, baja el alto o el relleno, no la letra) o usa la barra Pregúntame (js/sa-pregunta.js).' },
+  { id: 'opcion-borrada', regla: 'Un prompt no nombra lo que se quitó («ya no usamos X», «reemplaza lo anterior»): se borra (Juan, 18-dic-2026; ESTANDARES.md, Cómo se escribe un prompt)',
+    aplica: (f) => /(^|\/)(CLAUDE|AGENTS|ESTANDARES)\.md$|^\.claude\/(agents|skills\/(?!mercadeo\/biblioteca\/))[^]*\.md$|^kits\/.+\.md$/.test(f),
+    mira: (l) => OPCION_BORRADA.test(l.replace(OPCION_CITADA, '')),
+    mensaje: 'Borra la opción vieja en vez de escribir que ya no se usa: nombrarla la vuelve a poner delante del agente. Escribe solo la regla de hoy; el porqué del cambio va en docs/decisiones/ o en el mensaje del commit.' },
 ];
 
 /* ── Mensajes de commit ── */
@@ -392,6 +425,10 @@ function prueba() {
   ok(!cae('llave-de-respaldo', 'apps-script/x.js', "g = JSON.parse(p.getProperty('GOOGLE_LLAVES') || '{}');"), 'llave-de-respaldo · un JSON vacío de respaldo pasa');
   ok(!cae('llave-de-respaldo', 'apps-script/x.js', "const m = p.getProperty('VOZ_TTS_MODELO') || 'eleven_multilingual_v2';"), 'llave-de-respaldo · un modelo de fábrica no es llave');
   ok(!cae('llave-de-respaldo', '.github/x.js', "props.setProperty('WA_TOKEN', 'T');"), 'llave-de-respaldo · los dobles de las pruebas pasan');
+  ok(cae('campo-16px', 'alma/x.html', '.caja textarea { width: 100%; font: 500 14px var(--f); }') && cae('campo-16px', 'js/x.js', '<input type="text" style="font-size:13.5px">'), 'campo-16px · un campo de texto de menos de 16 px cae');
+  ok(['.caja input + label { font-size: 13px }', 'textarea ~ .nota { font: 500 12px var(--f); }', '.x select > option { font-size: 13px }', '<input style="font-size:12px" type="checkbox">', "<input style='font-size:12px' type=range>"].every(l => !cae('campo-16px', 'alma/x.html', l)), 'campo-16px · si el campo no es lo último del selector, o el type va después del style, no cae');
+  ok(['.nota, .caja input { font-size: 13px }', '.x > input[type=text]:focus { font-size: 14px }', '<input style="font-size:12px" type="text">', 'label + textarea.grande { font: 500 15px var(--f) }'].every(l => cae('campo-16px', 'alma/x.html', l)), 'campo-16px · el campo al final del selector, o con el type de texto después, cae');
+  ok(!cae('campo-16px', 'alma/x.html', '.caja textarea { font: 500 16px var(--f); }') && !cae('campo-16px', 'alma/x.html', '<input type="range" style="font-size:12px">') && !cae('campo-16px', 'alma/x.html', '.caja input::placeholder { font-size: 13px }') && !cae('campo-16px', 'alma/x.html', '.input-nota { font-size: 13px }'), 'campo-16px · 16 px, una barra, el texto de ejemplo y otra clase pasan');
   ok(cae('push-sin-destino', 'apps-script/x.js', "try { pushA_(null, 'Hola', txt, '', { origen: 'huesped' }); } catch (x) {}"), 'push-sin-destino · url vacía y sin destino cae');
   ok(cae('push-sin-destino', 'apps-script/x.js', "return pushA_([email], 'Prueba', 'Si ves esto, funciona.') || {};"), 'push-sin-destino · sin url ni destino cae');
   ok(!cae('push-sin-destino', 'apps-script/x.js', "pushA_(null, t, b, '', { origen: 'huesped', conv: e.resId, pend: e.pend });"), 'push-sin-destino · con la conversación o la tarjeta pasa');
@@ -422,6 +459,10 @@ function prueba() {
   ok(!cae('comentario-excusa', 'js/a.js', '/* Ver todo: el último mensaje */'), 'excusa · «todo:» en minúsculas pasa');
   ok(!cae('comentario-excusa', 'js/a.js', '/* Primero se mira TODO lo que pidió */'), 'excusa · «TODO» como «todo» en mayúsculas pasa');
   ok(!cae('comentario-excusa', 'js/a.js', 'var u = "https://x.com/hack"; // la ruta del proveedor'), 'excusa · una URL con «hack» no es comentario');
+  ok(cae('codigo-tras-comentario', 'alma/inicio.html', 'b.className = "x";   // la isla (Decisión 132) b.setAttribute("aria-label", texto + (t ? " a" : ""));'), 'código tras comentario · un setAttribute tragado cae');
+  ok(!cae('codigo-tras-comentario', 'js/a.js', 'f(x);   // lo empuja (Decisión 040; usa SANav.rocaMs)'), 'código tras comentario · un comentario que nombra una función pasa');
+  ok(!cae('codigo-tras-comentario', 'apps-script/a.js', "case 'x': {   // fichasocio.js (#522); al verla"), 'código tras comentario · un archivo nombrado en el comentario pasa');
+  ok(!cae('codigo-tras-comentario', 'js/a.js', 'var u = "https://x.y/z"; g(u);'), 'código tras comentario · una URL no es comentario');
   ok(cae('settimeout-parpadeo', 'js/a.js', 'setTimeout(pintar, 50); // para que no parpadee'), 'parpadeo · setTimeout con «parpadee» cae');
   ok(cae('settimeout-parpadeo', 'alma/inicio.html', 'setTimeout(mostrar, 30);', '/* esperar a que pinte el panel */'), 'parpadeo · el comentario de la línea anterior cuenta');
   ok(!cae('settimeout-parpadeo', 'js/a.js', 'setTimeout(cerrar, 8000);   // tope de espera del servidor'), 'parpadeo · un tope de espera pasa');
@@ -541,6 +582,19 @@ function prueba() {
   ok(cae('blob-en-mensaje', 'js/x.js', "  var cuerpo = 'Adjunto el registro: ' + URL.createObjectURL(blob);"), 'blob-en-mensaje · un texto con el enlace blob: cae');
   ok(!cae('blob-en-mensaje', 'js/sa-registro-pdf.js', "    return navigator.share({ files: [file], title: file.name });"), 'blob-en-mensaje · compartir el ARCHIVO pasa');
   ok(!cae('blob-en-mensaje', 'js/sa-registro-pdf.js', "    var url = URL.createObjectURL(blob);"), 'blob-en-mensaje · descargar con un blob: en la página pasa');
+  ok(cae('opcion-borrada', 'CLAUDE.md', '- Ya no usamos el inicio viejo: ahora es prueba.html.'), 'opcion-borrada · «ya no usamos» en CLAUDE.md cae');
+  ok(cae('opcion-borrada', '.claude/skills/kit/SKILL.md', 'Esta forma reemplaza la regla anterior.'), 'opcion-borrada · «reemplaza la regla anterior» en una skill cae');
+  ok(!cae('opcion-borrada', '.claude/skills/kit/SKILL.md', 'Lee la regla y aplícala.'), 'opcion-borrada · una regla de hoy pasa');
+  ok(!cae('opcion-borrada', '.claude/skills/kit/SKILL.md', 'Si el archivo ya no existe, créalo.'), 'opcion-borrada · «si ya no existe» (instrucción de hoy) pasa');
+  ok(cae('opcion-borrada', 'CLAUDE.md', 'Ya no usamos el inicio viejo; nunca lo abras.'), 'opcion-borrada · un «nunca» suelto no salva la línea');
+  ok(!cae('opcion-borrada', 'ESTANDARES.md', 'Se borra: nunca «ya no usamos X» ni «reemplaza lo anterior».'), 'opcion-borrada · la regla que lo cita entre comillas pasa');
+  ok(!cae('opcion-borrada', 'CLAUDE.md', 'Si el huésped ya no va a venir, avisa a Recepción.'), 'opcion-borrada · «ya no va a venir» (conducta de hoy) pasa');
+  ok(cae('opcion-borrada', 'CLAUDE.md', 'Dejamos de usar las tarjetas.'), 'opcion-borrada · «dejamos de usar» cae');
+  ok(cae('opcion-borrada', 'CLAUDE.md', 'La regla nueva reemplaza la anterior.'), 'opcion-borrada · «reemplaza la anterior» cae');
+  ok(cae('opcion-borrada', 'CLAUDE.md', 'Reply format (replaces earlier).'), 'opcion-borrada · «replaces earlier» cae');
+  ok(cae('opcion-borrada', 'CLAUDE.md', 'El viejo «Pendientes» lleva aquí.'), 'opcion-borrada · «el viejo «…»» cae');
+  ok(!cae('opcion-borrada', 'apps-script/x.js', '// ya no usamos el Hub viejo'), 'opcion-borrada · el código (comentario de rodeo) no se revisa aquí');
+  ok(!cae('opcion-borrada', '.claude/skills/mercadeo/biblioteca/x.md', 'Ya no se usa.'), 'opcion-borrada · la biblioteca de terceros pasa');
   ok(cae('aviso-video-visto', 'apps-script/vervideo.js', "  avisoPoner_(adm, 'video_visto', d, null, { nivel: 3 });"), 'aviso-video-visto · volver a poner «Ya vi el video» como aviso cae');
   ok(!cae('aviso-video-visto', 'apps-script/voz.js', "var AVISO_TIPOS_FUERA_ = ['video_visto'];"), 'aviso-video-visto · la lista que lo niega pasa');
   ok(!cae('aviso-video-visto', 'apps-script/vervideo.js', "  if (d && d.fallo) avisoPoner_(adm, 'video_fallo', d, null, { nivel: 3 });"), 'aviso-video-visto · «no pude verlo» pasa');

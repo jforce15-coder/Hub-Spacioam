@@ -63,9 +63,17 @@ const CASOS = [
   ['agenda_salir', { titulo: 'Llevar a los niños al colegio', hora: '8:30', salir: '8:13', lugar: 'Colegio' }, ['Llevar a los niños', '8:13', 'Colegio']],
   ['agenda_salir', { titulo: 'Pagos de noviembre con tu socio', hora: '10:00', salir: '', lugar: '' }, ['Pagos de noviembre', '10:00']],
   ['kindle_nuevo', { nombre: 'Kindle de la sala', equipo: 'Kindle', hora: '15:02' }, ['Kindle de la sala', '15:02', 'revócalo', 'Ajustes']],
+  ['proyecto_quieto', { nombres: ['Los 4 · Carril', 'Botón de facturas'], total: 3, dias: 2, enlace: 'https://hub.spacioam.com/alma/proyectos.html' }, ['Sin avance en 24 h', 'Los 4 · Carril', 'y 2 más', '2 días', 'proyectos.html']],
   ['cola_sesion', { nombres: ['Los 4 · Carril', 'Botón de facturas', 'Mapa del huésped'] }, ['Los 4 · Carril', 'Botón de facturas', 'nada de tu parte']],
   ['claudio_nivel', { titulo: 'Guardia: dos cortes de conexión', nivel: 'Claude Code (tu plan)', por: 'el tope del mes de la API está lleno: lo hace completo Claude Code con tu plan' }, ['Guardia', 'Claude Code', 'tope del mes', 'nada de tu parte']],
   ['claudio_espera', { titulo: 'Llamada fallida navegador', nivel: 'en espera', por: 'el plan de Claude Code está lleno y el tope del mes de la API también' }, ['esperan', 'plan de Claude Code', 'Salen solos', 'Gasto de Alma']],
+  ['claudio_espera', { titulo: 'Llamada fallida navegador', nivel: 'en espera', por: 'el plan de Claude Code está lleno y la API de Claude llegó a su límite de uso' }, ['límite de uso', 'platform.claude.com']],
+  ['ia_limite', { desde: '22 de diciembre a las 20:26', vuelve: '31 de diciembre a las 18:00' }, ['límite de uso', 'vuelve sola el 31 de diciembre a las 18:00', '22 de diciembre', 'platform.claude.com › Settings › Limits']],
+  ['ia_limite', { desde: '22 de diciembre a las 20:26', vuelve: '' }, ['no dice cuándo vuelve', 'subir el límite']],
+  ['tarjetas_pago', { tarjetas: [{ nombre: 'BAC 9876', q: '3,210.45', usd: '1,234.56', minq: '111.00', minusd: '22.00', dia: '28-ene', dias: 2 }, { nombre: 'Promerica 4321', q: '1,111.11', usd: '22.22', minq: '', minusd: '', dia: '25-ene', dias: -1 }] }, ['BAC 9876', '3,210.45', '1,234.56', '28-ene', 'venció el 25-ene']],
+  ['tarjetas_error', { banco: 'BAC', error: 'no encontré los montos en el estado de cuenta' }, ['BAC', 'dos veces seguidas', 'no encontré los montos', 'correo']],
+  ['resumen_isla', { franja: 'tarde', n: 3, lineas: [{ k: 'Lo que pasó', v: 'Pasaron 2 cosas; la última: «Vuelo aterrizó»' }, { k: 'Por atender', v: '1 cosa por atender' }, { k: 'Sugerencia', v: 'Música para cerrar el día' }] }, ['resumen de la tarde', '3 cosas', 'Vuelo aterrizó', 'por atender']],
+  ['cupo_huespedes', { pct: 91, desde: 94, hora: '20:11' }, ['91 %', '94 %', 'huéspedes', '20:11', 'fondo']],
   ['pend_repregunta', { titulo: 'Tarifa de limpieza', pregunta: '¿La cobramos por noche o por estadía?', opciones: ['Por noche', 'Por estadía'] }, ['Tarifa de limpieza', 'por noche', 'Centro de mando']]
 ];
 const tipos = new Set();

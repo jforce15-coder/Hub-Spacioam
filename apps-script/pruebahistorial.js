@@ -10,8 +10,9 @@
      Carga perezosa: la lista trae solo título, tipo, proyecto, fecha, estado y revisado; la página (el banco) se pide al
      abrirla (pruebaDetalle_ y pruebaVisual).
    · Tipo de prueba (docs/GLOSARIO.md), derivado de los datos, sin preguntarle nada a Juan (pruebaTipo_):
-       «Elegir diseño» (guion con opciones A · B · C), «Probar que funciona» (guion con pasos y sin opciones) y
-       «Ver en pantalla» (una prueba visual sola, sin guion).
+       «Elegir diseño» (guion con opciones A · B · C, o un prototipo solo con sus botones A · B · C), «Probar que funciona» (guion con pasos y sin opciones) y
+       «Ver en pantalla» (una prueba visual sola, sin guion ni opciones). A la pantalla Pruebas solo llegan las de elegir
+       (phEsperaEleccion_, abajo).
    · Revisado: lo que el administrador ya abrió (una prueba, un pendiente, un aviso) se ve en gris, como un correo leído
      en Gmail. Vive aquí, por administrador y por id (hoja ALMA_REVISADO: una fila por administrador con el mapa id → hora),
      para que se vea igual en el iPhone, el iPad y la web; la pantalla guarda una copia rápida. Una prueba que cambió
@@ -19,9 +20,9 @@
 
 /* Dos clases (Juan, 7-dic-2026: «cosas ya implementadas que necesitamos probar como usuario, y prototipos que tenemos que
    implementar. Son dos diferentes»). Juan, 8-dic-2026: «lo que está ya en la plataforma y que solo tenemos que probarlo para
-   validar… que eso pase a segundo plano, tal vez minimizado… no quiero que esté como principal». Arriba los prototipos
-   (clase proto: Elegir diseño y Ver en pantalla); abajo, en un solo bloque plegado, lo que ya está hecho y solo se valida
-   (clase app: Ya en la app y Probar que funciona, que es una función ya unida con su banco). */
+   validar… que eso pase a segundo plano, tal vez minimizado… no quiero que esté como principal». Desde el
+   22-dic-2026 la pantalla Pruebas solo trae las de elegir (phEsperaEleccion_); la clase sigue diciendo qué se archiva solo
+   (clase app: Ya en la app y Probar que funciona, lo ya hecho) y cómo se ve en Novedades. */
 var PH_TIPOS_ = [{ k: 'elegir', n: 'Elegir diseño', clase: 'proto' }, { k: 'ver', n: 'Ver en pantalla', clase: 'proto' }, { k: 'app', n: 'Ya en la app', clase: 'app' }, { k: 'funciona', n: 'Probar que funciona', clase: 'app' }];
 function phClaseDe_(tipo) { var t = PH_TIPOS_.filter(function (z) { return z.k === tipo; })[0]; return t ? t.clase : 'proto'; }
 var PH_RECIENTES_ = 5;                           // ya no se usa para ordenar (16-dic-2026: arriba va lo Sin revisar); queda en la respuesta para la copia vieja del teléfono
@@ -33,8 +34,8 @@ var PH_PV_MAX_ = 200;
    porque cada una leía todo el registro y la carpeta de Drive. Ahora:
    · el historial de cada administrador se guarda 10 min en la caché (pruebaHistorialGuardado_) y vale mientras nada cambió
      después: microGuardar_ marca pc_sucio_dev (pendcache.js) y phPvRenovar_ marca ph_sucio al subir un prototipo;
-   · la app pide primero { primeros: 10 }: las 5 Recientes y las 10 más nuevas de cada tipo, con cuántas hay en cada uno
-     (cuantos); el resto llega al abrir un grupo (js/sa-nav.js, prHistCargar). Sin primeros, la lista entera, como antes. */
+   · la app pide primero { primeros: 10 }: todo lo Por elegir y las 10 más nuevas de Ya elegiste, con cuántas hay en cada una
+     (secciones); el resto llega al abrir un grupo (js/sa-nav.js, prHistCargar). Sin primeros, todas las de elegir. */
 var PH_CACHE_SEG_ = 600, PH_SUCIO_ = 'ph_sucio', PH_PRIMEROS_MAX_ = 50;
 var PH_ROBOT_ = /Pruebas del robot/i;            // las pruebas simuladas del robot (prueba_simular) no son de Juan
 var PH_ESTADO_TX_ = { 'por probar': 'Por probar', revisa: 'Claudio la revisa', pregunta: 'Claudio te preguntó', arreglo: 'Arreglo listo',
@@ -47,6 +48,36 @@ function pruebaTipo_(g) {
   if (Array.isArray(g.opciones) && g.opciones.length) return 'elegir';
   if (Array.isArray(g.pasos) && g.pasos.length) return g.en_app || (!g.banco && !g.pasos.some(function (p) { return p && p.visual; })) ? 'app' : 'funciona';
   return 'ver';
+}
+/* ── EL FILTRO ÚNICO DE LO QUE JUAN VE EN PRUEBAS (Juan, 22-dic-2026: «Solo quiero ver pruebas ABC o de diferentes opciones
+   múltiples en donde yo pueda escoger») ── Una prueba le toca elegirla si trae 2 o más opciones, sigue por probar (o es un
+   prototipo solo), lo espera a él, no está archivada y no la contestó desde su último guion. Lo usan la pantalla Pruebas y
+   Novedades (campo «elige») y pruebas_para_juan (y con él, el Centro de mando). Las demás no se borran: quedan en el Historial de pruebas y las
+   prueban los bots. No la vuelvas a escribir en otro lado. Decisión 075 (docs/decisiones/075-para-ti-lo-que-necesito-de-ti.md). */
+var PH_OPCIONES_MIN_ = 2;
+function phEsperaEleccion_(x) {
+  if (!x || !((Number(x.opciones_n) || 0) >= PH_OPCIONES_MIN_) || x.eligio || x.archivada) return false;
+  return x.estado === 'visual' || (x.estado === 'por probar' && x.espera === 'Juan');
+}
+/* Cuántas opciones trae la pregunta más larga del guion (A · B · C → 3). */
+function phOpcionesN_(g) { return ((g && g.opciones) || []).reduce(function (n, gr) { return Math.max(n, ((gr && gr.opciones) || []).length); }, 0); }
+/* Las letras que un prototipo solo deja elegir: de la A en adelante y sin saltos (la regla de opsDelPrototipo, js/sa-prueba.js). */
+function phLetrasN_(botones) { var n = 0; while (n < 6 && botones && botones['ABCDEF'.charAt(n)]) n++; return n; }
+/* Cuántas opciones trae cada prototipo solo: { id: n }. Se lee su página una sola vez y queda anotado con su fecha en la
+   propiedad pv_opciones; si el prototipo cambia, se vuelve a leer. Con tope de tiempo: lo que no alcanza a leer no sale en el
+   mapa y se lee en la próxima vuelta (el robot pruebas_lista las lee todas de una). */
+var PH_OPS_ = 'pv_opciones', PH_OPS_MS_ = 6000, PH_OPS_ROBOT_MS_ = 200000;
+function phOpcionesPv_(lista, guardado, ms) {
+  var g = {}, van = {}, out = {}, cambio = false, t0 = Date.now(); try { g = JSON.parse(guardado || '{}') || {}; } catch (e) {}
+  lista.forEach(function (f) {
+    var k = String(f.id).slice(-12), s = Math.floor((Number(f.ts) || 0) / 1000).toString(36), v = String(g[k] || '').split(':');
+    if (v[1] === s) { van[k] = g[k]; out[f.id] = Number(v[0]) || 0; return; }
+    if (Date.now() - t0 > ms) return;
+    var b = pruebaBancoBotones_(f.id); if (!b) { out[f.id] = 0; return; }   // no se pudo leer: no se anota, se intenta otra vez después
+    out[f.id] = phLetrasN_(b); van[k] = out[f.id] + ':' + s; cambio = true;
+  });
+  if (cambio) { try { PropertiesService.getScriptProperties().setProperty(PH_OPS_, JSON.stringify(van)); } catch (e) { console.warn('phOpcionesPv_: ' + e); } }
+  return out;
 }
 /* El guion que vale ahora (el de volver a probar, si Claudio dejó uno). */
 function phGuion_(m) { var ng = m && m.prueba && m.prueba.nuevo_guion; return ng && ng.pasos ? Object.assign({}, m.guion || {}, ng) : (m && m.guion) || null; }
@@ -105,7 +136,7 @@ function phDeProyecto_(m, porId, crudas) {   // crudas(fid): las notas de un ban
   else if (m.origen !== REG_ORIGEN_SESION_ ? m.estado === MICRO_ESTADOS_.cerrado || m.estado === MICRO_ESTADOS_.unido : REG_FIN_.indexOf(regEstadoNorm_(m.estado)) >= 0) estado = 'cerrada';
   else estado = 'preparando';
   var o = { id: 'pr:' + m.id, proyecto_id: m.id, titulo: m.nombre, tipo: pruebaTipo_(g), esfera: v.esfera, area: REG_ESFERA_K_[v.esfera] || 'proposito', proyecto: v.ruta.subproyecto, ruta: v.ruta,
-    estado: estado, ts: Number(m.actualizado) || Number(m.creado) || 0, desde: phDesde_(m) };
+    estado: estado, ts: Number(m.actualizado) || Number(m.creado) || 0, desde: phDesde_(m), opciones_n: phOpcionesN_(g), espera: v.quien_espera || '' };
   if (g && g.banco) o.banco = true;
   if (g && g.en_app) o.en_app = true;   // se prueba en la app misma (sin prototipo)
   if (g && g.muestra && g.muestra.tipo) o.muestra = g.muestra.tipo;   // lleva su Muestra (foto o video): la fila lo dice
@@ -114,6 +145,7 @@ function phDeProyecto_(m, porId, crudas) {   // crudas(fid): las notas de un ban
   else if (estado === 'cerrada') o.resuelta = o.ts;
   if (e && e.medias) o.medias = true;
   var partes = [PH_ESTADO_TX_[estado] || ''];
+  if (estado === 'por probar' && o.opciones_n >= PH_OPCIONES_MIN_) partes = [o.opciones_n + ' opciones'];   // de elegir: lo que importa es cuántas
   if (estado === 'por probar' && e && e.medias) partes = ['Quedó en el paso ' + ((Number(e.paso) || 0) + 1)];
   if (e && (e.k === 'revisa' || e.k === 'pregunta' || e.k === 'arreglo' || e.k === 'revisado')) partes = [pruebaLinea_({ estado: e.k, fallidos: (e.fallidos || []).map(function (i) { return i + 1; }), raro: e.raro })];
   var an = pruebaAnotaciones_(m), eligio = phEligio_(an.eleccion, an.notas, o.desde, crudas && g && g.banco ? crudas(g.banco) : null);
@@ -147,10 +179,10 @@ function phPvRenovar_() { try { var c = CacheService.getScriptCache(); c.remove(
    hagamos una limpieza para que tengamos únicamente lo relevante»). Una prueba archivada sale de Pruebas sin borrarse: su
    id queda en la propiedad ph_archivadas con la hora; si la prueba cambia después (un guion nuevo, un prototipo
    reemplazado), vuelve sola. Robot: pruebas_archivar { ids: ["pr:…" | "pv:…"], volver? }.
-   Se ven en el Archivo, al final de la lista de Pruebas (plegado), y se abren igual. ── */
+   Ya no salen en la pantalla Pruebas (22-dic-2026); se abren con su enlace y siguen en Novedades. ── */
 var PH_ARCHIVO_ = 'ph_archivadas', PH_ARCHIVO_MAX_ = 400;
 /* Archivo automático (Juan, 7-dic-2026: 7 días): una prueba «Ya en la app» que ya funcionó o se cerró pasa sola al Archivo
-   a los PH_AUTO_DIAS_ días de resuelta. El número vive SOLO aquí: la pantalla lo recibe en archivo_dias. */
+   a los PH_AUTO_DIAS_ días de resuelta. El número vive SOLO aquí (archivo_dias). */
 var PH_AUTO_DIAS_ = 7;   // Juan, 7-dic-2026: 7 días
 function phArchivadas_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty(PH_ARCHIVO_) || '{}') || {}; } catch (e) { return {}; } }
 /* Puro (lo prueba .github/pruebas-archivo-muestra.js): '' si la prueba se ve; 'mano' si la archivaron (pruebas_archivar) y no
@@ -174,8 +206,9 @@ function pruebasArchivar_(ids, volver) {
 }
 
 /* El historial completo, de la más nueva a la más vieja. Puro sobre sus entradas (lo prueba .github/pruebas-historial.js).
-   Sin las archivadas; con conArchivo, todas, y las archivadas marcadas (archivada: 'mano' | 'auto'). */
-function pruebaHistorial_(adm, conArchivo) {
+   Sin las archivadas; con conArchivo, todas, y las archivadas marcadas (archivada: 'mano' | 'auto'). Cada una con «elige»
+   (phEsperaEleccion_). ms: el tope para leer prototipos nuevos (phOpcionesPv_). */
+function pruebaHistorial_(adm, conArchivo, ms) {
   var todas = microFilasTodas_(), porId = {}, usados = {}, email = String(adm && adm.email || '').toLowerCase(), lista = [], arch = phArchivadas_();
   todas.forEach(function (m) { porId[m.id] = m; });
   /* Las notas de los bancos y de los prototipos solos, leídas de UNA vez (no una llamada por prueba) */
@@ -186,15 +219,16 @@ function pruebaHistorial_(adm, conArchivo) {
     if (!phDeJuan_(m, email)) return;
     lista.push(phDeProyecto_(m, porId, crudas));
   });
-  phPvLista_().forEach(function (f) {
-    if (usados[f.id]) return;   // ya es el banco de una prueba: se abre desde ella
-    var o = { id: 'pv:' + f.id, titulo: f.n, tipo: 'ver', esfera: 'Propósito', area: 'proposito', proyecto: 'Prototipos', ruta: proyectoRuta_({ titulo: f.n, area: 'Alma App › Centro de mando' }), estado: 'visual', ts: f.ts, banco: true, linea: PH_ESTADO_TX_.visual };
+  var solos = phPvLista_().filter(function (f) { return !usados[f.id]; }), ops = phOpcionesPv_(solos, props && props[PH_OPS_], ms || PH_OPS_MS_);   // los usados ya son el banco de una prueba: se abren desde ella
+  solos.forEach(function (f) {
+    var n = ops[f.id] || 0, o = { id: 'pv:' + f.id, titulo: f.n, tipo: n >= PH_OPCIONES_MIN_ ? 'elegir' : 'ver', opciones_n: n, esfera: 'Propósito', area: 'proposito', proyecto: 'Prototipos', ruta: proyectoRuta_({ titulo: f.n, area: 'Alma App › Centro de mando' }), estado: 'visual', ts: f.ts, banco: true, linea: n >= PH_OPCIONES_MIN_ ? n + ' opciones' : PH_ESTADO_TX_.visual };
     var cr = crudas(f.id), eligio = cr.length ? phEligio_(phPvEleccion_(cr), cr.filter(function (a) { return a && a.tipo !== 'eleccion'; }), f.ts) : '';   // reemplazado (ts nuevo): vuelve a estar sin elegir
     if (eligio) o.eligio = eligio;
+    if (!(f.id in ops)) o.sin_leer = true;   // aún no se sabe si trae opciones: esta lista no se guarda en la caché
     lista.push(o);
   });
   var ahora = Date.now();
-  lista.forEach(function (x) { var k = phArchivoDe_(x, arch, ahora); if (k) x.archivada = k; });
+  lista.forEach(function (x) { var k = phArchivoDe_(x, arch, ahora); if (k) x.archivada = k; x.elige = phEsperaEleccion_(x); });
   return lista.filter(function (x) { return conArchivo || !x.archivada; }).sort(function (a, b) { return (b.ts - a.ts) || String(a.id).localeCompare(String(b.id)); });
 }
 /* El historial guardado en la caché (10 min), si nada cambió después de armarlo; si no, se arma y se guarda. La hora se toma
@@ -207,43 +241,39 @@ function pruebaHistorialGuardado_(adm) {
     if (s && s.t > sucio && Array.isArray(s.lista)) return s.lista;
   } catch (e) { console.warn('pruebaHistorialGuardado_ leer: ' + e); }
   var t = Date.now(), lista = pruebaHistorial_(adm, true);   // con el Archivo: la API lo separa
-  if (c && k) { try { pcGuardar_(c, k, JSON.stringify({ t: t, lista: lista }), PH_CACHE_SEG_); } catch (e) { console.warn('pruebaHistorialGuardado_: ' + e); } }
+  if (c && k && !lista.some(function (x) { return x.sin_leer; })) { try { pcGuardar_(c, k, JSON.stringify({ t: t, lista: lista }), PH_CACHE_SEG_); } catch (e) { console.warn('pruebaHistorialGuardado_: ' + e); } }
   return lista;
 }
-/* La sección de cada prueba en la pantalla (Juan, 16-dic-2026): 'sin' (Sin revisar: un prototipo que no abriste ni contestaste
-   desde su último guion), 'abiertas' (Abiertas, sin elegir), 'elegidas' (Ya elegiste: contestaste desde el último guion; de
-   lo ya hecho, solo si elegiste, no si dejaste una nota) o '' (lo ya hecho que solo se valida, por tipo). abierta: abierta
-   desde su último guion (la API la pone; sin ella, revisado). La misma regla en js/sa-nav.js (phOrdenar). */
-function phSeccion_(x) {
-  var proto = phClaseDe_(x.tipo) === 'proto';
-  if (x.eligio && (proto || x.eligio !== 'nota')) return 'elegidas';
-  if (!proto) return '';
-  return ('abierta' in x ? x.abierta : x.revisado) ? 'abiertas' : 'sin';
-}
-/* Puro (lo prueba .github/pruebas-historial.js): de la lista ordenada, lo que la pantalla muestra al abrir: TODO lo Sin revisar
-   (hasta tope), las «primeros» más nuevas de Abiertas, de Ya elegiste y de cada tipo de lo ya hecho; y cuántas hay en cada
-   sección (secciones) y en cada tipo (cuantos), con cuántas nuevas. */
+/* La sección de cada prueba de elegir en la pantalla: 'sin' (no la abriste desde su último guion), 'abiertas' (la abriste y
+   falta elegir; van juntas en «Por elegir», las nuevas primero) o 'elegidas' (Ya elegiste: contestaste desde el último guion).
+   abierta la pone la API; sin ella, revisado. La misma regla en js/sa-nav.js (phOrdenar). */
+function phSeccion_(x) { return x.eligio ? 'elegidas' : ('abierta' in x ? x.abierta : x.revisado) ? 'abiertas' : 'sin'; }
+/* Puro (lo prueba .github/pruebas-historial.js): de la lista ordenada, lo que la pantalla muestra al abrir: todo lo Por elegir
+   (hasta tope) y las «primeros» más nuevas de Ya elegiste; y cuántas hay en cada sección, con cuántas nuevas. */
 function phPrimeros_(lista, tope, primeros) {
-  var van = {}, cuantos = {}, secciones = { sin: { n: 0, nuevas: 0 }, abiertas: { n: 0, nuevas: 0 }, elegidas: { n: 0, nuevas: 0 } }, out = [];
+  var van = {}, secciones = { sin: { n: 0, nuevas: 0 }, abiertas: { n: 0, nuevas: 0 }, elegidas: { n: 0, nuevas: 0 } }, out = [];
   lista.forEach(function (x) {
-    var s = phSeccion_(x), q = s ? secciones[s] : (cuantos[x.tipo] || (cuantos[x.tipo] = { n: 0, nuevas: 0 })), k = s ? 's:' + s : x.tipo;
+    var s = phSeccion_(x), q = secciones[s];
     q.n++; if (!x.revisado) q.nuevas++;
-    if ((van[k] = (van[k] || 0) + 1) <= (s === 'sin' ? tope : primeros)) out.push(x);
+    if ((van[s] = (van[s] || 0) + 1) <= (s === 'elegidas' ? primeros : tope)) out.push(x);
   });
-  return { lista: out, cuantos: cuantos, secciones: secciones, parcial: out.length < lista.length, total: lista.length };
+  return { lista: out, secciones: secciones, parcial: out.length < lista.length, total: lista.length };
 }
-/* La app: pruebasHistorial { primeros? } → { ok, tipos, recientes, lista, archivo, archivo_n, archivo_dias } con «revisado»,
-   «abierta» y, si contestaste, «eligio» en cada una; con primeros, solo lo de arriba (phPrimeros_), las primeras del Archivo y
-   además { parcial, cuantos, secciones, total }.
-   El Archivo (las archivadas a mano y las ya hechas resueltas hace PH_AUTO_DIAS_ días) va aparte, al final. */
+/* La app: pruebasHistorial { primeros? } → { ok, tipos, recientes, lista } con «revisado», «abierta», «elige» y, si
+   contestaste, «eligio» en cada una. La lista trae SOLO pruebas de elegir: las que esperan tu elección (phEsperaEleccion_, el
+   filtro único) y las que ya elegiste. Lo ya implementado, lo que solo se mira y el Archivo no viajan a la pantalla Pruebas
+   (Juan, 22-dic-2026; Decisión 075). Con primeros, solo lo de arriba (phPrimeros_) y además { parcial, secciones, total }.
+   { todo: 1 } → el Historial de pruebas entero, para Novedades (Ajustes): también lo ya hecho, y el Archivo aparte (archivo,
+   archivo_n, archivo_dias: las archivadas a mano y las ya hechas resueltas hace PH_AUTO_DIAS_ días). */
 function pruebaHistorialApi_(ses, b) {
   var adm = paraClaudePrincipalSes_(ses); if (!adm) return { ok: false, error: 'Solo el administrador principal.' };
   var todas = pruebaHistorialGuardado_(adm), rev = revisadoLeer_(adm);
   todas.forEach(function (x) { x.revisado = revisadoEs_(rev, x.id, x.ts); x.abierta = revisadoEs_(rev, x.id, x.desde || x.ts); });   // abierta: desde su último guion (la regla de pjMotivo_)
-  var lista = todas.filter(function (x) { return !x.archivada; }), archivo = todas.filter(function (x) { return !!x.archivada; });
-  var out = { ok: true, tipos: PH_TIPOS_, recientes: PH_RECIENTES_, lista: lista, archivo: archivo, archivo_n: archivo.length, archivo_dias: PH_AUTO_DIAS_ }, primeros = Math.floor(Number(b && b.primeros) || 0);
-  if (primeros > 0) { var p = phPrimeros_(lista, PH_PRIMEROS_MAX_, Math.min(primeros, PH_PRIMEROS_MAX_)); out.lista = p.lista; out.parcial = p.parcial || archivo.length > primeros; out.cuantos = p.cuantos; out.secciones = p.secciones; out.total = p.total; out.archivo = archivo.slice(0, Math.min(primeros, PH_PRIMEROS_MAX_)); }
-  return out;
+  var vivas = todas.filter(function (x) { return !x.archivada; }), out = { ok: true, tipos: PH_TIPOS_, recientes: PH_RECIENTES_ };
+  if (b && b.todo) { out.lista = vivas; out.archivo = todas.filter(function (x) { return !!x.archivada; }); out.archivo_n = out.archivo.length; out.archivo_dias = PH_AUTO_DIAS_; return out; }
+  out.lista = vivas.filter(function (x) { return x.elige || (x.tipo === 'elegir' && x.eligio); });
+  var primeros = Math.min(Math.floor(Number(b && b.primeros) || 0), PH_PRIMEROS_MAX_);
+  return primeros > 0 ? Object.assign(out, phPrimeros_(out.lista, PH_PRIMEROS_MAX_, primeros)) : out;
 }
 /* Al abrir una prueba que no se va a probar ahora (ya probada, cerrada, para elegir o solo para ver): su página, sus
    opciones y lo que Juan anotó, sin empezar una prueba guiada. { id: pr:<proyecto> | pv:<archivo> } */
@@ -279,6 +309,9 @@ function pvNotaGuardar_(fid, a) {
   try {
     var l = pvNotasCrudas_(fid), e = { ts: a.ts, texto: String(a.texto || '').slice(0, 600), adjunto: a.adjunto || null, voz: !!a.voz, donde: a.donde || '', cid: a.cid || undefined };   // cid: el reintento del teléfono no la repite (pruebaNotaPorCid_)
     if (a.tipo === 'eleccion') { e.tipo = 'eleccion'; e.grupo = a.grupo; e.opcion = a.opcion || ''; if (a.version) e.version = String(a.version).slice(0, 600); }   // Tu versión (pruebaElegir_)
+    if (a.cid && l.some(function (x) { return x && x.cid === a.cid; })) return { ok: true, repetida: true, anotaciones: { notas: pvNotas_(fid), eleccion: pvEleccion_(fid) } };   // llegó dos veces a la vez
+    if (a.tipo === 'eleccion' && a.creada && l.some(function (x) { return x && x.tipo === 'eleccion' && x.grupo === a.grupo && (Number(x.creada) || 0) > a.creada; })) return { ok: true, vieja: true, anotaciones: { notas: pvNotas_(fid), eleccion: pvEleccion_(fid) } };   // llegó tarde: ya hay una más nueva
+    if (a.tipo === 'eleccion' && a.creada) e.creada = a.creada;
     l.push(e);
     l = l.slice(-PV_NOTAS_MAX_); var s = JSON.stringify(l);
     while (s.length > 8500 && l.length > 1) { l.shift(); s = JSON.stringify(l); }
@@ -303,11 +336,13 @@ function pvEleccion_(fid) {
    guarda la letra A a F ('' = Deshacer) junto a sus notas. */
 function pvElegir_(fid, b) {
   var g = String(b.grupo || ''), k = String(b.opcion || '');
-  if (g !== 'prototipo') return { ok: false, error: 'Ese prototipo no tiene ese grupo de opciones.' };
-  if (k && k !== PRUEBA_OTRA_ && !/^[A-F]$/.test(k)) return { ok: false, error: 'Esa opción no existe.' };
+  if (g !== 'prototipo') return { ok: false, definitivo: true, error: 'Ese prototipo no tiene ese grupo de opciones.' };   // definitivo: la cola del aparato la suelta
+  if (k && k !== PRUEBA_OTRA_ && !/^[A-F]$/.test(k)) return { ok: false, definitivo: true, error: 'Esa opción no existe.' };
   var a = { ts: Date.now(), tipo: 'eleccion', grupo: g, opcion: k, texto: k === PRUEBA_OTRA_ ? 'Eligió su versión en el prototipo: ' + (b.version ? '«' + String(b.version).slice(0, 400) + '»' : 'nota de voz sin texto')
     : k ? 'Eligió ' + k + ' en el prototipo' : 'Deshizo su elección en el prototipo: vuelve a estar sin elegir' };
-  if (k === PRUEBA_OTRA_) { a.version = String(b.version || '').slice(0, 10000); if (b.adjunto) { a.adjunto = b.adjunto; a.voz = true; } if (b.cid) a.cid = b.cid; }   // Tu versión (pruebaElegir_ ya guardó el audio y lo pasó a texto)
+  if (k === PRUEBA_OTRA_) { a.version = String(b.version || '').slice(0, 10000); if (b.adjunto) { a.adjunto = b.adjunto; a.voz = true; } }   // Tu versión (pruebaElegir_ ya guardó el audio y lo pasó a texto)
+  if (b.creada) a.creada = Number(b.creada) || 0;   // cuándo la eligió en el aparato: una más vieja no pisa a una más nueva
+  if (b.cid) a.cid = b.cid;   // toda elección con su cid: la cola del aparato la puede repetir sin duplicar (Decisión 137 (docs/decisiones/137-elegir-se-guarda-primero-en-el-aparato.md))
   var r = pvNotaGuardar_(fid, a);
   return r && r.ok ? { ok: true, texto: a.texto, anotaciones: r.anotaciones } : r;
 }
@@ -333,10 +368,10 @@ function pvAlProyecto_(fid, a) {
 function pruebasListaRobot_() {
   var adm = agPrincipal_(); if (!adm || !adm.email) return { ok: false, error: 'sin administrador principal' };
   var porId = {}; microFilasTodas_().forEach(function (m) { porId[m.id] = m; });
-  return { ok: true, pruebas: pruebaHistorial_(adm).map(function (x) {
+  return { ok: true, pruebas: pruebaHistorial_(adm, false, PH_OPS_ROBOT_MS_).map(function (x) {
     var o = { id: x.id, nombre: x.nombre || x.titulo || '', tipo: x.tipo, estado: x.estado }, m = /^pr:/.test(x.id) ? porId[x.id.slice(3)] : null, g = m ? phGuion_(m) || {} : {};
     o.archivo = /^pv:/.test(x.id) ? x.id.slice(3) : g.banco || ((g.pasos || []).filter(function (p) { return p && p.visual; })[0] || {}).visual || '';
-    o.opciones = (g.opciones || []).length;
+    o.opciones = (g.opciones || []).length; o.elige = !!x.elige;   // elige: la ve Juan en Pruebas (phEsperaEleccion_)
     if (/^pv:/.test(x.id)) { o.notas = pvNotasCrudas_(x.id.slice(3)); var ep = pvEleccion_(x.id.slice(3)); if (Object.keys(ep).length) o.eleccion = ep; }
     /* Una prueba con banco: lo que Juan dijo o escribió en ese banco abierto solo (el enlace pv:) también cuenta (Juan,
        7-dic-2026: «mandé varios audios con mi decisión, revísalo»: quedaron en las notas del archivo y aquí no salían). */
@@ -377,12 +412,13 @@ function pruebasParaJuan_() {
   todas.forEach(function (m) {
     if (!phDeJuan_(m, email)) return;
     var v = regVista_(m); if (!regAbierto_(v) && !(m.prueba && m.prueba.estado)) return;
-    var g = phGuion_(m) || {}, x = phDeProyecto_(m, porId), e = pruebaEstadoDe_(m, porId);
+    var g = phGuion_(m) || {}, x = phDeProyecto_(m, porId, pvNotasCrudas_), e = pruebaEstadoDe_(m, porId);
     /* Solo las de elegir (A · B · C) van a Juan (Juan, 17-dic-2026: «solo las pruebas de ABC, no las pruebas de producto»):
        una prueba de producto (lo ya hecho que falta ver funcionar) la prueban los bots después de unir.
        Decisión 075 (docs/decisiones/075-para-ti-lo-que-necesito-de-ti.md). */
-    if (x.tipo !== 'elegir') { if (v.estado === 'por probar') quitadas.push({ id: m.id, nombre: m.nombre, motivo: PJ_PRODUCTO_ }); return; }
-    var motivo = pjMotivo_(m, v, e, rev, !!phArchivoDe_(x, arch, ahora), g.banco ? pvNotasCrudas_(g.banco) : []);
+    if (x.tipo !== 'elegir' || x.opciones_n < PH_OPCIONES_MIN_) { if (v.estado === 'por probar') quitadas.push({ id: m.id, nombre: m.nombre, motivo: PJ_PRODUCTO_ }); return; }
+    x.archivada = phArchivoDe_(x, arch, ahora);
+    var motivo = pjMotivo_(m, v, e, rev, !!x.archivada, g.banco ? pvNotasCrudas_(g.banco) : []) || (phEsperaEleccion_(x) ? '' : 'no espera su elección');   // el motivo lo explica pjMotivo_; quien decide es el filtro único
     if (motivo) { if (v.estado === 'por probar') quitadas.push({ id: m.id, nombre: m.nombre, motivo: motivo }); return; }
     pruebas.push({ id: m.id, prueba: 'pr:' + m.id, nombre: m.nombre, ruta: v.ruta && v.ruta.texto || '', tipo: x.tipo, desde: x.desde ? new Date(x.desde).toISOString() : '', enlace: pruebaEnlace_(m.id) });
   });

@@ -41,11 +41,15 @@ function envioDirectoOrden_(texto) {
 /* ¿Lo que se va a enviar en este turno sale directo? adm: quien habla. Lee el turno del agente (AGENTE_TEXTO_, AGENTE_CANAL_). */
 function envioDirecto_(adm) {
   if (!adm || !adm.principal) return false;
+  if (typeof VOZID_SIN_ACTUAR_ !== 'undefined' && VOZID_SIN_ACTUAR_) return false;   // Voice ID frenó: queda el borrador (vozid.js). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
+  if (typeof ENVIO_TARDE_ !== 'undefined' && ENVIO_TARDE_) return false;   // un pedido que esperó horas a que volviera la IA (envioconfirma.js)
   if (typeof AGENTE_PERMITIDAS_ !== 'undefined' && AGENTE_PERMITIDAS_) return false;   // la familia (voz.js): herramientas limitadas
   var canal = String(typeof AGENTE_CANAL_ === 'undefined' ? '' : AGENTE_CANAL_ || '');
   if (canal === (typeof PARA_ALMA_CANAL_ === 'undefined' ? 'instruccion' : PARA_ALMA_CANAL_)) return false;   // una sesión de Claude (paraalma.js)
   try { if (String(PropertiesService.getScriptProperties().getProperty('ENVIO_DIRECTO') || '').trim() === '0') return false; } catch (e) {}
   var t = envioDirectoTexto_(canal);
+  if (typeof envioArmadaTurno_ === 'function' && envioArmadaTurno_()) return false;   // la opción la escribió un modelo. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md)
+  if (typeof envioEsNota_ === 'function' && envioEsNota_(t)) return false;   // lo de Notas nunca sale directo (Decisión 148)
   /* El modelo razona el entregable sobre la conversación (entregable.js, Decisión 012): si es el envío y no gasta ni se
      deshace, sale directo. Las reglas de abajo son solo la red si el modelo no contesta. */
   if (typeof envioJuzgar_ === 'function') {

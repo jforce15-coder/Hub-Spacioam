@@ -94,4 +94,4 @@ Render gratis (GitHub, repo público). La voz ≈ US$0,00017 por letra (unos US$
 - Nada de contenido (guion, textos, enlaces, cuadros) en el repo, los PRs ni los issues: el repo es público. Las
   plantillas del repo son ejemplos sin datos reales.
 - Una decisión visual nueva (otro estilo, otra plantilla) se decide mirando: banco A · B · C en Alma › Pruebas.
-- Antes de entregarle un video a Juan, pásalo por `/consejo` (tipo imagen + marketing).
+- Antes de entregarle un video a Juan, pásalo por `/consejo` (tipo imagen, que ya cubre marketing).

@@ -59,7 +59,7 @@ const mem = () => { const m = {}; return { m, get: k => (k in m ? m[k] : null), 
 
 /* ── 2 ── Reserva en cupo.js. */
 {
-  const SRC = fs.readFileSync(path.join(RAIZ, 'apps-script', 'cupo.js'), 'utf8');
+  const SRC = fs.readFileSync(path.join(RAIZ, 'apps-script', 'cupo.js'), 'utf8') + '\n' + fs.readFileSync(path.join(RAIZ, 'apps-script', 'cupodonde.js'), 'utf8');   // la reserva de cupo para huéspedes (Decisión 133)
   const props = {}, cache = mem(); let llamadas = 0;
   const ctx = {
     console: { log() {}, warn() {}, error() {} }, JSON, Date, Math, String, Number, Object, Array, RegExp, Error, isNaN, Utilities: UT, CFG: { TZ: 'America/Guatemala', HUB_URL: 'https://hub' },
@@ -81,7 +81,8 @@ const mem = () => { const m = {}; return { m, get: k => (k in m ? m[k] : null), 
   ok(sale('Login') === 'sale' && sale('Voz') === 'frenada', 'Reserva: la propiedad CUPO_RESERVA_PAUSA cambia lo que se frena, pero nunca el login');
   delete props.CUPO_RESERVA_PAUSA;
   nivel(80); ok(sale('Mejoras y fondo') === 'sale', 'Debajo del 90 %: la reserva no frena nada');
-  props.CUPO_RESERVA_PCT = '0'; nivel(99); ok(sale('Mejoras y fondo') === 'sale', 'CUPO_RESERVA_PCT = 0 apaga la reserva');
+  props.CUPO_RESERVA_PCT = '0'; nivel(99); ok(sale('Mejoras y fondo') === 'frenada' && sale('Huéspedes') === 'sale', 'CUPO_RESERVA_PCT = 0 no apaga la reserva de cupo para huéspedes (Decisión 133): en el 99 % lo de fondo espera y huéspedes sale');
+  props.CUPO_RESERVA_HUESPEDES_PCT = '0'; nivel(99); ok(sale('Mejoras y fondo') === 'sale', 'CUPO_RESERVA_PCT = 0 apaga la reserva (con la de huéspedes también apagada)');
   props.CUPO_RESERVA_PCT = '75'; nivel(80); ok(sale('Mejoras y fondo') === 'frenada', 'CUPO_RESERVA_PCT cambia el umbral sin PR');
   delete props.CUPO_RESERVA_PCT; props.CUPO_PAUSAR = '0'; nivel(99); ok(sale('Mejoras y fondo') === 'sale', 'CUPO_PAUSAR = 0 también la apaga (solo cuenta)');
   delete props.CUPO_PAUSAR; cache.remove('cupo_nivel'); ctx.CUPO_RESERVA_MEMO_ = null; ctx.CUPO_MEMO_ = null;

@@ -23,7 +23,12 @@
    Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md) */
 var TRAMITE_PROP_ = 'TRAMITEP_', TRAMITE_GUARDA_DIAS_ = 14, TRAMITE_LISTA_MAX_ = 6, TRAMITE_TEXTO_MAX_ = 110;
 var TRAMITE_ESTADOS_ = ['los4', 'te_toca', 'listo', 'atorado'];
+/* «Abrir» nunca va vacío: el sitio del paso; si no tiene, el que abrió el Navegador de ese pedido (ped.sitio,
+   cuatroTramitePagina_); si tampoco, Los 4, donde está la pestaña del Navegador. Decisión 124 */
+var TRAMITE_ABRIR_LOS4_ = 'https://hub.spacioam.com/alma/los4.html';
 var TRAMITE_TOCA_TEXTO_ = { login: 'Entra con tu cuenta', pago: 'Paga tú: Los 4 nunca pagan', firma: 'Firma tú', cita: 'Ve en persona' };
+/* Un paso atorado siempre dice por qué (la línea del trámite lo pinta en rojo con su motivo). Decisión 124 */
+var TRAMITE_ATORADO_TEXTO_ = 'Se detuvo: Los 4 lo retoman';
 
 /* ── Lo puro ── */
 
@@ -41,7 +46,8 @@ function tramiteCompacto_(tr) {
     }) };
 }
 /* LA FUNCIÓN ÚNICA. tr: el trámite guardado; ped: su pedido de Los 4 (o null si ya no está); ag: los agentes de Los 4.
-   → { id, pedido, que, pasos: [{ i, t, sitio, toca, previo, estado, rol, porque }], estado, ahora, hechos, total, te_toca } */
+   → { id, pedido, que, pasos: [{ i, t, sitio, toca, previo, estado, rol, ag, porque }]
+   (rol: el de Los 4 que hace el paso, tramitePasoRol_; ag: el del agente que lo espera, o ''), estado, ahora, hechos, total, te_toca } */
 function tramiteVista_(tr, ped, ag) {
   tr = tr || {}; ag = ag || {};
   var hechos = tr.hechos || {}, pid = String(tr.id || '');
@@ -51,7 +57,7 @@ function tramiteVista_(tr, ped, ag) {
   var agentes = Object.keys(ag).map(function (k) { return ag[k]; }).filter(function (a) { return a && a.pedido === pid; });
   var espera = function (a) { return (a.estado === 'durmiendo' || a.estado === 'trabado') && a.espera && ['aprobacion', 'pago', 'persona'].indexOf(a.espera.que) >= 0; };
   var porque = function (a) { return String((a.espera && a.espera.pago && ('Aprobar pago: ' + a.espera.pago.que)) || a.nota || a.paso || '').replace(/\s+/g, ' ').trim().slice(0, 140); };
-  var pasos = (tr.pasos || []).map(function (p, i) { return { i: i, t: p.t, sitio: p.sitio || '', toca: p.toca || '', previo: !!p.previo, nivel: p.nivel || '', estado: 'los4', rol: '', porque: '' }; });
+  var pasos = (tr.pasos || []).map(function (p, i) { return { i: i, t: p.t, sitio: p.sitio || '', toca: p.toca || '', previo: !!p.previo, nivel: p.nivel || '', estado: 'los4', rol: '', ag: '', porque: '' }; });
   /* 1 · los previos: cada uno sigue a su parte del plan */
   pasos.forEach(function (p) {
     if (!p.previo) return;
@@ -59,9 +65,9 @@ function tramiteVista_(tr, ped, ag) {
     var pt = partes.filter(function (x) { return x.previo === p.i; })[0] || null;
     var a = pt ? agentes.filter(function (x) { return x.parte === pt.id; })[0] : null;
     var hecha = (pt && pt.estado === 'hecha') || antes.some(function (x) { return x.previo === p.i && x.estado === 'hecha'; });
-    if (a && espera(a)) { p.estado = 'te_toca'; p.rol = a.rol; p.porque = porque(a); }
+    if (a && espera(a)) { p.estado = 'te_toca'; p.ag = a.rol; p.porque = porque(a); }
     else if (hecha) p.estado = p.toca ? 'te_toca' : 'listo';
-    else if ((pt && pt.estado === 'trabada') || (a && a.estado === 'trabado') || atoradoPed) p.estado = 'atorado';
+    else if ((pt && pt.estado === 'trabada') || (a && a.estado === 'trabado') || atoradoPed) { p.estado = 'atorado'; if (a) p.porque = porque(a); }
   });
   var previosListos = pasos.every(function (p) { return !p.previo || p.estado === 'listo'; });
   /* 2 · los demás, en orden: lo de Los 4 hasta el siguiente paso de Juan */
@@ -74,16 +80,42 @@ function tramiteVista_(tr, ped, ag) {
   });
   var pend = main.filter(function (p) { return p.estado !== 'listo'; });
   var toca = aMain ? (cursor || pend[0] || null) : (cursor && termino && previosListos ? cursor : null);
-  if (toca) { toca.estado = 'te_toca'; if (aMain) { toca.rol = aMain.rol; toca.porque = porque(aMain); } }
-  else if (pend.length && (atoradoPed || agentes.some(function (a) { return a.estado === 'trabado' && !espera(a) && !partes.some(function (x) { return x.id === a.parte && x.previo != null; }); }))) pend[0].estado = 'atorado';
-  pasos.forEach(function (p) { if (p.estado === 'te_toca' && !p.porque) p.porque = TRAMITE_TOCA_TEXTO_[p.toca] || 'Los 4 lo dejaron listo: falta lo tuyo'; });
+  if (toca) { toca.estado = 'te_toca'; if (aMain) { toca.ag = aMain.rol; toca.porque = porque(aMain); } }
+  else {
+    var trabado = agentes.filter(function (a) { return a.estado === 'trabado' && !espera(a) && !partes.some(function (x) { return x.id === a.parte && x.previo != null; }); })[0] || null;
+    if (pend.length && (atoradoPed || trabado)) { pend[0].estado = 'atorado'; if (trabado) pend[0].porque = porque(trabado); }
+  }
+  pasos.forEach(function (p) {
+    if (p.estado === 'te_toca' && !p.porque) p.porque = TRAMITE_TOCA_TEXTO_[p.toca] || 'Los 4 lo dejaron listo: falta lo tuyo';
+    if (p.estado === 'atorado' && !p.porque) p.porque = TRAMITE_ATORADO_TEXTO_;
+  });
   var tt = pasos.filter(function (p) { return p.estado === 'te_toca'; })[0] || null, at = pasos.filter(function (p) { return p.estado === 'atorado'; })[0] || null;
+  /* El rol del agente que espera va en te_toca (y en la clave del aviso: tramiteAvisoToca_); los pasos llevan todos su rol de
+     Los 4 para dibujar la línea del trámite. */
+  var rolAg = tt ? tt.ag : '';
+  pasos.forEach(function (p) { p.rol = tramitePasoRol_(p, ped); });
   var sigue = pasos.filter(function (p) { return p.estado === 'los4'; })[0] || null, listos = pasos.filter(function (p) { return p.estado === 'listo'; }).length;
   var estado = tt ? 'te_toca' : at ? 'atorado' : listos === pasos.length && pasos.length ? 'listo' : 'los4';
   var ahora = (tt || at || sigue || pasos[pasos.length - 1] || { i: 0 }).i;
   return { id: 'tr:' + pid, pedido: pid, que: String(tr.que || ''), pasos: pasos, estado: estado, ahora: ahora, hechos: listos, total: pasos.length,
     cancelado: est === 'cancelado',
-    te_toca: tt ? { i: tt.i, t: tt.t, toca: tt.toca, rol: tt.rol, porque: tt.porque, abrir: tt.sitio && tt.nivel !== 'no_seguro' ? 'https://' + tt.sitio : '' } : null };
+    te_toca: tt ? { i: tt.i, t: tt.t, toca: tt.toca, rol: rolAg, porque: tt.porque, abrir: tt.sitio && tt.nivel !== 'no_seguro' ? 'https://' + tt.sitio : ped && ped.sitio ? 'https://' + ped.sitio : TRAMITE_ABRIR_LOS4_ } : null };
+}
+/* LA LÍNEA DEL TRÁMITE (Juan, 18-dic-2026, banco «Trámite en la isla»: la píldora A y, al tocarla, los pasos con el mismo
+   estilo de la línea de Progreso, para ver dónde va y cuál se quedó atorado). Cada punto es el mini universo del de Los 4
+   que hace ese paso: ÚNICA función que lo decide. Orden: el agente que lo espera (p.ag) · la parte del plan que lo hace
+   (previo) · un paso en una página oficial (sitio) o que es de Juan (toca) → Navegador · un previo sin página → Buscador ·
+   lo demás → Coordinador. Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md) */
+function tramitePasoRol_(p, ped) {
+  p = p || {};
+  var roles = ['coordinador', 'buscador', 'navegador', 'revisor'], ok = function (r) { return roles.indexOf(String(r || '')) >= 0; };
+  if (ok(p.ag)) return p.ag;
+  if (p.previo) {
+    var pt = ((ped && ped.plan && ped.plan.partes) || []).filter(function (x) { return x && x.previo === p.i; })[0];
+    if (pt && ok(pt.rol)) return pt.rol;
+  }
+  if (p.sitio || p.toca) return 'navegador';
+  return p.previo ? 'buscador' : 'coordinador';
 }
 /* La firma de una vista (si cambió, el trámite se movió) y el aviso que toca: el «te toca» que todavía no se avisó. */
 function tramiteFirma_(v) { return v.estado + ':' + v.ahora + ':' + v.hechos + ':' + v.pasos.map(function (p) { return p.estado.charAt(0); }).join(''); }
@@ -129,7 +161,7 @@ function tramitesRevisar_() {
       if (!adm) adm = typeof agPrincipal_ === 'function' ? agPrincipal_() : null;
       var p = vista.pasos[av.i] || {};
       try {
-        if (adm) avisoPoner_(adm, 'tramite_te_toca', { titulo: vista.que, paso: p.t, que: p.porque, sitio: vista.te_toca.abrir ? p.sitio : '' }, 'tr:' + tr.id + ':' + av.i, { nivel: 2, origen: 'los4' });
+        if (adm) avisoPoner_(adm, 'tramite_te_toca', { titulo: vista.que, paso: p.t, que: p.porque, sitio: vista.te_toca.abrir !== TRAMITE_ABRIR_LOS4_ ? vista.te_toca.abrir.replace(/^https:\/\//, '') : '' }, 'tr:' + tr.id + ':' + av.i, { nivel: 2, origen: 'los4' });
         tr.avisado[av.clave] = ahora; cambio = true;
       } catch (x) { console.error('tramite aviso: ' + x); }
     }
@@ -145,8 +177,8 @@ function tramiteYaLoHice_(adm, pedido, i) {
   var tr = tramiteCargar_(pedido); if (!tr || !(i >= 0 && i < tr.pasos.length)) return { ok: false, error: 'Ese paso del trámite ya no está.' };
   var v = cuatroCon_(CUATRO_PROP_, function () { return {}; }), vista = tramiteVista_(tr, cuatroPedido_(v.estado, pedido), v.estado.agentes), p = vista.pasos[i];
   var dice = [];
-  if (p.rol && typeof cuatroListoJuan_ === 'function') { var r = cuatroListoJuan_(adm); if (r && r.dice) dice.push(r.dice); }
-  if (!p.rol || (p.toca && !p.previo)) { tr.hechos[i] = Date.now(); tramiteGuardar_(tr); dice.push('Anoté «' + String(p.t).slice(0, 60) + '» como hecho.'); }
+  if (p.ag && typeof cuatroListoJuan_ === 'function') { var r = cuatroListoJuan_(adm); if (r && r.dice) dice.push(r.dice); }
+  if (!p.ag || (p.toca && !p.previo)) { tr.hechos[i] = Date.now(); tramiteGuardar_(tr); dice.push('Anoté «' + String(p.t).slice(0, 60) + '» como hecho.'); }
   return { ok: true, dice: dice.join(' ') };
 }
 /* Para cuatroApi_: { tramite_ya: { pedido, paso } } y { tramites: 1 } (la lista con sus pasos, para la pantalla de la app). */

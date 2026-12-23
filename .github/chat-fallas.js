@@ -9,8 +9,10 @@
       sa-nav ya no fija lo que va entre «» y sa-destino no pregunta por el título fijo del aviso.
    3. «Escribiendo…» tiene tiempo límite (ESPERA.AVISO_MS ≤ 30 s, con «Volver a mandarlo») y el Hub quita «[por llamada]»
       de la respuesta. El pedido de un mensaje sale del Hub (mensajePedido_).
-   4. El chat escrito toma la piel C del chat de voz (js/alma-chatvoz.js: html.cvt-on) y la cabecera y la caja son piezas
-      separadas (data-pieza).
+   4. El chat escrito se viste con las piezas del chat de voz (js/alma-chatvoz.js, vestir; Decisión 135), sin capa con
+      !important, y la cabecera y la caja de sa-nav son piezas separadas (data-pieza).
+   5. Enviar siempre a la vista y la roca en su lugar (Decisión 145).
+   6. Junto a Enviar, siempre Nota de voz y Mejorar en todo chat; Mejorar nunca envía (Decisión 162).
    node .github/chat-fallas.js [raíz] */
 const fs = require('fs'), path = require('path');
 const R = process.argv[2] || path.join(__dirname, '..');
@@ -38,7 +40,7 @@ if (sigue && tam) {
 const dos = fuente('piedraDosTiempos') || '';
 ok((dos.match(/rocaDestinoSigue\(t, q\)/g) || []).length >= 2 && /var q = stoneTarget\(\)/.test(dos), '1 · piedraDosTiempos: los dos segundos tiempos preguntan rocaDestinoSigue antes de terminar (si cambió, van al destino de ahora)');
 ok(/D = rocaTamChat\(D, AL\.chat/.test(fuente('stoneRender') || ''), '1 · stoneRender pasa el tamaño por rocaTamChat en el chat');
-ok(/function rocaChatLugar\(\)/.test(NAV) && /s: rocaChatLugar\(\)/.test(fuente('stoneTarget') || ''), '1 · el lugar de la roca en el chat sale de rocaChatLugar (stoneTarget y rocaTamChat, la misma fuente)');
+ok(/function rocaChatLugar\(\)/.test(NAV) && /s = rocaChatLugar\(\)/.test(fuente('rocaChatPt') || '') && /return rocaChatPt\(\)/.test(fuente('stoneTarget') || ''), '1 · el lugar de la roca en el chat sale de rocaChatLugar (stoneTarget por rocaChatPt y rocaTamChat, la misma fuente)');
 
 /* 2 · lo fijado */
 const mem = {}; global.localStorage = { getItem: (k) => (k in mem ? mem[k] : null), setItem: (k, v) => { mem[k] = String(v); }, removeItem: (k) => { delete mem[k]; } };
@@ -74,6 +76,47 @@ ok(!!sinM && sinM('[por llamada] Es la llamada fallida.') === 'Es la llamada fal
 ok(/function mensajePedido_\(m\)/.test(MEN) && /out\.pedido = ped/.test(MEN), '3 · el mensaje de Alma trae su pedido (mensajePedido_: nombre y motivo)', 'apps-script/mensajes.js');
 
 /* 4 · la piel C en el chat escrito */
-ok(/chatEscrito: function \(clase\)/.test(CV) && /h\.classList\.toggle\("cvt-on", on\)/.test(CV) && /AlmaPiensa\.piel|p\.claroLiviano/.test(CV), '4 · el chat escrito toma la piel C del chat de voz (html.cvt-on, la misma piel de AlmaPiensa)', 'js/alma-chatvoz.js');
+ok(/chatEscrito: function \(clase\)/.test(CV) && /h\.classList\.toggle\("cvt-on", on && !!CH\.cab\)/.test(CV) && /function vestir\(c\)/.test(CV) && /p\.claroLiviano/.test(CV), '4 · el chat escrito se viste con las piezas del chat de voz (vestir, la misma piel de AlmaPiensa)', 'js/alma-chatvoz.js');
+ok(!/html\.cvt-on[^"]*!important/.test(CV), '4 · sin capa con !important encima del chat escrito (Decisión 135): cambia la pieza', 'js/alma-chatvoz.js');
 ok(/<header data-pieza="chat-cabecera">/.test(NAV) && /data-pieza="chat-caja"/.test(NAV), '4 · la cabecera y la caja del chat son piezas separadas (data-pieza)');
+
+/* 5 · Enviar siempre a la vista y la roca en su lugar junto al cuadro, nunca encima de un botón (Juan, 18-dic-2026: «Alma tapa
+   el botón de Send… está como perdida»). Decisión 145 (docs/decisiones/145-enviar-siempre-a-la-vista-y-la-roca-en-su-lugar.md) */
+const sitio = fuente('rocaChatSitio') && fuente('circuloToca') ? new Function(fuente('circuloToca') + fuente('rocaChatSitio') + '; return rocaChatSitio;')() : null;
+ok(!!sitio, '5 · sa-nav.js tiene una sola rocaChatSitio y una sola circuloToca (el lugar de la roca en el chat)');
+ok(/circuloToca\(p, rr, r\)/.test(fuente('botonBajo') || '') && /controlVisible\(e, r\)/.test(fuente('botonBajo') || '') && /controlVisible\(b, r\)/.test(fuente('rocaChatPt') || ''),
+  '5 · botonBajo (Decisión 140) y rocaChatPt usan la misma cuenta círculo-rectángulo (circuloToca) y el mismo filtro de visibles (controlVisible)');
+if (sitio) {
+  const B = (l, t, r, b) => ({ left: l, top: t, right: r, bottom: b });
+  const toca = (p, q, R) => Math.hypot(p.x - Math.max(q.left, Math.min(p.x, q.right)), p.y - Math.max(q.top, Math.min(p.y, q.bottom))) < R - .01;
+  const env = B(250, 770, 290, 810), libre = sitio({ x: 341, y: 795 }, 74, [env], 40), choca = sitio({ x: 300, y: 795 }, 74, [env], 40);
+  ok(libre.x === 341 && libre.y === 795 && libre.s === 74, '5 · rocaChatSitio: con el cuadro libre, la roca se queda en su lugar');
+  ok(!toca(choca, env, 40) && choca.y <= env.top - 40 + .01 && choca.x === 300, '5 · rocaChatSitio: si un botón quedara bajo su borde, la roca sube justo encima (nunca sobre Enviar)');
+  const pila = [0, 1, 2, 3, 4].map((k) => B(280, 770 - k * 60, 320, 810 - k * 60)), cinco = sitio({ x: 300, y: 795 }, 74, pila, 40);
+  ok(pila.every((q) => !toca(cinco, q, 40)), '5 · rocaChatSitio: con 5 botones uno encima de otro, sube hasta que no toca ninguno (sin tope fijo de vueltas)');
+}
+ok(/if \(AL\.chat\) return rocaChatPt\(\);/.test(fuente('stoneTarget') || '') && /rocaChatSitio\(/.test(fuente('rocaChatPt') || '') && /rocaRadioVisible\(s \/ 2\)/.test(fuente('rocaChatPt') || ''),
+  '5 · stoneTarget pone la roca del chat con rocaChatPt, que pasa por rocaChatSitio con su borde visible');
+ok(/\.san-chat form \.san-env\{display:grid\}/.test(NAV) && !/\.san-chat form \.san-env\{display:none\}/.test(NAV), '5 · Enviar del cuadro de sa-nav se ve siempre (vacío, apagado)');
+/* Enviar es la pieza única (Decisión 136, parte 2): sa-nav la arma con piezaEnviarHTML("san-env", false) = apagada. */
+ok(/piezaEnviarHTML\("san-env", false\)/.test(NAV) && /aria-label="Enviar" aria-disabled="' \+ \(listo \? "false" : "true"\)/.test(NAV), '5 · Enviar de sa-nav nace apagado (aria-disabled="true" en su HTML)');
+ok(/\.san-chat\.cvt>form>\.cv-pil \.cv-env\{display:grid\}/.test(CV) && /form:not\(\.lleno\)>\.cv-pil \.cv-env\{opacity:[^}]*pointer-events:none\}/.test(CV), '5 · Enviar de la píldora del chat escrito se ve siempre; vacío, apagado y sin tocar', 'js/alma-chatvoz.js');
+ok(!/form:not\(\.lleno\)>\.cv-pil \.cv-emo\{display:none\}/.test(CV) && !/form:not\(\.lleno\) \.san-emo\{display:none\}/.test(NAV), '5 · la píldora sigue siendo la C (Decisión 106): el emoji no se esconde con el cuadro vacío', 'js/alma-chatvoz.js');
+ok(/aria-disabled", f\.classList\.contains\("lleno"\)/.test(CV) && /envListo\(f, y\)/.test(NAV), '5 · Enviar de la píldora nace con su estado y, al escribir o borrar, dice si se puede tocar (envListo)');
+
+/* 6 · El trío junto a Enviar: en todo chat, siempre Nota de voz y Mejorar (Juan, banco «Cómo se ven los chats», 17-dic-2026).
+   Decisión 162 (docs/decisiones/162-trio-junto-a-enviar.md) */
+const COMP = leer('js/sa-compositor.js'), BAN = leer('alma/bandeja.html'), CONV = leer('alma/conversaciones.html'), AQUI = leer('alma/index.html');
+ok(/w\.SAComp = \{[^}]*mejorar: mejorar, nota: nota, trio: trio/.test(COMP) && (COMP.match(/function mejorar\(o\)/g) || []).length === 1 && (COMP.match(/function trio\(o\)/g) || []).length === 1,
+  '6 · sa-compositor.js tiene una sola mejorar, nota y trio, y las exporta (SAComp)', 'js/sa-compositor.js');
+const mej = (() => { const i = COMP.indexOf('function mejorar(o)'); return i < 0 ? '' : COMP.slice(i, COMP.indexOf('\n  function sumar', i)); })();
+ok(!!mej && !/enviar|submit|\.click\(\)/i.test(mej), '6 · Mejorar nunca envía: SAComp.mejorar solo pone el texto en el cuadro', 'js/sa-compositor.js');
+ok(/class="san-pb san-mic san-nota" aria-label="Nota de voz"/.test(NAV) && /class="san-pb san-mejorar" aria-label="Mejorar tu texto"[^>]*aria-disabled="true"/.test(NAV) && /SAComp\.mejorar\(/.test(NAV) && /SAComp\.nota\(/.test(NAV),
+  '6 · el cuadro de sa-nav trae Nota de voz y Mejorar (nace apagado) junto a Enviar, con la lógica de SAComp');
+ok(!/san-nota\{display:none|san-mejorar\{display:none|lleno[^"]*\.san-(nota|mejorar)\{display:none/.test(NAV), '6 · ninguna regla de sa-nav esconde Nota de voz o Mejorar');
+ok(/class="cv-pb cv-mejorar"/.test(CV) && /b\("\.cv-mejorar", "mejorar"\)/.test(CV) && !/\.cv-mic,[^"]*\{display:none\}|\.cv-mic\{display:none\}|\.cv-mejorar[^{"]*\{display:none\}/.test(CV),
+  '6 · la píldora C trae Mejorar junto a Enviar y nada esconde el micrófono (Nota de voz) ni Mejorar', 'js/alma-chatvoz.js');
+ok(/SAComp\.trio\(\{[^}]*modo: "cuadro"/.test(BAN) && /sa-compositor\.js\?v=/.test(BAN), '6 · la Bandeja trae el trío y su nota de voz queda escrita en el cuadro (modo «cuadro»: nunca sale sola a un huésped)', 'alma/bandeja.html');
+ok(/SAComp\.trio\(/.test(CONV) && /sa-compositor\.js\?v=/.test(CONV), '6 · Conversaciones trae el trío', 'alma/conversaciones.html');
+ok(/SAComp\.trio\(/.test(AQUI) && !/id="mic"/.test(AQUI), '6 · «Alma aquí» trae el trío (Nota de voz reemplaza al micrófono que dictaba)', 'alma/index.html');
 process.exit(fallo);

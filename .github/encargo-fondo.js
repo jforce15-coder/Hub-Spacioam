@@ -10,7 +10,7 @@ const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 const voz = fs.readFileSync(path.join(DIR, 'voz.js'), 'utf8'), ficha = fs.readFileSync(path.join(DIR, 'vozficha.js'), 'utf8');
 
-const sp = voz.match(/if \(String\(b\.modo \|\| ''\)\.toLowerCase\(\) === 'segundo_plano'\) \{([\s\S]*?)\n  \}/);
+const sp = voz.match(/if \(!spE && !puedeCompl && String\(b\.modo \|\| ''\)\.toLowerCase\(\) === 'segundo_plano'\) \{([\s\S]*?)\n  \}/);
 ok(sp && /vozSigueMarcar_\(b\.conv_id/.test(sp[1]), 'segundo_plano marca la espera con vozSigueMarcar_ (si no, la app no sabe que la llamada espera el encargo)');
 ok(sp && /vozSecEncolar_\([^;]*b\.conv_id\)/.test(sp[1]), 'segundo_plano pasa b.conv_id a vozSecEncolar_ (el resultado entra a la llamada)');
 ok(/vozSecEncolar_\([^;]*b\.conv_id\);\s*vozSigueMarcar_\(b\.conv_id/.test(ficha), 'la secretaria que falló y pasó a segundo plano (vozficha.js) también marca la espera y pasa la llamada');

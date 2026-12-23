@@ -447,7 +447,7 @@ function envioFondoCerrar_(r) {
   if (typeof VOZID_FONDO_VOZ_ !== 'undefined') VOZID_FONDO_VOZ_ = false;
   if (!f.length || !r) return r;
   r.sin_si = f[0];
-  var cola = 'Todavía no salió nada: faltó tu sí (' + f[0] + '). Quedó como borrador. ¿Lo envío?';
+  var cola = 'Todavía no salió nada: faltó tu sí (' + f[0] + '). ¿Lo envío?';
   var pon = function (t) { t = String(t || '').trim(); return ENVIO_LO_ENVIO_RE_.test(t) ? t : (t ? t + '\n\n' : '') + cola; };
   r.respuesta = pon(r.respuesta);
   if (typeof SP_SALIDA_ !== 'undefined' && SP_SALIDA_ && SP_SALIDA_.texto) SP_SALIDA_.texto = pon(SP_SALIDA_.texto);

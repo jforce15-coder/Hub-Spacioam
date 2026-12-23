@@ -23,6 +23,8 @@ salía un correo de error.
 - **Insiste**: sin respuesta en `ESPERA_ROJO_SEG` sale «SIN ATENDER», también al WhatsApp de respaldo (lo urgente, al momento; lo demás, junto: cada hora o cuando ya son 10); si el huésped vuelve a
   escribir y pasa otro rato igual, el tercero. Desde el cuarto, solo si volvió a escribir: cada 10 minutos lo urgente y cada 30 lo demás, sin tope, y
   vuelve el correo «ALMA · error». Con un tope de tres, quien escribía después quedaba mudo hasta 3 horas. En seguridad y acceso solo cuenta la respuesta del equipo, no la de Alma.
+  Pero lo que Alma ya atendió no cuenta como «volvió a escribir», salvo que sea urgente por sí solo («sigo sin poder entrar»): un fallo de un
+  minuto dejaba 37 avisos en 6 horas de charla normal; ahora, 2. Si Alma le escribió, el aviso lo dice.
 - **Con el equipo gestionando** (los 30 minutos en que Alma se aparta), seguridad y acceso avisan sin esperar. Lo demás, con la IA
   caída, queda en la red y avisa si el equipo no contesta ese mensaje en 5 minutos.
 - **Un aviso cuenta solo si un canal confirmó que salió**: `escalar_` lo dice, y si ninguno salió se prueba cada minuto. Se reserva
@@ -32,7 +34,8 @@ salía un correo de error.
   con al menos 160 letras de cada mensaje («…» si se corta), hasta 50 por pasada; los que no caben salen en el siguiente. El correo «ALMA · error» no sale si la red ya lleva esa conversación. 40 huéspedes en 3 horas pasaron de
   100 a 24 WhatsApp.
 - **Lo urgente nunca espera el resumen**: seguridad, acceso y todo lo que escriba quien tuvo un ROJO en las últimas 2 horas sale
-  solo y al momento. Un mensaje nuevo que por sí solo es urgente también, aunque el caso ya hubiera avisado. Con la cola llena, a más tardar en 2 minutos.
+  solo y al momento. Un mensaje nuevo que por sí solo es urgente también, aunque el caso ya hubiera avisado; el mismo motivo en
+  la misma conversación, como mucho cada 3 minutos (lo de en medio espera en la red y sale al cumplirlos). Con la cola llena, a más tardar en 2 minutos.
 - **Dos listas de lo urgente**: la corta sirve siempre; la ancha (`CHICO_ANCHA_`), solo con la IA caída. Suma salud, gas y fuego, intrusos, auxilio
   suelto, quedarse afuera, errores de escritura y lo básico en portugués, francés, alemán e italiano; otro alfabeto cuenta como
   urgente. Marca de más a propósito, y por eso con la IA sana no se usa. Lo que ninguna reconoce sigue saliendo por la red.

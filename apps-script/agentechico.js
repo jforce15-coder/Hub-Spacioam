@@ -298,11 +298,13 @@ function chicoCasoLeer_(conv) { try { return JSON.parse(vGet_('chico_' + conv) |
 /* Reserva los motivos con el candado, antes de mandar nada. → { nuevos, delTurno }: delTurno = TODOS los mensajes de este turno
    ya avisaron. Uno nuevo en el mismo turno («no hay agua» y luego «mi hijo está mal») no cuenta como avisado: si la IA lo ve
    ROJO, su texto sale. otra: los motivos que avisan otra vez aunque sigan vivos. null = candado ocupado: no se manda sin reservar (saldría dos veces); queda en la red. */
+var CHICO_REPITE_MS_ = 170000;       // 3 min (menos lo que tarda la vuelta): antes, el mismo motivo urgente de la misma conversación no se repite; espera en la red
 function chicoReservar_(conv, motivos, ids, otra) {
   return conCandado_(function () {
     var c = chicoCasoLeer_(conv), ahora = Date.now(), vivo = function (k) { return c[k] && ahora - c[k].t < CHICO_CASO_MS_; };
     var avisado = function (x) { return Object.keys(c).some(function (k) { return (c[k].ids || []).indexOf(x) >= 0; }); };
-    var delTurno = ids.length > 0 && ids.every(avisado), nuevos = delTurno ? [] : motivos.filter(function (k) { return !vivo(k) || (otra || []).indexOf(k) >= 0; });
+    otra = (otra || []).filter(function (k) { return c[k] && ahora - Math.max(c[k].t, (c.red || {}).t || 0) >= CHICO_REPITE_MS_; });
+    var delTurno = ids.length > 0 && ids.every(avisado), nuevos = delTurno ? [] : motivos.filter(function (k) { return !vivo(k) || otra.indexOf(k) >= 0; });
     if (nuevos.length) {
       Object.keys(c).forEach(function (k) { if (!vivo(k) && !(c[k].ids || []).some(function (x) { return ids.indexOf(x) >= 0; })) delete c[k]; });
       nuevos.forEach(function (k) { c[k] = { t: ahora, ids: (vivo(k) ? c[k].ids || [] : []).concat(ids).slice(-20), h: chicoHasta_() }; });
@@ -346,12 +348,17 @@ function chicoEnlace_(conv) {
   return pushDestino_('', { conv: conv }).url;
 }
 function chicoCorta_(t, n) { t = String(t || ''); return t.length > n ? t.slice(0, n - 1).replace(/\s+$/, '') + '…' : t; }
+/* Una charla larga: el primer mensaje y los últimos que quepan. Lo de ahora nunca se corta por lo viejo. */
+function chicoJunta_(t) {
+  var l = String(t || '').split('\n'), u = l.slice(1), corto = false; while (u.length > 1 && l[0].length + u.join('\n').length > 1450) { u.shift(); corto = true; }
+  return chicoCorta_((corto ? [chicoCorta_(l[0], 700), '…'] : l.slice(0, 1)).concat(u).join('\n'), 1500);
+}
 function chicoFin_(conv) { return '\n\nContéstale tú: ' + chicoEnlace_(conv); }
 /* El texto de lo que una regla reconoció. d.sinIA: Alma no está contestando ahora. */
 function chicoTextoRegla_(d, motivos) {
   return { asunto: '🔴 ALMA · un huésped necesita a una persona' + (d.prop ? ' · ' + d.prop : ''),
     texto: 'Huésped: ' + (d.quien || 'sin nombre') + (d.prop ? '\nPropiedad: ' + d.prop + (d.apartamento ? ' (' + d.apartamento + ')' : '') : '') + (d.cod ? '\nCódigo: ' + d.cod : '') +
-      '\nMotivo: ' + motivos.map(function (k) { return CHICO_MOTIVOS_[k].dice; }).join(' · ') + '\n\nMensaje:\n' + chicoCorta_(d.texto, 1500) +
+      '\nMotivo: ' + motivos.map(function (k) { return CHICO_MOTIVOS_[k].dice; }).join(' · ') + '\n\nMensaje:\n' + chicoJunta_(d.texto) +
       (d.sinIA ? '\n\nAlma no puede contestar ahora.' : '') + chicoFin_(d.conv) };
 }
 /* d: { conv, texto, ids, filas: [[id, texto]], huesped, propiedad, apartamento, codigo, modo, sinIA, escribio }. sinIA: valen todos los motivos; con
@@ -383,7 +390,8 @@ function chicoAvisar_(d) {
    las insistencias. Seguridad, acceso y quien ya tuvo un ROJO nunca esperan ese resumen: salen siempre solos y ya.
    Un aviso no cierra el caso: la conversación sigue en la lista hasta que alguien contesta. Sin respuesta en ESPERA_ROJO_SEG
    sale el segundo, «sin atender», también al respaldo (lo que no es urgente, junto, cada hora o cuando son 10); y si el huésped
-   vuelve a escribir y pasa otro rato igual, el tercero. Desde el cuarto, solo si volvió a escribir: cada 10 min lo urgente y cada 30 lo demás, sin tope. */
+   vuelve a escribir y pasa otro rato igual, el tercero. Desde el cuarto, solo si volvió a escribir: cada 10 min lo urgente y cada 30 lo demás, sin tope.
+   Lo que Alma ya atendió no cuenta, salvo que sea urgente por sí solo (chicoCierreRed_). */
 var CHICO_ESPERA_MS_ = 5 * 60000;     // sin respuesta desde que escribió: avisa aunque no haya segundo intento
 var CHICO_SEGUNDO_MS_ = 90000;        // pero si acaba de fallar por primera vez, se deja pasar su segundo intento
 var CHICO_TOMADO_MS_ = 7 * 60000;     // lo tomó una ejecución que se cortó: otra lo retoma (duran 6 min como mucho)
@@ -459,11 +467,16 @@ function chicoSumar_(E, conv, y) {
   var x = E.e[conv] || { e: y.e };
   if (y.a && !y.q) E.i.push(y.u);
   if (y.a) { E.e[conv] = { e: x.e, a: 1, u: y.u, q: y.q || x.q }; return; }   // salió un aviso por las reglas: queda para insistir
-  if (y.z && x.a) x = { e: y.e };   // un mensaje nuevo urgente: caso nuevo, avisa ya
+  /* Un mensaje nuevo urgente: caso nuevo y avisa ya, si el motivo es otro o pasaron 3 min. Si no, sale al cumplirlos (y). */
+  var z = String(y.z || ''), m = String(x.m || '');
+  if (z && x.a && (y.f - x.u >= CHICO_REPITE_MS_ || z.split('').some(function (k) { return m.indexOf(k) < 0; }))) x = { e: y.e };
+  if (z) x.m = z.split('').reduce(function (l, k) { return l.indexOf(k) < 0 ? l + k : l; }, m);
+  if (x.a && y.y > x.u) x.y = 1;
   x.f = x.f || y.f; x.n = Math.max(x.n || 0, y.n || 0); if (y.s) x.s = 1; if (y.q) x.q = 1; if (y.r) x.r = 1; if (x.a) x.w = Math.max(x.w || 0, y.e);
   E.e[conv] = x;
 }
-/* o: { n: intentos, s: no habrá otro intento, q: solo cuenta el equipo, r: se reservó y no salió, z: mensaje nuevo urgente }. */
+/* o: { n: intentos, s: no habrá otro intento, q: solo cuenta el equipo, r: se reservó y no salió, z: los motivos urgentes de un
+   mensaje nuevo sin reserva (su lugar en CHICO_YA_), y: cuándo escribió algo urgente por sí solo }. */
 function chicoNoLeyo_(conv, escribio, o) { chicoPoner_(conv, Object.assign({ e: escribio || Date.now(), f: Date.now() }, o)); }
 function chicoAvisado_(conv, escribio, solo) { chicoPoner_(conv, { e: escribio || Date.now(), a: 1, u: Date.now(), q: solo ? 1 : 0 }); }
 function chicoPoner_(conv, y) {
@@ -485,8 +498,10 @@ function chicoAtiende_(conv) {
   return { fila: fila, conocido: !red || !!(fila.codigo || fila.checkin) };
 }
 function chicoEsperaRojoMs_() { return Math.max(60, Number(cfg_('ESPERA_ROJO_SEG')) || 600) * 1000; }
-/* ¿Toca el siguiente aviso de un caso ya avisado? El segundo, por tiempo; los demás, si además volvió a escribir. */
-function chicoInsiste_(x, ahora) { return !!x.a && ahora - x.u >= chicoEsperaRojoMs_() * (x.a < CHICO_AVISOS_MAX_ || x.q ? 1 : 3) && (x.a === 1 || (x.w || 0) > x.u); }
+/* ¿Toca el siguiente aviso de un caso ya avisado? El segundo, por tiempo; los demás, si además volvió a escribir.
+   Algo urgente que llegó a menos de 3 min del aviso anterior (y), al cumplirlos. */
+function chicoInsiste_(x, ahora) { return !!x.a && (!!x.y && ahora - x.u >= CHICO_REPITE_MS_ ||
+  ahora - x.u >= chicoEsperaRojoMs_() * (x.a < CHICO_AVISOS_MAX_ || x.q ? 1 : 3) && (x.a === 1 || (x.w || 0) > x.u)); }
 function chicoToca_(x, ahora) {
   if (x.t && ahora - x.t < CHICO_TOMADO_MS_) return false;
   return chicoInsiste_(x, ahora) || (!!x.f && ((x.n || 0) >= 2 || (ahora - x.e >= CHICO_ESPERA_MS_ && (!!x.s || ahora - x.f >= CHICO_SEGUNDO_MS_))));
@@ -520,6 +535,7 @@ function chicoMirar_(conv, x, ver) {
     if (!x.r && Object.keys(c).some(function (k) { return c[k].t > contesto && (c[k].h || c[k].t) >= ultimo && Date.now() - c[k].t < CHICO_CASO_MS_; })) return fuera;
   }
   return { que: 'avisar', d: { conv: conv, conocido: h.conocido, van: van, solo: !!x.q, e: otro ? Math.min.apply(null, msgs.map(ms).filter(Boolean).concat(Date.now())) : x.e, sinIA: chicoSinCabeza_(),
+    alma: hilo.some(function (m) { return m.tipo !== 'guest' && !m.auto && !esContencion_(m.texto) && ms(m) > Math.max(x.e, contesto); }),   // Alma le escribió, pero el caso es del equipo
     quien: s_(h.fila.huesped) || 'sin nombre', prop: s_(h.fila.propiedad), cod: s_(h.fila.codigo), texto: textos.filter(Boolean).join('\n') || (fotos ? '(mandó una foto)' : '(mensaje sin texto)') } };
 }
 function chicoFilasCola_() {
@@ -545,13 +561,18 @@ function chicoAtrasados_() {
     if (x.f || t <= Math.max(x.u || 0, x.v || 0) || (!x.a && x.e)) return;   // ya está en la lista o ya se miró
     if (!/^($|⏳|inquiry: esperando|esperando primer|equipo gestionando)/.test(s_(f.v[C.nota])) || !chicoPermite_(ct, conv)) return;
     if (cache && Number(cache.get('chico_no_' + conv) || 0) >= t) return;   // ya se miró y no hacía falta
-    visto[conv] = 1; chicoNoLeyo_(conv, t, urge ? { n: 2, q: 1 } : { s: 1 });
+    visto[conv] = 1; chicoNoLeyo_(conv, t, urge ? { n: 2, q: 1, y: chicoUrge_(f.v[C.texto], '', true) ? t : 0 } : { s: 1 });
   });
 }
 /* Lo que nunca espera el resumen: seguridad, acceso, o cualquier cosa de quien tuvo un ROJO o uno de esos avisos en 2 h. */
 function chicoUrge_(texto, conv, ancha) {
   if (chicoYa_(chicoMotivos_(texto, ancha)).length) return true;
   var c = conv ? chicoCasoLeer_(conv) : {}; return ['rojo'].concat(CHICO_YA_).some(function (k) { return c[k] && Date.now() - c[k].t < CHICO_CASO_MS_; });
+}
+/* Cuándo escribió lo último que es urgente por sí solo (0: nada). Va fila por fila: un «gracias» no vuelve nuevo lo de antes. */
+function chicoUrgeCuando_(filas) {
+  var l = filas.filter(function (f) { return chicoUrge_(f[1], '', true); }); if (!l.length && chicoUrge_(filas.map(function (f) { return f[1]; }).join('\n'), '', true)) l = filas;
+  return Math.max.apply(null, [0].concat(l.map(function (f) { return f[2] || 0; })));
 }
 function chicoPermite_(ct, conv) { return ct.toggle === 'ON' && ct.modo !== 'SOMBRA' && !(conv && ct.soloReserva && conv.toUpperCase() !== ct.soloReserva); }
 
@@ -585,7 +606,7 @@ function chicoPasada_(vistos) {
     sueltos.forEach(function () { E.i.push(ahora); }); if (juntos.length) E.g = ahora;
     fuera.forEach(function (k) { delete E.e[k]; }); luego.forEach(function (k) { if (E.e[k]) E.e[k].t = 0; });
     guardar.forEach(function (k) { var x = E.e[k]; if (x) { x.t = x.f = x.n = x.s = 0; x.v = ahora; } });
-    ya.concat(sueltos, juntos).forEach(function (d) { E.e[d.conv] = { e: d.e, a: d.van + 1, u: ahora, q: d.solo, b: d.van && !d.solo ? 1 : 0 }; });
+    ya.concat(sueltos, juntos).forEach(function (d) { E.e[d.conv] = { e: d.e, a: d.van + 1, u: ahora, q: d.solo, b: d.van && !d.solo ? 1 : 0, m: (E.e[d.conv] || {}).m || '' }; });
   }, 20000);
   if (!quedo) return;   // sin candado no se manda nada: las tomó esta ejecución y otra las retoma
   lista.forEach(function (d) { if (d.van && !d.solo) vistos[d.conv] = d; });
@@ -593,7 +614,7 @@ function chicoPasada_(vistos) {
   ya.concat(sueltos).map(function (d) { return [d]; }).concat(juntos.length ? chicoPorPermiso_(juntos) : []).forEach(function (ds) {
     /* También reserva los motivos: si el turno se reintenta en este mismo minuto, chicoAvisar_ no lo manda otra vez. Uno suelto
        lleva el texto entero, así que anota además sus mensajes: un ROJO posterior sobre ellos no repite el WhatsApp. */
-    var puestos = ds.map(function (d) { var m = d.conocido ? chicoMotivos_(d.texto, d.sinIA).filter(function (k) { return CHICO_MOTIVOS_[k].avisa; }) : []; var ids = ds.length === 1 && d.conocido ? chicoIds_(d) : []; if (!m.length && ids.length) m = ['red']; return m.length ? (chicoReservar_(d.conv, m, ids) || {}).nuevos || [] : []; });
+    var puestos = ds.map(function (d) { var m = d.conocido ? chicoMotivos_(d.texto, d.sinIA).filter(function (k) { return CHICO_MOTIVOS_[k].avisa; }) : []; var ids = ds.length === 1 && d.conocido ? chicoIds_(d) : []; if (!m.length && ids.length) m = ['red']; return m.length ? (chicoReservar_(d.conv, m, ids, d.van ? chicoYa_(m) : []) || {}).nuevos || [] : []; });
     var salio = false; try { salio = chicoSinLeer_(ds); } catch (e) { console.error('chicoSinLeer_: ' + e); }
     if (salio) return;
     ds.forEach(function (d, i) { if (puestos[i].length) chicoSoltar_(d.conv, puestos[i]); });
@@ -606,7 +627,7 @@ function chicoPasada_(vistos) {
 /* Los mensajes de la cola cuyo texto entero va en este aviso. */
 function chicoIds_(d) {
   try {
-    var plano = function (t) { return t.replace(/\s+/g, ' ').trim(); }, todo = plano(d.texto.slice(0, 1500));
+    var plano = function (t) { return t.replace(/\s+/g, ' ').trim(); }, todo = plano(chicoJunta_(d.texto));
     return chicoFilasCola_().filter(function (f) { var t = plano(s_(f.v[C.texto])); return chicoConv_(f) === d.conv && new Date(f.v[C.recibido]).getTime() >= d.e - 1000 && t && todo.indexOf(t) >= 0; })
       .map(function (f) { return s_(f.v[C.message_id]) || 'fila' + f.fila; });
   } catch (e) { console.error('chicoIds_: ' + e); return []; }
@@ -655,10 +676,10 @@ function chicoTextoRed_(ds) {
   var tarde = ds.every(function (d) { return d.van; }) ? 'SIN ATENDER · ' : '';
   if (ds.length === 1) {
     var d = ds[0];
-    if (!d.conocido) return { asunto: tarde + 'Alma no pudo leer un mensaje', texto: 'Alguien sin reserva escribió y Alma no pudo leerlo.' + (d.van ? ' Nadie le ha contestado.' : '') + '\n\nÁbrelo en el Hub: ' + chicoEnlace_(d.conv) };
-    var m = chicoMotivos_(d.texto, d.sinIA).filter(function (k) { return CHICO_MOTIVOS_[k].avisa; }), t = d.solo && m.length ? chicoTextoRegla_(d, m) :
-      { asunto: 'Alma no pudo leer este mensaje' + (d.prop ? ' · ' + d.prop : ''), texto: 'Huésped: ' + d.quien + (d.prop ? '\nPropiedad: ' + d.prop : '') + (d.cod ? '\nCódigo: ' + d.cod : '') + '\n\nMensaje:\n' + chicoCorta_(d.texto, 1500) + '\n\nAlma no pudo leerlo ni contestar.' + chicoFin_(d.conv) };
-    if (d.van) t = { asunto: 'SIN ATENDER · ' + t.asunto, texto: 'Ya se avisó y nadie le ha contestado.\n\n' + t.texto };
+    if (!d.conocido) return { asunto: tarde + 'Alma no pudo leer un mensaje', texto: 'Alguien sin reserva escribió y Alma no pudo leerlo.' + (d.van ? ' Nadie del equipo le ha contestado.' : '') + '\n\nÁbrelo en el Hub: ' + chicoEnlace_(d.conv) };
+    var m = chicoMotivos_(d.texto, d.sinIA || d.van).filter(function (k) { return CHICO_MOTIVOS_[k].avisa; }), t = d.solo && m.length ? chicoTextoRegla_(d, m) :
+      { asunto: (d.alma ? 'Un huésped necesita a una persona' : 'Alma no pudo leer este mensaje') + (d.prop ? ' · ' + d.prop : ''), texto: 'Huésped: ' + d.quien + (d.prop ? '\nPropiedad: ' + d.prop : '') + (d.cod ? '\nCódigo: ' + d.cod : '') + '\n\nMensaje:\n' + chicoJunta_(d.texto) + (d.alma ? '' : '\n\nAlma no pudo leerlo ni contestar.') + chicoFin_(d.conv) };
+    if (d.van) t = { asunto: 'SIN ATENDER · ' + t.asunto, texto: 'Ya se avisó y nadie del equipo le ha contestado.' + (d.alma ? ' Alma le escribió, pero esto lo tiene que ver una persona.' : '') + '\n\n' + t.texto };
     return t;
   }
   var si = ds.filter(function (d) { return d.conocido; }), no = ds.length - si.length, largo = si.length ? Math.max(160, Math.floor(3700 / si.length) - 155) : 0;   // cabe en los 4000 de WhatsApp
@@ -673,7 +694,7 @@ function chicoTurno_(grupo) {
   CHICO_TURNO_ = null;
   if (!chicoOn_('aviso') && !chicoOn_('red') && !chicoOn_('sombra')) return;
   var lider = grupo[grupo.length - 1];
-  var T = CHICO_TURNO_ = { fila: lider.fila, texto: grupo.map(function (f) { return s_(f.v[C.texto]); }).join('\n'), ids: grupo.map(function (f) { return s_(f.v[C.message_id]) || 'fila' + f.fila; }), filas: grupo.map(function (f) { return [s_(f.v[C.message_id]) || 'fila' + f.fila, s_(f.v[C.texto])]; }),
+  var T = CHICO_TURNO_ = { fila: lider.fila, texto: grupo.map(function (f) { return s_(f.v[C.texto]); }).join('\n'), ids: grupo.map(function (f) { return s_(f.v[C.message_id]) || 'fila' + f.fila; }), filas: grupo.map(function (f) { return [s_(f.v[C.message_id]) || 'fila' + f.fila, s_(f.v[C.texto]), new Date(f.v[C.recibido]).getTime() || 0]; }),
     desde: Math.min.apply(null, grupo.map(function (f) { return new Date(f.v[C.recibido]).getTime() || Date.now(); })),
     recibido: Math.max.apply(null, grupo.map(function (f) { return new Date(f.v[C.recibido]).getTime() || 0; })), t0: Date.now(), aviso: false };
   try {   // volvió a escribir y nadie le ha contestado desde el aviso: cuenta para el siguiente aviso
@@ -689,7 +710,7 @@ function chicoEquipo_(ctx) {
   try {
     var caida = chicoOn_('red') && chicoSinCabeza_(); if (!caida && !chicoOn_('aviso')) return;
     if (chicoUrge_(ctx.texto, '', caida)) { T.aviso = chicoAvisar_(chicoDatos_(ctx, T, caida)); if (T.aviso) return; }
-    if (caida && ctx.modo !== 'SOMBRA') chicoNoLeyo_(String(ctx.resId), T.desde, { s: 1, q: chicoUrge_(ctx.texto, String(ctx.resId), true) ? 1 : 0 });
+    if (caida && ctx.modo !== 'SOMBRA') chicoNoLeyo_(String(ctx.resId), T.desde, { s: 1, q: chicoUrge_(ctx.texto, String(ctx.resId), true) ? 1 : 0, y: chicoUrgeCuando_(T.filas) });
   } catch (e) { console.error('chicoEquipo_: ' + e); }
 }
 /* Justo antes de clasificar_: con la IA sana solo seguridad y acceso (CHICO_YA_); lo demás espera a la IA y avisa si falla. */
@@ -716,10 +737,11 @@ function chicoEnFallo_(f, estadoBase, sinOtro) {
     var ct = leerControl_(); if (!chicoPermite_(ct, conv)) return;   // modo prueba: el resto va en SOMBRA
     var escribio = T ? T.desde : new Date(f.v[C.recibido]).getTime();
     var caida = !!(T && T.sinIA) || chicoSinCabeza_(), texto = T ? T.texto : s_(f.v[C.texto]), urge = chicoUrge_(texto, conv, caida);
-    var filas = T ? T.filas : [[s_(f.v[C.message_id]) || 'fila' + f.fila, s_(f.v[C.texto])]], nuevo = caida && !Number(f.v[C.intentos] || 0) && chicoUrge_(filas.map(function (x) { return x[1]; }).join('\n'), '', true) && !chicoHuesped_(conv);
+    var filas = T ? T.filas : [[s_(f.v[C.message_id]) || 'fila' + f.fila, s_(f.v[C.texto]), escribio]], solas = caida ? chicoYa_(chicoMotivos_(filas.map(function (x) { return x[1]; }).join('\n'), true)) : [];
     var ya = chicoAvisar_({ filas: filas, conv: conv, texto: texto, ids: T ? T.ids : [s_(f.v[C.message_id]) || 'fila' + f.fila], huesped: s_(f.v[C.huesped]), modo: ct.modo, sinIA: caida, escribio: escribio });
     if (ya) { if (T) T.aviso = true; return; }
-    chicoNoLeyo_(conv, escribio, { n: urge ? 2 : Number(f.v[C.intentos] || 0) + 1, s: sinOtro ? 1 : 0, q: urge ? 1 : 0, z: nuevo ? 1 : 0 });   // z: quien no tiene reserva no pasa por chicoAvisar_
+    chicoNoLeyo_(conv, escribio, { n: urge ? 2 : Number(f.v[C.intentos] || 0) + 1, s: sinOtro ? 1 : 0, q: urge ? 1 : 0, y: caida ? chicoUrgeCuando_(filas) : 0,
+      z: Number(f.v[C.intentos] || 0) || chicoHuesped_(conv) ? '' : solas.map(function (k) { return CHICO_YA_.indexOf(k); }).join('') });   // z: quien no tiene reserva no pasa por chicoAvisar_
   } catch (e) { console.error('chicoEnFallo_: ' + e); }
 }
 /* ¿La red ya lleva esta conversación? Entonces el correo «ALMA · error» sobra. Se mira antes de chicoEnFallo_ (que la apunta). Lo
@@ -740,7 +762,15 @@ function chicoCierreRed_(T, lider) {
     if (perdido) return chicoEnFallo_(lider, '', true);
     if (estado === 'pendiente') return;
     var x = chicoEsperaLeer_().e[conv]; if (!x) return;
-    if (estado !== 'esperando_rojo' && (x.q || (x.a && /^(borrador|escalado)$/.test(estado)))) return;
+    if (estado !== 'esperando_rojo' && (x.q || (x.a && /^(borrador|escalado)$/.test(estado)))) {
+      /* Lo que Alma ya atendió no cuenta como «volvió a escribir»: una charla normal no insiste. Si lo que dijo es urgente por
+         sí solo («sigo sin poder entrar»), sí cuenta (p: cuándo), aunque Alma le haya contestado y luego diga otra cosa. */
+      if (x.a && x.w && !/^(borrador|escalado|error)$/.test(estado)) {
+        var sola = chicoUrgeCuando_(T.filas);
+        chicoEspera_(function (E) { var y = E.e[conv]; if (!y || !y.a) return; y.p = Math.max(y.p || 0, sola); y.w = y.p; });
+      }
+      return;
+    }
     chicoResuelto_(conv);
   } catch (e) { console.error('chicoCierreRed_: ' + e); }
 }

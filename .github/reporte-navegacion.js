@@ -78,4 +78,9 @@ ok(m.sin_motivo === 1 && m.errores_top[0].que === 'tocar · sin motivo de la app
 /* 9 · Reencolado (15-dic-2026): el tiempo con el aparato dormido no es un freno; la entrega se cuenta desde el reencolo */
 m = ctx.rnvAnalizar_([G(0, 'paso', 'leer', 'en cola', 'd'), G(378, 'reencolado', 'leer', 'iPhone volvió a latir', 'd'), G(378, 'entregado', 'leer', '', 'd'), G(386, 'resultado', 'leer', 'ok', 'd')]);
 ok(m.reencolados === 1 && !m.frenos.some(f => f.que === 'tardó en entregarse') && m.espera_entrega_s.p90 === 0, '9 · el reencolado no deja freno de entrega');
+/* 10 · Reencola por reconexión (20-dic-2026): el paso iba a vencer, su aparato volvió a tiempo; se cuenta aparte de los reintentos */
+m = ctx.rnvAnalizar_([G(0, 'paso', 'abrir airbnb.com', 'en cola', 'e'), Object.assign(G(305, 'reencolado', 'abrir airbnb.com', 'iPhone volvió a tiempo', 'e'), { reencola_motivo: 'reencola_por_reconexion' }),
+  G(305, 'entregado', 'abrir airbnb.com', 'sitio_riesgo_salida', 'e'), G(312, 'resultado', 'abrir airbnb.com', 'ok', 'e')]);
+ok(m.reencola_por_reconexion === 1 && m.reencolados === 0 && m.reintentos === 0 && m.vencidos === 0 && m.ok === 1, '10 · la reconexión se cuenta aparte (ni reencolado común, ni reintento, ni vencido)');
+ok(!m.frenos.some(f => f.que === 'tardó en entregarse'), '10 · y la espera con el aparato dormido no deja freno');
 process.exit(fallo);

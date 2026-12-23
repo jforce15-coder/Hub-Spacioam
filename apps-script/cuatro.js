@@ -67,6 +67,16 @@ function cuatroNecesitoTexto_(t) {
 }
 var CUATRO_COLA_MAX_ = 5, CUATRO_PEDIDOS_MAX_ = 6;
 var CUATRO_OBJ_MAX_ = 280, CUATRO_NOTA_MAX_ = 500, CUATRO_PASO_MAX_ = 120, CUATRO_MSJ_MAX_ = 1500;
+/* Sitios con riesgo de salida (Mejora de navegación, 20-dic-2026: airbnb.com juntó el 100 % de los errores del día por
+   «la app salió de la pantalla»): los dominios con historial de sacar a la app de la pantalla. Un «abrir» hacia uno de
+   ellos (o un subdominio) lleva la nota interna «sitio_riesgo_salida» (sesEncolar_, sesiones.js): la app le da 60 s de
+   tope y pide tiempo a iOS mientras corre. Juan no nota nada. Se agrega un dominio cuando el reporte de navegación lo
+   muestra en errores_por_sitio con «salió de la pantalla». */
+var CUATRO_SITIOS_SALIDA_ = ['airbnb.com'];
+function cuatroRiesgoSalida_(url) {
+  var m = String(url || '').match(/^https?:\/\/(?:[^\/?#@]*@)?([^\/?#:@]+)/i), h = m ? m[1].toLowerCase().replace(/\.$/, '') : '';
+  return !!h && CUATRO_SITIOS_SALIDA_.some(function (d) { return h === d || h.slice(-(d.length + 1)) === '.' + d; });
+}
 var CUATRO_SIN_AVANCE_MIN_ = 10, CUATRO_NEGADOS_MAX_ = 3, CUATRO_PASO_USD_MAX_ = 50;
 var CUATRO_PROP_ = 'CUATRO_ESTADO', CUATRO_SECO_PROP_ = 'CUATRO_SECO', CUATRO_HORA_LOCA_PROP_ = 'HORA_LOCA', CUATRO_PROP_LETRAS_ = 8800;
 var CUATRO_INF_HOJA_ = 'ALMA_CUATRO_INFORMES';

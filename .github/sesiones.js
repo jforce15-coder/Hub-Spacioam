@@ -97,7 +97,8 @@ function sesSimulacro_() {
   var venc = sesVencidos_(s, lat, t6);
   ok('el iPhone deja de latir', { que: venc.filter(function (x) { return x.devuelta; }).length + ' paso devuelto (' + ((venc[0] || {}).ref === e5.id ? 'el del Navegador' : '?') + '): su parte vuelve a la cola' });
   delete lat.ipad;
-  ok('nadie con la app abierta 5 min', { que: sesVencidos_(s, lat, t6 + SES_SIN_APARATO_S_ * 1000).length + ' paso vencido; el agente despierta con el error' });
+  var gracia = sesVencidos_(s, lat, t6 + SES_SIN_APARATO_S_ * 1000).length;   // 30 s de gracia por si su aparato vuelve (reconexión)
+  ok('nadie con la app abierta 5 min', { que: (gracia ? 'sin gracia' : sesVencidos_(s, lat, t6 + (SES_SIN_APARATO_S_ + SES_RECONEXION_S_) * 1000).length + ' paso vencido') + '; el agente despierta con el error' });
   return { ok: true, linea: linea, vista: sesVista_(s, null, lat, t6), entregados: pi.length };
 }
 const enCaja = (c, fn) => vm.runInContext('(' + fn.toString() + ')', c);
@@ -558,7 +559,8 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   ok(e1.ok && /^ps/.test(e1.pid), 'sesEncolar_ devuelve el id interno del paso (pid) para la bitácora');
   ok(c.sesEntregar_(s, 'ipad', t + 601000).length === 0, 'un paso sin entregar con más de 10 min no se entrega');
   ok(!c.sesOcupado_(s, t + 601000) && c.sesOcupado_(s), 'un paso viejo no deja a la app latiendo rápido');
-  const v = c.sesVencidos_(s, lat, t + 601000);
+  ok(c.sesVencidos_(s, lat, t + 601000).length === 0, 'el paso viejo espera 30 s de gracia por si su aparato vuelve');
+  const v = c.sesVencidos_(s, lat, t + 631000);
   ok(v.length === 1 && /10 min/.test(v[0].error) && v[0].id === e1.pid && !s.roles.navegador.pasos.length, 'sesVencidos_ saca el paso viejo con su error y su id');
   s = c.sesNuevo_();
   const e2 = c.sesEncolar_(s, t, 'navegador', paso('descargar', { url: 'https://www.example.com/a.pdf' }), null, 'ipad');
@@ -572,7 +574,7 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   s = c.sesNuevo_();
   const e3 = c.sesEncolar_(s, t, 'navegador', paso('leer'), 'ref-x', 'ipad'), sac = [];
   ok(c.sesCancelar_(s, 'ref-x', sac) && sac.length === 1 && sac[0].id === e3.pid && sac[0].paso === 'leer', 'sesCancelar_ junta lo que saca (para su fila «cancelado»)');
-  ok(c.SES_CAB_[c.SES_CAB_.length - 1] === 'id', 'la columna id va al final de la bitácora (las filas viejas siguen leyéndose)');
+  ok(c.SES_CAB_.slice(0, 7).join() === 'ts,rol,aparato,tipo,paso,resultado,id' && c.SES_CAB_[7] === 'reencola_motivo', 'id y reencola_motivo van al final de la bitácora (las filas viejas siguen leyéndose)');
 }
 
 /* 15. Reencolo (Mejora de navegación, 15-dic-2026): inactivo a los 45 s; un «abrir» sin recoger pasa al otro aparato a los
@@ -609,6 +611,54 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   ok(nd2.ok && s.roles.navegador.pasos[0].ap === 'iphone' && c.sesEntregar_(s, 'iphone', t + 10000).length === 0, 'un «leer» se queda en su aparato y no se vuelve a dar enseguida');
   const vuelta = c.sesEntregar_(s, 'iphone', t + 95000, null, true);
   ok(vuelta.length === 1 && vuelta[0].reencolado === true && vuelta[0].id === e4.pid, 'al volver a latir después de 90 s, sale con reencolado');
+}
+
+/* 15c. Reconexión, app al fondo y sitios con riesgo de salida (Mejora de navegación, 20-dic-2026). */
+{
+  const c = caja(), t = 1797700000000;
+  const paso = (acc, d) => c.sesValidarPaso_('navegador', acc, d || {}).paso;
+  /* 1) el paso que iba a vencer espera 30 s; si su aparato vuelve, sale otra vez primero con reencola_por_reconexion */
+  let s = c.sesNuevo_();
+  const e1 = c.sesEncolar_(s, t, 'navegador', paso('leer'), 'v1', 'iphone');
+  const e2 = c.sesEncolar_(s, t + 299000, 'buscador', c.sesValidarPaso_('buscador', 'leer', {}).paso, 'v2', 'iphone');
+  const sinNadie = {};
+  ok(c.sesVencidos_(s, sinNadie, t + 301000).length === 0 && s.roles.navegador.pasos[0].vence === t + 301000, 'sin aparato 5 min: el paso no vence todavía, espera 30 s por si su aparato vuelve');
+  const vuelve = c.sesEntregar_(s, 'iphone', t + 320000, null, true);
+  ok(vuelve.length === 2 && vuelve[0].id === e1.pid && vuelve[0].reencola === 'reencola_por_reconexion' && !vuelve[1].reencola, 'el iPhone vuelve a los 19 s: el paso sale otra vez, primero que los demás (prioridad alta)');
+  ok(!s.roles.navegador.pasos[0].vence && c.sesVencidos_(s, { iphone: { ts: t + 320000 } }, t + 321000).length === 0, 'y ya no vence: es el mismo paso, con el mismo id');
+  const f = c.sesFila_(t, 'navegador', 'iphone', 'reencolado', 'leer', 'iPhone volvió a tiempo', e1.pid, vuelve[0].reencola);
+  ok(f.reencola_motivo === 'reencola_por_reconexion' && !c.sesFila_(t, '', '', 'reencolado', '', '', '', 'otra cosa').reencola_motivo, 'la fila lleva reencola_motivo (solo de la lista cerrada)');
+  s = c.sesNuevo_();
+  c.sesEncolar_(s, t, 'navegador', paso('leer'), 'v3', 'iphone');
+  c.sesVencidos_(s, sinNadie, t + 301000);
+  ok(c.sesEntregar_(s, 'iphone', t + 332000).length === 0, 'pasados los 30 s ya no se entrega');
+  const v3 = c.sesVencidos_(s, sinNadie, t + 332000);
+  ok(v3.length === 1 && !s.roles.navegador.pasos.length, 'y vence como siempre');
+  s = c.sesNuevo_();
+  c.sesEncolar_(s, t, 'navegador', paso('leer'), 'v4', 'iphone');
+  c.sesVencidos_(s, sinNadie, t + 301000);
+  ok(c.sesEntregar_(s, 'ipad', t + 310000).length === 0, 'la reconexión es del aparato que lo tenía: el iPad no lo toma');
+  /* 2) el estado de la app: al fondo más de 20 s no recibe partes; 30 s sin latido, inactiva */
+  const fondo = c.sesLatidoApp_(null, { estado: 'al_fondo', seguro: true }, t, 3);
+  ok(fondo.estado === 'al_fondo' && fondo.fondo === t && fondo.seguro === false && c.sesLatidoApp_(fondo, { estado: 'al_fondo' }, t + 5000, 3).fondo === t, 'el latido guarda «al_fondo» y desde cuándo (y nunca es un paso seguro)');
+  ok(c.sesLatidoApp_(fondo, { estado: 'activa' }, t + 6000, 3).estado === 'activa' && c.sesLatidoApp_(null, { estado: 'raro' }, t, 3).estado === 'activa', '«activa» lo borra; un estado fuera de la lista cuenta como activa');
+  const latF = { ipad: { ts: t + 21000, cada: 3, estado: 'activa' }, iphone: Object.assign({}, fondo) };
+  ok(c.sesVivos_(latF, t + 10000).indexOf('iphone') >= 0 && c.sesVivos_(latF, t + 21000).join() === 'ipad', 'al fondo 10 s todavía cuenta; a los 20 s solo trabaja el iPad');
+  ok(!c.sesInactivo_(latF, 'iphone', t + 29000) && c.sesInactivo_(latF, 'iphone', t + 30000), 'a los 30 s sin otro latido queda inactivo (no disponible)');
+  s = c.sesNuevo_(); s.roles.navegador.carril = 'iphone';
+  ok(c.sesCarril_(s, latF, t + 21000, 'navegador', { parte: 'otra' }, []) === 'ipad', 'una parte nueva no va al aparato que está al fondo');
+  s = c.sesNuevo_();
+  const e5 = c.sesEncolar_(s, t, 'navegador', paso('abrir', { url: 'https://www.example.com/x' }), 'f1', 'iphone');
+  const mv = c.sesReencolar_(s, latF, t + 21000);
+  ok(mv.length === 1 && mv[0].id === e5.pid && s.roles.navegador.pasos[0].ap === 'ipad', 'su «abrir» pasa ya al iPad (sin esperar los 120 s)');
+  /* 3) sitio con riesgo de salida */
+  ok(c.cuatroRiesgoSalida_('https://www.airbnb.com/hosting') && c.cuatroRiesgoSalida_('https://es.airbnb.com/x') && !c.cuatroRiesgoSalida_('https://notairbnb.com/') && !c.cuatroRiesgoSalida_('https://airbnb.com.ejemplo.test/') && !c.cuatroRiesgoSalida_('https://airbnb.com@ejemplo.test/'), 'airbnb.com y sus subdominios tienen riesgo de salida; un parecido, no');
+  s = c.sesNuevo_();
+  c.sesEncolar_(s, t, 'navegador', paso('abrir', { url: 'https://www.airbnb.com/hosting' }), 'a1', 'iphone');
+  c.sesEncolar_(s, t, 'buscador', c.sesValidarPaso_('buscador', 'abrir', { url: 'https://www.example.com/' }).paso, 'a2', 'iphone');
+  const ent = c.sesEntregar_(s, 'iphone', t + 1000);
+  ok(ent.filter(p => p.rol === 'navegador')[0].nota === 'sitio_riesgo_salida' && !ent.filter(p => p.rol === 'buscador')[0].nota, 'el «abrir» a airbnb.com lleva la nota interna sitio_riesgo_salida; otro sitio, no');
+  ok(!('nota' in s.roles.navegador.pasos[0].datos), 'la nota no va en los datos del paso (la app los valida aparte)');
 }
 
 /* 16. Juan en la pestaña de un agente (17-dic-2026): navegar a mano detiene la entrega de pasos de ese rol (y solo de

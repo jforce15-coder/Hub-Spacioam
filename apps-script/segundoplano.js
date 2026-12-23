@@ -71,6 +71,7 @@ function spSalida_(adm, o) {
   if (r.fallo) tr.fallo = String(r.fallo).slice(0, 120);
   var paso = function (k) { tr.pasos.push(k); };
   try { if (!o.prueba) { orbitaTermina_(adm.email, orbs, r.fallo, r); paso('anillo'); } } catch (e) { paso('anillo falló'); console.error('orbitaTermina_: ' + e); }
+  if (!o.prueba) { try { if (complSobrante_(adm.email, orbs, r.fallo)) paso('complemento de vuelta'); } catch (e) { console.error('complSobrante_: ' + e); } }   // el dato que llegó tarde vuelve como pedido. Decisión 176 (docs/decisiones/176-las-conversaciones-se-hablan.md)
   if (o.tema && !o.prueba) { try { temaSumarResultado_(adm, o.tema, r); paso('tema'); } catch (e) { console.error('temaSumarResultado_: ' + e); } }   // el hilo dice que ya salió (temas.js, #583)
   var texto = spSinMarkdown_((SP_SALIDA_ && SP_SALIDA_.texto) || spConHechas_(r));
   if (!o.prueba && !esAdminPrincipal_(adm)) {   // otro administrador: su WhatsApp, como siempre (voz.js)
@@ -111,7 +112,7 @@ function spTarjeta_(adm, pedido, texto, o) {
   if (c.tipo === 'nada' || PEND_TIPOS_.indexOf(c.tipo) < 0) c.tipo = 'aviso';   // lo que pidió y terminó por detrás siempre deja su resultado
   c.aviso = spHablable_(c.aviso || '') || spHablable_(c.resumen || '') || spHablable_(vozAvisoCorto_(texto)) || 'Ya terminé lo que me pediste.';
   /* Sin su sí (envioconfirma.js): nada salió, quedó un borrador; la tarjeta pide su atención y el aviso le pregunta. */
-  if (o.sin_si) { c.tipo = 'atencion'; if (!ENVIO_LO_ENVIO_RE_.test(c.aviso)) c.aviso = c.aviso.replace(/[\s.]*$/, '') + '. Quedó como borrador, no salió nada: ¿lo envío?'; }
+  if (o.sin_si) { c.tipo = 'atencion'; if (!ENVIO_LO_ENVIO_RE_.test(c.aviso)) c.aviso = c.aviso.replace(/[\s.]*$/, '') + '. No salió nada: ¿lo envío?'; }
   out.tipo = c.tipo; out.texto = c.aviso;
   var fila = null;
   if (!o.prueba) {
@@ -224,11 +225,17 @@ function spEnCurso_(adm) {
   } catch (e) {}
   return l.filter(function (x) { return x && x.estado === 'en_curso' && (x.fuente || 'segundo_plano') === 'segundo_plano' && ahora - Number(x.desde || 0) < ORBITA_VIVO_MS_; });
 }
-function spEstado_(adm, texto) {
+/* o (la llamada): { palabras: () => lo que dijo Juan (texto lo redactó la voz), voz: true si no es la app }. */
+function spEstado_(adm, texto, o) {
   if (!adm || !adm.email) return null;
   var pide = spPideEstado_(texto), curso = spEnCurso_(adm);
   var igual = curso.filter(function (x) { return spMismoPedido_(x.pedido || x.texto || '', texto); })[0] || null;
   if (!pide && !igual) return null;
+  var nuevo = igual && !pide && typeof complNuevo_ === 'function' ? complNuevo_(igual.pedido || igual.texto, texto) : '';
+  if (nuevo) {   // el mismo pedido con algo nuevo: se suma, no se tira (complementos.js, Decisión 176)
+    var sm = complSumar_(adm, igual.id, nuevo, { palabras: o && o.palabras ? o.palabras() : fluidaPedido_(texto), voz: !!(o && o.voz) });
+    return sm.ok ? { hablar: sm.frase, por: 'dato sumado al pedido en proceso' } : null;
+  }
   if (curso.length) {
     var x = igual || curso[curso.length - 1], min = Math.max(1, Math.round((Date.now() - Number(x.desde || Date.now())) / 60000));
     var nom = spNombreCorto_(x.nombre), paso = String(x.paso || '').toLowerCase();

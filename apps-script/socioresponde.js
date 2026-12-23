@@ -130,7 +130,7 @@ function socioNuncaSinRespuesta_(ctx, red) {
   red = red || {};
   if (red.silencio || !String(red.texto || '').trim()) {
     var t2 = ''; try { t2 = redactar_(ctx, 'Es un SOCIO: a un socio siempre se le contesta (regla de Juan, 8-dic-2026). Está PROHIBIDO devolver SIN_RESPUESTA: escribe una respuesta breve y cálida a lo que dijo, lista para enviar.'); } catch (e) { console.error('socioNuncaSinRespuesta_: ' + e); }
-    if (textoEnviable_(t2) && !ctx.pidioSilencio) {   // pasa por la misma revisión; si no la pasa, la frase fija y la consulta a Juan. Decisión 176 (docs/decisiones/176-sin-revision-no-sale.md)
+    if (textoEnviable_(t2) && !ctx.pidioSilencio) {   // pasa por la misma revisión; si no la pasa, sigue abajo. Decisión 177 (docs/decisiones/177-sin-revision-no-sale.md)
       var rv = revisado_(ctx, t2);
       return rv.ok ? { texto: t2, ok: true, problema: 'socio: no se queda sin respuesta' } : socioNuncaSinRespuesta_(ctx, rv);
     }
@@ -138,6 +138,11 @@ function socioNuncaSinRespuesta_(ctx, red) {
     return { texto: socioRespuestaMinima_(ctx, !!(ctx.consultaJuan || ctx.socioPedido)), ok: true, problema: 'socio: frase fija (el redactor no dejó respuesta)' };
   }
   if (!red.ok) {
+    /* El revisor no contestó y quedan intentos: vuelve a la cola, como con un huésped (sinRevision_, Código.js). La frase fija, solo
+       en el último; y a un simple «gracias», el acuse, sin molestar a Juan. Decisión 177 (docs/decisiones/177-sin-revision-no-sale.md). */
+    if (red.sinRevision && ctx.modo === 'AUTO' && !ctx.ultimoIntento) return red;
+    if (!ctx.consultaJuan && !ctx.socioPedido && !(ctx.fotos || []).length && typeof chicoInocente_ === 'function' && chicoInocente_(String(ctx.texto || '').split('\n').filter(function (x) { return x.trim(); })))
+      return { texto: socioRespuestaMinima_(ctx, false), ok: true, problema: 'socio: acuse fijo (QA: ' + String(red.problema || '').slice(0, 120) + ')' };
     /* El borrador no pasó el control de calidad: sale la frase fija y la pregunta va a Juan con el borrador. */
     ctx.consultaJuan = (ctx.consultaJuan ? ctx.consultaJuan + ' · ' : '') + '¿Qué le respondo? Mi borrador no pasó el control de calidad (' + String(red.problema || 'revisar').slice(0, 160) + '): «' + String(red.texto || '').replace(/\s+/g, ' ').slice(0, 400) + '»';
     return { texto: socioRespuestaMinima_(ctx, true), ok: true, problema: 'socio: frase fija y consulta a Juan (QA: ' + String(red.problema || '').slice(0, 120) + ')' };

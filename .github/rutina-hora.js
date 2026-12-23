@@ -42,9 +42,10 @@ function caja(o) {
   const ctx = {
     console: { log() {}, warn() {}, error() {} }, JSON, Date: class extends Date { constructor(...a) { if (a.length) super(...a); else super(ahora); } static now() { return ahora; } }, Math, String, Number, Object, Array, RegExp, isNaN,
     CFG: { TZ: 'America/Guatemala', MODELO_CLASIFICADOR: 'clasificador', MODELO_REDACTOR: 'redactor', TAB_AUTOMEJORA: 'ALMA_AUTOMEJORA', HUB_URL: 'https://hub.prueba' },
-    Utilities: { formatDate: (d, tz, f) => { const g = new Date(d.getTime() - 6 * H).toISOString(); return f === 'H' ? String(+g.slice(11, 13)) : g.slice(0, 10); } },
+    Utilities: { formatDate: (d, tz, f) => { const g = new Date(d.getTime() - 6 * H).toISOString(); return f === 'H' ? String(+g.slice(11, 13)) : g.slice(0, 10); },
+      computeDigest: (a, t) => t, base64EncodeWebSafe: t => t, DigestAlgorithm: {}, Charset: {} },
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); } }) },
-    CacheService: { getScriptCache: () => ({ get: () => null, put() {} }) },
+    CacheService: { getScriptCache: () => ({ get: k => (o.cache && k in o.cache ? o.cache[k] : null), put: (k, v) => { if (o.cache) o.cache[k] = v; } }) },
     LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) },
     USO_REF_: '', s_: v => (v == null || typeof v === 'object') ? '' : String(v),
     hojaCrear_: (n, cab) => (sh = sh || hoja(cab)),
@@ -112,6 +113,23 @@ const base = (o) => Object.assign({ reservas: { 'res-1': activa }, hilos: { 'res
   c3.fila({ que: 'Confirmar con el equipo si se permiten mascotas en el apartamento' });
   c3.correr();
   ok(c3.enviados.length === 0, 'el modelo dice que no aplica → no sale');
+}
+/* 3b. Sin nada nuevo no se le vuelve a preguntar al modelo (ahorro, 23-dic-2026): vale su «no» y su propuesta de noche. */
+{ const cache = {}, no = { cache, modelo: () => '{"responder": false, "por_que": "depende de este caso"}' }, que = 'Confirmar con el equipo si se permiten mascotas en el apartamento';
+  const c = caja(base(no)); c.fila({ que }); c.correr(); c.correr(); c.correr();
+  ok(c.llamadas.length === 1, 'tres pasadas con lo mismo y un «no» → una sola pregunta al modelo (' + c.llamadas.length + ')');
+  const c2 = caja(base(Object.assign({}, no, { hilos: { 'res-1': hiloMascotas(MEDIODIA).concat([{ tipo: 'guest', texto: '¿Ya saben algo?', created: iso(MEDIODIA) }]) } }))); c2.fila({ que }); c2.correr();
+  ok(c2.llamadas.length === 1, 'un mensaje nuevo del huésped → se vuelve a preguntar');
+  const mudo = caja(base({ cache: {}, modelo: () => '' })); mudo.fila({ que }); mudo.correr(); mudo.correr();
+  ok(mudo.llamadas.length === 2, 'sin respuesta del modelo → no se recuerda y se intenta en la hora siguiente');
+  const ids = ['r1', 'r2', 'r3', 'r4', 'r5'], de5 = f => ids.reduce((o, id) => Object.assign(o, { [id]: f(id) }), {});
+  const c5 = caja(base({ cache: {}, reservas: de5(() => activa), hilos: de5(() => hiloMascotas(MEDIODIA)), modelo: () => '{"responder": false, "por_que": "x"}' }));
+  ids.forEach(id => c5.fila({ que, conv_id: id })); c5.correr(); const n1 = c5.llamadas.length; c5.correr();
+  ok(n1 === 4 && c5.llamadas.length === 5, 'cuatro «no» recordados no ocupan el cupo: en la hora siguiente se mira la quinta promesa (' + n1 + ' y ' + c5.llamadas.length + ')');
+  const cn = {}, noche = caja(base({ cache: cn, props: { RUTINA_HORA_RESPONDER: 'no' } })); noche.fila({ que }); noche.correr(); const r2 = noche.correr();
+  ok(noche.llamadas.length === 1 && r2.propuestas.length === 1, 'sin enviar, la misma propuesta se reusa');
+  const dia = caja(base({ cache: cn })); dia.fila({ que }); dia.correr();
+  ok(dia.llamadas.length === 1 && dia.enviados.length === 1, 'cuando ya se puede enviar, el mensaje se redacta de nuevo');
 }
 /* 4. Apagado o de noche: propuesta, sin enviar. */
 { const c = caja(base({ props: { RUTINA_HORA_RESPONDER: 'no' } }));

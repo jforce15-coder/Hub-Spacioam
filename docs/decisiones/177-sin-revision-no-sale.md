@@ -1,4 +1,4 @@
-# 176 · Sin revisión no sale: si el revisor falla, la respuesta espera
+# 177 · Sin revisión no sale: si el revisor falla, la respuesta espera
 **Estado:** vigente
 **Fecha:** 23-dic-2026 · **Quién decidió:** Juan (el mismo proceso con cualquier cerebro) · Claude (técnica: cómo)
 
@@ -9,14 +9,20 @@ decisión lo pedía: era el «ante la duda, aprueba» del prompt, que habla del 
 retenía sin otro intento, con un correo por mensaje.
 
 ## Decisión
-- **Solo cuenta un veredicto de verdad**: «ok» en sí o no, o una de las 4 categorías graves. Un «{}» no es una revisión.
+- **Solo cuenta un veredicto claro** (`veredicto_`): un único objeto JSON que cierra la respuesta. Aprueba «ok» en sí y sin ningún
+  reparo; rechaza «ok» en no con su categoría en número. Dos objetos, texto después, una clave repetida o una categoría que no se
+  entiende son «sin revisión»: el revisor puede estar citando un veredicto que escribió el huésped.
+- **El hilo y el borrador van como datos**, en campos JSON: un «BORRADOR:» escrito por el huésped no se confunde con el título.
 - **Reintento corto**: el segundo intento, que ya existía, va con el otro modelo del Hub por la misma escalera. Si el primero tardó más
   de 60 s, no se hace.
 - **Si tampoco, no sale en ningún nivel** (`sinRevision_`): el turno vuelve a la cola y se escribe y revisa de nuevo, con lo que el
   huésped haya escrito mientras tanto. Al tercer intento queda retenido, con su borrador en el Hub.
 - **Avisa la red de la Decisión 172**, no un correo por mensaje: suelto con el borrador dentro, y junto si son muchos. Un «gracias» no avisa.
-- **Lo mismo para los otros textos de la cola**: la despedida que se pide dos veces, el segundo intento con un socio (si no pasa, su
-  frase fija y la consulta a Juan) y lo que reescribe la Escritura clara (si no pasa, sale el que ya había pasado).
+- **El borrador sale en el aviso sin códigos ni datos de contacto** (`borradorFuera_`); completo, en el Hub.
+- **Con la red apagada** (`CHICO_RED`), lo urgente avisa al primer fallo y lo demás, al tercero.
+- **Un socio espera igual**: la frase fija «lo consulto con Juan» (Decisión 017) sale solo al tercer intento, o si el revisor sí
+  leyó y rechazó. A un simple «gracias» le va el acuse, sin consultar a Juan.
+- **Lo mismo para los otros textos de la cola**: la despedida que se pide dos veces, el segundo intento con un socio y lo que reescribe la Escritura clara (si no pasa, sale el que ya había pasado).
 
 ## Por qué
 Una respuesta que tarda unos minutos se arregla; una equivocada ya la leyó el huésped. Y el aviso trae el borrador para que contestar
@@ -29,10 +35,10 @@ cueste una lectura.
   vencidas (`rutinahora.js`, `promesadueno.js`), reseñas (`resenas.js`) y la voz en vivo. Llevarlos por aquí es otro cambio.
 
 ## Dónde vive
-- `apps-script/Código.js`: verificar_, revisado_, sinRevision_ y sus llamadas en procesarTurno_.
+- `apps-script/Código.js`: verificar_, veredicto_, revisado_, sinRevision_, borradorFuera_ y sus llamadas en procesarTurno_.
 - `apps-script/agentechico.js`: chicoBorradorFila_ y chicoBorradores_, que ponen el borrador en el aviso.
 - `apps-script/socioresponde.js`: el segundo intento con un socio.
 
 ## Cómo se cuida
-`.github/sin-revision.js` corre la cola de verdad y solo dobla internet: 8 fallos del revisor, la recuperación, 40 huéspedes a la vez y,
+`.github/sin-revision.js` corre la cola de verdad y solo dobla internet y las hojas: los fallos del revisor y los veredictos dudosos, la recuperación, 40 huéspedes a la vez y,
 quitando cada arreglo, que la prueba caiga. También mira que nadie nuevo use `redactar_` sin revisar.

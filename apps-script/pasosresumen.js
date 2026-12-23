@@ -84,6 +84,7 @@ var PASOS_FRASES_ = {
   borrador_claude: ['Dejé el borrador para Claudio', 'Quise dejar el borrador para Claudio'],
   cambio: ['Dejé casi listo un cambio', 'Quise terminar un cambio'],   // «Unido» es de GitHub y no se ve (Decisión 143)
   archivo: ['Mandé un archivo', 'Quise mandar un archivo'],
+  complemento: ['Sumé el dato a tu pedido', 'Quise sumar un dato a tu pedido'],
   consulta: ['Revisé un dato', 'Quise revisar un dato'],
   'consulta:codigo': ['Revisé el código de la puerta', 'Quise revisar el código de la puerta'],
   'consulta:pagos': ['Revisé los pagos', 'Quise revisar los pagos'],

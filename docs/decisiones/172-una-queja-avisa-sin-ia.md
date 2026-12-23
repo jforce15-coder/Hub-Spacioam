@@ -54,7 +54,7 @@ Las reglas no entienden todo lo que se puede escribir, pero no se caen con la IA
 menos, horas sin que nadie se entere. La sombra da números de verdad antes de que el agente chico le conteste a alguien.
 
 ## Lo que no se toca
-- Al huésped no se le manda nada desde aquí. `verificar_` (qué pasa si no contesta: Decisión 176), la guardia de envíos y ElevenLabs siguen igual.
+- Al huésped no se le manda nada desde aquí. `verificar_` (qué pasa si no contesta: Decisión 177), la guardia de envíos y ElevenLabs siguen igual.
 - Lo privado, la familia, el equipo y los contactos con ficha quedan fuera. Una regla sola no avisa de un WhatsApp sin reserva
   (espera al router). La red sí avisa, pero **sin nombre ni texto**: con la IA caída nadie revisó si es algo personal y el router
   lo da por «reserva». Dice «Alguien sin reserva escribió», con el Hub como enlace; en un aviso junto van contados, aunque sean todos.

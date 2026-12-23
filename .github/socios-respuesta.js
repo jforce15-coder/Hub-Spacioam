@@ -107,7 +107,7 @@ const turno = (x) => Object.assign({ ruta: 'socio', resId: 'wa:' + SOCIO, huespe
   ok(r2.ok && /Con gusto/.test(r2.texto), '4 · si el segundo intento escribe algo, sale eso');
   const cr = caja({ redactor: ['Sí, Rosa, ya quedó aprobado.'], revisor: { ok: false, sinRevision: true, problema: 'el revisor no contestó' } }), ctxr = turno({ texto: 'Gracias' });
   const rr = cr.X.socioNuncaSinRespuesta_(ctxr, { texto: '', ok: true, silencio: true });
-  ok(/Lo consulto con Juan/.test(rr.texto) && /ya quedó aprobado/.test(ctxr.consultaJuan), '4 · si ese segundo intento no pasa la revisión (o el revisor no contesta), sale la frase fija y el borrador va a Juan (Decisión 176)');
+  ok(/Lo consulto con Juan/.test(rr.texto) && /ya quedó aprobado/.test(ctxr.consultaJuan), '4 · si ese segundo intento no pasa la revisión (o el revisor no contesta), sale la frase fija y el borrador va a Juan (Decisión 177)');
   const c3 = caja();
   const ctx3 = turno();
   const r3 = c3.X.socioNuncaSinRespuesta_(ctx3, { texto: 'Claro, subimos el precio a partir de mañana.', ok: false, problema: 'confirma un cambio de precio' });

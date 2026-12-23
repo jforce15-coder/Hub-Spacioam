@@ -355,7 +355,7 @@ function chicoJunta_(t) {
 }
 function chicoFin_(conv) { return '\n\nContéstale tú: ' + chicoEnlace_(conv); }
 /* Alma sí escribió una respuesta, pero nadie la revisó (sinRevision_, Código.js): va en el aviso para que la persona la use o la
-   cambie. El borrador vive en la fila de la cola. Decisión 176 (docs/decisiones/176-sin-revision-no-sale.md). */
+   cambie. El borrador vive en la fila de la cola. Decisión 177 (docs/decisiones/177-sin-revision-no-sale.md). */
 function chicoBorradorFila_(v) {
   if (!/^(pendiente|borrador)$/.test(s_(v[C.estado]))) return '';
   try { var d = JSON.parse(v[C.datos] || '{}'); return d.sinRevision ? s_(d.borrador) : ''; } catch (e) { return ''; }
@@ -368,7 +368,7 @@ function chicoBorradores_(ds) {
   } catch (e) { console.error('chicoBorradores_: ' + e); }
   return out;
 }
-function chicoBorradorTexto_(t) { return '\n\nAlma escribió esta respuesta, pero no se pudo revisar y no salió. Léela antes de usarla:\n' + chicoCorta_(t, 1200); }
+function chicoBorradorTexto_(t) { return '\n\nAlma escribió esta respuesta, pero no se pudo revisar y no salió. Léela antes de usarla:\n' + borradorFuera_(chicoCorta_(t, 1200)); }
 /* El texto de lo que una regla reconoció. d.sinIA: Alma no está contestando ahora. */
 function chicoTextoRegla_(d, motivos) {
   return { asunto: '🔴 ALMA · un huésped necesita a una persona' + (d.prop ? ' · ' + d.prop : ''),

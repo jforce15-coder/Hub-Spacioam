@@ -2,7 +2,6 @@
 // Leerla pide el secreto LISTA_LLAVE (solo en Cloudflare).
 import { DurableObject } from 'cloudflare:workers';
 import PAGINA from './index.html';
-import NUEVA from './nueva.html';
 const SEG = { 'x-content-type-options': 'nosniff', 'referrer-policy': 'strict-origin-when-cross-origin', 'x-frame-options': 'DENY',
   'content-security-policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'" };
 const js = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...SEG } });
@@ -47,8 +46,8 @@ export default { async fetch(req, env) {
   }
   if (req.method !== 'GET' && req.method !== 'HEAD') return js({ ok: false }, 405);
   if (u.pathname === '/robots.txt') return new Response(u.hostname === 'ontai.app' ? 'User-agent: *\nAllow: /\n' : 'User-agent: *\nDisallow: /\n', { headers: SEG });
-  if (u.pathname !== '/' && u.pathname !== '/nueva') return Response.redirect(u.origin + '/', 302);
+  if (u.pathname !== '/') return Response.redirect(u.origin + '/', 302);
   const h = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'public, max-age=0, must-revalidate', ...SEG };
   if (u.hostname !== 'ontai.app' || u.pathname !== '/') h['x-robots-tag'] = 'noindex';
-  return new Response(req.method === 'HEAD' ? null : u.pathname === '/nueva' ? NUEVA : PAGINA, { headers: h });
+  return new Response(req.method === 'HEAD' ? null : PAGINA, { headers: h });
 } };

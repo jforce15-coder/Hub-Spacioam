@@ -14,7 +14,7 @@ const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
 const RAIZ = path.join(DIR, '..');
 let fallo = 0; const ok = (c, m) => { if (c) console.log('✓ ' + m); else { console.log('::error::' + m); fallo = 1; } };
 const fuente = fs.readFileSync(path.join(DIR, 'metapuerta.js'), 'utf8');
-const SECRETO = 'a1b2c3d4e5f60718293a4b5c6d7e8f90';
+const SECRETO = 'prueba-secreto-de-la-app-de-meta';
 const firmar = (buf, sec) => 'sha256=' + crypto.createHmac('sha256', sec || SECRETO).update(buf).digest('hex');
 const aBytes = buf => Array.from(buf).map(b => b > 127 ? b - 256 : b);   // como Utilities: bytes con signo
 
@@ -48,7 +48,7 @@ const sobre = (obj, firma) => { const buf = Buffer.from(JSON.stringify(obj), 'ut
   ok(JSON.parse(p.META_PUERTA_FIRMADO || '{}').whatsapp_business_account, '2. firma buena: anota que WhatsApp ya entra firmado');
   ok(ctx.metaPuertaFiltro_(sobre(WA, 'sha256=' + '0'.repeat(64))).cerrar === 'ignorado: firma', '2. firma inventada: se ignora');
   ok(ctx.metaPuertaFiltro_(sobre(WA, firmar(Buffer.from(JSON.stringify(IG))))).cerrar === 'ignorado: firma', '2. firma de otro cuerpo: se ignora');
-  ok(ctx.metaPuertaFiltro_(sobre(WA, firmar(Buffer.from(JSON.stringify(WA)), 'otro-secreto-0000000000000000000'))).cerrar === 'ignorado: firma', '2. firma con otro secreto: se ignora');
+  ok(ctx.metaPuertaFiltro_(sobre(WA, firmar(Buffer.from(JSON.stringify(WA)), 'prueba-otro-secreto-de-otra-app'))).cerrar === 'ignorado: firma', '2. firma con otro secreto: se ignora');
   ok(ctx.metaPuertaFiltro_(sobre(WA, '')).cerrar === 'ignorado: firma', '2. sobre sin firma: se ignora');
   ok(avisos.length === 1 && /WhatsApp/.test(avisos[0].texto) && !avisos[0].texto.includes(SECRETO), '2. a la 3.ª firma mala en una hora: un aviso al principal, sin el secreto');
   ctx.metaPuertaFiltro_(sobre(WA, '')); ctx.metaPuertaFiltro_(sobre(WA, ''));

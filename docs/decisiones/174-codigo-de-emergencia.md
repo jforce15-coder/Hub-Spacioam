@@ -18,10 +18,17 @@ limpieza, solo si al momento de enviar se cumple todo:
 3. Alma está encendida en general y en esa conversación, y en AUTO.
 4. La reserva, pedida otra vez a Hospitable, está confirmada (el estado completo: «not_accepted» no es «accepted»; «checkpoint»
    está en revisión y no cuenta) y tiene la misma propiedad y las mismas fechas.
-5. Está dentro de su estadía: de las 15:00 de su llegada a las 11:00 de su salida.
-6. No se le envió otro en la misma reserva. La marca se guarda antes de mandar; si no se pudo guardar, no se envía.
-7. No parece que ya entró. Manda lo último que dijo sobre la puerta.
+5. Está dentro de su estadía: de las 15:00 de su llegada a las 11:00 de su salida. Si lo único que falta es su hora de
+   entrada, se avisa y la espera sigue viva: a las 15:00 se vuelve a comprobar todo.
+6. No se le envió otro en la misma reserva. La marca se guarda antes de mandar; si no se pudo guardar, no se envía. Solo la
+   suelta un rechazo claro (400 o más): sin respuesta, se queda en «enviando», no sale otro y se avisa que pudo haber salido.
+7. No parece que ya entró ni que lo resolvió («nos abrieron», «ya no hace falta»). Manda lo último que dijo sobre la puerta.
 8. Sale por la plataforma de la reserva, o por WhatsApp solo si el número es el del titular.
+9. Justo antes de mandar, su fila de la cola sigue esperando en la hoja. Si una persona contestó desde el Hub mientras se
+   comprobaba, no sale nada y no se toca su estado.
+
+**Un mensaje nuevo abre otra espera** si no hay una abierta y ninguna persona contestó, aunque ya se haya avisado antes: tras un
+envío fallido, Hospitable sin responder o un falso «ya entró», el huésped nunca se queda sin espera.
 
 Si ya tiene un código vigente y no dijo que falla, con esas mismas reglas se le reenvía **ese**, sin gastar la marca. Uno que
 dijo que falla nunca se repite.
@@ -32,7 +39,8 @@ avisa por qué. A los 15 minutos de enviado, si ninguna persona contestó, se av
 «el de la quincena», nunca el número.
 
 El registro de llegada pendiente no lo frena: ya era así. Cuando el huésped pide su propio código y sigue vigente, Alma se lo
-repite en el momento (`codigoReenviar_`): eso es una respuesta y no pasa por aquí.
+repite en el momento (`codigoReenviar_`): eso es una respuesta y no pasa por aquí. Si es el código de la casa, y no su PIN de
+igloohome, se repite solo antes de las 11:00 de su salida y por el canal del titular (`emergenciaRepetirNo_`); si no, se avisa.
 
 ## Por qué
 Con dos envíos sueltos, cada regla había que escribirla dos veces y una de las dos se quedaba sin ellas. Con una sola función y
@@ -43,10 +51,11 @@ más abre una casa a quien no debe; un aviso de más solo cuesta mirarlo.
 - No mandes un código fuera de `emergenciaEnviar_`, ni quites una condición sin la palabra de Juan: este mensaje abre una casa.
 - No vuelvas `ctx.acceso` un sí o un no.
 - En el registro de lo que no salió no escribas «emergencia»: el Hub lo lee como «enviado».
+- No uses la marca de «ya se avisó» para cerrar o no abrir una espera: solo una persona la cierra.
 - Se apaga con EMERGENCIA_MIN en 0.
 - Lo revisa `.github/codigos-acceso.js` (casos «174»).
 
 ## Dónde vive
 - `apps-script/codigoemergencia.js`: la puerta, sus reglas, los pasos de la espera y la tarea para cambiar el código.
 - `apps-script/Código.js`: manejarRojo_ y manejarCodigo_ empiezan la espera; verificarRojo_ y verificarCodigo_ la siguen.
-- `apps-script/codigoaviso.js`: equipoRespondioCodigo_ (¿contestó una persona?) y el código vigente.
+- `apps-script/codigoaviso.js`: equipoRespondioCodigo_ (¿contestó una persona?), codigoAvisoPersona_ y el código vigente.

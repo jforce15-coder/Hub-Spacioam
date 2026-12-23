@@ -4,8 +4,8 @@
    «sigue marcando en rojo») abrió su propia revisión del código (manejarCodigo_) y cada una avisó por WhatsApp: Juan
    recibió «El huésped sigue sin su código…» a las 5:44, 5:56 y 5:58 pm, las dos últimas después de que él ya le había
    contestado en la conversación (5:56) y de mandarle un PIN nuevo a mano (5:58). Ahora:
-   · una revisión abierta, un aviso ya enviado o una respuesta del equipo cierran los mensajes siguientes sin aviso nuevo
-     durante CODIGO_UN_AVISO_SEG_;
+   · una revisión abierta o una respuesta del equipo cierran los mensajes siguientes sin aviso nuevo durante
+     CODIGO_UN_AVISO_SEG_. Que ya se haya avisado no basta: sin espera abierta y sin una persona, empieza otra (Decisión 174);
    · la revisión se cierra sola, sin aviso, si alguien del equipo contestó después de la contención;
    · si el PIN de igloohome que recibió vence antes de su salida, el aviso lo dice (pinVenceAntes_). */
 var CODIGO_UN_AVISO_SEG_ = 7200;
@@ -20,6 +20,16 @@ function codigoAvisoAbierto_(resId, sinRevision) {
   if (!resId) return '';
   var c = CacheService.getScriptCache(), tipos = sinRevision ? ['equipo', 'aviso'] : ['equipo', 'aviso', 'revision'];
   for (var i = 0; i < tipos.length; i++) { try { if (c.get('codaviso_' + tipos[i] + '_' + resId)) return CODIGO_AVISO_TXT_[tipos[i]]; } catch (e) {} }
+  return '';
+}
+/* ¿Ya contestó una persona desde el primer aviso? Solo eso deja sin espera a un mensaje nuevo: que ya se haya avisado no. */
+function codigoAvisoPersona_(resId, hilo) {
+  try {
+    var c = CacheService.getScriptCache(), de = function (t) { return Number(c.get('codaviso_' + t + '_' + resId)) || 0; };
+    if (de('equipo')) return CODIGO_AVISO_TXT_.equipo;
+    var desde = Math.min.apply(null, [de('revision'), de('aviso')].filter(Boolean).concat(Infinity));
+    if (desde < Infinity && equipoRespondioCodigo_(hilo, { resId: resId, contencionAt: new Date(desde).toISOString() })) return CODIGO_AVISO_TXT_.equipo;
+  } catch (e) { console.error('codigoAvisoPersona_: ' + e); }
   return '';
 }
 function codigoTextoNorm_(t) { return String(t || '').toLowerCase().replace(/[^a-z0-9áéíóúñü]/g, '').slice(0, 120); }
@@ -127,7 +137,8 @@ function codigoVigenteEnHilo_(hilo, o) {
   }
   if (o.checkout && hoy > String(o.checkout).slice(0, 10)) return null;
   var epi = null; try { if (typeof codigoEquipo_ === 'function' && o.propiedad) epi = codigoEquipo_(o.propiedad, hoy); } catch (e) { console.error('codigoVigenteEnHilo_: ' + e); }
-  if (c.temporal) return epi && epi.codigo === c.codigo ? Object.assign(c, { por_que: 'código de Epi vigente' }) : null;
+  c.casa = !!(epi && epi.codigo === c.codigo);   // abre la casa también después de su salida: se repite solo con las reglas de emergenciaRepetirNo_
+  if (c.temporal) return c.casa ? Object.assign(c, { por_que: 'código de Epi vigente' }) : null;
   return Object.assign(c, { por_que: 'código enviado en la conversación' });
 }
 /* La frase que pidió Juan, y el código otra vez. */
@@ -155,6 +166,14 @@ function codigoReenvioAplica_(ctx, hilo) {
 }
 function codigoReenviar_(sh, lider, otros, ctx, vig) {
   (otros || []).forEach(function (f) { set_(sh, f, { estado: 'agrupado', nota: 'ver fila ' + lider.fila }); });
+  /* El de la casa no se repite sin reglas: antes de las 11:00 de su salida y al titular. Su PIN de igloohome, siempre. */
+  var no = vig.casa || vig.temporal ? emergenciaRepetirNo_(ctx) : '';
+  if (no) {
+    ctx.nivel = 'AMARILLO'; ctx.razon = 'Pide otra vez el código de la casa y no se le repite: ' + no;
+    set_(sh, lider, { estado: 'escalado', nota: 'CÓDIGO · no se repite: ' + no });
+    avisarAdmins_('🔑🔴 ALMA · pide el código otra vez · ' + ctx.propiedad, 'El huésped ' + ctx.huesped + ' (' + ctx.codigo + ') pidió otra vez el código de la casa y ALMA no se lo repitió: ' + no + '. Atiéndelo tú.', true, ctx.resId);
+    return log_(ctx, '', 'CÓDIGO: no se repitió · ' + no + ' · persona avisada');
+  }
   var msg = codigoReenvioTexto_(ctx.idioma, vig.codigo), env = enviarCanal_(ctx, msg), bien = env.code >= 200 && env.code < 300;
   ctx.nivel = 'VERDE'; ctx.razon = 'Pide el código y ya se le había enviado (' + vig.por_que + '): se le reenvía el mismo';
   set_(sh, lider, { estado: bien ? 'respondido' : 'escalado', nota: 'CÓDIGO · ya enviado y vigente · ' + (bien ? 'reenviado' : 'FALLÓ ' + env.code) });

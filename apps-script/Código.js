@@ -1357,6 +1357,7 @@ function manejarRojo_(sh, lider, otros, ctx) {
     avisarRojo_(ctx, '🔴 ALMA ROJO · seguimiento · ' + ctx.propiedad, 'El huésped sigue escribiendo tras la contención.\n\n' + alerta, true);
     /* No puede entrar y ninguna fila cuenta sus 15 min (la contención fue por otra cosa o su espera ya se cerró): empieza aquí. */
     if (ctx.modo === 'AUTO' && cfg_('EMERGENCIA_MIN') > 0 && aplicaEmergencia_(ctx) && !emergenciaEsperaAbierta_(sh, ctx.resId, lider.fila)) {
+      codigoAvisoMarcar_(ctx.resId, 'revision', 1260);
       set_(sh, lider, { estado: 'esperando_rojo', proximo: new Date(ahora_().getTime() + cfg_('EMERGENCIA_MIN') * 60000).toISOString(), nota: 'ROJO · contención ya enviada · acceso: código de emergencia en ' + cfg_('EMERGENCIA_MIN') + ' min',
         datos: JSON.stringify(compacto_(ctx, { contencionAt: new Date().toISOString(), borrador: '', acceso: true, accesoTipo: ctx.acceso, formStatus: ctx.formStatus })) });
       return log_(ctx, '', 'ROJO: ya había contención · alerta al equipo · espera de ' + cfg_('EMERGENCIA_MIN') + ' min');
@@ -1371,14 +1372,16 @@ function manejarRojo_(sh, lider, otros, ctx) {
   }
 
   // AUTO
-  const emergencia = cfg_('EMERGENCIA_MIN') > 0 && aplicaEmergencia_(ctx);
+  const yaEspera = emergenciaEsperaAbierta_(sh, ctx.resId, lider.fila);   // la que espera a las 15:00 dura horas: una sola cuenta el código
+  const emergencia = cfg_('EMERGENCIA_MIN') > 0 && aplicaEmergencia_(ctx) && !yaEspera;
+  if (emergencia) codigoAvisoMarcar_(ctx.resId, 'revision', 1260);
   // Primera interacción: si es portería o falta el formulario, pedimos el registro de llegada (el código de
   // emergencia, si aplica, queda programado y sale solo si el problema persiste sin respuesta del equipo).
   const accesoForm = !!ctx.acceso && (ctx.acceso === 'edificio' || ctx.formStatus !== 'completo');
   /* Una sola contención por incidente: si ya se mandó una hace poco, no se repite (el equipo ya fue avisado). */
   const contencion = accesoForm ? contencionAcceso_(ctx) : ctx.contencionReciente ? '' : contencion_(ctx.idioma, ctx.ultimosNuestros, ctx.hiloTexto);
   const env = contencion ? enviarCanal_(ctx, contencion) : { code: 204 };
-  avisarRojo_(ctx, '🔴 ALMA ROJO · ' + ctx.propiedad, alerta + (accesoForm ? '\n\n⚠️ Acceso al ' + (ctx.acceso === 'edificio' ? 'EDIFICIO' : 'apartamento') + ' · registro de llegada: ' + ctx.formStatus.toUpperCase() + '. ALMA pidió el formulario primero' + (emergencia ? '; si nadie responde en ' + cfg_('EMERGENCIA_MIN') + ' min enviará el código de emergencia.' : '. Problema de portería: NO enviará código; si el edificio no tiene la reserva notificada, avísales tú.') : ''));
+  avisarRojo_(ctx, '🔴 ALMA ROJO · ' + ctx.propiedad, alerta + (accesoForm ? '\n\n⚠️ Acceso al ' + (ctx.acceso === 'edificio' ? 'EDIFICIO' : 'apartamento') + ' · registro de llegada: ' + ctx.formStatus.toUpperCase() + '. ALMA pidió el formulario primero' + (emergencia ? '; si nadie responde en ' + cfg_('EMERGENCIA_MIN') + ' min enviará el código de emergencia.' : yaEspera ? '. Ya hay una espera abierta para su código.' : '. Problema de portería: NO enviará código; si el edificio no tiene la reserva notificada, avísales tú.') : ''));
   const cancelados = pausarProgramados_(ctx.resId);
   const esperaSeg = emergencia ? Math.min(cfg_('ESPERA_ROJO_SEG'), cfg_('EMERGENCIA_MIN') * 60) : cfg_('ESPERA_ROJO_SEG');
   set_(sh, lider, {
@@ -1465,11 +1468,14 @@ function manejarCodigo_(sh, lider, otros, ctx, hilo) {
   if (ctx.modo === 'SOMBRA') { set_(sh, lider, { estado: 'sombra', nota: 'CÓDIGO pendiente' }); return log_(ctx, '', 'SOMBRA: alertaría a ambos administradores y revisaría el código en ' + min + ' min'); }
   /* Un solo aviso por reserva (7-nov, Estrella: cada mensaje suyo abría su propia revisión y Juan recibió la misma alerta
      tres veces, la última después de que él ya le había contestado). Los mensajes siguientes no abren otra (codigoaviso.js). */
-  const ya = codigoAvisoAbierto_(ctx.resId) || (emergenciaEsperaAbierta_(sh, ctx.resId, lider.fila) ? CODIGO_AVISO_TXT_.revision : '');
+  const abierta = emergenciaEsperaAbierta_(sh, ctx.resId, lider.fila), marca = codigoAvisoAbierto_(ctx.resId);
+  /* Sin espera abierta y sin una persona que contestara, un mensaje nuevo abre otra aunque ya se haya avisado (Decisión 174). */
+  const ya = codigoAvisoPersona_(ctx.resId, hilo) || (abierta || ctx.modo !== 'AUTO' ? marca : '');
   if (ya) { set_(sh, lider, { estado: 'escalado', nota: 'CÓDIGO · ' + ya + ' · sin aviso nuevo' }); return log_(ctx, '', 'CÓDIGO pendiente: ' + ya + ' · sin aviso nuevo'); }
   codigoAvisoMarcar_(ctx.resId, 'revision', (min + 15) * 60);
   avisarAdmins_('🔑 ALMA · el huésped no tiene su código · ' + ctx.propiedad, alerta, false, ctx.resId);
   if (ctx.modo !== 'AUTO') { set_(sh, lider, { estado: 'escalado', nota: 'CÓDIGO pendiente · solo alerta' }); return log_(ctx, '', 'CÓDIGO pendiente: alerta a ambos administradores'); }
+  if (abierta) { set_(sh, lider, { estado: 'escalado', nota: 'CÓDIGO · ' + CODIGO_AVISO_TXT_.revision }); return log_(ctx, '', 'CÓDIGO pendiente: alerta a ambos administradores · ' + CODIGO_AVISO_TXT_.revision); }
   const contencion = ctx.contencionReciente ? '' : contencion_(ctx.idioma, ctx.ultimosNuestros, ctx.hiloTexto);
   const env = contencion ? enviarCanal_(ctx, contencion) : { code: 204 };
   set_(sh, lider, {
@@ -1482,6 +1488,7 @@ function manejarCodigo_(sh, lider, otros, ctx, hilo) {
 function verificarCodigo_(sh, f) {
   const d = JSON.parse(f.v[C.datos] || '{}');
   const r = hiloConv_(d.resId);
+  if (!emergenciaSigue_(sh, f)) return;   // alguien contestó desde el Hub mientras se leía el hilo
   if (r.code !== 200) return reintentar_(sh, f, 'verificación código HTTP ' + r.code, 'esperando_codigo');
   if (!d.emergenciaAt && !d.reenvioAt && codigoEnviadoEnHilo_(r.hilo, d)) { set_(sh, f, { estado: 'escalado', nota: 'CÓDIGO · ya se envió' }); return log_(d, '', 'CÓDIGO: ya se envió · revisión cerrada'); }
   /* Alguien del equipo ya contestó en la conversación después de la contención (7-nov: Juan le escribió a Estrella a las
@@ -1500,11 +1507,11 @@ function verificarCodigo_(sh, f) {
     return log_(d, '', 'CÓDIGO sin atender: respaldo avisado');
   }
   const ya = codigoAvisoAbierto_(d.resId, true);
-  if (ya) { set_(sh, f, { estado: 'escalado', nota: 'CÓDIGO · ' + ya + ' · sin aviso nuevo' }); return log_(d, '', 'CÓDIGO: ' + ya + ' · sin aviso nuevo'); }
+  if (ya && (ya === CODIGO_AVISO_TXT_.equipo || !(min > 0))) { set_(sh, f, { estado: 'escalado', nota: 'CÓDIGO · ' + ya + ' · sin aviso nuevo' }); return log_(d, '', 'CÓDIGO: ' + ya + ' · sin aviso nuevo'); }
   /* A los 6 min solo se avisa al equipo. Decisión 174 (docs/decisiones/174-codigo-de-emergencia.md) */
   const pin = pinVenceAntes_(r.hilo, d.checkout);
   codigoAvisoMarcar_(d.resId, 'aviso');
-  avisarAdmins_('🔑🔴 ALMA · el huésped sigue sin su código · ' + d.propiedad, 'El huésped sigue sin su código y nadie le ha contestado. Hay que enviarlo ya.' + (min > 0 ? ' A los ' + min + ' min sin respuesta, ALMA le envía el código de emergencia.' : '') + quien + (pin ? '\n' + pinNota_(pin, d.checkout) : ''), true, d.resId);
+  if (!ya) avisarAdmins_('🔑🔴 ALMA · el huésped sigue sin su código · ' + d.propiedad, 'El huésped sigue sin su código y nadie le ha contestado. Hay que enviarlo ya.' + (min > 0 ? ' A los ' + min + ' min sin respuesta, ALMA le envía el código de emergencia.' : '') + quien + (pin ? '\n' + pinNota_(pin, d.checkout) : ''), true, d.resId);
   if (!(min > 0)) { set_(sh, f, { estado: 'escalado', nota: 'CÓDIGO · sigue sin enviarse · admins avisados' }); return log_(d, '', 'CÓDIGO: sigue sin enviarse · admins avisados'); }
   d.avisoAt = new Date().toISOString();
   set_(sh, f, { proximo: new Date(new Date(d.contencionAt).getTime() + min * 60000).toISOString(), nota: 'CÓDIGO · sigue sin enviarse · admins avisados · código de emergencia a los ' + min + ' min', datos: JSON.stringify(d) });
@@ -1514,6 +1521,7 @@ function verificarCodigo_(sh, f) {
 function verificarRojo_(sh, f) {
   const d = JSON.parse(f.v[C.datos] || '{}');
   const r = hiloConv_(d.resId);
+  if (!emergenciaSigue_(sh, f)) return;   // alguien contestó desde el Hub mientras se leía el hilo
   if (r.code !== 200) return reintentar_(sh, f, 'verificación ROJO HTTP ' + r.code, 'esperando_rojo');
   /* Atendido = contestó una persona; ni un automático ni Alma (codigoaviso.js). */
   if (equipoRespondioCodigo_(r.hilo, d)) return set_(sh, f, { estado: 'escalado', nota: 'ROJO atendido por el equipo' });
@@ -4878,16 +4886,18 @@ function hubResponder_(resId, texto, quien, canal, adj) {
   }
   if (!texto) texto = items.length === 1 ? (items[0].tipo === 'pdf' ? '📄 ' + items[0].nombre : '📷') : '📷 ' + items.length + ' adjuntos';
   const sh = hoja_(CFG.TAB_COLA);
-  let d = null;
+  let d = null, espera = false;
   if (sh.getLastRow() >= 2) {
     const vals = sh.getRange(2, 1, sh.getLastRow() - 1, COLA_HEADERS.length).getValues();
     vals.forEach((v, i) => {
       if (v[C.reservation_id] !== resId || FINALES.indexOf(v[C.estado]) !== -1) return;
       if (/^esperando_(rojo|codigo)$/.test(v[C.estado]) && emergenciaAutorSolo_(quien)) return;   // lo mandó Alma sola: quien no puede entrar sigue esperando a una persona (codigoemergencia.js)
+      if (/^esperando_(rojo|codigo)$/.test(v[C.estado])) espera = true;
       try { d = d || (v[C.datos] ? JSON.parse(v[C.datos]) : null); } catch (e) {}
       set_(sh, { fila: i + 2, v: v }, { estado: 'respondido', nota: 'respondido por el equipo desde el hub' });
     });
   }
+  emergenciaAtendida_(resId, quien, espera);
   if (d) {
     d.modo = 'HUB'; d.respondidoPor = quien || 'Equipo';
     log_(d, texto, 'ENVIADO por el equipo desde el hub' + (quien ? ' · ' + quien : ''));
@@ -5678,6 +5688,7 @@ function hubResponderWa_(resId, texto, quien, wa, adj) {
   if (!num) return { ok: false, error: 'sin_numero' };
   if (ad.items.length) {   // fotos o PDF del «+» (adjuntos.js): solo dentro de las 24 h
     const ra = adjEnviarWa_(num, texto, ad.items, resId, String(quien || 'Equipo').slice(0, 80)); if (!ra.ok) return { ok: false, error: ra.error };
+    emergenciaAtendida_(resId, quien);
     try { CacheService.getScriptCache().removeAll(['hf_' + resId]); } catch (e) {}
     try { promesasCumplir_(resId, quien || 'Equipo'); } catch (e) {}
     try { decisionAlResponder_(resId, quien || 'Equipo'); } catch (e) {}
@@ -5687,6 +5698,7 @@ function hubResponderWa_(resId, texto, quien, wa, adj) {
   const ultG = waHilo_(resId).filter(m => m.tipo === 'guest' && !m.llamada).pop() || {};
   const w = waResponder_(num, texto, resId, String(quien || 'Equipo').slice(0, 80), idiomaDe_(ultG.texto || ''), pre.huesped || ultG.nombre || '');
   if (!w.ok) return { ok: false, error: w.error };
+  emergenciaAtendida_(resId, quien);
   try { CacheService.getScriptCache().removeAll(['hf_' + resId]); } catch (e) {}
   try { promesasCumplir_(resId, quien || 'Equipo'); } catch (e) {}
   try { decisionAlResponder_(resId, quien || 'Equipo'); } catch (e) {}

@@ -215,7 +215,7 @@ function bandejaCorreos_(marcas) {
 
 /* ── La lista (op «lista»): solo hojas y caché, nada de internet. ── */
 function bandejaPersonas_(q) {
-  var filas = []; try { filas = hubInbox_(); } catch (e) { console.error('bandeja hubInbox_: ' + e); }
+  var filas = q.filas || []; if (!q.filas) { try { filas = hubInbox_(); } catch (e) { console.error('bandeja hubInbox_: ' + e); } }   // q.filas: la bandeja ya leída (hojita.js)
   filas = filas.filter(function (o) { return !/^op:/.test(o.conv_id); });
   var marcas = personasMarcas_();
   if (q.principal) { try { filas = filas.concat(bandejaCorreos_(marcas)); } catch (e) { console.error('bandejaCorreos_: ' + e); } }

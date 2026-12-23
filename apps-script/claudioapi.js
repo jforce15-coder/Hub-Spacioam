@@ -91,6 +91,7 @@ function claudioApiUsado_(m) {
 function claudioApiDisparar_(pedido, nivel) {
   nivel = nivel === 'sencillo' ? 'sencillo' : 'complejo';   // pedido.plan: la ejecución de un plan que armó la rutina (modo hibrido)
   if (!pedido || !/^pc\d{6,20}$/.test(String(pedido.id || ''))) return { ok: false, nivel: nivel, error: 'pedido sin id' };
+  if (iaLimiteActivo_()) return { ok: false, nivel: nivel, error: 'la API de Claude llegó a su límite de uso' };
   var soltar = null;
   try {
     soltar = candadoTomar_(20000, { lanzar: true });
@@ -108,7 +109,8 @@ function claudioApiDisparar_(pedido, nivel) {
 /* Lo que llega del workflow (doPost: body.claudio), con la llave compartida.
      pedido → el pedido completo (el workflow lo pasa a Claude sin imprimirlo)
      costo  → { id, usd }: lo que costó de verdad; libera lo apartado
-     fallo  → { id, motivo }: si Claude no alcanzó a responder, el Hub responde «No se pudo» por él */
+     fallo  → { id, motivo, limite? }: con «limite» (la cuenta llegó a su límite de uso; la fecha en que vuelve, o «sin fecha»)
+              el pedido vuelve a la espera y sale por el plan o al volver la API; si no, y Claude no alcanzó a responder, el Hub responde «No se pudo» por él */
 function claudioApiWorkflow_(b) {
   b = b || {};
   var llave = paraAlmaAvisoLlave_(); if (!llave) return { ok: false, error: 'el Hub no tiene la llave' };
@@ -135,12 +137,17 @@ function claudioApiWorkflow_(b) {
   if (b.claudio === 'fallo') {
     if (!crudo) return { ok: false, error: 'el pedido ya no está' };
     var ped = JSON.parse(crudo), motivo = String(b.motivo || 'el trabajo se cortó').replace(/\s+/g, ' ').slice(0, 300);
+    if (b.limite) iaLimiteAnotar_(Date.parse(String(b.limite)) || 0, false);   // antes de reenviarlo: la API ya no cuenta como libre
     /* Se cortó a medias: con su relevo, lo sigue otro cerebro en vez de un «No se pudo» (claudiorelevo.js). Decisión 149 (docs/decisiones/149-un-solo-claudio.md) */
     try {
       var q = ped.micro ? claudioRelevoRetomar_(String(ped.micro.id), id) : 'no';
       if (q === 'retomado') return { ok: true, avisado: false, retomado: true };
       if (q === 'reintenta') return { ok: false, error: 'reintenta' };   // claudio.py insiste; si no, lo ve claudioRelevoRevisar_
     } catch (e) { console.error('claudioRelevoRetomar_: ' + e); }
+    if (b.limite) {   // no es un fallo del pedido: a la espera. Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md)
+      var w = paraClaudeAEspera_([id]); if (!w.ok) return { ok: false, error: 'reintenta' };
+      if (w.en_espera.length) return { ok: true, avisado: false, retomado: true };
+    }
     /* Con la llave de un solo uso del pedido: si Claude ya respondió, la llave ya no sirve y no se dice nada dos veces. */
     var r = paraClaudeRespuesta_({ id: id, llave: ped.llave, estado: 'fallo', voz: 'Claudio no pudo terminar este pedido. Te dejo el motivo en el chat.',
       detalle: 'Claudio (por la API) no pudo terminar: ' + motivo + '.\nEl pedido sigue guardado: dímelo otra vez y lo vuelve a intentar.' });
@@ -267,7 +274,7 @@ function claudioApiEjecutarPlan_(b) {
   if (donde.nivel !== 'api') {
     claudioNivelAvisar_(ped, donde);
     return { ok: false, ejecutalo_tu: true, error: donde.por,
-      instruccion: 'El tope del mes de la API está lleno: NO respondas «No se pudo». Ejecuta tú este mismo plan, completo, en esta sesión (rama, PR, revisiones y unir como siempre) y responde a Alma con la llave del pedido como siempre.' };
+      instruccion: 'La API no puede ahora (' + donde.por + '): NO respondas «No se pudo». Ejecuta tú este mismo plan, completo, en esta sesión (rama, PR, revisiones y unir como siempre) y responde a Alma con la llave del pedido como siempre.' };
   }
   return claudioApiDisparar_(ped, b.nivel === 'complejo' ? 'complejo' : 'sencillo');
 }
@@ -289,7 +296,7 @@ function claudioModoFijar_(modo) {
 function claudioApiEstado_() {
   var m = claudioApiMes_();
   return { ok: true, modo: claudioModo_(), elegido: claudioModoElegido_(), fabrica: claudioModoFabrica_(), cambio: CLAUDIO_MODO_CAMBIO_,
-    mes: m.mes, usado: claudioApiUsado_(m), cobrado: m.usd, corriendo: Object.keys(m.corriendo), estimados: m.estimados, tope: claudioApiTope_(), tope_de_juan: claudioTopeJuan_() > 0, tope_lleno: !claudioApiLibre_(),
+    mes: m.mes, usado: claudioApiUsado_(m), cobrado: m.usd, corriendo: Object.keys(m.corriendo), estimados: m.estimados, tope: claudioApiTope_(), tope_de_juan: claudioTopeJuan_() > 0, tope_lleno: !claudioApiCabe_(),
     donde: claudioDonde_(claudioDondeEstado_('pedido', null)),
     plan_lleno_hasta: claudioPlanLleno_() ? new Date(claudioPlanLlenoHasta_()).toISOString() : '', esperando_rutina: Object.keys(claudioEspera_()) };
 }

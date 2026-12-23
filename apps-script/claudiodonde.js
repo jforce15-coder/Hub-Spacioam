@@ -28,43 +28,47 @@ var CLAUDIO_TRABADO_MS_ = 60 * 60000;           // un pedido «pendiente» sin s
 var CLAUDIO_TRABADOS_TANDA_ = 2;                // por pregunta del workflow (cada 20 min)
 
 /* LA FUNCIÓN ÚNICA (pura; la prueba .github/claudio-respaldo.js).
-   s: { modo: claude_code|hibrido|tokens, etapa: 'pedido'|'ejecutar'|'trabado', apiLibre, planLleno, rutinaLlave,
+   s: { modo: claude_code|hibrido|tokens, etapa: 'pedido'|'ejecutar'|'trabado', apiLibre, apiLimite (la cuenta de Claude
+        llegó a su límite de uso: explica por qué la API no está libre), planLleno, rutinaLlave,
         fueraDelToken }
    → { nivel: plan|api|github|espera, forma: orquestar|completo|ejecutar, cambio (no es el camino de siempre), por } */
 function claudioDonde_(s) {
   s = s || {};
   var api = !!s.apiLibre, plan = !s.planLleno && !!s.rutinaLlave, modo = s.modo || 'hibrido';
+  var sinApi = s.apiLimite ? 'la API de Claude llegó a su límite de uso' : 'el tope del mes de la API está lleno';
   var sinPlan = s.planLleno ? 'el plan de Claude Code está lleno' : 'la rutina de Claude Code no tiene su llave';
   var espera = function (por) { return { nivel: 'espera', forma: '', cambio: true, por: por }; };
   /* Google no deja salir al Hub: solo el workflow de GitHub puede lanzarlo, y solo por la API. */
   if (s.etapa === 'trabado') return api ? { nivel: 'github', forma: 'completo', cambio: true, por: 'Google no dejó salir el pedido: lo lanza GitHub' }
-    : espera('Google no deja salir el pedido y el tope del mes de la API está lleno');
+    : espera('Google no deja salir el pedido y ' + sinApi);
   /* La rutina ya armó el plan (hibrido): la API lo ejecuta; si el tope está lleno, lo ejecuta la misma rutina. */
   if (s.etapa === 'ejecutar') return api ? { nivel: 'api', forma: 'ejecutar', cambio: false, por: '' }
-    : { nivel: 'plan', forma: 'ejecutar', cambio: true, por: 'el tope del mes de la API está lleno: lo ejecuta Claude Code con tu plan' };
+    : { nivel: 'plan', forma: 'ejecutar', cambio: true, por: sinApi + ': lo ejecuta Claude Code con tu plan' };
   if (modo === 'tokens') {
     if (api) return { nivel: 'api', forma: 'completo', cambio: false, por: '' };
-    return plan ? { nivel: 'plan', forma: 'completo', cambio: true, por: 'el tope del mes de la API está lleno: lo hace Claude Code con tu plan' }
-      : espera('el tope del mes de la API está lleno y ' + sinPlan);
+    return plan ? { nivel: 'plan', forma: 'completo', cambio: true, por: sinApi + ': lo hace Claude Code con tu plan' }
+      : espera(sinApi + ' y ' + sinPlan);
   }
   if (plan) {
     if (modo === 'claude_code') return { nivel: 'plan', forma: 'completo', cambio: false, por: '' };
     if (s.fueraDelToken) return { nivel: 'plan', forma: 'completo', cambio: false, por: '' };   // Decisión 011: su repo no está en el token
     return api ? { nivel: 'plan', forma: 'orquestar', cambio: false, por: '' }
-      : { nivel: 'plan', forma: 'completo', cambio: true, por: 'el tope del mes de la API está lleno: lo hace completo Claude Code con tu plan' };
+      : { nivel: 'plan', forma: 'completo', cambio: true, por: sinApi + ': lo hace completo Claude Code con tu plan' };
   }
   return api ? { nivel: 'api', forma: 'completo', cambio: true, por: sinPlan }
-    : espera(sinPlan + ' y el tope del mes de la API también');
+    : espera(sinPlan + ' y ' + (s.apiLimite ? sinApi : 'el tope del mes de la API también'));
 }
 
 /* El estado de hoy para claudioDonde_ (lee propiedades; nada de internet). */
 function claudioDondeEstado_(etapa, pedido) {
   var P = PropertiesService.getScriptProperties();
-  return { modo: claudioModo_(), etapa: etapa, apiLibre: claudioApiLibre_(), planLleno: claudioPlanLleno_(),
+  return { modo: claudioModo_(), etapa: etapa, apiLibre: claudioApiLibre_(), apiLimite: !!iaLimiteActivo_(), planLleno: claudioPlanLleno_(),
     rutinaLlave: !!(P.getProperty('CLAUDE_RUTINA_TOKEN') || P.getProperty('CLAUDE_RUTINA_TOKEN_SENCILLO')),
     fueraDelToken: pedido ? claudioFueraDelToken_(pedido) : false };
 }
-function claudioApiLibre_() {
+/* Libre = cabe en el tope del Hub y la cuenta de Claude no está en su límite de uso (la marca de ia.js; son la misma cuenta). */
+function claudioApiLibre_() { return !iaLimiteActivo_() && claudioApiCabe_(); }
+function claudioApiCabe_() {
   try { var m = claudioApiMes_(); return claudioApiUsado_(m) + CLAUDIO_API_RESERVA_ <= claudioApiTope_(); } catch (e) { return false; }
 }
 /* Pura: por qué los pedidos nuevos no empiezan, en una línea para el Progreso de cada pedido; '' si pueden empezar.
@@ -137,7 +141,7 @@ function claudioTrabados_(ahora) {
       if (!trabada(r)) continue;
       if (claudioRelevoOcupado_({ id: id, micro: { id: String(r[C.micro] || '') } })) continue;   // otro cerebro tiene ese trabajo: no salen dos. Decisión 149 (docs/decisiones/149-un-solo-claudio.md)
       if (claudioFueraDelToken_({ app: String(r[C.app]), titulo: String(r[C.titulo]), instruccion: String(r[C.detalle]) })) continue;   // la API no escribe en su repo (Decisión 011)
-      var donde = claudioDonde_({ etapa: 'trabado', apiLibre: claudioApiLibre_() });
+      var donde = claudioDonde_({ etapa: 'trabado', apiLibre: claudioApiLibre_(), apiLimite: !!iaLimiteActivo_() });
       claudioNivelAvisar_({ id: id, titulo: String(r[C.titulo]) }, donde);
       if (donde.nivel !== 'github') { out.motivo = donde.por; break; }
       var armado = paraClaudeArmarFila_(r, C, hubUrl, sh, ini + i);

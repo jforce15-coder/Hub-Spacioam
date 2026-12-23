@@ -163,6 +163,8 @@ var MENSAJE_ACCION_ = {
   promesa_vencida: [{ texto: 'Ver la conversación', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   /* Claudio sin dónde trabajar: ni el plan ni la API (claudiodonde.js). Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md) */
   claudio_espera: [{ texto: 'Ver el gasto', ir: true, recomendada: true }, MENSAJE_LUEGO_],
+  /* La cuenta de Claude llegó a su límite de uso (ia.js) */
+  ia_limite: [{ texto: 'Ver el aviso', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   /* La reserva de cupo para huéspedes del cupo de Google en peligro (cupodonde.js). Decisión 133 (docs/decisiones/133-reserva-de-huespedes-y-fondo-en-github.md) */
   cupo_huespedes: [{ texto: 'Ver qué gasta', ir: true, recomendada: true }, MENSAJE_LUEGO_],
   cuatro_necesita: [{ texto: 'Ver y decidir', ir: true, recomendada: true }, MENSAJE_LUEGO_],

@@ -7,6 +7,7 @@
    4. los dos fallan → peldaño 3 (ia_caido); Google 403/404 → 30 min sin intentarlo; IA_RESPALDO = 0 lo apaga;
    5. la reserva del cupo no es un fallo de Claude: se lanza;
    6. la cola: guarda una vez el mismo pedido, programa el disparador y lo termina cuando vuelve la cabeza;
+   8. el límite de uso de la cuenta: sube, un solo aviso por episodio, la cola no vence antes de la fecha de regreso;
    7. nadie llama a api.anthropic.com/v1/messages por fuera de ia.js; el chat usa el peldaño 3; el robot tiene sus acciones.
    node .github/ia-escalera.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
@@ -17,7 +18,7 @@ const leer = f => fs.readFileSync(path.join(DIR, f), 'utf8');
 function caja(o) {
   o = o || {};
   const props = Object.assign({ ANTHROPIC_KEY: 'k', BQ_PROYECTO: 'proyecto-hub', BQ_CUENTA: '{}' }, o.props || {});
-  const cache = {}, llamadas = [], disparadores = [];
+  const cache = {}, llamadas = [], disparadores = [], esperas = [];
   let ahora = Date.parse('2026-12-03T10:00:00Z');
   const respuestas = { directo: o.directo || [], google: o.google || [] };
   const sacar = (l, def) => (l.length > 1 ? l.shift() : l.length ? l[0] : def);
@@ -26,7 +27,8 @@ function caja(o) {
     Date: class extends Date { constructor(...a) { if (a.length) super(...a); else super(ahora); } static now() { return ahora; } },
     CFG: { MODELO_CLASIFICADOR: 'claude-haiku-4-5-20251001' },
     CUPO_RESERVA_ERROR_: 'reserva del cupo', CUPO_RESERVA_VOZ_ERROR_: 'reserva de voz',
-    Utilities: { formatDate: () => '2026-12-03' },
+    Utilities: { formatDate: (d, z, f) => (/HH/.test(f) ? new Date(d.getTime() - 6 * 3600000).toISOString().slice(0, 16).replace('T', ' ') : '2026-12-03') },
+    CALENDARIO_MESES_: ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); } }) },
     CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); }, remove: k => { delete cache[k]; } }) },
     cerConfig_: () => (props.BQ_CUENTA ? { proyecto: props.BQ_PROYECTO, email: 'x', llave: 'y' } : null),
@@ -42,11 +44,11 @@ function caja(o) {
       return { getResponseCode: () => codigo, getContentText: () => (typeof texto === 'string' ? texto : '{"content":[{"type":"text","text":"ok"}]}') };
     },
     ScriptApp: { getProjectTriggers: () => disparadores.map(h => ({ getHandlerFunction: () => h })), deleteTrigger() {},
-      newTrigger: h => ({ timeBased: () => ({ after: () => ({ create: () => disparadores.push(h) }) }) }) }
+      newTrigger: h => ({ timeBased: () => ({ after: ms => ({ create: () => { disparadores.push(h); esperas.push(ms / 60000); } }) }) }) }
   };
   vm.createContext(ctx);
   vm.runInContext(leer('ia.js'), ctx);
-  Object.assign(ctx, { props, cache, llamadas, disparadores, mover: ms => { ahora += ms; } });
+  Object.assign(ctx, { props, cache, llamadas, disparadores, esperas, mover: ms => { ahora += ms; } });
   return ctx;
 }
 const CUERPO = { model: 'claude-opus-5-5', max_tokens: 100, fallbacks: 'default', messages: [{ role: 'user', content: 'hola' }],
@@ -149,6 +151,51 @@ for (const [cod, txt, nombre] of [[529, '{}', 'saturado (529)'], [500, '{}', 'ca
   ok(hechos.length === 0 && JSON.parse(c.props.IA_COLA).length === 1, '6. sin cabeza todavía: el pedido sigue en la cola');
   c.iaColaRetomar();   // volvió (200)
   ok(hechos.join('|') === 'revisa los ingresos|tarjeta:listo' && JSON.parse(c.props.IA_COLA).length === 0, '6. volvió la cabeza: lo termina y deja la tarjeta (spSalida_)');
+}
+/* 8 · el límite de uso de la cuenta (22-dic-2026) */
+{
+  const LIM = [400, '{"type":"error","error":{"type":"invalid_request_error","message":"You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC."}}'];
+  const VUELVE = Date.parse('2027-01-01T00:00:00Z'), H = 3600000, adm = { email: 'a@x' };
+  const armar = (directo, google, puesto) => {
+    const c = caja({ directo, google: google || [[429, '{}']] }), avisos = [], hechos = [], palabras = [];
+    c.mover(Date.parse('2026-12-23T02:26:00Z') - Date.parse('2026-12-03T10:00:00Z'));
+    Object.assign(c, { agPrincipal_: () => adm, avisoPonerPuesto_: (a, tipo, d, id, o) => { avisos.push({ tipo, d, id, o }); return { puesto: puesto ? puesto() : true }; },
+      adminsOp_: () => [adm], opAgente_: (a, p) => { const j = c.iaMensajes_(CUERPO).getResponseCode() === 200; hechos.push(p); return { respuesta: j ? 'listo' : c.IA_NO_PUDE_, hechas: [] }; },
+      envioFondoPoner_: l => palabras.push(l[0]), envioFondoCerrar_() {}, envioSinMarca_: t => t, ENVIO_FONDO_: null, spSalida_: (a, o) => hechos.push('tarjeta:' + o.r.respuesta), SP_SALIDA_: null, AGENTE_CANAL_: '', AGENTE_TEXTO_: '', AGENTE_PEDIDO_: '' });
+    return Object.assign(c, { avisos, hechos, palabras, cola: () => JSON.parse(c.props.IA_COLA || '[]') });
+  };
+  ok(armar([LIM], [200]).iaMensajes_(CUERPO).peldano === 2, '8. límite de uso (400) → sube a Google como el saldo');
+  let c = armar([LIM]);
+  for (let i = 0; i < 6; i++) c.iaMensajes_(CUERPO);
+  ok(c.IA_ULTIMO_.peldano === 3 && c.avisos.length === 1 && c.avisos[0].tipo === 'ia_limite' && c.avisos[0].d.vuelve === '31 de diciembre a las 18:00' && c.avisos[0].d.desde === '22 de diciembre a las 20:26', '8. sin respaldo → peldaño 3 y UN aviso con desde y hasta cuándo');
+  const e = c.iaEscaleraEstado_();
+  ok(/límite de uso/.test(e.motivo) && e.limite.vuelve === '2027-01-01T00:00:00.000Z' && !/You have|regain/.test(JSON.stringify(e)), '8. ia_escalera_estado dice el motivo y la fecha, sin el texto de la cuenta');
+  c.iaColaPoner_(adm, 'revisa los ingresos', 'chat');
+  ok(c.cola()[0].vuelve === VUELVE && c.esperas.pop() === 180, '8. la cola guarda la fecha de regreso y mira cada 3 h, no cada 15 min');
+  c.mover(5 * 24 * H); c.iaColaRetomar();
+  ok(c.cola().length === 1 && !c.hechos.length && c.avisos.length === 1, '8. a los 5 días sigue en la cola, sin otro aviso');
+  c.mover(VUELVE - c.Date.now() - 30 * 60000); c.iaColaRetomar();
+  ok(c.esperas.pop() === 32, '8. cerca del regreso mira justo al volver');
+  c.uf_ = () => ({ getResponseCode: () => 200, getContentText: () => '{}' });
+  c.mover(H); c.iaColaRetomar();
+  ok(/^revisa los ingresos\n\n\(Este pedido es del 22 de diciembre/.test(c.hechos[0]) && c.hechos[1] === 'tarjeta:listo' && !c.cola().length && c.palabras[0] === '', '8. al volver lo hace (no lo da por vencido) y un envío viejo pide su sí otra vez');
+  ok(!c.iaLimiteActivo_() && !c.iaEscaleraEstado_().motivo, '8. Claude contestó: se acabó el episodio');
+  c = armar([LIM, LIM, 200]); c.iaMensajes_(CUERPO); c.iaColaPoner_(adm, 'x', 'chat'); c.iaMensajes_(CUERPO); c.iaMensajes_(CUERPO);
+  ok(!c.iaLimiteActivo_() && c.esperas.pop() === 1, '8. si Juan sube el límite, la primera respuesta suelta la cola en 1 min');
+  c = armar([LIM, 200, LIM]); c.iaMensajes_(CUERPO); c.iaMensajes_(CUERPO); c.mover(H); c.iaMensajes_(CUERPO);
+  ok(c.avisos.length === 2 && c.avisos[0].id !== c.avisos[1].id, '8. otro episodio, otro aviso');
+  let n = 0; c = armar([LIM], null, () => ++n > 1); c.iaMensajes_(CUERPO); c.iaMensajes_(CUERPO); c.mover(11 * 60000); c.iaMensajes_(CUERPO); c.iaMensajes_(CUERPO);
+  ok(c.avisos.length === 2, '8. si el aviso no quedó puesto, se intenta otra vez a los 10 min y ya no más');
+  c = armar([200, LIM]); c.iaColaPoner_(adm, 'revisa los ingresos', 'chat'); c.iaColaRetomar();
+  ok(c.cola().length === 1 && c.cola()[0].vuelve === VUELVE && !c.hechos.some(x => /tarjeta/.test(x)), '8. si se cae a medias sin haber hecho nada, el pedido vuelve a la cola');
+  c = armar([529]); c.iaColaPoner_(adm, 'x', 'chat'); c.mover(7 * H); c.uf_ = () => ({ getResponseCode: () => 200, getContentText: () => '{}' }); c.iaColaRetomar();
+  ok(/quedó sin hacer/.test(c.hechos[0]), '8. en una caída corriente, a las 6 h vence como siempre');
+  c = armar([LIM]); let puestos = 0; for (let i = 0; i < 30; i++) if (c.iaColaPoner_(adm, 'pedido ' + i, 'chat')) puestos++;
+  ok(puestos === 25 && c.cola()[0].pedido === 'pedido 0', '8. llena, dice que no: nunca suelta en silencio uno prometido');
+  c = armar([LIM]); puestos = 0; for (let i = 0; i < 30; i++) if (c.iaColaPoner_(adm, i + 'ñ'.repeat(1400), 'chat')) puestos++;
+  ok(puestos > 0 && Buffer.byteLength(c.props.IA_COLA) <= 8500, '8. la cola nunca pasa del tamaño de una propiedad');
+  ok(!c.iaLimiteLeer_(400, '{"error":{"message":"messages: field required"}}') && !c.iaLimiteLeer_(429, '{"error":{"message":"This request would exceed your rate limit"}}') && !c.iaLimiteLeer_(200, LIM[1]) && c.iaLimiteLeer_(400, 'You have reached your specified API usage limits.').vuelve === 0, '8. solo el límite de uso, no otro 400 ni el límite por minuto');
+  ok(/IA_SIN_CEREBRO_LLENA_ : IA_NO_PUDE_/.test(leer('agente.js')), '8. sin cerebro y con la cola llena, el chat lo dice');
 }
 /* 7 */
 {

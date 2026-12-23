@@ -93,4 +93,24 @@ ok(/def hub_seguro/.test(py)&&/hub_seguro\(\{'claudio': 'costo'/.test(py)&&/hub_
   t=R('claudioTrabados_()');
   ok(t.ids.length===0&&/tope/.test(t.motivo)&&filas[3][col('estado')]==='pendiente','5 · Google sin cupo y el tope lleno: espera, no toma nada');
 }
+/* 6 · el límite de uso de la cuenta de Claude (22-dic-2026): la API no cuenta como libre mientras dure */
+{
+  ctx.cupoAgotado_=()=>false;mem.CLAUDIO_API_MES=JSON.stringify({mes,usd:10,corriendo:{}});delete mem.IA_LIMITE;delete mem.CLAUDIO_ESPERA_AVISO;disp=[];
+  ok(R('claudioApiLibre_()'),'6 · sin límite, con cupo en el tope: la API está libre');
+  const aEspera=ctx.paraClaudeAEspera_,ids=[];ctx.paraClaudeAEspera_=l=>{ids.push(...l);return{ok:true,en_espera:l}};
+  const vuelve=new Date(Date.now()+5*864e5).toISOString();cache.claudioApi_pc1234567=JSON.stringify({id:'pc1234567',llave:'LL'});
+  let f=R("claudioApiWorkflow_({claudio:'fallo',llave:'K',id:'pc1234567',motivo:'x',limite:'"+vuelve+"'})");
+  ok(f.ok&&f.retomado&&ids[0]==='pc1234567'&&!R('claudioApiLibre_()'),'6 · Claudio encontró el límite: el pedido vuelve a la espera y la API deja de estar libre');
+  ctx.paraClaudeAEspera_=aEspera;
+  let q=D(R("claudioDondeEstado_('pedido',null)"));
+  ok(q.nivel==='plan'&&q.forma==='completo'&&/límite de uso/.test(q.por),'6 · con el plan libre, va al plan y dice por qué');
+  q=D({modo:'hibrido',etapa:'pedido',apiLibre:false,apiLimite:true,planLleno:true,rutinaLlave:true});
+  ok(q.nivel==='espera'&&/límite de uso/.test(q.por)&&!/tope/.test(q.por),'6 · con el plan lleno, espera; no manda a Juan a subir el tope');
+  ok(!R("claudioApiDisparar_({id:'pc1234567'},'complejo')").ok&&!disp.length&&R('claudioApiEstado_()').tope_lleno===false,'6 · nada se lanza a la API y el tope no sale como lleno');
+  mem.IA_LIMITE=JSON.stringify({desde:1,visto:1,vuelve:Date.now()-1000});
+  ok(R('claudioApiLibre_()'),'6 · pasada la fecha, la API vuelve a contar');
+  const out=require('child_process').execFileSync('python3',['-I','-c','import importlib.util as u,json,sys;s=u.spec_from_file_location("c",sys.argv[1]);m=u.module_from_spec(s);s.loader.exec_module(m);print(json.dumps([m.limite_de("API Error: 400 You have reached your specified API usage limits. You will regain access on 2027-01-01 at 00:00 UTC."),m.limite_de("You have reached your specified API usage limits."),m.limite_de("Overloaded")]))',path.join(__dirname,'claudio','claudio.py')],{encoding:'utf8',env:Object.assign({},process.env,{PYTHONDONTWRITEBYTECODE:'1'})});
+  const L=JSON.parse(out);
+  ok(/límite de uso; vuelve sola el 2027-01-01 a las 00:00 UTC/.test(L[0][0])&&L[0][1]==='2027-01-01T00:00:00Z'&&L[1][1]==='sin fecha'&&L[2]===null,'6 · claudio.py dice el límite y cuándo vuelve');
+}
 process.exit(fallo);

@@ -237,12 +237,12 @@ for (const [cod, txt, nombre] of [[529, '{}', 'saturado (529)'], [500, '{}', 'ca
     return Object.assign(r, { cola: JSON.parse(c.props.IA_COLA || '[]'), c, corridas });
   };
   let r = turno({ usos: ['escribir_a_equipo'], hace: ['escribir_a_equipo'] });
-  ok(!r.cola.length && r.sin_cerebro === 'hecho' && /YA se hizo.*le escribí a Flor/.test(r.respuesta) && /pídeme solo eso/.test(r.respuesta), '9.1 con algo hecho no se guarda: dice qué se hizo y qué falta');
+  ok(!r.cola.length && r.sin_cerebro === 'hecho' && /YA se hizo.*le escribí a Flor/.test(r.respuesta) && /pídeme solo eso/.test(r.respuesta), '9.1 con algo hecho, si no se puede guardar el turno: dice qué se hizo y que revise si faltó algo');
   r = turno({ usos: ['escribir_a_equipo'], hace: ['escribir_a_equipo'], llena: true });
   ok(r.cola.length === 25 && /YA se hizo/.test(r.respuesta), '9.1 lo mismo con la cola llena');
   r = turno({ llena: true }); ok(r.respuesta === r.c.IA_SIN_CEREBRO_LLENA_, '9.1 cola llena y nada hecho: lo dice');
   r = turno({ usos: ['otra_que_actua'] });
-  ok(!r.cola.length && r.sin_cerebro === 'hecho', '9.1 usó una herramienta que no es de leer (aunque no anotó nada): tampoco se guarda');
+  ok(!r.cola.length && r.sin_cerebro === 'hecho', '9.1 usó una herramienta que no es de leer (aunque no anotó nada), si no se puede guardar el turno: tampoco se guarda el pedido');
   r = turno({ usos: ['buscar_reservas'], turno: 'revisa los ingresos de noviembre de Narama' });
   ok(r.cola.length === 1 && r.respuesta === r.c.IA_SIN_CEREBRO_, '9.1 si solo leyó, sí se guarda');
   r = turno({ canal: 'segundo_plano', fondo: true, voz: true, turno: '¿Qué pasó con lo de Rosa Pérez?', texto: 'Mándale a Rosa que devuelva la tarjeta de la entrada' });
@@ -250,7 +250,7 @@ for (const [cod, txt, nombre] of [[529, '{}', 'saturado (529)'], [500, '{}', 'ca
   r = turno({ canal: 'segundo_plano', fondo: true, seguir: true, turno: 'Escríbele a Flor que llego tarde', texto: 'Escríbele a Flor que llego tarde' });
   ok(r.cola.length === 1 && r.cola[0].juan === undefined, '9.2 seguir = true sin nada hecho: a la cola');
   r = turno({ canal: 'segundo_plano', fondo: true, seguir: true, hechas: [{ tipo: 'x', resumen: 'creé la tarea' }] });
-  ok(!r.cola.length && /creé la tarea/.test(r.respuesta), '9.2 seguir = true con algo hecho antes del corte: no se guarda');
+  ok(!r.cola.length && /creé la tarea/.test(r.respuesta), '9.2 seguir = true con algo hecho antes del corte, si no se puede guardar el turno: no se guarda el pedido');
   r = turno({ canal: 'segundo_plano', texto: 'Pasó lo que me pediste vigilar: ahora avísale a Flor que ya llegó el paquete' });
   ok(r.cola.length === 1 && r.cola[0].juan === '', '9.2 sin palabras de Juan (una vigilancia): sin sí, lo que envíe queda en borrador');
   r = turno({ canal: 'instruccion', palabras: 'x', texto: 'Escríbele a Flor que ya llegó el paquete de toallas' });
@@ -270,7 +270,7 @@ for (const [cod, txt, nombre] of [[529, '{}', 'saturado (529)'], [500, '{}', 'ca
 {
   const otros = fs.readdirSync(DIR).filter(f => /\.js$/.test(f) && f !== 'ia.js').filter(f => /['"`]https:\/\/api\.anthropic\.com\/v1\/messages/.test(leer(f)));
   ok(!otros.length, '7. nadie llama a api.anthropic.com/v1/messages por fuera de ia.js' + (otros.length ? ' (usa iaMensajes_ en: ' + otros.join(', ') + ')' : ''));
-  ok(/iaMensajes_\(cuerpo\)/.test(leer('agente.js')) && /if \(!j\) \{ final = iaSinCerebro_\(adm, ctx, msgs\); break; \}/.test(leer('agente.js')), '7. el chat usa la escalera y, sin cabeza, el peldaño 3');
+  ok(/iaMensajes_\(cuerpo\)/.test(leer('agente.js')) && /if \(!j\) \{ final = iaSinCerebro_\(adm, ctx, msgs, \{ system: system, herr: [^\n]*\}\); break; \}/.test(leer('agente.js')), '7. el chat usa la escalera y, sin cabeza, el peldaño 3');
   const cod = leer('Código.js');
   ok(["case 'ia_escalera_estado'", "case 'ia_escalera_probar'"].every(a => cod.includes(a)), '7. el robot tiene ia_escalera_estado e ia_escalera_probar');
 }

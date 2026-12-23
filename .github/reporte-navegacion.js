@@ -41,6 +41,17 @@ ok(m.reintentos === 1, '4 · tres veces el mismo paso = 1 reintento');
 m = ctx.rnvAnalizar_([]);
 ok(m.filas === 0 && m.pct_ok === null && m.frenos.length === 0, '5 · un día sin navegación');
 
+/* 5b · Del resultado al paso siguiente (23-dic-2026): mediana y p90; lo que esperó a Juan, otra tarea y el robot no cuentan */
+{
+  const L = [], par = (t, d, rol) => { L.push(F(t, rol || 'navegador', 'iphone', 'resultado', 'leer', 'ok'), F(t + d, rol || 'navegador', 'iphone', 'paso', 'tocar #1', 'en cola')); };
+  [5, 6, 7, 8, 70].forEach((d, i) => par(i * 1000, d));
+  L.push(F(6000, 'navegador', 'iphone', 'resultado', 'tocar #1', 'necesita permiso'), F(6005, 'navegador', '', 'permiso', 'borrar', 'pide'), F(6300, 'navegador', '', 'permiso_si', 'borrar', ''), F(6310, 'navegador', 'iphone', 'paso', 'tocar #1', 'en cola'));
+  par(8000, 3000); par(12000, 1); L[L.length - 1].resultado = 'prueba del robot';
+  L.push(F(20000, 'buscador', 'ipad', 'resultado', 'leer', 'ok'), F(20002, 'navegador', 'iphone', 'paso', 'leer', 'en cola'));
+  const n = ctx.rnvAnalizar_(L).espera_siguiente_s;
+  ok(n.veces === 5 && n.mediana === 7 && n.p90 === 70, '5b · segundos entre el resultado y el paso siguiente del mismo agente: mediana 7, p90 70 (' + JSON.stringify(n) + ')');
+  ok(ctx.rnvAnalizar_([]).espera_siguiente_s.mediana === null, '5b · sin datos, no inventa');
+}
 /* 6 · Privacidad: lo que sale no trae textos de páginas (solo lo que la bitácora ya guarda) */
 ok(!/datos_web|texto/.test(Object.keys(ctx.rnvAnalizar_([F(0, 'navegador', 'ipad', 'paso', 'leer', 'en cola')])).join(',')), '6 · sin campos de texto de páginas');
 /* 7 · Un pedido va al subequipo que lo hace */

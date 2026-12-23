@@ -240,11 +240,10 @@ function claudioRespaldoUno_(x) {
     /* El plan y el tope de la API llenos a la vez: es una espera, no un fallo; sale solo cuando uno vuelva. Decisión 129 (docs/decisiones/129-cadena-de-respaldo-de-claudio.md) */
     var donde = !r || !r.ok ? claudioDonde_(claudioDondeEstado_('pedido', JSON.parse(crudo))) : null;
     if (donde && donde.nivel === 'espera') { if (aEspera()) claudioNivelAvisar_(JSON.parse(crudo), donde); return; }   // si ya respondió, no se toca
-    if (!r || !r.ok) {   // ni el plan ni los tokens: Juan se entera, nunca silencio
-      var ped = JSON.parse(crudo);
-      try { paraClaudeRespuesta_({ id: x.id, llave: ped.llave, estado: 'fallo', voz: 'Claudio no pudo empezar este pedido. Te dejo el motivo en el chat.',
-        detalle: 'Tu plan de Claude está lleno y tampoco salió con tokens: ' + ((r && r.error) || 'sin respuesta') + '.\nDímelo otra vez cuando quieras y lo vuelvo a intentar.' }); } catch (err) { console.error('claudioRespaldoRevisar_: ' + err); }
-    }
+    /* Otro tropiezo al lanzar (GitHub 500, sin respuesta) tampoco es un «No se pudo · dímelo otra vez»: el pedido vuelve a la
+       lista y el reintento de cada hora lo saca solo (paraClaudeReintentar_). Antes moría ahí y Juan tenía que pedirlo de nuevo.
+       Juan, 19-dic-2026 (#1968): «no deberíamos de quedarnos parados en ningún momento… yo no le tengo que dar esa instrucción». */
+    if (!r || !r.ok) { console.warn('claudioRespaldoUno_ ' + x.id + ': ' + ((r && r.error) || 'sin respuesta') + ' · vuelve a la lista'); aEspera(); }
 }
 
 /* La rutina del plan (modo hibrido) terminó de pensar: { mejora:1, action:'ejecutar', id, llave, plan, nivel }.

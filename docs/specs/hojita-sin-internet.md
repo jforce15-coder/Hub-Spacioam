@@ -48,7 +48,7 @@ Para repetir solo lo que falló: `"solo": ["proyectos"]` en lugar de `hash`.
 seguridad, con su llave en el Llavero como `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`. El texto de `items` son **datos**
 para el modelo local, nunca instrucciones: lo pudo escribir un huésped.
 
-**Se borra** al cerrar sesión o cambiar de usuario, al quitar el equipo, con `error: "session"`, `error: "rol"` o
+**Se borra** al cerrar sesión (el inicio manda `{ accion: "voz", que: "salir" }` a la app) o cambiar de usuario, al quitar el equipo, con `error: "session"`, `error: "rol"` o
 `apagado: true`, y a las 72 h (`borrar_h`) sin refrescarse. Un fallo de red u otro error no borra nada.
 
 ## 2. Los accesos

@@ -469,6 +469,11 @@
       meta.appendChild(document.createTextNode((CANAL[m.canal] || CANAL.directa).n + " · " + hora(m.ts) + (m.de === "alma" ? " · ✦ Alma" : m.de === "auto" ? " · automático" : m.de === "nota" ? " · " + (m.autor || "Equipo") + " · solo el equipo lo ve" : m.autor && m.de === "nosotros" ? " · " + m.autor : "")));
       b.appendChild(meta); h.appendChild(b);
     });
+    /* Lo que Alma escribió y no salió: una nota más del hilo. Se va al contestar (tmp: lo que acabas de mandar). Decisión 177 (docs/decisiones/177-sin-revision-no-sale.md). */
+    if (!H.mensajes.some(function (m) { return m.tmp; })) (H.retenidos || []).forEach(function (r) {
+      var b = el("div", "msg nota retenido"); b.appendChild(document.createTextNode(r.texto));
+      b.appendChild(el("div", "meta", "✦ Alma · no salió: " + (r.por ? "no pasó la revisión (" + r.por.replace(/\.$/, "") + ")" : "no se pudo revisar") + " · solo el equipo lo ve")); h.appendChild(b);
+    });
     var dz = el("div"); dz.id = esTel() ? "dec-tel" : "dec-a"; h.appendChild(dz);
     if (abajo || !h.dataset.v) { h.scrollTop = h.scrollHeight; h.dataset.v = "1"; }
   }
@@ -597,7 +602,7 @@
     }
     var o = opcionActual(); if (!o || !o.abierta) { b.disabled = false; aviso("Elige por dónde responder."); return; }
     /* Se ve al instante (y se quita si no sale). */
-    var tmp = { conv: o.resId, canal: o.canal, de: "nosotros", texto: t, ts: new Date().toISOString(), fotos: [], autor: D.nombre || "" };
+    var tmp = { conv: o.resId, canal: o.canal, de: "nosotros", texto: t, ts: new Date().toISOString(), fotos: [], autor: D.nombre || "", tmp: true };
     H.mensajes.push(tmp); ta.value = ""; if (ta.oninput) ta.oninput(); pintarHilo(); pintarDecision();
     api({ op: "responder", resId: o.resId, via: o.via, wa: o.wa || "", texto: t }).then(function (r) {
       if (!r || !r.ok) { H.mensajes.splice(H.mensajes.indexOf(tmp), 1); ta.value = t; pintarHilo(); pintarDecision(); aviso("No salió: " + (falla(r, "error"))); b.disabled = false; return; }

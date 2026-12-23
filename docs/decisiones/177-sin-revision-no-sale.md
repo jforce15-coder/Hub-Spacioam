@@ -19,7 +19,13 @@ retenía sin otro intento, con un correo por mensaje.
 - **Si tampoco, no sale en ningún nivel** (`sinRevision_`): el turno vuelve a la cola y se escribe y revisa de nuevo, con lo que el
   huésped haya escrito mientras tanto. Al tercer intento queda retenido, con su borrador en el Hub.
 - **Avisa la red de la Decisión 172**, no un correo por mensaje: suelto con el borrador dentro, y junto si son muchos. Un «gracias» no avisa.
-- **El borrador sale en el aviso sin códigos ni datos de contacto** (`borradorFuera_`); completo, en el Hub.
+- **Si el revisor leyó y rechazó dos veces, avisa la misma red** (`chicoRetenido_`): en el mismo minuto, una vez, con el reparo, e insiste si
+  nadie contesta. Si la conversación ya tenía su aviso, no sale otro. Lo que la red no atiende (apagada, un «gracias») sigue con su correo;
+  de quien escribe sin reserva también, y la red solo insiste, sin nombre ni texto.
+- **El borrador sale en el aviso con •••• donde hay un código o un dato de contacto** (`borradorFuera_`). Quedan las fechas, las horas y el
+  número de apartamento o torre si es claro que lo son y la frase no habla de un código; en duda, tapa.
+- **Completo, en la conversación** (`bandejaRetenidos_`): una nota del hilo desde el primer fallo, solo para quien puede verla, que se va
+  al contestar. En el Hub, el que espera dice «no salió, falta revisarla» y el retenido queda como nota.
 - **Con la red apagada** (`CHICO_RED`), lo urgente avisa al primer fallo y lo demás, al tercero.
 - **Un socio espera igual**: la frase fija «lo consulto con Juan» (Decisión 017) sale solo al tercer intento, o si el revisor sí
   leyó y rechazó. A un simple «gracias» le va el acuse, sin consultar a Juan.
@@ -37,7 +43,8 @@ cueste una lectura.
 
 ## Dónde vive
 - `apps-script/Código.js`: verificar_, veredicto_, revisado_, sinRevision_, borradorFuera_ y sus llamadas en procesarTurno_.
-- `apps-script/agentechico.js`: chicoBorradorFila_ y chicoBorradores_, que ponen el borrador en el aviso.
+- `apps-script/agentechico.js`: chicoRetenido_, y chicoBorradorFila_ y chicoBorradores_, que ponen el borrador en el aviso.
+- `apps-script/bandejaunica.js` (bandejaRetenidos_), `alma/bandeja.html` (pintarHilo) e `index.html`: el borrador en la conversación.
 - `apps-script/socioresponde.js`: el segundo intento con un socio.
 
 ## Cómo se cuida

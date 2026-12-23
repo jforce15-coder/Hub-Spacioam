@@ -1247,7 +1247,11 @@ function procesarTurno_(sh, grupo, ctrl, ahora) {
   // AUTO nunca envía un borrador que no pasó el control de calidad: lo manda a Juan.
   if (ctx.modo === 'AUTO' && !red.ok) {
     if (red.sinRevision) return sinRevision_(sh, lider, marcarTodos, ctx, borrador);
-    notificarRetenido_(ctx, borrador, red.problema);
+    /* El borrador queda en su fila (la conversación lo muestra) y avisa la red, que insiste si nadie contesta; lo que ella no atiende,
+       con el correo de antes. Decisión 177 (docs/decisiones/177-sin-revision-no-sale.md). */
+    set_(sh, lider, { datos: JSON.stringify(compacto_(ctx, { borrador: borrador, retenido: s_(red.problema) || 'sin motivo' })) });
+    const avisa = () => notificarRetenido_(ctx, borrador, red.problema);
+    if (typeof chicoRetenido_ !== 'function' || !chicoRetenido_(lider, ctx, avisa)) avisa();
     marcarTodos('borrador', ctx.nivel + ' · retenido por QA');
     return log_(ctx, borrador, 'RETENIDO por QA (no enviado): ' + red.problema);
   }
@@ -2467,13 +2471,37 @@ function sinRevision_(sh, lider, marcarTodos, ctx, borrador) {
   if (!sigue && !amable && avisado !== dicho) notificarRetenido_(ctx, borrador, SIN_REVISION_);
   return log_(ctx, borrador, 'RETENIDO por QA (no enviado): ' + SIN_REVISION_);
 }
-/* Un borrador (o el reparo, que puede citarlo) en un correo o un WhatsApp: sin teléfonos, correos ni códigos, tampoco los que no
-   dicen «código» al lado: todo lo que junte 4 cifras o más, separadas (4 8 2 1, 48-21) o pegadas a letras (A4821B). Tapa de más a
-   propósito (una fecha, un precio): completo se ve en el Hub. Decisión 177 (docs/decisiones/177-sin-revision-no-sale.md). */
-function borradorFuera_(t) {
-  t = String(t == null ? '' : t);
-  const l = avisoSinDatos_(t).replace(/[\p{L}_*#]*\p{Nd}(?:[\s.\-–—_]{0,3}\p{Nd}){3,}[\p{L}\p{Nd}_*#]*/gu, '••••');
-  return l === t.replace(/\s{2,}/g, ' ').trim() ? l : l + '\n(Sin códigos ni datos de contacto; completo, en el Hub.)';
+/* Un borrador (o el reparo, que puede citarlo) en un correo o un WhatsApp: teléfonos, correos y códigos salen como ••••, para que se
+   note que ahí falta algo. Se tapa todo lo que junte 4 cifras o más, separadas (4 8 2 1, 48-21) o pegadas a letras (A4821B), y en
+   una frase que habla de un código, también lo de 3. Se deja solo lo que es claro: la fecha con forma de fecha, la hora y el número
+   que sigue a «apartamento» o «torre», si la frase no habla de un código. En duda, tapa: completo se ve en la conversación.
+   nota: false = sin la línea del final. Decisión 177 (docs/decisiones/177-sin-revision-no-sale.md). */
+function borradorFuera_(t, nota) {
+  t = String(t == null ? '' : t).trim();
+  const T = '••••', FIN = '\uE000', guarda = [], vistos = [], cifras = x => x.replace(/\P{Nd}/gu, ''), cubre = x => { vistos.push(cifras(x)); return T; };
+  const SEP = '[ \\t.\\-–—_]{1,3}\\p{Nd}', ANTES = '(?<![\\p{L}\\p{Nd}#*:/.\\-+_])(?<!\\p{Nd}[ \\t.\\-–—_]{1,3})', LUEGO = '(?![\\p{L}\\p{Nd}#*:/\\-_])(?!' + SEP + ')';
+  const MES = '(?:ene(?:ro)?|feb(?:rero)?|mar(?:zo)?|abr(?:il)?|may(?:o)?|jun(?:io)?|jul(?:io)?|ago(?:sto)?|sep(?:t|tiembre)?|oct(?:ubre)?|nov(?:iembre)?|dic(?:iembre)?|january|february|march|april|june|july|august|september|october|november|december|jan|apr|aug|dec)\\.?';
+  const DIA = '(?:0?[1-9]|[12]\\d|3[01])', NMES = '(?:0?[1-9]|1[0-2])', ANO = '20[2-4]\\d';
+  const HORA = '(?:[01]?\\d|2[0-3]):[0-5][05](?:\\s?(?:hrs|hs|h|[ap]\\.?\\s?m\\.?)(?![\\p{L}\\p{Nd}]))?';
+  const FECHA = '(?:' + ANO + '-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])|' + DIA + '/' + NMES + '/' + ANO + '|' + DIA + '-' + NMES + '-' + ANO + '|' + DIA + '/' + NMES + '|' + NMES + '/' + DIA + ')';
+  const FECHAMES = '(?:' + DIA + '\\s(?:de\\s)?' + MES + '(?:,?\\s(?:del?\\s)?' + ANO + ')?|' + MES + '\\s(?:' + DIA + '(?:st|nd|rd|th)?,?\\s)?(?:del?\\s)?' + ANO + ')';
+  const APTO = '(?<![\\p{L}\\p{Nd}])(?:(?:apartamentos?|aptos?|apartments?|apt|departamentos?|deptos?)\\.?\\s*(?:n[úu]mero\\s|n[.º°]o?\\s?|#)?\\s*(?:\\p{L}-?)?\\d{1,4}|(?:torre|tower|piso|floor|nivel|edificio|building|habitaci[óo]n|room|unidad|unit)\\s*(?:#\\s?)?\\d{1,3})(?:-?\\p{L})?(?!,\\s?\\p{Nd})' + LUEGO;
+  const CODIGO = /(?<!\p{L})(?:c[oó]digos?|codes?|passcodes?|pins?|claves?|contrase[nñ]as?|passwords?|wi-?fi|cerraduras?|teclados?|keypad|lock|unlock|teclea\w*|digita\w*|marca\w*|presiona\w*|press|abrir|entrar? con|ingresar? con|desbloque\w*|llaves?)(?!\p{L})/iu;
+  const deja = (s, re) => s.replace(new RegExp(re, 'giu'), x => { guarda.push(x); return String.fromCharCode(0xE100 + guarda.length - 1); });
+  const tapa = s => {
+    const cod = CODIGO.test(s), junta = u => ANTES + u + '(?:\\s?(?:-|–|a|to|y|,)?\\s?' + u + ')*' + LUEGO;
+    s = s.replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, T).replace(/\b(?:sk|xi|key|ghp|github_pat)[-_][A-Za-z0-9_-]{8,}/gi, T);
+    s = deja(s, ANTES + FECHAMES + LUEGO);
+    if (cod) s = deja(s, '(?<=(?<!\\p{L})(?:a las?|desde las?|hasta las?|de las?|antes de las?|at|from|until|after|before)\\s)' + HORA + LUEGO);
+    else s = deja(deja(deja(s, junta(FECHA)), junta(HORA)), APTO);
+    s = s.replace(/\+?\(?\p{Nd}(?:[\s().\-–—]{0,3}\p{Nd}){7,}/gu, cubre).replace(/[\p{L}_*#]*\p{Nd}(?:[\s.,:/\-–—_]{0,3}\p{Nd}){3,}[\p{L}\p{Nd}_*#]*/gu, cubre).replace(/(?<![\p{L}\p{Nd}])\p{Nd}{3}#/gu, cubre);
+    return cod ? s.replace(/[\p{L}\p{Nd}#*_-]*\p{Nd}[\p{L}\p{Nd}#*_-]*/gu, x => x.length < 3 || /^\p{Nd}{1,2}(?:h|hs|hrs|am|pm)$/iu.test(x) ? x : cubre(x)) : s;
+  };
+  /* Frase por frase. No corta donde lo que sigue puede ser el código: tras «:», antes de una cifra o tras «Apto.». */
+  const l = t.replace(/[\u200B-\u200D\u2060\uFEFF\uE000-\uF8FF]/g, '')
+    .replace(/((?<=[!?;])\s+|(?<![:\s])\s*\n\s*(?!\p{Nd})|(?<!(?<!\p{L})(?:apto|apt|depto|n[úu]m|no|av|ed))\.\s+(?=[\p{Lu}¡¿]))/giu, (x) => x.trim() === '' || x.trim() === '.' ? x + FIN : x)
+    .split(FIN).map(tapa).join('').replace(/[\uE100-\uF8FF]/g, x => { const g = guarda[x.charCodeAt(0) - 0xE100] || T; return vistos.indexOf(cifras(g)) < 0 ? g : g.replace(/\p{Nd}[\p{Nd}:/-]*/gu, T); });   // el mismo número tapado en otra frase, también aquí
+  return l === t || nota === false ? l : l + '\n(Sin códigos ni datos de contacto; completo, en el Hub.)';
 }
 function notificarRetenido_(ctx, borrador, problema) {
   notificar_(CFG.WHATSAPP_JUAN, 'ALMA · borrador retenido (' + ctx.nivel + ') · ' + ctx.propiedad,
@@ -2865,7 +2893,7 @@ function tipoCorreo_(asunto) {
   if (/SIN ATENDER/i.test(a)) return 'sin_atender';
   if (/código de emergencia enviado/i.test(a)) return 'codigo';
   if (/ROJO|necesita a una persona|Alma no pudo (leer|revisar)|huésped sin poder entrar|sigue sin su código|código no salió|revisa si el código salió|pide el código otra vez|no pude reenviar el código/i.test(a)) return 'urgente';
-  if (/retenido/i.test(a)) return 'retenido';
+  if (/retenid[oa]/i.test(a)) return 'retenido';
   if (/borrador/i.test(a)) return 'borrador';
   if (/seguimiento/i.test(a)) return 'seguimiento';
   if (/error/i.test(a)) return 'error';

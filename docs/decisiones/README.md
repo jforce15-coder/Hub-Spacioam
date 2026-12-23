@@ -215,3 +215,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 177 | [Sin revisión no sale: si el revisor falla, la respuesta espera](177-sin-revision-no-sale.md) | vigente |
 | 178 | [El cerebro chico en la nube mira en sombra, fuera del turno y con el mismo contrato](178-cerebro-chico-en-la-nube.md) | vigente |
 | 179 | [Un enlace corto con datos de contacto solo se abre con sesión](179-enlace-corto-privado.md) | vigente |
+| 182 | [El Modelo Alma recomienda con 4 fuentes, y primero solo recomienda](182-modelo-alma.md) | vigente |

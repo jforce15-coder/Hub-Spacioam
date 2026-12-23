@@ -55,7 +55,7 @@ function rutinaHora_(o) {
       fuentes = fuentes || rutHFuentes_();
       var cand = rutHParecidas_(f, fuentes); if (!cand.length) return;
       hechas++;
-      var r = null; try { r = rutHRedactar_(f, cand); } catch (e) { console.error('rutHRedactar_: ' + e); }
+      var r = null; try { r = rutHRedactar_(f, cand, !enviar); } catch (e) { console.error('rutHRedactar_: ' + e); }
       if (!r) return;
       if (!enviar) { out.propuestas.push({ huesped: f.huesped, propiedad: f.propiedad, que: f.que, mensaje: r.mensaje, conv: f.conv_id }); return; }
       var env = null; try { env = hubResponder_(f.conv_id, r.mensaje, RUTH_QUIEN_); } catch (e) { env = { ok: false, error: String(e && e.message || e) }; }
@@ -124,8 +124,10 @@ function rutHParecidas_(f, fuentes) {
   }).filter(Boolean).sort(function (a, b) { return b.n - a.n; }).slice(0, 3).map(function (y) { return y.x; });
 }
 
-/* El modelo decide si una respuesta anterior sirve para ESTE huésped y la adapta; sin inventar datos. → {mensaje} o null. */
-function rutHRedactar_(f, cand) {
+/* El modelo decide si una respuesta anterior sirve para ESTE huésped y la adapta; sin inventar datos. → {mensaje} o null.
+   propuesta: solo se anota, no se envía (de noche o apagado). Si la promesa, la conversación y las respuestas son las mismas
+   de la hora pasada, no se vuelve a preguntar: vale su «no», y su propuesta mientras no se vaya a enviar. */
+function rutHRedactar_(f, cand, propuesta) {
   var hilo = '';
   try { var hc = hiloConv_(f.conv_id); if (hc && hc.code === 200) hilo = (hc.hilo || []).slice(-10).map(function (m) { return '[' + (m.tipo === 'guest' ? 'HUÉSPED' : m.auto ? 'SPACIO AM · automático' : 'SPACIO AM') + '] ' + String(m.texto || '').slice(0, 600); }).join('\n'); } catch (e) {}
   if (!hilo) return null;   // sin la conversación no se responde a ciegas
@@ -139,9 +141,23 @@ function rutHRedactar_(f, cand) {
   var usr = 'HUÉSPED: ' + (f.huesped || 'Huésped') + '\nPROPIEDAD: ' + (f.propiedad || '-') + '\nLO QUE SE LE PROMETIÓ: ' + f.que +
     '\n\nCONVERSACIÓN:\n' + hilo + '\n\nRESPUESTAS ANTERIORES DEL EQUIPO:\n' +
     cand.map(function (x, i) { return (i + 1) + '. Pregunta: ' + String(x.pregunta).slice(0, 400) + '\n   Respuesta del equipo: ' + String(x.respuesta).slice(0, 700); }).join('\n');
+  var clave = rutHClave_(f, usr), cache = null;
+  try {
+    cache = CacheService.getScriptCache(); var ya = clave ? JSON.parse(cache.get(clave) || 'null') : null;
+    if (ya && (ya.no || propuesta)) { cache.put(clave, JSON.stringify(ya), 21600); return ya.no ? null : ya; }   // cada pasada lo renueva
+  } catch (e) {}
   USO_REF_ = s_(f.conv_id);
   var raw = String(claude_(CFG.MODELO_REDACTOR, 700, sys, usr, 0.2) || '');
-  return rutHValidar_(raw, hilo, cand);
+  var r = rutHValidar_(raw, hilo, cand);
+  if (clave && (r ? propuesta : rutHDijoNo_(raw))) { try { cache.put(clave, JSON.stringify(r || { no: 1 }), 21600); } catch (e) {} }
+  return r;
+}
+function rutHClave_(f, usr) {
+  try { return 'ruth_ya_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, String(f.id) + '\n' + usr, Utilities.Charset.UTF_8)); } catch (e) { return ''; }
+}
+/* Solo un «no» claro se recuerda; sin respuesta, cortada o que volvía a prometer se intenta otra vez en la hora siguiente. */
+function rutHDijoNo_(raw) {
+  try { return JSON.parse(String(raw || '').match(/\{[\s\S]*\}/)[0]).responder === false; } catch (e) { return false; }
 }
 /* Del texto del modelo a un mensaje seguro (o null). Separada para probarla sin Apps Script. */
 function rutHValidar_(raw, hilo, cand) {

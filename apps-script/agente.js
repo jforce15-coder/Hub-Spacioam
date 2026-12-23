@@ -114,7 +114,7 @@ function claudeSystem_(system, corte) {
   var k = corte ? t.indexOf(corte) : -1;
   if (k > 0) return [{ type: 'text', text: t.slice(0, k), cache_control: { type: 'ephemeral' } }].concat(t.slice(k + corte.length).trim() ? [{ type: 'text', text: t.slice(k + corte.length) }] : []);
   if (i < 0) return [{ type: 'text', text: t, cache_control: { type: 'ephemeral' } }];
-  return [{ type: 'text', text: promptJson_(t.slice(0, i)), cache_control: { type: 'ephemeral' } }, { type: 'text', text: promptJson_(t.slice(i)) }];
+  return [{ type: 'text', text: promptJson_(t.slice(0, i)), cache_control: typeof cacheChat_ === 'function' ? cacheChat_() : { type: 'ephemeral' } }, { type: 'text', text: promptJson_(t.slice(i)) }];
 }
 /* Segunda marca de caché, al final de la conversación (Mejora continua, 4-nov-2026): en el bucle de herramientas cada
    vuelta reenvía todo lo anterior (historial, ESTE TURNO, resultados de herramientas de hasta 12 000 caracteres) y se
@@ -147,6 +147,7 @@ function claudeTools_(modelo, system, messages, tools, maxTokens, opc) {
   if (opc.esfuerzo) cuerpo.output_config = { effort: opc.esfuerzo };
   if (opc.sinPensar) cuerpo.thinking = { type: 'disabled' };
   if (opc.sinHerramientas) cuerpo.tool_choice = { type: 'none' };   // la vuelta de cierre (opAgenteBucle_): contesta con lo que ya tiene
+  if (typeof cuerpoNuevo_ === 'function') cuerpo = cuerpoNuevo_(cuerpo);   // un modelo de la lista nueva (modelonuevo.js, apagado de fábrica)
   var r = iaMensajes_(cuerpo);   // la escalera (ia.js): Claude directo y, si falla, el mismo Claude por Google Cloud
   var j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
   if (AG_MS_) { AG_MS_.ia += Date.now() - t0; AG_MS_.n++; }
@@ -161,6 +162,11 @@ function claudeTools_(modelo, system, messages, tools, maxTokens, opc) {
     if (r.getResponseCode() === 400 && agTieneBuscaHerr_(tools) && /defer_loading|tool_search|tool_reference/i.test(r.getContentText())) {
       try { CacheService.getScriptCache().put('ag_demanda_mal', '1', 3600); } catch (e) {}
       return claudeTools_(modelo, system, messages, agHerrCompletas_(tools), maxTokens, opc);
+    }
+    /* Un razonamiento guardado que ya no vale (cambió el system o las herramientas): otra vez, una sola, sin él (modelonuevo.js). */
+    if (typeof sinRazonar_ === 'function' && r.getResponseCode() === 400 && !opc.sinRazonar && /thinking|signature/i.test(r.getContentText())) {
+      var limpios = sinRazonar_(messages);
+      if (limpios) return claudeTools_(modelo, system, limpios, tools, maxTokens, Object.assign({}, opc, { sinRazonar: true }));
     }
     /* Si la búsqueda web no está habilitada en la cuenta de Anthropic, sigue sin ella. */
     if (/web_search/i.test(r.getContentText()) && tools.some(function (t) { return t.type && /web_search/.test(t.type); })) return claudeTools_(modelo, system, messages, tools.filter(function (t) { return !(t.type && /web_search/.test(t.type)); }), maxTokens, opc);
@@ -1552,7 +1558,7 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
       /* Con la voz local, después de la primera vuelta: si esta ya no termina antes del límite suave, «Sigo en eso» ahora y no
          a los 23-33 s (vozlocaltope.js, parte 4). */
       if (vuelta > (desde || 0) && typeof vrSuaveCorta_ === 'function' && vrSuaveCorta_(Math.max(iaUltimaMs, 3000))) { var cs = cortar(); if (cs) return cs; }
-      var tIa = Date.now(), j = claudeTools_(CFG.MODELO_REDACTOR, system, msgs, tools, 1600); iaUltimaMs = Date.now() - tIa;
+      var tIa = Date.now(), j = claudeTools_(agModelo_(), system, msgs, tools, 1600); iaUltimaMs = Date.now() - tIa;
       if (typeof vrVuelta_ === 'function') vrVuelta_(iaUltimaMs, j && j.usage, typeof PETICION_T0_ !== 'undefined' ? PETICION_T0_ : 0);   // cada vuelta en voz_traza (d.vd)
       /* Peldaño 3 de la escalera (ia.js): ninguna IA contestó. Lo dice, guarda el pedido y lo termina cuando vuelva. */
       if (!j && !seguir && IA_ULTIMO_ && IA_ULTIMO_.peldano === 3 && AGENTE_CANAL_ !== 'segundo_plano' && iaColaPoner_(adm, AGENTE_TEXTO_, AGENTE_CANAL_)) { final = IA_SIN_CEREBRO_; break; }
@@ -1616,11 +1622,13 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
     var ulC = msgs[msgs.length - 1];
     if (ulC && ulC.role === 'user' && Array.isArray(ulC.content)) ulC.content.push({ type: 'text', text: AG_CIERRE_NOTA_ });
     if (vencido(Math.max(AGENTE_MARGEN_VUELTA_, iaUltimaMs))) { var cc = cortar(); if (cc) return cc; }
-    var jC = claudeTools_(CFG.MODELO_REDACTOR, system, msgs, tools, 1200, { sinHerramientas: true });
+    var jC = claudeTools_(agModelo_(), system, msgs, tools, 1200, { sinHerramientas: true });
     if (jC) { msgs.push({ role: 'assistant', content: jC.content || [] }); final = (jC.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('').trim(); }
   }
   return agCerrarTurno_(adm, final, ctx);
 }
+/* El modelo del chat. La llamada y el Modo calle (AGENTE_PLAZO_) siguen con el de siempre aunque se encienda «chat». */
+function agModelo_() { return typeof modeloDe_ === 'function' && !AGENTE_PLAZO_ ? modeloDe_('chat', CFG.MODELO_REDACTOR) : CFG.MODELO_REDACTOR; }
 var AG_CIERRE_NOTA_ = '(Sistema: ya usaste todas las vueltas de herramientas de este turno. Responde AHORA, sin herramientas, con lo que encontraste. Si no lo encontraste, dilo claro en una frase, di qué revisaste y qué harías después. Nunca respondas vacío ni solo «Entendido».)';
 /* Sin texto final (Juan, 8-dic-2026): «Entendido.» solo cuando no se le pidió nada (un «ok»). Si usó herramientas o le
    preguntaron algo y no hay respuesta, lo dice claro: nunca un «Entendido.» que suena a respuesta y no lo es. */

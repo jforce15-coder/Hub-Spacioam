@@ -91,16 +91,16 @@ function claudioApiUsado_(m) {
 function claudioApiDisparar_(pedido, nivel) {
   nivel = nivel === 'sencillo' ? 'sencillo' : 'complejo';   // pedido.plan: la ejecución de un plan que armó la rutina (modo hibrido)
   if (!pedido || !/^pc\d{6,20}$/.test(String(pedido.id || ''))) return { ok: false, nivel: nivel, error: 'pedido sin id' };
-  if (iaLimiteActivo_()) return { ok: false, nivel: nivel, error: 'la API de Claude llegó a su límite de uso' };
   var soltar = null;
   try {
     soltar = candadoTomar_(20000, { lanzar: true });
+    if (claudioLimite_() && !claudioPruebaToca_()) return { ok: false, nivel: nivel, error: 'la API de Claude llegó a su límite de uso' };   // uno de prueba cada 3 h (claudiodonde.js)
     var m = claudioApiMes_(), tope = claudioApiTope_(), usado = claudioApiUsado_(m);
     if (usado + CLAUDIO_API_RESERVA_ > tope) { claudioApiMesGuardar_(m); return { ok: false, nivel: nivel, error: 'se llenó el tope de Claudio de este mes (US$' + usado + ' de ' + tope + ')' }; }
     claudioApiGuardarPedido_(pedido, nivel);
     var r = paraAlmaGh_('POST', '/repos/' + PARA_ALMA_REPO_ + '/dispatches', { event_type: 'claudio', client_payload: { id: pedido.id, nivel: nivel } });
     if (!r || r.code !== 204) return { ok: false, nivel: nivel, error: 'GitHub no lanzó a Claudio (' + ((r && r.code) || 'sin respuesta') + ')' };
-    m.corriendo[pedido.id] = { usd: CLAUDIO_API_RESERVA_, t: Date.now() }; claudioApiMesGuardar_(m);   // con su hora: claudioReservasViejas_
+    m.corriendo[pedido.id] = { usd: CLAUDIO_API_RESERVA_, t: Date.now() }; claudioApiMesGuardar_(m); claudioPruebaAnotar_();   // con su hora: claudioReservasViejas_
     return { ok: true, nivel: nivel, url: 'https://github.com/' + PARA_ALMA_REPO_ + '/actions/workflows/claudio.yml', nota: (pedido.plan ? 'La ejecución' : 'Todo') + ' fue por la API (tope del mes: US$' + tope + ').' };
   } catch (e) { console.error('claudioApiDisparar_: ' + e); return { ok: false, nivel: nivel, error: String(e).slice(0, 160) }; }
   finally { if (soltar) soltar(); }
@@ -129,6 +129,7 @@ function claudioApiWorkflow_(b) {
     try {
       var m = claudioApiMes_(), usd = Math.max(0, Math.min(500, Number(b.usd) || 0));
       if (m.estimados[id] != null) { m.usd -= Number(m.estimados[id]) || 0; delete m.estimados[id]; }   // llegó tarde: el real reemplaza al estimado
+      if (usd > 0 && m.corriendo[id]) claudioLimiteFin_(Number(m.corriendo[id].t) || 0);
       delete m.corriendo[id]; m.usd = Math.round((m.usd + usd) * 10000) / 10000; claudioApiMesGuardar_(m);
       try { claudioApiDiaSumar_(usd); } catch (e) { console.error('claudioApiDiaSumar_: ' + e); }   // el Reporte del día lo cuenta por día (reportedia.js)
       return { ok: true, usado: claudioApiUsado_(m), tope: claudioApiTope_() };
@@ -137,7 +138,7 @@ function claudioApiWorkflow_(b) {
   if (b.claudio === 'fallo') {
     if (!crudo) return { ok: false, error: 'el pedido ya no está' };
     var ped = JSON.parse(crudo), motivo = String(b.motivo || 'el trabajo se cortó').replace(/\s+/g, ' ').slice(0, 300);
-    if (b.limite) iaLimiteAnotar_(Date.parse(String(b.limite)) || 0, false);   // antes de reenviarlo: la API ya no cuenta como libre
+    if (b.limite) claudioLimiteAnotar_(Date.parse(String(b.limite)) || 0);   // antes de reenviarlo: la API ya no cuenta como libre
     /* Se cortó a medias: con su relevo, lo sigue otro cerebro en vez de un «No se pudo» (claudiorelevo.js). Decisión 149 (docs/decisiones/149-un-solo-claudio.md) */
     try {
       var q = ped.micro ? claudioRelevoRetomar_(String(ped.micro.id), id) : 'no';

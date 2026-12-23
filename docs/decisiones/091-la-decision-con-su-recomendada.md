@@ -46,7 +46,9 @@ la próxima tarjeta no puede salir sin eso. Una ventanita que no se puede recoge
 ## Dónde vive
 - `apps-script/mensajes.js` (decisionContexto_, mensajeContexto_) y `apps-script/pendientes.js` (pendCrear_ y la
   columna contexto).
-- `apps-script/promesadueno.js` (promdContexto_, promdNombre_) y `apps-script/voz.js` (el contexto solo en el historial,
+- `apps-script/promesadueno.js` (promdContexto_, promdNombre_; promdCtxSegun_ y promdTarjetaCambiar_: cuando la tarjeta
+  cambia, su contexto cambia con ella, con las mismas opciones y una recomendada entre ellas; si no queda completo, se
+  queda el de antes) y `apps-script/voz.js` (el contexto solo en el historial,
   sin pasar de 9 KB).
 - `js/sa-destino.js` (la ventanita desde la isla, Minimizar, la señal) y `js/sa-nav.js` (pvContexto, pvDecidir,
   pendOpciones).

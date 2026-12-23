@@ -290,7 +290,8 @@ function sesReencolar_(s, lat, ahora) {
 function sesFilasReencolo_(ahora, L) { return (L || []).map(function (x) { return sesFila_(ahora, x.rol, x.a, 'reencolado', x.paso, (SES_NOMBRE_AP_[x.de] || x.de) + ' sin latir → ' + SES_NOMBRE_AP_[x.a], x.id); }); }
 
 /* Pasos que nadie va a correr:
-     · sin ningún aparato que lata en SES_SIN_APARATO_S_: salen y el agente despierta con el error (y usa el respaldo);
+     · sin ningún aparato que lata en SES_SIN_APARATO_S_: salen con sinApp; el agente pasa a esperar «Abre Alma» (sesVencer_,
+       Decisión 180) y, si no dormía esperando ese paso, despierta con el error;
      · en Safari, con la pestaña de ese agente atrás (iOS la duerme) SES_SIN_APARATO_S_;
      · su aparato dejó de latir SES_DEVUELVE_S_ y otro sí late: salen con devuelta (su parte vuelve a la cola). */
 function sesVencidos_(s, lat, ahora) {
@@ -307,7 +308,7 @@ function sesVencidos_(s, lat, ahora) {
         return false;
       }
       if ((nadie || sinPestana) && edad >= SES_SIN_APARATO_S_ * 1000) {
-        out.push({ rol: k, ref: p.ref, ap: p.ap, id: p.id, error: nadie ? 'Ninguna app de Alma ni pestaña de Safari estuvo abierta en ' + Math.round(SES_SIN_APARATO_S_ / 60) + ' min: el paso no corrió. Usa el respaldo o duerme hasta que Juan abra la app.'
+        out.push({ rol: k, ref: p.ref, ap: p.ap, id: p.id, sinApp: nadie, error: nadie ? 'Ninguna app de Alma ni pestaña de Safari estuvo abierta en ' + Math.round(SES_SIN_APARATO_S_ / 60) + ' min: el paso no corrió. Usa el respaldo o duerme hasta que Juan abra la app.'
           : 'Tu pestaña de Safari no estuvo al frente en ' + Math.round(SES_SIN_APARATO_S_ / 60) + ' min (iOS duerme las de atrás): el paso no corrió. Entrega lo que tienes o duerme hasta que Juan la abra en Los 4 en Safari.' });
         return false;
       }
@@ -655,14 +656,65 @@ function sesDespertar_(que, ref, dato) {
   }
   return w;
 }
-/* El agente que dormía esperando su página pasa a esperar a Juan (pantalla privada o permiso). */
-function sesDormirEn_(ref, que, nuevaRef) {
+/* El agente que dormía esperando su página pasa a esperar a Juan (pantalla privada, permiso o «Abre Alma»). aviso: lo que
+   Juan lee en el «te toca» del trámite (tramiteVista_); opcional. → { ok, rol, pedido } */
+function sesDormirEn_(ref, que, nuevaRef, aviso) {
   if (typeof cuatroCon_ !== 'function' || !ref) return null;
   return cuatroCon_(CUATRO_PROP_, function (e, ahora) {
-    var hecho = false;
-    SES_ROLES_.forEach(function (k) { var a = e.agentes[k]; if (!hecho && a && a.estado === 'durmiendo' && a.espera && a.espera.ref === ref) { a.espera = { que: que, ref: nuevaRef, desde: ahora }; a.ultimo = ahora; hecho = true; } });
-    return { ok: hecho };
+    var hecho = null;
+    SES_ROLES_.forEach(function (k) {
+      var a = e.agentes[k];
+      if (!hecho && a && a.estado === 'durmiendo' && a.espera && a.espera.ref === ref) {
+        a.espera = { que: que, ref: nuevaRef, desde: ahora }; if (aviso) a.espera.aviso = String(aviso).slice(0, 140);
+        a.ultimo = ahora; hecho = a;
+      }
+    });
+    return hecho ? { ok: true, rol: hecho.rol || '', pedido: hecho.pedido || '' } : { ok: false };
   });
+}
+
+/* ── SIN NINGUNA APP ABIERTA: EL SEGUIMIENTO VA POR ALMA (Juan, 20-dic-2026; Decisión 180) ──────────────────────────────
+   «El seguimiento siempre va a ser por medio de Alma. Alma, cuando esté cerrada, lo va a poner en notificaciones en el
+   Island Bar y la persona también puede fijarlo en el Island Bar… y eso nos debería de seguir aun cuando Alma esté cerrada.»
+   · Un paso de página que vence porque ninguna app de Alma ni pestaña de Safari late (sesVencidos_, sinApp) ya no despierta
+     al agente con un error que adivina qué hacer: el agente pasa a esperar a Juan (persona, ref «sinapp-<rol>»), con el
+     aviso SES_SIN_APP_AVISO_. Su pedido cede el lugar (cuatroCeder_) y no gasta turnos mientras tanto.
+   · En un trámite, eso es su «te toca» (tramiteVista_, toca «app»): sale en la isla y, con Alma cerrada, en la notificación
+     con isla «accion» (Decisión 117), y se fija con el mismo botón (progreso_fijar). Sin trámite, el aviso de Los 4
+     (sesAvisar_: Centro de mando y notificación).
+   · En cuanto late cualquier aparato (la app de Alma en el iPhone o el iPad, una pestaña de Los 4 en Safari y, cuando llegue,
+     la Mac), el agente despierta solo con SES_SIN_APP_DESPIERTA_ y pide su paso otra vez (sesSinAppDespertar_). Juan no
+     tiene que tocar nada más que abrir Alma. «Ya lo hice» en el aviso también lo despierta.
+   Nada aquí abre páginas en el servidor ni guarda la página: solo cambia a quién espera el agente.
+   Decisión 180 (docs/decisiones/180-sin-app-sigue-por-alma.md) */
+var SES_SIN_APP_REF_ = 'sinapp-';
+var SES_SIN_APP_AVISO_ = 'Abre Alma: Los 4 siguen esta página en cuanto la abras';
+var SES_SIN_APP_DESPIERTA_ = 'Alma ya está abierta en un aparato: pide otra vez el paso de tu página (la pestaña empieza de cero: abre la página otra vez) y sigue tu parte.';
+function sesSinAppEspera_(a) { return !!(a && a.estado === 'durmiendo' && a.espera && a.espera.que === 'persona' && String(a.espera.ref || '').indexOf(SES_SIN_APP_REF_) === 0); }
+/* v: el paso vencido con sinApp. → true si el agente quedó esperando a Alma (si no dormía esperando ese paso, false: el
+   error de siempre lo despierta). */
+function sesSinAppEsperar_(v, ce, adm) {
+  var r = null; try { r = sesDormirEn_(v.ref, 'persona', SES_SIN_APP_REF_ + v.rol, SES_SIN_APP_AVISO_); } catch (e) { console.error('sesSinAppEsperar_: ' + e); }
+  if (!r || !r.ok) return false;
+  /* Un trámite avisa con su «te toca» (tramitesRevisar_, en el tic); un pedido sin trámite, con el aviso de Los 4. */
+  var tram = r.pedido && typeof tramiteCargar_ === 'function' ? tramiteCargar_(r.pedido) : null;
+  if (!tram) {
+    var ped = null; try { ped = typeof cuatroPedido_ === 'function' && ce ? cuatroPedido_(ce, r.pedido) : null; } catch (e) {}
+    sesAvisar_(adm, v.rol, 'abre Alma para seguir', SES_SIN_APP_AVISO_ + (ped && (ped.objetivo || ped.que) ? ' («' + sesCorta_(ped.objetivo || ped.que, 60) + '»).' : '.'));
+  }
+  if (typeof cuatroTicProgramar_ === 'function') cuatroTicProgramar_(CUATRO_L_YA_MS_);   // el trámite avisa ya y el pedido cede el lugar
+  return true;
+}
+/* Late un aparato: los agentes que esperaban a Alma despiertan y piden su paso otra vez. ce: el estado de Los 4 ya leído
+   (sin candado si nadie espera). → cuántos despertaron */
+function sesSinAppDespertar_(ce) {
+  var ag = (ce && ce.agentes) || {}, n = 0;
+  SES_ROLES_.forEach(function (k) {
+    var a = ag[k]; if (!sesSinAppEspera_(a)) return;
+    var w = sesDespertar_('persona', a.espera.ref, { ok: true, listo: true, nota: SES_SIN_APP_DESPIERTA_ });
+    if (w && w.ok) n++;
+  });
+  return n;
 }
 /* El aviso para Juan (Centro de mando y push al aparato que trabaja): «Inicia sesión en …», «¿Borro las fotos viejas?». */
 function sesAvisar_(adm, rol, titulo, aviso) {
@@ -716,7 +768,10 @@ function sesVencer_(ce) {
     });
     return {};
   });
+  var adm = null;
   vencidos.forEach(function (v) {
+    /* Ninguna app de Alma abierta: el paso de página espera a Alma (Juan, 20-dic-2026; Decisión 180). */
+    if (v.sinApp && sesSinAppEsperar_(v, ce, adm || (adm = typeof agPrincipal_ === 'function' ? agPrincipal_() : null))) return;
     /* Su aparato dejó de latir: la parte del plan vuelve a la cola (la toma quien esté libre, en un aparato que late). */
     if (v.devuelta && typeof cuatroCon_ === 'function') {
       var d = null; try { d = cuatroCon_(CUATRO_PROP_, function (e, ahora) { return cuatroDevolver_(e, ahora, v.rol, v.ref, v.error); }); } catch (x) { console.error('sesVencer_ devolver: ' + x); }
@@ -807,6 +862,8 @@ function sesOp_(adm, b, rolSafari) {
       });
     }
     sesBitacora_(filas);
+    /* Alma abierta otra vez: lo que esperaba a una app sigue solo (Decisión 180). */
+    try { if (ce && ce.agentes && SES_ROLES_.some(function (k) { return sesSinAppEspera_(ce.agentes[k]); })) sesSinAppDespertar_(ce); } catch (e) { console.error('sesSinAppDespertar_: ' + e); }
     /* La Tarjeta de Alma va solo en esta entrega (nunca en el estado ni en la bitácora; Decisión 071, tarjetaalma.js). */
     if (typeof tjaEntrega_ === 'function') pasos = pasos.map(function (p) { return p.accion === 'tarjeta' ? tjaEntrega_(p, sesUrlDe_(s.roles[p.rol], ap), !!rolSafari) : p; });
     /* Carriles: cada app viva trabaja lo suyo (tuyo: la app no deja dormir la pantalla mientras hay pedido, alma-app #316);

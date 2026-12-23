@@ -52,7 +52,8 @@ en la pantalla de Los 4 (los apaga a todos y se retoman desde la Base).
 - Páginas no seguras: autorización especial con los riesgos → **tinta** (Juan; Decisión 097).
 - La tarea sigue aunque Juan cierre la app → **tinta** (Juan). Hoy: Los 4 piensan en el Hub (el tic); los pasos de página
   esperan a una app de Alma abierta (Reencolado) o al Safari de respaldo. La Mac (Decisión 085) está apagada hasta que
-  llegue → **niebla**: ver P3.
+  llegue → **tinta** (Juan, 20-dic-2026, P3): el seguimiento va por Alma; sin ninguna app abierta, el paso espera «Abre
+  Alma» en la isla y en la notificación (se puede fijar) y sigue solo al abrirla (Decisión 180).
 - Qué cuenta como «página no segura» → **tinta técnica** (Claude, Decisión 097): sin https, IP, letras disfrazadas
   (punycode), se hace pasar por el gobierno, terminaciones de estafa, la @ escondida. Una lista de sitios peligrosos de
   afuera (Google Safe Browsing) → **niebla**: necesita una llave; ver P2.
@@ -144,7 +145,9 @@ espera a que abra Alma (o a la Mac, cuando llegue).
 - **P2 · ¿De dónde sale la lista de sitios peligrosos y de sitios autorizados?** A · Google Safe Browsing (gratis, necesita
   una llave en Ajustes → Llaves) más la lista corta de oficiales que crece cuando Los 4 hallan uno (recomendada) · B · Solo
   las reglas de hoy, sin lista de afuera · C · Una lista que Juan edita a mano.
-- **P3 · Si no hay ninguna app de Alma abierta ni la Mac, ¿dónde siguen los pasos de página?** A · Esperan a que abras Alma
+- ~~**P3 · Si no hay ninguna app de Alma abierta ni la Mac, ¿dónde siguen los pasos de página?**~~ Respondida (Juan,
+  20-dic-2026): por Alma, con el aviso «Abre Alma» en la isla y la notificación, fijable, y sigue solo al abrirla; el
+  escritorio y la Mac reciben lo mismo cuando laten. Decisión 180. A · Esperan a que abras Alma
   y te avisan una vez (recomendada; así es hoy) · B · El Safari de respaldo del iPad · C · Se encienden en la Mac cuando
   llegue (Decisión 085) y hasta entonces A.
 

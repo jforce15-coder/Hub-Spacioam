@@ -1,0 +1,45 @@
+{
+  "titulo": "Los 4 al actuar",
+  "opciones": [
+    {
+      "grupo": "forma",
+      "titulo": "Cómo trabajan",
+      "opciones": [
+        {
+          "k": "A",
+          "t": "Relevo"
+        },
+        {
+          "k": "B",
+          "t": "Foco"
+        },
+        {
+          "k": "C",
+          "t": "La isla cuenta"
+        }
+      ]
+    }
+  ],
+  "pasos": [
+    {
+      "haces": "Toca A · Relevo abajo",
+      "deberia": "Debería encenderse uno de Los 4 por turno en la isla y pasarle el trabajo al siguiente con una línea de luz",
+      "donde": "app"
+    },
+    {
+      "haces": "Toca B · Foco",
+      "deberia": "Debería subir la tarjeta al centro con su borde de luz, apagarse lo demás y bajar Los 4 a trabajar sobre ella",
+      "donde": "app"
+    },
+    {
+      "haces": "Toca C · La isla cuenta",
+      "deberia": "Debería crecer la isla con los 4 pasos y cerrarse diciendo «Listo»",
+      "donde": "app"
+    },
+    {
+      "haces": "Elige la que más te guste",
+      "deberia": "Debería quedar guardada tu elección",
+      "donde": "app"
+    }
+  ]
+}

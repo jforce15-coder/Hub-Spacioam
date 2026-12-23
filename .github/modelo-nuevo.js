@@ -5,7 +5,9 @@
       obligar una herramienta) y lleva esfuerzo y margen de tokens;
    4. un cuerpo ya preparado (el camino rápido) no se toca;
    5. en la llamada y el Modo calle, «chat» no cambia el modelo;
-   6. si el razonamiento guardado ya no vale (400), repite una sola vez sin él.
+   6. si el razonamiento guardado ya no vale (400), repite una sola vez sin él;
+   7. si Claude retira el modelo de siempre (404), el mismo pedido va con su equivalente aunque el interruptor esté vacío, con un
+      solo aviso a Juan, y el revisor de las respuestas a huéspedes sigue decidiendo (Decisión 181).
    node .github/modelo-nuevo.js [carpeta apps-script] */
 const path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -50,6 +52,36 @@ ok(j && cuerpos.length === 2 && /tool_use/.test(JSON.stringify(cuerpos[1])) && h
 cuerpos.length = 0; responde = () => [400, { error: { message: 'thinking' } }];
 j = R('claudeTools_("claude-sonnet-5-6", "s", H_, [], 100)');
 ok(j === null && cuerpos.length === 2, '6 · si vuelve a fallar, no insiste');
+
+/* 7 · el modelo se retiró */
+{
+  const mundo = responder => {
+    const c = require('./prompts-armados.js').armar(DIR)._ctx, p = { ANTHROPIC_KEY: 'k' }, w = { c, p, cuerpos: [], avisos: [], usos: [], caido: 0, puesto: true };
+    Object.assign(c, { PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in p ? p[k] : null), setProperty: (k, v) => { p[k] = String(v); }, deleteProperty: k => { delete p[k]; }, getKeys: () => [] }) },
+      candadoTomar_: () => () => {}, agPrincipal_: () => ({ email: 'a@x' }), registrarUso_: u => { w.usos.push(u.modelo); }, avisoPonerPuesto_: (a, tipo, d) => { w.avisos.push([tipo, d.viejo, d.nuevo].join()); return { puesto: w.puesto }; }, cerConfig_: () => null });
+    c.uf_ = (url, op) => {
+      const b = JSON.parse(op.payload); w.cuerpos.push(b);
+      const nuevo = /-5-[56]$/.test(b.model), malo = nuevo && ('temperature' in b || (/sonnet/.test(b.model) && b.thinking && b.thinking.type === 'disabled') || (b.tool_choice && /any|tool/.test(b.tool_choice.type)));
+      const [k, j] = w.caido ? [529, {}] : !nuevo ? [404, { type: 'error', error: { type: 'not_found_error', message: 'model: ' + b.model } }] : malo ? [400, { error: { message: 'invalid request' } }] : [200, { content: [{ type: 'text', text: responder ? responder(b) : 'ok' }], usage: {} }];
+      return { getResponseCode: () => k, getContentText: () => JSON.stringify(j) };
+    };
+    c.ufAll_ = l => l.map(x => c.uf_(x.url, x)); w.R = s => vm.runInContext(s, c); w.nueva = () => w.R('IA_RETIRADOS_ = {}'); return w;
+  };
+  let w = mundo(), r = w.R('claude_(CFG.MODELO_REDACTOR, 700, "s", "u", 0.6)');
+  ok(r === 'ok' && w.cuerpos.map(b => b.model).join() === SON + ',claude-sonnet-5-6' && w.cuerpos[1].max_tokens === 2946 && !('temperature' in w.cuerpos[1]) && w.usos[0] === 'claude-sonnet-5-6', '7 · retirado: el mismo pedido con su equivalente y el cuerpo que acepta, y el gasto a su nombre');
+  w.R('claude_(CFG.MODELO_REDACTOR, 700, "s", "u", 0.6)'); ok(w.cuerpos.length === 3, '7 · en la misma ejecución ya no le pregunta al retirado');
+  w.nueva(); w.R('claude_(CFG.MODELO_REDACTOR, 700, "s", "u", 0.6)'); w.R('claude_(CFG.MODELO_CLASIFICADOR, 300, "s", "u", 0)'); w.nueva(); w.R('claude_(CFG.MODELO_CLASIFICADOR, 300, "s", "u", 0)');
+  ok(w.avisos.length === 2 && new Set(w.avisos).size === 2, '7 · un solo aviso por modelo, aunque sea otra ejecución');
+  w = mundo(); ['any', 'none'].forEach(t => { w.c.B_ = { model: SON, max_tokens: 100, thinking: { type: 'disabled' }, tool_choice: { type: t }, messages: [{ role: 'user', content: 'x' }] }; ok(w.R('iaMensajes_(B_)').getResponseCode() === 200, '7 · un cuerpo sin temperature y con tool_choice ' + t + ' también se adapta'); });
+  w.nueva(); w.c.L_ = [0, 1].map(() => ({ model: HAI, max_tokens: 9, temperature: 0, messages: [{ role: 'user', content: 'x' }] })); ok(w.R('iaMensajesVarios_(L_)').every(x => x.getResponseCode() === 200), '7 · varios a la vez, igual');
+  w = mundo(); w.puesto = false; w.R('claude_(CFG.MODELO_CLASIFICADOR, 9, "s", "u", 0)'); w.nueva(); w.R('claude_(CFG.MODELO_CLASIFICADOR, 9, "s", "u", 0)'); ok(w.avisos.length === 1 && !JSON.parse(w.p.IA_MODELO_RETIRADO)[HAI].avisado, '7 · si el aviso no quedó puesto, espera 10 min y no se da por avisado');
+  w = mundo(); w.caido = 1; ok(w.R('claude_(CFG.MODELO_CLASIFICADOR, 9, "s", "u", 0)') === '' && !w.avisos.length, '7 · caído no es retirado');
+  w = mundo(); const uf = w.c.uf_; w.c.uf_ = () => ({ getResponseCode: () => 404, getContentText: () => '{"type":"error","error":{"type":"not_found_error","message":"Not found"}}' }); w.R('claude_(CFG.MODELO_CLASIFICADOR, 9, "s", "u", 0)'); ok(!w.avisos.length, '7 · otro 404 no cambia de modelo'); w.c.uf_ = uf;
+  /* El revisor, con el equivalente: rechaza, aprueba o no contesta, y su palabra es la que manda. */
+  const revisa = texto => { const v = mundo(() => texto); v.c.C_ = { nivel: 'VERDE', hiloTexto: 'Huésped: hola', conocimiento: '', propiedadInfo: '', codigos: null, fotos: [] }; const o = v.R('verificar_(C_, "Hola")'); return Object.assign(o, { m: v.cuerpos.map(b => b.model) }); };
+  const mal = revisa('{"ok":false,"categoria":"1","problema":"inventa un precio"}'), bien = revisa('{"ok":true}'), nada = revisa('');
+  ok(mal.ok === false && !mal.sinRevision && mal.m.includes('claude-haiku-5-5') && bien.ok === true && nada.ok === false && nada.sinRevision === true, '7 · la respuesta a un huésped sigue pasando por el revisor: rechaza, aprueba y, sin revisión, no sale');
+}
 
 if (fallo) process.exit(1);
 console.log('Modelos nuevos, apagados y listos: OK.');

@@ -264,12 +264,42 @@ function iaCuerpoLimpio_(cuerpo) {
   }
   return cuerpo;
 }
+/* ── El modelo de siempre se retiró ── Claude contesta 404 «model: …» y todo lo que lo usa se quedaba mudo. El mismo pedido va con su
+   equivalente (MODELO_NUEVO_MAPA_, modelonuevo.js: la única lista) y con el cuerpo que ese acepta, y Juan recibe un solo aviso por
+   modelo. Cambia quién escribe, no el proceso: la respuesta a un huésped sigue pasando por verificar_.
+   Decisión 181 (docs/decisiones/181-modelo-retirado.md) */
+var IA_RETIRADOS_ = {};   // los que ya dijeron que no en esta ejecución: van directo al equivalente
+function iaRetirado_(codigo, texto, modelo) {
+  if (Number(codigo) !== 404 || typeof modeloEquivale_ !== 'function') return '';
+  var t = String(texto || '');
+  return /not_found_error/.test(t) && (t.indexOf(String(modelo)) >= 0 || /\bmodel\b/i.test(t)) ? modeloEquivale_(modelo) : '';
+}
+function iaConEquivalente_(cuerpo, opc, nuevo) {
+  var viejo = cuerpo.model, r = iaMensajes_(cuerpoNuevo_(Object.assign({}, cuerpo, { model: nuevo }), true), opc);
+  r.modelo = nuevo;   // el que de verdad contestó (IA_USO)
+  if (r.getResponseCode() === 200) { IA_RETIRADOS_[viejo] = nuevo; iaRetiradoAvisar_(viejo, nuevo); }
+  return r;
+}
+/* Una vez por modelo (IA_MODELO_RETIRADO): se aparta dentro del candado y, si el aviso no quedó puesto, se intenta a los 10 min. */
+function iaRetiradoAvisar_(viejo, nuevo) {
+  try {
+    var p = PropertiesService.getScriptProperties(), ahora = Date.now(), leer = function () { try { return JSON.parse(p.getProperty('IA_MODELO_RETIRADO') || '{}') || {}; } catch (e) { return {}; } };
+    var ya = function (l) { return l[viejo] && (l[viejo].avisado || ahora - l[viejo].t < 600000); };
+    if (ya(leer())) return;
+    var soltar = candadoTomar_(300); if (!soltar) return;   // corre dentro de una respuesta: lo avisa la próxima
+    try { var l = leer(); if (ya(l)) return; l[viejo] = { t: ahora }; p.setProperty('IA_MODELO_RETIRADO', JSON.stringify(l)); } finally { soltar(); }
+    var adm = agPrincipal_(); if (!adm || !avisoPonerPuesto_(adm, 'ia_modelo_retirado', { viejo: viejo, nuevo: nuevo }, 'iaretirado' + viejo, { nivel: 2 }).puesto) return;
+    l = leer(); l[viejo] = { t: ahora, avisado: true }; p.setProperty('IA_MODELO_RETIRADO', JSON.stringify(l));
+  } catch (e) { console.error('iaRetiradoAvisar_: ' + e); }
+}
 function iaMensajes_(cuerpo, opc) {
   opc = opc || {};
   cuerpo = iaCuerpoLimpio_(cuerpo);
+  if (cuerpo && IA_RETIRADOS_[cuerpo.model]) return iaConEquivalente_(cuerpo, opc, IA_RETIRADOS_[cuerpo.model]);
   var desvio = iaDesviado_(), r1 = null;
   if (!desvio) {
     r1 = iaDirecto_(cuerpo, opc);
+    var eq = iaRetirado_(r1.codigo, r1.texto, cuerpo.model); if (eq) return iaConEquivalente_(cuerpo, opc, eq);
     if (r1.codigo === 200 || !iaCaeAlRespaldo_(r1.codigo, r1.texto)) return iaRespuesta_(r1.codigo, r1.texto, 1);
     iaFalloAnotar_(r1.codigo);
     iaHoy_(function (h) { h.directo_mal++; });
@@ -285,6 +315,7 @@ function iaMensajes_(cuerpo, opc) {
   /* En pleno desvío y sin respaldo: Claude directo otra vez (puede haber vuelto). */
   if (desvio) {
     r1 = iaDirecto_(cuerpo, opc);
+    var eqD = iaRetirado_(r1.codigo, r1.texto, cuerpo.model); if (eqD) return iaConEquivalente_(cuerpo, opc, eqD);
     if (r1.codigo === 200 || !iaCaeAlRespaldo_(r1.codigo, r1.texto)) { var vc = iaCache_(); if (r1.codigo === 200 && vc) vc.remove('ia_desvio'); return iaRespuesta_(r1.codigo, r1.texto, 1); }
   }
   var cc = iaCache_(); if (cc) cc.put('ia_caido', '1', IA_CAIDO_S_);
@@ -308,6 +339,7 @@ function iaMensajesVarios_(cuerpos, opc) {
   } catch (e) { if (iaErrorCupo_(e)) throw e; rs = null; }
   return L.map(function (c, i) {
     var r = rs && rs[i], cod = r ? r.getResponseCode() : 0, tx = r ? r.getContentText() : '';
+    if (r && iaRetirado_(cod, tx, c.model)) return iaMensajes_(c, opc);   // el modelo se retiró: con su equivalente
     if (r && (cod === 200 || !iaCaeAlRespaldo_(cod, tx))) return iaRespuesta_(cod, tx, 1);
     if (r) { iaFalloAnotar_(cod); iaHoy_(function (x) { x.directo_mal++; }); }
     return iaMensajes_(c, opc);

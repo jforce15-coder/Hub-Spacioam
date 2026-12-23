@@ -2621,7 +2621,7 @@ function claude_(modelo, maxTokens, system, user, temp, imagenes, maxFotos) {
       system: Array.isArray(system) ? system : String(system || '').length > 4000 ? [{ type: 'text', text: String(system), cache_control: marca }] : system, messages: [{ role: 'user', content: content }] });
   const r = iaMensajes_(typeof cuerpoNuevo_ === 'function' ? cuerpoNuevo_(cuerpo) : cuerpo);   // la escalera (ia.js): Claude directo y, si falla, el mismo Claude por Google Cloud
   let j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
-  try { registrarUso_({ app: 'ALMA', funcion: funcionIA_(), modelo: modelo, usage: j.usage || {}, ms: Date.now() - t0, ok: r.getResponseCode() === 200, fotos: content.length - (dos ? 2 : 1) }); } catch (e) {}
+  try { registrarUso_({ app: 'ALMA', funcion: funcionIA_(), modelo: r.modelo || modelo, usage: j.usage || {}, ms: Date.now() - t0, ok: r.getResponseCode() === 200, fotos: content.length - (dos ? 2 : 1) }); } catch (e) {}
   const sale = r.getResponseCode() === 200 ? (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('') : '';
   if (!sale.trim() && typeof chicoSinIA_ === 'function') chicoSinIA_();   // el turno del huésped se quedó sin IA (agentechico.js)
   if (r.getResponseCode() !== 200) console.error('Claude ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 300));

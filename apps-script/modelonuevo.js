@@ -14,18 +14,22 @@ function modeloNuevoLista_() {
   } catch (e) { return []; }
 }
 function modeloDe_(funcion, actual) {
-  if (modeloNuevoLista_().indexOf(funcion) < 0) return actual;
+  return modeloNuevoLista_().indexOf(funcion) < 0 ? actual : modeloEquivale_(actual) || actual;
+}
+/* El equivalente de un modelo, o ''. Lo usa también la escalera (ia.js) cuando Claude dice que el de siempre ya no existe. Decisión 181 (docs/decisiones/181-modelo-retirado.md) */
+function modeloEquivale_(actual) {
   var m = MODELO_NUEVO_MAPA_.filter(function (x) { return x[0].test(String(actual)); })[0];
-  return m ? m[1] : actual;
+  return m ? m[1] : '';
 }
 
 /* El cuerpo que acepta cada modelo nuevo. Con el interruptor vacío, o con un cuerpo que ya viene preparado (sin temperature:
    el camino rápido), devuelve el mismo. max_tokens sube porque estos modelos cuentan más tokens por el mismo texto (hasta
    35 %) y, en el que siempre piensa, lo que piensa sale de ahí: sin margen, la respuesta llegaría cortada o vacía. */
+/* forzar: el modelo se cambió porque el de siempre se retiró (ia.js); se prepara aunque el interruptor esté vacío y sin temperature. */
 var MODELO_NUEVO_PIENSA_ = 2000;
-function cuerpoNuevo_(cuerpo) {
+function cuerpoNuevo_(cuerpo, forzar) {
   var piensa = /sonnet-5-6/.test(cuerpo.model), rapido = /haiku-5-5/.test(cuerpo.model);
-  if ((!piensa && !rapido) || !('temperature' in cuerpo) || !modeloNuevoLista_().length) return cuerpo;
+  if ((!piensa && !rapido) || (!forzar && (!('temperature' in cuerpo) || !modeloNuevoLista_().length))) return cuerpo;
   var c = Object.assign({}, cuerpo);
   delete c.temperature; delete c.top_p; delete c.top_k;
   c.output_config = Object.assign({ effort: 'low' }, c.output_config);   // de fábrica es medium: más lento y más caro

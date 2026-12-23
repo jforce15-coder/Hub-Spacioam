@@ -152,7 +152,7 @@ function claudeTools_(modelo, system, messages, tools, maxTokens, opc) {
   var j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
   if (AG_MS_) { AG_MS_.ia += Date.now() - t0; AG_MS_.n++; }
   var tU = Date.now();
-  try { registrarUso_({ app: 'ALMA', funcion: opc.funcion || AG_USO_FUNCION_ || 'Chat operativo', detalle: opc.detalle || (opc.funcion || (typeof USO_DET_ !== 'undefined' && USO_DET_) ? '' : 'canal ' + ((typeof AGENTE_CANAL_ !== 'undefined' && AGENTE_CANAL_) || '?')), modelo: modelo, usage: j.usage || {}, ms: Date.now() - t0, ok: r.getResponseCode() === 200, fotos: 0 }); } catch (e) {}
+  try { registrarUso_({ app: 'ALMA', funcion: opc.funcion || AG_USO_FUNCION_ || 'Chat operativo', detalle: opc.detalle || (opc.funcion || (typeof USO_DET_ !== 'undefined' && USO_DET_) ? '' : 'canal ' + ((typeof AGENTE_CANAL_ !== 'undefined' && AGENTE_CANAL_) || '?')), modelo: r.modelo || modelo, usage: j.usage || {}, ms: Date.now() - t0, ok: r.getResponseCode() === 200, fotos: 0 }); } catch (e) {}
   if (AG_MS_) AG_MS_.uso = (AG_MS_.uso || 0) + Date.now() - tU;   // lo que tarda anotar el uso en la hoja (voz rápida: ms.uso)
   if (r.getResponseCode() !== 200) {
     var err = r.getResponseCode() + ': ' + r.getContentText().slice(0, 400); console.error('claudeTools_ ' + err);

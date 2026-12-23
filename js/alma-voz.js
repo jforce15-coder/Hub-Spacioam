@@ -184,7 +184,7 @@
     if (url !== coroUrl) { coroUrl = url; coroBuf = null; coroBufP = null; }
     if (coroBuf || coroBufP) return;
     coroBufP = fetch(url).then(function (r) { if (!r.ok) throw new Error("coro " + r.status); return r.arrayBuffer(); })
-      .then(function (a) { return new Promise(function (ok, no) { coroCtx.decodeAudioData(a, ok, no); }); })
+      .then(function (a) { return new Promise(function (ok, no) { var p = coroCtx.decodeAudioData(a, ok, no); if (p && p.catch) p.catch(no); }); })   // su promesa también se atiende (Hub #1856)
       .then(function (b) { if (url === coroUrl) coroBuf = b; }, function () { if (url === coroUrl) coroBufP = null; });
   }
   /* finVoz(): cuándo termina (o terminó) lo que Alma dice. juanHabla: si Juan habla ahora. tecleo(v): el volumen de la voz

@@ -1,4 +1,4 @@
-/* Las conversaciones se hablan entre sí (apps-script/complementos.js, Decisión 170). Con dobles (sin red ni IA) revisa:
+/* Las conversaciones se hablan entre sí (apps-script/complementos.js, Decisión 175). Con dobles (sin red ni IA) revisa:
    1. el caso del apartamento: el dato de la segunda llamada entra al trabajo que sigue por detrás, no abre otro;
    2. el mismo pedido dicho otra vez con algo nuevo (en cifras, en letras o en palabras) se suma; igual, «Ya estoy en eso»;
    3. la tabla de frases: leer sigue por el camino rápido; un dato o un ajuste, a quien lo puede sumar;

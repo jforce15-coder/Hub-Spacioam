@@ -70,7 +70,7 @@ function spSalida_(adm, o) {
   if (r.fallo) tr.fallo = String(r.fallo).slice(0, 120);
   var paso = function (k) { tr.pasos.push(k); };
   try { if (!o.prueba) { orbitaTermina_(adm.email, orbs, r.fallo, r); paso('anillo'); } } catch (e) { paso('anillo falló'); console.error('orbitaTermina_: ' + e); }
-  if (!o.prueba) { try { if (complSobrante_(adm.email, orbs, r.fallo)) paso('complemento de vuelta'); } catch (e) { console.error('complSobrante_: ' + e); } }   // el dato que llegó tarde vuelve como pedido. Decisión 170 (docs/decisiones/170-las-conversaciones-se-hablan.md)
+  if (!o.prueba) { try { if (complSobrante_(adm.email, orbs, r.fallo)) paso('complemento de vuelta'); } catch (e) { console.error('complSobrante_: ' + e); } }   // el dato que llegó tarde vuelve como pedido. Decisión 175 (docs/decisiones/175-las-conversaciones-se-hablan.md)
   if (o.tema && !o.prueba) { try { temaSumarResultado_(adm, o.tema, r); paso('tema'); } catch (e) { console.error('temaSumarResultado_: ' + e); } }   // el hilo dice que ya salió (temas.js, #583)
   var texto = spSinMarkdown_((SP_SALIDA_ && SP_SALIDA_.texto) || spConHechas_(r));
   if (!o.prueba && !esAdminPrincipal_(adm)) {   // otro administrador: su WhatsApp, como siempre (voz.js)
@@ -231,7 +231,7 @@ function spEstado_(adm, texto, o) {
   var igual = curso.filter(function (x) { return spMismoPedido_(x.pedido || x.texto || '', texto); })[0] || null;
   if (!pide && !igual) return null;
   var nuevo = igual && !pide && typeof complNuevo_ === 'function' ? complNuevo_(igual.pedido || igual.texto, texto) : '';
-  if (nuevo) {   // el mismo pedido con algo nuevo: se suma, no se tira (complementos.js, Decisión 170)
+  if (nuevo) {   // el mismo pedido con algo nuevo: se suma, no se tira (complementos.js, Decisión 175)
     var sm = complSumar_(adm, igual.id, nuevo, { palabras: o && o.palabras ? o.palabras() : fluidaPedido_(texto), voz: !!(o && o.voz) });
     return sm.ok ? { hablar: sm.frase, por: 'dato sumado al pedido en proceso' } : null;
   }

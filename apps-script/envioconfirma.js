@@ -197,7 +197,7 @@ function envioArmadaTurno_() {
    mira y se cuenta, pero nada que escriba, pague, dé un acceso, una o borre corre sin preguntarle otra vez. Al revés que las
    notas, aquí la lista es la de lo que SÍ corre (herrSoloLee_): una herramienta nueva queda frenada de fábrica. La marca la
    prende envioFondoPoner_ y la apaga envioFondoCerrar_. La misma marca, con otro motivo, para un trabajo al que le entró un
-   dato después de su orden (complEntra_, complementos.js). Decisión 170 (docs/decisiones/170-las-conversaciones-se-hablan.md)
+   dato después de su orden (complEntra_, complementos.js). Decisión 175 (docs/decisiones/175-las-conversaciones-se-hablan.md)
    ENVIO_TARDE_ es el motivo; '' = apagada. */
 var ENVIO_POR_COMPL_ = 'agregaste algo a este pedido después de tu orden';
 var ENVIO_TARDE_ = '', ENVIO_POR_TARDE_ = 'el pedido esperó horas a que volviera la IA y su sí era para ese momento';

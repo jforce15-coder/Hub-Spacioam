@@ -1,4 +1,4 @@
-# 170 · Las conversaciones se hablan entre sí: el dato que llega después se suma al pedido en proceso
+# 175 · Las conversaciones se hablan entre sí: el dato que llega después se suma al pedido en proceso
 **Estado:** vigente
 **Fecha:** 23-dic-2026 · **Quién decidió:** Juan (la idea), Claude (cómo)
 

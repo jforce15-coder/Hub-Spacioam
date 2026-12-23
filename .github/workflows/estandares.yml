@@ -172,6 +172,14 @@ jobs:
         # 17-dic-2026 (Decisión 078): Juan, «eso ya lo habíamos escogido, no sé qué ha pasado» (Los 4 · Carril, elegido el 14-dic y sin construir).
         run: node .github/registro-seguir.js .
 
+      - name: Forma de responder - solo lo nuevo, sin lista En cola, y lo que lleva 24 h sin avance sale en UN aviso al día con Ver, Reintentar y Cerrar
+        # 18-dic-2026 (Decisión 170): Juan, «me estás repitiendo y repitiendo el mismo texto… algunos se van quedando como en ejecución y nunca tenemos un update».
+        run: node .github/registro-quieto.js .
+
+      - name: Lo de hoy y los accesos en el teléfono - solo el principal, apagado de fábrica, sin códigos ni claves en lo de hoy, y los accesos aparte y sin rastro
+        # 23-dic-2026 (Decisión 173): Juan, «WiFi y códigos permanentes o de emergencia sí debe tener… al igual que los códigos del equipo de limpieza».
+        run: node .github/hojita.js . --mutar
+
       - name: Cola de sesión - cada 3 horas los 3 proyectos más viejos que esperan a una sesión, chicos primero, sin tomar dos veces el mismo
         # 17-dic-2026 (Decisión 098): Juan, «Sí» a la sesión automática que cada 3 horas toma los 3 pedidos más viejos y los construye y une.
         run: node .github/cola-sesion.js .
@@ -455,6 +463,10 @@ jobs:
       - name: Inicio de la llamada con lecturas lentas, un número de registros no busca reserva, el encargo se lee una vez y con tope de 8 s contesta con lo que haya (dobles)
         # 25-nov: una llamada de un número de registros no abrió (error 1011): el Hub tardó 60 s en el webhook de inicio.
         run: node .github/voz-inicio-tope.js apps-script
+
+      - name: Línea sin confianza, por esa línea nadie es administrador ni huésped solo por su número (dobles)
+        # Línea de Guatemala (22-dic-2026): el número de quien llama por SIP se puede falsear. Decisión 171.
+        run: node .github/linea-sin-confianza.js apps-script
 
       - name: Ficha por adelantado, la ficha de la llamada sale en menos de 8 s aunque la Conversación del día y La lista sean lentas (dobles)
         # 2-dic-2026 (#1193): la ficha de la app tardaba 16-18 s (Jornada 4-9 s, La lista 2-7 s sin tope).
@@ -965,6 +977,9 @@ jobs:
       - name: Cola en error, cola_errores y cola_reprocesar buscan en toda la hoja por bloques y un 400 de Hospitable trae su motivo (dobles)
         # 21-nov-2026: solo se miraban las últimas 500 filas y las del 16-17 nov no se podían ver ni reprocesar.
         run: node .github/cola-reproceso.js apps-script
+      - name: Aviso sin IA y agente chico en sombra, una queja avisa a una persona aunque la IA esté caída, una sola vez y sin escribirle al huésped (dobles)
+        # 23-dic-2026: con la API en su límite, la queja de un huésped quedaba en AMARILLO y nadie se enteraba (Decisión 172).
+        run: node .github/agente-chico.js apps-script
       - name: Consultas atrasadas, sin mensaje doble, disculpa por la demora, piso y precio de la plataforma, promesas con dueño y cola_descartar (dobles)
         # 21-nov-2026: al reprocesar 4 consultas atrasadas un huésped recibió el mismo texto dos veces, nadie pidió disculpa,
         # no se dio el piso y una promesa de precio quedó sin dueño (casos anonimizados).
@@ -1558,7 +1573,7 @@ jobs:
         run: node .github/segundo-plano-salida.js apps-script
 
       - name: Las conversaciones se hablan entre sí - el dato de una segunda llamada se suma al pedido que sigue por detrás, un pedido nuevo o terminado sigue su camino, nadie ve los de otro y nada se pierde (dobles)
-        # 23-dic-2026: Juan dio el número del apartamento en una segunda llamada y Alma no sabía de qué hablaba (Decisión 170).
+        # 23-dic-2026: Juan dio el número del apartamento en una segunda llamada y Alma no sabía de qué hablaba (Decisión 175).
         run: node .github/complementos.js apps-script
 
       - name: Lo que sigue por detrás usa las herramientas del turno (la caché de la llamada sirve)

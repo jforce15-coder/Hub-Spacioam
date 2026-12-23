@@ -10,7 +10,7 @@
    Qué se tacha (y qué NO, a propósito):
      · llaves con prefijo conocido (sk-ant-, sk-, nvapi-, ghp_/gho_/github_pat_, AIza, xox?-, AKIA, rk_/pk_live_, whsec_);
      · encabezados «Bearer …» y JWT (tres trozos base64url que empiezan con eyJ);
-     · tarjetas: 13 a 19 dígitos (con espacios o guiones) que pasan Luhn y empiezan como una tarjeta (22 a 27, 3, 4, 5, 6);
+     · tarjetas: 13 a 19 dígitos (con espacios o guiones) que pasan Luhn y empiezan como una tarjeta (3, 4, 5, 6 o, con 16, 2221 a 2720);
      · códigos de verificación: 4 a 8 dígitos SOLO junto a «código de verificación», «verification code», «OTP», «código de
        un solo uso», «one-time»… Los códigos de puerta, de caja, de la cerradura o de wifi NO se tachan: Alma los necesita para la operación
        («el código de la puerta es 4821» pasa igual).
@@ -36,6 +36,10 @@ function secretosLuhn_(digitos) {
   return s % 10 === 0;
 }
 
+/* Las que empiezan en 2 son solo las Mastercard: 16 dígitos, de 2221 a 2720. Un DPI (13 dígitos, muchos empiezan en 22 a 27) o dos
+   teléfonos seguidos no son una tarjeta. */
+function secretosDeTarjeta_(d) { var p = +d.slice(0, 4); return d.charAt(0) !== '2' || (d.length === 16 && p >= 2221 && p <= 2720); }
+
 /* Cuántos caracteres del comienzo de «num» son una tarjeta (0 = ninguna). La regla de arriba se come también un grupo
    corto que venga después («4111 1111 1111 1111 12/28» → «… 1111 12»): si el total no pasa Luhn, se prueba quitando
    grupos del final, uno por uno, mientras queden 13 dígitos o más (ronda 2 de revisión). */
@@ -46,7 +50,7 @@ function secretosTarjetaLargo_(num) {
   for (var i = 0; i < cortes.length; i++) {
     var d = num.slice(0, cortes[i]).replace(/[ \u00a0\-]/g, '');
     if (d.length < 13) break;
-    if (d.length <= 19 && secretosLuhn_(d)) return cortes[i];
+    if (d.length <= 19 && secretosDeTarjeta_(d) && secretosLuhn_(d)) return cortes[i];
   }
   return 0;
 }

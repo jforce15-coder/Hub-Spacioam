@@ -687,7 +687,7 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
     const j = ver({ titulo: 'Pago ' + n, texto: 'Tu tarjeta ' + n + ' 12/28 está lista', elementos: ['1 · campo · ' + n], cambio: 'Se ve ' + n, url: 'https://www.example.com/pago?n=' + n.replace(/\D/g, ''), enlaces: [{ texto: n, url: 'https://www.example.com/' }] });
     ok(j.indexOf(n) < 0 && j.indexOf(n.replace(/\D/g, '')) < 0 && (j.match(/\[tarjeta quitada\]/g) || []).length >= 6, 'tachada en el título, el texto, los elementos, el cambio, los enlaces y la dirección: ' + n.length + ' letras');
   });
-  const R = ['HMABCD1234', '4111111111111112', '1234567890123', '7000000000000000005', '+502 5555 1234 y +34 600 123 456', '2026-12-23 2026-12-28', '1043546457547685321'];
+  const R = ['HMABCD1234', '2300000000101', '2300 00000 0101', '4111111111111112', '1234567890123', '7000000000000000005', '+502 5555 1234 y +34 600 123 456', '2026-12-23 2026-12-28', '1043546457547685321'];
   R.forEach(n => ok(ver({ texto: 'Reserva ' + n + ' confirmada', elementos: ['1 · enlace · ' + n] }).split(n).length >= 3, 'una reserva, un teléfono, una fecha o un anuncio queda igual: ' + n));
   ok(/rooms\/4111111111111111\b/.test(ver({ url: 'https://www.example.com/rooms/4111111111111111?a=1' })), 'el número del anuncio en el camino de la dirección no se toca (la página sigue abriendo)');
 }

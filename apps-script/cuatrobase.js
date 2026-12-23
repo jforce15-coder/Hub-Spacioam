@@ -116,6 +116,7 @@ function cuatroBaseAccion_(e, ahora, que, pedidoId, parteId, topes, por) {
     e.cola.push({ pedido: pedidoId, rol: pt.rol, objetivo: pt.objetivo || ped.objetivo, creado: ahora, parte: pt.id });
     return { ok: true, que: 'Vuelve a la cola.' };
   }
+  if (ped.estado === 'hecho' || ped.estado === 'cancelado') return { ok: false, error: 'Ese pedido ya se cerró. Si quieres que sigan, pídeselo de nuevo.' };
   return { ok: true, que: 'Sigue con lo siguiente.' };
 }
 

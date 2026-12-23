@@ -20,9 +20,10 @@ import json, os, re, shutil, subprocess, sys, tempfile, time, urllib.request
 
 INDICES = ('docs/decisiones/README.md', 'docs/GLOSARIO.md', 'docs/mapa-funciones.json')
 BASURA = re.compile(r'(^|/)__pycache__/|\.pyc$')
-VER = re.compile(r'([\w.-]+\.(?:js|css|mjs))\?v=([^"\'\s)&<>]+)')
+VER = re.compile(r'([\w./-]+\.(?:js|css|mjs))\?v=([^"\'\s)&<>]+)')
+RAMAS_DE_TRABAJO = re.compile(r'^(claude|alma)/')   # nunca main ni otra rama que no sea de un cambio
 ETIQUETA_NO = 'sin-desatar'
-AUTOR = ['-c', 'user.name=Desatar choques', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com']
+AUTOR = ['-c', 'core.hooksPath=/dev/null', '-c', 'user.name=Desatar choques', '-c', 'user.email=41898282+github-actions[bot]@users.noreply.github.com']
 
 
 def git(*args, ok=True, entrada=None):
@@ -30,6 +31,11 @@ def git(*args, ok=True, entrada=None):
     if ok and r.returncode != 0:
         raise RuntimeError('git ' + ' '.join(args[:3]) + ': ' + (r.stderr or r.stdout).strip()[:300])
     return r
+
+
+def clave_js(ruta):
+    """js/sa-nav.js, ../js/sa-nav.js y ./js/sa-nav.js son el mismo archivo."""
+    return re.sub(r'^(\.\.?/)+', '', ruta)
 
 
 def sin_version(t):
@@ -107,12 +113,22 @@ def resolver_texto(nombre, texto, versiones):
         if n == s:
             res.append(n); continue
         if sin_version(n) == sin_version(s):
-            for (a, va), (_, vb) in zip(VER.findall(s), VER.findall(n)):
-                if va != vb:
-                    if versiones.get(a, (va, vb)) != (va, vb):
-                        return None, a + ' trae dos versiones distintas'
-                    versiones[a] = (va, vb)
-            res.append(n); continue
+            # por archivo: si solo un lado subió su versión, gana ese; si los dos, la del cambio (y se anota)
+            vs, vn, vb = VER.findall(s), VER.findall(n), VER.findall(b)
+            if len(vb) != len(vn):
+                vb = [(None, None)] * len(vn)
+            elegidas = []
+            for (a, ts), (_, tn), (_, tb) in zip(vs, vn, vb):
+                if tn == tb or tn == ts:
+                    elegidas.append(ts); continue
+                if ts != tb:
+                    k = clave_js(a)
+                    if versiones.get(k, (ts, tn)) != (ts, tn):
+                        return None, k + ' trae dos versiones distintas'
+                    versiones[k] = (ts, tn)
+                elegidas.append(tn)
+            cola = iter(elegidas)
+            res.append(VER.sub(lambda m: m.group(1) + '?v=' + next(cola), n)); continue
         if indice:
             junto = juntar_filas(b, n, s)
             if junto is not None:
@@ -139,8 +155,10 @@ def igualar_versiones(versiones):
             continue
         with open(f, encoding='utf-8', errors='surrogateescape') as h:
             t = h.read()
-        nuevo = VER.sub(lambda m: m.group(1) + '?v=' + versiones[m.group(1)][1]
-                        if m.group(1) in versiones and m.group(2) == versiones[m.group(1)][0] else m.group(0), t)
+        def cambiar(m):
+            v = versiones.get(clave_js(m.group(1)))
+            return m.group(1) + '?v=' + v[1] if v and m.group(2) == v[0] else m.group(0)
+        nuevo = VER.sub(cambiar, t)
         if nuevo != t:
             with open(f, 'w', encoding='utf-8', errors='surrogateescape') as h:
                 h.write(nuevo)
@@ -149,6 +167,8 @@ def igualar_versiones(versiones):
 
 def desatar(rama, base='main', subir=False):
     """En el repo actual: trae base a rama y resuelve lo mecánico. Devuelve dict con estado y archivos."""
+    if not RAMAS_DE_TRABAJO.match(rama) or rama == base:
+        return {'rama': rama, 'estado': 'fallo', 'motivo': 'solo ramas de un cambio (claude/ o alma/), nunca main'}
     git('fetch', '-q', 'origin', rama, base)
     git('checkout', '-q', '-B', 'desatar-tmp', 'origin/' + rama)
     r = git('-c', 'merge.conflictstyle=diff3', *AUTOR, 'merge', '--no-edit', '--no-ff', 'origin/' + base, ok=False)
@@ -206,6 +226,7 @@ def todos(subir):
     repo = os.environ['GITHUB_REPOSITORY']
     prs = [p for p in api('/pulls?state=open&per_page=100')
            if not p['draft'] and p['head']['repo'] and p['head']['repo']['full_name'] == repo
+           and p['base']['ref'] == 'main' and RAMAS_DE_TRABAJO.match(p['head']['ref'])
            and ETIQUETA_NO not in [l['name'] for l in p['labels']]]
     estado = {}
     for intento in range(4):   # GitHub calcula «mergeable» al pedirlo: la primera vez suele venir vacío
@@ -259,46 +280,48 @@ def probar():
                 h.write(t)
             git('add', '-f', '--', f)
 
-        pag = lambda v, extra='': '<p>hola</p>\n<script src="js/sa-nav.js?v=%s"></script>\n%s' % (v, extra)
+        pag = lambda v, extra='', o='1': '<p>hola</p>\n<script src="js/sa-nav.js?v=%s"></script><script src="../js/otro.js?v=%s"></script>\n%s' % (v, o, extra)
         esc('a.html', pag('1')); esc('b.html', pag('1')); esc('js/sa-nav.js', 'var a = 1;\n\nvar b = 1;\n')
         esc('docs/decisiones/README.md', '| 1 | uno |\n')
         esc('docs/mapa-funciones.json', '{"f": [\n  {"n": 1}\n]}\n')
         esc('cosa.py', 'x = 1\n'); esc('__pycache__/cosa.cpython-314.pyc', 'binario-base')
         git(*AUTOR, 'commit', '-qm', 'base'); git('push', '-q', 'origin', 'main')
         # el cambio: sube sa-nav, agrega una decisión, una función y se le cuela un .pyc
-        git('checkout', '-q', '-b', 'cambio')
+        git('checkout', '-q', '-b', 'claude/cambio')
         esc('a.html', pag('cambio')); esc('b.html', pag('cambio')); esc('js/sa-nav.js', 'var a = 2;\n\nvar b = 1;\n')
         esc('docs/decisiones/README.md', '| 1 | uno |\n| 3 | tres |\n')
         esc('docs/mapa-funciones.json', '{"f": [\n  {"n": 1},\n  {"n": 3}\n]}\n')
         esc('__pycache__/cosa.cpython-314.pyc', 'binario-cambio')
-        git(*AUTOR, 'commit', '-qm', 'cambio'); git('push', '-q', 'origin', 'cambio')
+        git(*AUTOR, 'commit', '-qm', 'cambio'); git('push', '-q', 'origin', 'claude/cambio')
         # main avanza: otra versión de sa-nav (otra línea), otra decisión, otra función, una página nueva y borra el .pyc
         git('checkout', '-q', 'main')
         git('rm', '-q', '-r', '--cached', '__pycache__'); shutil.rmtree('__pycache__')
-        esc('a.html', pag('main')); esc('b.html', pag('main')); esc('c.html', pag('main', '<p>nueva</p>\n'))
+        esc('a.html', pag('main', o='2')); esc('b.html', pag('main', o='2')); esc('c.html', pag('main', '<p>nueva</p>\n', '2'))
         esc('js/sa-nav.js', 'var a = 1;\n\nvar b = 2;\n')
         esc('docs/decisiones/README.md', '| 1 | uno |\n| 2 | dos |\n')
         esc('docs/mapa-funciones.json', '{"f": [\n  {"n": 1},\n  {"n": 2}\n]}\n')
         git(*AUTOR, 'commit', '-qm', 'main avanza'); git('push', '-q', 'origin', 'main')
-        r = desatar('cambio')
+        r = desatar('claude/cambio')
         assert r['estado'] == 'desatado', r
         leer = lambda f: open(f).read()
         assert 'sa-nav.js?v=cambio' in leer('a.html') and 'sa-nav.js?v=cambio' in leer('c.html'), 'versión única: la del cambio'
+        assert all('otro.js?v=2' in leer(f) for f in ('a.html', 'b.html', 'c.html')), 'lo que subió solo main se queda'
+        assert desatar('main')['estado'] == 'fallo', 'nunca sube a main'
         assert leer('js/sa-nav.js') == 'var a = 2;\n\nvar b = 2;\n', 'el código de los dos'
         assert leer('docs/decisiones/README.md') == '| 1 | uno |\n| 2 | dos |\n| 3 | tres |\n', 'las dos filas'
         assert [x['n'] for x in json.loads(leer('docs/mapa-funciones.json'))['f']] == [1, 2, 3], 'las dos funciones'
         assert not os.path.exists('__pycache__/cosa.cpython-314.pyc'), 'sin basura'
         assert git('status', '--porcelain').stdout.strip() == '', 'todo en el commit'
         # un choque de verdad: los dos cambian la misma línea de código → no toca nada
-        git('checkout', '-q', '-b', 'otro', 'origin/main')
-        esc('js/sa-nav.js', 'var a = 9;\n\nvar b = 2;\n'); git(*AUTOR, 'commit', '-qm', 'otro'); git('push', '-q', 'origin', 'otro')
+        git('checkout', '-q', '-b', 'claude/otro', 'origin/main')
+        esc('js/sa-nav.js', 'var a = 9;\n\nvar b = 2;\n'); git(*AUTOR, 'commit', '-qm', 'otro'); git('push', '-q', 'origin', 'claude/otro')
         git('checkout', '-q', 'main'); git('reset', '-q', '--hard', 'origin/main')
         esc('js/sa-nav.js', 'var a = 5;\n\nvar b = 2;\n'); git(*AUTOR, 'commit', '-qm', 'main otra'); git('push', '-q', 'origin', 'main')
-        sha = git('rev-parse', 'origin/otro').stdout
-        r = desatar('otro')
+        sha = git('rev-parse', 'origin/claude/otro').stdout
+        r = desatar('claude/otro')
         assert r['estado'] == 'choque de verdad' and r['pendientes'][0].startswith('js/sa-nav.js'), r
         git('fetch', '-q', 'origin')
-        assert git('rev-parse', 'origin/otro').stdout == sha, 'un choque de verdad no se sube'
+        assert git('rev-parse', 'origin/claude/otro').stdout == sha, 'un choque de verdad no se sube'
         print('Desatar choques: OK (?v=, índices, JSON, basura y choque de verdad)')
     finally:
         os.chdir(antes)

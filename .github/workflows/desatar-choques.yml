@@ -2,7 +2,7 @@
 # Cada vez que algo entra a main, trae main a los cambios abiertos que chocan y resuelve SOLO lo mecánico: el ?v= de los js
 # en las páginas, las filas que dos cambios agregan a un índice (decisiones, glosario, mapa de funciones) y los __pycache__.
 # Un choque de código no se toca: queda en el resumen de la corrida con sus archivos. Todo en .github/desatar-choques.py.
-# Solo ramas de este repo (no de forks), nunca un borrador ni uno con la etiqueta «sin-desatar». Solo corre git (merge y push):
+# Solo ramas claude/ o alma/ de este repo hacia main (nunca main, nunca forks), nunca un borrador ni uno con la etiqueta «sin-desatar». Solo corre git (merge y push):
 # no ejecuta nada del cambio. Sube con CLAUDIO_GH_TOKEN para que las revisiones del cambio corran otra vez; sin él, con el
 # token de la corrida (sube igual, pero las revisiones esperan al siguiente push).
 # Decisión 172 (docs/decisiones/172-desatar-choques.md)
@@ -25,6 +25,8 @@ jobs:
   desatar:
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    env:
+      GIT_LFS_SKIP_SMUDGE: "1"   # nada del cambio se ejecuta ni se baja aparte (los hooks van apagados en el script)
     steps:
       - uses: actions/checkout@v4
         with:

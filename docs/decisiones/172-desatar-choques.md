@@ -32,7 +32,7 @@ podían unir. Casi nunca era código:
 ## Lo que no se toca
 - Un choque de código: nunca se resuelve solo, ni eligiendo un lado.
 - Las revisiones del repo: ninguna se salta ni se suaviza (Decisión 014).
-- Las ramas de forks, los borradores y los cambios con la etiqueta `sin-desatar`.
+- `main` y toda rama que no sea de un cambio (solo `claude/` o `alma/` hacia main), las ramas de forks, los borradores y los cambios con la etiqueta `sin-desatar`.
 - La historia de la rama: solo se agrega un commit de merge (nunca rebase ni push forzado).
 
 ## Dónde vive

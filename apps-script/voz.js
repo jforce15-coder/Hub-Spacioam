@@ -33,7 +33,7 @@ function vozApi_(e, body) {
     else if (herr === 'a_mano') out = amanoVoz_(body);   // A la mano (amano.js): lo ya preparado, sin modelo
     else if (CLAUDIO_HERR_.indexOf(herr) >= 0) out = claudioHerramienta_(herr, body);   // Hablar con Claudio (claudio.js): solo el principal, por la firma de su conversación
     else if (herr === 'inicio') {
-      out = vozInicio_(body); VOZ_MS_ = out._pasos || null;   // en qué paso se fue el tiempo (guardia 25-nov-2026)
+      out = vozSaludoTelefono_(vozInicio_(body)); VOZ_MS_ = out._pasos || null;   // en qué paso se fue el tiempo (guardia 25-nov-2026)
       vozTraza_(herr, body, { ok: true, found: out._tipo, error: out._pasos && out._pasos.tope ? 'tope' : '' });
       delete out._tipo; delete out._pasos; return json_(typeof secretosDatos_ === 'function' ? secretosDatos_(out) : out);
     }
@@ -516,12 +516,17 @@ function vozSyncSiToca_() {
   try { familiaSyncPrompt_(false); } catch (e) { console.error('familiaSyncPrompt_: ' + e); }   // Alma · Familia (familia.js)
   try { claudioSyncSiToca_(false); } catch (e) { console.error('claudioSyncSiToca_: ' + e); }   // Hablar con Claudio (claudio.js): lo crea una vez y lo mantiene al día
 }
+/* Las etiquetas de ánimo que ElevenLabs le sugiere a Alma: las mismas dos de la regla v_etiquetas (playbooks/alma.json). La base
+   es neutral y sin etiqueta, como la voz híbrida (Juan, 23-dic-2026); viajan con el prompt para que nunca digan otra cosa. */
+var VOZ_ETIQUETAS_ = [
+  { tag: 'warmly', description: 'Solo al saludar o ante una buena noticia: cálida y serena, sin subir el volumen.' },
+  { tag: 'calmly', description: 'Solo ante un problema, una queja o una urgencia: tranquila y segura, a ritmo normal.' }];
 function vozSyncPrompt_(forzar) {
   var p = PropertiesService.getScriptProperties(), key = p.getProperty('ELEVENLABS_KEY'), agente = p.getProperty('ELEVENLABS_AGENT_ID');
   var guardar = function (o) { o.t = new Date().toISOString(); p.setProperty('VOZ_SYNC', JSON.stringify(o)); return o; };
   if (!key || !agente) return guardar({ ok: false, error: 'faltan ELEVENLABS_KEY / ELEVENLABS_AGENT_ID' });
   var pc = vozPromptCompleto_(); if (pc.error) return guardar({ ok: false, error: pc.error });
-  var huella = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, pc.texto, Utilities.Charset.UTF_8));
+  var huella = Utilities.base64Encode(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, pc.texto + JSON.stringify(VOZ_ETIQUETAS_), Utilities.Charset.UTF_8));
   if (!forzar && huella === p.getProperty('VOZ_PROMPT_HUELLA')) return { ok: true, sin_cambios: true };
   var url = 'https://api.elevenlabs.io/v1/convai/agents/' + encodeURIComponent(agente), h = { 'xi-api-key': key };
   var g = uf_(url, { headers: h, muteHttpExceptions: true });
@@ -533,7 +538,7 @@ function vozSyncPrompt_(forzar) {
   /* Si una llamada llega sin ficha, {{quien_llama}} vale VOZ_DESCONOCIDO_: se mantiene al día con el código. */
   if (p.getProperty('VOZ_INICIO_OK') && phP.quien_llama !== VOZ_DESCONOCIDO_) agP.dynamic_variables = { dynamic_variable_placeholders: Object.assign({}, phP, { quien_llama: VOZ_DESCONOCIDO_ }) };
   var r = uf_(url, { method: 'patch', contentType: 'application/json', headers: h, muteHttpExceptions: true,
-    payload: JSON.stringify({ conversation_config: { agent: agP } }) });
+    payload: JSON.stringify({ conversation_config: { agent: agP, tts: { suggested_audio_tags: VOZ_ETIQUETAS_ } } }) });
   if (r.getResponseCode() < 200 || r.getResponseCode() >= 300) return guardar({ ok: false, error: 'PATCH agente HTTP ' + r.getResponseCode(), detalle: r.getContentText().slice(0, 200) });
   p.setProperty('VOZ_PROMPT_HUELLA', huella);
   return guardar({ ok: true, clave_base: pc.clave, caracteres: pc.texto.length });
@@ -946,6 +951,19 @@ function vozInicio_(b) {
   var out = { type: 'conversation_initiation_client_data', dynamic_variables: { quien_llama: ficha, marca_principal: vozMarcaPara_(admM) }, _tipo: tipo };
   if (saludo) out.conversation_config_override = { agent: { first_message: saludo } };
   pasos.total = Date.now() - pasos.t0; delete pasos.t0; out._pasos = pasos;
+  return out;
+}
+
+/* Pausa antes del saludo, solo por teléfono (Juan, 23-dic-2026: «una vez que conecta la llamada se oye extraño porque Alma
+   empieza de una vez a hablar»; medido: 0,15 s después de conectar). ElevenLabs no tiene una espera antes del primer mensaje
+   (initial_wait_time solo vale si va vacío, y entonces Alma no saluda): la pausa va como etiqueta del modelo expresivo, que la
+   actúa y no la lee. La app y la web no pasan por aquí: allá ya hay su propio saludo y su sonido de conexión. */
+var VOZ_PAUSA_SALUDO_ = '[pause] ';
+var VOZ_SALUDO_TEL_ = '¡Hola! Te saluda Alma, de Spacio A eme… Cuéntame, ¿en qué te ayudo?';   // quien llama sin identificar
+function vozSaludoTelefono_(out) {
+  var ov = out.conversation_config_override = out.conversation_config_override || {}, ag = ov.agent = ov.agent || {};
+  var s = String(ag.first_message || VOZ_SALUDO_TEL_);
+  ag.first_message = s.indexOf(VOZ_PAUSA_SALUDO_) === 0 ? s : VOZ_PAUSA_SALUDO_ + s;
   return out;
 }
 
@@ -1519,7 +1537,7 @@ function vozLlamar_(tel, motivo) {
   }
   var p = PropertiesService.getScriptProperties(), key = p.getProperty('ELEVENLABS_KEY'), agente = p.getProperty('ELEVENLABS_AGENT_ID'), phone = vozPhoneId_();
   if (!phone) return { ok: false, error: 'No encontré el número de WhatsApp en ElevenLabs (ELEVENLABS_PHONE_ID).' };
-  var ini = {}; try { ini = vozInicio_({ caller_id: tel, saliente: true }); delete ini._tipo; delete ini._pasos; } catch (e) {}
+  var ini = {}; try { ini = vozSaludoTelefono_(vozInicio_({ caller_id: tel, saliente: true })); delete ini._tipo; delete ini._pasos; } catch (e) {}
   if (motivo) { ini.dynamic_variables = ini.dynamic_variables || {}; ini.dynamic_variables.quien_llama = (ini.dynamic_variables.quien_llama || '') + '\n\nESTA LLAMADA LA HACES TÚ (saliente). Motivo: ' + motivo; }
   var r = uf_('https://api.elevenlabs.io/v1/convai/sip-trunk/outbound-call', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'xi-api-key': key },
     payload: JSON.stringify({ agent_id: agente, agent_phone_number_id: phone, to_number: '+' + tel, conversation_initiation_client_data: ini }) });

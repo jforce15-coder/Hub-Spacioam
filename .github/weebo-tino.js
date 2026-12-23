@@ -79,8 +79,17 @@ ok(/Empiezas en el centro/.test(voz) && /de a un grado/.test(voz) && /Socio: cá
 const A = JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'playbooks', 'alma.json'), 'utf8'));
 const et = JSON.stringify(A).match(/"v_etiquetas"[^}]*/)[0];
 ok(/\[laugh\]/.test(et) && /Nunca escribas risas/.test(et), 'La regla de etiquetas prohíbe [laugh] y escribir risas');
-ok(['cheerful', 'warmly', 'friendly', 'happy'].every(t => et.indexOf('[' + t + ']') >= 0) && /ninguna otra \(\[excited\]/.test(et) && !/solo \[warm\]/.test(et), 'Voz nivelada (Juan, 27-nov-2026): [cheerful], [warmly], [friendly] y [happy]; [excited] prohibida');
 const v = fs.readFileSync(path.join(DIR, 'voz.js'), 'utf8');
+const permitidas = (et.split('ninguna otra')[0].match(/\[[a-z ]+\]/g) || []).map(x => x.slice(1, -1)).sort().join();
+ok(/Neutral, serena y pareja/.test(et) && permitidas === 'calmly,warmly' && /ninguna otra \(\[happy\], \[excited\]/.test(et), 'Voz neutral de base (Juan, 23-dic-2026): solo [warmly] y [calmly]; [happy] y [excited] prohibidas');
+const trozo = (ini, fin) => { const i = v.indexOf(ini); return v.slice(i, v.indexOf(fin, i) + fin.length); };
+const T = vm.runInNewContext(trozo('var VOZ_ETIQUETAS_ = [', '}];') + trozo('var VOZ_PAUSA_SALUDO_', ';') + trozo('var VOZ_SALUDO_TEL_', ';') + trozo('function vozSaludoTelefono_', '\n}') + ';({ e: VOZ_ETIQUETAS_, s: vozSaludoTelefono_ })');
+ok(T.e.map(x => x.tag).sort().join() === permitidas && T.e.every(x => x.description.length <= 200) && /tts: \{ suggested_audio_tags: VOZ_ETIQUETAS_ \}/.test(v) && /pc\.texto \+ JSON\.stringify\(VOZ_ETIQUETAS_\)/.test(v), 'Lo que sugiere ElevenLabs dice lo mismo que el prompt y viaja con él');
+/* La pausa antes del saludo por teléfono (Juan, 23-dic-2026): con nombre, sin identificar y sin duplicarse; la app y la web, no. */
+const saluda = o => T.s(o).conversation_config_override.agent.first_message;
+ok(saluda({ conversation_config_override: { agent: { first_message: '¡Hola, Ana!' } } }) === '[pause] ¡Hola, Ana!' && /^\[pause\] ¡Hola! Te saluda Alma/.test(saluda({})), 'Por teléfono Alma respira antes del saludo, también con quien no conoce');
+{ const o = T.s({ dynamic_variables: { quien_llama: 'x' } }); T.s(o); ok(o.conversation_config_override.agent.first_message.split('[pause]').length === 2 && o.dynamic_variables.quien_llama === 'x', 'La pausa va una sola vez y no toca la ficha'); }
+ok((v.match(/vozSaludoTelefono_\(vozInicio_\(/g) || []).length === 2 && !/vozSaludoTelefono_\(vozInicio_\(\{ caller_id: tel, app/.test(v), 'La pausa va en la llamada que entra y en la que sale; nunca en la app ni en la web');
 const def = v.slice(v.indexOf('function vozMostrarGif_'), v.indexOf('function vozMostrarGif_') + 1500);
 ok(/type: 'client', name: 'mostrar_gif', expects_response: false/.test(def) && /vozMostrarGif_\(\)/.test(v.replace(def, '')), 'mostrar_gif: herramienta de cliente, sin respuesta, en la lista de la voz');
 

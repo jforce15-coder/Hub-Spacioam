@@ -36,7 +36,8 @@ const PENDIENTES = [
    que no se lea falla igual. No se agrega nada aquí sin su decisión escrita. Decisión 169 (docs/decisiones/169-rotulos-del-inicio-como-estan.md) */
 const DECIDIDOS = [
   { escena: /^inicio(-noche)?$/, por: 'Juan eligió dejarlos como están (22-dic-2026)',
-    rotulos: { 'Toca a Alma': /\.san-ov-st$/, 'Pregúntale a Alma': /button\.san-ob > span$/, 'Iniciar llamada': /button\.san-ob\.start > span$/ } }
+    rotulos: { 'Toca a Alma': /\.san-ov-st$/, 'Pregúntale a Alma': /button\.san-ob > span$/, 'Iniciar llamada': /button\.san-ob\.start > span$/,
+      'En silencio': /button\.san-ob\.silencio > span$/ } }
 ];
 const decidido = (id, texto, que) => DECIDIDOS.find((d) => d.escena.test(id) && Object.prototype.hasOwnProperty.call(d.rotulos, texto) && d.rotulos[texto].test(que));
 const hoy = new Date().toISOString().slice(0, 10);

@@ -270,7 +270,7 @@ for (const [cod, txt, nombre] of [[529, '{}', 'saturado (529)'], [500, '{}', 'ca
 {
   const otros = fs.readdirSync(DIR).filter(f => /\.js$/.test(f) && f !== 'ia.js').filter(f => /['"`]https:\/\/api\.anthropic\.com\/v1\/messages/.test(leer(f)));
   ok(!otros.length, '7. nadie llama a api.anthropic.com/v1/messages por fuera de ia.js' + (otros.length ? ' (usa iaMensajes_ en: ' + otros.join(', ') + ')' : ''));
-  ok(/iaMensajes_\(cuerpo\)/.test(leer('agente.js')) && /if \(!j\) \{ final = iaSinCerebro_\(adm, ctx, msgs\); break; \}/.test(leer('agente.js')), '7. el chat usa la escalera y, sin cabeza, el peldaño 3');
+  ok(/iaMensajes_\(cuerpo\)/.test(leer('agente.js')) && /if \(!j\) \{ final = iaSinCerebro_\(adm, ctx, msgs, \{ system: system, herr: [^\n]*\}\); break; \}/.test(leer('agente.js')), '7. el chat usa la escalera y, sin cabeza, el peldaño 3');
   const cod = leer('Código.js');
   ok(["case 'ia_escalera_estado'", "case 'ia_escalera_probar'"].every(a => cod.includes(a)), '7. el robot tiene ia_escalera_estado e ia_escalera_probar');
 }

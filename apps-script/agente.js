@@ -1572,9 +1572,10 @@ function opAgenteBucle_(adm, system, msgs, tools, ctx, desde, seguir, yaEspero) 
       var tIa = Date.now(), j = claudeTools_(agModelo_(), system, msgs, tools, 1600); iaUltimaMs = Date.now() - tIa;
       if (typeof vrVuelta_ === 'function') vrVuelta_(iaUltimaMs, j && j.usage, typeof PETICION_T0_ !== 'undefined' ? PETICION_T0_ : 0);   // cada vuelta en voz_traza (d.vd)
       /* Peldaño 3 de la escalera (ia.js): ninguna IA contestó. En todo canal: lo dice y, si no alcanzó a
-         hacer nada, guarda el pedido y lo termina cuando vuelva; con algo hecho nunca lo guarda (se haría dos veces). */
+         hacer nada, guarda el pedido y lo termina cuando vuelva; con algo hecho guarda el turno con sus resultados y sigue
+         desde ahí. Decisión 180 (docs/decisiones/180-retoma-donde-quedo.md) */
       if (!j && typeof complEntra_ === 'function') { try { complEntra_(msgs, ctx); } catch (e) { console.error('complEntra_: ' + e); } }   // si pasa a la cola de la IA, va con el dato y sin el sí
-      if (!j) { final = iaSinCerebro_(adm, ctx, msgs); break; }
+      if (!j) { final = iaSinCerebro_(adm, ctx, msgs, { system: system, herr: (tools || []).map(function (t) { return t && (t.name || t.type); }).filter(Boolean) }); break; }
       var bloques = j.content || [];
       msgs.push({ role: 'assistant', content: bloques });
       usos = bloques.filter(function (b) { return b.type === 'tool_use'; });

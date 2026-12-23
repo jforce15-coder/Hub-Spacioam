@@ -8,6 +8,7 @@
         herramientas: el cuerpo es el de la API de Claude con tres ajustes (iaCuerpoVertex_).
      3. Modo mínimo honesto: si los dos fallan, el chat no se queda mudo: Alma lo dice, guarda el pedido (IA_COLA) y lo
         termina sola cuando vuelve (iaColaRetomar, un disparador); el resultado llega a Pendientes como lo de segundo plano.
+        Si ya había hecho algo, guarda el turno con sus resultados y sigue desde ahí (iaRetomaGuardar_; IA_RETOMA = 0 lo apaga).
      Más adelante (el Mac mini): un peldaño local con modelos gratuitos. Gemini no entra (Juan, 3-dic-2026).
    El límite de uso de la cuenta de Claude (22-dic-2026: un 400 «You have reached your specified API usage limits. You will
    regain access on…»): sube de peldaño como el saldo, se anota una vez (IA_LIMITE, iaLimiteAnotar_) con su fecha de
@@ -317,11 +318,15 @@ function iaMensajesVarios_(cuerpos, opc) {
    conversación: solo quién, qué pidió y por dónde. → true si quedó en la cola. Llena, dice que no: nunca suelta en silencio
    uno que ya prometió. */
 /* Ninguna IA contestó esta vuelta (opAgenteBucle_, en cualquier canal). → lo que se le dice a Juan; ctx.sinCerebro queda en
-   'cola' (guardado), 'nada' (no se hizo nada y no se guardó) o 'hecho' (algo ya se hizo: no se guarda nunca, para no hacerlo
-   dos veces). Con la guardia de envíos: se guardan las palabras de Juan de ese turno, no lo que escribió la voz. */
-function iaSinCerebro_(adm, ctx, msgs) {
+   'cola' (guardado), 'nada' (no se hizo nada y no se guardó) o 'hecho' (algo ya se hizo y no se pudo guardar dónde iba: el pedido
+   solo no se guarda nunca, para no hacerlo dos veces). est: { system, herr } del turno, para seguirlo donde quedó. Con la guardia
+   de envíos: se guardan las palabras de Juan de ese turno, no lo que escribió la voz. */
+function iaSinCerebro_(adm, ctx, msgs, est) {
   var hechas = ctx.hechas || [];
-  if (hechas.length || !iaTurnoSoloLeyo_(msgs)) { ctx.sinCerebro = 'hecho'; return iaHechoTexto_(hechas); }
+  if (hechas.length || !iaTurnoSoloLeyo_(msgs)) {
+    if (iaRetomaGuardar_(adm, ctx, msgs, est)) { ctx.sinCerebro = 'cola'; return iaRetomaTexto_(hechas); }
+    ctx.sinCerebro = 'hecho'; return iaHechoTexto_(hechas);
+  }
   ctx.sinCerebro = 'nada';
   if (IA_COLA_ACTUAL_ || !IA_ULTIMO_ || IA_ULTIMO_.peldano !== 3) return IA_NO_PUDE_;
   if (AGENTE_PERMITIDAS_) return IA_SIN_CEREBRO_LLENA_;   // un turno con herramientas limitadas: la cola corre con todas
@@ -329,9 +334,46 @@ function iaSinCerebro_(adm, ctx, msgs) {
   var dicho = !fondo && canal !== 'llamada' && ENVIO_TURNO_ ? ENVIO_TURNO_ : AGENTE_TEXTO_;   // en la voz, el pedido que armó ella
   if (SEGUIR_TURNO_ || AGENTE_TEXTO_.length > IA_PEDIDO_MAX_ || iaTraeAdjunto_(msgs) || iaPedidoSuelto_(dicho, fondo || canal === 'segundo_plano' ? '' : iaUltimaDeAlma_(msgs))) return IA_SIN_CEREBRO_SUELTO_;
   if (voz && vozIdUltimaOtra_(adm)) return IA_SIN_CEREBRO_LLENA_;   // pudo pedirlo otra voz, y esa huella dura 10 min. Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
-  var juan = fondo ? ENVIO_TURNO_ : canal === 'segundo_plano' || canal === PARA_ALMA_CANAL_ ? '' : envioPalabrasTurno_();   // un issue público (paraalma.js) no son sus palabras
-  if (!iaColaPoner_(adm, AGENTE_TEXTO_, canal, { juan: juan, voz: voz, privado: !!ctx.privado })) return IA_SIN_CEREBRO_LLENA_;
+  if (!iaColaPoner_(adm, AGENTE_TEXTO_, canal, { juan: iaJuanTurno_(), voz: voz, privado: !!ctx.privado })) return IA_SIN_CEREBRO_LLENA_;
   ctx.sinCerebro = 'cola'; return IA_SIN_CEREBRO_;
+}
+/* Las palabras de Juan de este turno, para la guardia de envíos cuando se haga después. */
+function iaJuanTurno_() {
+  return ENVIO_FONDO_ ? ENVIO_TURNO_ : AGENTE_CANAL_ === 'segundo_plano' || AGENTE_CANAL_ === PARA_ALMA_CANAL_ ? '' : envioPalabrasTurno_();   // un issue público (paraalma.js) no son sus palabras
+}
+/* ── Se cayó con algo ya hecho: sigue donde quedó ── msgs ya trae el resultado de cada herramienta: se guarda el turno entero en la
+   caché (seguirEstadoGuardar_, retomar.js) y en IA_COLA un ítem con sg: su id. Al volver, iaColaRetomar se lo pasa a
+   vozSeguirPronto, que lo saca antes de seguir: cada turno guardado se sigue una sola vez. → true si quedó guardado; en la duda, no.
+   IA_RETOMA = 0 en las Propiedades lo apaga. Decisión 180 (docs/decisiones/180-retoma-donde-quedo.md) */
+var IA_RETOMA_MS_ = 5 * 3600000;   // la caché dura 6 h: si la IA vuelve después, no alcanza
+function iaRetomaGuardar_(adm, ctx, msgs, est) {
+  try {
+    if (!est || typeof seguirEstadoGuardar_ !== 'function' || !IA_ULTIMO_ || IA_ULTIMO_.peldano !== 3 || AGENTE_PERMITIDAS_ || !iaTurnoCompleto_(msgs)) return false;
+    if (PropertiesService.getScriptProperties().getProperty('IA_RETOMA') === '0') return false;
+    var ahora = Date.now(), lim = iaLimiteActivo_(), antes = ctx.retoma || {}, desde = antes.desde || ahora;
+    if ((lim && lim.vuelve && lim.vuelve - ahora >= IA_RETOMA_MS_) || ahora - desde >= IA_RETOMA_MS_) return false;
+    var canal = AGENTE_CANAL_, voz = !!VOZID_FONDO_VOZ_ || !!VOZID_CANALES_[canal];
+    if (voz && vozIdUltimaOtra_(adm)) return false;   // pudo pedirlo otra voz. Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
+    var pedido = iaPedidoMarcas_(AGENTE_TEXTO_ || AGENTE_PEDIDO_), orb = orbitaId_();
+    var id = seguirEstadoGuardar_({ email: adm.email, system: est.system, msgs: msgs, herr: est.herr, hechas: ctx.hechas || [], ui: ctx.ui || null, privado: !!ctx.privado, app: !!AGENTE_APP_, voz: voz, conf: !!AGENTE_CONF_, conv: AGENTE_CONV_ || '',
+      pedido: pedido, juan: iaJuanTurno_(), tarde: ENVIO_TARDE_ || '', seguir: SEGUIR_TURNO_ || null, tema: antes.tema || iaTemaTurno_(adm), canal: canal, orb: orb, orb_pend: 1, t_guardado: ahora, retoma: desde });
+    return iaColaPoner_(adm, pedido, canal, { sg: id, orb: orb, dicho: iaHechoTexto_(ctx.hechas || []), privado: !!ctx.privado });
+  } catch (e) { console.error('iaRetomaGuardar_: ' + (e.stack || e)); return false; }
+}
+function iaTemaTurno_(adm) { try { return temaActualId_({ email: adm.email }) || ''; } catch (e) { return ''; } }
+/* ¿Cada herramienta que se pidió tiene su resultado? Si a una le falta, no se sabe si corrió. */
+function iaTurnoCompleto_(msgs) {
+  var pidio = {}, res = {};
+  (msgs || []).forEach(function (m) { (m && Array.isArray(m.content) ? m.content : []).forEach(function (b) { if (b && b.type === 'tool_use') pidio[b.id] = 1; if (b && b.type === 'tool_result') res[b.tool_use_id] = 1; }); });
+  return Object.keys(pidio).every(function (id) { return res[id]; });
+}
+/* Lo que espera a que vuelva la IA para seguir donde quedó, como un pedido en curso (spEnCurso_, segundoplano.js): el repetido no
+   se trabaja dos veces y un dato nuevo se le suma. */
+function iaColaEsperan_(email) {
+  var l = []; try { l = JSON.parse(PropertiesService.getScriptProperties().getProperty('IA_COLA') || '[]'); } catch (e) {}
+  return l.filter(function (x) { return x.sg && x.orb && x.email === email; }).map(function (x) {
+    var ped = envioSinMarca_(x.pedido); return { id: x.orb, pedido: ped, texto: ped, nombre: orbitaNombre_(ped), estado: 'en_curso', fuente: 'segundo_plano', paso: 'esperando a que vuelva mi inteligencia', desde: x.t, canal: x.canal };
+  });
 }
 var IA_PEDIDO_MAX_ = 1500;
 /* ¿En este turno solo se usaron herramientas de leer? El historial va como texto: todo tool_use de msgs es de este turno. */
@@ -355,29 +397,45 @@ function iaPedidoSuelto_(texto, antes) {
   if (n <= 2 || IA_SUELTO_INICIO_RE_.test(t) || IA_SUELTO_RE_.test(t)) return true;
   return n <= 12 && (IA_SUELTO_CORTO_RE_.test(t) || /\?/.test(String(antes || '').slice(-200)));
 }
-/* Se cayó con algo ya hecho: qué se hizo y que pida solo lo que falta. */
+function iaHechasDi_(hechas, bien, mal) {
+  var di = function (error) { return hechas.filter(function (h) { return !!h.error === error; }).map(function (h) { return h.resumen || h.tipo; }).join('; '); }, b = di(false), m = di(true);
+  return (b ? bien + b + '. ' : '') + (m ? mal + m + '. ' : '');
+}
+/* Se cayó con algo ya hecho y quedó guardado dónde iba. */
+function iaRetomaTexto_(hechas) { return 'Me quedé a medias. ' + iaHechasDi_(hechas, 'Ya hice: ', 'Esto no salió: ') + 'Lo que falta lo sigo en cuanto vuelva; no lo pidas otra vez.'; }
+/* Se cayó con algo ya hecho y no se pudo guardar: qué se hizo y que pida solo lo que falta. */
 function iaHechoTexto_(hechas) {
-  var di = function (l) { return l.map(function (h) { return h.resumen || h.tipo; }).join('; '); };
-  var bien = hechas.filter(function (h) { return !h.error; }), mal = hechas.filter(function (h) { return h.error; });
-  return 'Me quedé a medias: mi inteligencia dejó de responder. ' + (bien.length ? 'Esto YA se hizo, no lo pidas otra vez: ' + di(bien) + '. ' : '') + (mal.length ? 'Esto no salió: ' + di(mal) + '. ' : '') +
+  return 'Me quedé a medias: mi inteligencia dejó de responder. ' + iaHechasDi_(hechas, 'Esto YA se hizo, no lo pidas otra vez: ', 'Esto no salió: ') +
     (hechas.length ? 'Lo demás quedó sin hacer y no lo guardé: pídeme solo eso más tarde.' : 'Alcancé a dar algún paso y no lo repito sola, para no hacerlo dos veces: revísalo y pídeme solo lo que falte.');
 }
-/* extra: { juan, voz, privado } de iaSinCerebro_: las palabras de Juan para la guardia de envíos (sin ellas, el pedido), si vino
-   de una llamada (Voice ID mira) y si es privado. */
-function iaColaPoner_(adm, pedido, canal, extra) {
+/* El pedido con la marca de dónde viene, para que la guardia lo sepa cuando se haga después. */
+function iaPedidoMarcas_(pedido) {
   pedido = String(pedido || '').trim();
-  if (!adm || !adm.email || !pedido) return false;
   if (typeof envioEsNota_ === 'function' && envioEsNota_(pedido)) pedido = pedido.slice(pedido.search(ENVIO_NOTA_RE_));   // que el recorte no le quite de dónde viene (envioconfirma.js)
   if (typeof envioArmadaTurno_ === 'function' && envioArmadaTurno_()) pedido = ENVIO_ARMADA_FRASE_ + ' ' + pedido.replace(ENVIO_ARMADA_FRASE_, '').trim();   // ni la opción armada de Pendientes. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md)
   if (typeof envioGuardadoTurno_ === 'function' && envioGuardadoTurno_()) pedido = ENVIO_GUARDADO_FRASE_ + ' ' + pedido.split(ENVIO_GUARDADO_FRASE_).join('').trim();   // ni lo que la app guardó sin internet. Decisión 175 (docs/decisiones/175-pedido-guardado-una-sola-vez.md)
+  return pedido;
+}
+/* extra: { juan, voz, privado } de iaSinCerebro_: las palabras de Juan para la guardia de envíos (sin ellas, el pedido), si vino
+   de una llamada (Voice ID mira) y si es privado; o { sg, orb, dicho, privado } de iaRetomaGuardar_: el turno guardado, su anillo y
+   lo que se dice si ya no se puede seguir. */
+function iaColaPoner_(adm, pedido, canal, extra) {
+  pedido = String(pedido || '').trim();
+  if (!adm || !adm.email || !pedido) return false;
+  if (!(extra && extra.sg)) pedido = iaPedidoMarcas_(pedido);
   var p = PropertiesService.getScriptProperties(), soltar = candadoTomar_(10000);
   if (!soltar) return false;
   pedido = pedido.slice(0, IA_PEDIDO_MAX_); extra = extra || {};
   try {
     var cola = []; try { cola = JSON.parse(p.getProperty('IA_COLA') || '[]'); } catch (e) {}
-    if (!cola.some(function (x) { return x.email === adm.email && x.pedido === pedido; }))
+    var igual = function (x) { return x.email === adm.email && x.pedido === pedido; };
+    if (extra.sg) {   // el mismo pedido ya esperaba: entero, lo reemplaza el turno a medias; a medias dos veces, no se sabe qué falta y no sigue ninguno
+      var dos = cola.some(function (x) { return x.sg && igual(x); }); cola = cola.filter(function (x) { return !igual(x); });
+      if (dos) { p.setProperty('IA_COLA', JSON.stringify(cola)); return false; }
+    }
+    if (!cola.some(igual))
       cola.push({ id: 'ic' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36), email: adm.email, pedido: pedido, canal: String(canal || ''), t: Date.now(), vuelve: iaColaVuelve_() || undefined,
-        juan: extra.juan === undefined || extra.juan === pedido ? undefined : String(extra.juan), voz: extra.voz ? 1 : undefined, privado: extra.privado ? 1 : undefined });
+        juan: extra.juan === undefined || extra.juan === pedido ? undefined : String(extra.juan), voz: extra.voz ? 1 : undefined, privado: extra.privado ? 1 : undefined, sg: extra.sg || undefined, orb: extra.orb || undefined, dicho: extra.dicho ? String(extra.dicho).slice(0, 700) : undefined });
     var txt = JSON.stringify(cola);
     if (cola.length > IA_COLA_MAX_ || unescape(encodeURIComponent(txt)).length > IA_COLA_BYTES_) { console.error('iaColaPoner_: la cola está llena (' + cola.length + ')'); return false; }   // una propiedad llega a 9 KB
     p.setProperty('IA_COLA', txt);
@@ -429,7 +487,7 @@ function iaColaRetomar() {
     iaColaProgramar_(iaColaEspera_(15)); return;
   }
   iaColaProgramar_(IA_COLA_CORTE_MS_ / 60000 + 1);   // el rescate: si esta ejecución se corta, nada se queda esperando
-  for (var n = 0, t0 = Date.now(); n < IA_COLA_POR_VEZ_ && Date.now() - t0 < IA_COLA_TOPE_MS_; n++) {
+  for (var n = 0, t0 = Date.now(), yo = false; n < IA_COLA_POR_VEZ_ && Date.now() - t0 < IA_COLA_TOPE_MS_; n++) {
     var it = null, soltar = candadoTomar_(5000); if (!soltar) break;
     try {
       if (iaColaCurso_()) return;   // otra ejecución empezó uno: su rescate sigue puesto
@@ -439,6 +497,14 @@ function iaColaRetomar() {
     if (!it) break;
     var adm = adminsOp_().filter(function (a) { return a.email === it.email; })[0];
     if (!adm) { p.deleteProperty('IA_COLA_CURSO'); continue; }
+    if (it.sg) {   // un turno a medias: lo sigue vozSeguirPronto desde sus resultados, nunca opAgente_ desde cero. Decisión 180 (docs/decisiones/180-retoma-donde-quedo.md)
+      var hay = seguirEstadoHay_(it.sg);
+      if (hay) try { if (!seguirEncolar_(it.sg, it.email)) yo = true; } catch (e) {   // el candado ocupado: vuelve a la cola; si tampoco se puede, queda en curso y lo devuelve el rescate
+        console.error('iaColaRetomar sg: ' + e); if (iaColaDevolver_(it)) { p.deleteProperty('IA_COLA_CURSO'); iaColaProgramar_(2); } return;
+      }
+      else try { spSalida_(adm, { pedido: it.pedido, id: it.id, t_guardado: it.t, r: { hechas: [], fallo: 'sin IA', privado: !!it.privado, respuesta: it.dicho } }); } catch (e) { console.error('iaColaRetomar vencido: ' + (e.stack || e)); }   // venció: lo que se hizo y lo que falta
+      p.deleteProperty('IA_COLA_CURSO'); continue;
+    }
     var r, tIni = Date.now(), viejo = tIni > iaColaVence_(it), tarde = tIni - it.t > IA_COLA_HORAS_ * 3600000;
     SP_SALIDA_ = {};
     AGENTE_CANAL_ = 'segundo_plano'; AGENTE_TEXTO_ = it.pedido; AGENTE_PEDIDO_ = it.pedido;
@@ -457,6 +523,7 @@ function iaColaRetomar() {
     finally { SP_SALIDA_ = null; p.deleteProperty('IA_COLA_CURSO'); }
   }
   try { if (JSON.parse(p.getProperty('IA_COLA') || '[]').length) iaColaProgramar_(1); } catch (e) {}
+  if (yo) vozSeguirPronto();   // no se pudo programar su disparador: aquí mismo
 }
 /* El pedido de la cola que está corriendo: { it, t, hizo }. */
 function iaColaCurso_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('IA_COLA_CURSO') || 'null'); } catch (e) { return null; } }
@@ -475,7 +542,7 @@ function iaColaRescatar_(c) {
   var adm = adminsOp_().filter(function (a) { return a.email === it.email; })[0], que = 'Tu pedido «' + envioSinMarca_(it.pedido).slice(0, 120) + '» se cortó ';
   try {
     if (adm) spSalida_(adm, { pedido: it.pedido, id: it.id, t_guardado: it.t, t_inicio: c.t, r: { hechas: [], fallo: 'se cortó', privado: !!it.privado,
-      respuesta: que + (c.hizo ? 'a medias y alcancé a dar algún paso. No lo repito sola, para no hacerlo dos veces: revísalo y pídeme solo lo que falte.' : 'sin terminar y no alcancé a hacer nada. ¿Lo intento otra vez?') } });
+      respuesta: it.sg ? it.dicho : que + (c.hizo ? 'a medias y alcancé a dar algún paso. No lo repito sola, para no hacerlo dos veces: revísalo y pídeme solo lo que falte.' : 'sin terminar y no alcancé a hacer nada. ¿Lo intento otra vez?') } });
   } catch (e) { console.error('iaColaRescatar_: ' + (e.stack || e)); } finally { p.deleteProperty('IA_COLA_CURSO'); }
 }
 

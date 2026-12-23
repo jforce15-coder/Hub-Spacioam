@@ -1,0 +1,38 @@
+# 176 · Sin revisión no sale: si el revisor falla, la respuesta espera
+**Estado:** vigente
+**Fecha:** 23-dic-2026 · **Quién decidió:** Juan (el mismo proceso con cualquier cerebro) · Claude (técnica: cómo)
+
+## Contexto
+Juan: «indiferentemente de cuál es el cerebro que esté contestando, el proceso siempre debe ser el mismo». Toda respuesta de la cola
+pasa por `verificar_`, pero si el revisor no contestaba (caído, vacío, JSON roto), en VERDE se daba por aprobada y salía. Ninguna
+decisión lo pedía: era el «ante la duda, aprueba» del prompt, que habla del revisor que leyó y dudó, no del que no leyó. En AMARILLO se
+retenía sin otro intento, con un correo por mensaje.
+
+## Decisión
+- **Solo cuenta un veredicto de verdad**: «ok» en sí o no, o una de las 4 categorías graves. Un «{}» no es una revisión.
+- **Reintento corto**: el segundo intento, que ya existía, va con el otro modelo del Hub por la misma escalera. Si el primero tardó más
+  de 60 s, no se hace.
+- **Si tampoco, no sale en ningún nivel** (`sinRevision_`): el turno vuelve a la cola y se escribe y revisa de nuevo, con lo que el
+  huésped haya escrito mientras tanto. Al tercer intento queda retenido, con su borrador en el Hub.
+- **Avisa la red de la Decisión 172**, no un correo por mensaje: suelto con el borrador dentro, y junto si son muchos. Un «gracias» no avisa.
+- **Lo mismo para los otros textos de la cola**: la despedida que se pide dos veces, el segundo intento con un socio (si no pasa, su
+  frase fija y la consulta a Juan) y lo que reescribe la Escritura clara (si no pasa, sale el que ya había pasado).
+
+## Por qué
+Una respuesta que tarda unos minutos se arregla; una equivocada ya la leyó el huésped. Y el aviso trae el borrador para que contestar
+cueste una lectura.
+
+## Lo que no se toca
+- El prompt del revisor y lo que considera error. Un reparo que no es grave sigue sin frenar, y uno grave se corrige una vez.
+- Los textos fijos (dirección, contención, código de emergencia) salen igual: no los escribe la IA.
+- **Fuera de la cola quedan caminos con sus propias protecciones y sin este revisor**: consultas (`inquiryResponder_`, `inqOcupada_`), promesas
+  vencidas (`rutinahora.js`, `promesadueno.js`), reseñas (`resenas.js`) y la voz en vivo. Llevarlos por aquí es otro cambio.
+
+## Dónde vive
+- `apps-script/Código.js`: verificar_, revisado_, sinRevision_ y sus llamadas en procesarTurno_.
+- `apps-script/agentechico.js`: chicoBorradorFila_ y chicoBorradores_, que ponen el borrador en el aviso.
+- `apps-script/socioresponde.js`: el segundo intento con un socio.
+
+## Cómo se cuida
+`.github/sin-revision.js` corre la cola de verdad y solo dobla internet: 8 fallos del revisor, la recuperación, 40 huéspedes a la vez y,
+quitando cada arreglo, que la prueba caiga. También mira que nadie nuevo use `redactar_` sin revisar.

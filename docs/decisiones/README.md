@@ -211,3 +211,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 173 | [Lo de hoy en el teléfono, y los accesos aparte y con Face ID](173-lo-de-hoy-en-el-telefono.md) | vigente |
 | 174 | [El código de emergencia sale solo cuando un huésped lleva 15 minutos sin poder entrar](174-codigo-de-emergencia.md) | vigente |
 | 175 | [Un pedido guardado sin internet sale solo con un sí y se hace una sola vez](175-pedido-guardado-una-sola-vez.md) | vigente |
+| 176 | [Sin revisión no sale: si el revisor falla, la respuesta espera](176-sin-revision-no-sale.md) | vigente |

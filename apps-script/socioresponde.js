@@ -130,7 +130,10 @@ function socioNuncaSinRespuesta_(ctx, red) {
   red = red || {};
   if (red.silencio || !String(red.texto || '').trim()) {
     var t2 = ''; try { t2 = redactar_(ctx, 'Es un SOCIO: a un socio siempre se le contesta (regla de Juan, 8-dic-2026). Está PROHIBIDO devolver SIN_RESPUESTA: escribe una respuesta breve y cálida a lo que dijo, lista para enviar.'); } catch (e) { console.error('socioNuncaSinRespuesta_: ' + e); }
-    if (textoEnviable_(t2) && !ctx.pidioSilencio) return { texto: t2, ok: true, problema: 'socio: no se queda sin respuesta' };
+    if (textoEnviable_(t2) && !ctx.pidioSilencio) {   // pasa por la misma revisión; si no la pasa, la frase fija y la consulta a Juan. Decisión 176 (docs/decisiones/176-sin-revision-no-sale.md)
+      var rv = revisado_(ctx, t2);
+      return rv.ok ? { texto: t2, ok: true, problema: 'socio: no se queda sin respuesta' } : socioNuncaSinRespuesta_(ctx, rv);
+    }
     ctx.pidioSilencio = false;
     return { texto: socioRespuestaMinima_(ctx, !!(ctx.consultaJuan || ctx.socioPedido)), ok: true, problema: 'socio: frase fija (el redactor no dejó respuesta)' };
   }

@@ -1107,6 +1107,7 @@ function procesarTurno_(sh, grupo, ctrl, ahora) {
   if (!ctx) return reintentar_(sh, lider, 'reserva no disponible');
   paso_(pKey, 'Reserva y ficha de la propiedad' + (ctx.propiedad ? ' · ' + ctx.propiedad : '') + (ctx.codigo ? ' · ' + ctx.codigo : ''));
   if (!ctx.fotos.length) ctx.fotos = [].concat.apply([], grupo.map(f => { try { return JSON.parse(f.v[C.datos] || '{}').fotos || []; } catch (e) { return []; } }));
+  try { ctx.yaAvisado = !!JSON.parse(lider.v[C.datos] || '{}').sinRevision; } catch (e) {}   // este turno ya se clasificó y avisó; vuelve solo porque faltó la revisión
   if (ctrl.soloReserva) {   // modo prueba: solo la reserva elegida usa el modo real
     const coincide = esPrueba || String(ctx.codigo).toUpperCase() === ctrl.soloReserva;
     if (!coincide) ctx.modo = 'SOMBRA';
@@ -1221,7 +1222,7 @@ function procesarTurno_(sh, grupo, ctrl, ahora) {
   if (red && red.texto && !red.silencio) avance('Respuesta lista · ' + ctx.nivel + ' · ' + String(red.texto).replace(/\s+/g, ' ').slice(0, 220));
   if (red.silencio && ctx.despedida) {
     const t2 = redactar_(ctx, 'El huésped se está despidiendo. Está PROHIBIDO devolver SIN_RESPUESTA: escribe la despedida cálida y breve, lista para enviar.');
-    red = textoEnviable_(t2) ? { texto: t2, ok: true } : red;
+    red = textoEnviable_(t2) ? revisado_(ctx, t2) : red;
   }
   /* Un socio nunca se queda sin respuesta: ni silencio ni borrador retenido (socioresponde.js; Decisión 017). */
   if (ctx.ruta === 'socio') red = socioNuncaSinRespuesta_(ctx, red);
@@ -1230,7 +1231,7 @@ function procesarTurno_(sh, grupo, ctrl, ahora) {
     marcarTodos('silencio', 'nada nuevo que agregar');
     return log_(ctx, '', 'sin respuesta: nada nuevo que agregar');
   }
-  if (red.ok && red.texto) { try { red.texto = escrituraClara_(red.texto, { canal: 'huesped' }); } catch (e) { console.error('escrituraClara_ huésped: ' + e); } }   // ya pasó el control de calidad; conserva datos o sale el original (escrituraclara.js)
+  if (red.ok && red.texto) { try { const clara = escrituraClara_(red.texto, { canal: 'huesped' }); if (clara === red.texto || verificar_(ctx, clara).ok) red.texto = clara; } catch (e) { console.error('escrituraClara_ huésped: ' + e); } }   // ya pasó el control de calidad; conserva datos o sale el original (escrituraclara.js); lo reescrito se revisa otra vez y, si no pasa, sale el que ya pasó
   if (red.texto) { try { red.texto = respuestaFija_(ctx, red.texto); } catch (e) { console.error('respuestaFija_: ' + e); } }   // disculpa por la demora, piso y precio que falten, con frase fija (respuestafija.js)
   if (red.texto) { try { const hc = horarioCuidar_(ctx, red.texto); if (hc.cambio) { red.texto = hc.texto; ctx.razon = (ctx.razon || '') + ' · horario pedido (' + hc.tipo + '): sin confirmarlo'; } } catch (e) { console.error('horarioCuidar_: ' + e); } }   // uso diurno, ingreso temprano, salida tarde: nada que suene a confirmado (horarios.js)
   if (ctx.direccion) red.texto = direccionAsegurar_(red.texto, ctx.direccion, ctx.idioma);   // también tras los retoques de arriba
@@ -1243,9 +1244,8 @@ function procesarTurno_(sh, grupo, ctrl, ahora) {
 
   // AUTO nunca envía un borrador que no pasó el control de calidad: lo manda a Juan.
   if (ctx.modo === 'AUTO' && !red.ok) {
-    notificar_(CFG.WHATSAPP_JUAN, 'ALMA · borrador retenido (' + ctx.nivel + ') · ' + ctx.propiedad,
-      'No se envió automáticamente porque no pasó el control de calidad: ' + red.problema +
-      '\n\nHuésped: ' + ctx.huesped + '\nCódigo: ' + ctx.codigo + '\n\nPregunta:\n' + ctx.texto + '\n\nBorrador:\n' + borrador, ctx.resId);
+    if (red.sinRevision) return sinRevision_(sh, lider, marcarTodos, ctx, borrador);
+    notificarRetenido_(ctx, borrador, red.problema);
     marcarTodos('borrador', ctx.nivel + ' · retenido por QA');
     return log_(ctx, borrador, 'RETENIDO por QA (no enviado): ' + red.problema);
   }
@@ -2205,7 +2205,7 @@ function clasificar_(ctx) {
          antes de que salga la respuesta (socioConsultaAsegurar_). Decisión 017 (docs/decisiones/017-socios-siempre-respuesta.md). */
       if (rt.ruta === 'socio') { try { ctx.instrucciones += '\n\n' + socioReglaTurno_(ctx, rt); } catch (e) { console.error('socioReglaTurno_: ' + e); } }
       ctx.momento = 'ruta ' + rt.ruta + ' · ' + rt.urgencia;
-      if (!ctx.chicoAviso) if (rt.urgencia === 'urgente') { try { escalar_('ALMA · urgente por WhatsApp (' + rt.ruta + ') · ' + (ctx.huesped || ''), (ctx.texto || '') + '\n\nRazón: ' + rt.razon, { conv: ctx.resId }); } catch (e) {} }
+      if (!ctx.chicoAviso && !ctx.yaAvisado) if (rt.urgencia === 'urgente') { try { escalar_('ALMA · urgente por WhatsApp (' + rt.ruta + ') · ' + (ctx.huesped || ''), (ctx.texto || '') + '\n\nRazón: ' + rt.razon, { conv: ctx.resId }); } catch (e) {} }
       return { nivel: rt.urgencia === 'normal' ? 'VERDE' : 'AMARILLO', razon: 'ruta ' + rt.ruta + ' · ' + rt.urgencia + ' · ' + rt.razon };
     }
     ctx.instrucciones = 'RUTA: HUÉSPED / POSIBLE RESERVA · URGENCIA: ' + rt.urgencia.toUpperCase() + '.\n' + reglas + '\n' + (ctx.instrucciones || '');
@@ -2394,11 +2394,16 @@ function verificar_(ctx, borrador) {
     '\n\nAVISOS INTERNOS:\n' + (ctx.instrucciones || '(ninguno)') + '\n\nBASE DE CONOCIMIENTO:\n' + (ctx.conocimiento || '(vacía)') + '\n\nMOMENTO: ' + (ctx.momento || '') +
     '\n\nDISPONIBILIDAD (early check-in / late checkout):\n' + (function () { try { return textoDisponibilidad_(ctx.disponibilidad); } catch (e) { return '(sin dato)'; } })() +
     '\n\nFICHA DE LA PROPIEDAD:\n' + ctx.propiedadInfo + '\n\nHILO:\n' + ctx.hiloTexto.slice(-3000) + '\n\nBORRADOR:\n' + borrador };
-  for (let intento = 0; intento < 2; intento++) {
-    const txt = claude_(CFG.MODELO_CLASIFICADOR, 300, prompt_('VERIFICADOR') + VERIF_NO_ERROR_, entrada, 0, ctx.fotos);
+  /* El segundo intento va con el otro modelo del Hub: uno saturado o que no devuelve JSON no frena al otro. Va sin la marca de
+     caché (escribirla para un solo uso cuesta el doble). Si el primero tardó más de REVISOR_TOPE_MS_, lo sigue la cola. */
+  const t0 = Date.now();
+  for (let intento = 0; intento < 2 && Date.now() - t0 < REVISOR_TOPE_MS_; intento++) {
+    let txt = '';
+    try { txt = claude_(intento ? CFG.MODELO_REDACTOR : CFG.MODELO_CLASIFICADOR, 300, prompt_('VERIFICADOR') + VERIF_NO_ERROR_, intento ? entrada.fijo + '\n\n' + entrada.resto : entrada, 0, ctx.fotos); } catch (e) { console.error('verificar_: ' + e); }
     try {
       const p = JSON.parse(String(txt).match(/\{[\s\S]*\}/)[0]);
       if (p.ok === true) return { ok: true, problema: '' };
+      if (p.ok !== false && !(Number(p.categoria) >= 1 && Number(p.categoria) <= 4)) continue;   // «{}» o un JSON de otra cosa no es una revisión
       /* Solo frenan las 4 categorías graves. Un reparo fuera de ellas (estilo, horario de la mañana, qué opciones se
          ofrecen, reglas aprendidas de redacción) no retiene el mensaje: se envía y el comentario queda registrado. */
       const cat = parseInt(p.categoria, 10);
@@ -2406,8 +2411,35 @@ function verificar_(ctx, borrador) {
       return { ok: false, problema: s_(p.problema), categoria: cat };
     } catch (e) {}
   }
-  /* El verificador no respondió (API caída o sin JSON): «ante la duda, aprueba» en VERDE; en AMARILLO/ROJO se retiene. */
-  return ctx.nivel === 'VERDE' ? { ok: true, problema: '' } : { ok: false, problema: 'verificador sin respuesta válida' };
+  /* El revisor no contestó: no hay revisión y no sale, sea cual sea el nivel. «Ante la duda, aprueba» es para el revisor que leyó
+     y dudó, no para el que no leyó. Decisión 176 (docs/decisiones/176-sin-revision-no-sale.md). */
+  if (typeof chicoSinIA_ === 'function') chicoSinIA_();   // contestó algo que no se entiende: igual que si no contestara
+  return { ok: false, sinRevision: true, problema: SIN_REVISION_ };
+}
+const REVISOR_TOPE_MS_ = 60000, SIN_REVISION_ = 'el revisor no contestó';
+/* Un texto que escribió la IA fuera de redactarVerificado_: pasa por la misma revisión. → el mismo red. */
+function revisado_(ctx, texto) {
+  const v = verificar_(ctx, texto);
+  return { texto: texto, ok: v.ok, sinRevision: !!v.sinRevision, problema: v.ok ? (v.nota ? 'QA (no frena): ' + v.nota : '') : v.problema };
+}
+/* AUTO, con el borrador escrito y sin revisar: el turno vuelve a la cola (se escribe y se revisa de nuevo, con lo que haya
+   escrito el huésped mientras tanto) y al tercer intento queda retenido con su borrador. El aviso a una persona lo da la red
+   de agentechico.js: suelto, junto si son muchos, y con el borrador, que va en la fila. Decisión 176 (docs/decisiones/176-sin-revision-no-sale.md). */
+function sinRevision_(sh, lider, marcarTodos, ctx, borrador) {
+  const n = Number(lider.v[C.intentos] || 0) + 1, datos = JSON.stringify(compacto_(ctx, { borrador: borrador, sinRevision: true }));
+  set_(sh, lider, { datos: datos });
+  if (n < CFG.MAX_INTENTOS) return reintentar_(sh, lider, 'sin revisión: ' + SIN_REVISION_);
+  const red = typeof chicoSigue_ === 'function', sigue = red && chicoSigue_(lider);   // la red ya avisa de esta conversación
+  const amable = red && chicoOn_('red') && !(ctx.fotos || []).length && chicoInocente_(String(ctx.texto || '').split('\n').filter(x => x.trim()));   // un «gracias» no avisa, como en la red
+  set_(sh, lider, { intentos: n });
+  marcarTodos('borrador', ctx.nivel + ' · retenido por QA: ' + SIN_REVISION_);
+  if (!sigue && !amable) notificarRetenido_(ctx, borrador, SIN_REVISION_);
+  return log_(ctx, borrador, 'RETENIDO por QA (no enviado): ' + SIN_REVISION_);
+}
+function notificarRetenido_(ctx, borrador, problema) {
+  notificar_(CFG.WHATSAPP_JUAN, 'ALMA · borrador retenido (' + ctx.nivel + ') · ' + ctx.propiedad,
+    'No se envió automáticamente porque no pasó el control de calidad: ' + problema +
+    '\n\nHuésped: ' + ctx.huesped + '\nCódigo: ' + ctx.codigo + '\n\nPregunta:\n' + ctx.texto + '\n\nBorrador:\n' + borrador, ctx.resId);
 }
 /* Regla fija (código, no hoja): lo que NUNCA es error, aunque el prompt editable diga otra cosa. */
 const VERIF_NO_ERROR_ = '\n\nREGLA FIJA · NUNCA son error:\n· Ofrecer las opciones que aparecen en las REGLAS, la BASE DE CONOCIMIENTO o la DISPONIBILIDAD (early check-in sujeto a confirmación a las 21:00, guardar maletas, noche adicional, late checkout con condiciones). Ofrecer opciones no es conceder.\n· Confirmar el early check-in cuando DISPONIBILIDAD dice que la llegada es HOY y la noche anterior quedó libre (ya está aprobado).\n· Repetir el horario estándar de check-in o checkout.\n· Con RESERVA_CONFIRMADA=true, dar dirección, edificio, piso, número de apartamento, WiFi, parqueo o pasos de llegada que estén en la FICHA.\n· Decir que el código de la cerradura llega por la plataforma un día antes.\n· Con RESERVA_CONFIRMADA=true, repetir tal cual un código de cerradura que ya aparece en CÓDIGOS YA ENVIADOS o en el HILO (decisión de Juan, 3-nov-2026). Solo es error (3) si el código no salió antes en esta conversación o si la reserva no está confirmada.\n· Detalles de redacción, tono o diferencias menores de palabras (edificio/apartamento) que no cambian un dato concreto.\n· Decir que el equipo lleva o repone insumos de la estadía (toallas, sábanas, papel, jabón, limpiadores, agua) o hace una visita "en la mañana", "mañana temprano" o en otro momento que NO sea esta noche. Lee HORA LOCAL: a las 04:00 o 05:00 ya es de madrugada y "en la mañana" es hoy mismo, no es una promesa para esta noche.\n· Elegir entre "en la mañana", "temprano" u otra forma de decir el momento; qué opciones se ofrecen o en qué orden.\n· Reglas de estilo o redacción del redactor (incluidas las aprendidas): no son motivo de freno.\n· Con FORM_STATUS=completo, recordar que todo está en hola.spacioam.com.\nSolo frenas si el borrador inventa o contradice un dato concreto (1), concede algo que el equipo debe aprobar (2), comparte un código de cerradura que no salió antes en esta conversación o sin reserva confirmada (3) o promete algo para esta noche (4), y lo indicas en "categoria".';
@@ -2444,13 +2476,14 @@ function redactarVerificadoBase_(ctx) {
   if (ctx.pidioSilencio) return { texto: '', ok: true, silencio: true };
   if (!borrador) return { texto: '', ok: false, problema: 'redactor sin respuesta' };
   let v = verificar_(ctx, borrador);
+  if (v.sinRevision) return { texto: borrador, ok: false, sinRevision: true, problema: v.problema };   // no hay nada que corregir
   if (v.ok) return { texto: borrador, ok: true, problema: v.nota ? 'QA (no frena): ' + v.nota : '' };
   const corregido = redactar_(ctx, 'Tu borrador anterior tenía este problema: ' + v.problema + '. Escríbelo de nuevo corrigiéndolo.\n\nBORRADOR ANTERIOR:\n' + borrador);
   if (ctx.pidioSilencio || !textoEnviable_(corregido)) return { texto: borrador, ok: false, problema: v.problema + ' (la corrección no dejó un texto enviable)' };
   if (corregido) {
     const v2 = verificar_(ctx, corregido);
     if (v2.ok) return { texto: corregido, ok: true, problema: 'corregido: ' + v.problema };
-    return { texto: corregido, ok: false, problema: v2.problema };
+    return { texto: corregido, ok: false, sinRevision: !!v2.sinRevision, problema: v2.problema };
   }
   return { texto: borrador, ok: false, problema: v.problema };
 }
@@ -2790,7 +2823,7 @@ function tipoCorreo_(asunto) {
   const a = String(asunto || '');
   if (/SIN ATENDER/i.test(a)) return 'sin_atender';
   if (/código de emergencia enviado/i.test(a)) return 'codigo';
-  if (/ROJO|necesita a una persona|Alma no pudo leer|huésped sin poder entrar|sigue sin su código|código no salió|revisa si el código salió|pide el código otra vez|no pude reenviar el código/i.test(a)) return 'urgente';
+  if (/ROJO|necesita a una persona|Alma no pudo (leer|revisar)|huésped sin poder entrar|sigue sin su código|código no salió|revisa si el código salió|pide el código otra vez|no pude reenviar el código/i.test(a)) return 'urgente';
   if (/retenido/i.test(a)) return 'retenido';
   if (/borrador/i.test(a)) return 'borrador';
   if (/seguimiento/i.test(a)) return 'seguimiento';

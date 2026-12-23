@@ -354,12 +354,27 @@ function chicoJunta_(t) {
   return chicoCorta_((corto ? [chicoCorta_(l[0], 700), '…'] : l.slice(0, 1)).concat(u).join('\n'), 1500);
 }
 function chicoFin_(conv) { return '\n\nContéstale tú: ' + chicoEnlace_(conv); }
+/* Alma sí escribió una respuesta, pero nadie la revisó (sinRevision_, Código.js): va en el aviso para que la persona la use o la
+   cambie. El borrador vive en la fila de la cola. Decisión 176 (docs/decisiones/176-sin-revision-no-sale.md). */
+function chicoBorradorFila_(v) {
+  if (!/^(pendiente|borrador)$/.test(s_(v[C.estado]))) return '';
+  try { var d = JSON.parse(v[C.datos] || '{}'); return d.sinRevision ? s_(d.borrador) : ''; } catch (e) { return ''; }
+}
+function chicoBorradores_(ds) {
+  var out = {}; if (!ds.some(function (d) { return d.conocido; })) return out;
+  try {
+    chicoFilasCola_().forEach(function (f) { var conv = chicoConv_(f), d = ds.filter(function (x) { return x.conocido && x.conv === conv; })[0];
+      if (d && new Date(f.v[C.recibido]).getTime() >= d.e - 1000) { var t = chicoBorradorFila_(f.v); if (t) out[conv] = { t: t, hub: s_(f.v[C.estado]) === 'borrador' }; } });
+  } catch (e) { console.error('chicoBorradores_: ' + e); }
+  return out;
+}
+function chicoBorradorTexto_(t) { return '\n\nAlma escribió esta respuesta, pero no se pudo revisar y no salió. Léela antes de usarla:\n' + chicoCorta_(t, 1200); }
 /* El texto de lo que una regla reconoció. d.sinIA: Alma no está contestando ahora. */
 function chicoTextoRegla_(d, motivos) {
   return { asunto: '🔴 ALMA · un huésped necesita a una persona' + (d.prop ? ' · ' + d.prop : ''),
     texto: 'Huésped: ' + (d.quien || 'sin nombre') + (d.prop ? '\nPropiedad: ' + d.prop + (d.apartamento ? ' (' + d.apartamento + ')' : '') : '') + (d.cod ? '\nCódigo: ' + d.cod : '') +
       '\nMotivo: ' + motivos.map(function (k) { return CHICO_MOTIVOS_[k].dice; }).join(' · ') + '\n\nMensaje:\n' + chicoJunta_(d.texto) +
-      (d.sinIA ? '\n\nAlma no puede contestar ahora.' : '') + chicoFin_(d.conv) };
+      (d.bor ? chicoBorradorTexto_(d.bor) : d.sinIA ? '\n\nAlma no puede contestar ahora.' : '') + chicoFin_(d.conv) };
 }
 /* d: { conv, texto, ids, filas: [[id, texto]], huesped, propiedad, apartamento, codigo, modo, sinIA, escribio }. sinIA: valen todos los motivos; con
    la IA sana solo los que no pueden esperar (CHICO_YA_). → true si todo este turno ya tiene su aviso. */
@@ -375,7 +390,7 @@ function chicoAvisar_(d) {
   if (!r) { chicoNoLeyo_(conv, d.escribio, { n: 2, q: solo, r: 1 }); return false; }
   if (!r.nuevos.length) return r.delTurno;
   chicoAvisado_(conv, d.escribio, solo);   // antes de mandar: si la ejecución se corta aquí, el segundo aviso sale igual
-  var t = chicoTextoRegla_({ conv: conv, quien: s_(d.huesped) || s_(h.fila.huesped), prop: s_(d.propiedad) || s_(h.fila.propiedad), apartamento: d.apartamento, cod: s_(d.codigo) || s_(h.fila.codigo), texto: d.texto, sinIA: d.sinIA }, motivos);
+  var t = chicoTextoRegla_({ conv: conv, quien: s_(d.huesped) || s_(h.fila.huesped), prop: s_(d.propiedad) || s_(h.fila.propiedad), apartamento: d.apartamento, cod: s_(d.codigo) || s_(h.fila.codigo), texto: d.texto, sinIA: d.sinIA, bor: d.bor }, motivos);
   if (!chicoEscalar_(t.asunto, t.texto, conv, { app: { propiedad: s_(d.propiedad) || s_(h.fila.propiedad) }, caso: conv + ':' + (d.escribio || '') + ':0' })) {   // no salió por ningún canal: la red lo prueba cada minuto
     chicoSoltar_(conv, r.nuevos); chicoEspera_(function (E) { delete E.e[conv]; if (!solo) E.i.pop(); }); chicoNoLeyo_(conv, d.escribio, { n: 2, q: solo, r: 1 }); return false;
   }
@@ -689,18 +704,18 @@ function chicoSinLeer_(ds) {
     caso: uno ? d.conv + ':' + d.e + ':' + d.van : 'varios:' + d.conv + ':' + d.e + ':' + ds.length + ':' + ds.reduce(function (n, x) { return n + x.van; }, 0) });
 }
 function chicoTextoRed_(ds) {
-  var tarde = ds.every(function (d) { return d.van; }) ? 'SIN ATENDER · ' : '';
+  var bor = chicoBorradores_(ds), tarde = ds.every(function (d) { return d.van; }) ? 'SIN ATENDER · ' : '';
   if (ds.length === 1) {
     var d = ds[0];
     if (!d.conocido) return { asunto: tarde + 'Alma no pudo leer un mensaje', texto: 'Alguien sin reserva escribió y Alma no pudo leerlo.' + (d.van ? ' Nadie del equipo le ha contestado.' : '') + '\n\nÁbrelo en el Hub: ' + chicoEnlace_(d.conv) };
-    var m = chicoMotivos_(d.texto, d.sinIA || d.van).filter(function (k) { return CHICO_MOTIVOS_[k].avisa; }), t = d.solo && m.length ? chicoTextoRegla_(d, m) :
-      { asunto: (d.alma ? 'Un huésped necesita a una persona' : 'Alma no pudo leer este mensaje') + (d.prop ? ' · ' + d.prop : ''), texto: 'Huésped: ' + d.quien + (d.prop ? '\nPropiedad: ' + d.prop : '') + (d.cod ? '\nCódigo: ' + d.cod : '') + '\n\nMensaje:\n' + chicoJunta_(d.texto) + (d.alma ? '' : '\n\nAlma no pudo leerlo ni contestar.') + chicoFin_(d.conv) };
+    var m = chicoMotivos_(d.texto, d.sinIA || d.van).filter(function (k) { return CHICO_MOTIVOS_[k].avisa; }), b = (bor[d.conv] || {}).t || '', t = d.solo && m.length ? chicoTextoRegla_(Object.assign({}, d, { bor: b }), m) :
+      { asunto: (d.alma ? 'Un huésped necesita a una persona' : b ? 'Alma no pudo revisar su respuesta' : 'Alma no pudo leer este mensaje') + (d.prop ? ' · ' + d.prop : ''), texto: 'Huésped: ' + d.quien + (d.prop ? '\nPropiedad: ' + d.prop : '') + (d.cod ? '\nCódigo: ' + d.cod : '') + '\n\nMensaje:\n' + chicoJunta_(d.texto) + (b ? chicoBorradorTexto_(b) : d.alma ? '' : '\n\nAlma no pudo leerlo ni contestar.') + chicoFin_(d.conv) };
     if (d.van) t = { asunto: 'SIN ATENDER · ' + t.asunto, texto: 'Ya se avisó y nadie del equipo le ha contestado.' + (d.alma ? ' Alma le escribió, pero esto lo tiene que ver una persona.' : '') + '\n\n' + t.texto };
     return t;
   }
-  var si = ds.filter(function (d) { return d.conocido; }), no = ds.length - si.length, largo = si.length ? Math.max(160, Math.floor(3700 / si.length) - 155) : 0;   // cabe en los 4000 de WhatsApp
+  var si = ds.filter(function (d) { return d.conocido; }), no = ds.length - si.length, largo = si.length ? Math.max(160, Math.floor(3700 / si.length) - 155 - (Object.keys(bor).length ? 45 : 0)) : 0;   // cabe en los 4000 de WhatsApp
   return { asunto: tarde + 'Alma no pudo leer ' + ds.length + ' conversaciones', texto: si.map(function (d, i) {
-    return (i + 1) + '. ' + (d.van ? 'Sin atender · ' : '') + (d.quien + (d.prop ? ' · ' + d.prop : '')).slice(0, 60) + '\n«' + chicoCorta_(d.texto.replace(/\s+/g, ' '), largo) + '»\nContéstale tú: ' + chicoEnlace_(d.conv); }).join('\n\n') +
+    return (i + 1) + '. ' + (d.van ? 'Sin atender · ' : '') + (d.quien + (d.prop ? ' · ' + d.prop : '')).slice(0, 60) + '\n«' + chicoCorta_(d.texto.replace(/\s+/g, ' '), largo) + '»' + ((bor[d.conv] || {}).hub ? '\nAlma dejó un borrador sin revisar.' : '') + '\nContéstale tú: ' + chicoEnlace_(d.conv); }).join('\n\n') +
     (no ? (si.length ? '\n\nY ' : '') + no + (no > 1 ? ' personas sin reserva escribieron' : ' persona sin reserva escribió') + ': ábrelas en el Hub: ' + CFG.HUB_URL : '') };
 }
 
@@ -754,7 +769,7 @@ function chicoEnFallo_(f, estadoBase, sinOtro) {
     var escribio = T ? T.desde : new Date(f.v[C.recibido]).getTime();
     var caida = !!(T && T.sinIA) || chicoSinCabeza_(), texto = T ? T.texto : s_(f.v[C.texto]), urge = chicoUrge_(texto, conv, caida);
     var filas = T ? T.filas : [[s_(f.v[C.message_id]) || 'fila' + f.fila, s_(f.v[C.texto]), escribio]], solas = caida ? chicoYa_(chicoMotivos_(filas.map(function (x) { return x[1]; }).join('\n'), true)) : [];
-    var ya = chicoAvisar_({ filas: filas, conv: conv, texto: texto, ids: T ? T.ids : [s_(f.v[C.message_id]) || 'fila' + f.fila], huesped: s_(f.v[C.huesped]), modo: ct.modo, sinIA: caida, escribio: escribio });
+    var ya = chicoAvisar_({ filas: filas, conv: conv, texto: texto, ids: T ? T.ids : [s_(f.v[C.message_id]) || 'fila' + f.fila], huesped: s_(f.v[C.huesped]), modo: ct.modo, sinIA: caida, escribio: escribio, bor: chicoBorradorFila_(f.v) });
     if (ya) { if (T) T.aviso = true; return; }
     chicoNoLeyo_(conv, escribio, { n: urge ? 2 : Number(f.v[C.intentos] || 0) + 1, s: sinOtro ? 1 : 0, q: urge ? 1 : 0, y: caida ? chicoUrgeCuando_(filas) : 0,
       z: Number(f.v[C.intentos] || 0) || chicoHuesped_(conv) ? '' : solas.map(function (k) { return CHICO_YA_.indexOf(k); }).join('') });   // z: quien no tiene reserva no pasa por chicoAvisar_

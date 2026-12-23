@@ -95,7 +95,7 @@ const BUENA = 'Listo: el equipo confirmó la reserva de Mónaco B2 el martes. Ma
   const op = COD.slice(COD.indexOf('function opProcesar_('), COD.indexOf('function opAgruparSeg_('));
   ok(/if \(canal === 'calle'\)[^\n]*\n\s*else if \(turno\.texto\) \{ try \{ turno\.texto = escrituraClara_\(turno\.texto, \{ canal: canal \}\)/.test(op), 'opProcesar_: chat y WhatsApp pasan por la Escritura clara; la calle (voz) no');
   ok(op.indexOf('escrituraClara_') < op.indexOf('formatearMensaje_(turno.texto'), 'se revisa antes de dar formato (los párrafos salen del texto ya claro)');
-  ok(/red\.ok && red\.texto\) \{ try \{ red\.texto = escrituraClara_\(red\.texto, \{ canal: 'huesped' \}\)/.test(COD), 'la respuesta al huésped pasa después del control de calidad (solo si salió bien)');
+  ok(/red\.ok && red\.texto\) \{ try \{ const clara = escrituraClara_\(red\.texto, \{ canal: 'huesped' \}\); if \(clara === red\.texto \|\| verificar_\(ctx, clara\)\.ok\) red\.texto = clara;/.test(COD), 'la respuesta al huésped pasa después del control de calidad (solo si salió bien) y lo reescrito se revisa otra vez');
   const voz = fs.readdirSync(DIR).filter(f => /^(voz|calle|claudio|rapido|maricarmen|conferencia)\w*\.js$/.test(f)).filter(f => /escrituraClara_\(/.test(leer(f)));
   ok(!voz.length, 'ningún archivo de voz la llama' + (voz.length ? ': ' + voz.join(', ') : ''));
   ok(/ecReescribir_: 'Escritura clara · reescribir'/.test(COD), 'la reescritura queda en IA_USO con su nombre (el Gasto de Alma la cuenta)');

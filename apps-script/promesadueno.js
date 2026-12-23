@@ -124,8 +124,28 @@ function promdPropuesta_(conv, venc, hilo, res, pres) {
   var usr = 'HUÉSPED: ' + (f0.huesped || 'Huésped') + '\nPROPIEDAD: ' + (prop || '-') + '\nFECHAS DE LA RESERVA (valen estas aunque la conversación diga otras): ' + (res && res.checkin || '?') + ' → ' + (res && res.checkout || '?') + (res && res.tipo === 'consulta' ? ' (consulta, todavía sin reserva)' : '') +
     '\nLO QUE LE PROMETIMOS: ' + venc.map(function (f) { return f.que; }).join(' · ') + '\n\nFICHA:\n' + String(ficha).slice(0, 4000) + '\n\nBASE DE CONOCIMIENTO:\n' + String(kb).slice(0, 5000) + '\n\nCONVERSACIÓN:\n' + hiloTxt;
   USO_REF_ = s_(conv);
+  var base = hiloTxt + '\n' + ficha + '\n' + kb, memo = promdMemo_(CFG.MODELO_REDACTOR, sys, usr);
+  if (memo.raw) return promdValidar_(memo.raw, base, disp, res);   // la misma pregunta exacta ya se le hizo: la misma respuesta, sin pagarla otra vez
   var raw = ''; try { raw = String(claude_(CFG.MODELO_REDACTOR, 900, sys, usr, 0.2) || ''); } catch (e) { return { ok: false, motivo: 'el modelo no respondió' }; }
-  return promdValidar_(raw, hiloTxt + '\n' + ficha + '\n' + kb, disp, res);
+  var out = promdValidar_(raw, base, disp, res);
+  if (raw) memo.guardar(raw, out.ok ? PROMD_MEMO_OK_S_ : PROMD_MEMO_NO_S_);
+  return out;
+}
+/* La misma pregunta, la misma respuesta (Mejora continua, 23-dic-2026). promesasEscalar_ corre cada 2 min y, mientras una
+   conversación no cambia de estado (p. ej. su tarjeta no se pudo crear porque el contexto venía incompleto), le volvía a
+   pedir al modelo la misma propuesta con el mismo texto exacto: en la semana del 16 al 23-dic, 50 de 141 llamadas eran
+   repetidas (una misma conversación, 11 veces en 27 minutos). Ahora la respuesta se guarda con la huella del pedido
+   completo (modelo + instrucciones + mensaje): si algo cambia (un mensaje nuevo, la ficha, la base, el presupuesto, las
+   fechas), la huella cambia y se pregunta de nuevo. La que salió bien se guarda 6 h; la que no pasó la revisión, 20 min,
+   para volver a intentarla pronto. Lo que se valida (promdValidar_) corre igual cada vez. Sin CacheService o sin
+   Utilities (las pruebas), pregunta siempre, como antes. */
+var PROMD_MEMO_OK_S_ = 21600, PROMD_MEMO_NO_S_ = 1200;
+function promdMemo_(modelo, sys, usr) {
+  var nada = { raw: '', guardar: function () {} };
+  try {
+    var c = CacheService.getScriptCache(), clave = 'promd:' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(modelo) + '\n' + sys + '\n' + usr, Utilities.Charset.UTF_8));
+    return { raw: String(c.get(clave) || ''), guardar: function (raw, s) { try { if (raw.length < 90000) c.put(clave, raw, s); } catch (e) {} } };
+  } catch (e) { return nada; }
 }
 /* Del texto del modelo a una respuesta segura. Separada para probarla sin Apps Script. reserva (opcional): { checkin,
    checkout } en 'yyyy-MM-dd'; con ella, sus días cuentan como fuente y un rango de fechas de la reserva distinto no sale. */

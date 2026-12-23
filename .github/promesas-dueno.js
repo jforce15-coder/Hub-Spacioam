@@ -195,6 +195,31 @@ function conVencida(o) {
   const prop = pr.ctx.promdPropuesta_('res-9', [{ que: 'x' }], [{ tipo: 'host', texto: 'Tu reserva actual es del 12 al 15 de diciembre.' }], RES, { disponible: 0 });
   ok(!prop.ok && prop.motivo === 'fechas que no son las de la reserva' && /FECHAS DE LA RESERVA[^\n]*2026-12-13 → 2026-12-16/.test(pr.modelo[0].usr), '4. promdPropuesta_ pasa las fechas de la reserva al modelo y a la revisión');
 }
+/* ── 4a. La misma pregunta exacta no se paga dos veces (promdMemo_, Mejora continua 23-dic-2026) ── */
+{
+  const crypto = require('crypto');
+  const conMemo = (resp) => {
+    const x = conVencida({ modelo: () => resp }), guardado = {}, ttl = {};
+    x.ctx.CacheService = { getScriptCache: () => ({ get: k => guardado[k] || null, put: (k, v, s) => { guardado[k] = v; ttl[k] = s; } }) };
+    x.ctx.Utilities = Object.assign({}, x.ctx.Utilities, { DigestAlgorithm: { SHA_256: 'sha256' }, Charset: { UTF_8: 'utf8' },
+      computeDigest: (a, t) => Array.from(crypto.createHash(a).update(t, 'utf8').digest()), base64EncodeWebSafe: b => Buffer.from(b).toString('base64url') });
+    return { x, ttl };
+  };
+  const RES = { checkin: '2026-12-13', checkout: '2026-12-16' }, HILO1 = [{ tipo: 'guest', texto: '¿Pueden venir 6 personas?' }];
+  const a = conMemo(RESP('Gracias por tu paciencia. La capacidad máxima es de 4 personas, también por unas horas.'));
+  const p1 = a.x.ctx.promdPropuesta_('res-9', [{ que: 'x' }], HILO1, RES, { disponible: 0 });
+  const p2 = a.x.ctx.promdPropuesta_('res-9', [{ que: 'x' }], HILO1, RES, { disponible: 0 });
+  ok(a.x.modelo.length === 1 && JSON.stringify(p1) === JSON.stringify(p2), '4a. la misma pregunta exacta dos veces: una sola llamada al modelo y la misma propuesta · ' + a.x.modelo.length);
+  ok(Object.values(a.ttl)[0] === 21600, '4a. la propuesta que pasó la revisión se guarda 6 h');
+  a.x.ctx.promdPropuesta_('res-9', [{ que: 'x' }], HILO1.concat([{ tipo: 'guest', texto: '¿Y 5?' }]), RES, { disponible: 0 });
+  ok(a.x.modelo.length === 2, '4a. con un mensaje nuevo en la conversación se pregunta de nuevo');
+  const b = conMemo(RESP('Te escribimos en cuanto sepamos.'));
+  const q = b.x.ctx.promdPropuesta_('res-9', [{ que: 'x' }], HILO1, RES, { disponible: 0 });
+  ok(!q.ok && Object.values(b.ttl)[0] === 1200, '4a. la que no pasó la revisión se guarda solo 20 min, para reintentarla pronto');
+  const c = conVencida({ modelo: () => RESP('Gracias por tu paciencia. La capacidad máxima es de 4 personas.') });
+  c.ctx.promdPropuesta_('res-9', [{ que: 'x' }], HILO1, RES, { disponible: 0 }); c.ctx.promdPropuesta_('res-9', [{ que: 'x' }], HILO1, RES, { disponible: 0 });
+  ok(c.modelo.length === 2, '4a. sin la huella (Utilities), pregunta siempre, como antes');
+}
 /* ── 4b. Fechas de la bandeja en la zona de la hoja (Código.js · inboxDia_) ── */
 {
   const COD = fs.readFileSync(path.join(DIR, 'Código.js'), 'utf8');

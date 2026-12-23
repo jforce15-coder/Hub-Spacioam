@@ -1,4 +1,4 @@
-# 171 · Un pedido guardado sin internet sale solo con un sí y se hace una sola vez
+# 175 · Un pedido guardado sin internet sale solo con un sí y se hace una sola vez
 **Estado:** vigente
 **Fecha:** 23-dic-2026 · **Quién decidió:** Juan (qué) · Claude (técnica: cómo)
 

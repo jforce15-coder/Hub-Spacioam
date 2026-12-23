@@ -1,4 +1,4 @@
-/* ═══ Un pedido, una sola vez (23-dic-2026; Decisión 171 (docs/decisiones/171-pedido-guardado-una-sola-vez.md)) ═══
+/* ═══ Un pedido, una sola vez (23-dic-2026; Decisión 175 (docs/decisiones/175-pedido-guardado-una-sola-vez.md)) ═══
    La app de Alma guarda lo que se le pide sin internet y lo manda después, cuando la persona dice que sí. También puede pasar
    que el pedido haya llegado y se haya perdido la respuesta en el camino: al repetirlo se mandaba dos veces el mismo WhatsApp.
    Por eso cada pedido trae su id (pedido_id) desde que sale la primera vez, y la acción calle pasa por aquí:

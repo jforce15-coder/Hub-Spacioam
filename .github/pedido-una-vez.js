@@ -1,4 +1,4 @@
-/* Un pedido, una sola vez (apps-script/pedidounavez.js, Decisión 171 (docs/decisiones/171-pedido-guardado-una-sola-vez.md)), con dobles: sin Google ni IA.
+/* Un pedido, una sola vez (apps-script/pedidounavez.js, Decisión 175 (docs/decisiones/175-pedido-guardado-una-sola-vez.md)), con dobles: sin Google ni IA.
    node .github/pedido-una-vez.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');

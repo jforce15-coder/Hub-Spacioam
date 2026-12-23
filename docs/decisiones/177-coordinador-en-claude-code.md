@@ -20,14 +20,18 @@ Claude Code no puede, la API. Regla fija de Juan (23-dic-2026): el proceso es si
    avance `cuatro_cerebro`, uno por episodio. Con el plan de Claudio lleno (`claudioPlanLleno_`) ni se intenta.
 4. **Interruptor** en Ajustes › Los 4 Fantásticos (solo el principal): «En Claude Code» (de fábrica) o «Por la API».
 5. **Una sola llamada a la rutina**: `claudioRutinaLanzar_` (paraclaude.js), la misma de Claudio.
-6. **Llave de un solo turno** (id «c4…»): el Hub guarda su huella; con el turno cerrado, otro pedido o pasados 12 usos, se niega.
+6. **Lo de afuera nunca entra a Claude Code** (revisor-seguridad, 23-dic-2026): la sesión tiene shell, red y git. Solo van ahí
+   los turnos con palabras de Juan (el plan desde su objetivo). Un turno que trae `<datos_web>`, lo que entregó el equipo, un
+   despertar o el contexto que Alma trajo (`cuatroCcLimpio_`) lo piensa la API, que solo tiene las herramientas de Los 4.
+7. **Llave de un solo turno** (id «c4…»): el Hub guarda su huella; con el turno cerrado, otro pedido o pasados 12 usos, se niega.
 
 ## Por qué
 Pensar el plan es lo que más contexto pide y el plan de Juan ya está pagado; repartir y buscar son turnos cortos que la API hace
-rápido y barato. El respaldo de 10 min es el que Juan aprobó al elegir la B.
+rápido y barato; y leer lo de afuera con solo las herramientas de Los 4 es más seguro. El respaldo de 10 min es el que Juan aprobó al elegir la B.
 
 ## Lo que no se toca
 - No mandes a Claude Code los turnos de Buscador, Navegador o Revisor sin que Juan cambie su elección.
+- No mandes a Claude Code un turno con datos de afuera (`cuatroCcLimpio_`): un texto con órdenes escondidas tendría shell y red.
 - No le quites a la sesión el paso por `cuatroLUsar_`: es lo que mantiene los topes, el foco y el sí de Juan a los mensajes.
 - No quites el respaldo por la API ni el aviso: sin ellos, un plan lleno vuelve a dejar a Los 4 parados.
 - No llames a `/routines/…/fire` fuera de `claudioRutinaLanzar_` (lo revisa .github/cuatro-coord.js).

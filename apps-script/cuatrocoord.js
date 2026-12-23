@@ -18,7 +18,9 @@
        Con el plan de Claudio lleno (claudioPlanLleno_) ni se intenta: es el mismo plan.
      · El interruptor (Ajustes › Los 4 Fantásticos, solo el principal): «api» o «coordinador_cc» (de fábrica: lo que eligió
        Juan). Propiedad CUATRO_CEREBRO.
-   Seguridad: la llave es de un solo turno y se guarda solo su huella; un uso con la llave de un turno ya cerrado, de otro
+   Seguridad: a Claude Code solo van turnos con palabras de Juan (el plan desde su objetivo); un turno que trae lo de
+   afuera (<datos_web>, lo que entregó el equipo, el despertar, el contexto que Alma trajo) va por la API (cuatroCcLimpio_): la sesión tiene shell y red.
+   La llave es de un solo turno y se guarda solo su huella; un uso con la llave de un turno ya cerrado, de otro
    pedido o con el Coordinador fuera de «trabajando» se niega; solo las herramientas del Coordinador; como mucho
    CUATRO_CC_USOS_MAX_ usos por sesión. Lo que vuelve de una herramienta son datos (cuatroLDatos_ ya lo envuelve).
    Check con dobles: .github/cuatro-coord.js. */
@@ -29,7 +31,7 @@ var CUATRO_CC_MODO_PROP_ = 'CUATRO_CEREBRO', CUATRO_CC_PROP_ = 'CUATRO_COORD_CC'
 var CUATRO_CC_EMPIEZA_MS_ = 10 * 60000;              // sin «empecé» en 10 min: sigue por la API (lo que Juan aprobó)
 var CUATRO_CC_CALLA_MS_ = 20 * 60000;                // empezó y se calló 20 min a medio turno: sigue por la API
 var CUATRO_CC_API_MS_ = 3 * 3600000;                 // tras un respaldo, el Coordinador piensa por la API 3 h
-var CUATRO_CC_USOS_MAX_ = 12;
+var CUATRO_CC_USOS_MAX_ = 12, CUATRO_CC_ENTRADA_MAX_ = 8000;
 var CUATRO_CC_NOMBRES_ = { api: 'Todo por la API', coordinador_cc: 'Coordinador en Claude Code' };
 
 function cuatroCcP_() { return PropertiesService.getScriptProperties(); }
@@ -64,19 +66,34 @@ function cuatroCcUsoVale_(s, b, coord, nombres) {
   return '';
 }
 
+/* ¿El encargo trae solo palabras de Juan? Sin <datos_web>, sin despertar, sin lo que entregó el equipo y sin contexto_de_juan
+   (puede traer un correo que Alma buscó, Decisión 080). Lo puro. */
+function cuatroCcLimpio_(encargo) {
+  if (/<\s*datos_web/i.test(JSON.stringify(encargo || {}))) return false;
+  var c = (encargo && encargo.contexto) || {};
+  return !c.despertaste && !(c.resultados_del_equipo && c.resultados_del_equipo.length) && !c.contexto_de_juan;
+}
 function cuatroCcCoord_() { var e = cuatroCon_(CUATRO_PROP_, function () { return {}; }).estado; return e && e.agentes ? e.agentes.coordinador : null; }
 
 /* El tic, cuando le toca al Coordinador. → { api: true, que } = haz este turno por la API ahora · { que } = ya está en Claude Code. */
 function cuatroCoordTurno_(adm) {
   var coord = cuatroCcCoord_(); if (!coord || coord.estado !== 'trabajando') return { api: true, que: '' };
-  var ahora = Date.now(), s = cuatroCcEstado_();
-  var v = cuatroCcVigia_(s, coord.pedido, ahora);
-  if (v.que === 'espera') return { que: s.empezo ? 'pensando en Claude Code' : 'esperando que empiece la sesión de Claude Code' };
-  if (v.que === 'respaldo') { cuatroCcRespaldo_(s, v.por); return { api: true, que: '' }; }
-  if (s) cuatroCcGuardar_(null);   // la de otro pedido ya no vale
+  /* El vigía decide bajo el candado: un «empecé» o un uso que llega justo a los 10 o 20 min no deja dos cerebros en el turno. */
+  var v = conCandado_(function () {
+    var ahora = Date.now(), s = cuatroCcEstado_(), w = cuatroCcVigia_(s, coord.pedido, ahora);
+    if (w.que === 'espera') return { que: s.empezo ? 'pensando en Claude Code' : 'esperando que empiece la sesión de Claude Code' };
+    if (w.que === 'respaldo') { cuatroCcRespaldo_(s, w.por); return { api: true }; }
+    if (s) cuatroCcGuardar_(null);   // la de otro pedido ya no vale
+    return { nueva: true };
+  }, { espera: 20000, ocupado: { que: 'candado ocupado' } });
+  if (!v.nueva) return v.api ? { api: true, que: '' } : { que: v.que };
+  var ahora = Date.now();
   var donde = cuatroCcDonde_(cuatroCcModo_(), ahora, cuatroCcApiHasta_(), typeof claudioPlanLleno_ === 'function' && claudioPlanLleno_());
   if (!donde.cc) return { api: true, que: '' };
   var pr = cuatroLPreparar_('coordinador'); if (!pr.ok) return { api: true, que: '' };
+  /* Lo de afuera (páginas, búsquedas, Hospitable, lo que trajo el equipo) nunca entra a una sesión de Claude Code, que tiene
+     shell, red y git: ese turno lo piensa la API, que solo tiene las herramientas de Los 4 (revisor-seguridad, 23-dic-2026). */
+  if (!cuatroCcLimpio_(pr.encargo)) { cuatroLDespVolver_('coordinador', pr.desp); return { api: true, que: '' }; }
   var id = 'c4' + ahora, llave = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
   var nuevo = { id: id, huella: cuatroCcHuella_(llave), pedido: coord.pedido, desde: ahora, empezo: 0, ultimo: 0, usos: 0, desp: pr.desp || null };
   cuatroCcGuardar_(nuevo);   // antes de lanzar: el «empecé» puede llegar antes de que vuelva la llamada
@@ -102,6 +119,7 @@ function cuatroCcRespaldo_(s, por) {
 /* { mejora:1, action:'empece', id:'c4…', llave }: la sesión del Coordinador empezó. */
 function cuatroCoordEmpece_(b) {
   b = b || {};
+  var s0 = cuatroCcEstado_(); if (!s0 || s0.id !== String(b.id || '') || s0.huella !== cuatroCcHuella_(b.llave)) return { ok: false, error: 'llave' };   // sin la llave, ni el candado
   return conCandado_(function () {
     var s = cuatroCcEstado_(), coord = cuatroCcCoord_();
     var mal = cuatroCcUsoVale_(s, { id: b.id, llave: b.llave, huella: cuatroCcHuella_(b.llave), herramienta: 'terminar' }, coord, ['terminar']);
@@ -114,15 +132,18 @@ function cuatroCoordEmpece_(b) {
    → { ok, resultado, fin } (fin: su turno cerró; la llave ya no vale). */
 function cuatroCoordUsar_(b) {
   b = b || {};
-  var huella = cuatroCcHuella_(b.llave);
+  var huella = cuatroCcHuella_(b.llave), s0 = cuatroCcEstado_();
+  if (!s0 || s0.id !== String(b.id || '') || s0.huella !== huella) return { ok: false, error: 'llave', fin: true };   // sin la llave, ni el candado
+  if (JSON.stringify(b.entrada || {}).length > CUATRO_CC_ENTRADA_MAX_) return { ok: false, error: 'La entrada es muy grande: resume (máximo ' + CUATRO_CC_ENTRADA_MAX_ + ' letras).', fin: false };
   /* Revisar y contar el uso bajo el candado (la herramienta corre afuera: puede ir a la red, cuatroLAfuera_). */
   var chk = conCandado_(function () {
     var s = cuatroCcEstado_(), e = cuatroCon_(CUATRO_PROP_, function () { return {}; }).estado, coord = e && e.agentes ? e.agentes.coordinador : null;
     var ped = coord ? cuatroPedido_(e, coord.pedido) : null;
     var nombres = cuatroLHerramientas_('coordinador', ped, []).map(function (t) { return t.name; });
     var mal = cuatroCcUsoVale_(s, { id: b.id, llave: b.llave, huella: huella, herramienta: b.herramienta }, coord, nombres);
-    if (!mal) { s.usos = (Number(s.usos) || 0) + 1; s.ultimo = Date.now(); s.empezo = s.empezo || s.ultimo; cuatroCcGuardar_(s); }
-    else if (mal === 'sin usos') cuatroCcGuardar_(null);
+    if (!mal && Date.now() - (Number(s.en_uso) || 0) < 90000) mal = 'reintenta';   // uno a la vez, como la API
+    if (!mal) { s.usos = (Number(s.usos) || 0) + 1; s.ultimo = Date.now(); s.en_uso = s.ultimo; s.empezo = s.empezo || s.ultimo; cuatroCcGuardar_(s); }
+    else if (mal === 'sin usos' || mal === 'turno cerrado') cuatroCcGuardar_(null);   // una llave de un turno cerrado no vuelve a valer
     return { mal: mal, nombres: nombres, ped: ped, sid: s ? s.id : '' };
   }, { espera: 20000, ocupado: { mal: 'reintenta' } });
   var mal = chk.mal, ped = chk.ped;
@@ -135,18 +156,22 @@ function cuatroCoordUsar_(b) {
   var entrada = b.entrada && typeof b.entrada === 'object' && !Array.isArray(b.entrada) ? b.entrada : {};
   var out = cuatroLUsar_(adm, 'coordinador', String(b.herramienta), entrada, 0, 0);
   var r = out.r == null ? {} : out.r, c = JSON.stringify(r); if (c.length > 4000) r = { recortado: c.slice(0, 4000) + '…' };
-  if (out.fin) { conCandado_(function () { var s2 = cuatroCcEstado_(); if (s2 && s2.id === chk.sid) cuatroCcGuardar_(null); }, { espera: 20000, ocupado: null }); if (typeof cuatroTicProgramar_ === 'function') cuatroTicProgramar_(CUATRO_L_YA_MS_); }   // el equipo empieza ya
+  conCandado_(function () { var s2 = cuatroCcEstado_(); if (s2 && s2.id === chk.sid) { if (out.fin) s2 = null; else s2.en_uso = 0; cuatroCcGuardar_(s2); } }, { espera: 20000, ocupado: null });
+  if (out.fin) { if (typeof cuatroTicProgramar_ === 'function') cuatroTicProgramar_(CUATRO_L_YA_MS_); }   // el equipo empieza ya
   return { ok: true, resultado: r, fin: !!out.fin };
 }
 /* { mejora:1, action:'respuesta', id:'c4…', … }: la sesión terminó sin cerrar el turno (o no pudo leer sus instrucciones). */
 function cuatroCoordRespuesta_(b) {
   b = b || {};
-  var s = cuatroCcEstado_();
-  if (!s || s.id !== String(b.id || '') || s.huella !== cuatroCcHuella_(b.llave)) return { ok: false, error: 'llave' };
-  s.fallo = 'la sesión de Claude Code terminó sin cerrar el turno' + (b.estado === 'fallo' && b.detalle ? ': ' + cuatroCorta_(b.detalle, 120) : '');
-  cuatroCcGuardar_(s);
-  if (typeof cuatroTicProgramar_ === 'function') cuatroTicProgramar_(CUATRO_L_YA_MS_);   // el respaldo, ya
-  return { ok: true };
+  var huella = cuatroCcHuella_(b.llave), s0 = cuatroCcEstado_();
+  if (!s0 || s0.id !== String(b.id || '') || s0.huella !== huella) return { ok: false, error: 'llave' };
+  var r = conCandado_(function () {
+    var s = cuatroCcEstado_(); if (!s || s.id !== String(b.id) || s.huella !== huella) return { ok: false, error: 'llave' };
+    s.fallo = 'la sesión de Claude Code terminó sin cerrar el turno' + (b.estado === 'fallo' && b.detalle ? ': ' + cuatroCorta_(b.detalle, 120) : '');
+    cuatroCcGuardar_(s); return { ok: true };
+  }, { espera: 20000, ocupado: { ok: false, reintenta: true, error: 'reintenta' } });
+  if (r.ok && typeof cuatroTicProgramar_ === 'function') cuatroTicProgramar_(CUATRO_L_YA_MS_);   // el respaldo, ya
+  return r;
 }
 
 /* Ajustes › Los 4 Fantásticos: { cerebro: 'api' | 'coordinador_cc' | 'fabrica' } (cuatroApi_ ya comprobó que es el principal). */

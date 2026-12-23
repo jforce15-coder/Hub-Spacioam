@@ -29,6 +29,9 @@ var IA_SIN_CEREBRO_SUELTO_ = 'Ahora mismo mi inteligencia no responde: ni la pri
 var IA_COLA_ACTUAL_ = '';   // corre un pedido de la cola: 'lee' o, cuando ya hizo algo, 'hizo' (iaColaActua_)
 var IA_COLA_TOPE_MS_ = 180000;   // pasados 3 min no se empieza otro pedido: la ejecución dura como mucho 6
 var IA_COLA_CORTE_MS_ = 31 * 60000;   // más que lo que puede durar cualquier ejecución: el pedido en curso ya no corre
+/* Lo que dice mientras un turno suyo a medias espera: lo leerá al retomarlo (seguirDijoOtra_, retomar.js) y pregunta antes. */
+var IA_ESPERA_MAS_ = ' Y de lo que dejé a medias: ya vi que me escribiste, así que antes de mandar o cambiar algo, te pregunto.';
+var IA_ESPERA_SOLO_ = 'Ahora mismo mi inteligencia no responde: ni la principal ni la de respaldo. Esto que me dices lo tomo en cuenta para lo que dejé a medias: antes de mandar o cambiar algo, te pregunto. Si es un pedido nuevo, pídemelo completo más tarde.';
 var IA_NO_PUDE_ = 'No pude procesarlo ahora. Intenta de nuevo en un momento.';
 var IA_ULTIMO_ = null;   // { peldano, codigo } de la última llamada de esta ejecución (lo leen el chat y el robot)
 
@@ -364,10 +367,11 @@ function iaSinCerebro_(adm, ctx, msgs, est) {
   if (AGENTE_PERMITIDAS_) return IA_SIN_CEREBRO_LLENA_;   // un turno con herramientas limitadas: la cola corre con todas
   var canal = AGENTE_CANAL_, fondo = !!ENVIO_FONDO_, voz = !!VOZID_FONDO_VOZ_ || !!VOZID_CANALES_[canal];
   var dicho = !fondo && canal !== 'llamada' && ENVIO_TURNO_ ? ENVIO_TURNO_ : AGENTE_TEXTO_;   // en la voz, el pedido que armó ella
-  if (SEGUIR_TURNO_ || AGENTE_TEXTO_.length > IA_PEDIDO_MAX_ || iaTraeAdjunto_(msgs) || iaPedidoSuelto_(dicho, fondo || canal === 'segundo_plano' ? '' : iaUltimaDeAlma_(msgs))) return IA_SIN_CEREBRO_SUELTO_;
+  var espera = !fondo && canal !== 'segundo_plano' && canal !== PARA_ALMA_CANAL_ && iaColaEsperan_(adm.email).some(function (x) { return x.pedido !== envioSinMarca_(AGENTE_TEXTO_); });   // Decisión 180 (docs/decisiones/180-retoma-donde-quedo.md)
+  if (SEGUIR_TURNO_ || AGENTE_TEXTO_.length > IA_PEDIDO_MAX_ || iaTraeAdjunto_(msgs) || iaPedidoSuelto_(dicho, fondo || canal === 'segundo_plano' ? '' : iaUltimaDeAlma_(msgs))) return espera ? IA_ESPERA_SOLO_ : IA_SIN_CEREBRO_SUELTO_;
   if (voz && vozIdUltimaOtra_(adm)) return IA_SIN_CEREBRO_LLENA_;   // pudo pedirlo otra voz, y esa huella dura 10 min. Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
-  if (!iaColaPoner_(adm, AGENTE_TEXTO_, canal, { juan: iaJuanTurno_(), voz: voz, privado: !!ctx.privado })) return IA_SIN_CEREBRO_LLENA_;
-  ctx.sinCerebro = 'cola'; return IA_SIN_CEREBRO_;
+  if (!iaColaPoner_(adm, AGENTE_TEXTO_, canal, { juan: iaJuanTurno_(), voz: voz, privado: !!ctx.privado })) return espera ? IA_ESPERA_SOLO_ : IA_SIN_CEREBRO_LLENA_;
+  ctx.sinCerebro = 'cola'; return IA_SIN_CEREBRO_ + (espera ? IA_ESPERA_MAS_ : '');
 }
 /* Las palabras de Juan de este turno, para la guardia de envíos cuando se haga después. */
 function iaJuanTurno_() {
@@ -386,9 +390,9 @@ function iaRetomaGuardar_(adm, ctx, msgs, est) {
     if ((lim && lim.vuelve && lim.vuelve - ahora >= IA_RETOMA_MS_) || ahora - desde >= IA_RETOMA_MS_) return false;
     var canal = AGENTE_CANAL_, voz = !!VOZID_FONDO_VOZ_ || !!VOZID_CANALES_[canal];
     if (voz && vozIdUltimaOtra_(adm)) return false;   // pudo pedirlo otra voz. Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
-    var pedido = iaPedidoMarcas_(AGENTE_TEXTO_ || AGENTE_PEDIDO_), orb = orbitaId_();
+    var pedido = iaPedidoMarcas_(AGENTE_TEXTO_ || AGENTE_PEDIDO_), orb = antes.orb || orbitaId_();   // otra caída: el mismo pedido en curso, con lo que se le haya sumado
     var id = seguirEstadoGuardar_({ email: adm.email, system: est.system, msgs: msgs, herr: est.herr, hechas: ctx.hechas || [], ui: ctx.ui || null, privado: !!ctx.privado, app: !!AGENTE_APP_, voz: voz, conf: !!AGENTE_CONF_, conv: AGENTE_CONV_ || '',
-      pedido: pedido, juan: iaJuanTurno_(), tarde: ENVIO_TARDE_ || '', seguir: SEGUIR_TURNO_ || null, tema: antes.tema || iaTemaTurno_(adm), canal: canal, orb: orb, orb_pend: 1, t_guardado: ahora, retoma: desde });
+      pedido: pedido, juan: iaJuanTurno_(), tarde: ENVIO_TARDE_ || '', seguir: SEGUIR_TURNO_ || null, tema: antes.tema || iaTemaTurno_(adm), canal: canal, orb: orb, orb_pend: 1, t_guardado: ahora, retoma: desde, visto: antes.visto || 0, frenos: ctx.retoma ? ENVIO_FONDO_FRENOS_ : [] });
     return iaColaPoner_(adm, pedido, canal, { sg: id, orb: orb, dicho: iaHechoTexto_(ctx.hechas || []), privado: !!ctx.privado });
   } catch (e) { console.error('iaRetomaGuardar_: ' + (e.stack || e)); return false; }
 }
@@ -403,9 +407,62 @@ function iaTurnoCompleto_(msgs) {
    se trabaja dos veces y un dato nuevo se le suma. */
 function iaColaEsperan_(email) {
   var l = []; try { l = JSON.parse(PropertiesService.getScriptProperties().getProperty('IA_COLA') || '[]'); } catch (e) {}
-  return l.filter(function (x) { return x.sg && x.orb && x.email === email; }).map(function (x) {
-    var ped = envioSinMarca_(x.pedido); return { id: x.orb, pedido: ped, texto: ped, nombre: orbitaNombre_(ped), estado: 'en_curso', fuente: 'segundo_plano', paso: 'esperando a que vuelva mi inteligencia', desde: x.t, canal: x.canal };
+  l = l.filter(function (x) { return x.sg && x.orb && x.email === email && seguirEstadoHay_(x.sg); });   // sin su estado ya venció: no se dice que sigue
+  iaSigueLeer_().forEach(function (x) { if (x.orb && x.email === email && Date.now() - x.t < IA_COLA_CORTE_MS_ && !l.some(function (y) { return y.orb === x.orb; })) l.push(x); });
+  return l.map(function (x) {
+    var ped = envioSinMarca_(x.pedido); return { id: x.orb, pedido: ped, texto: ped, nombre: orbitaNombre_(ped), estado: 'en_curso', fuente: 'segundo_plano', paso: x.sg ? 'esperando a que vuelva mi inteligencia' : 'siguiendo donde quedé', desde: x.desde || x.t, canal: x.canal };
   });
+}
+/* ── Los turnos a medias que ya salieron de la cola ── IA_SIGUE: [{ id, orb, email, pedido, dicho, t, … }], corto. Se anota antes de
+   sacarlo de IA_COLA y se borra después de su salida (vozSeguirPronto): si Google corta la ejecución, aquí queda qué se hizo y se
+   avisa una vez, sin repetir nada. ini: ya empezó; t = 0: venció. Decisión 180 (docs/decisiones/180-retoma-donde-quedo.md) */
+function iaSigueLeer_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('IA_SIGUE') || '[]'); } catch (e) { return []; } }
+/* fn recibe la lista y devuelve la nueva. → false si no se pudo guardar. */
+function iaSigueCambia_(fn) {
+  var soltar = candadoTomar_(5000, { usuario: true }); if (!soltar) return false;
+  try {
+    var p = PropertiesService.getScriptProperties(), l = fn(iaSigueLeer_());
+    if (l.length) p.setProperty('IA_SIGUE', JSON.stringify(l)); else p.deleteProperty('IA_SIGUE');
+    return true;
+  } catch (e) { console.error('iaSigueCambia_: ' + e); return false; } finally { soltar(); }
+}
+function iaSiguePoner_(it) {
+  return iaSigueCambia_(function (l) {
+    return l.filter(function (x) { return x.id !== it.sg; }).concat([{ id: it.sg, orb: it.orb, email: it.email, pedido: String(it.pedido).slice(0, 200), dicho: String(it.dicho || '').slice(0, 500), canal: it.canal, privado: it.privado, desde: it.t, t: seguirEstadoHay_(it.sg) ? Date.now() : 0 }]);
+  });
+}
+function iaSigueEmpieza_(id) { return iaSigueCambia_(function (l) { l.forEach(function (x) { if (x.id === id) { x.t = Date.now(); x.ini = 1; } }); return l; }); }
+function iaSigueQuitar_(id) { return iaSigueCambia_(function (l) { return l.filter(function (x) { return x.id !== id; }); }); }
+/* Los de la cola cuyo estado ya venció pasan a IA_SIGUE con t = 0, para avisar aunque la IA siga caída. */
+function iaColaVencidos_() {
+  var p = PropertiesService.getScriptProperties(), vencio = function (x) { return x.sg && !seguirEstadoHay_(x.sg); }, soltar = candadoTomar_(5000); if (!soltar) return;
+  try {
+    var cola = JSON.parse(p.getProperty('IA_COLA') || '[]'), v = cola.filter(vencio);
+    if (v.length && v.every(iaSiguePoner_)) p.setProperty('IA_COLA', JSON.stringify(cola.filter(function (x) { return v.indexOf(x) < 0; })));
+  } catch (e) { console.error('iaColaVencidos_: ' + e); } finally { soltar(); }
+}
+/* Lo que venció o se cortó: sale de la lista y se avisa una vez con lo hecho. El que nunca empezó (su estado sigue entero) se vuelve a encolar. */
+function iaSigueRevisar_() {
+  var ahora = Date.now(), otra = [], fin = [];
+  if (!iaSigueLeer_().length || !iaSigueCambia_(function (l) {
+    return l.filter(function (x) {
+      if (x.t && ahora - x.t < IA_COLA_CORTE_MS_) return true;
+      if (x.ini || !seguirEstadoHay_(x.id)) { fin.push(x); return false; }
+      x.t = ahora; otra.push(x); return true;
+    });
+  })) return;
+  otra.forEach(function (x) { try { seguirEncolar_(x.id, x.email); } catch (e) { console.error('iaSigueRevisar_ encolar: ' + e); } });
+  fin.forEach(function (x) {
+    var adm = adminsOp_().filter(function (a) { return a.email === x.email; })[0]; if (!adm) return;
+    try { spSalida_(adm, { pedido: x.pedido, id: '', t_guardado: x.desde, orbs: [x.orb], r: { hechas: [], fallo: x.ini ? 'se cortó' : 'sin IA', privado: !!x.privado, respuesta: (x.ini ? 'Lo estaba siguiendo y se cortó: pude alcanzar a hacer algo más. ' : '') + x.dicho } }); }
+    catch (e) { console.error('iaSigueRevisar_ aviso: ' + (e.stack || e)); }
+  });
+}
+/* En cuántos minutos hay que volver a mirar por un turno a medias: cuando vence su estado o se da por cortado. */
+function iaColaRevisaEn_() {
+  var l = []; try { l = JSON.parse(PropertiesService.getScriptProperties().getProperty('IA_COLA') || '[]'); } catch (e) {}
+  var cuando = l.filter(function (x) { return x.sg; }).map(function (x) { return x.t + 6 * 3600000; }).concat(iaSigueLeer_().map(function (x) { return x.t + IA_COLA_CORTE_MS_; }));
+  return cuando.length ? Math.max(1, Math.ceil((Math.min.apply(null, cuando) - Date.now()) / 60000) + 1) : Infinity;
 }
 var IA_PEDIDO_MAX_ = 1500;
 /* ¿En este turno solo se usaron herramientas de leer? El historial va como texto: todo tool_use de msgs es de este turno. */
@@ -438,7 +495,7 @@ function iaRetomaTexto_(hechas) { return 'Me quedé a medias. ' + iaHechasDi_(he
 /* Se cayó con algo ya hecho y no se pudo guardar: qué se hizo y que pida solo lo que falta. */
 function iaHechoTexto_(hechas) {
   return 'Me quedé a medias: mi inteligencia dejó de responder. ' + iaHechasDi_(hechas, 'Esto YA se hizo, no lo pidas otra vez: ', 'Esto no salió: ') +
-    (hechas.length ? 'Lo demás quedó sin hacer y no lo guardé: pídeme solo eso más tarde.' : 'Alcancé a dar algún paso y no lo repito sola, para no hacerlo dos veces: revísalo y pídeme solo lo que falte.');
+    (hechas.length ? 'No sé si faltó algo: revísalo y pídeme solo eso.' : 'Alcancé a dar algún paso y no lo repito sola, para no hacerlo dos veces: revísalo y pídeme solo lo que falte.');
 }
 /* El pedido con la marca de dónde viene, para que la guardia lo sepa cuando se haga después. */
 function iaPedidoMarcas_(pedido) {
@@ -484,14 +541,17 @@ function iaColaEspera_(min) {
   return l.vuelve ? Math.min(IA_COLA_LIMITE_MIN_, Math.ceil((l.vuelve - Date.now()) / 60000) + 2) : IA_COLA_LIMITE_MIN_;
 }
 function iaColaProgramar_(min) {
+  min = Math.min(min, iaColaRevisaEn_());
   try {
     ScriptApp.getProjectTriggers().filter(function (t) { return t.getHandlerFunction() === 'iaColaRetomar'; }).forEach(function (t) { ScriptApp.deleteTrigger(t); });
     ScriptApp.newTrigger('iaColaRetomar').timeBased().after(min * 60000).create();
   } catch (e) { console.error('iaColaProgramar_: ' + e); }
 }
-/* ¿Ya hay cabeza? Una pregunta de 5 tokens por la escalera (el modelo barato). */
+/* ¿Ya hay cabeza? Una pregunta mínima por la escalera, con el modelo que va a usar el turno: otro puede contestar mientras ese
+   sigue caído. */
 function iaHayCabeza_() {
-  var r = iaMensajes_({ model: CFG.MODELO_CLASIFICADOR, max_tokens: 5, messages: [{ role: 'user', content: 'Responde: ok' }] }, {});
+  var c = { model: typeof agModelo_ === 'function' ? agModelo_() : CFG.MODELO_CLASIFICADOR, max_tokens: 5, temperature: 0, messages: [{ role: 'user', content: 'Responde: ok' }] };
+  var r = iaMensajes_(typeof cuerpoNuevo_ === 'function' ? cuerpoNuevo_(c) : c, {});
   return r.getResponseCode() === 200;
 }
 /* El disparador: si volvió la cabeza, termina hasta IA_COLA_POR_VEZ_ pedidos (como lo de segundo plano: spSalida_ deja la
@@ -510,7 +570,9 @@ function iaColaRetomar() {
     if (falta > 0) { iaColaProgramar_(Math.ceil(falta / 60000) + 1); return; }   // otra ejecución lo está haciendo
     iaColaRescatar_(curso); try { cola = JSON.parse(p.getProperty('IA_COLA') || '[]'); } catch (e) {}
   }
-  if (!cola.length) return;
+  if (cola.some(function (x) { return x.sg; })) { iaColaVencidos_(); try { cola = JSON.parse(p.getProperty('IA_COLA') || '[]'); } catch (e) {} }
+  iaSigueRevisar_();   // antes de preguntar si hay IA: lo que venció o se cortó se avisa aunque siga caída
+  if (!cola.length) { if (iaSigueLeer_().length) iaColaProgramar_(IA_COLA_CORTE_MS_ / 60000 + 1); return; }
   if (!iaHayCabeza_()) {
     var vuelve = iaColaVuelve_(), sol = vuelve ? candadoTomar_(5000) : null;
     if (sol) {   // los que ya esperaban por otra caída también esperan el regreso
@@ -524,17 +586,16 @@ function iaColaRetomar() {
     try {
       if (iaColaCurso_()) return;   // otra ejecución empezó uno: su rescate sigue puesto
       cola = []; try { cola = JSON.parse(p.getProperty('IA_COLA') || '[]'); } catch (e) {}
+      if (cola[0] && cola[0].sg && !iaSiguePoner_(cola[0])) { iaColaProgramar_(2); return; }   // anotado antes de salir de la cola: nunca deja de contar como en curso
       it = cola.shift(); if (it) { p.setProperty('IA_COLA_CURSO', JSON.stringify({ it: it, t: Date.now() })); p.setProperty('IA_COLA', JSON.stringify(cola)); }
     } finally { soltar(); }
     if (!it) break;
     var adm = adminsOp_().filter(function (a) { return a.email === it.email; })[0];
     if (!adm) { p.deleteProperty('IA_COLA_CURSO'); continue; }
     if (it.sg) {   // un turno a medias: lo sigue vozSeguirPronto desde sus resultados, nunca opAgente_ desde cero. Decisión 180 (docs/decisiones/180-retoma-donde-quedo.md)
-      var hay = seguirEstadoHay_(it.sg);
-      if (hay) try { if (!seguirEncolar_(it.sg, it.email)) yo = true; } catch (e) {   // el candado ocupado: vuelve a la cola; si tampoco se puede, queda en curso y lo devuelve el rescate
-        console.error('iaColaRetomar sg: ' + e); if (iaColaDevolver_(it)) { p.deleteProperty('IA_COLA_CURSO'); iaColaProgramar_(2); } return;
-      }
-      else try { spSalida_(adm, { pedido: it.pedido, id: it.id, t_guardado: it.t, r: { hechas: [], fallo: 'sin IA', privado: !!it.privado, respuesta: it.dicho } }); } catch (e) { console.error('iaColaRetomar vencido: ' + (e.stack || e)); }   // venció: lo que se hizo y lo que falta
+      if (seguirEstadoHay_(it.sg)) try { if (!seguirEncolar_(it.sg, it.email)) yo = true; } catch (e) {   // el candado ocupado: vuelve a la cola; si tampoco se puede, queda en curso y lo devuelve el rescate
+        console.error('iaColaRetomar sg: ' + e); if (iaColaDevolver_(it)) { iaSigueQuitar_(it.sg); p.deleteProperty('IA_COLA_CURSO'); iaColaProgramar_(2); } return;
+      }   // si acaba de vencer, lo avisa iaSigueRevisar_
       p.deleteProperty('IA_COLA_CURSO'); continue;
     }
     var r, tIni = Date.now(), viejo = tIni > iaColaVence_(it), tarde = tIni - it.t > IA_COLA_HORAS_ * 3600000;
@@ -551,11 +612,11 @@ function iaColaRetomar() {
     if (!viejo && r && r.sin_cerebro === 'nada' && iaColaDevolver_(it)) {
       p.deleteProperty('IA_COLA_CURSO'); SP_SALIDA_ = null; iaColaProgramar_(iaColaEspera_(15)); return;
     }
-    try { spSalida_(adm, { pedido: it.pedido, r: r || {}, id: it.id, t_guardado: it.t, t_inicio: tIni }); } catch (e) { console.error('iaColaRetomar spSalida_: ' + (e.stack || e)); }
+    try { spSalida_(adm, { pedido: it.pedido, r: r || {}, id: r && r.sin_cerebro === 'cola' ? '' : it.id, t_guardado: it.t, t_inicio: tIni }); } catch (e) { console.error('iaColaRetomar spSalida_: ' + (e.stack || e)); }
     finally { SP_SALIDA_ = null; p.deleteProperty('IA_COLA_CURSO'); }
   }
   try { if (JSON.parse(p.getProperty('IA_COLA') || '[]').length) iaColaProgramar_(1); } catch (e) {}
-  if (yo) vozSeguirPronto();   // no se pudo programar su disparador: aquí mismo
+  if (yo) { SEGUIR_T0_ = t0; try { vozSeguirPronto(); } finally { SEGUIR_T0_ = 0; } }   // no se pudo programar su disparador: aquí mismo
 }
 /* El pedido de la cola que está corriendo: { it, t, hizo }. */
 function iaColaCurso_() { try { return JSON.parse(PropertiesService.getScriptProperties().getProperty('IA_COLA_CURSO') || 'null'); } catch (e) { return null; } }
@@ -569,6 +630,7 @@ function iaColaActua_(nombre, inp) {
 /* La ejecución que lo tenía se cortó: vuelve a la cola (hasta 2 veces) o, si ya había hecho algo, Juan lo sabe y no se repite. */
 function iaColaRescatar_(c) {
   var p = PropertiesService.getScriptProperties(), it = c.it || {};
+  if (it.sg && iaSigueLeer_().some(function (x) { return x.id === it.sg; })) { p.deleteProperty('IA_COLA_CURSO'); return; }   // ya está anotado: lo sigue o lo avisa iaSigueRevisar_
   it.cortes = (it.cortes || 0) + 1;
   if (!c.hizo && it.cortes < 3 && iaColaDevolver_(it)) { p.deleteProperty('IA_COLA_CURSO'); return; }
   var adm = adminsOp_().filter(function (a) { return a.email === it.email; })[0], que = 'Tu pedido «' + envioSinMarca_(it.pedido).slice(0, 120) + '» se cortó ';

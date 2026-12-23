@@ -4,7 +4,12 @@
    2. dos caídas seguidas; 3. vuelve por Google Cloud, con y sin razonamiento guardado;
    4. el estado venció o el candado está ocupado; 5. los frenos de envío y Voice ID, iguales que en el turno que se cayó;
    6. cuándo NO se retoma: apagado, vuelve en más de 5 h, herramientas limitadas, una herramienta sin resultado, cola llena;
-   7. el mismo pedido otra vez no se trabaja dos veces.
+   7. el mismo pedido otra vez no se trabaja dos veces;
+   8. lo que la persona dice mientras espera frena lo que se iba a mandar, y un dato sumado nunca se suelta;
+   9. un envío que dio error se pregunta antes de repetirlo;
+   10. si Google corta la ejecución al retomar, se avisa una vez y no se repite;
+   11. una caída parcial (solo el modelo del turno) no se da por vuelta, y otra caída no manda otro aviso;
+   12. lo vencido avisa aunque la IA siga caída, y deja de contar como en curso.
    node .github/retoma-donde-quedo.js [carpeta apps-script] */
 const fs = require('fs'), path = require('path'), vm = require('vm');
 const DIR = process.argv[2] || path.join(__dirname, '..', 'apps-script');
@@ -19,8 +24,8 @@ const LIM = (v, h) => ({ error: { type: 'invalid_request_error', message: 'You h
 /* guion: lo que contesta la IA vuelta por vuelta; 'cae' = no contesta nadie hasta c.vuelve(). o.google: contesta solo Google. */
 function mundo(guion, o) {
   o = o || {};
-  const c = armar(DIR)._ctx, R = s => vm.runInContext(s, c), props = Object.assign({ ANTHROPIC_KEY: 'k' }, o.props), cache = {}, disp = [], corridas = [], pedidos = [], salidas = [], chat = [], prog = [];
-  let ahora = Date.parse('2026-12-23T15:00:00Z'), caida = false, ocupado = false, sinDisp = false;
+  const c = armar(DIR)._ctx, R = s => vm.runInContext(s, c), props = Object.assign({ ANTHROPIC_KEY: 'k' }, o.props), cache = {}, disp = [], corridas = [], pedidos = [], salidas = [], chat = [], prog = [], filas = [];
+  let ahora = Date.parse('2026-12-23T15:00:00Z'), caida = false, caidos = [], ocupado = false, sinDisp = false;
   const cola = guion.slice();
   c.Date = class extends Date { constructor(...a) { if (a.length) super(...a); else super(ahora); } static now() { return ahora; } };
   c.PropertiesService = { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: k => { delete props[k]; }, getKeys: () => Object.keys(props) }) };
@@ -34,7 +39,7 @@ function mundo(guion, o) {
   Object.assign(c, {
     candadoTomar_: (ms, op) => { if (ocupado && op && op.usuario) { if (op.lanzar) throw new Error('Candado ocupado'); return null; } return () => {}; },
     Utilities: Object.assign({}, c.Utilities, { formatDate: (d, z, f) => new Date(d.getTime() - 6 * H).toISOString().slice(0, 16).replace('T', ' ') }),
-    adminsOp_: () => [JUAN], agPrincipal_: () => JUAN, avisoPonerPuesto_: () => ({ puesto: true }), registrarUso_() {}, opFilas_: () => [], temaActualId_: () => 'tm1',
+    adminsOp_: () => [JUAN], agPrincipal_: () => JUAN, avisoPonerPuesto_: () => ({ puesto: true }), registrarUso_() {}, opFilas_: () => { if (o.sinChat) throw new Error('hoja'); return filas; }, temaActualId_: () => 'tm1',
     orbitaEmpieza_: (e, p, f, paso, id) => { c.anillo = id; }, orbitaLeer_: () => [], corteReservaGuardar_() {}, complLeer_: () => [], epiSnap_: () => ({}), pendEncolar_() {}, cupoCanal_() {},
     envioJuzgar_: t => c.envioTurnoConfirma_(t), vozIdUltimaOtra_: () => o.otraVoz || null,
     opGuardar_: (a, de, canal, texto) => chat.push({ canal, texto }), spSalida_: (a, x) => salidas.push(x),
@@ -42,13 +47,15 @@ function mundo(guion, o) {
     cerConfig_: () => (o.google ? { proyecto: 'p', email: 'x', llave: 'y' } : null), cerToken_: () => 'tok',
     agEjecutar_: (a, n, i, ctx) => {
       const freno = c.envioNotaFreno_(n, i); if (freno) { corridas.push('frenada:' + n); return freno; }
+      if ((o.falla || []).includes(n) && !corridas.includes(n)) { corridas.push(n); return { ok: false, error: 'tiempo agotado' }; }
       if (n === 'enviar_a_huesped') { const por = c.envioFreno_(a); corridas.push((por ? 'borrador:' : 'sale:') + n); if (por) return { ok: false, borrador: true, error: por }; }
       else corridas.push(n);
       if (!c.herrSoloLee_(n, i) && n !== 'grow_agendar_visita') ctx.hechas.push({ tipo: n, resumen: 'hice ' + n }); c.voz_ = c.VOZID_FONDO_VOZ_; c.iaColaActua_(n, i); return { ok: true, dato: n };
     },
     uf_: (url, op) => {
       const g = /aiplatform/.test(url), cuerpo = JSON.parse(op.payload), resp = (k, j) => ({ getResponseCode: () => k, getContentText: () => JSON.stringify(j) });
-      if (cuerpo.max_tokens === 5) return caida || (o.google && !g) ? resp(529, {}) : resp(200, fin('ok'));
+      if (caidos.includes(cuerpo.model)) return resp(529, {});
+      if (cuerpo.messages[0].content === 'Responde: ok') return caida || (o.google && !g) ? resp(529, {}) : resp(200, fin('ok'));
       if (caida) return resp(o.error ? 400 : 529, o.error || {});
       if (cola[0] === 'cae') { cola.shift(); caida = true; return resp(o.error ? 400 : 529, o.error || {}); }
       if (c.soloGoogle && !g) return resp(529, {});
@@ -59,9 +66,10 @@ function mundo(guion, o) {
   });
   const TOOLS = R('agHerramientas_()').filter(t => ['crear_tarea', 'enviar_a_huesped', 'buscar_reservas', 'mensaje_personal', 'guardar_nota', 'grow_agendar_visita'].includes(t.name));
   const w = { c, props, cache, disp, corridas, pedidos, salidas, chat, prog, TOOLS,
-    mover: ms => { ahora += ms; }, vuelve: () => { caida = false; }, ocupar: x => { ocupado = x; }, sinDisparador: () => { sinDisp = true; },
+    mover: ms => { ahora += ms; }, vuelve: () => { caida = false; caidos = []; }, cae: (...m) => { caidos = m; }, ocupar: x => { ocupado = x; }, sinDisparador: () => { sinDisp = true; },
     cola: () => JSON.parse(props.IA_COLA || '[]'),
-    turno: (texto, t) => { t = t || {}; Object.assign(c, { AGENTE_CANAL_: t.canal || 'hub', AGENTE_TEXTO_: texto, AGENTE_PEDIDO_: '', AGENTE_APP_: !!t.app, ENVIO_TURNO_: t.canal === 'llamada' ? '' : texto, AGENTE_PERMITIDAS_: t.permitidas || null });
+    dice: texto => { ahora += 1000; filas.push({ de: 'yo', texto, ts: new Date(ahora).toISOString() }); ahora += 1000; },
+    turno: (texto, t) => { t = t || {}; w.dice(texto); Object.assign(c, { AGENTE_CANAL_: t.canal || 'hub', AGENTE_TEXTO_: texto, AGENTE_PEDIDO_: '', AGENTE_APP_: !!t.app, ENVIO_TURNO_: t.canal === 'llamada' ? '' : texto, AGENTE_PERMITIDAS_: t.permitidas || null });
       if (t.canal === 'llamada') c.envioPalabrasTurno_ = () => t.juan || '';
       const r = c.opAgenteBucle_(JUAN, 'SISTEMA', t.msgs || [{ role: 'user', content: [{ type: 'text', text: texto }] }], TOOLS, { hechas: [] }, 0, false);
       Object.assign(c, { AGENTE_CANAL_: '', AGENTE_TEXTO_: '', ENVIO_TURNO_: '', AGENTE_APP_: false, AGENTE_PERMITIDAS_: null }); return r; },
@@ -93,11 +101,11 @@ const caso1 = muta => { const w = mundo([uso('crear_tarea'), 'cae', uso('buscar_
 {
   const w = mundo([uso('crear_tarea'), 'cae', uso('guardar_nota'), 'cae', fin('Todo listo.')]);
   w.turno(P); w.vuelve(); w.corre();
-  ok(w.salidas.length === 1 && w.salidas[0].r.sin_cerebro === 'cola' && w.salidas[0].id === '' && w.cola().length === 1, '2 · se cae otra vez: vuelve a la cola y su aviso no dice «ticket listo»');
+  ok(!w.salidas.length && !w.chat.length && w.cola().length === 1, '2 · se cae otra vez: vuelve a la cola sin otro aviso');
   w.vuelve(); w.mover(16 * MIN); w.corre();
   const u = w.pedidos[w.pedidos.length - 1].cuerpo;
-  ok(veces(w, 'crear_tarea') === 1 && veces(w, 'guardar_nota') === 1 && /Todo listo/.test(w.salidas[1].r.respuesta) && !w.cola().length, '2 · dos caídas: cada acción una vez y termina');
-  ok((JSON.stringify(u.system).match(/CAMBIO DE CANAL/g) || []).length === 1 && w.salidas[1].tema === 'tm1', '2 · el aviso al modelo va una vez y conserva su tema');
+  ok(veces(w, 'crear_tarea') === 1 && veces(w, 'guardar_nota') === 1 && /Todo listo/.test((w.salidas[0] || { r: {} }).r.respuesta) && !w.cola().length, '2 · dos caídas: cada acción una vez y termina');
+  ok((JSON.stringify(u.system).match(/CAMBIO DE CANAL/g) || []).length === 1 && (w.salidas[0] || {}).tema === 'tm1', '2 · el aviso al modelo va una vez y conserva su tema');
   const v = mundo([uso('crear_tarea'), 'cae', uso('guardar_nota'), 'cae']); v.turno(P); v.mover(5.5 * H); v.vuelve(); v.corre();
   ok(v.salidas.length === 1 && v.salidas[0].r.sin_cerebro === 'hecho' && !v.cola().length, '2 · las 5 h cuentan desde la primera caída: no espera para siempre');
 }
@@ -154,9 +162,70 @@ for (const piensa of [false, true]) {
   const w = mundo([uso('crear_tarea'), 'cae']); w.turno(P);
   const e = w.c.spEnCurso_(JUAN); ok(e.length === 1 && e[0].id === w.cola()[0].orb && /^Ya estoy en eso.*esperando a que vuelva mi inteligencia/.test(w.c.spEstado_(JUAN, P).hablar), '7 · mientras espera, el mismo pedido no se trabaja otra vez');
   ok(w.c.iaColaPoner_(JUAN, P, 'hub') && w.cola().length === 1 && w.cola()[0].sg, '7 · pedido otra vez durante la caída: sigue el turno a medias, no uno entero');
+  { const q = mundo([uso('crear_tarea'), 'cae', fin('ya')]); q.c.iaColaPoner_(JUAN, 'revisa los ingresos de noviembre de Narama', 'hub'); q.vuelve(); q.corre();
+    ok(q.salidas.length === 1 && q.salidas[0].r.sin_cerebro === 'cola' && q.salidas[0].id === '', '7 · si un pedido de la cola queda a medias, su aviso no dice «Ticket listo»'); }
   const x = mundo([uso('crear_tarea'), 'cae']); x.c.iaColaPoner_(JUAN, P, 'hub'); x.turno(P); ok(x.cola().length === 1 && x.cola()[0].sg, '7 · si ya esperaba entero, lo reemplaza el turno a medias');
   const y = mundo([uso('crear_tarea'), 'cae']); y.turno(P); y.vuelve(); y.c.uf_ = ((uf, n) => (u, op) => (n++ === 0 ? { getResponseCode: () => 200, getContentText: () => JSON.stringify(uso('crear_tarea')) } : { getResponseCode: () => 529, getContentText: () => '{}' }))(y.c.uf_, 0);
   const r = y.turno(P); ok(r.sin_cerebro === 'hecho' && !y.cola().length, '7 · dos turnos a medias del mismo pedido: no se sabe qué falta y no sigue ninguno');
+}
+const ENV = 'crea la tarea del aire y mándale un mensaje a Rosa Pérez que la llave está en recepción', NO = 'mejor no le mandes nada';
+const base = o => mundo([uso('crear_tarea'), 'cae', uso('enviar_a_huesped', { texto: 'hola' }), fin('Quedó.')], o);
+/* 8 */
+{
+  let w = base(); w.turno(ENV); w.mover(MIN); const r = w.turno(NO);
+  ok(/antes de mandar o cambiar algo, te pregunto/i.test(r.respuesta) && !/no lo pude guardar/.test(r.respuesta), '8 · «mejor no» sin IA: dice que lo anotó y que pregunta antes');
+  w.vuelve(); w.corre();
+  ok(!veces(w, 'sale:enviar_a_huesped') && w.salidas.length === 1 && w.salidas[0].r.sin_si, '8 · y al volver no sale: queda como borrador y le pregunta');
+  ok(JSON.stringify(w.pedidos[1].cuerpo.messages).includes(NO), '8 · y el modelo sabe lo que dijo');
+  w = base(); w.turno(ENV); w.mover(MIN); w.vuelve(); w.dice('espera'); w.corre(); ok(!veces(w, 'sale:enviar_a_huesped') && w.salidas.length === 1, '8 · también lo que contestó un atajo, o si la IA ya había vuelto y el turno todavía esperaba');
+  w = base({ sinChat: true }); w.turno(ENV); w.vuelve(); w.corre(); ok(!veces(w, 'sale:enviar_a_huesped') && w.salidas.length === 1, '8 · si no se puede leer su chat, pregunta');
+  w = mundo([uso('crear_tarea'), 'cae', 'cae', uso('enviar_a_huesped', { texto: 'hola' }), fin('ya')]); w.turno(ENV); w.vuelve(); w.corre(); w.dice(NO); w.vuelve(); w.corre(); ok(!veces(w, 'sale:enviar_a_huesped') && w.salidas.length === 1, '8 · y entre dos caídas también');
+  w = base(); w.turno(ENV); const rr = w.turno(ENV); ok(!/te pregunto/.test(rr.respuesta), '8 · repetir la misma orden no es decir otra cosa'); w.vuelve(); w.corre(); ok(veces(w, 'sale:enviar_a_huesped') === 1, '8 · si no dijo nada más, su orden vale');
+  /* Un dato sumado: en cada escalón entre la cola y el anillo sigue siendo un pedido en curso. */
+  w = base(); w.turno(ENV); w.vuelve(); const orb = w.cola()[0].orb, visto = [], mira = () => visto.push(w.c.spEnCurso_(JUAN).filter(x => x.id === orb).length);
+  const P0 = w.c.PropertiesService.getScriptProperties(); w.c.PropertiesService = { getScriptProperties: () => Object.assign({}, P0, { setProperty: (k, v) => { P0.setProperty(k, v); if (!w.c.anillo && /^(IA_COLA|IA_COLA_CURSO|IA_SIGUE|VOZ_SEGUIR)$/.test(k)) mira(); }, deleteProperty: k => { P0.deleteProperty(k); if (!w.c.anillo && k !== 'IA_RETOMA') mira(); } }) };
+  w.corre(); ok(visto.length > 3 && visto.every(n => n === 1), '8 · entre la cola y el anillo nunca deja de estar en curso (' + visto.join('') + ')');
+}
+/* 9 */
+{
+  const w = mundo([uso('mensaje_personal'), 'cae', uso('mensaje_personal'), fin('ya')], { falla: ['mensaje_personal'] });
+  w.turno('escríbele a mi socio que llego tarde a la reunión'); w.vuelve(); w.corre();
+  ok(veces(w, 'mensaje_personal') === 1 && veces(w, 'frenada:mensaje_personal') === 1, '9 · un envío que dio error pudo salir: el código no lo repite sin preguntar');
+  const x = mundo([uso('buscar_reservas'), uso('crear_tarea'), 'cae', uso('enviar_a_huesped'), fin('ya')], { falla: ['buscar_reservas'] }); x.turno(ENV); x.vuelve(); x.corre();
+  ok(veces(x, 'sale:enviar_a_huesped') === 1, '9 · un error al leer no frena nada');
+}
+/* 10 */
+{
+  const w = base(); w.turno(ENV); w.vuelve(); w.disp.length = 0; const b = w.c.opAgenteBucle_;
+  w.c.iaColaRetomar(); w.c.opAgenteBucle_ = () => { throw { corte: 1 }; }; const sp = w.c.spSalida_; w.c.spSalida_ = () => { throw new Error('la ejecución se cortó'); };
+  w.disp.splice(w.disp.indexOf('vozSeguirPronto'), 1); w.c.vozSeguirPronto(); w.c.opAgenteBucle_ = b; w.c.spSalida_ = sp;
+  const s = JSON.parse(w.props.IA_SIGUE || '[]'); ok(s.length === 1 && w.props.IA_SIGUE.length < 1200, '10 · antes de seguir queda anotado lo mínimo');
+  ok(w.disp.includes('iaColaRetomar'), '10 · y hay quien lo revise después');
+  w.mover(40 * MIN); w.disp.length = 0; w.disp.push('iaColaRetomar'); w.corre();
+  ok(w.salidas.length === 1 && /se cortó/.test(w.salidas[0].r.respuesta) && /hice crear_tarea/.test(w.salidas[0].r.respuesta) && w.salidas[0].r.fallo && veces(w, 'crear_tarea') === 1 && !veces(w, 'sale:enviar_a_huesped'), '10 · se cortó: avisa con lo hecho y no repite nada');
+  w.disp.push('iaColaRetomar', 'vozSeguirPronto'); w.corre(); ok(w.salidas.length === 1 && !w.props.IA_SIGUE, '10 · una sola vez, y la nota se borra');
+  const v = base(); v.turno(ENV); v.vuelve(); v.disp.length = 0; v.c.iaColaRetomar(); v.mover(40 * MIN); v.disp.length = 0; v.c.iaColaRetomar(); v.c.vozSeguirPronto(); v.c.vozSeguirPronto();
+  ok(v.salidas.length === 1 && veces(v, 'sale:enviar_a_huesped') === 1 && !v.props.IA_SIGUE, '10 · si se perdió el disparador y nunca empezó, se encola otra vez y corre una sola vez');
+  const y = mundo([uso('crear_tarea'), 'cae', fin('uno')]); y.turno(P); y.vuelve(); y.disp.length = 0; y.c.iaColaRetomar(); y.props.VOZ_SEGUIR = JSON.stringify(JSON.parse(y.props.VOZ_SEGUIR).concat([{ id: 'otro', email: 'juan@x', t: 0 }]));
+  const b2 = y.c.opAgenteBucle_; y.c.opAgenteBucle_ = (...a) => { y.mover(3.5 * MIN); return b2(...a); }; y.disp.length = 0; y.c.vozSeguirPronto();
+  ok(JSON.parse(y.props.VOZ_SEGUIR).length === 1 && y.disp.includes('vozSeguirPronto'), '10 · pasados 3 min no empieza otro turno: lo sigue otra ejecución');
+}
+/* 11 */
+{
+  let w = base(); w.turno(ENV); w.vuelve(); w.cae(w.c.agModelo_()); for (let i = 0; i < 5; i++) { w.disp.length = 0; w.disp.push('iaColaRetomar'); w.corre(); }
+  ok(!w.salidas.length && !w.chat.length && w.cola().length === 1, '11 · responde el modelo barato pero no el del turno: sigue esperando, sin avisos');
+  w = mundo([uso('crear_tarea'), 'cae'].concat(...Array.from({ length: 8 }, () => ['cae'])).concat([fin('Por fin.')])); w.turno(P);
+  for (let i = 0; i < 12 && !w.salidas.length; i++) { w.vuelve(); w.mover(10 * MIN); w.disp.length = 0; w.disp.push('iaColaRetomar'); w.corre(); }
+  ok(w.salidas.length === 1 && /Por fin/.test(w.salidas[0].r.respuesta) && w.chat.length === 1 && veces(w, 'crear_tarea') === 1, '11 · se cae ocho veces más: un solo aviso, el del final');
+  w = mundo([uso('crear_tarea'), 'cae', uso('mensaje_personal'), 'cae', fin('ya')]); w.c.ENVIO_TARDE_ = 'x'; w.turno(P); w.c.ENVIO_TARDE_ = ''; w.vuelve(); w.corre(); w.vuelve(); w.corre();
+  ok(w.salidas.length === 1 && w.salidas[0].r.sin_si, '11 · si en una caída callada quedó algo por confirmar, el aviso final lo pregunta');
+}
+/* 12 */
+{
+  const w = base(); w.turno(ENV); w.mover(6.2 * H); ok(!w.c.spEnCurso_(JUAN).length && !w.c.spEstado_(JUAN, ENV), '12 · vencido, ya no contesta «ya estoy en eso»');
+  w.corre(); ok(w.salidas.length === 1 && /hice crear_tarea/.test(w.salidas[0].r.respuesta) && /No sé si faltó algo: revísalo y pídeme solo eso/.test(w.salidas[0].r.respuesta) && !w.cola().length, '12 · con la IA todavía caída, avisa con lo hecho y sale de la cola');
+  const v = base({ error: LIM() }); v.turno(ENV); let min = 0; const st = v.c.ScriptApp.newTrigger; v.c.ScriptApp.newTrigger = h => ({ timeBased: () => ({ after: ms => { min = ms / MIN; return st(h).timeBased().after(ms); } }) }); v.mover(5 * H); v.c.iaColaRetomar();
+  ok(min > 55 && min < 70, '12 · y mira justo cuando vence, no 3 h después');
 }
 if (fallo) { console.log('::error::retoma-donde-quedo: hay fallos'); process.exit(1); }
 console.log('retoma-donde-quedo: todo bien');

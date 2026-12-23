@@ -17,6 +17,13 @@ herramienta: seguir desde ahí no repite nada.
   6 h, su sí ya no vale.
 - **Sin el razonamiento guardado**: está atado al system de antes y, por Google, su error 400 queda tapado por el de Claude directo.
 - **Mientras espera cuenta como pedido en curso** (`spEnCurso_`): repetirlo no abre otro.
+  Sigue contando desde que sale de la cola hasta que tiene su anillo; ya vencido, no.
+- **Si la persona escribió algo más mientras esperaba, su sí ya no vale**: al retomar se lee su chat (`seguirDijoOtra_`), así entra lo que dijo
+  por cualquier canal; lo que falte por mandar o cambiar se pregunta. Si el chat no se puede leer, también se pregunta.
+- **Un envío que terminó en error pudo haber salido**: al retomar, el código no deja mandar nada sin preguntar (`envioConError_`).
+- **Nada se pierde callado**: antes de salir de la cola, el turno queda anotado en la propiedad `IA_SIGUE` (corta) y se borra tras su salida. Si
+  Google corta la ejecución o el estado vence, se avisa una vez con lo hecho y no se repite, aunque la IA siga caída.
+- **Un solo aviso por turno**: otra caída lo devuelve a la cola sin otra tarjeta. Para saber si ya hay IA se prueba el modelo que usa el turno.
 - Interruptor: `IA_RETOMA` = 0 en las Propiedades.
 
 ## Por qué
@@ -26,8 +33,9 @@ Juan pide algo una vez y espera que se termine. Decirle «pídeme solo lo que fa
 La vuelta de cierre (tras 8 vueltas) no se guarda. Un pedido sin nada hecho sigue en la cola como antes.
 
 ## Dónde vive
-- `apps-script/ia.js`: iaRetomaGuardar_, iaColaPoner_, iaColaRetomar, iaColaEsperan_.
-- `apps-script/retomar.js`: seguirEstadoGuardar_, seguirEncolar_, seguirRetomaMsgs_, vozSeguirPronto.
+- `apps-script/ia.js`: iaRetomaGuardar_, iaColaPoner_, iaColaRetomar, iaColaEsperan_, iaSigueRevisar_.
+- `apps-script/retomar.js`: seguirEstadoGuardar_, seguirEncolar_, seguirRetomaMsgs_, seguirDijoOtra_, vozSeguirPronto.
+- `apps-script/envioconfirma.js`: envioConError_.
 - `apps-script/agente.js` (opAgenteBucle_) y `apps-script/segundoplano.js` (spEnCurso_).
 
 ## Cómo se cuida

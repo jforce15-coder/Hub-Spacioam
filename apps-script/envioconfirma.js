@@ -227,6 +227,18 @@ function envioArmadaTurno_() {
    dato después de su orden (complEntra_, complementos.js). Decisión 176 (docs/decisiones/176-las-conversaciones-se-hablan.md)
    ENVIO_TARDE_ es el motivo; '' = apagada. */
 var ENVIO_POR_COMPL_ = 'agregaste algo a este pedido después de tu orden';
+var ENVIO_POR_DIJO_ = 'me escribiste algo más mientras este pedido esperaba a que volviera la IA';   // Decisión 180 (docs/decisiones/180-retoma-donde-quedo.md)
+var ENVIO_POR_ERROR_ = 'un envío de este pedido dio error y pudo haber salido';
+/* Pura. ¿Una herramienta que le escribe a alguien terminó en error en este turno? No se sabe si salió. */
+function envioConError_(msgs) {
+  var manda = {};
+  return (msgs || []).some(function (m) {
+    return (m && Array.isArray(m.content) ? m.content : []).some(function (b) {
+      if (b && b.type === 'tool_use' && (ENVIO_HERRAMIENTAS_.indexOf(b.name) >= 0 || ENVIO_NOTA_ESCRIBEN_[b.name])) manda[b.id] = 1;
+      return !!b && b.type === 'tool_result' && !!b.is_error && !!manda[b.tool_use_id];
+    });
+  });
+}
 var ENVIO_TARDE_ = '', ENVIO_POR_TARDE_ = 'el pedido esperó horas a que volviera la IA y su sí era para ese momento';
 var HERR_LEE_ = ['buscar_reservas', 'cancelaciones', 'historial_reserva', 'programados_reserva', 'ver_conversacion', 'buscar_en_conversaciones', 'buscar_reuniones', 'ver_vuelos',
   'ver_agenda', 'buscar_todo', 'buscar_en_mi_chat', 'buscar_contacto', 'ver_imagenes', 'ruta_del_dia', 'tareas_abiertas', 'ver_propiedad', 'pagos_epi', 'precio_por_noche',

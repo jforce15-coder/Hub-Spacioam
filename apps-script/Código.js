@@ -1011,6 +1011,7 @@ function procesarColaNucleo_() {
       if (!vence_(lider, ahora)) return;
       if (trabajos++ >= CFG.MAX_TURNOS_POR_MINUTO) return;
       protegido_(sh, lider, () => procesarTurno_(sh, g, ctrl, ahora));
+      if (typeof chicoCierre_ === 'function') chicoCierre_(lider);   // el agente chico en sombra anota el turno, sin textos (agentechico.js)
       if (lider.v[C.estado] === 'error') {   // que el resto de la ráfaga no se reprocese en bucle
         g.slice(0, -1).forEach(f => set_(sh, f, { estado: 'agrupado', nota: 'ver fila ' + lider.fila }));
       }
@@ -1043,6 +1044,7 @@ function procesarColaNucleo_() {
 function procesarTurno_(sh, grupo, ctrl, ahora) {
   const lider = grupo[grupo.length - 1];
   USO_REF_ = s_(lider.v[C.reservation_id] || lider.v[C.conversation_id]); USO_DET_ = s_(lider.v[C.huesped]);
+  if (typeof chicoTurno_ === 'function') chicoTurno_(grupo);   // agentechico.js; con sus dos interruptores apagados no hace nada
   const otros = grupo.slice(0, -1);
   const pKey = s_(lider.v[C.reservation_id] || lider.v[C.conversation_id]);
   const marcarTodos = (estado, nota) => {
@@ -1163,7 +1165,11 @@ function procesarTurno_(sh, grupo, ctrl, ahora) {
   const avance = t => { try { set_(sh, lider, { nota: '⏳ ' + t }); SpreadsheetApp.flush(); } catch (e) {} };
   avance('Leyendo la conversación y decidiendo cómo responder');
   paso_(pKey, 'Entendiendo qué necesita el huésped');
+  /* Una queja o una urgencia avisa a una persona ANTES de preguntarle a la IA: si la IA está caída, igual se entera alguien
+     (agentechico.js). Decisión 172 (docs/decisiones/172-una-queja-avisa-sin-ia.md) */
+  if (typeof chicoAntes_ === 'function') chicoAntes_(ctx);
   const cls = clasificar_(ctx);
+  if (typeof chicoDespues_ === 'function') chicoDespues_(cls.nivel);
   paso_(pKey, (PASO_NIVEL_[cls.nivel] || cls.nivel) + (cls.razon ? ' · ' + String(cls.razon).slice(0, 150) : ''));
   ctx.nivel = cls.nivel; ctx.razon = cls.razon; ctx.acceso = !!cls.acceso;
   if (cls.nivel !== 'SILENCIO' && cls.nivel !== 'ROJO') avance(cls.nivel + ' · ' + String(cls.razon || '').slice(0, 160) + ' · redactando la respuesta');
@@ -2175,7 +2181,7 @@ function clasificar_(ctx) {
          antes de que salga la respuesta (socioConsultaAsegurar_). Decisión 017 (docs/decisiones/017-socios-siempre-respuesta.md). */
       if (rt.ruta === 'socio') { try { ctx.instrucciones += '\n\n' + socioReglaTurno_(ctx, rt); } catch (e) { console.error('socioReglaTurno_: ' + e); } }
       ctx.momento = 'ruta ' + rt.ruta + ' · ' + rt.urgencia;
-      if (rt.urgencia === 'urgente') { try { escalar_('ALMA · urgente por WhatsApp (' + rt.ruta + ') · ' + (ctx.huesped || ''), (ctx.texto || '') + '\n\nRazón: ' + rt.razon, { conv: ctx.resId }); } catch (e) {} }
+      if (!ctx.chicoAviso) if (rt.urgencia === 'urgente') { try { escalar_('ALMA · urgente por WhatsApp (' + rt.ruta + ') · ' + (ctx.huesped || ''), (ctx.texto || '') + '\n\nRazón: ' + rt.razon, { conv: ctx.resId }); } catch (e) {} }
       return { nivel: rt.urgencia === 'normal' ? 'VERDE' : 'AMARILLO', razon: 'ruta ' + rt.ruta + ' · ' + rt.urgencia + ' · ' + rt.razon };
     }
     ctx.instrucciones = 'RUTA: HUÉSPED / POSIBLE RESERVA · URGENCIA: ' + rt.urgencia.toUpperCase() + '.\n' + reglas + '\n' + (ctx.instrucciones || '');
@@ -2760,7 +2766,7 @@ function tipoCorreo_(asunto) {
   if (/SIN ATENDER/i.test(a)) return 'sin_atender';
   if (/código de emergencia enviado/i.test(a)) return 'codigo';
   if (/sin código/i.test(a)) return 'sin_codigo';
-  if (/ROJO/i.test(a)) return 'urgente';
+  if (/ROJO|necesita a una persona/i.test(a)) return 'urgente';
   if (/retenido/i.test(a)) return 'retenido';
   if (/borrador/i.test(a)) return 'borrador';
   if (/seguimiento/i.test(a)) return 'seguimiento';
@@ -2921,6 +2927,7 @@ function escalar_(asunto, texto, o) {
 }
 function avisarRojo_(ctx, asunto, texto, sinWa) {
   const conv = String((ctx && (ctx.resId || ctx.conv_id)) || '');   // privado.js: una conversación privada solo se le avisa al principal
+  if (typeof chicoRojoYa_ === 'function') { if (chicoRojoYa_(ctx, texto, sinWa)) return; chicoRojoAnotar_(ctx); }   // el mismo mensaje ya avisó sin esperar a la IA (agentechico.js)
   if (sinWa) { pushA_(null, asunto, texto, '', { origen: 'rojo', nivel: 2, conv: conv }); return; }   // seguimiento de un ROJO ya avisado: no repite el WhatsApp
   /* Escalado (#446 T6): el WhatsApp a quien está de turno lo lleva el aviso del caso, con sus botones A/B/C (decisiones.js,
      en la misma pasada de procesarCola). Aquí solo salen el push y el correo; si el caso ya estaba abierto, todo como antes. */
@@ -3190,6 +3197,7 @@ function set_(sh, f, cambios) {
 }
 
 function reintentar_(sh, f, motivo, estadoBase) {
+  if (typeof chicoEnFallo_ === 'function') chicoEnFallo_(f, estadoBase);   // una queja o urgencia avisa al primer fallo, no al tercero (agentechico.js)
   const n = Number(f.v[C.intentos] || 0) + 1;
   if (n >= CFG.MAX_INTENTOS) {
     set_(sh, f, { estado: 'error', intentos: n, nota: motivo });
@@ -6566,6 +6574,7 @@ function dsBotApi_(body) {
       case 'lista_ver': return json_(listaRobot_(body));   // La lista de Alma con su puntaje y por qué (lista.js)
       case 'cola_errores': return json_(colaErrores_(body));   // filas de ALMA_COLA en «error», solo lectura (colareproceso.js)
       case 'cola_reprocesar': return json_(colaReprocesar_(body));   // vuelve a «pendiente» las filas pedidas; Alma decide por el camino normal (colareproceso.js)
+      case 'chico_sombra': return json_(chicoSombraRobot_(body));   // { dias }: qué habría contestado o subido el agente chico y cuánto tarda cada tramo; solo números, solo lectura (agentechico.js)
       case 'cola_descartar': return json_(colaDescartar_(body));   // { filas, motivo }: filas en «error» pasan a «descartado», con registro; nunca manda nada (colareproceso.js)
       case 'op_ultimos': return json_({ ok: true, filas: opFilas_('', 12).map(m => ({ ts: m.ts, quien: m.de === 'yo' ? m.nombre : 'ALMA', canal: m.canal, texto: m.texto.slice(0, 400), acciones: m.acciones.map(x => (x.resumen || x.tipo) + (x.error ? ' ✗ ' + x.error : '')) })) });   // diagnóstico
       case 'inbox_contactos': return json_(inboxContactos_({ tel: body.tel, dias: body.dias, aplicar: !!body.aplicar }));   // conversaciones que abrió Alma y no están en la bandeja; con aplicar, las pone (no envía nada; contacto.js)

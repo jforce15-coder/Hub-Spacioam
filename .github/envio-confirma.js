@@ -90,7 +90,7 @@ function caja() {
     vm.runInContext(cuerpo.slice(0, sw) + '  return CORRE(nombre, inp);\n}', e);
     const CON_BORRADOR = ['enviar_a_huesped', 'escribir_a_equipo', 'responder_correo', 'enviar_correo', 'encargar_conversacion'];
     const ACTUAN = ['mensaje_personal', 'programar_mensaje', 'cancelar_programado', 'cancelar_programados_reserva', 'avisar_aterrizaje', 'cerrar_encargo', 'grow_agendar_visita', 'grow_crear_proyecto', 'grow_mover_etapa', 'dar_acceso_mi_ayudante', 'decidir_propuestas', 'unir_cambio',
-      'pago_enlace', 'codigo_acceso', 'crear_evento', 'mover_evento', 'cancelar_evento', 'preparar_uber', 'enviar_archivo', 'crear_tarea', 'cerrar_tarea', 'agendar_en_epi', 'cambiar_dato_propiedad', 'olvidar_memoria', 'pedir_a_agente', 'mejora_para_claude', 'los_4', 'safari', 'casa_comando', 'envio_en_espera', 'mis_tarjetas', 'guardar_familia', 'marcar_resuelta', 'bloquear_calendario'];
+      'pago_enlace', 'codigo_acceso', 'crear_evento', 'mover_evento', 'cancelar_evento', 'preparar_uber', 'enviar_archivo', 'crear_tarea', 'cerrar_tarea', 'agendar_en_epi', 'cambiar_dato_propiedad', 'olvidar_memoria', 'pedir_a_agente', 'mejora_para_claude', 'los_4', 'safari', 'casa_comando', 'envio_en_espera', 'mis_tarjetas', 'guardar_familia', 'marcar_resuelta', 'bloquear_calendario', 'sumar_a_pedido'];
     ok(todas.length > 90 && CON_BORRADOR.concat(ACTUAN).every(h => todas.includes(h)), 'turno tardío: la prueba mira las ' + todas.length + ' herramientas de agEjecutar_');
     e.envioFondoPoner_([''], true);
     const frena = (n, inp) => { corrio.length = 0; const r = e.agEjecutar_(juan, n, inp || {}, { hechas: [] }); return !corrio.length && r.falta_confirmar === true && r.ok === false; };
@@ -297,7 +297,7 @@ function caja() {
   ok(/vozSecEncolar_\(tel, String\(b\.pedido\), vozEsConferencia_\(b\.conv_id\), false, envioPalabrasLlamada_\(b\.conv_id/.test(ficha), 'la secretaria que se cayó y pasó a segundo plano, también');
   ok(/vozSeguirGuardar_\(\{[^\n]*juan: typeof envioPalabrasTurno_ === .function. \? envioPalabrasTurno_\(\) : ../.test(ag), 'el turno que no alcanzó el plazo guarda las palabras de Juan');
   const vsp = (/\nfunction vozSeguirPronto\(\) \{[\s\S]*?\n\}/.exec(ret) || [''])[0];
-  ok(/envioFondoPoner_\(\[o\.juan !== undefined/.test(vsp) && vsp.indexOf('envioFondoPoner_') < vsp.indexOf('opAgenteBucle_(') && /envioFondoCerrar_\(r\)/.test(vsp) && /if \(ENVIO_FONDO_\) envioFondoCerrar_\(r\)/.test(vsp) && /sin_si: r && r\.sin_si/.test(vsp), 'vozSeguirPronto: la guardia con sus palabras, se apaga siempre y su aviso pregunta');
+  ok(/envioFondoPoner_\(\[o\.juan !== undefined/.test(vsp) && vsp.indexOf('envioFondoPoner_') < vsp.indexOf('opAgenteBucle_(') && /envioFondoCerrar_\(r\)/.test(vsp) && /if \(ENVIO_FONDO_ \|\| ENVIO_TARDE_\) envioFondoCerrar_\(r\)/.test(vsp) && /sin_si: r && r\.sin_si/.test(vsp), 'vozSeguirPronto: la guardia con sus palabras, se apaga siempre y su aviso pregunta');
   ok(/if \(o\.sin_si\) \{ c\.tipo = 'atencion';/.test(sp), 'la tarjeta de lo que quedó sin su sí pide su atención');
 }
 

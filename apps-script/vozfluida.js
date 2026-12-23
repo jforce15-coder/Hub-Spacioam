@@ -339,6 +339,7 @@ function fluidaModelo_(adm, texto, pedido, t0, o, p) {
   sys += FLUIDA_CORTE_ + 'HOY: ' + hoy + ' (hora de Guatemala).' + (dia ? '\n' + fluidaDias_(dia) : '');
   if (typeof listaVozResumen_ === 'function') { try { sys += listaVozResumen_(adm) || ''; } catch (e) {} }   // La lista, solo si ya está en la caché (lista.js)
   if (typeof amanoBloque_ === 'function') { try { sys += amanoBloque_(adm, pedido) || ''; } catch (e) {} }
+  if (typeof complChico_ === 'function') { try { sys += complChico_(adm); } catch (e) {} }   // lo que sigue en proceso: un dato para eso, a la secretaria (complementos.js)
   var solo = fluidaSoloContesta_(pedido); if (solo) sys += '\n\n' + FLUIDA_SOLO_CONTESTA_[solo];   // después del corte: la caché no cambia
   paso('amano');
   /* La conversación reciente (Chat con Alma, últimas 6 h): así «¿me repites?» o «¿y mañana?» tienen sentido. */

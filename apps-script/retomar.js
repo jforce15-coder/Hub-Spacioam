@@ -169,7 +169,7 @@ function vozColaLock_() { try { var l = LockService.getUserLock(); if (l) return
 function vozSeguirGuardar_(o) {
   var tg = Date.now(), det = {}, paso = function (k) { var a = Date.now(); det[k] = a - tg; tg = a; };   // cuánto tarda cada parte (parte 5, 10-dic-2026)
   /* El mismo pedido ya sigue por detrás (Juan lo repitió, 25-nov-2026): no se trabaja dos veces (segundoplano.js). */
-  try { var ya = spEnCurso_({ email: o.email }).filter(function (x) { return spMismoPedido_(x.pedido || x.texto || '', o.pedido); })[0]; if (ya && (!complTraeAlgo_(ya.pedido || ya.texto, o.pedido) || complSumar_(adminsOp_().filter(function (a) { return a.email === o.email; })[0], ya.id, o.pedido, { juan: o.juan, voz: !o.app }).ok)) return 'ya:' + ya.id; } catch (e) { console.error('vozSeguirGuardar_ repetido: ' + e); }
+  try { var ya = spEnCurso_({ email: o.email }).filter(function (x) { return spMismoPedido_(x.pedido || x.texto || '', o.pedido); })[0]; var nv = ya && typeof complNuevo_ === 'function' ? complNuevo_(ya.pedido || ya.texto, o.pedido) : ''; if (ya && (!nv || complSumar_(adminsOp_().filter(function (a) { return a.email === o.email; })[0], ya.id, nv, { palabras: o.juan, voz: !o.app }).ok)) return 'ya:' + ya.id; } catch (e) { console.error('vozSeguirGuardar_ repetido: ' + e); }
   paso('ya');
   o.t_guardado = Date.now();   // cuánto tarda el disparador en empezarlo (la traza de spSalida_)
   if (typeof SEGUIR_TURNO_ !== 'undefined' && SEGUIR_TURNO_) o.seguir = SEGUIR_TURNO_;   // viene de «Seguir»: también por detrás, su «sí» es solo de esa solicitud (pasosresumen.js, Decisión 147)
@@ -197,7 +197,7 @@ function vozSeguirGuardar_(o) {
   c.putAll(partes, 21600);
   if (o.orb) {
     try {
-      var ped = String(o.pedido || '').slice(0, 400), kf = spFilaClave_(o.email), fila = []; try { fila = JSON.parse(c.get(kf) || '[]') || []; } catch (e) {}
+      var ped = String(o.pedido || '').slice(0, 1500), kf = spFilaClave_(o.email), fila = []; try { fila = JSON.parse(c.get(kf) || '[]') || []; } catch (e) {}
       fila = (Array.isArray(fila) ? fila : []).filter(function (x) { return x && Date.now() - Number(x.desde || 0) < 600000; }).slice(-4);   // dos cortes seguidos: los dos en fila
       fila.push({ id: o.orb, pedido: ped, texto: ped, nombre: orbitaNombre_(o.pedido), estado: 'en_curso', fuente: 'segundo_plano', paso: 'En fila', desde: Date.now(), canal: o.canal });
       c.put(kf, JSON.stringify(fila), 600);
@@ -298,7 +298,7 @@ function vozSeguirPronto() {
       if (typeof spSinMarkdown_ === 'function') r.respuesta = spSinMarkdown_(r.respuesta);   // el chat y la tarjeta sin ** ni --- (25-nov-2026)
       opGuardar_(adm, 'alma', 'llamada', r.respuesta, r.hechas, { esfera: r.esfera, subcategoria: r.subcategoria, tema: o.tema || '' }, '', r.ui || null);   // la esfera del turno (chat.js) y su tema
     } catch (e) { AGENTE_APP_ = false; r = { respuesta: 'No pude terminar lo que me pediste en la llamada: ' + String(e).slice(0, 150) + '. ¿Lo intentamos de nuevo?', hechas: [], fallo: String(e).slice(0, 150) }; }
-    finally { AGENTE_CANAL_ = ''; AGENTE_TEXTO_ = ''; AGENTE_PEDIDO_ = ''; AGENTE_CONF_ = false; ORBITA_ACTUAL_ = null; if (ENVIO_FONDO_) envioFondoCerrar_(r); }
+    finally { AGENTE_CANAL_ = ''; AGENTE_TEXTO_ = ''; AGENTE_PEDIDO_ = ''; AGENTE_CONF_ = false; ORBITA_ACTUAL_ = null; if (ENVIO_FONDO_ || ENVIO_TARDE_) envioFondoCerrar_(r); }
     r.privado = !!(r.privado || cx.privado);   // lo de sus tarjetas: el aviso sale sin montos ni dígitos (spSalida_), también si falló
     /* Una sola salida (segundoplano.js): anillo, tema, la tarjeta y su notificación, que no se pierde; con su traza. */
     try { spSalida_(adm, { pedido: o.pedido, r: r, conf: !!o.conf, conv: o.conv || '', orbs: [o.orb], tema: o.tema || '', tel: (adm.tels || [])[0] ? normTel_(adm.tels[0]) : '', id: it.id, t_guardado: o.t_guardado || it.t, t_inicio: tIni, herramientas: nUsos, sin_si: r && r.sin_si }); }

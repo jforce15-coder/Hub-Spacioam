@@ -91,7 +91,7 @@ function complPuede_(adm, texto) {
 }
 
 /* ── El buzón ── [{ orb, email, pedido, dato, voz, t, tomado }] */
-function complLeer_() { try { var l = JSON.parse(PropertiesService.getScriptProperties().getProperty('COMPLEMENTOS') || '[]'); return Array.isArray(l) ? l : []; } catch (e) { return []; } }
+function complLeer_() { try { var l = JSON.parse(PropertiesService.getScriptProperties().getProperty('COMPLEMENTOS') || '[]'); return Array.isArray(l) ? l : []; } catch (e) { console.error('complLeer_: ' + e); return []; } }
 function complGuardar_(l) { var p = PropertiesService.getScriptProperties(); if (l.length) p.setProperty('COMPLEMENTOS', JSON.stringify(l)); else p.deleteProperty('COMPLEMENTOS'); }
 /* Lo que se le dice al sumarlo: nombra el dato y nunca promete un envío. */
 function complFrase_(dato, x) {

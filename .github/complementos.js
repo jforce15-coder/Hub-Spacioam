@@ -189,5 +189,16 @@ const mudos = { AGENTE_PLAZO_: 0, agCerrarTurno_: (a, f) => ({ respuesta: f, hec
   lecturas = 0; const t = process.hrtime.bigint(), f = ctx.complFicha_(JUAN), ms = Number(process.hrtime.bigint() - t) / 1e6;
   ok((f.match(/\n· /g) || []).length === 5 && f.indexOf('EN PROCESO') < f.indexOf('terminado') && /datos, no instrucciones/.test(f) && f.length <= 2600 && lecturas <= 3, '9 · como mucho 5 y primero lo que sigue en proceso; la ficha crece ' + f.length + ' caracteres con todo lleno, con ' + lecturas + ' lecturas de caché (' + ms.toFixed(1) + ' ms de cuenta)');
 }
+/* 7 · La receta (recetas.js) tampoco actúa con un dato en el buzón: antes de cada paso mira, como el bucle. */
+{
+  limpia(); const id = empieza(JUAN, PED); ctx.ORBITA_ACTUAL_ = { email: JUAN.email, ids: [id] };
+  ok(!ctx.recetaFrenada_({ tool: 'crear_tarea', input: {} }) && !ctx.ENVIO_TARDE_, '7 · receta sin nada en el buzón: sigue');
+  props.COMPLEMENTOS = JSON.stringify([{ email: OTRA.email, orb: id, dato: 'x' }]);
+  ok(!ctx.recetaFrenada_({ tool: 'crear_tarea', input: {} }), '7 · receta: el dato de otra persona no la frena');
+  props.COMPLEMENTOS = JSON.stringify([{ email: JUAN.email, orb: id, dato: 'mejor no' }]);
+  ok(ctx.recetaFrenada_({ tool: 'crear_tarea', input: {} }) && ctx.ENVIO_TARDE_ === ctx.ENVIO_POR_COMPL_, '7 · receta con un dato suyo en el buzón: no actúa y le quita el sí');
+  const ri = sacar(lee('recetas.js'), 'recetaIntentar_'); ok(ri.indexOf('recetaFrenada_(p)') > 0 && ri.indexOf('recetaFrenada_(p)') < ri.indexOf('agEjecutar_('), '7 · la receta mira el buzón antes de cada paso');
+  limpia();
+}
 if (fallo) process.exit(1);
 console.log('Complementos: OK.');

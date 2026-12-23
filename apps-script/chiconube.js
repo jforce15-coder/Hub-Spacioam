@@ -3,7 +3,7 @@
    contesten en segundos lo conocido y suban lo difícil, con un cerebro chico propio en la nube, y pidió medir primero, sin
    mandar nada. Esto pone ese cerebro a mirar el mismo turno que miran las reglas:
    · CHICO_SOMBRA_IA = 1 (y CHICO_SOMBRA = 1) lo enciende. APAGADO de fábrica.
-   · Un modelo abierto en Vertex AI (Qwen de fábrica; CHICO_NUBE_MODELO lo cambia), con la misma cuenta de servicio de Google del
+   · Un modelo abierto en Vertex AI (DeepSeek de fábrica: Google retiró el Qwen de antes el 21-oct-2026; CHICO_NUBE_MODELO lo cambia), con la misma cuenta de servicio de Google del
      cerebro y del respaldo de la IA (cerConfig_): ninguna llave nueva.
    · El mismo contrato y la misma revisión que el agente chico: recibe { pregunta, idioma, temas, datos } (chicoEntrada_: la
      pregunta sin correos, teléfonos ni códigos; datos dice qué existe, nunca su valor) y lo que devuelve pasa por chicoValidar_:
@@ -18,14 +18,16 @@
      IA de hoy y cuánto tardó la nube. En la hoja no queda la pregunta ni nada del huésped.
    · Tope por día (CHICO_NUBE_TOPE_DIA, 300 de fábrica) y el gasto en IA_USO («Agente chico · sombra en la nube»). Va por el
      canal «Mejoras y fondo»: la reserva del cupo de Google lo para antes que a los huéspedes.
-   Robot chico_sombra: su parte «nube» resume. Robot chico_nube_probar { frase? }: una pregunta de verdad a la nube, para ver
+   Robot chico_sombra: su parte «nube» resume. Robot chico_nube_probar { frase?, modelo? (deepseek o gemma) }: una pregunta de verdad a la nube, para ver
    si el modelo responde, sin guardar la frase (10 por hora y con el cupo de fondo).
    Decisión 178 (docs/decisiones/178-cerebro-chico-en-la-nube.md). Prueba: .github/agente-chico.js (parte 10). */
 
-var CHICO_NUBE_MODELO_ = 'qwen/qwen3-next-80b-a3b-instruct-maas';
+/* Los que Juan activó en Google Cloud (23-dic-2026), por el nombre corto con que se prueban. Si Google retira uno, contesta 404. */
+var CHICO_NUBE_MODELOS_ = { deepseek: 'deepseek-ai/deepseek-v4.1-flash-1017-maas', gemma: 'google/gemma-4-26b-a4b-it-maas' };
+var CHICO_NUBE_MODELO_ = CHICO_NUBE_MODELOS_.deepseek;
 var CHICO_NUBE_COLA_ = 'chico_nube_cola', CHICO_NUBE_COLA_MAX_ = 20, CHICO_NUBE_COLA_S_ = 300;
 var CHICO_NUBE_POR_VEZ_ = 6, CHICO_NUBE_TIEMPO_MS_ = 9000, CHICO_NUBE_TOPE_DIA_ = 300;
-var CHICO_NUBE_PRECIO_ = [0.15, 1.2];   // US$ por millón de tokens (entrada, salida): estimado, para IA_USO
+var CHICO_NUBE_PRECIO_ = [0.3, 1.2];   // US$ por millón de tokens (entrada, salida), el más caro de los dos: estimado de terceros, para IA_USO
 var CHICO_NUBE_TAB_ = 'ALMA_CHICO_NUBE', CHICO_NUBE_MAX_ = 4000;
 var CHICO_NUBE_CAB_ = ['fecha', 'canal', 'reglas', 'nube', 'motivo', 'coincide', 'nivel', 'estado', 'nube_ms', 'codigo'];
 var CHICO_NUBE_SISTEMA_ = [
@@ -83,7 +85,7 @@ function chicoNubeEncolar_(x) {
 
 /* ── La pregunta a la nube ── */
 function chicoNubeCuerpo_(en, modelo) {
-  return { model: modelo, temperature: 0, max_tokens: 60,
+  return { model: modelo, temperature: 0, max_tokens: 60, chat_template_kwargs: { enable_thinking: false, thinking: false },   // sin pensar largo: con 60 tokens, la respuesta saldría vacía
     messages: [{ role: 'system', content: CHICO_NUBE_SISTEMA_ }, { role: 'user', content: JSON.stringify({ pregunta: en.pregunta, idioma: en.idioma, temas: en.temas, datos: en.datos }) }] };
 }
 /* Lo que contestó, por chicoValidar_: el JSON entero o sube (un texto alrededor, un tema inventado o un error: «contrato»). */
@@ -95,8 +97,8 @@ function chicoNubeLeer_(codigo, texto, en) {
   return chicoValidar_(s, en);
 }
 /* → { salida, ms, codigo, usage }. Nada lanza: la sombra no puede tumbar la cola. */
-function chicoNubePreguntar_(c, en) {
-  var modelo = chicoNubeModelo_(), t0 = Date.now(), codigo = 0, texto = '';
+function chicoNubePreguntar_(c, en, cual) {
+  var modelo = cual || chicoNubeModelo_(), t0 = Date.now(), codigo = 0, texto = '';
   try {
     var r = uf_(chicoNubeUrl_(c, chicoNubeRegion_()), { method: 'post', contentType: 'application/json', muteHttpExceptions: true,
       headers: { Authorization: 'Bearer ' + cerToken_(c) }, payload: JSON.stringify(chicoNubeCuerpo_(en, modelo)) }, 'Mejoras y fondo');
@@ -167,9 +169,11 @@ function chicoNubeResumen_(lim) {
   if (ms.length) out.tiempo_ms = { mitad: ms[Math.floor((ms.length - 1) / 2)], casi_todos: ms[Math.ceil(ms.length * 0.9) - 1] };
   return out;
 }
-/* Robot chico_nube_probar { frase? }: una pregunta inventada (o la frase, sin correos, teléfonos ni códigos) a la nube, de verdad.
+/* Robot chico_nube_probar { frase?, modelo? }: una pregunta inventada (o la frase, sin correos, teléfonos ni códigos) a la nube, de verdad.
    No guarda la frase; anota el gasto y cuenta para el tope del día. */
 function chicoNubeProbar_(body) {
+  var nom = String((body && body.modelo) || '').trim();
+  if (nom && !Object.prototype.hasOwnProperty.call(CHICO_NUBE_MODELOS_, nom)) return { ok: false, error: 'modelo: ' + Object.keys(CHICO_NUBE_MODELOS_).join(' o ') + '.' };
   var cfg = null; try { cfg = cerConfig_(); } catch (e) {}
   if (!cfg) return { ok: false, error: 'Falta la cuenta de servicio de Google (BQ_PROYECTO y BQ_CUENTA): es la misma del cerebro.' };
   if (chicoNubeHoy_().n >= chicoNubeTopeDia_()) return { ok: false, error: 'Ya se llegó al tope de hoy (CHICO_NUBE_TOPE_DIA).' };
@@ -179,7 +183,7 @@ function chicoNubeProbar_(body) {
   cc.put('chico_nube_probar', String(hora + 1), 3600);
   var frase = chicoNubeLimpia_(avisoSinDatos_(String((body && body.frase) || '¿Cuál es la dirección del apartamento?')), {}).slice(0, 300);
   var en = { pregunta: frase, idioma: 'es', temas: CHICO_TEMAS_.slice(), datos: { direccion: true, wifi: true, parqueo: true, piso: true, registro: true, despedida: true } };
-  var r = chicoNubePreguntar_(cfg, en);
+  var r = chicoNubePreguntar_(cfg, en, nom ? CHICO_NUBE_MODELOS_[nom] : '');
   chicoNubeHoy_(function (h) { h.n++; }); chicoNubeUso_(r);
   return { ok: r.codigo === 200, codigo: r.codigo, modelo: r.modelo, region: chicoNubeRegion_(), ms: r.ms, decide: r.salida, encendida: chicoNubeOn_() };
 }

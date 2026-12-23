@@ -10,7 +10,7 @@ ni de cuánto tarda. La IA local en la nube de la Decisión 120 vive apagada y t
 segundos. Lo del iPhone y el iPad va aparte, en la app (su cerebro local, apagado de fábrica).
 
 ## Decisión
-- **Un modelo abierto en Vertex AI** (Qwen de fábrica; `CHICO_NUBE_MODELO` y `CHICO_NUBE_REGION` lo cambian sin PR), con la misma
+- **Un modelo abierto en Vertex AI** (DeepSeek de fábrica desde el 23-dic-2026, porque Google retiró el Qwen de antes; `CHICO_NUBE_MODELO` y `CHICO_NUBE_REGION` lo cambian sin PR), con la misma
   cuenta de servicio de Google que ya usan el cerebro y el respaldo de la IA (`cerConfig_`). Ninguna llave nueva, ningún servidor nuestro.
 - **El mismo contrato que el agente chico**: recibe lo que da `chicoEntrada_` (la pregunta sin correos, teléfonos ni códigos; los datos,
   solo si existen) y lo que devuelve pasa por `chicoValidar_`. Un texto alrededor del JSON, un campo de más o un tema inventado suben.
@@ -26,7 +26,7 @@ segundos. Lo del iPhone y el iPad va aparte, en la app (su cerebro local, apagad
   cupo de Google para antes que a los huéspedes.
 - **Apagado de fábrica**: `CHICO_SOMBRA_IA` en Ajustes › Llaves, y solo con `CHICO_SOMBRA` también encendido.
 - El robot `chico_sombra` trae su parte «nube»: cuántas, cuántas coinciden, cuántas habría contestado con un ROJO de la IA y el tiempo.
-  `chico_nube_probar` hace una pregunta de verdad para ver si el modelo responde, sin guardar la frase (10 por hora, con el cupo de fondo).
+  `chico_nube_probar` hace una pregunta de verdad, a DeepSeek o a Gemma 4 (`modelo`), para ver si responde, sin guardar la frase (10 por hora, con el cupo de fondo).
 
 ## Por qué
 Para que un agente chico conteste solo hace falta saber, con números, que acierta y que tarda segundos. Medirlo en la cola de cada

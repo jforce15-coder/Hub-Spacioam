@@ -135,6 +135,7 @@ var CALLE_AUDIO_PLAZO_ = 20000;    // con más de esto desde que llegó el pedid
 var CALLE_VOZ_MAX_ = 400;          // calleVoz: lo más largo que se convierte en voz (caracteres)
 var CALLE_PALABRAS_ = 20;          // lo más largo que se dice al oído (avisos y errores)
 var CALLE_COMANDO_PALABRAS_ = 12;  // la respuesta a un pedido: un comando corto (Juan, 17-nov-2026: «listo Llorens»)
+var CALLE_GUARDADO_PALABRAS_ = 60;  // lo que quedó esperando su sí de un pedido guardado sin internet
 var CALLE_SIGUE_ = 'Sigo en eso; te aviso al terminar.';   // todavía no está hecho: nada de «Listo» (Juan, 3-nov-2026)
 var CALLE_VOZ_RESPALDO_ = 'qpGRZJK2msOprnlnBj0M';   // la voz del agente, por si VOZ_VOICE_ID todavía no está guardada
 var CALLE_TTS_MODELO_ = 'eleven_flash_v2_5';   // el modelo rápido (la Propiedad CALLE_TTS_MODELO lo cambia)
@@ -222,6 +223,12 @@ function calle_(ses, b) {
     finally { USO_LUEGO_ = usoAntes; AGENTE_PLAZO_ = 0; AGENTE_SUAVE_ = 0; AGENTE_PEDIDO_ = ''; AGENTE_APP_ = false; AGENTE_CONF_ = false; AGENTE_PLAZO_PRIMERA_ = false; AGENTE_RAPIDO_ = false; AG_USO_FUNCION_ = ''; AG_MS_ = null; IDENTIDAD_VOZ_ = ''; WEEBO_ALTER_ = ''; AG_PREP_ = null; CALLE_YA_RAPIDA_ = ''; }
     if (!r || !r.ok) return { ok: false, error: (r && r.error) || 'error', hablar: 'Tuve un problema. ¿Lo intentas otra vez?', conversar: false, hizo: ms.nh > 0, ms: calleMs_(t0, tA, ms, 0) };
     out = typeof vrTramo_ === 'function' ? vrTramo_('respuesta', function () { return calleRespuesta_(adm, r); }, ms) : calleRespuesta_(adm, r);
+    /* La disculpa no es un resultado: pedidoUnaVez_ no la anota como hecha. «hecho»: alcanzó a usar algo; «nada»: se puede repetir. Decisión 175 (docs/decisiones/175-pedido-guardado-una-sola-vez.md) */
+    if (r.sin_cerebro === 'cola') { if (guardadoC) out.seguira = true; }
+    else if (r.sin_cerebro || r.fallo) out.fallo = (r.sin_cerebro ? r.sin_cerebro === 'hecho' : ms.nh > 0) ? 'hecho' : 'nada';
+    /* Lo pidió hace rato: la pregunta va con lo que se haría, no cortada a un comando. */
+    if (guardadoC && ENVIO_GUARDADO_FRENOS_ > 0 && !out.seguira && r.alma && r.alma.texto) out.hablar = calleCorto_(calleLimpiar_(r.alma.texto), CALLE_GUARDADO_PALABRAS_);
+    if (guardadoC && ((r.alma && r.alma.acciones) || []).some(function (a) { return a && a.error; })) out.incierto = true;   // algo no se pudo: la app no lo cuenta como hecho
     if (out.seguira && ms.envio_fondo) out.hablar = CALLE_ENVIANDO_;   // el envío al huésped sigue por detrás: «Lo estoy enviando», nunca «enviado» (vozlocaltope.js)
     if (r.vivo) { ms.via = 'en vivo'; ms.motivo = r.vivo; }   // turnovivo.js
   }

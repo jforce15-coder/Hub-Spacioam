@@ -199,6 +199,13 @@ var ENVIO_POR_GUARDADO_ = 'lo pidió sin internet y se mandó después: falta qu
 function envioGuardadoTurno_() {
   return ENVIO_GUARDADO_ || [ENVIO_TURNO_, typeof AGENTE_TEXTO_ === 'undefined' ? '' : AGENTE_TEXTO_].some(function (t) { return String(t || '').indexOf(ENVIO_GUARDADO_FRASE_) >= 0; });
 }
+/* Lo que actúa sin pasar por agEjecutar_ (al cerrar el turno: unir, pedirle a Desarrollo): '' o el porqué, y queda contado para
+   que la app sepa que falta su sí. unirCambio_ y paraClaudeCrear_ la miran por si algo nuevo llega por otro camino. */
+function envioGuardadoFrena_() {
+  if (!envioGuardadoTurno_()) return '';
+  ENVIO_GUARDADO_FRENOS_++;
+  return ENVIO_POR_GUARDADO_;
+}
 /* Pura. ¿Corre con un pedido guardado? Lo que solo mira, lo que deja borrador (con su freno) y lo que queda para él mismo. */
 function guardadoCorre_(nombre, inp) {
   inp = inp || {};

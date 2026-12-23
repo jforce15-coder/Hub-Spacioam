@@ -95,9 +95,15 @@ function pedidoUnaVez_(ses, b, hacer) {
   try { r = hacer(ses, b); } catch (e) { pedidoAnotar_(adm, id, { que: 'duda', t: t }, g); throw e; }
   finally { frenos = ENVIO_GUARDADO_FRENOS_; ENVIO_GUARDADO_ = false; ENVIO_GUARDADO_FRENOS_ = 0; }
   if (r && r.ok && g && frenos) r.borrador = true;
+  /* Alma se cayó y se disculpó: no es «hecho». Con algo usado queda en duda; sin nada, se suelta y la app conserva el pedido. */
+  if (r && r.ok && r.fallo) {
+    var duda = r.fallo === 'hecho'; pedidoAnotar_(adm, id, duda ? { que: 'duda', t: t } : null, g);
+    if (!g) return sale(r);   // en vivo oye la disculpa de siempre
+    return sale(duda ? pedidoDuda_(b, true) : { ok: false, error: 'fallo', hablar: 'No pude hacerlo ahora. Sigue guardado.', conversar: false });
+  }
   if (r && r.ok && !r.omitido) {
     var x = { ok: true, hablar: String(r.hablar || '').slice(0, 1500), conversar: !!r.conversar };
-    if (r.seguira) x.seguira = true; if (r.borrador) x.borrador = true;
+    if (r.seguira) x.seguira = true; if (r.borrador) x.borrador = true; if (r.incierto) x.incierto = true;
     pedidoAnotar_(adm, id, { que: 'hecho', t: t, r: x }, g);
   } else if (r && (r.omitido || !r.hizo)) pedidoAnotar_(adm, id, null, g);   // no se hizo nada: se puede volver a pedir
   else pedidoAnotar_(adm, id, { que: 'duda', t: t }, g);                     // falló después de usar una herramienta

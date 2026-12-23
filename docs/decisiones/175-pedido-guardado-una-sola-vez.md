@@ -14,6 +14,8 @@ cualquier respuesta del Hub (también «inicia sesión») los borraba. Un pedido
   vivo viendo el texto. Tampoco confirma un borrador ni elige una opción: un «sí» de hace rato no sabía qué había pendiente. La marca
   sigue puesta si el turno pasa a segundo plano. Corre solo lo que mira y lo que queda para él (notas, sus tareas, su agenda sin
   invitados, temporizadores); una herramienta nueva queda frenada de fábrica.
+- Tampoco une cambios ni abre un pedido en GitHub al cerrar el turno: dice qué haría y pregunta (el pedido queda en borrador).
+- Si Alma se cae a la mitad no cuenta como hecho: sin nada usado la app lo conserva; con algo usado queda en duda.
 - Se calcula desde la hora en que lo dijo («en 10 minutos»); si ese momento ya pasó, Alma lo dice.
 - El Hub anota el id antes de hacerlo. La segunda vez contesta lo mismo sin hacerlo.
 - Si empezó y no se sabe si terminó, no se repite: Alma lo dice y la persona lo revisa.

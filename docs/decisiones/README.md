@@ -220,3 +220,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 184 | [Si Claude retira un modelo, Alma sigue con su equivalente y avisa una vez](184-modelo-retirado.md) | vigente |
 | 185 | [El orden de la IA sale de una tabla de rutas, sin preferir marca, y lo que no llega al mínimo lleva supervisores](185-rutas-de-la-ia-y-supervisores.md) | vigente |
 | 186 | [Solo entra lo que Meta firmó: la Puerta de los mensajes de Meta](186-puerta-de-los-mensajes-de-meta.md) | vigente |
+| 187 | [El laberinto de las 3 llaves: la defensa contra copias y agentes](187-laberinto-de-las-3-llaves.md) | vigente |

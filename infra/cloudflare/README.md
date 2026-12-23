@@ -5,7 +5,7 @@ Ninguno lleva llaves: el token de Cloudflare nunca va al repo.
 
 | Worker | Código en el repo | Qué hace |
 |---|---|---|
-| `hub-spacioam` | `infra/cloudflare/hub-spacioam-kv.js` | Sirve hub.spacioam.com desde KV (namespace hub-paginas, prefijo de versión `V`). Las páginas son los archivos de este repo (index.html, alma/, js/…) más lo generado: `arte/` (kindle/arte/preparar.py), `kindle/ota/` (kindle/ota/empacar.js) y `descargas/`. |
+| `hub-spacioam` | `infra/cloudflare/hub-spacioam-kv.js` | Sirve hub.spacioam.com desde KV (namespace hub-paginas, prefijo de versión `V`). También arma `/robots.txt` y la senda `/senda/` del **Laberinto de las 3 llaves** (Decisión 187). Las páginas son los archivos de este repo (index.html, alma/, js/…) más lo generado: `arte/` (kindle/arte/preparar.py), `kindle/ota/` (kindle/ota/empacar.js) y `descargas/`. |
 | `kindle-pantalla` | `kindle/worker/pantalla-puente.js` | El puente del Kindle (pantallas, acciones con boleto, Lectura, portadas, fotos). |
 | `alma-puente` | `infra/cloudflare/alma-puente.js` | Reenvía al Hub los pedidos de voz (`?voz=`). |
 | `meta-puerta` | `infra/cloudflare/meta-puerta.js` (sin bindings ni secretos) | La **Puerta de los mensajes de Meta** (Decisión 186), en `https://meta-puerta.jforce15.workers.dev`: Meta manda aquí los webhooks de WhatsApp, Instagram y Messenger; el Worker pasa al Hub el cuerpo exacto y la firma `X-Hub-Signature-256`, y el Hub la comprueba con `META_APP_SECRET` (`apps-script/metapuerta.js`). |

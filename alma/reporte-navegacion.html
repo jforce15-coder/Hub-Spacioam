@@ -134,6 +134,7 @@
     cifra(cf, es.format(D.reintentos || 0), "veces repitió el mismo paso 3 veces");
     cifra(cf, es.format(D.pide_otra_vez || 0), "permisos que se volvieron a pedir porque el sí venció");
     cifra(cf, seg((D.espera_resultado_s || {}).mediana), "tarda un paso en volver (la mitad); el 10 % más lento, " + seg((D.espera_resultado_s || {}).p90));
+    if (D.espera_siguiente_s && D.espera_siguiente_s.veces) cifra(cf, seg(D.espera_siguiente_s.mediana), "tarda un agente en dar el paso siguiente (la mitad); el 10 % más lento, " + seg(D.espera_siguiente_s.p90));
     cifra(cf, seg((D.espera_juan_s || {}).mediana), "esperó tu respuesta (permiso o «Te toca»)");
     C.appendChild(cf);
     /* lo que frenó */

@@ -220,6 +220,10 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   ok(vista.titulo === 'Fotos del anuncio' && vista.hist.length >= 2 && vista.estado === 'trabajando', 'la vista del Navegador: título, estado y su historial');
   ok(bitacora(c).every(f => !/Ignora|Agregar fotos/.test(f.join(' '))), 'la hoja ALMA_SESIONES no guarda nada de la página');
 
+  /* La app pide el turno ya (Decisión 079 (docs/decisiones/079-mapa-del-coordinador.md)): turno: true → cuatro { arrancar: 1 }, en otra petición. */
+  ok(rr.turno === true && c.cuatroArrancarToca_(c.cuatroCon_(c.CUATRO_PROP_, () => ({})).estado, Date.now()), 'el resultado contesta turno: true y toca arrancar (sin esperar el disparador)');
+  ok(c.sesionesApi_(SES_OBJ, { op: 'resultado', aparato: 'iphone', id: l1.pasos[0].id, ok: true }).ok === false, 'el mismo resultado dos veces (la app reintenta): el segundo no entra ni despierta otra vez');
+
   // Te toca a ti
   c.cuatroLUsar_(PRINCIPAL, 'navegador', 'pestana', Object.assign({ accion: 'tocar', numero: 1 }, P), 0, 0);
   const l2 = lat('iphone');
@@ -227,7 +231,8 @@ const bitacora = c => (c._hojas.ALMA_SESIONES || [[]]).slice(1);
   const nav3 = c.cuatroCon_(c.CUATRO_PROP_, () => ({})).estado.agentes.navegador;
   ok(nav3.estado === 'durmiendo' && nav3.espera.que === 'persona' && nav3.espera.ref === 'listo-navegador', 'te toca: el Navegador pasa a esperar a Juan (persona)');
   ok(x.tarjetas.some(k => /Escribe el código de example\.com/.test(k.c.resumen) && k.o.push), 'y Juan recibe el aviso «Escribe el código de …» (push al aparato que trabaja)');
-  c.sesionesApi_(SES_OBJ, { op: 'listo', rol: 'navegador' });
+  const li = c.sesionesApi_(SES_OBJ, { op: 'listo', rol: 'navegador' });
+  ok(li.turno === true, '«Listo» también contesta turno: true');
   ok(c.cuatroCon_(c.CUATRO_PROP_, () => ({})).estado.agentes.navegador.estado === 'trabajando', '«Listo» despierta al Navegador');
 
   // Permiso para borrar

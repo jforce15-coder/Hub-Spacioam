@@ -648,11 +648,8 @@ function sesActivos_(ce) { return !!(ce && ce.agentes && SES_ROLES_.some(functio
 /* Despertar a un agente que dormía esperando (pagina, persona o aprobacion) con lo que llegó, y un tic ya. */
 function sesDespertar_(que, ref, dato) {
   if (typeof cuatroCon_ !== 'function' || !ref || /^prueba-/.test(ref)) return { ok: false };
-  var w = cuatroCon_(CUATRO_PROP_, function (e, ahora) { return cuatroDespertar_(e, ahora, { que: que, ref: ref, dato: dato }, cuatroPrecio_); });
-  if (w.ok) {
-    try { var t = cuatroLTrabajo_(); t.desp[w.rol] = { nota: w.encargo.nota, llego: w.encargo.llego }; cuatroLTrabajoGuardar_(t); } catch (e) { console.error('sesDespertar_: ' + e); }
-    cuatroTicProgramar_(CUATRO_L_YA_MS_);
-  }
+  var w = cuatroCon_(CUATRO_PROP_, function (e, ahora) { return cuatroLDespertarCon_(e, ahora, { que: que, ref: ref, dato: dato }); });
+  if (w.ok) cuatroTicProgramar_(CUATRO_L_YA_MS_);   // el respaldo: la app pide el turno ya (turno: true → cuatro { arrancar: 1 })
   return w;
 }
 /* El agente que dormía esperando su página pasa a esperar a Juan (pantalla privada o permiso). */
@@ -733,7 +730,9 @@ function sesVencer_(ce) {
    { op: 'latido', aparato, version, seguro, bandeja } → { turno, tuyo, pasos, cada, vista } · { op: 'resultado', aparato,
    …resultado } · { op: 'listo', rol } · { op: 'permiso', rol, si } · { op: 'compra', rol, si } · { op: 'reiniciar', rol } ·
    { op: 'base', rol, que: seguir | hecha, pedido, parte } · { op: 'mano', rol, si, url } · { op: 'corregir', rol, texto } ·
-   { op: 'ver' } ── */
+   { op: 'ver' }.
+   turno: true en la respuesta = un agente despertó con eso: la app pide su turno ya, en otra petición y sin esperar la
+   respuesta: { action: 'cuatro', arrancar: 1 } (cuatroApi_; el contrato, en la Decisión 079). ── */
 function sesionesApi_(ses, b) {
   b = b || {};
   var adm = typeof cuatroPrincipal_ === 'function' ? cuatroPrincipal_(ses) : null;
@@ -827,12 +826,13 @@ function sesOp_(adm, b, rolSafari) {
     if (res.no_disponible) { try { CacheService.getScriptCache().remove('ses_lat_' + ap); } catch (e) {} return { ok: true, no_disponible: true }; }
     if (res.accion === 'tarjeta' && typeof tjaGastar_ === 'function') tjaGastar_(res.rol, !!(res.dato && res.dato.ok));   // una compra: se cuenta y va al Libro
     if (/^prueba-/.test(res.ref || '')) sesPruebaGuardar_(res, ap, b);
+    var wr = null;
     if (res.privada) {
       sesDormirEn_(res.ref, 'persona', 'listo-' + res.rol);
       sesAvisar_(adm, res.rol, res.privada.aviso, res.privada.aviso);
       if (activos && typeof cuatroTicProgramar_ === 'function') cuatroTicProgramar_(CUATRO_L_YA_MS_);   // ceder el lugar ya (cuatroCeder_), sin esperar al tic de 2 min
-    } else sesDespertar_('pagina', res.ref, res.dato);
-    return { ok: true, privada: !!res.privada };
+    } else wr = sesDespertar_('pagina', res.ref, res.dato);
+    return { ok: true, privada: !!res.privada, turno: !!(wr && wr.ok) };
   }
   if (op === 'listo' || (op === 'permiso' && !rolSafari)) {
     var rol = rolSafari || (SES_ROLES_.indexOf(String(b.rol || '')) >= 0 ? String(b.rol) : '');
@@ -846,14 +846,15 @@ function sesOp_(adm, b, rolSafari) {
       var xs = sesCon_(function (x, t) { sesHist_(x, rol, 'Juan dijo «Listo, sigue»: sigue en su pestaña de la app', t, 'listo'); return { ok: true, fila: sesFila_(t, rol, '', 'listo', 'safari', 'cancelado: sigue en la app') }; });
       sesBitacora_([xs.fila]);
       var ws = sesDespertar_('pagina', refSaf, { listo: true, safari_cancelado: true, nota: 'Juan tocó «Listo, sigue» en la app: la tarea del Safari quedó cancelada. Sigue desde tu pestaña de agente (herramienta pestana); si Juan inició sesión ahí, ya quedó guardada.' });
-      return { ok: true, despierto: !!(ws && ws.ok), vista: sesVista_(xs.s, sesCuatroEstado_(), sesLatidos_(), Date.now()) };
+      return { ok: true, despierto: !!(ws && ws.ok), turno: !!(ws && ws.ok), vista: sesVista_(xs.s, sesCuatroEstado_(), sesLatidos_(), Date.now()) };
     }
     var x2 = sesCon_(function (x, t) { return op === 'listo' ? sesListo_(x, rol, t) : sesPermiso_(x, rol, t, b.si === true); });
     if (!x2.ok) return { ok: false, error: x2.error };
     sesBitacora_([x2.fila]);
-    if (op === 'listo') sesDespertar_('persona', 'listo-' + rol, { listo: true, nota: 'Juan terminó la pantalla privada: vuelve a leer la página (el login queda guardado en tu pestaña).' });
-    else sesDespertar_('aprobacion', 'permiso-' + rol, { permiso: x2.si, que: x2.pedido.que, nota: x2.si ? 'Juan dijo sí para este anuncio por ' + SES_PERMISO_MIN_ + ' min: vuelve a tocar (el Hub pone el permiso).' : 'Juan dijo que no: no lo hagas y entrega lo que tienes.' });
-    return { ok: true, vista: sesVista_(x2.s, sesCuatroEstado_(), sesLatidos_(), Date.now()) };
+    var wl = null;
+    if (op === 'listo') wl = sesDespertar_('persona', 'listo-' + rol, { listo: true, nota: 'Juan terminó la pantalla privada: vuelve a leer la página (el login queda guardado en tu pestaña).' });
+    else wl = sesDespertar_('aprobacion', 'permiso-' + rol, { permiso: x2.si, que: x2.pedido.que, nota: x2.si ? 'Juan dijo sí para este anuncio por ' + SES_PERMISO_MIN_ + ' min: vuelve a tocar (el Hub pone el permiso).' : 'Juan dijo que no: no lo hagas y entrega lo que tienes.' });
+    return { ok: true, turno: !!(wl && wl.ok), vista: sesVista_(x2.s, sesCuatroEstado_(), sesLatidos_(), Date.now()) };
   }
   /* La Base de Los 4 (cuatrobase.js; Decisión 083 (docs/decisiones/083-base-de-los-4.md)): «Reiniciar» en la tarjeta del agente y «Seguir» o «Darla por hecha»
      desde la Base. Solo la app, con la sesión de Juan (nunca la pestaña de Safari). */
@@ -886,6 +887,7 @@ function sesOp_(adm, b, rolSafari) {
   if (op === 'compra') {   // el sí del dueño a «Aprobar compra» (Decisión 071): solo con su sesión, nunca desde el Safari
     var rc = String(b.rol || ''); if (rolSafari || SES_ROLES_.indexOf(rc) < 0 || typeof tjaCompra_ !== 'function') return { ok: false, error: 'La compra la aprueba Juan desde la app.' };
     var tc = tjaCompra_(rc, b.si === true); if (tc.ok) sesBitacora_([sesFila_(Date.now(), rc, '', tc.si ? 'compra_si' : 'compra_no', 'Aprobar compra', '')]);
+    if (tc.despierto) tc.turno = true;
     return tc;
   }
   return { ok: true, vista: sesVista_(sesLeer_(), ce, sesLatidos_(), Date.now()) };

@@ -5,7 +5,7 @@ Ninguno lleva llaves: el token de Cloudflare nunca va al repo.
 
 | Worker | Código en el repo | Qué hace |
 |---|---|---|
-| `hub-spacioam` | `infra/cloudflare/hub-spacioam-kv.js` | Sirve hub.spacioam.com desde KV (namespace hub-paginas, prefijo de versión `V`). Las páginas son los archivos de este repo (index.html, alma/, js/…) más lo generado: `arte/` (kindle/arte/preparar.py), `kindle/ota/` (kindle/ota/empacar.js) y `descargas/`. |
+| `hub-spacioam` | `infra/cloudflare/hub-spacioam-kv.js` | Sirve hub.spacioam.com desde KV (namespace hub-paginas, prefijo de versión `V`). También arma `/robots.txt` y la senda `/senda/` del **Laberinto de las 3 llaves** (Decisión 187). Las páginas son los archivos de este repo (index.html, alma/, js/…) más lo generado: `arte/` (kindle/arte/preparar.py), `kindle/ota/` (kindle/ota/empacar.js) y `descargas/`. |
 | `kindle-pantalla` | `kindle/worker/pantalla-puente.js` | El puente del Kindle (pantallas, acciones con boleto, Lectura, portadas, fotos). |
 | `alma-puente` | `infra/cloudflare/alma-puente.js` | Reenvía al Hub los pedidos de voz (`?voz=`). |
 | `vigia-alma` | `infra/cloudflare/vigia-alma.js` | El **Vigía de ALMA** (30-nov-2026): cada 10 min (Cron Trigger) pregunta `{"salud":1}` al Hub. ALMA caída → correo desde el Vigía · correo (`vigia-correo/`, Apps Script aparte); reloj detenido → WhatsApp de ALMA (robot `vigia_avisar`). Un aviso por caída y uno al volver. Estado en el KV del Kindle con la clave `vigia:estado`; `GET /estado` sin datos personales. |

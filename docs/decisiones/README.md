@@ -215,6 +215,7 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 177 | [Sin revisión no sale: si el revisor falla, la respuesta espera](177-sin-revision-no-sale.md) | vigente |
 | 178 | [El cerebro chico en la nube mira en sombra, fuera del turno y con el mismo contrato](178-cerebro-chico-en-la-nube.md) | vigente |
 | 179 | [Un enlace corto con datos de contacto solo se abre con sesión](179-enlace-corto-privado.md) | vigente |
+| 182 | [El Modelo Alma recomienda con 4 fuentes, y primero solo recomienda](182-modelo-alma.md) | vigente |
 | 183 | [Si la IA se cae a media tarea, Alma sigue donde quedó](183-retoma-donde-quedo.md) | vigente |
 | 184 | [Si Claude retira un modelo, Alma sigue con su equivalente y avisa una vez](184-modelo-retirado.md) | vigente |
 | 185 | [Sin Claude, contesta un modelo abierto con supervisores, y solo consultas de administradores](185-cerebro-de-respaldo-con-supervisores.md) | vigente |

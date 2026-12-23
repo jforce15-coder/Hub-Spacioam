@@ -17,9 +17,11 @@ https pasaba como «confiable». Y la lista de sitios oficiales que no terminan 
 2. **Sin llave o si Google no contesta, quedan las reglas de siempre**: la red nunca frena a Los 4 y nada se abre que antes
    no se abría. `sitioSeguro_` sigue sin red (la app y las pruebas usan los mismos casos).
 3. **La lista de oficiales que crece**: cuando el Plan del trámite halla la página oficial y ese sitio es https, sin señales de
-   riesgo y Google lo revisó limpio, entra a `SITIO_OFICIALES_EXTRA` (Propiedades del script, máximo 200) y desde ahí cuenta
-   como «oficial» (`sitioOficialAprender_`). Sin la llave no se aprende nada. El principal la ve y quita uno desde la app
-   (`cuatro` con `sitios_oficiales` o `quitar_oficial`).
+   riesgo, Google lo revisó limpio y no es un alojamiento compartido (github.io, google.com, netlify.app…), queda propuesto
+   (`sitioOficialCandidato_`); entra a `SITIO_OFICIALES_EXTRA` (Propiedades del script, máximo 80) solo cuando Juan aprueba
+   ese plan con «Empezar» (`sitioOficialAprender_`). Cuenta como oficial **solo el sitio exacto** (nunca sus subdominios) y
+   la señal de «se parece al gobierno» sigue valiendo. Sin la llave no se aprende nada. El principal la ve y quita uno desde
+   la app (`cuatro` con `sitios_oficiales` o `quitar_oficial`); uno que quitó no vuelve a entrar solo.
 
 ## Por qué
 Una lista de afuera que se actualiza sola cubre las estafas nuevas que ninguna regla de nombres atrapa, y es gratis. La lista que
@@ -27,7 +29,8 @@ crece evita que Juan tenga que editar a mano qué es oficial, pero solo entra lo
 se hace pasar por el gobierno nunca llega, porque ya es «no seguro».
 
 ## Lo que no se toca
-- Aprender un sitio oficial sin que Google lo haya revisado limpio, o sin https.
+- Aprender un sitio oficial sin que Google lo haya revisado limpio, sin https, sin el «Empezar» de Juan, o que sea un
+  alojamiento compartido; contar sus subdominios como oficiales.
 - Que un error de Google o la falta de llave frene a Los 4 o deje entrar algo que las reglas niegan.
 - Abrir un sitio de la lista de Google sin el sí de Juan para ese sitio (Decisión 097).
 

@@ -37,8 +37,10 @@ function sitioOficial_(host) {
   var es = function (d) { return h === d || h.slice(-(d.length + 1)) === '.' + d; };
   if (SITIO_GOB_.indexOf(p[p.length - 1]) >= 0 || SITIO_GOB_.indexOf(p[p.length - 2]) >= 0) return 'oficial';
   for (var i = 0; i < SITIO_OFICIALES_.length; i++) if (es(SITIO_OFICIALES_[i])) return 'oficial';
+  /* La lista que crece cuenta solo con el sitio exacto (nunca sus subdominios) y como «aprendido»: no apaga la señal de
+     «se parece al gobierno» (Decisión 180). */
   var ex = sitioOficialesExtra_();
-  for (var j = 0; j < ex.length; j++) if (es(ex[j].s)) return 'oficial';
+  for (var j = 0; j < ex.length; j++) if (h === ex[j].s) return 'aprendido';
   for (var k in SITIO_AUTORIZADOS_) if (es(k)) return 'autorizado';
   return '';
 }
@@ -55,7 +57,7 @@ function sitioSeguro_(url) {
   var partes = sitio.split('.'), tld = partes[partes.length - 1], of = sitioOficial_(sitio);
   if (SITIO_TLD_RIESGO_.indexOf(tld) >= 0) riesgos.push('Termina en .' + tld + ', que usan mucho las estafas.');
   if (partes.length > 5) riesgos.push('Tiene demasiadas partes en el nombre: así se esconden los sitios falsos.');
-  if (!of) {
+  if (!of || of === 'aprendido') {
     var palabras = [];
     partes.forEach(function (l) { palabras.push(l, l.replace(/-/g, '')); palabras = palabras.concat(l.split('-')); });
     if (palabras.some(function (w) { return SITIO_PARECE_GOB_.indexOf(w) >= 0; })) riesgos.push('Se parece a un sitio del gobierno, pero no lo es: puede cobrarte de más o robar tus datos.');
@@ -76,13 +78,21 @@ function sitioPermisoTexto_(s) {
    Browsing y lista corta que crece»). Decisión 180 (docs/decisiones/180-lista-de-sitios-peligrosos.md)
    - Sitios peligrosos: Google Safe Browsing (Lookup API v4) con la llave GOOGLE_SAFE_BROWSING_KEY (Ajustes → Llaves).
      Sin llave o si Google no contesta, quedan solo las reglas de sitioSeguro_ (como antes): nunca se frena a Los 4 por la red.
-   - Lista que crece: cuando Los 4 hallan la página oficial de un trámite (el Plan del trámite) y ese sitio es https, sin
-     señales de riesgo y Google lo revisó limpio, entra a SITIO_EXTRA_PROP_ y desde ahí cuenta como «oficial». Nunca entra
-     uno que se parece al gobierno sin serlo (ya es no seguro) ni uno sin revisar en Google (sin llave no se aprende nada).
-     El principal la ve y quita uno en la app (cuatroApi_ con sitios_oficiales / quitar_oficial). */
+   - Lista que crece: el Plan del trámite propone la página oficial que hallaron Los 4 (sitioOficialCandidato_: https,
+     sin señales de riesgo, limpia en Google y que no es un alojamiento compartido) y entra a SITIO_EXTRA_PROP_ solo cuando
+     Juan aprueba ese plan con «Empezar» (sitioOficialAprender_). Cuenta como oficial solo el sitio exacto, y la señal de
+     «se parece al gobierno» sigue valiendo. Sin llave no se aprende nada. El principal la ve y quita uno en la app
+     (cuatroApi_ con sitios_oficiales / quitar_oficial); uno que quitó no vuelve a entrar solo. */
 var SITIO_LISTA_LLAVE_ = 'GOOGLE_SAFE_BROWSING_KEY';
-var SITIO_EXTRA_PROP_ = 'SITIO_OFICIALES_EXTRA';   // [{ s: sitio, t: ms, de: 'plan' }]
-var SITIO_EXTRA_MAX_ = 200;
+var SITIO_EXTRA_PROP_ = 'SITIO_OFICIALES_EXTRA';   // { l: [{ s: sitio, t: ms, de: 'plan' }], q: [sitios que Juan quitó] }
+var SITIO_EXTRA_MAX_ = 80;   // ~60 bytes cada uno: cabe holgado en los 9 KB de una propiedad, con los quitados
+var SITIO_QUITADOS_MAX_ = 40;
+/* Alojamientos compartidos y plataformas: cualquiera publica ahí, así que nunca son «oficiales» por sí solos. */
+var SITIO_COMPARTIDOS_ = ['github.io', 'gitlab.io', 'blogspot.com', 'google.com', 'goo.gl', 'netlify.app', 'pages.dev', 'workers.dev',
+  'r2.dev', 'web.app', 'firebaseapp.com', 'appspot.com', 'vercel.app', 'herokuapp.com', 'onrender.com', 'fly.dev', 'glitch.me',
+  'azurewebsites.net', 'cloudfront.net', 'amazonaws.com', 'wordpress.com', 'wixsite.com', 'wix.com', 'weebly.com', 'squarespace.com',
+  'webflow.io', 'framer.website', 'carrd.co', 'notion.site', 'canva.site', 'godaddysites.com', '000webhostapp.com', 'medium.com',
+  'substack.com', 'facebook.com', 'instagram.com', 'youtube.com', 'wikipedia.org', 'linktr.ee', 'bit.ly', 'forms.gle', 'typeform.com'];
 var SITIO_EXTRA_MEMO_ = null;   // una lectura por ejecución
 var SITIO_PELIGRO_FRASE_ = {
   SOCIAL_ENGINEERING: 'Google lo tiene en su lista de sitios peligrosos: es una estafa que imita a otro sitio para robar tus datos.',
@@ -91,16 +101,36 @@ var SITIO_PELIGRO_FRASE_ = {
   POTENTIALLY_HARMFUL_APPLICATION: 'Google lo tiene en su lista de sitios peligrosos: ofrece apps dañinas.'
 };
 
-function sitioOficialesExtra_() {
-  if (SITIO_EXTRA_MEMO_) return SITIO_EXTRA_MEMO_;
-  var l = [];
-  try { l = JSON.parse(PropertiesService.getScriptProperties().getProperty(SITIO_EXTRA_PROP_) || '[]') || []; } catch (e) { l = []; }
-  SITIO_EXTRA_MEMO_ = Array.isArray(l) ? l.filter(function (x) { return x && typeof x.s === 'string' && x.s.indexOf('.') > 0; }) : [];
-  return SITIO_EXTRA_MEMO_;
+function sitioExtraLeer_() {
+  var o = null;
+  try { o = JSON.parse(PropertiesService.getScriptProperties().getProperty(SITIO_EXTRA_PROP_) || 'null'); } catch (e) { o = null; }
+  o = o && typeof o === 'object' ? o : {};
+  return { l: (Array.isArray(o.l) ? o.l : []).filter(function (x) { return x && typeof x.s === 'string' && x.s.indexOf('.') > 0; }),
+    q: (Array.isArray(o.q) ? o.q : []).filter(function (x) { return typeof x === 'string'; }) };
 }
-function sitioExtraGuardar_(l) {
-  SITIO_EXTRA_MEMO_ = l.slice(-SITIO_EXTRA_MAX_);
-  PropertiesService.getScriptProperties().setProperty(SITIO_EXTRA_PROP_, JSON.stringify(SITIO_EXTRA_MEMO_));
+function sitioOficialesExtra_() {
+  if (!SITIO_EXTRA_MEMO_) SITIO_EXTRA_MEMO_ = sitioExtraLeer_();
+  return SITIO_EXTRA_MEMO_.l;
+}
+/* Cambiar la lista: bajo un candado corto, sin internet adentro, releyendo la propiedad. fn(o) cambia o y devuelve el resultado. */
+function sitioExtraCambiar_(fn) {
+  var hacer = function () {
+    var o = sitioExtraLeer_(), r = fn(o);
+    o.l = o.l.slice(-SITIO_EXTRA_MAX_); o.q = o.q.slice(-SITIO_QUITADOS_MAX_);
+    try { PropertiesService.getScriptProperties().setProperty(SITIO_EXTRA_PROP_, JSON.stringify(o)); }
+    catch (e) { console.error('No pude guardar la lista de sitios oficiales: ' + e); return { ok: false, error: 'No pude guardar la lista ahora.' }; }
+    SITIO_EXTRA_MEMO_ = o;
+    return r;
+  };
+  return typeof conCandado_ === 'function' ? conCandado_(hacer, { espera: 5000 }) : hacer();
+}
+/* El sitio de lo que llegue (dirección, dominio o con www), en minúsculas y con un largo sano; '' si no sirve. */
+function sitioLimpio_(host) {
+  var h = String(host || '').trim().replace(/^[a-z][a-z0-9+.-]*:\/\//i, '').split(/[\/?#]/)[0].replace(/^[^@]*@/, '').replace(/:\d+$/, '').toLowerCase().replace(/^www\./, '');
+  return h.length > 253 || !/^[a-z0-9.-]+\.[a-z0-9-]+$/.test(h) ? '' : h;
+}
+function sitioCompartido_(h) {
+  return SITIO_COMPARTIDOS_.some(function (d) { return h === d || h.slice(-(d.length + 1)) === '.' + d; });
 }
 
 /* ¿Google tiene esta dirección en su lista de sitios peligrosos? → { revisado: bool, peligro: ''|'SOCIAL_ENGINEERING'|… }
@@ -148,31 +178,47 @@ function sitioPrevio_(paso) {
   if (u) sitioPeligroso_(u);
 }
 
-/* Los 4 hallaron la página oficial de un trámite: si es https, sin riesgos y Google la revisó limpia, entra a la lista
-   que crece. → el juicio (sitioSeguroRed_) con nivel 'oficial' si ya lo era o si entró; aprendido: true si entró ahora. */
-function sitioOficialAprender_(host, de) {
-  var h = String(host || '').trim().replace(/^https?:\/\//i, '').split(/[\/?#]/)[0].toLowerCase().replace(/^www\./, '');
+/* El Plan del trámite halló la página oficial: si es https, sin riesgos, limpia en Google y no es un alojamiento compartido,
+   queda propuesta 2 h (se aprende si Juan aprueba el plan). → el juicio, con candidato: true si quedó propuesta. */
+function sitioOficialCandidato_(host) {
+  var h = sitioLimpio_(host);
+  if (!h) return sitioSeguro_('');
   var s = sitioSeguroRed_('https://' + h + '/');
-  if (s.nivel !== 'confiable' || s.lista !== 'limpio' || s.sitio.split('.').length < 2) return s;
-  var l = sitioOficialesExtra_().slice();
-  if (!l.some(function (x) { return x.s === s.sitio; })) {
-    l.push({ s: s.sitio, t: Date.now(), de: String(de || 'plan').slice(0, 20) });
-    sitioExtraGuardar_(l);
-    s.aprendido = true;
+  if (s.nivel === 'confiable' && s.lista === 'limpio' && !sitioCompartido_(h) && sitioExtraLeer_().q.indexOf(h) < 0) {
+    CacheService.getScriptCache().put('sgcand_' + h, '1', 7200);
+    s.candidato = true;
   }
-  s.nivel = 'oficial'; s.oficial = 'oficial';
   return s;
 }
-/* La lista que crece, para la app (el principal): [{ sitio, desde, de }] · quitar uno: → { ok, quitado } */
+/* Juan tocó «Empezar» en un plan con ese sitio: si estaba propuesto (sitioOficialCandidato_) y sigue limpio, entra a la
+   lista que crece. → true si entró ahora. */
+function sitioOficialAprender_(host, de) {
+  var h = sitioLimpio_(host), c = CacheService.getScriptCache();
+  if (!h || !c.get('sgcand_' + h)) return false;
+  var s = sitioSeguroRed_('https://' + h + '/');
+  if (s.nivel !== 'confiable' || s.lista !== 'limpio') return false;
+  c.remove('sgcand_' + h);
+  return sitioExtraCambiar_(function (o) {
+    if (o.q.indexOf(h) >= 0 || o.l.some(function (x) { return x.s === h; })) return false;
+    o.l.push({ s: h, t: Date.now(), de: String(de || 'plan').slice(0, 20) });
+    return true;
+  }) === true;
+}
+/* La lista que crece, para la app (el principal): [{ sitio, desde, de }] · quitar uno: → { ok, quitado, lista } */
 function sitioOficialesVer_() {
   return sitioOficialesExtra_().map(function (x) {
     return { sitio: x.s, desde: x.t && typeof llaveFecha_ === 'function' ? llaveFecha_(x.t) : '', de: x.de || '' };
   });
 }
 function sitioOficialQuitar_(host) {
-  var h = String(host || '').trim().toLowerCase().replace(/^www\./, ''), l = sitioOficialesExtra_();
-  var r = l.filter(function (x) { return x.s !== h; });
-  if (r.length === l.length) return { ok: false, error: 'Ese sitio no está en la lista que crece.' };
-  sitioExtraGuardar_(r);
-  return { ok: true, quitado: h, lista: sitioOficialesVer_() };
+  var h = sitioLimpio_(host);
+  if (!h) return { ok: false, error: 'Dime el sitio (por ejemplo, sede.ejemplo.es).' };
+  var r = sitioExtraCambiar_(function (o) {
+    var n = o.l.length; o.l = o.l.filter(function (x) { return x.s !== h; });
+    if (o.l.length === n) return { ok: false, error: 'Ese sitio no está en la lista que crece.' };
+    if (o.q.indexOf(h) < 0) o.q.push(h);   // uno que Juan quitó no vuelve a entrar solo
+    return { ok: true, quitado: h };
+  });
+  if (r && r.ok) r.lista = sitioOficialesVer_();
+  return r;
 }

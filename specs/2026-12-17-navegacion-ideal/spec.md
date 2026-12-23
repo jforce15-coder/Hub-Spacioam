@@ -58,8 +58,8 @@ en la pantalla de Los 4 (los apaga a todos y se retoman desde la Base).
   afuera → **tinta** (Juan, 20-dic-2026, P2 «A»): Google Safe Browsing con la llave GOOGLE_SAFE_BROWSING_KEY (Decisión 180).
 - De dónde sale la lista de sitios oficiales por país y trámite → regla de dominios del gobierno (.gob, .gov, .gouv, gov.uk,
   europa.eu…) más una lista corta fija (Agencia Tributaria, Seguridad Social, BOE, SEPE, DGT, Policía; el Cervantes como
-  autorizado para el examen de la nacionalidad). Quién la amplía → **tinta** (Juan, 20-dic-2026, P2 «A»): crece sola con la
-  página oficial que halla el Plan del trámite, si es https, sin riesgos y Google la revisó limpia (Decisión 180).
+  autorizado para el examen de la nacionalidad). Quién la amplía → **tinta** (Juan, 20-dic-2026, P2 «A»): crece con la
+  página oficial que halla el Plan del trámite cuando Juan aprueba el plan, si es https, sin riesgos y limpia en Google (Decisión 180).
 - Cómo se ve la tarjeta de «página no segura» → **tinta** (Juan eligió «B · Pantalla completa» en el banco, 17-dic-2026):
   tapa toda la página con «Mejor no entres aquí», el sitio, sus riesgos, «Volver a lo seguro» · «Entiendo los riesgos, entrar».
 - Renombrar «Navegador de Alma» a «Find by ALMA» en los textos que Juan ya ve → **niebla**: ver P1. Hoy solo los textos

@@ -120,11 +120,17 @@ function tramitePlanPedir_(adm, que) {
   var o = tramiteLeer_(j);
   if (!o) return { ok: false, error: 'No pude calcular los pasos ahora. Prueba otra vez o díselo a Los 4 sin plan.' };
   var v = tramitePasos_(o.pasos); if (!v.ok) return v;
-  /* La página oficial que hallaron entra a la lista que crece si es https, sin riesgos y Google la revisó limpia
-     (sitioOficialAprender_ en sitioseguro.js). Decisión 180 (docs/decisiones/180-lista-de-sitios-peligrosos.md) */
-  var of = String(o.oficial || '').trim() ? sitioOficialAprender_(o.oficial, 'plan') : null;
-  return { ok: true, plan: { que: que, pasos: v.pasos, oficial: of && of.nivel === 'oficial' ? of.sitio : '',
+  /* La página oficial que hallaron queda propuesta para la lista que crece si es https, sin riesgos, limpia en Google y
+     no es un alojamiento compartido; entra cuando Juan aprueba el plan (sitioOficialCandidato_ en sitioseguro.js). Decisión 180 (docs/decisiones/180-lista-de-sitios-peligrosos.md) */
+  var of = String(o.oficial || '').trim() ? sitioOficialCandidato_(o.oficial) : null;
+  return { ok: true, plan: { que: que, pasos: v.pasos, oficial: of && (of.nivel === 'oficial' || of.candidato) ? of.sitio : '',
     que_sigue: (v.pasos.some(function (p) { return p.previo; }) ? 'Los pasos previos van primero: al tocar «Empezar», Los 4 los empiezan de inmediato mientras preparan lo demás. ' : '') + 'Revisa los pasos: puedes quitar, cambiar o agregar. Al tocar «Empezar», Los 4 abren la primera página. Sigue aunque cierres la app.' } };
+}
+/* Juan aprobó el plan («Empezar»): el sitio propuesto como oficial que siguió en sus pasos entra a la lista que crece.
+   Decisión 180 (docs/decisiones/180-lista-de-sitios-peligrosos.md) */
+function tramiteAprenderOficial_(pasos) {
+  if (typeof sitioOficialAprender_ !== 'function') return;
+  (pasos || []).forEach(function (p) { if (p && p.sitio && p.nivel === 'confiable') { try { sitioOficialAprender_(p.sitio, 'plan'); } catch (e) { console.error('tramiteAprenderOficial_: ' + e); } } });
 }
 /* Cupo por hora y por persona (CacheService: se borra solo). */
 function tramiteCupo_(email) {

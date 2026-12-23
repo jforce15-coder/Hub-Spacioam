@@ -154,7 +154,7 @@ function cajaRed(llave, malos) {
 }
 const sin = cajaRed('', {});
 ok(sin.sitioSeguroRed_('https://es.wikipedia.org/').nivel === 'confiable' && sin.sitioSeguroRed_('https://es.wikipedia.org/').lista === 'sin_revisar' && sin.llamadas() === 0, 'sin llave: quedan las reglas de siempre y no se llama a Google');
-ok(sin.sitioOficialAprender_('extranjeros.example.org', 'plan').nivel === 'confiable' && sin.sitioOficialesVer_().length === 0, 'sin llave no se aprende ningún sitio oficial');
+ok(!sin.sitioOficialCandidato_('extranjeros.example.org').candidato && sin.sitioOficialAprender_('extranjeros.example.org', 'plan') === false && sin.sitioOficialesVer_().length === 0, 'sin llave no se propone ni se aprende ningún sitio oficial');
 const red = cajaRed('k'.repeat(30), { 'cobro-rapido.com': 'SOCIAL_ENGINEERING', 'sede.ejemplo.gob.es': 'MALWARE' });
 const mal = red.sitioSeguroRed_('https://cobro-rapido.com/pagar');
 ok(mal.nivel === 'no_seguro' && mal.lista === 'peligroso' && /lista de sitios peligrosos/.test(mal.riesgos[0]) && /estafa/.test(mal.riesgos[0]), 'un sitio en la lista de Google es no seguro y su primer riesgo lo dice en simple');
@@ -170,13 +170,23 @@ const nr = red.sesEncolar_(sr, T0, 'navegador', { accion: 'abrir', datos: { url:
 ok(!nr.ok && nr.inseguro && /lista de sitios peligrosos/.test(nr.error), 'la pestaña de agente no abre un sitio de la lista de Google');
 const pr = red.sesPedirPermiso_(sr, 'navegador', T0, { sitio: 'https://cobro-rapido.com/pagar' });
 ok(pr.ok && pr.pedido.alcance === 'sitio:cobro-rapido.com', 'si no hay otro, el agente pide el sí de Juan para ese sitio con el riesgo de Google');
-const ap = red.sitioOficialAprender_('https://www.inclusion-ejemplo.es/tramites', 'plan');
-ok(ap.nivel === 'oficial' && ap.aprendido && red.sitioSeguro_('https://inclusion-ejemplo.es/x').nivel === 'oficial', 'la página oficial que hallan Los 4 (https, sin riesgos, limpia en Google) entra a la lista y cuenta como oficial');
-ok(!red.sitioOficialAprender_('inclusion-ejemplo.es', 'plan').aprendido && red.sitioOficialesVer_().length === 1, 'un sitio que ya está no se repite');
-ok(red.sitioOficialAprender_('cobro-rapido.com', 'plan').nivel === 'no_seguro' && red.sitioOficialAprender_('tramites-gob-es.com', 'plan').nivel === 'no_seguro' && red.sitioOficialesVer_().length === 1, 'nunca se aprende uno de la lista de Google ni uno que se hace pasar por el gobierno');
+ok(red.sitioOficialAprender_('inclusion-ejemplo.es', 'plan') === false, 'un sitio que nadie propuso no entra a la lista');
+const cand = red.sitioOficialCandidato_('https://www.inclusion-ejemplo.es/tramites');
+ok(cand.candidato && cand.nivel === 'confiable' && red.sitioOficialesVer_().length === 0, 'la página oficial que halla el plan queda propuesta, todavía sin entrar');
+red.tramiteAprenderOficial_(red.tramitePasos_([{ t: 'Abrir la sede del trámite', sitio: 'inclusion-ejemplo.es' }]).pasos);
+const ya = red.sitioSeguro_('https://inclusion-ejemplo.es/x');
+ok(ya.nivel === 'oficial' && ya.oficial === 'aprendido' && red.sitioOficialesVer_().length === 1, 'al aprobar Juan el plan («Empezar») entra a la lista y cuenta como oficial');
+ok(red.sitioSeguro_('https://cita.inclusion-ejemplo.es/').nivel === 'confiable', 'cuenta solo el sitio exacto, nunca sus subdominios');
+red.sitioOficialCandidato_('inclusion-ejemplo.es');
+ok(red.sitioOficialAprender_('inclusion-ejemplo.es', 'plan') === false && red.sitioOficialesVer_().length === 1, 'un sitio que ya está no se repite');
+ok(!red.sitioOficialCandidato_('cobro-rapido.com').candidato && !red.sitioOficialCandidato_('tramites-gob-es.com').candidato, 'nunca se propone uno de la lista de Google ni uno que se hace pasar por el gobierno');
+ok(!red.sitioOficialCandidato_('cita-previa.github.io').candidato && !red.sitioOficialCandidato_('sites.google.com').candidato, 'nunca se propone un alojamiento compartido (github.io, google.com…)');
 const cae = cajaRed('k'.repeat(30), 'caido');
-ok(cae.sitioSeguroRed_('https://es.wikipedia.org/').nivel === 'confiable' && cae.sitioOficialAprender_('es.wikipedia.org').nivel === 'confiable', 'si Google no contesta: quedan las reglas y no se aprende nada');
-const q = red.sitioOficialQuitar_('inclusion-ejemplo.es');
-ok(q.ok && q.lista.length === 0 && red.sitioSeguro_('https://inclusion-ejemplo.es/x').nivel === 'confiable' && !red.sitioOficialQuitar_('nada.es').ok, 'el principal quita un sitio de la lista y deja de contar como oficial');
+ok(cae.sitioSeguroRed_('https://es.wikipedia.org/').nivel === 'confiable' && !cae.sitioOficialCandidato_('sede-ejemplo.es').candidato, 'si Google no contesta: quedan las reglas y no se propone nada');
+const q = red.sitioOficialQuitar_('https://www.inclusion-ejemplo.es/tramites');
+ok(q.ok && q.lista.length === 0 && red.sitioSeguro_('https://inclusion-ejemplo.es/x').nivel === 'confiable' && !red.sitioOficialQuitar_('nada.es').ok, 'el principal quita un sitio (con la dirección completa o el dominio) y deja de contar como oficial');
+ok(!red.sitioOficialCandidato_('inclusion-ejemplo.es').candidato, 'un sitio que Juan quitó no vuelve a proponerse solo');
+for (let i = 0; i < 120; i++) { red.CacheService.getScriptCache().put('sgcand_s' + i + '.es', '1'); red.sitioOficialAprender_('s' + i + '.es'); }
+ok(red.sitioOficialesVer_().length === 80 && red.PropertiesService.getScriptProperties().getProperty('SITIO_OFICIALES_EXTRA').length < 9000, 'la lista tiene tope (80) y cabe en una propiedad');
 
 process.exit(fallo);

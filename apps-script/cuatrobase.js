@@ -35,6 +35,7 @@ var CUATRO_BASE_MOTIVOS_ = {
   modal: 'Una ventana tapaba la página y no supo cerrarla.',
   errores: 'La página falló ' + CUATRO_BASE_ERRORES_ + ' veces seguidas.',
   sin_avance: 'Lleva varios minutos sin avanzar.',
+  limite: 'Dio muchos pasos seguidos y no terminó: Juan decide si sigue.',
   manual: 'Juan lo reinició.',
   resuelto: 'La sesión lo resolvió: ya no hace falta.',
   apagado: 'Se acabó su hora encendida antes de terminar.'
@@ -71,7 +72,7 @@ function cuatroReiniciar_(e, ahora, rol, motivo) {
   if (!a || !cuatroActivo_(a)) return { ok: false, error: 'Ese agente no tiene nada a medias.' };
   motivo = CUATRO_BASE_MOTIVOS_[motivo] ? motivo : 'manual';
   var ped = cuatroPedido_(e, a.pedido), pt = cuatroPlanParte_(ped, a.parte);
-  var reintentar = !!pt && motivo !== 'prohibido' && motivo !== 'resuelto' && (Number(pt.reintentos) || 0) < CUATRO_BASE_REINTENTOS_;
+  var reintentar = !!pt && motivo !== 'prohibido' && motivo !== 'resuelto' && motivo !== 'limite' && (Number(pt.reintentos) || 0) < CUATRO_BASE_REINTENTOS_;
   var tenia = [a.paso ? a.paso + ' (' + (Number(a.progreso) || 0) + ' %)' : '', a.nota || ''].filter(Boolean).join(' · ');
   var que = motivo === 'resuelto' ? 'resuelto' : reintentar ? 'reintentar' : 'parcial';
   var inf = cuatroInforme_(e, ahora, a, 'reiniciado', { hecho: tenia, pendiente: que === 'resuelto' ? '' : a.objetivo,
@@ -88,7 +89,7 @@ function cuatroReiniciar_(e, ahora, rol, motivo) {
   if (sig) cuatroEmpezar_(e, ahora, sig, rol);
   base.siguiente = sig ? cuatroCorta_(sig.objetivo, CUATRO_BASE_TEXTO_) : '';
   base.cola = e.cola.filter(function (x) { return x.rol !== 'coordinador'; }).slice(0, CUATRO_BASE_COLA_).map(function (x) { return cuatroCorta_(x.objetivo, 70); });
-  return { ok: true, rol: rol, informe: inf, ref: ref, que: que, siguiente: base.siguiente, url: cuatroBaseUrl_(base, ahora) };
+  return { ok: true, rol: rol, pedido: base.pedido, motivo: motivo, informe: inf, ref: ref, que: que, siguiente: base.siguiente, url: cuatroBaseUrl_(base, ahora) };
 }
 /* La dirección de la Base: lo que muestra va en el # (el navegador no lo manda al servidor). */
 function cuatroBaseUrl_(b, ahora) {
@@ -111,10 +112,11 @@ function cuatroBaseAccion_(e, ahora, que, pedidoId, parteId, topes, por) {
     return { ok: true, que: 'Quedó por hecha.' };
   }
   if (pt.estado === 'trabada' && ped.estado === 'en_curso' && !e.cola.some(function (c) { return c.pedido === pedidoId && c.parte === parteId; })) {
-    pt.estado = 'libre'; pt.dueno = ''; delete pt.parcial;
+    pt.estado = 'libre'; pt.dueno = ''; pt.pasos = 0; delete pt.parcial;
     e.cola.push({ pedido: pedidoId, rol: pt.rol, objetivo: pt.objetivo || ped.objetivo, creado: ahora, parte: pt.id });
     return { ok: true, que: 'Vuelve a la cola.' };
   }
+  if (ped.estado === 'hecho' || ped.estado === 'cancelado') return { ok: false, error: 'Ese pedido ya se cerró. Si quieres que sigan, pídeselo de nuevo.' };
   return { ok: true, que: 'Sigue con lo siguiente.' };
 }
 

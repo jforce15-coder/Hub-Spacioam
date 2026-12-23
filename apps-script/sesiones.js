@@ -270,6 +270,17 @@ function sesCarril_(s, lat, ahora, rol, ctx, ocupados) {
 function sesEntregadoS_(acc) { return acc === 'descargar' ? 220 : acc === 'adjuntar' ? 120 : SES_ENTREGADO_S_; }
 /* volvio: el aparato vuelve a latir después de estar inactivo; lo que esperó más de SES_DEVUELVE_S_ sale con reencolado
    (su fila «reencolado» antes de «entregado»: el tiempo dormido no cuenta como freno). */
+/* Dos acciones nuevas en el mismo sitio salen con al menos SES_PAUSA_SITIO_MS_ entre una y otra, también si son de dos
+   agentes: la segunda sale en el latido siguiente. Un agente solo no lo nota (ejecutar y pensar tarda más). Leer no cuenta.
+   El ritmo de la app sigue aparte. */
+var SES_PAUSA_SITIO_MS_ = 2000, SES_PAUSA_ACC_ = ['abrir', 'atras', 'tocar', 'escribir', 'adjuntar'];
+function sesPausaSitio_(s, R, p, ap, ahora) {
+  if (p.a || SES_PAUSA_ACC_.indexOf(p.accion) < 0) return false;
+  var h = sesSitio_(p.accion === 'abrir' ? (p.datos || {}).url : sesUrlDe_(R, ap)), sit = {}; if (!h) return false;
+  Object.keys(s.sit || {}).forEach(function (k) { var d = ahora - s.sit[k]; if (d >= 0 && d < SES_PAUSA_SITIO_MS_) sit[k] = s.sit[k]; });
+  s.sit = sit; if (sit[h]) return true;
+  sit[h] = ahora; return false;
+}
 function sesEntregar_(s, ap, ahora, roles, volvio) {
   var out = [];
   SES_ROLES_.forEach(function (k) {
@@ -285,6 +296,7 @@ function sesEntregar_(s, ap, ahora, roles, volvio) {
       if (!p.ap) { if (R.pasos.some(function (q) { return q !== p && q.ap === ap; })) return; p.ap = ap; R.carril = ap; }
       if (!recon && p.a === ap && ahora - Number(p.te || 0) < sesEntregadoS_(p.accion) * 1000) return;
       if (!recon && !p.a && p.nd && ahora - Number(p.nd) < SES_NO_DISP_S_ * 1000) return;   // la app lo devolvió al fondo hace poco
+      if (sesPausaSitio_(s, R, p, ap, ahora)) return;
       var otra = !recon && p.a === ap, dormido = !recon && !p.a && !!volvio && ahora - Number(p.ts || 0) >= SES_DEVUELVE_S_ * 1000;
       p.a = ap; p.te = ahora;
       var o = { id: p.id, rol: k, accion: p.accion, datos: p.datos }; if (otra) o.reentrega = true; if (dormido) o.reencolado = true;
@@ -393,8 +405,21 @@ function sesFila_(ahora, rol, ap, tipo, paso, res, id, motivo) {
    sitio }, necesita_permiso, que, archivo: { id, nombre, bytes }, archivos, enlaces }. → { ok, rol, ref, dato (lo que le
    llega al agente), privada, permiso, fila } o { ok: false, error }. */
 /* vivos (opcional): los aparatos que laten, para reencolar un paso que la app devolvió con no_disponible. */
+/* Lo que se ve en una página se tacha antes de guardarlo o de dárselo al agente: las llaves (cuatroTaparLlaves_) y las
+   tarjetas, con la única función que las tacha (secretosDatos_, secretos.js). En una dirección web solo se mira lo que va
+   después de «?» o «#»: el camino lleva el número del anuncio y con él se abre la página y vale el permiso. */
+function sesTapar_(v) {
+  v = typeof cuatroTaparLlaves_ === 'function' ? cuatroTaparLlaves_(v || {}) : (v || {});
+  if (typeof secretosDatos_ !== 'function') return v;
+  return (function ver(x) {
+    if (typeof x === 'string' && /^https?:\/\/\S+$/i.test(x)) { var c = x.search(/[?#]/); return c < 0 ? x : x.slice(0, c) + secretosDatos_(x.slice(c)); }
+    if (Array.isArray(x)) return x.map(ver);
+    if (x && typeof x === 'object') { var o = {}; Object.keys(x).forEach(function (k) { o[k] = ver(x[k]); }); return o; }
+    return secretosDatos_(x);
+  })(v);
+}
 function sesResultado_(s, ap, r, ahora, vivos) {
-  r = typeof cuatroTaparLlaves_ === 'function' ? cuatroTaparLlaves_(r || {}) : (r || {});   // una llave a la vista nunca se guarda ni llega al modelo (Decisión 116 (docs/decisiones/116-los-4-bloquean-el-valor-de-una-llave.md))
+  r = sesTapar_(r);   // una llave a la vista nunca se guarda ni llega al modelo (Decisión 116 (docs/decisiones/116-los-4-bloquean-el-valor-de-una-llave.md))
   var rol = null, p = null;
   SES_ROLES_.forEach(function (k) { s.roles[k].pasos.forEach(function (q) { if (q.id === String(r.id || '')) { rol = k; p = q; } }); });
   if (!rol) return { ok: false, error: 'Ese paso ya no está (se canceló o venció).' };
@@ -531,7 +556,7 @@ function sesPedidoDe_(ce, rol) {
 }
 function sesNombre_(rol) { var r = typeof cuatroRol_ === 'function' ? cuatroRol_(rol) : null; return r && r.nombre || rol; }
 function sesCorregir_(rol, texto) {
-  var t = String(texto == null ? '' : texto).replace(/<\s*\/?\s*datos_web\s*>/gi, ' ').replace(/\s+/g, ' ').trim(), nombre = sesNombre_(rol);
+  var t = String(texto == null ? '' : texto).replace(/datos_web/gi, 'datos web').replace(/\s+/g, ' ').trim(), nombre = sesNombre_(rol);
   if (SES_ROLES_.indexOf(rol) < 0) return { ok: false, error: 'rol: ' + SES_ROLES_.join(', ') };
   if (t.length < SES_CORREGIR_MIN_) return { ok: false, error: 'Dime qué quieres que cambie.' };
   if (t.length > SES_CORREGIR_MAX_) return { ok: false, error: 'Es muy largo: dilo en una o dos frases.' };
@@ -540,6 +565,7 @@ function sesCorregir_(rol, texto) {
   if (!ped || typeof cuatroLContextoSumar_ !== 'function') return { ok: false, error: 'El ' + nombre + ' no tiene una tarea ahora: pídesela a Los 4 desde su pregunta.' };
   cuatroLContextoSumar_(ped.id, 'Juan corrigió al ' + nombre, 'Corrección de Juan para el ' + nombre + ' (manda sobre el plan y sobre lo que venías haciendo): «' + t + '»');
   sesAnotar_(rol, 'Juan corrigió: «' + sesCorta_(t, 70) + '»', 'juan');
+  sesJuanEntro_(rol);
   var desperto = sesDespertarPersona_(rol, { correccion: t, nota: 'Juan te corrigió: «' + t + '». Cambia el rumbo con eso y sigue.' });
   if (typeof cuatroTicProgramar_ === 'function') cuatroTicProgramar_(CUATRO_L_YA_MS_);
   return { ok: true, desperto: desperto, que: 'Se lo dije al ' + nombre + ': cambia el rumbo en su próximo paso.' };
@@ -694,15 +720,13 @@ function sesBitacora_(filas) {
 function sesCuatroEstado_() { try { return cuatroLeer_(CUATRO_PROP_); } catch (e) { return null; } }
 function sesActivos_(ce) { return !!(ce && ce.agentes && SES_ROLES_.some(function (k) { var a = ce.agentes[k]; return a && (a.estado === 'trabajando' || a.estado === 'durmiendo'); })); }
 
-/* Despertar a un agente que dormía esperando (pagina, persona o aprobacion) con lo que llegó, y un tic ya. */
+/* Juan intervino en lo de ese agente: su cuenta de pasos seguidos vuelve a 0 (cuatroPasosCuenta_). */
+function sesJuanEntro_(rol) { cuatroCon_(CUATRO_PROP_, function (e) { var a = e.agentes[rol]; if (a) cuatroPasosDe_(e, a).pasos = 0; return {}; }); }
+/* Despertar a un agente que dormía esperando (pagina, persona o aprobacion) con lo que llegó. */
 function sesDespertar_(que, ref, dato) {
   if (typeof cuatroCon_ !== 'function' || !ref || /^prueba-/.test(ref)) return { ok: false };
-  var w = cuatroCon_(CUATRO_PROP_, function (e, ahora) { return cuatroDespertar_(e, ahora, { que: que, ref: ref, dato: dato }, cuatroPrecio_); });
-  if (w.ok) {
-    try { var t = cuatroLTrabajo_(); t.desp[w.rol] = { nota: w.encargo.nota, llego: w.encargo.llego }; cuatroLTrabajoGuardar_(t); } catch (e) { console.error('sesDespertar_: ' + e); }
-    cuatroTicProgramar_(CUATRO_L_YA_MS_);
-  }
-  return w;
+  /* cuatroCon_ deja el disparador de respaldo; la app pide el turno ya (turno: true → cuatro { arrancar: 1 }). */
+  return cuatroCon_(CUATRO_PROP_, function (e, ahora) { return cuatroLDespertarCon_(e, ahora, { que: que, ref: ref, dato: dato }); });
 }
 /* El agente que dormía esperando su página pasa a esperar a Juan (pantalla privada o permiso). */
 function sesDormirEn_(ref, que, nuevaRef) {
@@ -732,11 +756,19 @@ function sesHerramienta_(rol, inp, ctx) {
   if (!SES_APARATOS_.some(function (a) { return sesLate_(lat, a, ahora, SES_SUELTA_S_); }))
     return { ok: false, sin_aparato: true, error: 'Ninguna app de Alma ni pestaña de Safari está abierta ahora: ' + (rol === 'navegador' ? 'usa safari (respaldo).' : rol === 'buscador' ? 'usa web_search.' : 'entrega lo que tienes.') };
   var ce = sesCuatroEstado_(), ocupados = ce && ce.agentes ? SES_ROLES_.filter(function (k) { var a = ce.agentes[k]; return a && (a.estado === 'trabajando' || a.estado === 'durmiendo'); }) : [];
-  var r = sesCon_(function (s, t) {
-    var ap = sesCarril_(s, lat, t, rol, ctx, ocupados), e = sesEncolar_(s, t, rol, v.paso, null, ap);
-    if (e.ok) { s.roles[rol].parte = ctx.parte || ''; sesHist_(s, rol, inp.paso || sesPasoCorto_(v.paso), t, 'pestana'); }
-    return e;
-  });
+  /* ctx.dormir corre en el mismo candado: si el agente no puede dormir, su paso no queda en la cola. La bitácora (la hoja,
+     lenta) va después de soltarlo. */
+  var r = conCandado_(function () {
+    var q = sesCon_(function (s, t) {
+      var ap = sesCarril_(s, lat, t, rol, ctx, ocupados), e = sesEncolar_(s, t, rol, v.paso, null, ap);
+      if (e.ok) { s.roles[rol].parte = ctx.parte || ''; sesHist_(s, rol, inp.paso || sesPasoCorto_(v.paso), t, 'pestana'); }
+      return e;
+    });
+    var w = q.ok && ctx.dormir ? ctx.dormir(q) : { ok: true };
+    if (w.ok) return q;
+    sesCon_(function (s) { return { ok: sesCancelar_(s, q.id) }; });
+    return { ok: false, error: w.error };
+  }, { espera: 10000 });
   if (r.ok) sesBitacora_([sesFila_(r.ahora, rol, r.ap, 'paso', sesPasoCorto_(v.paso), 'en cola', r.pid)]);
   return { ok: r.ok, id: r.id, ap: r.ap, error: r.error };
 }
@@ -782,7 +814,9 @@ function sesVencer_(ce) {
    { op: 'latido', aparato, version, seguro, bandeja, estado: activa | al_fondo } → { turno, tuyo, pasos, cada, vista } · { op: 'resultado', aparato,
    …resultado } · { op: 'listo', rol } · { op: 'permiso', rol, si } · { op: 'compra', rol, si } · { op: 'reiniciar', rol } ·
    { op: 'base', rol, que: seguir | hecha, pedido, parte } · { op: 'mano', rol, si, url } · { op: 'corregir', rol, texto } ·
-   { op: 'ver' } ── */
+   { op: 'ver' }.
+   turno: true en la respuesta = un agente despertó con eso: la app pide su turno ya, en otra petición y sin esperar la
+   respuesta: { action: 'cuatro', arrancar: 1 } (cuatroApi_; el contrato, en la Decisión 079). ── */
 function sesionesApi_(ses, b) {
   b = b || {};
   var adm = typeof cuatroPrincipal_ === 'function' ? cuatroPrincipal_(ses) : null;
@@ -880,13 +914,14 @@ function sesOp_(adm, b, rolSafari) {
     /* La app al fondo: queda inactiva hasta su próximo latido (no recibe pasos nuevos) y el agente sigue durmiendo. */
     if (res.no_disponible) { try { CacheService.getScriptCache().remove('ses_lat_' + ap); } catch (e) {} return { ok: true, no_disponible: true }; }
     if (res.accion === 'tarjeta' && typeof tjaGastar_ === 'function') tjaGastar_(res.rol, !!(res.dato && res.dato.ok));   // una compra: se cuenta y va al Libro
-    if (/^prueba-/.test(res.ref || '')) sesPruebaGuardar_(res, ap, b);
+    if (/^prueba-/.test(res.ref || '')) sesPruebaGuardar_(res, ap, sesTapar_(b));
+    var wr = null;
     if (res.privada) {
       sesDormirEn_(res.ref, 'persona', 'listo-' + res.rol);
       sesAvisar_(adm, res.rol, res.privada.aviso, res.privada.aviso);
       if (activos && typeof cuatroTicProgramar_ === 'function') cuatroTicProgramar_(CUATRO_L_YA_MS_);   // ceder el lugar ya (cuatroCeder_), sin esperar al tic de 2 min
-    } else sesDespertar_('pagina', res.ref, res.dato);
-    return { ok: true, privada: !!res.privada };
+    } else wr = sesDespertar_('pagina', res.ref, res.dato);
+    return { ok: true, privada: !!res.privada, turno: !!(wr && wr.ok) };
   }
   if (op === 'listo' || (op === 'permiso' && !rolSafari)) {
     var rol = rolSafari || (SES_ROLES_.indexOf(String(b.rol || '')) >= 0 ? String(b.rol) : '');
@@ -900,14 +935,15 @@ function sesOp_(adm, b, rolSafari) {
       var xs = sesCon_(function (x, t) { sesHist_(x, rol, 'Juan dijo «Listo, sigue»: sigue en su pestaña de la app', t, 'listo'); return { ok: true, fila: sesFila_(t, rol, '', 'listo', 'safari', 'cancelado: sigue en la app') }; });
       sesBitacora_([xs.fila]);
       var ws = sesDespertar_('pagina', refSaf, { listo: true, safari_cancelado: true, nota: 'Juan tocó «Listo, sigue» en la app: la tarea del Safari quedó cancelada. Sigue desde tu pestaña de agente (herramienta pestana); si Juan inició sesión ahí, ya quedó guardada.' });
-      return { ok: true, despierto: !!(ws && ws.ok), vista: sesVista_(xs.s, sesCuatroEstado_(), sesLatidos_(), Date.now()) };
+      return { ok: true, despierto: !!(ws && ws.ok), turno: !!(ws && ws.ok), vista: sesVista_(xs.s, sesCuatroEstado_(), sesLatidos_(), Date.now()) };
     }
     var x2 = sesCon_(function (x, t) { return op === 'listo' ? sesListo_(x, rol, t) : sesPermiso_(x, rol, t, b.si === true); });
     if (!x2.ok) return { ok: false, error: x2.error };
     sesBitacora_([x2.fila]);
-    if (op === 'listo') sesDespertar_('persona', 'listo-' + rol, { listo: true, nota: 'Juan terminó la pantalla privada: vuelve a leer la página (el login queda guardado en tu pestaña).' });
-    else sesDespertar_('aprobacion', 'permiso-' + rol, { permiso: x2.si, que: x2.pedido.que, nota: x2.si ? 'Juan dijo sí para este anuncio por ' + SES_PERMISO_MIN_ + ' min: vuelve a tocar (el Hub pone el permiso).' : 'Juan dijo que no: no lo hagas y entrega lo que tienes.' });
-    return { ok: true, vista: sesVista_(x2.s, sesCuatroEstado_(), sesLatidos_(), Date.now()) };
+    var wl = null;
+    if (op === 'listo') wl = sesDespertar_('persona', 'listo-' + rol, { listo: true, nota: 'Juan terminó la pantalla privada: vuelve a leer la página (el login queda guardado en tu pestaña).' });
+    else wl = sesDespertar_('aprobacion', 'permiso-' + rol, { permiso: x2.si, que: x2.pedido.que, nota: x2.si ? 'Juan dijo sí para este anuncio por ' + SES_PERMISO_MIN_ + ' min: vuelve a tocar (el Hub pone el permiso).' : 'Juan dijo que no: no lo hagas y entrega lo que tienes.' });
+    return { ok: true, turno: !!(wl && wl.ok), vista: sesVista_(x2.s, sesCuatroEstado_(), sesLatidos_(), Date.now()) };
   }
   /* La Base de Los 4 (cuatrobase.js; Decisión 083 (docs/decisiones/083-base-de-los-4.md)): «Reiniciar» en la tarjeta del agente y «Seguir» o «Darla por hecha»
      desde la Base. Solo la app, con la sesión de Juan (nunca la pestaña de Safari). */
@@ -926,6 +962,7 @@ function sesOp_(adm, b, rolSafari) {
   /* Navegar a mano y la corrección de Juan: solo la app, con su sesión (nunca la pestaña de Safari). */
   if (op === 'mano' && !rolSafari) {
     var rm = String(b.rol || ''), xm = sesCon_(function (x, t) { return sesMano_(x, rm, b.si === true, String(b.url || ''), t); });
+    if (xm.ok) sesJuanEntro_(rm);
     if (!xm.ok) return { ok: false, error: xm.error };
     if (!xm.si) { sesManoContexto_(rm, xm.sitio); if (typeof cuatroTicProgramar_ === 'function') cuatroTicProgramar_(CUATRO_L_YA_MS_); }
     return { ok: true, si: xm.si, vista: sesVista_(xm.s, sesCuatroEstado_(), sesLatidos_(), Date.now()) };
@@ -940,6 +977,7 @@ function sesOp_(adm, b, rolSafari) {
   if (op === 'compra') {   // el sí del dueño a «Aprobar compra» (Decisión 071): solo con su sesión, nunca desde el Safari
     var rc = String(b.rol || ''); if (rolSafari || SES_ROLES_.indexOf(rc) < 0 || typeof tjaCompra_ !== 'function') return { ok: false, error: 'La compra la aprueba Juan desde la app.' };
     var tc = tjaCompra_(rc, b.si === true); if (tc.ok) sesBitacora_([sesFila_(Date.now(), rc, '', tc.si ? 'compra_si' : 'compra_no', 'Aprobar compra', '')]);
+    if (tc.despierto) tc.turno = true;
     return tc;
   }
   return { ok: true, vista: sesVista_(sesLeer_(), ce, sesLatidos_(), Date.now()) };

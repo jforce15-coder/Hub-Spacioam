@@ -123,8 +123,9 @@ function doPost(e) {
     const __kdl = typeof kindleFormulario_ === 'function' && kindleFormulario_(e); if (__kdl) return __kdl;   // Kindle: la llave en el cuerpo, nunca en la URL (kindle.js)
     const __kp = typeof kindlePantallaPost_ === 'function' && kindlePantallaPost_(e); if (__kp) return __kp;   // Kindle dormido (kindlepantalla.js)
     const props = PropertiesService.getScriptProperties();
-    const body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
+    let body = JSON.parse((e && e.postData && e.postData.contents) || '{}');
     const __mud = typeof trasladoEntregar_ === 'function' && trasladoEntregar_(body); if (__mud) return __mud;   // traslado a Workspace: entrega las Propiedades solo a alma@ (traslado.js)
+    const __mp = typeof metaPuertaFiltro_ === 'function' && metaPuertaFiltro_(body); if (__mp && __mp.cerrar) return ok_(__mp.cerrar); if (__mp && __mp.cuerpo) body = __mp.cuerpo;   // Puerta de los mensajes de Meta: la firma de Meta, antes que todo lo de Alma (metapuerta.js). Decisión 186 (docs/decisiones/186-puerta-de-los-mensajes-de-meta.md)
     cupoCanal_('Huéspedes');   // canal de la ejecución para el cupo de Google (cupo.js); abajo cambia según quién llama
     cupoFuncion_('doPost');    // la función que gasta, para «Uso» por función (hubApi_ y el webhook la precisan abajo)
     if (body.salud) return json_(saludAlma_());   // vigía (sin llave: solo dice si ALMA está viva)

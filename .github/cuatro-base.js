@@ -97,6 +97,8 @@ const paso = (e, t, rol, texto) => c.cuatroPaso_(e, t, topes, rol, { paso: texto
   ok(c.cuatroBaseAccion_(g, T0 + 3, 'seguir', c.cuatroPedido_(g, g.agentes.coordinador.pedido).id, 'pt1').que === 'Vuelve a la cola.' && g.cola.some(x => x.parte === 'pt1'), '«Seguir» con la parte trabada: vuelve a la cola una vez más');
   const pg = c.cuatroPlanParte_(c.cuatroPedido_(g, g.agentes.coordinador.pedido), 'pt1');
   ok(c.cuatroBaseAccion_(g, T0 + 4, 'hecha', g.agentes.coordinador.pedido, 'pt1').ok && pg.estado === 'hecha' && !g.cola.some(x => x.parte === 'pt1'), '«Darla por hecha»: la parte queda hecha y sale de la cola');
+  { const z = JSON.parse(JSON.stringify(g)), zp = c.cuatroPedido_(z, z.agentes.coordinador.pedido); zp.estado = 'hecho';
+    const zr = c.cuatroBaseAccion_(z, T0 + 5, 'seguir', zp.id, 'pt1'); ok(zr.ok === false && /ya se cerró/.test(zr.error), '«Seguir» con el pedido cerrado lo dice, no finge que sigue'); }
   const { e: h, p: hp } = armar();
   c.cuatroEsperar_(h, T0 + 1, 'buscador', { que: 'pagina', ref: 'T171226-140300-cd', nota: 'Pedí al Safari el correo; al volver, sigo con el certificado.' });
   const rp = c.cuatroCerrarPedido_(h, T0 + 2, hp, 'resuelto', 'La sesión ya trajo la lista.');

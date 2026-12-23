@@ -956,8 +956,8 @@ function vozInicio_(b) {
 
 /* Pausa antes del saludo, solo por teléfono (Juan, 23-dic-2026: «una vez que conecta la llamada se oye extraño porque Alma
    empieza de una vez a hablar»; medido: 0,15 s después de conectar). ElevenLabs no tiene una espera antes del primer mensaje
-   (initial_wait_time solo vale si va vacío, y entonces Alma no saluda): la pausa va como etiqueta del modelo expresivo, que la
-   actúa y no la lee. La app y la web no pasan por aquí: allá ya hay su propio saludo y su sonido de conexión. */
+   (initial_wait_time solo vale si va vacío, y entonces Alma no saluda): la pausa va como etiqueta del modelo expresivo; cómo
+   suena se mide en una llamada real. La app y la web no pasan por aquí: allá ya hay su propio saludo y su sonido de conexión. */
 var VOZ_PAUSA_SALUDO_ = '[pause] ';
 var VOZ_SALUDO_TEL_ = '¡Hola! Te saluda Alma, de Spacio A eme… Cuéntame, ¿en qué te ayudo?';   // quien llama sin identificar
 function vozSaludoTelefono_(out) {
@@ -1609,7 +1609,7 @@ function vozSinNotas_(t) { return String(t || '').replace(/\[[^\]\n]{1,40}\]/g, 
 function vozWebFicha_(adm, nom) {
   var t = 'LLAMADA DESDE LA APP DEL HUB DE SPACIO AM. Quien habla es ' + (adm.nombre || nom) + (adm.principal ? ', el administrador principal (caller_type juan)' : ', administrador del equipo') +
     '. Ya está identificado por su sesión: NO es huésped, aunque lookup_reservation no reconozca un número. Nunca le pidas reserva, nombre ni fecha y nunca uses con él los patrones de huésped («el equipo te escribirá», «te confirmamos por aquí mismo»).' +
-    ' Háblale como su compañera de trabajo de confianza: por su nombre, con energía, directa, cálida y resolutiva, en frases cortas. Para todo lo operativo (reservas, huéspedes, equipo, rutas, códigos, tareas, propiedades) usa la herramienta secretaria con su pedido completo.' + VOZ_FICHA_ADMIN_;
+    ' Háblale como su compañera de trabajo de confianza: por su nombre, serena, directa, cálida y resolutiva, en frases cortas. Para todo lo operativo (reservas, huéspedes, equipo, rutas, códigos, tareas, propiedades) usa la herramienta secretaria con su pedido completo.' + VOZ_FICHA_ADMIN_;
   try { t += paraClaudeNovedades_(adm); } catch (e) {}
   if ((typeof jornadaOn_ === 'function' && jornadaOn_()) || contextoReciente_(adm)) return t;   // vozInicio_ ya agrega la Conversación del día (jornada.js) o el contexto reciente
   try {

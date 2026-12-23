@@ -28,6 +28,10 @@ cupo de llamadas fue el 18-nov). Lo que paró a Claudio:
    60 pedidos quedaron en «fallo» por esto; el robot `para_claude_relanzar` los devuelve a la espera por sus ids.
    Tras el plan lleno sale un solo pedido de prueba (`claudioPlanEnDuda_`); con su «empecé» vuelve la tanda de 3. Al reenviar
    vuelve también la parte privada del Registro (`paraClaudePrivado_`), solo en la instrucción.
+   **El límite de uso de la cuenta de Claude** (22-dic-2026: la API respondió 400 hasta el 1-ene) es otro que el tope del Hub: mientras
+   dura la API no cuenta como libre. Cada llave tiene su marca (`IA_LIMITE`, el Hub; `CLAUDIO_LIMITE`, Claudio), porque no se sabe si
+   comparten límite; con el plan lleno sale un solo pedido de prueba cada 3 h, y un pedido que lo encontró a medias vuelve a la espera,
+   no a «fallo» (claudio.py manda `limite` con la fecha en que vuelve).
 3. **Reservas con su hora**: una reserva de más de 3 h (el workflow dura 2 h como mucho) se cobra como estimado (los US$3
    apartados, lo más que pudo costar) y deja de contar como «corriendo»; si el costo real llega tarde, lo reemplaza. Las de
    antes (solo el número) se miden por la hora del pedido, a las 48 h. El workflow reintenta el costo y el fallo 6 veces.

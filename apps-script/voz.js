@@ -959,7 +959,7 @@ function vozInicio_(b) {
    (initial_wait_time solo vale si va vacío, y entonces Alma no saluda): la pausa va como etiqueta del modelo expresivo; cómo
    suena se mide en una llamada real. La app y la web no pasan por aquí: allá ya hay su propio saludo y su sonido de conexión. */
 var VOZ_PAUSA_SALUDO_ = '[pause] ';
-var VOZ_SALUDO_TEL_ = '¡Hola! Te saluda Alma, de Spacio A eme… Cuéntame, ¿en qué te ayudo?';   // quien llama sin identificar
+var VOZ_SALUDO_TEL_ = '¡Hola! Te saluda Alma, de Spacio A eme… Cuéntame, ¿en qué te ayudo?';   // quien llama sin identificar: por teléfono manda esta frase, no la del agente en ElevenLabs
 function vozSaludoTelefono_(out) {
   var ov = out.conversation_config_override = out.conversation_config_override || {}, ag = ov.agent = ov.agent || {};
   var s = String(ag.first_message || VOZ_SALUDO_TEL_);
@@ -1537,7 +1537,8 @@ function vozLlamar_(tel, motivo) {
   }
   var p = PropertiesService.getScriptProperties(), key = p.getProperty('ELEVENLABS_KEY'), agente = p.getProperty('ELEVENLABS_AGENT_ID'), phone = vozPhoneId_();
   if (!phone) return { ok: false, error: 'No encontré el número de WhatsApp en ElevenLabs (ELEVENLABS_PHONE_ID).' };
-  var ini = {}; try { ini = vozSaludoTelefono_(vozInicio_({ caller_id: tel, saliente: true })); delete ini._tipo; delete ini._pasos; } catch (e) {}
+  var ini = {}; try { ini = vozInicio_({ caller_id: tel, saliente: true }); delete ini._tipo; delete ini._pasos; } catch (e) {}
+  ini = vozSaludoTelefono_(ini);   // la pausa, también si la ficha falló
   if (motivo) { ini.dynamic_variables = ini.dynamic_variables || {}; ini.dynamic_variables.quien_llama = (ini.dynamic_variables.quien_llama || '') + '\n\nESTA LLAMADA LA HACES TÚ (saliente). Motivo: ' + motivo; }
   var r = uf_('https://api.elevenlabs.io/v1/convai/sip-trunk/outbound-call', { method: 'post', contentType: 'application/json', muteHttpExceptions: true, headers: { 'xi-api-key': key },
     payload: JSON.stringify({ agent_id: agente, agent_phone_number_id: phone, to_number: '+' + tel, conversation_initiation_client_data: ini }) });

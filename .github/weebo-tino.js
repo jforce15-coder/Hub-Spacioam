@@ -90,7 +90,7 @@ ok(T.e.map(x => x.tag).sort().join() === permitidas && T.e.every(x => x.descript
 const saluda = o => T.s(o).conversation_config_override.agent.first_message;
 ok(saluda({ conversation_config_override: { agent: { first_message: '¡Hola, Ana!' } } }) === '[pause] ¡Hola, Ana!' && /^\[pause\] ¡Hola! Te saluda Alma/.test(saluda({})), 'Por teléfono Alma respira antes del saludo, también con quien no conoce');
 { const o = T.s({ dynamic_variables: { quien_llama: 'x' } }); T.s(o); ok(o.conversation_config_override.agent.first_message.split('[pause]').length === 2 && o.dynamic_variables.quien_llama === 'x', 'La pausa va una sola vez y no toca la ficha'); }
-ok((v.match(/vozSaludoTelefono_\(vozInicio_\(/g) || []).length === 2 && (v.match(/vozSaludoTelefono_\(/g) || []).length === 3, 'La pausa va en la llamada que entra y en la que sale; nunca en la app ni en la web');
+ok(/out = vozSaludoTelefono_\(vozInicio_\(body\)\)/.test(v) && /saliente: true \}\);[^\n]*\n  ini = vozSaludoTelefono_\(ini\);/.test(v) && (v.match(/vozSaludoTelefono_\(/g) || []).length === 3, 'La pausa va en la llamada que entra y en la que sale; nunca en la app ni en la web');
 const def = v.slice(v.indexOf('function vozMostrarGif_'), v.indexOf('function vozMostrarGif_') + 1500);
 ok(/type: 'client', name: 'mostrar_gif', expects_response: false/.test(def) && /vozMostrarGif_\(\)/.test(v.replace(def, '')), 'mostrar_gif: herramienta de cliente, sin respuesta, en la lista de la voz');
 

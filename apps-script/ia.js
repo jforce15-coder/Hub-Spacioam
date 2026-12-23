@@ -6,7 +6,9 @@
      2. El MISMO Claude por Google Cloud (Vertex AI), con la cuenta de servicio que ya usa el cerebro (BQ_CUENTA y
         BQ_PROYECTO, cerebro.js): ninguna llave nueva, otra cuenta y otro cobro, otros servidores. Misma Alma, mismas
         herramientas: el cuerpo es el de la API de Claude con tres ajustes (iaCuerpoVertex_).
-     3. Modo mínimo honesto: si los dos fallan, el chat no se queda mudo: Alma lo dice, guarda el pedido (IA_COLA) y lo
+     3. El cerebro de respaldo (cerebroabierto.js): una pregunta suelta de un administrador, sin nada de huéspedes, la contesta un
+        modelo abierto en Google y la revisan los supervisores. Decisión 185 (docs/decisiones/185-cerebro-de-respaldo-con-supervisores.md)
+     4. Modo mínimo honesto: si eso tampoco, el chat no se queda mudo: Alma lo dice, guarda el pedido (IA_COLA) y lo
         termina sola cuando vuelve (iaColaRetomar, un disparador); el resultado llega a Pendientes como lo de segundo plano.
         Si ya había hecho algo, guarda el turno con sus resultados y sigue desde ahí (iaRetomaGuardar_; IA_RETOMA = 0 lo apaga).
      Más adelante (el Mac mini): un peldaño local con modelos gratuitos. Gemini no entra (Juan, 3-dic-2026).
@@ -357,6 +359,13 @@ function iaMensajesVarios_(cuerpos, opc) {
    solo no se guarda nunca, para no hacerlo dos veces). est: { system, herr } del turno, para seguirlo donde quedó. Con la guardia
    de envíos: se guardan las palabras de Juan de ese turno, no lo que escribió la voz. */
 function iaSinCerebro_(adm, ctx, msgs, est) {
+  /* Antes de la cola, el cerebro de respaldo (cerebroabierto.js): si pasa sus revisiones, esa es la respuesta; si solo se pudo comprobar
+     una parte, va esa parte y el pedido entero espera igual. Decisión 185 (docs/decisiones/185-cerebro-de-respaldo-con-supervisores.md) */
+  var ab = typeof abiertoTurno_ === 'function' ? abiertoTurno_(adm, ctx, msgs) : { estado: 'no' };
+  if (ab.estado === 'pasa') { ctx.abierto = true; return ab.texto; }
+  return (ab.estado === 'parcial' ? ab.texto + '\n\n' : '') + iaALaCola_(adm, ctx, msgs, est);
+}
+function iaALaCola_(adm, ctx, msgs, est) {
   var hechas = ctx.hechas || [];
   if (hechas.length || !iaTurnoSoloLeyo_(msgs)) {
     if (iaRetomaGuardar_(adm, ctx, msgs, est)) { ctx.sinCerebro = 'cola'; return iaRetomaTexto_(hechas); }
@@ -662,6 +671,7 @@ function iaEscaleraEstado_() {
     limite: l ? { visto_desde: new Date(l.desde).toISOString(), vuelve: l.vuelve ? new Date(l.vuelve).toISOString() : '', avisado: !!l.avisado } : null,
     desvio_activo: iaDesviado_(), sin_cerebro: iaCaido_(), hoy: iaHoy_() || {},
     respaldo: { configurado: !!v, region: v ? v.iaRegion : '', apagado: !iaRespaldoPrendido_(), pausa: (c && c.get('ia_vertex_mal')) || '' },
+    abierto: typeof abiertoEstado_ === 'function' ? abiertoEstado_() : null,
     cola: cola.length };
 }
 /* Prueba el peldaño 2 de verdad (sin pasar por el 1). b.modelo opcional (el barato de fábrica). Sin textos de la cuenta. */

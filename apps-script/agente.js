@@ -1524,7 +1524,7 @@ function opAgente_(adm, texto, canal, fotos, previos) {
   if (!res) { var yaEspero = res === false; res = tramo('bucle', function () { return opAgenteBucle_(adm, system, msgs, tools, ctx, 0, false, yaEspero); }); }
   AG_USO_FUNCION_ = '';   // el nombre de IA_USO tras el modo búsqueda es solo de este turno (en el chat nadie más lo apaga)
   var tRec = Date.now();
-  try { if (!ctx.sinCerebro) recetaAprender_(adm, textoPedido, ctx, res); } catch (e) { console.error('recetaAprender_: ' + (e.stack || e)); }
+  try { if (!ctx.sinCerebro && !ctx.abierto) recetaAprender_(adm, textoPedido, ctx, res); } catch (e) { console.error('recetaAprender_: ' + (e.stack || e)); }
   if (AG_MS_) AG_MS_.receta = Date.now() - tRec;   // salió bien y se puede repetir: queda como receta
   if (rcb) rcb.salida = res;
   rcbError = false;

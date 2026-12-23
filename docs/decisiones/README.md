@@ -210,3 +210,4 @@ un registro no se queda viejo en silencio: si el código se mueve, falla.
 | 172 | [Una queja o una urgencia avisa a una persona sin esperar a la IA, y el agente chico empieza en sombra](172-una-queja-avisa-sin-ia.md) | vigente |
 | 173 | [Lo de hoy en el teléfono, y los accesos aparte y con Face ID](173-lo-de-hoy-en-el-telefono.md) | vigente |
 | 174 | [El código de emergencia sale solo cuando un huésped lleva 15 minutos sin poder entrar](174-codigo-de-emergencia.md) | vigente |
+| 175 | [Un pedido guardado sin internet sale solo con un sí y se hace una sola vez](175-pedido-guardado-una-sola-vez.md) | vigente |

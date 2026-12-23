@@ -4053,7 +4053,7 @@ function hubApi_(body) {
       case 'opEnviar': return json_(chatEnviar_(ses, body));                                // { texto, canal: 'hub' | 'app' | 'calle' }
       case 'opLista': return json_(chatLista_(ses));
       case 'calleRapida': return json_(calleRapida_(ses, body));                           // voz local fluida: la respuesta rápida o { pasar, puente } (vozfluida.js)
-      case 'calle': return json_(calle_(ses, body));                                       // modo calle: una frase tras «Alma» → { hablar, conversar, audio? } (calle.js)
+      case 'calle': return json_(pedidoUnaVez_(ses, body, calle_));                                       // modo calle: una frase tras «Alma» → { hablar, conversar, audio? } (calle.js)
       case 'avisoRespuesta': return json_(avisoRespuesta_(ses, body));                 // ¿lo que se oyó tras un aviso le responde? → { es, por } (avisorespuesta.js)
       case 'calleUso': return json_(calleUso_(ses, body));                                 // modo calle: { usos: [...] } → filas de uso en ALMA_CALLE_USO (calle.js)
       case 'viajes': return json_(viajes_(ses, body));                                     // botón del avión: { forzar? } → el viaje cercano de tu correo (viajes.js)
@@ -6093,10 +6093,11 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
   try { vigResueltoAnotar_(texto, 'chat'); } catch (e) { console.error('vigResueltoAnotar_: ' + e); }   // «lo de X ya se resolvió» cierra lo de X (Decisión 026)
   /* Hay un borrador para Claude esperando su sí y este mensaje lo responde («mándalo», «agrégale…», «no lo envíes»):
      se resuelve aquí, sin la IA, en cualquier canal (chat.js). */
-  try { const bc = agPrep_('borrador', () => chatBorradorTurno_(adm, yo, texto, canal)); if (bc) return bc; } catch (e) { console.error('chatBorradorTurno_: ' + e); }
+  const guardadoT = typeof ENVIO_GUARDADO_ !== 'undefined' && ENVIO_GUARDADO_;   // un «sí» guardado sin internet no confirma ningún borrador. Decisión 175 (docs/decisiones/175-pedido-guardado-una-sola-vez.md)
+  if (!guardadoT) try { const bc = agPrep_('borrador', () => chatBorradorTurno_(adm, yo, texto, canal)); if (bc) return bc; } catch (e) { console.error('chatBorradorTurno_: ' + e); }
   /* En vivo (turnovivo.js): «¿qué pasó con X?», «¿le escribiste?» con los hechos, y el «sí» al único borrador que Alma acaba
      de preguntar, sin el modelo ni el segundo plano. */
-  try { const vv = agPrep_('vivo', () => vivoTurno_(adm, yo, texto, canal)); if (vv) return vv; } catch (e) { console.error('vivoTurno_: ' + (e.stack || e)); }
+  if (!guardadoT) try { const vv = agPrep_('vivo', () => vivoTurno_(adm, yo, texto, canal)); if (vv) return vv; } catch (e) { console.error('vivoTurno_: ' + (e.stack || e)); }
   let notaSoc = ''; try { notaSoc = agPrep_('socio', () => socioDatosEnMensaje_(adm, texto)); } catch (e) { console.error('socioDatosEnMensaje_: ' + e); }   // números de socios: a su ficha al llegar (sociosmi.js)
   /* «¿Cómo va X?» (#583 T1.4): pregunta de estado, con lo que ya se sabe de X; no va a Claude (orbita.js). Que es una
      pregunta de estado se sabe siempre (sin leer nada); buscar X en la órbita es opcional con plazo (estado_busca). */
@@ -6145,7 +6146,8 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
   } else {
     const raw = claude_(CFG.MODELO_REDACTOR, 900, prompt_('OPERATIVO'), user, 0.2, fotos || []);
     try { r = JSON.parse(String(raw).match(/\{[\s\S]*\}/)[0]); } catch (e) { r = { respuesta: s_(raw) || 'No pude procesarlo. Intenta de nuevo.', acciones: [] }; }
-    hechas = errEpi ? [] : opEjecutar_(adm, Array.isArray(r.acciones) ? r.acciones : [], cfg, props);
+    if (guardadoT) r.fallo = true;   // sin el agente no se hizo nada: la app lo conserva
+    hechas = errEpi || guardadoT ? [] : opEjecutar_(adm, Array.isArray(r.acciones) ? r.acciones : [], cfg, props);
   }
   /* Con plazo (modo calle, calle.js): no alcanzó el tiempo y el agente lo sigue en segundo plano (retomar.js). */
   if (ag && ag.seguira) return (typeof vrTramo_ === 'function' ? vrTramo_ : (n, f) => f())('seguira', () => {   // pasar a segundo plano, en resto_det (vozlocaltope.js, parte 5)
@@ -6162,7 +6164,7 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
   /* Chat único (chat.js): la esfera del turno queda en las dos filas y, si es Propósito · Desarrollo, va a Claude (o a Juan).
      Si ya pasó el plazo de la calle, la esfera se marca después para no hacerlo esperar más. */
   const medirPost = typeof vrPost_ === 'function' ? vrPost_ : (p, f) => f();   // lo de después del agente, medido en d.post_det (vozlocaltope.js)
-  const turno = medirPost('cerrar', () => chatTurnoCerrar_(adm, [yo.id], texto, { respuesta: s_(r.respuesta), hechas: hechas, esfera: ag ? ag.esfera : chatEsfera_(r.esfera), subcategoria: ag ? ag.subcategoria : s_(r.subcategoria), micro: ag ? ag.micro : '', nivel: ag ? ag.nivel : '' }, { canal: canal, diferir: canal === 'calle' || !!(AGENTE_PLAZO_ && Date.now() > AGENTE_PLAZO_), sinDesarrollo: !!(o && o.estado) }));   // calle: la esfera se marca en la próxima pasada, Juan no la espera
+  const turno = medirPost('cerrar', () => chatTurnoCerrar_(adm, [yo.id], texto, { respuesta: s_(r.respuesta), hechas: hechas, esfera: ag ? ag.esfera : chatEsfera_(r.esfera), subcategoria: ag ? ag.subcategoria : s_(r.subcategoria), micro: ag ? ag.micro : '', nivel: ag ? ag.nivel : '' }, { canal: canal, diferir: canal === 'calle' || !!(AGENTE_PLAZO_ && Date.now() > AGENTE_PLAZO_), sinDesarrollo: !!(o && o.estado) || guardadoT && !!(r.fallo || ag && ag.sin_cerebro) }));   // calle: la esfera se marca en la próxima pasada, Juan no la espera
   try { if (typeof borradorSellar_ === 'function') borradorSellar_(adm, turno.clas.tema, desdeT); } catch (e) { console.error('borradorSellar_: ' + e); }   // sus borradores ya saben de qué solicitud son (pasosresumen.js)
   yo.esfera = turno.clas.esfera; yo.subcategoria = turno.clas.esfera ? turno.clas.subcategoria : '';
   /* Modo calle: la etiqueta [[conversar]] (hace falta hablarlo) sale del texto antes de guardarlo. */
@@ -6186,6 +6188,7 @@ function opProcesar_(adm, texto, canal, fotos, nota, o) {
   if (turno.paraJuan) out.paraJuan = true;
   if (turno.claude) out.claude = turno.claude;   // qué pasó con el pedido a Desarrollo: Notas lo sigue hasta que se une (notasalma.js)
   if (r.fallo) out.fallo = true;   // la respuesta es la disculpa, no un resultado
+  if (ag && ag.sin_cerebro) out.sin_cerebro = ag.sin_cerebro;   // ninguna IA contestó (ia.js): hecho a medias · nada · cola
   if (conversar) out.conversar = true;
   if (EQ_MOSTRAR_ && (canal === 'app' || canal === 'hub')) out.equipo = EQ_MOSTRAR_;   // la página abre las esferas del equipo (js/alma-equipo.js)
   try { const sug = sugeridaDelTurno_(adm, canal, ag, turno); if (sug) out.sugerida = sug; } catch (e) { console.error('sugeridaDelTurno_: ' + e); }   // la Pregunta sugerida: solo internos, chat de texto (sugerida.js)

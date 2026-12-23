@@ -118,6 +118,7 @@ function escalarCerrarTurno_(adm, pedido, ag, o) {
   if (hechas.some(function (h) { return h && (h.tipo === 'pedido_desarrollo' || h.tipo === 'borrador_claude'); })) return null;   // ya salió en este turno
   if (ESCALAR_ESTADO_RE_.test(escalarNorm_(pedido))) return null;
   var motivo = escalarNoPudo_(ag && ag.respuesta, ag); if (!motivo) return null;
+  if (typeof envioGuardadoTurno_ === 'function' && envioGuardadoTurno_()) return { texto: 'Eso todavía no lo puedo hacer yo sola. ' + chatDesarrolloGuardado_(adm, pedido, {}).texto, motivo: motivo };   // Decisión 175 (docs/decisiones/175-pedido-guardado-una-sola-vez.md)
   var r = escalarPedir_(adm, { pedido: pedido, intento: ag && ag.respuesta, canal: o.canal, motivo: motivo, hechas: hechas });
   r.motivo = motivo;
   return r;

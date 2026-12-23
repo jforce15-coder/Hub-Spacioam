@@ -369,6 +369,7 @@ function iaColaPoner_(adm, pedido, canal, extra) {
   if (!adm || !adm.email || !pedido) return false;
   if (typeof envioEsNota_ === 'function' && envioEsNota_(pedido)) pedido = pedido.slice(pedido.search(ENVIO_NOTA_RE_));   // que el recorte no le quite de dónde viene (envioconfirma.js)
   if (typeof envioArmadaTurno_ === 'function' && envioArmadaTurno_()) pedido = ENVIO_ARMADA_FRASE_ + ' ' + pedido.replace(ENVIO_ARMADA_FRASE_, '').trim();   // ni la opción armada de Pendientes. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md)
+  if (typeof envioGuardadoTurno_ === 'function' && envioGuardadoTurno_()) pedido = ENVIO_GUARDADO_FRASE_ + ' ' + pedido.split(ENVIO_GUARDADO_FRASE_).join('').trim();   // ni lo que la app guardó sin internet. Decisión 175 (docs/decisiones/175-pedido-guardado-una-sola-vez.md)
   var p = PropertiesService.getScriptProperties(), soltar = candadoTomar_(10000);
   if (!soltar) return false;
   pedido = pedido.slice(0, IA_PEDIDO_MAX_); extra = extra || {};

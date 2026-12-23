@@ -58,6 +58,7 @@ function spTicket_(id) {
 var SP_PRIVADO_ = 'Ya tengo lo de tus tarjetas. Está en tu chat con Alma.', SP_PRIVADO_PEDIDO_ = 'Tus tarjetas', SP_PRIVADO_FALLO_ = 'No pude terminar lo de tus tarjetas. Pídemelo otra vez.';
 function spSalida_(adm, o) {
   o = o || {};
+  if (o.pedido && typeof envioSinMarca_ === 'function') o = Object.assign({}, o, { pedido: envioSinMarca_(o.pedido) });   // la marca de un pedido guardado o de una opción armada no se le muestra
   if (o.r && o.r.privado) {
     o = Object.assign({}, o, { pedido: SP_PRIVADO_PEDIDO_, r: { privado: true, respuesta: o.r.fallo ? SP_PRIVADO_FALLO_ : SP_PRIVADO_, hechas: [], fallo: o.r.fallo ? 'no se terminó' : '', avisado: o.r.avisado, sin_si: o.r.sin_si } });
     if (SP_SALIDA_) SP_SALIDA_.texto = '';

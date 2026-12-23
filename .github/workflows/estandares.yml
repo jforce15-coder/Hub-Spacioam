@@ -1156,6 +1156,9 @@ jobs:
       - name: La secretaria en paralelo con la respuesta rápida, su veredicto en la caché, lo que calienta mientras espera y la llegada en el turno (dobles)
         # 26-nov: guardia, la app pedía la rápida y luego la secretaria en serie: de 3 a 7 s se iban fuera del Hub (dos llegadas).
         run: node .github/voz-paralelo.js apps-script
+      - name: Un pedido, una sola vez, con su id, en curso, repetido, en duda, y como siempre sin id (dobles)
+        # 23-dic: la app guarda lo que se pide sin internet y lo manda después; repetir uno ya hecho mandaría dos veces el mismo mensaje.
+        run: node .github/pedido-una-vez.js apps-script
       - name: La secretaria en el respaldo de voz local, el resto desglosado, buscar_reservas con tope, la conversación de la copia y la adaptación después (dobles)
         # 26-nov: guardia, la secretaria tardaba 16-20 s por turno (buscar_reservas 8,7 s, prep 4-5 s, un resto de 6-7 s sin desglose).
         run: node .github/voz-local-tope.js apps-script

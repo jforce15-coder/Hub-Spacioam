@@ -766,6 +766,7 @@ function cuatroLAfuera_(adm, rol, af, inp) {
     return { r: { ok: true, que: 'Tu pestaña corre el paso: duermes hasta su resultado.' }, fin: true };
   }
   if (af.tipo === 'pedir_permiso') {
+    if (typeof sitioPrevio_ === 'function') sitioPrevio_(inp);   // Google, fuera del candado (sitioseguro.js)
     var pp = sesCon_(function (s, t) { return sesPedirPermiso_(s, rol, t, inp); });
     if (!pp.ok) return { r: { ok: false, error: pp.error } };
     var wq = cuatroCon_(CUATRO_PROP_, function (e, ahora) { return cuatroEsperar_(e, ahora, rol, { que: 'aprobacion', ref: 'permiso-' + rol, nota: inp.nota }); });
@@ -943,7 +944,7 @@ function cuatroPaginaPedir_(adm, pg) {
   var titulo = cuatroCorta_(String(pg.titulo || '').replace(/\s+/g, ' ').trim(), 120);
   /* El Plan del trámite que Juan revisó (tramiteplan.js): pasa otra vez por la misma validación (sin claves ni tarjetas). */
   var plan = '', tp = null;
-  if (m.sinPagina && pg.pasos != null) { tp = tramitePasos_(pg.pasos); if (!tp.ok) return tp; plan = '\nPlan que Juan revisó y aprobó (síguelo en orden):\n' + tramitePlanTexto_(tp.pasos); }
+  if (m.sinPagina && pg.pasos != null) { tp = tramitePasos_(pg.pasos); if (!tp.ok) return tp; tramiteAprenderOficial_(tp.pasos); plan = '\nPlan que Juan revisó y aprobó (síguelo en orden):\n' + tramitePlanTexto_(tp.pasos); }
   var ctx = m.sinPagina ? 'Juan tocó Los 4 y, en la Pregunta de Los 4 (el Navegador), pidió una tarea de varios pasos.\nLo que pidió: ' + que + plan + '\nRegla: ' + m.regla
     : 'Juan tocó Los 4 en esta página y eligió «' + pg.modo + '».\nPágina: ' + url.split('#')[0] + (titulo ? '\nTítulo: ' + titulo : '') + (que ? '\nLo que pidió: ' + que : '') + '\nRegla: ' + m.regla;
   /* «Rellenar mis datos» y la tarea de varios pasos (un trámite pide tus datos): la Ficha de mis datos va en el contexto

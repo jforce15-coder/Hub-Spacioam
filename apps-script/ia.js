@@ -49,10 +49,10 @@ var IA_ULTIMO_ = null;   // { peldano, codigo, ruta, fallaron: [rutas] } de la �
    · examen: { función: puntaje de 0 a 100 en el examen propio }, con las funciones del Modelo Alma. Con puntaje, manda contra el mínimo
      de esa función, también para Claude. Sin él, solo cuenta como que llega la que ya hace hoy ese trabajo (probada).
    · precio: US$ por millón de tokens [entrada, salida]; sin él, el de precioIA_. ajuste: la propiedad que la apaga con 0;
-     enciende: la que hay que poner en 1 para que cuente. */
+     enciende: la que hay que poner en 1 para que cuente. busca_web: tiene la búsqueda web que lleva el turno completo del chat. */
 var IA_RUTAS_ = [
-  { id: 'claude-directo', habla: 'claude', corre: 'anthropic', cuenta: 'anthropic', datos: 'todo', activada: 'la de siempre', probada: true },
-  { id: 'claude-google', habla: 'claude', corre: 'google', cuenta: 'google', datos: 'todo', activada: 'Juan, 3-dic-2026', probada: true, ajuste: 'IA_RESPALDO' },
+  { id: 'claude-directo', habla: 'claude', corre: 'anthropic', cuenta: 'anthropic', datos: 'todo', activada: 'la de siempre', probada: true, busca_web: true },
+  { id: 'claude-google', habla: 'claude', corre: 'google', cuenta: 'google', datos: 'todo', activada: 'Juan, 3-dic-2026', probada: true, busca_web: true, ajuste: 'IA_RESPALDO' },
   { id: 'deepseek-google', habla: 'abierto', corre: 'google', cuenta: 'google', modelo: 'deepseek', datos: 'consulta', precio: [0.3, 1.2], enciende: 'IA_ABIERTO' },
   { id: 'gemma-google', habla: 'abierto', corre: 'google', cuenta: 'google', modelo: 'gemma', datos: 'consulta', precio: [0.3, 1.2], enciende: 'IA_ABIERTO' }
 ];
@@ -68,8 +68,6 @@ function iaMinimo_(funcion) {
   var m = typeof f.minimo === 'number' ? f.minimo : typeof MODELO_ALMA_EXIGENCIA_ !== 'undefined' ? MODELO_ALMA_EXIGENCIA_[f.exigencia] * 100 : null;
   return typeof m === 'number' && isFinite(m) ? m : null;
 }
-/* La función de una llamada que solo dice su modelo (claude_): etiquetar algo corto con el clasificador; lo demás, lo más exigente. */
-function iaFuncionDe_(modelo, tokens) { return modelo === CFG.MODELO_CLASIFICADOR && tokens <= 300 ? 'clasificar' : 'redactar'; }
 /* Lo que cuesta un modelo que tiene su precio en la tabla, o null (precioIA_, Código.js). */
 function iaPrecioDe_(modelo) { var r = IA_RUTAS_.filter(function (x) { return x.precio && iaRutaModelo_(x) === modelo; })[0]; return r ? r.precio : null; }
 function iaRutaAlcanza_(r, funcion) {
@@ -85,6 +83,12 @@ function iaRutas_(funcion, datos, modelo) {
   var varios = L.some(function (r) { return r.modelo !== L[0].modelo; });
   return L.map(function (r, i) { return { r: r, i: i, a: iaRutaAlcanza_(r, funcion) ? 0 : 1, c: varios ? iaRutaCosto_(r, modelo) : 0 }; })
     .sort(function (x, y) { return x.a - y.a || x.c - y.c || x.i - y.i; }).map(function (x) { return x.r; });
+}
+/* Las rutas de una llamada, en orden: solo las que sirven para lo que lleva. Con la búsqueda web (en el cuerpo, o con opc.web), las que la tienen;
+   con opc.fijo, las que corren el modelo que se pide. */
+function iaRutasDe_(cuerpo, opc) {
+  var web = opc.web || (cuerpo.tools || []).some(function (t) { return t && /^web_search/.test(t.type || ''); });
+  return iaRutas_(opc.funcion, opc.datos, cuerpo.model).filter(function (r) { return (!opc.fijo || !r.modelo) && (!web || r.busca_web); });
 }
 function iaAjuste_(k) { try { return PropertiesService.getScriptProperties().getProperty(k); } catch (e) { return null; } }
 /* ¿La cuenta se quedó sin crédito? (no un límite por minuto, que es de un modelo y pasa solo). */
@@ -425,7 +429,7 @@ function iaMensajes_(cuerpo, opc) {
   opc = opc || {};
   cuerpo = iaCuerpoLimpio_(cuerpo);
   if (cuerpo && IA_RETIRADOS_[cuerpo.model]) return iaConEquivalente_(cuerpo, opc, IA_RETIRADOS_[cuerpo.model]);
-  var L = iaRutas_(opc.funcion, opc.datos, cuerpo.model).filter(function (r) { return !opc.fijo || !r.modelo; }), pausa = L.filter(iaRutaEnPausa_), vivas = L.filter(function (r) { return pausa.indexOf(r) < 0; });
+  var L = iaRutasDe_(cuerpo, opc), pausa = L.filter(iaRutaEnPausa_), vivas = L.filter(function (r) { return pausa.indexOf(r) < 0; });
   var orden = vivas.concat(pausa), sinCuenta = {}, fallaron = [], malo = null;   // las que estaban en pausa, al final: pueden haber vuelto
   for (var i = 0; i < orden.length; i++) {
     var r = orden[i]; if (sinCuenta[r.cuenta]) { fallaron.push(r.id); continue; }
@@ -456,7 +460,7 @@ function iaMensajes_(cuerpo, opc) {
 function iaMensajesVarios_(cuerpos, opc) {
   opc = opc || {};
   var L = (cuerpos || []).map(iaCuerpoLimpio_), solo = function (c) { return iaMensajes_(c, opc); };
-  var ruta = L.length > 1 ? iaRutas_(opc.funcion, opc.datos, L[0].model)[0] : null; if (!ruta || iaRutaEnPausa_(ruta)) return L.map(solo);
+  var ruta = L.length > 1 ? iaRutasDe_(L[0], opc)[0] : null; if (!ruta || iaRutaEnPausa_(ruta)) return L.map(solo);
   var P = L.map(function (c) { return iaPeticion_(ruta, c, opc); }); if (P.some(function (x) { return !x; })) return L.map(solo);
   var rs = null; try { rs = ufAll_(P, opc.canal); } catch (e) { if (iaErrorCupo_(e)) throw e; rs = null; }
   return L.map(function (c, i) {
@@ -675,11 +679,11 @@ function iaColaProgramar_(min) {
     ScriptApp.newTrigger('iaColaRetomar').timeBased().after(min * 60000).create();
   } catch (e) { console.error('iaColaProgramar_: ' + e); }
 }
-/* ¿Ya hay cabeza? Una pregunta mínima por la escalera, con el modelo que va a usar el turno: otro puede contestar mientras ese
-   sigue caído. */
+/* ¿Ya hay cabeza? Una pregunta mínima por las rutas que puede usar el turno completo (con búsqueda web) y con su modelo: otra puede contestar
+   mientras esas siguen caídas. */
 function iaHayCabeza_() {
   var c = { model: typeof agModelo_ === 'function' ? agModelo_() : CFG.MODELO_CLASIFICADOR, max_tokens: 5, temperature: 0, messages: [{ role: 'user', content: 'Responde: ok' }] };
-  var r = iaMensajes_(typeof cuerpoNuevo_ === 'function' ? cuerpoNuevo_(c) : c, {});
+  var r = iaMensajes_(typeof cuerpoNuevo_ === 'function' ? cuerpoNuevo_(c) : c, { funcion: 'herramientas', web: true });
   return r.getResponseCode() === 200;
 }
 /* El disparador: si volvió la cabeza, termina hasta IA_COLA_POR_VEZ_ pedidos (como lo de segundo plano: spSalida_ deja la
@@ -787,8 +791,7 @@ function iaRutasEstado_() {
   Object.keys(typeof MODELO_ALMA_FUNCIONES_ !== 'undefined' ? MODELO_ALMA_FUNCIONES_ : {}).forEach(function (f) {
     orden[f] = {}; ['consulta', 'todo'].forEach(function (d) { orden[f][d] = iaRutas_(f, d, m).map(function (r) { return r.id + (iaRutaAlcanza_(r, f) ? '' : '*'); }); });
   });
-  /* La búsqueda web es de la API de Claude: un pedido que la lleva (el turno completo del chat) no pasa por un modelo abierto. */
-  return { orden: orden, en_pausa: IA_RUTAS_.filter(iaRutaEnPausa_).map(function (r) { return r.id; }), sin_busqueda_web: IA_RUTAS_.filter(function (r) { return r.habla === 'abierto'; }).map(function (r) { return r.id; }) };
+  return { orden: orden, en_pausa: IA_RUTAS_.filter(iaRutaEnPausa_).map(function (r) { return r.id; }), sin_busqueda_web: IA_RUTAS_.filter(function (r) { return !r.busca_web; }).map(function (r) { return r.id; }) };
 }
 function iaEscaleraEstado_() {
   var c = iaCache_(), cola = []; try { cola = JSON.parse(PropertiesService.getScriptProperties().getProperty('IA_COLA') || '[]'); } catch (e) {}

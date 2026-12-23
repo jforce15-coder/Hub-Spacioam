@@ -32,7 +32,7 @@ consejo). En estos casos no podemos esperar resultados perfectos».
 - **Topes** de ese camino: 60 segundos para empezar la última llamada, 200 llamadas al día (`IA_ABIERTO_TOPE_DIA`) y su gasto en IA_USO. Las rutas de
   modelos abiertos nacen apagadas: `IA_ABIERTO` = 1 las enciende, después de probarlas con el robot.
 - **Límite conocido**: el turno completo del chat lleva la búsqueda web de la API de Claude y un modelo abierto no la tiene, así que ese turno no pasa por
-  él aunque llegue al mínimo. El robot dice cuáles (`sin_busqueda_web`). Para moverlo hace falta una búsqueda web propia.
+  él aunque llegue al mínimo. La tabla lo dice (`busca_web`) y el robot también (`sin_busqueda_web`); sus consultas sí las contesta. Para moverlo hace falta una búsqueda web propia.
 
 ## Por qué
 Con el orden en el código, cambiar de modelo era programar, y la marca decidía por costumbre. Con la tabla deciden, en ese orden, los datos, la

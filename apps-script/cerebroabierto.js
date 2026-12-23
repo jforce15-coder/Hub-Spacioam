@@ -33,16 +33,17 @@ var ABIERTO_FRASE_PARCIAL_ = 'Te contesto con mi cerebro de respaldo. Esto es lo
    que puede usar. funcion: la del Modelo Alma (Decisión 182). guias: los dos miembros del Consejo que lo supervisan. */
 var ABIERTO_TEMAS_ = [
   { id: 'mes', funcion: 'herramientas', herr: ['reporte_mes'], guias: ['calidad', 'funcionalidad'], re: /\b(ocupacion|adr|tarifa promedio|noches|(reporte|cierre) (del mes|de \w+))\b/,
-    voc: 'ocupacion ocupado ocupada adr tarifa promedio noche noches reporte cierre propiedad apartamento' },
+    voc: 'ocupacion ocupado ocupada adr tarifa promedio noche noches vendieron vendidas reporte cierre propiedad apartamento' },
   { id: 'gasto', funcion: 'herramientas', herr: ['gasto_alma', 'cupo_google'], guias: ['calidad', 'funcionalidad'], re: /\b(gast(o|os|a|amos|ado|ando)|cupo)\b/,
-    voc: 'gasto gastos gasta gastamos gastado gastando cupo llamadas proyeccion pesa ritmo cerramos usado limite alcanza queda quedan ia' },
+    voc: 'gasto gastos gasta gastamos gastado gastando cupo llamadas proyeccion pesa ritmo cerramos usado limite alcanza queda quedan ia elevenlabs anthropic' },
   { id: 'proceso', funcion: 'documentos', herr: ['leer_playbook'], guias: ['alma', 'funcionalidad'], re: /\b(playbook|procesos?|procedimientos?|como se hacen?|que pasos)\b/,
-    voc: 'playbook proceso procesos procedimiento procedimientos paso pasos hace hacen hacer sigue siguen limpieza limpiezas operaciones finanzas crecimiento marketing mantenimiento archivo correos desarrollo hub app epi hola grow docs' }
+    voc: 'playbook proceso procesos procedimiento procedimientos paso pasos hace hacen hacer sigue siguen limpieza limpiezas profunda equipo operaciones finanzas crecimiento marketing mantenimiento archivo correos desarrollo hub app epi hola grow docs' }
 ];
-/* EL VOCABULARIO CERRADO: además de las palabras del tema y las de las propiedades, solo estas y los números de un día o un año. */
-var ABIERTO_VOCABLOS_ = {};
+/* EL VOCABULARIO CERRADO: además de las palabras del tema y las de las propiedades, solo estas y los números de un día o un año,
+   nunca dos números seguidos. Los diccionarios de palabras nacen sin nada heredado (Object.create(null)). */
+var ABIERTO_VOCABLOS_ = Object.create(null);
 ('que cual cuales cuanto cuantos cuanta cuantas como va van vamos fue fueron es son era de del la el las los un una y o en a al por para con lo mas menos este esta estos ultimo ultima ultimos pasado pasada anterior ' +
-  'mes meses hoy ayer semana ano dia dias ahora hasta desde hay tenemos tuvimos tuvo llevamos lleva me dime muestrame cuentame explicame quiero saber ver se nos total entre contra comparado todo toda usd dolares alma google spacio am ' +
+  'mes meses hoy ayer semana ano dia dias ahora hasta desde hay tenemos tuvimos tuvo llevamos lleva mejor peor subio bajo me dame dime muestrame cuentame explicame quiero saber ver se nos total entre contra comparado todo toda usd dolares alma google spacio am ' +
   'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre').split(' ').forEach(function (w) { ABIERTO_VOCABLOS_[w] = 1; });
 /* LO QUE SALE DE CADA HERRAMIENTA: solo estos campos, a cualquier profundidad; lo demás se quita. Una herramienta que no está aquí no corre. */
 var ABIERTO_CAMPOS_ = {
@@ -53,9 +54,9 @@ var ABIERTO_CAMPOS_ = {
 };
 /* Un campo de una persona, donde no se espera; un acceso o un número largo, en cualquier texto: se para todo. */
 var ABIERTO_CLAVE_RE_ = /huesped|guest|cliente|telefono|phone|correo|email|nombre/;
-var ABIERTO_DATO_RE_ = /\d{8,}|(puerta|caja fuerte|candado|cerradura|claves?|codigos?|pin|wifi|contrasena|password|acceso)\b[^\d\n]{0,20}\d{3,}/;
+var ABIERTO_DATO_RE_ = /\d{8,}|(puerta|caja fuerte|candado|cerradura|claves?|codigos?|pin|wifi|contrasena|password|acceso)\b[^\d\n]{0,20}\d(?:[ .-]?\d){2,}/;
 /* Palabras con mayúscula que no son de nadie: en la respuesta no hace falta que salgan de una herramienta. */
-var ABIERTO_PROPIOS_ = {};
+var ABIERTO_PROPIOS_ = Object.create(null);
 ('alma spacio am hub epi hola mi grow docs claudio google cloud usd us gtq adr ia api app apps centro mando pendientes ajustes reportes gasto ' +
   'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre lunes martes miercoles jueves viernes sabado domingo').split(' ').forEach(function (w) { ABIERTO_PROPIOS_[w] = 1; });
 
@@ -76,7 +77,7 @@ function abiertoHoy_(fn) {
 /* ── La compuerta ── */
 /* Los nombres completos de las reservas. Sin una sola reserva leída no se puede comparar: lanza, y no entra. */
 function abiertoHuespedes_() {
-  var vistos = {}, L = [];
+  var vistos = Object.create(null), L = [];
   leerTabla_(CFG.TAB_RESERVAS).forEach(function (r) {
     var w = abiertoPalabras_(r.guest_first_name + ' ' + r.guest_last_name), c = ' ' + w.join(' ') + ' ';
     if (w.length >= 2 && !vistos[c]) { vistos[c] = 1; L.push(c); }
@@ -91,9 +92,10 @@ function abiertoPregunta_(texto, propios) {
   /* «¿Qué es el ADR?» no se contesta con una herramienta: a la cola. */
   var temas = /^(y )?que (es|son|significan?) /.test(n) ? [] : ABIERTO_TEMAS_.filter(function (x) { return x.re.test(n); });
   if (!temas.length) return { motivo: 'tema' };
-  var si = {}; temas.map(function (x) { return x.voc; }).concat(propios || []).forEach(function (p) { abiertoPalabras_(p).forEach(function (x) { si[x] = 1; }); });
+  var si = Object.create(null); temas.map(function (x) { return x.voc; }).concat(propios || []).forEach(function (p) { abiertoPalabras_(p).forEach(function (x) { si[x] = 1; }); });
   /* Se parte por espacios y puntuación, sin quitar nada: un signo raro o una letra de otro alfabeto también es «palabra desconocida». */
-  var raras = n.split(/[\s¿?¡!.,;:«»"()-]+/).filter(function (x) { return x && !(si[x] || ABIERTO_VOCABLOS_[x] || /^(\d{1,2}|20\d\d)$/.test(x)); });
+  var L = n.split(/[\s¿?¡!.,;:«»"()-]+/).filter(Boolean), num = /^\d+$/;
+  var raras = L.filter(function (x, i) { return num.test(x) && num.test(L[i + 1] || '') || !(si[x] || ABIERTO_VOCABLOS_[x] || /^(\d{1,2}|20\d\d)$/.test(x)); });
   if (raras.length) return { motivo: 'palabra' };
   /* Una pregunta de dos temas usa lo de los dos; la supervisa el primero. */
   var herr = []; temas.forEach(function (x) { x.herr.forEach(function (k) { if (herr.indexOf(k) < 0) herr.push(k); }); });
@@ -241,10 +243,10 @@ function abiertoDatos_(t) {
   });
   return o;
 }
-var ABIERTO_HIZO_RE_ = /(?:^|[^\p{L}])(envié|mandé|agendé|programé|creé|guardé|cancelé|pagué|actualicé|avisé|escribí|confirmé|cambié|borré|anoté|llamé|reservé|publiqué|pedí|hice|dejé|moví|agregué|registré|aprobé|corregí|(?:he|hemos|quedó|quedaron|queda|fue|fueron|está|están) (?:ya )?(?:enviad|mandad|agendad|programad|cread|guardad|cancelad|pagad|actualizad|avisad|confirmad|cambiad|borrad|anotad|reservad|publicad|aprobad|registrad|corregid|hech)[oa]s?|se (?:ya )?(?:les? )?(?:envió|mandó|agendó|programó|creó|guardó|canceló|pagó|actualizó|avisó|confirmó|cambió|borró|anotó|reservó|publicó|hizo|transfirió)|(?:envío|correo|mensaje|pagos?|reporte|transferencia) (?:ya )?(?:salió|salieron)|(?:te|le|les|lo|la|los|las) (?:mando|envío|paso|aviso|escribo|agendo|programo|cancelo|pago|hago|guardo|dejo|actualizo|confirmo)|enseguida|ahora mismo|voy a|vamos a|te avisaré|me encargo|listo)(?![\p{L}])/iu;
+var ABIERTO_HIZO_RE_ = /(?:^|[^\p{L}])(envié|mandé|agendé|programé|creé|guardé|cancelé|pagué|actualicé|avisé|escribí|confirmé|cambié|borré|anoté|llamé|reservé|publiqué|pedí|hice|dejé|moví|agregué|registré|aprobé|corregí|(?:he|hemos|quedó|quedaron|queda|fue|fueron|está|están) (?:ya )?(?:enviad|mandad|agendad|programad|cread|guardad|cancelad|pagad|transferid|actualizad|avisad|confirmad|cambiad|borrad|anotad|reservad|publicad|aprobad|registrad|corregid|hech)[oa]s?|se (?:ya )?(?:les? )?(?:envió|mandó|agendó|programó|creó|guardó|canceló|pagó|actualizó|avisó|confirmó|cambió|borró|anotó|reservó|publicó|hizo|transfirió)|(?:envío|correo|mensaje|pagos?|reporte|transferencia) (?:ya )?(?:salió|salieron)|(?:te|le|les|lo|la|los|las) (?:mando|envío|paso|aviso|escribo|agendo|programo|cancelo|pago|hago|guardo|dejo|actualizo|confirmo)|(?:enseguida|ahora mismo) (?:mando|envío|aviso|escribo|agendo|programo|cancelo|pago|hago|guardo|actualizo|confirmo|reviso|busco|arreglo|corrijo)|(?:mandar|enviar|pasar|avisar|escribir|agendar|programar|cancelar|pagar|guardar|actualizar|confirmar|revisar|cambiar|borrar|anotar|reservar|publicar|transferir|encargar|dejar|har)(?:é|emos)|voy a|vamos a|me encargo|(?<=(?:^|[.!?\n])\s*)listo(?=\s*(?:[.!]|$))|(?:dale|dales|dele|denle|pásale|mándale|envíale|comparte)(?: \p{L}+){0,3} (?:claves?|códigos?|contraseñas?|accesos?|wifi|pin))(?![\p{L}])/iu;
 /* Pura. Lo que no se sostiene en la respuesta. fuentes: la pregunta, la fecha de hoy y lo que devolvieron las herramientas. → ['…'] */
 function abiertoRevisar_(texto, fuentes) {
-  var F = fuentes.join('\n'), f = abiertoDatos_(F), r = abiertoDatos_(texto), fallas = [], pal = {}, nF = abiertoNorm_(F);
+  var F = fuentes.join('\n'), f = abiertoDatos_(F), r = abiertoDatos_(texto), fallas = [], pal = Object.create(null), nF = abiertoNorm_(F);
   if (!String(texto || '').trim()) return ['La respuesta está vacía.'];
   if (/tool_calls?|<[｜|]|"arguments"/.test(texto)) return ['Trae una llamada a una herramienta en vez de una respuesta.'];
   abiertoPalabras_(F).forEach(function (w) { pal[w] = 1; });
@@ -324,7 +326,7 @@ function abiertoTurno_(adm, ctx, msgs) {
 /* ¿La tabla da esta consulta a otra ruta que la del turno de siempre, o a una que no llega al mínimo? Una ruta activada del todo sigue aquí
    si para esta función va primero y en el turno no. */
 function abiertoToca_(funcion) {
-  var m = modeloDe_('chat', CFG.MODELO_REDACTOR), r = iaRutas_(funcion, 'consulta', m)[0], t = iaRutas_('herramientas', 'todo', m)[0];
+  var m = modeloDe_('chat', CFG.MODELO_REDACTOR), r = iaRutas_(funcion, 'consulta', m)[0], t = iaRutas_('herramientas', 'todo', m).filter(function (x) { return x.busca_web; })[0];   // el turno de siempre lleva la búsqueda web
   return !!r && !(r === t && iaRutaAlcanza_(r, funcion));
 }
 /* Desde opAgente_ (agente.js), antes del turno de siempre. → el resultado del turno, o null: sigue el de siempre, también si no pasó. */

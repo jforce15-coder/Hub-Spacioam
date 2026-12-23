@@ -2233,7 +2233,7 @@ function clasificar_(ctx) {
     '\nESTADO RESERVA: ' + ctx.estado + '\nRESERVA_CONFIRMADA: ' + !!ctx.reservaConfirmada + (ctx.dispSolicitud ? '\nFECHAS SOLICITADAS: ' + ctx.dispSolicitud.split('\n')[0] : '') + (ctx.hitoResuelta ? '\nHITO: el equipo marcó la conversación como RESUELTA el ' + ctx.hitoResuelta + '; lo anterior ya se atendió. Clasifica SOLO lo nuevo.' : '') + '\nFORM_STATUS: ' + ctx.formStatus + '\nCÓDIGOS YA ENVIADOS: ' + textoCodigos_(ctx.codigos) + '\nPARQUEO EN FICHA: ' + ((String(ctx.propiedadInfo || '').match(/^Parqueo: (.*)$/m) || [, 'sin dato'])[1]).slice(0, 200) + '\nCONTENCION_YA_ENVIADA: ' + !!ctx.contencionReciente +
     '\nIMÁGENES ADJUNTAS EN ESTE TURNO: ' + (ctx.fotos || []).length +
     '\n\nMENSAJES DEL HUÉSPED EN ESTE TURNO:\n' + ctx.texto +
-    '\n\nHILO RECIENTE:\n' + ctx.hiloTexto, 0, ctx.fotos);
+    '\n\nHILO RECIENTE:\n' + ctx.hiloTexto, 0, ctx.fotos, undefined, 'clasificar');
   try {
     const p = JSON.parse(String(txt).match(/\{[\s\S]*\}/)[0]);
     const nivel = String(p.nivel || '').toUpperCase();
@@ -2604,7 +2604,7 @@ function imgBloque_(u) {
     return { type: 'image', source: { type: 'base64', media_type: mt, data: Utilities.base64Encode(b.getBytes()) } };
   } catch (e) { console.error('imgBloque_: ' + e); return null; }
 }
-/* tarea: la función del Modelo Alma, para elegir la ruta (ia.js); sin ella, iaFuncionDe_. */
+/* tarea: la función del Modelo Alma, para elegir la ruta (ia.js). Sin ella, redactar: la más exigente. */
 function claude_(modelo, maxTokens, system, user, temp, imagenes, maxFotos, tarea) {
   /* system: texto (si es largo, un bloque con la marca de caché) o ya en bloques (redactorSystem_: lo fijo con la caché y lo que cambia aparte). */
   // Las fotos del huésped viajan como bloques de imagen (máx. 4, o maxFotos: la respuesta con fuentes usa 8) delante del texto.
@@ -2621,7 +2621,7 @@ function claude_(modelo, maxTokens, system, user, temp, imagenes, maxFotos, tare
     /* temp === null: los modelos de la familia 5.5 rechazan temperature (400); va sin ella y con esfuerzo bajo (Escritura clara, Página explicativa). */
     Object.assign(temp === null ? { output_config: { effort: 'low' } } : { temperature: temp === undefined ? 0.3 : temp }, { model: modelo, max_tokens: maxTokens,
       system: Array.isArray(system) ? system : String(system || '').length > 4000 ? [{ type: 'text', text: String(system), cache_control: marca }] : system, messages: [{ role: 'user', content: content }] });
-  const r = iaMensajes_(typeof cuerpoNuevo_ === 'function' ? cuerpoNuevo_(cuerpo) : cuerpo, { funcion: tarea || iaFuncionDe_(modelo, maxTokens) });   // la escalera (ia.js)
+  const r = iaMensajes_(typeof cuerpoNuevo_ === 'function' ? cuerpoNuevo_(cuerpo) : cuerpo, { funcion: tarea || 'redactar' });   // la escalera (ia.js)
   let j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
   try { registrarUso_({ app: 'ALMA', funcion: funcionIA_(), modelo: r.modelo || modelo, usage: j.usage || {}, ms: Date.now() - t0, ok: r.getResponseCode() === 200, fotos: content.length - (dos ? 2 : 1) }); } catch (e) {}
   const sale = r.getResponseCode() === 200 ? (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('') : '';
@@ -5485,7 +5485,7 @@ function fotoLeer_(src, caption) {
 function describirFoto_(url, caption) {
   const t = claude_(CFG.MODELO_CLASIFICADOR, 220,
     'Describes fotos que huéspedes o interesados envían a Spacio AM (hospitalidad, Guatemala) por WhatsApp. En español, máximo 2 frases, solo lo que se ve y es útil para atenderlos: daños, fugas, aparatos, pantallas de error, documentos (sin copiar números de identidad completos), capturas de reservas o pagos (fechas, montos, plataforma), ubicaciones o fachadas. Si hay texto relevante en la imagen, inclúyelo. No saludes ni opines.',
-    caption ? 'Texto que acompaña la foto: ' + caption : 'Describe la foto.', 0, [url]);
+    caption ? 'Texto que acompaña la foto: ' + caption : 'Describe la foto.', 0, [url], undefined, 'documentos');
   return String(t || '').replace(/\s+/g, ' ').trim().slice(0, 400);
 }
 /* Nota de voz → texto. Gemini (GEMINI_KEY) entiende el .ogg de WhatsApp directo; si no, Whisper (OPENAI_KEY) y luego
@@ -5601,7 +5601,7 @@ function waCategoria_(wa, texto, nombre) {
     'Clasificas conversaciones de WhatsApp que llegan al número de Spacio AM, empresa de alojamientos temporales en Guatemala. Responde SOLO una palabra:\n' +
     'reserva = tiene o quiere una reserva: huésped actual o pasado, pregunta precios, disponibilidad, fechas, ubicación de los apartamentos, check-in, pagos de una estadía, cambios o cancelaciones.\n' +
     'administrativa = todo lo demás: proveedores, técnicos, limpieza, cobros o pagos de servicios, bancos, vecinos, administración de edificios, trámites, ventas o publicidad que nos ofrecen, propietarios de apartamentos, reclutamiento.',
-    'Nombre: ' + (nombre || '-') + '\nConversación previa:\n' + (hist || '(ninguna)') + '\nMensaje nuevo: ' + texto, 0);
+    'Nombre: ' + (nombre || '-') + '\nConversación previa:\n' + (hist || '(ninguna)') + '\nMensaje nuevo: ' + texto, 0, undefined, undefined, 'clasificar');
   const cat = /admin/i.test(String(t)) ? 'administrativa' : 'reserva';
   vSet_(k, cat);
   return cat;

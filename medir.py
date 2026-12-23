@@ -56,7 +56,9 @@ async def chromium(us, n):
             async with s:
                 g = await c.new_page()
                 try:
-                    await g.goto(u, wait_until='domcontentloaded', timeout=20000); await g.wait_for_timeout(1500)
+                    await g.goto(u, wait_until='domcontentloaded', timeout=20000); 
+                    try: await g.wait_for_load_state('networkidle', timeout=6000)
+                    except Exception: pass
                     out[u] = await g.evaluate('document.body ? document.body.innerText : ""')
                 except Exception as e: out[u] = ''
                 await g.close()
@@ -66,7 +68,7 @@ def obscura(us, n):
     r = subprocess.run(['obscura', '--obey-robots', 'scrape', *us, '--concurrency', str(n), '--eval', 'document.body ? document.body.innerText : ""', '--format', 'json', '--quiet'],
                        capture_output=True, text=True, timeout=240)
     global muestra
-    if n == 1: print('OBSCURA forma:', r.returncode, r.stdout[:300].replace('\n', ' '), '| err:', r.stderr[:300].replace('\n', ' '))
+    if n == 0: print('OBSCURA forma:', r.returncode, r.stdout[:300].replace('\n', ' '), '| err:', r.stderr[:300].replace('\n', ' '))
     out = {}
     def saca(o):
         if isinstance(o, dict):
@@ -94,7 +96,7 @@ rob = {u: permitido(u) for u in P}
 us = [u for u in P if rob[u]]
 print('SALTADAS por robots.txt:', [u for u in P if rob[u] is False], '· sin poder leer robots:', [u for u in P if rob[u] is None])
 filas, det = [], {}
-for nom, f, n in [('Chromium', chromium, 1), ('Obscura', obscura, 1), ('Chromium', chromium, 5), ('Obscura', obscura, 5), ('Chromium', chromium, 10), ('Obscura', obscura, 10), ('Agent Reach', reach, 5)]:
+for nom, f, n in [(x + ' v' + str(v), y, 5) for v in (1, 2) for x, y in (('Chromium', chromium), ('Obscura', obscura))] + [('Chromium', chromium, 10), ('Obscura', obscura, 10)]:
     t = time.time()
     with Memoria() as m:
         try: r = asyncio.run(f(us, n)) if f is chromium else f(us, n)

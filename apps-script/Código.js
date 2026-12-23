@@ -954,6 +954,7 @@ function procesarCola() {
   /* Lectura de la semana: si la vuelta siguiente del armado por partes lleva más de 4 min de atraso (su activador no corrió),
      la corre aquí; con el cupo en pausa solo lo anota. Sin armado solo lee una propiedad; al final, para no atrasar nada (lectura.js). */
   cupoFuncion_('lecturaRespaldo_'); try { lecturaRespaldo_(inicioCola); } catch (e) { console.error('lecturaRespaldo_: ' + e); }
+  cupoFuncion_('chicoNube_'); try { if (typeof chicoNube_ === 'function') chicoNube_(); } catch (e) { console.error('chicoNube_: ' + e); }   // al final, para no atrasar nada: el cerebro chico en la nube mira en sombra (chiconube.js), apagado solo lee dos propiedades. Decisión 178 (docs/decisiones/178-cerebro-chico-en-la-nube.md)
 }
 function procesarColaNucleo_() {
   const props = PropertiesService.getScriptProperties();
@@ -6731,6 +6732,7 @@ function dsBotApi_(body) {
       case 'cola_errores': return json_(colaErrores_(body));   // filas de ALMA_COLA en «error», solo lectura (colareproceso.js)
       case 'cola_reprocesar': return json_(colaReprocesar_(body));   // vuelve a «pendiente» las filas pedidas; Alma decide por el camino normal (colareproceso.js)
       case 'chico_sombra': return json_(chicoSombraRobot_(body));   // { dias }: qué habría contestado o subido el agente chico y cuánto tarda cada tramo; solo números, solo lectura (agentechico.js)
+      case 'chico_nube_probar': return json_(chicoNubeProbar_(body));   // { frase? }: una pregunta de verdad al cerebro chico en la nube, sin guardar la frase (chiconube.js). Decisión 178 (docs/decisiones/178-cerebro-chico-en-la-nube.md)
       case 'cola_descartar': return json_(colaDescartar_(body));   // { filas, motivo }: filas en «error» pasan a «descartado», con registro; nunca manda nada (colareproceso.js)
       case 'op_ultimos': return json_({ ok: true, filas: opFilas_('', 12).map(m => ({ ts: m.ts, quien: m.de === 'yo' ? m.nombre : 'ALMA', canal: m.canal, texto: m.texto.slice(0, 400), acciones: m.acciones.map(x => (x.resumen || x.tipo) + (x.error ? ' ✗ ' + x.error : '')) })) });   // diagnóstico
       case 'inbox_contactos': return json_(inboxContactos_({ tel: body.tel, dias: body.dias, aplicar: !!body.aplicar }));   // conversaciones que abrió Alma y no están en la bandeja; con aplicar, las pone (no envía nada; contacto.js)

@@ -761,6 +761,8 @@ function chicoAntes_(ctx) {
   /* Con CHICO_AVISO apagado también: si todo este turno ya avisó cuando la IA falló, el ROJO de ahora no lo repite. */
   if (!T.aviso && chicoOn_('red')) { try { ctx.chicoAviso = T.aviso = chicoTurnoAvisado_(String(ctx.resId), T.ids); } catch (e) { console.error('chicoTurnoAvisado_: ' + e); } }
   if (chicoOn_('sombra')) { try { T.canal = String(ctx.canal || ''); T.dice = chicoDecidir_(ctx); } catch (e) { console.error('chicoDecidir_: ' + e); } }
+  /* El cerebro chico en la nube mira lo mismo, fuera del turno : aquí solo se aparta su entrada limpia (chiconube.js). Decisión 178 (docs/decisiones/178-cerebro-chico-en-la-nube.md) */
+  if (T.dice && typeof chicoNubeOn_ === 'function' && chicoNubeOn_()) { try { T.nube = chicoNubeEntrada_(ctx); } catch (e) { console.error('chicoNubeEntrada_: ' + e); } }
   T.tIA = Date.now();
 }
 /* Justo después de clasificar_. */
@@ -870,12 +872,14 @@ function chicoCierre_(lider) {
       T.recibido ? Math.max(0, Math.round((T.t0 - T.recibido) / 1000)) : '', T.tCtx - T.t0, T.tIA - T.tCtx, T.tCls ? T.tCls - T.tIA : '', fin - (T.tCls || T.tIA)]);
     if (sh.getLastRow() > CHICO_SOMBRA_MAX_) sh.deleteRows(2, 1000);
   } catch (e) { console.error('chicoCierre_: ' + e); }
+  if (T.nube) chicoNubeEncolar_({ t: Date.now(), canal: T.canal, reglas: T.dice.tema === 'sube' ? 'sube' : T.dice.tema, nivel: T.nivel || '', estado: s_(lider.v[C.estado]), en: T.nube });   // Decisión 178 (docs/decisiones/178-cerebro-chico-en-la-nube.md)
 }
 /* Robot chico_sombra { dias?: 7 }: solo lectura y solo números. */
 function chicoSombraRobot_(body) {
   var dias = Math.min(60, Math.max(1, Number(body && body.dias) || 7)), sh = ssAlma_().getSheetByName(CHICO_SOMBRA_TAB_), n = sh ? sh.getLastRow() : 0;
   var out = { ok: true, dias: dias, aviso_encendido: chicoOn_('aviso'), sombra_encendida: chicoOn_('sombra'), turnos: 0, contestaria: 0, subiria: 0, avisos: 0,
     por_tema: {}, por_motivo: {}, nivel_si_contesta: {}, nivel_si_sube: {}, por_canal: {}, tiempos: {} };
+  if (typeof chicoNubeResumen_ === 'function') { try { out.nube = chicoNubeResumen_(Date.now() - dias * 86400000); } catch (e) { out.nube = { error: String(e).slice(0, 120) }; } }   // el cerebro chico en la nube (chiconube.js). Decisión 178 (docs/decisiones/178-cerebro-chico-en-la-nube.md)
   if (n < 2) return out;
   var lim = Date.now() - dias * 86400000, k = {}; CHICO_SOMBRA_CAB_.forEach(function (c, i) { k[c] = i; });
   var F = sh.getRange(2, 1, n - 1, CHICO_SOMBRA_CAB_.length).getValues().filter(function (v) { return new Date(v[k.fecha]).getTime() >= lim; });

@@ -1,88 +1,92 @@
 ---
 name: consejo
-description: "Úsalo antes de entregar CUALQUIER trabajo a Juan (antes de abrir el PR, antes de decir «listo» y antes de mandarle un resultado): reúne al Consejo de expertos: 2 personas con su profesión, en 1 ronda, que entre las dos cubren las áreas del trabajo (UI/UX, diseño y sistema de estilo de Alma, imágenes, interfaz por plataforma, funcionalidad, funciones de Alma, memoria, rendimiento, marketing, calidad) y revisan en paralelo con contexto limpio (una tercera, de seguridad, solo con llaves, dinero, envíos, datos privados, sesiones o roles); una presidencia junta los hallazgos y dice qué arreglar. Deja el bloque «Consejo» para la Evidencia del PR."
-argument-hint: "[tipo: pagina|app|backend|voz|imagen|marketing|documento] [lo que se entrega]"
+description: "Úsalo al EMPEZAR cualquier trabajo que se le entrega a Juan (carga las guías del Consejo de expertos para ese tipo de trabajo: funcionalidad, funciones de Alma, calidad, UI/UX, diseño, plataforma, rendimiento, memoria, imágenes, marketing) y al TERMINAR, antes del PR o de decir «listo» (compruebas con ellas y dejas el bloque «Consejo» de la Evidencia). Con «auditoria», los expertos revisan una muestra de lo ya unido y corrigen sus guías; con «expertos», revisan este trabajo si Juan lo pide."
+argument-hint: "[tipo: pagina|app|backend|voz|imagen|marketing|documento] | auditoria | expertos"
 ---
 
-# /consejo · el Consejo de expertos
+# /consejo · trabajar con las guías de los expertos
 
-Juan, 18-dic-2026: «Todo lo que hagamos pase siempre por ese council… un grupo de expertos de temas clave como UI/UX,
-funcionalidad, memoria, performance, diseño, marketing». Decisión 114 (`docs/decisiones/114-consejo-de-expertos.md`).
+Juan, 22-dic-2026: «No que pase por todos los expertos todas las veces, sino que siempre usemos guidelines de ellos. Y si en algún
+momento hay alguna corrección por parte de los del consejo en la auditoría, se actualizan los guidelines para que no vuelva a
+suceder». Decisión 114 (`docs/decisiones/114-consejo-de-expertos.md`).
 
-Es **un solo modelo** (Claude) que encarna a cada persona por separado: nada de otros proveedores. La idea viene del video
-«Council» (Chase AI): una IA revisa mal su propio trabajo; un revisor con **contexto limpio** encuentra errores distintos.
-De ahí tomamos tres cosas: cada experto revisa **en paralelo y sin ver a los otros**, hay **tope** (2 personas y 1 ronda) y al final
-una **presidencia** compara lo construido contra el pedido.
+Cada experto escribió su **guía** (`guias/<id>.md`, una por área y corta): qué hacer, con un Bien y un Mal, y dónde está la pieza ya
+hecha. Es su única lista. Quién es cada uno y qué guías lee cada tipo: `miembros.json`.
 
-Los miembros viven en `.claude/skills/consejo/miembros.json` (fuente única; Alma usa los mismos en `apps-script/consejo.js`).
+## 1. Al empezar: carga tus guías
 
-## Cuándo
+Siempre desde el `main` recién traído (tu copia puede ser vieja). Esto no cambia ningún archivo de la copia compartida:
 
-- Siempre antes de abrir un PR (paso de `/verify`) y antes de decirle «listo» a Juan. Un kit lo corre en su fase `consejo`.
-- También para lo que no es código: un texto para Juan, un banco de prueba, una imagen, un plan.
-- **No aplica** solo si el cambio es chico y todo es tinta (una palabra, un número, un enlace): entonces en la Evidencia va
-  `Consejo: no aplica: <por qué>` y la revisión del PR lo acepta.
-
-## 1. Elegir a los miembros: 2 personas, 1 ronda
-
-Juan, 22-dic-2026: «En lugar de una revisión, ahora está pasando como por 7. Eso tenemos que hacerlo más rápido. Si no, el
-consejo pierde sentido». Menos personas, la misma lista: cada una lleva también el chequeo de las sillas vacías.
-
-1. Elige el **tipo** del trabajo en `miembros.json` → `tipos` (pagina, app, backend, voz, imagen, marketing, documento).
-   Si toca dos, manda el que más pesa en el diff y su experto lleva también el `suma` y el `cubre` del otro.
-2. **Primera persona:** la de `siempre` (**Marta · Funcionalidad**), con su lista y las de `siempre_cubre` (Funciones de Alma y
-   Calidad).
-3. **Segunda persona:** la de `suma` del tipo, con su lista y las de su `cubre`.
-4. **Tercera, solo si toca llaves, dinero, envíos, datos privados, sesiones o roles:** el agente `revisor-seguridad`, a la vez que
-   las otras dos. Va en el bloque como «Seguridad».
-5. **Una vez por trabajo:** un arreglo pequeño, un choque con `main` o un texto cambiado después no vuelve a sentar al Consejo.
-   **Seguridad es la excepción:** si el cambio, o un arreglo posterior, toca uno de sus casos, revisa siempre, aunque sea chico o «no aplique».
-
-## 2. La ronda: en paralelo, con contexto limpio
-
-En **un solo mensaje**, lanza un subagente `consejo-miembro` por persona (herramienta Agent, todos a la vez) y, mientras
-revisan, corre `node .github/revisar-local.js` (en la app, `python3 -I .github/revisar-local.py`).
-Cada encargo en JSON, con solo lo que ese experto necesita (nunca tu historial ni lo que dijeron los otros):
-
-```json
-{"rol": "<nombre> · <titulo>: <profesion>",
- "tarea": "Revisa este trabajo con tu lista de chequeo y entrega tus hallazgos con gravedad.",
- "contexto": {"pedido_de_juan": "<tal cual>", "worktree": "<ruta>", "como_ver": "git diff origin/main...HEAD",
-              "revisa": "<revisa>", "lee": ["<lee>"], "chequeo": ["<su chequeo>"],
-              "tambien_cubres": {"<título de la silla vacía>": ["<su chequeo>"]}},
- "pasos": ["Lee tu ficha", "Mira el trabajo", "Pasa tu lista y las que también cubres", "Reporta"],
- "restricciones": ["Solo lees", "Solo tus áreas", "Máximo 8 hallazgos"],
- "formato_de_respuesta": "<Nombre> · <título>: OK | N hallazgos; luego GRAVEDAD · dónde · qué pasa · qué hacer"}
+```
+H=<carpeta de Hub-Spacioam>; T=<scratchpad>/guias-main; mkdir -p "$T"
+git -C "$H" fetch -q origin main && git -C "$H" archive origin/main .github/consejo.js .claude/skills/consejo | tar -x -C "$T" && node "$T/.github/consejo.js" --guias=<tipo>
 ```
 
-## 3. Presidencia (Irene): juntar y decidir
+**Si no ves «# Guía · Funcionalidad», no cargó:** no sigas como si las hubieras leído. Salen solo las de ese trabajo (dos tipos:
+`--guias=pagina,backend`). Tipos: pagina, app, backend, voz, imagen, marketing, documento. Léelas antes de diseñar: ahorran el arreglo.
 
-Tú haces de presidencia con lo que volvió (sin volver a leer todo el trabajo):
-1. Quita duplicados (dos expertos con el mismo problema = uno, con los dos nombres).
-2. Si dos chocan (p. ej. Marketing quiere más texto y UI/UX menos), decide con el pedido de Juan y las Decisiones; si es
-   visual o cambia lo que Juan ve o paga, es una **pregunta** para Juan (A · B · C en su banco), no una suposición.
-3. **CRÍTICO y ALTO se arreglan antes de entregar.** MEDIO se arregla si es barato; si no, queda en «Peligros al unir» o
-   en un issue. BAJO solo se anota.
-4. Lo que arreglaste lo dice el bloque.
+- **A un subagente que construye**, su encargo se las manda leer: en `pasos`, primero
+  «Carga tus guías con el comando del paso 1 de /consejo (pégaselo con su tipo y su carpeta), confirma que ves «# Guía · Funcionalidad» y
+  trabaja con ellas»; y en `formato_de_respuesta`, sus renglones
+  del bloque.
+- **Las guías orientan, no frenan.** Ninguna quita una función. Si seguir una empeora el resultado, haz lo mejor, dilo en su renglón
+  y la auditoría corrige la guía. Lo que limite algo que Juan ve o usa se le pregunta a él.
 
-## 4. Comprobar los arreglos (sin otra ronda)
+## 2. Al terminar: compruébalo tú
 
-Lo CRÍTICO y ALTO que arreglaste lo compruebas tú: el diff del arreglo contra el hallazgo y una prueba que lo muestre (un check,
-un doble o la página corriendo). Si un CRÍTICO o ALTO no quedó comprobado, no se entrega: el «Resultado» dice «NO» y a Juan se
-le dice qué falta.
+Pasa cada guía contra tu diff, una vez, y corre las revisiones (`/verify`). Lo que encuentres CRÍTICO o ALTO se arregla antes de
+entregar.
 
-## Respuesta: el bloque «Consejo»
+**Seguridad revisa siempre en el momento.** Si tocas llaves, dinero, envíos, datos privados, sesiones o roles, lanza el agente
+`revisor-seguridad`, aunque el cambio sea chico o «no aplique». La revisión del PR también lo pide por los archivos que cambias
+y, en el resto de `apps-script/`, por las líneas de envíos,
+llaves, sesiones o roles que agregas o quitas (`seguridad` de `miembros.json`).
 
-Va en la Evidencia del PR (la revisión del PR lo exige: `node .github/consejo.js --pr`) y, resumido en una línea, en lo que
-se le dice a Juan. Un renglón por miembro que se sentó, con su nombre o su título:
+## 3. El bloque «Consejo» de la Evidencia
+
+Un renglón por guía de tu tipo, con lo que comprobaste y cómo. Lo exige `node .github/consejo.js --pr`; un renglón vacío, copiado o con
+solo «OK» no pasa. Un CRÍTICO o ALTO pasa solo como «ALTO arreglado: <qué>»; «ALTO: …» o «ALTO anotado: …» no.
 
 ```
 ### Consejo
-Consejo · <tipo> · 2 expertos · 1 ronda
-Marta · Funcionalidad         ALTO arreglado: <qué> (comprobado con <qué>)
-<la segunda> · <su título>    OK
-Seguridad                     OK (este renglón, solo si se sentó)
-Resultado                     OK, listo para entregar | NO: <qué falta>
+Guías · backend
+Funcionalidad       <las cosas del pedido, y el caso raro que probaste>
+Funciones de Alma   <qué ya existía y usaste; glosario, mapa y Decisiones>
+Calidad             <la prueba, y que falla sin el arreglo>
+Memoria             <qué se guarda y quién lo ve | no aplica: por qué>
+Rendimiento         <qué mediste o contaste>
+Toca                nada delicado | envíos, roles…
+Seguridad           OK: <qué miró revisor-seguridad> | ALTO arreglado: <qué> (solo si toca algo)
+Resultado           OK, listo para entregar | NO: <qué falta>
 ```
 
-En `alma-app` el skill `/consejo` lee estos mismos miembros del Hub.
+Un cambio chico donde todo es tinta (una palabra, un número, un enlace): `Consejo: no aplica: <por qué>`.
+
+En los otros repos (alma-app, Hola, Epi, Mi, Grow, Docs, The Gentle Stoic Parent) es el mismo bloque: lo revisa el mismo
+`.github/workflows/consejo-pr.yml` del Hub, que cada uno llama desde su `.github/workflows/consejo.yml`.
+
+## /consejo auditoria
+
+Los expertos revisan en paralelo una muestra de lo ya unido; cada hallazgo termina en su arreglo y en un cambio de guía o un check.
+Sigue `playbooks/auditoria-consejo.md`. Cada semana la corre su agente del Hub, cuando Juan la enciende.
+
+## /consejo expertos
+
+Solo si Juan pide que los expertos revisen este trabajo. 2 personas, 1 ronda, una vez: la de `siempre` (con las guías de
+`siempre_cubre`) y la de `suma` del tipo (con las de su `cubre`), más `revisor-seguridad` en sus casos. En un solo mensaje, un
+subagente `consejo-miembro` por persona, sin tu historial ni lo que dijo el otro:
+
+```json
+{"rol": "<nombre> · <titulo>: <profesion>",
+ "tarea": "Revisa este trabajo con tus guías y entrega tus hallazgos con gravedad.",
+ "contexto": {"pedido_de_juan": "<tal cual>", "worktree": "<ruta>", "como_ver": "git diff origin/main...HEAD",
+              "revisa": "<revisa>", "guias": [".claude/skills/consejo/guias/<id>.md"], "lee": ["<lee>"]},
+ "pasos": ["Lee tus guías", "Mira el trabajo", "Pasa cada regla", "Reporta"],
+ "restricciones": ["Solo lees", "Solo tus áreas", "Máximo 8 hallazgos"],
+ "formato_de_respuesta": "<Nombre> · <título>: OK | N hallazgos; luego GRAVEDAD · dónde · qué pasa · qué hacer · qué guía lo habría evitado"}
+```
+
+Juntas tú (presidencia): sin repetidos; si dos chocan, manda el pedido de Juan y las Decisiones; lo CRÍTICO y ALTO se arregla y se
+comprueba con una prueba. En el bloque va un renglón por persona (`Marta · Funcionalidad  ALTO arreglado: …`) y el `Resultado`.
+
+En `alma-app`, `/consejo` lee todo esto del Hub.

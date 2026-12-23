@@ -202,9 +202,11 @@ function pruebaBancoLetras_(banco) {
 /* Las claves de los botones del banco que el armazón sabe tocar: los que empiezan con su letra o número y un separador
    («B · Tinta», «2. Lista»), igual que letra() y sola() de js/sa-prueba.js, o los de una sola letra de la A a la F («C»). → { A: 1, B: 1, … }, o null si no se pudo leer */
 function pruebaBancoBotones_(banco) {
-  var r = null; try { r = pvLeer_(banco); } catch (e) {} var hay = {}; if (!r || !r.ok) return null;   // sin leerlo, no se juzga
-  var re = /<button\b[^>]*>\s*(?:<[^>]+>\s*)*(?:([A-Z0-9]{1,2})\s*[·.:)–—-]\s|([A-F])\s*<\/button>)/g, m;
-  while ((m = re.exec(r.html))) hay[m[1] || m[2]] = 1;
+  var r = null; try { r = pvLeer_(banco); } catch (e) {} return r && r.ok ? pruebaBancoBotonesDe_(r.html) : null;   // sin leerlo, no se juzga
+}
+function pruebaBancoBotonesDe_(html) {
+  var hay = {}, re = /<button\b[^>]*>\s*(?:<[^>]+>\s*)*(?:([A-Z0-9]{1,2})\s*[·.:)–—-]\s|([A-F])\s*<\/button>)/g, m;
+  while ((m = re.exec(html))) hay[m[1] || m[2]] = 1;
   return hay;
 }
 /* «Prueba de Juan», «Llamada de prueba de Juan», «Pruébalo»…: lo que falta es SOLO probar (sin decidir, sin una llave,

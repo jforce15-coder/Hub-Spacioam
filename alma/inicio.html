@@ -2062,7 +2062,9 @@ window.AlmaLatido = (function () {
 <!-- El lugar del aviso: el centro de la Barra de arriba. Un aviso que sale solo (SADestino, js/sa-destino.js) nace aquí dentro
      y la hora y el saludo le ceden su lugar; Carpeta, Notas y Ajustes no se mueven. Decisión 144 (docs/decisiones/144-el-aviso-va-en-la-hora.md) -->
 <div id="aviso-hora" data-sa-aviso-lugar="ini-arriba" data-fisica="menu" data-fisica-grupo="arriba" data-al-paso="sigue" role="status" aria-live="polite"></div>
-<!-- Alma guía: la frase de Alma con la música y el Moment arriba de la roca (js/alma-guia.js). Decisión 121 (docs/decisiones/121-alma-guia.md) -->
+<!-- Alma guía: la frase de Alma con la música y el Moment arriba de la roca (js/alma-guia.js). Decisión 121 (docs/decisiones/121-alma-guia.md)
+     Es también la Pantalla de Alma: un widget a la vez, píldoras y la música combinada (js/alma-pantalla.js).
+     Decisión 167 (docs/decisiones/167-pantalla-de-alma.md) -->
 <div class="alma-guia" id="alma-guia" data-fisica="menu" data-al-paso="blando" aria-label="Alma guía" hidden></div>
 <button type="button" class="ajustes" id="b-ajustes" data-fisica="bloque" data-material="vidrio" data-fisica-grupo="arriba" aria-label="Ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
 <!-- Modo compañero (Juan, 5-dic-2026): ya no hay botón; solo este indicador, que no se toca y aparece con el compañero conectado
@@ -2175,6 +2177,8 @@ window.AlmaLatido = (function () {
       <div class="fila aj-enlace" id="p-cocina-f" hidden><a href="cocina.html" id="p-cocina"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 10.5h15v6a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3z"/><path d="M2.5 10.5h2M19.5 10.5h2"/><path d="M9 4.5v3M12 3.5v4M15 4.5v3"/></svg></i><span class="et"><b>Cocina</b><small>Recetario y tu Joule</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
       </div>
       <div class="grupo aj-lista" data-auto data-grupo="tu">
+      <!-- Mis datos: la Ficha de mis datos (alma/mis-datos.html, Decisión 161); solo el principal -->
+      <div class="fila aj-enlace" id="p-misdatos-f" hidden><a href="mis-datos.html" id="p-misdatos"><i class="aj-ico arena" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="14" rx="2.5"/><circle cx="9" cy="11" r="2.2"/><path d="M5.8 16.2c.6-1.6 1.8-2.4 3.2-2.4s2.6.8 3.2 2.4M14.5 10h3.5M14.5 13.5h3.5"/></svg></i><span class="et"><b>Mis datos</b><small>Para rellenar formularios</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
       <div class="fila aj-enlace" id="p-health-f" hidden><a href="../health/" id="a-health"><i class="aj-ico durazno" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19.5s-7-4.3-7-9.8A4 4 0 0 1 12 7a4 4 0 0 1 7 2.7c0 5.5-7 9.8-7 9.8z"/></svg></i><span class="et"><b>Health</b><small>Sueño, ritmo y pasos</small></span></a><span class="aj-chev" aria-hidden="true"></span></div>
       <!-- El Tablero (Decisión 047): su Acomodo ya no va en su menú (el menú es el mismo del inicio, con los mismos iconos); se elige aquí -->
       <div class="fila aj-enlace"><button type="button" class="aj-toque" id="b-tablero-aco"><i class="aj-ico arena" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></i><span class="et"><b>Tablero</b><small>Cómo se acomodan sus bloques</small></span><span class="aj-chev" aria-hidden="true"></span></button></div>
@@ -2279,6 +2283,10 @@ window.AlmaLatido = (function () {
     <div class="grupo" id="g-escucha" hidden>
       <div class="fila"><span class="et">Inicio con escucha activa</span><label class="interruptor"><input type="checkbox" id="i-escucha" aria-label="Inicio con escucha activa"><span></span></label></div>
       <p class="nota-g">Con Alma abierta en el inicio, te escucha en tu iPhone y despierta cuando dices «Alma». No graba ni guarda nada. El botón de la reunión titila en durazno mientras te escucha; tócalo para que deje de escuchar y otra vez para que vuelva.</p>
+    </div>
+    <p class="tit-g" id="t-vozid" hidden>Voice ID</p>
+    <div class="grupo" id="g-vozid" hidden>
+      <div class="fila boton" id="b-vozid" role="button" tabindex="0">Grabar mi voz</div>
     </div>
     <p class="tit-g" id="t-voces" hidden>Voces locales</p>
     <div class="grupo" id="g-voces" hidden>
@@ -2496,24 +2504,24 @@ window.AlmaLatido = (function () {
 </div>
 <script src="../js/sa-auth-client.js?v=2026-12-05-sesion"></script>
 <script src="../js/sa-session.js?v=2026-10-20a"></script>
-<script src="../js/alma-client.js?v=2026-12-22-notas"></script>
-<script src="../js/alma-voz.js?v=2026-12-22-pasosweb"></script>
+<script src="../js/alma-client.js?v=2026-12-22-elegir"></script>
+<script src="../js/alma-voz.js?v=2026-12-22-sonidos"></script>
 <script src="../js/alma-cocina.js?v=2026-12-18-jam"></script>
 <script src="../ds/movimiento.js?v=2026-12-12-alice"></script>
-<script src="../js/sa-copia.js?v=2026-12-18-progreso"></script>
+<script src="../js/sa-copia.js?v=2026-12-22-elegir"></script>
 <script src="../js/sa-nav.js?v=2026-12-22-piezas3"></script>
 <script src="../js/sa-deslizar.js?v=2026-12-17-uno"></script>
-<script src="../js/sa-destino.js?v=2026-12-22-resumen"></script>
+<script src="../js/sa-destino.js?v=2026-12-22-decide"></script>
 <script src="../js/alma-fisica.js?v=2026-12-18-capas141b"></script>
 <script src="../js/alma-alice.js?v=2026-12-22-notas"></script>
 <script src="../js/sa-microfono.js?v=2026-12-17-cocina"></script>
-<script src="../js/sa-prueba.js?v=2026-12-18-armazon-cola"></script>
-<script src="../js/sa-novedades.js?v=2026-12-18-novedades"></script>
+<script src="../js/sa-prueba.js?v=2026-12-22-armazon-elegir"></script>
+<script src="../js/sa-novedades.js?v=2026-12-22-elegir"></script>
 <script src="../js/alma-gif.js?v=2026-12-05-emocion"></script>
 <script src="../js/alma-loops.js?v=2026-12-11-loops"></script>
 <script src="../js/alma-bento.js?v=2026-12-22-notas"></script>
 <script src="../js/alma-actividad.js?v=2026-12-14-actividades"></script>
-<script src="../js/alma-tablero.js?v=2026-12-22-notas"></script>
+<script src="../js/alma-tablero.js?v=2026-12-22-sonidos"></script>
 <script src="../js/alma-notas.js?v=2026-12-22-notas2"></script>
 <script src="../js/alma-tudia.js?v=2026-12-13-editorial"></script>
 <script src="../js/alma-escritorio.js?v=2026-12-12-dock-bajo-barra"></script>
@@ -2524,11 +2532,13 @@ window.AlmaLatido = (function () {
 <script src="../js/sa-gestos.js?v=2026-12-12-gestos"></script>
 <script src="../js/sa-pregunta.js?v=2026-12-08-pregunta"></script>
 <script src="../js/sa-pasos.js?v=2026-12-22-limite2"></script>
-<script src="../js/alma-piensa.js?v=2026-12-22-pasostec"></script>
-<script src="../js/alma-chatvoz.js?v=2026-12-22-piezas3"></script>
+<script src="../js/alma-pantalla.js?v=2026-12-22-pantalla4"></script>
+<script src="../js/alma-piensa.js?v=2026-12-22-pantalla4"></script>
+<script src="../js/alma-chatvoz.js?v=2026-12-22-pantalla4"></script>
 <script src="../js/alma-coccion.js?v=2026-12-22-piezas3"></script>
 <script src="../js/alma-transporte.js?v=2026-12-22-piezas3"></script>
-<script src="../js/alma-guia.js?v=2026-12-18-guia"></script>
+<script src="../js/alma-widgets.js?v=2026-12-22-widgets"></script>
+<script src="../js/alma-guia.js?v=2026-12-22-widgets"></script>
 <script src="../js/alma-cuatro-colores.js?v=2026-12-22-piezas3"></script>
 <script src="../js/alma-isla-reglas.js?v=2026-12-22-isla-aparato-2"></script>
 <script src="../js/alma-isla.js?v=2026-12-22-isla-aparato-2"></script>
@@ -2538,7 +2548,7 @@ window.AlmaLatido = (function () {
 <script src="../js/resumen-isla.js?v=2026-12-22-resumen"></script>
 <!-- La esfera de encargo y la mesa de trabajo (specs/2026-12-13-esfera-pestana): nace de Alma con el gesto de sa-nav (alDeslizar) -->
 <script src="../js/sa-pedal.js?v=2026-12-22-piezas3"></script>
-<script src="../js/sa-esfera.js?v=2026-12-18-piezas2"></script>
+<script src="../js/sa-esfera.js?v=2026-12-22-sonidos"></script>
 <script>
 /* UNA ROCA, UN PULSO: las esferas de las áreas y los anillos en órbita respiran en la misma fase que la roca. La roca usa
    el reloj de la página (sa-nav.js: J.p = t % PULSE, 3.6 s); sus animaciones de CSS (esf-quieta, esf-halo) arrancan en ese
@@ -2648,14 +2658,14 @@ window.SAPulso = {
           nota: ALMA.pruebaNota ? function (b) { return ALMA.pruebaNota(b); } : null, elegir: ALMA.pruebaElegir ? function (b) { return ALMA.pruebaElegir(b); } : null,
           dictar: function (o) { return ALMA.dictar ? ALMA.dictar(o) : ALMA.pendienteNota(o); } }); } : null;
     if (prAbrirApi) window.AlmaPruebasApi = { abrir: prAbrirApi, ver: prVerApi };
-    if (window.ALMA && ALMA.pendientes) SANav.update({ pendientes: { cargar: function () { return conHuella("pend", ALMA.pendientes); }, foto: fotoConAlgo(fotoLeer("pend")), hecho: function (id) { return ALMA.pendienteHecho(id); },
+    if (window.ALMA && ALMA.pendientes) SANav.update({ pendientes: { cargar: function () { return conHuella("pend", ALMA.pendientes).then(function (r) { return window.AlmaWidgets ? AlmaWidgets.pend(r) : r; }); }, foto: fotoConAlgo(fotoLeer("pend")), hecho: function (id) { return ALMA.pendienteHecho(id); },
       resolver: function (id) { return ALMA.pendienteResolver(id); }, responder: function (id, t) { return ALMA.pendienteResponder(id, t); }, nota: function (o) { return ALMA.pendienteNota(o); }, unir: function (u) { return ALMA.unirPr(u); }, iconos: ICON },
       /* Pruebas guiadas (#1063): la pestaña Pruebas de Pendientes abre la prueba guiada (js/sa-prueba.js) con la voz local de Alma */
       pruebas: prAbrirApi ? { abrir: prAbrirApi,
         /* Plataforma de pruebas (Juan, 4-dic-2026): el historial (Recientes y por tipo) y abrir para ver, elegir y anotar sin probar */
         /* Rápido (7-dic-2026): { primeros: 10 } trae solo lo de arriba; su copia (SACopia.pruebas, sin textos libres) se pinta al
            instante la próxima vez, con «actualizando…» */
-        historial: ALMA.pruebasHistorial ? function (o) { return Promise.resolve(ALMA.pruebasHistorial(o)).then(function (r) { return r && r.ok && r.parcial ? fotoGuardar("pruebas", r) : r; }); } : null,
+        historial: ALMA.pruebasHistorial ? function (o) { return Promise.resolve(ALMA.pruebasHistorial(o)).then(function (r) { return r && r.ok && typeof r.parcial === "boolean" ? fotoGuardar("pruebas", r) : r; }); } : null,
         foto: fotoLeer("pruebas"),
         ver: prVerApi } : null,
       /* Mapas, junto a Pruebas (Juan, 6-dic-2026): la lista sale de alma/mapas.json y de los borradores de Juan (apps-script/mapas.js);
@@ -3997,6 +4007,7 @@ window.SAPulso = {
     estabFila();   // el perfil puede llegar después que el estado de la app
     /* Reportes (7-dic-2026): lleva a Centro de mando › Reportes (Gasto de Alma, Cupos, llamadas…); solo el principal, el Hub lo vuelve a comprobar. */
     $("p-reportes-f").hidden = $("p-health-f").hidden;
+    $("p-misdatos-f").hidden = $("p-health-f").hidden;   // la Ficha de mis datos (alma/mis-datos.html, fichamia.js): solo el principal
     $("p-aprendio-f").hidden = $("p-health-f").hidden;   // las recetas de Alma (alma/aprendio.html): solo el principal
     $("p-biblioteca-f").hidden = $("p-health-f").hidden;
     $("p-estudio-f").hidden = $("p-health-f").hidden;   // Mini estudio (alma/estudio.html): el principal; sus invitados entran con el enlace   // skills y documentos para Claudio (alma/biblioteca.html): solo el principal
@@ -4191,6 +4202,7 @@ window.SAPulso = {
         $("g-anillo").hidden = false; $("i-anillo").checked = !!e.modoAnillo;
         $("b-dispositivos").hidden = !e.dispositivos;
         $("g-wear").hidden = !e.dispositivos; if (e.dispositivos) AlmaAjustes.wear(e.wearables || null);   // Wearables: una tarjeta por dispositivo (alma-app Wearables.swift)
+        $("t-vozid").hidden = $("g-vozid").hidden = !e.vozId;   // solo una app que sabe grabar la huella de voz (alma-app VozID.swift). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
         $("t-voces").hidden = $("g-voces").hidden = !e.vocesLocales;   // solo una app que sabe abrir Voces locales (alma-app VocesLocalesVista.swift)
         $("t-musica").hidden = $("g-musica").hidden = !e.spotify;   // solo una app que sabe abrir Spotify en la app (alma-app SpotifyVista.swift)
         document.documentElement.toggleAttribute("data-spotify", !!e.spotify);   // la app sabe abrir Spotify (Ajustes → Música); Música del menú abre siempre su pantalla completa del Tablero (Decisión 047)
@@ -4667,6 +4679,8 @@ window.SAPulso = {
   /* Ordenar el teléfono (Juan, 14-dic-2026): fotos y archivos en la app (pantalla nativa); nada pasa por el Hub. */
   $("b-ordenar").onclick = function () { nativa({ accion: "ordenar" }); };
   $("b-camara").onclick = function () { nativa({ accion: "camara" }); };
+  $("b-vozid").onclick = function () { nativa({ accion: "vozId" }); };
+  $("b-vozid").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nativa({ accion: "vozId" }); } };
   $("b-voces").onclick = function () { nativa({ accion: "vocesLocales" }); };
   $("b-spotify").onclick = function () { nativa({ accion: "spotify" }); };   // Spotify en la app (SpotifyAlma.swift)
   $("b-spotify").onkeydown = function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); nativa({ accion: "spotify" }); } };
@@ -5394,7 +5408,7 @@ window.SAPulso = {
   /* el principal sale de la misma comprobación de Ajustes (esPrincipalYa); el Hub lo vuelve a comprobar con la sesión.
      Sin la prueba guiada (window.AlmaPruebasApi) la fila no sale: tocar un renglón tiene que abrir algo */
   function listo() { return !!(window.SANovedades && window.ALMA && ALMA.pruebasHistorial && window.AlmaPruebasApi && window.AlmaAjustes && AlmaAjustes.principal && AlmaAjustes.principal()); }
-  function traer() { return Promise.resolve(ALMA.pruebasHistorial({})); }
+  function traer() { return Promise.resolve(ALMA.pruebasHistorial({ todo: 1 })); }
   function numero(r) {
     var n = SANovedades.numero(r), b = $("aj-num-novedades"); if (!b) return;
     b.hidden = !n; b.textContent = n > 99 ? "99+" : String(n);

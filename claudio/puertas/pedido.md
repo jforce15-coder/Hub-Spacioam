@@ -27,7 +27,7 @@ Algo que Juan decidió y es privado: `{"mejora":1,"action":"memoria","id":"<id>"
   (máximo 20 000 caracteres: archivos, función o línea, cómo queda, qué validar, título del PR, qué decidiste, voz y detalle):
   `{"mejora":1,"action":"ejecutar","id":"<id>","llave":"<llave>","nivel":"sencillo|complejo","plan":"…"}`. Con `ok` terminaste, sin responder.
   Con `ejecutalo_tu`, lo haces tú aquí. Con `reintenta`, mándalo otra vez en 30 segundos.
-- `plan` (en el pedido o en el `relevo`) o `modo` «ejecutar»: ya está pensado. Síguelo sin investigar otra vez y ajusta solo lo que no cuadre con el código. El Consejo y las revisiones, igual.
+- `plan` (en el pedido o en el `relevo`) o `modo` «ejecutar»: ya está pensado. Síguelo sin investigar otra vez y ajusta solo lo que no cuadre con el código. Las guías del Consejo y las revisiones, igual.
 - `respaldo`: empieza el detalle diciendo, en una frase, por qué lo hizo este cerebro.
 - `biblioteca`: la Memoria privada de Claudio es la primera de su lista (`"doc":"memoria"`). Léela antes de empezar, y el skill que sirva.
 - Repos: Hub, Alma por WhatsApp y voz → Hub-Spacioam · la app → alma-app · Hola, Epi, Mi, Grow, Docs → `<app>`-spacioam ·
@@ -40,5 +40,6 @@ Algo que Juan decidió y es privado: `{"mejora":1,"action":"memoria","id":"<id>"
 `{"mejora":1,"action":"respuesta","id":"<id>","llave":"<llave>","estado":"listo|pregunta|fallo","voz":"…","detalle":"…","enlaces":["<PR>"],"rama":"…"}`
 - `voz`: lo que Alma dice; máximo 25 palabras, sin enlaces ni archivos. Di «Claudio», nunca «Claude».
 - `detalle`: lo que Juan lee, con la forma de la sección 5 de CLAUDIO.md.
+- Toda `pregunta` lleva 2 a 4 opciones con «• » y la mejor con «(recomendada)»: Juan decide ahí mismo (Decisión 166). Algo técnico que falla es `fallo`, no `pregunta`.
 - `micro.como_responder` explica acciones, opciones y guion. «llave» después de un primer intento = ya llegó; no lo repitas.
 Termina con una línea: qué hiciste y el número del PR.

@@ -53,7 +53,7 @@ function eqAgente_(id, T, P, ahora, cupoPausa, epi) {
   o.informe = ult ? eqInforme_(ult.informe) : '';
   if (o.ultima) o.tareas.push('Última revisión ' + eqHace_(o.ultima, ahora) + (o.informe ? ': ' + o.informe : '.'));
   else o.tareas.push('Todavía no ha hecho su primera revisión.');
-  var pend = P.filter(function (p) { return p.agente === id && p.estado === 'pendiente'; });
+  var pend = P.filter(function (p) { return p.agente === id && eqPropVigente_(p); });
   if (pend.length) o.tareas.push(pend.length + (pend.length === 1 ? ' propuesta espera tu sí' : ' propuestas esperan tu sí') + ': ' + pend.slice(0, 3).map(function (p) { return eqLinea_(p.titulo, 70); }).join(' · ') + (pend.length > 3 ? ' · y ' + (pend.length - 3) + ' más' : '') + '.');
   if (id === 'operaciones' && epi) {
     if (epi.error) o.problemas.push('No pude leer las tareas de Epi (' + eqLinea_(epi.error, 60) + ').');
@@ -245,7 +245,7 @@ var EQS_ = [
   { k: 'crecimiento', n: 'Crecimiento', ids: ['crecimiento'], re: 'crecimiento|anuncios' },
   { k: 'marketing', n: 'Marketing', ids: ['marketing'], re: 'marketing|mercadeo|marca' },
   { k: 'mantenimiento', n: 'Mantenimiento', ids: ['mantenimiento'], re: 'mantenimiento' },
-  { k: 'mejora', n: 'Mejora', ids: ['mejora', 'mejora_llamadas', 'mejora_navegacion', 'equipo_isla', 'equipo_menu_arriba', 'equipo_los4', 'equipo_barra_abajo', 'equipo_velocidad', 'archivo'], re: 'mejora(?: continua)?|ahorro|archivo' },
+  { k: 'mejora', n: 'Mejora', ids: ['mejora', 'mejora_llamadas', 'mejora_navegacion', 'equipo_isla', 'equipo_menu_arriba', 'equipo_los4', 'equipo_barra_abajo', 'equipo_velocidad', 'auditoria_consejo', 'archivo'], re: 'mejora(?: continua)?|ahorro|archivo' },
   { k: 'desarrollo', n: 'Desarrollo', quien: 'Claudio', ids: ['desarrollo'], dev: true, re: 'desarrollo|claudio|dev|programacion' }
 ];
 var EQ_MOSTRAR_ = null;   // este turno habló del equipo: { foco } (la respuesta del chat lo lleva a la página)
@@ -265,12 +265,15 @@ function eqAreaDe_(agId) {
   return e ? e.k : '';
 }
 
+/* La misma regla que agPropuestas_ (agentes.js): sin las de contactar socios.
+   Decisión 160 (docs/decisiones/160-socios-sin-contacto-operativo.md). */
+function eqPropVigente_(p) { return typeof agPropVigente_ === 'function' ? agPropVigente_(p) : p.estado === 'pendiente'; }
 function eqEsferasDatos_() {
   var ahora = Date.now(), T = [], P = [], M = [];
   try { T = agFilas_(hojaAgT_(), AGT_CAB_); } catch (e) {}
   try { P = agFilas_(hojaAgP_(), AGP_CAB_); } catch (e) {}
   try { M = microFilas_(); } catch (e) {}
-  var pend = P.filter(function (p) { return p.estado === 'pendiente'; });   // el mismo orden que agPropuestas_: n es su número
+  var pend = P.filter(eqPropVigente_);   // el mismo filtro y orden que agPropuestas_: n es su número
   var esf = EQS_.map(function (x) {
     var o = { k: x.k, n: x.n, quien: x.quien || '', hizo: '', cuando: '', trabaja: '', items: [] };
     var mias = T.filter(function (t) { return eqAreaDe_(t.agente) === x.k && t.estado !== 'en_curso'; }), ult = mias.slice(-1)[0];

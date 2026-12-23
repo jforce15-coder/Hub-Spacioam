@@ -1,13 +1,15 @@
 {
-  "kit": "evaluar-idea",
+  "kit": "construir",
   "nombre": "publicar-sin-versiones",
   "abierto": "2026-12-17",
-  "fase": "decidir",
+  "fase": "converger",
   "hechas": {
     "recibir": "2026-12-17",
-    "investigar": "2026-12-17",
-    "definir": "2026-12-17",
-    "dar-forma": "2026-12-17"
+    "especificar": "2026-12-17",
+    "aclarar": "2026-12-22",
+    "planear": "2026-12-22",
+    "tareas": "2026-12-22",
+    "construir": "2026-12-22"
   },
   "veredicto": null,
   "prs": [],

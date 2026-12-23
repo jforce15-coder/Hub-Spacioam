@@ -61,14 +61,14 @@ function avisoTexto_(tipo, d) {
     /* Lo que respondió el desarrollo (paraclaude.js). Sin «Claudio»: lo dice Alma, como trabajo suyo. */
     case 'claude_pregunta': out = { titulo: 'Necesito tu respuesta',
       texto: 'Revisé lo que me pediste de ' + q(d.titulo) + ' y tengo una duda antes de seguir; necesito tu respuesta.',
-      datos: [lin('Pedido', d.titulo), lin('La duda', det), 'Dónde: en el Centro de mando, con las opciones'], voz: det }; break;
+      datos: [lin('Pedido', d.titulo), lin('La duda', det), d.opciones ? 'Dónde: aquí mismo, elige una' : 'Dónde: en el Centro de mando, con las opciones'], voz: det }; break;
     /* Claudio une y publica solo (Juan, 17-nov-2026, pc1794936657400): no se le pide a Juan que lo una. */
     case 'claude_listo': out = { titulo: 'Cambio listo',
       texto: 'Ya quedó el cambio para ' + q(d.titulo) + '; se publica solo en cuanto pasa sus revisiones.',
       datos: [lin('Pedido', d.titulo), 'Qué falta: nada de tu parte', 'Dónde: en tu chat con Alma'] }; break;
     case 'claude_fallo': out = { titulo: 'No se pudo',
-      texto: 'Intenté ' + q(d.titulo) + ', pero no se pudo terminar; necesito que lo revises para ver cómo seguimos.',
-      datos: [lin('Pedido', d.titulo), lin('Qué pasó', det || 'no quedó terminado'), 'Qué falta: que me digas cómo seguir'], voz: det ? 'El motivo: ' + det : '' }; break;
+      texto: 'Intenté ' + q(d.titulo) + ', pero no se pudo terminar. No tienes nada que decidir.',
+      datos: [lin('Pedido', d.titulo), lin('Qué pasó', det || 'no quedó terminado'), 'Qué falta: nada que decidir'], voz: det ? 'El motivo: ' + det : '' }; break;
     /* Un paso de un trámite de Los 4 le toca a Juan (tramitepasos.js): qué paso, qué hace él y dónde.
        Decisión 124 (docs/decisiones/124-tramites-con-paso-previo.md) */
     case 'tramite_te_toca': out = { titulo: 'Te toca a ti',
@@ -182,7 +182,12 @@ function avisoTexto_(tipo, d) {
       datos: [lin('Por qué', avisoCorto_(d.por, 90)), 'Qué falta: nada de tu parte', 'Dónde: en tu chat con Alma'] }; break;
     case 'claudio_espera': out = { titulo: 'Pedidos en espera',
       texto: 'Tus pedidos de desarrollo esperan: ni tu plan ni la API tienen cupo. Salen solos cuando vuelva uno.',
-      datos: [lin('Por qué', avisoCorto_(d.por, 90)), 'Qué falta: subir el tope del mes o esperar', 'Dónde: Ajustes → Gasto de Alma'] }; break;
+      datos: [lin('Por qué', avisoCorto_(d.por, 90)), /límite de uso/.test(String(d.por || '')) ? 'Qué falta: esperar, o subir el límite de tu cuenta de Claude' : 'Qué falta: subir el tope del mes o esperar',
+        /límite de uso/.test(String(d.por || '')) ? 'Dónde: platform.claude.com › Settings › Limits' : 'Dónde: Ajustes → Gasto de Alma'] }; break;
+    /* La cuenta de Claude llegó a su límite de uso (ia.js, iaLimiteAnotar_): una vez por episodio, sin IA. */
+    case 'ia_limite': out = { titulo: 'Límite de Claude',
+      texto: 'Tu cuenta de Claude llegó a su límite de uso; ' + (d.vuelve ? 'vuelve sola el ' + d.vuelve + ' (hora de Guatemala).' : 'no dice cuándo vuelve.'),
+      datos: [lin('Desde', d.desde + ' (cuando lo noté)'), 'Qué falta: esperar (mientras, puedo no contestar) o subir el límite', 'Dónde: platform.claude.com › Settings › Limits'] }; break;
     /* Pago de tarjetas (tarjetas.js): las que faltan por pagar, la más urgente primero; por tarjeta el contado en Q y en US$
        (la moneda en 0 no sale), el mínimo y la fecha límite. Si ya venció, lo dice claro. Solo el banco y los últimos 4
        dígitos. Sin montos en la voz: al oído solo cuántas son y cuál vence primero.
@@ -208,6 +213,12 @@ function avisoTexto_(tipo, d) {
     case 'resumen_isla': out = { titulo: d.franja === 'tarde' ? 'Resumen de la tarde' : 'Resumen de la mañana',
       texto: 'Tu resumen de la ' + (d.franja === 'tarde' ? 'tarde' : 'mañana') + ': ' + (Number(d.n) === 1 ? '1 cosa.' : (Number(d.n) || 0) + ' cosas.'),
       datos: (d.lineas || []).map(function (x) { return lin(x && x.k, x && x.v); }) }; break;
+    /* Nada se queda callado 24 h (registroquieto.js; Decisión 170 (docs/decisiones/170-nada-se-queda-callado-24-h.md)): UN aviso al día con lo
+       que alguien estaba haciendo y lleva 24 h sin avance; pide Ver · Reintentar · Cerrar (mensajes.js). */
+    case 'proyecto_quieto': { var nq = (d.nombres || []).map(function (x) { return avisoCorto_(x, 36); }).filter(Boolean), tq = Math.max(Number(d.total) || 0, nq.length), mq = tq - 1;
+      out = { titulo: 'Sin avance en 24 h',
+        texto: 'Sin avance en 24 h: ' + q(nq[0] || 'un trabajo') + (mq > 0 ? ' y ' + mq + ' más' : '') + '. ¿Lo reintento o lo cierro?',
+        datos: [lin('Trabajos', nq.join(' · ')), lin('Quieto', 'el más viejo lleva ' + (d.dias || 1) + (Number(d.dias) > 1 ? ' días' : ' día')), d.enlace ? 'Dónde: ' + d.enlace : ''] }; break; }
     default: out = { titulo: '', texto: avisoCorto_(d.texto, 400), datos: [] };
   }
   out.texto = avisoSinDatos_(out.texto);

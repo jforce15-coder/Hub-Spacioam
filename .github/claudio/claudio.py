@@ -21,6 +21,7 @@ DIR = os.path.join(os.environ.get('RUNNER_TEMP', '/tmp'), 'claudio')
 PEDIDO = os.path.join(DIR, 'pedido.json')
 SALIDA = os.path.join(DIR, 'salida.json')
 MOTIVO = os.path.join(DIR, 'motivo.txt')
+LIMITE = os.path.join(DIR, 'limite.txt')
 COSTO = os.path.join(DIR, 'costo.txt')
 AQUI = os.path.dirname(os.path.abspath(__file__))
 MODELOS = {'claude-sonnet-5-5', 'claude-opus-5-5'}
@@ -55,6 +56,17 @@ def motivo(texto):
         f.write(texto[:300])
     print('::error::' + texto[:300])
     sys.exit(1)
+
+
+def limite_de(texto):
+    """La API llegó al límite de uso de la cuenta → (motivo para Juan, fecha ISO en que vuelve o 'sin fecha'); si no, None.
+    El Hub lo reconoce igual en apps-script/ia.js (iaLimiteLeer_)."""
+    if not re.search(r'reached [^".]{0,40}usage limits?|regain access', texto, re.I):
+        return None
+    m = re.search(r'regain access on (\d{4}-\d{2}-\d{2})(?: at (\d{2}:\d{2}))?', texto, re.I)
+    hora = (m.group(2) or '00:00') if m else ''
+    return ('la API de Claude llegó a su límite de uso; ' + ('vuelve sola el %s a las %s UTC' % (m.group(1), hora) if m else 'no dice cuándo vuelve')
+            + '. El límite se sube en platform.claude.com › Settings › Limits', '%sT%s:00Z' % (m.group(1), hora) if m else 'sin fecha')
 
 
 def traer():
@@ -98,6 +110,11 @@ def trabajar():
     if r.returncode != 0 or j.get('is_error'):
         # Solo el tipo de error y, si es de la API, su mensaje corto (sin nada del pedido).
         texto = str(j.get('result') or '')
+        lim = limite_de(texto)
+        if lim:
+            with open(LIMITE, 'w') as f:
+                f.write(lim[1])
+            motivo(lim[0])
         api = re.search(r'(credit balance[^.]*|rate limit[^.]*|overloaded[^.]*|invalid x-api-key[^.]*)', texto, re.I)
         motivo('Claude Code terminó con error (%s)%s' % (j.get('subtype', 'código %d' % r.returncode),
                                                          ': ' + api.group(1)[:120] if api else ''))
@@ -122,8 +139,11 @@ def fallo():
             texto = f.read().strip()
     except OSError:
         texto = ''
-    r = hub_seguro({'claudio': 'fallo', 'llave': os.environ['CL_LLAVE'], 'id': os.environ['CL_ID'],
-             'motivo': texto or 'el trabajo se cortó antes de terminar'})
+    cuerpo = {'motivo': texto or 'el trabajo se cortó antes de terminar'}
+    if os.path.exists(LIMITE):
+        with open(LIMITE) as f:
+            cuerpo['limite'] = f.read().strip()
+    r = hub_seguro({'claudio': 'fallo', 'llave': os.environ['CL_LLAVE'], 'id': os.environ['CL_ID'], **cuerpo})
     print('Aviso de fallo al Hub: ' + ('lo sigue otro cerebro' if r.get('retomado') else 'dicho a Juan' if r.get('avisado') else 'Claude ya había respondido'))
 
 

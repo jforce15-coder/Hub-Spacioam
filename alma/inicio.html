@@ -1878,15 +1878,17 @@
     0% { transform: translate(-2px, 0); } 10% { transform: translate(-1px, -1.8px); } 20% { transform: translate(0, 0); } 30% { transform: translate(1px, -1.8px); } 40% { transform: translate(2px, 0); } 50% { transform: translate(3px, -1.8px); }
     60% { transform: translate(4px, 0); } 70% { transform: translate(-2px, 0); } 100% { transform: translate(-2px, 0); } }
   /* trabajando: la hora y la fecha se deslizan a la derecha y se apilan (la hora arriba, la fecha abajo), junto a Ajustes.
-     Mientras la barra crece (el teléfono, al tocar la hora) o un detalle está abierto, vuelven a su lugar y los puntitos se van. */
+     Mientras la barra crece (el teléfono, al tocar la hora) o un detalle está abierto, vuelven a su lugar y los puntitos se van.
+     En espera, si los puntitos no caben a la izquierda de la hora (iPhone SE, o de 390 px sin isla: tapaban el botón de
+     Archivos y la fecha caía fuera de la barra), la hora y la fecha se apilan igual (html.c4-apila, lo decide barraMedir). */
   #tb-hora [data-th="valencia"] { transform-origin: var(--c4-vo, 6px 0); transition: transform .8s var(--c4-curva), background .2s ease; }
   #tb-hora .th-fe { display: block; transition: transform .8s var(--c4-curva); }
   #tb-hora .th-dia { transition: opacity .4s ease; }
   #tb-hora :is([data-th="guate"], [data-th="clima"], .th-raya) { transition: opacity .4s ease, visibility 0s linear 0s; }
-  html.c4-trabaja:not(.arriba-crece) #tb-hora:not(.th-abierta) [data-th="valencia"] { transform: translate(var(--c4-vx, 0px), var(--c4-vy, 0px)) scale(var(--c4-vs, 1)); }
-  html.c4-trabaja:not(.arriba-crece) #tb-hora:not(.th-abierta) .th-fe { transform: translate(var(--c4-fx, 0px), var(--c4-fy, 0px)); }
-  html.c4-trabaja:not(.arriba-crece) #tb-hora:not(.th-abierta) .th-dia { opacity: 0; }
-  html.c4-trabaja:not(.arriba-crece) #tb-hora:not(.th-abierta) :is([data-th="guate"], [data-th="clima"], .th-raya) { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .4s ease, visibility 0s linear .4s; }
+  html.c4-apila:not(.arriba-crece) #tb-hora:not(.th-abierta) [data-th="valencia"], html.c4-trabaja:not(.arriba-crece) #tb-hora:not(.th-abierta) [data-th="valencia"] { transform: translate(var(--c4-vx, 0px), var(--c4-vy, 0px)) scale(var(--c4-vs, 1)); }
+  html.c4-apila:not(.arriba-crece) #tb-hora:not(.th-abierta) .th-fe, html.c4-trabaja:not(.arriba-crece) #tb-hora:not(.th-abierta) .th-fe { transform: translate(var(--c4-fx, 0px), var(--c4-fy, 0px)); }
+  html.c4-apila:not(.arriba-crece) #tb-hora:not(.th-abierta) .th-dia, html.c4-trabaja:not(.arriba-crece) #tb-hora:not(.th-abierta) .th-dia { opacity: 0; }
+  html.c4-apila:not(.arriba-crece) #tb-hora:not(.th-abierta) :is([data-th="guate"], [data-th="clima"], .th-raya), html.c4-trabaja:not(.arriba-crece) #tb-hora:not(.th-abierta) :is([data-th="guate"], [data-th="clima"], .th-raya) { opacity: 0; visibility: hidden; pointer-events: none; transition: opacity .4s ease, visibility 0s linear .4s; }
   html.arriba-crece #tb-hora .c4, #tb-hora.th-abierta .c4, .hola.on ~ #tb-hora .c4 { opacity: 0; }
   /* el brillo de toda la barra */
   .ini-arriba .c4-brillo { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0; transition: opacity .9s ease; }
@@ -1938,6 +1940,7 @@
   /* compacta: la hora y la fecha; Guatemala y el clima, en un segundo renglón cuando crece */
   html[data-arriba="compacta"] #tb-hora .th { flex-wrap: wrap; height: auto; min-height: 44px; row-gap: 8px; max-width: 216px; }
   html[data-arriba="compacta"]:not(.arriba-crece) #tb-hora :is([data-th="guate"], [data-th="clima"], .th-raya) { display: none; }
+  html[data-arriba="compacta"]:not(.arriba-crece) #tb-hora .th { flex-wrap: nowrap; }   /* sin crecer, un renglón: en el iPhone SE la fecha bajaba fuera de la barra */
   html[data-arriba="compacta"] #tb-hora .th-raya:not(.th-rc) { display: none; }
   html[data-arriba="compacta"].arriba-crece #tb-hora .th-raya:first-of-type { display: block; flex-basis: 100%; height: 0; width: 0; }   /* el salto de renglón */
   /* el saludo, en el centro de la barra (el mismo lugar de la hora) */
@@ -5697,18 +5700,22 @@ window.SAPulso = {
       var ov = V.offsetLeft, cw = Math.max(0, V.offsetWidth - 12), ft = fl.offsetTop, fh = fl.offsetHeight, fw = fe.offsetWidth, fhh = fe.offsetHeight;
       var R = (rt.width - 10 - cl) / k, alto = fh * VS + 1 + fhh, top0 = 22 - alto / 2, px = function (n) { return n.toFixed(1) + "px"; };
       var pila = Math.min(R - cw * VS, R - fw), fin, pd = 0;
+      /* en espera los 4 puntitos miden 36 px (4 de 4 px con 2,5 de aire a cada lado); si no caben antes de la hora (se vale
+         entrar 6 px en el aire junto al botón de Archivos), la hora y la fecha se apilan como trabajando: html.c4-apila */
+      var espera = cl + k * (ov + 6) - 3, apila = !trabaja && espera + 6 < 36;
       th.style.setProperty("--c4-vo", "6px " + px(ft - V.offsetTop));
       th.style.setProperty("--c4-vx", px(R - cw * VS - (ov + 6))); th.style.setProperty("--c4-vy", px(top0 - ft)); th.style.setProperty("--c4-vs", String(VS));
       th.style.setProperty("--c4-fx", px(R - fw - fe.offsetLeft)); th.style.setProperty("--c4-fy", px(top0 + fh * VS + 1 - fe.offsetTop));
       if (trabaja) { fin = cl + k * pila - 8 * k; pd = Math.max(0, (fin - 136 * k) / 2); }   // 4 chispas: 14 px y 10 px de aire a cada lado
-      else fin = cl + k * (ov + 6) - 3;
+      else if (apila) fin = cl + k * pila - 8 * k;   // en espera y apiladas: los puntitos, pegados a la pila
+      else fin = espera;
       th.style.setProperty("--c4-fin", px(Math.max(0, fin))); th.style.setProperty("--c4-pd", px(pd));
-      return true;
+      return apila;
     } catch (e) { return false; }
   }
   function barraPintar(v) {
     var h = document.documentElement;
-    if (!v || !v.ok || !principal()) { h.classList.remove("c4-puntos", "c4-on", "c4-duerme", "c4-brilla", "c4-trabaja", "c4-isla"); if (window.AlmaIsla) AlmaIsla.pintar(null); if (BAR.esp) BAR.esp.activos(false); return; }
+    if (!v || !v.ok || !principal()) { h.classList.remove("c4-puntos", "c4-on", "c4-duerme", "c4-brilla", "c4-trabaja", "c4-apila", "c4-isla"); if (window.AlmaIsla) AlmaIsla.pintar(null); if (BAR.esp) BAR.esp.activos(false); return; }
     var c = barraArmar(), br = brilloArmar(); if (!c) return;
     var on = !!v.encendido, ag = v.agentes || [], k = ritmo().toFixed(3), trab = [], partes = [];
     c.style.setProperty("--c4-r", k); if (br) br.style.setProperty("--c4-r", k);
@@ -5721,7 +5728,7 @@ window.SAPulso = {
       partes.push(NOMBRE[a.rol] + " " + (ESTADO[a.estado] || "libre") + (a.estado === "trabajando" || a.estado === "durmiendo" ? " (" + (Number(a.progreso) || 0) + " %)" : ""));
     });
     var trabaja = trab.length > 0;
-    barraMedir(trabaja);   // primero las medidas, luego las clases: la transición sale de donde está hacia donde va
+    var apila = barraMedir(trabaja);   // primero las medidas, luego las clases: la transición sale de donde está hacia donde va
     h.classList.add("c4-puntos");
     h.classList.toggle("c4-on", on); h.classList.toggle("c4-duerme", !on);
     h.classList.toggle("c4-trabaja", trabaja); h.classList.toggle("c4-brilla", trabaja);
@@ -5732,6 +5739,7 @@ window.SAPulso = {
     var enIsla = !!(window.AlmaIsla && AlmaIsla.pintar(v, { chispa: chispa, sesiones: abrirSesiones, cargar: cargar }));
     h.classList.toggle("c4-isla", enIsla);
     if (enIsla) h.classList.remove("c4-puntos", "c4-trabaja");
+    h.classList.toggle("c4-apila", apila && !enIsla);   // con la isla no hay puntitos en la barra: nada que apilar
     if (BAR.esp) BAR.esp.activos(!enIsla && !trabaja);   // en espera (nadie trabaja) y en la barra: la Espera viva
     if (br && trabaja) br.style.setProperty("--c4g", degradado(trab.length >= 4 ? ARCOIRIS : trab.map(function (r) { return COL[r][3]; })));
     var b = c.firstChild;

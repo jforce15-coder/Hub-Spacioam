@@ -9,9 +9,10 @@ decisión lo pedía: era el «ante la duda, aprueba» del prompt, que habla del 
 retenía sin otro intento, con un correo por mensaje.
 
 ## Decisión
-- **Solo cuenta un veredicto claro** (`veredicto_`): un único objeto JSON que cierra la respuesta. Aprueba «ok» en sí y sin ningún
-  reparo; rechaza «ok» en no con su categoría en número. Dos objetos, texto después, una clave repetida o una categoría que no se
-  entiende son «sin revisión»: el revisor puede estar citando un veredicto que escribió el huésped.
+- **Estricto para aprobar, amplio para frenar** (`veredicto_`). Aprueba solo si la respuesta entera es un JSON con «ok» en sí y sin ningún
+  reparo: el revisor puede estar citando un veredicto que escribió el huésped. Rechaza con un «ok» en no o una categoría que empieza en
+  1 a 4, aunque venga cortado o con texto alrededor: se corrige y se revisa de nuevo, sin pedirle otra opinión al segundo modelo. Lo que
+  no es ni una cosa ni la otra es «sin revisión». El formato va también en la regla fija del código, por si el prompt de Ajustes cambia.
 - **El hilo y el borrador van como datos**, en campos JSON: un «BORRADOR:» escrito por el huésped no se confunde con el título.
 - **Reintento corto**: el segundo intento, que ya existía, va con el otro modelo del Hub por la misma escalera. Si el primero tardó más
   de 60 s, no se hace.

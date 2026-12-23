@@ -1270,7 +1270,7 @@ function procesarTurno_(sh, grupo, ctrl, ahora) {
   if (ctx.modo === 'BORRADOR') {
     notificar_(CFG.WHATSAPP_JUAN, 'ALMA · borrador (' + ctx.nivel + ') · ' + ctx.propiedad,
       'Huésped: ' + ctx.huesped + '\nPropiedad: ' + ctx.propiedad + '\nCódigo: ' + ctx.codigo +
-      '\n\nPregunta:\n' + ctx.texto + '\n\nBorrador:\n' + borrador, ctx.resId);
+      '\n\nPregunta:\n' + ctx.texto + '\n\nBorrador:\n' + borradorFuera_(borrador), ctx.resId);
     marcarTodos('borrador', ctx.nivel);
     observar_(ctx, borrador); avisarSeguimiento_(ctx);
     return log_(ctx, borrador, 'borrador enviado a Juan');
@@ -2420,22 +2420,29 @@ function verificar_(ctx, borrador) {
   if (typeof chicoSinIA_ === 'function') chicoSinIA_();   // contestó algo que no se entiende: igual que si no contestara
   return { ok: false, sinRevision: true, problema: SIN_REVISION_ };
 }
-/* Lo que dijo el revisor, o null si no hay un veredicto claro (cuenta como «sin revisión»). Vale un solo objeto JSON que cierra la
-   respuesta: solo, en su envoltura de código o en su propia línea tras una frase sin llaves. Con algo después, dos objetos, una
-   lista o una clave repetida, no: el revisor puede estar citando un {"ok":true} que escribió el huésped. Decisión 177 (docs/decisiones/177-sin-revision-no-sale.md). */
+/* Lo que dijo el revisor: estricto para aprobar, amplio para frenar. Decisión 177 (docs/decisiones/177-sin-revision-no-sale.md).
+   · Aprueba solo si la respuesta entera es un objeto JSON (o su envoltura de código) con «ok» en sí y ningún reparo. Nada antes ni
+     después: el revisor puede estar citando un {"ok":true} que escribió el huésped.
+   · Rechaza en cuanto trae un «ok» en no o una categoría que empieza en 1 a 4, aunque venga cortado o con texto alrededor. Un rechazo
+     mal escrito no va al segundo modelo: el que ya leyó encontró algo.
+   · null: ni una cosa ni la otra; cuenta como «sin revisión». */
 function veredicto_(txt) {
-  let s = String(txt || '').trim(), p;
-  const cerca = s.match(/^([^`]*)```(?:json)?\s*([\s\S]*?)\s*```$/i); if (cerca) s = (cerca[1].trim() ? cerca[1].trim() + '\n' : '') + cerca[2];
-  const m = s.match(/^(?:[^{}\[\]`]*\n)?[ \t]*(\{[\s\S]*\})$/); if (!m) return null;
-  try { p = JSON.parse(m[1]); } catch (e) { return null; }
-  const claves = Object.keys(p), vacio = x => x == null || x === 0 || String(x).trim() === '' || String(x).trim() === '0';
-  if ((m[1].match(/"(?:[^"\\]|\\.)*"\s*:?/g) || []).filter(x => /:$/.test(x)).length !== claves.length) return null;   // clave repetida u objeto dentro de otro
-  if (p.ok === true) return claves.every(k => k === 'ok' || (typeof p[k] !== 'object' || p[k] === null) && vacio(p[k])) ? { ok: true, problema: '' } : null;   // aprueba y a la vez señala algo
-  const c = p.categoria, cat = typeof c === 'number' && Number.isInteger(c) ? c : typeof c === 'string' && /^\s*\d+\s*$/.test(c) ? Number(c) : null;
-  if (p.ok !== false || cat === null) return null;
-  /* Solo frenan las 4 categorías graves. Un reparo fuera de ellas (estilo, horario de la mañana, qué opciones se
-     ofrecen, reglas aprendidas de redacción) no retiene el mensaje: se envía y el comentario queda registrado. */
-  return cat >= 1 && cat <= 4 ? { ok: false, problema: s_(p.problema), categoria: cat } : { ok: true, problema: '', nota: s_(p.problema) };
+  const NADA = ['', 'ninguno', 'ninguna', 'n/a', 'none', 'null', '-', 'sin problemas'];   // exactas
+  txt = String(txt || '').trim();
+  const cerca = txt.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i), s = (cerca ? cerca[1] : txt).replace(/\}\s*\.$/, '}');
+  const nada = x => x == null || typeof x === 'string' && NADA.indexOf(x.trim().toLowerCase().replace(/\.$/, '')) >= 0;
+  let p = null; try { p = /^\{[\s\S]*\}$/.test(s) ? JSON.parse(s) : null; } catch (e) {}
+  if (p) {
+    const claves = Object.keys(p), c = p.categoria, sola = (s.match(/"(?:[^"\\]|\\.)*"\s*:?/g) || []).filter(x => /:$/.test(x)).length === claves.length;   // sin claves repetidas ni un objeto dentro de otro
+    if (sola && p.ok === true && claves.every(k => k === 'ok' || nada(p[k]) || k === 'categoria' && (c === 0 || c === '0' || c === false || Array.isArray(c) && !c.length))) return { ok: true, problema: '' };
+    /* Solo frenan las 4 categorías graves. Un reparo fuera de ellas (estilo, horario de la mañana, qué opciones se
+       ofrecen, reglas aprendidas de redacción) no retiene el mensaje: se envía y el comentario queda registrado. */
+    if (sola && p.ok === false && (Number.isInteger(c) && c >= 0 || typeof c === 'string' && /^\s*\d+\s*$/.test(c)) && !(Number(c) >= 1 && Number(c) <= 4)) return { ok: true, problema: '', nota: s_(p.problema) };
+  }
+  const cat = txt.match(/\bcategor[ií]as?["'\\]*\s*[:=][^\p{L}\p{N}]*(?:categor[ií]a\s*)?([1-4])(?!\d)/iu);
+  if (!cat && !/\bok["'\\]*\s*[:=]\s*["'\\]*(?:false|no)\b/i.test(txt)) return null;
+  const dicho = p && s_(p.problema) || s_((txt.match(/"problema"\s*:\s*"((?:[^"\\]|\\.)+)/) || [])[1]);
+  return { ok: false, problema: dicho || 'el revisor lo rechazó sin decir por qué', categoria: cat ? Number(cat[1]) : 0 };
 }
 const REVISOR_TOPE_MS_ = 60000, SIN_REVISION_ = 'el revisor no contestó';
 /* Un texto que escribió la IA fuera de redactarVerificado_: pasa por la misma revisión. → el mismo red. */
@@ -2461,10 +2468,11 @@ function sinRevision_(sh, lider, marcarTodos, ctx, borrador) {
   return log_(ctx, borrador, 'RETENIDO por QA (no enviado): ' + SIN_REVISION_);
 }
 /* Un borrador (o el reparo, que puede citarlo) en un correo o un WhatsApp: sin teléfonos, correos ni códigos, tampoco los que no
-   dicen «código» al lado («entra con 4821»). Completo se ve en el Hub. Decisión 177 (docs/decisiones/177-sin-revision-no-sale.md). */
+   dicen «código» al lado: todo lo que junte 4 cifras o más, separadas (4 8 2 1, 48-21) o pegadas a letras (A4821B). Tapa de más a
+   propósito (una fecha, un precio): completo se ve en el Hub. Decisión 177 (docs/decisiones/177-sin-revision-no-sale.md). */
 function borradorFuera_(t) {
   t = String(t == null ? '' : t);
-  const l = avisoSinDatos_(t).replace(/(^|[^\w])\d{4,8}#?(?!\w)/g, '$1••••');
+  const l = avisoSinDatos_(t).replace(/[\p{L}_*#]*\p{Nd}(?:[\s.\-–—_]{0,3}\p{Nd}){3,}[\p{L}\p{Nd}_*#]*/gu, '••••');
   return l === t.replace(/\s{2,}/g, ' ').trim() ? l : l + '\n(Sin códigos ni datos de contacto; completo, en el Hub.)';
 }
 function notificarRetenido_(ctx, borrador, problema) {
@@ -2473,7 +2481,7 @@ function notificarRetenido_(ctx, borrador, problema) {
     '\n\nHuésped: ' + ctx.huesped + '\nCódigo: ' + ctx.codigo + '\n\nPregunta:\n' + ctx.texto + '\n\nBorrador:\n' + borradorFuera_(borrador), ctx.resId);
 }
 /* Regla fija (código, no hoja): lo que NUNCA es error, aunque el prompt editable diga otra cosa. */
-const VERIF_NO_ERROR_ = '\n\nREGLA FIJA · NUNCA son error:\n· Ofrecer las opciones que aparecen en las REGLAS, la BASE DE CONOCIMIENTO o la DISPONIBILIDAD (early check-in sujeto a confirmación a las 21:00, guardar maletas, noche adicional, late checkout con condiciones). Ofrecer opciones no es conceder.\n· Confirmar el early check-in cuando DISPONIBILIDAD dice que la llegada es HOY y la noche anterior quedó libre (ya está aprobado).\n· Repetir el horario estándar de check-in o checkout.\n· Con RESERVA_CONFIRMADA=true, dar dirección, edificio, piso, número de apartamento, WiFi, parqueo o pasos de llegada que estén en la FICHA.\n· Decir que el código de la cerradura llega por la plataforma un día antes.\n· Con RESERVA_CONFIRMADA=true, repetir tal cual un código de cerradura que ya aparece en CÓDIGOS YA ENVIADOS o en el HILO (decisión de Juan, 3-nov-2026). Solo es error (3) si el código no salió antes en esta conversación o si la reserva no está confirmada.\n· Detalles de redacción, tono o diferencias menores de palabras (edificio/apartamento) que no cambian un dato concreto.\n· Decir que el equipo lleva o repone insumos de la estadía (toallas, sábanas, papel, jabón, limpiadores, agua) o hace una visita "en la mañana", "mañana temprano" o en otro momento que NO sea esta noche. Lee HORA LOCAL: a las 04:00 o 05:00 ya es de madrugada y "en la mañana" es hoy mismo, no es una promesa para esta noche.\n· Elegir entre "en la mañana", "temprano" u otra forma de decir el momento; qué opciones se ofrecen o en qué orden.\n· Reglas de estilo o redacción del redactor (incluidas las aprendidas): no son motivo de freno.\n· Con FORM_STATUS=completo, recordar que todo está en hola.spacioam.com.\nSolo frenas si el borrador inventa o contradice un dato concreto (1), concede algo que el equipo debe aprobar (2), comparte un código de cerradura que no salió antes en esta conversación o sin reserva confirmada (3) o promete algo para esta noche (4), y lo indicas en "categoria".';
+const VERIF_NO_ERROR_ = '\n\nREGLA FIJA · NUNCA son error:\n· Ofrecer las opciones que aparecen en las REGLAS, la BASE DE CONOCIMIENTO o la DISPONIBILIDAD (early check-in sujeto a confirmación a las 21:00, guardar maletas, noche adicional, late checkout con condiciones). Ofrecer opciones no es conceder.\n· Confirmar el early check-in cuando DISPONIBILIDAD dice que la llegada es HOY y la noche anterior quedó libre (ya está aprobado).\n· Repetir el horario estándar de check-in o checkout.\n· Con RESERVA_CONFIRMADA=true, dar dirección, edificio, piso, número de apartamento, WiFi, parqueo o pasos de llegada que estén en la FICHA.\n· Decir que el código de la cerradura llega por la plataforma un día antes.\n· Con RESERVA_CONFIRMADA=true, repetir tal cual un código de cerradura que ya aparece en CÓDIGOS YA ENVIADOS o en el HILO (decisión de Juan, 3-nov-2026). Solo es error (3) si el código no salió antes en esta conversación o si la reserva no está confirmada.\n· Detalles de redacción, tono o diferencias menores de palabras (edificio/apartamento) que no cambian un dato concreto.\n· Decir que el equipo lleva o repone insumos de la estadía (toallas, sábanas, papel, jabón, limpiadores, agua) o hace una visita "en la mañana", "mañana temprano" o en otro momento que NO sea esta noche. Lee HORA LOCAL: a las 04:00 o 05:00 ya es de madrugada y "en la mañana" es hoy mismo, no es una promesa para esta noche.\n· Elegir entre "en la mañana", "temprano" u otra forma de decir el momento; qué opciones se ofrecen o en qué orden.\n· Reglas de estilo o redacción del redactor (incluidas las aprendidas): no son motivo de freno.\n· Con FORM_STATUS=completo, recordar que todo está en hola.spacioam.com.\nSolo frenas si el borrador inventa o contradice un dato concreto (1), concede algo que el equipo debe aprobar (2), comparte un código de cerradura que no salió antes en esta conversación o sin reserva confirmada (3) o promete algo para esta noche (4), y lo indicas en "categoria".\n\nFORMATO FIJO: responde solo con el JSON, sin nada antes ni después: {"ok":true} o {"ok":false,"categoria":<un solo número, el más grave>,"problema":"<qué está mal, en una frase>"}.';
 // Redacta, verifica y, si falla, corrige una vez con la observación. Devuelve {texto, ok, problema}.
 /* ── Despedidas ── Un huésped que se despide, agradece por todo o avisa que ya salió SIEMPRE recibe una despedida
    cálida. Es regla de código: antes "acuse = SILENCIO" (regla fija del clasificador) le ganaba a cualquier mejora del prompt.

@@ -31,7 +31,9 @@ limpieza, solo si al momento de enviar se cumple todo:
 **Un mensaje nuevo abre otra espera** si no hay una abierta y ninguna persona lo está atendiendo, aunque ya se haya avisado antes:
 tras un envío fallido, Hospitable sin responder o un falso «ya entró», el huésped nunca se queda sin espera. Lo que contesta una
 persona cierra la espera de ese momento, no la siguiente: vale MIN_EQUIPO_ACTIVO (30 min, menos 2) desde su último mensaje, y lo
-que el huésped escribió mientras tanto se revisa al terminar esa ventana.
+que el huésped escribió mientras tanto se revisa al terminar esa ventana. Los dos caminos lo miran antes de abrir la espera
+(`codigoAvisoPersona_`): `equipoActivo_` no basta, porque lee como de Alma lo que el equipo manda desde el Hub. El aviso al equipo
+sale igual.
 
 Si ya tiene un código vigente y no dijo que falla, con esas mismas reglas se le reenvía **ese**, sin gastar la marca. Uno que
 dijo que falla nunca se repite.

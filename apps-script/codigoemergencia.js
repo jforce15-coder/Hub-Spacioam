@@ -156,13 +156,13 @@ function emergenciaEnviar_(d, hilo, sh, f) {
   /* Lo último antes de mandar: ¿la fila sigue esperando? Sin reintentos (cola): uno podría mandarlo dos veces. Sin una
      respuesta clara (0, excepción o 5xx) pudo haber salido: `duda`. */
   var mandar = function (msg) { if (!emergenciaSigue_(sh, f)) return { paro: true }; var e; try { e = enviarCanal_(Object.assign({}, d, { cola: true }), msg) || {}; } catch (x) { console.error('emergenciaEnviar_: ' + x); e = { code: 0 }; } e.bien = e.code >= 200 && e.code < 300; e.duda = !e.bien && !e.bloqueado && !(e.code >= 400 && e.code < 500); return e; };
-  var noSalio = function (e, que) { return e.code === 429 && !d.reintentoAt ? { ok: false, reintenta: true, motivo: 'Hospitable pidió esperar' } : { ok: false, fallo: true, duda: e.duda, motivo: e.duda ? que + ' pudo haber salido: no hubo respuesta clara al enviarlo' : que + ' no salió (' + e.code + ')' }; };
+  var noSalio = function (e, que) { return e.code === 429 && !d.reintentoAt ? { ok: false, reintenta: true, motivo: 'Hospitable pidió esperar' } : { ok: false, fallo: true, duda: e.duda, msg: e.duda ? msg : '', motivo: e.duda ? que + ' pudo haber salido: no hubo respuesta clara al enviarlo' : que + ' no salió (' + e.code + ')' }; };
   var ult = codigoUltimoEnviado_(hilo), falla = !!ult && emergenciaFalla_(d, hilo, ult.created), msg, env, k = emergenciaMarca_(d);
   /* Un 429 puede llegar con el mensaje ya entregado: si está en el hilo, sí salió y no se manda otra vez. */
   if (d.reintentoAt && ult && new Date(ult.created).getTime() > new Date(d.reintentoAt).getTime() - 60000) {
     var ya = codigoEmergencia_(d.propiedad, d.checkin), casa = !!ya && ya.codigo === ult.codigo;
     if (casa) vSet_(k, 'enviado · ' + ahora_().toISOString());
-    return { ok: true, tipo: casa ? 'emergencia' : 'reenvio', msg: '', cual: casa ? emergenciaCual_(ya) : 'el suyo' };
+    return { ok: true, tipo: casa ? 'emergencia' : 'reenvio', msg: casa ? mensajeEmergencia_(d.idioma, ult.codigo) : codigoReenvioTexto_(d.idioma, ult.codigo), cual: casa ? emergenciaCual_(ya) : 'el suyo' };
   }
   /* Su propio código, si sigue vigente y no dijo que falla (Juan, 12-nov-2026). No gasta la marca. */
   var vig = falla ? null : codigoVigenteEnHilo_(hilo, { checkout: d.checkout, propiedad: d.propiedad });
@@ -186,7 +186,7 @@ function emergenciaEnviar_(d, hilo, sh, f) {
   return { ok: true, tipo: 'emergencia', msg: msg, cual: emergenciaCual_(ce) };
 }
 /* Cómo se nombra en los avisos: nunca con el número. */
-function emergenciaCual_(ce) { var o = String((ce && ce.origen) || ''); return /permanente/.test(o) ? 'el permanente' : /semana/.test(o) ? 'el de la semana' : /trabajo/.test(o) ? 'el del trabajo programado' : 'el de la quincena'; }
+function emergenciaCual_(ce) { var o = String((ce && ce.origen) || ''); return /permanente/.test(o) ? 'el permanente' : /semana/.test(o) ? 'el de la semana' : 'el de la quincena'; }
 
 /* ── Los pasos de la espera, iguales en las dos rutas ── */
 /* Ya pasaron los 15 minutos y nadie contestó. true: hizo algo con la fila. false: toca la última revisión. */
@@ -232,7 +232,8 @@ function emergenciaResolver_(sh, f, d, hilo, ruta) {
   set_(sh, f, { estado: 'escalado', nota: ruta + (r.duda ? ' · ' : ' · sin código: ') + r.motivo, datos: JSON.stringify(d) });
   escalar_(entro ? '🔑 ALMA · confirma que el huésped entró · ' + d.propiedad : r.duda ? '🔑🔴 ALMA · revisa si el código salió · ' + d.propiedad : r.fallo ? '🔑🔴 ALMA · el código no salió · ' + d.propiedad : '🔑🔴 ALMA · huésped sin poder entrar · ' + d.propiedad,
     'Nadie respondió en ' + min + ' min. ' + (r.duda ? 'Ojo: ' : 'ALMA no le envió un código: ') + r.motivo + '. ' + (entro ? 'Confírmalo con él.' : r.duda ? 'Mira la conversación: si no llegó, mándaselo tú; si llegó, revisa que haya entrado y cambia el código de esta casa.' : 'Hay que atenderlo ya.') + quien, { sinWa: seguro, conv: d.resId });
-  log_(d, '', ruta + (r.duda ? ': ' : ': no se envió un código · ') + r.motivo + ' · persona avisada');
+  /* Si pudo haber salido, el registro guarda el texto: así, si aparece en el hilo, se sabe que es de Alma y no de una persona (textosAlma_). */
+  log_(d, r.msg || '', ruta + (r.duda ? ': ' : ': no se envió un código · ') + r.motivo + ' · persona avisada');
   return true;
 }
 /* La tarea para el equipo, en el Centro de mando del principal, como la de una extensión (extTarjeta_). push: false, no manda nada. */

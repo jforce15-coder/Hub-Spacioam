@@ -1166,7 +1166,7 @@ function procesarTurno_(sh, grupo, ctrl, ahora) {
   const cls = clasificar_(ctx);
   paso_(pKey, (PASO_NIVEL_[cls.nivel] || cls.nivel) + (cls.razon ? ' · ' + String(cls.razon).slice(0, 150) : ''));
   ctx.nivel = cls.nivel; ctx.razon = cls.razon; ctx.acceso = cls.acceso || false;   // «apartamento», «edificio» o false: un sí/no apagaba el código de emergencia. Decisión 174 (docs/decisiones/174-codigo-de-emergencia.md)
- 
+
   if (cls.nivel !== 'SILENCIO' && cls.nivel !== 'ROJO') avance(cls.nivel + ' · ' + String(cls.razon || '').slice(0, 160) + ' · redactando la respuesta');
   ctx.escalar = !!cls.escalar; ctx.motivoEscalar = cls.motivoEscalar || '';
   /* Pide la dirección o no encuentra el edificio y la ficha de Hola la tiene: Alma la da sola, con Google Maps y Waze, sin
@@ -1199,7 +1199,7 @@ function procesarTurno_(sh, grupo, ctrl, ahora) {
   /* No puede entrar al formulario de Hola: se sincroniza Hola y se le avisa (holaacceso.js). */
   if (holaAccesoAplica_(ctx)) { try { if (holaAccesoResolver_(ctx, pKey)) { otros.forEach(f => set_(sh, f, { estado: 'agrupado', nota: 'ver fila ' + lider.fila })); return set_(sh, lider, { estado: 'respondido', nota: 'acceso a Hola: sincronizado' }); } } catch (e) { console.error('holaAcceso: ' + e); } }
 
-  if (ctx.nivel === 'ROJO') { paso_(pKey, 'Urgente · conteniendo al huésped y avisando al equipo', true); return manejarRojo_(sh, lider, otros, ctx); }
+  if (ctx.nivel === 'ROJO') { paso_(pKey, 'Urgente · conteniendo al huésped y avisando al equipo', true); return manejarRojo_(sh, lider, otros, ctx, hilo); }
 
   /* Respuesta con fuentes (fuentes.js): una pregunta sobre la propiedad que el clasificador dejó en AMARILLO se busca en la
      ficha, Hospitable y las fotos (anuncio y limpieza) antes de pasarla al equipo. */
@@ -1343,7 +1343,7 @@ function enviarPendiente_(sh, f, ctrl, filas) {
   try { earlyRegistrar_(d); } catch (e) { console.error('earlyRegistrar_: ' + e); }   // solo si el mensaje sí salió
 }
 
-function manejarRojo_(sh, lider, otros, ctx) {
+function manejarRojo_(sh, lider, otros, ctx, hilo) {
   otros.forEach(f => set_(sh, f, { estado: 'agrupado', nota: 'ver fila ' + lider.fila }));
   const alerta = '🔴 ALMA ROJO\nHuésped: ' + ctx.huesped + '\nPropiedad: ' + ctx.propiedad +
     (ctx.apartamento ? ' (' + ctx.apartamento + ')' : '') + '\nCódigo: ' + ctx.codigo +
@@ -1353,10 +1353,20 @@ function manejarRojo_(sh, lider, otros, ctx) {
     set_(sh, lider, { estado: 'sombra', nota: 'ROJO' });
     return log_(ctx, '[ROJO — habría enviado contención, alertado a ' + CFG.WHATSAPP_NOCTURNO + ' y pausado First Morning/Review]', 'SOMBRA: no enviado');
   }
+  const yaEspera = emergenciaEsperaAbierta_(sh, ctx.resId, lider.fila);   // la que espera a las 15:00 dura horas: una sola cuenta el código
+  const emergencia = ctx.modo === 'AUTO' && cfg_('EMERGENCIA_MIN') > 0 && aplicaEmergencia_(ctx) && !yaEspera;
+  /* Una persona ya le está contestando (también desde el Hub, que equipoActivo_ toma como de Alma): el aviso sale igual, pero su
+     espera empieza al terminar esa ventana. Sigue «pendiente»: nunca se pierde. Decisión 174 (docs/decisiones/174-codigo-de-emergencia.md) */
+  const persona = emergencia ? codigoAvisoPersona_(ctx.resId, hilo) : 0;
+  if (persona) {
+    avisarRojo_(ctx, '🔴 ALMA ROJO · seguimiento · ' + ctx.propiedad, 'El huésped sigue escribiendo después de que el equipo le contestó.\n\n' + alerta, !!ctx.contencionReciente);
+    set_(sh, lider, { proximo: new Date(persona).toISOString(), nota: 'ROJO · el equipo está contestando: reviso de nuevo al terminar su ventana' });
+    return log_(ctx, '', 'ROJO: alerta al equipo · una persona le está contestando · vuelve al terminar su ventana');
+  }
   if (ctx.contencionReciente) {          // ya le escribimos: no repetir; solo avisar al equipo
     avisarRojo_(ctx, '🔴 ALMA ROJO · seguimiento · ' + ctx.propiedad, 'El huésped sigue escribiendo tras la contención.\n\n' + alerta, true);
     /* No puede entrar y ninguna fila cuenta sus 15 min (la contención fue por otra cosa o su espera ya se cerró): empieza aquí. */
-    if (ctx.modo === 'AUTO' && cfg_('EMERGENCIA_MIN') > 0 && aplicaEmergencia_(ctx) && !emergenciaEsperaAbierta_(sh, ctx.resId, lider.fila)) {
+    if (emergencia) {
       codigoAvisoMarcar_(ctx.resId, 'revision', 1260);
       set_(sh, lider, { estado: 'esperando_rojo', proximo: new Date(ahora_().getTime() + cfg_('EMERGENCIA_MIN') * 60000).toISOString(), nota: 'ROJO · contención ya enviada · acceso: código de emergencia en ' + cfg_('EMERGENCIA_MIN') + ' min',
         datos: JSON.stringify(compacto_(ctx, { contencionAt: new Date().toISOString(), borrador: '', acceso: true, accesoTipo: ctx.acceso, formStatus: ctx.formStatus })) });
@@ -1372,8 +1382,6 @@ function manejarRojo_(sh, lider, otros, ctx) {
   }
 
   // AUTO
-  const yaEspera = emergenciaEsperaAbierta_(sh, ctx.resId, lider.fila);   // la que espera a las 15:00 dura horas: una sola cuenta el código
-  const emergencia = cfg_('EMERGENCIA_MIN') > 0 && aplicaEmergencia_(ctx) && !yaEspera;
   if (emergencia) codigoAvisoMarcar_(ctx.resId, 'revision', 1260);
   // Primera interacción: si es portería o falta el formulario, pedimos el registro de llegada (el código de
   // emergencia, si aplica, queda programado y sale solo si el problema persiste sin respuesta del equipo).
@@ -1667,7 +1675,7 @@ function equipoActivo_(hilo, codigo) {
 }
 function textosAlma_(codigo) {
   if (!codigo) return [];
-  return leerTabla_(CFG.TAB_LOG).filter(r => s_(r.codigo) === codigo && /^ENVIADO|contención/i.test(s_(r.accion))).map(r => s_(r.respuesta).trim());
+  return leerTabla_(CFG.TAB_LOG).filter(r => s_(r.codigo) === codigo && /^ENVIADO|^EMERGENCIA: código enviado|código pudo haber salido|contención/i.test(s_(r.accion))).map(r => s_(r.respuesta).trim());
 }
 function variantes_(s) { return String(s || '').split(/\n\s*\n/).map(x => x.trim()).filter(Boolean); }
 function esContencion_(texto) {
@@ -2760,7 +2768,6 @@ function emailShell_(o) {
 const TIPOS_CORREO_ = {
   sin_atender: { eyebrow: 'Sin atender', heading: 'Un caso urgente sigue sin respuesta', image: 'hero-dano-urgente.jpg' },
   codigo:      { eyebrow: 'Código de emergencia', heading: 'ALMA envió el código de emergencia', image: 'hero-correccion-atendida.jpg' },
-  sin_codigo:  { eyebrow: 'Requiere tu atención', heading: 'No encontré un código de emergencia vigente', image: 'hero-correccion-inmediata.jpg' },
   urgente:     { eyebrow: 'Requiere tu atención', heading: 'Un huésped necesita ayuda ahora', image: 'hero-dano-urgente.jpg' },
   retenido:    { eyebrow: 'Borrador retenido', heading: 'ALMA no envió una respuesta', image: 'hero-supervision.jpg' },
   borrador:    { eyebrow: 'Borrador por revisar', heading: 'Hay una respuesta lista para revisar', image: 'hero-supervision.jpg' },
@@ -2772,8 +2779,7 @@ function tipoCorreo_(asunto) {
   const a = String(asunto || '');
   if (/SIN ATENDER/i.test(a)) return 'sin_atender';
   if (/código de emergencia enviado/i.test(a)) return 'codigo';
-  if (/sin código/i.test(a)) return 'sin_codigo';
-  if (/ROJO/i.test(a)) return 'urgente';
+  if (/ROJO|huésped sin poder entrar|sigue sin su código|código no salió|revisa si el código salió|pide el código otra vez|no pude reenviar el código/i.test(a)) return 'urgente';
   if (/retenido/i.test(a)) return 'retenido';
   if (/borrador/i.test(a)) return 'borrador';
   if (/seguimiento/i.test(a)) return 'seguimiento';
@@ -3286,9 +3292,9 @@ const CONTROL_DESC_ = {
   CONTENCION_HORAS: 'Horas: una sola contención por incidente dentro de esta ventana.',
   REVISAR_SIN_RESP_MIN: 'Minutos: una conversación "sin respuesta" se vuelve a revisar tras este tiempo; si el último mensaje del huésped no pide respuesta (gracias, ok, despedida), sale de pendientes. 0 = no revisar.',
   APRENDER_MIN: 'Minutos de espera tras la conversación antes de comparar ALMA vs. equipo (auto mejora).',
-  CODIGO_REVISION_MIN: 'Minutos: el huésped pide el código de acceso (reserva confirmada, día de llegada o estadía) y en la conversación no consta enviado → alerta a ambos administradores; si a los X min sigue sin enviarse, ALMA envía el código de emergencia.',
+  CODIGO_REVISION_MIN: 'Minutos: el huésped pide el código de acceso (reserva confirmada, día de llegada o estadía) y en la conversación no consta enviado → alerta a ambos administradores; si a los X min sigue sin enviarse y nadie le contesta, segundo aviso al equipo. El código de emergencia sale después, a los EMERGENCIA_MIN.',
   INQUIRY_ESPERA_MIN: 'Minutos que ALMA espera a que aparezca el mensaje automático "Inquiry" de Hospitable (el que pre-aprueba; solo Airbnb: en Booking responde de una vez). Si no aparece, responde con un mensaje normal y deja la consulta para que el equipo la pre-apruebe.',
-  EMERGENCIA_MIN: 'Minutos: huésped sin acceso al APARTAMENTO (no portería) en estadía activa y nadie del equipo responde → ALMA envía el código de limpieza vigente (aunque el formulario siga pendiente: ya se le pidió en la primera contención). 0 = desactivado.'
+  EMERGENCIA_MIN: 'Minutos: huésped sin acceso al APARTAMENTO (no portería) en estadía activa y ninguna persona responde → ALMA envía una sola vez el código permanente de la casa o, si no tiene, el vigente del equipo de limpieza (aunque el formulario siga pendiente: ya se le pidió en la primera contención). Solo de las 15:00 de su llegada a las 11:00 de su salida. Si algo no se cumple, avisa a una persona. 0 = desactivado.'
 };
 
 const CONOCIMIENTO_SEMILLA_ = [

@@ -7532,7 +7532,7 @@ class Component extends DCLogic {
     if (/equipo está gestionando/i.test(a)) return "Alguien del equipo ya estaba atendiendo este chat. ALMA se hizo a un lado.";
     if (/nada nuevo/i.test(a)) return "No había nada nuevo que decir (ya le habíamos escrito). ALMA no respondió.";
     if (/por el equipo desde el hub/i.test(a)) return "Alguien del equipo respondió desde el hub. ALMA observó la respuesta para aprender." + r;
-    if (/EMERGENCIA/i.test(a)) return "Nadie del equipo respondió y el huésped no podía entrar: ALMA le envió el código de acceso del equipo de limpieza vigente." + r;
+    if (/EMERGENCIA/i.test(a)) return "Nadie del equipo respondió y el huésped no podía entrar: ALMA le envió el código permanente de la casa o el vigente del equipo de limpieza. Hay que cambiarlo." + r;
     if (/ya había contención/i.test(a)) return "Caso urgente que ya tenía contención enviada. ALMA no repitió el mensaje; solo volvió a avisar al equipo." + r;
     if (/borrador enviado/i.test(a)) return "ALMA preparó una respuesta y la mandó a Juan como borrador. No se envió al huésped." + r;
     if (/SOMBRA/i.test(a)) return "Modo sombra: ALMA practicó la respuesta pero no la envió." + r;
@@ -8260,7 +8260,7 @@ class Component extends DCLogic {
       if (est === "esperando_envio" || est === "pendiente") self._enColaTs = Date.now();
       if (est === "esperando_envio") { puedeEnviar = true; cuando = min != null && min <= 0 ? "Se envía en este minuto" : "Se envía a las " + hora + (min != null ? " · en " + min + " min" : ""); cuandoColor = "#B54D36"; }
       else if (est === "esperando_codigo") { cuando = "Código de acceso pendiente · ambos administradores avisados · " + (d.emergenciaAt || d.reenvioAt ? "ALMA ya le mandó uno · última revisión a las " : d.avisoAt ? "si nadie contesta, ALMA manda el de emergencia a las " : "si sigue sin enviarse, otro aviso a las ") + hora; cuandoColor = "#B54D36"; }
-      else if (est === "esperando_rojo") { cuando = "Contención enviada · si nadie responde, avisa al respaldo a las " + hora; cuandoColor = "#C0392B"; }
+      else if (est === "esperando_rojo") { cuando = (d.emergenciaAt || d.reenvioAt ? "ALMA ya le mandó un código · última revisión a las " : d.acceso && (d.respaldoAt || !d.borrador) ? "No puede entrar · si nadie contesta, ALMA manda el código de emergencia a las " : "Contención enviada · si nadie responde, avisa al respaldo a las ") + hora; cuandoColor = "#C0392B"; }
       else {
         /* Clasifica tras AGRUPAR_SEG de silencio del huésped + el siguiente latido del hub (≤ 15 s). */
         var agr = Math.min(15, parseFloat(self.almaCtrlOriginal().AGRUPAR_SEG) || 15), t0 = new Date(r._ultimo || r.recibido).getTime(), tot = (agr + 15) * 1000;
@@ -9201,7 +9201,7 @@ class Component extends DCLogic {
       }
     }
     var nFiltros = (st.logFiltro !== "Todo" ? 1 : 0) + (st.logQuien !== "Todos" ? 1 : 0) + (st.logResp !== "Todas" ? 1 : 0) + (st.convOrden ? 1 : 0);
-    var TIPO_C = { sin_atender: ["Sin atender", "#C0392B"], urgente: ["Urgente", "#C0392B"], codigo: ["Código enviado", "#E9826A"], sin_codigo: ["Sin código", "#C0392B"], retenido: ["Retenido", "#E9826A"], borrador: ["Borrador", "#3B6691"], seguimiento: ["Seguimiento", "#E9826A"], error: ["Error", "#C0392B"], aviso: ["Aviso", "#6F6867"] };
+    var TIPO_C = { sin_atender: ["Sin atender", "#C0392B"], urgente: ["Urgente", "#C0392B"], codigo: ["Código enviado", "#E9826A"], retenido: ["Retenido", "#E9826A"], borrador: ["Borrador", "#3B6691"], seguimiento: ["Seguimiento", "#E9826A"], error: ["Error", "#C0392B"], aviso: ["Aviso", "#6F6867"] };
     var limC = Date.now() - st.convDias * 86400000;
     var correosVista = (a.correos || []).map(function (m, i) { var t = new Date(m.fecha).getTime(); return { m: m, t: t, k: (m.fecha || "") + i }; })
       .filter(function (x) { return !isNaN(x.t) && x.t >= limC; }).sort(function (x, y) { return y.t - x.t; }).slice(0, 80).map(function (x) {

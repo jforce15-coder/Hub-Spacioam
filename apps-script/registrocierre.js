@@ -147,8 +147,11 @@ function regCierreAuto_(o) {
   return out;
 }
 
-/* Cierra con el candado y la lectura fresca, deja la tanda para Reabrir y avisa una vez. */
-function regCierreAplicar_(cerrar, tanda, P) {
+/* Cierra con el candado y la lectura fresca, deja la tanda para Reabrir y avisa una vez. o: { texto (quién lo cerró, en el
+   historial; de fábrica «Alma lo cerró sola»), sinAviso } — Cerrar del aviso «Sin avance en 24 h» (registroquieto.js) lo
+   cierra Juan y ya tiene su respuesta. Decisión 170 (docs/decisiones/170-nada-se-queda-callado-24-h.md) */
+function regCierreAplicar_(cerrar, tanda, P, o) {
+  o = o || {};
   var soltar = null; try { soltar = candadoTomar_(20000, { lanzar: true }); } catch (e) { console.error('regCierreAplicar_: ' + e); return 0; }
   var hechos = [];
   try {
@@ -160,7 +163,7 @@ function regCierreAplicar_(cerrar, tanda, P) {
       var app = m.origen !== REG_ORIGEN_SESION_, antes = (app ? m.estado : regEstadoNorm_(m.estado)) + '/' + (app ? '' : m.quien_espera || '');
       if (app) { m.estado = MICRO_ESTADOS_.cerrado; m.opciones = []; m.ultima_pregunta = ''; }
       else { m.estado = 'cerrado'; m.quien_espera = ''; m.accion = null; }
-      m.ajustes = (m.ajustes || []).concat([{ ts: Date.now(), de: 'sesion', texto: RCZ_TXT_ + ' (tanda ' + tanda + '): ' + x.motivo + ' · antes: ' + antes }]);
+      m.ajustes = (m.ajustes || []).concat([{ ts: Date.now(), de: 'sesion', texto: (o.texto || RCZ_TXT_) + ' (tanda ' + tanda + '): ' + x.motivo + ' · antes: ' + antes }]);
       microGuardar_(m); hechos.push({ id: m.id, nombre: m.nombre, motivo: x.motivo });
     });
   } finally { try { if (soltar) soltar(); } catch (e) {} }
@@ -168,7 +171,7 @@ function regCierreAplicar_(cerrar, tanda, P) {
   var t = regCierreProp_(P, 'RCZ_TANDAS'); t[tanda] = { ts: Date.now(), ids: hechos.map(function (h) { return h.id; }) };
   Object.keys(t).sort(function (a, b) { return t[b].ts - t[a].ts; }).slice(RCZ_TANDAS_).forEach(function (k) { delete t[k]; });
   try { P.setProperty('RCZ_TANDAS', JSON.stringify(t)); } catch (e) { console.error('RCZ_TANDAS: ' + e); }
-  try { regCierreAvisar_(hechos, tanda); } catch (e) { console.error('regCierreAvisar_: ' + e); }
+  if (!o.sinAviso) { try { regCierreAvisar_(hechos, tanda); } catch (e) { console.error('regCierreAvisar_: ' + e); } }
   return hechos.length;
 }
 

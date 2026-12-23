@@ -4704,6 +4704,7 @@ window.SAPulso = {
     try { localStorage.removeItem("sa_alma_voz_ficha"); } catch (e) {}
     fotoBorrar();
     if (NATIVA) nativa({ accion: "voz", que: "anillo", on: false });
+    if (NATIVA) nativa({ accion: "voz", que: "salir" });   // la app borra Lo de hoy guardado (Decisión 173; alma-app LoDeHoy.salir)
     SARecarga.recargar("salir");   // la única recarga (js/sa-sesion.js): queda en la caja negra
   }
   $("b-salir").onclick = salir;

@@ -14,21 +14,26 @@ salía un correo de error.
   - `CHICO_AVISO`, reglas con la IA sana: **apagado de fábrica**. Solo seguridad y «no puedo entrar» avisan antes de `clasificar_`;
     los demás motivos esperan a la IA, porque las reglas confunden frases inocentes («no tengo internet, llego en uber»).
 - **Al primer fallo de la IA**, lo que las reglas fijas (español, inglés y portugués) reconocen avisa por `escalar_` a quien está de
-  turno y al principal en su app. Uno por conversación y motivo cada 2 h. Agua, luz y gas son tres motivos: uno no calla al otro.
+  turno y al principal en su app. Si la IA está sana y lo que falló un momento fue leer Hospitable, solo seguridad y acceso. Uno por conversación y motivo cada 2 h. Agua, luz y gas son tres motivos: uno no calla al otro.
 - **La red**: las reglas reconocen lo conocido, pero en tres tandas a ciegas se les escaparon de 16 a 26 quejas. Con la IA caída el
   lado seguro es avisar: todo lo que Alma no pudo leer y sigue sin respuesta en el segundo intento, o a los 5 minutos, avisa
   con su texto. Solo se calla un mensaje que entero es un gracias, un ok, un saludo o un emoji amable (lista cerrada).
 - Da igual por qué falló: límite de la cuenta, saldo, 5xx, tiempo, respuesta vacía o que no se pudo leer el hilo. Las consultas
   sin reserva no tienen segundo intento, y por eso la red tiene su propio reloj, cada minuto, aunque la cola esté dormida.
-- **Insiste**: sin respuesta en `ESPERA_ROJO_SEG` sale «SIN ATENDER», también al WhatsApp de respaldo; si el huésped vuelve a
+- **Insiste**: sin respuesta en `ESPERA_ROJO_SEG` sale «SIN ATENDER», también al WhatsApp de respaldo (lo urgente, al momento; lo demás, junto y una vez por hora); si el huésped vuelve a
   escribir y pasa otro rato igual, el tercero y último. En seguridad y acceso solo cuenta la respuesta del equipo, no la de Alma.
 - **Con el equipo gestionando** (los 30 minutos en que Alma se aparta), seguridad y acceso avisan sin esperar. Lo demás, con la IA
   caída, queda en la red y avisa si el equipo no contesta ese mensaje en 5 minutos.
 - **Un aviso cuenta solo si un canal confirmó que salió**: `escalar_` lo dice, y si ninguno salió se prueba cada minuto. Se reserva
   con el candado antes de mandar; con el candado ocupado no se manda, y la espera se guarda aparte y se junta después.
-- Una caída con muchos no es una lluvia: hasta 3 sueltos en 10 minutos y, del cuarto en adelante, uno que junta a los que
-  esperan. Los que no caben salen en el siguiente. Seguridad y acceso, y lo que la regla reconoce al primer fallo, salen siempre solos.
-- El aviso cierra con «Contéstale tú» y el enlace a la conversación.
+- **Una caída larga no es una lluvia** (Juan ya se quejó de demasiadas notificaciones): en el primer momento salen hasta 3 sueltos y
+  uno que junta el resto; mientras siga, un resumen cada 10 minutos con los casos nuevos y las insistencias. Los que no caben (20)
+  salen en el siguiente. El correo «ALMA · error» no sale si la red ya lleva esa conversación. 40 huéspedes en 3 horas pasaron de
+  100 a 23 WhatsApp.
+- **Lo urgente nunca espera el resumen**: seguridad, acceso y todo lo que escriba quien tuvo un ROJO en las últimas 2 horas sale
+  solo y al momento.
+- **Un ROJO sin contestar solo calla lo escrito antes de su aviso**: manda el último mensaje pendiente, no el más viejo.
+- El aviso cierra con «Contéstale tú» y el enlace a la conversación. Un WhatsApp o una red sin reserva enlaza al Hub: su dirección lleva el teléfono.
 - **Si la IA después lo marca ROJO**: el push general y el correo de alertas salen como siempre, y el caso se abre con sus opciones;
   solo no se repite el WhatsApp, y eso si TODOS los mensajes del turno ya habían avisado. Con uno nuevo, el ROJO sale completo.
 - **Agente chico en sombra** (`CHICO_SOMBRA`, apagado de fábrica): anota qué habría contestado o subido, el nivel de hoy y los
@@ -44,7 +49,7 @@ menos, horas sin que nadie se entere. La sombra da números de verdad antes de q
 - Al huésped no se le manda nada desde aquí. `verificar_`, la guardia de envíos y ElevenLabs siguen igual.
 - Lo privado, la familia, el equipo y los contactos con ficha quedan fuera. Una regla sola no avisa de un WhatsApp sin reserva
   (espera al router). La red sí avisa, pero **sin nombre ni texto**: con la IA caída nadie revisó si es algo personal y el router
-  lo da por «reserva». Dice «Alguien sin reserva escribió», con el enlace; en un aviso junto van contados, aunque sean todos.
+  lo da por «reserva». Dice «Alguien sin reserva escribió», con el Hub como enlace; en un aviso junto van contados, aunque sean todos.
 - En un aviso junto, el permiso se mira conversación por conversación: cada quien recibe solo las que puede ver.
 - En MODO SOMBRA Alma no avisa a nadie, tampoco por aquí.
 - Las reglas nunca bajan un nivel: solo agregan un aviso.
@@ -56,4 +61,4 @@ menos, horas sin que nadie se entere. La sombra da números de verdad antes de q
 
 ## Cómo se cuida
 - `.github/agente-chico.js` (en `estandares.yml`): la tabla de frases de queja y de inocentes parecidas, la IA caída, un solo
-  aviso, la cola minuto a minuto con el límite de la cuenta, la insistencia, el equipo gestionando, canales que no salen, el candado ocupado, que ningún camino del aviso llegue a la IA, que apagado sea igual que sin el archivo y que cada caso caiga sin su arreglo.
+  aviso, la cola minuto a minuto con el límite de la cuenta, la insistencia, el equipo gestionando, canales que no salen, el candado ocupado, 40 huéspedes en 3 horas, un mensaje nuevo tras un ROJO, que ningún camino del aviso llegue a la IA, que apagado sea igual que sin el archivo y que cada caso caiga sin su arreglo.

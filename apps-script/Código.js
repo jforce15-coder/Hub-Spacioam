@@ -3219,13 +3219,14 @@ function set_(sh, f, cambios) {
 }
 
 function reintentar_(sh, f, motivo, estadoBase) {
+  const sigue = typeof chicoSigue_ === 'function' && chicoSigue_(f);   // la red ya avisa de esta conversación (agentechico.js)
   if (typeof chicoEnFallo_ === 'function') chicoEnFallo_(f, estadoBase);   // una queja o urgencia avisa al primer fallo, no al tercero (agentechico.js)
   const n = Number(f.v[C.intentos] || 0) + 1;
   if (n >= CFG.MAX_INTENTOS) {
     set_(sh, f, { estado: 'error', intentos: n, nota: motivo });
     const d = f.v[C.datos] ? JSON.parse(f.v[C.datos]) : { codigo: '', propiedad: '', texto: f.v[C.texto], modo: '' };
     log_(Object.assign({}, d, { nivel: d.nivel || 'ERROR', razon: motivo }), d.borrador || '', 'ERROR tras ' + n + ' intentos — revisar manualmente');
-    notificar_(CFG.WHATSAPP_JUAN, 'ALMA · error', 'Fila ' + f.fila + ' de ALMA_COLA: ' + motivo + '\nMensaje: ' + f.v[C.texto], f.v[C.reservation_id]);
+    if (!sigue) notificar_(CFG.WHATSAPP_JUAN, 'ALMA · error', 'Fila ' + f.fila + ' de ALMA_COLA: ' + motivo + '\nMensaje: ' + f.v[C.texto], f.v[C.reservation_id]);
     return;
   }
   set_(sh, f, { estado: estadoBase || 'pendiente', intentos: n, nota: motivo, proximo: new Date(ahora_().getTime() + 60000 * n).toISOString() });

@@ -26,6 +26,8 @@ consejo). En estos casos no podemos esperar resultados perfectos».
   modelo, nunca el que escribió. Detiene lo CRÍTICO y lo ALTO. Si uno no contesta, no sale. Una corrección como mucho.
 - **Qué consulta entra** (`ABIERTO_TEMAS_`, una lista de lo que sí): la ocupación, las noches y la tarifa del mes; el gasto y el cupo de Alma; y cómo se
   hace un proceso. El vocabulario es cerrado: las palabras del tema, los meses, las propiedades y unas pocas comunes. Con una desconocida, no entra.
+- **La propiedad y el playbook los fija el código**: el reporte del mes va propiedad por propiedad, así que una pregunta que no nombra ninguna se contesta
+  pidiendo cuál, sin llamar a ningún modelo; si el modelo pide una distinta de la nombrada, se para. El playbook sale de una tabla (`ABIERTO_PLAYBOOKS_`).
 - **Qué sale de cada herramienta** (`ABIERTO_CAMPOS_`): solo los campos de su lista; lo demás no lo ve ningún modelo de ese camino, tampoco los
   supervisores. Quien escribe y quien supervisa ven lo mismo.
 - **Si pasa, sale con su aviso** de que puede no estar perfecto; si solo una parte se sostiene, sale esa y el pedido espera en la cola; si no, a la cola.

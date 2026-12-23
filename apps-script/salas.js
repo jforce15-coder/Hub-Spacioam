@@ -76,11 +76,11 @@ function salasBuscar_(iata) {
     var r;
     try {
       r = iaMensajes_({ model: CFG.MODELO_CLASIFICADOR, max_tokens: 1500, temperature: 0, system: SALAS_PROMPT_, messages: msgs,   // la escalera (ia.js)
-          tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3, allowed_domains: ['prioritypass.com'] }] }, { canal: 'Viajes' });
+          tools: [{ type: 'web_search_20250305', name: 'web_search', max_uses: 3, allowed_domains: ['prioritypass.com'] }] }, { canal: 'Viajes', funcion: 'buscar' });
     } catch (e) { return { ok: false, motivo: 'no se pudo llamar a Claude: ' + String(e).slice(0, 120) }; }
     try { j = JSON.parse(r.getContentText()) || {}; } catch (e) { j = {}; }
     var u = j.usage || {}; busquedas += Number((u.server_tool_use || {}).web_search_requests || 0);
-    try { registrarUso_({ app: 'ALMA', funcion: 'Viajes · salas Priority Pass', detalle: iata, modelo: CFG.MODELO_CLASIFICADOR, usage: u, ms: Date.now() - t0, ok: r.getResponseCode() === 200, fotos: 0 }); } catch (e) {}
+    try { registrarUso_({ app: 'ALMA', funcion: 'Viajes · salas Priority Pass', detalle: iata, modelo: r.modelo || CFG.MODELO_CLASIFICADOR, usage: u, ms: Date.now() - t0, ok: r.getResponseCode() === 200, fotos: 0 }); } catch (e) {}
     if (r.getResponseCode() !== 200) return { ok: false, motivo: 'Claude respondió ' + r.getResponseCode() + (/web_search/i.test(r.getContentText()) ? ' (la búsqueda web no está habilitada en la cuenta de Anthropic)' : '') };
     if (j.stop_reason !== 'pause_turn') break;
     msgs = msgs.slice(0, 1).concat([{ role: 'assistant', content: j.content }]);

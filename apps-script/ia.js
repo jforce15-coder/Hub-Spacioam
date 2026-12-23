@@ -22,7 +22,7 @@
    por fuera de este archivo lo revisa .github/ia-escalera.js (corre en estandares.yml).
    Ajustes (Propiedades del script, todos opcionales): IA_VERTEX_REGION (global de fábrica), IA_VERTEX_MODELOS (JSON
    { «modelo de Claude»: «modelo en Vertex» } si alguno se llama distinto), IA_RESPALDO = 0 apaga Claude por Google e
-   IA_ABIERTO = 0 las rutas de modelos abiertos. */
+   IA_ABIERTO = 1 enciende las rutas de modelos abiertos (apagadas de fábrica). */
 var IA_URL_ = 'https://api.anthropic.com/v1/messages';
 var IA_FALLOS_N_ = 3, IA_FALLOS_VENTANA_S_ = 300, IA_DESVIO_S_ = 600, IA_CAIDO_S_ = 600, IA_VERTEX_MAL_S_ = 1800;
 var IA_VERTEX_VERSION_ = 'vertex-2023-10-16';
@@ -48,22 +48,30 @@ var IA_ULTIMO_ = null;   // { peldano, codigo, ruta, fallaron: [rutas] } de la �
      después del examen, y lo dice en «activada» (sin eso no cuenta: iaRutaVe_).
    · examen: { función: puntaje de 0 a 100 en el examen propio }, con las funciones del Modelo Alma. Con puntaje, manda contra el mínimo
      de esa función, también para Claude. Sin él, solo cuenta como que llega la que ya hace hoy ese trabajo (probada).
-   · precio: US$ por millón de tokens [entrada, salida]; sin él, el de precioIA_. ajuste: la propiedad que la apaga con 0. */
+   · precio: US$ por millón de tokens [entrada, salida]; sin él, el de precioIA_. ajuste: la propiedad que la apaga con 0;
+     enciende: la que hay que poner en 1 para que cuente. */
 var IA_RUTAS_ = [
   { id: 'claude-directo', habla: 'claude', corre: 'anthropic', cuenta: 'anthropic', datos: 'todo', activada: 'la de siempre', probada: true },
   { id: 'claude-google', habla: 'claude', corre: 'google', cuenta: 'google', datos: 'todo', activada: 'Juan, 3-dic-2026', probada: true, ajuste: 'IA_RESPALDO' },
-  { id: 'deepseek-google', habla: 'abierto', corre: 'google', cuenta: 'google', modelo: 'deepseek', datos: 'consulta', precio: [0.3, 1.2], ajuste: 'IA_ABIERTO' },
-  { id: 'gemma-google', habla: 'abierto', corre: 'google', cuenta: 'google', modelo: 'gemma', datos: 'consulta', precio: [0.3, 1.2], ajuste: 'IA_ABIERTO' }
+  { id: 'deepseek-google', habla: 'abierto', corre: 'google', cuenta: 'google', modelo: 'deepseek', datos: 'consulta', precio: [0.3, 1.2], enciende: 'IA_ABIERTO' },
+  { id: 'gemma-google', habla: 'abierto', corre: 'google', cuenta: 'google', modelo: 'gemma', datos: 'consulta', precio: [0.3, 1.2], enciende: 'IA_ABIERTO' }
 ];
+var IA_RUTAS_PRUEBA_ = false;   // el robot prueba una ruta antes de encenderla (abiertoProbar_)
 var IA_CUENTA_S_ = 600;   // cuánto se deja descansar una cuenta sin crédito antes de volver a probarla
 
 /* ¿Puede ver esos datos? Todo lo que no diga 'consulta' se trata como si trajera huéspedes. */
 function iaRutaVe_(r, datos) { return r.datos === 'todo' && !!r.activada || datos === 'consulta' && r.datos === 'consulta'; }
-/* El mínimo de una función: el del Modelo Alma (modeloalma.js). null si no se sabe; entonces ningún examen alcanza. */
+/* El mínimo de una función, de 0 a 100: lo que exige el Modelo Alma (modeloalma.js), dicho como puntaje (minimo) o como parte del total
+   (exigencia). null si no se sabe; entonces ningún examen alcanza. */
 function iaMinimo_(funcion) {
-  var F = typeof MODELO_ALMA_FUNCIONES_ !== 'undefined' && MODELO_ALMA_FUNCIONES_, m = F && funcion && F[funcion] ? F[funcion].minimo : null;
+  var F = typeof MODELO_ALMA_FUNCIONES_ !== 'undefined' && MODELO_ALMA_FUNCIONES_, f = (F && funcion && F[funcion]) || {};
+  var m = typeof f.minimo === 'number' ? f.minimo : typeof MODELO_ALMA_EXIGENCIA_ !== 'undefined' ? MODELO_ALMA_EXIGENCIA_[f.exigencia] * 100 : null;
   return typeof m === 'number' && isFinite(m) ? m : null;
 }
+/* La función de una llamada que solo dice su modelo (claude_): etiquetar algo corto con el clasificador; lo demás, lo más exigente. */
+function iaFuncionDe_(modelo, tokens) { return modelo === CFG.MODELO_CLASIFICADOR && tokens <= 300 ? 'clasificar' : 'redactar'; }
+/* Lo que cuesta un modelo que tiene su precio en la tabla, o null (precioIA_, Código.js). */
+function iaPrecioDe_(modelo) { var r = IA_RUTAS_.filter(function (x) { return x.precio && iaRutaModelo_(x) === modelo; })[0]; return r ? r.precio : null; }
 function iaRutaAlcanza_(r, funcion) {
   var n = r.examen && funcion ? r.examen[funcion] : null, m = iaMinimo_(funcion);
   return typeof n === 'number' ? m !== null && n >= m : !!r.probada;
@@ -73,7 +81,7 @@ function iaRutaModelo_(r, modelo) { return r.modelo ? CHICO_NUBE_MODELOS_[r.mode
 function iaRutaCosto_(r, modelo) { var p = r.precio || (typeof precioIA_ === 'function' ? precioIA_(iaRutaModelo_(r, modelo)) : [0, 0]); return (3 * p[0] + p[1]) / 4; }
 /* EL ORDEN: las que pueden ver esos datos; primero las que llegan al mínimo de la función; luego la más barata; si empatan, la tabla. */
 function iaRutas_(funcion, datos, modelo) {
-  var L = IA_RUTAS_.filter(function (r) { return iaRutaVe_(r, datos) && !(r.ajuste && iaAjuste_(r.ajuste) === '0'); });
+  var L = IA_RUTAS_.filter(function (r) { return iaRutaVe_(r, datos) && !(r.ajuste && iaAjuste_(r.ajuste) === '0') && (!r.enciende || IA_RUTAS_PRUEBA_ || iaAjuste_(r.enciende) === '1'); });
   var varios = L.some(function (r) { return r.modelo !== L[0].modelo; });
   return L.map(function (r, i) { return { r: r, i: i, a: iaRutaAlcanza_(r, funcion) ? 0 : 1, c: varios ? iaRutaCosto_(r, modelo) : 0 }; })
     .sort(function (x, y) { return x.a - y.a || x.c - y.c || x.i - y.i; }).map(function (x) { return x.r; });
@@ -225,9 +233,9 @@ function iaCuerpoVertex_(cuerpo) {
   return c;
 }
 /* Lo que devuelve la escalera: lo mismo que lee el código de siempre (getResponseCode, getContentText), más el peldaño. */
-function iaRespuesta_(codigo, texto, peldano, ruta, fallaron) {
+function iaRespuesta_(codigo, texto, peldano, ruta, fallaron, modelo) {
   IA_ULTIMO_ = { peldano: peldano, codigo: codigo, ruta: ruta || '', fallaron: fallaron || [] };
-  return { peldano: peldano, ruta: ruta || '', getResponseCode: function () { return codigo; }, getContentText: function () { return texto; } };
+  return { peldano: peldano, ruta: ruta || '', modelo: modelo, getResponseCode: function () { return codigo; }, getContentText: function () { return texto; } };
 }
 function iaErrorCupo_(e) {
   var m = String((e && e.message) || e || '');
@@ -258,7 +266,7 @@ function iaPeticion_(r, cuerpo, opc) {
 /* Lo que contestó una ruta, siempre con la forma de la API de Claude. → { codigo, texto } */
 function iaLeer_(r, resp) {
   var o = { codigo: resp.getResponseCode(), texto: resp.getContentText() };
-  return r.habla === 'abierto' && o.codigo === 200 ? iaAbiertoRespuesta_(o.texto) : o;
+  return r.habla === 'abierto' && o.codigo === 200 ? iaAbiertoRespuesta_(o.texto, iaRutaModelo_(r)) : o;
 }
 function iaTextoDe_(c) { return typeof c === 'string' ? c : (c || []).filter(function (b) { return b && b.type === 'text'; }).map(function (b) { return b.text; }).join('\n'); }
 /* El cuerpo de Claude, para un modelo abierto. null si trae algo que no se puede pasar (una foto, un documento, una herramienta del
@@ -286,7 +294,7 @@ function iaAbiertoCuerpo_(cuerpo, modelo) {
   return x;
 }
 /* Y de vuelta. Una respuesta sin mensaje, o con una herramienta a medio escribir, cuenta como fallo: sigue la próxima ruta. */
-function iaAbiertoRespuesta_(texto) {
+function iaAbiertoRespuesta_(texto, modelo) {
   try {
     var j = JSON.parse(texto), c = j.choices[0], u = j.usage || {}, t = String(c.message.content || '').replace(/<think>[\s\S]*?<\/think>/g, '').trim();
     var usos = (c.message.tool_calls || []).map(function (x) {
@@ -294,7 +302,7 @@ function iaAbiertoRespuesta_(texto) {
       return { type: 'tool_use', id: x.id, name: x.function.name, input: inp };
     });
     if (!t && !usos.length) throw new Error('vacía');
-    return { codigo: 200, texto: JSON.stringify({ type: 'message', role: 'assistant', model: j.model, content: (t ? [{ type: 'text', text: t }] : []).concat(usos),
+    return { codigo: 200, texto: JSON.stringify({ type: 'message', role: 'assistant', model: modelo, content: (t ? [{ type: 'text', text: t }] : []).concat(usos),
       stop_reason: usos.length ? 'tool_use' : c.finish_reason === 'length' ? 'max_tokens' : 'end_turn', usage: { input_tokens: Number(u.prompt_tokens) || 0, output_tokens: Number(u.completion_tokens) || 0 } }) };
   } catch (e) { return { codigo: 502, texto: JSON.stringify({ error: { message: 'El modelo abierto no contestó algo que se pueda usar.' } }) }; }
 }
@@ -411,12 +419,13 @@ function iaRetiradoAvisar_(viejo, nuevo) {
     l = leer(); l[viejo] = { t: ahora, avisado: true }; p.setProperty('IA_MODELO_RETIRADO', JSON.stringify(l));
   } catch (e) { console.error('iaRetiradoAvisar_: ' + e); }
 }
-/* opc.funcion (una del Modelo Alma) y opc.datos ('consulta' o 'todo') deciden las rutas; quien no los dice va como si trajera huéspedes. */
+/* opc.funcion (una del Modelo Alma; toda llamada la dice, hay un check) y opc.datos ('consulta' o 'todo') deciden las rutas; quien no dice los
+   datos va como si trajera huéspedes. opc.fijo: mide ese modelo y no otro, así que solo valen las rutas que corren el que se pide. */
 function iaMensajes_(cuerpo, opc) {
   opc = opc || {};
   cuerpo = iaCuerpoLimpio_(cuerpo);
   if (cuerpo && IA_RETIRADOS_[cuerpo.model]) return iaConEquivalente_(cuerpo, opc, IA_RETIRADOS_[cuerpo.model]);
-  var L = iaRutas_(opc.funcion, opc.datos, cuerpo.model), pausa = L.filter(iaRutaEnPausa_), vivas = L.filter(function (r) { return pausa.indexOf(r) < 0; });
+  var L = iaRutas_(opc.funcion, opc.datos, cuerpo.model).filter(function (r) { return !opc.fijo || !r.modelo; }), pausa = L.filter(iaRutaEnPausa_), vivas = L.filter(function (r) { return pausa.indexOf(r) < 0; });
   var orden = vivas.concat(pausa), sinCuenta = {}, fallaron = [], malo = null;   // las que estaban en pausa, al final: pueden haber vuelto
   for (var i = 0; i < orden.length; i++) {
     var r = orden[i]; if (sinCuenta[r.cuenta]) { fallaron.push(r.id); continue; }
@@ -426,7 +435,7 @@ function iaMensajes_(cuerpo, opc) {
     if (x.codigo === 200) {
       if (pausa.indexOf(r) >= 0) iaRutaVolvio_(r);
       if (r !== L[0]) iaHoy_(function (h) { h.respaldo_ok++; });
-      return iaRespuesta_(200, x.texto, r === L[0] ? 1 : 2, r.id);
+      return iaRespuesta_(200, x.texto, r === L[0] ? 1 : 2, r.id, [], iaRutaModelo_(r, cuerpo.model));   // modelo: el que de verdad contestó (IA_USO)
     }
     /* El pedido está escrito para la API de Claude: si ella dice que está mal armado, lo está, y otra ruta no lo arregla. */
     if (r.corre === 'anthropic' && !iaCaeAlRespaldo_(x.codigo, x.texto)) return iaRespuesta_(x.codigo, x.texto, r === L[0] ? 1 : 2, r.id);
@@ -453,7 +462,7 @@ function iaMensajesVarios_(cuerpos, opc) {
   return L.map(function (c, i) {
     var x = rs && rs[i] ? iaLeer_(ruta, rs[i]) : null;
     if (!x || iaRetirado_(x.codigo, x.texto, c.model)) return solo(c);   // el modelo se retiró: con su equivalente
-    if (x.codigo === 200 || (ruta.corre === 'anthropic' && !iaCaeAlRespaldo_(x.codigo, x.texto))) return iaRespuesta_(x.codigo, x.texto, 1, ruta.id);
+    if (x.codigo === 200 || (ruta.corre === 'anthropic' && !iaCaeAlRespaldo_(x.codigo, x.texto))) return iaRespuesta_(x.codigo, x.texto, 1, ruta.id, [], iaRutaModelo_(ruta, c.model));
     iaFalloAnotar_(x.codigo, ruta.id); iaCuentaFuera_(ruta, x.codigo, x.texto); iaHoy_(function (h) { h.directo_mal++; });
     return solo(c);
   });
@@ -778,7 +787,8 @@ function iaRutasEstado_() {
   Object.keys(typeof MODELO_ALMA_FUNCIONES_ !== 'undefined' ? MODELO_ALMA_FUNCIONES_ : {}).forEach(function (f) {
     orden[f] = {}; ['consulta', 'todo'].forEach(function (d) { orden[f][d] = iaRutas_(f, d, m).map(function (r) { return r.id + (iaRutaAlcanza_(r, f) ? '' : '*'); }); });
   });
-  return { orden: orden, en_pausa: IA_RUTAS_.filter(iaRutaEnPausa_).map(function (r) { return r.id; }) };
+  /* La búsqueda web es de la API de Claude: un pedido que la lleva (el turno completo del chat) no pasa por un modelo abierto. */
+  return { orden: orden, en_pausa: IA_RUTAS_.filter(iaRutaEnPausa_).map(function (r) { return r.id; }), sin_busqueda_web: IA_RUTAS_.filter(function (r) { return r.habla === 'abierto'; }).map(function (r) { return r.id; }) };
 }
 function iaEscaleraEstado_() {
   var c = iaCache_(), cola = []; try { cola = JSON.parse(PropertiesService.getScriptProperties().getProperty('IA_COLA') || '[]'); } catch (e) {}

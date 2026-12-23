@@ -148,7 +148,9 @@ function claudeTools_(modelo, system, messages, tools, maxTokens, opc) {
   if (opc.sinPensar) cuerpo.thinking = { type: 'disabled' };
   if (opc.sinHerramientas) cuerpo.tool_choice = { type: 'none' };   // la vuelta de cierre (opAgenteBucle_): contesta con lo que ya tiene
   if (typeof cuerpoNuevo_ === 'function') cuerpo = cuerpoNuevo_(cuerpo);   // un modelo de la lista nueva (modelonuevo.js, apagado de fábrica)
-  var r = iaMensajes_(cuerpo);   // la escalera (ia.js): Claude directo y, si falla, el mismo Claude por Google Cloud
+  /* Para elegir la ruta (ia.js): lo que dice opc.tarea; si no, con herramientas propias, usarlas; con solo la búsqueda web, buscar; sin nada, lo más exigente. */
+  var propias = (tools || []).filter(function (t) { return t && !t.type; }).length;
+  var r = iaMensajes_(cuerpo, { funcion: opc.tarea || (propias ? 'herramientas' : (tools || []).length ? 'buscar' : 'redactar') });
   var j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
   if (AG_MS_) { AG_MS_.ia += Date.now() - t0; AG_MS_.n++; }
   var tU = Date.now();

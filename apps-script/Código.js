@@ -2426,7 +2426,7 @@ function verificar_(ctx, borrador) {
   const t0 = Date.now();
   for (let intento = 0; intento < 2 && Date.now() - t0 < REVISOR_TOPE_MS_; intento++) {
     let txt = '';
-    try { txt = claude_(intento ? CFG.MODELO_REDACTOR : modeloDe_('verificar', CFG.MODELO_CLASIFICADOR), 300, prompt_('VERIFICADOR') + VERIF_NO_ERROR_, intento ? entrada.fijo + '\n\n' + entrada.resto : entrada, 0, ctx.fotos); } catch (e) { console.error('verificar_: ' + e); }
+    try { txt = claude_(intento ? CFG.MODELO_REDACTOR : modeloDe_('verificar', CFG.MODELO_CLASIFICADOR), 300, prompt_('VERIFICADOR') + VERIF_NO_ERROR_, intento ? entrada.fijo + '\n\n' + entrada.resto : entrada, 0, ctx.fotos, undefined, 'revisar'); } catch (e) { console.error('verificar_: ' + e); }
     const v = veredicto_(txt);
     if (v) return v;
   }
@@ -2604,7 +2604,8 @@ function imgBloque_(u) {
     return { type: 'image', source: { type: 'base64', media_type: mt, data: Utilities.base64Encode(b.getBytes()) } };
   } catch (e) { console.error('imgBloque_: ' + e); return null; }
 }
-function claude_(modelo, maxTokens, system, user, temp, imagenes, maxFotos) {
+/* tarea: la función del Modelo Alma, para elegir la ruta (ia.js); sin ella, iaFuncionDe_. */
+function claude_(modelo, maxTokens, system, user, temp, imagenes, maxFotos, tarea) {
   /* system: texto (si es largo, un bloque con la marca de caché) o ya en bloques (redactorSystem_: lo fijo con la caché y lo que cambia aparte). */
   // Las fotos del huésped viajan como bloques de imagen (máx. 4, o maxFotos: la respuesta con fuentes usa 8) delante del texto.
   /* user puede venir en dos partes {fijo, resto} (Mejora continua, 25-nov-2026): lo fijo (las reglas de Alma, igual en
@@ -2620,7 +2621,7 @@ function claude_(modelo, maxTokens, system, user, temp, imagenes, maxFotos) {
     /* temp === null: los modelos de la familia 5.5 rechazan temperature (400); va sin ella y con esfuerzo bajo (Escritura clara, Página explicativa). */
     Object.assign(temp === null ? { output_config: { effort: 'low' } } : { temperature: temp === undefined ? 0.3 : temp }, { model: modelo, max_tokens: maxTokens,
       system: Array.isArray(system) ? system : String(system || '').length > 4000 ? [{ type: 'text', text: String(system), cache_control: marca }] : system, messages: [{ role: 'user', content: content }] });
-  const r = iaMensajes_(typeof cuerpoNuevo_ === 'function' ? cuerpoNuevo_(cuerpo) : cuerpo);   // la escalera (ia.js): Claude directo y, si falla, el mismo Claude por Google Cloud
+  const r = iaMensajes_(typeof cuerpoNuevo_ === 'function' ? cuerpoNuevo_(cuerpo) : cuerpo, { funcion: tarea || iaFuncionDe_(modelo, maxTokens) });   // la escalera (ia.js)
   let j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
   try { registrarUso_({ app: 'ALMA', funcion: funcionIA_(), modelo: r.modelo || modelo, usage: j.usage || {}, ms: Date.now() - t0, ok: r.getResponseCode() === 200, fotos: content.length - (dos ? 2 : 1) }); } catch (e) {}
   const sale = r.getResponseCode() === 200 ? (j.content || []).filter(b => b.type === 'text').map(b => b.text).join('') : '';
@@ -2657,6 +2658,7 @@ function funcionIA_() {
 function precioIA_(modelo) {
   const m = String(modelo || '').toLowerCase();
   try { const x = JSON.parse(PropertiesService.getScriptProperties().getProperty('IA_PRECIOS') || '{}'); const k = Object.keys(x).find(k => m.indexOf(k.toLowerCase()) >= 0); if (k) return x[k]; } catch (e) {}
+  const deRuta = typeof iaPrecioDe_ === 'function' && iaPrecioDe_(modelo); if (deRuta) return deRuta;   // un modelo abierto: su precio está en la tabla de rutas (ia.js)
   if (/fable/.test(m)) return [15, 75];   // Consejero (consejero.js): estimado alto hasta que IA_PRECIOS diga el real
   if (/opus-4-[5-9]|opus-[5-9]/.test(m)) return [5, 25];
   if (/opus/.test(m)) return [15, 75];
@@ -4378,7 +4380,7 @@ function hubMejoraVerificar_(id) {
     const base = m.clave === 'CLASIFICADOR' ? prompt_('CLASIFICADOR') + reglas_('REGLAS_CLASIFICADOR') + mejorasBloque_('CLASIFICADOR')
       : m.clave === 'REDACTOR' ? prompt_('REDACTOR') + reglas_('REGLAS_REDACTOR') + estilo_() + reglasHuespedes_('texto') : prompt_(m.clave);
     const out = claude_(CFG.MODELO_CLASIFICADOR, 300, 'Auditas las instrucciones de ALMA (asistente de huéspedes de Spacio AM). Recibes el PROMPT COMPLETO que ALMA usa hoy y una MEJORA aprobada por el equipo. Decide si, con este prompt tal como está, el modelo seguiría la mejora. Busca reglas que la contradigan o la anulen. Devuelve SOLO JSON sin markdown: {"se_cumple": true|false, "conflicto": "cita breve de la regla que la contradice, o vacío", "nota": "máximo 25 palabras en español"}',
-      'PROMPT COMPLETO:\n' + base.slice(-30000) + '\n\nMEJORA:\n' + m.cambiosL.map(c => '· ' + s_(c.despues)).join('\n'), 0);
+      'PROMPT COMPLETO:\n' + base.slice(-30000) + '\n\nMEJORA:\n' + m.cambiosL.map(c => '· ' + s_(c.despues)).join('\n'), 0, undefined, undefined, 'revisar');
     try { const j = JSON.parse(String(out).match(/\{[\s\S]*\}/)[0]); seCumple = j.se_cumple !== false; conflicto = s_(j.conflicto).slice(0, 300); nota = s_(j.nota).slice(0, 200) || (seCumple ? 'Se cumple' : 'No se cumple'); } catch (e) { nota = 'Activa · no se pudo auditar ahora'; }
   }
   const sello = new Date().toISOString();

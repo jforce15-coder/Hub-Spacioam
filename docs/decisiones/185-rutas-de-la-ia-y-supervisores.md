@@ -13,6 +13,8 @@ consejo). En estos casos no podemos esperar resultados perfectos».
 - **Una sola tabla de rutas** (`IA_RUTAS_`): una ruta es un modelo y el lugar donde corre, con quién la paga, qué datos puede ver y su examen.
 - **El orden sale de ella, por función** (`iaRutas_`): las que pueden ver esos datos; de esas, primero las que llegan al mínimo; de esas, la más
   barata. Ninguna función que ordena nombra a un modelo. Se cambia moviendo la tabla, con un PR.
+- **Toda llamada dice su función** (`funcion` en `iaMensajes_`): así cuentan su examen y su mínimo; un check no deja entrar una que no la diga. El gasto se
+  anota con el modelo que de verdad contestó.
 - **El punto de partida es la ruta de hoy**, solo porque ya está probada: sin examen, llega al mínimo la que ya hace ese trabajo. Con examen, manda
   el puntaje contra el mínimo del Modelo Alma (Decisión 182), también para Claude.
 - **Los datos van con la protección de la ruta, no con la marca**: una ruta nueva nace solo para consultas de administradores sin nada de
@@ -22,11 +24,15 @@ consejo). En estos casos no podemos esperar resultados perfectos».
 - **Supervisores para cualquiera que no llegue al mínimo**, en las consultas (`cerebroabierto.js`): primero revisa el código (cifras, fechas,
   nombres y enlaces que no salen de las herramientas, y decir que hizo algo); luego dos miembros del Consejo a la vez, con guías distintas y otro
   modelo, nunca el que escribió. Detiene lo CRÍTICO y lo ALTO. Si uno no contesta, no sale. Una corrección como mucho.
-- **Qué consulta entra** (`ABIERTO_TEMAS_`, una lista de lo que sí): el reporte del mes, el gasto y el cupo, cómo se hace un proceso y preguntas
-  generales. El modelo ve solo la pregunta, y lo que devuelve una herramienta se limpia antes. Con la duda, no entra.
+- **Qué consulta entra** (`ABIERTO_TEMAS_`, una lista de lo que sí): la ocupación, las noches y la tarifa del mes; el gasto y el cupo de Alma; y cómo se
+  hace un proceso. El vocabulario es cerrado: las palabras del tema, los meses, las propiedades y unas pocas comunes. Con una desconocida, no entra.
+- **Qué sale de cada herramienta** (`ABIERTO_CAMPOS_`): solo los campos de su lista; lo demás no lo ve ningún modelo de ese camino, tampoco los
+  supervisores. Quien escribe y quien supervisa ven lo mismo.
 - **Si pasa, sale con su aviso** de que puede no estar perfecto; si solo una parte se sostiene, sale esa y el pedido espera en la cola; si no, a la cola.
-- **Topes** de ese camino: 60 segundos para empezar la última llamada, 200 llamadas al día (`IA_ABIERTO_TOPE_DIA`) y su gasto en IA_USO. `IA_ABIERTO` = 0
-  apaga las rutas de modelos abiertos.
+- **Topes** de ese camino: 60 segundos para empezar la última llamada, 200 llamadas al día (`IA_ABIERTO_TOPE_DIA`) y su gasto en IA_USO. Las rutas de
+  modelos abiertos nacen apagadas: `IA_ABIERTO` = 1 las enciende, después de probarlas con el robot.
+- **Límite conocido**: el turno completo del chat lleva la búsqueda web de la API de Claude y un modelo abierto no la tiene, así que ese turno no pasa por
+  él aunque llegue al mínimo. El robot dice cuáles (`sin_busqueda_web`). Para moverlo hace falta una búsqueda web propia.
 
 ## Por qué
 Con el orden en el código, cambiar de modelo era programar, y la marca decidía por costumbre. Con la tabla deciden, en ese orden, los datos, la
@@ -42,7 +48,7 @@ gastar nada; lo que no ve lo miran dos pares de ojos distintos.
 - `apps-script/ia.js`: la tabla, el orden, las cuentas sin crédito y la traducción para modelos abiertos.
 - `apps-script/cerebroabierto.js`: la consulta con supervisores, su compuerta, sus topes y el robot.
 - `apps-script/agente.js`: opAgente_ mira la tabla antes del turno de siempre.
-- `apps-script/consejo.js`: consejoEncargo_ acepta lo que devolvieron las herramientas.
+- `apps-script/consejo.js`: consejoEncargo_ acepta lo que devolvieron las herramientas y con qué recorte.
 - `apps-script/llaves.js`: el interruptor IA_ABIERTO.
 
 ## Cómo se cuida

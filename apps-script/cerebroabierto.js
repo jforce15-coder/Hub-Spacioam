@@ -7,52 +7,62 @@
      Con la tabla de hoy no pasa.
    · Escribe la primera ruta de la tabla que pueda ver consultas y responda; revisa otra con OTRO modelo, nunca el que escribió.
    · Qué entra (abiertoPuede_ y abiertoPregunta_): una pregunta de un administrador, por escrito, sola, de un tema de ABIERTO_TEMAS_ y sin
-     nada de huéspedes. La lista dice lo que SÍ entra; con cualquier duda no entra y el pedido sigue a la cola de siempre (Decisión 183).
+     nada de huéspedes. Vocabulario cerrado: una sola palabra que no esté en la lista, y no entra; con cualquier duda no entra y el pedido sigue a la cola de siempre (Decisión 183).
    · Qué ve el que escribe, sea cual sea: solo esa pregunta. Ni la conversación, ni la memoria, ni el prompt de Alma. Lo que devuelve una herramienta pasa antes por
-     abiertoLimpia_; si trae algo de un huésped, se para todo.
+     abiertoLimpia_: solo los campos de ABIERTO_CAMPOS_ (lo demás no sale, tampoco a los supervisores), y si algo parece de una persona o un
+     acceso, se para todo.
    · Qué puede usar: las herramientas de lectura de su tema (y herrSoloLee_), por agEjecutar_, con los permisos de siempre.
    · Revisión 1, en código (abiertoRevisar_): cifras, fechas, nombres y enlaces que no salen de las herramientas, y decir que hizo algo.
    · Revisión 2, los supervisores (abiertoSupervisar_): dos miembros del Consejo en paralelo (CONSEJO_MIEMBROS_, consejo.js), cada uno con su
      lista de chequeo. Pasan siempre que la ruta que escribió no llegue al mínimo
      de esa función (iaRutaAlcanza_, ia.js), también si es de Claude.
    · Una corrección como mucho. Si pasa, sale con una frase que avisa; si no, sale solo lo comprobado y lo demás va a la cola, o todo a la cola.
-   IA_ABIERTO = 0 (Ajustes › Llaves) lo apaga, con todas las rutas de modelos abiertos. IA_ABIERTO_TOPE_DIA: llamadas por día (200 de fábrica). El gasto, en IA_USO («Cerebro de
+   APAGADO de fábrica: IA_ABIERTO = 1 (Ajustes › Llaves) lo enciende, con todas las rutas de modelos abiertos. IA_ABIERTO_TOPE_DIA: llamadas por día (200 de fábrica). El gasto, en IA_USO («Cerebro de
    respaldo · …»). Robot: ia_escalera_estado (parte «abierto») e ia_abierto_probar { frase?, ruta? }.
    Decisión 185 (docs/decisiones/185-rutas-de-la-ia-y-supervisores.md). Prueba: .github/cerebro-abierto.js */
 
 /* El tope de tiempo de todo esto y hasta qué segundo del turno puede empezar: una llamada a internet puede tardar hasta un minuto más y la
    ejecución dura 6 min como mucho. */
+var ABIERTO_T0_ = Date.now();   // cuándo empezó esta ejecución: existe en todo canal, también en el disparador de WhatsApp
+var ABIERTO_RECORTE_ = 12000;   // lo que devolvieron las herramientas, entre todas: lo mismo ve quien escribe, el código que revisa y los supervisores
 var ABIERTO_MS_ = 60000, ABIERTO_EMPIEZA_MS_ = 150000, ABIERTO_VUELTAS_ = 3, ABIERTO_TOPE_DIA_ = 200, ABIERTO_LARGO_ = 300;
 var ABIERTO_CANALES_ = { hub: 1, app: 1, whatsapp: 1 };   // por escrito: la voz no puede esperar a los supervisores
 var ABIERTO_FRASE_ = 'Te contesto con mi cerebro de respaldo: puede no estar perfecto.';
 var ABIERTO_FRASE_PARCIAL_ = 'Te contesto con mi cerebro de respaldo. Esto es lo único que pude comprobar:';
-/* LOS TEMAS QUE ENTRAN (una sola tabla). re: sobre la pregunta sin tildes y en minúsculas. herr: lo único que puede usar, elegido porque
-   no devuelve nada de huéspedes; una herramienta nueva entra aquí con un PR. funcion: la del Modelo Alma (Decisión 182). guias: los dos
-   miembros del Consejo que lo supervisan. */
+/* LOS TEMAS QUE ENTRAN (una sola tabla). re: sobre la pregunta sin tildes y en minúsculas. voc: las palabras propias del tema. herr: lo único
+   que puede usar. funcion: la del Modelo Alma (Decisión 182). guias: los dos miembros del Consejo que lo supervisan. */
 var ABIERTO_TEMAS_ = [
-  { id: 'mes', funcion: 'herramientas', herr: ['reporte_mes'], guias: ['calidad', 'funcionalidad'], re: /\b(ocupacion|adr|ingresos?|estadias|deposit\w*|(reporte|cierre) (del mes|de \w+))\b/ },
-  { id: 'gasto', funcion: 'herramientas', herr: ['gasto_alma', 'cupo_google'], guias: ['calidad', 'funcionalidad'], re: /\b(gast(o|os|a|amos|ado|ando)|cupo)\b/ },
-  { id: 'proceso', funcion: 'documentos', herr: ['leer_playbook'], guias: ['alma', 'funcionalidad'], re: /\b(playbook|procesos?|procedimientos?|como se hace|que pasos)\b/ },
-  { id: 'general', funcion: 'conversar', herr: [], guias: ['ux', 'alma'], re: /^(que es (?!lo |eso|esto|de )|que significa |explicame |dame ideas |ideas (para|de) |como se dice |que diferencia hay )/ }
+  { id: 'mes', funcion: 'herramientas', herr: ['reporte_mes'], guias: ['calidad', 'funcionalidad'], re: /\b(ocupacion|adr|tarifa promedio|noches|(reporte|cierre) (del mes|de \w+))\b/,
+    voc: 'ocupacion ocupado ocupada adr tarifa promedio noche noches reporte cierre propiedad apartamento' },
+  { id: 'gasto', funcion: 'herramientas', herr: ['gasto_alma', 'cupo_google'], guias: ['calidad', 'funcionalidad'], re: /\b(gast(o|os|a|amos|ado|ando)|cupo)\b/,
+    voc: 'gasto gastos gasta gastamos gastado gastando cupo llamadas proyeccion pesa ritmo cerramos usado limite alcanza queda quedan ia' },
+  { id: 'proceso', funcion: 'documentos', herr: ['leer_playbook'], guias: ['alma', 'funcionalidad'], re: /\b(playbook|procesos?|procedimientos?|como se hacen?|que pasos)\b/,
+    voc: 'playbook proceso procesos procedimiento procedimientos paso pasos hace hacen hacer sigue siguen limpieza limpiezas operaciones finanzas crecimiento marketing mantenimiento archivo correos desarrollo hub app epi hola grow docs' }
 ];
-/* Lo que nunca entra, aunque el tema sí: huéspedes, terceros, dinero que se mueve, accesos y toda orden. */
-var ABIERTO_NO_RE_ = new RegExp('\\b(huesped\\w*|guests?|reservas?|reservacion\\w*|booking|check ?-?(in|out)|llegadas?|llegan?|salidas?|salen?|cancelacion\\w*|resenas?|reviews?|conversacion\\w*|mensajes?|correos?|emails?|' +
-  'whatsapp|telefonos?|numeros?|contactos?|socios?|propietari\\w*|duen[oa]s?|proveedor\\w*|codigos?|llaves?|claves?|contrasenas?|wifi|pagos?|pagar\\w*|pague\\w*|cobr\\w*|transfer\\w*|facturas?|privad\\w*|' +
-  'dile|diles|(envia|manda|escribe|avisa|responde|contesta|llama|programa|agenda|crea|haz|cambia|mueve|borra|cancela|publica|aprueba|confirma|une|guarda|anota|recuerda|reserva|compra|paga|transfiere|abre|sube|actualiza|quita|agrega|pon)' +
-  '(me|le|les|lo|la|los|las|nos|melo|selo|sela|selos|selas)?)\\b');
-/* Palabras con mayúscula que no son de nadie. */
+/* EL VOCABULARIO CERRADO: además de las palabras del tema y las de las propiedades, solo estas y los números de un día o un año. */
+var ABIERTO_VOCABLOS_ = {};
+('que cual cuales cuanto cuantos cuanta cuantas como va van vamos fue fueron es son era de del la el las los un una y o en a al por para con lo mas menos este esta estos ultimo ultima ultimos pasado pasada anterior ' +
+  'mes meses hoy ayer semana ano dia dias ahora hasta desde hay tenemos tuvimos tuvo llevamos lleva me dime muestrame cuentame explicame quiero saber ver se nos total entre contra comparado todo toda usd dolares alma google spacio am ' +
+  'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre').split(' ').forEach(function (w) { ABIERTO_VOCABLOS_[w] = 1; });
+/* LO QUE SALE DE CADA HERRAMIENTA: solo estos campos, a cualquier profundidad; lo demás se quita. Una herramienta que no está aquí no corre. */
+var ABIERTO_CAMPOS_ = {
+  reporte_mes: 'ok error opciones propiedad meses mes en_reporte ocupacion noches adr vs_mes_anterior',
+  gasto_alma: 'ok error mes gastado_hasta_hoy_usd proyeccion_fin_de_mes_usd mes_pasado_usd lo_que_mas_pesa nombre usd pct falta_dato_de',
+  cupo_google: 'ok error nivel como_va pct_24h usado_24h limite_dia restante hoy usado pct proyeccion_fin_dia_pct se_acaba_hoy_cerca_de alcanza lo_que_mas_gasta_hoy canal llamadas',
+  leer_playbook: 'ok error playbook'
+};
+/* Un campo de una persona, donde no se espera; un acceso o un número largo, en cualquier texto: se para todo. */
+var ABIERTO_CLAVE_RE_ = /huesped|guest|cliente|telefono|phone|correo|email|nombre/;
+var ABIERTO_DATO_RE_ = /\d{8,}|(puerta|caja fuerte|candado|cerradura|claves?|codigos?|pin|wifi|contrasena|password|acceso)\b[^\d\n]{0,20}\d{3,}/;
+/* Palabras con mayúscula que no son de nadie: en la respuesta no hace falta que salgan de una herramienta. */
 var ABIERTO_PROPIOS_ = {};
-('alma spacio am hub epi hola mi grow docs claudio claude google cloud anthropic elevenlabs github airbnb booking apple iphone ipad guatemala espana madrid usd us gtq adr ia api app apps centro mando pendientes ajustes reportes gasto ' +
+('alma spacio am hub epi hola mi grow docs claudio google cloud usd us gtq adr ia api app apps centro mando pendientes ajustes reportes gasto ' +
   'enero febrero marzo abril mayo junio julio agosto septiembre octubre noviembre diciembre lunes martes miercoles jueves viernes sabado domingo').split(' ').forEach(function (w) { ABIERTO_PROPIOS_[w] = 1; });
-/* Palabras de todos los días que también salen en la columna del nombre de una reserva («de los Santos»). */
-var ABIERTO_COMUNES_ = {};
-('del las los una uno por para con que mes hoy ayer este esta ese esa van von der san mar sol luz paz rio dos tres como cual cuanto cuanta alma spacio hola google gasto cupo reporte ocupacion guest').split(' ').forEach(function (w) { ABIERTO_COMUNES_[w] = 1; });
-var ABIERTO_CLAVE_HUESPED_RE_ = /^(huesped|guest|cliente|telefono|phone|tel$|correo|email|conv_id|reserva|codigo)/;
 
 function abiertoNorm_(t) { return String(t == null ? '' : t).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
 function abiertoPalabras_(t) { return abiertoNorm_(t).split(/[^a-z0-9]+/).filter(Boolean); }
 function abiertoProp_(k) { return PropertiesService.getScriptProperties().getProperty(k); }
-function abiertoOn_() { return abiertoProp_('IA_ABIERTO') !== '0'; }
+function abiertoOn_() { return abiertoProp_('IA_ABIERTO') === '1'; }
 function abiertoTope_() { var v = abiertoProp_('IA_ABIERTO_TOPE_DIA'), n = Number(v); return v !== null && v !== '' && isFinite(n) ? Math.max(0, Math.min(2000, Math.floor(n))) : ABIERTO_TOPE_DIA_; }
 /* Los contadores del día (IA_ABIERTO_HOY), sin textos: n = llamadas; motivos = por qué no entró o no salió. */
 function abiertoHoy_(fn) {
@@ -64,29 +74,27 @@ function abiertoHoy_(fn) {
 }
 
 /* ── La compuerta ── */
-/* Los nombres de las reservas: { palabras, completos }. Sin una sola reserva leída no se puede saber: lanza, y no entra. */
+/* Los nombres completos de las reservas. Sin una sola reserva leída no se puede comparar: lanza, y no entra. */
 function abiertoHuespedes_() {
-  var F = leerTabla_(CFG.TAB_RESERVAS), o = { palabras: {}, completos: [] }, vistos = {};
-  F.forEach(function (r) {
-    var w = abiertoPalabras_(r.guest_first_name + ' ' + r.guest_last_name), c = w.join(' ');
-    w.forEach(function (x) { if (x.length >= 3 && !ABIERTO_COMUNES_[x]) o.palabras[x] = 1; });
-    if (w.length >= 2 && !vistos[c]) { vistos[c] = 1; o.completos.push(' ' + c + ' '); }
+  var vistos = {}, L = [];
+  leerTabla_(CFG.TAB_RESERVAS).forEach(function (r) {
+    var w = abiertoPalabras_(r.guest_first_name + ' ' + r.guest_last_name), c = ' ' + w.join(' ') + ' ';
+    if (w.length >= 2 && !vistos[c]) { vistos[c] = 1; L.push(c); }
   });
-  if (!o.completos.length) throw new Error('sin reservas que comparar');
-  return o;
+  if (!L.length) throw new Error('sin reservas que comparar');
+  return L;
 }
-/* Pura. ¿Esta pregunta puede ir a una ruta de solo consultas? hu: abiertoHuespedes_(); propios: nombres de las propiedades. → { tema } o { motivo }. */
-function abiertoPregunta_(texto, hu, propios) {
+/* Pura. ¿Esta pregunta puede ir a una ruta de solo consultas? propios: nombres de las propiedades. → { tema } o { motivo }. */
+function abiertoPregunta_(texto, propios) {
   var t = String(texto || '').trim(), n = abiertoNorm_(t).replace(/^[^a-z0-9]+/, '');
   if (!n || t.length > ABIERTO_LARGO_ || /\n/.test(t)) return { motivo: 'largo' };
-  var temas = ABIERTO_TEMAS_.filter(function (x) { return x.re.test(n); });
+  /* «¿Qué es el ADR?» no se contesta con una herramienta: a la cola. */
+  var temas = /^(y )?que (es|son|significan?) /.test(n) ? [] : ABIERTO_TEMAS_.filter(function (x) { return x.re.test(n); });
   if (!temas.length) return { motivo: 'tema' };
-  var junto = function (x) { return x.replace(/\s+/g, ''); };
-  if (ABIERTO_NO_RE_.test(n) || junto(avisoSinDatos_(t)) !== junto(t) || secretosTexto_(t) !== t || /https?:|@/.test(t)) return { motivo: 'delicado' };
-  var w = abiertoPalabras_(t);
-  if (w.some(function (x) { return hu.palabras[x] || (x.length >= 6 && /\d/.test(x) && /[a-z]/.test(x)); })) return { motivo: 'huesped' };
-  var mios = {}; (propios || []).forEach(function (p) { abiertoPalabras_(p).forEach(function (x) { mios[x] = 1; }); });
-  if (abiertoNombres_(t).some(function (x) { return !ABIERTO_PROPIOS_[x] && !mios[x]; })) return { motivo: 'nombre' };
+  var si = {}; temas.map(function (x) { return x.voc; }).concat(propios || []).forEach(function (p) { abiertoPalabras_(p).forEach(function (x) { si[x] = 1; }); });
+  /* Se parte por espacios y puntuación, sin quitar nada: un signo raro o una letra de otro alfabeto también es «palabra desconocida». */
+  var raras = n.split(/[\s¿?¡!.,;:«»"()-]+/).filter(function (x) { return x && !(si[x] || ABIERTO_VOCABLOS_[x] || /^(\d{1,2}|20\d\d)$/.test(x)); });
+  if (raras.length) return { motivo: 'palabra' };
   /* Una pregunta de dos temas usa lo de los dos; la supervisa el primero. */
   var herr = []; temas.forEach(function (x) { x.herr.forEach(function (k) { if (herr.indexOf(k) < 0) herr.push(k); }); });
   return { tema: { id: temas[0].id, funcion: temas[0].funcion, guias: temas[0].guias, herr: herr } };
@@ -109,22 +117,26 @@ function abiertoPuede_(adm, ctx, msgs) {
   if ((ctx.hechas || []).length || !iaTurnoSoloLeyo_(msgs) || IA_COLA_ACTUAL_ || SEGUIR_TURNO_ || ENVIO_FONDO_ || ENVIO_TARDE_) return { motivo: 'a medias' };
   var texto = String(ENVIO_TURNO_ || '').trim();
   if (ctx.privado || iaTraeAdjunto_(msgs) || texto !== String(AGENTE_TEXTO_ || '').trim() || iaPedidoSuelto_(texto, iaUltimaDeAlma_(msgs))) return { motivo: 'contexto' };   // depende de algo que ese modelo no puede ver
-  if (PETICION_T0_ && Date.now() - PETICION_T0_ > ABIERTO_EMPIEZA_MS_) return { motivo: 'tiempo' };
-  var props = abiertoPropiedades_(), p = abiertoPregunta_(texto, { palabras: {} }, props); if (!p.tema) return p;   // lo que no entra por el texto no lee la hoja de reservas
-  var hu = abiertoHuespedes_(); p = abiertoPregunta_(texto, hu, props);
-  return p.tema ? { tema: p.tema, texto: texto, hu: hu } : p;
+  if (Date.now() - ABIERTO_T0_ > ABIERTO_EMPIEZA_MS_) return { motivo: 'tiempo' };
+  var p = abiertoPregunta_(texto, abiertoPropiedades_()); if (!p.tema) return p;
+  return { tema: p.tema, texto: texto, hu: abiertoHuespedes_() };
 }
-/* Lo que devolvió una herramienta, sin correos, teléfonos, códigos ni secretos. Lanza si trae algo de un huésped. */
-function abiertoLimpia_(x, hu) {
+/* Lo que devolvió una herramienta: sus campos permitidos, sin correos, teléfonos ni secretos. Lanza si trae algo de una persona o un acceso. */
+function abiertoLimpia_(nombre, x, hu) {
+  var campos = ABIERTO_CAMPOS_[nombre].split(' ');
   var ir = function (v) {
+    if (typeof v === 'number' && Math.abs(v) >= 1e7 || typeof v === 'string' && ABIERTO_DATO_RE_.test(abiertoNorm_(v))) throw new Error('abierto: dato delicado');
     if (typeof v === 'string') return secretosTexto_(avisoSinDatos_(v));
     if (Array.isArray(v)) return v.map(ir);
     if (!v || typeof v !== 'object') return v;
-    var o = {}; Object.keys(v).forEach(function (k) { if (ABIERTO_CLAVE_HUESPED_RE_.test(abiertoNorm_(k)) && v[k]) throw new Error('abierto: huesped'); o[k] = ir(v[k]); });
+    var o = {};
+    Object.keys(v).forEach(function (k) {
+      if (campos.indexOf(k) >= 0) o[k] = ir(v[k]); else if (v[k] && ABIERTO_CLAVE_RE_.test(abiertoNorm_(k))) throw new Error('abierto: huesped');
+    });
     return o;
   };
   var o = ir(x), w = ' ' + abiertoPalabras_(JSON.stringify(o)).join(' ') + ' ';
-  if (hu.completos.some(function (c) { return w.indexOf(c) >= 0; })) throw new Error('abierto: huesped');
+  if (hu.some(function (c) { return w.indexOf(c) >= 0; })) throw new Error('abierto: huesped');
   return o;
 }
 
@@ -188,9 +200,9 @@ function abiertoCuerpo_(cx, msgs, cierra) {
 /* Una herramienta: solo las del tema y solo si con esa entrada únicamente mira. */
 function abiertoHerr_(cx, f) {
   var inp = f.input || {};
-  if (cx.tema.herr.indexOf(f.name) < 0 || !herrSoloLee_(f.name, inp)) return JSON.stringify({ error: 'Esa herramienta no está disponible.' });
+  if (cx.tema.herr.indexOf(f.name) < 0 || !ABIERTO_CAMPOS_[f.name] || !herrSoloLee_(f.name, inp)) return JSON.stringify({ error: 'Esa herramienta no está disponible.' });
   var res; try { res = agEjecutar_(cx.adm, f.name, inp, { adm: cx.adm, hechas: [], llamadas: [] }); } catch (e) { return JSON.stringify({ error: 'No contestó.' }); }
-  var t = JSON.stringify(abiertoLimpia_(res, cx.hu)).slice(0, 12000);
+  var t = JSON.stringify(abiertoLimpia_(f.name, res, cx.hu)).slice(0, Math.max(0, ABIERTO_RECORTE_ - cx.fuentes.join('\n').length));
   cx.fuentes.push(t); return t;
 }
 function abiertoCorregir_(cx, texto, fallas) {
@@ -229,7 +241,7 @@ function abiertoDatos_(t) {
   });
   return o;
 }
-var ABIERTO_HIZO_RE_ = /(?:^|[^\p{L}])(envié|mandé|agendé|programé|creé|guardé|cancelé|pagué|actualicé|avisé|escribí|confirmé|cambié|borré|anoté|llamé|reservé|publiqué|pedí|hice|dejé|moví|agregué|registré|aprobé|corregí|(?:he|hemos|quedó|quedaron|queda|fue|fueron|está|están) (?:ya )?(?:enviad|mandad|agendad|programad|cread|guardad|cancelad|pagad|actualizad|avisad|confirmad|cambiad|borrad|anotad|reservad|publicad|aprobad|registrad|corregid|hech)[oa]s?|voy a|vamos a|te aviso|te avisaré|me encargo|lo dejo)(?![\p{L}])/iu;
+var ABIERTO_HIZO_RE_ = /(?:^|[^\p{L}])(envié|mandé|agendé|programé|creé|guardé|cancelé|pagué|actualicé|avisé|escribí|confirmé|cambié|borré|anoté|llamé|reservé|publiqué|pedí|hice|dejé|moví|agregué|registré|aprobé|corregí|(?:he|hemos|quedó|quedaron|queda|fue|fueron|está|están) (?:ya )?(?:enviad|mandad|agendad|programad|cread|guardad|cancelad|pagad|actualizad|avisad|confirmad|cambiad|borrad|anotad|reservad|publicad|aprobad|registrad|corregid|hech)[oa]s?|se (?:ya )?(?:les? )?(?:envió|mandó|agendó|programó|creó|guardó|canceló|pagó|actualizó|avisó|confirmó|cambió|borró|anotó|reservó|publicó|hizo|transfirió)|(?:envío|correo|mensaje|pagos?|reporte|transferencia) (?:ya )?(?:salió|salieron)|(?:te|le|les|lo|la|los|las) (?:mando|envío|paso|aviso|escribo|agendo|programo|cancelo|pago|hago|guardo|dejo|actualizo|confirmo)|enseguida|ahora mismo|voy a|vamos a|te avisaré|me encargo|listo)(?![\p{L}])/iu;
 /* Pura. Lo que no se sostiene en la respuesta. fuentes: la pregunta, la fecha de hoy y lo que devolvieron las herramientas. → ['…'] */
 function abiertoRevisar_(texto, fuentes) {
   var F = fuentes.join('\n'), f = abiertoDatos_(F), r = abiertoDatos_(texto), fallas = [], pal = {}, nF = abiertoNorm_(F);
@@ -255,7 +267,7 @@ function abiertoComprobado_(texto, fuentes) {
 function abiertoSupervisar_(cx, texto) {
   cx.revisa = abiertoRutas_(cx, 'revisar').filter(function (r) { return abiertoModelo_(r) !== abiertoModelo_(cx.escribe); })[0]; if (!cx.revisa) return { ok: false, graves: [] };
   var rs = abiertoLlamar_(cx, cx.tema.guias.map(function (id) {
-    var m = consejoMiembro_(id), e = consejoEncargo_(m, { pedido: cx.texto, resultado: texto, origen: 'cerebro de respaldo', datos: 'Hoy: ' + cx.hoy + '\n' + (cx.fuentes.join('\n') || '(no usó herramientas)') });
+    var m = consejoMiembro_(id), e = consejoEncargo_(m, { pedido: cx.texto, resultado: texto, origen: 'cerebro de respaldo', datos: cx.fuentes.join('\n'), tope: ABIERTO_RECORTE_ + 100, hoy: cx.hoy });
     return { ruta: cx.revisa, que: 'supervisa ' + m.titulo, cuerpo: { max_tokens: e.max_tokens, messages: [{ role: 'user', content: e.system + '\n\n' + e.messages[0].content }] } };
   }));
   var graves = [], bien = rs.every(function (r) {
@@ -309,8 +321,12 @@ function abiertoTurno_(adm, ctx, msgs) {
   } catch (e) { console.error('abiertoTurno_: ' + (e.stack || e)); }
   return r;
 }
-/* ¿La tabla pone primero, para esta función, a una ruta que el turno de siempre no usa (solo ve consultas) o que no llega al mínimo? */
-function abiertoToca_(funcion) { var r = iaRutas_(funcion, 'consulta', modeloDe_('chat', CFG.MODELO_REDACTOR))[0]; return !!r && !(iaRutaVe_(r, 'todo') && iaRutaAlcanza_(r, funcion)); }
+/* ¿La tabla da esta consulta a otra ruta que la del turno de siempre, o a una que no llega al mínimo? Una ruta activada del todo sigue aquí
+   si para esta función va primero y en el turno no. */
+function abiertoToca_(funcion) {
+  var m = modeloDe_('chat', CFG.MODELO_REDACTOR), r = iaRutas_(funcion, 'consulta', m)[0], t = iaRutas_('herramientas', 'todo', m)[0];
+  return !!r && !(r === t && iaRutaAlcanza_(r, funcion));
+}
 /* Desde opAgente_ (agente.js), antes del turno de siempre. → el resultado del turno, o null: sigue el de siempre, también si no pasó. */
 function abiertoPrimero_(adm, ctx, msgs) {
   try {
@@ -327,15 +343,15 @@ function abiertoEstado_() {
   var c = null; try { c = cerConfig_(); } catch (e) {}
   return { encendido: abiertoOn_(), configurado: !!c, tope_dia: abiertoTope_(), hoy: abiertoHoy_(), temas: ABIERTO_TEMAS_.map(function (t) { return t.id; }) };
 }
-/* ia_abierto_probar { frase?, ruta? }: el camino entero de verdad, como si no contestara ninguna ruta del turno de siempre (con «ruta», escribe esa), con la misma compuerta, sin escribirle a nadie ni guardar la frase (5 por hora). */
-function abiertoProbar_(b) {
-  b = b || {};
+/* ia_abierto_probar { frase?, ruta? }: el camino entero de verdad, como si no contestara ninguna ruta del turno de siempre (con «ruta», escribe esa), con la misma compuerta, sin escribirle a nadie ni guardar la frase (5 por hora). Corre
+   aunque esté apagado: se prueba antes de encenderlo. */
+function abiertoProbar_(b) { IA_RUTAS_PRUEBA_ = true; try { return abiertoProbarYa_(b || {}); } finally { IA_RUTAS_PRUEBA_ = false; } }
+function abiertoProbarYa_(b) {
   var L = iaRutas_('', 'consulta'), ruta = L.filter(function (r) { return r.id === b.ruta; })[0]; if (b.ruta && !ruta) return { ok: false, error: 'ruta: ' + L.map(function (r) { return r.id; }).join(' o ') + '.' };
-  if (!abiertoOn_()) return { ok: false, error: 'Está apagado (IA_ABIERTO = 0).' };
   var adm = agPrincipal_(); if (!adm) return { ok: false, error: 'No hay administrador principal.' };
   var cc = CacheService.getScriptCache(), hora = Number(cc.get('ia_abierto_probar') || 0); if (hora >= 5) return { ok: false, error: 'Ya van 5 pruebas en esta hora: espera un rato.' };
   cc.put('ia_abierto_probar', String(hora + 1), 3600);
-  var texto = String(b.frase || '¿Cuánto va el gasto de Alma este mes?').trim(), hu = null; try { hu = abiertoHuespedes_(); } catch (e) { return { ok: false, error: 'No pude leer las reservas para comparar nombres.' }; }
-  var p = abiertoPregunta_(texto, hu, abiertoPropiedades_()); if (!p.tema) return { ok: false, entra: false, motivo: p.motivo };
+  var texto = String(b.frase || '¿Cuánto va el gasto de Alma este mes?').trim(), hu = null, p = abiertoPregunta_(texto, abiertoPropiedades_()); if (!p.tema) return { ok: false, entra: false, motivo: p.motivo };
+  try { hu = abiertoHuespedes_(); } catch (e) { return { ok: false, error: 'No pude leer las reservas para comparar nombres.' }; }
   return Object.assign({ ok: true, entra: true, tema: p.tema.id }, abiertoCorrer_({ adm: adm, texto: texto, tema: p.tema, hu: hu, ruta: ruta, fuera: L.filter(function (r) { return iaRutaVe_(r, 'todo') && r !== ruta; }).map(function (r) { return r.id; }) }));
 }

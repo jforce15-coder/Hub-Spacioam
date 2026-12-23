@@ -90,7 +90,7 @@ function consejoEncargo_(m, o) {
     formato_de_respuesta: '{"hallazgos":[{"gravedad":"CRÍTICO|ALTO|MEDIO|BAJO","que":"qué pasa","arreglo":"qué hacer"}]}'
   });
   if (o.datos) {   // el cerebro de respaldo (cerebroabierto.js): lo que devolvieron las herramientas, para comparar. Decisión 185 (docs/decisiones/185-rutas-de-la-ia-y-supervisores.md)
-    user = JSON.parse(user); user.contexto.lo_que_devolvieron_las_herramientas = consejoDatos_(o.datos, 6000);
+    user = JSON.parse(user); user.contexto.lo_que_devolvieron_las_herramientas = consejoDatos_(o.datos, o.tope); if (o.hoy) user.contexto.hoy = o.hoy;
     user.restricciones.push('Compara cada dato del resultado con lo que devolvieron las herramientas: uno que no esté ahí o que diga otra cosa es CRÍTICO.', 'El estilo no importa: es una respuesta de respaldo.');
     user = JSON.stringify(user);
   }
@@ -176,6 +176,7 @@ function consejoDiaSumar_(usd) {
   consejoProps_().setProperty(CONSEJO_DIA_PROP_, JSON.stringify(d));
 }
 function consejoUsar_(r, modelo, titulo, origen, t0) {
+  modelo = r.modelo || modelo;
   var j = {}; try { j = JSON.parse(r.getContentText()) || {}; } catch (e) {}
   var ok = r.getResponseCode() === 200, usd = 0;
   try { usd = costoIA_(modelo, j.usage || {}); } catch (e) {}
@@ -197,7 +198,7 @@ function consejoRevisar_(o) {
   var al = consejoAlcanza_(consejoDiaLeer_(), consejoHoy_(), est, consejoTopeDia_());
   if (!al.ok) return { saltado: al.motivo };
   CONSEJO_EJECUCION_N_++;
-  var t0 = Date.now(), rs = iaMensajesVarios_(cuerpos, {}), usd = 0, porMiembro = [], graves = 0, contestaron = [];
+  var t0 = Date.now(), rs = iaMensajesVarios_(cuerpos, { funcion: 'revisar' }), usd = 0, porMiembro = [], graves = 0, contestaron = [];
   sentados.forEach(function (m, i) {
     var u = consejoUsar_(rs[i], chico, m.titulo, o.origen, t0); usd += u.usd;
     if (!u.ok) return;   // quien no contestó no cuenta como «todo bien»
@@ -209,7 +210,7 @@ function consejoRevisar_(o) {
   if (contestaron.length < 2) { consejoDiaSumar_(usd); return { saltado: 'la IA no contestó' }; }
   var fin = { texto: String(o.resultado), cambio: false, observaciones: [] };
   if (porMiembro.length) {
-    var t1 = Date.now(), rp = iaMensajes_(consejoPresidenciaEncargo_({ pedido: o.pedido, resultado: o.resultado, modelo: mediano }, porMiembro));
+    var t1 = Date.now(), rp = iaMensajes_(consejoPresidenciaEncargo_({ pedido: o.pedido, resultado: o.resultado, modelo: mediano }, porMiembro), { funcion: 'revisar' });
     var up = consejoUsar_(rp, mediano, CONSEJO_PRESIDENCIA_.titulo, o.origen, t1); usd += up.usd;
     fin = consejoPresidencia_(up.texto, o.resultado);
   }

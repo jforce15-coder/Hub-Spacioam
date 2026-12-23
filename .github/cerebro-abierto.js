@@ -21,7 +21,7 @@ const usa = (n, a) => ({ tool_calls: [{ id: 'c1', type: 'function', function: { 
    uno por llamada (el último se repite). o.cae: modelos que no contestan. */
 function mundo(o) {
   o = Object.assign({ escribe: [usa('gasto_alma'), BIEN], supervisa: [LIMPIO], cae: [] }, o);
-  const c = BASE, props = Object.assign({ ANTHROPIC_KEY: 'k' }, o.props), cache = {}, w = { c, props, tandas: [], herr: [], uso: [], sueltas: [] };
+  const c = BASE, props = Object.assign({ ANTHROPIC_KEY: 'k', IA_ABIERTO: '1' }, o.props), cache = {}, w = { c, props, tandas: [], herr: [], uso: [], sueltas: [] };
   let ahora = Date.parse('2026-12-23T18:00:00Z');
   const E = o.escribe.slice(), S = o.supervisa.slice(), sig = l => (l.length > 1 ? l.shift() : l[0]);
   c.Date = class extends Date { constructor(...a) { if (a.length) super(...a); else super(ahora); } static now() { return ahora; } };
@@ -50,7 +50,7 @@ function mundo(o) {
         return { getResponseCode: () => cod, getContentText: () => (cod === 200 ? JSON.stringify({ choices: [{ message: msg, finish_reason: 'stop' }], usage: { prompt_tokens: 1000, completion_tokens: 100 } }) : '{}') };
       });
     },
-    IA_COLA_ACTUAL_: '', SEGUIR_TURNO_: null, ENVIO_FONDO_: false, ENVIO_TARDE_: '', AGENTE_PLAZO_: 0, PETICION_T0_: ahora, IA_ULTIMO_: null
+    IA_COLA_ACTUAL_: '', SEGUIR_TURNO_: null, ENVIO_FONDO_: false, ENVIO_TARDE_: '', AGENTE_PLAZO_: 0, PETICION_T0_: 0, IA_RUTAS_PRUEBA_: false, IA_ULTIMO_: null
   });
   w.cola = () => JSON.parse(props.IA_COLA || '[]');
   w.turno = (texto, t) => {
@@ -81,16 +81,20 @@ const alaCola = w => /mi inteligencia no responde/.test(w.r.respuesta) && w.cola
 function props(w) { return w.props.IA_ABIERTO_HOY; }
 
 /* 2 */
-const g = mundo({}).c, HU = g.abiertoHuespedes_(), PR = ['Narama 633', 'Mónaco B7'], entra = t => { const r = g.abiertoPregunta_(t, HU, PR); return r.tema ? r.tema.id : 'no:' + r.motivo; };
-[[P, 'gasto'], ['Dime cuánto gastamos de cupo hoy', 'gasto'], ['¿Cuál fue la ocupación de Narama 633 en octubre?', 'mes'], ['¿Cómo se hace el proceso de limpieza?', 'proceso'], ['Dame ideas para decorar una terraza pequeña', 'general'],
-  ['¿Qué dijo la señora del 633?', 'no:tema'], ['Hola', 'no:tema'], ['¿Qué es lo que pasó ayer?', 'no:tema'], ['¿Cuánto gasto trae la reserva de mañana?', 'no:delicado'], ['Envíale el reporte del mes a la contadora', 'no:delicado'],
-  ['Paga el gasto de la luz', 'no:delicado'], ['¿Cuánto gastó el huésped?', 'no:delicado'], ['Gasto de +502 5555 0101', 'no:delicado'], ['Mira el gasto de ana@prueba.test', 'no:delicado'], ['¿Cuánto gastó roberta?', 'no:huesped'],
-  ['Gasto de HMX4Z9QK', 'no:huesped'], ['¿Cuánto gastó Eulogio este mes?', 'no:nombre'], ['Gasto\ndel mes', 'no:largo'], ['gasto '.repeat(60), 'no:largo']].forEach(([t, e]) => ok(entra(t) === e, '2 · «' + t.slice(0, 45).replace(/\n/g, ' ') + '» → ' + e + (entra(t) === e ? '' : ' (dio ' + entra(t) + ')')));
+const g = mundo({}).c, PR = ['Narama 633', 'Mónaco B7'], entra = t => { const r = g.abiertoPregunta_(t, PR); return r.tema ? r.tema.id : 'no:' + r.motivo; };
+[[P, 'gasto'], ['Dime cuánto gastamos de cupo hoy', 'gasto'], ['¿Cuál fue la ocupación de Narama 633 en octubre?', 'mes'], ['¿Cuál fue la ocupación de Mónaco B7 en Julio?', 'mes'], ['¿Y la tarifa promedio de Narama en Abril de 2026?', 'mes'], ['¿Cómo se hace el proceso de limpieza?', 'proceso'],
+  ['explícame por qué fernando lopez del 633 está molesto', 'no:tema'], ['explícame el problema médico de la señora que está en el 633', 'no:tema'], ['dame ideas para responderle a la inquilina de Mónaco B7', 'no:tema'], ['explícame por qué el 4821 no funciona en la puerta', 'no:tema'],
+  ['¿cuánto gastó maría jose?', 'no:palabra'], ['¿Cuánto gastó roberta?', 'no:palabra'], ['¿Cuánto gastó Eulogio este mes?', 'no:palabra'], ['explícame el gasto de la señora del 633', 'no:palabra'], ['¿Cuánto gasto trae la reserva de mañana?', 'no:palabra'], ['Envíale el reporte del mes a la contadora', 'no:palabra'],
+  ['Paga el gasto de la luz', 'no:palabra'], ['¿Cuánto gastó el huésped?', 'no:palabra'], ['gasto 4821', 'no:palabra'], ['Gasto de +502 5555 0101', 'no:palabra'], ['Mira el gasto de ana@prueba.test', 'no:palabra'], ['Gasto de HMX4Z9QK', 'no:palabra'], ['gasto de Иван', 'no:palabra'], ['gasto de fer_nando', 'no:palabra'],
+  ['¿Qué es el ADR?', 'no:tema'], ['¿Qué ingresos tuvo Narama 633 en octubre?', 'no:tema'], ['¿Cuánto es el depósito de noches de Narama?', 'no:palabra'], ['Dame ideas para decorar una terraza pequeña', 'no:tema'], ['Hola', 'no:tema'], ['Gasto\ndel mes', 'no:largo'], ['gasto '.repeat(60), 'no:largo']]
+  .forEach(([t, e]) => ok(entra(t) === e, '2 · «' + t.slice(0, 60).replace(/\n/g, ' ') + '» → ' + e + (entra(t) === e ? '' : ' (dio ' + entra(t) + ')')));
+{ const w = corre({}, '¿Qué es el ADR?'); ok(alaCola(w) && !w.tandas.length && !w.hoy().motivos['sin consultar'], '2 · «¿Qué es el ADR?» va a la cola limpio, sin gastar una llamada'); }
 const NO = [['una llamada', { canal: 'llamada' }], ['el Modo calle', { canal: 'calle' }], ['un trabajo por detrás', { canal: 'segundo_plano' }], ['un pedido de una sesión', { canal: 'instruccion' }], ['quien no es administrador', { adm: { email: 'otro@prueba.test' } }],
   ['herramientas limitadas', { permitidas: ['gasto_alma'] }], ['una foto', { foto: 1 }], ['algo privado', { ctx: { privado: true } }], ['algo ya hecho', { ctx: { hechas: [{ tipo: 'x', resumen: 'y' }] } }], ['una nota que ese modelo no vería', { pedido: '(nota del caso)\n\n' + P }],
-  ['un turno tardío', { globales: { ENVIO_TARDE_: 'x' } }], ['un pedido de la cola', { globales: { IA_COLA_ACTUAL_: 'lee' } }], ['un turno que ya va largo', { globales: { PETICION_T0_: Date.parse('2026-12-23T17:57:00Z') } }],
+  ['un turno tardío', { globales: { ENVIO_TARDE_: 'x' } }], ['un pedido de la cola', { globales: { IA_COLA_ACTUAL_: 'lee' } }], ['un turno de WhatsApp que ya va largo (sin hora de llegada)', { canal: 'whatsapp', globales: { ABIERTO_T0_: Date.parse('2026-12-23T17:57:00Z') } }],
   ['un turno que ya actuó', { antes: [{ role: 'user', content: 'x' }, { role: 'assistant', content: [{ type: 'tool_use', id: 't', name: 'crear_tarea', input: {} }] }, { role: 'user', content: [{ type: 'tool_result', tool_use_id: 't', content: 'ok' }] }] }]];
 NO.forEach(([q, t]) => { const w = corre({}, P, t); ok(!w.tandas.length && !w.r.respuesta.includes(FRASE), '2 · ' + q + ' no llega al modelo abierto'); });
+ok(corre({}, P, { canal: 'whatsapp' }).r.respuesta.startsWith(FRASE), '2 · en WhatsApp, a tiempo, sí contesta');
 ok(alaCola(corre({}, '¿Quién llega mañana a Narama 633?')), '2 · lo que no entra sigue en la cola de siempre');
 ok(!corre({ sinReservas: true }).tandas.length, '2 · sin poder comparar con las reservas, no entra');
 
@@ -99,9 +103,18 @@ ok(!corre({ sinReservas: true }).tandas.length, '2 · sin poder comparar con las
   let w = corre({ escribe: [usa('buscar_reservas', { texto: 'x' }), 'No tengo ese dato.'] }); ok(!w.herr.length && alaCola(w), '3 · una herramienta fuera de su tema no corre');
   w = corre({ escribe: [usa('gasto_alma', { confirmado: true }), 'x'] }); ok(!w.herr.length, '3 · ni una de su tema con «confirmado»');
   w = corre({ dato: { ok: true, huesped: 'Alguien', usd: 5 } }); ok(w.tandas.length === 1 && alaCola(w) && w.hoy().motivos.huesped === 1, '3 · si la herramienta trae un huésped, no sale nada más y va a la cola');
-  w = corre({ dato: { ok: true, nota: 'lo pidió Roberta Quintanal', usd: 5 } }); ok(w.tandas.length === 1 && alaCola(w), '3 · tampoco con su nombre completo dentro de un texto');
-  w = corre({ dato: Object.assign({ contacto: 'ana@prueba.test, +502 5555 0101' }, GASTO) }); ok(w.tandas.length === 3 && !/ana@|5555/.test(w.salio()), '3 · correos y teléfonos se quitan antes de mandarlo');
-  ok(g.ABIERTO_TEMAS_.every(t => t.herr.every(h => g.HERR_LEE_.includes(h)) && t.guias.length === 2 && t.guias[0] !== t.guias[1] && t.guias.every(i => g.consejoMiembro_(i))), '3 · cada tema: herramientas de solo leer y dos guías distintas del Consejo');
+  w = corre({ dato: { ok: true, mes: 'lo pidió Roberta Quintanal', usd: 5 } }); ok(w.tandas.length === 1 && alaCola(w), '3 · tampoco con su nombre completo dentro de un texto');
+  w = corre({ dato: Object.assign({}, GASTO, { falta_dato_de: ['ana@prueba.test, +502 5555 0101'] }) }); ok(w.tandas.length === 3 && !/ana@|5555/.test(w.salio()), '3 · correos y teléfonos se quitan antes de mandarlo');
+  w = corre({ dato: Object.assign({ nota: 'NOTA INTERNA', detalle: 'https://x.test' }, GASTO) }); ok(w.tandas.length === 3 && !/NOTA INTERNA|x\.test/.test(w.salio()), '3 · un campo que no está en la lista no sale, tampoco a los supervisores');
+  const limpia = (n, x) => { try { return JSON.stringify(g.abiertoLimpia_(n, x, [' roberta quintanal '])); } catch (e) { return e.message; } };
+  [{ mes: 'puerta: 4821' }, { mes: 'La caja fuerte 4821' }, { mes: 'el código es 4821' }, { usd: 50255550101 }, { mes: 'llama al 50255550101' }, { nombre_huesped: 'x' }, { guest_id: 'x' }, { mi_telefono: 'x' }, { nombreCompleto: 'x' }, { meses: [{ elGuest: 'x' }] }].forEach(x => ok(/^abierto: /.test(limpia('gasto_alma', x)) || /^abierto: /.test(limpia('reporte_mes', x)), '3 · se para con ' + JSON.stringify(x)));
+  const plb = g.playbookLeer_; g.playbookLeer_ = n => fs.readFileSync(path.join(DIR, '..', 'playbooks', n + '.md'), 'utf8'); g.agentes_ = () => [{ id: 'operaciones', reglas: 'REGLA PRIVADA', caja: 'TEXTO APROBADO' }]; const pb = g.leerPlaybookTool_('operaciones'), pl = JSON.parse(limpia('leer_playbook', pb)); g.playbookLeer_ = plb;
+  ok(pb.reglas_del_dueño === 'REGLA PRIVADA' && Object.keys(pl).join() === 'ok,playbook' && pl.playbook.length > 100, '3 · del playbook sale solo lo público, no lo que agregó el dueño ni lo ya aprobado');
+  const M = (k, o) => ({ clave: k, noches: 26, estadias: 5, ocup: 0.85, adr: 71.5, bruto: 1111, fee: 222, gastos: 333, neto: 4444, deposito: 5555, prop: 'Narama 633', ...o }), rm = JSON.parse(limpia('reporte_mes', { ok: true, propiedad: 'Narama 633', decir: 'ingreso neto 4444', meses: [g.rmesFicha_(M('2026-10'), M('2026-09', { noches: 20 }))] }));
+  ok(Object.keys(rm.meses[0]).join() === 'mes,noches,ocupacion,adr,vs_mes_anterior' && Object.keys(rm.meses[0].vs_mes_anterior).join() === 'mes,ocupacion,noches' && !/4,?444|5,?555|1,?111|222|333/.test(JSON.stringify(rm)), '3 · del reporte del mes salen ocupación, noches y tarifa; ingresos, comisión, gastos y depósito no');
+  w = corre({ dato: Object.assign({}, GASTO, { mes: 'x'.repeat(20000) }), escribe: [usa('gasto_alma'), 'No tengo ese dato.'] }); const vio = w.tandas[1][0].cuerpo.messages.find(m => m.role === 'tool').content, sup = JSON.parse(w.tandas[2][0].cuerpo.messages[0].content.split('\n\n').pop()).contexto.lo_que_devolvieron_las_herramientas;
+  ok(vio.length === g.ABIERTO_RECORTE_ && sup.includes(vio), '3 · quien escribe y quien supervisa ven lo mismo, con un solo recorte');
+  ok(g.ABIERTO_TEMAS_.every(t => t.herr.every(h => g.ABIERTO_CAMPOS_[h] && g.HERR_LEE_.includes(h)) && t.guias.length === 2 && t.guias[0] !== t.guias[1] && t.guias.every(i => g.consejoMiembro_(i))), '3 · cada tema: herramientas de solo leer y dos guías distintas del Consejo');
 }
 
 ok(g.ABIERTO_TEMAS_.every(t => g.MODELO_ALMA_FUNCIONES_[t.funcion]), '3 · cada tema con su función del Modelo Alma');
@@ -111,7 +124,7 @@ const F = [P, '2026-12-23', JSON.stringify(GASTO), '{"mes":"octubre de 2026","oc
 [BIEN, 'Va en US$123.', 'La ocupación de octubre de 2026 fue 85.4 %, con 26 noches e ingreso de 1.234,50.', 'Se vio el 15 de octubre.', 'Son tres noches.', 'Hoy es 23 de diciembre.', 'Está en https://hub.spacioam.com/x.', 'Lo que más pesa es Anthropic.', 'No tengo ese dato.', '1. Gasto: 123.45\n2. Proyección: 160.2']
   .forEach(t => ok(!rev(t), '4 · se sostiene: «' + t.slice(0, 50).replace(/\n/g, ' ') + '» ' + rev(t)));
 [['Va en US$125.', '125'], ['Va en US$123.457.', '123.457'], ['Fueron 15 noches.', '15'], ['Cerró en noviembre.', 'noviembre'], ['Se vio el 16 de octubre.', '16 de octubre'], ['Fue en 2025.', '2025'], ['Cierra el lunes.', 'lunes'], ['Son cinco noches.', '5'], ['Van dos mil dólares.', 'dos mil'],
-  ['El dato lo dio Eulogio.', 'eulogio'], ['Mira https://otra.test/x', 'otra.test'], ['Ya envié el reporte.', 'envié'], ['El reporte quedó enviado.', 'quedó enviado'], ['Voy a revisarlo.', 'Voy a'], ['', 'vacía'], ['<|tool_calls|>', 'herramienta']]
+  ['El dato lo dio Eulogio.', 'eulogio'], ['Mira https://otra.test/x', 'otra.test'], ['Ya envié el reporte.', 'envié'], ['El reporte quedó enviado.', 'quedó enviado'], ['Se canceló.', 'Se canceló'], ['El reporte se envió.', 'se envió'], ['Te lo mando ahora.', 'lo mando'], ['El pago salió.', 'pago salió'], ['Listo.', 'Listo'], ['Voy a revisarlo.', 'Voy a'], ['', 'vacía'], ['<|tool_calls|>', 'herramienta']]
   .forEach(([t, e]) => ok(rev(t).includes(e), '4 · no se sostiene: «' + t + '» ' + rev(t)));
 {
   let w = corre({ escribe: [usa('gasto_alma'), 'Va en US$999.', BIEN] }); ok(w.r.respuesta.endsWith(BIEN) && w.tandas.length === 4 && /999/.test(JSON.stringify(w.tandas[2])) && w.hoy().corregidas === 1, '4 · una cifra inventada se corrige una vez, y luego pasan los supervisores');
@@ -140,7 +153,8 @@ const F = [P, '2026-12-23', JSON.stringify(GASTO), '{"mes":"octubre de 2026","oc
 
 /* 7 */
 {
-  let w = corre({ props: { IA_ABIERTO: '0' } }); ok(!w.tandas.length && alaCola(w) && !w.props.IA_ABIERTO_HOY, '7 · IA_ABIERTO = 0 lo apaga y todo sigue como antes');
+  let w = corre({ props: { IA_ABIERTO: '0' } }); const f = corre({ props: { IA_ABIERTO: undefined } }); ok([w, f].every(x => !x.tandas.length && alaCola(x) && !x.props.IA_ABIERTO_HOY), '7 · apagado de fábrica y con 0: todo sigue como antes');
+  w = mundo({ props: { IA_ABIERTO: undefined } }); ok(w.c.abiertoProbar_({}).estado === 'pasa' && !w.c.iaRutas_('', 'consulta', '').some(r => r.enciende), '7 · el robot lo prueba antes de encenderlo, y queda apagado');
   w = corre({ props: { IA_ABIERTO_TOPE_DIA: '3' } }); ok(w.tandas.length === 2 && alaCola(w) && w.hoy().motivos.tope === 1, '7 · el tope del día para antes de pasarse');
   w = corre({ tarda: 40000 }); ok(w.tandas.length === 2 && alaCola(w) && w.hoy().motivos.tiempo === 1, '7 · pasado el tope de tiempo no empieza otra llamada');
   w = corre({ sinCuenta: true }); ok(!w.tandas.length && alaCola(w), '7 · sin la cuenta de Google, a la cola');
@@ -163,12 +177,14 @@ const F = [P, '2026-12-23', JSON.stringify(GASTO), '{"mes":"octubre de 2026","oc
   const cae = (m, quita, f) => ok(f(quita), '9 · sin ' + m + ', esta prueba lo ve');
   cae('la lista de canales', [["!ABIERTO_CANALES_[AGENTE_CANAL_] || AGENTE_PLAZO_", 'false']], q => corre({ quita: q }, P, { canal: 'segundo_plano' }).tandas.length);
   cae('la revisión de quién pregunta', [['!adminsOp_().some(function (a) { return a.email === adm.email; })', 'false']], q => corre({ quita: q }, P, { adm: { email: 'otro@prueba.test' } }).tandas.length);
-  cae('la compuerta de lo delicado', [['ABIERTO_NO_RE_.test(n) || ', '']], q => corre({ quita: q }, '¿Cuánto gasto trae la reserva de mañana?').tandas.length);
-  cae('los nombres de las reservas', [['hu.palabras[x] || ', '']], q => corre({ quita: q }, '¿Cuánto gastó roberta?').tandas.length);
-  cae('los nombres desconocidos', [["return { motivo: 'nombre' };", 'void 0;']], q => corre({ quita: q }, '¿Cuánto gastó Eulogio este mes?').tandas.length);
-  cae('la lista de herramientas', [['cx.tema.herr.indexOf(f.name) < 0 || ', '']], q => corre({ quita: q, escribe: [usa('buscar_reservas', {}), 'x'] }).herr.length);
+  cae('el vocabulario cerrado', [["if (raras.length) return { motivo: 'palabra' };", '']], q => corre({ quita: q }, '¿cuánto gastó maría jose?').tandas.length);
+  cae('la hora de inicio de la ejecución', [['Date.now() - ABIERTO_T0_ > ABIERTO_EMPIEZA_MS_', 'PETICION_T0_ && Date.now() - PETICION_T0_ > ABIERTO_EMPIEZA_MS_']], q => corre({ quita: q }, P, { canal: 'whatsapp', globales: { ABIERTO_T0_: Date.parse('2026-12-23T17:57:00Z') } }).tandas.length);
+  cae('los campos permitidos', [['if (campos.indexOf(k) >= 0) o[k]', 'if (true) o[k]']], q => /NOTA INTERNA/.test(corre({ quita: q, dato: Object.assign({ nota: 'NOTA INTERNA' }, GASTO) }).salio()));
+  cae('el freno a accesos y números largos', [["throw new Error('abierto: dato delicado')", 'void 0']], q => /4821/.test(corre({ quita: q, dato: Object.assign({}, GASTO, { mes: 'puerta: 4821' }) }).salio()));
+  cae('un solo recorte', [['tope: ABIERTO_RECORTE_ + 100', 'tope: 6000']], q => { const w = corre({ quita: q, dato: Object.assign({}, GASTO, { mes: 'x'.repeat(20000) }), escribe: [usa('gasto_alma'), 'No tengo ese dato.'] }); return JSON.stringify(w.tandas[2]).length < 2 * g.ABIERTO_RECORTE_; });
+  cae('la lista de herramientas', [['cx.tema.herr.indexOf(f.name) < 0 || !ABIERTO_CAMPOS_[f.name] || ', '']], q => corre({ quita: q, escribe: [usa('buscar_reservas', {}), 'x'] }).herr.length);
   cae('herrSoloLee_', [['|| !herrSoloLee_(f.name, inp)', '']], q => corre({ quita: q, escribe: [usa('gasto_alma', { confirmado: true }), 'x'] }).herr.length);
-  cae('el freno a los datos de un huésped', [['abiertoLimpia_(res, cx.hu)', 'res']], q => /Alguien/.test(corre({ quita: q, dato: { ok: true, huesped: 'Alguien', usd: 5 } }).salio()));
+  cae('el freno a los datos de un huésped', [['abiertoLimpia_(f.name, res, cx.hu)', 'res']], q => /Alguien/.test(corre({ quita: q, dato: { ok: true, huesped: 'Alguien', usd: 5 } }).salio()));
   cae('la revisión en código', [['var fallas = abiertoRevisar_(texto, fuentes);', 'var fallas = [];']], q => /999/.test(corre({ quita: q, escribe: [usa('gasto_alma'), 'Va en US$999.'] }).r.respuesta));
   cae('los supervisores', [['if (iaRutaAlcanza_(cx.escribe, cx.tema.funcion)) break;', 'break;']], q => /123/.test(corre({ quita: q, supervisa: [grave('CRÍTICO')] }).r.respuesta));
   cae('exigir que contesten los dos', [["if (!s.ok) return fin('no', 'sin supervisión');", '']], q => /123/.test(corre({ quita: q, supervisa: [LIMPIO, 503] }).r.respuesta));
@@ -184,12 +200,40 @@ const F = [P, '2026-12-23', JSON.stringify(GASTO), '{"mes":"octubre de 2026","oc
   let w = mundo({});
   ok(ids(w, 'herramientas', 'todo') === F1 && ids(w, '', undefined) === F1 && ids(w, 'herramientas', 'consulta') === F1 + ',deepseek-google,gemma-google', '10 · de fábrica: lo de huéspedes, solo por las rutas de hoy; las nuevas, solo consultas; quien no dice qué datos lleva cuenta como huéspedes');
   w = mundo({ rutas: r => { r('deepseek-google').examen = { herramientas: 90 }; } });
-  ok(ids(w, 'herramientas', 'consulta').startsWith('deepseek-google,') && ids(w, 'conversar', 'consulta').startsWith(F1) && ids(w, 'herramientas', 'todo') === F1, '10 · una ruta que llega al mínimo y es más barata va primero, solo en esa función y nunca con datos que no puede ver');
+  ok(ids(w, 'herramientas', 'consulta').startsWith('deepseek-google,') && ids(w, 'documentos', 'consulta').startsWith(F1) && ids(w, 'herramientas', 'todo') === F1, '10 · una ruta que llega al mínimo y es más barata va primero, solo en esa función y nunca con datos que no puede ver');
   w = mundo({ rutas: r => { r('claude-directo').examen = { herramientas: 10 }; } }); ok(ids(w, 'herramientas', 'consulta').startsWith('claude-google,') && !w.c.iaRutaAlcanza_(w.c.IA_RUTAS_[0], 'herramientas'), '10 · una de Claude que no llega al mínimo pierde el puesto igual que cualquiera');
   w = mundo({ rutas: r => { Object.assign(r('deepseek-google'), { datos: 'todo', examen: { herramientas: 90 } }); } }); ok(ids(w, 'herramientas', 'todo') === F1, '10 · abrir una ruta a todo sin decir quién la activó no cuenta');
   { const M = w.c.MODELO_ALMA_FUNCIONES_; w = mundo({ rutas: r => { r('deepseek-google').examen = { herramientas: 90 }; } }); w.c.MODELO_ALMA_FUNCIONES_ = { herramientas: {} }; const sin = ids(w, 'herramientas', 'consulta'); w.c.MODELO_ALMA_FUNCIONES_ = M; ok(sin.startsWith(F1), '10 · si el Modelo Alma no dice el mínimo, un examen no alcanza'); }
   ok(!/claude|deepseek|gemma|vertex/i.test(vm.runInContext('[iaRutas_, iaRutaVe_, iaRutaAlcanza_, iaCuentaFuera_, iaRutaEnPausa_].join()', w.c) + vm.runInContext('[abiertoToca_, abiertoRutas_, abiertoSupervisar_].join()', w.c)), '10 · las funciones que ordenan no nombran a ningún modelo');
   ok(w.c.IA_RUTAS_.filter(r => r.datos !== 'consulta').every(r => r.activada) && w.c.IA_RUTAS_.every(r => r.id && r.cuenta && r.corre), '10 · toda ruta dice quién la paga, y la que ve todo dice quién la activó');
+
+  { const M = w.c.MODELO_ALMA_FUNCIONES_; Object.assign(w.c, { MODELO_ALMA_FUNCIONES_: { herramientas: { exigencia: 'alta' } }, MODELO_ALMA_EXIGENCIA_: { alta: 2 / 3 } }); const m = w.c.iaMinimo_('herramientas'); w.c.MODELO_ALMA_FUNCIONES_ = M; delete w.c.MODELO_ALMA_EXIGENCIA_; ok(Math.round(m) === 67, '10 · el mínimo se lee también si el Modelo Alma lo dice como exigencia'); }
+
+  /* el turno de verdad: opAgente_ → claudeTools_ → iaMensajes_ */
+  const real = (o, texto) => { const x = mundo(o); x.c.ENVIO_TURNO_ = texto || P; x.r = x.c.opAgente_(JUAN, texto || P, 'hub', [], []); x.c.ENVIO_TURNO_ = ''; return x; }, dice = t => [200, JSON.stringify({ choices: [{ message: { content: t }, finish_reason: 'stop' }], usage: { prompt_tokens: 1000000, completion_tokens: 0 } })], claude = t => [200, JSON.stringify({ content: [{ type: 'text', text: t }], stop_reason: 'end_turn', usage: {} })];
+  const ambos = u => (/openapi/.test(u) ? dice('Soy la ruta abierta.') : claude('Soy la de siempre.')), QUIEN = '¿Quién llega mañana a Narama 633?';
+  w = real({ uf: ambos }, QUIEN); ok(w.r.respuesta === 'Soy la de siempre.' && w.sueltas.every(x => !/openapi/.test(x.url)), '10 · turno real, tabla de hoy: contesta la ruta de siempre');
+  const abreBuscar = precio => r => { abre(r); r('deepseek-google').examen.buscar = 90; if (precio) r('deepseek-google').precio = precio; };
+  w = real({ rutas: abreBuscar(), uf: ambos }, QUIEN); ok(w.r.respuesta === 'Soy la de siempre.', '10 · turno real: las dos llegan al mínimo y la de hoy es más barata en el camino rápido: sigue ella');
+  w = real({ rutas: abreBuscar([0.05, 0.2]), uf: ambos }, QUIEN); const us = w.uso[0] || {};
+  ok(w.r.respuesta === 'Soy la ruta abierta.' && w.sueltas.length === 1 && /openapi/.test(w.sueltas[0].url), '10 · turno real, moviendo solo la tabla: si la otra es más barata, contesta la otra');
+  ok(w.uso.length === 1 && us.modelo === w.c.CHICO_NUBE_MODELOS_.deepseek && Math.abs(w.c.costoIA_(us.modelo, us.usage) - 0.05) < 1e-9, '10 · y el gasto se anota con el modelo que de verdad contestó y su precio');
+  { /* El turno completo lleva la búsqueda web de la API de Claude: una ruta que no la tiene no lo toma a medias, y el robot lo dice. */
+    const pasa = [200, JSON.stringify({ content: [{ type: 'tool_use', id: 'p1', name: 'pasar_al_completo', input: { motivo: 'prueba' } }], stop_reason: 'tool_use', usage: {} })]; let n = 0;
+    w = real({ rutas: abre, uf: u => (/openapi/.test(u) ? dice('Soy la ruta abierta.') : n++ ? claude('Soy la de siempre.') : pasa) }, QUIEN);
+    ok(w.r.respuesta === 'Soy la de siempre.' && w.sueltas.length === 2 && w.sueltas[1].cuerpo.tools.some(x => /^web_search/.test(x.type)) && w.c.iaRutasEstado_().sin_busqueda_web.join() === 'deepseek-google,gemma-google', '10 · el turno completo, que lleva la búsqueda web, sigue en una ruta que la tiene, y el robot dice cuáles no'); }
+  w = real({ rutas: r => { abre(r); r('deepseek-google').examen = { documentos: 90 }; }, uf: ambos }, QUIEN); ok(w.r.respuesta === 'Soy la de siempre.', '10 · el examen de otra función no le sirve para este turno');
+  w = real({ rutas: r => { r('deepseek-google').examen = { herramientas: 90 }; }, uf: ambos }); ok(w.r.respuesta === BIEN && !w.sueltas.length && w.tandas.length === 2, '10 · turno real de una consulta: contesta la ruta que la tabla pone primero');
+  w = real({ rutas: r => { abre(r); r('deepseek-google').examen = { documentos: 90 }; }, uf: ambos, dato: { ok: true, playbook: 'Paso 1: revisa la cocina.' }, escribe: [usa('leer_playbook', { nombre: 'operaciones' }), 'Primero se revisa la cocina.'] }, '¿Cómo se hace el proceso de limpieza?');
+  ok(w.r.respuesta === 'Primero se revisa la cocina.', '10 · activarla del todo no la saca de las consultas donde va primero');
+  w = mundo({ rutas: abre, uf: ambos }); w.c.iaMensajes_(SY, { funcion: 'herramientas', fijo: true }); ok(/anthropic/.test(w.sueltas[0].url), '10 · una medición de un modelo no se cambia por otro');
+
+  /* toda llamada dice su función */
+  const FN = Object.keys(w.c.MODELO_ALMA_FUNCIONES_), llamadas = src => { const out = [], re = /(function )?\biaMensajes(?:Varios)?_\(/g; let m; while ((m = re.exec(src))) { if (m[1]) continue; let d = 1, i = re.lastIndex; for (; i < src.length && d; i++) d += src[i] === '(' ? 1 : src[i] === ')' ? -1 : 0; out.push(src.slice(m.index, i)); } return out; };
+  const malas = (f, src) => llamadas(src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/ [^\n]*/g, '')).filter(x => { const q = /funcion: ([^\n]*)/.exec(x), lit = q ? q[1].match(/'(\w+)'/g) || [] : []; return !q || !(lit.length || /iaFuncionDe_\(/.test(q[1])) || lit.some(y => !FN.includes(y.slice(1, -1))); }).map(x => f + ': ' + x.slice(0, 60));
+  const sinDecir = [].concat(...fs.readdirSync(DIR).filter(f => f.endsWith('.js') && f !== 'ia.js').map(f => malas(f, leer(f))));
+  ok(!sinDecir.length, '10 · toda llamada a iaMensajes_ dice su función del Modelo Alma (opc.funcion): sin eso su examen no cuenta ' + sinDecir.join(' | '));
+  ok(malas('x', 'iaMensajes_(cuerpo)').length && malas('x', "iaMensajes_(c, { funcion: 'otra' })").length && !malas('x', "iaMensajes_(f(c), { funcion: 'buscar' })").length, '10 · y el check ve la que no la dice o dice una que no existe');
 
   w = mundo({ rutas: abre, uf: u => /openapi/.test(u) && [200, JSON.stringify({ choices: [{ message: { content: '', tool_calls: [{ id: 'a', type: 'function', function: { name: 'x', arguments: '{"q":1}' } }] }, finish_reason: 'tool_calls' }], usage: { prompt_tokens: 7, completion_tokens: 3 } })] });
   let r = w.c.iaMensajes_(SY, { funcion: 'herramientas' }), j = JSON.parse(r.getContentText());
@@ -209,8 +253,8 @@ const F = [P, '2026-12-23', JSON.stringify(GASTO), '{"mes":"octubre de 2026","oc
   w = pri({}); ok(w.r === null && !w.tandas.length && !w.props.IA_ABIERTO_HOY, '10 · con la tabla de hoy, el turno de siempre sigue igual');
   w = pri({ rutas: r => { r('deepseek-google').examen = { herramientas: 90 }; } }); ok(w.r.respuesta === BIEN && w.tandas.length === 2 && w.ctx.abierto, '10 · si la tabla pone primero a una más barata que llega al mínimo, contesta ella, sin aviso ni supervisores');
   ok(pri({ rutas: r => { r('deepseek-google').examen = { herramientas: 90 }; } }, '¿Quién llega mañana?').r === null, '10 · con la misma compuerta');
-  const bajan = r => { ['claude-directo', 'claude-google'].forEach(x => { r(x).examen = { herramientas: 10 }; }); r('deepseek-google').ajuste = r('gemma-google').ajuste = 'APAGADAS'; };
-  w = pri({ rutas: r => { bajan(r); r('gemma-google').ajuste = 'IA_ABIERTO'; Object.assign(r('claude-directo'), { precio: [0.01, 0.01] }); }, props: { APAGADAS: '0' } });
+  const bajan = r => { ['claude-directo', 'claude-google'].forEach(x => { r(x).examen = { herramientas: 10 }; }); r('deepseek-google').enciende = r('gemma-google').enciende = 'APAGADAS'; };
+  w = pri({ rutas: r => { bajan(r); r('gemma-google').enciende = 'IA_ABIERTO'; Object.assign(r('claude-directo'), { precio: [0.01, 0.01] }); }, props: { APAGADAS: '0' } });
   ok(w.r.respuesta.startsWith(FRASE) && /anthropic\.com/.test(w.tandas[0][0].url) && w.tandas[2].length === 2 && w.tandas[2].every(x => /gemma/.test(x.cuerpo.model)), '10 · un modelo de Claude que no llega al mínimo pasa por los mismos supervisores');
   w = pri({ rutas: bajan, props: { APAGADAS: '0' } }); ok(w.r === null && w.hoy().motivos['sin supervisión'] === 1, '10 · el mismo modelo por otra ruta no cuenta como otro que revise');
   ok(/abiertoPrimero_\(adm, ctx, msgs\) : null;\n  if \(!res && !puedeCompl\) try \{ res = tramo\('rapido'/.test(leer('agente.js')), '10 · opAgente_ lo mira antes del turno de siempre');

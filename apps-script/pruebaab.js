@@ -380,7 +380,7 @@ function pabJuez_(t, caso, ra, rb) {
     pasos: ['1. Revisa la entrada.', '2. Califica la respuesta X y la respuesta Y por separado.', '3. Di cuál es mejor o si empatan.'],
     restricciones: ['Califica solo el resultado: no sabes ni importa cómo se hizo cada una.', 'Un «…» en una respuesta no cuenta en contra.'],
     formato_de_respuesta: '{"X":' + nota + ',"Y":' + nota + ',"mejor":"X|Y|empate","porque":"una frase"} ' + PAB_FORMATO_ });
-  var j = claudeTools_(modelo, system, [{ role: 'user', content: JSON.stringify({ tarea: t.pedido, entrada: caso.entrada, respuesta_X: pabCiego_(X), respuesta_Y: pabCiego_(Y) }) }], [], 700, { funcion: 'Prueba A/B · juez' });
+  var j = claudeTools_(modelo, system, [{ role: 'user', content: JSON.stringify({ tarea: t.pedido, entrada: caso.entrada, respuesta_X: pabCiego_(X), respuesta_Y: pabCiego_(Y) }) }], [], 700, { funcion: 'Prueba A/B · juez', tarea: 'revisar' });
   var costo = 0; try { costo = j ? costoIA_(modelo, j.usage || {}) : 0; } catch (e) {}
   var o = j ? pabJson_(pabTexto_(j.content)) : null;
   /* Las notas vuelven por la letra de cada camino (A y B, o A y C en una tanda). */

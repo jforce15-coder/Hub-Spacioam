@@ -67,4 +67,7 @@ ok(m.sin_motivo === 1 && m.errores_top[0].que === 'tocar · sin motivo de la app
 /* 9 · Reencolado (15-dic-2026): el tiempo con el aparato dormido no es un freno; la entrega se cuenta desde el reencolo */
 m = ctx.rnvAnalizar_([G(0, 'paso', 'leer', 'en cola', 'd'), G(378, 'reencolado', 'leer', 'iPhone volvió a latir', 'd'), G(378, 'entregado', 'leer', '', 'd'), G(386, 'resultado', 'leer', 'ok', 'd')]);
 ok(m.reencolados === 1 && !m.frenos.some(f => f.que === 'tardó en entregarse') && m.espera_entrega_s.p90 === 0, '9 · el reencolado no deja freno de entrega');
+/* 10 · Causa del vencimiento (23-dic-2026): la fila trae motivo, segundos sin latir y plazo; las filas viejas cuentan como sin_dato */
+m = ctx.rnvAnalizar_([Object.assign(F(0, 'navegador', 'iphone', 'devuelta', '', 'x'), { motivo: 'sin_heartbeat', latido_hace_s: 97, ttl_s: 90 }), F(5, 'buscador', 'ipad', 'vencido', '', 'y')]);
+ok(m.vencidos_por_motivo.sin_heartbeat === 1 && m.vencidos_por_motivo.sin_dato === 1 && m.frenos.some(f => f.motivo === 'sin_heartbeat' && f.latido_hace_s === 97 && f.ttl_s === 90), '10 · el freno dice por qué venció, cuánto llevaba sin latir y el plazo');
 process.exit(fallo);

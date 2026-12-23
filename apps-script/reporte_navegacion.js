@@ -22,7 +22,7 @@ function rnvTop_(o, n) { return Object.keys(o).sort(function (a, b) { return o[b
 function rnvAnalizar_(F) {
   F = (F || []).slice().sort(function (a, b) { return a.ts - b.ts; });
   var m = { filas: F.length, pasos: 0, resultados: 0, ok: 0, errores: 0, tapado: 0, sin_motivo: 0, necesita_permiso: 0, permiso_pide: 0, permiso_si: 0, permiso_no: 0,
-    pide_otra_vez: 0, te_toca: 0, vencidos: 0, devueltas: 0, cambios_turno: 0, reintentos: 0, lentos: 0, reentregas: 0, reencolados: 0, cancelados: 0, tarde: 0, por_aparato: {}, por_accion: {} };
+    pide_otra_vez: 0, te_toca: 0, vencidos: 0, devueltas: 0, cambios_turno: 0, reintentos: 0, lentos: 0, reentregas: 0, reencolados: 0, cancelados: 0, tarde: 0, por_aparato: {}, por_accion: {}, vencidos_por_motivo: {} };
   var Q = {}, sitio = {}, ultSi = {}, ultPaso = {}, racha = {}, pideDesde = {}, tocaDesde = {}, err = {}, errSitio = {}, cola = [], corre = [], humano = [], frenos = [];
   var q = function (k) { return Q[k] = Q[k] || { cola: [], corre: [] }; };
   /* Desde el 13-dic-2026 la fila trae el id del paso: se empareja por id (un paso cancelado, una re-entrega o un resultado
@@ -65,7 +65,13 @@ function rnvAnalizar_(F) {
       else if (r === 'necesita permiso') { m.necesita_permiso++; if (ultSi[f.rol] != null && t - ultSi[f.rol] < 3 * 3600000) m.pide_otra_vez++; }
       else { m.errores++; if (/tapa/.test(r)) m.tapado++; if (/sin motivo/.test(r) || /^error:\s*$/.test(r)) m.sin_motivo++; var e = r.replace(/^error:\s*/, '').slice(0, 60) || 'sin motivo de la app'; rnvSuma_(err, acc + ' · ' + e); rnvSuma_(errSitio, sitio[f.rol] || '?'); }
     } else if (f.tipo === 'vencido' || f.tipo === 'devuelta') {
-      m[f.tipo === 'vencido' ? 'vencidos' : 'devueltas']++; frenos.push({ que: f.tipo === 'vencido' ? 'el paso venció sin correr' : 'el aparato dejó de latir', rol: f.rol, aparato: f.aparato, paso: '', segundos: 0 });
+      m[f.tipo === 'vencido' ? 'vencidos' : 'devueltas']++;
+      /* Desde el 23-dic-2026 la fila dice por qué venció y cuánto llevaba su aparato sin latir (sesiones.js, Hub #2115). */
+      var fr = { que: f.tipo === 'vencido' ? 'el paso venció sin correr' : 'el aparato dejó de latir', rol: f.rol, aparato: f.aparato, paso: '', segundos: 0 };
+      if (f.motivo) { fr.motivo = String(f.motivo); rnvSuma_(m.vencidos_por_motivo, fr.motivo); } else rnvSuma_(m.vencidos_por_motivo, 'sin_dato');
+      if (f.latido_hace_s !== '' && f.latido_hace_s != null && isFinite(Number(f.latido_hace_s))) fr.latido_hace_s = Number(f.latido_hace_s);
+      if (Number(f.ttl_s) > 0) fr.ttl_s = Number(f.ttl_s);
+      frenos.push(fr);
       Object.keys(Q).forEach(function (x) { if (x.indexOf(f.rol + '|') === 0) Q[x] = { cola: [], corre: [] }; });
     } else if (f.tipo === 'permiso') { m.permiso_pide++; pideDesde[f.rol] = t; }
     else if (f.tipo === 'permiso_si' || f.tipo === 'permiso_no') { m[f.tipo]++; if (f.tipo === 'permiso_si') ultSi[f.rol] = t; if (pideDesde[f.rol] != null) { humano.push((t - pideDesde[f.rol]) / 1000); delete pideDesde[f.rol]; } }

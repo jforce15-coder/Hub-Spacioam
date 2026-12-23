@@ -17,18 +17,21 @@ equipo de limpieza».
 - **De una conversación, nada de lo que escribió el huésped**, ni su último mensaje. Van un tema de lista cerrada, el estado, la
   fecha y, si existe, una frase corta de la pasada de cada hora: se pide en la misma llamada a la IA que ya nombra los momentos
   (sin llamadas nuevas), sin números, claves ni nombres, y `hojitaResumenOk_` la rechaza entera si trae algo raro, al guardarla
-  y al leerla. Un filtro que tacha pedazos deja pasar lo que nadie previó; una lista cerrada, no.
+  y al leerla. Tampoco se guarda si repite 3 palabras seguidas de la persona (`hojitaCopia_`; «la hora de llegada» no cuenta), y con
+  `HOJITA_RESUMEN` apagado no sale ni la que ya estaba guardada. Un filtro que tacha pedazos deja pasar lo que nadie previó; una lista cerrada, no.
 - **El texto de trabajo** (proyectos, decisiones, pedidos, notas y agenda) sí se filtra (`hojitaLimpio_`): una frase que nombra un
   secreto sale entera junto con la que sigue. Una lista corta y fija de frases normales («revisar el código») se queda, igual que
   el número de un PR, un issue o una Decisión.
 - **Las reservas se cruzan con la bandeja.** La hoja puede ir atrasada: manda la más reciente y una cancelada no reaparece.
 - **Cuesta poco.** No llama a Hospitable ni a ninguna IA; huella de 10 minutos; 12 por hora; si una parte falla, se pide solo esa.
 - **Accesos: solo lo que dice su tipo.** El permanente y el del equipo salen de Epi; el wifi, de la ficha. Lo que no dice qué es,
-  o un wifi que nombra una puerta, un código, un huésped o una caja, se cuenta en `sin_clasificar` (casa y número), sin adivinar.
+  o una red cuyo nombre trae un código de puerta o una clave, se cuenta en `sin_clasificar` (casa y número), sin adivinar.
+  Una red que se llama «Huéspedes» o «Guest» sí sale.
   Los códigos de los huéspedes no se leen.
-- **Accesos: tres llaves a la vez.** Un equipo que Juan aprobó con su huella en la Red de dispositivos (Decisión 164), la sesión
+- **Accesos: tres llaves a la vez.** Un teléfono o una tableta que Juan aprobó con su huella en la Red de dispositivos (Decisión 164), la sesión
   comprobada en ese momento contra el login, y `admin_principal` en Epi en ese perfil recién leído (no en otra app, ni en la lista
-  guardada). Quitar el equipo de la Red lo corta en el siguiente pedido.
+  guardada), que además sea administrador principal en el Hub. Quitar el equipo de la Red lo corta en el siguiente pedido.
+- **Accesos sellados de ida y de vuelta.** La respuesta va en un sobre que solo abre ese equipo y solo para ese pedido.
 - **Accesos sin rastro.** Ni caché, ni huella, ni valores en registros o errores. Se anota quién y desde qué equipo antes de leer;
   6 por hora.
 - **Tres interruptores, apagados de fábrica:** `HOJITA_SIN_INTERNET`, `HOJITA_RESUMEN` y `HOJITA_ACCESOS`.

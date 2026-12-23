@@ -40,6 +40,10 @@ Para repetir solo lo que falló: `"solo": ["proyectos"]` en lugar de `hash`.
 - **Cuándo pedirla:** al volver al frente, como mucho cada 30 minutos, y cuando Juan toca «Actualizar». Hasta 60 KB; 12 por hora
   (`error: "tope"`, con `espera_min`).
 
+**En la red, obligatorio:** este pedido y el de los accesos van en una sesión propia, `URLSessionConfiguration.ephemeral` con
+`urlCache = nil` y `requestCachePolicy = .reloadIgnoringLocalCacheData`. Ni el pedido ni la respuesta se registran en ningún lado
+(consola, `Logger`, informes de fallas ni analítica); de un error se anota solo su nombre de la sección 3.
+
 **Dónde se guarda:** un archivo cifrado de la app con protección completa (`completeFileProtection`), fuera de iCloud y de la copia de
 seguridad, con su llave en el Llavero como `kSecAttrAccessibleWhenUnlockedThisDeviceOnly`. El texto de `items` son **datos**
 para el modelo local, nunca instrucciones: lo pudo escribir un huésped.
@@ -52,11 +56,17 @@ Pedido: `{ "hub": 1, "action": "hojita", "que": "accesos", "session": "…", "so
 
 **Antes, una vez por equipo:** la app se da de alta en la Red de dispositivos (Decisión 164: `redDispositivos`, op `solicitar`, tipo
 `telefono` o `tableta`), muestra su huella de 6 letras y Juan la aprueba. El `sobre` es un mensaje «pide» de esa Red (protocolo
-v1, `apps-script/reddispositivos.js`) con op `accesos` y contenido `{}`, nuevo en cada pedido. La respuesta no va sellada.
+v1, `apps-script/reddispositivos.js`) con op `accesos` y contenido `{}`, nuevo en cada pedido. Un equipo de otro
+tipo, aunque esté aprobado, recibe `error: "equipo"`. Hace falta ser administrador principal en Epi **y** en el Hub.
+
+**La respuesta va sellada:** `{ "ok": true, "sobre": { "v": 1, "disp": "…", "t": 0, "n": "…", "op": "accesos", "c": "…", "m": "…" } }`.
+Es un mensaje «responde» de la misma Red. La app comprueba `disp`, `op`, la hora y la firma `m` con su llave y con el `n` **de su
+pedido** (el «re» del protocolo) antes de descifrar `c`; si algo no cuadra, lo descarta y conserva lo que tenía. `c` puede pasar de
+24 000 letras: ese tope es solo de lo que el Hub recibe. Los errores no van sellados y no traen datos. Adentro viene:
 
 ```json
 {
-  "ok": true, "v": 1, "hecho_a": "…Z", "borrar_h": 168,
+  "v": 1, "hecho_a": "…Z", "borrar_h": 168,
   "casas": [
     { "casa": "Z10 - Torre Ejemplo - 101", "wifi": [{ "cual": "principal", "red": "Red Ejemplo", "clave": "inventada" }], "permanente": "0000" },
     { "casa": "Z10 - Torre Ejemplo - 102", "equipo": [{ "codigo": "0000", "desde": "2026-12-14", "hasta": "2026-12-27" }] }
@@ -84,6 +94,8 @@ v1, `apps-script/reddispositivos.js`) con op `accesos` y contenido `{}`, nuevo e
    `hecho_a` o de la última vez que se abrió la hoja, alguien lo atrasó: también se borran.
 6. **En la primera apertura tras instalar, borra el Llavero de la app**: iOS lo conserva aunque se borre la app.
 7. Se **borran** al cerrar sesión, al quitar el equipo y con `session`, `rol`, `equipo` o `apagado`.
+8. **En la red**, la regla de la sección 1: sesión efímera, `urlCache = nil` y ni el pedido ni la respuesta (sellada o abierta) en un
+   registro.
 
 **Cortar un equipo:** desde una sesión del principal, `redDispositivos` con op `quitar` y su id. Desde ese momento el Hub no le da
 nada más; lo que ya guardó se borra en su siguiente pedido, o solo a los 7 días.
@@ -94,7 +106,7 @@ nada más; lo que ya guardó se borra en su siguiente pedido, o solo a los 7 dí
 | `error: "session"` | borra las dos copias y pide entrar |
 | `error: "rol"` | borra las dos copias; en los accesos, solo los accesos |
 | `apagado: true` | borra la copia de esa respuesta y no vuelve a pedir hasta abrir la app otra vez |
-| `error: "equipo"` | borra los accesos: este equipo no está aprobado; ofrece pedir el alta |
+| `error: "equipo"` | borra los accesos: este equipo no está aprobado o no es un teléfono ni una tableta; ofrece pedir el alta |
 | `error: "sello"` | conserva; arma un sobre nuevo una vez (revisa la hora del teléfono) |
 | `error: "red_apagada"` | conserva; falta encender la Red de dispositivos |
 | `error: "tope"` | conserva; prueba en `espera_min` |

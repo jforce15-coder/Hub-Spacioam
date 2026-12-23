@@ -22,7 +22,7 @@ const A = 'Z10 - Torre Ejemplo - 101', B = 'Z10 - Torre Ejemplo - 102', C = 'Ant
 const S = { wifi: 'ClaveWifiEjemplo77', perm: '7391', equipo: '4826', viejo: '6057', suelto: '9143', huesped: '8264', programado: '3572', huerfano: '2918', permViejo: '5630' };
 
 function mundo(mut) {
-  const props = { RED_DISPOSITIVOS_ENCENDIDA: '1', RDIS_LLAVE_d1: LLAVE, RDIS_EQUIPOS: JSON.stringify([{ id: 'd1', nombre: 'iPhone de ejemplo', tipo: 'telefono', etapa: 'propios', estado: 'activo', alta_t: Date.now() }]), HOJITA_SIN_INTERNET: '1', HOJITA_ACCESOS: '1', HUB_TOKEN: 'llave-de-ejemplo' }, cache = {}, log = [], consola = [], n = { hojas: 0, red: 0, login: 0 };
+  const props = { RED_DISPOSITIVOS_ENCENDIDA: '1', RDIS_LLAVE_d1: LLAVE, RDIS_EQUIPOS: JSON.stringify([{ id: 'd1', nombre: 'iPhone de ejemplo', tipo: 'telefono', etapa: 'propios', estado: 'activo', alta_t: Date.now() }]), HOJITA_SIN_INTERNET: '1', HOJITA_RESUMEN: '1', HOJITA_ACCESOS: '1', HUB_TOKEN: 'llave-de-ejemplo' }, cache = {}, log = [], consola = [], n = { hojas: 0, red: 0, login: 0 };
   const di = t => (...a) => { consola.push(t + ' ' + a.map(String).join(' ')); };
   const c = { console: { log: di('log'), info: di('info'), warn: di('warn'), error: di('error') } };
   vm.createContext(c);
@@ -72,7 +72,7 @@ function mundo(mut) {
   c.adminsOp_ = () => [{ email: 'principal@ejemplo.test', nombre: 'Principal', tels: ['0'], principal: true }, { email: 'socio@ejemplo.test', nombre: 'Socio', tels: ['1'], principal: false }];
   c.sesionLoginRemota_ = (s, k) => { n.login++; if (d.sesiones[s]) cache[k] = JSON.stringify(d.sesiones[s]); return d.sesiones[s] || null; };
   const PRI = { email: 'principal@ejemplo.test', apps: { hub: 'admin_principal', epi: 'admin_principal' } };
-  d.sesiones = { 'p.1': PRI, 's.1': { email: 'socio@ejemplo.test', apps: { hub: 'admin_principal', epi: 'admin' } }, 'x.1': { email: 'nadie@ejemplo.test' } };
+  d.sesiones = { 'p.1': PRI, 's.1': { email: 'socio@ejemplo.test', apps: { hub: 'admin_principal', epi: 'admin' } }, 'x.1': { email: 'nadie@ejemplo.test' }, 'e.1': { email: 'socio@ejemplo.test', apps: { hub: 'admin', epi: 'admin_principal' } } };
 
   /* Las fuentes que ya tienen sus propias pruebas */
   d.agenda = [{ t: 'Reunión de ejemplo', ini: hace(-2), fin: hace(-3), todo: false, lugar: 'Oficina', eid: 'https://calendario.test/x' }];
@@ -93,7 +93,13 @@ function mundo(mut) {
   c.notasMias_ = () => [{ email: 'principal@ejemplo.test', texto: 'Una idea de ejemplo. Con más detalle', tema: 'Alma', estado: 'nueva', creada: 2 }, { texto: 'Quitada', estado: 'quitada', creada: 1 }];
   const sobre = (o) => { o = o || {}; return c.rdisSellar_(o.llave || LLAVE, 'pide', o.disp || 'd1', o.op || 'accesos', {}, ''); };
   const pedir = (s, b) => c.hojitaApi_(d.sesiones[s] || null, Object.assign({ action: 'hojita', session: s }, b));
-  return { c, d, props, cache, log, consola, n, pedir, acc: (s, b) => pedir(s, Object.assign({ que: 'accesos', sobre: sobre() }, b)), sobre };
+  /* Lo que haría la app: manda su sobre y abre el de la respuesta, que solo sirve para ese pedido. */
+  const yo = { c, d, props, cache, log, consola, n, pedir, sobre, acc: (s, b) => {
+    b = Object.assign({ que: 'accesos', sobre: sobre() }, b); const r = pedir(s, b); yo.pedido = b.sobre; yo.crudo = r;
+    if (!r.sobre) return r;
+    const a = c.rdisAbrir_(LLAVE, 'responde', r.sobre, undefined, b.sobre.n); return a.ok ? Object.assign({ ok: true }, a.objeto) : { ok: false, error: 'la app no pudo abrirlo: ' + a.error };
+  } };
+  return yo;
 }
 
 function probar(mut) {
@@ -129,12 +135,17 @@ function probar(mut) {
   ok(!/gatoazul|cuna\. |Llega a las|teléfono es|puerta/.test(J(cv)), '3 · ni una palabra de lo que escribió el huésped, ni el nombre libre del momento');
   const R = t => m.c.hojitaResumenOk_(t);
   ok(R(m.d.frase) === m.d.frase && R('Quiere llegar temprano y el equipo lo está viendo') !== '' && R('Agradece la estancia de dos noches') !== '', '3 · una frase normal pasa');
-  ['Pide entrar al 482', 'Tiene el número ４８２ anotado', 'Pide entrar al ٤٨٢ hoy', 'El número es 4️⃣8️⃣', 'Quedó en el 🔟 de la lista', 'Dice que es cuatro ocho dos', 'Dice treinta y cinco cosas', 'Escribe a ana@interno hoy', 'Ver https://ejemplo.test ya', 'Mira ejemplo.com para verlo', 'Pregunta por la clave gato', 'Quiere el código nuevo', 'La red se llama gato', 'El wifi no le sirve bien', 'Su contraseña es gato', 'El cod es gato azul', 'El psw es gato azul', 'Se entra con gatoazul siempre', 'Dice que es CasaAzul siempre', 'Le escribe a Pedro por algo', 'Dijo «gato azul» al llegar', 'El c\u200Bódigo es gato azul', 'Todo bien. '.repeat(20)]
+  ['Pide entrar al 482', 'Tiene el número ４８２ anotado', 'Pide entrar al ٤٨٢ hoy', 'El número es 4️⃣8️⃣', 'Quedó en el 🔟 de la lista', 'Dice que es cuatro ocho dos', 'Dice treinta y cinco cosas', 'Escribe a ana@interno hoy', 'Ver https://ejemplo.test ya', 'Mira ejemplo.com para verlo', 'Pregunta por la clave gato', 'Quiere el código nuevo', 'La red se llama gato', 'El wifi no le sirve bien', 'Su contraseña es gato', 'El cod es gato azul', 'El psw es gato azul', 'Se entra con gatoazul siempre', 'Dice que es CasaAzul siempre', 'Le escribe a Pedro por algo', 'Dijo «gato azul» al llegar', 'El c\u200Bódigo es gato azul', 'La palabra es gato azul', 'La secreta es gato azul', 'Dice que abre con gato azul', 'Quiere abrir con gato azul', 'Todo bien. '.repeat(20)]
     .forEach(t => ok(R(t) === '', '3 · la frase se rechaza entera: ' + t.slice(0, 60)));
+
+  const K = (f, t) => m.c.hojitaCopia_(f, [].concat(t));
+  ok(K('Dice que es gato azul verde', 'Hola, gato  AZUL, verde por favor') && K('Pide algo de gato azúl', ['nada', 'es de Gato-azul']), '3 · una frase que repite 3 palabras seguidas de la persona es copia');
+  ok(!K('Pregunta por la hora de llegada', 'Hola, cuál es la hora de llegada?') && !K('Quiere salir más tarde el día de salida', 'puedo salir mas tarde el dia de salida') && !K('Pide una cuna para gato', 'gato para una cuna'), '3 · «la hora de llegada» se dice igual y no es copia');
+  { const w = mundo(mut); delete w.props.HOJITA_RESUMEN; const x = w.pedir('p.1'); ok(x.ok && x.partes.conversaciones.items.length === 2 && J(x).indexOf(w.d.frase) < 0, '3 · con la frase apagada tampoco salen las ya guardadas'); }
 
   /* 3b · El filtro del trabajo */
   const L = t => m.c.hojitaLimpio_(t, 300);
-  [['la clave es gatoazul', /gatoazul/], ['La pregunta por la clave. Es: gato azul de la casa', /gato|azul/], ['La clave cambió. Desde ayer todos escriben gato azul de la casa al llegar por la noche', /gato/], ['el nombre de la red es CasaAzul y se entra con gatoazul', /CasaAzul|gatoazul/], ['Dile que es 482', /482/],
+  [['la clave es gatoazul', /gatoazul/], ['La pregunta por la clave. Es: gato azul de la casa', /gato|azul/], ['La clave cambió. Desde ayer todos escriben gato azul de la casa al llegar por la noche', /gato/], ['el nombre de la red es CasaAzul y se entra con gatoazul', /CasaAzul|gatoazul/], ['Se abre con gatoazul', /gatoazul/], ['Uno entra con gatoazul', /gatoazul/], ['Dile que es 482', /482/],
     ['el cod: gatoazul', /gatoazul/], ['psw gatoazul', /gatoazul/], ['La red es CasaAzul', /CasaAzul/], ['internet: CasaAzul', /CasaAzul/], ['Dile 48 21', /48|21/], ['Dile 4-8-2', /4-8-2/], ['Usa a4b7 al llegar', /a4b7/], ['llave x9k2', /x9k2/], ['Usa 482 al llegar', /482/], ['Vale hasta 4821-12-99', /4821/], ['Vale 31/02/2026 4821', /4821|31\/02/], ['Revisar el código gatoazul', /gatoazul/], ['Es ٤٨٢١ al llegar', /٤٨٢١|4821/], ['¿La contraseña? gatoazul. Gracias', /gatoazul/], ['Entra por la puerta con 4 8 2 1', /4 8 2 1/], ['Pon 4821 para subir', /4821/], ['habla con ana＠interno', /interno/], ['Dile que es 4\u200B82', /4\u200B?82/], ['Marca 4821# y listo', /4821/], ['El pin es cuatro ocho dos uno', /ocho/], ['usa cuatro, ocho, dos, uno al llegar', /ocho/],
     ['escribe a ana@ejemplo.test hoy', /ejemplo/], ['ana arroba ejemplo punto com', /ana|ejemplo/], ['escribe a ana@interno hoy', /interno/], ['llámala al 5555-0104', /0104/], ['llámala al 55/55/01/04', /55/], ['llámala al +34 600 11 22 33', /600|33/], ['Mira https://firmado.test/a?firma=zz9', /firma/], ['entra a hola.ejemplo.com/abc', /ejemplo/],
     ['pagó Q1,250.00 ayer', /250/], ['pagó 300 dólares', /300/], ['pagó $45', /45/], ['tarjeta 4111 1111 1111 1111', /4111/], ['Reserva HMABCD1234 lista', /HMABCD/], ['el c\u200Bódigo es 48\u200B21', /48/], ['la red usa Gato2024azul', /Gato2024/], ['el token es gatoazul', /gatoazul/],
@@ -199,14 +210,22 @@ function probar(mut) {
   ok(r.hash === undefined && r.partes === undefined && r.borrar_h === 168, '7 · respuesta aparte, sin huella, y se borra a los 7 días');
   m.d.epi = '{ "roto": ' + S.equipo; r = m.acc('p.1'); ok(r.ok === false && J(r).indexOf(S.equipo) < 0 && m.consola.join('\n').indexOf(S.equipo) < 0, '7 · con la tabla de Epi dañada no sale nada, ni el error la repite');
 
-  m = mundo(mut); m.d.PropiedadesInfo.push(['Casa Duda', JSON.stringify({ wifiNet: 'Puerta 4821', wifiPass: 'x', wifiNetBk: 'Red', wifiPassBk: 'codigo4821', phoneCode: '4821', wifiDoorCode: '4821', keypad: '4821', acceso: 'marca 4821', puerta: '4821' })]);
-  r = m.acc('p.1'); ok(!(r.casas || [{}]).some(x => x.casa === 'Casa Duda') && (r.sin_clasificar || []).some(x => x.casa === 'Casa Duda' && x.n === 7) && J(r).indexOf('4821') < 0, '7 · un wifi que nombra puerta o código, y los campos keypad, acceso, puerta, phoneCode y wifiDoorCode: no van y se cuentan');
+  m = mundo(mut); m.d.PropiedadesInfo.push(['Casa Duda', JSON.stringify({ wifiNet: 'Puerta 4821', wifiPass: 'x', wifiNetBk: 'Casa clave gatoazul', wifiPassBk: 'x', wifiNetBk2: 'codigo_4821', phoneCode: '4821', wifiDoorCode: '4821', keypad: '4821', acceso: 'marca 4821', puerta: '4821' })]);
+  r = m.acc('p.1'); ok(!(r.casas || [{}]).some(x => x.casa === 'Casa Duda') && (r.sin_clasificar || []).some(x => x.casa === 'Casa Duda' && x.n === 8) && !/4821|gatoazul/.test(J(r)), '7 · una red con un código o una clave en el nombre, y los campos keypad, acceso, puerta, phoneCode y wifiDoorCode: no van y se cuentan');
+
+  ['Huéspedes', 'Guest', 'Casa Guest 5G', 'Puerta Verde', 'Acceso 2.4GHz', 'Huéspedes 1001'].forEach(x => { m = mundo(mut); m.d.PropiedadesInfo.push(['Casa Red', JSON.stringify({ wifiNet: x, wifiPass: 'codigo-guest-77' })]); r = m.acc('p.1'); ok(J((r.casas || []).filter(y => y.casa === 'Casa Red')) === J([{ casa: 'Casa Red', wifi: [{ cual: 'principal', red: x, clave: 'codigo-guest-77' }] }]), '7 · la red «' + x + '» sí sale'); });
+  ['Puerta cuatro ocho', 'Gate A4B7', 'Guest pin gato'].forEach(x => ok(m.c.hojitaRedConCodigo_(x), '7 · la red «' + x + '» trae un código o una clave: no sale'));
 
   /* 8 · Sin rastro */
   m = mundo(mut); r = m.acc('p.1'); const rastro = J(m.cache) + J(m.log) + m.consola.join('\n');
   ok(r.ok && CODIGOS.every(x => rastro.indexOf(x) < 0) && !('epi_codigos_v1' in m.cache), '8 · ningún código en la caché, el registro ni la consola');
   ok(m.log.length === 1 && /ACCESOS/.test(J(m.log)) && /iPhone de ejemplo/.test(J(m.log)), '8 · queda anotado quién los pidió, cuándo y desde qué equipo');
   m = mundo(mut); m.c.hoja_ = (o => nom => nom === m.c.__CFG.TAB_LOG ? null : o(nom))(m.c.hoja_); r = m.acc('p.1'); ok(r.ok === false && !r.casas, '8 · si no se pudo anotar, no sale nada');
+  m = mundo(mut); r = m.acc('p.1'); const cr = m.crudo, pn = m.pedido.n, ab = (s, n, k) => m.c.rdisAbrir_(k || LLAVE, s, cr.sobre, undefined, n).ok;
+  ok(r.ok && J(Object.keys(cr)) === J(['ok', 'sobre']) && CODIGOS.concat(A, 'casas').every(x => J(cr).indexOf(x) < 0), '8 · la respuesta va sellada: por fuera no se ve ni una casa ni un código');
+  ok(ab('responde', pn) && !ab('responde', 'f'.repeat(32)) && !ab('pide', '') && !ab('responde', pn, 'cd'.repeat(32)) && cr.sobre.n !== pn, '8 · la respuesta sellada solo la abre ese equipo y para ese pedido');
+  ['tableta', 'computadora', 'servidor', '', undefined].forEach(t => { m = mundo(mut); const q = JSON.parse(m.props.RDIS_EQUIPOS); q[0].tipo = t; m.props.RDIS_EQUIPOS = J(q); r = m.acc('p.1'); ok(t === 'tableta' ? r.ok : r.error === 'equipo' && !m.crudo.sobre && !m.n.hojas && !m.log.length, '8 · equipo de tipo «' + t + '»: ' + (t === 'tableta' ? 'sí' : 'no')); });
+  m = mundo(mut); r = m.acc('e.1'); ok(r.error === 'rol' && !m.crudo.sobre && !m.log.length, '8 · principal en Epi pero no en el Hub: no');
   m = mundo(mut); r = m.acc('s.1'); ok(r.error === 'rol' && !r.casas && !m.n.hojas, '8 · otro administrador: no');
   r = m.acc('no.existe'); ok(r.error === 'session' && !r.casas && !m.n.hojas, '8 · sin sesión: no');
   m = mundo(mut); delete m.props.HOJITA_ACCESOS; r = m.acc('p.1'); ok(r.apagado === true && !r.casas && !m.n.hojas && !m.n.login && !m.log.length, '8 · apagado de fábrica, aunque lo de hoy esté encendido: no lee nada');
@@ -230,11 +249,13 @@ function probar(mut) {
   /* 9 · La pasada de cada hora */
   m = mundo(mut); let pide = null; m.c.claude_ = (mo, tk, sis) => { pide = { n: (pide ? pide.n : 0) + 1, tk, sis }; return '[{"i":1,"momento":"Pide una cuna","necesita":true,"urgencia":2,"resumen":"Pide una cuna y ya se la llevan"},{"i":2,"momento":"Pide una cama","necesita":true,"urgencia":2,"resumen":"La clave es 4821"},{"i":3,"momento":"Pide una silla","necesita":true,"urgencia":2,"resumen":"Habla de algo de la familia"}]'; };
   const gente = [0, 1, 2].map(i => Object.assign({}, m.d.personas[0], { id: 'x' + i, personal: i === 2, ultimo_ts: hace(1), momento: null })); m.c.bandejaPersonas_ = () => ({ personas: gente });
-  let guardadas = {}; m.c.momFilasLeer_ = () => ({}); m.c.momFilasGuardar_ = f => { guardadas = f; };
+  let guardadas = {}; m.c.momFilasLeer_ = () => ({}); m.c.momFilasGuardar_ = f => { guardadas = f; }; delete m.props.HOJITA_RESUMEN;
   m.c.momentosPasada_({ forzar: true }); ok(pide.n === 1 && !/resumen/.test(pide.sis) && pide.tk === 1800 && !guardadas.x0.resumen, '9 · apagado de fábrica: la pasada pide y guarda lo mismo que antes');
   m.props.HOJITA_RESUMEN = '1'; pide = null; m.c.momentosPasada_({ forzar: true });
   ok(pide.n === 1 && /resumen: una frase de hasta 12 palabras/.test(pide.sis) && guardadas.x0.resumen === 'Pide una cuna y ya se la llevan', '9 · encendido: la frase viene en la misma llamada, sin otra');
   ok(guardadas.x1.resumen === '' && guardadas.x2.resumen === '', '9 · una frase con clave o de una conversación personal no se guarda');
+  const guarda = (frase, x) => m.c.momResumenDe_(Object.assign({ ultimo_ts: 't', texto: '', convs: [] }, x), { resumen: frase }, null);
+  ok(guarda('Dice que es gato azul verde', { texto: 'es gato azul verde' }) === '' && guarda('Dice que es gato azul verde', { convs: [{ ultimo_texto: 'gato azul verde' }] }) === '' && guarda('Pregunta por la hora de llegada', { texto: 'cuál es la hora de llegada' }) !== '', '9 · una frase que copia a la persona, en cualquiera de sus conversaciones, no se guarda');
   m = mundo(mut); m.c.momFilasLeer_(); m.c.momentosLeer_(); ok(J(m.cache).indexOf('cuna') < 0 && 'momentos_v1' in m.cache, '9 · la frase no queda en la caché');
 
   /* 10 · Conectado */
@@ -262,7 +283,7 @@ const MUTACIONES = [
   [H, "momFirmaTs_(g.firma) === String(p.ultimo_ts || '')", 'true', '3 · con una frase de antes'],
   [H, "/[\\p{Nd}\\p{Nl}\\p{No}\\u20E3\\u{1F51F}\\u{1F522}]/u.test(s) || /\\d/.test(p) || ", '', '3 · la frase se rechaza entera: Pide entrar al ٤'],
   [H, "|| HOJITA_NUMS_RX_.test(p)) return '';", ") return '';", '3 · la frase se rechaza entera: Dice que es cuatro'],
-  [H, "\\bentran? con\\b|", '', '3 · la frase se rechaza entera: Se entra con'],
+  [H, "\\bentran? con\\b|\\bentrar", '\\bentrar', '3 · la frase se rechaza entera: Se entra con'],
   [H, "/[\\p{L}]\\p{Lu}/u.test(s) || s.split(' ')", "s.split('~')", '3 · la frase se rechaza entera: Dice que es CasaAzul'],
   [H, ".replace(HOJITA_NORMALES_RX_, ' ')", '', '3 · en el trabajo'],
   [H, ".replace(/\\b(?:PR|issue|Decisi[oó]n)\\s?#?\\d{1,5}\\b(?![\\s.\\-]?\\d)/gi, aparta)", '', '3 · en el trabajo'],
@@ -276,7 +297,7 @@ const MUTACIONES = [
   [H, "console.log('hojita ms: ' + JSON.stringify(tardo));", '', '4 · anota'],
   [H, "var no = hojitaCupo_('hojcupo', adm, HOJITA_POR_HORA_);", "var no = '';", '6 · 12 por hora'],
   [H, "if (!soltar) return 'reintenta';", "if (!soltar) return 'tope';", '6 · con el candado'],
-  ['momentos.js', "return hojitaResumenOk_(r && r.resumen) ||", 'return (r && r.resumen) ||', '9 · una frase con clave'],
+  ['momentos.js', "var s = hojitaResumenOk_(r && r.resumen);", 'var s = r && r.resumen;', '9 · una frase con clave'],
   ['momentos.js', "if (p.personal || !momResumenOn_()) return '';", "if (!momResumenOn_()) return '';", '9 · una frase con clave'],
   ['momentos.js', "return PropertiesService.getScriptProperties().getProperty('HOJITA_RESUMEN') === '1';", 'return true;', '9 · apagado'],
   ['momentos.js', "delete f[k].resumen;", '', '9 · la frase no queda'],
@@ -306,16 +327,32 @@ const MUTACIONES = [
   [X, "if (!hojitaEncendida_('HOJITA_ACCESOS'))", "if (!hojitaEncendida_('HOJITA_SIN_INTERNET'))", '8 · apagado'],
   [X, 'var f = sesionFresca_(b.session);', 'var f = sesionLogin_(b.session);', '8 · una sesión ya cerrada'],
   [X, 'if (f.firma_local) return no;', '', '8 · si el login'],
-  [X, "if (!hojitaAccRol_(f)) return { ok: false, error: 'rol' };", '', '8 · otro administrador'],
-  [X, "if (!hojitaAccRol_(f))", "if (!llavesAdmin_(f))", '8 · dejó de ser'],
-  [X, "perfil.apps && perfil.apps.epi)", "perfil.apps && (perfil.apps.epi === 'admin' ? perfil.apps.hub : perfil.apps.epi))", '8 · otro administrador'],
+  [X, "if (!hojitaAccRol_(f) || !llavesAdmin_(f)) return { ok: false, error: 'rol' };", '', '8 · otro administrador'],
+  [X, "|| !llavesAdmin_(f)", '', '8 · principal en Epi'],
+  [X, "|| HOJITA_ACC_TIPOS_.indexOf(x.q.tipo) < 0", '', '8 · equipo de tipo «computadora»'],
+  [X, "sobre: rdisSellar_(x.llave, 'responde', x.q.id, 'accesos', dentro, s.n) }", "v: dentro.v, hecho_a: dentro.hecho_a, borrar_h: dentro.borrar_h, casas: dentro.casas, sin_clasificar: dentro.sin_clasificar }", '8 · la respuesta va sellada'],
+  [X, "'accesos', dentro, s.n)", "'accesos', dentro)", '8 · la respuesta sellada solo'],
+  [X, 'HOJITA_RED_CLAVE_RX_.test(p) ||', '', '7 · la red «Guest pin'],
+  [X, "|| HOJITA_NUMS_RX_.test(p)));", '));', '7 · la red «Puerta cuatro'],
+  [X, "HOJITA_RED_PUERTA_RX_ = /", "HOJITA_RED_PUERTA_RX_ = /huesped|guest|", '7 · la red «Huéspedes 1001'],
+  [X, ".replace(/\\b(?:2[.,]?4|5)\\s*g(?:hz)?\\b/g, ' ')", '', '7 · la red «Acceso 2.4GHz»'],
+  [H, 'momResumenOn_() ? momFilasLeer_() : {}', 'momFilasLeer_()', '3 · con la frase apagada'],
+  [H, "\\bpalabra|", '', '3 · la frase se rechaza entera: La palabra'],
+  [H, "\\bsecret|", '', '3 · la frase se rechaza entera: La secreta'],
+  [H, "\\babr(?:en?|ir) con\\b|", '', '3 · la frase se rechaza entera: Dice que abre'],
+  [H, "\\b(?:abre|entra)n? con\\b|", '', '3 · el filtro limpia: Se abre con'],
+  [H, "if (tres.every(function (w) { return HOJITA_COMUNES_.indexOf(' ' + w + ' ') >= 0; })) continue;", '', '3 · «la hora de llegada»'],
+  ['momentos.js', "if (s && hojitaCopia_(s, [p.texto].concat((p.convs || []).map(function (c) { return c.ultimo_texto; })))) s = '';", '', '9 · una frase que copia'],
+  ['momentos.js', ".concat((p.convs || []).map(function (c) { return c.ultimo_texto; }))", '', '9 · una frase que copia'],
+  [X, "if (!hojitaAccRol_(f) ||", "if (", '8 · dejó de ser'],
+  [X, "perfil.apps && perfil.apps.epi)", "perfil.apps && (perfil.apps.epi === 'admin' ? perfil.apps.hub : perfil.apps.epi))", '8 · dejó de ser'],
   [X, "if (x.no) return { ok: false, error: x.no.pendiente ? 'equipo' : 'sello' };", "if (x.no) x = { q: { nombre: 'x', etapa: 'propios' } }; s = { op: 'accesos' };", '8 · sin equipo'],
   [X, "s.op !== 'accesos' ||", '', '8 · un sobre hecho'],
   [X, "if (!rdisEncendida_()) return { ok: false, error: 'red_apagada' };", '', '8 · con la Red'],
   [X, "var cupo = hojitaCupo_('hojacc', f, HOJITA_ACC_POR_HORA_);", "var cupo = '';", '8 · 6 por hora'],
-  [X, 'if (HOJITA_WIFI_DUDA_RX_.test(', 'if (false && HOJITA_WIFI_DUDA_RX_.test(', '7 · un wifi que nombra'],
-  [X, '/^wifi(?:Net|Pass)(?:Bk2?)?$|zip', '/^wifi|phone|zip', '7 · un wifi que nombra'],
-  [X, 'if (HOJITA_CAMPO_ENTRADA_RX_.test(k) &&', 'if (false &&', '7 · un wifi que nombra'],
+  [X, 'if (hojitaRedConCodigo_(', 'if (false && hojitaRedConCodigo_(', '7 · una red con'],
+  [X, '/^wifi(?:Net|Pass)(?:Bk2?)?$|zip', '/^wifi|phone|zip', '7 · una red con'],
+  [X, 'if (HOJITA_CAMPO_ENTRADA_RX_.test(k) &&', 'if (false &&', '7 · una red con'],
   ['reddispositivos.js', "c.put('rdisn_' + b.n, '1', RDIS_NONCE_S_);", '', '8 · el mismo sobre'],
   ['codigos.js', 'return null; }   // sin anotar el error: trae un pedazo de la tabla', "console.error(e + fila[1]); return null; }", '7 · con la tabla']
 ];

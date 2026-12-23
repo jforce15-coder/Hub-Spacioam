@@ -57,10 +57,24 @@ function hojitaResumenOk_(t) {
   if (s.length < 8 || s.length > 120) return '';
   if (/[\p{Nd}\p{Nl}\p{No}\u20E3\u{1F51F}\u{1F522}]/u.test(s) || /\d/.test(p) || HOJITA_NUMS_RX_.test(p)) return '';
   if (/[@#*_\\/<>{}\[\]"«»“”|=:]|\bwww\b|https?|\.\w{2,}/.test(p)) return '';
-  if (/clave|codig|\bcodes?\b|\bcod\b|\bpsw|\bpw\b|\bpass|passw|contrasen|\bpin\b|\bred\b|\bredes\b|wi ?-?fi|\bwlan|\bssid|router|internet|network|\bentran? con\b|\bentrar con\b|cerradura|candado|\bllave|\bkey|token/.test(p)) return '';
+  if (/clave|codig|\bcodes?\b|\bcod\b|\bpsw|\bpw\b|\bpass|passw|contrasen|\bpin\b|\bred\b|\bredes\b|wi ?-?fi|\bwlan|\bssid|router|internet|network|\bpalabra|\bsecret|\bentran? con\b|\bentrar con\b|\babr(?:en?|ir) con\b|cerradura|candado|\bllave|\bkey|token/.test(p)) return '';
   /* Una mayúscula después de la primera palabra es un nombre propio: el de una persona, una red o una clave. */
   if (/[\p{L}]\p{Lu}/u.test(s) || s.split(' ').slice(1).some(function (w) { return /^\P{L}*\p{Lu}/u.test(w); })) return '';
   return s;
+}
+/* ¿La frase repite 3 palabras seguidas de lo que escribió la persona? «gato azul verde» puede ser una clave sin que nada lo
+   diga. No cuenta si las 3 son de esta lista: «la hora de llegada» se dice igual sin copiar a nadie. Pura. */
+var HOJITA_COMUNES_ = ' a al ante con de del desde el en es esta este hasta hay la las le les lo los mas me mi no o para pero por que se si sin su sus te tiene un una y ya ' +
+  'antes despues hoy manana noche noches dia dias semana hora horas fecha fechas tarde temprano llegada llegar salida salir check in out reserva estancia estadia cambio cambiar ' +
+  'apartamento casa persona personas gracias puede quiere necesita pide pregunta the of to for and is at i you my we it on ';
+function hojitaCopia_(frase, textos) {
+  var pal = function (t) { return hojitaPlano_(t).match(/[\p{L}\p{N}]+/gu) || []; }, f = pal(frase), dichos = (textos || []).map(function (t) { return ' ' + pal(t).join(' ') + ' '; });
+  for (var i = 0; i + 3 <= f.length; i++) {
+    var tres = f.slice(i, i + 3);
+    if (tres.every(function (w) { return HOJITA_COMUNES_.indexOf(' ' + w + ' ') >= 0; })) continue;
+    if (dichos.some(function (d) { return d.indexOf(' ' + tres.join(' ') + ' ') >= 0; })) return true;
+  }
+  return false;
 }
 
 /* ── El filtro del texto de trabajo (proyectos, decisiones, pedidos, notas y agenda) ── */
@@ -70,7 +84,7 @@ var HOJITA_AVISO_ = 'Habla de un código o una clave: se ve con internet.';
    valen si la frase termina ahí o sigue con una palabra normal, nunca si después viene un valor. */
 var HOJITA_NORMALES_RX_ = /\b(?:(?:revis(?:ar|ion de|e|o)|escribir|limpiar|subir|arreglar|probar|unir) (?:el )?codigo(?: (?:del hub|de la app|fuente|muerto|repetido))?|(?:el )?codigo (?:del hub|de la app|fuente|muerto|repetido|abierto)|claude code|palabras? claves?|puntos? claves?)(?=\s*(?:$|[.,;!?)]|(?:y|antes|para que|cuando|sin|que)\b))/g;
 /* Una frase que nombra un secreto sale entera, y la que sigue también: «la clave es gatoazul» no tiene números que tachar. */
-var HOJITA_SECRETO_RX_ = /codigo|\bcodes?\b|\bcod\b|\bpsw\w*|\bclaves?\b|contrasen|\bcontra\s*(?:es|:)|passw|passcode|\bpass\b|\bpin\b|wi ?-?fi\b|\bssid\b|nombre de (?:la )?red|\b(?:red|internet)\s*(?:es\b|son\b|:|=|se llama)|\bse entra con\b|cerradura|candado|lockbox|keybox|caja (?:de llaves|fuerte)|combinacion|\btoken|credencial|llave (?:digital|de acceso|quitada)|api ?key/;
+var HOJITA_SECRETO_RX_ = /codigo|\bcodes?\b|\bcod\b|\bpsw\w*|\bclaves?\b|contrasen|\bcontra\s*(?:es|:)|passw|passcode|\bpass\b|\bpin\b|wi ?-?fi\b|\bssid\b|nombre de (?:la )?red|\b(?:red|internet)\s*(?:es\b|son\b|:|=|se llama)|\b(?:abre|entra)n? con\b|cerradura|candado|lockbox|keybox|caja (?:de llaves|fuerte)|combinacion|\btoken|credencial|llave (?:digital|de acceso|quitada)|api ?key/;
 /* Estas palabras son normales; con 3 números o más al lado, no. */
 var HOJITA_ENTRAR_RX_ = /puerta|porton|garita|acceso|\bentra|ingres|\babr[eai]|\bmarc[aoe]|teclea|digita|presion|alarma|\bdoor|\bgate\b|\bkey|keypad|unlock|\block\b|access|\benter|\bdial|\bpress|tarjeta|\bcard\b|\bvisa\b|mastercard|\bcvv|\bdpi\b|pasaporte|passport|cedula|\bnit\b|cuenta/;
 var HOJITA_TRES_RX_ = /\d(?:[\s.\-]?\d){2,}/;
@@ -260,7 +274,7 @@ function hojitaReservas_(bandeja) {
    fecha (la conversación no siguió después). */
 function hojitaConversaciones_(ahora, bandeja) {
   var ps = bandejaPersonas_({ principal: false, nombre: '', filas: bandeja }).personas || []; if (!ps.length) throw new Error('sin bandeja');   // nunca está vacía de verdad: no se pudo leer
-  var corte = ahora - HOJITA_CONV_DIAS_ * 86400000, casas = {}, guardado = momFilasLeer_();
+  var corte = ahora - HOJITA_CONV_DIAS_ * 86400000, casas = {}, guardado = momResumenOn_() ? momFilasLeer_() : {};   // apagado, tampoco salen las frases ya guardadas
   unidadNombres_().forEach(function (n) { casas[n] = 1; });
   return ps.filter(function (p) { return Date.parse(p.ultimo_ts || '') >= corte; }).slice(0, HOJITA_PARTES_.conversaciones.n + 20).map(function (p) {
     var cc = p.convs.filter(function (c) { return casas[c.propiedad]; })[0], m = p.momento || {}, g = guardado[p.id];

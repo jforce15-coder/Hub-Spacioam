@@ -115,10 +115,12 @@ function momPreguntar_(personas, existentes) {
    decisión abierta o una prioridad 1 (promesa vencida, llegada sin respuesta) dicen que necesita algo, pero la urgencia la
    da la IA; solo lo que Alma escaló como urgente va a urgencia 1 (primera pasada del 27-nov: «Confirma horario del
    gimnasio» salía urgente por una promesa vencida). */
-/* La frase nueva si pasa la revisión; la de antes solo si la conversación no siguió. De lo personal no se guarda. */
+/* La frase nueva si pasa la revisión y no copia a la persona; la de antes solo si la conversación no siguió. De lo personal no se guarda. */
 function momResumenDe_(p, r, previo) {
   if (p.personal || !momResumenOn_()) return '';
-  return hojitaResumenOk_(r && r.resumen) || (previo && momFirmaTs_(previo.firma) === String(p.ultimo_ts || '') ? previo.resumen || '' : '');
+  var s = hojitaResumenOk_(r && r.resumen);
+  if (s && hojitaCopia_(s, [p.texto].concat((p.convs || []).map(function (c) { return c.ultimo_texto; })))) s = '';
+  return s || (previo && momFirmaTs_(previo.firma) === String(p.ultimo_ts || '') ? previo.resumen || '' : '');
 }
 function momUrgente_(p) { return p.razon === 'Urgente'; }
 function momDecidir_(p, r, previo) {

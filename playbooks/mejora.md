@@ -21,6 +21,8 @@ Que Alma y el Hub cuesten menos cada semana sin quitar funciones ni bajar la cal
 - El modo conferencia: escuchar sin ElevenLabs y despertar con «Alma» (alma-app/Alma/Conferencia.swift).
 - La hoja IA_USO (gasto de la IA del Hub) y la API de ElevenLabs (conversaciones y su costo).
 - En los números, cada función de la IA del Hub trae `tokens` (entrada promedio) y `cache_lee_pct` / `cache_escribe_pct`: si lee poco de la caché y escribe mucho, algo fijo va detrás de algo que cambia. Las llamadas de voz se miden con el lector del pedido (`medir`, apps-script/ahorromedir.js).
+- `cache_lee_pct` en 0 no siempre es un error: si la entrada es menor que el mínimo del modelo (1024 tokens en Sonnet 4.6, 4096 en Haiku 4.5), la caché no se escribe nunca. Ahí el ahorro es no repetir la llamada: busca en IA_USO (lector, `uso` con `filas`) entradas idénticas a pocos minutos.
+- La caché de 1 hora solo conviene si la mayoría de los arranques en frío llegan entre 5 y 60 minutos después del anterior: escribirla cuesta el doble. Mídelo con `huecos` antes de encenderla (23-dic: en el Chat operativo, 46 de 68 llegaban después de más de una hora; no convenía).
 - Lo que el dueño ya aprobó (en su hoja): úsalo como plantilla, no lo rehagas.
 
 ## Listo significa

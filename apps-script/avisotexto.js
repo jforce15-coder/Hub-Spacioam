@@ -182,7 +182,12 @@ function avisoTexto_(tipo, d) {
       datos: [lin('Por qué', avisoCorto_(d.por, 90)), 'Qué falta: nada de tu parte', 'Dónde: en tu chat con Alma'] }; break;
     case 'claudio_espera': out = { titulo: 'Pedidos en espera',
       texto: 'Tus pedidos de desarrollo esperan: ni tu plan ni la API tienen cupo. Salen solos cuando vuelva uno.',
-      datos: [lin('Por qué', avisoCorto_(d.por, 90)), 'Qué falta: subir el tope del mes o esperar', 'Dónde: Ajustes → Gasto de Alma'] }; break;
+      datos: [lin('Por qué', avisoCorto_(d.por, 90)), /límite de uso/.test(String(d.por || '')) ? 'Qué falta: esperar, o subir el límite de tu cuenta de Claude' : 'Qué falta: subir el tope del mes o esperar',
+        /límite de uso/.test(String(d.por || '')) ? 'Dónde: platform.claude.com › Settings › Limits' : 'Dónde: Ajustes → Gasto de Alma'] }; break;
+    /* La cuenta de Claude llegó a su límite de uso (ia.js, iaLimiteAnotar_): una vez por episodio, sin IA. */
+    case 'ia_limite': out = { titulo: 'Límite de Claude',
+      texto: 'Tu cuenta de Claude llegó a su límite de uso; ' + (d.vuelve ? 'vuelve sola el ' + d.vuelve + ' (hora de Guatemala).' : 'no dice cuándo vuelve.'),
+      datos: [lin('Desde', d.desde + ' (cuando lo noté)'), 'Qué falta: esperar (mientras, puedo no contestar) o subir el límite', 'Dónde: platform.claude.com › Settings › Limits'] }; break;
     /* Pago de tarjetas (tarjetas.js): las que faltan por pagar, la más urgente primero; por tarjeta el contado en Q y en US$
        (la moneda en 0 no sale), el mínimo y la fecha límite. Si ya venció, lo dice claro. Solo el banco y los últimos 4
        dígitos. Sin montos en la voz: al oído solo cuántas son y cuál vence primero.

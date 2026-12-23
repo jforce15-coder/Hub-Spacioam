@@ -193,19 +193,41 @@ var ENVIO_POR_ARMADA_ = 'opción armada, no es su sí';
 function envioArmadaTurno_() {
   return ENVIO_ARMADA_TURNO_ || [ENVIO_TURNO_, typeof AGENTE_TEXTO_ === 'undefined' ? '' : AGENTE_TEXTO_].some(function (t) { return String(t || '').indexOf(ENVIO_ARMADA_FRASE_) >= 0; });
 }
-/* El freno del turno que no trae las palabras de Juan: una opción armada o una nota. '' si son sus palabras. */
-function envioAjenoTurno_() { return envioArmadaTurno_() ? ENVIO_POR_ARMADA_ : envioEsNotaTurno_() ? ENVIO_POR_NOTA_ : ''; }
+/* Turno tardío: un pedido que esperó horas a que volviera la IA (iaColaRetomar, ia.js). El sí de Juan era para ese momento: se
+   mira y se cuenta, pero nada que escriba, pague, dé un acceso, una o borre corre sin preguntarle otra vez. Al revés que las
+   notas, aquí la lista es la de lo que SÍ corre (herrSoloLee_): una herramienta nueva queda frenada de fábrica. La marca la
+   prende envioFondoPoner_ y la apaga envioFondoCerrar_. */
+var ENVIO_TARDE_ = false, ENVIO_POR_TARDE_ = 'el pedido esperó horas a que volviera la IA y su sí era para ese momento';
+var HERR_LEE_ = ['buscar_reservas', 'cancelaciones', 'historial_reserva', 'programados_reserva', 'ver_conversacion', 'buscar_en_conversaciones', 'buscar_reuniones', 'ver_vuelos',
+  'ver_agenda', 'buscar_todo', 'buscar_en_mi_chat', 'buscar_contacto', 'ver_imagenes', 'ruta_del_dia', 'tareas_abiertas', 'ver_propiedad', 'pagos_epi', 'precio_por_noche',
+  'consultas_tema', 'reporte_operacion', 'reporte_mes', 'anillo', 'promesas_abiertas', 'grow_proyectos', 'grow_fotos_visita', 'memoria_propiedad', 'mensajes_programados',
+  'proyectos_personales', 'ver_conversacion_personal', 'suena', 'leer_playbook', 'buscar_en_cerebro', 'estado_equipos', 'propuestas_agentes', 'leer_correo', 'resumen_correos',
+  'vigilancias', 'cupo_google', 'gasto_alma', 'consejo', 'indice', 'pedidos_en_orbita'];
+/* Pura. ¿Esta herramienta, con esta entrada, solo mira? Las que leen o escriben según lo que se les pida, por su entrada. */
+function herrSoloLee_(nombre, inp) {
+  inp = inp || {};
+  if (inp.confirmado || inp.aplicar) return false;
+  if (nombre === 'ver_resenas') return !inp.responder;
+  if (nombre === 'ficha_socio') return !inp.accion || inp.accion === 'ver';
+  if (nombre === 'ver_proyecto') return !inp.actualizar;
+  if (nombre === 'grow_cuentas') return !inp.guardar;
+  return HERR_LEE_.indexOf(nombre) >= 0;
+}
+var ENVIO_TARDE_CORRE_ = { explicar_en_pagina: 1 };   // la página o el reporte es para Juan (los reportes recurrentes también esperan en la cola)
+/* El freno del turno que no trae las palabras de Juan: tardío, una opción armada o una nota. '' si son sus palabras. */
+function envioAjenoTurno_() { return ENVIO_TARDE_ ? ENVIO_POR_TARDE_ : envioArmadaTurno_() ? ENVIO_POR_ARMADA_ : envioEsNotaTurno_() ? ENVIO_POR_NOTA_ : ''; }
 var ENVIO_NOTA_CON_FRENO_ = { enviar_a_huesped: 1, escribir_a_equipo: 1, responder_correo: 1, enviar_correo: 1, encargar_conversacion: 1 };   // su freno guarda el borrador (envioFreno_, envioFrenoPregunta_)
 var ENVIO_NOTA_ESCRIBEN_ = { mensaje_personal: 1, programar_mensaje: 1, avisar_aterrizaje: 1, cerrar_encargo: 1, grow_agendar_visita: 1, dar_acceso_mi_ayudante: 1, decidir_propuestas: 1, unir_cambio: 1 };   // una herramienta nueva que le escriba a alguien va aquí
 function envioNotaFreno_(nombre, inp) {
-  if (typeof CONSULTA_APROBADA_ !== 'undefined' && CONSULTA_APROBADA_) return null;
-  if (ENVIO_NOTA_CON_FRENO_[nombre] || !(ENVIO_NOTA_ESCRIBEN_[nombre] || (inp && (inp.confirmado || inp.aplicar)))) return null;
+  if (typeof CONSULTA_APROBADA_ !== 'undefined' && CONSULTA_APROBADA_ && !ENVIO_TARDE_) return null;
+  if (ENVIO_TARDE_ ? ENVIO_NOTA_CON_FRENO_[nombre] || ENVIO_TARDE_CORRE_[nombre] || herrSoloLee_(nombre, inp) : ENVIO_NOTA_CON_FRENO_[nombre] || !(ENVIO_NOTA_ESCRIBEN_[nombre] || (inp && (inp.confirmado || inp.aplicar)))) return null;
   var por = envioAjenoTurno_(); if (!por) return null;
   return { ok: false, falta_confirmar: true, error: 'Todavía NO se hizo (' + por + '). Dile a Juan qué harías, a quién y con qué texto, y pregúntale si lo haces. Nunca digas que ya salió.' };
 }
 /* El freno de las herramientas que envían: '' = puede salir; si no, el porqué (para la nota a Alma). adm: quien habla. */
 function envioFreno_(adm, pregunta) {
   if (typeof VOZID_SIN_ACTUAR_ !== 'undefined' && VOZID_SIN_ACTUAR_) return VOZID_NO_ES_;   // Voice ID frenó: queda el borrador (vozid.js). Decisión 151 (docs/decisiones/151-voice-id-solo-para-lo-que-actua.md)
+  if (ENVIO_TARDE_) { ENVIO_FONDO_FRENOS_.push(ENVIO_POR_TARDE_); return ENVIO_POR_TARDE_; }
   if (envioArmadaTurno_()) { if (ENVIO_FONDO_) ENVIO_FONDO_FRENOS_.push(ENVIO_POR_ARMADA_); return ENVIO_POR_ARMADA_; }   // antes que todo: la escribió un modelo. Decisión 166 (docs/decisiones/166-toda-decision-con-opciones.md)
   if (typeof CONSULTA_APROBADA_ !== 'undefined' && CONSULTA_APROBADA_) return '';   // aprobada en Pendientes: es su sí (agentes.js)
   var aj = typeof borradorSiAjeno_ === 'function' ? borradorSiAjeno_(adm, envioTurnoTexto_(), pregunta) : ''; if (aj) return aj;   // un «sí» desde «Seguir» no vale para otra solicitud (pasosresumen.js, Decisión 147)
@@ -218,7 +240,7 @@ function envioFreno_(adm, pregunta) {
 /* Solo la pregunta (para lo que no tiene borrador: encargar_conversacion, enviar_correo). En segundo plano de la voz Juan
    no está para ver lo que sale: ahí también piden su sí o su orden (el juez completo). */
 function envioFrenoPregunta_() {
-  if (ENVIO_FONDO_) return envioFreno_(null);
+  if (ENVIO_FONDO_ || ENVIO_TARDE_) return envioFreno_(null);
   if (envioArmadaTurno_()) return ENVIO_POR_ARMADA_;
   var aj = typeof borradorSiAjeno_ === 'function' ? borradorSiAjeno_(null, envioTurnoTexto_(), true) : ''; if (aj) return aj;   // Decisión 147
   if (envioEsNotaTurno_()) return ENVIO_POR_NOTA_;
@@ -404,8 +426,9 @@ function envioJuanCorto_(t) {
 function envioPalabrasTurno_() { try { var t = envioTurnoTexto_(); return envioArmadaTurno_() ? ENVIO_ARMADA_FRASE_ + ' ' + envioJuanCorto_(t.replace(ENVIO_ARMADA_FRASE_, '')) : envioEsNotaTurno_() ? '' : envioJuanCorto_(t); } catch (e) { console.error('envioPalabrasTurno_: ' + e); return ''; } }
 /* Al encolar desde la llamada (secretaria con modo segundo_plano): lo que dijo antes de esta secretaria. */
 function envioPalabrasLlamada_(conv, pedido) { try { return envioJuanCorto_(envioLlamadaPalabras_(conv, pedido)); } catch (e) { console.error('envioPalabrasLlamada_: ' + e); return ''; } }
-/* Al ejecutar: palabras (una por pedido del grupo) → ENVIO_TURNO_ y la guardia prendida. */
-function envioFondoPoner_(palabras) {
+/* Al ejecutar: palabras (una por pedido del grupo) → ENVIO_TURNO_ y la guardia prendida. tarde: el turno tardío (arriba). */
+function envioFondoPoner_(palabras, tarde) {
+  ENVIO_TARDE_ = !!tarde;
   var l = (palabras || []).map(function (t) { return String(t == null ? '' : t).trim(); });
   var no = l.filter(function (t) { return !(typeof envioJuzgar_ === 'function' ? envioJuzgar_(t, '', t ? 'Juan: ' + t : '') : envioTurnoConfirma_(t)).ok; });
   ENVIO_FONDO_ = true; ENVIO_FONDO_FRENOS_ = [];
@@ -415,7 +438,7 @@ function envioFondoPoner_(palabras) {
 }
 /* Al terminar (también si se cayó): apaga la guardia y, si algo quedó como borrador, «¿Lo envío?» en el chat y el aviso. */
 function envioFondoCerrar_(r) {
-  var f = ENVIO_FONDO_FRENOS_ || []; ENVIO_FONDO_ = false; ENVIO_TURNO_ = ''; ENVIO_FONDO_FRENOS_ = [];
+  var f = ENVIO_FONDO_FRENOS_ || []; ENVIO_TARDE_ = false; ENVIO_FONDO_ = false; ENVIO_TURNO_ = ''; ENVIO_FONDO_FRENOS_ = [];
   if (typeof VOZID_FONDO_VOZ_ !== 'undefined') VOZID_FONDO_VOZ_ = false;
   if (!f.length || !r) return r;
   r.sin_si = f[0];

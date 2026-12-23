@@ -20,18 +20,22 @@ salía un correo de error.
   con su texto. Solo se calla un mensaje que entero es un gracias, un ok, un saludo o un emoji amable (lista cerrada).
 - Da igual por qué falló: límite de la cuenta, saldo, 5xx, tiempo, respuesta vacía o que no se pudo leer el hilo. Las consultas
   sin reserva no tienen segundo intento, y por eso la red tiene su propio reloj, cada minuto, aunque la cola esté dormida.
-- **Insiste**: sin respuesta en `ESPERA_ROJO_SEG` sale «SIN ATENDER», también al WhatsApp de respaldo (lo urgente, al momento; lo demás, junto y una vez por hora); si el huésped vuelve a
-  escribir y pasa otro rato igual, el tercero y último. En seguridad y acceso solo cuenta la respuesta del equipo, no la de Alma.
+- **Insiste**: sin respuesta en `ESPERA_ROJO_SEG` sale «SIN ATENDER», también al WhatsApp de respaldo (lo urgente, al momento; lo demás, junto: cada hora o cuando ya son 10); si el huésped vuelve a
+  escribir y pasa otro rato igual, el tercero. Desde el cuarto, solo si volvió a escribir: cada 10 minutos lo urgente y cada 30 lo demás, sin tope, y
+  vuelve el correo «ALMA · error». Con un tope de tres, quien escribía después quedaba mudo hasta 3 horas. En seguridad y acceso solo cuenta la respuesta del equipo, no la de Alma.
 - **Con el equipo gestionando** (los 30 minutos en que Alma se aparta), seguridad y acceso avisan sin esperar. Lo demás, con la IA
   caída, queda en la red y avisa si el equipo no contesta ese mensaje en 5 minutos.
 - **Un aviso cuenta solo si un canal confirmó que salió**: `escalar_` lo dice, y si ninguno salió se prueba cada minuto. Se reserva
   con el candado antes de mandar; con el candado ocupado no se manda, y la espera se guarda aparte y se junta después.
 - **Una caída larga no es una lluvia** (Juan ya se quejó de demasiadas notificaciones): en el primer momento salen hasta 3 sueltos y
-  uno que junta el resto; mientras siga, un resumen cada 10 minutos con los casos nuevos y las insistencias. Los que no caben (20)
-  salen en el siguiente. El correo «ALMA · error» no sale si la red ya lleva esa conversación. 40 huéspedes en 3 horas pasaron de
-  100 a 23 WhatsApp.
+  uno que junta el resto; mientras siga, un resumen cada 10 minutos con los casos nuevos y las insistencias. Va en grupos de 10,
+  con al menos 160 letras de cada mensaje («…» si se corta), hasta 50 por pasada; los que no caben salen en el siguiente. El correo «ALMA · error» no sale si la red ya lleva esa conversación. 40 huéspedes en 3 horas pasaron de
+  100 a 24 WhatsApp.
 - **Lo urgente nunca espera el resumen**: seguridad, acceso y todo lo que escriba quien tuvo un ROJO en las últimas 2 horas sale
-  solo y al momento.
+  solo y al momento. Un mensaje nuevo que por sí solo es urgente también, aunque el caso ya hubiera avisado. Con la cola llena, a más tardar en 2 minutos.
+- **Dos listas de lo urgente**: la corta sirve siempre; la ancha (`CHICO_ANCHA_`), solo con la IA caída. Suma salud, gas y fuego, intrusos, auxilio
+  suelto, quedarse afuera, errores de escritura y lo básico en portugués, francés, alemán e italiano; otro alfabeto cuenta como
+  urgente. Marca de más a propósito, y por eso con la IA sana no se usa. Lo que ninguna reconoce sigue saliendo por la red.
 - **Un ROJO sin contestar solo calla lo escrito antes de su aviso**: manda el último mensaje pendiente, no el más viejo.
 - El aviso cierra con «Contéstale tú» y el enlace a la conversación. Un WhatsApp o una red sin reserva enlaza al Hub: su dirección lleva el teléfono.
 - **Si la IA después lo marca ROJO**: el push general y el correo de alertas salen como siempre, y el caso se abre con sus opciones;
@@ -61,4 +65,4 @@ menos, horas sin que nadie se entere. La sombra da números de verdad antes de q
 
 ## Cómo se cuida
 - `.github/agente-chico.js` (en `estandares.yml`): la tabla de frases de queja y de inocentes parecidas, la IA caída, un solo
-  aviso, la cola minuto a minuto con el límite de la cuenta, la insistencia, el equipo gestionando, canales que no salen, el candado ocupado, 40 huéspedes en 3 horas, un mensaje nuevo tras un ROJO, que ningún camino del aviso llegue a la IA, que apagado sea igual que sin el archivo y que cada caso caiga sin su arreglo.
+  aviso, la cola minuto a minuto con el límite de la cuenta, la insistencia sin tope, las frases urgentes en plena caída, el resumen legible, el equipo gestionando, canales que no salen, el candado ocupado, 40 huéspedes en 3 horas, un mensaje nuevo tras un ROJO, que ningún camino del aviso llegue a la IA, que apagado sea igual que sin el archivo y que cada caso caiga sin su arreglo.

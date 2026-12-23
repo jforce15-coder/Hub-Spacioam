@@ -162,19 +162,25 @@ function rdisPuenteApi_(b) {
   b = b || {};
   if (!rdisEncendida_()) return { ok: false, apagado: true, error: 'La Red de dispositivos está apagada (' + RDIS_ENCENDIDA_PROP_ + ').' };
   if (b.op === 'solicitar') return rdisSolicitar_(b);
+  var x = rdisSobre_(b); if (x.no) return x.no;
+  var r = rdisOperar_(x.q, String(b.op || ''), x.objeto);
+  return { ok: true, sobre: rdisSellar_(x.llave, 'responde', x.q.id, b.op, r, b.n) };
+}
+/* ¿De qué equipo aprobado es este sobre? → { q, llave, objeto } o { no: la respuesta }. Cada sobre vale una vez. También lo
+   usan los accesos en el teléfono (hojitaaccesos.js): Decisión 173 (docs/decisiones/173-lo-de-hoy-en-el-telefono.md) */
+function rdisSobre_(b) {
   var id = String(b.disp || '');
   var q = rdisEquipos_().filter(function (x) { return x.id === id; })[0];
   /* Lo mismo para un id que no existe y para uno sin aprobar: desde afuera no se sabe cuál es cuál. */
-  if (!q || q.estado !== 'activo') return { ok: false, pendiente: true, error: 'Este equipo no está aprobado en la red (si pediste el alta, falta que Juan la apruebe con su huella).' };
+  if (!q || q.estado !== 'activo') return { no: { ok: false, pendiente: true, error: 'Este equipo no está aprobado en la red (si pediste el alta, falta que Juan la apruebe con su huella).' } };
   var llave = llave_(RDIS_LLAVE_PROP_ + id);
-  if (llave.length !== 64) return { ok: false, error: 'Este equipo perdió su llave en el Hub: pide el alta otra vez.' };
+  if (llave.length !== 64) return { no: { ok: false, error: 'Este equipo perdió su llave en el Hub: pide el alta otra vez.' } };
   var a = rdisAbrir_(llave, 'pide', b);
-  if (!a.ok) return { ok: false, error: 'sello: ' + a.error };
+  if (!a.ok) return { no: { ok: false, error: 'sello: ' + a.error } };
   var c = CacheService.getScriptCache();
-  if (c.get('rdisn_' + b.n)) return { ok: false, error: 'sello: este mensaje ya llegó (nonce repetido)' };
+  if (c.get('rdisn_' + b.n)) return { no: { ok: false, error: 'sello: este mensaje ya llegó (nonce repetido)' } };
   c.put('rdisn_' + b.n, '1', RDIS_NONCE_S_);
-  var r = rdisOperar_(q, String(b.op || ''), a.objeto || {});
-  return { ok: true, sobre: rdisSellar_(llave, 'responde', id, b.op, r, b.n) };
+  return { q: q, llave: llave, objeto: a.objeto || {} };
 }
 function rdisSolicitar_(b) {
   var llave = String(b.llave || '').toLowerCase(), tipo = String(b.tipo || ''), nombre = rdisNombre_(b.nombre);

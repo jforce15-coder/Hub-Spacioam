@@ -41,6 +41,18 @@ function codigoAvisoPersona_(resId, hilo) {
   return 0;
 }
 function codigoTextoNorm_(t) { return String(t || '').toLowerCase().replace(/[^a-z0-9áéíóúñü]/g, '').slice(0, 120); }
+/* ¿Este mensaje nuestro lo mandó una PERSONA? La única regla: la usan el código de emergencia y el Aviso sin IA (chicoMirar_).
+   Ni un automático, ni la contención, ni Alma, ni una llamada. Por WhatsApp y redes decide el autor. Por la plataforma, lo que no
+   salió por la API (public_api) lo escribió una persona; por la API salen Alma y el Hub, y solo cuenta si registro(m) dice que lo
+   mandó el equipo. Sin registro no cuenta: el código de emergencia no lo pasa, porque responder desde el Hub ya cierra su
+   espera (emergenciaAtendida_). Sin fuente (lo recién enviado, una consulta) también decide el registro, si lo hay.
+   Decisión 172 (docs/decisiones/172-una-queja-avisa-sin-ia.md) */
+function contestoPersona_(m, registro) {
+  if (m.tipo === 'guest' || m.auto || m.alma || m.hito || m.llamada || esContencion_(m.texto)) return false;
+  if (m.canal && m.canal !== 'hospitable' && !m.fuente) return !emergenciaAutorSolo_(m.nombre);
+  if (m.fuente ? m.fuente !== 'public_api' : !registro) return true;
+  return !!registro && registro(m);
+}
 /* ¿Alguien del equipo contestó después de la contención? Un mensaje nuestro (no del huésped) que no es automático ni de
    ALMA: ni la contención, ni lo que salió por la API (public_api, ALMA; lo que el equipo manda desde el Hub ya cierra la
    revisión en hubResponder_), ni lo que ALMA acaba de enviar (env_, cacheEnvio_). También cuenta la bandeja
@@ -51,11 +63,10 @@ function equipoRespondioCodigo_(hilo, d) {
   desde += 5000;
   var env = []; try { env = JSON.parse(CacheService.getScriptCache().get('env_' + d.resId) || '[]'); } catch (e) {}
   var propios = [d.borrador].concat(env.map(function (m) { return m && m.texto; })).filter(Boolean).map(codigoTextoNorm_);
-  var solo = function (m) { return m.auto || m.alma || m.hito || m.llamada || m.fuente === 'public_api' || (m.canal === 'whatsapp' && emergenciaAutorSolo_(m.nombre)); };
-  (hilo || []).forEach(function (m) { if (m.tipo !== 'guest' && solo(m)) propios.push(codigoTextoNorm_(m.texto)); });   // la bandeja puede traer ese mismo texto como «host»
+  (hilo || []).forEach(function (m) { if (m.tipo !== 'guest' && !contestoPersona_(m)) propios.push(codigoTextoNorm_(m.texto)); });   // la bandeja puede traer ese mismo texto como «host»
   propios = propios.filter(Boolean);
   var deEquipo = function (texto, ts) { return ts > desde && propios.indexOf(codigoTextoNorm_(texto)) < 0 && !esContencion_(texto); };
-  if ((hilo || []).some(function (m) { return m.tipo !== 'guest' && !solo(m) && deEquipo(m.texto, new Date(m.created).getTime()); })) return true;
+  if ((hilo || []).some(function (m) { return contestoPersona_(m) && deEquipo(m.texto, new Date(m.created).getTime()); })) return true;
   try {
     var ib = hubInbox_().filter(function (x) { return String(x.conv_id) === String(d.resId); })[0];
     if (ib && ib.ultimo_de === 'host' && deEquipo(ib.ultimo_texto, new Date(ib.ultimo_host_ts || ib.ultimo_ts).getTime())) return true;

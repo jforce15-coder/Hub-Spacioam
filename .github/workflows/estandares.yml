@@ -464,6 +464,10 @@ jobs:
         # 25-nov: una llamada de un número de registros no abrió (error 1011): el Hub tardó 60 s en el webhook de inicio.
         run: node .github/voz-inicio-tope.js apps-script
 
+      - name: Línea sin confianza, por esa línea nadie es administrador ni huésped solo por su número (dobles)
+        # Línea de Guatemala (22-dic-2026): el número de quien llama por SIP se puede falsear. Decisión 171.
+        run: node .github/linea-sin-confianza.js apps-script
+
       - name: Ficha por adelantado, la ficha de la llamada sale en menos de 8 s aunque la Conversación del día y La lista sean lentas (dobles)
         # 2-dic-2026 (#1193): la ficha de la app tardaba 16-18 s (Jornada 4-9 s, La lista 2-7 s sin tope).
         run: node .github/ficha-adelantado.js apps-script
@@ -973,6 +977,9 @@ jobs:
       - name: Cola en error, cola_errores y cola_reprocesar buscan en toda la hoja por bloques y un 400 de Hospitable trae su motivo (dobles)
         # 21-nov-2026: solo se miraban las últimas 500 filas y las del 16-17 nov no se podían ver ni reprocesar.
         run: node .github/cola-reproceso.js apps-script
+      - name: Aviso sin IA y agente chico en sombra, una queja avisa a una persona aunque la IA esté caída, una sola vez y sin escribirle al huésped (dobles)
+        # 23-dic-2026: con la API en su límite, la queja de un huésped quedaba en AMARILLO y nadie se enteraba (Decisión 172).
+        run: node .github/agente-chico.js apps-script
       - name: Consultas atrasadas, sin mensaje doble, disculpa por la demora, piso y precio de la plataforma, promesas con dueño y cola_descartar (dobles)
         # 21-nov-2026: al reprocesar 4 consultas atrasadas un huésped recibió el mismo texto dos veces, nadie pidió disculpa,
         # no se dio el piso y una promesa de precio quedó sin dueño (casos anonimizados).
